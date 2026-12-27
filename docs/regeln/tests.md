@@ -69,6 +69,17 @@ Bildkosten ohne Grafikkarte (24.12.2026): `magma` 7 bis 10 s je Bild, `boonta` 2
 
 Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
 
+## Check auf mehreren Kernen
+
+[parallel.mjs](../../tools/ci/parallel.mjs) verteilt dieselben Prüfungen wie `npm run check` auf die Kerne und meldet einen Fehler, wenn ein Modultest fehlt oder doppelt läuft:
+
+```sh
+node tools/ci/parallel.mjs            # 258 s statt über 16 min auf der CPU-Sandbox (10 Kerne)
+SHARD=0/8 npm run check:unit          # nur ein Achtel der Modultests
+```
+
+Jeder Teil braucht bis zu 1,2 GB. Unter 6 GB Speicher weiter `npm run check` nehmen. `gates.sh` wählt selbst.
+
 ## Speicher der Skripte
 
 `.npmrc` gibt Node einen Kurzzeitspeicher von 1 MB, sonst beendet eine Maschine mit 2 GB `npm run build` (Spitze 1,26 statt 1,32 GB, mit 4 MB brach einer von zwei Läufen ab). Simulationen werden damit etwa halb so schnell. Für den großen Check deshalb überschreiben:

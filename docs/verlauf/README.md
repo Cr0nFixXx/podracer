@@ -6,6 +6,14 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Boonta-Kessel: Orte der Strecke](2026-12-27-boonta.md) | Karawanengänge, Felswand, Fangnetze, zwei Modultests |
+| 27.12. | [Tatooine: Weltsatz](2026-12-27-tatooine.md) | Bilder mit und ohne Nebensonne, drei Modultests, Texturzählung |
+| 27.12. | [Leben: Tiere, Leute, Verkehr am Himmel](2026-12-27-leben.md) | Acht Modultests auf 17 Strecken, Fußhöhe auf sieben, Bilder aus sieben Welten |
+| 26.12. | [Spuren und Ablagerung](2026-12-26-spuren.md) | Fünf Böden vorher und nachher, Höhenprofil im Spiel gemessen |
+| 26.12. | [Zerbrechliches: Hindernisse, Geländer, Trümmer](2026-12-26-zerbrechliches.md) | Relay-Test mit zwei Rechnern auf verschiedenen Grafikstufen, Fahrt durch eine Kiste im laufenden Spiel, Bildproben auf sechs Welten |
+| 26.12. | [Bauten: acht Bausprachen, acht Startanlagen](2026-12-26-bauten.md) | Bildproben auf 17 Strecken, Test der Höhen und Längen je Planet |
+| 26.12. | [Vegetation: 19 Arten, Wind, Schneelast](2026-12-26-vegetation.md) | Pflanzen im Bild an sieben Orten auf Ultra gezählt, Bildproben auf vier Welten |
+| 26.12. | [Fluide: Meer, Lava, Methan, Bäche, Fälle](2026-12-26-fluide.md) | Bildproben auf neun Strecken, WebGPU und WebGL2, Blick aus 60 m |
 | 26.12. | [Übergänge: die Strecke liegt in der Landschaft](2026-12-26-uebergaenge.md) | 170 Randstellen auf 17 Strecken gemessen, Bildproben der Regionswechsel |
 | 26.12. | [Felsbaukasten: eigene Gesteine je Welt](2026-12-26-felsen.md) | Formen, Vielfalt, Detailstufen, Prozessor- und Ladezeit |
 | 26.12. | [Gebirge, Erosion, Fernland](2026-12-26-erosion.md) | Reliefkarten, Bildproben auf zwölf Strecken, Ladezeit mit und ohne Zwischenspeicher |

@@ -20,7 +20,7 @@
 |---|---|
 | Dreiecke je Cockpit | 900 bis 8.300 weniger auf Ultra, kein Modell schwerer |
 | Zeichenaufrufe | einer mehr (Projektion) |
-| Bildzeit im Cockpit, Cinder, 1920 × 1080, Ultra, Radeon Pro VII | 79.2 ms, ohne Instrumente 106.9 ms |
+| Bildzeit im Cockpit, Cinder, 1920 × 1080, Ultra, Radeon Pro VII | 51,4 ms mit allem, 51,2 ms ohne Projektion, 51,3 ms ohne Projektion und Instrumente (Median, acht Runden im Wechsel): kein messbarer Unterschied |
 | Texturen | keine neue |
 
 ## Geprüft

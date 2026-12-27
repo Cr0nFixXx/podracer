@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2D sind geliefert, aktuell ist 2E (Fluide). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2J sind geliefert, aktuell ist 2K (Weltsatz Tatooine). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|
@@ -40,6 +40,7 @@ Nur der Sitzungsbranch ist für Pushes freigegeben (`Claude_part3_base` wurde am
 ## Was erhalten bleiben muss
 
 - **Alle Streckennamen** (Entscheidung des Auftraggebers, 25.12.2026).
+- **Keine Vegetation auf Tatooine und Mustafar** (Vorgabe des Auftraggebers, 26.12.2026). Ein Modultest wacht darüber.
 - Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen. Vergleichswerte stehen in [Teil 2](PLAN.PART2.md).
 - 26 Racer, 17 Strecken auf acht Planeten, neun Grafikthemen. **Cinder CX-32** (`cinder`) und **CODEX-01** (`codex`) sind getrennte Racer.
 - Solo und online auf WebGPU und WebGL2, Splitscreen nur auf WebGPU. Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.

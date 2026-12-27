@@ -6,8 +6,6 @@ import type { GfxSettings } from './settings';
 import type { TerrainField } from './terrain';
 import type { TrackData } from './trackBuilder';
 import type { TexSet } from './textures';
-import { fanCrown } from './decorGeo';
-import { mulberry32 } from './trackBuilder';
 import { sectorView, type SectorCell } from './sectorView';
 import { registerScenery } from './trackMesh';
 
@@ -47,152 +45,8 @@ function lumpy(g: THREE.BufferGeometry, amp: number, seed: number) {
 }
 const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 
-/** A scalloped silhouette and continuous normals replace the hexagonal dome. */
-function bushImpostor(w: number, h: number, baseCol: RGB, topCol: RGB) {
-  const g = new THREE.SphereGeometry(w, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
-    const k = 1 + 0.13*Math.sin(x*5+z*3)*Math.cos(y*5);
-    p.setXYZ(i, x*k, y*k, z*k);
-  }
-  g.scale(1, h / Math.max(0.1, w), 1);
-  return part(g, null, (_x, y) => {
-    const f = Math.min(1, Math.max(0, y / h));
-    return [baseCol[0] + (topCol[0] - baseCol[0]) * f, baseCol[1] + (topCol[1] - baseCol[1]) * f, baseCol[2] + (topCol[2] - baseCol[2]) * f];
-  }, false);
-}
 
-// ------------------------------------------------------------------ geometry library
-function blades(n: number, h: number, w: number, lean: number, seed: number, base: RGB, tip: RGB, spread = 0.18) {
-  const pos: number[] = [];
-  for (let b = 0; b < n; b++) {
-    const a = h2(b, seed) * Math.PI * 2, r = Math.sqrt(h2(b + 7, seed)) * spread; const bx = Math.cos(a) * r, bz = Math.sin(a) * r;
-    const hh = h * (0.55 + h2(b + 3, seed) * 0.6); const la = a + (h2(b + 11, seed) - 0.5) * 1.4; const L = lean * hh * (0.5 + h2(b + 5, seed));
-    const lx = Math.cos(la) * L, lz = Math.sin(la) * L; const wa = la + Math.PI / 2; const px = Math.cos(wa) * w * 0.5, pz = Math.sin(wa) * w * 0.5;
-    const m = [bx + lx * 0.34, hh * 0.56, bz + lz * 0.34], t = [bx + lx, hh, bz + lz];
-    const b0 = [bx - px, 0, bz - pz], b1 = [bx + px, 0, bz + pz], m0 = [m[0] - px * 0.58, m[1], m[2] - pz * 0.58], m1 = [m[0] + px * 0.58, m[1], m[2] + pz * 0.58];
-    pos.push(...b0, ...b1, ...m1, ...b0, ...m1, ...m0, ...m0, ...m1, ...t);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-  return part(g, null, (_x, y) => { const f = Math.min(1, y / h); return [base[0] + (tip[0] - base[0]) * f, base[1] + (tip[1] - base[1]) * f, base[2] + (tip[2] - base[2]) * f]; }, true);
-}
-/** Fern (2026-11-23, `TODO.md` section 5 „HQ-Farne"): every frond is ONE arching card of four segments; its outline – the stalk
- *  and some 26 pairs of leaflets – comes from the drawn frond texture (`frondTextures`: u across the frond, v from the stalk to the
- *  tip). An outer ring of eight long fronds that arch outwards and droop, four young ones standing steeper in the middle.
- *  96 triangles (the plain ribbons before had 90). The vertex colour only shades (dark in the heart of the plant). */
-function fern(seed: number, base: RGB, tip: RGB) {
-  const pos: number[] = [], uvs: number[] = [], SEG = 4;
-  const frond = (a: number, L: number, rise: number, droop: number, wid: number) => {
-    const ca = Math.cos(a), sa = Math.sin(a), px = -sa * wid * L, pz = ca * wid * L;
-    let r = 0.03, y = 0.02, prev: number[][] | null = null;
-    for (let i = 0; i <= SEG; i++) {
-      const t = i / SEG, cur = [[ca * r - px, y, sa * r - pz], [ca * r + px, y, sa * r + pz]];
-      if (prev) {
-        const t0 = (i - 1) / SEG;
-        pos.push(...prev[0], ...prev[1], ...cur[1], ...prev[0], ...cur[1], ...cur[0]);
-        uvs.push(0, t0, 1, t0, 1, t, 0, t0, 1, t, 0, t);
-      }
-      prev = cur;
-      const ang = rise - (rise + droop) * Math.pow((i + 0.5) / SEG, 1.6); // the frond leaves the stalk steeply, bends over and droops at the tip
-      r += Math.cos(ang) * L / SEG; y += Math.sin(ang) * L / SEG;
-    }
-  };
-  for (let k = 0; k < 8; k++) frond((k / 8) * Math.PI * 2 + h2(k, seed) * 0.45, 1.0 + h2(k + 3, seed) * 0.6, 0.95 + h2(k + 5, seed) * 0.2, 0.42 + h2(k + 7, seed) * 0.3, 0.17);
-  for (let k = 0; k < 4; k++) frond((k / 4) * Math.PI * 2 + 0.4 + h2(k + 11, seed) * 0.6, 0.6 + h2(k + 13, seed) * 0.3, 1.3 + h2(k + 15, seed) * 0.12, 0.1 + h2(k + 17, seed) * 0.2, 0.15);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.computeVertexNormals();
-  const out = part(g, null, (x, _y, z) => { const f = Math.min(1, Math.hypot(x, z) / 1.05); return [base[0] + (tip[0] - base[0]) * f, base[1] + (tip[1] - base[1]) * f, base[2] + (tip[2] - base[2]) * f]; }, true, true);
-  out.computeBoundingSphere(); out.name = 'fern'; // (the name lets the harness find it: view `g_fern`)
-  return out;
-}
 
-/** Drawn fern frond, 128 × 512, the tip at the top: a stalk with 26 pairs of leaflets – short at the foot, longest at a third of the
- *  length, running out to the tip. Colour and alpha are two canvases, as in the tree atlas (`foliage.ts`); the colour canvas is leaf
- *  green all over, so the smaller mip levels get no dark fringe. */
-function frondTextures(disp: Disp) {
-  const W = 128, H = 512, N = 26, y0 = H - 5, y1 = 14, mid = W / 2;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!;
-  const a = document.createElement('canvas'); a.width = W; a.height = H; const ax = a.getContext('2d')!;
-  x.fillStyle = '#3d7424'; x.fillRect(0, 0, W, H); ax.fillStyle = '#000'; ax.fillRect(0, 0, W, H);
-  const leaflet = (cx: number, cy: number, len: number, wid: number, ang: number, lig: number) => {
-    for (const ctx of [x, ax]) {
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.3, -wid * 1.25, len * 0.72, -wid * 0.55); ctx.lineTo(len, 0); ctx.lineTo(len * 0.72, wid * 0.55); ctx.quadraticCurveTo(len * 0.3, wid * 1.25, 0, 0);
-      if (ctx === ax) ctx.fillStyle = '#fff';
-      else { const gr = ctx.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, `hsl(104,52%,${lig - 5}%)`); gr.addColorStop(0.6, `hsl(98,54%,${lig + 3}%)`); gr.addColorStop(1, `hsl(88,56%,${lig + 11}%)`); ctx.fillStyle = gr; }
-      ctx.fill();
-      if (ctx === x) { ctx.strokeStyle = `hsla(84,46%,${lig + 22}%,0.6)`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(len * 0.9, 0); ctx.stroke(); }
-      ctx.restore();
-    }
-  };
-  const step = (y0 - y1) / (N - 1);
-  for (let k = 0; k < N; k++) {
-    const t = k / (N - 1), y = y0 - step * k;
-    const p = t < 0.3 ? 0.4 + 0.6 * Math.sin(t / 0.3 * Math.PI / 2) : 0.05 + 0.95 * Math.pow(Math.cos((t - 0.3) / 0.7 * Math.PI / 2), 0.85);
-    const len = W * 0.485 * p, wid = Math.min(step * 0.4, 2 + len * 0.16), lean = 0.42 + 0.3 * t; // the leaflets lean towards the tip, more so near it
-    const lig = 27 + 9 * t + (k % 2 ? 2.5 : -2.5);
-    leaflet(mid + 1, y, len, wid, -lean, lig); leaflet(mid - 1, y - step * 0.5, len, wid, Math.PI + lean, lig + 1.5);
-  }
-  for (const ctx of [x, ax]) { // the stalk
-    ctx.strokeStyle = ctx === ax ? '#fff' : '#7d9440'; ctx.lineCap = 'round';
-    for (let k = 0; k < 8; k++) { ctx.lineWidth = 3.4 - k * 0.3; ctx.beginPath(); ctx.moveTo(mid, y0 + 5 - (y0 - y1) * k / 8); ctx.lineTo(mid, y0 + 5 - (y0 - y1 + 6) * (k + 1) / 8); ctx.stroke(); }
-  }
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-  const alpha = new THREE.CanvasTexture(a); alpha.anisotropy = 4;
-  disp.push(map, alpha);
-  return { map, alpha };
-}
-function agave(seed: number, base: RGB, tip: RGB) {
-  // Desert succulent rosette: thick fleshy sword-leaves radiating from center
-  const list: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 11; k++) {
-    const ring = k < 5 ? 0 : 1;
-    const a = (k / (ring ? 6 : 5)) * Math.PI * 2 + h2(k, seed) * 0.4;
-    const tilt = ring ? 0.92 : 0.42, L = (ring ? 0.85 : 0.68) * (0.85 + h2(k + 2, seed) * 0.3);
-    const g = new THREE.ConeGeometry(0.11, L, 4); g.scale(1, 1, 0.38); g.translate(0, L / 2, 0);
-    list.push(part(g, M(0, 0.04, 0, 0, a, tilt), (_x, y) => {
-      const f = Math.min(1, y / 0.8);
-      return [base[0] + (tip[0] - base[0]) * f, base[1] + (tip[1] - base[1]) * f, base[2] + (tip[2] - base[2]) * f];
-    }));
-  }
-  return merge(list);
-}
-/** A curved blade with a raised midrib. The silhouette stays open in side view. */
-function spray(seed: number, n: number, width: number, height: number) {
-  const pos: number[] = [];
-  for (let j=0;j<n;j++) {
-    const a = seed*0.39+j*2.4, c=Math.cos(a), s=Math.sin(a);
-    const t = h2(j,seed), reach = (0.38+0.62*t)*width;
-    const top = height*(0.57+0.57*h2(seed+9,j)-0.27*t);
-    const tip=[reach*c, top, reach*s], root=[0,0,0];
-    const mid=[0.51*reach*c, top*0.84, 0.51*reach*s];
-    const edge=(sign:number)=>[mid[0]-sign*s*width*0.18,top*0.63,mid[2]+sign*c*width*0.18];
-    const l=edge(-1), r=edge(1);
-    for (const p of [root,l,mid,mid,r,root,mid,l,tip,tip,r,mid]) pos.push(...p);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals();
-  return g;
-}
-function bush(seed: number, leaf: RGB) {
-  const list: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 6; k++) {
-    const a = k*2.4, d=k ? 0.33+h2(k+9,seed)*0.38 : 0;
-    list.push(part(spray(seed+k,15,0.62+0.42*h2(k,seed),k ? 1.36 : 1.83), M(Math.cos(a)*d,0,Math.sin(a)*d),
-      (x,y,z) => shade(leaf, 0.38+0.73*Math.min(1,Math.max(0,y/1.35))+0.086*Math.sin(6*x+11*z+2*y)), true));
-  }
-  return merge(list);
-}
-function shrub(seed: number, wood: RGB, leaf: RGB | null) {
-  const list: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7) * 6.28 + h2(k, seed), tilt = 0.35 + h2(k + 2, seed) * 0.6, L = 0.72 + h2(k + 4, seed) * 0.6;
-    const m = M(0, 0, 0, 0, a, tilt); const g = new THREE.CylinderGeometry(0.015, 0.038, L, 4); g.translate(0, L / 2, 0);
-    list.push(part(g, m, () => wood));
-    if (leaf) { const tip = new THREE.Vector3(0, L, 0).applyMatrix4(m); list.push(part(spray(seed+k,7,0.29,0.28), M(tip.x, tip.y-0.09, tip.z), () => shade(leaf, 0.82 + h2(k, seed) * 0.34))); }
-  }
-  return merge(list);
-}
 function mossyLog(seed: number) {
   const log = lumpy(new THREE.CylinderGeometry(0.18, 0.24, 2.2, 7, 3).rotateZ(Math.PI / 2), 0.16, seed);
   log.translate(0, 0.16, 0);
@@ -237,26 +91,7 @@ function fungus(seed: number) {
 interface Built { geo: THREE.BufferGeometry; lod?: THREE.BufferGeometry; h: number; rock?: RGB }
 const rockOf = (c: RGB, mk: (c: RGB) => THREE.BufferGeometry, h: number): Built => ({ geo: mk(c), h, rock: c });
 const GEO: Record<string, (s: number) => Built> = {
-  rosette: s => ({ geo: fanCrown(s,4,true), h: 1.95 }),
-  grassDry: s => ({ geo: blades(11, 0.62, 0.075, 0.5, s, [0.42, 0.34, 0.2], [0.88, 0.76, 0.48], 0.42), h: 0.62 }),
-  grass: s => ({ geo: blades(14, 0.72, 0.09, 0.45, s, [0.12, 0.24, 0.06], [0.46, 0.72, 0.25], 0.6), h: 0.72 }),
-  grassOlive: s => ({ geo: blades(13, 0.66, 0.085, 0.4, s, [0.24, 0.26, 0.12], [0.66, 0.67, 0.36], 0.5), h: 0.66 }),
-  grassViolet: s => ({ geo: blades(11, 0.56, 0.075, 0.35, s, [0.2, 0.14, 0.3], [0.64, 0.48, 0.88], 0.45), h: 0.56 }),
-  reeds: s => ({ geo: blades(9, 1.85, 0.068, 0.13, s, [0.28, 0.3, 0.16], [0.74, 0.71, 0.42], 0.32), h: 1.85 }),
-  flowers: s => {
-    const g = blades(8, 0.42, 0.06, 0.3, s, [0.14, 0.26, 0.08], [0.4, 0.62, 0.24]); const heads: THREE.BufferGeometry[] = [g];
-    const pal: RGB[] = [[0.95, 0.34, 0.48], [0.98, 0.84, 0.22], [0.96, 0.95, 0.9], [0.62, 0.46, 0.96]];
-    for (let k = 0; k < 6; k++) { const a = h2(k, s) * 6.28, d = 0.09 + h2(k + 1, s) * 0.14; const c = pal[(k + Math.floor(s)) % pal.length]; heads.push(part(new THREE.OctahedronGeometry(0.055, 0), M(Math.cos(a) * d, 0.32 + h2(k + 2, s) * 0.14, Math.sin(a) * d, 0, a, 0, 1.2, 0.7, 1.2), () => c)); }
-    return { geo: merge(heads), h: 0.46 };
-  },
-  fern: s => ({ geo: fern(s, [0.42, 0.5, 0.36], [1.0, 1.0, 0.9]), h: 0.6 }),
-  agave: s => ({ geo: agave(s, [0.24, 0.34, 0.2], [0.54, 0.62, 0.4]), h: 0.8 }),
   log: s => ({ geo: mossyLog(s), h: 0.4 }),
-  bush: s => ({ geo: bush(s, [0.19, 0.39, 0.11]), lod: bushImpostor(0.95, 1.32, [0.1, 0.22, 0.06], [0.28, 0.5, 0.16]), h: 1.4 }),
-  bushOlive: s => ({ geo: bush(s, [0.36, 0.38, 0.2]), lod: bushImpostor(0.95, 1.3, [0.2, 0.22, 0.11], [0.46, 0.48, 0.26]), h: 1.4 }),
-  shrubDry: s => ({ geo: shrub(s, [0.36, 0.28, 0.2], [0.46, 0.46, 0.3]), lod: bushImpostor(0.85, 1.12, [0.3, 0.24, 0.16], [0.5, 0.48, 0.32]), h: 1.2 }),
-  shrubDead: s => ({ geo: shrub(s, [0.11, 0.09, 0.08], null), h: 1.2 }),
-  shrubFrost: s => ({ geo: shrub(s, [0.3, 0.26, 0.24], [0.85, 0.91, 0.96]), lod: bushImpostor(0.82, 1.1, [0.34, 0.34, 0.36], [0.86, 0.92, 0.97]), h: 1.2 }),
   stone: s => rockOf([0.55, 0.42, 0.32], c => stone(s, c), 0.8),
   stoneGrey: s => rockOf([0.42, 0.42, 0.4], c => stone(s, c), 0.8),
   stoneViolet: s => rockOf([0.36, 0.3, 0.44], c => stone(s, c), 0.8),
@@ -279,61 +114,34 @@ interface CoverType {
 const W: string[] = ['#ffffff', '#ece6da', '#dcd4c6'];
 const SETS: Record<string, CoverType[]> = {
   desert: [
-    { geo: 'shrubDry', perKm: 520, bias: 2.0, dMin: 4, dMax: 360, view: 185, farView: 520, scale: [0.7, 1.7], cols: W, slope: 0.5, shadow: true, wind: 0.03, cluster: 3, clusterR: 12 },
-    { geo: 'agave', perKm: 190, bias: 2.1, dMin: 4, dMax: 180, view: 200, scale: [0.8, 1.6], cols: W, slope: 0.55, cluster: 2, clusterR: 7, wind: 0.02 },
     { geo: 'stone', perKm: 700, bias: 2.1, dMin: 2, dMax: 420, view: 380, scale: [0.25, 1.15], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
     { geo: 'pebbles', perKm: 520, bias: 2.1, dMin: 0.6, dMax: 45, view: 110, scale: [0.6, 1.4], cols: W, slope: 0.8, cluster: 3, clusterR: 4, align: 1 },
-    { geo: 'grassDry', perKm: 1800, bias: 2.1, dMin: 2, dMax: 150, view: 150, scale: [0.7, 1.5], cols: W, slope: 0.55, wind: 0.09, cluster: 6, clusterR: 5, blade: true },
   ],
   ice: [
     { geo: 'snowRock', perKm: 420, bias: 2.1, dMin: 2, dMax: 420, view: 400, scale: [0.4, 1.6], cols: W, slope: 0.9, cluster: 4, clusterR: 8, sink: 0.25, align: 0.8 },
     { geo: 'iceShard', perKm: 240, bias: 2.1, dMin: 3, dMax: 230, view: 270, scale: [0.6, 1.85], cols: W, slope: 0.6, cluster: 3, clusterR: 5, rough: 0.1, glow: 'ice' },
-    { geo: 'shrubFrost', perKm: 160, bias: 2.0, dMin: 4, dMax: 300, view: 175, farView: 440, scale: [0.6, 1.35], cols: W, slope: 0.5, wind: 0.03, cluster: 3, clusterR: 8 },
     { geo: 'pebblesGrey', perKm: 320, bias: 2.1, dMin: 0.6, dMax: 40, view: 100, scale: [0.6, 1.3], cols: W, slope: 0.8, cluster: 3, clusterR: 4, align: 1 },
   ],
   jungle: [
-    { geo: 'grass', perKm: 5800, bias: 2.1, dMin: 1.5, dMax: 170, view: 150, scale: [1.0, 2.0], cols: W, slope: 0.7, wind: 0.12, cluster: 8, clusterR: 6, blade: true },
-    { geo: 'fern', perKm: 680, bias: 2.1, dMin: 2, dMax: 220, view: 215, scale: [0.85, 1.85], cols: W, slope: 0.7, wind: 0.07, cluster: 4, clusterR: 5, blade: true },
-    { geo: 'bush', perKm: 460, bias: 1.95, dMin: 4, dMax: 430, view: 185, farView: 540, scale: [0.8, 2.3], cols: W, slope: 0.7, shadow: true, wind: 0.04, cluster: 3, clusterR: 8 },
-    { geo: 'flowers', perKm: 540, bias: 2.1, dMin: 1.5, dMax: 110, view: 115, scale: [0.8, 1.45], cols: W, slope: 0.6, wind: 0.1, cluster: 5, clusterR: 4, blade: true },
     { geo: 'log', perKm: 85, bias: 2.0, dMin: 4, dMax: 180, view: 210, scale: [0.9, 1.8], cols: W, slope: 0.45, cluster: 1, clusterR: 3, align: 0.9 },
   ],
   malastare: [
-    { geo: 'reeds', perKm: 1300, bias: 2.1, dMin: 2, dMax: 200, view: 195, scale: [0.7, 1.45], cols: W, slope: 0.5, wind: 0.25, cluster: 7, clusterR: 6, blade: true },
-    { geo: 'grassOlive', perKm: 1700, bias: 2.1, dMin: 1.5, dMax: 150, view: 150, scale: [0.8, 1.6], cols: W, slope: 0.6, wind: 0.1, cluster: 7, clusterR: 6, blade: true },
     { geo: 'fungus', perKm: 155, bias: 2.1, dMin: 3, dMax: 165, view: 195, scale: [0.8, 2.2], cols: W, slope: 0.5, cluster: 3, clusterR: 4, glow: 'fungus' },
     { geo: 'stoneGrey', perKm: 320, bias: 2.1, dMin: 2, dMax: 420, view: 380, scale: [0.3, 1.2], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
-    { geo: 'bushOlive', perKm: 140, bias: 1.95, dMin: 5, dMax: 360, view: 185, farView: 500, scale: [0.8, 1.9], cols: W, slope: 0.6, shadow: true, wind: 0.04, cluster: 3, clusterR: 8 },
   ],
   lava: [
     { geo: 'scoria', perKm: 680, bias: 2.1, dMin: 2, dMax: 450, view: 430, scale: [0.3, 1.55], cols: W, slope: 0.9, cluster: 5, clusterR: 8, sink: 0.25, align: 0.8, rough: 0.94 },
     { geo: 'ember', perKm: 155, bias: 2.1, dMin: 3, dMax: 265, view: 330, scale: [0.4, 1.35], cols: W, slope: 0.8, cluster: 3, clusterR: 6, sink: 0.25, glow: 'ember' },
-    { geo: 'shrubDead', perKm: 95, bias: 2.1, dMin: 4, dMax: 220, view: 245, scale: [0.6, 1.45], cols: W, slope: 0.5, cluster: 2, clusterR: 8 },
   ],
   crystal: [
     { geo: 'crystal', perKm: 280, bias: 2.1, dMin: 2, dMax: 310, view: 350, scale: [0.6, 2.45], cols: W, slope: 0.6, cluster: 3, clusterR: 6, rough: 0.09, glow: 'crystal' },
     { geo: 'stoneViolet', perKm: 320, bias: 2.1, dMin: 2, dMax: 420, view: 380, scale: [0.3, 1.2], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
-    { geo: 'grassViolet', perKm: 920, bias: 2.1, dMin: 1.5, dMax: 125, view: 145, scale: [0.8, 1.55], cols: W, slope: 0.6, wind: 0.08, cluster: 6, clusterR: 5, blade: true },
   ],
   aquilaris: [
-    { geo: 'grass', perKm: 1150, bias: 2.1, dMin: 2, dMax: 165, view: 155, scale: [0.8, 1.55], cols: W, slope: 0.6, wind: 0.12, cluster: 6, clusterR: 5, blade: true },
-    { geo: 'fern', perKm: 220, bias: 2.1, dMin: 3, dMax: 160, view: 190, scale: [0.8, 1.5], cols: W, slope: 0.6, wind: 0.07, cluster: 3, clusterR: 5, blade: true },
-    { geo: 'bush', perKm: 200, bias: 1.95, dMin: 4, dMax: 360, view: 185, farView: 500, scale: [0.8, 1.85], cols: W, slope: 0.6, shadow: true, wind: 0.05, cluster: 3, clusterR: 8 },
     { geo: 'stoneGrey', perKm: 280, bias: 2.1, dMin: 2, dMax: 400, view: 360, scale: [0.3, 1.25], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
   ],
 };
 SETS.mesa = SETS.desert;
-
-// Regional pockets, closer to the course than the background canopy. Their
-// own seed keeps the world RNG used by wildlife and other cover unchanged.
-const FLORA: Record<string, [number, number, number, string[]]> = {
-  jungle: [480, 2.68, 86, ['#c3ffba','#fff49a','#91dbb7','#bbef94']],
-  aquilaris: [176, 1.54, 76, ['#addecb','#fcfbd7','#71cecd']],
-  crystal: [94, 1.36, 90, ['#de7ef6','#c5adec','#9cdcf8']],
-  desert: [39, 1.04, 71, ['#ffb37d','#f6cf87']],
-  mesa: [63, 1.24, 79, ['#ffba6b','#ddde93']],
-  ice: [31, 0.86, 65, ['#c3dcff','#99ccea']],
-};
 
 /** Metres per repeat of the rock photo set on ground-cover stones (the walls use 15 m – a stone of half a metre would show one blurred patch of it). */
 const STONE_TILE = 3.5;
@@ -387,17 +195,10 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   const cov = { y: 0, edge: 0, gx: 0, gz: 0 };
   let total = 0;
-  const flowers = FLORA[theme.id];
-  if (flowers) {
-    const [perKm,size,extent,cols] = flowers;
-    set = [...set, { geo: 'rosette', perKm, dMin: 5.6, dMax: extent, bias: 2.46, view: 217,
-      scale:[size*0.47,size], cols, slope:0.78, cluster:3, clusterR:5, align:0.68, wind:0.14, blade:true }];
-  }
-  const floraRng = mulberry32(638604 + td.N);
   set.forEach((t, ti) => {
-    const random = t.geo === 'rosette' ? floraRng : rng;
+    const random = rng;
     const built = GEO[t.geo](17 + ti * 31);
-    const mat = coverMaterial(t, built.h, false, t.geo === 'fern' ? frondTextures(disp) : undefined, built.rock && rockSet ? { set: rockSet, own: built.rock } : undefined); disp.push(built.geo, mat);
+    const mat = coverMaterial(t, built.h, false, undefined, built.rock && rockSet ? { set: rockSet, own: built.rock } : undefined); disp.push(built.geo, mat);
     if (built.rock) built.geo.name = t.geo; // (harness view `g_<name>`)
     const hasLod = !!(built.lod && t.farView);
     const lodMat = hasLod ? coverMaterial(t, built.h, true) : null;
@@ -435,7 +236,6 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const switchD = t.view + PAD * 0.45;
     for (const cell of byCell.values()) {
       const im = new THREE.InstancedMesh(built.geo, mat, cell.m.length);
-      if (t.geo === 'rosette') im.name = 'groveUnderstory';
       cell.m.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, cell.c[i]); });
       im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
       registerScenery(im);

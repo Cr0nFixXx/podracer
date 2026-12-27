@@ -11,10 +11,17 @@
 //   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
+import { buildingSkin, clothSkin, crowdSkin } from '../../src/game/buildings/skin';
+import { figureSkin, flagSkin, lanternSkin } from '../../src/game/onlookers';
+import { lifeMat } from '../../src/game/wildlife';
+import { wornSkin } from '../../src/game/wornSkin';
+import { nearGround } from '../../src/game/nearGround';
 import { seaMotion, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
+import { HotLand, isHot } from '../../src/game/render/hotLand';
+import { pourSkin, puffSkin, swirlSkin } from '../../src/game/courses/boonta';
 import { RaceLights } from '../../src/game/raceLights';
 import { storyMaterials } from '../../src/game/storyPlaces';
 import { oceanLook, oceanTexture, seaDepth } from '../../src/game/ocean';
@@ -115,7 +122,8 @@ async function world(theme: string) {
   const room = tex('Umgebung'); room.mapping = THREE.EquirectangularReflectionMapping; scene.environment = room;
   const tube = new TunnelRoom(room, { wall: new THREE.Color('#665544'), floor: new THREE.Color('#444444'), lamp: { 1: new THREE.Color('#b8ddff') }, sea: new THREE.Color('#1c6f8c') }); scene.environmentNode = tube.node; // (as in Game.ts)
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.position.set(40, 60, 20); scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x444444, 0.6));
-  const shadow = setupPodCascades(sun, scene, gfx.shadows, true);
+  const hot = isHot(theme) ? new HotLand(scene, true) : null; // (the second sun of the desert worlds is one more light in every material)
+  const shadow = setupPodCascades(sun, scene, gfx.shadows, true, 1, hot);
   const lamps = new RaceLights(scene); lamps.quality(gfx.shadows);
   const glow = theme === 'lava', layers = layersFor(theme);
   // (as in world.ts: gravel and basin never exceed 1024, ground and rock follow the setting – two sizes at 2K and 4K, the dearer case)
@@ -123,9 +131,13 @@ async function world(theme: string) {
   const core = surfaceCore(); // (as in the game)
   const land = { tex: tex('Landkarte'), x0: -500, z0: -500, cell: 10, nx: 100, nz: 100 };
   const o: TerrainMatOpts = { land, relief: core ? 2 : 0, calm: core, rain: ['jungle', 'aquilaris', 'malastare', 'crystal'].includes(theme), themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
-  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
+  // (the fine rings round the camera: their corners come from textures the vertex stage reads)
+  const ring = nearGround(theme, { c: 4, x0: -400, z0: -400, forget() {}, foot: () => [0, 1], read: (_i, _j, out, at = 0) => { out.fill(0.3, at, at + 12); out[at] = 0; } }, []), eye = new THREE.Vector3(0, 4, 0);
+  if (core) { const m = terrainMaterial({ ...o, near: ring.inputs }); m.name = 'terrainNear'; ring.build(m, scene); for (let k = 0; k < 30; k++) ring.follow(eye, true); }
+  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial({ ...o, hole: core ? ring.inside : undefined })], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
     ['stoneKit', surfaceMaterial(set('Stein'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, micro: 0, cloud: 0.3, vertexColors: true, seat: { color: '#aa9977' } })],
     ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['stone', surfaceMaterial(set('Findling'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+  if (theme === 'desert') { const sand = new THREE.Color('#ccaa88'); mats.push(['Rieselsand', pourSkin(sand)], ['Aufschlagstaub', puffSkin(sand)], ['Turbinenstaub', swirlSkin(sand, 20)]); } // (plan step 2KA)
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
   if (GROUNDS_IN.includes(theme)) {
     const deck = buildSandDeck(2, []);
@@ -141,16 +153,24 @@ async function world(theme: string) {
   }
   storyMaterials(theme).forEach((m, i) => mats.push([i ? 'storySoot' : 'story', m])); // (plan step 2D)
   if (GROUNDS_IN.includes(theme)) mats.push(...podMats()); // (part 3, step 3B)
+  // … and what the start areas are made of
+  { const atlas = tex('Schilder', true); mats.push(['building', buildingSkin(theme, atlas)], ['cloth', clothSkin(0.5)], ['crowd', crowdSkin()]); }
+  // … the animals, the craft and the people beside the road (plan step 2J)
+  mats.push(['hide', lifeMat('walker', { size: 5, hip: 2 })], ['wing', lifeMat('bird', { size: 1.7 })], ['veil', lifeMat('veil')], ['machine', lifeMat('hover', { size: 12 })], ['craft', wornSkin(12)], ['onlooker', figureSkin()], ['flag', flagSkin()], ['lantern', lanternSkin()]);
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
-    geo.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.4), 4)); geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));
+    geo.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.4), 4)); geo.setAttribute('aAnim', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); geo.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n * 2).fill(1), 2)); geo.setAttribute('who', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('way', new THREE.BufferAttribute(new Float32Array(n * 2).fill(0.7), 2)); geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('mask', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.1), 4)); geo.setAttribute('coat', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
     const mesh = new THREE.Mesh(geo, m); mesh.userData = { scorch: 0, glow: 0, flapAngle: 0, open: 0, heat: 0, gimbal: new THREE.Vector2(), glowCol: new THREE.Color(), veil: 0, power: 1, pinch: 0, reach: 1, jetPhase: new THREE.Vector2(), aim: new THREE.Vector3(0, 0, -1), lamp: new THREE.Vector4(), tone: new THREE.Vector3() }; mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
   const dust = new Particles(1.5, 0, 2, { shadows: shadow, compute: true }), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)
   for (const pool of [dust.alpha, dust.add]) pool.spawn(at, at, 9, 1, 2, new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), 0.5, 1, 0, PUFF);
   dust.update(0.016, camera.position, 0); dust.alpha.field!.pod(0, at, at); dust.alpha.field!.step(renderer, 0.016);
+  { // what breaks (breakage/): its pieces take their place from a texture in the vertex stage
+    const { breakShape } = await import('../../src/game/breakage/shapes'), { breakSkin, WIDE } = await import('../../src/game/breakage/skin'), g = breakShape('kristall', theme, 1).geometry, cells = new THREE.DataTexture(new Float32Array(WIDE * 4).fill(1), WIDE, 1, THREE.RGBAFormat, THREE.FloatType); cells.minFilter = cells.magFilter = THREE.NearestFilter; cells.needsUpdate = true;
+    g.setAttribute('aObj', new THREE.InstancedBufferAttribute(new Float32Array(1), 1)); g.instanceCount = 1; const mesh = new THREE.Mesh(g, breakSkin(theme, set('Bruch'), cells)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  }
   const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
-  for (let i = 0; i < 2; i++) { shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
+  for (let i = 0; i < 2; i++) { hot?.set({ dir: new THREE.Vector3(0.4, 0.5, 0.6).normalize(), colour: new THREE.Color(1, 0.9, 0.8), power: 4, dark: 0, storm: 0, sky: new THREE.Color(0.7, 0.8, 1) }); hot?.place(new THREE.Vector3()); shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
   post.dispose(); lamps.dispose();
   broken = [...twice]; return new Map(found);
 }

@@ -66,6 +66,29 @@ export function unpackPod(s: readonly number[], p: PodLike) {
   p.parts = s[F.parts]; p.path = s[F.path]; p.idx = s[F.idx]; p.lap = s[F.lap]; p.rel = s[F.rel]; p.finishTime = s[F.finishTime]; p.dead = s[F.dead]; p.invuln = s[F.invuln];
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------------
+// What happens to the track (plan step 2H, 2026-12-26)
+
+/** Something on the road has changed for good. The machine that computed the pod says so, every machine works out the rest for itself
+ *  (breakage/motion.ts). `t` = race clock in ms.
+ *  brk: thing `o` was hit by something with speed `v`, `n` = direction from the thing to that (x, z)
+ *  wav: air or a blast from `a` along `d` (x, z), strength `p` m/s, reach `r` m
+ *  set: set piece `i` came down */
+export type TrackEvent =
+  | { k: 'brk'; o: number; t: number; v: [number, number, number]; n: [number, number] }
+  | { k: 'wav'; t: number; a: [number, number, number]; d: [number, number]; p: number; r: number }
+  | { k: 'set'; i: number; t: number };
+const nums = (a: unknown, n: number, most: number): a is number[] => Array.isArray(a) && a.length === n && a.every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= most);
+const num = (v: unknown, most: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= most;
+/** What came over the wire, or null: a broken or made-up message must not send pieces to nowhere. */
+export function trackEvent(d: unknown): TrackEvent | null {
+  const e = d as Record<string, unknown> | null; if (!e || typeof e !== 'object' || !num(e.t, 1e8)) return null;
+  if (e.k === 'brk') return num(e.o, 1e6) && Number.isInteger(e.o) && nums(e.v, 3, 500) && nums(e.n, 2, 1.01) ? { k: 'brk', o: e.o, t: e.t, v: e.v as [number, number, number], n: e.n as [number, number] } : null;
+  if (e.k === 'wav') return nums(e.a, 3, 1e5) && nums(e.d, 2, 1.01) && num(e.p, 60) && num(e.r, 60) ? { k: 'wav', t: e.t, a: e.a as [number, number, number], d: e.d as [number, number], p: e.p, r: e.r } : null;
+  if (e.k === 'set') return num(e.i, 100) && Number.isInteger(e.i) ? { k: 'set', i: e.i, t: e.t } : null;
+  return null;
+}
+
 const wrapPi = (a: number) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
 /** The states of one foreign pod as they came in, read at any moment between them. Times in seconds on the relay's clock. */

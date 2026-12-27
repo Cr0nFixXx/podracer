@@ -35,10 +35,15 @@ const SUN_DISC = 0.0093, TAPS = 9;
 /** What a shadow of three needs from a light: a place, a target, a shadow. */
 class BoxLight extends THREE.Object3D { target = new THREE.Object3D(); shadow!: THREE.DirectionalLight['shadow']; castShadow = true; }
 
+/** A second sun (hotLand.ts): its shadow falls only near the pod, in one more layer of the same texture – no material binds anything new. */
+export interface Twin { light: THREE.DirectionalLight; /** towards it */ dir: THREE.Vector3 }
+export const TWIN_HALF = 32;
+
 export interface PodCascades extends SunShadow { readonly rings: readonly { readonly half: number; readonly light: BoxLight; readonly matrix: THREE.Matrix4 }[] }
 
 /** `reach` 0.6 … 1.4 scales the far box: shadows further out, each of its texels covers more ground then */
-export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Object3D, quality: number, temporal = true, reach = 1): PodCascades {
+export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Object3D, quality: number, temporal = true, reach = 1, twin: Twin | null = null): PodCascades {
+  const LAYERS = RING.length + (twin ? 1 : 0), tr = new THREE.Vector3(), tu = new THREE.Vector3();
   const state = { q: Math.max(0, Math.min(3, quality)), frame: 0 }, tick = uniform(0);
   const last = new THREE.Vector3(1e9, 0, 0), dir = new THREE.Vector3(), at = new THREE.Vector3(), basis = new THREE.Matrix4(), ahead = new THREE.Vector3(0, 0, 1);
   const map = () => RING_MAP[state.q] || 1024;
@@ -46,12 +51,12 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
   /** the one target of all three boxes, made with the first material */
   const target = (_s: unknown, builder: N) => {
     if (sheet) return sheet;
-    const m = map(), depthTexture = new (THREE.DepthTexture as N)(m, m, THREE.UnsignedIntType, undefined, undefined, undefined, undefined, undefined, undefined, undefined, RING.length) as THREE.DepthTexture;
+    const m = map(), depthTexture = new (THREE.DepthTexture as N)(m, m, THREE.UnsignedIntType, undefined, undefined, undefined, undefined, undefined, undefined, undefined, LAYERS) as THREE.DepthTexture;
     depthTexture.name = 'Sonnenschatten'; depthTexture.compareFunction = THREE.LessEqualCompare;
-    const shadowMap = builder.createRenderTarget(m, m, { count: 0, depth: RING.length, useArrayDepthTexture: true }) as THREE.RenderTarget; shadowMap.depthTexture = depthTexture;
+    const shadowMap = builder.createRenderTarget(m, m, { count: 0, depth: LAYERS, useArrayDepthTexture: true }) as THREE.RenderTarget; shadowMap.depthTexture = depthTexture;
     return (sheet = { shadowMap, depthTexture });
   };
-  const rings = RING.map(h => (h === RING[2] ? h * reach : h)).map((half, i) => {
+  const makeBox = (half: number, i: number) => {
     const light = new BoxLight(), sh = (light.shadow = sun.shadow.clone()); light.name = `Sonne ${half} m`;
     const cam = sh.camera as THREE.OrthographicCamera; cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
     const far = SH_BACK + half * 2 + 400, range = far - 20; cam.near = 20; cam.far = far; cam.updateProjectionMatrix();
@@ -62,8 +67,9 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
     const node = shadow(light, sh) as N; node.depthLayer = i; node.setupRenderTarget = target;
     const draw = node.renderShadow.bind(node); node.renderShadow = (frame: N) => { frame.renderer.setRenderTarget(node.shadowMap, i); draw(frame); };
     return { half, light, texel, box, range, matrix: box.value as THREE.Matrix4, node };
-  });
-  const size = () => rings.forEach(r => {
+  };
+  const rings = RING.map(h => (h === RING[2] ? h * reach : h)).map(makeBox), second = twin ? makeBox(TWIN_HALF, RING.length) : null, every = second ? [...rings, second] : rings;
+  const size = () => every.forEach(r => {
     const m = map(), t = r.half * 2 / m, sh = r.light.shadow; r.texel.value = t; sh.mapSize.set(m, m); sh.needsUpdate = true;
     // offsets in metres that follow the texel: 5 mm on the pod, where the old maps needed 30 cm
     sh.bias = -(0.004 + 0.6 * t) / r.range; sh.normalBias = 0.006 + 1.5 * t;
@@ -79,6 +85,20 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
     If(a.lessThan(EDGE[1]), () => { lit.assign(mix(rings[0].node, lit, smoothstep(EDGE[0], EDGE[1], a))); });
     return lit;
   })();
+  if (twin && second) twin.light.shadow.shadowNode = Fn(() => {
+    const q = abs(second.box.mul(vec4(positionWorld, 1)).xy), rim = max(q.x, q.y).toVar(), lit = float(1).toVar();
+    If(rim.lessThan(EDGE[1]), () => { lit.assign(mix(second.node, float(1), smoothstep(0.72, EDGE[1], rim))); });
+    return lit;
+  })();
+  /** puts one box round `at`, on whole texels of its own map */
+  const settle = (r: ReturnType<typeof makeBox>, right: THREE.Vector3, up: THREE.Vector3, to: THREE.Vector3) => {
+    const t = r.half * 2 / map(), u = Math.round(at.dot(right) / t) * t, v = Math.round(at.dot(up) / t) * t, w = at.dot(to);
+    at.set(0, 0, 0).addScaledVector(right, u).addScaledVector(up, v).addScaledVector(to, w);
+    r.light.target.position.copy(at); r.light.position.copy(at).addScaledVector(to, SH_BACK); r.light.updateMatrixWorld(true); r.light.target.updateMatrixWorld(true);
+    // world -> -1 … 1 across the box
+    basis.makeBasis(right, up, to).setPosition(at).invert(); r.matrix.makeScale(1 / r.half, 1 / r.half, 1).multiply(basis);
+    r.light.shadow.needsUpdate = true;
+  };
 
   return {
     csm: null, rings, texel: 0, ahead: 0, boxed: true,
@@ -91,21 +111,19 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
       const jumped = last.distanceToSquared(centre) > 900; last.copy(centre);
       rings.forEach((r, i) => {
         if (i === 2 && !jumped && (state.frame & 1)) return;
-        const t = r.half * 2 / map(); at.copy(centre).addScaledVector(ahead, LEAD[i]);
-        const u = Math.round(at.dot(right) / t) * t, v = Math.round(at.dot(up) / t) * t, w = at.dot(dir);
-        at.set(0, 0, 0).addScaledVector(right, u).addScaledVector(up, v).addScaledVector(dir, w);
-        r.light.target.position.copy(at); r.light.position.copy(at).addScaledVector(dir, SH_BACK); r.light.updateMatrixWorld(true); r.light.target.updateMatrixWorld(true);
-        // world -> -1 … 1 across the box
-        basis.makeBasis(right, up, dir).setPosition(at).invert(); r.matrix.makeScale(1 / r.half, 1 / r.half, 1).multiply(basis);
-        r.light.shadow.needsUpdate = true;
+        at.copy(centre).addScaledVector(ahead, LEAD[i]); settle(r, right, up, dir);
       });
+      if (twin && second && twin.light.intensity > 0.02) { // (below the horizon it throws nothing: the last map stays, nobody sees it)
+        tr.set(twin.dir.z, 0, -twin.dir.x); if (tr.lengthSq() < 1e-6) tr.set(1, 0, 0); tr.normalize(); tu.crossVectors(twin.dir, tr).normalize();
+        at.copy(centre).addScaledVector(ahead, 9); settle(second, tr, tu, twin.dir);
+      }
     },
     onFov() { /* the boxes do not depend on the camera */ },
     maps() {
       const s = sheet; if (!s || !state.q) return [];
       return rings.slice(1).map((r, k): ShadowMapRef => ({ matrix: r.light.shadow.matrix, depth: s.depthTexture, layer: k + 1, shadow: r.light.shadow as THREE.LightShadow }));
     },
-    dispose() { sheet?.shadowMap.dispose(); for (const r of rings) { r.node.dispose?.(); r.light.shadow.dispose(); r.light.target.removeFromParent(); r.light.removeFromParent(); } },
+    dispose() { sheet?.shadowMap.dispose(); for (const r of every) { r.node.dispose?.(); r.light.shadow.dispose(); r.light.target.removeFromParent(); r.light.removeFromParent(); } },
   };
 }
 

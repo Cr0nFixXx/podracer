@@ -1,11 +1,12 @@
-// Flight decor: fixed-route craft, spectator boxes and holo boards.
+// Flight decor: craft on fixed routes in three layers, terraces with guests and holo boards. All shapes are inventions of this game.
 // Geometry only (no materials, no three/webgpu, no DOM – the node checks build every model): each kind is ONE body geometry with
 // vertex colours, in metres, nose towards +z, and one geometry of everything that glows (engines, lamps, the holo picture).
 // `flyers.ts` instances and moves them.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type FlyerKind = 'freighter' | 'box' | 'cloudCar' | 'transport' | 'holo';
+/** layers of the sky from below: porter (working drone), ferry, saddler (freight) · terrace = guests above the stands · holo = a board */
+export type FlyerKind = 'porter' | 'ferry' | 'saddler' | 'terrace' | 'holo';
 export type FlyerPlan = Record<FlyerKind, number>;
 
 /** Busy freight routes and sparse shuttle links on the other worlds. */
@@ -14,18 +15,20 @@ export const FLYERS_BEFORE = 40, FLYERS_SHARE = 0.72;
 export function flyerTotal(scale: number): number { return Math.min(42, Math.floor(Math.floor(FLYERS_BEFORE * scale) * FLYERS_SHARE)); }
 /** `hadAirships` selects the higher capacity of the trade hubs. */
 export function flyerPlan(themeId: string, hadAirships: boolean, scale: number): FlyerPlan {
-  const pl: FlyerPlan = { freighter: 0, box: 0, cloudCar: 0, transport: 0, holo: 0 }, total = flyerTotal(scale);
+  const pl: FlyerPlan = { porter: 0, ferry: 0, saddler: 0, terrace: 0, holo: 0 }, total = flyerTotal(scale);
+  /** `n` craft in layers: drones below, ferries between, freight on top – every layer that has a share gets at least one */
+  const layers = (n: number, low: number, mid: number) => { pl.porter = low ? Math.max(1, Math.round(n * low)) : 0; pl.ferry = mid ? Math.max(1, Math.min(n - pl.porter, Math.round(n * mid))) : 0; pl.saddler = n - pl.porter - pl.ferry; };
   pl.holo = Math.max(2, Math.min(6, Math.round(total * 0.13)));
   if (!hadAirships) {
     const local = Math.max(4, Math.min(14, Math.round(5.2*scale)));
-    if (themeId === 'oovo' || themeId === 'lava') pl.freighter = local;
-    else pl.transport = local;
+    // (the moon and the foundries of Mustafar see freight, everybody else is visited by a ferry)
+    if (themeId === 'oovo' || themeId === 'lava') layers(local, 0.55, 0); else layers(local, 0.6, 0.4);
     return pl;
   }
   pl.holo = Math.min(pl.holo, total);
   const rest = total - pl.holo;
-  if (themeId === 'aquilaris') { pl.cloudCar = Math.ceil(rest * 0.66); pl.transport = rest - pl.cloudCar; }
-  else { pl.box = Math.min(6, Math.max(2,Math.round(total*0.26)), Math.max(0,rest-2)); pl.freighter = rest-pl.box; }
+  if (themeId === 'aquilaris') layers(rest, 0.4, 0.4);
+  else { pl.terrace = Math.min(6, Math.max(2, Math.round(total * 0.26)), Math.max(0, rest - 3)); layers(rest - pl.terrace, 0.45, 0.25); }
   return pl;
 }
 
@@ -57,12 +60,6 @@ function loft(rings: V3[][], capA = true, capB = true): THREE.BufferGeometry {
   if (vol < 0) for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-/** Mirror image of a merged, non-indexed model across the plane x = 0 (faces stay outside). */
-function mirrorX(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  for (const name of ['position', 'normal']) { const a = g.attributes[name]; for (let i = 0; i < a.count; i++) a.setX(i, -a.getX(i)); }
-  for (const name of Object.keys(g.attributes)) { const a = g.attributes[name], n = a.itemSize; for (let t = 0; t < a.count; t += 3) for (let k = 0; k < n; k++) { const i1 = (t + 1) * n + k, i2 = (t + 2) * n + k, w = a.array[i1]; (a.array as Float32Array)[i1] = a.array[i2]; (a.array as Float32Array)[i2] = w; } }
-  g.computeBoundingBox(); g.computeBoundingSphere(); return g;
-}
 /** Solid of revolution about the y axis: profile points (radius, y) from the top centre to the bottom centre. */
 function revolve(profile: [number, number][], seg: number, sx = 1, sz = 1): THREE.BufferGeometry {
   const rings: V3[][] = profile.map(([r, y]) => Array.from({ length: seg }, (_, i) => { const a = -i / seg * TAU; return [Math.cos(a) * r * sx, y, Math.sin(a) * r * sz] as V3; }));
@@ -80,136 +77,94 @@ function tube(pts: V3[], r: number | number[], sides = 6): THREE.BufferGeometry 
   return loft(rings, true, true);
 }
 const boxG = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-// ------------------------------------------------------------------ light freighter
-/** Light freighter of the well-known Corellian pattern: a lens-shaped saucer, two blunt mandibles forward with the loading gap
- *  between them, the cockpit tube off to starboard, docking rings on both flanks, the sensor dish forward to port, a gun turret on
- *  top and below, six round heat vents aft – and the blue glow of the engine along the stern.
- *  (Built with the cockpit at +x and mirrored at the end: with the nose towards +z and y up, starboard is −x.) */
-function freighterGeometry() {
-  const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
-  const HULL = C('#b9bcbf'), PANEL = C('#9fa3a8'), DARK = C('#4a4d52'), RED = C('#8f4a3c'), GLASS = C('#18212c'), RIM = C('#7f8388');
-  const R = 12.5;
-  // panels: rings and sectors of slightly different grey, a few red-brown ones
-  const skin = (x: number, y: number, z: number): V3 => {
-    const r = Math.hypot(x, z), a = Math.atan2(z, x), sec = Math.floor((a + Math.PI) / TAU * 16), ring = r < 3.2 ? 0 : r < 7 ? 1 : r < 10.4 ? 2 : 3;
-    if (Math.abs(r - 3.2) < 0.14 || Math.abs(r - 7) < 0.14 || Math.abs(r - 10.4) < 0.14) return DARK; // the seams between the rings
-    if (r > R - 0.35) return RIM;
-    const h = hash(sec + ring * 17, y > 0 ? 1 : 2);
-    return ring > 0 && h > 0.86 ? RED : h > 0.5 ? PANEL : HULL;
-  };
-  body.push(part(revolve([[0, 2.75], [3.2, 2.7], [7, 2.2], [10.4, 1.45], [12.2, 0.75], [R, 0.32], [R, -0.32], [12.2, -0.75], [10.4, -1.4], [7, -2.05], [3.2, -2.5], [0, -2.55]], 40), skin));
-  // mandibles: 3 m apart, 9 m beyond the rim, blunt and notched tips
-  for (const sd of [-1, 1]) {
-    body.push(part(loft([[9, 4.7, 6.2, 0.95], [14.5, 4.4, 5.6, 0.9], [20.3, 3.9, 4.6, 0.72], [21.6, 3.3, 3.9, 0.55]].map(([z, wi, , h]) => { const xi = sd * 1.5, xo = sd * (1.5 + wi); return [[xi, -h, z], [xo, -h * 0.8, z], [xo, h * 0.8, z], [xi, h, z]].map(v => v as V3); })),
-      (x, _y, z) => Math.abs(x) < 1.62 ? DARK : z > 20.2 ? RIM : hash(Math.round(z * 0.7), sd) > 0.7 ? PANEL : HULL, true));
-    body.push(part(boxG(1.0, 0.5, 1.4, sd * 3.6, 0, 22.0), DARK, true));
-    // docking rings on the flanks
-    body.push(part(tube([[sd * (R - 0.6), 0, 0], [sd * (R + 1.7), 0, 0]], [1.95, 1.75], 14), RIM), part(tube([[sd * (R + 1.7), 0, 0], [sd * (R + 1.95), 0, 0]], [1.3, 1.3], 12), DARK));
-  }
-  body.push(part(boxG(3.0, 1.1, 2.4, 0, 0, 10.4), DARK, true)); // the back wall of the loading gap
-  // cockpit: a tube from the saucer out to starboard and forward, the cone of the cockpit pointing straight ahead, its glazed nose
-  body.push(part(tube([[7.6, 0.55, 5.2], [10.6, 0.75, 7.6], [12.9, 0.85, 9.6]], [1.5, 1.45, 1.45], 10), PANEL));
-  body.push(part(tube([[12.9, 0.85, 9.2], [13.0, 0.85, 12.2], [13.0, 0.85, 13.6]], [1.5, 1.45, 1.0], 12), HULL));
-  body.push(part(tube([[13.0, 0.85, 13.55], [13.0, 0.85, 14.5], [13.0, 0.85, 14.75]], [1.0, 0.62, 0.2], 12), GLASS));
-  // sensor dish forward to port, on a short mount
-  body.push(part(tube([[-6.3, 2.0, 6.6], [-6.3, 3.3, 6.9]], 0.3, 6), DARK));
-  body.push(part(revolve([[0, 0.55], [1.3, 0.38], [2.25, 0], [2.3, 0.08], [1.3, 0.5], [0, 0.68]], 16).rotateX(1.05).translate(-6.3, 3.7, 7.2), PANEL));
-  // gun turrets top and bottom: a low drum, four short barrels
-  for (const up of [1, -1]) {
-    body.push(part(tube([[0, up * 2.5, 0], [0, up * 3.35, 0]], [1.35, 1.15], 12), RIM));
-    for (const dx of [-0.32, 0.32]) body.push(part(tube([[dx, up * 3.1, 0.6], [dx, up * 3.1, 2.7]], 0.09, 5), DARK));
-  }
-  // six heat vents on the aft deck
-  for (let i = 0; i < 6; i++) { const a = Math.PI * 1.5 + (i - 2.5) * 0.34, r = 8.4, x = Math.cos(a) * r, z = Math.sin(a) * r; body.push(part(new THREE.CylinderGeometry(0.95, 0.95, 0.16, 12).translate(x, 1.93, z), DARK)); }
-  // engine: a glowing band round the stern third of the rim, between two lips
-  const arc = (r: number, y0: number, y1: number, col: V3) => { const pts: V3[][] = []; for (let i = 0; i <= 24; i++) { const a = Math.PI * 1.5 + (i / 24 - 0.5) * 1.9, c = Math.cos(a), s = Math.sin(a); pts.push([[c * (r - 0.5), y0, s * (r - 0.5)], [c * r, y0, s * r], [c * r, y1, s * r], [c * (r - 0.5), y1, s * (r - 0.5)]]); } return part(loft(pts), col); };
-  glow.push(arc(R + 0.12, -0.3, 0.3, [1, 1, 1]));
-  body.push(arc(R + 0.2, 0.3, 0.52, DARK), arc(R + 0.2, -0.52, -0.3, DARK));
-  // landing lights under the mandibles, the cockpit's glow
-  for (const sd of [-1, 1]) glow.push(part(boxG(0.5, 0.06, 0.5, sd * 3.4, -0.75, 19), [1, 1, 1]));
-  return { body: mirrorX(merge(body)), glow: mirrorX(merge(glow)) };
+// ------------------------------------------------------------------ craft of this game (plan step 2J): shapes and names of their own
+/** shroud of a turbine round the z axis: radius to its middle, thickness, length */
+const shroud = (x: number, y: number, z: number, r: number, t: number, l: number, seg = 22) => { const g = new THREE.TorusGeometry(r, t, 7, seg).scale(1, 1, l / (2 * t)).translate(x, y, z); g.computeVertexNormals(); return g; };
+const rod = (r0: number, r1: number, l: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r0, r1, l, seg).rotateX(Math.PI / 2).translate(x, y, z); // (`r0` = its front end)
+/** ringed turbine: shroud, hub and swirl vanes into `body`, the light of its exhaust into `glow` */
+function turbine(body: THREE.BufferGeometry[], glow: THREE.BufferGeometry[], x: number, y: number, z: number, r: number, l: number, coat: Col, dark: Col) {
+  body.push(part(shroud(x, y, z, r, r * 0.17, l), coat), part(rod(r * 0.08, r * 0.26, l * 1.25, x, y, z + l * 0.05), dark), part(shroud(x, y, z + l * 0.36, r * 1.13, r * 0.07, l * 0.16), dark));
+  for (let k = 0; k < 7; k++) body.push(part(boxG(r * 0.86, r * 0.07, l * 0.42, r * 0.52).rotateX(0.5).rotateZ(k / 7 * TAU).translate(x, y, z), dark, true));
+  glow.push(new THREE.RingGeometry(r * 0.28, r * 0.84, 20).rotateY(Math.PI).translate(x, y, z - l * 0.4));
 }
 
-// ------------------------------------------------------------------ cloud car
-/** Twin-pod cloud car: two rounded pods side by side – pilot and gunner, each under its own canopy – joined by the repulsor
- *  engine between them, with its intake forward and its nozzle aft. */
-function cloudCarGeometry() {
+/** Sattelfrachter, the heavy layer: a spine of girders, six-sided drums slung over it in pairs like saddlebags, the bridge a lantern under
+ *  the bow, four ringed turbines on swept booms, a comb of aerials at the stern. */
+function saddlerGeometry() {
   const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
-  const POD = C('#d2552c'), POD2 = C('#b8451f'), GREY = C('#8d9197'), DARK = C('#3d4046'), GLASS = C('#182330'), WHITE = C('#e6ded0');
-  const prof: [number, number][] = [[3.45, 0.02], [3.1, 0.34], [2.3, 0.7], [1.0, 0.94], [-0.6, 1.0], [-1.9, 0.86], [-2.9, 0.52], [-3.35, 0.2]];
-  for (const sd of [-1, 1]) {
-    const cx = sd * 2.15;
-    body.push(part(loft(prof.map(([z, r]) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU; return [cx + Math.cos(a) * r, Math.sin(a) * r * 0.82, z] as V3; }))),
-      (_x, y, z) => Math.abs(z - 1.9) < 0.14 || Math.abs(z + 1.5) < 0.14 ? WHITE : y < -0.45 ? POD2 : POD));
-    // canopy: a dark bubble set into the top of the pod, a little forward
-    body.push(part(new THREE.SphereGeometry(1, 12, 8, 0, TAU, 0, Math.PI * 0.55).scale(0.6, 0.52, 1.2).translate(cx, 0.52, 0.75), GLASS));
-    body.push(part(tube([[cx - sd * 0.1, -0.2, -3.3], [cx - sd * 0.1, -0.2, -3.75]], [0.3, 0.24], 8), DARK));           // manoeuvring thruster
-    glow.push(part(new THREE.CircleGeometry(0.2, 8).rotateY(Math.PI).translate(cx - sd * 0.1, -0.2, -3.77), [1, 1, 1]));
-    body.push(part(boxG(0.06, 0.5, 0.9, cx, 0.95, -2.3), POD2, true));                                                   // tail fin
-  }
-  // the engine between the pods: two struts, the housing, intake and nozzle
-  for (const z of [0.9, -1.1]) body.push(part(tube([[-1.3, -0.05, z], [1.3, -0.05, z]], 0.24, 8), GREY));
-  body.push(part(tube([[0, -0.05, 1.9], [0, -0.05, 1.3], [0, -0.05, -1.9], [0, -0.05, -2.5]], [0.62, 0.8, 0.8, 0.6], 14), GREY));
-  body.push(part(new THREE.CircleGeometry(0.5, 12).translate(0, -0.05, 1.92), DARK));
-  body.push(part(tube([[0, -0.05, -2.5], [0, -0.05, -2.9]], [0.56, 0.5], 12), DARK));
-  glow.push(part(new THREE.CircleGeometry(0.44, 12).rotateY(Math.PI).translate(0, -0.05, -2.92), [1, 1, 1]));
+  const STEEL = C('#8c8d86'), DARK = C('#2f3337'), BAND = C('#24272a'), GLASS = C('#0f1a20'), DRUMS = ['#b98638', '#3e6c70', '#94452f', '#cbbfa4', '#5a6845', '#7a5c74'].map(C), half = 21, top = 1.9, low = -1.0;
+  for (const [x, y] of [[-1.35, top], [1.35, top], [0, low]]) body.push(part(tube([[x, y, -half], [x, y, half]], 0.27, 6), STEEL));
+  for (let k = 0; k < 10; k++) { const a = -half + k * 4.2, m = a + 2.1, b = a + 4.2; for (const s of [-1, 1]) body.push(part(tube([[s * 1.35, top, a], [0, low, m], [s * 1.35, top, b]], 0.13, 4), STEEL)); body.push(part(tube([[-1.35, top, a], [1.35, top, b]], 0.1, 4), STEEL)); }
+  for (let k = 0; k < 5; k++) { const z = -14.2 + k * 7; for (const s of [-1, 1]) {
+    const col = DRUMS[(k * 2 + (s > 0 ? 1 : 0) + (k >> 1)) % DRUMS.length], x = s * 4.05, y = -1.35;
+    body.push(part(rod(2.35, 2.35, 6.1, x, y, z, 6), (_x, _y, pz) => (hash(Math.round(pz * 1.3), k + s) > 0.82 ? [col[0] * 0.72, col[1] * 0.72, col[2] * 0.72] as V3 : col), true), part(rod(1.5, 1.5, 6.5, x, y, z, 6), DARK, true));
+    for (const d of [-1.9, 1.9]) body.push(part(rod(2.5, 2.5, 0.42, x, y, z + d, 6), BAND, true));
+  } for (const d of [-1.9, 1.9]) body.push(part(tube([[-4.05, 1.1, z + d], [-1.5, 2.45, z + d], [1.5, 2.45, z + d], [4.05, 1.1, z + d]], 0.2, 5), BAND)); }
+  body.push(part(revolve([[0.25, 1.5], [1.7, 1.15], [2.25, 0.3], [2.25, -1.0], [1.55, -1.9], [0.3, -2.2]], 10, 1, 1.2).translate(0, -2.6, 19.2), (_x, y) => (y < -2.45 && y > -3.55 ? GLASS : y > -1.8 ? STEEL : DRUMS[3])));
+  body.push(part(tube([[0, low, 17], [0, -1.6, 19.2]], 0.5, 6), DARK));
+  for (let k = -2; k <= 2; k++) glow.push(boxG(0.42, 0.5, 0.12).translate(0, -3.0, 2.72).rotateY(k * 0.42).translate(0, 0, 19.2));
+  for (const [z, w, sweep] of [[12.5, 10.2, -2.6], [-13.5, 11.4, -3.4]]) for (const s of [-1, 1]) { body.push(part(tube([[s * 1.35, top, z], [s * w * 0.6, top + 1.0, z + sweep * 0.45], [s * (w - 2.2), top + 1.1, z + sweep]], [0.42, 0.34, 0.3], 6), STEEL)); turbine(body, glow, s * w, top + 1.1, z + sweep, 2.0, 3.4, DRUMS[2], DARK); }
+  for (let k = 0; k < 4; k++) body.push(part(tube([[-0.9 + k * 0.6, top, -20.2], [-0.9 + k * 0.6, top + 3.6 + (k % 2) * 1.7, -20.6]], [0.09, 0.04], 5), DARK)); body.push(part(boxG(2.6, 0.14, 0.14, 0, top + 3.0, -20.5), DARK, true));
   return { body: merge(body), glow: merge(glow) };
 }
 
-// ------------------------------------------------------------------ medium transport
-/** Medium transport: a long smooth shell, pointed at the bow, open below – the cargo pods hang in rows under it – with the small
- *  bridge pod on top aft and a cluster of engines at the stern. */
-function transportGeometry() {
+/** Kielfähre, the middle layer: an upright blade of a hull, bow and stern drawn up like a new moon, two rows of lit windows along it and a
+ *  pair of turbines on short stubs low at the keel. */
+function ferryGeometry() {
   const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
-  const SHELL = C('#d1d4d6'), SHELL2 = C('#b4b8bb'), LIP = C('#7d8186'), DARK = C('#35383d');
-  const CARGO = [C('#8d9197'), C('#8a4b32'), C('#56677a'), C('#a39a7c'), C('#6f7379')];
-  const st: [number, number, number][] = [[45, 1.4, 1.8], [40, 4.6, 4.4], [30, 9, 7.4], [14, 12.6, 9.8], [-8, 14, 10.5], [-28, 12.2, 8.8], [-40, 8.6, 6.0], [-45, 6.4, 4.2]]; // z, half width, height
-  const wAt = (z: number) => { for (let k = 0; k < st.length - 1; k++) if (z <= st[k][0] && z >= st[k + 1][0]) { const t = (st[k][0] - z) / (st[k][0] - st[k + 1][0]); return st[k][1] + (st[k + 1][1] - st[k][1]) * t; } return 6; };
-  body.push(part(loft(st.map(([z, w, h]) => { const r: V3[] = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; r.push([-Math.cos(a) * w, Math.sin(a) * h, z]); } r.push([w * 0.9, -1.6, z], [-w * 0.9, -1.6, z]); return r; })),
-    (x, y, z) => y < -0.2 ? LIP : Math.abs(((z + 45) % 11) - 5.5) > 5.2 || (y > 2 && Math.abs(Math.abs(x) - wAt(z) * 0.55) < 0.25) ? SHELL2 : SHELL));
-  body.push(part(boxG(22, 0.5, 74, 0, -1.7, -2), DARK, true)); // the cargo deck that closes the shell from below
-  // cargo pods: rows of containers under the deck, a few missing
-  for (let iz = 0; iz < 9; iz++) for (let ix = 0; ix < 4; ix++) {
-    const z = 30 - iz * 8, x = (ix - 1.5) * 5.6, w = wAt(z);
-    if (Math.abs(x) + 2.6 > w * 0.92 || hash(ix, iz) < 0.14) continue;
-    const h = 3.2 + hash(iz, ix + 7) * 1.6;
-    body.push(part(boxG(5, h, 7.2, x, -2 - h / 2, z), CARGO[Math.floor(hash(ix * 3.1, iz * 1.7) * CARGO.length)], true));
+  const HULL = C('#d8d2c2'), KEEL = C('#7b3326'), LINE = C('#29424c'), DARK = C('#2b2f33'), n = 22, half = 17;
+  const mid = (z: number) => 5.2 * (z / half) ** 2, room = (z: number) => Math.max(0.02, 1 - (Math.abs(z) / half) ** 2.2), up = (z: number) => mid(z) + 3.9 * room(z) ** 0.55, down = (z: number) => mid(z) - 5.4 * room(z) ** 0.75, wide = (z: number) => 1.75 * room(z) ** 0.6;
+  body.push(part(loft(Array.from({ length: n + 1 }, (_, k) => { const z = -half + (2 * half * k) / n, u = up(z), d = down(z), w = wide(z), c = (u + d) / 2, h = (u - d) / 2; return Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * TAU, s = Math.sin(a), e = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.62; return [e * w * (s < 0 ? 1 + s * 0.55 : 1 - s * 0.2), c + s * h, z] as V3; }); })),
+    (_x, y, z) => { const t = y - mid(z); return t < -2.3 ? KEEL : t < -1.95 ? LINE : t > 2.9 ? LINE : HULL; }));
+  for (const s of [-1, 1]) {
+    for (const [row, count] of [[1.55, 15], [-0.35, 17]]) for (let k = 0; k < count; k++) { const z = (k - (count - 1) / 2) * 1.55; glow.push(boxG(0.1, 0.62, 0.86).translate(s * (wide(z) * 0.985 + 0.01), mid(z) + row, z)); }
+    body.push(part(tube([[s * 0.7, -3.4, -2.5], [s * 3.3, -3.9, -3.6]], [0.8, 0.55], 8), KEEL)); turbine(body, glow, s * 5.0, -3.9, -3.8, 1.45, 4.2, HULL, DARK);
+    body.push(part(tube([[s * 0.5, -4.6, 5.4], [s * 2.2, -5.9, 5.0]], [0.24, 0.12], 6), DARK), part(boxG(0.5, 0.2, 4.6, s * 2.3, -6.0, 4.4), DARK, true)); // (the skids it lands on)
   }
-  // bridge pod on top aft, with a dark window band
-  body.push(part(new THREE.SphereGeometry(1, 12, 8).scale(3, 2, 5.2).translate(0, 10.4, -22), (_x, y, z) => y > 10.5 && y < 11.3 && z > -20 ? DARK : SHELL2));
-  // engines: one large and four small nozzles at the stern
-  for (const [x, y, r] of [[0, 2.2, 2.6], [-3.9, 0.4, 1.5], [3.9, 0.4, 1.5], [-2.8, 3.9, 1.3], [2.8, 3.9, 1.3]] as const) {
-    body.push(part(tube([[x, y, -43], [x, y, -47.2]], [r * 1.12, r], 12), LIP));
-    glow.push(part(new THREE.CircleGeometry(r * 0.86, 12).rotateY(Math.PI).translate(x, y, -47.25), [1, 1, 1]));
-  }
-  for (const sd of [-1, 1]) for (const z of [26, 2, -22]) glow.push(part(boxG(0.4, 0.4, 0.4, sd * wAt(z) * 0.93, -1.3, z), [1, 1, 1])); // position lamps along the lip
+  for (let k = 0; k < 6; k++) { const z = -10.5 + k * 4.2; body.push(part(boxG(0.34, 0.75, 1.5, 0, up(z) + 0.12, z), LINE, true)); }
+  body.push(part(tube([[0, up(-13), -13], [0, up(-13) + 3.4, -14.6]], [0.12, 0.05], 5), DARK)); glow.push(boxG(0.3, 0.3, 0.3, 0, up(-13) + 3.5, -14.65));
   return { body: merge(body), glow: merge(glow) };
 }
 
-// ------------------------------------------------------------------ spectator box
-/** Viewing platform of the Mos Espa arena: an oval repulsor platform with a low parapet that lifts a handful of spectators out of
- *  the stands and above the track. No glow geometry: it is small and near the road. */
-function boxGeometry() {
-  const body: THREE.BufferGeometry[] = [];
-  const STONE = C('#b79b6b'), UNDER = C('#6b583b'), RAIL = C('#4a3a28'), METAL = C('#7a7f86');
-  const CLOTH = [C('#8d6b4f'), C('#5f6f7a'), C('#a8a092'), C('#7a4f3e'), C('#c2b59b'), C('#6a5a7a')], SKIN = [C('#b98c68'), C('#7fb6a8'), C('#8a7361'), C('#c9a15a')];
-  const AX = 3.7, AZ = 2.7;
-  body.push(part(revolve([[0, 0.26], [0.93, 0.26], [1.0, 0.12], [0.94, -0.12], [0.62, -0.42], [0, -0.52]], 22, AX, AZ), (_x, y) => y > 0.2 ? STONE : UNDER));
-  // parapet: a low wall with a rail on posts
-  const ring: V3[] = []; for (let i = 0; i <= 22; i++) { const a = i / 22 * TAU; ring.push([Math.cos(a) * AX * 0.93, 1.12, Math.sin(a) * AZ * 0.93]); }
-  body.push(part(tube(ring, 0.06, 5), RAIL));
-  for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, x = Math.cos(a) * AX * 0.93, z = Math.sin(a) * AZ * 0.93; body.push(part(boxG(0.09, 0.9, 0.09, x, 0.7, z), RAIL, true)); if (i % 2 === 0) body.push(part(boxG(0.5, 0.42, 0.06).rotateY(-a + Math.PI / 2).translate(x, 0.5, z), STONE, true)); }
-  // the repulsor under the platform, the pilot's console at the front
-  body.push(part(tube([[0, -0.5, 0], [0, -0.95, 0]], [1.1, 0.75], 12), METAL), part(boxG(0.7, 0.9, 0.35, 0, 0.7, AZ * 0.62), METAL, true));
-  // spectators: robe, head, two of them with an arm up
-  const who: [number, number, number][] = [[-2.1, -0.4, 0], [-0.9, 0.9, 1], [0.5, -0.8, 0], [1.6, 0.6, 1], [2.5, -0.5, 0], [-0.2, 0.1, 0]];
-  who.forEach(([x, z, arm], i) => {
-    const hgt = 1.45 + hash(i, 3) * 0.4, cl = CLOTH[i % CLOTH.length], sk = SKIN[i % SKIN.length];
-    body.push(part(tube([[x, 0.26, z], [x, 0.26 + hgt * 0.55, z], [x, 0.26 + hgt * 0.82, z]], [0.3, 0.24, 0.16], 7), cl));
-    body.push(part(new THREE.SphereGeometry(0.17, 7, 5).translate(x, 0.26 + hgt * 0.94, z), sk));
-    if (arm) body.push(part(tube([[x + 0.18, 0.26 + hgt * 0.74, z], [x + 0.42, 0.26 + hgt * 1.02, z + 0.1]], 0.055, 4), cl));
-  });
-  return { body: merge(body), glow: null };
+/** Ringträger, the low layer: a working drone. An open ring, three ducted fans set into it, the pilot-less brain in the middle, a crate on
+ *  four cables below. */
+function porterGeometry() {
+  const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
+  const COAT = C('#c9762c'), DARK = C('#2c3034'), PALE = C('#b9b7ac'), CRATE = C('#5c7168'), BAND = C('#33403b'), R = 3.4;
+  const flat = (g: THREE.BufferGeometry) => g.rotateX(Math.PI / 2);
+  for (let k = 0; k < 3; k++) { const a0 = (k / 3) * TAU + Math.PI / 2 + 0.44, a1 = a0 + TAU / 3 - 0.88; body.push(part(tube(Array.from({ length: 7 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / 6; return [Math.cos(a) * R, 0, Math.sin(a) * R] as V3; }), 0.26, 6), COAT)); }
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * TAU + Math.PI / 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
+    body.push(part(flat(shroud(0, 0, 0, 1.42, 0.2, 0.95, 20)).translate(x, 0, z), PALE), part(new THREE.CylinderGeometry(0.24, 0.32, 0.8, 9).translate(x, 0, z), DARK), part(tube([[x * 0.2, 0.05, z * 0.2], [x * 0.62, 0.05, z * 0.62]], 0.2, 6), DARK));
+    for (let b = 0; b < 5; b++) body.push(part(boxG(1.15, 0.05, 0.3, 0.68).rotateX(0.42).rotateY((b / 5) * TAU).translate(x, 0.1, z), DARK, true));
+    glow.push(boxG(0.2, 0.16, 0.2, x * 1.44, 0.05, z * 1.44));
+  }
+  body.push(part(revolve([[0.1, 0.78], [0.7, 0.62], [1.02, 0.12], [0.9, -0.4], [0.35, -0.62]], 14), (_x, y) => (y > 0.3 ? COAT : DARK)), part(rod(0.2, 0.34, 0.5, 0, 0.1, 1.05), DARK)); glow.push(new THREE.CircleGeometry(0.19, 10).translate(0, 0.1, 1.32), new THREE.CircleGeometry(0.4, 12).rotateX(Math.PI / 2).translate(0, -0.64, 0));
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) body.push(part(tube([[x * 0.5, -0.45, z * 0.5], [x * 1.25, -3.1, z * 1.05]], 0.045, 4), DARK));
+  body.push(part(boxG(2.7, 1.75, 2.3, 0, -4.0, 0), CRATE, true)); for (const x of [-0.95, 0.95]) body.push(part(boxG(0.24, 1.9, 2.42, x, -4.0, 0), BAND, true)); body.push(part(boxG(2.82, 0.2, 2.42, 0, -3.1, 0), BAND, true));
+  return { body: merge(body), glow: merge(glow) };
+}
+
+/** Schwebeterrasse: a half-moon balcony that lifts a dozen guests above the stands. Its round side with the rail looks at the road (+z), two
+ *  ducted fans sit under the straight side, bunting hangs between the lamp posts. */
+function terraceGeometry() {
+  const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
+  const DECK = C('#6f665a'), TRIM = C('#b5532f'), DARK = C('#2d3135'), PALE = C('#d9d0bb'), CLOTH = ['#a34a32', '#d5b06a', '#3f7674', '#e4dcc6', '#6d5a8a', '#58713f', '#c27c3a'].map(C), SKIN = ['#8a5a3c', '#c99770', '#5f3c28', '#dcb08c'].map(C);
+  const rim = (a: number, r = 1): [number, number] => [Math.cos(a) * 4.2 * r, Math.sin(a) * 3.9 * r - 1.3], arc = Array.from({ length: 19 }, (_, i) => (i / 18) * Math.PI), slab = (y: number, r: number) => arc.map(a => { const [x, z] = rim(a, r); return [x, y, z] as V3; });
+  body.push(part(loft([slab(0, 1), slab(-0.16, 1.03), slab(-0.42, 1.0), slab(-0.75, 0.62)]), (_x, y) => (y > -0.05 ? DECK : y > -0.3 ? TRIM : DARK)));
+  for (const y of [0.55, 1.05]) body.push(part(tube(arc.map(a => { const [x, z] = rim(a, 0.97); return [x, y, z] as V3; }), y > 1 ? 0.055 : 0.032, 5), y > 1 ? PALE : DARK));
+  for (let i = 0; i < 19; i += 2) { const [x, z] = rim(arc[i], 0.97); body.push(part(tube([[x, -0.05, z], [x, 1.05, z]], 0.035, 4), DARK)); }
+  for (const s of [-1, 1]) {
+    body.push(part(new THREE.TorusGeometry(0.82, 0.13, 6, 18).scale(1, 1, 2.2).rotateX(Math.PI / 2).translate(s * 2.75, -0.55, -2.15), PALE), part(boxG(1.5, 0.06, 0.24).rotateY(0.6).translate(s * 2.75, -0.5, -2.15), DARK, true), part(boxG(1.5, 0.06, 0.24).rotateY(2.2).translate(s * 2.75, -0.5, -2.15), DARK, true));
+    body.push(part(tube([[s * 3.95, 0, -1.25], [s * 3.95, 2.9, -1.25], [s * 3.5, 3.2, -1.05]], [0.07, 0.05, 0.04], 5), DARK)); glow.push(new THREE.SphereGeometry(0.17, 8, 6).translate(s * 3.42, 3.1, -1.02));
+  }
+  for (let k = 0; k < 13; k++) { const t = (k + 0.5) / 13, x = -3.95 + 7.9 * t, y = 2.85 - 0.75 * Math.sin(Math.PI * t), f = new THREE.CylinderGeometry(0.2, 0.01, 0.42, 3).scale(1, 1, 0.16).translate(x, y - 0.2, -1.25); body.push(part(f, CLOTH[k % CLOTH.length], true)); }
+  body.push(part(tube(Array.from({ length: 9 }, (_, i) => [-3.95 + 7.9 * (i / 8), 2.88 - 0.75 * Math.sin((Math.PI * i) / 8), -1.25] as V3), 0.02, 4), DARK), part(boxG(5.2, 0.42, 0.5, 0, 0.21, -0.95), TRIM, true));
+  for (let k = 0; k < 12; k++) { const a = 0.28 + (k % 7) * 0.43 + (k > 6 ? 0.22 : 0), [x, z] = rim(a, k > 6 ? 0.5 : 0.8), c = CLOTH[(k * 3 + 1) % CLOTH.length], s = SKIN[k % 4], h = 0.94 + hash(k, 3) * 0.14, g: THREE.BufferGeometry[] = [];
+    g.push(part(new THREE.CylinderGeometry(0.15, 0.25, 1.22 * h, 8).translate(0, 0.61 * h, 0), c), part(new THREE.SphereGeometry(0.2, 8, 5).scale(1.15, 0.7, 0.8).translate(0, 1.24 * h, 0), c), part(new THREE.SphereGeometry(0.125, 8, 6).translate(0, 1.52 * h, 0.01), s));
+    for (const q of [-1, 1]) g.push(part(tube((k + (q > 0 ? 1 : 0)) % 3 ? [[q * 0.2, 1.26 * h, 0], [q * 0.29, 0.95 * h, 0.1], [q * 0.2, 0.86 * h, 0.27]] : [[q * 0.2, 1.26 * h, 0], [q * 0.33, 1.55 * h, 0.05], [q * 0.27, 1.92 * h, 0.08]], 0.045, 5), c));
+    for (const f of g) { f.rotateY((hash(k, 7) - 0.5) * 0.7).translate(x, 0, z); body.push(f); } }
+  return { body: merge(body), glow: merge(glow) };
 }
 
 // ------------------------------------------------------------------ holo billboard
@@ -236,10 +191,10 @@ function holoGeometry() {
 /** The model of a flyer: `body` with vertex colours, `glow` = what shines (null: nothing). Built fresh on every call – the caller owns and disposes it. */
 export function flyerGeometry(kind: FlyerKind): { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null } {
   switch (kind) {
-    case 'freighter': return freighterGeometry();
-    case 'cloudCar': return cloudCarGeometry();
-    case 'transport': return transportGeometry();
-    case 'box': return boxGeometry();
+    case 'porter': return porterGeometry();
+    case 'ferry': return ferryGeometry();
+    case 'saddler': return saddlerGeometry();
+    case 'terrace': return terraceGeometry();
     case 'holo': return holoGeometry();
   }
 }

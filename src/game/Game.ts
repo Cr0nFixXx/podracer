@@ -6,6 +6,7 @@ import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
 import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
@@ -14,7 +15,7 @@ import { RELIEF, TO_SUN } from './render/surface';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
-import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
+import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks, furrowLife } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
@@ -33,6 +34,7 @@ import { podGeometryOf, CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX
 import { pickRivals, rivalKit } from './roster';
 import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
+import { STARTLIGHT } from './buildings';
 import { makeSky, sunDirection } from './sky';
 import { radianceMap } from './hdrAssets';
 import { SkyPhotos } from './render/skyPhotos';
@@ -60,7 +62,7 @@ import { applyAtmosphere, valleyHaze } from './atmosphere';
 import type { LifeAudio } from './wildlife';
 import { PlayerView, rearCamera, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
-import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
+import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod, trackEvent, type TrackEvent } from '../net/protocol';
 import type { NetMsg } from '../net/lobby';
 import type { RelayMsg } from '../net/client';
 
@@ -159,7 +161,7 @@ export class Game {
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
   private readonly sea = new SeaState();
-  private raceLights?: RaceLights; private room?: TunnelRoom;
+  private raceLights?: RaceLights; private hot: HotLand | null = null; private room?: TunnelRoom;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   private blurred = false;
   fog!: ReturnType<typeof applyAtmosphere>;
@@ -214,7 +216,7 @@ export class Game {
     this.profile = this.split ? { ...profile, gfx: Game.splitGfx(profile.gfx) } : profile;
   }
   /** what splitscreen changes in the graphics settings (see the constructor) */
-  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, csm: false, surfaceSim: 0 }; }
+  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, csm: false, surfaceSim: 0, nearGround: false }; }
   /** the view of a human's pod (null for a Gegner) */
   viewOf(p: PodState): PlayerView | null { for (const v of this.views) if (v.pod === p) return v; return null; }
   /** runs `fn` with `v` as the current view and puts view 1 back */
@@ -307,7 +309,8 @@ export class Game {
     this.scene.add(sun); this.scene.add(sun.target); this.sun = sun;
     // range, depth and soft ends of the sun shadows – one map or two cascades (`gfx.csm`): sunShadow.ts
     // The next chain has three boxes round the pod instead (render/cascades.ts); splitscreen keeps the single map, one box cannot follow two pods.
-    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
+    this.hot = gfx.engine === 'next' && isHot(theme.id) ? new HotLand(this.scene, gfx.shadows > 0 && !this.split) : null; // (the second sun of the desert worlds)
+    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1, this.hot) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
 
     // track & world
     this.loadMs.init = Math.round(performance.now() - tL0);
@@ -316,7 +319,7 @@ export class Game {
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
-    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m));
+    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.world.plants?.bake(this.renderer);
     photos?.paintSkyline(this.world.group, theme.fogColor);
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -358,7 +361,7 @@ export class Game {
     // for the whole race: Oovo gets a larger ring.
     if (this.td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0))) {
       const forever = this.td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) === Infinity));
-      this.tracks = buildGroundTracks(new TrackLayer(forever ? 72000 : 36000), this.scene, this.tracksDisp);
+      this.tracks = buildGroundTracks(new TrackLayer(forever ? 72000 : 36000), this.scene, this.tracksDisp, !!this.world.sand);
       this.sandLife = forever ? Infinity : TRACK_SAND_LIFE;
     }
 
@@ -383,7 +386,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
-    this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
+    this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
       for (const v of this.views) {
@@ -393,7 +396,7 @@ export class Game {
       }
     } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
-    this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
+    this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
@@ -694,7 +697,7 @@ export class Game {
       }
     }
     // set pieces
-    for (const f of this.world.setPieces.update(this.clock, this.raceTime, this.pods, dt, frozen)) {
+    for (const f of this.world.setPieces.update(this.clock, this.raceTime, this.pods, dt, frozen, !!this.net && !this.net.host)) {
       let dMin = Infinity; // One world sound, one dust cloud, individual shake and messages.
       for (const v of this.views) this.withView(v, () => {
         const d = Math.hypot(f.x - this.player.pos.x, f.z - this.player.pos.z); dMin = Math.min(dMin, d);
@@ -708,6 +711,8 @@ export class Game {
       if (f.type === 'dust' && dMin < 340) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, this.dustCol, 18);
       else if (f.type === 'ice' && dMin < 380) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, C_ICE, 22);
     }
+    // what breaks on the road, on every machine alike (breakage/, plan step 2H)
+    this.tell(this.world.breakage.step(this.raceTime * 1000, dt, frozen ? [] : this.pods, this.net?.slot ?? 0)); if (this.net?.host) this.tell(this.world.breakage.cues(this.td));
     // deaths / finish
     for (const p of this.pods) {
       if (p.remote) continue; // (its own machine puts it back and sees it home)
@@ -764,16 +769,17 @@ export class Game {
     if (!frozen) this.td.snow?.settle(dt, this.env.wind);
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
-    this.particles.update(dt, this.camera.position, this.clock); this.stirDust(dt); this.debris.update(dt); this.scrap.update(dt);
+    this.world.plants?.falls(dt, this.particles); this.world.breakage.look(this.particles, this.camera.position); this.particles.update(dt, this.camera.position, this.clock); this.stirDust(dt); this.debris.update(dt); this.scrap.update(dt);
     this.wreckage.update(dt, this.world.heightAt);
     for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
       const sand = this.world.sand; // (splitscreen: no dynamic ground – Game.splitGfx)
       if (sand) sand.follow(this.camera, this.tracks?.layer ?? null, this.clock);
       if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
-      if (sand) sand.settle(dt, this.sandLife);
+      if (sand) sand.settle(dt, furrowLife(this.td.def.theme, this.env.wind, this.sandLife === Infinity)); // (plan step 2I: every world and every wind at its own pace)
     }
     this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null, this.sea.wind);
+    STARTLIGHT.value = this.state === 'race' || this.state === 'post' ? 1 : 0; // (red until the race is on)
     this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame
@@ -847,7 +853,10 @@ export class Game {
     } else if (d.k === 'go' && m.from === 0) this.goAt = d.at;
     else if (d.k === 'end' && m.from === 0 && !this.finishShown) { this.state = 'post'; this.finishShown = true; this.cb.onFinish(d.results); }
     else if (d.k === 'quit') this.dropHuman(m.from);
+    else { const e = trackEvent(d); if (e) this.world.breakage.take(e, m.from); }
   }
+  /** what happened to the track on this machine goes to the others */
+  private tell(news: (TrackEvent | null)[]) { if (this.net) for (const e of news) if (e) this.net.client.send(e satisfies NetMsg); }
   /** Pods computed elsewhere take their state of INTERP_DELAY s ago; one that just blew up blows up here too. */
   private netFollow(dt: number, frozen: boolean) {
     const t = this.net!.client.now() / 1000 - INTERP_DELAY, row = this.netRow;
@@ -1052,6 +1061,7 @@ export class Game {
         const e = p.events[ei];
         this.tmpV.set(e.x, e.y, e.z);
         if (e.type === 'wall' || e.type === 'obstacle' || e.type === 'pod') {
+          if (e.type === 'wall') this.tell([this.world.breakage.rail(p, e.strength, this.raceTime * 1000, this.net?.slot ?? 0)]);
           if (near) {
             this.particles.sparks(this.tmpV, this.tmpV2.set(e.nx, 0.3, e.nz), p.vel, 8 + e.strength * 0.8);
             if (e.type === 'wall') this.world.flashField(e.x, e.y + 0.6, e.z, e.strength);
@@ -1070,13 +1080,13 @@ export class Game {
             if (ov?.hitMark) { worldToBody(o, ov.body.position.z, this.tmpV2.set(wx, o.pos.y, wz)); ov.hitMark(this.tmpV2.x, this.tmpV2.y, this.tmpV2.z, e.strength); }
           }
         } else if (e.type === 'break') {
-          if (e.ref) this.world.breakObstacle(e.ref);
-          if (dist < 420) { this.tmpC.copy(this.dustBase).multiplyScalar(0.6); this.particles.debris(this.tmpV, p.vel, this.tmpC); this.debris.spawn(e.x, e.y, e.z, e.y, p.vel, this.tmpC, e.strength, 16); }
+          if (e.ref) this.tell([this.world.breakage.broke(e.ref, p.vel, e.nx, e.nz, this.raceTime * 1000, this.net?.slot ?? 0)]);
           if (p.isPlayer || dist < 130) this.audio.cues?.impact('break', 18 + 9 * e.strength, this.soundPan(e.x, e.z), p.isPlayer ? 0 : dist);
         } else if (e.type === 'land') {
           if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8);
           if (p.isPlayer) this.audio.cues?.impact('land', e.strength, 0, 0, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id);
         } else if (e.type === 'explode') {
+          if (!p.remote) this.tell(this.world.breakage.blast(e.x, e.y, e.z, 15, 24, this.raceTime * 1000, this.net?.slot ?? 0));
           if (dist < 480) { // the pod flies apart in its own colours
             this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
             damageModel(p.def.id).parts.forEach((_, index) => {
@@ -1281,7 +1291,7 @@ export class Game {
     if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) setTextureAnisotropy(g.anisotropy ?? 8);
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
       const on = g.shadows > 0;
-      this.renderer.shadowMap.enabled = on; this.sun.castShadow = on;
+      this.renderer.shadowMap.enabled = on; this.sun.castShadow = on; if (this.hot && !this.split) this.hot.light.castShadow = on;
       this.raceLights?.quality(g.shadows);
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
@@ -1408,7 +1418,7 @@ export class Game {
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover }); else Coat.clear();
     const f = this.weather ? this.weather.flash : 0;
-    this.sun.intensity = this.sunBaseI; this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
+    this.sun.intensity = this.sunBaseI * (this.hot?.set({ dir: this.sunDir, colour: this.sun.color, power: this.sunBaseI, dark: e.dark, storm: e.gust === 'dust' ? e.gustAmt : 0, sky: this.hemi.color }) ?? 1); this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
     { const c = this.sky.uniforms.flashCol.value as THREE.Color; this.particles.cloud?.flash.copy(c).multiplyScalar(f * 1.6); for (const v of this.views) if (v.post instanceof NextPost) v.post.volume?.flash.copy(c).multiplyScalar(f); }
   }
@@ -1608,7 +1618,7 @@ export class Game {
       this.tmpV.set(0, 0, 0).addScaledVector(this.sunRight, su).addScaledVector(this.sunUp, sv).addScaledVector(this.sunDir, w);
     }
     this.sun.target.position.copy(this.tmpV);
-    this.sun.position.copy(this.tmpV).addScaledVector(this.sunDir, SH_BACK);
+    this.sun.position.copy(this.tmpV).addScaledVector(this.sunDir, SH_BACK); this.hot?.place(this.tmpV);
     rig.update(this.tmpV, this.sunRight, this.sunUp, this.shadowWay.set(fx, 0, fz));
   }
 
@@ -1763,7 +1773,7 @@ export class Game {
     window.removeEventListener('blur', this.onBlur); window.removeEventListener('focus', this.onFocus);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
-    this.raceLights?.dispose(); this.headlights?.dispose();
+    this.raceLights?.dispose(); this.headlights?.dispose(); this.hot?.dispose();
     if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();

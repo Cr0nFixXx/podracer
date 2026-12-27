@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { ventForce } from './liquidVents';
 import { macroTexture } from './textures';
 import { CloudLight } from './render/cloudLight';
 import { DustField } from './render/dustField';
@@ -314,6 +315,8 @@ const C_FLAME_OUT = new THREE.Color(0.1, 0.42, 0.04);
 const C_VSMK0 = new THREE.Color(0.14, 0.12, 0.12), C_VSMK1 = new THREE.Color(0.26, 0.23, 0.23);
 const C_VSTM0 = new THREE.Color(0.88, 0.9, 0.94), C_VSTM1 = new THREE.Color(0.78, 0.84, 0.88);
 const C_VEMB0 = new THREE.Color(2.0, 0.82, 0.2), C_VEMB1 = new THREE.Color(0.75, 0.1, 0.02);
+const C_MELT0 = new THREE.Color(2.3, 0.86, 0.13), C_MELT1 = new THREE.Color(0.5, 0.045, 0.006);
+const C_GAS0 = new THREE.Color(0.16, 0.5, 1.25), C_GAS1 = new THREE.Color(0.62, 1.2, 0.3), C_GAS2 = new THREE.Color(0.2, 0.3, 0.05);
 const C_VSPK0 = new THREE.Color(1.4, 1.0, 1.9), C_VSPK1 = new THREE.Color(0.6, 0.3, 1.1);
 const C_EXP0 = new THREE.Color(2.4, 1.35, 0.45), C_EXP1 = new THREE.Color(0.95, 0.15, 0.03);
 const C_EXPS0 = new THREE.Color(0.16, 0.14, 0.13), C_EXPS1 = new THREE.Color(0.32, 0.32, 0.32);
@@ -757,7 +760,31 @@ export class Particles {
     }
   }
 
+  /** a fountain in a lava lake (2026-12-26): clots thrown up by the gas under the crust, they fall back and go dark on the way */
+  private fountain(p: THREE.Vector3, k: number) {
+    for (let n = 3.4 * this.amount * this.rateScale * (0.35 + 0.65 * k); n > 0; n--) {
+      if (n < 1 && Math.random() > n) break;
+      const up = (6 + 9.5 * Math.random() ** 0.6) * (0.45 + 0.55 * k), a = Math.random() * 6.283, out = 0.4 + 2.5 * Math.random() ** 2, big = Math.random() < 0.3;
+      _p.set(p.x + Math.cos(a) * 0.7, p.y, p.z + Math.sin(a) * 0.7); _v.set(Math.cos(a) * out, up, Math.sin(a) * out);
+      this.add.spawn(_p, _v, up / 4.9 + 0.12, big ? 0.62 : 0.3, big ? 0.34 : 0.13, C_MELT0, C_MELT1, 0.95, 0.06, 9.8, big ? DISC : STREAK);
+    }
+  }
+  /** a tongue of burning methane over its lake: blue at the foot, green above, gone within a second */
+  private flare(p: THREE.Vector3, k: number) {
+    for (let n = 2.6 * this.amount * this.rateScale * k; n > 0; n--) {
+      if (n < 1 && Math.random() > n) break;
+      const low = Math.random() < 0.4; _p.set(p.x + (Math.random() - 0.5) * 1.3, p.y + 0.2, p.z + (Math.random() - 0.5) * 1.3); _v.set((Math.random() - 0.5) * 1.4, (low ? 4 : 9) + 4 * Math.random(), (Math.random() - 0.5) * 1.4);
+      this.add.spawn(_p, _v, low ? 0.32 : 0.6, 1.5, low ? 0.5 : 0.25, low ? C_GAS0 : C_GAS1, C_GAS2, 0.34, 0.9, -2.2, PUFF);
+    }
+  }
+
   vent(p: THREE.Vector3, type: string) {
+    if (type === 'lava' || type === 'flare') { const k = ventForce({ x: p.x, z: p.z, type }, this.add.time); if (k > 0.02) { if (type === 'lava') this.fountain(p, k); else this.flare(p, k); } return; }
+    if (type === 'spray') { // drops and fine mist at the foot of a fall
+      if (!this.chance(0.7)) return; const a = Math.random() * 6.283, out = 1.2 + 3.4 * Math.random(), fine = Math.random() < 0.35;
+      _p.set(p.x + Math.cos(a) * 1.4, p.y, p.z + Math.sin(a) * 1.4); _v.set(Math.cos(a) * out, fine ? 2.2 + Math.random() * 2 : 2.4 + Math.random() * 4.6, Math.sin(a) * out);
+      this.alpha.spawn(_p, _v, fine ? 2.4 : 0.95, fine ? 0.9 : 0.09, fine ? 4.2 : 0.16, C_VSTM0, C_VSTM1, fine ? 0.09 : 0.55, fine ? 0.9 : 0.25, fine ? 0.6 : 9.8, fine ? PUFF : DISC); return;
+    }
     if (!this.chance(type === 'sparkle' ? 0.15 : 0.16)) return;
     _p.set(p.x + (Math.random() - 0.5) * 3, p.y, p.z + (Math.random() - 0.5) * 3);
     if (type === 'smoke') { _v.set((Math.random() - 0.5) * 2, 6 + Math.random() * 4, (Math.random() - 0.5) * 2); this.alpha.spawn(_p, _v, 4.0 + Math.random() * 2.0, 4.5, 20, C_VSMK0, C_VSMK1, 0.28, 0.3, -0.5, PUFF); }

@@ -11,6 +11,14 @@ import { detailKindForTheme } from './textures';
 /** What the graphics settings leave of a ground. `plx` 0 = no parallax, `sim` = dynamic ground, `core` = the surface core of the next chain. */
 export interface GroundLevel { plx: number; layers: number; bump: boolean; sim: number; core: boolean; /** furrows of the engines, only on loose ground */ sand?: SandLook }
 
+/** How each loose ground takes the pressure of the engines (plan step 2I): depth against the 16 cm of the field, colour of what is laid bare,
+ *  how many clods lie on the rim. Dry sand slides back at some 34 degrees and stays shallow; moon dust and damp ash stand steeper, packed snow
+ *  is cut to 60 cm. Only the look: the pod flies over all of them alike. */
+export const FURROW: Record<string, { deep: number; edge: number; rim?: number; fresh: [number, number, number]; clods: number; /** roughness of the pressed floor: only a damp beach shines */ floor: number }> = {
+  sand: { deep: 1.7, edge: 0.25, fresh: [0.72, 0.66, 0.6], clods: 0.7, floor: 0.88 }, dunes: { deep: 2.1, edge: 0, fresh: [0.78, 0.72, 0.65], clods: 0.35, floor: 0.88 }, beach: { deep: 1.5, edge: 0.75, fresh: [0.56, 0.55, 0.54], clods: 1, floor: 0.6 },
+  ash: { deep: 2.2, edge: 0.5, fresh: [0.5, 0.45, 0.43], clods: 0.8, floor: 0.9 }, regolith: { deep: 2, edge: 0.7, fresh: [0.62, 0.63, 0.67], clods: 0.9, floor: 0.97 }, snow: { deep: 3.6, edge: 1, rim: 0.5, fresh: [0.66, 0.8, 0.98], clods: 1.2, floor: 0.76 },
+};
+
 /** a veil is loose, dry grains: paler than the ground */
 export const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.3).getHexString();
 
@@ -26,7 +34,7 @@ export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): Surfa
     normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (rain ? 0.4 : 0), rain, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
     glint: t.glint ?? 0,
-    sand: l.sand,
+    sand: l.sand, furrow: l.sand && FURROW[SURFACES[i].id] ? { ...FURROW[SURFACES[i].id], tile: t.tile } : undefined,
     // (spindrift: the veils over snow, powder and ice are snow)
     drift: l.sim > 0 && t.drift ? { color: t.driftColor ?? veilColor(surfacePalette(theme.id, SURFACES[i])[2]), amount: t.drift, tint: t.kind === 'snow' || t.driftColor ? DRIFT_SNOW : undefined } : undefined,
   };

@@ -1,3 +1,24 @@
+import { BoontaKessel, openAt, skylightsOf } from '../../src/game/courses/boonta';
+import { companion, HOT, HotLand, isHot } from '../../src/game/render/hotLand';
+import { devilAt, devilHomes, DEVIL_KEEP, DEVIL_ROAM, DEVILS } from '../../src/game/dustDevils';
+import { figure, KEEP, Onlookers, onlookerSpots } from '../../src/game/onlookers';
+import { EYE_GROUND, EYE_KEEP, EYE_UP, eyeWays, RaceEyes } from '../../src/game/raceEyes';
+import { buildLife, LIFE } from '../../src/game/wildlife';
+import { blattgleiter, dromak, dunstfalter, firnhorn, glaslaeufer, glutfloh, kuestensegler, lastgleiter, moosruecken, reifmotte, roehrenkrabbe, schneelerche, segelrochen, thermiksegler, walzenmuehle } from '../../src/game/fauna';
+import { plan as breakPlan, railId, railOf } from '../../src/game/breakage';
+import { breakShape } from '../../src/game/breakage/shapes';
+import { Pile, RESTING, Road, ROW } from '../../src/game/breakage/motion';
+import { trackEvent } from '../../src/net/protocol';
+import { buildArms, buildBoom, buildChute, buildColumn, buildGantry, buildGate, buildHoop, buildLeaf, buildMouth, buildPost, buildStump } from '../../src/game/buildings/pieces';
+import { buildStart } from '../../src/game/buildings/start';
+import { dice as startDice } from '../../src/game/buildings';
+import { leafAtlas } from '../../src/game/flora/leafAtlas';
+import { plantMaterial } from '../../src/game/flora/material';
+import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
+import { hasPlants } from '../../src/game/flora';
+import { FLORA, growKind, kind, KIND_IDS, SPREAD } from '../../src/game/flora/species';
+import { CLIMBERS } from '../../src/game/flora/climb';
+import { Stand } from '../../src/game/flora/stand';
 import { WIND_DIR } from '../../src/game/seaState';
 import { mulberry32 } from '../../src/game/trackBuilder';
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
@@ -12,6 +33,7 @@ import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src
 import { Coat, COAT } from '../../src/game/render/coat';
 import { podPush } from '../../src/game/render/dustField';
 import { roomAt, SHOULDER } from '../../src/game/render/room';
+import { liquidVents, VENT_OFF, ventForce } from '../../src/game/liquidVents';
 import { podTests } from './unitPods';
 import { LIMIT, shaderLimits } from './shaderlimits';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
@@ -34,7 +56,7 @@ import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
 import { cameraShelter, clampChase, adaptLight } from '../../src/game/portalLight';
-import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry } from '../../src/game/decorGeo';
+import { asteroidGeometry, emergentTree } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
@@ -42,7 +64,9 @@ import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podF
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
-import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
+import { makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
+import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile } from '../../src/game/nearRelief';
+import { ringGeometry } from '../../src/game/nearGround';
 import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
@@ -87,7 +111,8 @@ import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groun
 import { bankLoad, thrustShift } from '../../src/game/driveLoad';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
-import { buildGroundTracks, TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
+import { FURROW } from '../../src/game/groundOptions';
+import { buildGroundTracks, furrowLife, TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
@@ -104,7 +129,7 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
-import { RING as SUN_BOX, RING_MAP, setupPodCascades } from '../../src/game/render/cascades';
+import { RING as SUN_BOX, RING_MAP, setupPodCascades, TWIN_HALF } from '../../src/game/render/cascades';
 import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater, VISOR_FIELD } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
@@ -112,8 +137,12 @@ import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
+// SHARD=k/n runs every n-th test only, for tools/ci/parallel.mjs
+const [PART, PARTS] = (process.env.SHARD ?? '0/1').split('/').map(Number); let dealt = 0;
+const mine = () => dealt % PARTS === PART;
 function test(name: string, fn: () => void) {
   if (ONLY && !name.includes(ONLY)) return;
+  const own = mine(); dealt++; if (!own) return;
   try { fn(); passed++; } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${(e as Error).message}`); }
 }
 function ok(v: unknown, msg = 'expected a truthy value') { if (!v) throw new Error(msg); }
@@ -1938,49 +1967,6 @@ test('groves: giant trees have layered crowns inside their reserved footprint wi
     ok(root && lower > 20 && upper > 20, 'missing root, lower tier or upper crown');
     ok(p.count / 3 <= 2264, 'more triangles than the former landmark');
     tree.dispose();
-  }
-});
-test('groves: tropical palms are absent on Malastare; canopy detail preserves smooth edges and far silhouette', () => {
-  eq(Object.keys(THEMES).filter(hasFanPalms).sort(), ['aquilaris','jungle']);
-  for (const seed of [5,13,62]) {
-    const near = jungleTreeGeometry(seed,2), far = jungleTreeGeometry(seed,2,true);
-    near.computeBoundingBox(); far.computeBoundingBox();
-    ok(Math.abs(near.boundingBox!.max.y-far.boundingBox!.max.y) < 5, 'abrupt height change');
-    ok(near.attributes.position.count < 9000 && far.attributes.position.count < 2700, 'unbounded canopy');
-    ok(far.attributes.position.count > 1200, 'low resolution canopy');
-    for (const g of [near,far]) {
-      const n = g.attributes.normal;
-      const uv = g.attributes.uv;
-      let leaves = 0, solidCrown = 0;
-      for (let i=0;i<n.count;i++) {
-        if (uv.getX(i)<0.5) continue;
-        if (uv.getY(i)<0.92) leaves++;
-        else if (g.attributes.position.getY(i)>16) solidCrown++;
-      }
-      ok(leaves>n.count*0.44 && solidCrown<110, 'opaque shapes showing through tree leaves');
-      for (let i=0;i<n.count;i+=17) ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<0.002, 'invalid leaf normal');
-      g.dispose();
-    }
-  }
-});
-test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
-  for (const seed of [83, 139]) {
-    const tree = fanPalmGeometry(seed), twin = fanPalmGeometry(seed,true), copy = fanPalmGeometry(seed);
-    const inspect = (g: THREE.BufferGeometry) => {
-      const p = g.attributes.position;
-      eq(g.attributes.color.count,p.count); eq(g.attributes.uv.count,p.count);
-      let top = 0, radius = 0, root = 0;
-      for (let i=0; i<p.count; i++) {
-        top = Math.max(top,p.getY(i)); root = Math.min(root,p.getY(i));
-        radius = Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
-      }
-      ok(top > 9 && root < -0.3 && radius < 6.8, `${seed}: ${top} high, ${root} root, ${radius} wide`);
-      return top;
-    };
-    ok(Math.abs(inspect(tree)-inspect(twin)) < 0.7, 'canopy jumps when changing LOD');
-    ok(tree.attributes.position.count/3 < 580 && twin.attributes.position.count < tree.attributes.position.count*0.48);
-    eq(Array.from(tree.attributes.position.array),Array.from(copy.attributes.position.array));
-    for (const g of [tree,twin,copy]) g.dispose();
   }
 });
 test('visibility: terrain only hides a complete angular footprint behind a solid ridge', () => {
@@ -3937,10 +3923,10 @@ function layTracks(layer: TrackLayer, td: TrackData, def: string, i0: number, me
   }
   return laid;
 }
-test('tracks: sand, dunes, beach and ash keep a track for 40 s, moon dust for the whole race – solid, frozen and liquid ground keeps none', () => {
+test('tracks: sand, dunes, beach and ash keep a track for 40 s, packed snow for 75 s, moon dust for the whole race – solid, frozen and liquid ground keeps none', () => {
   for (const id of ['sand', 'dunes', 'beach', 'ash'] as const) eq(trackLife(SURF[id]), 40, `${id}:`);
-  eq(trackLife(SURF.regolith), Infinity, 'moon dust:');
-  for (const sf of SURFACES) if (!['sand', 'dunes', 'beach', 'ash', 'regolith'].includes(sf.id)) eq(trackLife(SURFACES.indexOf(sf)), 0, `${sf.id} (${sf.name}):`);
+  eq(trackLife(SURF.regolith), Infinity, 'moon dust:'); eq(trackLife(SURF.snow), 75, 'packed snow:');
+  for (const sf of SURFACES) if (!['sand', 'dunes', 'beach', 'ash', 'regolith', 'snow'].includes(sf.id)) eq(trackLife(SURFACES.indexOf(sf)), 0, `${sf.id} (${sf.name}):`);
   eq(trackLife(undefined), 0, 'no surface:');
 });
 test('tracks: a pod lays two flat stripes behind it on sand, under its engine banks – none on rock, none while it is in the air', () => {
@@ -5093,16 +5079,16 @@ test('flyers: busy freight hubs, sparse outpost traffic, no sails and bounded la
       const pl = flyerPlan(id, true, scale), sum = Object.values(pl).reduce((a, b) => a + b, 0);
       eq(sum, flyerTotal(scale), 'allocation');
       eq(sum, Math.min(42, Math.floor(before*0.72)), 'trade route density');
-      if (scale >= 1.92) ok(pl.freighter+pl.transport+pl.cloudCar>=30,'not enough actual vehicles');
-      ok(!('barge' in pl), 'flying sail barge');
-      if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.freighter, pl.box], [0, 0], `${id} has no desert craft:`); }
-      else { ok(pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
+      const craft = pl.porter + pl.ferry + pl.saddler;
+      if (scale >= 1.92) ok(craft >= 30, 'not enough actual vehicles');
+      ok(pl.porter > 0 && pl.ferry > 0 && pl.saddler > 0, `${id}: a layer of the sky is empty: ${JSON.stringify(pl)}`); ok(pl.porter >= pl.saddler, `${id}: more freight than drones`);
+      if (id === 'aquilaris') eq(pl.terrace, 0, `${id} has no terraces:`); else ok(pl.terrace > 0 && pl.terrace <= 8, `${id}: ${pl.terrace} terraces round the start – 1 to 8`);
       ok(pl.holo <= 10, `${id}: ${pl.holo} holo boards – at most 10 a track`);
     }
     for (const id of Object.keys(THEMES)) if (!['desert', 'mesa', 'aquilaris'].includes(id)) {
       const pl = flyerPlan(id, false, scale);
       ok(pl.holo >= 2 && pl.holo <= 10, `${id} at scale ${scale}: ${pl.holo} holo boards`);
-      ok(pl.freighter+pl.transport>=4 && pl.freighter+pl.transport<=14 && !pl.box && !pl.cloudCar, `${id}: shuttle budget`);
+      const craft = pl.porter + pl.ferry + pl.saddler; ok(craft >= 4 && craft <= 14 && !pl.terrace, `${id}: shuttle budget ${JSON.stringify(pl)}`); ok((id === 'oovo' || id === 'lava') === (pl.saddler > 0 && !pl.ferry), `${id}: freight only where nobody visits`);
     }
   }
   for (const id of ['desert', 'mesa', 'aquilaris']) ok(THEMES[id].decor.includes('flyers' as never) && !THEMES[id].decor.includes('balloons' as never), `${id}: decor ${THEMES[id].decor.join(', ')}`);
@@ -5114,7 +5100,7 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return td.main.closed ? Math.min(d, N - d) : d; };
     for (const detail of [0.4, 1, 1.6]) {
       const sp = flyerSpots(td, theme, () => -1e4, detail, 9173 + N, []);
-      const craft = ['freighter', 'cloudCar', 'transport'] as const;
+      const craft = ['porter', 'ferry', 'saddler'] as const;
       if (process.env.DEBUG && detail === 1) console.log(`  ${tr.id.padEnd(12)} ${theme.id.padEnd(10)} plan ${JSON.stringify(sp.plan)} → boards ${sp.boards.length} at ${sp.boards.map(b => b.i).join(' ')}, boxes ${sp.boxes.length}, craft ${craft.map(k => sp.craft[k]?.length ?? 0).join(' / ')}`);
       // holo boards: on every world, never where the road is roofed, weightless, missing or a ramp – and not where pods come flying
       ok(sp.boards.length >= 2 && sp.boards.length <= 10, `${tr.id} at detail ${detail}: ${sp.boards.length} holo boards (planned ${sp.plan.holo})`);
@@ -5132,7 +5118,7 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
       ok(new Set(sp.boards.map(b => b.ad)).size >= Math.min(4, sp.boards.length), `${tr.id}: ${sp.boards.length} boards show only ${new Set(sp.boards.map(b => b.ad)).size} different pictures`);
       // spectator boxes: only where the airships flew over Tatooine and the mesas, near the line, beside the road
       if (theme.id === 'desert' || theme.id === 'mesa') {
-        ok(sp.boxes.length >= 3 && sp.boxes.length <= 8, `${tr.id} at detail ${detail}: ${sp.boxes.length} spectator boxes (planned ${sp.plan.box})`);
+        ok(sp.boxes.length >= 3 && sp.boxes.length <= 8, `${tr.id} at detail ${detail}: ${sp.boxes.length} spectator boxes (planned ${sp.plan.terrace})`);
         for (const b of sp.boxes) {
           const s = at(b.i), lat = (b.x - s.x) * s.rx + (b.z - s.z) * s.rz;
           ok(idxDist(b.i, td.startIdx) <= 215 && idxDist(b.i, td.startIdx) >= 26, `${tr.id}: spectator box at sample ${b.i}, ${idxDist(b.i, td.startIdx) * 2} m from the start line`);
@@ -5166,11 +5152,11 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     eq(JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), `${tr.id}: two builds differ:`);
     // a table mountain under a craft's circle, higher than the craft flies: the craft flies somewhere else or 30 m above it
     if (theme.decor.includes('flyers' as never)) {
-      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['freighter', 'cloudCar'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
+      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['porter', 'ferry'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
       const probe = lanePose(c0.route,0);
       const rock = { x:probe.x, z:probe.z, r:90, top:c0.y+40 }, b = flyerSpots(td,theme,()=>-1e4,1,9173+N,[],[rock]);
       ok(laneDistance(c0.route,rock.x,rock.z)<0.01, 'test landmark not on lane');
-      for (const k of ['freighter', 'cloudCar', 'transport'] as const) for (const c of b.craft[k] ?? []) {
+      for (const k of ['porter', 'ferry', 'saddler'] as const) for (const c of b.craft[k] ?? []) {
         const crosses = laneDistance(c.route,rock.x,rock.z) < rock.r + 45;
         ok(!crosses || c.y - c.bob >= rock.top + 29.9, `${tr.id}: a ${k} flies through a table mountain (its top ${rock.top.toFixed(0)} m, the craft at ${c.y.toFixed(0)} m)`);
       }
@@ -5189,7 +5175,7 @@ test('flyers: every craft follows its lane nose first and banks on the returning
     const tr = TRACKS.find(t => t.id === id)!, td = trackOf(id), group = new GPU3.Group();
     const fl = addFlyers(td, THEMES[tr.theme], group as never, [], () => -1e4, 1, 9173 + td.N);
     const mesh = (name: string) => group.children.find(c => c.name === name) as unknown as GPU3.InstancedMesh | undefined;
-    for (const kind of ['freighter', 'cloudCar', 'transport'] as const) {
+    for (const kind of ['porter', 'ferry', 'saddler'] as const) {
       const list = fl.spots.craft[kind] ?? [], im = mesh('flyer:' + kind); if (!list.length) continue;
       ok(!!im && im.count === list.length, `${id}: ${list.length} ${kind} planned, mesh has ${im?.count}`);
       for (const t of [0, 7.3, 28, 41.2, 63, 81, 123, 176.4, 211, 278, 333, 521]) for (let i = 0; i < list.length; i++) {
@@ -5209,7 +5195,7 @@ test('flyers: every craft follows its lane nose first and banks on the returning
         craft++;
       }
     }
-    const bx = mesh('flyer:box');
+    const bx = mesh('flyer:terrace');
     if (fl.spots.boxes.length) {
       ok(!!bx && bx.count === fl.spots.boxes.length, `${id}: ${fl.spots.boxes.length} boxes planned, mesh has ${bx?.count}`);
       fl.spots.boxes.forEach((b, i) => {
@@ -5224,27 +5210,22 @@ test('flyers: every craft follows its lane nose first and banks on the returning
   if (process.env.DEBUG) console.log(`   ${craft} craft poses, ${boxes} spectator boxes`);
   ok(craft > 300 && boxes >= 12, `only ${craft} craft poses and ${boxes} boxes were looked at`);
 });
-test('flyers: the models have the shapes they are named after (saucer freighter with a side cockpit, twin-pod cloud car, transport, spectator box, holo board)', () => {
+test('flyers: the models have the shapes they are named after (girder freighter with drums, blade of a ferry, ring drone with a crate, half-moon terrace, holo board)', () => {
   const box = (g: GPU3.BufferGeometry) => { g.computeBoundingBox(); const b = g.boundingBox!; return { x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y, l: b.max.z - b.min.z }; };
-  for (const kind of ['freighter', 'box', 'cloudCar', 'transport', 'holo'] as const) {
+  for (const kind of ['porter', 'ferry', 'saddler', 'terrace', 'holo'] as const) {
     const { body, glow } = flyerGeometry(kind), tris = triCount(body);
     ok(tris > 60 && tris < 9000, `${kind}: ${tris} triangles`); ok(!!body.attributes.color && !!body.attributes.normal, `${kind}: no vertex colours / normals`);
     const p = body.attributes.position; for (let i = 0; i < p.count * 3; i++) if (!Number.isFinite(p.array[i])) throw new Error(`${kind}: a vertex is not a number`);
-    if (kind !== 'box') ok(!!glow && triCount(glow) > 0, `${kind}: nothing glows (engines, lights, the holo picture)`);
+    ok(!!glow && triCount(glow) > 0, `${kind}: nothing glows (engines, lamps, windows, the holo picture)`);
     // faces outside: the volume the triangles enclose, counted with their sign – a hull built inside out counts negative
     { let vol = 0; const P = p.array as Float32Array; for (let t = 0; t < p.count * 3; t += 9) vol += (P[t] * (P[t + 4] * P[t + 8] - P[t + 5] * P[t + 7]) - P[t + 1] * (P[t + 3] * P[t + 8] - P[t + 5] * P[t + 6]) + P[t + 2] * (P[t + 3] * P[t + 7] - P[t + 4] * P[t + 6])) / 6;
-      body.computeBoundingBox(); const sz = body.boundingBox!.getSize(new GPU3.Vector3()), share = vol / (sz.x * sz.y * sz.z); ok(share > 0.03, `${kind}: the triangles enclose ${vol.toFixed(1)} m³ (${(share * 100).toFixed(0)} % of the bounding box) – a part is inside out`); }
+      body.computeBoundingBox(); const sz = body.boundingBox!.getSize(new GPU3.Vector3()), share = vol / (sz.x * sz.y * sz.z); ok(share > 0.02, `${kind}: the triangles enclose ${vol.toFixed(1)} m³ (${(share * 100).toFixed(0)} % of the bounding box) – a part is inside out`); }
   }
-  { const g = flyerGeometry('freighter').body, b = box(g); // saucer, two mandibles forward, the cockpit on the starboard side
-    ok(b.w > 24 && b.w < 32, `freighter: ${b.w.toFixed(1)} m wide`); ok(b.z1 > 1.5 * -b.z0, `freighter: reaches ${b.z1.toFixed(1)} m forward, ${(-b.z0).toFixed(1)} m back – no mandibles`);
-    // (nose towards +z, y up: starboard is −x)
-    { const p = g.attributes.position; let star = 0, port = 0; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 11.5 && Math.abs(p.getX(i)) > 9) { if (p.getX(i) < 0) star++; else port++; } ok(star > 20 && port === 0, `freighter: ${star} vertices forward on the starboard side, ${port} to port – the cockpit should sit off to starboard, alone`); }
-    ok(b.h < b.w * 0.45, `freighter: ${b.h.toFixed(1)} m high – not a saucer`); }
-  { const g = flyerGeometry('cloudCar').body, b = box(g); // two pods side by side, an engine between them
-    ok(Math.abs(b.x1 + b.x0) < 0.05, 'cloud car: not symmetric'); ok(b.w > b.l * 0.7 && b.w < b.l * 1.2, `cloud car: ${b.w.toFixed(1)} m wide, ${b.l.toFixed(1)} m long`);
-    const p = g.attributes.position; let mid = 0, out = 0; for (let i = 0; i < p.count; i++) { if (p.getY(i) > 0.75) { if (Math.abs(p.getX(i)) < 0.8) mid++; else out++; } } ok(out > 20 && mid === 0, `cloud car: ${out} vertices high on the pods, ${mid} high in the middle – two pods, low bar between`); }
-  { const g = flyerGeometry('transport').body, b = box(g); ok(b.l > 80 && b.l < 100, `transport: ${b.l.toFixed(0)} m long`); ok(b.y0 < -3, 'transport: no cargo hangs under the shell'); ok(b.w < b.l * 0.4, `transport: ${b.w.toFixed(0)} m wide`); }
-  { const g = flyerGeometry('box').body, b = box(g); ok(b.w > 5 && b.w < 10 && b.l > 4 && b.l < 8, `spectator box: ${b.w.toFixed(1)} × ${b.l.toFixed(1)} m`); ok(b.y1 > 1.6, `spectator box: top at ${b.y1.toFixed(1)} m – nobody stands on it`); }
+  { const b = box(flyerGeometry('saddler').body); ok(b.l > 38 && b.l < 52 && b.w > 22 && b.w < 30, `freighter: ${b.w.toFixed(0)} × ${b.l.toFixed(0)} m`); ok(Math.abs(b.x0 + b.x1) < 0.2, 'freighter: not symmetric'); ok(b.y0 < -4 && b.y0 > -8, 'freighter: the bridge hangs under the bow'); }
+  { const g = flyerGeometry('ferry').body, b = box(g), p = g.attributes.position; ok(b.l > 30 && b.h > 10 && b.w < 15, `ferry: ${b.w.toFixed(0)} × ${b.h.toFixed(0)} × ${b.l.toFixed(0)} m – an upright blade`);
+    let bow = 1e9, keel = 1e9; for (let i = 0; i < p.count; i++) { if (Math.abs(p.getX(i)) > 1.9) continue; const z = p.getZ(i), y = p.getY(i); if (z > 15) bow = Math.min(bow, y); if (Math.abs(z) < 2) keel = Math.min(keel, y); } ok(bow > keel + 6, `ferry: bow at ${bow.toFixed(1)} m, keel at ${keel.toFixed(1)} m – not drawn up`); }
+  { const g = flyerGeometry('porter').body, b = box(g); ok(b.w > 7 && b.w < 11 && b.l > 7 && b.l < 11, `drone: ${b.w.toFixed(1)} × ${b.l.toFixed(1)} m`); ok(b.y0 < -4.5, 'drone: carries nothing'); }
+  { const g = flyerGeometry('terrace').body, b = box(g); ok(b.w > 7 && b.w < 10 && b.l > 4 && b.l < 8, `terrace: ${b.w.toFixed(1)} × ${b.l.toFixed(1)} m`); ok(b.y1 > 2.5, `terrace: top at ${b.y1.toFixed(1)} m`); }
   { const f = flyerGeometry('holo'), b = box(f.glow!); ok(b.w > 8 && b.h > 4 && b.w / b.h > 1.5, `holo board: picture ${b.w.toFixed(1)} × ${b.h.toFixed(1)} m`); ok(!!f.glow!.attributes.uv, 'holo board: the picture has no texture coordinates'); }
 });
 
@@ -7144,12 +7125,313 @@ test('ocean: the map of depths follows the shore and asks for the drawn land onl
   ok(worst < 0.12, `off by ${worst.toFixed(2)} m at the shore`); ok(asked < im.width * im.height * 0.4, `${asked} questions for ${im.width * im.height} points`);
 });
 
+test('liquid vents: fountains and flares stand in their lake, clear of the road, and rest between two bursts', () => {
+  let lava = 0, gas = 0;
+  for (const def of TRACKS) {
+    const td = buildTrack(def), S = td.main.samples, vents = liquidVents(td);
+    for (const v of vents) {
+      if (v.type === 'lava') lava++; else gas++;
+      // nearest sample of every road: the vent keeps its distance from all of them, also where the track comes back
+      let off = 1e9; for (const path of td.paths) for (const q of path.samples) { const d = Math.hypot(q.x - v.x, q.z - v.z) - q.hw; if (d < off) off = d; }
+      ok(off > VENT_OFF[0] - 1.5, `${def.id}: a vent ${off.toFixed(1)} m beside the road`);
+    }
+    eq(JSON.stringify(liquidVents(td)), JSON.stringify(vents), `${def.id}: the same places every time`); ok(!vents.length || S.some(q => q.lake), def.id);
+  }
+  ok(lava >= 4 && gas >= 4, `${lava} fountains, ${gas} flares`);
+  for (const type of ['lava', 'flare']) { let on = 0, top = 0; for (let t = 0; t < 400; t += 0.05) { const k = ventForce({ x: 12, z: -40, type }, t); ok(k >= 0 && k <= 1, `${type} ${k}`); if (k > 0) on++; top = Math.max(top, k); } ok(on / 8000 > 0.08 && on / 8000 < 0.5 && top > 0.8, `${type}: blows ${(on / 80).toFixed(0)} % of the time, at most ${top.toFixed(2)}`); }
+});
+
 podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.ts
+
+test('plants: nothing grows on Tatooine, Mustafar and the moon', () => {
+  // (client, 26 Dec 2026: no vegetation on Tatooine and Mustafar. Every track of these worlds, by its theme and by the name of its planet)
+  const bare = ['desert', 'mesa', 'lava', 'oovo'];
+  for (const id of bare) { ok(!hasPlants(id), `${id} has plants`); ok(!(id in SPREAD), `${id} has shrubs beside the road`); ok(!THEMES[id].decor.some(d => ['trees', 'pines', 'ferns'].includes(d)), `${id}: decor ${THEMES[id].decor.join(', ')}`); }
+  const dry = TRACKS.filter(t => ['Tatooine', 'Mustafar'].includes(t.planet)); eq(dry.map(t => t.id).sort(), ['ashfall', 'boonta', 'dunepass', 'magma', 'mosespa'], 'tracks of the two planets:'); for (const t of dry) ok(bare.includes(t.theme), `${t.id} lies on a world with plants (${t.theme})`);
+  // … and every kind that is left is used by a world
+  const used = new Set(Object.values(FLORA).flatMap(f => [...f.trees, ...f.bushes, ...f.low]).concat(Object.values(SPREAD).flat().map(q => q.id), CLIMBERS)); for (const id of KIND_IDS) ok(used.has(id), `„${id}“ grows nowhere`);
+});
+
+test('plants: every kind of every world grows, keeps its size and gets simpler with the distance', () => {
+  for (const [world, f] of Object.entries(FLORA)) {
+    const atlas = leafAtlas(f.tiles, 32, 5, f.hue);
+    // (Aquilaris had ivy but not the tile of the hanging roots: both its tracks died while loading)
+    if (f.tiles.includes('efeu')) for (const id of CLIMBERS) for (const g of growKind(id, 0, atlas)) ok(g.index!.count > 0, `${world}/${id}: nothing grows`);
+    for (const id of [...f.trees, ...f.bushes, ...f.low, ...(SPREAD[world] ?? []).map(q => q.id)]) for (let v = 0; v < kind(id).variants; v++) {
+      const [near, mid] = growKind(id, v, atlas), k = kind(id), b = near.boundingBox!, tri = near.index!.count / 3, tri2 = mid.index!.count / 3, at = `${world}/${id}/${v}`;
+      for (const g of [near, mid]) for (const n of ['position', 'normal', 'uv']) ok((g.attributes[n].array as Float32Array).every(Number.isFinite), `${at}: ${n} has a hole`);
+      ok(tri < 42000, `${at}: ${tri} triangles`); ok(tri2 < tri * 0.45, `${at}: middle stage ${tri2} of ${tri}`); ok(b.max.y > k.height * 0.5 && b.max.y < k.height * 1.75, `${at}: ${b.max.y.toFixed(1)} m high, ${k.height} expected`); ok(b.min.y < 0.05 && b.min.y > -1.6, `${at}: foot at ${b.min.y.toFixed(2)} m`);
+      { const y = near.attributes.position, a = near.attributes.aux; let low = 0; for (let i = 0; i < y.count; i++) if (a.getX(i) > 0.9) low = Math.min(low, y.getY(i)); ok(low > -0.45, `${at}: leaves reach ${(-low).toFixed(2)} m into the ground`); }
+      const uv = near.attributes.uv, aux = near.attributes.aux, box = f.tiles.map(t => atlas.rect(t)); for (let i = 0; i < uv.count; i += 7) if (aux.getX(i) > 0.9) ok(box.some(([u, w, du, dw]) => uv.getX(i) >= u - 1e-4 && uv.getX(i) <= u + du + 1e-4 && uv.getY(i) >= w - 1e-4 && uv.getY(i) <= w + dw + 1e-4), `${at}: a leaf reads outside its tile`);
+    }
+  }
+});
+
+test('leaf atlas: a leaf keeps its area in every mip, no texel is empty, a world can turn its colour', () => {
+  const tiles = ['laub', 'nadel', 'wedel'] as const, a = leafAtlas([...tiles], 128, 9), mips = a.color.mipmaps as unknown as { data: Uint8Array; width: number; height: number }[];
+  const area = (l: number, q: number) => { const m = mips[l], t = 128 >> l, x0 = (q % 4) * t; let n = 0; for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) if (m.data[(y * m.width + x0 + x) * 4 + 3] > 127) n++; return n / (t * t); };
+  for (let q = 0; q < tiles.length; q++) for (let l = 1; l < 4; l++) nearT(area(l, q), area(0, q), `${tiles[q]}, mip ${l}`, 0.05);
+  const three = leafAtlas(['laub', 'fein', 'gross', 'wedel', 'nadel', 'pinsel', 'laub', 'efeu', 'strang', 'trocken'], 32, 9).color.image as unknown as { data: Uint8Array; width: number }; let dark = 0; for (let i = 32 * 2 * three.width * 4; i < three.data.length; i += 4) if (three.data[i + 3] > 200 && three.data[i] + three.data[i + 1] + three.data[i + 2] < 12) dark++; eq(dark, 0, 'black leaves in the third row of tiles:');
+  const green = leafAtlas(['laub'], 32, 9).color.image as unknown as { data: Uint8Array }, violet = leafAtlas(['laub'], 32, 9, 162).color.image as unknown as { data: Uint8Array }, mean = (d: Uint8Array, k: number) => { let v = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { v += d[i + k]; n++; } return v / n; }; ok(mean(green.data, 1) > mean(green.data, 2) * 1.5, 'green'); ok(mean(violet.data, 2) > mean(violet.data, 1) * 1.3, 'violet');
+});
+
+test('meadow: the window over the land moves without asking twice, and reads the same as a new one', () => {
+  let asked = 0; const land = (x: number, z: number, o: Float32Array | number[]) => { asked++; o[0] = x * 0.5 - z * 0.25; o[1] = 0.5 + 0.5 * Math.sin(x); o[2] = 0.3; o[3] = 0.7; }, w = new CoverWindow(32, 2, land), a = new Float32Array(4), b = new Float32Array(4); w.update(100, -40); eq(asked, 1024, 'first time:');
+  asked = 0; w.update(100.4, -40.3); eq(asked, 0, 'same cell:'); w.update(106, -40); eq(asked, 3 * 32, 'three columns:'); asked = 0; w.update(98, -46); eq(asked, 4 * 32 + 3 * 28, 'back and sideways:'); asked = 0; w.update(3000, 900); eq(asked, 1024, 'a jump:');
+  for (const [x, z] of [[104, -33], [83, -61], [80, -70]]) w.update(x, z); const fresh = new CoverWindow(32, 2, land); fresh.update(80, -70); for (let k = 0; k < 40; k++) { const x = 80 + (k % 8) * 3.3 - 13, z = -70 + Math.floor(k / 8) * 5.1 - 12; w.read(x, z, a); fresh.read(x, z, b); eq([...a], [...b], `point ${k}:`); nearT(a[0], x * 0.5 - z * 0.25, 'height', 1e-3); }
+  const seen = new Set<number>(); let sum = 0; for (let x = -40; x < 40; x++) for (let z = -40; z < 40; z++) { const h = cellHash(x, z, 11); seen.add(h); sum += (h & 65535) / 65535; } ok(seen.size > 6395, `only ${seen.size} different cells of 6400`); nearT(sum / 6400, 0.5, 'mean of the dice', 0.012);
+});
+
+test('stands: only what is near is a mesh, a glade stays empty, snow that fell is gone', () => {
+  const f = FLORA.ice, atlas = leafAtlas(f.tiles, 32, 5), [near, mid] = growKind('reifstrauch', 0, atlas), s = new Stand({ name: 'Probe', near, mid, height: 1.1, sway: 0.05, pace: 1, soft: 0.2, reach: [24, 70, 300], leaf: 0.5, winter: true, texels: 32, shadow: true }, atlas, plantMaterial(atlas, 0.5, true));
+  for (let x = 0; x < 40; x++) s.plants.push({ x: x * 10, y: 0, z: 0, yaw: 0, scale: 1, tall: 1, tone: [1, 1, 1], snow: 1 }); s.finish(); s.clear(x => x === 30);
+  s.update(new GPU3.Vector3(0, 1, 0)); const count = () => s.group.children.map(m => ((m as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount); const [n, m] = count(); ok(n >= 3 && n <= 4, `${n} near`); ok(m >= 5 && m <= 8, `${m} in the middle`);
+  const hit: number[] = []; s.around(52, 1, 9, (_, i) => hit.push(i)); eq(hit, [5, 6], 'plants beside a pod:'); s.shed(5, 0.2); nearT(s.plants[5].snow, 0.2, 'snow left', 1e-6); s.update(new GPU3.Vector3(0, 1, 0)); eq(count(), [n, m], 'after the snow fell:'); s.update(new GPU3.Vector3(5000, 1, 0)); eq(count(), [0, 0], 'far away:');
+});
+
+test('start areas: eight of them, every number finite, the road free, the beam where the race expects it', () => {
+  const seen = new Set<string>();
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'oovo', 'crystal']) for (const q of [1, 0.4]) {
+    const hw = 16, b = buildStart({ theme, hw, drop: (x, z) => -3 + Math.sin(x * 0.05) * 2.5 + z * 0.01, finish: false, dice: startDice(99), q }), at = `${theme}/${q}`, tris = b.solid.index!.count / 3;
+    for (const [n, g] of [['solid', b.solid], ['cloth', b.cloth]] as const) if (g) for (const a of ['position', 'normal', 'uv']) { const v = g.attributes[a].array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${at}: ${n} ${a} has a hole at ${Math.floor(i / g.attributes[a].itemSize)} of ${g.attributes[a].count}, near ${[...(g.attributes.position.array as Float32Array).slice(Math.max(0, i - 6), i)].map(x => x.toFixed(1))}`); }
+    ok(tris < (q === 1 ? 620000 : 150000), `${at}: ${tris} triangles`); if (q === 1) seen.add([tris, b.seats.length, b.solid.attributes.position.count].join('/'));
+    // nothing hangs lower than 15.8 m over the road or stands on it, and the beam reaches from tower to tower
+    const p = b.solid.attributes.position; let low = 1e9, l = 0, r = 0; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (Math.abs(x) < hw - 0.5 && y > 0.6 && Math.abs(z) < 60) low = Math.min(low, y); if (y > 15.8 && y < 21.3 && Math.abs(z) < 2.4) { l = Math.min(l, x); r = Math.max(r, x); } }
+    ok(low > 15.5, `${at}: something hangs at ${low.toFixed(2)} m over the road`); ok(l < -hw && r > hw, `${at}: the beam reaches from ${l.toFixed(1)} to ${r.toFixed(1)} m`);
+    for (const s of b.seats) ok(Math.abs(s.x) > hw + 1.5, `${at}: somebody sits on the road at ${s.x.toFixed(1)}`);
+  }
+  eq(seen.size, 8, 'different start areas:');
+});
+
+test('pieces along the road: every planet its own, every number finite, nothing lower or higher than the race knows', () => {
+  const box = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!; }, prints = new Set<string>();
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'oovo', 'crystal']) for (const q of [0.85, 0.4]) {
+    const o = { theme, dice: startDice(7), q }, hw = 16, span = 20, y0 = 21 - 1.8 - span * 1.5 / 16, low = 18.6;
+    const all = { gantry: buildGantry({ ...o, span, y0, y1: 23.1, ground: [-3, -9], brand: 2 }), gate: buildGate({ ...o, span, bays: [-5, 5], ground: [-3, -6], low, top: 24.6 }), leaf: buildLeaf({ ...o, w: 10, h: 11.7 }), post: buildPost(o), arms: buildArms({ ...o, arms: 2, len: 9 }), stump: buildStump({ ...o, ground: -4, edge: 0, top: 9, s: 1 }), boom: buildBoom({ ...o, len: 12, dir: 1 }), column: buildColumn({ ...o, q: 0.5 }), hoop: buildHoop({ ...o, R: 21, rise: 0.82, ground: [-2, -6] }), chute: buildChute({ ...o, x: -21, s: 1, ground: -4, mast: [-17.8, -3] }), mouth: buildMouth({ ...o, at: t => [Math.cos(t * Math.PI) * 18, Math.sin(t * Math.PI) * 14], foot: -3.8 }) };
+    let sum = 0; for (const [n, p] of Object.entries(all)) { const v = p.solid.attributes.position.array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${theme}/${q}: ${n} has a hole at ${Math.floor(i / 3)}`); sum += p.solid.index!.count / 3; ok(p.solid.index!.count / 3 < 130000, `${theme}/${q}: ${n} has ${p.solid.index!.count / 3} triangles`); }
+    // what hangs over the road stays above the height the race treats as solid
+    const lowest = (g: THREE.BufferGeometry) => { const a = g.attributes.position; let m = 1e9; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i)) < hw - 1) m = Math.min(m, a.getY(i)); return m; };
+    ok(lowest(all.gantry.solid) > y0 - 0.12, `${theme}/${q}: the sign hangs at ${lowest(all.gantry.solid).toFixed(2)} m, the race lets a pod pass below ${y0.toFixed(2)}`); ok(lowest(all.gate.solid) > 12.9, `${theme}/${q}: the gate reaches down to ${lowest(all.gate.solid).toFixed(2)} m`);
+    // a rotor and a boom are as long and as high as the race thinks
+    const a = box(all.arms.solid), b = box(all.boom.solid), l = box(all.leaf.solid); ok(Math.abs(a.max.x - 9) < 0.35 && a.min.y > 0.05 && a.max.y < 4.0, `${theme}/${q}: arm to ${a.max.x.toFixed(2)} m, ${a.min.y.toFixed(2)} … ${a.max.y.toFixed(2)} m high`); ok(Math.abs(b.max.x - 13.8) < 0.45, `${theme}/${q}: boom to ${b.max.x.toFixed(2)} m`); ok(l.max.x - l.min.x < 10.6 && l.min.y > 0, `${theme}/${q}: door ${(l.max.x - l.min.x).toFixed(2)} m wide from ${l.min.y.toFixed(2)} m`);
+    { const c = box(all.column.solid); ok(c.max.y < 4.25 && c.min.y > -0.25 && c.max.x < 2.6 && all.column.solid.index!.count / 3 < 1700, `${theme}: a course of a pier is ${c.max.y.toFixed(2)} m high with ${all.column.solid.index!.count / 3} triangles`); }
+    if (q > 0.5) prints.add(String(sum)); for (const p of Object.values(all)) { p.solid.dispose(); p.cloth?.dispose(); }
+  }
+  eq(prints.size, 8, 'different sets:');
+});
+
+// ---- plan step 2H: things that break
+const heapThings = (track: string) => { const td = buildTrack(TRACKS.find(t => t.id === track)!); return { td, list: breakPlan(td, td.def.theme) }; };
+test('breakage: every breakable obstacle has a thing in the dress of its world, light things stand clear of it and of the walls', () => {
+  for (const t of TRACKS) {
+    const { td, list } = heapThings(t.id), solid = list.filter(e => e.obstacle), light = list.filter(e => !e.obstacle);
+    eq(solid.length, td.obstacles.filter(o => o.kind < 3).length, `${t.id}: things for obstacles`); eq(new Set(list.map(e => e.id)).size, list.length, `${t.id}: numbers are unique`); ok(light.every(e => e.id >= 1000 && e.id < 10000), `${t.id}: numbers of light things`);
+    for (const e of solid) { eq(e.id, td.obstacles.indexOf(e.obstacle!), 'the number is the place in the list'); nearT(e.stand.scale * 2.3, e.obstacle!.r, 'as wide as the race thinks', 0.01); }
+    for (const e of light) { const o = solid.map(q => Math.hypot(q.stand.x - e.stand.x, q.stand.z - e.stand.z) - q.r).sort((a, b) => a - b)[0]; ok(o > 0.6, `${t.id}: a light thing stands ${o.toFixed(2)} m from an obstacle`); }
+  }
+});
+test('breakage: a thing is as large as its collision circle, falls into 12 … 32 pieces and stands on the ground', () => {
+  for (const kind of ['fracht', 'faesser', 'rohre', 'stamm', 'bojen', 'eisblock', 'kristall', 'fels'] as const) for (const q of [1, 3]) {
+    const s = breakShape(kind, 'desert', q), p = s.geometry.attributes.aRest.array as Float32Array; let wide = 0, low = 9, high = 0; for (let i = 0; i < p.length; i += 3) { if (p[i + 1] < 3) wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); low = Math.min(low, p[i + 1]); high = Math.max(high, p[i + 1]); }
+    ok(s.bodies.length >= 12 && s.bodies.length <= 32, `${kind}: ${s.bodies.length} pieces`); ok(wide > 1.9 && wide < 2.95, `${kind}: ${wide.toFixed(2)} m wide, the race hits it at 2.3`); ok(low < 0.05 && low > -1, `${kind}: starts at ${low.toFixed(2)} m`); ok(high > 3 && high < 5.4, `${kind}: ${high.toFixed(2)} m high, a warning lamp has to stand out`);
+    ok(s.source < s.bodies.length && s.triangles < (q > 1 ? 26000 : 9000), `${kind}/${q}: ${s.triangles} triangles`); s.geometry.dispose();
+  }
+});
+test('breakage: the pieces of a hit come to rest on the road, inside its walls, within 9 s and 85 m (further down a slope)', () => {
+  for (const id of ['boonta', 'frost', 'jungle']) {
+    const { td, list } = heapThings(id); let n = 0;
+    for (const e of list.filter(q => q.obstacle?.breakable).slice(0, 5)) {
+      const P = td.paths[e.path], s = P.samples[e.idx], road = new Road(P.samples, P === td.main && td.main.closed), sh = breakShape(e.kind, td.def.theme, 1), pile = new Pile(sh.bodies, e.stand, e.seed, road, e.idx); sh.geometry.dispose();
+      pile.hit({ t: 0, by: 0, v: [s.tx * 140, 1, s.tz * 140], n: [-s.tx, -s.tz] }); pile.advance(9000, 1e6); ok(pile.awake <= 3, `${id}/${e.kind}: ${pile.awake} pieces still move after 9 s`); pile.advance(20000, 1e6); eq(pile.awake, 0, `${id}/${e.kind}: at rest`);
+      for (let k = 0; k < pile.bodies.length; k++) { const o = k * ROW; if (pile.s[o + 15] !== RESTING) continue; n++; road.at(pile.s[o], pile.s[o + 2], pile.s[o + 13]); const h = pile.s[o + 1] - road.y, far = Math.hypot(pile.s[o] - e.stand.x, pile.s[o + 2] - e.stand.z); ok(h > -0.35 && h < 3.2 * e.stand.scale, `${id}/${e.kind}: a piece lies at ${h.toFixed(2)} m`); ok(Math.abs(road.lat) < road.hw + 0.4, `${id}/${e.kind}: a piece lies beside the road`); const down = Math.max(0, e.stand.y - pile.s[o + 1]); ok(far < 85 + down * 2.5, `${id}/${e.kind}: ${far.toFixed(0)} m away, ${down.toFixed(0)} m further down`); }
+    }
+    ok(n > 50, `${id}: ${n} pieces looked at`);
+  }
+});
+test('breakage: the same heap whatever the frame rate, whenever the news arrive and in whatever order', () => {
+  const { td, list } = heapThings('boonta'), e = list.find(q => q.kind === 'faesser')!, P = td.paths[e.path], s = P.samples[e.idx], sh = breakShape(e.kind, 'desert', 1); sh.geometry.dispose();
+  const blow = { t: 5000, by: 1, v: [s.tx * 131.27, 0.4, s.tz * 131.27] as [number, number, number], n: [-s.tx, -s.tz] as [number, number] }, late = { ...blow, t: 5013, by: 0 }, at = (t: number, by: number, f: number) => ({ t, by, at: [e.stand.x + s.tx * f, e.stand.y + 1, e.stand.z + s.tz * f] as [number, number, number], d: [s.tx, s.tz] as [number, number], p: 11, r: 9 });
+  const w1 = at(6100, 0, 12), w2 = at(9000, 1, 25), w3 = at(9000, 0, 30), run = (f: (p: Pile) => void) => { const p = new Pile(sh.bodies, e.stand, e.seed, new Road(P.samples, true), e.idx); f(p); p.advance(40000, 1e6); eq(p.awake, 0, 'at rest:'); return p.print; };
+  const want = run(p => { p.hit(blow); p.push(w1); p.push(w2); p.push(w3); });
+  eq(run(p => { p.hit(blow); for (let t = 5000; t < 20000; t += 16.7) { if (t > 6100) p.push(w1); if (t > 9000) { p.push(w2); p.push(w3); } p.advance(t); } }), want, '60 pictures a second:');
+  eq(run(p => { p.hit(blow); for (let t = 5000; t < 20000; t += 71) { if (t > 6900) p.push(w1); if (t > 11000) { p.push(w3); p.push(w2); } p.advance(t); } }), want, '14 pictures a second, the waves come late and in another order:');
+  eq(run(p => { p.hit(late); p.advance(7000); p.hit(blow); p.push(w3); p.push(w1); p.advance(9900); p.push(w2); p.push(w1); p.hit(late); }), want, 'two machines hit it at once, the earlier hit counts:');
+  ok(run(p => p.hit(blow)) !== want, 'the waves do move something');
+});
+test('breakage: news about the track are checked – a broken message is dropped', () => {
+  const good = { k: 'brk', o: 12, t: 4000, v: [1, 2, 3], n: [0, 1] }; eq(trackEvent(good), good); eq(trackEvent({ ...good, extra: 1 }), good, 'nothing else gets through'); eq(trackEvent({ k: 'set', i: 2, t: 9 }), { k: 'set', i: 2, t: 9 });
+  for (const bad of [null, 5, {}, { ...good, o: 1.5 }, { ...good, t: NaN }, { ...good, v: [1, 2] }, { ...good, v: [1, 2, 1e9] }, { ...good, n: ['a', 0] }, { k: 'wav', t: 1, a: [0, 0, 0], d: [0, 1], p: 500, r: 5 }, { k: 'snap', t: 1 }]) eq(trackEvent(bad), null, JSON.stringify(bad));
+});
+test('breakage: a rail section has the same number and place everywhere, and only where a rail is drawn', () => {
+  for (const id of ['boonta', 'reef']) { const { td } = heapThings(id); let n = 0; td.paths.forEach((p, k) => { for (let i = 0; i + 2 < p.samples.length; i += 2) for (const side of [-1, 1]) { const r = railOf(td, railId(k, i, side)), a = p.samples[i]; if ((side > 0 ? a.hR : a.hL) > 0 || a.gap || a.lake) { eq(r, null, `${id}: no rail at ${k}/${i}`); continue; } if (!r) continue; n++; eq([r.path, r.i, r.side], [k, i, side], `${id}:`); } }); ok(n > 200, `${id}: ${n} sections`); }
+});
+test('breakage: what a hit costs has not changed – 7 % speed, the hull damage of its size, one hit per crate', () => {
+  const { td } = heapThings('boonta'), o = td.obstacles.find(q => q.breakable && q.path === 0)!, s = td.main.samples[o.idx], p = racer(PODS[0], td, o.idx, o.lat, o.y + 1.4), r0 = o.r; Object.assign(p, { yaw: Math.atan2(s.tx, s.tz), invuln: 0 }); p.pos.set(o.x - s.tx * (o.r + 1.5), o.y + 1.4, o.z - s.tz * (o.r + 1.5)); p.vel.set(s.tx * 100, 0, s.tz * 100); p.events.length = 0;
+  for (let k = 0; k < 12 && !o.broken; k++) stepPod(p, td, 1 / 120, 5, 1, false); const e = p.events.filter((q: PodState['events'][number]) => q.type === 'break'); eq(e.length, 1, 'one hit:'); ok(e[0].ref === o && e[0].strength === r0, 'the event names the obstacle'); const v = Math.hypot(p.vel.x, p.vel.z); ok(v > 88 && v < 95, `speed after the hit ${v.toFixed(1)} m/s of 100`);
+});
+
+// ---- plan step 2I: furrows
+test('furrows: every world fills them at its own pace, a storm three times as fast, the moon never', () => {
+  const calm = ['desert', 'mesa', 'lava', 'aquilaris', 'ice', 'crystal'].map(t => furrowLife(t, 0.15)); eq(new Set(calm).size, 6, 'six worlds, six paces:'); ok(calm.every(v => v >= 20 && v <= 120), calm.join(' '));
+  ok(furrowLife('lava', 0.15) < furrowLife('desert', 0.15) && furrowLife('desert', 0.15) < furrowLife('ice', 0.15), 'ash falls fast, snow lies long');
+  for (const t of ['desert', 'ice', 'lava']) { const k = furrowLife(t, 0.15) / furrowLife(t, 1); ok(k > 2.6 && k < 3.2, `${t}: a storm is ${k.toFixed(1)} times as fast`); let last = Infinity; for (let w = 0; w <= 1.2; w += 0.1) { const v = furrowLife(t, w); ok(v <= last && v > 5, `${t}: ${v} at wind ${w}`); last = v; } }
+  eq(furrowLife('oovo', 1, true), Infinity, 'moon dust:');
+  // every ground that keeps a track has its own depth and colour
+  for (const s of SURFACES.filter(q => trackLife(SURFACES.indexOf(q)) > 0)) { const f = FURROW[s.id]; ok(f && f.deep >= 1 && f.fresh.every(v => v > 0.4 && v <= 1), `${s.id}: no furrow of its own`); const m = f.deep * SAND_DEPTH; ok(m > 0.2 && m <= 0.6, `${s.id}: ${m.toFixed(2)} m deep, plan: up to 60 cm`); }
+  ok(FURROW.snow.deep > FURROW.regolith.deep && FURROW.regolith.deep > FURROW.sand.deep, 'packed snow is cut deepest, dry sand slides back');
+});
+
+// ---- plan step 2A, point 3: fine rings of ground round the camera
+const NEAR_EXT = (td: TrackData) => { const b = td.bounds, m = 5200; return { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, W: b.maxX - b.minX + m, D: b.maxZ - b.minZ + m }; };
+test('near ground: its corners are those of the terrain mesh, height, normal, colour and splat – on them both are one surface', () => {
+  for (const id of ['boonta', 'frost', 'oovo']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], ext = NEAR_EXT(td), field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, ext, 3, { edge: field.edgeDist, water: -1e9, calm: [] }), leaf = terrainLeafMaker(field, theme), v = new Float32Array(CORNER);
+    const s = td.main.samples[400], I = Math.floor((s.x + s.rx * (s.hw + 30) - cs.x0) / cs.c / 16) * 16, J = Math.floor((s.z + s.rz * (s.hw + 30) - cs.z0) / cs.c / 16) * 16, g = leaf(cs.x0 + I * cs.c, cs.z0 + J * cs.c, cs.c * 16), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, S = g.attributes.aSplat;
+    let worst = 0; for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) { const k = j * 17 + i; cs.read(I + i, J + j, v); for (const [a, b] of [[v[0], P.getY(k)], [v[1], N.getX(k)], [v[2], N.getZ(k)], [v[3], S.getW(k)], [v[4], C.getX(k)], [v[5], C.getY(k)], [v[6], C.getZ(k)], [v[7], S.getX(k)], [v[8], S.getY(k)], [v[9], S.getZ(k)]]) worst = Math.max(worst, Math.abs(a - b)); }
+    ok(worst < 2e-3, `${id}: a corner is ${worst.toFixed(4)} off the mesh`);
+    // … and between them: the same two triangles as `terrainMeshHeight`
+    const flat = terrainMeshHeight(field, ext, 3), none = groundWithRelief(cs, new Float32Array(256 * 256)); let off = 0; for (let q = 0; q < 200; q++) { const x = cs.x0 + (I + 16 * ((q * 0.618) % 1)) * cs.c, z = cs.z0 + (J + 16 * ((q * 0.414) % 1)) * cs.c; off = Math.max(off, Math.abs(flat(x, z) - none(x, z))); }
+    ok(off < 2e-3, `${id}: between the corners ${off.toFixed(4)} m off`);
+  }
+});
+test('near ground: no relief on or beside a road, none on rock, at the water or under a place; elsewhere up to a third of a metre', () => {
+  for (const id of ['boonta', 'magma', 'reef', 'oovo']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, NEAR_EXT(td), 3, { edge: field.edgeDist, water: -1e9, calm: [] }), tile = reliefTile(theme.id), y = groundWithRelief(cs, tile), flat = groundWithRelief(cs, new Float32Array(256 * 256)); let far = 0, most = 0;
+    for (let k = 0; k < td.main.samples.length; k += 97) { const s = td.main.samples[k]; for (const side of [-1, 1]) for (const d of [-s.hw, 0, 4, 8, 10.6, 30, 45]) { const x = s.x + side * s.rx * (s.hw + d), z = s.z + side * s.rz * (s.hw + d), up = Math.abs(y(x, z) - flat(x, z)); if (d <= 10.6 && field.edgeDist(x, z) <= 10.6 && up > 0.03) throw new Error(`${id}, sample ${k}: relief of ${up.toFixed(2)} m ${d} m beside the road`); if (d >= 30) { most = Math.max(most, up); if (up > 0.01) far++; } } }
+    ok(far > 60, `${id}: relief at only ${far} places`); ok(most < 0.45, `${id}: ${most.toFixed(2)} m high`);
+  }
+  // what a loading track asks for: the short way gives the same answers where the rings can be, and the plain mesh elsewhere
+  { const td = trackOf('boonta'), theme = THEMES.desert, ext = NEAR_EXT(td), field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, ext, 3, { edge: field.edgeDist, water: -1e9, calm: [] }), base = terrainMeshHeight(field, ext, 3), tile = reliefTile('desert'), y = groundWithRelief(cs, tile), q = groundWithRelief(cs, tile, { base, edge: field.edgeDist });
+    for (let k = 0; k < td.main.samples.length; k += 61) { const s = td.main.samples[k]; for (const d of [-5, 6, 24, 50, 78, 130, 300]) { const x = s.x + s.rx * (s.hw + d), z = s.z + s.rz * (s.hw + d), e = field.edgeDist(x, z); nearT(q(x, z), e >= 84 ? base(x, z) : y(x, z), `sample ${k}, ${d} m beside the road`, 0.02); } } }
+  const o = { edge: () => 60, water: 0, calm: [{ x: 0, z: 0, r: 20 }] }; eq([bears(5, 5, 9, 0, 0, o), bears(400, 0, 9, 0.5, 0, o), bears(400, 0, 0.2, 0, 0, o), bears(400, 0, 9, 0, 0, { ...o, edge: () => 11 })], [0, 0, 0, 0], 'place, rock, water, road:'); ok(bears(400, 0, 9, 0, 0, o) > 0.4, 'open ground');
+});
+test('near ground: the relief of every world repeats without an edge, is centred, and no two worlds share one', () => {
+  const seen = new Set<string>(); for (const id of Object.keys(NEAR)) {
+    const h = reliefTile(id), n = 256; let step = 0, seam = 0, sum = 0, top = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = h[j * n + i], a = Math.abs(v - h[j * n + ((i + 1) % n)]), b = Math.abs(v - h[((j + 1) % n) * n + i]); if (i === n - 1) seam = Math.max(seam, a); else step = Math.max(step, a); if (j === n - 1) seam = Math.max(seam, b); else step = Math.max(step, b); sum += v; top = Math.max(top, Math.abs(v)); }
+    ok(seam <= step * 1.05, `${id}: a step of ${seam.toFixed(3)} m at the edge of the tile, ${step.toFixed(3)} inside`); nearT(sum / h.length, 0, `${id}: middle`, 1e-3); ok(top > 0.08 && top < 0.5, `${id}: up to ${top.toFixed(2)} m`); ok(step < 0.32, `${id}: ${step.toFixed(2)} m from one cell to the next`); seen.add(h.slice(0, 40).join());
+  }
+  eq(seen.size, 9, 'worlds with a relief of their own:');
+});
+test('near ground: the window keeps what stays, works out only what enters, and after a jump starts anew', () => {
+  let asked = 0; const cs = { c: 4, x0: 0, z0: 0, forget() {}, foot: () => [0, 0] as const, read: (i: number, j: number, out: Float32Array, at = 0) => { asked++; out.fill(0, at, at + CORNER); out[at] = i * 1000 + j; } }, w = new CornerWindow(cs, 40), all = () => { for (let j = w.j0; j < w.j0 + 40; j++) for (let i = w.i0; i < w.i0 + 40; i++) { const at = ((((j % 40) + 40) % 40) * 40 + (((i % 40) + 40) % 40)) * 4; if (w.data[0][at] !== i * 1000 + j) return `${i}, ${j}`; } return ''; };
+  ok(w.moveTo(0, 0), 'the first call is a jump'); w.fill(1e6); eq(asked, 1600, 'corners at the start:'); eq(all(), '', 'wrong corner');
+  asked = 0; for (let k = 1; k <= 90; k++) { ok(!w.moveTo(k, -k), 'driving is no jump'); w.fill(1e6); } eq(asked, 90 * 79, 'corners over 90 cells:'); eq(all(), '', 'wrong corner after driving'); ok(w.moveTo(900, 900), 'a jump'); w.fill(100); ok(!w.ready, 'not there yet'); w.fill(1e6); eq(all(), '', 'wrong corner after a jump');
+  const g = ringGeometry(); eq(g.index!.count / 3, 2 * (128 * 128 * 2 - 62 * 62), 'triangles of both rings:');
+});
+
+// ---- plan step 2J: life
+test('life: no animal and no machine ever comes onto a road or into the way of a pod, while the field passes and afterwards', () => {
+  for (const id of ['boonta', 'dunepass', 'frost', 'jungle', 'malastare', 'magma', 'prism', 'reef', 'oovo']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], field = makeTerrainField(td, theme, terrainCell(2)), avg = td.main.samples.reduce((a, s) => a + s.y, 0) / td.main.samples.length, water = theme.id === 'aquilaris' ? td.seaY ?? avg - 26 : -1e9, group = new GPU3.Group();
+    const life = buildLife(td, theme, field, water, mulberry32(4711), group, [], 1, []), m = new THREE.Matrix4(), S = td.main.samples, pod = { pos: new GPU3.Vector3(), dead: 0 }, cfg = LIFE[theme.id];
+    const want = [cfg.birds, cfg.herds, cfg.giants, cfg.swarm, cfg.chains, cfg.leap].filter(Boolean).map(c => c!.name), kinds = group.children.map(c => c.name).filter(Boolean); for (const w of want) ok(kinds.includes(w), `${id}: no ${w} found a place`);
+    let seen = 0; for (let k = 0; k < 700; k++) {
+      const s = S[(k * 11) % S.length]; pod.pos.set(s.x, s.y + 1.5, s.z); life.update(k * 0.1, [pod]); if (k % 9) continue;
+      for (const c of group.children as THREE.InstancedMesh[]) { if (!c.name) continue; for (let i = 0; i < c.count; i++) { c.getMatrixAt(i, m); const [x, y, z] = [m.elements[12], m.elements[13], m.elements[14]], e = field.edgeDist(x, z); seen++; if (!(Number.isFinite(x + y + z))) throw new Error(`${id}: ${c.name} ${i} is nowhere`); if (e < 2.5 && y < field.nearest(x, z).s.y + 16) throw new Error(`${id}: ${c.name} ${i} is ${e.toFixed(1)} m from the road edge, ${(y - field.nearest(x, z).s.y).toFixed(1)} m over the road, at ${(k * 0.1).toFixed(1)} s`); } }
+    }
+    ok(id === 'oovo' ? !want.length : seen > 2000, `${id}: only ${seen} looks`);
+  }
+});
+test('life: a swarm beside the road is away from it before the pods are there, and comes back later', () => {
+  const td = trackOf('boonta'), theme = THEMES.desert, field = makeTerrainField(td, theme, terrainCell(2)), group = new GPU3.Group(), life = buildLife(td, theme, field, -1e9, mulberry32(99), group, [], 1, []), mesh = group.children.find(c => c.name === LIFE.desert.swarm!.name) as THREE.InstancedMesh, m = new THREE.Matrix4(), dist = () => { let d = 0; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); d += field.edgeDist(m.elements[12], m.elements[14]); } return d / mesh.count; };
+  let t = 0; const run = (sec: number, pods: { pos: THREE.Vector3; dead: number }[]) => { for (let k = 0; k < sec * 30; k++) life.update((t += 1 / 30), pods as never); }; run(2, []); const calm = dist(); mesh.getMatrixAt(0, m);
+  const all = Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { pos: new GPU3.Vector3(m.elements[12], m.elements[13], m.elements[14]), dead: 0 }; }); run(1.4, all as never); const gone = dist(); run(30, []); const back = dist();
+  ok(gone > calm + 7, `from ${calm.toFixed(1)} m to ${gone.toFixed(1)} m in 1.4 s`); ok(Math.abs(back - calm) < 0.6, `${back.toFixed(1)} m half a minute later, ${calm.toFixed(1)} m before`);
+});
+test('life: every animal and machine stands on the ground, looks ahead, carries colour and motion, and stays within its budget', () => {
+  const kinds: [string, () => THREE.BufferGeometry, number, number, number][] = [['Dromak', () => dromak(), 9000, 4.5, 6], ['Firnhorn', firnhorn, 9000, 2.6, 3.8], ['Moosrücken', moosruecken, 12000, 6.4, 9], ['Glasläufer', glaslaeufer, 1600, 0.1, 0.4], ['Röhrenkrabbe', roehrenkrabbe, 2600, 0.15, 0.5], ['Glutfloh', glutfloh, 1800, 0.3, 0.6], ['Walzenmühle', walzenmuehle, 6000, 20, 32], ['Lastgleiter', lastgleiter, 2600, 1.5, 3]];
+  for (const [name, f, most, lo, hi] of kinds) { const g = f(); g.computeBoundingBox(); const b = g.boundingBox!, n = g.attributes.position.count / 3; ok(n <= most, `${name}: ${n} triangles`); ok(b.min.y > -0.35 && b.min.y < 0.3, `${name}: its feet are at ${b.min.y.toFixed(2)} m`); ok(b.max.y >= lo && b.max.y <= hi, `${name}: ${b.max.y.toFixed(2)} m high`); for (const a of ['position', 'normal', 'color', 'aAnim']) ok(g.attributes[a] && [...g.attributes[a].array as Float32Array].every(Number.isFinite), `${name}: ${a}`); }
+  const wings = [schneelerche, () => thermiksegler('#333333', '#aa6633'), blattgleiter, kuestensegler, dunstfalter, reifmotte, segelrochen]; for (const f of wings) { const g = f(), a = [...g.attributes.aAnim.array as Float32Array]; ok(Math.max(...a) > 0.95 && Math.min(...a) < -0.95, 'both wings beat'); ok(g.attributes.position.count / 3 < 2200, `${g.attributes.position.count / 3} triangles for a flyer`); }
+});
+
+test('life: onlookers stand on firm, level ground outside every road, see the road, and throw up their arms when a pod passes', () => {
+  let groups = 0, camps = 0;
+  for (const tr of TRACKS) {
+    const td = trackOf(tr.id), theme = THEMES[tr.theme], field = makeTerrainField(td, theme, terrainCell(2)), avg = td.main.samples.reduce((a, s) => a + s.y, 0) / td.main.samples.length, sea = theme.id === 'aquilaris' ? td.seaY ?? avg - 26 : -1e9;
+    const s0 = td.main.samples[(td.startIdx + 400) % td.N], camp = { x: s0.x + s0.rx * (s0.hw + 24), z: s0.z + s0.rz * (s0.hw + 24), r: 9, i: (td.startIdx + 400) % td.N, side: 1, kind: 'camp' as const, path: 0 }, spots = onlookerSpots(td, theme, field, [camp], [], sea, 1, 6151 + td.N);
+    if (theme.id === 'oovo') { eq(spots.length, 0, 'people on the airless moon:'); continue; }
+    ok(spots.length >= 4 && spots.length <= 16, `${tr.id}: ${spots.length} groups`); groups += spots.length; camps += spots.filter(g => g.where === 'camp').length;
+    for (const g of spots) { ok(g.people.length >= 3 && g.people.length <= 12, `${tr.id}: a group of ${g.people.length}`); ok(g.people.some(p => p.holds === 1) && g.people.some(p => p.holds === 2), `${tr.id}: a group without a flag or a lantern`);
+      for (const p of g.people) { const e = field.edgeDist(p.x, p.z); ok(e >= KEEP, `${tr.id}: somebody stands ${e.toFixed(1)} m from the edge of a road`); ok(Math.abs(p.y - field.heightAt(p.x, p.z)) < 0.01 && p.y > sea, `${tr.id}: feet not on the ground`);
+        let to = 1e9; const s = td.main.samples[g.i]; to = (s.x - p.x) * Math.sin(p.yaw) + (s.z - p.z) * Math.cos(p.yaw); ok(to > 0.8 * Math.hypot(s.x - p.x, s.z - p.z), `${tr.id}: somebody turns the back on the road`); } }
+    eq(JSON.stringify(onlookerSpots(td, theme, field, [camp], [], sea, 1, 6151 + td.N)), JSON.stringify(spots), `${tr.id}: two builds differ:`);
+  }
+  if (process.env.DEBUG) console.log(`  ${groups} groups, ${camps} at camps`);
+  { const td = trackOf('boonta'), field = makeTerrainField(td, THEMES.desert, terrainCell(2)), spots = onlookerSpots(td, THEMES.desert, field, [], [], -1e9, 1, 77), o = new Onlookers(spots, []), g = spots[0], pod = { pos: new GPU3.Vector3(g.x + 25, g.y, g.z), dead: 1 }, eye = new GPU3.Vector3(g.x, g.y + 2, g.z + 20) as never;
+    let t = 0; const run = (sec: number) => { for (let k = 0; k < sec * 30; k++) o.update((t += 1 / 30), eye, [pod] as never); }, people = o.group.children[0] as unknown as GPU3.InstancedMesh; run(1); ok(o.excitement(0) < 0.01, 'excited about nothing'); ok(people.count >= g.people.length && people.count <= 120, `${people.count} figures drawn`);
+    pod.dead = 0; run(1.2); ok(o.excitement(0) > 0.95, `mood ${o.excitement(0).toFixed(2)} with a pod 25 m away`); pod.dead = 1; run(9); ok(o.excitement(0) < 0.02, `mood ${o.excitement(0).toFixed(2)} nine seconds later`); ok(o.excitement(spots.length - 1) < 0.01, 'a group far away heard it');
+    const f = figure(), n = f.attributes.position.count / 3; f.computeBoundingBox(); ok(n < 1300, `figure: ${n} triangles`); ok(f.boundingBox!.min.y > -0.05 && f.boundingBox!.max.y > 1.68 && f.boundingBox!.max.y < 1.82, `figure: ${f.boundingBox!.min.y.toFixed(2)} to ${f.boundingBox!.max.y.toFixed(2)} m`); }
+});
+test('life: camera probes keep clear of road, ground and obstacles, run along with a pod and hold it in the lens', () => {
+  for (const tr of TRACKS) {
+    const td = trackOf(tr.id), field = makeTerrainField(td, THEMES[tr.theme], terrainCell(2)), S = td.main.samples, s0 = S[(td.startIdx + 90) % td.N], rock = { x: s0.x + s0.rx * (s0.hw + 11), z: s0.z + s0.rz * (s0.hw + 11), r: 6 }, ways = eyeWays(td, field.heightAt, field.edgeDist, [rock], 1, 2903 + td.N);
+    ok(ways.length >= 2 && ways.length <= 10, `${tr.id}: ${ways.length} probes`);
+    for (const w of ways) for (const p of w.pts) { ok(field.edgeDist(p.x, p.z) >= EYE_KEEP, `${tr.id}: a probe ${field.edgeDist(p.x, p.z).toFixed(1)} m from a road`); for (const path of td.paths) for (const s of path.samples) if ((s.x - p.x) ** 2 + (s.z - p.z) ** 2 < (s.hw + 20) ** 2) ok(p.y >= s.y + s.ramp + EYE_UP - 0.5, `${tr.id}: a probe ${(p.y - s.y - s.ramp).toFixed(1)} m above a road beside it`); ok(p.y >= field.heightAt(p.x, p.z) + EYE_GROUND, `${tr.id}: a probe at the ground`); ok(Math.hypot(p.x - rock.x, p.z - rock.z) > rock.r + 2, `${tr.id}: a probe in a rock`); }
+    const eyes = new RaceEyes(ways, []), w = ways[0], pod = { pos: new GPU3.Vector3(), dead: 0 }; let t = 0, away = 0, seen = 0, moved = 0; const x0 = eyes.at[0].pos.clone();
+    for (let k = -80; k < 80; k++) { const s = S[((w.i + k) % td.N + td.N) % td.N]; pod.pos.set(s.x, s.y + 1.5, s.z); eyes.update((t += 1 / 40), [pod] as never); const a = eyes.at[0], e = field.edgeDist(a.pos.x, a.pos.z); ok(e >= EYE_KEEP - 0.6, `${tr.id}: on its way a probe is ${e.toFixed(1)} m from a road`); moved = Math.max(moved, a.pos.distanceTo(x0));
+      if (a.sees && k > -60) { seen++; const d = pod.pos.clone().sub(a.pos).normalize(); if (d.dot(a.dir as never) < 0.86) away++; } }
+    ok(seen > 40 && away < seen * 0.25, `${tr.id}: the pod was out of the picture in ${away} of ${seen} frames`); ok(moved > 25, `${tr.id}: the probe moved ${moved.toFixed(0)} m`);
+  }
+});
+
+test('two suns: the companion stands 9 degrees beside the sun at any hour, sets with it, and only the desert worlds have it', () => {
+  eq(Object.keys(THEMES).filter(isHot).sort(), ['desert', 'mesa'], 'worlds with two suns:');
+  const scene = new GPU3.Scene(), hot = new HotLand(scene, true), colour = new GPU3.Color(1, 0.9, 0.7), sky = new GPU3.Color(0.6, 0.7, 1), d = new GPU3.Vector3(), out = new GPU3.Vector3();
+  const at = (elev: number, az = 40) => { const e = elev * Math.PI / 180, a = az * Math.PI / 180; return d.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)).clone(); };
+  for (const elev of [1, 6, 18, 40, 70, 89.9]) for (const az of [0, 40, 170, 300]) { nearT(companion(at(elev, az), out).angleTo(at(elev, az)) * 180 / Math.PI, 9, `angle at ${elev} / ${az} degrees`, 1e-3); ok(out.y < Math.sin((elev + 0.2) * Math.PI / 180), 'it stands no higher than the sun'); }
+  const day = hot.set({ dir: at(28), colour, power: 4, dark: 0, storm: 0, sky }); nearT(hot.light.intensity / 4, 0.35, 'share of the light at noon', 1e-6); ok(day < 1 && day > 0.8, `the main sun keeps ${day}`); ok(HOT.mirage.value > 0.99 && HOT.columns.value > 0.99, 'noon: mirage and columns of dust');
+  ok(hot.light.color.r > hot.light.color.g && hot.light.color.g > hot.light.color.b, 'its light is redder');
+  eq(hot.set({ dir: at(2), colour, power: 4, dark: 0, storm: 0, sky }) > 0.99, true, 'the sun alone is up:'); ok(hot.light.intensity < 0.02, `below the horizon it gives ${hot.light.intensity}`); ok(HOT.mirage.value === 0, 'no mirage in the evening');
+  hot.set({ dir: at(35), colour, power: 4, dark: 1, storm: 0, sky }); ok(hot.light.intensity === 0 && HOT.columns.value === 0, 'the moon has no companion');
+  hot.set({ dir: at(35), colour, power: 4, dark: 0, storm: 1, sky }); ok(hot.light.intensity < 0.4 && HOT.mirage.value < 0.16, 'a sandstorm hides it');
+  hot.dispose(); eq([HOT.mirage.value, HOT.columns.value, HOT.disc.value.r, scene.children.length], [0, 0, 0, 0], 'the next world finds nothing of it:');
+});
+
+test('two suns: the second shadow is one more layer of the shadow texture, near the pod only', () => {
+  const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(), hot = new HotLand(scene, true), rig = setupPodCascades(sun, scene, 2, true, 1, hot), plain = setupPodCascades(new GPU3.DirectionalLight(), new GPU3.Scene(), 2);
+  eq([rig.rings.length, plain.rings.length], [3, 3], 'boxes of the main sun:'); ok(!!(hot.light.shadow as unknown as { shadowNode: unknown }).shadowNode, 'the companion has a shadow of its own');
+  const boxes = () => scene.children.filter(o => /^Sonne /.test(o.name)); eq(boxes().length, 4, 'boxes with a companion:');
+  hot.set({ dir: new GPU3.Vector3(0.4, 0.5, 0.6).normalize(), colour: new GPU3.Color(1, 1, 1), power: 4, dark: 0, storm: 0, sky: new GPU3.Color(1, 1, 1) });
+  rig.update(new GPU3.Vector3(120, 5, -40), new GPU3.Vector3(1, 0, 0), new GPU3.Vector3(0, 0, 1), new GPU3.Vector3(0, 0, 1));
+  const box = boxes()[3] as unknown as { position: GPU3.Vector3; target: GPU3.Object3D }, to = box.position.clone().sub(box.target.position).normalize(); nearT(to.dot(hot.dir), 1, 'its box looks along its own light', 1e-6);
+  ok(Math.hypot(box.target.position.x - 120, box.target.position.z + 40) < TWIN_HALF, 'the box stays at the pod'); rig.dispose(); eq(boxes().length, 0, 'boxes left behind:');
+});
+
+test('columns of dust: on every desert course they stand on open ground and never come near a road', () => {
+  for (const tr of TRACKS.filter(t => isHot(t.theme))) {
+    const td = trackOf(tr.id), field = makeTerrainField(td, THEMES[tr.theme], 7), homes = devilHomes(td.main.samples, field, 4409 + td.N);
+    ok(homes.length >= 3 && homes.length <= DEVILS, `${tr.id}: ${homes.length} columns`);
+    for (const h of homes) for (let t = 0; t < 400; t += 7) { const [x, z] = devilAt(h, t), e = field.edgeDist(x, z); ok(Math.hypot(x - h.x, z - h.z) <= DEVIL_ROAM + 0.01, `${tr.id}: strayed ${Math.hypot(x - h.x, z - h.z).toFixed(0)} m`); ok(e >= DEVIL_KEEP, `${tr.id}: ${e.toFixed(0)} m from the edge of a road`); }
+  }
+});
+
+test('Boonta-Kessel: the passages have fallen in where a driver sees sky, never under the bridge above', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples; let runs = 0, a = -1;
+  S.forEach((s, i) => { const on = s.roof > 0; if (on && a < 0) a = i; if (!on && a >= 0) {
+    const ra = a, rb = i - 1; a = -1; const holes = skylightsOf(td, td.main, ra, rb); if (S[ra].tun !== 4) { eq(holes, [], `tunnel at ${ra}:`); return; }
+    runs++; ok(holes.length >= 2, `passage ${ra}: ${holes.length} holes`);
+    for (const h of holes) { ok(h.along * 4 >= 30, 'long enough to be seen at a flat angle'); ok(h.i - h.along > ra + 3 && h.i + h.along < rb - 3, 'the portals stand'); ok(Math.abs(h.lat) + h.across < (S[h.i].hw + TUNNEL_SHOULDER) * 0.72, 'the thick shoulder of the hood holds'); ok(openAt(holes, h.i, h.i, h.lat), 'its middle is open');
+      const q = S[h.i], x = q.x + q.rx * h.lat, z = q.z + q.rz * h.lat; for (const p of td.paths) for (const [j, o] of p.samples.entries()) if (!(p.id === 0 && Math.abs(j - h.i) < 200)) ok(Math.hypot(o.x - x, o.z - z) > o.hw + 8, `hole ${h.i} lies under another road`); }
+  } });
+  eq(runs, 3, 'passages:'); for (const id of ['mosespa', 'frost']) { const t2 = buildTrack(TRACKS.find(t => t.id === id)!), k = t2.main.samples.findIndex(s => s.tun === 4 && s.roof > 0); if (k >= 0) eq(skylightsOf(t2, t2.main, k, k + 90), [], `${id}:`); }
+});
+test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples, m = new GPU3.MeshBasicMaterial(), wall = Float32Array.from([0.6, 0, 1.2, 4, 3, 10, 6, 16, 9, 20]);
+  const face = (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; };
+  const own = new BoontaKessel({ td, heightAt: (x, z) => { let b = 0, d = 1e18; for (let j = 0; j < S.length; j += 4) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; b = j; } } return S[b].y - 2; }, edgeDist: () => 200, faceOf: face, skins: { solid: m, cloth: m } as never, stone: m, carved: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false });
+  own.group.updateMatrixWorld(true); const v = new GPU3.Vector3(), seen = new Set<string>(); let points = 0;
+  own.group.traverse(o => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; seen.add(mesh.name); const p = mesh.geometry.attributes.position; let hint = -1;
+    for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p as never, i).applyMatrix4(mesh.matrixWorld); ok(Number.isFinite(v.x + v.y + v.z), `${mesh.name}: a point is not a number`); points++;
+      let b = hint, d = 1e18; const from = hint < 0 ? 0 : hint - 120, to = hint < 0 ? S.length : hint + 120; for (let j = from; j < to; j++) { const s = S[(j + S.length) % S.length], e = (s.x - v.x) ** 2 + (s.z - v.z) ** 2; if (e < d) { d = e; b = (j + S.length) % S.length; } } hint = b;
+      const s = S[b], lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank), high = s.roof > 0 ? tunnelCeiling(s, lat) - 2.6 : 15; if (Math.abs(lat) < s.hw && up > 0.4 && up < high) ok(false, `${mesh.name} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside the road, ${up.toFixed(1)} m up, at ${b}`); }
+  });
+  for (const n of ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']) ok(seen.has(n), `${n} is missing`); ok(points > 20000, `${points} points`); own.dispose();
+});
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';
 if (!ONLY || LIMITS.includes(ONLY)) {
-  const rows = await shaderLimits();
+  const rows = mine() ? await shaderLimits() : []; // (another part of a parallel run draws them)
   test(LIMITS, () => {
     eq(rows.length, 9, 'worlds counted:');
     for (const { theme, materials, ground, broken } of rows) {
@@ -7160,5 +7442,6 @@ if (!ONLY || LIMITS.includes(ONLY)) {
   });
 }
 
+if (process.env.SHARD) console.log(`SHARD ran ${passed + failed} of ${dealt}`);
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

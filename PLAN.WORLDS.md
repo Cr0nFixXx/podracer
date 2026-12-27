@@ -59,6 +59,7 @@ Die Tafelberge (`mesa`) nutzen am Abend `kloppenheim_06_puresky` und `belfast_su
 - Unfallstelle mit frischer Schleifspur und Gedenkpfählen aus Turbinenschaufeln.
 - Händlerkarawane mit Zugtieren am Rand der Salzpfanne.
 
+**Pflanzen:** Keine (Vorgabe des Auftraggebers, 26.12.2026).
 **Tiere (eigene):** *Dromak*, hochbeiniges Lasttier mit Kühlsegel am Rücken. *Glasläufer*, Schwarm kleiner Echsen, die über Salz huschen.
 **Wetter:** Hitzeflimmern ab Mittag, Luftspiegelung auf Salz, Staubteufel (`vortex.ts`), Sandsturm als Front.
 **Dunst:** 0,0009 je m, 28 m hoch. Im Sturm 0,02.
@@ -183,6 +184,7 @@ Die Tafelberge (`mesa`) nutzen am Abend `kloppenheim_06_puresky` und `belfast_su
 - Abgestürzte Erntemaschine, durch deren Rumpf Lava fließt.
 - Erloschener Krater mit Schwefelausblühung.
 
+**Pflanzen:** Keine (Vorgabe des Auftraggebers, 26.12.2026).
 **Tiere (eigene):** *Glutfloh*, springt in Schwärmen vor Erdstößen aus Spalten.
 **Wetter:** Hitzeflimmern überall, Ascheregen, Feuersturm, Erdstöße mit Kamerawackeln.
 **Dunst:** 0,003 je m, 40 m hoch, dunkel statt hell.

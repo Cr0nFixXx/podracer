@@ -1,4 +1,5 @@
 // ===== Runtime weather: fine fractal lightning (hairline stepped leader + multi-order forks + flash + thunder) & wind gusts =====
+import { setWind } from './flora/wind';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { EnvFx } from './environment';
@@ -240,7 +241,7 @@ export class WeatherFx {
     } else this.gust = 0.2 + 0.2 * Math.sin(t * 0.4);
     const pulse = this.gust * fx.gustAmt;
     const speed = (1.2 + 19*fx.wind) * (1 + pulse*0.76);
-    this.particles.windStep(dt, this.wind.x*speed, this.wind.z*speed, pulse);
+    this.particles.windStep(dt, this.wind.x*speed, this.wind.z*speed, pulse); setWind(dt, this.wind.x, this.wind.z, speed, pulse);
   }
 
   dispose() { if (this.bolt) { this.bolt.geometry.dispose(); (this.bolt.material as THREE.Material).dispose(); } }

@@ -2,6 +2,10 @@
 
 Stand 23.12.2026. [Entwurf](../../DESIGN.md) · [Begriffe und Eigennamen](../../CONTEXT.md) · [Werkzeuge](tests.md) · [frühere Bauprotokolle mit Einzelbeispielen](../verlauf/archiv/handbuch/regeln/strecken.md)
 
+## Bodenhöhe abfragen
+
+`baseY` in `world.ts` ist das gezeichnete grobe Netz, `groundY` dasselbe mit dem Kleinrelief des feinen Rings. Kleine Dinge, die auf dem Boden **liegen**, fragen `groundY`. Alles mit eigenem Boden (Schultern, Böschungen, Orte, große Felsen) und jede Platzsuche fragen `baseY`. Neue Orte mit eigenem Boden in `calm` eintragen und danach `corners.forget()` rufen, sonst drückt Relief durch.
+
 ## Layout, Breite und Profil
 
 Die [Streckendaten](../../src/game/data.ts) sind der Entwurf, das Ergebnis von [buildTrack](../../src/game/trackBuilder.ts) ist die befahrene Strecke. Es gibt 9 Rundkurse und 8 Sprints. Die neun Themen verteilen sich auf acht Planeten. Der Dünenpass gehört mit dem Thema `mesa` zu Tatooine.
@@ -36,7 +40,7 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 - **Rampe:** Anlauf und Landung eben halten. `TrackDef.level` dämpft zusätzliche Hügel. `findStraight` kann die Position verschieben. Erreichbarkeit mit unterschiedlichen Tempi und Fluglagen messen. Die Lücke ist kein Schalter, der auf die Boosttaste prüft.
 - **Weitsprung:** Die sechs neueren Entwürfe verwenden 56 m lange, 6 m hohe Rampen mit 114 oder 116 m Lücke. Abgrenzung im Code: `WIDE_GAP = 50` m, darüber gilt die Klippenregel. **Abwurf:** sanfter Anstieg, kurze Kante, tiefer liegende Fortsetzung. Markierte Landeflächen (`land`) ohne Hindernis, Set-Piece oder neuen Sprung lassen.
 - **Kreuzung:** Deck, Träger, Stützen und Unterseite folgen der Querneigung. Der untere Weg braucht sowohl sichtbare als auch physische Durchfahrtshöhe. Brücken nicht als Terrainoberfläche behandeln. Decken über der Straße in `td.overheads` registrieren, damit Kollision und Einführungsflug dieselben Bauwerke kennen.
-- **Ereignisse:** Die Zeitfunktionen in `trackBuilder.ts` mit `setPieces.ts`, Darstellung und Kontaktprüfung teilen. Warnphase, Kollision und zerstörten Zustand gemeinsam ändern. Trümmer sind keine zweiten Hindernisse. Bei bewegten Asteroiden ist `idx` ein Erzeugungswert, kein aktueller Kollisionsort. `zgRockAt` und `zgIntercept` verwenden.
+- **Ereignisse:** Die Zeitfunktionen in `trackBuilder.ts` mit `setPieces.ts`, Darstellung und Kontaktprüfung teilen. Warnphase, Kollision und zerstörten Zustand gemeinsam ändern. Trümmer sind keine zweiten Hindernisse. **Zerbrechliches** ([breakage/](../../src/game/breakage/index.ts)): Die Lage der Teile hängt nur vom Treffer ab. In `motion.ts` deshalb nur + − × ÷ und Wurzel, nie `Math.sin`, `hypot`, `pow` oder `Math.random`, und nie eine Grafikeinstellung: Sonst liegen online verschiedene Haufen. Neue Objektart: in `shapes.ts` bauen, in `CARGO` einer Welt zuordnen, `ONLY='breakage:' npm run check:unit`. Bei bewegten Asteroiden ist `idx` ein Erzeugungswert, kein aktueller Kollisionsort. `zgRockAt` und `zgIntercept` verwenden.
 
 ## Tunnel und Höhlen
 

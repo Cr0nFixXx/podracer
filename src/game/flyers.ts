@@ -1,5 +1,7 @@
-// Fixed, shared freight and passenger routes plus spectator boxes and holograms.
+// Craft on fixed, shared routes in three layers, terraces with guests at the start and holo boards (plan step 2J).
 import { airRoute, lanePose, type Lane } from './flightLanes';
+import { strokeText } from './buildings/signs';
+import { wornSkin } from './wornSkin';
 import * as THREE from 'three';
 import type { ThemeDef } from './data';
 import { mulberry32, type Sample, type TrackData } from './trackBuilder';
@@ -8,12 +10,13 @@ import { flyerGeometry, flyerPlan, HOLO_W, type FlyerPlan } from './flyerGeo';
 type Disp = { dispose: () => void }[];
 const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 
-export type CraftKind = 'freighter' | 'cloudCar' | 'transport';
-const CRAFT_KINDS: CraftKind[] = ['freighter', 'cloudCar', 'transport'];
+export type CraftKind = 'porter' | 'ferry' | 'saddler';
+/** from the lowest layer to the highest: the routes are handed out in this order */
+const CRAFT_KINDS: CraftKind[] = ['porter', 'ferry', 'saddler'];
 const CRAFT: Record<CraftKind, { speed: number; size: [number, number]; bank: number; glow: string; tints: string[] }> = {
-  freighter: { speed: 23, size: [1.05,1.27], bank: 0.13, glow: '#58b4ff', tints: ['#ffffff','#ede3ce','#e3eafa'] },
-  cloudCar: { speed: 32, size: [1.64,2.14], bank: 0.24, glow: '#ffb868', tints: ['#ffffff','#ffd7c6','#fff4e4'] },
-  transport: { speed: 16, size: [0.68,0.88], bank: 0.055, glow: '#58b4ff', tints: ['#eaeef2','#d9dcde'] },
+  porter: { speed: 24, size: [1.75, 2.3], bank: 0.3, glow: '#ffcf8a', tints: ['#ffffff', '#ffe2c4', '#d9e6ea'] },
+  ferry: { speed: 30, size: [1.0, 1.25], bank: 0.2, glow: '#ffc27a', tints: ['#ffffff', '#f3e3cf', '#dfeaf0'] },
+  saddler: { speed: 17, size: [1.05, 1.3], bank: 0.06, glow: '#9fd8ff', tints: ['#ffffff', '#ece6da', '#dde3e6'] },
 };
 /** Size of a holo board in the world: the picture of the model (10 × 5.6 m) times this. The roads are 70–110 m wide and a board
  *  stands beyond the edge – at 16 m width it was a speck from the middle of the road. · Size of a spectator box. */
@@ -54,7 +57,8 @@ export function flyerSpots(td: TrackData, theme: ThemeDef, heightAt: (x: number,
   for (const kind of CRAFT_KINDS) {
     const n = plan[kind]; if (!n) continue;
     const P = CRAFT[kind], list: CraftPath[] = out.craft[kind] = [];
-    const routes = Math.min(n, plan.cloudCar ? 2 : n >= 16 ? 4 : n >= 9 ? 3 : 2);
+    // (four routes at most: two for whatever flies lowest and is seen most, the layers above get what is left)
+    const kinds = CRAFT_KINDS.filter(k => plan[k] > 0).length, routes = Math.min(n, kinds === 1 ? 3 : kind === CRAFT_KINDS.find(k => plan[k] > 0) ? 2 : 1);
     for (let j=0; j<routes; j++) {
       const route = airRoute(td,lanes.length,heightAt,tall);
       // Check the levels in ascending order: terrain can lift a low depot
@@ -72,7 +76,7 @@ export function flyerSpots(td: TrackData, theme: ThemeDef, heightAt: (x: number,
   }
 
   // ---------- spectator boxes: beside the road round the start line (52 … 430 m before and behind it) ----------
-  for (let k = 0; k < 24 && out.boxes.length < plan.box; k++) {
+  for (let k = 0; k < 24 && out.boxes.length < plan.terrace; k++) {
     const i = td.startIdx + (k % 2 ? -1 : 1) * (26 + Math.floor(k / 2) * 17), side = (k >> 1) % 2 ? 1 : -1;
     if (!onTrack(i)) continue;
     const s = W(i);
@@ -118,10 +122,10 @@ function holoAtlas(): THREE.Texture {
   const W = 512, H = 288, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
   const x = c.getContext('2d')!;
   const ads: { tint: string; pane: string; title: string; sub: string; logo: (cx: number, cy: number, r: number) => void }[] = [
-    { tint: '#a6ecff', pane: '#06344c', title: 'REPULSOR-TEC', sub: 'SCHWEBT. IMMER.', logo: (cx, cy, r) => { for (const k of [1, 0.66, 0.34]) { x.beginPath(); x.ellipse(cx, cy + (1 - k) * r * 0.9, r * k, r * k * 0.34, 0, 0, Math.PI * 2); x.stroke(); } } },
-    { tint: '#ffd493', pane: '#4c2604', title: 'KESSEL FUEL', sub: '12 PARSEC POWER', logo: (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy - r); x.bezierCurveTo(cx + r, cy - r * 0.2, cx + r * 0.7, cy + r, cx, cy + r); x.bezierCurveTo(cx - r * 0.7, cy + r, cx - r, cy - r * 0.2, cx, cy - r); x.stroke(); x.beginPath(); x.arc(cx, cy + r * 0.45, r * 0.3, 0, Math.PI * 2); x.fill(); } },
-    { tint: '#fff2a8', pane: '#453804', title: 'GRAND ARENA', sub: 'BOONTA EVE CLASSIC', logo: (cx, cy, r) => { for (const sx of [-1, 1]) { x.beginPath(); x.arc(cx + sx * r * 0.55, cy - r * 0.35, r * 0.3, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.moveTo(cx + sx * r * 0.55, cy - r * 0.05); x.lineTo(cx, cy + r * 0.8); x.stroke(); } x.beginPath(); x.arc(cx, cy + r * 0.8, r * 0.16, 0, Math.PI * 2); x.fill(); } },
-    { tint: '#baffc2', pane: '#063c18', title: 'TOYDARIAN PARTS', sub: 'NO REPUBLIC CREDITS', logo: (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = i % 2 ? r : r * 0.74; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.stroke(); x.beginPath(); x.arc(cx, cy, r * 0.32, 0, Math.PI * 2); x.stroke(); } },
+    { tint: '#a6ecff', pane: '#06344c', title: 'VELUR ANTRIEBE', sub: 'SCHUB, DER BLEIBT', logo: (cx, cy, r) => { for (const k of [1, 0.66, 0.34]) { x.beginPath(); x.ellipse(cx, cy + (1 - k) * r * 0.9, r * k, r * k * 0.34, 0, 0, Math.PI * 2); x.stroke(); } } },
+    { tint: '#ffd493', pane: '#4c2604', title: 'TARRIK OELE', sub: 'LAEUFT WIE NEU', logo: (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy - r); x.bezierCurveTo(cx + r, cy - r * 0.2, cx + r * 0.7, cy + r, cx, cy + r); x.bezierCurveTo(cx - r * 0.7, cy + r, cx - r, cy - r * 0.2, cx, cy - r); x.stroke(); x.beginPath(); x.arc(cx, cy + r * 0.45, r * 0.3, 0, Math.PI * 2); x.fill(); } },
+    { tint: '#fff2a8', pane: '#453804', title: 'BRAMOS KUEHLUNG', sub: 'BLEIBT KALT', logo: (cx, cy, r) => { for (const sx of [-1, 1]) { x.beginPath(); x.arc(cx + sx * r * 0.55, cy - r * 0.35, r * 0.3, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.moveTo(cx + sx * r * 0.55, cy - r * 0.05); x.lineTo(cx, cy + r * 0.8); x.stroke(); } x.beginPath(); x.arc(cx, cy + r * 0.8, r * 0.16, 0, Math.PI * 2); x.fill(); } },
+    { tint: '#baffc2', pane: '#063c18', title: 'HALDENWERK', sub: 'TEILE JEDER ART', logo: (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = i % 2 ? r : r * 0.74; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.stroke(); x.beginPath(); x.arc(cx, cy, r * 0.32, 0, Math.PI * 2); x.stroke(); } },
   ];
   x.clearRect(0, 0, W * 2, H * 2);
   ads.forEach((ad, i) => {
@@ -132,9 +136,7 @@ function holoAtlas(): THREE.Texture {
     x.globalAlpha = 1; x.strokeStyle = ad.tint; x.fillStyle = ad.tint; x.lineWidth = 5; x.lineJoin = 'round';
     x.strokeRect(9, 9, W - 18, H - 18);
     x.lineWidth = 7; ad.logo(86, H * 0.42, 54);
-    x.textBaseline = 'middle'; x.font = '900 46px "Arial Black", "Segoe UI", Arial, sans-serif';
-    const tw = x.measureText(ad.title).width, room = W - 184; x.save(); x.translate(160, H * 0.36); x.scale(Math.min(1, room / tw), 1); x.fillText(ad.title, 0, 0); x.restore();
-    x.font = '700 22px "Segoe UI", Arial, sans-serif'; x.fillText(ad.sub, 162, H * 0.58);
+    strokeText(x, ad.title, 160 + (W - 184) / 2, H * 0.36, 40, W - 184, 1.15); strokeText(x, ad.sub, 160 + (W - 184) / 2, H * 0.58, 20, W - 200, 1);
     x.globalAlpha = 0.8; for (let k = 0; k < 9; k++) x.fillRect(162 + k * 36, H * 0.76, 22 + (k * 7 % 3) * 5, 10); // a line of small print
     x.restore();
   });
@@ -148,7 +150,9 @@ export interface Flyers { /** every frame */ update(t: number): void; spots: Fly
 export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], tall: { x: number; z: number; r: number; top: number }[] = []): Flyers {
   const spots = flyerSpots(td, theme, heightAt, detail, seed, taken, tall);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
-  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.28 }); disp.push(bodyMat);
+  const bodyMat = wornSkin(6); disp.push(bodyMat);
+  /** streaks and chips of the size that fits the craft */
+  const WORN: Record<CraftKind, number> = { porter: 5, ferry: 15, saddler: 17 };
   const mk = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, n: number, moving: boolean) => {
     const im = new THREE.InstancedMesh(geo, mat, n); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
     if (moving) im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -159,7 +163,8 @@ export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, di
   for (const kind of CRAFT_KINDS) {
     const fly = spots.craft[kind]; if (!fly?.length) continue;
     const P = CRAFT[kind], g = flyerGeometry(kind), n = fly.length, glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(P.glow).multiplyScalar(1.7) }); disp.push(glowMat);
-    const body = mk('flyer:' + kind, g.body, bodyMat, n, true), glow = g.glow ? mk('flyer:' + kind + ':glow', g.glow, glowMat, n, true) : null;
+    const skin = wornSkin(WORN[kind]); disp.push(skin);
+    const body = mk('flyer:' + kind, g.body, skin, n, true), glow = g.glow ? mk('flyer:' + kind + ':glow', g.glow, glowMat, n, true) : null;
     fly.forEach((f, i) => body.setColorAt(i, col.set(P.tints[f.tint])));
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
     updates.push(t => {
@@ -174,10 +179,10 @@ export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, di
   }
 
   if (spots.boxes.length) {
-    const g = flyerGeometry('box'), body = mk('flyer:box', g.body, bodyMat, spots.boxes.length, true);
+    const g = flyerGeometry('terrace'), lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd08c').multiplyScalar(1.8) }), body = mk('flyer:terrace', g.body, bodyMat, spots.boxes.length, true), lamps = mk('flyer:terrace:glow', g.glow!, lampMat, spots.boxes.length, true); disp.push(lampMat);
     updates.push(t => {
-      spots.boxes.forEach((p, i) => { m4.compose(v.set(p.x, p.y + p.rise * (0.5 - 0.5 * Math.cos(t * p.w + p.ph)), p.z), q.setFromAxisAngle(UP, p.yaw), sc.setScalar(BOX_SIZE)); body.setMatrixAt(i, m4); });
-      body.instanceMatrix.needsUpdate = true;
+      spots.boxes.forEach((p, i) => { m4.compose(v.set(p.x, p.y + p.rise * (0.5 - 0.5 * Math.cos(t * p.w + p.ph)), p.z), q.setFromAxisAngle(UP, p.yaw), sc.setScalar(BOX_SIZE)); body.setMatrixAt(i, m4); lamps.setMatrixAt(i, m4); });
+      body.instanceMatrix.needsUpdate = lamps.instanceMatrix.needsUpdate = true;
     });
   }
 

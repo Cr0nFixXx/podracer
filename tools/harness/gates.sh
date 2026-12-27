@@ -5,7 +5,9 @@
 S=$(git rev-parse --short "${1:-HEAD}") || exit 2; R=$(git rev-parse --show-toplevel); W=/tmp/gates_$S; O=/tmp/gates_$S.txt; bad=0; rm -f "$O"
 cd "$R" && git worktree prune && rm -rf "$W" && git worktree add -f -q --detach "$W" "$S" || exit 2
 ln -s "$R/node_modules" "$W/node_modules"; cd "$W" || exit 2
-for c in "npm run check --node-options=--max-semi-space-size=16" "npm run harness:build" "npm run build:web" "npm run check:net" "npm run build"; do
+# with cores and memory to spare the same checks run side by side (tools/ci/parallel.mjs): 3 min instead of 16
+CHECK="npm run check --node-options=--max-semi-space-size=16"; [ "$(nproc)" -ge 6 ] && [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 10 ] && CHECK="node tools/ci/parallel.mjs"
+for c in "$CHECK" "npm run harness:build" "npm run build:web" "npm run check:net" "npm run build"; do
   t=$(date +%s); $c > "/tmp/gates_$S.log" 2>&1; e=$?; [ $e = 0 ] || { bad=1; cp "/tmp/gates_$S.log" "/tmp/gates_${S}_fehler.log"; }
   echo "$(echo "$c" | cut -d' ' -f1-3) | exit $e | $(( $(date +%s) - t )) s | $(grep -E 'All [0-9]+ unit|tracks passed|HTTP [0-9]+|FAIL' "/tmp/gates_$S.log" | tail -4 | tr '\n' ' ' | cut -c1-260)" >> "$O"
 done

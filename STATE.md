@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `29cee5c9ee1ebb41141fd46bef02866f4892eb6d`
+**Last Successful Commit:** `27ede01394ffaee6e506d8dcc5bf10e4624e2961`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 18
+**Session Number:** 26
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -47,17 +47,17 @@ Part of the Skill: arena-wa-state
    - [x] *1O: Grafikeinstellungen*
    - [x] *1P: Abnahme Teil 1*
 2. [ ] *Teil 2: Strecken und Welten*
-   - [ ] *2A: Gelände-Unterbau und Erosion*
+   - [x] *2A: Gelände-Unterbau und Erosion*
    - [x] *2B: Felsbaukasten*
    - [x] *2C: Übergänge und Streckenrelief*
    - [x] *2D: Streu und Erzählorte*
-   - [ ] *2E: Fluide*
-   - [ ] *2F: Vegetation*
-   - [ ] *2G: Architekturbaukasten und Startanlagen*
-   - [ ] *2H: Zerstörbare Objekte*
-   - [ ] *2I: Spuren und Ablagerung*
-   - [ ] *2J: Leben*
-   - [ ] *2K: Tatooine: Weltsatz*
+   - [x] *2E: Fluide*
+   - [x] *2F: Vegetation*
+   - [x] *2G: Architekturbaukasten und Startanlagen*
+   - [x] *2H: Zerstörbare Objekte*
+   - [x] *2I: Spuren und Ablagerung*
+   - [x] *2J: Leben*
+   - [x] *2K: Tatooine: Weltsatz*
    - [ ] *2KA: Boonta-Kessel*
    - [ ] *2KB: Mos-Espa-Arena*
    - [ ] *2KC: Dünenpass-Sprint*
@@ -101,24 +101,56 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2E
+**Step:** 2KA
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spektrum, einmal beim Laden als nahtlose Schleife berechnet statt je Bild auf der Karte: Der Engpass ist der Prozessor, so kostet das Meer keinen Durchgang und sieht auf WebGL2 gleich aus. Eigenes Wassernetz bis zum Horizont, Tiefenkarte, Brechung, Lichtnetze, Brandung, Schaum aus der Faltung, Kielwasser der Pods bleibt. Offen: Lava und Methan (Punkt 5), Flüsse und Fälle (Punkt 4).
+2KA ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-boonta.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arbeit, noch nicht veröffentlicht), dann Punkt 4 (Bäche, Fälle). Bildproben auf der GPU-Sandbox.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2KA abhaken, dann **2KB (Mos-Espa-Arena)** nach PLAN.PART2.md in `src/game/courses/mosespa.ts`.
 
-**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`, Ausgangspunkt `Claude_part3_base` = Commit dieses Standes. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
+
+**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/courses/boonta.ts` (neu), `rockField.ts` (`windWall`), `buildings/pieces.ts` (`done`), `world.ts` (`buildTunnel`), `render/localFog.ts`: Orte des Boonta-Kessels (2KA).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: zwei Tests zu Einbrüchen und Fahrkorridor, drei Staubmaterialien (2KA).
+- `src/game/render/hotLand.ts`, `cascades.ts`, `sky.ts`, `atmosphere.ts`, `Game.ts`: zweite Sonne der Wüstenwelten mit Licht, Scheibe und Schatten als vierte Lage der Schattentextur, Luftspiegelung im Dunst (2K).
+- `src/game/dustDevils.ts`, `world.ts`: Staubteufel über offenem Land (2K).
+- `src/game/data.ts`, `surfaces.ts`, `terrainMaterial.ts`, `storyPlaces.ts`: Farben von Fels, Sand, Piste und Salz nach Vorgabe, Eisenadern im Tafelberg (2K).
+- `tools/ci/parallel.mjs`, `unit.ts` (`SHARD`), `tools/harness/gates.sh`: dieselben Prüfungen auf alle Kerne verteilt, 258 s statt über 16 min.
+- `tools/ci/unit.ts`, `shaderlimits.ts`, `tools/harness/game.ts`: drei Tests, Texturzählung mit Nebensonne, Ansichten `teufel_`, `zwei_`, `weit`.
+- `src/game/onlookers.ts`, `raceEyes.ts`, `wornSkin.ts` (neu), `flyerGeo.ts`, `flyers.ts`, `world.ts`, `buildings/index.ts`, `skin.ts`: Leute am Rand, Kamerasonden, eigene Fluggeräte in drei Schichten, Haut und Alterung, Welle auf den Tribünen (2J).
+- `tools/harness/game.ts` (`tier_`, `leute_`, `standing`), `fauna.ts`, `tools/ci/shaderlimits.ts`, `unit.ts`: Ansichten, Fußhöhenmessung, acht neue Materialien in der Texturprüfung, fünf Tests (2J).
+- `src/game/fauna.ts` (neu), `wildlife.ts`, `tools/harness/fauna.ts` (neu), `build.mjs`, `tools/ci/unit.ts`: 17 eigene Tiere und Maschinen, Flucht vor dem Feld, Bildprüfseite, drei Tests (2J).
+- `src/game/flora/species.ts`, `leafAtlas.ts`, `world.ts`, `data.ts`, `decorGeo.ts`, `foliage.ts` (gelöscht): Tatooine und Mustafar kahl, vier Arten, Kakteen und das alte Pflanzenmodul entfernt, Würfe unverändert (2F).
+- `docs/regeln/umwelt.md`, `PLAN.PART2.md`, `PLAN.WORLDS.md`, `HANDOFF.md`, `tools/ci/unit.ts`: Vorgabe als Regel und Test (2F).
+- `src/game/nearRelief.ts`, `nearGround.ts`, `terrain.ts` (`terrainCorners`), `terrainMaterial.ts`, `world.ts`, `settings.ts`, `GfxPanels.tsx`: feiner Boden um die Kamera, Schalter in den Einstellungen (2A, Punkt 3).
+- `src/game/sandDeck.ts`, `groundOptions.ts`, `materials.ts`, `groundTracks.ts`, `Game.ts`: Furchen mit Blick in die Tiefe, Schatten, Verdeckung und Kante je Boden, Spur im Schnee, Verfüllung je Welt und Wind (2I).
+- `src/game/breakage/` (neu): `motion.ts` Bewegung, `shapes.ts` Formen, `skin.ts` Material, `index.ts` Verteilung und Ereignisse (2H).
+- `src/net/protocol.ts` (`TrackEvent`, `trackEvent`), `lobby.ts`, `Game.ts`, `setPieces.ts`, `trackBuilder.ts` (`SetPiece.cue`): Treffer, Wellen und Einstürze gehen an alle Rechner, online löst der Gastgeber Set-Pieces aus (2H).
+- `src/game/world.ts` (`addObstacles`), `trackDetail.ts` (`dropRail`): alte Hindernisse entfernt, Geländer lässt sich abschnittweise herausbrechen (2H).
+- `tools/ci/heaps.ts` (neu), `net.mjs`, `unit.ts`, `shaderlimits.ts`: Trümmerlage auf zwei Rechnern im Relay-Test, sieben Modultests (2H).
+- `src/game/buildings/pieces.ts` (neu), `signs.ts` (`strokeText`), `index.ts` (`buildingSet`): Bausprache je Planet und die Bauteile daraus (2G).
+- `src/game/setPieces.ts`, `trackDetail.ts`, `props.ts`, `flyers.ts`, `world.ts`: Hüllen ersetzt, Bewegung, Maße und Kollision unverändert, fremde Markennamen entfernt (2G).
+- `docs/regeln/umwelt.md`: Regeln für Bauten. `tools/harness/game.ts`: Ansicht `vor_<Name>` (2G).
+- `src/game/buildings/` (neu): `kit.ts` Formen, `parts.ts` Bauteile und Verkleidung, `skin.ts` Material je Welt, `signs.ts` Schrift und Marken, `start.ts` acht Startanlagen, `index.ts` Einbau mit Nah- und Fernbau, Leuten, Bäumen (2G).
+- `src/game/world.ts` (`addStartArea`), `Game.ts` (`STARTLIGHT`): alte Startanlage ersetzt. Balken über der Straße, Ziellinie und Zufallsfolge der Welt sind unverändert (2G).
+- `tools/harness/bauten.ts`, `florabild.mjs`, `build.mjs`, `tools/ci/unit.ts`, `shaderlimits.ts`: Bilder der Anlagen ohne Strecke, Test, drei neue Materialien in der Texturprüfung (2G).
+- `src/game/flora/meadow.ts`: ab „Hoch“ mehr Büschel in der Ferne (2F).
+- `src/game/flora/` (neu): `species.ts` Arten und Welten, `plant.ts` Wuchs, `leafAtlas.ts` Blattbilder, `material.ts` Blattlicht, `wind.ts` Böen und Abwind, `stand.ts` Bäume und Sträucher mit Fernbild, `meadow.ts` Bodenwuchs, `climb.ts` Bewuchs auf Bauten (2F).
+- `src/game/world.ts`, `groundCover.ts`, `Game.ts`, `weather.ts`: alte Bäume und Halme durch `Plants` ersetzt, Böen aus dem Wetter (2F).
+- `tools/harness/flora.ts`, `florabild.mjs`, `game.ts`, `build.mjs`, `tools/ci/unit.ts`: Bilder einzelner Arten, Ansichten und Tests für Pflanzen (2F).
+- `src/game/lavaCrust.ts`, `streams.ts`, `liquidVents.ts` (neu), `terrainMaterial.ts`, `particles.ts`, `props.ts`: Schollen und Blasen der Lava, klares Methan mit Reif, Bäche, Fontänen und Flammen (2E).
+- `src/game/waterfalls.ts`, `world.ts`, `render/localFog.ts`: Fälle folgen der gezeichneten Wand, dünnerer Sprühnebel (2E).
 - `tools/harness/gpuprobe.mjs`, `remote-setup.sh`: Einrichtung einer Render-Sandbox mit Grafikkarte im Repo statt nur auf der Maschine.
 - `PART3.START.md`, `PART3.AGENT.HANDOFF.md`, `STATE.PART3.md`: Startbefehl, Anweisung und Statusdatei für den zweiten Agenten.
 - `tools/ci/bereiche.mjs`: meldet Dateien, die dem anderen Teil gehören. `tools/ci/unitPods.ts`: eigene Testdatei für Teil 3. `tools/harness/gates.sh`: Pflichtprüfungen eines Commits auf jeder Maschine.
@@ -251,6 +283,12 @@ Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arb
 
 #### COMPLETED STEPS
 
+- **2F, Nachbesserung:** Tatooine und Mustafar ohne Vegetation. Beleg: Prüfläufe auf `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`.
+- **2I:** Furchen als Gräben je Boden, Spur im Schnee, Verfüllung je Welt. Beleg: Prüfläufe auf `95822ee56594ad96abf2f62ca671916f3249ca93`, [Bericht](docs/verlauf/2026-12-26-spuren.md).
+- **2H:** Zerbrechliche Objekte, Geländer, Druckwelle, gleiche Trümmerlage online. Beleg: Prüfläufe auf `caed6d816327fee6b41e9a38d3d4b4abbef74908`, [Bericht](docs/verlauf/2026-12-26-zerbrechliches.md).
+- **2G:** Baukasten, acht Startanlagen, Bausprache je Planet, erfundene Marken. Beleg: Prüfläufe auf `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`, [Bericht](docs/verlauf/2026-12-26-bauten.md).
+- **2F:** 19 Pflanzenarten, Wind, Schneelast, Bewuchs auf Bauten. Beleg: Prüfläufe auf `4b111dc`, Zählung und [Bericht](docs/verlauf/2026-12-26-vegetation.md).
+- **2E:** Meer, Lava, Methan, Bäche, Fälle. Beleg: Prüfläufe auf `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`, [Bericht](docs/verlauf/2026-12-26-fluide.md).
 - **2D:** Erzählorte und Streu nach Ursache, kein Abschnitt über 400 m ohne Blickfang. Beleg: Prüfläufe auf `f4e0146`, Lückenmessung im Spiel, [Bericht](docs/verlauf/2026-12-26-orte-und-meer.md).
 - **2C:** Übergänge und Streckenrelief, 170 von 170 Randstellen ohne gerade Kante über 6 m. Beleg: Prüfläufe auf `7543519`, [Bericht](docs/verlauf/2026-12-26-uebergaenge.md).
 - **2B:** Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel. Beleg: Prüfläufe auf `ef543a9`, [Bericht](docs/verlauf/2026-12-26-felsen.md).
@@ -269,6 +307,46 @@ Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arb
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27T02:10Z | 2KA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T02:08Z | 2KA | `THIS` | Bildproben aller fünf Orte, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-boonta/orte.jpg) |
+| 2026-12-27T01:21Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | gates.sh auf der CPU-Sandbox | PASS | 464 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
+| 2026-12-27T01:13Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | vielewelt.sh: drei Strecken mittags, dazu Abend, Nacht, Sandsturm, WebGL2, `sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shader- und Konsolenfehler. |
+| 2026-12-27T01:08Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | anaus.sh: Pod auf boonta mit und ohne Nebensonne | PASS | Zweiter Schatten sichtbar. Nebensonne 1,54 gegen Hauptsonne 3,87, Winkel 9°. |
+| 2026-12-27T00:58Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | parallel.mjs auf dem Baum dieses Commits (dazu nur die Prüfskripte), harness:build, build:web, check:net, build | PASS | 461 Modultests, 26 Modelle, 17 Strecken, HTTP 200, 258 s. |
+| 2026-12-27T00:52Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | npm run check auf der CPU-Sandbox | SKIP | Nach 644 s abgebrochen, ein eigenes Diagnosesignal traf die umhüllende Shell. Kein Testfehler, Ersatz siehe Zeile darüber. |
+| 2026-12-27T00:40Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | steht.sh auf der GPU-Sandbox: Fußhöhe auf sieben Strecken | PASS | Leute 3 cm, Herden bis 22 cm. Firnhörner weitab der Strecke bis 0,7 m. |
+| 2026-12-27T00:34Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | viele.sh: 26 Ansichten in sieben Welten, `engine=next&sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shaderfehler, 48 bis 58 s je Welt. |
+| 2026-12-27T00:14Z | 2J | `7a2cdb2bb7fcefef09788b758bc0eceee5187bd5` | ONLY='life:' npm run check:unit auf der CPU-Sandbox | PASS | 3 Tests, 55 s: neun Strecken ohne Tier auf der Straße. |
+| 2026-12-27T00:04Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 456 Modultests, 17 Strecken, HTTP 200, 718 s. |
+| 2026-12-26T23:53Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | kahl.sh auf der Radeon Pro VII: boonta, dunepass, magma vorher und nachher | PASS | 7.336, 7.493 und 1.629 Pflanzen vorher, 0 nachher. 164, 166 und 146 Objektgruppen unverändert, 0 Shaderfehler. |
+| 2026-12-26T23:45Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | ONLY='plants:', 'leaf atlas:', 'meadow:', 'materials: no' npm run check:unit | PASS | 5 Tests, neu: „nothing grows on Tatooine, Mustafar and the moon“. |
+| 2026-12-26T22:48Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | gates.sh auf der CPU-Sandbox, Werte der Simulation gegen `95822ee` | PASS | Alle fünf Exit 0: 455 Modultests, 17 Strecken, HTTP 200, 717 s. 164 Zeilen der Simulation gleich. |
+| 2026-12-26T22:33Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | lade.sh: boonta ohne und mit feinem Boden, je zwei Läufe (GPU-Sandbox) | PASS | 23,76 s und 24,00 s im Mittel. Ab dem zweiten Start mit Erosion rund +0,64 s, erlaubt 1 s. |
+| 2026-12-26T22:16Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | riss.sh: Boden gegen Magenta, 50 Ansichten auf vier Strecken | PASS | 0 Pixel, Gegenprobe 126.000 bis 230.000. 0,08 bis 0,17 ms je Bild. |
+| 2026-12-26T22:30Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | ONLY='near ground:', 'profile:', 'terrain', 'materials: no' npm run check:unit | PASS | 51 Tests, neues Material `terrainNear` innerhalb der Texturgrenze. |
+| 2026-12-26T22:15Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 451 Modultests, 17 Strecken, HTTP 200, 658 s. |
+| 2026-12-26T22:04Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | alle2i.sh: Sand, Schnee, Asche, Mondstaub, Strand, je zwei Blickwinkel (Radeon Pro VII) | PASS | 0 Shaderfehler, Vergleich vorher und nachher im [Bericht](docs/verlauf/2026-12-26-spuren.md). |
+| 2026-12-26T21:55Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | ONLY='furrows:', 'tracks:', 'snow:', 'sand:', 'materials: no' npm run check:unit | PASS | 23 Tests. `snow:` und `sand:` unverändert. |
+| 2026-12-26T21:20Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 450 Modultests, 17 Strecken, gleiche Trümmerlage auf zwei Rechnern, HTTP 200, 662 s. |
+| 2026-12-26T21:07Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | Pod fliegt im laufenden Spiel durch eine Kiste (boonta, jungle) und streift ein Geländer (jungle), Radeon Pro VII | PASS | 105,5 auf 97,6 m/s, 9 Punkte Hüllenschaden, 16 Teile in Bewegung, Lücke im Geländer. 0 Fehler. |
+| 2026-12-26T21:06Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | npm run check:net: zwei Rechner, Grafikstufe 1 und 3, 60 und 23 Bilder je Sekunde, gleichzeitiger Treffer, verspätete Nachrichten | PASS | Alle Teile auf beiden bis aufs letzte Bit gleich. |
+| 2026-12-26T21:05Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | ONLY='breakage:' npm run check:unit, shaderlimits in neun Welten | PASS | 7 Tests, Material mit 11 von 16 Texturen. |
+| 2026-12-26T20:46Z | 2G | `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 443 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T20:31Z | 2G | `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54` | Alle 17 Strecken geladen, je drei Ansichten, dazu Tore, Portale, Bögen, Pfeiler auf der Radeon Pro VII | PASS | 0 Fehler, 0 Shadermeldungen. Jedes Bauteil auf jedem Planeten eigen. |
+| 2026-12-26T20:24Z | 2G | `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54` | ONLY="pieces along" npm run check:unit | PASS | Nichts hängt tiefer als die Höhe aus der Physik, Arme und Schranken haben ihre Länge. |
+| 2026-12-26T20:14Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 442 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T20:01Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | Startbilder von acht Planeten im Spiel, Radeon Pro VII, 1280 x 720 | PASS | 0 Fehler, 0 Shadermeldungen. Jede Anlage ohne Himmel erkennbar. |
+| 2026-12-26T19:57Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | shaderlimits, neun Welten | PASS | Höchstens 14 von 16 Texturen, `building`, `cloth`, `crowd` mitgezählt. |
+| 2026-12-26T20:06Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | ONLY="start areas" npm run check:unit | PASS | Straße frei, nichts unter 15,5 m, höchstens 602.000 Dreiecke nah. |
+| 2026-12-26T19:57Z | 2F | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | Pflanzen im Bild auf Ultra, sieben Orte (`ultra.sh`) | PASS | Malastare 136.893, Dschungel 116.770, Ilum 108.610. Abnahmewert 120.000. |
+| 2026-12-26T19:25Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 441 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T19:14Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | Ladeprobe aller 17 Strecken auf der Radeon Pro VII, je drei Ansichten | PASS | 0 Fehler, 0 Shadermeldungen. |
+| 2026-12-26T19:12Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | ONLY="plants" und ONLY="meadow" npm run check:unit | PASS | Laub höchstens 0,45 m unter dem Stammfuß, Kletterpflanzen jeder Welt haben ihr Blattbild. |
+| 2026-12-26T19:07Z | 2F | `c9df5605a49894fa097fb2d0413c53dc201a38d2` | Bildprobe aquilaris | FAIL | „Blattkachel fehlt: strang“, beide Aquilaris-Strecken starteten nicht. Behoben. |
+| 2026-12-26T19:14Z | 2F | `c9df5605a49894fa097fb2d0413c53dc201a38d2` | ONLY="plants" npm run check:unit | FAIL | `ice/frosttanne`: Zweige reichen 1,70 m unter den Stammfuß. |
+| 2026-12-26T15:21Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 439 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T15:14Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | Lava und Methan aus 60 m Höhe, WebGPU und WebGL2 (Radeon Pro VII) | PASS | Kein Kachelmuster, 0 Shaderfehler. |
+| 2026-12-26T15:10Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | 36 Fälle auf jungle, howler, magma, aquilaris aus Fahrersicht | PASS | Alle sichtbar, vorher steckten sie im Fels. |
 | 2026-12-26T14:53Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 438 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-26T13:31Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0, 437 Modultests. Offenes Meer abgenommen. |
 | 2026-12-26T14:42Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
@@ -451,7 +529,22 @@ Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arb
 
 ## COMMITS
 
-- **`THIS`:** Quittung, Ausgangspunkt für Teil 3.
+- **`THIS`:** 2KA: Karawanengänge mit Einbrüchen, durchbohrte Felswand, Fangnetze mit Lastgleiter, Wasserrinne.
+- **`66bc6f7e85cb59acd145c77a7c1ee931f3e54c8e`:** 2K: Quittung. 2KA: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`27ede01394ffaee6e506d8dcc5bf10e4624e2961`:** 2K: Weltsatz Tatooine mit zwei Sonnen, Luftspiegelung, Staubteufeln und gedämpften Farben. Prüfungen auf alle Kerne verteilt.
+- **`bed17d81db29ac73fea76d95cf1ba898c605e265`:** 2J: Leute am Rand, Himmelsverkehr in eigenen Formen, Kamerasonden, Haut und Alterung.
+- **`7a2cdb2bb7fcefef09788b758bc0eceee5187bd5`:** 2J: Eigene Tiere und Maschinen je Welt, Flucht vor dem Feld. 2F: Quittung.
+- **`04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`:** 2F: Tatooine und Mustafar ohne Vegetation. 2A: Quittung.
+- **`e77f56b808dc744415be98c99a4d25f526a2efa9`:** 2A: Feiner Boden um die Kamera, ohne Risse. 2I: Quittung.
+- **`95822ee56594ad96abf2f62ca671916f3249ca93`:** 2I: Furchen als Gräben je Boden, Schnee merkt sich Spuren, Verfüllung je Welt und Wind.
+- **`ccccdef051eece0392557f67e7f5635de48e6ee5`:** 2H: Quittung. 2A: Grund für den offenen Haken vermerkt.
+- **`caed6d816327fee6b41e9a38d3d4b4abbef74908`:** 2H: Zerbrechliche Hindernisse und Geländer, gleiche Trümmerlage online. 2G: Quittung.
+- **`a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`:** 2G: Eigene Bausprache je Planet für Tore, Rotoren, Bögen, Portale und Pfeiler, erfundene Marken.
+- **`6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e`:** 2F: Quittung und Bericht. 2G: Baukasten und acht Startanlagen im Spiel.
+- **`4b111dc4166cccbb43139b1a7c698923482679e5`:** 2F: Gras in Horsten, Äste liegen auf, Aquilaris startet wieder, Flechten heller.
+- **`c9df5605a49894fa097fb2d0413c53dc201a38d2`:** 2E: Quittung. 2F: Zwischenstand Vegetation aus der Render-Sandbox übernommen, noch nicht geprüft.
+- **`ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.
+- **`28373c48eb79f6791089c1ae90a50f04e4009075`:** Quittung, Ausgangspunkt für Teil 3 (`Claude_part3_base`).
 - **`29cee5c9ee1ebb41141fd46bef02866f4892eb6d`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.
 - **`2b5c3ca56e116ad6ed44e386aeafb358e55022ad`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.
 - **`f4e01460c5f800424bbb51f1d8669ba366008830`:** 2D: Erzählorte und Streu nach Ursache.

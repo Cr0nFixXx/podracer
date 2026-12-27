@@ -90,7 +90,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-`bash tools/harness/gates.sh stand` auf der CPU-Maschine für diesen Commit auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“; Vorschau: Konflikte nur in `STATE.PART3.md` und `tools/ci/shaderlimits.ts`), alle Pflichtprüfungen und eine Rundenfahrt.
+Pflichtprüfungen auswerten: `1515a48` auf der CPU-Maschine (`/root/g_3i2.log`), der Merge auf der GPU-Maschine (`/root/g_merge.log`). Danach eine Rundenfahrt auf dem Merge (`tools/harness/runde.mjs boonta`), dann 3G fertigstellen (Reißkanten, lose Teile bei Gegnern) und 3H.
 
 ### BITTEN AN TEIL 2
 
@@ -128,9 +128,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 02:21 | 3I | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 02:23 | Merge Teil 2 | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | läuft auf der GPU-Maschine |
+| 27.12. 02:21 | 3I | `1515a48` | `bash tools/harness/gates.sh stand` | PENDING | läuft auf der CPU-Maschine |
 | 27.12. 02:21 | 3I | Arbeitsstand | Pod-Audit nach `UPDATE=write`, Kollisionsformen verglichen | PASS | nur Dreiecke der Spielermodelle geändert, alle gleich oder weniger, `pods-shapes.json` unverändert |
-| 27.12. 02:21 | 3I | Arbeitsstand | Sitzbild aller 26 (WebGPU), sechs Rennen auf vier Welten, Tag, Nacht, Sturm, eines auf WebGL2 | PASS | keine Shadermeldung; im Cockpit 79.2 ms je Bild, ohne Instrumente 106.9 ms (Ultra, 1080p) |
+| 27.12. 02:21 | 3I | Arbeitsstand | Sitzbild aller 26 (WebGPU), sechs Rennen auf vier Welten, Tag, Nacht, Sturm, eines auf WebGL2 | PASS | keine Shadermeldung; Bildzeit im Cockpit 51,4 ms, ohne Projektion 51,2 ms, ohne beides 51,3 ms (Ultra, 1080p, acht Runden im Wechsel). Die erste Messung (79/107 ms) war Schwankung und ist verworfen |
 | 27.12. 02:00 | 3D, 3F, 3G | `a662c42` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 471 Modultests, alle Strecken, 716 s |
 | 27.12. 02:00 | 3G | Arbeitsstand | Rennen `boonta`, 300 km/h, Zustand 100 bis 8 % und Reparatur, WebGPU; `Schaden:`, `damage`, `Bruchteil`, `soft`, `crush` | PASS | keine Meldung, 2 bis 4 lose Teile am Cinder, Rauch grau bei 30 %, schwarz bei 10 % |
 | 27.12. 02:00 | 3F | Arbeitsstand | `Schweben`, `steering anim`, `graphics:`; Rennen `boonta` 489 km/h, WebGPU | PASS | leichter Pod 18 cm Hub, schwerer 8 cm, im Stand 1 cm; 30 und 120 Bilder je Sekunde höchstens 3 cm auseinander |
@@ -175,7 +176,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3I: Projektionen, leuchtende Instrumente, Lichtkanten.
+- `THIS` Merge von Teil 2 (`9ab011e`) in diesen Branch, Konflikte in `STATE.PART3.md` (eigene Fassung) und `shaderlimits.ts` (beide Listen).
+- `1515a48` 3I: Projektionen, leuchtende Instrumente, Lichtkanten.
 - `6b31224` Merge: Anmerkung des Auftraggebers zu den Cockpits (`670e7b9`) aufgenommen.
 - `a662c42` 3F: Hubpunkte. 3G: lose Teile, Falten, Schadenszustände.
 - `5942383` 3D: Prüfaufbau der Shadergrenzen, schlanke Schockzellen.

@@ -1596,7 +1596,7 @@ export function roadSurfaceAt(path: Path, guessIdx: number, x: number, z: number
 
 // ---- set pieces ----
 export interface SpRock { x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; landed: boolean; hits: number; }
-export interface SetPiece {
+export interface SetPiece { /** online, on a guest: race time (s) at which the host's machine brought it down */ cue?: number;
   type: 'rotor' | 'gate' | 'arch' | 'boulder' | 'bridge' | 'icefall';
   idx: number; x: number; y: number; z: number; hw: number;
   lat: number; armLen: number; arms: number; speed: number; phase: number; period: number;

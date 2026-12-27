@@ -108,10 +108,14 @@ export function lensSpray(lake: boolean, puddles: number, speed: number, ahead: 
 /** Which surfaces a world uses: `general` passages alternate in this order, `open` = the two wide open flats, `cave` = cave floor. */
 export interface ThemeSurfaces { general: string[]; open: [string, string]; cave?: string; pal?: Record<string, [string, string, string]> }
 export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
-  desert: { general: ['sand', 'rock'], open: ['dunes', 'plateau'] },
+  // (step 2K: packed sand a shade darker than the dunes beside it, so that the road reads at speed; the plateau is a crust of salt)
+  desert: {
+    general: ['sand', 'rock'], open: ['dunes', 'plateau'],
+    pal: { sand: ['#86694f', '#ab8c6c', '#cdb292'], dunes: ['#a58f70', '#c4ae8c', '#ddcbac'], rock: ['#6f5a49', '#9a7f69', '#bfa68d'], plateau: ['#a89c8a', '#c8bdac', '#e2dacb'] },
+  },
   mesa: {
     general: ['rock', 'sand'], open: ['plateau', 'dunes'],
-    pal: { sand: ['#a05a38', '#c87a50', '#e8a070'], dunes: ['#b46a40', '#d68a5a', '#f0ae80'], rock: ['#7a3a22', '#a8563a', '#d08058'], plateau: ['#96583c', '#be7e5c', '#e0a888'] },
+    pal: { sand: ['#77594a', '#9c7a66', '#c09e88'], dunes: ['#937560', '#b49581', '#d0b5a0'], rock: ['#573f35', '#7f6152', '#a58674'], plateau: ['#836a5a', '#a98d7b', '#c9b09e'] },
   },
   ice: { general: ['snow', 'ice'], open: ['icelake', 'powder'], cave: 'ice' },
   lava: { general: ['basalt', 'crust'], open: ['lavalake', 'ash'], cave: 'basalt' },

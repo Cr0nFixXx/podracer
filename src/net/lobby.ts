@@ -3,7 +3,7 @@
 // send is lost while a screen changes or a track loads. The host is the source of the lobby: the guests send their seat, the host
 // sends everybody the whole lobby back.
 import { NetClient, type RelayMsg } from './client';
-import { buildGrid, cleanSeat, raceCfgOf, serverUrl, type GridEntry, type RaceCfg, type Seat } from './protocol';
+import { buildGrid, cleanSeat, raceCfgOf, serverUrl, type GridEntry, type RaceCfg, type Seat, type TrackEvent } from './protocol';
 import type { NetRace } from '../game/session';
 import type { RaceResult } from '../game/Game';
 import type { Profile } from '../game/settings';
@@ -18,6 +18,7 @@ export type NetMsg =
   | { k: 'snap'; ts: number; p: number[][]; l?: Record<string, number[]> } // everybody: the own pods (and the host's Gegner), stamped in s
   | { k: 'end'; results: RaceResult[] }                                 // host → all: the result
   | { k: 'abort' }                                                      // host → all: the race was ended, back to the lobby
+  | TrackEvent                                                          // everybody: what its own pods did to the track
   | { k: 'quit' };                                                      // a guest left the race (it stays in the room)
 
 /** The race that is starting or running, as the race screen needs it. */

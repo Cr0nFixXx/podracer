@@ -2,6 +2,8 @@
 
 Stand 26.12.2026, neu gefasst mit Schritt 1P. [Grafikkette](grafik.md) · [Fahrphysik](physik-steuerung.md) · [frühere Licht- und Klangabstimmungen](../verlauf/archiv/handbuch/regeln/umwelt.md)
 
+**Fluide (2E):** `lavaCrust.ts` (Schollen, Blasen), `streams.ts` (Bäche aus der Erosionskarte), `liquidVents.ts` (Fontänen, Flammen), `waterfalls.ts` folgt der gezeichneten Wand über `faceOf`. Ändert sich die Wand, folgen die Fälle von selbst. In WGSL sind `pow` mit negativer Basis und `smoothstep` mit vertauschten Kanten undefiniert.
+
 ## Zeit, Klima und Wetter
 
 [environment.ts](../../src/game/environment.ts) ist die einzige Quelle für Auswahl, gültige Kombinationen, Beschriftung und Laufzeitwerte. Die Oberfläche fragt `timeOptionsFor` und `weatherOptionsFor` mit der **Themen-ID** ab. `sanitizeEnv` ersetzt Unpassendes durch „Standard der Welt“. Oovo IV hat weder Tagesverlauf noch Wetter.
@@ -29,6 +31,13 @@ Stand 26.12.2026, neu gefasst mit Schritt 1P. [Grafikkette](grafik.md) · [Fahrp
 - **Unter einem Dach** gibt es zwei Fragen: Ist der Pod dem Niederschlag ausgesetzt (`cover`)? Wie viel Luft vor der Kamera liegt unter Dach (`cameraShelter`)? Das obere Tunneldeck ist im Freien.
 - **Seegang** ([SeaState](../../src/game/seaState.ts)): Wind, Regen und Böen einmal je Simulationsbild. Dünung, Schaum und Spritzwasser folgen derselben Richtung.
 - Prüfansichten: `nebel_<dip|canyon|mouth|lake|spray>_<nr>_<abstand>_<höhe>` und `front_<höhe>`. Regen steht in der angehaltenen Prüfseite am Weltursprung, bis `g.particles.update(…)` ihn zur Kamera holt.
+
+## Zwei Sonnen (2K, nur `desert` und `mesa`)
+
+- Alles, was nur diese Welten haben, speist [hotLand.ts](../../src/game/render/hotLand.ts): Nebensonne, Scheibe am Himmel, Luftspiegelung, Licht auf den Staubteufeln. `isHot(theme)` fragt die Welt ab, `HOT` ist auf allen anderen null.
+- Der zweite Schatten ist die **vierte Lage** der Sonnenschatten-Textur. Weitere Schatten ebenso anlegen, nie als eigene Karte.
+- Farben auf Tatooine: linearer Albedo nach [PLAN.WORLDS.md](../../PLAN.WORLDS.md). `STRATA` multipliziert auf die Felsfarbe, beide zusammen ergeben den Zielwert. Kein sattes Orange.
+- [Staubteufel](../../src/game/dustDevils.ts) halten 55 m Abstand zu jeder Fahrbahn, ein Test prüft es.
 
 ## Lesbarkeit
 
@@ -60,3 +69,27 @@ Boden, Hindernisse und Fahrbahnränder bleiben auch nachts, im Unwetter und auß
 3. **Form und Drehung immer über `Variety.pick` holen**, nie würfeln. Felsreihen und Steine teilen sich dieselbe Instanz.
 4. **Neue Felsen als `RockSpot` in `kit.spots` legen**, keine eigenen Objekte anlegen. `seat` ist der Boden unter dem Stein als Ebene, daran richtet sich die Ablagerung.
 5. Das Material trägt `userData.world`: Ein Stein wechselt mit der Stufe seinen Platz im Puffer, steht aber fest in der Welt. Ohne die Kennung flackert die zeitliche Glättung.
+
+## Pflanzen (seit 26.12.2026, Schritt 2F)
+
+- `flora/species.ts` ist die einzige Liste: Eine Welt ohne Eintrag in `FLORA` und `SPREAD` ist kahl.
+- **Tatooine (`desert`, `mesa`) und Mustafar (`lava`) bleiben kahl**, Vorgabe des Auftraggebers. Keine Flechten, dürren Zweige oder Kakteen, auch nicht als Teil von Bauten, Streu oder Erzählorten. Oovo IV hat keine Luft.
+- Fällt ein Objekt weg, die Würfe behalten (`place` mit `nothing`). Sonst rückt alles, was danach gesetzt wird, an andere Stellen.
+- Jede Art muss in einer Welt vorkommen. Beides prüft `ONLY='plants:' npm run check:unit`.
+
+## Bauten
+
+Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [buildings/](../../src/game/buildings/).
+
+- **Neue Bauteile** in `pieces.ts` aus den Funktionen der Bausprache zusammensetzen (`tongue(theme)`: `pier`, `girder`, `wall`, `leaf`, `beam`, `stone`, `column`), nie eine Form für alle Planeten.
+- **Maße** gibt das Rennen vor: Überkopfbauten nur zwischen den Höhen aus `td.overheads`, Arme und Schranken genau so lang wie `armLen`. Der Test „pieces along the road“ prüft beides.
+- **Material:** ein Satz je Welt (`buildingSet`), sechs Stoffarten in einem Shader. Farbe und Art stehen im Eckpunkt, neue Texturen sind nicht nötig.
+- **Aufschriften** nur mit `strokeText` oder dem Schilderatlas (`signs.ts`) und den erfundenen Marken aus `BRANDS`. Das Alphabet hat keine Umlaute.
+- **Bilder ohne Strecke:** `/root/bin/bauten.sh start` auf der GPU-Sandbox. Im Spiel zeigt die Ansicht `vor_<Name>_<Nummer>_<Meter>` das n-te Bauteil eines Namens (`Werbetor`, `Streckenbogen`, `Tunnelportal`, `Pfeiler`).
+
+## Leben (2J)
+
+- **Tiere** stehen in [fauna.ts](../../src/game/fauna.ts), Verteilung und Bewegung in [wildlife.ts](../../src/game/wildlife.ts), **Leute** in [onlookers.ts](../../src/game/onlookers.ts), **Kamerasonden** in [raceEyes.ts](../../src/game/raceEyes.ts), **Fluggeräte** in [flyerGeo.ts](../../src/game/flyerGeo.ts). Nur eigene Entwürfe mit eigenen Namen.
+- Höhe immer aus der gezeichneten Fläche (`drawn` in `world.ts`), nie aus `field.heightAt`. Mit `standing(["Dromak", …])` in der Prüfseite nachmessen.
+- Bewegung im Shader einer Instanz: `positionLocal` ist schon ein Ort in der Welt. Drehen und Höhenmaße aus `positionGeometry`.
+- Prüfseite `fauna.html?view=gross|klein|luft|maschinen|himmel|leute` zeigt die Modelle in 0,4 s. Im Spiel: `tier_<Name>_<n>`, `leute_<n>_<Meter>_<1 = Pod kommt>`, `flyer_porter|ferry|saddler`.
