@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2L
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2KC ist abgenommen. 2L ist begonnen: Gletschereis mit sichtbarem Inneren (`render/glacier.ts`) auf See, Eisfeld und Eisbögen, geschnitzte Eisbögen statt blauer Ringe. Dieser Zwischenstand stammt von der GPU-Sandbox und ist noch nicht geprüft. Offen: Eis der Piste, Albedo-Probe, Hängegletscher, Eistürme, Schneewechten, Lawinenkegel, vier Erzählorte, Heizmatten und Feuerkörbe am Start.
+2L ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-ando-prime.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2LA (Frostspalt-Ring).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-2L fertigstellen: Bögen `frost` und `howler` auf der GPU-Sandbox ansehen (`/root/bin/eis1.sh`), Mängel beheben, Albedo-Probe nach PLAN.WORLDS.md, dann `gates.sh`.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2L abhaken, dann **2LA (Frostspalt-Ring)** nach PLAN.PART2.md.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,7 +121,12 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
-- `src/game/render/glacier.ts` (neu), `groundOptions.ts`, `materials.ts`, `landmarks.ts`, `rockField.ts`, `world.ts`: Gletschereis und geschnitzte Eisbögen, Zwischenstand (2L).
+- `src/game/render/glacier.ts` (neu), `groundOptions.ts`, `materials.ts`, `landmarks.ts`, `rockField.ts`, `world.ts`: Gletschereis auf Piste, Eisfeld und See, gefrorene Wasserfälle an Felswänden, Eishöhlen mit Schmelzmulden, geschnitzte Eisbögen und Eistürme (2L).
+- `src/game/setPieces.ts`: Eisfall aus gebrochenem Eis mit Zapfen statt blauem Ring, Maße und Ablauf unverändert (2L).
+- `src/game/storySites.ts`, `storyPlaces.ts`: Gondel, Lawinenkegel, Nische, Obergrenze je Strecke (2L).
+- `src/game/terrainMaterial.ts`, `data.ts`, `skies.ts`: Schiefer auf Graten, Schnee in Rinnen, Wände aus Schiefer, klarer Himmel am Tag (2L).
+- `src/game/particles.ts`, `Game.ts`: Staub ausgefranst, nachts und im Tunnel dunkler (Bitte von Agent 1 aus Teil 3).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: drei Tests, drei neue Materialien in der Texturprüfung (2L).
 - `src/game/courses/dunepass.ts`, `duneSand.ts` (neu), `shared.ts`, `index.ts`, `world.ts`, `terrainMaterial.ts`, `rockField.ts`, `data.ts`: Orte des Dünenpass-Sprints, Dünensand im Gelände, Überhang, Grat, Sonnenstand 135° (2KC).
 - `src/game/trackDetail.ts`: Energiezaun aus drei Strahlen statt gefüllter Fläche (alle Strecken).
 - `src/game/buildings/skin.ts`, `kit.ts`: Lehmputz als eigene Materialart.
@@ -314,6 +319,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27T04:50Z | 2L | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T04:45Z | 2L | `37a7ee43d17cec2d2a4393e14c539f399712bf24` | Bildproben frost und howler, Tag, Morgen, Abend, Nacht, Schnee, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-ando-prime/orte.jpg) |
+| 2026-12-27T04:45Z | 2L | `37a7ee43d17cec2d2a4393e14c539f399712bf24` | Albedo-Probe ohne Licht, frost und howler | FAIL | Schnee und Windkruste innerhalb 8 %. Pisteneis 0,19 / 0,30 / 0,35 statt 0,35 / 0,52 / 0,62, danach aufgehellt. |
 | 2026-12-27T03:50Z | 2KC | `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6` | gates.sh auf der CPU-Sandbox | PASS | parallel.mjs 260 s, 471 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-27T03:38Z | 2KC | `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6` | Bildproben aller Orte, dazu boonta, mosespa, frost, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-duenenpass/orte.jpg) |
 | 2026-12-27T02:27Z | 2KB | `e9532c74e46c2efaa533c4e601f96654eb3a7515` | gates.sh auf der CPU-Sandbox | PASS | parallel.mjs 268 s, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
@@ -540,7 +548,9 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2KC: Quittung. 2L: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
+- **`THIS`:** 2L: Pisteneis nach Tabelle, Tests, Bericht.
+- **`37a7ee43d17cec2d2a4393e14c539f399712bf24`:** 2L: Schiefer mit gefrorenen Wasserfällen, Eishöhlen, Eisfall, Gondel, Lawine, Nische, klarer Himmel. Staub ausgefranst und nachts dunkel.
+- **`9fcc4f6a4c8b581f2dbbc4796db9b0fabee846dd`:** 2KC: Quittung. 2L: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
 - **`b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6`:** 2KC: Sicheldünen, Überhang, Windfänger, Grat vor beiden Sonnen. Energiezaun ohne Farbstreifen, Lehmputz.
 - **`475afa5e9e98fc199b5cea7ced21456b8d18ce09`:** 2KB: Quittung. 2KC: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`e9532c74e46c2efaa533c4e601f96654eb3a7515`:** 2KA: Quittung. 2KB: Felsenrund, Magnetkran, Rümpfe auf der Salzpfanne, Tautürme, trockenes Flussbett.

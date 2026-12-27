@@ -29,7 +29,8 @@ import { mulberry32 } from '../../src/game/trackBuilder';
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import { BANDS, bakeOcean, fft2, packOcean, seaPower, unpackOcean } from '../../src/game/oceanBake';
 import { seaDepth } from '../../src/game/ocean';
-import { APART, bareStretches, CLEAR, eyeCatchers, STORIES, STORY_KINDS, storySites, TELLS } from '../../src/game/storySites';
+import { cupTexture } from '../../src/game/render/glacier';
+import { APART, bareStretches, CLEAR, eyeCatchers, MOST, STORIES, STORY_KINDS, storySites, TELLS } from '../../src/game/storySites';
 import { FOOT, hardBends, litterSpots, RING_FROM, steepAbove, WASH, type LitterStore } from '../../src/game/litter';
 import { REACH, bankGeometry, tongue } from '../../src/game/roadBank';
 import { EROSION, packErosion, unpackErosion, type ErosionMap } from '../../src/game/terrainErosion';
@@ -7466,6 +7467,20 @@ test('Dünenpass-Sprint: from the finish both suns stand free over the land, in 
 test('wake: dust takes the light of its place, full by day, dim at night and under a roof', () => {
   eq(wakeShade(1, false), 1, 'by day in the open:'); nearT(wakeShade(0.4, false), 0.16, 'at night in the open', 0.001); ok(wakeShade(0.4, true) > wakeShade(0.4, false), 'a tunnel has lamps at night'); ok(wakeShade(1, true) < 0.7, 'a tunnel is darker than the land by day');
   for (let l = 0; l < 1; l += 0.05) for (const roof of [true, false]) ok(wakeShade(l + 0.05, roof) >= wakeShade(l, roof) && wakeShade(l, roof) > 0.1, `light ${l.toFixed(2)}`);
+});
+
+test('ice world: gondola, avalanche and niche stand on both tracks, each stays rare, and nothing blocks the road', () => {
+  for (const id of ['frost', 'howler']) {
+    const { td, f, taken, marks, sea } = storyWorld(id), sites = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), n = (k: string) => sites.filter(s => s.kind === k).length;
+    for (const k of ['gondola', 'slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
+    for (const s of sites) if (['gondola', 'slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
+  }
+});
+test('ice: the cups of a cave tile without a seam and every slope is a unit vector', () => {
+  const t = cupTexture(), { data, width: n } = t.image as unknown as { data: Uint8Array; width: number }, at = (x: number, y: number, c: number) => data[(((y + n) % n) * n + ((x + n) % n)) * 4 + c]; let inner = 0, seam = 0;
+  for (let k = 0; k < n; k++) { seam = Math.max(seam, Math.abs(at(0, k, 3) - at(-1, k, 3)), Math.abs(at(k, 0, 3) - at(k, -1, 3))); inner = Math.max(inner, Math.abs(at(101, k, 3) - at(100, k, 3)), Math.abs(at(k, 101, 3) - at(k, 100, 3))); }
+  ok(seam <= inner * 1.6 + 4, `step across the seam ${seam}, inside ${inner}`); ok(cupTexture() === t, 'made once');
+  for (let k = 0; k < n * n; k += 97) { const x = data[k * 4] / 127.5 - 1, y = data[k * 4 + 1] / 127.5 - 1; ok(x * x + y * y < 1.02, `slope at ${k}`); }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -16,8 +16,9 @@ type RGB = [number, number, number];
 
 export interface GlacierLook { /** clear ice, and ice full of air (linear) */ deep: RGB; body: RGB; /** 0 … 1: how much of it the wind has crusted over */ crust: number; /** 0 … 1: how much of its inside shows */ clear: number }
 export const GLACIER: Record<'road' | 'field' | 'lake', GlacierLook> = {
-  road: { deep: [0.045, 0.115, 0.15], body: [0.2, 0.32, 0.38], crust: 0.52, clear: 0.7 },
-  field: { deep: [0.05, 0.125, 0.16], body: [0.24, 0.36, 0.42], crust: 0.42, clear: 0.8 },
+  // (glacier ice is 0.35 / 0.52 / 0.62, PLAN.WORLDS.md, measured without light on the road; the lake is black ice over deep water)
+  road: { deep: [0.15, 0.29, 0.38], body: [0.36, 0.53, 0.63], crust: 0.52, clear: 0.7 },
+  field: { deep: [0.16, 0.3, 0.39], body: [0.38, 0.55, 0.65], crust: 0.42, clear: 0.8 },
   lake: { deep: [0.012, 0.04, 0.056], body: [0.07, 0.14, 0.175], crust: 0.3, clear: 1 },
 };
 const CRUST: [RGB, RGB] = [[0.6, 0.67, 0.75], [0.84, 0.87, 0.9]];

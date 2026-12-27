@@ -17,6 +17,7 @@ import { lifeMat } from '../../src/game/wildlife';
 import { wornSkin } from '../../src/game/wornSkin';
 import { nearGround } from '../../src/game/nearGround';
 import { seaMotion, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
+import { glacierSkin, glacierVault } from '../../src/game/render/glacier';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
@@ -114,8 +115,9 @@ async function world(theme: string) {
   const ring = nearGround(theme, { c: 4, x0: -400, z0: -400, forget() {}, foot: () => [0, 1], read: (_i, _j, out, at = 0) => { out.fill(0.3, at, at + 12); out[at] = 0; } }, []), eye = new THREE.Vector3(0, 4, 0);
   if (core) { const m = terrainMaterial({ ...o, near: ring.inputs }); m.name = 'terrainNear'; ring.build(m, scene); for (let k = 0; k < 30; k++) ring.follow(eye, true); }
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial({ ...o, hole: core ? ring.inside : undefined })], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
+    ...(theme === 'ice' && core ? [['Gletschereis', glacierSkin()] as [string, THREE.Material]] : []),
     ['stoneKit', surfaceMaterial(set('Stein'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, micro: 0, cloud: 0.3, vertexColors: true, seat: { color: '#aa9977' } })],
-    ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['stone', surfaceMaterial(set('Findling'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+    ['cliff', surfaceMaterial(set('Fels'), { core, icefall: theme === 'ice', formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['stone', surfaceMaterial(set('Findling'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, cloud: 0.2 })], ['caveRock', theme === 'ice' && core ? glacierVault({ lamp: new THREE.Color('#ffe9cc'), level: 0.6 }) : caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
   if (theme === 'desert') { const sand = new THREE.Color('#ccaa88'); mats.push(['Rieselsand', pourSkin(sand)], ['Aufschlagstaub', puffSkin(sand)], ['Turbinenstaub', swirlSkin(sand, 20)]); } // (plan step 2KA)
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
   if (GROUNDS_IN.includes(theme)) {
