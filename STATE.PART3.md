@@ -120,7 +120,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 00:32 | 3I | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 00:41 | 3I | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Bogen tiefer gelegt, `cockpit sight` lokal grün |
+| 27.12. 00:32 | 3I | `c431b8b` | `bash tools/harness/gates.sh stand` | FAIL | `cockpit sight` am Nautil: Kupferbogen verdeckt einen Triebwerksauslass auf „Niedrig“. Übrige 25 Racer bestehen den Sichttest |
 | 27.12. 00:33 | 3I | Arbeitsstand | Rennen vom Sitz: vier Racer auf `boonta` (Tag, Nacht), Nautil im Regen auf `jungle`, Khepra auf WebGL2 | PASS | keine Meldung |
 | 27.12. 00:32 | 3I, 3J | Arbeitsstand | Pod-Audit aller 26 nach `UPDATE=write` | PASS | Hülle nicht neu gemessen: zwei Pulte (Vespa 40 cm, Voltspire 7 cm) ragten heraus und wurden angepasst. Tenroc mit Anbauteilen 492.698 von 500.000 |
 | 27.12. 00:32 | 3I | Arbeitsstand | Bild vom Sitz für alle 26, WebGPU, vier Durchgänge | PASS | keine Shadermeldung, alle 16 Pflichtwerte je Pult. Vorher gefunden und behoben: Vespa-Pult von der Nahgrenze abgeschnitten, jetzt Test für alle 26 |
@@ -155,7 +156,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3I: 26 eigene Pulte mit Tiefe, Kabinenlicht, Scheibenwetter. 3J: neuer Körper für alle Fahrer.
+- `THIS` 3I: Nautil, freie Sicht auf beide Triebwerke.
+- `c431b8b` 3I: 26 eigene Pulte mit Tiefe, Kabinenlicht, Scheibenwetter. 3J: neuer Körper für alle Fahrer.
 - `1298676` Quittung für 3E und das Binderlicht.
 - `6cf301e` 3D: Binderlicht auf dem Lack.
 - `8897c8b` 3E: Überlast in Stufen, Funken mit Aufprall, Regeln und Bericht.
