@@ -1,4 +1,4 @@
-import { abyssAt, CLOUDS, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
+import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
 import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../../src/game/courses/dunepass';
@@ -7443,6 +7443,9 @@ test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no 
   const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt === 'mine' || p.alt === 'deck'); eq(side.length, 2, 'side roads:');
   // (snow in the air is meant to cross the road: it is looked for, but not measured)
   const air: THREE.Object3D[] = []; own.group.traverse(o => { if (o.name === 'Schneefahne' || o.name === 'Schneefegen') air.push(o); }); ok(air.length >= 8, `${air.length} sheets of blown snow`); for (const o of air) o.removeFromParent();
+  // (the light of the druses lies on the road: flat, and never higher than half a metre)
+  const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
+  for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
   clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
   let cabins = 0, druses = 0; own.group.traverse(o => { if (o.name === 'Seilbahnkabine') cabins += (o as THREE.InstancedMesh).count; if (o.name === 'Honigkristall') druses++; }); ok(cabins >= 16, `${cabins} cabins`); eq(druses, DRUSES.length, 'druses:');
   own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
@@ -7453,6 +7456,14 @@ test('Heulerschlucht: fangs stand where the wind crosses the road, masts carry t
   const c = at.map(i => new GPU3.Vector3(S[i].x, S[i].y, S[i].z)); nearT(howlAt(c, c[0]), 1, 'the wind beside a fang', 1e-6); eq(howlAt(c, { x: -9000, z: -9000 }), 0, 'far away it is still:');
   const { list: masts } = mastsOf(td, input.heightAt); ok(masts.length >= 12, `${masts.length} masts`); for (const m of masts) { ok(edge(m.x, m.z) > 4.5, `a mast ${edge(m.x, m.z).toFixed(1)} m beside a road`); nearT(m.top - m.s.y, 15.5, 'ropes over the deck', 1e-6); }
   for (let n = 1; n < masts.length; n++) ok(Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z) < 330, `a gap of ${Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z).toFixed(0)} m between two masts`); const run = shaftOf(td)!; ok(run[1] - run[0] > 600, 'the mine is under rock');
+});
+test('Heulerschlucht: a druse grows out of the drawn wall towards the road, on a rough wall too', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'howler')!), M = td.paths.find(p => p.alt === 'mine')!.samples, [a, b] = shaftOf(td)!, rough = (i: number, x: number, h: number) => Math.sin(i * 0.9 + x * 5) * 0.6 + h * 0.4;
+  DRUSES.forEach(([t, side, ang, size], n) => {
+    const i = Math.round(a + (b - a) * t), s = M[i], seat = seatOf(M, i, side, ang, 5 * size, rough), g = druse(seat, 40, 2, 3 * size, 0.95, n), p = g.attributes.position; nearT(seat.on(0, 0, 0).length(), 0, `root of druse ${n}`, 1e-6);
+    const home = new GPU3.Vector3(s.x, s.y + s.ramp + 5, s.z).sub(seat.root).normalize(); ok(seat.out.dot(home) > 0.25, `druse ${n} looks into the rock (${seat.out.dot(home).toFixed(2)})`); ok(seat.on(0, 0, 1).dot(seat.out) > 0.6, `druse ${n}: a metre out of the wall is not towards the road`);
+    let out = 0, deep = 0; for (let k = 0; k < p.count; k++) { const d = p.getX(k) * seat.out.x + p.getY(k) * seat.out.y + p.getZ(k) * seat.out.z; out = Math.max(out, d); deep = Math.min(deep, d); } ok(out > 1.1, `druse ${n} stands ${out.toFixed(2)} m out of the wall`); ok(deep > -3.2, `druse ${n} reaches ${deep.toFixed(2)} m behind its root`); g.dispose();
+  });
 });
 test('Heulerschlucht: the land gives way behind the finish and nowhere near a road, the clouds lie below it', () => {
   const { td, input } = courseInput('howler'), e = td.main.samples[td.main.samples.length - 1], hill = { heightAt: () => e.y + 40, edgeDist: input.edgeDist } as never as TerrainField; howlerLand(td, hill); const h = (a: number, l: number) => hill.heightAt(e.x + e.tx * a + e.rx * l, e.z + e.tz * a + e.rz * l) - e.y;

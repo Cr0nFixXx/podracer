@@ -277,7 +277,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const lamp = new THREE.Color('#ffe9cc').multiplyScalar(caveGain * 1.25); caveRock.lit.dispose(); caveRock.lit = glacierVault({ lamp }); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = glacierVault({ lamp, level: 0.6 }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
   }
   // the crystal mine of the Heulerschlucht-Sprint: nobody changes its lamps any more, what lights it is the crystal (plan step 2LB)
-  if (theme.id === 'ice' && core && td.def.id === 'howler') { const dim = glacierVault({ lamp: new THREE.Color('#ffb26a').multiplyScalar(caveGain * 0.5) }); dim.colorNode = dim.colorNode!.mul(0.42); dim.envMapIntensity = 0.12; dim.name = 'Stolleneis'; caveRock.gallery = dim; disposables.push(dim); }
+  if (theme.id === 'ice' && core && td.def.id === 'howler') { const dim = glacierVault({ lamp: new THREE.Color('#ffb26a').multiplyScalar(caveGain * 0.5) }); dim.colorNode = dim.colorNode!.mul(0.42); dim.envMapIntensity = 0.12; dim.name = 'Stolleneis'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -799,7 +799,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = buildCourse({ td, swell: caveSwell, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
@@ -1334,10 +1334,17 @@ function buildCaveForkPylons(td: TrackData, group: THREE.Group, rockMat: THREE.M
   if (glows.length) { const gm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.65) }); disp.push(gm); addM(glows, gm, false); }
 }
 
+/** A dripstone, one unit high on a foot of one unit, tip up: rings of growth, a waist here and there, a slight lean (until 2026-12-27 a cone with six sides). */
+function dripstone(sides: number, rows: number): THREE.BufferGeometry {
+  const g = new THREE.LatheGeometry(Array.from({ length: rows + 1 }, (_, j) => { const t = j / rows; return new THREE.Vector2(t > 0.999 ? 0.001 : (1 - t) ** 0.78 * (0.94 + 0.1 * Math.sin(t * 21) + 0.05 * Math.sin(t * 47 + 1)) + 0.035, t - 0.5); }), sides), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = y + 0.5, a = Math.atan2(z, x), k = 1 + (0.13 * Math.sin(a * 2 + 0.7 + t * 2.3) + 0.08 * Math.sin(a * 3 - 1.1 - t * 4)) * (1 - t * 0.5); p.setXYZ(i, x * k + 0.3 * t * t, y, z * k - 0.16 * t * t); } return g;
+}
 /** Session 20: vault profile points at equal arc length (wall and crown quads get a similar size – needed for the cave union below) */
 /** How far the wall of a cave bulges at the point (x, h) of the unit arc: the same noise `buildTunnel` lays its rings with, for what is fixed to that wall. */
 function caveSwell(i: number, x: number, h: number): number {
-  let a = 0, d = 9; TUN_ARC.forEach(([u, v], k) => { const e = Math.hypot(u - x, v - h); if (e < d) { d = e; a = k; } }); const amp = 2.6, raw = (vnoise(i * 0.2, a * 0.5) - 0.5) * amp, top = TUN_ARC[a][1]; return top > 0.5 ? Math.max(-0.35, raw + 0.35 * amp * top) : raw;
+  const amp = 2.6, at = (a: number) => { const raw = (vnoise(i * 0.2, a * 0.5) - 0.5) * amp, top = TUN_ARC[a][1]; return top > 0.5 ? Math.max(-0.35, raw + 0.35 * amp * top) : raw; };
+  // (the wall runs straight from one point of the arc to the next, and so does its bulge)
+  let best = 9, out = 0; for (let a = 0; a < TUN_SEG; a++) { const [u0, v0] = TUN_ARC[a], du = TUN_ARC[a + 1][0] - u0, dv = TUN_ARC[a + 1][1] - v0, t = Math.max(0, Math.min(1, ((x - u0) * du + (h - v0) * dv) / (du * du + dv * dv))), e = Math.hypot(u0 + du * t - x, v0 + dv * t - h); if (e < best) { best = e; out = at(a) + (at(a + 1) - at(a)) * t; } } return out;
 }
 const TUN_SEG = 28;
 const TUN_ARC: [number, number][] = (() => {
@@ -1371,7 +1378,7 @@ const CAVE_LIGHT = [1.5, 0.12];
 const MINE_LAMP = '#ffb060';
 interface CaveRock {
   lit: THREE.Material; flatMat: THREE.Material | null; flat(): THREE.Material;
-  gallery?: THREE.Material;
+  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean;
   /** 2026-12-05 – Oovo IV: a cave (the ore cavern of the main road, the gallery of a Nebenstrecke) is a MINE in the moon's rock, not a
    *  station tube. `lit` = its rock inside (lit by its work lamps like the caves of the other worlds; double-sided: floors, end walls),
    *  `vault` = the same for the vault, seen from INSIDE only, `hull` = the back of the vault: the moon's unlit rock, seen from outside
@@ -1722,9 +1729,13 @@ function buildTunnel(
   if (veinB.ind.length) add(geo(veinB), mine?.glow ?? lm);
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); rm.receiveShadow = true; group.add(rm); disp.push(rg); }
   const lg = new THREE.BoxGeometry(1.3, 0.28, 3.4); disp.push(lg);
-  if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  if (lamps.length && path.alt === 'mine' && rock.tired) {
+    // an abandoned mine: small lamps in cages hang from the crown, every third is dead, the others burn low and yellow (they keep the name the lights of the race look for)
+    const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), hood = mergeGeometries([bar(1.05, 0.12, 0.62, 0, 0.1, 0), bar(0.07, 0.9, 0.07, 0, 0.6, 0), bar(0.8, 0.05, 0.05, 0, -0.42, 0), ...[-0.4, 0, 0.4].flatMap(x => [-0.24, 0.24].map(z => bar(0.04, 0.5, 0.04, x, -0.18, z)))])!, bulb = new THREE.CapsuleGeometry(0.13, 0.5, 4, 10).rotateZ(Math.PI / 2).translate(0, -0.16, 0), warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 0.98, 0.32) }); disp.push(hood, bulb, warm);
+    const lit = lamps.filter((_, i) => i % 3 !== 1), a = new THREE.InstancedMesh(hood, ribMat, lamps.length), b = new THREE.InstancedMesh(bulb, warm, lit.length); lamps.forEach((mm, i) => a.setMatrixAt(i, mm)); lit.forEach((mm, i) => b.setMatrixAt(i, mm)); a.name = 'Grubenlampe'; b.name = 'mineLamp'; group.add(a, b);
+  } else if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
   if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); im.name = 'mineLamp'; mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
-  if (tites.length) { const tg = new THREE.ConeGeometry(1, 1, 6); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
+  if (tites.length) { const tg = dripstone(geoQ >= 2 ? 13 : 7, geoQ >= 2 ? 11 : 5); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
 }
 
 /** Start and finish. What the race knows of them stands here: the beam over the road and the line. The buildings come from buildings/

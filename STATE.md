@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2LB
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2L und 2LA sind abgenommen ([2L](docs/verlauf/2026-12-27-ando-prime.md), [2LA](docs/verlauf/2026-12-27-frostspalt.md)). 2LB ist gebaut, aber noch nicht fertig: Felszähne mit Schneefahnen und Windton, Seilbahn, Kristallmine, Ziel am Pass (`src/game/courses/howler.ts`). Der Stand lag nach einer Unterbrechung nur auf der GPU-Sandbox (`/root/work`) und ist hiermit gesichert.
+2LB ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-heulerschlucht.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2M (Malastare).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-2LB fertigstellen: Drusen der Kristallmine sitzen als flache dunkle Flecken auf der Wand (Bilder `/root/out/lb6`, `lb7`), sie brauchen eine Mulde im Eis. Danach Bildproben aller Orte, Pflichtprüfungen, Bericht. Dann 2M (Malastare).
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2LB abhaken, dann **2M (Malastare: Weltsatz)** nach PLAN.PART2.md und PLAN.WORLDS.md.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,7 +121,9 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
-- `src/game/courses/howler.ts` (neu), `courses/index.ts`, `shared.ts` (`howl`), `ambientAudio.ts` (`pipes`), `Game.ts`, `rockField.ts` (`fangRock`), `world.ts`: Orte der Heulerschlucht und der Windton, in Arbeit (2LB).
+- `src/game/courses/howler.ts` (neu), `courses/index.ts`, `shared.ts` (`howl`), `ambientAudio.ts` (`pipes`), `Game.ts`, `rockField.ts` (`fangRock`), `world.ts`: Orte der Heulerschlucht und der Windton. Drusen sitzen über `seatOf` auf der gezeichneten Höhlenwand (2LB).
+- `src/game/world.ts`: Eiszapfen und Tropfsteine aller Höhlen mit Wuchsringen (`dripstone`), alte Grubenlampen im Stollen, `caveSwell` liegt genau auf der Wand (2LB).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: vier Tests, acht Materialien in der Texturprüfung (2LB).
 - `src/game/particles.ts` (`wakeThin`): dünne Staubspur aus breiteren, blasseren Wolken (Bitte von Agent 1).
 - `src/game/courses/frost.ts`, `courses/index.ts`: Orte des Frostspalt-Rings: Kloster, Lawinengalerien, Schneerechen, Höhle, Seitenspalte (2LA).
 - `src/game/iceBreak.ts`, `setPieces.ts`, `render/glacier.ts`: Vorrisse, Krümel und Splitter am Eisfall, Tageslicht hinter Eis (`DAYLIGHT`), eine Zeile in `Game.ts` (2LA).
@@ -327,6 +329,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27T14:52Z | 2LB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T14:48Z | 2LB | `THIS` | Bildproben howler, zehn Orte, Tag und Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Bildzeit an drei Orten nicht höher als vorher. [Bericht](docs/verlauf/2026-12-27-heulerschlucht.md) |
+| 2026-12-27T14:46Z | 2L | `THIS` | Staub bei Nacht, boonta, 64 m/s (Bitte von Agent 1) | PASS | Ausgefranste, matte Schwaden, keine runden Bällchen. |
 | 2026-12-27T05:30Z | 2L, 2LA | `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 477 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-27T06:00Z | 2LA | `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0` | Bildproben frost, Tag, Schneefall, Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Kloster, Galerien, Höhle, Seitenspalte, Eisfall in drei Stufen. [Bericht](docs/verlauf/2026-12-27-frostspalt.md) |
 | 2026-12-27T05:02Z | 2L | `03ef0d7f1da2d3d0e3e75d62b536b89262e58569` | gates.sh auf der CPU-Sandbox | FAIL | Himmelsbild `snow_day` wird nie gezeigt. Entfernt mit 2LA. Übrige vier Pflichtprüfungen bestanden. |
@@ -559,7 +564,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2L, 2LA: Quittung. 2LB: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
+- **`THIS`:** 2LB: Felszähne, Seilbahn, Kristallmine, Pass über den Wolken.
+- **`bd19ecfd1b1b42b2d5ed2b6b0349635b63985326`:** 2L, 2LA: Quittung. 2LB: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
 - **`e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`:** 2LA: Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte.
 - **`03ef0d7f1da2d3d0e3e75d62b536b89262e58569`:** 2L: Test der Staubspur misst an der Spur selbst.
 - **`b3c8183c2f9291af8ee67ffd31a749d7ac2d5876`:** 2L: Pisteneis nach Tabelle, Tests, Bericht.
