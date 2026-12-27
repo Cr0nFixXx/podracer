@@ -90,7 +90,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Pflichtprüfungen auswerten: letzter Stand auf der CPU-Maschine (`/root/g_final.log`), der Merge auf der GPU-Maschine (`/root/g_merge.log`). Rundenfahrt mit `tools/harness/runde.mjs boonta`. Danach die Freigabe für Cockpits und Köpfe einholen, 3G fertigstellen (Reißkanten, lose Teile bei Gegnern) und 3H beginnen.
+Zuerst `/root/g_final.log` auf der CPU-Maschine lesen: Ergebnis der Pflichtprüfung für `2edb888` (Modultests aller Pod-Gruppen sind grün). Danach Freigabe für Cockpits und Köpfe einholen, 3G fertigstellen (Reißkanten, lose Teile bei Gegnern, Notklammern), 3H beginnen.
 
 ### BITTEN AN TEIL 2
 
@@ -128,7 +128,8 @@ Pflichtprüfungen auswerten: letzter Stand auf der CPU-Maschine (`/root/g_final.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 02:48 | 3I, Merge | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | läuft auf der CPU-Maschine, Ergebnis in `/root/g_final.log` |
+| 27.12. 02:48 | 3I, Merge | `2edb888` | `bash tools/harness/gates.sh stand` | PENDING | lief beim Ende der Sitzung noch, Ergebnis in `/root/g_final.log` auf der CPU-Maschine |
+| 27.12. 02:43 | Merge | `20ec91b` | Rundenfahrt `runde.mjs boonta 40`, „Hoch“, WebGPU, 1080p, Radeon Pro VII | PASS | keine Meldung, 24,7 Bilder/s im Mittel, kein Vergleichslauf ohne Teil 3 |
 | 27.12. 02:32 | 3I | `20ec91b` | `bash tools/harness/gates.sh` | abgebrochen | wäre am selben Test gescheitert wie `1515a48` |
 | 27.12. 02:32 | 3I | Arbeitsstand | Pod-Audit nach `UPDATE=write`, Sitzbild aller 26, `Instrumente`, `Projektion`, `cockpit sight` | PASS | Kupfer, Ventilräder und Nieten ersetzt, Kollisionsformen unverändert |
 | 27.12. 02:23 | Merge Teil 2 | `865804c` | `bash tools/harness/gates.sh stand` | FAIL | derselbe Test wie `1515a48`, 499 von 500 Modultests und die übrigen vier Pflichtprüfungen grün |
@@ -179,7 +180,8 @@ Pflichtprüfungen auswerten: letzter Stand auf der CPU-Maschine (`/root/g_final.
 
 ## COMMITS
 
-- `THIS` 3I: Handabstand wird an den Anzeigen gemessen, nicht an den Lichtlinien.
+- `THIS` Quittung: Stand der Prüfungen und Rundenfahrt.
+- `2edb888` 3I: Handabstand wird an den Anzeigen gemessen, nicht an den Lichtlinien.
 - `20ec91b` 3I: glimmendes Titan statt Kupfer, Lichtringe statt Ventilrädern, Projektionen nur in der Cockpitkamera.
 - `865804c` Merge von Teil 2 (`9ab011e`) in diesen Branch, Konflikte in `STATE.PART3.md` (eigene Fassung) und `shaderlimits.ts` (beide Listen).
 - `1515a48` 3I: Projektionen, leuchtende Instrumente, Lichtkanten.
