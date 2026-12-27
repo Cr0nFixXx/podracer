@@ -1145,4 +1145,55 @@ export function podTests({ test, ok, eq }: Bench) {
       }
     }
   });
+
+  // ---- 3A-5k-2a: `MB.box` with n = 0 is the plain box (before: NaN positions) ------------------------------------------------------------------------------
+  test('pods: 3A-5k-2a MB.box plain (n = 0): 12 triangles, exact size, closed and outward, no NaN, same triangles as the old plain rbox; n >= 1 unchanged (108 / 300)', () => {
+    const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const finite = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array).every(Number.isFinite) && Array.from(g.attributes.normal.array as Float32Array).every(Number.isFinite);
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0), vn = V3(0, 0, 0);
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        vn.set(0, 0, 0); for (const k of i) vn.add(V3(0, 0, 0).fromBufferAttribute(n, k));
+        if (fn.lengthSq() < 1e-14 || fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    const sizes: [number, number, number][] = [[0.083, 0.27, 0.067], [0.051, 0.041, 0.17], [0.554, 0.119, 0.464], [0.2, 0.2, 0.2]];
+    for (const [w, h, d] of sizes) {
+      const tag = `${w} x ${h} x ${d}`;
+      for (const b of [0, 0.0005, 0.008, 0.5]) {
+        const g = new MB(1, 64).use(MAT.steel).box(w, h, d, b, 0).build(); g.computeBoundingBox();
+        eq(tri(g), 12, `${tag} b ${b}: 12 triangles:`);
+        eq(g.attributes.position.count, 24, `${tag} b ${b}: 24 vertices:`);
+        ok(finite(g), `${tag} b ${b}: finite positions and normals`);
+        const bb = g.boundingBox!, e = 1e-6;
+        ok(Math.abs(bb.max.x - bb.min.x - w) < e && Math.abs(bb.max.y - bb.min.y - h) < e && Math.abs(bb.max.z - bb.min.z - d) < e, `${tag} b ${b}: exact size`);
+        eq(wrong(g), 0, `${tag} b ${b}: outward normals:`);
+        ok(Math.abs(volume(g) - w * h * d) < 1e-9, `${tag} b ${b}: closed box, volume ${volume(g).toExponential(4)} against ${(w * h * d).toExponential(4)}`);
+      }
+      // the same triangle count as the old plain rbox of a small part, and the same size
+      const old = withTess(28, () => rbox(w, h, d)), oc = old.attributes.position.count / 3;
+      if (oc === 12) {
+        old.computeBoundingBox();
+        const g = new MB(1, 64).use(MAT.steel).box(w, h, d, 0, 0).build(); g.computeBoundingBox();
+        ok(old.boundingBox!.min.distanceTo(g.boundingBox!.min) < 1e-6 && old.boundingBox!.max.distanceTo(g.boundingBox!.max) < 1e-6, `${tag}: same box as the old plain rbox`);
+      }
+    }
+    // n >= 1 is the old chamfered path, untouched: 108 triangles for n = 1, 300 for n = 2 (the default), equal positions for the default and an explicit 2
+    const a = new MB(1, 256).use(MAT.steel).box(0.3, 0.2, 0.4, 0.01).build(), b2 = new MB(1, 256).use(MAT.steel).box(0.3, 0.2, 0.4, 0.01, 2).build(), c1 = new MB(1, 256).use(MAT.steel).box(0.3, 0.2, 0.4, 0.01, 1).build();
+    eq([tri(a), tri(b2), tri(c1)], [300, 300, 108], 'default n = 2 (300), n = 1 (108):');
+    eq(Array.from(a.attributes.position.array as Float32Array), Array.from(b2.attributes.position.array as Float32Array), 'the default is n = 2, bit for bit:');
+    ok(finite(a) && finite(c1), 'chamfered boxes finite');
+    // the matrix of `at` applies to the plain box too (a quarter turn about z swaps the x and y extents)
+    const m = new MB(1, 64).use(MAT.steel); m.at(1, 2, 3, 0, 0, Math.PI / 2); m.box(0.2, 0.5, 0.1, 0, 0); m.pop();
+    const g = m.build(); g.computeBoundingBox();
+    const sz = g.boundingBox!.getSize(V3(0, 0, 0)), ct = g.boundingBox!.getCenter(V3(0, 0, 0));
+    ok(Math.abs(sz.x - 0.5) < 1e-5 && Math.abs(sz.y - 0.2) < 1e-5 && Math.abs(sz.z - 0.1) < 1e-5 && ct.distanceTo(V3(1, 2, 3)) < 1e-5, `plain box follows the matrix (size ${sz.x.toFixed(3)} x ${sz.y.toFixed(3)} x ${sz.z.toFixed(3)} at ${ct.x.toFixed(2)}, ${ct.y.toFixed(2)}, ${ct.z.toFixed(2)})`);
+  });
 }

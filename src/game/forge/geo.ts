@@ -233,6 +233,21 @@ export class MB {
       return l;
     };
     const faces: [number, number, number, number][] = [[0, 1, 2, 1], [1, 0, 2, -1], [1, 2, 0, 1], [2, 1, 0, -1], [2, 0, 1, 1], [0, 2, 1, -1]];
+    // `n` <= 0 (3A-5k-2a): the plain box, one quad a face, 24 vertices, 12 triangles, exact size w x h x d, no chamfer (`b` is ignored). It costs what the old plain
+    // `rbox` of a small part costs. Before, `n` = 0 divided 0 by 0 (NaN positions) and `b` = 0 divided by 0 again. The chamfered path below is untouched for `n` >= 1.
+    if (n <= 0) {
+      for (const [a, c, k, s] of faces) {
+        const base = this.nv;
+        this.grow(4, 6);
+        for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+          const p = [0, 0, 0], nn = [0, 0, 0];
+          p[a] = (i ? 1 : -1) * H[a]; p[c] = (j ? 1 : -1) * H[c]; p[k] = s * H[k]; nn[k] = s;
+          this.put(p[0], p[1], p[2], nn[0], nn[1], nn[2], p[a] + off, p[c] + off * 2, this.edge, this.cav, this.heat);
+        }
+        this.tri(base, base + 1, base + 3); this.tri(base, base + 3, base + 2);
+      }
+      return this;
+    }
     for (const [a, c, k, s] of faces) {
       const la = list(H[a]), lc = list(H[c]), N = la.length - 1, base = this.nv;
       this.grow((N + 1) ** 2, N * N * 6);
