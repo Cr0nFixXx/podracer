@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 5 (Sitzung 5: Branch online, HEAD `91141c64` = Remote-SHA, beide Render-Rechner `git status` sauber auf `be507a4`, alle `gates_*.out` BESTANDEN, nichts zu retten; Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3, Sitzung 3 baute 3A-4 und wurde nach grünen Pflichtprüfungen, aber vor der Quittung, unterbrochen; in Sitzung 4 war der Branch online, Remote-SHA = lokale SHA `f31fb3d`, Quittung nachgetragen)
+**Session Number:** 6 (Sitzung 6: Branch online, HEAD `4d707614` = Remote-SHA, beide Render-Rechner (Port 22812 und 22823) `git status` sauber auf `4d70761`, nichts zu retten, `gates_a51d1ba.out` BESTANDEN; Sitzung 5 baute 3A-5a und endete nach der Quittung. Weiter bei 3A-5b `couplers`). Frühere Sitzungen: Sitzung 5: Branch online, HEAD `91141c64` = Remote-SHA, beide Render-Rechner `git status` sauber auf `be507a4`, alle `gates_*.out` BESTANDEN, nichts zu retten; Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3, Sitzung 3 baute 3A-4 und wurde nach grünen Pflichtprüfungen, aber vor der Quittung, unterbrochen; in Sitzung 4 war der Branch online, Remote-SHA = lokale SHA `f31fb3d`, Quittung nachgetragen)
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -237,7 +237,8 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 
 ## COMMITS
 
-- `THIS` 3A-5a: Quittung, Pflichtprüfungen grün auf `a51d1ba` (nur `STATE.PART3.md`). Push noch nicht verifiziert.
+- `THIS` Sitzung 6: Session-Nummer, SHA der Quittung nachgetragen, Render-Rechner geprüft (nur `STATE.PART3.md`, Planungs-Checkpoint). Push noch nicht verifiziert.
+- `4d707614f9439e2d918343686b8973d31a6c632c` 3A-5a: Quittung, Pflichtprüfungen grün auf `a51d1ba` (nur `STATE.PART3.md`). Push verifiziert (`ls-remote` = lokal, Sitzung 6).
 - `a51d1baf7335ed50e94c80c57dc7f340de7db1f7` 3A-5a (Harness): `show(idx, 1, 3, { under: true })` in `tools/harness/pods.ts`, Bildprobe und Pflichtprüfung des Produktcodes in State und Bericht nachgetragen. Push verifiziert (`ls-remote` = lokal), `gates.sh` PASS.
 - `f2adcd9976bd2d6f18ef02a8153d11559f82f13b` 3A-5a: `bellyStrip` auf der Schmiede (nach `seg` gestaffelt, Schrauben ab 40), `MB(q, cap)`, vier Aufrufer, `pods-baseline.json` (4 Zeilen), ein Modultest, Doku und Bericht. Push verifiziert (`ls-remote` = lokal), Pflichtprüfungen PASS, Bildprobe PASS mit Grenzen.
 - `ef00ba26c6fa5a87efdae03dc45ae9e44046437d` Sitzung 5: Session-Nummer, SHA nachgetragen, Render-Rechner geprüft (nur `STATE.PART3.md`, Planungs-Checkpoint). Push verifiziert (`ls-remote` = lokal).
