@@ -58,6 +58,7 @@ import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
+import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
@@ -337,6 +338,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
+  const lids = wallLid(td);
   const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
@@ -606,7 +608,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // plan step 2C: niches along the foot. The wall only ever steps BACK from the road, so it never stands closer than its collision shape.
         // (what is built stands in folded panels of 5 m instead)
         const niche = (hasBuiltWall(theme) ? 0.95 * Math.abs(((sAcc / 9.6 + side * 0.2) % 1 + 1) % 1 * 2 - 1) : 2.9 * wander(sAcc / 2.6, side * 5 + 130)) * lowK;
-        let latTop = 0.6, vLen = 0, pOff = 0, pHh = 0;
+        let latTop = 0.6, vLen = 0, pOff = 0, pHh = 0, most = Infinity; const lid = okW && H > 8 ? lids(td.paths.indexOf(path), idxs[k], s) : null; // (`most`: rock keeps below a road that runs over it)
         const face = okW && (path.id === 0 || path.alt === 'gorge') && H > 14 ? new Float32Array(K * 2) : null; if (face) { const both = wallFaces.get(s) ?? [undefined, undefined]; both[side > 0 ? 1 : 0] = face; wallFaces.set(s, both); }
         for (let j = 0; j < K; j++) {
           const f = j / (K - 1); const pf = f * (cliffProf.length - 1);
@@ -619,7 +621,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const ribPush = -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
           const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
           const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3); // (gone at the height a pod flies at)
-          wp.push(ex + s.rx * side * lat, ey - 1.15 + hh * H, ez + s.rz * side * lat); if (face) { face[j * 2] = lat; face[j * 2 + 1] = ey - 1.15 + hh * H; }
+          if (lid) most = Math.min(most, lid(ex + s.rx * side * lat, ez + s.rz * side * lat));
+          const wy = Math.min(ey - 1.15 + hh * H, most); wp.push(ex + s.rx * side * lat, wy, ez + s.rz * side * lat); if (face) { face[j * 2] = lat; face[j * 2 + 1] = wy; }
           vLen += Math.hypot((off - pOff) * (H / 25), (hh - pHh) * H); pOff = off; pHh = hh;
           wu.push(sAcc / 18, vLen / 18);
           latTop = lat;
@@ -631,7 +634,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // any more (a straight seam between the picture of the wall and the picture of the terrain): its outer half lies ON the drawn
         // terrain and thins out into it (`wallBlend`, alpha 1 → 0). A wall that stands free keeps its solid back.
         {
-          let back = 0, yB = ey - 1.15 + H, flat = false; const yTop = yB;
+          let back = 0, yB = Math.min(ey - 1.15 + H, most), flat = false; const yTop = yB;
           if (okW) {
             for (const c of [capW, capW * 0.6, capW * 0.3, 2.5]) if (field.edgeDist(ex + s.rx * side * (latTop + c), ez + s.rz * side * (latTop + c)) > 1.2) { back = c; break; }
             if (back > 0) {
@@ -1418,7 +1421,7 @@ function buildTunnel(
   const mk = (lit = false): Buf => (lit ? { pos: [], uv: [], ind: [], lit: [] } : { pos: [], uv: [], ind: [] });
   // (the buffers of the rock INSIDE the tube carry the baked lamp light `lit` – one value per vertex, see `litAt`)
   const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(); const winInd: number[] = [];
-  const mine = rock.mine, mineLamps: THREE.Matrix4[] = [];
+  const mine = rock.mine, mineLamps: THREE.Matrix4[] = []; let lids: ReturnType<typeof wallLid> | null = null;
   // (a mine only) is another piece of road within `margin` metres of a point? "Other" = another path – the branch tubes of a cavern
   // aside, they lie in the same rock – or this path more than 180 m further along. The spoil ridge must not lie on it.
   let roadNear: ((x: number, z: number, i: number, margin: number) => boolean) | null = null;
@@ -1515,7 +1518,7 @@ function buildTunnel(
       for (let k = w.length - 2; k >= 0; k--) w[k] = Math.min(w[k], w[k + 1] + 2);
       ridgeW.push(w);
     }
-    const holes = underP ? skylightsOf(td, path, ra, rb) : [], timber = timbered(td, path, ra), hood = holes.length ? 24 : 1; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
+    const holes = underP ? skylightsOf(td, path, ra, rb) : [], timber = timbered(td, path, ra), under = underP ? (lids ??= wallLid(td)) : null, crossed = !!under && Array.from({ length: Math.ceil((rb - ra) / 6) + 1 }, (_, c) => Math.min(rb, ra + c * 6)).some(i => under(td.paths.indexOf(path), i, S[i], HOOD_SIDE)), hood = holes.length || crossed ? 24 : 1 /* (a road above it: the hood gives way there, two points across would not) */; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + step)) {
@@ -1634,8 +1637,8 @@ function buildTunnel(
         if (pGlow >= 0) for (const a of [0, 2]) glowB.ind.push(pGlow + a, pGlow + a + 1, rg2 + a, pGlow + a + 1, rg2 + a + 1, rg2 + a); pGlow = rg2;
       } else if (underP) { // sleek protective rock/concrete hood over bridge-underpass tunnel (stays well below bridge soffit!)
         const dw = Wd + 1.2, fw = dw + 10 + D * 0.4, r = berm.pos.length / 3;
-        const yFL = bermFootUp(s, -fw), yFR = bermFootUp(s, fw);
-        put(berm, s, -fw, yFL, s.s / 18, 0); for (let c = 0; c <= hood; c++) put(berm, s, dw * (2 * c / hood - 1), D, s.s / 18, 1.2 + 1.2 * c / hood); put(berm, s, fw, yFR, s.s / 18, 3.6);
+        const cap = (lids ??= wallLid(td))(td.paths.indexOf(path), i, s, HOOD_SIDE), low = (lat: number, y: number) => underLid(cap, s, lat, y), yFL = low(-fw, bermFootUp(s, -fw)), yFR = low(fw, bermFootUp(s, fw));
+        put(berm, s, -fw, yFL, s.s / 18, 0); for (let c = 0; c <= hood; c++) { const lat = dw * (2 * c / hood - 1); put(berm, s, lat, low(lat, D), s.s / 18, 1.2 + 1.2 * c / hood); } put(berm, s, fw, yFR, s.s / 18, 3.6);
         if (pBerm >= 0) for (let c = 0; c < hood + 2; c++) { if (holes.length && c > 0 && c <= hood && openAt(holes, before, i, dw * ((2 * c - 1) / hood - 1))) continue; const a = pBerm + c, b = r + c; berm.ind.push(a, a + 1, b, a + 1, b + 1, b); }
         pBerm = r;
       }

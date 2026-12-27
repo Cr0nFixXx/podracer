@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2MB
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2MA ist abgenommen ([Bericht](docs/verlauf/2026-12-27-malastare-100.md)). 2MB: Zwischenstand aus beiden Render-Sandboxes gesichert, alle Orte gebaut. Offen: verzerrte Textur auf den Kappen der Druckkapseln, zu heller Dampf im Dunkeln, 10 ms mehr Bildzeit an der Hochtrasse, Bericht. Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA), Agent 2 hat keine.
+2MB ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-methan-derby.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2N (Weltsatz Mustafar). Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA), Agent 2 hat keine.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Die drei offenen Punkte von 2MB beheben, Bildproben mit `/root/bin/alle.sh` und Kosten mit `/root/bin/kosten2mb.sh` auf der GPU-Sandbox, Bericht, dann Pflichtprüfungen (`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox). Danach **2N (Mustafar)**.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2MB abhaken, dann **2N (Weltsatz Mustafar)** nach PLAN.PART2.md und PLAN.WORLDS.md. Muster: 2M (`refineryLand.ts`, `render/refineryGround.ts`).
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,9 @@ Die drei offenen Punkte von 2MB beheben, Bildproben mit `/root/bin/alle.sh` und 
 
 #### FILES
 
+- `src/game/wallLid.ts` (neu), `world.ts`: Hauben und Schluchtwände bleiben auf allen Strecken unter jeder höheren Straße (2MB).
+- `src/game/buildings/kit.ts`: Kappen von Drehkörpern mit flacher Textur und einer Normale am Pol (2MB).
+- `src/game/render/plumes.ts` (`inside`), `seep.ts`: Dampf unter Tage im Lampenlicht, Kondensat als Schleier (2MB).
 - `src/game/courses/derby.ts`, `render/seep.ts`, `dryTunnels.ts` (neu), `courses/index.ts`, `howler.ts`, `pipeworks.ts`, `world.ts`: Orte des Methan-Derbys: Gaskaverne, Hochtrasse zwischen Hauptleitungen, Klamm mit Kondensat, Pumpstollen, versunkene Siedlung, Druckkapseln. Kein Methan mehr im Pumpstollen (2MB).
 - `tools/ci/unit.ts`, `shaderlimits.ts`: Tests und Materialien zu 2MB.
 - `src/game/courses/pipeworks.ts`, `render/plumes.ts` (neu), `courses/index.ts`, `refineryLand.ts` (`sheets` öffentlich), `world.ts`: sieben Orte des Malastare-100-Sprints, Senken neben der Brücke, keine Schluchtwand in den Tunneln von Malastare, dunkler Fels im Stollen (2MA).
@@ -340,6 +343,9 @@ Die drei offenen Punkte von 2MB beheben, Bildproben mit `/root/bin/alle.sh` und 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27T18:32Z | 2MB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T18:30Z | 2MB | `THIS` | Bildproben methane, Tag, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. Hochtrasse 41 bis 42 ms, vorher 39 bis 41. [Bericht](docs/verlauf/2026-12-27-methan-derby.md) |
+| 2026-12-27T18:28Z | 2MB | Arbeitsbaum | Modultests „canyon walls“, „building kit: the cap“, „Methan-Derby“, „tunnel“, „Malastare“, „materials“, „start areas“ | PASS | Zuerst schlugen Haube (zwei Stützpunkte auf 70 m), Kuppelnormalen (16°) und Dreieckszahl an, alle an der Ursache behoben. |
 | 2026-12-27T16:09Z | 2MA | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 487 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-27T16:03Z | 2MA | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | Bildproben malastare, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen, Bildzeit an fünf Stellen wie vorher. [Bericht](docs/verlauf/2026-12-27-malastare-100.md) |
 | 2026-12-27T16:00Z | 2MA | Arbeitsbaum | ONLY="Malastare-100" npm run check:unit, shaderlimits | PASS | Drei Tests nach acht gefundenen Verstößen gegen den Fahrkorridor, Gelände 14 von 16 Texturen. |
@@ -582,7 +588,8 @@ Die drei offenen Punkte von 2MB beheben, Bildproben mit `/root/bin/alle.sh` und 
 
 ## COMMITS
 
-- **`THIS`:** 2MA: Quittung. 2MB: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`THIS`:** 2MB: Gaskaverne, Hochtrasse, Klamm, Pumpstollen, Siedlung, Druckkapseln. Kein Fels mehr über höheren Straßen, Kuppeln ohne Sternmuster.
+- **`d8ded6c79c1db033ef5d49ad8bb860796139bd2e`:** 2MA: Quittung. 2MB: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`:** 2M: Quittung. 2MA: Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke. Messlauf unabhängig vom Modellbau.
 - **`eebb3f130d08207192b6b4a80789e9dcfdb15b47`:** 2LB: Quittung. 2M: Raffinerieland, Industriepiste, öliger Fels, brennendes Gas im Gewitter.
 - **`7d4c1fbd17a975bd8510092b18d0a13c557d2b06`:** 2LB: Test des Mondstaubs misst an der Staubspur selbst.

@@ -80,8 +80,8 @@ export function resinSkin(kind: 'tar' | 'pale'): THREE.MeshStandardNodeMaterial 
     m.emissiveNode = vec3(0.7, 0.23, 0.022).mul(rim.mul(0.8).add(0.08)).mul(ripe).mul(veil.mul(0.8).add(0.3)).mul(0.24); return m;
   }
   // old wax is stained where water ran, fresh frost is white and rough
-  const ring = sin(at.x.mul(38).add(veil.mul(9)).add(at.y.mul(20))).mul(0.5).add(0.5), stain = smoothstep(0.46, 0.76, texture(mac, vec2(p.x.add(p.z).mul(0.71), p.y.mul(0.06).add(at.y))).r), frost = smoothstep(0.52, 0.72, fine.mul(0.55).add(veil.mul(0.45)).add(at.x.mul(0.08))), body = mix(vec3(0.36, 0.295, 0.16), vec3(0.6, 0.55, 0.39), veil.mul(0.75).add(ring.mul(0.25)));
-  m.colorNode = vec4(mix(mix(body, vec3(0.21, 0.145, 0.06), stain.mul(0.72)), vec3(0.7, 0.72, 0.68), frost.mul(0.7)), 1); m.roughnessNode = mix(veil.mul(0.18).add(0.3), float(0.82), frost);
+  const ring = sin(at.x.mul(38).add(veil.mul(9)).add(at.y.mul(20))).mul(0.5).add(0.5), stain = smoothstep(0.46, 0.76, texture(mac, vec2(p.x.add(p.z).mul(0.71), p.y.mul(0.06).add(at.y))).r), frost = smoothstep(0.3, 0.86, fine.mul(0.5).add(veil.mul(0.4)).add(at.x.mul(0.1))), body = mix(vec3(0.42, 0.375, 0.25), vec3(0.58, 0.55, 0.42), veil.mul(0.6).add(ring.mul(0.4)));
+  m.colorNode = vec4(mix(mix(body, vec3(0.25, 0.19, 0.095), stain.mul(0.5)), vec3(0.66, 0.68, 0.64), frost.mul(0.55)), 1); // (streaks along the strand, no patches: hard edges between frost and wax looked like the hide of a cow) m.roughnessNode = mix(veil.mul(0.18).add(0.3), float(0.82), frost);
   m.emissiveNode = vec3(0.62, 0.54, 0.32).mul(rim).mul(DAYLIGHT).mul(0.055); return m;
 }
 

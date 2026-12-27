@@ -115,3 +115,10 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Lampen in Tunneln** über `bakeLamps` und `lampLit`, nie als echte Lichtquelle: Jede Lampe mit Schatten kostet jedes beleuchtete Material eine Textur. Lichtflecken auf der Straße macht `poolSkin`.
 - **Wandprofil einer Schlucht** (`faceOf`) kommt in Welthöhen. Für Höhen über der Straße `overRoad(o.faceOf)` nehmen.
 - **Fahrkorridor:** Bauteile stehen neben der Straße oder mindestens 15 m darüber, im Tunnel höchstens 2,6 m unter dem Gewölbe. Steigung und Querneigung unter breiten Bauteilen mitrechnen. `clearOfRoads` in `unit.ts` prüft alle Fahrwege, auch die Nebenstrecken.
+
+## Fels unter und neben Straßen
+
+- **Straßen übereinander:** Was Fels zwischen zwei Straßen baut, fragt [wallLid.ts](../../src/game/wallLid.ts), wie hoch er dort stehen darf. Schluchtwände lehnen sich mit der Höhe bis 24 m zurück, Hauben über Unterführungen kippen mit der Neigung der Straße.
+- **Flüssigkeit neben Tunneln:** Ein See liegt flach bis zum Ufer. Verläuft ein Tunnel tiefer im Fels daneben, schneidet `dryTunnels.ts` ihn aus.
+- **Drehkörper im Baukasten:** `turn` legt die Textur auf Kappen flach auf. Für Lehm nicht, dort laufen die Ziegelreihen um die Kuppel.
+- **Dampf unter Tage:** `plumeSkin` mit `inside`, sonst leuchtet er im Tageslicht.

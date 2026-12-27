@@ -1,3 +1,5 @@
+import { Kit as BuildKit } from '../../src/game/buildings/kit';
+import { HOOD_SIDE, underLid, wallLid } from '../../src/game/wallLid';
 import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
 import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/courses/pipeworks';
 import { blisterGeometry, gasColour } from '../../src/game/render/seep';
@@ -7614,6 +7616,27 @@ test('ice: the cups of a cave tile without a seam and every slope is a unit vect
   for (let k = 0; k < n; k++) { seam = Math.max(seam, Math.abs(at(0, k, 3) - at(-1, k, 3)), Math.abs(at(k, 0, 3) - at(k, -1, 3))); inner = Math.max(inner, Math.abs(at(101, k, 3) - at(100, k, 3)), Math.abs(at(k, 101, 3) - at(k, 100, 3))); }
   ok(seam <= inner * 1.6 + 4, `step across the seam ${seam}, inside ${inner}`); ok(cupTexture() === t, 'made once');
   for (let k = 0; k < n * n; k += 97) { const x = data[k * 4] / 127.5 - 1, y = data[k * 4 + 1] / 127.5 - 1; ok(x * x + y * y < 1.02, `slope at ${k}`); }
+});
+
+test('canyon walls: no wall lies on a road that runs over it (the wall leans back up to 24 m, seen on the high road of the Methan-Derby)', () => {
+  const prof = [[0, 0], [0.22, 0.08], [1.35, 0.22], [0.85, 0.36], [1.9, 0.5], [3.1, 0.57], [2.55, 0.68], [4.8, 0.77], [7.4, 0.84], [10.4, 0.92], [15, 1]]; let cut = 0; const bad: string[] = [], seen = new Set<string>();
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), lids = wallLid(td); td.paths.forEach((p, k) => p.samples.forEach((s, i) => { if (i % 6 || s.gap || s.tun === 3) return; for (const side of [1, -1]) {
+      const H = side > 0 ? s.hR : s.hL; if (H <= 8 || (side > 0 ? s.rockR : s.rockL)) continue; const lid = lids(k, i, s); if (!lid) continue; let most = Infinity;
+      for (const [off, up] of prof) { const lat = s.hw + 0.6 + off * (H / 25), x = s.x + s.rx * side * lat, z = s.z + s.rz * side * lat, free = s.y + s.ramp - side * lat * s.bank - 1.15 + up * H; most = Math.min(most, lid(x, z)); const y = Math.min(free, most); if (y < free - 0.01) { cut++; seen.add(def.id); }
+        for (const [m, q] of td.paths.entries()) for (let j = 0; j < q.samples.length; j += 3) { const o = q.samples[j]; if (o.roof > 0 || o.gap || o.y + o.ramp < s.y + s.ramp + 8 || (m === k && Math.min(Math.abs(j - i), p.samples.length - Math.abs(j - i)) < 90)) continue; if ((o.x - x) ** 2 + (o.z - z) ** 2 < (o.hw + 1) ** 2 && y > o.y + o.ramp - Math.abs(o.bank) * o.hw - 1 && bad.length < 5) bad.push(`${def.id} ${k}/${i}: rock ${(y - o.y - o.ramp).toFixed(1)} m over road ${m}/${j}`); } }
+    } }));
+  }
+  // the hood over an underpass tilts with the road in it
+  for (const def of TRACKS) { const td = trackOf(def.id), lids = wallLid(td); let n = 0; td.paths.forEach((p, k) => p.samples.forEach((s, i) => { if (s.tun !== 4 || !(s.roof > 0) || i % 4) return; const cap = lids(k, i, s, HOOD_SIDE); if (!cap) return; n++; const dw = s.hw + 3.4 + 1.2, D = s.roof + 5, col = Array.from({ length: 25 }, (_, c) => { const lat = dw * (c / 12 - 1); return [lat, s.y + s.ramp - lat * s.bank + underLid(cap, s, lat, D)]; });
+    for (let c = 0; c < 24; c++) for (let f = 0; f < 1; f += 0.34) { const lat = col[c][0] + (col[c + 1][0] - col[c][0]) * f, y = col[c][1] + (col[c + 1][1] - col[c][1]) * f, x = s.x + s.rx * lat, z = s.z + s.rz * lat; for (const [m, q] of td.paths.entries()) for (let j = 0; j < q.samples.length; j += 3) { const o = q.samples[j]; if (o.roof > 0 || o.gap || o.y + o.ramp < s.y + s.ramp + 8 || (m === k && Math.min(Math.abs(j - i), p.samples.length - Math.abs(j - i)) < 90)) continue; if ((o.x - x) ** 2 + (o.z - z) ** 2 < o.hw ** 2 && y > o.y + o.ramp - Math.abs(o.bank) * o.hw - 0.3 && bad.length < 5) bad.push(`${def.id} ${k}/${i}: hood ${(y - o.y - o.ramp).toFixed(1)} m over road ${m}/${j}`); } } })); void n; }
+  eq(bad, [], 'walls on a road:'); ok(cut > 20 && seen.has('methane'), `only ${cut} places kept down (${[...seen].join(', ')})`);
+});
+test('building kit: the cap of a dome carries its picture flat over the pole, a rounded edge keeps its shape, mud keeps its courses', () => {
+  const dome = (m: { c: [number, number, number]; r: number; k: number }, up = false) => { const k = new BuildKit(1); k.use(m as never); if (up) k.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); k.turn([[0, 0], [0.4, 1.4], [1.4, 2], [5, 2], [6, 1.4], [6.4, 0]], 40, 0.3); k.at(0, 0, 40); k.turn([[0, 0.3], [0.4, 1.4], [1.4, 2], [5, 2]], 40, 0.3, { t0: 0.9, t1: 5.4 }); k.pop(); const g = k.build(), u = g.attributes.uv, p = g.attributes.position, idx = g.index!; let worst = 0, n = 0; for (let t = 0; t < idx.count; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const i = idx.getX(t + a), j = idx.getX(t + b), d = Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j), p.getZ(i) - p.getZ(j)), r = Math.hypot(...(up ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)])); if (d < 0.02 || r > 1) continue; n++; worst = Math.max(worst, Math.hypot(u.getX(i) - u.getX(j), u.getY(i) - u.getY(j)) / d); } return { worst, n, g }; };
+  const paint = { c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.6, k: 0 }, lying = dome(paint), stands = dome(paint, true), mud = dome({ ...paint, k: 6 });
+  ok(lying.n > 60 && lying.worst < 1.5, `picture on the cap runs ${lying.worst.toFixed(2)} times too fast`); ok(stands.worst < 1.5, `upright: ${stands.worst.toFixed(2)}`); ok(mud.worst > 2, 'mud was laid flat as well, its courses would run straight over the dome');
+  const N = lying.g.attributes.normal, P = lying.g.attributes.position; for (let i = 0; i < N.count; i++) { ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-3, `normal ${i} has no length`); for (let j = Math.max(0, i - 90); j < i; j++) if (Math.hypot(P.getX(i) - P.getX(j), P.getY(i) - P.getY(j), P.getZ(i) - P.getZ(j)) < 1e-6) ok(N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j) > 0.96, `crease of ${Math.acos(Math.min(1, N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j))) * 57.3 | 0} degrees where cap and barrel meet`); }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Methan-Derby: Orte der Strecke](2026-12-27-methan-derby.md) | Sechs Orte, freie Hochtrasse, Kuppeln ohne Sternmuster, sieben Tests, Bildzeit |
 | 27.12. | [Malastare-100-Sprint: Orte der Strecke](2026-12-27-malastare-100.md) | Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke, vier Modultests |
 | 27.12. | [Malastare: Weltsatz](2026-12-27-malastare.md) | Raffinerieland mit 84 Anlagen, neue Piste, Gewitter mit brennendem Gas, zwei Modultests |
 | 27.12. | [Heulerschlucht-Sprint: Orte der Strecke](2026-12-27-heulerschlucht.md) | Felszähne mit Windton, Seilbahn, Kristallmine, Pass über den Wolken, vier Modultests |

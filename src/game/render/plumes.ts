@@ -34,7 +34,7 @@ export function spoutGeometry(list: Spout[]): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(home, 3)); g.setAttribute('aWay', new THREE.BufferAttribute(way, 3)); g.setAttribute('aPuff', new THREE.BufferAttribute(puff, 4)); g.setAttribute('aBeat', new THREE.BufferAttribute(beat, 4)); g.setAttribute('aThick', new THREE.BufferAttribute(dense, 1)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(idx);
   g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); return g;
 }
-export interface PlumeLook { /** colour in daylight */ tint: [number, number, number]; /** what lamps and fires add near its root, linear */ glow?: [number, number, number]; /** how fast that light is lost on the way up (2.2 = slowly, smoke 9) */ root?: number; /** m the wind carries it off over its life */ drift?: number; /** fire instead of vapour */ fire?: boolean }
+export interface PlumeLook { /** colour in daylight */ tint: [number, number, number]; /** what lamps and fires add near its root, linear */ glow?: [number, number, number]; /** how fast that light is lost on the way up (2.2 = slowly, smoke 9) */ root?: number; /** m the wind carries it off over its life */ drift?: number; /** fire instead of vapour */ fire?: boolean; /** underground: this much light instead of the day outside (white steam glared in the dark pump room) */ inside?: number }
 export function plumeSkin(look: PlumeLook, name: string): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: !look.fire, ...(look.fire ? { blending: THREE.AdditiveBlending } : {}) }); m.name = name;
   const puff = attribute('aPuff', 'vec4'), beat = attribute('aBeat', 'vec4'), way = attribute('aWay', 'vec3'), home = attribute('position', 'vec3'), seed = puff.x, age = fract(time.mul(puff.y).add(seed)), slow = oneMinus(pow(oneMinus(age), 1.7)), wild = beat.w;
@@ -49,7 +49,7 @@ export function plumeSkin(look: PlumeLook, name: string): THREE.MeshBasicNodeMat
   const body = oneMinus(smoothstep(0.12, 0.98, r.add(n1.sub(0.5).mul(1.15)).add(n2.sub(0.5).mul(0.5)))), life = smoothstep(0, 0.07, vAge).mul(pow(oneMinus(vAge), 1.25)), near = smoothstep(1.2, 9, vDepth);
   const alpha = clamp(body.mul(life).mul(vThick).mul(vBlow).mul(near), 0, 0.92);
   if (look.fire) { const heat = body.mul(oneMinus(vAge)); m.colorNode = vec4(mix(mix(vec3(0.7, 0.06, 0.005), vec3(1, 0.3, 0.03), smoothstep(0.1, 0.5, heat)), vec3(1, 0.72, 0.28), smoothstep(0.5, 0.95, heat)).mul(alpha).mul(2.7), 1); return m; }
-  const day = DAYLIGHT.mul(DAYLIGHT.mul(0.62).add(0.38)).add(0.008), shade = mix(float(0.62), float(1.08), n1.mul(0.6).add(c.y.mul(0.2)).add(0.3)); // (lit from above)
+  const day = look.inside ? float(look.inside) : DAYLIGHT.mul(DAYLIGHT.mul(0.62).add(0.38)).add(0.008), shade = mix(float(0.62), float(1.08), n1.mul(0.6).add(c.y.mul(0.2)).add(0.3)); // (lit from above)
   m.colorNode = vec4(vec3(...look.tint).mul(day).mul(shade).add(vec3(...(look.glow ?? [0, 0, 0])).mul(pow(oneMinus(vAge), look.root ?? 2.2)).mul(n2.mul(0.7).add(0.5))), alpha); return m;
 }
 

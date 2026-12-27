@@ -99,7 +99,7 @@ export class Kit {
   }
 
   /** Parametrisches Gitter; Normale = dU x dV (flip kehrt um). */
-  grid(nu: number, nv: number, f: (u: number, v: number, o: GP, i: number, j: number) => void, o: { wrap?: boolean; flip?: boolean } = {}) {
+  grid(nu: number, nv: number, f: (u: number, v: number, o: GP, i: number, j: number) => void, o: { wrap?: boolean; flip?: boolean; /** rows that are there twice (this one and the next): the normal looks past them */ twin?: Set<number> } = {}) {
     const W = nu + 1, H = nv + 1, n = W * H, p = new Float32Array(n * 3), x = new Float32Array(n * 5), g = this.g;
     for (let j = 0, k = 0; j < H; j++) for (let i = 0; i < W; i++, k++) {
       g.e = this.edge; g.c = this.cav; g.h = this.heat;
@@ -109,13 +109,13 @@ export class Kit {
     }
     this.grow(n, nu * nv * 6);
     const base = this.nv, sg = o.flip ? -1 : 1;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    for (let j = 0; j < H; j++) { let tip = 0; for (let i = 0; i < W; i++) {
       const il = i > 0 ? i - 1 : o.wrap ? nu - 1 : 0, ir = i < nu ? i + 1 : o.wrap ? 1 : nu;
-      const ju = j > 0 ? j - 1 : 0, jd = j < nv ? j + 1 : nv;
+      const ju = Math.max(0, o.twin?.has(j - 1) ? j - 2 : j - 1), jd = Math.min(nv, o.twin?.has(j) ? j + 2 : j + 1);
       let a = (j * W + ir) * 3, b = (j * W + il) * 3;
       let ux = p[a] - p[b], uy = p[a + 1] - p[b + 1], uz = p[a + 2] - p[b + 2];
       if (ux * ux + uy * uy + uz * uz < 1e-12) {
-        const jj = j === 0 ? 1 : j - 1;
+        const jj = j === 0 ? 1 : j - 1; tip++;
         a = (jj * W + ir) * 3; b = (jj * W + il) * 3;
         ux = p[a] - p[b]; uy = p[a + 1] - p[b + 1]; uz = p[a + 2] - p[b + 2];
       }
@@ -125,7 +125,10 @@ export class Kit {
       this.put(p[k * 3], p[k * 3 + 1], p[k * 3 + 2], (uy * vz - uz * vy) * sg, (uz * vx - ux * vz) * sg, (ux * vy - uy * vx) * sg,
         x[k * 5], x[k * 5 + 1], x[k * 5 + 2], x[k * 5 + 3], x[k * 5 + 4]);
     }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      // (a row that is one point, the tip of a dome: one normal for all of it, otherwise the light drew a star there)
+      if (tip === W && o.wrap) { let nx = 0, ny = 0, nz = 0; for (let i = this.nv - W; i < this.nv; i++) { nx += this.N[i * 3]; ny += this.N[i * 3 + 1]; nz += this.N[i * 3 + 2]; } const l = Math.hypot(nx, ny, nz); if (l > 1e-6) for (let i = this.nv - W; i < this.nv; i++) { this.N[i * 3] = nx / l; this.N[i * 3 + 1] = ny / l; this.N[i * 3 + 2] = nz / l; } }
+    }
+    for (let j = 0; j < nv; j++) if (!o.twin?.has(j)) for (let i = 0; i < nu; i++) {
       const a = base + j * W + i, b = a + 1, d = a + W, c = d + 1;
       if (o.flip) { this.tri(a, c, b); this.tri(a, d, c); } else { this.tri(a, b, c); this.tri(a, c, d); }
     }
@@ -148,13 +151,21 @@ export class Kit {
     pr.forEach((q, i) => { rm = Math.max(rm, q.r); if (i) len.push(len[i - 1] + Math.hypot(q.a - pr[i - 1].a, q.r - pr[i - 1].r)); });
     const n = this.seg(nu, 8), t0 = o.t0 ?? 0, t1 = o.t1 ?? TAU, full = Math.abs(t1 - t0 - TAU) < 1e-4;
     const s0 = (rm * 37.7 + pr[0].a * 3.1) % 1;
-    return this.grid(n, pr.length - 1, (u, _v, g, _i, j) => {
-      const th = t0 + (t1 - t0) * u, q = pr[j], r = o.mod ? o.mod(th, q.a, q.r) : q.r;
+    // A cap that closes at the axis gets its picture laid flat over the pole. Wound round the axis it ran together there like a star (the domes of tanks
+    // and capsules, 2026-12-27). Upright domes only near the top: further down the streaks of rain have to run downhill. Not on mud (courses of brick). A cap may be cut open (`t0`, `t1`) or have a small hole.
+    const pole = !o.mod && (this.mat.k === KIND.paint || this.mat.k === KIND.metal || this.mat.k === KIND.cast), steep = Math.abs(this.m.elements[9]) > 0.7 * Math.hypot(this.m.elements[8], this.m.elements[9], this.m.elements[10]) ? 1.12 : 1.6;
+    const capOf = (at: (k: number) => number, far: (k: number) => number): number => { const r0 = pr[at(0)].r; if (!pole || r0 > 0.2 * rm) return -1; let k = 0; while (k + 1 < pr.length && pr[at(k + 1)].r > pr[at(k)].r - 1e-6 && r0 + far(k + 1) <= steep * Math.max(pr[at(k + 1)].r, 1e-6)) k++; return k > 0 && pr[at(k)].r > 0.15 * rm ? at(k) : -1; };
+    const L = len[len.length - 1], z = pr.length - 1, a = capOf(k => k, k => len[k]); let b = capOf(k => z - k, k => L - len[z - k]); if (a >= 0 && b >= 0 && b <= a) b = a < z ? a + 1 : -1;
+    // (each cap ends on a ring that is there twice, once with each picture)
+    const rows: { j: number; cap: number }[] = []; pr.forEach((_, j) => { if (b === j && b > 0) rows.push({ j, cap: 0 }); rows.push({ j, cap: a >= 0 && j <= a ? 1 : b >= 0 && j >= b ? 2 : 0 }); if (a === j && a < z) rows.push({ j, cap: 0 }); });
+    const twin = new Set<number>(); rows.forEach((w, k) => { if (k && rows[k - 1].j === w.j) twin.add(k - 1); });
+    return this.grid(n, rows.length - 1, (u, _v, g, _i, k) => {
+      const { j, cap } = rows[k], th = t0 + (t1 - t0) * u, q = pr[j], r = o.mod ? o.mod(th, q.a, q.r) : q.r;
       g.x = Math.cos(th) * r; g.y = Math.sin(th) * r; g.z = -q.a;
-      g.s = s0 + th * rm; g.t = len[j];
+      if (cap) { const d = cap === 1 ? pr[0].r + len[j] : pr[z].r + L - len[j]; g.s = s0 + Math.cos(th) * d; g.t = Math.sin(th) * d + cap * 3.7; } else { g.s = s0 + th * rm; g.t = len[j]; }
       g.e = Math.max(this.edge, q.e ?? 0); g.c = Math.max(this.cav, q.c ?? 0);
       if (o.heat) g.h = o.heat(q.a);
-    }, { wrap: full, flip: true });
+    }, { wrap: full, flip: true, twin });
   }
   /** Drehkörper mit automatisch verrundeten Profilkanten. */
   turn(pts: P2[], nu = 64, r = 0.004, o: Parameters<Kit["lathe"]>[2] & { n?: number } = {}) {
