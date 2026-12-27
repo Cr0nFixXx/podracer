@@ -113,8 +113,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 #### Neue Anweisungen vom User
-Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu. Übernehme dabei das grobe Grunddesign, aber designe sie im Stiel wie du sonst außerhalb dieses projektes auch arbeiten würdest bzw auch gearbeitet hast, siehe dein "FL-01 Firnläufer". Smoother, detailierter durchdachter.
-gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods wie oben beschrieben. Falls nötig wiederhole auch bereits erledigte punkte.
+Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu.
+Übernehme dabei das grobe Grunddesign, aber designe sie im Stiel wie du sonst außerhalb dieses projektes auch arbeiten würdest bzw auch gearbeitet hast, siehe dein "FL-01 Firnläufer". Smoother, detailierter durchdachter. Also kein Remaster, sonder quasi ein Remake.
+gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods so wie oben beschrieben. Falls nötig wiederhole auch bereits erledigte Punkte/Schritte.
 
 #### Neue Anweisung von Agent E9
 
