@@ -537,6 +537,9 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
   const spread = bankSpacing[def.id] ?? 0.329;
   for (const em of L.engines) em.x += Math.sign(em.x)*spread;
+  // what is described next to the engines moves out with them (the extras are shifted when they are added)
+  for (const s of L.struts ?? []) { s.from = [s.from[0] + spread, s.from[1], s.from[2]]; s.to = [s.to[0] + spread, s.to[1], s.to[2]]; }
+  for (const q of L.valves ?? []) q.at = [q.at[0] + spread, q.at[1], q.at[2]];
   const exhaustLocal: THREE.Vector3[] = [];
   let frontZ = -Infinity, topY = 0, sumY = 0;
   for (const em of L.engines) {

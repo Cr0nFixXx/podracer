@@ -25,7 +25,7 @@ export interface Gills { combs: number; half: number; ram: number; foot: number;
 /** `pairs` = scales on each side of the middle one · `step` = width of a scale (rad) · `at` = middle of the fan on each engine of a bank, from the top outwards · `gain` = how far its middle scale opens */
 export interface Fan { pairs: number; step: number; at: number[]; gain: number[] }
 /** `at` = the blades round the engine, from the top outwards · `half` = half the width of a tray (rad) · `gain` = how far each one opens */
-export interface Wings { at: number[]; half: number; gain: number[] }
+export interface Wings { at: number[]; half: number; gain: number[]; /** outline: a swept blade (default) or the wing of an insect, widest near its tip */ form?: 'blade' | 'wasp' }
 export const paintOf = (ring: SegmentRing) => ring.paint ?? [3, 0];
 /** joint between two panels (metres) */
 export const JOINT = 0.004;
@@ -43,6 +43,9 @@ export const QUADRA_RING: SegmentRing = { n: 8, moving: [1, 2, 3], skin: [[0.607
 
 /** Hollo Needle: four blades in the tapering bow, open they stand in an X. The radii follow the needle outline of the engine. */
 export const NEEDLE_RING: SegmentRing = { n: 4, moving: [], skin: [[0.5327, 2.12], [0.519, 2.5], [0.5039, 2.9], [0.4873, 3.32]], z0: 2.15, z1: 3.29, floor: 0.38, vent: [0.5, 2.7], lean: true, paint: [3, 0], thick: 0.03, wings: { at: [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4], half: 0.32, gain: [1.2, 1.12, 1.2, 1.12] } };
+
+/** Tyr Vespa: four short, broad wings before the last band, above and below the big blade wing. */
+export const WASP_RING: SegmentRing = { n: 4, moving: [], skin: [[0.8075, 1.46], [0.8075, 1.8], [0.8075, 2.15], [0.8075, 2.5]], z0: 1.49, z1: 2.47, floor: 0.68, vent: [0.79, 2], lean: true, paint: [3, 0], thick: 0.026, wings: { at: [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4], half: 0.27, gain: [1.16, 1.06, 1.16, 1.06], form: 'wasp' } };
 
 /** Tenroc 6-Fach: a fan on each of its engines, turned away from the other two of the bank: the inner one down, the outer one outwards, the upper one up and out. */
 export const GASVARO_RING: SegmentRing = { n: 15, moving: [], skin: [[0.8, 1.5], [0.8, 1.8], [0.8, 2.2], [0.8, 2.5]], z0: 1.505, z1: 2.495, floor: 0.6, vent: [0.79, 2], lean: true, paint: [3, 0], thick: 0.024, fan: { pairs: 2, step: Math.PI / 7.5, at: [Math.PI, 1.68, 0.7], gain: [0.72, 0.98, 0.98] } };

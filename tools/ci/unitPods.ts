@@ -33,6 +33,7 @@ import { buildTrack } from '../../src/game/trackBuilder';
 import { TRACKS } from '../../src/game/data';
 import { damageModel } from '../../src/game/podDamage';
 import { Ride } from '../../src/game/podRide';
+import { facetShells } from '../../src/game/podWings';
 import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
@@ -658,6 +659,12 @@ export function podTests({ test, ok, eq }: Bench) {
         const gap = Math.hypot(a.e.x - b.e.x, a.e.y + u * L.ride![a.i] - b.e.y - v * L.ride![b.i]) - a.e.spec.R - b.e.spec.R; ok(gap > 0.06, `engines ${a.i} and ${b.i}: ${(gap * 100).toFixed(1)} cm apart at worst`);
       } }
   });
+  test('Federung: both ends of every strut stand on an arm just outside the engine they belong to, the steam leaves at the valve', () => {
+    const p = PODS.find(q => q.id === 'gasvaro')!, a = assembleHero(p, 28, headOf(p)), L = a.layout, gap = (q: number[], i: number) => Math.hypot(q[0] - L.engines[i].x, q[1] - L.engines[i].y) - L.engines[i].spec.R;
+    ok(L.struts!.length === 4, 'four struts on a side'); for (const s of L.struts!) for (const [q, i] of [[s.from, s.a], [s.to, s.b]] as const) ok(gap(q, i) > 0.05 && gap(q, i) < 0.25, `a strut ends ${(gap(q, i) * 100).toFixed(0)} cm outside engine ${i}`);
+    const b = a.banks[1], copper = b.buckets.get('copper')!.attributes.position, v = new THREE.Vector3(), at = new THREE.Vector3(...L.valves![0].at); let near = 9; for (let i = 0; i < copper.count; i++) near = Math.min(near, v.fromBufferAttribute(copper, i).add(b.pivot).distanceTo(at)); ok(near < 0.09, `the steam leaves ${(near * 100).toFixed(0)} cm beside the valve`);
+    a.owned.forEach(g => g.dispose());
+  });
   test('Federung: a bank that jumps leaves its engines behind, each swings back on its own, a dead one hangs on its stop', () => {
     const L = podLayout(PODS.find(q => q.id === 'gasvaro')!), run = (fps: number, dead = -1) => {
       const jump = new Ride(L), calm = new Ride(L), out: number[][] = []; jump.out = L.engines.map((_, i) => i === dead);
@@ -703,6 +710,16 @@ export function podTests({ test, ok, eq }: Bench) {
     }
     const steel = assembleHero(PODS.find(p => p.id === 'mavik')!, 28, headOf(PODS.find(p => p.id === 'mavik')!)), g = steel.banks[1].buckets.get('steel')!, m = g.morphAttributes.position?.[g.userData.stroke as number]; let bend = 0; const at = g.attributes.position; if (m) for (let i = 0; i < m.count; i++) if (Math.abs(at.getZ(i) - 1.6) < 0.26 && Math.hypot(at.getX(i), at.getY(i)) > 0.7) bend = Math.max(bend, Math.hypot(m.getX(i), m.getY(i)));
     ok(bend > 0.04 && bend < 0.08, `the canards bend ${(bend * 100).toFixed(1)} cm at full pressure`); steel.owned.forEach(x => x.dispose());
+  });
+  test('Schalen und Surren: the shells of the Vespa have flat facets and overlap, its open flaps tremble, shut ones lie still', () => {
+    const z0 = -2.2, z1 = 0.36, list = facetShells(z0, z1, 0.8, 4, 12), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(); eq(list.length, 8, 'four shells with a lip each:'); const reach: [number, number][] = [];
+    for (const { g, lip } of list) {
+      const p = g.attributes.position, nor = g.attributes.normal; let lo = 9, hi = -9;
+      for (let i = 0; i < p.count; i += 3) { for (let k = 0; k < 3; k++) { v[k].fromBufferAttribute(p, i + k); lo = Math.min(lo, v[k].z); hi = Math.max(hi, v[k].z); } n.subVectors(v[1], v[0]).cross(e.subVectors(v[2], v[0])).normalize(); for (let k = 0; k < 3; k++) if (Math.abs(n.dot(e.fromBufferAttribute(nor, i + k)) - 1) > 1e-3) ok(false, 'a facet is shaded round'); if (n.x * v[0].x + n.y * v[0].y < -0.05) ok(false, 'a facet faces inwards'); }
+      if (!lip) reach.push([lo, hi]); eq(g.attributes.aLiv.getZ(0), lip ? 3 : 1, 'livery mode:'); g.dispose();
+    }
+    for (let i = 1; i < reach.length; i++) ok(reach[i][1] > reach[i - 1][0] - 0.12, 'a gap between two shells');
+    eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

@@ -68,6 +68,8 @@ function bankFrames(engines: THREE.Object3D[], pivots: THREE.Vector3[], pose: St
   return { apply, left: matrices[0], right: matrices[1] ?? matrices[0] };
 }
 
+/** Flaps of the Tyr Vespa tremble while they stand open (`PodLayout.hum`), every one in its own beat. */
+const buzz = (L: PodLayout, t: number, i: number) => (L.hum ? L.hum * Math.sin(t * 131 + i * 2.1) * (0.65 + 0.35 * Math.sin(t * 17 + i)) : 0);
 /** Engines that float on their own (podRide.ts): merged parts through their morph targets, separate meshes (`userData.rides` = engine) as a whole. */
 function floatingEngines(root: THREE.Object3D, ride: Ride) {
   const morphs: { values: number[]; engines: number[] }[] = [], movers: { obj: THREE.Object3D; rest: number; engine: number }[] = [];
@@ -408,7 +410,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         if (nearGrp.visible) { battle(t, dtR, dmgL * 100, dmgR * 100, driver); animate(t, throttle, boost, airbrake, driver, wake.cheer); }
         if (midGrp.visible) animateMid?.(t, throttle, boost, airbrake, driver, wake.cheer);
         for (const { m, where } of sootMeshes) {
-          if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side);
+          if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side) * (1 + buzz(A.layout, t, where));
         }
         floatStack?.(t, left + sp.liftL, right + sp.liftR); if (nearGrp.visible) A.moveCables(frames.left, frames.right, t); if (midGrp.visible) M?.moveCables(frames.left, frames.right, t)
       }
@@ -725,7 +727,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     }
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;
-      const ang = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.14 + 0.11 * Math.sin(t * 39 + i * 2.1)) * df : 0));
+      const ang = flp.sign * (servos.angle(flp.side) * flp.gain * (1 + buzz(A.layout, t, i)) + (df > 0 ? (0.14 + 0.11 * Math.sin(t * 39 + i * 2.1)) * df : 0));
       qFlap.setFromAxisAngle(flp.axis, ang);
       if (df > 0.25) {
         qDroop.setFromAxisAngle(zAxis, flp.sign * (df - 0.25) * 0.22);

@@ -133,6 +133,8 @@ Einen Ring an einem weiteren Racer:
 
 **Schwenkflügel (27.12.2026, Hollo Needle):** Klingen in Schalen statt Feldern rundum ([podWings.ts](../../src/game/podWings.ts)). Im Segmentring `wings: { at, half, gain }` ergänzen (Muster `NEEDLE_RING`), `moving` bleibt leer. `skin` muss der Rumpfkontur folgen, `floor` rund 10 cm darunter liegen. Zuerst den Test `Schwenkflügel:` laufen lassen, er nennt den kleinsten Abstand zu festen Teilen.
 
+`wings.form: 'wasp'` macht aus der Klinge einen Insektenflügel (Muster `WASP_RING`). `hum` im Layout lässt offene Klappen zittern.
+
 **Teile, die mit dem Bremsdruck federn:** Stahl, Kupfer oder Dunkel mit `aLiv` = (dx, dy, 9) je Eckpunkt. `podMechanics.ts` macht daraus ein Morph-Ziel, Beispiel `springCanard`.
 
 **Spulen und Gelenke (27.12.2026, Quadra Lumber):** [podCoils.ts](../../src/game/podCoils.ts) liefert `winding` (Wicklung um eine Achse), `coilRing` (Schalenring mit Lenkern) und `jointArm` (Ausleger mit Ellbogen). Für einen Gegner `winding` mit einem Schlüssel aufrufen, den sein Cockpit schon hat, sonst kommt ein Zeichenaufruf dazu. Bei vier und mehr Triebwerken im Segmentring `lean: 2` setzen.

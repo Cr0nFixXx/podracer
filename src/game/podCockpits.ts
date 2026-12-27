@@ -413,7 +413,9 @@ const rattis: Design = (k) => {
   pb.add('hull', loft(body.map(s => ({ ...s, n: 2.3 })), bSeg, 2));
   // wasp stripes: thin bands of the secondary colour hugging the abdomen
   const bodyAt = (z: number): Section => { let i = 0; while (i < body.length - 2 && body[i + 1].z < z) i++; const a = body[i], b = body[i + 1], t = (z - a.z) / (b.z - a.z), m = (p: number, q: number) => (p + (q - p) * t) * 1.045; return { z, w: m(a.w, b.w), hT: m(a.hT, b.hT), hB: m(a.hB, b.hB), n: 2.3 }; };
-  for (const z of [-0.36, -0.29, -0.22, -0.15]) pb.add('hull', loft([bodyAt(z * len), bodyAt((z + 0.035) * len)], bSeg, 3, [false, false]));
+  // (plan 3MF) four faceted shells slide out from under each other, first and second colour in turn
+  const wider = (q: Section, k2: number): Section => ({ ...q, w: q.w * k2, hT: q.hT * k2, hB: q.hB * k2 });
+  [-0.41, -0.32, -0.23, -0.14].forEach((z, i) => { const g = loft([wider(bodyAt(z * len), 1.1), wider(bodyAt((z + 0.02) * len), 1.09), bodyAt((z + 0.1) * len)], 10, i % 2 ? 2 : 3, [false, false]).toNonIndexed(); g.computeVertexNormals(); pb.add('hull', g); });
   // open tube frame + saddle
   const hip = V(0, 0.3 * hw + 0.02, -0.02 * len);
   for (const sd of [-1, 1]) {

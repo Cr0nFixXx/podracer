@@ -9,7 +9,7 @@ import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
 import { combs, rivalCombs } from './podGills';
 import { fanCowl, middleScale, pairsOf, rivalScales, scalePin, sideScales } from './podFans';
-import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, NEEDLE_RING, QUADRA_RING } from './podRings';
+import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, NEEDLE_RING, QUADRA_RING, WASP_RING } from './podRings';
 import { wingBlade, wingPin } from './podWings';
 
 export type ScoopShape =
@@ -258,15 +258,8 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       flare: [0.84, 0.96, 0.76], inset: 0.18, tipCurl: -0.06, winglets: true, compact: true,
     }),
   },
-  // 10. Rattis Tyr — ASYMMETRIC WASP-MANDIBLE `fang` BLADES (2 forward flush + 1 aft dorsal counter-brake).
-  rattis: {
-    shape: 'fang', dir: 1, thick: 0.044, stripe: 0.22, trim: 'tip', hwStyle: 'organic', rams: 'single',
-    mounts: [
-      { alpha: D(56),  r: 0.875, z: 0.96, w: 0.62, chord: 2.08, dir:  1, flare: 0.98, accent: true,  inset: 0.14, skew:  0.30, compact: true },
-      { alpha: D(126), r: 0.875, z: 0.96, w: 0.58, chord: 1.98, dir:  1, flare: 0.88, accent: false, inset: 0.14, skew: -0.30, compact: true },
-      { alpha: D(-34), r: 0.865, z: 1.56, w: 0.50, chord: 1.72, dir: -1, flare: 0.80, accent: false, inset: 0.13, skew: -0.20, compact: true },
-    ],
-  },
+  // 10. Tyr Vespa — Schwenkflügel in the outline of insect wings, two above and two below the blade wing.
+  rattis: wingsFrom(WASP_RING),
   // 11. Tenroc 6-Fach — Schuppenfächer: five scales on every engine, turned to where it has room.
   gasvaro: fanFrom(GASVARO_RING),
   // 12. Quadra Lumber — Segmentring: three flush flaps on the outer flank of every engine (nothing reaches past the intakes any more).

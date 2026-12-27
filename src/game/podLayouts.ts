@@ -7,7 +7,7 @@ import { CAGE_ARC_STEP } from './podEngines';
 import { forgeLevel } from './forge';
 import { steelFin } from './podGills';
 import { STACK_TRAVEL } from './podRide';
-import { springCanard } from './podWings';
+import { feeler, springCanard } from './podWings';
 import { type PartBuilder, M4, cyl, extrude, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
@@ -39,6 +39,7 @@ export interface PodLayout {
   valves?: { at: [number, number, number]; out: [number, number, number] }[];
   /** Two matching pairs, ordered lower left/right then upper left/right: the storeys drift apart and together. */
   floatingStack?: boolean;
+  /** open flaps buzz like the wings of an insect: swing in rad */ hum?: number;
   /** Engines that move on their own inside their bank (podRide.ts): index into `engines` → how far at most, m, + up. Towards the middle of
    *  the pod only, the measured hull stays. Without `floatingStack` each one hangs on its own spring. */
   ride?: Record<number, number>;
@@ -200,15 +201,12 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   rattis: () => {
     const s = spec(6, 0.85, 'blade', 4, 14);
     return {
-      engines: pair(s, 1.7, 0, 2.5), cockpit: { hw: 0.78, len: 2.6, ...raised(-0.1, 0.85), z: -3.2, pilot: 0.92, /* the comb stands 0.3 m before the eye: enlarged past the near plane */ viewScale: 2.95 }, binders: MAIN, livery: 2,
+      engines: pair(s, 1.7, 0, 2.5), cockpit: { hw: 0.78, len: 2.6, ...raised(-0.1, 0.85), z: -3.2, pilot: 0.92, /* the comb stands 0.3 m before the eye: enlarged past the near plane */ viewScale: 2.95 }, binders: MAIN, livery: 2, hum: 0.035,
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
           // Session 20: twin feelers on every engine, landing skids underneath and a stripe band like the wasp body
           for (const a of SIDES) {
-            pb.brk('feeler' + LR(sd), () => { // Bruchteil
-              pb.add('dark', tube([V(sd * 1.7 + a * 0.2, 0.86, 4.6), V(sd * 1.7 + a * 0.42, 1.3, 5.3), V(sd * 1.7 + a * 0.56, 1.42, 6.1)], 0.018, hi ? 8 : 4, 4));
-              pb.add('glow', sphere(0.035, 6, 4), M4.t(sd * 1.7 + a * 0.56, 1.42, 6.1));
-            });
+            pb.brk('feeler' + LR(sd), () => feeler(pb, sd * 1.7, a, hi)); // Bruchteil
             pb.add('steel', tube([V(sd * 1.7 + a * 0.42, -0.86, 0.6), V(sd * 1.7 + a * 0.46, -1.0, 1.4), V(sd * 1.7 + a * 0.46, -1.0, 3.6), V(sd * 1.7 + a * 0.42, -0.86, 4.4)], 0.035, hi ? 10 : 5, 5));
           }
           if (hi) for (const z of [0.9, 1.4]) pb.add('hazard', torus(0.86, 0.035, 5, 20), M4.t(sd * 1.7, 0, z));

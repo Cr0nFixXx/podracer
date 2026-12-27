@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `fcd0d44` (Pflichtprüfung am 27.12. bestanden: 523 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `e4322b4` (Pflichtprüfung am 27.12. bestanden, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -47,7 +47,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3MB: Vrak Splitter-X*
    - [x] *3MC: Tenroc 6-Fach*
    - [x] *3MD: Quadra Lumber*
-   - [ ] *3ME: Hollo Needle*
+   - [x] *3ME: Hollo Needle*
    - [ ] *3MF: Tyr Vespa*
    - [ ] *3MG: Beerak Fireflare*
    - [ ] *3MH: Pagali Ironclad*
@@ -75,11 +75,12 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3ME
+**Step:** 3MF
 
 **Status:** `PENDING_CHECK`, Pflichtprüfung für THIS läuft
 
-- **3ME, Hollo Needle (Sitzung 9):** Schwenkflügel (`podWings.ts`, `NEEDLE_RING`), Druckkörper aus Titan, Canards auf Federn, Sonde mit Heizwicklung. [Bericht](docs/verlauf/teil3/2026-12-27-nadel.md)
+- **3MF, Tyr Vespa (Sitzung 9):** vier Schwenkflügel als Insektenflügel (`WASP_RING`), offen surren sie (`hum`), facettierte Schalen (`facetShells`), Fühler mit Sensorkopf (`feeler`). [Bericht](docs/verlauf/teil3/2026-12-27-vespa.md)
+- **3ME, abgenommen (`e4322b4`), Hollo Needle:** Schwenkflügel (`podWings.ts`, `NEEDLE_RING`), Druckkörper aus Titan, Canards auf Federn, Sonde mit Heizwicklung. [Bericht](docs/verlauf/teil3/2026-12-27-nadel.md)
 - **3MD, abgenommen (`fcd0d44`), Quadra Lumber:** Segmentring je Triebwerk (`QUADRA_RING`, acht Felder, drei öffnen), Spulenring aus acht Schalen mit Kupferwicklungen und Dreieckslenkern, Ausleger am Cockpit mit Ellbogen (`podCoils.ts`). [Bericht](docs/verlauf/teil3/2026-12-27-quadra.md)
 - **3MC, Einzelfederung (Sitzung 9):** neues Modul `podRide.ts`. Jedes der sechs Triebwerke schwingt an eigener Feder (bis 5,5 cm, nur zur Mitte hin), ein ausgefallenes hängt auf dem Anschlag. Vier Federbeine je Seite ersetzen die starren Bögen. `stackTargets` der Quadra Lumber ist darin aufgegangen, ihr Verhalten ist gleich.
 - **3MC, Tenroc:** Schuppenfächer (`podFans.ts`, `GASVARO_RING`): je Triebwerk fünf Schuppen in die Richtung, in der es Platz hat (innen nach unten, außen nach außen, oben nach oben außen). Die mittlere ist die lackierte Klappe, die anderen liegen im Mechanik-Mesh und öffnen nach außen hin weniger. Sechs statt zehn Klappen, zwei bis vier Meshes weniger.
@@ -105,7 +106,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für THIS abwarten (`/root/g.log` auf der CPU-Maschine), 3ME abhaken. Danach **3MF Tyr Vespa**: vier Schwenkflügel in Flügelform (`wings.form: 'wasp'`), facettierte Schalen, Fühler mit Sensoren, surrende Klingen.
+1. Pflichtprüfung für THIS abwarten (`/root/g.log` auf der CPU-Maschine), 3MF abhaken. Danach **3MG Beerak Fireflare**: Lamellenfeld im Radiator (neue Bauart, `slats` im Segmentring), Anlassfarben, pulsierende Kühlung.
 2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
@@ -117,6 +118,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- **Sitzung 9, 3MF:** `podWings.ts` (`wasp`, `facetShells`, `feeler`), `podRings.ts` (`WASP_RING`), `podFlaps.ts`, `podParts.ts` (Schalen), `podLayouts.ts` (Fühler, `hum`), `podModel.ts` (`buzz`), `podCockpits.ts` (Hinterleib), `podAssembly.ts` (`base()`: Federbeine und Ventile rücken mit), `podHulls.json` und `pods-baseline.json` (Vespa, Tenroc), Werksbilder `rattis.webp` und `gasvaro.webp`, `unitPods.ts` (zwei Tests).
 - **Sitzung 9, 3ME:** neu `podWings.ts`. `podRings.ts` (`Wings`, `NEEDLE_RING`), `podFans.ts` (`plateOf` mit freiem Umriss, `cowlArc`), `podFlaps.ts` (`wingsFrom`), `podParts.ts` (Druckkörper), `podLayouts.ts` (Canards), `podCockpits.ts` (Sonde), `podHulls.json` und `pods-baseline.json` (nur Nadel), Werksbild `mavik.webp`, `unitPods.ts` (ein Test), `unit.ts` (zwei Tests kennen Schwenkflügel).
 - **Sitzung 9, 3MD:** neu `podCoils.ts`. `podRings.ts` (`QUADRA_RING`, `lean: 2`), `podFlaps.ts`, `podParts.ts` (Spulenring, Kopplung, weniger Schrauben), `podCockpits.ts` (Ausleger), `podHulls.json` und `pods-baseline.json` (nur Quadra), Werksbilder `bomquad.webp` und `gasvaro.webp`, `unitPods.ts` (ein Test), `unit.ts` (zwei Klappentests kennen Ringe an mehreren Triebwerken).
 - **Sitzung 9, 3MC:** neu `podRide.ts` (Bewegung, Morph-Ziele, Federbeine). `podLayouts.ts` (`ride`, `struts`), `podAssembly.ts` (`Tagged.who`, `floatTargets`, `addStruts`), `podFlaps.ts` (`runs`), `podModel.ts` (`floatingEngines`), `podMechanics.ts`, `wreckage.ts`, `podParts.ts` (weniger Schrauben je kleinem Triebwerk), `tools/ci/pods.ts` (ein Racer einzeln neu messbar), `podHulls.json` und `pods-baseline.json` (nur Tenroc), `unitPods.ts` (zwei Tests), `unit.ts` (Import).
@@ -146,6 +148,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### COMPLETED STEPS
 
+- 3ME: `e4322b4`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3MD: `fcd0d44`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3MC: `06bf663`, alle fünf Pflichtprüfungen, Federbeine an Spieler und Gegner im Bild.
 - 3MA: `092e1cc`, alle fünf Pflichtprüfungen, Bildproben auf WebGPU und WebGL2, zwei Messläufe im selben Rennen.
@@ -157,7 +160,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 18:58 | 3ME | THIS | `bash tools/harness/gates.sh stand` (CPU-Maschine) | OFFEN | läuft |
+| 27.12. 19:14 | 3MF | THIS | `bash tools/harness/gates.sh stand` (CPU-Maschine) | OFFEN | läuft |
+| 27.12. 19:09 | 3MC | Arbeitsstand | Federbeine gegen die Lage der Triebwerke im fertigen Modell | FAIL | Die Montage rückt Triebwerke um `bankSpacing` nach außen (Tenroc 27 cm), Federbeine und Ventilaustritt blieben stehen. Behoben in `base()`, Test `Federung: both ends`, danach PASS |
+| 27.12. 19:06 | 3MF | Arbeitsstand | Rennen `boonta` 248 km/h, Luftbremse, Hitze 25, 60 und 97 %, Tag und Nacht; Schaden 45, 30, 15 %; `wrecks()`; Gegner nah; WebGL2 acht Ansichten | PASS | keine Meldung, 26 Wracks in Ordnung |
+| 27.12. 19:04 | 3MF | Arbeitsstand | Pod-Audit nach `HULL=write` und `UPDATE=write`, danach ohne Schalter; `Schwenkflügel`, `Schalen`, `servos`, `Anbauteile`, `Bruch`, `Fernstufe`, `Verform` | PASS | „Hoch“ 39.404, Ultra mit Anbauteilen 334.612 |
+| 27.12. 19:05 | 3ME | `e4322b4` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, alle Strecken, 334 s |
 | 27.12. 18:55 | 3ME | Arbeitsstand | Rennen `boonta` 229 km/h, Luftbremse, Hitze 25, 60 und 97 %, Tag und Nacht; Schaden 45, 30, 15 %; `wrecks()`; Gegner nah; WebGL2 acht Ansichten | PASS | keine Meldung, 26 Wracks in Ordnung |
 | 27.12. 18:52 | 3ME | Arbeitsstand | Pod-Audit nach `HULL=write` und `UPDATE=write`, danach ohne Schalter; `Schwenkflügel`, `Segmentring`, `servos`, `Treffermarken`, `Anbauteile`, `kit`, `Bruch`, `cockpit sight` | PASS | „Hoch“ 41.686 von 42.725, Ultra mit Anbauteilen 362.370. Erste Fassung FAIL: Canards 5 cm zu breit, zweite Tuning-Stufe öffnete nicht weiter |
 | 27.12. 18:50 | 3MD | `fcd0d44` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 523 Modultests, alle Strecken, 327 s |
@@ -270,6 +277,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## PROBLEMS/LIMITS
 
+- **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
 - Tests, die Mengen zufälliger Partikel vergleichen, immer mit `withDice` (`unitPods.ts`) schreiben. Ohne feste Folge fällt die Pflichtprüfung grundlos durch.
 - Der Testfilter `ONLY=Wrack` trifft keinen Test. Wracks prüft `wrecks()` in `pods.html`.
@@ -281,7 +289,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- THIS 3ME: Hollo Needle mit Schwenkflügeln, Druckkörper aus Titan, federnden Canards, Sonde mit Eisschutz. Quittung für 3MD (`fcd0d44`).
+- THIS 3MF: Tyr Vespa mit surrenden Schwenkflügeln, facettierten Schalen, Fühlern. 3MC: Federbeine und Ventildampf rücken mit den Triebwerken nach außen. Quittung für 3ME (`e4322b4`).
+- `e4322b4` 3ME: Hollo Needle mit Schwenkflügeln, Druckkörper aus Titan, federnden Canards, Sonde mit Eisschutz. Quittung für 3MD (`fcd0d44`).
 - `fcd0d44` 3MD: Quadra Lumber mit Segmentring, Spulenring, Auslegern mit Gelenken. Quittung für 3MC (`06bf663`).
 - `06bf663` 3MC: Triebwerke des Tenroc federn einzeln, Federbeine, Audit je Racer neu messbar.
 - `769318b` Quittung für 3MC (`e8cc0c6`).
