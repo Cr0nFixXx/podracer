@@ -215,12 +215,16 @@ class Pool {
       const vD = varying(normalize(sdir.add(vec2(1e-4, 0.0))));
 
       const q: N = uv().sub(0.5), r: N = length(q).mul(2.0);
-      const disc: N = pow(tslMax(oneMinus(r), 0.0), 1.7);
+      // (the disc is defined below, after the noise: its edge is ragged, see `disc`)
       // the billow: two octaves of the tiling noise, turned with the particle; the threshold climbs with age – it frays, then dissolves
       const qr: N = vec2(q.x.mul(vR.x).sub(q.y.mul(vR.y)), q.x.mul(vR.y).add(q.y.mul(vR.x)));
       const mt = macroTexture();
       const curl: N = texture(mt, qr.mul(0.42).add(vR.zw));
       const n1: N = curl.r;
+      // 2026-12-27 (Teil 3, Bitte an Teil 2): the round puffs behind the pods at night were ringed balls. The disc's edge now
+      // follows the noise, so a single cloud frays like the billow instead of standing as a sharp circle. Radius stays within the quad.
+      const edgeMod: N = clamp(float(0.84).add(n1.sub(0.5).mul(0.62)), 0.42, 1.0);
+      const disc: N = pow(tslMax(oneMinus(r.div(edgeMod)), 0.0), 1.7);
       const eddy = qr.mul(1.15).add(vR.wz).add(vK.y.mul(0.12));
       // The growing outer folds of a smoke plume turn at a different speed to its core.
       const folded = additive ? eddy : eddy.add(curl.gb.sub(0.5).mul(vK.y.mul(0.21).add(0.05)));

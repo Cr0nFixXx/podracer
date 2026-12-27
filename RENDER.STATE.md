@@ -92,3 +92,10 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Repo im Root mit `.git` von `754b30d`. Token aus der Git-Konfiguration entfernt.
 - Teil 3 wird von einem zweiten Agenten mit eigenen Zugangsdaten bearbeitet. Die Sandboxes werden nicht geteilt.
 - Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen SSH-Schlüssel bereit. Dann zuerst `/root/RENDER.STATE.md` auf dem Server prüfen, danach Einrichtung nach „Nächste Aktion“ oben.
+
+## Sitzung 24
+
+- Neue Sandbox-Namen wie vorgegeben. Anmeldeversuche ohne Passwortausgabe: `22811` mit `B4_`, `Claude_B4_`, `ClaudeB4_`, `b4_`, `Claude_b4_`, `claude_B4_` und der wörtlichen Vorgabe; `22822` mit der wörtlichen Vorgabe, `B4_` und `Claude_B4_`. Alle `Authentication failed` bzw. `AuthenticationException`.
+- Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt (kein Zugang).
+- Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Erst dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
+

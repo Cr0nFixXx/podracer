@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 23 (Wiederaufnahme nach Unterbrechung auf Branch-Stand `754b30d`. Render-Sandbox weiter BLOCKED, kein Anmeldeversuch. Vorherige Sitzung 22: Wiederaufnahme. Branch-Stand `77c593b` ins Root übernommen, kein Anmeldeversuch, Render-Sandbox weiter BLOCKED. Vorherige Sitzung 21: Wiederaufnahme nach Unterbrechung, Branch-Stand `3a7477c` übernommen, `.git` flach nachgeholt. Neue Render-Sandbox-Namen, ein Anmeldeversuch je Host, weiter BLOCKED. Teil 3 gehört dem zweiten Agenten.) Vorherige Sitzung 19: Auftrag des Nutzers: 2F-Sonderwunsch „keine Vegetation auf Tatooine und Mustafar“. Render-Sandbox erneut ohne Anmeldeversuch, siehe RENDER.STATE.md. Teil 3 läuft bei einem zweiten Agenten, nicht angefasst. Vorher Sitzung 18: Render-Sandbox auf 22811 und 22822 mit Vorgabe-Form erneut abgelehnt. 2A nicht begonnen, weil Teil 1 nicht abgenommen ist. Vorher Sitzung 17 (Wiederaufnahme, Branch-Stand `8be9bff` per shallow clone und `reset --hard` übernommen. Render-Sandbox weiter BLOCKED, siehe RENDER.STATE.md. Vorher Sitzung 16: Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 24 (Wiederaufnahme auf Branch-Stand `7836774`. Teil-2-Bitte aus `STATE.PART3.md` (Staub-Ränder bei Nacht) umgesetzt, Render-Sandbox weiter BLOCKED. Vorherige Sitzung 23: Wiederaufnahme nach Unterbrechung auf Branch-Stand `754b30d`. Render-Sandbox weiter BLOCKED, kein Anmeldeversuch. Vorherige Sitzung 22: Wiederaufnahme. Branch-Stand `77c593b` ins Root übernommen, kein Anmeldeversuch, Render-Sandbox weiter BLOCKED. Vorherige Sitzung 21: Wiederaufnahme nach Unterbrechung, Branch-Stand `3a7477c` übernommen, `.git` flach nachgeholt. Neue Render-Sandbox-Namen, ein Anmeldeversuch je Host, weiter BLOCKED. Teil 3 gehört dem zweiten Agenten.) Vorherige Sitzung 19: Auftrag des Nutzers: 2F-Sonderwunsch „keine Vegetation auf Tatooine und Mustafar“. Render-Sandbox erneut ohne Anmeldeversuch, siehe RENDER.STATE.md. Teil 3 läuft bei einem zweiten Agenten, nicht angefasst. Vorher Sitzung 18: Render-Sandbox auf 22811 und 22822 mit Vorgabe-Form erneut abgelehnt. 2A nicht begonnen, weil Teil 1 nicht abgenommen ist. Vorher Sitzung 17 (Wiederaufnahme, Branch-Stand `8be9bff` per shallow clone und `reset --hard` übernommen. Render-Sandbox weiter BLOCKED, siehe RENDER.STATE.md. Vorher Sitzung 16: Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -161,6 +161,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
+-6. Sitzung 24: Teil-2-Bitte aus `STATE.PART3.md` (Agent 1, Teil 3): Staubwolken hinter dem Pod bei Nacht waren runde Bällchen. Umgesetzt in `particles.ts`: Scheibenrand folgt dem Rauschen (`edgeMod`). Prüfungen grün auf `7836774` plus Änderung. Bildprobe offen: `boonta`, `tod=night`, Verfolger, 230 km/h, auf der GPU-Sandbox. Solange BLOCKED, keine Sichtaussage. Die Sandboxes `22811` und `22822` lehnen weiterhin ab, siehe `RENDER.STATE.md`, Sitzung 24.
 -5. Sitzung 23: Wiederaufnahme. Beide Render-Sandboxes (`22811`, `22822`) erreichbar, Anmeldung nicht geprüft, da keine neue Zugangsform vorliegt. Teil 3 wird von einem zweiten Agenten bearbeitet und ist hier nicht angefasst. Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit.
 -4. Sitzung 22: Ports 22811 und 22822 erreichbar. Kein Anmeldeversuch, weil alle Schreibweisen seit Sitzung 7 bis 21 abgelehnt wurden. Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Details in `RENDER.STATE.md`.
 -3. Sitzung 21: Anmeldung erneut mit der Vorgabe-Form abgelehnt (kein neuer Versuch, Details in `RENDER.STATE.md`). Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit.
@@ -176,6 +177,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 #### FILES
 
+- `src/game/particles.ts`: Scheibenrand der Staubpartikel folgt dem Rauschen (`edgeMod`, `disc`). Zweck: keine runden, scharf begrenzten Bällchen mehr hinter dem Pod (Teil-2-Bitte aus `STATE.PART3.md`). Nur im Pfad `fx.detail >= 1`.
 - `package.json`: `npm run build` setzt seine Speichergrenze selbst (1.100 MB).
 - `HANDOFF.md`, `PLAN.PART1.md`, `README.md`, `docs/`: Stand, Regeln, Quellen, Bericht der Schritte 1D bis 1N.
 - `src/game/render/skyPhotos.ts`, `terrain.ts`, `atmosphere.ts`, `Game.ts`: Fernkulisse steht im Dunst des Fotos statt in den Farben des gemalten Himmels (1G).
@@ -231,6 +233,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27 | Teil-2-Bitte Staub | `7836774` + Arbeitsstand | npm ci, npm run check, harness:build, build:web, check:net, build (Sitzung 24, Arbeitsstand = `7836774` + `particles.ts`) | PASS | Alle Exit 0. Erster `npm run build` vom System beendet (Exit 137, Speicher), zweiter Lauf nach Aufräumen von `dist/` und `build/` PASS, `dist/index.html` 34,8 MB. |
+| 2026-12-27 | Teil-2-Bitte Staub | `7836774` + Arbeitsstand | Sichtprobe `boonta`, `tod=night`, Verfolger, GPU | BLOCKED | Keine Render-Sandbox erreichbar, Anmeldung abgelehnt. Keine Grafikkarte lokal. |
 | 2026-12-26 | 2F-Sonderwunsch | `cf135b96763ef605ccf642ea8bfd7d8f97d33634` | npm run check (Arbeitsstand = Commit) | PASS | tsc, 408 Unit-Prüfungen inkl. neuer 2F-Prüfung, Pod-Audit, 17 Strecken, Relay HTTP 200. |
 | 2026-12-26 | 2F-Sonderwunsch | `cf135b96763ef605ccf642ea8bfd7d8f97d33634` | npm run build (Speicher-Abbruch 137 zweimal, dritter Lauf ohne Änderung) | PASS | Ohne Änderung Exit 0. Mit Änderung im dritten Lauf Exit 0, dist/index.html 34,8 MB. Ursache: Speicherausreißer des Systems, kein Fehler im Code. |
 | 2026-12-26 | 2F-Sonderwunsch | `cf135b96763ef605ccf642ea8bfd7d8f97d33634` | Sichtprobe Tatooine und Mustafar | BLOCKED | Render-Sandbox nicht erreichbar (siehe RENDER.STATE.md). Nicht in der Sandbox geprüft. |
@@ -304,6 +308,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## PROBLEMS/LIMITS
 
+- **Render-Sandboxes `22811` (CPU) und `22822` (GPU):** Anmeldung in Sitzung 24 mit mehreren Schreibweisen abgelehnt. Keine Einrichtung, `/root/RENDER.STATE.md` dort nicht angelegt. Nächste Aktion: exaktes Passwort oder Schlüssel vom Auftraggeber.
+- **Speicher:** `npm run build` wurde einmal vom System beendet (Exit 137). Der Wiederholungslauf ging durch. Bei Wiederholung zuerst `dist/` und `build/` löschen und keine weiteren Prozesse laufen lassen.
 - **Render-Sandboxes 22811 und 22822:** Vorgabe-Passwort seit Sitzung 7 bis 18 abgelehnt. In Sitzung 19 kein neuer Versuch. Nächste Aktion: Auftraggeber liefert das exakte Passwort oder einen Schlüssel.
 - **Build auf 2 GB RAM:** `npm run build` wurde zweimal vom System beendet (Exit 137). Dritter Lauf Exit 0, ohne Codeänderung dazwischen. Der Abbruch hängt vom Speicher ab. Bei Wiederholung zuerst andere Prozesse beenden.
 - **Externe Render-Sandbox:** SSH-Anmeldung auf `connect0.k-obs.com:22811` (root) abgelehnt, zweimal. Entsperren: das Passwort vom Auftraggeber bestätigen lassen. Zugangsdaten gehören nicht in Dateien. Stand: [RENDER.STATE.md](RENDER.STATE.md).
@@ -322,7 +328,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** STATE: Sitzung 21, Wiederaufnahme nach Repo-Verlust im Root (`.git` neu eingesetzt, Token aus Git-Konfiguration entfernt), Render-Sandbox BLOCKED.
+- **`THIS`:** STATE: Sitzung 24, Teil-2-Bitte Staub-Ränder in `particles.ts`, Prüfungen PASS, Sichtprobe BLOCKED, Render-Sandbox BLOCKED.
+- **`7836774`:** STATE: Sitzung 23, Render-Sandbox weiter BLOCKED (Ports erreichbar, kein Anmeldeversuch).
 - **`36f030f`:** STATE: Sitzung 20, Zugangsdaten-Fragment aus dem neuen Eintrag entfernt.
 - **`8be9bffbcbf8df1e2a5c0162c9f3cc5f4c345750`:** STATE: Sitzung 16, Wiederaufnahme, Render-Sandbox weiter BLOCKED (kein neuer Anmeldeversuch).
 - **`cf135b96763ef605ccf642ea8bfd7d8f97d33634`:** Sitzung 19: 2F-Sonderwunsch (keine Pflanzen auf Tatooine und Mustafar), Modultest, Doku. Branch `01a29b76-…_Claude_B4`.
