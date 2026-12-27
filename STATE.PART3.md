@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `8a52f61` (Pflichtprüfung am 27.12. bestanden: 513 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `74bfaf4` (Pflichtprüfung am 27.12. bestanden: 515 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -95,7 +95,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. `bash tools/harness/gates.sh stand` auf der CPU-Maschine, Ergebnis hier eintragen, 3MA abhaken.
+1. Farbe der Fernstufe an die Nahstufe angleichen (`podAssembly.ts`), neue Werksbilder von Aurora und Cinder ablegen, Pflichtprüfung, 3MA abhaken.
 2. **3MB Vrak Splitter-X** beginnen: Spreizkiemen im X-Spalt (neue Bauweise neben `podRings.ts`), glühende Kühllamellen im Spalt, Schweißnähte, Haifinne aus Stahl.
 3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
@@ -140,8 +140,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 15:24 | 3MA | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
-| 27.12. 15:24 | 3MA | `THIS` | Messlauf im selben Rennen | PENDING | Vergleich: 2,5 ms Pod-Zeit vor dem Ring |
+| 27.12. 15:29 | 3MA | `74bfaf4` | Fernstufe, Cockpit, Verfolger bei offenen Klappen, WebGPU | OFFEN | Sicht frei, Klappen erkennbar. Fernstufe läuft nach vorn in Weiß aus, aus der Nähe überwiegt Blau (alter Fehler) |
+| 27.12. 15:28 | 3MA | `74bfaf4` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 515 Modultests, alle Strecken, 334 s |
+| 27.12. 15:23 | 3MA | `74bfaf4` | Schaden bei 100, 45, 30, 15 % an Aurora und Cinder, `wrecks()` | PASS | Flügelplatte reißt mit ihrer Naht, 26 Wracks in Ordnung |
+| 27.12. 15:22 | 3MA | `74bfaf4` | Messlauf im selben Rennen, eine Fahrt | PASS | Pod-Zeit 1,35 ms statt 2,5 ms, längstes Bild 117 ms statt 117 bis 133 ms |
 | 27.12. 15:22 | 3MA | Arbeitsstand | Pilotenbewegung alt gegen neu, 52 Modelle | PASS | keine Abweichung |
 | 27.12. 15:17 | 3MA | `3d09ade` | Funktionsprofil im selben Rennen | FAIL | `toArray` in der Pilotenbewegung 1.002 statt 26 ms, Verformung 110 statt 274 ms |
 | 27.12. 15:11 | 3MA | Arbeitsstand | Bildprobe Einlass, Flügel, Kreisel, Klappen, WebGPU und WebGL2 | PASS | keine Meldung. Erste Fassung der Lippe wirkte wie Elfenbein, daher `ALLOY.polished` |
@@ -231,7 +233,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3MA: Einlass, Flügelplatten, Kreisel der Aurora. Pilotenbewegung ausgeschrieben.
+- `THIS` Quittung für 3MA (`74bfaf4`).
+- `74bfaf4` 3MA: Einlass, Flügelplatten, Kreisel der Aurora. Pilotenbewegung ausgeschrieben.
 - `3d09ade` 3MA: Segmentring der Aurora. 3L: Verformung nach Treffern verteilt und halbiert. Cinder: Spule hinter den Ring.
 - `30c13f9` Quittung für 3L.
 - `8a52f61` 3L: Loses Blech mit Anbauteilen in einem Mesh je Material, Bruchnaht ohne Anbauteile.
