@@ -1,0 +1,12 @@
+// ===== Scenery that belongs to one course only (plan steps 2KA to 2RB) =====
+import type { TerrainField } from '../terrain';
+import type { TrackData } from '../trackBuilder';
+import { BoontaKessel, boontaPlaces } from './boonta';
+import { dryBed, MosEspa, mosespaPlaces } from './mosespa';
+import type { CourseSet, Input, Place } from './shared';
+
+/** ground the course wants for itself: rocks, stories and people keep clear of it */
+export function coursePlaces(td: TrackData): Place[] { return td.def.id === 'boonta' ? boontaPlaces(td) : td.def.id === 'mosespa' ? mosespaPlaces(td) : []; }
+/** what the course does to the land itself, never close to a road */
+export function courseLand(td: TrackData, field: TerrainField): TerrainField { return td.def.id === 'mosespa' ? dryBed(td, field) : field; }
+export function buildCourse(o: Input): BoontaKessel | CourseSet | null { const id = o.td.def.id; return id === 'boonta' ? new BoontaKessel(o) : id === 'mosespa' ? new MosEspa(o) : null; }

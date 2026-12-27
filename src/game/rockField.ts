@@ -276,6 +276,16 @@ export function windWall(theme: string, seed: number, long: number, high: number
   return { name: `${theme}/wall`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -2.3], [half + 0.4, high * 1.12, 2.3]], holes };
 }
 
+/** A wall that leans out over the road (towards -z), split in the middle by a gully that rock comes down. `long` × `high` units, `root` = how deep it goes. */
+export function leanWall(theme: string, seed: number, long: number, high: number, root: number): Rock {
+  const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, o = seed * 1.9, half = long / 2;
+  const body: Field = (x, y, z) => {
+    const t = max(0, y) / high, n = noise(x * 0.42 + o, y * 0.6, o), out = -1.5 * t * t - 0.5 * smax(0, t - 0.55, 0.2), end = max(0, abs(x) - half * 0.6) / (half * 0.4), thick = (1.35 - 0.35 * t + 0.3 * n) * (1 - 0.4 * end * end) * (y < 0 ? 1 + 0.25 * min(3, -y) : 1), top = high * (1 - 0.4 * end * end) * (0.9 + 0.2 * noise(x * 0.7 + o, 5, o));
+    const d = smax(smax(abs(z - out + 0.4 * noise(x * 0.3, 2, o)) - thick, y - top, 0.45), max(abs(x) - half, -y - root), 0.3), gully = 0.95 + 0.55 * t + 0.25 * noise(y * 1.3, 4, o) - abs(x + 0.35 * noise(y * 0.7, 9, o)); return smax(d, min(gully, y + 0.2), 0.35);
+  };
+  return { name: `${theme}/lean`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -4.4], [half + 0.4, high * 1.14, 2.6]] };
+}
+
 export interface Carved { pos: Float32Array; nor: Float32Array; /** light that reaches the point past its own stone, 0 … 1 */ open: Float32Array; idx: Uint32Array }
 const CORNER = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 /** the corners of the six faces of a cell: −x +x −y +y −z +z */

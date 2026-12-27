@@ -1,3 +1,5 @@
+import { dryBed, MosEspa } from '../../src/game/courses/mosespa';
+import type { TerrainField } from '../../src/game/terrain';
 import { BoontaKessel, openAt, skylightsOf } from '../../src/game/courses/boonta';
 import { companion, HOT, HotLand, isHot } from '../../src/game/render/hotLand';
 import { devilAt, devilHomes, DEVIL_KEEP, DEVIL_ROAM, DEVILS } from '../../src/game/dustDevils';
@@ -7412,17 +7414,33 @@ test('Boonta-Kessel: the passages have fallen in where a driver sees sky, never 
   } });
   eq(runs, 3, 'passages:'); for (const id of ['mosespa', 'frost']) { const t2 = buildTrack(TRACKS.find(t => t.id === id)!), k = t2.main.samples.findIndex(s => s.tun === 4 && s.roof > 0); if (k >= 0) eq(skylightsOf(t2, t2.main, k, k + 90), [], `${id}:`); }
 });
-test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
-  const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples, m = new GPU3.MeshBasicMaterial(), wall = Float32Array.from([0.6, 0, 1.2, 4, 3, 10, 6, 16, 9, 20]);
-  const face = (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; };
-  const own = new BoontaKessel({ td, heightAt: (x, z) => { let b = 0, d = 1e18; for (let j = 0; j < S.length; j += 4) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; b = j; } } return S[b].y - 2; }, edgeDist: () => 200, faceOf: face, skins: { solid: m, cloth: m } as never, stone: m, carved: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false });
-  own.group.updateMatrixWorld(true); const v = new GPU3.Vector3(), seen = new Set<string>(); let points = 0;
-  own.group.traverse(o => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; seen.add(mesh.name); const p = mesh.geometry.attributes.position; let hint = -1;
+/** every point of a course's own scenery is a number and none stands in the way of a pod (main road, and the roads in `more`) */
+function clearOfRoads(td: TrackData, group: THREE.Object3D, names: string[], more: Path[] = []) {
+  group.updateMatrixWorld(true); const v = new GPU3.Vector3(), seen = new Set<string>(); let points = 0;
+  group.traverse(o => { const mesh = o as THREE.Mesh; if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return; seen.add(mesh.name); const p = mesh.geometry.attributes.position, hint = new Map<Path, number>();
     for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p as never, i).applyMatrix4(mesh.matrixWorld); ok(Number.isFinite(v.x + v.y + v.z), `${mesh.name}: a point is not a number`); points++;
-      let b = hint, d = 1e18; const from = hint < 0 ? 0 : hint - 120, to = hint < 0 ? S.length : hint + 120; for (let j = from; j < to; j++) { const s = S[(j + S.length) % S.length], e = (s.x - v.x) ** 2 + (s.z - v.z) ** 2; if (e < d) { d = e; b = (j + S.length) % S.length; } } hint = b;
-      const s = S[b], lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank), high = s.roof > 0 ? tunnelCeiling(s, lat) - 2.6 : 15; if (Math.abs(lat) < s.hw && up > 0.4 && up < high) ok(false, `${mesh.name} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside the road, ${up.toFixed(1)} m up, at ${b}`); }
+      for (const path of [td.main, ...more]) { const S = path.samples, h = hint.get(path) ?? -1; let b = Math.max(0, h), d = 1e18; const from = h < 0 ? 0 : h - 120, to = h < 0 ? S.length : h + 120; for (let j = from; j < to; j++) { const k = path.closed ? (j + S.length) % S.length : j; if (k < 0 || k >= S.length) continue; const s = S[k], e = (s.x - v.x) ** 2 + (s.z - v.z) ** 2; if (e < d) { d = e; b = k; } } hint.set(path, b);
+        const s = S[b], lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank), high = s.roof > 0 ? tunnelCeiling(s, lat) - 2.6 : 15; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) < 3 && Math.abs(lat) < s.hw && up > 0.4 && up < high) ok(false, `${mesh.name} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside road ${path.id}, ${up.toFixed(1)} m up, at ${b}`); } }
   });
-  for (const n of ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']) ok(seen.has(n), `${n} is missing`); ok(points > 20000, `${points} points`); own.dispose();
+  for (const n of names) ok(seen.has(n), `${n} is missing`); ok(points > 20000, `${points} points`);
+}
+/** a course set up without a world: land 2 m under the nearest road, one plain wall for every canyon */
+function courseInput(id: string) {
+  const td = buildTrack(TRACKS.find(t => t.id === id)!), S = td.main.samples, m = new GPU3.MeshBasicMaterial(), wall = Float32Array.from([0.6, 0, 1.2, 4, 3, 10, 6, 16, 9, 20]), roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 4 === 0));
+  const near = (x: number, z: number, list: Sample[]) => { let b = list[0], d = 1e18; for (const s of list) { const e = (s.x - x) ** 2 + (s.z - z) ** 2; if (e < d) { d = e; b = s; } } return b; };
+  return { td, input: { td, heightAt: (x: number, z: number) => near(x, z, S.filter((_, i) => i % 6 === 0)).y - 2, edgeDist: (x: number, z: number) => { const s = near(x, z, roads); return Math.hypot(s.x - x, s.z - z) - s.hw; }, faceOf: (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; }, skins: { solid: m, cloth: m } as never, stone: m, carved: m, crust: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false } };
+}
+test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
+  const { td, input } = courseInput('boonta'), own = new BoontaKessel({ ...input, edgeDist: () => 200 }); clearOfRoads(td, own.group, ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']); own.dispose();
+});
+test('Mos-Espa-Arena: nothing of its scenery reaches into the main road or the high road, and people sit in the half round', () => {
+  const { td, input } = courseInput('mosespa'), own = new MosEspa(input), high = td.paths.filter(p => p.id !== 0 && !p.samples.some(s => s.roof > 0));
+  clearOfRoads(td, own.group, ['Halbrund', 'Ränge', 'Rumpfschale', 'Schrotthaufen', 'Magnetkran', 'Tauturm', 'Förderband', 'Flussbett', 'Trockenschlamm', 'Anleger'], high); let people = 0; own.group.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) people += (o as THREE.InstancedMesh).count; }); ok(people > 150, `${people} people`); own.dispose();
+});
+test('Mos-Espa-Arena: the dry river sinks into the land, but not within 9 m of any road', () => {
+  const { td, input } = courseInput('mosespa'), field = { heightAt: () => 0, edgeDist: input.edgeDist } as never as TerrainField; dryBed(td, field); const s = td.main.samples[td.setPieces.find(p => p.type === 'bridge')!.idx]; let deep = 0;
+  for (let u = -320; u <= 320; u += 8) for (let w = -60; w <= 60; w += 4) { const x = s.x + s.rx * u + s.tx * w, z = s.z + s.rz * u + s.tz * w, h = field.heightAt(x, z); deep = Math.min(deep, h); ok(h <= 0 && h >= -5.001, `depth ${h}`); if (input.edgeDist(x, z) < 9) eq(h, 0, `beside a road at ${u}/${w}:`); }
+  ok(deep < -3.5, `deepest ${deep}`); const other = { heightAt: () => 7, edgeDist: () => 99 } as never as TerrainField; dryBed(buildTrack(TRACKS.find(t => t.id === 'boonta')!), other); eq(other.heightAt(0, 0), 7, 'another course:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -5,15 +5,15 @@
 // Everything here is looks only. It keeps off the road, the shapes the physics knows stay as they are.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { dice, type BuildingSet } from '../buildings';
-import { stuff, type P2 } from '../buildings/kit';
+import { dice } from '../buildings';
+import type { P2 } from '../buildings/kit';
 import { ALARM, DARK, IRON, STEEL, WARM, Works } from '../buildings/parts';
 import { done, type Piece } from '../buildings/pieces';
 import { HOT } from '../render/hotLand';
 import { carve, windWall } from '../rockField';
 import { rockGeometryOf } from '../rockKit';
 import { macroTexture } from '../textures';
+import { beside, CLAY, CLOTH, h2, heap, JAR, LEFT, OCHRE, overRoad, PLASTER, reach, RIGHT, room, RUST, TEAL, TIN, v3, WOOD, WOOD2, type FaceOf, type Input, type Lump, type Place } from './shared';
 import { TUNNEL_SHOULDER, tunnelArc, tunnelCeiling, type Sample, type TrackData } from '../trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,8 +21,7 @@ const TSL = TSLmod as any;
 const { abs, clamp, dot, float, length, normalView, oneMinus, positionLocal, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const PI = Math.PI, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h2 = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-const WOOD = stuff(0x6b4b33, 0.86, 2), WOOD2 = stuff(0x7d6047, 0.88, 2), CLAY = stuff(0xa98a68, 0.93, 2), PLASTER = stuff(0xcdb896, 0.92, 2), RUST = stuff(0x7d5540, 0.74, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xb48d54, 0.62, 0), TEAL = stuff(0x5b7f79, 0.62, 0), CLOTH = stuff(0x9a7a58, 0.9, 3), JAR = stuff(0x9c6f50, 0.82, 2);
+const PI = Math.PI;
 
 // ---------------------------------------------------------------- holes in the passages
 /** a place where vault and hood have fallen in: middle sample, metres beside the centre line, half length in samples, half width in metres */
@@ -44,21 +43,6 @@ export function skylightsOf(td: TrackData, path: { id: number; samples: Sample[]
 }
 /** whether the cell between two rings at `lat` is open. The edge is torn: no two cells of the rim agree. */
 export const openAt = (list: Skylight[], i0: number, i1: number, lat: number) => { const m = (i0 + i1) / 2; return list.some(l => Math.abs((m - l.i) / l.along) ** 2.7 + Math.abs((lat - l.lat) / l.across) ** 2.7 < 0.8 + 0.4 * h2(m, Math.round(lat * 0.4))); };
-
-// ---------------------------------------------------------------- broken rock
-/** One broken block. Flat faces and hard edges, not a pebble. */
-function block(r: number, seed: number) {
-  const g0 = new THREE.IcosahedronGeometry(r, 1), g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position as THREE.BufferAttribute, q = dice(seed), cut = Array.from({ length: 5 }, () => { const a = q() * PI * 2, b = q() * 2 - 1, c = Math.sqrt(1 - b * b); return [c * Math.cos(a), b, c * Math.sin(a), 0.52 + q() * 0.3]; }), sx = 0.8 + q() * 0.7, sy = 0.55 + q() * 0.4, sz = 0.8 + q() * 0.6;
-  for (let i = 0; i < p.count; i++) { let x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r; for (const [a, b, c, d] of cut) { const e = x * a + y * b + z * c - d; if (e > 0) { x -= a * e; y -= b * e; z -= c * e; } } p.setXYZ(i, x * r * sx, y * r * sy, z * r * sz); }
-  g.computeVertexNormals(); const u = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + p.getZ(i)) / 4.6, p.getY(i) / 4.6);
-  const c = new Float32Array(p.count * 3).fill(0.86 + q() * 0.14); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
-}
-interface Lump { x: number; y: number; z: number; r: number }
-/** many blocks in one mesh, places relative to `at` */
-function heap(list: Lump[], seed: number, at: THREE.Vector3) {
-  const parts = list.map((l, i) => { const g = block(l.r, seed + i * 17); g.applyMatrix4(new THREE.Matrix4().compose(v3(l.x - at.x, l.y - at.y, l.z - at.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(h2(i, 1) * 6, h2(i, 2) * 6, h2(i, 3) * 6)), v3(1, 1, 1))); return g; });
-  const g = mergeGeometries(parts)!; parts.forEach(q => q.dispose()); return g;
-}
 
 // ---------------------------------------------------------------- sand that runs and dust that turns (next chain only: they take their light from HOT)
 /** a veil of falling sand: strands of half a metre inside a sheet, thinner towards its edges and its foot. Metres in the geometry itself. */
@@ -118,11 +102,6 @@ function shoring(S: Sample[], ra: number, rb: number, at: THREE.Vector3, holes: 
   });
   return done(k);
 }
-/** metres beyond the road edge at which the drawn canyon wall stands `y` m above the road (`face`: pairs of metres and height, foot to rim) */
-function reach(face: Float32Array, y: number) { for (let k = 0; k + 3 < face.length; k += 2) if (y <= face[k + 3]) { const t = Math.max(0, (y - face[k + 1]) / Math.max(1e-3, face[k + 3] - face[k + 1])); return face[k] + (face[k + 2] - face[k]) * t; } return face[face.length - 2]; }
-type FaceOf = (s: Sample, side: number) => Float32Array | undefined;
-/** The world keeps the wall in heights of the world; here they are metres above the road, banked as the road is. */
-const overRoad = (of: FaceOf): FaceOf => { const seen = new Map<Sample, Float32Array | undefined>(); return (s, side) => { if (!seen.has(s)) { const f = of(s, side), out = f && f.slice(); if (out) for (let k = 0; k < out.length; k += 2) out[k + 1] -= s.y + s.ramp - side * (s.hw + out[k]) * s.bank; seen.set(s, out); } return seen.get(s); }; };
 interface Catch { i: number; y: number; r: number }
 /** Net of cable over a canyon wall, held at the rim by leaning posts. It bulges where a rock hangs in it. `caught`: those rocks. */
 function netting(S: Sample[], face: FaceOf, i0: number, i1: number, sd: number, at: THREE.Vector3, caught: Catch[], seed: number, q: number): Piece {
@@ -165,14 +144,7 @@ function mast(h: number, ground: (x: number, z: number) => number, seed: number,
 }
 
 // ---------------------------------------------------------------- putting it up
-interface Place { x: number; z: number; r: number }
-interface Input { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest edge of a road */ edgeDist: (x: number, z: number) => number; /** the drawn canyon wall, see `reach` */ faceOf: FaceOf; skins: BuildingSet; /** masonry of the land, and the skin of carved rock */ stone: THREE.Material; carved: THREE.Material; sand: THREE.Color; /** geometry setting 1 … 3 */ geometry: number; /** the next chain lights dust and sand */ dust: boolean }
-const LEFT = -1, RIGHT = 1;
 const runsOf = (S: Sample[]) => { const out: [number, number][] = []; let a = -1; S.forEach((s, i) => { const on = s.roof > 0 && s.tun === 4; if (on && a < 0) a = i; if (!on && a >= 0) { out.push([a, i - 1]); a = -1; } }); return out; };
-const beside = (s: Sample, lat: number, along = 0) => ({ x: s.x + s.rx * lat + s.tx * along, z: s.z + s.rz * lat + s.tz * along });
-/** how far the wall at the arch and the channel reach before they would meet another road */
-function room(s: Sample, from: number, to: number, side: number, edgeDist: Input['edgeDist'], margin: number) { let l = from; for (let d = from; d <= to; d += 3) { const p = beside(s, side * d); if (edgeDist(p.x, p.z) < margin && d > from + 6) break; l = d; } return l; }
-
 /** Ground the set pieces of this course take: rocks and stories keep clear of it. */
 export function boontaPlaces(td: TrackData): Place[] {
   if (td.def.id !== 'boonta') return []; const S = td.main.samples, out: Place[] = [];
@@ -251,6 +223,6 @@ export class BoontaKessel {
     { const s = S[td.startIdx], land = from(s); MASTS.forEach(([lat, along], i) => { const L = Math.sign(lat) * (s.hw + Math.abs(lat)), p = beside(s, L, along); if (edgeDist(p.x, p.z) < 12) return; put(mast(34 + i * 6, (x, z) => land(-L + x, along + z), 91 + i, q), frame(s, L, along), 'Funkmast'); }); }
   }
   /** the streams over the road end when the arch has come down */
-  update() { const on = HOT.columns.value > 0.02 && !((this.arch?.state ?? 0) > 0); for (const m of this.runs) m.visible = on; }
+  update(_t?: number, _eye?: THREE.Vector3, _pods?: unknown) { const on = HOT.columns.value > 0.02 && !((this.arch?.state ?? 0) > 0); for (const m of this.runs) m.visible = on; }
   dispose() { for (const d of this.gone) d.dispose(); this.group.removeFromParent(); }
 }

@@ -55,7 +55,8 @@ import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
-import { BoontaKessel, boontaPlaces, lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
+import { buildCourse, courseLand, coursePlaces } from './courses';
+import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
 import { eyeWays, RaceEyes } from './raceEyes';
@@ -160,7 +161,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hasLake = trackSplashes(td.paths);
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
-  const known = await recallLand(td, theme), field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
+  const known = await recallLand(td, theme), field = courseLand(td, makeTerrainField(td, theme, terrainCell(gfx.geometry))); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
   const campus = detentionLayout(td);
   if (campus.length) {
     const clear = field.roadClear;
@@ -719,7 +720,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
-  { const clear = field.roadClear, own = boontaPlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
+  { const clear = field.roadClear, own = coursePlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();
@@ -786,7 +787,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = td.def.id === 'boonta' ? new BoontaKessel({ td, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: gfx.engine === 'next' }) : null; // (plan step 2KA)
+  const course = buildCourse({ td, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
@@ -941,7 +942,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); course?.update(); for (const a of starts) a.react(t, pods); detention?.(t);
+    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); course?.update(t, cam, pods); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
