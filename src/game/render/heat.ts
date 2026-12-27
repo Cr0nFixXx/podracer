@@ -8,7 +8,7 @@ import { DISC, PUFF, STREAK, whirlStyle, type Particles } from '../particles';
 import { engineGeo } from '../podParts';
 import type { PodLayout } from '../podLayouts';
 
-export type HotKind = 'bearing' | 'binder' | 'nozzle' | 'line';
+export type HotKind = 'bearing' | 'binder' | 'nozzle' | 'line' | /** relief valve of a distributor (`PodLayout.valves`) */ 'valve';
 /** A place that throws sparks, in the space of its engine bank: a ring of radius `r` round `at` across the axis, or a point (r = 0) looking along `out`. */
 export interface HotSpot { kind: HotKind; bank: number; side: -1 | 1; engine: number; at: THREE.Vector3; r: number; out: THREE.Vector3 }
 
@@ -36,6 +36,10 @@ export function hotSpots(L: PodLayout, banks: { side: number; pivot: THREE.Vecto
     add('binder', V(-side * Math.abs(eg.binder.x), eg.binder.y, eg.binder.z), 0, V(-side, 0.55, -0.2));
     add('line', V(side * h.body.r * 0.62, h.body.r * 0.72, h.body.zA + (h.body.zB - h.body.zA) * 0.6), 0, V(side * 0.6, 1, -0.3));
   });
+  for (const q of L.valves ?? []) for (const side of [-1, 1] as const) {
+    const bank = Math.max(0, banks.findIndex(b => b.side === side)), engine = L.engines.findIndex(e => Math.sign(e.x) === side);
+    out.push({ kind: 'valve', bank, side, engine, at: V(side * q.at[0], q.at[1], q.at[2]).sub(banks[bank].pivot), r: 0, out: V(side * q.out[0], q.out[1], q.out[2]).normalize() });
+  }
   return out;
 }
 
@@ -87,10 +91,12 @@ export class Overload {
   /** `near` = 1 for the player's own pod, falling to 0 with the distance of a rival */
   step(p: PodLike, model: ModelLike, dt: number, near: number, fx: Pick<Particles, 'add' | 'alpha' | 'amount'>) {
     if (dt > 0 && near > 0.02) for (const e of model.engines) e.updateWorldMatrix(true, false); // (this picture's place: the last one is 1.4 m behind at 300 km/h)
+    if (dt > 0 && near > 0.02) for (const s of model.hotSpots) if (s.kind === 'valve' && !model.engineOut[s.engine]) this.blowOff(s, model.engines[s.bank], p, dt * near * Math.min(1.6, fx.amount), fx);
     if (dt > 0 && near > 0.02 && (p.repairing || Math.min(p.hpL, p.hpR) < 76)) this.wounds(p, model, dt, near, fx);
     if (dt <= 0 || near <= 0.02 || (p.heat < SIGNS.spit && Math.min(p.hpL, p.hpR) > 35 && !p.overheat)) return;
     const L = signs(p.heat, p.overT ?? 0, p.overheat, p.hpL), R = signs(p.heat, p.overT ?? 0, p.overheat, p.hpR), scale = near * Math.min(1.6, fx.amount) * Math.sqrt(8 / Math.max(8, model.hotSpots.length));
     for (const s of model.hotSpots) {
+      if (s.kind === 'valve') continue; // (steam only, see `wounds`)
       if (model.engineOut[s.engine]) continue;
       const k = s.side < 0 ? L : R, bank = model.engines[s.bank];
       // events per second: spitting comes in bursts, the rain is steady
@@ -113,6 +119,7 @@ export class Overload {
     const scale = near * Math.min(1.6, fx.amount) * Math.sqrt(8 / Math.max(8, model.hotSpots.length)), L = woundSigns(p.hpL), R = woundSigns(p.hpR), weak = p.hpL < p.hpR ? -1 : 1, blow = Math.min(1, p.vel.length() / 90);
     for (const s of model.hotSpots) {
       if (model.engineOut[s.engine]) continue;
+      if (s.kind === 'valve') continue;
       const k = s.side < 0 ? L : R, bank = model.engines[s.bank], often = (n: number) => Math.random() < n * dt * scale;
       if ((s.kind === 'line' || s.kind === 'bearing') && often(k.steam * 58)) { // a thin white jet that is torn away at once
         this.place(s, bank); _v.copy(p.vel).multiplyScalar(0.96).addScaledVector(_d, 4 + Math.random() * 3); _v.y += 0.8; fx.alpha.spawn(_p, _v, 0.3 + Math.random() * 0.34, 0.26, 1.25 + 0.9 * blow, STEAM, STEAM_THIN, 0.5, 0.9, -0.6, frayed());
@@ -129,6 +136,11 @@ export class Overload {
         this.place(s, bank); _v.copy(p.vel).multiplyScalar(0.985).addScaledVector(_d, 1.4 + Math.random() * 2.6); _v.y += 0.6; fx.alpha.spawn(_p, _v, 0.26 + Math.random() * 0.34, 0.11 + Math.random() * 0.12, 0.5 + 0.35 * blow, FOAM, STEAM, 0.55, 0.6, 2.5, frayed());
       }
     }
+  }
+  /** A relief valve: half a second of steam every three, the two sides in turn. Part of a healthy drive. */
+  private blowOff(s: HotSpot, bank: THREE.Object3D, p: PodLike, amount: number, fx: Pick<Particles, 'alpha'>) {
+    if ((fx.alpha.time / 3 + (s.side > 0 ? 0.5 : 0)) % 1 > 0.17 || Math.random() > 46 * amount) return;
+    this.place(s, bank); _v.copy(p.vel).multiplyScalar(0.975).addScaledVector(_d, 5 + Math.random() * 2); fx.alpha.spawn(_p, _v, 0.24 + Math.random() * 0.22, 0.09, 0.62 + 0.5 * Math.min(1, p.vel.length() / 90), STEAM, STEAM_THIN, 0.42, 0.9, -0.5, frayed());
   }
   /** a point of the source in the world (`_p`) and the way out of it (`_d`) */
   private place(s: HotSpot, bank: THREE.Object3D) {

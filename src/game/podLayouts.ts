@@ -33,6 +33,8 @@ export interface PodLayout {
   };
   /** energy binders; the first one is the pod's main coupling */
   binders: BinderLink[];
+  /** relief valves that blow off steam now and then, on the right side of the pod (the left one mirrors them): place and way out, body space */
+  valves?: { at: [number, number, number]; out: [number, number, number] }[];
   /** Two matching pairs, ordered lower left/right then upper left/right. */
   floatingStack?: boolean;
   livery: number;
@@ -146,10 +148,19 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             pb.add('copper', tube([V(sd * 3.4, 0.86, 0.5), V(sd * 2.9, 1.1, 0.75), V(sd * 2.5, 1.26, 0.9)], 0.05, hi ? 8 : 4, 6));
             pb.add('dark', sphere(0.14, hi ? 10 : 6, hi ? 8 : 4), M4.t(sd * 2.5, 1.26, 0.9));
             if (hi) for (const x of [1.6, 3.4]) pb.add('chrome', torus(0.09, 0.02, 5, 10), M4.trs(sd * x, 0.82, 0.5, Math.PI / 2, 0, 0));
+            // relief valve on the distributor (it blows off steam, `valves`) and an ordered loom of three lines to each of the lower engines;
+            // not on a Gegner below „Ultra“: the loom would cost two draws more
+            if (!hi) return;
+            pb.add('steel', cyl(0.05, 0.062, 0.1, 8), M4.trs(sd * 2.5, 1.36, 0.82, -0.6, 0, 0)); pb.add('copper', cyl(0.03, 0.042, 0.11, 6), M4.trs(sd * 2.5, 1.44, 0.765, -0.6, 0, 0));
+            for (const e of [-1, 1]) {
+              for (const [k, key] of [[-1, 'rubber'], [0, 'copper'], [1, 'rubber']] as const) pb.add(key, tube([V(sd * (2.5 + e * 0.06), 1.2, 0.76 - k * 0.04), V(sd * (2.5 + e * 0.42), 1.03, 0.62 - k * 0.04), V(sd * (2.5 + e * 0.8), 0.83, 0.4 - k * 0.04)], 0.014, 8, 5));
+              pb.add('steel', rbox(0.05, 0.05, 0.15, 0.006), M4.trs(sd * (2.5 + e * 0.42), 1.03, 0.62, 0, 0, sd * e * -0.42));
+            }
           });
           pb.add('steel', tube([V(sd * 1.6, -0.2, 5.0), V(sd * 3.4, -0.2, 5.0)], 0.05, 2, 6));
         }
       },
+      valves: [{ at: [2.5, 1.5, 0.72], out: [0.15, 0.8, -0.6] }],
       flameOut: { engCL: [4], engCR: [5], engBL: [2], engBR: [3] }, // first the upper engine of a side goes out, then the outer one
     };
   },

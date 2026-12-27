@@ -10,6 +10,7 @@ import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, pla
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, thickOf, type SegmentRing } from '../../src/game/podRings';
 import { bead, combs } from '../../src/game/podGills';
+import { middleScale, pairsOf, shareOf, sideScales } from '../../src/game/podFans';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
@@ -127,7 +128,7 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
   });
   /** every racer whose flaps are cut from a Segmentring */
-  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
+  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring && !ring.fan ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
   const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
   test('Fernstufe: a Gegner keeps the colour of its engines when the far stage takes over, front and rear, all 26 racers', () => {
     const v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), off: string[] = [];
@@ -178,6 +179,32 @@ export function podTests({ test, ok, eq }: Bench) {
       const a = assembleHero(def, 40, head), r = assembleRival(def, segFor(2, true), head, def.colors as [string, string, string]), n = ring.moving.length * (1 + G.combs);
       for (const b of a.banks) eq(angles(b.flapHardware!), n, `${def.id}: hinges of the player pod`); for (const b of r.banks) eq(angles(b.buckets.get('hull')!), n, `${def.id}: hinges of a Gegner`);
     }
+  });
+  test('Schuppenfächer: shut the scales lie flush and in layers, open they clear the other engines, the ground and everything on their own', () => {
+    const FANNED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring?.fan ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; }), v = new THREE.Vector3(), w = [0, 1, 2].map(() => new THREE.Vector3()), servo = new FlapServos(); let full = 0; ok(FANNED.length >= 1, 'racers with a fan');
+    for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
+    for (const { def, ring, head } of FANNED) for (const tier of [0, 1, 2]) {
+      const F = ring.fan!, h = hingeOf(ring), L = podLayout(def), a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } }), r = assembleRival(def, segFor(2, true), head, def.colors as [string, string, string], undefined, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } });
+      for (const seg of [28, 40, 56]) forge(seg, () => { let last = 1; for (const c of [{ k: 0, share: 1, parts: [[middleScale(ring, seg), 0]] as [THREE.BufferGeometry, number][] }, ...sideScales(ring, F.pairs + 1, tier)]) {
+        ok(c.share <= last + 1e-9 && c.share > 0.2, `${def.id}: scale ${c.k} opens ${c.share.toFixed(2)}`); last = c.share;
+        for (const [g] of c.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + h.r, q = Math.hypot(x, y), u = Math.abs(Math.atan2(x, y)); ok(q < skinAt(ring, p.getZ(i) + h.z) + 0.003, `${def.id}, seg ${seg}: scale ${c.k} stands proud`); if (u > F.step / 2 + 0.002) ok(q < skinAt(ring, p.getZ(i) + h.z) - thickOf(ring) - 0.004, `${def.id}: the tongue of scale ${c.k} cuts its neighbour`); } }
+      } });
+      for (const b of a.banks) b.engines.forEach((e, slot) => {
+        const pairs = pairsOf(ring, slot, tier), mid = b.side * F.at[slot], gain = F.gain[slot] * (tier ? 1.06 : 1) * full, me = L.engines[e.index]; eq(e.flaps.length, 1, `${def.id}: painted scales per engine`);
+        for (const c of forge(28, () => sideScales(ring, pairs, tier)).concat([{ k: 0, share: 1, parts: [[middleScale(ring, 28), 0]] }])) for (const [g] of c.parts) { const p = g.attributes.position, u = mid + c.k * F.step;
+          for (const open of [0.5, 1]) for (let i = 0; i < p.count; i++) { const t = gain * c.share * open, y = p.getY(i) * Math.cos(t) - p.getZ(i) * Math.sin(t) + h.r, z = p.getY(i) * Math.sin(t) + p.getZ(i) * Math.cos(t) + h.z; v.set(me.x + p.getX(i) * Math.cos(u) + y * Math.sin(u), me.y - p.getX(i) * Math.sin(u) + y * Math.cos(u), me.z + z);
+            ok(v.y > -1.72, `${def.id}, tier ${tier}: a scale reaches ${v.y.toFixed(2)} m down`); ok(v.x * b.side > 0.05, 'over the middle plane');
+            L.engines.forEach((o, n) => { if (n !== e.index) { const d = Math.hypot(v.x - o.x, v.y - o.y); ok(d > o.spec.R + 0.03, `${def.id}, tier ${tier}: scale ${c.k} of engine ${e.index} comes within ${(d - o.spec.R).toFixed(2)} m of engine ${n}`); } }); } }
+        let hits = 0, worst = ''; // what stands on the barrel where the fan opens
+        for (const [key, g] of b.buckets) { const at = g.attributes.position, idx = g.index!; for (let i = 0; i < idx.count; i += 3) { for (let k = 0; k < 3; k++) w[k].fromBufferAttribute(at, idx.getX(i + k)).sub(e.off);
+          const steps = Math.min(60, Math.max(1, Math.ceil(Math.max(w[0].distanceTo(w[1]), w[1].distanceTo(w[2]), w[2].distanceTo(w[0])) / 0.05))); for (let s = 0; s <= steps; s++) for (let t = 0; t <= steps - s; t++) { v.set(0, 0, 0).addScaledVector(w[0], 1 - (s + t) / steps).addScaledVector(w[1], s / steps).addScaledVector(w[2], t / steps);
+            const q = Math.hypot(v.x, v.y), u = Math.atan2(v.x, v.y) - mid; if (v.z < ring.z0 + 0.04 || v.z > ring.z1 - 0.04 || q < skinAt(ring, v.z) - 0.01 || q > 1 || Math.abs(Math.atan2(Math.sin(u), Math.cos(u))) > (pairs + 0.5) * F.step - 0.06) continue; hits++; worst = `${key} at ${(Math.atan2(v.x, v.y) * 180 / Math.PI).toFixed(0)}°, r ${q.toFixed(2)}, z ${v.z.toFixed(2)}`; } } }
+        eq(hits, 0, `${def.id}, tier ${tier}, engine ${e.index}: in the way of the fan, last ${worst};`);
+      });
+      const n = F.at.reduce((s, _, slot) => s + 1 + 2 * pairsOf(ring, slot, tier), 0), count = (g: THREE.BufferGeometry) => { const q = g.attributes.aFlap, set = new Set<string>(); for (let i = 0; i < q.count; i++) if (q.getW(i)) set.add(`${q.getX(i).toFixed(2)} ${q.getY(i).toFixed(2)}`); return set.size; };
+      for (const b of a.banks) eq(count(b.flapHardware!), n, `${def.id}, tier ${tier}: hinges of the player pod`); for (const b of r.banks) eq(count(b.buckets.get('hull')!), n, `${def.id}, tier ${tier}: hinges of a Gegner`);
+    }
+    ok(shareOf(2, 2) > shareOf(2, 0), 'the second stage of the tuning fills the fan');
   });
   test('Schweißnaht: a bead lies on its line and looks outwards everywhere', () => {
     const round = Array.from({ length: 13 }, (_, i) => new THREE.Vector3(Math.sin(i / 12 * 0.74), Math.cos(i / 12 * 0.74), i * 0.02)), g = bead(round, q => new THREE.Vector3(q.x, q.y, 0), 0.013, 0.05), p = g.attributes.position, n = g.attributes.normal, idx = g.index!, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(); let wrong = 0;
@@ -523,10 +550,19 @@ export function podTests({ test, ok, eq }: Bench) {
     for (let i = 0; i < r.list.length; i++) { const s = r.list[i], n = r.list[i + 1]; ok(s.style === -1 && s.s0 < 0.11, 'fine streaks'); if (s.born > 5) { bounced++; continue; } for (let t = 0; t <= s.life; t += 0.02) ok(heightAt(s.p.y, s.v.y, t) > -0.01, 'above the ground'); if (n && n.born > 5) { ok(near(n.born, 5 + s.life, 1e-6) && near(heightAt(s.p.y, s.v.y, s.life), n.p.y, 0.02), 'starts where the first ended'); ok(n.v.y > 0, 'goes up again'); } }
     ok(bounced > 100, `${bounced} of 300 bounced`);
   });
+  test('Überdruckventil: the Tenroc blows off steam with nothing broken, its two sides in turn, and throws no spark', () => {
+    const def = PODS.find(p => p.id === 'gasvaro')!, L = podLayout(def), a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), engines = a.banks.map(b => { const g = new THREE.Group(); g.position.copy(b.pivot); return g; });
+    const out = L.engines.map(() => false), model = { hotSpots: hotSpots(L, a.banks, 14), engines, engineOut: out }, p = { heat: 0.2, overheat: false, hpL: 100, hpR: 100, repairing: false, vel: new THREE.Vector3(0, 0, 60), pos: new THREE.Vector3() };
+    let t = 0, sparks = 0, puffs: [number, number][] = []; const fx = { amount: 1, add: { get time() { return t; }, spawn: () => { sparks++; } }, alpha: { get time() { return t; }, spawn: (q: THREE.Vector3) => { puffs.push([Math.floor(t * 5), Math.sign(q.x)]); } } };
+    const run = () => { puffs = []; const o = new Overload(); for (let i = 0; i < 1440; i++) { t += 1 / 120; o.step(p as never, model as never, 1 / 120, 1, fx as never); } }; run();
+    ok(puffs.length > 40 && puffs.length < 260, `${puffs.length} puffs in 12 s`); ok(puffs.some(q => q[1] < 0) && puffs.some(q => q[1] > 0), 'both sides'); eq(sparks, 0, 'sparks:');
+    const side = new Map<number, number>(); for (const [k, s] of puffs) { ok((side.get(k) ?? s) === s, 'both sides at once'); side.set(k, s); }
+    out.fill(true); run(); eq(puffs.length, 0, 'steam from an engine that is out:');
+  });
   test('Überlast: all 26 racers throw their sparks from bearing, binder, nozzle and line of every engine, as many at 30 as at 120 pictures a second', () => {
     for (const def of PODS) {
-      const L = podLayout(def), a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), spots = hotSpots(L, a.banks, 14); eq(spots.length, L.engines.length * 4, `${def.id}:`);
-      for (const s of spots) { const em = L.engines[s.engine], q = s.at.clone().add(a.banks[s.bank].pivot).sub(new THREE.Vector3(em.x, em.y, em.z)); const ex = engineExtent(em.spec); ok(Math.abs(q.z) < em.spec.L * 0.75 && Math.hypot(q.x, q.y) + s.r < Math.max(em.spec.R, ex.top, ex.side) * 1.35, `${def.id} ${s.kind} lies off its engine: ${Math.hypot(q.x, q.y).toFixed(2)} + ${s.r.toFixed(2)} m, z ${q.z.toFixed(2)}`); }
+      const L = podLayout(def), a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), spots = hotSpots(L, a.banks, 14); eq(spots.length, L.engines.length * 4 + (L.valves?.length ?? 0) * 2, `${def.id}:`);
+      for (const s of spots) { if (s.kind === 'valve') continue; const em = L.engines[s.engine], q = s.at.clone().add(a.banks[s.bank].pivot).sub(new THREE.Vector3(em.x, em.y, em.z)); const ex = engineExtent(em.spec); ok(Math.abs(q.z) < em.spec.L * 0.75 && Math.hypot(q.x, q.y) + s.r < Math.max(em.spec.R, ex.top, ex.side) * 1.35, `${def.id} ${s.kind} lies off its engine: ${Math.hypot(q.x, q.y).toFixed(2)} + ${s.r.toFixed(2)} m, z ${q.z.toFixed(2)}`); }
     }
     const def = PODS.find(p => p.id === 'cinder')!, a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), model = { hotSpots: hotSpots(podLayout(def), a.banks, 14), engines: a.banks.map(() => new THREE.Object3D()), engineOut: [false, false] };
     const count = (fps: number, heat: number) => { const r = recorder(), o = new Overload(); for (let i = 0; i < fps * 3; i++) o.step({ vel: new THREE.Vector3(0, 0, 100), heat, overheat: false, hpL: 100, hpR: 100, groundY: -2, isPlayer: true, input: { throttle: 1 } }, model, 1 / fps, 1, r.fx); return r.list.filter(s => s.born === 5 && s.style === -1).length; };

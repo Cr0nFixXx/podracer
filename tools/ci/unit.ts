@@ -60,7 +60,8 @@ import { asteroidGeometry, emergentTree } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
-import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
+import { computeRamOffsets, flapConfigFor, POD_FLAPS, podIdForSpec } from '../../src/game/podFlaps';
+import { pairsOf, shareOf } from '../../src/game/podFans';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
@@ -634,6 +635,8 @@ function kitSize(spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof e
   for (const g of k.parts.values()) n += triCount(g);
   n += Math.max(0, k.flaps.length - base.length) * 5000;
   k.flaps.forEach((f, i) => { if (base[i]) { f.geo.computeBoundingBox(); base[i].geo.computeBoundingBox(); const kb = f.geo.boundingBox!, bb = base[i].geo.boundingBox!; if (kb.min.z < bb.min.z - 0.01 || kb.max.z > bb.max.z + 0.01) n += 1000; } });
+  const ring = flapConfigFor(podIdForSpec(spec)).ring, tier = kit.tune.airbrake ?? 0; // (a Schuppenfächer gains scales beside the painted one, they belong to the mechanics)
+  if (ring?.fan) n += (pairsOf(ring, 1, tier) - pairsOf(ring, 1, 0)) * 2000 + Math.round((shareOf(1, tier) - shareOf(1, 0)) * 10000);
   return n;
 }
 const kitPrint = (spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof engineKit>[2]) => [...engineKit(spec, 28, kit).parts].sort(([a], [b]) => a.localeCompare(b)).map(([k, g]) => `${k}:${triCount(g)}`).join(' ');
@@ -1155,6 +1158,7 @@ test('Treffermarken: each double brake has two independent radial hinge axes wit
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
   for (const p of PODS) for (const { spec } of podLayout(p).engines) {
     const { flaps } = engineKit(spec, 28, kit), base = engineGeo(spec, 28).flaps, n = base.length;
+    if (flapConfigFor(p.id).ring?.fan) { eq(flaps.length, n, `${p.id}: a fan has one painted scale, the further ones belong to the mechanics`); continue; }
     eq(flaps.length, n * 2, p.id);
     for (let i = 0; i < n; i++) {
       const inner = flaps[i], outer = flaps[i + n], phi = inner.phi ?? 0;
@@ -1409,7 +1413,7 @@ test('servos: near rivals rotate all radial scoops outward around their exact ta
           moving++;
         }
       }
-      ok(moving > 0 && secondary > 0 && tagged < hf.count, `${id}: only scoop vertices must move`);
+      ok(moving > 0 && (secondary > 0 || !!flapConfigFor(id).ring?.fan) && tagged < hf.count, `${id}: only scoop vertices must move`); // (a fan has scales side by side, no second storey)
     }
     const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
     ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);
