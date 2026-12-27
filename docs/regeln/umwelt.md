@@ -79,3 +79,10 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Material:** ein Satz je Welt (`buildingSet`), sechs Stoffarten in einem Shader. Farbe und Art stehen im Eckpunkt, neue Texturen sind nicht nötig.
 - **Aufschriften** nur mit `strokeText` oder dem Schilderatlas (`signs.ts`) und den erfundenen Marken aus `BRANDS`. Das Alphabet hat keine Umlaute.
 - **Bilder ohne Strecke:** `/root/bin/bauten.sh start` auf der GPU-Sandbox. Im Spiel zeigt die Ansicht `vor_<Name>_<Nummer>_<Meter>` das n-te Bauteil eines Namens (`Werbetor`, `Streckenbogen`, `Tunnelportal`, `Pfeiler`).
+
+## Leben (2J)
+
+- **Tiere** stehen in [fauna.ts](../../src/game/fauna.ts), Verteilung und Bewegung in [wildlife.ts](../../src/game/wildlife.ts), **Leute** in [onlookers.ts](../../src/game/onlookers.ts), **Kamerasonden** in [raceEyes.ts](../../src/game/raceEyes.ts), **Fluggeräte** in [flyerGeo.ts](../../src/game/flyerGeo.ts). Nur eigene Entwürfe mit eigenen Namen.
+- Höhe immer aus der gezeichneten Fläche (`drawn` in `world.ts`), nie aus `field.heightAt`. Mit `standing(["Dromak", …])` in der Prüfseite nachmessen.
+- Bewegung im Shader einer Instanz: `positionLocal` ist schon ein Ort in der Welt. Drehen und Höhenmaße aus `positionGeometry`.
+- Prüfseite `fauna.html?view=gross|klein|luft|maschinen|himmel|leute` zeigt die Modelle in 0,4 s. Im Spiel: `tier_<Name>_<n>`, `leute_<n>_<Meter>_<1 = Pod kommt>`, `flyer_porter|ferry|saddler`.

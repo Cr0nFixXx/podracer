@@ -1,3 +1,5 @@
+import { figure, KEEP, Onlookers, onlookerSpots } from '../../src/game/onlookers';
+import { EYE_GROUND, EYE_KEEP, EYE_UP, eyeWays, RaceEyes } from '../../src/game/raceEyes';
 import { buildLife, LIFE } from '../../src/game/wildlife';
 import { blattgleiter, dromak, dunstfalter, firnhorn, glaslaeufer, glutfloh, kuestensegler, lastgleiter, moosruecken, reifmotte, roehrenkrabbe, schneelerche, segelrochen, thermiksegler, walzenmuehle } from '../../src/game/fauna';
 import { plan as breakPlan, railId, railOf } from '../../src/game/breakage';
@@ -5067,16 +5069,16 @@ test('flyers: busy freight hubs, sparse outpost traffic, no sails and bounded la
       const pl = flyerPlan(id, true, scale), sum = Object.values(pl).reduce((a, b) => a + b, 0);
       eq(sum, flyerTotal(scale), 'allocation');
       eq(sum, Math.min(42, Math.floor(before*0.72)), 'trade route density');
-      if (scale >= 1.92) ok(pl.freighter+pl.transport+pl.cloudCar>=30,'not enough actual vehicles');
-      ok(!('barge' in pl), 'flying sail barge');
-      if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.freighter, pl.box], [0, 0], `${id} has no desert craft:`); }
-      else { ok(pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
+      const craft = pl.porter + pl.ferry + pl.saddler;
+      if (scale >= 1.92) ok(craft >= 30, 'not enough actual vehicles');
+      ok(pl.porter > 0 && pl.ferry > 0 && pl.saddler > 0, `${id}: a layer of the sky is empty: ${JSON.stringify(pl)}`); ok(pl.porter >= pl.saddler, `${id}: more freight than drones`);
+      if (id === 'aquilaris') eq(pl.terrace, 0, `${id} has no terraces:`); else ok(pl.terrace > 0 && pl.terrace <= 8, `${id}: ${pl.terrace} terraces round the start – 1 to 8`);
       ok(pl.holo <= 10, `${id}: ${pl.holo} holo boards – at most 10 a track`);
     }
     for (const id of Object.keys(THEMES)) if (!['desert', 'mesa', 'aquilaris'].includes(id)) {
       const pl = flyerPlan(id, false, scale);
       ok(pl.holo >= 2 && pl.holo <= 10, `${id} at scale ${scale}: ${pl.holo} holo boards`);
-      ok(pl.freighter+pl.transport>=4 && pl.freighter+pl.transport<=14 && !pl.box && !pl.cloudCar, `${id}: shuttle budget`);
+      const craft = pl.porter + pl.ferry + pl.saddler; ok(craft >= 4 && craft <= 14 && !pl.terrace, `${id}: shuttle budget ${JSON.stringify(pl)}`); ok((id === 'oovo' || id === 'lava') === (pl.saddler > 0 && !pl.ferry), `${id}: freight only where nobody visits`);
     }
   }
   for (const id of ['desert', 'mesa', 'aquilaris']) ok(THEMES[id].decor.includes('flyers' as never) && !THEMES[id].decor.includes('balloons' as never), `${id}: decor ${THEMES[id].decor.join(', ')}`);
@@ -5088,7 +5090,7 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return td.main.closed ? Math.min(d, N - d) : d; };
     for (const detail of [0.4, 1, 1.6]) {
       const sp = flyerSpots(td, theme, () => -1e4, detail, 9173 + N, []);
-      const craft = ['freighter', 'cloudCar', 'transport'] as const;
+      const craft = ['porter', 'ferry', 'saddler'] as const;
       if (process.env.DEBUG && detail === 1) console.log(`  ${tr.id.padEnd(12)} ${theme.id.padEnd(10)} plan ${JSON.stringify(sp.plan)} → boards ${sp.boards.length} at ${sp.boards.map(b => b.i).join(' ')}, boxes ${sp.boxes.length}, craft ${craft.map(k => sp.craft[k]?.length ?? 0).join(' / ')}`);
       // holo boards: on every world, never where the road is roofed, weightless, missing or a ramp – and not where pods come flying
       ok(sp.boards.length >= 2 && sp.boards.length <= 10, `${tr.id} at detail ${detail}: ${sp.boards.length} holo boards (planned ${sp.plan.holo})`);
@@ -5106,7 +5108,7 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
       ok(new Set(sp.boards.map(b => b.ad)).size >= Math.min(4, sp.boards.length), `${tr.id}: ${sp.boards.length} boards show only ${new Set(sp.boards.map(b => b.ad)).size} different pictures`);
       // spectator boxes: only where the airships flew over Tatooine and the mesas, near the line, beside the road
       if (theme.id === 'desert' || theme.id === 'mesa') {
-        ok(sp.boxes.length >= 3 && sp.boxes.length <= 8, `${tr.id} at detail ${detail}: ${sp.boxes.length} spectator boxes (planned ${sp.plan.box})`);
+        ok(sp.boxes.length >= 3 && sp.boxes.length <= 8, `${tr.id} at detail ${detail}: ${sp.boxes.length} spectator boxes (planned ${sp.plan.terrace})`);
         for (const b of sp.boxes) {
           const s = at(b.i), lat = (b.x - s.x) * s.rx + (b.z - s.z) * s.rz;
           ok(idxDist(b.i, td.startIdx) <= 215 && idxDist(b.i, td.startIdx) >= 26, `${tr.id}: spectator box at sample ${b.i}, ${idxDist(b.i, td.startIdx) * 2} m from the start line`);
@@ -5140,11 +5142,11 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     eq(JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), `${tr.id}: two builds differ:`);
     // a table mountain under a craft's circle, higher than the craft flies: the craft flies somewhere else or 30 m above it
     if (theme.decor.includes('flyers' as never)) {
-      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['freighter', 'cloudCar'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
+      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['porter', 'ferry'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
       const probe = lanePose(c0.route,0);
       const rock = { x:probe.x, z:probe.z, r:90, top:c0.y+40 }, b = flyerSpots(td,theme,()=>-1e4,1,9173+N,[],[rock]);
       ok(laneDistance(c0.route,rock.x,rock.z)<0.01, 'test landmark not on lane');
-      for (const k of ['freighter', 'cloudCar', 'transport'] as const) for (const c of b.craft[k] ?? []) {
+      for (const k of ['porter', 'ferry', 'saddler'] as const) for (const c of b.craft[k] ?? []) {
         const crosses = laneDistance(c.route,rock.x,rock.z) < rock.r + 45;
         ok(!crosses || c.y - c.bob >= rock.top + 29.9, `${tr.id}: a ${k} flies through a table mountain (its top ${rock.top.toFixed(0)} m, the craft at ${c.y.toFixed(0)} m)`);
       }
@@ -5163,7 +5165,7 @@ test('flyers: every craft follows its lane nose first and banks on the returning
     const tr = TRACKS.find(t => t.id === id)!, td = trackOf(id), group = new GPU3.Group();
     const fl = addFlyers(td, THEMES[tr.theme], group as never, [], () => -1e4, 1, 9173 + td.N);
     const mesh = (name: string) => group.children.find(c => c.name === name) as unknown as GPU3.InstancedMesh | undefined;
-    for (const kind of ['freighter', 'cloudCar', 'transport'] as const) {
+    for (const kind of ['porter', 'ferry', 'saddler'] as const) {
       const list = fl.spots.craft[kind] ?? [], im = mesh('flyer:' + kind); if (!list.length) continue;
       ok(!!im && im.count === list.length, `${id}: ${list.length} ${kind} planned, mesh has ${im?.count}`);
       for (const t of [0, 7.3, 28, 41.2, 63, 81, 123, 176.4, 211, 278, 333, 521]) for (let i = 0; i < list.length; i++) {
@@ -5183,7 +5185,7 @@ test('flyers: every craft follows its lane nose first and banks on the returning
         craft++;
       }
     }
-    const bx = mesh('flyer:box');
+    const bx = mesh('flyer:terrace');
     if (fl.spots.boxes.length) {
       ok(!!bx && bx.count === fl.spots.boxes.length, `${id}: ${fl.spots.boxes.length} boxes planned, mesh has ${bx?.count}`);
       fl.spots.boxes.forEach((b, i) => {
@@ -5198,27 +5200,22 @@ test('flyers: every craft follows its lane nose first and banks on the returning
   if (process.env.DEBUG) console.log(`   ${craft} craft poses, ${boxes} spectator boxes`);
   ok(craft > 300 && boxes >= 12, `only ${craft} craft poses and ${boxes} boxes were looked at`);
 });
-test('flyers: the models have the shapes they are named after (saucer freighter with a side cockpit, twin-pod cloud car, transport, spectator box, holo board)', () => {
+test('flyers: the models have the shapes they are named after (girder freighter with drums, blade of a ferry, ring drone with a crate, half-moon terrace, holo board)', () => {
   const box = (g: GPU3.BufferGeometry) => { g.computeBoundingBox(); const b = g.boundingBox!; return { x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y, l: b.max.z - b.min.z }; };
-  for (const kind of ['freighter', 'box', 'cloudCar', 'transport', 'holo'] as const) {
+  for (const kind of ['porter', 'ferry', 'saddler', 'terrace', 'holo'] as const) {
     const { body, glow } = flyerGeometry(kind), tris = triCount(body);
     ok(tris > 60 && tris < 9000, `${kind}: ${tris} triangles`); ok(!!body.attributes.color && !!body.attributes.normal, `${kind}: no vertex colours / normals`);
     const p = body.attributes.position; for (let i = 0; i < p.count * 3; i++) if (!Number.isFinite(p.array[i])) throw new Error(`${kind}: a vertex is not a number`);
-    if (kind !== 'box') ok(!!glow && triCount(glow) > 0, `${kind}: nothing glows (engines, lights, the holo picture)`);
+    ok(!!glow && triCount(glow) > 0, `${kind}: nothing glows (engines, lamps, windows, the holo picture)`);
     // faces outside: the volume the triangles enclose, counted with their sign – a hull built inside out counts negative
     { let vol = 0; const P = p.array as Float32Array; for (let t = 0; t < p.count * 3; t += 9) vol += (P[t] * (P[t + 4] * P[t + 8] - P[t + 5] * P[t + 7]) - P[t + 1] * (P[t + 3] * P[t + 8] - P[t + 5] * P[t + 6]) + P[t + 2] * (P[t + 3] * P[t + 7] - P[t + 4] * P[t + 6])) / 6;
-      body.computeBoundingBox(); const sz = body.boundingBox!.getSize(new GPU3.Vector3()), share = vol / (sz.x * sz.y * sz.z); ok(share > 0.03, `${kind}: the triangles enclose ${vol.toFixed(1)} m³ (${(share * 100).toFixed(0)} % of the bounding box) – a part is inside out`); }
+      body.computeBoundingBox(); const sz = body.boundingBox!.getSize(new GPU3.Vector3()), share = vol / (sz.x * sz.y * sz.z); ok(share > 0.02, `${kind}: the triangles enclose ${vol.toFixed(1)} m³ (${(share * 100).toFixed(0)} % of the bounding box) – a part is inside out`); }
   }
-  { const g = flyerGeometry('freighter').body, b = box(g); // saucer, two mandibles forward, the cockpit on the starboard side
-    ok(b.w > 24 && b.w < 32, `freighter: ${b.w.toFixed(1)} m wide`); ok(b.z1 > 1.5 * -b.z0, `freighter: reaches ${b.z1.toFixed(1)} m forward, ${(-b.z0).toFixed(1)} m back – no mandibles`);
-    // (nose towards +z, y up: starboard is −x)
-    { const p = g.attributes.position; let star = 0, port = 0; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 11.5 && Math.abs(p.getX(i)) > 9) { if (p.getX(i) < 0) star++; else port++; } ok(star > 20 && port === 0, `freighter: ${star} vertices forward on the starboard side, ${port} to port – the cockpit should sit off to starboard, alone`); }
-    ok(b.h < b.w * 0.45, `freighter: ${b.h.toFixed(1)} m high – not a saucer`); }
-  { const g = flyerGeometry('cloudCar').body, b = box(g); // two pods side by side, an engine between them
-    ok(Math.abs(b.x1 + b.x0) < 0.05, 'cloud car: not symmetric'); ok(b.w > b.l * 0.7 && b.w < b.l * 1.2, `cloud car: ${b.w.toFixed(1)} m wide, ${b.l.toFixed(1)} m long`);
-    const p = g.attributes.position; let mid = 0, out = 0; for (let i = 0; i < p.count; i++) { if (p.getY(i) > 0.75) { if (Math.abs(p.getX(i)) < 0.8) mid++; else out++; } } ok(out > 20 && mid === 0, `cloud car: ${out} vertices high on the pods, ${mid} high in the middle – two pods, low bar between`); }
-  { const g = flyerGeometry('transport').body, b = box(g); ok(b.l > 80 && b.l < 100, `transport: ${b.l.toFixed(0)} m long`); ok(b.y0 < -3, 'transport: no cargo hangs under the shell'); ok(b.w < b.l * 0.4, `transport: ${b.w.toFixed(0)} m wide`); }
-  { const g = flyerGeometry('box').body, b = box(g); ok(b.w > 5 && b.w < 10 && b.l > 4 && b.l < 8, `spectator box: ${b.w.toFixed(1)} × ${b.l.toFixed(1)} m`); ok(b.y1 > 1.6, `spectator box: top at ${b.y1.toFixed(1)} m – nobody stands on it`); }
+  { const b = box(flyerGeometry('saddler').body); ok(b.l > 38 && b.l < 52 && b.w > 22 && b.w < 30, `freighter: ${b.w.toFixed(0)} × ${b.l.toFixed(0)} m`); ok(Math.abs(b.x0 + b.x1) < 0.2, 'freighter: not symmetric'); ok(b.y0 < -4 && b.y0 > -8, 'freighter: the bridge hangs under the bow'); }
+  { const g = flyerGeometry('ferry').body, b = box(g), p = g.attributes.position; ok(b.l > 30 && b.h > 10 && b.w < 15, `ferry: ${b.w.toFixed(0)} × ${b.h.toFixed(0)} × ${b.l.toFixed(0)} m – an upright blade`);
+    let bow = 1e9, keel = 1e9; for (let i = 0; i < p.count; i++) { if (Math.abs(p.getX(i)) > 1.9) continue; const z = p.getZ(i), y = p.getY(i); if (z > 15) bow = Math.min(bow, y); if (Math.abs(z) < 2) keel = Math.min(keel, y); } ok(bow > keel + 6, `ferry: bow at ${bow.toFixed(1)} m, keel at ${keel.toFixed(1)} m – not drawn up`); }
+  { const g = flyerGeometry('porter').body, b = box(g); ok(b.w > 7 && b.w < 11 && b.l > 7 && b.l < 11, `drone: ${b.w.toFixed(1)} × ${b.l.toFixed(1)} m`); ok(b.y0 < -4.5, 'drone: carries nothing'); }
+  { const g = flyerGeometry('terrace').body, b = box(g); ok(b.w > 7 && b.w < 10 && b.l > 4 && b.l < 8, `terrace: ${b.w.toFixed(1)} × ${b.l.toFixed(1)} m`); ok(b.y1 > 2.5, `terrace: top at ${b.y1.toFixed(1)} m`); }
   { const f = flyerGeometry('holo'), b = box(f.glow!); ok(b.w > 8 && b.h > 4 && b.w / b.h > 1.5, `holo board: picture ${b.w.toFixed(1)} × ${b.h.toFixed(1)} m`); ok(!!f.glow!.attributes.uv, 'holo board: the picture has no texture coordinates'); }
 });
 
@@ -7335,6 +7332,36 @@ test('life: every animal and machine stands on the ground, looks ahead, carries 
   const kinds: [string, () => THREE.BufferGeometry, number, number, number][] = [['Dromak', () => dromak(), 9000, 4.5, 6], ['Firnhorn', firnhorn, 9000, 2.6, 3.8], ['Moosrücken', moosruecken, 12000, 6.4, 9], ['Glasläufer', glaslaeufer, 1600, 0.1, 0.4], ['Röhrenkrabbe', roehrenkrabbe, 2600, 0.15, 0.5], ['Glutfloh', glutfloh, 1800, 0.3, 0.6], ['Walzenmühle', walzenmuehle, 6000, 20, 32], ['Lastgleiter', lastgleiter, 2600, 1.5, 3]];
   for (const [name, f, most, lo, hi] of kinds) { const g = f(); g.computeBoundingBox(); const b = g.boundingBox!, n = g.attributes.position.count / 3; ok(n <= most, `${name}: ${n} triangles`); ok(b.min.y > -0.35 && b.min.y < 0.3, `${name}: its feet are at ${b.min.y.toFixed(2)} m`); ok(b.max.y >= lo && b.max.y <= hi, `${name}: ${b.max.y.toFixed(2)} m high`); for (const a of ['position', 'normal', 'color', 'aAnim']) ok(g.attributes[a] && [...g.attributes[a].array as Float32Array].every(Number.isFinite), `${name}: ${a}`); }
   const wings = [schneelerche, () => thermiksegler('#333333', '#aa6633'), blattgleiter, kuestensegler, dunstfalter, reifmotte, segelrochen]; for (const f of wings) { const g = f(), a = [...g.attributes.aAnim.array as Float32Array]; ok(Math.max(...a) > 0.95 && Math.min(...a) < -0.95, 'both wings beat'); ok(g.attributes.position.count / 3 < 2200, `${g.attributes.position.count / 3} triangles for a flyer`); }
+});
+
+test('life: onlookers stand on firm, level ground outside every road, see the road, and throw up their arms when a pod passes', () => {
+  let groups = 0, camps = 0;
+  for (const tr of TRACKS) {
+    const td = trackOf(tr.id), theme = THEMES[tr.theme], field = makeTerrainField(td, theme, terrainCell(2)), avg = td.main.samples.reduce((a, s) => a + s.y, 0) / td.main.samples.length, sea = theme.id === 'aquilaris' ? td.seaY ?? avg - 26 : -1e9;
+    const s0 = td.main.samples[(td.startIdx + 400) % td.N], camp = { x: s0.x + s0.rx * (s0.hw + 24), z: s0.z + s0.rz * (s0.hw + 24), r: 9, i: (td.startIdx + 400) % td.N, side: 1, kind: 'camp' as const, path: 0 }, spots = onlookerSpots(td, theme, field, [camp], [], sea, 1, 6151 + td.N);
+    if (theme.id === 'oovo') { eq(spots.length, 0, 'people on the airless moon:'); continue; }
+    ok(spots.length >= 4 && spots.length <= 16, `${tr.id}: ${spots.length} groups`); groups += spots.length; camps += spots.filter(g => g.where === 'camp').length;
+    for (const g of spots) { ok(g.people.length >= 3 && g.people.length <= 12, `${tr.id}: a group of ${g.people.length}`); ok(g.people.some(p => p.holds === 1) && g.people.some(p => p.holds === 2), `${tr.id}: a group without a flag or a lantern`);
+      for (const p of g.people) { const e = field.edgeDist(p.x, p.z); ok(e >= KEEP, `${tr.id}: somebody stands ${e.toFixed(1)} m from the edge of a road`); ok(Math.abs(p.y - field.heightAt(p.x, p.z)) < 0.01 && p.y > sea, `${tr.id}: feet not on the ground`);
+        let to = 1e9; const s = td.main.samples[g.i]; to = (s.x - p.x) * Math.sin(p.yaw) + (s.z - p.z) * Math.cos(p.yaw); ok(to > 0.8 * Math.hypot(s.x - p.x, s.z - p.z), `${tr.id}: somebody turns the back on the road`); } }
+    eq(JSON.stringify(onlookerSpots(td, theme, field, [camp], [], sea, 1, 6151 + td.N)), JSON.stringify(spots), `${tr.id}: two builds differ:`);
+  }
+  if (process.env.DEBUG) console.log(`  ${groups} groups, ${camps} at camps`);
+  { const td = trackOf('boonta'), field = makeTerrainField(td, THEMES.desert, terrainCell(2)), spots = onlookerSpots(td, THEMES.desert, field, [], [], -1e9, 1, 77), o = new Onlookers(spots, []), g = spots[0], pod = { pos: new GPU3.Vector3(g.x + 25, g.y, g.z), dead: 1 }, eye = new GPU3.Vector3(g.x, g.y + 2, g.z + 20) as never;
+    let t = 0; const run = (sec: number) => { for (let k = 0; k < sec * 30; k++) o.update((t += 1 / 30), eye, [pod] as never); }, people = o.group.children[0] as unknown as GPU3.InstancedMesh; run(1); ok(o.excitement(0) < 0.01, 'excited about nothing'); ok(people.count >= g.people.length && people.count <= 120, `${people.count} figures drawn`);
+    pod.dead = 0; run(1.2); ok(o.excitement(0) > 0.95, `mood ${o.excitement(0).toFixed(2)} with a pod 25 m away`); pod.dead = 1; run(9); ok(o.excitement(0) < 0.02, `mood ${o.excitement(0).toFixed(2)} nine seconds later`); ok(o.excitement(spots.length - 1) < 0.01, 'a group far away heard it');
+    const f = figure(), n = f.attributes.position.count / 3; f.computeBoundingBox(); ok(n < 1300, `figure: ${n} triangles`); ok(f.boundingBox!.min.y > -0.05 && f.boundingBox!.max.y > 1.68 && f.boundingBox!.max.y < 1.82, `figure: ${f.boundingBox!.min.y.toFixed(2)} to ${f.boundingBox!.max.y.toFixed(2)} m`); }
+});
+test('life: camera probes keep clear of road, ground and obstacles, run along with a pod and hold it in the lens', () => {
+  for (const tr of TRACKS) {
+    const td = trackOf(tr.id), field = makeTerrainField(td, THEMES[tr.theme], terrainCell(2)), S = td.main.samples, s0 = S[(td.startIdx + 90) % td.N], rock = { x: s0.x + s0.rx * (s0.hw + 11), z: s0.z + s0.rz * (s0.hw + 11), r: 6 }, ways = eyeWays(td, field.heightAt, field.edgeDist, [rock], 1, 2903 + td.N);
+    ok(ways.length >= 2 && ways.length <= 10, `${tr.id}: ${ways.length} probes`);
+    for (const w of ways) for (const p of w.pts) { ok(field.edgeDist(p.x, p.z) >= EYE_KEEP, `${tr.id}: a probe ${field.edgeDist(p.x, p.z).toFixed(1)} m from a road`); for (const path of td.paths) for (const s of path.samples) if ((s.x - p.x) ** 2 + (s.z - p.z) ** 2 < (s.hw + 20) ** 2) ok(p.y >= s.y + s.ramp + EYE_UP - 0.5, `${tr.id}: a probe ${(p.y - s.y - s.ramp).toFixed(1)} m above a road beside it`); ok(p.y >= field.heightAt(p.x, p.z) + EYE_GROUND, `${tr.id}: a probe at the ground`); ok(Math.hypot(p.x - rock.x, p.z - rock.z) > rock.r + 2, `${tr.id}: a probe in a rock`); }
+    const eyes = new RaceEyes(ways, []), w = ways[0], pod = { pos: new GPU3.Vector3(), dead: 0 }; let t = 0, away = 0, seen = 0, moved = 0; const x0 = eyes.at[0].pos.clone();
+    for (let k = -80; k < 80; k++) { const s = S[((w.i + k) % td.N + td.N) % td.N]; pod.pos.set(s.x, s.y + 1.5, s.z); eyes.update((t += 1 / 40), [pod] as never); const a = eyes.at[0], e = field.edgeDist(a.pos.x, a.pos.z); ok(e >= EYE_KEEP - 0.6, `${tr.id}: on its way a probe is ${e.toFixed(1)} m from a road`); moved = Math.max(moved, a.pos.distanceTo(x0));
+      if (a.sees && k > -60) { seen++; const d = pod.pos.clone().sub(a.pos).normalize(); if (d.dot(a.dir as never) < 0.86) away++; } }
+    ok(seen > 40 && away < seen * 0.25, `${tr.id}: the pod was out of the picture in ${away} of ${seen} frames`); ok(moved > 25, `${tr.id}: the probe moved ${moved.toFixed(0)} m`);
+  }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

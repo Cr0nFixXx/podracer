@@ -11,6 +11,9 @@
 //   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
 import { buildingSkin, clothSkin, crowdSkin } from '../../src/game/buildings/skin';
+import { figureSkin, flagSkin, lanternSkin } from '../../src/game/onlookers';
+import { lifeMat } from '../../src/game/wildlife';
+import { wornSkin } from '../../src/game/wornSkin';
 import { nearGround } from '../../src/game/nearGround';
 import { seaMotion, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
@@ -125,9 +128,11 @@ async function world(theme: string) {
   storyMaterials(theme).forEach((m, i) => mats.push([i ? 'storySoot' : 'story', m])); // (plan step 2D)
   // … and what the start areas are made of
   { const atlas = tex('Schilder', true); mats.push(['building', buildingSkin(theme, atlas)], ['cloth', clothSkin(0.5)], ['crowd', crowdSkin()]); }
+  // … the animals, the craft and the people beside the road (plan step 2J)
+  mats.push(['hide', lifeMat('walker', { size: 5, hip: 2 })], ['wing', lifeMat('bird', { size: 1.7 })], ['veil', lifeMat('veil')], ['machine', lifeMat('hover', { size: 12 })], ['craft', wornSkin(12)], ['onlooker', figureSkin()], ['flag', flagSkin()], ['lantern', lanternSkin()]);
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
-    geo.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.4), 4)); geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('mask', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.1), 4)); geo.setAttribute('coat', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
+    geo.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.4), 4)); geo.setAttribute('aAnim', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1)); geo.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n * 2).fill(1), 2)); geo.setAttribute('who', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('way', new THREE.BufferAttribute(new Float32Array(n * 2).fill(0.7), 2)); geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('mask', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.1), 4)); geo.setAttribute('coat', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
   const dust = new Particles(1.5, 0, 2, { shadows: shadow, compute: true }), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)

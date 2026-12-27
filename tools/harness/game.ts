@@ -74,6 +74,24 @@ function driveFrame(game: Game, keys: Set<string>) {
     + ` at=${[h.point.x, h.point.y, h.point.z].map(v => v.toFixed(1)).join('_')}`
     + (h.face ? ` faceNy=${h.face.normal.y.toFixed(2)}` + (g.attributes.normal ? ` vertexNy=${[h.face.a, h.face.b, h.face.c].map(k => (g.attributes.normal as THREE.BufferAttribute).getY(k).toFixed(2)).join('/')}` : '') : '');
 };
+// "Does it stand on the ground that is drawn?" – a ray from above onto up to `most` instances of every mesh of a name (animals, people, machines):
+// how far their feet are above (+) or below (−) the first solid surface there, and what that surface is. (plan step 2J)
+(window as unknown as Record<string, unknown>).standing = (names: string[], most = 14) => {
+  const G = g!, rc = new THREE.Raycaster(), m = new THREE.Matrix4(), down = new THREE.Vector3(0, -1, 0), out: Record<string, { n: number; high: number; deep: number; bad: string[] }> = {};
+  const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
+  for (const name of names) {
+    let im: THREE.InstancedMesh | null = null; G.scene.traverse(o => { if (!im && (o as THREE.InstancedMesh).isInstancedMesh && o.name === name) im = o as THREE.InstancedMesh; }); if (!im) continue;
+    const t = im as THREE.InstancedMesh, step = Math.max(1, Math.floor(t.count / most)), r = out[name] = { n: 0, high: -99, deep: 99, bad: [] as string[] };
+    for (let i = 0; i < t.count; i += step) {
+      t.getMatrixAt(i, m); const p = new THREE.Vector3().setFromMatrixPosition(m); G.world.view(p.clone().add(new THREE.Vector3(6, 4, 6)));
+      const solid: THREE.Object3D[] = []; G.scene.traverse(o => { const q = o as THREE.Mesh, mat = q.material as THREE.Material; if (q.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(mat) && !(mat.transparent && !mat.userData?.ground) && !/Tiefe|sky|Himmel/i.test(mat.name) && shown(o)) solid.push(o); });
+      rc.set(p.clone().setY(p.y + 7), down); rc.far = 60; const h = rc.intersectObjects(solid, false)[0]; if (!h) { r.bad.push(`${i}: nichts darunter`); continue; }
+      const d = p.y - h.point.y; r.n++; r.high = Math.max(r.high, d); r.deep = Math.min(r.deep, d); if (Math.abs(d) > 0.35 && r.bad.length < 6) r.bad.push(`${i}: ${d.toFixed(2)} m über „${((h.object as THREE.Mesh).material as THREE.Material).name || h.object.name}“ bei ${p.x.toFixed(0)}_${p.y.toFixed(0)}_${p.z.toFixed(0)}`);
+    }
+    r.high = +r.high.toFixed(2); r.deep = +r.deep.toFixed(2);
+  }
+  return out;
+};
 // "What stands in the road?" – rays across every `step`-th sample of every path, parallel to the (banked) road surface at two
 // heights, from `margin` metres inside the left edge to `margin` metres inside the right edge. Reports the meshes they hit, clustered
 // by mesh and stretch. Used by `pdbg.mjs scan` (2026-11-23: rock walls stood half on the road of the Methan-Derby).
@@ -247,6 +265,14 @@ function driveFrame(game: Game, keys: Set<string>) {
     const [, id, k, far] = view.split('_'), all = ((G.world.plants as unknown as { stands: Map<string, { plants: { x: number; y: number; z: number; scale: number; tall: number }[]; spec: { height: number } }[]> } | null)?.stands.get(id) ?? []).flatMap(s => s.plants.filter(p => p.scale > 0).map(p => ({ p, h: s.spec.height * p.scale * p.tall }))), S = G.td.main.samples, road = (x: number, z: number) => { let d = 1e9, b = S[0]; for (let i = 0; i < S.length; i += 4) { const q = Math.hypot(S[i].x - x, S[i].z - z) - S[i].hw; if (q < d && !S[i].roof) { d = q; b = S[i]; } } return { d, b }; };
     const near = all.filter((_, i) => i % Math.max(1, Math.floor(all.length / 600)) === 0).map(q => ({ ...q, ...road(q.p.x, q.p.z) })).filter(q => q.d > 2 && q.d < 45).sort((a, b) => a.d - b.d), t = near[Math.min(near.length - 1, Math.floor(near.length * (0.08 + 0.17 * (+(k ?? 0) % 6))))];
     if (t) { const R = t.h * +(far ?? 1.5) + 1.6, l = Math.hypot(t.b.x - t.p.x, t.b.z - t.p.z) || 1, x = t.p.x + (t.b.x - t.p.x) / l * R, z = t.p.z + (t.b.z - t.p.z) / l * R; G.camera.position.set(x, Math.max(G.world.heightAt(x, z), t.d < R ? t.b.y : -1e9) + 1.5, z); G.camera.lookAt(t.p.x, t.p.y + t.h * 0.5, t.p.z); }
+  } else if (view.startsWith('leute_')) { // leute_<n>[_<metres away>[_<1 = a pod is passing>]]: a group beside the road (plan step 2J), from the side of the road
+    const [, n, far, mood] = view.split('_'), all = (G.world.group.userData.onlookers ?? []) as { x: number; y: number; z: number; i: number; where: string }[], q = all[+n]; (window as unknown as Record<string, unknown>).coverInfo = `groups=${all.length} at camps=${all.filter(o => o.where === 'camp').length}`;
+    if (q) { const s = G.td.main.samples[q.i], d = Math.hypot(s.x - q.x, s.z - q.z) || 1, k = (+far || 9) / d, x = q.x + (s.x - q.x) * k, z = q.z + (s.z - q.z) * k; G.camera.position.set(x, Math.max(q.y + 1.9, G.world.heightAt(x, z) + 1.6), z); G.camera.lookAt(q.x, q.y + 1.2, q.z);
+      const pods = mood === '1' ? [{ pos: new THREE.Vector3(x, q.y, z), dead: 0 }] : []; for (let j = 0; j < 45; j++) G.world.update(G.clock + 5 + j * 0.05, G.camera.position, pods as never); }
+  } else if (view.startsWith('tier_')) { // tier_<name>[_<n>[_<how far, in lengths ×10>[_<azimuth °>]]]: beside an animal, a machine or a probe of this name (fauna.ts, raceEyes.ts), e.g. tier_Dromak_0
+    const [, name, n, far, az] = view.split('_'); let im: THREE.InstancedMesh | null = null; G.world.update(G.clock + 5, G.camera.position); G.scene.traverse(o => { if (!im && (o as THREE.InstancedMesh).isInstancedMesh && o.name === name) im = o as THREE.InstancedMesh; });
+    if (im) { const t = im as THREE.InstancedMesh, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); t.getMatrixAt(Math.min(t.count - 1, +(n || 0)), m); m.decompose(p, q, s); t.geometry.computeBoundingBox(); const b = t.geometry.boundingBox!, size = b.getSize(new THREE.Vector3()).multiplyScalar(s.y), L = Math.max(size.x, size.y, size.z), c = p.clone(); c.y += (b.min.y + b.max.y) / 2 * s.y;
+      const a = (+(az || 40)) * Math.PI / 180, d = L * (+(far || 22)) / 10, off = new THREE.Vector3(Math.sin(a) * d, 0, Math.cos(a) * d).applyQuaternion(q), x = c.x + off.x, z = c.z + off.z; G.camera.position.set(x, Math.max(c.y + L * 0.22, G.world.heightAt(x, z) + Math.min(1.6, L * 0.4)), z); G.camera.lookAt(c); (window as unknown as Record<string, unknown>).coverInfo = `${name}: ${t.count}, ${L.toFixed(1)} m`; } else (window as unknown as Record<string, unknown>).coverInfo = `kein „${name}“ in dieser Welt`;
   } else if (view.startsWith('vor_')) { // on the road before the n-th thing of a name: vor_<name>[_<n>[_<metres before it>[_<metres beside the road>[_<height>]]]], e.g. vor_Tunnelportal, vor_Werbetor_2_60, vor_Pfeiler_0_40_60_-6
     const [, name, nStr, back, aside, high] = view.split('_'), S = G.td.main.samples, N = S.length, hits: THREE.Object3D[] = []; G.scene.traverse(o => { if (o.name === name) hits.push(o); });
     const at = (o: THREE.Object3D) => { const im = o as THREE.InstancedMesh, p = im.isInstancedMesh ? im.boundingSphere!.center.clone() : new THREE.Vector3().setFromMatrixPosition(o.matrixAutoUpdate ? (o.updateWorldMatrix(true, false), o.matrixWorld) : o.matrix); let bi = 0, bd = 1e12; for (let i = 0; i < N; i++) { const d = (S[i].x - p.x) ** 2 + (S[i].z - p.z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; }, list = [...new Set(hits.map(at))].sort((a, b) => a - b), k = list[Math.min(list.length - 1, +(nStr ?? 0))];

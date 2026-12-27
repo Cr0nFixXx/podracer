@@ -1,6 +1,7 @@
-// Fixed, shared freight and passenger routes plus spectator boxes and holograms.
+// Craft on fixed, shared routes in three layers, terraces with guests at the start and holo boards (plan step 2J).
 import { airRoute, lanePose, type Lane } from './flightLanes';
 import { strokeText } from './buildings/signs';
+import { wornSkin } from './wornSkin';
 import * as THREE from 'three';
 import type { ThemeDef } from './data';
 import { mulberry32, type Sample, type TrackData } from './trackBuilder';
@@ -9,12 +10,13 @@ import { flyerGeometry, flyerPlan, HOLO_W, type FlyerPlan } from './flyerGeo';
 type Disp = { dispose: () => void }[];
 const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 
-export type CraftKind = 'freighter' | 'cloudCar' | 'transport';
-const CRAFT_KINDS: CraftKind[] = ['freighter', 'cloudCar', 'transport'];
+export type CraftKind = 'porter' | 'ferry' | 'saddler';
+/** from the lowest layer to the highest: the routes are handed out in this order */
+const CRAFT_KINDS: CraftKind[] = ['porter', 'ferry', 'saddler'];
 const CRAFT: Record<CraftKind, { speed: number; size: [number, number]; bank: number; glow: string; tints: string[] }> = {
-  freighter: { speed: 23, size: [1.05,1.27], bank: 0.13, glow: '#58b4ff', tints: ['#ffffff','#ede3ce','#e3eafa'] },
-  cloudCar: { speed: 32, size: [1.64,2.14], bank: 0.24, glow: '#ffb868', tints: ['#ffffff','#ffd7c6','#fff4e4'] },
-  transport: { speed: 16, size: [0.68,0.88], bank: 0.055, glow: '#58b4ff', tints: ['#eaeef2','#d9dcde'] },
+  porter: { speed: 24, size: [1.75, 2.3], bank: 0.3, glow: '#ffcf8a', tints: ['#ffffff', '#ffe2c4', '#d9e6ea'] },
+  ferry: { speed: 30, size: [1.0, 1.25], bank: 0.2, glow: '#ffc27a', tints: ['#ffffff', '#f3e3cf', '#dfeaf0'] },
+  saddler: { speed: 17, size: [1.05, 1.3], bank: 0.06, glow: '#9fd8ff', tints: ['#ffffff', '#ece6da', '#dde3e6'] },
 };
 /** Size of a holo board in the world: the picture of the model (10 × 5.6 m) times this. The roads are 70–110 m wide and a board
  *  stands beyond the edge – at 16 m width it was a speck from the middle of the road. · Size of a spectator box. */
@@ -55,7 +57,8 @@ export function flyerSpots(td: TrackData, theme: ThemeDef, heightAt: (x: number,
   for (const kind of CRAFT_KINDS) {
     const n = plan[kind]; if (!n) continue;
     const P = CRAFT[kind], list: CraftPath[] = out.craft[kind] = [];
-    const routes = Math.min(n, plan.cloudCar ? 2 : n >= 16 ? 4 : n >= 9 ? 3 : 2);
+    // (four routes at most: two for whatever flies lowest and is seen most, the layers above get what is left)
+    const kinds = CRAFT_KINDS.filter(k => plan[k] > 0).length, routes = Math.min(n, kinds === 1 ? 3 : kind === CRAFT_KINDS.find(k => plan[k] > 0) ? 2 : 1);
     for (let j=0; j<routes; j++) {
       const route = airRoute(td,lanes.length,heightAt,tall);
       // Check the levels in ascending order: terrain can lift a low depot
@@ -73,7 +76,7 @@ export function flyerSpots(td: TrackData, theme: ThemeDef, heightAt: (x: number,
   }
 
   // ---------- spectator boxes: beside the road round the start line (52 … 430 m before and behind it) ----------
-  for (let k = 0; k < 24 && out.boxes.length < plan.box; k++) {
+  for (let k = 0; k < 24 && out.boxes.length < plan.terrace; k++) {
     const i = td.startIdx + (k % 2 ? -1 : 1) * (26 + Math.floor(k / 2) * 17), side = (k >> 1) % 2 ? 1 : -1;
     if (!onTrack(i)) continue;
     const s = W(i);
@@ -147,7 +150,9 @@ export interface Flyers { /** every frame */ update(t: number): void; spots: Fly
 export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], tall: { x: number; z: number; r: number; top: number }[] = []): Flyers {
   const spots = flyerSpots(td, theme, heightAt, detail, seed, taken, tall);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
-  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.28 }); disp.push(bodyMat);
+  const bodyMat = wornSkin(6); disp.push(bodyMat);
+  /** streaks and chips of the size that fits the craft */
+  const WORN: Record<CraftKind, number> = { porter: 5, ferry: 15, saddler: 17 };
   const mk = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, n: number, moving: boolean) => {
     const im = new THREE.InstancedMesh(geo, mat, n); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false;
     if (moving) im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -158,7 +163,8 @@ export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, di
   for (const kind of CRAFT_KINDS) {
     const fly = spots.craft[kind]; if (!fly?.length) continue;
     const P = CRAFT[kind], g = flyerGeometry(kind), n = fly.length, glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(P.glow).multiplyScalar(1.7) }); disp.push(glowMat);
-    const body = mk('flyer:' + kind, g.body, bodyMat, n, true), glow = g.glow ? mk('flyer:' + kind + ':glow', g.glow, glowMat, n, true) : null;
+    const skin = wornSkin(WORN[kind]); disp.push(skin);
+    const body = mk('flyer:' + kind, g.body, skin, n, true), glow = g.glow ? mk('flyer:' + kind + ':glow', g.glow, glowMat, n, true) : null;
     fly.forEach((f, i) => body.setColorAt(i, col.set(P.tints[f.tint])));
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
     updates.push(t => {
@@ -173,10 +179,10 @@ export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, di
   }
 
   if (spots.boxes.length) {
-    const g = flyerGeometry('box'), body = mk('flyer:box', g.body, bodyMat, spots.boxes.length, true);
+    const g = flyerGeometry('terrace'), lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd08c').multiplyScalar(1.8) }), body = mk('flyer:terrace', g.body, bodyMat, spots.boxes.length, true), lamps = mk('flyer:terrace:glow', g.glow!, lampMat, spots.boxes.length, true); disp.push(lampMat);
     updates.push(t => {
-      spots.boxes.forEach((p, i) => { m4.compose(v.set(p.x, p.y + p.rise * (0.5 - 0.5 * Math.cos(t * p.w + p.ph)), p.z), q.setFromAxisAngle(UP, p.yaw), sc.setScalar(BOX_SIZE)); body.setMatrixAt(i, m4); });
-      body.instanceMatrix.needsUpdate = true;
+      spots.boxes.forEach((p, i) => { m4.compose(v.set(p.x, p.y + p.rise * (0.5 - 0.5 * Math.cos(t * p.w + p.ph)), p.z), q.setFromAxisAngle(UP, p.yaw), sc.setScalar(BOX_SIZE)); body.setMatrixAt(i, m4); lamps.setMatrixAt(i, m4); });
+      body.instanceMatrix.needsUpdate = lamps.instanceMatrix.needsUpdate = true;
     });
   }
 

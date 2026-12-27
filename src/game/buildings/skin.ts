@@ -73,9 +73,9 @@ export function clothSkin(warm = 0): LeafMaterial {
 const positionWorldFlat = (): N => TSL.modelWorldMatrix.mul(vec4(TSL.positionGeometry, 1)).xz;
 
 /** People in the stands: `coat` of the instance is their clothing, they shift from foot to foot. */
-export function crowdSkin(): THREE.MeshStandardNodeMaterial {
+export function crowdSkin(cheer: { value: number } & N = uniform(0)): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0 }); mat.name = 'crowd'; const tint = attribute('tint', 'vec4'), i = float(TSL.instanceIndex), bare = attribute('mask', 'vec4').z;
   mat.colorNode = vec4(tint.rgb.mul(tint.rgb).mul(mix(attribute('coat', 'vec3'), vec3(1), bare)), 1); // (faces and hair keep their own colour)
-  mat.positionNode = Fn(() => { const t = time.mul(2.1).add(i.mul(2.399)), k = positionLocal.y; return positionLocal.add(vec3(sin(t).mul(0.035).mul(k), sin(t.mul(2)).abs().mul(0.03), sin(t.mul(0.7)).mul(0.02).mul(k))); })();
+  mat.positionNode = Fn(() => { const t = time.mul(2.1).add(i.mul(2.399)), k = TSL.positionGeometry.y, wave = max(sin(time.mul(6.4).sub(positionLocal.z.mul(0.42)).add(sin(i.mul(5.3)).mul(0.5))), 0).mul(cheer); return positionLocal.add(vec3(sin(t).mul(0.035).mul(k), sin(t.mul(2)).abs().mul(0.03).add(wave.mul(0.42)), sin(t.mul(0.7)).mul(0.02).mul(k))); })(); // (`positionLocal` holds the place in the stand already: the height of the figure itself is in `positionGeometry`)
   return mat;
 }

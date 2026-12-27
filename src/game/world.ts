@@ -54,6 +54,8 @@ import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
+import { Onlookers, onlookerSpots } from './onlookers';
+import { eyeWays, RaceEyes } from './raceEyes';
 import { addWaterfalls, type CascadeSpot } from './waterfalls';
 import { liquidVents } from './liquidVents';
 import { STREAMS } from './streams';
@@ -832,11 +834,20 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
   if (!isPrison) for (const s of stories) if (s.kind === 'crash' || s.kind === 'pipe') smokes.push({ x: s.x, y: s.y + 1.5, z: s.z, kind: s.kind === 'crash' ? 'dark' : theme.id === 'malastare' ? 'methane' : 'steam', scale: s.kind === 'crash' ? 0.55 : 0.3 });
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
+  // (the camps themselves are no obstacle for the people in front of them, the tents in them are)
+  const camps = new Set<object>(ambience.spots.sites), stands = [...taken.filter(t => !t.soft && !camps.has(t) && !ambience.spots.sites.some(a => a.x === t.x && a.z === t.z) && !stories.some(s => s.x === t.x && s.z === t.z && (s.kind === 'tents' || s.kind === 'capsule'))).map(t => ({ x: t.x, z: t.z, r: t.r })), ...ambience.spots.items.map(q => ({ x: q.x, z: q.z, r: Math.min(4.5, Math.max(0.6, q.w ?? 1)) }))], solid = taken.filter(t => !t.soft).map(t => ({ x: t.x, z: t.z, r: t.r }));
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();
   const smoke = buildSmoke(smokes, theme, td, field, group, disposables, rng, waterY);
   const cover = buildGroundCover(td, theme, gfx, field, waterY, rng, group, disposables, rockTex);
-  const life = buildLife(td, theme, field, waterY, rng, group, disposables, gfx.detail, landmarks);
+  // (they stand on the ground that is drawn: far from the road its mesh is coarse, in the mountains metres beside what `field.heightAt` says)
+  // (and where a basin lies beside the road, the sheet of salt or ice over the land – a liquid one is `wet`, nobody goes there)
+  const sheet = (x: number, z: number) => { const s = field.nearest(x, z).s; if (!s.lake) return null; const lat = (x - s.x) * s.rx + (z - s.z) * s.rz; return Math.abs(lat) < s.hw + ((lat >= 0 ? s.lakeR : s.lakeL) ?? 0) ? s : null; };
+  const drawn = { ...field, heightAt: (x: number, z: number) => { const y = baseY(x, z), s = sheet(x, z); return s ? Math.max(y, s.lakeY ?? s.y) : y; }, wet: (x: number, z: number) => { const s = sheet(x, z); return !!s && !!surfaceOf(s.surf).liquid && (s.lakeY ?? s.y) > baseY(x, z) - 0.1; } };
+  const life = buildLife(td, theme, drawn, waterY, rng, group, disposables, gfx.detail, landmarks);
+  // plan step 2J: people in front of the camps and on the edges with a view, and the probes that film the race
+  const people = new Onlookers(onlookerSpots(td, theme, drawn, ambience.spots.sites, stories, T === 'ocean' ? waterY : -1e9, gfx.detail, 6151 + td.N, stands), disposables), eyes = new RaceEyes(eyeWays(td, (x, z) => groundMin(x, z, 2), field.edgeDist, solid, gfx.detail, 2903 + td.N), disposables);
+  group.add(people.group, eyes.group); group.userData.onlookers = people.spots; group.userData.eyes = eyes.ways;
 
   // ---- Session 20: Oovo IV orbits a banded gas giant – lit by the real sun (phase), always at the same place in the sky ----
   let planet: THREE.Group | null = null;
@@ -922,7 +933,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods); detention?.(t);
+    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();

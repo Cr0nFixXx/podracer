@@ -7,6 +7,7 @@ import type { TerrainField } from './terrain';
 import { blattgleiter, dromak, dunstfalter, firnhorn, gasblase, glaslaeufer, glutfloh, kuestensegler, lastgleiter, laternenqualle, moosruecken, reifmotte, roehrenkrabbe, schneelerche, segelrochen, thermiksegler, walzenmuehle } from './fauna';
 import { airRoute, lanePose } from './flightLanes';
 import type { TrackData } from './trackBuilder';
+import { hide, wear } from './wornSkin';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -57,9 +58,10 @@ function barge() {
 }
 
 // ------------------------------------------------------------------ materials
-function lifeMat(kind: 'walker' | 'bird' | 'hover' | 'static' | 'veil', o: { speed?: number; hip?: number; amp?: number; soar?: boolean; neckBase?: number; side?: THREE.Side } = {}) {
+export function lifeMat(kind: 'walker' | 'bird' | 'hover' | 'static' | 'veil', o: { /** length of the body, m: how large the folds of the hide or the streaks on a machine are */ size?: number; speed?: number; hip?: number; amp?: number; soar?: boolean; neckBase?: number; side?: THREE.Side } = {}) {
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: o.side ?? THREE.FrontSide }); mat.roughness = 0.8; mat.metalness = 0.05;
   const a = attribute('aAnim', 'float'); const ph = hash(instanceIndex).mul(6.2832);
+  if (o.size) { if (kind === 'walker') hide(mat, o.size); else if (kind === 'bird') hide(mat, o.size, 0.4); else if (kind !== 'veil') wear(mat, o.size); }
   if (kind === 'walker') {
     const hip = o.hip ?? 1.55; const tt = time.mul(o.speed ?? 3).add(ph); const legW = clamp(oneMinus(positionGeometry.y.div(hip)), 0, 1);
     const isA = step(0.5, a).mul(step(a, 1.5)), isB = step(1.5, a).mul(step(a, 2.5)), isN = step(2.5, a);
@@ -103,7 +105,7 @@ export const LIFE: Record<string, LifeCfg> = {
 LIFE.mesa = { ...LIFE.desert, birds: { ...LIFE.desert.birds!, kind: () => thermiksegler('#5a2f24', '#d9a05e') }, herds: { ...LIFE.desert.herds!, kind: () => dromak('#8a5a44', '#c79a3c') } };
 
 export function buildLife(
-  td: TrackData, theme: ThemeDef, field: TerrainField, waterY: number,
+  td: TrackData, theme: ThemeDef, field: TerrainField & { /** a liquid basin lies here */ wet?: (x: number, z: number) => boolean }, waterY: number,
   rng: () => number, group: THREE.Group, disp: Disp, detail: number,
   landmarks: LandmarkFoot[] = [],
 ) {
@@ -169,7 +171,7 @@ export function buildLife(
       }
       for (let k = 0; k < 14 && ok; k++) {
         const a = (k / 14) * Math.PI * 2; const px = x + Math.cos(a) * R, pz = z + Math.sin(a) * R;
-        if (field.distToTrack(px, pz) < clear || field.heightAt(px, pz) < waterY + 1) ok = false;
+        if (field.distToTrack(px, pz) < clear || field.heightAt(px, pz) < waterY + 1 || field.wet?.(px, pz)) ok = false;
       }
       if (ok) return { x, z };
     }
@@ -197,7 +199,7 @@ export function buildLife(
       birdSpots.push({ x, y: flyY, z });
     }
     const n = flocks.reduce((a, f) => a + f.n, 0);
-    const im = inst(B.kind(), lifeMat('bird', { speed: B.soar ? 7 : 13, amp: B.span * 0.45, soar: B.soar }), n, false, B.name);
+    const im = inst(B.kind(), lifeMat('bird', { size: B.span, speed: B.soar ? 7 : 13, amp: B.span * 0.45, soar: B.soar }), n, false, B.name);
     ups.push((t, dt, pods) => {
       let i = 0;
       for (let fi = 0; fi < flocks.length; fi++) {
@@ -245,7 +247,7 @@ export function buildLife(
     }
     const n = herds.reduce((a, h) => a + h.m.length, 0);
     if (n) {
-      const im = inst(H.kind(), lifeMat('walker', { speed: H.pace, hip: H.hip, amp: H.hip * 0.17, neckBase: H.neck }), n, true, H.name);
+      const im = inst(H.kind(), lifeMat('walker', { size: H.hip * 2, speed: H.pace, hip: H.hip, amp: H.hip * 0.17, neckBase: H.neck }), n, true, H.name);
       herds.forEach(h => h.m.forEach(mm => { mm.y = field.heightAt(h.cx + Math.cos(h.a) * h.r, h.cz + Math.sin(h.a) * h.r); }));
       ups.push((t, dt, pods) => {
         let i = 0;
@@ -279,7 +281,7 @@ export function buildLife(
           const spread = 1 + h.flee * 0.35;
           h.m.forEach((mm, k) => {
             const [x, z] = pushFromLandmarks(hx + fwdZ * mm.ox * spread + fwdX * mm.oz * spread, hz - fwdX * mm.ox * spread + fwdZ * mm.oz * spread, 8);
-            if ((frame + k) % (h.flee > 0.2 ? 3 : 8) === 0) mm.y = field.heightAt(x, z);
+            if ((frame + k) % 2 === 0) mm.y = field.heightAt(x, z); // (every eighth frame was too seldom: on a steep slope they were up to 0.7 m off)
             const bounce = h.flee * Math.abs(Math.sin(t * 7.5 + mm.ph)) * 0.25;
             setM(im, i++, x, mm.y - 0.05 + bounce, z, yaw + Math.sin(t * (0.2 + h.flee) + mm.ph) * 0.25, 0, 0, mm.s);
           });
@@ -298,14 +300,14 @@ export function buildLife(
       if (c) { G.push({ cx: c.x, cz: c.z, r, a: rng() * 6.28, w: ((0.9 + rng() * 0.5) / r) * (rng() < 0.5 ? -1 : 1), y: 0, s: 0.9 + rng() * 0.4, spotIdx: herdSpots.length }); herdSpots.push({ x: c.x, z: c.z }); }
     }
     if (G.length) {
-      const im = inst(cfg.giants.kind(), lifeMat('walker', { speed: 1.0, hip: cfg.giants.hip, amp: 0.6, neckBase: 30 }), G.length, true, cfg.giants.name);
+      const im = inst(cfg.giants.kind(), lifeMat('walker', { size: cfg.giants.hip * 2.6, speed: 1.0, hip: cfg.giants.hip, amp: 0.6, neckBase: 30 }), G.length, true, cfg.giants.name);
       ups.push((_t, dt) => {
         G.forEach((g, i) => {
           g.a += g.w * dt;
           const [x, z] = pushFromLandmarks(g.cx + Math.cos(g.a) * g.r, g.cz + Math.sin(g.a) * g.r, 16);
           herdSpots[g.spotIdx].x = x; herdSpots[g.spotIdx].z = z;
           const dir = g.w > 0 ? 1 : -1;
-          if ((frame + i) % 10 === 0 || g.y === 0) g.y = field.heightAt(x, z);
+          if ((frame + i) % 3 === 0 || g.y === 0) g.y = field.heightAt(x, z);
           setM(im, i, x, g.y - 0.2, z, Math.atan2(-Math.sin(g.a) * dir, Math.cos(g.a) * dir), 0, 0, g.s);
         });
         im.instanceMatrix.needsUpdate = true;
@@ -339,8 +341,8 @@ export function buildLife(
     });
     count += L.length;
   };
-  if (cfg.mills) ground(cfg.mills, walzenmuehle(), lifeMat('static'), [240, 480], [2.2, 3.2], 0, 240, 820, false, 16, crawlerSpots);
-  if (cfg.sleds) ground(Math.round(cfg.sleds * detail), lastgleiter(), lifeMat('hover', { amp: 0.15 }), [140, 380], [32, 52], 1.3, 60, 600, false, 4);
+  if (cfg.mills) ground(cfg.mills, walzenmuehle(), lifeMat('static', { size: 24 }), [240, 480], [2.2, 3.2], 0, 240, 820, false, 16, crawlerSpots);
+  if (cfg.sleds) ground(Math.round(cfg.sleds * detail), lastgleiter(), lifeMat('hover', { size: 4, amp: 0.15 }), [140, 380], [32, 52], 1.3, 60, 600, false, 4);
 
   // ---- swarms on the ground: they sit beside the road and are gone when the field comes, later they trickle back ----
   if (cfg.swarm) {
@@ -352,14 +354,14 @@ export function buildLife(
       const m: One[] = [];
       for (let k = 0; k < W.size * 3 && m.length < W.size; k++) {
         const hx = x + (rng() - 0.5) * 11, hz = z + (rng() - 0.5) * 11, run = 11 + rng() * 14, along = (rng() - 0.5) * 16, ex = hx + q.rx * side * run + q.tx * along, ez = hz + q.rz * side * run + q.tz * along, way: number[] = []; let ok = true;
-        for (let j = 0; j <= STOPS && ok; j++) { const px = hx + (ex - hx) * j / STOPS, pz = hz + (ez - hz) * j / STOPS, y = field.heightAt(px, pz); if (field.edgeDist(px, pz) < OFF || y < waterY + 0.4 || (j && Math.abs(y - way[j * 3 - 2]) > run / STOPS)) ok = false; way.push(px, y, pz); }
+        for (let j = 0; j <= STOPS && ok; j++) { const px = hx + (ex - hx) * j / STOPS, pz = hz + (ez - hz) * j / STOPS, y = field.heightAt(px, pz); if (field.edgeDist(px, pz) < OFF || field.wet?.(px, pz) || y < waterY + 0.4 || (j && Math.abs(y - way[j * 3 - 2]) > run / STOPS)) ok = false; way.push(px, y, pz); }
         if (ok) m.push({ way, late: rng() * 0.45, ph: rng() * 6.28, s: 0.8 + rng() * 0.5, yaw: rng() * 6.28, k: 0 });
       }
       if (m.length > W.size / 3) groups.push({ x, z, alarm: 0, m });
     }
     const n = groups.reduce((a, g) => a + g.m.length, 0);
     if (n) {
-      const im = inst(W.kind(), lifeMat('walker', { speed: 24, hip: 0.16, amp: 0.05, neckBase: 9 }), n, false, W.name);
+      const im = inst(W.kind(), lifeMat('walker', { size: 0.5, speed: 24, hip: 0.16, amp: 0.05, neckBase: 9 }), n, false, W.name);
       ups.push((t, dt, pods) => {
         let i = 0;
         for (const g of groups) {
@@ -403,7 +405,7 @@ export function buildLife(
       if (ok) L.push({ x, z, dx: q.tx, dz: q.tz, every: 6 + rng() * 7, off: rng() * 13, far, high: 2.6 + rng() * 2.6 });
     }
     if (L.length) {
-      const im = inst(cfg.leap.kind(), lifeMat('bird', { speed: 5, amp: 0.45 }), L.length, true, cfg.leap.name);
+      const im = inst(cfg.leap.kind(), lifeMat('bird', { size: 3, speed: 5, amp: 0.45 }), L.length, true, cfg.leap.name);
       ups.push(t => { L.forEach((o, i) => { const u = ((t + o.off) % o.every) / 1.7, up = u < 1 ? 4 * u * (1 - u) : 0, k = Math.min(1.25, u); setM(im, i, o.x + o.dx * o.far * k, u < 1.25 ? waterY - 0.8 + up * (o.high + 0.8) - Math.max(0, u - 1) * 9 : waterY - 3.4, o.z + o.dz * o.far * k, Math.atan2(o.dx, o.dz), u < 1.25 ? -1.1 * (1 - 2 * Math.min(1, u)) : 0, Math.sin(o.off * 9) * 0.35, 0.8 + 0.4 * Math.abs(Math.sin(o.off * 5))); }); im.instanceMatrix.needsUpdate = true; });
       count += L.length;
     }
@@ -413,7 +415,7 @@ export function buildLife(
   if (cfg.barges && waterY > -1e8) {
     const L: { cx: number; cz: number; r: number; a: number; w: number }[] = [];
     for (let k = 0; k < cfg.barges; k++) { const s = S[Math.floor(rng() * N)]; const side = rng() < 0.5 ? -1 : 1; const d = 80 + rng() * 500; const r = 60 + rng() * 200; L.push({ cx: s.x + s.rx * side * (s.hw + d), cz: s.z + s.rz * side * (s.hw + d), r, a: rng() * 6.28, w: ((8 + rng() * 6) / r) * (rng() < 0.5 ? -1 : 1) }); }
-    const im = inst(barge(), lifeMat('hover', { amp: 0.2 }), L.length, true);
+    const im = inst(barge(), lifeMat('hover', { size: 14, amp: 0.2 }), L.length, true);
     ups.push((_t, dt) => {
       L.forEach((o, i) => {
         o.a += o.w * dt; const dir = o.w > 0 ? 1 : -1;
@@ -432,7 +434,7 @@ export function buildLife(
     const tall = landmarks.map(l => ({...l, top:field.heightAt(l.x,l.z)+260}));
     const lanes = (cfg.patrol ? [0,2] : [1]).map(tier => airRoute(td,tier,field.heightAt,tall));
     if (lanes[1]) lanes[1].y = Math.max(lanes[1].y, lanes[0].y+22);
-    const im = inst(flyer(cfg.patrol ? [0.32, 0.34, 0.38] : [0.82, 0.82, 0.86]), lifeMat('static'), lanes.length, false);
+    const im = inst(flyer(cfg.patrol ? [0.32, 0.34, 0.38] : [0.82, 0.82, 0.86]), lifeMat('static', { size: 12 }), lanes.length, false);
     ups.push(t => {
       lanes.forEach((l,i) => {
         const p = lanePose(l, 331 + t*(cfg.patrol ? 49 : 37));

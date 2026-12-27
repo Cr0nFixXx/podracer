@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2J
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2F ist abgenommen. 2J: eigene Tiere und Arbeitsmaschinen je Welt sind eingebaut (`fauna.ts`, `wildlife.ts`), sie flüchten vor dem Feld und kommen nie auf die Straße (3 Modultests). Offen: Himmelsverkehr mit eigenen Formen, Zuschauer an Lagern und Klippen mit Fahnen, Lampen und Reaktion, Bildproben im Spiel.
+2J ist fertig gebaut und in sieben Welten angesehen: Tiere, Leute am Rand, Himmelsverkehr in drei Schichten, Kamerasonden ([Bericht](docs/verlauf/2026-12-27-leben.md)). Es fehlt der Durchlauf der fünf Pflichtprüfungen.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`src/game/flyerGeo.ts`: die Fluggeräte nach alten Filmvorlagen durch eigene Lastschiffe, Drohnen und Kamerasonden ersetzen (2J, Punkt 3), danach Zuschauergruppen (Punkt 2), Bildproben, `gates.sh`.
+`/root/bin/gates.sh <SHA dieses Commits>` auf der CPU-Sandbox auswerten, 2J abhaken, danach **2K (Weltsatz Tatooine)** nach PLAN.PART2.md und PLAN.WORLDS.md.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,8 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/onlookers.ts`, `raceEyes.ts`, `wornSkin.ts` (neu), `flyerGeo.ts`, `flyers.ts`, `world.ts`, `buildings/index.ts`, `skin.ts`: Leute am Rand, Kamerasonden, eigene Fluggeräte in drei Schichten, Haut und Alterung, Welle auf den Tribünen (2J).
+- `tools/harness/game.ts` (`tier_`, `leute_`, `standing`), `fauna.ts`, `tools/ci/shaderlimits.ts`, `unit.ts`: Ansichten, Fußhöhenmessung, acht neue Materialien in der Texturprüfung, fünf Tests (2J).
 - `src/game/fauna.ts` (neu), `wildlife.ts`, `tools/harness/fauna.ts` (neu), `build.mjs`, `tools/ci/unit.ts`: 17 eigene Tiere und Maschinen, Flucht vor dem Feld, Bildprüfseite, drei Tests (2J).
 - `src/game/flora/species.ts`, `leafAtlas.ts`, `world.ts`, `data.ts`, `decorGeo.ts`, `foliage.ts` (gelöscht): Tatooine und Mustafar kahl, vier Arten, Kakteen und das alte Pflanzenmodul entfernt, Würfe unverändert (2F).
 - `docs/regeln/umwelt.md`, `PLAN.PART2.md`, `PLAN.WORLDS.md`, `HANDOFF.md`, `tools/ci/unit.ts`: Vorgabe als Regel und Test (2F).
@@ -298,7 +300,10 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T00:14Z | 2J | `THIS` | ONLY='life:' npm run check:unit auf der CPU-Sandbox | PASS | 3 Tests, 55 s: neun Strecken ohne Tier auf der Straße. |
+| 2026-12-27T00:42Z | 2J | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T00:40Z | 2J | `THIS` | steht.sh auf der GPU-Sandbox: Fußhöhe auf sieben Strecken | PASS | Leute 3 cm, Herden bis 22 cm. Firnhörner weitab der Strecke bis 0,7 m. |
+| 2026-12-27T00:34Z | 2J | `THIS` | viele.sh: 26 Ansichten in sieben Welten, `engine=next&sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shaderfehler, 48 bis 58 s je Welt. |
+| 2026-12-27T00:14Z | 2J | `7a2cdb2bb7fcefef09788b758bc0eceee5187bd5` | ONLY='life:' npm run check:unit auf der CPU-Sandbox | PASS | 3 Tests, 55 s: neun Strecken ohne Tier auf der Straße. |
 | 2026-12-27T00:04Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 456 Modultests, 17 Strecken, HTTP 200, 718 s. |
 | 2026-12-26T23:53Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | kahl.sh auf der Radeon Pro VII: boonta, dunepass, magma vorher und nachher | PASS | 7.336, 7.493 und 1.629 Pflanzen vorher, 0 nachher. 164, 166 und 146 Objektgruppen unverändert, 0 Shaderfehler. |
 | 2026-12-26T23:45Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | ONLY='plants:', 'leaf atlas:', 'meadow:', 'materials: no' npm run check:unit | PASS | 5 Tests, neu: „nothing grows on Tatooine, Mustafar and the moon“. |
@@ -511,7 +516,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2J: Eigene Tiere und Maschinen je Welt, Flucht vor dem Feld. 2F: Quittung.
+- **`THIS`:** 2J: Leute am Rand, Himmelsverkehr in eigenen Formen, Kamerasonden, Haut und Alterung.
+- **`7a2cdb2bb7fcefef09788b758bc0eceee5187bd5`:** 2J: Eigene Tiere und Maschinen je Welt, Flucht vor dem Feld. 2F: Quittung.
 - **`04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`:** 2F: Tatooine und Mustafar ohne Vegetation. 2A: Quittung.
 - **`e77f56b808dc744415be98c99a4d25f526a2efa9`:** 2A: Feiner Boden um die Kamera, ohne Risse. 2I: Quittung.
 - **`95822ee56594ad96abf2f62ca671916f3249ca93`:** 2I: Furchen als Gräben je Boden, Schnee merkt sich Spuren, Verfüllung je Welt und Wind.
