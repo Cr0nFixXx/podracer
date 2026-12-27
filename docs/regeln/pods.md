@@ -131,6 +131,8 @@ Einen Ring an einem weiteren Racer:
 3. Außen dunkel, innen hell: Beim Bremsen sieht man von hinten die Innenseite.
 4. Der Tenroc hat keinen Spielraum mehr (Ultra mit Anbauteilen 498.540 von 500.000, Gegner 39.272 von 39.328). Neues dort nur im Tausch gegen Altes.
 
+**Spulen und Gelenke (27.12.2026, Quadra Lumber):** [podCoils.ts](../../src/game/podCoils.ts) liefert `winding` (Wicklung um eine Achse), `coilRing` (Schalenring mit Lenkern) und `jointArm` (Ausleger mit Ellbogen). Für einen Gegner `winding` mit einem Schlüssel aufrufen, den sein Cockpit schon hat, sonst kommt ein Zeichenaufruf dazu. Bei vier und mehr Triebwerken im Segmentring `lean: 2` setzen.
+
 **Einzeln schwebende Triebwerke (27.12.2026, Tenroc und Quadra Lumber):** [podRide.ts](../../src/game/podRide.ts) verschiebt jedes Triebwerk im gemeinsamen Mesh über ein Morph-Ziel.
 
 1. Im Layout `ride: { <Triebwerk>: <Weg in m, + nach oben> }` eintragen. Der Weg führt immer **zur Mitte des Pods**, dann bleiben Hülle und Kollisionsform gültig. Ohne `floatingStack` hängt jedes Triebwerk an einer eigenen Feder.

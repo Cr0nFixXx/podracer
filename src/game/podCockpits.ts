@@ -6,6 +6,7 @@
 //   `detail`: 0 = lite (Gegner below Ultra: silhouette + simple pilot) · 1 = full · 2 = ultra extras.
 //   The pilot's head, torso and upper arms go into `pilot` (the cockpit camera hides them); forearms and hands stay in `parts`.
 import * as THREE from 'three';
+import { jointArm } from './podCoils';
 import { cableWinches } from './podMechanics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PilotHead } from './data';
@@ -528,13 +529,9 @@ const bomquad: Design = (k) => {
   seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.36 * hw);
   dash(k, V(0, -0.02 * hw, 0.5 * R - 0.1), 0.7, -0.95);
   windscreen(k, 'bubble', V(0, 0.2 * hw, 0), 0.6 * R, 0.62 * R, 0.6 * R); // full dome
-  // four outrigger arms in an X, tip pods glow (Bruchteile: the ring shroud of the hull they brace)
-  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => part(k, sx < 0 ? 'armL' : 'armR', V(sx * R, 0.2, sz * R), g => {
-    const tip = V(sx * R * 1.16, 0.3 * hw, sz * R * 0.96);
-    g.add('steel', tube([V(sx * R * 0.56, 0.02, sz * R * 0.5), V(sx * R * 0.9, 0.24 * hw, sz * R * 0.78), tip], 0.045, k.hi ? 8 : 4, 6));
-    g.add('dark', sphere(0.1, k.hi ? 10 : 6, k.hi ? 8 : 4), M4.trs(tip.x, tip.y, tip.z, 0, 0, 0, 1, 0.8, 1.3));
-    g.add('glow', sphere(0.05, 6, 4), M4.t(tip.x, tip.y, tip.z + sz * 0.11));
-  }));
+  // four outriggers in an X: a double link, an elbow with a ram, a coil at the tip (Bruchteile)
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => part(k, sx < 0 ? 'armL' : 'armR', V(sx * R, 0.2, sz * R), g =>
+    jointArm((key, geo, m, liv) => g.add(key, geo, m, liv), V(sx * R * 0.62, 0.1 * hw, sz * R * 0.56), V(sx * R * 0.93, 0.31 * hw, sz * R * 0.8), V(sx * R * 1.17, 0.25 * hw, sz * R * 0.97), k.ultra ? 2 : k.hi ? 1 : 0)));
   // light ring under the belly + three repulsor domes
   pb.add('glow', torus(0.66 * R, 0.03, 5, n), M4.trs(0, -0.42 * hw, 0, HALF, 0, 0));
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; pb.add('dark', sphere(0.14, k.hi ? 10 : 6, k.hi ? 5 : 3, 0, Math.PI * 2, HALF, HALF), M4.t(Math.sin(a) * 0.34 * R, -0.5 * hw, Math.cos(a) * 0.34 * R)); }

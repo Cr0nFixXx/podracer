@@ -1100,7 +1100,7 @@ test('servos: every racer has an individual flap array with high variety, forwar
   const trims = new Set<string>();
   const hwStyles = new Set<string>();
   const ramLayouts = new Set<string>();
-  let overhangingPods = 0, opposingPods = 0, mixedShapePods = 0;
+  let overhangingPods = 0, cutOut = 0, opposingPods = 0, mixedShapePods = 0;
   for (const pod of PODS) {
     const cfg = flapConfigFor(pod.id);
     counts.add(cfg.mounts.length);
@@ -1125,14 +1125,15 @@ test('servos: every racer has an individual flap array with high variety, forwar
       ok(cowlZ >= eg.hard.nozzle.z + 0.15 && cowlZ <= eg.hard.mouth.z - 0.15, `${pod.id}: piston foot ${cowlZ.toFixed(2)} off solid cowl`);
       ok(flapOff > cowlOff + 0.25 && flapOff <= m.chord * 0.75, `${pod.id}: invalid ram stroke`);
     }
-    if (maxOverhang >= 0.75) overhangingPods++;
+    if (maxOverhang >= 0.75) overhangingPods++; if (cfg.ring) cutOut++;
     if (podDirs.size === 2) opposingPods++;
     if (podShapes.size >= 2) mixedShapePods++;
     const hero = assembleHero(pod, 28, headOf(pod));
     const leftFlaps = hero.banks[0].engines.flatMap(e => e.flaps);
     const rightFlaps = hero.banks[1].engines.flatMap(e => e.flaps);
-    eq(leftFlaps.length, cfg.mounts.length, `${pod.id} left bank flap count`);
-    eq(rightFlaps.length, cfg.mounts.length, `${pod.id} right bank flap count`);
+    const flapsOf = (n: number) => (cfg.ring && !cfg.ring.fan ? cfg.mounts.length * n : cfg.mounts.length); // (a Segmentring gives every engine of the bank its full set)
+    eq(leftFlaps.length, flapsOf(hero.banks[0].engines.length), `${pod.id} left bank flap count`);
+    eq(rightFlaps.length, flapsOf(hero.banks[1].engines.length), `${pod.id} right bank flap count`);
     for (let i = 0; i < leftFlaps.length; i++) {
       const fl = leftFlaps[i], fr = rightFlaps[i];
       near(fl.phi, -fr.phi, `${pod.id}: mirrored radial angle`);
@@ -1151,7 +1152,8 @@ test('servos: every racer has an individual flap array with high variety, forwar
   eq(trims.size, 7, 'all 7 trim styles used');
   eq(hwStyles.size, 6, 'all 6 hardware styles used');
   eq(ramLayouts.size, 3, 'single, twin and triple ram layouts used');
-  ok(overhangingPods >= 9, `expected >= 9 forward-overhanging racers, got ${overhangingPods}`);
+  // (plan 3C: racer by racer the flaps before the intake give way to flaps cut out of the cowling)
+  ok(overhangingPods + cutOut >= 13, `expected >= 13 racers with flaps before the intake or cut out of the cowling, got ${overhangingPods} + ${cutOut}`);
   ok(opposingPods >= 4, `expected >= 4 opposing-clamshell racers, got ${opposingPods}`);
   ok(mixedShapePods >= 6, `expected >= 6 mixed-shape racers, got ${mixedShapePods}`);
 });
@@ -1414,7 +1416,7 @@ test('servos: near rivals rotate all radial scoops outward around their exact ta
           moving++;
         }
       }
-      ok(moving > 0 && (secondary > 0 || !!flapConfigFor(id).ring?.fan) && tagged < hf.count, `${id}: only scoop vertices must move`); // (a fan has scales side by side, no second storey)
+      ok(moving > 0 && (secondary > 0 || !!flapConfigFor(id).ring) && tagged < hf.count, `${id}: only scoop vertices must move`); // (a ring or a fan opens side by side, it has no second storey)
     }
     const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
     ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);

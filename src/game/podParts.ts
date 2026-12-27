@@ -9,6 +9,7 @@ import { buildEngineFlapsForSpec, flapConfigFor, podIdForSpec } from './podFlaps
 import { fanBay } from './podFans';
 import { gillBay, patches, spineCooler, weldRound } from './podGills';
 import { isLean, onCowling, ringBay, ringFixed } from './podRings';
+import { coilRing } from './podCoils';
 import { buildPodNozzle } from './podNozzles';
 import { ALLOY, forge, heatMask } from './forge';
 
@@ -278,7 +279,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
     // machined rims round the opening, bolted to the cowling
     if (seg >= 20 || !ring.fan) for (const [r, z, d] of [[rA, zA, -1], [rB, zB, 1]]) {
       const rim: [number, number, (0 | 1)?][] = [[r - 0.02, z - d * 0.004, 1], [r + 0.01, z - d * 0.002], [r + 0.01, z + d * 0.014], [r - 0.02, z + d * 0.02, 1]]; if (lean || ring.fan) rim.shift();
-      pb.add('steel', lathe(prof(d > 0 ? rim : rim.reverse()), seg, 0)); if (seg >= (ring.fan ? 56 : 40)) pb.add('chrome', boltRing(r + 0.004, Math.round(seg * 0.5), 0.012, z + d * 0.045, true));
+      pb.add('steel', lathe(prof(d > 0 ? rim : rim.reverse()), seg, 0)); if (seg >= (ring.fan ? 56 : 40) && !lean) pb.add('chrome', boltRing(r + 0.004, Math.round(seg * 0.5), 0.012, z + d * 0.045, true));
     }
   } else pb.add('hull', lathe(prof(pts), seg, 1));
 
@@ -292,7 +293,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const spinner = lathe(prof(spec.spike
     ? [[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]
     : [[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0);
-  const detailHi = seg >= 24, bolts = style === 'quad' ? 0.2 : 0.45; // (six small engines: fewer bolts round each)
+  const detailHi = seg >= 24, bolts = style === 'quad' ? 0.2 : style === 'ring' ? 0.34 : 0.45; // (six or four small engines: fewer bolts round each)
   if (!split && !polished && detailHi) pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * (bolts + 0.05)), 0.02 * R, Z(1.0) - 0.01));
   if (style === 'heavy') pb.add('hazard', torus(rf * 1.005 * R, 0.022 * R, 5, seg), M4.t(0, 0, Z(0.965)));
 
@@ -429,12 +430,9 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
     patches(pb, R, [[2.36, 0.17, -1.22, -0.8], [-2.2, 0.2, -2.62, -2.2]]);
   }
   if (style === 'ring') {
-    const rr = 1.24 * R;
-    pb.brk('shroud', () => { // Bruchteil: the ring shroud with its four struts
-      pb.add('hull', torus(rr, 0.11 * R, 12, seg), M4.t(0, 0, Z(0.95)), [0, 0, 3]);
-      pb.add('chrome', torus(rr - 0.11 * R, 0.025 * R, 6, seg), M4.t(0, 0, Z(0.95) + 0.06 * R));
-      for (let q = 0; q < 4; q++) { const a = Math.PI / 4 + q * Math.PI / 2; const mid = (rr + rf * R) / 2; pb.add('steel', rbox(0.08 * R, rr - rf * R + 0.1 * R, 0.1 * R, 0.02), M4.trs(Math.sin(a) * mid, Math.cos(a) * mid, Z(0.95), 0, 0, -a)); }
-    });
+    pb.brk('shroud', () => coilRing(pb, { r: 1.265 * R, z: Z(0.95), hull: rf * R, back: 0.36 }, seg)); // Bruchteil: shells, windings and wishbones go together
+    // the coupling on the inner flank feeds the crossed arcs: a stack of field coils on a dark foot
+    if (detailHi) for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) pb.add('copper', torus((0.215 - k * 0.03) * R, 0.028 * R, 3, 9), M4.trs(sd * (cR + (0.02 + k * 0.05) * R), 0.2 * R, Z(0.62), 0, Math.PI / 2, 0));
   }
   if (style === 'blade') {
     for (const sd of [-1, 1]) {

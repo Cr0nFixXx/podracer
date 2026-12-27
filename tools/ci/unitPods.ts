@@ -670,6 +670,18 @@ export function podTests({ test, ok, eq }: Bench) {
     const slow = run(30).out, quick = run(120).out; for (let i = 0; i < slow.length; i++) for (const e of L.engines.keys()) ok(Math.abs(slow[i][e] - quick[4 * i][e]) < 0.012, `30 and 120 pictures a second differ by ${Math.abs(slow[i][e] - quick[4 * i][e])}`);
     ok(Math.abs(run(60, 4).jump.lift(4, 13) - 0.97 * L.ride![4]) < 0.003 && Math.abs(run(60, 2).jump.lift(2, 13) - 0.03 * L.ride![2]) < 0.003, 'a dead engine does not hang down');
   });
+  test('Spulenring: shells and windings close the circle, the arms reach from the cowling to the ring, all of it is one Bruchteil', () => {
+    const p = PODS.find(q => q.id === 'bomquad')!, L = podLayout(p), em = L.engines[0], cowl = 0.92 * em.spec.R, v = new THREE.Vector3();
+    for (const seg of [14, 20, 28, 40]) {
+      const eg = engineGeo(em.spec, seg), ring = eg.breakParts.find(b => b.id === 'shroud')!, r0 = (g: THREE.BufferGeometry, take: (r: number, a: number, z: number) => void) => { for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i); take(Math.hypot(v.x, v.y), Math.atan2(v.x, v.y), v.z); } };
+      const seen = new Set<number>(); let far = 0, front = -9, near = 9;
+      for (const [k, g] of ring.parts) r0(g, (r, a, z) => { far = Math.max(far, r); front = Math.max(front, z); near = Math.min(near, r); if (k === 'hull' || k === 'copper' || k === 'steel') seen.add(Math.floor((a + Math.PI) / (2 * Math.PI) * 48) % 48); });
+      ok(far < 0.93, `${seg}: the ring reaches ${far.toFixed(3)} m out, the ground clamp allows 0.93`); ok(front < eg.hard.mouth.z - 0.15, `${seg}: the ring stands ${front.toFixed(2)} m forward, before the lip`); ok(near < cowl + 0.01, `${seg}: the arms end ${(near - cowl).toFixed(3)} m above the cowling`);
+      ok(seen.size >= (seg >= 28 ? 40 : 24), `${seg}: only ${seen.size} of 48 sectors hold a corner`); // (the plain shells of a Gegner and of „Niedrig“ have few corners) ok(ring.parts.has('copper'), `${seg}: no winding`);
+    }
+    const cab = (id: string) => { const q = PODS.find(x => x.id === id)!, a = assembleRival(q, 14, headOf(q), q.colors), keys = [...a.cockpit.keys()].sort(); a.owned.forEach(g => g.dispose()); return keys; };
+    ok(!cab('bomquad').includes('copper'), 'the outriggers of a Gegner cost a draw of their own');
+  });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');
     eq(podGeometryOf(sanitizeGfx({ preset: 'extreme' }, d)), 4); eq(sanitizeGfx({ preset: 'custom', geometry: 3 }, d).podGeometry, 3); eq(sanitizeGfx({ preset: 'custom', podGeometry: 9 }, d).podGeometry, 4);

@@ -9,7 +9,7 @@ import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
 import { combs, rivalCombs } from './podGills';
 import { fanCowl, middleScale, pairsOf, rivalScales, scalePin, sideScales } from './podFans';
-import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
+import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, QUADRA_RING } from './podRings';
 
 export type ScoopShape =
   | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
@@ -273,17 +273,8 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
   },
   // 11. Tenroc 6-Fach — Schuppenfächer: five scales on every engine, turned to where it has room.
   gasvaro: fanFrom(GASVARO_RING),
-  // 12. Quadra Lumber (Bomquad) — four blades on two decks (mouthZ 3.80).
-  // Identical lower (slot 0) and upper (slot 1) mounts preserve exact `floatingStack` count/2 morph parity!
-  bomquad: {
-    shape: 'spaten', dir: 1, thick: 0.040, stripe: 0.24, trim: 'tip', hwStyle: 'joch', rams: 'twin',
-    mounts: [
-      { slot: 0, alpha: D(50),  r: 0.640, z: 2.65, w: 0.54, chord: 2.25, flare: 0.96, accent: true,  inset: 0.11, tipCurl: 0.08, compact: true },
-      { slot: 0, alpha: D(110), r: 0.640, z: 2.65, w: 0.50, chord: 2.10, flare: 0.84, accent: false, inset: 0.11, tipCurl: 0.07, compact: true },
-      { slot: 1, alpha: D(50),  r: 0.640, z: 2.65, w: 0.54, chord: 2.25, flare: 0.96, accent: true,  inset: 0.11, tipCurl: 0.08, compact: true },
-      { slot: 1, alpha: D(110), r: 0.640, z: 2.65, w: 0.50, chord: 2.10, flare: 0.84, accent: false, inset: 0.11, tipCurl: 0.07, compact: true },
-    ],
-  },
+  // 12. Quadra Lumber — Segmentring: three flush flaps on the outer flank of every engine (nothing reaches past the intakes any more).
+  bomquad: cutFrom(QUADRA_RING, [0.92, 0.96, 0.9]),
   // 13. Teemo Pagali — 4-SCOOP HYBRID TANDEM (mouthZ 2.50: aft heavy doors below + overhanging cowcatchers +0.98 m above!).
   teemo: {
     shape: 'paddle', dir: 1, thick: 0.052, stripe: 0.26, trim: 'band', hwStyle: 'heavy', rams: 'twin',

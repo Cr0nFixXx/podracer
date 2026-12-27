@@ -12,7 +12,7 @@ export interface SegmentRing {
   /** the flap lies between these stations and is hinged at the front one: it opens backwards, the way the air helps */ z0: number; z1: number;
   /** radius of the floor of the bay */ floor: number;
   /** cooling grille on the panels of the inner flank: [radius, z] */ vent: [number, number];
-  /** below „Ultra“ the flaps are plain slabs and the bay holds only the big pieces: for racers whose triangle budget dates from before the ring */ lean?: boolean;
+  /** below „Ultra“ the flaps are plain slabs and the bay holds only the big pieces: for racers whose triangle budget dates from before the ring. 2 = on „Ultra“ and „Extrem“ as well (four engines) */ lean?: boolean | 2;
   /** thickness of the flaps (default 28 mm) */ thick?: number;
   /** Spreizkiemen: steel combs under every flap, on the same hinge (podGills.ts) */ gills?: Gills;
   /** Schuppenfächer: one fan per engine instead of panels all round (podFans.ts) */ fan?: Fan;
@@ -35,6 +35,9 @@ export const AURORA_RING: SegmentRing = { n: 10, moving: [1, 2, 4], skin: [[1.15
 /** Vrak Splitter-X: two gills on each flank, on the lines of the X that its intake is split along. The panels on top, below and beside them stay shut. */
 export const BRUTE_RING: SegmentRing = { n: 8, moving: [1, 3], skin: [[1.5, 0.12], [1.5, 1.0], [1.5, 1.5], [1.5, 1.93]], z0: 0.15, z1: 1.9, floor: 1.16, vent: [1.487, 1.05], lean: true, paint: [3, 0], thick: 0.042, innerGain: 0.68, gills: { combs: 3, half: 0.4, ram: 0.47, foot: 0.34, lug: 0.98 } };
 
+/** Quadra Lumber: eight panels between the last band and the coil ring of each of its four engines. The three on the outer flank open, above, beside and below. */
+export const QUADRA_RING: SegmentRing = { n: 8, moving: [1, 2, 3], skin: [[0.6072, 1.93], [0.6072, 2.25], [0.6072, 2.65], [0.6072, 2.96]], z0: 1.955, z1: 2.93, floor: 0.41, vent: [0.594, 2.45], lean: 2, paint: [3, 0], thick: 0.026 };
+
 /** Tenroc 6-Fach: a fan on each of its engines, turned away from the other two of the bank: the inner one down, the outer one outwards, the upper one up and out. */
 export const GASVARO_RING: SegmentRing = { n: 15, moving: [], skin: [[0.8, 1.5], [0.8, 1.8], [0.8, 2.2], [0.8, 2.5]], z0: 1.505, z1: 2.495, floor: 0.6, vent: [0.79, 2], lean: true, paint: [3, 0], thick: 0.024, fan: { pairs: 2, step: Math.PI / 7.5, at: [Math.PI, 1.68, 0.7], gain: [0.72, 0.98, 0.98] } };
 
@@ -48,8 +51,8 @@ export function skinAt(ring: SegmentRing, z: number) {
 }
 /** Hinge axis: just under the skin at the front joint. */
 export const hingeOf = (ring: SegmentRing) => ({ r: skinAt(ring, ring.z1) - 0.009, z: ring.z1 - 0.007 });
-/** The sparing build of a `lean` ring, on „Niedrig“ to „Hoch“. */
-export const isLean = (ring: SegmentRing) => !!ring.lean && !forgeLevel();
+/** The sparing build of a `lean` ring, on „Niedrig“ to „Hoch“ (`lean: 2` = on every step). */
+export const isLean = (ring: SegmentRing) => ring.lean === 2 || (!!ring.lean && !forgeLevel());
 /** Does panel `i` open on one of the flanks? */
 export const opens = (ring: SegmentRing, i: number) => { const k = (i + ring.n) % ring.n; return ring.moving.includes(k) || ring.moving.includes(ring.n - k); };
 export const thickOf = (ring: SegmentRing) => ring.thick ?? 0.028;
@@ -150,7 +153,7 @@ export function ringBay(pb: PartBuilder, ring: SegmentRing, seg: number) {
     pb.alloy = ALLOY.brass; pb.add('copper', cyl(0.052, 0.052, len * 0.52, lv ? 16 : lean ? 6 : 7).rotateX(Math.PI / 2), at(a - 0.075, c, mid + 0.06));
     pb.alloy = ALLOY.own; if (!lean) pb.add('chrome', cyl(0.06, 0.06, 0.045, lv ? 16 : 7).rotateX(Math.PI / 2), at(a - 0.075, c, mid - 0.13));
     pb.add('dark', rbox(0.13, 0.075, 0.2, 0.01), at(a + 0.1, f + 0.055, mid + 0.2));
-    if (!lv) continue;
+    if (!lv || lean) continue;
     pb.add('steel', cyl(0.03, 0.042, 0.09, 12).rotateX(-Math.PI / 2), at(a - 0.075, c, mid + 0.06 + len * 0.26 + 0.04));
     for (let k = 0; k < 4; k++) pb.add('steel', rbox(0.115, 0.012, 0.018, 0.002), at(a + 0.1, f + 0.098, mid + 0.13 + k * 0.046));
     for (const z of [-0.42, -0.14, 0.14, 0.42]) pb.add('chrome', cyl(0.011, 0.011, 0.012, 6), at(rail, top + 0.003, mid + len * z));
@@ -161,5 +164,5 @@ export function ringBay(pb: PartBuilder, ring: SegmentRing, seg: number) {
     line([[-0.2, f + 0.05, mid - len * 0.45], [-0.2, f + 0.05, mid + len * 0.45]], 0.013, 'chrome');
   }
   // ignition harness round the engine
-  pb.alloy = ALLOY.own; if (lv) for (const [r, z] of [[f + 0.2, mid + len * 0.44], [f + 0.17, mid + len * 0.4]]) pb.add('copper', torus(r, 0.0105, 6, 72), M4.t(0, 0, z));
+  pb.alloy = ALLOY.own; if (lv && !lean) for (const [r, z] of [[f + 0.2, mid + len * 0.44], [f + 0.17, mid + len * 0.4]]) pb.add('copper', torus(r, 0.0105, 6, 72), M4.t(0, 0, z));
 }
