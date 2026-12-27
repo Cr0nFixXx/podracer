@@ -70,6 +70,13 @@ function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: numbe
 
 interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality: number }
 
+/** The block that rolls over the road, `r` m large. (The lava world puts a glowing shell of the same shape over it, courses/magma.ts.) */
+export function boulderShape(r: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.88 + h2(Math.round(x * 1.4), Math.round(y * 1.4 + z * 2.1)) * 0.16 + Math.sin(x * 1.3 + y * 1.1) * 0.08; p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g;
+}
+
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
     heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
@@ -251,14 +258,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const lampG = new THREE.SphereGeometry(0.65, 12, 8).translate(-side * (sp.hw + 1.8), 9.8, -4.8);
       disp.push(lampMat, lampG); chute.add(mesh(lampG, lampMat, false));
 
-      const bGeo = new THREE.IcosahedronGeometry(sp.armLen, 3);
-      const bp = bGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < bp.count; i++) {
-        const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
-        const k = 0.88 + h2(Math.round(x * 1.4), Math.round(y * 1.4 + z * 2.1)) * 0.16 + Math.sin(x * 1.3 + y * 1.1) * 0.08;
-        bp.setXYZ(i, x * k, y * k, z * k);
-      }
-      bGeo.computeVertexNormals(); disp.push(bGeo);
+      const bGeo = boulderShape(sp.armLen); disp.push(bGeo);
       const rock = mesh(bGeo, rockMat, true); group.add(rock);
       let prevBounce = false;
       fns.push((t, rt, _pods, _dt, frozen, fx) => {

@@ -1542,7 +1542,7 @@ export class Game {
     // smooth noise per cause (cameraFeel.ts). 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
     const feel = view.feel, plough = (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2), tilt = gfx.camTilt ?? 1;
     if (view.cameraCut) feel.reset();
-    feel.update(this.paused ? 0 : dt, { speed: sp, boost: boostThrust(p), shock: Math.min(1, p.shake + plough * 0.34), gust: this.env.wind > 0.6 && this.cover < 0.5 ? this.weather.gust * (this.env.wind - 0.5) * 2 : 0, vy: p.vel.y, grounded: p.grounded, yawRate: p.yawRate ?? 0 }, gfx.camShake ?? 1, tilt);
+    feel.update(this.paused ? 0 : dt, { speed: sp, boost: boostThrust(p), shock: Math.min(1, p.shake + plough * 0.34 + this.world.quake() * 0.42), gust: this.env.wind > 0.6 && this.cover < 0.5 ? this.weather.gust * (this.env.wind - 0.5) * 2 : 0, vy: p.vel.y, grounded: p.grounded, yawRate: p.yawRate ?? 0 }, gfx.camShake ?? 1, tilt);
     const sx = feel.x, sy = feel.y; let focus = 0;
     // Keep the chase spring warm while looking back, including through a drift.
     const fx = view.rearView ? -Math.sin(p.yaw) : Math.sin(this.camYaw);
