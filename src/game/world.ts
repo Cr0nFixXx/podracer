@@ -280,6 +280,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   // the crystal mine of the Heulerschlucht-Sprint: nobody changes its lamps any more, what lights it is the crystal (plan step 2LB)
   if (theme.id === 'ice' && core && td.def.id === 'howler') { const dim = glacierVault({ lamp: new THREE.Color('#ffb26a').multiplyScalar(caveGain * 0.5) }); dim.colorNode = dim.colorNode!.mul(0.42); dim.envMapIntensity = 0.12; dim.name = 'Stolleneis'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
+  // the sulphur mine of the Malastare-100-Sprint: dark rock, sodium lamps low on the wall do the lighting (plan step 2MA)
+  if (core && td.def.id === 'malastare') { const dim = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.16, light: { color: new THREE.Color('#ffdcb4').multiplyScalar(caveGain * 0.3) } }); dim.name = 'Schwefelrock'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -590,7 +592,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // (`borderRocks`, placed with the landscape) – no sheet.
         // (2026-12-27: inside a built tunnel that runs through a canyon the cliff stood between the road and the tunnel's own wall. On Ando
         //  Prime those tunnels are galleries with openings, there it ends a few metres inside the mouth.)
-        const roofed = theme.id === 'ice' && s.roof > 0 && s.tun === 1 && (S[idxs[k] - 5]?.roof ?? 0) > 0 && (S[idxs[k] + 5]?.roof ?? 0) > 0;
+        // (the same on Malastare since 2026-12-27: the collector has its pipes there)
+        const roofed = (theme.id === 'ice' || theme.id === 'malastare') && s.roof > 0 && s.tun === 1 && (S[idxs[k] - 5]?.roof ?? 0) > 0 && (S[idxs[k] + 5]?.roof ?? 0) > 0;
         const okW = H > 0 && !open && !s.gap && s.tun !== 3 && !roofed && !(side > 0 ? s.rockR : s.rockL);
         const buttress = Math.pow(ridged(sAcc * 0.022 + side * 3.7, 1.3, 3), 2.0) * 2.2, lowK = Math.min(1, H / 12);
         // 2026-11-23: v of the wall texture runs with the LENGTH of the profile, not with its height. The upper benches of the profile lean

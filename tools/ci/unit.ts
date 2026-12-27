@@ -1,4 +1,5 @@
 import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
+import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/courses/pipeworks';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
@@ -136,7 +137,7 @@ import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/g
 import { laneDistance, lanePose } from '../../src/game/flightLanes';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
-import { benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
+import { Bench, benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RING as SUN_BOX, RING_MAP, setupPodCascades, TWIN_HALF } from '../../src/game/render/cascades';
 import { RaceLights } from '../../src/game/raceLights';
@@ -7452,6 +7453,29 @@ test('refinery: plants, pipes and fires of Malastare stand off every road, all f
     clearOfRoads(td, land.group, ['Rohrtrasse', 'Fackelflamme', 'Gasfahne'], []);
     const flag = land.group.getObjectByName('Gasfahne')!; land.update(1, 0); ok(!flag.visible, 'gas burns without a flash'); land.strike(0.2); land.update(1.05, 0); ok(!flag.visible, 'a faint flash sets it alight'); land.strike(0.9); land.update(1.1, 0); ok(flag.visible, 'a flash does not set it alight'); for (let t = 1.2; t < 6; t += 0.1) land.update(t, 0); ok(!flag.visible, 'the gas never burns out'); land.dispose();
   }
+});
+test('Malastare-100-Sprint: lock, collector, roof of pipes, mine, gorge, hood and burning hollow keep off every road', () => {
+  const { td, input } = courseInput('malastare'), own = new Rohrwerk(input), side = td.paths.filter(p => p.alt); eq(side.length, 3, 'side roads:');
+  clearOfRoads(td, own.group, ['Druckschleuse', 'Hauptsammler', 'Rohrportal', 'Rohrdach', 'Kolonne', 'Schwefelstollen', 'Sumpfklamm', 'Absaughaube', 'Laufrad', 'Leitungsbrücke'], side);
+  // lamps in the collector and the mine reach the walls beside them, and no corner is lit without measure
+  for (const name of ['Hauptsammler', 'Schwefelstollen', 'Leitungsbrücke']) { let top = 0, lit = 0, all = 0; own.group.traverse(o => { if (o.name !== name) return; const g = (o as THREE.Mesh).geometry.attributes.aGlow; if (!g) return; for (let i = 0; i < g.count; i++) { const k = Math.max(g.getX(i), g.getY(i), g.getZ(i), g.getW(i)); top = Math.max(top, k); all++; if (k > 0.04) lit++; } }); ok(all > 5000, `${name}: ${all} corners`); ok(lit / all > 0.4, `${name}: only ${((lit / all) * 100).toFixed(0)} % lit`); ok(top < 30, `${name}: ${top.toFixed(1)} times the light of its paint`); }
+  own.update(3, new GPU3.Vector3(0, 0, 0)); eq(own.group.getObjectByName('Methansog'), undefined, 'vapour in the classic chain:'); own.dispose();
+});
+test('Malastare-100-Sprint: what lies on the road is flat, ore runs on without a jump, steam starts where its pipe is', () => {
+  const { td, input } = courseInput('malastare'), own = new Rohrwerk({ ...input, dust: true }), flat: THREE.Mesh[] = []; own.group.updateMatrixWorld(true); own.group.traverse(o => { if (o.name === 'Lampenschein' || o.name === 'Methanlache') flat.push(o as THREE.Mesh); }); eq(flat.length, 3, 'flat things on the road:');
+  const roads = td.paths.map(p => p.samples); for (const o of flat) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 7) { let d = 1e18, y = 0; for (const S of roads) S.forEach((s, i) => { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = dx * dx + dz * dz + (p.getY(k) - s.y) ** 2 * 9; if (e < d) { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)]; d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank + (dx * s.tx + dz * s.tz) * (b.y + b.ramp - a.y - a.ramp) / Math.max(2, Math.hypot(b.x - a.x, b.z - a.z)); } }); ok(Math.abs(p.getY(k) - y - 0.3) < 0.4, `${o.name} lies ${(p.getY(k) - y).toFixed(2)} m over the road`); } }
+  // every lump ends where the next one begins
+  const belt = own.group.getObjectByName('Fördergut') as THREE.InstancedMesh, from = belt.geometry.attributes.aFrom, next = belt.geometry.attributes.aNext; ok(belt.count > 1500, `${belt.count} lumps`); for (let i = 0; i + 1 < belt.count; i++) for (const c of [0, 1, 2]) nearT(from.getComponent(i, c) + next.getComponent(i, c), from.getComponent(i + 1, c), `lump ${i}`, 1e-3);
+  const names = new Set<string>(); own.group.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry.attributes.aPuff) return; names.add(o.name); const b = m.geometry.boundingSphere!; ok(Number.isFinite(b.radius) && b.radius < 3000, `${o.name}: bounds of ${b.radius}`); }); eq([...names].sort(), ['Abluft', 'Brandfall', 'Kolonnendampf', 'Leckdampf', 'Methandunst', 'Ruß', 'Schwefelstaub', 'Ventildampf'].sort(), 'what blows:'); own.dispose();
+});
+test('Malastare-100-Sprint: the hollow is dug beside the road, never under it, and no other land moves', () => {
+  const { td } = courseInput('malastare'), s = hollowAt(td)!, edge = edgesOf(td), was = (x: number, z: number) => s.y - 11 + 2 * Math.sin(x * 0.02) * Math.cos(z * 0.02), field = { heightAt: was, edgeDist: edge } as unknown as TerrainField; pipeworksLand(td, field); let dug = 0;
+  for (let a = -150; a <= 150; a += 5) for (let l = -160; l <= 160; l += 4) { const x = s.x + s.tx * a + s.rx * l, z = s.z + s.tz * a + s.rz * l, h = field.heightAt(x, z), d = edge(x, z); ok(h <= was(x, z) + 1e-9, 'land was raised'); if (d < 5) nearT(h, was(x, z), `land ${d.toFixed(1)} m beside a road`, 1e-9); if (h < s.y + HOLLOW.level - 0.5) dug++; }
+  ok(dug > 250, `${dug} places under the liquid`); eq(field.heightAt(s.x + 900, s.z + 900), was(s.x + 900, s.z + 900), 'far land:'); const other = courseInput('methane'); eq(hollowAt(other.td), null, 'the hollow of the other course:');
+});
+test('Messlauf: how many dice the models throw while they are built does not change the race', () => {
+  const run = (n: number) => { const b = new Bench(1); b.deal(); const lines = [Math.random()]; for (let p = 0; p < 3; p++) { b.aside(() => { for (let i = 0; i < n * (p + 1); i++) Math.random(); }); lines.push(Math.random()); } b.dispose(); return lines; }; eq(run(0), run(57), 'lines of the rivals:');
+  const b = new Bench(1); b.deal(); let after = 0; try { b.aside(() => { throw new Error('torn'); }); } catch { after = Math.random(); } b.dispose(); eq(after, run(0)[0], 'a model that fails gives the dice back:');
 });
 test('Malastare: rock, ground and light carry no poison green, its liquids do', () => {
   const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);

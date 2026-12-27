@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Malastare-100-Sprint: Orte der Strecke](2026-12-27-malastare-100.md) | Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke, vier Modultests |
 | 27.12. | [Malastare: Weltsatz](2026-12-27-malastare.md) | Raffinerieland mit 84 Anlagen, neue Piste, Gewitter mit brennendem Gas, zwei Modultests |
 | 27.12. | [Heulerschlucht-Sprint: Orte der Strecke](2026-12-27-heulerschlucht.md) | Felszähne mit Windton, Seilbahn, Kristallmine, Pass über den Wolken, vier Modultests |
 | 27.12. | [Frostspalt-Ring: Orte der Strecke](2026-12-27-frostspalt.md) | Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte, drei Modultests |

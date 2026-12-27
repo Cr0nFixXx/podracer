@@ -108,3 +108,10 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Licht auf der Piste** folgt ihrer Wölbung, `(1 - e²) * 0,2 m` über der Ebene, sonst taucht es zur Mitte hin unter.
 - **Raffinerie-Anlagen** hält `PLANT_OFF` 41 m vom Fahrbahnrand fern, breiter als 30 m um ihre Mitte darf keine werden. Neue Anlagentypen in [refineryLand.ts](../../src/game/refineryLand.ts) ergänzen, der Test prüft beides.
 - **Giftgrün** auf Malastare nur in Methan, Regen und Blitz. Fels, Boden, Dunst und Lampen prüft der Test `Malastare: rock, ground and light`.
+
+## Dampf, Feuer, Lampenlicht, Fahrkorridor (2MA)
+
+- **Dampf, Rauch, Staub, fallendes Feuer:** `spoutGeometry` und `plumeSkin` in [plumes.ts](../../src/game/render/plumes.ts). Orte im Bezug des Bauabschnitts angeben, der Shader rechnet dessen Lage ein. Mit `beat` bläst eine Quelle im Takt eines Hindernisses (`RACE` läuft mit der Rennuhr).
+- **Lampen in Tunneln** über `bakeLamps` und `lampLit`, nie als echte Lichtquelle: Jede Lampe mit Schatten kostet jedes beleuchtete Material eine Textur. Lichtflecken auf der Straße macht `poolSkin`.
+- **Wandprofil einer Schlucht** (`faceOf`) kommt in Welthöhen. Für Höhen über der Straße `overRoad(o.faceOf)` nehmen.
+- **Fahrkorridor:** Bauteile stehen neben der Straße oder mindestens 15 m darüber, im Tunnel höchstens 2,6 m unter dem Gewölbe. Steigung und Querneigung unter breiten Bauteilen mitrechnen. `clearOfRoads` in `unit.ts` prüft alle Fahrwege, auch die Nebenstrecken.

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `7d4c1fbd17a975bd8510092b18d0a13c557d2b06`
+**Last Successful Commit:** `eebb3f130d08207192b6b4a80789e9dcfdb15b47`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 30
+**Session Number:** 31
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -64,7 +64,7 @@ Part of the Skill: arena-wa-state
    - [x] *2L: Ando Prime: Weltsatz*
    - [x] *2LA: Frostspalt-Ring*
    - [x] *2LB: Heulerschlucht-Sprint*
-   - [ ] *2M: Malastare: Weltsatz*
+   - [x] *2M: Malastare: Weltsatz*
    - [ ] *2MA: Malastare-100-Sprint*
    - [ ] *2MB: Methan-Derby*
    - [ ] *2N: Mustafar: Weltsatz*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2M
+**Step:** 2MA
 
 **Status:** `PENDING_CHECKS`
 
-2LB ist abgenommen ([Bericht](docs/verlauf/2026-12-27-heulerschlucht.md)). 2M ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-malastare.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2MA (Malastare-100-Sprint).
+2M ist abgenommen ([Bericht](docs/verlauf/2026-12-27-malastare.md)). 2MA ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-malastare-100.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2MB (Methan-Derby). Beide Bitten von Agent 1 sind erledigt: Staub ausgefranst (2L), Messlauf unabhängig vom Modellbau (`Bench.aside`).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2M abhaken, dann **2MA (Malastare-100-Sprint)** nach PLAN.PART2.md: Druckschleuse am Tor bei 7 %, Hauptsammler im Tunnel, drei verschiedene Nebenwege, Abluftventilator bei 51 %, Pipelinebrücke über brennendem See bei 95 %. Muster: `src/game/courses/howler.ts` und `frost.ts`, Bauteile aus `refineryLand.ts` und `buildings/`.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2MA abhaken, dann **2MB (Methan-Derby)** nach PLAN.PART2.md. Muster: `src/game/courses/pipeworks.ts`, Dampf, Feuer und Lampenlicht aus `render/plumes.ts`.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,9 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/courses/pipeworks.ts`, `render/plumes.ts` (neu), `courses/index.ts`, `refineryLand.ts` (`sheets` öffentlich), `world.ts`: sieben Orte des Malastare-100-Sprints, Senken neben der Brücke, keine Schluchtwand in den Tunneln von Malastare, dunkler Fels im Stollen (2MA).
+- `src/game/bench.ts` (`aside`), `Game.ts`: Modelle ziehen beim Bau nicht mehr aus dem Zufall des Rennens (Bitte von Agent 1).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: vier Tests, zehn Materialien in der Texturprüfung (2MA).
 - `src/game/refineryLand.ts`, `render/refineryGround.ts` (neu), `materials.ts` (`pan`, `oily`), `terrainMaterial.ts` (`oily`), `world.ts` (`strike`), `Game.ts`: Raffinerieland, Industriepiste, Ölfilme, Fackeln, Gas brennt nach Blitzen (2M).
 - `src/game/data.ts`, `surfaces.ts`, `environment.ts`, `textures.ts`: Farben von Fels, Boden, Dunst und Lampen auf Malastare nach Vorgabe, kein Giftgrün (2M).
 - `docs/regeln/umwelt.md`: Regeln für Höhlenwände, Licht auf der Piste und Raffinerieland (2LB, 2M).
@@ -307,6 +310,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2M:** Weltsatz Malastare. Beleg: Prüfläufe auf `eebb3f130d08207192b6b4a80789e9dcfdb15b47`, [Bericht](docs/verlauf/2026-12-27-malastare.md).
 - **2LB:** Orte des Heulerschlucht-Sprints. Beleg: Prüfläufe auf `7d4c1fbd17a975bd8510092b18d0a13c557d2b06`, [Bericht](docs/verlauf/2026-12-27-heulerschlucht.md).
 - **2L, 2LA:** Weltsatz Ando Prime und Orte des Frostspalt-Rings. Beleg: Prüfläufe auf `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`, [Bericht 2L](docs/verlauf/2026-12-27-ando-prime.md), [Bericht 2LA](docs/verlauf/2026-12-27-frostspalt.md).
 - **2F, Nachbesserung:** Tatooine und Mustafar ohne Vegetation. Beleg: Prüfläufe auf `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`.
@@ -333,8 +337,11 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T15:20Z | 2M | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T15:15Z | 2M | `THIS` | Bildproben malastare und methane, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen, Bildzeit nicht höher als vorher. [Bericht](docs/verlauf/2026-12-27-malastare.md) |
+| 2026-12-27T16:06Z | 2MA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T16:03Z | 2MA | `THIS` | Bildproben malastare, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen, Bildzeit an fünf Stellen wie vorher. [Bericht](docs/verlauf/2026-12-27-malastare-100.md) |
+| 2026-12-27T16:00Z | 2MA | Arbeitsbaum | ONLY="Malastare-100" npm run check:unit, shaderlimits | PASS | Drei Tests nach acht gefundenen Verstößen gegen den Fahrkorridor, Gelände 14 von 16 Texturen. |
+| 2026-12-27T15:17Z | 2M | `eebb3f130d08207192b6b4a80789e9dcfdb15b47` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 483 Modultests, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-27T15:15Z | 2M | `eebb3f130d08207192b6b4a80789e9dcfdb15b47` | Bildproben malastare und methane, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen, Bildzeit nicht höher als vorher. [Bericht](docs/verlauf/2026-12-27-malastare.md) |
 | 2026-12-27T15:12Z | 2M | Arbeitsbaum | parallel.mjs auf der CPU-Sandbox | FAIL | Eine große Anlage zu nah an einer Straße, Bodenlicht 59 statt mindestens 60 %. Beides an der Ursache behoben, die drei betroffenen Tests einzeln wiederholt. |
 | 2026-12-27T15:07Z | 2LB | `7d4c1fbd17a975bd8510092b18d0a13c557d2b06` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 481 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-27T14:57Z | 2LB | `a40ed55b8accf107062b77622303f4b24d0b2473` | gates.sh auf der CPU-Sandbox | FAIL | Test „moon dust: with shader detail 0“ verlangte feste Deckkraft 0,42, einzelne Staubwolken sind jetzt absichtlich blasser. Er misst nun an der Staubspur selbst. Übrige vier Exit 0. |
@@ -572,7 +579,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2LB: Quittung. 2M: Raffinerieland, Industriepiste, öliger Fels, brennendes Gas im Gewitter.
+- **`THIS`:** 2M: Quittung. 2MA: Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke. Messlauf unabhängig vom Modellbau.
+- **`eebb3f130d08207192b6b4a80789e9dcfdb15b47`:** 2LB: Quittung. 2M: Raffinerieland, Industriepiste, öliger Fels, brennendes Gas im Gewitter.
 - **`7d4c1fbd17a975bd8510092b18d0a13c557d2b06`:** 2LB: Test des Mondstaubs misst an der Staubspur selbst.
 - **`a40ed55b8accf107062b77622303f4b24d0b2473`:** 2LB: Felszähne, Seilbahn, Kristallmine, Pass über den Wolken.
 - **`bd19ecfd1b1b42b2d5ed2b6b0349635b63985326`:** 2L, 2LA: Quittung. 2LB: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.

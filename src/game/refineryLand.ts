@@ -99,7 +99,7 @@ export function gasFlagSkin(): THREE.MeshBasicNodeMaterial {
   m.colorNode = vec4(mix(vec3(0.16, 0.5, 0.16), vec3(1, 0.5, 0.1), smoothstep(0.15, 0.7, k)).mul(k).mul(1.9), 1); return m;
 }
 /** Sheets of fire, three that cross in one axis. `long` × `wide` metres, bent by the wind; `lie` = the sheet lies over the land along +x instead. */
-function sheets(list: { p: V; long: number; wide: number; seed: number }[], lie: boolean): THREE.BufferGeometry {
+export function sheets(list: { p: V; long: number; wide: number; seed: number }[], lie: boolean): THREE.BufferGeometry {
   const pos: number[] = [], uvs: number[] = [], sd: number[] = [], idx: number[] = [], A = lie ? 14 : 4, B = lie ? 4 : 12;
   for (const { p, long, wide, seed } of list) for (let c = 0; c < (lie ? 1 : 3); c++) { const from = pos.length / 3, a = lie ? seed * 6.28 : (c / 3) * PI; for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const u = i / A, v = j / B, w = (u - 0.5) * wide, h = v * long, lean = lie ? 0 : 0.55 * long * v ** 1.7; pos.push(p.x + Math.cos(a) * w + WX * lean, p.y + (lie ? h : h * 0.86), p.z + Math.sin(a) * w + WZ * lean); uvs.push(u, v); sd.push(seed); } for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const e = from + i * (B + 1) + j, f = e + B + 1; idx.push(e, f, e + 1, e + 1, f, f + 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(sd, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
