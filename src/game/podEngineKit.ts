@@ -74,12 +74,15 @@ export function hullProfile(rows: { z: number; r: number }[], stage: number): Pr
 export function hullTurns(pb: PartBuilder, stage: number) {
   const hi = stage >= 24, acc = new Map<string, { key: MatKey; mode: number; mb: MB }>();
   return {
-    add(key: MatKey, rows: { z: number; r: number }[], n: number, mode = 0) {
-      if (!hi) { pb.add(key, lathe(rows.map(q => ({ ...q })), n, mode)); return; }
+    /** `phi0` / `len` (3A-5g): a part of the circle, as the old `lathe(rows, n, mode, phiStart, phiLen)` took it (`phi` from +y towards +x). Without them a full turn.
+     *  The forge turns about a = -z from +x towards +y, so the same arc is `th` = pi/2 - phi: `t0` = pi/2 - phi0 - len, `t1` = pi/2 - phi0. `n` columns exactly (`minSeg` 2). */
+    add(key: MatKey, rows: { z: number; r: number }[], n: number, mode = 0, phi0?: number, len?: number) {
+      if (!hi) { pb.add(key, lathe(rows.map(q => ({ ...q })), n, mode, phi0, len)); return; }
       const id = `${key}:${mode}`;
       let e = acc.get(id);
       if (!e) acc.set(id, e = { key, mode, mb: new MB(1, 2048).use(RING_MAT[key] ?? MAT.iron, 0, key === 'dark' ? 0.25 : 0) });
-      e.mb.lathe(hullProfile(rows, stage), n);
+      if (phi0 === undefined) e.mb.lathe(hullProfile(rows, stage), n);
+      else e.mb.lathe(hullProfile(rows, stage), n, { t0: HALF - phi0 - (len ?? 0), t1: HALF - phi0, minSeg: 2 });
     },
     done() { for (const e of acc.values()) pb.addForge(e.key, e.mb.build(), undefined, e.mode); acc.clear(); },
   };

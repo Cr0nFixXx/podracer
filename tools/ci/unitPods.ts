@@ -644,4 +644,98 @@ export function podTests({ test, ok, eq }: Bench) {
       if (liv) { const modes = new Set<number>(); for (let i = 0; i < liv.count; i++) modes.add(liv.getZ(i)); eq([...modes].sort(), [1, 3], `stage ${stage}: paint modes 1 and 3 kept:`); }
     }
   });
+
+  // ---- 3A-5g: the eight fairing plates of cryofan (GPT-01) as partial turns on the forge -------------------------------------------------------------------
+  test('pods: 3A-5g fairing plates by stage: the old partial lathe calls below 24, forge partial turns from 24 (same columns, same arc, rounded lips with wear marks), inside the old box, outward normals, one hull bucket; `minSeg` keeps 8 by default', () => {
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(new THREE.Vector3().fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    /** mean of (normal . radial direction in xy) over all vertices: positive for a surface that faces away from the axis */
+    const radial = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute;
+      let s = 0;
+      for (let i = 0; i < p.count; i++) { const l = Math.hypot(p.getX(i), p.getY(i)) || 1; s += (n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) / l; }
+      return s / p.count;
+    };
+    // the plates of `cryofan`, exactly as `fairing` builds them: stations along the engine (L = 5.93, so z(s) = 2.965 - s), eight plates, `a` from +y towards +x
+    const zs = (s: number) => 2.965 - s, TAU = Math.PI * 2, len = Math.PI / 4 - 0.016, start = (i: number) => i * Math.PI / 4 + 0.008;
+    const rows = [{ z: zs(2.41), r: 1.18 }, { z: zs(2.37), r: 1.27 }, { z: zs(0.969), r: 1.27 }, { z: zs(0.91), r: 1.18 }];
+    const phi = (x: number, y: number) => ((Math.atan2(x, y) % TAU) + TAU) % TAU;
+    for (const stage of [14, 23, 24, 28, 40, 64]) {
+      const hi = stage >= 24, ultra = stage >= 40, F = ultra ? HULL_FILLET.ultra : HULL_FILLET.hi, m = Math.max(3, Math.ceil(stage / 8)), tag = `stage ${stage} (m ${m})`;
+      const old = new PartBuilder();
+      for (let i = 0; i < 8; i++) old.add('hull', lathe(prof(rows.map((q): [number, number] => [q.r, q.z])), m, 0, start(i), len));
+      const was = old.build().get('hull')!;
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage);
+      for (let i = 0; i < 8; i++) ht.add('hull', rows, m, 0, start(i), len);
+      ht.done();
+      const out = pb.build(), got = out.get('hull')!;
+      eq([...out.keys()], ['hull'], `${tag}: one bucket:`);
+      eq(Object.keys(got.attributes).sort(), Object.keys(was.attributes).sort(), `${tag}: attributes:`);
+      if (!hi) { eq(arr(got), arr(was), `${tag}: the old partial lathe calls, bit for bit:`); continue; }
+      const P = hullProfile(rows, stage);
+      eq(tri(got), 8 * 2 * m * (P.length - 1), `${tag}: triangles 8 x 2 m (rows - 1), ${P.length} rows:`);
+      ok(tri(got) > tri(was) && tri(got) <= (ultra ? 6 : 4) * tri(was), `${tag}: ${tri(got)} triangles against the old ${tri(was)}`);
+      // the arc of every plate: the vertices inside its window [start, start + len] reach both ends exactly; no vertex lies in a gap
+      const p = got.attributes.position as THREE.BufferAttribute;
+      let inWin = 0;
+      for (let i = 0; i < 8; i++) {
+        let lo = 1e9, up = -1e9, n = 0;
+        for (let k = 0; k < p.count; k++) { const d = phi(p.getX(k), p.getY(k)) - start(i); if (d >= -1e-5 && d <= len + 1e-5) { n++; lo = Math.min(lo, d); up = Math.max(up, d); } }
+        ok(n >= (m + 1) * 2, `${tag}, plate ${i}: ${n} vertices`);
+        ok(Math.abs(lo) < 1e-4 && Math.abs(up - len) < 1e-4, `${tag}, plate ${i}: arc ${lo.toFixed(5)}..${up.toFixed(5)} against 0..${len.toFixed(5)}`);
+        inWin += n;
+      }
+      eq(inWin, p.count, `${tag}: every vertex lies in one plate's window:`);
+      // radius and z: nothing outside the old rows' box, the ends are the old ends (the lips rise from r 1.18 at the old end rows)
+      let rmin = 1e9, rmax = -1e9;
+      for (let k = 0; k < p.count; k++) { const r = Math.hypot(p.getX(k), p.getY(k)); rmin = Math.min(rmin, r); rmax = Math.max(rmax, r); }
+      ok(rmin >= 1.18 - 1e-5 && rmax <= 1.27 + 1e-5, `${tag}: radius ${rmin.toFixed(4)}..${rmax.toFixed(4)} inside 1.18..1.27`);
+      ok(Math.abs(rmin - 1.18) < 1e-4 && Math.abs(rmax - 1.27) < 3e-3, `${tag}: the part keeps the old radii (top may round off by up to 3 mm)`);
+      const a = got.boundingBox!, b = was.boundingBox!;
+      ok(a.min.z >= b.min.z - 1e-4 && a.max.z <= b.max.z + 1e-4 && a.min.z - b.min.z < 1e-4 && b.max.z - a.max.z < 1e-4, `${tag}: z extent ${a.min.z.toFixed(4)}..${a.max.z.toFixed(4)} = old ${b.min.z.toFixed(4)}..${b.max.z.toFixed(4)}`);
+      // orientation: winding agrees with the normals, and the surface faces away from the axis like the old one
+      eq(wrong(got), 0, `${tag}: triangles against their normals:`);
+      const rg = radial(got), rw = radial(was);
+      ok(rg > 0.3 && Math.abs(rg - rw) < 0.2, `${tag}: mean radial normal ${rg.toFixed(3)} against old ${rw.toFixed(3)}`);
+      // marks: two convex lips, each an arc of n + 1 worn rows, no dirty ones
+      const marked = P.filter(q => (q.e ?? 0) > 0), dirty = P.filter(q => (q.c ?? 0) > 0);
+      eq(marked.length, 2 * (F.n + 1), `${tag}: two worn lips of ${F.n + 1} rows:`);
+      eq(dirty.length, 0, `${tag}: no dirty row:`);
+      // paint mode 0 on every vertex
+      const liv = got.attributes.aLiv as THREE.BufferAttribute | undefined;
+      ok(!!liv, `${tag}: aLiv`);
+      if (liv) { const modes = new Set<number>(); for (let i = 0; i < liv.count; i++) modes.add(liv.getZ(i)); eq([...modes], [0], `${tag}: paint mode 0:`); }
+    }
+    // one asymmetric arc (a mirrored turn is invisible in the eight plates: the symmetric set maps onto itself, start(i) -> start(1 - i)), 0.3 .. 0.8 from +y towards +x
+    for (const stage of [24, 40]) {
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage); ht.add('hull', rows, 4, 0, 0.3, 0.5); ht.done();
+      const old = new PartBuilder(); old.add('hull', lathe(prof(rows.map((q): [number, number] => [q.r, q.z])), 4, 0, 0.3, 0.5));
+      const g = pb.build().get('hull')!, w = old.build().get('hull')!, p = g.attributes.position as THREE.BufferAttribute;
+      let lo = 1e9, up = -1e9;
+      for (let k = 0; k < p.count; k++) { const f = phi(p.getX(k), p.getY(k)); lo = Math.min(lo, f); up = Math.max(up, f); }
+      ok(Math.abs(lo - 0.3) < 1e-4 && Math.abs(up - 0.8) < 1e-4, `stage ${stage}: single arc ${lo.toFixed(5)}..${up.toFixed(5)} against 0.3..0.8`);
+      const a = g.boundingBox!, b = w.boundingBox!, e = 1e-3;
+      ok(Math.abs(a.min.x - b.min.x) < e && Math.abs(a.max.x - b.max.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.max.y - b.max.y) < e, `stage ${stage}: single arc x / y extent against the old`);
+    }
+    // `minSeg`: without it a lathe has at least 8 columns (all earlier callers), with 2 a partial turn keeps its few columns
+    const pr = [{ a: 0, r: 1 }, { a: 1, r: 1 }];
+    eq(tri(new MB(1).lathe(pr, 3).build()), 2 * 8, 'default minSeg: 3 asked, 8 columns:');
+    eq(tri(new MB(1).lathe(pr, 3, { t0: 0, t1: 1 }).build()), 2 * 8, 'default minSeg with a partial turn: 8 columns:');
+    eq(tri(new MB(1).lathe(pr, 3, { t0: 0, t1: 1, minSeg: 2 }).build()), 2 * 3, 'minSeg 2: 3 columns:');
+    eq(tri(new MB(1).lathe(pr, 1, { t0: 0, t1: 1, minSeg: 2 }).build()), 2 * 2, 'minSeg 2: at least 2 columns:');
+  });
 }

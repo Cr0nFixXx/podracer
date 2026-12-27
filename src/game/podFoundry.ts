@@ -12,11 +12,12 @@ const socket = (a: number, r: number, z: number) => M4.trs(r*Math.sin(a), r*Math
 
 // The viewer's eight individual orange plates, carried on an open heat exchanger.
 // The 01 is enamel on the curved panels (second paint channel), not a floating decal.
-function fairing(pb: PartBuilder, n: number, z: (s: number) => number) {
+function fairing(pb: PartBuilder, ht: ReturnType<typeof hullTurns>, n: number, z: (s: number) => number) {
   const m = Math.max(3, Math.ceil(n / 8));
   for (let i = 0; i < 8; i++) {
     const a = i * pi/4 + 0.008;
-    pb.add('hull', lathe(prof([[1.18,z(2.41)],[1.27,z(2.37)],[1.27,z(0.969)],[1.18,z(0.91)]]), m, 0, a, pi/4-0.016));
+    // 3A-5g: the eight plates are partial turns of `ht` (below 24 the old `lathe(prof(...), m, 0, a, pi/4-0.016)` call; the arcs below stay flat two-row strips on the old call)
+    ht.add('hull', [{ z: z(2.41), r: 1.18 }, { z: z(2.37), r: 1.27 }, { z: z(0.969), r: 1.27 }, { z: z(0.91), r: 1.18 }], m, 0, a, pi/4-0.016);
     if (n >= 24) {
       for (const s of [1.05, 2.27]) pb.add('steel', cyl(0.022, 0.027, 0.042, 6), socket(a+0.057, 1.26, z(s)));
       pb.add('dark', rbox(0.062, 0.051, 0.2), socket(a, 1.269, z(2.139)));
@@ -59,7 +60,7 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     fr.add(w < 0.08 ? 'chrome' : 'steel',r,z(s),w,seg);
     if (ultra && w > 0.08) pb.add('chrome',boltRing(r,18,0.023,z(s),true));
   }
-  fairing(pb,seg,z);
+  fairing(pb,ht,seg,z);
   turn('hull', [[3.241,1.052],[3.292,1.155],[3.756,1.151],[3.806,1.088]],3);
   turn('hull', [[3.786,1.078],[3.804,1.151],[4.049,1.1],[4.106,1.014]],1);
   if (hi) for (let i=0;i<8;i++) fr.add('steel',1.099,z(2.63+i*0.068),0.026,seg);

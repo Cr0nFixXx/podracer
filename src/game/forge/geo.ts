@@ -183,7 +183,8 @@ export class MB {
   }
 
   /** Drehkörper um lokale -Z-Achse: Profilpunkte (a = axial, r = Radius); Außenseite liegt links der Laufrichtung. */
-  lathe(prof: ProfPt[], nu = 64, o: { mod?: (th: number, a: number, r: number) => number; t0?: number; t1?: number; maxLen?: number; heat?: (a: number) => number } = {}) {
+  /** `minSeg` (3A-5g): kleinste Spaltenzahl, Standard 8 (alle bisherigen Aufrufer unverändert). Teilkreise mit wenigen Spalten (Platten der Verkleidung, 3 bis 8) setzen 2. */
+  lathe(prof: ProfPt[], nu = 64, o: { mod?: (th: number, a: number, r: number) => number; t0?: number; t1?: number; maxLen?: number; heat?: (a: number) => number; minSeg?: number } = {}) {
     const pr: ProfPt[] = [];
     const ml = o.maxLen ?? 1e9;
     prof.forEach((q, i) => {
@@ -196,7 +197,7 @@ export class MB {
     const len = [0];
     let rm = 0;
     pr.forEach((q, i) => { rm = Math.max(rm, q.r); if (i) len.push(len[i - 1] + Math.hypot(q.a - pr[i - 1].a, q.r - pr[i - 1].r)); });
-    const n = this.seg(nu, 8), t0 = o.t0 ?? 0, t1 = o.t1 ?? TAU, full = Math.abs(t1 - t0 - TAU) < 1e-4;
+    const n = this.seg(nu, o.minSeg ?? 8), t0 = o.t0 ?? 0, t1 = o.t1 ?? TAU, full = Math.abs(t1 - t0 - TAU) < 1e-4;
     const s0 = (rm * 37.7 + pr[0].a * 3.1) % 1;
     return this.grid(n, pr.length - 1, (u, _v, g, _i, j) => {
       const th = t0 + (t1 - t0) * u, q = pr[j], r = o.mod ? o.mod(th, q.a, q.r) : q.r;
