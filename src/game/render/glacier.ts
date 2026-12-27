@@ -9,10 +9,13 @@ import { detailNormalTexture, macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, mix, normalMap, normalView, normalWorldGeometry, normalize, oneMinus, positionView, positionWorld, pow, sin, smoothstep, sqrt, texture, uv, vec2, vec3, vec4, vertexColor } = TSL;
+const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, min, mix, normalMap, normalView, normalWorldGeometry, normalize, oneMinus, positionView, positionWorld, pow, sin, smoothstep, sqrt, texture, uniform, uv, vec2, vec3, vec4, vertexColor } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type RGB = [number, number, number];
+
+/** Daylight that comes through thin ice and through the openings of a roof: 1 by day, 0.05 at night. The game sets it. */
+export const DAYLIGHT: { value: number } & N = uniform(1);
 
 export interface GlacierLook { /** clear ice, and ice full of air (linear) */ deep: RGB; body: RGB; /** 0 … 1: how much of it the wind has crusted over */ crust: number; /** 0 … 1: how much of its inside shows */ clear: number }
 export const GLACIER: Record<'road' | 'field' | 'lake', GlacierLook> = {
@@ -54,7 +57,11 @@ export function glacierSkin(): THREE.MeshStandardNodeMaterial {
   const big = texture(mac, side.mul(1 / 19)), mid = texture(mac, side.mul(1 / 5.3).add(0.37)), fine = texture(detailNormalTexture('sastrugi'), uv().mul(0.9)), beds = texture(mac, vec2(p.y.mul(0.21).add(big.r.mul(0.35)), 0.37)).r, open = vertexColor().r;
   let col: N = mix(vec3(0.075, 0.2, 0.275), vec3(0.36, 0.5, 0.575), smoothstep(0.25, 0.7, big.g.mul(0.45).add(mid.r.mul(0.3)).add(beds.mul(0.25)))); col = mix(col, vec3(0.6, 0.7, 0.755), smoothstep(0.5, 0.78, mid.g.mul(0.55).add(fine.a.mul(0.45))).mul(0.75)); // (weathered faces)
   col = mix(vec3(0.02, 0.105, 0.17), col, smoothstep(0.42, 0.86, open)); col = mix(col, vec3(0.7, 0.8, 0.85), smoothstep(0.86, 0.95, mid.b).mul(0.4));
-  const cap = smoothstep(0.34, 0.6, n.y.add(mid.r.sub(0.5).mul(0.5)).add(fine.a.sub(0.5).mul(0.2))).toVar(); col = mix(col, vec3(0.82, 0.855, 0.89).mul(fine.a.mul(0.16).add(0.9)), cap); m.colorNode = vec4(col, 1);
+  // cracks that open while the ice is under strain (`userData.strain` of the mesh, see iceBreak.ts): dark where they gape, white where the edge breaks
+  // They follow the lines on which two noises cross their mean: long, never closed, and they spread from place to place as the strain grows.
+  const strain = uniform(0).onObjectUpdate(({ object }: N) => object?.userData.strain ?? 0), way = min(abs(texture(mac, side.mul(1 / 27).add(0.61)).r.sub(0.5)), abs(texture(mac, side.mul(1 / 15).add(0.17)).g.sub(0.5))), here = smoothstep(0, 0.22, strain.mul(1.35).sub(mid.g)), lip = oneMinus(smoothstep(strain.mul(0.012), strain.mul(0.05).add(0.002), way)).mul(here), gape = oneMinus(smoothstep(strain.mul(0.006), strain.mul(0.021).add(0.001), way)).mul(here);
+  col = mix(mix(col, vec3(0.86, 0.92, 0.95), lip.mul(0.7)), vec3(0.006, 0.03, 0.055), gape);
+  const cap = smoothstep(0.34, 0.6, n.y.add(mid.r.sub(0.5).mul(0.5)).add(fine.a.sub(0.5).mul(0.2))).toVar(); col = mix(col, vec3(0.82, 0.855, 0.89).mul(fine.a.mul(0.16).add(0.9)), cap.mul(oneMinus(gape.mul(0.9)))); m.colorNode = vec4(col, 1);
   m.roughnessNode = mix(mid.g.mul(0.34).add(0.2), float(0.8), cap); m.normalNode = normalMap(vec4(fine.xy.sub(0.5).mul(mix(float(0.75), float(0.4), cap)).add(0.5), 1, 1)); m.aoNode = smoothstep(0.3, 0.95, open).mul(0.6).add(0.4); void abs; return m;
 }
 

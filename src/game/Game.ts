@@ -12,6 +12,7 @@ import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
 import { applyTuning } from './render/tuning';
 import { RELIEF, TO_SUN } from './render/surface';
+import { DAYLIGHT } from './render/glacier';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
@@ -1399,7 +1400,7 @@ export class Game {
       this.wetTarget = b.rainRoad ? s.wet : 1;
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));
       this.dustCol.copy(this.dustBase).lerp(this.tmpC.set('#c9d6e0'), k * 0.75).multiplyScalar(1 - 0.55 * s.dark);
-      this.snowLight = 1 - 0.6 * s.dark; // brightness of the (unlit) snow the pods plough up
+      this.snowLight = 1 - 0.6 * s.dark; DAYLIGHT.value = 1 - 0.95 * s.dark; // brightness of the (unlit) snow the pods plough up, and of the day behind ice
       this.particles?.setAmbientLight(this.snowLight); // … and of the flakes that fall
       this.lightLevel = Math.max(0, Math.min(1, (s.dark - 0.35) / 0.2));
       if (this.envInit && this.state === 'race' && this.messageT <= 0) {

@@ -17,7 +17,7 @@ sharp.cache(false); sharp.concurrency(1);
 export const SKIES = {
   dry_dawn: ['syferfontein_6d_clear_puresky', 1], dry_day: ['syferfontein_18d_clear_puresky', 1], dry_dusk: ['qwantani_sunset_puresky', 1], night_clear: ['qwantani_night_puresky', 0], haze: ['kloofendal_28d_misty_puresky', 1],
   gold: ['kloppenheim_06_puresky', 1], violet: ['belfast_sunset_puresky', 1],
-  snow_dawn: ['snow_field_2_puresky', 1], snow_day: ['snow_field_puresky', 1], snow_dusk: ['qwantani_dusk_1_puresky', 0], night_moon: ['qwantani_moon_noon_puresky', 0], overcast: ['kloofendal_overcast_puresky', 0],
+  snow_dawn: ['snow_field_2_puresky', 1], snow_dusk: ['qwantani_dusk_1_puresky', 0], night_moon: ['qwantani_moon_noon_puresky', 0], overcast: ['kloofendal_overcast_puresky', 0],
   soil: ['overcast_soil_puresky', 0], sulphur: ['industrial_sunset_02_puresky', 1], night_blue: ['kloppenheim_02_puresky', 0], murk: ['mud_road_puresky', 0],
   ash_day: ['wasteland_clouds_puresky', 1], ash_dusk: ['industrial_sunset_puresky', 1], night_ash: ['kloppenheim_07_puresky', 0],
   mist: ['kloofendal_misty_morning_puresky', 0], cumulus: ['kloofendal_48d_partly_cloudy_puresky', 1], amber: ['evening_road_01_puresky', 1], night_rise: ['qwantani_moonrise_puresky', 0],

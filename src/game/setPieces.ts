@@ -1,3 +1,4 @@
+import { IceShards, strainOf } from './iceBreak';
 import { glacierSkin } from './render/glacier';
 import * as THREE from 'three';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
@@ -334,8 +335,14 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       }
       root.updateMatrixWorld(true);
       const falling = [3, 4, 5].map(k => pieces[k]);
+      const shards = iceBridge ? new IceShards(iceMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
       const fades: { o: Obstacle; m: THREE.Mesh; t: number; done: boolean }[] = [];
       fns.push((_t, rt, pods, dt, frozen, fx) => {
+        if (shards) { // (looks only: the ice says that it will give way, see iceBreak.ts)
+          const to = sp.state > 0 ? 1 : frozen || rt < 1 ? 0 : strainOf(sp.idx, pods, N, !!td.main.closed); strain = to > strain ? Math.min(to, strain + dt * 0.9) : Math.max(to, strain - dt * 0.25); for (const m of pieces) m.userData.strain = strain;
+          if (sp.state < 2 && strain > 0.22) { crumbs += dt * 13 * strain; while (crumbs > 1) { crumbs--; const a = (0.12 + 0.76 * Math.random()) * Math.PI, x = Math.cos(a) * (Ra - tube * 0.9); shards.crumb(s.x + s.rx * x + s.tx * (Math.random() - 0.5) * tube, s.y - 3 + Math.sin(a) * (Ra - tube) * 1.18, s.z + s.rz * x + s.tz * (Math.random() - 0.5) * tube, s.y + s.ramp - x * s.bank, Math.random() * 1000); } }
+          shards.update(dt);
+        }
         if (sp.state === 0) {
           if (frozen || rt < 1) return;
           if (waits && sp.cue === undefined) return; // (online the host says when, otherwise the rocks would lie elsewhere on every machine)
@@ -367,7 +374,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
               const o: Obstacle = { path: 0, idx: qi, lat, r: r.r, kind: 0, x: r.x, y: gy, z: r.z };
               td.obstacles.push(o); const bk = Math.floor(qi / 10); const mm = td.obstaclesByPath[0]; if (!mm.has(bk)) mm.set(bk, []); mm.get(bk)!.push(o);
               if (i !== 1) fades.push({ o, m, t: rt + 11 + i * 4, done: false });
-              fx.push({ type: 'dust', x: r.x, y: gy + 1, z: r.z, strength: 1 });
+              fx.push({ type: 'dust', x: r.x, y: gy + 1, z: r.z, strength: 1 }); shards?.burst(r.x, gy + 1.2, r.z, sp.idx + i * 31);
             }
           });
           if (all) sp.state = 2;

@@ -29,7 +29,7 @@ Alle Bauten und Figuren sind eigene Entwürfe.
 |---|---|---|
 | Neuschnee | 0,82 / 0,85 / 0,88 | 0,87 / 0,91 / 0,95 |
 | Windkruste | 0,72 / 0,76 / 0,80 | 0,71 / 0,76 / 0,82 |
-| Gletschereis der Piste | 0,35 / 0,52 / 0,62 | PISTENEIS |
+| Gletschereis der Piste | 0,35 / 0,52 / 0,62 | 0,31 / 0,45 / 0,54 (reines Eis), 0,40 / 0,52 / 0,60 (Mittel mit Kruste) |
 
 ## Staub hinter den Pods
 

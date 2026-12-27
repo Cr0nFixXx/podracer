@@ -583,7 +583,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         const H = side > 0 ? s.hR : s.hL;
         // caves: the cave shell is the wall (hL/hR only flag the rock barrier). A rock border (2026-11-23) is a row of single rocks
         // (`borderRocks`, placed with the landscape) – no sheet.
-        const okW = H > 0 && !open && !s.gap && s.tun !== 3 && !(side > 0 ? s.rockR : s.rockL);
+        // (2026-12-27: inside a built tunnel that runs through a canyon the cliff stood between the road and the tunnel's own wall. On Ando
+        //  Prime those tunnels are galleries with openings, there it ends a few metres inside the mouth.)
+        const roofed = theme.id === 'ice' && s.roof > 0 && s.tun === 1 && (S[idxs[k] - 5]?.roof ?? 0) > 0 && (S[idxs[k] + 5]?.roof ?? 0) > 0;
+        const okW = H > 0 && !open && !s.gap && s.tun !== 3 && !roofed && !(side > 0 ? s.rockR : s.rockL);
         const buttress = Math.pow(ridged(sAcc * 0.022 + side * 3.7, 1.3, 3), 2.0) * 2.2, lowK = Math.min(1, H / 12);
         // 2026-11-23: v of the wall texture runs with the LENGTH of the profile, not with its height. The upper benches of the profile lean
         // back up to 4.6 m per 2 m of height (and the cap runs level): measured by height the picture was stretched up to 2.5 times
@@ -593,7 +596,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // (what is built stands in folded panels of 5 m instead)
         const niche = (hasBuiltWall(theme) ? 0.95 * Math.abs(((sAcc / 9.6 + side * 0.2) % 1 + 1) % 1 * 2 - 1) : 2.9 * wander(sAcc / 2.6, side * 5 + 130)) * lowK;
         let latTop = 0.6, vLen = 0, pOff = 0, pHh = 0;
-        const face = okW && path.id === 0 && H > 14 ? new Float32Array(K * 2) : null; if (face) { const both = wallFaces.get(s) ?? [undefined, undefined]; both[side > 0 ? 1 : 0] = face; wallFaces.set(s, both); }
+        const face = okW && (path.id === 0 || path.alt === 'gorge') && H > 14 ? new Float32Array(K * 2) : null; if (face) { const both = wallFaces.get(s) ?? [undefined, undefined]; both[side > 0 ? 1 : 0] = face; wallFaces.set(s, both); }
         for (let j = 0; j < K; j++) {
           const f = j / (K - 1); const pf = f * (cliffProf.length - 1);
           const pi = Math.min(cliffProf.length - 2, Math.floor(pf)); const pt = pf - pi;

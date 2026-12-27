@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Frostspalt-Ring: Orte der Strecke](2026-12-27-frostspalt.md) | Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte, drei Modultests |
 | 27.12. | [Ando Prime: Weltsatz](2026-12-27-ando-prime.md) | Bildproben in fünf Lichtstimmungen, Farben ohne Licht gemessen, drei Modultests |
 | 27.12. | [Dünenpass-Sprint: Orte der Strecke](2026-12-27-duenenpass.md) | Sicheldünen, Überhang, Windfänger, Grat mit Blick auf die Sonnen, drei Modultests |
 | 27.12. | [Mos-Espa-Arena: Orte der Strecke](2026-12-27-mosespa.md) | Felsenrund, Magnetkran, Rümpfe, Tautürme, Flussbett, zwei Modultests |

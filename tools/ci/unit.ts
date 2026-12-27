@@ -1,3 +1,5 @@
+import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
+import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
 import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../../src/game/courses/dunepass';
 import { WX as DUNE_WX, WZ as DUNE_WZ } from '../../src/game/duneSand';
 import { dryBed, MosEspa } from '../../src/game/courses/mosespa';
@@ -6859,7 +6861,7 @@ test('photographic skies: every world, hour and weather has one, and its sun sta
     }
   }
   // shadows of clouds only where the picture shows clouds and a sun
-  ok(SKIES.cumulus.clouds > 0.9, `cumulus: ${SKIES.cumulus.clouds}`); for (const n of ['dry_day', 'snow_day', 'haze', 'overcast', 'murk', 'night_clear'] as SkyName[]) eq(SKIES[n].clouds, 0, `${n}: clouds that throw shadows:`);
+  ok(SKIES.cumulus.clouds > 0.9, `cumulus: ${SKIES.cumulus.clouds}`); for (const n of ['dry_day', 'haze', 'overcast', 'murk', 'night_clear'] as SkyName[]) eq(SKIES[n].clouds, 0, `${n}: clouds that throw shadows:`);
   for (const n of Object.keys(SKIES)) { ok(used.has(n), `sky ${n} is never shown`); const m = SKIES[n as SkyName].mean; nearT(0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2], SKY_MEAN, `${n}: mean`, 0.01); }
 });
 
@@ -7453,6 +7455,24 @@ const PI1 = Math.PI, DUNE_WIND = [DUNE_WX, DUNE_WZ];
 test('Dünenpass-Sprint: nothing of its scenery reaches into the road, the towers stand and no shape is torn', () => {
   const { td, input } = courseInput('dunepass'), own = new Dunepass(input); clearOfRoads(td, own.group, ['Überhang', 'Bergsturz', 'Windfänger', 'Hof', 'Grat', 'Signalfeuer']);
   let walls = 0, towers = 0; own.group.traverse(o => { if (o.name === 'Überhang') { walls++; const g = (o as THREE.Mesh).geometry; g.computeBoundingBox(); ok(g.boundingBox!.min.z < -13, `the wall leans out ${(-g.boundingBox!.min.z).toFixed(1)} m`); } if (o.name === 'Windfänger') towers++; }); eq(walls, 2, 'walls:'); ok(towers >= 3, `${towers} meshes of towers`); own.dispose();
+});
+test('Frostspalt-Ring: nothing of its scenery reaches into the road or the crevasse, and the bridges of ice hang clear', () => {
+  const { td, input } = courseInput('frost'), own = new Frostspalt(input), gorge = td.paths.filter(p => p.alt === 'gorge'); eq(gorge.length, 1, 'side gorges:');
+  // (light and water: they may cross the road)
+  const loose: THREE.Object3D[] = []; own.group.traverse(o => { if (['Tropfen', 'Lichtkegel', 'Dünneis', 'Schmelzwasser'].includes(o.name)) loose.push(o); }); ok(loose.length >= 9, `${loose.length} meshes of light and water`); loose.forEach(o => o.removeFromParent());
+  clearOfRoads(td, own.group, ['Kloster', 'Klangplatten', 'Klosterfels', 'Lawinengalerie', 'Hangfenster', 'Zurückgelassenes', 'Klareis', 'Eisbrücke', 'Tiefenlicht'], gorge); let bridges = 0, galleries = 0; own.group.traverse(o => { if (o.name === 'Eisbrücke') bridges++; if (o.name === 'Lawinengalerie') galleries++; });
+  eq(galleries, 3, 'galleries:'); ok(bridges >= 6, `${bridges} bridges`); for (const { s, i } of bridgesOf(td)) { const b = bridgeOf(s, i); ok(b.y <= Math.min(s.hL, s.hR) + 0.7, `bridge ${i} hangs ${b.y.toFixed(1)} m high, the rim is at ${Math.min(s.hL, s.hR).toFixed(1)} m`); } own.dispose();
+});
+test('Frostspalt-Ring: the cloister looks at the grid, stands far from every road and in sight of it', () => {
+  const { td } = courseInput('frost'), c = cloisterSite(td)!, g = td.main.samples[30]; ok(!!c, 'a place was found'); let edge = 1e9; for (const p of td.paths) for (const s of p.samples) edge = Math.min(edge, Math.hypot(s.x - c.x, s.z - c.z) - s.hw); ok(edge > 88, `${edge.toFixed(0)} m from the nearest road`);
+  const dx = c.x - g.x, dz = c.z - g.z, d = Math.hypot(dx, dz), ahead = (dx * g.tx + dz * g.tz) / d; ok(ahead > Math.cos(28 * Math.PI / 180) && d < 700, `${d.toFixed(0)} m away, ${(Math.acos(ahead) * 180 / Math.PI).toFixed(0)} degrees off the road`); nearT(Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz, -d, 'its front faces the grid', 0.01 * d); eq(cloisterSite(buildTrack(TRACKS.find(t => t.id === 'howler')!)), null, 'only on this course:');
+});
+test('ice fall: it cracks before it falls, only creaks on the first lap of a circuit, and what bursts comes to rest on the road', () => {
+  const pod = (idx: number, lap = 1, dead = 0) => [{ path: 0, dead, prog: idx + lap * 7000, idx, lap }], at = 711, N = 7509, k = (idx: number, lap = 1) => strainOf(at, pod(idx, lap), N, true);
+  eq([k(at - STRAIN_FROM - 5), k(at + 3)], [0, 0], 'far away and behind it:'); eq(k(at - STRAIN_TO), 1, 'at the moment it falls:'); let last = 0; for (let a = STRAIN_FROM; a >= STRAIN_TO; a -= 10) { const v = k(at - a); ok(v >= last, `strain fell to ${v} at ${a}`); last = v; }
+  ok(k(at - STRAIN_TO, 0) <= 0.4, 'first lap'); eq(strainOf(at, pod(at - 80, 1, 2), N, true), 0, 'a wreck does not count:'); ok(strainOf(40, pod(N - 60), N, true) > 0.8, 'across the line'); eq(strainOf(at, [], N, false), 0, 'nobody there:');
+  const ice = new IceShards(new GPU3.MeshBasicMaterial()); for (let n = 0; n < 5; n++) ice.burst(0, 1.2, 0, n); ice.crumb(3, 20, 1, 0, 5); ok(ice.alive > 100 && ice.alive <= 150, `${ice.alive} pieces`); const m = new GPU3.Matrix4(), v = new GPU3.Vector3(); let far = 0, low = 9;
+  for (let t = 0; t < 8; t += 1 / 60) { ice.update(1 / 60); for (let i = 0; i < ice.mesh.count; i++) { ice.mesh.getMatrixAt(i, m); v.setFromMatrixPosition(m); far = Math.max(far, Math.hypot(v.x, v.z)); low = Math.min(low, v.y); } } ok(low > -0.01, `lowest piece ${low}`); ok(far > 5 && far < 45, `furthest piece ${far.toFixed(0)} m`); eq([ice.alive, ice.mesh.visible], [0, false], 'after 8 s:'); ice.dispose();
 });
 test('Dünenpass-Sprint: dunes and the valley change the land, but not within 6 m of any road, and the sand map covers what the dunes cover', () => {
   const { td, input } = courseInput('dunepass'), field = { heightAt: () => 0, edgeDist: input.edgeDist } as never as TerrainField, list = dunesOf(td); duneLand(td, field); ok(list.length > 40, `${list.length} dunes`); let high = 0;

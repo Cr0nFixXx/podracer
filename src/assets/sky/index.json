@@ -180,29 +180,6 @@
   ],
   "clouds": 0
  },
- "snow_day": {
-  "id": "snow_field_puresky",
-  "sun": [
-   43.25,
-   17.86
-  ],
-  "mean": [
-   0.5519,
-   0.5513,
-   0.5318
-  ],
-  "hor": [
-   0.4335,
-   0.4277,
-   0.4068
-  ],
-  "zen": [
-   0.5203,
-   0.5321,
-   0.5333
-  ],
-  "clouds": 0
- },
  "snow_dusk": {
   "id": "qwantani_dusk_1_puresky",
   "sun": null,

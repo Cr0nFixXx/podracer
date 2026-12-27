@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 28
+**Session Number:** 29
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2L
+**Step:** 2LA
 
 **Status:** `PENDING_CHECKS`
 
-2L ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-ando-prime.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2LA (Frostspalt-Ring).
+2L und 2LA sind gebaut und angesehen ([2L](docs/verlauf/2026-12-27-ando-prime.md), [2LA](docs/verlauf/2026-12-27-frostspalt.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2LB (Heulerschlucht-Sprint).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2L abhaken, dann **2LA (Frostspalt-Ring)** nach PLAN.PART2.md.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2L und 2LA abhaken, dann **2LB (Heulerschlucht-Sprint)** nach PLAN.PART2.md: Felszähne mit Schneefahnen, Seilbahntrasse an der Hochbahn, Kristallmine, Ziel am Pass über dem Wolkenmeer.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,11 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/courses/frost.ts`, `courses/index.ts`: Orte des Frostspalt-Rings: Kloster, Lawinengalerien, Schneerechen, Höhle, Seitenspalte (2LA).
+- `src/game/iceBreak.ts`, `setPieces.ts`, `render/glacier.ts`: Vorrisse, Krümel und Splitter am Eisfall, Tageslicht hinter Eis (`DAYLIGHT`), eine Zeile in `Game.ts` (2LA).
+- `src/game/world.ts`: Wände der Seitenspalte sind für die Orte lesbar, auf Ando Prime keine Schluchtwand mehr in gebauten Tunneln (2LA).
+- `src/assets/sky/snow_day.webp`, `skies.ts`, `skyPhotos.ts`, `tools/photos/sky.mjs`: ungenutztes Himmelsbild entfernt (2L).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: vier Tests geändert oder neu, neun Materialien in der Texturprüfung (2L, 2LA).
 - `src/game/render/glacier.ts` (neu), `groundOptions.ts`, `materials.ts`, `landmarks.ts`, `rockField.ts`, `world.ts`: Gletschereis auf Piste, Eisfeld und See, gefrorene Wasserfälle an Felswänden, Eishöhlen mit Schmelzmulden, geschnitzte Eisbögen und Eistürme (2L).
 - `src/game/setPieces.ts`: Eisfall aus gebrochenem Eis mit Zapfen statt blauem Ring, Maße und Ablauf unverändert (2L).
 - `src/game/storySites.ts`, `storyPlaces.ts`: Gondel, Lawinenkegel, Nische, Obergrenze je Strecke (2L).
@@ -319,7 +324,10 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T04:50Z | 2L | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T06:05Z | 2LA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T06:00Z | 2LA | `THIS` | Bildproben frost, Tag, Schneefall, Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Kloster, Galerien, Höhle, Seitenspalte, Eisfall in drei Stufen. [Bericht](docs/verlauf/2026-12-27-frostspalt.md) |
+| 2026-12-27T05:02Z | 2L | `03ef0d7f1da2d3d0e3e75d62b536b89262e58569` | gates.sh auf der CPU-Sandbox | FAIL | Himmelsbild `snow_day` wird nie gezeigt. Entfernt mit 2LA. Übrige vier Pflichtprüfungen bestanden. |
+| 2026-12-27T04:50Z | 2L | `b3c8183c2f9291af8ee67ffd31a749d7ac2d5876` | gates.sh auf der CPU-Sandbox | FAIL | Test der Staubspur (feste Startgröße 1,5) und `snow_day`. Der erste ist mit `03ef0d7` behoben. |
 | 2026-12-27T04:45Z | 2L | `37a7ee43d17cec2d2a4393e14c539f399712bf24` | Bildproben frost und howler, Tag, Morgen, Abend, Nacht, Schnee, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-ando-prime/orte.jpg) |
 | 2026-12-27T04:45Z | 2L | `37a7ee43d17cec2d2a4393e14c539f399712bf24` | Albedo-Probe ohne Licht, frost und howler | FAIL | Schnee und Windkruste innerhalb 8 %. Pisteneis 0,19 / 0,30 / 0,35 statt 0,35 / 0,52 / 0,62, danach aufgehellt. |
 | 2026-12-27T03:50Z | 2KC | `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6` | gates.sh auf der CPU-Sandbox | PASS | parallel.mjs 260 s, 471 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
@@ -548,7 +556,9 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2L: Pisteneis nach Tabelle, Tests, Bericht.
+- **`THIS`:** 2LA: Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte.
+- **`03ef0d7f1da2d3d0e3e75d62b536b89262e58569`:** 2L: Test der Staubspur misst an der Spur selbst.
+- **`b3c8183c2f9291af8ee67ffd31a749d7ac2d5876`:** 2L: Pisteneis nach Tabelle, Tests, Bericht.
 - **`37a7ee43d17cec2d2a4393e14c539f399712bf24`:** 2L: Schiefer mit gefrorenen Wasserfällen, Eishöhlen, Eisfall, Gondel, Lawine, Nische, klarer Himmel. Staub ausgefranst und nachts dunkel.
 - **`9fcc4f6a4c8b581f2dbbc4796db9b0fabee846dd`:** 2KC: Quittung. 2L: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
 - **`b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6`:** 2KC: Sicheldünen, Überhang, Windfänger, Grat vor beiden Sonnen. Energiezaun ohne Farbstreifen, Lehmputz.

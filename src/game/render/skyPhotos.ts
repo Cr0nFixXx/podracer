@@ -28,7 +28,6 @@ import overcast from '../../assets/sky/overcast.webp';
 import sea_day from '../../assets/sky/sea_day.webp';
 import sea_dusk from '../../assets/sky/sea_dusk.webp';
 import snow_dawn from '../../assets/sky/snow_dawn.webp';
-import snow_day from '../../assets/sky/snow_day.webp';
 import snow_dusk from '../../assets/sky/snow_dusk.webp';
 import soil from '../../assets/sky/soil.webp';
 import sulphur from '../../assets/sky/sulphur.webp';
@@ -36,7 +35,7 @@ import violet from '../../assets/sky/violet.webp';
 
 const URLS: Record<SkyName, string> = {
   amber, ash_day, ash_dusk, cumulus, dry_dawn, dry_day, dry_dusk, frost_dawn, frost_dusk, gold, haze, mist, murk, night_ash, night_blue, night_clear, night_moon, night_rise,
-  overcast, sea_day, sea_dusk, snow_dawn, snow_day, snow_dusk, soil, sulphur, violet,
+  overcast, sea_day, sea_dusk, snow_dawn, snow_dusk, soil, sulphur, violet,
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
