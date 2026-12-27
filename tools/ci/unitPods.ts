@@ -222,7 +222,9 @@ export function podTests({ test, ok, eq }: Bench) {
     const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, c = cockpitGeo(podLayout(def), 40, head, 2), at = c.info.head, v = new THREE.Vector3(), n = new THREE.Vector3(); let out = 0, all = 0;
     const visor = c.pilot.get('visor')!; for (let i = 0; i < visor.attributes.position.count; i++) { all++; if (v.fromBufferAttribute(visor.attributes.position, i).sub(at).dot(n.fromBufferAttribute(visor.attributes.normal, i)) > 0) out++; } ok(out / all > 0.75, `visor looks outwards: ${(out / all).toFixed(2)}`);
     const joints = new Set<number>(); for (const set of [c.parts, c.pilot]) for (const g of set.values()) { const l = g.attributes.aLiv; for (let i = 0; i < l.count; i++) if (l.getZ(i) < 0) joints.add(-l.getZ(i)); } eq([...joints].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8], 'joints:');
-    for (const arm of c.rig.arms) { ok(arm.hand.z < c.gauges!.boundingBox!.min.z - 0.1, 'the hand rests in front of the screens'); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
+    // (the displays alone: the lines of light along the side consoles run past the hands and hide nothing)
+    let screens = Infinity; { const p = c.gauges!.attributes.position, f = c.gauges!.attributes.aFace; for (let i = 0; i < p.count; i++) if (f.getX(i) !== FACE.line) screens = Math.min(screens, p.getZ(i)); }
+    for (const arm of c.rig.arms) { ok(arm.hand.z < screens - 0.1, `the hand rests in front of the screens (${(screens - arm.hand.z).toFixed(2)} m)`); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
   });
   test('Fahrer: all 26 heads are whole, look outwards, turn with their joint and differ from kind to kind', () => {
     const v = new THREE.Vector3(), n = new THREE.Vector3(), shapes = new Map<string, string>();
