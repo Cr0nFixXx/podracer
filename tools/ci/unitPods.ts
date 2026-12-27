@@ -8,6 +8,7 @@ import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess, type MatKey } from '../../src/game/podKit';
 import { HULL_FILLET, RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, hullPieces, hullProfile, hullTurns, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
+import { gyreHullParts } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
 export interface Bench {
@@ -836,6 +837,105 @@ export function podTests({ test, ok, eq }: Bench) {
         const liv = x.get(k)!.attributes.aLiv as THREE.BufferAttribute | undefined;
         ok(!!liv, `stage ${stage}: ${k} carries aLiv`);
         if (liv) { const modes = new Set<number>(); for (let i = 0; i < liv.count; i++) modes.add(liv.getZ(i)); eq([...modes], [m], `stage ${stage}: ${k} paint mode ${m} kept:`); }
+      }
+    }
+  });
+
+  // ---- 3A-5i: the two revolved hull parts of gyre (Nautil) on the forge; the intake lip of the pressure shaft (`hard` row) stays a crease --------------------
+  test('pods: 3A-5i gyre hull by stage: old lathe calls below 24 (hard row kept), forge pieces from 24 (profile cut at the intake lip, every other corner rounded), the lip stays sharp, inside the old box, same ends and orientation, one bucket per material and paint mode; every parameter comes from the one definition `gyreHullParts`', () => {
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue; // the shaft closes on the axis (r = 0): degenerate triangles say nothing about the winding
+        vn.set(0, 0, 0); for (const k of i) vn.add(new THREE.Vector3().fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    /** largest angle (degrees) between the normals of the vertices at (r, z), measured in the (radial, z) plane (see the 3A-5h test): a crease has two normals about 90 degrees apart */
+    const creaseAngle = (g: THREE.BufferGeometry, r: number, z: number) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, list: [number, number][] = [];
+      for (let i = 0; i < p.count; i++) if (Math.abs(Math.hypot(p.getX(i), p.getY(i)) - r) < 1e-5 && Math.abs(p.getZ(i) - z) < 1e-5) {
+        const rad = Math.hypot(p.getX(i), p.getY(i)) || 1;
+        list.push([(n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) / rad, n.getZ(i)]);
+      }
+      let m = 0; for (const u of list) for (const v of list) m = Math.max(m, Math.acos(Math.min(1, Math.max(-1, u[0] * v[0] + u[1] * v[1]))) * 180 / Math.PI);
+      return { count: list.length, deg: m };
+    };
+    // the two parts exactly as `gyre` adds them (Nautil: L = 6.72, so rear = -3.36 and nose = 3.36)
+    const L = 6.72, nose = L / 2, rear = -L / 2, lipR = 0.738;
+    const cases = gyreHullParts(L);
+    // the definition itself (data, not machinery): two parts in this order, paint modes 0 and 1, 14 and 4 rows, one crease row (the intake lip at the nose), the shaft starts at the rear
+    eq(cases.map(c => `${c.key}:${c.mode}:${c.rows.length}`), ['dark:0:14', 'hull:1:4'], 'the two parts, their buckets, paint modes and row counts:');
+    eq(cases.map(c => c.rows.filter(q => q.hard).map(q => [q.r, q.z])), [[[lipR, nose]], []], 'one crease row (the intake lip at the nose), none on the casing:');
+    eq([cases[0].rows[0].z, cases[0].rows[0].r], [rear, 0.64], 'the shaft starts at the rear row:');
+    for (const stage of [14, 23, 24, 28, 40, 64]) {
+      const hi = stage >= 24, ultra = stage >= 40, F = ultra ? HULL_FILLET.ultra : HULL_FILLET.hi;
+      for (const { key, rows, mode } of cases) {
+        const tag = `stage ${stage}, ${key} (mode ${mode})`;
+        const old = new PartBuilder(); old.add(key, lathe(rows, stage, mode));
+        const was = old.build().get(key)!;
+        const pb = new PartBuilder(), ht = hullTurns(pb, stage); ht.add(key, rows, stage, mode); ht.done(); ht.done();
+        const out = pb.build(), got = out.get(key)!;
+        eq([...out.keys()], [key], `${tag}: one bucket:`);
+        eq(Object.keys(got.attributes).sort(), Object.keys(was.attributes).sort(), `${tag}: attributes:`);
+        if (!hi) { eq(arr(got), arr(was), `${tag}: the old lathe call (with its crease row), bit for bit:`); continue; }
+        const pieces = hullPieces(rows, stage), cuts = rows.filter((q, i) => q.hard && i > 0 && i < rows.length - 1).length;
+        eq(pieces.length, cuts + 1, `${tag}: ${cuts + 1} piece(s):`);
+        eq(tri(got), pieces.reduce((s2, q) => s2 + 2 * stage * (q.length - 1), 0), `${tag}: triangles 2 n (rows - 1) per piece:`);
+        ok(tri(got) > tri(was) && tri(got) <= (ultra ? 14 : 8) * tri(was), `${tag}: ${tri(got)} triangles against the old ${tri(was)}`);
+        const first = pieces[pieces.length - 1][0], last = pieces[0][pieces[0].length - 1], oL = rows[rows.length - 1], oF = rows[0];
+        eq([first.a, first.r], [-oL.z, oL.r], `${tag}: first forge row = old last row:`);
+        eq([last.a, last.r], [-oF.z, oF.r], `${tag}: last forge row = old first row:`);
+        for (let k = 0; k < pieces.length - 1; k++) { const x = pieces[k][0], y = pieces[k + 1][pieces[k + 1].length - 1]; eq([x.a, x.r], [y.a, y.r], `${tag}: pieces ${k} and ${k + 1} share the crease row:`); }
+        const amin = Math.min(...rows.map(q => -q.z)), amax = Math.max(...rows.map(q => -q.z)), rmin = Math.min(...rows.map(q => q.r)), rmax = Math.max(...rows.map(q => q.r));
+        ok(pieces.flat().every(q => q.a >= amin - 1e-9 && q.a <= amax + 1e-9 && q.r >= rmin - 1e-9 && q.r <= rmax + 1e-9), `${tag}: no profile row outside the old rows' box`);
+        // the fillet keeps the part on its old outline. `fillet(rows, r, n)` cuts every corner back by `r` along both sides and rounds it with an arc, so a corner of turn t
+        // deviates from the old polyline by at most r cos(t / 2) tan(t / 4) (2.9 mm for a right angle at r = 10 mm); over all turns the maximum is 0.30 r. `r` is written out here
+        // (10 mm on Hoch, 8 mm from Ultra, as documented), not read from `HULL_FILLET`: a larger setback must not widen its own bound. This sees the inner corners (the closing
+        // disc of the shaft) that the box and volume checks below do not.
+        const line = rows.map((q): [number, number] => [-q.z, q.r]);
+        const reachTo = (u: [number, number]) => { let d = Infinity; for (let k = 0; k + 1 < line.length; k++) { const [x0, y0] = line[k], [x1, y1] = line[k + 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((u[0] - x0) * dx + (u[1] - y0) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(u[0] - x0 - t * dx, u[1] - y0 - t * dy)); } return d; };
+        let turn = 0; for (let k = 1; k + 1 < line.length; k++) { const u = [line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]], v = [line[k + 1][0] - line[k][0], line[k + 1][1] - line[k][1]]; turn = Math.max(turn, Math.abs(Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]))); }
+        const cut = ultra ? 0.008 : 0.010, reach = 0.3 * cut + 1e-6, far = Math.max(...pieces.flat().map(q => reachTo([q.a, q.r])));
+        ok(far <= reach, `${tag}: every forge row within ${(reach * 1000).toFixed(2)} mm of the old outline (farthest ${(far * 1000).toFixed(2)} mm, sharpest old corner ${(turn * 180 / Math.PI).toFixed(0)} deg)`);
+        const marked = pieces.flat().filter(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0);
+        ok(marked.length > 0 && marked.length % (F.n + 1) === 0, `${tag}: ${marked.length} marked rows, a multiple of ${F.n + 1}`);
+        ok(pieces.flat().every(q => !((q.e ?? 0) > 0 && (q.c ?? 0) > 0)), `${tag}: no row is both worn and dirty`);
+        const a = got.boundingBox!, b = was.boundingBox!, e = 0.014;
+        ok(a.min.z >= b.min.z - 1e-4 && a.max.z <= b.max.z + 1e-4 && a.min.z - b.min.z < 0.006 && b.max.z - a.max.z < 0.006, `${tag}: z extent ${a.min.z.toFixed(4)}..${a.max.z.toFixed(4)} against old ${b.min.z.toFixed(4)}..${b.max.z.toFixed(4)}`);
+        ok(a.max.x <= b.max.x + e && a.min.x >= b.min.x - e && a.max.y <= b.max.y + e && a.min.y >= b.min.y - e, `${tag}: not outside the old box`);
+        ok(Math.abs(a.min.x - b.min.x) < e && Math.abs(a.max.x - b.max.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.max.y - b.max.y) < e, `${tag}: x / y extent against the old`);
+        eq(wrong(got), 0, `${tag}: triangles against their normals:`);
+        const ratio = volume(got) / volume(was);
+        ok(ratio > 0.9 && ratio < 1.06, `${tag}: signed volume ${volume(got).toFixed(4)} against old ${volume(was).toFixed(4)} (ratio ${ratio.toFixed(3)})`);
+        // the crease of the intake lip (r 0.738 at the nose): the old part has two normals there (about 90 degrees apart), the forge part must keep them
+        if (key === 'dark') {
+          const cw = creaseAngle(was, lipR, nose), cg = creaseAngle(got, lipR, nose);
+          ok(cw.count > 0 && cw.deg > 80 && cw.deg < 100, `${tag}: the old part has the crease (${cw.count} vertices, ${cw.deg.toFixed(1)} deg)`);
+          ok(cg.count >= 2 * stage && cg.deg > 80 && cg.deg < 100 && Math.abs(cg.deg - cw.deg) < 0.5, `${tag}: the forge part keeps the same crease (${cg.count} vertices, ${cg.deg.toFixed(1)} deg against old ${cw.deg.toFixed(1)})`);
+        }
+      }
+    }
+    // both parts of one engine in one `hullTurns`, added as `gyre` adds them: below 24 in the old order, from 24 one bucket each with its own paint mode
+    for (const stage of [14, 23, 24, 40]) {
+      const old = new PartBuilder(); for (const c of cases) old.add(c.key, lathe(c.rows, stage, c.mode));
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage); for (const c of cases) ht.add(c.key, c.rows, stage, c.mode); ht.done();
+      const x = pb.build(), y = old.build();
+      eq([...x.keys()].sort(), [...y.keys()].sort(), `stage ${stage}: buckets:`);
+      if (stage < 24) { for (const k of y.keys()) eq(arr(x.get(k)!), arr(y.get(k)!), `stage ${stage}: ${k} in the old order:`); continue; }
+      for (const c of cases) {
+        eq(tri(x.get(c.key)!), hullPieces(c.rows, stage).reduce((s2, q) => s2 + 2 * stage * (q.length - 1), 0), `stage ${stage}: ${c.key} bucket holds its part:`);
+        const liv = x.get(c.key)!.attributes.aLiv as THREE.BufferAttribute | undefined;
+        ok(!!liv, `stage ${stage}: ${c.key} carries aLiv`);
+        if (liv) { const modes = new Set<number>(); for (let i = 0; i < liv.count; i++) modes.add(liv.getZ(i)); eq([...modes], [c.mode], `stage ${stage}: ${c.key} paint mode ${c.mode} kept:`); }
       }
     }
   });

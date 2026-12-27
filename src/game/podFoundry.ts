@@ -161,16 +161,28 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     } };
 }
 
+/** 3A-5i: the two revolved hull parts of `gyre` (Nautil), in the order `gyre` adds them, with everything its `hullTurns.add` call takes: the bucket, the rows as the old
+ *  `lathe(prof(...))` took them (`[r, z, hard?]`) and the paint mode. `dark` (mode 0) is the pressure shaft with the intake lip; its `hard` row `[0.738, nose, 1]` is the crease of
+ *  the lip. `hull` (mode 1, the default of `lathe`, so passed explicitly) is the front casing. One definition for `gyre` and for the unit test. */
+export const gyreHullParts = (L: number): { key: MatKey; rows: ReturnType<typeof prof>; mode: number }[] => {
+  const rear = -L / 2, nose = L / 2;
+  return [
+    { key: 'dark', mode: 0, rows: prof([[0.64,rear],[0.77,-3.02],[0.85,-2.71],[0.83,-1.56],
+      [0.53,-1.29],[0.43,-0.75],[0.44,0.92],[0.64,1.43],[0.97,2.035],[0.97,3.12],
+      [0.84,nose],[0.738,nose,1],[0.75,2.722],[0,2.721]]) },
+    { key: 'hull', mode: 1, rows: prof([[0.681,-3.255],[0.902,-2.676],[0.883,-1.536],[0.752,-1.44]]) },
+  ];
+};
+
 // Twin tidal drives. The intake, narrow pressure shaft and exhaust bell stay
 // axial. A detachable bank of heat exchangers hangs beside the exposed shaft.
 function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
-  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, fr = flanges(pb, seg);
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, fr = flanges(pb, seg), ht = hullTurns(pb, seg);
   const rear = -L / 2, nose = L / 2, n = hi ? 12 : 7;
   const shaft = (r: number, len: number) => cyl(r,r,len,n).rotateX(pi/2);
-  pb.add('dark',lathe(prof([[0.64,rear],[0.77,-3.02],[0.85,-2.71],[0.83,-1.56],
-    [0.53,-1.29],[0.43,-0.75],[0.44,0.92],[0.64,1.43],[0.97,2.035],[0.97,3.12],
-    [0.84,nose],[0.738,nose,1],[0.75,2.722],[0,2.721]]),seg,0));
-  pb.add('hull',lathe(prof([[0.681,-3.255],[0.902,-2.676],[0.883,-1.536],[0.752,-1.44]]),seg));
+  // 3A-5i: the two hull parts on the forge. Below 24 the old `lathe` calls at the same place (`dark` mode 0, `hull` mode 1 = the default of `lathe`; both from `gyreHullParts`),
+  // from 24 rounded corners with the lip crease kept sharp (`hullPieces`). The four vanes below stay the old partial lathes (their Hoch budget does not fit, see the report).
+  for (const q of gyreHullParts(L)) ht.add(q.key, q.rows, seg, q.mode);
   for (const z of [-3.053,-2.843,-1.487,1.422,1.522,1.758,2.061,3.174]) {
     const r = z < -3 ? 0.81 : z < 0 ? 0.898 : z < 1.6 ? 0.741 : z < 2 ? 0.901 : 0.989;
     fr.add(z === 1.522 ? 'copper' : 'steel',r,z,0.089,seg);
@@ -239,7 +251,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const fan = radial(() => blade(0.178,0.745,0.341,0.034,1.05,0.56,hi?3:1),blades);
   const spinner = lathe(prof([[0.181,2.781],[0.234,3.082],[0.212,3.228],[0.097,3.401],[0,3.412]]),seg,0);
   const jet = roundNozzle(pb,0.647,rear,L,seg,hi);
-  fr.done();
+  fr.done(); ht.done();
   return { parts:pb.build(), breakParts:pb.buildBreaks(), fan, spinner, fanZ:2.943, fanSpin:0.72, openRotor:true,
     ...jet, binder, flaps, R, L, pylon, top:py, frontZ:3.412, hard:{
       nozzle:{z:rear,r0:0.669,r1:0.762,tipZ:-L*0.585,open:0.895}, mouth:{z:nose,r:0.937,ri:0.796}, spikeZ:3.412,
