@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 4 (Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3, Sitzung 3 baute 3A-4 und wurde nach grünen Pflichtprüfungen, aber vor der Quittung, unterbrochen; in Sitzung 4 war der Branch online, Remote-SHA = lokale SHA `f31fb3d`, Quittung nachgetragen)
+**Session Number:** 5 (Sitzung 5: Branch online, HEAD `91141c64` = Remote-SHA, beide Render-Rechner `git status` sauber auf `be507a4`, alle `gates_*.out` BESTANDEN, nichts zu retten; Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3, Sitzung 3 baute 3A-4 und wurde nach grünen Pflichtprüfungen, aber vor der Quittung, unterbrochen; in Sitzung 4 war der Branch online, Remote-SHA = lokale SHA `f31fb3d`, Quittung nachgetragen)
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -213,7 +213,8 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 
 ## COMMITS
 
-- `THIS` 3A-5: Analyse und Planung des ersten Schnitts (nur `STATE.PART3.md`, kein Code). Push noch nicht verifiziert.
+- `THIS` Sitzung 5: Session-Nummer, SHA nachgetragen, Render-Rechner geprüft (nur `STATE.PART3.md`, kein Code, Planungs-Checkpoint). Push noch nicht verifiziert.
+- `91141c64d235e267dd48449e6338dc6f6e23f84b` 3A-5: Analyse und Planung des ersten Schnitts (nur `STATE.PART3.md`, kein Code). Push verifiziert (`ls-remote` = lokal, Sitzung 5).
 - `7d6f019d2aba3efc5b267d286721d5a7c4acd879` 3A-4b: Quittung, Pflichtprüfungen und Spiel-Lauf grün auf `be507a4` (nur `STATE.PART3.md`). Push verifiziert (`ls-remote` = lokal).
 - `be507a48a36f413a69b05aa3450edf259736374e` 3A-4b: Mittelstufe der Gegner geschaltet (`midGrp`, 48 bis 80 m), `uv`/`aLiv` in `frozen`, Audit und Modultest auf die Attribute der Fernstufe, `lodView`, Doku und Bericht. Aus dem ungesicherten Stand des GPU-Rechners gerettet. Push verifiziert (`ls-remote` = lokal), Pflichtprüfungen PASS, Spiel-Lauf PASS.
 - `d00e832a8217cf25fe0dd7aac2e7a22bd5c70e08` 3A-4: Quittung, Pflichtprüfungen grün auf `f31fb3d`, Sitzung 4 (nur `STATE.PART3.md`). Push verifiziert (`ls-remote` = lokal).
