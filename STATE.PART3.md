@@ -78,6 +78,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 **Step:** 3F, 3G
 
 **Status:** `PENDING_CHECKS`
+**Anmerkung vom User (27.12., in Arbeit, hat Vorrang):** Die cockpits sehen besser aus aber, viele wirken nicht futuristisch genug. Bitte verbessern.
 
 - **3D, alle Racer:** fertig im Bild (Hitzeflimmern, Schleier, Binderlicht am Boden, gerechneter Strahl der Gegner). Die erste Pflichtprüfung war rot: Dem Prüfaufbau in `shaderlimits.ts` fehlten die `userData`-Werte der neuen Materialien. Behoben, Wiederholung läuft mit 3F.
 - **3F, alle Racer:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
@@ -89,7 +90,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-`bash tools/harness/gates.sh stand` auf der CPU-Maschine für diesen Commit auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“; Vorschau zeigt Konflikte nur in `STATE.PART3.md` und `tools/ci/shaderlimits.ts`), wieder alle Pflichtprüfungen und eine Rundenfahrt.
+3I nach der Anmerkung vom 27.12.: Pulte futuristischer (Projektionen, Glasflächen, Lichtkanten), Bild vom Sitz aller 26 gegen den alten Bogen halten. Daneben `bash tools/harness/gates.sh stand` für `a662c42` auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“; Vorschau: Konflikte nur in `STATE.PART3.md` und `tools/ci/shaderlimits.ts`), alle Pflichtprüfungen und eine Rundenfahrt.
 
 ### BITTEN AN TEIL 2
 
@@ -126,7 +127,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 02:00 | 3D, 3F, 3G | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 02:00 | 3D, 3F, 3G | `a662c42` | `bash tools/harness/gates.sh stand` | PENDING | |
 | 27.12. 02:00 | 3G | Arbeitsstand | Rennen `boonta`, 300 km/h, Zustand 100 bis 8 % und Reparatur, WebGPU; `Schaden:`, `damage`, `Bruchteil`, `soft`, `crush` | PASS | keine Meldung, 2 bis 4 lose Teile am Cinder, Rauch grau bei 30 %, schwarz bei 10 % |
 | 27.12. 02:00 | 3F | Arbeitsstand | `Schweben`, `steering anim`, `graphics:`; Rennen `boonta` 489 km/h, WebGPU | PASS | leichter Pod 18 cm Hub, schwerer 8 cm, im Stand 1 cm; 30 und 120 Bilder je Sekunde höchstens 3 cm auseinander |
 | 27.12. 01:38 | 3D | `b232118` | `bash tools/harness/gates.sh stand` | FAIL | Absturz im Modultest der Shadergrenzen: Testobjekt ohne `userData` für die neuen Materialien. Die übrigen vier Pflichtprüfungen grün |
@@ -170,8 +171,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3F: Hubpunkte. 3G: lose Teile, Falten, Schadenszustände.
-- davor 3D: Prüfaufbau der Shadergrenzen, schlanke Schockzellen.
+- `THIS` Merge: Anmerkung des Auftraggebers zu den Cockpits (`670e7b9`) aufgenommen.
+- `a662c42` 3F: Hubpunkte. 3G: lose Teile, Falten, Schadenszustände.
+- `5942383` 3D: Prüfaufbau der Shadergrenzen, schlanke Schockzellen.
 - `b232118` 3D: Hitzeflimmern im Raum, Schaufelschleier, Binderlicht am Boden, gerechneter Strahl der Gegner.
 - `21b7b48` 3I: freie Sicht bei Nautil und Manta, Test für acht Racer. 3J: modellierte Köpfe für alle Kopftypen.
 - `89e5d29` 3I: erster Versuch am Nautil, unzureichend.
