@@ -20,6 +20,7 @@ import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
 import { HotLand, isHot } from '../../src/game/render/hotLand';
+import { pourSkin, puffSkin, swirlSkin } from '../../src/game/courses/boonta';
 import { RaceLights } from '../../src/game/raceLights';
 import { storyMaterials } from '../../src/game/storyPlaces';
 import { oceanLook, oceanTexture, seaDepth } from '../../src/game/ocean';
@@ -114,6 +115,7 @@ async function world(theme: string) {
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial({ ...o, hole: core ? ring.inside : undefined })], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
     ['stoneKit', surfaceMaterial(set('Stein'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, micro: 0, cloud: 0.3, vertexColors: true, seat: { color: '#aa9977' } })],
     ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['stone', surfaceMaterial(set('Findling'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+  if (theme === 'desert') { const sand = new THREE.Color('#ccaa88'); mats.push(['Rieselsand', pourSkin(sand)], ['Aufschlagstaub', puffSkin(sand)], ['Turbinenstaub', swirlSkin(sand, 20)]); } // (plan step 2KA)
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
   if (GROUNDS_IN.includes(theme)) {
     const deck = buildSandDeck(2, []);

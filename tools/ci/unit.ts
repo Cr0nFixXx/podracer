@@ -1,3 +1,4 @@
+import { BoontaKessel, openAt, skylightsOf } from '../../src/game/courses/boonta';
 import { companion, HOT, HotLand, isHot } from '../../src/game/render/hotLand';
 import { devilAt, devilHomes, DEVIL_KEEP, DEVIL_ROAM, DEVILS } from '../../src/game/dustDevils';
 import { figure, KEEP, Onlookers, onlookerSpots } from '../../src/game/onlookers';
@@ -7399,6 +7400,29 @@ test('columns of dust: on every desert course they stand on open ground and neve
     ok(homes.length >= 3 && homes.length <= DEVILS, `${tr.id}: ${homes.length} columns`);
     for (const h of homes) for (let t = 0; t < 400; t += 7) { const [x, z] = devilAt(h, t), e = field.edgeDist(x, z); ok(Math.hypot(x - h.x, z - h.z) <= DEVIL_ROAM + 0.01, `${tr.id}: strayed ${Math.hypot(x - h.x, z - h.z).toFixed(0)} m`); ok(e >= DEVIL_KEEP, `${tr.id}: ${e.toFixed(0)} m from the edge of a road`); }
   }
+});
+
+test('Boonta-Kessel: the passages have fallen in where a driver sees sky, never under the bridge above', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples; let runs = 0, a = -1;
+  S.forEach((s, i) => { const on = s.roof > 0; if (on && a < 0) a = i; if (!on && a >= 0) {
+    const ra = a, rb = i - 1; a = -1; const holes = skylightsOf(td, td.main, ra, rb); if (S[ra].tun !== 4) { eq(holes, [], `tunnel at ${ra}:`); return; }
+    runs++; ok(holes.length >= 2, `passage ${ra}: ${holes.length} holes`);
+    for (const h of holes) { ok(h.along * 4 >= 30, 'long enough to be seen at a flat angle'); ok(h.i - h.along > ra + 3 && h.i + h.along < rb - 3, 'the portals stand'); ok(Math.abs(h.lat) + h.across < (S[h.i].hw + TUNNEL_SHOULDER) * 0.72, 'the thick shoulder of the hood holds'); ok(openAt(holes, h.i, h.i, h.lat), 'its middle is open');
+      const q = S[h.i], x = q.x + q.rx * h.lat, z = q.z + q.rz * h.lat; for (const p of td.paths) for (const [j, o] of p.samples.entries()) if (!(p.id === 0 && Math.abs(j - h.i) < 200)) ok(Math.hypot(o.x - x, o.z - z) > o.hw + 8, `hole ${h.i} lies under another road`); }
+  } });
+  eq(runs, 3, 'passages:'); for (const id of ['mosespa', 'frost']) { const t2 = buildTrack(TRACKS.find(t => t.id === id)!), k = t2.main.samples.findIndex(s => s.tun === 4 && s.roof > 0); if (k >= 0) eq(skylightsOf(t2, t2.main, k, k + 90), [], `${id}:`); }
+});
+test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples, m = new GPU3.MeshBasicMaterial(), wall = Float32Array.from([0.6, 0, 1.2, 4, 3, 10, 6, 16, 9, 20]);
+  const face = (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; };
+  const own = new BoontaKessel({ td, heightAt: (x, z) => { let b = 0, d = 1e18; for (let j = 0; j < S.length; j += 4) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; b = j; } } return S[b].y - 2; }, edgeDist: () => 200, faceOf: face, skins: { solid: m, cloth: m } as never, stone: m, carved: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false });
+  own.group.updateMatrixWorld(true); const v = new GPU3.Vector3(), seen = new Set<string>(); let points = 0;
+  own.group.traverse(o => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; seen.add(mesh.name); const p = mesh.geometry.attributes.position; let hint = -1;
+    for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p as never, i).applyMatrix4(mesh.matrixWorld); ok(Number.isFinite(v.x + v.y + v.z), `${mesh.name}: a point is not a number`); points++;
+      let b = hint, d = 1e18; const from = hint < 0 ? 0 : hint - 120, to = hint < 0 ? S.length : hint + 120; for (let j = from; j < to; j++) { const s = S[(j + S.length) % S.length], e = (s.x - v.x) ** 2 + (s.z - v.z) ** 2; if (e < d) { d = e; b = (j + S.length) % S.length; } } hint = b;
+      const s = S[b], lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank), high = s.roof > 0 ? tunnelCeiling(s, lat) - 2.6 : 15; if (Math.abs(lat) < s.hw && up > 0.4 && up < high) ok(false, `${mesh.name} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside the road, ${up.toFixed(1)} m up, at ${b}`); }
+  });
+  for (const n of ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']) ok(seen.has(n), `${n} is missing`); ok(points > 20000, `${points} points`); own.dispose();
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

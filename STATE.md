@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KA
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2K ist abgenommen (alle fünf Pflichtprüfungen auf `27ede01`). 2KA wurde beim Abbruch der letzten Sitzung mitten in der Arbeit unterbrochen, der Stand lag nur auf der GPU-Sandbox und ist hier gesichert: `src/game/courses/boonta.ts` mit eingestürzten Gängen, durchbohrter Felswand, Fangnetzen und Turbine. Noch nicht angesehen und nicht geprüft.
+2KA ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-boonta.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Bilder der fünf Orte von 2KA auf der GPU-Sandbox ansehen, Mängel beheben, Modultest und Texturprüfung ergänzen, dann Pflichtprüfungen. Danach 2KB.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2KA abhaken, dann **2KB (Mos-Espa-Arena)** nach PLAN.PART2.md in `src/game/courses/mosespa.ts`.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,7 +121,8 @@ Bilder der fünf Orte von 2KA auf der GPU-Sandbox ansehen, Mängel beheben, Modu
 
 #### FILES
 
-- `src/game/courses/boonta.ts` (neu), `rockField.ts` (`windWall`), `buildings/pieces.ts` (`done`), `world.ts`: Orte des Boonta-Kessels, Zwischenstand (2KA).
+- `src/game/courses/boonta.ts` (neu), `rockField.ts` (`windWall`), `buildings/pieces.ts` (`done`), `world.ts` (`buildTunnel`), `render/localFog.ts`: Orte des Boonta-Kessels (2KA).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: zwei Tests zu Einbrüchen und Fahrkorridor, drei Staubmaterialien (2KA).
 - `src/game/render/hotLand.ts`, `cascades.ts`, `sky.ts`, `atmosphere.ts`, `Game.ts`: zweite Sonne der Wüstenwelten mit Licht, Scheibe und Schatten als vierte Lage der Schattentextur, Luftspiegelung im Dunst (2K).
 - `src/game/dustDevils.ts`, `world.ts`: Staubteufel über offenem Land (2K).
 - `src/game/data.ts`, `surfaces.ts`, `terrainMaterial.ts`, `storyPlaces.ts`: Farben von Fels, Sand, Piste und Salz nach Vorgabe, Eisenadern im Tafelberg (2K).
@@ -306,6 +307,8 @@ Bilder der fünf Orte von 2KA auf der GPU-Sandbox ansehen, Mängel beheben, Modu
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27T02:10Z | 2KA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T02:08Z | 2KA | `THIS` | Bildproben aller fünf Orte, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-boonta/orte.jpg) |
 | 2026-12-27T01:21Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | gates.sh auf der CPU-Sandbox | PASS | 464 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-27T01:13Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | vielewelt.sh: drei Strecken mittags, dazu Abend, Nacht, Sandsturm, WebGL2, `sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shader- und Konsolenfehler. |
 | 2026-12-27T01:08Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | anaus.sh: Pod auf boonta mit und ohne Nebensonne | PASS | Zweiter Schatten sichtbar. Nebensonne 1,54 gegen Hauptsonne 3,87, Winkel 9°. |
@@ -526,7 +529,8 @@ Bilder der fünf Orte von 2KA auf der GPU-Sandbox ansehen, Mängel beheben, Modu
 
 ## COMMITS
 
-- **`THIS`:** 2K: Quittung. 2KA: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`THIS`:** 2KA: Karawanengänge mit Einbrüchen, durchbohrte Felswand, Fangnetze mit Lastgleiter, Wasserrinne.
+- **`66bc6f7e85cb59acd145c77a7c1ee931f3e54c8e`:** 2K: Quittung. 2KA: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`27ede01394ffaee6e506d8dcc5bf10e4624e2961`:** 2K: Weltsatz Tatooine mit zwei Sonnen, Luftspiegelung, Staubteufeln und gedämpften Farben. Prüfungen auf alle Kerne verteilt.
 - **`bed17d81db29ac73fea76d95cf1ba898c605e265`:** 2J: Leute am Rand, Himmelsverkehr in eigenen Formen, Kamerasonden, Haut und Alterung.
 - **`7a2cdb2bb7fcefef09788b758bc0eceee5187bd5`:** 2J: Eigene Tiere und Maschinen je Welt, Flucht vor dem Feld. 2F: Quittung.

@@ -55,7 +55,7 @@ import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
-import { BoontaKessel, boontaPlaces, openAt, skylightsOf } from './courses/boonta';
+import { BoontaKessel, boontaPlaces, lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
 import { eyeWays, RaceEyes } from './raceEyes';
@@ -786,7 +786,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = td.def.id === 'boonta' ? new BoontaKessel({ td, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: gfx.engine === 'next' }) : null; // (plan step 2KA)
+  const course = td.def.id === 'boonta' ? new BoontaKessel({ td, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: gfx.engine === 'next' }) : null; // (plan step 2KA)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
@@ -1450,7 +1450,9 @@ function buildTunnel(
     // where the vault rose through the ridge, lamp-lit rock showed on top of it). The most a point of the vault may be pushed out:
     const crownMax = (H: number, top: number) => (mineRun ? (H + DECK - 0.6) / top - H : Infinity);
     const LAMP_DROP = cave ? 0.9 : 0.45;
+    const lanterns = timbered(td, path, ra) ? lanternsOf(S, ra, rb) : null;
     const litAt = (i: number, lat: number, up: number) => {
+      if (lanterns) { let near = 0, far = 0; for (const l of lanterns) { const dz = S[l.i].s - S[i].s, d2 = (lat - l.lat) ** 2 + (up - l.up) ** 2 + dz * dz; near += 1 / (1 + d2 / 22); far += 1 / (1 + d2 / 420); } return Math.min(3, 1.9 * near + 0.5 * far); }
       const s = S[i], k0 = ra + Math.floor((i - ra) / 12) * 12; let halo = 0, wash = 0, vein = 0;
       for (let li = k0 - 12; li <= k0 + 24; li += 12) {
         if (li < ra || li > rb) continue;
@@ -1477,7 +1479,7 @@ function buildTunnel(
       for (let k = w.length - 2; k >= 0; k--) w[k] = Math.min(w[k], w[k + 1] + 2);
       ridgeW.push(w);
     }
-    const holes = underP ? skylightsOf(td, path, ra, rb) : [], hood = holes.length ? 24 : 1; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
+    const holes = underP ? skylightsOf(td, path, ra, rb) : [], timber = timbered(td, path, ra), hood = holes.length ? 24 : 1; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + step)) {
@@ -1604,8 +1606,8 @@ function buildTunnel(
 
       const every = sea ? 6 : 12;
       if ((i - ra) % every === 0) {
-        if ((i - ra) % 12 === 0) (mineRun ? mineLamps : lamps).push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + s.roof - (cave ? 0.9 : 0.45), s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
-        if (!cave) ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
+        if ((i - ra) % 12 === 0 && !timber) (mineRun ? mineLamps : lamps).push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + s.roof - (cave ? 0.9 : 0.45), s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
+        if (!cave && !timber) ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
         else if (mineRun && i > ra + 3 && i < rb - 3) ribs.push(arch(s, Wd - 0.9, 0.5, H - 0.9)); // steel arches hold the roof of a mine
       }
       if (cave && !mineRun && i > ra + 2 && i < rb - 2 && i % 2 === 0) { // ceiling stalactites (tips always >= 22 m above the road)

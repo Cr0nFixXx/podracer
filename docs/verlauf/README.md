@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Boonta-Kessel: Orte der Strecke](2026-12-27-boonta.md) | Karawanengänge, Felswand, Fangnetze, zwei Modultests |
 | 27.12. | [Tatooine: Weltsatz](2026-12-27-tatooine.md) | Bilder mit und ohne Nebensonne, drei Modultests, Texturzählung |
 | 27.12. | [Leben: Tiere, Leute, Verkehr am Himmel](2026-12-27-leben.md) | Acht Modultests auf 17 Strecken, Fußhöhe auf sieben, Bilder aus sieben Welten |
 | 26.12. | [Spuren und Ablagerung](2026-12-26-spuren.md) | Fünf Böden vorher und nachher, Höhenprofil im Spiel gemessen |

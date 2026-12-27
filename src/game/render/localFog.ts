@@ -32,8 +32,8 @@ export interface FogBody { kind: FogKind; x: number; y: number; z: number; /** h
 /** Share of each kind and tint against the haze of the world. A world without an entry has no air to hold a mist. */
 interface Mist { tint: RGB; dip: number; canyon: number; mouth: number; lake: number; spray: number }
 const MIST: Record<string, Mist> = {
-  desert: { tint: [1.12, 0.95, 0.78], dip: 0.35, canyon: 0.55, mouth: 0.8, lake: 0.3, spray: 0.5 },
-  mesa: { tint: [1.18, 0.92, 0.74], dip: 0.35, canyon: 0.6, mouth: 0.8, lake: 0.3, spray: 0.5 },
+  desert: { tint: [1.12, 0.95, 0.78], dip: 0.2, canyon: 0.45, mouth: 0.24, lake: 0.3, spray: 0.5 },
+  mesa: { tint: [1.18, 0.92, 0.74], dip: 0.2, canyon: 0.5, mouth: 0.24, lake: 0.3, spray: 0.5 },
   ice: { tint: [0.95, 1.02, 1.09], dip: 0.75, canyon: 0.7, mouth: 0.8, lake: 0.6, spray: 0.9 },
   lava: { tint: [0.98, 0.76, 0.64], dip: 0.6, canyon: 0.8, mouth: 0.7, lake: 0.8, spray: 1.1 },
   jungle: { tint: [0.92, 1.07, 1.0], dip: 1, canyon: 0.85, mouth: 0.7, lake: 1, spray: 1.15 },

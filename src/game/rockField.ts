@@ -265,8 +265,8 @@ export function archRock(theme: string, seed: number, span: number, sy: number, 
 /** A wall of rock the wind has bored through: `long` × `high` units, highest at -x, three round holes. `root` = how deep it goes down. */
 export function windWall(theme: string, seed: number, long: number, high: number, root: number): Rock & { /** x, y, radius */ holes: P3[] } {
   const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0, grain: w.stone.grain * 0.8, shelf: w.stone.shelf * 0.9 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, r = dice(abs(seed) + 5), o = seed * 2.3, half = long / 2;
-  const holes: P3[] = [[0.24, 0.5, 0.78], [0.52, 0.34, 0.56], [0.76, 0.3, 0.42]].map(([x, y, q]): P3 => [-half + long * (x + 0.05 * (r() - 0.5)), high * (y + 0.08 * (r() - 0.5)), q * (0.88 + 0.3 * r())]);
-  const top = (x: number) => high * (1 - 0.46 * ((x + half) / long) ** 1.4) * (0.94 + 0.12 * noise(x * 0.8 + o, 3, o));
+  const holes: P3[] = [[0.25, 0.6, 1.08], [0.52, 0.47, 0.8], [0.76, 0.4, 0.58]].map(([x, y, q]): P3 => [-half + long * (x + 0.05 * (r() - 0.5)), high * (y + 0.06 * (r() - 0.5)), q * (0.9 + 0.25 * r())]);
+  const top = (x: number) => high * (1 - 0.4 * max(0, (x + half) / long) ** 1.4) * (0.94 + 0.12 * noise(x * 0.8 + o, 3, o));
   const body: Field = (x, y, z) => {
     const n = noise(x * 0.5 + o, y * 0.5, o), t = max(0, y) / high, end = max(0, abs(x) - half * 0.62) / (half * 0.38), thick = (0.92 - 0.4 * t + 0.2 * n) * (1 - 0.3 * end * end) * (y < 0 ? 1 + 0.3 * min(3, -y) : 1);
     let d = smax(smax(abs(z + 0.45 * noise(x * 0.33, 1, o)) - thick, y - top(x), 0.4), max(abs(x) - half, -y - root), 0.3);
