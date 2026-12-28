@@ -185,6 +185,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `tools/build.mjs`: nur ASCII im Skript, Speichergrenze nach Größe der Maschine (2KR).
 - `src/game/render/desertFloor.ts` (neu), `materials.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `surfaces.ts`: Flugsand mit Rippeln, dessen Muster nur vom Ort in der Welt abhängt, dazu Sandfarbe je Strecke, Boden des Dünenpasses rostfarben statt violettgrau, warme Salzpfanne (2KR).
 - `src/game/terrainMaterial.ts`: Feinkorn auf steilem Fels aus den senkrechten Ebenen (war `xz`, also Streifen), Klüfte und Schichtfugen in der Wüste. Das Feinkorn gilt für alle Welten der neuen Kette (2KR).
 - `src/game/wallDrifts.ts` (neu), `world.ts`: Sandkeile und halb verschüttete Blöcke am Wandfuß, höchstens 4,2 m über den Pistenrand, nur Optik (2KR).
