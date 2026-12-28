@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Letzter Prüfstand:** `a01ab91` (3W, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
+**Letzter Prüfstand:** `44a55a6` (3C, 28.12.): alle fünf Pflichtprüfungen grün, 568 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `a01ab91` (3W, 28.12., ohne Ausnahme grün)
+**Last Successful Commit:** `44a55a6` (3C, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -40,6 +40,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
    - [x] *3V: Merge mit Teil 2 (`0c55ae7`)*
    - [x] *3W: Cockpits ohne analoge Anzeigen*
+   - [ ] *3X: Eigenes Heck je Racer (Pflichtprüfung offen)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -85,9 +86,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3C
+**Step:** 3X
 
-**Status:** `PENDING_CHECKS`. 3W ist abgenommen (`a01ab91`).
+**Status:** `PENDING_CHECKS`. 3W (`a01ab91`) und der Klappenversatz aus 3C (`44a55a6`) sind geprüft.
+
+- **Sitzung 15, 3X, eigenes Heck je Racer:** In der Übersicht sah das hintere Drittel bei rund 15 Racern gleich aus (blanke Trommel mit Anlauffarben). Neu `SHROUDS` und `shroud` in `podCellShop.ts`: sieben Arten von Hüllen, 24 Racer, kein zusätzlicher Zeichenaufruf. 24 Werksbilder erneuert. [Bericht](docs/verlauf/teil3/2026-12-28-heck.md)
 
 - **Sitzung 15, 3C, Versatz beim Nicken:** Sinkt die Nase, schließen die unteren Klappen um bis zu 55 %, steigt sie, die oberen (`tilt` und `share` in `FlapServos`, `flapShare` im Shader). Entscheidend ist die Änderung gegenüber der letzten Sekunde, eine lange Steigung bewegt nichts. Der Versatz schließt nur, der gemessene Anschlag (`TIGHT`) gilt weiter. Gilt für Spieler, Gegner, Scharnierteile und Zylinder. Damit ist der Plan zu 3C umgesetzt.
 
@@ -164,8 +167,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten, Bericht: [Abnahme](docs/verlauf/teil3/2026-12-28-abnahme.md).
-2. **3C, Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
+1. **Urteil des Auftraggebers** zu Klappen (3C), Heck (3X) und Anzeigen (3W) abwarten, Übersicht aller 26: [Bericht](docs/verlauf/teil3/2026-12-28-heck.md).
+2. **3X, Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
 3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
 
 #### Neue Anweisungen vom User
@@ -203,6 +206,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 15, 3X:** `podCellShop.ts` (`SHROUDS`, `shroud`, `Bau.id`), `podCells.ts` und `podCells2.ts` (`id`), `pods-baseline.json` (24 Racer), `src/assets/lineup/` (24 AVIF), `unitPods.ts` (ein Test), `docs/regeln/pods.md`, Bericht `2026-12-28-heck.md`.
 - **Sitzung 15, 3C:** `rotor.ts` (`tilt`, `share`, `NOD`), `podMaterials.ts` (`flapShare`), `podModel.ts` (`flapTilt`, `up`), `shaderlimits.ts` (`flapTilt`), `tools/harness/pods.ts` (`nod`), `unitPods.ts` (ein Test), `docs/regeln/pods.md`.
 - **Sitzung 15, 3W:** `podConsoles.ts` (`display` mit `lamps`, `inner`, `sea`, 18 Pulte geändert, `dial` und `counter` gelöscht), `gauges.ts` und `gaugesMaterial.ts` (`card`, `needle`, `drum` gelöscht, Arten neu nummeriert), `unitPods.ts` (eine Zeile), `pods-baseline.json` (acht Racer), `docs/regeln/pods.md`, Bericht `2026-12-28-anzeigen.md`.
 - **Sitzung 14:** `crash.ts` (`LINE`, `lanePull`, `restingLane`), `crashShow.ts`, `tools/harness/pods.ts` (`crash`), gelöscht `podRings.ts`, `podGills.ts`, `podFans.ts`, `podSlats.ts`, gekürzt `podFlaps.ts`, `podParts.ts`, `podEngines.ts`, `podWings.ts`, `podCoils.ts`, `podMechanics.ts`, `podAssembly.ts`, `cinder.ts`, `vortex.ts`, `inductionEngines.ts`, `podSeries.ts`, `podFoundry.ts`, `unitPods.ts` und `unit.ts` (Klappentests), `docs/regeln/pods.md`, Bericht `2026-12-28-abnahme.md`.
@@ -260,7 +264,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 21:15 | 3C | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:35 | 3X | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:30 | 3X | Arbeitsstand | alle 26 von hinten und nah auf WebGPU, sechs auf WebGL2 und als Gegner, Audit aller 26, sieben Testgruppen (33 Tests) | PASS | erste Fassung FAIL: Sextant und Ironclad mit Zusatzteilen bis 505.604 von 500.000 Dreiecken, sparsamere Fassung |
+| 28.12. 21:15 | 3C | `44a55a6` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 568 Modultests, 376 s |
 | 28.12. 21:08 | 3C | Arbeitsstand | `nicken.sh`: Nase ruhig, sinkend, steigend an Cinder, Aurora, Kestrel, Khepra (WebGPU), Kestrel auf WebGL2 und als Gegner. Neuer Klappentest, `servos:` (5) | PASS | Klappe, Scharnier und Zylinder bleiben zusammen, keine Meldung |
 | 28.12. 21:06 | 3W | `a01ab91` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests, 384 s |
 | 28.12. 20:58 | 3W | Arbeitsstand | Blick vom Sitz: alle 26 auf WebGPU, sieben auf WebGL2, sechs in Stufe 1. `Instrumente:` (8), `Projektion:`, `cockpit` (15), Audit aller 26 | PASS | keine Meldung, Hüllen unverändert, Werte von acht Racern neu |
@@ -437,7 +443,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3C: obere und untere Klappen öffnen beim Nicken versetzt
+- `THIS` 3X: eigenes Heck je Racer, 24 Werksbilder
+- `44a55a6` 3C: obere und untere Klappen öffnen beim Nicken versetzt
 - `f3fbdbb` Quittung für 3W
 - `a01ab91` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
 - `01cf535` Quittung für 3W Musterstück und 3O

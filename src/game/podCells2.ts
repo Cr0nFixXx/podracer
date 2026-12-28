@@ -128,7 +128,7 @@ export const LATE: Record<string, (e: EngineSpec) => CellPlan> = {
     const z0 = -0.92, z1 = 0.55, h = 43 * D, sail = (at: number) => (p: number) => z0 + 0.34 * pow(abs(p - at) / h, 3.2);
     const flaps = [0, HALF, PI, -HALF].map((at, i): Klappe => ({ at, half: h, z0: sail(at), z1, dir: -1, gain: [0.82, 0.95, 0.4, 0.46][i], th: 0.045, inside: 'waben', paint: i % 2 ? [3, 1] : [1, 3], rams: [-0.5, 0.5], foot: 0.2, lug: 0.72, bar: 0.026, band: 0.07, feat: [{ k: 'groove', x0: 0.06, x1: 0.94, y0: 0.14, y1: 0.93, d: 0.005, w: 0.01 }, { k: 'raise', x0: 0.485, x1: 0.515, y0: 0.16, y1: 0.9, d: 0.007 }] }));
     return { skin: C, flaps, core: 1.56, paint: { skin: K, front: [1.95, 3.2], rear: null }, build: b => {
-      const k = b.guest = new Bau(b.pb, K, b.L, b.seg, b.off), front = () => 1.55;
+      const k = b.guest = new Bau(b.pb, K, b.L, b.seg, b.off), front = () => 1.55; k.id = b.id;
       // the ring: warm leading edge, fixed segments that can break off, a light in the joint of the hinges
       b.put('chrome', lipOn(C, front, 0.2, 0.11, b.n, fine(b, 14, 5)), undefined, ALLOY.polished); b.put('steel', ductOn(C, front, 0.2, 0.11, 1.52, -0.14, b.n, fine(b, 6, 2)), undefined, ALLOY.anodised); b.ring('dark', [[z1 + 0.03, -0.05], [1.36, -0.05]]);
       for (const s of SIDES) { b.pb.brk(pm('ringA', s), () => b.panel({ at: s * 47 * D, half: 40 * D, z0: z1 + 0.05, z1: 1.33 }, { mode: 3, th: 0.04, screws: 0.17, feat: [{ k: 'groove', x0: 0.08, x1: 0.92, y0: 0.2, y1: 0.8, d: 0.005, w: 0.01 }] })); b.pb.brk(pm('ringB', s), () => b.panel({ at: s * 133 * D, half: 40 * D, z0: z1 + 0.05, z1: 1.33 }, { mode: 1, th: 0.04, screws: 0.17, feat: [{ k: 'louver', x0: 0.4, x1: 0.6, y0: 0.25, y1: 0.75, d: 0.014, n: 5 }] })); }

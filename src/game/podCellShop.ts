@@ -21,6 +21,7 @@ export interface CellPlan {
 /** Workshop: puts forged pieces on one engine. `q`: 0 Gegner · 1 „Niedrig“ · 2 „Hoch“ · 3 Ultra · 4 Extrem. */
 export class Bau {
   readonly q: number; readonly n: number; readonly lv = forgeLevel();
+  /** racer this engine belongs to: picks the cover of the turbine (`SHROUDS`) */ id = '';
   constructor(readonly pb: PartBuilder, readonly C: Cell, readonly L: number, readonly seg: number, readonly off: THREE.Matrix4 | undefined = undefined) { this.q = seg < 20 ? 0 : seg < 24 ? 1 : seg < 40 ? 2 : seg < 56 ? 3 : 4; const slim = C.r(0, 0) < 0.82; this.n = this.q >= 4 ? (slim ? 84 : 112) : this.q === 3 ? (slim ? 46 : 60) : seg; } // (a slim engine needs fewer steps round it for the same facets)
   put(k: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, alloy = 0, liv?: [number, number, number]) { const was = this.pb.alloy; this.pb.alloy = k === 'hull' ? ALLOY.polished : alloy; // (on paint: smooth, see `enamel`)
     this.pb.add(k, g, this.off ? this.off.clone().multiply(m ?? new THREE.Matrix4()) : m, liv); this.pb.alloy = was; }
@@ -101,11 +102,39 @@ export function keel(b: Bau, y: number, z0: number, z1: number, w: number, h: nu
     if (b.q >= 3) for (let i = 0; i < 3; i++) b.put('copper', torus(w * (0.4 + i * 0.2), w * 0.075, 5, 20), m.clone().multiply(M4.t(0, 0, h * 0.44)));
   }
 }
-/** Turbine casing: flanges with bolts, stiffeners, temper colours towards the nozzle, push rods to the petals. */
+/** What covers the turbine between its flanges. Until 2026-12-28 it was bare metal in temper colours on every racer, and the rear third of fifteen of them
+ *  looked the same. fins: cooling fins along the flow · coil: a cooling pipe wound round it · discs: stacked plates · tiles: staggered blocks · jacket: painted
+ *  sheets that carry the body on to the nozzle · wrap: heat tape with clamps · tubes: pipes side by side. */
+export type Shroud = 'fins' | 'coil' | 'discs' | 'tiles' | 'jacket' | 'wrap' | 'tubes';
+/** Racer → cover, material, alloy, livery field. The Cinder keeps its bare casing. */
+export const SHROUDS: Record<string, [Shroud, MatKey, number?, [number, number, number]?]> = {
+  aurora: ['jacket', 'hull'], brute: ['tiles', 'dark'], gasvaro: ['tubes', 'copper'], bomquad: ['discs', 'copper', ALLOY.brass], mavik: ['jacket', 'hull'], rattis: ['discs', 'dark'], aldo: ['fins', 'copper'],
+  teemo: ['tiles', 'copper'], elana: ['tubes', 'chrome'], odo: ['wrap', 'dark'], cyclone: ['discs', 'steel', ALLOY.iron], halo: ['coil', 'hull'], volt: ['discs', 'hull'], kestrel: ['wrap', 'dark'], vanta: ['fins', 'dark'],
+  vesper: ['jacket', 'hull'], codex: ['fins', 'hull', 0, [0, 0, 3]], bastion: ['tubes', 'dark'], gpt01: ['tubes', 'hull'], silex: ['tiles', 'hull', 0, [0, 0, 3]], nautil: ['wrap', 'copper', ALLOY.brass], vortex: ['coil', 'dark'], khepra: ['tiles', 'copper', ALLOY.brass], helix: ['coil', 'copper'],
+};
+function shroud(b: Bau, [look, key, alloy = 0, liv]: [Shroud, MatKey, number?, [number, number, number]?], z0: number, z1: number, r: (z: number) => number, flanges: number[]) {
+  const bays: [number, number][] = []; for (let i = 0; i < flanges.length - 1; i++) { const a = mixN(z0, z1, flanges[i]) + 0.045, c = mixN(z0, z1, flanges[i + 1]) - 0.045; if (c - a > 0.12) bays.push([a, c]); }
+  if (look === 'jacket') { // three sheets, flush with the skin in front of them; the push rods stay in view behind it
+    const [, end] = bays[bays.length - 1], from = bays.length > 1 ? bays[1][0] : bays[0][0]; for (let i = 0; i < 3; i++) b.panel({ at: i / 3 * TAU + PI / 3, half: PI / 3 - 0.012, z0: from, z1: end }, { mode: 1, th: 0.02, screws: 0.2, feat: b.q >= 3 ? [{ k: 'groove', x0: 0.05, x1: 0.95, y0: 0.08, y1: 0.92, d: 0.004, w: 0.008 }, { k: 'louver', x0: 0.38, x1: 0.62, y0: 0.2, y1: 0.42, d: 0.014, n: 5 }] : [] }); return;
+  }
+  for (const [za, zc] of bays) {
+    const len = zc - za, zm = (za + zc) / 2, ra = r(za), rc = r(zc), rm = (ra + rc) / 2, lie = (h: number, x = 0) => M4.trs(x, rm + h, zm).multiply(M4.trs(0, 0, 0, -Math.atan2(rc - ra, len)));
+    if (b.q < 2) { if (key !== 'steel') b.put(key, lathe(prof([[ra + 0.034, za, 1], [rc + 0.034, zc, 1]]), b.n, 0), undefined, alloy, liv); continue; } // (from afar and on „Niedrig“ its colour is enough)
+    if (look === 'fins') { const c = b.q >= 4 ? 54 : b.q === 3 ? 42 : 22; b.put(key, radial(() => rbox(0.016, 0.085, len, 0.003).applyMatrix4(lie(0.04)), c), undefined, alloy, liv); }
+    else if (look === 'tubes') { const c = b.q >= 4 ? 56 : b.q === 3 ? 44 : 26, w = PI * rm / c * 0.96; b.put(key, radial(() => cyl(w, w, len, b.q >= 4 ? 10 : b.q === 3 ? 7 : 5, true).rotateX(HALF).applyMatrix4(lie(w * 0.7)), c), undefined, alloy, liv); if (b.q >= 3 && b.id !== 'gasvaro') for (const s of [0.24, 0.76]) b.put('dark', torus(mixN(ra, rc, s) + w * 1.7, 0.011, 5, b.n), M4.t(0, 0, mixN(za, zc, s))); }
+    else if (look === 'coil') { const w = b.q >= 3 ? 0.028 : 0.045, turns = max(2, round(len / (w * 2.35))), N = turns * (b.q >= 4 ? 22 : b.q === 3 ? 16 : 10), path = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, a = t * turns * TAU, q = mixN(ra, rc, t) + w * 0.85; return V(sin(a) * q, cos(a) * q, mixN(za + w, zc - w, t)); }); b.put(key, pipeOn(path, w, b.q >= 4 ? 8 : b.q === 3 ? 6 : 4), undefined, alloy, liv); }
+    else if (look === 'discs') { const c = max(2, round(len / (b.q >= 3 ? 0.082 : 0.15))); for (let i = 0; i < c; i++) { const t = (i + 0.5) / c, z = mixN(za, zc, t), q = mixN(ra, rc, t), h = 0.05 + 0.022 * sin(PI * t); b.put(key, lathe(prof([[q, z - 0.02, 1], [q + h, z - 0.01], [q + h + 0.006, z], [q + h, z + 0.01], [q, z + 0.02, 1]]), b.n, 0), undefined, alloy, liv); } }
+    else if (look === 'wrap') { const c = max(3, round(len / 0.062)), p: [number, number, (0 | 1)?][] = []; for (let i = 0; i < c; i++) { const u = mixN(za, zc, i / c), v = mixN(za, zc, (i + 1) / c); p.push([mixN(ra, rc, i / c) + 0.016, u, 1], [mixN(ra, rc, (i + 1) / c) + 0.036, v - 0.006], [mixN(ra, rc, (i + 1) / c) + 0.03, v, 1]); } b.put(key, lathe(prof(p), b.n, 0), undefined, alloy, liv); for (const s of len > 0.5 ? [0.2, 0.55, 0.88] : [0.5]) { const z = mixN(za, zc, s), q = mixN(ra, rc, s) + 0.041; b.round('steel', [[q - 0.01, z - 0.02, 1], [q, z - 0.018], [q, z + 0.018], [q - 0.01, z + 0.02, 1]], ALLOY.polished); b.put('dark', rbox(0.06, 0.03, 0.05, 0.004), b.at(0.6 + s * 2, q + 0.01, z)); } }
+    else { const lean = b.id === 'teemo' && b.q < 4, rows = lean ? 1 : max(1, round(len / 0.17)), c = lean ? 14 : max(12, round(TAU * rm / 0.2)), h = len / rows; // (four engines: no room in its budget on Ultra)
+      for (let j = 0; j < rows; j++) { const t = (j + 0.5) / rows, q = mixN(ra, rc, t); b.put(key, radial(() => rbox(TAU * q / c * 0.93, 0.034, h * 0.92, 0.004).applyMatrix4(M4.trs(0, q + 0.018, mixN(za, zc, t)).multiply(M4.trs(0, 0, 0, -Math.atan2(rc - ra, len)))), c, j % 2 ? PI / c : 0), undefined, alloy, liv); } }
+  }
+}
+/** Turbine casing: flanges with bolts, its cover (`SHROUDS`) or bare metal with stiffeners and temper colours, push rods to the petals. */
 export function casing(b: Bau, z0: number, z1: number, r: (z: number) => number, flanges: number[], rods: number, alloy: number = ALLOY.titan) {
   const p: [number, number, (0 | 1)?][] = [[r(z0), z0]]; for (const f of flanges) { const z = mixN(z0, z1, f), q = r(z); p.push([q, z - 0.034, 1], [q + 0.05, z - 0.026, 1], [q + 0.05, z + 0.026, 1], [q, z + 0.034, 1]); } p.push([r(z1), z1]); b.round('steel', p, alloy);
   for (const f of flanges) { const z = mixN(z0, z1, f); b.bolts(r(z) + 0.046, 34, 0.0145, z, true); }
-  if (b.q >= 3) for (let i = 0; i < flanges.length - 1; i++) for (const s of [0.4, 0.6]) { const z = mixN(z0, z1, mixN(flanges[i], flanges[i + 1], s)); b.put('steel', torus(r(z) + 0.004, 0.011, 4, b.q >= 4 ? b.n : 44), M4.t(0, 0, z), alloy); }
+  const cover = SHROUDS[b.id]; if (cover) shroud(b, cover, z0, z1, r, flanges);
+  if (b.q >= 3 && !cover) for (let i = 0; i < flanges.length - 1; i++) for (const s of [0.4, 0.6]) { const z = mixN(z0, z1, mixN(flanges[i], flanges[i + 1], s)); b.put('steel', torus(r(z) + 0.004, 0.011, 4, b.q >= 4 ? b.n : 44), M4.t(0, 0, z), alloy); }
   if (b.q >= 2) for (let i = 0; i < rods; i++) { const a = (i + 0.5) / rods * TAU, zr = z0 + 0.1, R = r(z0) + 0.075; b.put('dark', rbox(0.085, 0.075, 0.13, 0.012), b.at(a, R - 0.02, zr + 0.42)); b.put('chrome', cyl(0.017, 0.017, 0.42, 7).rotateX(HALF), b.at(a, R, zr + 0.2)); b.put('steel', cyl(0.03, 0.03, 0.18, 9).rotateX(HALF), b.at(a, R, zr + 0.33)); b.put('copper', cyl(0.027, 0.027, 0.07, 8).rotateX(HALF), b.at(a, R, zr + 0.06), ALLOY.brass, [0.12, 0, 8]); } // (the brass sleeve slides with the brake pressure, `pressureTargets`)
 }
 /** Bare compressor face: hub, fixed vanes, back wall. */

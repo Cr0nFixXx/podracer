@@ -16,6 +16,7 @@ import { cellOf, flapHinge } from '../../src/game/podCells';
 import { markPatches, markSkin, placeMarks } from '../../src/game/podMarks';
 import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
+import { SHROUDS } from '../../src/game/podCellShop';
 import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -299,6 +300,12 @@ export function podTests({ test, ok, eq }: Bench) {
     const slow = drive(t => -Math.min(0.12, t * 0.5), 0.35, 1 / 30), fast = drive(t => -Math.min(0.12, t * 0.5), 0.35, 1 / 120); ok(Math.abs(slow.s.tilt - fast.s.tilt) < 0.09, `30 Hz ${slow.s.tilt.toFixed(3)}, 120 Hz ${fast.s.tilt.toFixed(3)}`);
     // both halves of the racers are concerned: most have flaps above and below
     let both = 0; for (const def of PODS) { const ups = cellOf(def.id)!.flaps.map(f => Math.cos(f.at)); if (Math.max(...ups) > 0.3 && Math.min(...ups) < -0.3) both++; } ok(both >= 14, `${both} racers with flaps above and below`);
+  });
+  test('Zellen: every racer covers its turbine in a way of its own, all but the Cinder and the flat Manta', () => {
+    eq(Object.keys(SHROUDS).sort(), PODS.map(p => p.id).filter(id => id !== 'cinder' && id !== 'manta').sort(), 'racers'); eq(new Set(Object.values(SHROUDS).map(s => s[0])).size, 7, 'kinds in use');
+    const pairs = new Map<string, string[]>(); for (const [id, [look, key]] of Object.entries(SHROUDS)) pairs.set(`${look} ${key}`, [...(pairs.get(`${look} ${key}`) ?? []), id]); for (const [pair, ids] of pairs) ok(ids.length <= 3, `${pair}: ${ids.join(', ')}`); ok(pairs.size >= 17, `${pairs.size} different covers`);
+    // a cover must not cost a draw call: its material is on the engine already
+    for (const def of PODS) { const c = SHROUDS[def.id]; if (c) ok(['hull', 'steel', 'dark', 'chrome', 'copper'].includes(c[1]), `${def.id}: ${c[1]} would be a mesh of its own`); }
   });
   test('Surren: only the flaps of the Cicada tremble, and gently', () => {
     eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');

@@ -347,7 +347,7 @@ export const isCell = (id: string) => id in PLANS;
 
 /** Everything of the engine that does not move and is the same on both banks. */
 export function buildCell(id: string, spec: EngineSpec, seg: number, pb: PartBuilder) {
-  const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg), { throat, jet, ...rest } = plan.build(b);
+  const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg); b.id = id; const { throat, jet, ...rest } = plan.build(b);
   const on = plan.paint?.skin && b.guest ? b.guest : b;
   return { ...rest, busy: on.busy, relief: on.relief, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
 }
