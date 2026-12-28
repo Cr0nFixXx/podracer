@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `6c678ef` (3X mit Nachtrag, 28.12.): alle fünf Pflichtprüfungen grün, 569 Modultests, keine Ausnahme.
+**Last Successful Commit:** `ae6d3bb` (3Y und 3Z, 28.12.): alle fünf Pflichtprüfungen grün, 572 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -52,8 +52,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3W: Cockpits ohne analoge Anzeigen (Urteil offen)*
    - [x] *3X: Eigenes Heck je Racer (Urteil offen)*
-   - [ ] *3Y: Eigene Düse je Racer*
-   - [ ] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer*
+   - [x] *3Y: Eigene Düse je Racer (Urteil offen)*
+   - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
 
 ## DETAILS
 
@@ -61,7 +61,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3Z
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED` (`ae6d3bb`)
 
 - **Sitzung 16, 3Z, eigene Leinen:** Alle 26 hingen am selben schwarzen Schlauch. Jetzt acht Arten mit zwei Farben je Racer (`podLines.ts`), weiter ein Mesh. Lichtleitungen pulsen zum Triebwerk. [Bericht](docs/verlauf/teil3/2026-12-28-leinen.md)
 - **Sitzung 16, 3Y, eigene Düsen:** 16 Bauarten in `podNozzleForms.ts` für 22 Racer, vorher trugen alle denselben Lamellenkegel mit 84 bis 414 Dreiecken. Wände mit Dicke, Brenner, Ruß, Glut von der Lippe her. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-28-duesen.md)
@@ -71,9 +71,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung** für 3Y und 3Z auswerten, danach Quittung.
-2. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y) und Leinen (3Z). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md).
-3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 22:25 (`5fa43a9`): wartet auf das Go des Auftraggebers.
+1. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y) und Leinen (3Z). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md).
+2. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 22:25 (`5fa43a9`): wartet auf das Go des Auftraggebers.
 
 #### Neue Anweisungen vom User
 
@@ -102,6 +101,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3Y, 3Z: `ae6d3bb`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Boost und Rennen im Bild.
 - 3C, 3W, 3X: `6c678ef`, alle fünf Pflichtprüfungen, WebGPU, WebGL2 und Rennen im Bild.
 - Alle früheren Schritte mit Nachweis: [Archiv](docs/verlauf/teil3/STATE-bis-sitzung-15.md).
 
@@ -109,7 +109,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. | 3Y, 3Z | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 28.12. 23:30 | 3Y, 3Z | `ae6d3bb` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 572 Modultests, 384 s, auch der Netztest im Parallelbetrieb |
 | 28.12. 23:21 | 3Z | Arbeitsstand | Audit aller 26 nach Neumessung | PASS | 26 von 26 |
 | 28.12. 23:20 | 3Z | Arbeitsstand | alle 26 Leinen nah, WebGPU gegen WebGL2 | PASS | mittlere Abweichung 1,1 von 255 |
 | 28.12. 23:11 | 3Y | `c3109ad` | `gates.sh` (CPU-Maschine) | FAIL | 571 Modultests, Audit, Typen und Bauläufe grün. Der Netztest lief im Parallelbetrieb in sein Zeitlimit (40 s), einzeln bestand er im selben Lauf in 3 s |
@@ -135,7 +135,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3Z: eigene Leine je Racer
+- `THIS` Quittung für 3Y und 3Z
+- `ae6d3bb` 3Z: eigene Leine je Racer
 - `c3109ad` 3Y: eigene Düse je Racer. Pflichtprüfung nicht bestanden (Zeitlimit im Netztest)
 - `eb9f1f5` STATE.PART3.md aufgeräumt, 3Y geplant
 - `0eb1e91` Anweisung des Auftraggebers
