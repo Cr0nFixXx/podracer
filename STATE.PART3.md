@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Letzter Prüfstand:** `2de85cf` (3O, 28.12.): alle fünf Pflichtprüfungen grün, 570 Modultests, keine Ausnahme.
+**Letzter Prüfstand:** `937509d` (3O, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `2de85cf` (3O Punkt 3, 28.12., ohne Ausnahme grün)
+**Last Successful Commit:** `937509d` (3O, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -78,7 +78,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3MX: Khepra S6* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
    - [x] *3MY: Helix Q-7* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
    - [x] *3N: Hangar und Vorschau*
-   - [ ] *3O: Abnahme Teil 3*
+   - [x] *3O: Abnahme Teil 3*
 
 ## DETAILS
 
@@ -86,7 +86,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3O
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED` (`937509d`). Offen ist nur das Urteil des Auftraggebers, daran hängt 3C.
 
 - **Sitzung 14, Aufräumen:** `podRings`, `podGills`, `podFans`, `podSlats` gelöscht, dazu `refit`, `coilRing`, `POD_FLAPS` und alle Triebwerke der alten Bauweise (rund 255.000 Zeichen, 3600 Zeilen). `OWN_EXTENTS` bleibt, daran hängt die Kollisionsform. Nachweis: Prüfsummen aller Geometrien, Kollisionsformen und Hüllen der 26 Racer vorher und nachher gleich. **Dabei gefunden:** Drei Tests zum Segmentring liefen seit den Zellen über eine leere Liste. Ersatz ist ein Test, der jede Klappe aller 26 aufschwingt (Gegenprobe mit doppeltem Winkel ist rot).
 - **Sitzung 14, 3O Punkt 3, Crash-Probe:** neu `crash()` in `tools/harness/pods.ts` (sechs Bilder je Absturz, Messwerte), Skript `/root/bin/crashprobe.sh`. **Dabei gefunden und behoben:** Auf breiten Straßen krochen Trümmer bis zu 9 s mit 2 bis 3 m/s seitwärts und blieben dann schlagartig stehen, weil sie bis neben die Fahrbahn sollten (Startgerade der Arena: 84 m breit). Jetzt müssen sie nur die Ideallinie frei machen (`LINE`, `lanePull` in `crash.ts`). 78 von 78 Abstürzen in Ordnung, vorher 19.
@@ -155,8 +155,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **3O prüfen:** Pflichtprüfung auf dem Aufräum-Commit, danach `zehn.sh stand` auf der GPU-Maschine (zehn Gegner, `boonta` und `reef`, beide Renderer).
-2. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten. Danach die notierte Bitte: Anzeigen in den Cockpits überarbeiten, keine analogen.
+1. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten, Bericht: [Abnahme](docs/verlauf/teil3/2026-12-28-abnahme.md).
+2. **Anzeigen in den Cockpits** (Wunsch vom 27.12., nach den übrigen Schritten fällig): keine analogen mehr. Bestand: 14 Zifferblätter, 3 Trommeln, 2 Zeiger, alle aus `dial`, `drum` und `needle` in `podConsoles.ts` und `gauges.ts`. Zuerst ein Musterstück (Gabbro), vom Auftraggeber ansehen lassen, dann die übrigen.
+3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
 
 #### Neue Anweisungen vom User
 
@@ -248,8 +249,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| offen | 3O Aufräumen | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
-| offen | 3O Punkt 2 | `THIS` | `zehn.sh stand` | PENDING | |
+| 28.12. 06:43 | 3O Punkt 2 | `937509d` | `zehn.sh`, zehn Gegner, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 19,3 (`boonta`) und 20,0 (`reef`) Bilder/s, WebGL2 13,7 auf `boonta`. Gleiches Rennen wie `b6f11de` (17,3, 18,6, 13,0) |
+| 28.12. 06:36 | 3O Aufräumen | `937509d` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests |
 | 28.12. 06:32 | 3O Aufräumen | Arbeitsstand | Prüfsummen von 208 Modellen vorher und nachher, `Klappen:`, `Zellen:`, `servos`, `refit` | PASS | bitgenau gleich, 14 Tests grün |
 | 28.12. 06:22 | 3O Punkt 3 | `2de85cf` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 570 Modultests |
 | 28.12. 06:12 | 3O Punkt 3 | Arbeitsstand | `crashprobe.sh cp2 ""`, 26 Racer, drei Richtungen, WebGPU | PASS | 78 von 78, keine Meldung. Erste Fassung FAIL: 59 beanstandet, davon ein Teil durch falsche Tiefenmessung runder Triebwerke |
@@ -403,7 +404,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
-- **Bildrate mit zehn Gegnern** (gemessen vor dem Merge von `0c55ae7`; Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 17 bis 19 Bilder/s auf WebGPU und 13 bis 15 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
+- **Bildrate mit zehn Gegnern** (Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 19 bis 20 Bilder/s auf WebGPU und rund 14 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
@@ -418,7 +419,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3O: alte Bauweisen gelöscht, Klappentest für alle 26, Regeln, Bericht
+- `THIS` Quittung für 3O
+- `937509d` 3O: alte Bauweisen gelöscht, Klappentest für alle 26, Regeln, Bericht
 - `2de85cf` 3N abgeschlossen. 3O: Crash-Probe, Trümmer kriechen nicht mehr über breite Straßen
 - `1295240` 3V: Merge von Teil 2 (`0c55ae7`)
 - `419f05f` Quittung für 3N und 3O Punkt 2
