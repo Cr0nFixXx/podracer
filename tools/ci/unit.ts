@@ -88,6 +88,7 @@ import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
 import { flapConfigFor } from '../../src/game/podFlaps';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
+import { BINDERS } from '../../src/game/podBinder';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
@@ -1449,7 +1450,8 @@ test('binder 3D: every racer builds true volumetric multi-layer 3D energy binder
         maxOff = Math.max(maxOff, Math.abs(dz));
         ok(Number.isFinite(dx) && Number.isFinite(dy) && Number.isFinite(dz), `${def.id}: NaN binder vertex`);
       }
-      for (const k of [0, 1, 2, 3, 4, 5]) ok(kinds.has(k), `${def.id}: Ultra binder missing layer kind ${k}`);
+      const K = BINDERS[def.id], want = [true, K.veil > 0, K.strands.length > 0, K.rings > 0, true, K.sparks > 0]; // (core and corona always, the rest by its own mix)
+      for (const [k, on] of want.entries()) eq(kinds.has(k), on, `${def.id}: Ultra binder layer kind ${k}`);
       ok(maxOff <= 0.40, `${def.id}: binder rest Z half-width ${maxOff.toFixed(3)} exceeds 0.40 m`);
     }
     hero.owned.forEach(g => g.dispose());

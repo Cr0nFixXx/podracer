@@ -54,15 +54,18 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3X: Eigenes Heck je Racer (Urteil offen)*
    - [x] *3Y: Eigene Düse je Racer (Urteil offen)*
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
+   - [ ] *3ZA: Eigener Energie-Binder je Racer*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3Z
+**Step:** 3ZA
 
-**Status:** `VERIFIED` (`ae6d3bb`)
+**Status:** `PENDING_CHECKS`, 3Y und 3Z sind `VERIFIED` (`ae6d3bb`)
 
+- **Sitzung 16, 3ZA, eigener Binder:** Der Blitz war bei allen dasselbe Bündel aus sechs Schichten. `BINDERS` (`podBinder.ts`) mischt sie je Racer, der Shader ist unverändert. [Bericht](docs/verlauf/teil3/2026-12-28-binder.md)
+- **Sitzung 16, Bildrate:** dasselbe Rennen, `6c678ef` 43,7 und 45,2 ms, `ae6d3bb` 43,4 und 43,1 ms je Bild. Düsen und Leinen kosten nichts Messbares.
 - **Sitzung 16, 3Z, eigene Leinen:** Alle 26 hingen am selben schwarzen Schlauch. Jetzt acht Arten mit zwei Farben je Racer (`podLines.ts`), weiter ein Mesh. Lichtleitungen pulsen zum Triebwerk. [Bericht](docs/verlauf/teil3/2026-12-28-leinen.md)
 - **Sitzung 16, 3Y, eigene Düsen:** 16 Bauarten in `podNozzleForms.ts` für 22 Racer, vorher trugen alle denselben Lamellenkegel mit 84 bis 414 Dreiecken. Wände mit Dicke, Brenner, Ruß, Glut von der Lippe her. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-28-duesen.md)
 - **Budget angehoben:** Spieler auf „Ultra“ 520.000 statt 500.000 Dreiecke, fünf Racer liegen mit allen Tuning-Teilen über 500.000. Gabbro steht nach 3Z bei 519.226, dort ist kein Platz mehr. Quartett auf „Hoch“: 78.556 von 78.653.
@@ -71,8 +74,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y) und Leinen (3Z). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md).
-2. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 22:25 (`5fa43a9`): wartet auf das Go des Auftraggebers.
+1. **Pflichtprüfung für 3ZA** auswerten, danach Quittung.
+2. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y), Leinen (3Z) und Binder (3ZA). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md), [Binder](docs/verlauf/teil3/2026-12-28-binder.md).
+3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 22:25 (`5fa43a9`): wartet auf das Go des Auftraggebers.
 
 #### Neue Anweisungen vom User
 
@@ -95,6 +99,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 16, 3ZA:** `podBinder.ts` (`BINDERS`, `BinderLook`), `podAssembly.ts` (reicht sie durch), `pods-baseline.json`, `unit.ts` (`binder 3D` prüft die geplante Mischung statt aller sechs Schichten), `unitPods.ts` (Test `Binder:`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 16, 3Z:** neu `podLines.ts`. `podAssembly.ts` (`buildFlexCables`, `lineSize`), `podMaterials.ts` (`cableFlexMaterial` liest `aCab`), `pods-baseline.json`, `tools/ci/pods.ts` (Attribut), `unit.ts` (`drive motion` liest `lineSize`), `unitPods.ts` (Test `Leinen:`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 16, 3Y:** neu `podNozzleForms.ts`. `podNozzles.ts` (Plan je Racer, alte Stile gelöscht), `podMaterials.ts` (`petalMaterial`: `STIFF`, Ruß, Glut), `podHulls.json` und `pods-baseline.json` (neu gemessen), `tools/ci/pods.ts` (Budget), `unit.ts` und `unitPods.ts` (Düsen-Tests), `src/assets/lineup/` (22 AVIF), `docs/regeln/pods.md`, `PLAN.PART3.md`.
 - **Sitzung 16:** `STATE.PART3.md` gekürzt, neu `docs/verlauf/teil3/STATE-bis-sitzung-15.md`.
@@ -109,6 +114,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. | 3ZA | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 28.12. 23:41 | 3ZA | Arbeitsstand | Audit aller 26 nach Neumessung, alle Binder im Bild (WebGPU) | PASS | 26 von 26 |
+| 28.12. 23:39 | 3Y, 3Z | `ae6d3bb` | `reihe13.sh 6c678ef ae6d3bb`, 20 s `boonta`, gleicher Zielpunkt | PASS | 43,4 und 43,1 ms gegen 43,7 und 45,2 ms |
+| 28.12. 23:32 | 3Y, 3Z | `ae6d3bb` | `crashprobe.sh`, alle 26 aus drei Richtungen | PASS | 78 von 78, 0 Fehler |
 | 28.12. 23:30 | 3Y, 3Z | `ae6d3bb` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 572 Modultests, 384 s, auch der Netztest im Parallelbetrieb |
 | 28.12. 23:21 | 3Z | Arbeitsstand | Audit aller 26 nach Neumessung | PASS | 26 von 26 |
 | 28.12. 23:20 | 3Z | Arbeitsstand | alle 26 Leinen nah, WebGPU gegen WebGL2 | PASS | mittlere Abweichung 1,1 von 255 |
@@ -135,7 +144,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3Y und 3Z
+- `THIS` 3ZA: eigener Energie-Binder je Racer
+- `d75b12d` Quittung für 3Y und 3Z
 - `ae6d3bb` 3Z: eigene Leine je Racer
 - `c3109ad` 3Y: eigene Düse je Racer. Pflichtprüfung nicht bestanden (Zeitlimit im Netztest)
 - `eb9f1f5` STATE.PART3.md aufgeräumt, 3Y geplant

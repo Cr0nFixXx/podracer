@@ -19,7 +19,38 @@ export interface BinderBuildOpts {
   compact?: boolean;
   /** Optional vertex colour baked for the shared single-pipeline rival material. */
   vertCol?: THREE.Color;
+  /** Which layers, and how strong: `BINDERS`. Without it the full bundle of the Cinder. */
+  look?: BinderLook;
 }
+
+/** Strength of the layers. The shader knows six kinds of them and moves each its own way, a look only decides which ones there are (3ZA, 2026-12-28: until then
+ *  every racer had the same bundle in another colour). Everything stays within 0.36 m of the axis. */
+export interface BinderLook {
+  /** radius of the core, of the veil round it (0: none) */ core: number; veil: number;
+  /** orbiting strands: which of the three twists (slow, back, fast), and their radius */ strands: number[]; wire: number;
+  /** travelling rings: how many, radius, half width */ rings: number; ring: number; band: number;
+  /** half width of the sparks (0: none) */ sparks: number;
+}
+const FULL: BinderLook = { core: 0.056, veil: 0.145, strands: [0, 1, 2], wire: 0.022, rings: 3, ring: 0.215, band: 0.044, sparks: 0.34 };
+const look = (o: Partial<BinderLook>): BinderLook => ({ core: 0.03, veil: 0, strands: [], wire: 0.022, rings: 0, ring: 0.2, band: 0.044, sparks: 0, ...o });
+/** Racer → bundle. */
+export const BINDERS: Record<string, BinderLook> = {
+  cinder: FULL,
+  // a heavy beam, hardly anything around it
+  brute: look({ core: 0.115, veil: 0.2 }), teemo: look({ core: 0.095, veil: 0.17, rings: 1, ring: 0.2, band: 0.09 }), bastion: look({ core: 0.105, veil: 0.12, strands: [0], wire: 0.03 }),
+  // a hair-thin thread that carries rings
+  halo: look({ core: 0.018, rings: 5, ring: 0.3, band: 0.03 }), cyclone: look({ core: 0.03, rings: 4, ring: 0.27, band: 0.06, strands: [2], wire: 0.012 }), nautil: look({ core: 0.022, veil: 0.09, rings: 6, ring: 0.17, band: 0.05 }),
+  // strands wound round nothing
+  helix: look({ core: 0.012, strands: [0, 1], wire: 0.042 }), khepra: look({ core: 0.02, strands: [0, 1, 2], wire: 0.034 }), vortex: look({ core: 0.014, strands: [2, 0], wire: 0.036, rings: 2, ring: 0.24, band: 0.03 }), kestrel: look({ core: 0.04, strands: [2], wire: 0.04 }),
+  // a thunderstorm: sparks and thin arcs, no veil
+  volt: look({ core: 0.034, strands: [0, 1, 2], wire: 0.014, sparks: 0.34 }), vanta: look({ core: 0.05, strands: [1], wire: 0.02, sparks: 0.34 }), rattis: look({ core: 0.02, strands: [1, 2], wire: 0.016, sparks: 0.3 }), silex: look({ core: 0.045, sparks: 0.26, rings: 2, ring: 0.22, band: 0.02 }),
+  // a soft veil with little in it
+  aurora: look({ core: 0.024, veil: 0.2, strands: [0], wire: 0.012 }), vesper: look({ core: 0.018, veil: 0.16, rings: 2, ring: 0.26, band: 0.018 }), elana: look({ core: 0.03, veil: 0.11, strands: [2], wire: 0.02 }), aldo: look({ core: 0.04, veil: 0.18 }),
+  // beads of light on a wire
+  codex: look({ core: 0.02, rings: 7, ring: 0.105, band: 0.07 }), gpt01: look({ core: 0.045, veil: 0.13, rings: 4, ring: 0.18, band: 0.03 }), gasvaro: look({ core: 0.034, veil: 0.12, rings: 3, ring: 0.14, band: 0.05 }), odo: look({ core: 0.06, veil: 0.1, rings: 3, ring: 0.2, band: 0.075 }),
+  // the slim ones
+  mavik: look({ core: 0.05, sparks: 0.12 }), bomquad: look({ core: 0.044, strands: [0], wire: 0.026 }), manta: look({ core: 0.07, veil: 0.15, sparks: 0.2 }),
+};
 
 interface BBuf {
   pos: number[];
@@ -267,7 +298,7 @@ function addForkRibbons(
 
 /** Builds one true 3D volumetric energy binder link between body-space coupler points `a` and `b`. */
 export function buildBinder3D(a: THREE.Vector3, b: THREE.Vector3, opts: BinderBuildOpts): THREE.BufferGeometry {
-  const { seg, compact = false, vertCol } = opts;
+  const { seg, compact = false, vertCol, look: K = FULL } = opts;
   const isRival = !!vertCol;
   const ultra = !isRival && seg >= 40;
   const hi = !isRival && seg >= 28 && !compact;
@@ -284,34 +315,33 @@ export function buildBinder3D(a: THREE.Vector3, b: THREE.Vector3, opts: BinderBu
   // 2. 3D tubular core plasma filament.
   const coreSteps = ultra ? 28 : hi ? 18 : isRival ? 12 : 14;
   const coreRad = ultra ? 6 : 4;
-  addTube(buf, a, b, span, U, V, coreSteps, coreRad, 0.056, 0, 0, 0);
+  addTube(buf, a, b, span, U, V, coreSteps, coreRad, K.core, 0, 0, 0);
 
   // 3. 3D outer ionization containment sheath (translucent Fresnel spindle).
-  if (ultra || hi || seg >= 20) {
+  if (K.veil && (ultra || hi || seg >= 20)) {
     const shSteps = ultra ? 18 : hi ? 12 : 8;
     const shRad = ultra ? 6 : 4;
-    addTube(buf, a, b, span, U, V, shSteps, shRad, 0.145, 1, 0, 1);
+    addTube(buf, a, b, span, U, V, shSteps, shRad, K.veil, 1, 0, 1);
   }
 
   // 4. Independent true 3D helical orbiting lightning tubes.
-  const helCount = ultra ? 3 : hi ? 2 : 1;
+  const helCount = Math.min(K.strands.length, ultra ? 3 : hi ? 2 : 1);
   const helSteps = ultra ? 24 : hi ? 14 : isRival ? 10 : 12;
   const helRad = ultra ? 4 : 3;
   for (let s = 0; s < helCount; s++) {
-    const r = 0.022 - s * 0.0025;
-    addTube(buf, a, b, span, U, V, helSteps, helRad, r, 2, s, 2 + s);
+    const id = K.strands[s]; addTube(buf, a, b, span, U, V, helSteps, helRad, K.wire * (1 - s * 0.11), 2, id, 2 + id);
   }
 
   // 5. 3D sliding magnetic surge collar rings gliding from high-thrust to low-thrust bank.
-  const ringCount = ultra ? 3 : hi ? 2 : isRival ? 0 : 1;
+  const ringCount = ultra ? K.rings : hi ? Math.min(2, K.rings) : isRival ? 0 : Math.min(1, K.rings);
   const ringRad = ultra ? 10 : 6;
   for (let s = 0; s < ringCount; s++) {
-    addSurgeRing(buf, a, b, span, T, U, V, ringRad, 0.215, 0.044, s, s / Math.max(1, ringCount));
+    addSurgeRing(buf, a, b, span, T, U, V, ringRad, K.ring, K.band, K === FULL ? s : 0, s / Math.max(1, ringCount)); // (one speed for all rings of a chain, they keep their distance)
   }
 
   // 6. Slender crossed hairline fork-spark ribbons inside the 3D bundle (strictly <= 0.34 m).
-  if (ultra || hi) {
-    addForkRibbons(buf, a, b, span, U, V, ultra ? 20 : 12, 0.34);
+  if (K.sparks && (ultra || hi)) {
+    addForkRibbons(buf, a, b, span, U, V, ultra ? 20 : 12, K.sparks);
   }
 
   // 7. Right coupler corona LAST so vertex `count - 1` strictly has `uv.x === 1` (Quartett V-4 morph invariant!).

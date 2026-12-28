@@ -37,6 +37,7 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
   1. Alles ist ein Mesh mit einem Material. Farbe und Metall trägt der Eckpunkt (`aCab`), `LIGHT` leuchtet selbst und pulst zum Triebwerk.
   2. Zahl der Glieder, Rippen und Reihen nie aus der Länge berechnen: Einzeln schwebende Triebwerke (`ride`) teilen die Eckpunkte gleichmäßig auf.
   3. Gegner tragen eine einfache Form ohne eigene Farbe (`rivalLine`), ihre Zahl der Eckpunkte steht in `lineSize`.
+- **Energie-Binder (28.12.2026, 3ZA):** Der Shader kennt sechs Schichten (Kern, Schleier, Stränge, Ringe, Korona, Funken). Welche ein Racer hat und wie stark, steht in `BINDERS` ([podBinder.ts](../../src/game/podBinder.ts)). Alles bleibt innerhalb von 0,36 m um die Achse. Die Farbe kommt weiter aus der Lackierung.
 - Der Spinner dreht mit dem Verdichter. `shaftAdvance` begrenzt den Winkelschritt relativ zur Schaufelzahl. `flapTarget` öffnet die innere Seite beim Lenken, beide Seiten beim Bremsen und legt die Klappen unter Boost an. Nickt der Pod, schließt eine Hälfte ein Stück: unten, wenn die Nase sinkt, oben, wenn sie steigt (`FlapServos.share`, im Shader `flapShare`). Der Versatz öffnet nie weiter als der gemessene Anschlag. Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen. `nozzleAperture` verengt die Düse bei Last. Die Austrittsgeometrie, das Abgas und die Lichtquelle müssen dieselbe Position verwenden.
 
 ## Cockpit, Teile und Auswahl

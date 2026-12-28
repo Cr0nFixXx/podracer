@@ -8,7 +8,7 @@ import { binderTint, PILOTS, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { assembleBankFlaps } from './podFlaps';
-import { buildBinder3D } from './podBinder';
+import { BINDERS, buildBinder3D } from './podBinder';
 import { pressureTargets, serviceCover } from './podMechanics';
 import { addTargets, binderTargets, Ride, rideTargets, springStruts, type Carrier, type Run } from './podRide';
 import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
@@ -640,7 +640,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     let at = 0;
     const leanBinder = seg < 40 && def.id === 'aldo';
     const g = mergeBinders(group.map(link => {
-      const e = binderEnds(L, seg, link), geo = buildBinder3D(new THREE.Vector3(e.ax, e.ay, e.az), new THREE.Vector3(e.bx, e.by, e.bz), { seg, compact: leanBinder }), n = geo.index!.count;
+      const e = binderEnds(L, seg, link), geo = buildBinder3D(new THREE.Vector3(e.ax, e.ay, e.az), new THREE.Vector3(e.bx, e.by, e.bz), { seg, compact: leanBinder, look: BINDERS[def.id] }), n = geo.index!.count;
       arcAt.set(L.binders.indexOf(link), { binder: binders.length, start: at, count: n, x: (e.ax + e.bx) / 2, y: (e.ay + e.by) / 2, z: (e.az + e.bz) / 2 }); at += n;
       return geo;
     }));
@@ -825,7 +825,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       // not the entire arc about the pod origin (which shifted off-axis links).
       const pa = new THREE.Vector3(e.ax, e.ay, e.az);
       const pb = new THREE.Vector3(e.bx, e.by, e.bz);
-      const geo = buildBinder3D(pa, pb, { seg, vertCol: linkCol }), n = geo.index!.count;
+      const geo = buildBinder3D(pa, pb, { seg, vertCol: linkCol, look: BINDERS[def.id] }), n = geo.index!.count;
       arcAt.set(L.binders.indexOf(link), { binder: binders.length, start: at, count: n, x: (e.ax + e.bx) / 2, y: (e.ay + e.by) / 2, z: (e.az + e.bz) / 2 }); at += n;
       return geo;
     }));

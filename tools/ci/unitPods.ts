@@ -20,6 +20,7 @@ import { SHROUDS } from '../../src/game/podCellShop';
 import { POD_NOZZLES } from '../../src/game/podNozzles';
 import { STIFF } from '../../src/game/podNozzleForms';
 import { LIGHT, LINES } from '../../src/game/podLines';
+import { BINDERS } from '../../src/game/podBinder';
 import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -752,6 +753,11 @@ export function podTests({ test, ok, eq }: Bench) {
       let lit = 0, lo = 9, hi = -9; for (let i = 0; i < P.count; i++) { const w = W.getY(i); lo = Math.min(lo, w); hi = Math.max(hi, w); if (C.getW(i) === LIGHT) lit++; ok(Math.max(C.getX(i), C.getY(i), C.getZ(i)) > 0.004, `${p.id}: black vertex`); }
       eq([lo, hi], [0, 1], `${p.id}/${seg}: ends`); ok((lit > 0) === (LINES[p.id].kind === 'conduit'), `${p.id}: ${lit} lit vertices`); a.owned.forEach(g => g.dispose());
     }
+  });
+  test('Binder: a bundle of its own for every racer, inside the hood, from end to end', () => {
+    eq(Object.keys(BINDERS).sort(), PODS.map(p => p.id).sort(), 'one bundle per racer:'); eq(new Set(PODS.map(p => JSON.stringify(BINDERS[p.id]))).size, PODS.length, 'different bundles:');
+    for (const p of PODS) { const K = BINDERS[p.id]; ok(K.core >= 0.012 && Math.max(K.core, K.veil, K.sparks, K.rings ? K.ring : 0) <= 0.34, `${p.id}: reach`); ok(K.strands.every((s, i) => s >= 0 && s < 3 && K.strands.indexOf(s) === i), `${p.id}: strands`); ok(K.rings <= 7 && K.rings * K.band < 0.5, `${p.id}: rings`);
+      for (const seg of [20, 40]) for (const g of assembleHero(p, seg, headOf(p)).binders) { const uv = g.attributes.uv; eq([uv.getX(0), uv.getX(uv.count - 1)], [0, 1], `${p.id}/${seg}: ends`); } }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');
