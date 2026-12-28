@@ -5,7 +5,7 @@
 // Frame of all pieces: x across the road, y up, z the way the pods fly.
 import * as THREE from 'three/webgpu';
 import { type Mat, stuff, v3 } from './kit';
-import { ALARM, BRASS, type Clad, type Dice, GAP, IRON, STEEL, WARM, Works } from './parts';
+import { ALARM, BRASS, type Clad, type Dice, GAP, IRON, RUBBER, STEEL, WARM, Works } from './parts';
 import { rowOf } from './signs';
 
 const PI = Math.PI, side = [-1, 1] as const;
@@ -29,21 +29,49 @@ export interface Tongue {
   /** one segment of the frame round a tunnel mouth: `l` long along x, its outside at +y */ stone(k: Works, l: number, i: number): void;
 }
 
-// ---------------------------------------------------------------- 1 desert: clay, patched hull plates, the ribs of old freighters
+// ---------------------------------------------------------------- 1 desert: towers of clay grown round a steel mast, a lens of old tube between them
+// (Until 2026-12-28 a pier was a stack of boxes in five colours: next to real rock that read as toy bricks.)
 const desert = ((): Tongue => {
-  const CLAY = stuff(0xb68a60, 0.93, 2), PLASTER = stuff(0xd6bb92, 0.92, 2), RUST = stuff(0x8a5538, 0.72, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xc48f4a, 0.62, 0), TEAL = stuff(0x5b857d, 0.62, 0), WOOD = stuff(0x6b4b33, 0.86, 2), CLAY2 = stuff(0xa9825c, 0.93, 2), SAND = stuff(0xbf9a70, 0.9, 2), hull: Clad = { tints: [CLAY, SAND, CLAY2, SAND, CLAY, CLAY2, SAND, CLAY, TIN, RUST, SAND, TEAL], big: 2.6, things: 0.24 };
+  const CLAY = stuff(0xb08660, 0.94, 2), CLAY2 = stuff(0xa47c58, 0.94, 2), SAND = stuff(0xba9670, 0.93, 2), RUST = stuff(0x7d4f36, 0.76, 0), TIN = stuff(0x847d74, 0.55, 1), OCHRE = stuff(0xa9814a, 0.7, 0), WOOD = stuff(0x5f4634, 0.86, 2), SOOT = stuff(0x2a2521, 0.9, 2), CLOTH = stuff(0x9c5238, 0.92, 3), hull: Clad = { tints: [CLAY, CLAY2, CLAY, SAND, CLAY2, CLAY], big: 4.6, things: 0.12 };
+  const PAINT = stuff(0x8a775c, 0.66, 0), PAINT2 = stuff(0x786750, 0.7, 0);
   return {
-    base: CLAY, frame: WOOD, warn: [OCHRE, stuff(0x4a3428, 0.8, 0)], wall: (k, x, y, z, w, h, d) => { k.clad(x, y, z, w, h, d, hull); },
-    pier(k, x, y0, y1, w, d) {
-      const h = y1 - y0, n = Math.max(2, Math.round(h / 5)), H = h / n;
-      for (let i = 0; i < n; i++) { const W = w * (1.22 - 0.26 * i / n), D = d * (1.18 - 0.22 * i / n), y = y0 + i * H; k.clad(x, y, (k.dice() - 0.5) * 0.15, W, H, D, hull, (k.dice() - 0.5) * 0.05); k.use(i % 2 ? PLASTER : CLAY); k.block(x, y - 0.1, 0, W + 0.36, H * (0.28 + k.dice() * 0.34), D + 0.36, 0.26); k.use(WOOD); for (const z of side) k.bar(v3(x - W / 2 - 0.75, y + H - 0.45, z * D * 0.3), v3(x + W / 2 + 0.75, y + H - 0.45, z * D * 0.3), 0.1, 7); }
-      k.use(PLASTER); k.block(x, y1 - 0.05, 0, w * 1.12, 0.45, d * 1.12, 0.15);
+    base: CLAY2, frame: WOOD, warn: [OCHRE, stuff(0x4a3428, 0.8, 0)], wall: (k, x, y, z, w, h, d) => { k.clad(x, y, z, w, h, d, hull); },
+    pier(k, x, y0, y1, w, d, way) {
+      const s = way ?? (x < 0 ? -1 : 1), a = Math.max(y0, 0), H = Math.max(3, y1 - a), R = Math.max(w, d) * 0.66, lump = k.dice() * 6, at = (t: number) => R * (1.52 - 1.28 * t + 0.62 * t * t);
+      // (towards the road it is cut off straight: a pod passes there. `inner` = how far a point at angle `c` = cos may reach)
+      const lim = w * 0.6 + 0.1, inner = (r: number, c: number) => (c * -s > 0.05 ? Math.min(r, lim / (c * -s)) : r);
+      // the body: wide foot, waist, a collar under the mast – never round, never the same twice
+      const prof: [number, number][] = [[Math.min(y0, a - 0.4), at(0) * 1.04]]; for (let i = 0; i <= 9; i++) { const t = i / 9 * 0.8; prof.push([a + H * t, at(t) * (1 + 0.035 * Math.sin(i * 2.3 + lump))]); } prof.push([a + H * 0.815, at(0.8) * 1.13], [a + H * 0.865, at(0.8) * 1.13], [a + H * 0.88, at(0.8) * 0.62], [a + H * 0.88, 0.02]);
+      k.use(CLAY); k.up(x, 0, 0); k.turn(prof, k.fine ? 40 : 20, 0.07, { mod: (t, y, r) => inner(r * (1 + 0.045 * Math.cos(5 * t + lump) + 0.03 * Math.sin(3 * t + y * 0.7 + lump) + 0.018 * Math.sin(11 * t - y * 1.3)), Math.cos(t)) }); k.pop();
+      // ribs that carry it, thick at the ground, gone at two thirds of the height
+      const ribs = 5; for (let i = 0; i < ribs; i++) { const t0 = (i + 0.35) / ribs * PI * 2 + lump, top = 0.5 + 0.24 * k.dice(), p = [0, 0.12, 0.28, 0.46, 0.66, 0.85, 1].map(u => { const t = u * top, r = at(t) * (1.02 + 0.3 * (1 - u) ** 1.6); const c = Math.cos(t0 + 0.05 * u), q = inner(r, c); return v3(x + c * q, a - 0.5 + (H * t + 0.5) * 1, Math.sin(t0 + 0.05 * u) * q); }); k.use(i % 2 ? CLAY2 : SAND); k.tube(p, R * 0.17, k.fine ? 9 : 6); }
+      for (const t of [0.24, 0.55]) { k.use(RUST); k.up(x, a + H * t, 0); k.torus(Math.min(at(t), lim * 1.02) * 1.03, R * 0.05, 0, k.fine ? 30 : 16, 6); k.pop(); }
+      // the mast it was built round comes out at the top
+      k.use(TIN); k.bar(v3(x, a + H * 0.8, 0), v3(x, y1 + 0.35, 0), R * 0.3, k.fine ? 14 : 8); k.use(IRON); for (const t of [0.9, 0.97]) { k.up(x, a + H * t, 0); k.turn([[-0.12, R * 0.28], [-0.12, R * 0.5], [0.12, R * 0.5], [0.12, R * 0.28]], 18, 0.03); k.pop(); }
+      // a doorway to the inside, warm light behind it, pipes up the side, guys to the ground
+      { const t = 0.36, r = Math.min(at(t), lim); k.at(x - s * r * 0.97, a + H * t, 0, 0, PI / 2, 0); k.use(CLAY2); k.box(R * 0.8, R * 1.15, 0.4, 0.16, 2); k.use(SOOT); k.at(0, 0, 0); k.box(R * 0.52, R * 0.86, 0.46, 0.08, 1); k.pop(); k.use(WARM); k.at(0, R * 0.24, 0); k.box(R * 0.3, R * 0.1, 0.52, 0.03, 1); k.pop(); k.pop(); }
+      k.use(RUBBER); for (const z of [-0.34, -0.2, 0.42]) { const p = [0, 0.2, 0.42, 0.63, 0.8].map(t => v3(x - s * Math.min(at(t), lim) * 1.02 * Math.cos(z), a - 0.3 + H * t + (t ? 0 : -0.2), at(t) * 1.07 * Math.sin(z * 2.1))); k.tube(p, 0.09 + 0.05 * k.dice(), 6); }
+      if (k.fine) { k.use(IRON); for (const z of side) k.cable(v3(x + s * R * 0.3, y1 - H * 0.05, z * 0.3), v3(x + s * (at(0) + 4.6 + 2 * k.dice()), a - 0.5, z * (3.2 + 2 * k.dice())), 0.35, 0.035, 8); }
     },
-    girder(k, x0, x1, y, h, d) { // the spine of an old freighter
-      const cy = y + h * 0.5, L = x1 - x0, n = Math.max(4, Math.round(L / (k.fine ? 2.3 : 4.6))); k.use(RUST); k.tube([v3(x0, cy, 0), v3(x1, cy, 0)], h * 0.17, 12); for (const z of side) k.bar(v3(x0, y + 0.2, z * d * 0.32), v3(x1, y + 0.2, z * d * 0.32), 0.15, 8);
-      for (let i = 0; i <= n; i++) { const x = x0 + i * L / n; k.use(i % 3 ? TIN : RUST); k.at(x, cy, 0, 0, PI / 2, 0, d / h, 1, 1); k.torus(h * 0.44, 0.13, 0, 22, 7); k.pop(); k.at(x, cy + h * 0.44, 0); k.box(0.24, h * 0.34 * (0.7 + 0.5 * Math.abs(Math.sin(i * 1.9))), d * 0.2, 0.05, 1); k.pop(); if (i < n && k.dice() < 0.72) k.clad(x + L / n / 2, y + h * (0.12 + k.dice() * 0.12), 0, L / n - 0.12, h * (0.42 + k.dice() * 0.26), d * 0.86, { ...hull, sides: '+z-z', things: 0.2 }); }
+    girder(k, x0, x1, y, h, d) { // a lens of three old tubes: two below, one that arches over them
+      const L = x1 - x0, n = Math.max(6, Math.round(L / (k.fine ? 2.6 : 4.6))), cx = (x0 + x1) / 2, u = (x: number) => (x - cx) / (L / 2), over = (x: number) => y + h * (0.46 + 0.42 * (1 - u(x) ** 2)), X = (i: number) => x0 + i * L / n, low = y + 0.2;
+      k.use(TIN); for (const z of side) k.tube(Array.from({ length: n + 1 }, (_, i) => v3(X(i), low, z * d * (0.3 + 0.1 * (1 - u(X(i)) ** 2)))), 0.17, k.fine ? 9 : 6); k.use(RUST); k.tube(Array.from({ length: n + 1 }, (_, i) => v3(X(i), over(X(i)), 0)), 0.24, k.fine ? 11 : 7);
+      for (let i = 0; i <= n; i++) { const x = X(i), w = d * (0.3 + 0.1 * (1 - u(x) ** 2)); k.use(IRON); for (const z of side) { k.bar(v3(x, low, z * w), v3(x, over(x), 0), 0.075, 6); if (i < n) k.bar(v3(x, i % 2 ? low : over(x), i % 2 ? z * w : 0), v3(X(i + 1), i % 2 ? over(X(i + 1)) : low, i % 2 ? 0 : z * w), 0.055, 5); } k.bar(v3(x, low, -w), v3(x, low, w), 0.08, 6); }
+      // what has been hung on it over the years: sun-bleached covers, a slack cable, two rows of cloth
+      for (let i = 1; i < n - 1; i++) { const x = X(i) + L / n / 2, r = k.dice(); if (r < 0.3) { k.use(r < 0.12 ? RUST : i % 2 ? SAND : CLAY2); for (const z of side) { k.at(x, (low + over(x)) / 2, z * d * 0.235, z * -0.42, 0, 0); k.box(L / n * 0.86, (over(x) - low) * 0.8, 0.09, 0.03, 1); k.pop(); } } }
+      k.use(RUBBER); for (const z of side) k.cable(v3(x0, y + h * 0.42, z * d * 0.2), v3(x1, y + h * 0.42, z * d * 0.2), 0.3, 0.06, 18);
+      if (k.fine && h > 1.4) for (let i = 1; i < n; i += 3) { const x = X(i), t = over(x); k.use(IRON); k.bar(v3(x, t, 0), v3(x, t + 1.5, 0), 0.04, 5); k.sail([v3(x + 0.04, t + 1.45, 0), v3(x + 1.7, t + 1.25, 0.25), v3(x + 1.55, t + 0.8, 0.3), v3(x + 0.04, t + 0.85, 0)], 0.08, CLOTH, 0.4, 6); }
     },
-    stone(k, l, i) { k.use(i % 3 ? CLAY : PLASTER); k.at(0, 0, 0); k.box(l - 0.08, 1.5 + (i % 2) * 0.24, 2.1, 0.14, 2); k.pop(); if (i % 4 === 2) { k.use(i % 8 === 2 ? TEAL : RUST); k.at(0, 0.1, -1.08); k.plate(l * 0.7, 1.0, 0.1, 0.02); k.pop(); } if (i % 5 === 0) { k.use(WOOD); k.bar(v3(0, -0.3, -1.7), v3(0, -0.3, 1.7), 0.12, 7); } },
+    // 4 m of a pier under the elevated road: clay poured round a bundle of tubes, a rusted hoop where two casts meet
+    column(k) { k.up(0, 0, 0); k.use(CLAY); k.turn([[0, 1.5], [0, 1.86], [1.3, 1.8], [2.7, 1.8], [4, 1.86], [4, 1.5]], 36, 0.02, { mod: (t, y, r) => r * (0.93 + 0.07 * Math.abs(Math.cos(t * 4)) + 0.012 * Math.sin(t * 13 + y * 2.2)) }); k.use(RUST); k.turn([[-0.14, 1.84], [-0.14, 2.03], [0.14, 2.03], [0.14, 1.84]], 24, 0.03); k.pop(); k.use(IRON); for (const a of [0.4, 0.62]) k.bar(v3(Math.cos(a) * 2.02, 0, Math.sin(a) * 2.02), v3(Math.cos(a) * 2.02, 4, Math.sin(a) * 2.02), 0.09, 6); },
+    // a door of one piece: ribbed steel under sun-bleached paint, a faded band across it, two struts that rust
+    leaf(k, w, h) {
+      k.at(0, h / 2, 0); k.use(PAINT2); k.box(w - 0.1, h - 0.1, 0.5, 0.05, 1); const n = Math.max(6, Math.round(w / 1.25)); k.use(PAINT); for (let i = 0; i < n; i++) { k.at(-w / 2 + (i + 0.5) * w / n, 0, 0); k.box(w / n * 0.56, h - 0.9, 0.86, 0.12, 2); k.pop(); }
+      k.use(IRON); for (const y of [-h / 2 + 0.2, h * 0.08, h / 2 - 0.2]) { k.at(0, y, 0); k.box(w, 0.36, 1.02, 0.05, 1); k.pop(); } for (const x of side) { k.at(x * (w / 2 - 0.16), 0, 0); k.box(0.34, h, 1.02, 0.05, 1); k.pop(); }
+      k.use(OCHRE); for (const z of side) { k.at(0, h * 0.27, z * 0.45); k.box(w - 0.7, h * 0.13, 0.05, 0.01, 1); k.pop(); } k.use(RUST); for (const z of side) for (const x of side) k.bar(v3(x * (w / 2 - 0.4), -h / 2 + 0.4, z * 0.52), v3(x * w * 0.05, h * 0.08, z * 0.52), 0.13, 8);
+      if (k.fine) { k.use(TIN); for (let i = 0; i <= n; i += 2) for (const z of side) for (const y of [-h / 2 + 0.2, h * 0.08, h / 2 - 0.2]) { k.at(-w / 2 + i * w / n, y, z * 0.53); k.box(0.13, 0.13, 0.06, 0.03, 1); k.pop(); } } k.pop();
+    },
+    stone(k, l, i) { k.use([CLAY, CLAY2, SAND][(i * 7) % 3]); const v = ((i * 37) % 11) / 11; k.at(0, 0.12 * v, 0); k.box(l - 0.03, 1.42 + 0.2 * v, 1.95 + 0.25 * v, 0.2, 2); k.pop(); if (i % 9 === 4) { k.use(RUST); k.at(0, 0.05, 0); k.box(0.34, 1.86, 2.36, 0.05, 1); k.pop(); } },
   };
 })();
 

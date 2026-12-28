@@ -14,6 +14,7 @@ import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
 import { brook, STREAMS } from './streams';
+import { blownSand, type SandTones } from './render/desertFloor';
 import { duneLayer, type DuneMap } from './duneSand';
 import { WIND_DIR, type SeaState } from './seaState';
 
@@ -191,6 +192,7 @@ export interface TerrainMatOpts {
   /** what water made of the land, see `landMap` */ land?: ReturnType<typeof landMap>;
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** films of oil run down the rock (render/refineryGround.ts) */ oily?: boolean;
+  /** the desert: sand the wind has laid over the land (render/desertFloor.ts). A negative first weight of the splat asks for more of it */ drifted?: SandTones;
   /** the floor of the rain forest: litter and moss on the ground, moss on the rock (render/forestFloor.ts) */ wooded?: boolean;
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
@@ -270,11 +272,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   const dTex = detailNormalTexture(kind);
   const lunar = kind === 'regolith';
-  const detMid = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
+  let detMid: N = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
   const fx = sunk ? wp.x.add(sunk.move.x) : wp.x, fz = sunk ? wp.z.add(sunk.move.y) : wp.z;
   const fineUV = vec2(fx.mul(0.83).sub(fz.mul(0.558)), fx.mul(0.558).add(fz.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
-  const detFine = texture(dTex, fineUV).bias(0.61);
+  let detFine: N = texture(dTex, fineUV).bias(0.61);
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
@@ -306,11 +308,23 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
   const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
   const exposedBasin = wB.mul(oneMinus(wK));
+  // The grain of upright rock is read along the wall. From above alone (x, z) every grain was drawn out into a streak down the face (2026-12-28).
+  // Two scales, and where the desert has walls of a hundred metres also the breaks: joints that run up, partings between the beds.
+  let broken: N = null;
+  if (o.calm && !lunar) {
+    const turned = bx.div(bx.add(bz).add(1e-4)).toVar(), h = mix(wp.x, wp.z, step(0.5, turned)), face = (k: number, shift: number): N => texture(dTex, vec2(wp.z, wp.y).mul(k).add(rockWarp.mul(0.7)).add(shift)).mul(turned).add(texture(dTex, vec2(wp.x, wp.y).mul(k).sub(rockWarp.mul(0.7)).add(shift)).mul(oneMinus(turned)));
+    detMid = mix(detMid, face(1 / 6.7, 0.21), wK); detFine = mix(detFine, face(1 / 1.61, 0.57), wK);
+    if (o.drifted) {
+      const seen = (at: N): N => texture(m, at).b, bent = rockWarp.mul(vec2(0.31, 0.19)), up = seen(vec2(h.mul(1 / 23), wp.y.mul(1 / 88)).add(bent)), flat = seen(vec2(h.mul(1 / 131), wp.y.mul(1 / 16.5)).add(bent).add(0.37));
+      broken = smoothstep(0.74, 0.9, up).mul(0.8).max(smoothstep(0.76, 0.91, flat).mul(0.7)).mul(ssInv(420, 90, dist)).mul(wK).toVar();
+    }
+  }
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   const oil: N = o.oily ? oilFilm().mul(wK).mul(oneMinus(ledgeW)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil); // (Malastare, plan step 2M)
   if (o.wooded) { const moss = mossRock(oneMinus(slope), kT.a), floor = forestCover(wp.xz); col = mix(col, mix(col.mul(moss.tone), moss.col, moss.m), wK); col = mix(col, floor.col, floor.m.mul(oneMinus(wK)).mul(oneMinus(wB))); } // (Baroonda, plan step 2O)
+  const blown = o.drifted ? blownSand(wp.xz, substrate, o.drifted, clamp(sp.x.negate(), 0, 1)) : null, sandy: N = blown ? blown.m.mul(oneMinus(wK)).toVar() : null; if (blown) col = mix(col, blown.col, sandy);
   const crust = volcanic && o.calm ? lavaLand({ xz: wp.xz, y: wp.y, up: oneMinus(slope), rock: wK, low: exposedBasin, level: o.waterY ?? -1e9 }) : null; if (crust) col = mix(col, crust.col, crust.share); // (the lava world, plan step 2N)
   if (lunar) {
     const rim = smoothstep(0.18,0.91,sp.z);
@@ -348,10 +362,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
   col = col
-    .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
+    .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(o.calm ? -0.5 : 0.6)))))
     .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), microF))
     .mul(G.tint)
     .mul(cloudShade(o.cloud));
+  if (broken) col = col.mul(oneMinus(broken.mul(0.58)));
   // next chain: streaks of water on steep rock, and rain that wets the country as it wets the road
   const upright = nW, dry = mix(mix(gNrm.a, rNT.a, wG), kNT.a, wK), rain: N = o.calm && o.rain ? WEATHER.wet : null;
   let pool: N = null, streak: N = null;

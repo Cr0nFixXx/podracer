@@ -52,7 +52,7 @@ import { groundOptions } from '../../src/game/groundOptions';
 import { trackLife } from '../../src/game/groundTracks';
 import { surfaceCore } from '../../src/game/render/surface';
 import { buildSandDeck } from '../../src/game/sandDeck';
-import { SURFACES } from '../../src/game/surfaces';
+import { courseSandTones, SURFACES, useCourseTones } from '../../src/game/surfaces';
 
 const MAX = 16, FRAGMENT = 2;
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -126,7 +126,8 @@ async function world(theme: string) {
   const [ground, gravel, basin, rock] = stackSets([set('Boden', glow, 8), set('Geröll'), set('Senke', !!layers.basinEmissive), set('Fels', false, 8)]).sets;
   const core = surfaceCore(); // (as in the game)
   const land = { tex: tex('Landkarte'), x0: -500, z0: -500, cell: 10, nx: 100, nz: 100 };
-  const o: TerrainMatOpts = { land, wooded: core && theme === 'jungle', relief: core ? 2 : 0, calm: core, rain: ['jungle', 'aquilaris', 'malastare', 'crystal'].includes(theme), sand: theme === 'mesa' ? duneMap([{ x: 0, z: 0, r: 20 }], () => 1, ['#937560', '#b49581', '#d0b5a0']) : undefined, themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
+  useCourseTones(theme === 'desert' ? 'boonta' : theme === 'mesa' ? 'dunepass' : ''); // (the blown sand of the desert asks for the colours of a course)
+  const o: TerrainMatOpts = { land, wooded: core && theme === 'jungle', drifted: core ? courseSandTones() : undefined, relief: core ? 2 : 0, calm: core, rain: ['jungle', 'aquilaris', 'malastare', 'crystal'].includes(theme), sand: theme === 'mesa' ? duneMap([{ x: 0, z: 0, r: 20 }], () => 1, ['#937560', '#b49581', '#d0b5a0']) : undefined, themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
   // (the fine rings round the camera: their corners come from textures the vertex stage reads)
   const ring = nearGround(theme, { c: 4, x0: -400, z0: -400, forget() {}, foot: () => [0, 1], read: (_i, _j, out, at = 0) => { out.fill(0.3, at, at + 12); out[at] = 0; } }, []), eye = new THREE.Vector3(0, 4, 0);
   if (core) { const m = terrainMaterial({ ...o, near: ring.inputs }); m.name = 'terrainNear'; ring.build(m, scene); for (let k = 0; k < 30; k++) ring.follow(eye, true); }

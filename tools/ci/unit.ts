@@ -1,3 +1,4 @@
+import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
 import { canyonWalls } from '../../src/game/canyon';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
@@ -7113,6 +7114,21 @@ test('canyons: the three courses of the desert run between walls, no rock and no
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
   useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+});
+
+test('sand against the walls: it lies at the rock, runs out under the floor and never reaches further onto a road than it may', () => {
+  // (the wedges are look only: a pod must be able to pass everywhere the physics lets it)
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon; if (!plan) throw new Error(`${id} has no plan`);
+    const { parts, stones } = wallDrifts({ td, plan, land: f.heightAt, edgeDist: f.edgeDist, geometry: 3 }); ok(parts.length > 15, `${id}: ${parts.length} wedges`); let bad = 0, far = 0, tall = 0, down = 0;
+    for (const g of parts) {
+      const p = g.getAttribute('position').array as Float32Array, n = g.getAttribute('normal').array as Float32Array; let up = 0;
+      for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } up += n[i + 1]; if (i % 15 === 0) far = Math.max(far, -f.edgeDist(p[i], p[i + 2])); }
+      if (up <= 0) down++; const row = 9 * 3; for (let e = 0; e + row <= p.length; e += row) tall = Math.max(tall, p[e + 1] - p[e + row - 2]);
+    }
+    eq([bad, down], [0, 0], `${id}, points without a place and wedges that look down:`); ok(far <= REACH_IN + 0.9, `${id}: sand ${far.toFixed(1)} m over the edge of a road, allowed ${REACH_IN}`); ok(tall > 1.2 && tall < TALLEST * 1.12 + 1.6, `${id}: tallest wedge ${tall.toFixed(1)} m`);
+    ok(stones.every(q => f.edgeDist(q.x, q.z) > -q.r && q.r < 1.7), `${id}: a block lies on the road`); parts.forEach(g => g.dispose());
+  }
 });
 
 test('story places: no road is longer than 400 m without an eye-catcher, five of them tell something, none stands on a road', () => {

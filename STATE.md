@@ -7,7 +7,7 @@ Part of the Skill: arena-wa-state
 
 **Base Branch:** `Claude_proto` at `84508b66b61d7de0e613df77f262a3f314a51464`
 
-**Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
+**Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
 **Last Successful Commit:** `0c55ae7264c2cc4878672249d8cd10fa744f0830`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 37
+**Session Number:** 38
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -104,7 +104,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KR
 
-**Status:** `BLOCKED` (gebaut und geprüft, wartet auf das Go des Auftraggebers zur Optik)
+**Status:** `PENDING_CHECKS`
+
+Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftraggebers steht weiter aus. Neu: Flugsand über Piste, Land und Wandfuß ([desertFloor.ts](src/game/render/desertFloor.ts)), Sandkeile an den Wänden ([wallDrifts.ts](src/game/wallDrifts.ts)), Feinkorn und Klüfte der Felswände entlang der Wand statt von oben abgetastet, eigene Bodenfarben am Dünenpass, Lehmtürme und Rippentore statt Kistenstapeln (`buildings/pieces.ts`), Unterseite der Hochbahn ohne Spiegelung.
 
 Übernahme durch Sitzung 37. Der angefangene Umbau lag ungesichert auf der GPU-Sandbox und ist jetzt im Branch (`1ad39c1`): Blender-Bausatz (`tools/blender/tatooine.py`), Lader (`kits.ts`), Schluchtrand (`landRim.ts`), neue Orte (`courses/tatooine.ts`). Neu: [canyon.ts](src/game/canyon.ts). Das Gelände der drei Wüstenstrecken ist ein Plateau, in das je Strecke und Seite Klamm, Schlucht, Terrassen, Tal, Kessel oder Abgrund geschnitten sind (`PLANS`), davor liegt ein feines Wandnetz mit Schuttfuß, Simsen, Überhängen und Gesteinsbändern. Die glatten Wandtafeln entfallen dort. 2O ist gebaut, sein roter Pflanzentest ist hier behoben (22 statt 23 Äste, Stammfuß höchstens 1,55 m tief).
 
@@ -116,7 +118,7 @@ Part of the Skill: arena-wa-state
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
-**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent A: `arena-dev-Part3-A_CLAUDE_E3`. Agent B: `arena-dev-Part3-B_CLAUDE_7E` (beide am 28.12.2026 umbenannt). `arena-dev-Part2-A_CLAUDE_9D` ist ein anderer Lauf an Teil 2 und bleibt unberührt. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 #### Neue Anweisungen vom User
 **NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
@@ -183,6 +185,12 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/render/desertFloor.ts` (neu), `materials.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `surfaces.ts`: Flugsand mit Rippeln, dessen Muster nur vom Ort in der Welt abhängt, dazu Sandfarbe je Strecke, Boden des Dünenpasses rostfarben statt violettgrau, warme Salzpfanne (2KR).
+- `src/game/terrainMaterial.ts`: Feinkorn auf steilem Fels aus den senkrechten Ebenen (war `xz`, also Streifen), Klüfte und Schichtfugen in der Wüste. Das Feinkorn gilt für alle Welten der neuen Kette (2KR).
+- `src/game/wallDrifts.ts` (neu), `world.ts`: Sandkeile und halb verschüttete Blöcke am Wandfuß, höchstens 4,2 m über den Pistenrand, nur Optik (2KR).
+- `src/game/buildings/pieces.ts`: Formensprache der Wüste neu, Lehmturm um einen Stahlmast, Rohrlinse als Träger, Rippentor, runde Brückenpfeiler, ruhige Portalsteine (2KR).
+- `src/game/world.ts` (`buildBridges`): Unterseite der Hochbahn als alter Anstrich statt Spiegel (2KR).
+- `tools/ci/shaderlimits.ts`, `unit.ts`: Texturgrenze mit Flugsand, Test der Sandkeile. `tools/harness/remote-setup.sh`: behält ein vorhandenes Node.
 - `tools/build.mjs` (neu), `package.json`: `npm run build` läuft wieder mit 2 GB (2KR).
 - `src/game/data.ts`: Arena und Dünenpass schmaler, Freigabe des Auftraggebers vom 28.12.2026. Vergleichswerte der Breite in PLAN.PART2 gelten für diese beiden nicht mehr (2KR).
 - `src/game/canyon.ts` (neu), `terrain.ts`, `landRim.ts` (neu), `world.ts`: Plateau, Schnitt je Strecke und Seite, feines Wandnetz, naher Rand (2KR).
@@ -436,6 +444,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T20:50Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T20:48Z | 2KR | Arbeitsbaum | Bildproben: 30 Ansichten der drei Strecken am Tag, zwei bei Nacht (WebGPU, Radeon Pro VII, 2K-Texturen) | PASS | 0 Fehlermeldungen. |
+| 2026-12-28T20:30Z | 2KR | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | Ein Test von allen: `pieces along the road`, der neue Pfeiler der Schleuse ragte in die Durchfahrt. Zur Fahrbahn hin gerade abgeschnitten, Test grün. |
 | 2026-12-28T05:12Z | 2KR, 2O | `0c55ae7264c2cc4878672249d8cd10fa744f0830` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 505 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T05:10Z | 2KR, 2O | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 505 Modultests, Pod-Audit, alle Strecken, Relay, 290 s. |
 | 2026-12-28T04:58Z | 2KR, 2O | `99563660837f421da5accc898c43db2e641fad12` | gates.sh, dazu die vollständige Fehlerliste | FAIL | Fünf Tests: `overheads`, `jump`, `alts` (schmalere Piste), Dünen des Dünenpasses, Ausgucke. Boonta-Kessel wieder in alter Breite, Stollen der Arena mit 22 statt 17, Schwelle der Dünen 34 m, Masten 28 m hinter dem Rand. |
@@ -705,6 +716,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR: Flugsand, Sandkeile, Felskorn entlang der Wand, neue Formensprache der Wüste.
+- **`fb626cb`:** Auftraggeber: Render-Sandboxes zurückgesetzt.
 - **`THIS`:** 2KR und 2O: Quittung.
 - **`0c55ae7264c2cc4878672249d8cd10fa744f0830`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
 - **`99563660837f421da5accc898c43db2e641fad12`:** 2KR: Bericht, Regeln, Übergabe, Stand.

@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import type { ThemeDef } from './data';
 import type { SandLook } from './sandDeck';
 import type { SurfaceOpts } from './materials';
-import { SURF, SURFACES, surfacePalette } from './surfaces';
+import { courseSandTones, SURF, SURFACES, surfacePalette } from './surfaces';
 import { DRIFT_SNOW } from './terrainMaterial';
 import { detailKindForTheme } from './textures';
 
@@ -28,6 +28,7 @@ export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): Surfa
   return {
     core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : undefined,
     wooded: l.core && theme.id === 'jungle' && !SURFACES[i].flat && !['water', 'swamp', 'sand', 'beach'].includes(SURFACES[i].id) ? true : undefined,
+    drifted: l.core && ['sand', 'dunes', 'rock', 'plateau', 'gravel', 'dirt'].includes(SURFACES[i].id) ? courseSandTones() : undefined,
     formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
     aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
       i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,

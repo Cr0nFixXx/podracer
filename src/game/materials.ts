@@ -15,6 +15,7 @@ import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
 import { forestCover, forestPan, mossRock } from './render/forestFloor';
 import { ashRoad, ashTop, basaltColumns, crustPan } from './render/lavaGround';
+import { blownSand, type SandTones } from './render/desertFloor';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
@@ -75,6 +76,7 @@ export interface SurfaceOpts {
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
   /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
+  /** the desert: sand the wind has laid over this ground (render/desertFloor.ts) */ drifted?: SandTones;
   /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ pan?: boolean | 'crust' | 'forest';
   /** leaves and moss on the loose grounds of the rain forest (render/forestFloor.ts, 2O) */ wooded?: boolean;
   /** columns of basalt in this rock (render/lavaGround.ts, 2N) */ columns?: boolean;
@@ -357,6 +359,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const moss = o.mossy && core && rock ? mossRock(nw.y, sampleH) : null; if (moss) col = mix(col.mul(moss.tone), moss.col, moss.m);
   const pillars = o.columns && core && rock ? basaltColumns() : null; if (pillars) col = mix(col, col.mul(pillars.tone), pillars.m.mul(oneMinus(ledgeM)));
   const fallen = o.columns && core && rock ? ashTop(nw.y, sampleH) : o.ashen && core && !o.pan ? ashRoad(wpos) : o.wooded && core && !o.pan ? forestCover(wpos) : null; if (fallen) col = mix(col, fallen.col, fallen.m); // (0 on every course but the Aschefall-Sprint)
+  // (on a road with edges of its own the pods keep the middle bare, the sand lies against the sides; pale tongues across a dark deck looked like snow)
+  const blown = o.drifted && core && !rock ? blownSand(wpos, clamp(sampleH.sub(span[0]).div(span[1] - span[0]), 0, 1), o.drifted, o.worldUV ? float(0) : smoothstep(0.5, 1, abs(uv().x.sub(0.5).mul(2))).mul(0.3).sub(0.23)) : null; if (blown) col = mix(col, blown.col, blown.m.mul(lane2));
   let streak: N = null;
   if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), fallen ? streak.mul(0.72).mul(oneMinus(fallen.m)) : streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
@@ -403,6 +407,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(stone ? 0.8 : 0.35), n.y.mul(stone ? 0.8 : 0.35), 1.0), ledgeM.mul(0.65));
     if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
     if (frozen) n = mix(n, normalize(vec3(frozen.tilt, 1)), lane2);
+    if (blown) n = mix(n, normalize(vec3(blown.tilt.add(n.xy.mul(0.09)), 1)), blown.m.mul(lane2));
     if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(core ? ripple.add(poolWaves(wpos, length(fwidth(wpos))).mul(puddle)) : ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
@@ -435,6 +440,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (frozen) rough = mix(rough, frozen.rough, lane2);
   if (oil) rough = mix(rough, float(0.27), oil.mul(0.85));
   if (fallen) rough = mix(rough, float(0.96), fallen.m);
+  if (blown) rough = mix(rough, float(0.94), blown.m.mul(lane2));
   if (pan) mat.metalnessNode = pan.metal.mul(lane2);
   if (relief) rough = mix(rough, float(o.furrow?.floor ?? 0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
