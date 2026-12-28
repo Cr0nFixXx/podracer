@@ -134,6 +134,10 @@ export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the 
 export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), rise = landBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
   /** points per part of the profile: talus, wall, bench, wall, bench, wall, lid */
+  /** feet of the walls that stand, by place: where two roads run side by side out of a fork each of them had its own wall on the same side, a metre
+   *  or two apart, and their relief stuck through each other as long thin splinters (2KZA). Of two that look the same way the first one stands. */
+  const feet = new Map<string, { x: number; z: number; y: number; ox: number; oz: number; p: number }[]>(), slot = (x: number, z: number) => `${Math.floor(x / 9)},${Math.floor(z / 9)}`;
+  const twin = (x: number, z: number, y: number, ox: number, oz: number, p: number) => { const a = Math.floor(x / 9), b = Math.floor(z / 9); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const f of feet.get(`${a + i},${b + j}`) ?? []) if (f.p !== p && Math.abs(f.y - y) < 16 && ox * f.ox + oz * f.oz > 0.35 && Math.abs((x - f.x) * f.ox + (z - f.z) * f.oz) < 6.5 && Math.hypot(x - f.x, z - f.z) < 9) return true; return false; };
   const C = geometry >= 3 ? [6, 13, 4, 12, 4, 9, 5] : geometry === 2 ? [4, 9, 3, 8, 3, 6, 4] : [3, 5, 2, 5, 2, 4, 3], P = C.reduce((a, b) => a + b, 0);
   for (const path of td.paths) for (const side of [-1, 1] as const) {
     const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, F = plan.foot[path.id][sd], seed = st.seed * 3 + path.id * 41 + sd * 17, R = Math.floor((n - 1) / step) + 1;
@@ -147,6 +151,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
       const at = (d: number) => land(q.x + q.rx * side * d, q.z + q.rz * side * d), low = at(b - 1.5), top = at(b + rise + WALL_RISE + 2.5), edge = q.y + q.ramp - side * q.hw * q.bank; if (deck && top < edge + 6) continue;
       B[r] = b; Y0[r] = rock ? Math.min(low, edge - 0.9) : low; Y1[r] = rock ? Math.max(top, edge + Math.min(15, side > 0 ? q.hR : q.hL)) : top; if (Y1[r] - Y0[r] > (rock ? 3 : 8)) ok[r] = 1;
     }
+    for (let r = 0; r < R; r++) if (ok[r]) { const q = S[r * step], ox = q.rx * side, oz = q.rz * side, x = q.x + ox * B[r], z = q.z + oz * B[r]; if (twin(x, z, Y0[r], ox, oz, path.id)) { ok[r] = 0; continue; } const k = slot(x, z), l = feet.get(k), f = { x, z, y: Y0[r], ox, oz, p: path.id }; if (l) l.push(f); else feet.set(k, [f]); }
     const at0 = path.closed ? Math.max(0, ok.findIndex(v => !v)) : 0, runs: number[][] = []; let cur: number[] | null = null;
     for (let k = 0; k < R; k++) { const r = (at0 + k) % R; if (ok[r]) { if (!cur) runs.push(cur = []); cur.push(r); } else cur = null; }
     for (const run of runs) {
@@ -154,7 +159,14 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
       for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) { let p = a[0]; for (let r = 1; r < L - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
       const pos = new Float32Array(L * P * 3), tone = new Float32Array(L * P * 3), spl = new Float32Array(L * P * 4), U = new Float64Array(P), V = new Float64Array(P), W = new Uint8Array(P), cuts = new Float64Array(P), run0 = run[0] * step * 2; let arc = run0, lx = 0, lz = 0;
       // an end in the open comes down as a spur and dives into the land; beside a tunnel or a built wall it keeps its height (`landSeal.ts` closes it)
-      const free0 = [0, 1].map(e => { const i = run[e ? L - 1 : 0] * step, d = e ? 1 : -1; if (hard[run[e ? L - 1 : 0]]) return false; for (let k = 0; k < 14; k++) { const s = S[path.closed ? (i + d * k + n) % n : Math.max(0, Math.min(n - 1, i + d * k))]; if (s.roof > 0 || s.tun) return false; } return true; }), SPUR = 15 / step;
+      const free0 = [0, 1].map(e => { const i = run[e ? L - 1 : 0] * step, d = e ? 1 : -1; if (hard[run[e ? L - 1 : 0]]) return false; for (let k = 0; k < 14; k++) { const s = S[path.closed ? (i + d * k + n) % n : Math.max(0, Math.min(n - 1, i + d * k))]; if (s.roof > 0 || s.tun) return false; }
+        // (2KZA: where the land goes on as high beyond the end, a spur that comes down in front of it is a flap cut out of the mountain. It keeps its height there and runs into the land.)
+        const m = e ? L - 1 : 0, s = S[path.closed ? (i + d * 7 + n) % n : Math.max(0, Math.min(n - 1, i + d * 7))], far = b[m] + rise + WALL_RISE + 3; return land(s.x + s.rx * side * far, s.z + s.rz * side * far) - y0[m] < 0.55 * (y1[m] - y0[m]); }), SPUR = 15 / step;
+      if (free0[0] && free0[1] && L * step < 26) continue; // (a leaf of rock that stands alone: the land has a slope of its own there)
+      // (2KZA: a ridge between two roads belongs half to each of them. Its two walls lean and step back into it, and where it was thin the relief of the
+      //  one stuck out of the face of the other as loose splinters. No wall goes further than the middle, where another road is as near as its own.)
+      const half = new Float32Array(L).fill(1e4); for (let r = 0; r < L; r++) { const q = S[run[r] * step], ox = q.rx * side, oz = q.rz * side, own = b[r] - q.hw; for (let d = 1.5; d < rise + WALL_RISE + 8; d += 1.5) if (edgeDist(q.x + ox * (b[r] + d), q.z + oz * (b[r] + d)) < own + d - 1.2) { half[r] = Math.max(0.6, d - 1.6); break; } }
+      for (let r = 1; r < L; r++) half[r] = Math.min(half[r], half[r - 1] + 1.3 * step); for (let r = L - 2; r >= 0; r--) half[r] = Math.min(half[r], half[r + 1] + 1.3 * step);
       for (let r = 0; r < L; r++) {
         const here = run[r] * step, ownDeck = (d: Sample) => { const w = plan.place(d); if (!w || w[0] !== path.id) return false; const g = Math.abs(w[1] - here); return Math.min(g, path.closed ? n - g : g) < 90; }; // (the deck this wall stands beside is no roof over it)
         const sink = Math.min(free0[0] ? ss(0, SPUR, r) : 1, free0[1] ? ss(0, SPUR, L - 1 - r) : 1);
@@ -181,7 +193,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
           if (wall) {
             uu += cuts[k];
           } else if (k >= C[0] && k < lid0) uu += cuts[k]; else if (k < C[0]) { uu += (valueNoise(arc / 3.1, k + seed) - 0.5) * 1.1 * Math.min(1, free / 12); if (k) v += (valueNoise(arc / 2.3, k * 1.7 + seed) - 0.5) * 0.7 * Math.min(1, heap / 4); }
-          if (k < lid0) { uu = Math.min(uu, back - 1.2 + WALL_RISE * 0.8 * Math.max(0, Math.min(1, f))); crown = Math.max(rock ? 0.05 : -9, uu); } else uu = mix(crown + 0.5, rise + WALL_RISE + 6, (k - lid0) / (C[6] - 1)); if (rock) uu = Math.max(uu, k ? 0.05 : -0.3);
+          if (k < lid0) { uu = Math.min(uu, back - 1.2 + WALL_RISE * 0.8 * Math.max(0, Math.min(1, f))); crown = Math.max(rock ? 0.05 : -9, uu); } else uu = mix(crown + 0.5, rise + WALL_RISE + 6, (k - lid0) / (C[6] - 1)); if (rock) uu = Math.max(uu, k ? 0.05 : -0.3); if (uu > half[r] - (foot - b[r])) { uu = Math.max(rock ? 0.05 : -9, half[r] - (foot - b[r]) - 0.25 * (k < lid0 ? (k - C[0]) / (lid0 - C[0]) : 0)); if (k < lid0) crown = Math.min(crown, uu); }
           const x = x0 + ox * uu, z = z0 + oz * uu; let Y = base + v;
           if (k >= lid0) { const t = (k - lid0) / (C[6] - 1), g = land(x, z); Y = t > 0.98 ? g - 1.1 : mix(base + H + 0.12, g + 0.22, ss(0.5, 0.95, t)); }
           if (sink < 1 && !rock) Y = mix(Math.min(Y, land(x, z) - 0.9), Y, sink);

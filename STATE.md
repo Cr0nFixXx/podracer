@@ -117,14 +117,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KZ
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 40 (Agent 9D) arbeitet den Nachtrag 26122822 ab. Erste Bilder und eine Messung an der fertigen Szene (`/tmp/schweb.js` auf der GPU-Sandbox) zeigen, was der alte Test nicht sah:
+Sitzung 40 (Agent 9D) arbeitet den Nachtrag 26122822 ab. Gebaut und auf Bildern gesehen, Pflichtlauf steht aus:
 
-- **Dünenpass:** 32 von 131 Tafelbergen hängen bis 129 m über dem Boden. Die Prüfung in `rocksOf` (`world.ts`) galt nur für das Thema `desert`, der Dünenpass heißt `mesa`.
-- **Arena, Boonta-Kessel:** Bauten, Masten und Wrackteile ragen über Schluchtkanten (bis 68 m), weil nur fünf Punkte unter ihnen geprüft wurden.
-- **Boonta-Kessel bei 52 %:** Der „Grafikfehler quer über die Strecke“ ist das Schottentor mit geschlossenem Torblatt und Kachelmuster.
-- **Alle drei:** Wandenden laufen als Band über den Sand, neben Sprunglücken stehen glatte Quader.
+- **2KZ, Standfläche:** `rocksOf` prüft jetzt auch das Thema `mesa`, `settleLand` sucht für jeden Bau Boden, der den ganzen Fuß trägt. Gemessen an der fertigen Szene mit `/root/bin/schweb9d.js`: Tafelberge am Dünenpass 0 statt 32 von 131 in der Luft, Bauten 0 statt bis zu 68 m.
+- **2KZA, Wandenden:** Der Rand der Piste endet, wo eine Wand beginnt oder das Land abbricht (`landRim.ts`). Fels statt Kasten über Unterführungen (`underRock.ts`). Wandenden laufen in hohes Land, statt davor abzusinken (`canyon.ts`).
+- **2KZB, Schottentore:** je Strecke eine eigene Bauart (`desertGate.ts`).
+- **2KZC, Häuserzeilen:** neuer Entwurf „Stufenzeile“ in Blender (vier Teile, zwei Hofhäuser), Sand im Material des Geländes dahinter (`townGround.ts`).
+- **Offen:** Splitter in der Wand der Arena bei Sample 1.880 bis 1.930, Schwenkschranke mit Kachelmuster bei 96 %.
 
 ### NEXT STEP
 
@@ -200,6 +201,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
+- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Stufenzeile, Kopfende, Hofhäuser, sieben neue Stoffe (2KZC).
 - `tools/blender/pack.mjs` (neu), `src/game/kits.ts`: Bausatz verlustfrei gepackt, 3,4 MB (2KY).
 - `src/game/gorgeMarks.ts` (neu), `courses/tatooine.ts`, `desertDeck.ts`: Wahrzeichen der Seitenschluchten, Randlampen (2KY).
 - `src/game/desertDeck.ts` (neu), `world.ts`, `trackDetail.ts`: Belag, Rand und Felskanten der drei Wüstenstrecken statt Asphalt, Stahlschiene und Stahlkasten (2KW).
@@ -251,6 +254,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T22:34Z | 2KZ-2KZC | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Nach dem Push. |
+| 2026-12-28T22:33Z | 2KZ-2KZC | Arbeitsbaum | Modultests canyons, desert, bridges, terrain, gate, story places, ambience, intro | PASS | Rund 90 Tests grün. |
+| 2026-12-28T22:16Z | 2KZ | Arbeitsbaum | Messung an der fertigen Szene, drei Strecken, rund 6.400 Körper | PASS | Kein Tafelberg, kein Haus, kein Wrack hängt. Vorher am Dünenpass 32 von 131, bis 129 m. |
 | 2026-12-28T21:08Z | 2KW-2KY | `dc7e23f8574e507cf834d0699fb0184f532b9022` | Bildzeit Boonta-Kessel gegen `2433ac7`, fünf Stellen, zwei Runden | PASS | 56,8 statt 55,2 ms, Streuung bis 14 ms: kein messbarer Unterschied. Ersetzt die Messung vor 2KY. |
 | 2026-12-28T20:55Z | 2KW-2KY | `dc7e23f8574e507cf834d0699fb0184f532b9022` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 512 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T20:55Z | 2KY | Arbeitsbaum | `npm run build` in der Agenten-Sandbox mit 2 GB, Teile im Browser und in Node ausgepackt | PASS | 33,7 MB, Exit 0. Jedes Teil Byte für Byte gleich, 0 fehlerhafte Ecken. |
@@ -337,7 +343,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZ: Stand aufgeräumt, Messung und Plan zum Nachtrag 26122822.
+- **`THIS`:** 2KZ bis 2KZC: Berge und Bauten auf dem Boden, Wandenden, Tore, Häuserzeilen.
+- **`6be9dd817b02c061205fdb36505df6d1a0a5d445`:** 2KZ: Stand aufgeräumt, Messung und Plan zum Nachtrag 26122822.
 - **`70f0b92b45f1b546c4730a246bc786f7852a6042`:** 2KS bis 2KY: Quittung.
 - **`dc7e23f8574e507cf834d0699fb0184f532b9022`:** 2KY: Bausatz verlustfrei gepackt, feines Wrack zurück.
 - **`ef55c223b4f8e1b203c0b16bf54a42e674a3abbf`:** 2KY: Wahrzeichen der Seitenschluchten, Randlampen, Wrack sparsamer.

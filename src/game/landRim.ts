@@ -64,16 +64,26 @@ export function landRim({ td, land, edgeDist, road, geometry, detail, skip }: Ri
     for (let k = 0; k < n; k++) { const i = (i0 + k) % n; if (on(S[i])) { if (!cur) runs.push(cur = []); cur.push(i); } else cur = null; }
     for (const run of runs) {
       if (run.length < 4) continue; const rows = Math.floor((run.length - 1) * fine / every) + 1, seed = path.id * 37 + (side > 0 ? 113 : 241), pos = new Float32Array(rows * P * 3), up = new Float32Array(rows * P), kinds: { rock: number; rubble: number }[] = [], tops: number[] = [];
-      let reach = 6;
+      // (2KZA: how far the rim may lie on the land, asked before anything is laid. It used to reach 35 m back whatever stood there: at the foot of a
+      //  canyon it climbed the wall as a smooth cloth 30 m high, at an abyss it hung down as one, with triangles of 56 m. Now it ends where a wall
+      //  begins or the land breaks away, and it draws in towards such a place over some metres instead of being cut off.)
+      const lims = new Float32Array(rows), wants = new Float32Array(rows);
+      for (let r = 0; r < rows; r++) {
+        const f = Math.min(run.length - 1, r * every / fine), i = Math.min(run.length - 2, Math.floor(f)), t = f - i, A = S[run[i]], B = S[run[i + 1]], v = (a: number, b: number) => a + (b - a) * t;
+        let ox = v(A.rx, B.rx) * side, oz = v(A.rz, B.rz) * side; const l = Math.hypot(ox, oz) || 1; ox /= l; oz /= l;
+        const wall = v(side > 0 ? A.wallR : A.wallL, side > 0 ? B.wallR : B.wallL), hw = v(A.hw, B.hw), x0 = v(A.x, B.x) + ox * wall, z0 = v(A.z, B.z) + oz * wall, y0 = v(A.y + A.ramp, B.y + B.ramp) - side * hw * v(A.bank, B.bank), H = v(side > 0 ? A.hR : A.hL, side > 0 ? B.hR : B.hL), s = A.s + (B.s >= A.s ? (B.s - A.s) * t : 2 * t);
+        section(s, H, seed, u, h); const end = ss(0, 9, Math.min(f, run.length - 1 - f)), curv = v(A.curv, B.curv) * side, W = mix(u[FRONT] + 2.5, u[FRONT] + 5 + 30 * wander(s / 52, seed + 31) ** 1.5 + H, end); let lim = W; if (curv > 1e-4) lim = Math.min(lim, 0.62 / curv - hw);
+        for (let d = 3; d < W; d += 3) if (edgeDist(x0 + ox * d, z0 + oz * d) < 0.7 * d - 0.5) { lim = Math.min(lim, d - 3); break; }
+        const crest = Math.max(2.4, h[FRONT]); for (let d = 3; d <= lim; d += 1.5) { const g = land(x0 + ox * d, z0 + oz * d) - y0; if (g > crest + 0.9 + 0.2 * d || g < -4.5 - 0.3 * d) { lim = d - 3; break; } }
+        lims[r] = Math.max(2.5, lim); wants[r] = W;
+      }
+      for (let r = 1; r < rows; r++) lims[r] = Math.min(lims[r], lims[r - 1] + 1.1 / fine); for (let r = rows - 2; r >= 0; r--) lims[r] = Math.min(lims[r], lims[r + 1] + 1.1 / fine);
       for (let r = 0; r < rows; r++) {
         const f = Math.min(run.length - 1, r * every / fine), i = Math.min(run.length - 2, Math.floor(f)), t = f - i, A = S[run[i]], B = S[run[i + 1]], v = (a: number, b: number) => a + (b - a) * t;
         let ox = v(A.rx, B.rx) * side, oz = v(A.rz, B.rz) * side; const l = Math.hypot(ox, oz) || 1; ox /= l; oz /= l;
         const wall = v(side > 0 ? A.wallR : A.wallL, side > 0 ? B.wallR : B.wallL), hw = v(A.hw, B.hw), x0 = v(A.x, B.x) + ox * wall, z0 = v(A.z, B.z) + oz * wall, y0 = v(A.y + A.ramp, B.y + B.ramp) - side * hw * v(A.bank, B.bank), H = v(side > 0 ? A.hR : A.hL, side > 0 ? B.hR : B.hL), s = A.s + (B.s >= A.s ? (B.s - A.s) * t : 2 * t);
         const end = ss(0, 9, Math.min(f, run.length - 1 - f)), k = section(s, H, seed, u, h); kinds.push(k); tops.push(H);
-        // how far back: until the land of another road begins, or the inside of a bend runs out
-        const curv = v(A.curv, B.curv) * side; let W = mix(u[FRONT] + 2.5, u[FRONT] + 5 + 30 * wander(s / 52, seed + 31) ** 1.5 + H, end), lim = W; if (curv > 1e-4) lim = Math.min(lim, 0.62 / curv - hw);
-        for (let d = 3; d < W; d += 3) if (edgeDist(x0 + ox * d, z0 + oz * d) < 0.7 * d - 0.5) { lim = Math.min(lim, d - 3); break; }
-        reach += Math.max(-1.3 / fine, Math.min(1.3 / fine, Math.max(2.5, Math.min(W, lim)) - reach)); W = Math.min(reach, Math.max(2.5, lim));
+        const W = Math.max(2.5, Math.min(wants[r], lims[r]));
         // no room for it all: narrower and lower
         const squeeze = Math.min(1, (W * 0.8) / Math.max(0.5, u[FRONT])); if (squeeze < 1) { const low = Math.min(1, (1.4 + W * 0.7) / Math.max(1, h[FRONT])); for (let j = 0; j <= FRONT; j++) { if (u[j] > 0) u[j] *= squeeze; if (h[j] > 0) h[j] *= low; } }
         const uC = u[FRONT], hC = h[FRONT], gA = land(x0 + ox * mix(uC, W, 0.45), z0 + oz * mix(uC, W, 0.45)) - y0, gB = land(x0 + ox * W, z0 + oz * W) - y0, tier = H * 1.7 * Math.max(0, wander(s / 71, seed + 33) - 0.46) * end * Math.min(1, W / 16), flat = 0.04 + 0.3 * wander(s / 33, seed + 34);

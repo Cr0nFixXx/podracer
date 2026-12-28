@@ -14,7 +14,9 @@ PI, V = math.pi, Vector
 # Name: Farbe, Rauheit, Art (0 Lack, 1 Metall, 2 Stein, 3 weich, 4 Licht, 6 Putz), Lichtkanal
 MATS = [('hull', 0x8d8474, .58, 0, 0), ('hull2', 0x69645b, .64, 0, 0), ('red', 0x74402e, .62, 0, 0), ('teal', 0x4d6b64, .62, 0, 0), ('ochre', 0xa9844e, .64, 0, 0), ('iron', 0x4b4540, .56, 1, 0),
         ('steel', 0x807d77, .42, 1, 0), ('dark', 0x201e1c, .74, 1, 0), ('brass', 0x94703f, .4, 1, 0), ('rust', 0x683f2a, .8, 0, 0), ('clay', 0xa38462, .94, 6, 0), ('plaster', 0xc4ab87, .93, 6, 0),
-        ('stone', 0x8f795c, .95, 2, 0), ('rubber', 0x1c1b1a, .82, 3, 0), ('cloth', 0x9d4a30, .92, 3, 0), ('cloth2', 0xc9b48c, .92, 3, 0), ('warm', 0xffb067, 1, 4, 0), ('cool', 0x86cfff, 1, 4, 0), ('alarm', 0xff3a1c, 1, 4, 2), ('soot', 0x2b2622, .9, 0, 0)]
+        ('stone', 0x8f795c, .95, 2, 0), ('rubber', 0x1c1b1a, .82, 3, 0), ('cloth', 0x9d4a30, .92, 3, 0), ('cloth2', 0xc9b48c, .92, 3, 0), ('warm', 0xffb067, 1, 4, 0), ('cool', 0x86cfff, 1, 4, 0), ('alarm', 0xff3a1c, 1, 4, 2), ('soot', 0x2b2622, .9, 0, 0),
+        # Stufenzeile (2KZC): Stampflehm in drei Toenen, Kalk, Kupfer blank und mit Gruenspan, Bohlen. Neue Stoffe nur hinten anfuegen, die Nummern stehen in den fertigen Teilen
+        ('lehm', 0xb08a60, .95, 2, 0), ('lehm2', 0x93694a, .95, 2, 0), ('lehm3', 0xc9ab80, .95, 2, 0), ('kalk', 0xd8c9ab, .94, 2, 0), ('kupfer', 0x9b5d3a, .42, 1, 0), ('patina', 0x5e8372, .55, 1, 0), ('bohle', 0x5b3d29, .84, 0, 0)]
 MI = {m[0]: i for i, m in enumerate(MATS)}
 
 
@@ -661,7 +663,182 @@ def tor_dunepass():
     return w
 
 
-KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': lambda: arkade(101), 'arkade_b': lambda: arkade(104), 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'nebelharfe': nebelharfe, 'segel_a': lambda: segel(31, ('cloth2', 'cloth', 'cloth2', 'ochre')), 'segel_b': lambda: segel(38, ('teal', 'cloth2', 'cloth', 'cloth2')), 'klammrad': klammrad, 'relief_sturm': relief_sturm, 'klammarm': klammarm, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
+# ================================================================ Arena: die Stufenzeile (2KZC, 28.12.2026)
+# Eigener Entwurf: Haeuser aus Stampflehm in sichtbaren Lagen, auf hohem Steinsockel, zur Strasse mit schraegen Strebepfeilern und Laeden hinter
+# Lattenwerk, jede Etage springt zurueck und traegt eine Terrasse. Tonnendaecher aus Kupfer, schraege Windhauben, Gestelle, die Wasser aus der Luft
+# holen. Rundum gebaut und geschlossen, 21 m tief. Strasse bei x < 0, die Zeile laeuft in z, y = 0 ist die Kante der Piste, der Sockel reicht 9 m tiefer.
+def lagen(w, x0, x1, z0, z1, y0, y1, lean=.0, step=.62, tone=None):
+    """Baukoerper aus Stampflehm: jede Lage ein eigener Ring mit weicher Kante, kein Ton zweimal gleich hoch."""
+    y, cx, cz, rx, rz = y0, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
+    while y < y1 - .08:
+        h = min(y1 - y, step * w.r.uniform(.72, 1.28)); h = y1 - y if y1 - y - h < .3 else h; q = 1 - lean * (y - y0) / max(.1, y1 - y0); b = w.r.uniform(.0, .045)
+        ring = lambda e, yy: [(cx + px, yy, cz + pz) for px, pz in ngon(rx * q + e, rz * q + e, 48, 26)]
+        w.loft([ring(b - .03, y), ring(b, y + .035), ring(b + .012, y + h * .5), ring(b, y + h - .035), ring(b - .03, y + h)], tone or w.r.choice(('lehm', 'lehm', 'lehm3', 'lehm2', 'lehm', 'lehm3')), 0, 0); y += h
+
+
+def oeffnung(w, breit, hoch, art, licht=None):
+    """Fenster oder Tuer in einer Wand mit Blick nach -x, Mitte bei (0, 0, 0): Laibung, Sturz, Laden aus Latten oder Blatt."""
+    R = w.r; w.box(.5, hoch + .5, breit + .5, .12, 0, 0, 'kalk', .1); w.box(.4, hoch, breit, -.06, 0, 0, licht or ('warm' if R.random() < .4 else 'soot'), .02); w.box(.6, .3, breit + .9, -.1, hoch / 2 + .3, 0, 'bohle', .06)
+    if art == 'latten':
+        n = max(3, int(hoch / .2))
+        for i in range(n): w.box(.05, .15, breit - .1, -.27, -hoch / 2 + (i + .5) * hoch / n, 0, 'bohle', .015, rz=.62)
+        for e in (-1, 0, 1): w.box(.09, hoch, .1, -.3, 0, e * (breit / 2 - .05), 'bohle', .02)
+    elif art == 'kreuz':
+        for e in (-.25, .25): w.box(.1, hoch, .08, -.24, 0, e * breit, 'bohle', .02)
+        w.box(.1, .08, breit, -.24, hoch * .12, 0, 'bohle', .02)
+    elif art == 'laden':
+        for e in (-1, 1):
+            w.at(-.2, 0, e * (breit / 2 + .06), 0, -e * R.uniform(.5, 1.5)); w.box(.09, hoch, breit * .48, 0, 0, e * breit * .24, R.choice(('patina', 'red', 'ochre', 'bohle')), .03); w.box(.05, .1, breit * .44, -.07, hoch * .28, e * breit * .24, 'iron', .02); w.box(.05, .1, breit * .44, -.07, -hoch * .28, e * breit * .24, 'iron', .02); w.pop()
+    elif art == 'tuer':
+        t = R.choice(('patina', 'red', 'ochre', 'bohle')); w.box(.16, hoch - .1, breit - .16, -.2, -.05, 0, t, .05)
+        for i in range(4): w.box(.06, .12, breit - .4, -.3, -hoch / 2 + .5 + i * (hoch - .9) / 3, 0, 'iron', .03)
+        for e in (-1, 1): w.box(.07, hoch - .3, .1, -.3, -.05, e * (breit / 2 - .24), 'iron', .02)
+        w.box(.08, .5, .16, -.32, 0, breit * .28, 'brass', .03); w.box(.06, .16, breit * .5, -.3, hoch * .33, 0, 'warm', .02)
+
+
+def tonne(w, x0, x1, z0, z1, y, h, m='kupfer'):
+    """Tonnendach mit Stehfalzen, laeuft in z."""
+    cx, rx = (x0 + x1) / 2, (x1 - x0) / 2 + .35; bow = lambda z, e: [(cx + (rx + e) * math.cos(t), y + (h + e) * math.sin(t), z) for t in (PI - i / 18 * PI for i in range(19))]; n = max(4, round((z1 - z0) / 1.05))
+    w.loft([bow(z0 - .4 + (z1 - z0 + .8) * i / (n * 2), 0) + [(x1 + .3, y - .28, z0 - .4 + (z1 - z0 + .8) * i / (n * 2)), (x0 - .3, y - .28, z0 - .4 + (z1 - z0 + .8) * i / (n * 2))] for i in range(n * 2 + 1)], m, 0, .02)
+    for i in range(n + 1): w.tube(bow(z0 - .4 + (z1 - z0 + .8) * i / n, .05), .07, m, 6)
+    for e in (x0 - .3, x1 + .3): w.beam((e, y - .15, z0 - .5), (e, y - .15, z1 + .5), .26, .3, 'bohle')
+    w.box(1.1, .6, (z1 - z0) * .6, cx, y + h + .22, (z0 + z1) / 2, 'patina', .1)
+    for i in range(int((z1 - z0) * .6 / .7)): w.box(1.3, .08, .1, cx, y + h + .3, z0 + (z1 - z0) * .2 + .35 + i * .7, 'iron', .02)
+    for e in (z0 - .1, z1 + .1): w.lathe([(0, -.1), (.55, -.1), (.62, 0), (.55, .1), (0, .1)], 'steel', 16).matrix_world = w.m[-1] @ Matrix.Translation((cx, y + h * .5, e)) @ Euler((PI / 2, 0, 0)).to_matrix().to_4x4()
+
+
+def windhaube(w, x, z, y, h, ry=0):
+    """Schacht mit schraegem Maul: faengt den Wind und drueckt ihn ins Haus."""
+    lagen(w, x - 1.25, x + 1.25, z - 1.1, z + 1.1, y - .6, y + h, .06, .8); w.at(x, y + h, z, 0, ry); prof = [(-1.5, -.1), (1.45, -.1), (1.6, 1.0), (.9, 2.5), (-1.7, 3.3), (-1.75, 3.0), (-1.45, 2.8)]
+    w.loft([[(px, py, e) for px, py in prof] for e in (-1.25, -1.12, 1.12, 1.25)], 'kupfer', 0, .05); w.box(.3, 2.3, 2, -1.45, 1.45, 0, 'soot', .02)
+    for i in range(7): w.box(.5, .06, 2.1, -1.62, .5 + i * .34, 0, 'patina', .02, rz=.55)
+    for e in (-1, 1): w.beam((-1.6, .1, e * 1.16), (-1.72, 3.1, e * 1.16), .12, .12, 'iron', .02)
+    w.pop()
+
+
+def wasserfalle(w, x, y, z, ry=0, n=9):
+    """Gestell mit schraegen Blechen und Rinne: daran schlaegt sich nachts das Wasser nieder."""
+    w.at(x, y, z, 0, ry); [w.beam((e * 1.7, 0, d), (e * 1.7, 2.9, d * .5), .12, .12, 'iron', .02) for e in (-1, 1) for d in (-.9, .9)]
+    for i in range(n): w.box(3.3, .04, .42, 0, .55 + i * .26, .1 - i * .05, 'steel' if i % 3 else 'patina', .01, rx=.7)
+    w.tube([(-1.9, .32, -.35), (1.9, .24, -.35)], .11, 'brass', 7); w.tube([(1.9, .24, -.35), (2.1, .1, -.35), (2.1, -.6, -.35)], .07, 'brass', 6); w.pop()
+
+
+def treppe(w, x, y0, y1, z0, z1, breit=1.6):
+    """Freie Treppe an einer Wand, in z ansteigend, mit Gelaender."""
+    n = max(4, round((y1 - y0) / .27)); dz = (z1 - z0) / n
+    for i in range(n): yy = y0 + (y1 - y0) * (i + 1) / n; w.box(breit, .22, abs(dz) + .08, x, yy - .11, z0 + dz * (i + .5), 'stone', .03); w.box(breit * .8, yy - y0 + .1, abs(dz) + .02, x, (y0 + yy) / 2 - .16, z0 + dz * (i + .5), 'lehm2', 0)
+    for i in range(0, n, 4): w.beam((x - breit / 2 + .06, y0 + (y1 - y0) * (i + 1) / n, z0 + dz * (i + .5)), (x - breit / 2 + .06, y0 + (y1 - y0) * (i + 1) / n + 1.05, z0 + dz * (i + .5)), .07, .07, 'iron', .01)
+    w.tube([(x - breit / 2 + .06, y0 + (y1 - y0) / n + 1.05, z0 + dz * .5), (x - breit / 2 + .06, y1 + 1.05, z1 - dz * .5)], .045, 'iron', 5)
+
+
+def tuch(w, x0, y0, x1, y1, z0, z1, m, sag=.35):
+    """Sonnentuch zwischen Hauswand (x1, y1) und Stangen (x0, y0), haengt durch und ist am Rand gebogt."""
+    n, k = 9, 7; top = [[(x0 + (x1 - x0) * i / (k - 1), y0 + (y1 - y0) * i / (k - 1) - sag * math.sin(PI * i / (k - 1)) * (.55 + .45 * math.cos((j / (n - 1) - .5) * 5)), z0 + (z1 - z0) * j / (n - 1)) for i in range(k)] for j in range(n)]
+    w.loft([r + [(p[0], p[1] - .05, p[2]) for p in reversed(r)] for r in top], m, 0, 0)
+    for z in (z0 + .1, z1 - .1): w.tube([(x0, -.2 + .9, z), (x0, y0 + .15, z)], .06, 'bohle', 6)
+
+
+def laden(w, z, art):
+    """Ein Feld der Strassenseite, 7 m breit: Laden, Werkstatt oder Lager hinter den Pfeilern."""
+    R = w.r; X = 3.2
+    if art == 0:
+        w.at(X, 2.75, z - 1.9); oeffnung(w, 1.7, 3.2, 'tuer', 'soot'); w.pop(); w.at(X, 3, z + 1.25); oeffnung(w, 3, 2.2, 'latten'); w.pop(); w.box(1, .9, 3.4, X - .8, 1.35, z + 1.25, 'bohle', .06); w.box(1.2, .1, 3.7, X - .8, 1.85, z + 1.25, 'lehm3', .03); w.junk(X - 1.2, X - .5, z - .2, z + 2.6, 1.9, 9, ('kupfer', 'patina', 'red', 'ochre', 'brass', 'kalk'), .55)
+    elif art == 1:
+        w.box(.5, 4.2, 5.4, X + .05, 3, z, 'iron', .08)
+        for i in range(11): w.box(.2, .33, 5, X - .22, 1.12 + i * .36, z, 'steel' if i % 4 else 'patina', .06)
+        w.box(.5, .5, 5.6, X - .3, 5.2, z, 'iron', .1); w.tube([(X - .5, 5.2, z - 2.9), (X - .5, 5.2, z + 2.9)], .2, 'steel', 9); w.box(.1, .7, .5, X - .35, 2.6, z + 2.95, 'ochre', .04); [w.lathe([(.05, 0), (.42, .02), (.44, .18), (.4, .55), (.4, .62), (.44, .98), (.42, 1.14), (.05, 1.15)], m, 16).__setattr__('matrix_world', w.m[-1] @ Matrix.Translation((X - 1.1 - .3 * q, .95, z - 2.2 + q * .95))) for q, m in enumerate(R.sample(('patina', 'red', 'ochre', 'steel', 'rust'), 3))]
+    else:
+        w.box(.5, 4.4, 6, X + .1, 3.1, z, 'lehm2', .06)
+        for i in range(4): w.box(.95, .09, 5.6, X - .5, 1.5 + i * .98, z, 'bohle', .03); w.junk(X - .85, X - .2, z - 2.6, z + 2.6, 1.55 + i * .98, 9, ('kupfer', 'patina', 'red', 'ochre', 'kalk', 'steel', 'rust'), .6)
+        for e in (-2.8, -.95, .95, 2.8): w.box(1, 4.3, .12, X - .5, 3.1, z + e, 'bohle', .03)
+    w.lathe([(0, .42), (.2, .34), (.24, .05), (.16, -.12), (0, -.14)], 'warm', 12).matrix_world = w.m[-1] @ Matrix.Translation((1.2, 5.2, z)); w.beam((1.2, 5.6, z), (1.2, 6.4, z), .05, .05, 'iron', 0)
+
+
+def sockel(w, L, tief=21):
+    for k in range(5): w.box(tief + .5 - k * .22, 2.1, L + (.0 if k else .1), .55 + tief / 2, -8.1 + k * 2.0, L / 2, 'stone' if k % 2 else 'lehm2', .14)
+    w.box(tief - .2, .98, L - .02, .75 + tief / 2, .52, L / 2, 'stone', .1)
+    for z in [1.6 + i * 2.05 for i in range(int((L - 1) / 2.05))]: w.box(.4, .5, 1.75, .5, w.r.uniform(-.2, .3), z, 'stone', .1)
+
+
+def stufenhaus(w, z0, L, etagen, dach, laeden):
+    """Ein Haus der Zeile von z0 bis z0 + L."""
+    R = w.r; w.at(0, 0, z0); n = max(1, round(L / 8)); f = L / n; lagen(w, 3.3, 20.6, .25, L - .25, .9, 6.3)
+    for i in range(n + 1):
+        z = min(L - .85, max(.85, i * f)); w.box(3.1, 1.1, 1.9, 1.95, 1.3, z, 'stone', .12, top=.94); w.box(2.7, 4.9, 1.55, 2.05, 3.9, z, 'kalk', .16, top=.7); w.box(2.3, .42, 1.7, 2.1, 6.2, z, 'bohle', .06)
+    for i in range(n): laden(w, (i + .5) * f, laeden[i % len(laeden)]); (R.random() < .8) and tuch(w, .15, 4.5, 3.0, 5.7, (i + .5) * f - 2.7, (i + .5) * f + 2.7, R.choice(('cloth', 'cloth2', 'teal', 'cloth')))
+    w.beam((1.1, 6.62, .1), (1.1, 6.62, L - .1), .5, .5, 'bohle'); w.beam((2.6, 6.62, .1), (2.6, 6.62, L - .1), .4, .5, 'bohle'); [w.beam((.35, 6.98, z), (3.2, 6.98, z), .22, .24, 'bohle', .04) for z in [.5 + i * 1.18 for i in range(int((L - .6) / 1.18) + 1)]]
+    w.box(20.2, .42, L - .1, 10.6, 7.28, L / 2, 'stone', .08)
+    # erste Terrasse: Bruestung mit Wasserspeiern, Teppiche, Laube
+    for i in range(n): w.box(.5, 1.15, f - 1.0, .85, 8.0, (i + .5) * f, 'lehm3', .14); w.box(.72, .2, f - .8, .85, 8.62, (i + .5) * f, 'kalk', .06); w.box(1.3, .2, .3, .2, 7.5, (i + .2) * f, 'stone', .05)
+    for i in range(n): (R.random() < .7) and w.box(.07, 1.5, R.uniform(1, 1.9), .52, 7.98, (i + R.uniform(.3, .7)) * f, R.choice(('cloth', 'teal', 'cloth2', 'red')), .02)
+    a, b = .8 + R.uniform(0, .5), L - .8 - R.uniform(0, .5); lagen(w, 6.3, 19.6, a, b, 7.45, 11.9); m = int((b - a) / 2.7)
+    for i in range(m): w.at(6.25, 9.5 if i % 3 else 9.1, a + (i + .5) * (b - a) / m); oeffnung(w, 1.25, 2.0 if i % 3 else 2.9, ('latten', 'laden', 'tuer', 'latten', 'kreuz')[(i * 2 + etagen) % 5] if i % 3 else 'tuer'); w.pop()
+    zl = R.uniform(1.2, L - 7.4); [w.beam((2.4, 7.4, zl + e), (2.4, 10.3, zl + e), .18, .18, 'bohle', .03) for e in (0, 2.9, 5.8)]; w.beam((2.4, 10.4, zl - .3), (2.4, 10.4, zl + 6.1), .2, .24, 'bohle'); [w.beam((2.1, 10.6, zl + q * .42), (6.4, 10.9, zl + q * .42), .09, .13, 'bohle', .02) for q in range(15)]; w.box(1.3, .5, 2.4, 4, 7.75, zl + 2.9, 'bohle', .08); w.box(1.1, .18, 2.2, 4, 8.08, zl + 2.9, 'cloth2', .06)
+    y = 11.9; w.box(13.7, .34, b - a + .5, 12.9, y + .1, (a + b) / 2, 'stone', .08)
+    if etagen > 2:
+        [w.box(.4, .8, (b - a) * .46, 6.5, y + .6, a + (b - a) * q, 'lehm3', .1) for q in (.25, .75)]; c, d = (a + 1.2, a + (b - a) * .62) if R.random() < .5 else (a + (b - a) * .36, b - 1.2); lagen(w, 9.4, 18.6, c, d, y + .2, y + 4.4); k = max(2, int((d - c) / 2.9))
+        for i in range(k): w.at(9.35, y + 2.2, c + (i + .5) * (d - c) / k); oeffnung(w, 1.2, 1.9, ('latten', 'kreuz', 'laden')[i % 3]); w.pop()
+        for q in (-1, 1): z = a + 1.6 if c > a + 2 else b - 1.6; wasserfalle(w, 12 + q * 2.6, y + .3, z + (1.8 if c > a + 2 else -1.8), PI / 2 * R.choice((-1, 1)))
+        a, b, y = c, d, y + 4.4; w.box(9.7, .3, b - a + .5, 14, y + .1, (a + b) / 2, 'stone', .06); X0, X1 = 9.6, 18.4
+    else: X0, X1 = 7.4, 18.6
+    if dach == 'tonne': h = (X1 - X0) * .3; w.box(X1 - X0, 1.2, b - a - .3, (X0 + X1) / 2, y + .7, (a + b) / 2, 'kalk', .08); tonne(w, X0, X1, a + .2, b - .2, y + 1.3, h, R.choice(('kupfer', 'patina')))
+    else:
+        for z, r in ((a + .3, 0), (b - .3, 0)): w.box(X1 - X0, .9, .45, (X0 + X1) / 2, y + .6, z, 'lehm3', .1)
+        w.box(.45, .9, b - a, X0 + .1, y + .6, (a + b) / 2, 'lehm3', .1); w.junk(X0 + 1, X1 - 1, a + 1, b - 1, y + .25, 9, ('steel', 'patina', 'ochre', 'hull2', 'kupfer'), 1.5); wasserfalle(w, (X0 + X1) / 2, y + .25, b - 2.6, .3)
+    windhaube(w, 17.2, R.uniform(a + 2, b - 2), y - 1 if dach == 'tonne' else y, R.uniform(3.6, 5.4), R.choice((0, PI / 2, -PI / 2)))
+    # Rueckseite: Fenster, Rohre, Treppe zur Terrasse
+    for i in range(n * 2): w.at(20.65, R.uniform(3, 4), (i + .5) * L / (n * 2), 0, PI); oeffnung(w, 1.1, 1.6, R.choice(('latten', 'kreuz', 'laden'))); w.pop()
+    for i in range(n): w.at(19.65, 9.6, (i + .5) * f, 0, PI); oeffnung(w, 1.2, 1.9, 'latten'); w.pop(); z = (i + .12) * f; w.tube([(20.85, .9, z), (20.85, 6.7, z), (20.2, 7.7, z), (19.85, 7.9, z), (19.85, 11.4, z)], .13, R.choice(('brass', 'kupfer', 'steel')), 7)
+    t = R.uniform(2.2, 4.2); w.tube([(3.6, y + 1, L * .5), (3.6, y + 1 + t, L * .5)] if etagen < 0 else [(X1 - .8, y + 1, a + 1), (X1 - .8, y + 6 + t, a + 1)], [.09, .04], 'iron', 6); [w.beam((X1 - 1.7 + q * .2, y + 4.4 + t + q * .5, a + 1), (X1 + .1 - q * .2, y + 4.4 + t + q * .5, a + 1), .05, .05, 'steel', 0) for q in range(3)]; w.pop()
+
+
+def zeile_a(): w = Work(211); sockel(w, 24); stufenhaus(w, 0, 15.6, 3, 'tonne', (0, 1)); stufenhaus(w, 15.7, 8.3, 2, 'flach', (2,)); return w
+def zeile_b(): w = Work(223); sockel(w, 24); stufenhaus(w, 0, 8.2, 2, 'tonne', (1,)); stufenhaus(w, 8.3, 15.7, 3, 'flach', (2, 0)); return w
+
+
+def zeile_c():
+    """Mit Gasse: zwischen zwei Haeusern steigt eine Treppe zur zweiten Reihe, darueber ein Brueckenzimmer."""
+    w = Work(237); R = w.r; sockel(w, 24); stufenhaus(w, 0, 8.9, 3, 'flach', (0,)); stufenhaus(w, 15.1, 8.9, 2, 'tonne', (1,))
+    for i in range(24): x = 1.4 + i * .78; w.box(.9, .32, 6, x, .95 + i * .262, 12, 'stone', .05); w.box(.8, .3 + i * .262, 5.9, x, .8 + i * .131, 12, 'lehm2', 0)
+    lagen(w, 7.2, 13.4, 8.4, 15.6, 9.4, 13.2); w.box(6.8, .5, 7.4, 10.3, 9.2, 12, 'bohle', .08); [w.beam((7 + q * 1.3, 8.95, 8.6), (7 + q * 1.3, 8.95, 15.4), .26, .34, 'bohle') for q in range(6)]; w.at(7.15, 11.3, 12); oeffnung(w, 3.2, 1.9, 'latten', 'warm'); w.pop(); tonne(w, 7.4, 13.2, 8.6, 15.4, 13.3, 1.7, 'patina')
+    for q in range(4): w.rope((2.5 + q * 4.2, 7.6 + .4 * q, 8.6), (3 + q * 4.2, 7.9 + .4 * q, 15.4), .5, .035); [w.box(.05, R.uniform(.7, 1.3), R.uniform(.5, .9), 2.8 + q * 4.2, 6.9 + .4 * q, 9.6 + 1.5 * k, R.choice(('cloth', 'cloth2', 'teal', 'red', 'kalk')), .01) for k in range(4) if R.random() < .75]
+    [w.lathe([(0, .4), (.2, .32), (.22, .04), (0, -.12)], 'warm', 10).__setattr__('matrix_world', Matrix.Translation((x, y, z))) for x, y, z in ((2, 5.4, 9.4), (6.5, 6.6, 14.6), (15, 8.6, 9.5))]; return w
+
+
+def kopf():
+    """Kopfende einer Zeile, 10 m: der Sockel laeuft in Stufen aus, darauf die Zisterne mit ihrem Rad."""
+    w = Work(251); R = w.r; lagen(w, .7, 21, 0, 4.2, -9, 5.2, .02); lagen(w, 2, 19.5, 3.6, 7.4, -9, 2.9, .04); lagen(w, 4, 17.6, 6.8, 9.8, -9, .9, .08); w.box(20.6, .3, 4.4, 10.8, 5.3, 2.1, 'stone', .08); w.box(17.8, .28, 3.9, 10.7, 3, 5.5, 'stone', .08); treppe(w, 1.7, .2, 5.3, 9.6, 1.2, 1.7)
+    cx, cz, r = 11, 2.2, 3.1; w.lathe([(r * .98, 5.4), (r, 5.6)] + [(r + (.05 if i % 2 else 0), 5.8 + i * .5) for i in range(15)] + [(r * .97, 13), (r * .6, 14.1), (r * .22, 14.5), (r * .2, 15.1), (0, 15.2)], 'lehm3', 40)
+    for h in (6.6, 8.4, 10.2, 12): w.lathe([(r + .02, h), (r + .16, h + .04), (r + .16, h + .3), (r + .02, h + .34)], 'kupfer', 40)
+    w.tube([(cx - r - .35, .5, cz), (cx - r - .35, 12.6, cz), (cx - r * .4, 13.9, cz)], .2, 'brass', 9)
+    for o in w.objs[-6:]: o.matrix_world = Matrix.Translation((cx, 0, cz)) @ o.matrix_world if o is not w.objs[-1] else o.matrix_world
+    w.at(5.4, 7.7, 1.4, 0, .5); w.lathe([(1.7, -.12), (1.85, -.08), (1.85, .08), (1.7, .12), (1.62, 0), (1.7, -.12)], 'iron', 28).matrix_world = w.m[-1] @ Euler((PI / 2, 0, 0)).to_matrix().to_4x4(); [w.beam((0, 0, 0), (1.7 * math.cos(q / 8 * 2 * PI), 1.7 * math.sin(q / 8 * 2 * PI), 0), .1, .1, 'steel', .01) for q in range(8)]; w.beam((0, 0, -.4), (0, 0, 1.4), .3, .3, 'iron'); w.box(.6, 2.6, .6, 0, -1.2, 1.1, 'iron', .06); w.pop()
+    for q in range(5): w.box(.5, .9, .5, 2 + q * 3.9, 5.8, 4.05, 'lehm3', .08)
+    w.beam((1.6, 6.3, 4.05), (18.4, 6.3, 4.05), .28, .24, 'kalk'); wasserfalle(w, 16.5, 5.45, 2.1, .2); w.junk(5, 16, 4.4, 7, 3.15, 9, ('patina', 'ochre', 'steel', 'kupfer', 'red'), 1.2); return w
+
+
+def hof(seed):
+    """Haus der zweiten Reihe, rund 32 x 26 m: drei Stufen um einen Hof, eigene Daecher, von allen Seiten fertig. Ersetzt den alten Stadtblock."""
+    w = Work(seed); R = w.r
+    for k in range(4): w.box(33 - k * .5, 2.2, 27 - k * .5, 0, -6.4 + k * 2.1, 0, 'stone' if k % 2 else 'lehm2', .16)
+    lagen(w, -15.5, 15.5, -12.5, 12.5, .8, 6.6); w.box(31.8, .4, 25.8, 0, 6.8, 0, 'stone', .08); s = R.choice((-1, 1)); lagen(w, -13.8, 3.5, -11 if s > 0 else -3.2, 3.2 if s > 0 else 11, 7, 11.8); lagen(w, 4.4, 14, -10.6, 10.6, 7, 10.6); lagen(w, -11.6, -2.4, -9.4 * s - 3.2 if s > 0 else 1.2, 1.2 if s < 0 and False else (-9.4 * s + 9.6 if s > 0 else 9.4), 12, 15.8)
+    for X, Z, dx, dz, W in ((-15.55, 0, 0, 1, 25), (15.55, 0, 0, 1, 25), (0, -12.55, 1, 0, 31), (0, 12.55, 1, 0, 31)):
+        n = int(W / 3.6); ry = 0 if X < 0 else PI if X > 0 else (-PI / 2 if Z < 0 else PI / 2)
+        for i in range(n):
+            t = (i + .5) / n * W - W / 2; tief = i == n // 2; w.at(X + dx * t, 2.6 if tief else 3.6 + .5 * (i % 2), Z + dz * t, 0, ry); oeffnung(w, 1.8 if tief else 1.2, 3.3 if tief else 1.9, 'tuer' if tief else ('latten', 'laden', 'kreuz', 'latten')[(i + seed) % 4]); w.pop()
+        for i in range(n // 2 + 1): t = i / (n // 2) * (W - 2) - W / 2 + 1; w.box(2.2 if dz else 1.3, 6, 1.3 if dz else 2.2, X * 1.03 + dx * t, 3.4, Z * 1.035 + dz * t, 'kalk', .14, top=.66)
+    for X, Z, dx, dz, W, y in ((-13.85, (-3.9 if s > 0 else 3.9), 0, 1, 13, 9.3), (14.05, 0, 0, 1, 20, 9), (4.35, 0, 0, 1, 9, 9), (-5, (-11.05 if s > 0 else 11.05), 1, 0, 16, 9.3)):
+        n = int(W / 3.1); ry = 0 if dz and (X < 0 or X == 4.35) else PI if dz else (-PI / 2 if Z < 0 else PI / 2)
+        for i in range(n): t = (i + .5) / n * W - W / 2; w.at(X + dx * t, y, Z + dz * t, 0, ry); oeffnung(w, 1.25, 1.95, ('latten', 'laden', 'kreuz')[(i + seed) % 3]); w.pop()
+    for (x0, z0, x1, z1) in ((-15.2, -12.2, 15.2, -12.2), (-15.2, 12.2, 15.2, 12.2), (-15.2, -12.2, -15.2, 12.2), (15.2, -12.2, 15.2, 12.2)):
+        L = math.hypot(x1 - x0, z1 - z0); n = int(L / 5)
+        for i in range(n): a, b = (i + .08) / n, (i + .92) / n; w.beam((x0 + (x1 - x0) * a, 7.5, z0 + (z1 - z0) * a), (x0 + (x1 - x0) * b, 7.5, z0 + (z1 - z0) * b), .45, 1.0, 'lehm3', .1)
+    tonne(w, 4.8, 13.6, -10.2, 10.2, 11.2, 2.9, 'kupfer' if seed % 2 else 'patina'); w.box(8.6, .8, 20.6, 9.2, 10.9, 0, 'kalk', .06); zc = -8 if s > 0 else 5.4; tonne(w, -11.3, -2.7, zc - 3.6 if s > 0 else 1.6, zc + 3.6 if s > 0 else 9, 16, 2.4, 'patina' if seed % 2 else 'kupfer')
+    windhaube(w, 1.4, -5 * s, 11.6, 5, 0); windhaube(w, -12.2, 1.2 * s, 11.8, 4, PI / 2); [wasserfalle(w, -9 + q * 4.6, 7.05, 8.2 * s, .1 * q) for q in range(3)]; treppe(w, 2.6, 7, 11.8, 9.8 * s, 2.6 * s, 1.7); w.junk(-12, 2, 5 * s if s > 0 else -10, 10 if s > 0 else -5, 7.05, 14, ('patina', 'ochre', 'steel', 'kupfer', 'red', 'bohle'), 1.6); tuch(w, -14.4, 9.4, -8, 10.4, 4.4 * s if s > 0 else -11, 11 if s > 0 else -4.4, R.choice(('cloth', 'teal')), .5)
+    w.tube([(12.6, 13, -8.6), (12.6, 23, -8.6)], [.14, .05], 'iron', 7); [w.beam((11.6 + q * .2, 18.5 + q * 1.2, -8.6), (13.6 - q * .2, 18.5 + q * 1.2, -8.6), .07, .07, 'steel', 0) for q in range(4)]; w.lathe([(0, 0), (.22, .2), (0, .5)], 'alarm', 8).matrix_world = Matrix.Translation((12.6, 23, -8.6)); return w
+
+
+KIT = {'block_a': lambda: hof(90), 'block_b': lambda: hof(97), 'zeile_a': zeile_a, 'zeile_b': zeile_b, 'zeile_c': zeile_c, 'kopf': kopf, 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'nebelharfe': nebelharfe, 'segel_a': lambda: segel(31, ('cloth2', 'cloth', 'cloth2', 'ochre')), 'segel_b': lambda: segel(38, ('teal', 'cloth2', 'cloth', 'cloth2')), 'klammrad': klammrad, 'relief_sturm': relief_sturm, 'klammarm': klammarm, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
 
 
 def finish(name, w):

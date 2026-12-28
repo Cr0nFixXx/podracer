@@ -11,6 +11,7 @@ import type { ThemeDef } from './data';
 import type { PodState } from './physics';
 import { asteroidGeometry } from './decorGeo';
 import { macroTexture } from './textures';
+import { desertGate, desertLeaf, gateStyle } from './desertGate';
 import { boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -179,7 +180,8 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
       // (local +x is the left side of the road, world -rx)
       const edge = (sd: number) => s.hw * sd * s.bank;
-      put(root, buildGate({ theme: id, span, bays: [1, 2].map(k => sp.hw - k * w3), ground: [footDrop(s, -1, span + 2.5, heightAt, isPrison), footDrop(s, 1, span + 2.5, heightAt, isPrison)], deck: isPrison || isOcean ? [edge(1), edge(-1)] : undefined, low: H_HEADER - 1, top: H_TOP + 0.2, dice: dice(910 + sp.idx), q: fineness }));
+      const own = gateStyle(td), solid = (g: THREE.BufferGeometry, to: THREE.Object3D) => { disp.push(g); const q = mesh(g, skins.solid, true); q.receiveShadow = true; to.add(q); }; // (2KZB: the desert has gates of its own)
+      if (own) solid(desertGate(own, { span, bays: [1, 2].map(k => sp.hw - k * w3), ground: [footDrop(s, -1, span + 2.5, heightAt, isPrison), footDrop(s, 1, span + 2.5, heightAt, isPrison)], low: H_HEADER - 1, top: H_TOP + 0.2, seed: sp.idx % 97, geometry }), root); else put(root, buildGate({ theme: id, span, bays: [1, 2].map(k => sp.hw - k * w3), ground: [footDrop(s, -1, span + 2.5, heightAt, isPrison), footDrop(s, 1, span + 2.5, heightAt, isPrison)], deck: isPrison || isOcean ? [edge(1), edge(-1)] : undefined, low: H_HEADER - 1, top: H_TOP + 0.2, dice: dice(910 + sp.idx), q: fineness }));
       const frameD: THREE.BufferGeometry[] = [];
 
       // 3. Road-conforming recessed floor docking sill (sheared to exact road bank, tucked -1.2 m deep → zero floating!)
@@ -206,7 +208,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const pw = w3 - 0.75;
         const dGrp = new THREE.Group(); dGrp.position.set(lx, baseY + LIFT, 0); root.add(dGrp);
 
-        put(dGrp, buildLeaf({ theme: id, w: pw, h: DOOR_H + 0.3, dice: dice(920 + sp.idx + k), q: fineness }));
+        if (own) solid(desertLeaf(own, { w: pw, h: DOOR_H + 0.3, seed: (sp.idx + k * 11) % 89, geometry }), dGrp); else put(dGrp, buildLeaf({ theme: id, w: pw, h: DOOR_H + 0.3, dice: dice(920 + sp.idx + k), q: fineness }));
 
         // Status light material (shared by overhead bay indicator bar & blast-door plasma lock seam)
         const lm = new THREE.MeshBasicMaterial({ color: OPEN.clone() });
@@ -214,7 +216,8 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         disp.push(lm, fm);
 
         // Luminous plasma seal along bottom lip + center telemetry bar on both sides of the blast door
-        const doorGlow = merged([
+        const row = (n: number, w: number, y: number, z: number, r: number, x = 0) => Array.from({ length: n }, (_, i) => new THREE.SphereGeometry(r, 12, 8).scale(1, 1, 0.55).translate(x - w / 2 + (i + 0.5) * w / n, y, z));
+        const doorGlow = merged(own ? [1, -1].flatMap(z => [...row(Math.round(pw / 1.6), pw * 0.9, 1.22, z * 0.7, 0.13), ...row(3, 2.6, DOOR_H * 0.9, z * 0.72, 0.2)]) : [
           new THREE.BoxGeometry(pw * 0.94, 0.24, 1.56).translate(0, 0.14, 0),
           new THREE.BoxGeometry(pw * 0.62, 0.34, 1.54).translate(0, DOOR_H * 0.52, 0),
         ]);
@@ -225,7 +228,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const fMesh = new THREE.Mesh(fg, fm); fMesh.position.set(lx, baseY + (H_HEADER - 1.2) * 0.5, 0); root.add(fMesh);
 
         // Wide futuristic status indicator bars on both front & rear sides of overhead lock header
-        const hdrBar = merged([
+        const hdrBar = merged(own ? [1, -1].flatMap(z => row(6, pw * 0.8, H_HEADER + 1.3, z * 2.25, 0.36, lx)) : [
           new THREE.BoxGeometry(pw * 0.78, 0.68, 0.4).translate(lx, H_HEADER + 1.25, 3.05),
           new THREE.BoxGeometry(pw * 0.78, 0.68, 0.4).translate(lx, H_HEADER + 1.25, -3.05),
           new THREE.BoxGeometry(pw * 0.42, 0.32, 0.4).translate(lx, H_HEADER + 2.25, 3.05),
@@ -242,7 +245,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
           const blink = Math.sin(t * 22) > 0;
           d.lamp.color.copy(dr > 0.02 ? RED : warn ? (blink ? AMBER : OFF) : OPEN);
           d.field.color.copy(dr > 0.02 ? RED : AMBER);
-          d.field.opacity = dr > 0.02 ? 0.11 * dr : warn ? (blink ? 0.14 : 0.03) : 0;
+          d.field.opacity = own ? (dr > 0.02 ? 0.05 * dr : warn && blink ? 0.05 : 0) : dr > 0.02 ? 0.11 * dr : warn ? (blink ? 0.14 : 0.03) : 0;
           const down = dr > 0.96;
           if (down && !wasDown[k] && !frozen && rt > 0.5) {
             const lat = -sp.hw + (k + 0.5) * w3;

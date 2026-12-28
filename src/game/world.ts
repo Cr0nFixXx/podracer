@@ -16,7 +16,7 @@ import { desertBridges, hasDesertBridges } from './desertBridges';
 import { deckFloors, desertEdges, roadBrow, type Floor } from './desertDeck';
 import { sealLand } from './landSeal';
 import { loadKit } from './kits';
-import { builtUp, onTatooine, Umland } from './courses/tatooine';
+import { builtUp, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -70,6 +70,8 @@ import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
 import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
+import { townGround } from './townGround';
+import { underRock } from './underRock';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
@@ -781,6 +783,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
+  if (T === 'canyon' || theme.id === 'desert' || theme.id === 'mesa') settleLand(td, baseY, field.edgeDist); // (2KZ: now there is land to stand on, before anything else asks where the buildings are)
   { const clear = field.roadClear, own = coursePlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
@@ -1691,7 +1694,7 @@ function buildTunnel(
         const rg2 = glowB.pos.length / 3;
         for (const sd of [-1, 1]) { put(glowB, s, sd * (s.hw - 0.9), D + 0.08, 0, s.s); put(glowB, s, sd * (s.hw - 0.5), D + 0.08, 1, s.s); }
         if (pGlow >= 0) for (const a of [0, 2]) glowB.ind.push(pGlow + a, pGlow + a + 1, rg2 + a, pGlow + a + 1, rg2 + a + 1, rg2 + a); pGlow = rg2;
-      } else if (underP) { // sleek protective rock/concrete hood over bridge-underpass tunnel (stays well below bridge soffit!)
+      } else if (underP && !((theme.id === 'desert' || theme.id === 'mesa') && !holes.length)) { // (2KZA: in the desert the land closes over it, underRock.ts) sleek protective rock/concrete hood over bridge-underpass tunnel (stays well below bridge soffit!)
         const dw = Wd + 1.2, fw = dw + 10 + D * 0.4, r = berm.pos.length / 3;
         const cap = (lids ??= wallLid(td))(td.paths.indexOf(path), i, s, HOOD_SIDE), low = (lat: number, y: number) => underLid(cap, s, lat, y), yFL = low(-fw, bermFootUp(s, -fw)), yFR = low(fw, bermFootUp(s, fw));
         put(berm, s, -fw, yFL, s.s / 18, 0); for (let c = 0; c <= hood; c++) { const lat = dw * (2 * c / hood - 1); put(berm, s, lat, low(lat, D), s.s / 18, 1.2 + 1.2 * c / hood); } put(berm, s, fw, yFR, s.s / 18, 3.6);
@@ -1865,7 +1868,7 @@ export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: 
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); parts.push(...sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil })); }
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); parts.push(...underRock({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }), ...townGround({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry })); parts.push(...sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil })); }
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
   // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.
@@ -1992,9 +1995,9 @@ function scatterDecor(
       const ang = o.bank ? Math.atan2(s.rz, s.rx) + (random() < 0.5 ? 0 : Math.PI) : random() * Math.PI * 2, dist = dMin + Math.pow(random(), 1.5) * (dMax - dMin), x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw), nn = near(x, z), size = sMin + random() * (sMax - sMin);
       if (nn.d < nn.s.hw + dMin * 0.5 || !roadClear(x, z, size * foot, 2)) continue;
       const fr = Math.min(16, size * foot * 0.55); let gy = Math.min(heightAt(x, z), heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr));
-      if (!stone && family !== 'shelf' && kit.theme === 'desert') { // (2KR: a table of 175 m was seated by the ground 16 m round its middle – beside a canyon half of it hung in the air. Now the whole foot counts, and a mountain only stands where the land carries it)
+      if (!stone && (kit.theme === 'desert' || kit.theme === 'mesa')) { // (2KZ: the Dünenpass is of the theme `mesa` and was left out – 32 of its 131 tables hung in the air, one of them 129 m) (2KR: a table of 175 m was seated by the ground 16 m round its middle – beside a canyon half of it hung in the air. Now the whole foot counts, and a mountain only stands where the land carries it)
         const R = size * foot; let lo = gy, hi = gy; for (let k = 0; k < 16; k++) for (const u of [0.55, 0.98]) { const a = k * Math.PI / 8 + u, v = kit.ground(x + Math.cos(a) * R * u, z + Math.sin(a) * R * u); if (v < lo) lo = v; if (v > hi) hi = v; }
-        if (hi - lo > (family === 'table' ? Math.min(30, size * 0.24) : size * 0.45)) continue; gy = lo;
+        if (hi - lo > (family === 'table' ? Math.min(30, size * 0.24) : size * 0.45)) continue; gy = lo - (family === 'shelf' ? 0.3 : 0);
       }
       const sy = size * (o.scaleY ? o.scaleY[0] + random() * (o.scaleY[1] - o.scaleY[0]) : 0.85 + random() * 0.3), wx = size * (0.86 + random() * 0.28), tilt = o.tilt ?? 0;
       const { look, yaw } = kinds.pick(x, z, random), form = stone ? look >> 1 : look, head = stone && (look & 1) === 1, f = forms[form], y = gy + (head ? 0.22 : -(o.sink ?? 0.03)) * sy, seat = seatOn(kit, x, z, Math.max(1.5, size * 0.8), Math.min(stone ? 2.4 : family === 'table' ? 9 : 5, 0.3 + size * (stone ? 0.14 : family === 'table' ? 0.06 : 0.16)));
@@ -2003,7 +2006,7 @@ function scatterDecor(
       // what has broken off lies around the foot, small pieces far more often than big ones
       const pieces = Math.round((o.rubble ?? 0) * Math.min(1.4, det) * (0.6 + random() * 0.8)), unit = family === 'table' ? size * 0.045 : size * 0.13;
       for (let k = 0; k < pieces; k++) {
-        const a = random() * Math.PI * 2, d = size * f.foot * (0.82 + Math.pow(random(), 1.7) * 0.5), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, r = unit * (0.28 + Math.pow(random(), 2.6) * 1.1), g = heightAt(px, pz); if (!roadClear(px, pz, r * 1.3, 1)) continue;
+        const a = random() * Math.PI * 2, d = size * f.foot * (0.82 + Math.pow(random(), 1.7) * 0.5), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, r = unit * (0.28 + Math.pow(random(), 2.6) * 1.1), g = r > 0.7 ? Math.min(heightAt(px, pz), heightAt(px + r * 0.8, pz), heightAt(px - r * 0.8, pz), heightAt(px, pz + r * 0.8), heightAt(px, pz - r * 0.8)) : heightAt(px, pz); if (!roadClear(px, pz, r * 1.3, 1)) continue;
         const v = kit.variety.pick(px, pz, random); kit.spots.stone.push({ form: v.look >> 1, size: r, seat: seatOn(kit, px, pz, Math.max(1, r), 0.2 + r * 0.2), matrix: new THREE.Matrix4().compose(p.set(px, g + (v.look & 1 ? 0.2 : -0.05) * r, pz), standing(q, v.yaw, (v.look & 1) === 1, (random() - 0.5) * 0.7, (random() - 0.5) * 0.7), sc.set(r, r * (0.7 + random() * 0.5), r)) });
       }
     }
