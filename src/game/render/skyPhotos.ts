@@ -86,6 +86,8 @@ export class SkyPhotos {
   /** radiance of the ground seen from above: what metal and water mirror below the horizon */ readonly ground = uniform(new THREE.Color(0.2, 0.17, 0.13));
   /** brightest value a reflection takes from the picture; the acceptance probe lifts it to see where a reflection puts the sun itself */ readonly cap = uniform(ENV_CAP * 0.55);
   /** colour of the air at the horizon, for the haze */ readonly horizon = new THREE.Color();
+  /** 0 … 1: air in front of the far mountains on top of their own. The land fades in the haze of the game, they do not: under falling ash their dark
+   *  ridges stood over a horizon that had already gone (plan step 2NB). */ readonly thick = uniform(0);
   /** brightness of the haze against the sky, see `hazeLevel` */ private readonly level: number;
   /** rises with every visible change: the reflections are baked again */ version = 0;
   private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>, private readonly smoke?: Smoke, theme = '') {
@@ -155,12 +157,12 @@ export class SkyPhotos {
       // Real mountains (terrain.ts, `addFarLand`): ground in the light of the sun, valleys darker than ridges, and with every kilometre more air.
       const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }), snow = !!far.userData.snow, to = positionWorld.sub(cameraPosition), away = length(to), n = normalize(normalWorldGeometry), sky = attribute('aLand', 'vec2'), sun = max(dot(n, TO_SUN), 0); m.name = 'Fernland';
       const steep = smoothstep(snow ? 0.62 : 0.5, snow ? 0.8 : 0.88, n.y).oneMinus(), body = vec3(this.ground).mul(mix(float(snow ? 1.7 : 1), float(snow ? 0.55 : 0.66), steep)).mul(sun.mul(1.3).add(0.32)).mul(clamp(sky.x.mul(1.9).add(0.05), 0.35, 1.35)); // (snow does not hold on a wall)
-      m.colorNode = mix(body, this.haze(to.div(away)).mul(this.level), clamp(exp(away.mul(-1 / 7600)).oneMinus(), 0.25, 0.85)); far.material = m; this.painted.push(m);
+      m.colorNode = mix(body, this.haze(to.div(away)).mul(this.level), max(clamp(exp(away.mul(-1 / 7600)).oneMinus(), 0.25, 0.85), this.thick)); far.material = m; this.painted.push(m);
     });
     world.traverse(o => {
       const mesh = o as THREE.Mesh; if (mesh.name !== 'skyline') return; const li = mesh.userData.layer as number, m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); m.name = 'Fernkulisse';
       const fold = clamp(dot(attribute('color', 'vec3'), vec3(0.2126, 0.7152, 0.0722)).div(level), 0.4, 1.3), air = this.haze(normalize(positionWorld.sub(cameraPosition))).mul(this.level);
-      m.colorNode = mix(vec3(this.ground).mul(0.5), air, [0.62, 0.78, 0.9][li] ?? 0.9).mul(fold); mesh.material = m; this.painted.push(m);
+      m.colorNode = mix(mix(vec3(this.ground).mul(0.5), air, [0.62, 0.78, 0.9][li] ?? 0.9).mul(fold), air, this.thick); mesh.material = m; this.painted.push(m);
     });
   }
   private readonly painted: THREE.Material[] = [];

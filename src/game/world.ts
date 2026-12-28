@@ -55,11 +55,14 @@ import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
+import { ForestRuins, RUIN_ROOM, ruinSites } from './forestRuins';
+import { capsOf, GlowCaps, type Perch } from './glowCaps';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
-import { footCracks, footLamps } from './render/lavaGround';
+import { fallsAsh } from './ashRain';
+import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
@@ -97,6 +100,7 @@ export interface World {
   view: (cam: THREE.Vector3) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
   nearAudio: (pos: THREE.Vector3, out: LifeAudio, right?: THREE.Vector3) => void;
+  /** how hard the ground trembles, 0 … 1 (Magma-Inferno, plan step 2NA) */ quake: () => number;
   /** a flash of lightning, 0 … 1 (Malastare: gas catches fire) */ strike: (flash: number) => void;
   /** how loud the wind howls in the rock beside a place, 0 … 1 */ howl: (pos: { x: number; z: number }) => number;
   cascades: CascadeSpot[];
@@ -195,8 +199,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hwAvg = td.main.samples.reduce((acc, q) => acc + q.hw, 0) / td.N;
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const core = gfx.engine === 'next' && surfaceCore();
+  ASHEN.value = core && fallsAsh(td.def.id) ? 1 : 0; // (ash on road, land and rock of the Aschefall-Sprint, plan step 2NB)
   const roadOpts: SurfaceOpts = {
-    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : undefined,
+    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : undefined,
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
@@ -230,16 +235,16 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const waterDeck = sim > 0 && hasLake ? buildWaterDeck(sim, disposables) : null;
   const lavaDeck = sim > 0 && lavaSet && hasMelt ? buildLavaDeck(sim, disposables) : null;
   usedSurf.forEach((i, k) => {
-    const so = groundOptions(i, theme, { plx, layers, bump, sim, core, sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined });
+    const so = { ...groundOptions(i, theme, { plx, layers, bump, sim, core, sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined }), ashen: ASHEN.value > 0 };
     const m = surfaceMaterial(surfSets[k], so), mb = surfaceMaterial(surfSets[k], { ...so, fade: 'soft' });
     m.name = 'ground'; mb.name = 'groundBlend';
     surfMat.set(i, m); surfBlend.set(i, mb); disposables.push(m, mb);
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    core, icefall: theme.id === 'ice', oily: theme.id === 'malastare', columns: theme.id === 'lava',
+    core, icefall: theme.id === 'ice', oily: theme.id === 'malastare', mossy: theme.id === 'jungle', columns: theme.id === 'lava',
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
-    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
+    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: core && theme.id === 'jungle' ? undefined : wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
     emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
@@ -288,6 +293,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (core && td.def.id === 'malastare') { const dim = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.16, light: { color: new THREE.Color('#ffdcb4').multiplyScalar(caveGain * 0.3) } }); dim.name = 'Schwefelrock'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
   // the gas store of the Methan-Derby: rock black with oil, the blisters on it do the lighting; the pump room has lamps of its own (plan step 2MB)
   if (core && td.def.id === 'methane') { const soot = (name: string, k: number, dark: number) => { const m = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffdcb0').multiplyScalar(caveGain * k) } }); m.colorNode = m.colorNode!.mul(dark); m.name = name; return m; }; caveRock.lit.dispose(); caveRock.lit = soot('caveRock', 0.45, 0.5); caveRock.gallery = soot('Pumpenfels', 0.22, 0.42); caveRock.tired = true; disposables.push(caveRock.gallery); }
+  // the tube of Magma-Inferno and the hearth of the Aschefall-Sprint: basalt that melt has lined, what glows in it and a few lamps light it (plan steps 2NA, 2NB)
+  if (core && (td.def.id === 'magma' || td.def.id === 'ashfall')) {
+    const made = (level?: number) => tubeLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, tile: 12.5, normalScale: 1.9, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffe3cb').multiplyScalar(caveGain * 0.4), level } }), level === undefined);
+    caveRock.lit.dispose(); caveRock.lit = made(); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = made(0.8); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
+  }
+  // the built tunnels of the Aschefall-Sprint carry the cold main of the works: rimed rock in a cold light (plan step 2NB)
+  if (core && td.def.id === 'ashfall') { const cold = rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.7, envMapIntensity: 0.22, light: { color: new THREE.Color('#b9d6ff').multiplyScalar(caveGain * 0.62) } })); cold.name = 'Kühlstollen'; caveRock.built = cold; disposables.push(cold); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -320,7 +332,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
   const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
   const groundLook: Parameters<typeof terrainMaterial>[0] = {
-    oily: core && theme.id === 'malastare', land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -790,9 +802,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
-  addObstacles(td, group, stoneMat, disposables);
+  addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  addBorderRocks(td, gfx, field.edgeDist, kit);
+  const perches = addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -812,7 +824,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
@@ -886,7 +898,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let ambienceLight = 1; if (works) { group.add(works.group); disposables.push(works); group.userData.works = works; }
   // plan step 2N: works that run by themselves, few and large
   const foundry = gfx.engine === 'next' && theme.id === 'lava' ? new FoundryLand(foundrySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9203 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9203) : null;
-  if (foundry) { group.add(foundry.group); disposables.push(foundry); group.userData.foundry = foundry; }
+  if (foundry) { group.add(foundry.group); disposables.push(foundry); group.userData.foundry = foundry; foundry.shine(cascades.filter(c => c.lava).map((c, i) => ({ x: c.x, y: c.y + 7, z: c.z, r: 26, seed: (i * 0.41) % 1 }))); }
+  // plan step 2O: what a forgotten people left in the forest, and the fungi that light its nights
+  const forest = gfx.engine === 'next' && theme.id === 'jungle' ? { ruins: new ForestRuins(ruinSites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9307 + td.N), builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9307), caps: new GlowCaps(capsOf(td, plantGround, 9411 + td.N, gfx.detail > 0.9 ? 1 : 0.6, perches), geoQ >= 2) } : null;
+  if (forest) { group.add(forest.ruins.group, forest.caps.group); disposables.push(forest.ruins, forest.caps); group.userData.forest = forest; const own = forest.ruins.sites.map(p => ({ x: p.x, z: p.z, r: RUIN_ROOM * p.size * 0.82 })); plants?.clear((x, z) => own.some(p => Math.hypot(p.x - x, p.z - z) < p.r), own); }
   group.add(people.group, eyes.group); group.userData.onlookers = people.spots; group.userData.eyes = eyes.ways;
 
   // ---- Session 20: Oovo IV orbits a banded gas giant – lit by the real sun (phase), always at the same place in the sky ----
@@ -936,7 +951,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2F: piers, abutments and what stands abandoned beside the road are taken back by climbers, roots and ferns
   if (plants) {
     const built = group.children.filter(o => (o as THREE.Mesh).material === abutmentMetal); climbOver(plants, theme.id, { meshes: built, land: groundY, detail: gfx.detail, seed: 40127 + td.N });
-    if (ruins) climbOver(plants, theme.id, { meshes: ruins.meshes.map(m => m.mesh), land: groundY, detail: gfx.detail * 0.6, seed: 51907 + td.N, age: 0.7 }); plants.finish();
+    if (ruins) climbOver(plants, theme.id, { meshes: ruins.meshes.map(m => m.mesh), land: groundY, detail: gfx.detail * 0.6, seed: 51907 + td.N, age: 0.7 }); if (forest) climbOver(plants, theme.id, { meshes: [forest.ruins.group], land: groundY, detail: gfx.detail * 0.8, seed: 52223 + td.N, age: 0.85 }); plants.finish();
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;
@@ -980,8 +995,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
   return {
     breakage, setLodBias, setShadowReach, plants,
-    group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), cascades, timings,
-    rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
+    group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
+    rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); ambienceLight = k; }, strike: (k: number) => works?.strike(k),
     dispose: () => disposables.forEach(d => d.dispose()),
@@ -1398,7 +1413,7 @@ const CAVE_LIGHT = [1.5, 0.12];
 const MINE_LAMP = '#ffb060';
 interface CaveRock {
   lit: THREE.Material; flatMat: THREE.Material | null; flat(): THREE.Material;
-  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean;
+  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean; /** the rock of built tunnels where it differs from that of the caves */ built?: THREE.Material;
   /** 2026-12-05 – Oovo IV: a cave (the ore cavern of the main road, the gallery of a Nebenstrecke) is a MINE in the moon's rock, not a
    *  station tube. `lit` = its rock inside (lit by its work lamps like the caves of the other worlds; double-sided: floors, end walls),
    *  `vault` = the same for the vault, seen from INSIDE only, `hull` = the back of the vault: the moon's unlit rock, seen from outside
@@ -1732,7 +1747,7 @@ function buildTunnel(
   const geo = (b: Buf, ind = b.ind) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); if (b.lit) g.setAttribute('aLit', new THREE.Float32BufferAttribute(b.lit, 1)); g.setIndex(ind); g.computeVertexNormals(); disp.push(g); return g; };
   const add = (g: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   const m2 = (mat as THREE.MeshStandardMaterial).clone(); m2.side = THREE.DoubleSide; disp.push(m2); // rock seen from OUTSIDE (berms, headwalls)
-  const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.lit, true);
+  const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.built ?? rock.lit, true);
   const inRock = mine?.lit ?? (path.alt === 'mine' ? rock.gallery : undefined) ?? rock.lit;
   if (caveShell.ind.length) { const g = geo(caveShell); add(g, mine?.vault ?? inRock, true); if (mine) add(g, mine.hull); }
   if (caveEnd.ind.length) add(geo(caveEnd), inRock, true);
@@ -1814,7 +1829,7 @@ function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z
   // (on its head a stone reaches as far, mirrored about its own x axis)
   const rocks = borderRocks(td, (v, ang) => { const k = Math.round((v & 1 ? -ang : ang) / (Math.PI * 2) * REACH_DIRS); return forms[v >> 1].reach[((k % REACH_DIRS) + REACH_DIRS) % REACH_DIRS]; }, kit.variety);
   const keepBack = Math.min(1, gfx.detail), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
-  let n = 0;
+  let n = 0; const perches: Perch[] = [];
   for (const R of rocks) {
     n++;
     if (R.back && ((n * 0.61803398875) % 1) > keepBack) continue; // (the detail setting thins out the rocks behind the row – never the row)
@@ -1834,8 +1849,10 @@ function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z
     // the ground it stands on: the shoulder of the road on one side, the land on the other
     const u = r * 0.85, h0 = Math.max(groundY(x - R.ox * u, z - R.oz * u), edgeY - 0.1), h1 = groundY(x + R.ox * u, z + R.oz * u), ha = groundY(x + tx * u, z + tz * u), hb = groundY(x - tx * u, z - tz * u), so = clampRise((h1 - h0) / (2 * u)), st = clampRise((ha - hb) / (2 * u));
     const rx = so * R.ox + st * tx, rz = so * R.oz + st * tz;
+    if (!R.back) perches.push({ path: R.path, at: R.at, side: R.side, x, y: topY, z, r });
     kit.spots.stone.push({ form: R.variant >> 1, size: r, matrix: new THREE.Matrix4().compose(pv.set(x, topY - y1 * sy, z), standing(q, R.yaw, head), sv.set(r, sy, r)), seat: [(h0 + h1) / 2 - rx * x - rz * z, rx, rz, 0.3 + r * 0.16] });
   }
+  return perches;
 }
 const clampRise = (v: number) => Math.max(-1.2, Math.min(1.2, v));
 const TURN = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), OVER = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
@@ -2092,16 +2109,27 @@ function addArches(
 }
 
 /** The rock pillars in the way. They do not break; their striped collar, and everything that does break, is drawn by breakage/. */
-function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material, disp: { dispose: () => void }[]) {
+/** Seven columns of basalt as they stand in a flow that cooled slowly: six-sided, jointed, broken off at different heights. Fits the old cylinder. */
+function basaltBundle(): THREE.BufferGeometry {
+  const pos: number[] = [], uv: number[] = [], h = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const tri = (...c: [number, number, number, number, number][]) => { for (const [x, y, z, u, v] of c) { pos.push(x, y, z); uv.push(u, v); } };
+  for (let c = 0; c < 7; c++) {
+    const a = (c / 6) * Math.PI * 2 + 0.3, X = c === 6 ? 0 : Math.cos(a) * 0.63, Z = c === 6 ? 0 : Math.sin(a) * 0.63, top = c === 6 ? 9.5 : 7.4 + 1.9 * h(c, 1), R = 0.355, turn = 0.3 + 0.1 * h(c, 2), tx = (h(c, 3) - 0.5) * 0.9, tz = (h(c, 4) - 0.5) * 0.9, at = (k: number, y: number, r: number) => { const w = turn + (k / 6) * Math.PI * 2; return [X + Math.cos(w) * r, y, Z + Math.sin(w) * r] as const; };
+    let y = -2.1, j = 0; while (y < top - 0.05) { const to = Math.min(top, y + 0.85 + 0.8 * h(c * 9 + j, 5)), r = R * (0.955 + 0.075 * h(c * 7 + j, 6)), last = to >= top; for (let k = 0; k < 6; k++) { const p = at(k, y, r), q = at(k + 1, y, r), cut = (o: readonly [number, number, number]) => (last ? to + (o[0] - X) * tx + (o[2] - Z) * tz : to), P = at(k, 0, r), Q = at(k + 1, 0, r), pu = (k * r) / 1.6, qu = ((k + 1) * r) / 1.6, py = cut(P), qy = cut(Q); tri([...p, pu, y / 1.6], [P[0], py, P[2], pu, py / 1.6], [...q, qu, y / 1.6]); tri([...q, qu, y / 1.6], [P[0], py, P[2], pu, py / 1.6], [Q[0], qy, Q[2], qu, qy / 1.6]); tri([X, to, Z, 0.5, 0.5], [Q[0], qy, Q[2], Q[0], Q[2]], [P[0], py, P[2], P[0], P[2]]); } y = to; j++; }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material, disp: { dispose: () => void }[], columns?: () => THREE.Material) {
   const cols = td.obstacles.filter(o => o.kind === 1); if (!cols.length) return;
-  const geo = mergeGeometries([
+  const geo = columns ? basaltBundle() : mergeGeometries([
     new THREE.CylinderGeometry(1.18, 1.32, 2.2, 12).translate(0, -1.05, 0), // buried plinth prevents slope under-gap
     new THREE.CylinderGeometry(1.02, 1.18, 1.4, 12).translate(0, 0.7, 0),
     new THREE.CylinderGeometry(0.84, 0.98, 7.6, 12).translate(0, 4.8, 0),
     new THREE.CylinderGeometry(1.05, 0.86, 1.0, 12).translate(0, 9.0, 0),
   ].map(x => x.toNonIndexed()))!;
-  const im = new THREE.InstancedMesh(geo, rockMat, cols.length); cols.forEach((o, i) => im.setMatrixAt(i, new THREE.Matrix4().makeScale(o.r, 1, o.r).setPosition(o.x, o.y, o.z)));
-  im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(geo);
+  // (columns under a roof stand in the light of its lamps, the sky does not reach them)
+  const under = (o: (typeof cols)[number]) => !!columns && (td.paths[o.path]?.samples[o.idx]?.roof ?? 0) > 0; disp.push(geo);
+  for (const inside of [false, true]) { const list = cols.filter(o => under(o) === inside); if (!list.length) continue; const im = new THREE.InstancedMesh(geo, inside ? columns!() : rockMat, list.length); list.forEach((o, i) => im.setMatrixAt(i, new THREE.Matrix4().makeRotationY(columns ? o.idx * 1.7 : 0).scale(new THREE.Vector3(o.r, 1, o.r)).setPosition(o.x, o.y, o.z))); im.name = columns ? 'Basaltsäulen' : ''; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(im); }
 }
 
 function buildZeroGTubes(path: Path, group: THREE.Group, mat: THREE.Material, ribMat: THREE.Material, disp: { dispose: () => void }[], theme: ThemeDef) {

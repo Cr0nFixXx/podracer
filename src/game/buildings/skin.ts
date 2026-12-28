@@ -23,7 +23,7 @@ const WEATHER: Record<string, Weather> = {
   ice: { on: [0.78, 0.82, 0.87], cover: 1, run: [0.6, 0.66, 0.74], streak: 0.35, bare: [0.3, 0.3, 0.31], soft: 0.7 },
   malastare: { on: [0.13, 0.125, 0.05], cover: 0.55, run: [0.4, 0.3, 0.16], streak: 0.85, bare: [0.24, 0.11, 0.06], soft: 0.8 },
   lava: { on: [0.12, 0.112, 0.105], cover: 0.85, run: [0.32, 0.28, 0.26], streak: 0.7, bare: [0.16, 0.13, 0.12], soft: 0.98 },
-  jungle: { on: [0.075, 0.115, 0.03], cover: 0.85, run: [0.34, 0.42, 0.24], streak: 0.8, bare: [0.16, 0.12, 0.08], soft: 0.9 },
+  jungle: { on: [0.062, 0.08, 0.02], cover: 0.95, run: [0.42, 0.44, 0.32], streak: 0.36, bare: [0.16, 0.12, 0.08], soft: 0.9 },
   aquilaris: { on: [0.5, 0.49, 0.43], cover: 0.4, run: [0.52, 0.5, 0.36], streak: 0.6, bare: [0.22, 0.27, 0.24], soft: 0.85 },
   oovo: { on: [0.12, 0.12, 0.118], cover: 0.75, run: [0.7, 0.7, 0.71], streak: 0.2, bare: [0.3, 0.3, 0.31], soft: 0.98 },
   crystal: { on: [0.72, 0.77, 0.84], cover: 0.95, run: [0.6, 0.66, 0.78], streak: 0.3, bare: [0.3, 0.3, 0.34], soft: 0.62 },

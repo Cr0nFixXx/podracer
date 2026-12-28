@@ -129,3 +129,11 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Keine Leuchtlinien.** Lichtbänder entlang der Strecke auf dieser Welt mit `footLamps` (`render/lavaGround.ts`) in einzelne Lampen auflösen. Betroffen waren Leitplanken, Schluchtwände (`scifi.ts`), Tunneldecks und Brückenkanten.
 - **Automatenwerke** (`foundryLand.ts`): wenige, große, fensterlose Anlagen. Bewegung folgt allein aus der Weltzeit (`carAt`, `hoist`), nie aus gezählten Bildern.
 - **Helligkeit des Dunstes** je Welt über `hazeLevel` in `atmosphere.ts`. `SkyPhotos` nimmt denselben Wert für die Fernkulisse.
+
+## Baroonda (2O)
+
+- **Grün gehört den Pflanzen,** nicht dem Fels und nicht dem Boden. Fels ist Kalkstein, Moos liegt über `mossRock` darauf (`mossy` am Fels, `wooded` am Gelände).
+- **Laubtöne** stehen in `FLORA.jungle.hues` und hängen nur vom Standort ab. Rinde wird nicht mitgefärbt.
+- **Was am Pistenrand sichtbar sein soll, steht auf der Steinreihe:** `addBorderRocks` liefert die Köpfe (`Perch`). Das Land dahinter liegt oft mehrere Meter tiefer.
+- **Muster aus Zellen** (Blätter, Kiesel) nie mit einem einzigen Raster zeichnen: mindestens drei Lagen mit verschiedenen Winkeln, Zellen nicht ganz füllen.
+- **Ruinen** nur aus den eigenen Formen in `forestRuins.ts`, Zeichen ist die Spiralscheibe.

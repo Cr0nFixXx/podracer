@@ -1,14 +1,16 @@
+import { glassArch, glassStand, obsidianSkin, shift } from './render/obsidian';
 import { IceShards, strainOf } from './iceBreak';
 import { glacierSkin } from './render/glacier';
 import * as THREE from 'three';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildArms, buildBoom, buildChute, buildGate, buildLeaf, buildPost, buildStump, type Piece } from './buildings/pieces';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import type { PodState } from './physics';
 import { asteroidGeometry } from './decorGeo';
+import { macroTexture } from './textures';
 import { boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -69,6 +71,16 @@ function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: numbe
 }
 
 interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality: number }
+
+/** Warning light of a gate: strong under the lamps of the header, drawn out by the dust, gone well above the road. (It was an even sheet of
+ *  colour over the whole bay until 2026-12-27, a pink or yellow rectangle in the picture.) */
+const warnLight = () => { const { materialOpacity, oneMinus, pow, smoothstep, texture, time, uv, vec2 } = TSL, u = uv(), dust = texture(macroTexture(), vec2(u.x.mul(0.83).add(time.mul(0.012)), u.y.mul(0.31).add(time.mul(0.021)))).r; return materialOpacity.mul(pow(u.y.max(1e-3), 2.7)).mul(dust.mul(1.5).add(0.3)).mul(smoothstep(0, 0.1, u.x)).mul(oneMinus(smoothstep(0.9, 1, u.x))).mul(2.6); };
+/** The block that rolls over the road, `r` m large. (The lava world puts a glowing shell of the same shape over it, courses/magma.ts.) */
+export function boulderShape(r: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.88 + h2(Math.round(x * 1.4), Math.round(y * 1.4 + z * 2.1)) * 0.16 + Math.sin(x * 1.3 + y * 1.1) * 0.08; p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals(); return g;
+}
 
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
     heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin) {
@@ -198,7 +210,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
         // Status light material (shared by overhead bay indicator bar & blast-door plasma lock seam)
         const lm = new THREE.MeshBasicMaterial({ color: OPEN.clone() });
-        const fm = new THREE.MeshBasicMaterial({ color: RED.clone(), transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+        const fm = new MeshBasicNodeMaterial({ color: RED.clone(), transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }) as unknown as THREE.MeshBasicMaterial; (fm as unknown as { opacityNode: unknown }).opacityNode = warnLight();
         disp.push(lm, fm);
 
         // Luminous plasma seal along bottom lip + center telemetry bar on both sides of the blast door
@@ -208,7 +220,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         ]);
         disp.push(doorGlow); dGrp.add(mesh(doorGlow, lm, false));
 
-        // Subtle force-field warning curtain stretching across the bay just before & during airlock lock-down
+        // The light of the header stands in the dust of the bay just before and while its door is down
         const fg = new THREE.PlaneGeometry(pw, H_HEADER - 1.2); disp.push(fg);
         const fMesh = new THREE.Mesh(fg, fm); fMesh.position.set(lx, baseY + (H_HEADER - 1.2) * 0.5, 0); root.add(fMesh);
 
@@ -251,14 +263,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const lampG = new THREE.SphereGeometry(0.65, 12, 8).translate(-side * (sp.hw + 1.8), 9.8, -4.8);
       disp.push(lampMat, lampG); chute.add(mesh(lampG, lampMat, false));
 
-      const bGeo = new THREE.IcosahedronGeometry(sp.armLen, 3);
-      const bp = bGeo.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < bp.count; i++) {
-        const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
-        const k = 0.88 + h2(Math.round(x * 1.4), Math.round(y * 1.4 + z * 2.1)) * 0.16 + Math.sin(x * 1.3 + y * 1.1) * 0.08;
-        bp.setXYZ(i, x * k, y * k, z * k);
-      }
-      bGeo.computeVertexNormals(); disp.push(bGeo);
+      const bGeo = boulderShape(sp.armLen); disp.push(bGeo);
       const rock = mesh(bGeo, rockMat, true); group.add(rock);
       let prevBounce = false;
       fns.push((t, rt, _pods, _dt, frozen, fx) => {
@@ -302,7 +307,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       });
     } else {
       // Collapsing rock arch ('arch') OR fracturing glacier ice-bridge ('icefall') with deep terrain-anchored abutments!
-      const iceBridge = sp.type === 'icefall';
+      const iceBridge = sp.type === 'icefall', glass = !iceBridge && td.def.id === 'ashfall', glassMat = glass ? obsidianSkin() : null, splitMat = glass ? obsidianSkin(false) : null; if (glassMat && splitMat) disp.push(glassMat, splitMat); // (volcanic glass on the Aschefall-Sprint, plan step 2NB)
       const root = new THREE.Group(); root.position.set(s.x, s.y - 3, s.z); root.rotation.y = yaw; group.add(root);
       const Ra = sp.hw + 8, tube = (iceBridge ? 4.0 : 4.5) + h2(sp.idx, 3) * 1.5, segs = 9; const pieces: THREE.Mesh[] = [];
       (td.overheads ??= []).push({ idx: sp.idx, y0: 0, y1: 0, half: tube * 1.5, arch: { R: Ra, sy: 1.18, inner: tube * 1.3, yOff: -3, thick: tube * 2.5, sp: td.setPieces.indexOf(sp) } });
@@ -312,11 +317,12 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const wSide = -sd;
         const yBot = footDrop(s, wSide, Ra, heightAt, isPrison) + 3; // relative to root at s.y - 3
         const pH = Math.max(8, 2.5 - yBot);
-        abutParts.push(cragRock(new THREE.CylinderGeometry(tube * 1.12, tube * 1.65, pH, iceBridge ? 7 : 11), 0.24, sp.idx + sd * 9).scale(1, 1, 1.45).translate(sd * Ra, yBot + pH * 0.5, 0));
+        abutParts.push(glass ? shift(glassStand(geometry >= 2 ? 13 : 9, 6.3, yBot - 1, 10 + 5 * h2(sp.idx, sd + 4), sp.idx + sd * 9), new THREE.Vector3(sd * (Ra + 0.6), 0, 0)) : cragRock(new THREE.CylinderGeometry(tube * 1.12, tube * 1.65, pH, iceBridge ? 7 : 11), 0.24, sp.idx + sd * 9).scale(1, 1, 1.45).translate(sd * Ra, yBot + pH * 0.5, 0));
       }
-      const abutG = merged(abutParts); disp.push(abutG); root.add(mesh(abutG, iceBridge ? iceMat : rockMat));
+      const abutG = merged(abutParts); disp.push(abutG); { const foot = mesh(abutG, iceBridge ? iceMat : glassMat ?? rockMat); if (glass) foot.name = 'Glasfuß'; root.add(foot); }
 
       for (let k = 0; k < segs; k++) {
+        if (glassMat) { const g = glassArch(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); shift(g, c.clone().negate()); disp.push(g); const m = mesh(g, glassMat); m.name = 'Glasbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }
         const rs = iceBridge ? 18 : 10, arc = Math.PI / segs;
         const tg = new THREE.TorusGeometry(Ra, tube, rs, iceBridge ? 13 : 8, arc);
         const cap = (ang: number, dir: number) => { const cg = new THREE.CircleGeometry(tube, rs); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-Math.sin(ang) * dir, Math.cos(ang) * dir, 0))); cg.translate(Math.cos(ang) * Ra, Math.sin(ang) * Ra, 0); return cg; };
@@ -335,7 +341,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       }
       root.updateMatrixWorld(true);
       const falling = [3, 4, 5].map(k => pieces[k]);
-      const shards = iceBridge ? new IceShards(iceMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
+      const shards = iceBridge ? new IceShards(iceMat) : splitMat ? new IceShards(splitMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
       const fades: { o: Obstacle; m: THREE.Mesh; t: number; done: boolean }[] = [];
       fns.push((_t, rt, pods, dt, frozen, fx) => {
         if (shards) { // (looks only: the ice says that it will give way, see iceBreak.ts)

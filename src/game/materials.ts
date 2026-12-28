@@ -13,7 +13,8 @@ const {
 } = TSL;
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
-import { basaltColumns, crustPan } from './render/lavaGround';
+import { forestCover, forestPan, mossRock } from './render/forestFloor';
+import { ashRoad, ashTop, basaltColumns, crustPan } from './render/lavaGround';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
@@ -74,9 +75,12 @@ export interface SurfaceOpts {
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
   /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
-  /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) instead of the lane picture */ pan?: boolean | 'crust';
+  /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ pan?: boolean | 'crust' | 'forest';
+  /** leaves and moss on the loose grounds of the rain forest (render/forestFloor.ts, 2O) */ wooded?: boolean;
   /** columns of basalt in this rock (render/lavaGround.ts, 2N) */ columns?: boolean;
+  /** ash falls on this ground all the time (render/lavaGround.ts, 2NB) */ ashen?: boolean;
   /** films of oil run down this rock */ oily?: boolean;
+  /** limestone under moss and lichen (render/forestFloor.ts, 2O) */ mossy?: boolean;
   /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
    *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
   glint?: number; glintOn?: 'snow';
@@ -316,7 +320,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (o.vertexColors) col = col.mul(vertexColor());
 
   // (kerbs and their paint lie at the edges of a built road, they stay)
-  const lengths = o.microScale ?? [12, 24], pan: { col: N; tilt: N; rough: N; metal: N; glow?: N } | null = o.pan && core ? (o.pan === 'crust' ? crustPan : refineryPan)(wpos, o.worldUV ? float(0) : uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
+  const lengths = o.microScale ?? [12, 24], pan: { col: N; tilt: N; rough: N; metal: N; glow?: N } | null = o.pan && core ? (o.pan === 'crust' ? crustPan : o.pan === 'forest' ? forestPan : refineryPan)(wpos, o.worldUV ? float(0) : uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
   // (the grain of the ground close to the eye: noise of the land alone is soft at arm's length)
   if (pan && microT) { const grit = microF.mul(oneMinus(pan.metal.mul(0.75))); pan.col = pan.col.mul(mix(float(1), microT.a.mul(1.05).add(0.47), grit)); pan.tilt = pan.tilt.add(microT.xy.mul(2).sub(1).mul(grit).mul(0.75)); }
   const frozen: { col: N; tilt: N; rough: N } | null = o.glacier && core ? glacierIce(o.glacier, wpos) : pan, lane2: N = o.worldUV ? float(1) : smoothstep(0.028, 0.046, min(uv().x, oneMinus(uv().x)));
@@ -350,9 +354,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
   const oil: N = o.oily && core && rock ? oilFilm().mul(oneMinus(ledgeM)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil);
+  const moss = o.mossy && core && rock ? mossRock(nw.y, sampleH) : null; if (moss) col = mix(col.mul(moss.tone), moss.col, moss.m);
   const pillars = o.columns && core && rock ? basaltColumns() : null; if (pillars) col = mix(col, col.mul(pillars.tone), pillars.m.mul(oneMinus(ledgeM)));
+  const fallen = o.columns && core && rock ? ashTop(nw.y, sampleH) : o.ashen && core && !o.pan ? ashRoad(wpos) : o.wooded && core && !o.pan ? forestCover(wpos) : null; if (fallen) col = mix(col, fallen.col, fallen.m); // (0 on every course but the Aschefall-Sprint)
   let streak: N = null;
-  if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
+  if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), fallen ? streak.mul(0.72).mul(oneMinus(fallen.m)) : streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
     : col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
@@ -428,6 +434,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
   if (frozen) rough = mix(rough, frozen.rough, lane2);
   if (oil) rough = mix(rough, float(0.27), oil.mul(0.85));
+  if (fallen) rough = mix(rough, float(0.96), fallen.m);
   if (pan) mat.metalnessNode = pan.metal.mul(lane2);
   if (relief) rough = mix(rough, float(o.furrow?.floor ?? 0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);

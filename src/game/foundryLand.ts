@@ -149,9 +149,13 @@ export class FoundryLand {
     const blocks = hung + this.heaps.length * BELT_LOAD; if (blocks) this.loads = many(new THREE.BoxGeometry(2.1, 1.5, 1.7), keep(billetSkin()), blocks, 'Gluhblock', false);
     if (this.pits.length) {
       const disc = new THREE.CircleGeometry(PIT.r + 0.2, 40); disc.rotateX(-PI / 2); const im = many(disc, keep(pitSkin()), this.pits.length, 'Schmelzgrube', false); this.pits.forEach(({ p }, i) => im.setMatrixAt(i, this.m.compose(v3(p.x, p.y + 1.5 * p.size, p.z), this.q.setFromAxisAngle(Y, p.yaw), v3(p.size, p.size, p.size))));
-      const n = this.pits.length * 4, home = new Float32Array(n * 3), size = new Float32Array(n), sd = new Float32Array(n), uvs = new Float32Array(n * 2), idx: number[] = []; this.pits.forEach(({ p, seed: s }, i) => { for (let c = 0; c < 4; c++) { const e = i * 4 + c; home.set([p.x, p.y + 6 * p.size, p.z], e * 3); size[e] = 46 * p.size; sd[e] = s; uvs.set([c & 1, c >> 1], e * 2); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); });
-      const h = keep(new THREE.BufferGeometry()); h.setAttribute('position', new THREE.BufferAttribute(home.slice(), 3)); h.setAttribute('aHome', new THREE.BufferAttribute(home, 3)); h.setAttribute('aWide', new THREE.BufferAttribute(size, 1)); h.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); h.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); h.setIndex(idx); const o = new THREE.Mesh(h, keep(pitGlow())); o.name = 'Grubenschein'; o.frustumCulled = false; o.renderOrder = 5; this.group.add(o);
+      this.shine(this.pits.map(({ p, seed: e }) => ({ x: p.x, y: p.y + 6 * p.size, z: p.z, r: 46 * p.size, seed: e })));
     } this.update(0, 0);
+  }
+  /** Light in the smoke round places where melt lies open (m, world; `r` = how far it reaches). */
+  shine(list: { x: number; y: number; z: number; r: number; seed: number }[]) {
+    if (!list.length) return; const n = list.length * 4, home = new Float32Array(n * 3), wide = new Float32Array(n), sd = new Float32Array(n), uvs = new Float32Array(n * 2), idx: number[] = []; list.forEach((o, i) => { for (let c = 0; c < 4; c++) { const e = i * 4 + c; home.set([o.x, o.y, o.z], e * 3); wide[e] = o.r; sd[e] = o.seed; uvs.set([c & 1, c >> 1], e * 2); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); });
+    const h = new THREE.BufferGeometry(); for (const [name, data, w] of [['position', home.slice(), 3], ['aHome', home, 3], ['aWide', wide, 1], ['aSeed', sd, 1], ['uv', uvs, 2]] as const) h.setAttribute(name, new THREE.BufferAttribute(data, w)); h.setIndex(idx); const mat = pitGlow(), o = new THREE.Mesh(h, mat); this.gone.push(h, mat); o.name = 'Grubenschein'; o.frustumCulled = false; o.renderOrder = 5; this.group.add(o);
   }
   /** `t` = seconds of the world, `dark` = 0 day … 1 night. Every machine follows from the time alone, so that a replay and a second player see the same. */
   update(t: number, dark: number) {

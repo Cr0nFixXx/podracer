@@ -271,10 +271,10 @@ export const THEMES: Record<string, ThemeDef> = {
   },
   jungle: {
     id: 'jungle', name: 'Baroonda', skyTop: '#4a8ab8', skyHorizon: '#d8eac8', sunColor: '#fff4c8', sunElev: 35, sunAz: 80, clouds: 0.6,
-    fogColor: '#a8c8a0', fogDensity: 0.0009, sunIntensity: 3.6, hemiSky: '#c8ffd0', hemiGround: '#3a5a20', exposure: 0.95,
-    road: 'mud', wall: 'rock', ground: 'jungle',
-    palette: { road: ['#4a3a24', '#6a5434', '#8a7048'], wall: ['#3a4a30', '#5a6a48', '#8a9070'], ground: ['#1e3a12', '#3a6020', '#5a8a30'] },
-    decor: ['trees', 'rocks', 'wrecks'], ambient: 'spores', terrain: 'jungle', barrierColor: '#9aff4a',
+    fogColor: '#b2bda9', fogDensity: 0.0009, sunIntensity: 3.6, hemiSky: '#e2e9df', hemiGround: '#4b4530', exposure: 0.95,
+    road: 'mud', wall: 'rock', ground: 'jungle', // (step 2O: limestone, brown soil and clay. The green belongs to what grows on them)
+    palette: { road: ['#4a3a24', '#6a5434', '#8a7048'], wall: ['#3e3c34', '#6e6a5b', '#a39c86'], ground: ['#28241a', '#4d4731', '#756b4b'] },
+    decor: ['trees', 'rocks', 'wrecks'], ambient: 'spores', terrain: 'jungle', barrierColor: '#ffc27d', // (the light of lanterns, it was poison green)
   },
   aquilaris: {
     id: 'aquilaris', name: 'Wasserwelt', skyTop: '#4aa0d8', skyHorizon: '#d8f0ff', sunColor: '#fff6e0', sunElev: 32, sunAz: 60, clouds: 0.45,

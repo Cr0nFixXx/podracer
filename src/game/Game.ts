@@ -8,6 +8,7 @@ import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
+import { ashHaze, ashWave, fallsAsh } from './ashRain';
 import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
 import { applyTuning } from './render/tuning';
@@ -334,7 +335,7 @@ export class Game {
     this.sprayTrack = trackSplashes(this.td.paths);
     const sprayRoom = this.sprayTrack && gfx.shaderDetail > 0 ? 1900 : 0;
     this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? { shadows: gfx.cloudShadows ?? true ? this.sunShadow : null, compute: !!(r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend } : undefined);
-    this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
+    this.ashen = fallsAsh(this.td.def.id); this.particles.initAmbient(this.ashen ? 'ash' : theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
     WEATHER.tint.value.setRGB(...(build.methane ? METHANE.wet : [1, 1, 1] as [number, number, number])); // (a global of all ground materials: set for every race)
@@ -1362,7 +1363,7 @@ export class Game {
     for (const r of this.pods) { if (r === mine) continue; const d = r.pos.distanceToSquared(eye); if (d < da) { b = a; db = da; a = r; da = d; } else if (d < db) { b = r; db = d; } }
     lamp(0, mine, -1); lamp(1, mine, 1); lamp(2, a, 0); lamp(3, b, 0);
   }
-  /** what the weather leaves on the pods (render/coat.ts) */ private readonly coat = new Coat();
+  /** what the weather leaves on the pods (render/coat.ts) */ private readonly coat = new Coat(); /** ash falls on this course all the time (ashRain.ts) */ private ashen = false;
   /** Mist and storm wall of this track, made on first use. */
   get mist() {
     if (this.mistNow) return this.mistNow;
@@ -1419,9 +1420,10 @@ export class Game {
       this.sevPrev = s.sev; this.darkPrev = s.dark;
       if (!this.envInit) { this.wet = this.wetTarget; this.envInit = true; }
     }
+    if (this.ashen) { const g = this.profile.gfx, k = (g.engine === 'next' ? g.haze ?? 1 : 1) / g.drawDistance, w = ashWave(this.clock) * Math.min(1, this.wxQ * 2); this.fog.density.value = ashHaze(tl.cur.dens * k, w, k); this.particles?.setAmbientAmount((0.7 + 0.3 * w) * this.wxQ); if (this.photos) this.photos.thick.value = 1 - Math.exp(-this.fog.density.value * 1700); }
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
-    if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover }); else Coat.clear();
+    if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover, ash: this.ashen ? 1 : 0 }); else Coat.clear();
     const f = this.weather ? this.weather.flash : 0; if (f > 0) this.world.strike(f);
     this.sun.intensity = this.sunBaseI * (this.hot?.set({ dir: this.sunDir, colour: this.sun.color, power: this.sunBaseI, dark: e.dark, storm: e.gust === 'dust' ? e.gustAmt : 0, sky: this.hemi.color }) ?? 1); this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
@@ -1549,7 +1551,7 @@ export class Game {
     // smooth noise per cause (cameraFeel.ts). 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
     const feel = view.feel, plough = (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2), tilt = gfx.camTilt ?? 1;
     if (view.cameraCut) feel.reset();
-    feel.update(this.paused ? 0 : dt, { speed: sp, boost: boostThrust(p), shock: Math.min(1, p.shake + plough * 0.34), gust: this.env.wind > 0.6 && this.cover < 0.5 ? this.weather.gust * (this.env.wind - 0.5) * 2 : 0, vy: p.vel.y, grounded: p.grounded, yawRate: p.yawRate ?? 0 }, gfx.camShake ?? 1, tilt);
+    feel.update(this.paused ? 0 : dt, { speed: sp, boost: boostThrust(p), shock: Math.min(1, p.shake + plough * 0.34 + this.world.quake() * 0.42), gust: this.env.wind > 0.6 && this.cover < 0.5 ? this.weather.gust * (this.env.wind - 0.5) * 2 : 0, vy: p.vel.y, grounded: p.grounded, yawRate: p.yawRate ?? 0 }, gfx.camShake ?? 1, tilt);
     const sx = feel.x, sy = feel.y; let focus = 0;
     // Keep the chase spring warm while looking back, including through a drift.
     const fx = view.rearView ? -Math.sin(p.yaw) : Math.sin(this.camYaw);

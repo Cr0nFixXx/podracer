@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
+import { DAYLIGHT } from './render/glacier';
 import type { TerrainField } from './terrain';
 import { macroTexture } from './textures';
 import type { TrackData } from './trackBuilder';
@@ -91,7 +92,9 @@ export function buildSmoke(srcs: SmokeSrc[], theme: ThemeDef, td: TrackData, fie
   const n = n1.mul(0.65).add(n2.mul(0.35));
   const edge = oneMinus(pow(abs(u), 1.6)); const vert = smoothstep(0.0, 0.05, v).mul(pow(oneMinus(v), 1.2));
   const camD = length(center.sub(cameraPosition)); const haze = smoothstep(300.0, 5000.0, camD).mul(0.55);
-  mat.colorNode = mix(pc.mul(n.mul(0.5).add(0.72)), color(new THREE.Color(theme.fogColor)), haze);
+  // (unlit, so the day has to be taken off by hand: at night the columns stood over the land like search lights. Over a crater the melt lights them from below)
+  const day = DAYLIGHT.mul(DAYLIGHT.mul(0.62).add(0.38)).add(0.004), fire = theme.id === 'lava' ? vec3(0.42, 0.095, 0.016).mul(pow(oneMinus(v), 7)).mul(n).mul(oneMinus(DAYLIGHT).mul(0.75).add(0.25)) : vec3(0);
+  mat.colorNode = mix(pc.mul(n.mul(0.5).add(0.72)), color(new THREE.Color(theme.fogColor)), haze).mul(day).add(fire.mul(oneMinus(devil)));
   mat.opacityNode = clamp(edge.mul(vert).mul(n.mul(0.9).add(0.25)).mul(pm.x).mul(oneMinus(haze.mul(0.5))), 0.0, 1.0);
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 6; group.add(mesh); disp.push(g, mat);
   let lastT = -1, frame = 0;
