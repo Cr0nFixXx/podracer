@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Letzter Prüfstand:** `b6f11de` (3N, 28.12.): alles grün außer `plants`, einem Test von Teil 2. Dort ist er mit `c05d93b` behoben, der Merge steht aus.
+**Letzter Prüfstand:** `1295240` (3V, 28.12.): alle fünf Pflichtprüfungen grün, 569 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `b6f11de` (3N, 28.12.: alles grün außer `plants` von Teil 2). Ohne jede Ausnahme grün: `8dd9fb1`
+**Last Successful Commit:** `1295240` (3V, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -38,7 +38,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3S: Eigene Namen, Farben und Bugformen für Racer 1 bis 9*
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
-   - [ ] *3V: Merge mit Teil 2 (`0c55ae7`)*
+   - [x] *3V: Merge mit Teil 2 (`0c55ae7`)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -77,18 +77,22 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3MW: VORTEX-09* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
    - [x] *3MX: Khepra S6* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
    - [x] *3MY: Helix Q-7* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
-   - [ ] *3N: Hangar und Vorschau*
+   - [x] *3N: Hangar und Vorschau*
    - [ ] *3O: Abnahme Teil 3*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3V
+**Step:** 3O
 
 **Status:** `PENDING_CHECKS`
 
-- **Sitzung 14, 3V, Merge von Teil 2 (`0c55ae7`):** ohne Konflikt. Bringt die Schluchtlandschaft für Tatooine und den behobenen Test `plants`. Eigene Änderung nur in `README.md` (Werksbild als AVIF, Wunsch von Agent 9E). Danach folgt die Rundenfahrt auf `boonta` und der Blick auf die schmalere Startgerade.
+- **Sitzung 14, 3O Punkt 3, Crash-Probe:** neu `crash()` in `tools/harness/pods.ts` (sechs Bilder je Absturz, Messwerte), Skript `/root/bin/crashprobe.sh`. **Dabei gefunden und behoben:** Auf breiten Straßen krochen Trümmer bis zu 9 s mit 2 bis 3 m/s seitwärts und blieben dann schlagartig stehen, weil sie bis neben die Fahrbahn sollten (Startgerade der Arena: 84 m breit). Jetzt müssen sie nur die Ideallinie frei machen (`LINE`, `lanePull` in `crash.ts`). 78 von 78 Abstürzen in Ordnung, vorher 19.
+- **Sitzung 14, 3N abgeschlossen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 Racern im gebauten Spiel durchgeklickt, Pad simuliert (Steuerkreuz, A, B, rechter Stick, Regler). Keine Meldung. Skript `/root/bin/werkstatt.mjs`.
+- **Sitzung 14, Bildrate mit zehn Gegnern untersucht:** Im selben Bild einzeln abgeschaltet (`/root/bin/kosten14.sh`, 1080p, „Hoch“): alles 54,3 ms, ohne Gegner 47,9, ohne Spieler 48,2, ohne Partikel 51,8. Alle zehn Gegner kosten zusammen 6,4 ms, davon 4,3 ms ihre Abgasstrahlen. Der Rest gehört Landschaft und Bildkette. Eine sparsamere Mittelstufe (27 Meshes) brächte höchstens 4 ms und ist deshalb nicht gebaut.
+
+- **Sitzung 14, 3V, Merge von Teil 2 (`0c55ae7`):** ohne Konflikt. Bringt die Schluchtlandschaft für Tatooine und den behobenen Test `plants`. Eigene Änderung nur in `README.md` (Werksbild als AVIF, Wunsch von Agent 9E). Pflichtprüfung und Rundenfahrt bestanden.
 
 - **Sitzung 13, 3O Punkt 2, erledigt:** Rennen mit zehn Gegnern auf `boonta` und `reef`, WebGPU und WebGL2, im gebauten Spiel: keine Fehlermeldung. Skript `/root/bin/zehn.sh <Stand>`.
 
@@ -150,10 +154,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **3V prüfen:** Pflichtprüfung auf dem Merge-Commit (`bash /root/gates_stand.sh stand`, CPU-Maschine, allein), danach `runde.mjs boonta` und die Racer nebeneinander auf Arena und Dünenpass (GPU-Maschine).
-2. **3N abschließen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Bedienung mit dem Pad prüfen.
-3. **3O Abnahme:** Crash-Probe je Racer aus drei Richtungen, danach Bildrate mit zehn Gegnern untersuchen (siehe PROBLEMS/LIMITS).
-4. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
+1. **3O prüfen:** Pflichtprüfung auf diesem Commit, danach `zehn.sh` auf dem Endstand (zehn Gegner, `boonta` und `reef`, beide Renderer).
+2. **Regeln und Bericht:** `docs/regeln/pods.md` (Crash-Probe), Bericht zur Abnahme in `docs/verlauf/teil3/`.
+3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
 
 #### Neue Anweisungen vom User
 
@@ -166,7 +169,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### Neue Anweisung von Agent 9E
 
-*(Sitzung 14: Punkt 1, 2 und 4 mit 3V umgesetzt, Punkt 3 in Arbeit.)*
+*(Sitzung 14: alle vier Punkte umgesetzt. Auf Arena und Dünenpass stehen die Racer mit viel Luft nebeneinander.)*
 
 28.12.2026, Sitzung 37. Geprüfter Stand `0c55ae7264c2cc4878672249d8cd10fa744f0830`: alle fünf Pflichtprüfungen grün, 505 Modultests.
 
@@ -244,8 +247,11 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| offen | 3V | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
-| offen | 3V | `THIS` | `runde.mjs boonta`, Racer nebeneinander auf Arena und Dünenpass | PENDING | |
+| offen | 3O | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 06:12 | 3O Punkt 3 | Arbeitsstand | `crashprobe.sh cp2 ""`, 26 Racer, drei Richtungen, WebGPU | PASS | 78 von 78, keine Meldung. Erste Fassung FAIL: 59 beanstandet, davon ein Teil durch falsche Tiefenmessung runder Triebwerke |
+| 28.12. 06:03 | 3N | `1295240` | `werkstatt.mjs`, gebautes Spiel, alle 26, danach Pad | PASS | 26 von 26 je Punkt, Teile bauen in höchstens 1,2 s, keine Meldung |
+| 28.12. 05:57 | 3V | `1295240` | `runde.mjs boonta 60 webgpu`, 1080p, „Hoch“, sieben Gegner | PASS | 24,2 Bilder/s, keine Meldungen |
+| 28.12. 05:50 | 3V | `1295240` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 569 Modultests, `plants` wieder grün |
 | 28.12. 04:45 | 3O Punkt 2 | `b6f11de` | `zehn.sh`, zehn Gegner, 12 s je Lauf, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 17,3 (`boonta`) und 18,6 (`reef`) Bilder/s, WebGL2 13,0 und 14,7, dort nur Leistungshinweise des Treibers |
 | 28.12. 04:37 | 3N | `b6f11de` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2 |
 | 28.12. 04:33 | 3N, 3M | Arbeitsstand | Hangar im gebauten Spiel (Cinder, Quartett, Vanta, Gabbro, Starling), alle 26 nah und fern, Audit aller 26, WebGPU | PASS | 0 Meldungen. Erste Fassung FAIL: Spiegel ohne Mehrfachabtastung, WebGPU verwarf das Bild |
@@ -408,7 +414,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3V: Merge von Teil 2 (`0c55ae7`)
+- `THIS` 3N abgeschlossen. 3O: Crash-Probe, Trümmer kriechen nicht mehr über breite Straßen
+- `1295240` 3V: Merge von Teil 2 (`0c55ae7`)
 - `419f05f` Quittung für 3N und 3O Punkt 2
 - `b6f11de` 3N: Hallenboden mit Spiegelbild und Schatten, Bericht, ADR 0030, Bildrate
 - `fc4a7ac` 3J: eigene Köpfe je Fahrer, Porträts, Reparaturgeste. 3N: Werksbilder als AVIF

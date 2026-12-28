@@ -4,15 +4,21 @@
 //                                                                 Bruchteile below their step are gone (or `{ parts: mask }`)
 //   await grid({ rival?, boost?, quality?, save? })               all pods on one sheet (auto layout for any roster size)
 //   await sheet(view, { rival?, quality?, health?, save? })       one cell per pod: 'pod' | 'front' | 'rear' | 'side' | 'inside' | 'chase' | 'profile'
+//   await crash(idx, 'front' | 'left' | 'right', { rival?, save? }) the racer blows up, six pictures and what is wrong with the wreck
 //   stats(idx, quality = 2, rival = false) / statsAll()           mesh + triangle counts of the real model (golden numbers for tools/ci/pods.ts)
 // `save: 'name'` posts the frame as JPEG to tools/harness/shot-server.mjs → tools/harness/out/name.jpg. Query: ?webgl forces WebGL2.
 import * as THREE from 'three/webgpu';
-import { PODS, STAT_KEYS, THEMES } from '../../src/game/data';
+import { PODS, STAT_KEYS, THEMES, TRACKS } from '../../src/game/data';
 import { buildPodModel, type PodLook, type PodVisual } from '../../src/game/podModel';
 import { podLayout } from '../../src/game/podLayouts';
 import { damageModel, partsDue } from '../../src/game/podDamage';
 import { makeSky } from '../../src/game/sky';
 import { seatCamera } from '../../src/game/playerView';
+import { Chassis } from '../../src/game/softBody';
+import { CrashShow } from '../../src/game/crashShow';
+import { Particles } from '../../src/game/particles';
+import { buildTrack, type Path } from '../../src/game/trackBuilder';
+import type { PodState } from '../../src/game/physics';
 const W = 1280, H = 720;
 const FORCE_WEBGL = location.search.includes('webgl');
 const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: FORCE_WEBGL });
@@ -155,6 +161,39 @@ win.seat = async (idx: number, quality = 3, o: ShowOpts & { kmh?: number; thrott
 win.probe = (x: number, y: number) => {
   const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); pod!.group.updateMatrixWorld(true);
   return ray.intersectObject(pod!.group, true).slice(0, 5).map(h => { const m = (h.object as THREE.Mesh).material as THREE.MeshStandardMaterial, q = pod!.cockpitFrame ? pod!.cockpitFrame.children[0].worldToLocal(h.point.clone()) : h.point; return `${h.distance.toFixed(2)} m #${m.color?.getHexString?.() ?? '-'} metal ${m.metalness ?? '-'} rough ${m.roughness ?? '-'} side ${m.side} ${h.object.name} [${q.toArray().map(v => v.toFixed(2)).join(' ')}]`; }).join(' | ');
+};
+
+/** A level copy of the first track (same course, no slopes) and its straightest stretch: the crash runs the code of the race, on a floor one can see. */
+let level: { path: Path; at: number } | null = null;
+function levelRoad() {
+  if (level) return level; const main = buildTrack(TRACKS[0]).main, path = { ...main, samples: main.samples.map(q => ({ ...q, y: 0, bank: 0, ramp: 0, gap: false, zeroG: false, roof: 0 })) } as Path;
+  let at = 60, best = 1e9; for (let i = 40; i < path.samples.length - 60; i++) { let k = 0; for (let j = 0; j < 40; j++) k += Math.abs(path.samples[i + j].curv); if (k < best) { best = k; at = i; } }
+  return level = { path, at };
+}
+/** One racer blows up after a blow from `from`, as six pictures (0.07 to 6 s), camera on the side of the blow. The run is always the same.
+ *  Returns what is wrong: pieces missing, under the ground, thrown away, never at rest. `await crash(25, 'left', { rival?, save: 'name' })` */
+win.crash = async (idx: number, from: 'front' | 'left' | 'right', o: ShowOpts = {}) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); pod = null; } const def = PODS[idx], { path, at } = levelRoad(), s = path.samples[at], dice = Math.random; let seed = 1 + idx * 7 + from.length; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const p = build(idx, o.quality ?? 3, !!o.rival, false, o), side = from === 'left' ? -1 : from === 'right' ? 1 : 0, yaw = Math.atan2(s.tx, s.tz), bad: string[] = [], parts = (1 << damageModel(def.id).parts.length) - 1;
+  const frame = new Chassis(def); if (side) frame.strike(side, 'side', 46, 0); else { frame.strike(-1, 'front', 0, 40); frame.strike(1, 'front', 0, 30); } for (let i = 0; i < 12; i++) frame.advance(1 / 120, false);
+  p.group.position.set(s.x, 2.1, s.z); p.group.rotation.set(0, yaw, 0); p.setParts(parts); scene.add(p.group); for (let i = 0; i < 20; i++) p.update(1.3 + i * 0.05, 1, 0, 0, side < 0 ? 0 : 0.3, side > 0 ? 0 : 0.3, 0.6, { steer: 0, roll: 0, shake: 0, structure: o.rival ? undefined : frame }); p.group.updateMatrixWorld(true);
+  const me = { def, isPlayer: !o.rival, pos: p.group.position.clone(), vel: new THREE.Vector3(s.tx * 118 - s.rx * side * 24, 0, s.tz * 118 - s.rz * side * 24), yaw, hpL: side < 0 ? 0 : side ? 40 : 0, hpR: side > 0 ? 0 : 40, dead: 0, groundY: 0, idx: at } as unknown as PodState;
+  const show = new CrashShow(2), fx = new Particles(1, 0, 1), eye = new THREE.Vector3(), dust = new THREE.Color('#b89470'); fx.setScale(H / 2); fx.setLight(sun.position.clone().normalize(), 1); scene.add(show.group, fx.group);
+  const wrecks = (show as unknown as { wrecks: { pieces: { body: { p: THREE.Vector3; q: THREE.Quaternion; half: THREE.Vector3; v: THREE.Vector3; resting: boolean }; look: { side: number; group: THREE.Group } }[] }[] }).wrecks, aim = new THREE.Vector3(), sun0 = sun.position.clone(), floor0 = floor.position.clone();
+  show.track(me); me.vel.set(0, 0, 0); (me as { dead: number }).dead = 2.6; show.explode(me, p.wreck, path); const times = [0.07, 0.3, 0.75, 1.5, 3, 6]; let t = 0, cell = 0, deep = 0;
+  cam.fov = 38; cam.near = 0.1; cam.aspect = (W / 3) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
+  while (cell < 6) {
+    show.update(1 / 60, () => 0, fx, dust, [eye]); fx.setFrameDt(1 / 60); fx.update(1 / 60, eye, t); t += 1 / 60; if (!show.holds(me)) p.group.visible = false; const q = wrecks[0]?.pieces ?? [];
+    aim.set(0, 0, 0); for (const x of q) aim.add(x.body.p); if (q.length) aim.divideScalar(q.length); else aim.copy(p.group.position); aim.y = 0.9;
+    for (const x of q) { const m = new THREE.Matrix4().makeRotationFromQuaternion(x.body.q).elements, h = x.body.half, e = x.look.side ? 0.707 : 1, low = x.body.p.y - Math.abs(m[1]) * h.x * e - Math.abs(m[5]) * h.y * e - Math.abs(m[9]) * h.z; if (t > 0.5) deep = Math.min(deep, low); if (![x.body.p.x, x.body.p.y, x.body.p.z, x.body.q.w].every(Number.isFinite)) bad.push(`Teil ${x.look.side}: keine Zahl`); }
+    const far = 13 + (side ? 11 : 24) * Math.min(1, t / 1.4), out = side || 0.55, fwd = side ? 0.35 : 1; eye.set(aim.x + (s.rx * out + s.tx * fwd) * far, 5.2, aim.z + (s.rz * out + s.tz * fwd) * far);
+    if (t < times[cell]) continue; floor.position.set(aim.x, 0, aim.z); sun.position.copy(aim).add(sun0); sun.target.position.copy(aim); sun.target.updateMatrixWorld(); cam.position.copy(eye); cam.lookAt(aim); sky.mesh.position.copy(eye);
+    const x = (cell % 3) * W / 3, y = Math.floor(cell / 3) * H / 2; r.setViewport(x, y, W / 3, H / 2); r.setScissor(x, y, W / 3, H / 2); r.render(scene, cam); cell++;
+  }
+  const q = wrecks[0].pieces, sides = q.map(x => x.look.side); for (const x of [-1, 0, 1]) if (!sides.includes(x)) bad.push(`Teil ${x} fehlt`); if (deep < -0.55) bad.push(`${(-deep).toFixed(2)} m im Boden`);
+  const way = Math.max(...q.map(x => x.body.p.distanceTo(p.group.position))), quick = Math.max(...q.map(x => x.body.v.length())); if (way > 190) bad.push(`${way.toFixed(0)} m weit geflogen`); if (q.some(x => !x.body.resting) && quick > 0.6) bad.push(`nach 6 s noch ${quick.toFixed(1)} m/s`);
+  const saved = await saveFrame(o.save); show.dispose(); scene.remove(p.group, fx.group); p.dispose(); fx.dispose(); Math.random = dice; floor.position.copy(floor0); sun.position.copy(sun0); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); r.setScissorTest(false); cam.fov = 40;
+  return `${BACKEND} ${def.id} ${from}: ${q.length} Teile, ${way.toFixed(0)} m, tiefster Punkt ${deep.toFixed(2)} m, ${bad.length ? 'FEHLER ' + [...new Set(bad)].join(', ') : 'in Ordnung'}${saved}`;
 };
 
 /** One cell per pod. `view`: 'pod' whole pod ¾ · 'front' / 'rear' / 'side' cockpit close-ups · 'inside' from the pilot's eye ·

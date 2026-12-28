@@ -71,5 +71,14 @@ export function launch(b: Tumbler, side: -1 | 0 | 1, vel: THREE.Vector3, yaw: nu
   b.w.copy(right).multiplyScalar(bad ? 2.4 + rnd() * 2 : 0.9 + rnd()); b.w.y = -side * (bad ? 2.4 + rnd() * 1.6 : 0.8 + rnd() * 0.5); b.w.addScaledVector(new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), -side * (bad ? 3 : 1.2) * rnd());
 }
 
-/** Where a piece should come to rest across the road: next to it, or along the wall where there is no room. `lat` = its place, `hw` = half the road. */
-export function restingLane(lat: number, hw: number, room: boolean, prefer: number) { const side = Math.sign(Math.abs(lat) > 1.5 ? lat : prefer) || 1; return side * (room ? hw + 2.2 : max(1, hw - 1.9)); }
+/** Half the strip in the middle of the road the race needs: a piece that lies further out is out of the way. */
+export const LINE = 8;
+/** Where a piece should come to rest across the road: next to it, or along the wall where there is no room. On a wide road it only leaves the
+ *  racing line: the start of the Arena is 84 m wide, all the way to its edge a piece crept for nine seconds. `lat` = its place, `hw` = half the road. */
+export function restingLane(lat: number, hw: number, room: boolean, prefer: number) { const side = Math.sign(Math.abs(lat) > 1.5 ? lat : prefer) || 1; return side * min(room ? hw + 2.2 : max(1, hw - 1.9), max(15, Math.abs(lat) + 9)); }
+/** Pull across the road towards that lane, m/s² (+ = right). `over` = speed across the road, `speed` = over the ground. A slow piece that is out of
+ *  the way is let go, so that friction stops it at once. */
+export function lanePull(lat: number, hw: number, room: boolean, prefer: number, over: number, speed: number) {
+  const lane = restingLane(lat, hw, room, prefer), out = Math.abs(lat) > min(LINE, hw - 3), t = max(0, min(1, (speed - 2.5) / 5));
+  return max(-22, min(22, (lane - lat) * 2.4 - over * 1.4)) * (out ? t * t * (3 - 2 * t) : 1);
+}

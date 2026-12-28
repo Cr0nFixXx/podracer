@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { binderTint } from './data';
-import { flatBed, HOLD, launch, restingLane, Tumbler, WRECK_SPEED, type Bed } from './crash';
+import { flatBed, HOLD, lanePull, launch, Tumbler, WRECK_SPEED, type Bed } from './crash';
 import { Blasts } from './crashBlast';
 import { bedHeight } from './roadBed';
 import { surfaceOf } from './surfaces';
@@ -85,7 +85,7 @@ export class CrashShow {
     if (on) { const o = w.path.samples[q.idx + 1] ?? s, slope = (o.y + o.ramp - s.y - s.ramp) / max(0.1, hypot(o.x - s.x, o.z - s.z)); bed.n.set(s.rx * s.bank - s.tx * slope, 1, s.rz * s.bank - s.tz * slope).normalize(); }
     else bed.n.set(terrain(p.x - 1, p.z) - terrain(p.x + 1, p.z), 2, terrain(p.x, p.z - 1) - terrain(p.x, p.z + 1)).normalize();
     // off the racing line: next to the road, or along the wall of a tunnel
-    const lane = restingLane(fr.lat, fr.hw, !(s.roof > 0), q.look.side || w.failed), pull = THREE.MathUtils.clamp((lane - fr.lat) * 2.4 - (body.v.x * s.rx + body.v.z * s.rz) * 1.4, -17, 17); bed.aside.set(s.rx * pull, 0, s.rz * pull);
+    const pull = lanePull(fr.lat, fr.hw, !(s.roof > 0), q.look.side || w.failed, body.v.x * s.rx + body.v.z * s.rz, hypot(body.v.x, body.v.z)); bed.aside.set(s.rx * pull, 0, s.rz * pull);
   }
 
   update(dt: number, terrain: (x: number, z: number) => number, fx: Particles, dust: THREE.Color, eyes: THREE.Vector3[]) {

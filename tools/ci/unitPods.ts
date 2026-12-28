@@ -31,7 +31,7 @@ import { blazeMaterial, blazePower, FIRE_LIFE, waveMaterial } from '../../src/ga
 import { AWAKE, CHEER_TIME, PARKED, PodStart, wakeAt, WAKE_SPREAD, WAKE_TIME, type Wake } from '../../src/game/podStart';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { CrashShow, FILM, HAND_BACK, MAX_WRECKS } from '../../src/game/crashShow';
-import { buildTrack } from '../../src/game/trackBuilder';
+import { buildTrack, frameAt, nearestOnPath } from '../../src/game/trackBuilder';
 import { TRACKS } from '../../src/game/data';
 import { damageModel } from '../../src/game/podDamage';
 import { Ride } from '../../src/game/podRide';
@@ -496,6 +496,19 @@ export function podTests({ test, ok, eq }: Bench) {
     eq([restingLane(3, 12, true, 1), restingLane(-3, 12, true, 1), restingLane(0, 12, true, -1), restingLane(5, 12, false, 1)], [14.2, -14.2, -14.2, 10.1], 'lane'); const b = new Tumbler(new THREE.Vector3(1, 1, 3), true), gap = { ...flatBed(0), none: true }; for (let i = 0; i < 60; i++) b.step(1 / 60, gap); ok(b.p.y < -8 && !b.resting, 'falls into a gap');
     eq([blazePower(-1), blazePower(FIRE_LIFE + 0.1)], [0, 0], 'dark before and after'); ok(blazePower(0) > 2.8 && blazePower(0.3) < 1.3 && blazePower(1) > 0.05, 'a flash, then a fire');
     ok(!/crash/.test(fs.readFileSync('src/game/physics.ts', 'utf8').replace(/crash(es|ed|ing)?\b(?!Show|Blast)/gi, '')), 'physics.ts must not know the picture');
+  });
+  test('Crash: on a wide road, too, the pieces come to rest off the racing line and never creep across it', () => {
+    const main = buildTrack(TRACKS[0]).main, up = new THREE.Vector3(0, 1, 0);
+    for (const hw of [12, 24, 42]) for (const hit of [-1, 0, 1]) for (const seed of [3, 11, 29]) { // (the start of the Arena is 84 m wide: there they crept sideways at walking pace for nine seconds)
+      const path = { ...main, samples: main.samples.map(q => ({ ...q, y: 0, bank: 0, ramp: 0, gap: false, zeroG: false, roof: 0, hw })) } as typeof main, s = path.samples[60], yaw = Math.atan2(s.tx, s.tz), bodies: THREE.Group[] = [];
+      const make = (side: -1 | 0 | 1) => { const group = new THREE.Group(); group.position.set(s.x + s.rx * side * 2.6, 2.1, s.z + s.rz * side * 2.6); group.quaternion.setFromAxisAngle(up, yaw); bodies.push(group); return [{ side, group, half: new THREE.Vector3(1.1, 1.1, side ? 3.2 : 2), hot: [], dispose() { /* nothing */ } }]; };
+      const me = { def: PODS[25], isPlayer: false, pos: new THREE.Vector3(s.x, 2.1, s.z), vel: new THREE.Vector3(s.tx * 118 - s.rx * hit * 24, 0, s.tz * 118 - s.rz * hit * 24), yaw, hpL: hit < 0 ? 0 : 30, hpR: hit < 0 ? 30 : 0, dead: 0, groundY: 0, idx: 60 } as unknown as PodState;
+      const fx = { add: { spawn: () => undefined }, alpha: { spawn: () => undefined }, sparks: () => undefined, dust: () => undefined, chance: () => false } as never, eye = [new THREE.Vector3(s.x, 6, s.z)], show = new CrashShow(0), was: THREE.Vector3[] = []; let creep = 0, rest = 0, dice = seed;
+      const real = Math.random; Math.random = () => { dice = (dice * 16807) % 2147483647; return dice / 2147483647; };
+      try { show.track(me); me.vel.set(0, 0, 0); me.dead = 2.6; show.explode(me, make as never, path); for (let i = 0; i < 600 && show.resting < 3; i++) { show.update(1 / 60, () => 0, fx, new THREE.Color(), eye); rest = i / 60; if (bodies.length === 3) { const v = bodies.map((b, k) => { const d = was[k] ? Math.hypot(b.position.x - was[k].x, b.position.z - was[k].z) * 60 : 99; was[k] = b.position.clone(); return d; }); if (v.some(q => q > 0.75 && q < 3.6)) creep += 1 / 60; } } } finally { Math.random = real; }
+      const lat = bodies.map(b => { const i = nearestOnPath(path, b.position.x, b.position.z, 60, 40, 9); return Math.abs(frameAt(path, i, b.position.x, b.position.z).lat); }), where = `${2 * hw} m wide, blow ${hit}, run ${seed}`;
+      ok(rest < 6.5, `${where}: rests after ${rest.toFixed(1)} s`); ok(creep < 1.6, `${where}: creeps for ${creep.toFixed(1)} s`); ok(Math.min(...lat) > Math.min(7, hw - 3), `${where}: stays ${Math.min(...lat).toFixed(1)} m from the middle`); show.dispose();
+    }
   });
   test('Crash: from the blow to the burning wreck on a real track, one piece per picture, never more than six wrecks', () => {
     const path = buildTrack(TRACKS[0]).main, s = path.samples[60], yaw = Math.atan2(s.tx, s.tz), up = new THREE.Vector3(0, 1, 0), built: number[] = []; let gone = 0, sparks = 0, flames = 0, smoke = 0;
