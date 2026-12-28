@@ -98,6 +98,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 16, Werksbilder:** `src/assets/lineup/`, alle 26 neu aufgenommen. Die erste Runde stammte von vor 3Z und zeigte noch die schwarzen Schläuche.
 - **Sitzung 16, 3ZA:** `podBinder.ts` (`BINDERS`, `BinderLook`), `podAssembly.ts` (reicht sie durch), `pods-baseline.json`, `unit.ts` (`binder 3D` prüft die geplante Mischung statt aller sechs Schichten), `unitPods.ts` (Test `Binder:`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 16, 3Z:** neu `podLines.ts`. `podAssembly.ts` (`buildFlexCables`, `lineSize`), `podMaterials.ts` (`cableFlexMaterial` liest `aCab`), `pods-baseline.json`, `tools/ci/pods.ts` (Attribut), `unit.ts` (`drive motion` liest `lineSize`), `unitPods.ts` (Test `Leinen:`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 16, 3Y:** neu `podNozzleForms.ts`. `podNozzles.ts` (Plan je Racer, alte Stile gelöscht), `podMaterials.ts` (`petalMaterial`: `STIFF`, Ruß, Glut), `podHulls.json` und `pods-baseline.json` (neu gemessen), `tools/ci/pods.ts` (Budget), `unit.ts` und `unitPods.ts` (Düsen-Tests), `src/assets/lineup/` (22 AVIF), `docs/regeln/pods.md`, `PLAN.PART3.md`.
@@ -114,6 +115,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. | 3ZA Werksbilder | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | nur 26 AVIF geändert, kein Code |
 | 28.12. 23:51 | 3ZA | `4bffc58` | alle Binder auf WebGL2, Halo-9 im Rennen auf `boonta` (WebGPU) | PASS | 0 Meldungen |
 | 28.12. 23:49 | 3ZA | `4bffc58` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 573 Modultests, 396 s |
 | 28.12. 23:41 | 3ZA | Arbeitsstand | Audit aller 26 nach Neumessung, alle Binder im Bild (WebGPU) | PASS | 26 von 26 |
@@ -145,7 +147,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3ZA
+- `THIS` Werksbilder aller 26 mit Düse, Leine und Binder
+- `a12b60b` Quittung für 3ZA
 - `4bffc58` 3ZA: eigener Energie-Binder je Racer
 - `d75b12d` Quittung für 3Y und 3Z
 - `ae6d3bb` 3Z: eigene Leine je Racer
