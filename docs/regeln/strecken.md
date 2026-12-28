@@ -65,7 +65,7 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Platzsuche** immer über `field.roadClear`: Es meidet Wand und Hang von selbst. Orte aus `coursePlaces` halten die Wand auf Abstand.
 - **Wände sind Optik.** Sie stehen hinter `wallL` / `wallR`. Prüfen mit `ONLY='canyons: the three' npm run check:unit`, dazu `forks:` und `story places`.
 - **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
-- **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
+- **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>` und [pack.mjs](../../tools/blender/pack.mjs). Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
 
 - **Nichts schwebt:** Offene Kanten schließt [landSeal.ts](../../src/game/landSeal.ts). Nach jeder Änderung an Wand oder Rand [schweben.ts](../../tools/ci/schweben.ts) laufen lassen, Ziel sind null hängende Kanten (28.12.2026).
 - **Brücken:** Bauart je Strecke in [desertBridges.ts](../../src/game/desertBridges.ts). Kein Bauteil über dem Belag, kein Fuß auf einer anderen Strecke (`ONLY='desert bridges' npm run check:unit`).
@@ -73,7 +73,7 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Abstand von Wand und Gelände:** Die Wand darf bis `wallBack` zurückweichen, das Gelände steigt erst ab `landBack`. Ein Dreieck des groben Netzes reicht 1,4 Zellen weit. Liegen beide Werte zu nah beieinander, stechen lange Splitter durch den Fels (28.12.2026).
 - **Grat zwischen zwei Straßen:** Er darf nur so hoch sein, wie Platz da ist, sonst wird aus dem Netz eine Reihe Zacken. `evalVote` regelt das zwischen Straßen, `evalMulti` zwischen Straße und Brücke (`ONLY='canyons: the land'`, 28.12.2026).
 - **Nebenstrecken:** Jede bekommt ein eigenes Wahrzeichen ([gorgeMarks.ts](../../src/game/gorgeMarks.ts)). Was zwischen Wänden hängt, braucht auf beiden Seiten genug Fels (`rim`), über der Piste bleiben 13 m frei (`ONLY='gorge marks'`, 28.12.2026).
-- **Bausatz klein halten:** Unter 65.536 Ecken je Teil ist der Index halb so groß. Nach jeder Änderung an `tatooine.json` sofort `npm run build`, die Speichergrenze liegt bei rund 36 MB Einzeldatei (28.12.2026).
+- **Bausatz packen:** Nach jedem Export `node tools/blender/pack.mjs src/assets/kits/tatooine.json`, danach sofort `npm run build` auf der kleinen Maschine. Die Speichergrenze des Baus liegt bei rund 35 MB Einzeldatei, Stand 33,7 MB (28.12.2026).
 - **Bilder vor Abnahme:** Zahlen allein genügen nicht. Vier sichtbare Mängel waren mit 509 grünen Tests im Stand (28.12.2026).
 
 ## Oberfläche und Rand

@@ -8,8 +8,17 @@ export interface KitPart { geometry: THREE.BufferGeometry; /** half width, heigh
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
 const parts = new Map<string, KitPart>(); let job: Promise<void> | null = null;
 
+/** A part packed by `tools/blender/pack.mjs` back into the plain format: differences added up, planes put together, corners counted back from the newest. */
+function spread(zip: ArrayBuffer): ArrayBuffer {
+  const b = new Uint8Array(zip), [n, m] = new Uint32Array(zip, 0, 2), at = 32 + n * 12, from = at + (4 - at % 4) % 4, wide = n > 65535, out = new ArrayBuffer(from + m * (wide ? 4 : 2)), bytes = new Uint8Array(out), P = new Uint16Array(out, 32, n * 3), I = wide ? new Uint32Array(out, from, m) : new Uint16Array(out, from, m); bytes.set(b.subarray(0, 32)); let o = 32;
+  for (let a = 0; a < 3; a++) { let p = 0; for (let i = 0; i < n; i++) { const z = b[o + i] | b[o + n + i] << 8; p = p + ((z >>> 1) ^ -(z & 1)) & 65535; P[i * 3 + a] = p; } o += n * 2; }
+  for (let a = 0; a < 6; a++) { const t = 32 + n * 6 + (a > 2 ? n * 3 : 0) + a % 3; let p = 0; for (let i = 0; i < n; i++) { p = p + b[o + i] & 255; bytes[t + i * 3] = p; } o += n; }
+  let high = 0; for (let i = 0; i < m; i++) { const d = b[o + i] | b[o + m + i] << 8 | b[o + m * 2 + i] << 16; I[i] = high - d; if (!d) high++; }
+  return out;
+}
+
 async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
-  const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const tight = text.startsWith('2:'), zip = Uint8Array.from(atob(tight ? text.slice(2) : text), c => c.charCodeAt(0)), full = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), raw = tight ? spread(full) : full;
   const [n, m] = new Uint32Array(raw, 0, 2), box = new Float32Array(raw, 8, 6), P = new Uint16Array(raw, 32, n * 3), N = new Int8Array(raw, 32 + n * 6, n * 3), K = new Uint8Array(raw, 32 + n * 9, n * 3), at = 32 + n * 12, from = at + (4 - at % 4) % 4, I = n > 65535 ? new Uint32Array(raw, from, m) : new Uint16Array(raw, from, m);
   const paint = mats.map(([c, r, k, ch]) => { const v = parseInt(c, 16); return { c: [v >> 16, (v >> 8) & 255, v & 255].map(q => Math.round(Math.pow(q / 255, 1.1) * 255)), r: Math.round(r * 255), k, ch }; });
   // a corner whose faces look different ways needs a picture for each of them

@@ -113,7 +113,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 39 (Agent 9D): Der Zugang zu beiden Render-Sandboxes steht wieder (Kennung `9D`). `gates.sh` auf `2433ac7` ist grün, damit sind 2KS bis 2KV rechnerisch abgenommen. Die ersten Bilder zeigten vier Mängel, behoben in **2KW**: Belag und Rand je Strecke (`desertDeck.ts`), Felswände statt glatter Gräben neben Brücken, Sporne statt Zacken an Gabelungen, keine Splitter des Geländes in den Wänden. **2KX:** Bug und Heck des Frachterwracks feiner und mit Einzelteilen. **2KY:** eigene Wahrzeichen in den drei Seitenschluchten (`gorgeMarks.ts`), Lampen im Rand. Der Pflichtlauf auf `de39c2a` scheiterte nur an `npm run build` (Speichergrenze, Einzeldatei 37 MB), das Wrack ist deshalb sparsamer (36,0 MB, Bau grün).
+Sitzung 39 (Agent 9D): Der Zugang zu beiden Render-Sandboxes steht wieder (Kennung `9D`). `gates.sh` auf `2433ac7` ist grün, damit sind 2KS bis 2KV rechnerisch abgenommen. Die ersten Bilder zeigten vier Mängel, behoben in **2KW**: Belag und Rand je Strecke (`desertDeck.ts`), Felswände statt glatter Gräben neben Brücken, Sporne statt Zacken an Gabelungen, keine Splitter des Geländes in den Wänden. **2KX:** Bug und Heck des Frachterwracks feiner und mit Einzelteilen. **2KY:** eigene Wahrzeichen in den drei Seitenschluchten (`gorgeMarks.ts`), Lampen im Rand. Der Pflichtlauf auf `de39c2a` scheiterte nur an `npm run build` (Speichergrenze, Einzeldatei 37 MB). `tools/blender/pack.mjs` packt den Bausatz jetzt verlustfrei auf gut die Hälfte, die Einzeldatei hat 33,7 MB und baut auch mit 2 GB Speicher.
 
 ### NEXT STEP
 
@@ -195,10 +195,11 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 #### FILES
 
+- `tools/blender/pack.mjs` (neu), `src/game/kits.ts`: Bausatz verlustfrei gepackt, 3,4 MB (2KY).
 - `src/game/gorgeMarks.ts` (neu), `courses/tatooine.ts`, `desertDeck.ts`: Wahrzeichen der Seitenschluchten, Randlampen (2KY).
 - `src/game/desertDeck.ts` (neu), `world.ts`, `trackDetail.ts`: Belag, Rand und Felskanten der drei Wüstenstrecken statt Asphalt, Stahlschiene und Stahlkasten (2KW).
 - `src/game/canyon.ts`, `terrain.ts`: Wände auch neben Brücken, `landBack`, Sporne zwischen zwei Straßen, runde Ecken, auslaufende Felsbänke (2KW). `desertBridges.ts`: Lehmpfeiler. `ambience.ts`: Ausgucke 37 m hinter der Piste.
-- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Bug und Heck mit Einzelteilen (2KX), Bausatz 6,8 statt 4,7 MB.
+- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Bug und Heck mit Einzelteilen (2KX).
 - `tools/ci/unit.ts`: zwei neue Tests (`desert edges`, `canyons: the land between two roads`).
 - `src/game/landSeal.ts`, `desertBridges.ts`, `desertDetail.ts`, `shortcutLining.ts` (neu), `canyon.ts`, `landRim.ts`, `world.ts`, `terrainMaterial.ts`, `buildings/skin.ts`, `courses/tatooine.ts`, `turnGuides.ts`: Nachtrag 26122807 (2KS bis 2KV).
 - `src/game/data.ts`: neue Nebenstrecken der drei Wüstenstrecken, `trackBuilder.ts`: Meldung nennt Stelle und Merkmal (2KT).
@@ -456,7 +457,9 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T20:48Z | 2KW-2KY | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2026-12-28T20:55Z | 2KW-2KY | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2026-12-28T20:55Z | 2KY | Arbeitsbaum | `npm run build` in der Agenten-Sandbox mit 2 GB, Teile im Browser und in Node ausgepackt | PASS | 33,7 MB, Exit 0. Jedes Teil Byte für Byte gleich, 0 fehlerhafte Ecken. |
+| 2026-12-28T20:48Z | 2KW-2KY | `ef55c223b4f8e1b203c0b16bf54a42e674a3abbf` | gates.sh auf der CPU-Sandbox | SKIP | Nach vier Minuten abgebrochen, weil `npm run build` in der Agenten-Sandbox (2 GB, Node 20) auf diesem Stand scheiterte. Ersetzt durch den nächsten Commit. |
 | 2026-12-28T20:48Z | 2KY | Arbeitsbaum | `npm run build`, dazu Modultests gorge marks, desert, canyons, ambience, story places, overheads, `check:net` | PASS | 36,0 MB, Exit 0, 16 Modultests grün. |
 | 2026-12-28T20:48Z | 2KY | Arbeitsbaum | Volllauf auf der CPU-Sandbox | FAIL | `gorge marks`: Spanten der Kielgasse bis 0,7 m über dem Pistenrand, behoben. `net`: Zeitüberschreitung unter Last durch Bildproben, einzeln grün. |
 | 2026-12-28T20:48Z | 2KY | Arbeitsbaum | Bildproben: zehn Nebenstrecken, Wahrzeichen aus der Nähe, Nacht auf drei Strecken, Sandsturm am Dünenpass | PASS | Joch der Klangrohre hing links frei, behoben. |
@@ -739,7 +742,8 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 ## COMMITS
 
-- **`THIS`:** 2KY: Wahrzeichen der Seitenschluchten, Randlampen, Wrack sparsamer.
+- **`THIS`:** 2KY: Bausatz verlustfrei gepackt, feines Wrack zurück.
+- **`ef55c223b4f8e1b203c0b16bf54a42e674a3abbf`:** 2KY: Wahrzeichen der Seitenschluchten, Randlampen, Wrack sparsamer.
 - **`de39c2a9271713ae1d03e7f9394f83011a55f0cf`:** 2KW, 2KX: Belag und Ränder je Strecke, Felswände an Brückenwegen, Sporne, keine Splitter, Frachterwrack im Detail.
 - **`2433ac7f5358ae7262d63553e891ee3dc38c9abe`:** 2KS bis 2KV: Bericht, Regeln, Stand, Kurventafeln.
 - **`34d0b8b`:** 2KV: Innenraum je Abkürzung.

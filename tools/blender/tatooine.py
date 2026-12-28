@@ -4,6 +4,7 @@
 #
 # Zwischenstand: Jedes fertige Stueck liegt als <json>.d/<name>.bin neben dem Ergebnis. Bricht ein Lauf ab, nimmt der naechste mit --only nur
 # die fehlenden und setzt alles neu zusammen. Koordinaten wie im Spiel: x quer, y hoch, z entlang der Strecke, Meter.
+# Danach immer: node tools/blender/pack.mjs src/assets/kits/tatooine.json (halb so gross, verlustfrei) und npm run build.
 # Format je Stueck: gzip(Kopf, Ort uint16 x3, Normale int8 x3, Stoff/Kante/Verdeckung uint8 x3, Index uint16|uint32), base64 im JSON.
 import base64, bmesh, bpy, gzip, json, math, os, random, struct, sys, time
 from mathutils import Euler, Matrix, Vector
@@ -222,7 +223,7 @@ def haut(w, sec, z0, z1, belts, stringers, n, low=1.2, windows=()):
 
 def bug():
     """Bugsektion, 132 m, hinten aufgerissen. Liegt mit dem Kiel im Sand."""
-    w = Work(11); R = w.r; secs = []; N = 28; Z = [0, 3, 7, 12, 18, 25, 32, 39, 47, 55, 63, 71, 79, 87, 95, 103, 110, 118, 125]
+    w = Work(11); R = w.r; secs = []; N = 40; Z = [0, 2.5, 5, 8.5, 12, 16, 20, 24.5, 29, 33.5, 38, 42.5, 47, 51.5, 56, 60.5, 65, 69.5, 74, 78.5, 83, 87.5, 92, 96.5, 101, 105.5, 110, 118, 125]
     for i, z in enumerate(Z):
         t = z / 125; f = min(1, (z + 3) / 58) ** .62; rx = 3 + 22 * f + 2 * math.sin(t * 5); ry = 2.6 + 15 * f; c = ngon(rx, ry, N, 2.6, PI / N, 0, 12 + 3.4 * (1 - f)); ragged = i > len(Z) - 3
         secs.append([(x, y, z + (R.uniform(-5, 6) if ragged else 0)) for x, y in c])
@@ -261,7 +262,7 @@ def bell(w, r0, r1, h, wall=.5, ribs=48, dark='soot'):
 def heck():
     """Hecksektion mit drei Glocken. Achse z, Duesen nach -z."""
     w = Work(17); R = w.r; secs = []
-    for i, z in enumerate((0, 4, 9, 14, 20, 26, 32, 38, 44, 50, 54, 61, 67)): f = 1 - .16 * max(0, 1 - z / 20); secs.append([(x, y, z + (R.uniform(-4, 5) if i > 10 else 0)) for x, y in ngon(27 * f, 17 * f, 32, 2.8, PI / 32, 0, 13)])
+    for i, z in enumerate((0, 3, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54, 61, 67)): f = 1 - .16 * max(0, 1 - z / 20); secs.append([(x, y, z + (R.uniform(-4, 5) if i > 14 else 0)) for x, y in ngon(27 * f, 17 * f, 44, 2.8, PI / 44, 0, 13)])
     w.loft(secs, 'hull', 1, .06, (True, False), ('hull', 'hull', 'hull2', 'hull2', 'red', 'rust'), .16, .13, .06)
     for x, y, k in ((-16, 13, 1), (16, 13, 1), (0, 17.5, 1.16)): w.at(x, y, 1, -PI / 2, 0, 0, k); bell(w, 3, 8, 13); w.pop()
     for s in (-1, 1): w.at(s * 26, 18, 16, 0, 0, s * -.55); w.loft([[(x, y, z * k + 6 * (1 - k)) for x, z in ngon(1.1 * k, 13, 12, 2)] for y, k in ((-2, 1), (4, .94), (10, .8), (16, .6), (19, .42))], 'hull2', 1, .05, tints=('hull2', 'hull', 'red'), gap=.12); w.pop()
