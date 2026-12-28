@@ -166,7 +166,11 @@ Anregungen:
 	- Abkürzungen sollen individuell gestaltetwerden
 Ansonsten geht es in die richtige Richtung, weiter so.
 
+---
 
+*Neuer Nachtrag (26122822):* Nutze immer High-Poly Renderings/Assets. Du brauchst keine dateigröße zu optimieren bzw dreiecksanzahl zu reduzieren. Performance Optimierungen sind erst in Part 4 vorgesehen.
+
+---
 
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
 - **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
