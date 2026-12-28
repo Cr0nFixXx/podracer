@@ -216,6 +216,21 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(/NEUTRAL_TINT[^=]*= \[255, 255, 255, 0\]/.test(readFileSync('src/game/forge/bridge.ts', 'utf8')), 'neutral tint is white with alpha 0');
   });
 
+  test('pods: 3B-2a hullMaterial reads the forge masks only where aTint.a is set, the shared opponent material reads neither (WebGPU allows 8 vertex buffers, it already reads 6, both masks would fill all 8)', () => {
+    const src = readFileSync('src/game/podMaterials.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const a = src.indexOf('export function hullMaterial('), b = src.indexOf('export function sharedOpponentHullMaterial(');
+    ok(a > 0 && b > a, 'both functions are found');
+    const hull = src.slice(a, b), shared = src.slice(b, src.indexOf('export function distantExhaust('));
+    ok(/attribute\('aTint', 'vec4'\)/.test(hull) && /attribute\('aMask', 'vec4'\)/.test(hull), 'hullMaterial reads aTint and aMask');
+    ok(/forgeV = step\(0\.5 \/ 255, fTint\.w\)\.mul\(step\(fMask\.w, 0\.45\)\)/.test(hull), 'forge parts only: aTint.a >= 1/255 and no light kind');
+    for (const k of ['fEdge', 'fCav', 'fHot']) ok(new RegExp(`const [^;]*\\b${k} = fMask\\.[xyz]\\.mul\\(forgeV\\)`).test(hull), `${k} is gated by forgeV`);
+    ok(/scuffed = smoothstep\([^;]*fEdge/.test(hull) && /hGrime = clamp\([^;]*fCav/.test(hull) && /smoothstep\(0\.08, 0\.32, fHot\)/.test(hull), 'edge wears the paint, cavity darkens it, heat tints it');
+    ok(!/aTint|aMask/.test(shared), 'the shared opponent hull material does not read the forge masks');
+    const read = new Set([...shared.matchAll(/attribute\('(\w+)'/g)].map(m => m[1]));
+    eq([...read].sort(), ['aFlap', 'aFlapPhi'], 'the shared material reads aFlap and aFlapPhi besides position, normal, uv, color:');
+    ok(read.size + 4 + 2 <= 8, 'with both masks the shared material would still fit (8 of 8), with no room left: ' + (read.size + 4 + 2));
+  });
+
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
     const forge = () => {
       const mb = new MB(1).use(MAT.steel);

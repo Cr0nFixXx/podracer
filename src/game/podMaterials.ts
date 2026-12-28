@@ -86,6 +86,12 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   mat.userData.u = u;
   const L = attribute('aLiv', 'vec3'); const tuv = panelUV(tex.height, relief, true);
   const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
+  // 3B-2a (ADR 0030, stage 2): the forge masks of a vertex. Only forge parts carry data (`aTint.a` >= 1/255, see forge/bridge.ts), old parts read 0 in all three
+  // and look as before; light parts (kind glow, `aMask.w` >= 0.5) are skipped. Vertex buffers of this material: position, normal, uv, aLiv + these two = 6 (limit 8).
+  // The shared opponent material below does not read them: it already reads 6 (position normal uv color aFlap aFlapPhi), two more would fill all 8 with no room left.
+  const fTint = attribute('aTint', 'vec4'), fMask = attribute('aMask', 'vec4');
+  const forgeV = step(0.5 / 255, fTint.w).mul(step(fMask.w, 0.45));
+  const fEdge = fMask.x.mul(forgeV), fCav = fMask.y.mul(forgeV), fHot = fMask.z.mul(forgeV);
 
   const c = L.x, a = L.y; const cd = min(c, oneMinus(c));
   const aaC = fwidth(cd).mul(1.5).add(1e-4), aaA = fwidth(a).mul(1.5).add(1e-4);
@@ -110,8 +116,8 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const wt = oneMinus(u.uWear);
   const brushNoise = hDec.a.sub(0.5).mul(2);
   const normalSample = texture(tex.normal, tuv), hDetail = normalSample.a;
-  const scuffed = smoothstep(wt.sub(0.13), wt.add(0.034), hMask.b.add(brushNoise.mul(0.071)));
-  const deepChip = smoothstep(0.75, 0.976, hMask.b.add(hDetail.mul(0.27))).mul(smoothstep(0.16, 0.58, hDetail.add(scuffed.mul(0.18))));
+  const scuffed = smoothstep(wt.sub(0.13), wt.add(0.034), hMask.b.add(brushNoise.mul(0.071)).add(fEdge.mul(0.32)));
+  const deepChip = smoothstep(0.75, 0.976, hMask.b.add(hDetail.mul(0.27)).add(fEdge.mul(0.14))).mul(smoothstep(0.16, 0.58, hDetail.add(scuffed.mul(0.18))));
   const primer = mix(vec3(0.069, 0.061, 0.052), vec3(0.31, 0.278, 0.235), brushNoise.mul(0.35).add(0.5));
   let col = mix(materialColor, u.uPaint2, livM);
   col = mix(col, u.uPaint3, step(3.5, L.z)); // paint mode 4: the own colour of the add-on parts (2026-11-25)
@@ -119,7 +125,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   col = mix(col, vec3(0.78, 0.56, 0.07), hDec.g.mul(oneMinus(scuffed.mul(0.4))));
   col = mix(col, primer, scuffed.mul(0.86));
   col = mix(col, vec3(0.59, 0.605, 0.635), deepChip);
-  const hGrime = clamp(hMask.a.mul(u.uGrime), 0.0, 1.0);
+  const hGrime = clamp(hMask.a.mul(u.uGrime).add(fCav.mul(0.5).mul(u.uGrime)), 0.0, 1.0);
   col = col.mul(mix(vec3(1), vec3(0.42, 0.36, 0.3), hGrime));
   const oil = smoothstep(0.62, 0.94, hMask.a.mul(brushNoise.mul(0.21).add(0.93)));
   col = mix(col, vec3(0.072, 0.056, 0.043), oil.mul(0.62));
@@ -138,14 +144,20 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
   col = mix(col, vec3(0.62, 0.62, 0.66), hBare).mul(oneMinus(hitPit.mul(0.7)));
   const brushing = hDec.a.sub(0.5).mul(ssInv(32, 4, length(positionView)));
-  const lip = smoothstep(0.46, 0.91, hMask.b).mul(oneMinus(hGrime)).mul(oneMinus(hScorch));
+  const lip = smoothstep(0.46, 0.91, hMask.b.add(fEdge.mul(0.3))).mul(oneMinus(hGrime)).mul(oneMinus(hScorch));
   const burnish = mix(col, vec3(0.54, 0.52, 0.47), lip.mul(0.47));
   // Cold grey abrasion at forward edges and warm deposits around the nozzle.
   // Reuse filtered mask channels rather than layering another detail texture.
   const deposits = ssInv(0.42, 0.015, a).mul(hGrime).mul(oneMinus(hBare));
   const weathered = mix(burnish, burnish.mul(vec3(0.56,0.39,0.28)), deposits);
-  const paint = weathered.mul(hMask.r.mul(0.84).add(0.16)).mul(brushing.mul(0.31).add(0.92));
-  mat.aoNode = hMask.r.mul(oneMinus(hGrime.mul(0.37)));
+  const paint0 = weathered.mul(hMask.r.mul(0.84).add(0.16)).mul(brushing.mul(0.31).add(0.92));
+  // Heat tints of forge parts (straw, bronze, violet, blue, burnt grey), the sequence of the demo shader; 0 on old parts
+  const lumP = dot(paint0, vec3(0.3, 0.55, 0.15));
+  let paint: N = mix(paint0, vec3(0.86, 0.68, 0.42).mul(lumP.mul(1.35)), smoothstep(0.08, 0.32, fHot));
+  paint = mix(paint, vec3(0.6, 0.41, 0.36).mul(lumP.mul(1.2)), smoothstep(0.34, 0.52, fHot));
+  paint = mix(paint, vec3(0.36, 0.41, 0.56).mul(lumP.mul(1.1)), smoothstep(0.54, 0.7, fHot));
+  paint = mix(paint, vec3(0.52, 0.47, 0.43).mul(lumP.mul(1.3)), smoothstep(0.7, 0.92, fHot));
+  mat.aoNode = hMask.r.mul(oneMinus(hGrime.mul(0.37))).mul(oneMinus(fCav.mul(0.35)));
   const enamelRough = materialRoughness.mul(hMask.g.mul(0.84).add(0.56));
   const gloss = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
   const metal = mix(mix(mix(materialMetalness, float(0.24), scuffed), float(0.96), max(deepChip,lip)).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
