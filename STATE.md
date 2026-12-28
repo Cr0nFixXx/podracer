@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `91471bbc12965e2753f6912d6ef62a038d701f2c`
+**Last Successful Commit:** `e305e11df90c5d5bad188fe2e3e8e21242d16714`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 35
+**Session Number:** 36
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -69,7 +69,7 @@ Part of the Skill: arena-wa-state
    - [x] *2MB: Methan-Derby*
    - [x] *2N: Mustafar: Weltsatz*
    - [x] *2NA: Magma-Inferno*
-   - [ ] *2NB: Aschefall-Sprint*
+   - [x] *2NB: Aschefall-Sprint*
    - [ ] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NB
+**Step:** 2O
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2NB ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2O (Baroonda, Weltsatz).
+2NB ist abgenommen. 2O (Baroonda, Weltsatz) beginnt: Riesenbäume in drei Höhenstufen, Lichtlöcher, Sumpf, Ruinen, Strand.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2NB abhaken, dann **2O (Baroonda, Weltsatz)** nach PLAN.PART2.md und PLAN.WORLDS.md.
+**2O (Baroonda, Weltsatz)** nach PLAN.PART2.md und PLAN.WORLDS.md: Ausgangsbilder beider Strecken auf der GPU-Sandbox, dann Wald, Boden, Bauten.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -343,6 +343,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2NB:** Aschefall-Sprint. Beleg: Prüfläufe auf `e305e11df90c5d5bad188fe2e3e8e21242d16714`, [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md).
 - **2NA:** Magma-Inferno. Beleg: Pflichtprüfungen auf `91471bb`, Bildproben Tag und Nacht.
 - **2N:** Weltsatz Mustafar. Beleg: Prüfläufe auf `49254e78cd9b249630112a83098ac3081a50e8fc`, [Bericht](docs/verlauf/2026-12-27-mustafar.md).
 - **2MB:** Orte des Methan-Derbys, kein Fels über höheren Straßen. Beleg: Prüfläufe auf `e9ba7cfb295fa672f51febc148bbb92fc77a130b`, [Bericht](docs/verlauf/2026-12-27-methan-derby.md).
@@ -374,7 +375,7 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T00:00Z | 2NB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T23:39Z | 2NB | `e305e11df90c5d5bad188fe2e3e8e21242d16714` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 502 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-27T23:55Z | 2NB | Arbeitsbaum | Bildproben ashfall: Tag, Nacht, Aschesturm (WebGPU, Radeon Pro VII), Tag auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md) |
 | 2026-12-27T23:55Z | 2NB | Arbeitsbaum | Modultests „Aschefall-Sprint“, shaderlimits `lava` | PASS | 4 Tests, höchstens 13 von 16 Texturen. |
 | 2026-12-27T21:58Z | 2NA | `91471bbc12965e2753f6912d6ef62a038d701f2c` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 498 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -629,7 +630,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2NB: Aschedecke, Aschewellen, Herd, Kältestrang, Bandwerk, Obsidianbogen, Krater mit Lavasee.
+- **`THIS`:** 2NB: Quittung. Sitzung 36.
+- **`e305e11df90c5d5bad188fe2e3e8e21242d16714`:** 2NB: Aschedecke, Aschewellen, Herd, Kältestrang, Bandwerk, Obsidianbogen, Krater mit Lavasee.
 - **`953639e3d208fa4af2672a8c33b6f1c75048cf3a`:** 2NA: Quittung. 2NB: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`91471bbc12965e2753f6912d6ef62a038d701f2c`:** 2NA: Nachrichtenpunkte in STATE.md in die Vorlage des Auftraggebers übernommen.
 - **`9823465`:** 2NA: Lavaröhre im Licht der Adern, Lavaterrasse, Basaltsäulen, Torlicht im Staub.
