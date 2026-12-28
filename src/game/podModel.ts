@@ -16,8 +16,8 @@ import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
 import {
-  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
-  sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
+  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podFleetWear, podSharedTime,
+  sharedOpponentBinderMaterial, sharedOpponentFarHullMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, type AlloyU, ALLOY_KEYS, petalMaterial, HIT_MARKS } from './podMaterials';
 
 interface Driver { input?: { brake: number }; /** world velocity (m/s): only a pod that is driven (`PodState`) wears, the showroom passes none (3B-3) */ vel?: { x: number; y: number; z: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis }
@@ -134,9 +134,9 @@ export function setPodLodScale(v: number) { podLodScale = Math.max(0.3, Math.min
 
 // Single shared vertex-coloured glow & far-hull materials for ALL opponents (zero per-pod material clones!)
 let sharedOppGlow: THREE.MeshBasicMaterial | null = null;
-let sharedOppFarHull: THREE.MeshStandardMaterial | null = null;
+let sharedOppFarHull: THREE.Material | null = null;
 function getOppGlow() { return sharedOppGlow ?? (sharedOppGlow = new THREE.MeshBasicMaterial({ vertexColors: true })); }
-function getOppFarHull() { return sharedOppFarHull ?? (sharedOppFarHull = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.34 })); }
+function getOppFarHull() { return sharedOppFarHull ?? (sharedOppFarHull = sharedOpponentFarHullMaterial()); } // 3B-3c: far and mid stage, with the Rennstaub of the field
 
 /** Cuts lost Bruchteile (or the pilot) out of one mesh without an extra draw: the index buffer of its geometry is rewritten from a
  *  pristine copy, leaving out the hidden runs. The geometry must be owned by this model (merged buckets are). */
@@ -199,6 +199,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const kit: KitSpec = { fins: opts?.kit?.fins ?? 0, intake: opts?.kit?.intake ?? 0, nozzle: opts?.kit?.nozzle ?? 0, tune: tuneTiers(opts?.tune), paint: opts?.kit?.paint ?? 0 };
   // Shared canopy materials use the same shader, without an extra pipeline per tint.
   // 3B-3b: the hero (not a rival) gets its own six alloys, so its Rennstaub and Ruß do not show on the shared alloys of the rivals
+  if (!isOpponent) podFleetWear.uDust.value = 0; // 3B-3c: a new race (a new hero) starts with a clean field; `update` then sets it from the hero's dust
   const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize, !isOpponent) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
   const glowCol = new THREE.Color(colors[2]);
   const linkCol = new THREE.Color(binderTint(def, colors[2]));
@@ -609,6 +610,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     wearLook(wear, look);
     uL.uDust.value = uR.uDust.value = uC.uDust.value = look.dust; uL.uSoot.value = uR.uSoot.value = uC.uSoot.value = look.soot;
     alloyU.uDust.value = look.dust; alloyU.uSoot.value = look.soot; // 3B-3b: the forge hardware (pylon, couplers, flanges, belly strip) wears with the hull
+    if (vel) podFleetWear.uDust.value = look.dust; // 3B-3c: the rivals (near, mid, far) carry the dust of the field = the hero's; a pod that is not driven (showroom) leaves it alone
     uL.uScorch.value = Math.min(1, (1 - dmgL) * 1.1 + Math.max(0, heat - 0.75) * 0.8 + look.scorchAdd); uL.uHeat.value = glowH; uL.uWear.value = 0.28 + (1 - dmgL) * 0.35 + look.wearAdd;
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8 + look.scorchAdd); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35 + look.wearAdd;
     uC.uScorch.value = Math.min(0.6, (1 - Math.min(dmgL, dmgR)) * 0.6 + look.scorchAdd * 0.5); uC.uWear.value = 0.28 + (1 - Math.min(dmgL, dmgR)) * 0.3 + look.wearAdd;

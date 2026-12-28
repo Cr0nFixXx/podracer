@@ -45,6 +45,14 @@ function panelUV(height: THREE.Texture, enabled: boolean, near: boolean): N {
 /** Global shared animation clock for all opponent flames & energy binders (1 uniform update/frame). */
 export const podSharedTime = uniform(0);
 
+/**
+ * 3B-3c: the Rennstaub of the FIELD. One value for every rival, near, mid and far (the hero's pod wears with its own uniforms, `HullU` and `AlloyU`).
+ * A rival has no state of its own: `podModel` sets `uDust` each frame from the hero's dust (the whole field has driven the same race), so this costs
+ * one uniform instead of one per pod and no vertex buffer (the shared rival hull already reads 6 of 8). `uSoot` stays 0 and is never written: a rival has
+ * no position along the engine to put soot on. At 0 every term that reads these is exactly neutral, a field as delivered looks as before.
+ */
+export const podFleetWear = { uDust: uniform(0), uSoot: uniform(0), uDustCol: uniform(new THREE.Color('#8a7d68')) };
+
 /** Pre-scaled derivative TBN for pod hulls (128× scale prevents float32 underflow; guards caps & silhouette edges). */
 function safeHullNormal(sample: N, tuv: N, scale: number) {
   const tsN = sample.xyz.mul(2).sub(1);
@@ -239,9 +247,13 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
   // One pipeline for all Gegner as before – the value travels with the object. EVERY mesh that uses this material must define it.
   const hScorch = clamp(userDataN('scorch', 'float').mul(hMask.a.mul(0.7).add(0.55)), 0.0, 0.92);
   col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
+  // 3B-3c – the Rennstaub of the field (`podFleetWear`): the film of `hullMaterial` with the panel atlas' dirt mask (no hit marks, no forge cavity here). At 0 the
+  // factor is exactly 0, so a field as delivered looks as before. No new texture, no new vertex buffer.
+  const dustK = clamp(podFleetWear.uDust.mul(hMask.a.mul(0.6).add(0.4)), 0.0, 0.92);
+  col = mix(col, podFleetWear.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
   const paint = col.mul(hMask.r.mul(0.96).add(0.04));
-  const gloss = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)), 0.14, 1.0);
-  const metal = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7)));
+  const gloss = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)).add(dustK.mul(0.34)), 0.14, 1.0);
+  const metal = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(dustK.mul(0.55)));
   const w = coated({ colour: paint, rough: gloss, metal, hollow: hGrime, noise: hMask.b });
   mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
   mat.aoNode = hMask.r;
@@ -250,6 +262,25 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
   mat.userData.shared = true;
   oppHullCache.set(key, mat);
   return mat;
+}
+
+/**
+ * 3B-3c: the hull of the far and mid stage of every rival (was a plain `MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.34 })`), with the
+ * Rennstaub of the field. The colour node reads the vertex colour itself, ONCE (`vertexColors` stays off, or the node material would multiply it a second time): that is
+ * exactly what the plain material did, so at 0 the picture is the old one. There is no panel atlas in these stages, so the dust is the mean of the near stage's
+ * (`0.6 * 0.5 + 0.4`), flat over the hull, with the same colour, roughness and metal terms.
+ */
+let oppFarHullMat: THREE.MeshStandardNodeMaterial | null = null;
+export function sharedOpponentFarHullMaterial() {
+  if (oppFarHullMat) return oppFarHullMat;
+  const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0.48, roughness: 0.34 });
+  const vc = vertexColor().rgb;
+  const dustK = clamp(podFleetWear.uDust.mul(0.7), 0.0, 0.92);
+  mat.colorNode = mix(vc, podFleetWear.uDustCol.mul(dot(vc, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
+  mat.roughnessNode = materialRoughness.add(dustK.mul(0.34));
+  mat.metalnessNode = materialMetalness.mul(oneMinus(dustK.mul(0.55)));
+  mat.userData.shared = true;
+  return oppFarHullMat = mat;
 }
 
 /** SINGLE shared exhaust-plume pipeline for ALL AI opponent pods (glow colour baked in vertexColor). */
@@ -562,7 +593,7 @@ export const ALLOY_KEYS = ['chrome', 'steel', 'dark', 'copper', 'castAlloy', 'tr
 export function sharedPodMaterials(texSize: number, perPod = false): MaterialSet {
   const hit = perPod ? undefined : sharedCache.get(texSize); if (hit) return hit;
   const t = millFinish(); const it = interiorTextures();
-  const wearU = perPod ? { uDust: uniform(0), uSoot: uniform(0), uDustCol: uniform(new THREE.Color('#8a7d68')) } : undefined;
+  const wearU = perPod ? { uDust: uniform(0), uSoot: uniform(0), uDustCol: uniform(new THREE.Color('#8a7d68')) } : podFleetWear;
   const alloy = ([color, metalness, roughness, scale]: Finish, second?: Finish) => {
     const mat = new THREE.MeshStandardNodeMaterial({ color, metalness, roughness, envMapIntensity: 1.08 });
     const other = second && attribute('aFinish', 'float').greaterThan(0.5);
@@ -600,11 +631,12 @@ export function sharedPodMaterials(texSize: number, perPod = false): MaterialSet
     const roughNew = mix(mix(roughOld, roughForge, 0.55).sub(eW.mul(0.1)), float(0.93), cavG.mul(0.6));
     mat.roughnessNode = mix(roughOld.clamp(0.13, 0.97), roughNew.clamp(0.08, 0.97), forgeV);
     mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), bump);
-    // 3B-3b – Rennstaub and Ruß on the hero's own alloys (podWear.ts), the one place that reads `wearU`; the shared set (no `wearU`) has none of it.
+    // 3B-3b – Rennstaub and Ruß on the alloys (podWear.ts), the one place that reads `wearU`: the hero's own set reads its own uniforms, the shared set of all rivals
+    // reads `podFleetWear` (3B-3c, dust only: its soot stays 0).
     // The terms are those of `hullMaterial`, with what an alloy has instead of the hull's panel atlas: the oxidation cloud (1 - f.a) for the dust, the forge
     // cavity (`fCav`) for dust and soot (an alloy has no position along the engine, so soot sits in recesses, not "behind the nozzle"); a worn edge is wiped.
     // At 0 every factor is exactly 0 or 1, so a pod as delivered looks as before.
-    if (wearU) {
+    {
       const wipe = oneMinus(eW.mul(0.8));
       const dustK = clamp(wearU.uDust.mul(oneMinus(f.a).mul(0.45).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(wipe);
       const sootK = clamp(wearU.uSoot.mul(fCav.mul(0.85).add(0.3)), 0.0, 0.9).mul(wipe);

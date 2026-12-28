@@ -331,8 +331,9 @@ export function podTests({ test, ok, eq }: Bench) {
     // no new texture and no new vertex buffer: 3 textures, aLiv + the two forge masks (+ position, normal, uv = 6 of 8)
     eq((hull.match(/\btexture\(/g) || []).length, 3, 'textures read by hullMaterial (mask, decal, normal):');
     eq([...new Set([...hull.matchAll(/attribute\('(\w+)'/g)].map(m => m[1]))].sort(), ['aLiv', 'aMask', 'aTint'], 'vertex attributes read by hullMaterial:');
-    // the shared opponent material does not read them yet (3B-6: its 8 of 8 vertex buffers are full, a uniform would fit)
-    ok(!/uDust|uSoot/.test(mat.slice(b, mat.indexOf('export function distantExhaust'))), 'the shared opponent hull does not read dust or soot (3B-6)');
+    // the shared opponent material reads the dust of the FIELD since 3B-3c (`podFleetWear`, one uniform, no buffer), never the hero's own uniforms and never soot
+    const oppSrc = mat.slice(b, mat.indexOf('export function distantExhaust'));
+    ok(!/\buDust\b|\buSoot\b/.test(oppSrc.replace(/podFleetWear\.uDust(Col)?/g, '')), 'the shared opponent hull reads only podFleetWear, not the hero\'s uDust or uSoot');
     // podModel: grows only with a velocity, a hit scratches, the inputs add to the old terms
     const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
     ok(/const vel = driver\?\.vel;\s*if \(vel\) stepWear\(wear, dtF, Math\.hypot\(vel\.x, vel\.z\), throttle, boost, heat\);/.test(mod), 'the condition only grows when the driver gives a velocity (not in the showroom)');
@@ -347,24 +348,23 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(!/from\s+['"]three/.test(pw) && !/\bimport\b/.test(strip(pw)), 'podWear.ts imports nothing');
   });
 
-  test('pods: 3B-3b the hero has its own alloys with dust and soot, the shared alloys of all pods have none, a rival keeps the shared set', () => {
+  test('pods: 3B-3b/3c the alloys wear: the hero has its own set with its own uniforms, the shared set of the rivals reads the uniforms of the field', () => {
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
     ok(/export function sharedPodMaterials\(texSize: number, perPod = false\): MaterialSet \{/.test(mat), 'sharedPodMaterials takes perPod, off by default');
     ok(/const hit = perPod \? undefined : sharedCache\.get\(texSize\); if \(hit\) return hit;/.test(mat), 'a per-pod set never comes out of the cache');
-    ok(/const wearU = perPod \? \{ uDust: uniform\(0\), uSoot: uniform\(0\), uDustCol: uniform\(new THREE\.Color\('#8a7d68'\)\) \} : undefined;/.test(mat), 'only a per-pod set has the uniforms, both start at 0');
+    ok(/const wearU = perPod \? \{ uDust: uniform\(0\), uSoot: uniform\(0\), uDustCol: uniform\(new THREE\.Color\('#8a7d68'\)\) \} : podFleetWear;/.test(mat), 'a per-pod set has its own uniforms (both start at 0), the shared set reads the field\'s');
     ok(/export const ALLOY_KEYS = \['chrome', 'steel', 'dark', 'copper', 'castAlloy', 'trimAlloy'\] as const;/.test(mat), 'the six alloy keys');
     const a = mat.indexOf('const alloy = ('), c = mat.indexOf('if (perPod) {', a), b = mat.indexOf('const braid = braidNormal()');
     ok(a > 0 && c > a && b > c, 'alloy and the per-pod branch are found');
     const alloy = mat.slice(a, c), branch = mat.slice(c, b);
-    // every term that reads wearU stands in ONE guarded block, nothing of it outside: that is what keeps the shared alloys (and the rivals) as they were
-    const g = alloy.indexOf('if (wearU) {');
-    ok(g > 0, 'the guarded block exists');
-    let depth = 0, end = -1;
-    for (let i = alloy.indexOf('{', g); i < alloy.length; i++) { if (alloy[i] === '{') depth++; else if (alloy[i] === '}' && --depth === 0) { end = i; break; } }
-    ok(end > g, 'the guarded block is closed');
-    const block = alloy.slice(g, end + 1), rest = alloy.slice(0, g) + alloy.slice(end + 1);
-    ok(!/wearU|uDust|uSoot|uDustCol|dustK|sootK/.test(rest), 'no dust or soot term outside the guard, the shared alloys have none');
+    // every term that reads wearU stands in ONE block at the end of the alloy, nothing of it before: the lines of the forge masks (3B-2b) stay as they were
+    const g = alloy.indexOf('const wipe = oneMinus(eW.mul(0.8));');
+    ok(g > 0, 'the wear block exists');
+    const e = alloy.indexOf('return mat;', g);
+    ok(e > g, 'the wear block ends the alloy');
+    const block = alloy.slice(g, e), rest = alloy.slice(0, g);
+    ok(!/wearU|uDust|uSoot|uDustCol|dustK|sootK/.test(rest), 'no dust or soot term before the block');
     ok(/const wipe = oneMinus\(eW\.mul\(0\.8\)\);/.test(block), 'a worn edge wipes the film');
     ok(/const dustK = clamp\(wearU\.uDust\.mul\(oneMinus\(f\.a\)\.mul\(0\.45\)\.add\(0\.4\)\.add\(fCav\.mul\(0\.35\)\)\), 0\.0, 0\.92\)\.mul\(wipe\);/.test(block), 'dust: uDust, oxidation cloud and forge cavity, clamped, wiped');
     ok(/const sootK = clamp\(wearU\.uSoot\.mul\(fCav\.mul\(0\.85\)\.add\(0\.3\)\), 0\.0, 0\.9\)\.mul\(wipe\);/.test(block), 'soot: uSoot, thickest in the cavity, clamped, wiped');
@@ -387,6 +387,52 @@ export function podTests({ test, ok, eq }: Bench) {
     const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && p !== 'src/game/podMaterials.ts' && /sharedPodMaterials\(/.test(strip(readFileSync(p, 'utf8')))) users.push(p); } };
     scan('src');
     eq(users, ['src/game/podModel.ts'], 'only podModel builds the pod materials:');
+  });
+
+  test('pods: 3B-3c the rivals wear the dust of the field: near hull, shared alloys, far and mid hull read one uniform set, nothing else changes', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    ok(/export const podFleetWear = \{ uDust: uniform\(0\), uSoot: uniform\(0\), uDustCol: uniform\(new THREE\.Color\('#8a7d68'\)\) \};/.test(mat), 'one uniform set for the whole field, dust and soot start at 0');
+    // near hull of a rival
+    const a = mat.indexOf('export function sharedOpponentHullMaterial('), b = mat.indexOf('export function sharedOpponentFarHullMaterial(');
+    ok(a > 0 && b > a, 'near and far rival hull are found');
+    const near = mat.slice(a, b);
+    const dust = near.indexOf('const dustK = clamp(podFleetWear.uDust.mul(hMask.a.mul(0.6).add(0.4)), 0.0, 0.92);');
+    const mixc = near.indexOf('col = mix(col, podFleetWear.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));');
+    const scorch = near.indexOf('col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);'), paint = near.indexOf('const paint = col.mul(hMask.r.mul(0.96).add(0.04));');
+    ok(scorch > 0 && dust > scorch && mixc > dust && paint > mixc, 'near hull: the dust film lies on the scorched paint and under the mask of the panels');
+    ok(/\.add\(hScorch\.mul\(0\.42\)\)\.add\(dustK\.mul\(0\.34\)\), 0\.14, 1\.0\);/.test(near), 'near hull: dust dulls the gloss (the clamp is the old one)');
+    ok(/\.mul\(oneMinus\(hScorch\.mul\(0\.7\)\)\)\.mul\(oneMinus\(dustK\.mul\(0\.55\)\)\);/.test(near), 'near hull: dust takes metalness');
+    ok(!/uSoot|uDustCol\.value/.test(near), 'near hull: no soot term, a rival has no place along the engine');
+    eq((near.match(/attribute\(/g) ?? []).length, 2, 'near hull: no new vertex buffer (aFlap, aFlapPhi), the shared rival hull stays at 6 of 8:');
+    ok(!/texture\(tex\.[a-z]+/.test(near.slice(dust, mixc + 200)), 'near hull: the dust term reads no texture of its own');
+    // far and mid hull
+    const c = mat.indexOf('let oppFlameCache');
+    ok(c > b, 'the far hull function is found');
+    const far = mat.slice(b, c);
+    ok(/new THREE\.MeshStandardNodeMaterial\(\{ metalness: 0\.48, roughness: 0\.34 \}\)/.test(far), 'far hull: the old numbers (metalness 0.48, roughness 0.34)');
+    ok(!/vertexColors/.test(far) && /const vc = vertexColor\(\)\.rgb;/.test(far), 'far hull: the vertex colour is read once, by the colour node (the flag would multiply it a second time)');
+    ok(/const dustK = clamp\(podFleetWear\.uDust\.mul\(0\.7\), 0\.0, 0\.92\);/.test(far), 'far hull: the mean of the near dust (0.6 * 0.5 + 0.4), flat');
+    ok(/mat\.colorNode = mix\(vc, podFleetWear\.uDustCol\.mul\(dot\(vc, vec3\(0\.3, 0\.55, 0\.15\)\)\.mul\(0\.5\)\.add\(0\.62\)\), dustK\.mul\(0\.72\)\);/.test(far), 'far hull: the colour of the near stage');
+    ok(/mat\.roughnessNode = materialRoughness\.add\(dustK\.mul\(0\.34\)\);/.test(far) && /mat\.metalnessNode = materialMetalness\.mul\(oneMinus\(dustK\.mul\(0\.55\)\)\);/.test(far), 'far hull: roughness and metal of the near stage, on the material\'s own numbers (0 changes nothing)');
+    ok(!/texture\(|attribute\(|uSoot/.test(far) && /mat\.userData\.shared = true;/.test(far), 'far hull: no texture, no soot, one shared instance');
+    // the shared alloys of the rivals read the same set
+    ok(/const wearU = perPod \? \{[^}]*\} : podFleetWear;/.test(mat), 'alloys: the shared set (no perPod) reads the field');
+    // podModel: far AND mid stage use the new hull, the hero drives the value and starts a race clean, nobody else writes it
+    const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/new THREE\.Mesh\(A\.far\.hull, getOppFarHull\(\)\)/.test(mod) && /new THREE\.Mesh\(A\.mid!\.hull, getOppFarHull\(\)\)/.test(mod), 'far and mid stage take the same far hull');
+    ok(/sharedOppFarHull = sharedOpponentFarHullMaterial\(\)/.test(mod) && !/new THREE\.MeshStandardMaterial\(\{ vertexColors: true, metalness: 0\.48/.test(mod), 'the far hull is the new one, the plain material is gone');
+    ok(/if \(!isOpponent\) podFleetWear\.uDust\.value = 0;/.test(mod), 'a new hero starts the field clean');
+    const wl = mod.indexOf('wearLook(wear, look);'), fl = mod.indexOf('if (vel) podFleetWear.uDust.value = look.dust;');
+    ok(wl > 0 && fl > wl, 'only a driven hero sets the field\'s dust, from the same look as its hull');
+    const writers: string[] = [];
+    const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && /podFleetWear\.(uSoot|uDustCol)\.value\s*=/.test(strip(readFileSync(p, 'utf8')))) writers.push(p); } };
+    scan('src');
+    eq(writers, [], 'nobody writes the field\'s soot or colour yet (3B-4 sets the colour from COAT):');
+    const dustWriters: string[] = [];
+    const scan2 = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan2(p); else if (/\.tsx?$/.test(e.name) && /podFleetWear\.uDust\.value\s*=/.test(strip(readFileSync(p, 'utf8')))) dustWriters.push(p); } };
+    scan2('src');
+    eq(dustWriters, ['src/game/podModel.ts'], 'only podModel writes the dust of the field:');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
