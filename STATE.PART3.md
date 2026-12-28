@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `2a154a6` (Merge mit Teil 2, Pflichtprüfung am 27.12. bestanden: 556 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `8dd9fb1` (3Q und 3R, Pflichtprüfung am 28.12. bestanden: 556 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -31,8 +31,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
    - [x] *3P: Merge mit Teil 2 (`49254e7`)*
-   - [ ] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
-   - [ ] *3R: Cockpit-Rümpfe aus geschmiedeten Paneelen*
+   - [x] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
+   - [x] *3R: Cockpit-Rümpfe aus geschmiedeten Paneelen*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -78,12 +78,12 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3R (schließt 3Q ein, gemeinsame Pflichtprüfung)
+**Step:** 3R
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-- **Sitzung 11, 3R (Prüfung läuft):** Cockpit-Rümpfe ab „Ultra“ aus Paneelen mit echter Fuge, Leitungsrinne an der Flanke, Hubspulen unter dem Rumpf. Umriss unverändert. Ohne Paneele: Voltspire (Kugel), Tenroc auf „Ultra“ (Budget).
-- **Sitzung 11, 3Q vollständig (Prüfung läuft):** Zellen für die letzten elf Racer (Cyclone, Halo-9, Manta, Voltspire, Kestrel, Vanta, Vesper, Bastion, Silex, Nautil, Helix), jede mit eigener Art zu öffnen. Damit haben alle 26 eine neue Zelle. Neu `podCellShop.ts` (Werkstatt, aus `podCells.ts` gelöst) und `podCells2.ts`. Schmiede: flache Körper (`x`), freie Kanten (`edges`). [Bericht](docs/verlauf/teil3/2026-12-28-zellen.md)
+- **Sitzung 11, 3R, abgenommen (`8dd9fb1`):** Cockpit-Rümpfe ab „Ultra“ aus Paneelen mit echter Fuge, Leitungsrinne an der Flanke, Hubspulen unter dem Rumpf. Umriss unverändert. Ohne Paneele: Voltspire (Kugel), Tenroc auf „Ultra“ (Budget).
+- **Sitzung 11, 3Q, abgenommen (`8dd9fb1`):** Zellen für die letzten elf Racer (Cyclone, Halo-9, Manta, Voltspire, Kestrel, Vanta, Vesper, Bastion, Silex, Nautil, Helix), jede mit eigener Art zu öffnen. Damit haben alle 26 eine neue Zelle. Neu `podCellShop.ts` (Werkstatt, aus `podCells.ts` gelöst) und `podCells2.ts`. Schmiede: flache Körper (`x`), freie Kanten (`edges`). [Bericht](docs/verlauf/teil3/2026-12-28-zellen.md)
 - **Dabei behoben:** Waben auf Klappeninnenseiten waren unsichtbar (auch Cinder, Vespa, Khepra), gefaltete Leitung am VORTEX-09 (Grund für das FAIL von `9c2da31`), lackierte Hornwurzel am Khepra.
 - **Sitzung 10, neue Richtung des Auftraggebers:** Remake statt Überarbeitung. Jeder Pod wird neu entworfen, Vorlage ist der eigene FL-01 Firnläufer: glatte Zellen mit wechselndem Querschnitt, Paneele mit echter Dicke und Fuge, offenes Mittelteil mit sichtbarer Technik, große Klappen, die sich je Pod deutlich unterscheiden. Grundform, Triebwerkszahl, Farben, IDs, Fahrwerte und Kollisionsformen bleiben. 3MA bis 3MG sind dafür wieder offen.
 - **Befund an den ersten acht Pods:** Alle haben denselben runden Zylinder mit Dorn und denselben Anbausatz aus `refit` (`podParts.ts`). Daran liegt die Ähnlichkeit, nicht an der Lackierung.
@@ -119,10 +119,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für den Commit `THIS` abwarten (CPU-Maschine, `/root/g.log`), danach 3Q und 3R abhaken.
-2. **Rennbild** je zweier neuer Racer auf `boonta` (`/root/bin/rennen.sh`), Tag und Nacht, danach 3MA bis 3MZ einzeln abnehmen.
-3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur die Außenmaße (`OWN_EXTENTS`) werden noch gebraucht, daran hängt die Kollisionsform.
-4. Danach **3N Hangar und Vorschau**.
+1. **3MA bis 3MZ einzeln abnehmen:** je Racer Rennbild auf `boonta` (`/root/bin/rennen.sh <name> <port> <id>` auf der GPU-Maschine), Schadensstufen, Fernstufe. Bastion und Kestrel sind im Rennen gesehen, Bastion zuerst abhaken.
+2. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur die Außenmaße (`OWN_EXTENTS`) werden noch gebraucht, daran hängt die Kollisionsform.
+3. Teil 2 mergen (fünf Commits seit `49254e7`), danach **3N Hangar und Vorschau**.
 
 #### Neue Anweisungen vom User
 Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu.
@@ -194,7 +193,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 00:44 | 3Q, 3R | THIS | `bash /root/gates_stand.sh stand` | PENDING | läuft auf der CPU-Maschine |
+| 28.12. 00:51 | 3Q, 3R | `8dd9fb1` | Rennen `boonta`, Bastion und Kestrel, 250 bis 370 km/h, Luftbremse, kühl und heiß, WebGPU | PASS | keine Meldung, offene Klappen der Bastion aus der Verfolgerkamera erkennbar |
+| 28.12. 00:48 | 3Q, 3R | `8dd9fb1` | `bash /root/gates_stand.sh stand` | PASS | alle fünf, 556 Modultests, alle Strecken, 354 s |
 | 28.12. 00:41 | 3R | Arbeitsstand | Modultests, `tsc`, Audit aller 26, Bild von 28 Cockpit-Ansichten auf WebGPU, vier auf WebGL2 | PASS | 555 von 556, der letzte (Ladezeit) nach robusterer Messung grün |
 | 28.12. 00:29 | 3Q | `eea829a` | `Schaden: every part tears …` einzeln, zweimal | PASS | gleicher Code wie im Lauf darunter |
 | 28.12. 00:27 | 3Q | `eea829a` | `bash /root/gates_stand.sh stand` | FAIL | nur `Schaden: every part tears …`, sehr wahrscheinlich die Ladezeitmessung unter Last. Pod-Audit und die übrigen vier Prüfungen grün |
@@ -340,7 +340,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3R: Cockpit-Rümpfe aus Paneelen, robuste Ladezeitmessung.
+- THIS Quittung für 3Q und 3R (`8dd9fb1`).
+- `8dd9fb1` 3R: Cockpit-Rümpfe aus Paneelen, robuste Ladezeitmessung.
 - `eea829a` 3Q: Hüllen und Vergleichswerte von sieben Racern richtig übernommen.
 - `f256ae6` 3Q: elf Triebwerkszellen (Cyclone bis Helix), alle 26 Racer neu gebaut, Waben sichtbar. Pflichtprüfung nicht bestanden.
 - `9c2da31` 3Q: Zellen für VORTEX-09, CODEX-01, GPT-01, Khepra. Pflichtprüfung nicht bestanden.
