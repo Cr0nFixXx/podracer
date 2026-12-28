@@ -173,6 +173,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 2. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 21:50: `PENDING_CHECKS`.
 
 #### Neue Anweisungen vom User
+**26122823:** ACHTUNG: Diese datei ist mittlerweile ziemlich voll. Räume bevor du weiter machst erst einmal alte/überflüssige einträge auf.
+
 
 *(Umgesetzt in 3Q bis 3T, Stand 28.12.2026, das Urteil des Auftraggebers steht aus.)*
 
