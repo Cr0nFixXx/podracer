@@ -11,6 +11,8 @@ import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
+import { podMaterialList } from '../../src/game/podMaterialList';
+import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
@@ -55,7 +57,7 @@ function topUvRatio(g: THREE.BufferGeometry): { n: number; med: number } {
 /** Rechtecktafel in der XY-Ebene, u = x in Metern, v = y in Metern. */
 const flat = (w: number, h: number): Surf => (u, v, o) => { o.set(u * w, v * h, 0); };
 
-export function podTests({ test, ok, eq }: Bench) {
+export function podTests({ test, ok, eq, throws }: Bench) {
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');
   });
@@ -389,7 +391,10 @@ export function podTests({ test, ok, eq }: Bench) {
     const users: string[] = [];
     const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && p !== 'src/game/podMaterials.ts' && /sharedPodMaterials\(/.test(strip(readFileSync(p, 'utf8')))) users.push(p); } };
     scan('src');
-    eq(users, ['src/game/podModel.ts'], 'only podModel builds the pod materials:');
+    // (3B-6a: plus the CI list `podMaterialList.ts`, which builds one set with stand-in textures so that `shaderlimits.ts` can count what it binds; the game never imports it)
+    eq(users, ['src/game/podMaterialList.ts', 'src/game/podModel.ts'], 'only podModel (and the CI list podMaterialList) builds the pod materials:');
+    const importers = readdirSync('src/game').filter((f) => /\.ts$/.test(f) && /podMaterialList/.test(strip(readFileSync(`src/game/${f}`, 'utf8')))).sort();
+    eq(importers, ['podMaterialList.ts'], 'no game module imports the CI list podMaterialList:');
   });
 
   test('pods: 3B-3c the rivals wear the dust of the field: near hull, shared alloys, far and mid hull read one uniform set, nothing else changes', () => {
@@ -2191,5 +2196,42 @@ export function podTests({ test, ok, eq }: Bench) {
     const head = src.slice(src.indexOf('function fairing'), src.indexOf('function gyre'));
     eq((head.match(/[^a-zA-Z.]cyl\(/g) || []).length, 0, 'no cyl( call is left in fairing, cryofan and triad:');
     eq((src.match(/[^a-zA-Z.]cyl\(/g) || []).length, 8, 'eight cyl( calls are left in podFoundry.ts (all in gyre):');
+  });
+
+  test('pods: 3B-6a podMaterialList names every pod material (29 entries, one instance each), builds them in node, and the texture stub is always put back', () => {
+    const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const mats = strip(readFileSync('src/game/podMaterials.ts', 'utf8')), list = strip(readFileSync('src/game/podMaterialList.ts', 'utf8'));
+    const tex = strip(readFileSync('src/game/podTextures.ts', 'utf8')), limits = readFileSync('tools/ci/shaderlimits.ts', 'utf8');
+
+    // ---- 1. a new pod material cannot slip past the count: every exported material factory of podMaterials.ts is called in the list
+    const factories = [...mats.matchAll(/export function (\w+)\(/g)].map((m) => m[1]).filter((n) => /Material$|^sharedPodMaterials$|^canopyGlass$|^distantExhaust$/.test(n));
+    ok(factories.length >= 16, `at least 16 material factories in podMaterials.ts (found ${factories.length})`);
+    eq(factories.filter((n) => !new RegExp(`\\b${n}\\(`).test(list)), [], 'every material factory of podMaterials.ts is called in podMaterialList.ts:');
+
+    // ---- 2. the list builds in node (no canvas) with one instance per name: an instance under two names would be renamed by the count
+    const entries = podMaterialList(), names = entries.map((e) => e[0]);
+    eq(entries.length, 29, 'the list has 29 entries (hull x2, the 12 of the own set, petals, hardware, ram, cable, flame x2, binder, canopy, suit, skin, field x5):');
+    eq(new Set(names).size, 29, 'the names are unique:');
+    eq(new Set(entries.map((e) => e[1])).size, 29, 'one material instance per entry:');
+    for (const [name, m, data] of entries) {
+      ok((m as unknown as { isMaterial?: boolean }).isMaterial === true, `${name} is a material`);
+      ok(typeof (data as { heat?: unknown }).heat === 'number' && (data as { glowCol?: unknown }).glowCol !== undefined, `${name} carries the object data the shaders read (userDataN)`);
+    }
+    for (const n of ['pod Rumpf', 'pod Gegner nah', 'pod Gegner fern', 'pod Düsenblatt', 'pod Satz chrome', 'pod Satz steel', 'pod Satz dark', 'pod Satz copper', 'pod Satz castAlloy', 'pod Satz trimAlloy'])
+      ok(names.includes(n), `${n} is in the list`);
+
+    // ---- 3. the stub is off again: without it the hull generator needs a canvas, and node has none
+    throws(() => hullTextures(256), /document/);
+
+    // ---- 4. the seam: off by default, each of the four canvas generators answers it first (before its cache), only the list turns it on, inside try, always off in finally
+    ok(/let stubbed = false;/.test(tex), 'the stub is off by default');
+    for (const f of ['hullTextures', 'interiorTextures', 'hazardTexture', 'carbonTexture']) {
+      const at = tex.indexOf(`export function ${f}(`);
+      ok(at >= 0 && /\{\s*\n\s*if \(stubbed\) return/.test(tex.slice(at, at + 220)), `${f} answers the stub first:`);
+    }
+    const users = readdirSync('src/game').filter((f) => /\.ts$/.test(f) && /podTextureStub\(/.test(readFileSync(`src/game/${f}`, 'utf8'))).sort();
+    eq(users, ['podMaterialList.ts', 'podTextures.ts'], 'only podTextures.ts (the switch) and podMaterialList.ts use the stub:');
+    ok(/podTextureStub\(true\);\s*try \{[\s\S]*\} finally \{ podTextureStub\(false\); \}/.test(list), 'the list turns the stub on before try and always off in finally');
+    ok(/GROUNDS_IN\.includes\(theme\)\) for \(const p of podMaterialList\(\)\) mats\.push\(p\)/.test(limits), 'shaderlimits.ts sends the list through the count, in a wet and a dry world');
   });
 }

@@ -102,9 +102,23 @@ const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.
 
 const LABELS = ['RADON-ULZER 620C', 'NO STEP', 'COLLOR PONDRAT', 'HIGH VOLTAGE', 'PLUG-F MAMMOTH', '⚠ HOT', 'BOONTA EVE', 'MK-IV', 'SERVICE', 'IGNITION', 'FUEL 3', 'BINDER COIL', 'QUADRALUX', 'DO NOT OPEN', 'TURBINE 2', '▲ LIFT', 'XR-7', 'MOTO-P', 'VOLT', 'REPULSOR'];
 
+// ---------------- CI seam (3B-6a) ----------------
+/** With `podTextureStub(true)` the four generators that draw on a canvas (hull, interior, hazard, carbon) return 4 x 4 `DataTexture`s with the same keys
+ *  and a name instead: node has no canvas, and `tools/ci/shaderlimits.ts` counts what a material binds, not what it shows. Off by default, nothing is
+ *  cached while it is on, the real caches stay as they were. Only `podMaterialList.ts` turns it on, and always off again. */
+let stubbed = false;
+export function podTextureStub(on: boolean) { stubbed = on; }
+function stubTex(name: string, srgb = false, red = false): THREE.DataTexture {
+  const t = red ? new THREE.DataTexture(new Uint8Array(16).fill(128), 4, 4, THREE.RedFormat) : new THREE.DataTexture(new Uint8Array(64).fill(128), 4, 4, THREE.RGBAFormat);
+  t.name = name; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
+
 const hullCache = new Map<number, HullTex>();
 
 export function hullTextures(size = 1024): HullTex {
+  if (stubbed) return { normal: stubTex('Rumpf Relief'), mask: stubTex('Rumpf Maske'), decal: stubTex('Rumpf Decal', true), height: stubTex('Rumpf Höhe', false, true) };
   const hit = hullCache.get(size); if (hit) return hit;
   const S = size, k = S / 1024; const rnd = mulberry(9137); const N = new TNoise(4711);
   const canv = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c.getContext('2d', { willReadFrequently: true })!; };
@@ -356,6 +370,7 @@ export function millFinish() {
 // ---------------- cockpit interior (bolsters + instrument panels) ----------------
 let interiorCache: { map: THREE.Texture; emissive: THREE.Texture; normal: THREE.DataTexture } | null = null;
 export function interiorTextures() {
+  if (stubbed) return { map: stubTex('Cockpit Farbe', true) as THREE.Texture, emissive: stubTex('Cockpit Glut', true) as THREE.Texture, normal: stubTex('Cockpit Relief') };
   if (interiorCache) return interiorCache;
   const S = 1024; const rnd = mulberry(331);
   const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!;
@@ -426,6 +441,7 @@ export function braidNormal() {
 // ---------------- hazard stripes & carbon weave ----------------
 let hazardCache: THREE.CanvasTexture | null = null;
 export function hazardTexture() {
+  if (stubbed) return stubTex('Warnstreifen', true) as unknown as THREE.CanvasTexture;
   if (hazardCache) return hazardCache;
   const S = 256; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!;
   c.fillStyle = '#d9a514'; c.fillRect(0, 0, S, S); c.fillStyle = '#111';
@@ -436,6 +452,7 @@ export function hazardTexture() {
 }
 let carbonCache: THREE.CanvasTexture | null = null;
 export function carbonTexture() {
+  if (stubbed) return stubTex('Carbon', true) as unknown as THREE.CanvasTexture;
   if (carbonCache) return carbonCache;
   const S = 256; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!;
   const cloth = c.createImageData(S, S), noise = new TNoise(917);
