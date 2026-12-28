@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Letzter Prüfstand:** `138b7cc` (3S bis 3U, 28.12.): alles grün außer `plants`, einem Test von Teil 2, der auch auf dessen `de27c41` scheitert.
+**Letzter Prüfstand:** `b6f11de` (3N, 28.12.): alles grün außer `plants`, einem Test von Teil 2. Dort ist er mit `c05d93b` behoben, der Merge steht aus.
 
-**Last Successful Commit:** `fc4a7ac` (3J, 28.12.: alles grün außer `plants` von Teil 2). Ohne jede Ausnahme grün: `8dd9fb1`
+**Last Successful Commit:** `b6f11de` (3N, 28.12.: alles grün außer `plants` von Teil 2). Ohne jede Ausnahme grün: `8dd9fb1`
 
 **Remote:** `origin`
 
@@ -83,11 +83,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3N
+**Step:** 3N, 3O
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`, der Code von `b6f11de` ist geprüft
 
-- **Sitzung 13, 3N, Hallenboden:** neu `podHangar.ts` (Beton mit Fugen, Stellplatzmarkierung, echte Schatten, weiches Spiegelbild), nur im Hangar und nur mit Grafikkarte. Tiefenschärfe bewusst nicht gebaut: Sie würde die Teile verwischen, die man dort prüft. Offen aus 3N: Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Pad-Bedienung prüfen.
+- **Sitzung 13, 3O Punkt 2, erledigt:** Rennen mit zehn Gegnern auf `boonta` und `reef`, WebGPU und WebGL2, im gebauten Spiel: keine Fehlermeldung. Skript `/root/bin/zehn.sh <Stand>`.
+
+- **Sitzung 13, 3N, abgenommen (`b6f11de`), Hallenboden:** neu `podHangar.ts` (Beton mit Fugen, Stellplatzmarkierung, echte Schatten, weiches Spiegelbild), nur im Hangar und nur mit Grafikkarte. Tiefenschärfe bewusst nicht gebaut: Sie würde die Teile verwischen, die man dort prüft. Offen aus 3N: Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Pad-Bedienung prüfen.
 - **Sitzung 13, Bildrate gemessen:** `8dd9fb1` 46,4 ms, `fc4a7ac` 44,3 ms je Bild im selben Rennen, kein Verlust durch Beschriftung, Fernstufe und Fahrer. Skript `/root/bin/reihe13.sh <alt> <neu>`.
 - **Sitzung 13, Merge von Teil 2 zurückgestellt:** `c05d93b` behebt `plants`, sein Schritt 2KR ist dort aber noch `PENDING_CHECKS` und wartet auf das Go des Auftraggebers.
 
@@ -145,11 +147,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Pflichtprüfung für 3N auswerten** (`/root/g13c.log` auf der CPU-Maschine).
-2. **Merge von Teil 2**, sobald Agent 9E 2KR in seiner `STATE.md` als abgenommen einträgt (`plants` ist mit `c05d93b` behoben). Danach Pflichtprüfung und Rundenfahrt auf `boonta`.
-3. **3N abschließen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Bedienung mit dem Pad prüfen.
-4. **3O Abnahme:** Zehn-Gegner-Rennen auf `boonta` und `reef` auf WebGPU und WebGL2, Crash-Probe je Racer aus drei Richtungen.
-5. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
+1. **Merge von Teil 2**, sobald Agent 9E 2KR in seiner `STATE.md` als abgenommen einträgt (`plants` ist mit `c05d93b` behoben). Danach Pflichtprüfung und Rundenfahrt auf `boonta`.
+2. **3N abschließen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Bedienung mit dem Pad prüfen.
+3. **3O Abnahme:** Crash-Probe je Racer aus drei Richtungen, danach Bildrate mit zehn Gegnern untersuchen (siehe PROBLEMS/LIMITS).
+4. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
 
 #### Neue Anweisungen vom User
 
@@ -231,7 +232,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. | 3N | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 04:45 | 3O Punkt 2 | `b6f11de` | `zehn.sh`, zehn Gegner, 12 s je Lauf, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 17,3 (`boonta`) und 18,6 (`reef`) Bilder/s, WebGL2 13,0 und 14,7, dort nur Leistungshinweise des Treibers |
+| 28.12. 04:37 | 3N | `b6f11de` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2 |
 | 28.12. 04:33 | 3N, 3M | Arbeitsstand | Hangar im gebauten Spiel (Cinder, Quartett, Vanta, Gabbro, Starling), alle 26 nah und fern, Audit aller 26, WebGPU | PASS | 0 Meldungen. Erste Fassung FAIL: Spiegel ohne Mehrfachabtastung, WebGPU verwarf das Bild |
 | 28.12. 04:24 | Bildrate | `fc4a7ac` | `reihe13.sh 8dd9fb1 fc4a7ac`, vier Läufe, gleicher Zielpunkt | PASS | 44,3 gegen 46,4 ms je Bild |
 | 28.12. 04:11 | 3J, 3N | `fc4a7ac` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2, dort mit `c05d93b` behoben |
@@ -377,6 +379,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
+- **Bildrate mit zehn Gegnern:** 17 bis 19 Bilder/s auf WebGPU und 13 bis 15 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
@@ -391,7 +394,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3N: Hallenboden mit Spiegelbild und Schatten, Bericht, ADR 0030, Bildrate
+- `THIS` Quittung für 3N und 3O Punkt 2
+- `b6f11de` 3N: Hallenboden mit Spiegelbild und Schatten, Bericht, ADR 0030, Bildrate
 - `fc4a7ac` 3J: eigene Köpfe je Fahrer, Porträts, Reparaturgeste. 3N: Werksbilder als AVIF
 - `80f21dc` 3M: Fernstufe aller Racer aus dem Nahmodell gemessen (Umriss, Farben, Fahrer)
 - THIS Quittung für 3S bis 3U.
