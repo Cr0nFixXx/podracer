@@ -137,6 +137,17 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 - empty spaces with no storytelling
 - “good enough” first-pass quality 
 
+*Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft.
+```
+ **Tatooine (Wüstenplanet):**
+		- Gestein, Sand
+		- Trocken, Heiß
+		- Canyons
+		- Ödland
+		- Dystopisch
+		- Sanddünen, Felsplateaus
+```
+
 ---
 
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
