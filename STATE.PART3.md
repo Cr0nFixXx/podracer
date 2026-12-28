@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Letzter Prüfstand:** `44a55a6` (3C, 28.12.): alle fünf Pflichtprüfungen grün, 568 Modultests, keine Ausnahme.
+**Letzter Prüfstand:** `5f90902` (3X, 28.12.): alle fünf Pflichtprüfungen grün, 569 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `44a55a6` (3C, 28.12., ohne Ausnahme grün)
+**Last Successful Commit:** `5f90902` (3X, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -40,10 +40,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
    - [x] *3V: Merge mit Teil 2 (`0c55ae7`)*
    - [x] *3W: Cockpits ohne analoge Anzeigen*
-   - [ ] *3X: Eigenes Heck je Racer (Pflichtprüfung offen)*
+   - [x] *3X: Eigenes Heck je Racer*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
-   - [ ] *3C: Klappensystem*
+   - [ ] *3C: Klappensystem (Plan umgesetzt, Urteil des Auftraggebers offen)*
    - [x] *3D: Triebwerk, Düse, Abgas, Hitze*
    - [x] *3E: Überlast und Funken*
    - [x] *3F: Schwebephysik*
@@ -88,7 +88,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3X
 
-**Status:** `PENDING_CHECKS`. 3W (`a01ab91`) und der Klappenversatz aus 3C (`44a55a6`) sind geprüft.
+**Status:** `PENDING_CHECKS` für einen Nachtrag zu 3X. Geprüft sind 3W (`a01ab91`), der Klappenversatz aus 3C (`44a55a6`) und 3X (`5f90902`). Danach ist nur das Urteil des Auftraggebers offen.
+
+- **Sitzung 15, 3X, Nachtrag:** Im Rennen wurde das blaue Blech der Aurora an der Düse rosa, weil der Lack 28 % der Glut mitmachte. Jetzt behält Lack bis zur halben Grenze seine Farbe und glüht erst zur Überlast hin (eine Zeile in `hullMaterial`, `podMaterials.ts`). Blankes Metall glüht wie bisher.
 
 - **Sitzung 15, 3X, eigenes Heck je Racer:** In der Übersicht sah das hintere Drittel bei rund 15 Racern gleich aus (blanke Trommel mit Anlauffarben). Neu `SHROUDS` und `shroud` in `podCellShop.ts`: sieben Arten von Hüllen, 24 Racer, kein zusätzlicher Zeichenaufruf. 24 Werksbilder erneuert. [Bericht](docs/verlauf/teil3/2026-12-28-heck.md)
 
@@ -168,8 +170,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** zu Klappen (3C), Heck (3X) und Anzeigen (3W) abwarten, Übersicht aller 26: [Bericht](docs/verlauf/teil3/2026-12-28-heck.md).
-2. **3X, Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
-3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
+2. **Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
+3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 21:50: `PENDING_CHECKS`.
 
 #### Neue Anweisungen vom User
 
@@ -264,7 +266,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 21:44 | 3X | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:58 | 3X Nachtrag | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:56 | 3X Nachtrag | Arbeitsstand | vier Racer bei Hitze 0,35, 0,6 und 0,98 auf WebGPU, Aurora auf WebGL2 | PASS | Blech der Aurora bei 0,6: vorher 138/120/189, jetzt 74/103/188 |
+| 28.12. 21:53 | 3X | `5f90902` | `serie.sh`, Khepra, Aurora, Helix im Rennen auf `boonta`, WebGPU | PASS | 6 Bilder, 0 Meldungen. Dabei das rosa Blech der Aurora gefunden |
+| 28.12. 21:49 | 3X | `5f90902` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 569 Modultests, 373 s |
 | 28.12. 21:41 | 3X | Arbeitsstand | Audit aller 26 vollständig (Rückgabewert je Racer), Aurora und Gabbro im Bild | PASS | 26 von 26 |
 | 28.12. 21:38 | 3X | `69cf83b` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | FAIL | nur das Pod-Audit: Aurora bis 513.374, Gabbro bis 506.482 von 500.000 Dreiecken mit Tuning-Teilen, Gabbro als Gegner 253.076 von 250.000 auf „Extrem“. 569 Modultests und die übrigen vier Prüfungen grün |
 | 28.12. 21:30 | 3X | Arbeitsstand | alle 26 von hinten und nah auf WebGPU, sechs auf WebGL2 und als Gegner, Audit aller 26, sieben Testgruppen (33 Tests) | PASS | erste Fassung FAIL: Sextant und Ironclad mit Zusatzteilen bis 505.604 von 500.000 Dreiecken, sparsamere Fassung |
@@ -445,7 +450,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3X: Aurora und Gabbro wieder im Dreiecksbudget
+- `THIS` 3X, Nachtrag: Lack glüht erst zur Überlast hin. Dazu Quittung für 3X und 3C
+- `5f90902` 3X: Aurora und Gabbro wieder im Dreiecksbudget
 - `69cf83b` 3X: eigenes Heck je Racer, 24 Werksbilder. Pflichtprüfung nicht bestanden (Dreiecksbudget)
 - `44a55a6` 3C: obere und untere Klappen öffnen beim Nicken versetzt
 - `f3fbdbb` Quittung für 3W

@@ -168,7 +168,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   // binder mount faintly at the limit.
   const hT = clamp(u.uHeat.mul(1.3).sub(a.mul(1.45)), 0.0, 1.3);
   const hCol = mix(mix(vec3(0.5, 0.03, 0.0), vec3(1.0, 0.3, 0.04), smoothstep(0.1, 0.5, hT)), vec3(1.0, 0.88, 0.4), smoothstep(0.55, 1.05, hT));
-  const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65)).mul(P.drawn.mul(0.72).add(0.28)); // (a remade cell glows at its bare turbine casing, its paint only warms up)
+  const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65)).mul(mix(smoothstep(0.5, 1.0, u.uHeat).mul(0.28), float(1.0), P.drawn)); // (a remade cell glows at its bare metal; its paint keeps its colour while racing and warms up from half the limit on: blue sheets at the nozzle turned pink before)
   // the binder lights the flank it is fixed to: its colour on the colour of the paint, falling off with the square of the distance
   const toArc = u.uArc.xyz.sub(TSL.positionLocal), farArc = TSL.length(toArc), faceArc = clamp(TSL.dot(TSL.normalGeometry, toArc.div(max(farArc, 0.05))), 0.0, 1.0);
   const arcLight = u.uArcCol.mul(painted.xyz.mul(0.85).add(0.05)).mul(faceArc.mul(0.9).add(0.1)).mul(u.uArc.w).div(farArc.mul(farArc).mul(2.1).add(0.16));
