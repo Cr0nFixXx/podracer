@@ -58,7 +58,8 @@ export class Plants {
     for (const s of SPREAD[theme] ?? []) {
       const r = rand((seed += 7717)), want = Math.round(s.perKm * km * det); let n = 0, tries = 0; while (n < want && tries++ < want * 4) {
         const p = S[Math.floor(r() * S.length)], side = r() < 0.5 ? -1 : 1, d = s.from + (s.to - s.from) * Math.pow(r(), 1.9), cx = p.x + p.rx * side * (p.hw + d) + p.tx * (r() - 0.5) * 14, cz = p.z + p.rz * side * (p.hw + d) + p.tz * (r() - 0.5) * 14, m = 1 + Math.floor(r() * s.cluster * 2);
-        for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7) continue; const dry = g[3]; this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26), t, t * (1.08 - dry * 0.3)]); n++; }
+        for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7) continue; const dry = g[3]; this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26), t, t * (1.08 - dry * 0.3)]); n++;
+          for (let h = Math.floor(r() * ((s.hang ?? 0) + 0.99)); h > 0; h--) { const b = r() * 6.283, K = kind(s.id), o = K.height * size * (0.09 + r() * 0.14); this.plant('haengeliane', x + Math.cos(b) * o, g[0] + K.height * size * tall * (0.56 + r() * 0.12), z + Math.sin(b) * o, r() * 6.283, 0.75 + r() * 0.75, 0.8 + r() * 0.5, [t, t, t]); } }
       }
     }
   }

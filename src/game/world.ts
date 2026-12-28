@@ -55,6 +55,8 @@ import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
+import { ForestRuins, RUIN_ROOM, ruinSites } from './forestRuins';
+import { capsOf, GlowCaps } from './glowCaps';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
@@ -199,7 +201,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const core = gfx.engine === 'next' && surfaceCore();
   ASHEN.value = core && fallsAsh(td.def.id) ? 1 : 0; // (ash on road, land and rock of the Aschefall-Sprint, plan step 2NB)
   const roadOpts: SurfaceOpts = {
-    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : undefined,
+    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : undefined,
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
@@ -897,6 +899,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2N: works that run by themselves, few and large
   const foundry = gfx.engine === 'next' && theme.id === 'lava' ? new FoundryLand(foundrySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9203 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9203) : null;
   if (foundry) { group.add(foundry.group); disposables.push(foundry); group.userData.foundry = foundry; foundry.shine(cascades.filter(c => c.lava).map((c, i) => ({ x: c.x, y: c.y + 7, z: c.z, r: 26, seed: (i * 0.41) % 1 }))); }
+  // plan step 2O: what a forgotten people left in the forest, and the fungi that light its nights
+  const forest = gfx.engine === 'next' && theme.id === 'jungle' ? { ruins: new ForestRuins(ruinSites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9307 + td.N), builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9307), caps: new GlowCaps(capsOf(td, plantGround, 9411 + td.N, gfx.detail > 0.9 ? 1 : 0.6), plantGround, geoQ >= 2) } : null;
+  if (forest) { group.add(forest.ruins.group, forest.caps.group); disposables.push(forest.ruins, forest.caps); group.userData.forest = forest; const own = forest.ruins.sites.map(p => ({ x: p.x, z: p.z, r: RUIN_ROOM * p.size * 0.82 })); plants?.clear((x, z) => own.some(p => Math.hypot(p.x - x, p.z - z) < p.r), own); }
   group.add(people.group, eyes.group); group.userData.onlookers = people.spots; group.userData.eyes = eyes.ways;
 
   // ---- Session 20: Oovo IV orbits a banded gas giant – lit by the real sun (phase), always at the same place in the sky ----
@@ -946,7 +951,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2F: piers, abutments and what stands abandoned beside the road are taken back by climbers, roots and ferns
   if (plants) {
     const built = group.children.filter(o => (o as THREE.Mesh).material === abutmentMetal); climbOver(plants, theme.id, { meshes: built, land: groundY, detail: gfx.detail, seed: 40127 + td.N });
-    if (ruins) climbOver(plants, theme.id, { meshes: ruins.meshes.map(m => m.mesh), land: groundY, detail: gfx.detail * 0.6, seed: 51907 + td.N, age: 0.7 }); plants.finish();
+    if (ruins) climbOver(plants, theme.id, { meshes: ruins.meshes.map(m => m.mesh), land: groundY, detail: gfx.detail * 0.6, seed: 51907 + td.N, age: 0.7 }); if (forest) climbOver(plants, theme.id, { meshes: [forest.ruins.group], land: groundY, detail: gfx.detail * 0.8, seed: 52223 + td.N, age: 0.85 }); plants.finish();
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;

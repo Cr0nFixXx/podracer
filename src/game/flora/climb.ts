@@ -27,6 +27,16 @@ export function growRoots(atlas: LeafAtlas, seed: number, fine: boolean): THREE.
   for (let k = 0; k < (fine ? 3 : 2); k++) { const L = 1.3 + r() * 1.1; g.card('strang', [(r() - 0.5) * 0.9, 0.2, 0.09], [(r() - 0.5) * 0.1, -1, 0.05], [0, 0, 1], L, L * 0.5, { ao: 0.85, heart: [0, -0.6, -1], round: 0.5, droop: 0, flutter: 0.8, tint: [0.95, 1, 0.72], phase: r(), bend: 0.06, segs: 3 }); }
   return g.build();
 }
+/** Long strands that hang from high boughs, some of them in loops. The origin is where they are tied, they reach 6 … 14 m down. */
+export function growLianas(atlas: LeafAtlas, seed: number, fine: boolean): THREE.BufferGeometry {
+  const g = new Growth(atlas, fine), r = rand(seed), J = fine ? 11 : 6;
+  for (let s = 0; s < (fine ? 6 : 3); s++) {
+    let x = (r() - 0.5) * 3, z = (r() - 0.5) * 3; const L = 6 + r() * 8, loop = r() < 0.36, turn = r() * 6.283, wide = 2.6 + r() * 3, pts: V3[] = []; for (let j = 0; j <= J; j++) { const t = j / J, a = loop ? (t - 0.5) * wide : 0; pts.push([x + Math.cos(turn) * a, loop ? -L * 2.4 * t * (1 - t) : -L * t, z + Math.sin(turn) * a]); x += (r() - 0.5) * 0.3; z += (r() - 0.5) * 0.3; }
+    const w = 0.035 + r() * 0.06; g.stem(pts, pts.map((_, j) => w * (loop ? 1 : 1 - 0.55 * (j / J))), fine ? 6 : 4, [0.5, 0.42, 0.3], { ao: 0.8, phase: r(), free: 0.4 });
+    for (let k = 0; k < (fine ? 7 : 3); k++) { const p = pts[1 + Math.floor(r() * (J - 1))], a = r() * 6.283, l = 0.9 + r() * 1.3, t = 0.66 + r() * 0.4; g.card(r() < 0.55 ? 'strang' : 'efeu', p, [Math.cos(a) * 0.3, -1, Math.sin(a) * 0.3], [Math.cos(a), 0.2, Math.sin(a)], l * (fine ? 1 : 1.5), l * 0.55, { ao: 0.85, heart: [p[0], p[1], p[2]], round: 0.5, droop: 0.05, flutter: 0.6, tint: [t * 0.92, t, t * 0.68], phase: r(), bend: 0.1, segs: 2 }); }
+  }
+  return g.build();
+}
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export interface ClimbInput { meshes: THREE.Object3D[]; /** height of the drawn land */ land: (x: number, z: number) => number; detail: number; seed: number; /** a building of its own age: 0 new … 1 ruin, on top of what the place says */ age?: number }
