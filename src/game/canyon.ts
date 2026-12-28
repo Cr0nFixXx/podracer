@@ -11,7 +11,7 @@ import { wander } from './roadBank';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 2;
+export const CANYON_REV = 3;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) */
@@ -97,6 +97,8 @@ export class CanyonPlan {
         for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, far = tight[i]; foot[i] = Math.exp(rock ? Math.min(foot[i], wish[i] + 0.7) : foot[i]); if (far < 399) { foot[i] = Math.min(foot[i], Math.max(1.4, far * 0.52)); fall[i] *= ss(46, 120, far); } if (q.gap || q.bridge) fall[i] = Math.max(fall[i], 20); }
         // a wall opens and closes at 45 degrees at most: any faster and its face would stand along the line of sight
         for (let pass = 0; pass < 2; pass++) { for (let i = closed ? 0 : 1; i < n; i++) foot[i] = Math.min(foot[i], foot[(i - 1 + n) % n] + 1.9); for (let i = closed ? n - 1 : n - 2; i >= 0; i--) foot[i] = Math.min(foot[i], foot[(i + 1) % n] + 1.9); }
+        // (2KW: and it turns its corners in a curve. The mouth of a side valley used to be folded like paper.)
+        const round = foot.slice(); soften(round, 5, closed); for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL; if (!rock) foot[i] = Math.min(round[i], tight[i] < 399 ? Math.max(1.4, tight[i] * 0.56) : 1e9); }
       }
       soften(high, 40, path.closed); this.foot.push(feet); this.fall.push(falls); this.high.push(high);
     }
@@ -107,6 +109,10 @@ export class CanyonPlan {
     const w = this.where.get(s); if (!w) return false; const [p, i] = w, sd = lat >= 0 ? 1 : 0, a = this.foot[p][sd], b = this.fall[p][sd], n = a.length, closed = this.td.paths[p].closed, f = i + Math.max(-6, Math.min(6, along / 2)), k = Math.floor(f), t = f - k, i0 = closed ? (k + n) % n : Math.max(0, Math.min(n - 1, k)), i1 = closed ? (k + 1 + n) % n : Math.max(0, Math.min(n - 1, k + 1));
     this.F = a[i0] + (a[i1] - a[i0]) * t; this.D = b[i0] + (b[i1] - b[i0]) * t; return true;
   }
+  /** foot of the wall beside a sample, metres from the road edge */
+  footAt(s: Sample, side: number) { const w = this.where.get(s); return w ? this.foot[w[0]][side >= 0 ? 1 : 0][w[1]] : 9; }
+  /** path and place of a sample */
+  place(s: Sample) { return this.where.get(s); }
   /** how far the canyon of a sample reaches to its wider side, metres from the road edge */
   reach(s: Sample) { const w = this.where.get(s); return w ? Math.max(this.foot[w[0]][0][w[1]], this.foot[w[0]][1][w[1]]) : 0; }
   highOf(s: Sample) { const w = this.where.get(s); return w ? this.high[w[0]][w[1]] : 55; }
@@ -118,12 +124,15 @@ export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => nu
  *  through the fine face) and is up after `rise` more. */
 export const WALL_RISE = 10;
 export const wallBack = (cell: number) => cell * 1.5 + 1.5;
+/** Where the land behind a wall begins to rise. (2KW: it began at `wallBack` too, and a triangle of the coarse mesh reaches 1.4 cells: long thin
+ *  splinters of terrain stuck out of the faces wherever a bench leaned back. Now there is a cell between them, and the lid of the wall bridges it.) */
+export const landBack = (cell: number) => cell * 2.6 + 1.5;
 
-export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge */ ceil: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place */ road?: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
+export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge; `own`: decks that do not count */ ceil: (x: number, z: number, own?: (q: Sample) => boolean) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place */ road?: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
 
 /** The faces of the canyons as fine meshes in the material of the land, and the blocks that have come down from them. */
 export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
-  const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
+  const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), rise = landBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
   /** points per part of the profile: talus, wall, bench, wall, bench, wall, lid */
   const C = geometry >= 3 ? [6, 13, 4, 12, 4, 9, 5] : geometry === 2 ? [4, 9, 3, 8, 3, 6, 4] : [3, 5, 2, 5, 2, 4, 3], P = C.reduce((a, b) => a + b, 0);
   for (const path of td.paths) for (const side of [-1, 1] as const) {
@@ -131,10 +140,11 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
     const ok = new Uint8Array(R), hard = new Uint8Array(R), B = new Float32Array(R), Y0 = new Float32Array(R), Y1 = new Float32Array(R);
     for (let r = 0; r < R; r++) {
       const q = S[r * step], wall = side > 0 ? q.wallR : q.wallL, rock = side > 0 ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, f = F[r * step]; hard[r] = rock ? 1 : 0;
-      if (q.bridge || (q.gap && !q.drop && !rock) || q.tun === 3 || q.zeroG || (side > 0 ? q.openR : q.openL) || f > 112) continue;
-      const b = rock ? Math.max(wall, q.hw) + 0.4 : Math.max(q.hw + f, wall + 1), c = q.curv * side; if (c > 0 && (b + back + WALL_RISE) * c > 0.74) continue;
-      if ((rock ? [b + 5, b + back + WALL_RISE + 6] : [b - Math.min(f * 0.6, 16), b, b + back + WALL_RISE + 6]).some(d => edgeDist(q.x + q.rx * side * d, q.z + q.rz * side * d) < 1.2)) continue; // (another road)
-      const at = (d: number) => land(q.x + q.rx * side * d, q.z + q.rz * side * d), low = at(b - 1.5), top = at(b + back + WALL_RISE + 2.5), edge = q.y + q.ramp - side * q.hw * q.bank;
+      const deck = !!q.bridge && !q.gap; // (2KW: a bridge that runs through the plateau has walls like any other road, they stand clear of its ribs and legs)
+      if ((q.gap && !q.drop && !rock) || q.tun === 3 || q.zeroG || (side > 0 ? q.openR : q.openL) || f > 112) continue;
+      const b = rock ? Math.max(wall, q.hw) + 0.4 : Math.max(q.hw + (deck ? Math.max(f, 5.5) : f), wall + 1), c = q.curv * side; if (c > 0 && (b + rise + WALL_RISE) * c > 0.74) continue;
+      if ((rock ? [b + 5, b + rise + WALL_RISE + 6] : [b - Math.min(f * 0.6, 16), b, b + rise * 0.45, b + rise, b + rise + WALL_RISE + 6]).some(d => edgeDist(q.x + q.rx * side * d, q.z + q.rz * side * d) < 1.2)) continue; // (another road)
+      const at = (d: number) => land(q.x + q.rx * side * d, q.z + q.rz * side * d), low = at(b - 1.5), top = at(b + rise + WALL_RISE + 2.5), edge = q.y + q.ramp - side * q.hw * q.bank; if (deck && top < edge + 6) continue;
       B[r] = b; Y0[r] = rock ? Math.min(low, edge - 0.9) : low; Y1[r] = rock ? Math.max(top, edge + Math.min(15, side > 0 ? q.hR : q.hL)) : top; if (Y1[r] - Y0[r] > (rock ? 3 : 8)) ok[r] = 1;
     }
     const at0 = path.closed ? Math.max(0, ok.findIndex(v => !v)) : 0, runs: number[][] = []; let cur: number[] | null = null;
@@ -146,13 +156,15 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
       // an end in the open comes down as a spur and dives into the land; beside a tunnel or a built wall it keeps its height (`landSeal.ts` closes it)
       const free0 = [0, 1].map(e => { const i = run[e ? L - 1 : 0] * step, d = e ? 1 : -1; if (hard[run[e ? L - 1 : 0]]) return false; for (let k = 0; k < 14; k++) { const s = S[path.closed ? (i + d * k + n) % n : Math.max(0, Math.min(n - 1, i + d * k))]; if (s.roof > 0 || s.tun) return false; } return true; }), SPUR = 15 / step;
       for (let r = 0; r < L; r++) {
+        const here = run[r] * step, ownDeck = (d: Sample) => { const w = plan.place(d); if (!w || w[0] !== path.id) return false; const g = Math.abs(w[1] - here); return Math.min(g, path.closed ? n - g : g) < 90; }; // (the deck this wall stands beside is no roof over it)
         const sink = Math.min(free0[0] ? ss(0, SPUR, r) : 1, free0[1] ? ss(0, SPUR, L - 1 - r) : 1);
-        const q = S[run[r] * step], end = ss(0, 11 / step, Math.min(r, L - 1 - r)), rock = hard[run[r]] === 1, foot = b[r] + (1 - end) * back * 0.92, ox = q.rx * side, oz = q.rz * side, x0 = q.x + ox * foot, z0 = q.z + oz * foot, base = y0[r], H = Math.max(2, y1[r] - base - (1 - end) * 2.5);
+        const q = S[run[r] * step], end = ss(0, 11 / step, Math.min(r, L - 1 - r)), rock = hard[run[r]] === 1, foot = b[r] + (1 - end) * rise * 0.92, ox = q.rx * side, oz = q.rz * side, x0 = q.x + ox * foot, z0 = q.z + oz * foot, base = y0[r], H = Math.max(2, y1[r] - base - (1 - end) * 2.5);
         if (r) arc += Math.min(14, Math.hypot(x0 - lx, z0 - lz)); lx = x0; lz = z0;
         const w = (len: number, k: number) => wander(arc / len, seed + k), free = b[r] - q.hw, small = Math.min(1, H / 22);
         // the bones of this cross-section: how high the rubble lies, where the benches run, how wide they are
         const heap = rock || free < 7 ? H * 0.02 + 0.5 : Math.min(H * 0.42, H * st.talus * (0.45 + 1.25 * w(47, 1)) * (0.8 + 0.4 * w(13, 9))), run1 = Math.min(heap * (1.15 + 0.5 * w(29, 2)), Math.max(0.6, free - 3.5));
-        const t1 = heap + (H - heap) * (0.28 + 0.3 * w(83, 3)), t2 = t1 + (H - t1) * (0.42 + 0.34 * w(61, 4)), l1 = small * st.bench * (0.5 + 7.4 * w(57, 5) ** 2), l2 = small * st.bench * (0.4 + 6.2 * w(43, 6) ** 2), lean = 0.035 + 0.05 * w(37, 7);
+        const t1 = heap + (H - heap) * (0.28 + 0.3 * w(83, 3)), t2 = t1 + (H - t1) * (0.42 + 0.34 * w(61, 4)), calm = ss(0, 26 / step, Math.min(r, L - 1 - r)), l1 = calm * small * st.bench * (0.5 + 7.4 * w(57, 5) ** 2), l2 = calm * small * st.bench * (0.4 + 6.2 * w(43, 6) ** 2), // (the steps run out before the wall comes down: they lay across it as slanting lines)
+          lean = 0.035 + 0.05 * w(37, 7);
         let j = 0; const put = (u: number, v: number, wall: number) => { U[j] = u; V[j] = v; W[j++] = wall; }, face = (c: number, u: number, lo: number, hi: number) => { for (let k = 0; k < c; k++) { const t = k / (c - 1); put(u + (hi - lo) * t * lean, mix(lo, hi, t), 1 + Math.round(t * 200)); } return u + (hi - lo) * lean; }, bench = (c: number, u: number, v: number, l: number) => { for (let k = 0; k < c; k++) { const t = (k + 1) / (c + 1); put(u + l * t, v + l * 0.26 * t * t + 0.12, 0); } };
         for (let k = 0; k < C[0]; k++) { const t = k / C[0]; put(-run1 * (1 - t), k ? heap * Math.pow(t, 1.25) : -1.8, 0); }
         let u = face(C[1], 0, heap, t1); bench(C[2], u, t1, l1); u = face(C[3], u + l1, t1 + l1 * 0.26, t2); bench(C[4], u, t2, l2); u = face(C[5], u + l2, t2 + l2 * 0.26, H);
@@ -169,11 +181,11 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
           if (wall) {
             uu += cuts[k];
           } else if (k >= C[0] && k < lid0) uu += cuts[k]; else if (k < C[0]) { uu += (valueNoise(arc / 3.1, k + seed) - 0.5) * 1.1 * Math.min(1, free / 12); if (k) v += (valueNoise(arc / 2.3, k * 1.7 + seed) - 0.5) * 0.7 * Math.min(1, heap / 4); }
-          if (k < lid0) { uu = Math.min(uu, back - 1.2 + WALL_RISE * 0.8 * Math.max(0, Math.min(1, f))); crown = Math.max(rock ? 0.05 : -9, uu); } else uu = mix(crown + 0.5, back + WALL_RISE + 6, (k - lid0) / (C[6] - 1)); if (rock) uu = Math.max(uu, k ? 0.05 : -0.3);
+          if (k < lid0) { uu = Math.min(uu, back - 1.2 + WALL_RISE * 0.8 * Math.max(0, Math.min(1, f))); crown = Math.max(rock ? 0.05 : -9, uu); } else uu = mix(crown + 0.5, rise + WALL_RISE + 6, (k - lid0) / (C[6] - 1)); if (rock) uu = Math.max(uu, k ? 0.05 : -0.3);
           const x = x0 + ox * uu, z = z0 + oz * uu; let Y = base + v;
-          if (k >= lid0) { const t = (k - lid0) / (C[6] - 1), g = land(x, z); Y = t > 0.98 ? g - 1.1 : mix(base + H + 0.12, g + 0.22, ss(0, 0.6, t)); }
+          if (k >= lid0) { const t = (k - lid0) / (C[6] - 1), g = land(x, z); Y = t > 0.98 ? g - 1.1 : mix(base + H + 0.12, g + 0.22, ss(0.5, 0.95, t)); }
           if (sink < 1 && !rock) Y = mix(Math.min(Y, land(x, z) - 0.9), Y, sink);
-          Y = Math.min(Y, ceil(x, z)); if (road && !rock && k <= C[0] && edgeDist(x, z) < 0) Y = Math.min(Y, road(x, z) + 0.08); // (rubble never lies on a road, not even on the one beside a fork)
+          Y = Math.min(Y, ceil(x, z, ownDeck)); if (road && !rock && k <= C[0] && edgeDist(x, z) < 0) Y = Math.min(Y, road(x, z) + 0.08); // (rubble never lies on a road, not even on the one beside a fork)
           pos[e * 3] = x; pos[e * 3 + 1] = Y; pos[e * 3 + 2] = z;
           // beds of different sand: pale, rust, ochre. Hollows and the foot get less light, edges are bleached
           const stain = h1(bi * 3.31 + 5 + seed * 0.01), hue = (h1(bi * 7.7 + 2) - 0.45) * 0.17, deep = wall ? Math.min(1, Math.max(0, uu - U[k] - 1.2) / 5) : 0, lit = (wall ? 0.84 + 0.27 * stain : 0.97) * (1 - 0.3 * deep) * mix(0.8, 1, ss(0, 0.16, f)) * (wall > 176 ? 1.07 : 1) * (0.95 + 0.1 * valueNoise(arc / 6, y / 5));

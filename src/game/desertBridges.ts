@@ -12,11 +12,12 @@ import type { Sample, TrackData } from './trackBuilder';
 export interface BridgeInput { td: TrackData; /** height of the land */ heightAt: (x: number, z: number) => number; /** no road, and nothing of one, within `r` metres of a place below `y` */ clearLower: (x: number, z: number, y: number, r: number) => boolean; geometry: number }
 export interface BridgeParts { /** in the skin of the buildings */ solid: THREE.BufferGeometry[]; /** in the rock of the land */ stone: THREE.BufferGeometry[] }
 const STYLES: Record<string, 'hull' | 'clay' | 'rock'> = { boonta: 'hull', mosespa: 'clay', dunepass: 'rock' };
-export const hasDesertBridges = (td: TrackData) => !!STYLES[td.def?.id];
+export const deckStyle = (td: TrackData) => STYLES[td.def?.id] as 'hull' | 'clay' | 'rock' | undefined;
+export const hasDesertBridges = (td: TrackData) => !!deckStyle(td);
 
 type V = THREE.Vector3;
-interface Mat { c: number; r: number; k: number; ch?: number }
-const m = (c: number, r: number, k: number, ch?: number): Mat => ({ c, r, k, ch });
+export interface Mat { c: number; r: number; k: number; ch?: number }
+export const m = (c: number, r: number, k: number, ch?: number): Mat => ({ c, r, k, ch });
 export const HULL = [m(0x8d8474, 0.58, 0), m(0x69645b, 0.64, 0), m(0x74402e, 0.62, 0), m(0x4d6b64, 0.62, 0), m(0xa9844e, 0.64, 0)], IRON = m(0x4b4540, 0.56, 1), STEEL = m(0x807d77, 0.42, 1), BRONZE = m(0x94703f, 0.4, 1), CLAY = m(0xc4ab87, 0.93, 6), CLAY2 = m(0xa38462, 0.94, 6), LAMP = m(0xffb067, 1, 4, 0), CLOTH = m(0x9d4a30, 0.92, 3);
 const h1 = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), PI = Math.PI;
@@ -67,6 +68,15 @@ export function desertBridges({ td, heightAt, clearLower, geometry }: BridgeInpu
     for (let i = 0; i <= R; i++) { const t = i / R, y = top - H * t, w = r * (1 + (wide - 1) * t ** 1.7) * (1 + (t < 0.12 ? 0.18 * (1 - t / 0.12) : 0)), bed = rough * 0.9 * (valueNoise(seed * 3.1, y / 2.1) - 0.5); rows.push(Array.from({ length: C }, (_, k) => { const a = k / C * 2 * PI, q = w * (1 + rough * 0.34 * (valueNoise(Math.cos(a) * 1.7 + seed, Math.sin(a) * 1.7 + y / 9) - 0.5)) + bed; return v3(x + Math.cos(a) * q, y, z + Math.sin(a) * q); })); }
     b.sheet(rows, mat, { closed: true, edge: () => 0.15, sky: () => 0.75, shade: (i, k) => 0.88 + 0.2 * valueNoise(k * 0.9 + seed, i * 0.8) });
   };
+  /** A leg of clay (2KW: two round posts used to stand under the arches like columns of concrete). At the top it is as wide as half the road and
+   *  grows into the foot of the arch, below that it is drawn in like a waist, and it spreads again on the ground. Beams of the scaffold are left in it. */
+  const leg = (b: Body, s: Sample, sd: number, drop: number, seed: number, slim = 1) => {
+    const mid = s.hw * 0.5, X = s.x + s.rx * sd * mid, Z = s.z + s.rz * sd * mid, top = at(s, sd * mid, -drop).y, low = Math.min(...[[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => heightAt(X + s.rx * a * 6 + s.tx * c * 4, Z + s.rz * a * 6 + s.tz * c * 4))) - 3, H = top - low; if (H < 1.5) return;
+    const R = Math.max(6, Math.min(30, Math.round(H / (fine ? 2 : 4.5)))), C = fine ? 22 : 12, soft = (v: number) => Math.sign(v) * Math.abs(v) ** 0.72;
+    const wide = (d: number) => { const t = d / H; return [s.hw * slim * (0.23 + 0.29 * Math.exp(-d / 6.5) + 0.08 * t * t), 2 + 3.6 * Math.exp(-d / 3.4) + 1.5 * t * t]; };
+    b.sheet(Array.from({ length: R + 1 }, (_, i) => { const d = H * (i / R) ** 1.25, [a, c] = wide(d), band = 0.14 * Math.sin(d * 1.7 + seed) + 0.1 * (valueNoise(d / 2.3, seed) - 0.5); return Array.from({ length: C }, (_, k) => { const q = k / C * 2 * PI, u = soft(Math.cos(q)) * (a + band), w = soft(Math.sin(q)) * (c + band), y = at(s, sd * mid + u, -drop).y; return v3(X + s.rx * u + s.tx * w, Math.min(y, top + 1.5) - d, Z + s.rz * u + s.tz * w); }); }), CLAY, { closed: true, edge: () => 0.18, sky: () => 0.72, shade: (i, k) => 0.9 + 0.14 * valueNoise(k * 0.8 + seed, i * 0.7) });
+    for (let d = 8, n = 0; d < H - 6; d += 6.5, n++) { const [a, c] = wide(d); for (const e of [-1, 1]) { const u = a * 0.5 * (n % 2 ? 1 : -1) * e, p = v3(X + s.rx * u + s.tx * e * (c - 0.5), top - d, Z + s.rz * u + s.tz * e * (c - 0.5)); b.rod(p, p.clone().add(v3(s.tx * e * (1.3 + 0.7 * h1(n, seed)), 0.05, s.tz * e * (1.3 + 0.7 * h1(n, seed)))), 0.17, 0.14, m(0x683f2a, 0.8, 2), 6, 0.8); } }
+  };
   let no = 0;
   for (const [S, ra, rb] of bridgeRuns(td)) {
     // no foot on ANY other road, also not on the one the bridge has only just left (`clearLower` asks for roads well below the deck)
@@ -109,7 +119,8 @@ export function desertBridges({ td, heightAt, clearLower, geometry }: BridgeInpu
           return [...half(-1, L), ...half(1, R).reverse()];
         }, rows = list.map(row), C = rows[0].length;
         body.sheet(rows, mat, { edge: j => { const k = j < C / 2 ? j : C - 1 - j; return k === 2 || k === 3 ? 0.75 : k === 4 || k === 7 ? 0.4 : 0.1; }, sky: j => { const k = j < C / 2 ? j : C - 1 - j; return [0.9, 0.95, 1, 1, 0.95, 0.85, 0.7, 0.5, 0.3, 0.22][k]; }, shade: (i, j) => clay ? 0.94 + 0.1 * valueNoise(list[i] / 7, j) : 0.84 + 0.26 * valueNoise(list[i] / 6, j * 0.8 + seed) });
-        for (let i = Math.ceil((from - ra) / SPAN) * SPAN + ra; i <= to; i += SPAN) { if (i < ra + 5 || i > rb - 5) continue; const s = S[i], r = clay ? 2.7 : 4.4; for (const l of [-0.58, 0.58]) { const p = at(s, s.hw * l, -depth(i) + 2.2); if (free(p.x, p.z, s.y, r * 1.5)) shaft(body, p.x, p.z, p.y, r, clay ? 1.35 : 1.7, seed + i + l, mat, clay ? 0.25 : 1.25); } }
+        for (let i = Math.ceil((from - ra) / SPAN) * SPAN + ra; i <= to; i += SPAN) { if (i < ra + 5 || i > rb - 5) continue; const s = S[i], r = clay ? 2.7 : 4.4; if (clay) { // (where a road runs below the leg is slender, or the arch goes on without one)
+            for (const sd of [-1, 1]) { const clear = (w: number) => [-w, 0, w].every(l => { const p = at(s, s.hw * (sd * 0.5 + l), 0); return free(p.x, p.z, s.y, 3.2); }); if (clear(0.36)) leg(body, s, sd, depth(i) - 1.4, seed + i + sd); else if (clear(0.12)) leg(body, s, sd, depth(i) - 1.4, seed + i + sd, 0.46); } continue; } for (const l of [-0.58, 0.58]) { const p = at(s, s.hw * l, -depth(i) + 2.2); if (free(p.x, p.z, s.y, r * 1.5)) shaft(body, p.x, p.z, p.y, r, clay ? 1.35 : 1.7, seed + i + l, mat, clay ? 0.25 : 1.25); } }
         if (clay) {
           // round heads on the parapet, a lamp in a niche under every second one, beams of the scaffold left in the wall
           for (let i = Math.ceil((from - ra) / 9) * 9 + ra; i <= to; i += 9) for (const sd of [-1, 1]) { if (tight(i, sd)) continue; const s = S[i], n = (i - ra) / 9, p = at(s, sd * (s.hw + 0.82), 0.95), k = 0.62 + 0.14 * h1(n, sd + seed); solid.sheet([0.02, 0.5, 0.86, 1, 0.9, 0.55, 0.04].map((q, a) => Array.from({ length: fine ? 12 : 8 }, (_, c) => { const t = c / (fine ? 12 : 8) * 2 * PI; return p.clone().add(v3(Math.cos(t) * q * k, (a / 6 * 1.5 - 0.1) * k, Math.sin(t) * q * k)); })), CLAY2, { closed: true, edge: () => 0.2, sky: () => 1 });

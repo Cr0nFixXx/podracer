@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2O sind geliefert. **Vorrang hat seit 28.12.2026 das Remake von Tatooine (2KR)**, [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md). Der Nachtrag dazu (2KS bis 2KV) ist gebaut, aber noch nicht gesehen und nicht vollständig geprüft, [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md). Erst nach dem Go des Auftraggebers geht es mit den übrigen Welten in derselben Art und mit 2OA weiter. Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2O sind geliefert. **Vorrang hat seit 28.12.2026 das Remake von Tatooine (2KR)**, [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md). Der Nachtrag dazu (2KS bis 2KX) ist gebaut, geprüft und in Bildern gesehen, [Bericht mit Vergleich](docs/verlauf/2026-12-28-wueste-nachtrag.md). Erst nach dem Go des Auftraggebers geht es mit den übrigen Welten in derselben Art und mit 2OA weiter. Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`. Agent 9D meldet sich mit der Kennung `9D` an (ohne `CLAUDE_`) und arbeitet auf beiden in `/root/w9d`.
 
 | Datei | Inhalt |
 |---|---|
@@ -19,7 +19,7 @@ Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag
 
 ## Zweiter Agent an Teil 3
 
-Seit 26.12.2026 baut ein zweiter Agent **gleichzeitig** die Pods um. Ausgangspunkt ist `Claude_part3_base`, er pusht auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`. Regeln, Schnittstellen und Zusammenführung stehen in [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md).
+Seit 26.12.2026 bauen zwei weitere Agenten **gleichzeitig** je eine Fassung der Pods (A/B-Vergleich): `arena-dev-Part3-A_CLAUDE_E3` und `arena-dev-Part3-B_CLAUDE_7E`. **Für Agent 9D entfällt jede Rücksprache mit ihnen** (Auftraggeber, 28.12.2026). Regeln, Schnittstellen und Zusammenführung stehen in [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md).
 
 - **Hier nicht anfassen:** alle Pod-Dateien, `physics.ts`, `lights.ts`, `raceLights.ts`, `showroom.ts`, `render/coat.ts`, `forge/`, `PLAN.PART3.md`, `STATE.PART3.md`.
 - **Vor jedem Commit:** `node tools/ci/bereiche.mjs teil2` (Exit 1 bei einer fremden Datei).
@@ -32,7 +32,7 @@ Seit 26.12.2026 baut ein zweiter Agent **gleichzeitig** die Pods um. Ausgangspun
 |---|---|
 | Repository | `origin` = `https://github.com/Cr0nFixXx/podracer.git` |
 | Ausgangspunkt | `Claude_proto` bei `84508b66b61d7de0e613df77f262a3f314a51464` |
-| Sitzungsbranch | `arena-dev-Part2-B_CLAUDE_9D` (Fortsetzung von `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) |
+| Sitzungsbranch | `arena-dev-Part2-A_CLAUDE_9D` (hieß bis 28.12.2026 `arena-dev-Part2-B_CLAUDE_9D`) |
 | Andere Läufe | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` (Planung), `…_Claude_10`, `…_Claude_f8` und `…_Claude_e9` (1A bis 1E) sowie `…_Claude_1e` (1D bis 1N), alle bereits in `Claude_proto`, `…_Claude_15` und `…_Claude_4d` (eigene Läufe zur selben Aufgabe). Nicht vermischen, nicht überschreiben. |
 
 Nur der Sitzungsbranch ist für Pushes freigegeben (`Claude_part3_base` wurde am 26.12.2026 auf Wunsch des Auftraggebers einmalig angelegt). Kein PR, kein Merge ohne neue Freigabe. Zugangsdaten nie in Dateien, Commits oder Git-Konfiguration ablegen. Die Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)

@@ -1,8 +1,10 @@
 # Wüstenstrecken: Nachtrag 26122807
 
-28.12.2026, Schritte 2KS bis 2KV, Sitzung 38 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · [Schluchtlandschaft](2026-12-28-tatooine-remake.md)
+28.12.2026, Schritte 2KS bis 2KX, Sitzungen 38 und 39 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · [Schluchtlandschaft](2026-12-28-tatooine-remake.md)
 
-**Noch nicht gesehen:** Von diesem Stand gibt es kein Bild. Beide Render-Sandboxes haben die Anmeldung abgelehnt. Geprüft ist die Geometrie rechnerisch, nicht die Optik.
+**Gesehen und nachgebessert:** Die ersten Bilder (Sitzung 39) zeigten vier Mängel, die kein Test gefunden hatte. Sie sind behoben, siehe [Nachbesserung](#nachbesserung-nach-den-bildproben). **Das Go des Auftraggebers steht aus.**
+
+![Links vorher (2433ac7), rechts nachher. Brückenwege der drei Strecken, Gabelung am Dünenpass, Lehmbrücke, Frachterwrack](2026-12-28-wueste-nachtrag/vorher_nachher.jpg)
 
 ## Ergebnis
 
@@ -45,7 +47,30 @@ Die früheren Hochbahnen und Seitenschluchten dieser drei Strecken sind ersetzt.
 - **Brücke über einer Einmündung:** Der Streckenbauer lehnt eine Gabelung ab, wenn eine andere Brücke dort die Hauptstrecke quert. Seine Meldung nennt jetzt Stelle und Merkmal.
 - **Speicher:** Prüfung und Typprüfung gleichzeitig haben die 2-GB-Maschine für 15 Minuten lahmgelegt. Dort immer nur einen schweren Prozess starten.
 
+## Nachbesserung nach den Bildproben
+
+| Mangel im Bild | Ursache | Lösung |
+|---|---|---|
+| Aus dem Cockpit alle drei Brücken gleich: Asphalt, Leitplanke, Leuchtstreifen | Belag und Schiene kamen für alle Welten aus derselben Stelle | Je Strecke eigener Belag und Rand auf 34 km Kante: Schiffsbleche mit Spanten, Lehm, gebrochener Fels ([desertDeck.ts](../../src/game/desertDeck.ts)) |
+| Brückenwege in glatten Gräben | Das Gelände wurde neben jeder Brücke mit 50 Grad abgeschrägt, Wände gab es dort nicht | Schlucht mit Felswand wie an jeder anderen Straße |
+| Zacken an Gabelungen | Grat zwischen zwei Straßen schmaler als eine Netzzelle, aber sofort 60 m hoch | Der Fels steigt erst mit dem Platz an und wird zum Sporn |
+| Splitter in den Wänden | Dreiecke des groben Geländes reichten durch die feine Wand | Das Land beginnt eine Zelle weiter hinten (`landBack`), der Deckel der Wand überbrückt den Spalt |
+
+Dazu: breite Lehmpfeiler statt runder Pfosten, Felskante statt Stahlkasten an den Sprunglücken, eigene Tunnelböden, runde Ecken an Seitentälern. Das **Frachterwrack** (Bug und Heck) hat doppelt so feine Querschnitte, Gurte, Luken, Rohrbündel, Lüfter, Fensterband und aufgerissene Bleche.
+
+**Bildzeit im Boonta-Kessel** (Radeon Pro VII, 1280 × 720, je zwei Runden, Millisekunden, vorher `2433ac7`):
+
+| Stelle | vorher | nachher |
+|---|---:|---:|
+| Start | 60,9 | 49,6 |
+| 11 % | 51,5 | 47,6 |
+| 36 % | 43,5 | 37,4 |
+| 49 % | 51,1 | 48,6 |
+| 82 % | 55,7 | 55,5 |
+
 ## Geprüft und nicht geprüft
 
 - **Grün, lokal:** rund 70 Modultests der betroffenen Gruppen, Flugsimulation aller Strecken ohne Havarie, Texturgrenze (14 und 15 von 16), `npm run build`.
-- **Offen:** der vollständige Pflichtlauf (`gates.sh`), Bildproben, Bildzeit. Die Rumpfbrücken des Boonta-Kessels haben zusammen 287.000 Dreiecke und könnten eine Fernstufe brauchen (4B).
+- **Grün, CPU-Sandbox:** `gates.sh` auf `2433ac7` (509 Modultests), danach der Volllauf mit den Nachbesserungen (511). Der Beleg für den Commit steht in [STATE.md](../../STATE.md).
+- **Gesehen, GPU-Sandbox:** 54 Stellen aus Fahrersicht über alle drei Runden, dazu Gabelungen, Brücken von der Seite und Wrack. Kein schwebender Fels, 0 Shaderfehler.
+- **Offen:** Nacht und Sandsturm mit dem neuen Belag, Fernstufen (4B). Die Rumpfbrücken des Boonta-Kessels haben zusammen 291.000 Dreiecke, der neue Rand 172.000, das Heck 110.000. Unter einer Felsbrücke am Dünenpass steht von der Seite gesehen noch ein einzelner spitzer Kegel im Gelände.

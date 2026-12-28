@@ -7,9 +7,9 @@ Part of the Skill: arena-wa-state
 
 **Base Branch:** `Claude_proto` at `84508b66b61d7de0e613df77f262a3f314a51464`
 
-**Session Branch:** `arena-dev-Part2-B_CLAUDE_9D`
+**Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `0c55ae7264c2cc4878672249d8cd10fa744f0830`
+**Last Successful Commit:** `2433ac7f5358ae7262d63553e891ee3dc38c9abe`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 38
+**Session Number:** 39
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -75,6 +75,8 @@ Part of the Skill: arena-wa-state
    - [ ] *2KT: Wüste, Nachtrag: Gabelungen mit drei und vier Wegen, Nebenstrecken so breit wie die Hauptstrecke*
    - [ ] *2KU: Wüste, Nachtrag: Brücken in eigener Bauart je Strecke*
    - [ ] *2KV: Wüste, Nachtrag: feinere Texturstufe, mehr Details an Wracks und Bauten*
+   - [ ] *2KW: Wüste, Nachbesserung nach Bildern: eigener Belag und Rand je Strecke, Felswände an Brückenwegen, Sporne statt Zacken, keine Splitter*
+   - [ ] *2KX: Wüste, Frachterwrack im Detail*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -106,21 +108,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KV
+**Step:** 2KX
 
-**Status:** `BLOCKED` (gebaut und lokal teilweise geprüft, Pflichtlauf und Bildproben brauchen die Render-Sandboxes)
+**Status:** `PENDING_CHECKS`
 
-Sitzung 38 (Agent 9D) hat den Nachtrag 26122807 umgesetzt, die Pflichtprüfung läuft. **2KS:** jede offene Kante von Wand und Rand bekommt einen Felsfuß (`landSeal.ts`), Tafelberge stehen ganz auf dem Land. **2KT:** neue Nebenstrecken, je 17 m halbe Breite: Boonta-Kessel und Arena mit vier Wegen an einer Gabelung, Dünenpass mit drei, dazu die Stollen von Arena und Dünenpass. Gesucht und geflogen mit `tools/ci/gabeln.ts`. **2KU:** Brücken je Strecke in eigener Bauart (`desertBridges.ts`). **2KV:** Nahstufe für Boden und Steilwände, Blechstöße und Nieten, Ausstattung an Wracks und Häusern (`desertDetail.ts`).
-
-**Nicht gesehen:** kein Bild dieses Stands wurde gerendert. Die Anmeldung an beiden Render-Sandboxes wird abgelehnt (`Permission denied`, 28.12., Kennung `9D` und `CLAUDE_9D`). Geprüft ist die Geometrie rechnerisch, nicht die Optik.
+Sitzung 39 (Agent 9D): Der Zugang zu beiden Render-Sandboxes steht wieder (Kennung `9D`). `gates.sh` auf `2433ac7` ist grün, damit sind 2KS bis 2KV rechnerisch abgenommen. Die ersten Bilder zeigten vier Mängel, behoben in **2KW**: Belag und Rand je Strecke (`desertDeck.ts`), Felswände statt glatter Gräben neben Brücken, Sporne statt Zacken an Gabelungen, keine Splitter des Geländes in den Wänden. **2KX:** Bug und Heck des Frachterwracks feiner und mit Einzelteilen. Volllauf mit diesem Arbeitsbaum grün (511 Modultests), 54 Stellen aus Fahrersicht gesehen.
 
 ### NEXT STEP
 
-**Zugang zu den Render-Sandboxes klären** (Anmeldung mit `9D` und `CLAUDE_9D` abgelehnt). Dann auf der CPU-Sandbox `gates.sh` für den letzten Commit dieses Branches, auf der GPU-Sandbox Bildproben: je Strecke Gabelung, Brücke von der Seite, Abkürzung, Wandende. Danach 2KS bis 2KV abhaken und das Go des Auftraggebers zu Tatooine abwarten, dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA.
+**`gates.sh` für diesen Commit auf der CPU-Sandbox**, danach 2KS bis 2KX abhaken. Dann das Go des Auftraggebers zu Tatooine abwarten ([Vergleichsbogen](docs/verlauf/2026-12-28-wueste-nachtrag/vorher_nachher.jpg)). Nach dem Go die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA.
 
-**Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
+**Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
-**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Teil 3** läuft zweimal, als späterer A/B-Vergleich des Auftraggebers: `arena-dev-Part3-A_CLAUDE_E3` und `arena-dev-Part3-B_CLAUDE_7E`. Dort nichts ändern. Vor jedem Commit prüfen, dass keine Datei von Teil 3 dabei ist (`node tools/ci/bereiche.mjs wem <Dateien>`).
 
 #### Neue Anweisungen vom User
 **NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
@@ -170,6 +170,8 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
 - **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
 
+- **28.12.2026 (abends):** Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Die Punkte „Neue Anweisung von Agent …“ darunter ignorieren, nur die Strecken weiterentwickeln wie vorgesehen.
+
 #### Neue Anweisung von Agent 7E
 
 28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
@@ -192,6 +194,10 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 #### FILES
 
+- `src/game/desertDeck.ts` (neu), `world.ts`, `trackDetail.ts`: Belag, Rand und Felskanten der drei Wüstenstrecken statt Asphalt, Stahlschiene und Stahlkasten (2KW).
+- `src/game/canyon.ts`, `terrain.ts`: Wände auch neben Brücken, `landBack`, Sporne zwischen zwei Straßen, runde Ecken, auslaufende Felsbänke (2KW). `desertBridges.ts`: Lehmpfeiler. `ambience.ts`: Ausgucke 37 m hinter der Piste.
+- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Bug und Heck mit Einzelteilen (2KX), Bausatz 6,8 statt 4,7 MB.
+- `tools/ci/unit.ts`: zwei neue Tests (`desert edges`, `canyons: the land between two roads`).
 - `src/game/landSeal.ts`, `desertBridges.ts`, `desertDetail.ts`, `shortcutLining.ts` (neu), `canyon.ts`, `landRim.ts`, `world.ts`, `terrainMaterial.ts`, `buildings/skin.ts`, `courses/tatooine.ts`, `turnGuides.ts`: Nachtrag 26122807 (2KS bis 2KV).
 - `src/game/data.ts`: neue Nebenstrecken der drei Wüstenstrecken, `trackBuilder.ts`: Meldung nennt Stelle und Merkmal (2KT).
 - `tools/ci/schweben.ts`, `gabeln.ts` (neu), `unit.ts`: Messung, Suche, fünf neue Tests.
@@ -448,6 +454,13 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T20:28Z | 2KW, 2KX | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2026-12-28T20:28Z | 2KW, 2KX | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 511 Modultests, Pod-Audit, alle Strecken, Relay, 291 s. |
+| 2026-12-28T20:28Z | 2KW, 2KX | Arbeitsbaum | Bildproben auf der GPU-Sandbox: 18 Stellen je Runde aus Fahrersicht, Gabelungen, Brücken, Wrack | PASS | Kein schwebender Fels, 0 Shaderfehler. [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md) |
+| 2026-12-28T20:28Z | 2KW, 2KX | Arbeitsbaum | Bildzeit Boonta-Kessel gegen `2433ac7`, fünf Stellen, zwei Runden | PASS | Im Mittel 47,7 statt 52,5 ms. |
+| 2026-12-28T20:28Z | 2KW | Arbeitsbaum | erster Volllauf | FAIL | `ambience`: keine Ausgucke im Boonta-Kessel, das Plateau beginnt 8 m weiter hinten. Abstand 37 statt 28 m. Davor `canyons`: 7 Punkte eines Felsfußes auf einer Straße, zwei weitere Prüfpunkte je Wand. |
+| 2026-12-28T20:28Z | 2KS-2KV | `2433ac7f5358ae7262d63553e891ee3dc38c9abe` | Bildproben auf der GPU-Sandbox, 36 Stellen | FAIL | Asphalt und Leitplanken auf allen Brücken, glatte Gräben, Zacken an Gabelungen, Splitter in Wänden. Behoben in 2KW. |
+| 2026-12-28T20:28Z | 2KS-2KV | `2433ac7f5358ae7262d63553e891ee3dc38c9abe` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 509 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T07:57Z | 2KS-2KV | `34d0b8b971e1e5c495e8e761638f2a3072d1a03a` und `turnGuides.ts` | lokal: `ONLY=` für alts, forks, bridges, canyons, desert, story places, intro, open sections, terrain, walls, shortcut | PASS | Rund 70 Modultests, zwei Geländetests nach Korrektur im zweiten Lauf. |
 | 2026-12-28T07:57Z | 2KS-2KV | `34d0b8b971e1e5c495e8e761638f2a3072d1a03a` | lokal: `sim.mjs`, `shaderlimits.mjs` (desert, mesa), `npm run build` | PASS | Keine Havarie, 14 und 15 von 16 Texturen, eine Datei mit 34,9 MB. |
 | 2026-12-28T07:57Z | 2KS-2KV | `42b1cee` | lokal: `npm run check` | BLOCKED | Nach rund zehn Minuten wegen Speichermangel beendet (Exit 137), kein Ergebnis. Auf der CPU-Sandbox wiederholen. |
@@ -720,7 +733,12 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 ## COMMITS
 
-- **`THIS`:** 2KR und 2O: Quittung.
+- **`THIS`:** 2KW, 2KX: Belag und Ränder je Strecke, Felswände an Brückenwegen, Sporne, keine Splitter, Frachterwrack im Detail.
+- **`2433ac7f5358ae7262d63553e891ee3dc38c9abe`:** 2KS bis 2KV: Bericht, Regeln, Stand, Kurventafeln.
+- **`34d0b8b`:** 2KV: Innenraum je Abkürzung.
+- **`dcb881a`:** 2KT bis 2KV: Gabelungen, Brücken je Strecke, Nahstufe, Ausstattung.
+- **`9ef5ffa`:** 2KS: Felsfuß an jeder offenen Kante.
+- **`aa54d38`:** 2KR und 2O: Quittung.
 - **`0c55ae7264c2cc4878672249d8cd10fa744f0830`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
 - **`99563660837f421da5accc898c43db2e641fad12`:** 2KR: Bericht, Regeln, Übergabe, Stand.
 - **`abaa1934b39310a067dc66416d1f474d6240c603`:** 2KR: Sturmstollen, Wahrzeichen aus der Streckenführung, Landeplatz am Abgrund, Wände je 300 m zusammengefasst, Test `canyons`.

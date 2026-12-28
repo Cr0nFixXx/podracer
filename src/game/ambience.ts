@@ -363,7 +363,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     let H = 0;
     for (let d = -13; d <= 13; d++) { const q = W(i + d), h = side < 0 ? q.hL : q.hR; if (!openRoad(q) || h < LOOK_WALL * 0.7 || (side < 0 ? q.rockL : q.rockR) || (q.tun ?? 0) > 0) return h >= LOOK_WALL * 0.7 ? no('lookout: roof, gap or rocks') : false; if (h > H) H = h; }
     const s = W(i); if ((side < 0 ? s.hL : s.hR) < LOOK_WALL) return false;
-    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(28, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the rim stands a good 25 m behind the road edge) */ : RIM_LEAN * H + RIM_BACK, l = s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(37, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the plateau begins a good 35 m behind the road edge, `landBack`) */ : RIM_LEAN * H + RIM_BACK, l = s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
     if (roadGap(x, z) < GAP_CAP - 0.01) return no('lookout: a road');
     if (!roomAt(x, z, LOOK_R)) return no('lookout: taken');
     const rnd = mulberry32((seed ^ Math.imul(k + 29, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();

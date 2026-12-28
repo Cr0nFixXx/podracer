@@ -10,6 +10,7 @@ import type { Sample, TrackData } from './trackBuilder';
 import { GROUND_ORDER, type StaticBatcher } from './trackMesh';
 import { banked, wander } from './roadBank';
 import { insideDetention } from './detention';
+import { hasDesertBridges } from './desertBridges';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -170,10 +171,11 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const gp: number[] = [], gu: number[] = [], gi: number[] = []; let gv = 0;
   const fp: number[] = [], fuA: number[] = [], fi: number[] = []; let fv = 0;
   const posts: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [], studsA: THREE.Matrix4[] = [], studsB: THREE.Matrix4[] = [], canyonLights: THREE.Matrix4[] = [], sconceFrames: THREE.Matrix4[] = [];
+  const ownEdge = hasDesertBridges(td); // (2KW: the desert has walls of plates, clay and rock there, `desertEdges` in desertDeck.ts)
   for (const path of td.paths) {
     const P = path.samples, n = P.length;
     for (const side of [-1, 1]) {
-      const ok = (s: Sample) => !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR : s.openL) && !s.gap && !s.zeroG;
+      const ok = (s: Sample) => !(ownEdge && !s.lake) && !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR : s.openL) && !s.gap && !s.zeroG;
       let prev = false, prevRail = false, along = 0, postCount = 0;
       for (let i = 0; i < n; i += 2) {
         const s = P[i]; const on = ok(s); if (i > 0) along += 4;

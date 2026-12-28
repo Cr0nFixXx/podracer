@@ -13,6 +13,7 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
 import { desertBridges, hasDesertBridges } from './desertBridges';
+import { deckFloors, desertEdges, roadBrow, type Floor } from './desertDeck';
 import { sealLand } from './landSeal';
 import { loadKit } from './kits';
 import { builtUp, onTatooine, Umland } from './courses/tatooine';
@@ -222,6 +223,16 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     glint: theme.id === 'ice' || theme.ambient === 'snow' ? 0.8 : 0, glintOn: 'snow',
   };
   const roadMat = surfaceMaterial(roadTex, roadOpts);
+  // 2KW: the bridges and tunnels of the desert have a floor of their own per course (plates, dried mud, red stone), laid on in metres
+  const floors = deckFloors(td), floorList = floors ? [...new Set([floors.bridge, floors.tunnel])] : [], floorMats = new Map<Floor, THREE.Material>();
+  const floorSets = floorList.length ? await generateTextures(floorList.map((f, k) => ({ ...f.spec, size: Math.min(gfx.texRes, 1024), seed: 260 + k })), aniso) : [];
+  floorList.forEach((floor, k) => { const mat = surfaceMaterial(floorSets[k], {
+    core, worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.04, layers, macro: 0.24, detail: 0.4, detailScale: 3.7, bump, micro: 0.6, microScale: [5, 5], detailKind: detailKindForTheme(theme.id), envMapIntensity: 0.7, puddles: 0,
+    drift: (gfx.surfaceSim ?? 0) > 0 ? { color: veilColor(floor.spec.palette[2]), amount: 0.9 } : undefined, ...floor.opts,
+  }); mat.name = 'ground'; floorMats.set(floor, mat); disposables.push(mat); });
+  /** the floor of a stretch that would have asphalt elsewhere; the straight at the start and the one at the finish keep it */
+  const paved = new Set<Sample>(); if (floors) { const S = td.main.samples, n = S.length; for (const way of [1, -1]) for (let k = way > 0 ? 0 : 1; k < 400; k++) { const s = S[way > 0 ? k : n - k]; if (s.surf !== 0 || s.bridge) break; paved.add(s); } }
+  const floorOf = (s: Sample) => !floors || s.surf !== 0 || paved.has(s) ? null : s.bridge ? floors.bridge : floors.tunnel;
   let roadFade: THREE.Material | null = null; // the built deck with a noise dissolve: 26 m aprons where it meets a lake / plateau
   const roadFadeMat = () => { if (!roadFade) { roadFade = surfaceMaterial(roadTex, { ...roadOpts, displace: 0, fade: 'soft' }); if (theme.road === 'ice') (roadFade as THREE.MeshStandardMaterial).roughness = 0.6; disposables.push(roadFade); } return roadFade; };
   // ---- Session 20: one material per ground surface used on this track (photo sets graded to the world palette, world-space UVs) ----
@@ -436,7 +447,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     {
       const K = idxs.length, cls = (sf: number) => sf === 0 ? 0 : SURFACES[sf].flat ? 2 : 1; // 0 built deck · 1 natural ground · 2 basin (sheet: buildBasins)
       const runs: { a: number; b: number; sf: number }[] = [];
-      for (let k = 1, a = 0; k <= K; k++) if (k === K || S[idxs[k]].surf !== S[idxs[a]].surf) { runs.push({ a, b: k - 1, sf: S[idxs[a]].surf }); a = k; }
+      for (let k = 1, a = 0; k <= K; k++) if (k === K || S[idxs[k]].surf !== S[idxs[a]].surf || floorOf(S[idxs[k]]) !== floorOf(S[idxs[a]])) { runs.push({ a, b: k - 1, sf: S[idxs[a]].surf }); a = k; }
       // Session 15: the deck's v is integrated segment by segment (dividing the whole distance by a changing width smeared the texture)
       const dAcc = new Float32Array(K), vAccs = new Float32Array(K);
       for (let k = 1; k < K; k++) { const s = S[idxs[k]], pr = S[idxs[k - 1]], d = Math.hypot(s.x - pr.x, s.z - pr.z); dAcc[k] = dAcc[k - 1] + d; vAccs[k] = vAccs[k - 1] + d / Math.max(24, (s.hw + pr.hw) * 0.7); }
@@ -450,7 +461,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         const lat = (x - bq.x) * bq.rx + (z - bq.z) * bq.rz; if (Math.abs(lat) > bq.hw - 0.3 || bq.gap) return y;
         return Math.min(y, bq.y + bq.ramp - lat * bq.bank - 0.12);
       };
-      /** one cross row of vertices; `tile` > 0 = natural ground (world-space UVs, no kerb lip), 0 = built deck (u across, v along) */
+      /** one cross row of vertices; `tile` > 0 = natural ground (world-space UVs, no kerb lip), 0 = built deck (u across, v along), < 0 = floor of a desert bridge (metres across and along) */
       const row = (k: number, lift: number, tile: number, pos: number[], uv: number[], apron?: number[]) => {
         const s = S[idxs[k]], lipStart = 1 - 2 / across;
         for (let a = 0; a <= across; a++) {
@@ -459,10 +470,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const x = s.x + s.rx * lat, z = s.z + s.rz * lat;
           // Shared by both sides of every material transition; never offset the kerb seam.
           const bed = s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + bedHeight(s, x, z, lat);
-          const seam = tile && path.alt ? forkSoil(td.main, path, idxs[k], x, z, bed) : null;
+          const seam = tile > 0 && path.alt ? forkSoil(td.main, path, idxs[k], x, z, bed) : null;
           pos.push(x, seam ? seam.y + lift : tuck(k, x, z, bed + lift), z);
           if (apron) apron.push(seam?.cover ?? 0);
-          if (tile) uv.push(x / tile, z / tile); else uv.push(f, vAccs[k]);
+          if (tile > 0) uv.push(x / tile, z / tile); else if (tile < 0) uv.push(lat / -tile, dAcc[k] / -tile); else uv.push(f, vAccs[k]);
         }
       };
       const emit = (k0: number, k1: number, pos: number[], uv: number[], mat: THREE.Material, fade?: number[], order?: number) => {
@@ -486,14 +497,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         const c = cls(r.sf), prev = runs[ri - 1], next = runs[ri + 1], last = Math.min(K - 1, r.b + 1);
         if (c === 2) return;
         if (c === 0) {
-          const pos: number[] = [], uv: number[] = [];
+          const pos: number[] = [], uv: number[] = [], own = floorOf(S[idxs[r.a]]);
           for (let k = r.a; k <= last; k++) {
-            row(k, 0, 0, pos, uv);
-            if (roadOpts.aggregate && k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
+            row(k, 0, own ? -own.tile : 0, pos, uv);
+            if (!own && roadOpts.aggregate && k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
               chips.scatter(S[idxs[k-1]], S[idxs[k]], pos, (k-r.a-1)*(across+1), across+1, across);
             }
           }
-          emit(r.a, last, pos, uv, roadMat);
+          emit(r.a, last, pos, uv, own ? floorMats.get(own)! : roadMat);
           // apron: next to a lake / plateau the deck dissolves over 26 m instead of ending in a straight edge
           for (const [nb, dir] of [[prev, -1], [next, 1]] as const) {
             if (!nb || cls(nb.sf) !== 2) continue;
@@ -718,6 +729,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const m = new THREE.Mesh(g, wallMat);
       m.position.set(s.x, s.y + s.ramp - (depth + s.ramp) / 2, s.z);
       m.rotation.y = yaw; m.receiveShadow = true; group.add(m); disposables.push(g);
+      // (2KW: in the desert the road ends in rock)
+      if (floors) { const bg = roadBrow(s, a.gap ? -1 : 1, i * 0.37), bm = new THREE.Mesh(bg, stoneMat); bm.name = 'Felskante'; bm.castShadow = bm.receiveShadow = true; group.add(bm); disposables.push(bg); continue; }
       // Heavy cantilevered steel bridge abutment fascia right under launch/landing lip
       const abParts: THREE.BufferGeometry[] = [
         new THREE.BoxGeometry(s.hw * 2 + 1.2, 1.35, 2.2).translate(0, -0.65, 0.4),
@@ -1136,6 +1149,12 @@ function buildBridges(
   if (hasDesertBridges(td)) { // (2KU: the three courses of the desert build their own, no steel box and no strips of light)
     const parts = desertBridges({ td, heightAt, clearLower, geometry: geoQ }), mats: [THREE.BufferGeometry[], THREE.Material][] = [[parts.solid, builds.solid], [parts.stone, stone]];
     for (const [list, mat] of mats) for (const g of list) { const me = new THREE.Mesh(g, mat); me.name = 'Wüstenbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
+    // (2KW: the edges of the road, one mesh per 300 m and material)
+    const edges = desertEdges({ td, heightAt, geometry: geoQ });
+    for (const [list, mat] of [[edges.solid, builds.solid], [edges.stone, stone]] as const) {
+      const cells = new Map<string, THREE.BufferGeometry[]>(); for (const g of list) { g.computeBoundingSphere(); const c = g.boundingSphere!.center, k = `${Math.round(c.x / 300)},${Math.round(c.z / 300)}`, l = cells.get(k); if (l) l.push(g); else cells.set(k, [g]); }
+      for (const l of cells.values()) { const g = l.length > 1 ? mergeGeometries(l)! : l[0]; if (l.length > 1) l.forEach(q => q.dispose()); const me = new THREE.Mesh(g, mat); me.name = 'Wüstenrand'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
+    }
     return [];
   }
   for (const [S, ra, rb] of runs) {

@@ -8,7 +8,7 @@ import { impactSection } from './impacts';
 import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packErosion, unpackErosion, type ErosionMap } from './terrainErosion';
 import { readBytes, texPut, textureFingerprint } from './texStore';
 import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
-import { CANYON_REV, WALL_RISE, canyonPlan, wallBack, type CanyonPlan } from './canyon';
+import { CANYON_REV, WALL_RISE, canyonPlan, landBack, type CanyonPlan } from './canyon';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -62,7 +62,7 @@ export interface TerrainField {
   /** how this course is cut into the land (desert world only, `canyon.ts`) */
   canyon: CanyonPlan | null;
   /** highest ground a bridge allows here */
-  ceil: (x: number, z: number) => number;
+  ceil: (x: number, z: number, own?: (q: Sample) => boolean) => number;
 }
 export interface Extent { cx: number; cz: number; W: number; D: number }
 
@@ -141,7 +141,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     cd0 = Math.sqrt(b0); cd1 = Math.sqrt(b1);
   };
   const edgeDist = (x: number, z: number) => { near2(x, z); if (!c0) { const n = nearest(x, z); return n.d - n.s.hw; } const e0 = cd0 - (c0 as Sample).hw; return c1 ? Math.min(e0, cd1 - (c1 as Sample).hw) : e0; };
-  const canyon = canyonPlan(td, edgeDist), wallGap = wallBack(meshCell);
+  const canyon = canyonPlan(td, edgeDist), wallGap = landBack(meshCell);
   /** in the face of a wall or on the slope into an abyss nothing can stand */
   const onWall = (x: number, z: number, r: number) => {
     if (!canyon) return false; near2(x, z); const s = c0 as Sample | null; if (!s || !canyon.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return false;
@@ -373,8 +373,17 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const s1: Sample = c1, d1 = cd1, e1 = d1 - s1.hw, em = Math.min(e0, e1); wEdge = em;
     const k0 = SLOPE * (Math.max(0, e0 - R_IN) - Math.max(0, em - R_IN)), k1 = SLOPE * (Math.max(0, e1 - R_IN) - Math.max(0, em - R_IN));
     if (k1 > 90) return evalWithSample(x, z, s0, d0, writeSplat); // the other road is too far away to matter
-    const h1 = evalWithSample(x, z, s1, d1, writeSplat) + k1, g = splat.g, b = splat.b, c = splat.c;
-    const h0 = k0 > 90 ? 1e9 : evalWithSample(x, z, s0, d0, writeSplat) + k0;
+    let h1 = evalWithSample(x, z, s1, d1, writeSplat) + k1; const g = splat.g, b = splat.b, c = splat.c, F1 = canyon ? canyon.F : 0;
+    let h0 = k0 > 90 ? 1e9 : evalWithSample(x, z, s0, d0, writeSplat) + k0;
+    // (2KW: between two roads that part in the desert the land stood up 60 m high at once, on a ridge narrower than a cell of the mesh: a row
+    //  of teeth. Now the rock comes up between them as a spur, as fast as there is room for it.)
+    if (canyon && k0 <= 90 && e0 > 0 && e1 > 0) {
+      const dx = s1.x - s0.x, dz = s1.z - s0.z, F0 = canyon.F;
+      if ((x - s0.x) * dx + (z - s0.z) * dz > 0 && (s1.x - x) * dx + (s1.z - z) * dz > 0) {
+        const room = e0 + e1 - F0 - F1 - 2 * wallGap, up = sstep(WALL_RISE, WALL_RISE * 2 + 3.4 * meshCell, room), low = Math.min(s0.y, s1.y) + 1.5;
+        if (up < 1) { if (h0 > low) h0 = low + (h0 - low) * up; if (h1 > low) h1 = low + (h1 - low) * up; }
+      }
+    }
     // A fork still takes the lower height, but a close vote should not flip
     // every material from one side to the other at a single mesh vertex.
     if (writeSplat) {
@@ -400,17 +409,29 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   }
   const BRIDGE_CLEAR = 1.5, bridgeSide = 2 + meshCell * 1.5;
   const underBridges = (x: number, z: number, h: number) => Math.min(h, ceil(x, z));
-  const ceil = (x: number, z: number) => {
+  let dkS: Sample | null = null, dkE = 0; // the deck nearest to the last place `ceil` was asked about, and the metres to its edge
+  const ceil = (x: number, z: number, own?: (q: Sample) => boolean) => {
+    dkS = null; dkE = 1e9;
     const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
     let low = Infinity;
     for (const q of arr) {
-      const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80) continue;
-      const c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + Math.max(0, e - bridgeSide) * 1.2;
+      const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80 || own?.(q)) continue; if (e < dkE) { dkE = e; dkS = q; }
+      // (2KW: in the desert the ramp of 50 degrees beside a deck was a ditch with bare sides, 14 km of it. There the land comes up as steeply as
+      //  behind any canyon wall, `canyonWalls` stands in front of it)
+      const side = canyon ? Math.max(5.5, canyon.footAt(q, (x - q.x) * q.rx + (z - q.z) * q.rz)) + wallGap : bridgeSide;
+      const c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + Math.max(0, e - side) * (canyon ? 7 : 1.2);
       if (c < low) low = c;
     }
     return low;
   };
-  const evalMulti = (x: number, z: number, writeSplat: boolean) => underBridges(x, z, evalVote(x, z, writeSplat));
+  const evalMulti = (x: number, z: number, writeSplat: boolean) => {
+    const v = evalVote(x, z, writeSplat); if (!canyon) return underBridges(x, z, v);
+    // (2KW: a ridge between the cut of a bridge and the canyon of a road is as narrow as one between two roads: up to the deck it is a terrace, above it a spur)
+    const h = Math.min(v, ceil(x, z)), q = dkS as Sample | null, s = c0 as Sample | null; if (!q || !s) return h; const e0 = cd0 - s.hw, dx = q.x - s.x, dz = q.z - s.z, low = q.y + q.ramp - 1.5;
+    if (h <= low || e0 <= 0 || (x - s.x) * dx + (z - s.z) * dz <= 0 || (q.x - x) * dx + (q.z - z) * dz <= 0) return h;
+    const room = e0 + dkE - canyon.footAt(s, (x - s.x) * s.rx + (z - s.z) * s.rz) - Math.max(5.5, canyon.footAt(q, (x - q.x) * q.rx + (z - q.z) * q.rz)) - 2 * wallGap;
+    return low + (h - low) * sstep(WALL_RISE, WALL_RISE * 2 + 3.4 * meshCell, room);
+  };
   // ---- Erosion (2026-12-26, terrainErosion.ts): worked out once per track on the finished land and added as a difference.
   let ero: ErosionMap | null = null;
   const heightAt = (x: number, z: number) => { const h = evalMulti(x, z, true); if (!ero) return h; moisten(ero, x, z); return h + ero.at(x, z); };

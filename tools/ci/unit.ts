@@ -166,6 +166,7 @@ import { desertDetail } from '../../src/game/desertDetail';
 import { bridgeRuns, desertBridges, hasDesertBridges } from '../../src/game/desertBridges';
 import { landRim } from '../../src/game/landRim';
 import { sealLand } from '../../src/game/landSeal';
+import { deckFloors, desertEdges, railed, roadBrow } from '../../src/game/desertDeck';
 import { hanging } from './schweben';
 
 let failed = 0, passed = 0;
@@ -7132,6 +7133,36 @@ test('canyons: the three courses of the desert run between walls, no rock and no
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
   useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+});
+
+test('desert edges: every place that had a steel rail has an edge of its course, clear of the road, and no two courses share floor or edge', () => {
+  // (step 2KW: from the cockpit the three bridges looked alike, with the asphalt and the crash barrier of every other world)
+  const looks = new Set<string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), { solid, stone } = desertEdges({ td, heightAt: f.heightAt, geometry: 3 }), all = [...solid, ...stone]; let tris = 0, bad = 0, on = 0, most = 0;
+    const cell = new Map<string, [number, number, number][]>(), key = (x: number, z: number) => `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+    for (const g of all) { const p = g.getAttribute('position').array as Float32Array; tris += g.index!.count / 3; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } const k = key(p[i], p[i + 2]), l = cell.get(k), q: [number, number, number] = [p[i], p[i + 1], p[i + 2]]; if (l) l.push(q); else cell.set(k, [q]); } }
+    const near = (x: number, z: number) => { const out: [number, number, number][] = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) out.push(...cell.get(key(x + a * 8, z + b * 8)) ?? []); return out; };
+    let asked = 0, bare = 0; for (const p of td.paths) for (const sd of [-1, 1]) { let run = 0; for (let i = 0; i < p.samples.length; i++) { const s = p.samples[i]; run = railed(s, sd) ? run + 1 : 0; if (run < 12 || i % 9 || !railed(p.samples[Math.min(p.samples.length - 1, i + 12)], sd)) continue; asked++;
+      const w = Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0), x = s.x + s.rx * sd * (w + 0.4), z = s.z + s.rz * sd * (w + 0.4), y = s.y + s.ramp - sd * s.hw * s.bank; let high = -9;
+      for (const [a, b, c] of near(x, z)) { const lat = ((a - s.x) * s.rx + (c - s.z) * s.rz) * sd, al = Math.abs((a - s.x) * s.tx + (c - s.z) * s.tz); if (al < 6 && lat > w - 0.6 && lat < w + 2.4 && b - y < 4) high = Math.max(high, b - y); if (al < 1 && lat < w - 0.05 && lat > w - 6 && b - y > 0.1 && b - y < 4) { on++; most = Math.max(most, w - lat); } }
+      if (high < 0.8) bare++; } }
+    eq(bad, 0, `${id}: points that are no number`); ok(asked > 200, `${id}: ${asked} places asked`); ok(bare <= asked * 0.01, `${id}: ${bare} of ${asked} places have no edge`); ok(on <= 4, `${id}: ${on} points of the edge stand on the road, up to ${most.toFixed(2)} m`); ok(tris < 260000, `${id}: ${(tris / 1000).toFixed(0)} k triangles`);
+    looks.add(JSON.stringify([deckFloors(td)!.bridge.spec, solid.length > stone.length])); console.log(`   ${id}: ${asked} places, ${(tris / 1000).toFixed(0)} k triangles of edge`);
+  }
+  eq(looks.size, 3, 'three floors'); ok(!deckFloors(trackOf('frost')) && desertEdges({ td: trackOf('frost'), heightAt: () => 0, geometry: 3 }).solid.length === 0, 'other worlds keep their rails');
+  const s = trackOf('boonta').main.samples.find((q, i, S) => q.gap !== S[(i + 1) % S.length].gap && !q.gap)!, b = roadBrow(s, 1, 3).getAttribute('position').array as Float32Array; for (let i = 0; i < b.length; i += 3) ok(b[i + 1] < s.y + s.ramp + Math.abs(s.bank) * s.hw + 0.05, 'the brow stays under the road');
+});
+
+test('canyons: the land between two roads that part comes up as a spur, not as a row of teeth', () => {
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), M = td.main.samples, n = M.length; let asked = 0, sharp = 0;
+    for (const p of td.paths) if (p.alt) for (const at of [40, p.samples.length - 41]) for (let k = 0; k < 110; k += 4) {
+      const s = p.samples[Math.max(0, Math.min(p.samples.length - 1, at === 40 ? at + k : at - k))]; if (s.bridge || s.roof > 0) continue; let q = M[0], d = 1e9; for (let i = 0; i < n; i += 2) { const e = Math.hypot(M[i].x - s.x, M[i].z - s.z); if (e < d) { d = e; q = M[i]; } }
+      const gap = d - s.hw - q.hw; if (gap < 4 || gap > 40 || Math.abs(q.y - s.y) > 8 || q.bridge) continue; asked++; const t = (s.hw + gap / 2) / d, y = f.heightAt(s.x + (q.x - s.x) * t, s.z + (q.z - s.z) * t); if (y - Math.max(s.y, q.y) > 14) sharp++; // (less than 40 m between the edges: no room for a rock of 60 m)
+    }
+    ok(sharp === 0, `${id}: ${sharp} of ${asked} places between two roads carry a needle of rock`); console.log(`   ${id}: ${asked} places between roads`);
+  }
 });
 
 test('desert bridges: each course builds its own, nothing of them stands in the way of a pod, on the deck or on a road below', () => {

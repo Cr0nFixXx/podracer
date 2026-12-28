@@ -69,6 +69,10 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 
 - **Nichts schwebt:** Offene Kanten schließt [landSeal.ts](../../src/game/landSeal.ts). Nach jeder Änderung an Wand oder Rand [schweben.ts](../../tools/ci/schweben.ts) laufen lassen, Ziel sind null hängende Kanten (28.12.2026).
 - **Brücken:** Bauart je Strecke in [desertBridges.ts](../../src/game/desertBridges.ts). Kein Bauteil über dem Belag, kein Fuß auf einer anderen Strecke (`ONLY='desert bridges' npm run check:unit`).
+- **Belag und Rand:** [desertDeck.ts](../../src/game/desertDeck.ts) liefert je Strecke Boden für Brücken und Tunnel (`deckFloors`) und den Rand an jeder Stelle, an der andere Welten eine Stahlschiene haben (`railed`). Der Rand steht nie näher an der Piste als die Schiene, die Kollision bleibt beim Streckenbauer (`ONLY='desert edges'`, 28.12.2026).
+- **Abstand von Wand und Gelände:** Die Wand darf bis `wallBack` zurückweichen, das Gelände steigt erst ab `landBack`. Ein Dreieck des groben Netzes reicht 1,4 Zellen weit. Liegen beide Werte zu nah beieinander, stechen lange Splitter durch den Fels (28.12.2026).
+- **Grat zwischen zwei Straßen:** Er darf nur so hoch sein, wie Platz da ist, sonst wird aus dem Netz eine Reihe Zacken. `evalVote` regelt das zwischen Straßen, `evalMulti` zwischen Straße und Brücke (`ONLY='canyons: the land'`, 28.12.2026).
+- **Bilder vor Abnahme:** Zahlen allein genügen nicht. Vier sichtbare Mängel waren mit 509 grünen Tests im Stand (28.12.2026).
 
 ## Oberfläche und Rand
 

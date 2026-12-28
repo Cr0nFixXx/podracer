@@ -157,9 +157,72 @@ def rippe(broken=False, seed=3):
     return w
 
 
+def haut(w, sec, z0, z1, belts, stringers, n, low=1.2, windows=()):
+    """Einzelteile auf einer Rumpfhaut (2KX). sec(z) = (rx, ry, cy, Potenz). Gurte, Laengsstringer, Luken, Rohrbuendel, Luefter, Fenster, lose Bleche.
+    Alles sitzt auf der Haut und folgt ihrer Neigung, unter `low` Metern Hoehe steht nichts."""
+    R = w.r
+    def on(a, z, out=0.0):
+        rx, ry, cy, pw = sec(z); c, q = math.cos(a), math.sin(a); r = (abs(c) ** pw + abs(q) ** pw) ** (-1 / pw); x, y = c * r * rx, q * r * ry
+        nn = V((math.copysign(abs(x / rx) ** (pw - 1) / rx, x), math.copysign(abs(y / ry) ** (pw - 1) / ry, y), 0)).normalized(); return V((x, y + cy, z)) + nn * out, nn
+    def seat(a, z, out=0.0, spin=0.0):
+        p, y = on(a, z, out); q, _ = on(a, z + 1, out); t = (q - p).normalized(); x = y.cross(t).normalized(); t = x.cross(y); m = Matrix((x, y, t)).transposed().to_4x4(); m.translation = p; w.m.append(w.m[-1] @ m @ Euler((0, spin, 0)).to_matrix().to_4x4())
+    ok = lambda a, z: on(a, z)[0].y > low
+    def free():
+        while True:
+            a, z = R.uniform(0, 2 * PI), R.uniform(z0 + 2, z1 - 2)
+            if ok(a, z) and on(a, z)[0].y > low + 1.5: return a, z
+    # Gurte um den Rumpf, je Feld ein Stueck, einzelne fehlen
+    for z in belts:
+        for k in range(56):
+            a, b = k / 56 * 2 * PI, (k + 1) / 56 * 2 * PI
+            if ok(a, z) and ok(b, z) and R.random() > .05: w.beam(on(a, z, .1)[0], on(b, z, .1)[0], .34, .95, 'hull2' if R.random() < .8 else 'rust', .05)
+        for k in range(0, 56, 2):
+            a = (k + .5) / 56 * 2 * PI
+            if ok(a, z): seat(a, z, .28); w.box(.26, .12, .26, mat='steel', bevel=0); w.pop()
+    # Stringer: flache Rippen in Laengsrichtung, von Gurt zu Gurt
+    zz = sorted([z0, z1, *belts])
+    for a in stringers:
+        for p, q in zip(zz, zz[1:]):
+            m = max(2, int((q - p) / 5)); pts = [p + .5 + (q - p - 1) * i / m for i in range(m + 1)]
+            if R.random() < .9:
+                for u, v in zip(pts, pts[1:]):
+                    if ok(a, u) and ok(a, v): w.beam(on(a, u, .1)[0], on(a, v, .1)[0], .3, .34, 'hull2', 0)
+    for i in range(n):
+        a, z = free(); kind = R.random(); spin = R.choice((0, 0, 0, PI / 2)) + R.uniform(-.02, .02)
+        seat(a, z, 0, spin)
+        if kind < .3:  # Luke mit Rahmen, Riegeln und Griff
+            x, d = R.uniform(1.3, 2.7), R.uniform(1.2, 2.5); w.box(x + .4, .2, d + .4, 0, .06, 0, 'iron', .06); w.box(x, .16, d, 0, .18, 0, R.choice(('hull', 'hull', 'hull2', 'ochre', 'red')), .05); w.box(.12, .14, d * .5, x * .32, .3, 0, 'steel', 0)
+            for s in (-1, 1): w.box(.34, .16, .2, s * x * .36, .28, -d * .5 - .02, 'steel', 0)
+        elif kind < .5:  # Luefter: Rahmen mit Lamellen ueber einem dunklen Schacht
+            x, d = R.uniform(1.6, 3.4), R.uniform(1.4, 2.4); m = max(4, int(d / .3)); w.box(x, .08, d, 0, .05, 0, 'dark', .02)
+            for s in (-1, 1): w.box(.18, .34, d + .3, s * (x / 2 + .06), .12, 0, 'iron', .04); w.box(x + .3, .34, .18, 0, .12, s * (d / 2 + .06), 'iron', .04)
+            for k in range(m): w.box(x, .05, d / m * .8, 0, .2, (k + .5) / m * d - d / 2, 'hull2' if k % 5 else 'rust', 0, rx=-.55)
+        elif kind < .68: w.junk(-1.5, 1.5, -1.5, 1.5, .0, 5, ('steel', 'iron', 'hull2', 'ochre'), .9); w.tube([(-1.4, .0, -.6), (-1.3, .45, -.5), (0, .5, -.4), (1.2, .45, -.7), (1.3, .0, -.8)], .1, 'rubber', 6)
+        elif kind < .8:  # aufgesetztes Flickblech mit Nietreihe
+            x, d = R.uniform(2, 4.2), R.uniform(1.6, 3.4); w.box(x, .14, d, 0, .08, 0, R.choice(('rust', 'red', 'teal', 'ochre', 'hull2')), .04, ry=R.uniform(-.12, .12))
+            for k in range(int(x / .55)): w.box(.12, .08, .12, -x / 2 + .3 + k * .55, .18, d / 2 - .16, 'steel', 0); w.box(.12, .08, .12, -x / 2 + .3 + k * .55, .18, -d / 2 + .16, 'steel', 0)
+        elif kind < .9: w.lathe([(0, .5), (.42, .5), (.5, .42), (.55, .1), (.9, .06), (.9, -.1)], 'steel', 16, bevel=.02); w.lathe([(.98, -.1), (.98, .14), (1.2, .14), (1.2, -.1)], 'iron', 20, bevel=.03)
+        else: w.box(.5, 1.1, 1.8, 0, .4, 0, 'hull2', .12, top=.6); w.beam((0, .9, .4), (R.uniform(-.4, .4), R.uniform(1.8, 3), .5), .1, .1, 'steel', .02)
+        w.pop()
+    # Rohrbuendel: folgen der Haut ueber mehrere Felder, von Schellen gehalten
+    for i in range(max(2, n // 14)):
+        a, z = free(); l = R.uniform(12, 26); e = min(z1 - 1, z + l); pipes = R.randint(2, 4)
+        for k in range(pipes):
+            b = a + (k - pipes / 2) * .035; pts = [on(b, z + (e - z) * t / 8, .3 + .05 * (k % 2))[0] for t in range(9) if ok(b, z + (e - z) * t / 8)]
+            if len(pts) > 2: w.tube([on(b, z - .3, -.4)[0], *pts, on(b, e + .3, -.4)[0]], .13 + .05 * (k % 3), ('brass', 'steel', 'rust', 'rubber')[(i + k) % 4], 8)
+        for t in range(1, 8, 2):
+            q = z + (e - z) * t / 8
+            if ok(a, q): seat(a, q, .3); w.box(pipes * .9 + .6, .2, .3, -.4, .22, 0, 'iron', .04); w.pop()
+    for a, y0, y1, step in windows:  # Fensterband: dunkle Scheiben in einem Rahmen
+        z = y0
+        while z < y1:
+            if R.random() < .88: seat(a, z, 0); w.box(1.5, .22, step * .72, 0, .06, 0, 'iron', .05); w.box(1.05, .12, step * .52, 0, .16, 0, 'dark' if R.random() < .93 else 'warm', .03); w.pop()
+            z += step
+
+
 def bug():
     """Bugsektion, 132 m, hinten aufgerissen. Liegt mit dem Kiel im Sand."""
-    w = Work(11); R = w.r; secs = []; N = 20; Z = [0, 5, 12, 20, 29, 38, 47, 56, 65, 74, 83, 92, 101, 110, 118, 125]
+    w = Work(11); R = w.r; secs = []; N = 40; Z = [0, 2.5, 5, 8.5, 12, 16, 20, 24.5, 29, 33.5, 38, 42.5, 47, 51.5, 56, 60.5, 65, 69.5, 74, 78.5, 83, 87.5, 92, 96.5, 101, 105.5, 110, 118, 125]
     for i, z in enumerate(Z):
         t = z / 125; f = min(1, (z + 3) / 58) ** .62; rx = 3 + 22 * f + 2 * math.sin(t * 5); ry = 2.6 + 15 * f; c = ngon(rx, ry, N, 2.6, PI / N, 0, 12 + 3.4 * (1 - f)); ragged = i > len(Z) - 3
         secs.append([(x, y, z + (R.uniform(-5, 6) if ragged else 0)) for x, y in c])
@@ -172,6 +235,10 @@ def bug():
         for x in (-15, -5, 6, 16):
             if R.random() < .8: w.box(.34, 5.8, 6, x + R.uniform(-1, 1), R.choice((7.5, 13.5)), z, 'soot', .05)
     for x, y in ((-18, 6), (13, 9), (-7, 15), (19, 14), (3, 5)): w.tube([(x, y, 118), (x + R.uniform(-1, 1), y - .6, 127), (x + R.uniform(-3, 3), y - 4, 133)], R.uniform(.2, .5), 'rust', 7)
+    def sec(z): f = min(1, (z + 3) / 58) ** .62; return 3 + 22 * f + 2 * math.sin(z / 25), 2.6 + 15 * f, 12 + 3.4 * (1 - f), 2.6
+    haut(w, sec, 8, 108, (17, 33, 49, 64, 79, 94, 107), (.12, .5, 1.05, 2.09, 2.64, 3.02), 74, 2, ((.32, 24, 100, 2.6), (PI - .32, 24, 100, 2.6)))
+    for i in range(26):  # aufgerissene Bleche am Riss, nach aussen gebogen
+        a = R.uniform(-.1, PI + .1); rx, ry, cy, _ = sec(112); x, y = math.cos(a) * rx * 1.02, math.sin(a) * ry * 1.02 + cy; w.at(x, y, R.uniform(112, 123), 0, 0, a - PI / 2); l = R.uniform(2, 5.5); w.box(R.uniform(1.4, 3.6), .13, l, 0, .3, l * .3, R.choice(('hull', 'hull2', 'rust', 'hull2')), .04, rx=R.uniform(-.75, -.2), rz=R.uniform(-.2, .2)); w.pop()
     w.at(0, 27, 52, 0, 0, 0)  # Brueckenaufbau
     w.loft([[(x * k, y, z * k2 + dz) for x, z in ngon(9, 13, 14, 3.2, PI / 14)] for y, k, k2, dz in ((-2, 1.12, 1.1, 0), (2.2, 1, 1, 0), (5.4, .86, .8, 1.5), (8.6, .74, .62, 3), (9.6, .6, .5, 3.4))], 'hull', 1, .05, tints=('hull', 'hull2', 'hull'), gap=.12)
     for i in range(9): a = -1.25 + i * .31; w.box(1.7, 1.1, .3, math.sin(a) * 7.1, 6.9, 3 - math.cos(a) * 8.2, 'dark', .05, ry=-a, rx=-.2)
@@ -194,7 +261,7 @@ def bell(w, r0, r1, h, wall=.5, ribs=48, dark='soot'):
 def heck():
     """Hecksektion mit drei Glocken. Achse z, Duesen nach -z."""
     w = Work(17); R = w.r; secs = []
-    for i, z in enumerate((0, 6, 14, 22, 30, 38, 46, 54, 61, 67)): f = 1 - .16 * max(0, 1 - z / 20); secs.append([(x, y, z + (R.uniform(-4, 5) if i > 7 else 0)) for x, y in ngon(27 * f, 17 * f, 22, 2.8, PI / 22, 0, 13)])
+    for i, z in enumerate((0, 3, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54, 61, 67)): f = 1 - .16 * max(0, 1 - z / 20); secs.append([(x, y, z + (R.uniform(-4, 5) if i > 14 else 0)) for x, y in ngon(27 * f, 17 * f, 44, 2.8, PI / 44, 0, 13)])
     w.loft(secs, 'hull', 1, .06, (True, False), ('hull', 'hull', 'hull2', 'hull2', 'red', 'rust'), .16, .13, .06)
     for x, y, k in ((-16, 13, 1), (16, 13, 1), (0, 17.5, 1.16)): w.at(x, y, 1, -PI / 2, 0, 0, k); bell(w, 3, 8, 13); w.pop()
     for s in (-1, 1): w.at(s * 26, 18, 16, 0, 0, s * -.55); w.loft([[(x, y, z * k + 6 * (1 - k)) for x, z in ngon(1.1 * k, 13, 12, 2)] for y, k in ((-2, 1), (4, .94), (10, .8), (16, .6), (19, .42))], 'hull2', 1, .05, tints=('hull2', 'hull', 'red'), gap=.12); w.pop()
@@ -203,6 +270,11 @@ def heck():
         for a, b in zip(ring, ring[1:] + ring[:1]):
             if R.random() < .8: w.beam((*a, z), (*b, z), 1, .7, 'iron', .08)
         for y in (6, 13, 20): w.box(44 - abs(y - 13) * 1.6, .32, 4.8, 0, y, z, R.choice(('soot', 'hull2', 'rust')), .06, rx=R.uniform(-.06, .06))
+    def sec(z): f = 1 - .16 * max(0, 1 - z / 20); return 27 * f, 17 * f, 13, 2.8
+    haut(w, sec, 2, 54, (5, 16, 28, 40, 52), (.1, .42, .9, 1.35, 1.8, 2.24, 2.72, 3.04, 3.5, 4.1, 4.71, 5.32, 5.92), 96, -4.2, ((.3, 9, 48, 2.4), (PI - .3, 9, 48, 2.4)))
+    for i in range(34):  # aufgerissene Bleche und Kabel am Riss
+        a = R.uniform(0, 2 * PI); rx, ry, cy, _ = sec(58); x, y = math.cos(a) * rx * 1.02, math.sin(a) * ry * 1.02 + cy; w.at(x, y, R.uniform(55, 65), 0, 0, a - PI / 2); l = R.uniform(2, 5.5); w.box(R.uniform(1.4, 3.6), .13, l, 0, .3, l * .3, R.choice(('hull', 'hull2', 'rust', 'hull2')), .04, rx=R.uniform(-.75, -.2), rz=R.uniform(-.2, .2)); w.pop()
+        if i % 3 == 0: w.tube([(x * .9, y * .9 + 1.3, 58), (x * .92, y * .9 + 1, 66), (x * .9 + R.uniform(-1, 1), y * .9 - 1.2, 69 + R.uniform(0, 3))], R.uniform(.09, .2), R.choice(('rubber', 'brass', 'rust')), 6)
     w.junk(-16, 16, 8, 46, 29.8, 34, big=3); return w
 
 
