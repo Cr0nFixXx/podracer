@@ -167,7 +167,7 @@ export class Game {
   fog!: ReturnType<typeof applyAtmosphere>;
   headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
-  private gorgeNow = 0; private readonly rockTone = new THREE.Color(1, 1, 1); private readonly tmpGlow = new THREE.Color(); private readonly hemiSky = new THREE.Color();
+  private gorgeNow = 0; private gorgeAt = -1e9; private readonly rockTone = new THREE.Color(1, 1, 1); private readonly tmpGlow = new THREE.Color(); private readonly hemiSky = new THREE.Color();
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
   private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0; private fogFloor = 0; private windAz = 0;
   private mistNow: { picker: FogPicker; wx: number; wz: number; edge: number } | null = null;
@@ -1651,7 +1651,8 @@ export class Game {
     if (this.room) { // (on the deck over a tunnel the sky is the right one)
       const q = fly ? this.td.main : this.td.paths[p.path], i = fly ? Math.round(fly.sampleAt(this.flightDist)) : p.idx, S = q.samples, a = S[Math.min(i, S.length - 2)], b = S[Math.min(i, S.length - 2) + 1];
       { // light that comes back from the walls of a canyon (render/room.ts): the sunlit half of them, and the sky they see themselves
-        const want = !fly && p.upper ? 0 : this.world.gorge?.(fly ? 0 : p.path, i) ?? 0; this.gorgeNow += (want - this.gorgeNow) * Math.min(1, dt * 2.2); this.room.gorge.value = this.gorgeNow;
+        const want = !fly && p.upper ? 0 : this.world.gorge?.(fly ? 0 : p.path, i) ?? 0; this.gorgeNow += (want - this.gorgeNow) * (Math.abs(i - this.gorgeAt) > 40 ? 1 : Math.min(1, dt * 2.2)); this.gorgeAt = i; // (at once after a start, a respawn or a cut)
+        this.room.gorge.value = this.gorgeNow;
         if (this.world.gorge) { // blue light on yellow sand made green sand: the sky keeps its strength and takes on the colour of the rock
           const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; this.hemi.color.copy(this.hemiSky).lerp(this.tmpGlow.copy(this.rockTone).multiplyScalar(lum(this.hemiSky) / Math.max(0.03, lum(this.rockTone))), 0.72 * this.gorgeNow);
         }

@@ -89,10 +89,12 @@ export class TunnelRoom {
           const lampAway = abs(fract(hit.z.sub(lampAt.x).div(lampAt.y).add(0.5)).sub(0.5)).mul(lampAt.y).toVar(), high = size.y.sub(0.6).sub(hit.y);
           const light = this.lamp.mul(float(20).div(hit.x.mul(hit.x).add(high.mul(high)).add(lampAway.mul(lampAway)).add(14)).add(0.16)).toVar();
           const room = mix(this.wall, this.floor, onFloor).mul(light).add(this.glow).toVar();
+          // (what hangs higher than the lamps sees none: the way up to them was negative there, the light divided by nothing, and ribs and rock under
+          //  the crown of every tunnel showed black and white grains, 2026-12-28)
           // a lamp seen in the mirror: sharp in polished metal, a wide veil in rock, always the same amount of light
-          const up = d.y.greaterThan(0.02), th = size.y.sub(0.55).sub(p.y).mul(inv.y).toVar(), lx = abs(p.x.add(d.x.mul(th))), lz = abs(fract(p.z.add(d.z.mul(th)).sub(lampAt.x).div(lampAt.y).add(0.5)).sub(0.5)).mul(lampAt.y), blur = soft.mul(th).mul(1.15).add(0.12).toVar();
+          const up = d.y.greaterThan(0.02), rise = size.y.sub(0.55).sub(p.y).toVar(), th = max(rise, 0.02).mul(inv.y).toVar(), lx = abs(p.x.add(d.x.mul(th))), lz = abs(fract(p.z.add(d.z.mul(th)).sub(lampAt.x).div(lampAt.y).add(0.5)).sub(0.5)).mul(lampAt.y), blur = soft.mul(th).mul(1.15).add(0.12).toVar();
           const seen = smoothstep(blur.negate(), blur, float(LAMP[0]).sub(lx)).mul(smoothstep(blur.negate(), blur, float(LAMP[1]).sub(lz))).mul(float(LAMP[0]).div(blur.mul(0.6).add(LAMP[0]))).mul(float(LAMP[1]).div(blur.mul(0.6).add(LAMP[1])));
-          room.addAssign(this.lamp.mul(select(up.and(th.lessThan(min(side, tz).add(1))), seen, float(0))).mul(LAMP_GLOW));
+          room.addAssign(this.lamp.mul(select(up.and(rise.greaterThan(0.02)).and(th.lessThan(min(side, tz).add(1))), seen, float(0))).mul(LAMP_GLOW));
           // through the mouth: the sky as it is, dimmed with the way to it (the mouth is small, a rough surface gathers it from everywhere)
           const open = select(d.z.greaterThan(0), ends.y, ends.x), mouth = open.mul(smoothstep(soft.mul(-0.9).sub(0.02), soft.mul(0.9).add(0.02), min(side, ty).sub(tz).div(max(tz, 1)))).mul(mix(float(1), exp(tz.div(-26)), soft)).toVar();
           // the darkness between two lamps never falls to nothing

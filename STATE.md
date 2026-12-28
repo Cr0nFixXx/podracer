@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `f04da05b556de94f822ff0811950a96511f07129`
+**Last Successful Commit:** `d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2`
 
 **Remote:** `origin`
 
@@ -199,6 +199,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/render/room.ts`: Flächen über der Höhe der Tunnellampen bekamen ungültige Farben (Weg zur Lampe negativ), gilt für alle Tunnel im Spiel (2KR, Fehler aus 1J).
 - `src/game/groundOptions.ts`: Relief des tiefen Sands 0,17 statt 0,93 m, vorher wirkte er flach gesehen wie Fell (2KR).
 - `src/game/cliffFace.ts` (neu), `canyon.ts`: Felswände als feine Netze entlang der Bankfugen, Gelände 3,5 m weiter dahinter, damit seine groben Dreiecke nicht durch die Nischen stechen (2KR).
 - `src/game/render/room.ts`, `world.ts` (`gorge`), `Game.ts`: Licht der Schluchtwände im Umgebungslicht, Himmelslicht zur Felsfarbe hin (2KR).
@@ -465,7 +466,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T22:15Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T22:25Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T22:21Z | 2KR | `d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, Pod-Audit, alle Strecken, Relay, HTTP 200. |
 | 2026-12-28T22:04Z | 2KR | `011d814a4a819b6c9829b89603db30d45f925b76` | gates.sh auf der CPU-Sandbox | FAIL | Nur der Netztest lief im Parallellauf ins Zeitlimit von 40 s, Last der geteilten Maschine 27. Einzeln bestanden (HTTP 200), ebenso 507 Modultests, alle Strecken und beide Builds. |
 | 2026-12-28T21:58Z | 2KR | Arbeitsbaum | ONLY="canyons: the three" und "sand against the walls" | PASS | Kein Wandpunkt auf einer Straße, Gelände unter der Piste. |
 | 2026-12-28T21:09Z | 2KR | `f04da05b556de94f822ff0811950a96511f07129` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
@@ -740,7 +742,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Feine Wände auch jenseits von Abgründen und Brücken, tiefer Sand ohne Fransen, Regeln und Bericht der dritten Runde.
+- **`THIS`:** 2KR: Schwarze und weiße Körner unter Tunneldecken behoben, Schluchtlicht sofort nach Start und Schnitt.
+- **`d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2`:** 2KR: Feine Wände auch jenseits von Abgründen und Brücken, tiefer Sand ohne Fransen, Regeln und Bericht der dritten Runde.
 - **`011d814a4a819b6c9829b89603db30d45f925b76`:** HANDOFF (Ersetzung war falsch, im nächsten Commit zurückgenommen).
 - **`b4f211c`:** 2KR: Felswände als High-Poly-Netze entlang der Bänke, Licht der Schluchtwände, Felskragen der Portale.
 - **`36dcc67`:** Auftraggeber: immer High-Poly, Optimierung erst in Teil 4.
