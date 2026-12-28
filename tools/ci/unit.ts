@@ -1,3 +1,4 @@
+import { canyonWalls } from '../../src/game/canyon';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
 import { hueAt } from '../../src/game/flora';
@@ -106,7 +107,7 @@ import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/bord
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
-import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
+import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -7100,6 +7101,20 @@ const storyWorld = (id: string) => {
   const sea = T === 'ocean' ? td.seaY ?? f.avgY - 26 : T === 'jungle' || td.def.theme === 'ice' ? Math.min(f.avgY - 12, td.bounds.minY - 12) : -1e9;
   return { td, f, taken, camps, sea, marks: eyeCatchers(td, camps, towers) };
 };
+test('canyons: the three courses of the desert run between walls, no rock and no ground stands on a road', () => {
+  // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
+  const tones = new Set<string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon; ok(!!plan, `${id} has no plan`); if (!plan) continue;
+    const { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
+    for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), over = p[i + 1] - s.y - s.ramp; if (over > 0.6 && over < 14) { on++; most = Math.max(most, over); } } } }
+    eq(bad, 0, `${id}, points without a place:`); ok(on === 0, `${id}: ${on} points of the walls stand on a road, up to ${most.toFixed(1)} m high`); ok(stones.every(q => f.edgeDist(q.x, q.z) > q.r), `${id}: a block lies on the road`);
+    let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
+    eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
+  }
+  useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+});
+
 test('story places: no road is longer than 400 m without an eye-catcher, five of them tell something, none stands on a road', () => {
   for (const t of TRACKS) {
     const { td, f, taken, marks, sea } = storyWorld(t.id), l = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), bare = bareStretches(td, [...marks, ...l.map(s => s.i)]);

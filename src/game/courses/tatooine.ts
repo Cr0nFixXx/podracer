@@ -8,7 +8,7 @@ import { kitGeometry, kitPart } from '../kits';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
 
-interface Spot { part: string; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number }
+interface Spot { part: string; /** sample of the main road it stands beside */ i?: number; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number }
 const seen = new WeakMap<TrackData, Spot[]>();
 const COURSES = ['boonta', 'mosespa', 'dunepass'];
 export const onTatooine = (td: TrackData) => COURSES.includes(td.def.id);
@@ -23,12 +23,12 @@ export function landOf(td: TrackData): Spot[] {
   const put = (part: string, f: number, side: number, off: number, k: number, r: number, o: Partial<Spot> & { turn?: number; along?: boolean } = {}) => {
     const i = Math.round(f * N), s = W(i); for (let more = 0; more < 150; more += 12) {
       const p = beside(s, side * (s.hw + off + more)); if (gap(p.x, p.z) < r + 5 || !free(p.x, p.z, r)) continue;
-      const yaw = o.along ? Math.atan2(s.tx, s.tz) : Math.atan2(-side * s.rx, -side * s.rz); all.push({ part, ...p, yaw: yaw + (o.turn ?? 0), k, r, sink: o.sink, lean: o.lean, roll: o.roll }); return true;
+      const yaw = o.along ? Math.atan2(s.tx, s.tz) : Math.atan2(-side * s.rx, -side * s.rz); all.push({ part, i, ...p, yaw: yaw + (o.turn ?? 0), k, r, sink: o.sink, lean: o.lean, roll: o.roll }); return true;
     } return false;
   };
   /** something long beside the road, clear over its whole length */
   const lay = (part: string, i0: number, side: number, off: number, k: number, half: number, wide: number, turn: number, o: Partial<Spot> = {}) => {
-    for (let more = 0; more < 220; more += 14) { const s = W(i0), p = beside(s, side * (s.hw + off + more)), yaw = Math.atan2(s.tx, s.tz) + turn, ok = [-1, -0.5, 0, 0.5, 1].every(u => gap(p.x + Math.sin(yaw) * half * u, p.z + Math.cos(yaw) * half * u) > wide + 4); if (ok && free(p.x, p.z, half * 0.8)) { all.push({ part, ...p, yaw, k, r: half * 0.8, half, ...o }); return true; } } return false;
+    for (let more = 0; more < 220; more += 14) { const s = W(i0), p = beside(s, side * (s.hw + off + more)), yaw = Math.atan2(s.tx, s.tz) + turn, ok = [-1, -0.5, 0, 0.5, 1].every(u => gap(p.x + Math.sin(yaw) * half * u, p.z + Math.cos(yaw) * half * u) > wide + 4); if (ok && free(p.x, p.z, half * 0.8)) { all.push({ part, i: i0, ...p, yaw, k, r: half * 0.8, half, ...o }); return true; } } return false;
   };
   /** the straightest open stretch of `len` samples between two places */
   const straight = (a: number, b: number, len: number) => { let best = -1, least = 1e9; for (let i = Math.round(a * N); i < b * N - len; i += 6) { let bend = 0; for (let j = 0; j <= len; j += 4) { const s = W(i + j); bend = Math.max(bend, calm(s) ? Math.abs(s.curv) * 400 + Math.max(0, s.hw - 40) * 0.1 : 1e6); } if (bend < least) { least = bend; best = i; } } return least < 1e5 ? best : -1; };
@@ -39,7 +39,7 @@ export function landOf(td: TrackData): Spot[] {
     // the freighter came down along the road: stern, ribs of the middle ship over the road, bow
     const LEN = 168, i0 = Math.max(straight(0.7, 0.81, LEN), 0) || straight(0.44, 0.56, LEN);
     if (i0 > 0) {
-      for (let k = 0; k < 7; k++) { const s = W(i0 + 14 + k * 23); if (!calm(s)) continue; all.push({ part: k === 2 || k === 5 ? 'rippe2' : 'rippe', x: s.x, z: s.z, y: s.y - s.hw * Math.abs(s.bank) * 0.5 - 0.6 * k, yaw: Math.atan2(s.tx, s.tz) + (h2(k, 4) - 0.5) * 0.1 + (k % 2 ? PI : 0), k: (s.hw + 9.5) / 36, r: 0, roll: (h2(k, 9) - 0.5) * 0.07 }); }
+      for (let k = 0; k < 7; k++) { const s = W(i0 + 14 + k * 23); if (!calm(s)) continue; all.push({ part: k === 2 || k === 5 ? 'rippe2' : 'rippe', i: i0 + 14 + k * 23, x: s.x, z: s.z, y: s.y - s.hw * Math.abs(s.bank) * 0.5 - 0.6 * k, yaw: Math.atan2(s.tx, s.tz) + (h2(k, 4) - 0.5) * 0.1 + (k % 2 ? PI : 0), k: (s.hw + 9.5) / 36, r: 0, roll: (h2(k, 9) - 0.5) * 0.07 }); }
       lay('bug', i0 + LEN + 78, 1, 74, 1.75, 118, 46, 0.32, { sink: 7, lean: -0.05, roll: 0.1 }); for (const [di, sd, t] of [[-66, -1, -0.38], [-66, 1, 0.3], [-110, -1, -0.2], [-110, 1, 0.2], [-30, -1, -0.3], [40, -1, -0.5], [120, -1, 0.4]] as const) if (lay('heck', i0 + di, sd, 60, 1.55, 58, 44, t, { sink: 8, lean: 0.07, roll: -0.12 })) break;
       cluster((i0 + 90) / N, 0.05, 0, 5, 50, [['schrott', 8, 1, 14], ['glocke', 3, 1, 11]], 11);
     }
@@ -49,6 +49,7 @@ export function landOf(td: TrackData): Spot[] {
     // the town comes right up to the road: arcades along the edge (`arcades`), blocks behind them, landing towers over the roofs
     for (const [f, w, n, seed] of [[0.945, 0.075, 15, 61], [0.045, 0.055, 10, 71]] as const) cluster(f, w, 0, 11, 34, [['block_a', n >> 1, 0.95, 33], ['block_b', (n + 1) >> 1, 0.95, 33], ['turm', 3, 1.45, 14], ['kuppel_b', 2, 1.35, 26], ['kuppel_a', 8, 1.15, 16], ['nebelharfe', 6, 1.6, 5]], seed);
     for (const [f, sd] of [[0.88, 1], [0.8855, 1], [0.88, -1], [0.8855, -1]] as const) put('tribuene', f, sd, 19, 1.02, 15, { turn: PI });
+    cluster(0.1515, 0.014, 1, 7, 34, [['turm', 1, 1.25, 15], ['kuppel_a', 2, 0.95, 15], ['nebelharfe', 4, 1.35, 5]], 83); // (a landing place in a bay of the ledge)
     cluster(0.84, 0.05, 0, 9, 60, [['klipper', 6, 1.35, 21], ['turm', 2, 1.3, 15], ['kuppel_a', 4, 1, 16], ['nebelharfe', 6, 1.5, 5]], 81); cluster(0.255, 0.035, 0, 8, 50, [['block_b', 1, 0.8, 33], ['kuppel_b', 1, 1.1, 27], ['kuppel_a', 6, 1.05, 16], ['nebelharfe', 8, 1.5, 5]], 91);
     cluster(0.415, 0.035, 0, 8, 50, [['block_a', 1, 0.8, 33], ['kuppel_a', 6, 1.1, 16], ['klipper', 2, 1.3, 21], ['nebelharfe', 9, 1.5, 5]], 101); cluster(0.755, 0.035, 0, 8, 56, [['block_b', 2, 0.85, 33], ['turm', 1, 1.2, 15], ['kuppel_a', 6, 1.05, 16], ['nebelharfe', 6, 1.5, 5]], 111);
   } else {
@@ -57,6 +58,20 @@ export function landOf(td: TrackData): Spot[] {
   }
   return out;
 }
+export interface Hanger { i: number; n: number; side: 1 | -1; seed: number }
+const hung = new WeakMap<TrackData, Hanger[]>();
+/** What hangs between the walls of the narrowest canyons, one kind per course: the wreck across the gorge, the sails of the shade market, the
+ *  mills of the pass. The places follow from the track alone, so that the checks and the stories know them without a world. */
+export function hangers(td: TrackData): Hanger[] {
+  let out = hung.get(td); if (out) return out; out = []; hung.set(td, out); if (!onTatooine(td)) return out;
+  const S = td.main.samples, N = S.length, open = (s: Sample) => !s.roof && !s.bridge && !s.underpass && !s.gap, L = (s: Sample) => s.hL > 14 && !s.rockL, R = (s: Sample) => s.hR > 14 && !s.rockR, both = (i: number) => { const s = S[((i % N) + N) % N]; return open(s) && L(s) && R(s); };
+  if (td.def.id === 'boonta') { let at = -1, most = 5; for (const [a, b] of [[0.105, 0.122], [0.856, 0.886], [0.138, 0.156]]) for (let i = Math.round(a * N); i < b * N; i += 3) { let n = 0; for (let j = -18; j <= 18; j += 4) if (both(i + j)) n++; if (n > most) { most = n; at = i; } } if (at >= 0) out.push({ i: at, n: 0, side: 1, seed: 1 }); } else if (td.def.id === 'mosespa') {
+    for (const [a, b, seed] of [[0.4385, 0.4545, 5], [0.521, 0.543, 9], [0.566, 0.606, 13]] as const) for (let i = Math.round(a * N), n = 0; i < b * N; i += 6 + Math.round(7 * h2(n, seed)), n++) if (both(i)) out.push({ i, n, side: 1, seed });
+  } else { let last = -1e9, n = 0; for (let i = 20; i < N - 20; i += 4) { if (i - last < 44 + 62 * h2(n, 3)) continue; const free = (k: number, side: number) => { const s = S[i + k]; return open(s) && (side > 0 ? R(s) : L(s)); }, ok = (side: number) => [-8, -4, 0, 4, 8].every(k => free(k, side)), first = n % 2 ? LEFT : RIGHT, side = ok(first) ? first : ok(-first) ? -first : 0; if (!side) continue; out.push({ i, n, side: side as 1 | -1, seed: 3 }); last = i; n++; } }
+  return out;
+}
+/** samples of the main road where the courses of the desert have something of their own to look at */
+export const landMarks = (td: TrackData): number[] => [...hangers(td).map(h => h.i), ...landOf(td).filter(s => s.i !== undefined && s.k * (s.r || 20) > 12).map(s => s.i!)];
 /** The arcades of Mos Espa: one bay of 24 m each, from sample `i` to `i + 12`, on one side of the road. */
 const rows = new WeakMap<TrackData, { i: number; side: number }[]>();
 export function arcades(td: TrackData): { i: number; side: number }[] {
@@ -98,29 +113,27 @@ export class Umland {
     for (const s of landOf(td)) {
       const K = kitPart(s.part); if (!K) continue; const m = show(K.geometry, s.part), r = Math.max(4, s.r * 0.55), g = s.y ?? (s.half ? [-0.8, -0.4, 0, 0.4, 0.8].reduce((t, u) => t + heightAt(s.x + Math.sin(s.yaw) * s.half! * u, s.z + Math.cos(s.yaw) * s.half! * u) / 5, 0) : Math.min(heightAt(s.x, s.z), heightAt(s.x + r, s.z), heightAt(s.x - r, s.z), heightAt(s.x, s.z + r), heightAt(s.x, s.z - r)) + 0.3);
       m.position.set(s.x, g - (s.sink ?? 0), s.z); m.rotation.set(s.lean ?? 0, s.yaw, s.roll ?? 0, 'YXZ'); m.scale.setScalar(s.k); if (s.part === 'bug') m.translateZ(-62 * s.k); if (s.part === 'heck') m.translateZ(-34 * s.k);
-      this.things.push({ m, x: s.x, z: s.z, far: (700 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * 24) ** 2 });
+      this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * 15) ** 2 }); // (the walls of the canyon hide the rest)
     }
     for (const { i, side } of arcades(td)) {
       const K = kitPart(h2(i, side) > 0.5 ? 'arkade_a' : 'arkade_b'); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.7)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
       const m = show(K.geometry, 'Arkade'); m.position.copy(from); m.rotation.set(-Math.atan2(d.y, flat), Math.atan2(d.x, d.z), 0, 'YXZ'); m.scale.z = Math.hypot(flat, d.y) / 24 + 0.012; this.things.push({ m, x: from.x, z: from.z, far: 1300 ** 2 });
     }
-    // One landmark per course that hangs between the two walls of its narrowest canyon and is found nowhere else.
+    // One landmark per course that hangs between the walls of its narrowest canyon and is found nowhere else (`hangers`).
     const wall = overRoad(o.faceOf), seen2 = (m: THREE.Object3D, s: Sample, far: number) => this.things.push({ m, x: s.x, z: s.z, far: far ** 2 });
-    /** where the walls stand `y` metres above the road, left and right of its middle; null: no two walls that high */
-    const span = (i: number, y: number): [number, number] | null => { const s = S[((i % N) + N) % N], l = wall(s, LEFT), r = wall(s, RIGHT); return !s.roof && !s.bridge && !s.underpass && !s.gap && l && r && l[l.length - 1] > y + 2 && r[r.length - 1] > y + 2 ? [-s.hw - reach(l, y), s.hw + reach(r, y)] : null; };
-    if (td.def.id === 'boonta') { // the stern of the freighter came down across the gorge and has been stuck there ever since
-      const K = kitPart('heck'); let at = -1, most = -1; for (const [a, b] of [[0.105, 0.122], [0.856, 0.886], [0.138, 0.156]]) for (let i = Math.round(a * N); i < b * N && most < 1; i += 3) { let n = 0; for (let j = -15; j <= 15; j += 5) if (span(i + j, 30)) n++; if (n / 7 > most) { most = n / 7; at = i; } }
-      const w = at >= 0 && most > 0.55 ? span(at, 32) : null; if (K && w) { const s = S[at], k = (w[1] - w[0] + 10) / 67, m = show(K.geometry, 'Wrackriegel'), p = beside(s, (w[0] + w[1]) / 2); m.position.set(p.x, s.y + s.ramp + 22.5 + 4 * k, p.z); m.rotation.set(-0.07, Math.atan2(s.rx, s.rz), 0.1, 'YXZ'); m.scale.setScalar(k); m.translateZ(-33.5 * k); seen2(m, s, 2600); }
-    } else if (td.def.id === 'mosespa') { // the shade market: sails from wall to wall over the road
-      for (const [a, b, seed] of [[0.4385, 0.4545, 5], [0.521, 0.543, 9], [0.566, 0.606, 13]] as const) for (let i = Math.round(a * N), n = 0; i < b * N; i += 6 + Math.round(7 * h2(n, seed)), n++) {
-        const y = (seed === 5 ? 27 : 21) + 16 * h2(n, seed + 1), w = span(i, y); if (!w || w[1] - w[0] > 74) continue; const K = kitPart(h2(n, seed + 2) > 0.45 ? 'segel_a' : 'segel_b'); if (!K) break; const s = S[i], p = beside(s, (w[0] + w[1]) / 2), m = show(K.geometry, 'Sonnensegel');
-        m.position.set(p.x, s.y + s.ramp + y, p.z); m.rotation.set((h2(n, seed + 3) - 0.5) * 0.3, Math.atan2(s.tx, s.tz) + (h2(n, seed + 4) - 0.5) * 0.26 + (n % 2 ? PI : 0), (h2(n, seed + 5) - 0.5) * 0.16, 'YXZ'); m.scale.set((w[1] - w[0]) / 47, 1, 0.72 + 0.62 * h2(n, seed + 6)); seen2(m, s, 1700);
-      }
-    } else { // the mills of the pass: upright rotors in the wind that the narrows squeeze out
-      const arm = kitPart('klammarm'), rotor = kitPart('klammrad'); let last = -1e9, n = 0; if (arm && rotor) for (const [a, b] of [[0.09, 0.134], [0.24, 0.304], [0.48, 0.554], [0.61, 0.709]]) for (let i = Math.round(a * N) + 8; i < b * N - 8; i += 4) {
-        if (i - last < 46 + 60 * h2(n, 3)) continue; const k = 1 + 0.25 * h2(n, 5), y = 21 + 7 * h2(n, 7), side = n % 2 ? LEFT : RIGHT, lo = span(i, y), hi = span(i, y + 25 * k); if (!lo || !hi) continue;
-        const s = S[i], lat = side > 0 ? Math.max(lo[1], hi[1] - 5) : Math.min(lo[0], hi[0] + 5), p = beside(s, lat), dx = -side * s.rx, dz = -side * s.rz, m = show(arm.geometry, 'Klammarm'), h = s.y + s.ramp + y; m.position.set(p.x, h, p.z); m.rotation.y = Math.atan2(-dz, dx); m.scale.setScalar(k); seen2(m, s, 1900);
-        const q = show(rotor.geometry, 'Klammrad'); q.position.set(p.x + dx * 13 * k, h + 0.6 * k, p.z + dz * 13 * k); q.scale.setScalar(k); this.rotors.push({ m: q, speed: (1.3 + 0.9 * h2(n, 9)) * (n % 2 ? -1 : 1), from: 6 * h2(n, 11) }); seen2(q, s, 1900); last = i; n++;
+    /** where the walls stand `y` metres above the road, left and right of its middle */
+    const span = (s: Sample, y: number): [number, number] => { const l = wall(s, LEFT), r = wall(s, RIGHT); return [-s.hw - (l ? reach(l, Math.min(y, l[l.length - 1] - 1)) : 6), s.hw + (r ? reach(r, Math.min(y, r[r.length - 1] - 1)) : 6)]; };
+    for (const { i, n, side, seed } of hangers(td)) {
+      const s = S[i];
+      if (td.def.id === 'boonta') { // the stern of the freighter came down across the gorge and has been stuck there ever since
+        const K = kitPart('heck'); if (!K) break; const w = span(s, 32), k = (w[1] - w[0] + 10) / 67, m = show(K.geometry, 'Wrackriegel'), p = beside(s, (w[0] + w[1]) / 2); m.position.set(p.x, s.y + s.ramp + 22.5 + 4 * k, p.z); m.rotation.set(-0.07, Math.atan2(s.rx, s.rz), 0.1, 'YXZ'); m.scale.setScalar(k); m.translateZ(-33.5 * k); seen2(m, s, 2600);
+      } else if (td.def.id === 'mosespa') { // the shade market: sails from wall to wall over the road
+        const y = (seed === 5 ? 27 : 21) + 16 * h2(n, seed + 1), w = span(s, y), K = kitPart(h2(n, seed + 2) > 0.45 ? 'segel_a' : 'segel_b'); if (!K) break; if (w[1] - w[0] > 78) continue; const p = beside(s, (w[0] + w[1]) / 2), m = show(K.geometry, 'Sonnensegel');
+        m.position.set(p.x, s.y + s.ramp + y, p.z); m.rotation.set((h2(n, seed + 3) - 0.5) * 0.3, Math.atan2(s.tx, s.tz) + (h2(n, seed + 4) - 0.5) * 0.26 + (n % 2 ? PI : 0), (h2(n, seed + 5) - 0.5) * 0.16, 'YXZ'); m.scale.set((w[1] - w[0]) / 47, 1, 0.72 + 0.62 * h2(n, seed + 6)); seen2(m, s, 1500);
+      } else { // the mills of the pass: upright rotors in the wind that the narrows squeeze out
+        const arm = kitPart('klammarm'), rotor = kitPart('klammrad'), f = wall(s, side); if (!arm || !rotor) break; if (!f) continue; const k = 1 + 0.25 * h2(n, 5), y = Math.max(17, Math.min(21 + 7 * h2(n, 7), f[f.length - 1] - 20 * k)), lat = side * (s.hw + Math.max(reach(f, y), reach(f, Math.min(f[f.length - 1] - 1, y + 25 * k)) - 5)), p = beside(s, lat), dx = -side * s.rx, dz = -side * s.rz, h = s.y + s.ramp + y;
+        const m = show(arm.geometry, 'Klammarm'); m.position.set(p.x, h, p.z); m.rotation.y = Math.atan2(-dz, dx); m.scale.setScalar(k); seen2(m, s, 1500);
+        const q = show(rotor.geometry, 'Klammrad'); q.position.set(p.x + dx * 13 * k, h + 0.6 * k, p.z + dz * 13 * k); q.scale.setScalar(k); this.rotors.push({ m: q, speed: (1.3 + 0.9 * h2(n, 9)) * (n % 2 ? -1 : 1), from: 6 * h2(n, 11) }); seen2(q, s, 1500);
       }
     }
     // gates of start and finish
@@ -130,7 +143,7 @@ export class Umland {
       const m = new THREE.InstancedMesh(K.geometry, solid, Math.max(1, list.length)); list.forEach((x, i) => m.setMatrixAt(i, x)); m.count = list.length; m.name = 'Streckenmarken'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); this.gone.push(m); } }
     // tunnels: each of them something else
     let run = 0; for (let i = 0; i < N; i++) { const on = (s: Sample) => s.roof > 0 && s.tun !== 3; if (!on(S[i])) continue; const ra = i; while (i < N - 1 && on(S[i + 1])) i++; const rb = i, n = run++; if (rb - ra < 8) continue;
-      const part = td.def.id === 'mosespa' ? (n % 3 === 2 ? '' : 'relief_stadt') : td.def.id === 'boonta' ? (n % 2 ? '' : 'relief_rumpf') : 'relief_rumpf'; if (!part) continue;
+      const part = td.def.id === 'mosespa' ? (n % 3 === 2 ? '' : 'relief_stadt') : td.def.id === 'boonta' ? (n % 2 ? '' : 'relief_rumpf') : 'relief_sturm'; if (!part) continue;
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(); holder.position.copy(at); G.add(holder); for (const g of lining(o, S, ra, rb, part, skylights(ra, rb), at)) { const m = new THREE.Mesh(g, solid); m.name = 'Auskleidung'; m.receiveShadow = true; holder.add(m); this.gone.push(g); } }
   }
   update(eye: THREE.Vector3) { const now = performance.now() / 1000; for (const r of this.rotors) r.m.rotation.y = r.from + now * r.speed; for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }

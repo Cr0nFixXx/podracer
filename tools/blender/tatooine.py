@@ -514,6 +514,28 @@ def relief_stadt():
     return w
 
 
+def relief_sturm():
+    """Sturmstollen des Duenenpasses: schraege Lamellen wie Kiemen zwischen keilfoermigen Druckspanten, Lueftertrommeln im Scheitel, Sandkaesten am Fuss."""
+    w = Work(79); R = w.r; A = 60; w.box(A, .1, 24, A / 2, -.34, 12, 'soot', 0)
+    for z in (0, 12):
+        w.box(A, .5, 2.7, A / 2, .06, z + 1.2, 'dark', .1); w.box(A, .95, 1.15, A / 2, .62, z + 1.2, 'red', .2)
+        for i, x in enumerate(range(3, A, 6)): w.box(1.5, .55, 3.1, x, .78, z + 1.2, 'steel' if i % 3 else 'ochre', .14); w.lathe([(0, 1.24), (.2, 1.22), (.24, 1.08), (.3, 1.02)], 'dark', 8).matrix_world = Matrix.Translation((x, 0, z + .3))
+        for i in range(10):
+            x0 = 3.2 + i * 5.95; m = R.choice(('hull2', 'iron', 'hull2', 'hull')); w.box(.42, .72, 9.2, x0 + 2.97, .22, z + 7.2, 'iron', .07)
+            for j in range(7):
+                if R.random() < .05: continue
+                w.box(5.35, .13, 1.55, x0, .16, z + 3.4 + j * 1.26, m if R.random() < .86 else R.choice(('rust', 'ochre', 'hull')), .045, rx=-.5 + R.uniform(-.06, .06))
+        for x in (15, 45): w.box(5.2, .2, .36, x, 1.12, z + 2.35, 'cool', .03); w.box(6, .34, .7, x, .92, z + 2.4, 'iron', .06)
+        w.at(30, .3, z + 7.2); w.lathe([(2.7, 0), (2.9, .3), (2.9, .9), (2.6, 1.15), (2.3, 1), (2.3, 0)], 'steel', 30, bevel=.05); w.lathe([(0, 1), (.5, .95), (.62, .5), (.62, 0)], 'dark', 14, bevel=.04)
+        for k in range(9): a = k / 9 * 2 * PI; w.box(1.75, .07, .62, math.cos(a) * 1.4, .5, math.sin(a) * 1.4, 'brass' if k == 0 else 'hull2', .02, rx=.5, ry=-a)
+        w.pop()
+    for x, s in ((1.7, 1), (A - 1.7, -1)):
+        w.box(3.4, .8, 24, x, .1, 12, 'stone', .2)
+        for i in range(8): w.box(2.3, .62, 2.3, x + s * .2, .72, 1.6 + i * 3 + R.uniform(-.2, .2), R.choice(('ochre', 'clay', 'ochre')), .16, ry=R.uniform(-.07, .07))
+        for q, r in ((5.4, .3), (6.3, .19)): w.tube([(x + s * (q - 1.7), .95, 0), (x + s * (q - 1.7), .95, 24)], r, 'rust' if r > .2 else 'steel', 9, False)
+    return w
+
+
 # ================================================================ Starttore. Halbbreite der Fahrbahn 38 m, Balken zwischen 15,8 und 21,3 m
 def tor_boonta():
     """Kieltor: zwei aufgestellte Triebwerksglocken, darueber der Kieltraeger des Frachters."""
@@ -566,7 +588,7 @@ def tor_dunepass():
     return w
 
 
-KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': lambda: arkade(101), 'arkade_b': lambda: arkade(104), 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'nebelharfe': nebelharfe, 'segel_a': lambda: segel(31, ('cloth2', 'cloth', 'cloth2', 'ochre')), 'segel_b': lambda: segel(38, ('teal', 'cloth2', 'cloth', 'cloth2')), 'klammrad': klammrad, 'klammarm': klammarm, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
+KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': lambda: arkade(101), 'arkade_b': lambda: arkade(104), 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'nebelharfe': nebelharfe, 'segel_a': lambda: segel(31, ('cloth2', 'cloth', 'cloth2', 'ochre')), 'segel_b': lambda: segel(38, ('teal', 'cloth2', 'cloth', 'cloth2')), 'klammrad': klammrad, 'relief_sturm': relief_sturm, 'klammarm': klammarm, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
 
 
 def finish(name, w):
