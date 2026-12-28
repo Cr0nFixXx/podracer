@@ -4,6 +4,7 @@ import { coated } from './render/coat';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish } from './podTextures';
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
+import { BELLY } from './podDust';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -157,7 +158,12 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   // 3B-3 – Rennstaub and Ruß, they grow over the race (podWear.ts). At 0 both factors are exactly 0, so a pod as delivered looks as before.
   // Dust: a matte film that settles in the recesses first (mask a, forge cavity) and is gone where a hit scraped to bare metal. Soot: a black deposit
   // behind the nozzles (a small = rear), thickest in the recesses.
-  const dustK = clamp(u.uDust.mul(hMask.a.mul(0.6).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(oneMinus(hBare));
+  // 3B-4b – belly first (podDust.ts `bellyDust`, same numbers `BELLY`): the dust of this fragment from the pod's dust and how far the face looks at the ground.
+  // The world up in view space comes from the camera matrix, the face from the geometry normal (no new vertex buffer, no new varying); exactly `uDust` at 0 and 1.
+  const upView = TSL.cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
+  const belly = oneMinus(smoothstep(BELLY.lo, BELLY.hi, dot(normalize(normalViewGeometry), upView)));
+  const dustHere = clamp(u.uDust.add(u.uDust.mul(oneMinus(u.uDust)).mul(BELLY.gain).mul(belly.mul(2).sub(1))), 0.0, 1.0);
+  const dustK = clamp(dustHere.mul(hMask.a.mul(0.6).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(oneMinus(hBare));
   const sootK = clamp(u.uSoot.mul(ssInv(0.5, 0.0, a)).mul(hMask.a.mul(0.5).add(0.62)), 0.0, 0.94).mul(oneMinus(hBare));
   col = mix(col, u.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
   col = mix(col, vec3(0.017, 0.015, 0.014), sootK.mul(0.9));

@@ -30,3 +30,21 @@ export function raceDustRgb(world: Rgb, storm: Rgb, stormAmt: number, out: Rgb):
   out.r = tw.r + (ts.r - tw.r) * t; out.g = tw.g + (ts.g - tw.g) * t; out.b = tw.b + (ts.b - tw.b) * t;
   return out;
 }
+
+// ===== 3B-4b: the belly first =====
+// The race dust is thrown up by the repulsors and the ground, so it settles on the underside and the lower flanks first and reaches the top last.
+// `bellyOf(ny)`: how far a surface faces the ground, from the y component of its world normal (1 = pointing down, 0 = the top side; a NaN counts as a side face).
+// `bellyDust(dust, belly)`: the dust a surface carries when the whole pod carries `dust` (0 … 1). At dust 0 and at dust 1 exactly `dust` (a pod as delivered and a pod
+// covered all over stay the old picture bit for bit); in between the belly is ahead and the top behind; at belly 0.5 it is the pod's own value. The hull shader reads
+// the same three numbers (`BELLY`), so this file and the picture cannot drift apart.
+export const BELLY = { lo: -0.35, hi: 0.55, gain: 1.6 } as const;
+export function bellyOf(ny: number): number {
+  const x = ny === ny ? ny : 0;
+  const t = x <= BELLY.lo ? 0 : x >= BELLY.hi ? 1 : (x - BELLY.lo) / (BELLY.hi - BELLY.lo);
+  return 1 - t * t * (3 - 2 * t);
+}
+export function bellyDust(dust: number, belly: number): number {
+  const d = dust > 0 ? (dust < 1 ? dust : 1) : 0;
+  const v = d + d * (1 - d) * BELLY.gain * (belly * 2 - 1);
+  return v > 0 ? (v < 1 ? v : 1) : 0;
+}

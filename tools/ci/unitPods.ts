@@ -10,7 +10,7 @@ import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, ca
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
-import { DUST_LUM, LUM_W, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
+import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
 export interface Bench {
@@ -323,7 +323,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const hull = mat.slice(a, b);
     ok(/uDust: uniform\(0\), uSoot: uniform\(0\), uDustCol: uniform\(new THREE\.Color\(/.test(hull), 'a new hull starts with dust 0 and soot 0');
     ok(/uDust: \{ value: number \}; uSoot: \{ value: number \}; uDustCol: \{ value: THREE\.Color \}/.test(mat), 'HullU names the three');
-    ok(/const dustK = clamp\(u\.uDust\.mul\([^;]*\), 0\.0, 0\.92\)\.mul\(oneMinus\(hBare\)\)/.test(hull), 'dust: scaled by uDust, clamped, wiped by bare metal');
+    ok(/const dustK = clamp\(dustHere\.mul\([^;]*\), 0\.0, 0\.92\)\.mul\(oneMinus\(hBare\)\)/.test(hull), 'dust: scaled by the dust of this face (3B-4b, uDust inside), clamped, wiped by bare metal');
     ok(/const sootK = clamp\(u\.uSoot\.mul\(ssInv\(0\.5, 0\.0, a\)\)[^;]*, 0\.0, 0\.94\)\.mul\(oneMinus\(hBare\)\)/.test(hull), 'soot: scaled by uSoot, only behind the nozzle (a small), wiped by bare metal');
     ok(/col = mix\(col, u\.uDustCol\.mul\([^;]*\), dustK\.mul\(0\.72\)\)/.test(hull) && /col = mix\(col, vec3\(0\.017, 0\.015, 0\.014\), sootK\.mul\(0\.9\)\)/.test(hull), 'colour: dust and soot are mixed in by their factor (0 = the old colour)');
     ok(/\.add\(dustK\.mul\(0\.34\)\)\.add\(sootK\.mul\(0\.26\)\)/.test(hull), 'roughness: dust and soot are matte');
@@ -535,6 +535,48 @@ export function podTests({ test, ok, eq }: Bench) {
     const har = strip(readFileSync('tools/harness/pods.ts', 'utf8'));
     eq((har.match(/setWorldDust\(o\.worldDust \?\? WORLD_DUST_DEFAULT\)/g) ?? []).length, 2, 'the harness resets the world colour in `show` and `lodView` every time:');
     ok(/const WORLD_DUST_DEFAULT = '#8a7d68';/.test(har), 'the harness default is the old colour');
+  });
+
+  test('pods: 3B-4b the race dust settles on the belly first: exact at 0 and 1, belly ahead and top behind in between, one shader term fed by the constants of podDust', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    // the ends are the old picture, for every face
+    let bad = 0;
+    for (let k = 0; k <= 20; k++) { const b = k / 20; if (bellyDust(0, b) !== 0 || bellyDust(1, b) !== 1) bad++; }
+    eq(bad, 0, 'dust 0 stays 0 and dust 1 stays 1 on every face:');
+    ok(bellyDust(-3, 1) === 0 && bellyDust(7, 0) === 1 && bellyDust(Number.NaN, 0.3) === 0, 'dust below 0 and NaN count as 0, above 1 as 1');
+    let mid = 0;
+    for (let k = 1; k < 20; k++) { const d = k / 20; if (bellyDust(d, 0.5) !== d) mid++; }
+    eq(mid, 0, "a face halfway between belly and top carries the pod's own dust, exactly:");
+    // in between: belly ahead of the side, the side ahead of the top, and nothing leaves 0 … 1
+    let order = 0, range = 0, mono = 0;
+    for (let k = 1; k < 20; k++) {
+      const d = k / 20;
+      const top = bellyDust(d, bellyOf(1)), side = bellyDust(d, bellyOf(0)), bot = bellyDust(d, bellyOf(-1));
+      if (!(bot > side && side > top)) order++;
+      for (let j = 0; j <= 10; j++) { const v = bellyDust(d, j / 10); if (!(v >= 0 && v <= 1)) range++; }
+    }
+    eq(order, 0, 'belly > side > top for every dust in between:');
+    eq(range, 0, 'the dust of a face stays inside 0 … 1:');
+    for (let j = 0; j <= 10; j++) { let prev = -1; for (let k = 0; k <= 100; k++) { const v = bellyDust(k / 100, j / 10); if (v < prev - 1e-12) mono++; prev = v; } }
+    eq(mono, 0, 'more dust on the pod never gives less on a face:');
+    ok(bellyDust(0.5, 1) > 0.85 && bellyDust(0.5, 0) < 0.15, 'at half dust the belly is nearly covered and the top nearly clean');
+    ok(bellyDust(0.785, bellyOf(-1)) === 1 && bellyDust(0.785, bellyOf(1)) < 0.785 - 0.1, 'late in a race (0.785) the belly is covered and the top is clearly cleaner than the pod mean');
+    // the face: 1 below, 0 above, falling with the normal, a NaN is a side face
+    ok(bellyOf(-1) === 1 && bellyOf(1) === 0 && bellyOf(-0.35) === 1 && bellyOf(0.55) === 0, 'belly 1 at the bottom, 0 on top, the edges of the band are exact');
+    ok(bellyOf(0) > 0.5 && bellyOf(0) < 0.8 && bellyOf(Number.NaN) === bellyOf(0), 'a side face is mostly belly; a NaN normal counts as a side face');
+    let fall = 0; for (let k = 1; k <= 200; k++) if (bellyOf(-1 + k / 100) > bellyOf(-1 + (k - 1) / 100) + 1e-12) fall++;
+    eq(fall, 0, 'the belly value only falls as the normal turns up:');
+    // wiring: one pure module, one shader term, the same numbers
+    const dust = readFileSync('src/game/podDust.ts', 'utf8');
+    ok(!/^\s*import\s/m.test(dust), 'podDust.ts stays pure: no import');
+    ok(BELLY.lo === -0.35 && BELLY.hi === 0.55 && BELLY.gain === 1.6, 'the numbers of the band');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    ok(/import \{ BELLY \} from '\.\/podDust';/.test(mat), 'the hull material reads the constants of podDust');
+    ok(/const upView = TSL\.cameraViewMatrix\.mul\(vec4\(0, 1, 0, 0\)\)\.xyz;/.test(mat), 'the world up in view space comes from the camera matrix');
+    ok(/const belly = oneMinus\(smoothstep\(BELLY\.lo, BELLY\.hi, dot\(normalize\(normalViewGeometry\), upView\)\)\);/.test(mat), 'the face comes from the geometry normal (not normalView or normalWorld: those must not feed the normal or the roughness)');
+    ok(/const dustHere = clamp\(u\.uDust\.add\(u\.uDust\.mul\(oneMinus\(u\.uDust\)\)\.mul\(BELLY\.gain\)\.mul\(belly\.mul\(2\)\.sub\(1\)\)\), 0\.0, 1\.0\);/.test(mat), "the dust of the face: the pod's dust plus the belly term, which is 0 at 0 and 1");
+    eq((mat.match(/\bu\.uDust\b(?!Col)/g) ?? []).length, 3, 'u.uDust is read only inside that one term (three times in it):');
+    ok(!/belly|BELLY/.test(mat.slice(mat.indexOf('sharedOpponentHullMaterial'))), 'the rivals and the shared alloys do not read it yet (3B-4b-2 / 3B-4b-3)');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
