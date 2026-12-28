@@ -4,8 +4,8 @@ Du baust die Pods neu: Geometrie, Material, Klappen, Antrieb, Schaden, Cockpits,
 
 ## Start
 
-1. Branches ansehen: Gibt es `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>` schon, wurdest du unterbrochen: diesen klonen, [STATE.PART3.md](STATE.PART3.md) lesen, dort weitermachen.
-2. Sonst `Claude_part3_base` klonen und einen eigenen Branch `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>` anlegen. Nur dorthin pushen.
+1. Branches ansehen: Gibt es `arena-dev-Part3-<A|B>_CLAUDE_<DEINE-ID>` (A: Agent E3, B: Agent 7E) schon, wurdest du unterbrochen: diesen klonen, [STATE.PART3.md](STATE.PART3.md) lesen, dort weitermachen.
+2. Sonst `Claude_part3_base` klonen und einen eigenen Branch `arena-dev-Part3-<A|B>_CLAUDE_<DEINE-ID>` (A: Agent E3, B: Agent 7E) anlegen. Nur dorthin pushen.
 3. `.skills/arena-wa-state/SKILL.md` lesen. **Abweichung:** Deine Statusdatei heißt `STATE.PART3.md`, nicht `STATE.md`. Sie liegt ausgefüllt bereit, trage Branch und Sitzung ein. Das Hilfsskript `checkpoint.py` kennt nur `STATE.md` und entfällt für dich.
 4. Lesen: [PLAN.PART3.md](PLAN.PART3.md), [Regeln für Racer](docs/regeln/pods.md), [Physik](docs/regeln/physik-steuerung.md), [Grafik](docs/regeln/grafik.md), [Prüfungen](docs/regeln/tests.md).
 5. Render-Rechner vom Auftraggeber: erst `/root/RENDER.STATE.md` suchen. Fehlt sie, mit `bash tools/harness/remote-setup.sh <Branch>` einrichten und die Datei anlegen. Ob WebGPU auf der Karte läuft, zeigt `node tools/harness/gpuprobe.mjs`. Zugangsdaten nie ins Projekt schreiben.
@@ -79,5 +79,5 @@ Bildproben: `pods.html` und `lineup.html` ([Tabelle](docs/regeln/tests.md)), im 
 
 ## Zusammenführen
 
-- Nach 3D und nach jedem Block von etwa acht Racern den Branch von Teil 2 (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) in **deinen** mergen, nie umgekehrt. Danach alle Pflichtprüfungen und eine Rundenfahrt (`tools/harness/runde.mjs boonta`).
+- Nach 3D und nach jedem Block von etwa acht Racern den Branch von Teil 2 (`arena-dev-Part2-B_CLAUDE_9E`) in **deinen** mergen, nie umgekehrt. Danach alle Pflichtprüfungen und eine Rundenfahrt (`tools/harness/runde.mjs boonta`).
 - Kein Merge nach `Claude_proto`, kein PR ohne Freigabe des Auftraggebers. Kein Force-Push.
