@@ -8,6 +8,7 @@ import { impactSection } from './impacts';
 import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packErosion, unpackErosion, type ErosionMap } from './terrainErosion';
 import { readBytes, texPut, textureFingerprint } from './texStore';
 import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
+import { CANYON_REV, WALL_RISE, canyonPlan, wallBack, type CanyonPlan } from './canyon';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -58,6 +59,10 @@ export interface TerrainField {
   /** the same land for a coarse mesh far from the road: read from the erosion grid (with `splat`) instead of asking every stretch of road.
    *  null: too near to the road or outside the grid, `heightAt` has to answer */
   farAt: (x: number, z: number) => number | null;
+  /** how this course is cut into the land (desert world only, `canyon.ts`) */
+  canyon: CanyonPlan | null;
+  /** highest ground a bridge allows here */
+  ceil: (x: number, z: number) => number;
 }
 export interface Extent { cx: number; cz: number; W: number; D: number }
 
@@ -135,7 +140,15 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     }
     cd0 = Math.sqrt(b0); cd1 = Math.sqrt(b1);
   };
+  const edgeDist = (x: number, z: number) => { near2(x, z); if (!c0) { const n = nearest(x, z); return n.d - n.s.hw; } const e0 = cd0 - (c0 as Sample).hw; return c1 ? Math.min(e0, cd1 - (c1 as Sample).hw) : e0; };
+  const canyon = canyonPlan(td, edgeDist), wallGap = wallBack(meshCell);
+  /** in the face of a wall or on the slope into an abyss nothing can stand */
+  const onWall = (x: number, z: number, r: number) => {
+    if (!canyon) return false; near2(x, z); const s = c0 as Sample | null; if (!s || !canyon.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return false;
+    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q);
+  };
   const roadClear = (x: number, z: number, r: number, margin = 3) => {
+    if (onWall(x, z, r)) return false;
     const cx = Math.floor(x / cell), cz = Math.floor(z / cell); const reach = Math.ceil((r + margin + 40) / cell) + 1;
     for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) {
       const arr = allGrid.get(key(cx + i, cz + j)); if (!arr) continue;
@@ -149,17 +162,17 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   const b = td.bounds; const RM = 3400, G = 64;
   const gx0 = b.minX - RM, gz0 = b.minZ - RM;
   const gnx = Math.ceil((b.maxX - b.minX + 2 * RM) / G) + 2, gnz = Math.ceil((b.maxZ - b.minZ + 2 * RM) / G) + 2;
-  const reg = new Float32Array(gnx * gnz); const sig2 = 2 * 240 * 240, cut2 = 720 * 720;
+  const reg = new Float32Array(gnx * gnz), regHigh = new Float32Array(canyon ? gnx * gnz : 0); const sig2 = 2 * 240 * 240, cut2 = 720 * 720;
   const regS: Sample[] = []; for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 10) if (!p.samples[i].bridge) regS.push(p.samples[i]);
   for (let j = 0; j < gnz; j++) for (let i = 0; i < gnx; i++) {
-    const x = gx0 + i * G, z = gz0 + j * G; let sw = 0.02, sy = 0.02 * avgY;
-    for (const s of regS) { const dx = s.x - x, dz = s.z - z; const d2 = dx * dx + dz * dz; if (d2 > cut2) continue; const w = Math.exp(-d2 / sig2); sw += w; sy += w * s.y; }
-    reg[j * gnx + i] = sy / sw;
+    const x = gx0 + i * G, z = gz0 + j * G; let sw = 0.02, sy = 0.02 * avgY, sh = 0.02 * 58;
+    for (const s of regS) { const dx = s.x - x, dz = s.z - z; const d2 = dx * dx + dz * dz; if (d2 > cut2) continue; const w = Math.exp(-d2 / sig2); sw += w; sy += w * s.y; if (canyon) sh += w * canyon.highOf(s); }
+    reg[j * gnx + i] = sy / sw; if (canyon) regHigh[j * gnx + i] = sh / sw;
   }
-  const regAt = (x: number, z: number) => {
+  const regAt = (x: number, z: number, reg_ = reg) => {
     const fx = Math.max(0, Math.min(gnx - 1.001, (x - gx0) / G)), fz = Math.max(0, Math.min(gnz - 1.001, (z - gz0) / G));
     const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * gnx + i;
-    return (reg[k] * (1 - u) + reg[k + 1] * u) * (1 - v) + (reg[k + gnx] * (1 - u) + reg[k + gnx + 1] * u) * v;
+    return (reg_[k] * (1 - u) + reg_[k + 1] * u) * (1 - v) + (reg_[k + gnx] * (1 - u) + reg_[k + gnx + 1] * u) * v;
   };
 
   const T = theme.terrain; const id = theme.id;
@@ -210,6 +223,31 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const n1 = fbm(x * 0.0021, z * 0.0021, 5), n2 = fbm(x * 0.0088 + 7.1, z * 0.0088 - 3.3, 3);
     const n3 = vnoise(x * 0.028, z * 0.028) - 0.5;
     const rg = regAt(x, z);
+    // The desert: a plateau at its own height, and the canyon of this stretch cut into it (canyon.ts)
+    if (canyon && canyon.ask(s, latS, (x - s.x) * s.tx + (z - s.z) * s.tz)) {
+      const F = canyon.F, D = canyon.D, lakeOut = s.lake ? (latS >= 0 ? s.lakeR : s.lakeL) ?? 0 : 0, plate = !!s.lake && SURFACES[s.surf].id === 'plateau', out = e - lakeOut, near = sstep(5, 42, out);
+      let fl = roadLow + Math.min(3.4, Math.max(0, out - 5) * 0.075) + ((n2 - 0.5) * 3.4 + n3 * 1.1) * near;
+      // floor of a wide canyon: drifts of sand, a dry watercourse
+      const dune = F > 44 ? sstep(0.42, 0.62, n1) * sstep(18, 60, out) * sstep(4, 34, F - e) : 0, dw = dune > 0 ? duneWave(x * 0.0085 + z * 0.0032 + n2 * 1.45) : 0, wadi = F > 20 ? (1 - sstep(0, 0.045, Math.abs(fbm(x * 0.0052 + 4.3, z * 0.0052 - 1.9, 3) - 0.5))) * near * (1 - dune) : 0;
+      fl += (dw - 0.25) * 7.5 * dune - wadi * 2.6;
+      const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
+      const heap = 5 + 12 * n2, fan = F > 14 ? sstep(F - heap * 1.9, F + 5, e) : 0; fl += heap * Math.pow(fan, 1.4);
+      const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
+      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (terrace(n2, 3) - 0.5) * 9, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      let h = fl + Math.max(0, top - fl) * k;
+      if (writeSplat) {
+        splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);
+        splat.b = F > 90 ? sstep(0.52, 0.38, n1) * near * (1 - dune) * (1 - gone) * (1 - fan) : 0;
+        splat.c = Math.min(1, sstep(0.55, 0.9, dw) * dune);
+      }
+      if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
+      if (s.lake) {
+        const yL = s.lakeY ?? s.y;
+        if (plate) { if (e < lakeOut) h = yL - 0.8; } else { const bank = yL + 1.1 + (vnoise(x * 0.05, z * 0.05) - 0.3) * 1.6; h = e < lakeOut + 5 ? yL - 1.6 + (bank - (yL - 1.6)) * sstep(lakeOut - 6, lakeOut + 5, e) : h + (Math.max(h, bank) - h) * (1 - sstep(lakeOut + 5, lakeOut + 60, e)); }
+        if (writeSplat) { const shore = sstep(lakeOut - 2, lakeOut + 38, e + 12 * (n2 - 0.5)); splat.g = Math.max(splat.g, 1 - shore); splat.b *= shore; }
+      }
+      return h;
+    }
     let open = rg - 7 + (n1 - 0.5) * amp + (n2 - 0.5) * amp * 0.3 + n3 * 1.1;
 
     // Biome-specific midground landform relief (stays clear of immediate road edge via eFade)
@@ -360,15 +398,16 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const k = key(cx + i, cz + j); let a = bridgeBins.get(k); if (!a) { a = []; bridgeBins.set(k, a); } a.push(q); }
   }
   const BRIDGE_CLEAR = 1.5, bridgeSide = 2 + meshCell * 1.5;
-  const underBridges = (x: number, z: number, h: number) => {
-    const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return h;
-    let ceil = Infinity;
+  const underBridges = (x: number, z: number, h: number) => Math.min(h, ceil(x, z));
+  const ceil = (x: number, z: number) => {
+    const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
+    let low = Infinity;
     for (const q of arr) {
       const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80) continue;
       const c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + Math.max(0, e - bridgeSide) * 1.2;
-      if (c < ceil) ceil = c;
+      if (c < low) low = c;
     }
-    return Math.min(h, ceil);
+    return low;
   };
   const evalMulti = (x: number, z: number, writeSplat: boolean) => underBridges(x, z, evalVote(x, z, writeSplat));
   // ---- Erosion (2026-12-26, terrainErosion.ts): worked out once per track on the finished land and added as a difference.
@@ -383,7 +422,6 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     }
     if (silt > 0.02) { splat.g *= 1 - silt * 0.5; splat.c = Math.max(splat.c, silt * 0.7); }
   };
-  const edgeDist = (x: number, z: number) => { near2(x, z); if (!c0) { const n = nearest(x, z); return n.d - n.s.hw; } const e0 = cd0 - c0.hw; return c1 ? Math.min(e0, cd1 - (c1 as Sample).hw) : e0; };
   const sampleCover = (x: number, z: number, out: { y: number; edge: number; gx: number; gz: number }) => {
     const yM = evalMulti(x, z, false), s = wS, y0 = yM - wK; // (slope: taken on the winning stretch alone, without its handicap)
     out.edge = wEdge;
@@ -394,12 +432,12 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     out.gz = (evalWithSample(x, z + eps, s, dZ, false) - y0) / eps;
     if (ero) { const e0 = ero.at(x, z); out.y += e0; out.gx += (ero.at(x + eps, z) - e0) / eps; out.gz += (ero.at(x, z + eps) - e0) / eps; }
   };
-  if (eroded) ero = erosionOf(td, theme, evalMulti, splat);
+  if (eroded) ero = erosionOf(td, theme, evalMulti, splat, canyon ? s => canyon.reach(s) + wallGap + WALL_RISE + 14 : undefined);
   const farAt = (x: number, z: number) => {
     const e = ero as Eroded | null; if (!e) return null; const i = Math.round((x - e.x0) / e.cell), j = Math.round((z - e.z0) / e.cell); if (i < 2 || j < 2 || i > e.nx - 3 || j > e.nz - 3 || e.free[j * e.nx + i] < 0.999) return null;
     const k = ((j >> 1) + 1) * e.mx + (i >> 1) + 1; splat.g = e.ground[k * 3] / 255; splat.b = e.ground[k * 3 + 1] / 255; splat.c = e.ground[k * 3 + 2] / 255; moisten(e, x, z); return e.high(x, z);
   };
-  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt };
+  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil };
 }
 
 /** How far beyond the track the land is eroded, metres, and how wide its difference fades out towards that border. */
@@ -409,7 +447,7 @@ const ERODED = 2600, ERODED_RIM = 240;
 type Eroded = ErosionMap & { ground: Uint8Array; mx: number };
 const eroMemo = new Map<string, Eroded>();
 const eroId = (td: TrackData, theme: ThemeDef) => (td.def?.id ? `${td.def.id}|${theme.id}|${td.N}` : '');
-const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify([EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds)]))}`;
+const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify([EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds), ...(theme.id === 'desert' || theme.id === 'mesa' ? [CANYON_REV] : [])]))}`;
 /** Before `makeTerrainField`: fetches the land of this track if the browser has kept it (it takes two or three seconds to work out). */
 export async function recallLand(td: TrackData, theme: ThemeDef): Promise<boolean> {
   const id = eroId(td, theme); if (!id) return false; if (eroMemo.has(id)) return true;
@@ -418,7 +456,7 @@ export async function recallLand(td: TrackData, theme: ThemeDef): Promise<boolea
 }
 /** Afterwards: keeps it for the next start. Nothing waits for this. */
 export function keepLand(td: TrackData, theme: ThemeDef) { const id = eroId(td, theme), e = eroMemo.get(id); if (e) void texPut([[eroKey(td, theme), packErosion(e, e.ground)]]); }
-function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, splat: boolean) => number, splat: TerrainField['splat']): Eroded {
+function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, splat: boolean) => number, splat: TerrainField['splat'], wide?: (s: Sample) => number): Eroded {
   const id = eroId(td, theme), old = id ? eroMemo.get(id) : undefined; if (old) return old;
   const b = td.bounds, W = b.maxX - b.minX + 2 * ERODED, D = b.maxZ - b.minZ + 2 * ERODED, cell = Math.max(W, D) / (EROSION_N - 1);
   const nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = b.minX - ERODED, z0 = b.minZ - ERODED, base = new Float32Array(nx * nz), free = new Float32Array(nx * nz).fill(1);
@@ -430,7 +468,7 @@ function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, 
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = ((j >> 1) + 1) * nx + i; base[j * nx + i] = j & 1 ? mid(row[k - nx], row[k], row[k + nx], row[k + 2 * nx]) : row[k]; }
   // Nothing changes at the road, behind its walls and under its lakes; from there on the land is set free over 75 m.
   for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 4) {
-    const s = p.samples[i], keep = s.hw + 12 + 1.6 * cell /* the reach of the spline */ + Math.max(s.hL, s.hR) * 0.95 + (s.lake ? Math.max(s.lakeL ?? 0, s.lakeR ?? 0) + 25 : 0) + (s.gap ? 45 : 0), out = keep + 75, a = Math.floor((s.x - out - x0) / cell), e = Math.ceil((s.x + out - x0) / cell), c = Math.floor((s.z - out - z0) / cell), f = Math.ceil((s.z + out - z0) / cell);
+    const s = p.samples[i], keep = s.hw + 12 + 1.6 * cell /* the reach of the spline */ + Math.max(s.hL, s.hR) * 0.95 + (s.lake ? Math.max(s.lakeL ?? 0, s.lakeR ?? 0) + 25 : 0) + (s.gap ? 45 : 0) + (wide?.(s) ?? 0), out = keep + 75, a = Math.floor((s.x - out - x0) / cell), e = Math.ceil((s.x + out - x0) / cell), c = Math.floor((s.z - out - z0) / cell), f = Math.ceil((s.z + out - z0) / cell);
     for (let j = Math.max(0, c); j <= Math.min(nz - 1, f); j++) for (let q = Math.max(0, a); q <= Math.min(nx - 1, e); q++) { const v = sstep(keep, out, Math.hypot(x0 + q * cell - s.x, z0 + j * cell - s.z)); const k = j * nx + q; if (v < free[k]) free[k] = v; }
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const rim = Math.min(i, j, nx - 1 - i, nz - 1 - j) * cell; if (rim < ERODED_RIM) free[j * nx + i] *= sstep(0, ERODED_RIM, rim); }

@@ -213,7 +213,7 @@ export class BoontaKessel {
         g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); g.scale.setScalar(size); holder.add(g); put(glider, g, 'Lastgleiter');
         lay(spot(wreck - 1, s.hw + Math.max(3.9, reach(f, y + 5) - 1.4), y + 5.2), 2.9); lay(spot(wreck + 3, s.hw + Math.max(2.6, reach(f, y + 2) - 0.9), y + 1.4), 1.8); lay(spot(wreck - 3, s.hw + Math.max(1.9, reach(f, y - 3) - 0.6), y - 4), 1.3);
       }
-      solid(heap(list, 1700, v3()), o.stone, holder, 'Bergsturz');
+      if (list.length) solid(heap(list, 1700, v3()), o.stone, holder, 'Bergsturz');
     }
     // 4. the turbine and its dry channel
     const wheel = td.setPieces.find(p => p.type === 'rotor'); if (wheel) {

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 36
+**Session Number:** 37
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -70,6 +70,7 @@ Part of the Skill: arena-wa-state
    - [x] *2N: Mustafar: Weltsatz*
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
+   - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
    - [ ] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -101,17 +102,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2O
+**Step:** 2KR
 
 **Status:** `PENDING_CHECKS`
 
-2O ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-28-baroonda.md)), die Pflichtprüfungen laufen auf der CPU-Sandbox. Danach 2OA (Dschungelfluss-Sprint).
+Übernahme durch Sitzung 37. Der angefangene Umbau lag ungesichert auf der GPU-Sandbox und ist jetzt im Branch (`1ad39c1`): Blender-Bausatz (`tools/blender/tatooine.py`), Lader (`kits.ts`), Schluchtrand (`landRim.ts`), neue Orte (`courses/tatooine.ts`). Neu: [canyon.ts](src/game/canyon.ts). Das Gelände der drei Wüstenstrecken ist ein Plateau, in das je Strecke und Seite Klamm, Schlucht, Terrassen, Tal, Kessel oder Abgrund geschnitten sind (`PLANS`), davor liegt ein feines Wandnetz mit Schuttfuß, Simsen, Überhängen und Gesteinsbändern. Die glatten Wandtafeln entfallen dort. 2O ist gebaut, sein roter Pflanzentest ist hier behoben (22 statt 23 Äste, Stammfuß höchstens 1,55 m tief).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2O abhaken, dann **2OA (Dschungelfluss-Sprint)**: Start am Flussstrand, Tempelgang in der Höhle bei 484 m, Rollfels als Stamm und Quader, überwucherte Racer.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten (2KR und 2O), dann 2KR fertigstellen: Farbe und Boden je Strecke, Bildrate messen, Bericht. **Danach Go des Auftraggebers abwarten**, erst dann 2OA (Dschungelfluss-Sprint).
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 

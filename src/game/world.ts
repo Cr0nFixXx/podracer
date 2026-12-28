@@ -11,6 +11,7 @@ import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } fr
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
+import { canyonWalls } from './canyon';
 import { loadKit } from './kits';
 import { builtUp, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
@@ -37,7 +38,7 @@ import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { pylonGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
-import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight } from './terrain';
+import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight, type TerrainField } from './terrain';
 import { GLACIER, glacierSkin, glacierVault } from './render/glacier';
 import { nearGround, type NearGround } from './nearGround';
 import { groundWithRelief } from './nearRelief';
@@ -621,7 +622,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         //  Prime those tunnels are galleries with openings, there it ends a few metres inside the mouth.)
         // (the same on Malastare since 2026-12-27: the collector has its pipes there)
         const roofed = (theme.id === 'ice' || theme.id === 'malastare') && s.roof > 0 && s.tun === 1 && (S[idxs[k] - 5]?.roof ?? 0) > 0 && (S[idxs[k] + 5]?.roof ?? 0) > 0;
-        const okW = H > 0 && !open && !s.gap && s.tun !== 3 && !roofed && !(side > 0 ? s.rockR : s.rockL);
+        const okW = H > 0 && !open && !s.gap && s.tun !== 3 && !roofed && !field.canyon && !(side > 0 ? s.rockR : s.rockL); // (the canyons of the desert have faces of their own, `canyonWalls`)
         const buttress = Math.pow(ridged(sAcc * 0.022 + side * 3.7, 1.3, 3), 2.0) * 2.2, lowK = Math.min(1, H / 12);
         // 2026-11-23: v of the wall texture runs with the LENGTH of the profile, not with its height. The upper benches of the profile lean
         // back up to 4.6 m per 2 m of height (and the cap runs level): measured by height the picture was stretched up to 2.5 times
@@ -812,7 +813,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  const perches = dry ? addLandRim(td, gfx, field.edgeDist, kit, terrainMaterial(groundLook), group, disposables) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  const perches = dry ? addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -1833,8 +1834,11 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
  *  and its seat: the base below the lowest drawn ground under it, the top as high above the road edge as the border the physics
  *  knows. A rock that would reach into another stretch of road (forks, hairpins) is made smaller or left out. One InstancedMesh per
  *  shape and 340 m sector with a far twin; the cells are switched with the decor cells (view distance, LOD, shadows near the camera). */
-function addLandRim(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z: number) => number, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[]): Perch[] {
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: builtUp(td) }), forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
+  // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
+  const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); }
+  const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
   for (const g of parts) { const m = new THREE.Mesh(g, mat); m.name = 'landRim'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
   for (const s of stones) {
