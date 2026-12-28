@@ -19,6 +19,7 @@ import { STAT_KEYS } from '../../src/game/data';
 import { SHROUDS } from '../../src/game/podCellShop';
 import { POD_NOZZLES } from '../../src/game/podNozzles';
 import { STIFF } from '../../src/game/podNozzleForms';
+import { LIGHT, LINES } from '../../src/game/podLines';
 import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -741,6 +742,16 @@ export function podTests({ test, ok, eq }: Bench) {
     }
     const v = PODS.find(p => p.id === 'vanta')!, e = engineGeo(podLayout(v).engines[0].spec, 40), P = e.petals.attributes.position, A = e.petals.attributes.aPet, half = (side: number, open: number) => { const rows = new Map<number, number>(); for (let i = 0; i < P.count; i++) if (Math.sign(A.getX(i)) === side && A.getZ(i) > 0) { const y = Math.round(P.getY(i) * 160), x = P.getX(i) + A.getX(i) * A.getZ(i) * open, was = rows.get(y); rows.set(y, was === undefined ? x : side > 0 ? Math.min(was, x) : Math.max(was, x)); } return rows; };
     const right = half(1, -0.86), left = half(-1, -0.86); let gap = 9; for (const [y, x] of right) if (left.has(y)) gap = Math.min(gap, x - left.get(y)!); ok(gap > 0.01 && gap < 0.3, `gap ${gap.toFixed(3)} m at full boost`);
+  });
+  // 3Z: until 2026-12-28 all 26 hung on one black hose with five painted clamps
+  test('Leinen: every racer has a line of its own, whole numbers for every engine, both ends stay where they belong', () => {
+    eq(Object.keys(LINES).sort(), PODS.map(p => p.id).sort(), 'one line per racer:'); const looks = PODS.map(p => { const l = LINES[p.id]; return `${l.kind} ${l.c.join(' ')} ${l.n ?? ''}`; }); eq(new Set(looks).size, PODS.length, 'different lines:');
+    const kinds = new Map<string, number>(); for (const p of PODS) kinds.set(LINES[p.id].kind, (kinds.get(LINES[p.id].kind) ?? 0) + 1); eq(kinds.size, 8, 'kinds:'); for (const [k, n] of kinds) ok(n <= 5, `${n} racers with ${k}`);
+    for (const p of PODS) for (const seg of [20, 28, 40]) {
+      const a = assembleHero(p, seg, headOf(p)), P = a.cables.attributes.position, W = a.cables.attributes.aLiv, C = a.cables.attributes.aCab, n = a.layout.engines.length; eq(P.count % n, 0, `${p.id}/${seg}: rest`);
+      let lit = 0, lo = 9, hi = -9; for (let i = 0; i < P.count; i++) { const w = W.getY(i); lo = Math.min(lo, w); hi = Math.max(hi, w); if (C.getW(i) === LIGHT) lit++; ok(Math.max(C.getX(i), C.getY(i), C.getZ(i)) > 0.004, `${p.id}: black vertex`); }
+      eq([lo, hi], [0, 1], `${p.id}/${seg}: ends`); ok((lit > 0) === (LINES[p.id].kind === 'conduit'), `${p.id}: ${lit} lit vertices`); a.owned.forEach(g => g.dispose());
+    }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

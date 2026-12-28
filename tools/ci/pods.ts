@@ -95,7 +95,7 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
   if (a.lamps) all.add(a.lamps, `${w} dash lamps`, ['position', 'normal', 'color'], undefined, false);
   for (const [k, start] of a.pilotStart) { const g = a.cockpit.get(k); if (!g || start > (g.index ? g.index.count : g.attributes.position.count)) fail(`${w}: pilot range of bucket "${k}" is outside the geometry`); }
   if (!(a.viewScale >= 1.4 && a.viewScale <= 3.2)) fail(`${w}: cockpit view scale ${a.viewScale} out of range`);
-  all.add(a.cables, `${w} cables`, ['position', 'normal', 'uv', 'aLiv'], undefined, false);
+  all.add(a.cables, `${w} cables`, ['position', 'normal', 'uv', 'aLiv', 'aCab'], undefined, false);
   for (const g of a.binders) all.add(g, `${w} binder`, ['position', 'normal', 'uv', 'aPlane', 'aBind', 'aBindCenter', 'aBindSpan'], undefined, false);
   for (const g of a.owned) g.dispose();
   return { meshes: all.meshes, tris: Math.round(all.tris), bodyZ: a.bodyZ, L: bank.L.box, R: bank.R.box, ck: ck.box };

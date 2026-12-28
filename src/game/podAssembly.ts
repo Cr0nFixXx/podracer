@@ -2,6 +2,7 @@
 // podModel.ts turns the result into meshes + materials; tools/ci/pods.ts audits it headless.
 // Keep this file free of three/webgpu, TSL and DOM imports (it is bundled into the node CI).
 import * as THREE from 'three';
+import { buildLine, fitting, LINES, rivalLine, type LineLook } from './podLines';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { binderTint, PILOTS, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, tube, torus, type MatKey } from './podKit';
@@ -96,19 +97,17 @@ function floatTargets(a: HeroAssembly | RivalAssembly) {
   }
 }
 
-function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THREE.Vector3]) {
+function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THREE.Vector3], look: LineLook) {
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const up = new THREE.Vector3(0, 1, 0);
-  const list: THREE.BufferGeometry[] = [];
-  const tagFlex = (g: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3, sleeve = 0) => {
+  const list: THREE.BufferGeometry[] = [], q = seg >= 56 ? 4 : seg >= 40 ? 3 : seg >= 24 ? 2 : 1;
+  const tagFlex = (part: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3) => {
+    const g = part.index ? part.toNonIndexed() : part; if (g !== part) part.dispose();
     const p = g.attributes.position; const n = p.count;
     const liv = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const w = cableWeight(p.getZ(i), pB.z, pA.z);
-      liv[i * 3] = isR; liv[i * 3 + 1] = w; liv[i * 3 + 2] = sleeve;
-    }
+    for (let i = 0; i < n; i++) { liv[i * 3] = isR; liv[i * 3 + 1] = cableWeight(p.getZ(i), pB.z, pA.z); }
     g.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3));
-    if (!g.attributes.normal) g.computeVertexNormals();
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aLiv', 'aCab'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     list.push(g);
   };
@@ -126,35 +125,22 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
     const aft = eg.pylon.z < -0.25 * eg.L;
     if (aft) { v1.y = a.y + 0.052; v2.y = a.y + 0.043; }
     const dist = v1.distanceTo(b), sag = 0.25 + dist * 0.043;
-    const hoses = [[0.058, 0, 1, 6], [0.033, 0.136, 1.45, 4]];
-    if (seg >= 40 && L.engines.length === 2) hoses.push([0.021, -0.075, 1.73, 4]);
-    for (const [r, off, s, rad] of hoses) {
-      const pts: THREE.Vector3[] = []; const ox = off * (isR ? -1 : 1);
-      for (let i = 0; i <= 8; i++) {
-        const t = i / 8; const p = b.clone().lerp(v1, t);
-        p.y -= sag * s * 4 * t * (1 - t) * (1 - 0.35 * t);
-        if (aft) p.y -= 0.465 * Math.sin(Math.PI * t) ** 2;
-        p.x += ox * Math.sin(t * Math.PI * 0.5);
-        pts.push(p);
-      }
-      pts.push(v1.clone().lerp(v2, 0.5).add(new THREE.Vector3(ox, 0, 0)), v2.clone().add(new THREE.Vector3(ox, 0, 0)), a.clone().add(new THREE.Vector3(ox * 0.36, 0, 0)));
-      tagFlex(tube(pts, r, Math.max(16, Math.round(seg * 0.8)), rad), isR, v1, b, off < 0 ? 0.45 : 0);
-      if (seg >= 40 && off === 0) {
-        const path = new THREE.CatmullRomCurve3(pts);
-        for (const f of [0.039, 0.102, 0.287, 0.49, 0.649]) {
-          const q = new THREE.Quaternion().setFromUnitVectors(up, path.getTangent(f));
-          const clamp = cyl(0.078, 0.081, f < 0.11 ? 0.169 : 0.066, 8).applyQuaternion(q);
-          const c = path.getPoint(f); tagFlex(clamp.translate(c.x, c.y, c.z), isR, v1, b, 1);
-        }
-      }
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8; const p = b.clone().lerp(v1, t);
+      p.y -= sag * 4 * t * (1 - t) * (1 - 0.35 * t);
+      if (aft) p.y -= 0.465 * Math.sin(Math.PI * t) ** 2;
+      pts.push(p);
     }
-    for (const [p, q] of [[a, v2], [b, v1]] as [THREE.Vector3, THREE.Vector3][]) {
-      const dir = q.clone().sub(p).normalize();
+    pts.push(v1.clone().lerp(v2, 0.5), v2.clone(), a.clone());
+    for (const g of buildLine(look, pts, q, L.engines.length > 2)) tagFlex(g, isR, v1, b); // which kind of line: podLines.ts
+    for (const [p, to] of [[a, v2], [b, v1]] as [THREE.Vector3, THREE.Vector3][]) {
+      const dir = to.clone().sub(p).normalize();
       const fg = cyl(0.085, 0.07, 0.24, 7);
       fg.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(dir, 0.12), new THREE.Quaternion().setFromUnitVectors(up, dir), new THREE.Vector3(1, 1, 1)));
-      tagFlex(fg, isR, v1, b, 0.72);
+      tagFlex(fitting(fg, look), isR, v1, b);
     }
-    for (const sp of [v1, v2]) { const cl = torus(0.076, 0.022, 5, 8); cl.translate(sp.x, sp.y, sp.z); tagFlex(cl, isR, v1, b, 0.71); }
+    for (const sp of [v1, v2]) { const cl = torus(0.076, 0.022, 5, 8); cl.translate(sp.x, sp.y, sp.z); tagFlex(fitting(cl, look), isR, v1, b); }
   }
   const mg = mergeGeometries(list, false)!; list.forEach(x => x.dispose());
   mg.computeBoundingSphere(); mg.boundingSphere!.radius += 1.2;
@@ -647,7 +633,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   let lamps: THREE.BufferGeometry | null = null;
   if (ck.lamps) { lamps = ck.lamps.clone(); lamps.applyMatrix4(ckM); lamps.computeBoundingSphere(); owned.push(lamps); }
   const gauges = ck.gauges ? ck.gauges.clone().applyMatrix4(ckM) : null; if (gauges) { gauges.computeBoundingSphere(); owned.push(gauges); }
-  const cables = buildFlexCables(L, seg, ck.info.anchors); owned.push(cables);
+  const cables = buildFlexCables(L, seg, ck.info.anchors, LINES[def.id]); owned.push(cables);
   const cableAnchors = ck.info.anchors.map(p => p.clone().applyMatrix4(ckM));
   const binders: THREE.BufferGeometry[] = []; const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
   for (const group of binderGroups(L)) { // one mesh per engine pair (two for the X of the Quartett V-4, one for the three arcs of the Voltspire)
@@ -685,6 +671,8 @@ export interface RivalAssembly extends Base {
   cockpit: Map<string, THREE.BufferGeometry>;
   /** the pilot's runs in the buckets of the cockpit: a wreck is empty (crashShow.ts) */ pilotRuns: Map<string, { start: number; count: number }>;
   moveCables: (left: THREE.Matrix4, right: THREE.Matrix4, t: number) => void;
+  /** vertices of one line: the lines are the tail of the dark cockpit mesh, one after the other */
+  lineSize: number;
   binders: { geo: THREE.BufferGeometry }[];
   /** middle stage (Ultra and Extrem): the same pod with `MID_SEG` segments, same banks, same Bruchteile. Its geometry is in `owned` as well. */
   mid?: RivalAssembly;
@@ -805,7 +793,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const anc = ck.info.anchors[em.x < 0 ? 0 : 1].clone().add(cp);
     const rear = new THREE.Vector3(em.x, Math.max(a.y, em.y + engineExtent(em.spec).top) + 0.09, em.z + eg.exhaustZ + 0.12 * eg.L - 0.2);
     const mid = rear.clone().lerp(anc, 0.5); mid.y -= 0.38;
-    const hose = tube([anc, mid, rear, a], 0.055, 8, 5);
+    const hose = rivalLine(LINES[def.id], [anc, mid, rear, a]);
     const p = hose.attributes.position;
     for (let i = 0; i < p.count; i++) cableRest.push(p.getX(i), p.getY(i), p.getZ(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
     cabPB.add('dark', hose);
@@ -849,7 +837,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   // Far LOD (> 48 m): 3 shared-material draws. The outline is measured once, on the middle stage where there is one.
   const mid = seg > MID_SEG * 1.5 ? assembleRival(def, MID_SEG, head, colors, pattern, kit, ride) : undefined; if (mid) owned.push(...mid.owned);
   const far = mid?.far ?? farStage(def, L, { banks, cockpit, pilotRuns, cables: first }, colors, glowBoost, linkCol); if (!mid) owned.push(far.hull, far.glow);
-  const assembly: RivalAssembly = { ...b, banks, cockpit, pilotRuns, moveCables, binders, mid, ride, far, breaks: br.map, owned };
+  const assembly: RivalAssembly = { ...b, banks, cockpit, pilotRuns, moveCables, lineSize: cableRest.length / 4 / L.engines.length, binders, mid, ride, far, breaks: br.map, owned };
   if (L.ride) floatTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;

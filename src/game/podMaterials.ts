@@ -687,17 +687,19 @@ export function binderMaterial(color: THREE.Color) {
 /** Flexible GPU control-cable material: pinned rigidly to cockpit (`aLiv.y = 0`) and rolling/staggering engine bank (`aLiv.y = 1`). */
 export function cableFlexMaterial() {
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
-  const mat = new THREE.MeshStandardNodeMaterial({ color: '#17171a', metalness: 0.14, roughness: 0.58 });
+  const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0.14, roughness: 0.58 });
   const uLift = uniform(new THREE.Vector2(0, 0));
   const uBankL = uniform(new THREE.Matrix4());
   const uBankR = uniform(new THREE.Matrix4());
   const uFlex = uniform(new THREE.Vector4(0.12, 0, 0, 0)); // x = sag, y = lateral whip, z = time, w = boost
   const L = attribute('aLiv', 'vec3'); // x = 0 (left) or 1 (right), y = 0 (cockpit anchor) .. 1 (engine pylon)
-  const collar = smoothstep(0.012, 0.04, abs(fract(L.y.mul(5).add(0.5)).sub(0.5))).oneMinus();
-  const fitting = max(collar, L.z);
-  mat.colorNode = mix(materialColor, vec3(0.51, 0.359, 0.194), fitting);
-  mat.metalnessNode = mix(float(0.14), float(0.88), fitting);
-  mat.roughnessNode = mix(float(0.57), float(0.256), fitting);
+  const C = attribute('aCab', 'vec4'), lit = step(1.5, C.w), metal = clamp(C.w, 0.0, 1.0).mul(oneMinus(lit)); // colour and metal of the part, `LIGHT` in podLines.ts
+  mat.colorNode = C.rgb.mul(oneMinus(lit.mul(0.94)));
+  mat.metalnessNode = mix(float(0.12), float(0.9), metal);
+  mat.roughnessNode = mix(float(0.6), float(0.3), metal);
+  // a line of light carries pulses from the cockpit to the engine, faster under boost
+  const beat = pow(cos(L.y.mul(5.0).sub(uFlex.z.mul(uFlex.w.mul(0.8).add(1.1))).mul(6.28318)).mul(0.5).add(0.5), 7.0);
+  mat.emissiveNode = C.rgb.mul(lit).mul(uFlex.w.mul(0.7).add(0.95).add(beat.mul(1.5)));
   const mount = uniform(new THREE.Matrix4());
   // Move every vertex of the cockpit collar with the winch and every vertex of the motor saddle with the engine bank.
   const socket = mount.mul(vec4(positionLocal, 1.0));
@@ -716,7 +718,7 @@ export function cableFlexMaterial() {
   mat.userData.uBankR = uBankR;
   mat.userData.uFlex = uFlex;
   const woven = uv().mul(vec2(26.0, 6.0));
-  mat.normalNode = safeHullNormal(texture(braid, woven), woven, 0.65);
+  mat.normalNode = safeHullNormal(texture(braid, woven), woven, oneMinus(clamp(C.w, 0.0, 1.0)).mul(0.65));
   return mat;
 }
 

@@ -1512,12 +1512,12 @@ test('drive motion: rival couplers keep body-space sockets; moving the banks nev
     const left = new THREE.Matrix4().makeRotationY(-0.12).setPosition(0, -0.14, -0.45);
     const right = new THREE.Matrix4().makeRotationY(-0.08).setPosition(0, 0.27, 0.45);
     const pos = a.cockpit.get('dark')!.attributes.position;
-    const first = pos.count - a.layout.engines.length * 9 * 6;
+    const first = pos.count - a.layout.engines.length * a.lineSize, last = first + a.lineSize - 1;
     const v = (i: number) => new THREE.Vector3().fromBufferAttribute(pos, i);
-    const origin = v(first), pylon = v(first+8*6);
+    const origin = v(first), pylon = v(last);
     a.moveCables(left, right, 0.47);
     ok(v(first).distanceTo(origin) < 1e-6, `${id}: moved cockpit collar`);
-    ok(v(first+8*6).distanceTo(pylon.applyMatrix4(a.layout.engines[0].x < 0 ? left : right)) < 1e-5, `${id}: free pylon`);
+    ok(v(last).distanceTo(pylon.applyMatrix4(a.layout.engines[0].x < 0 ? left : right)) < 1e-5, `${id}: free pylon`);
     for (const { geo } of a.binders) {
       const ctr = geo.attributes.aBindCenter;
       const end = new THREE.Vector3().fromBufferAttribute(ctr, 0);

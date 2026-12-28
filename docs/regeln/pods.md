@@ -33,6 +33,10 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
   2. Innenseiten so wickeln, dass man ihre **Rückseite** sieht (`LINING`, macht `wall` von selbst). Nur dann glühen sie, zur Lippe hin schwächer.
   3. `STIFF` an der Legierung sagt dem Shader: dickes Bauteil. Es kippt nach seinem wirklichen Weg, trägt Ruß und Drehspuren und glüht nur von der Lippe her rot.
   4. Offen bleibt alles unter `hard.nozzle.open`, sonst stößt die Düse an Anbauteile.
+- **Leinen (28.12.2026, 3Z):** Woran die Triebwerke ziehen, steht in `LINES` ([podLines.ts](../../src/game/podLines.ts)): acht Arten (Schlauch, Kette, Gelenkstangen, Rippenschlauch, Seil, Flachband, Lichtleitung, Halm) mit zwei Farben je Racer. Weg, Muffen und Bewegung bleiben in `buildFlexCables`.
+  1. Alles ist ein Mesh mit einem Material. Farbe und Metall trägt der Eckpunkt (`aCab`), `LIGHT` leuchtet selbst und pulst zum Triebwerk.
+  2. Zahl der Glieder, Rippen und Reihen nie aus der Länge berechnen: Einzeln schwebende Triebwerke (`ride`) teilen die Eckpunkte gleichmäßig auf.
+  3. Gegner tragen eine einfache Form ohne eigene Farbe (`rivalLine`), ihre Zahl der Eckpunkte steht in `lineSize`.
 - Der Spinner dreht mit dem Verdichter. `shaftAdvance` begrenzt den Winkelschritt relativ zur Schaufelzahl. `flapTarget` öffnet die innere Seite beim Lenken, beide Seiten beim Bremsen und legt die Klappen unter Boost an. Nickt der Pod, schließt eine Hälfte ein Stück: unten, wenn die Nase sinkt, oben, wenn sie steigt (`FlapServos.share`, im Shader `flapShare`). Der Versatz öffnet nie weiter als der gemessene Anschlag. Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen. `nozzleAperture` verengt die Düse bei Last. Die Austrittsgeometrie, das Abgas und die Lichtquelle müssen dieselbe Position verwenden.
 
 ## Cockpit, Teile und Auswahl

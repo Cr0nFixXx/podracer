@@ -52,25 +52,27 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3W: Cockpits ohne analoge Anzeigen (Urteil offen)*
    - [x] *3X: Eigenes Heck je Racer (Urteil offen)*
-   - [ ] *3Y: Eigene Düse je Racer: Bauarten, die man aus der Verfolgerkamera unterscheidet*
+   - [ ] *3Y: Eigene Düse je Racer*
+   - [ ] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3Y
+**Step:** 3Z
 
 **Status:** `PENDING_CHECKS`
 
+- **Sitzung 16, 3Z, eigene Leinen:** Alle 26 hingen am selben schwarzen Schlauch. Jetzt acht Arten mit zwei Farben je Racer (`podLines.ts`), weiter ein Mesh. Lichtleitungen pulsen zum Triebwerk. [Bericht](docs/verlauf/teil3/2026-12-28-leinen.md)
 - **Sitzung 16, 3Y, eigene Düsen:** 16 Bauarten in `podNozzleForms.ts` für 22 Racer, vorher trugen alle denselben Lamellenkegel mit 84 bis 414 Dreiecken. Wände mit Dicke, Brenner, Ruß, Glut von der Lippe her. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-28-duesen.md)
-- **Budget angehoben:** Spieler auf „Ultra“ 520.000 statt 500.000 Dreiecke, fünf Racer liegen mit allen Tuning-Teilen über 500.000 (höchstens Gabbro mit 510.826).
+- **Budget angehoben:** Spieler auf „Ultra“ 520.000 statt 500.000 Dreiecke, fünf Racer liegen mit allen Tuning-Teilen über 500.000. Gabbro steht nach 3Z bei 519.226, dort ist kein Platz mehr. Quartett auf „Hoch“: 78.556 von 78.653.
 - **Sitzung 16, aufgeräumt:** Diese Datei von 537 auf 134 Zeilen gekürzt (Anweisung 26122823).
 - **Sitzung 16, Umgebung:** `.git` fehlte wieder, die lokalen Dateien waren acht Commits alt. Beides aus dem eigenen Branch geholt. **Nach jedem Neustart zuerst mit dem Remote vergleichen, nie die lokalen Dateien committen.**
 
 ### NEXT STEP
 
-1. **3Y** bauen und prüfen.
-2. **Urteil des Auftraggebers** zu Klappen (3C), Heck (3X) und Anzeigen (3W), Übersicht aller 26: [Bericht](docs/verlauf/teil3/2026-12-28-heck.md).
+1. **Pflichtprüfung** für 3Y und 3Z auswerten, danach Quittung.
+2. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y) und Leinen (3Z). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md).
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 22:25 (`5fa43a9`): wartet auf das Go des Auftraggebers.
 
 #### Neue Anweisungen vom User
@@ -94,6 +96,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 16, 3Z:** neu `podLines.ts`. `podAssembly.ts` (`buildFlexCables`, `lineSize`), `podMaterials.ts` (`cableFlexMaterial` liest `aCab`), `pods-baseline.json`, `tools/ci/pods.ts` (Attribut), `unit.ts` (`drive motion` liest `lineSize`), `unitPods.ts` (Test `Leinen:`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 16, 3Y:** neu `podNozzleForms.ts`. `podNozzles.ts` (Plan je Racer, alte Stile gelöscht), `podMaterials.ts` (`petalMaterial`: `STIFF`, Ruß, Glut), `podHulls.json` und `pods-baseline.json` (neu gemessen), `tools/ci/pods.ts` (Budget), `unit.ts` und `unitPods.ts` (Düsen-Tests), `src/assets/lineup/` (22 AVIF), `docs/regeln/pods.md`, `PLAN.PART3.md`.
 - **Sitzung 16:** `STATE.PART3.md` gekürzt, neu `docs/verlauf/teil3/STATE-bis-sitzung-15.md`.
 
@@ -106,7 +109,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. | 3Y | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 28.12. | 3Y, 3Z | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 28.12. 23:21 | 3Z | Arbeitsstand | Audit aller 26 nach Neumessung | PASS | 26 von 26 |
+| 28.12. 23:20 | 3Z | Arbeitsstand | alle 26 Leinen nah, WebGPU gegen WebGL2 | PASS | mittlere Abweichung 1,1 von 255 |
+| 28.12. 23:11 | 3Y | `c3109ad` | `gates.sh` (CPU-Maschine) | FAIL | 571 Modultests, Audit, Typen und Bauläufe grün. Der Netztest lief im Parallelbetrieb in sein Zeitlimit (40 s), einzeln bestand er im selben Lauf in 3 s |
 | 28.12. 22:57 | 3Y | Arbeitsstand | `serie.sh`: Gabbro, Starling, Vanta, Bastion im Rennen auf `boonta`, WebGPU | PASS | 8 Bilder, 0 Meldungen |
 | 28.12. 22:52 | 3Y | Arbeitsstand | Audit aller 26, danach Quartett einzeln | PASS | 26 von 26. Erster Lauf: Quartett auf „Hoch“ 81.164 von 78.653, danach 78.444 |
 | 28.12. 22:49 | 3Y | Arbeitsstand | alle 26 Düsen nah, WebGPU und WebGL2, dazu Boost, Hitze 0,85 und Gegner-Mittelstufe | PASS | Bericht |
@@ -129,7 +135,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3Y: eigene Düse je Racer
+- `THIS` 3Z: eigene Leine je Racer
+- `c3109ad` 3Y: eigene Düse je Racer. Pflichtprüfung nicht bestanden (Zeitlimit im Netztest)
 - `eb9f1f5` STATE.PART3.md aufgeräumt, 3Y geplant
 - `0eb1e91` Anweisung des Auftraggebers
 - `613650f` Quittung für 3X mit Nachtrag
