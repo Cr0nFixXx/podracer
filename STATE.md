@@ -151,6 +151,18 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ---
 
+*Neuer Nachtrag (26122807):* auf Tatooine schweben noch viele Berge, Felsen und Hänge neben der Strecke und sind nicht richtig mit dem boden verbunden, es gibt ein paar Grafikfehler beim abfahren.
+Anregungen:
+- Eine noch Detailiertere Texturstufe
+- Füge noch etwas mehr details hinzu, zB bei den Wracks und Bauten.
+- Brücken müssen im entsprechenden, an die strecke angepassten Design sein. (Aktuell zu Asphalt/Straßen-ähnlich, passt nicht)
+- Bessere Alternativ und Abkürzungs Routen:
+	- Strecken sollen mehr gabelungen (3er, 4er, oder mehr) haben mit alternativ routen die an einen späteren punkt wieder zusammen führen. Alterntiv routen sollen den normalen gleichwertig über sein. (aktuell schmaler als normale routen und oft generell uninteressanter gestaltet).
+	- Abkürzungen sollen individuell gestaltetwerden
+Ansonsten geht es in die richtige Richtung, weiter so.
+
+
+
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
 - **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
 
