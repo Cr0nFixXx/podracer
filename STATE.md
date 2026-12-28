@@ -111,6 +111,28 @@ Part of the Skill: arena-wa-state
    - [ ] *4J: Grafikmenü und Benchmark*
    - [ ] *4K: Endabnahme*
 
+
+## Regeln (Nachträge):**
+
+- Nutze zur Modellierung immer Blender (auf den externen Render Sandboxes).
+- Bildproben und Prüfungen nur noch auf den beiden externen Render Sandboxes. Zugang steht im Chat, nie im Projekt.
+- Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Nur die Strecken weiterentwickeln wie vorgesehen.
+
+*Avoid:*
+- low-poly or blocky geometry
+- simplistic procedural-looking assets
+- stretched textures
+- repetitive assets
+- flat lighting
+- cartoon-like materials
+- clean or stylised props
+- random clutter placement
+- oversized or undersized objects
+- generic non-futuristic Star Wars architectures/assets
+- empty spaces with no storytelling
+- “good enough” first-pass quality
+
+
 ## DETAILS
 
 ### CURRENT PART/STEP
@@ -135,27 +157,20 @@ Sitzung 40 (Agent 9D) hat den Nachtrag 26122822 umgesetzt, [Bericht mit Vergleic
 **Teil 3** läuft zweimal, als späterer A/B-Vergleich: `arena-dev-Part3-A_CLAUDE_E3` und `arena-dev-Part3-B_CLAUDE_7E`. Dort nichts ändern, Rücksprache entfällt. Vor jedem Commit prüfen, dass keine Datei von Teil 3 dabei ist (`node tools/ci/bereiche.mjs wem <Dateien>`).
 
 #### Neue Anweisungen vom User
+
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+```
 **NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
 Du darfst ALLES umändern/verändern, es soll nur die grobe richtung der Route/Streckenkarte erhalten bleiben. Auch leichte Abweichungen sind erlaubt. Breiten/form und Verlauf darf grundsätzlich frei überarbeitet werden. Kein Remaster, sondern eher ein komplettes Remake der Original Strecke mit viel besserer Landschaft/Szenerie, Assets wie Tunnel, Deko und Grafikqualität. Mach dein eigenes Design/Entwurf. Achte dabei immer darauf ein futuristisches Star Wars nahes Designsetting beizubehalten! - zB. die Gondel bei "Ando Prime" passt überhaupt nicht zum setting. 
 Rendere dir die komplette Strecke inklusive assets, falls hilfreich/nötig mit hilfe von Blender (headless) auf der GPU Sandbox (musst du dir selber einrichten. Inklusive checkpoint funktion, falls du unterbrochen wirst. Ähnlich der `STATE.md` methode.).
 Falls nötig korrigiere und überarbeite auch noch Grafikengine-Parts aus Teil 1.
 Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen entspricht.
-*Avoid:*
-- low-poly or blocky geometry
-- simplistic procedural-looking assets
-- stretched textures
-- repetitive assets
-- flat lighting
-- cartoon-like materials
-- clean or stylised props
-- random clutter placement
-- oversized or undersized objects
-- generic non-futuristic Star Wars architectures/assets
-- empty spaces with no storytelling
-- “good enough” first-pass quality 
 
-*Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft.
-```
+
+*Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft:
+
  **Tatooine (Wüstenplanet):**
 		- Gestein, Sand
 		- Trocken, Heiß
@@ -163,11 +178,9 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 		- Ödland
 		- Dystopisch
 		- Sanddünen, Felsplateaus
-```
-
 ---
 
-*Neuer Nachtrag (26122807):* auf Tatooine schweben noch viele Berge, Felsen und Hänge neben der Strecke und sind nicht richtig mit dem boden verbunden, es gibt ein paar Grafikfehler beim abfahren.
+*Nachtrag (26122807):* auf Tatooine schweben noch viele Berge, Felsen und Hänge neben der Strecke und sind nicht richtig mit dem boden verbunden, es gibt ein paar Grafikfehler beim abfahren.
 Anregungen:
 - Eine noch Detailiertere Texturstufe
 - Füge noch etwas mehr details hinzu, zB bei den Wracks und Bauten.
@@ -184,17 +197,8 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 Auf allen Tatoonine Strecken sind noch berge an den streckenseiten die nicht komplett auf dem boden stehen.
 Bei "Boonta-Kessel" gibt es einen grafikfehler nach dem offenen plataue. (Textur/Geometrie quer über die strecke)
 Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in die szenerie integriert werden. 
+```
 
----
-
-
-**ACHTUNG:** Diese datei ist mittlerweile ziemlich voll. Räume bevor du weiter machst erst einmal alte/überflüssige einträge auf. *(Erledigt in Sitzung 40.)*
-
-
----
-- **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
-
-- **28.12.2026 (abends):** Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Die Punkte „Neue Anweisung von Agent …“ darunter ignorieren, nur die Strecken weiterentwickeln wie vorgesehen.
 
 ### LAST CHANGES
 
