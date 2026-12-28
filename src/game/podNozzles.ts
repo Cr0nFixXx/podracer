@@ -1,27 +1,17 @@
-// Bespoke, high-detail convergent-divergent exhaust nozzle designs for all podracers.
-// Replaces the legacy 1-quad-per-petal trapezoids with 12 distinct 3D architectures,
-// 6 tempered metallic/thermal finishes, folded ribbed outer primary petals, alternating
-// recessed dark ceramic inner seal petals, animated sliding actuator linkages, and
-// recessed afterburner flameholder cones / radial spraybars.
-// Material-free (no three/webgpu, TSL or DOM imports — bundled in node CI).
+// Exhaust of every racer: which form it has, in which metal. Sixteen forms are built in podNozzleForms.ts, here live the plan of all 26 racers, the iris
+// of folded petals (Cinder, GPT-01, Kestrel) and the flat slot of the Manta.
+// Material-free (no three/webgpu, TSL or DOM imports: bundled in node CI).
 import * as THREE from 'three';
 import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, torus } from './podKit';
 import { podIdForSpec } from './podFlaps';
+import { buildNozzleForm, type NozzleForm } from './podNozzleForms';
 import type { EngineSpec, HardPoints } from './podParts';
 
-export type NozzleStyle =
-  | 'fighter'  // F-16/F-110 overlapping turkey-feather iris with folded dorsal spines
-  | 'chevron'  // F-35/F-119 stealth sawtooth serrated pointed chevron petals
-  | 'vector2d' // F-22 2D rectangular thrust-vectoring twin-wedge slot jaws (Manta)
-  | 'quad'     // 4 chunky armored box-clamshell vectoring paddles (Bastion)
-  | 'hex'      // 6 broad interlocked chamfered hexagonal heavy petals
-  | 'octo'     // 8 brutalist stepped heavy industrial damper jaws
-  | 'scallop'  // Organic curved lotus/chitin leaf petals with rounded tips
-  | 'lance'    // Elongated slim high-Mach spear-tipped supersonic needle iris
-  | 'bell'     // Contoured flared De Laval rocket-bell segmented petals
-  | 'crown'    // Alternating long-and-short tiered predatory plasma crown
-  | 'tri'      // 3 bold primary curved claw petals + 3 recessed secondary petals
-  | 'cage';    // Open electromagnetic induction vane petals around exposed glow ring
+export type IrisStyle =
+  | 'fighter'  // overlapping feathers with folded spines (Cinder)
+  | 'bell'     // flared segments (GPT-01)
+  | 'crown'    // long and short feathers in turn (Kestrel)
+  | 'vector2d'; // flat slot between two rows of wedges (Manta)
 
 /** Encoded in `aPetMeta.z` (0..5) and shaded in shared `petalMaterial()`. */
 export type NozzleFinish = 0 | 1 | 2 | 3 | 4 | 5;
@@ -32,62 +22,53 @@ export type NozzleFinish = 0 | 1 | 2 | 3 | 4 | 5;
 // 4 = glossy obsidian-chrome (dark gunmetal -> cool steel-blue temper)
 // 5 = warm anodized desert-brass / gold & dark steel
 
-export interface NozzlePlan {
-  style: NozzleStyle;
+export interface IrisPlan {
+  style: IrisStyle;
   finish: NozzleFinish;
-  /** Primary outer petal count on Ultra (scaled gently at lower `seg` for multi-engine pods). */
+  /** Primary outer petal count on Ultra (scaled gently at lower `seg`). */
   petals: number;
   /** Axial length multiplier relative to baseline `hard.nozzle.z - hard.nozzle.tipZ`. */
   lenScale: number;
-  /** Tip radius relative to hinge radius `rH` at neutral `open = 0` (0.72..0.96). */
+  /** Tip radius relative to hinge radius `rH` at neutral `open = 0`. */
   restTaper: number;
-  /** Radial spine ridge bump height as fraction of `rH` (0.02..0.09). */
+  /** Radial spine ridge bump height as fraction of `rH`. */
   ridge: number;
-  /** Tip cutout / alternate-petal length accent (0..0.32). */
+  /** Alternate-petal length accent. */
   tier: number;
-  /** Include recessed glowing centerbody flameholder cone in static throat. */
-  cone: boolean;
-  /** Include radial afterburner spraybar struts on Ultra/Hoch. */
-  spraybars: boolean;
-  /** Keep `seg <= 28` geometry lean to preserve tight legacy q2 triangle budgets. */
-  compact?: boolean;
 }
+/** `n`: how many bells, lobes, talons, slats, rings, rods, blades or pipes. `turn`: the second look of the form, see `NozzleForm`. */
+export interface FormPlan { style: NozzleForm; finish: NozzleFinish; n?: number; turn?: boolean }
+export type NozzlePlan = IrisPlan | FormPlan;
+const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
+/** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
-  // ---- Iconic flagship & compressor turbines ----
-  vortex:     { style: 'crown',    finish: 0, petals: 16, lenScale: 1.48, restTaper: 0.78, ridge: 0.065, tier: 0.24, cone: true,  spraybars: true },
-  gpt01:      { style: 'bell',     finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06, cone: true,  spraybars: true },
-  codex:      { style: 'chevron',  finish: 4, petals: 14, lenScale: 1.38, restTaper: 0.77, ridge: 0.062, tier: 0.16, cone: true,  spraybars: true },
-  cinder:     { style: 'fighter',  finish: 2, petals: 18, lenScale: 1.34, restTaper: 0.79, ridge: 0.059, tier: 0.10, cone: true,  spraybars: true },
-  aurora:     { style: 'bell',     finish: 0, petals: 14, lenScale: 1.28, restTaper: 0.81, ridge: 0.058, tier: 0.08, cone: true,  spraybars: true },
-  kestrel:    { style: 'crown',    finish: 5, petals: 12, lenScale: 1.38, restTaper: 0.78, ridge: 0.062, tier: 0.24, cone: true,  spraybars: true },
-  // ---- High-Mach slim needle / long racers ----
-  aldo:       { style: 'lance',    finish: 2, petals: 12, lenScale: 1.22, restTaper: 0.75, ridge: 0.052, tier: 0.12, cone: true,  spraybars: true,  compact: true },
-  mavik:      { style: 'lance',    finish: 4, petals: 12, lenScale: 1.38, restTaper: 0.74, ridge: 0.056, tier: 0.14, cone: true,  spraybars: true },
-  elana:      { style: 'chevron',  finish: 2, petals: 12, lenScale: 1.32, restTaper: 0.76, ridge: 0.054, tier: 0.18, cone: true,  spraybars: true },
-  // ---- Heavy armored / industrial bruisers ----
-  brute:      { style: 'octo',     finish: 3, petals: 8,  lenScale: 1.36, restTaper: 0.84, ridge: 0.086, tier: 0.14, cone: true,  spraybars: true },
-  odo:        { style: 'hex',      finish: 5, petals: 6,  lenScale: 1.30, restTaper: 0.85, ridge: 0.088, tier: 0.10, cone: false, spraybars: true },
-  teemo:      { style: 'hex',      finish: 3, petals: 6,  lenScale: 1.30, restTaper: 0.84, ridge: 0.082, tier: 0.08, cone: true,  spraybars: true },
-  bastion:    { style: 'quad',     finish: 1, petals: 4,  lenScale: 1.40, restTaper: 0.86, ridge: 0.092, tier: 0.06, cone: false, spraybars: true },
-  cyclone:    { style: 'fighter',  finish: 0, petals: 14, lenScale: 1.34, restTaper: 0.79, ridge: 0.064, tier: 0.04, cone: true,  spraybars: true },
-  // ---- Flat stealth / 2D vectoring ----
-  manta:      { style: 'vector2d', finish: 1, petals: 6,  lenScale: 1.55, restTaper: 0.84, ridge: 0.072, tier: 0.10, cone: false, spraybars: true },
-  // ---- Multi-engine clusters ----
-  gasvaro:    { style: 'fighter',  finish: 0, petals: 10, lenScale: 1.24, restTaper: 0.78, ridge: 0.056, tier: 0.06, cone: false, spraybars: false, compact: true },
-  bomquad:    { style: 'fighter',  finish: 5, petals: 10, lenScale: 1.28, restTaper: 0.77, ridge: 0.060, tier: 0.10, cone: true,  spraybars: true },
-  // ---- Organic / ring-wing / curved shells ----
-  khepra:     { style: 'scallop',  finish: 5, petals: 10, lenScale: 1.36, restTaper: 0.82, ridge: 0.074, tier: 0.12, cone: true,  spraybars: true },
-  nautil:     { style: 'scallop',  finish: 3, petals: 12, lenScale: 1.32, restTaper: 0.80, ridge: 0.064, tier: 0.16, cone: true,  spraybars: true },
-  halo:       { style: 'scallop',  finish: 2, petals: 12, lenScale: 1.38, restTaper: 0.79, ridge: 0.052, tier: 0.08, cone: true,  spraybars: true },
-  // ---- Predatory / triangular / claw ----
-  silex:      { style: 'tri',      finish: 4, petals: 6,  lenScale: 1.40, restTaper: 0.78, ridge: 0.080, tier: 0.28, cone: true,  spraybars: true },
-  rattis:     { style: 'tri',      finish: 5, petals: 6,  lenScale: 1.30, restTaper: 0.77, ridge: 0.076, tier: 0.26, cone: false, spraybars: true },
-  vanta:      { style: 'crown',    finish: 1, petals: 10, lenScale: 1.36, restTaper: 0.79, ridge: 0.064, tier: 0.25, cone: true,  spraybars: true },
-  // ---- Open electromagnetic induction cage nozzles ----
-  volt:       { style: 'cage',     finish: 3, petals: 12, lenScale: 1.40, restTaper: 0.80, ridge: 0.056, tier: 0.16, cone: true,  spraybars: true },
-  helix:      { style: 'cage',     finish: 4, petals: 12, lenScale: 1.44, restTaper: 0.78, ridge: 0.058, tier: 0.18, cone: true,  spraybars: true },
-  vesper:     { style: 'cage',     finish: 0, petals: 10, lenScale: 1.38, restTaper: 0.76, ridge: 0.054, tier: 0.20, cone: true,  spraybars: true },
+  cinder:  { style: 'fighter', finish: 2, petals: 18, lenScale: 1.34, restTaper: 0.79, ridge: 0.059, tier: 0.10 },
+  gpt01:   { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 },
+  kestrel: { style: 'crown',   finish: 5, petals: 12, lenScale: 1.38, restTaper: 0.78, ridge: 0.062, tier: 0.24 },
+  manta:   { style: 'vector2d', finish: 1, petals: 6, lenScale: 1.55, restTaper: 0.84, ridge: 0.072, tier: 0.10 },
+  aurora:  { style: 'scarf',   finish: 0 },               // sailplane: a clean tube, cut at a slant
+  brute:   { style: 'cluster', finish: 3, n: 6 },         // drill head at both ends
+  gasvaro: { style: 'lobes',   finish: 0, n: 6 },         // Sextant: six engines, six lobes
+  bomquad: { style: 'horn',    finish: 5 },               // brass quartet
+  mavik:   { style: 'plug',    finish: 2 },               // a needle in front, a needle behind
+  rattis:  { style: 'claw',    finish: 4, n: 4 },         // four legs of the cicada
+  aldo:    { style: 'grille',  finish: 3, n: 7 },         // slats like its radiator
+  teemo:   { style: 'jaws',    finish: 3 },               // armoured jaws, above and below
+  elana:   { style: 'split',   finish: 2 },               // the forked tail of the bird
+  odo:     { style: 'cluster', finish: 5, n: 3 },         // W-3: three big bells
+  cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
+  halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
+  volt:    { style: 'cage',    finish: 3, n: 9 },         // rods and coils under tension
+  vanta:   { style: 'rift',    finish: 1 },               // the crack it is named after
+  codex:   { style: 'grille',  finish: 4, n: 3, turn: true },  // honeycomb
+  vesper:  { style: 'lobes',   finish: 2, n: 5, turn: true },  // the evening star
+  bastion: { style: 'box',     finish: 1 },               // a gate with two leaves
+  silex:   { style: 'claw',    finish: 4, n: 3 },         // three blades of flint
+  nautil:  { style: 'stack',   finish: 3, n: 4, turn: true },  // chambers of a shell
+  vortex:  { style: 'swirl',   finish: 0, n: 7 },         // twisted blades
+  khepra:  { style: 'jaws',    finish: 5, turn: true },   // wing cases of the scarab
+  helix:   { style: 'coil',    finish: 4, n: 3 },         // three strands
 };
 
 export function nozzlePlanFor(podId: string): NozzlePlan {
@@ -119,38 +100,18 @@ function pushQuad(b: PetalBuilder, a: number, c: number, d: number, e: number) {
 }
 
 /** Tip-profile offset (in axial length fraction) and radial ridge factor for a petal at width coordinate u in [0, 1]. */
-function petalProfile(style: NozzleStyle, u: number, alt: number, tier: number): { lenF: number; widthF: number; ridgeF: number } {
+function petalProfile(style: IrisStyle, u: number, alt: number, tier: number): { lenF: number; widthF: number; ridgeF: number } {
   const mid = 1 - Math.abs(u * 2 - 1); // 0 at edges, 1 at center spine
   const tierCut = alt ? 1 - tier : 1;
-  switch (style) {
-    case 'chevron':
-      return { lenF: (0.76 + 0.30 * mid) * tierCut, widthF: 0.86, ridgeF: mid };
-    case 'lance':
-      return { lenF: (0.72 + 0.38 * mid) * tierCut, widthF: 0.56, ridgeF: mid * 0.9 };
-    case 'scallop':
-      return { lenF: (0.82 + 0.22 * Math.sin(u * Math.PI)) * tierCut, widthF: 0.78, ridgeF: Math.sin(u * Math.PI) };
-    case 'bell':
-      return { lenF: (0.94 + 0.08 * mid) * tierCut, widthF: 0.90, ridgeF: mid * 0.75 };
-    case 'crown':
-      return { lenF: (alt ? 0.68 : 0.94 + 0.14 * mid) * (alt ? 1 : 1), widthF: alt ? 0.72 : 0.68, ridgeF: mid };
-    case 'tri':
-      return { lenF: (alt ? 0.58 : 0.90 + 0.20 * mid), widthF: alt ? 0.68 : 0.74, ridgeF: mid * 1.1 };
-    case 'quad':
-    case 'hex':
-      return { lenF: (0.92 + 0.08 * mid) * tierCut, widthF: 0.84, ridgeF: mid * 0.95 };
-    case 'octo':
-      return { lenF: (0.88 + 0.14 * (mid > 0.4 ? 1 : mid * 2.5)) * tierCut, widthF: 0.86, ridgeF: mid };
-    case 'cage':
-      return { lenF: (0.84 + 0.22 * mid) * tierCut, widthF: 0.52, ridgeF: mid * 0.85 };
-    default: // 'fighter'
-      return { lenF: (0.94 + 0.08 * mid) * tierCut, widthF: 0.82, ridgeF: mid * 0.85 };
-  }
+  if (style === 'bell') return { lenF: (0.94 + 0.08 * mid) * tierCut, widthF: 0.90, ridgeF: mid * 0.75 };
+  if (style === 'crown') return { lenF: alt ? 0.68 : 0.94 + 0.14 * mid, widthF: alt ? 0.72 : 0.68, ridgeF: mid };
+  return { lenF: (0.94 + 0.08 * mid) * tierCut, widthF: 0.82, ridgeF: mid * 0.85 };
 }
 
 /** Adds one sculpted 3D folded/ribbed round-nozzle petal (plus optional mid axial ring & chrome actuator linkage). */
 function addRoundPetal(
   b: PetalBuilder,
-  style: NozzleStyle,
+  style: IrisStyle,
   finish: NozzleFinish,
   aCenter: number,
   halfSpan: number,
@@ -163,7 +124,7 @@ function addRoundPetal(
   alt: number,
   tier: number,
   kind: 0 | 1,
-  cols: 1 | 2 | 4, // 1 = flat, 2 = 3D folded dorsal spine ridge, 4 = beveled chunky paddle
+  cols: 1 | 2, // 1 = flat, 2 = folded spine
   rows: 1 | 2,     // 1 = single axial segment, 2 = contoured bell/convergent curve
   addLink: boolean,
   addThickness: boolean
@@ -176,14 +137,11 @@ function addRoundPetal(
       : petalProfile(style, u, alt, tier);
     const localLen = len * p.lenF;
     const z = zH - v * localLen;
-    const bellCurve = style === 'bell' ? Math.sin(v * Math.PI) * 0.068 * rH
-      : style === 'scallop' ? Math.sin(v * Math.PI) * 0.052 * rH
-        : style === 'octo' ? (v > 0.45 && v < 0.85 ? 0.032 * rH : 0) : 0;
+    const bellCurve = style === 'bell' ? Math.sin(v * Math.PI) * 0.068 * rH : 0;
     const spanScale = 1 + (p.widthF - 1) * v;
     const a = aCenter + (u * 2 - 1) * halfSpan * spanScale;
-    const bevelDrop = cols === 4 && (u === 0 || u === 1) ? -0.022 * rH : 0;
     const ridgeBump = kind === 0 ? p.ridgeF * ridge * rH * (0.35 + 0.65 * Math.sin(v * Math.PI * 0.85)) : 0;
-    const r = rH + (rT - rH) * v + bellCurve + ridgeBump + bevelDrop - rDrop;
+    const r = rH + (rT - rH) * v + bellCurve + ridgeBump - rDrop;
     return [Math.cos(a) * r, Math.sin(a) * r, z, swing * v * p.lenF, v * p.lenF];
   };
   for (let ri = 0; ri <= rows; ri++) {
@@ -228,12 +186,9 @@ function addRoundPetal(
   }
   // Crisp raised sliding chrome actuator linkage rod(s) bridging the casing rim to the hinged petal spine.
   if (addLink && kind === 0 && !alt) {
-    const twin = style === 'quad' || style === 'hex' || style === 'octo';
-    const rodOffs = twin ? [-halfSpan * 0.28, halfSpan * 0.28] : [0];
-    const rodHalf = Math.min(halfSpan * 0.14, 0.024 / Math.max(0.25, rH));
-    for (const ro of rodOffs) {
-      const ac = aCenter + ro;
-      const r0 = rH + 0.058 * rH, r1 = rH + (rT - rH) * 0.56 + (twin ? ridge * 0.45 : ridge) * rH + 0.036 * rH;
+    const rodHalf = Math.min(halfSpan * 0.14, 0.024 / Math.max(0.25, rH)), ac = aCenter;
+    {
+      const r0 = rH + 0.058 * rH, r1 = rH + (rT - rH) * 0.56 + ridge * rH + 0.036 * rH;
       const z0 = zH + 0.10 * len, z1 = zH - 0.54 * len;
       const p00 = pushV(b, Math.cos(ac - rodHalf) * r0, Math.sin(ac - rodHalf) * r0, z0, ox, oy, 0, 0, 3, finish, 0.5);
       const p01 = pushV(b, Math.cos(ac + rodHalf) * r0, Math.sin(ac + rodHalf) * r0, z0, ox, oy, 0, 0, 3, finish, 0.5);
@@ -244,10 +199,10 @@ function addRoundPetal(
   }
 }
 
-/** Builds Dorn Manta's F-22-inspired 2D rectangular thrust-vectoring twin-wedge slot nozzle. */
+/** Flat slot of the Dorn Manta: two rows of wedges that steer up and down. */
 function buildVector2DNozzle(
   b: PetalBuilder,
-  plan: NozzlePlan,
+  plan: IrisPlan,
   hard: HardPoints,
   seg: number
 ) {
@@ -269,7 +224,7 @@ function buildVector2DNozzle(
       const x0 = -ws + (q + 0.04) / n * 2 * ws;
       const x1 = -ws + (q + 0.96) / n * 2 * ws;
       const xm = (x0 + x1) * 0.5;
-      const zTipMid = zH - len * (1 + (hi ? 0.14 : 0)); // serrated F-22 chevron tip
+      const zTipMid = zH - len * (1 + (hi ? 0.14 : 0)); // serrated edge
       const zTipSide = zH - len * 0.90;
       const yRidge = hsT + (hi ? 0.022 : 0);
       const a0 = pushV(b, x0, sy * hs, zH, 0, sy, 0, 0, 0, plan.finish, 0);
@@ -302,7 +257,7 @@ function buildVector2DNozzle(
       }
     }
   }
-  // Angled twin fixed stealth side-cheek shields enclosing the F-22 2D vectoring slot.
+  // Fixed cheeks on both sides of the slot.
   for (const sx of [-1, 1]) {
     const cx = sx * (ws + 0.03);
     const c0 = pushV(b, cx, hs, zH, 0, 0, 0, 0, 2, plan.finish, 0);
@@ -327,7 +282,10 @@ export function buildPodNozzle(
   const plan = nozzlePlanForSpec(spec);
   const b: PetalBuilder = { pos: [], pet: [], meta: [], idx: [] };
   const hi = seg >= 24, ultra = seg >= 40;
-  const lean = !!plan.compact && !ultra;
+  if (!isIris(plan)) {
+    const h = hard.nozzle; if (h.slot) throw new Error(`podNozzles: a round form on the flat nozzle of ${podIdForSpec(spec)}`);
+    return buildNozzleForm(plan.style, { rH: h.r0 * 1.005, zH: h.z + 0.012 * spec.L, len: Math.max(0.28, h.z - h.tipZ), open: h.open, seg, finish: plan.finish, still: staticPb, zT: h.z + 0.07 * spec.L, rT: h.r0 / 1.04 * 0.68 }, plan.n, plan.turn);
+  }
 
   if (hard.nozzle.slot) {
     buildVector2DNozzle(b, plan, hard, seg);
@@ -352,69 +310,32 @@ export function buildPodNozzle(
     const maxPinchSwing = Math.max(0.08, (rT - rH * 0.24) / 0.92);
     const swing = Math.min(maxOpenSwing, maxPinchSwing, rH * 0.48);
 
-    const fixedCount = plan.style === 'quad' || plan.style === 'hex' || plan.style === 'tri' || plan.style === 'octo';
-    const np = fixedCount
-      ? plan.petals
-      : ultra ? plan.petals
-        : hi ? Math.max(6, Math.round(plan.petals * (lean ? 0.62 : 0.78)))
-          : Math.max(6, Math.round(plan.petals * 0.56));
-    const phase = plan.style === 'quad' ? Math.PI * 0.25 : plan.style === 'tri' ? -Math.PI * 0.5 : 0;
-    const step = (Math.PI * 2) / np;
-    const halfSpan = step * (plan.style === 'cage' ? 0.34 : 0.47);
-    const cols: 1 | 2 | 4 = ultra && fixedCount ? 4 : (ultra || hi) ? 2 : 1;
-    const rows: 1 | 2 = ultra && (plan.style === 'bell' || plan.style === 'scallop' || plan.style === 'octo' || plan.style === 'crown' || plan.style === 'fighter') ? 2 : 1;
-    const wantSeals = (ultra || (hi && !lean)) && plan.style !== 'cage';
-    const wantLinks = ultra && plan.style !== 'scallop' && plan.style !== 'cage';
-    const wantThick = ultra && (!plan.compact || fixedCount);
+    const np = ultra ? plan.petals : Math.max(6, Math.round(plan.petals * (hi ? 0.78 : 0.56)));
+    const step = (Math.PI * 2) / np, halfSpan = step * 0.47;
+    const cols: 1 | 2 = hi ? 2 : 1, rows: 1 | 2 = ultra ? 2 : 1;
 
     for (let q = 0; q < np; q++) {
-      const a = phase + (q + 0.5) * step;
+      const a = (q + 0.5) * step;
       const alt = q % 2;
-      addRoundPetal(b, plan.style, plan.finish, a, halfSpan, rH, rT, zH, len, swing, plan.ridge, alt, plan.tier, 0, cols, rows, wantLinks, wantThick);
-      if (wantSeals) {
-        const aSeal = phase + (q + 1.0) * step;
+      addRoundPetal(b, plan.style, plan.finish, a, halfSpan, rH, rT, zH, len, swing, plan.ridge, alt, plan.tier, 0, cols, rows, ultra, ultra);
+      if (hi) {
+        const aSeal = (q + 1.0) * step;
         const rHs = rH * 0.935, rTs = rT * 0.92;
         addRoundPetal(b, 'fighter', plan.finish, aSeal, step * 0.34, rHs, rTs, zH, len, swing * 0.92, 0, 0, 0, 1, 1, 1, false, false);
       }
     }
 
-    // Optional exposed copper/glow induction collar ring on `cage` nozzles (animated slightly inside the vanes).
-    if (plan.style === 'cage' && hi) {
-      const segR = ultra ? 12 : 8;
-      const rc = rT * 0.90, zc = zH - len * 0.48, band = 0.045 * rH;
-      for (let i = 0; i < segR; i++) {
-        const a0 = (i / segR) * Math.PI * 2, a1 = ((i + 1) / segR) * Math.PI * 2, am = (a0 + a1) * 0.5;
-        const p0 = pushV(b, Math.cos(a0) * rc, Math.sin(a0) * rc, zc + band, Math.cos(am), Math.sin(am), swing * 0.48, 0.48, 4, plan.finish, 0);
-        const p1 = pushV(b, Math.cos(a1) * rc, Math.sin(a1) * rc, zc + band, Math.cos(am), Math.sin(am), swing * 0.48, 0.48, 4, plan.finish, 1);
-        const p2 = pushV(b, Math.cos(a1) * rc, Math.sin(a1) * rc, zc - band, Math.cos(am), Math.sin(am), swing * 0.48, 0.48, 4, plan.finish, 1);
-        const p3 = pushV(b, Math.cos(a0) * rc, Math.sin(a0) * rc, zc - band, Math.cos(am), Math.sin(am), swing * 0.48, 0.48, 4, plan.finish, 0);
-        pushQuad(b, p0, p3, p2, p1);
-      }
-    }
-
     // Static recessed afterburner internals inside the dark throat (centerbody cone + radial spraybars + twin flameholder ring).
-    if (staticPb && (ultra || (hi && !lean))) {
+    if (staticPb && hi) {
       const zThroat = hard.nozzle.z + 0.062 * spec.L;
-      if (plan.cone) {
-        const cSeg = ultra ? 12 : 8;
-        const coneR = rH * 0.24, coneLen = Math.min(0.46 * spec.L * 0.22, len * 0.52);
-        const coneGeo = lathe(prof([[0.004, zThroat - coneLen], [coneR * 0.62, zThroat - coneLen * 0.48], [coneR, zThroat]]), cSeg, 0);
-        staticPb.add(plan.finish === 3 || plan.finish === 5 ? 'copper' : 'dark', coneGeo);
-        if (ultra) {
-          staticPb.add('glow', torus(rH * 0.36, 0.022 * rH, 4, 14), M4.t(0, 0, zThroat - 0.02 * spec.L));
-        }
-      }
-      if (plan.spraybars && ultra) {
-        const nb = plan.style === 'tri' || plan.style === 'hex' ? 6 : 8;
-        staticPb.add(
-          plan.finish === 5 ? 'copper' : 'steel',
-          radial(() => rbox(0.028 * rH, rH * 0.52, 0.036 * rH).translate(0, rH * 0.48, zThroat - 0.015 * spec.L), nb)
-        );
-      }
-      // Subtle outer synchronizer actuator ring ahead of the nozzle hinge on Ultra.
-      if (ultra && !plan.compact) {
+      const coneR = rH * 0.24, coneLen = Math.min(0.46 * spec.L * 0.22, len * 0.52);
+      staticPb.add(plan.finish === 5 ? 'copper' : 'dark', lathe(prof([[0.004, zThroat - coneLen], [coneR * 0.62, zThroat - coneLen * 0.48], [coneR, zThroat]]), ultra ? 12 : 8, 0));
+      if (ultra) {
+        staticPb.add('glow', torus(rH * 0.36, 0.022 * rH, 4, 14), M4.t(0, 0, zThroat - 0.02 * spec.L));
+        staticPb.add(plan.finish === 5 ? 'copper' : 'steel', radial(() => rbox(0.028 * rH, rH * 0.52, 0.036 * rH).translate(0, rH * 0.48, zThroat - 0.015 * spec.L), 8));
+        // Synchronizer ring ahead of the hinge.
         staticPb.add('steel', torus(rH * 1.06, 0.026 * rH, 5, 18), M4.t(0, 0, zH + 0.08 * len));
-        staticPb.add('chrome', radial(() => cyl(0.016 * rH, 0.016 * rH, 0.14 * len, 5).rotateX(Math.PI / 2).translate(0, rH * 1.04, zH + 0.04 * len), Math.min(8, np), phase));
+        staticPb.add('chrome', radial(() => cyl(0.016 * rH, 0.016 * rH, 0.14 * len, 5).rotateX(Math.PI / 2).translate(0, rH * 1.04, zH + 0.04 * len), Math.min(8, np)));
       }
     }
   }

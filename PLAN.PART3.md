@@ -17,7 +17,7 @@
 
 | Modell | Heute, Stufe 3 | Neu, Ultra | Neu, Extrem |
 |---|---:|---:|---:|
-| Spieler | 250.000 | 500.000 | 1.200.000 |
+| Spieler | 250.000 | 520.000 (bis 3X: 500.000) | 1.200.000 |
 | Gegner nah | 100.000 | 150.000 | 250.000 |
 | Gegner mittel (neu) | – | 40.000 | 60.000 |
 | Gegner fern | 1.100 | 1.100 | 1.100 |

@@ -1568,11 +1568,11 @@ test('nozzle: bespoke nozzles cover 12 styles, 6 finishes and contract smoothly 
       const rIdle = flat ? Math.abs(pos.getY(i) + dy * d * idle) : Math.hypot(pos.getX(i) + dx * d * idle, pos.getY(i) + dy * d * idle);
       const dotMin = (pos.getX(i) + dx * d * overB) * dx + (pos.getY(i) + dy * d * overB) * dy;
       ok(rIdle <= eg.hard.nozzle.open + 0.08, `${def.id}: idle petal ${rIdle.toFixed(3)} exceeds open ${eg.hard.nozzle.open.toFixed(3)}`);
-      ok(dotMin > 0.03, `${def.id}: overdrive petal inverted (${dotMin.toFixed(3)})`);
+      if (plan.style !== 'rift') ok(dotMin > 0.03, `${def.id}: overdrive petal inverted (${dotMin.toFixed(3)})`); // (its two halves meet at a jagged line, not at the axis: „Düsen:“ in unitPods.ts)
     }
   }
   eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
-  eq(styles.size, 12, 'all 12 nozzle styles used');
+  eq(styles.size, 20, 'three irises, the flat slot and all 16 forms used');
   eq(finishes.size, 6, 'all 6 nozzle finishes used');
   eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });

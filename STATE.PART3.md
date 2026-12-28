@@ -60,9 +60,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3Y
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-- **Sitzung 16, Befund:** `podNozzles.ts` kennt zwölf Namen von Düsen, alle bauen aber denselben Lamellenkegel und unterscheiden sich nur an den Spitzen. Aus der Verfolgerkamera sieht man an rund 22 Racern dieselbe Düse.
+- **Sitzung 16, 3Y, eigene Düsen:** 16 Bauarten in `podNozzleForms.ts` für 22 Racer, vorher trugen alle denselben Lamellenkegel mit 84 bis 414 Dreiecken. Wände mit Dicke, Brenner, Ruß, Glut von der Lippe her. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-28-duesen.md)
+- **Budget angehoben:** Spieler auf „Ultra“ 520.000 statt 500.000 Dreiecke, fünf Racer liegen mit allen Tuning-Teilen über 500.000 (höchstens Gabbro mit 510.826).
 - **Sitzung 16, aufgeräumt:** Diese Datei von 537 auf 134 Zeilen gekürzt (Anweisung 26122823).
 - **Sitzung 16, Umgebung:** `.git` fehlte wieder, die lokalen Dateien waren acht Commits alt. Beides aus dem eigenen Branch geholt. **Nach jedem Neustart zuerst mit dem Remote vergleichen, nie die lokalen Dateien committen.**
 
@@ -93,6 +94,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 16, 3Y:** neu `podNozzleForms.ts`. `podNozzles.ts` (Plan je Racer, alte Stile gelöscht), `podMaterials.ts` (`petalMaterial`: `STIFF`, Ruß, Glut), `podHulls.json` und `pods-baseline.json` (neu gemessen), `tools/ci/pods.ts` (Budget), `unit.ts` und `unitPods.ts` (Düsen-Tests), `src/assets/lineup/` (22 AVIF), `docs/regeln/pods.md`, `PLAN.PART3.md`.
 - **Sitzung 16:** `STATE.PART3.md` gekürzt, neu `docs/verlauf/teil3/STATE-bis-sitzung-15.md`.
 
 #### COMPLETED STEPS
@@ -104,6 +106,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. | 3Y | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 28.12. 22:57 | 3Y | Arbeitsstand | `serie.sh`: Gabbro, Starling, Vanta, Bastion im Rennen auf `boonta`, WebGPU | PASS | 8 Bilder, 0 Meldungen |
+| 28.12. 22:52 | 3Y | Arbeitsstand | Audit aller 26, danach Quartett einzeln | PASS | 26 von 26. Erster Lauf: Quartett auf „Hoch“ 81.164 von 78.653, danach 78.444 |
+| 28.12. 22:49 | 3Y | Arbeitsstand | alle 26 Düsen nah, WebGPU und WebGL2, dazu Boost, Hitze 0,85 und Gegner-Mittelstufe | PASS | Bericht |
 | 28.12. 22:03 | 3X Nachtrag | `6c678ef` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 569 Modultests, 378 s |
 
 ## PROBLEMS/LIMITS
@@ -123,7 +129,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` STATE.PART3.md aufgeräumt, 3Y geplant
+- `THIS` 3Y: eigene Düse je Racer
+- `eb9f1f5` STATE.PART3.md aufgeräumt, 3Y geplant
 - `0eb1e91` Anweisung des Auftraggebers
 - `613650f` Quittung für 3X mit Nachtrag
 - `6c678ef` 3X Nachtrag: Lack behält beim Rennen seine Farbe

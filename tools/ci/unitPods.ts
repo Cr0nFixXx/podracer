@@ -17,6 +17,8 @@ import { markPatches, markSkin, placeMarks } from '../../src/game/podMarks';
 import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
 import { SHROUDS } from '../../src/game/podCellShop';
+import { POD_NOZZLES } from '../../src/game/podNozzles';
+import { STIFF } from '../../src/game/podNozzleForms';
 import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -711,6 +713,34 @@ export function podTests({ test, ok, eq }: Bench) {
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');
     eq(podGeometryOf(sanitizeGfx({ preset: 'extreme' }, d)), 4); eq(sanitizeGfx({ preset: 'custom', geometry: 3 }, d).podGeometry, 3); eq(sanitizeGfx({ preset: 'custom', podGeometry: 9 }, d).podGeometry, 4);
+  });
+  // 3Y: what a driver sees of the others is their exhaust. Until 2026-12-28 all 26 wore one cone of petals with other tips.
+  test('Düsen: no two racers wear the same one, seen from behind and from the side, and none is a paper cone', () => {
+    const used = new Map<string, number>(); for (const p of Object.values(POD_NOZZLES)) used.set(p.style, (used.get(p.style) ?? 0) + 1); for (const [k, n] of used) ok(n <= 3, `${k} is worn by ${n} racers`);
+    // the area of every nozzle, sorted by its distance from the axis (8 steps) and its place along it (6 steps), 12 sectors for the outline: how far do two of them agree?
+    const prints = PODS.map(p => {
+      const spec = podLayout(p).engines[0].spec, e = engineGeo(spec, 40), n = e.hard.nozzle, P = e.petals.attributes.position, N = e.petals.attributes.normal, r0 = n.slot ? n.slot[0] : n.r0, cells = new Float64Array(8 * 6 * 3); let sum = 0;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3();
+      for (let i = 0; i < P.count; i += 3) {
+        a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2); m.copy(a).add(b).add(c).divideScalar(3); const A = b.sub(a).cross(c.sub(a)).length() / 2; if (!A) continue;
+        const u = Math.min(7, Math.floor(Math.hypot(m.x, m.y) / r0 * 5)), v = Math.max(0, Math.min(5, Math.floor((n.z - m.z) / r0 * 3))), w = Math.floor((Math.atan2(m.y, m.x) / Math.PI + 1) * 6) % 3; cells[(u * 6 + v) * 3 + w] += A; sum += A;
+      }
+      for (let i = 0; i < N.count; i++) { const l = Math.hypot(N.getX(i), N.getY(i), N.getZ(i)); ok(l > 0.9 && l < 1.1, `${p.id}: normal of length ${l.toFixed(2)}`); }
+      return { id: p.id, plan: POD_NOZZLES[p.id], tris: P.count / 3, cells: cells.map(x => x / sum) };
+    });
+    let closest = 9, pair = '';
+    for (let i = 0; i < prints.length; i++) for (let j = 0; j < i; j++) { const A = prints[i], B = prints[j]; if ('petals' in A.plan && 'petals' in B.plan) continue; const d = A.cells.reduce((s, x, k) => s + Math.abs(x - B.cells[k]), 0); if (d < closest) { closest = d; pair = `${A.id} and ${B.id}`; } }
+    // measured the same way, the old petal cones had 47 of 325 pairs below 0.4 (closest: Kestrel and Boreas, 0.10), the median was 0.75 and is 1.19 now
+    ok(closest > 0.4, `${pair} look alike (${closest.toFixed(2)} of 2)`);
+    for (const p of prints) if (!('petals' in p.plan)) ok(p.tris > 1200, `${p.id}: only ${p.tris} triangles`);
+  });
+  test('Düsen: stiff parts are marked for the shader, simpler from afar, and the halves of the Vanta never run into each other', () => {
+    for (const p of PODS) {
+      const plan = POD_NOZZLES[p.id], spec = podLayout(p).engines[0].spec, count = [14, 28, 40, 60].map(seg => { const e = engineGeo(spec, seg); const M = e.petals.attributes.aPetMeta; for (let i = 0; i < M.count; i += 7) ok(('petals' in plan) === M.getZ(i) < STIFF, `${p.id}: finish ${M.getZ(i)}`); return e.petals.attributes.position.count / 3; });
+      if (!('petals' in plan)) { ok(count[0] < count[1] && count[1] < count[2] && count[2] <= count[3], `${p.id}: ${count.join(' → ')} triangles`); ok(count[0] < 1500, `${p.id}: ${count[0]} triangles in the middle stage`); }
+    }
+    const v = PODS.find(p => p.id === 'vanta')!, e = engineGeo(podLayout(v).engines[0].spec, 40), P = e.petals.attributes.position, A = e.petals.attributes.aPet, half = (side: number, open: number) => { const rows = new Map<number, number>(); for (let i = 0; i < P.count; i++) if (Math.sign(A.getX(i)) === side && A.getZ(i) > 0) { const y = Math.round(P.getY(i) * 160), x = P.getX(i) + A.getX(i) * A.getZ(i) * open, was = rows.get(y); rows.set(y, was === undefined ? x : side > 0 ? Math.min(was, x) : Math.max(was, x)); } return rows; };
+    const right = half(1, -0.86), left = half(-1, -0.86); let gap = 9; for (const [y, x] of right) if (left.has(y)) gap = Math.min(gap, x - left.get(y)!); ok(gap > 0.01 && gap < 0.3, `gap ${gap.toFixed(3)} m at full boost`);
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

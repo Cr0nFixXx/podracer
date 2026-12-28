@@ -722,7 +722,7 @@ export function cableFlexMaterial() {
 
 /**
  * Shared convergent-nozzle petal material across player, rivals and hangar (1 pipeline for all pods).
- * `aPet`: (outX, outY, swing). `aPetMeta`: (tipFrac, kind, finish 0..5, uAcross 0..1).
+ * `aPet`: (outX, outY, swing). `aPetMeta`: (tipFrac, kind, finish 0..5, plus 8 on stiff parts, uAcross 0..1).
  * `userData.open`: +0.82 relaxed open bell -> -0.72.. -0.84 tightly cinched boost cone.
  * `userData.heat`: 0..1.18 incandescent glow (stronger on the inside ceramic liner, restrained on outside tips).
  * `userData.gimbal`: vec2 thrust-vectoring tip deflection (x/y) during steering.
@@ -741,7 +741,7 @@ export function petalMaterial() {
 
   const tip = clamp(M.x, 0.0, 1.0);
   const kind = M.y;
-  const fin = M.z;
+  const stiff = M.z.greaterThan(7.5), fin = select(stiff, M.z.sub(8.0), M.z); // (`STIFF` in podNozzleForms.ts)
   const u = M.w;
 
   m.positionNode = TSL.Fn(() => {
@@ -750,7 +750,8 @@ export function petalMaterial() {
     const radial = vec2(A.x, A.y).mul(A.z).mul(open);
     const vector = gimbal.mul(A.z).mul(0.76);
     // Exact 2D rotation of the vertex normal in the petal's (radial, Z) plane as the iris opens/cinches.
-    const ang = open.mul(0.44).mul(smoothstep(0.0, 0.12, tip));
+    // Petals swing about 0.44 rad. Bells, shells and paddles of podNozzleForms.ts move far less: their tilt follows the way they really go.
+    const ang = select(stiff, open.mul(A.z).div(tip.max(0.1)).mul(1.1), open.mul(0.44).mul(smoothstep(0.0, 0.12, tip)));
     const ca = cos(ang), sa = sin(ang);
     const n = TSL.normalLocal;
     const nr = n.x.mul(A.x).add(n.y.mul(A.y));
@@ -789,12 +790,18 @@ export function petalMaterial() {
   // Crisp machined dark seam framing + bright dorsal center-spine highlight across each petal width.
   const edgeSeam = smoothstep(0.0, 0.14, u).mul(ssInv(1.0, 0.86, u));
   const spineGlint = pow(oneMinus(abs(u.mul(2.0).sub(1.0))), 5.0).mul(0.14);
-  const outerCol = outerBase.mul(mix(0.46, 1.0, edgeSeam)).add(spineGlint);
+  // Stiff parts are turned and burnt metal: fine rings from the lathe, soot that runs aft in streaks, lips scorched brown instead of white chrome.
+  const S = select(stiff, float(1), float(0)), at = TSL.positionGeometry;
+  const streak = TSL.mx_noise_float(vec3(at.x.mul(6.5), at.y.mul(6.5), at.z.mul(1.5)));
+  const soot = smoothstep(0.1, 0.9, streak.mul(0.6).add(tip.mul(0.72)).sub(0.04)).mul(S);
+  const rings = TSL.mx_noise_float(vec3(at.x.mul(2.0), at.y.mul(2.0), at.z.mul(64.0))).mul(S);
+  const burnt = smoothstep(0.55, 1.0, tip).mul(S).mul(0.86);
+  const outerCol = outerBase.mul(mix(0.46, 1.0, edgeSeam)).add(spineGlint).mul(oneMinus(soot.mul(0.62))).mul(rings.mul(0.09).add(1.0));
 
   // Dark ceramic inner seal petals (kind 1), side shields (kind 2), chrome links (kind 3), copper collars (kind 4).
   const isSeal = kind.greaterThan(0.5), isDark = kind.greaterThan(1.5), isLink = kind.greaterThan(2.5), isCollar = kind.greaterThan(3.5);
   m.colorNode = select(isCollar, vec3(0.78, 0.48, 0.24),
-    select(isLink, vec3(0.90, 0.92, 0.96),
+    select(isLink, mix(vec3(0.90, 0.92, 0.96), vec3(0.30, 0.25, 0.235), burnt),
       select(isDark, vec3(0.10, 0.11, 0.13),
         select(isSeal, vec3(0.08, 0.09, 0.11), outerCol))));
 
@@ -803,17 +810,20 @@ export function petalMaterial() {
     select(isCollar, float(0.95),
       select(isSeal.or(isDark), float(0.45),
         select(isStealth, float(0.38), float(0.92)))));
-  m.roughnessNode = clamp(select(isLink, float(0.12),
+  m.roughnessNode = clamp(select(isLink, float(0.12).add(burnt.mul(0.3)),
     select(isCollar, float(0.24),
       select(isSeal.or(isDark), float(0.72),
-        select(isStealth, float(0.64), float(0.26))))).add(pow(tip, 2.4).mul(0.36)), 0.10, 0.92);
+        select(isStealth, float(0.64), float(0.26))))).add(pow(tip, 2.4).mul(0.36)).add(soot.mul(0.2)).add(rings.mul(0.07)), 0.10, 0.92);
 
   // Incandescent afterburner glow: restrained ember edge on outside, vivid furnace glow on inside (hardware frontFacing)!
   const isInside = frontFacing.not();
   const h = clamp(heat, 0.0, 1.2);
   const ember = mix(vec3(0.95, 0.26, 0.03), vec3(1.52, 0.78, 0.24), clamp(h.sub(0.35).mul(1.6), 0.0, 1.0));
-  const innerFurnace = mix(ember, glowCol.mul(1.32), 0.48).mul(float(0.22).add(h.mul(1.18))).mul(oneMinus(tip.mul(0.45)));
-  const outerRim = ember.mul(h).mul(pow(tip, 1.55)).mul(0.78);
+  // deep in a bell it burns, towards the lip the ceramic shows: without this fall-off a pipe looks painted from the inside
+  const deep = select(stiff, pow(oneMinus(tip), 1.7).mul(0.95).add(0.05), oneMinus(tip.mul(0.45)));
+  const innerFurnace = mix(ember, glowCol.mul(1.32), 0.48).mul(float(0.22).add(h.mul(1.18))).mul(deep);
+  // Petals glow over their whole back. Thick walls keep their colour and only redden from the lip forward, otherwise black ceramic turns to cream under boost.
+  const outerRim = select(stiff, mix(vec3(0.72, 0.09, 0.012), vec3(1.05, 0.30, 0.05), clamp(h, 0.0, 1.0)).mul(h.mul(h)).mul(pow(tip, 3.0)).mul(0.42), ember.mul(h).mul(pow(tip, 1.55)).mul(0.78));
   const nonPetal = isLink.or(isDark);
   m.emissiveNode = select(nonPetal, vec3(0.0), select(isCollar, glowCol.mul(h.mul(0.35)), select(isInside, innerFurnace, outerRim)));
 

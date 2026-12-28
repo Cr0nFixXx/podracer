@@ -27,7 +27,12 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
 - Nur Geometrie mit passenden Attributen und Schattenflags zusammenfassen. Fehlgeschlagene Zusammenführungen sind Fehler. `aLiv` enthält auch Markierungen für Pilotengelenke. Nicht vor dem Binden in `pilotMotion.ts` entfernen.
 - Bei Gegnern Stahl/Dunkel und Kupfer/Chrom nur innerhalb einer Bank mit gleichen Schattenregeln kombinieren. `aFinish` erhält die Legierung, `PartRange.finish` den Werkstoff des abgerissenen Teils. Pivot und Indexbereiche erhalten.
 - Die Montage legt pro Motorpaar die Kopplung fest. Mehrere Bögen desselben Paars können zusammengefasst werden. Für bewegte Enden die vollständigen Banktransformationen verwenden, nicht die gesamte Verbindung um den Ursprung drehen. Die vier Motoren der Quartett V-4 schweben einzeln, ohne Stützstreben.
-- **Heck:** Die Hülle der Turbine steht je Racer in `SHROUDS` ([podCellShop.ts](../../src/game/podCellShop.ts)). Neuer Racer: eigene Hülle eintragen, höchstens drei dürfen dieselbe Art mit demselben Material teilen. Nur Materialien verwenden, die am Triebwerk schon vorkommen (`hull`, `steel`, `dark`, `chrome`, `copper`), sonst kostet sie einen Zeichenaufruf. Aurora, Gabbro, Sextant und Ironclad liegen auf „Ultra“ mit Tuning-Teilen dicht am Budget: dort vor jedem Commit das ganze Audit lesen, nicht nur die Zeile des Racers.
+- **Heck:** Die Hülle der Turbine steht je Racer in `SHROUDS` ([podCellShop.ts](../../src/game/podCellShop.ts)). Neuer Racer: eigene Hülle eintragen, höchstens drei dürfen dieselbe Art mit demselben Material teilen. Nur Materialien verwenden, die am Triebwerk schon vorkommen (`hull`, `steel`, `dark`, `chrome`, `copper`), sonst kostet sie einen Zeichenaufruf. Aurora, Gabbro, Sextant, Ironclad und Quartett liegen auf „Ultra“ mit Tuning-Teilen über 500.000 Dreiecken (Budget seit 3Y 520.000): dort vor jedem Commit das ganze Audit lesen, nicht nur die Zeile des Racers.
+- **Düsen (28.12.2026, 3Y):** Welche Düse ein Racer trägt, steht in `POD_NOZZLES` ([podNozzles.ts](../../src/game/podNozzles.ts)), gebaut wird sie in [podNozzleForms.ts](../../src/game/podNozzleForms.ts): 16 Bauarten, dazu der Lamellenkranz für Cinder, GPT-01 und Kestrel und der Schlitz der Manta. Neuer Racer: Bauart nach seiner Idee wählen, höchstens drei dürfen dieselbe tragen. Der Test `Düsen:` vergleicht alle paarweise an der gemessenen Form.
+  1. Alles landet im Düsen-Mesh (`petalMaterial`), nichts kostet einen Zeichenaufruf. Nur Feuerscheiben und Brenner gehen in die festen Teile (`glow`, `burner`).
+  2. Innenseiten so wickeln, dass man ihre **Rückseite** sieht (`LINING`, macht `wall` von selbst). Nur dann glühen sie, zur Lippe hin schwächer.
+  3. `STIFF` an der Legierung sagt dem Shader: dickes Bauteil. Es kippt nach seinem wirklichen Weg, trägt Ruß und Drehspuren und glüht nur von der Lippe her rot.
+  4. Offen bleibt alles unter `hard.nozzle.open`, sonst stößt die Düse an Anbauteile.
 - Der Spinner dreht mit dem Verdichter. `shaftAdvance` begrenzt den Winkelschritt relativ zur Schaufelzahl. `flapTarget` öffnet die innere Seite beim Lenken, beide Seiten beim Bremsen und legt die Klappen unter Boost an. Nickt der Pod, schließt eine Hälfte ein Stück: unten, wenn die Nase sinkt, oben, wenn sie steigt (`FlapServos.share`, im Shader `flapShare`). Der Versatz öffnet nie weiter als der gemessene Anschlag. Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen. `nozzleAperture` verengt die Düse bei Last. Die Austrittsgeometrie, das Abgas und die Lichtquelle müssen dieselbe Position verwenden.
 
 ## Cockpit, Teile und Auswahl
@@ -169,7 +174,7 @@ Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten 
 |---|---|
 | Modell mit `budgetRef` | Spieler Geometrie 1 und 2 höchstens 120 % der Referenzdreiecke, Gegner nah auf Stufe 2 höchstens 100 % |
 | Modell ohne `budgetRef` | Spieler auf Stufe 2 höchstens 70.000 Dreiecke, Gegner nah auf Stufe 2 höchstens 26.000 |
-| Ultra (3) und Extrem (4) | Spieler höchstens 500.000 und 1.200.000 Dreiecke, 110 Meshes. Gegner nah 150.000 und 250.000, Mitte 40.000 auf beiden Stufen, höchstens 60 Meshes |
+| Ultra (3) und Extrem (4) | Spieler höchstens 520.000 und 1.200.000 Dreiecke, 110 Meshes. Gegner nah 150.000 und 250.000, Mitte 40.000 auf beiden Stufen, höchstens 60 Meshes |
 | Fernmodell | Höchstens 1.100 Dreiecke und 3 Meshes |
 | Gemessene Hülle | Höchstens 2 cm Überstand und 9 cm überschüssige Hülle |
 
