@@ -2251,8 +2251,9 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     eq(surfaceArea(pos, [0, 1, 2]), 0.5, 'the area with an index');
     eq(meanColor([0, 0, 0, 1, 0, 0, 2, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1], null), null, 'a triangle without area has no mean');
     // ---- 2. the gain: to / from per channel, within GAIN, 1 for a black channel; applied in place and capped at 1
-    const g = colorGain({ r: 0.2, g: 0.2, b: 0.2 }, { r: 0.1, g: 0.6, b: 0.2 });
-    eq([g.r, g.g, g.b], [GAIN.min, GAIN.max, 1], 'gain: clamped below, clamped above, exact for equal means');
+    const g = colorGain({ r: 0.4, g: 0.2, b: 0.2 }, { r: 0.1, g: 0.6, b: 0.2 });
+    eq([g.r, g.g, g.b], [GAIN.min, GAIN.max, 1], 'gain: 0.25 clamped up to the lower bound, 3 clamped down to the upper bound, exact for equal means');
+    ok(Math.abs(colorGain({ r: 0.2, g: 0.2, b: 0.2 }, { r: 0.3, g: 0.2, b: 0.2 }).r - 1.5) < 1e-9, 'inside the band the gain is to / from (1.5)');
     eq(colorGain({ r: 0, g: 0.5, b: 0.5 }, { r: 0.4, g: 0.5, b: 0.5 }).r, 1, 'a channel that is black has nothing to scale');
     const c = [0.6, 0.2, 0];
     applyGain(c, { r: 2, g: 2, b: 2 });
