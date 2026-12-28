@@ -26,6 +26,8 @@ const styleOf = (r: Read) => (r.style === 'heat' ? 1 : r.style === 'state' ? 2 :
 const wide = (n: number, dec: number, h: number) => ((n + dec) * 5.35 + (dec ? 1.35 : 0)) * h / 6;
 
 interface DialOpts { paper?: 0 | 1 | 2 | 3; key?: MatKey; alloy?: number; ticks?: number; turn?: number; nums?: string[]; unit?: string; deep?: number; needle?: keyof typeof NEEDLE; tone?: Tone; second?: Channel; drum?: [Channel, number, number?]; side?: -1 | 0 | 1; spin?: boolean; bolts?: number; rim?: number; lip?: number }
+/** `num`: channel, places before and after the point; `h`: height of the figure; `bar`: a short bar below the unit, `state` colours it by condition */
+interface RoundOpts { num: [Channel, number, number?]; h: number; unit: string; ticks?: number; turn?: number; bar?: Channel; state?: boolean; deep?: number; key?: MatKey; alloy?: number; rim?: number; lip?: number; bolts?: number; side?: -1 | 0 | 1 }
 interface CrtOpts { deep?: number; key?: MatKey; back?: MatKey; hood?: MatKey; hoodLen?: number; frame?: number; side?: -1 | 0 | 1; glass?: number; liv?: P3 }
 
 /** A sheet bent along `pts` (x right, y up), reaching from z0 to z1 (towards the pilot), `t` thick. */
@@ -89,6 +91,12 @@ class Desk {
     if (o.drum) S.drum(o.drum[0], wide(o.drum[1], 0, 0.02) / 2 * 0.76, -r * 0.74, 0.021, o.drum[1], o.drum[2] ?? 0, { w: ink === 3 ? 1 : 0 });
     if (o.second) S.needle(o.second, 0, 0, r * 0.9, turn, 'hair', { tone: 'accent', lift: 0.005 });
     if (o.spin) { this.box('hazard', r * 0.09, r * 0.34, 0.006, this.on(m, 0, r * 0.86, 0.004), 0.002); } else S.needle(ch, 0, 0, r * 0.95, turn, o.needle ?? 'taper', { tone: o.tone ?? 'red', lift: Math.min(0.012, deep * 0.4) });
+  }
+  /** Round display in a can: a ring of segments fills with `ch`, the figure stands in its middle, unit and a short bar below it. No card, no needle, no drum. */
+  display(at: M, x: number, y: number, r: number, ch: Channel, o: RoundOpts) {
+    const S = this.well(this.on(at, x, y), r, { deep: 0.022, ...o }); if (!S) return; const [num, n, dec = 0] = o.num, { h } = o, uh = Math.max(0.0134, r * 0.15), foot = -h * 0.36, line = foot - uh * 1.42;
+    S.arc(ch, 0, 0, r * 0.95, o.turn ?? 4.5, o.ticks ?? 24).digits(num, wide(n, dec, h) / 2 - (n > 3 ? wide(1, 0, h) * 0.36 : 0), foot, h, n, dec).text(o.unit, 0, line, uh, { at: 0.5, tone: 'quiet' }); // (three of four places are lit most of the time: they stand in the middle)
+    if (o.bar) S.bar(o.bar, -r * 0.33, line - r * 0.155, r * 0.33, line - r * 0.07, 9, o.state ? 'state' : 'plain');
   }
   /** Screen at the bottom of a frame: four beams, lit inner walls, a hood if wanted. Returns the plane of the glass. */
   crt(m: M, w: number, h: number, o: CrtOpts = {}) {
@@ -172,13 +180,16 @@ const aurora: Console = { u: 0.94, main: [1, 0.84, 0.6], make: d => {
   for (const s of SIDES) d.pipe('copper', c, [[s * 0.42, -0.02, -0.03], [s * 0.5, -0.03, 0.01], [s * 0.56, -0.12, 0.03], [s * 0.57, -0.26, 0.04]], 0.011, 3);
 } };
 
-/** Gabbro TB-4: welded armour plate, an X brace, coarse dials whose cards turn under a fixed mark. */
+/** Gabbro TB-4: heavy iron rings like bore casings, in each a round display; the sample for desks without pointers, cards and drums (2026-12-28). */
 const brute: Console = { u: 1.02, up: 0.05, main: [1, 0.68, 0.3], make: d => {
-  const c = d.at(0, -0.36, 0.68), iron = { alloy: ALLOY.iron, key: 'steel' as MatKey, spin: true, bolts: 8, rim: 0.02, lip: 0.016, deep: 0.034 };
+  const c = d.at(0, -0.36, 0.68), iron = { alloy: ALLOY.iron, key: 'steel' as MatKey, bolts: 8, rim: 0.02, lip: 0.016, deep: 0.024 };
   d.alloy(ALLOY.iron, () => { d.box('steel', 0.62, 0.24, 0.05, d.on(c, 0, 0, -0.065), 0.016); for (const s of SIDES) { d.box('steel', 0.3, 0.29, 0.045, d.on(c, s * 0.38, -0.01, -0.078, 0, -s * 0.2, s * 0.05), 0.016); } });
-  d.box('hazard', 0.6, 0.026, 0.034, d.on(c, 0, 0.136, -0.045), 0.006); d.dial(c, 0, 0.004, 0.105, 'speed', { ...iron, ticks: 10 });
-  for (const s of SIDES) { d.dial(c, s * 0.375, 0.012, 0.084, `rpm${bank(s)}`, { ...iron, ticks: 8, side: s }); d.dial(c, s * 0.225, -0.062, 0.05, s < 0 ? 'heat' : 'boost', { ...iron, rim: 0.014, bolts: 6, ticks: 5 }); d.tag(d.on(c, s * 0.225, 0.006, -0.012), s < 0 ? 'HITZE' : 'LADER', 0, 0); d.counter(d.on(c, s * 0.375, -0.114, 0.004), 0.024, `turns${bank(s)}`, 3, 2, { key: 'dark', side: s }); }
-  d.counter(d.on(c, 0, -0.122, 0.012), 0.034, 'kmh', 4, 0, { key: 'dark' }); d.strip(d.at(0, -0.572, 0.64), 0.76, [hp(-1), flap(-1), HEAT, BOOST, LINK, HIGH, flap(1), hp(1)], 'num', { key: 'dark', frame: 0.016 });
+  d.box('hazard', 0.6, 0.026, 0.034, d.on(c, 0, 0.136, -0.045), 0.006); d.display(c, 0, -0.006, 0.112, 'speed', { ...iron, num: ['kmh', 4], h: 0.038, unit: 'KM/H', ticks: 32, bar: 'boost' });
+  for (const s of SIDES) {
+    d.display(c, s * 0.385, -0.006, 0.096, `rpm${bank(s)}`, { ...iron, num: [`turns${bank(s)}`, 5], h: 0.0265, unit: 'WELLE', ticks: 26, side: s, bar: `hp${bank(s)}`, state: true });
+    d.display(c, s * 0.222, -0.07, 0.058, s < 0 ? 'heat' : 'boost', { ...iron, rim: 0.014, bolts: 6, num: s < 0 ? ['celsius', 4] : ['bar', 1, 1], h: 0.0205, unit: s < 0 ? '°C' : 'BAR', ticks: 16 }); d.tag(d.on(c, s * 0.222, 0.012, -0.012), s < 0 ? 'HITZE' : 'LADER', 0, 0);
+  }
+  d.strip(d.at(0, -0.572, 0.64), 0.76, [hp(-1), flap(-1), HEAT, BOOST, LINK, HIGH, flap(1), hp(1)], 'num', { key: 'dark', frame: 0.016 });
   d.warn(d.on(c, 0, 0.178, -0.05), 0.42, 'tiles', 'dark'); d.lamps(d.on(c, 0, 0, 0), [[0.15, 0.098], [0, 0.122], [-0.15, 0.098]], 0.009); d.flanks('breakers', 'dark');
 } };
 

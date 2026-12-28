@@ -39,6 +39,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
    - [x] *3V: Merge mit Teil 2 (`0c55ae7`)*
+   - [ ] *3W: Cockpits ohne analoge Anzeigen (Musterstück Gabbro gebaut, 25 Racer offen)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -84,9 +85,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3O
+**Step:** 3W
 
-**Status:** `VERIFIED` (`937509d`). Offen ist nur das Urteil des Auftraggebers, daran hängt 3C.
+**Status:** `PENDING_CHECKS`. 3O ist geprüft (`937509d`), 3C wartet auf das Urteil des Auftraggebers.
+
+- **Sitzung 14, 3W, Musterstück Gabbro:** neue Funktion `display` in `podConsoles.ts`: Segmentring, Zahl in der Mitte, Einheit und Balken darunter, in den bisherigen Eisenringen. Karten, Zeiger und Rollzählwerke entfallen dort. [Vorher und nachher](docs/verlauf/teil3/2026-12-28-abnahme.md).
 
 - **Sitzung 14, Aufräumen:** `podRings`, `podGills`, `podFans`, `podSlats` gelöscht, dazu `refit`, `coilRing`, `POD_FLAPS` und alle Triebwerke der alten Bauweise (rund 255.000 Zeichen, 3600 Zeilen). `OWN_EXTENTS` bleibt, daran hängt die Kollisionsform. Nachweis: Prüfsummen aller Geometrien, Kollisionsformen und Hüllen der 26 Racer vorher und nachher gleich. **Dabei gefunden:** Drei Tests zum Segmentring liefen seit den Zellen über eine leere Liste. Ersatz ist ein Test, der jede Klappe aller 26 aufschwingt (Gegenprobe mit doppeltem Winkel ist rot).
 - **Sitzung 14, 3O Punkt 3, Crash-Probe:** neu `crash()` in `tools/harness/pods.ts` (sechs Bilder je Absturz, Messwerte), Skript `/root/bin/crashprobe.sh`. **Dabei gefunden und behoben:** Auf breiten Straßen krochen Trümmer bis zu 9 s mit 2 bis 3 m/s seitwärts und blieben dann schlagartig stehen, weil sie bis neben die Fahrbahn sollten (Startgerade der Arena: 84 m breit). Jetzt müssen sie nur die Ideallinie frei machen (`LINE`, `lanePull` in `crash.ts`). 78 von 78 Abstürzen in Ordnung, vorher 19.
@@ -156,7 +159,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten, Bericht: [Abnahme](docs/verlauf/teil3/2026-12-28-abnahme.md).
-2. **Anzeigen in den Cockpits** (Wunsch vom 27.12., nach den übrigen Schritten fällig): keine analogen mehr. Bestand: 14 Zifferblätter, 3 Trommeln, 2 Zeiger, alle aus `dial`, `drum` und `needle` in `podConsoles.ts` und `gauges.ts`. Zuerst ein Musterstück (Gabbro), vom Auftraggeber ansehen lassen, dann die übrigen.
+2. **3W, Anzeigen in den Cockpits** (Wunsch vom 27.12.: keine analogen): Der Auftraggeber sieht sich das Musterstück Gabbro an. Danach die übrigen Aufrufe von `dial`, `counter` und `needle` in `podConsoles.ts` durch `display` ersetzen, zuletzt `card`, `needle` und `drum` samt Shaderzweig löschen. Der Test „together they use every kind of display“ ist dann anzupassen.
 3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
 
 #### Neue Anweisungen vom User
@@ -249,6 +252,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| offen | 3W | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 06:47 | 3W | Arbeitsstand | Blick vom Sitz (WebGPU), acht Tests `Instrumente:`, `miss.sh brute` | PASS | alle Werte lesbar, nur die Zeile des Gabbro neu gemessen |
 | 28.12. 06:43 | 3O Punkt 2 | `937509d` | `zehn.sh`, zehn Gegner, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 19,3 (`boonta`) und 20,0 (`reef`) Bilder/s, WebGL2 13,7 auf `boonta`. Gleiches Rennen wie `b6f11de` (17,3, 18,6, 13,0) |
 | 28.12. 06:36 | 3O Aufräumen | `937509d` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests |
 | 28.12. 06:32 | 3O Aufräumen | Arbeitsstand | Prüfsummen von 208 Modellen vorher und nachher, `Klappen:`, `Zellen:`, `servos`, `refit` | PASS | bitgenau gleich, 14 Tests grün |
@@ -419,7 +424,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3O
+- `THIS` 3W: Musterstück Gabbro mit runden Digitalanzeigen
+- `2bcf6c7` Quittung für 3O
 - `937509d` 3O: alte Bauweisen gelöscht, Klappentest für alle 26, Regeln, Bericht
 - `2de85cf` 3N abgeschlossen. 3O: Crash-Probe, Trümmer kriechen nicht mehr über breite Straßen
 - `1295240` 3V: Merge von Teil 2 (`0c55ae7`)
