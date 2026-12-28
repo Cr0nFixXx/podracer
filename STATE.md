@@ -170,6 +170,10 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 *Neuer Nachtrag (26122822):* Nutze immer High-Poly Renderings/Assets. Du brauchst keine dateigröße zu optimieren bzw dreiecksanzahl zu reduzieren. Performance Optimierungen sind erst in Part 4 vorgesehen.
 
+Auf allen Tatoonine Strecken sind noch berge an den streckenseiten die nicht komplett auf dem boden stehen.
+Bei "Boonta-Kessel" gibt es einen grafikfehler nach dem offenen plataue. (Textur/Geometrie quer über die strecke)
+Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in die szenerie integriert werden. 
+
 ---
 
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
