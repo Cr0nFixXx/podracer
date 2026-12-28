@@ -347,6 +347,48 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(!/from\s+['"]three/.test(pw) && !/\bimport\b/.test(strip(pw)), 'podWear.ts imports nothing');
   });
 
+  test('pods: 3B-3b the hero has its own alloys with dust and soot, the shared alloys of all pods have none, a rival keeps the shared set', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    ok(/export function sharedPodMaterials\(texSize: number, perPod = false\): MaterialSet \{/.test(mat), 'sharedPodMaterials takes perPod, off by default');
+    ok(/const hit = perPod \? undefined : sharedCache\.get\(texSize\); if \(hit\) return hit;/.test(mat), 'a per-pod set never comes out of the cache');
+    ok(/const wearU = perPod \? \{ uDust: uniform\(0\), uSoot: uniform\(0\), uDustCol: uniform\(new THREE\.Color\('#8a7d68'\)\) \} : undefined;/.test(mat), 'only a per-pod set has the uniforms, both start at 0');
+    ok(/export const ALLOY_KEYS = \['chrome', 'steel', 'dark', 'copper', 'castAlloy', 'trimAlloy'\] as const;/.test(mat), 'the six alloy keys');
+    const a = mat.indexOf('const alloy = ('), c = mat.indexOf('if (perPod) {', a), b = mat.indexOf('const braid = braidNormal()');
+    ok(a > 0 && c > a && b > c, 'alloy and the per-pod branch are found');
+    const alloy = mat.slice(a, c), branch = mat.slice(c, b);
+    // every term that reads wearU stands in ONE guarded block, nothing of it outside: that is what keeps the shared alloys (and the rivals) as they were
+    const g = alloy.indexOf('if (wearU) {');
+    ok(g > 0, 'the guarded block exists');
+    let depth = 0, end = -1;
+    for (let i = alloy.indexOf('{', g); i < alloy.length; i++) { if (alloy[i] === '{') depth++; else if (alloy[i] === '}' && --depth === 0) { end = i; break; } }
+    ok(end > g, 'the guarded block is closed');
+    const block = alloy.slice(g, end + 1), rest = alloy.slice(0, g) + alloy.slice(end + 1);
+    ok(!/wearU|uDust|uSoot|uDustCol|dustK|sootK/.test(rest), 'no dust or soot term outside the guard, the shared alloys have none');
+    ok(/const wipe = oneMinus\(eW\.mul\(0\.8\)\);/.test(block), 'a worn edge wipes the film');
+    ok(/const dustK = clamp\(wearU\.uDust\.mul\(oneMinus\(f\.a\)\.mul\(0\.45\)\.add\(0\.4\)\.add\(fCav\.mul\(0\.35\)\)\), 0\.0, 0\.92\)\.mul\(wipe\);/.test(block), 'dust: uDust, oxidation cloud and forge cavity, clamped, wiped');
+    ok(/const sootK = clamp\(wearU\.uSoot\.mul\(fCav\.mul\(0\.85\)\.add\(0\.3\)\), 0\.0, 0\.9\)\.mul\(wipe\);/.test(block), 'soot: uSoot, thickest in the cavity, clamped, wiped');
+    ok(/const dusty = mix\(col, wearU\.uDustCol\.mul\(dot\(col, vec3\(0\.3, 0\.55, 0\.15\)\)\.mul\(0\.5\)\.add\(0\.62\)\), dustK\.mul\(0\.72\)\);/.test(block) && /mat\.colorNode = mix\(dusty, vec3\(0\.017, 0\.015, 0\.014\), sootK\.mul\(0\.9\)\);/.test(block), 'colour: the dust of the hull, then the soot of the hull');
+    ok(/mat\.roughnessNode = min\(\(mat\.roughnessNode as N\)\.add\(dustK\.mul\(0\.34\)\)\.add\(sootK\.mul\(0\.26\)\), float\(0\.97\)\);/.test(block), 'dust and soot dull the surface (the old value stays below 0.97, so 0 changes nothing)');
+    ok(/mat\.metalnessNode = \(mat\.metalnessNode as N\)\.mul\(oneMinus\(dustK\.mul\(0\.55\)\)\)\.mul\(oneMinus\(sootK\.mul\(0\.6\)\)\);/.test(block), 'dust and soot take metalness');
+    ok(!/texture\(|attribute\(/.test(block), 'no new texture, no new vertex buffer');
+    // the per-pod branch: the shared set with the six alloys replaced, each carries the uniforms, none is marked shared (it is disposed with its pod)
+    for (const k of ['chrome', 'steel', 'dark', 'copper']) ok(new RegExp(`${k}: alloy\\(${k}\\)`).test(branch), `per-pod ${k}`);
+    ok(/castAlloy: alloy\(steel, dark\)/.test(branch) && /trimAlloy: alloy\(copper, chrome\)/.test(branch), 'per-pod cast and trim alloy');
+    ok(/for \(const mat of Object\.values\(mine\)\) mat!\.userData\.wearU = wearU;/.test(branch), 'each own alloy carries the uniforms');
+    ok(/return \{ \.\.\.sharedPodMaterials\(texSize\), \.\.\.mine \} as MaterialSet;/.test(branch), 'the own alloys win over the shared ones, everything else stays shared');
+    ok(!/userData\.shared/.test(branch), 'an own alloy is not marked shared');
+    // podModel: the hero asks for its own set, owns and disposes it, feeds it the same numbers as the hull; nobody else asks
+    const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/sharedPodMaterials\(texSize, !isOpponent\)/.test(mod), 'the hero asks for its own alloys, a rival for the shared set');
+    ok(/const alloyU = shared\.steel\.userData\.wearU as AlloyU;\s*for \(const k of ALLOY_KEYS\) own\.push\(shared\[k\]\);/.test(mod), 'the six own alloys are disposed with the pod');
+    ok(/alloyU\.uDust\.value = look\.dust; alloyU\.uSoot\.value = look\.soot;/.test(mod), 'the forge hardware gets the dust and soot of the hull');
+    const users: string[] = [];
+    const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && p !== 'src/game/podMaterials.ts' && /sharedPodMaterials\(/.test(strip(readFileSync(p, 'utf8')))) users.push(p); } };
+    scan('src');
+    eq(users, ['src/game/podModel.ts'], 'only podModel builds the pod materials:');
+  });
+
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
     const forge = () => {
       const mb = new MB(1).use(MAT.steel);

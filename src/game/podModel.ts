@@ -18,7 +18,7 @@ import { lampSockets } from './lights';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
-  sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
+  sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, type AlloyU, ALLOY_KEYS, petalMaterial, HIT_MARKS } from './podMaterials';
 
 interface Driver { input?: { brake: number }; /** world velocity (m/s): only a pod that is driven (`PodState`) wears, the showroom passes none (3B-3) */ vel?: { x: number; y: number; z: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis }
 
@@ -198,7 +198,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
   const kit: KitSpec = { fins: opts?.kit?.fins ?? 0, intake: opts?.kit?.intake ?? 0, nozzle: opts?.kit?.nozzle ?? 0, tune: tuneTiers(opts?.tune), paint: opts?.kit?.paint ?? 0 };
   // Shared canopy materials use the same shader, without an extra pipeline per tint.
-  const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
+  // 3B-3b: the hero (not a rival) gets its own six alloys, so its Rennstaub and Ruß do not show on the shared alloys of the rivals
+  const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize, !isOpponent) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
   const glowCol = new THREE.Color(colors[2]);
   const linkCol = new THREE.Color(binderTint(def, colors[2]));
   const pilot = PILOTS.find(p => p.id === def.pilotId) ?? PILOTS[0];
@@ -388,6 +389,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const cabFlex = cabMat.userData.uFlex as { value: THREE.Vector4 };
   const cabMount = cabMat.userData.mount as { value: THREE.Matrix4 };
   const own: THREE.Material[] = [hullL, hullR, hullC, glow, flameL, coreL, flameR, coreR, cabMat];
+  // 3B-3b: the six alloys of this pod are its own, one uniform set (`wearU`) for all of them; they go with the pod
+  const alloyU = shared.steel.userData.wearU as AlloyU;
+  for (const k of ALLOY_KEYS) own.push(shared[k]);
   const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
 
   const hiders: Hider[] = []; // meshes that carry Bruchteile or the pilot
@@ -604,6 +608,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     if (vel) stepWear(wear, dtF, Math.hypot(vel.x, vel.z), throttle, boost, heat);
     wearLook(wear, look);
     uL.uDust.value = uR.uDust.value = uC.uDust.value = look.dust; uL.uSoot.value = uR.uSoot.value = uC.uSoot.value = look.soot;
+    alloyU.uDust.value = look.dust; alloyU.uSoot.value = look.soot; // 3B-3b: the forge hardware (pylon, couplers, flanges, belly strip) wears with the hull
     uL.uScorch.value = Math.min(1, (1 - dmgL) * 1.1 + Math.max(0, heat - 0.75) * 0.8 + look.scorchAdd); uL.uHeat.value = glowH; uL.uWear.value = 0.28 + (1 - dmgL) * 0.35 + look.wearAdd;
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8 + look.scorchAdd); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35 + look.wearAdd;
     uC.uScorch.value = Math.min(0.6, (1 - Math.min(dmgL, dmgR)) * 0.6 + look.scorchAdd * 0.5); uC.uWear.value = 0.28 + (1 - Math.min(dmgL, dmgR)) * 0.3 + look.wearAdd;

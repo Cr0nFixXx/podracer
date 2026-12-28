@@ -550,9 +550,19 @@ const steel: Finish = ['#8b929b', 0.95, 0.52, 0.36];
 const dark: Finish = ['#23272e', 0.82, 0.8, 0.5];
 const copper: Finish = ['#c47c49', 0.97, 0.46, 0.27];
 
-export function sharedPodMaterials(texSize: number) {
-  const hit = sharedCache.get(texSize); if (hit) return hit;
+/** 3B-3b: the race condition of the hero's own six alloys (`userData.wearU` of each): the same three values `HullU` reads; 3B-4 sets the colour from `COAT` */
+export interface AlloyU { uDust: { value: number }; uSoot: { value: number }; uDustCol: { value: THREE.Color } }
+/** the six alloys a per-pod set replaces (podModel disposes them with the pod) */
+export const ALLOY_KEYS = ['chrome', 'steel', 'dark', 'copper', 'castAlloy', 'trimAlloy'] as const;
+
+/**
+ * `perPod` (3B-3b, the player's pod): the six alloys are new instances with their own `wearU` (Rennstaub, Ruß), everything else stays the shared instance.
+ * Never cached, the caller owns and disposes them. Without `perPod` nothing changes: one set for all pods, no dust or soot term in its shaders.
+ */
+export function sharedPodMaterials(texSize: number, perPod = false): MaterialSet {
+  const hit = perPod ? undefined : sharedCache.get(texSize); if (hit) return hit;
   const t = millFinish(); const it = interiorTextures();
+  const wearU = perPod ? { uDust: uniform(0), uSoot: uniform(0), uDustCol: uniform(new THREE.Color('#8a7d68')) } : undefined;
   const alloy = ([color, metalness, roughness, scale]: Finish, second?: Finish) => {
     const mat = new THREE.MeshStandardNodeMaterial({ color, metalness, roughness, envMapIntensity: 1.08 });
     const other = second && attribute('aFinish', 'float').greaterThan(0.5);
@@ -590,8 +600,26 @@ export function sharedPodMaterials(texSize: number) {
     const roughNew = mix(mix(roughOld, roughForge, 0.55).sub(eW.mul(0.1)), float(0.93), cavG.mul(0.6));
     mat.roughnessNode = mix(roughOld.clamp(0.13, 0.97), roughNew.clamp(0.08, 0.97), forgeV);
     mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), bump);
+    // 3B-3b – Rennstaub and Ruß on the hero's own alloys (podWear.ts), the one place that reads `wearU`; the shared set (no `wearU`) has none of it.
+    // The terms are those of `hullMaterial`, with what an alloy has instead of the hull's panel atlas: the oxidation cloud (1 - f.a) for the dust, the forge
+    // cavity (`fCav`) for dust and soot (an alloy has no position along the engine, so soot sits in recesses, not "behind the nozzle"); a worn edge is wiped.
+    // At 0 every factor is exactly 0 or 1, so a pod as delivered looks as before.
+    if (wearU) {
+      const wipe = oneMinus(eW.mul(0.8));
+      const dustK = clamp(wearU.uDust.mul(oneMinus(f.a).mul(0.45).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(wipe);
+      const sootK = clamp(wearU.uSoot.mul(fCav.mul(0.85).add(0.3)), 0.0, 0.9).mul(wipe);
+      const dusty = mix(col, wearU.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
+      mat.colorNode = mix(dusty, vec3(0.017, 0.015, 0.014), sootK.mul(0.9));
+      mat.roughnessNode = min((mat.roughnessNode as N).add(dustK.mul(0.34)).add(sootK.mul(0.26)), float(0.97));
+      mat.metalnessNode = (mat.metalnessNode as N).mul(oneMinus(dustK.mul(0.55))).mul(oneMinus(sootK.mul(0.6)));
+    }
     return mat;
   };
+  if (perPod) {
+    const mine: MaterialSet = { chrome: alloy(chrome), steel: alloy(steel), dark: alloy(dark), copper: alloy(copper), castAlloy: alloy(steel, dark), trimAlloy: alloy(copper, chrome) };
+    for (const mat of Object.values(mine)) mat!.userData.wearU = wearU;
+    return { ...sharedPodMaterials(texSize), ...mine } as MaterialSet;
+  }
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
   const carbon = carbonTexture().clone(); carbon.repeat.set(3, 3); carbon.needsUpdate = true;
   const hazard = hazardTexture().clone(); hazard.repeat.set(5, 5); hazard.needsUpdate = true;
