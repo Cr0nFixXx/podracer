@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `dc7e23f8574e507cf834d0699fb0184f532b9022`
+**Last Successful Commit:** `08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5`
 
 **Remote:** `origin`
 
@@ -80,10 +80,10 @@ Part of the Skill: arena-wa-state
    - [x] *2KW: Wüste, Nachbesserung nach Bildern: eigener Belag und Rand je Strecke, Felswände an Brückenwegen, Sporne statt Zacken, keine Splitter*
    - [x] *2KX: Wüste, Frachterwrack im Detail*
    - [x] *2KY: Wüste, eigene Wahrzeichen je Seitenschlucht, Randlampen für die Nacht*
-   - [ ] *2KZ: Wüste, Nachtrag 26122822: jeder Berg und jeder Bau steht ganz auf dem Boden, gemessen an der fertigen Szene*
-   - [ ] *2KZA: Wüste: Wandenden und glatte Quader neben der Piste*
-   - [ ] *2KZB: Wüste: Schottentore in eigener Bauart statt Kachelmuster quer über der Strecke*
-   - [ ] *2KZC: Wüste: Häuserzeilen fertig gebaut und in Hang und Piste eingebunden*
+   - [x] *2KZ: Wüste, Nachtrag 26122822: jeder Berg und jeder Bau steht ganz auf dem Boden, gemessen an der fertigen Szene*
+   - [x] *2KZA: Wüste: Wandenden und glatte Quader neben der Piste*
+   - [x] *2KZB: Wüste: Schottentore in eigener Bauart statt Kachelmuster quer über der Strecke*
+   - [x] *2KZC: Wüste: Häuserzeilen fertig gebaut und in Hang und Piste eingebunden*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -115,11 +115,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZ
+**Step:** 2KZC
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED` (wartet auf das Go des Auftraggebers zu Tatooine, 2KR bleibt bis dahin offen)
 
-Sitzung 40 (Agent 9D) hat den Nachtrag 26122822 umgesetzt, [Bericht mit Vergleich](docs/verlauf/2026-12-28-wueste-nachtrag-2.md). Der Pflichtlauf läuft.
+Sitzung 40 (Agent 9D) hat den Nachtrag 26122822 umgesetzt, [Bericht mit Vergleich](docs/verlauf/2026-12-28-wueste-nachtrag-2.md). Alle fünf Pflichtprüfungen sind grün auf `08187e6`.
 
 - **2KZ, Standfläche:** `rocksOf` prüft auch das Thema `mesa`, `settleLand` sucht für jeden Bau Boden, der den ganzen Fuß trägt. Gemessen an der fertigen Szene (`tools/harness/schweb.js`): Tafelberge am Dünenpass 0 statt 32 von 131 in der Luft, Bauten 0 statt bis zu 68 m.
 - **2KZA, Gelände und freie Fahrbahn:** Rand, Unterführungen, Wandenden, Sättel neben Brücken. Bauteile und Fels in einer Fahrbahn werden entfernt (`offRoad.ts`), gemessen mit `tools/harness/frei.js` auf allen Wegen.
@@ -128,7 +128,7 @@ Sitzung 40 (Agent 9D) hat den Nachtrag 26122822 umgesetzt, [Bericht mit Vergleic
 
 ### NEXT STEP
 
-**Pflichtlauf abwarten** (`gates.sh`, Ergebnis `/root/gates.txt` auf der CPU-Sandbox), Beleg eintragen, 2KZ bis 2KZC abhaken. Danach **Go des Auftraggebers zu Tatooine abwarten**, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. Rückmeldungen zu Tatooine als neuer Schritt 2KZD.
+**Go des Auftraggebers zu Tatooine abwarten**, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. Rückmeldungen zu Tatooine als neuer Schritt 2KZD.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -253,7 +253,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T23:14Z | 2KZ-2KZC | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Nach dem Push. |
+| 2026-12-28T23:16Z | 2KZ-2KZC | `08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 513 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T23:12Z | 2KZA | Arbeitsbaum | `ONLY="desert lanes" npm run check:unit` | PASS | Neuer Test: Brücken und Ränder lassen jede Fahrbahn frei, auch an Mündungen. Weist den Fehler ohne `cutBuilt` nach. |
 | 2026-12-28T23:09Z | 2KZ-2KZC | `8fad73a16d0254cae7513e22c26a1664ebd93a32` | gates.sh auf der CPU-Sandbox | FAIL | 512 Modultests, alle Strecken, harness, web, build und `check:net` einzeln grün. Im Parallellauf riss nur `net` die Grenze von 40 s unter Last. Wiederholung auf dem nächsten Commit. |
 | 2026-12-28T23:01Z | 2KZ-2KZC | Arbeitsbaum | Bildproben: 40 Blicke je Strecke, Mündungen, Einfahrten, Tore, Quartier Tag und Nacht | PASS | [Vergleich](docs/verlauf/2026-12-28-wueste-nachtrag-2/vorher_nachher.jpg). 0 Seitenfehler. |
@@ -338,6 +338,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 - **Kleiner Spalt in der Wandkrone (28.12.2026):** Boonta-Kessel bei 50 % der Runde, rechts oben. Nächste Aktion: Abschluss der Wand (`lid0` in `canyonWalls`) dort prüfen, wo das Land hinter der Krone wieder abfällt.
 - **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
+- **Sättel neben Brücken (28.12.2026):** von oben gesehen noch breite, glatte Schrägen, etwa Arena bei Sample 964 und 1.928. Aus Fahrersicht unauffällig. Nächste Aktion: Oberseite in `canyonWalls` (Deckel, `roof`) mit Schutt und Stufen versehen.
+- **Netztest unter Last:** `net` kann im Parallellauf die Grenze von 40 s reißen, wenn die anderen Agenten rechnen. Dann den Lauf wiederholen.
 - **Zwei Sandboxes, ein Befehl im Hintergrund:** `cd … && tar xzf - && … &` bekommt keine Daten, die Übertragung bricht still ab. Erst entpacken, dann starten, danach `git hash-object` vergleichen. `pkill -f <Skript>` über ssh beendet auch die eigene Sitzung.
 - **`.git` klein halten:** Ein voller Klon hat 116 MB, nach dem letzten Neustart fehlte der Ordner. Flach klonen (`--depth 12 --single-branch`).
 - **Messung auf der GPU-Sandbox:** Die Karte bleibt unter Last bei 860 von 1.700 MHz, absolute Zeiten sind etwa doppelt so hoch wie möglich. „GPU Gesamt“ im Messlauf reicht vom ersten bis zum letzten Durchgang und enthält die Zeit, in der die Karte auf den Prozessor wartet. Engpass ist der Prozessor (Zeichenbefehle), nicht die Karte.
@@ -349,7 +351,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZA: Regressionstest `desert lanes`.
+- **`THIS`:** 2KZ bis 2KZC: Quittung.
+- **`08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5`:** 2KZA: Regressionstest `desert lanes`.
 - **`8fad73a16d0254cae7513e22c26a1664ebd93a32`:** 2KZA bis 2KZC: freie Fahrbahn an Mündungen, Sättel, Schwenkschranke, Bericht und Regeln.
 - **`f5733243fba0018bff295c4baf36d0706c5ffa00`:** 2KZ bis 2KZC: Berge und Bauten auf dem Boden, Wandenden, Tore, Häuserzeilen.
 - **`6be9dd817b02c061205fdb36505df6d1a0a5d445`:** 2KZ: Stand aufgeräumt, Messung und Plan zum Nachtrag 26122822.
