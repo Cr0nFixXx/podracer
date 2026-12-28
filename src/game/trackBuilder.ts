@@ -792,9 +792,9 @@ export function buildTrack(def: TrackDef): TrackData {
     if (ad.kind === 'tube') wp.forEach((m, k) => { m.y = A.y + (B.y - A.y) * k / (wp.length - 1); });
     const sideA = ((wp[1].x - A.x) * A.rx + (wp[1].z - A.z) * A.rz) > 0 ? 1 : -1, sideB = ((wl.x - B.x) * B.rx + (wl.z - B.z) * B.rz) > 0 ? 1 : -1;
     // fork and merge need plain road: no ramp, gap, tube, crossing, basin or other fork within reach
-    let plain = true;
-    for (const c of [ia, ib]) for (let k = -40; k <= 50 && plain; k += 2) { const q = Wm(c + k); if (q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.lake || q.openL || q.openR || q.link >= 0 || q.land) plain = false; }
-    if (!plain) { fail(`fork ${ia} or merge ${ib} is not on plain road (ramp, gap, tube, crossing, basin or another fork within 100 m)`); continue; }
+    let odd = '';
+    for (const c of [ia, ib]) for (let k = -40; k <= 50 && !odd; k += 2) { const q = Wm(c + k), why = q.gap ? 'gap' : q.ramp > 0 ? 'ramp' : q.zeroG ? 'tube' : q.bridge ? 'bridge' : q.underpass ? 'underpass' : q.lake ? 'basin' : q.openL || q.openR || q.link >= 0 ? 'another fork' : q.land ? 'landing' : ''; if (why) odd = `${why} at sample ${c + k}`; }
+    if (odd) { fail(`fork ${ia} or merge ${ib} is not on plain road (${odd}, ramp, gap, tube, crossing, basin or another fork within 100 m)`); continue; }
     const edge = (i: number, side: number, extra: number) => {
       const s = Wm(i), off = side * (s.hw - aHw * 0.9 + extra), cl = Math.max(-s.hw, Math.min(s.hw, off));
       return new THREE.Vector3(s.x + s.rx * off, s.y - cl * s.bank + 0.05, s.z + s.rz * off);

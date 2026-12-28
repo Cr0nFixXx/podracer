@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { valueNoise } from './landRim';
 
-export interface SealInput { parts: THREE.BufferGeometry[]; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** highest ground allowed under a bridge */ ceil?: (x: number, z: number) => number }
+export interface SealInput { parts: THREE.BufferGeometry[]; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** highest ground allowed under a bridge */ ceil?: (x: number, z: number) => number; /** height of the road surface at a place */ road?: (x: number, z: number) => number }
 
 /** edges closer to the ground than this are left alone: the terrain covers them */
 const LOW = 0.12, DEEP = 1.3;

@@ -106,13 +106,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KS
+**Step:** 2KV
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 38 (Agent 9D) arbeitet den Nachtrag 26122807 des Auftraggebers ab. 2KS: Wände und Ränder waren offene Netze, je Strecke endeten 125 bis 170 Stellen bis zu 69 m über dem Boden. Neu: `landSeal.ts` gibt jeder offenen Kante einen Felsfuß, freie Wandenden laufen als Sporn ins Gelände (`canyon.ts`), Tafelberge und Türme stehen mit dem ganzen Fuß auf dem Land (`world.ts`), der Rand ragt an Gabelungen nicht mehr in die Fahrbahn (`landRim.ts`). Messung: `tools/ci/schweben.ts`.
+Sitzung 38 (Agent 9D) hat den Nachtrag 26122807 umgesetzt, die Pflichtprüfung läuft. **2KS:** jede offene Kante von Wand und Rand bekommt einen Felsfuß (`landSeal.ts`), Tafelberge stehen ganz auf dem Land. **2KT:** neue Nebenstrecken, je 17 m halbe Breite: Boonta-Kessel und Arena mit vier Wegen an einer Gabelung, Dünenpass mit drei, dazu die Stollen von Arena und Dünenpass. Gesucht und geflogen mit `tools/ci/gabeln.ts`. **2KU:** Brücken je Strecke in eigener Bauart (`desertBridges.ts`). **2KV:** Nahstufe für Boden und Steilwände, Blechstöße und Nieten, Ausstattung an Wracks und Häusern (`desertDetail.ts`).
 
-**Render-Sandboxes:** Anmeldung am 28.12. abgelehnt (`Permission denied`, beide Ports, Kennung `9D` und `CLAUDE_9D`). Prüfungen laufen deshalb lokal nach [tests.md](docs/regeln/tests.md), Bildproben auf der Radeon stehen aus.
+**Nicht gesehen:** kein Bild dieses Stands wurde gerendert. Die Anmeldung an beiden Render-Sandboxes wird abgelehnt (`Permission denied`, 28.12., Kennung `9D` und `CLAUDE_9D`). Geprüft ist die Geometrie rechnerisch, nicht die Optik.
 
 ### NEXT STEP
 

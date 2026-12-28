@@ -12,6 +12,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
+import { desertBridges, hasDesertBridges } from './desertBridges';
 import { sealLand } from './landSeal';
 import { loadKit } from './kits';
 import { builtUp, onTatooine, Umland } from './courses/tatooine';
@@ -338,7 +339,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
   const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
   const groundLook: Parameters<typeof terrainMaterial>[0] = {
-    oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -733,7 +734,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
   buildCaveForkPylons(td, group, rockMat, abutmentMetal, theme, disposables); // (the world's rock: on Oovo IV the wall is built panels)
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----
-  const piers: DecorCell[] = buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, waterY, builds, geoQ); // (shown course by course near the eye, see `pierCells`)
+  const piers: DecorCell[] = buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, waterY, builds, geoQ, stoneMat); // (shown course by course near the eye, see `pierCells`)
   // ---- Session 20: lakes, frozen lakes and plateaus of the open passages ----
   buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined, core);
 
@@ -1104,7 +1105,7 @@ function tunnelWaterMask(td: TrackData, seaY: number, disp: { dispose: () => voi
 function buildBridges(
   td: TrackData, group: THREE.Group, steelMat: THREE.Material, wallMat: THREE.Material, theme: ThemeDef,
   disp: { dispose: () => void }[], heightAt: (x: number, z: number) => number,
-  waterY: number, builds: BuildingSet, geoQ: number,
+  waterY: number, builds: BuildingSet, geoQ: number, stone: THREE.Material = wallMat,
 ): DecorCell[] {
   // (2026-12-05: the bridge runs of EVERY path – a Nebenstrecke of the kind 'deck' is a gantry, a bridge from end to end)
   const runs: [Sample[], number, number][] = [];
@@ -1132,6 +1133,11 @@ function buildBridges(
     }
     return true;
   };
+  if (hasDesertBridges(td)) { // (2KU: the three courses of the desert build their own, no steel box and no strips of light)
+    const parts = desertBridges({ td, heightAt, clearLower, geometry: geoQ }), mats: [THREE.BufferGeometry[], THREE.Material][] = [[parts.solid, builds.solid], [parts.stone, stone]];
+    for (const [list, mat] of mats) for (const g of list) { const me = new THREE.Mesh(g, mat); me.name = 'Wüstenbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
+    return [];
+  }
   for (const [S, ra, rb] of runs) {
     let pRow = -1, pGlow = -1, sAcc = 0;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + 2)) {
@@ -1840,7 +1846,7 @@ export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: 
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); parts.push(...sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil })); }
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); parts.push(...sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil })); }
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
   // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.

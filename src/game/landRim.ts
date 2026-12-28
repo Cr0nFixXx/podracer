@@ -77,7 +77,7 @@ export function landRim({ td, land, edgeDist, road, geometry, detail, skip }: Ri
         // no room for it all: narrower and lower
         const squeeze = Math.min(1, (W * 0.8) / Math.max(0.5, u[FRONT])); if (squeeze < 1) { const low = Math.min(1, (1.4 + W * 0.7) / Math.max(1, h[FRONT])); for (let j = 0; j <= FRONT; j++) { if (u[j] > 0) u[j] *= squeeze; if (h[j] > 0) h[j] *= low; } }
         const uC = u[FRONT], hC = h[FRONT], gA = land(x0 + ox * mix(uC, W, 0.45), z0 + oz * mix(uC, W, 0.45)) - y0, gB = land(x0 + ox * W, z0 + oz * W) - y0, tier = H * 1.7 * Math.max(0, wander(s / 71, seed + 33) - 0.46) * end * Math.min(1, W / 16), flat = 0.04 + 0.3 * wander(s / 33, seed + 34);
-        const busy = road && edgeDist(x0 + ox * Math.min(6, W * 0.5), z0 + oz * Math.min(6, W * 0.5)) < 11; // (another road close by, or a border inside the own edge)
+        const busy = road && edgeDist(x0 + ox * Math.min(6, W * 0.5), z0 + oz * Math.min(6, W * 0.5)) < 20; // (another road close by, or a border inside the own edge)
         for (let j = 0; j < P; j++) {
           let uu = u[j], hh = h[j];
           if (j > FRONT) {
@@ -86,7 +86,7 @@ export function landRim({ td, land, edgeDist, road, geometry, detail, skip }: Ri
           }
           const X = x0 + ox * uu, Z = z0 + oz * uu;
           // sand laps over the edge of a road and is gone after a metre and a half; nothing of the rim stands on a road, not even at a fork
-          if (road && (busy || wall + uu < hw)) { const e = edgeDist(X, Z); if (e < -0.2) hh = Math.min(hh, road(X, Z) - y0 + 0.16 + 0.12 * Math.max(-9, e)); else if (e < 1.2 && busy) hh = Math.min(hh, Math.max(-0.7, road(X, Z) - y0 + 0.2 + (e + 0.2) * 1.1)); }
+          if (road && (busy || j < 8 || wall + uu < hw)) { const e = edgeDist(X, Z); if (e < -0.2) hh = Math.min(hh, road(X, Z) - y0 + 0.16 + 0.12 * Math.max(-9, e)); else if (e < 1.2 && busy) hh = Math.min(hh, Math.max(-0.7, road(X, Z) - y0 + 0.2 + (e + 0.2) * 1.1)); }
           const o = (r * P + j) * 3; pos[o] = X; pos[o + 1] = y0 + hh; pos[o + 2] = Z; up[r * P + j] = hh;
         }
         if (r % (4 * fine) === 2) { const o = (r * P + FRONT) * 3; perches.push({ path: path.id, at: run[i] + t, side, x: pos[o] + ox * 0.6, y: pos[o + 1], z: pos[o + 2] + oz * 0.6, r: 1.6 }); }

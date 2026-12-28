@@ -160,6 +160,9 @@ import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater, VISOR_FIELD } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
 import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
+import { landOf as desertSpots } from '../../src/game/courses/tatooine';
+import { desertDetail } from '../../src/game/desertDetail';
+import { bridgeRuns, desertBridges, hasDesertBridges } from '../../src/game/desertBridges';
 import { landRim } from '../../src/game/landRim';
 import { sealLand } from '../../src/game/landSeal';
 import { hanging } from './schweben';
@@ -5669,13 +5672,21 @@ const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt);
 const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1, ...o }) as NonNullable<PodState['ai']>;
 
 // 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge, sea tube) – since 2026-12-11 every track has its two.
+/** the courses whose Nebenstrecken are worth as much as the main road (2KT, addendum 26122807): as wide, as fast within a second or two, and several of them at one fork */
+const WIDE_FORKS = ['boonta', 'mosespa', 'dunepass'];
+test('alts: the courses of the desert have forks of three and four ways – two or three exits within 800 m – and every way is as wide as the main road', () => {
+  for (const id of WIDE_FORKS) {
+    const td = trackOf(id), l = altsOf(id).sort((a, b) => a.mainFrom - b.mainFrom); let most = 0; for (const p of l) most = Math.max(most, l.filter(q => q.mainFrom >= p.mainFrom && (q.mainFrom - p.mainFrom) * DS <= 800).length); ok(most >= (id === 'dunepass' ? 2 : 3), `${id}: only ${most} exits lie close together`);
+    const main = [...td.main.samples].map(q => q.hw).sort((a, b) => a - b)[Math.floor(td.N * 0.25)]; for (const p of l) { const hw = p.samples[Math.floor(p.samples.length / 2)].hw; ok(hw >= Math.min(17, main * 0.95) - 0.01, `${id} path ${p.id}: half width ${hw.toFixed(1)} m, the main road has ${main.toFixed(1)} m`); }
+  }
+});
 test('alts: every track has two or three Nebenstrecken of at least two different kinds (gantry, gallery, gorge, sea tube) – every one a track defines is built, forks from the main road and comes back to it', () => {
   eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), '', 'tracks without Nebenstrecken:');
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok((alts.length === 2 || alts.length === 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -5850,7 +5861,7 @@ test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main 
     ok(b.onBranch > 5, `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it)`);
     ok(!b.crashed && b.time === b.time, `${what} the rival ${b.crashed ? 'crashed' : 'never came out'}`);
     const gain = a.time - b.time;
-    ok(gain > 1 && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
+    ok(gain > (WIDE_FORKS.includes(def.id) ? -1 : 1) && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
   }
   if (process.env.DEBUG) console.log(`    kicks (m/s, fork/merge): ${kicks.join(' · ')}\n    entries (lowest speed / speed 60 samples before the fork): ${entries.join(' · ')}`);
   ok(ENTRY_TODO.every(k => seen.has(k)), `ENTRY_TODO names a Nebenstrecke that does not exist: ${ENTRY_TODO.filter(k => !seen.has(k)).join()}`);
@@ -7109,17 +7120,49 @@ test('canyons: the three courses of the desert run between walls, no rock and no
   const tones = new Set<string>();
   for (const id of ['boonta', 'mosespa', 'dunepass']) {
     const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon; ok(!!plan, `${id} has no plan`); if (!plan) continue;
-    const { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
+    const road = (x: number, z: number) => { const { s } = f.nearest(x, z); return s.y + s.ramp - ((x - s.x) * s.rx + (z - s.z) * s.rz) * s.bank; }, { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, road, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
     for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), over = p[i + 1] - s.y - s.ramp; if (over > 0.6 && over < 14) { on++; most = Math.max(most, over); } } } }
     eq(bad, 0, `${id}, points without a place:`); ok(on === 0, `${id}: ${on} points of the walls stand on a road, up to ${most.toFixed(1)} m high`); ok(stones.every(q => f.edgeDist(q.x, q.z) > q.r), `${id}: a block lies on the road`);
     // (addendum 26122807: slopes hung in the air. Every open edge of walls and rim that ends above the ground gets a foot of rock, `landSeal.ts`)
-    const rim = landRim({ td, land: f.heightAt, edgeDist: f.edgeDist, road: (x, z) => { const { s } = f.nearest(x, z); return s.y + s.ramp - ((x - s.x) * s.rx + (z - s.z) * s.rz) * s.bank; }, geometry: 1, detail: 1 }), all = [...rim.parts, ...parts], bare = hanging(all, f.heightAt).length, seal = sealLand({ parts: all, land: f.heightAt, edgeDist: f.edgeDist, ceil: f.ceil });
+    const rim = landRim({ td, land: f.heightAt, edgeDist: f.edgeDist, road, geometry: 1, detail: 1 }), all = [...rim.parts, ...parts], bare = hanging(all, f.heightAt).length, seal = sealLand({ parts: all, land: f.heightAt, edgeDist: f.edgeDist, ceil: f.ceil });
     ok(bare > 100, `${id}: only ${bare} open edges over the ground without a foot, the check sees nothing`); eq(hanging([...all, ...seal], f.heightAt).length, 0, `${id}, edges of the land that hang in the air:`);
     let lying = 0; for (const g of seal) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) if (f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), o = p[i + 1] - (s.y + s.ramp - ((p[i] - s.x) * s.rx + (p[i + 2] - s.z) * s.rz) * s.bank); if (o > 0.3 && o < 14) lying++; } } eq(lying, 0, `${id}, points of the feet on a road:`); [...rim.parts, ...seal].forEach(g => g.dispose());
     let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
   useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+});
+
+test('desert bridges: each course builds its own, nothing of them stands in the way of a pod, on the deck or on a road below', () => {
+  // (step 2KU: one steel box for every world used to look like a motorway in the sand. Look only – the deck stays what the track builder made)
+  const looks = new Set<string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), runs = bridgeRuns(td); ok(hasDesertBridges(td) && runs.length > 0, `${id}: ${runs.length} bridges`);
+    const clearLower = (x: number, z: number, y: number, r: number) => { for (const p of td.paths) for (let k = 0; k < p.samples.length; k += 2) { const q = p.samples[k]; if (q.y <= y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5) return false; } return true; };
+    const { solid, stone } = desertBridges({ td, heightAt: f.heightAt, clearLower, geometry: 3 }), all = [...solid, ...stone]; let tris = 0, bad = 0, on = 0, most = 0, below = 0, low = 0;
+    // (150 m round a fork and a merge a bridge lifts off the main road itself, as in the checks `alts: …`)
+    const mouth = new Set<Sample>(); for (const p of td.paths) if (p.alt) for (const c of [p.mainFrom + 12, p.mainTo - 12]) for (let k = -75; k <= 75; k++) mouth.add(td.main.samples[((c + k) % td.N + td.N) % td.N]);
+    // the deck of each bridge by place, to find the surface under a point without asking for the nearest road of another level
+    const cell = new Map<string, Sample[]>(), key = (x: number, z: number) => `${Math.floor(x / 40)},${Math.floor(z / 40)}`; for (const p of td.paths) for (const q of p.samples) for (const [a, b] of [[-1, 0], [0, 0], [1, 0]]) { const k = key(q.x + q.rx * a * q.hw + b, q.z + q.rz * a * q.hw), l = cell.get(k); if (!l) cell.set(k, [q]); else if (l[l.length - 1] !== q) l.push(q); }
+    for (const g of all) {
+      const p = g.getAttribute('position').array as Float32Array; tris += g.index!.count / 3;
+      for (let i = 0; i < p.length; i += 3) {
+        const [x, y, z] = [p[i], p[i + 1], p[i + 2]]; if (!Number.isFinite(x + y + z)) { bad++; continue; } if (y < f.heightAt(x, z)) low++;
+        if (i % 6) continue; for (const q of cell.get(key(x, z)) ?? []) { if (mouth.has(q)) continue; const dx = x - q.x, dz = z - q.z, al = dx * q.tx + dz * q.tz; if (Math.abs(al) > 1.1) continue; const lat = dx * q.rx + dz * q.rz; if (Math.abs(lat) > q.hw - 0.25) continue; const over = y - (q.y + q.ramp - lat * q.bank); if (over > 0.05 && over < 13) { if (q.bridge) on++; else below++; most = Math.max(most, over); } }
+      }
+    }
+    eq(bad, 0, `${id}, points without a place:`); eq(on, 0, `${id}, points of a bridge over its own deck (up to ${most.toFixed(1)} m):`); eq(below, 0, `${id}, points of a bridge in the way on a road below (up to ${most.toFixed(1)} m):`); ok(low > 100, `${id}: only ${low} points of the piers are in the ground`);
+    ok(tris > 20000 && tris < 420000, `${id}: ${tris} triangles`); looks.add(`${solid.length > 0}/${stone.length > 0}/${Math.round(Math.log2(tris / Math.max(1, runs.reduce((n, r) => n + r[2] - r[1], 0))))}`); console.log(`   ${id}: ${runs.length} bridges, ${(tris / 1000).toFixed(0)} k triangles in ${all.length} parts`); all.forEach(g => g.dispose());
+  }
+  ok(looks.size >= 2, `the bridges of the three courses are built alike: ${[...looks].join(' ')}`);
+});
+
+test('desert detail: camps, jars, tanks and wires stand on the ground beside wrecks and houses, never on a road', () => {
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), parts = desertDetail({ td, spots: desertSpots(td), heightAt: f.heightAt, edgeDist: f.edgeDist, geometry: 3 }); let tris = 0, bad = 0, on = 0;
+    for (const g of parts) { tris += g.index!.count / 3; const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) bad++; else if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < 0.3) on++; } g.dispose(); }
+    eq(bad, 0, `${id}, points without a place:`); eq(on, 0, `${id}, points on or at the edge of a road:`); ok(tris > 5000 && tris < 260000, `${id}: ${tris} triangles`); console.log(`   ${id}: ${(tris / 1000).toFixed(0)} k triangles in ${parts.length} parts`);
+  }
 });
 
 test('story places: no road is longer than 400 m without an eye-catcher, five of them tell something, none stands on a road', () => {

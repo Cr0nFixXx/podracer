@@ -176,7 +176,7 @@ export function driftVeil(wxz: N, dist: N, snow = false): N {
 
 export interface TerrainMatOpts {
   themeId: string; ground: TexSet; gravel: TexSet; rock: TexSet; basin: TexSet; layers: TerrainLayers;
-  strata: StrataDef | null | undefined; cloud: number; bump: boolean; waterY?: number;
+  strata: StrataDef | null | undefined; cloud: number; bump: boolean; /** the finest tier: grain within arm's reach, and steep rock seen from its own side (2KV) */ finest?: boolean; waterY?: number;
   rockScale?: number; emissive?: string; emissiveIntensity?: number; meanElevation?: number;
   /** Session 20: UV multiplier of the ground layer (mesh UVs tile every 30 m; photo sets need ~11 m) */
   groundScale?: number;
@@ -278,6 +278,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
+  // 2KV: one tier finer. The grain of the loose ground 40 cm to a picture, for the last fifteen metres; and on steep rock the relief laid on from the side
+  // it faces (the picture from above ran down every wall in stripes). The same picture as `detFine`, so no texture more is bound.
+  const grainUV = fineUV.mul(4.7).add(0.31), grain: N = o.finest && o.bump ? texture(dTex, grainUV).bias(0.4) : null, grainF: N = grain ? float(0.52).mul(ssInv(17.0, 3.0, dist)).mul(ssInv(0.09, 0.016, length(fwidth(grainUV)))) : null;
+  const upright2 = max(bx.add(bz), float(0.001)), face: N = o.finest && o.bump ? texture(dTex, wp.zy.mul(1 / 2.3).add(rockWarp.mul(0.4))).mul(bx).add(texture(dTex, wp.xy.mul(1 / 2.3).sub(rockWarp.mul(0.4))).mul(bz)).div(upright2) : null, faceF: N = face ? smoothstep(0.24, 0.62, upright2).mul(ssInv(120.0, 14.0, dist)) : null;
   const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
   const bC = bT.rgb.mul(mix(float(0.88), float(1.1), mv));
@@ -349,7 +353,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   col = col
     .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
-    .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), microF))
+    .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), faceF ? microF.mul(oneMinus(faceF)) : microF))
+    .mul(grain ? mix(float(1), grain.a.mul(0.62).add(0.69), grainF.mul(oneMinus(faceF))) : 1)
+    .mul(face ? mix(float(1), face.a.mul(0.6).add(0.7), faceF.mul(0.85)) : 1)
     .mul(G.tint)
     .mul(cloudShade(o.cloud));
   // next chain: streaks of water on steep rock, and rain that wets the country as it wets the road
@@ -384,8 +390,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const nFade = ssInv(750.0, 140.0, dist); // distance normal attenuation eliminates horizon specular shimmer
     let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
-    const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
-    let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    const fineN = detFine.xy.mul(2).sub(1).mul(faceF ? microF.mul(oneMinus(faceF)) : microF).mul(0.85);
+    let nxy: N = n.xy.mul(nFade).add(midN).add(fineN); if (grain) nxy = nxy.add(grain.xy.mul(2).sub(1).mul(grainF).mul(0.7).mul(oneMinus(faceF))).add(face.xy.mul(2).sub(1).mul(faceF).mul(0.6));
     if (crust) nxy = mix(nxy, nxy.mul(0.4).add(crust.tilt), crust.share);
     if (dune) nxy = mix(nxy, dune.tilt, dune.share);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)

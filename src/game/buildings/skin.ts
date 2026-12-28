@@ -10,7 +10,7 @@ import { detailNormalTexture, macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, abs, attribute, clamp, float, floor, fract, fwidth, max, mix, normalLocal, normalMap, normalWorldGeometry, normalize, oneMinus, positionLocal, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { length, Fn, abs, attribute, clamp, float, floor, fract, fwidth, max, mix, normalLocal, normalMap, normalWorldGeometry, normalize, oneMinus, positionLocal, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -43,6 +43,10 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   const row = floor(p.y.div(0.28)), at = fract(vec2(p.x.div(0.54).add(row.mul(0.5)), p.y.div(0.28))), joint = max(smoothstep(0.42, 0.49, abs(at.x.sub(0.5))), smoothstep(0.38, 0.47, abs(at.y.sub(0.5)))).mul(seen);
   col = mix(col, col.mul(vec3(0.52, 0.42, 0.34)).mul(joint.mul(0.55).oneMinus()).mul(fract(sin(row.mul(12.9).add(floor(p.x.div(0.54).add(row.mul(0.5))).mul(78.2))).mul(437.5)).mul(0.3).add(0.85)), off);
   col = col.mul(smoothstep(0.8, 0.92, b.b).mul(plaster).mul(oneMinus(off)).mul(0.3).oneMinus());
+  // 2KV: sheets of metal have joints and rivets, and everything a grain that is only seen from close by
+  const foot2 = fwidth(p.x).add(fwidth(p.y)), sheetU = p.x.div(1.62), sheetV = p.y.div(0.94).add(floor(sheetU).mul(0.37)), seamU = abs(sheetU.fract().sub(0.5)), seamV = abs(sheetV.fract().sub(0.5)), plated = max(paint, metal).mul(oneMinus(smoothstep(0.012, 0.05, foot2)));
+  const seam = max(smoothstep(0.486, 0.497, seamU), smoothstep(0.477, 0.494, seamV)).mul(plated), rivet = oneMinus(smoothstep(0.018, 0.03, length(vec2(seamU.sub(0.455).mul(1.62), abs(p.y.div(0.16).fract().sub(0.5)).mul(0.16))))).mul(plated).mul(oneMinus(smoothstep(0.004, 0.014, foot2)));
+  col = col.mul(seam.mul(0.5).oneMinus()).mul(rivet.mul(0.35).add(1)); const near = texture(detailNormalTexture('grit'), p.mul(2.7)), nearF = oneMinus(smoothstep(0.0035, 0.013, foot2)).mul(plain); col = col.mul(mix(float(1), near.a.mul(0.5).add(0.75), nearF));
   const drip = smoothstep(0.44, 0.78, run.b.mul(0.62).add(run.r.mul(0.42))).mul(wall).mul(w.streak).mul(plain).mul(mix(float(1), b.g.mul(0.42), plaster));
   col = mix(col, col.mul(vec3(...w.run)), drip);
   col = col.mul(oneMinus(mask.y.mul(0.6)));
@@ -52,7 +56,7 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   col = mix(col, vec3(0.02), light); // (a lamp shines, it is not painted white: red turned pink in the sun)
   mat.colorNode = vec4(col, 1);
   const metalness = clamp(max(metal, wear.mul(0.7)).mul(oneMinus(lie)).mul(oneMinus(drip.mul(0.55))), 0, 1); mat.metalnessNode = metalness;
-  const tilt = fine.xy.mul(2).sub(1).mul(mix(float(0.22), float(0.75), stone)).add(vec2(joint.mul(off).mul(0.4), 0)).add(a.rg.sub(0.5).mul(plaster).mul(0.34));
+  const tilt = fine.xy.mul(2).sub(1).mul(mix(float(0.22), float(0.75), stone)).add(vec2(joint.mul(off).mul(0.4), 0)).add(a.rg.sub(0.5).mul(plaster).mul(0.34)).add(near.xy.mul(2).sub(1).mul(nearF).mul(0.3)).add(vec2(seam.mul(0.35), rivet.mul(0.5)));
   mat.roughnessNode = calmGloss(clamp(mix(tint.a.add(fine.a.sub(0.5).mul(0.3)).add(drip.mul(0.12)).sub(mask.x.mul(metal).mul(0.08)), float(w.soft), lie), 0.09, 1), tilt);
   mat.normalNode = normalMap(vec4(tilt.mul(plain).mul(0.5).add(0.5), 1, 1));
   mat.aoNode = oneMinus(mask.y.mul(0.5));

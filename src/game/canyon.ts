@@ -119,10 +119,10 @@ export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => nu
 export const WALL_RISE = 10;
 export const wallBack = (cell: number) => cell * 1.5 + 1.5;
 
-export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge */ ceil: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
+export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge */ ceil: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place */ road?: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
 
 /** The faces of the canyons as fine meshes in the material of the land, and the blocks that have come down from them. */
-export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
+export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
   /** points per part of the profile: talus, wall, bench, wall, bench, wall, lid */
   const C = geometry >= 3 ? [6, 13, 4, 12, 4, 9, 5] : geometry === 2 ? [4, 9, 3, 8, 3, 6, 4] : [3, 5, 2, 5, 2, 4, 3], P = C.reduce((a, b) => a + b, 0);
@@ -173,7 +173,8 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
           const x = x0 + ox * uu, z = z0 + oz * uu; let Y = base + v;
           if (k >= lid0) { const t = (k - lid0) / (C[6] - 1), g = land(x, z); Y = t > 0.98 ? g - 1.1 : mix(base + H + 0.12, g + 0.22, ss(0, 0.6, t)); }
           if (sink < 1 && !rock) Y = mix(Math.min(Y, land(x, z) - 0.9), Y, sink);
-          Y = Math.min(Y, ceil(x, z)); pos[e * 3] = x; pos[e * 3 + 1] = Y; pos[e * 3 + 2] = z;
+          Y = Math.min(Y, ceil(x, z)); if (road && !rock && k <= C[0] && edgeDist(x, z) < 0) Y = Math.min(Y, road(x, z) + 0.08); // (rubble never lies on a road, not even on the one beside a fork)
+          pos[e * 3] = x; pos[e * 3 + 1] = Y; pos[e * 3 + 2] = z;
           // beds of different sand: pale, rust, ochre. Hollows and the foot get less light, edges are bleached
           const stain = h1(bi * 3.31 + 5 + seed * 0.01), hue = (h1(bi * 7.7 + 2) - 0.45) * 0.17, deep = wall ? Math.min(1, Math.max(0, uu - U[k] - 1.2) / 5) : 0, lit = (wall ? 0.84 + 0.27 * stain : 0.97) * (1 - 0.3 * deep) * mix(0.8, 1, ss(0, 0.16, f)) * (wall > 176 ? 1.07 : 1) * (0.95 + 0.1 * valueNoise(arc / 6, y / 5));
           tone[e * 3] = lit * (1 + hue * (wall ? 1 : 0.4)); tone[e * 3 + 1] = lit; tone[e * 3 + 2] = lit * (1 - hue * (wall ? 1.35 : 0.5));
