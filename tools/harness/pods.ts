@@ -38,7 +38,8 @@ interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show`
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
-  /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][] }
+  /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][];
+  /** player pod (3B-3): the condition after a race, 0..1 (0 = as delivered, nothing is set): Rennstaub 0.8, Ruß 0.7, Schrammen 0.6, Brandspuren 0.5 times this value (`show` only) */ worn?: number }
 /** Must run in the same task as the last render call: the canvas keeps its picture only until the frame is presented. */
 async function saveFrame(name?: string) {
   if (!name) return '';
@@ -70,6 +71,10 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
   settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer);
   pod.group.updateMatrixWorld(true);
   for (const [x, y, z, k] of o.marks ?? []) pod.hitMark?.(x, y, z, k);
+  if (o.worn && pod.wear) { // 3B-3: a worn pod; the state goes into the uniforms with the next update (run the pose again so the glow and servos stay settled)
+    Object.assign(pod.wear, { dust: 0.8 * o.worn, soot: 0.7 * o.worn, scratch: 0.6 * o.worn, burn: 0.5 * o.worn });
+    settle(pod, 5.5, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer);
+  }
   pod.group.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(pod.group); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
   const D = Math.max(size.x, size.z) * 0.95 + 4;

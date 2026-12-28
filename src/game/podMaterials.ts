@@ -63,6 +63,8 @@ function safeHullNormal(sample: N, tuv: N, scale: number) {
 
 export interface HullU {
   uPaint2: { value: THREE.Color }; /** the own colour of the add-on parts (paint mode 4) */ uPaint3: { value: THREE.Color }; uGlowCol: { value: THREE.Color }; uWear: { value: number }; uScorch: { value: number }; uHeat: { value: number }; uGrime: { value: number }; uLivery: { value: number };
+  /** 3B-3 (podWear.ts): Rennstaub and Ruß 0..1 (0 = as delivered), and the colour of the dust (the world's, 3B-4 sets it from `COAT`) */
+  uDust: { value: number }; uSoot: { value: number }; uDustCol: { value: THREE.Color };
   /** Treffermarken: the last HIT_MARKS hits on this hull – xyz = where (mesh-local), w = strength 0..1 (0 = none) */
   uHits: { value: THREE.Vector4 }[];
 }
@@ -81,6 +83,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const u = {
     uPaint2: uniform(new THREE.Color(c2)), uPaint3: uniform(new THREE.Color(partColor)), uGlowCol: uniform(new THREE.Color(glow)), uWear: uniform(0.28),
     uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.75), uLivery: uniform(livery),
+    uDust: uniform(0), uSoot: uniform(0), uDustCol: uniform(new THREE.Color('#8a7d68')),
     uHits: Array.from({ length: HIT_MARKS }, () => uniform(new THREE.Vector4(0, 0, 0, 0))),
   };
   mat.userData.u = u;
@@ -143,6 +146,13 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const hScorch = clamp(max(hScorch0, hSoot.mul(0.96)), 0.0, 0.96);
   col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
   col = mix(col, vec3(0.62, 0.62, 0.66), hBare).mul(oneMinus(hitPit.mul(0.7)));
+  // 3B-3 – Rennstaub and Ruß, they grow over the race (podWear.ts). At 0 both factors are exactly 0, so a pod as delivered looks as before.
+  // Dust: a matte film that settles in the recesses first (mask a, forge cavity) and is gone where a hit scraped to bare metal. Soot: a black deposit
+  // behind the nozzles (a small = rear), thickest in the recesses.
+  const dustK = clamp(u.uDust.mul(hMask.a.mul(0.6).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(oneMinus(hBare));
+  const sootK = clamp(u.uSoot.mul(ssInv(0.5, 0.0, a)).mul(hMask.a.mul(0.5).add(0.62)), 0.0, 0.94).mul(oneMinus(hBare));
+  col = mix(col, u.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
+  col = mix(col, vec3(0.017, 0.015, 0.014), sootK.mul(0.9));
   const brushing = hDec.a.sub(0.5).mul(ssInv(32, 4, length(positionView)));
   const lip = smoothstep(0.46, 0.91, hMask.b.add(fEdge.mul(0.3))).mul(oneMinus(hGrime)).mul(oneMinus(hScorch));
   const burnish = mix(col, vec3(0.54, 0.52, 0.47), lip.mul(0.47));
@@ -159,11 +169,11 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   paint = mix(paint, vec3(0.52, 0.47, 0.43).mul(lumP.mul(1.3)), smoothstep(0.7, 0.92, fHot));
   mat.aoNode = hMask.r.mul(oneMinus(hGrime.mul(0.37))).mul(oneMinus(fCav.mul(0.35)));
   const enamelRough = materialRoughness.mul(hMask.g.mul(0.84).add(0.56));
-  const gloss = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
-  const metal = mix(mix(mix(materialMetalness, float(0.24), scuffed), float(0.96), max(deepChip,lip)).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
+  const gloss = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(dustK.mul(0.34)).add(sootK.mul(0.26)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
+  const metal = mix(mix(mix(materialMetalness, float(0.24), scuffed), float(0.96), max(deepChip,lip)).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))).mul(oneMinus(dustK.mul(0.55))).mul(oneMinus(sootK.mul(0.6))), float(0.95), hBare);
   const w = coated({ colour: paint, rough: gloss, metal, hollow: hGrime, noise: hMask.b });
   mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
-  mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.64))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil));
+  mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.64))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil)).mul(oneMinus(dustK.mul(0.85))).mul(oneMinus(sootK));
   mat.clearcoatRoughnessNode = clamp(brushing.mul(0.2).add(mat.clearcoatRoughness).add(hGrime.mul(0.14)).add(scuffed.mul(0.19)), 0.085, 0.8);
   // A second copy of the panel atlas at 6.37x repeated every seam in the clear coat.
   // Leave the brushing in roughness and use the actual panel relief just once.

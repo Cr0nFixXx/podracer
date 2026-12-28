@@ -10,6 +10,7 @@ import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, ca
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
+import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -262,6 +263,88 @@ export function podTests({ test, ok, eq }: Bench) {
     const allowed = new Set(['hull', 'glow', 'steel', 'chrome', 'copper', 'dark']);
     const bad = [...keys].filter(k => !allowed.has(k));
     eq(bad, [], 'forge parts in a bucket whose material does not read aMask (make it read them first, 3B-2b left `carbon` for the first forge part there):');
+  });
+
+  test('pods: 3B-3 the condition of a pod grows over the race (dust, soot, scratches, burns) and never when it is not driven', () => {
+    const run = (sec: number, fps: number, speed: number, thr: number, boost: number, heat: number, w: RaceWear = newWear()) => { for (let i = 0; i < sec * fps; i++) stepWear(w, 1 / fps, speed, thr, boost, heat); return w; };
+    const all = (w: RaceWear) => [w.dust, w.soot, w.scratch, w.burn];
+    // a fresh pod is as delivered: exactly 0 in the four values and in the four shader inputs
+    eq(all(newWear()), [0, 0, 0, 0], 'a new state is 0 in all four:');
+    const l0 = wearLook(newWear()); eq([l0.dust, l0.soot, l0.wearAdd, l0.scorchAdd], [0, 0, 0, 0], 'a new state gives exactly 0 to the shader:');
+    // standing still (or no speed given, as in the showroom): nothing grows from driving, whatever the throttle
+    eq(all(run(600, 30, 0, 1, 0, 0)), [0, 0, 0, 0], 'standing still for 10 min with full throttle: nothing grows:');
+    // speed: soft, 0 at rest, 0.5 at 40 m/s, below 1
+    ok(speedK(0) === 0 && speedK(-5) === 0 && Math.abs(speedK(40) - 0.5) < 1e-12 && speedK(1e6) < 1, 'speedK: 0 at rest, 0.5 at 40 m/s, always below 1');
+    // a race of 5 minutes at 80 m/s with throttle 0.9: a clear film of dust, a little soot, no burn without boost or heat
+    const r = run(300, 30, 80, 0.9, 0, 0.3);
+    ok(r.dust > 0.65 && r.dust < 0.9, `dust after 5 min of racing: ${r.dust.toFixed(3)} (0.65 .. 0.9)`);
+    ok(r.soot > 0.1 && r.soot < 0.35, `soot after 5 min without boost: ${r.soot.toFixed(3)} (0.1 .. 0.35)`);
+    eq([r.burn, r.scratch], [0, 0], 'no burn without boost or heat, no scratch without a hit:');
+    // boost makes soot and burn: 25 s of boost in the same race
+    const b = run(25, 30, 110, 1, 1, 0.4, run(275, 30, 80, 0.9, 0, 0.3));
+    ok(b.soot > 0.6 && b.soot < 0.9, `soot with 25 s of boost: ${b.soot.toFixed(3)} (0.6 .. 0.9)`);
+    ok(b.burn > 0.15 && b.burn < 0.3, `burn with 25 s of boost: ${b.burn.toFixed(3)} (0.15 .. 0.3)`);
+    // heat over the limit soots and burns, heat below it does not
+    const cool = run(30, 30, 80, 0.9, 0, HEAT_LIMIT), hot = run(30, 30, 80, 0.9, 0, 1);
+    ok(hot.burn > 0.5 && cool.burn === 0, `heat: burn ${hot.burn.toFixed(3)} at the limit +30 %, ${cool.burn} at ${HEAT_LIMIT}`);
+    ok(hot.soot > cool.soot + 0.5, 'heat soots');
+    // monotone, bounded, no NaN, whatever comes in
+    const w = newWear(); let prev = all(w);
+    for (let i = 0; i < 4000; i++) {
+      stepWear(w, 1 / 60 + (i % 7) * 0.01, (i % 11) * 20, (i % 5) / 4, (i % 13) / 12, (i % 17) / 10);
+      if (i % 9 === 0) scratchWear(w, (i % 50));
+      const now = all(w);
+      ok(now.every((v, k) => v >= prev[k] && v <= 1 && Number.isFinite(v)), `step ${i}: monotone, within 0..1, finite`);
+      prev = now;
+    }
+    // bad clocks change nothing; a long frame counts as 0.1 s
+    for (const dt of [0, -1, NaN]) { const q = newWear(); stepWear(q, dt, 80, 1, 1, 1); eq(all(q), [0, 0, 0, 0], `dt ${dt}: no change:`); }
+    const long = newWear(), tenth = newWear(); stepWear(long, 5, 80, 1, 1, 1); stepWear(tenth, 0.1, 80, 1, 1, 1); eq(all(long), all(tenth), 'a frame of 5 s counts as 0.1 s:');
+    // frame rate: 60 s at 20 fps and at 120 fps end close together
+    const f20 = run(60, 20, 80, 0.9, 0.3, 0.8), f120 = run(60, 120, 80, 0.9, 0.3, 0.8);
+    ok(all(f20).every((v, k) => Math.abs(v - all(f120)[k]) < 4e-3), `frame rate independent: ${all(f20).map(v => v.toFixed(4))} vs ${all(f120).map(v => v.toFixed(4))}`);
+    // scratches: every hit adds its share of what is left, harder hits more, never to 1
+    const one = scratchWear(newWear(), 28).scratch, soft = scratchWear(newWear(), 5).scratch, hard = scratchWear(newWear(), 90).scratch;
+    ok(Math.abs(one - (HIT_BASE + HIT_GAIN)) < 1e-12 && Math.abs(soft - (HIT_BASE + HIT_GAIN * 0.4)) < 1e-12 && hard === one, `a hit of 28 m/s adds ${one}, a touch ${soft}, a crash the same as 28`);
+    const many = newWear(); for (let i = 0; i < 30; i++) scratchWear(many, 40);
+    ok(many.scratch > 0.85 && many.scratch < 1, `30 hard hits: ${many.scratch.toFixed(3)} (below 1)`);
+    // what the shader gets: Schrammen widen `uWear` by 0.18 at most, Brandspuren add 0.5 at most to `uScorch`, dust and soot go through as they are
+    const full = wearLook({ dust: 0.4, soot: 0.6, scratch: 1, burn: 1 });
+    eq([full.dust, full.soot, full.wearAdd, full.scorchAdd], [0.4, 0.6, SCRATCH_TO_WEAR, BURN_TO_SCORCH], 'wearLook:');
+    ok(SCRATCH_TO_WEAR === 0.18 && BURN_TO_SCORCH === 0.5 && WEAR_RATE.dust === 1 / 130, 'the rates of this step: 0.18, 0.5, 1/130');
+  });
+
+  test('pods: 3B-3 hullMaterial reads dust and soot as exact zeros on a new pod, the model grows them only when driven, a hit scratches', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    const a = mat.indexOf('export function hullMaterial('), b = mat.indexOf('export function sharedOpponentHullMaterial(');
+    ok(a > 0 && b > a, 'hullMaterial is found');
+    const hull = mat.slice(a, b);
+    ok(/uDust: uniform\(0\), uSoot: uniform\(0\), uDustCol: uniform\(new THREE\.Color\(/.test(hull), 'a new hull starts with dust 0 and soot 0');
+    ok(/uDust: \{ value: number \}; uSoot: \{ value: number \}; uDustCol: \{ value: THREE\.Color \}/.test(mat), 'HullU names the three');
+    ok(/const dustK = clamp\(u\.uDust\.mul\([^;]*\), 0\.0, 0\.92\)\.mul\(oneMinus\(hBare\)\)/.test(hull), 'dust: scaled by uDust, clamped, wiped by bare metal');
+    ok(/const sootK = clamp\(u\.uSoot\.mul\(ssInv\(0\.5, 0\.0, a\)\)[^;]*, 0\.0, 0\.94\)\.mul\(oneMinus\(hBare\)\)/.test(hull), 'soot: scaled by uSoot, only behind the nozzle (a small), wiped by bare metal');
+    ok(/col = mix\(col, u\.uDustCol\.mul\([^;]*\), dustK\.mul\(0\.72\)\)/.test(hull) && /col = mix\(col, vec3\(0\.017, 0\.015, 0\.014\), sootK\.mul\(0\.9\)\)/.test(hull), 'colour: dust and soot are mixed in by their factor (0 = the old colour)');
+    ok(/\.add\(dustK\.mul\(0\.34\)\)\.add\(sootK\.mul\(0\.26\)\)/.test(hull), 'roughness: dust and soot are matte');
+    ok(/\.mul\(oneMinus\(dustK\.mul\(0\.55\)\)\)\.mul\(oneMinus\(sootK\.mul\(0\.6\)\)\)/.test(hull), 'metalness: dust and soot cover the metal');
+    ok(/mat\.clearcoatNode = [^;]*\.mul\(oneMinus\(dustK\.mul\(0\.85\)\)\)\.mul\(oneMinus\(sootK\)\);/.test(hull), 'clear coat: dust and soot cover it');
+    // no new texture and no new vertex buffer: 3 textures, aLiv + the two forge masks (+ position, normal, uv = 6 of 8)
+    eq((hull.match(/\btexture\(/g) || []).length, 3, 'textures read by hullMaterial (mask, decal, normal):');
+    eq([...new Set([...hull.matchAll(/attribute\('(\w+)'/g)].map(m => m[1]))].sort(), ['aLiv', 'aMask', 'aTint'], 'vertex attributes read by hullMaterial:');
+    // the shared opponent material does not read them yet (3B-6: its 8 of 8 vertex buffers are full, a uniform would fit)
+    ok(!/uDust|uSoot/.test(mat.slice(b, mat.indexOf('export function distantExhaust'))), 'the shared opponent hull does not read dust or soot (3B-6)');
+    // podModel: grows only with a velocity, a hit scratches, the inputs add to the old terms
+    const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/const vel = driver\?\.vel;\s*if \(vel\) stepWear\(wear, dtF, Math\.hypot\(vel\.x, vel\.z\), throttle, boost, heat\);/.test(mod), 'the condition only grows when the driver gives a velocity (not in the showroom)');
+    ok(/const hitMark = \([^)]*\) => \{\s*scratchWear\(wear, strength\);/.test(mod), 'a hit scratches the whole hull first');
+    ok(/uL\.uWear\.value = 0\.28 \+ \(1 - dmgL\) \* 0\.35 \+ look\.wearAdd;/.test(mod) && /uR\.uWear\.value = 0\.28 \+ \(1 - dmgR\) \* 0\.35 \+ look\.wearAdd;/.test(mod) && /uC\.uWear\.value = 0\.28 \+ \(1 - Math\.min\(dmgL, dmgR\)\) \* 0\.3 \+ look\.wearAdd;/.test(mod), 'Schrammen widen uWear on all three hulls, the damage terms are as before');
+    ok(/uL\.uScorch\.value = Math\.min\(1, \(1 - dmgL\) \* 1\.1 \+ Math\.max\(0, heat - 0\.75\) \* 0\.8 \+ look\.scorchAdd\)/.test(mod) && /uC\.uScorch\.value = Math\.min\(0\.6, \(1 - Math\.min\(dmgL, dmgR\)\) \* 0\.6 \+ look\.scorchAdd \* 0\.5\)/.test(mod), 'Brandspuren add to uScorch, the old terms and caps are as before');
+    ok(/uL\.uDust\.value = uR\.uDust\.value = uC\.uDust\.value = look\.dust; uL\.uSoot\.value = uR\.uSoot\.value = uC\.uSoot\.value = look\.soot;/.test(mod), 'dust and soot go to all three hulls');
+    ok(/hitMark, clearMarks, wear, dispose \}/.test(mod) && /wear\?: RaceWear/.test(readFileSync('src/game/podModel.ts', 'utf8')), 'the hero model hands out its condition (`wear`)');
+    ok(!/\bvel\b/.test(strip(readFileSync('src/game/showroom.ts', 'utf8'))), 'the showroom gives no velocity, so its pod stays as delivered');
+    // podWear is pure: no three.js, so the Node bundles may take it
+    const pw = readFileSync('src/game/podWear.ts', 'utf8');
+    ok(!/from\s+['"]three/.test(pw) && !/\bimport\b/.test(strip(pw)), 'podWear.ts imports nothing');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
