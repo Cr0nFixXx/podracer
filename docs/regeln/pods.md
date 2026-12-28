@@ -117,6 +117,8 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 7. **Breite:** `bankSpacing` in `podAssembly.ts` rückt die Triebwerke bis 33 cm nach außen. Seitliches (Flügel, Sicheln) darauf abstimmen, erlaubt sind 55 cm über der Kollisionsform.
 8. **Immer von hinten ansehen:** `airbrake: 1` und eine Kamera hinter dem Triebwerk. Fehlende Innenseiten findet kein Test. Nahansichten: `/root/bin/nah.sh <name> ""` auf der GPU-Maschine.
 
+**Cockpit-Rümpfe (28.12.2026):** Ab „Ultra“ baut `shell` die Außenseite aus geschmiedeten Paneelen (`panelled` in [podCockpits.ts](../../src/game/podCockpits.ts)), Scheibe und Trommel über `turnedPanels`. Jedes Paneel liegt bündig im bisherigen Umriss: Hülle, Sichtlinien und Scheibe ändern sich nicht. Fugen und Reliefs folgen aus der ID des Racers. `thrift` spart Dreiecke bei mehr als zwei Triebwerken, sechs Triebwerke behalten auf „Ultra“ die glatte Schale.
+
 **Ältere Bauweisen (kein Racer benutzt sie mehr, Aufräumen steht aus):**
 
 **Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).

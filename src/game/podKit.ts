@@ -266,7 +266,7 @@ export const prof = (pts: [number, number, (0 | 1)?][]): ProfilePt[] => pts.map(
 
 export interface Section { z: number; w: number; hT: number; hB: number; y?: number; n?: number; rot?: number; open?: number }
 
-function sectionPoint(s: Section, phi: number): [number, number] {
+export function sectionPoint(s: Section, phi: number): [number, number] {
   const n = s.n ?? 2; const e = 2 / n;
   const sp = Math.sin(phi), cp = Math.cos(phi);
   let x = s.w * Math.sign(sp) * Math.pow(Math.abs(sp), e);

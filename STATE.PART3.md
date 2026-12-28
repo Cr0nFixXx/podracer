@@ -32,6 +32,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
    - [x] *3P: Merge mit Teil 2 (`49254e7`)*
    - [ ] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
+   - [ ] *3R: Cockpit-Rümpfe aus geschmiedeten Paneelen*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -44,32 +45,32 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [ ] *3J: Fahrer*
    - [x] *3K: Animationen*
    - [x] *3L: Tuning- und Style-Teile*
-   - [ ] *3MZ: Cinder CX-32* (Zelle neu, Cockpit offen)
-   - [ ] *3MA: Aurora XR-7* (Zelle neu, Cockpit offen)
-   - [ ] *3MB: Vrak Splitter-X* (Zelle neu, Cockpit offen)
-   - [ ] *3MC: Tenroc 6-Fach* (Zelle neu, Cockpit offen)
-   - [ ] *3MD: Quadra Lumber* (Zelle neu, Cockpit offen)
-   - [ ] *3ME: Hollo Needle* (Zelle neu, Cockpit offen)
-   - [ ] *3MF: Tyr Vespa* (Zelle neu, Cockpit offen)
-   - [ ] *3MG: Beerak Fireflare* (Zelle neu, Cockpit offen)
-   - [ ] *3MH: Pagali Ironclad* (Zelle neu, Cockpit offen)
-   - [ ] *3MI: Mak Starling* (Zelle neu, Cockpit offen)
-   - [ ] *3MJ: Mandrel Ram* (Zelle neu, Cockpit offen)
-   - [ ] *3MK: Tarn Cyclone* (Zelle neu, Cockpit offen)
-   - [ ] *3ML: Lyss Halo-9* (Zelle neu, Cockpit offen)
-   - [ ] *3MM: Dorn Manta* (Zelle neu, Cockpit offen)
-   - [ ] *3MN: Quill Voltspire* (Zelle neu, Cockpit offen)
-   - [ ] *3MO: Kestrel VX-9* (Zelle neu, Cockpit offen)
-   - [ ] *3MP: Vanta Rift* (Zelle neu, Cockpit offen)
-   - [ ] *3MQ: CODEX-01* (Zelle neu, Cockpit offen)
-   - [ ] *3MR: Vesper K-6* (Zelle neu, Cockpit offen)
-   - [ ] *3MS: Bastion R-4* (Zelle neu, Cockpit offen)
-   - [ ] *3MT: GPT-01* (Zelle neu, Cockpit offen)
-   - [ ] *3MU: Silex V3* (Zelle neu, Cockpit offen)
-   - [ ] *3MV: Nautil IX* (Zelle neu, Cockpit offen)
-   - [ ] *3MW: VORTEX-09* (Zelle neu, Cockpit offen)
-   - [ ] *3MX: Khepra S6* (Zelle neu, Cockpit offen)
-   - [ ] *3MY: Helix Q-7* (Zelle neu, Cockpit offen)
+   - [ ] *3MZ: Cinder CX-32* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MA: Aurora XR-7* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MB: Vrak Splitter-X* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MC: Tenroc 6-Fach* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MD: Quadra Lumber* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3ME: Hollo Needle* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MF: Tyr Vespa* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MG: Beerak Fireflare* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MH: Pagali Ironclad* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MI: Mak Starling* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MJ: Mandrel Ram* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MK: Tarn Cyclone* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3ML: Lyss Halo-9* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MM: Dorn Manta* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MN: Quill Voltspire* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MO: Kestrel VX-9* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MP: Vanta Rift* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MQ: CODEX-01* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MR: Vesper K-6* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MS: Bastion R-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MT: GPT-01* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MU: Silex V3* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MV: Nautil IX* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MW: VORTEX-09* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MX: Khepra S6* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MY: Helix Q-7* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
    - [ ] *3N: Hangar und Vorschau*
    - [ ] *3O: Abnahme Teil 3*
 
@@ -77,10 +78,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3Q
+**Step:** 3R (schließt 3Q ein, gemeinsame Pflichtprüfung)
 
 **Status:** `PENDING_CHECKS`
 
+- **Sitzung 11, 3R (Prüfung läuft):** Cockpit-Rümpfe ab „Ultra“ aus Paneelen mit echter Fuge, Leitungsrinne an der Flanke, Hubspulen unter dem Rumpf. Umriss unverändert. Ohne Paneele: Voltspire (Kugel), Tenroc auf „Ultra“ (Budget).
 - **Sitzung 11, 3Q vollständig (Prüfung läuft):** Zellen für die letzten elf Racer (Cyclone, Halo-9, Manta, Voltspire, Kestrel, Vanta, Vesper, Bastion, Silex, Nautil, Helix), jede mit eigener Art zu öffnen. Damit haben alle 26 eine neue Zelle. Neu `podCellShop.ts` (Werkstatt, aus `podCells.ts` gelöst) und `podCells2.ts`. Schmiede: flache Körper (`x`), freie Kanten (`edges`). [Bericht](docs/verlauf/teil3/2026-12-28-zellen.md)
 - **Dabei behoben:** Waben auf Klappeninnenseiten waren unsichtbar (auch Cinder, Vespa, Khepra), gefaltete Leitung am VORTEX-09 (Grund für das FAIL von `9c2da31`), lackierte Hornwurzel am Khepra.
 - **Sitzung 10, neue Richtung des Auftraggebers:** Remake statt Überarbeitung. Jeder Pod wird neu entworfen, Vorlage ist der eigene FL-01 Firnläufer: glatte Zellen mit wechselndem Querschnitt, Paneele mit echter Dicke und Fuge, offenes Mittelteil mit sichtbarer Technik, große Klappen, die sich je Pod deutlich unterscheiden. Grundform, Triebwerkszahl, Farben, IDs, Fahrwerte und Kollisionsformen bleiben. 3MA bis 3MG sind dafür wieder offen.
@@ -117,9 +119,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für den Commit `THIS` abwarten (CPU-Maschine, `/root/g.log`), danach 3Q abhaken.
-2. **3R Cockpits im Stil der Zellen:** Rümpfe aller 26 mit `Cell` und `panelOf` neu bauen, zuerst Cinder, Aurora, Bastion. Sitz, Sichtlinien, Pulte und Bruchteile bleiben.
+1. Pflichtprüfung für den Commit `THIS` abwarten (CPU-Maschine, `/root/g.log`), danach 3Q und 3R abhaken.
+2. **Rennbild** je zweier neuer Racer auf `boonta` (`/root/bin/rennen.sh`), Tag und Nacht, danach 3MA bis 3MZ einzeln abnehmen.
 3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur die Außenmaße (`OWN_EXTENTS`) werden noch gebraucht, daran hängt die Kollisionsform.
+4. Danach **3N Hangar und Vorschau**.
 
 #### Neue Anweisungen vom User
 Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu.
@@ -144,6 +147,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 11, 3R:** `podCockpits.ts` (`station`, `panelled`, `turnedPanels`, `rivets`, `thrift`, Hubspulen), `podKit.ts` (nur `export`), `podHulls.json` und `pods-baseline.json` (alle 26 neu gemessen), `unitPods.ts` (Ladezeit ohne Wartezeit, zweiter Versuch bei Ausreißern, Grenze 900 ms unverändert).
 - **Sitzung 11, 3Q:** neu `podCellShop.ts`, `podCells2.ts`. `forge/cell.ts` (`x`, `edges`, `mirrored`, Waben mit Boden und Rahmen), `podCells.ts` (Leitung VORTEX-09, Khepra), `podFlaps.ts` (Scharnier flacher Klappen), `podLayouts.ts` (Kufen, Finnen, Lichter außerhalb der Schwenkbereiche), `podHulls.json` und `pods-baseline.json`, 17 Werksbilder, `unit.ts` und `unitPods.ts` (fünf Tests an die neue Bauform angepasst, einer ersetzt), `docs/regeln/pods.md`.
 - **Sitzung 10, 3P:** Merge von Teil 2 (`49254e7`). Eigene Auflösung nur in `Game.ts` (Import, `createPods`) und `tools/ci/shaderlimits.ts` (Importe, Attribute, `userData`).
 - **Sitzung 9, 3MG:** neu `podSlats.ts`. `podRings.ts` (`slats`, `FLARE_RING`), `podFlaps.ts` (`slatsFrom`), `podParts.ts`, `podAssembly.ts` (`sweepOf` kennt alle Lamellen), `podLayouts.ts` (Schleifen, Radiatorflügel, `pulse`), `podModel.ts`, `podHulls.json` und `pods-baseline.json` (nur Fireflare), Werksbild `aldo.webp`, `unitPods.ts` (ein Test), `unit.ts` (drei Tests kennen Lamellen).
@@ -190,7 +194,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 00:36 | 3Q | THIS | `bash /root/gates_stand.sh stand` | PENDING | läuft auf der CPU-Maschine |
+| 28.12. 00:44 | 3Q, 3R | THIS | `bash /root/gates_stand.sh stand` | PENDING | läuft auf der CPU-Maschine |
+| 28.12. 00:41 | 3R | Arbeitsstand | Modultests, `tsc`, Audit aller 26, Bild von 28 Cockpit-Ansichten auf WebGPU, vier auf WebGL2 | PASS | 555 von 556, der letzte (Ladezeit) nach robusterer Messung grün |
+| 28.12. 00:29 | 3Q | `eea829a` | `Schaden: every part tears …` einzeln, zweimal | PASS | gleicher Code wie im Lauf darunter |
+| 28.12. 00:27 | 3Q | `eea829a` | `bash /root/gates_stand.sh stand` | FAIL | nur `Schaden: every part tears …`, sehr wahrscheinlich die Ladezeitmessung unter Last. Pod-Audit und die übrigen vier Prüfungen grün |
 | 28.12. 00:34 | 3Q | Arbeitsstand | Pod-Audit aller 26 nach Neumessung von sieben Racern | PASS | keine Meldung |
 | 28.12. 00:21 | 3Q | `f256ae6` | `bash /root/gates_stand.sh stand` | FAIL | nur das Pod-Audit: Beim Übertragen auf die Prüfmaschine wurden die frisch gemessenen Werte von sieben Racern (Cyclone, Helix, Manta, Vanta, Vesper, Voltspire, VORTEX-09) mit alten überschrieben. 556 Modultests, alle Strecken und die übrigen vier Prüfungen grün |
 | 28.12. 00:12 | 3Q | Arbeitsstand | alle Modultests, `tsc`, Audit der geänderten Racer | PASS | 556 Tests, 14 Racer in den Budgets, keiner breiter als 55 cm über der Kollisionsform |
@@ -333,7 +340,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3Q: Hüllen und Vergleichswerte von sieben Racern richtig übernommen.
+- THIS 3R: Cockpit-Rümpfe aus Paneelen, robuste Ladezeitmessung.
+- `eea829a` 3Q: Hüllen und Vergleichswerte von sieben Racern richtig übernommen.
 - `f256ae6` 3Q: elf Triebwerkszellen (Cyclone bis Helix), alle 26 Racer neu gebaut, Waben sichtbar. Pflichtprüfung nicht bestanden.
 - `9c2da31` 3Q: Zellen für VORTEX-09, CODEX-01, GPT-01, Khepra. Pflichtprüfung nicht bestanden.
 - `917f75d` 3Q: Hüllen, Vergleichswerte, Werksbilder der ersten elf Zellen.

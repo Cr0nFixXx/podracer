@@ -10,10 +10,10 @@ import { jointArm, winding } from './podCoils';
 import { cableWinches } from './podMechanics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PilotHead } from './data';
-import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
+import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sectionPoint, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
-import { ALLOY, forge, forgeLevel } from './forge';
+import { ALLOY, forge, forgeLevel, plate, studs, sweep, type Feat } from './forge';
 import { GaugeSheet } from './gauges';
 import { buildConsole } from './podConsoles';
 import { GLOVE, forgeArm, forgeGlove, forgeHelmet, forgeLever, forgeTorso } from './pilotForge';
@@ -47,28 +47,82 @@ const HALF = Math.PI / 2;
 // ------------------------------------------------------------------ kit
 /** Tub cross-section row: z (-0.5 rear .. 0.5 front, × len), half width, top height, bottom depth (× hw), super-ellipse exponent, opening 0..0.85 */
 type Row = [number, number, number, number, number, number];
+/** corner of a turned outline: radius, height, 1 = hard edge */
+type Row3 = [number, number, (0 | 1)?];
 interface Kit {
   /** design */ id: string; /** the pilot's eye, set with the pilot */ eye: THREE.Vector3; /** half width of the opening, set by `shell` */ wall: number;
   rig?: PilotRig;
   pb: PartBuilder; pp: PartBuilder; hw: number; len: number; s: number; seg: number; d: CockpitDetail; head: PilotHead;
-  /** fine parts only on full / ultra builds */ hi: boolean; ultra: boolean;
+  /** fine parts only on full / ultra builds */ hi: boolean; ultra: boolean; /** what the triangle budget leaves for the outside: 0 everything · 1 no fasteners, no ribs · 2 the plain shell */ thrift: 0 | 1 | 2;
   lampAt: THREE.Vector3[]; lampN: THREE.Vector3; breaks: BreakPart[]; sheet: GaugeSheet | null; /** radius of the live lamps */ lampR: number;
 }
 interface Tub { secs: Section[]; zA: number; zB: number; wMax: number; hBm: number; rimY: number; floorY: number; hip: THREE.Vector3; iB: number }
 interface Pilot { head: THREE.Vector3; eye: THREE.Vector3; hands: THREE.Vector3[] }
 
 function catmull(p0: number, p1: number, p2: number, p3: number, t: number) { const t2 = t * t, t3 = t2 * t; return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
+/** Cross-section at any place of a tub: `at` counts the rows from the stern. */
+function station(T: Row[], hw: number, len: number, at: number): Section {
+  const i = Math.max(0, Math.min(T.length - 2, Math.floor(at))), t = at - i, g = (j: number) => T[Math.max(0, Math.min(T.length - 1, j))];
+  const f = (c: number) => catmull(g(i - 1)[c], g(i)[c], g(i + 1)[c], g(i + 2)[c], t);
+  const e = t * t * (3 - 2 * t); const open = g(i)[5] + (g(i + 1)[5] - g(i)[5]) * e;
+  return { z: f(0) * len, w: Math.max(0.02, f(1)) * hw, hT: Math.max(0.02, f(2)) * hw, hB: Math.max(0.02, f(3)) * hw, n: f(4), open: Math.max(0, Math.min(0.85, open)) };
+}
 /** Smoothly resample sparse rows into dense sections (scaled to metres). */
 function resample(T: Row[], hw: number, len: number, perSpan: number): Section[] {
   const out: Section[] = [];
-  for (let i = 0; i < T.length - 1; i++) for (let k = 0; k < perSpan; k++) {
-    const t = k / perSpan; const g = (j: number) => T[Math.max(0, Math.min(T.length - 1, j))];
-    const f = (c: number) => catmull(g(i - 1)[c], g(i)[c], g(i + 1)[c], g(i + 2)[c], t);
-    const e = t * t * (3 - 2 * t); const open = g(i)[5] + (g(i + 1)[5] - g(i)[5]) * e;
-    out.push({ z: f(0) * len, w: Math.max(0.02, f(1)) * hw, hT: Math.max(0.02, f(2)) * hw, hB: Math.max(0.02, f(3)) * hw, n: f(4), open: Math.max(0, Math.min(0.85, open)) });
-  }
+  for (let i = 0; i < T.length - 1; i++) for (let k = 0; k < perSpan; k++) out.push(station(T, hw, len, i + k / perSpan));
   const l = T[T.length - 1]; out.push({ z: l[0] * len, w: l[1] * hw, hT: l[2] * hw, hB: l[3] * hw, n: l[4], open: 0 });
   return out;
+}
+
+type Patch = (q: number, v: number, o: THREE.Vector3) => void;
+/** Places for the fasteners along the border of a plate over q 0..1 and v0..v1. `out` as for `plate`. */
+function rivets(F: Patch, v0: number, v1: number, out: 1 | -1, gap = 0.15) {
+  const c = V(0, 0, 0), d = V(0, 0, 0), e = V(0, 0, 0), M: THREE.Matrix4[] = [], mid = (v0 + v1) / 2;
+  const run = (q0: number, w0: number, q1: number, w1: number) => { let l = 0; F(q0, w0, c); for (let i = 1; i <= 6; i++) { F(q0 + (q1 - q0) * i / 6, w0 + (w1 - w0) * i / 6, d); l += c.distanceTo(d); c.copy(d); } return l; };
+  const Lx = run(0, mid, 1, mid), Ly = run(0.5, v0, 0.5, v1); if (Lx < 0.16 || Ly < 0.16) return M; const iq = 0.022 / Lx, iv = 0.022 / Ly * (v1 - v0), eq = 1e-3, ev = (v1 - v0) * 1e-3;
+  const put = (q: number, v: number) => { F(q + eq, v, d); F(q - eq, v, e); const T = d.clone().sub(e).normalize(); F(q, v + ev, d); F(q, v - ev, e); const N = T.clone().cross(d.clone().sub(e)).normalize().multiplyScalar(out); F(q, v, c); M.push(new THREE.Matrix4().makeBasis(T, N, T.clone().cross(N)).setPosition(c)); };
+  const nq = Math.max(1, Math.round(Lx / gap)), nv = Math.max(1, Math.round(Ly / gap)); for (let i = 0; i <= nq; i++) for (const v of [v0 + iv, v1 - iv]) put(iq + (1 - 2 * iq) * i / nq, v); for (let i = 1; i < nv; i++) for (const q of [iq, 1 - iq]) put(q, v0 + iv + (v1 - v0 - 2 * iv) * i / nv);
+  return M;
+}
+/** Outside of a tub from „Ultra“ on: forged panels with real joints on a dark frame, lines in a channel along the flank, fasteners.
+ *  Every plate lies flush in the plain loft, so hull, sight lines and glass stay what they are. Joints and reliefs differ from racer to racer. */
+function panelled(k: Kit, rows: Row[], secs: Section[], segC: number) {
+  const { hw, len, pb } = k, th = 0.016, last = rows.length - 1, z0 = rows[0][0] * len, zr = (rows[last][0] - rows[0][0]) * len, lv = forgeLevel(), TAU = Math.PI * 2, seed = [...k.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
+  const thin = (v: number) => Math.max(0.006, v - th); pb.add('dark', loft((lv === 2 ? secs : secs.filter((_, i) => i % 2 === 0 || i === secs.length - 1)).map(s => ({ ...s, w: thin(s.w), hT: thin(s.hT), hB: thin(s.hB) })), lv === 2 ? segC : 26, 0));
+  const at = (v: number) => station(rows, hw, len, Math.max(0, Math.min(last, v))), rim = (v: number) => (at(v).open ?? 0) * HALF, open = rows.map((r, i) => (r[5] > 0.001 ? i : -1)).filter(i => i >= 0), a = open.length ? open[0] - 1 : Math.floor(last / 2), b = open.length ? open[open.length - 1] + 1 : a;
+  type Edge = (v: number) => number; const J = 0.0028, S = (q: number, v: number, o: THREE.Vector3) => { const s = at(v), [x, y] = sectionPoint(s, q); o.set(x, y, s.z); }, g: Edge = v => J / Math.max(0.08, at(v).w);
+  const field = (e0: Edge, e1: Edge, v0: number, v1: number, feat: Feat[] = []) => {
+    const dz = (v: number) => J / Math.max(0.02, Math.abs(at(v + 0.02).z - at(v - 0.02).z) / 0.04), a0 = v0 > 0 ? v0 + dz(v0) : v0 + 0.002, a1 = v1 < last ? v1 - dz(v1) : v1 - 0.002, p = (q: number, v: number) => e0(v) + g(v) + (e1(v) - e0(v) - 2 * g(v)) * q;
+    const F = (q: number, v: number, o: THREE.Vector3) => S(p(q, v), v, o); pb.add('hull', plate(F, 0, 1, a0, a1, { th, bev: 0.0045, rad: 0.028, lift: -th, out: -1, feat, cell: lv === 2 ? 0.07 : 0.22, mode: 2, liv: (q, v) => [((p(q, v) / TAU) % 1 + 1) % 1, (at(v).z - z0) / zr] }).skin);
+    const M = k.thrift ? [] : rivets(F, a0, a1, -1, lv === 2 ? 0.15 : 0.21); if (M.length) pb.add('steel', studs(M, 0.0062, lv === 2 ? 7 : 5));
+  };
+  const most = Math.max(...rows.map(r => r[5])) * HALF, A = Math.max(1.12 + (seed % 5) * 0.06, most + 0.3), B = Math.max(A + 0.5, 2.12 + (seed % 3) * 0.09), ch = 0.032, up: Edge = v => A - ch / at(v).w, down: Edge = v => A + ch / at(v).w, low: Edge = () => B, neg = (e: Edge): Edge => v => -e(v);
+  const gills: Feat = { k: 'louver', x0: 0.24, x1: 0.76, y0: 0.24, y1: 0.76, d: 0.011, n: 4 + seed % 4 }, lid: Feat = { k: 'groove', x0: 0.3, x1: 0.7, y0: 0.26 + (seed % 4) * 0.05, y1: 0.8, d: 0.0035, w: 0.007 }, ribs: Feat[] = (k.thrift ? [] : lv === 2 ? [0.18, 0.42, 0.66] : [0.2, 0.62]).map(x => ({ k: 'raise', x0: x, x1: x + 0.16, y0: 0.08, y1: 0.92, d: 0.006 }));
+  const tail = a > 1.4 ? [0, a * (0.42 + (seed % 3) * 0.07), a] : [0, a], bow = last - b > 1.4 ? [b, b + (last - b) * (0.4 + (seed % 4) * 0.06), last] : [b, last], mid = [a, a + (b - a) * (0.45 + (seed % 3) * 0.06), b];
+  const closed = (v0: number, v1: number, i: number, front: boolean) => { field(neg(up), up, v0, v1, i ? [lid] : front ? [] : []); for (const s of [1, -1]) { const e: [Edge, Edge] = s > 0 ? [down, low] : [neg(low), neg(down)]; field(e[0], e[1], v0, v1, !front && i === tail.length - 2 ? [gills] : []); } field(low, () => TAU - B, v0, v1, i ? ribs : []); };
+  for (let i = 0; i < tail.length - 1; i++) closed(tail[i], tail[i + 1], i, false); for (let i = 0; i < bow.length - 1; i++) closed(bow[i], bow[i + 1], bow.length - 2 - i, true);
+  if (open.length) for (let i = 0; i < 2; i++) { for (const s of [1, -1]) { field(s > 0 ? rim : neg(up), s > 0 ? up : neg(rim), mid[i], mid[i + 1]); field(s > 0 ? down : neg(low), s > 0 ? low : neg(down), mid[i], mid[i + 1], i === seed % 2 ? [{ ...lid, x0: 0.2, x1: 0.8 }] : []); } field(low, () => TAU - B, mid[i], mid[i + 1], ribs); }
+  // the channel along each flank: three lines under clips
+  const v0 = tail[tail.length - 2] + 0.25, v1 = bow[1] - 0.25, keys: MatKey[] = seed % 2 ? ['copper', 'chrome', 'rubber'] : ['rubber', 'copper', 'steel'];
+  for (const s of [1, -1]) { keys.forEach((key, i) => { const n = lv === 2 ? 30 : 18; pb.add(key, sweep(Array.from({ length: n + 1 }, (_, j) => { const v = v0 + (v1 - v0) * j / n, q = at(v), [x, y] = sectionPoint({ ...q, w: thin(q.w) + 0.004, hT: thin(q.hT) + 0.004, hB: thin(q.hB) + 0.004 }, A + (i - 1) * 0.017 / q.w); return V(s * x, y, q.z); }), 0.0066, lv === 2 ? 8 : 6)); });
+    const c = 7; for (let i = 0; i <= c; i++) { const v = v0 + (v1 - v0) * (i + 0.1) / (c + 0.2), q = at(v), [x, y] = sectionPoint(q, A), [x2, y2] = sectionPoint(q, A + 0.02), tilt = Math.atan2(y2 - y, x2 - x); pb.add('steel', rbox(0.062, 0.008, 0.022, 0.003), M4.trs(s * x, y, q.z, 0, 0, s * tilt)); } }
+}
+
+/** Body of revolution round the upright axis (saucer, drum) from „Ultra“ on: sector plates on a dark frame, every other row half a step on.
+ *  `p` = outline [radius, height] from the middle of the belly over the outside to the rim, `sz` stretches it along the pod. */
+function turnedPanels(k: Kit, p: [number, number][], n: number, sz: number) {
+  if (k.thrift) n = Math.max(6, Math.round(n * 0.5)); const th = 0.018, lv = forgeLevel(), TAU = Math.PI * 2, J = 0.0028, top = Math.max(...p.map(q => q[1])), low = Math.min(...p.map(q => q[1])), mid = (top + low) / 2, acc = [0]; for (let i = 1; i < p.length; i++) acc.push(acc[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const frame = lathe(prof(p.map(([r, y], i): [number, number, (0 | 1)?] => [Math.max(0, r - (i === p.length - 1 ? 0 : th)), mid + (y - mid) * (1 - th / Math.max(0.1, (top - low) / 2)), 1])), lv === 2 ? 64 : 30, 0); frame.rotateX(-HALF); k.pb.add('dark', frame, M4.trs(0, 0, 0, 0, 0, 0, 1, 1, sz));
+  for (let i = 0; i < p.length - 1; i++) {
+    const [r0, y0] = p[i], [r1, y1] = p[i + 1], l = Math.hypot(r1 - r0, y1 - y0), e = J / l; if (l < (k.thrift ? 0.12 : 0.05)) continue; const c = r0 < 0.05 ? 4 : n; // (a strip that narrow lies under the edge guard)
+    for (let j = 0; j < c; j++) {
+      const u0 = (j + (i % 2) / 2) / c * TAU, w = TAU / c, F: Patch = (q, v, o) => { const r = r0 + (r1 - r0) * v, g = Math.min(0.2, J / Math.max(0.02, r)), u = u0 + g + (w - 2 * g) * q; o.set(Math.sin(u) * r, y0 + (y1 - y0) * v, Math.cos(u) * r * sz); }, a = r0 < 0.05 ? 0.06 : e;
+      const feat: Feat[] = k.thrift ? [] : i === 2 && j % 3 === 0 && l > 0.2 ? [{ k: 'louver', x0: 0.26, x1: 0.74, y0: 0.24, y1: 0.76, d: 0.012, n: 5 }] : j % 4 === 1 && l > 0.2 ? [{ k: 'groove', x0: 0.2, x1: 0.8, y0: 0.2, y1: 0.8, d: 0.0035, w: 0.007 }] : [];
+      k.pb.add('hull', plate(F, 0, 1, a, 1 - e, { th, bev: 0.0045, rad: 0.026, lift: -th, out: 1, feat, cell: lv === 2 ? 0.07 : 0.22, mode: 2, liv: (q, v) => [((u0 + w * q) / TAU % 1 + 1) % 1, (acc[i] + (acc[i + 1] - acc[i]) * v) / acc[acc.length - 1]] }).skin);
+      const M = k.thrift ? [] : rivets(F, a, 1 - e, 1, lv === 2 ? 0.15 : 0.21); if (M.length) k.pb.add('steel', studs(M, 0.0066, lv === 2 ? 7 : 5));
+    }
+  }
 }
 
 /** Lofted tub: painted outer shell, dark inner shell and chrome rim around the opening. */
@@ -77,7 +131,7 @@ function shell(k: Kit, rows: Row[], rim: MatKey = 'chrome', lining: MatKey = 'in
   const { hw, len } = k;
   const secs = resample(rows, hw, len, k.d === 0 ? 2 : k.seg >= 40 ? 6 : k.seg >= 28 ? 4 : 3);
   const segC = k.d === 0 ? 14 : Math.max(24, k.seg);
-  k.pb.add('hull', loft(secs, segC, 2));
+  if (forgeLevel() && k.thrift < 2 && rows.some(r => r[5] > 0.001) && rows[0][5] === 0 && rows[rows.length - 1][5] === 0) panelled(k, rows, secs, segC); else k.pb.add('hull', loft(secs, segC, 2));
   let iA = secs.findIndex(s => (s.open ?? 0) > 0.001) - 1, iB = secs.length - 1;
   for (let j = secs.length - 1; j >= 0; j--) if ((secs[j].open ?? 0) > 0.001) { iB = j + 1; break; }
   const hasOpen = iA >= -1 && secs.some(s => (s.open ?? 0) > 0.001);
@@ -322,7 +376,13 @@ function tubAnchors(k: Kit, T: Tub) {
 /** Belly repulsor plate with glow strip. */
 function belly(k: Kit, w: number, l: number, y: number, z: number) {
   k.pb.add('dark', rbox(w, 0.07, l, 0.03), M4.t(0, y, z));
-  k.pb.add('glow', rbox(w * 0.64, 0.025, l * 0.84, 0.01), M4.t(0, y - 0.045, z));
+  if (forgeLevel() && k.thrift < 2) { // lifting coils in their pans: copper windings round a light, as deep as the plain strip was
+    const full = forgeLevel() === 2, n = l > w * 1.5 ? 3 : 2, r = Math.min(w * 0.4, l / n * 0.44), fine = full ? 40 : 20;
+    for (let i = 0; i < n; i++) {
+      const m = M4.trs(0, y - 0.03, z + (i - (n - 1) / 2) * l / n, HALF, 0, 0); k.pb.add('steel', lathe(prof([[r * 1.02, 0], [r * 1.02, 0.02, 1], [r * 0.95, 0.026, 1], [r * 0.9, 0.006, 1], [0, 0.006]]), fine, 0), m);
+      for (let j = 0; j < (full ? 4 : 3); j++) k.pb.add('copper', torus(r * (full ? 0.34 + j * 0.13 : 0.36 + j * 0.17), r * (full ? 0.052 : 0.068), full ? 6 : 5, fine), m.clone().multiply(M4.t(0, 0, 0.01))); k.pb.add('glow', torus(r * 0.87, 0.009, full ? 5 : 4, fine), m.clone().multiply(M4.t(0, 0, 0.018))); k.pb.add('chrome', cyl(r * 0.16, r * 0.2, 0.02, 14).rotateX(HALF), m.clone().multiply(M4.t(0, 0, 0.014)));
+    }
+  } else k.pb.add('glow', rbox(w * 0.64, 0.025, l * 0.84, 0.01), M4.t(0, y - 0.045, z));
   if (k.ultra) for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) k.pb.add('chrome', cyl(0.022, 0.022, 0.016, 6), M4.t(sx * w * 0.42, y - 0.04, z + (i - 1.5) * l * 0.26)); // Ultra: emitter studs
 }
 /** Thin swept plate (fin / winglet): polygon in the YZ plane (points [z, y]), `t` thick, painted in the secondary colour. */
@@ -410,7 +470,7 @@ const rattis: Design = (k) => {
   const body: Section[] = [{ z: -0.5 * len, w: 0.03, hT: 0.03, hB: 0.03 }, { z: -0.4 * len, w: 0.26 * hw, hT: 0.2 * hw, hB: 0.22 * hw }, { z: -0.22 * len, w: 0.5 * hw, hT: 0.3 * hw, hB: 0.4 * hw }, { z: -0.06 * len, w: 0.36 * hw, hT: 0.2 * hw, hB: 0.34 * hw },
     { z: 0.1 * len, w: 0.52 * hw, hT: 0.26 * hw, hB: 0.44 * hw }, { z: 0.3 * len, w: 0.46 * hw, hT: 0.3 * hw, hB: 0.36 * hw }, { z: 0.44 * len, w: 0.24 * hw, hT: 0.2 * hw, hB: 0.2 * hw }, { z: 0.5 * len, w: 0.05, hT: 0.05, hB: 0.05 }];
   const bSeg = k.d === 0 ? 10 : Math.max(20, k.seg);
-  pb.add('hull', loft(body.map(s => ({ ...s, n: 2.3 })), bSeg, 2));
+  const smooth = body.map(s => ({ ...s, n: 2.3 })); if (forgeLevel()) panelled(k, body.map((s): Row => [s.z / len, s.w / hw, s.hT / hw, s.hB / hw, 2.3, 0]), smooth, bSeg); else pb.add('hull', loft(smooth, bSeg, 2));
   // wasp stripes: thin bands of the secondary colour hugging the abdomen
   const bodyAt = (z: number): Section => { let i = 0; while (i < body.length - 2 && body[i + 1].z < z) i++; const a = body[i], b = body[i + 1], t = (z - a.z) / (b.z - a.z), m = (p: number, q: number) => (p + (q - p) * t) * 1.045; return { z, w: m(a.w, b.w), hT: m(a.hT, b.hT), hB: m(a.hB, b.hB), n: 2.3 }; };
   // (plan 3MF) four faceted shells slide out from under each other, first and second colour in turn
@@ -526,8 +586,8 @@ const brute: Design = (k) => {
 /** Quadra Lumber – flying saucer: disc hull, full glass dome, four outrigger arms like the X of its binders, light ring under the belly. */
 const bomquad: Design = (k) => {
   const { hw, pb } = k; const R = hw * 1.02, n = k.d === 0 ? 14 : Math.max(28, k.seg);
-  const disc = lathe(prof([[0, -0.5 * hw], [0.5 * R, -0.5 * hw, 1], [0.86 * R, -0.3 * hw], [R, -0.1 * hw, 1], [R, -0.02 * hw, 1], [0.84 * R, 0.14 * hw], [0.62 * R, 0.2 * hw, 1]]), n, 2); disc.rotateX(-HALF);
-  pb.add('hull', disc);
+  const outline: Row3[] = [[0, -0.5 * hw], [0.5 * R, -0.5 * hw, 1], [0.86 * R, -0.3 * hw], [R, -0.1 * hw, 1], [R, -0.02 * hw, 1], [0.84 * R, 0.14 * hw], [0.62 * R, 0.2 * hw, 1]];
+  if (forgeLevel()) turnedPanels(k, outline.map(([r, y]) => [r, y]), 12, 1); else { const disc = lathe(prof(outline), n, 2); disc.rotateX(-HALF); pb.add('hull', disc); }
   const tub = lathe(prof([[0.62 * R, 0.2 * hw], [0.56 * R, 0.1 * hw], [0.5 * R, -0.36 * hw, 1], [0, -0.36 * hw]]), n, 0); tub.rotateX(-HALF); pb.add(k.hi ? 'leather' : 'interior', tub);
   if (k.hi) { pb.add('chrome', torus(0.62 * R, 0.022, 6, n), M4.trs(0, 0.2 * hw, 0, HALF, 0, 0)); pb.add('hazard', torus(R, 0.035, 5, n), M4.trs(0, -0.06 * hw, 0, HALF, 0, 0)); pb.add('chrome', boltRing(0.92 * R, 16, 0.02, 0), M4.trs(0, -0.02 * hw, 0, -HALF, 0, 0)); }
   if (k.ultra) for (let i = 0; i < 18; i++) { const a = (i + 0.5) / 18 * Math.PI * 2, rr = 0.535 * R, m = M4.trs(Math.sin(a) * rr, -0.13 * hw, Math.cos(a) * rr * 1, 0, a, 0); pb.add('steel', rbox(0.022, 0.44 * hw, 0.02, 0.006), m); if (i % 3 === 0) pb.add('leather', rbox(0.1, 0.3 * hw, 0.028, 0.012), m.clone().multiply(M4.t(0.08, 0.01, 0.004))); }
@@ -575,9 +635,8 @@ const aldo: Design = (k) => {
 /** Pagali Ironclad – turret tub: armoured drum with riveted plate bands, vision slits, a hatch lid propped open, bumper bars. */
 const teemo: Design = (k) => {
   const { hw, len, pb } = k; const R = hw, n = k.d === 0 ? 12 : Math.max(24, k.seg);
-  const drum = lathe(prof([[0, -0.54 * hw], [0.7 * R, -0.54 * hw, 1], [0.98 * R, -0.3 * hw, 1], [0.98 * R, 0.2 * hw, 1], [0.8 * R, 0.4 * hw, 1], [0.56 * R, 0.4 * hw, 1]]), n, 2); drum.rotateX(-HALF);
-  pb.add('hull', drum, M4.trs(0, 0, 0, 0, 0, 0, 1, 1, len / (2 * hw) * 0.9));
-  const sz = len / (2 * hw) * 0.9;
+  const sz = len / (2 * hw) * 0.9, outline: Row3[] = [[0, -0.54 * hw], [0.7 * R, -0.54 * hw, 1], [0.98 * R, -0.3 * hw, 1], [0.98 * R, 0.2 * hw, 1], [0.8 * R, 0.4 * hw, 1], [0.56 * R, 0.4 * hw, 1]];
+  if (forgeLevel()) turnedPanels(k, outline.map(([r, y]) => [r, y]), 8, sz); else { const drum = lathe(prof(outline), n, 2); drum.rotateX(-HALF); pb.add('hull', drum, M4.trs(0, 0, 0, 0, 0, 0, 1, 1, sz)); }
   const well = lathe(prof([[0.56 * R, 0.4 * hw], [0.52 * R, 0.3 * hw], [0.5 * R, -0.4 * hw, 1], [0, -0.4 * hw]]), n, 0); well.rotateX(-HALF); if (k.hi) pb.alloy = ALLOY.iron; pb.add(k.hi ? 'steel' : 'interior', well, M4.trs(0, 0, 0, 0, 0, 0, 1, 1, sz)); pb.alloy = 0;
   // riveted plate bands (Bruchteile: the plates take the first hits) and vision slits
   for (const sd of [-1, 1]) part(k, sd < 0 ? 'plateL' : 'plateR', V(sd * R, 0, 0), g => {
@@ -1313,7 +1372,7 @@ function makeCockpit(L: PodLayout, seg: number, head: PilotHead, detail: Cockpit
   const c = L.cockpit, id = c.design ?? '';
   const design = DESIGNS[id];
   if (!design) throw new Error(`No cockpit design "${id}" – add it to DESIGNS in src/game/podCockpits.ts and name it in the pod's layout`);
-  const k: Kit = { id, eye: V(0, 0.55, 0), wall: 0, pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, lampAt: [], lampN: V(0, 1, 0), breaks: [], sheet: detail >= 1 ? new GaugeSheet() : null, lampR: 0.024 };
+  const k: Kit = { id, eye: V(0, 0.55, 0), wall: 0, pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, thrift: forgeLevel() !== 1 ? 0 : L.engines.length > 4 ? 2 : L.engines.length > 2 ? 1 : 0, lampAt: [], lampN: V(0, 1, 0), breaks: [], sheet: detail >= 1 ? new GaugeSheet() : null, lampR: 0.024 };
   const info = design(k);
   if (k.hi) cableWinches(k.pb, info.anchors, k.ultra);
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
