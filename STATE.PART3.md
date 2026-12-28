@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Letzter Prüfstand:** `937509d` (3O, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
+**Letzter Prüfstand:** `d640450` (3W Musterstück, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `937509d` (3O, 28.12., ohne Ausnahme grün)
+**Last Successful Commit:** `d640450` (3W Musterstück, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -87,7 +87,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3W
 
-**Status:** `PENDING_CHECKS`. 3O ist geprüft (`937509d`), 3C wartet auf das Urteil des Auftraggebers.
+**Status:** `VERIFIED` für das Musterstück Gabbro (`d640450`). 3O ist abgenommen. 3C und 3W warten auf das Urteil des Auftraggebers.
 
 - **Sitzung 14, Crash-Test schwankte:** Die Pflichtprüfung von `e9402e3` scheiterte an `Crash: on a wide road`, nicht am Musterstück. Ursache: `random` war beim Laden aus `Math` gelöst, die feste Zufallsfolge griff nicht, 1,5 % der Läufe lagen über der Grenze. Behoben in `crashShow.ts`, Grenze nach 540 gemessenen Abstürzen auf 2,4 s gesetzt.
 - **Sitzung 14, 3W, Musterstück Gabbro:** neue Funktion `display` in `podConsoles.ts`: Segmentring, Zahl in der Mitte, Einheit und Balken darunter, in den bisherigen Eisenringen. Karten, Zeiger und Rollzählwerke entfallen dort. [Vorher und nachher](docs/verlauf/teil3/2026-12-28-abnahme.md).
@@ -253,7 +253,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| offen | 3W | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 07:07 | 3W, 3O | `d640450` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests. Gegenprobe: alte Trümmerrechnung reißt die Grenze in 79 von 108 Läufen |
 | 28.12. 06:57 | 3W | `e9402e3` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | FAIL | nur `Crash: on a wide road`, Test ohne feste Zufallsfolge |
 | 28.12. 06:47 | 3W | Arbeitsstand | Blick vom Sitz (WebGPU), acht Tests `Instrumente:`, `miss.sh brute` | PASS | alle Werte lesbar, nur die Zeile des Gabbro neu gemessen |
 | 28.12. 06:43 | 3O Punkt 2 | `937509d` | `zehn.sh`, zehn Gegner, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 19,3 (`boonta`) und 20,0 (`reef`) Bilder/s, WebGL2 13,7 auf `boonta`. Gleiches Rennen wie `b6f11de` (17,3, 18,6, 13,0) |
@@ -426,7 +426,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3O: Crash-Test mit wirklich fester Zufallsfolge
+- `THIS` Quittung für 3W Musterstück und 3O
+- `d640450` 3O: Crash-Test mit wirklich fester Zufallsfolge
 - `e9402e3` 3W: Musterstück Gabbro mit runden Digitalanzeigen. Pflichtprüfung nicht bestanden (schwankender Crash-Test).
 - `2bcf6c7` Quittung für 3O
 - `937509d` 3O: alte Bauweisen gelöscht, Klappentest für alle 26, Regeln, Bericht
