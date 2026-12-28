@@ -3,6 +3,7 @@ import { binderTint, PILOTS, type PodDef } from './data';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { newWear, scratchWear, stepWear, wearLook, type RaceWear } from './podWear';
+import { raceDust } from './render/coat';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
 import { LAMP_VERTS } from './podCockpits';
@@ -533,6 +534,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const floatStack = A.layout.floatingStack ? floatingEngines(body) : undefined;
   let thrK = 0, boostK = 0, glowH = 0;
   const wear = newWear(), look = wearLook(wear);
+  const dustTint = new THREE.Color(); // 3B-4: the colour of the dust now (the world's, the storm's), written in `update`
   const qFlap = new THREE.Quaternion(), qDroop = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, bank: DriveRig['left'], sputter: number) => {
@@ -611,6 +613,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     uL.uDust.value = uR.uDust.value = uC.uDust.value = look.dust; uL.uSoot.value = uR.uSoot.value = uC.uSoot.value = look.soot;
     alloyU.uDust.value = look.dust; alloyU.uSoot.value = look.soot; // 3B-3b: the forge hardware (pylon, couplers, flanges, belly strip) wears with the hull
     if (vel) podFleetWear.uDust.value = look.dust; // 3B-3c: the rivals (near, mid, far) carry the dust of the field = the hero's; a pod that is not driven (showroom) leaves it alone
+    raceDust(dustTint); uL.uDustCol.value.copy(dustTint); uR.uDustCol.value.copy(dustTint); uC.uDustCol.value.copy(dustTint); alloyU.uDustCol.value.copy(dustTint); if (vel) podFleetWear.uDustCol.value.copy(dustTint); // 3B-4: the dust has the colour of the world (the storm's while one lies over the field); at dust 0 the colour is not read
     uL.uScorch.value = Math.min(1, (1 - dmgL) * 1.1 + Math.max(0, heat - 0.75) * 0.8 + look.scorchAdd); uL.uHeat.value = glowH; uL.uWear.value = 0.28 + (1 - dmgL) * 0.35 + look.wearAdd;
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8 + look.scorchAdd); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35 + look.wearAdd;
     uC.uScorch.value = Math.min(0.6, (1 - Math.min(dmgL, dmgR)) * 0.6 + look.scorchAdd * 0.5); uC.uWear.value = 0.28 + (1 - Math.min(dmgL, dmgR)) * 0.3 + look.wearAdd;

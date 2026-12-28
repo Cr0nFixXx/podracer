@@ -7,7 +7,7 @@ import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
-import { Coat, COAT } from './render/coat';
+import { Coat, COAT, setWorldDust } from './render/coat';
 import { setHqTextures } from './pbrTex';
 import { applyTuning } from './render/tuning';
 import { RELIEF, TO_SUN } from './render/surface';
@@ -238,6 +238,7 @@ export class Game {
     this.baseGrip = WORLD_GRIP; // 2026-11-23: the surfaces carry it all (surfaces.ts) – the weather still multiplies it
     this.gripMul = this.baseGrip * fx.grip; this.heatMul = fx.heat;
     this.dustBase.set(theme.palette.ground[1]); this.dustCol.copy(this.dustBase);
+    setWorldDust(theme.palette.ground[1]); // 3B-4: the race dust of the pods has the colour of the ground
     this.dustAmt = theme.terrain === 'prison' || theme.road === 'cityRoad' ? 0.35 : theme.id === 'ice' ? 0.8 : 1; // little loose dust on metal decks
     this.barrierGlow.set(theme.barrierColor).multiplyScalar(1.25);
 

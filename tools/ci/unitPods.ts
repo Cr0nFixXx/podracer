@@ -10,6 +10,7 @@ import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, ca
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
+import { DUST_LUM, LUM_W, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
 export interface Bench {
@@ -426,13 +427,67 @@ export function podTests({ test, ok, eq }: Bench) {
     const wl = mod.indexOf('wearLook(wear, look);'), fl = mod.indexOf('if (vel) podFleetWear.uDust.value = look.dust;');
     ok(wl > 0 && fl > wl, 'only a driven hero sets the field\'s dust, from the same look as its hull');
     const writers: string[] = [];
-    const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && /podFleetWear\.(uSoot|uDustCol)\.value\s*=/.test(strip(readFileSync(p, 'utf8')))) writers.push(p); } };
+    const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && /podFleetWear\.uSoot\.value\s*=|podFleetWear\.uDustCol\.value\s*=[^=]/.test(strip(readFileSync(p, 'utf8')))) writers.push(p); } };
     scan('src');
-    eq(writers, [], 'nobody writes the field\'s soot or colour yet (3B-4 sets the colour from COAT):');
+    eq(writers, [], 'nobody writes the field\'s soot, and nobody replaces the colour value (3B-4 only copies into it, from podModel):');
     const dustWriters: string[] = [];
     const scan2 = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan2(p); else if (/\.tsx?$/.test(e.name) && /podFleetWear\.uDust\.value\s*=/.test(strip(readFileSync(p, 'utf8')))) dustWriters.push(p); } };
     scan2('src');
     eq(dustWriters, ['src/game/podModel.ts'], 'only podModel writes the dust of the field:');
+  });
+
+  test('pods: 3B-4 the race dust has the colour of the world (and of the storm): a pure tone inside a band of brightness, one setter, five readers, one call per world', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const rgb = (hex: string) => { const c = new THREE.Color(hex); return { r: c.r, g: c.g, b: c.b }; };
+    const near = (a: number, b: number, e = 1e-9) => Math.abs(a - b) <= e;
+    const out = { r: 0, g: 0, b: 0 };
+    // the old fixed colour lies inside the band: a world that says nothing changes nothing, exactly
+    const old = rgb('#8a7d68');
+    ok(lumOf(old) > DUST_LUM.min && lumOf(old) < DUST_LUM.max, 'the old fixed dust colour lies inside the band');
+    dustTone(old, out);
+    ok(out.r === old.r && out.g === old.g && out.b === old.b, 'a colour inside the band is copied exactly');
+    // frost and ash are brought to the edge of the band, the hue (ratio of the channels) stays
+    for (const [hex, edge] of [['#e8f0f8', DUST_LUM.max], ['#fafafa', DUST_LUM.max], ['#2a2220', DUST_LUM.min], ['#0a0a0a', DUST_LUM.min]] as const) {
+      const c = rgb(hex); dustTone(c, out);
+      ok(near(lumOf(out), edge), `${hex} is brought to the edge of the band (${lumOf(out).toFixed(4)})`);
+      ok(near(out.r * c.g, out.g * c.r) && near(out.b * c.g, out.g * c.b), `${hex} keeps its hue`);
+    }
+    dustTone({ r: 0, g: 0, b: 0 }, out);
+    ok(out.r === DUST_LUM.min && out.g === DUST_LUM.min && out.b === DUST_LUM.min, 'black becomes a neutral grey of the low edge (no NaN, no divide by 0)');
+    let seed = 12345, bad = 0; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let i = 0; i < 500; i++) { dustTone({ r: rnd() * 1.2, g: rnd(), b: rnd() * 0.8 }, out); const l = lumOf(out); if (!(l >= DUST_LUM.min - 1e-9 && l <= DUST_LUM.max + 1e-9 && Number.isFinite(out.r + out.g + out.b))) bad++; }
+    eq(bad, 0, '500 random colours end inside the band, finite:');
+    // the storm: from the world's tone (0) to the storm's tone (1), clamped, NaN = 0
+    const world = rgb('#c2a878'), storm = rgb('#3a302c'), tw = dustTone(world, { r: 0, g: 0, b: 0 }), ts = dustTone(storm, { r: 0, g: 0, b: 0 });
+    const at = (a: number) => ({ ...raceDustRgb(world, storm, a, { r: 0, g: 0, b: 0 }) });
+    const same = (a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }) => near(a.r, b.r, 1e-12) && near(a.g, b.g, 1e-12) && near(a.b, b.b, 1e-12);
+    ok(same(at(0), tw), 'no storm: the tone of the world');
+    ok(same(at(1), ts), 'a full storm: the tone of the storm');
+    ok(same(at(0.5), { r: (tw.r + ts.r) / 2, g: (tw.g + ts.g) / 2, b: (tw.b + ts.b) / 2 }), 'half a storm: the middle');
+    ok(same(at(7), ts) && same(at(-3), tw) && same(at(Number.NaN), tw), 'above 1 counts as 1, below 0 and NaN as 0');
+    ok(lumOf(at(0.25)) < lumOf(at(0)) && lumOf(at(0.75)) < lumOf(at(0.25)), 'a dark storm darkens the dust step by step');
+    // wiring
+    ok(!/^\s*import\s/m.test(readFileSync('src/game/podDust.ts', 'utf8')), 'podDust.ts is pure: no import');
+    ok(LUM_W.r === 0.3 && LUM_W.g === 0.55 && LUM_W.b === 0.15 && /dot\(col, vec3\(0\.3, 0\.55, 0\.15\)\)/.test(strip(readFileSync('src/game/podMaterials.ts', 'utf8'))), 'the brightness weights are the ones the hull shaders read');
+    const coat = strip(readFileSync('src/game/render/coat.ts', 'utf8'));
+    ok(/export const WORLD_DUST = new THREE\.Color\('#8a7d68'\);/.test(coat), 'the world dust starts as the old colour');
+    ok(/export function setWorldDust\(hex: string\) \{ WORLD_DUST\.set\(hex\); \}/.test(coat), 'one setter');
+    ok(/export function raceDust\(out: THREE\.Color\): THREE\.Color \{ raceDustRgb\(WORLD_DUST, COAT\.colour\.value, COAT\.dust\.value, out\); return out; \}/.test(coat), 'the pod colour comes from the world and the storm (COAT)');
+    const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/raceDust\(dustTint\); uL\.uDustCol\.value\.copy\(dustTint\); uR\.uDustCol\.value\.copy\(dustTint\); uC\.uDustCol\.value\.copy\(dustTint\); alloyU\.uDustCol\.value\.copy\(dustTint\); if \(vel\) podFleetWear\.uDustCol\.value\.copy\(dustTint\);/.test(mod), 'three hulls, six own alloys and (driven hero only) the field get the colour');
+    eq((mod.match(/uDustCol\.value/g) ?? []).length, 5, 'five writes of the colour in podModel, no more:');
+    ok(mod.indexOf('wearLook(wear, look);') > 0 && mod.indexOf('wearLook(wear, look);') < mod.indexOf('raceDust(dustTint);'), 'the colour is written in `update`, after the look of this frame');
+    const colWriters: string[] = [];
+    const scan = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan(p); else if (/\.tsx?$/.test(e.name) && /uDustCol\.value/.test(strip(readFileSync(p, 'utf8')))) colWriters.push(p); } };
+    scan('src');
+    eq(colWriters, ['src/game/podModel.ts'], 'only podModel writes a dust colour:');
+    const game = strip(readFileSync('src/game/Game.ts', 'utf8'));
+    eq((game.match(/setWorldDust\(/g) ?? []).length, 1, 'Game calls setWorldDust exactly once:');
+    ok(/import \{ Coat, COAT, setWorldDust \} from '\.\/render\/coat';/.test(game), 'Game imports the setter');
+    ok(/this\.dustBase\.set\(theme\.palette\.ground\[1\]\); this\.dustCol\.copy\(this\.dustBase\);\s*setWorldDust\(theme\.palette\.ground\[1\]\);/.test(game), 'once per world, from the ground colour, where the world is built (not per frame)');
+    const har = strip(readFileSync('tools/harness/pods.ts', 'utf8'));
+    eq((har.match(/setWorldDust\(o\.worldDust \?\? WORLD_DUST_DEFAULT\)/g) ?? []).length, 2, 'the harness resets the world colour in `show` and `lodView` every time:');
+    ok(/const WORLD_DUST_DEFAULT = '#8a7d68';/.test(har), 'the harness default is the old colour');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {

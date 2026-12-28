@@ -4,6 +4,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { macroTexture } from '../textures';
+import { raceDustRgb } from '../podDust';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -30,6 +31,12 @@ export function coated({ colour, rough, metal, hollow, noise }: { colour: N; rou
   const r = mix(mix(mix(rough, float(0.11), film.mul(0.55).add(trail.mul(0.4)).min(0.9)), float(0.93), dust), float(0.5), frost);
   return { colour: c, rough: r, metal: metal.mul(oneMinus(max(dust, frost))) };
 }
+
+/** 3B-4: the ground colour of the world of this race = the colour of the dust the pods carry (`podDust.ts`). `Game` sets it once per world; `#8a7d68` is what the race dust looked like before 3B-4, so a world that says nothing changes nothing. */
+export const WORLD_DUST = new THREE.Color('#8a7d68');
+export function setWorldDust(hex: string) { WORLD_DUST.set(hex); }
+/** 3B-4: the colour of the Rennstaub on a pod now: the world's, towards the storm's while a dust storm lies over the field. Written into `out`. */
+export function raceDust(out: THREE.Color): THREE.Color { raceDustRgb(WORLD_DUST, COAT.colour.value, COAT.dust.value, out); return out; }
 
 /** How much lies on the pods now. Dust and frost need about half a minute to settle, a wet hull dries in ten seconds. */
 export class Coat {
