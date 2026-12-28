@@ -25,12 +25,12 @@ import bg from '../assets/menu-bg.jpg';
 
 /** Curated livery presets (primary, secondary, engine glow + pattern & finish) */
 const LIVERIES: { name: string; colors: [string, string, string]; pattern: number; finish: PaintFinish }[] = [
-  { name: 'Boonta Gold', colors: ['#d8a21c', '#24201c', '#ffd24a'], pattern: 1, finish: 1 },
+  { name: 'Dünengold', colors: ['#d8a21c', '#24201c', '#ffd24a'], pattern: 1, finish: 1 },
   { name: 'Tarnkappe', colors: ['#1c2028', '#424c5c', '#4ad2ff'], pattern: 4, finish: 2 },
-  { name: 'Hutt-Kartell', colors: ['#527426', '#d2aa4c', '#b4ff5a'], pattern: 2, finish: 0 },
-  { name: 'Imperial', colors: ['#dce0e8', '#1e222a', '#ff4a4a'], pattern: 3, finish: 0 },
-  { name: 'Mos Espa Rost', colors: ['#a8502a', '#dfd0b2', '#ff9a3a'], pattern: 0, finish: 2 },
-  { name: 'Naboo Chrom', colors: ['#cfd8e6', '#d8a828', '#68e8ff'], pattern: 1, finish: 1 },
+  { name: 'Schmugglergrün', colors: ['#527426', '#d2aa4c', '#b4ff5a'], pattern: 2, finish: 0 },
+  { name: 'Nachtwache', colors: ['#dce0e8', '#1e222a', '#ff4a4a'], pattern: 3, finish: 0 },
+  { name: 'Hafenrost', colors: ['#a8502a', '#dfd0b2', '#ff9a3a'], pattern: 0, finish: 2 },
+  { name: 'Seechrom', colors: ['#cfd8e6', '#d8a828', '#68e8ff'], pattern: 1, finish: 1 },
   { name: 'Gletscher', colors: ['#cfe8f8', '#2466cc', '#7fe8ff'], pattern: 4, finish: 0 },
   { name: 'Apex-Rallye', colors: ['#c21c22', '#f2eee6', '#ffb347'], pattern: 5, finish: 0 },
 ];
