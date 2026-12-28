@@ -200,7 +200,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/offRoad.ts`, `underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `buildings/pieces.ts`, `tools/harness/schweb.js`, `frei.js` (neu), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
+- `src/game/offRoad.ts`, `underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `buildings/pieces.ts`, `tools/harness/schweb.js`, `frei.js` (neu), `tools/ci/unit.ts` (Test `desert lanes`), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Stufenzeile, Kopfende, Hofhäuser, sieben neue Stoffe (2KZC).
 - `tools/blender/pack.mjs` (neu), `src/game/kits.ts`: Bausatz verlustfrei gepackt, 3,4 MB (2KY).
 - `src/game/gorgeMarks.ts` (neu), `courses/tatooine.ts`, `desertDeck.ts`: Wahrzeichen der Seitenschluchten, Randlampen (2KY).
@@ -253,7 +253,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T23:06Z | 2KZ-2KZC | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Nach dem Push. |
+| 2026-12-28T23:14Z | 2KZ-2KZC | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Nach dem Push. |
+| 2026-12-28T23:12Z | 2KZA | Arbeitsbaum | `ONLY="desert lanes" npm run check:unit` | PASS | Neuer Test: Brücken und Ränder lassen jede Fahrbahn frei, auch an Mündungen. Weist den Fehler ohne `cutBuilt` nach. |
+| 2026-12-28T23:09Z | 2KZ-2KZC | `8fad73a16d0254cae7513e22c26a1664ebd93a32` | gates.sh auf der CPU-Sandbox | FAIL | 512 Modultests, alle Strecken, harness, web, build und `check:net` einzeln grün. Im Parallellauf riss nur `net` die Grenze von 40 s unter Last. Wiederholung auf dem nächsten Commit. |
 | 2026-12-28T23:01Z | 2KZ-2KZC | Arbeitsbaum | Bildproben: 40 Blicke je Strecke, Mündungen, Einfahrten, Tore, Quartier Tag und Nacht | PASS | [Vergleich](docs/verlauf/2026-12-28-wueste-nachtrag-2/vorher_nachher.jpg). 0 Seitenfehler. |
 | 2026-12-28T22:58Z | 2KZA | Arbeitsbaum | `frei.js`: Fahrbahnen aller Wege, drei Strecken | PASS | Kein Gelände, keine Brücke. Übrig: gewollte Hindernisse, Rand der Startanlage der Arena bei Sample 72 (Bestand). |
 | 2026-12-28T22:58Z | 2KZC | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB) | PASS | 34,3 MB, 24 s. |
@@ -347,7 +349,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZA bis 2KZC: freie Fahrbahn an Mündungen, Sättel, Schwenkschranke, Bericht und Regeln.
+- **`THIS`:** 2KZA: Regressionstest `desert lanes`.
+- **`8fad73a16d0254cae7513e22c26a1664ebd93a32`:** 2KZA bis 2KZC: freie Fahrbahn an Mündungen, Sättel, Schwenkschranke, Bericht und Regeln.
 - **`f5733243fba0018bff295c4baf36d0706c5ffa00`:** 2KZ bis 2KZC: Berge und Bauten auf dem Boden, Wandenden, Tore, Häuserzeilen.
 - **`6be9dd817b02c061205fdb36505df6d1a0a5d445`:** 2KZ: Stand aufgeräumt, Messung und Plan zum Nachtrag 26122822.
 - **`70f0b92b45f1b546c4730a246bc786f7852a6042`:** 2KS bis 2KY: Quittung.

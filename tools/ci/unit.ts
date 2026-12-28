@@ -167,6 +167,7 @@ import { bridgeRuns, desertBridges, hasDesertBridges } from '../../src/game/dese
 import { landRim } from '../../src/game/landRim';
 import { sealLand } from '../../src/game/landSeal';
 import { deckFloors, desertEdges, railed, roadBrow } from '../../src/game/desertDeck';
+import { cutBuilt, lanesOf, pressLand } from '../../src/game/offRoad';
 import { CLEAR as GORGE_CLEAR, gorgeMarks } from '../../src/game/gorgeMarks';
 import { hanging } from './schweben';
 
@@ -7202,6 +7203,24 @@ test('desert bridges: each course builds its own, nothing of them stands in the 
     ok(tris > 20000 && tris < 420000, `${id}: ${tris} triangles`); looks.add(`${solid.length > 0}/${stone.length > 0}/${Math.round(Math.log2(tris / Math.max(1, runs.reduce((n, r) => n + r[2] - r[1], 0))))}`); console.log(`   ${id}: ${runs.length} bridges, ${(tris / 1000).toFixed(0)} k triangles in ${all.length} parts`); all.forEach(g => g.dispose());
   }
   ok(looks.size >= 2, `the bridges of the three courses are built alike: ${[...looks].join(' ')}`);
+});
+
+test('desert lanes: bridges and edges as they are drawn leave every lane free, forks and merges included, and land goes under the road', () => {
+  // (2KZA: the check above leaves out 150 m round a fork, and that is where plates of a bridge lay across the Boonta-Kessel, 2.4 m high. `cutBuilt` clears what is built, `pressLand` the rock)
+  let before = 0;
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), lanes = lanesOf(td), clearLower = (x: number, z: number, y: number, r: number) => { for (const p of td.paths) for (let k = 0; k < p.samples.length; k += 2) { const q = p.samples[k]; if (q.y <= y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5) return false; } return true; };
+    const b = desertBridges({ td, heightAt: f.heightAt, clearLower, geometry: 2 }), e = desertEdges({ td, heightAt: f.heightAt, geometry: 2 });
+    for (const g of [...b.solid, ...b.stone, ...e.solid, ...e.stone]) {
+      const p = g.getAttribute('position').array, inLane = () => { const ix = g.index!.array; let n = 0; for (let k = 0; k < ix.length; k++) { const i = ix[k] * 3; if (lanes.over(p[i], p[i + 1], p[i + 2], 0.3, 8.9)) n++; } return n; };
+      before += inLane(); cutBuilt(g, lanes); eq(inLane(), 0, `${id}: corners of a bridge or an edge in a lane`);
+    }
+    // a sheet of rock right across the road: afterwards none of its points is left in the lane, and what stands beside the road has not moved
+    const s = td.main.samples.find(q => !q.gap && !(q.roof > 0) && !q.bridge)!, at: number[] = []; for (let u = -1.6; u <= 1.6; u += 0.1) for (const y of [-2, 3, 12, 40]) at.push(s.x + s.rx * s.hw * u, s.y + s.ramp - s.hw * u * s.bank + y, s.z + s.rz * s.hw * u);
+    const wall = new THREE.BufferGeometry(); wall.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(at), 3)); ok(pressLand([wall], lanes) > 20, `${id}: the rock across the road was not seen`); const p = wall.getAttribute('position').array;
+    for (let i = 0; i < p.length; i += 3) { ok(!lanes.over(p[i], p[i + 1], p[i + 2], 0.12, 90), `${id}: rock is left in the lane`); if (Math.abs((p[i] - s.x) * s.rx + (p[i + 2] - s.z) * s.rz) > s.hw + 0.1) ok(Math.abs(p[i + 1] - at[i + 1]) < 1e-3, `${id}: rock beside the road was moved`); }
+  }
+  ok(before > 0, 'the bridges reach into no lane any more: this check has nothing left to show');
 });
 
 test('desert detail: camps, jars, tanks and wires stand on the ground beside wrecks and houses, never on a road', () => {
