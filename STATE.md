@@ -148,7 +148,7 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 		- Dystopisch
 		- Sanddünen, Felsplateaus
 ```
-
+Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückgesetzt werden.
 ---
 
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
