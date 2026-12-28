@@ -553,10 +553,32 @@ export function sharedPodMaterials(texSize: number) {
     // One packed sample for all four properties. Oxidation clouds dull the
     // recesses without turning the entire cylinder into a uniform grey tube.
     const f = texture(t.finish, uv());
-    mat.colorNode = tint.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), f.a));
-    mat.aoNode = f.r;
-    mat.metalnessNode = metal.mul(f.b);
-    mat.roughnessNode = rough.mul(f.g).add(oneMinus(f.a).mul(0.097)).clamp(0.13,0.97);
+    // 3B-2b (ADR 0030, stage 2): the forge masks of a vertex, with the gate of `hullMaterial` (`aTint.a` >= 1/255 and no light kind). Old parts read 0 in every
+    // mask, so each term below is multiplied by 0 and they look as before; only forge parts wear at the edge, darken in the cavity, anneal in the heat and pull
+    // their own base roughness in. Vertex buffers of an alloy: position, normal, uv + aTint, aMask (+ aFinish on castAlloy / trimAlloy) = 5 or 6 (limit 8).
+    const fTint = attribute('aTint', 'vec4'), fMask = attribute('aMask', 'vec4');
+    const forgeV = step(0.5 / 255, fTint.w).mul(step(fMask.w, 0.45));
+    const fEdge = fMask.x.mul(forgeV), fCav = fMask.y.mul(forgeV), fHot = fMask.z.mul(forgeV);
+    const eW = smoothstep(0.12, 0.85, fEdge), cavG = clamp(fCav.mul(0.62), 0.0, 0.7);
+    let col: N = tint.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), f.a));
+    // worn edge: bare, lighter metal (a bright metal gains less than a dark cast); cavity: oily dirt
+    col = col.mul(float(1).add(eW.mul(max(float(0.75).sub(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.55)), 0.15)))).add(vec3(0.045).mul(eW));
+    col = col.mul(mix(vec3(1), vec3(0.42, 0.36, 0.3), cavG));
+    // heat tints (straw, bronze, violet, blue, burnt grey), the sequence of the hull and of the demo shader; the luminance floor keeps them visible on dark cast
+    const lumH = dot(col, vec3(0.3, 0.55, 0.15)).mul(0.8).add(0.1);
+    col = mix(col, vec3(0.86, 0.68, 0.42).mul(lumH.mul(1.35)), smoothstep(0.08, 0.32, fHot));
+    col = mix(col, vec3(0.6, 0.41, 0.36).mul(lumH.mul(1.2)), smoothstep(0.34, 0.52, fHot));
+    col = mix(col, vec3(0.36, 0.41, 0.56).mul(lumH.mul(1.1)), smoothstep(0.54, 0.7, fHot));
+    col = mix(col, vec3(0.52, 0.47, 0.43).mul(lumH.mul(1.3)), smoothstep(0.7, 0.92, fHot));
+    mat.colorNode = col;
+    mat.aoNode = f.r.mul(oneMinus(fCav.mul(0.45)));
+    mat.metalnessNode = metal.mul(f.b).mul(oneMinus(cavG.mul(0.35)));
+    // roughness: the old formula stays the path of old parts (clamp 0.13); a forge part takes 55 % of its own base roughness (chrome 0.08, steel 0.28, iron 0.55),
+    // keeps the finish texture on top, polishes at the edge and dulls in the cavity (the lower clamp lets chrome stay glossy)
+    const roughOld = rough.mul(f.g).add(oneMinus(f.a).mul(0.097));
+    const roughForge = clamp(fTint.w.add(f.g.sub(0.5).mul(0.3)).add(oneMinus(f.a).mul(0.097)), 0.07, 0.97);
+    const roughNew = mix(mix(roughOld, roughForge, 0.55).sub(eW.mul(0.1)), float(0.93), cavG.mul(0.6));
+    mat.roughnessNode = mix(roughOld.clamp(0.13, 0.97), roughNew.clamp(0.08, 0.97), forgeV);
     mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), bump);
     return mat;
   };

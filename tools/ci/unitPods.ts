@@ -231,6 +231,39 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(read.size + 4 + 2 <= 8, 'with both masks the shared material would still fit (8 of 8), with no room left: ' + (read.size + 4 + 2));
   });
 
+  test('pods: 3B-2b the shared alloys read the forge masks only where aTint.a is set, and no forge part goes into a shared bucket that does not read them', () => {
+    const src = readFileSync('src/game/podMaterials.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const a = src.indexOf('const alloy = ('), b = src.indexOf('const braid = braidNormal()');
+    ok(a > 0 && b > a, 'alloy is found');
+    const alloy = src.slice(a, b);
+    ok(/attribute\('aTint', 'vec4'\)/.test(alloy) && /attribute\('aMask', 'vec4'\)/.test(alloy), 'alloy reads aTint and aMask');
+    ok(/forgeV = step\(0\.5 \/ 255, fTint\.w\)\.mul\(step\(fMask\.w, 0\.45\)\)/.test(alloy), 'forge parts only: aTint.a >= 1/255 and no light kind');
+    for (const k of ['fEdge', 'fCav', 'fHot']) ok(new RegExp(`\\b${k} = fMask\\.[xyz]\\.mul\\(forgeV\\)`).test(alloy), `${k} is gated by forgeV`);
+    ok(/eW = smoothstep\([^;]*fEdge/.test(alloy) && /cavG = clamp\(fCav/.test(alloy), 'the edge wears (eW), the cavity darkens (cavG)');
+    for (const s of ['0.08, 0.32', '0.34, 0.52', '0.54, 0.7', '0.7, 0.92']) ok(new RegExp(`smoothstep\\(${s.replace(/\./g, '\\.')}, fHot\\)`).test(alloy), `heat step ${s}`);
+    // the old parts keep their exact old formulas, the new terms only multiply by the gated masks
+    ok(/roughOld = rough\.mul\(f\.g\)\.add\(oneMinus\(f\.a\)\.mul\(0\.097\)\)/.test(alloy), 'the old roughness formula is untouched');
+    ok(/mat\.roughnessNode = mix\(roughOld\.clamp\(0\.13, 0\.97\), roughNew\.clamp\(0\.08, 0\.97\), forgeV\)/.test(alloy), 'old parts take the old clamp, forge parts the new path (only through forgeV)');
+    ok(/mat\.aoNode = f\.r\.mul\(oneMinus\(fCav\.mul\(/.test(alloy) && /mat\.metalnessNode = metal\.mul\(f\.b\)\.mul\(oneMinus\(cavG\.mul\(/.test(alloy), 'ao and metalness keep the old factors and multiply by gated terms');
+    // vertex buffers: position, normal, uv + what the alloy reads (WebGPU allows 8)
+    const read = new Set([...alloy.matchAll(/attribute\('(\w+)'/g)].map(m => m[1]));
+    eq([...read].sort(), ['aFinish', 'aMask', 'aTint'], 'the alloy reads aFinish, aMask, aTint besides position, normal, uv:');
+    ok(read.size + 3 <= 8, 'vertex buffers of castAlloy / trimAlloy: ' + (read.size + 3) + ' of 8');
+    // buckets: a forge part may only go where the material reads the masks (hull: hullMaterial, glow: own material, the rest: alloy). `carbon` and the others do not yet.
+    const keys = new Set<string>();
+    const dirs = ['src/game', 'src/game/forge'];
+    for (const d of dirs) for (const f of readdirSync(d)) if (f.endsWith('.ts')) {
+      const t = readFileSync(`${d}/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      for (const m of t.matchAll(/addForge\('(\w+)'/g)) keys.add(m[1]);
+      const rm = /const RING_MAT[^=]*=\s*\{([^}]*)\}/.exec(t);
+      if (rm) for (const m of rm[1].matchAll(/(\w+):\s*MAT\./g)) keys.add(m[1]);
+    }
+    ok(keys.size >= 5, 'bucket keys found: ' + [...keys].sort().join(' '));
+    const allowed = new Set(['hull', 'glow', 'steel', 'chrome', 'copper', 'dark']);
+    const bad = [...keys].filter(k => !allowed.has(k));
+    eq(bad, [], 'forge parts in a bucket whose material does not read aMask (make it read them first, 3B-2b left `carbon` for the first forge part there):');
+  });
+
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
     const forge = () => {
       const mb = new MB(1).use(MAT.steel);
