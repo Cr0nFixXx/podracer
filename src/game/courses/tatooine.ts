@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { desertDetail } from '../desertDetail';
 import { kitGeometry, kitPart } from '../kits';
+import { shortcutLining } from '../shortcutLining';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
 
@@ -117,6 +118,7 @@ export class Umland {
       this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * 15) ** 2 }); // (the walls of the canyon hide the rest)
     }
     for (const g of desertDetail({ td, spots: landOf(td), heightAt, edgeDist, geometry: o.geometry })) { const m = show(g, 'Ausstattung'), c = g.boundingSphere!.center; this.gone.push(g); this.things.push({ m, x: c.x, z: c.z, far: 620 ** 2 }); } // (2KV)
+    for (const g of shortcutLining(td, o.geometry)) { const m = show(g, 'Abkürzung'), c = g.boundingSphere!; this.gone.push(g); this.things.push({ m, x: c.center.x, z: c.center.z, far: (c.radius + 380) ** 2 }); }
     for (const { i, side } of arcades(td)) {
       const K = kitPart(h2(i, side) > 0.5 ? 'arkade_a' : 'arkade_b'); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.7)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
       const m = show(K.geometry, 'Arkade'); m.position.copy(from); m.rotation.set(-Math.atan2(d.y, flat), Math.atan2(d.x, d.z), 0, 'YXZ'); m.scale.z = Math.hypot(flat, d.y) / 24 + 0.012; this.things.push({ m, x: from.x, z: from.z, far: 1300 ** 2 });

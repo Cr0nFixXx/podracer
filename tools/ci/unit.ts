@@ -161,6 +161,7 @@ import { visorTile, retainedWater, VISOR_FIELD } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
 import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 import { landOf as desertSpots } from '../../src/game/courses/tatooine';
+import { shortcutLining, shortcutRuns } from '../../src/game/shortcutLining';
 import { desertDetail } from '../../src/game/desertDetail';
 import { bridgeRuns, desertBridges, hasDesertBridges } from '../../src/game/desertBridges';
 import { landRim } from '../../src/game/landRim';
@@ -7163,6 +7164,20 @@ test('desert detail: camps, jars, tanks and wires stand on the ground beside wre
     for (const g of parts) { tris += g.index!.count / 3; const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) bad++; else if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < 0.3) on++; } g.dispose(); }
     eq(bad, 0, `${id}, points without a place:`); eq(on, 0, `${id}, points on or at the edge of a road:`); ok(tris > 5000 && tris < 260000, `${id}: ${tris} triangles`); console.log(`   ${id}: ${(tris / 1000).toFixed(0)} k triangles in ${parts.length} parts`);
   }
+});
+
+test('desert shortcuts: each has an inside of its own that keeps to the vault and out of the way of a pod', () => {
+  const sizes = new Set<number>();
+  for (const id of ['boonta', 'mosespa']) {
+    const td = trackOf(id), runs = shortcutRuns(td), parts = shortcutLining(td, 3); ok(runs.length > 0 && parts.length === runs.length, `${id}: ${runs.length} roofed shortcuts, ${parts.length} of them lined`); let tris = 0, bad = 0, way = 0, through = 0;
+    parts.forEach((g, r) => {
+      const [path, ra, rb] = runs[r], S = path.samples, p = g.getAttribute('position').array as Float32Array; tris += g.index!.count / 3;
+      for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } let q = S[ra], d = 1e9; for (let k = ra; k <= rb; k++) { const e = (S[k].x - p[i]) ** 2 + (S[k].z - p[i + 2]) ** 2; if (e < d) { d = e; q = S[k]; } } const lat = (p[i] - q.x) * q.rx + (p[i + 2] - q.z) * q.rz, h = p[i + 1] - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.3 && h > -0.1 && h < 7) way++; if (h > tunnelCeiling(q, Math.sign(lat) * Math.max(0, Math.abs(lat) - 0.8)) + 1.2) through++; /* (the vault is nearly upright at its feet: 80 cm to the side or 1.2 m up) */ }
+      g.dispose();
+    });
+    eq(bad, 0, `${id}, points without a place:`); eq(way, 0, `${id}, points in the way of a pod:`); eq(through, 0, `${id}, points outside the vault:`); ok(tris > 3000 && tris < 90000, `${id}: ${tris} triangles`); sizes.add(tris); console.log(`   ${id}: ${(tris / 1000).toFixed(0)} k triangles`);
+  }
+  eq(shortcutLining(trackOf('dunepass'), 3).length, 0, 'dunepass has no shortcut:'); eq(sizes.size, 2, 'shortcuts built alike:');
 });
 
 test('story places: no road is longer than 400 m without an eye-catcher, five of them tell something, none stands on a road', () => {
