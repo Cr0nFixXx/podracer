@@ -10,6 +10,7 @@ Stand `b7c3bba` vom 23.12.2026. Die Texte bleiben für Vergleiche erhalten. Arch
 
 | Früherer Bereich | Archivierte Fassung |
 |---|---|
+| 28.12. | [STATE.md der Sitzungen 1 bis 39](2026-12-28-state-sitzungen-1-39.md) |
 | Spiel | [README](handbuch/spiel.md), [Design](handbuch/gestaltung.md), [Begriffe](handbuch/begriffe.md) |
 | Organisation | [Übergabe](handbuch/uebergabe.md), [alte Aufgabenliste](handbuch/aufgaben.md), [altes Verlaufsregister](handbuch/verzeichnis.md) |
 | Konstruktion | [Pods](handbuch/regeln/pods.md), [Strecken](handbuch/regeln/strecken.md), [Physik und Eingaben](handbuch/regeln/physik-steuerung.md) |
