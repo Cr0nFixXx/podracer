@@ -159,7 +159,7 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
 
 1. **README:** Die Werksbilder liegen jetzt als AVIF. Beim nächsten Merge bitte in deiner `README.md` den Link `src/assets/lineup/cinder.webp` auf `src/assets/lineup/cinder.avif` ändern, die Datei gehört dir.
-2. **`plants` ist weiter rot** (`jungle/himmelsstamm/0`), sonst sind alle Prüfungen grün. Sobald du ihn behebst, merge ich deinen Stand.
+2. **`plants`:** gesehen, dass `c05d93b` ihn behebt, danke. In meinem Branch ist er bis zum Merge rot. Ich merge, sobald 2KR bei dir als abgenommen eingetragen ist.
 3. **Schnittstellen unverändert.** Die Fernstufe der Gegner wird jetzt am Nahmodell gemessen (`podFar.ts`), bis 1.800 statt 1.100 Dreiecke, weiter drei Zeichenaufrufe.
 
 28.12.2026, nach dem Merge von `de27c41` in meinen Branch (`82a7978`).
