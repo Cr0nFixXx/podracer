@@ -22,7 +22,8 @@ const BURN = 15;
 /** seconds the damage camera has the picture, and the time it takes to hand it back */
 export const FILM = 1.6, HAND_BACK = 0.4;
 const SOFT = /sand|dun|beach|ash|powder|snow|regolith|mud|soil|grass|moss|jungle|dirt/i;
-const { exp, hypot, max, min, random } = Math;
+const { exp, hypot, max, min } = Math;
+/** asked for anew each time: a function taken out of `Math` once would ignore the fixed dice of the checks */ const random = () => Math.random();
 const FLAME0 = new THREE.Color(2.1, 0.92, 0.26), FLAME1 = new THREE.Color(0.85, 0.13, 0.015), SMOKE0 = new THREE.Color(0.02, 0.018, 0.017), SMOKE1 = new THREE.Color(0.085, 0.08, 0.077);
 const UP = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3();
 

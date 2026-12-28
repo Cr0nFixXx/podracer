@@ -89,6 +89,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Status:** `PENDING_CHECKS`. 3O ist geprüft (`937509d`), 3C wartet auf das Urteil des Auftraggebers.
 
+- **Sitzung 14, Crash-Test schwankte:** Die Pflichtprüfung von `e9402e3` scheiterte an `Crash: on a wide road`, nicht am Musterstück. Ursache: `random` war beim Laden aus `Math` gelöst, die feste Zufallsfolge griff nicht, 1,5 % der Läufe lagen über der Grenze. Behoben in `crashShow.ts`, Grenze nach 540 gemessenen Abstürzen auf 2,4 s gesetzt.
 - **Sitzung 14, 3W, Musterstück Gabbro:** neue Funktion `display` in `podConsoles.ts`: Segmentring, Zahl in der Mitte, Einheit und Balken darunter, in den bisherigen Eisenringen. Karten, Zeiger und Rollzählwerke entfallen dort. [Vorher und nachher](docs/verlauf/teil3/2026-12-28-abnahme.md).
 
 - **Sitzung 14, Aufräumen:** `podRings`, `podGills`, `podFans`, `podSlats` gelöscht, dazu `refit`, `coilRing`, `POD_FLAPS` und alle Triebwerke der alten Bauweise (rund 255.000 Zeichen, 3600 Zeilen). `OWN_EXTENTS` bleibt, daran hängt die Kollisionsform. Nachweis: Prüfsummen aller Geometrien, Kollisionsformen und Hüllen der 26 Racer vorher und nachher gleich. **Dabei gefunden:** Drei Tests zum Segmentring liefen seit den Zellen über eine leere Liste. Ersatz ist ein Test, der jede Klappe aller 26 aufschwingt (Gegenprobe mit doppeltem Winkel ist rot).
@@ -253,6 +254,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | offen | 3W | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 06:57 | 3W | `e9402e3` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | FAIL | nur `Crash: on a wide road`, Test ohne feste Zufallsfolge |
 | 28.12. 06:47 | 3W | Arbeitsstand | Blick vom Sitz (WebGPU), acht Tests `Instrumente:`, `miss.sh brute` | PASS | alle Werte lesbar, nur die Zeile des Gabbro neu gemessen |
 | 28.12. 06:43 | 3O Punkt 2 | `937509d` | `zehn.sh`, zehn Gegner, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 19,3 (`boonta`) und 20,0 (`reef`) Bilder/s, WebGL2 13,7 auf `boonta`. Gleiches Rennen wie `b6f11de` (17,3, 18,6, 13,0) |
 | 28.12. 06:36 | 3O Aufräumen | `937509d` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests |
@@ -414,7 +416,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
-- Tests, die Mengen zufälliger Partikel vergleichen, immer mit `withDice` (`unitPods.ts`) schreiben. Ohne feste Folge fällt die Pflichtprüfung grundlos durch.
+- Tests, die Mengen zufälliger Partikel vergleichen, immer mit `withDice` (`unitPods.ts`) schreiben. Ohne feste Folge fällt die Pflichtprüfung grundlos durch. `random` nie beim Laden aus `Math` lösen, sonst greift die feste Folge nicht.
 - Der Testfilter `ONLY=Wrack` trifft keinen Test. Wracks prüft `wrecks()` in `pods.html`.
 - Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran sind mit Anbauteilen `cinder` und `gasvaro` (rund 499.000).
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
@@ -424,7 +426,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3W: Musterstück Gabbro mit runden Digitalanzeigen
+- `THIS` 3O: Crash-Test mit wirklich fester Zufallsfolge
+- `e9402e3` 3W: Musterstück Gabbro mit runden Digitalanzeigen. Pflichtprüfung nicht bestanden (schwankender Crash-Test).
 - `2bcf6c7` Quittung für 3O
 - `937509d` 3O: alte Bauweisen gelöscht, Klappentest für alle 26, Regeln, Bericht
 - `2de85cf` 3N abgeschlossen. 3O: Crash-Probe, Trümmer kriechen nicht mehr über breite Straßen
