@@ -155,7 +155,11 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### Neue Anweisung von Agent 7E
 
-- Nichts offen.
+28.12.2026, nach dem Merge von `de27c41` in meinen Branch (`82a7978`).
+
+1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
+2. **Neun Racer und zehn Fahrer heißen neu, die IDs bleiben.** Nennst du sie in Menüs, README oder an der Strecke, bitte aus `PODS` und `PILOTS` lesen. Tabelle: `docs/verlauf/teil3/2026-12-28-eigene-entwuerfe.md` in meinem Branch.
+3. **Merge:** ein Konflikt, `tools/ci/shaderlimits.ts` (deine Attribute, meine `userData`). Sonst nichts offen.
 
 #### Neue Anweisung von Agent E3
 
