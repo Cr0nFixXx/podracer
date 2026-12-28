@@ -235,25 +235,17 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
       put(M.tree, emergentTree(h, rng), TRS(p.x, p.y, p.z, p.yaw));
     },
     ruin: () => {
-      // Yavin-IV style stepped jungle temple with moss ledges, grand staircase, summit sanctuary & twin braziers
-      const p = spot(300, 1000, 76); if (!p) return;
-      put(M.stone, new THREE.BoxGeometry(90, 18, 90), TRS(p.x, p.y - 9, p.z, p.yaw)); // deep plinth seats temple on mountain slopes
-      for (let k = 0; k < 6; k++) {
-        const s = 86 - k * 12.5;
-        put(M.stone, new THREE.BoxGeometry(s, 9, s), TRS(p.x, p.y + 4.5 + k * 9, p.z, p.yaw));
-        if (k < 5) put(M.moss, new THREE.BoxGeometry(s + 0.8, 0.9, s + 0.8), TRS(p.x, p.y + 8.65 + k * 9, p.z, p.yaw));
+      // The largest thing the forgotten people of the forest left: a ramp of giant blocks that winds up a hill of its own, a disc with a spiral at its
+      // end (forestRuins.ts has the small ones). Our own design. The blocks slipped, a stretch of the third turn is gone, moss lies on every step.
+      const p = spot(300, 1000, 76); if (!p) return; const d = (k: number, n: number) => h2(k * 1.7 + p.x * 0.01, n + p.z * 0.01), n = 128, turns = 3.6; let a = p.yaw;
+      put(M.stone, deform(new THREE.CylinderGeometry(35, 47, 44, 40, 6), 2.6, 0.05, 3), TRS(p.x, p.y + 8, p.z)); put(M.moss, deform(new THREE.CylinderGeometry(24, 33.5, 14, 32, 3), 1.8, 0.07, 4), TRS(p.x, p.y + 36, p.z));
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1), R = 45 - 23.5 * t, top = 5 + 47 * t, w = (Math.PI * 2 * turns * R) / n, h = Math.min(top + 14, 12 + 7 * d(i, 1)), gone = t > 0.56 && t < 0.64 && d(i, 5) < 0.72; a -= (w * 0.985) / R; if (gone) continue;
+        const x = p.x + Math.cos(a) * R, z = p.z + Math.sin(a) * R, yaw = Math.PI / 2 - a + (d(i, 2) - 0.5) * 0.09, tip = (d(i, 3) - 0.5) * 0.05, y = p.y + top - h / 2 + (d(i, 4) - 0.5) * 0.9;
+        put(M.stone, new THREE.BoxGeometry(w * 0.98, h, 9.4 - 2.2 * t), TRS(x, y, z, yaw, 0, tip)); if (d(i, 6) < 0.74) put(M.moss, new THREE.BoxGeometry(w * 0.9, 0.7, 7.6 - 2 * t), TRS(x, y + h / 2 + 0.1, z, yaw, 0, tip));
       }
-      // Summit sanctuary chamber + entry doorway
-      put(M.stone, new THREE.BoxGeometry(22, 12, 18), TRS(p.x, p.y + 60, p.z, p.yaw));
-      put(M.dark, new THREE.BoxGeometry(6, 8, 19), TRS(p.x, p.y + 58, p.z, p.yaw));
-      // Grand staircase + twin balustrades + glowing entrance braziers
-      const sx = Math.sin(p.yaw), cz = Math.cos(p.yaw);
-      put(M.stone, new THREE.BoxGeometry(15, 6, 66), TRS(p.x + sx * 38, p.y + 24, p.z + cz * 38, p.yaw, -0.66));
-      for (const sd of [-1, 1]) {
-        const bx = p.x + sx * 56 + cz * sd * 12, bz = p.z + cz * 56 - sx * sd * 12, by = hMin(bx, bz);
-        put(M.stone, new THREE.CylinderGeometry(2.2, 2.8, 9, 8), TRS(bx, by + 4.5, bz));
-        put(M.glow, new THREE.SphereGeometry(1.6, 10, 8), TRS(bx, by + 9.8, bz));
-      }
+      const disc = (x: number, y: number, z: number, r: number, yaw: number, lean: number) => { const thick = r * 0.27; put(M.stone, new THREE.CylinderGeometry(r, r, thick, 48).rotateX(Math.PI / 2), TRS(x, y, z, yaw, lean)); for (const e of [-1, 1]) { const line: THREE.Vector3[] = []; for (let j = 0; j <= 90; j++) { const u = j / 90, q = r * (0.84 - 0.72 * u), b = e * u * 2.4 * Math.PI * 2; line.push(new THREE.Vector3(Math.cos(b) * q, Math.sin(b) * q, e * (thick / 2 + 0.05))); } put(M.moss, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 90, r * 0.045, 6), TRS(x, y, z, yaw, lean)); } };
+      disc(p.x, p.y + 60, p.z, 15.5, p.yaw, -0.06); for (const [q, r, o, l] of [[0.5, 9, 60, 0.24], [2.4, 7, 66, -0.3], [4.1, 11, 63, 0.13]] as const) { const x = p.x + Math.cos(q + p.yaw) * o, z = p.z + Math.sin(q + p.yaw) * o; disc(x, hMin(x, z) + r * 0.42, z, r, q * 1.3, l); }
     },
     crystalSpire: () => {
       const p = spot(260, 1200, 62); if (!p) return;

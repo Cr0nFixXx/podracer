@@ -7,7 +7,7 @@ import { macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, dot, float, floor, fract, fwidth, max, mix, oneMinus, sin, smoothstep, texture, vec2, vec3 } = TSL;
+const { abs, clamp, cos, dot, float, floor, fract, fwidth, max, mix, oneMinus, positionWorld, sin, smoothstep, step, texture, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -17,12 +17,30 @@ export const LEAF = 0.19;
 export const LITTER: readonly (readonly [number, number, number])[] = [[0.115, 0.062, 0.028], [0.17, 0.112, 0.04], [0.09, 0.034, 0.022], [0.05, 0.036, 0.022]];
 export const MOSS: readonly [number, number, number] = [0.052, 0.074, 0.017];
 
-/** Leaves of the last weeks: single ones close to the eye, further away the mean of all of them. */
+/** Leaves of the last weeks: single ones close to the eye, further away the mean of all of them. Three layers, each on a grid of its own that is
+ *  turned against the others, every leaf thrown somewhere into its cell: one grid with full cells looked like cobbles (2026-12-28). */
+const LAYERS: readonly (readonly [turn: number, size: number, shift: number, share: number])[] = [[0.37, 1.95, 0, 0.8], [1.31, 1.62, 13.7, 0.74], [2.23, 2.35, 41.3, 0.7]];
 export function litter(P: N): { col: N; edge: N; tilt: N } {
-  const foot = max(fwidth(P.x), fwidth(P.y)), near = oneMinus(smoothstep(0.03, 0.12, foot)), mac = macroTexture(), soft = texture(mac, P.mul(1 / 2.7)).rg;
-  const lay = (k: number, dx: number): { c: N; rim: N; lean: N } => { const q = P.mul(k / LEAF).add(soft.mul(1.3)).add(dx), id = floor(q), f = fract(q).sub(0.5), h = hash(id), a = h.mul(6.2832), u = f.x.mul(sin(a.add(1.5708))).add(f.y.mul(sin(a))), v = f.y.mul(sin(a.add(1.5708))).sub(f.x.mul(sin(a))), d = abs(v).mul(2.3).add(u.mul(u).mul(3.2)); const h2 = hash(id.add(7.7)); return { c: mix(mix(vec3(...LITTER[0]), vec3(...LITTER[1]), smoothstep(0.3, 0.55, h2)), mix(vec3(...LITTER[2]), vec3(...LITTER[3]), smoothstep(0.75, 0.9, h2)), smoothstep(0.55, 0.72, h2)).mul(h.mul(0.5).add(0.72)), rim: oneMinus(smoothstep(0.62, 0.9, d)), lean: vec2(sin(a), sin(a.add(1.5708))).mul(v) }; };
-  const a = lay(1, 0), b = lay(1.31, 13.7), one = mix(mix(vec3(...LITTER[3]).mul(0.62), b.c, b.rim), a.c, a.rim), mean = vec3(0.092, 0.057, 0.028).mul(soft.x.mul(0.6).add(0.7));
-  return { col: mix(mean, one, near), edge: a.rim, tilt: a.lean.mul(a.rim).mul(near).mul(0.9) };
+  const foot = max(fwidth(P.x), fwidth(P.y)), near = oneMinus(smoothstep(0.016, 0.07, foot)), mac = macroTexture(), soft = texture(mac, P.mul(1 / 2.7)).rg, fine = texture(mac, P.mul(1 / 0.83).add(0.31)).rg;
+  const mean = vec3(0.082, 0.051, 0.0255).mul(soft.x.mul(0.62).add(fine.x.mul(0.34)).add(0.52)); let one: N = mean.mul(0.6), rim: N = float(0), tilt: N = fine.sub(0.5).mul(0.3);
+  for (const [turn, size, shift, share] of LAYERS) {
+    const c = Math.cos(turn), s = Math.sin(turn), q = vec2(P.x.mul(c).sub(P.y.mul(s)), P.x.mul(s).add(P.y.mul(c))).div(LEAF * size).add(shift), id = floor(q), h = hash(id), k = hash(id.add(7.7)), l = hash(id.add(3.1)), f = fract(q).sub(0.5).sub(vec2(k, l).sub(0.5).mul(0.4)), a = h.mul(6.2832), ca = cos(a), sa = sin(a);
+    // a lens that runs out into two points, with a rib along it and one half a little in the shade of the other
+    const u = f.x.mul(ca).add(f.y.mul(sa)), v = f.y.mul(ca).sub(f.x.mul(sa)), d = abs(v).div(k.mul(0.05).add(0.1)).add(u.mul(u).mul(12.5)), lies = oneMinus(smoothstep(0.84, 1, d)).mul(step(l, share)), rib = oneMinus(smoothstep(0.004, 0.016, abs(v))), half = smoothstep(-0.02, 0.02, v);
+    const tone = mix(mix(mix(vec3(...LITTER[0]), vec3(...LITTER[1]), smoothstep(0.38, 0.62, h)), vec3(...LITTER[2]), step(0.84, k)), vec3(...LITTER[3]), step(0.78, l.mul(0.5).add(h.mul(0.5)))).mul(k.mul(0.55).add(0.72)).mul(half.mul(0.26).add(0.86)).mul(rib.mul(0.4).add(1));
+    one = mix(one.mul(oneMinus(oneMinus(smoothstep(0.9, 1.5, d)).mul(step(l, share)).mul(0.34))), tone, lies); rim = max(rim, lies); tilt = mix(tilt, vec2(ca, sa).mul(h.sub(0.5).mul(0.7)).add(vec2(sa.negate(), ca).mul(half.sub(0.5).mul(0.42))), lies);
+  }
+  return { col: mix(mean, one, near), edge: rim.mul(near), tilt: tilt.mul(near).mul(0.9) };
+}
+
+/** What grows on the limestone of the forest: cushions on all that is level, curtains that hang from the ledges, pale rings of lichen on the bare
+ *  rest. `up` = how level the face is, `grain` = the height of the rock's picture (both 0 … 1). */
+export function mossRock(up: N, grain: N): { m: N; col: N; tone: N } {
+  const p = positionWorld, mac = macroTexture(), side = p.x.mul(0.8).add(p.z.mul(0.6)), wide = texture(mac, p.xz.mul(1 / 43).add(p.y.mul(vec2(0.007, -0.005))).add(0.17)), hang = texture(mac, vec2(side.mul(1 / 6.3), p.y.mul(1 / 27)).add(0.31)), small = texture(mac, vec2(side.mul(1 / 2.9), p.y.mul(1 / 2.4).add(p.z.mul(0.05))).add(0.53));
+  const m = smoothstep(0.44, 0.74, up.mul(0.86).add(wide.g.mul(0.42)).add(hang.r.mul(0.36)).sub(grain.mul(0.22)).add(small.r.sub(0.5).mul(0.22))).mul(0.94);
+  const col = mix(mix(vec3(...MOSS), vec3(0.108, 0.112, 0.031), smoothstep(0.42, 0.72, small.r.mul(0.55).add(wide.b.mul(0.45)))), vec3(0.074, 0.056, 0.024), smoothstep(0.6, 0.8, small.g).mul(0.55)).mul(small.b.mul(0.7).add(0.62));
+  const ring = smoothstep(0.58, 0.68, small.g.mul(0.55).add(hang.g.mul(0.45))), damp = smoothstep(0.5, 0.72, hang.b.mul(0.6).add(wide.r.mul(0.4)));
+  return { m, col, tone: mix(vec3(1), vec3(1.24, 1.26, 1.1), ring.mul(0.75)).mul(mix(vec3(1), vec3(0.6, 0.62, 0.55), damp.mul(0.7))) };
 }
 
 /** What lies on the loose grounds of this world (`m` = how much of it is covered): litter in drifts, moss where it is quiet. */

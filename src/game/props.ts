@@ -1,3 +1,4 @@
+import { Hoods, type Hood } from './glowCaps';
 import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildHoop } from './buildings/pieces';
@@ -516,21 +517,9 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   if (theme.id === 'jungle') {
-    const stems: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [];
-    scatterFar(70, 15, 300, 11, (x, y, z) => { const s = 1.5 + rng() * 3; stems.push(mtx(x, y, z, 0, s, s, s)); caps.push(mtx(x, y + 6 * s, z, rng() * 6, s, s, s)); });
-    const sg = mergeGeometries([
-      new THREE.CylinderGeometry(0.34, 0.68, 6, 10).translate(0, 3, 0),
-      new THREE.TorusGeometry(0.56, 0.1, 6, 14).rotateX(Math.PI / 2).translate(0, 4.6, 0), // stem veil ring
-    ].map(g => g.toNonIndexed()));
-    const stMat = new THREE.MeshStandardMaterial({ color: '#d8cdb0', roughness: 0.8 }); disp.push(stMat);
-    inst(sg, stMat, stems, true);
-    const capG = new THREE.SphereGeometry(2.45, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.54); capG.scale(1, 0.55, 1);
-    const capTex = canvasTex(256, 128, c => {
-      const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#5a1e52'); g.addColorStop(1, '#8c346e'); c.fillStyle = g; c.fillRect(0, 0, 256, 128);
-      for (let k = 0; k < 44; k++) { c.fillStyle = '#ffe8a0'; c.beginPath(); c.arc(h2(k, 1) * 256, h2(k, 2) * 110, 3 + h2(k, 3) * 6, 0, 7); c.fill(); }
-    });
-    const cm = new THREE.MeshStandardMaterial({ map: capTex, emissiveMap: capTex, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.58, side: THREE.DoubleSide }); disp.push(cm, capTex);
-    inst(capG, cm, caps, true);
+    // (the same places and the same dice as before, other fungi: glowCaps.ts)
+    const hoods: Hood[] = []; scatterFar(70, 15, 300, 11, (x, y, z) => { const k = 1.5 + rng() * 3; hoods.push({ x, y, z, size: 0.66 + (k - 1.5) * 0.38, yaw: rng() * 6 }); });
+    const tall = new Hoods(hoods, gfx.geometry >= 2); group.add(tall.group); disp.push(tall);
   }
   if (theme.id === 'crystal') {
     const fl: { x: number; y: number; z: number; s: number; ph: number }[] = [];

@@ -23,6 +23,10 @@ function noiseTable(seed: number) {
   return (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, q = (o: number, k: number) => t[(k & 127) * n + (o & 127)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
 }
 
+const PLAIN_HUE: [number, number, number] = [1, 1, 1];
+/** the tint of the plant that stands at a point, by the point alone: the dice of the placing are not asked */
+export const hueAt = (hues: [number, number, number][] | undefined, x: number, z: number) => { if (!hues) return PLAIN_HUE; const s = Math.sin(x * 12.71 + z * 78.13) * 43758.5453; return hues[Math.floor((s - Math.floor(s)) * hues.length) % hues.length]; };
+
 export class Plants {
   readonly group = new THREE.Group(); private readonly atlas: LeafAtlas; private readonly mat: LeafMaterial; private readonly stands = new Map<string, Stand[]>(); private readonly meadow: Meadow | null; private readonly noise = noiseTable(4711); private readonly cov = { y: 0, edge: 0, gx: 0, gz: 0 }; private readonly glades: { x: number; z: number; r: number }[] = [];
   private tick = 0; private readonly settled: boolean; private readonly falling: { p: THREE.Vector3; r: number; left: number }[] = []; private readonly winter: boolean; readonly ms: number;
@@ -58,7 +62,7 @@ export class Plants {
     for (const s of SPREAD[theme] ?? []) {
       const r = rand((seed += 7717)), want = Math.round(s.perKm * km * det); let n = 0, tries = 0; while (n < want && tries++ < want * 4) {
         const p = S[Math.floor(r() * S.length)], side = r() < 0.5 ? -1 : 1, d = s.from + (s.to - s.from) * Math.pow(r(), 1.9), cx = p.x + p.rx * side * (p.hw + d) + p.tx * (r() - 0.5) * 14, cz = p.z + p.rz * side * (p.hw + d) + p.tz * (r() - 0.5) * 14, m = 1 + Math.floor(r() * s.cluster * 2);
-        for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7) continue; const dry = g[3]; this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26), t, t * (1.08 - dry * 0.3)]); n++;
+        for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7) continue; const dry = g[3], own = hueAt(FLORA[theme].hues, x, z); this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26) * own[0], t * own[1], t * (1.08 - dry * 0.3) * own[2]]); n++;
           for (let h = Math.floor(r() * ((s.hang ?? 0) + 0.99)); h > 0; h--) { const b = r() * 6.283, K = kind(s.id), o = K.height * size * (0.09 + r() * 0.14); this.plant('haengeliane', x + Math.cos(b) * o, g[0] + K.height * size * tall * (0.56 + r() * 0.12), z + Math.sin(b) * o, r() * 6.283, 0.75 + r() * 0.75, 0.8 + r() * 0.5, [t, t, t]); } }
       }
     }

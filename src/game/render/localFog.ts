@@ -36,7 +36,7 @@ const MIST: Record<string, Mist> = {
   mesa: { tint: [1.18, 0.92, 0.74], dip: 0.2, canyon: 0.5, mouth: 0.24, lake: 0.3, spray: 0.5 },
   ice: { tint: [0.95, 1.02, 1.09], dip: 0.75, canyon: 0.7, mouth: 0.8, lake: 0.6, spray: 0.9 },
   lava: { tint: [0.98, 0.76, 0.64], dip: 0.6, canyon: 0.8, mouth: 0.7, lake: 0.8, spray: 1.1 },
-  jungle: { tint: [0.92, 1.07, 1.0], dip: 1, canyon: 0.85, mouth: 0.7, lake: 1, spray: 1.15 },
+  jungle: { tint: [0.98, 1.02, 0.97], dip: 1, canyon: 0.85, mouth: 0.7, lake: 1, spray: 1.15 },
   aquilaris: { tint: [0.92, 1.02, 1.08], dip: 0.45, canyon: 0.45, mouth: 0.4, lake: 0.7, spray: 1.15 },
   malastare: { tint: [1.0, 1.13, 0.66], dip: 0.75, canyon: 0.65, mouth: 0.6, lake: 1.15, spray: 0.9 },
   crystal: { tint: [1.07, 0.93, 1.2], dip: 0.7, canyon: 0.8, mouth: 0.7, lake: 0.9, spray: 0.9 },

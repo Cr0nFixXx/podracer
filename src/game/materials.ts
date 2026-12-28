@@ -13,7 +13,7 @@ const {
 } = TSL;
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
-import { forestCover, forestPan } from './render/forestFloor';
+import { forestCover, forestPan, mossRock } from './render/forestFloor';
 import { ashRoad, ashTop, basaltColumns, crustPan } from './render/lavaGround';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
@@ -80,6 +80,7 @@ export interface SurfaceOpts {
   /** columns of basalt in this rock (render/lavaGround.ts, 2N) */ columns?: boolean;
   /** ash falls on this ground all the time (render/lavaGround.ts, 2NB) */ ashen?: boolean;
   /** films of oil run down this rock */ oily?: boolean;
+  /** limestone under moss and lichen (render/forestFloor.ts, 2O) */ mossy?: boolean;
   /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
    *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
   glint?: number; glintOn?: 'snow';
@@ -353,6 +354,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
   const oil: N = o.oily && core && rock ? oilFilm().mul(oneMinus(ledgeM)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil);
+  const moss = o.mossy && core && rock ? mossRock(nw.y, sampleH) : null; if (moss) col = mix(col.mul(moss.tone), moss.col, moss.m);
   const pillars = o.columns && core && rock ? basaltColumns() : null; if (pillars) col = mix(col, col.mul(pillars.tone), pillars.m.mul(oneMinus(ledgeM)));
   const fallen = o.columns && core && rock ? ashTop(nw.y, sampleH) : o.ashen && core && !o.pan ? ashRoad(wpos) : o.wooded && core && !o.pan ? forestCover(wpos) : null; if (fallen) col = mix(col, fallen.col, fallen.m); // (0 on every course but the Aschefall-Sprint)
   let streak: N = null;

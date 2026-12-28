@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2O
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2NB ist abgenommen. 2O (Baroonda, Weltsatz) beginnt: Riesenbäume in drei Höhenstufen, Lichtlöcher, Sumpf, Ruinen, Strand.
+2O ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-28-baroonda.md)), die Pflichtprüfungen laufen auf der CPU-Sandbox. Danach 2OA (Dschungelfluss-Sprint).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-**2O (Baroonda, Weltsatz)** nach PLAN.PART2.md und PLAN.WORLDS.md: Ausgangsbilder beider Strecken auf der GPU-Sandbox, dann Wald, Boden, Bauten.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2O abhaken, dann **2OA (Dschungelfluss-Sprint)**: Start am Flussstrand, Tempelgang in der Höhle bei 484 m, Rollfels als Stamm und Quader, überwucherte Racer.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -134,6 +134,11 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/render/forestFloor.ts`, `forestRuins.ts`, `glowCaps.ts` (neu), `materials.ts` (`mossy`, `wooded`, `pan: forest`), `terrainMaterial.ts`, `groundOptions.ts`, `world.ts`: Waldweg, bemooster Kalk, Ruinen, Leuchtpilze auf den Randsteinen (2O).
+- `src/game/flora/` (`species.ts`, `climb.ts`, `index.ts`, `material.ts`): Himmelsstamm, Dachbaum, Hängeliane, Laubtöne je Standort, Rinde mit Längsfurchen, weniger Himmelsspiegelung im Laub. Rinde und Laublicht gelten für alle Welten (2O).
+- `src/game/landmarks.ts`, `props.ts`, `ambience.ts`: Wendelrampe statt Stufenpyramide, Schirmpilze in Rindenfarbe (2O).
+- `src/game/data.ts`, `atmosphere.ts`, `render/localFog.ts`, `buildings/skin.ts`: Farben von Fels, Boden, Dunst und Lampen auf Baroonda (2O).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: zwei Tests, vier Materialien in der Texturprüfung (2O).
 - `src/game/courses/ashfall.ts`, `ashRain.ts`, `beltWorks.ts`, `render/obsidian.ts`: Orte des Aschefall-Sprints (2NB).
 - `src/game/render/lavaGround.ts` (`ASHEN`, `ashRoad`, `ashTop`), `materials.ts`, `world.ts`: Aschedecke auf Land, Piste und Fels, nur auf dieser Strecke (2NB).
 - `src/game/render/lavaGround.ts` (`tubeLining`): Höhlenwand spiegelt den Himmel nicht mehr, gilt auch für Magma-Inferno.
@@ -375,6 +380,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T00:50Z | 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T00:46Z | 2O | Arbeitsbaum | Bildproben jungle und canopy: Tag, Morgennebel, Nacht (WebGPU, Radeon Pro VII) | PASS | 18 Bilder, 0 Meldungen. [Bericht](docs/verlauf/2026-12-28-baroonda.md) |
+| 2026-12-28T00:44Z | 2O | Arbeitsbaum | Modultests „Baroonda“, shaderlimits `jungle` | PASS | 7 Tests, höchstens 14 von 16 Texturen. |
 | 2026-12-27T23:39Z | 2NB | `e305e11df90c5d5bad188fe2e3e8e21242d16714` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 502 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-27T23:55Z | 2NB | Arbeitsbaum | Bildproben ashfall: Tag, Nacht, Aschesturm (WebGPU, Radeon Pro VII), Tag auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md) |
 | 2026-12-27T23:55Z | 2NB | Arbeitsbaum | Modultests „Aschefall-Sprint“, shaderlimits `lava` | PASS | 4 Tests, höchstens 13 von 16 Texturen. |
@@ -630,7 +638,9 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2NB: Quittung. Sitzung 36.
+- **`THIS`:** 2O: Weltsatz Baroonda.
+- **`3057374`:** 2O: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`59abb82`:** 2NB: Quittung. Sitzung 36.
 - **`e305e11df90c5d5bad188fe2e3e8e21242d16714`:** 2NB: Aschedecke, Aschewellen, Herd, Kältestrang, Bandwerk, Obsidianbogen, Krater mit Lavasee.
 - **`953639e3d208fa4af2672a8c33b6f1c75048cf3a`:** 2NA: Quittung. 2NB: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`91471bbc12965e2753f6912d6ef62a038d701f2c`:** 2NA: Nachrichtenpunkte in STATE.md in die Vorlage des Auftraggebers übernommen.

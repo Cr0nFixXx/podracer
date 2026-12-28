@@ -26,7 +26,7 @@ class LeafLight extends THREE.PhysicalLightingModel {
     const through: N = builder.material.leafNode;
     if (through) {
       const behind = clamp(dot(normalView, light.lightDirection).negate().mul(0.72).add(0.28), 0, 1), toEye = clamp(dot(positionViewDirection.negate(), light.lightDirection), 0, 1), halo = toEye.mul(toEye).mul(toEye).mul(toEye);
-      light.reflectedLight.directDiffuse.addAssign(light.lightColor.mul(through).mul(behind.mul(0.62).add(halo.mul(0.85))).mul(1 / Math.PI));
+      light.reflectedLight.directDiffuse.addAssign(light.lightColor.mul(through).mul(behind.mul(0.52).add(halo.mul(0.3))).mul(1 / Math.PI));
     }
     super.direct(light, builder);
   }
@@ -35,6 +35,8 @@ class LeafLight extends THREE.PhysicalLightingModel {
     if (through) builder.context.reflectedLight.indirectDiffuse.addAssign(builder.context.irradiance.mul(builder.context.ambientOcclusion).mul(through).mul(0.42 / Math.PI));
     super.indirectDiffuse(builder);
   }
+  /** the sky does not mirror itself in a crown: every leaf turns its own way and hides half of it from the next (a milky film lay on the forest) */
+  indirectSpecular(builder: N) { super.indirectSpecular(builder); builder.context.reflectedLight.indirectSpecular.mulAssign(0.38); }
 }
 export class LeafMaterial extends THREE.MeshStandardNodeMaterial {
   /** colour of the light that comes through, black = none */ leafNode: N = null;
@@ -51,12 +53,12 @@ const VN: N = varyingProperty('vec3', 'vPlantN'), VA: N = varyingProperty('vec4'
 
 /** Colour, relief and light of a point: shared by the plant in the world and by its picture for the distance. */
 function surface(atlas: LeafAtlas, kind: N, tint: N, normal: N) {
-  const at = uv(), L = texture(atlas.color, at), E = texture(atlas.relief, at), K = texture(atlas.bark, at), leaf = step(0.75, kind).toVar(), pillow = step(0.25, kind).mul(leaf.oneMinus()).toVar();
+  const at = uv(), L = texture(atlas.color, at), E = texture(atlas.relief, at), K = mix(texture(atlas.bark, at), texture(atlas.bark, at.mul(vec2(1, 0.13)).add(vec2(0, 0.37))), 0.62), leaf = step(0.75, kind).toVar(), pillow = step(0.25, kind).mul(leaf.oneMinus()).toVar();
   const bark = tint.rgb.mul(2).mul(K.r.mul(K.r).mul(0.52).add(0.02)), alpha = mix(float(1), L.a, leaf);
   const px = dFdx(positionWorld), py = dFdy(positionWorld), ux = dFdx(at), uy = dFdy(at), T = normalize(px.mul(uy.y).sub(py.mul(ux.y)).add(1e-9)), B = normalize(py.mul(ux.x).sub(px.mul(uy.x)).add(1e-9));
   const dent = mix(K.gb.mul(2).sub(1).mul(0.85), E.xy.mul(2).sub(1).mul(0.5), leaf).mul(pillow.oneMinus()), n = normalize(normalize(normal).add(T.mul(dent.x)).add(B.mul(dent.y))).toVar();
   const color = mix(mix(bark, L.rgb.mul(tint.rgb).mul(2), leaf), vec3(...SNOW), pillow);
-  return { alpha, leaf, pillow, n, color, gloss: mix(mix(float(0.93), E.a, leaf), float(0.82), pillow), through: L.rgb.mul(tint.rgb).mul(vec3(1.95, 1.8, 0.6)).mul(E.b).mul(leaf), rough: K.a };
+  return { alpha, leaf, pillow, n, color, gloss: mix(mix(float(0.93), E.a.mul(0.5).add(0.42), leaf), float(0.82), pillow), through: L.rgb.mul(tint.rgb).mul(vec3(1.8, 1.65, 0.42)).mul(E.b).mul(leaf), rough: K.a };
 }
 
 /** `leaf` = how much light a leaf of this world lets through. `source`: where place, turn and tone come from, default the attributes of the instance
@@ -69,7 +71,7 @@ export function plantMaterial(atlas: LeafAtlas, leaf: number, winter: boolean, s
     const own = source?.(), A: N = own ? own.A.toVar() : attribute('iA', 'vec4'), B: N = own ? own.B.toVar() : attribute('iB', 'vec4'), C: N = own ? own.C.toVar() : attribute('iC', 'vec4');
     const p = positionGeometry.toVar(), n = normalGeometry.toVar(), pillow = step(0.25, aux.x).mul(step(aux.x, 0.75)).toVar(), dist = length(A.xyz.sub(WIND.eye)).toVar();
     const show = smoothstep(win.x, win.y, dist).mul(smoothstep(win.z, win.w, dist).oneMinus()).mul(step(0.001, A.w)).toVar(), world = A.xyz.toVar();
-    VA.assign(vec4(aux.x, aux.y, show, C.a)); VT.assign(vec4(tint.rgb.mul(C.rgb).mul(2), smoothstep(win.x, win.y, dist)));
+    VA.assign(vec4(aux.x, aux.y, show, C.a)); VT.assign(vec4(tint.rgb.mul(mix(vec3(C.g), C.rgb, step(0.75, aux.x))).mul(2), smoothstep(win.x, win.y, dist)));
     VN.assign(vec3(n.x.mul(B.x).add(n.z.mul(B.y)), n.y, n.z.mul(B.x).sub(n.x.mul(B.y))));
     If(show.greaterThan(0), () => { // (outside its range the plant is a point: no pixel, no more work)
       if (winter) p.subAssign(vec3(0, 1, 0).mul(pillow.mul(aux.w).mul(0.6).mul(C.a.oneMinus())));
