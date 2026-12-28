@@ -300,12 +300,40 @@ def klipper():
     return w
 
 
-def taufaenger():
-    """Taufaenger: kaelterippen und Schalen, die nachts Wasser aus der Luft ziehen."""
-    w = Work(53); w.lathe([(2.6, -2), (2.6, .8), (2.2, 1.1), (2.2, 3), (1.5, 3.6), (.7, 3.8)], 'clay', 22, bevel=.08); w.tube([(0, 3, 0), (0, 17, 0)], [.62, .34], 'steel', 12)
-    for i, (y, r) in enumerate(((5.4, 2.7), (7.9, 2.3), (10.2, 1.9), (12.3, 1.5), (14.1, 1.15))): w.lathe([(.4, y - .5), (r * .6, y - .36), (r, y + .36), (r + .08, y + .5), (r - .1, y + .52), (r * .55, y - .1), (.4, y - .16)], 'plaster' if i % 2 else 'hull', 28, bevel=.03)
-    for k in range(6): a = k / 6 * 2 * PI; w.at(0, 0, 0, 0, a); w.slab([(.5, 4), (1.7, 4.4), (1.2, 9), (.8, 13.6), (.45, 15.6)], .1, 'iron', .02); w.pop()
-    w.tube([(2.2, 2, 0), (3.6, 2, 0), (3.9, .4, 0), (3.9, -1.4, 0)], .24, 'brass', 9); w.at(3.4, 0, 2.2); w.lathe([(1.1, -1), (1.1, 1.8), (.8, 2.3), (0, 2.4)], 'ochre', 18, bevel=.05); w.pop(); w.lathe([(0, 17), (.14, 17.2), (0, 17.5)], 'cool', 8); return w
+def nebelharfe():
+    """Nebelharfe, 19 m: ein gebogener Rahmen mit Saiten, an denen sich nachts die Feuchte absetzt. Unten Rinne, Filter und Tank."""
+    w = Work(53); bow = [(0, -1.8, 0), (.1, 2.4, 0), (.7, 6.4, 0), (2, 10.4, 0), (4.2, 14, 0), (7.4, 16.8, 0), (11.4, 18.3, 0)]
+    w.tube(bow, [.78, .7, .6, .5, .4, .3, .16], 'hull', 12); w.tube([(x + .5, y - .75, .42) for x, y, _ in bow[1:6]], .12, 'brass', 7)
+    for (x, y, _), k in zip(bow[1:6], (1.05, .92, .8, .66, .52)): w.lathe([(k, -.22), (k + .12, 0), (k, .22)], 'iron', 14, bevel=.03).matrix_world = Matrix.Translation((x, y, 0)) @ Euler((0, 0, -.12 - y * .045)).to_matrix().to_4x4()
+    high = lambda x: next((a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) for a, b in zip(bow[1:], bow[2:]) if a[0] <= x <= b[0]), 18.2)
+    w.box(11.8, .5, 1.7, 6.2, 2.1, 0, 'teal', .08); w.box(11.2, .3, 1.1, 6.2, 2.45, 0, 'dark', .03)
+    for i in range(27):
+        x = .95 + i * .39
+        for z in (-.42, .42): w.tube([(x, 2.4, z), (x + .04, high(x) - .2, z * .3)], .035, 'steel', 4)
+    for x in (3.4, 7.2, 11): w.beam((x, 2, 0), (x + .5, -1.4, 0), .34, .5, 'iron', .04)
+    w.at(-2.7, 0, 1.4); w.lathe([(1.5, -1.2), (1.5, 2.2), (1.25, 2.7), (.5, 2.95), (.5, 3.3), (0, 3.35)], 'ochre', 22, bevel=.06); w.lathe([(1.58, .3), (1.64, .5), (1.58, .7)], 'iron', 22); w.pop()
+    w.tube([(.9, 2, .6), (-.5, 1.7, 1), (-1.5, 1.6, 1.3)], .2, 'brass', 8); w.box(2.6, 1, 2.6, 0, -.3, 0, 'stone', .2, top=.84)
+    for z in (-6.4, 6.4): w.rope((7.4, 16.6, 0), (5.2, -.6, z), .5, .05); w.box(.9, .7, .9, 5.2, -.2, z, 'stone', .12)
+    w.lathe([(0, 18.3), (.2, 18.5), (0, 18.8)], 'cool', 8).matrix_world = Matrix.Translation((11.5, 0, 0)); return w
+
+
+# ================================================================ Arena: Schattenmarkt
+def segel(seed, tints):
+    """Sonnensegel zwischen zwei Felswaenden: 44 x 13 m, aus Bahnen genaeht, geflickt, eingerissen. Zugseile reichen bis in den Fels."""
+    w = Work(seed); R = w.r; W, D, NX, NZ = 22, 13, 26, 11; ph = R.uniform(0, 6)
+    def at(u, v): return V((u * W * (1 - .1 * (1 - abs(2 * v - 1) ** 1.6) * abs(u) ** 6), -3.6 * (1 - abs(u) ** 1.8) - .9 * math.sin(v * PI) * (1 - u * u) + .2 * math.sin(u * 8 + ph + v * 2.4) + .12 * math.sin(v * 13 + u * 5), (v - .5) * D * (1 - .13 * (1 - abs(u) ** 1.5))))
+    bm = bmesh.new(); g = [[bm.verts.new(at(i / NX * 2 - 1, j / NZ)) for j in range(NZ + 1)] for i in range(NX + 1)]; torn = {(R.randrange(3, NX - 3), R.choice((0, NZ - 1))) for _ in range(5)}; torn |= {(i + 1, j) for i, j in list(torn)[:3]}; patch = {(R.randrange(1, NX - 2), R.randrange(1, NZ - 1)): R.choice(tints) for _ in range(9)}
+    for i in range(NX):
+        for j in range(NZ):
+            if (i, j) in torn: continue
+            f = bm.faces.new((g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j])); f.material_index = MI[patch.get((i, j)) or tints[(i // 4 + seed) % len(tints)]]
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.07); w.add(bm, None, 0)
+    for v in (0, 1): w.tube([at(i / 20 * 2 - 1, v) + V((0, .05, 0)) for i in range(21)], .09, 'rubber', 6)
+    for i in range(0, NX + 1, 4): u = i / NX * 2 - 1; w.tube([at(u, j / 8) + V((0, .07, 0)) for j in range(9)], .06, 'cloth2', 5)
+    for s in (-1, 1):
+        for v, z in ((0, -9), (.5, 0), (1, 9)): a = at(s, v); w.rope(a, (s * W * 1.42, a.y + R.uniform(2.4, 6), z + R.uniform(-1, 1)), .35, .075); w.lathe([(.24, -.12), (.34, 0), (.24, .12)], 'steel', 10).matrix_world = Matrix.Translation(a)
+    for u in (-.62, -.2, .24, .66): p = at(u, R.choice((0, 1))); w.tube([p, p - V((0, 1.5, 0))], .03, 'rubber', 4); w.lathe([(0, -2.5), (.34, -2.3), (.42, -1.9), (.3, -1.55), (0, -1.45)], 'warm', 10).matrix_world = Matrix.Translation(p); w.lathe([(.44, -1.56), (.5, -1.5), (.14, -1.3)], 'iron', 10).matrix_world = Matrix.Translation(p)
+    return w
 
 
 # ================================================================ Duenenpass: Sturmwacht
@@ -386,6 +414,36 @@ def arkade(seed):
         if R.random() < .5: w.at(4.8, 10.2 + h, z); dome(w, q * .42, q * .36, .6, R.choice((0, 5)), 'plaster', True, 22); w.pop()
         else: w.junk(3, 6.4, z - q * .3, z + q * .3, 10.5 + h, 4, ('steel', 'iron', 'ochre'), 1.5); w.tube([(4, 10 + h, z), (4.1, 15 + h, z)], .06, 'steel', 5)
     w.tube([(-.4, 8.7, 0), (-.4, 8.7, 24)], .2, 'brass', 7, False); w.tube([(-.4, 8.2, 0), (-.4, 8.2, 24)], .13, 'rubber', 6, False); return w
+
+
+def klammrad():
+    """Klammrad, 24 m: senkrechter Rotor mit drei verdrehten Blaettern. Dreht sich um y im Wind, der durch die Klamm zieht."""
+    w = Work(71); w.tube([(0, 0, 0), (0, 24, 0)], .5, 'steel', 14); turn = lambda k, y: k * 2 * PI / 3 + y * .062
+    for k in range(3):
+        secs = []
+        for i in range(15):
+            y = .8 + i * 1.6; a = turn(k, y); r = 6.3 - 1.1 * (abs(i - 7) / 7) ** 2; c, q = math.cos(a), math.sin(a); e = 1 - .35 * (abs(i - 7) / 7) ** 3
+            secs.append([(c * (r + n) - q * t * e, y, q * (r + n) + c * t * e) for t, n in ((-1.7, 0), (-1, .24), (.1, .34), (1.1, .2), (1.7, 0), (1.1, -.12), (.1, -.18), (-1, -.12))])
+        w.loft(secs, 'red', 1, .03, tints=('red', 'red', 'hull', 'hull2'), gap=.06, deep=.035)
+        for y in (2.6, 12, 21.4): a = turn(k, y); w.beam((0, y, 0), (math.cos(a) * 6.2, y, math.sin(a) * 6.2), 1, .24, 'iron', .05)
+    for y in (2.6, 12, 21.4): w.lathe([(.5, y - .9), (1.15, y - .6), (1.15, y + .6), (.5, y + .9)], 'dark', 18, bevel=.05)
+    return w
+
+
+def klammarm():
+    """Ausleger des Klammrads: steckt mit der Wurzel im Fels (x < 0) und haelt den Rotor bei x = 13 zwischen zwei Lagern."""
+    w = Work(73); R = w.r
+    for y in (-.6, 25.2):
+        for s in (-1, 1): w.beam((-7, y, s * 3), (13, y, s * .7), .62, 1, 'iron', .08); w.beam((-7, y + (2.6 if y > 0 else -2.6), s * 2.6), (11, y + (.6 if y > 0 else -.6), s * .6), .4, .5, 'rust', .05)
+        for i in range(8): x = -5.6 + i * 2.35; d = 3 - (x + 7) / 20 * 2.3; w.beam((x, y, -d), (x + 2.35, y, d - .27), .22, .3, 'iron', .03); w.beam((x, y, -d), (x, y, d), .24, .34, 'steel', .03)
+        w.lathe([(1.7, y - .5), (1.9, y - .3), (1.9, y + .3), (1.7, y + .5), (.6, y + .5), (.6, y - .5), (1.7, y - .5)], 'steel', 26, bevel=.05).matrix_world = Matrix.Translation((13, 0, 0))
+        w.box(3, 7, 9, -4.6, y, 0, 'stone', .3); w.junk(-1.5, 6, -1.4, 1.4, y + .5, 5, big=1)
+    w.at(9.4, -2.7, 0); w.box(5.4, 3.2, 3.2, 0, 0, 0, 'teal', .22); w.box(.3, 2, 2.2, 2.8, 0, 0, 'dark', .05)
+    for i in range(6): w.box(.18, 2.6, 3.5, -2 + i * .75, 0, 0, 'hull2', .03)
+    w.pop(); w.tube([(6.7, -3, 0), (3, -4.4, .6), (-1, -3.6, 1), (-6, -4, 1.2)], .3, 'rubber', 8)
+    for s in (-1, 1): w.rope((-6, 35, s * 3.4), (12.6, 25.9, s * .6), .4, .09); w.beam((-6.4, 1, s * 2.4), (-6.4, 24.4, s * 2.4), .5, .7, 'iron', .06)
+    for x in (13, 5): w.lathe([(0, 26), (.3, 26.3), (.3, 26.8), (0, 27)], 'alarm' if x > 9 else 'warm', 9).matrix_world = Matrix.Translation((x, 0, 0))
+    return w
 
 
 def pflug():
@@ -508,7 +566,7 @@ def tor_dunepass():
     return w
 
 
-KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': lambda: arkade(101), 'arkade_b': lambda: arkade(104), 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'taufaenger': taufaenger, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
+KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': lambda: arkade(101), 'arkade_b': lambda: arkade(104), 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'nebelharfe': nebelharfe, 'segel_a': lambda: segel(31, ('cloth2', 'cloth', 'cloth2', 'ochre')), 'segel_b': lambda: segel(38, ('teal', 'cloth2', 'cloth', 'cloth2')), 'klammrad': klammrad, 'klammarm': klammarm, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
 
 
 def finish(name, w):
@@ -586,5 +644,6 @@ if __name__ == '__main__':
     for name in only:
         t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); w = KIT[name](); bpy.context.view_layer.update(); z, nv, nt = finish(name, w); open(f'{store}/{name}.bin', 'wb').write(z); print(f'{name:12} {nv:6} Ecken {nt:6} Dreiecke {len(z) // 1024:5} kB {time.time() - t:5.1f} s', flush=True)
         if pics: os.makedirs(pics, exist_ok=True); picture(f'{pics}/{name}.jpg')
-    done = {n: base64.b64encode(open(f'{store}/{n}.bin', 'rb').read()).decode() for n in KIT if os.path.exists(f'{store}/{n}.bin')}
+    old = json.load(open(out))['parts'] if os.path.exists(out) else {}  # was schon im Ergebnis steht, bleibt
+    done = {n: base64.b64encode(open(f'{store}/{n}.bin', 'rb').read()).decode() if os.path.exists(f'{store}/{n}.bin') else old[n] for n in KIT if os.path.exists(f'{store}/{n}.bin') or n in old}
     json.dump({'mats': [[f'{c:06x}', r, k, ch] for _, c, r, k, ch in MATS], 'parts': done}, open(out, 'w'), separators=(',', ':')); print(f'{len(done)} von {len(KIT)} Stuecken, {os.path.getsize(out) // 1024} kB', flush=True)

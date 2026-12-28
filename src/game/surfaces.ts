@@ -125,6 +125,18 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
   crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#32243e', '#54426a', '#7a6894'] } },
 };
-export function surfacePalette(themeId: string, surf: SurfaceDef): [string, string, string] {
-  return THEME_SURFACES[themeId]?.pal?.[surf.id] ?? surf.tex?.pal ?? ['#444444', '#777777', '#aaaaaa'];
+type Tones = [string, string, string];
+/** Two courses of the desert share a theme, not their rock: golden sandstone round the Boonta-Kessel, bone-pale chalk round the arena
+ *  (step 2KR). `land` replaces the palette of the theme, `surf` the ground of the passages. */
+const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: Tones }; surf: Record<string, Tones> }> = {
+  boonta: { land: { road: ['#7d6a54', '#a38c70', '#c4af90'], wall: ['#6b4a32', '#b48355', '#deb984'], ground: ['#8b6a47', '#ba9364', '#dab98a'] },
+    surf: { sand: ['#876444', '#b58a5d', '#d9b588'], rock: ['#70533d', '#a57e5b', '#cda981'], dunes: ['#a8885c', '#ccac7c', '#e4ca9e'] } },
+  mosespa: { land: { road: ['#75695a', '#9a8d7b', '#bdb09c'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#957f60', '#c0a884', '#e0cba6'] },
+    surf: { sand: ['#8d795d', '#b69e7b', '#dac5a0'], rock: ['#78674f', '#a59070', '#cdb894'], dunes: ['#aa9468', '#ceb88c', '#e8d6b0'] } },
+};
+let own: (typeof COURSE_TONES)[string] | undefined;
+/** called once before a world is built: the colours of this course, or undefined for those of its theme */
+export function useCourseTones(id: string) { own = COURSE_TONES[id]; return own?.land; }
+export function surfacePalette(themeId: string, surf: SurfaceDef): Tones {
+  return own?.surf[surf.id] ?? THEME_SURFACES[themeId]?.pal?.[surf.id] ?? surf.tex?.pal ?? ['#444444', '#777777', '#aaaaaa'];
 }

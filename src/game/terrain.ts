@@ -231,7 +231,8 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       const dune = F > 44 ? sstep(0.42, 0.62, n1) * sstep(18, 60, out) * sstep(4, 34, F - e) : 0, dw = dune > 0 ? duneWave(x * 0.0085 + z * 0.0032 + n2 * 1.45) : 0, wadi = F > 20 ? (1 - sstep(0, 0.045, Math.abs(fbm(x * 0.0052 + 4.3, z * 0.0052 - 1.9, 3) - 0.5))) * near * (1 - dune) : 0;
       fl += (dw - 0.25) * 7.5 * dune - wadi * 2.6;
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
-      const heap = 5 + 12 * n2, fan = F > 14 ? sstep(F - heap * 1.9, F + 5, e) : 0; fl += heap * Math.pow(fan, 1.4);
+      const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
+      fl += heap * Math.pow(fan, 1.4);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
       const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (terrace(n2, 3) - 0.5) * 9, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k;

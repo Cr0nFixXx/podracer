@@ -6,7 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { kitGeometry, kitPart } from '../kits';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
-import { beside, h2, PI, type Input, type Place } from './shared';
+import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
 
 interface Spot { part: string; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number }
 const seen = new WeakMap<TrackData, Spot[]>();
@@ -43,17 +43,17 @@ export function landOf(td: TrackData): Spot[] {
       lay('bug', i0 + LEN + 78, 1, 74, 1.75, 118, 46, 0.32, { sink: 7, lean: -0.05, roll: 0.1 }); for (const [di, sd, t] of [[-66, -1, -0.38], [-66, 1, 0.3], [-110, -1, -0.2], [-110, 1, 0.2], [-30, -1, -0.3], [40, -1, -0.5], [120, -1, 0.4]] as const) if (lay('heck', i0 + di, sd, 60, 1.55, 58, 44, t, { sink: 8, lean: 0.07, roll: -0.12 })) break;
       cluster((i0 + 90) / N, 0.05, 0, 5, 50, [['schrott', 8, 1, 14], ['glocke', 3, 1, 11]], 11);
     }
-    cluster(0.075, 0.045, 0, 5, 46, [['glocke', 3, 1.1, 11], ['schrott', 9, 1.1, 14], ['kuppel_a', 2, 1, 16]], 21); cluster(0.33, 0.05, 0, 5, 70, [['taufaenger', 20, 1.6, 5], ['kuppel_a', 3, 1.05, 16]], 31);
-    cluster(0.475, 0.03, -1, 8, 50, [['kuppel_b', 1, 1.1, 27], ['kuppel_a', 3, 1, 16], ['taufaenger', 5, 1.4, 5]], 41); cluster(0.955, 0.045, 0, 8, 70, [['block_b', 1, 0.8, 34], ['turm', 2, 1.15, 16], ['klipper', 3, 1.25, 20], ['kuppel_b', 2, 1.1, 27], ['kuppel_a', 9, 1.05, 16], ['taufaenger', 9, 1.4, 5]], 51); cluster(0.6, 0.03, 0, 6, 60, [['taufaenger', 8, 1.5, 5], ['schrott', 3, 1, 14], ['kuppel_a', 2, 1, 16]], 57);
+    cluster(0.075, 0.045, 0, 5, 46, [['glocke', 3, 1.1, 11], ['schrott', 9, 1.1, 14], ['kuppel_a', 2, 1, 16]], 21); cluster(0.33, 0.05, 0, 5, 70, [['nebelharfe', 20, 1.6, 5], ['kuppel_a', 3, 1.05, 16]], 31);
+    cluster(0.475, 0.03, -1, 8, 50, [['kuppel_b', 1, 1.1, 27], ['kuppel_a', 3, 1, 16], ['nebelharfe', 5, 1.4, 5]], 41); cluster(0.955, 0.045, 0, 8, 70, [['block_b', 1, 0.8, 34], ['turm', 2, 1.15, 16], ['klipper', 3, 1.25, 20], ['kuppel_b', 2, 1.1, 27], ['kuppel_a', 9, 1.05, 16], ['nebelharfe', 9, 1.4, 5]], 51); cluster(0.6, 0.03, 0, 6, 60, [['nebelharfe', 8, 1.5, 5], ['schrott', 3, 1, 14], ['kuppel_a', 2, 1, 16]], 57);
   } else if (td.def.id === 'mosespa') {
     // the town comes right up to the road: arcades along the edge (`arcades`), blocks behind them, landing towers over the roofs
-    for (const [f, w, n, seed] of [[0.945, 0.075, 15, 61], [0.045, 0.055, 10, 71]] as const) cluster(f, w, 0, 11, 34, [['block_a', n >> 1, 0.95, 33], ['block_b', (n + 1) >> 1, 0.95, 33], ['turm', 3, 1.45, 14], ['kuppel_b', 2, 1.35, 26], ['kuppel_a', 8, 1.15, 16], ['taufaenger', 6, 1.6, 5]], seed);
+    for (const [f, w, n, seed] of [[0.945, 0.075, 15, 61], [0.045, 0.055, 10, 71]] as const) cluster(f, w, 0, 11, 34, [['block_a', n >> 1, 0.95, 33], ['block_b', (n + 1) >> 1, 0.95, 33], ['turm', 3, 1.45, 14], ['kuppel_b', 2, 1.35, 26], ['kuppel_a', 8, 1.15, 16], ['nebelharfe', 6, 1.6, 5]], seed);
     for (const [f, sd] of [[0.88, 1], [0.8855, 1], [0.88, -1], [0.8855, -1]] as const) put('tribuene', f, sd, 19, 1.02, 15, { turn: PI });
-    cluster(0.84, 0.05, 0, 9, 60, [['klipper', 6, 1.35, 21], ['turm', 2, 1.3, 15], ['kuppel_a', 4, 1, 16], ['taufaenger', 6, 1.5, 5]], 81); cluster(0.255, 0.035, 0, 8, 50, [['block_b', 1, 0.8, 33], ['kuppel_b', 1, 1.1, 27], ['kuppel_a', 6, 1.05, 16], ['taufaenger', 8, 1.5, 5]], 91);
-    cluster(0.415, 0.035, 0, 8, 50, [['block_a', 1, 0.8, 33], ['kuppel_a', 6, 1.1, 16], ['klipper', 2, 1.3, 21], ['taufaenger', 9, 1.5, 5]], 101); cluster(0.755, 0.035, 0, 8, 56, [['block_b', 2, 0.85, 33], ['turm', 1, 1.2, 15], ['kuppel_a', 6, 1.05, 16], ['taufaenger', 6, 1.5, 5]], 111);
+    cluster(0.84, 0.05, 0, 9, 60, [['klipper', 6, 1.35, 21], ['turm', 2, 1.3, 15], ['kuppel_a', 4, 1, 16], ['nebelharfe', 6, 1.5, 5]], 81); cluster(0.255, 0.035, 0, 8, 50, [['block_b', 1, 0.8, 33], ['kuppel_b', 1, 1.1, 27], ['kuppel_a', 6, 1.05, 16], ['nebelharfe', 8, 1.5, 5]], 91);
+    cluster(0.415, 0.035, 0, 8, 50, [['block_a', 1, 0.8, 33], ['kuppel_a', 6, 1.1, 16], ['klipper', 2, 1.3, 21], ['nebelharfe', 9, 1.5, 5]], 101); cluster(0.755, 0.035, 0, 8, 56, [['block_b', 2, 0.85, 33], ['turm', 1, 1.2, 15], ['kuppel_a', 6, 1.05, 16], ['nebelharfe', 6, 1.5, 5]], 111);
   } else {
     for (let n = 0; n < 17; n++) { const f = 0.035 + n * 0.0575 + (h2(n, 3) - 0.5) * 0.02, sd = n % 2 ? 1 : -1; put('pylon', f, sd, 27 + 30 * h2(n, 5), 0.95 + 0.4 * h2(n, 7), 19, { along: true, turn: (sd > 0 ? 0 : PI) + (h2(n, 9) - 0.5) * 0.5, ...(n % 5 === 3 ? { lean: 0.16, roll: 0.12, sink: 9 } : {}) }); }
-    lay('pflug', Math.round(0.255 * N), -1, 44, 1.5, 50, 24, 0.4, { sink: 3.5, roll: 0.06 }); lay('pflug', Math.round(0.67 * N), 1, 48, 1.5, 50, 24, -0.5, { sink: 5, lean: -0.07 }); cluster(0.67, 0.035, -1, 8, 50, [['kuppel_a', 5, 1.05, 16], ['taufaenger', 7, 1.5, 5], ['turm', 1, 1.05, 20]], 121); cluster(0.26, 0.03, 0, 6, 50, [['schrott', 5, 1, 14]], 131); cluster(0.45, 0.03, 0, 8, 60, [['kuppel_a', 3, 1, 16], ['taufaenger', 6, 1.5, 5]], 137); cluster(0.93, 0.03, 0, 9, 50, [['klipper', 2, 1.3, 21], ['kuppel_a', 4, 1, 16]], 141);
+    lay('pflug', Math.round(0.255 * N), -1, 44, 1.5, 50, 24, 0.4, { sink: 3.5, roll: 0.06 }); lay('pflug', Math.round(0.67 * N), 1, 48, 1.5, 50, 24, -0.5, { sink: 5, lean: -0.07 }); cluster(0.67, 0.035, -1, 8, 50, [['kuppel_a', 5, 1.05, 16], ['nebelharfe', 7, 1.5, 5], ['turm', 1, 1.05, 20]], 121); cluster(0.26, 0.03, 0, 6, 50, [['schrott', 5, 1, 14]], 131); cluster(0.45, 0.03, 0, 8, 60, [['kuppel_a', 3, 1, 16], ['nebelharfe', 6, 1.5, 5]], 137); cluster(0.93, 0.03, 0, 9, 50, [['klipper', 2, 1.3, 21], ['kuppel_a', 4, 1, 16]], 141);
   }
   return out;
 }
@@ -91,7 +91,7 @@ function lining(o: Input, S: Sample[], ra: number, rb: number, part: string, hol
 }
 
 export class Umland {
-  readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = [];
+  readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly rotors: { m: THREE.Object3D; speed: number; from: number }[] = [];
   constructor(o: Input, skylights: (ra: number, rb: number) => { i: number; lat: number; along: number; across: number }[]) {
     const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; if (!onTatooine(td)) return;
     const show = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, solid); m.name = name; m.castShadow = m.receiveShadow = true; G.add(m); return m; };
@@ -104,6 +104,25 @@ export class Umland {
       const K = kitPart(h2(i, side) > 0.5 ? 'arkade_a' : 'arkade_b'); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.7)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
       const m = show(K.geometry, 'Arkade'); m.position.copy(from); m.rotation.set(-Math.atan2(d.y, flat), Math.atan2(d.x, d.z), 0, 'YXZ'); m.scale.z = Math.hypot(flat, d.y) / 24 + 0.012; this.things.push({ m, x: from.x, z: from.z, far: 1300 ** 2 });
     }
+    // One landmark per course that hangs between the two walls of its narrowest canyon and is found nowhere else.
+    const wall = overRoad(o.faceOf), seen2 = (m: THREE.Object3D, s: Sample, far: number) => this.things.push({ m, x: s.x, z: s.z, far: far ** 2 });
+    /** where the walls stand `y` metres above the road, left and right of its middle; null: no two walls that high */
+    const span = (i: number, y: number): [number, number] | null => { const s = S[((i % N) + N) % N], l = wall(s, LEFT), r = wall(s, RIGHT); return !s.roof && !s.bridge && !s.underpass && !s.gap && l && r && l[l.length - 1] > y + 2 && r[r.length - 1] > y + 2 ? [-s.hw - reach(l, y), s.hw + reach(r, y)] : null; };
+    if (td.def.id === 'boonta') { // the stern of the freighter came down across the gorge and has been stuck there ever since
+      const K = kitPart('heck'); let at = -1, most = -1; for (const [a, b] of [[0.105, 0.122], [0.856, 0.886], [0.138, 0.156]]) for (let i = Math.round(a * N); i < b * N && most < 1; i += 3) { let n = 0; for (let j = -15; j <= 15; j += 5) if (span(i + j, 30)) n++; if (n / 7 > most) { most = n / 7; at = i; } }
+      const w = at >= 0 && most > 0.55 ? span(at, 32) : null; if (K && w) { const s = S[at], k = (w[1] - w[0] + 10) / 67, m = show(K.geometry, 'Wrackriegel'), p = beside(s, (w[0] + w[1]) / 2); m.position.set(p.x, s.y + s.ramp + 22.5 + 4 * k, p.z); m.rotation.set(-0.07, Math.atan2(s.rx, s.rz), 0.1, 'YXZ'); m.scale.setScalar(k); m.translateZ(-33.5 * k); seen2(m, s, 2600); }
+    } else if (td.def.id === 'mosespa') { // the shade market: sails from wall to wall over the road
+      for (const [a, b, seed] of [[0.4385, 0.4545, 5], [0.521, 0.543, 9], [0.566, 0.606, 13]] as const) for (let i = Math.round(a * N), n = 0; i < b * N; i += 6 + Math.round(7 * h2(n, seed)), n++) {
+        const y = (seed === 5 ? 27 : 21) + 16 * h2(n, seed + 1), w = span(i, y); if (!w || w[1] - w[0] > 74) continue; const K = kitPart(h2(n, seed + 2) > 0.45 ? 'segel_a' : 'segel_b'); if (!K) break; const s = S[i], p = beside(s, (w[0] + w[1]) / 2), m = show(K.geometry, 'Sonnensegel');
+        m.position.set(p.x, s.y + s.ramp + y, p.z); m.rotation.set((h2(n, seed + 3) - 0.5) * 0.3, Math.atan2(s.tx, s.tz) + (h2(n, seed + 4) - 0.5) * 0.26 + (n % 2 ? PI : 0), (h2(n, seed + 5) - 0.5) * 0.16, 'YXZ'); m.scale.set((w[1] - w[0]) / 47, 1, 0.72 + 0.62 * h2(n, seed + 6)); seen2(m, s, 1700);
+      }
+    } else { // the mills of the pass: upright rotors in the wind that the narrows squeeze out
+      const arm = kitPart('klammarm'), rotor = kitPart('klammrad'); let last = -1e9, n = 0; if (arm && rotor) for (const [a, b] of [[0.09, 0.134], [0.24, 0.304], [0.48, 0.554], [0.61, 0.709]]) for (let i = Math.round(a * N) + 8; i < b * N - 8; i += 4) {
+        if (i - last < 46 + 60 * h2(n, 3)) continue; const k = 1 + 0.25 * h2(n, 5), y = 21 + 7 * h2(n, 7), side = n % 2 ? LEFT : RIGHT, lo = span(i, y), hi = span(i, y + 25 * k); if (!lo || !hi) continue;
+        const s = S[i], lat = side > 0 ? Math.max(lo[1], hi[1] - 5) : Math.min(lo[0], hi[0] + 5), p = beside(s, lat), dx = -side * s.rx, dz = -side * s.rz, m = show(arm.geometry, 'Klammarm'), h = s.y + s.ramp + y; m.position.set(p.x, h, p.z); m.rotation.y = Math.atan2(-dz, dx); m.scale.setScalar(k); seen2(m, s, 1900);
+        const q = show(rotor.geometry, 'Klammrad'); q.position.set(p.x + dx * 13 * k, h + 0.6 * k, p.z + dz * 13 * k); q.scale.setScalar(k); this.rotors.push({ m: q, speed: (1.3 + 0.9 * h2(n, 9)) * (n % 2 ? -1 : 1), from: 6 * h2(n, 11) }); seen2(q, s, 1900); last = i; n++;
+      }
+    }
     // gates of start and finish
     for (const i of td.main.closed ? [td.startIdx] : [td.startIdx, td.finishIdx]) { const K = kitPart(`tor_${td.def.id}`), s = S[i]; if (!K) continue; const m = show(K.geometry, 'Tor'); m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.tx, s.tz); m.scale.set((s.hw + 2) / 38, 1, 1); }
     // marks along the open road, on the outside of bends and at uneven distances
@@ -114,6 +133,6 @@ export class Umland {
       const part = td.def.id === 'mosespa' ? (n % 3 === 2 ? '' : 'relief_stadt') : td.def.id === 'boonta' ? (n % 2 ? '' : 'relief_rumpf') : 'relief_rumpf'; if (!part) continue;
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(); holder.position.copy(at); G.add(holder); for (const g of lining(o, S, ra, rb, part, skylights(ra, rb), at)) { const m = new THREE.Mesh(g, solid); m.name = 'Auskleidung'; m.receiveShadow = true; holder.add(m); this.gone.push(g); } }
   }
-  update(eye: THREE.Vector3) { for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }
+  update(eye: THREE.Vector3) { const now = performance.now() / 1000; for (const r of this.rotors) r.m.rotation.y = r.from + now * r.speed; for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }
   dispose() { for (const g of this.gone) g.dispose(); this.group.removeFromParent(); }
 }
