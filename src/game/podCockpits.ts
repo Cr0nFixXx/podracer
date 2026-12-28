@@ -435,7 +435,7 @@ const aurora: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
 };
 
-/** Hollo Needle – javelin dart: long nose probe, one tall fin, reclined pilot under a narrow canopy. */
+/** Stiletto N-2 – javelin dart: long nose probe, one tall fin, reclined pilot under a narrow canopy. */
 const mavik: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.1, 0.1, 0.1, 2.2, 0], [-0.42, 0.52, 0.34, 0.3, 2.4, 0], [-0.3, 0.84, 0.44, 0.46, 2.6, 0], [-0.2, 0.96, 0.42, 0.52, 2.6, 0.42], [-0.04, 1, 0.38, 0.54, 2.6, 0.5], [0.1, 0.92, 0.38, 0.5, 2.6, 0.4], [0.2, 0.76, 0.4, 0.42, 2.4, 0], [0.34, 0.46, 0.3, 0.3, 2.3, 0], [0.45, 0.2, 0.15, 0.15, 2.2, 0], [0.5, 0.06, 0.05, 0.05, 2, 0]]);
@@ -463,7 +463,7 @@ const mavik: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
 };
 
-/** Tyr Vespa – wasp scooter: slim striped body, open saddle frame with handlebars, tiny fly screen, stinger tail. */
+/** Cicada C-5 – wasp scooter: slim striped body, open saddle frame with handlebars, tiny fly screen, stinger tail. */
 const rattis: Design = (k) => {
   const { hw, len, pb } = k;
   // slim wasp body: thorax + striped abdomen (no tub – the pilot rides on top)
@@ -503,7 +503,7 @@ const rattis: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-0.3 * hw, 0.24 * hw, 0.36 * len), V(0.3 * hw, 0.24 * hw, 0.36 * len)]) };
 };
 
-/** Mak Starling – bird: beak nose, swept winglets, long dorsal fin, split tail air-brake petals, chrome trim. */
+/** Starling F-2 – bird: beak nose, swept winglets, long dorsal fin, split tail air-brake petals, chrome trim. */
 const elana: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.16, 0.12, 0.12, 2.3, 0], [-0.44, 0.56, 0.34, 0.32, 2.4, 0], [-0.32, 0.86, 0.38, 0.44, 2.6, 0.45], [-0.16, 0.94, 0.33, 0.48, 2.6, 0.58], [-0.02, 0.9, 0.32, 0.46, 2.6, 0.5], [0.1, 0.78, 0.36, 0.42, 2.5, 0], [0.26, 0.54, 0.34, 0.32, 2.4, 0], [0.4, 0.3, 0.26, 0.18, 2.2, 0], [0.5, 0.06, 0.08, 0.05, 2, 0]]);
@@ -526,7 +526,7 @@ const elana: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
 };
 
-/** Tenroc 6-Fach – long spindle: bubble canopy, six-arm cable hub ("spider"), whisker antennas. */
+/** Sextant S-6 – long spindle: bubble canopy, six-arm cable hub ("spider"), whisker antennas. */
 const gasvaro: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.05, 0.05, 0.05, 2.2, 0], [-0.4, 0.44, 0.3, 0.3, 2.3, 0], [-0.28, 0.82, 0.38, 0.44, 2.5, 0.4], [-0.14, 0.96, 0.34, 0.5, 2.6, 0.56], [0, 0.94, 0.34, 0.5, 2.6, 0.5], [0.12, 0.8, 0.38, 0.44, 2.5, 0], [0.26, 0.56, 0.34, 0.34, 2.3, 0], [0.4, 0.3, 0.2, 0.2, 2.2, 0], [0.5, 0.05, 0.05, 0.05, 2, 0]]);
@@ -554,7 +554,7 @@ const gasvaro: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, A) };
 };
 
-/** Vrak Splitter-X – armoured war sled: plated wedge nose with tusk spikes, slit screen, open roll cage, twin exhaust stacks. */
+/** Gabbro TB-4 – armoured war sled: plated wedge nose with tusk spikes, slit screen, open roll cage, twin exhaust stacks. */
 const brute: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.62, 0.34, 0.34, 4.5, 0], [-0.44, 0.94, 0.4, 0.42, 4.5, 0], [-0.3, 1, 0.36, 0.44, 4.5, 0.5], [-0.1, 1, 0.32, 0.42, 4.5, 0.58], [0.06, 0.96, 0.3, 0.38, 4.5, 0.5], [0.18, 0.9, 0.3, 0.32, 4, 0], [0.34, 0.7, 0.2, 0.24, 3.6, 0], [0.5, 0.36, 0.06, 0.1, 3.2, 0]]);
@@ -583,7 +583,7 @@ const brute: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
 };
 
-/** Quadra Lumber – flying saucer: disc hull, full glass dome, four outrigger arms like the X of its binders, light ring under the belly. */
+/** Quartett V-4 – flying saucer: disc hull, full glass dome, four outrigger arms like the X of its binders, light ring under the belly. */
 const bomquad: Design = (k) => {
   const { hw, pb } = k; const R = hw * 1.02, n = k.d === 0 ? 14 : Math.max(28, k.seg);
   const outline: Row3[] = [[0, -0.5 * hw], [0.5 * R, -0.5 * hw, 1], [0.86 * R, -0.3 * hw], [R, -0.1 * hw, 1], [R, -0.02 * hw, 1], [0.84 * R, 0.14 * hw], [0.62 * R, 0.2 * hw, 1]];
@@ -605,7 +605,7 @@ const bomquad: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-0.5 * R, 0.2 * hw + 0.02, 0.6 * R), V(0.5 * R, 0.2 * hw + 0.02, 0.6 * R)]) };
 };
 
-/** Beerak Fireflare – cooler cockpit: finned radiator panels on both flanks, coolant tanks and vent stacks at the back, glowing coolant lines. */
+/** Boreas B-8 – cooler cockpit: finned radiator panels on both flanks, coolant tanks and vent stacks at the back, glowing coolant lines. */
 const aldo: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.4, 0.3, 0.3, 3, 0], [-0.44, 0.78, 0.42, 0.42, 3, 0], [-0.32, 0.92, 0.38, 0.48, 3, 0.5], [-0.16, 0.94, 0.33, 0.5, 2.8, 0.58], [-0.02, 0.9, 0.33, 0.48, 2.8, 0.5], [0.1, 0.8, 0.37, 0.43, 2.6, 0], [0.26, 0.6, 0.33, 0.35, 2.5, 0], [0.4, 0.38, 0.23, 0.23, 2.3, 0], [0.5, 0.1, 0.07, 0.08, 2, 0]]);
@@ -632,7 +632,7 @@ const aldo: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
 };
 
-/** Pagali Ironclad – turret tub: armoured drum with riveted plate bands, vision slits, a hatch lid propped open, bumper bars. */
+/** Ironclad M-4 – turret tub: armoured drum with riveted plate bands, vision slits, a hatch lid propped open, bumper bars. */
 const teemo: Design = (k) => {
   const { hw, len, pb } = k; const R = hw, n = k.d === 0 ? 12 : Math.max(24, k.seg);
   const sz = len / (2 * hw) * 0.9, outline: Row3[] = [[0, -0.54 * hw], [0.7 * R, -0.54 * hw, 1], [0.98 * R, -0.3 * hw, 1], [0.98 * R, 0.2 * hw, 1], [0.8 * R, 0.4 * hw, 1], [0.56 * R, 0.4 * hw, 1]];
@@ -658,7 +658,7 @@ const teemo: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-0.56 * R, 0.4 * hw + 0.04, 0.5 * R * sz), V(0.56 * R, 0.4 * hw + 0.04, 0.5 * R * sz)]) };
 };
 
-/** Mandrel Ram – bulldozer: V-shaped ram prow with cow-catcher slats on hydraulic rams, open cage, hazard stripes. */
+/** Widder W-3 – bulldozer: V-shaped ram prow with cow-catcher slats on hydraulic rams, open cage, hazard stripes. */
 const odo: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.7, 0.36, 0.36, 4.2, 0], [-0.44, 0.96, 0.42, 0.42, 4.2, 0], [-0.3, 1, 0.36, 0.44, 4.2, 0.5], [-0.1, 1, 0.32, 0.42, 4.2, 0.58], [0.06, 0.98, 0.3, 0.4, 4.2, 0.5], [0.2, 0.94, 0.34, 0.36, 4, 0], [0.38, 0.86, 0.3, 0.32, 3.8, 0], [0.5, 0.72, 0.2, 0.26, 3.6, 0]]);

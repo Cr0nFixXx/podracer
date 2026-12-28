@@ -1,12 +1,11 @@
 // The remade engine cells (plan steps 3Q and 3MA to 3MG). Every racer has a body, a core and a way to open of its own:
-//   Aurora blossom · Vrak jaws · Tenroc back plates · Quadra umbrella leaves · Hollo arrows · Tyr wing cases · Beerak shutters.
+//   Aurora blossom · Gabbro jaws · Sextant back plates · Quartett umbrella leaves · Stiletto arrows · Tyr wing cases · Boreas shutters.
 // What the racers share is the workshop (`Bau`), never a finished set of parts. Material-free, runs in the node audit.
 // Workshop and shared machinery: podCellShop.ts. The other eleven racers: podCells2.ts.
 import * as THREE from 'three';
 import { ALLOY, Cell, ductOn, flapHinge, lipOn, mixN, pipeOn, pipePath, ringOn, soft, wing, type Feat, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, torus, type MatKey, type PartBuilder } from './podKit';
 import { roundNozzle } from './podEngineKit';
-import { coilRing } from './podCoils';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, four, kitPoints, towLug, electrode, keel, casing, inner, rails, bulkhead, coreBurner, coreBlock, coreDrum, coreCoils, coreVessel, coreHive, coreRadiator, coreGear, coreTubes, coreSpring, coreSwirl, coreStages, horn, type CellPlan } from './podCellShop';
 import { LATE } from './podCells2';
 import type { EngineSpec } from './podParts';
@@ -38,11 +37,11 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => { const f: Field = { at: s * 90 * D, half: 0.3, z0: -2.3, z1: -1.32 }; b.panel(f, { mode: 3, lift: 0.032, th: 0.05, feat: [{ k: 'louver', x0: 0.16, x1: 0.84, y0: 0.14, y1: 0.62, d: 0.02, n: 7 }, { k: 'sink', x0: 0.36, x1: 0.64, y0: 0.74, y1: 0.88, d: 0.008 }] }); if (b.q >= 3) b.put('chrome', cyl(0.018, 0.018, 0.2, 8).rotateZ(HALF), b.at(f.at, C.r(f.at, -1.5) + 0.04, -1.5)); });
       keel(b, -1.27, -2.5, 2.4, 0.075, 0.085, [-1.7, 1.75]); for (const s of SIDES) { b.hatch(s * 0.62, 2.12, 0.42, 0.5); b.hatch(s * 2.3, 2.2, 0.36, 0.44, 3); b.grip(s * 0.34, 3.2); b.grip(s * 0.34, -1.5); b.hatch(s * 0.9, -1.9, 0.34, 0.4); } b.probe(0.24, 3.9); electrode(b, 1.34, 0.2, 0.12, 0.8);
       const lug = towLug(b, C.r(0, -1.75), -1.75), hub = 0.24;
-      return { fan: fanOf(b, 22, 0.2, 0.93, [0.3, 0.36], [0.5, 1.12], 0.1), spinner: lathe(prof([[hub, 3.52, 1], [hub, 3.74], [0.2, 4.02], [0.125, 4.34], [0.098, 4.44, 1], [0.066, 4.47, 1], [0.052, 5.1], [0.03, 6.0], [0, 6.84]]), b.q >= 3 ? 40 : 12, 0), fanZ: 3.72, fanMat: 'steel', binder: V(1.3, 0.2, 0.12), frontZ: 4.5, ...lug, throat: (inner(b, 0.94, 3.56, 31), 0.83),
-        hard: kitPoints({ L: 9, R: 1.15 } as EngineSpec, { throat: 0.83, tip: 0.765, mouth: 1.05, mouthZ: 4.42, ri: 0.92, spike: 6.84, zA: -2.45, zB: z0 - 0.08, r: 1.075, spineA: -0.95, spineB: 1.3, spineY: 1.15, tailZ: -2.2, tailY: 1.07, side: 1.265, bottom: 1.388 }) };
+      return { fan: fanOf(b, 22, 0.2, 0.93, [0.3, 0.36], [0.5, 1.12], 0.1), spinner: lathe(prof([[hub, 3.52, 1], [hub, 3.74], [0.226, 3.98], [0.176, 4.28], [0.098, 4.55], [0.034, 4.69], [0, 4.72]]), b.q >= 3 ? 40 : 12, 0), fanZ: 3.72, fanMat: 'steel', binder: V(1.3, 0.2, 0.12), frontZ: 4.5, ...lug, throat: (inner(b, 0.94, 3.56, 31), 0.83),
+        hard: kitPoints({ L: 9, R: 1.15 } as EngineSpec, { throat: 0.83, tip: 0.765, mouth: 1.05, mouthZ: 4.42, ri: 0.92, spike: 4.72, zA: -2.45, zB: z0 - 0.08, r: 1.075, spineA: -0.95, spineB: 1.3, spineY: 1.15, tailZ: -2.2, tailY: 1.07, side: 1.265, bottom: 1.388 }) };
     } };
   },
-  // ---------------------------------------------------------------- Vrak Splitter-X: a square, armoured fist. Four jaws hinged at the back open forwards and bite into the air
+  // ---------------------------------------------------------------- Gabbro TB-4: a tunnel borer. A spoked cutter head with rolling discs in front, four jaws hinged at the back open forwards like excavator buckets
   brute: () => {
     const C = new Cell([[-4, 1.1, 1.1, 2.2], [-3.2, 1.26, 1.26, 2.6], [-2.1, 1.42, 1.4, 3.1], [-0.6, 1.49, 1.47, 3.5], [1, 1.5, 1.49, 3.6], [2.3, 1.46, 1.46, 3.4], [3.2, 1.45, 1.45, 3.1], [4, 1.42, 1.42, 2.9]]);
     const h = 33 * D, z0 = -1.35, z1 = 1.62, A = 45 * D, B = 135 * D, tooth = (at: number) => (p: number) => { const u = (p - at) / h * 2.5 + 0.5, t = abs(u - Math.floor(u) - 0.5) * 2; return z1 - 0.05 - 0.2 * soft(0.15, 0.85, t); };
@@ -52,13 +51,27 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       b.put('steel', ductOn(C, () => 3.4, 0.2, 0.2, 1.2, 2.55, b.n, b.q >= 3 ? 10 : 3), undefined, ALLOY.iron); b.ring('dark', [[z1 - 0.02, -0.08], [3.3, -0.08]]);
       // cheek ring behind the jaws of the nose
       for (let i = 0; i < 4; i++) { const at = A + i * HALF; b.panel({ at, half: 43.6 * D, z0: at0(flaps, at), z1: 2.42 }, { mode: 1, th: 0.05, screws: 0.2, feat: [{ k: 'raise', x0: 0.05, x1: 0.95, y0: 0.42, y1: 0.92, d: 0.012 }] }); }
-      // four intake jaws with cutting edges, glowing fins stand in the gaps of the X
-      b.pb.brk('petals', () => { for (let i = 0; i < 4; i++) { const at = A + i * HALF, f: Field = { at, half: 35 * D, z0: 2.46, z1: p => 3.98 - 0.32 * Math.pow(abs(p - at) / (35 * D), 1.6), wide: z => 1 - 0.14 * soft(2.6, 4, z) }; b.panel(f, { mode: i % 2 ? 3 : 1, th: 0.11, lift: 0.03, screws: 0.19, under: 'waffel', feat: [{ k: 'raise', x0: 0.1, x1: 0.9, y0: 0.08, y1: 0.55, d: 0.016 }, { k: 'groove', x0: 0.24, x1: 0.76, y0: 0.62, y1: 0.86, d: 0.006, w: 0.012 }] }); if (b.q >= 2) b.put('steel', ringOn(C, [[3.52, -0.085], [3.74, -0.03], [3.74, 0.045], [3.5, 0.05]], b.q >= 3 ? 20 : 8, { a0: at - 0.42, a1: at + 0.42 }), undefined, ALLOY.polished); } });
-      for (const a of ridge) { const n = b.q >= 3 ? 9 : b.q ? 4 : 2; b.put('glow', rbox(0.16, 0.03, 0.95, 0.006), b.at(a, C.r(a, 3) - 0.1, 2.98)); for (let i = 0; i < n; i++) b.put('steel', rbox(0.36, 0.15, 0.026, 0.005), b.at(a, C.r(a, 3) - 0.045, 2.56 + i / (n - 1) * 0.86), ALLOY.burnt); b.put('steel', rbox(0.13, 0.12, 0.34, 0.02), b.at(a, C.r(a, 2.4) + 0.01, 2.42)); }
+      // nose cowl in four castings, a lit seam behind the shield ring
+      for (let i = 0; i < 4; i++) b.panel({ at: A + i * HALF, half: 44.2 * D, z0: 2.44, z1: 3.3 }, { mode: i % 2 ? 1 : 3, th: 0.06, screws: 0.2, feat: [{ k: 'raise', x0: 0.07, x1: 0.93, y0: 0.12, y1: 0.6, d: 0.013 }, { k: 'groove', x0: 0.07, x1: 0.93, y0: 0.74, y1: 0.88, d: 0.006, w: 0.012 }] });
+      b.put('glow', torus(1.4, 0.022, 5, b.q >= 3 ? 64 : 20), M4.t(0, 0, 3.335)); b.round('steel', [[1.2, 3.34], [1.42, 3.34, 1], [1.465, 3.4], [1.465, 3.62], [1.43, 3.71, 1], [1.27, 3.71, 1], [1.2, 3.64], [1.2, 3.34]], ALLOY.iron);
+      const teeth = b.q >= 4 ? 24 : b.q === 2 ? 18 : 12; for (let i = 0; i < teeth; i++) b.put('steel', rbox(0.15, 0.13, 0.17, 0.02), b.at((i + 0.5) / teeth * TAU, 1.37, 3.715).multiply(M4.trs(0, 0, 0, 0.42)), ALLOY.burnt); // scrapers on the rim
+      // cutter head: six spokes, each with rolling discs whose edges stand proud, a bolted hub with three discs of its own
+      const disc = (m: THREE.Matrix4, r: number) => {
+        b.put('steel', lathe(prof(b.q >= 4 ? [[r * 0.42, -0.05], [r * 0.74, -0.045, 1], [r * 0.8, -0.026], [r, 0], [r * 0.8, 0.026], [r * 0.74, 0.045, 1], [r * 0.42, 0.05]] : [[r * 0.42, -0.05], [r * 0.78, -0.04], [r, 0, 1], [r * 0.78, 0.04], [r * 0.42, 0.05]]), b.q >= 4 ? 34 : b.q === 3 ? 14 : 9, 0).rotateX(-HALF), m, ALLOY.polished);
+        b.put('dark', cyl(r * 0.44, r * 0.44, 0.17, 10), m); if (b.q >= 4) for (const d of SIDES) b.put('chrome', cyl(r * 0.24, r * 0.24, 0.03, 6), m.clone().multiply(M4.t(0, d * 0.095, 0)));
+      };
+      b.pb.brk('petals', () => { for (let i = 0; i < 6; i++) {
+        const a = i / 6 * TAU + PI / 6, arm = b.at(a, 0.8, 3.63).multiply(M4.trs(0, 0, 0, 0.13));
+        b.put('hull', rbox(0.25, 0.94, 0.2, 0.03), arm, 0, [0, 0, i % 2 ? 1 : 3]); if (b.q >= 2) for (const d of SIDES) b.put('steel', rbox(0.03, 0.9, 0.27, 0.008), arm.clone().multiply(M4.t(d * 0.135, 0, 0.01)), ALLOY.iron);
+        for (const [k, y] of [-0.27, 0.03, 0.32].entries()) if (b.q >= 2 || k !== 1) disc(arm.clone().multiply(M4.t(k === 1 ? 0.03 : -0.03, y, 0.125)), 0.118);
+        if (b.q >= 4) for (const y of [-0.42, -0.12, 0.175, 0.43]) for (const d of SIDES) b.put('chrome', cyl(0.018, 0.02, 0.022, 6).rotateX(HALF), arm.clone().multiply(M4.t(d * 0.085, y, 0.106)));
+      }
+      b.round('steel', [[0.24, 3.36], [0.4, 3.4, 1], [0.42, 3.46], [0.42, 3.7], [0.37, 3.79, 1], [0.2, 3.84, 1], [0, 3.84]], ALLOY.iron, b.q >= 3 ? 40 : 14); b.bolts(0.31, 12, 0.02, 3.815);
+      for (let i = 0; i < 3; i++) disc(b.at(i / 3 * TAU, 0.13, 3.845), 0.075); });
       coreBlock(b, 0.98, z0 - 0.1, z1 + 0.05); bulkhead(b, z1 + 0.02, 0.9, -1, 12); bulkhead(b, z0 - 0.04, 0.98, 1, 12);
       // ridges between the jaws: riveted beams; the cooler sits on the upper one
       for (const a of ridge) { b.panel({ at: a, half: w, z0: z0 + GAP, z1: z1 - 0.02 }, { mode: 3, th: 0.06, screws: 0.15 }); if (b.q) for (const s of SIDES) b.put('steel', rbox(0.05, 0.2, z1 - z0, 0.01), b.at(a + s * w * 0.9, C.r(a, 0.1) - 0.13, (z0 + z1) / 2), ALLOY.iron); }
-      b.pb.brk('slats', () => { const n = b.q >= 3 ? 26 : b.q ? 11 : 5; b.put('dark', rbox(0.46, 0.09, 1.9, 0.02), M4.t(0, C.r(0, -2.2) + 0.03, -2.55)); for (let i = 0; i < n; i++) b.put('steel', rbox(0.5, 0.2, 0.024, 0.006), M4.trs(0, C.r(0, -2.55) + 0.13, -3.42 + i / (n - 1) * 1.74, 0.34), i % 5 ? ALLOY.burnt : 0); for (const s of SIDES) b.pipe('copper', [[s * 0.17, C.r(0, -3) + 0.12, -3.45], [s * 0.17, C.r(0, -2.5) + 0.2, -2.6], [s * 0.17, C.r(0, -1.7) + 0.12, -1.66]], 0.034, { clips: 0 }); });
+      b.pb.brk('slats', () => { const n = b.q >= 4 ? 26 : b.q === 3 ? 19 : b.q ? 11 : 5; b.put('dark', rbox(0.46, 0.09, 1.9, 0.02), M4.t(0, C.r(0, -2.2) + 0.03, -2.55)); for (let i = 0; i < n; i++) b.put('steel', rbox(0.5, 0.2, 0.024, 0.006), M4.trs(0, C.r(0, -2.55) + 0.13, -3.42 + i / (n - 1) * 1.74, 0.34), i % 5 ? ALLOY.burnt : 0); for (const s of SIDES) b.pipe('copper', [[s * 0.17, C.r(0, -3) + 0.12, -3.45], [s * 0.17, C.r(0, -2.5) + 0.2, -2.6], [s * 0.17, C.r(0, -1.7) + 0.12, -1.66]], 0.034, { clips: 0 }); });
       // rear: four corner castings and four flat plates with weld beads, short exhaust barrel
       const back = -2.75; for (let i = 0; i < 4; i++) { const at = A + i * HALF; b.panel({ at, half: 27 * D, z0: back, z1: z0 - GAP * 1.5 }, { mode: 1, th: 0.05, screws: 0.21, feat: [{ k: 'raise', x0: 0.08, x1: 0.92, y0: 0.1, y1: 0.9, d: 0.014 }] }); if (i) b.panel({ at: ridge[i], half: 17.2 * D, z0: back, z1: z0 - GAP * 1.5 }, { mode: 3, th: 0.04, lift: -0.012, screws: 0.21 }); }
       b.panel({ at: 0, half: 17.2 * D, z0: back, z1: z0 - GAP * 1.5 }, { mode: 3, th: 0.04, lift: -0.012, screws: 0 }); b.ring('dark', [[back - 0.03, -0.07], [z0, -0.07]]);
@@ -66,11 +79,11 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * HALF, half: 0.24, z0: -2.6, z1: -1.55 }, { mode: 1, lift: 0.05, th: 0.075, screws: 0.17, feat: [{ k: 'louver', x0: 0.14, x1: 0.86, y0: 0.16, y1: 0.84, d: 0.03, n: 6 }] }));
       electrode(b, 1.74, 0.3, 0.1, 1, 6); for (const s of SIDES) { b.grip(s * 0.3, 2.0, 0.34); b.grip(s * 1.1, -1.75, 0.34); b.hatch(s * 0.8, 2.02, 0.5, 0.42, 3); }
       const lug = towLug(b, C.r(0, -1.6) + 0.02, -1.72, 1.15);
-      return { fan: fanOf(b, 14, 0.27, 1.18, [0.42, 0.5], [0.42, 0.98], 0.04, 0.08, 0.034), spinner: lathe(prof([[0.33, 2.5, 1], [0.33, 2.76], [0.3, 2.94, 1], [0.2, 3.02, 1], [0.19, 3.16], [0.1, 3.26], [0, 3.28]]), b.q >= 3 ? 36 : 12, 0), fanZ: 2.72, fanMat: 'steel', binder: V(1.7, 0.3, 0.1), frontZ: 4, ...lug, throat: (inner(b, 1.2, 2.54, 17), 1.08),
-        hard: kitPoints({ L: 8, R: 1.5 } as EngineSpec, { throat: 1.08, tip: 0.68, mouth: 1.5, mouthZ: 3.96, ri: 1.2, spike: 3.28, zA: back, zB: z0 - 0.09, r: 1.41, spineA: 1.7, spineB: 2.4, spineY: 1.47, tailZ: -2.3, tailY: 1.37, side: 1.65, bottom: 1.78 }) };
+      return { fan: fanOf(b, 14, 0.27, 1.18, [0.42, 0.5], [0.42, 0.98], 0.04, 0.08, 0.034), spinner: lathe(prof([[0.33, 2.5, 1], [0.33, 2.76], [0.29, 2.94, 1], [0.21, 3.0, 1], [0.2, 3.26], [0, 3.28]]), b.q >= 3 ? 36 : 12, 0), fanZ: 2.72, fanMat: 'steel', binder: V(1.7, 0.3, 0.1), frontZ: 4, ...lug, throat: (inner(b, 1.2, 2.54, 17), 1.08),
+        hard: kitPoints({ L: 8, R: 1.5 } as EngineSpec, { throat: 1.08, tip: 0.68, mouth: 1.47, mouthZ: 3.72, ri: 1.2, spike: 3.92, zA: back, zB: z0 - 0.09, r: 1.41, spineA: 1.7, spineB: 2.4, spineY: 1.47, tailZ: -2.3, tailY: 1.37, side: 1.65, bottom: 1.78 }) };
     } };
   },
-  // ---------------------------------------------------------------- Tenroc 6-Fach: six slim shells. Each lifts one single back plate, three metres long, away from its neighbours
+  // ---------------------------------------------------------------- Sextant S-6: six slim shells. Each lifts one single back plate, three metres long, away from its neighbours
   gasvaro: () => {
     const C = new Cell([[-3, 0.6, 0.6, 2], [-2.3, 0.7, 0.7, 2], [-1.2, 0.77, 0.77, 2.1], [0, 0.8, 0.79, 2.2], [1.2, 0.79, 0.79, 2.3], [2.2, 0.74, 0.77, 2.45], [3, 0.67, 0.71, 2.5]]);
     const z0 = -1.72, z1 = 1.3, h = 0.66, AT = [PI, 1.68, 0.7], tip = (at: number) => (p: number) => z0 + 0.75 * Math.pow(abs(p - at) / h, 2.1);
@@ -85,28 +98,36 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + 0.5, half: PI / 3 - GAP / 0.72, z0: -2.3, z1: z0 - 0.02 }, { mode: 1, screws: 0.24 }); casing(b, -2.95, -2.31, z => C.r(0, z) - 0.03, [0.2, 0.85], 8);
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * HALF, half: 0.86, z0: -2.27, z1: -1.76 }, { mode: 3, lift: 0.024, th: 0.036, screws: 0 }));
       electrode(b, 0.92, 0.16, 0.72, 0.42, 3); b.hatch(0.7, 1.98, 0.32, 0.4, 3); b.hatch(-2.2, 2.0, 0.3, 0.34, 3); b.grip(-0.4, 1.8); b.probe(0.3, 2.6, 0.26); const lug = towLug(b, C.r(0, -2.05), -2.05, 0.7);
-      return { fan: fanOf(b, 13, 0.14, 0.61, [0.2, 0.25], [0.5, 1.08], 0.05, 0.07, 0.015), spinner: lathe(prof([[0.16, 2.36, 1], [0.16, 2.54], [0.12, 2.76], [0.07, 2.94], [0.036, 3.0, 1], [0.03, 3.4], [0, 4.56]]), b.q >= 3 ? 24 : 8, 0), fanZ: 2.52, binder: V(0.9, 0.16, 0.72), frontZ: 3, ...lug, throat: (inner(b, 0.62, 2.4, 11), 0.57),
-        hard: kitPoints({ L: 6, R: 0.8 } as EngineSpec, { throat: 0.57, tip: 0.51, mouth: 0.7, mouthZ: 2.95, ri: 0.61, spike: 4.56, zA: -2.28, zB: z0 - 0.03, r: 0.735, spineA: 1.5, spineB: 2.6, spineY: 0.77, tailZ: -2.1, tailY: 0.72, side: 0.88, bottom: 0.996 }) };
+      return { fan: fanOf(b, 13, 0.14, 0.61, [0.2, 0.25], [0.5, 1.08], 0.05, 0.07, 0.015), spinner: lathe(prof([[0.16, 2.36, 1], [0.16, 2.6], [0.135, 2.655, 1], [0.05, 2.66, 1], [0.105, 2.77, 1], [0.105, 2.82, 1], [0, 2.845]]), b.q >= 3 ? 24 : 8, 0), fanZ: 2.52, binder: V(0.9, 0.16, 0.72), frontZ: 3, ...lug, throat: (inner(b, 0.62, 2.4, 11), 0.57),
+        hard: kitPoints({ L: 6, R: 0.8 } as EngineSpec, { throat: 0.57, tip: 0.51, mouth: 0.7, mouthZ: 2.95, ri: 0.61, spike: 2.845, zA: -2.28, zB: z0 - 0.03, r: 0.735, spineA: 1.5, spineB: 2.6, spineY: 0.77, tailZ: -2.1, tailY: 0.72, side: 0.88, bottom: 0.996 }) };
     } };
   },
-  // ---------------------------------------------------------------- Quadra Lumber: four spindles under a coil crown. Three leaves on the outer flank open like an umbrella
+  // ---------------------------------------------------------------- Quartett V-4: four wind instruments. A brass bell in front, round keys on the flank that lift one behind the other
   bomquad: () => {
     const C = new Cell([[-3.8, 0.48, 0.48, 2], [-3, 0.55, 0.55, 2], [-1.5, 0.605, 0.605, 2], [0.3, 0.62, 0.62, 2.1], [1.9, 0.6, 0.6, 2.2], [3, 0.57, 0.57, 2.1], [3.8, 0.56, 0.56, 2]]);
-    const z0 = -1.15, z1 = 1.95, step = PI / 3, h = step / 2 * 0.985, AT = [step / 2, HALF, PI - step / 2], leaf = (z: number) => { const t = (z - z0) / (z1 - z0); return 0.5 + 0.5 * Math.pow(sin(PI * min(0.98, max(0.02, 0.14 + t * 0.7))), 0.8); };
-    const flaps = AT.map((at, i): Klappe => ({ at, half: h, z0: p => z0 + 0.5 * Math.pow(abs(p - at) / h, 2), z1, wide: leaf, dir: -1, gain: [0.78, 0.86, 0.7][i], th: 0.03, inside: 'spant', paint: [3, 0], rams: [0], foot: 0.36, lug: 1.15, band: 0.07, feat: [{ k: 'groove', x0: 0.42, x1: 0.58, y0: 0.08, y1: 0.95, d: 0.006, w: 0.012 }] }));
+    const z0 = -1.15, z1 = 1.95, R = 0.765, KEYS: [number, number, number][] = [[76 * D, 1.175, 0.82], [104 * D, -0.375, 0.98]]; // place round the engine, middle, opening
+    const flaps = KEYS.map(([at, zc, gain]): Klappe => ({ at, half: 69 * D, z0: zc - R, z1: zc + R, wide: z => max(0.36, Math.pow(max(0, 1 - Math.pow(abs(z - zc) / R, 2.5)), 0.4)), dir: -1, gain, th: 0.032, inside: 'waben', paint: [1, 3], rams: [-0.16, 0.16], foot: 0.26, lug: 0.8, bar: 0.03, band: 0.06, feat: [{ k: 'raise', x0: 0.26, x1: 0.74, y0: 0.26, y1: 0.74, d: 0.012 }] }));
     return { skin: C, flaps, core: 0.42, zone: (b, _slot, out) => { for (let i = 0; i < 2; i++) b.panel({ at: -out * (HALF + (i - 0.5) * HALF), half: PI / 4 - GAP / 0.6, z0: z0 + GAP, z1: z1 - GAP }, { mode: 1, screws: 0.26 }); }, build: b => {
-      b.put('chrome', lipOn(C, () => 3.8, 0.12, 0.06, b.n, b.q >= 3 ? 12 : 4), undefined, ALLOY.polished); b.put('dark', ductOn(C, () => 3.8, 0.12, 0.06, 0.5, 3.32, b.n, b.q >= 3 ? 8 : 3)); b.ring('dark', [[z1, -0.03], [3.7, -0.03]]);
-      for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + PI / 3, half: PI / 3 - GAP / 0.58, z0: z1 + GAP, z1: 3.02 }, { mode: 1, screws: 0.26 }); b.ring('steel', [[3.03, -0.03], [3.035, 0.006], [3.65, 0.004], [3.66, -0.03]], ALLOY.titan);
-      b.pb.brk('shroud', () => coilRing(b.pb, { r: 0.835, z: 3.42, hull: 0.565, back: 0.36 }, b.seg));
+      for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + PI / 3, half: PI / 3 - GAP / 0.58, z0: z1 + GAP, z1: 2.86 }, { mode: 1, screws: 0.26 }); b.ring('dark', [[z1, -0.03], [2.95, -0.03]]);
+      // the bell: spun brass with a rolled rim, two ferrules where it is plugged on, a ring of stays inside
+      b.pb.brk('shroud', () => { b.round('copper', [[0.56, 2.88], [0.612, 2.89, 1], [0.625, 2.95], [0.612, 3.0, 1], [0.592, 3.02], [0.6, 3.16], [0.632, 3.36], [0.7, 3.56], [0.79, 3.7], [0.865, 3.765], [0.89, 3.772], [0.905, 3.795], [0.89, 3.82], [0.858, 3.812], [0.78, 3.745], [0.68, 3.59], [0.61, 3.4], [0.578, 3.2], [0.56, 3.04]], ALLOY.brass, b.q >= 3 ? 72 : b.q ? 30 : 16);
+        if (b.q >= 2) { b.put('copper', torus(0.655, 0.014, 6, 44), M4.t(0, 0, 3.41), ALLOY.brass); b.bolts(0.625, 18, 0.01, 2.95, true); } });
+      b.round('dark', [[0.6, 3.3], [0.49, 3.3]]); b.round('steel', [[0.578, 3.28], [0.578, 3.345, 1], [0.5, 3.345, 1], [0.5, 3.24]], ALLOY.titan); if (b.q >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; b.put('copper', pipeOn([V(sin(a) * 0.13, cos(a) * 0.13, 3.56), V(sin(a) * 0.4, cos(a) * 0.4, 3.52), V(sin(a) * 0.665, cos(a) * 0.665, 3.55)], 0.012, 6), undefined, ALLOY.brass); }
       coreCoils(b, 0.4, z0 - 0.08, z1 + 0.02, 8); b.ring('dark', [[z1, -0.3], [z1, -0.03]]); b.ring('dark', [[z0 - 0.03, -0.028], [z0 - 0.03, -0.3]]); b.ring('steel', [[z1 - 0.016, -0.05], [z1 - 0.014, 0.007], [z1 + 0.014, 0.007], [z1 + 0.016, -0.05]], ALLOY.brass);
       for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + 0.2, half: PI / 3 - GAP / 0.58, z0: -2.5, z1: z0 - 0.02 }, { mode: 1, screws: 0.26, feat: i === 1 ? [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.6, d: 0.012, n: 5 }] : undefined }); casing(b, -3.74, -2.51, z => C.r(0, z) - 0.03, [0.12, 0.5, 0.9], 8, ALLOY.brass);
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.2, half: 0.46, z0: -2.45, z1: -1.3 }, { mode: 3, lift: 0.022, th: 0.034, screws: 0 }));
+      // key work: two long rods on posts, levers that run out to the round keys (both flanks, the bank shows the outer one)
+      if (b.q >= 2) for (const s of SIDES) for (const [a, k] of [[0.42, 0], [2.52, 1]] as const) {
+        b.pipe('copper', [[s * a, 0.665, z0 + 0.1], [s * a, 0.675, 0.4], [s * a, 0.665, z1 + 0.32]], 0.019, { clips: 0, ends: false, alloy: ALLOY.brass });
+        for (const z of [z0 + 0.14, -0.1, 0.9, z1 + 0.28]) { const m = b.C.frame(s * a, z, 0); b.put('copper', cyl(0.014, 0.024, 0.075, 8), m.clone().multiply(M4.t(0, 0.035, 0)), ALLOY.brass); b.put('copper', torus(0.026, 0.008, 5, 10), m.clone().multiply(M4.t(0, 0.075, 0)), ALLOY.brass); }
+        if (b.q >= 3) for (const z of [k ? -0.375 : 1.175]) b.put('copper', pipeOn([V(sin(s * a) * 0.675, cos(s * a) * 0.675, z + 0.36), V(sin(s * (a + (k ? -0.16 : 0.16))) * 0.67, cos(s * (a + (k ? -0.16 : 0.16))) * 0.67, z + 0.44)], 0.015, 6), undefined, ALLOY.brass);
+      }
       electrode(b, 0.74, 0.14, 0.9, 0.5, 4); b.hatch(0.5, 2.45, 0.28, 0.4, 3); b.hatch(-1.9, -1.9, 0.3, 0.44, 3); b.grip(-0.35, 2.5); b.grip(0.4, -1.5); const lug = towLug(b, C.r(0, -1.9), -1.9, 0.62);
-      return { fan: fanOf(b, 12, 0.12, 0.49, [0.18, 0.22], [0.5, 1.05], 0.04, 0.07, 0.014), spinner: lathe(prof([[0.14, 3.26, 1], [0.14, 3.42], [0.1, 3.64], [0.05, 3.84], [0.03, 3.92, 1], [0.024, 4.6], [0, 5.77]]), b.q >= 3 ? 24 : 8, 0), fanZ: 3.4, binder: V(0.72, 0.14, 0.9), frontZ: 3.8, ...lug, throat: (inner(b, 0.5, 3.3, 11), 0.46),
-        hard: kitPoints({ L: 7.6, R: 0.66 } as EngineSpec, { throat: 0.46, tip: 0.65, mouth: 0.6, mouthZ: 3.78, ri: 0.49, spike: 5.77, zA: -2.45, zB: z0 - 0.05, r: 0.59, spineA: 2.05, spineB: 2.95, spineY: 0.6, tailZ: -2.3, tailY: 0.58, side: 0.726, bottom: 0.998 }) };
+      return { fan: fanOf(b, 12, 0.12, 0.49, [0.18, 0.22], [0.5, 1.05], 0.04, 0.07, 0.014), spinner: lathe(prof([[0.14, 3.26, 1], [0.14, 3.42], [0.12, 3.5, 1], [0.075, 3.51, 1], [0.07, 3.56], [0.1, 3.62], [0.075, 3.67], [0, 3.69]]), b.q >= 3 ? 28 : 8, 0), fanZ: 3.4, binder: V(0.72, 0.14, 0.9), frontZ: 3.82, ...lug, throat: (inner(b, 0.5, 3.3, 11), 0.46),
+        hard: kitPoints({ L: 7.6, R: 0.66 } as EngineSpec, { throat: 0.46, tip: 0.65, mouth: 0.9, mouthZ: 3.8, ri: 0.58, spike: 3.69, zA: -2.45, zB: z0 - 0.05, r: 0.59, spineA: 2.05, spineB: 2.95, spineY: 0.6, tailZ: -2.3, tailY: 0.58, side: 0.726, bottom: 0.998 }) };
     } };
   },
-  // ---------------------------------------------------------------- Hollo Needle: a dart. Four arrowheads, 3.2 m long, fold out of the skin into an X
+  // ---------------------------------------------------------------- Stiletto N-2: a dart. Four arrowheads, 3.2 m long, fold out of the skin into an X
   mavik: () => {
     const C = new Cell([[-4, 0.42, 0.42, 2], [-3.2, 0.5, 0.5, 2], [-1.6, 0.58, 0.58, 2], [0.2, 0.605, 0.605, 2.05], [2, 0.56, 0.57, 2.2], [3.2, 0.49, 0.51, 2.35], [4, 0.44, 0.46, 2.4]]);
     const h = 0.47, z0 = -1.7, z1 = 1.5, A = 47 * D, B = 133 * D, point = (at: number) => (p: number) => z0 + 1.15 * Math.pow(abs(p - at) / h, 1.15);
@@ -126,7 +147,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints({ L: 8, R: 0.62 } as EngineSpec, { throat: 0.4, tip: 0.68, mouth: 0.48, mouthZ: 3.96, ri: 0.385, spike: 6.08, zA: -3.1, zB: -2.05, r: 0.53, spineA: 1.65, spineB: 2.9, spineY: 0.57, tailZ: -2.85, tailY: 0.52, side: 0.682, bottom: 0.794 }) };
     } };
   },
-  // ---------------------------------------------------------------- Tyr Vespa: thorax, waist, abdomen. Two wing cases lift off the back, two smaller ones below
+  // ---------------------------------------------------------------- Cicada C-5: thorax, waist, abdomen. Two wing cases lift off the back, two smaller ones below
   rattis: () => {
     const C = new Cell([[-3, 0.52, 0.5, 2], [-2.4, 0.68, 0.66, 2], [-1.4, 0.83, 0.81, 2], [-0.2, 0.85, 0.86, 2], [0.9, 0.76, 0.79, 2], [1.55, 0.67, 0.7, 2.05], [2.2, 0.72, 0.74, 2.2], [2.75, 0.735, 0.75, 2.25], [3, 0.72, 0.73, 2.25]]);
     const z0 = -2.35, z1 = 1.28, h = 0.62, A = 0.655, h2 = 0.42, B = 2.5, z2 = -1.15, round_ = (at: number, w: number, z: number, d: number) => (p: number) => z + d * (1 - sqrt(max(0, 1 - Math.pow(abs(p - at) / w, 2.2))));
@@ -145,11 +166,11 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       casing(b, -2.95, -2.36, z => C.r(0, z) - 0.03, [0.2, 0.9], 8, ALLOY.burnt); b.put('hull', ringOn(C, [[-2.6, -0.04], [-2.6, 0.012], [-2.3, -0.004], [-2.29, -0.05]], b.n), undefined, 0, [0.25, 0.15, 3]);
       for (const s of SIDES) { b.pb.brk('blade' + (s < 0 ? '-' : '+'), () => { b.put('hull', wing([[0, 0.55, 1.5, 0.075], [0.3, 0.6, 1.75, 0.055], [0.62, 0.3, 1.6, 0.036], [0.86, -0.25, 1.05, 0.024], [0.98, -0.72, 0.42, 0.016]], b.q >= 3 ? 16 : 4, b.q >= 3 ? 9 : 3, { mode: 3 }), M4.trs(s * 0.7, 0.02, 0.5, 0, 0, s * 0.06, s, 1, 1)); if (b.q >= 3) for (let i = 0; i < 4; i++) b.put('steel', pipeOn([V(s * 0.72, 0.075, 0.9 - i * 0.34), V(s * (1.1 + i * 0.03), 0.075, 0.6 - i * 0.36), V(s * (1.5 - i * 0.06), 0.07, -0.05 - i * 0.24)], 0.011, 6)); }); b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.68, half: 0.27, z0: -1.68, z1: -0.58 }, { mode: 3, lift: 0.024, th: 0.036, screws: 0 })); }
       electrode(b, 1.0, 0.16, 0.72, 0.5, 4); b.probe(0.9, 2.62, 0.3); b.probe(-1.1, 2.62, 0.3); const lug = towLug(b, C.r(0, -2.1) + 0.0, -2.12, 0.62);
-      return { fan: fanOf(b, 15, 0.14, 0.59, [0.2, 0.24], [0.5, 1.06], 0.06, 0.07, 0.015), spinner: lathe(prof([[0.17, 2.34, 1], [0.17, 2.52], [0.13, 2.76], [0.07, 2.96], [0.032, 3.06], [0.025, 3.6], [0, 4.56]]), b.q >= 3 ? 24 : 8, 0), fanZ: 2.5, binder: V(0.98, 0.16, 0.72), frontZ: 3, ...lug, throat: (inner(b, 0.6, 2.38, 13), 0.5),
-        hard: kitPoints({ L: 6, R: 0.85 } as EngineSpec, { throat: 0.5, tip: 0.51, mouth: 0.74, mouthZ: 2.94, ri: 0.59, spike: 4.56, zA: -2.3, zB: -1.6, r: 0.78, spineA: 1.4, spineB: 2.6, spineY: 0.72, tailZ: -2.25, tailY: 0.69, side: 1.785, bottom: 1.052 }) };
+      return { fan: fanOf(b, 15, 0.14, 0.59, [0.2, 0.24], [0.5, 1.06], 0.06, 0.07, 0.015), spinner: lathe(prof([[0.17, 2.34, 1], [0.172, 2.48, 1], [0.158, 2.6, 1], [0.122, 2.7, 1], [0.066, 2.775, 1], [0, 2.8]]), b.q >= 3 ? 24 : 8, 0), fanZ: 2.5, binder: V(0.98, 0.16, 0.72), frontZ: 3, ...lug, throat: (inner(b, 0.6, 2.38, 13), 0.5),
+        hard: kitPoints({ L: 6, R: 0.85 } as EngineSpec, { throat: 0.5, tip: 0.51, mouth: 0.74, mouthZ: 2.94, ri: 0.59, spike: 2.8, zA: -2.3, zB: -1.6, r: 0.78, spineA: 1.4, spineB: 2.6, spineY: 0.72, tailZ: -2.25, tailY: 0.69, side: 1.785, bottom: 1.052 }) };
     } };
   },
-  // ---------------------------------------------------------------- Beerak Fireflare: the whole outer flank is a shutter over a glowing radiator, five slats each as wide as an arm span
+  // ---------------------------------------------------------------- Boreas B-8: the whole outer flank is a shutter over a glowing radiator, five slats each as wide as an arm span
   aldo: () => {
     const C = new Cell([[-4.5, 0.76, 0.76, 2], [-3.6, 0.88, 0.88, 2], [-2.4, 0.97, 0.97, 2.15], [0, 1, 1, 2.4], [2.4, 1, 1, 2.4], [3.7, 0.95, 0.97, 2.5], [4.5, 0.89, 0.92, 2.6]]);
     const n = 5, h = 0.86, at = 1.42, z0 = -1.75, z1 = 2.05, w = (z1 - z0) / n;
@@ -164,8 +185,8 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       casing(b, -4.42, back - 0.01, z => C.r(0, z) - 0.05, [0.1, 0.34, 0.62, 0.92], 10, ALLOY.burnt); if (b.q >= 1) b.put('dark', radial(() => rbox(0.018, 0.13, 0.86, 0.005).translate(0, C.r(0, -3.6) + 0.02, -3.52), b.q >= 3 ? 36 : 14)); // heat-sink fins round the hot barrel
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.3, half: 0.46, z0: -2.64, z1: -1.84 }, { mode: 3, lift: 0.03, th: 0.045, screws: 0.17 }));
       electrode(b, 1.2, 0.2, z0 - 0.42, 0.62); for (const s of SIDES) { b.hatch(s * 0.5, 2.6, 0.34, 0.42, 3); b.hatch(s * 2.2, 2.6, 0.34, 0.42, 3); b.grip(s * 0.9, -2.2); } b.probe(0.3, 3.9); const lug = towLug(b, C.r(0, -2.3), -2.32, 0.9);
-      return { fan: fanOf(b, 18, 0.18, 0.79, [0.24, 0.3], [0.5, 1.1], 0.07), spinner: lathe(prof([[0.21, 3.66, 1], [0.21, 3.86], [0.16, 4.14], [0.09, 4.4], [0.045, 4.52, 1], [0.036, 5.2], [0, 6.84]]), b.q >= 3 ? 30 : 10, 0), fanZ: 3.84, fanMat: 'copper', binder: V(1.18, 0.2, z0 - 0.42), frontZ: 4.5, ...lug, throat: (inner(b, 0.8, 3.7, 19), 0.72),
-        hard: kitPoints({ L: 9, R: 1 } as EngineSpec, { throat: 0.72, tip: 0.765, mouth: 0.94, mouthZ: 4.44, ri: 0.79, spike: 6.84, zA: back, zB: z0 - 0.04, r: 0.955, spineA: 2.2, spineB: 3.9, spineY: 0.99, tailZ: -2.6, tailY: 0.95, side: 1.1, bottom: 1.22 }) };
+      return { fan: fanOf(b, 18, 0.18, 0.79, [0.24, 0.3], [0.5, 1.1], 0.07), spinner: lathe(prof([[0.21, 3.66, 1], [0.21, 3.84, 1], [0.15, 3.85, 1], [0.15, 3.88, 1], [0.192, 3.89, 1], [0.192, 3.95, 1], [0.13, 3.96, 1], [0.13, 3.99, 1], [0.17, 4.0, 1], [0.17, 4.06, 1], [0.1, 4.07, 1], [0.1, 4.1, 1], [0.14, 4.11, 1], [0.14, 4.17, 1], [0.07, 4.2], [0, 4.23]]), b.q >= 3 ? 30 : 10, 0), fanZ: 3.84, fanMat: 'copper', binder: V(1.18, 0.2, z0 - 0.42), frontZ: 4.5, ...lug, throat: (inner(b, 0.8, 3.7, 19), 0.72),
+        hard: kitPoints({ L: 9, R: 1 } as EngineSpec, { throat: 0.72, tip: 0.765, mouth: 0.94, mouthZ: 4.44, ri: 0.79, spike: 4.23, zA: back, zB: z0 - 0.04, r: 0.955, spineA: 2.2, spineB: 3.9, spineY: 0.99, tailZ: -2.6, tailY: 0.95, side: 1.1, bottom: 1.22 }) };
     } };
   },
   // ---------------------------------------------------------------- Cinder CX-32: 32 bare blades, behind them a ruff of five broad shields that opens towards the wind over a planetary gear
@@ -190,7 +211,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints({ L: 6.42, R: 1.311 } as EngineSpec, { throat: 0.72, tip: 0.554, mouth: 1.24, mouthZ: 3.16, ri: 1.02, spike: 3.367, zA: -1.46, zB: 0.18, r: 1.17, spineA: 2.42, spineB: 2.96, spineY: 1.29, tailZ: -1.3, tailY: 1.12, side: 1.492, bottom: 1.779 }) };
     } };
   },
-  // ---------------------------------------------------------------- Pagali Ironclad: four riveted boilers. A door as wide as a man is tall on the flank, a hood on top
+  // ---------------------------------------------------------------- Ironclad M-4: four riveted boilers. A door as wide as a man is tall on the flank, a hood on top
   teemo: () => {
     const C = new Cell([[-2.5, 0.95, 0.95, 2], [-1.9, 1.1, 1.1, 2.1], [-1.0, 1.22, 1.2, 2.25], [0.6, 1.25, 1.22, 2.35], [1.6, 1.25, 1.22, 2.35], [2.2, 1.21, 1.19, 2.25], [2.5, 1.15, 1.13, 2.1]]);
     const z0 = -1.02, z1 = 1.36, H = 49 * D, A = 100 * D, B = -8 * D, bands: Feat[] = [0.1, 0.42, 0.74].map(y => ({ k: 'raise', x0: 0.03, x1: 0.97, y0: y, y1: y + 0.16, d: 0.012 }));
@@ -208,7 +229,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints({ L: 5, R: 1.25 } as EngineSpec, { throat: 0.9, tip: 0.425, mouth: 1.18, mouthZ: 2.46, ri: 0.97, spike: 2.5, zA: -1.84, zB: z0 - 0.06, r: 1.17, spineA: 1.45, spineB: 2.2, spineY: 1.22, tailZ: -1.7, tailY: 1.12, side: 1.375, bottom: 1.5 }) };
     } };
   },
-  // ---------------------------------------------------------------- Mak Starling: the body of a bird. Five primaries per flank, thin as a hand, spread like a wing
+  // ---------------------------------------------------------------- Starling F-2: the body of a bird. Five primaries per flank, thin as a hand, spread like a wing
   elana: () => {
     const C = new Cell([[-4.25, 0.37, 0.37, 2], [-3.4, 0.5, 0.5, 2], [-1.8, 0.68, 0.68, 2], [0, 0.77, 0.76, 2.1], [1.6, 0.78, 0.78, 2.15], [3, 0.7, 0.72, 2.2], [4.25, 0.56, 0.6, 2.3]]);
     const z1 = 1.75, h = 13.4 * D, AT = [34, 62, 90, 118, 146].map(v => v * D), len = [2.7, 3.2, 3.5, 3.2, 2.7], quill = (i: number) => (p: number) => z1 - len[i] + 0.62 * Math.pow(abs(p - AT[i]) / h, 1.9), back = -2.35;
@@ -219,11 +240,11 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       coreVessel(b, 0.52, -1.9, z1 + 0.02); b.ring('dark', [[z1 + 0.01, -0.3], [z1 + 0.01, -0.03]]); b.ring('steel', [[z1 - 0.012, -0.05], [z1 - 0.01, 0.006], [z1 + 0.014, 0.006], [z1 + 0.016, -0.05]], ALLOY.anodised); b.ring('dark', [[back - 0.02, -0.03], [-1.9, -0.03]]); casing(b, -4.18, back - 0.01, z => C.r(0, z) - 0.03, [0.1, 0.36, 0.64, 0.94], 6);
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.7, half: 0.92, z0: -2.3, z1: -1.84 }, { mode: 3, lift: 0.02, th: 0.032, screws: 0 }));
       b.probe(0.5, 3.7, 0.3); b.grip(0.3, 2.0, 0.2); electrode(b, 0.98, 0.14, -2.62, 0.5, 4); const lug = towLug(b, C.r(0, -2.05), -2.05, 0.62);
-      return { fan: fanOf(b, 13, 0.12, 0.49, [0.18, 0.22], [0.5, 1.06], 0.06, 0.07, 0.013), spinner: lathe(prof([[0.14, 3.5, 1], [0.14, 3.66], [0.105, 3.9], [0.055, 4.18], [0.032, 4.3], [0.025, 5.2], [0, 6.46]]), b.q >= 3 ? 24 : 8, 0), fanZ: 3.64, fanMat: 'chrome', binder: V(0.96, 0.14, -2.62), frontZ: 4.25, ...lug, throat: (inner(b, 0.5, 3.52, 11), 0.36),
-        hard: kitPoints({ L: 8.5, R: 0.78 } as EngineSpec, { throat: 0.36, tip: 0.72, mouth: 0.62, mouthZ: 4.18, ri: 0.49, spike: 6.46, zA: back, zB: -1.82, r: 0.66, spineA: 1.95, spineB: 3.3, spineY: 0.76, tailZ: -2.25, tailY: 0.62, side: 0.858, bottom: 0.974 }) };
+      return { fan: fanOf(b, 13, 0.12, 0.49, [0.18, 0.22], [0.5, 1.06], 0.06, 0.07, 0.013), spinner: lathe(prof([[0.14, 3.5, 1], [0.142, 3.68], [0.128, 3.9], [0.096, 4.12], [0.052, 4.34], [0.02, 4.46], [0, 4.49]]), b.q >= 3 ? 24 : 8, 0), fanZ: 3.64, fanMat: 'chrome', binder: V(0.96, 0.14, -2.62), frontZ: 4.25, ...lug, throat: (inner(b, 0.5, 3.52, 11), 0.36),
+        hard: kitPoints({ L: 8.5, R: 0.78 } as EngineSpec, { throat: 0.36, tip: 0.72, mouth: 0.62, mouthZ: 4.18, ri: 0.49, spike: 4.49, zA: back, zB: -1.82, r: 0.66, spineA: 1.95, spineB: 3.3, spineY: 0.76, tailZ: -2.25, tailY: 0.62, side: 0.858, bottom: 0.974 }) };
     } };
   },
-  // ---------------------------------------------------------------- Mandrel Ram: a battering ram on springs. Four short, thick shields stand up almost square to the wind
+  // ---------------------------------------------------------------- Widder W-3: a battering ram on springs. Four short, thick shields stand up almost square to the wind
   odo: () => {
     const C = new Cell([[-3.5, 0.98, 0.98, 2], [-2.6, 1.14, 1.14, 2.2], [-1, 1.27, 1.26, 2.5], [1, 1.3, 1.29, 2.7], [2.4, 1.3, 1.3, 2.6], [3.1, 1.26, 1.26, 2.4], [3.5, 1.2, 1.2, 2.2]]);
     const z0 = 0.42, z1 = 1.98, h = 39 * D, flaps = four(45 * D, 135 * D, (at, inn): Klappe => ({ at, half: h, z0, z1, dir: -1, gain: inn ? 0.66 : 1.16, th: 0.085, inside: 'waffel', paint: [3, 1], rams: [-0.42, 0.42], foot: 0.22, lug: 0.82, bar: 0.046, band: 0.14, feat: [{ k: 'raise', x0: 0.05, x1: 0.47, y0: 0.08, y1: 0.92, d: 0.014 }, { k: 'raise', x0: 0.53, x1: 0.95, y0: 0.08, y1: 0.92, d: 0.014 }] }));

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 11
+**Session Number:** 12
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -33,6 +33,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3P: Merge mit Teil 2 (`49254e7`)*
    - [x] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
    - [x] *3R: Cockpit-Rümpfe aus geschmiedeten Paneelen*
+   - [ ] *3S: Eigene Namen, Farben und Bugformen für Racer 1 bis 9*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -47,15 +48,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3L: Tuning- und Style-Teile*
    - [ ] *3MZ: Cinder CX-32* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
    - [ ] *3MA: Aurora XR-7* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MB: Vrak Splitter-X* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MC: Tenroc 6-Fach* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MD: Quadra Lumber* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3ME: Hollo Needle* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MF: Tyr Vespa* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MG: Beerak Fireflare* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MH: Pagali Ironclad* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MI: Mak Starling* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MJ: Mandrel Ram* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MB: Gabbro TB-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MC: Sextant S-6* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MD: Quartett V-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3ME: Stiletto N-2* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MF: Cicada C-5* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MG: Boreas B-8* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MH: Ironclad M-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MI: Starling F-2* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MJ: Widder W-3* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
    - [ ] *3MK: Tarn Cyclone* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
    - [ ] *3ML: Lyss Halo-9* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
    - [ ] *3MM: Dorn Manta* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
@@ -78,9 +79,14 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3R
+**Step:** 3S
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
+
+- **Sitzung 12, 3S, Arbeitsstand:** Neun Racer und zehn Fahrer trugen abgewandelte Namen von Filmfiguren. Sie haben jetzt eigene Namen und Völker, die IDs bleiben. Neu: `brute` Gabbro TB-4 (Torvik Hask), `gasvaro` Sextant S-6 (Ilvo Sestri), `bomquad` Quartett V-4 (Pell Omari), `mavik` Stiletto N-2 (Sanna Irvo), `rattis` Cicada C-5 (Pico Adaru), `aldo` Boreas B-8 (Jorun Tesk), `teemo` Ironclad M-4 (Grum Othar), `elana` Starling F-2 (Linnea Hale), `odo` Widder W-3 (Bruno Kessik). Ältere Berichte nennen die alten Namen.
+- **Gabbro neu:** Bohrkopf mit sechs Speichen und Schneidrollen (Bruchteil `petals`), Schildring mit Räumern, Ruderblatt mit Lampenbalken statt Haifinne, Granitgrau und Kalkweiß statt Orange.
+- **Quartett neu:** Schalltrichter aus Messing (Bruchteil `shroud`), zwei runde Klappen je Triebwerk mit 1,5 m Durchmesser, Klappenstangen, schwarzer Lack.
+- **Bug ohne Dorn:** Aurora, Sextant, Cicada, Boreas, Starling. Nur der Stiletto behält seine Nadel.
 
 - **Sitzung 11, 3R, abgenommen (`8dd9fb1`):** Cockpit-Rümpfe ab „Ultra“ aus Paneelen mit echter Fuge, Leitungsrinne an der Flanke, Hubspulen unter dem Rumpf. Umriss unverändert. Ohne Paneele: Voltspire (Kugel), Tenroc auf „Ultra“ (Budget).
 - **Sitzung 11, 3Q, abgenommen (`8dd9fb1`):** Zellen für die letzten elf Racer (Cyclone, Halo-9, Manta, Voltspire, Kestrel, Vanta, Vesper, Bastion, Silex, Nautil, Helix), jede mit eigener Art zu öffnen. Damit haben alle 26 eine neue Zelle. Neu `podCellShop.ts` (Werkstatt, aus `podCells.ts` gelöst) und `podCells2.ts`. Schmiede: flache Körper (`x`), freie Kanten (`edges`). [Bericht](docs/verlauf/teil3/2026-12-28-zellen.md)

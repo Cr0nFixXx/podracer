@@ -281,9 +281,9 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const ring = flapConfigFor(podIdForSpec(spec)).ring, lean = !!ring && isLean(ring);
   if (ring) {
     const [rA, zA] = ring.skin[0], [rB, zB] = ring.skin[ring.skin.length - 1], cowl = (p: typeof pts) => pb.add('hull', onCowling(lathe(prof(p), seg, 1), L));
-    // Hollo Needle (plan 3ME): the rear third is a bare pressure vessel of titanium, welded together from three rings
+    // Stiletto N-2 (plan 3ME): the rear third is a bare pressure vessel of titanium, welded together from three rings
     const vessel = podIdForSpec(spec) === 'mavik' ? Z(0.372) : -Infinity, rv = bodyR(0.372) * R;
-    // Tyr Vespa (plan 3MF): faceted shells over the rear half, like the rings of an abdomen
+    // Cicada C-5 (plan 3MF): faceted shells over the rear half, like the rings of an abdomen
     if (style === 'blade') for (const { g, lip } of facetShells(Z(0.135), Z(0.56), bodyR(0.3) * R, 4, 12)) pb.add('hull', lip ? g : onCowling(g, L));
     cowl([...(vessel > -9 ? [[rv - 0.02, vessel, 1], [rv, vessel, 1]] as typeof pts : []), ...pts.filter(p => p[1] > vessel && p[1] < zA - 0.001), [rA, zA, 1], [rA - 0.045, zA, 1]]);
     if (vessel > -9) {

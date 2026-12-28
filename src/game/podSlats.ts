@@ -1,4 +1,4 @@
-// Lamellenfeld (plan step 3C, first on the Beerak Fireflare): a shutter of broad slats over a radiator in the cowling. Shut it is part of the
+// Lamellenfeld (plan step 3C, first on the Boreas B-8): a shutter of broad slats over a radiator in the cowling. Shut it is part of the
 // skin. When the racer brakes or turns, every slat tips up on its own hinge, and the glowing core behind it shows. The first slat of a field is
 // painted and a mesh of its own, the others are bare metal in the mechanics mesh; on a Gegner all of them lie in the hull.
 // Engine space: z forward, phi = 0 on top, increasing towards +X. Material-free, runs in the node audit.

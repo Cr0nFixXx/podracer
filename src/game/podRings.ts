@@ -37,22 +37,22 @@ export const CINDER_RING: SegmentRing = { n: 12, moving: [1, 2, 4, 5], skin: [[1
 /** Aurora XR-7: ten panels in the cylindrical part of the cowling. The third one (108°) stays shut on both flanks, the wing plate runs through it. */
 export const AURORA_RING: SegmentRing = { n: 10, moving: [1, 2, 4], skin: [[1.15, 2.37], [1.15, 2.7], [1.15, 3.1], [1.15, 3.43]], z0: 2.4, z1: 3.4, floor: 0.86, vent: [1.137, 2.9], lean: true, paint: [0, 3] };
 
-/** Vrak Splitter-X: two gills on each flank, on the lines of the X that its intake is split along. The panels on top, below and beside them stay shut. */
+/** Gabbro TB-4: two gills on each flank, on the lines of the X that its intake is split along. The panels on top, below and beside them stay shut. */
 export const BRUTE_RING: SegmentRing = { n: 8, moving: [1, 3], skin: [[1.5, 0.12], [1.5, 1.0], [1.5, 1.5], [1.5, 1.93]], z0: 0.15, z1: 1.9, floor: 1.16, vent: [1.487, 1.05], lean: true, paint: [3, 0], thick: 0.042, innerGain: 0.68, gills: { combs: 3, half: 0.4, ram: 0.47, foot: 0.34, lug: 0.98 } };
 
-/** Quadra Lumber: eight panels between the last band and the coil ring of each of its four engines. The three on the outer flank open, above, beside and below. */
+/** Quartett V-4: eight panels between the last band and the coil ring of each of its four engines. The three on the outer flank open, above, beside and below. */
 export const QUADRA_RING: SegmentRing = { n: 8, moving: [1, 2, 3], skin: [[0.6072, 1.93], [0.6072, 2.25], [0.6072, 2.65], [0.6072, 2.96]], z0: 1.955, z1: 2.93, floor: 0.41, vent: [0.594, 2.45], lean: 2, paint: [3, 0], thick: 0.026 };
 
-/** Hollo Needle: four blades in the tapering bow, open they stand in an X. The radii follow the needle outline of the engine. */
+/** Stiletto N-2: four blades in the tapering bow, open they stand in an X. The radii follow the needle outline of the engine. */
 export const NEEDLE_RING: SegmentRing = { n: 4, moving: [], skin: [[0.5327, 2.12], [0.519, 2.5], [0.5039, 2.9], [0.4873, 3.32]], z0: 2.15, z1: 3.29, floor: 0.38, vent: [0.5, 2.7], lean: true, paint: [3, 0], thick: 0.03, wings: { at: [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4], half: 0.32, gain: [1.2, 1.12, 1.2, 1.12] } };
 
-/** Beerak Fireflare: a field of four slats on each shoulder, in the cylindrical part before the last band. */
+/** Boreas B-8: a field of four slats on each shoulder, in the cylindrical part before the last band. */
 export const FLARE_RING: SegmentRing = { n: 4, moving: [], skin: [[1, 2.46], [1, 2.9], [1, 3.3], [1, 3.74]], z0: 2.49, z1: 3.71, floor: 0.79, vent: [0.98, 3.1], lean: true, paint: [3, 0], thick: 0.026, slats: { at: [0.86, -0.86], half: 0.36, n: 4, gain: [1.12, 1.12] } };
 
-/** Tyr Vespa: four short, broad wings before the last band, above and below the big blade wing. */
+/** Cicada C-5: four short, broad wings before the last band, above and below the big blade wing. */
 export const WASP_RING: SegmentRing = { n: 4, moving: [], skin: [[0.8075, 1.46], [0.8075, 1.8], [0.8075, 2.15], [0.8075, 2.5]], z0: 1.49, z1: 2.47, floor: 0.68, vent: [0.79, 2], lean: true, paint: [3, 0], thick: 0.026, wings: { at: [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4], half: 0.27, gain: [1.16, 1.06, 1.16, 1.06], form: 'wasp' } };
 
-/** Tenroc 6-Fach: a fan on each of its engines, turned away from the other two of the bank: the inner one down, the outer one outwards, the upper one up and out. */
+/** Sextant S-6: a fan on each of its engines, turned away from the other two of the bank: the inner one down, the outer one outwards, the upper one up and out. */
 export const GASVARO_RING: SegmentRing = { n: 15, moving: [], skin: [[0.8, 1.5], [0.8, 1.8], [0.8, 2.2], [0.8, 2.5]], z0: 1.505, z1: 2.495, floor: 0.6, vent: [0.79, 2], lean: true, paint: [3, 0], thick: 0.024, fan: { pairs: 2, step: Math.PI / 7.5, at: [Math.PI, 1.68, 0.7], gain: [0.72, 0.98, 0.98] } };
 
 /** Tuning „Luftbremse“: a flap cannot outgrow its opening, so more panels of the ring move. The ones on the inner flank that open as well:

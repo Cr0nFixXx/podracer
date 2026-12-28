@@ -46,22 +46,22 @@ const MODELS: Record<string, DamageModel> = {
   // ---- light twin-engine racers: thin skin on the flanks, wings and fins go first
   aurora: { armor: armor(1.0, 1.15, 1.0, 0.9, 0.95), parts: [ // wing plates tear off (grip), the tail gyro fails (turn)
     ...pair(50, 'wing', 'Flügelplatte', { grip: 0.93 }), one(0, 35, 'gyro', 'Kreisel-Stabilisator', { turn: 0.92 }), ...pair(20, 'inner', 'Innenflügel', { grip: 0.94 })] },
-  mavik: { armor: armor(1.2, 1.0, 1.0, 0.9, 0.9), parts: [ // Hollo Needle: the nose probe bends (turn), canards and fin snap
+  mavik: { armor: armor(1.2, 1.0, 1.0, 0.9, 0.9), parts: [ // Stiletto N-2: the nose probe bends (turn), canards and fin snap
     one(0, 50, 'probe', 'Nasensonde', { turn: 0.94 }), ...pair(35, 'canard', 'Canards', { grip: 0.94 }), one(0, 20, 'fin', 'Heckfinne', { turn: 0.92 })] },
-  rattis: { armor: armor(0.95, 1.2, 1.0, 0.95, 0.9), parts: [ // Tyr Vespa: a blade wing shears off (grip)
+  rattis: { armor: armor(0.95, 1.2, 1.0, 0.95, 0.9), parts: [ // Cicada C-5: a blade wing shears off (grip)
     ...pair(50, 'blade', 'Klingenflügel', { grip: 0.92 }), ...pair(35, 'feeler', 'Fühler', { turn: 0.95 }), one(0, 20, 'stinger', 'Stachel', { grip: 0.95 })] },
-  elana: { armor: armor(1.0, 1.1, 1.1, 0.9, 0.9), parts: [ // Mak Starling: wings, an air-brake feather (braking), the dorsal fin (turn)
+  elana: { armor: armor(1.0, 1.1, 1.1, 0.9, 0.9), parts: [ // Starling F-2: wings, an air-brake feather (braking), the dorsal fin (turn)
     ...pair(50, 'wing', 'Schwinge', { grip: 0.94 }), ...pair(35, 'petal', 'Bremsfeder', { abDecel: 0.9 }), one(0, 20, 'fin', 'Rückenfinne', { turn: 0.92 })] },
   halo: { armor: armor(0.9, 1.2, 1.0, 1.0, 0.9), parts: [ // Lyss Halo-9: the ring wings crack, then a segment goes (turn, grip)
     ...pair(50, 'ringA', 'Ringflügel-Segment', { turn: 0.94 }), one(0, 35, 'arch', 'Kuppelbogen', { turn: 0.95 }), ...pair(20, 'ringB', 'Ringflügel-Segment', { grip: 0.93 })] },
 
   // ---- heavy twin-engine racers
-  brute: { armor: armor(0.75, 0.95, 1.15, 1.0, 1.15), parts: [ // Vrak Splitter-X: hard nose; top slats rip (cooling), intake petals jam (accel)
-    ...pair(50, 'slats', 'Kühllamellen', { cool: 0.92 }), ...pair(35, 'petals', 'Ansaugklappen', { accel: 0.93 }),
-    one(-1, 20, 'fin', 'Haifinne', { turn: 0.93 }), one(1, 20, 'stub', 'Stummelfinne', { turn: 0.95 })] },
-  aldo: { armor: armor(1.0, 1.1, 1.05, 1.05, 0.8), parts: [ // Beerak Fireflare: built for heat; radiators leak (cooling, more heat)
+  brute: { armor: armor(0.75, 0.95, 1.15, 1.0, 1.15), parts: [ // Gabbro TB-4: hard nose; top slats rip (cooling), spokes of the cutter head jam (accel)
+    ...pair(50, 'slats', 'Kühllamellen', { cool: 0.92 }), ...pair(35, 'petals', 'Bohrkopfspeiche', { accel: 0.93 }),
+    one(-1, 20, 'fin', 'Ruderblatt', { turn: 0.93 }), one(1, 20, 'stub', 'Kurzes Ruder', { turn: 0.95 })] },
+  aldo: { armor: armor(1.0, 1.1, 1.05, 1.05, 0.8), parts: [ // Boreas B-8: built for heat; radiators leak (cooling, more heat)
     ...pair(50, 'rad', 'Radiator', { cool: 0.92, heatRate: 1.06 }), ...pair(35, 'loop', 'Kühlschleife', { cool: 0.93, heatRate: 1.05 }, { lost: 'geplatzt' }), ...pair(20, 'vane', 'Radiatorflügel', { grip: 0.95 })] },
-  odo: { armor: armor(1.15, 1.05, 1.2, 1.0, 1.2), parts: [ // Mandrel Ram: ram rings and ram bar eat front hits until they drop
+  odo: { armor: armor(1.15, 1.05, 1.2, 1.0, 1.2), parts: [ // Widder W-3: ram rings and ram bar eat front hits until they drop
     ...pair(50, 'hoop', 'Rammring', undefined, { guard: { front: 0.85 } }), one(0, 35, 'ram', 'Rammbug', undefined, { guard: { front: 0.55 } }), ...pair(20, 'skid', 'Kufenplatte', undefined, { guard: { belly: 0.8 } })] },
   manta: { armor: armor(0.9, 1.1, 0.9, 1.2, 0.9), parts: [ // Dorn Manta: flat and low – soft belly; wing tips (grip), fins (turn)
     ...pair(50, 'winglet', 'Flügelspitze', { grip: 0.93 }), ...pair(35, 'fin', 'Seitenleitwerk', { turn: 0.94 }), ...pair(20, 'delta', 'Deltafläche', { grip: 0.94 })] },
@@ -69,11 +69,11 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'blade', 'Rotorblatt', { vmax: 0.95, accel: 0.95 }), ...pair(35, 'fin', 'Ringfinne', { turn: 0.94 }), one(0, 20, 'tail', 'Leitwerksträger', { grip: 0.92 })] },
 
   // ---- multi-engine racers and the special one
-  gasvaro: { armor: armor(1.1, 1.1, 1.05, 1.05, 1.1), parts: [ // Tenroc 6-Fach: thin skin; single engines flame out one by one (speed, accel)
+  gasvaro: { armor: armor(1.1, 1.1, 1.05, 1.05, 1.1), parts: [ // Sextant S-6: thin skin; single engines flame out one by one (speed, accel)
     ...pair(50, 'engC', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.95 }, { lost: OUT }), ...pair(35, 'engB', 'Äußeres Triebwerk', { vmax: 0.95, accel: 0.95 }, { lost: OUT }), ...pair(20, 'manifold', 'Verteilerrohr', { accel: 0.95 }, { lost: 'geplatzt' })] },
-  bomquad: { armor: armor(1.1, 1.0, 0.9, 1.0, 1.0), parts: [ // Quadra Lumber: a ring shroud cracks (turn), one coupling of the X weakens (accel)
-    ...pair(50, 'shroud', 'Ringschürze', { turn: 0.94 }), ...pair(35, 'arc', 'Energieblitz', { accel: 0.93 }, { lost: DEAD }), ...pair(20, 'arm', 'Ausleger', { grip: 0.95 })] },
-  teemo: { armor: armor(1.0, 1.25, 1.0, 1.0, 1.1), parts: [ // Pagali Ironclad: skirts and plates take the first hits, then fall; an upper engine goes late
+  bomquad: { armor: armor(1.1, 1.0, 0.9, 1.0, 1.0), parts: [ // Quartett V-4: a bell tears off (turn), one coupling of the X weakens (accel)
+    ...pair(50, 'shroud', 'Schalltrichter', { turn: 0.94 }), ...pair(35, 'arc', 'Energieblitz', { accel: 0.93 }, { lost: DEAD }), ...pair(20, 'arm', 'Ausleger', { grip: 0.95 })] },
+  teemo: { armor: armor(1.0, 1.25, 1.0, 1.0, 1.1), parts: [ // Ironclad M-4: skirts and plates take the first hits, then fall; an upper engine goes late
     ...pair(50, 'skirt', 'Panzerschürze', undefined, { guard: { side: 0.7 } }), ...pair(35, 'plate', 'Panzerplatte', undefined, { guard: { side: 0.85, front: 0.9 } }), ...pair(20, 'engU', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.93 }, { lost: OUT })] },
   volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its redundant arcs lose power (accel)
     one(0, 50, 'arcA', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 35, 'arcB', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 20, 'mast', 'Entladungsmast', { cool: 0.9 })] },

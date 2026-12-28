@@ -46,7 +46,7 @@ export interface EnvSide { x: number; outerX: number; frontZ: number; backZ: num
  *  The model in its largest outfit lies inside – the factory pod with any Style-Teile and Tuning-Teile mounted (the Haifinne on the
  *  engine spine, the Pfeilflügel). A pod always counts as its largest outfit: Teile never change how a pod drives, and none of them
  *  ends up inside a tunnel vault.
- *  Measured on the meshes, not derived: the highest point is a cable pylon, a mast light, a spire or Vrak's shark fin, the foremost one
+ *  Measured on the meshes, not derived: the highest point is a cable pylon, a mast light, a spire or Gabbro's shark fin, the foremost one
  *  an intake spike – parts that no extent formula knows. The pod audit (`npm run check:pods`, column `hull`) fails when the model
  *  reaches out of its hull, when the hull is stale or when a pod has none; `HULL=write npm run check:pods` measures all of them again. */
 export const HULL_SLAB = 3;

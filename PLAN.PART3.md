@@ -184,15 +184,15 @@ Zum Vergleich: Der Demo-Racer hat auf Stufe Hoch 2,1 Mio. Dreiecke (gemessen). N
 | Schritt | Racer | Bleibt | Wird aufgewertet | Klappe | Instrumente |
 |---|---|---|---|---|---|
 | 3MA | Aurora XR-7 | Zwei große Turbinen, Dorn | Sichtbarer Kreiselstabilisator, polierter Einlass, Flügelplatten in Schichten | Segmentring am Einlass | Zeiger, Messing |
-| 3MB | Vrak Splitter-X | Gespaltenes X, wuchtig | Glühende Kühllamellen im Spalt, Schweißnähte, Haifinne aus Stahl | Spreizkiemen im X-Spalt | Grobe Drehinstrumente |
-| 3MC | Tenroc 6-Fach | Sechs kleine Triebwerke | Einzeln federnd, Verteilerrohre mit Dampf, Kabelsalat mit Ordnung | Schuppenfächer je Triebwerk | Sechsfach-Anzeige |
-| 3MD | Quadra Lumber | Vier freie Ringe, Kreuzbinder | Ringe aus Segmenten, sichtbare Spulen, Ausleger mit Gelenken | Segmentring | Schwebekugel |
-| 3ME | Hollo Needle | Nadelschlank | Druckkörper aus Titan, Sonde mit Eisschutz, federnde Canards | Schwenkflügel am Bug | Projektion |
-| 3MF | Tyr Vespa | Klein, insektenhaft | Facettierte Schalen, Fühler mit Sensoren, vibrierende Klingen | Schwenkflügel, vierfach | Wabenfeld |
-| 3MG | Beerak Fireflare | Lange Kühlschleifen | Radiatoren mit Lamellen und Anlassfarben, pulsierende Kühlung | Lamellenfeld im Radiator | Temperaturband |
-| 3MH | Pagali Ironclad | Vier Panzertriebwerke | Gegossene Platten, Nietreihen, Beulen, Rußnasen | Spreizkiemen, dick | Kesselmanometer |
-| 3MI | Mak Starling | Elegante Schwinge | Hauchdünne Flügel, Federn aus Verbundstoff | Schuppenfächer wie Gefieder | Feine Linienanzeige |
-| 3MJ | Mandrel Ram | Rammring vorn | Kerben, Stahl auf Gummi gelagert, Funkenleiste | Segmentring hinter dem Ramm | Stoßanzeige |
+| 3MB | Gabbro TB-4 | Gespaltenes X, wuchtig | Glühende Kühllamellen im Spalt, Schweißnähte, Haifinne aus Stahl | Spreizkiemen im X-Spalt | Grobe Drehinstrumente |
+| 3MC | Sextant S-6 | Sechs kleine Triebwerke | Einzeln federnd, Verteilerrohre mit Dampf, Kabelsalat mit Ordnung | Schuppenfächer je Triebwerk | Sechsfach-Anzeige |
+| 3MD | Quartett V-4 | Vier freie Ringe, Kreuzbinder | Ringe aus Segmenten, sichtbare Spulen, Ausleger mit Gelenken | Segmentring | Schwebekugel |
+| 3ME | Stiletto N-2 | Nadelschlank | Druckkörper aus Titan, Sonde mit Eisschutz, federnde Canards | Schwenkflügel am Bug | Projektion |
+| 3MF | Cicada C-5 | Klein, insektenhaft | Facettierte Schalen, Fühler mit Sensoren, vibrierende Klingen | Schwenkflügel, vierfach | Wabenfeld |
+| 3MG | Boreas B-8 | Lange Kühlschleifen | Radiatoren mit Lamellen und Anlassfarben, pulsierende Kühlung | Lamellenfeld im Radiator | Temperaturband |
+| 3MH | Ironclad M-4 | Vier Panzertriebwerke | Gegossene Platten, Nietreihen, Beulen, Rußnasen | Spreizkiemen, dick | Kesselmanometer |
+| 3MI | Starling F-2 | Elegante Schwinge | Hauchdünne Flügel, Federn aus Verbundstoff | Schuppenfächer wie Gefieder | Feine Linienanzeige |
+| 3MJ | Widder W-3 | Rammring vorn | Kerben, Stahl auf Gummi gelagert, Funkenleiste | Segmentring hinter dem Ramm | Stoßanzeige |
 | 3MK | Tarn Cyclone | Zwei Riesenrotoren | Echte Rotorblätter mit Verwindung, Schutzringe mit Streben | Lamellenfeld im Ring | Drehzahltrommel |
 | 3ML | Lyss Halo-9 | Große Ringflügel | Ringsegmente mit Fugenlicht, Kuppelbogen aus Glas | Segmentring im Flügel | Ringanzeige |
 | 3MM | Dorn Manta | Flache Platten, Delta | Schlitzdüsen mit Leitblechen, matte Beschichtung mit Schrammen | Schwenkflügel in der Hinterkante | Künstlicher Horizont |

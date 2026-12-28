@@ -68,7 +68,7 @@ function bankFrames(engines: THREE.Object3D[], pivots: THREE.Vector3[], pose: St
   return { apply, left: matrices[0], right: matrices[1] ?? matrices[0] };
 }
 
-/** Flaps of the Tyr Vespa tremble while they stand open (`PodLayout.hum`), every one in its own beat. */
+/** Flaps of the Cicada C-5 tremble while they stand open (`PodLayout.hum`), every one in its own beat. */
 const buzz = (L: PodLayout, t: number, i: number) => (L.hum ? L.hum * Math.sin(t * 131 + i * 2.1) * (0.65 + 0.35 * Math.sin(t * 17 + i)) : 0);
 /** Engines that float on their own (podRide.ts): merged parts through their morph targets, separate meshes (`userData.rides` = engine) as a whole. */
 function floatingEngines(root: THREE.Object3D, ride: Ride) {
@@ -605,7 +605,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const cabMesh = new THREE.Mesh(A.cables, cabMat); cabMesh.castShadow = false; cabMesh.receiveShadow = true; body.add(cabMesh);
 
   let binderU: FxU | null = null;
-  if (A.binders.length) { // one material, one mesh per binder (X on the Quadra Lumber)
+  if (A.binders.length) { // one material, one mesh per binder (X on the Quartett V-4)
     const bMat = binderMaterial(linkCol); own.push(bMat); binderU = bMat.userData.u as FxU;
     A.binders.forEach(g => {
       const bm = new THREE.Mesh(g, bMat); bm.renderOrder = 3; body.add(bm);

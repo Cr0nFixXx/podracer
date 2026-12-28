@@ -607,7 +607,7 @@ test('exhaust: world position and jet axis follow both stacked banks through pit
     a.owned.forEach(g => g.dispose());
   }
 });
-test('Quadra Lumber keeps its X: binders between different engine pairs stay separate meshes', () => {
+test('Quartett V-4 keeps its X: binders between different engine pairs stay separate meshes', () => {
   const def = podById('bomquad');
   const quad = assembleHero(def, 28, 'dome');
   ok(!quad.layout.engineExtras && quad.layout.floatingStack, 'rigid struts between turbines');
@@ -826,7 +826,7 @@ test('Bruchteile: a Gegner feels only half of each effect', () => {
   near(partsFx(m, bitOf('aurora', 'gyro'), false).turn, 0.92); near(partsFx(m, bitOf('aurora', 'gyro'), true).turn, 0.96);
   const p = pod({ isPlayer: false }); applyDamage(p, -1, 55, 'top'); eq(lost(p), ['wingL']); near(p.fx!.grip, 0.965);
 });
-test('applyDamage: the Panzerzone scales the hit (Vrak Splitter-X: hard nose, soft top)', () => {
+test('applyDamage: the Panzerzone scales the hit (Gabbro TB-4: hard nose, soft top)', () => {
   const a = pod({ def: byId('brute') }); applyDamage(a, -1, 10, 'front'); near(a.hpL, 92.5); eq(a.hpR, 100);
   const b = pod({ def: byId('brute') }); applyDamage(b, 0, 10, 'top'); near(b.hpL, 94.25); near(b.hpR, 94.25);
 });
@@ -848,14 +848,14 @@ test('Bruchteile: repairing above the step does not bring a part back – a resp
   p.hpL = 100; applyDamage(p, 1, 1, 'top'); eq(lost(p), ['wingL'], 'after a full repair:'); near(p.fx!.grip, 0.93);
   respawn(p, td); eq(lost(p), [], 'after the respawn:'); eq(p.fx, undefined);
 });
-test("applyDamage: the Mandrel Ram's bar eats front hits until it drops", () => {
+test("applyDamage: the Widder W-3's bar eats front hits until it drops", () => {
   const m = damageModel('odo'), p = pod({ def: byId('odo') });
   const before = zoneFactor(m, 0, -1, 'front'); ok(before < 0.6, `front factor with bar and ring: ${before}`);
   applyDamage(p, 'both', 70 / m.armor.top, 'top'); // 30 % left on both sides
   ok(lost(p).includes('ram') && lost(p).includes('hoopL') && lost(p).includes('hoopR'), `lost: ${lost(p)}`);
   near(zoneFactor(m, p.parts!, -1, 'front'), m.armor.front); ok(m.armor.front > before * 2, 'without the bar a front hit costs more than twice as much');
 });
-test('applyDamage: a guard covers only its own side (Pagali Ironclad: left skirt gone, right skirt still holds)', () => {
+test('applyDamage: a guard covers only its own side (Ironclad M-4: left skirt gone, right skirt still holds)', () => {
   const m = damageModel('teemo'), p = pod({ def: byId('teemo') });
   applyDamage(p, -1, 52 / zoneFactor(m, 0, -1, 'top'), 'top'); eq(lost(p), ['skirtL']); // left side at 48 %
   const l0 = p.hpL, r0 = p.hpR; applyDamage(p, -1, 10, 'side'); applyDamage(p, 1, 10, 'side');
@@ -2579,7 +2579,7 @@ function wallHit(def: PodDef, into: number, nose: number): [number, number] {
   const hits = p.events.filter(e => e.type === 'wall'); eq(hits.length, 1, 'wall events in the step:');
   return [200 - p.hpL - p.hpR, Math.min(28, Math.max(0, hits[0].strength - 9) * 0.7 * podParams(p).sturdy)];
 }
-test("walls: a head-on hit counts as zone 'front', a brush along the wall as 'side' (Mandrel Ram: its bar takes the wall as it takes a rock)", () => {
+test("walls: a head-on hit counts as zone 'front', a brush along the wall as 'side' (Widder W-3: its bar takes the wall as it takes a rock)", () => {
   const def = byId('odo'), m = damageModel('odo'), front = zoneFactor(m, 0, 1, 'front'), side = zoneFactor(m, 0, 1, 'side');
   eq(zoneFactor(m, 0, -1, 'front'), front); eq(zoneFactor(m, 0, -1, 'side'), side); // (an intact Ram is armoured alike on both sides)
   const [h, hraw] = wallHit(def, 30, 1.2), [b, braw] = wallHit(def, 30, 0.2); // nose 69° / 11° off the wall, both 30 m/s into it

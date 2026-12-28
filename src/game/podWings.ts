@@ -1,4 +1,4 @@
-// Schwenkflügel (plan step 3C, first on the Hollo Needle): four slender blades lie flush in titanium trays round the bow. They are hinged at
+// Schwenkflügel (plan step 3C, first on the Stiletto N-2): four slender blades lie flush in titanium trays round the bow. They are hinged at
 // the front and fold out into an X, like the ribs of an umbrella. All of them are swept the same way round, so from the front the open cross
 // looks like a pinwheel. Also here: canards on a leaf spring, they bend while the racer brakes.
 // Engine space: z forward, phi = 0 on top, increasing towards +X. Material-free, runs in the node audit.
@@ -59,7 +59,7 @@ export function facetShells(z0: number, z1: number, r: number, count: number, fa
   return out;
 }
 
-/** Feeler of the Vespa: three links with knuckles, a faceted sensor head with a lens at the end. `a` = side it leans to. */
+/** Feeler of the Cicada: three links with knuckles, a faceted sensor head with a lens at the end. `a` = side it leans to. */
 export function feeler(pb: PartBuilder, x: number, a: number, hi: boolean) {
   const P = [[0.2, 0.84, 4.55], [0.36, 1.2, 5.0], [0.5, 1.36, 5.55], [0.56, 1.4, 6.05]].map(([u, y, z]) => new THREE.Vector3(x + a * u, y, z)), Y = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < 3; i++) { const d = P[i + 1].clone().sub(P[i]), l = d.length(); pb.add(i === 1 ? 'steel' : 'dark', cyl(0.019 - i * 0.004, 0.024 - i * 0.004, l, hi ? 7 : 4), new THREE.Matrix4().compose(P[i].clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(Y, d.normalize()), new THREE.Vector3(1, 1, 1))); }

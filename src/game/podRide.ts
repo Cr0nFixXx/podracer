@@ -1,4 +1,4 @@
-// Engines that float on their own inside their bank (plan 3MC): the upper pair of the Quadra Lumber, all six of the Tenroc.
+// Engines that float on their own inside their bank (plan 3MC): the upper pair of the Quartett V-4, all six of the Sextant.
 // One relative morph target per engine: no extra draw, and nothing is uploaded per picture. Every engine moves only TOWARDS the middle of
 // the pod (`PodLayout.ride`), so the measured hull and the collision shape stay as they are. No browser code in here, the node checks load it.
 import * as THREE from 'three';
@@ -6,11 +6,11 @@ import type { PodLayout } from './podLayouts';
 import { cyl, PartBuilder, rbox, tube, type MatKey } from './podKit';
 import { forge } from './forge';
 
-/** The upper pair of the Quadra Lumber sinks up to 15.8 cm towards the lower one. */
+/** The upper pair of the Quartett V-4 sinks up to 15.8 cm towards the lower one. */
 export const STACK_TRAVEL = 0.158;
 export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.48 + side*0.28) + side) + 0.16*Math.sin(t*5.1 - side*1.7);
 
-/** Springs of the Tenroc: neighbours have different ones, so the three of a side never nod together. (rad/s, share of critical damping) */
+/** Springs of the Sextant: neighbours have different ones, so the three of a side never nod together. (rad/s, share of critical damping) */
 const PITCH = [17.6, 21.4, 14.2], DAMP = 0.2;
 
 /** Where the engines of one pod are right now. One instance per pod; near and middle stage of a Gegner share it. */

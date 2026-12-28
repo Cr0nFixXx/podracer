@@ -137,7 +137,7 @@ export function coreBurner(b: Bau, r: number, z0: number, z1: number, n: number)
   b.pipe('steel', [[-0.62, r * 0.96, Z(0.95)], [-0.62, r * 1.2, Z(0.9)], [-0.55, r * 1.28, Z(0.38)], [-0.55, r * 1.05, Z(0.02)]], 0.026, { alloy: ALLOY.titan }); b.pipe('chrome', [[-2.3, r * 0.96, Z(0.95)], [-2.3, r * 1.2, Z(0.86)], [-2.1, r * 1.27, Z(0.42)], [-2.1, r * 1.05, Z(0.02)]], 0.022);
   b.loom([[1.05, r * 1.24, Z(0.97)], [1.0, r * 1.29, Z(0.5)], [1.05, r * 1.2, Z(0.03)]], 6, 0.0085, ['rubber', 'copper', 'rubber']); b.loom([[-1.2, r * 1.24, Z(0.97)], [-1.15, r * 1.29, Z(0.5)], [-1.2, r * 1.2, Z(0.03)]], 6, 0.0085, ['rubber', 'rubber', 'copper']);
 }
-/** Slab-sided machine block: pressure bottles in cradles, valve banks, thick lines (Vrak). */
+/** Slab-sided machine block: pressure bottles in cradles, valve banks, thick lines (Gabbro). */
 export function coreBlock(b: Bau, r: number, z0: number, z1: number) {
   const L = z1 - z0, Z = (t: number) => z0 + t * L;
   b.round('steel', [[r, z0], [r, Z(0.18)], [r * 1.09, Z(0.2), 1], [r * 1.09, Z(0.25), 1], [r * 0.96, Z(0.27)], [r * 0.96, Z(0.72)], [r * 1.09, Z(0.74), 1], [r * 1.09, Z(0.79), 1], [r * 0.93, Z(0.81)], [r * 0.93, z1]], ALLOY.iron); if (b.q < 2) return;
@@ -149,19 +149,19 @@ export function coreBlock(b: Bau, r: number, z0: number, z1: number) {
   if (b.q < 3) return;
   for (let i = 0; i < 4; i++) { const a = PI / 4 + i * HALF, m = b.at(a, r + 0.09, Z(0.1)); b.put('dark', rbox(0.42, 0.17, 0.3, 0.03), m); for (let k = 0; k < 4; k++) { b.put('chrome', cyl(0.03, 0.03, 0.09, 8), m.clone().multiply(M4.t((k - 1.5) * 0.095, 0.12, 0.05))); b.put('hazard', cyl(0.037, 0.037, 0.02, 8), m.clone().multiply(M4.t((k - 1.5) * 0.095, 0.16, 0.05))); } b.pipe('steel', [[a + 0.1, r + 0.18, Z(0.14)], [a + 0.12, r + 0.27, Z(0.3)], [a + 0.12, r + 0.27, Z(0.7)], [a + 0.06, r + 0.05, Z(0.86)]], 0.032, { alloy: ALLOY.titan }); b.pipe('rubber', [[a - 0.1, r + 0.18, Z(0.14)], [a - 0.1, r + 0.26, Z(0.3)], [a - 0.04, r + 0.26, Z(0.74)], [a - 0.1, r + 0.05, Z(0.9)]], 0.028, { ribs: 26 }); }
 }
-/** Bare drum with a double manifold: light, few pieces (Tenroc has six of them). */
+/** Bare drum with a double manifold: light, few pieces (Sextant has six of them). */
 export function coreDrum(b: Bau, r: number, z0: number, z1: number) {
   const L = z1 - z0, Z = (t: number) => z0 + t * L; b.round('steel', [[r, z0], [r * 1.04, Z(0.2)], [r * 1.12, Z(0.22), 1], [r * 1.12, Z(0.26), 1], [r, Z(0.28)], [r * 0.94, Z(0.7)], [r * 1.05, Z(0.72), 1], [r * 1.05, Z(0.76), 1], [r * 0.9, z1]], ALLOY.brass); if (b.q < 3) return;
   b.bolts(r * 1.11, 18, 0.012, Z(0.24), true); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; b.put('copper', cyl(0.034, 0.034, L * 0.38, 9).rotateX(HALF), b.at(a, r * 1.04, Z(0.49)), i % 2 ? ALLOY.burnt : 0); b.put('dark', rbox(0.1, 0.05, 0.12, 0.01), b.at(a + 0.26, r, Z(0.6))); }
   for (const a of [0.1, 2.2, 4.3]) b.pipe('chrome', [[a, r * 0.95, Z(0.94)], [a, r * 1.2, Z(0.88)], [a + 0.12, r * 1.2, Z(0.35)], [a + 0.12, r, Z(0.06)]], 0.014, { clips: 0.5 });
 }
-/** Field coils on a slim shaft (Quadra). */
+/** Field coils on a slim shaft (Quartett). */
 export function coreCoils(b: Bau, r: number, z0: number, z1: number, n: number) {
   const L = z1 - z0; b.round('dark', [[r * 0.72, z0], [r * 0.72, z1]]); if (b.q < 2) return;
   for (let i = 0; i < n; i++) { const z = z0 + (i + 0.5) / n * L, w = L / n * 0.36; b.round('steel', [[r * 0.72, z - w - 0.02], [r, z - w - 0.018, 1], [r, z - w, 1], [r * 0.86, z - w, 1], [r * 0.86, z + w, 1], [r, z + w, 1], [r, z + w + 0.018, 1], [r * 0.72, z + w + 0.02]], ALLOY.anodised, b.q >= 3 ? 32 : 14); const t = b.q >= 4 ? 4 : b.q === 3 ? 2 : 1; for (let k = 0; k < t; k++) b.put('copper', torus(r * 0.9, w / t * 1.0, 4, b.q >= 4 ? 34 : b.q === 3 ? 24 : 14), M4.t(0, 0, z + (k - (t - 1) / 2) * w * 2 / t)); }
   if (b.q >= 3) for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 1.0; b.put('steel', rbox(0.035, 0.03, L * 0.96, 0.006), b.at(a, r + 0.012, (z0 + z1) / 2)); b.pipe('rubber', [[a + 0.5, r + 0.02, z0 + 0.05], [a + 0.5, r + 0.05, z0 + L * 0.5], [a + 0.5, r + 0.02, z1 - 0.05]], 0.012, { clips: 0.3 }); }
 }
-/** Welded pressure vessel of titanium with gauges and one bright loop (Hollo). */
+/** Welded pressure vessel of titanium with gauges and one bright loop (Stiletto). */
 export function coreVessel(b: Bau, r: number, z0: number, z1: number) {
   const L = z1 - z0, Z = (t: number) => z0 + t * L; b.round('steel', [[r * 0.6, z0], [r * 0.92, Z(0.06)], [r, Z(0.14)], [r, Z(0.86)], [r * 0.92, Z(0.94)], [r * 0.6, z1]], ALLOY.titan); if (b.q < 2) return;
   for (const t of [0.16, 0.38, 0.62, 0.84]) b.put('steel', torus(r, 0.009, 5, b.n), M4.t(0, 0, Z(t)), ALLOY.burnt); if (b.q < 3) return;
@@ -173,7 +173,7 @@ export function coreHive(b: Bau, r: number, z0: number, z1: number) {
   const n = b.q >= 3 ? 11 : 7, m = b.q >= 3 ? 9 : 5; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const t = (j + 0.5) / m, a = (i + (j % 2) / 2) / n * TAU, q = R(t), s = min(L / m, TAU * q / n) * 0.52; b.put((i * 7 + j * 3) % 11 === 0 ? 'glow' : 'copper', cyl(s * 0.72, s * 0.98, 0.05, 6), b.at(a, q + 0.012, Z(t)), (i + j) % 3 ? ALLOY.burnt : ALLOY.brass); }
   if (b.q >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.2; b.pipe('rubber', [[a, R(0) + 0.02, Z(0.02)], [a + 0.3, R(0.3) + 0.055, Z(0.3)], [a - 0.05, R(0.65) + 0.055, Z(0.66)], [a + 0.2, R(1) + 0.02, Z(0.98)]], 0.021, { clips: 0, ends: false, bend: 0.3 }); }
 }
-/** Stacked radiator: fins on glowing tubes (Beerak). */
+/** Stacked radiator: fins on glowing tubes (Boreas). */
 export function coreRadiator(b: Bau, r: number, z0: number, z1: number, blocks: number) {
   const L = z1 - z0; b.round('dark', [[r * 0.86, z0], [r * 0.86, z1]]); if (b.q < 1) return;
   for (let i = 0; i < blocks; i++) { const z = z0 + (i + 0.5) / blocks * L, w = L / blocks, f = b.q >= 4 ? 12 : b.q === 3 ? 9 : 4; b.put('glow', torus(r * 0.9, 0.03, 5, b.q >= 3 ? 40 : 16), M4.t(0, 0, z)); for (let k = 0; k < f; k++) { if (b.q === 3 && k % 3 === 1) continue; const zz = z + ((k + 0.5) / f - 0.5) * w * 0.8; b.round(k % 3 ? 'steel' : 'copper', [[r * 0.86, zz - 0.006], [r, zz - 0.005, 1], [r, zz + 0.005, 1], [r * 0.86, zz + 0.006]], ALLOY.burnt, b.q >= 4 ? 44 : b.q === 3 ? 34 : 18); } b.round('steel', [[r * 0.86, z - w / 2 - 0.03], [r * 1.04, z - w / 2 - 0.022, 1], [r * 1.04, z - w / 2 + 0.022, 1], [r * 0.86, z - w / 2 + 0.03]], ALLOY.titan, b.q >= 3 ? 44 : 18); }
@@ -199,7 +199,7 @@ export function coreTubes(b: Bau, r: number, z0: number, z1: number, n: number) 
   for (const t of [0.33, 0.66]) b.round('dark', [[r * 0.98, Z(t) - 0.035], [r * 1.06, Z(t) - 0.03, 1], [r * 1.06, Z(t) + 0.03, 1], [r * 0.98, Z(t) + 0.035]]); if (b.q < 3) return; b.bolts(r * 1.075, 32, 0.02, z0 + 0.04, true); b.bolts(r * 1.075, 32, 0.02, z1 - 0.04, true); b.bolts(r * 1.055, 28, 0.015, Z(0.33), true); b.bolts(r * 1.055, 28, 0.015, Z(0.66), true);
   for (const a of [0.1, 1.2, 2.2]) { const m = b.at(a, r * 1.05, Z(0.5)); b.put('copper', cyl(0.05, 0.07, 0.12, 10), m.clone().multiply(M4.t(0, 0.06, 0)), ALLOY.brass); b.put('hazard', torus(0.075, 0.014, 5, 16), m.clone().multiply(M4.trs(0, 0.15, 0, HALF))); b.pipe('copper', [[a, r * 1.08, Z(0.55)], [a, r * 1.2, Z(0.6)], [a + 0.1, r * 1.2, Z(0.86)], [a + 0.1, r, Z(0.95)]], 0.026, { clips: 0 }); }
 }
-/** Buffer: fat coil springs between two crossheads on rubber pads (Mandrel Ram). */
+/** Buffer: fat coil springs between two crossheads on rubber pads (Widder W-3). */
 export function coreSpring(b: Bau, r: number, z0: number, z1: number, n: number) {
   const L = z1 - z0; b.round('dark', [[r * 0.72, z0], [r * 0.72, z1]]); for (const [z, d] of [[z0 + 0.08, 1], [z1 - 0.08, -1]]) { b.round('steel', [[r * 0.72, z - 0.06], [r * 1.12, z - 0.055, 1], [r * 1.12, z + 0.055, 1], [r * 0.72, z + 0.06]], ALLOY.iron); b.bolts(r * 1.115, 26, 0.02, z, true); if (b.q >= 2) for (let i = 0; i < n; i++) b.put('rubber', cyl(0.115, 0.125, 0.07, 12).rotateX(HALF), b.at((i + 0.5) / n * TAU, r * 0.93, z + d * 0.09)); }
   if (b.q < 2) return; const l = L - 0.38;

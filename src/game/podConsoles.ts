@@ -172,7 +172,7 @@ const aurora: Console = { u: 0.94, main: [1, 0.84, 0.6], make: d => {
   for (const s of SIDES) d.pipe('copper', c, [[s * 0.42, -0.02, -0.03], [s * 0.5, -0.03, 0.01], [s * 0.56, -0.12, 0.03], [s * 0.57, -0.26, 0.04]], 0.011, 3);
 } };
 
-/** Vrak Splitter-X: welded armour plate, an X brace, coarse dials whose cards turn under a fixed mark. */
+/** Gabbro TB-4: welded armour plate, an X brace, coarse dials whose cards turn under a fixed mark. */
 const brute: Console = { u: 1.02, up: 0.05, main: [1, 0.68, 0.3], make: d => {
   const c = d.at(0, -0.36, 0.68), iron = { alloy: ALLOY.iron, key: 'steel' as MatKey, spin: true, bolts: 8, rim: 0.02, lip: 0.016, deep: 0.034 };
   d.alloy(ALLOY.iron, () => { d.box('steel', 0.62, 0.24, 0.05, d.on(c, 0, 0, -0.065), 0.016); for (const s of SIDES) { d.box('steel', 0.3, 0.29, 0.045, d.on(c, s * 0.38, -0.01, -0.078, 0, -s * 0.2, s * 0.05), 0.016); } });
@@ -182,7 +182,7 @@ const brute: Console = { u: 1.02, up: 0.05, main: [1, 0.68, 0.3], make: d => {
   d.warn(d.on(c, 0, 0.178, -0.05), 0.42, 'tiles', 'dark'); d.lamps(d.on(c, 0, 0, 0), [[0.15, 0.098], [0, 0.122], [-0.15, 0.098]], 0.009); d.flanks('breakers', 'dark');
 } };
 
-/** Tenroc 6-Fach: one can per engine, hung in a tube frame like the engines of that side, each with a cable of its own. */
+/** Sextant S-6: one can per engine, hung in a tube frame like the engines of that side, each with a cable of its own. */
 const gasvaro: Console = { u: 0.9, up: 0.0, main: [0.62, 1, 0.84], make: d => {
   const c = d.at(0, -0.35, 0.66); d.box('hull', 0.17, 0.27, 0.05, d.on(c, 0, -0.005, -0.078), 0.02, SEC);
   d.crt(d.on(c, 0, 0.055), 0.13, 0.115, { deep: 0.024, hood: 'rubber' })?.arc('speed', 0, -0.012, 0.062, 3.8, 24).digits('kmh', 0.04, -0.028, 0.0225, 4).text('KM/H', 0, -0.05, 0.0132, { at: 0.5, tone: 'quiet' });
@@ -194,7 +194,7 @@ const gasvaro: Console = { u: 0.9, up: 0.0, main: [0.62, 1, 0.84], make: d => {
   d.warn(d.on(c, 0, 0.158, -0.02), 0.36, 'strip', 'steel'); d.lamps(d.on(c, 0, -0.008, -0.004), [[0.05, 0], [0, 0], [-0.05, 0]], 0.0055); d.flanks('pipes', 'dark', undefined, -0.44, 0.6);
 } };
 
-/** Quadra Lumber: an attitude ball floats in its ring, four small rings stand for the four engines. */
+/** Quartett V-4: an attitude ball floats in its ring, four small rings stand for the four engines. */
 const bomquad: Console = { u: 0.66, up: 0.075, main: [1, 0.93, 0.5], make: d => {
   const c = d.at(0, -0.36, 0.66), S = d.S; d.well(d.on(c, 0, 0.02), 0.112, { deep: 0.012, rim: 0.016, lip: 0.02, bolts: 12, alloy: ALLOY.titan }); S?.plane(d.on(c, 0, 0.02, 0.012)).ball(0, 0, 0.088); S?.plane(d.on(c, 0, 0.02, -0.004)).arc('speed', 0, 0, 0.111, 4.8, 48);
   for (const [r, ry] of [[0.137, 0], [0.15, 0.2]] as const) d.pb.add('chrome', torus(r, 0.0045, d.fine ? 8 : 4, d.fine ? 56 : 16), d.on(c, 0, 0.02, -0.004, 0.12, ry)); for (const s of SIDES) d.disc('steel', 0.014, 0.05, d.on(c, s * 0.15, 0.02, -0.01, 0, HALF), 14);
@@ -204,7 +204,7 @@ const bomquad: Console = { u: 0.66, up: 0.075, main: [1, 0.93, 0.5], make: d => 
   d.brow('hull', c, [[-0.5, -0.03], [-0.4, 0.06], [-0.25, 0.15], [-0.12, 0.165], [0, 0.17], [0.12, 0.165], [0.25, 0.15], [0.4, 0.06], [0.5, -0.03]], -0.07, 0.02, 0.012, ['chrome', 0.006], 0.004, SEC); d.warn(d.on(c, 0, 0.2, -0.03), 0.34, 'strip', 'steel'); d.lamps(d.on(c, 0, 0, 0.004), [[0.2, -0.11], [0.225, -0.11], [0.25, -0.11]], 0.007); d.flanks('coils', 'steel');
 } };
 
-/** Hollo Needle: nothing but a hair-thin pane; numbers float in the air above a needle-shaped projector. */
+/** Stiletto N-2: nothing but a hair-thin pane; numbers float in the air above a needle-shaped projector. */
 const mavik: Console = { u: 0.94, main: [1, 0.62, 0.66], make: d => {
   const c = d.at(0, -0.352, 0.7, 0.6), S = d.S; for (const y of [-0.125, 0.117]) d.rod('glow', c, [[-0.306, y, 0], [0, y, 0], [0.306, y, 0]], 0.0022, 2); for (const s of SIDES) { d.rod('steel', c, [[s * 0.312, -0.16, -0.01], [s * 0.316, 0, 0], [s * 0.306, 0.115, 0]], 0.0042, 6); d.rod('steel', c, [[s * 0.312, -0.16, -0.01], [s * 0.2, -0.2, -0.03], [0, -0.215, -0.05]], 0.006, 6); d.ball('glow', 0.006, d.on(c, s * 0.306, 0.118)); }
   d.pb.add('hull', lathe(prof([[0.002, -0.32], [0.028, -0.12], [0.034, 0], [0.026, 0.09, 1], [0.021, 0.094, 1], [0.019, 0.084]]), d.fine ? 28 : 8, 0), d.on(c, 0, -0.215, -0.01)); d.disc('glow', 0.018, 0.004, d.on(c, 0, -0.215, 0.076), 20);
@@ -214,7 +214,7 @@ const mavik: Console = { u: 0.94, main: [1, 0.62, 0.66], make: d => {
   (['HITZE', 'SCHUB AUS', 'SCHADEN'] as const).forEach((s, i) => S?.text(s, (i - 1) * 0.15, -0.108, 0.0142, { at: 0.5, gate: (['hot', 'cut', 'hurt'] as const)[i], tone: 'red' })); d.lamps(d.on(c, 0, -0.2, 0.02), [[0.075, 0], [0.095, 0], [0.115, 0]], 0.005); d.flanks('pads', 'hull', SEC, -0.45, 0.58);
 } };
 
-/** Tyr Vespa: a honeycomb on a stalk over the handlebars; cells stand at different depths and fill with light. */
+/** Cicada C-5: a honeycomb on a stalk over the handlebars; cells stand at different depths and fill with light. */
 const rattis: Console = { u: 0.48, up: 0.07, main: [1, 0.76, 0.32], make: d => {
   const c = d.at(0, -0.325, 0.66), S = d.S, R = 0.03, w = R * 1.732, hex = (x: number, y: number, z: number, key: MatKey) => { if (d.fine) d.pb.add(key, cyl(R * 1.02, R * 1.06, 0.05, 6).rotateX(HALF), d.on(c, x, y, z - 0.027)); };
   d.beam('steel', [[0, -0.42, 0.68], [0, -0.52, 0.58], [0, -0.75, 0.36]], 0.022, 6); d.pb.add('dark', cyl(0.24, 0.225, 0.025, 6).rotateX(HALF).rotateZ(HALF / 3), d.on(c, 0, 0, -0.06));
@@ -226,7 +226,7 @@ const rattis: Console = { u: 0.48, up: 0.07, main: [1, 0.76, 0.32], make: d => {
   d.warn(d.on(c, 0, 0.142, -0.02), 0.36, 'tiles', 'dark'); d.lamps(d.on(c, 0, 0, -0.01), [[0.115, 0.105], [0, 0.118], [-0.115, 0.105]], 0.007); for (const s of SIDES) { d.rod('steel', c, [[s * 0.18, 0.1, -0.02], [s * 0.25, 0.14, 0], [s * 0.33, 0.13, 0.03]], 0.005, 8); d.ball('glow', 0.011, d.on(c, s * 0.332, 0.129, 0.031)); }
 } };
 
-/** Beerak Fireflare: one long temperature band sweeps round the pilot, a radiator of copper blades above it. */
+/** Boreas B-8: one long temperature band sweeps round the pilot, a radiator of copper blades above it. */
 const aldo: Console = { u: 0.95, up: 0.045, main: [0.66, 0.88, 1], make: d => {
   const S = d.S, n = 36, at = (t: number, y: number, z = 0) => { const a = (t - 0.5) * 1.36; return d.at(Math.sin(a) * 0.66, y, Math.cos(a) * 0.66 + z, 0.8, 1); };
   for (let i = 0; i < n; i++) S?.plane(at((i + 0.5) / n, -0.31)).cell('heat', (i + 0.5) / n, 0, 0, 0.0104, 0.026, 'box', { w: 1 });
@@ -237,7 +237,7 @@ const aldo: Console = { u: 0.95, up: 0.045, main: [0.66, 0.88, 1], make: d => {
   const b = d.at(0, -0.54, 0.61); d.box('dark', 0.5, 0.05, 0.03, d.on(b, 0, 0, -0.02), 0.01); S?.plane(b); [BOOST, LINK, HIGH].forEach((r, i) => d.meter(r, -0.235 + i * 0.162, -0.006, 0.146, 'bar', { h: 0.0135 })); d.warn(d.at(0, -0.262, 0.65), 0.38, 'strip', 'copper'); d.lamps(d.on(c, 0, 0, 0.004), [[0.17, 0.05], [0.17, 0.025], [0.17, 0]]); d.flanks('vents', 'dark');
 } };
 
-/** Pagali Ironclad: boiler gauges on copper pipes, valves with hand wheels, rivets. */
+/** Ironclad M-4: boiler gauges on copper pipes, valves with hand wheels, rivets. */
 const teemo: Console = { u: 0.47, up: 0.06, main: [1, 0.7, 0.36], make: d => {
   const c = d.at(0, -0.33, 0.66), boiler = { alloy: ALLOY.brass, paper: 1 as const, rim: 0.015, lip: 0.012, bolts: 8, needle: 'arrow' as const, deep: 0.022 };
   d.alloy(ALLOY.iron, () => d.box('steel', 1.02, 0.12, 0.05, d.on(c, 0, -0.12, -0.05), 0.02)); d.strip_(c, [V(-0.5, -0.066, -0.0235), V(0.5, -0.066, -0.0235)], 0.0052, V(0, 1, 0));
@@ -248,7 +248,7 @@ const teemo: Console = { u: 0.47, up: 0.06, main: [1, 0.7, 0.36], make: d => {
   d.warn(d.on(c, 0, 0.158, -0.03), 0.42, 'tiles', 'copper'); d.lamps(d.on(c, 0, -0.112, -0.02), [[0.028, 0], [0, 0], [-0.028, 0]], 0.0085); d.flanks('pipes', 'dark');
 } };
 
-/** Mak Starling: a gull-wing blade of polished metal; hairlines draw what other racers print. */
+/** Starling F-2: a gull-wing blade of polished metal; hairlines draw what other racers print. */
 const elana: Console = { u: 0.95, up: 0.015, main: [1, 0.9, 0.95], make: d => {
   const c = d.at(0, -0.34, 0.66), S = d.S, gull: [number, number][] = [[-0.6, 0.035], [-0.46, 0.078], [-0.3, 0.092], [-0.15, 0.062], [0, 0.03], [0.15, 0.062], [0.3, 0.092], [0.46, 0.078], [0.6, 0.035]];
   d.brow('hull', c, gull, -0.09, 0.04, 0.008, ['chrome', 0.0045], 0.004, SEC); d.brow('hull', c, gull.map(([x, y]) => [x * 0.93, y * 0.35 - 0.135] as [number, number]), -0.05, 0.03, 0.007, ['chrome', 0.0038], 0.002);
@@ -258,7 +258,7 @@ const elana: Console = { u: 0.95, up: 0.015, main: [1, 0.9, 0.95], make: d => {
   d.warn(d.on(c, 0, 0.074, -0.03), 0.3, 'strip', 'chrome'); d.lamps(d.on(c, 0, -0.03, -0.034), [[0.012, 0.064], [0, 0.064], [-0.012, 0.064]], 0.0042); d.flanks('pads', 'hull', SEC);
 } };
 
-/** Mandrel Ram: the panel hangs in four springs between rubber bumpers; a bar shows the last blow. */
+/** Widder W-3: the panel hangs in four springs between rubber bumpers; a bar shows the last blow. */
 const odo: Console = { u: 1, up: 0.06, main: [0.8, 1, 0.5], make: d => {
   const c = d.at(0, -0.345, 0.68), S = d.S; d.box('rubber', 1.02, 0.07, 0.09, d.on(c, 0, 0.115, -0.05), 0.034); d.box('rubber', 1.0, 0.05, 0.08, d.on(c, 0, -0.158, -0.05), 0.024); if (d.fine) for (let i = 0; i < 9; i++) d.box('dark', 0.012, 0.074, 0.094, d.on(c, (i - 4) * 0.115, 0.115, -0.05), 0.004);
   for (const s of SIDES) for (const y of [0.055, -0.115]) { d.coil('steel', d.on(c, s * 0.445, y, -0.03, 0, 0, s * (y > 0 ? 0.5 : -0.5)), 0.12, 0.019, 0.0048, 7); d.disc('chrome', 0.008, 0.02, d.on(c, s * 0.395, y - 0.02 * Math.sign(y), -0.012), 10); }

@@ -1,4 +1,4 @@
-// Field coils one can see, and arms with joints (plan 3MD, Quadra Lumber). The ring before each intake is no hoop any more: eight painted
+// Field coils one can see, and arms with joints (plan 3MD, Quartett V-4). The ring before each intake is no hoop any more: eight painted
 // shells sit on a dark core, copper is wound in the gaps between them, and four wishbones carry it. The saucer reaches out with the same
 // joints. Engine space: z forward, angles from the top towards +X. Material-free, runs in the node audit.
 import * as THREE from 'three';

@@ -105,16 +105,17 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
     return {
       engines: pair(s, 2.4, 0, 2), cockpit: { hw: 1.1, len: 3.0, ...raised(0.25, 1.0), z: -9, pilot: 1.05, far: 'cage' }, binders: MAIN, livery: 2,
       engineExtras: (pb, _L, hi) => {
-        // the shark fin stands on the left engine only (Vrak's trademark): raw iron with a ground edge and torn teeth behind, a painted collar round its foot
-        const shark = (id: string, m: THREE.Matrix4, h: number, teeth: number) => pb.brk(id, () => {
-          pb.alloy = ALLOY.iron; upright(pb, 'steel', m, [[-0.06, 1.25, 2.3, 0.22], [0.3 * h, 0.86, 1.98, 0.16], [0.68 * h, 0.05, 1.46, 0.1], [h, -0.86, 0.92, 0.05]]); pb.alloy = ALLOY.own;
-          upright(pb, 'hull', m, [[-0.05, 1.06, 1.72, 0.27], [0.2 * h, 0.86, 1.5, 0.215], [0.4 * h, 0.52, 1.12, 0.15]]);
-          for (let i = 0; i < teeth; i++) { const t = 0.3 + 0.55 * i / Math.max(1, teeth - 1), z = -1.1 - (t - 0.3) * 0.92; /* on its trailing edge */ pb.alloy = ALLOY.iron; pb.add('steel', plate([[0.16, 0], [-0.24, 0.05], [0.12, 0.24]], 0.035), m.clone().multiply(M4.t(0, t * h - 0.1, z))); pb.alloy = ALLOY.own; }
-          if (!hi) return; for (let i = 0; i < 5; i++) for (const s of SIDES) pb.add('chrome', cyl(0.02, 0.022, 0.03, 6).rotateZ(Math.PI / 2), m.clone().multiply(M4.t(s * 0.115, 0.07 + (i % 2) * 0.16, 0.78 - i * 0.32)));
+        // a rudder of raw iron plate with lightening holes and a lamp bar on top: tall on the left engine, a short one on the right
+        const rudder = (id: string, m: THREE.Matrix4, h: number, holes: number) => pb.brk(id, () => {
+          pb.alloy = ALLOY.iron; upright(pb, 'steel', m, [[-0.06, 1.0, 2.35, 0.2], [0.1 * h, 0.98, 2.26, 0.17], [0.62 * h, 0.86, 1.86, 0.13], [0.95 * h, 0.76, 1.66, 0.1], [h, 0.74, 1.5, 0.06]]); pb.alloy = ALLOY.own;
+          upright(pb, 'hull', m, [[-0.05, 1.12, 1.6, 0.26], [0.16 * h, 1.08, 1.46, 0.21], [0.3 * h, 1.02, 1.3, 0.17]]);
+          for (let i = 0; i < holes; i++) { const t = 0.46 + 0.36 * (holes > 1 ? i / (holes - 1) : 0.3), z = 0.92 - t * 0.12 + (i % 2 ? -0.3 : 0.26), r = 0.17 * Math.min(1, h / 1.6); pb.add('dark', cyl(r, r, 0.17, hi ? 20 : 8).rotateZ(Math.PI / 2), m.clone().multiply(M4.t(0, t * h, z))); if (hi) for (const s of SIDES) pb.add('chrome', torus(r, 0.022, 6, 22).rotateY(Math.PI / 2), m.clone().multiply(M4.t(s * 0.078, t * h, z))); }
+          pb.add('dark', rbox(0.2, 0.12, 1.16, 0.03), m.clone().multiply(M4.t(0, h + 0.03, 0.74))); if (!hi) return;
+          for (let i = 0; i < 4; i++) for (const s of SIDES) pb.add('glow', rbox(0.02, 0.07, 0.2, 0.008), m.clone().multiply(M4.t(s * 0.102, h + 0.03, 0.32 + i * 0.28)));
+          for (let i = 0; i < 6; i++) for (const s of SIDES) pb.add('chrome', cyl(0.02, 0.022, 0.03, 6).rotateZ(Math.PI / 2), m.clone().multiply(M4.t(s * 0.12, 0.07, 1.74 - i * 0.26)));
         });
-        shark('fin', M4.t(-2.4, 1.47, 2.0), 2.55, 4); shark('stub', M4.trs(2.4, 1.47, 2.0, 0, 0, 0, 1, 1, 0.74), 0.86, 2);
+        rudder('fin', M4.t(-2.4, 1.47, 2.0), 1.95, 3); rudder('stub', M4.t(2.4, 1.47, 2.0), 0.72, 1);
         for (const sd of SIDES) {
-          // Session 20: four intake guard spikes and an armoured skid plate per engine, a stub fin on the right one
           pb.add('steel', rbox(0.5, 0.05, 2.9, 0.02), M4.t(sd * 2.4, -1.55, 1.9)); // skid plate on the ridge under the belly
         }
       },
@@ -426,7 +427,7 @@ LAYOUTS.cinder = () => ({
   binders: MAIN, livery: 0,
 });
 
-/** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
+/** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Widder W-3 silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];
   if (!make) throw new Error(`No layout for pod "${def.id}" – add it to LAYOUTS in src/game/podLayouts.ts`);

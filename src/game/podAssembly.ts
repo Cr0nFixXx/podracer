@@ -326,7 +326,7 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
     if (c.far === 'ring') pb.add('hull', torus(1, 0.05, 4, 12), M4.trs(0, c.y + c.hw * 0.1, c.z, Math.PI / 2, 0, 0, c.hw * 1.25, c.len * 0.56, 1), [0, 0, 3]);
   }
   const linkStart = pb.buckets.get('glow')!.reduce((sum,g) => sum + g.attributes.position.count,0);
-  for (const link of L.binders) { // every energy binder as a thin glowing bar (the X of the Quadra Lumber shows as an X)
+  for (const link of L.binders) { // every energy binder as a thin glowing bar (the X of the Quartett V-4 shows as an X)
     const A = L.engines[link.a], B = L.engines[link.b], z = link.zOff ?? 0;
     pb.add('glow', tube([new THREE.Vector3(A.x, A.y + 0.2, A.z + z), new THREE.Vector3(B.x, B.y + 0.2, B.z + z)], 0.09, 1, 4));
   }
@@ -757,7 +757,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   const cables = buildFlexCables(L, seg, ck.info.anchors); owned.push(cables);
   const cableAnchors = ck.info.anchors.map(p => p.clone().applyMatrix4(ckM));
   const binders: THREE.BufferGeometry[] = []; const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
-  for (const group of binderGroups(L)) { // one mesh per engine pair (two for the X of the Quadra Lumber, one for the three arcs of the Voltspire)
+  for (const group of binderGroups(L)) { // one mesh per engine pair (two for the X of the Quartett V-4, one for the three arcs of the Voltspire)
     let at = 0;
     const leanBinder = seg < 40 && def.id === 'aldo';
     const g = mergeBinders(group.map(link => {

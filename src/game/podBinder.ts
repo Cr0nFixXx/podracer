@@ -8,7 +8,7 @@
 //   kind 5 = 2 slender crossed hairline fork-spark ribbons inside the 3D volume
 // Invariants preserved for CI & existing rigs:
 //   - Every rest vertex stays strictly within `<= 0.36 m` of the centerline `a..b` (Voltspire `<= 0.4 m` hood check).
-//   - Vertex `0` always sits at end A (`uv.x === 0`) and vertex `count - 1` at end B (`uv.x === 1`) (Quadra Lumber X morph check).
+//   - Vertex `0` always sits at end A (`uv.x === 0`) and vertex `count - 1` at end B (`uv.x === 1`) (Quartett V-4 X morph check).
 //   - Single shared `binderMaterial` (hero) and `sharedOpponentBinderMaterial` (rivals).
 import * as THREE from 'three';
 
@@ -277,7 +277,7 @@ export function buildBinder3D(a: THREE.Vector3, b: THREE.Vector3, opts: BinderBu
   const cW = ultra ? 8 : hi ? 6 : 4;
   const cH = ultra ? 5 : 3;
 
-  // 1. Left coupler corona FIRST so vertex 0 strictly has `uv.x === 0` (Quadra Lumber morph invariant!).
+  // 1. Left coupler corona FIRST so vertex 0 strictly has `uv.x === 0` (Quartett V-4 morph invariant!).
   addCoronaSphere(buf, a, span, U, V, T, 0, 0.125, cW, cH, 0);
   if (ultra || hi) addCoronaSphere(buf, a, span, U, V, T, 0, 0.255, cW, cH, 1);
 
@@ -314,7 +314,7 @@ export function buildBinder3D(a: THREE.Vector3, b: THREE.Vector3, opts: BinderBu
     addForkRibbons(buf, a, b, span, U, V, ultra ? 20 : 12, 0.34);
   }
 
-  // 7. Right coupler corona LAST so vertex `count - 1` strictly has `uv.x === 1` (Quadra Lumber morph invariant!).
+  // 7. Right coupler corona LAST so vertex `count - 1` strictly has `uv.x === 1` (Quartett V-4 morph invariant!).
   if (ultra || hi) addCoronaSphere(buf, b, span, U, V, T, 1, 0.255, cW, cH, 1);
   addCoronaSphere(buf, b, span, U, V, T, 1, 0.125, cW, cH, 0);
 

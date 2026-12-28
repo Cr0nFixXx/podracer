@@ -502,7 +502,7 @@ export function podTests({ test, ok, eq }: Bench) {
       const head = PILOTS.find(p => p.id === def.pilotId)!.head, m = rival ? assembleRival(def, segFor(3, true), head, def.colors as [string, string, string]) : assembleHero(def, segFor(3, false), head), move = pilotMotion(m, 0);
       const top = (joint: number) => { let y = -99, n = 0; for (const g of m.cockpit.values()) { const l = g.attributes.aLiv, p = g.attributes.position; for (let i = 0; i < l.count; i++) if (l.getZ(i) === -joint) { y = Math.max(y, p.getY(i)); n++; } } return n ? y : NaN; };
       for (let i = 0; i < 90; i++) move(i / 60, 0, 0, 0, 0, 0, 0, 0); const glove = top(9), lever = top(5), other = top(10); for (let i = 0; i < 30; i++) move(1.5 + i / 60, 0, 0, 0, 0, 0, 0, 1);
-      const up = top(9) - glove; /* (under the low dome of the Vespa it is 9 cm) */ ok(up > 0.07, `${def.id}${rival ? ' (Gegner)' : ''}: the hand rises ${up.toFixed(2)} m`); if (!Number.isNaN(lever)) ok(Math.abs(top(5) - lever) < 0.02, `${def.id}: the lever moves ${(top(5) - lever).toFixed(3)} m`); ok(Math.abs(top(10) - other) < 0.03, `${def.id}: the other hand moves`);
+      const up = top(9) - glove; /* (under the low dome of the Cicada it is 9 cm) */ ok(up > 0.07, `${def.id}${rival ? ' (Gegner)' : ''}: the hand rises ${up.toFixed(2)} m`); if (!Number.isNaN(lever)) ok(Math.abs(top(5) - lever) < 0.02, `${def.id}: the lever moves ${(top(5) - lever).toFixed(3)} m`); ok(Math.abs(top(10) - other) < 0.03, `${def.id}: the other hand moves`);
     }
   });
   test('Vorschau: a box that only adds light leaves the see-through picture of the menu see-through', () => { // (a black block round the pod, user 2026-12-27)
@@ -538,7 +538,7 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   /** Runs `make` with a fixed row of random numbers: a check of amounts gives the same answer every time (2026-12-27: the one below failed in 2 of 40 runs). */
   const withDice = <T,>(seed: number, make: () => T): T => { const was = Math.random; let a = seed >>> 0; Math.random = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; try { return make(); } finally { Math.random = was; } };
-  test('Überdruckventil: the Tenroc blows off steam with nothing broken, its two sides in turn, and throws no spark', () => {
+  test('Überdruckventil: the Sextant blows off steam with nothing broken, its two sides in turn, and throws no spark', () => {
     const def = PODS.find(p => p.id === 'gasvaro')!, L = podLayout(def), a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), engines = a.banks.map(b => { const g = new THREE.Group(); g.position.copy(b.pivot); return g; });
     const out = L.engines.map(() => false), model = { hotSpots: hotSpots(L, a.banks, 14), engines, engineOut: out }, p = { heat: 0.2, overheat: false, hpL: 100, hpR: 100, repairing: false, vel: new THREE.Vector3(0, 0, 60), pos: new THREE.Vector3() };
     let t = 0, sparks = 0, puffs: [number, number][] = []; const fx = { amount: 1, add: { get time() { return t; }, spawn: () => { sparks++; } }, alpha: { get time() { return t; }, spawn: (q: THREE.Vector3) => { puffs.push([Math.floor(t * 5), Math.sign(q.x)]); } } };
@@ -639,7 +639,7 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(!sweep.free(0, 0.1, -0.3, 0.3, 1.2) && sweep.free(2, 0.1, -0.3, 0.3, 1.2) && sweep.free(0, 0.1, -0.3, 0.3, 1), 'the strip under the flap is taken, the far side and the skin below it are free');
     const r = findRoom(sweep, [0], 0.1, -0.3, 0.3, 1.2, -3, 0.35); ok(!!r && r.dz < -0.5 && r.dz >= -2.7, `moved to ${r?.dz}`); eq(findRoom(sweep, [0], 0.1, -0.3, 0.3, 1.2, -0.35, 0.35), null, 'no room inside the limits:'); eq(findRoom(undefined, [0.4, 1], 0.1, 0, 1, 2), { u: 0.4, dz: 0 }, 'without flaps the first choice:');
   });
-  test('Federung: every engine of the Tenroc moves as one piece, struts and pipes share the way, the gaps between the barrels stay open', () => {
+  test('Federung: every engine of the Sextant moves as one piece, struts and pipes share the way, the gaps between the barrels stay open', () => {
     const p = PODS.find(q => q.id === 'gasvaro')!, L = podLayout(p);
     for (const a of [assembleHero(p, 28, headOf(p)), assembleRival(p, 14, headOf(p), p.colors), assembleRival(p, 28, headOf(p), p.colors)]) {
       let coils = 0;
@@ -689,7 +689,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const cab = (id: string) => { const q = PODS.find(x => x.id === id)!, a = assembleRival(q, 14, headOf(q), q.colors), keys = [...a.cockpit.keys()].sort(); a.owned.forEach(g => g.dispose()); return keys; };
     ok(!cab('bomquad').includes('copper'), 'the outriggers of a Gegner cost a draw of their own');
   });
-  test('Schalen und Surren: the shells of the Vespa have flat facets and overlap, its open flaps tremble, shut ones lie still', () => {
+  test('Schalen und Surren: the shells of the Cicada have flat facets and overlap, its open flaps tremble, shut ones lie still', () => {
     const z0 = -2.2, z1 = 0.36, list = facetShells(z0, z1, 0.8, 4, 12), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(); eq(list.length, 8, 'four shells with a lip each:'); const reach: [number, number][] = [];
     for (const { g, lip } of list) {
       const p = g.attributes.position, nor = g.attributes.normal; let lo = 9, hi = -9;

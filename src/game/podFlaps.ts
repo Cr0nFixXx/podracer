@@ -244,9 +244,9 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(154), r: 1.280, z: 2.02, w: 0.60, chord: 2.06, flare: 0.80, accent: false, inset: 0.15, tipCurl: -0.02, rams: 'single' },
     ],
   },
-  // 5. Beerak Fireflare — Lamellenfeld: a shutter of four slats over a radiator on each shoulder.
+  // 5. Boreas B-8 — Lamellenfeld: a shutter of four slats over a radiator on each shoulder.
   aldo: slatsFrom(FLARE_RING),
-  // 6. Hollo Needle — Schwenkflügel: four blades in trays round the bow, open they stand in an X.
+  // 6. Stiletto N-2 — Schwenkflügel: four blades in trays round the bow, open they stand in an X.
   mavik: wingsFrom(NEEDLE_RING),
   // 7. Elana Mak — 4-FEATHER AFT GULL-WING ECHELON (mouthZ 4.25, dir -1).
   elana: {
@@ -258,9 +258,9 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(158), r: 0.775, z: 2.42, w: 0.42, chord: 1.96, flare: 0.78, accent: false, inset: 0.12, compact: true },
     ],
   },
-  // 8. Vrak Splitter-X — Spreizkiemen: two armoured covers per flank with three steel combs each, open they stand in an X.
+  // 8. Gabbro TB-4 — Spreizkiemen: two armoured covers per flank with three steel combs each, open they stand in an X.
   brute: cutFrom(BRUTE_RING, [0.96, 0.8]),
-  // 9. Mandrel Ram (Odo) — 3 BRUTAL OVERHANGING RAM-COWL PADDLES (mouthZ 3.50, +0.93 m overhang!).
+  // 9. Widder W-3 (Odo) — 3 BRUTAL OVERHANGING RAM-COWL PADDLES (mouthZ 3.50, +0.93 m overhang!).
   // Hooked inward slightly like a spiked battering jaw framing the front ram hoop, triple pistons on Ultra.
   odo: {
     shape: 'paddle', dir: 1, thick: 0.062, stripe: 0.28, trim: 'band', hwStyle: 'heavy', rams: 'triple',
@@ -268,13 +268,13 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       flare: [0.84, 0.96, 0.76], inset: 0.18, tipCurl: -0.06, winglets: true, compact: true,
     }),
   },
-  // 10. Tyr Vespa — Schwenkflügel in the outline of insect wings, two above and two below the blade wing.
+  // 10. Cicada C-5 — Schwenkflügel in the outline of insect wings, two above and two below the blade wing.
   rattis: wingsFrom(WASP_RING),
-  // 11. Tenroc 6-Fach — Schuppenfächer: five scales on every engine, turned to where it has room.
+  // 11. Sextant S-6 — Schuppenfächer: five scales on every engine, turned to where it has room.
   gasvaro: fanFrom(GASVARO_RING),
-  // 12. Quadra Lumber — Segmentring: three flush flaps on the outer flank of every engine (nothing reaches past the intakes any more).
+  // 12. Quartett V-4 — Segmentring: three flush flaps on the outer flank of every engine (nothing reaches past the intakes any more).
   bomquad: cutFrom(QUADRA_RING, [0.92, 0.96, 0.9]),
-  // 13. Teemo Pagali — 4-SCOOP HYBRID TANDEM (mouthZ 2.50: aft heavy doors below + overhanging cowcatchers +0.98 m above!).
+  // 13. Teemo Ironclad — 4-SCOOP HYBRID TANDEM (mouthZ 2.50: aft heavy doors below + overhanging cowcatchers +0.98 m above!).
   teemo: {
     shape: 'paddle', dir: 1, thick: 0.052, stripe: 0.26, trim: 'band', hwStyle: 'heavy', rams: 'twin',
     mounts: [

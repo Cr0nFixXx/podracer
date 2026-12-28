@@ -10,7 +10,7 @@ const { Fn, If, Loop, clamp, cross, dot, exp, float, ivec2, length, max, min, mi
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** Six columns for the own racer (the Quadra Lumber has four engines), two for each of the two nearest Gegner. */
+/** Six columns for the own racer (the Quartett V-4 has four engines), two for each of the two nearest Gegner. */
 const OWN = 6, SLOTS = 10;
 /** samples along the way through one column */
 const STEPS = 5;
