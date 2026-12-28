@@ -123,6 +123,9 @@ export function flapTarget(
   return THREE.MathUtils.clamp(raw + flutter, 0, 1.06);
 }
 
+/** most that one half of a bank closes while the nose nods */
+export const NOD = 0.55;
+
 /** Player and near rivals drive the same servos, even when a rival changes LOD. */
 export class FlapServos {
   private last = 0;
@@ -133,10 +136,17 @@ export class FlapServos {
   private vl = 0;
   private vr = 0;
   private air = 0;
+  private level = 0;
+  /** Against a nodding nose the bank works with one half only (plan step 3C): above 0 the nose drops and the lower flaps close by this share, below 0 it
+   *  rises and the upper ones do. It only ever closes, so no flap passes the stop it was measured for. */
+  tilt = 0;
 
-  step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0) {
+  /** `pitch`: attitude of the pod, nose up positive, rad. What counts is the change against the last second, not the slope of the road. */
+  step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0, pitch = 0) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
     this.last = time;
+    this.level += (pitch - this.level) * (1 - Math.exp(-dt * 1.4));
+    this.tilt += (THREE.MathUtils.clamp((this.level - pitch) * 7, -NOD, NOD) - this.tilt) * (1 - Math.exp(-dt * 10));
     const demand = Math.max(airbrake, brake * 0.82);
     // Keep exact legacy 4-arg response when called without throttle/boost.
     if (throttle === undefined && boost === 0) {
@@ -169,6 +179,9 @@ export class FlapServos {
     }
     return dt;
   }
+
+  /** Share of the opening a flap takes; `up` = cosine of its place on the engine: 1 on top, -1 below. The same line stands in the shader (`flapShare`, podMaterials.ts). */
+  share(up: number) { return 1 - Math.max(0, -this.tilt * up); }
 
   /** An open flap flutters a little in the airstream (plan step 3C); flush it is still. One value per bank: flap, ribs and rams move as one. */
   angle(side: number) { return 1.05 * (side < 0 ? this.left : this.right) * (1 + 0.017 * this.air * Math.sin(this.last * 43 + side * 1.3) * Math.sin(this.last * 17)); }

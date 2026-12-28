@@ -42,7 +42,7 @@ let pod: PodVisual | null = null;
 interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
-  /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
+  /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number; /** the nose has just dropped by so many rad (negative: risen): upper and lower flaps part */ nod?: number;
   /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][] }
 /** Must run in the same task as the last render call: the canvas keeps its picture only until the frame is presented. */
 async function saveFrame(name?: string) {
@@ -61,9 +61,9 @@ function build(idx: number, quality: number, rival: boolean, far = false, o: Sho
 }
 
 /** The model's heat glow and nozzle petals lag their inputs (metal warms up slowly): run the pose long enough to arrive at the asked state. */
-function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0) {
-  const driver = { steer, roll: 0, shake: 0 };
-  for (let i = 39; i >= 0; i--) p.update(t - i * 0.1, 1, boost, airbrake, hpL, hpR, heat, driver);
+function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0, nod = 0) {
+  const driver = { steer, roll: 0, shake: 0, pitch: 0 };
+  for (let i = 39; i >= 0; i--) { driver.pitch = -nod * Math.max(0, 1 - i / 4); p.update(t - i * 0.1, 1, boost, airbrake, hpL, hpR, heat, driver); }
   lights.begin(); lights.write(p, 1, hpL * 100, hpR * 100); lights.end();
 }
 
@@ -72,7 +72,7 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
   const def = PODS[idx]; pod = build(idx, quality, !!o.rival, false, o); scene.add(pod.group);
   const hpR = o.both ? dmg : 1;
   pod.setParts(o.parts ?? partsDue(damageModel(def.id), dmg * 100, hpR * 100)); // Bruchteile below their step are gone
-  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer);
+  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer, o.nod);
   pod.group.updateMatrixWorld(true);
   for (const [x, y, z, k] of o.marks ?? []) pod.hitMark?.(x, y, z, k);
   pod.group.updateMatrixWorld(true);
@@ -96,7 +96,7 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
 win.look = async (idx: number, quality: number, from: [number, number, number], to: [number, number, number], o: ShowOpts & { fov?: number; health?: number } = {}) => {
   if (pod) { scene.remove(pod.group); pod.dispose(); }
   const hp = o.health ?? 1; pod = build(idx, quality, !!o.rival, !!o.far, o); scene.add(pod.group); pod.setParts(o.parts ?? partsDue(damageModel(PODS[idx].id), hp * 100, hp * 100));
-  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0, hp, hp, o.heat ?? 0.03, o.steer); pod.group.updateMatrixWorld(true);
+  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0, hp, hp, o.heat ?? 0.03, o.steer, o.nod); pod.group.updateMatrixWorld(true);
   cam.fov = o.fov ?? 34; cam.near = 0.1; cam.aspect = W / H; cam.updateProjectionMatrix(); r.setScissorTest(false); r.setViewport(0, 0, W, H);
   cam.position.copy(pod.body.localToWorld(new THREE.Vector3(...from))); cam.lookAt(pod.body.localToWorld(new THREE.Vector3(...to))); sky.mesh.position.copy(cam.position);
   for (let i = 0; i < 2; i++) r.render(scene, cam);

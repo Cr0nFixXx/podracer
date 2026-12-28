@@ -16,6 +16,7 @@ import { cellOf, flapHinge } from '../../src/game/podCells';
 import { markPatches, markSkin, placeMarks } from '../../src/game/podMarks';
 import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
+import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { CONSOLES } from '../../src/game/podConsoles';
@@ -288,6 +289,16 @@ export function podTests({ test, ok, eq }: Bench) {
       A.owned.forEach(g => g.dispose());
     }
     ok(swung > 200, `only ${swung} flaps looked at`); ok(!bad.length, `${bad.length} flaps: ${bad.slice(0, 12).join(' · ')}`);
+  });
+  test('Klappen: a dropping nose closes the lower flaps a little, a rising one the upper, a steady slope moves both alike, and none passes its stop', () => {
+    const drive = (pitch: (t: number) => number, seconds: number, dt = 1 / 60) => { const s = new FlapServos(); let t = 0; for (; t < 2; t += dt) s.step(t, 0, 1, 1, 0, 0, pitch(0)); let low = 0, high = 0, most = 0; for (const end = t + seconds; t < end; t += dt) { s.step(t, 0, 1, 1, 0, 0, pitch(t - 2)); low = Math.min(low, s.tilt); high = Math.max(high, s.tilt); for (const up of [1, 0.7, 0, -0.7, -1]) most = Math.max(most, s.share(up)); } return { s, low, high, most }; };
+    const level = drive(() => 0, 1), dive = drive(t => -Math.min(0.12, t * 0.5), 0.35), climb = drive(t => Math.min(0.12, t * 0.5), 0.35), slope = drive(t => -Math.min(0.12, t * 0.5), 8);
+    ok(level.low === 0 && level.high === 0 && level.s.share(-1) === 1, 'level flight: both halves alike'); ok(dive.s.share(-1) < 0.75 && dive.s.share(1) === 1, `nose down: below ${dive.s.share(-1).toFixed(2)}, above ${dive.s.share(1)}`); ok(climb.s.share(1) < 0.75 && climb.s.share(-1) === 1, `nose up: above ${climb.s.share(1).toFixed(2)}`);
+    ok(near(slope.s.tilt, 0, 0.02), `a long slope: ${slope.s.tilt.toFixed(3)}`); ok(near(dive.s.share(0), 1, 1e-9), 'flaps at the sides stay out of it'); for (const d of [dive, climb, slope]) ok(d.most <= 1 && Math.max(d.high, -d.low) <= NOD, 'never further than the stop');
+    // the frame rate must not show: 30 and 120 pictures a second end at the same place
+    const slow = drive(t => -Math.min(0.12, t * 0.5), 0.35, 1 / 30), fast = drive(t => -Math.min(0.12, t * 0.5), 0.35, 1 / 120); ok(Math.abs(slow.s.tilt - fast.s.tilt) < 0.09, `30 Hz ${slow.s.tilt.toFixed(3)}, 120 Hz ${fast.s.tilt.toFixed(3)}`);
+    // both halves of the racers are concerned: most have flaps above and below
+    let both = 0; for (const def of PODS) { const ups = cellOf(def.id)!.flaps.map(f => Math.cos(f.at)); if (Math.max(...ups) > 0.3 && Math.min(...ups) < -0.3) both++; } ok(both >= 14, `${both} racers with flaps above and below`);
   });
   test('Surren: only the flaps of the Cicada tremble, and gently', () => {
     eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');

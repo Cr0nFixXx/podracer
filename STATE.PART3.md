@@ -85,9 +85,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3W
+**Step:** 3C
 
-**Status:** `VERIFIED` (3W, `a01ab91`). 3C wartet auf das Urteil des Auftraggebers.
+**Status:** `PENDING_CHECKS`. 3W ist abgenommen (`a01ab91`).
+
+- **Sitzung 15, 3C, Versatz beim Nicken:** Sinkt die Nase, schließen die unteren Klappen um bis zu 55 %, steigt sie, die oberen (`tilt` und `share` in `FlapServos`, `flapShare` im Shader). Entscheidend ist die Änderung gegenüber der letzten Sekunde, eine lange Steigung bewegt nichts. Der Versatz schließt nur, der gemessene Anschlag (`TIGHT`) gilt weiter. Gilt für Spieler, Gegner, Scharnierteile und Zylinder. Damit ist der Plan zu 3C umgesetzt.
 
 - **Sitzung 15, 3W, alle Pulte:** Zeiger, Karten und Rollzählwerke sind aus den letzten sieben Pulten verschwunden (Aurora, Quartett, Ironclad, Cyclone, Kestrel, Nautil, VORTEX-09), die Bausteine samt Shaderzweig gelöscht. `display` kennt neu `lamps`, `inner`, `sea`. Beim Durchsehen aller 26 vom Sitz: verdeckte Ziffern, Lampen vor Warnungen und unlesbare Beschriftung an elf Pulten behoben. [Bericht](docs/verlauf/teil3/2026-12-28-anzeigen.md)
 - **Sitzung 15, Umgebung:** `.git` fehlte nach dem Neustart, aus dem eigenen Branch zurückgeholt. Branch-Namen in `PART3.START.md`, `PART3.AGENT.HANDOFF.md` und hier aktualisiert.
@@ -163,7 +165,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten, Bericht: [Abnahme](docs/verlauf/teil3/2026-12-28-abnahme.md).
-2. **3C, letzter offener Punkt des Plans:** obere und untere Klappen beim Nicken versetzt öffnen.
+2. **3C, Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
 3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
 
 #### Neue Anweisungen vom User
@@ -201,6 +203,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 15, 3C:** `rotor.ts` (`tilt`, `share`, `NOD`), `podMaterials.ts` (`flapShare`), `podModel.ts` (`flapTilt`, `up`), `shaderlimits.ts` (`flapTilt`), `tools/harness/pods.ts` (`nod`), `unitPods.ts` (ein Test), `docs/regeln/pods.md`.
 - **Sitzung 15, 3W:** `podConsoles.ts` (`display` mit `lamps`, `inner`, `sea`, 18 Pulte geändert, `dial` und `counter` gelöscht), `gauges.ts` und `gaugesMaterial.ts` (`card`, `needle`, `drum` gelöscht, Arten neu nummeriert), `unitPods.ts` (eine Zeile), `pods-baseline.json` (acht Racer), `docs/regeln/pods.md`, Bericht `2026-12-28-anzeigen.md`.
 - **Sitzung 14:** `crash.ts` (`LINE`, `lanePull`, `restingLane`), `crashShow.ts`, `tools/harness/pods.ts` (`crash`), gelöscht `podRings.ts`, `podGills.ts`, `podFans.ts`, `podSlats.ts`, gekürzt `podFlaps.ts`, `podParts.ts`, `podEngines.ts`, `podWings.ts`, `podCoils.ts`, `podMechanics.ts`, `podAssembly.ts`, `cinder.ts`, `vortex.ts`, `inductionEngines.ts`, `podSeries.ts`, `podFoundry.ts`, `unitPods.ts` und `unit.ts` (Klappentests), `docs/regeln/pods.md`, Bericht `2026-12-28-abnahme.md`.
 - **Sitzung 13, 3N:** neu `podHangar.ts`, `showroom.ts` (Boden, Schattenflecken auf Bodenhöhe), `podFar.ts` (leere Teile entfallen), `pods-baseline.json` (nur „far tris“), Bericht, `docs/adr/0030`, `docs/regeln/pods.md`.
@@ -257,6 +260,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. 21:15 | 3C | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:08 | 3C | Arbeitsstand | `nicken.sh`: Nase ruhig, sinkend, steigend an Cinder, Aurora, Kestrel, Khepra (WebGPU), Kestrel auf WebGL2 und als Gegner. Neuer Klappentest, `servos:` (5) | PASS | Klappe, Scharnier und Zylinder bleiben zusammen, keine Meldung |
 | 28.12. 21:06 | 3W | `a01ab91` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests, 384 s |
 | 28.12. 20:58 | 3W | Arbeitsstand | Blick vom Sitz: alle 26 auf WebGPU, sieben auf WebGL2, sechs in Stufe 1. `Instrumente:` (8), `Projektion:`, `cockpit` (15), Audit aller 26 | PASS | keine Meldung, Hüllen unverändert, Werte von acht Racern neu |
 | 28.12. 07:07 | 3W, 3O | `d640450` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests. Gegenprobe: alte Trümmerrechnung reißt die Grenze in 79 von 108 Läufen |
@@ -432,7 +437,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3W
+- `THIS` 3C: obere und untere Klappen öffnen beim Nicken versetzt
+- `f3fbdbb` Quittung für 3W
 - `a01ab91` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
 - `01cf535` Quittung für 3W Musterstück und 3O
 - `d640450` 3O: Crash-Test mit wirklich fester Zufallsfolge

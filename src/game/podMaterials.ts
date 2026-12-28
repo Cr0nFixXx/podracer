@@ -16,6 +16,8 @@ const {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
+/** Share of the opening a flap at `phi` takes while the nose nods: the shader's side of `FlapServos.share` (rotor.ts). Flap, hinge parts and rams all read it. */
+const flapShare = (phi: N): N => oneMinus(max(userDataN('flapTilt', 'float').mul(cos(phi)).negate(), 0));
 
 /** Reproject the panel stack into its own tangent frame. Explicit gradients
  * keep the mip choice stable at bolt heads, cap seams and grazing angles. */
@@ -195,7 +197,7 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
     const morphY = positionLocal.y.sub(fp.y);
     const hy = hf.y.add(morphY);
     const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
-    const theta = hf.w.mul(userDataN('flapAngle', 'float'));
+    const theta = hf.w.mul(userDataN('flapAngle', 'float')).mul(flapShare(fp.x));
     const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
     const rot = (v: N) => {
       const lx = v.x.mul(cp).sub(v.y.mul(sp));
@@ -836,7 +838,7 @@ export function flapHardwareMaterial() {
     const morphY = positionLocal.y.sub(fp.y);
     const hy = hf.y.add(morphY);
     const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
-    const theta = hf.w.mul(userDataN('flapAngle', 'float'));
+    const theta = hf.w.mul(userDataN('flapAngle', 'float')).mul(flapShare(fp.x));
     const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
     const rot = (v: N) => {
       const lx = v.x.mul(cp).sub(v.y.mul(sp));
@@ -875,7 +877,7 @@ export function flapRamMaterial() {
   m.positionNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(aCowl.w);
     const cp = cos(phi), sp = sin(phi);
-    const theta = aHinge.w.mul(userDataN('flapAngle', 'float'));
+    const theta = aHinge.w.mul(userDataN('flapAngle', 'float')).mul(flapShare(phi));
     const ca = cos(theta), sa = sin(theta);
     const rx = aFlapPt.x.sub(aHinge.x), ry = aFlapPt.y.sub(aHinge.y), rz = aFlapPt.z.sub(aHinge.z);
     const lx = rx.mul(cp).sub(ry.mul(sp));
