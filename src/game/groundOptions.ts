@@ -32,7 +32,7 @@ export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): Surfa
     formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
     aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
       i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
-    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : 0.062),
+    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : i === SURF.dunes ? 0.011 : 0.062), // (a share of the tile: on the 15 m of deep sand 0.062 was a metre of relief, and seen flat it looked like fur)
     layers: l.layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump: l.bump,
     normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (rain ? 0.4 : 0), rain, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,

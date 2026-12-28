@@ -57,6 +57,9 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Charakter ändern:** `PLANS` nennt je Strecke ab einem Bruchteil der Runde die Art links und rechts: `S` Klamm, `G` Schlucht, `T` Terrassen, `V` Tal, `B` Kessel, `A` Startbereich, `D` Abgrund, `O` offenes Plateau. Maße dazu in `CUTS`, Gesteinsart in `style`.
 - **Nach jeder Änderung der Form** `CANYON_REV` erhöhen, sonst zeigt der Browser das gespeicherte alte Gelände.
 - **Platzsuche** immer über `field.roadClear`: Es meidet Wand und Hang von selbst. Orte aus `coursePlaces` halten die Wand auf Abstand.
+- **Wandnetz** ([cliffFace.ts](../../src/game/cliffFace.ts)): Punkte liegen auf Unter- und Oberkante jeder Gesteinsbank, nicht im Raster. Feines Relief nur, wo die Reihen dicht genug stehen (`sharp`), sonst springt es von Reihe zu Reihe. Keine Nische tiefer als `bound`: Dahinter steigt das grobe Gelände an und sticht sonst durch. Gewicht messen: `tools/ci/cliffstat.ts`.
+- **Gestein je Strecke:** `bed` Bankdicke, `joint` Pfeilerbreite, `relief` und `flute` Tiefe, `bench` Simse, `talus` Schutt. Wer `wallBack` oder den Schnitt ändert, erhöht `CANYON_REV`.
+- **Licht der Schlucht:** `World.gorge` sagt, wie eng die Wände stehen, `room.ts` ersetzt entsprechend viel Himmel durch besonnten Fels.
 - **Wände sind Optik.** Sie stehen hinter `wallL` / `wallR`. Prüfen mit `ONLY='canyons: the three' npm run check:unit`, dazu `forks:` und `story places`.
 - **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
 - **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.

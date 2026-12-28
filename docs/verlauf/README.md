@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 28.12. | [Tatooine, dritte Runde](2026-12-28-tatooine-runde3.md) | High-Poly-Wände: Vorher und nachher, Dreiecke, Bildzeit. Go des Auftraggebers offen |
 | 28.12. | [Tatooine, zweite Runde](2026-12-28-tatooine-runde2.md) | Vorher und nachher an zehn Stellen, Kosten je Bild |
 | 28.12. | [Tatooine neu: Schluchtlandschaft](2026-12-28-tatooine-remake.md) | Vorher und nachher an zwölf Stellen, Bildzeit, Modultest `canyons`. Go des Auftraggebers offen |
 | 28.12. | [Baroonda, Weltsatz](2026-12-28-baroonda.md) | Bildproben Tag, Morgen, Nacht, zwei Modultests, Texturprüfung |
