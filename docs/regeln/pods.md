@@ -56,6 +56,8 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 
 **Fernstufe (28.12.2026):** `farHull` in [podFar.ts](../../src/game/podFar.ts) misst Umriss, Farben und Fahrer am Nahmodell. Für einen neuen Racer ist dort nichts einzutragen. Freistehende Ringe erkennt es an der Lücke in der Sicht entlang der Achse, Drähte und Fühler lässt es weg. Vergleich nah gegen fern: `fern26.sh <name> [Indizes]` auf der GPU-Maschine. Budget 1.800 Dreiecke, drei Zeichenaufrufe.
 
+**Hallenboden im Hangar (28.12.2026, 3N):** [podHangar.ts](../../src/game/podHangar.ts) legt geschliffenen Beton mit Stellplatzmarkierung und weichem Spiegelbild unter den Racer, aufgerufen von `showroom.ts`. Er entfällt im Startmenü, in Nahansichten und ohne Grafikkarte. Der Spiegel braucht so viele Abtastungen wie das Hauptbild (`samples: 4`): Sonst verwirft WebGPU die Materialien, die in beiden Bildern vorkommen.
+
 **Beschläge an der Scheibe** in Metern bauen, nicht mit der Matrix der Scheibe: Sie streckt jedes Teil ein zweites Mal.
 
 `styleChoices.ts` ist eine gespeicherte und übertragene Reihenfolge: nur hinten ergänzen. Die vier Plätze haben je zwölf Ausführungen. `tuneTiers` bildet Schritte 0/1, 2/3 und 4/5 auf die drei sichtbaren Stufen ab. Reine Farbwechsel dürfen die Geometrie nicht verändern. Für Bau- und Vorschau-Caches alle geometriewirksamen Varianten berücksichtigen.

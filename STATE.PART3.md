@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Letzter Prüfstand:** `138b7cc` (3S bis 3U, 28.12.): alles grün außer `plants`, einem Test von Teil 2, der auch auf dessen `de27c41` scheitert.
 
-**Last Successful Commit:** `80f21dc` (Fernstufe, 28.12.: alles grün außer `plants` von Teil 2). Ohne jede Ausnahme grün: `8dd9fb1`
+**Last Successful Commit:** `fc4a7ac` (3J, 28.12.: alles grün außer `plants` von Teil 2). Ohne jede Ausnahme grün: `8dd9fb1`
 
 **Remote:** `origin`
 
@@ -47,7 +47,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3G: Schadensmodell*
    - [x] *3H: Crash und Explosion*
    - [x] *3I: Cockpits und Armaturen*
-   - [ ] *3J: Fahrer*
+   - [x] *3J: Fahrer*
    - [x] *3K: Animationen*
    - [x] *3L: Tuning- und Style-Teile*
    - [x] *3MZ: Cinder CX-32* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
@@ -83,11 +83,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3J, dazu 3N Punkt 3
+**Step:** 3N
 
 **Status:** `PENDING_CHECKS`
 
-- **Sitzung 13, 3J, Fahrer:** Jeder Fahrer ohne Vollhelm hat jetzt einen eigenen Umriss (Linnea mit Zopf und hochgeschobener Brille, Dagan mit abgebrochenem Horn, Siva mit Widderhörnern, Ril und Tala mit Fächern, Zenn mit Rückenkamm, Oru mit Sichelkamm, Pico mit Facettenaugen und Fühlern, Grum mit Stahlfinne, Iri mit drei Optiken, Eko mit Ringantenne), dazu Narben und Schmuck. **Behoben:** `eye` baute nur das linke Auge, Kopfschwänze stießen durch die Brust. Beim Reparieren pumpt die linke Hand am Seitenpult, der Blick geht mit. 26 Porträts aus denselben Modellen in Hangar und Ergebnisliste (`PilotFace`).
+- **Sitzung 13, 3N, Hallenboden:** neu `podHangar.ts` (Beton mit Fugen, Stellplatzmarkierung, echte Schatten, weiches Spiegelbild), nur im Hangar und nur mit Grafikkarte. Tiefenschärfe bewusst nicht gebaut: Sie würde die Teile verwischen, die man dort prüft. Offen aus 3N: Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Pad-Bedienung prüfen.
+- **Sitzung 13, Bildrate gemessen:** `8dd9fb1` 46,4 ms, `fc4a7ac` 44,3 ms je Bild im selben Rennen, kein Verlust durch Beschriftung, Fernstufe und Fahrer. Skript `/root/bin/reihe13.sh <alt> <neu>`.
+- **Sitzung 13, Merge von Teil 2 zurückgestellt:** `c05d93b` behebt `plants`, sein Schritt 2KR ist dort aber noch `PENDING_CHECKS` und wartet auf das Go des Auftraggebers.
+
+- **Sitzung 13, 3J, abgenommen (`fc4a7ac`), Fahrer:** Jeder Fahrer ohne Vollhelm hat jetzt einen eigenen Umriss (Linnea mit Zopf und hochgeschobener Brille, Dagan mit abgebrochenem Horn, Siva mit Widderhörnern, Ril und Tala mit Fächern, Zenn mit Rückenkamm, Oru mit Sichelkamm, Pico mit Facettenaugen und Fühlern, Grum mit Stahlfinne, Iri mit drei Optiken, Eko mit Ringantenne), dazu Narben und Schmuck. **Behoben:** `eye` baute nur das linke Auge, Kopfschwänze stießen durch die Brust. Beim Reparieren pumpt die linke Hand am Seitenpult, der Blick geht mit. 26 Porträts aus denselben Modellen in Hangar und Ergebnisliste (`PilotFace`).
 - **Sitzung 13, 3N, Werksbilder als AVIF:** 7,1 auf 2,4 MB, `dist/index.html` 23,4 statt 34,8 MB.
 
 - **Sitzung 13, 3MA bis 3MZ, abgenommen (`80f21dc`), Fernstufe aus dem Nahmodell gemessen (neu `podFar.ts`):** Der Bildvergleich nah gegen fern zeigte bei zwölf Racern noch den Entwurf von vor dem Remake (Halo-9 mit Drahtringen, Vanta und Vesper mit gespreizten Klauen, Silex und Bastion mit vertauschten Farben, Manta als Kasten, Gabbro ohne Ruderblatt). Statt Festwerten je Bauart tastet `farHull` jetzt die Oberfläche des Nahmodells ab: Haut, freistehende Ringe, Finnen, Schienen, Cockpit und Fahrer mit Kopf und Farben. Ein neuer Entwurf bringt seine Fernstufe damit selbst mit. Weiter 3 Zeichenaufrufe, 1.102 bis 1.642 Dreiecke (Budget von 1.100 auf 1.800 angehoben).
@@ -141,11 +145,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Pflichtprüfung für 3J auswerten** (`/root/g13b.log` auf der CPU-Maschine), danach 3J abhaken.
-2. **Bildrate mit Beschriftung messen:** `/root/bin/reihe5.sh <SHA>` auf der GPU-Maschine, Vergleich mit `8dd9fb1` im selben Rennen (`reihe3.sh`).
-3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
-4. **3N Hangar und Vorschau**, danach 3J (Fahrer) und 3O (Abnahme).
-5. Behebt Agent 9E den Test `plants`, seinen Stand erneut mergen und die Pflichtprüfung wiederholen.
+1. **Pflichtprüfung für 3N auswerten** (`/root/g13c.log` auf der CPU-Maschine).
+2. **Merge von Teil 2**, sobald Agent 9E 2KR in seiner `STATE.md` als abgenommen einträgt (`plants` ist mit `c05d93b` behoben). Danach Pflichtprüfung und Rundenfahrt auf `boonta`.
+3. **3N abschließen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Bedienung mit dem Pad prüfen.
+4. **3O Abnahme:** Zehn-Gegner-Rennen auf `boonta` und `reef` auf WebGPU und WebGL2, Crash-Probe je Racer aus drei Richtungen.
+5. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
 
 #### Neue Anweisungen vom User
 
@@ -173,6 +177,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 13, 3N:** neu `podHangar.ts`, `showroom.ts` (Boden, Schattenflecken auf Bodenhöhe), `podFar.ts` (leere Teile entfallen), `pods-baseline.json` (nur „far tris“), Bericht, `docs/adr/0030`, `docs/regeln/pods.md`.
 - **Sitzung 13, 3J und 3N:** `pilotHeads.ts` (Merkmale je Fahrer, `sail`, `fan`, `scar`, zweites Auge), `pilotMotion.ts` und `podModel.ts` (`repairing`), neu `pilotFace.tsx` und `src/assets/pods/fahrer/` (26 AVIF), `screens.tsx` und `RaceView.tsx` (Porträts), `PodPreview.tsx` und `src/assets/lineup/` (AVIF), `lineup.ts` (`driverFrame`), `data.ts` (Hautton von Linnea), `podFar.ts` (Einlauflippe, Fühler), `podHulls.json` (`rattis`, `helix`), `pods-baseline.json`, `unitPods.ts` (zwei Tests, einer verschärft).
 - **Sitzung 13, Fernstufe:** neu `podFar.ts` (Abtasten, Haut, Ringe, Finnen, Fahrer). `podAssembly.ts` (`farStage`, `buildOpponentFarGeo` baut nur noch Licht und Kabel, `paintFarLikeNear` entfällt, die Mittelstufe gibt ihre Fernstufe weiter), `tools/ci/pods.ts` (Budget 1.800), `pods-baseline.json` (nur Spalte „far tris“), `unitPods.ts` (Farbvergleich ohne blankes Metall).
 - **Sitzung 12, 3S bis 3U:** neu `podMarks.ts`, `podMarkArt.ts`. `podCells.ts` (Gabbro, Quartett, fünf Bugformen, `standUp`, `TIGHT`), `podCells2.ts` (`paint`), `podCellShop.ts` (`busy`, `relief`, `guest`, `paint`), `podLayouts.ts` (Ruderblatt), `podModel.ts` (`letter`), `podKit.ts` (`breaking`), `podParts.ts`, `podDamage.ts` (Bezeichnungen), `data.ts` (Namen, zwei Farben, Texte), `screens.tsx` (Lackierungen), `podHulls.json` und `pods-baseline.json` (sieben Racer), 26 Werksbilder, `unitPods.ts` (zwei Tests), `unit.ts` (Namen in Testtiteln), `shaderlimits.ts` (Beschriftung).
@@ -226,7 +231,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. | 3J, 3N | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. | 3N | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 04:33 | 3N, 3M | Arbeitsstand | Hangar im gebauten Spiel (Cinder, Quartett, Vanta, Gabbro, Starling), alle 26 nah und fern, Audit aller 26, WebGPU | PASS | 0 Meldungen. Erste Fassung FAIL: Spiegel ohne Mehrfachabtastung, WebGPU verwarf das Bild |
+| 28.12. 04:24 | Bildrate | `fc4a7ac` | `reihe13.sh 8dd9fb1 fc4a7ac`, vier Läufe, gleicher Zielpunkt | PASS | 44,3 gegen 46,4 ms je Bild |
+| 28.12. 04:11 | 3J, 3N | `fc4a7ac` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2, dort mit `c05d93b` behoben |
 | 28.12. 04:05 | 3J | Arbeitsstand | Porträts aller 26 aus `driverFrame`, dreimal, Bild geprüft | PASS | erste Fassung FAIL: alle offenen Köpfe hatten nur ein Auge, Kopfschwänze stießen durch die Brust, beides behoben |
 | 28.12. 04:05 | 3J | Arbeitsstand | Pod-Audit aller 26 (`miss_p.sh`), `Fahrer` (4 Tests), `tsc`, `npm run build` | PASS | Gabbro zuvor FAIL (500.416 von 500.000), Kopfnetz dort gröber. Hüllen nur bei `rattis` und `helix` neu (Fühler, Antenne) |
 | 28.12. 03:49 | 3M Fernstufe | `80f21dc` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2, scheitert ebenso auf `de27c41` |
@@ -383,7 +391,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3J: eigene Köpfe je Fahrer, Porträts, Reparaturgeste. 3N: Werksbilder als AVIF
+- `THIS` 3N: Hallenboden mit Spiegelbild und Schatten, Bericht, ADR 0030, Bildrate
+- `fc4a7ac` 3J: eigene Köpfe je Fahrer, Porträts, Reparaturgeste. 3N: Werksbilder als AVIF
 - `80f21dc` 3M: Fernstufe aller Racer aus dem Nahmodell gemessen (Umriss, Farben, Fahrer)
 - THIS Quittung für 3S bis 3U.
 - `138b7cc` 3N: eigene Namen für fünf Lackierungen im Hangar.

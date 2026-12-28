@@ -11,6 +11,7 @@ import { radianceMap } from './hdrAssets';
 import { Headlights } from './lights';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { Particles } from './particles';
+import { showroomFloor } from './podHangar';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
@@ -79,7 +80,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   const fill = new T.DirectionalLight('#d3e6ff', outside ? 0.96 : 1.28); fill.position.set(-4, 6, 7);
   const rim = new T.DirectionalLight(outside ? '#ffb572' : '#87c3ff', outside ? 2.07 : 2.4); rim.position.set(-9, 2, -6);
   scene.add(key, fill, rim, new T.HemisphereLight('#dae7ff', outside ? '#f7a867' : '#ac9181', 0.32));
-  let environment: T.Texture | undefined;
+  let environment: T.Texture | undefined, floor: ReturnType<typeof showroomFloor> | undefined;
   const shade = contactShade(), plane = new T.PlaneGeometry(1, 1), shadows = new T.Group();
   const patches = Array.from({ length: 3 }, () => { const m = new T.Mesh(plane, shade); m.rotation.x = -Math.PI / 2; return m; });
   shadows.add(...patches); scene.add(shadows);
@@ -146,7 +147,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     const bank = outside ? -0.204 : -0.093, d = length * 1.79 + 6.4;
     if (testClock) testClock.axis = Math.cos(yaw) * Math.cos(bank);
     if (!closeUp) frame(yaw, bank, d);
-    shadows.rotation.y = yaw;
+    shadows.rotation.y = yaw; if (floor) floor.mesh.visible = !closeUp;
     pod.group.rotation.set(0, yaw, bank, 'YXZ');
     pod.group.position.y = Math.sin(t * 1.65) * 0.068;
     const sw = Math.sin(t * 1.2) * 0.092;
@@ -278,6 +279,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
         key.castShadow = false;
         if (!backend.isWebGPUBackend) gl = renderer.getContext() as WebGL2RenderingContext;
       }
+      if (!outside && !software) { floor = showroomFloor(); shadows.add(floor.mesh); }
       el.appendChild(canvas); resize();
       if (animated !== 'capture') { observer.observe(el); raf = requestAnimationFrame(loop); }
     },
@@ -327,6 +329,8 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
         patches[i].position.set(e.x - 0.44, y, z + 0.57);
       });
       patches[2].scale.set(4.35, 6.91, 1); patches[2].position.set(-0.33, y - 0.817, env.cockpit.z + 0.6);
+      // in the hangar the racer hovers over a real floor, and what the lamps cannot reach is dark right under it
+      if (floor) { const low = Math.min(y, env.engL.minY - 0.76, env.engR.minY - 0.76); floor.mesh.position.y = low; patches.forEach((m, i) => { m.position.y = low + 0.012 + i * 0.004; }); }
       dirty = true;
     },
     inspect(slot?: Inspection) {
@@ -360,7 +364,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       dirty = true;
     },
     dispose() {
-      clearFumes();
+      clearFumes(); floor?.dispose();
       lights.dispose();
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
       clearTimeout(pending);

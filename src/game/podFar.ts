@@ -175,7 +175,7 @@ function shape(m: Mesh, C: Cloud, ax: FarAxis, colors: THREE.Color[], c1: THREE.
       const hoop = round_.reduce((p, q) => p + q, 0) / NA > 0.8, has = Array.from({ length: l - f + 1 }, (_, k) => f + k).filter(z => hi[z] > 0); if (!has.length) continue;
       let reach = 0, core = Infinity, side = 0, shell = 0; for (const z of has) { reach = max(reach, hi[z]); core = min(core, lo[z]); side += (hi[z] - lo[z]) * dz; shell += 2 * ((a1[z] - a0[z]) * (hi[z] + lo[z]) / 2 + hi[z] - lo[z]) * dz; }
       if (ax.open && body && f > i1 - 2 && (l - i1 < 7 || (reach < front * 1.08 && core < front * 0.5))) continue; // (the rest of the lip, spinner and vanes: they belong to the intake)
-      if (!hoop && (list.length * GRAIN < side * 0.85 || (ax.open && f > i1 - 2 && list.length * GRAIN < shell * 0.6))) continue; // (wires and feelers have far less surface than the plate they would become)
+      if (!hoop && (list.length * GRAIN < side * 0.85 || list.length * GRAIN < shell * (ax.open && f > i1 - 2 ? 0.6 : 0.45))) continue; // (wires and feelers have far less surface than the plate they would become)
       if (!hoop) { // (a pair of feelers: a plate between them would be wrong, so only steps that are filled across their width count)
         const cells = new Float32Array(nz), seen = new Set<number>(); for (const i of list) { const q = at(iz[i], ia[i]); if (!seen.has(q)) { seen.add(q); cells[iz[i]]++; } }
         for (let k = has.length - 1; k >= 0; k--) if (cells[has[k]] < ((a1[has[k]] - a0[has[k]]) / TAU * NA + 1) * 0.55) has.splice(k, 1); if (has.length < 2) continue;
