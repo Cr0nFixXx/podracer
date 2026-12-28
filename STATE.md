@@ -176,6 +176,10 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### FILES
 
+- `src/game/canyon.ts` (neu), `terrain.ts`, `landRim.ts` (neu), `world.ts`: Plateau, Schnitt je Strecke und Seite, feines Wandnetz, naher Rand (2KR).
+- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/kits.ts`, `courses/tatooine.ts` (alle neu): 29 Bauteile und ihre Orte (2KR).
+- `src/game/surfaces.ts`, `Game.ts` (ein Aufruf), `storySites.ts`: Farben je Strecke, Wahrzeichen als Blickfang (2KR).
+- `src/game/flora/species.ts`, `plant.ts`: Himmelsstamm mit 22 Ästen, Stammfuß höchstens 1,55 m tief (2O).
 - `src/game/render/forestFloor.ts`, `forestRuins.ts`, `glowCaps.ts` (neu), `materials.ts` (`mossy`, `wooded`, `pan: forest`), `terrainMaterial.ts`, `groundOptions.ts`, `world.ts`: Waldweg, bemooster Kalk, Ruinen, Leuchtpilze auf den Randsteinen (2O).
 - `src/game/flora/` (`species.ts`, `climb.ts`, `index.ts`, `material.ts`): Himmelsstamm, Dachbaum, Hängeliane, Laubtöne je Standort, Rinde mit Längsfurchen, weniger Himmelsspiegelung im Laub. Rinde und Laublicht gelten für alle Welten (2O).
 - `src/game/landmarks.ts`, `props.ts`, `ambience.ts`: Wendelrampe statt Stufenpyramide, Schirmpilze in Rindenfarbe (2O).
@@ -422,7 +426,13 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T00:50Z | 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T04:58Z | 2KR, 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T04:40Z | 2KR, 2O | `abaa1934b39310a067dc66416d1f474d6240c603` | gates.sh auf der CPU-Sandbox | FAIL | `plants: nothing grows`: Der Test kannte die Hängeliane an Bäumen nicht (`hang`, aus 2O). Test ergänzt, übrige vier Prüfungen Exit 0. |
+| 2026-12-28T04:33Z | 2KR | Arbeitsbaum | Bildzeit Boonta-Kessel, fünf Stellen, gegen `3057374` (Radeon Pro VII, 1280 x 720) | PASS | 9 bis 22 % mehr in Runde 1, Runde 2 mit Fremdlast nicht gewertet. |
+| 2026-12-28T04:38Z | 2KR | Arbeitsbaum | Bildproben der drei Strecken: 47 Stellen am Tag, Einführungsflug, Nacht (Arena), Abend (Dünenpass), Sandsturm (Boonta-Kessel, Dünenpass) | PASS | 0 Fehler. [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md) |
+| 2026-12-28T04:17Z | 2KR | `ba3a55dea87a341fd510e51154f150bbcbb26fd9` | gates.sh auf der CPU-Sandbox | FAIL | `story places`: leere Strecken von 412 bis 1.290 m, Wahrzeichen waren dem Test unbekannt. Behoben in `abaa193`. |
+| 2026-12-28T04:06Z | 2KR | `c05d93bbe42c8b409341252c1437f1d45acba94a` | gates.sh auf der CPU-Sandbox | FAIL | `forks`: Schuttfuß hob das Gelände über die Piste. Behoben in `ba3a55d`. `plants` grün. |
+| 2026-12-28T00:50Z | 2O | `15b5e225b5100d77c93854403f6f88c3732e3d4e` | gates.sh auf der CPU-Sandbox | FAIL | `plants`: Himmelsstamm 42.412 Dreiecke, danach Stammfuß 3,52 m tief. Behoben in `c05d93b`. |
 | 2026-12-28T00:46Z | 2O | Arbeitsbaum | Bildproben jungle und canopy: Tag, Morgennebel, Nacht (WebGPU, Radeon Pro VII) | PASS | 18 Bilder, 0 Meldungen. [Bericht](docs/verlauf/2026-12-28-baroonda.md) |
 | 2026-12-28T00:44Z | 2O | Arbeitsbaum | Modultests „Baroonda“, shaderlimits `jungle` | PASS | 7 Tests, höchstens 14 von 16 Texturen. |
 | 2026-12-27T23:39Z | 2NB | `e305e11df90c5d5bad188fe2e3e8e21242d16714` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 502 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -660,6 +670,8 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## PROBLEMS/LIMITS
 
+- **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
+- **Zwei Sandboxes, ein Befehl im Hintergrund:** `cd … && tar xzf - && … &` bekommt keine Daten, die Übertragung bricht still ab. Erst entpacken, dann starten, danach `git hash-object` vergleichen. `pkill -f <Skript>` über ssh beendet auch die eigene Sitzung.
 - **Render-Sandboxes zeitweise weg (26.12.2026, 14:32 bis 14:50 UTC):** Ports offen, Verbindung sofort geschlossen, beide waren neu gestartet worden. Dann Prüfungen lokal mit `tools/harness/gates.sh` (10 min).
 - **`.git` klein halten:** Ein voller Klon hat 116 MB, nach dem letzten Neustart fehlte der Ordner. Flach klonen (`--depth 12 --single-branch`).
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
@@ -680,7 +692,12 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## COMMITS
 
-- **`THIS`:** 2O: Weltsatz Baroonda.
+- **`THIS`:** 2KR: Bericht, Regeln, Übergabe, Stand.
+- **`abaa1934b39310a067dc66416d1f474d6240c603`:** 2KR: Sturmstollen, Wahrzeichen aus der Streckenführung, Landeplatz am Abgrund, Wände je 300 m zusammengefasst, Test `canyons`.
+- **`ba3a55dea87a341fd510e51154f150bbcbb26fd9`:** 2KR: Gesteinsfarben je Strecke, Wrackriegel, Schattenmarkt, Klammräder, Nebelharfe.
+- **`c05d93bbe42c8b409341252c1437f1d45acba94a`:** 2KR: Schluchtlandschaft, Pflanzentest behoben.
+- **`1ad39c180f33fc7630b238e015d488feeda1c955`:** 2KR: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`15b5e225b5100d77c93854403f6f88c3732e3d4e`:** 2O: Weltsatz Baroonda.
 - **`3057374`:** 2O: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`59abb82`:** 2NB: Quittung. Sitzung 36.
 - **`e305e11df90c5d5bad188fe2e3e8e21242d16714`:** 2NB: Aschedecke, Aschewellen, Herd, Kältestrang, Bandwerk, Obsidianbogen, Krater mit Lavasee.

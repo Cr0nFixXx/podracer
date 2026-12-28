@@ -7191,7 +7191,7 @@ test('plants: nothing grows on Tatooine, Mustafar and the moon', () => {
   for (const id of bare) { ok(!hasPlants(id), `${id} has plants`); ok(!(id in SPREAD), `${id} has shrubs beside the road`); ok(!THEMES[id].decor.some(d => ['trees', 'pines', 'ferns'].includes(d)), `${id}: decor ${THEMES[id].decor.join(', ')}`); }
   const dry = TRACKS.filter(t => ['Tatooine', 'Mustafar'].includes(t.planet)); eq(dry.map(t => t.id).sort(), ['ashfall', 'boonta', 'dunepass', 'magma', 'mosespa'], 'tracks of the two planets:'); for (const t of dry) ok(bare.includes(t.theme), `${t.id} lies on a world with plants (${t.theme})`);
   // … and every kind that is left is used by a world
-  const used = new Set(Object.values(FLORA).flatMap(f => [...f.trees, ...f.bushes, ...f.low]).concat(Object.values(SPREAD).flat().map(q => q.id), CLIMBERS)); for (const id of KIND_IDS) ok(used.has(id), `„${id}“ grows nowhere`);
+  const used = new Set(Object.values(FLORA).flatMap(f => [...f.trees, ...f.bushes, ...f.low]).concat(Object.values(SPREAD).flat().flatMap(q => q.hang ? [q.id, 'haengeliane'] : [q.id]) /* (`hang`: strands on the boughs of that tree) */, CLIMBERS)); for (const id of KIND_IDS) ok(used.has(id), `„${id}“ grows nowhere`);
 });
 
 test('plants: every kind of every world grows, keeps its size and gets simpler with the distance', () => {
