@@ -367,7 +367,8 @@ export function podTests({ test, ok, eq }: Bench) {
     const block = alloy.slice(g, e), rest = alloy.slice(0, g);
     ok(!/wearU|uDust|uSoot|uDustCol|dustK|sootK/.test(rest), 'no dust or soot term before the block');
     ok(/const wipe = oneMinus\(eW\.mul\(0\.8\)\);/.test(block), 'a worn edge wipes the film');
-    ok(/const dustK = clamp\(wearU\.uDust\.mul\(oneMinus\(f\.a\)\.mul\(0\.45\)\.add\(0\.4\)\.add\(fCav\.mul\(0\.35\)\)\), 0\.0, 0\.92\)\.mul\(wipe\);/.test(block), 'dust: uDust, oxidation cloud and forge cavity, clamped, wiped');
+    ok(/const dustU = perPod \? bellyDustNode\(wearU\.uDust\) : wearU\.uDust;/.test(block), 'dust: the hero\'s own set reads the belly term, the shared set reads wearU.uDust as before (3B-4b-2)');
+    ok(/const dustK = clamp\(dustU\.mul\(oneMinus\(f\.a\)\.mul\(0\.45\)\.add\(0\.4\)\.add\(fCav\.mul\(0\.35\)\)\), 0\.0, 0\.92\)\.mul\(wipe\);/.test(block), 'dust: dustU, oxidation cloud and forge cavity, clamped, wiped');
     ok(/const sootK = clamp\(wearU\.uSoot\.mul\(fCav\.mul\(0\.85\)\.add\(0\.3\)\), 0\.0, 0\.9\)\.mul\(wipe\);/.test(block), 'soot: uSoot, thickest in the cavity, clamped, wiped');
     ok(/const dusty = mix\(col, wearU\.uDustCol\.mul\(dot\(col, vec3\(0\.3, 0\.55, 0\.15\)\)\.mul\(0\.5\)\.add\(0\.62\)\), dustK\.mul\(0\.72\)\);/.test(block) && /mat\.colorNode = mix\(dusty, vec3\(0\.017, 0\.015, 0\.014\), sootK\.mul\(0\.9\)\);/.test(block), 'colour: the dust of the hull, then the soot of the hull');
     ok(/mat\.roughnessNode = min\(\(mat\.roughnessNode as N\)\.add\(dustK\.mul\(0\.34\)\)\.add\(sootK\.mul\(0\.26\)\), float\(0\.97\)\);/.test(block), 'dust and soot dull the surface (the old value stays below 0.97, so 0 changes nothing)');
@@ -576,7 +577,41 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(/const belly = oneMinus\(smoothstep\(BELLY\.lo, BELLY\.hi, dot\(normalize\(normalViewGeometry\), upView\)\)\);/.test(mat), 'the face comes from the geometry normal (not normalView or normalWorld: those must not feed the normal or the roughness)');
     ok(/const dustHere = clamp\(u\.uDust\.add\(u\.uDust\.mul\(oneMinus\(u\.uDust\)\)\.mul\(BELLY\.gain\)\.mul\(belly\.mul\(2\)\.sub\(1\)\)\), 0\.0, 1\.0\);/.test(mat), "the dust of the face: the pod's dust plus the belly term, which is 0 at 0 and 1");
     eq((mat.match(/\bu\.uDust\b(?!Col)/g) ?? []).length, 3, 'u.uDust is read only inside that one term (three times in it):');
-    ok(!/belly|BELLY/.test(mat.slice(mat.indexOf('sharedOpponentHullMaterial'))), 'the rivals and the shared alloys do not read it yet (3B-4b-2 / 3B-4b-3)');
+    ok(!/belly|BELLY/.test(mat.slice(mat.indexOf('sharedOpponentHullMaterial'), mat.indexOf('export const ALLOY_KEYS'))), 'the rivals (near, mid, far, exhaust, binder) do not read it yet (3B-4b-3); the hero\'s own alloys do (3B-4b-2, own test)');
+  });
+
+  test('pods: 3B-4b-2 the hero\'s own six alloys settle dust belly first: one helper with the numbers and the term of the hull, one call behind perPod, the shared set of the rivals unchanged', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    // the helper stands before the rivals, so the guard of 3B-4b (rivals read no belly) cannot see it
+    const h0 = mat.indexOf('function bellyDustNode('), h1 = mat.indexOf('\n}\n', h0);
+    ok(h0 > 0 && h1 > h0 && h1 < mat.indexOf('export function hullMaterial'), 'the helper is found and stands before the hull and the rivals');
+    const helper = mat.slice(h0, h1);
+    ok(/const upView = TSL\.cameraViewMatrix\.mul\(vec4\(0, 1, 0, 0\)\)\.xyz;/.test(helper), 'the world up in view space comes from the camera matrix');
+    ok(/const belly = oneMinus\(smoothstep\(BELLY\.lo, BELLY\.hi, dot\(normalize\(normalViewGeometry\), upView\)\)\);/.test(helper), 'the face comes from the geometry normal');
+    ok(/return clamp\(uDust\.add\(uDust\.mul\(oneMinus\(uDust\)\)\.mul\(BELLY\.gain\)\.mul\(belly\.mul\(2\)\.sub\(1\)\)\), 0\.0, 1\.0\);/.test(helper), 'the dust of the face: the dust plus the belly term (0 at 0 and 1)');
+    ok(!/\bnormalView\b|\bnormalWorld\b|texture\(|attribute\(/.test(helper), 'no normalView or normalWorld, no texture, no vertex buffer in the helper');
+    // drift guard: the same lines as the hull writes inline (hull: u.uDust, helper: uDust)
+    const hull = mat.slice(mat.indexOf('export function hullMaterial'), mat.indexOf('export function sharedOpponentHullMaterial'));
+    const line = (t: string, re: RegExp) => (t.match(re) ?? [''])[0];
+    eq(line(helper, /const upView = [^;]*;/), line(hull, /const upView = [^;]*;/), 'the world-up line is the hull\'s, word for word:');
+    eq(line(helper, /const belly = [^;]*;/), line(hull, /const belly = [^;]*;/), 'the belly line is the hull\'s, word for word:');
+    eq(line(helper, /return clamp\([^;]*;/).replace(/^return /, '').replace(/uDust/g, 'U'), line(hull, /const dustHere = clamp\([^;]*;/).replace(/^const dustHere = /, '').replace(/u\.uDust/g, 'U'), 'the term is the hull\'s, with the uniform renamed:');
+    // the call: once, in the wear block of the alloy, behind perPod; the shared set reads wearU.uDust as before
+    eq((mat.match(/bellyDustNode\(/g) ?? []).length, 2, 'declared once, called once:');
+    const a = mat.indexOf('const alloy = ('), c = mat.indexOf('if (perPod) {', a);
+    ok(a > 0 && c > a, 'the alloy is found');
+    const alloy = mat.slice(a, c), g = alloy.indexOf('const wipe = oneMinus(eW.mul(0.8));');
+    ok(g > 0, 'the wear block is found');
+    ok(!/bellyDustNode|BELLY|belly/.test(alloy.slice(0, g)), 'nothing of it before the wear block');
+    ok(/const dustU = perPod \? bellyDustNode\(wearU\.uDust\) : wearU\.uDust;/.test(alloy.slice(g)), 'the belly is taken only when the set is the hero\'s (decided while building)');
+    eq((alloy.match(/wearU\.uDust\b(?!Col)/g) ?? []).length, 2, 'wearU.uDust is read only on that line (once per side of the branch):');
+    ok(!/dustU/.test(alloy.slice(0, g)) && (alloy.match(/\bdustU\b/g) ?? []).length === 2, 'dustU is declared once and read once (the dust term)');
+    ok(!/\bnormalView\b|\bnormalWorld\b/.test(alloy), 'the alloy reads neither normalView nor normalWorld');
+    // the rivals and everything between the hull and the alloys read no belly
+    ok(!/belly|BELLY/.test(mat.slice(mat.indexOf('export function sharedOpponentHullMaterial'), mat.indexOf('export const ALLOY_KEYS'))), 'the rivals read no belly');
+    // the vertex buffers and textures of an alloy do not change
+    ok(!/texture\(|attribute\(/.test(alloy.slice(g, alloy.indexOf('return mat;', g))), 'no new texture, no new vertex buffer in the block');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {

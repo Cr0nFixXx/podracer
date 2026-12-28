@@ -54,6 +54,18 @@ export const podSharedTime = uniform(0);
  */
 export const podFleetWear = { uDust: uniform(0), uSoot: uniform(0), uDustCol: uniform(new THREE.Color('#8a7d68')) };
 
+/**
+ * 3B-4b-2: the dust of THIS fragment when the pod carries `uDust`, belly first. The same term as `hullMaterial` writes inline (3B-4b-1; the numbers are `BELLY` of
+ * podDust.ts, whose `bellyDust` is the CPU twin): the world up in view space from the camera matrix, the face from the geometry normal (never `normalView` or
+ * `normalWorld`: those must not feed the normal or the roughness), no vertex buffer, no varying. Exactly `uDust` at 0 and at 1.
+ * Only the hero's own alloys call it (`perPod`); the shared set of the rivals keeps `podFleetWear.uDust` unchanged.
+ */
+function bellyDustNode(uDust: N): N {
+  const upView = TSL.cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
+  const belly = oneMinus(smoothstep(BELLY.lo, BELLY.hi, dot(normalize(normalViewGeometry), upView)));
+  return clamp(uDust.add(uDust.mul(oneMinus(uDust)).mul(BELLY.gain).mul(belly.mul(2).sub(1))), 0.0, 1.0);
+}
+
 /** Pre-scaled derivative TBN for pod hulls (128× scale prevents float32 underflow; guards caps & silhouette edges). */
 function safeHullNormal(sample: N, tuv: N, scale: number) {
   const tsN = sample.xyz.mul(2).sub(1);
@@ -644,7 +656,10 @@ export function sharedPodMaterials(texSize: number, perPod = false): MaterialSet
     // At 0 every factor is exactly 0 or 1, so a pod as delivered looks as before.
     {
       const wipe = oneMinus(eW.mul(0.8));
-      const dustK = clamp(wearU.uDust.mul(oneMinus(f.a).mul(0.45).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(wipe);
+      // 3B-4b-2 – belly first, only on the hero's own set: the branch is taken while building in JavaScript, so the shared set of the rivals keeps its graph and its
+      // source (`wearU.uDust` as it was). The hero's dust at this fragment is `bellyDustNode(uDust)`, exactly `uDust` at 0 and 1.
+      const dustU = perPod ? bellyDustNode(wearU.uDust) : wearU.uDust;
+      const dustK = clamp(dustU.mul(oneMinus(f.a).mul(0.45).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(wipe);
       const sootK = clamp(wearU.uSoot.mul(fCav.mul(0.85).add(0.3)), 0.0, 0.9).mul(wipe);
       const dusty = mix(col, wearU.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
       mat.colorNode = mix(dusty, vec3(0.017, 0.015, 0.014), sootK.mul(0.9));
