@@ -9,6 +9,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
+**Letzter Prüfstand:** `138b7cc` (3S bis 3U, 28.12.): alles grün außer `plants`, einem Test von Teil 2, der auch auf dessen `de27c41` scheitert.
+
 **Last Successful Commit:** `8dd9fb1` (3Q und 3R, Pflichtprüfung am 28.12. bestanden: 556 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
@@ -34,7 +36,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
    - [x] *3R: Cockpit-Rümpfe aus geschmiedeten Paneelen*
    - [x] *3S: Eigene Namen, Farben und Bugformen für Racer 1 bis 9*
-   - [ ] *3T: Beschriftung aller Racer, Klappen weiter offen*
+   - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
+   - [x] *3U: Merge mit Teil 2 (`de27c41`)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -47,32 +50,32 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [ ] *3J: Fahrer*
    - [x] *3K: Animationen*
    - [x] *3L: Tuning- und Style-Teile*
-   - [ ] *3MZ: Cinder CX-32* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MA: Aurora XR-7* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MB: Gabbro TB-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MC: Sextant S-6* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MD: Quartett V-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3ME: Stiletto N-2* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MF: Cicada C-5* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MG: Boreas B-8* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MH: Ironclad M-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MI: Starling F-2* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MJ: Widder W-3* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MK: Tarn Cyclone* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3ML: Lyss Halo-9* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MM: Dorn Manta* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MN: Quill Voltspire* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MO: Kestrel VX-9* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MP: Vanta Rift* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MQ: CODEX-01* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MR: Vesper K-6* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MS: Bastion R-4* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MT: GPT-01* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MU: Silex V3* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MV: Nautil IX* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MW: VORTEX-09* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MX: Khepra S6* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
-   - [ ] *3MY: Helix Q-7* (Zelle neu, Cockpit mit Paneelen, eigene Abnahme offen)
+   - [ ] *3MZ: Cinder CX-32* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MA: Aurora XR-7* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MB: Gabbro TB-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MC: Sextant S-6* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MD: Quartett V-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3ME: Stiletto N-2* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MF: Cicada C-5* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MG: Boreas B-8* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MH: Ironclad M-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MI: Starling F-2* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MJ: Widder W-3* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MK: Tarn Cyclone* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3ML: Lyss Halo-9* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MM: Dorn Manta* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MN: Quill Voltspire* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MO: Kestrel VX-9* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MP: Vanta Rift* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MQ: CODEX-01* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MR: Vesper K-6* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MS: Bastion R-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MT: GPT-01* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MU: Silex V3* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MV: Nautil IX* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MW: VORTEX-09* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MX: Khepra S6* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [ ] *3MY: Helix Q-7* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
    - [ ] *3N: Hangar und Vorschau*
    - [ ] *3O: Abnahme Teil 3*
 
@@ -80,9 +83,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3T
+**Step:** 3S, 3T, 3U
 
-**Status:** `IN_PROGRESS`
+**Status:** `VERIFIED` (eigener Teil), offen ist nur der Test `plants` von Teil 2
+
+- **Sitzung 12, Rennserie:** alle 26 Racer auf `boonta`, 300 km/h, volle Luftbremse, Verfolger und nah: 52 Bilder, keine Meldung. Schadensbild aller 26 bei 25 % Zustand. Die Klappen (3C) sind umgesetzt, das Urteil des Auftraggebers steht aus.
+- **Sitzung 12, 3U, Merge von Teil 2 (`de27c41`):** ein Konflikt in `shaderlimits.ts`. Nachricht an Agent 9E liegt in seiner `STATE.md` (`801eafa`).
+- **Sitzung 12, 3N begonnen:** fünf Lackierungen im Hangar umbenannt (`screens.tsx`), 26 neue Werksbilder, Hangar mit Gabbro, Quartett und Widder im Bild geprüft.
 
 - **Sitzung 12, 3T, Beschriftung:** neu `podMarks.ts` (sucht freie Plätze auf der Haut, folgt erhabenen Feldern) und `podMarkArt.ts` (ein Blatt je Racer: eigenes Emblem, Name, Warnhinweise, Typenschild). Ein Mesh je Bank, nur am Spielermodell ab Geometriestufe 2. `Bau.busy` und `Bau.relief` in `podCellShop.ts` führen Buch, was von der Haut absteht. Bei Racern mit einzeln federnden Triebwerken ein Mesh je Triebwerk.
 - **Sitzung 12, 3T, Klappen:** Öffnung rund 40 % weiter, höchstens 75 Grad und 2,4 m von der Haut (`standUp` in `podCells.ts`). `TIGHT` nennt die Klappen, die vorher anstoßen, gemessen über alle 26.
@@ -129,11 +136,16 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **3MA bis 3MZ einzeln abnehmen:** je Racer Rennbild auf `boonta` (`/root/bin/rennen.sh <name> <port> <id>` auf der GPU-Maschine), Schadensstufen, Fernstufe. Bastion und Kestrel sind im Rennen gesehen, Bastion zuerst abhaken.
-2. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur die Außenmaße (`OWN_EXTENTS`) werden noch gebraucht, daran hängt die Kollisionsform.
-3. Teil 2 mergen (fünf Commits seit `49254e7`), danach **3N Hangar und Vorschau**.
+1. **Fernstufe aller 26 im Bild prüfen**, zuerst Gabbro und Quartett (neue Farben und Umrisse), danach 3MA bis 3MZ abhaken.
+2. **Bildrate mit Beschriftung messen:** `/root/bin/reihe5.sh <SHA>` auf der GPU-Maschine, Vergleich mit `8dd9fb1` im selben Rennen (`reihe3.sh`).
+3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
+4. **3N Hangar und Vorschau**, danach 3J (Fahrer) und 3O (Abnahme).
+5. Behebt Agent 9E den Test `plants`, seinen Stand erneut mergen und die Pflichtprüfung wiederholen.
 
 #### Neue Anweisungen vom User
+
+*(Umgesetzt in 3Q bis 3T, Stand 28.12.2026, das Urteil des Auftraggebers steht aus.)*
+
 Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu.
 Übernehme dabei das grobe Grunddesign, aber designe sie im Stiel wie du sonst außerhalb dieses projektes auch arbeiten würdest bzw auch gearbeitet hast, siehe dein "FL-01 Firnläufer". Smoother, detailierter durchdachter. Also kein Remaster, sonder quasi ein Remake.
 gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods so wie oben beschrieben. Falls nötig wiederhole auch bereits erledigte Punkte/Schritte.
@@ -155,6 +167,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 ### LAST CHANGES
 
 #### FILES
+
+- **Sitzung 12, 3S bis 3U:** neu `podMarks.ts`, `podMarkArt.ts`. `podCells.ts` (Gabbro, Quartett, fünf Bugformen, `standUp`, `TIGHT`), `podCells2.ts` (`paint`), `podCellShop.ts` (`busy`, `relief`, `guest`, `paint`), `podLayouts.ts` (Ruderblatt), `podModel.ts` (`letter`), `podKit.ts` (`breaking`), `podParts.ts`, `podDamage.ts` (Bezeichnungen), `data.ts` (Namen, zwei Farben, Texte), `screens.tsx` (Lackierungen), `podHulls.json` und `pods-baseline.json` (sieben Racer), 26 Werksbilder, `unitPods.ts` (zwei Tests), `unit.ts` (Namen in Testtiteln), `shaderlimits.ts` (Beschriftung).
 
 - **Sitzung 11, 3R:** `podCockpits.ts` (`station`, `panelled`, `turnedPanels`, `rivets`, `thrift`, Hubspulen), `podKit.ts` (nur `export`), `podHulls.json` und `pods-baseline.json` (alle 26 neu gemessen), `unitPods.ts` (Ladezeit ohne Wartezeit, zweiter Versuch bei Ausreißern, Grenze 900 ms unverändert).
 - **Sitzung 11, 3Q:** neu `podCellShop.ts`, `podCells2.ts`. `forge/cell.ts` (`x`, `edges`, `mirrored`, Waben mit Boden und Rahmen), `podCells.ts` (Leitung VORTEX-09, Khepra), `podFlaps.ts` (Scharnier flacher Klappen), `podLayouts.ts` (Kufen, Finnen, Lichter außerhalb der Schwenkbereiche), `podHulls.json` und `pods-baseline.json`, 17 Werksbilder, `unit.ts` und `unitPods.ts` (fünf Tests an die neue Bauform angepasst, einer ersetzt), `docs/regeln/pods.md`.
@@ -190,6 +204,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3S, 3T, 3U: `138b7cc`, Pflichtprüfungen bis auf den Test von Teil 2, alle 26 im Rennen und beschädigt im Bild.
+
 - 3MF, 3MG: `333c503`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3ME: `e4322b4`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3MD: `fcd0d44`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
@@ -203,6 +219,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. 03:07 | 3S bis 3U | `138b7cc` | `bash /root/gates_stand.sh stand` | 4 von 5 | nur `plants: every kind …` rot (`jungle/himmelsstamm/0: 42412 triangles`), gehört Teil 2, scheitert ebenso auf `de27c41` |
+| 28.12. 03:07 | 3T | `b99686a` | `serie.sh`, alle 26 im Rennen auf `boonta`, WebGPU | PASS | 52 Bilder, 0 Meldungen |
+| 28.12. 02:50 | 3N | `5225d1d` | `hangarbild.mjs`, gebautes Spiel | PASS | keine alten Namen, 0 Meldungen |
+| 28.12. 02:32 | 3T | `b99686a` | Schadensbild aller 26 bei 25 %, sechs Racer auf WebGL2 | PASS | Schrift verbeult mit |
 | 28.12. 00:51 | 3Q, 3R | `8dd9fb1` | Rennen `boonta`, Bastion und Kestrel, 250 bis 370 km/h, Luftbremse, kühl und heiß, WebGPU | PASS | keine Meldung, offene Klappen der Bastion aus der Verfolgerkamera erkennbar |
 | 28.12. 00:48 | 3Q, 3R | `8dd9fb1` | `bash /root/gates_stand.sh stand` | PASS | alle fünf, 556 Modultests, alle Strecken, 354 s |
 | 28.12. 00:41 | 3R | Arbeitsstand | Modultests, `tsc`, Audit aller 26, Bild von 28 Cockpit-Ansichten auf WebGPU, vier auf WebGL2 | PASS | 555 von 556, der letzte (Ladezeit) nach robusterer Messung grün |
@@ -350,7 +370,14 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS Quittung für 3Q und 3R (`8dd9fb1`).
+- THIS Quittung für 3S bis 3U.
+- `138b7cc` 3N: eigene Namen für fünf Lackierungen im Hangar.
+- `5225d1d` 3S, 3T: Bericht, Regeln, 26 neue Werksbilder.
+- `82a7978` 3T: Aufschriften nur auf festem Blech.
+- `b99686a` 3U: Merge von Teil 2 (`de27c41`).
+- `3e524e2` 3T: Beschriftung, Klappen öffnen weiter.
+- `7cb80ff` 3S: eigene Namen, Farben und Bugformen.
+- `36c3d0d` Quittung für 3Q und 3R (`8dd9fb1`).
 - `8dd9fb1` 3R: Cockpit-Rümpfe aus Paneelen, robuste Ladezeitmessung.
 - `eea829a` 3Q: Hüllen und Vergleichswerte von sieben Racern richtig übernommen.
 - `f256ae6` 3Q: elf Triebwerkszellen (Cyclone bis Helix), alle 26 Racer neu gebaut, Waben sichtbar. Pflichtprüfung nicht bestanden.
