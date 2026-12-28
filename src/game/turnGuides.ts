@@ -24,7 +24,7 @@ export function galleryGuides(theme: string, path: Path) {
     let board;
     if (ahead?.roof && Math.abs(ahead.curv) > 1/300) {
       const side = ahead.curv < 0 ? 1 : -1;
-      const lat = side * (ahead.hw + 1.59);
+      const lat = side * (ahead.hw + 1.59 + Math.max(0, ahead.hw - 13) * 0.08);
       // Tangential, turned slightly towards the approach. Even the leading
       // corner remains on the rock shelf under the full road bank.
       const yaw = Math.atan2(-side * ahead.rx - 0.225 * ahead.tx, -side * ahead.rz - 0.225 * ahead.tz);

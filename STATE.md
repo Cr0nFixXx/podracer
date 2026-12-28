@@ -108,7 +108,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KV
 
-**Status:** `PENDING_CHECKS`
+**Status:** `BLOCKED` (gebaut und lokal teilweise geprüft, Pflichtlauf und Bildproben brauchen die Render-Sandboxes)
 
 Sitzung 38 (Agent 9D) hat den Nachtrag 26122807 umgesetzt, die Pflichtprüfung läuft. **2KS:** jede offene Kante von Wand und Rand bekommt einen Felsfuß (`landSeal.ts`), Tafelberge stehen ganz auf dem Land. **2KT:** neue Nebenstrecken, je 17 m halbe Breite: Boonta-Kessel und Arena mit vier Wegen an einer Gabelung, Dünenpass mit drei, dazu die Stollen von Arena und Dünenpass. Gesucht und geflogen mit `tools/ci/gabeln.ts`. **2KU:** Brücken je Strecke in eigener Bauart (`desertBridges.ts`). **2KV:** Nahstufe für Boden und Steilwände, Blechstöße und Nieten, Ausstattung an Wracks und Häusern (`desertDetail.ts`).
 
@@ -116,7 +116,7 @@ Sitzung 38 (Agent 9D) hat den Nachtrag 26122807 umgesetzt, die Pflichtprüfung l
 
 ### NEXT STEP
 
-**2KS prüfen, dann 2KT bis 2KV** (Nachtrag 26122807). Danach Go des Auftraggebers zu Tatooine abwarten ([Bericht](docs/verlauf/2026-12-28-tatooine-remake.md)), dann die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen), dann 2OA.
+**Zugang zu den Render-Sandboxes klären** (Anmeldung mit `9D` und `CLAUDE_9D` abgelehnt). Dann auf der CPU-Sandbox `gates.sh` für den letzten Commit dieses Branches, auf der GPU-Sandbox Bildproben: je Strecke Gabelung, Brücke von der Seite, Abkürzung, Wandende. Danach 2KS bis 2KV abhaken und das Go des Auftraggebers zu Tatooine abwarten, dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -192,6 +192,9 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 #### FILES
 
+- `src/game/landSeal.ts`, `desertBridges.ts`, `desertDetail.ts`, `shortcutLining.ts` (neu), `canyon.ts`, `landRim.ts`, `world.ts`, `terrainMaterial.ts`, `buildings/skin.ts`, `courses/tatooine.ts`, `turnGuides.ts`: Nachtrag 26122807 (2KS bis 2KV).
+- `src/game/data.ts`: neue Nebenstrecken der drei Wüstenstrecken, `trackBuilder.ts`: Meldung nennt Stelle und Merkmal (2KT).
+- `tools/ci/schweben.ts`, `gabeln.ts` (neu), `unit.ts`: Messung, Suche, fünf neue Tests.
 - `tools/build.mjs` (neu), `package.json`: `npm run build` läuft wieder mit 2 GB (2KR).
 - `src/game/data.ts`: Arena und Dünenpass schmaler, Freigabe des Auftraggebers vom 28.12.2026. Vergleichswerte der Breite in PLAN.PART2 gelten für diese beiden nicht mehr (2KR).
 - `src/game/canyon.ts` (neu), `terrain.ts`, `landRim.ts` (neu), `world.ts`: Plateau, Schnitt je Strecke und Seite, feines Wandnetz, naher Rand (2KR).
@@ -445,6 +448,9 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T07:57Z | 2KS-2KV | `34d0b8b971e1e5c495e8e761638f2a3072d1a03a` und `turnGuides.ts` | lokal: `ONLY=` für alts, forks, bridges, canyons, desert, story places, intro, open sections, terrain, walls, shortcut | PASS | Rund 70 Modultests, zwei Geländetests nach Korrektur im zweiten Lauf. |
+| 2026-12-28T07:57Z | 2KS-2KV | `34d0b8b971e1e5c495e8e761638f2a3072d1a03a` | lokal: `sim.mjs`, `shaderlimits.mjs` (desert, mesa), `npm run build` | PASS | Keine Havarie, 14 und 15 von 16 Texturen, eine Datei mit 34,9 MB. |
+| 2026-12-28T07:57Z | 2KS-2KV | `42b1cee` | lokal: `npm run check` | BLOCKED | Nach rund zehn Minuten wegen Speichermangel beendet (Exit 137), kein Ergebnis. Auf der CPU-Sandbox wiederholen. |
 | 2026-12-28T05:12Z | 2KR, 2O | `0c55ae7264c2cc4878672249d8cd10fa744f0830` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 505 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T05:10Z | 2KR, 2O | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 505 Modultests, Pod-Audit, alle Strecken, Relay, 290 s. |
 | 2026-12-28T04:58Z | 2KR, 2O | `99563660837f421da5accc898c43db2e641fad12` | gates.sh, dazu die vollständige Fehlerliste | FAIL | Fünf Tests: `overheads`, `jump`, `alts` (schmalere Piste), Dünen des Dünenpasses, Ausgucke. Boonta-Kessel wieder in alter Breite, Stollen der Arena mit 22 statt 17, Schwelle der Dünen 34 m, Masten 28 m hinter dem Rand. |

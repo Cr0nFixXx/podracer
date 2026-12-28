@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 28.12. | [Wüstenstrecken: Nachtrag 26122807](2026-12-28-wueste-nachtrag.md) | Offene Netzkanten gemessen, Wege von Gegnern geflogen, rund 70 Modultests. Bildproben und Pflichtlauf offen |
 | 28.12. | [Tatooine neu: Schluchtlandschaft](2026-12-28-tatooine-remake.md) | Vorher und nachher an zwölf Stellen, Bildzeit, Modultest `canyons`. Go des Auftraggebers offen |
 | 28.12. | [Baroonda, Weltsatz](2026-12-28-baroonda.md) | Bildproben Tag, Morgen, Nacht, zwei Modultests, Texturprüfung |
 | 27.12. | [Aschefall-Sprint: Orte der Strecke](2026-12-27-aschefall-sprint.md) | Aschedecke, Wellen, Herd, Kältestrang, Bandwerk, Krater, vier Modultests |

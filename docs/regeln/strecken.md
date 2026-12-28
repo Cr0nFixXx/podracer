@@ -18,7 +18,7 @@ Die [Streckendaten](../../src/game/data.ts) sind der Entwurf, das Ergebnis von [
 
 ## Nebenstrecken
 
-Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch ein Höhlenabzweig. Die 17 aktuellen Strecken definieren zusammen 40 Nebenstrecken. Ziel sind zwei oder drei je Strecke aus wenigstens zwei Bauarten. Nicht jede mögliche Verbindung ist eine gute Rennlinie.
+Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch ein Höhlenabzweig. Ziel sind zwei oder drei je Strecke aus wenigstens zwei Bauarten, auf den Wüstenstrecken mehr (siehe unten). Nicht jede mögliche Verbindung ist eine gute Rennlinie.
 
 | `kind` | Bauweise und Ausschlüsse |
 |---|---|
@@ -34,6 +34,12 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 3. Hindernisse über die Route verteilen, Seiten wechseln, Landungen und Einfahrten frei lassen. Nicht die Hauptstrecke mit Rotoren oder Toren künstlich verlangsamen, um einen Zeitgewinn zu erzeugen. Eine neue Route zusammen mit allen bestehenden planen und erneut messen.
 4. Warnungen des Builders auswerten: Ungültige Routen kann er auslassen. Anzahl, Art, Untergrund, Mündungen und Deckfreiheit an `td.paths` bestätigen. Karte, Gegnerfahrt und [Einfahrtsprüfung](tests.md) ergänzen einander.
 5. Den Zeitgewinn mit `routes.ts` vergleichen. Entwurfsziel: 2 bis 5 Sekunden. Der feste CI-Vergleich verlangt **mehr als 1 und weniger als 6 Sekunden**, über fünf Sekunden tatsächliche Fahrt auf der Nebenstrecke und keine Havarie. Die Einfahrt soll ohne Wandkontakt mindestens 85 % des Tempos halten, die Änderung der Vertikalgeschwindigkeit an den Übergängen höchstens 15 m/s betragen. Die [verbliebenen Ausnahmen](../../TODO.md) sind keine gelockerten Grenzen für neue Kurse.
+
+**Gabelungen mit drei und vier Wegen** (28.12.2026, Vorgabe des Auftraggebers: gleichwertige Wege):
+
+- Ausfahrten liegen 180 bis 420 m auseinander, die erste führt außen. Ein gemeinsamer Punkt geht nicht: `Sample.link` kennt je Stelle nur einen Zweig.
+- Halbe Breite wie die Hauptstrecke (`hw: 17`), Zeit gegenüber der Hauptstrecke zwischen -1 und +6 s.
+- Suchen mit [gabeln.ts](../../tools/ci/gabeln.ts): baut jede Gruppe wirklich, prüft die Regeln der Tests `alts: …` und lässt einen Gegner fliegen. Mit `keep=` vorhandene Nebenstrecken behalten.
 
 ## Sprünge und Bauwerke
 
@@ -60,6 +66,9 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Wände sind Optik.** Sie stehen hinter `wallL` / `wallR`. Prüfen mit `ONLY='canyons: the three' npm run check:unit`, dazu `forks:` und `story places`.
 - **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
 - **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
+
+- **Nichts schwebt:** Offene Kanten schließt [landSeal.ts](../../src/game/landSeal.ts). Nach jeder Änderung an Wand oder Rand [schweben.ts](../../tools/ci/schweben.ts) laufen lassen, Ziel sind null hängende Kanten (28.12.2026).
+- **Brücken:** Bauart je Strecke in [desertBridges.ts](../../src/game/desertBridges.ts). Kein Bauteil über dem Belag, kein Fuß auf einer anderen Strecke (`ONLY='desert bridges' npm run check:unit`).
 
 ## Oberfläche und Rand
 

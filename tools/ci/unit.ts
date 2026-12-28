@@ -3189,12 +3189,12 @@ test('terrain: the last Dunepass fork carries sand continuously over the bank in
   const s = branch.samples[36];
   eq(SURFACES[s.surf].id, 'rock');
   const original = s.y;
-  const samples = Array.from({ length: 105 }, (_, i) => {
+  const last = Math.round(s.hw * 8), samples = Array.from({ length: last + 1 }, (_, i) => { // (from edge to edge, however wide the gallery is: 26 m until 2KT, 34 m since)
     const lat = s.hw - i * 0.25;
     return forkSoil(main, branch, 36, s.x + lat * s.rx, s.z + lat * s.rz, s.y - lat * s.bank);
   });
   eq(samples[0]?.cover, 1, 'sand lost inside the overlap');
-  eq(samples[104]?.cover, 0, 'sand continued into the gallery');
+  eq(samples[last]?.cover, 0, 'sand continued into the gallery');
   ok(samples.filter(p => p && p.cover > 0.1 && p.cover < 0.9).length >= 15, 'material step too narrow');
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i-1]!, b = samples[i]!;
