@@ -11,7 +11,7 @@ import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
-import { BLACKBODY, BLACKBODY_MAX, blackbody, type Rgb as HeatRgb } from '../../src/game/podHeat';
+import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
 export interface Bench {
@@ -694,7 +694,7 @@ export function podTests({ test, ok, eq }: Bench) {
     // wiring: a pure file, one node built from the table, the hull calls it once, no second ramp
     ok(!/^\s*import\s/m.test(readFileSync('src/game/podHeat.ts', 'utf8')), 'podHeat.ts stays pure: no import');
     const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
-    ok(/import \{ BLACKBODY \} from '\.\/podHeat';/.test(mat), 'the materials read the table of podHeat');
+    ok(/import \{ BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0 \} from '\.\/podHeat';/.test(mat), 'the materials read the table of podHeat');
     const f0 = mat.indexOf('function blackbodyNode('), f1 = mat.indexOf('\n}\n', f0);
     ok(f0 > 0 && f1 > f0 && f1 < mat.indexOf('export function hullMaterial'), 'the node is found and stands before the hull');
     const fn = mat.slice(f0, f1);
@@ -707,8 +707,52 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(!/vec3\(0\.5, 0\.03, 0\.0\)|vec3\(1\.0, 0\.88, 0\.4\)|smoothstep\(0\.1, 0\.5, hT\)|smoothstep\(0\.55, 1\.05, hT\)/.test(hull), 'no second ramp is left in the hull');
     ok(/const hT = clamp\(u\.uHeat\.mul\(1\.3\)\.sub\(a\.mul\(1\.45\)\), 0\.0, 1\.3\);/.test(hull), 'the temperature of a fragment is the old one');
     ok(/const hGlow = hCol\.mul\(smoothstep\(0\.0, 0\.35, hT\)\.mul\(0\.85\)\.add\(pow\(hT, 3\.0\)\.mul\(1\.5\)\)\)\.mul\(hMask\.a\.mul\(0\.35\)\.add\(0\.65\)\);/.test(hull), 'the brightness factor is the old one (exactly 0 at hT 0, so a cold engine does not glow)');
-    eq((mat.match(/blackbodyNode\(/g) ?? []).length, 2, 'declared once, called once (the hull):');
-    ok(!/blackbody|BLACKBODY/.test(mat.slice(mat.indexOf('export function sharedOpponentHullMaterial'))), 'nothing after the hull reads it yet (the nozzle and the heat plates are 3B-5b)');
+    eq((mat.match(/blackbodyNode\(/g) ?? []).length, 3, 'declared once, called twice (the hull and the nozzle petals):');
+    ok(!/blackbody|BLACKBODY/.test(mat.slice(mat.indexOf('export function sharedOpponentHullMaterial'), mat.indexOf('export function petalMaterial'))), 'between the hull and the nozzle petals nothing reads it (the opponents, the alloys, the plasma)');
+    ok(!/blackbody|BLACKBODY/.test(mat.slice(mat.indexOf('\n}\n', mat.indexOf('export function petalMaterial')))), 'after the nozzle petals nothing reads it (the heat plates over the slot nozzles are hull parts and read it through the hull)');
+  });
+
+  test('pods: 3B-5b the nozzle petals read the same table: petalTemp maps the petal heat 0 … 1.2 onto 0.5 … 1.3 (rest = the old idle ember, top = white hot), the plasma colour and the brightness factors are the old ones, nothing else reads the table', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const o: HeatRgb = { r: 0, g: 0, b: 0 };
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-12;
+    // ---- the CPU twin of the temperature
+    eq(PETAL_HEAT_MAX, 1.2, 'the petal heat range is the old one (the shader clamps userData.heat to 0 … 1.2):');
+    eq(PETAL_TEMP_0, 0.5, 'a petal at rest sits at 0.5 on the table:');
+    eq(petalTemp(0), 0.5, 'rest:');
+    ok(near(petalTemp(PETAL_HEAT_MAX), BLACKBODY_MAX), 'the top of the petal range is the top of the table');
+    ok(near(petalTemp(0.6), 0.9), 'linear: half the range is half way (0.9)');
+    eq(petalTemp(-3), 0.5, 'below 0 is rest:');
+    ok(near(petalTemp(9), BLACKBODY_MAX), 'above the range is the top');
+    eq(petalTemp(Number.NaN), 0.5, 'a NaN counts as rest:');
+    ok(near(petalTemp(Infinity), BLACKBODY_MAX) && petalTemp(-Infinity) === 0.5, 'the infinities clamp to the two ends');
+    let sweepBad = 0, prev = -1;
+    for (let k = 0; k <= 1200; k++) { const t = petalTemp(k / 1000); if (!(t >= prev) || t < 0.5 || t > BLACKBODY_MAX + 1e-12) sweepBad++; prev = t; }
+    eq(sweepBad, 0, 'a sweep over 0 … 1.2 in steps of 0.001: rising, inside 0.5 … 1.3:');
+    // ---- the picture: rest is the old idle ember, the top is white hot, a hotter petal is never darker
+    blackbody(petalTemp(0), o);
+    ok(Math.abs(o.r - 0.95) <= 0.025 && Math.abs(o.g - 0.26) <= 0.025 && Math.abs(o.b - 0.03) <= 0.025, `rest: the table gives the old idle ember (0.95, 0.26, 0.03) to within 0.025 per channel (got ${o.r.toFixed(3)}, ${o.g.toFixed(3)}, ${o.b.toFixed(3)})`);
+    const last = BLACKBODY[BLACKBODY.length - 1];
+    blackbody(petalTemp(PETAL_HEAT_MAX), o);
+    ok(o.r === last[1] && o.g === last[2] && o.b === last[3], 'the hottest petal is the last stop of the table (white hot)');
+    let lumFall = 0, rgbBad = 0, pl = -1;
+    for (let k = 0; k <= 120; k++) { blackbody(petalTemp(k / 100), o); const l = lumOf(o); if (l < pl - 1e-12) lumFall++; if (!(o.r >= o.g && o.g >= o.b)) rgbBad++; pl = l; }
+    eq(lumFall, 0, 'a hotter petal is never darker:');
+    eq(rgbBad, 0, 'a petal is never bluer than green or greener than red:');
+    // ---- the wiring in the material
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    ok(/import \{ BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0 \} from '\.\/podHeat';/.test(mat), 'the constants come from podHeat');
+    const p0 = mat.indexOf('export function petalMaterial'), p1 = mat.indexOf('\n}\n', p0);
+    ok(p0 > 0 && p1 > p0, 'the petal material is found');
+    const petal = mat.slice(p0, p1);
+    ok(/const h = clamp\(heat, 0\.0, 1\.2\);/.test(petal), 'the heat is clamped to the old range 0 … 1.2');
+    ok(/const ember = blackbodyNode\(h\.mul\(\(BLACKBODY_MAX - PETAL_TEMP_0\) \/ PETAL_HEAT_MAX\)\.add\(PETAL_TEMP_0\)\);/.test(petal), 'the ember colour is the table at the temperature of petalTemp');
+    ok(!/vec3\(1\.52, 0\.78, 0\.24\)|vec3\(0\.95, 0\.26, 0\.03\)|h\.sub\(0\.35\)\.mul\(1\.6\)/.test(petal), 'the old two-colour ember is gone');
+    ok(/const innerFurnace = mix\(ember, glowCol\.mul\(1\.32\), 0\.48\)\.mul\(float\(0\.22\)\.add\(h\.mul\(1\.18\)\)\)\.mul\(oneMinus\(tip\.mul\(0\.45\)\)\);/.test(petal), 'the plasma colour (48 %) and the brightness factors of the inside are the old ones');
+    ok(/const outerRim = ember\.mul\(h\)\.mul\(pow\(tip, 1\.55\)\)\.mul\(0\.78\);/.test(petal), 'the outer rim is the old one (0 at rest)');
+    ok(/select\(isCollar, glowCol\.mul\(h\.mul\(0\.35\)\)/.test(petal), 'the collar keeps the plasma colour');
+    eq((petal.match(/blackbodyNode\(/g) ?? []).length, 1, 'the petals call the node once:');
+    ok(!/^\s*import\s/m.test(readFileSync('src/game/podHeat.ts', 'utf8')), 'podHeat.ts stays pure: no import');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {

@@ -21,6 +21,19 @@ export const BLACKBODY: readonly (readonly [number, number, number, number])[] =
 /** The temperature value the table ends at (the largest `hT` of the hull shader). */
 export const BLACKBODY_MAX = BLACKBODY[BLACKBODY.length - 1][0];
 
+// ===== 3B-5b: the nozzle petals read the same table =====
+// A petal has its own heat value `h` (`userData.heat`, which the shader clamps to 0 ... PETAL_HEAT_MAX) and was never a cold part: even at rest it glows dull orange, `(0.95, 0.26, 0.03)` before 3B-5b.
+// The table has that colour (to about 0.02 per channel) at 0.5, so the petal's heat is read on the table from `PETAL_TEMP_0` (rest) up to `BLACKBODY_MAX` (the top of the petal's range), linear in between:
+// a resting nozzle keeps its picture, a hot one runs through the same cherry, orange, amber and yellow-white as the hull. The plasma colour of the inside and the brightness factors stay in the shader.
+export const PETAL_HEAT_MAX = 1.2;
+export const PETAL_TEMP_0 = 0.5;
+
+/** The table temperature of a petal with heat value `h`: clamped to 0 ... PETAL_HEAT_MAX (a NaN counts as 0), then `PETAL_TEMP_0` ... `BLACKBODY_MAX` linear. CPU twin of the `ember` node of the petals. */
+export function petalTemp(h: number): number {
+  const x = h === h ? Math.min(Math.max(h, 0), PETAL_HEAT_MAX) : 0;
+  return PETAL_TEMP_0 + (x / PETAL_HEAT_MAX) * (BLACKBODY_MAX - PETAL_TEMP_0);
+}
+
 /** The colour of glowing metal at temperature `h`: piecewise linear through `BLACKBODY`, the first colour below 0 and for a NaN, the last above `BLACKBODY_MAX`. `out` is written and returned. */
 export function blackbody(h: number, out: Rgb): Rgb {
   const x = h === h ? h : 0;

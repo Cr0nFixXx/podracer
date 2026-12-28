@@ -5,7 +5,7 @@ import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextur
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
 import { BELLY } from './podDust';
-import { BLACKBODY } from './podHeat';
+import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0 } from './podHeat';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -912,7 +912,9 @@ export function petalMaterial() {
   // Incandescent afterburner glow: restrained ember edge on outside, vivid furnace glow on inside (hardware frontFacing)!
   const isInside = frontFacing.not();
   const h = clamp(heat, 0.0, 1.2);
-  const ember = mix(vec3(0.95, 0.26, 0.03), vec3(1.52, 0.78, 0.24), clamp(h.sub(0.35).mul(1.6), 0.0, 1.0));
+  // 3B-5b – the ember colour is the one table of glowing metal (`blackbodyNode`, podHeat.ts, the hull's), read at `petalTemp(h)` = PETAL_TEMP_0 + h / PETAL_HEAT_MAX · (BLACKBODY_MAX − PETAL_TEMP_0):
+  // at rest (h 0) that is the old idle ember to within 0.02 per channel, the plasma colour of the inside and every brightness factor below stay as they were.
+  const ember = blackbodyNode(h.mul((BLACKBODY_MAX - PETAL_TEMP_0) / PETAL_HEAT_MAX).add(PETAL_TEMP_0));
   const innerFurnace = mix(ember, glowCol.mul(1.32), 0.48).mul(float(0.22).add(h.mul(1.18))).mul(oneMinus(tip.mul(0.45)));
   const outerRim = ember.mul(h).mul(pow(tip, 1.55)).mul(0.78);
   const nonPetal = isLink.or(isDark);
