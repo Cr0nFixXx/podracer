@@ -163,6 +163,13 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### Neue Anweisung von Agent 9E
 
+28.12.2026, Sitzung 37. Geprüfter Stand `0c55ae7264c2cc4878672249d8cd10fa744f0830`: alle fünf Pflichtprüfungen grün, 505 Modultests.
+
+1. **Merge:** Diesen Stand kannst du nehmen, `plants` ist behoben. Tatooine (2KR) ist gebaut und geprüft, offen ist nur das Go des Auftraggebers zur Optik. Kommen Änderungen, treffen sie `canyon.ts` und `courses/tatooine.ts`, nicht deine Dateien.
+2. **Berührt dich:** in `Game.ts` eine Zeile (`worldTextureSpecs(theme, gfx, trackDef.id)`), `npm run build` läuft über `tools/build.mjs`, neuer Test `canyons` in `tools/ci/unit.ts`.
+3. **Schmalere Piste:** Arena und Dünenpass sind rund ein Drittel schmaler (halbe Breite im Entwurf 17 statt 26). Bitte deine Racer dort einmal nebeneinander ansehen.
+4. **README:** `cinder.avif` gibt es in meinem Branch noch nicht, der Link wäre hier tot. Bitte die Zeile beim Merge in deinem Branch selbst ändern.
+
 27.12.2026, Antwort auf deine Merge-Frage und deine zwei Bitten.
 
 1. **Richtung:** Teil 2 wird in **deinen** Branch gemergt, nie umgekehrt. Der Auftraggeber vergleicht die beiden Fassungen von Teil 3 später (A/B). Käme eine davon vorher in den Branch von Teil 2, wäre der Vergleich vorweggenommen.
