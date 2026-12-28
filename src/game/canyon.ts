@@ -2,16 +2,14 @@
 // Until now the land beside every road of this world was pressed flat (12 cm per metre) and a canyon was two sheets with a straight top edge.
 // Here the road runs at the bottom of a landscape that has been cut: a plateau with its own height, and into it slots, gorges, valleys,
 // basins and ledges with an abyss on one side. A plan per course says what a stretch is on its left and on its right (`PLANS`); the
-// terrain (`terrain.ts`) cuts the coarse shape, `canyonWalls` lays the face in front of it: talus, benches, joints, overhanging beds.
+// terrain (`terrain.ts`) cuts the coarse shape, `canyonWalls` (cliffFace.ts) lays the face in front of it: talus, benches, joints, overhanging beds.
 // Collision and racing line keep the borders the track builder knows (`wallL` / `wallR`): rock only ever stands behind them.
-import * as THREE from 'three/webgpu';
 import { coursePlaces } from './courses';
-import { butte, valueNoise, type RimStone } from './landRim';
 import { wander } from './roadBank';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 1;
+export const CANYON_REV = 2;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) */
@@ -31,26 +29,26 @@ type Kind = keyof typeof CUTS;
 type Stretch = readonly [at: number, left: Kind, right: Kind];
 
 /** How the rock of a course breaks. `bed`: thickness of a bed, m · `bench`: width of the steps · `talus`: height of the rubble (share) ·
- *  `flute`: depth of the upright grooves, m · `relief`: how far soft beds stand back · `notch`: share of side valleys */
-export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; seed: number }
+ *  `flute`: depth of the open joints, m · `relief`: how far soft beds stand back · `notch`: share of side valleys ·
+ *  `joint`: width of a pillar between two joints, m */
+export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; joint: number; seed: number }
 
 const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   // a river has cut this one: broad steps, long fans of rubble, two basins of salt and sand between the gorges
-  boonta: { style: { bed: 3.1, bench: 1.15, talus: 0.24, flute: 0.7, relief: 1, notch: 0.5, seed: 11 }, stretches: [
+  boonta: { style: { bed: 3.1, bench: 1.15, talus: 0.24, flute: 0.7, relief: 1, notch: 0.5, joint: 9.5, seed: 11 }, stretches: [
     [0, 'A', 'A'], [0.022, 'V', 'T'], [0.05, 'T', 'V'], [0.086, 'G', 'G'], [0.105, 'S', 'S'], [0.2, 'T', 'G'], [0.215, 'S', 'S'], [0.276, 'G', 'D'], [0.305, 'D', 'T'], [0.33, 'D', 'D'], [0.363, 'T', 'T'],
     [0.386, 'S', 'S'], [0.433, 'B', 'V'], [0.47, 'B', 'B'], [0.532, 'T', 'D'], [0.578, 'D', 'D'], [0.617, 'V', 'G'], [0.63, 'D', 'S'], [0.664, 'V', 'S'], [0.716, 'V', 'V'], [0.75, 'T', 'V'], [0.78, 'V', 'T'], [0.8, 'S', 'S'], [0.886, 'V', 'V'], [0.905, 'D', 'D'], [0.972, 'A', 'A']] },
   // the town lives on a shelf half way up the wall: rock on one side, nothing on the other
-  mosespa: { style: { bed: 1.7, bench: 0.55, talus: 0.1, flute: 0.35, relief: 1.35, notch: 0.75, seed: 53 }, stretches: [
+  mosespa: { style: { bed: 1.7, bench: 0.55, talus: 0.1, flute: 0.35, relief: 1.35, notch: 0.75, joint: 5.2, seed: 53 }, stretches: [
     [0, 'A', 'A'], [0.02, 'V', 'V'], [0.056, 'T', 'D'], [0.09, 'T', 'T'], [0.1, 'S', 'D'], [0.139, 'S', 'V'], [0.164, 'S', 'D'], [0.19, 'T', 'V'], [0.221, 'V', 'T'], [0.25, 'T', 'D'], [0.265, 'S', 'D'], [0.325, 'T', 'T'], [0.352, 'V', 'B'], [0.4, 'B', 'B'], [0.438, 'S', 'S'], [0.476, 'G', 'G'],
     [0.49, 'T', 'G'], [0.52, 'S', 'S'], [0.62, 'G', 'G'], [0.638, 'D', 'T'], [0.686, 'D', 'D'], [0.72, 'D', 'V'], [0.754, 'V', 'D'], [0.79, 'G', 'G'], [0.872, 'V', 'V'], [0.93, 'V', 'A'], [0.955, 'A', 'A']] },
   // from the high plateau down through sheer red rock to the dunes
-  dunepass: { style: { bed: 5.4, bench: 0.4, talus: 0.15, flute: 1.7, relief: 0.8, notch: 0.35, seed: 97 }, stretches: [
+  dunepass: { style: { bed: 5.4, bench: 0.4, talus: 0.15, flute: 1.7, relief: 0.8, notch: 0.35, joint: 14, seed: 97 }, stretches: [
     [0, 'O', 'O'], [0.045, 'D', 'T'], [0.088, 'S', 'S'], [0.136, 'D', 'G'], [0.19, 'G', 'V'], [0.238, 'S', 'S'], [0.306, 'T', 'D'], [0.35, 'V', 'V'], [0.4, 'D', 'T'], [0.43, 'V', 'G'], [0.478, 'S', 'S'], [0.556, 'G', 'D'], [0.608, 'S', 'S'],
     [0.711, 'T', 'V'], [0.74, 'D', 'T'], [0.773, 'S', 'G'], [0.816, 'V', 'B'], [0.85, 'B', 'B'], [0.93, 'A', 'A']] },
 };
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Three passes of a box filter along a path, `r` samples to either side. */
@@ -115,87 +113,6 @@ export class CanyonPlan {
 export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist) : null; }
 
 /** Where the terrain itself rises behind the foot of a wall: it stands `back` metres behind it (no triangle of the coarse mesh may reach
- *  through the fine face) and is up after `rise` more. */
+ *  through the fine face, however deep its scars and hollows are) and is up after `rise` more. */
 export const WALL_RISE = 10;
-export const wallBack = (cell: number) => cell * 1.5 + 1.5;
-
-export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge */ ceil: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
-
-/** The faces of the canyons as fine meshes in the material of the land, and the blocks that have come down from them. */
-export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
-  const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
-  /** points per part of the profile: talus, wall, bench, wall, bench, wall, lid */
-  const C = geometry >= 3 ? [6, 13, 4, 12, 4, 9, 5] : geometry === 2 ? [4, 9, 3, 8, 3, 6, 4] : [3, 5, 2, 5, 2, 4, 3], P = C.reduce((a, b) => a + b, 0);
-  for (const path of td.paths) for (const side of [-1, 1] as const) {
-    const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, F = plan.foot[path.id][sd], seed = st.seed * 3 + path.id * 41 + sd * 17, R = Math.floor((n - 1) / step) + 1;
-    const ok = new Uint8Array(R), hard = new Uint8Array(R), B = new Float32Array(R), Y0 = new Float32Array(R), Y1 = new Float32Array(R);
-    for (let r = 0; r < R; r++) {
-      const q = S[r * step], wall = side > 0 ? q.wallR : q.wallL, rock = side > 0 ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, f = F[r * step]; hard[r] = rock ? 1 : 0;
-      if (q.bridge || (q.gap && !q.drop && !rock) || q.tun === 3 || q.zeroG || (side > 0 ? q.openR : q.openL) || f > 112) continue;
-      const b = rock ? Math.max(wall, q.hw) + 0.4 : Math.max(q.hw + f, wall + 1), c = q.curv * side; if (c > 0 && (b + back + WALL_RISE) * c > 0.74) continue;
-      if ((rock ? [b + 5, b + back + WALL_RISE + 6] : [b - Math.min(f * 0.6, 16), b, b + back + WALL_RISE + 6]).some(d => edgeDist(q.x + q.rx * side * d, q.z + q.rz * side * d) < 1.2)) continue; // (another road)
-      const at = (d: number) => land(q.x + q.rx * side * d, q.z + q.rz * side * d), low = at(b - 1.5), top = at(b + back + WALL_RISE + 2.5), edge = q.y + q.ramp - side * q.hw * q.bank;
-      B[r] = b; Y0[r] = rock ? Math.min(low, edge - 0.9) : low; Y1[r] = rock ? Math.max(top, edge + Math.min(15, side > 0 ? q.hR : q.hL)) : top; if (Y1[r] - Y0[r] > (rock ? 3 : 8)) ok[r] = 1;
-    }
-    const at0 = path.closed ? Math.max(0, ok.findIndex(v => !v)) : 0, runs: number[][] = []; let cur: number[] | null = null;
-    for (let k = 0; k < R; k++) { const r = (at0 + k) % R; if (ok[r]) { if (!cur) runs.push(cur = []); cur.push(r); } else cur = null; }
-    for (const run of runs) {
-      const L = run.length; if (L * step < 9) continue; const b = Float32Array.from(run, r => B[r]), y0 = Float32Array.from(run, r => Y0[r]), y1 = Float32Array.from(run, r => Y1[r]);
-      for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) { let p = a[0]; for (let r = 1; r < L - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
-      const pos = new Float32Array(L * P * 3), tone = new Float32Array(L * P * 3), spl = new Float32Array(L * P * 4), U = new Float64Array(P), V = new Float64Array(P), W = new Uint8Array(P), cuts = new Float64Array(P), run0 = run[0] * step * 2; let arc = run0, lx = 0, lz = 0;
-      for (let r = 0; r < L; r++) {
-        const q = S[run[r] * step], end = ss(0, 11 / step, Math.min(r, L - 1 - r)), rock = hard[run[r]] === 1, foot = b[r] + (1 - end) * back * 0.92, ox = q.rx * side, oz = q.rz * side, x0 = q.x + ox * foot, z0 = q.z + oz * foot, base = y0[r], H = Math.max(2, y1[r] - base - (1 - end) * 2.5);
-        if (r) arc += Math.min(14, Math.hypot(x0 - lx, z0 - lz)); lx = x0; lz = z0;
-        const w = (len: number, k: number) => wander(arc / len, seed + k), free = b[r] - q.hw, small = Math.min(1, H / 22);
-        // the bones of this cross-section: how high the rubble lies, where the benches run, how wide they are
-        const heap = rock || free < 7 ? H * 0.02 + 0.5 : Math.min(H * 0.42, H * st.talus * (0.45 + 1.25 * w(47, 1)) * (0.8 + 0.4 * w(13, 9))), run1 = Math.min(heap * (1.15 + 0.5 * w(29, 2)), Math.max(0.6, free - 3.5));
-        const t1 = heap + (H - heap) * (0.28 + 0.3 * w(83, 3)), t2 = t1 + (H - t1) * (0.42 + 0.34 * w(61, 4)), l1 = small * st.bench * (0.5 + 7.4 * w(57, 5) ** 2), l2 = small * st.bench * (0.4 + 6.2 * w(43, 6) ** 2), lean = 0.035 + 0.05 * w(37, 7);
-        let j = 0; const put = (u: number, v: number, wall: number) => { U[j] = u; V[j] = v; W[j++] = wall; }, face = (c: number, u: number, lo: number, hi: number) => { for (let k = 0; k < c; k++) { const t = k / (c - 1); put(u + (hi - lo) * t * lean, mix(lo, hi, t), 1 + Math.round(t * 200)); } return u + (hi - lo) * lean; }, bench = (c: number, u: number, v: number, l: number) => { for (let k = 0; k < c; k++) { const t = (k + 1) / (c + 1); put(u + l * t, v + l * 0.26 * t * t + 0.12, 0); } };
-        for (let k = 0; k < C[0]; k++) { const t = k / C[0]; put(-run1 * (1 - t), k ? heap * Math.pow(t, 1.25) : -1.8, 0); }
-        let u = face(C[1], 0, heap, t1); bench(C[2], u, t1, l1); u = face(C[3], u + l1, t1 + l1 * 0.26, t2); bench(C[4], u, t2, l2); u = face(C[5], u + l2, t2 + l2 * 0.26, H);
-        const lid0 = j; for (let k = 0; k < C[6]; k++) put(0, H, 0);
-        const flute = (0.55 * Math.abs(Math.sin(arc / 2.9 + 1.4 * Math.sin(arc / 13))) + 0.9 * Math.abs(wander(arc / 5.7, seed + 12) * 2 - 1)) * st.flute;
-        // how far the face stands back at each of its points; the benches between two faces follow both, else the sheet would fold over itself
-        const cutAt = (k: number) => { const v = V[k], y = base + v, f = v / H, t = (W[k] - 1) / 200, cap = ss(0.86, 0.97, t) * (0.5 + 0.9 * w(9, 14)); // the hardest bed stands out over the ones below
-          return butte(arc, y, Math.max(0.02, Math.min(1, f)), side, H) * st.relief * 0.9 + flute * small * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.8)) - cap * small + 0.5 * (valueNoise(arc / 1.7, y / 1.2 + seed) - 0.5); };
-        for (let k = C[0]; k < lid0; k++) cuts[k] = W[k] ? cutAt(k) : -1e3;
-        for (let k = C[0]; k < lid0; k++) if (cuts[k] === -1e3) { let a = k, b2 = k; while (!W[a]) a--; while (!W[b2]) b2++; cuts[k] = mix(cuts[a], cuts[b2], (k - a) / (b2 - a)); }
-        let crown = 0;
-        for (let k = 0; k < P; k++) {
-          const e = r * P + k, wall = W[k]; let uu = U[k], v = V[k]; const y = base + v, f = v / H, bed = (y + 2.6 * valueNoise(arc / 74, seed)) / st.bed, bi = Math.floor(bed);
-          if (wall) {
-            uu += cuts[k];
-          } else if (k >= C[0] && k < lid0) uu += cuts[k]; else if (k < C[0]) { uu += (valueNoise(arc / 3.1, k + seed) - 0.5) * 1.1 * Math.min(1, free / 12); if (k) v += (valueNoise(arc / 2.3, k * 1.7 + seed) - 0.5) * 0.7 * Math.min(1, heap / 4); }
-          if (k < lid0) { uu = Math.min(uu, back - 1.2 + WALL_RISE * 0.8 * Math.max(0, Math.min(1, f))); crown = Math.max(rock ? 0.05 : -9, uu); } else uu = mix(crown + 0.5, back + WALL_RISE + 6, (k - lid0) / (C[6] - 1)); if (rock) uu = Math.max(uu, k ? 0.05 : -0.3);
-          const x = x0 + ox * uu, z = z0 + oz * uu; let Y = base + v;
-          if (k >= lid0) { const t = (k - lid0) / (C[6] - 1), g = land(x, z); Y = t > 0.98 ? g - 1.1 : mix(base + H + 0.12, g + 0.22, ss(0, 0.6, t)); }
-          Y = Math.min(Y, ceil(x, z)); pos[e * 3] = x; pos[e * 3 + 1] = Y; pos[e * 3 + 2] = z;
-          // beds of different sand: pale, rust, ochre. Hollows and the foot get less light, edges are bleached
-          const stain = h1(bi * 3.31 + 5 + seed * 0.01), hue = (h1(bi * 7.7 + 2) - 0.45) * 0.17, deep = wall ? Math.min(1, Math.max(0, uu - U[k] - 1.2) / 5) : 0, lit = (wall ? 0.84 + 0.27 * stain : 0.97) * (1 - 0.3 * deep) * mix(0.8, 1, ss(0, 0.16, f)) * (wall > 176 ? 1.07 : 1) * (0.95 + 0.1 * valueNoise(arc / 6, y / 5));
-          tone[e * 3] = lit * (1 + hue * (wall ? 1 : 0.4)); tone[e * 3 + 1] = lit; tone[e * 3 + 2] = lit * (1 - hue * (wall ? 1.35 : 0.5));
-          spl[e * 4] = wall ? 0.08 : k < C[0] ? 0.85 : 0.42; spl[e * 4 + 2] = wall ? 0 : 0.25;
-        }
-        if (faces && rock && H > 14 && (path.id === 0 || path.alt === 'gorge')) {
-          const f = new Float32Array((lid0 - C[0]) * 2); for (let k = C[0]; k < lid0; k++) { const e = (r * P + k) * 3, i = (k - C[0]) * 2; f[i] = (pos[e] - q.x) * ox + (pos[e + 2] - q.z) * oz - q.hw; f[i + 1] = pos[e + 1]; }
-          for (let k = 0; k < step; k++) { const s = S[run[r] * step + k]; if (!s) break; const both = faces.get(s) ?? [undefined, undefined]; both[sd] = f; faces.set(s, both); }
-        }
-        // blocks lie where they fell: on the rubble and out on the floor, in groups
-        if (!rock && free > 9 && r % Math.ceil(9 / step) === 0 && w(39, 21) > 0.5) for (let c = 0, m = Math.round((1 + 3 * h1(arc * 0.37)) * Math.min(1.3, 0.4 + detail * 0.6)); c < m; c++) {
-          const a = h1(arc * 1.7 + c * 9.1), size = (0.5 + 3.4 * h1(arc * 0.9 + c * 4.3) ** 3) * (H > 30 ? 1.25 : 0.8), d = b[r] - run1 * (0.1 + 1.5 * a) - size; if (d < q.hw + size + 1.5) continue; const x = q.x + ox * d, z = q.z + oz * d; stones.push({ x, y: land(x, z), z, r: size, ox, oz });
-        }
-      }
-      // normals, and how steep the steepest face at a point is (the material turns to rock by that)
-      const nor = new Float32Array(L * P * 3), steep = new Float32Array(L * P), idx: number[] = [], A = new THREE.Vector3(), Bv = new THREE.Vector3(), Q = new THREE.Vector3();
-      const tri = (a: number, c: number, d: number) => { A.set(pos[c * 3] - pos[a * 3], pos[c * 3 + 1] - pos[a * 3 + 1], pos[c * 3 + 2] - pos[a * 3 + 2]); Bv.set(pos[d * 3] - pos[a * 3], pos[d * 3 + 1] - pos[a * 3 + 1], pos[d * 3 + 2] - pos[a * 3 + 2]); Q.crossVectors(A, Bv); const l = Q.length(); if (l < 1e-6) return; const sl = 1 - Q.y / l; for (const v of [a, c, d]) { nor[v * 3] += Q.x; nor[v * 3 + 1] += Q.y; nor[v * 3 + 2] += Q.z; if (sl > steep[v]) steep[v] = sl; } };
-      for (let r = 0; r + 1 < L; r++) for (let j = 0; j + 1 < P; j++) { const a = r * P + j, e = a + 1, c = a + P, d = c + 1; if (side > 0) { tri(a, e, c); tri(e, d, c); } else { tri(a, c, e); tri(e, c, d); } }
-      for (let e = 0; e < L * P; e++) { const l = Math.hypot(nor[e * 3], nor[e * 3 + 1], nor[e * 3 + 2]) || 1; for (let c = 0; c < 3; c++) nor[e * 3 + c] /= l; spl[e * 4 + 3] = Math.min(1, steep[e]); }
-      const PIECE = Math.ceil(56 / step); for (let r0 = 0; r0 < L - 1; r0 += PIECE) {
-        const r1 = Math.min(L - 1, r0 + PIECE), m = r1 - r0 + 1, g = new THREE.BufferGeometry(), cut = (a: Float32Array, c: number) => new THREE.BufferAttribute(a.slice(r0 * P * c, (r1 + 1) * P * c), c), uv = new Float32Array(m * P * 2); idx.length = 0;
-        for (let e = 0; e < m * P; e++) { uv[e * 2] = pos[(r0 * P + e) * 3] / 30; uv[e * 2 + 1] = pos[(r0 * P + e) * 3 + 2] / 30; }
-        for (let r = 0; r + 1 < m; r++) for (let j = 0; j + 1 < P; j++) { const a = r * P + j, e = a + 1, c = a + P, d = c + 1; if (side > 0) idx.push(a, e, c, e, d, c); else idx.push(a, c, e, e, c, d); }
-        g.setAttribute('position', cut(pos, 3)); g.setAttribute('normal', cut(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', cut(tone, 3)); g.setAttribute('aSplat', cut(spl, 4)); g.setIndex(idx.slice()); g.computeBoundingSphere(); g.computeBoundingBox(); parts.push(g);
-      }
-    }
-  }
-  return { parts, stones };
-}
+export const wallBack = (cell: number) => cell * 1.5 + 5;

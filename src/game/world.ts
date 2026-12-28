@@ -12,7 +12,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { wallDrifts } from './wallDrifts';
-import { canyonWalls } from './canyon';
+import { canyonWalls, crag } from './cliffFace';
 import { loadKit } from './kits';
 import { builtUp, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
@@ -100,6 +100,7 @@ export interface World {
   /** how far away scenery still throws shadows, metres (the reach of the sun shadows: sunShadow.ts) */ setShadowReach: (m: number) => void;
   group: THREE.Group;
   heightAt: (x: number, z: number) => number;
+  /** how closely the walls of a canyon stand round a place of a course, 0 … 1 (only the desert has any) */ gorge?: (path: number, idx: number) => number;
   update: (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => void;
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
   view: (cam: THREE.Vector3) => void;
@@ -146,7 +147,7 @@ export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings, course = ''
   const specs: TexSpec[] = [
     { kind: theme.road, palette: P.road, size: texRes, seed: 11 }, { kind: theme.wall, palette: P.wall, size: texRes, seed: 22, photo: PHOTO_WALL[theme.wall] },
     { kind: theme.ground, palette: theme.id === 'oovo' ? OOVO_GROUND : P.ground, size: texRes, seed: 33, emissive: theme.emissiveGround, photo: theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id] },
-    { kind: 'gravel', palette: TL.gravel, size: lres, seed: 57, photo: 'gravel' },
+    { kind: 'gravel', palette: 'gravel' in P ? P.gravel : TL.gravel, size: lres, seed: 57, photo: 'gravel' },
     { kind: 'cracked', palette: TL.basin, size: lres, seed: 68, emissive: TL.basinEmissive, photo: TL.basinEmissive ? undefined : PHOTO_BASIN[theme.id] },
   ];
   // The land's own rock where it differs from the wall. A world with a BUILT wall always gets one (grey if it names no colours):
@@ -1005,7 +1006,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
+  const cut = field.canyon, gorge = cut ? (path: number, idx: number) => { const f = cut.foot[path], S = td.paths[path]?.samples; if (!f || !S) return 0; const i = Math.max(0, Math.min(S.length - 1, idx)), near = (d: number) => 1 - Math.max(0, Math.min(1, (d - 6) / 74)); return 0.34 + (S[i].bridge ? 0 : 0.33 * (near(f[0][i]) + near(f[1][i]))); } : undefined; // (sunlit sand and dust in the air: out in the open a third is left)
   return {
+    gorge,
     breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
@@ -1714,6 +1717,20 @@ function buildTunnel(
         put(b, s, ox, oy, ox / 40 + 0.5, oy / 30 + 0.3);
       }
       for (let a = 0; a < segA; a++) { const k = r0 + a * 2; b.ind.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+      // In the desert this head wall is rock that broke off where the road was cut into it, not a flat trapeze: beds, joints and blocks, up to
+      // four metres deep, thin at the frame and at the outline. On a tunnel with a road on top nothing stands higher than that road.
+      if (!sea && (theme.id === 'desert' || theme.id === 'mesa')) {
+        const fine = geoQ >= 3 ? 7 : geoQ === 2 ? 4 : 2, A = segA * fine, T = geoQ >= 3 ? 26 : geoQ === 2 ? 14 : 7, out = e === ra ? -1 : 1, seed = e * 0.37 + path.id * 11, q0 = b.pos.length / 3, high = s.y + s.ramp;
+        for (let i = 0; i <= A; i++) {
+          const g = i / fine, i0 = Math.min(segA - 1, Math.floor(g)), w = g - i0, ax = TUN_ARC[i0][0] * (1 - w) + TUN_ARC[i0 + 1][0] * w, ay = TUN_ARC[i0][1] * (1 - w) + TUN_ARC[i0 + 1][1] * w, ix = ax * (Wd + 0.7), iy = ay * (H + 0.7) + (i === 0 || i === A ? -2.2 : 1.5 * Math.min(1, ay * 6));
+          const t = Math.min(1, ay / 0.62), ox = ay < 0.62 ? Math.sign(ax || 1) * (fw + (dw - fw) * t) : Math.max(-dw, Math.min(dw, ix)), fy = bermFootUp(s, ox), oy = fy + (D - fy) * t;
+          for (let c = 0; c <= T; c++) {
+            const v = c / T, lat = ix + (ox - ix) * v, up = iy + (oy - iy) * v, edge = Math.min(1, v / 0.22) * Math.min(1, (1 - v) / 0.1 + 0.12), d = out * Math.max(0.06, crag(lat, high + up, seed, 2.1) * edge) ;
+            put(b, s, lat, up + (hasDeck ? Math.min(0, D - 0.1 - up) : 0), lat / 14, up / 14); const n = b.pos.length; b.pos[n - 3] += s.tx * d; b.pos[n - 1] += s.tz * d;
+          }
+        }
+        for (let i = 0; i < A; i++) for (let c = 0; c < T; c++) { const k = q0 + i * (T + 1) + c, m = k + T + 1; if (out < 0) b.ind.push(k, k + 1, m, k + 1, m + 1, m); else b.ind.push(k, m, k + 1, k + 1, m, m + 1); }
+      }
     }
   }
 
@@ -1850,10 +1867,12 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); }
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) stones.push(...walls.stones);
   const sand = plan ? wallDrifts({ td, plan, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }) : null, drifts = sand?.parts ?? []; if (sand) stones.push(...sand.stones);
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
+  // (a wall comes in pieces of 300 m that are heavy enough to stay on their own)
+  for (const g of walls?.parts ?? []) { const m = new THREE.Mesh(g, mat); m.name = 'canyonWall'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
   // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.
   const cells = new Map<string, THREE.BufferGeometry[]>(); for (const g of parts) { const c = g.boundingSphere!.center, k = `${Math.round(c.x / 300)},${Math.round(c.z / 300)}`; const l = cells.get(k); if (l) l.push(g); else cells.set(k, [g]); }
   for (const l of cells.values()) { const g = l.length > 1 ? mergeGeometries(l)! : l[0]; if (l.length > 1) l.forEach(q => q.dispose()); g.computeBoundingSphere(); g.computeBoundingBox(); const m = new THREE.Mesh(g, mat); m.name = 'landRim'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }

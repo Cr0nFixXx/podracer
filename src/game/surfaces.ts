@@ -128,19 +128,21 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
 type Tones = [string, string, string];
 /** Two courses of the desert share a theme, not their rock: golden sandstone round the Boonta-Kessel, bone-pale chalk round the arena
  *  (step 2KR). `land` replaces the palette of the theme, `surf` the ground of the passages. */
-const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: Tones }; surf: Record<string, Tones>; /** blown sand */ sand: { low: string; high: string } }> = {
-  boonta: { land: { road: ['#7d6a54', '#a38c70', '#c4af90'], wall: ['#6b4a32', '#b48355', '#deb984'], ground: ['#8b6a47', '#ba9364', '#dab98a'] },
+const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: Tones; /** rubble and scree: what has come down from the walls */ gravel: Tones }; surf: Record<string, Tones>; /** blown sand */ sand: { low: string; high: string } }> = {
+  boonta: { land: { road: ['#7d6a54', '#a38c70', '#c4af90'], wall: ['#6b4a32', '#b48355', '#deb984'], ground: ['#8b6a47', '#ba9364', '#dab98a'], gravel: ['#7d5a3c', '#ad8156', '#d3a878'] },
     surf: { sand: ['#876444', '#b58a5d', '#d9b588'], rock: ['#70533d', '#a57e5b', '#cda981'], dunes: ['#a8885c', '#ccac7c', '#e4ca9e'], plateau: ['#a5865f', '#cfb58d', '#ecdcbd'] }, sand: { low: '#a37c50', high: '#e0bd8a' } },
-  mosespa: { land: { road: ['#7f6a50', '#a88f6c', '#ccb48f'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#957f60', '#c0a884', '#e0cba6'] },
+  mosespa: { land: { road: ['#7f6a50', '#a88f6c', '#ccb48f'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#957f60', '#c0a884', '#e0cba6'], gravel: ['#8a7355', '#b99f78', '#dcc59b'] },
     surf: { sand: ['#8d795d', '#b69e7b', '#dac5a0'], rock: ['#80694b', '#b0966d', '#d6be93'], dunes: ['#aa9468', '#ceb88c', '#e8d6b0'], plateau: ['#a8906a', '#d2bd95', '#eedfc0'] }, sand: { low: '#a88a5c', high: '#e6cd9c' } },
   // (the hard ground of the pass was grey with a touch of violet in the shade: rust now, like the rock it comes from)
-  dunepass: { land: { road: ['#6b4836', '#976a4e', '#c29474'], wall: ['#513a30', '#876a5a', '#b3937c'], ground: ['#7d543c', '#ac7a57', '#d3a27c'] },
+  dunepass: { land: { road: ['#6b4836', '#976a4e', '#c29474'], wall: ['#513a30', '#876a5a', '#b3937c'], ground: ['#7d543c', '#ac7a57', '#d3a27c'], gravel: ['#724a35', '#a06b4b', '#c7926d'] },
     surf: { sand: ['#7b5038', '#ab7753', '#d2a079'], rock: ['#664433', '#93644a', '#bb8a69'], dunes: ['#a26d47', '#c99769', '#e6c093'] }, sand: { low: '#9c6843', high: '#dfaf80' } },
 };
 let own: (typeof COURSE_TONES)[string] | undefined;
 /** colour of the sand the wind lays over road and land of the course that is being built (render/desertFloor.ts), undefined outside the desert */
 export const courseSandTones = () => own?.sand;
 /** called once before a world is built: the colours of this course, or undefined for those of its theme */
+/** the colours of a course without making them the current ones */
+export const courseTones = (id: string) => COURSE_TONES[id]?.land;
 export function useCourseTones(id: string) { own = COURSE_TONES[id]; return own?.land; }
 export function surfacePalette(themeId: string, surf: SurfaceDef): Tones {
   return own?.surf[surf.id] ?? THEME_SURFACES[themeId]?.pal?.[surf.id] ?? surf.tex?.pal ?? ['#444444', '#777777', '#aaaaaa'];

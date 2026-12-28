@@ -1,6 +1,6 @@
 import { buildSoffit } from '../../src/game/buildings/pieces';
 import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
-import { canyonWalls } from '../../src/game/canyon';
+import { canyonWalls } from '../../src/game/cliffFace';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
 import { hueAt } from '../../src/game/flora';

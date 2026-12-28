@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `0c55ae7264c2cc4878672249d8cd10fa744f0830`
+**Last Successful Commit:** `f04da05b556de94f822ff0811950a96511f07129`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 38
+**Session Number:** 39
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -105,6 +105,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2KR
 
 **Status:** `PENDING_CHECKS`
+
+Sitzung 39, dritte Runde an Tatooine nach dem Nachtrag „immer High-Poly“. Neu: Felswände, deren Stützstellen den Gesteinsbänken folgen ([cliffFace.ts](src/game/cliffFace.ts)): eigene Klüfte je Stockwerk, Pfeiler mit eigener Höhe, hausgroße Nischen, Reihen ab 0,7 m Abstand. Licht, das von den Schluchtwänden zurückkommt (`render/room.ts`, `World.gorge`). Schutt in der Gesteinsfarbe der Strecke, Felsblöcke an Wandenden, gebrochener Fels um Tunnelportale, Putz der Häuser ohne Tarnmuster. Das Go des Auftraggebers steht weiter aus.
 
 Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftraggebers steht weiter aus. Neu: Flugsand über Piste, Land und Wandfuß ([desertFloor.ts](src/game/render/desertFloor.ts)), Sandkeile an den Wänden ([wallDrifts.ts](src/game/wallDrifts.ts)), Feinkorn und Klüfte der Felswände entlang der Wand statt von oben abgetastet, eigene Bodenfarben am Dünenpass, Lehmtürme und Rippentore statt Kistenstapeln (`buildings/pieces.ts`), Unterseite der Hochbahn ohne Spiegelung.
 
@@ -197,6 +199,11 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/cliffFace.ts` (neu), `canyon.ts`: Felswände als feine Netze entlang der Bankfugen, Gelände 3,5 m weiter dahinter, damit seine groben Dreiecke nicht durch die Nischen stechen (2KR).
+- `src/game/render/room.ts`, `world.ts` (`gorge`), `Game.ts`: Licht der Schluchtwände im Umgebungslicht, Himmelslicht zur Felsfarbe hin (2KR).
+- `src/game/world.ts`: Felskragen um Tunnelportale der Wüste, Wandstücke als eigene Netze. `surfaces.ts`: Schuttfarbe je Strecke. `rockField.ts`: Türme statt Scheibenstapel (2KR).
+- `src/game/buildings/skin.ts`: Lehmputz blättert nur an Kanten und am Sockel ab (2KR).
+- `tools/ci/cliffstat.ts`: Punkte, Dreiecke und Bauzeit der Wände je Strecke.
 - `tools/build.mjs`: nur ASCII im Skript, Speichergrenze nach Größe der Maschine (2KR).
 - `src/game/render/desertFloor.ts` (neu), `materials.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `surfaces.ts`: Flugsand mit Rippeln, dessen Muster nur vom Ort in der Welt abhängt, dazu Sandfarbe je Strecke, Boden des Dünenpasses rostfarben statt violettgrau, warme Salzpfanne (2KR).
 - `src/game/terrainMaterial.ts`: Feinkorn auf steilem Fels aus den senkrechten Ebenen (war `xz`, also Streifen), Klüfte und Schichtfugen in der Wüste. Das Feinkorn gilt für alle Welten der neuen Kette (2KR).
@@ -457,7 +464,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T20:50Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T22:00Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T21:58Z | 2KR | Arbeitsbaum | ONLY="canyons: the three" und "sand against the walls" | PASS | Kein Wandpunkt auf einer Straße, Gelände unter der Piste. |
+| 2026-12-28T21:09Z | 2KR | `f04da05b556de94f822ff0811950a96511f07129` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
 | 2026-12-28T20:48Z | 2KR | Arbeitsbaum | Bildproben: 30 Ansichten der drei Strecken am Tag, zwei bei Nacht (WebGPU, Radeon Pro VII, 2K-Texturen) | PASS | 0 Fehlermeldungen. |
 | 2026-12-28T20:30Z | 2KR | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | Ein Test von allen: `pieces along the road`, der neue Pfeiler der Schleuse ragte in die Durchfahrt. Zur Fahrbahn hin gerade abgeschnitten, Test grün. |
 | 2026-12-28T05:12Z | 2KR, 2O | `0c55ae7264c2cc4878672249d8cd10fa744f0830` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 505 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -729,7 +738,11 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Flugsand, Sandkeile, Felskorn entlang der Wand, neue Formensprache der Wüste.
+- **`THIS`:** 2KR: Felswände als High-Poly-Netze entlang der Bänke, Licht der Schluchtwände, Felskragen der Portale.
+- **`36dcc67`:** Auftraggeber: immer High-Poly, Optimierung erst in Teil 4.
+- **`f04da05b556de94f822ff0811950a96511f07129`:** 2KR: Bau mit weniger Speicher, Bericht der zweiten Runde.
+- **`6828ee1`:** 2KR: Tragwerk unter der Hochbahn, Wandkorn mit halb so vielen Abtastungen.
+- **`d8184b1`:** 2KR: Flugsand, Sandkeile, Felskorn entlang der Wand, neue Formensprache der Wüste.
 - **`fb626cb`:** Auftraggeber: Render-Sandboxes zurückgesetzt.
 - **`THIS`:** 2KR und 2O: Quittung.
 - **`0c55ae7264c2cc4878672249d8cd10fa744f0830`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.

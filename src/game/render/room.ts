@@ -54,6 +54,9 @@ export class TunnelRoom {
   private readonly at = shared(new THREE.Vector3()); private readonly along = shared(new THREE.Vector2(0, 1)); private readonly size = shared(new THREE.Vector4(10, 12, -1, 1));
   private readonly bend = shared(new THREE.Vector4()); private readonly ends = shared(new THREE.Vector2(1, 1)); private readonly lampAt = shared(new THREE.Vector2(0, 24));
   private readonly wall = shared(new THREE.Color()); private readonly floor = shared(new THREE.Color()); private readonly lamp = shared(new THREE.Color()); private readonly glow = shared(new THREE.Color());
+  /** Between the walls of a canyon half of the sky is rock: how much of it (0 … 1) and what light comes back from there. Without it the shade
+   *  down there had the blue of the open sky, on sand as pale as this it looked like ice. */
+  readonly gorge = shared(0); readonly gorgeLight = shared(new THREE.Color());
   /** 0 = no tunnel near this view */ readonly amount = shared(0); private readonly gain = shared(1);
 
   constructor(sky: THREE.Texture, private readonly look: RoomLook) {
@@ -61,6 +64,12 @@ export class TunnelRoom {
     this.wall.value.copy(look.wall); this.floor.value.copy(look.floor);
     this.node = Fn((_p: N, builder: N) => {
       const out = vec3(picture).toVar();
+      If(this.gorge.greaterThan(0.002), () => {
+        // a mirror sees rock up to some 40 degrees above the horizon; what is rough gathers light from everywhere and gets its share
+        const to = vec3(builder.context.getUV(null, builder)).toVar(), wide = smoothstep(0.12, 0.55, float(builder.context.getTextureLevel(null))).toVar();
+        const rock = mix(oneMinus(smoothstep(0.38, 0.72, to.y)), oneMinus(clamp(to.y, 0, 1).mul(0.42)).mul(0.86), wide).mul(this.gorge);
+        out.assign(mix(out, this.gorgeLight.mul(select(to.y.greaterThan(-0.1), float(1), float(0.8))), rock));
+      });
       If(amount.greaterThan(0.002), () => {
         const rel = positionWorld.sub(at).toVar(), z = dot(rel.xz, along).toVar(), right = vec2(along.y.negate(), along.x).toVar(), ahead = z.greaterThan(0).toVar();
         const k = select(ahead, bend.y, bend.x).toVar(), slope = select(ahead, bend.w, bend.z).toVar();
