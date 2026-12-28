@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `2433ac7f5358ae7262d63553e891ee3dc38c9abe`
+**Last Successful Commit:** `dc7e23f8574e507cf834d0699fb0184f532b9022`
 
 **Remote:** `origin`
 
@@ -71,13 +71,13 @@ Part of the Skill: arena-wa-state
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
    - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
-   - [ ] *2KS: Wüste, Nachtrag 26122807: Land ohne Löcher, Berge ganz auf dem Boden*
-   - [ ] *2KT: Wüste, Nachtrag: Gabelungen mit drei und vier Wegen, Nebenstrecken so breit wie die Hauptstrecke*
-   - [ ] *2KU: Wüste, Nachtrag: Brücken in eigener Bauart je Strecke*
-   - [ ] *2KV: Wüste, Nachtrag: feinere Texturstufe, mehr Details an Wracks und Bauten*
-   - [ ] *2KW: Wüste, Nachbesserung nach Bildern: eigener Belag und Rand je Strecke, Felswände an Brückenwegen, Sporne statt Zacken, keine Splitter*
-   - [ ] *2KX: Wüste, Frachterwrack im Detail*
-   - [ ] *2KY: Wüste, eigene Wahrzeichen je Seitenschlucht, Randlampen für die Nacht*
+   - [x] *2KS: Wüste, Nachtrag 26122807: Land ohne Löcher, Berge ganz auf dem Boden*
+   - [x] *2KT: Wüste, Nachtrag: Gabelungen mit drei und vier Wegen, Nebenstrecken so breit wie die Hauptstrecke*
+   - [x] *2KU: Wüste, Nachtrag: Brücken in eigener Bauart je Strecke*
+   - [x] *2KV: Wüste, Nachtrag: feinere Texturstufe, mehr Details an Wracks und Bauten*
+   - [x] *2KW: Wüste, Nachbesserung nach Bildern: eigener Belag und Rand je Strecke, Felswände an Brückenwegen, Sporne statt Zacken, keine Splitter*
+   - [x] *2KX: Wüste, Frachterwrack im Detail*
+   - [x] *2KY: Wüste, eigene Wahrzeichen je Seitenschlucht, Randlampen für die Nacht*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -111,13 +111,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KY
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED` (wartet auf das Go des Auftraggebers zu Tatooine, 2KR bleibt bis dahin offen)
 
 Sitzung 39 (Agent 9D): Der Zugang zu beiden Render-Sandboxes steht wieder (Kennung `9D`). `gates.sh` auf `2433ac7` ist grün, damit sind 2KS bis 2KV rechnerisch abgenommen. Die ersten Bilder zeigten vier Mängel, behoben in **2KW**: Belag und Rand je Strecke (`desertDeck.ts`), Felswände statt glatter Gräben neben Brücken, Sporne statt Zacken an Gabelungen, keine Splitter des Geländes in den Wänden. **2KX:** Bug und Heck des Frachterwracks feiner und mit Einzelteilen. **2KY:** eigene Wahrzeichen in den drei Seitenschluchten (`gorgeMarks.ts`), Lampen im Rand. Der Pflichtlauf auf `de39c2a` scheiterte nur an `npm run build` (Speichergrenze, Einzeldatei 37 MB). `tools/blender/pack.mjs` packt den Bausatz jetzt verlustfrei auf gut die Hälfte, die Einzeldatei hat 33,7 MB und baut auch mit 2 GB Speicher.
 
 ### NEXT STEP
 
-**`gates.sh` für diesen Commit auf der CPU-Sandbox**, danach 2KS bis 2KY abhaken. Dann das Go des Auftraggebers zu Tatooine abwarten ([Vergleichsbogen](docs/verlauf/2026-12-28-wueste-nachtrag/vorher_nachher.jpg)). Nach dem Go die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA.
+**Go des Auftraggebers zu Tatooine abwarten.** Vergleichsbilder: [Vorher und nachher](docs/verlauf/2026-12-28-wueste-nachtrag/vorher_nachher.jpg), [Seitenschluchten](docs/verlauf/2026-12-28-wueste-nachtrag/seitenschluchten.jpg). Nach dem Go 2KR abhaken und die übrigen Welten in derselben Art angehen, beginnend mit Ando Prime, dann 2OA. Rückmeldungen zu Tatooine als neuer Schritt 2KZ.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -424,6 +424,7 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 #### COMPLETED STEPS
 
+- **2KS bis 2KY:** Nachtrag zur Wüste mit Nachbesserung nach Bildern, Frachterwrack, Wahrzeichen der Seitenschluchten. Beleg: Pflichtprüfungen auf `dc7e23f8574e507cf834d0699fb0184f532b9022`, [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md).
 - **2O:** Weltsatz Baroonda. Beleg: Prüfläufe auf `0c55ae7264c2cc4878672249d8cd10fa744f0830`, [Bericht](docs/verlauf/2026-12-28-baroonda.md).
 - **2NB:** Aschefall-Sprint. Beleg: Prüfläufe auf `e305e11df90c5d5bad188fe2e3e8e21242d16714`, [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md).
 - **2NA:** Magma-Inferno. Beleg: Pflichtprüfungen auf `91471bb`, Bildproben Tag und Nacht.
@@ -457,7 +458,8 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T20:55Z | 2KW-2KY | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2026-12-28T21:08Z | 2KW-2KY | `dc7e23f8574e507cf834d0699fb0184f532b9022` | Bildzeit Boonta-Kessel gegen `2433ac7`, fünf Stellen, zwei Runden | PASS | 56,8 statt 55,2 ms, Streuung bis 14 ms: kein messbarer Unterschied. Ersetzt die Messung vor 2KY. |
+| 2026-12-28T20:55Z | 2KW-2KY | `dc7e23f8574e507cf834d0699fb0184f532b9022` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 512 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T20:55Z | 2KY | Arbeitsbaum | `npm run build` in der Agenten-Sandbox mit 2 GB, Teile im Browser und in Node ausgepackt | PASS | 33,7 MB, Exit 0. Jedes Teil Byte für Byte gleich, 0 fehlerhafte Ecken. |
 | 2026-12-28T20:48Z | 2KW-2KY | `ef55c223b4f8e1b203c0b16bf54a42e674a3abbf` | gates.sh auf der CPU-Sandbox | SKIP | Nach vier Minuten abgebrochen, weil `npm run build` in der Agenten-Sandbox (2 GB, Node 20) auf diesem Stand scheiterte. Ersetzt durch den nächsten Commit. |
 | 2026-12-28T20:48Z | 2KY | Arbeitsbaum | `npm run build`, dazu Modultests gorge marks, desert, canyons, ambience, story places, overheads, `check:net` | PASS | 36,0 MB, Exit 0, 16 Modultests grün. |
@@ -742,7 +744,8 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 ## COMMITS
 
-- **`THIS`:** 2KY: Bausatz verlustfrei gepackt, feines Wrack zurück.
+- **`THIS`:** 2KS bis 2KY: Quittung.
+- **`dc7e23f8574e507cf834d0699fb0184f532b9022`:** 2KY: Bausatz verlustfrei gepackt, feines Wrack zurück.
 - **`ef55c223b4f8e1b203c0b16bf54a42e674a3abbf`:** 2KY: Wahrzeichen der Seitenschluchten, Randlampen, Wrack sparsamer.
 - **`de39c2a9271713ae1d03e7f9394f83011a55f0cf`:** 2KW, 2KX: Belag und Ränder je Strecke, Felswände an Brückenwegen, Sporne, keine Splitter, Frachterwrack im Detail.
 - **`2433ac7f5358ae7262d63553e891ee3dc38c9abe`:** 2KS bis 2KV: Bericht, Regeln, Stand, Kurventafeln.

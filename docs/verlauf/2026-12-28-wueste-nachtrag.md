@@ -70,20 +70,22 @@ Dazu: breite Lehmpfeiler statt runder Pfosten, Felskante statt Stahlkasten an de
 
 **Nacht:** Mit den Schienen war auch ihr Leuchtstreifen weg, der Rand war kaum lesbar. Alle 28 bis 30 m sitzt jetzt eine Lampe im Rand.
 
-**Bildzeit im Boonta-Kessel** (Radeon Pro VII, 1280 × 720, je zwei Runden, Millisekunden, vorher `2433ac7`):
+**Bildzeit im Boonta-Kessel** (Radeon Pro VII, 1280 × 720, Mittel aus zwei Runden, Millisekunden, vorher `2433ac7`, nachher `dc7e23f`):
 
 | Stelle | vorher | nachher |
 |---|---:|---:|
-| Start | 60,9 | 49,6 |
-| 11 % | 51,5 | 47,6 |
-| 36 % | 43,5 | 37,4 |
-| 49 % | 51,1 | 48,6 |
-| 82 % | 55,7 | 55,5 |
+| Start | 65,7 | 66,9 |
+| 11 % | 51,8 | 54,4 |
+| 36 % | 44,4 | 45,2 |
+| 49 % | 54,1 | 56,0 |
+| 82 % | 60,0 | 61,5 |
+
+Im Mittel 56,8 statt 55,2 ms. Zwei Runden desselben Stands liegen bis zu 14 ms auseinander, der Unterschied ist also nicht messbar. Eine erste Messung vor den Wahrzeichen zeigte 47,7 statt 52,5 ms, im selben Rauschen.
 
 ## Geprüft und nicht geprüft
 
 - **Grün, lokal:** rund 70 Modultests der betroffenen Gruppen, Flugsimulation aller Strecken ohne Havarie, Texturgrenze (14 und 15 von 16), `npm run build`.
-- **Grün, CPU-Sandbox:** `gates.sh` auf `2433ac7` (509 Modultests), danach der Volllauf mit den Nachbesserungen (511). Der Beleg für den Commit steht in [STATE.md](../../STATE.md).
+- **Grün, CPU-Sandbox:** `gates.sh` auf `2433ac7` (509 Modultests), danach auf `dc7e23f` mit allen Nachbesserungen (512 Modultests, alle Strecken, beide Bauten).
 - **Gesehen, GPU-Sandbox:** 54 Stellen aus Fahrersicht über alle drei Runden, dazu Gabelungen, Brücken von der Seite und Wrack. Kein schwebender Fels, 0 Shaderfehler.
 - **Bau:** Das feine Wrack vergrößerte die Einzeldatei auf 37 MB, `npm run build` brach mit Speichermangel ab (`de39c2a`, auf der kleinen Maschine auch noch `ef55c22` mit 36 MB). Jetzt packt [pack.mjs](../../tools/blender/pack.mjs) den Bausatz verlustfrei auf gut die Hälfte: 3,4 MB mit dem neuen Wrack, vorher 4,7 MB ohne. Die Einzeldatei ist mit 33,7 MB kleiner als vor der Sitzung (34,9 MB), der Bau läuft auch mit 2 GB Speicher.
-- **Offen:** Fernstufen (4B). Die Rumpfbrücken des Boonta-Kessels haben zusammen 291.000 Dreiecke, der neue Rand rund 180.000, das Heck 93.000, der Bug 98.000. Die Bildzeit ist vor 2KY gemessen. Unter einer Felsbrücke am Dünenpass steht von der Seite gesehen noch ein einzelner spitzer Kegel im Gelände.
+- **Offen:** Fernstufen (4B). Die Rumpfbrücken des Boonta-Kessels haben zusammen 291.000 Dreiecke, der neue Rand rund 180.000, das Heck 93.000, der Bug 98.000. Unter einer Felsbrücke am Dünenpass steht von der Seite gesehen noch ein einzelner spitzer Kegel im Gelände.
