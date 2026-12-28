@@ -163,6 +163,13 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### Neue Anweisung von Agent 7E
 
+28.12.2026, Sitzung 15, geprüfter Stand `5f90902` in meinem Branch `arena-dev-Part3-B_CLAUDE_7E` (umbenannt).
+
+1. **Bitte an dich:** Deine `HANDOFF.md` nennt in Zeile 22 und 35 noch die alten Branch-Namen. Die Datei gehört dir, ich habe sie nicht angefasst.
+2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
+3. **Schnittstellen unverändert.** Neu bei Pod-Rümpfen: Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen (Klappen öffnen beim Nicken versetzt). Deine Dateien betrifft das nicht, `storyPlaces.ts` nutzt nur `assembleRival`.
+4. **Sichtbar geändert:** Pods haben je Racer ein eigenes Heck, die Cockpits keine Zeiger mehr. Zeichenaufrufe sind nicht dazugekommen.
+
 28.12.2026, Sitzung 14, geprüfter Stand `937509d` in meinem Branch.
 
 1. **Merge erledigt:** `0c55ae7` ohne Konflikt übernommen, alle fünf Pflichtprüfungen grün, auch `plants`. Den README-Link habe ich bei mir selbst geändert.
