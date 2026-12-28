@@ -160,6 +160,9 @@ import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater, VISOR_FIELD } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
 import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
+import { landRim } from '../../src/game/landRim';
+import { sealLand } from '../../src/game/landSeal';
+import { hanging } from './schweben';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -7109,6 +7112,10 @@ test('canyons: the three courses of the desert run between walls, no rock and no
     const { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
     for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), over = p[i + 1] - s.y - s.ramp; if (over > 0.6 && over < 14) { on++; most = Math.max(most, over); } } } }
     eq(bad, 0, `${id}, points without a place:`); ok(on === 0, `${id}: ${on} points of the walls stand on a road, up to ${most.toFixed(1)} m high`); ok(stones.every(q => f.edgeDist(q.x, q.z) > q.r), `${id}: a block lies on the road`);
+    // (addendum 26122807: slopes hung in the air. Every open edge of walls and rim that ends above the ground gets a foot of rock, `landSeal.ts`)
+    const rim = landRim({ td, land: f.heightAt, edgeDist: f.edgeDist, road: (x, z) => { const { s } = f.nearest(x, z); return s.y + s.ramp - ((x - s.x) * s.rx + (z - s.z) * s.rz) * s.bank; }, geometry: 1, detail: 1 }), all = [...rim.parts, ...parts], bare = hanging(all, f.heightAt).length, seal = sealLand({ parts: all, land: f.heightAt, edgeDist: f.edgeDist, ceil: f.ceil });
+    ok(bare > 100, `${id}: only ${bare} open edges over the ground without a foot, the check sees nothing`); eq(hanging([...all, ...seal], f.heightAt).length, 0, `${id}, edges of the land that hang in the air:`);
+    let lying = 0; for (const g of seal) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) if (f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), o = p[i + 1] - (s.y + s.ramp - ((p[i] - s.x) * s.rx + (p[i + 2] - s.z) * s.rz) * s.bank); if (o > 0.3 && o < 14) lying++; } } eq(lying, 0, `${id}, points of the feet on a road:`); [...rim.parts, ...seal].forEach(g => g.dispose());
     let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }

@@ -12,6 +12,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
+import { sealLand } from './landSeal';
 import { loadKit } from './kits';
 import { builtUp, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
@@ -1834,10 +1835,12 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
  *  and its seat: the base below the lowest drawn ground under it, the top as high above the road edge as the border the physics
  *  knows. A rock that would reach into another stretch of road (forks, hairpins) is made smaller or left out. One InstancedMesh per
  *  shape and 340 m sector with a far twin; the cells are switched with the decor cells (view distance, LOD, shadows near the camera). */
+/** Height of the road surface at a place, with its bank and its ramps. */
+export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: number) => { const { s } = field.nearest(x, z); return s.y + s.ramp - ((x - s.x) * s.rx + (z - s.z) * s.rz) * s.bank; };
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); }
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); parts.push(...sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil })); }
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
   // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.
@@ -1963,7 +1966,12 @@ function scatterDecor(
       const s = td.main.samples[Math.floor(random() * td.N)]; if (o.bank && (s.openL || s.openR || s.gap || s.lake || s.roof || s.bridge || s.underpass)) continue;
       const ang = o.bank ? Math.atan2(s.rz, s.rx) + (random() < 0.5 ? 0 : Math.PI) : random() * Math.PI * 2, dist = dMin + Math.pow(random(), 1.5) * (dMax - dMin), x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw), nn = near(x, z), size = sMin + random() * (sMax - sMin);
       if (nn.d < nn.s.hw + dMin * 0.5 || !roadClear(x, z, size * foot, 2)) continue;
-      const fr = Math.min(16, size * foot * 0.55), gy = Math.min(heightAt(x, z), heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr)), sy = size * (o.scaleY ? o.scaleY[0] + random() * (o.scaleY[1] - o.scaleY[0]) : 0.85 + random() * 0.3), wx = size * (0.86 + random() * 0.28), tilt = o.tilt ?? 0;
+      const fr = Math.min(16, size * foot * 0.55); let gy = Math.min(heightAt(x, z), heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr));
+      if (!stone && family !== 'shelf' && kit.theme === 'desert') { // (2KR: a table of 175 m was seated by the ground 16 m round its middle – beside a canyon half of it hung in the air. Now the whole foot counts, and a mountain only stands where the land carries it)
+        const R = size * foot; let lo = gy, hi = gy; for (let k = 0; k < 16; k++) for (const u of [0.55, 0.98]) { const a = k * Math.PI / 8 + u, v = kit.ground(x + Math.cos(a) * R * u, z + Math.sin(a) * R * u); if (v < lo) lo = v; if (v > hi) hi = v; }
+        if (hi - lo > (family === 'table' ? Math.min(30, size * 0.24) : size * 0.45)) continue; gy = lo;
+      }
+      const sy = size * (o.scaleY ? o.scaleY[0] + random() * (o.scaleY[1] - o.scaleY[0]) : 0.85 + random() * 0.3), wx = size * (0.86 + random() * 0.28), tilt = o.tilt ?? 0;
       const { look, yaw } = kinds.pick(x, z, random), form = stone ? look >> 1 : look, head = stone && (look & 1) === 1, f = forms[form], y = gy + (head ? 0.22 : -(o.sink ?? 0.03)) * sy, seat = seatOn(kit, x, z, Math.max(1.5, size * 0.8), Math.min(stone ? 2.4 : family === 'table' ? 9 : 5, 0.3 + size * (stone ? 0.14 : family === 'table' ? 0.06 : 0.16)));
       kit.spots[family].push({ form, size, seat, matrix: new THREE.Matrix4().compose(p.set(x, y, z), standing(q, yaw, head, (random() - 0.5) * tilt, (random() - 0.5) * tilt), sc.set(wx, sy, size * 2 - wx)) });
       const top = y + f.top * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * foot, top }); done++;

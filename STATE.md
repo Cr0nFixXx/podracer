@@ -7,7 +7,7 @@ Part of the Skill: arena-wa-state
 
 **Base Branch:** `Claude_proto` at `84508b66b61d7de0e613df77f262a3f314a51464`
 
-**Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
+**Session Branch:** `arena-dev-Part2-B_CLAUDE_9D`
 
 **Last Successful Commit:** `0c55ae7264c2cc4878672249d8cd10fa744f0830`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 37
+**Session Number:** 38
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -71,6 +71,10 @@ Part of the Skill: arena-wa-state
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
    - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
+   - [ ] *2KS: Wüste, Nachtrag 26122807: Land ohne Löcher, Berge ganz auf dem Boden*
+   - [ ] *2KT: Wüste, Nachtrag: Gabelungen mit drei und vier Wegen, Nebenstrecken so breit wie die Hauptstrecke*
+   - [ ] *2KU: Wüste, Nachtrag: Brücken in eigener Bauart je Strecke*
+   - [ ] *2KV: Wüste, Nachtrag: feinere Texturstufe, mehr Details an Wracks und Bauten*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -102,17 +106,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KR
+**Step:** 2KS
 
-**Status:** `BLOCKED` (gebaut und geprüft, wartet auf das Go des Auftraggebers zur Optik)
+**Status:** `PENDING_CHECKS`
 
-Übernahme durch Sitzung 37. Der angefangene Umbau lag ungesichert auf der GPU-Sandbox und ist jetzt im Branch (`1ad39c1`): Blender-Bausatz (`tools/blender/tatooine.py`), Lader (`kits.ts`), Schluchtrand (`landRim.ts`), neue Orte (`courses/tatooine.ts`). Neu: [canyon.ts](src/game/canyon.ts). Das Gelände der drei Wüstenstrecken ist ein Plateau, in das je Strecke und Seite Klamm, Schlucht, Terrassen, Tal, Kessel oder Abgrund geschnitten sind (`PLANS`), davor liegt ein feines Wandnetz mit Schuttfuß, Simsen, Überhängen und Gesteinsbändern. Die glatten Wandtafeln entfallen dort. 2O ist gebaut, sein roter Pflanzentest ist hier behoben (22 statt 23 Äste, Stammfuß höchstens 1,55 m tief).
+Sitzung 38 (Agent 9D) arbeitet den Nachtrag 26122807 des Auftraggebers ab. 2KS: Wände und Ränder waren offene Netze, je Strecke endeten 125 bis 170 Stellen bis zu 69 m über dem Boden. Neu: `landSeal.ts` gibt jeder offenen Kante einen Felsfuß, freie Wandenden laufen als Sporn ins Gelände (`canyon.ts`), Tafelberge und Türme stehen mit dem ganzen Fuß auf dem Land (`world.ts`), der Rand ragt an Gabelungen nicht mehr in die Fahrbahn (`landRim.ts`). Messung: `tools/ci/schweben.ts`.
 
-**Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
+**Render-Sandboxes:** Anmeldung am 28.12. abgelehnt (`Permission denied`, beide Ports, Kennung `9D` und `CLAUDE_9D`). Prüfungen laufen deshalb lokal nach [tests.md](docs/regeln/tests.md), Bildproben auf der Radeon stehen aus.
 
 ### NEXT STEP
 
-**Go des Auftraggebers zu Tatooine abwarten** ([Bericht](docs/verlauf/2026-12-28-tatooine-remake.md), geprüfter Stand `0c55ae7`). Danach die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen), dann 2OA.
+**2KS prüfen, dann 2KT bis 2KV** (Nachtrag 26122807). Danach Go des Auftraggebers zu Tatooine abwarten ([Bericht](docs/verlauf/2026-12-28-tatooine-remake.md)), dann die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen), dann 2OA.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
