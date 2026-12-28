@@ -31,6 +31,7 @@ function yawOf(s: Sample) { return Math.atan2(s.tx, s.tz); }
 function faceOncoming(s: Sample) { return new THREE.Quaternion().setFromAxisAngle(UP, yawOf(s)); }
 
 export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx: GfxSettings, heightAt: (x: number, z: number) => number, disp: Disp, rng: () => number, clear: (x: number, z: number, r: number, margin?: number) => boolean, dOff = 0, /** materials of what is built in this world */ builds?: BuildingSet) {
+  const dry = theme.id === 'desert' || theme.id === 'mesa'; // (Tatooine has buildings and marks of its own since the remake: courses/tatooine.ts)
   const S = td.main.samples; const N = S.length;
   const det = gfx.detail;
   const anim: ((t: number) => void)[] = [];
@@ -87,7 +88,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     };
     const amber = panelMaterial(false);
     const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
-    for (const { path, idx, x, y, z, yaw, turn, side } of turnGuides(td, clear)) {
+    for (const { path, idx, x, y, z, yaw, turn, side } of dry ? [] : turnGuides(td, clear)) {
       const s = td.paths[path].samples[idx];
       const sn = Math.sin(yaw), cs = Math.cos(yaw);
       boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
@@ -134,7 +135,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- distance / sector marker boards (every ~500 m) ----------
-  {
+  if (!dry) {
     const tex = canvasTex(256, 192, c => {
       c.fillStyle = '#0f1216'; c.fillRect(0, 0, 256, 192);
       c.strokeStyle = '#ffbe22'; c.lineWidth = 10; c.strokeRect(6, 6, 244, 180);
@@ -238,7 +239,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 2. floodlight towers with sun-visor hood & mounting yoke ----------
-  {
+  if (!dry) {
     const poles: THREE.Matrix4[] = [], heads: THREE.Matrix4[] = [];
     const step = Math.round(170 / 2 / Math.max(0.5, det));
     for (let i = 0, k = 0; i < N; i += step, k++) {
@@ -312,7 +313,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 4. checkpoint energy gates over the track ----------
-  {
+  if (!dry) {
     const count = Math.round(N * 2 / 650);
     for (let g = 0; g < count; g++) {
       const i = Math.floor((g + 0.5) / count * N); const s = S[i];
@@ -476,7 +477,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       fn(x, heightAt(x, z), z, s);
     }
   };
-  if (theme.id === 'desert' || theme.id === 'mesa') {
+  if (dry) { /* courses/tatooine.ts */ } else if (theme.id === 'desert' || theme.id === 'mesa') {
     const vap: THREE.Matrix4[] = [], huts: THREE.Matrix4[] = [];
     scatterFar(75, 25, 360, 2, (x, y, z) => vap.push(mtx(x, y, z, rng() * 6, 1, 0.8 + rng() * 0.65, 1)));
     for (let c = 0; c < 9; c++) {

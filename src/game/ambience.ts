@@ -84,7 +84,8 @@ const ROCK_MAX = 6.5;
  *  up to RIM_DEEP metres below the rim – the massif behind a wall reaches the height of the rim only 30 to 40 m behind the road
  *  edge, the cap of the wall bridges the gap –, so a mast has its foot down in that land and is as much longer: what shows above
  *  the cap is RIM_MAST metres of it. On Mustafar the trench of the road lies behind the wall (terrain.ts): the masts rise
- *  out of it, their feet up to RIM_DEEP_LAVA metres below the rim. */
+ *  out of it, their feet up to RIM_DEEP_LAVA metres below the rim. In the canyons of the desert (`canyon.ts`) the plateau stands far above
+ *  the wall the physics knows: there they stand on its edge. */
 export const LOOK_WALL = 12, RIM_LEAN = 0.6, RIM_BACK = 4, RIM_DEEP = 18, RIM_DEEP_LAVA = 64;
 export const RIM_MAST: [number, number] = [12, 14.5];
 /** how much larger a pennant is on a canyon rim than in a camp */
@@ -362,19 +363,19 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     let H = 0;
     for (let d = -13; d <= 13; d++) { const q = W(i + d), h = side < 0 ? q.hL : q.hR; if (!openRoad(q) || h < LOOK_WALL * 0.7 || (side < 0 ? q.rockL : q.rockR) || (q.tun ?? 0) > 0) return h >= LOOK_WALL * 0.7 ? no('lookout: roof, gap or rocks') : false; if (h > H) H = h; }
     const s = W(i); if ((side < 0 ? s.hL : s.hR) < LOOK_WALL) return false;
-    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), l = s.hw + 0.6 + RIM_LEAN * H + RIM_BACK, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(28, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the rim stands a good 25 m behind the road edge) */ : RIM_LEAN * H + RIM_BACK, l = s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
     if (roadGap(x, z) < GAP_CAP - 0.01) return no('lookout: a road');
     if (!roomAt(x, z, LOOK_R)) return no('lookout: taken');
     const rnd = mulberry32((seed ^ Math.imul(k + 29, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();
     const y = heightAt(x, z), tint = Math.floor(R(0, 4));
     // a place on the rim: `a` metres along the road on the line of the masts; null where the land is not the top of the wall there
     const put = (kind: AmbItemKind, a: number, w: number, h: number, t: number, lod = 0) => {
-      const j = i + Math.round(a / DS), q = W(j), hq = side < 0 ? q.hL : q.hR, qx = q.rx * side, qz = q.rz * side, lq = q.hw + 0.6 + RIM_LEAN * H + RIM_BACK;
+      const j = i + Math.round(a / DS), q = W(j), hq = side < 0 ? q.hL : q.hR, qx = q.rx * side, qz = q.rz * side, lq = q.hw + 0.6 + behind;
       const px = q.x + qx * lq, pz = q.z + qz * lq, rim = q.y - side * q.hw * q.bank + hq - 1;
       if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
       const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
       if (py < sea) { no('lookout mast: in the sea'); return null; }
-      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + 10) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
+      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (td.def.planet === 'Tatooine' ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };
     const masts = [-21, -7, 7, 21].map((a, n) => put('mast', a + R(-1, 1), 3, R(RIM_MAST[0], RIM_MAST[1]), tint + n));

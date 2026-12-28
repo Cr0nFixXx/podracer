@@ -32,7 +32,7 @@ interface Dune { x: number; z: number; /** half width */ R: number; H: number }
 /** Crescents beside the open stretches. None closer to any road than its own half width. */
 export function dunesOf(td: TrackData): Dune[] {
   if (td.def.id !== 'dunepass') return []; const S = td.main.samples, out: Dune[] = [];
-  for (let i = 0; i < S.length; i += 26) { const s = S[i]; if (s.hw < 44 || s.canyon || s.roof > 0 || s.bridge) continue; for (const sd of [-1, 1]) for (const ring of [0, 1]) {
+  for (let i = 0; i < S.length; i += 26) { const s = S[i]; if (s.hw < 34 || s.canyon || s.roof > 0 || s.bridge) continue; for (const sd of [-1, 1]) for (const ring of [0, 1]) {
     const n = i + sd * 7 + ring * 13; if (h2(n, 1) < 0.2) continue; const R = 30 + 26 * h2(n, 2) + ring * 14, lat = sd * (s.hw + R * 1.3 + 9 + ring * (66 + 40 * h2(n, 3))), p = beside(s, lat, (h2(n, 4) - 0.5) * 40); if (out.some(d => Math.hypot(d.x - p.x, d.z - p.z) < (d.R + R) * 1.05)) continue;
     if (td.paths.some(q => q.samples.some((o, j) => j % 5 === 0 && Math.hypot(o.x - p.x, o.z - p.z) < o.hw + R * 1.25 + 8))) continue; out.push({ ...p, R, H: R * (0.27 + 0.07 * h2(n, 5)) }); } }
   return out;

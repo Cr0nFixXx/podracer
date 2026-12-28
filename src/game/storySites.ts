@@ -2,6 +2,7 @@
 // No stretch of road longer than 400 m without something to look at, and what stands there tells what happened. This file only says WHERE:
 // no three.js, the node checks run it on every track. `storyPlaces.ts` builds the places. They are scenery: nothing here is solid, nothing
 // stands closer to a road than `CLEAR`, and no existing thing moves for it.
+import { landMarks } from './courses/tatooine';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
 /** Every kind is a design of this game. `span` hangs over a canyon, `duct` under the ceiling of a tunnel, `raft` lies on a lake. */
@@ -49,7 +50,7 @@ export function eyeCatchers(td: TrackData, sites: { path: number; i: number }[] 
   for (const p of td.setPieces) out.add(p.idx);
   for (let i = closed ? 0 : 1; i < N; i++) { const a = S[(i - 1 + N) % N], b = S[i]; if ((a.roof > 0) !== (b.roof > 0) || !!a.lake !== !!b.lake || !!a.bridge !== !!b.bridge || a.gap !== b.gap || a.zeroG !== b.zeroG) out.add(i); }
   for (const r of td.zgRocks) out.add(r.idx); // (boulders of several metres drift through the tubes without gravity)
-  for (const s of sites) if (s.path === 0) out.add(s.i); for (const t of towers) out.add(t.i);
+  for (const s of sites) if (s.path === 0) out.add(s.i); for (const t of towers) out.add(t.i); for (const i of landMarks(td)) out.add(i);
   return [...out].map(i => ((i % N) + N) % N).sort((a, b) => a - b);
 }
 /** Stretches longer than `LONGEST` between neighbours: [from, to] in samples (`to` may run past N on a closed track). */

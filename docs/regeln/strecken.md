@@ -50,6 +50,17 @@ Eine Höhle ist ein zusammenhängender Dachlauf. `TrackDef.cave` überschreibt d
 
 Auf Aquilaris sind Wasserhöhe, Ufer, Außenhülle und Deck aufeinander abzustimmen. Die Tiefseeröhre im Hufeisenriff-Sprint liegt auf der Hauptstrecke. Die Lagunenröhre ist eine wählbare Nebenstrecke. Auf Oovo IV muss die Halde das Bergwerk auch von außen schließen. Nicht mit einer frei schwebenden Deckplatte abdecken.
 
+## Schluchten der Wüste (2KR)
+
+Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.ts](../../src/game/canyon.ts).
+
+- **Charakter ändern:** `PLANS` nennt je Strecke ab einem Bruchteil der Runde die Art links und rechts: `S` Klamm, `G` Schlucht, `T` Terrassen, `V` Tal, `B` Kessel, `A` Startbereich, `D` Abgrund, `O` offenes Plateau. Maße dazu in `CUTS`, Gesteinsart in `style`.
+- **Nach jeder Änderung der Form** `CANYON_REV` erhöhen, sonst zeigt der Browser das gespeicherte alte Gelände.
+- **Platzsuche** immer über `field.roadClear`: Es meidet Wand und Hang von selbst. Orte aus `coursePlaces` halten die Wand auf Abstand.
+- **Wände sind Optik.** Sie stehen hinter `wallL` / `wallR`. Prüfen mit `ONLY='canyons: the three' npm run check:unit`, dazu `forks:` und `story places`.
+- **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
+- **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
+
 ## Oberfläche und Rand
 
 | Bereich | Gemeinsamer Vertrag |

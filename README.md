@@ -21,7 +21,7 @@ npm run dev
 
 Wähle **Hangar & Tuning → Racer → Cinder CX-32 → Diesen Pod fahren**. Yara Venn fliegt zwei Axialturbinen mit je 32 Schaufeln und einem violetten Energiebinder. Die starke Luftbremse hilft vor engen Kurven. Die außen liegenden Stellzylinder können bei Treffern abreißen.
 
-Cinder ist der letzte Eintrag im Hangar. **CODEX-01** von Sena Ryde bleibt ein eigener Racer mit separater Lackierung und eigenem Tuning. [Cinder im Werkszustand](src/assets/lineup/cinder.webp) · [Alle Racer und Strecken](src/game/data.ts)
+Cinder ist der letzte Eintrag im Hangar. **CODEX-01** von Sena Ryde bleibt ein eigener Racer mit separater Lackierung und eigenem Tuning. [Cinder im Werkszustand](src/assets/lineup/cinder.avif) · [Alle Racer und Strecken](src/game/data.ts)
 
 ## Steuerung
 

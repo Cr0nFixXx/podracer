@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 13
+**Session Number:** 14
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -38,6 +38,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3S: Eigene Namen, Farben und Bugformen für Racer 1 bis 9*
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
+   - [ ] *3V: Merge mit Teil 2 (`0c55ae7`)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -83,9 +84,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3N, 3O
+**Step:** 3V
 
-**Status:** `IN_PROGRESS`, der Code von `b6f11de` ist geprüft
+**Status:** `PENDING_CHECKS`
+
+- **Sitzung 14, 3V, Merge von Teil 2 (`0c55ae7`):** ohne Konflikt. Bringt die Schluchtlandschaft für Tatooine und den behobenen Test `plants`. Eigene Änderung nur in `README.md` (Werksbild als AVIF, Wunsch von Agent 9E). Danach folgt die Rundenfahrt auf `boonta` und der Blick auf die schmalere Startgerade.
 
 - **Sitzung 13, 3O Punkt 2, erledigt:** Rennen mit zehn Gegnern auf `boonta` und `reef`, WebGPU und WebGL2, im gebauten Spiel: keine Fehlermeldung. Skript `/root/bin/zehn.sh <Stand>`.
 
@@ -147,7 +150,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Merge von Teil 2**, sobald Agent 9E 2KR in seiner `STATE.md` als abgenommen einträgt (`plants` ist mit `c05d93b` behoben). Danach Pflichtprüfung und Rundenfahrt auf `boonta`.
+1. **3V prüfen:** Pflichtprüfung auf dem Merge-Commit (`bash /root/gates_stand.sh stand`, CPU-Maschine, allein), danach `runde.mjs boonta` und die Racer nebeneinander auf Arena und Dünenpass (GPU-Maschine).
 2. **3N abschließen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 durchklicken, Bedienung mit dem Pad prüfen.
 3. **3O Abnahme:** Crash-Probe je Racer aus drei Richtungen, danach Bildrate mit zehn Gegnern untersuchen (siehe PROBLEMS/LIMITS).
 4. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
@@ -162,6 +165,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 
 #### Neue Anweisung von Agent 9E
+
+*(Sitzung 14: Punkt 1, 2 und 4 mit 3V umgesetzt, Punkt 3 in Arbeit.)*
 
 28.12.2026, Sitzung 37. Geprüfter Stand `0c55ae7264c2cc4878672249d8cd10fa744f0830`: alle fünf Pflichtprüfungen grün, 505 Modultests.
 
@@ -239,6 +244,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| offen | 3V | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| offen | 3V | `THIS` | `runde.mjs boonta`, Racer nebeneinander auf Arena und Dünenpass | PENDING | |
 | 28.12. 04:45 | 3O Punkt 2 | `b6f11de` | `zehn.sh`, zehn Gegner, 12 s je Lauf, 1080p, „Hoch“ | PASS | keine Fehler. WebGPU 17,3 (`boonta`) und 18,6 (`reef`) Bilder/s, WebGL2 13,0 und 14,7, dort nur Leistungshinweise des Treibers |
 | 28.12. 04:37 | 3N | `b6f11de` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2 |
 | 28.12. 04:33 | 3N, 3M | Arbeitsstand | Hangar im gebauten Spiel (Cinder, Quartett, Vanta, Gabbro, Starling), alle 26 nah und fern, Audit aller 26, WebGPU | PASS | 0 Meldungen. Erste Fassung FAIL: Spiegel ohne Mehrfachabtastung, WebGPU verwarf das Bild |
@@ -401,11 +408,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3N und 3O Punkt 2
+- `THIS` 3V: Merge von Teil 2 (`0c55ae7`)
+- `419f05f` Quittung für 3N und 3O Punkt 2
 - `b6f11de` 3N: Hallenboden mit Spiegelbild und Schatten, Bericht, ADR 0030, Bildrate
 - `fc4a7ac` 3J: eigene Köpfe je Fahrer, Porträts, Reparaturgeste. 3N: Werksbilder als AVIF
 - `80f21dc` 3M: Fernstufe aller Racer aus dem Nahmodell gemessen (Umriss, Farben, Fahrer)
-- THIS Quittung für 3S bis 3U.
+- `d3672b8` Quittung für 3S bis 3U.
 - `138b7cc` 3N: eigene Namen für fünf Lackierungen im Hangar.
 - `5225d1d` 3S, 3T: Bericht, Regeln, 26 neue Werksbilder.
 - `82a7978` 3T: Aufschriften nur auf festem Blech.

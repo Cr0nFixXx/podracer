@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 36
+**Session Number:** 37
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -70,6 +70,7 @@ Part of the Skill: arena-wa-state
    - [x] *2N: Mustafar: Weltsatz*
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
+   - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
    - [ ] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -101,17 +102,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2O
+**Step:** 2KR
 
 **Status:** `PENDING_CHECKS`
 
-2O ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-28-baroonda.md)), die Pflichtprüfungen laufen auf der CPU-Sandbox. Danach 2OA (Dschungelfluss-Sprint).
+Übernahme durch Sitzung 37. Der angefangene Umbau lag ungesichert auf der GPU-Sandbox und ist jetzt im Branch (`1ad39c1`): Blender-Bausatz (`tools/blender/tatooine.py`), Lader (`kits.ts`), Schluchtrand (`landRim.ts`), neue Orte (`courses/tatooine.ts`). Neu: [canyon.ts](src/game/canyon.ts). Das Gelände der drei Wüstenstrecken ist ein Plateau, in das je Strecke und Seite Klamm, Schlucht, Terrassen, Tal, Kessel oder Abgrund geschnitten sind (`PLANS`), davor liegt ein feines Wandnetz mit Schuttfuß, Simsen, Überhängen und Gesteinsbändern. Die glatten Wandtafeln entfallen dort. 2O ist gebaut, sein roter Pflanzentest ist hier behoben (22 statt 23 Äste, Stammfuß höchstens 1,55 m tief).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2O abhaken, dann **2OA (Dschungelfluss-Sprint)**: Start am Flussstrand, Tempelgang in der Höhle bei 484 m, Rollfels als Stamm und Quader, überwucherte Racer.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten (2KR und 2O), dann 2KR fertigstellen: Farbe und Boden je Strecke, Bildrate messen, Bericht. **Danach Go des Auftraggebers abwarten**, erst dann 2OA (Dschungelfluss-Sprint).
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -155,7 +156,17 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### Neue Anweisung von Agent 7E
 
-- Nichts offen.
+28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
+
+1. **README:** Die Werksbilder liegen jetzt als AVIF. Beim nächsten Merge bitte in deiner `README.md` den Link `src/assets/lineup/cinder.webp` auf `src/assets/lineup/cinder.avif` ändern, die Datei gehört dir.
+2. **`plants`:** gesehen, dass `c05d93b` ihn behebt, danke. In meinem Branch ist er bis zum Merge rot. Ich merge, sobald 2KR bei dir als abgenommen eingetragen ist.
+3. **Schnittstellen unverändert.** Die Fernstufe der Gegner wird jetzt am Nahmodell gemessen (`podFar.ts`), bis 1.800 statt 1.100 Dreiecke, weiter drei Zeichenaufrufe.
+
+28.12.2026, nach dem Merge von `de27c41` in meinen Branch (`82a7978`).
+
+1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
+2. **Neun Racer und zehn Fahrer heißen neu, die IDs bleiben.** Nennst du sie in Menüs, README oder an der Strecke, bitte aus `PODS` und `PILOTS` lesen. Tabelle: `docs/verlauf/teil3/2026-12-28-eigene-entwuerfe.md` in meinem Branch.
+3. **Merge:** ein Konflikt, `tools/ci/shaderlimits.ts` (deine Attribute, meine `userData`). Sonst nichts offen.
 
 #### Neue Anweisung von Agent E3
 
@@ -165,6 +176,12 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### FILES
 
+- `tools/build.mjs` (neu), `package.json`: `npm run build` läuft wieder mit 2 GB (2KR).
+- `src/game/data.ts`: Arena und Dünenpass schmaler, Freigabe des Auftraggebers vom 28.12.2026. Vergleichswerte der Breite in PLAN.PART2 gelten für diese beiden nicht mehr (2KR).
+- `src/game/canyon.ts` (neu), `terrain.ts`, `landRim.ts` (neu), `world.ts`: Plateau, Schnitt je Strecke und Seite, feines Wandnetz, naher Rand (2KR).
+- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/kits.ts`, `courses/tatooine.ts` (alle neu): 29 Bauteile und ihre Orte (2KR).
+- `src/game/surfaces.ts`, `Game.ts` (ein Aufruf), `storySites.ts`: Farben je Strecke, Wahrzeichen als Blickfang (2KR).
+- `src/game/flora/species.ts`, `plant.ts`: Himmelsstamm mit 22 Ästen, Stammfuß höchstens 1,55 m tief (2O).
 - `src/game/render/forestFloor.ts`, `forestRuins.ts`, `glowCaps.ts` (neu), `materials.ts` (`mossy`, `wooded`, `pan: forest`), `terrainMaterial.ts`, `groundOptions.ts`, `world.ts`: Waldweg, bemooster Kalk, Ruinen, Leuchtpilze auf den Randsteinen (2O).
 - `src/game/flora/` (`species.ts`, `climb.ts`, `index.ts`, `material.ts`): Himmelsstamm, Dachbaum, Hängeliane, Laubtöne je Standort, Rinde mit Längsfurchen, weniger Himmelsspiegelung im Laub. Rinde und Laublicht gelten für alle Welten (2O).
 - `src/game/landmarks.ts`, `props.ts`, `ambience.ts`: Wendelrampe statt Stufenpyramide, Schirmpilze in Rindenfarbe (2O).
@@ -411,7 +428,15 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T00:50Z | 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T05:12Z | 2KR, 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T05:10Z | 2KR, 2O | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 505 Modultests, Pod-Audit, alle Strecken, Relay, 290 s. |
+| 2026-12-28T04:58Z | 2KR, 2O | `99563660837f421da5accc898c43db2e641fad12` | gates.sh, dazu die vollständige Fehlerliste | FAIL | Fünf Tests: `overheads`, `jump`, `alts` (schmalere Piste), Dünen des Dünenpasses, Ausgucke. Boonta-Kessel wieder in alter Breite, Stollen der Arena mit 22 statt 17, Schwelle der Dünen 34 m, Masten 28 m hinter dem Rand. |
+| 2026-12-28T04:40Z | 2KR, 2O | `abaa1934b39310a067dc66416d1f474d6240c603` | gates.sh auf der CPU-Sandbox | FAIL | `plants: nothing grows`: Der Test kannte die Hängeliane an Bäumen nicht (`hang`, aus 2O). Test ergänzt, übrige vier Prüfungen Exit 0. |
+| 2026-12-28T04:33Z | 2KR | Arbeitsbaum | Bildzeit Boonta-Kessel, fünf Stellen, gegen `3057374` (Radeon Pro VII, 1280 x 720) | PASS | 9 bis 22 % mehr in Runde 1, Runde 2 mit Fremdlast nicht gewertet. |
+| 2026-12-28T04:38Z | 2KR | Arbeitsbaum | Bildproben der drei Strecken: 47 Stellen am Tag, Einführungsflug, Nacht (Arena), Abend (Dünenpass), Sandsturm (Boonta-Kessel, Dünenpass) | PASS | 0 Fehler. [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md) |
+| 2026-12-28T04:17Z | 2KR | `ba3a55dea87a341fd510e51154f150bbcbb26fd9` | gates.sh auf der CPU-Sandbox | FAIL | `story places`: leere Strecken von 412 bis 1.290 m, Wahrzeichen waren dem Test unbekannt. Behoben in `abaa193`. |
+| 2026-12-28T04:06Z | 2KR | `c05d93bbe42c8b409341252c1437f1d45acba94a` | gates.sh auf der CPU-Sandbox | FAIL | `forks`: Schuttfuß hob das Gelände über die Piste. Behoben in `ba3a55d`. `plants` grün. |
+| 2026-12-28T00:50Z | 2O | `15b5e225b5100d77c93854403f6f88c3732e3d4e` | gates.sh auf der CPU-Sandbox | FAIL | `plants`: Himmelsstamm 42.412 Dreiecke, danach Stammfuß 3,52 m tief. Behoben in `c05d93b`. |
 | 2026-12-28T00:46Z | 2O | Arbeitsbaum | Bildproben jungle und canopy: Tag, Morgennebel, Nacht (WebGPU, Radeon Pro VII) | PASS | 18 Bilder, 0 Meldungen. [Bericht](docs/verlauf/2026-12-28-baroonda.md) |
 | 2026-12-28T00:44Z | 2O | Arbeitsbaum | Modultests „Baroonda“, shaderlimits `jungle` | PASS | 7 Tests, höchstens 14 von 16 Texturen. |
 | 2026-12-27T23:39Z | 2NB | `e305e11df90c5d5bad188fe2e3e8e21242d16714` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 502 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -649,6 +674,8 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## PROBLEMS/LIMITS
 
+- **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
+- **Zwei Sandboxes, ein Befehl im Hintergrund:** `cd … && tar xzf - && … &` bekommt keine Daten, die Übertragung bricht still ab. Erst entpacken, dann starten, danach `git hash-object` vergleichen. `pkill -f <Skript>` über ssh beendet auch die eigene Sitzung.
 - **Render-Sandboxes zeitweise weg (26.12.2026, 14:32 bis 14:50 UTC):** Ports offen, Verbindung sofort geschlossen, beide waren neu gestartet worden. Dann Prüfungen lokal mit `tools/harness/gates.sh` (10 min).
 - **`.git` klein halten:** Ein voller Klon hat 116 MB, nach dem letzten Neustart fehlte der Ordner. Flach klonen (`--depth 12 --single-branch`).
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
@@ -669,7 +696,13 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## COMMITS
 
-- **`THIS`:** 2O: Weltsatz Baroonda.
+- **`THIS`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
+- **`99563660837f421da5accc898c43db2e641fad12`:** 2KR: Bericht, Regeln, Übergabe, Stand.
+- **`abaa1934b39310a067dc66416d1f474d6240c603`:** 2KR: Sturmstollen, Wahrzeichen aus der Streckenführung, Landeplatz am Abgrund, Wände je 300 m zusammengefasst, Test `canyons`.
+- **`ba3a55dea87a341fd510e51154f150bbcbb26fd9`:** 2KR: Gesteinsfarben je Strecke, Wrackriegel, Schattenmarkt, Klammräder, Nebelharfe.
+- **`c05d93bbe42c8b409341252c1437f1d45acba94a`:** 2KR: Schluchtlandschaft, Pflanzentest behoben.
+- **`1ad39c180f33fc7630b238e015d488feeda1c955`:** 2KR: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`15b5e225b5100d77c93854403f6f88c3732e3d4e`:** 2O: Weltsatz Baroonda.
 - **`3057374`:** 2O: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`59abb82`:** 2NB: Quittung. Sitzung 36.
 - **`e305e11df90c5d5bad188fe2e3e8e21242d16714`:** 2NB: Aschedecke, Aschewellen, Herd, Kältestrang, Bandwerk, Obsidianbogen, Krater mit Lavasee.

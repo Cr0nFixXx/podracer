@@ -9,7 +9,7 @@ import { masonry } from './pieces';
 import { type Lettering, rowOf } from './signs';
 
 const PI = Math.PI;
-export interface StartInput { theme: string; /** half width of the road */ hw: number; /** height of the ground at (x, z), from the road */ drop: (x: number, z: number) => number; finish: boolean; dice: Dice; /** 1 near, 0.4 far */ q: number }
+export interface StartInput { theme: string; /** gate and towers come from the course (made in Blender): only boards and lights, this far before the line */ front?: number; /** half width of the road */ hw: number; /** height of the ground at (x, z), from the road */ drop: (x: number, z: number) => number; finish: boolean; dice: Dice; /** 1 near, 0.4 far */ q: number }
 export interface StartBuilt { solid: THREE.BufferGeometry; cloth: THREE.BufferGeometry | null; seats: Seat[]; /** great trees for the plants module: kind, place, size */ trees: { id: string; x: number; y: number; z: number; size: number }[] }
 type Trees = StartBuilt['trees'];
 
@@ -58,15 +58,15 @@ function desert(k: Works, o: StartInput) {
     k.use(TIN); k.bar(v3(x + 0.8, y + 5.7, 0.5), v3(x + 0.8, y + 11.6, 0.5), 0.07); k.at(x + 0.8, y + 11.6, 0.5); k.use(ALARM); k.box(0.3, 0.34, 0.3, 0.1, 1); k.pop();
     k.line([v3(x + s * (w / 2 + 0.4), 0.2, 1), v3(x + s * (w / 2 + 0.4), y * 0.8, 1), v3(x + s * 0.4, y * 0.8 + 0.6, 1)], 0.17, TIN); k.ladder(x + s * 1.2, 0.4, -w / 2 - 0.4, y - 1, 0, STEEL); return y + 5.4;
   };
-  const yl = tower(-1, 5, 6.6), yr = tower(1, 3, 5.6), X = px - 2.6, Y = 18.7, n = Math.round(X * 2 / 3.1);
-  k.use(RUST); k.tube([v3(-X, Y, 0), v3(X, Y, 0)], 0.6, 18); for (const a of side) for (const b of side) { k.use(IRON); k.bar(v3(-X, Y + a * 1.25, b * 1.2), v3(X, Y + a * 1.25, b * 1.2), 0.13, 8); }
+  const own = o.front !== undefined, yl = own ? 24 : tower(-1, 5, 6.6), yr = own ? 24 : tower(1, 3, 5.6), X = px - 2.6, Y = 18.7, n = Math.round(X * 2 / 3.1);
+  if (!own) { k.use(RUST); k.tube([v3(-X, Y, 0), v3(X, Y, 0)], 0.6, 18); for (const a of side) for (const b of side) { k.use(IRON); k.bar(v3(-X, Y + a * 1.25, b * 1.2), v3(X, Y + a * 1.25, b * 1.2), 0.13, 8); }
   for (let i = 0; i <= n; i++) {
     const x = -X + i * (2 * X / n), big = 1 - 0.42 * Math.abs(x / X); k.at(x, Y, 0, 0, PI / 2, 0); k.use(i % 3 ? IRON : RUST); k.turn([[-0.24, 1.45], [-0.24, 2.1], [0.24, 2.1], [0.24, 1.45], [-0.24, 1.45]], 30, 0.05); if (k.fine) k.boltRing(1.8, -0.24, 14, 0.06); k.pop();
     const H = (1.5 + 2.7 * big) * (0.86 + 0.28 * k.dice()); k.at(x, Y + 2.0, 0); k.use(i % 2 ? TIN : RUST); k.extrude([[-0.75, 0], [0.85, 0], [0.42, H], [-0.02, H]], -0.13, 0.13, 0.03, 0.08); k.pop(); k.use(IRON); for (const b of side) k.tube([v3(x, Y - 1.5, b * 1.35), v3(x + 0.1, Y - 2.2, b * 1.45), v3(x + 0.3, 16.0, b * 0.75)], 0.13, 7);
     if (i < n && k.dice() < 0.62) { const w = X / n - 0.2, t = k.dice() * 6; k.at(x + X / n, Y, 0, 0, PI / 2, 0); k.use(k.pick([TIN, OCHRE, RUST, TEAL])); k.turn([[-w, 2.14], [-w, 2.22], [w, 2.22], [w, 2.14]], 30, 0.02, { t0: t, t1: t + 1.1 + k.dice() * 1.2 }); k.pop(); }
   }
-  k.use(RUBBER); for (let i = 0; i < 4; i++) k.cable(v3(-X, Y + 2.2 - i * 0.2, 1.5), v3(X, Y + 1.8 - i * 0.3, 1.5), 0.7 + i * 0.3, 0.05, 26);
-  k.board(0, 19.5, -2.42, 13, head(o), PI, IRON); k.board(0, 21.35, -2.3, 8, rowOf('zeit'), PI, IRON); lights(k, o, RUST); for (const s of side) k.board(s * (px - 0.2), 8.6, -3.6, 5.2, rowOf('marke', s + 1), PI, WOOD);
+  k.use(RUBBER); for (let i = 0; i < 4; i++) k.cable(v3(-X, Y + 2.2 - i * 0.2, 1.5), v3(X, Y + 1.8 - i * 0.3, 1.5), 0.7 + i * 0.3, 0.05, 26); }
+  k.board(0, 19.5, o.front ?? -2.42, 13, head(o), PI, IRON); k.board(0, 21.35, (o.front ?? -2.42) + 0.12, 8, rowOf('zeit'), PI, IRON); lights(k, o, RUST, 16.74, (o.front ?? -2.42) + 0.8); if (!own) for (const s of side) k.board(s * (px - 0.2), 8.6, -3.6, 5.2, rowOf('marke', s + 1), PI, WOOD);
   const roof = (s: number, high: number) => (x: number, y: number, z: number, i: number) => { const h = 6.6 + (i % 2) * 1.5, a = v3(x - s * 8.2, y + h + 2.2, z - 6.6), b = v3(x - s * 8.2, y + h + 1.1, z + 6.6), c = v3(x + s * 8.4, y + h - 1.4, z + 6), d = v3(x + s * 8.4, y + h - 0.4, z - 6); k.sail([a, b, c, d], 0.9, [S1, S2, S3, S2][i % 4]); k.use(WOOD); for (const p of [a, b, c, d]) k.bar(v3(p.x, y - 0.3, p.z), v3(p.x, p.y + 0.4, p.z), 0.12, 7); k.use(RUBBER); k.cable(a, v3(s * px, high - 3, 0), 0.6, 0.04, 8); };
   for (const s of side) { pit(k, o, s, s < 0 ? -30 : -30, 5, 14, { ground: CLAY, boxes: [OCHRE, RUST, TEAL, TIN], skin: OCHRE, top: WOOD, hose: RUBBER }, roof(s, s < 0 ? yl : yr)); }
   for (const s of side) stand(k, o, s, { step: { ...hull, big: 3.4, things: 0.2 }, seat: WOOD, wall: { tints: [PLASTER, CLAY], big: 3.2, things: 0.1 }, foot: CLAY, rows: 8, len: 70, full: 0.62 }, () => { for (let i = 0; i < 5; i++) { const x = -28 + i * 14, h = 13.4 + (i % 2) * 1.2; k.sail([v3(x - 6.8, h + 1.4, -3), v3(x + 6.8, h + 0.6, -3), v3(x + 6.6, h + 2.6, 17.5), v3(x - 6.6, h + 3.2, 17.5)], 1.1, [S2, S1, S2, S3, S2][i]); k.use(WOOD); for (const e of [-6.8, 6.8]) { k.bar(v3(x + e, 0, -3), v3(x + e, h + 1.8, -3), 0.14, 7); k.bar(v3(x + e, 8, 17.5), v3(x + e, h + 3.4, 17.5), 0.14, 7); } } });
