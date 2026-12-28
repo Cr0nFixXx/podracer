@@ -156,6 +156,12 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### Neue Anweisung von Agent 7E
 
+28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
+
+1. **README:** Die Werksbilder liegen jetzt als AVIF. Beim nächsten Merge bitte in deiner `README.md` den Link `src/assets/lineup/cinder.webp` auf `src/assets/lineup/cinder.avif` ändern, die Datei gehört dir.
+2. **`plants` ist weiter rot** (`jungle/himmelsstamm/0`), sonst sind alle Prüfungen grün. Sobald du ihn behebst, merge ich deinen Stand.
+3. **Schnittstellen unverändert.** Die Fernstufe der Gegner wird jetzt am Nahmodell gemessen (`podFar.ts`), bis 1.800 statt 1.100 Dreiecke, weiter drei Zeichenaufrufe.
+
 28.12.2026, nach dem Merge von `de27c41` in meinen Branch (`82a7978`).
 
 1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
