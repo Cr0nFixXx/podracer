@@ -11,6 +11,7 @@ import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
+import { BLACKBODY, BLACKBODY_MAX, blackbody, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
 export interface Bench {
@@ -643,6 +644,71 @@ export function podTests({ test, ok, eq }: Bench) {
     // the far and mid geometry carry the normal the helper needs (a standard material reads it anyway)
     const asm = readFileSync('src/game/podAssembly.ts', 'utf8');
     ok(/The far and mid stages[^\n]*|hull `position normal uv aLiv aTint aMask color`/.test(asm), 'the far and mid stages keep their normal (podAssembly)');
+  });
+
+  test('pods: 3B-5a the colour of hot metal is one table: dull red to white, red never below green, nothing falls as it gets hotter, a CPU twin, the hull reads it through one node', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const n = BLACKBODY.length;
+    const stop = (i: number): HeatRgb => ({ r: BLACKBODY[i][1], g: BLACKBODY[i][2], b: BLACKBODY[i][3] });
+    ok(n >= 5 && BLACKBODY[0][0] === 0 && BLACKBODY_MAX === 1.3, 'the table starts at 0 and ends at the top of the hull range (1.3)');
+    let order = 0, rgbOrder = 0, chan = 0, lumFall = 0, over = 0, strict = 0;
+    for (let i = 0; i < n; i++) {
+      const c = stop(i);
+      if (i > 0 && !(BLACKBODY[i][0] > BLACKBODY[i - 1][0])) order++;
+      if (!(c.r >= c.g && c.g >= c.b && c.b >= 0)) rgbOrder++;
+      if (c.r > 1 || c.g > 1 || c.b > 1) over++;
+      if (i > 0) {
+        const q = stop(i - 1);
+        if (c.r < q.r || c.g < q.g || c.b < q.b) chan++;
+        if (lumOf(c) < lumOf(q)) lumFall++;
+        if (i >= 2 && !(lumOf(c) > lumOf(q))) strict++;
+      }
+    }
+    eq(order, 0, 'the temperatures rise strictly:');
+    eq(rgbOrder, 0, 'red >= green >= blue in every stop (a black body):');
+    eq(chan, 0, 'no channel falls as the metal gets hotter:');
+    eq(lumFall, 0, 'the brightness does not fall:');
+    eq(strict, 0, 'from the second stop on every stop is brighter than the one before (the first two are the same dull red on purpose):');
+    eq(over, 0, 'no channel above 1 (the shader multiplies the brightness afterwards):');
+    // the ends of the old ramp are kept: a cold engine keeps its old picture
+    ok(BLACKBODY[0][1] === 0.5 && BLACKBODY[0][2] === 0.03 && BLACKBODY[0][3] === 0 && BLACKBODY[1][0] === 0.1 && BLACKBODY[1][1] === 0.5 && BLACKBODY[1][2] === 0.03 && BLACKBODY[1][3] === 0, 'up to hT 0.1 the colour is the old dull red');
+    // the CPU twin: exact at the stops, linear between them, clamped outside, a NaN counts as cold
+    const o: HeatRgb = { r: 0, g: 0, b: 0 };
+    let exact = 0, mid = 0;
+    for (let i = 0; i < n; i++) { blackbody(BLACKBODY[i][0], o); const c = stop(i); if (o.r !== c.r || o.g !== c.g || o.b !== c.b) exact++; }
+    // a quarter, the middle and three quarters: a smooth curve crosses the middle at the same value as a line, so the middle alone would not tell them apart
+    for (let i = 1; i < n; i++) for (const t of [0.25, 0.5, 0.75]) { const a = stop(i - 1), b = stop(i); blackbody(BLACKBODY[i - 1][0] + (BLACKBODY[i][0] - BLACKBODY[i - 1][0]) * t, o); if (Math.abs(o.r - (a.r + (b.r - a.r) * t)) > 1e-9 || Math.abs(o.g - (a.g + (b.g - a.g) * t)) > 1e-9 || Math.abs(o.b - (a.b + (b.b - a.b) * t)) > 1e-9) mid++; }
+    eq(exact, 0, 'the twin returns the stops exactly:');
+    eq(mid, 0, 'a quarter, halfway and three quarters between two stops it is on the line (linear):');
+    const first = stop(0), last = stop(n - 1);
+    const same = (c: HeatRgb) => o.r === c.r && o.g === c.g && o.b === c.b;
+    blackbody(-5, o); ok(same(first), 'below 0 the first colour');
+    blackbody(Number.NaN, o); ok(same(first), 'a NaN counts as cold');
+    blackbody(-Infinity, o); ok(same(first), '-Infinity: the first colour');
+    blackbody(9, o); ok(same(last), 'above the top the last colour');
+    blackbody(Infinity, o); ok(same(last), 'Infinity: the last colour');
+    // a fine sweep: red >= green >= blue, nothing falls, nothing leaves 0 … 1
+    let sweep = 0, prev = -1;
+    for (let k = 0; k <= 1300; k++) { blackbody(k / 1000, o); const l = lumOf(o); if (!(o.r >= o.g && o.g >= o.b) || l < prev - 1e-12 || o.r > 1 || o.b < 0) sweep++; prev = l; }
+    eq(sweep, 0, 'a sweep over 0 … 1.3 in steps of 0.001: ordered, rising, inside 0 … 1:');
+    // wiring: a pure file, one node built from the table, the hull calls it once, no second ramp
+    ok(!/^\s*import\s/m.test(readFileSync('src/game/podHeat.ts', 'utf8')), 'podHeat.ts stays pure: no import');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    ok(/import \{ BLACKBODY \} from '\.\/podHeat';/.test(mat), 'the materials read the table of podHeat');
+    const f0 = mat.indexOf('function blackbodyNode('), f1 = mat.indexOf('\n}\n', f0);
+    ok(f0 > 0 && f1 > f0 && f1 < mat.indexOf('export function hullMaterial'), 'the node is found and stands before the hull');
+    const fn = mat.slice(f0, f1);
+    ok(/let c: N = vec3\(BLACKBODY\[0\]\[1\], BLACKBODY\[0\]\[2\], BLACKBODY\[0\]\[3\]\);/.test(fn), 'the chain starts at the first stop');
+    ok(/c = mix\(c, vec3\(BLACKBODY\[i\]\[1\], BLACKBODY\[i\]\[2\], BLACKBODY\[i\]\[3\]\), clamp\(h\.sub\(h0\)\.div\(h1 - h0\), 0\.0, 1\.0\)\);/.test(fn), 'each segment mixes towards the next stop by the clamped linear position of h');
+    ok(/const h0 = BLACKBODY\[i - 1\]\[0\], h1 = BLACKBODY\[i\]\[0\];/.test(fn), 'the segment ends are the temperatures of the table');
+    ok(!/normalView|normalWorld|texture\(|attribute\(|userData/.test(fn), 'no normal, no texture, no vertex buffer, no per-object value in the node');
+    const hull = mat.slice(mat.indexOf('export function hullMaterial'), mat.indexOf('export function sharedOpponentHullMaterial'));
+    ok(/const hCol = blackbodyNode\(hT\);/.test(hull), 'the hull takes its glow colour from the table');
+    ok(!/vec3\(0\.5, 0\.03, 0\.0\)|vec3\(1\.0, 0\.88, 0\.4\)|smoothstep\(0\.1, 0\.5, hT\)|smoothstep\(0\.55, 1\.05, hT\)/.test(hull), 'no second ramp is left in the hull');
+    ok(/const hT = clamp\(u\.uHeat\.mul\(1\.3\)\.sub\(a\.mul\(1\.45\)\), 0\.0, 1\.3\);/.test(hull), 'the temperature of a fragment is the old one');
+    ok(/const hGlow = hCol\.mul\(smoothstep\(0\.0, 0\.35, hT\)\.mul\(0\.85\)\.add\(pow\(hT, 3\.0\)\.mul\(1\.5\)\)\)\.mul\(hMask\.a\.mul\(0\.35\)\.add\(0\.65\)\);/.test(hull), 'the brightness factor is the old one (exactly 0 at hT 0, so a cold engine does not glow)');
+    eq((mat.match(/blackbodyNode\(/g) ?? []).length, 2, 'declared once, called once (the hull):');
+    ok(!/blackbody|BLACKBODY/.test(mat.slice(mat.indexOf('export function sharedOpponentHullMaterial'))), 'nothing after the hull reads it yet (the nozzle and the heat plates are 3B-5b)');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {

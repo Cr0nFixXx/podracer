@@ -5,6 +5,7 @@ import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextur
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
 import { BELLY } from './podDust';
+import { BLACKBODY } from './podHeat';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -64,6 +65,20 @@ function bellyDustNode(uDust: N): N {
   const upView = TSL.cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
   const belly = oneMinus(smoothstep(BELLY.lo, BELLY.hi, dot(normalize(normalViewGeometry), upView)));
   return clamp(uDust.add(uDust.mul(oneMinus(uDust)).mul(BELLY.gain).mul(belly.mul(2).sub(1))), 0.0, 1.0);
+}
+
+/**
+ * 3B-5: the colour of glowing metal at temperature `h`, one table for every glowing part (`BLACKBODY` of podHeat.ts, whose `blackbody` is the CPU twin): a chain of
+ * `mix` over the stops, each segment weighted by the clamped linear position of `h` in it, so the result is piecewise linear, the first colour below the first stop and
+ * the last above the last. No texture, no vertex buffer, no varying; nothing here reads a normal.
+ */
+function blackbodyNode(h: N): N {
+  let c: N = vec3(BLACKBODY[0][1], BLACKBODY[0][2], BLACKBODY[0][3]);
+  for (let i = 1; i < BLACKBODY.length; i++) {
+    const h0 = BLACKBODY[i - 1][0], h1 = BLACKBODY[i][0];
+    c = mix(c, vec3(BLACKBODY[i][1], BLACKBODY[i][2], BLACKBODY[i][3]), clamp(h.sub(h0).div(h1 - h0), 0.0, 1.0));
+  }
+  return c;
 }
 
 /** Pre-scaled derivative TBN for pod hulls (128× scale prevents float32 underflow; guards caps & silhouette edges). */
@@ -210,7 +225,8 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   // the heat rises; the local temperature fades towards the front, so the colour runs yellow-white → orange → dark red and only reaches the
   // binder mount faintly at the limit.
   const hT = clamp(u.uHeat.mul(1.3).sub(a.mul(1.45)), 0.0, 1.3);
-  const hCol = mix(mix(vec3(0.5, 0.03, 0.0), vec3(1.0, 0.3, 0.04), smoothstep(0.1, 0.5, hT)), vec3(1.0, 0.88, 0.4), smoothstep(0.55, 1.05, hT));
+  // 3B-5a – the colour is the one table of glowing metal (`blackbodyNode`, podHeat.ts), the same that the nozzle will read; at hT 0 the brightness factor below is exactly 0.
+  const hCol = blackbodyNode(hT);
   const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65));
   mat.emissiveNode = u.uGlowCol.mul(hDec.b.mul(1.3)).add(hGlow);
   return mat;
