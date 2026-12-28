@@ -109,3 +109,13 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 3. **Bei jeder Änderung am Verfahren `EROSION_REV` erhöhen.** Browser heben fertige Karten auf und zeigen sonst das alte Land.
 4. Neue Objekte fragen weiter `heightAt`. Die Karten für Wasser, Ablagerung und freien Himmel stehen in `field.erosion` und sind für Streu und Bewuchs gedacht.
 5. Reliefkarte ohne Browser: Höhenfeld in Node abtasten und als Schummerung ausgeben, dauert 3 s je Strecke.
+
+## Wüste: Standfläche und freie Fahrbahn (28.12.2026, 2KZ bis 2KZC)
+
+- **Am Ende immer die fertige Szene messen**, nicht nur einzelne Netze. `tools/harness/schweb.js` (hängt etwas?) und `tools/harness/frei.js` (steht etwas in einer Fahrbahn?), Aufruf auf der GPU-Sandbox mit `/root/bin/l9d.sh <port> <strecke> <datei>`. `frei.js` braucht rund zwei Minuten je Strecke. Hindernisse des Spiels tauchen dort als `stone` auf, Tropfsteine in `schweb.js` als `cliff`: beides ist gewollt.
+- **Wüste heißt `desert` ODER `mesa`.** Der Dünenpass hat das Thema `mesa`. Eine Bedingung nur auf `desert` lässt ihn still aus.
+- **Neue Bauten auf dem Land** gehören in `landOf`. `settleLand` prüft den ganzen Fuß und verschiebt sie. Nur Teile mit Fundament (`block`, `kuppel`, `turm`, `zeile`, `hof`) dürfen am Hang stehen.
+- **Offene Netzkanten schließt `sealLand` bis zum Boden.** Netze mit gewollt offener Kante über der Straße (Tunnelstirn) erst danach anfügen, sonst hängt ein Felsvorhang vor der Einfahrt.
+- **An Mündungen** ragt alles, was entlang einer Straße gebaut ist, in die andere. `offRoad.ts` räumt auf: `pressLand` für Gelände, `cutBuilt` für Bauteile. Neue Wüstennetze dort durchschicken.
+- **Keine Klemmung Punkt für Punkt** (unter Brücken, an Graten): Nachbarpunkte reißen auseinander und bilden Splitter. Immer die ganze Querschnittszeile begrenzen und entlang der Straße glätten.
+- **Kachelmuster vermeiden:** kleine Felder in vielen Farben lesen sich bei Tempo als Bildfehler. Verkleidungen in großen Platten und nahen Tönen, eigene Mechanik modellieren.

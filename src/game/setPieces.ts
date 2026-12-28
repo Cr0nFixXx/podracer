@@ -11,7 +11,7 @@ import type { ThemeDef } from './data';
 import type { PodState } from './physics';
 import { asteroidGeometry } from './decorGeo';
 import { macroTexture } from './textures';
-import { desertGate, desertLeaf, gateStyle } from './desertGate';
+import { desertBoom, desertGate, desertLeaf, desertPost, gateStyle } from './desertGate';
 import { boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -286,20 +286,20 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
     } else if (sp.type === 'bridge') {
       // Twin side-mounted swing-bridge boom barriers with deep foundations down into terrain / sea-deck
       const root = new THREE.Group(); root.position.set(sp.x, sp.y, sp.z); root.rotation.y = yaw; group.add(root);
-      const pivots: THREE.Group[] = [];
+      const pivots: THREE.Group[] = [], own = gateStyle(td), solid = (g: THREE.BufferGeometry, to: THREE.Object3D) => { disp.push(g); to.add(mesh(g, skins.solid, true)); };
       const lampMat = new THREE.MeshBasicMaterial({ color: OPEN.clone() }); disp.push(lampMat);
       for (const sd of [-1, 1]) {
         const px = -sd * (sp.hw + 1.4);
         const edgeOff = -sd * sp.hw * s.bank;
         const yBot = footDrop(s, sd, sp.hw + 1.8, heightAt, isPrison);
         const topY = edgeOff + 9.0;
-        const post = new THREE.Group(); post.position.x = px; root.add(post); put(post, buildStump({ theme: id, ground: yBot, edge: edgeOff, top: topY, s: -sd, dice: dice(940 + sp.idx + sd), q: fineness }));
-        const lg = new THREE.SphereGeometry(0.6, 12, 8).translate(px, topY + 1.5, 0);
+        const post = new THREE.Group(); post.position.x = px; root.add(post); if (own) solid(desertPost(own, { ground: yBot, top: topY, seed: sp.idx % 71 + sd, geometry }), post); else put(post, buildStump({ theme: id, ground: yBot, edge: edgeOff, top: topY, s: -sd, dice: dice(940 + sp.idx + sd), q: fineness }));
+        const lg = new THREE.SphereGeometry(own ? 0.36 : 0.6, 16, 12).translate(px, topY + (own ? 0.86 : 1.5), 0);
         disp.push(lg); root.add(mesh(lg, lampMat, false));
         const piv = new THREE.Group(); piv.position.set(px, edgeOff + 2.1, 0); root.add(piv);
         const L = sp.armLen; const dir = sd;
-        const tipL = new THREE.SphereGeometry(0.42, 10, 8).translate(dir * (L + 1.2), 2.0, 0); disp.push(tipL);
-        put(piv, buildBoom({ theme: id, len: L, dir, dice: dice(950 + sp.idx + sd), q: fineness })); piv.add(mesh(tipL, lampMat, false));
+        const tipL = new THREE.SphereGeometry(own ? 0.2 : 0.42, 12, 10).translate(dir * (L + 1.2), own ? 1.42 : 2.0, 0); disp.push(tipL);
+        if (own) solid(desertBoom(own, { len: L, dir, seed: sp.idx % 61 + sd, geometry }), piv); else put(piv, buildBoom({ theme: id, len: L, dir, dice: dice(950 + sp.idx + sd), q: fineness })); piv.add(mesh(tipL, lampMat, false));
         pivots.push(piv);
       }
       fns.push((t, rt) => {

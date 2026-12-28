@@ -19,11 +19,11 @@ export function underRuns(S: Sample[]): [number, number][] { const out: [number,
 export function underRock({ td, land, edgeDist, geometry }: UnderInput): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], fine = geometry >= 3 ? 2 : 1, ROOFS = 14 * fine, SIDE = 26 * fine, C = ROOFS + 1 + 2 * SIDE, lids = wallLid(td);
   td.paths.forEach((path, pi) => { for (const [a, b] of underRuns(path.samples)) {
-    const S = path.samples, R = (b - a) * fine, rows = R + 3, seed = pi * 17 + a * 0.37, P = new Float32Array(rows * C * 3);
+    const S = path.samples, R = (b - a) * fine, rows = R + 5, seed = pi * 17 + a * 0.37, P = new Float32Array(rows * C * 3);
     for (let r = 0; r < rows; r++) {
-      // (the first and the last row are the brow: they stand over the portal and drop to the ground beside it)
-      const brow = r === 0 ? -1 : r === rows - 1 ? 1 : 0, f = Math.max(0, Math.min(R, r - 1)) / fine, i = Math.min(b - a - 1, Math.floor(f)), t = f - i, A = S[a + i], B = S[a + i + 1], v = (p: number, q: number) => p + (q - p) * t;
-      const x0 = v(A.x, B.x) + v(A.tx, B.tx) * brow * 2.4, z0 = v(A.z, B.z) + v(A.tz, B.tz) * brow * 2.4, y0 = v(A.y + A.ramp, B.y + B.ramp), rx = v(A.rx, B.rx), rz = v(A.rz, B.rz), bank = v(A.bank, B.bank), hw = v(A.hw, B.hw), D = v(A.roof, B.roof) + ROOF, dw = hw + TUNNEL_SHOULDER + 1.4;
+      // (two rows at either end are the brow over the portal: its upper edge, and the foot of its face, which follows the arch and stands on the ground beside it)
+      const brow = r < 2 ? -1 : r > rows - 3 ? 1 : 0, sill = r === 0 || r === rows - 1, f = Math.max(0, Math.min(R, r - 2)) / fine, i = Math.min(b - a - 1, Math.floor(f)), t = f - i, A = S[a + i], B = S[a + i + 1], v = (p: number, q: number) => p + (q - p) * t;
+      const x0 = v(A.x, B.x) + v(A.tx, B.tx) * brow * 0.7, z0 = v(A.z, B.z) + v(A.tz, B.tz) * brow * 0.7, y0 = v(A.y + A.ramp, B.y + B.ramp), rx = v(A.rx, B.rx), rz = v(A.rz, B.rz), bank = v(A.bank, B.bank), hw = v(A.hw, B.hw), D = v(A.roof, B.roof) + ROOF, dw = hw + TUNNEL_SHOULDER + 1.4;
       const end = ss(0, 9, Math.min(f, b - a - f)), cap = lids(pi, a + i, A, HOOD_SIDE), s = (a + f) * 2, reach = 20 + D * 0.95 + 9 * valueNoise(s / 34, seed);
       for (let c = 0; c < C; c++) {
         const k = c - SIDE, sd = k < 0 ? -1 : k > ROOFS ? 1 : 0; let lat: number, y: number;
@@ -37,7 +37,7 @@ export function underRock({ td, land, edgeDist, geometry }: UnderInput): THREE.B
         }
         const x = x0 + rx * lat, z = z0 + rz * lat, ground = land(x, z) - (y0 - lat * bank);
         if (Math.abs(lat) > dw + 0.5) { if (brow) y = Math.min(y, ground - 0.6); const e = edgeDist(x, z); if (e < Math.min(5, Math.abs(lat) - hw - 3)) y = Math.min(y, ground + Math.max(-0.7, (e - 2.2) * 0.9)); } // (another road runs there)
-        else if (brow) y = Math.min(y, D - 0.25);
+        else if (brow) y = sill ? (D - ROOF) * Math.max(0, 1 - Math.abs(lat / (hw + TUNNEL_SHOULDER + 0.6)) ** 2.5) ** 0.4 + 0.5 : Math.min(y, D + 0.9 + 0.8 * valueNoise(c * 0.45, seed));
         y = underLid(cap, A, lat, y); const o = (r * C + c) * 3; P[o] = x; P[o + 1] = y0 - lat * bank + y; P[o + 2] = z;
       }
     }

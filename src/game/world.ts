@@ -70,6 +70,7 @@ import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
 import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
+import { cutBuilt, lanesOf, pressLand } from './offRoad';
 import { townGround } from './townGround';
 import { underRock } from './underRock';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
@@ -1151,12 +1152,13 @@ function buildBridges(
   };
   if (hasDesertBridges(td)) { // (2KU: the three courses of the desert build their own, no steel box and no strips of light)
     const parts = desertBridges({ td, heightAt, clearLower, geometry: geoQ }), mats: [THREE.BufferGeometry[], THREE.Material][] = [[parts.solid, builds.solid], [parts.stone, stone]];
-    for (const [list, mat] of mats) for (const g of list) { const me = new THREE.Mesh(g, mat); me.name = 'Wüstenbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
+    const lanes = lanesOf(td); // (2KZA: where a bridge joins another road its ribs and plates lay across that road)
+    for (const [list, mat] of mats) for (const g of list) { const me = new THREE.Mesh(cutBuilt(g, lanes), mat); me.name = 'Wüstenbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
     // (2KW: the edges of the road, one mesh per 300 m and material)
     const edges = desertEdges({ td, heightAt, geometry: geoQ });
     for (const [list, mat] of [[edges.solid, builds.solid], [edges.stone, stone]] as const) {
       const cells = new Map<string, THREE.BufferGeometry[]>(); for (const g of list) { g.computeBoundingSphere(); const c = g.boundingSphere!.center, k = `${Math.round(c.x / 300)},${Math.round(c.z / 300)}`, l = cells.get(k); if (l) l.push(g); else cells.set(k, [g]); }
-      for (const l of cells.values()) { const g = l.length > 1 ? mergeGeometries(l)! : l[0]; if (l.length > 1) l.forEach(q => q.dispose()); const me = new THREE.Mesh(g, mat); me.name = 'Wüstenrand'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
+      for (const l of cells.values()) { const g = l.length > 1 ? mergeGeometries(l)! : l[0]; if (l.length > 1) l.forEach(q => q.dispose()); const me = new THREE.Mesh(cutBuilt(g, lanes), mat); me.name = 'Wüstenrand'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
     }
     return [];
   }
@@ -1868,7 +1870,7 @@ export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: 
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); parts.push(...underRock({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }), ...townGround({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry })); parts.push(...sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil })); }
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); const lanes = lanesOf(td); pressLand(parts, lanes); const seal = sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil }); pressLand(seal, lanes); parts.push(...seal); /* (after the seal: it closes every open edge down to the ground, and the brow over a portal is an open edge – a curtain of rock hung across the road) */ const town = townGround({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }); pressLand(town, lanes); parts.push(...town, ...underRock({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry })); }
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
   // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.

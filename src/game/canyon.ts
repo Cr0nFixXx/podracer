@@ -157,6 +157,10 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
     for (const run of runs) {
       const L = run.length; if (L * step < 9) continue; const b = Float32Array.from(run, r => B[r]), y0 = Float32Array.from(run, r => Y0[r]), y1 = Float32Array.from(run, r => Y1[r]);
       for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) { let p = a[0]; for (let r = 1; r < L - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
+      // (2KZA: where a bridge passes close by, the wall as a whole sinks to a saddle below it. Each point for itself used to be pressed under the deck and
+      //  its neighbour not: beside the bridge out of the first fork of the arena the face was torn into loose splinters.)
+      const roof = new Float32Array(L).fill(1e9); { for (let r = 0; r < L; r++) { const here = run[r] * step, q = S[here], own = (d: Sample) => { const w = plan.place(d); if (!w || w[0] !== path.id) return false; const g = Math.abs(w[1] - here); return Math.min(g, path.closed ? n - g : g) < 90; }; for (let d = 0; d <= rise + WALL_RISE + 6; d += 2.5) roof[r] = Math.min(roof[r], ceil(q.x + q.rx * side * (b[r] + d), q.z + q.rz * side * (b[r] + d), own)); }
+        for (let r = 1; r < L; r++) roof[r] = Math.min(roof[r], roof[r - 1] + 1.35 * step); for (let r = L - 2; r >= 0; r--) roof[r] = Math.min(roof[r], roof[r + 1] + 1.35 * step); } // (the beds stay level, the saddle is cut into them)
       const pos = new Float32Array(L * P * 3), tone = new Float32Array(L * P * 3), spl = new Float32Array(L * P * 4), U = new Float64Array(P), V = new Float64Array(P), W = new Uint8Array(P), cuts = new Float64Array(P), run0 = run[0] * step * 2; let arc = run0, lx = 0, lz = 0;
       // an end in the open comes down as a spur and dives into the land; beside a tunnel or a built wall it keeps its height (`landSeal.ts` closes it)
       const free0 = [0, 1].map(e => { const i = run[e ? L - 1 : 0] * step, d = e ? 1 : -1; if (hard[run[e ? L - 1 : 0]]) return false; for (let k = 0; k < 14; k++) { const s = S[path.closed ? (i + d * k + n) % n : Math.max(0, Math.min(n - 1, i + d * k))]; if (s.roof > 0 || s.tun) return false; }
@@ -197,6 +201,8 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
           const x = x0 + ox * uu, z = z0 + oz * uu; let Y = base + v;
           if (k >= lid0) { const t = (k - lid0) / (C[6] - 1), g = land(x, z); Y = t > 0.98 ? g - 1.1 : mix(base + H + 0.12, g + 0.22, ss(0.5, 0.95, t)); }
           if (sink < 1 && !rock) Y = mix(Math.min(Y, land(x, z) - 0.9), Y, sink);
+          if (roof[r] < 1e8) { // the saddle breaks off bed by bed, never in a straight line
+            const B2 = st.bed * 2.1, c = (roof[r] - 1.2 - 5 * valueNoise(arc / 14, seed + 5) - 1.6 * valueNoise(arc / 4.7, seed + 9)) / B2, n2 = Math.floor(c); Y = Math.min(Y, Math.max(base + 1.4, (n2 + 0.12 * (c - n2)) * B2) + 0.8 * (valueNoise(arc / 4.3, k * 0.3 + seed) - 0.5)); }
           Y = Math.min(Y, ceil(x, z, ownDeck)); if (road && !rock && k <= C[0] && edgeDist(x, z) < 0) Y = Math.min(Y, road(x, z) + 0.08); // (rubble never lies on a road, not even on the one beside a fork)
           pos[e * 3] = x; pos[e * 3 + 1] = Y; pos[e * 3 + 2] = z;
           // beds of different sand: pale, rust, ochre. Hollows and the foot get less light, edges are bleached

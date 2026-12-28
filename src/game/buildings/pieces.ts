@@ -31,7 +31,7 @@ export interface Tongue {
 
 // ---------------------------------------------------------------- 1 desert: clay, patched hull plates, the ribs of old freighters
 const desert = ((): Tongue => {
-  const CLAY = stuff(0xb68a60, 0.93, 2), PLASTER = stuff(0xd6bb92, 0.92, 2), RUST = stuff(0x8a5538, 0.72, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xc48f4a, 0.62, 0), TEAL = stuff(0x5b857d, 0.62, 0), WOOD = stuff(0x6b4b33, 0.86, 2), CLAY2 = stuff(0xa9825c, 0.93, 2), SAND = stuff(0xbf9a70, 0.9, 2), hull: Clad = { tints: [CLAY, SAND, CLAY2, SAND, CLAY, CLAY2, SAND, CLAY, TIN, RUST, SAND, TEAL], big: 2.6, things: 0.24 };
+  const CLAY = stuff(0xb68a60, 0.93, 2), PLASTER = stuff(0xd6bb92, 0.92, 2), RUST = stuff(0x8a5538, 0.72, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xc48f4a, 0.62, 0), TEAL = stuff(0x5b857d, 0.62, 0), WOOD = stuff(0x6b4b33, 0.86, 2), CLAY2 = stuff(0xa9825c, 0.93, 2), SAND = stuff(0xbf9a70, 0.9, 2), /* (2KZB: small fields in ten colours read as tiles. Large plates, close in tone, and once in a while a patch of another ship) */ hull: Clad = { tints: [CLAY, CLAY2, CLAY, CLAY2, CLAY, CLAY, CLAY2, SAND, CLAY, RUST, CLAY2, TIN, CLAY, CLAY2], big: 4.6, things: 0.3 };
   return {
     base: CLAY, frame: WOOD, warn: [OCHRE, stuff(0x4a3428, 0.8, 0)], wall: (k, x, y, z, w, h, d) => { k.clad(x, y, z, w, h, d, hull); },
     pier(k, x, y0, y1, w, d) {
