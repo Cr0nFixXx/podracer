@@ -7,7 +7,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Base Branch:** `Claude_part3_base`, Commit `e9873cb917756afb024bbd5734285ddb1609b3ab`
 
-**Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
+**Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
 **Letzter Prüfstand:** `d640450` (3W Musterstück, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 14
+**Session Number:** 15
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -39,7 +39,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
    - [x] *3V: Merge mit Teil 2 (`0c55ae7`)*
-   - [ ] *3W: Cockpits ohne analoge Anzeigen (Musterstück Gabbro gebaut, 25 Racer offen)*
+   - [ ] *3W: Cockpits ohne analoge Anzeigen (alle 26 umgestellt, Pflichtprüfung offen)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -87,7 +87,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3W
 
-**Status:** `VERIFIED` für das Musterstück Gabbro (`d640450`). 3O ist abgenommen. 3C und 3W warten auf das Urteil des Auftraggebers.
+**Status:** `PENDING_CHECKS`. 3O ist abgenommen, 3C wartet auf das Urteil des Auftraggebers.
+
+- **Sitzung 15, 3W, alle Pulte:** Zeiger, Karten und Rollzählwerke sind aus den letzten sieben Pulten verschwunden (Aurora, Quartett, Ironclad, Cyclone, Kestrel, Nautil, VORTEX-09), die Bausteine samt Shaderzweig gelöscht. `display` kennt neu `lamps`, `inner`, `sea`. Beim Durchsehen aller 26 vom Sitz: verdeckte Ziffern, Lampen vor Warnungen und unlesbare Beschriftung an elf Pulten behoben. [Bericht](docs/verlauf/teil3/2026-12-28-anzeigen.md)
+- **Sitzung 15, Umgebung:** `.git` fehlte nach dem Neustart, aus dem eigenen Branch zurückgeholt. Branch-Namen in `PART3.START.md`, `PART3.AGENT.HANDOFF.md` und hier aktualisiert.
 
 - **Sitzung 14, Crash-Test schwankte:** Die Pflichtprüfung von `e9402e3` scheiterte an `Crash: on a wide road`, nicht am Musterstück. Ursache: `random` war beim Laden aus `Math` gelöst, die feste Zufallsfolge griff nicht, 1,5 % der Läufe lagen über der Grenze. Behoben in `crashShow.ts`, Grenze nach 540 gemessenen Abstürzen auf 2,4 s gesetzt.
 - **Sitzung 14, 3W, Musterstück Gabbro:** neue Funktion `display` in `podConsoles.ts`: Segmentring, Zahl in der Mitte, Einheit und Balken darunter, in den bisherigen Eisenringen. Karten, Zeiger und Rollzählwerke entfallen dort. [Vorher und nachher](docs/verlauf/teil3/2026-12-28-abnahme.md).
@@ -160,7 +163,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten, Bericht: [Abnahme](docs/verlauf/teil3/2026-12-28-abnahme.md).
-2. **3W, Anzeigen in den Cockpits** (Wunsch vom 27.12.: keine analogen): Der Auftraggeber sieht sich das Musterstück Gabbro an. Danach die übrigen Aufrufe von `dial`, `counter` und `needle` in `podConsoles.ts` durch `display` ersetzen, zuletzt `card`, `needle` und `drum` samt Shaderzweig löschen. Der Test „together they use every kind of display“ ist dann anzupassen.
+2. **3W, Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
 3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
 
 #### Neue Anweisungen vom User
@@ -192,12 +195,13 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
    - `src/game/Game.ts`, `createPods`: meine Zeile mit `this.bench.aside(model)` nehmen, dahinter dein `vis.sewSeams?.();`. Dein `geo = podGeometryOf(…)` bleibt.
    - `tools/ci/shaderlimits.ts`: beide Importe behalten. Bei den Attributen meine Zeile (enthält alle deine), beim Mesh deine Zeile mit `userData`.
 4. **Beide Bitten sind erledigt** und kommen mit dem Merge: Der Messlauf trennt Modellbau und Fahrer (`Bench.aside`, `14c2b8f`), `reihe3.sh` braucht die Änderung in den Messkopien danach nicht mehr. Staubwolken sind auch einzeln ausgefranst und nachts dunkel (`37a7ee4`).
-5. **Rückfragen:** in der `STATE.md` meines Branches (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 7E“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
+5. **Rückfragen:** in der `STATE.md` meines Branches (`arena-dev-Part2-B_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 7E“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **Sitzung 15, 3W:** `podConsoles.ts` (`display` mit `lamps`, `inner`, `sea`, 18 Pulte geändert, `dial` und `counter` gelöscht), `gauges.ts` und `gaugesMaterial.ts` (`card`, `needle`, `drum` gelöscht, Arten neu nummeriert), `unitPods.ts` (eine Zeile), `pods-baseline.json` (acht Racer), `docs/regeln/pods.md`, Bericht `2026-12-28-anzeigen.md`.
 - **Sitzung 14:** `crash.ts` (`LINE`, `lanePull`, `restingLane`), `crashShow.ts`, `tools/harness/pods.ts` (`crash`), gelöscht `podRings.ts`, `podGills.ts`, `podFans.ts`, `podSlats.ts`, gekürzt `podFlaps.ts`, `podParts.ts`, `podEngines.ts`, `podWings.ts`, `podCoils.ts`, `podMechanics.ts`, `podAssembly.ts`, `cinder.ts`, `vortex.ts`, `inductionEngines.ts`, `podSeries.ts`, `podFoundry.ts`, `unitPods.ts` und `unit.ts` (Klappentests), `docs/regeln/pods.md`, Bericht `2026-12-28-abnahme.md`.
 - **Sitzung 13, 3N:** neu `podHangar.ts`, `showroom.ts` (Boden, Schattenflecken auf Bodenhöhe), `podFar.ts` (leere Teile entfallen), `pods-baseline.json` (nur „far tris“), Bericht, `docs/adr/0030`, `docs/regeln/pods.md`.
 - **Sitzung 13, 3J und 3N:** `pilotHeads.ts` (Merkmale je Fahrer, `sail`, `fan`, `scar`, zweites Auge), `pilotMotion.ts` und `podModel.ts` (`repairing`), neu `pilotFace.tsx` und `src/assets/pods/fahrer/` (26 AVIF), `screens.tsx` und `RaceView.tsx` (Porträts), `PodPreview.tsx` und `src/assets/lineup/` (AVIF), `lineup.ts` (`driverFrame`), `data.ts` (Hautton von Linnea), `podFar.ts` (Einlauflippe, Fühler), `podHulls.json` (`rattis`, `helix`), `pods-baseline.json`, `unitPods.ts` (zwei Tests, einer verschärft).
@@ -253,6 +257,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. 21:00 | 3W | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 20:58 | 3W | Arbeitsstand | Blick vom Sitz: alle 26 auf WebGPU, sieben auf WebGL2, sechs in Stufe 1. `Instrumente:` (8), `Projektion:`, `cockpit` (15), Audit aller 26 | PASS | keine Meldung, Hüllen unverändert, Werte von acht Racern neu |
 | 28.12. 07:07 | 3W, 3O | `d640450` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests. Gegenprobe: alte Trümmerrechnung reißt die Grenze in 79 von 108 Läufen |
 | 28.12. 06:57 | 3W | `e9402e3` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | FAIL | nur `Crash: on a wide road`, Test ohne feste Zufallsfolge |
 | 28.12. 06:47 | 3W | Arbeitsstand | Blick vom Sitz (WebGPU), acht Tests `Instrumente:`, `miss.sh brute` | PASS | alle Werte lesbar, nur die Zeile des Gabbro neu gemessen |
@@ -426,7 +432,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3W Musterstück und 3O
+- `THIS` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
+- `01cf535` Quittung für 3W Musterstück und 3O
 - `d640450` 3O: Crash-Test mit wirklich fester Zufallsfolge
 - `e9402e3` 3W: Musterstück Gabbro mit runden Digitalanzeigen. Pflichtprüfung nicht bestanden (schwankender Crash-Test).
 - `2bcf6c7` Quittung für 3O

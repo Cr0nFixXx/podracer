@@ -33,14 +33,16 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
 
 Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgrenze der gesamten Szene verschieben. Kopf und störende Körperteile über die Zeichenbereiche ausblenden, Instrumente und Hände erhalten. `seatCamera` folgt dem unskalierten Rahmen. Für die Kabel die Winde im skalierten Cockpit und den Motorsattel im unskalierten Triebwerk verbinden. Die Projektion der freien Strecke und der Sitz beider Hülsen dürfen beim Wechsel nicht springen. [ADR 0003](../adr/0003-cockpit-camera-enlarges-the-cockpit.md)
 
-**Instrumente (27.12.2026, alle 26):** Jeder Racer hat ein eigenes Pult in [podConsoles.ts](../../src/game/podConsoles.ts), gebaut aus Bausteinen mit Tiefe (`can`, `dial`, `crt`, `brow`, `flanks`). Seine Anzeigen zeichnet es über `GaugeSheet` ([gauges.ts](../../src/game/gauges.ts), 17 Arten). Alle Flächen landen in einem Mesh mit einem Material ([gaugesMaterial.ts](../../src/game/gaugesMaterial.ts)), die Werte stehen in `GaugeRig.v`.
+**Instrumente (27.12.2026, alle 26):** Jeder Racer hat ein eigenes Pult in [podConsoles.ts](../../src/game/podConsoles.ts), gebaut aus Bausteinen mit Tiefe (`can`, `display`, `crt`, `brow`, `flanks`). Seine Anzeigen zeichnet es über `GaugeSheet` ([gauges.ts](../../src/game/gauges.ts), 15 Arten). Alle Flächen landen in einem Mesh mit einem Material ([gaugesMaterial.ts](../../src/game/gaugesMaterial.ts)), die Werte stehen in `GaugeRig.v`.
 
 1. **Pultraum:** vom Auge aus gesehen, x nach rechts, y hoch, z voraus. `u` schiebt das ganze Pult zum Auge, das Bild bleibt gleich. So passt es in enge Wannen und in die feste Hülle.
 2. **+X liegt für den Piloten links.** Kanäle mit 0 am Ende gehören zu seiner linken Seite, im Code ist das die rechte Bank (`hpR`).
 3. **Zu nah am Auge schneidet die Kamera ab** (Nahgrenze 0,8 m). Reicht `u` allein nicht, `viewScale` im Layout erhöhen, Beispiel `rattis`.
-4. Trägerplatten hinter die Zifferblätter legen: tiefer als `deep` der Dose, sonst verdecken sie die Anzeige.
+4. Trägerplatten, Haltestangen und Rohre hinter die Anzeigen legen: tiefer als `deep` der Dose, sonst stehen sie vor den Ziffern. Kein Test findet das, nur das Bild vom Sitz (`/root/bin/zoom.sh` auf der GPU-Maschine).
 5. Schrift wächst von selbst auf 15 Pixel (`LEAST_PX`), gemessen quer zur Blickrichtung auf einem 1080er-Bild. Die Tests `Instrumente:` prüfen alle 26 auf Vollständigkeit, Lesbarkeit, Nahgrenze und Eigenständigkeit.
 6. Bild vom Sitz: `await seat(25, 3, { kmh: 640, hpR: 0.2 })` in `pods.html`. `probe(x, y)` nennt danach das Bauteil unter einem Bildpunkt.
+
+**Nichts Analoges (28.12.2026, Wunsch des Auftraggebers):** Zeiger, gedruckte Karten und Rollzählwerke gibt es in keinem Pult mehr, ihre Bausteine und ihr Shaderzweig sind gelöscht. Runde Anzeigen baut `display`: ein Ring füllt sich, die Zahl steht in der Mitte. Damit sich die Pulte unterscheiden, hat jeder Racer ein eigenes Bild: `lamps` (Lampen statt Segmenten: rund, sechseckig, Raute), `inner` (zweiter Ring für einen anderen Wert), `sea` (Wellen unter der Zahl). Eine Lampe oder Kante nie vor eine Warnung setzen.
 
 **Licht und Projektion (27.12.2026, Wunsch des Auftraggebers: futuristisch):** Keine gedruckten Zifferblätter, kein blankes Blech, keine sichtbaren Schrauben an Anzeigen. `crt` und `can` machen ihre Rahmen selbst schwarz und schmal, Metall- und Kupferschlüssel werden dort ignoriert, nur `hull` bleibt. `cabinMaterials` macht Kupfer in der eigenen Kabine zu glimmendem Titan und Leder zu Verbundstoff.
 

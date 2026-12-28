@@ -11,14 +11,14 @@ Ein anderer Agent arbeitet gleichzeitig an Teil 2 (Strecken).
 
 Repository: https://github.com/Cr0nFixXx/podracer.git
 Base-Branch: Claude_part3_base
-Erstelle deine eigene Branch: "01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>" 
+Deine eigene Branch: "arena-dev-Part3-<A oder B>_<DEINE-ID>"
 
 
 1. **VOR DEM KLONEN:** Überprüfe erst ob deine branch bereits online besteht.
    Gibt es deine Branch, wurdest du unterbrochen:
    klone ihn, lies STATE.PART3.md und mach dort weiter.
 2. Sonst klone Claude_part3_base direkt ins Root-Verzeichnis und lege deinen
-   eigenen Branch "01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>" an.
+   eigenen Branch "arena-dev-Part3-<A oder B>_<DEINE-ID>" an.
    Arbeite NUR in dieser Branch mit deiner ID.
 3. Lies PART3.AGENT.HANDOFF.md und befolge es. Danach STATE.PART3.md.
 4. Beginne mit dem dort genannten nächsten Schritt.

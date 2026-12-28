@@ -27,7 +27,7 @@ export interface GaugeInput {
 export const FAULT_FROM = 0.5, FAULT_FULL = 0.12;
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 
-/** Turns the state of the pod into what the instruments show: needles have mass, a damaged side trembles, warnings blink. */
+/** Turns the state of the pod into what the instruments show: readings settle instead of jumping, a damaged side trembles, warnings blink. */
 export class GaugeRig {
   readonly v = new Float32Array(CHANNELS);
   private t = 0; private started = false; private lastSpeed = 0; private lastHp = 1;
@@ -74,8 +74,6 @@ export const GLYPHS = ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-/%°:+abcdefghi';
 export const DIGIT0 = 1, ATLAS_COLS = 8, ATLAS_ROWS = 7, CELL_W = 32, CELL_H = 48;
 /** grid units per cell, and where the grid starts inside it */
 const UW = 5.8, UH = 8.7, OX = 0.9, OY = 1.35, GAP = 0.675;
-/** part of a cell that one digit of a drum shows */
-export const DRUM_UV = [(OX - GAP) / UW, (OY - 0.9) / UH, (4 + GAP + OX) / UW, (OY + 6.9) / UH] as const;
 const lines = (c: string) => (STROKES[c] ?? '').split(' ').filter(Boolean).map(l => l.split('-').map(p => [Number(p[0]), Number(p[1])] as const));
 const span = (c: string): [number, number] => { const xs = lines(c).flat().map(p => p[0]); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [0, 2]; };
 
@@ -95,13 +93,10 @@ export function glyphAtlas() {
 
 // ------------------------------------------------------------------ faces
 /** What a face shows. BACK glass of a screen · GLYPH fixed letter · DIGIT one digit of a number · BAR grows along u · ARC sweeps clockwise ·
- *  CARD printed dial · NEEDLE its pointer · DRUM rolling digit · BALL attitude · CELL lights from a threshold on · MOON phase · SPIRAL band ·
- *  WAVE traces · TUBE column behind glass · GRID field of cells · BELT running marks · SPILL light of a display on its frame. */
-export const FACE = { back: 0, glyph: 1, digit: 2, bar: 3, arc: 4, card: 5, needle: 6, drum: 7, ball: 8, cell: 9, moon: 10, spiral: 11, wave: 12, tube: 13, grid: 14, belt: 15, spill: 16, /** a line of light along an edge */ line: 17 } as const;
-/** card stock */
-export const PAPER = { black: 0, ivory: 1, enamel: 2, brass: 3 } as const;
-/** pointer: tapered · broad arrow · hairline */
-export const NEEDLE = { taper: 0, arrow: 1, hair: 2 } as const;
+ *  BALL attitude · CELL lights from a threshold on · MOON phase · SPIRAL band · WAVE traces · TUBE column behind glass · GRID field of cells ·
+ *  BELT running marks · SPILL light of a display on its frame. (Printed cards, pointers and rolling drums are gone since 2026-12-28: nothing in
+ *  the desks is mechanical any more.) */
+export const FACE = { back: 0, glyph: 1, digit: 2, bar: 3, arc: 4, ball: 5, cell: 6, moon: 7, spiral: 8, wave: 9, tube: 10, grid: 11, belt: 12, spill: 13, /** a line of light along an edge */ line: 14 } as const;
 export const SHAPE = { box: 0, hex: 1, round: 2, diamond: 3 } as const;
 /** main text · accent of the racer · quiet lettering · red · green */
 export const TONE = { main: 0, accent: 1, quiet: 2, red: 3, green: 4 } as const;
@@ -165,11 +160,6 @@ export class GaugeSheet {
   bar(ch: Channel, x0: number, y0: number, x1: number, y1: number, n: number, style: BarStyle = 'plain', o: Mark & { up?: boolean } = {}) { this.shown.add(ch); this.quad(x0, y0, x1, y1, FACE.bar, CH[ch], n, BAR_STYLE[style], o, undefined, o.up); return this; }
   /** Sweep of `turn` radians round (x, y), open at the bottom. */
   arc(ch: Channel, x: number, y: number, r: number, turn: number, n: number, o: Mark = {}) { this.shown.add(ch); this.quad(x - r, y - r, x + r, y + r, FACE.arc, CH[ch], n, turn, o, [-1, -1, 1, 1]); return this; }
-  /** Printed dial with `n` main divisions; negative `n`: the card itself turns under a fixed mark. `w` = PAPER. */
-  card(ch: Channel, x: number, y: number, r: number, turn: number, n: number, o: Mark = {}) { this.shown.add(ch); this.quad(x - r, y - r, x + r, y + r, FACE.card, CH[ch], turn, n, { ...o, lift: o.lift ?? 0 }, [-1, -1, 1, 1]); return this; }
-  needle(ch: Channel, x: number, y: number, r: number, turn: number, kind: keyof typeof NEEDLE = 'taper', o: Mark = {}) { this.shown.add(ch); this.quad(x - r, y - r, x + r, y + r, FACE.needle, CH[ch], turn, NEEDLE[kind], { ...o, lift: o.lift ?? 0.006 }, [-1, -1, 1, 1]); return this; }
-  /** Rolling digits, right end at x: `lowest` = decade of the last drum. */
-  drum(ch: Channel, x: number, y: number, h: number, n: number, lowest = 0, o: Mark = {}) { this.shown.add(ch); const w = h * 0.66; for (let k = 0; k < n; k++) this.quad(x - (k + 1) * w, y, x - k * w - h * 0.03, y + h, FACE.drum, CH[ch], lowest + k, k ? 1 : 0, o); return this; }
   /** Attitude: a ball, or with `flat` a rectangle of that width to height. */
   ball(x: number, y: number, rx: number, ry = rx, flat = 0, o: Mark = {}) { this.shown.add('roll').add('pitch'); this.quad(x - rx, y - ry, x + rx, y + ry, FACE.ball, CH.roll, flat ? 1 : 0, flat || 1, o, [-1, -1, 1, 1]); return this; }
   /** One field that lights up once the channel passes `from`; `w`: 0 own colour, 1 by temperature, 2 by condition. */

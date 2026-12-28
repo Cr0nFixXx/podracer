@@ -215,7 +215,7 @@ export function podTests({ test, ok, eq }: Bench) {
       for (let i = 0; i < p.count; i += 4) {
         const kind = f.getX(i); if (kind === FACE.spill || kind === FACE.line) continue; // walls beside a display, lines of light along edges: nothing to read there
         a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 2); m.addVectors(a, b).multiplyScalar(0.5); const see = eye.clone().sub(m), d = see.length(); see.divideScalar(d); ok(see.dot(rise.fromBufferAttribute(n, i)) > 0.8, `${def.id}: face of kind ${kind} turned away`);
-        if (kind === FACE.glyph || kind === FACE.digit || kind === FACE.drum) { // height across the line of sight, as the camera sees it
+        if (kind === FACE.glyph || kind === FACE.digit) { // height across the line of sight, as the camera sees it
           letters++; ok(u.getX(i) < u.getX(i + 1) && p.getX(i) > p.getX(i + 1), `${def.id}: lettering reads from left to right`); ok(b.y > a.y, 'upright'); rise.fromBufferAttribute(p, i + 3).sub(a); small = Math.min(small, rise.addScaledVector(see, -rise.dot(see)).length() / d * 1080 / 2 / Math.tan(79 / 360 * Math.PI));
         }
         wide = Math.max(wide, Math.abs(Math.atan2(m.x - eye.x, m.z - eye.z))); low = Math.min(low, (m.y - eye.y) / (m.z - eye.z));
