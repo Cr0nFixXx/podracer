@@ -77,6 +77,7 @@ Part of the Skill: arena-wa-state
    - [ ] *2KV: Wüste, Nachtrag: feinere Texturstufe, mehr Details an Wracks und Bauten*
    - [ ] *2KW: Wüste, Nachbesserung nach Bildern: eigener Belag und Rand je Strecke, Felswände an Brückenwegen, Sporne statt Zacken, keine Splitter*
    - [ ] *2KX: Wüste, Frachterwrack im Detail*
+   - [ ] *2KY: Wüste, eigene Wahrzeichen je Seitenschlucht, Randlampen für die Nacht*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -108,15 +109,15 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KX
+**Step:** 2KY
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 39 (Agent 9D): Der Zugang zu beiden Render-Sandboxes steht wieder (Kennung `9D`). `gates.sh` auf `2433ac7` ist grün, damit sind 2KS bis 2KV rechnerisch abgenommen. Die ersten Bilder zeigten vier Mängel, behoben in **2KW**: Belag und Rand je Strecke (`desertDeck.ts`), Felswände statt glatter Gräben neben Brücken, Sporne statt Zacken an Gabelungen, keine Splitter des Geländes in den Wänden. **2KX:** Bug und Heck des Frachterwracks feiner und mit Einzelteilen. Volllauf mit diesem Arbeitsbaum grün (511 Modultests), 54 Stellen aus Fahrersicht gesehen.
+Sitzung 39 (Agent 9D): Der Zugang zu beiden Render-Sandboxes steht wieder (Kennung `9D`). `gates.sh` auf `2433ac7` ist grün, damit sind 2KS bis 2KV rechnerisch abgenommen. Die ersten Bilder zeigten vier Mängel, behoben in **2KW**: Belag und Rand je Strecke (`desertDeck.ts`), Felswände statt glatter Gräben neben Brücken, Sporne statt Zacken an Gabelungen, keine Splitter des Geländes in den Wänden. **2KX:** Bug und Heck des Frachterwracks feiner und mit Einzelteilen. **2KY:** eigene Wahrzeichen in den drei Seitenschluchten (`gorgeMarks.ts`), Lampen im Rand. Der Pflichtlauf auf `de39c2a` scheiterte nur an `npm run build` (Speichergrenze, Einzeldatei 37 MB), das Wrack ist deshalb sparsamer (36,0 MB, Bau grün).
 
 ### NEXT STEP
 
-**`gates.sh` für diesen Commit auf der CPU-Sandbox**, danach 2KS bis 2KX abhaken. Dann das Go des Auftraggebers zu Tatooine abwarten ([Vergleichsbogen](docs/verlauf/2026-12-28-wueste-nachtrag/vorher_nachher.jpg)). Nach dem Go die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA.
+**`gates.sh` für diesen Commit auf der CPU-Sandbox**, danach 2KS bis 2KY abhaken. Dann das Go des Auftraggebers zu Tatooine abwarten ([Vergleichsbogen](docs/verlauf/2026-12-28-wueste-nachtrag/vorher_nachher.jpg)). Nach dem Go die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -194,6 +195,7 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 #### FILES
 
+- `src/game/gorgeMarks.ts` (neu), `courses/tatooine.ts`, `desertDeck.ts`: Wahrzeichen der Seitenschluchten, Randlampen (2KY).
 - `src/game/desertDeck.ts` (neu), `world.ts`, `trackDetail.ts`: Belag, Rand und Felskanten der drei Wüstenstrecken statt Asphalt, Stahlschiene und Stahlkasten (2KW).
 - `src/game/canyon.ts`, `terrain.ts`: Wände auch neben Brücken, `landBack`, Sporne zwischen zwei Straßen, runde Ecken, auslaufende Felsbänke (2KW). `desertBridges.ts`: Lehmpfeiler. `ambience.ts`: Ausgucke 37 m hinter der Piste.
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Bug und Heck mit Einzelteilen (2KX), Bausatz 6,8 statt 4,7 MB.
@@ -454,7 +456,11 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T20:28Z | 2KW, 2KX | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2026-12-28T20:48Z | 2KW-2KY | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2026-12-28T20:48Z | 2KY | Arbeitsbaum | `npm run build`, dazu Modultests gorge marks, desert, canyons, ambience, story places, overheads, `check:net` | PASS | 36,0 MB, Exit 0, 16 Modultests grün. |
+| 2026-12-28T20:48Z | 2KY | Arbeitsbaum | Volllauf auf der CPU-Sandbox | FAIL | `gorge marks`: Spanten der Kielgasse bis 0,7 m über dem Pistenrand, behoben. `net`: Zeitüberschreitung unter Last durch Bildproben, einzeln grün. |
+| 2026-12-28T20:48Z | 2KY | Arbeitsbaum | Bildproben: zehn Nebenstrecken, Wahrzeichen aus der Nähe, Nacht auf drei Strecken, Sandsturm am Dünenpass | PASS | Joch der Klangrohre hing links frei, behoben. |
+| 2026-12-28T20:28Z | 2KW, 2KX | `de39c2a9271713ae1d03e7f9394f83011a55f0cf` | gates.sh auf der CPU-Sandbox | FAIL | 511 Modultests, Strecken, harness, web und net grün. `npm run build` Exit 1: Speichergrenze 1.100 MB, Einzeldatei 37 MB. Wrack verkleinert, siehe 2KY. |
 | 2026-12-28T20:28Z | 2KW, 2KX | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 511 Modultests, Pod-Audit, alle Strecken, Relay, 291 s. |
 | 2026-12-28T20:28Z | 2KW, 2KX | Arbeitsbaum | Bildproben auf der GPU-Sandbox: 18 Stellen je Runde aus Fahrersicht, Gabelungen, Brücken, Wrack | PASS | Kein schwebender Fels, 0 Shaderfehler. [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md) |
 | 2026-12-28T20:28Z | 2KW, 2KX | Arbeitsbaum | Bildzeit Boonta-Kessel gegen `2433ac7`, fünf Stellen, zwei Runden | PASS | Im Mittel 47,7 statt 52,5 ms. |
@@ -733,7 +739,8 @@ Ansonsten geht es in die richtige Richtung, weiter so.
 
 ## COMMITS
 
-- **`THIS`:** 2KW, 2KX: Belag und Ränder je Strecke, Felswände an Brückenwegen, Sporne, keine Splitter, Frachterwrack im Detail.
+- **`THIS`:** 2KY: Wahrzeichen der Seitenschluchten, Randlampen, Wrack sparsamer.
+- **`de39c2a9271713ae1d03e7f9394f83011a55f0cf`:** 2KW, 2KX: Belag und Ränder je Strecke, Felswände an Brückenwegen, Sporne, keine Splitter, Frachterwrack im Detail.
 - **`2433ac7f5358ae7262d63553e891ee3dc38c9abe`:** 2KS bis 2KV: Bericht, Regeln, Stand, Kurventafeln.
 - **`34d0b8b`:** 2KV: Innenraum je Abkürzung.
 - **`dcb881a`:** 2KT bis 2KV: Gabelungen, Brücken je Strecke, Nahstufe, Ausstattung.

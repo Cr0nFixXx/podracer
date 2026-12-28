@@ -6,7 +6,7 @@
 // Dünenpass: a kerb of broken rock on swept red stone. Where the road ends at a jump it ends in rock, not in a box of steel.
 // All shapes are our own. Look only: the wall a pod hits is the one of the track builder, and nothing stands closer to the road than the rail did.
 import * as THREE from 'three/webgpu';
-import { Body, BRONZE, CLAY, CLAY2, deckStyle, HULL, IRON, m, STEEL, type BridgeParts } from './desertBridges';
+import { Body, BRONZE, CLAY, CLAY2, deckStyle, HULL, IRON, LAMP, m, STEEL, type BridgeParts } from './desertBridges';
 import { valueNoise } from './landRim';
 import type { SurfaceOpts } from './materials';
 import type { TexSpec } from './textures';
@@ -64,6 +64,8 @@ export function desertEdges({ td, heightAt, geometry }: EdgeInput): BridgeParts 
         const s = S[i], e = S[Math.min(last, i + 5)], id = ((i - first) / 5) * 2 + (sd > 0 ? 1 : 0), slim = crowded(S, i, sd) || crowded(S, Math.min(last, i + 5), sd), lean = slim ? 0.1 : 1, t = v3(s.tx, 0, s.tz);
         // a rib: it stands a little out, and no two are cut off at the same height
         const top = (1.42 + 0.9 * h1(id, seed) ** 4) * (0.45 + 0.55 * grown(i)); solid.bar([beside(s, sd, 0.2, foot(i)), beside(s, sd, 0.2 + 0.12 * lean, 0.5), beside(s, sd, 0.22 + 0.32 * lean, top)], slim ? 0.2 : 0.34, 0.44, id % 9 === 4 ? HULL[2] : IRON, t, 0.9);
+        // (2KY: at night the edge has to be read at full speed, the rail used to carry a line of light)
+        if (((i - first) / 5) % 3 === 0 && grown(i) > 0.9) { const y = Math.min(top - 0.2, 1.12), p = beside(s, sd, 0.09, y); solid.bar([p.clone().addScaledVector(t, -0.3), p.clone().addScaledVector(t, 0.3)], 0.13, 0.2, LAMP, undefined, 1); solid.bar([p.clone().addScaledVector(t, -0.38).add(v3(0, 0.15, 0)), p.clone().addScaledVector(t, 0.38).add(v3(0, 0.15, 0))], 0.24, 0.07, IRON, undefined, 1); }
         if (i + 5 > last) continue; const luck = h1(id, seed + 21), hi1 = (1.2 + 0.3 * h1(id, 23)) * Math.min(grown(i), grown(i + 5));
         const P = (a: number, o: number, y: number) => beside(s, sd, o, y).lerp(beside(e, sd, o, y), a);
         if (luck < 0.13) { for (const y of [0.52, 1.08]) { const sag = Array.from({ length: 5 }, (_, k) => P(k / 4, 0.3, y - 0.16 * Math.sin(Math.PI * k / 4))); solid.bar(sag, 0.07, 0.07, STEEL, undefined, 1); } continue; } // (gone: two ropes)
@@ -80,6 +82,8 @@ export function desertEdges({ td, heightAt, geometry }: EdgeInput): BridgeParts 
         return prof.map(([o, y], k) => beside(s, sd, Math.max(0.04, o + (k ? clay ? 0.07 * (n(k, 7) - 0.5) : (slim ? 0.12 : 0.62) * (n(k, 3.1) - 0.42) : 0)), y < 0 ? (k ? low : Math.max(low, -0.5)) : y * h + (clay ? 0 : 0.3 * (n(k + 11, 2.4) - 0.5) * h)));
       });
       body.sheet(rows, clay ? CLAY : WHITE, { edge: j => j >= 2 && j <= 4 ? (clay ? 0.6 : 0.45) : 0.12, sky: j => [0.55, 0.85, 0.97, 1, 1, 0.95, 0.8, 0.5][j], shade: (r, j) => clay ? 0.93 + 0.12 * valueNoise(list[r] / 7, j * 0.7 + seed) : 0.8 + 0.34 * valueNoise(list[r] / 4.5, j * 0.8 + seed) });
+      // lamps: in the wall of clay a round niche, on the kerb of rock a lantern of bronze (2KY)
+      for (let i = first + Math.ceil((lo - first) / 14) * 14; i < hi; i += 14) { const s = S[i], n = v3(-s.rx * sd, 0, -s.rz * sd); if (grown(i) < 1) continue; if (clay) { const p = beside(s, sd, 0.1, 0.78); solid.rod(p, p.clone().addScaledVector(n, 0.05), 0.25, 0.22, LAMP, fine ? 12 : 8, 1); } else { const p = beside(s, sd, 0.46, 0.7); solid.rod(p, p.clone().add(v3(0, 0.78, 0)), 0.07, 0.06, BRONZE, 6, 1); solid.rod(p.clone().add(v3(0, 0.78, 0)), p.clone().add(v3(0, 1.12, 0)), 0.13, 0.16, LAMP, 8, 1); solid.rod(p.clone().add(v3(0, 1.12, 0)), p.clone().add(v3(0, 1.24, 0)), 0.24, 0.08, BRONZE, 8, 1); } }
       // away from a bridge the wall carries what the bridge has on its parapet: round heads of clay, fins of bronze in the wind
       for (let i = first + Math.ceil((lo - first) / 13) * 13; i < hi; i += 13) {
         const s = S[i], k = (i - first) / 13; if (s.bridge || grown(i) < 1 || crowded(S, i, sd)) continue;

@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import { desertDetail } from '../desertDetail';
 import { kitGeometry, kitPart } from '../kits';
+import { gorgeMarks } from '../gorgeMarks';
 import { shortcutLining } from '../shortcutLining';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
@@ -140,6 +141,8 @@ export class Umland {
         const q = show(rotor.geometry, 'Klammrad'); q.position.set(p.x + dx * 13 * k, h + 0.6 * k, p.z + dz * 13 * k); q.scale.setScalar(k); this.rotors.push({ m: q, speed: (1.3 + 0.9 * h2(n, 9)) * (n % 2 ? -1 : 1), from: 6 * h2(n, 11) }); seen2(q, s, 1500);
       }
     }
+    // and something of its own for the gorge beside the main road (2KY)
+    for (const k of gorgeMarks({ td, geometry: o.geometry, span, rim: s => { const l = wall(s, LEFT), r = wall(s, RIGHT); return l && r ? Math.min(l[l.length - 1], r[r.length - 1]) : 0; } })) { const m = show(k.geometry, k.name), c = k.geometry.boundingSphere!; this.gone.push(k.geometry); this.things.push({ m, x: c.center.x, z: c.center.z, far: (c.radius + 1100) ** 2 }); }
     // gates of start and finish
     for (const i of td.main.closed ? [td.startIdx] : [td.startIdx, td.finishIdx]) { const K = kitPart(`tor_${td.def.id}`), s = S[i]; if (!K) continue; const m = show(K.geometry, 'Tor'); m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.tx, s.tz); m.scale.set((s.hw + 2) / 38, 1, 1); }
     // marks along the open road, on the outside of bends and at uneven distances

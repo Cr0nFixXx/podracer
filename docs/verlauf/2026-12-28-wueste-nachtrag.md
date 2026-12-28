@@ -1,6 +1,6 @@
 # Wüstenstrecken: Nachtrag 26122807
 
-28.12.2026, Schritte 2KS bis 2KX, Sitzungen 38 und 39 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · [Schluchtlandschaft](2026-12-28-tatooine-remake.md)
+28.12.2026, Schritte 2KS bis 2KY, Sitzungen 38 und 39 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · [Schluchtlandschaft](2026-12-28-tatooine-remake.md)
 
 **Gesehen und nachgebessert:** Die ersten Bilder (Sitzung 39) zeigten vier Mängel, die kein Test gefunden hatte. Sie sind behoben, siehe [Nachbesserung](#nachbesserung-nach-den-bildproben). **Das Go des Auftraggebers steht aus.**
 
@@ -58,6 +58,18 @@ Die früheren Hochbahnen und Seitenschluchten dieser drei Strecken sind ersetzt.
 
 Dazu: breite Lehmpfeiler statt runder Pfosten, Felskante statt Stahlkasten an den Sprunglücken, eigene Tunnelböden, runde Ecken an Seitentälern. Das **Frachterwrack** (Bug und Heck) hat doppelt so feine Querschnitte, Gurte, Luken, Rohrbündel, Lüfter, Fensterband und aufgerissene Bleche.
 
+**Seitenschluchten (2KY):** Alle zehn Nebenstrecken wurden abgefahren. Die drei Schluchtwege waren so breit wie die Hauptstrecke, aber leer. Jetzt hat jeder etwas, das es sonst nirgends gibt ([gorgeMarks.ts](../../src/game/gorgeMarks.ts)):
+
+| Strecke | Wahrzeichen | Anzahl |
+|---|---|---:|
+| Boonta-Kessel | Kielgasse: Spanten des zerbrochenen Kiels als Bogenreihen, einzelne Platten hängen noch | 7 Gruppen |
+| Arena | Seilstege der Stadt mit Laternen und Tüchern, Türen im Fels | 9 |
+| Dünenpass | Klangrohre der Sturmwacht: Bronzerohre an einem Joch zwischen den Wänden | 6 |
+
+![Kielgasse, Seilsteg, Klangrohre, Arena bei Nacht mit den neuen Randlampen](2026-12-28-wueste-nachtrag/seitenschluchten.jpg)
+
+**Nacht:** Mit den Schienen war auch ihr Leuchtstreifen weg, der Rand war kaum lesbar. Alle 28 bis 30 m sitzt jetzt eine Lampe im Rand.
+
 **Bildzeit im Boonta-Kessel** (Radeon Pro VII, 1280 × 720, je zwei Runden, Millisekunden, vorher `2433ac7`):
 
 | Stelle | vorher | nachher |
@@ -73,4 +85,5 @@ Dazu: breite Lehmpfeiler statt runder Pfosten, Felskante statt Stahlkasten an de
 - **Grün, lokal:** rund 70 Modultests der betroffenen Gruppen, Flugsimulation aller Strecken ohne Havarie, Texturgrenze (14 und 15 von 16), `npm run build`.
 - **Grün, CPU-Sandbox:** `gates.sh` auf `2433ac7` (509 Modultests), danach der Volllauf mit den Nachbesserungen (511). Der Beleg für den Commit steht in [STATE.md](../../STATE.md).
 - **Gesehen, GPU-Sandbox:** 54 Stellen aus Fahrersicht über alle drei Runden, dazu Gabelungen, Brücken von der Seite und Wrack. Kein schwebender Fels, 0 Shaderfehler.
-- **Offen:** Nacht und Sandsturm mit dem neuen Belag, Fernstufen (4B). Die Rumpfbrücken des Boonta-Kessels haben zusammen 291.000 Dreiecke, der neue Rand 172.000, das Heck 110.000. Unter einer Felsbrücke am Dünenpass steht von der Seite gesehen noch ein einzelner spitzer Kegel im Gelände.
+- **Bau:** Das erste feine Wrack vergrößerte die Einzeldatei auf 37 MB, `npm run build` brach mit Speichermangel ab (`de39c2a`). Mit weniger Hautplatten und ohne Fasen an Kleinteilen sind es 36,0 MB, der Bau läuft. **Viel mehr Platz ist nicht:** Bei der nächsten Welt gehört der Bausatz in eine eigene Datei oder wird sparsamer gepackt.
+- **Offen:** Fernstufen (4B). Die Rumpfbrücken des Boonta-Kessels haben zusammen 291.000 Dreiecke, der neue Rand rund 180.000, das Heck 77.000. Die Bildzeit ist vor 2KY gemessen. Unter einer Felsbrücke am Dünenpass steht von der Seite gesehen noch ein einzelner spitzer Kegel im Gelände.

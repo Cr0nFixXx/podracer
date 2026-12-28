@@ -167,6 +167,7 @@ import { bridgeRuns, desertBridges, hasDesertBridges } from '../../src/game/dese
 import { landRim } from '../../src/game/landRim';
 import { sealLand } from '../../src/game/landSeal';
 import { deckFloors, desertEdges, railed, roadBrow } from '../../src/game/desertDeck';
+import { CLEAR as GORGE_CLEAR, gorgeMarks } from '../../src/game/gorgeMarks';
 import { hanging } from './schweben';
 
 let failed = 0, passed = 0;
@@ -7152,6 +7153,20 @@ test('desert edges: every place that had a steel rail has an edge of its course,
   }
   eq(looks.size, 3, 'three floors'); ok(!deckFloors(trackOf('frost')) && desertEdges({ td: trackOf('frost'), heightAt: () => 0, geometry: 3 }).solid.length === 0, 'other worlds keep their rails');
   const s = trackOf('boonta').main.samples.find((q, i, S) => q.gap !== S[(i + 1) % S.length].gap && !q.gap)!, b = roadBrow(s, 1, 3).getAttribute('position').array as Float32Array; for (let i = 0; i < b.length; i += 3) ok(b[i + 1] < s.y + s.ramp + Math.abs(s.bank) * s.hw + 0.05, 'the brow stays under the road');
+});
+
+test('gorge marks: every side gorge of the desert has landmarks of its own, none hangs into the way or stands on a road', () => {
+  // (step 2KY: the gorges were as wide as the main road and as empty as before)
+  const names = new Set<string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), path = td.paths.find(p => p.alt === 'gorge')!, S = path.samples, marks = gorgeMarks({ td, geometry: 3, span: s => [-s.hw - 6, s.hw + 6], rim: () => 60 }); eq(gorgeMarks({ td, geometry: 3, span: s => [-s.hw - 6, s.hw + 6], rim: () => 12 }).filter(k => k.name !== 'Kielgasse').length, 0, `${id}: something hangs between walls that are too low for it`); let low = 0, bad = 0, tris = 0, least = 99, far = 0;
+    for (const k of marks) { names.add(k.name); const p = k.geometry.getAttribute('position').array as Float32Array; tris += k.geometry.index!.count / 3;
+      for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } let q = S[0], d = 1e9; for (let j = Math.max(0, k.i - 60); j < Math.min(S.length, k.i + 60); j++) { const e = (S[j].x - p[i]) ** 2 + (S[j].z - p[i + 2]) ** 2; if (e < d) { d = e; q = S[j]; } }
+        const over = p[i + 1] - q.y - q.ramp; if (Math.sqrt(d) < q.hw + 0.4 && over < GORGE_CLEAR) { low++; least = Math.min(least, over); } } }
+    const at = marks.map(k => k.i).sort((a, b) => a - b); for (let k = 1; k < at.length; k++) far = Math.max(far, (at[k] - at[k - 1]) * 2);
+    eq(bad, 0, `${id}: points that are no number`); eq(low, 0, `${id}: points over the road lower than ${GORGE_CLEAR} m, lowest ${least.toFixed(1)} m`); ok(marks.length >= 4, `${id}: only ${marks.length} landmarks in the gorge`); ok(far < 330, `${id}: ${far} m without one`); ok(tris < 160000, `${id}: ${(tris / 1000).toFixed(0)} k triangles`); console.log(`   ${id}: ${marks.length} x ${marks[0]?.name}, ${(tris / 1000).toFixed(0)} k triangles`);
+  }
+  eq(names.size, 3, 'three kinds');
 });
 
 test('canyons: the land between two roads that part comes up as a spur, not as a row of teeth', () => {

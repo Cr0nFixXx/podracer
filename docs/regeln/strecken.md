@@ -72,6 +72,8 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Belag und Rand:** [desertDeck.ts](../../src/game/desertDeck.ts) liefert je Strecke Boden für Brücken und Tunnel (`deckFloors`) und den Rand an jeder Stelle, an der andere Welten eine Stahlschiene haben (`railed`). Der Rand steht nie näher an der Piste als die Schiene, die Kollision bleibt beim Streckenbauer (`ONLY='desert edges'`, 28.12.2026).
 - **Abstand von Wand und Gelände:** Die Wand darf bis `wallBack` zurückweichen, das Gelände steigt erst ab `landBack`. Ein Dreieck des groben Netzes reicht 1,4 Zellen weit. Liegen beide Werte zu nah beieinander, stechen lange Splitter durch den Fels (28.12.2026).
 - **Grat zwischen zwei Straßen:** Er darf nur so hoch sein, wie Platz da ist, sonst wird aus dem Netz eine Reihe Zacken. `evalVote` regelt das zwischen Straßen, `evalMulti` zwischen Straße und Brücke (`ONLY='canyons: the land'`, 28.12.2026).
+- **Nebenstrecken:** Jede bekommt ein eigenes Wahrzeichen ([gorgeMarks.ts](../../src/game/gorgeMarks.ts)). Was zwischen Wänden hängt, braucht auf beiden Seiten genug Fels (`rim`), über der Piste bleiben 13 m frei (`ONLY='gorge marks'`, 28.12.2026).
+- **Bausatz klein halten:** Unter 65.536 Ecken je Teil ist der Index halb so groß. Nach jeder Änderung an `tatooine.json` sofort `npm run build`, die Speichergrenze liegt bei rund 36 MB Einzeldatei (28.12.2026).
 - **Bilder vor Abnahme:** Zahlen allein genügen nicht. Vier sichtbare Mängel waren mit 509 grünen Tests im Stand (28.12.2026).
 
 ## Oberfläche und Rand
