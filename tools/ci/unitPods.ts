@@ -11,7 +11,7 @@ import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 import { DUST_LUM, LUM_W, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
-import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
+import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -337,7 +337,7 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(!/\buDust\b|\buSoot\b/.test(oppSrc.replace(/podFleetWear\.uDust(Col)?/g, '')), 'the shared opponent hull reads only podFleetWear, not the hero\'s uDust or uSoot');
     // podModel: grows only with a velocity, a hit scratches, the inputs add to the old terms
     const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
-    ok(/const vel = driver\?\.vel;\s*if \(vel\) stepWear\(wear, dtF, Math\.hypot\(vel\.x, vel\.z\), throttle, boost, heat\);/.test(mod), 'the condition only grows when the driver gives a velocity (not in the showroom)');
+    ok(/const vel = driver\?\.vel;\s*if \(vel\) stepWear\(wear, dtF, Math\.hypot\(vel\.x, vel\.z\), throttle, boost, heat, COAT\.wet\.value\);/.test(mod), 'the condition only grows when the driver gives a velocity (not in the showroom)');
     ok(/const hitMark = \([^)]*\) => \{\s*scratchWear\(wear, strength\);/.test(mod), 'a hit scratches the whole hull first');
     ok(/uL\.uWear\.value = 0\.28 \+ \(1 - dmgL\) \* 0\.35 \+ look\.wearAdd;/.test(mod) && /uR\.uWear\.value = 0\.28 \+ \(1 - dmgR\) \* 0\.35 \+ look\.wearAdd;/.test(mod) && /uC\.uWear\.value = 0\.28 \+ \(1 - Math\.min\(dmgL, dmgR\)\) \* 0\.3 \+ look\.wearAdd;/.test(mod), 'Schrammen widen uWear on all three hulls, the damage terms are as before');
     ok(/uL\.uScorch\.value = Math\.min\(1, \(1 - dmgL\) \* 1\.1 \+ Math\.max\(0, heat - 0\.75\) \* 0\.8 \+ look\.scorchAdd\)/.test(mod) && /uC\.uScorch\.value = Math\.min\(0\.6, \(1 - Math\.min\(dmgL, dmgR\)\) \* 0\.6 \+ look\.scorchAdd \* 0\.5\)/.test(mod), 'Brandspuren add to uScorch, the old terms and caps are as before');
@@ -434,6 +434,53 @@ export function podTests({ test, ok, eq }: Bench) {
     const scan2 = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) scan2(p); else if (/\.tsx?$/.test(e.name) && /podFleetWear\.uDust\.value\s*=/.test(strip(readFileSync(p, 'utf8')))) dustWriters.push(p); } };
     scan2('src');
     eq(dustWriters, ['src/game/podModel.ts'], 'only podModel writes the dust of the field:');
+  });
+
+  test('pods: 3B-4c rain washes the race dust off (a wet hull collects none), soot, scratches and burns stay, a dry hull is the old state bit for bit', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const all = (w: RaceWear) => [w.dust, w.soot, w.scratch, w.burn];
+    const run = (sec: number, fps: number, speed: number, thr: number, boost: number, heat: number, wet: number | undefined, w: RaceWear = newWear()) => { for (let i = 0; i < sec * fps; i++) (wet === undefined ? stepWear(w, 1 / fps, speed, thr, boost, heat) : stepWear(w, 1 / fps, speed, thr, boost, heat, wet)); return w; };
+    ok(WASH_RATE === 1 / 28, 'the wash rate of this step: 1/28 per second at full rain');
+    // dry = the old state, bit for bit: no argument, wet 0, and the closed form of the old growth step
+    let seed = 777; const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    const a = newWear(), b = newWear(); let same = 0;
+    for (let i = 0; i < 3000; i++) { const dt = 1 / 60 + rnd() * 0.02, sp = rnd() * 140, th = rnd(), bo = rnd() < 0.2 ? 1 : 0, he = rnd() * 1.2; stepWear(a, dt, sp, th, bo, he); stepWear(b, dt, sp, th, bo, he, 0); if (all(a).every((v, k) => v === all(b)[k])) same++; }
+    eq(same, 3000, 'wet omitted and wet 0 give the same four values in 3000 steps, to the bit:');
+    for (const [d0, sp, dt] of [[0, 80, 1 / 60], [0.3, 40, 0.05], [0.9, 140, 0.1], [0.5, 0, 0.02]] as const) {
+      const w = newWear(); w.dust = d0; stepWear(w, dt, sp, 0.5, 0, 0);
+      const d = dt < 0.1 ? dt : 0.1; eq(w.dust, d0 + (1 - d0) * d * speedK(sp) * WEAR_RATE.dust, `dry step ${d0} / ${sp} m/s is the old closed form:`);
+    }
+    // standing in rain: the dust falls exponentially, never below 0, never up
+    const w0 = newWear(); w0.dust = 0.8;
+    const r28 = run(28, 60, 0, 0, 0, 0, 1, { ...w0 }), r120 = run(120, 60, 0, 0, 0, 0, 1, { ...w0 });
+    ok(Math.abs(r28.dust - 0.8 * Math.exp(-1)) < 2e-3, `28 s of full rain: ${r28.dust.toFixed(4)} (0.8 / e = ${(0.8 * Math.exp(-1)).toFixed(4)})`);
+    ok(r120.dust > 0 && r120.dust < 0.015, `120 s of full rain: ${r120.dust.toFixed(5)} (almost off, not below 0)`);
+    const r28h = run(28, 60, 0, 0, 0, 0, 0.5, { ...w0 });
+    ok(Math.abs(r28h.dust - 0.8 * Math.exp(-0.5)) < 2e-3, `28 s of half rain washes at half the rate: ${r28h.dust.toFixed(4)} (0.8 / sqrt(e) = ${(0.8 * Math.exp(-0.5)).toFixed(4)})`);
+    let prev = 0.8, mono = true; const m = { ...w0 }; for (let i = 0; i < 6000; i++) { stepWear(m, 1 / 30, 0, 0, 0, 0, 1); if (!(m.dust <= prev && m.dust >= 0)) mono = false; prev = m.dust; }
+    ok(mono, 'in rain the dust only falls and stays at or above 0');
+    // driving in rain: a wet hull collects no dust (from 0 it stays exactly 0), half rain is in between
+    eq(run(120, 30, 80, 1, 0, 0, 1).dust, 0, 'driving 2 min in full rain from a clean hull: still exactly 0:');
+    const dry = run(60, 30, 80, 0.9, 0, 0.3, 0).dust, half = run(60, 30, 80, 0.9, 0, 0.3, 0.5).dust, full = run(60, 30, 80, 0.9, 0, 0.3, 1).dust;
+    ok(dry > half && half > full && full === 0, `60 s at 80 m/s: dry ${dry.toFixed(3)} > half rain ${half.toFixed(3)} > full rain ${full}`);
+    const wash = run(60, 30, 80, 0.9, 0, 0.3, 1, { ...w0 });
+    ok(wash.dust < 0.8 * Math.exp(-60 / 28) + 2e-3 && wash.dust > 0, `a dusty pod driven 60 s in full rain: ${wash.dust.toFixed(4)}`);
+    // only dust: soot, scratches and burns do not care about the rain
+    const sa = run(90, 30, 100, 1, 1, 0.9, 0), sb = run(90, 30, 100, 1, 1, 0.9, 1);
+    eq([sa.soot, sa.scratch, sa.burn], [sb.soot, sb.scratch, sb.burn], 'soot, scratches and burns are the same wet or dry:');
+    // bad values: NaN and below 0 are dry, above 1 is full rain; a long frame counts as 0.1 s; the frame rate does not matter
+    const at = (wet: number) => run(20, 30, 60, 1, 0, 0, wet, { ...w0 }).dust;
+    ok(at(Number.NaN) === at(0) && at(-4) === at(0) && at(9) === at(1), 'wet: NaN and below 0 count as 0, above 1 as 1');
+    const lg = { ...w0 }, tn = { ...w0 }; stepWear(lg, 5, 60, 1, 0, 0, 1); stepWear(tn, 0.1, 60, 1, 0, 0, 1); eq(all(lg), all(tn), 'a frame of 5 s counts as 0.1 s in the rain too:');
+    const f20 = run(60, 20, 60, 0.9, 0, 0.3, 0.7, { ...w0 }).dust, f120 = run(60, 120, 60, 0.9, 0, 0.3, 0.7, { ...w0 }).dust;
+    ok(Math.abs(f20 - f120) < 4e-3, `frame rate independent in the rain: ${f20.toFixed(4)} vs ${f120.toFixed(4)}`);
+    // wiring
+    ok(!/^\s*import\s/m.test(readFileSync('src/game/podWear.ts', 'utf8')), 'podWear.ts stays pure: no import');
+    const mod = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/import \{ COAT, raceDust \} from '\.\/render\/coat';/.test(mod), 'podModel reads COAT');
+    eq((mod.match(/COAT\.wet\.value/g) ?? []).length, 1, 'podModel reads COAT.wet once, as the seventh argument of stepWear:');
+    const har = strip(readFileSync('tools/harness/pods.ts', 'utf8'));
+    ok(/COAT\.wet\.value = 1;[\s\S]*pod\.update\([^;]*rainDriver\);\s*COAT\.wet\.value = 0;/.test(har), 'the harness rains only while it steps the pod, and dries the coat before the picture');
   });
 
   test('pods: 3B-4 the race dust has the colour of the world (and of the storm): a pure tone inside a band of brightness, one setter, five readers, one call per world', () => {

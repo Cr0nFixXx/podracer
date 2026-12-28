@@ -3,7 +3,7 @@ import { binderTint, PILOTS, type PodDef } from './data';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { newWear, scratchWear, stepWear, wearLook, type RaceWear } from './podWear';
-import { raceDust } from './render/coat';
+import { COAT, raceDust } from './render/coat';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
 import { LAMP_VERTS } from './podCockpits';
@@ -608,7 +608,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const uL = hullL.userData.u as HullU, uR = hullR.userData.u as HullU, uC = hullC.userData.u as HullU;
     // 3B-3: the condition grows with the race clock, but only on a pod that is driven (a velocity is given); the showroom keeps its pod as delivered
     const vel = driver?.vel;
-    if (vel) stepWear(wear, dtF, Math.hypot(vel.x, vel.z), throttle, boost, heat);
+    if (vel) stepWear(wear, dtF, Math.hypot(vel.x, vel.z), throttle, boost, heat, COAT.wet.value); // 3B-4c: the rain of the weather coat washes the dust off
     wearLook(wear, look);
     uL.uDust.value = uR.uDust.value = uC.uDust.value = look.dust; uL.uSoot.value = uR.uSoot.value = uC.uSoot.value = look.soot;
     alloyU.uDust.value = look.dust; alloyU.uSoot.value = look.soot; // 3B-3b: the forge hardware (pylon, couplers, flanges, belly strip) wears with the hull

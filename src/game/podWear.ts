@@ -16,6 +16,8 @@ export const WEAR_RATE = {
   sootRun: 1 / 900, sootBoost: 1 / 22, sootHeat: 1 / 16,
   burnBoost: 1 / 110, burnHeat: 1 / 24,
 } as const;
+/** 3B-4c: rain washes the dust off: per second at full rain (`wet` 1) the dust falls by this share of what lies there (steady rain: 0.37 after 28 s, 0.1 after 65 s). Soot, scratches and burns stay. */
+export const WASH_RATE = 1 / 28;
 /** a hit adds this share of the room that is left: `HIT_BASE + HIT_GAIN * k`, k = 0.4..1 as in `hitMark` */
 export const HIT_BASE = 0.03, HIT_GAIN = 0.07;
 /** heat above this value (0..1 of the limit) soots and burns */
@@ -27,13 +29,14 @@ const clamp01 = (v: number) => (v > 0 ? (v < 1 ? v : 1) : 0);
 /** 0 standing still, 0.5 at 40 m/s, towards 1 at speed: soft, no top speed needed */
 export const speedK = (v: number) => (v > 0 ? v / (v + 40) : 0);
 
-/** One step of the race clock. `speed` m/s (0 or missing = standing: nothing grows from driving), `throttle`/`boost` 0..1, `heat` 0..1 of the limit (may exceed 1). */
-export function stepWear(w: RaceWear, dt: number, speed: number, throttle: number, boost: number, heat: number): RaceWear {
+/** One step of the race clock. `speed` m/s (0 or missing = standing: nothing grows from driving), `throttle`/`boost` 0..1, `heat` 0..1 of the limit (may exceed 1), `wet` 0..1 how wet the hull is (3B-4c, `COAT.wet`; default 0 = dry: every term is the old one, bit for bit; NaN and below 0 count as 0, above 1 as 1): a wet hull collects no dust and the rain washes off what lies there. */
+export function stepWear(w: RaceWear, dt: number, speed: number, throttle: number, boost: number, heat: number, wet = 0): RaceWear {
   if (!(dt > 0)) return w;
   const d = dt < 0.1 ? dt : 0.1;
-  const sk = speedK(speed), thr = clamp01(throttle), bst = clamp01(boost);
+  const sk = speedK(speed), thr = clamp01(throttle), bst = clamp01(boost), wt = clamp01(wet);
   const hot = Math.min(1.5, Math.max(0, (heat - HEAT_LIMIT) / (1 - HEAT_LIMIT)));
-  w.dust += (1 - w.dust) * d * sk * WEAR_RATE.dust;
+  w.dust += (1 - w.dust) * d * sk * WEAR_RATE.dust * (1 - wt);
+  w.dust -= w.dust * d * wt * WASH_RATE;
   w.soot += (1 - w.soot) * d * (sk * thr * WEAR_RATE.sootRun + bst * WEAR_RATE.sootBoost + hot * WEAR_RATE.sootHeat);
   w.burn += (1 - w.burn) * d * (bst * WEAR_RATE.burnBoost + hot * WEAR_RATE.burnHeat);
   return w;

@@ -11,7 +11,7 @@ import * as THREE from 'three/webgpu';
 import { PODS, STAT_KEYS, THEMES } from '../../src/game/data';
 import { buildPodModel, type PodLook, type PodVisual } from '../../src/game/podModel';
 import { podFleetWear } from '../../src/game/podMaterials';
-import { raceDust, setWorldDust } from '../../src/game/render/coat';
+import { COAT, raceDust, setWorldDust } from '../../src/game/render/coat';
 import { podLayout } from '../../src/game/podLayouts';
 import { damageModel, partsDue } from '../../src/game/podDamage';
 import { makeSky } from '../../src/game/sky';
@@ -43,7 +43,8 @@ interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show`
   /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][];
   /** player pod (3B-3): the condition after a race, 0..1 (0 = as delivered, nothing is set): Rennstaub 0.8, Ruß 0.7, Schrammen 0.6, Brandspuren 0.5 times this value (`show` only) */ worn?: number;
   /** rival pods (3B-3c): the Rennstaub of the field 0..1, one value for the near, mid and far stage of every rival (default 0 = as delivered; `show` with `rival`, and `lodView`) */ fleetDust?: number;
-  /** 3B-4: the ground colour of the world as a hex string, the colour the race dust takes (`worn` on the hero, `fleetDust` on the rivals); default `#8a7d68` = the colour before 3B-4. `show` and `lodView` */ worldDust?: string }
+  /** 3B-4: the ground colour of the world as a hex string, the colour the race dust takes (`worn` on the hero, `fleetDust` on the rivals); default `#8a7d68` = the colour before 3B-4. `show` and `lodView` */ worldDust?: string;
+  /** player pod (3B-4c): after `worn`, this many seconds of steady rain at 80 m/s (`COAT.wet` 1 while it runs, 0 again before the picture): the race dust washes off, soot, scratches and burns stay (`show` only) */ rain?: number }
 const fleetTint = new THREE.Color();
 const WORLD_DUST_DEFAULT = '#8a7d68';
 /** Must run in the same task as the last render call: the canvas keeps its picture only until the frame is presented. */
@@ -82,6 +83,12 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
   if (o.worn && pod.wear) { // 3B-3: a worn pod; the state goes into the uniforms with the next update (run the pose again so the glow and servos stay settled)
     Object.assign(pod.wear, { dust: 0.8 * o.worn, soot: 0.7 * o.worn, scratch: 0.6 * o.worn, burn: 0.5 * o.worn });
     settle(pod, 5.5, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer);
+  }
+  if (o.rain && pod.wear) { // 3B-4c: steady rain; a driven pod (`vel`) steps its condition, the wet hull washes the dust off
+    const rainDriver = { steer: o.steer ?? 0, roll: 0, shake: 0, vel: { x: 0, y: 0, z: 80 } };
+    COAT.wet.value = 1;
+    for (let k = 1; k <= Math.round(o.rain * 10); k++) pod.update(6 + k * 0.1, 1, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, rainDriver);
+    COAT.wet.value = 0;
   }
   pod.group.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(pod.group); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
