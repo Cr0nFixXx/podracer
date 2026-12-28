@@ -14,6 +14,7 @@ import { assignDevices, connectedPads, deviceLabel, HUMAN_COLORS, splitLock, spl
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsRight, Columns2, CornerDownLeft, Globe, Maximize, Minimize, Settings, Volume2, VolumeX, Wrench } from 'lucide-react';
 import dusk from '../assets/arena-dusk.jpg';
 import { Btn, Panel, Slider, StatBar } from './common';
+import { PilotFace } from '../game/pilotFace';
 import PodPreview from './PodPreview';
 import { EngineTest } from './EngineTest';
 import type { TestStandClock } from '../game/soundDesign';
@@ -491,7 +492,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
               </button>
             }>
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full flex items-center justify-center font-display text-xl text-black" style={{ background: pilot.color }}>{pilot.name[0]}</div>
+                <PilotFace id={pilot.id} className="h-24 w-24 text-3xl" />
                 <div><div className="font-display text-amber-100 text-lg">{pilot.name}</div><div className="text-xs text-stone-400">{pilot.species} · Können {Math.round(pilot.skill * 100)} · Aggression {Math.round(pilot.aggression * 100)}</div></div>
               </div>
               <p className="mt-2.5 text-stone-300 text-xs leading-[1.24]">{pod.desc}</p>

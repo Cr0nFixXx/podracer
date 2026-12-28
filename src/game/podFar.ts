@@ -122,9 +122,8 @@ function shape(m: Mesh, C: Cloud, ax: FarAxis, colors: THREE.Color[], c1: THREE.
     const mid = (z: number) => Array.from(B.subarray(z * NA, z * NA + NA)).sort((p, q) => p - q)[NA >> 1], mids = Array.from({ length: nz }, (_, z) => (z >= i0 && z <= i1 ? mid(z) : 0));
     if (ax.open) while (i1 > i0 + 4 && mids[i1] < 0.6 * max(mids[i1 - 1], mids[i1 - 2], mids[i1 - 3], mids[i1 - 4], mids[max(0, i1 - 5)])) i1--;
     front = mids[i1];
-    // the rim of an intake is raked: where the last steps look past it onto the vanes, it keeps the radius it had
-    if (ax.open) for (let z = max(i0 + 1, i1 - 4); z <= i1; z++) for (let a = 0; a < NA; a++) if (B[at(z, a)] < B[at(z - 1, a)] * 0.78) B[at(z, a)] = B[at(z - 1, a)];
-    for (let z = i0; z <= i1; z++) for (let a = 0; a < NA; a++) if (B[at(z, a)] < 0.12) { let v = 0, n = 0; for (let d = 1; d < 5; d++) for (const q of [B[at(z, a - d)], B[at(z, a + d)], z - d >= i0 ? B[at(z - d, a)] : 0, z + d <= i1 ? B[at(z + d, a)] : 0]) if (q > 0.12) { v += q / d; n += 1 / d; } if (n) B[at(z, a)] = v / n; }
+    // The rim of an intake is raked, and feelers or lamps stand on it: over the last steps it keeps the outline it had just behind, scaled to its size.
+    if (ax.open) { const zr = max(i0, i1 - 6); let size = mids[zr]; for (let z = zr + 1; z <= i1; z++) { size = mids[z] < size * 0.85 ? size : mids[z]; for (let a = 0; a < NA; a++) { const want = B[at(zr, a)] / max(0.05, mids[zr]) * size, is = B[at(z, a)]; if (is < want * 0.78 || is > want * 1.22) B[at(z, a)] = want; } } }
     // edges: evenly round a barrel, on the corners of everything else
     const off = (a: number, i: number, b: number) => { let d = 0; for (let z = i0; z <= i1; z++) d += abs(B[at(z, i)] - chord(B, z, a, i, b)); return d / (i1 - i0 + 1); };
     const even = Array.from({ length: ax.n + 1 }, (_, i) => round(i * NA / ax.n)); let far = 0; for (let k = 0; k < ax.n; k++) for (let i = even[k] + 1; i < even[k + 1]; i++) far = max(far, off(even[k], i, even[k + 1]));

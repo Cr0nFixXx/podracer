@@ -5,14 +5,14 @@ import { showroom, type Inspection, type PreviewLook } from '../game/showroom';
 import type { TestStandClock } from '../game/soundDesign';
 
 interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: Inspection; testClock?: TestStandClock }
-const frames = import.meta.glob<string>('../assets/lineup/*.webp', { eager: true, query: '?url', import: 'default' });
+const frames = import.meta.glob<string>('../assets/lineup/*.avif', { eager: true, query: '?url', import: 'default' });
 
 export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect, testClock }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const view = useRef<ReturnType<typeof showroom> | null>(null);
   const tiers = tuneTiers(tune);
   const def = PODS.find(p => p.id === podId)!;
-  const frame = frames[`../assets/lineup/${podId}.webp`];
+  const frame = frames[`../assets/lineup/${podId}.avif`];
   const stock = !!frame && pattern === undefined && !finish && colors.every((c, i) => c === def.colors[i])
     && !Object.values(kit ?? {}).some(Boolean) && !Object.values(tiers).some(Boolean);
   const current = useRef({ look: { podId, colors, pattern, finish, kit, tune, partColor }, health, stock, inspect });

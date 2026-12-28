@@ -55,7 +55,7 @@ export const PILOTS: PilotDef[] = [
   { id: 'rat', name: 'Pico Adaru', species: 'Mirmidi', head: 'crest', skin: '#a99bc0', skill: 0.7, aggression: 0.8, color: '#b46bff' },
   { id: 'ald', name: 'Jorun Tesk', species: 'Fennari', head: 'aero', skin: '#c9a15a', skill: 0.85, aggression: 0.7, color: '#7fd3ff' },
   { id: 'tee', name: 'Grum Othar', species: 'Dorvani', head: 'dome', skin: '#b8795a', skill: 0.65, aggression: 0.5, color: '#ff7b2e' },
-  { id: 'ela', name: 'Linnea Hale', species: 'Mensch', head: 'goggles', skin: '#b98c68', skill: 0.78, aggression: 0.35, color: '#ff5ad1' },
+  { id: 'ela', name: 'Linnea Hale', species: 'Mensch', head: 'goggles', skin: '#d8a888', skill: 0.78, aggression: 0.35, color: '#ff5ad1' },
   { id: 'ody', name: 'Bruno Kessik', species: 'Kettari', head: 'aero', skin: '#8f9a8a', skill: 0.6, aggression: 0.55, color: '#9fff5a' },
   { id: 'cle', name: 'Corin Halden', species: 'Mensch', head: 'goggles', skin: '#b98c68', skill: 0.68, aggression: 0.45, color: '#ffd27a' },
   // Session 20: the pilots of the four new pods

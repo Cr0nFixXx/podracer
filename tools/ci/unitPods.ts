@@ -332,14 +332,32 @@ export function podTests({ test, ok, eq }: Bench) {
     let screens = Infinity; { const p = c.gauges!.attributes.position, f = c.gauges!.attributes.aFace; for (let i = 0; i < p.count; i++) if (f.getX(i) !== FACE.line) screens = Math.min(screens, p.getZ(i)); }
     for (const arm of c.rig.arms) { ok(arm.hand.z < screens - 0.1, `the hand rests in front of the screens (${(screens - arm.hand.z).toFixed(2)} m)`); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
   });
-  test('Fahrer: all 26 heads are whole, look outwards, turn with their joint and differ from kind to kind', () => {
+  test('Fahrer: all 26 heads are whole, look outwards, turn with their joint, and every driver without a full helmet has an outline of his own', () => {
     const v = new THREE.Vector3(), n = new THREE.Vector3(), shapes = new Map<string, string>();
     for (const def of PODS) {
       const kind = PILOTS.find(p => p.id === def.pilotId)!.head, c = seatOf(def.id, 40, 2), box = new THREE.Box3(); let count = 0, out = 0, all = 0;
       for (const g of c.pilot.values()) { const p = g.attributes.position, q = g.attributes.normal, l = g.attributes.aLiv; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); n.fromBufferAttribute(q, i); ok(Number.isFinite(v.x + v.y + v.z + n.x + n.y + n.z), `${def.id}: broken corner`); if (l.getZ(i) !== -2) continue; count++; box.expandByPoint(v); if (v.distanceTo(c.info.head) > 0.05) { all++; if (v.sub(c.info.head).dot(n) > -0.004) out++; } } }
       const s = box.getSize(new THREE.Vector3()); ok(count > 3000, `${def.id}: ${count} corners`); ok(s.x > 0.18 && s.x < 0.75 && s.y > 0.24 && s.y < 0.75 && s.z < 0.75, `${def.id}: head ${s.toArray().map(x => x.toFixed(2))}`); ok(out / all > 0.72, `${def.id}: ${(out / all).toFixed(2)} of the head looks outwards`);
-      const key = `${s.x.toFixed(2)} ${s.y.toFixed(2)}`, other = shapes.get(key); ok(!other || other === kind, `${kind} and ${other} have the same outline`); shapes.set(key, kind);
+      if (kind === 'aero') continue; const key = [s.x, s.y, s.z].map(x => x.toFixed(2)).join(' '), other = shapes.get(key); ok(!other, `${def.id} and ${other} have the same outline: ${key}`); shapes.set(key, def.id);
     }
+  });
+  test('Fahrer: while he repairs, the left hand leaves its lever and works the pump, the right one stays, and afterwards both are back', () => {
+    const def = PODS.find(p => p.id === 'cinder')!, a = assembleHero(def, 40, PILOTS.find(p => p.id === def.pilotId)!.head, NO_KIT), move = pilotMotion(a, 0), v = new THREE.Vector3(); let t = 1;
+    const middle = (joint: number) => { const m = new THREE.Vector3(); let n = 0; for (const g of a.cockpit.values()) { const l = g.attributes.aLiv, p = g.attributes.position; for (let i = 0; i < l.count; i++) if (l.getZ(i) === -joint) { m.add(v.fromBufferAttribute(p, i)); n++; } } ok(n > 50, `joint ${joint}: ${n} corners`); return m.divideScalar(n); };
+    const run = (repair: boolean) => { for (let i = 0; i < 90; i++) move(t += 1 / 60, 0, 0.6, 0, 0, 0, 0, 0, repair); return [middle(10), middle(9), middle(8)]; };
+    const rest = run(false), busy = run(true), after = run(false);
+    ok(busy[0].distanceTo(rest[0]) > 0.12, `left hand moved ${busy[0].distanceTo(rest[0]).toFixed(3)} m`); ok(busy[1].distanceTo(rest[1]) < 0.06, `right hand moved ${busy[1].distanceTo(rest[1]).toFixed(3)} m`); ok(busy[2].distanceTo(rest[2]) < 0.06, 'the lever went along'); ok(after[0].distanceTo(rest[0]) < 0.05, 'the hand did not come back');
+  });
+  test('Fahrer: whoever shows his eyes has two of them, one on each side at the same height', () => {
+    // Until 28.12.2026 `eye` built the left one only, and every open face had an empty socket.
+    const v = new THREE.Vector3(), seen: string[] = [];
+    for (const def of PODS) {
+      const kind = PILOTS.find(p => p.id === def.pilotId)!.head; if (kind === 'aero' || kind === 'dome' || kind === 'optic' || kind === 'veil') continue; // (behind a pane or a lens)
+      const c = seatOf(def.id, 40, 2), g = c.pilot.get('visor')!, p = g.attributes.position, l = g.attributes.aLiv, side = [0, 0], high = [0, 0];
+      for (let i = 0; i < p.count; i++) { if (l.getZ(i) !== -2) continue; v.fromBufferAttribute(p, i).sub(c.info.head); if (v.z < 0.03 || Math.abs(v.x) < 0.012) continue; const k = v.x < 0 ? 0 : 1; side[k]++; high[k] += v.y; }
+      ok(side[0] > 100 && Math.abs(side[0] - side[1]) < side[0] * 0.02, `${def.id}: ${side} corners left and right`); ok(Math.abs(high[0] / side[0] - high[1] / side[1]) < 0.004, `${def.id}: eyes at different heights`); seen.push(def.id);
+    }
+    ok(seen.length >= 9, `only ${seen.length} open faces`);
   });
   type Rec = { p: THREE.Vector3; v: THREE.Vector3; life: number; s0: number; born: number; style: number };
   const recorder = () => { const list: Rec[] = [], add = { time: 5, spawn: (p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, _s1: number, _a: unknown, _b: unknown, _o: number, _k: number, _g: number, style = 0, born = 5) => { list.push({ p: p.clone(), v: v.clone(), life, s0, born, style }); } }; return { list, fx: { add, alpha: { spawn: () => undefined }, amount: 1 } as unknown as Parameters<Overload['step']>[4] }; };

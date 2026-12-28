@@ -8,7 +8,7 @@ Stand 28.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begr
 2. **Geometrie:** `podLayouts.ts` legt Motorpositionen, Cockpit, Binderpaare und zusätzliche Kollisionskreise fest. Ein eigener Triebwerkstyp braucht Geometrie und passende Ausdehnung. Den gleichen Aufbau in `podCockpits.ts`, `podEngines.ts` und der Fernsilhouette in `podAssembly.ts` berücksichtigen. Keine Nummerntafeln.
 3. **Bewegung:** Haltepunkte für Einlass, Motorkabel, Binder und Auslass im Modell definieren. `podFlaps.ts`, `podNozzles.ts`, `lights.ts`, `podMaterials.ts` und `soundDesign.ts` mit der Konstruktion abstimmen. Öffnungen nicht mit Bauteilen verdecken.
 4. **Schaden:** Die IDs der Bruchteile an der Geometrie und in `podDamage.ts` müssen übereinstimmen. Werk, montierte Teile und beschädigte Modelle aus Spieler- und Gegnersicht prüfen.
-5. **Abnahme:** Modellwerte, Kollisionsform und Hülle bewusst übernehmen. Das Werksbild mit `factoryFrame(id)` aus dem [Lineup-Harness](../../tools/harness/lineup.ts) erzeugen, unter `src/assets/lineup/<id>.webp` ablegen und gegen die Live-Ansicht abgleichen. Beide Spielerprofile, Auswahlgrenzen und alle Detailstufen abdecken.
+5. **Abnahme:** Modellwerte, Kollisionsform und Hülle bewusst übernehmen. Das Werksbild mit `factoryFrame(id)` aus dem [Lineup-Harness](../../tools/harness/lineup.ts) erzeugen, als AVIF (Qualität 64, 4:4:4) unter `src/assets/lineup/<id>.avif` ablegen und gegen die Live-Ansicht abgleichen. Beide Spielerprofile, Auswahlgrenzen und alle Detailstufen abdecken.
 
 **Referenz Cinder:** `PODS[25]`, ID `cinder`, Yara Venn (`yra`), [Axialtriebwerk](../../src/game/cinder.ts). Nicht mit `PODS[16]` (`codex`, Sena Ryde) verknüpfen. Beide Verdichter haben je 32 Schaufeln. Die Werksdüse glüht orange, der Werksbinder violett (`#ad67ff`). Eine geänderte Leuchtfarbe muss beim Gegner in Nah- und Fernansicht ankommen. [Regressionsfälle](../../tools/ci/unit.ts): `ONLY='new racers: Cinder' npm run check:unit`.
 
@@ -51,6 +51,10 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 **Kabinenlicht:** `cabinMaterials` kopiert die geteilten Materialien für das eigene Cockpit und gibt ihnen eine Lampe. Kein Szenenlicht dafür anlegen. Die Scheibe (`weatherGlass`) liest `COAT`.
 
 **Fahrer (26.12.2026):** `rider` baut die Figur mit eigenem Helm aus [pilotForge.ts](../../src/game/pilotForge.ts) (Cinder), `pilot` ab Ultra denselben Körper mit dem Kopf des Volkes, darunter die einfache Figur. Beide benutzen dieselben acht Gelenke. Auf „Hoch“ gilt die leichte Ausführung, sonst reißt das Budget von 70.000 Dreiecken.
+
+**Köpfe und Porträts (28.12.2026, 3J):** Die neun Kopftypen stehen in [pilotHeads.ts](../../src/game/pilotHeads.ts), die ID des Racers wählt darin die Merkmale des einzelnen Fahrers (Hörner, Kämme, Fächer, Frisur, Narben). Der Test `Fahrer:` verlangt für jeden ohne Vollhelm einen eigenen Umriss und zwei Augen. Porträts nimmt `driverFrame(id)` im Lineup-Harness aus demselben Modell auf, abgelegt als `src/assets/pods/fahrer/<pilot>.avif` (256 Pixel, durchsichtig), gezeigt von `PilotFace` ([pilotFace.tsx](../../src/game/pilotFace.tsx)). Nach jeder Änderung am Kopf neu aufnehmen. Mit `repairing` pumpt die linke Hand am Seitenpult (`pilotMotion`).
+
+**Fernstufe (28.12.2026):** `farHull` in [podFar.ts](../../src/game/podFar.ts) misst Umriss, Farben und Fahrer am Nahmodell. Für einen neuen Racer ist dort nichts einzutragen. Freistehende Ringe erkennt es an der Lücke in der Sicht entlang der Achse, Drähte und Fühler lässt es weg. Vergleich nah gegen fern: `fern26.sh <name> [Indizes]` auf der GPU-Maschine. Budget 1.800 Dreiecke, drei Zeichenaufrufe.
 
 **Beschläge an der Scheibe** in Metern bauen, nicht mit der Matrix der Scheibe: Sie streckt jedes Teil ein zweites Mal.
 

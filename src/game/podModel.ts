@@ -37,7 +37,7 @@ import {
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, cabinMaterials, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
-interface Driver extends Partial<Pick<Flyer, 'yaw' | 'grounded' | 'zeroG'>> { input?: { brake: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis;
+interface Driver extends Partial<Pick<Flyer, 'yaw' | 'grounded' | 'zeroG'>> { input?: { brake: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; repairing?: boolean; structure?: Chassis;
   /** what the instruments show besides the arguments of `update` (all in `PodState`) */ vel?: { x: number; y: number; z: number }; pos?: { x: number; y: number; z: number }; groundY?: number; lap?: number; overheat?: boolean; boostFault?: boolean; pitch?: number }
 
 function pressureMotion(engines: THREE.Object3D[], drive: DriveRig) {
@@ -90,7 +90,7 @@ function floatingEngines(root: THREE.Object3D, ride: Ride) {
 function rig(model: ReturnType<typeof assembleHero> | ReturnType<typeof assembleRival>, phase: number) {
   const pose = pilotMotion(model, phase), deform = softSkin(model, 5); // ms per picture after a hit
   return Object.assign((t: number, throttle: number, boost: number, brake: number, driver?: Driver, cheer = 0) => {
-    pose(t, driver?.steer ?? 0, throttle, boost, brake, driver?.roll ?? 0, driver?.shake ?? 0, cheer);
+    pose(t, driver?.steer ?? 0, throttle, boost, brake, driver?.roll ?? 0, driver?.shake ?? 0, cheer, driver?.repairing);
     deform(driver?.structure);
   }, { bend: deform.add });
 }

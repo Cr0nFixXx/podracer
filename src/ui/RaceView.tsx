@@ -1,7 +1,8 @@
+import { PilotFace } from '../game/pilotFace';
 import { keysLabel, normalizeKeys, rearBindings, type Action } from '../game/keymap';
 import { useEffect, useRef, useState } from 'react';
 import { Game, fmt, type HudState, type RaceResult } from '../game/Game';
-import { THEMES, TRACKS } from '../game/data';
+import { THEMES, TRACKS, PODS } from '../game/data';
 import type { Profile } from '../game/settings';
 import { Btn } from './common';
 import { Fit } from './Fit';
@@ -168,7 +169,7 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
               {results.map(r => (
                 <div key={r.place} className={`flex items-center gap-4 px-5 ${compact ? 'py-1' : 'py-2.5'} border-b border-white/5 ${r.isPlayer ? 'bg-amber-400/15' : ''}`}>
                   <span className={`font-display w-10 ${compact ? 'text-xl' : 'text-2xl'} ${r.place === 1 ? 'text-amber-300' : r.place <= 3 ? 'text-stone-200' : 'text-stone-500'}`}>{r.place}</span>
-                  <span className="w-3 h-3 rounded-full" style={{ background: r.color }} />
+                  <PilotFace id={PODS.find(p => p.name === r.pod)?.pilotId ?? ''} className={compact ? 'h-9 w-9 text-sm' : 'h-12 w-12 text-lg'} />
                   {compact
                     ? <span className="flex-1 min-w-0 truncate"><span className={`font-semibold ${r.isPlayer ? 'text-amber-200' : 'text-white'}`}>{r.name}</span><span className="ml-3 text-xs text-stone-400">{r.pod}</span></span>
                     : <span className="flex-1"><span className={`block font-semibold ${r.isPlayer ? 'text-amber-200' : 'text-white'}`}>{r.name}</span><span className="block text-xs text-stone-400">{r.pod}</span></span>}

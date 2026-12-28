@@ -54,9 +54,10 @@ export function pilotMotion(model: HeroAssembly | RivalAssembly, phase: number) 
     quat.setFromUnitVectors(d0.subVectors(to,from).normalize(), d1.subVectors(end,start).normalize());
     m.makeRotationFromQuaternion(quat).setPosition(start).multiply(move.makeTranslation(-from.x,-from.y,-from.z));
   }
-  let last = -1, lean = 0, look = 0, push = 0, gPitch = 0, flinch = 0;
-  /** `cheer`: 0 = both hands on the levers … 1 = the right arm of the pilot (-X) up in the air */
-  return (t: number, steer: number, throttle: number, boost: number, brake: number, roll: number, shock: number, cheer = 0) => {
+  let last = -1, lean = 0, look = 0, push = 0, gPitch = 0, flinch = 0, mend = 0;
+  /** `cheer`: 0 = both hands on the levers … 1 = the right arm of the pilot (-X) up in the air. `repair`: the left hand leaves its lever and works
+   *  the hand pump on the side console, the driver bends over it and looks down. */
+  return (t: number, steer: number, throttle: number, boost: number, brake: number, roll: number, shock: number, cheer = 0, repair = false) => {
     const dt = last < 0 ? 0.016 : clamp(t-last, 0, 0.125); last = t;
     const scan = Math.sin(1.31*t+phase) * (1-throttle);
     const turn = clamp(steer + roll*0.21,-1,1);
@@ -66,22 +67,24 @@ export function pilotMotion(model: HeroAssembly | RivalAssembly, phase: number) 
     // Subtle G-force torso reaction: lean forward under braking, press slightly back into the seat on boost.
     gPitch = THREE.MathUtils.damp(gPitch, brake*0.085 - boost*0.055 + throttle*0.025, 6.5, dt);
     flinch = Math.max(flinch*Math.exp(-dt*6), shock);
+    mend = THREE.MathUtils.damp(mend, repair ? 1 : 0, 7.5, dt); if (mend < 0.002) mend = 0; const stroke = Math.sin(t*13.2 + phase);
     const breath = 0.028*Math.sin(3.24*t+phase);
-    pivot(bones[1], hip, gPitch + push*0.35 + breath + flinch*0.085, look*0.24, -lean);
-    pivot(bones[2], neck, -gPitch*0.55 - push*0.32 + flinch*0.167*Math.sin(t*26) + 0.037*Math.cos(1.94*t), look, lean*0.64)
+    pivot(bones[1], hip, gPitch + push*0.35 + breath + flinch*0.085 + mend*(0.085 + 0.018*stroke), look*0.24, -lean - mend*0.13);
+    pivot(bones[2], neck, -gPitch*0.55 - push*0.32 + flinch*0.167*Math.sin(t*26) + 0.037*Math.cos(1.94*t) + mend*0.2, look*(1 - mend*0.5) + mend*0.34, lean*0.64 + mend*0.06)
       .premultiply(bones[1]);
     for (let i = 0; i < 2; i++) {
       const arm = arms[i], j = 3 + i*3, side = i ? 1 : -1;
       if (rig.yoke) pivot(bones[j+2], arm.pivot, -gPitch*0.18, turn*0.34, -turn*0.16);
       else pivot(bones[j+2], arm.pivot, push*0.92 + side*turn*0.235, 0, -turn*0.105);
       a.copy(arm.a).applyMatrix4(bones[1]); h.copy(arm.h).applyMatrix4(bones[j+2]);
-      const free = i === 0 ? cheer : 0;
-      if (free > 0.001) { const l = arm.upper + arm.lower, wave = Math.sin(t*7.4 + phase); raised.set(a.x + side*(0.2 + 0.11*wave)*l, Math.min(a.y + (0.9 - 0.03*wave*wave)*l, ceiling - 0.14), a.z + 0.16*l); h.lerp(raised, free); }
+      const free = i === 0 ? cheer : mend;
+      if (i === 1 && free > 0) { const l = arm.upper + arm.lower; raised.set(a.x + side*0.17*l, a.y - (0.6 - 0.085*stroke)*l, a.z + (0.42 + 0.03*stroke)*l); h.lerp(raised, free); }
+      else if (free > 0.001) { const l = arm.upper + arm.lower, wave = Math.sin(t*7.4 + phase); raised.set(a.x + side*(0.2 + 0.11*wave)*l, Math.min(a.y + (0.9 - 0.03*wave*wave)*l, ceiling - 0.14), a.z + 0.16*l); h.lerp(raised, free); }
       axis.subVectors(h, a);
       const l = clamp(axis.length(), Math.abs(arm.upper-arm.lower)+1e-5, arm.upper+arm.lower-1e-5);
       axis.normalize();
       const reach = (l*l+arm.upper**2-arm.lower**2)/(2*l);
-      pole.set(side*(0.09 + 0.3*free),-0.11,-0.02); pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+      pole.set(side*(0.09 + 0.3*free),-0.11,-0.02 - (i === 1 ? 0.2*free : 0)); pole.addScaledVector(axis,-pole.dot(axis)).normalize();
       b.copy(a).addScaledVector(axis, reach).addScaledVector(pole,Math.sqrt(Math.max(0,arm.upper**2-reach**2)));
       aim(bones[j], arm.a, arm.b, a, b); aim(bones[j+1],arm.b,arm.h,b,h);
       bones[9+i].copy(bones[free > 0.001 ? j+1 : j+2]);

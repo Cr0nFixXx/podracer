@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Letzter Prüfstand:** `138b7cc` (3S bis 3U, 28.12.): alles grün außer `plants`, einem Test von Teil 2, der auch auf dessen `de27c41` scheitert.
 
-**Last Successful Commit:** `8dd9fb1` (3Q und 3R, Pflichtprüfung am 28.12. bestanden: 556 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `80f21dc` (Fernstufe, 28.12.: alles grün außer `plants` von Teil 2). Ohne jede Ausnahme grün: `8dd9fb1`
 
 **Remote:** `origin`
 
@@ -50,32 +50,32 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [ ] *3J: Fahrer*
    - [x] *3K: Animationen*
    - [x] *3L: Tuning- und Style-Teile*
-   - [ ] *3MZ: Cinder CX-32* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MA: Aurora XR-7* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MB: Gabbro TB-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MC: Sextant S-6* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MD: Quartett V-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3ME: Stiletto N-2* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MF: Cicada C-5* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MG: Boreas B-8* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MH: Ironclad M-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MI: Starling F-2* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MJ: Widder W-3* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MK: Tarn Cyclone* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3ML: Lyss Halo-9* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MM: Dorn Manta* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MN: Quill Voltspire* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MO: Kestrel VX-9* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MP: Vanta Rift* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MQ: CODEX-01* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MR: Vesper K-6* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MS: Bastion R-4* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MT: GPT-01* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MU: Silex V3* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MV: Nautil IX* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MW: VORTEX-09* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MX: Khepra S6* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
-   - [ ] *3MY: Helix Q-7* (Rennbild und Schadensbild abgenommen 28.12., Fernstufe offen)
+   - [x] *3MZ: Cinder CX-32* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MA: Aurora XR-7* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MB: Gabbro TB-4* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MC: Sextant S-6* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MD: Quartett V-4* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3ME: Stiletto N-2* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MF: Cicada C-5* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MG: Boreas B-8* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MH: Ironclad M-4* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MI: Starling F-2* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MJ: Widder W-3* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MK: Tarn Cyclone* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3ML: Lyss Halo-9* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MM: Dorn Manta* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MN: Quill Voltspire* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MO: Kestrel VX-9* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MP: Vanta Rift* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MQ: CODEX-01* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MR: Vesper K-6* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MS: Bastion R-4* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MT: GPT-01* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MU: Silex V3* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MV: Nautil IX* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MW: VORTEX-09* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MX: Khepra S6* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
+   - [x] *3MY: Helix Q-7* (Rennbild, Schadensbild und Fernstufe abgenommen 28.12.)
    - [ ] *3N: Hangar und Vorschau*
    - [ ] *3O: Abnahme Teil 3*
 
@@ -83,11 +83,14 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3MA bis 3MZ, Fernstufe
+**Step:** 3J, dazu 3N Punkt 3
 
 **Status:** `PENDING_CHECKS`
 
-- **Sitzung 13, Fernstufe aus dem Nahmodell gemessen (neu `podFar.ts`):** Der Bildvergleich nah gegen fern zeigte bei zwölf Racern noch den Entwurf von vor dem Remake (Halo-9 mit Drahtringen, Vanta und Vesper mit gespreizten Klauen, Silex und Bastion mit vertauschten Farben, Manta als Kasten, Gabbro ohne Ruderblatt). Statt Festwerten je Bauart tastet `farHull` jetzt die Oberfläche des Nahmodells ab: Haut, freistehende Ringe, Finnen, Schienen, Cockpit und Fahrer mit Kopf und Farben. Ein neuer Entwurf bringt seine Fernstufe damit selbst mit. Weiter 3 Zeichenaufrufe, 1.102 bis 1.642 Dreiecke (Budget von 1.100 auf 1.800 angehoben).
+- **Sitzung 13, 3J, Fahrer:** Jeder Fahrer ohne Vollhelm hat jetzt einen eigenen Umriss (Linnea mit Zopf und hochgeschobener Brille, Dagan mit abgebrochenem Horn, Siva mit Widderhörnern, Ril und Tala mit Fächern, Zenn mit Rückenkamm, Oru mit Sichelkamm, Pico mit Facettenaugen und Fühlern, Grum mit Stahlfinne, Iri mit drei Optiken, Eko mit Ringantenne), dazu Narben und Schmuck. **Behoben:** `eye` baute nur das linke Auge, Kopfschwänze stießen durch die Brust. Beim Reparieren pumpt die linke Hand am Seitenpult, der Blick geht mit. 26 Porträts aus denselben Modellen in Hangar und Ergebnisliste (`PilotFace`).
+- **Sitzung 13, 3N, Werksbilder als AVIF:** 7,1 auf 2,4 MB, `dist/index.html` 23,4 statt 34,8 MB.
+
+- **Sitzung 13, 3MA bis 3MZ, abgenommen (`80f21dc`), Fernstufe aus dem Nahmodell gemessen (neu `podFar.ts`):** Der Bildvergleich nah gegen fern zeigte bei zwölf Racern noch den Entwurf von vor dem Remake (Halo-9 mit Drahtringen, Vanta und Vesper mit gespreizten Klauen, Silex und Bastion mit vertauschten Farben, Manta als Kasten, Gabbro ohne Ruderblatt). Statt Festwerten je Bauart tastet `farHull` jetzt die Oberfläche des Nahmodells ab: Haut, freistehende Ringe, Finnen, Schienen, Cockpit und Fahrer mit Kopf und Farben. Ein neuer Entwurf bringt seine Fernstufe damit selbst mit. Weiter 3 Zeichenaufrufe, 1.102 bis 1.642 Dreiecke (Budget von 1.100 auf 1.800 angehoben).
 
 - **Sitzung 12, Rennserie:** alle 26 Racer auf `boonta`, 300 km/h, volle Luftbremse, Verfolger und nah: 52 Bilder, keine Meldung. Schadensbild aller 26 bei 25 % Zustand. Die Klappen (3C) sind umgesetzt, das Urteil des Auftraggebers steht aus.
 - **Sitzung 12, 3U, Merge von Teil 2 (`de27c41`):** ein Konflikt in `shaderlimits.ts`. Nachricht an Agent 9E liegt in seiner `STATE.md` (`801eafa`).
@@ -138,7 +141,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Pflichtprüfung der Fernstufe auswerten** (`/root/g13.log` auf der CPU-Maschine), danach 3MA bis 3MZ abhaken.
+1. **Pflichtprüfung für 3J auswerten** (`/root/g13b.log` auf der CPU-Maschine), danach 3J abhaken.
 2. **Bildrate mit Beschriftung messen:** `/root/bin/reihe5.sh <SHA>` auf der GPU-Maschine, Vergleich mit `8dd9fb1` im selben Rennen (`reihe3.sh`).
 3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
 4. **3N Hangar und Vorschau**, danach 3J (Fahrer) und 3O (Abnahme).
@@ -170,6 +173,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 13, 3J und 3N:** `pilotHeads.ts` (Merkmale je Fahrer, `sail`, `fan`, `scar`, zweites Auge), `pilotMotion.ts` und `podModel.ts` (`repairing`), neu `pilotFace.tsx` und `src/assets/pods/fahrer/` (26 AVIF), `screens.tsx` und `RaceView.tsx` (Porträts), `PodPreview.tsx` und `src/assets/lineup/` (AVIF), `lineup.ts` (`driverFrame`), `data.ts` (Hautton von Linnea), `podFar.ts` (Einlauflippe, Fühler), `podHulls.json` (`rattis`, `helix`), `pods-baseline.json`, `unitPods.ts` (zwei Tests, einer verschärft).
 - **Sitzung 13, Fernstufe:** neu `podFar.ts` (Abtasten, Haut, Ringe, Finnen, Fahrer). `podAssembly.ts` (`farStage`, `buildOpponentFarGeo` baut nur noch Licht und Kabel, `paintFarLikeNear` entfällt, die Mittelstufe gibt ihre Fernstufe weiter), `tools/ci/pods.ts` (Budget 1.800), `pods-baseline.json` (nur Spalte „far tris“), `unitPods.ts` (Farbvergleich ohne blankes Metall).
 - **Sitzung 12, 3S bis 3U:** neu `podMarks.ts`, `podMarkArt.ts`. `podCells.ts` (Gabbro, Quartett, fünf Bugformen, `standUp`, `TIGHT`), `podCells2.ts` (`paint`), `podCellShop.ts` (`busy`, `relief`, `guest`, `paint`), `podLayouts.ts` (Ruderblatt), `podModel.ts` (`letter`), `podKit.ts` (`breaking`), `podParts.ts`, `podDamage.ts` (Bezeichnungen), `data.ts` (Namen, zwei Farben, Texte), `screens.tsx` (Lackierungen), `podHulls.json` und `pods-baseline.json` (sieben Racer), 26 Werksbilder, `unitPods.ts` (zwei Tests), `unit.ts` (Namen in Testtiteln), `shaderlimits.ts` (Beschriftung).
 
@@ -222,7 +226,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. | 3M Fernstufe | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. | 3J, 3N | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 04:05 | 3J | Arbeitsstand | Porträts aller 26 aus `driverFrame`, dreimal, Bild geprüft | PASS | erste Fassung FAIL: alle offenen Köpfe hatten nur ein Auge, Kopfschwänze stießen durch die Brust, beides behoben |
+| 28.12. 04:05 | 3J | Arbeitsstand | Pod-Audit aller 26 (`miss_p.sh`), `Fahrer` (4 Tests), `tsc`, `npm run build` | PASS | Gabbro zuvor FAIL (500.416 von 500.000), Kopfnetz dort gröber. Hüllen nur bei `rattis` und `helix` neu (Fühler, Antenne) |
+| 28.12. 03:49 | 3M Fernstufe | `80f21dc` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | 4 von 5 | nur `plants` rot, gehört Teil 2, scheitert ebenso auf `de27c41` |
 | 28.12. 03:41 | 3M Fernstufe | Arbeitsstand | `fern26.sh`, alle 26 nah und fern nebeneinander, WebGPU, sechs Durchgänge | PASS | keine Meldung, Umriss auf 10 bis 30 cm gleich, Farben je Hälfte gleich verteilt |
 | 28.12. 03:41 | 3M Fernstufe | Arbeitsstand | Pod-Audit aller 26 (`miss_p.sh`), `Fernstufe`, `exhaust: far`, `tsc` | PASS | Hüllen unverändert, nur „far tris“ neu |
 | 28.12. 03:07 | 3S bis 3U | `138b7cc` | `bash /root/gates_stand.sh stand` | 4 von 5 | nur `plants: every kind …` rot (`jungle/himmelsstamm/0: 42412 triangles`), gehört Teil 2, scheitert ebenso auf `de27c41` |
@@ -376,7 +383,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3M: Fernstufe aller Racer aus dem Nahmodell gemessen (Umriss, Farben, Fahrer)
+- `THIS` 3J: eigene Köpfe je Fahrer, Porträts, Reparaturgeste. 3N: Werksbilder als AVIF
+- `80f21dc` 3M: Fernstufe aller Racer aus dem Nahmodell gemessen (Umriss, Farben, Fahrer)
 - THIS Quittung für 3S bis 3U.
 - `138b7cc` 3N: eigene Namen für fünf Lackierungen im Hangar.
 - `5225d1d` 3S, 3T: Bericht, Regeln, 26 neue Werksbilder.
