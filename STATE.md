@@ -253,6 +253,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T23:22Z | 2KZ | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), dazu ein erzwungener Abbruch mit `BUILD_HEAP=350` | PASS | Vorher brach einer von drei Läufen an der Speichergrenze ab. Jetzt folgt ein neuer Lauf, beide Proben Exit 0. |
 | 2026-12-28T23:16Z | 2KZ-2KZC | `08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 513 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T23:12Z | 2KZA | Arbeitsbaum | `ONLY="desert lanes" npm run check:unit` | PASS | Neuer Test: Brücken und Ränder lassen jede Fahrbahn frei, auch an Mündungen. Weist den Fehler ohne `cutBuilt` nach. |
 | 2026-12-28T23:09Z | 2KZ-2KZC | `8fad73a16d0254cae7513e22c26a1664ebd93a32` | gates.sh auf der CPU-Sandbox | FAIL | 512 Modultests, alle Strecken, harness, web, build und `check:net` einzeln grün. Im Parallellauf riss nur `net` die Grenze von 40 s unter Last. Wiederholung auf dem nächsten Commit. |
@@ -351,7 +352,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZ bis 2KZC: Quittung.
+- **`THIS`:** Bau startet bei Speichermangel neu (`tools/build.mjs`).
+- **`3eb0ea52480276577b69683565ff529096936f05`:** 2KZ bis 2KZC: Quittung.
 - **`08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5`:** 2KZA: Regressionstest `desert lanes`.
 - **`8fad73a16d0254cae7513e22c26a1664ebd93a32`:** 2KZA bis 2KZC: freie Fahrbahn an Mündungen, Sättel, Schwenkschranke, Bericht und Regeln.
 - **`f5733243fba0018bff295c4baf36d0706c5ffa00`:** 2KZ bis 2KZC: Berge und Bauten auf dem Boden, Wandenden, Tore, Häuserzeilen.
