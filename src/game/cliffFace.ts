@@ -7,8 +7,11 @@
 //  - the RIM is broken pillar by pillar, each has its own height, and hollows the size of a house open under the hard beds.
 // Rows stand half a metre apart where the wall is close to the road and two metres where it is far away; the points of two pieces meet in
 // the same places. Look only: nothing here ever stands in front of the border the physics knows.
+// Fourth round (2026-12-29): nothing may be finer than the rows that carry it (`spacing`, `fades`), far walls had a fold at every row. And
+// steep land without a road beside it, round the end of a wall or between two roads, gets the same rock along its contour (`looseFaces`).
 import * as THREE from 'three/webgpu';
 import { WALL_RISE, wallBack, type CanyonPlan } from './canyon';
+import { coursePlaces } from './courses';
 import { valueNoise, type RimStone } from './landRim';
 import { wander } from './roadBank';
 import type { Sample, TrackData } from './trackBuilder';
@@ -30,8 +33,9 @@ export function crag(a: number, y: number, seed: number, bed: number): number {
 /** Pillars between the joints of one storey (or of the rim), in order along the wall. */
 class Joints {
   readonly at: Float64Array; readonly off: Float32Array; readonly yaw: Float32Array; readonly crack: Float32Array; readonly tone: Float32Array; readonly n: number; i = 0;
-  constructor(from: number, to: number, width: number, seed: number) {
-    const at: number[] = [from - 30]; for (let k = 0; at[at.length - 1] < to + 30; k++) at.push(at[at.length - 1] + width * (0.34 + 1.55 * h1(k * 1.37 + seed * 3.1) ** 1.7));
+  /** `least`: narrowest pillar the rows at that place can still carry */
+  constructor(from: number, to: number, width: number, seed: number, least: (a: number) => number) {
+    const at: number[] = [from - 30]; for (let k = 0; at[at.length - 1] < to + 30; k++) { const a = at[at.length - 1]; at.push(a + Math.max(least(a), width * (0.34 + 1.55 * h1(k * 1.37 + seed * 3.1) ** 1.7))); }
     const n = this.n = at.length - 1; this.at = Float64Array.from(at); this.off = new Float32Array(n); this.yaw = new Float32Array(n); this.crack = new Float32Array(n + 1); this.tone = new Float32Array(n);
     for (let k = 0; k < n; k++) {
       // most blocks stand in line, some have slipped, a few have come down and left a scar
@@ -44,11 +48,103 @@ class Joints {
   find(a: number) { let i = this.i; while (i > 0 && this.at[i] > a) i--; while (i < this.n - 1 && this.at[i + 1] <= a) i++; return (this.i = i); }
 }
 
+/** A wall as the places its cross-sections stand at, taken from a road or from the land itself. */
+interface Stand {
+  L: number; /** foot of the wall */ X: Float64Array; Z: Float64Array; /** direction into the rock */ OX: Float32Array; OZ: Float32Array; /** lowest and highest ground */ y0: Float32Array; y1: Float32Array;
+  /** metres to the edge of the road */ free: Float32Array; /** how far the land begins to rise behind the foot, and over how many metres */ BK: Float32Array; RI: Float32Array; /** where the lid on top ends */ lid: Float32Array;
+  hard: Uint8Array; other: Uint8Array; under: Uint8Array; /** sample of the road, −1 without one */ at: Int32Array; S: readonly Sample[] | null; gorge: boolean; side: 1 | -1; sd: 0 | 1; seed: number; loop: boolean; /** goes on in another face at its start, at its end */ join: [boolean, boolean];
+}
+
+/** three points of a list weighed 1 2 1, the ends stay */
+function smooth(a: Float32Array | Float64Array, n: number) { let p = a[0]; for (let r = 1; r < n - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
+
+interface LooseInput { td: TrackData; land: (x: number, z: number) => number; ceil: (x: number, z: number) => number; edgeDist: (x: number, z: number) => number; cell: number; back: number; seed: number; stands: Stand[]; /** metres between two cross-sections */ pace: number }
+/** Steep land that no wall covers: round the end of a wall, between two roads, behind a basin. It was the bare coarse terrain, a smooth ramp
+ *  with a stretched texture. The contour half way up is followed, and a wall of the usual kind is set in front of it. */
+function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace }: LooseInput) {
+  const places = coursePlaces(td), key = (x: number, z: number) => `${Math.floor(x / 9)},${Math.floor(z / 9)}`, taken = new Set<string>(), E = cell * 0.7, first = td.main.samples[0], turn = Math.sign(first.tx * first.rz - first.tz * first.rx) || 1;
+  const mark = (x: number, z: number) => { for (const [u, v] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) taken.add(key(x + u, z + v)); };
+  for (const w of stands) for (let r = 0; r < w.L; r++) {
+    if (!w.loop && Math.min(r, w.L - 1 - r) < 9) continue; const x = (d: number) => w.X[r] + w.OX[r] * d, z = (d: number) => w.Z[r] + w.OZ[r] * d, deep = w.BK[r] + WALL_RISE;
+    if (land(x(deep + 14), z(deep + 14)) > w.y1[r] + 12) continue; // (the land goes on up behind it)
+    for (const d of [2, w.BK[r], w.BK[r] + WALL_RISE * 0.7]) mark(x(d), z(d));
+  }
+  const slope = (x: number, z: number) => { const gx = (land(x + E, z) - land(x - E, z)) / (2 * E), gz = (land(x, z + E) - land(x, z - E)) / (2 * E), g = Math.hypot(gx, gz); return { g, ox: g > 1e-4 ? gx / g : 1, oz: g > 1e-4 ? gz / g : 0 }; };
+  // (what stands on a pillar keeps its top, the flanks below it are rock like any other)
+  const tops = places.map(p => land(p.x, p.z)), shut = (x: number, z: number) => edgeDist(x, z) < 3.5 || places.some((p, k) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; return d < (p.r + 5) ** 2 && (d < (p.r * 0.8) ** 2 || Math.abs(land(x, z) - tops[k]) < 12); });
+  type Spot = { x: number; z: number; ox: number; oz: number };
+  /** along the contour of height `y`, first towards (dx, dz) */
+  const follow = (x: number, z: number, y: number, dx: number, dz: number, most: number): Spot[] => {
+    const out: Spot[] = []; let weak = 0, seen = 0;
+    for (let k = 0; k < most; k++) {
+      const { g, ox, oz } = slope(x, z); if (g < 0.5) { if (++weak > 2) break; } else weak = 0;
+      const c = Math.max(-2, Math.min(2, (y - land(x, z)) / Math.max(g, 0.6))); x += ox * c; z += oz * c; if (shut(x, z)) break; if (taken.has(key(x, z))) { if (++seen > Math.round(12 / pace)) break; } else seen = 0;
+      let tx = -oz, tz = ox; if (tx * dx + tz * dz < 0) { tx = -tx; tz = -tz; } if (k && tx * dx + tz * dz < 0.2) break; out.push({ x, z, ox, oz }); dx = tx; dz = tz; x += tx * pace; z += tz * pace;
+    }
+    return out;
+  };
+  /** Only the stretches that look at a road are built, the back of a hill is never seen: walking away from the face, does a road come closer? */
+  const inSight = (spots: Spot[], join: [boolean, boolean], hit: number) => {
+    const n = spots.length, sees = new Uint8Array(n), wide = Math.round(60 / pace); sees.fill(1, Math.max(0, hit - wide), Math.min(n, hit + wide)); // (`hit`: a look from the road has found this place)
+    for (let i = 0; i < n; i += 4) { const s = spots[i], e = edgeDist(s.x, s.z); if ([24, 60, 110].some(k => edgeDist(s.x - s.ox * k, s.z - s.oz * k) < e - 0.22 * k)) for (let k = Math.max(0, i - 5); k < Math.min(n, i + 9); k++) sees[k] = 1; }
+    for (let i = 0, from = -1; i <= n; i++) { if (i < n && sees[i]) { if (from < 0) from = i; continue; } if (from >= 0) raise(spots.slice(from, i), [from === 0 && join[0], i === n && join[1]]); from = -1; }
+    // (the back is not marked as done: on a narrow ridge that would close the front, ten metres before it)
+  };
+  const raise = (spots: Spot[], join: [boolean, boolean]): boolean => {
+    const L = spots.length; if (L * pace < 16) return false; const x = Float64Array.from(spots, s => s.x), z = Float64Array.from(spots, s => s.z); for (let k = 0; k < 7; k++) { smooth(x, L); smooth(z, L); }
+    const w: Stand = { L, X: x, Z: z, OX: new Float32Array(L), OZ: new Float32Array(L), y0: new Float32Array(L), y1: new Float32Array(L), free: new Float32Array(L), BK: new Float32Array(L), RI: new Float32Array(L), lid: new Float32Array(L), hard: new Uint8Array(L), other: new Uint8Array(L), under: new Uint8Array(L), at: new Int32Array(L).fill(-1), S: null, gorge: false, side: 1, sd: 1, seed: seed + stands.length * 23, loop: false, join };
+    let tall = 0;
+    for (let r = 0; r < L; r++) {
+      // straight into the hill, square to the smoothed line
+      const a = Math.max(0, r - 1), b = Math.min(L - 1, r + 1), tl = Math.hypot(x[b] - x[a], z[b] - z[a]) || 1; let ox = (z[b] - z[a]) / tl, oz = -(x[b] - x[a]) / tl; if (ox * spots[r].ox + oz * spots[r].oz < 0) { ox = -ox; oz = -oz; } w.OX[r] = ox; w.OZ[r] = oz;
+    }
+    for (let k = 0; k < 4; k++) { smooth(w.OX, L); smooth(w.OZ, L); }
+    const fx = new Float64Array(L), fz = new Float64Array(L);
+    for (let r = 0; r < L; r++) {
+      const l = Math.hypot(w.OX[r], w.OZ[r]) || 1, ox = (w.OX[r] /= l), oz = (w.OZ[r] /= l), at = (u: number) => land(x[r] + ox * u, z[r] + oz * u);
+      let lo = 0, hi = 0; while (lo > -24 && at(lo) - at(lo - 1.5) > 0.6) lo -= 1.5; while (hi < 26 && at(hi + 1.5) - at(hi) > 0.6) hi += 1.5;
+      // the face stands in front of the slope, as far as there is room
+      let pull = back; while (pull > 2 && [0, -3].some(m => shut(x[r] + ox * (lo - pull + m), z[r] + oz * (lo - pull + m)))) pull -= 1; w.BK[r] = pull; w.RI[r] = Math.max(3, (hi - lo) * 0.9);
+      fx[r] = x[r] + ox * (lo - pull); fz[r] = z[r] + oz * (lo - pull); w.y0[r] = at(lo - pull - 1.5); w.y1[r] = at(hi + 2.5); w.lid[r] = pull + hi - lo + 6; w.free[r] = Math.max(3, edgeDist(fx[r], fz[r])); tall += w.y1[r] - w.y0[r];
+    }
+    if (tall / L < 8) return false; for (let k = 0; k < 5; k++) for (const a of [fx, fz, w.y0, w.y1, w.BK, w.RI, w.lid, w.free]) smooth(a, L); w.X = fx; w.Z = fz;
+    for (let r = 0; r < L; r++) {
+      // round a spur the lines into the rock meet: nothing may reach that far back
+      const a = Math.max(0, r - 1), b = Math.min(L - 1, r + 1), d0 = Math.hypot(fx[b] - fx[a], fz[b] - fz[a]), d1 = Math.hypot(fx[b] + w.OX[b] * 8 - fx[a] - w.OX[a] * 8, fz[b] + w.OZ[b] * 8 - fz[a] - w.OZ[a] * 8); if (d1 < d0 * 0.99) { const round = (8 * d0) / (d0 - d1); w.lid[r] = Math.min(w.lid[r], round * 0.85); w.BK[r] = Math.min(w.BK[r], Math.max(3.2, round * 0.6)); }
+      if (w.free[r] < 18 || [0, 0.35, 0.7, 1].some(k => edgeDist(fx[r] + w.OX[r] * w.lid[r] * k, fz[r] + w.OZ[r] * w.lid[r] * k) < 16)) w.other[r] = 1; // (every point of it is asked whether it stands on a road)
+      for (const d of [0, w.BK[r], w.lid[r]]) if (ceil(fx[r] + w.OX[r] * d, fz[r] + w.OZ[r] * d) < 1e6) w.under[r] = 1; for (const d of [2, w.BK[r], w.BK[r] + 7]) mark(fx[r] + w.OX[r] * d, fz[r] + w.OZ[r] * d);
+    }
+    const m = L >> 1, n = Math.min(L - 1, m + 1), way = Math.sign((fx[n] - fx[m - 1]) * w.OZ[m] - (fz[n] - fz[m - 1]) * w.OX[m]) || 1;
+    if (way !== turn) { for (const k of ['X', 'Z', 'OX', 'OZ', 'y0', 'y1', 'free', 'BK', 'RI', 'lid', 'other', 'under'] as const) w[k].reverse(); w.join = [join[1], join[0]]; }
+    stands.push(w); return true;
+  };
+  // round the ends of the walls beside the roads first: the rock goes on there
+  for (const w of stands.slice()) if (!w.loop) for (const end of [0, 1] as const) {
+    const r = end ? w.L - 1 : 0, q = end ? Math.max(0, w.L - 6) : Math.min(w.L - 1, 5), u = w.BK[q] + WALL_RISE * 0.5, x = w.X[q] + w.OX[q] * u, z = w.Z[q] + w.OZ[q] * u; if (w.y1[q] - w.y0[q] < 10) continue;
+    const dl = Math.hypot(w.X[r] - w.X[q], w.Z[r] - w.Z[q]) || 1, out = follow(x, z, land(x, z), (w.X[r] - w.X[q]) / dl, (w.Z[r] - w.Z[q]) / dl, Math.round(170 / pace)); let k = out.length; while (k > 0 && taken.has(key(out[k - 1].x, out[k - 1].z))) k--; const spots = out.slice(0, Math.min(out.length, k + Math.round(8 / pace)));
+    if (k * pace > 14 && raise(spots, [true, k < out.length - 3])) w.join[end] = true;
+  }
+  // then whatever steep land can still be seen from a road
+  for (const path of td.paths) for (const side of [-1, 1]) for (let i = 0; i < path.samples.length; i += 6) {
+    const s = path.samples[i]; if (s.tun || s.zeroG) continue;
+    let ahead = land(s.x + s.rx * side * (s.hw + 5), s.z + s.rz * side * (s.hw + 5));
+    for (let d = s.hw + 5; d < s.hw + 300; d += 5) {
+      const x = s.x + s.rx * side * d, z = s.z + s.rz * side * d, here = ahead; ahead = land(x + s.rx * side * 5, z + s.rz * side * 5); if (ahead - here < 4) continue; if (taken.has(key(x, z)) || shut(x, z)) continue; // (go on: what stands behind the first wall is seen above it)
+      const { g, ox, oz } = slope(x, z); if (g < 0.8) continue; let y = land(x, z), top = y; for (let u = 2; u < 24; u += 2) top = Math.max(top, land(x + ox * u, z + oz * u)); y += (top - y) * 0.4;
+      const a = follow(x, z, y, -oz, ox, Math.round(260 / pace)), b = follow(x, z, y, oz, -ox, Math.round(260 / pace)), at = (l: Spot[]) => l.length > 0 && taken.has(key(l[l.length - 1].x, l[l.length - 1].z)); inSight([...b.slice(1).reverse(), ...a], [at(b), at(a)], Math.max(0, b.length - 1)); mark(x, z);
+    }
+  }
+}
+
 /** The faces of the canyons as fine meshes in the material of the land, one per 300 m of wall, and the blocks that have come down from them. */
 export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), step = geometry >= 2 ? 1 : 3, best = geometry >= 3;
   /** points of rubble, on top, and per bed */
-  const Ct = best ? 13 : geometry === 2 ? 7 : 4, Cl = best ? 9 : geometry === 2 ? 6 : 4, K0 = Math.max(3, Math.min(9, Math.round(st.bed / (best ? 0.82 : geometry === 2 ? 1.25 : 2.2)) + 2)), CHUNK = Math.round(74 / step), NEAR = best ? 0.7 : 1.1;
+  const Ct = best ? 13 : geometry === 2 ? 7 : 4, Cl = best ? 9 : geometry === 2 ? 6 : 4, K0 = Math.max(3, Math.min(9, Math.round(st.bed / (best ? 0.82 : geometry === 2 ? 1.25 : 2.2)) + 2)), CHUNK = Math.round(74 / step), NEAR = best ? 0.7 : 1.1, stands: Stand[] = [];
+  /** metres between two rows of a wall that stands `free` metres from the road. Changes smoothly, a jump would show as a seam */
+  const spacing = (free: number, rock: boolean) => (rock ? NEAR : NEAR * (1 + 0.4 * ss(10, 24, free) + 0.55 * ss(26, 52, free) + 1.1 * ss(60, 150, free)));
+  /** how much of a detail `size` metres wide rows `sp` metres apart can carry: finer than that it turns into folds */
+  const fades = (sp: number, size: number) => 1 - ss(0.5, 1.05, sp / size);
   const share = (K: number) => Float64Array.from({ length: K }, (_, j) => (j === 0 ? 0.04 : j === K - 1 ? 0.955 : 0.04 + 0.915 * (j / (K - 1)))), fineFR = share(K0), farFR = share(Math.max(3, Math.min(5, K0 - 1)));
   for (const path of td.paths) for (const side of [-1, 1] as const) {
     const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, F = plan.foot[path.id][sd], seed = st.seed * 3 + path.id * 41 + sd * 17, R = Math.floor((n - 1) / step) + 1;
@@ -66,45 +162,59 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
     const at0 = path.closed ? Math.max(0, good.findIndex(v => !v)) : 0, runs: number[][] = []; let cur: number[] | null = null;
     for (let k = 0; k < R; k++) { const r = (at0 + k) % R; if (good[r]) { if (!cur) runs.push(cur = []); cur.push(r); } else cur = null; }
     for (const run of runs) {
-      const L = run.length; if (L * step < 9) continue; const b = Float32Array.from(run, r => B[r]), y0 = Float32Array.from(run, r => Y0[r]), y1 = Float32Array.from(run, r => Y1[r]);
-      for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) { let p = a[0]; for (let r = 1; r < L - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
-      const reach = 11 / step, endOf = (r: number) => ss(0, reach, Math.min(r, L - 1 - r)), arcs = new Float64Array(L); arcs[0] = run[0] * step * 2;
-      for (let r = 0, lx = 0, lz = 0; r < L; r++) { const q = S[run[r] * step], f = b[r] + (1 - endOf(r)) * back * 0.92, x = q.x + q.rx * side * f, z = q.z + q.rz * side * f; if (r) arcs[r] = arcs[r - 1] + Math.max(0.2, Math.min(14, Math.hypot(x - lx, z - lz))); lx = x; lz = z; }
+      const L = run.length; if (L * step < 9) continue; const b = Float32Array.from(run, r => B[r]), y0 = Float32Array.from(run, r => Y0[r]), y1 = Float32Array.from(run, r => Y1[r]), of = (r: number) => S[run[r] * step], pick = (from: Uint8Array) => Uint8Array.from(run, r => from[r]);
+      for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) smooth(a, L);
+      stands.push({ L, X: Float64Array.from(run, (_, r) => of(r).x + of(r).rx * side * b[r]), Z: Float64Array.from(run, (_, r) => of(r).z + of(r).rz * side * b[r]), OX: Float32Array.from(run, (_, r) => of(r).rx * side), OZ: Float32Array.from(run, (_, r) => of(r).rz * side), y0, y1,
+        free: Float32Array.from(run, (_, r) => b[r] - of(r).hw), BK: new Float32Array(L).fill(back), RI: new Float32Array(L).fill(9), lid: Float32Array.from(run, r => ends[r]), hard: pick(hard), other: pick(other), under: pick(under), at: Int32Array.from(run, r => r * step), S, gorge: path.id === 0 || path.alt === 'gorge', side, sd, seed, loop: !!path.closed && L === R, join: [false, false] });
+    }
+  }
+  looseFaces({ td, land, ceil, edgeDist, cell, back, seed: st.seed * 3 + 977, stands, pace: geometry >= 2 ? 2 : 5 });
+  for (const wall of stands) {
+      const { L, X, Z, OX, OZ, y0, y1, free: FREE, BK, RI, lid: LID, hard, other, under, at: AT, S, side, sd, seed, join } = wall, reach = S ? 11 / step : 11, endOf = (r: number) => Math.min(join[0] ? 1 : ss(0, reach, r), join[1] ? 1 : ss(0, reach, L - 1 - r));
+      const PX = Float64Array.from(X, (x, r) => x + OX[r] * (1 - endOf(r)) * BK[r] * 0.92), PZ = Float64Array.from(Z, (z, r) => z + OZ[r] * (1 - endOf(r)) * BK[r] * 0.92), arcs = new Float64Array(L); arcs[0] = Math.max(0, AT[0]) * 2;
+      for (let r = 1; r < L; r++) arcs[r] = arcs[r - 1] + Math.max(0.2, Math.min(14, Math.hypot(PX[r] - PX[r - 1], PZ[r] - PZ[r - 1])));
+      // the slope as it is behind the foot, every 2 m, never falling: whatever the wall does, it stands in front of that
+      const STEP = 2, deepest = Array.from(LID, (v, r) => Math.max(v, BK[r] + RI[r]) + 4).reduce((a, v) => Math.max(a, v), 0), Q = Math.ceil(deepest / STEP) + 1, slope = new Float32Array(L * Q);
+      for (let r = 0; r < L; r++) if (!(r & 1) || r === L - 1) for (let k = 0, top = -1e9; k < Q; k++) { const u = k * STEP; if (u <= LID[r] + 5) top = Math.max(top, land(PX[r] + OX[r] * u, PZ[r] + OZ[r] * u)); slope[r * Q + k] = top; }
+      for (let r = 1; r < L - 1; r += 2) for (let k = 0; k < Q; k++) slope[r * Q + k] = Math.max(slope[(r - 1) * Q + k], slope[(r + 1) * Q + k]); // (land asks its price: every second section is enough, the higher neighbour counts)
+      /** metres from the foot to where the land has risen to `y`, at one cross-section */
+      const reaches = (r: number, y: number) => { const o = r * Q; if (slope[o] >= y) return 0; let k = 1; while (k < Q && slope[o + k] < y) k++; if (k >= Q) return Q * STEP; const a = slope[o + k - 1], b = slope[o + k]; return (k - 1 + (y - a) / Math.max(0.01, b - a)) * STEP; };
+      let lk = 0; const least = (a: number) => { if (arcs[lk] > a) lk = 0; while (lk < L - 1 && arcs[lk + 1] < a) lk++; return 2.5 * spacing(FREE[lk], hard[lk] === 1); };
       const a0 = arcs[0], a1 = arcs[L - 1]; let yLo = 1e9, yHi = -1e9; for (let r = 0; r < L; r++) { yLo = Math.min(yLo, y0[r]); yHi = Math.max(yHi, y1[r]); }
       // the beds of this wall, thick and thin, hard and soft, and which storey each belongs to
       const T: number[] = [Math.floor((yLo - 12) / st.bed) * st.bed], bed0 = Math.round(T[0] / st.bed), storeyOf: number[] = [], storeys: Joints[] = []; let left = 0;
-      for (let k = 0; T[k] < yHi + 16; k++) { T.push(T[k] + st.bed * (0.42 + 1.16 * h1((bed0 + k) * 1.93 + seed * 0.01))); if (left <= 0) { storeys.push(new Joints(a0, a1, st.joint * (0.72 + 0.7 * h1(k * 4.1 + seed)), seed + k * 13.3)); left = st.bed * (1.6 + 2.6 * h1(k * 2.9 + seed)) + 3.5; } storeyOf.push(storeys.length - 1); left -= T[k + 1] - T[k]; }
+      for (let k = 0; T[k] < yHi + 16; k++) { T.push(T[k] + st.bed * (0.42 + 1.16 * h1((bed0 + k) * 1.93 + seed * 0.01))); if (left <= 0) { storeys.push(new Joints(a0, a1, st.joint * (0.72 + 0.7 * h1(k * 4.1 + seed)), seed + k * 13.3, least)); left = st.bed * (1.6 + 2.6 * h1(k * 2.9 + seed)) + 3.5; } storeyOf.push(storeys.length - 1); left -= T[k + 1] - T[k]; }
       const beds = T.length - 1, soft = new Float32Array(beds), stain = new Float32Array(beds), hue = new Float32Array(beds), bw = new Float32Array(beds);
       for (let k = 0; k < beds; k++) { const g = bed0 + k, h = h1(g * 3.7 + 11 + seed * 0.013); soft[k] = h > 0.6 ? (h - 0.6) * 4.2 + 0.25 : 0; stain[k] = 0.84 + 0.27 * h1(g * 3.31 + 5 + seed * 0.01); hue[k] = (h1(g * 7.7 + 2) - 0.45) * 0.17; bw[k] = (1.1 + 3.6 * h1(g * 1.9 + 7)) * Math.min(1.4, st.bed / 2.6); }
       // the rim: broader pillars, each broken off at a height of its own
-      const rim = new Joints(a0, a1, st.joint * 1.5, seed + 911), crown = new Float32Array(rim.n);
-      for (let k = 0, r = 0; k < rim.n; k++) { const mid = (rim.at[k] + rim.at[k + 1]) / 2; while (r < L - 1 && arcs[r + 1] < mid) r++; const H = y1[r] - y0[r], g = h1(k * 6.1 + seed * 0.7), e = Math.min(mid - a0, a1 - mid); const sag = H * 0.3 * ss(0.5, 0.82, valueNoise(mid / 88, seed * 0.71 + 4)), gate = h1(k * 11.7 + seed * 1.3) > 0.93 ? H * (0.22 + 0.2 * g) : 0; // (the skyline: wide saddles, and here and there a gap where a whole pillar is gone)
+      const rim = new Joints(a0, a1, st.joint * 1.5, seed + 911, least), crown = new Float32Array(rim.n);
+      for (let k = 0, r = 0; k < rim.n; k++) { const mid = (rim.at[k] + rim.at[k + 1]) / 2; while (r < L - 1 && arcs[r + 1] < mid) r++; const H = y1[r] - y0[r], g = h1(k * 6.1 + seed * 0.7), e = Math.min(join[0] ? 1e3 : mid - a0, join[1] ? 1e3 : a1 - mid); const sag = H * 0.3 * ss(0.5, 0.82, valueNoise(mid / 88, seed * 0.71 + 4)), gate = h1(k * 11.7 + seed * 1.3) > 0.93 ? H * (0.22 + 0.2 * g) : 0; // (the skyline: wide saddles, and here and there a gap where a whole pillar is gone)
         crown[k] = y1[r] - (g > 0.8 ? -1.2 - 2.6 * h1(k * 3.3 + seed) : H * 0.2 * (g / 0.8) ** 2.4 + sag + gate) * Math.min(1, H / 30) - H * 0.42 * (1 - ss(-4, 34, e)) * (0.4 + 0.6 * h1(k * 8.9 + seed)); }
 
       // Where a wall ends the land behind it is one smooth ramp. Fallen pillars lie in front of that place, the largest as high as a house.
-      for (const r of [0, L - 1]) { const H = y1[r] - y0[r], q = S[run[r] * step], dir = r ? 1 : -1; if (path.closed && L === R) break; if (H < 14) continue;
-        for (let k = 0; k < 7; k++) { const g = h1(k * 5.7 + run[r] * 0.31 + seed), big = Math.min(11, H * 0.17) * (k ? 0.24 + 0.62 * g : 1), out = b[r] + big * 0.5 + (k ? 15 * h1(k * 2.9 + seed + run[r]) : 4), along = dir * (k ? (h1(k * 8.3 + run[r]) - 0.35) * 26 : 5), x = q.x + q.rx * side * out + q.tx * along, z = q.z + q.rz * side * out + q.tz * along; if (edgeDist(x, z) < big * 1.25 + 1.6) continue; const y = land(x, z); if ([[big, 0], [-big, 0], [0, big], [0, -big]].some(([u, v]) => Math.abs(land(x + u, z + v) - y0[r]) > 4 + big * 0.35)) continue; /* (on a slope it would stick in the ground and show as a round patch) */ stones.push({ x, y, z, r: big, ox: q.rx * side, oz: q.rz * side }); } }
+      for (const r of [0, L - 1]) { const H = y1[r] - y0[r], dir = r ? 1 : -1, r1 = r ? r - 1 : 1, tl = Math.hypot(X[r] - X[r1], Z[r] - Z[r1]) || 1, tx = (X[r] - X[r1]) / tl, tz = (Z[r] - Z[r1]) / tl; void dir; if (wall.loop) break; if (H < 14 || join[r ? 1 : 0]) continue;
+        for (let k = 0; k < 7; k++) { const g = h1(k * 5.7 + (AT[r] + r) * 0.31 + seed), big = Math.min(11, H * 0.17) * (k ? 0.24 + 0.62 * g : 1), out = big * 0.5 + (k ? 15 * h1(k * 2.9 + seed + AT[r] + r) : 4), along = k ? (h1(k * 8.3 + AT[r] + r) - 0.35) * 26 : 5, x = X[r] + OX[r] * out + tx * along, z = Z[r] + OZ[r] * out + tz * along; if (edgeDist(x, z) < big * 1.25 + 1.6) continue; const y = land(x, z); if ([[big, 0], [-big, 0], [0, big], [0, -big]].some(([u, v]) => Math.abs(land(x + u, z + v) - y0[r]) > 4 + big * 0.35)) continue; /* (on a slope it would stick in the ground and show as a round patch) */ stones.push({ x, y, z, r: big, ox: OX[r], oz: OZ[r] }); } }
 
       // where the rows stand: closer together the nearer the wall is to the road, measured on the rock (outside a bend a step of the road is a long one there)
-      const rows: number[] = []; for (let r = 0; r < L - 1; r++) { const q = S[run[r] * step], free = b[r] - q.hw, gap = arcs[r + 1] - arcs[r], want = hard[run[r]] || free < 15 ? NEAR : free < 34 ? NEAR * 1.7 : free < 70 ? NEAR * 2.7 : NEAR * 4.4, m = geometry < 2 ? 1 : Math.max(1, Math.ceil(gap / want - 0.12)); for (let k = 0; k < m; k++) rows.push(r + k / m); } rows.push(L - 1);
+      const rows: number[] = []; for (let r = 0; r < L - 1; r++) { const gap = arcs[r + 1] - arcs[r], want = spacing(FREE[r], hard[r] === 1) * (S ? 1 : 1.2), m = geometry < 2 ? 1 : Math.max(1, Math.ceil(gap / want - 0.12)); for (let k = 0; k < m; k++) rows.push(r + k / m); } rows.push(L - 1);
       const firstOf: number[] = []; { let next = 0; rows.forEach((f, i) => { if (f >= next) { firstOf.push(i); next = Math.floor(f) + CHUNK; } }); if (rows.length - firstOf[firstOf.length - 1] < 24 && firstOf.length > 1) firstOf.pop(); }
       for (let c = 0; c < firstOf.length; c++) {
         const i0 = firstOf[c], i1 = c + 1 < firstOf.length ? firstOf[c + 1] : rows.length - 1, M = i1 - i0 + 1; if (M < 2) continue;
         // the beds this piece can meet
-        let lo = 1e9, hi = -1e9, close = 1e9; for (let i = i0; i <= i1; i++) { const r = Math.floor(rows[i]); lo = Math.min(lo, y0[r]); hi = Math.max(hi, y1[r] + 5); close = Math.min(close, b[r] - S[run[r] * step].hw); }
-        const FR = close > 60 ? farFR : fineFR, K = FR.length;
+        let lo = 1e9, hi = -1e9, close = 1e9; for (let i = i0; i <= i1; i++) { const r = Math.floor(rows[i]); lo = Math.min(lo, y0[r]); hi = Math.max(hi, y1[r] + 5); close = Math.min(close, FREE[r]); }
+        const FR = close > (S ? 48 : 30) ? farFR : fineFR, K = FR.length;
         let k0 = 0; while (k0 < beds - 1 && T[k0 + 1] < lo - 1) k0++; let k1 = k0; while (k1 < beds - 1 && T[k1] < hi + 5) k1++;
         const P = Ct + (k1 - k0 + 1) * K + Cl, G = M + 2, pos = new Float32Array(G * P * 3), tone = new Float32Array(G * P * 3), spl = new Float32Array(G * P * 4), lid0 = P - Cl;
         for (let g = 0; g < G; g++) {
-          const f = rows[Math.max(0, Math.min(rows.length - 1, i0 + g - 1))], r = Math.min(L - 2, Math.floor(f)), t = f - r, qa = S[run[r] * step], qb = S[run[r + 1] * step], near = t < 0.5 ? r : r + 1;
-          let ox = mix(qa.rx, qb.rx, t) * side, oz = mix(qa.rz, qb.rz, t) * side; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;
-          const a = mix(arcs[r], arcs[r + 1], t), rock = hard[run[near]] === 1, bb = mix(b[r], b[r + 1], t), hw = mix(qa.hw, qb.hw, t), free = bb - hw, end = ss(0, reach, Math.min(f, L - 1 - f)), foot = bb + (1 - end) * back * 0.92, x0 = mix(qa.x, qb.x, t) + ox * foot, z0 = mix(qa.z, qb.z, t) + oz * foot, base = mix(y0[r], y0[r + 1], t), top = mix(y1[r], y1[r + 1], t);
-          const shy = other[run[r]] === 1 || other[run[r + 1]] === 1, sharp = rock ? 1 : 1 - ss(13, 36, free), w = (len: number, k: number) => wander(a / len, seed + k), ci = rim.find(a), rimD = Math.min(a - rim.at[ci], rim.at[ci + 1] - a);
-          let yT = Math.max(base + 2, Math.min(top + 4.2, crown[ci]) - 0.5 * (1 - ss(0, 0.9, rimD)) + (0.25 + 0.45 * sharp) * (valueNoise(a / 2.3, seed + 3) - 0.5)); if (rock) yT = Math.max(yT, base + Math.min(top - base, 13)); const H = yT - base, small = Math.min(1, H / 20);
+          const f = rows[Math.max(0, Math.min(rows.length - 1, i0 + g - 1))], r = Math.min(L - 2, Math.floor(f)), t = f - r, near = t < 0.5 ? r : r + 1;
+          let ox = mix(OX[r], OX[r + 1], t), oz = mix(OZ[r], OZ[r + 1], t); const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;
+          const a = mix(arcs[r], arcs[r + 1], t), rock = hard[near] === 1, free = mix(FREE[r], FREE[r + 1], t), sp = spacing(free, rock), x0 = mix(PX[r], PX[r + 1], t), z0 = mix(PZ[r], PZ[r + 1], t),  base = mix(y0[r], y0[r + 1], t), top = mix(y1[r], y1[r + 1], t);
+          const shy = other[r] === 1 || other[r + 1] === 1, sharp = rock ? 1 : 1 - ss(13, 36, free), w = (len: number, k: number) => wander(a / len, seed + k), ci = rim.find(a), rimD = Math.min(a - rim.at[ci], rim.at[ci + 1] - a);
+          let yT = Math.max(base + 2, Math.min(top + 4.2, crown[ci]) - 0.5 * (1 - ss(0, 0.9, rimD)) + (0.25 + 0.45 * sharp) * fades(sp, 2.3) * (valueNoise(a / 2.3, seed + 3) - 0.5) + 1.1 * (valueNoise(a / 8.5, seed + 13) - 0.5)); if (rock) yT = Math.max(yT, base + Math.min(top - base, 13)); const H = yT - base, small = Math.min(1, H / 20);
           // the bones of this cross-section: how high the rubble lies, where the steps run, how wide they are
           const heap = rock || free < 7 ? Math.min(1.6, H * 0.02 + 0.5) : Math.min(H * 0.42, H * st.talus * (0.45 + 1.25 * w(47, 1)) * (0.8 + 0.4 * w(13, 9))), run1 = Math.min(heap * (1.15 + 0.5 * w(29, 2)), Math.max(0.6, free - 3.5)), yF = base + heap, span = Math.max(1, yT - yF);
           const s1 = yF + span * (0.26 + 0.3 * w(83, 3)), s2 = s1 + (yT - s1) * (0.42 + 0.34 * w(61, 4)), l1 = small * st.bench * (0.4 + 6.6 * w(57, 5) ** 2), l2 = small * st.bench * (0.3 + 5.6 * w(43, 6) ** 2), lean = 0.03 + 0.045 * w(37, 7);
-          const warp = 2.6 * valueNoise(a / 74, seed) + 0.8 * valueNoise(a / 17, seed + 5), big = small * 5.2 * valueNoise(a / 39, seed * 0.37), far = back - 3.2;
+          const warp = 2.6 * valueNoise(a / 74, seed) + 0.8 * valueNoise(a / 17, seed + 5), big = small * 5.2 * valueNoise(a / 39, seed * 0.37), fine1 = fades(sp, 1.25), fine2 = fades(sp, 3.9), fineV = fades(sp, 1.9), crackW = Math.max(0.26 + 0.6 * (1 - sharp), 0.62 * sp), crackD = Math.sqrt((0.26 + 0.6 * (1 - sharp)) / crackW), worn = Math.max(0.8, 1.1 * sp);
           const cellA = Math.floor(a / 170), hollow = h1(cellA * 4.7 + seed) < 0.5 && H > 26, ha = (cellA + 0.28 + 0.44 * h1(cellA * 2.1 + seed)) * 170, hwid = 9 + 13 * h1(cellA * 3.9 + seed), hhi = span * (0.3 + 0.34 * h1(cellA * 6.3 + seed)), hx = (a - ha) / hwid, e0 = g * P;
 
           let plane = 0, dark = 0, tn = 1;
@@ -114,38 +224,38 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
             plane = (y - yF) * lean + (T[k] - warp >= s1 ? l1 : 0) + (T[k] - warp >= s2 ? l2 : 0) + big * belly; dark = 0;
             let u = plane + small * st.relief * (s.off[i] * Math.min(1, 0.35 + tt * 2) + s.yaw[i] * (dl - dr) * 0.5);
             // the joint itself, and the corners of the blocks beside it, which are worn
-            if (d < 1.1) { const cr = s.crack[dl < dr ? i : i + 1] * (0.45 + 0.55 * sharp) * Math.exp(-((d / (0.26 + 0.6 * (1 - sharp))) ** 2)); u += small * (cr * (0.6 + st.flute * 0.6) + 0.42 * (1 - ss(0, 0.8, d))); dark += cr * 0.3; }
+            if (d < 2.3 * crackW) { const cr = s.crack[dl < dr ? i : i + 1] * (0.45 + 0.55 * sharp) * crackD * Math.exp(-((d / crackW) ** 2)); u += small * (cr * (0.6 + st.flute * 0.6) + 0.42 * (1 - ss(0, worn, d))); dark += cr * 0.3; }
             // hard beds stand out with a worn edge, soft ones are hollowed out below them
             const so = soft[k]; if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
             else u += 0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16;
             // blocks within a bed, laid like masonry: no two beds share their joints
-            const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); u += small * ((0.25 + 0.37 * sharp) * bh * bh + (be < 0.5 ? 0.3 * sharp * Math.exp(-((be / 0.14) ** 2)) : 0)); if (be < 0.3) dark += 0.1;
+            const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); u += small * fb * (0.25 + 0.37 * sharp) * bh * bh; if (be < 0.3) dark += 0.1 * fb;
             // a hollow the size of a house, arched under a hard bed
             if (hollow) { const hy = (y - yF) / hhi, q = 1 - hx * hx - hy * hy; if (q > 0) { const v = 6.4 * Math.sqrt(Math.min(1, q * 1.9)); u += v; dark += v * 0.05; } }
-            const n1 = valueNoise(a / 1.25 + 3.1, y / 0.85 + seed), n2 = valueNoise(a / 3.9, y / 2.7 + seed + 9); u += (n1 - 0.5) * 0.3 * sharp + (n2 - 0.5) * (0.2 + 0.35 * sharp);
+            const n1 = valueNoise(a / 1.25 + 3.1, y / 0.85 + seed), n2 = valueNoise(a / 3.9, y / 2.7 + seed + 9); u += (n1 - 0.5) * 0.3 * sharp * fine1 + (n2 - 0.5) * (0.2 + 0.35 * sharp) * fine2;
             if (tt > 0.86) u -= small * ss(0.86, 0.97, tt) * (0.4 + 0.8 * w(9, 14)); // (the last bed hangs over)
             // desert varnish: dark water marks that start under a ledge
-            const vn = valueNoise(a / 1.9 + 31, y / 17 + seed), va = so > 0 ? 0 : ss(0.56, 0.8, vn) * ss(0.02, 0.2, tt); tn = s.tone[i] * (0.93 + 0.14 * bh) * (1 - 0.3 * va);
+            const vn = mix(valueNoise(a / 8.7 + 7, y / 31 + seed), valueNoise(a / 1.9 + 31, y / 17 + seed), 0.35 + 0.65 * fineV > 0.99 ? 1 : 0.6 * fineV), va = so > 0 ? 0 : ss(0.56, 0.8, vn) * ss(0.02, 0.2, tt); tn = s.tone[i] * (1 + 0.14 * (bh - 0.5) * fb) * (1 - 0.3 * va);
             return u;
           };
-          // (the land behind rises in an S over `WALL_RISE` metres and its triangles are coarse: a scar deeper than this let their teeth through)
-          const bound = (u: number, y: number) => { const f = Math.max(0, Math.min(1, (y - base) / Math.max(4, top - base))); u = Math.min(u, far + 9 * (0.5 - Math.sin(Math.asin(1 - 2 * f) / 3))); return rock ? Math.max(u, 0.05) : Math.max(u, -0.42 * free); };
-          const roofed = under[run[r]] === 1 || under[run[r + 1]] === 1;
+          // (a scar deeper than the land behind it let the teeth of its coarse triangles through. Where the slope sets the limit the face still
+          //  breaks in beds and blocks: pressed flat against it, it showed the triangles themselves)
+          const crisp = 0.3 + 0.5 * fades(sp, 2.2), bound = (u: number, y: number) => { const wall = Math.min(reaches(r, y), reaches(r + 1, y)) - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a, y, seed + 5, st.bed))); return rock ? Math.max(u, 0.05) : Math.max(u, -0.42 * free); };
+          const roofed = under[r] === 1 || under[r + 1] === 1;
           const put = (e: number, u: number, y: number, lit: number, warm: number, dry: number, low: number) => { const x = x0 + ox * u, z = z0 + oz * u, i = e * 3; if (shy) { const d = edgeDist(x, z); if (d < 0.5) y = Math.min(y, land(x, z) - (d < -0.3 ? 7 : 0.7)); } pos[i] = x; pos[i + 1] = roofed ? Math.min(y, ceil(x, z)) : y; pos[i + 2] = z; tone[i] = lit * (1 + warm); tone[i + 1] = lit; tone[i + 2] = lit * (1 - warm * 1.35); spl[e * 4] = dry; spl[e * 4 + 2] = low; };
           const bedOf = (y: number) => { let k = k0; while (k < k1 && T[k + 1] - warp <= y) k++; return k; }, light = (k: number, u: number, y: number) => stain[k] * tn * (1 - 0.3 * Math.min(1, Math.max(0, u - plane - 1.4) / 5)) * (1 - Math.min(0.5, dark)) * mix(0.8, 1, ss(0, 0.16, (y - base) / H));
           const kF = bedOf(yF), kT = bedOf(yT), uF = bound(setback(kF, Math.max(0, Math.min(1, (yF + warp - T[kF]) / (T[kF + 1] - T[kF]))), yF), yF), lF = light(kF, uF, yF), uT = bound(setback(kT, Math.max(0, Math.min(1, (yT + warp - T[kT]) / (T[kT + 1] - T[kT]))), yT), yT), lT = light(kT, uT, yT) * 1.05;
           // rubble against the foot, coarse and gullied
           for (let j = 0; j < Ct; j++) { const tt = j / Ct, u = mix(-run1, uF, tt) + (j ? (valueNoise(a / 2.7, j * 1.3 + seed) - 0.5) * 1.2 * Math.min(1, free / 12) : 0), v = j ? heap * Math.pow(tt, 1.25) + ((valueNoise(a / 1.9, j * 1.9 + seed) - 0.5) * 1.1 + (valueNoise(a / 6.4, j * 0.5 + seed + 7) - 0.5) * 1.4) * Math.min(1, heap / 5) * Math.sin(Math.PI * Math.min(1, tt * 1.15)) : -1.8; put(e0 + j, rock ? Math.max(u, j ? 0.05 : -0.3) : u, base + v, 0.97 * (0.93 + 0.14 * valueNoise(a / 3, j + seed)), 0.03, 0.85, 0.25); }
           for (let k = k0, j = Ct; k <= k1; k++) { const yb = T[k] - warp, th = T[k + 1] - T[k]; for (let m = 0; m < K; m++, j++) { const y = yb + th * FR[m]; if (y <= yF) put(e0 + j, uF, yF, lF, hue[kF], 0.08, 0); else if (y >= yT) put(e0 + j, uT, yT, lT, hue[kT], 0.08, 0); else { const u = bound(setback(k, FR[m], y), y); put(e0 + j, u, y, light(k, u, y), hue[k], 0.08, 0); } } }
-          const lidEnd = Math.max(uT + 1.5, mix(ends[run[r]], ends[run[r + 1]], t)), g3 = [uT + 0.4, mix(uT + 0.4, lidEnd, 0.5), lidEnd].map(u => land(x0 + ox * u, z0 + oz * u));
+          const lidEnd = Math.max(uT + 1.5, mix(LID[r], LID[r + 1], t)), g3 = [uT + 0.4, mix(uT + 0.4, lidEnd, 0.5), lidEnd].map(u => land(x0 + ox * u, z0 + oz * u));
           for (let j = 0; j < Cl; j++) { const tt = j / (Cl - 1), pt = Math.pow(tt, 1.2), u = mix(uT + 0.4, lidEnd, pt), gy = pt < 0.5 ? mix(g3[0], g3[1], pt * 2) : mix(g3[1], g3[2], pt * 2 - 1); put(e0 + lid0 + j, u, tt > 0.98 ? gy - 1.1 : mix(yT + 0.1, gy + 0.22, ss(0, 0.62, tt)) + (valueNoise(a / 2.1, j * 1.7 + seed) - 0.5) * 0.9 * Math.sin(Math.PI * tt), 1.0, 0.03, 0.42, 0.25); }
 
           if (g > 0 && g <= M && t === 0 && (g < M || c + 1 === firstOf.length)) {
-            const q = S[run[r] * step];
-            if (faces && rock && H > 14 && (path.id === 0 || path.alt === 'gorge')) { const prof: number[] = []; for (let j = Ct; j < lid0; j += 2) { const e = (e0 + j) * 3, y = pos[e + 1]; if (prof.length && y <= prof[prof.length - 1]) continue; prof.push((pos[e] - q.x) * ox + (pos[e + 2] - q.z) * oz - q.hw, y); } const list = Float32Array.from(prof); for (let k = 0; k < step; k++) { const s = S[run[r] * step + k]; if (!s) break; const both = faces.get(s) ?? [undefined, undefined]; both[sd] = list; faces.set(s, both); } }
+            if (S && faces && rock && H > 14 && wall.gorge) { const q = S[AT[r]]; const prof: number[] = []; for (let j = Ct; j < lid0; j += 2) { const e = (e0 + j) * 3, y = pos[e + 1]; if (prof.length && y <= prof[prof.length - 1]) continue; prof.push((pos[e] - q.x) * ox + (pos[e + 2] - q.z) * oz - q.hw, y); } const list = Float32Array.from(prof); for (let k = 0; k < step; k++) { const s = S[AT[r] + k]; if (!s) break; const both = faces.get(s) ?? [undefined, undefined]; both[sd] = list; faces.set(s, both); } }
             // blocks lie where they fell: on the rubble and out on the floor, in groups
             if (!rock && free > 7 && free < 90 && r % Math.ceil(5 / step) === 0 && w(39, 21) > 0.4) for (let k = 0, m = Math.round((2 + 5 * h1(a * 0.37)) * Math.min(1.6, 0.4 + detail * 0.75)); k < m; k++) {
-              const p = h1(a * 1.7 + k * 9.1), size = (0.32 + 3.9 * h1(a * 0.9 + k * 4.3) ** 4) * (H > 30 ? 1.2 : 0.8), d = bb - run1 * (0.1 + 1.5 * p) - size; if (d < hw + size + 1.5) continue; const x = q.x + ox * d, z = q.z + oz * d; stones.push({ x, y: land(x, z), z, r: size, ox, oz });
+              const p = h1(a * 1.7 + k * 9.1), size = (0.32 + 3.9 * h1(a * 0.9 + k * 4.3) ** 4) * (H > 30 ? 1.2 : 0.8), d = run1 * (0.1 + 1.5 * p) + size; if (free - d < size + 1.5) continue; const x = x0 - ox * d, z = z0 - oz * d; if (!S && edgeDist(x, z) < size + 1.5) continue; stones.push({ x, y: land(x, z), z, r: size, ox, oz });
             }
           }
         }
@@ -160,9 +270,8 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         // (40 bytes a point instead of 60: normal and weights in bytes)
         const V = M * P, geo = new THREE.BufferGeometry(), uv = new Float32Array(V * 2), col = tone.slice(P * 3, (M + 1) * P * 3), n8 = new Int8Array(V * 4), w8 = new Uint8Array(V * 4);
         for (let e = 0, f = P; e < V; e++, f++) { uv[e * 2] = pos[f * 3] / 30; uv[e * 2 + 1] = pos[f * 3 + 2] / 30; for (let k = 0; k < 3; k++) n8[e * 4 + k] = Math.round(nor[f * 3 + k] * 127); for (let k = 0; k < 4; k++) w8[e * 4 + k] = Math.round(spl[f * 4 + k] * 255); }
-        geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(P * 3, (M + 1) * P * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSplat', new THREE.BufferAttribute(w8, 4, true)); geo.setIndex(new THREE.BufferAttribute(index.slice(0, ni), 1)); geo.computeBoundingSphere(); geo.computeBoundingBox(); parts.push(geo);
+        geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(P * 3, (M + 1) * P * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSplat', new THREE.BufferAttribute(w8, 4, true)); geo.setIndex(new THREE.BufferAttribute(index.slice(0, ni), 1)); if (!S) geo.userData.loose = true; geo.computeBoundingSphere(); geo.computeBoundingBox(); parts.push(geo);
       }
     }
-  }
   return { parts, stones };
 }

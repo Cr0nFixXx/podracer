@@ -499,18 +499,67 @@ def relief_rumpf():
 
 
 def relief_stadt():
-    w = Work(73); R = w.r; A = 60
-    w.box(3, .5, 24, 1.4, .2, 12, 'stone', .12); w.box(3, .5, 24, A - 1.4, .2, 12, 'stone', .12)
-    for z in (0, 8, 16):
-        w.box(A, .7, 1.5, A / 2, .3, z + 1, 'clay', .18); w.box(A, .5, .8, A / 2, .8, z + 1, 'plaster', .12)
-        for x0, sg in ((3.4, 1), (A - 3.4, -1)):  # Nischen mit Laeden und Lampen
-            for a, b, h, m in ((0, 7, .55, 'plaster'),): w.box(.7, .8, 6.2, x0 + sg * 8, .3, z + 5, 'clay', .14); w.box(7.6, .7, .7, x0 + sg * 4, .3, z + 2.1, 'plaster', .12); w.box(7.6, .7, .7, x0 + sg * 4, .3, z + 7.9, 'plaster', .12)
-            w.box(5.6, .16, 4.6, x0 + sg * 3.8, -.02, z + 5, 'soot' if R.random() < .4 else 'teal', .04); w.box(1.1, .34, 3.4, x0 + sg * 1.2, .5, z + 5, 'ochre', .06); w.box(.3, .3, 2.6, x0 + sg * 6.6, .42, z + 5, 'warm', .03)
-            if R.random() < .7: w.box(3, .12, 5, x0 + sg * 7.2, 1.5, z + 5, R.choice(('cloth', 'cloth2')), .02, rz=sg * .5)
-        for x in (19, 24, 30, 36, 41): w.box(1.4, .5, 5.6, x, .16, z + 5, 'clay' if x % 2 else 'plaster', .14)
-        w.lathe([(0, 1.9), (.7, 1.8), (.8, 1.5), (.5, 1.2), (0, 1.2)], 'warm', 12).matrix_world = Matrix.Translation((30, 0, z + 5)); w.tube([(30, .3, z + 5), (30, 1.3, z + 5)], .06, 'iron', 6)
-        w.rope((15, .8, z + 5), (45, .8, z + 5.4), -1.1, .05)
-    for x, r in ((11.6, .24), (12.3, .16), (48.6, .22)): w.tube([(x, .5, 0), (x, .5, 24)], r, 'brass', 8, False)
+    """Bewohnter Tunnel der Arena: Werkstattbuchten zwischen gemauerten Boegen. Rolltore aus Lamellen, offene Regale mit Behaeltern, Lueftergitter, Leitungsbuendel, geflickte Tuecher. Keine grosse Flaeche bleibt glatt."""
+    w = Work(73); R = w.r; A = 60; w.box(A, .1, 24, A / 2, -.62, 12, 'soot', 0)
+    def shutter(x0, x1, z0, z1, up):  # Rolltor, `up` = wie weit es offen steht (Anteil)
+        n = 15; d = (x1 - x0) / n
+        for k in range(n):
+            if (k + .5) / n < up: continue
+            w.box(d * .86, .13, z1 - z0 - .3, x0 + (k + .5) * d, -.06 + R.uniform(-.015, .015), (z0 + z1) / 2, 'rust' if R.random() < .13 else 'hull2' if k % 5 else 'iron', .035, rz=.17)
+        for z in (z0, z1): w.box(x1 - x0, .34, .2, (x0 + x1) / 2, .04, z, 'iron', .05)
+        w.box(.34, .4, z1 - z0, x0 + (x1 - x0) * up, .06, (z0 + z1) / 2, 'ochre', .06)
+    def shelves(x0, x1, z0, z1):  # Regal in der offenen Bucht: Kisten, Flaschen, Rollen
+        for k in range(4):
+            x = x0 + (k + .3) * (x1 - x0) / 4; w.box(.1, .52, z1 - z0 - .4, x, -.3, (z0 + z1) / 2, 'iron', .02); z = z0 + .4
+            while z < z1 - .5:
+                g = R.uniform(.34, .8); q = R.random()
+                if q < .5: w.box(R.uniform(.45, 1), .42, g, x + .6, -.26, z + g / 2, R.choice(('hull2', 'rust', 'ochre', 'iron', 'steel')), .05, ry=R.uniform(-.09, .09))
+                elif q < .8: w.tube([(x + .12, -.24, z + g / 2), (x + R.uniform(.7, 1.05), -.24, z + g / 2)], g * .32, R.choice(('steel', 'brass', 'rust')), 10)
+                z += g + R.uniform(.05, .22)
+    def grille(x, z, r):  # runder Luefter mit Schaufeln
+        w.at(x, -.1, z); w.lathe([(r, 0), (r * 1.12, .12), (r * 1.12, .4), (r * .96, .48), (r * .9, .3), (r * .9, 0)], 'steel', 26, bevel=.03); w.lathe([(0, .34), (r * .2, .3), (r * .24, 0)], 'dark', 12, bevel=.02)
+        for k in range(8): a = k / 8 * 2 * PI; w.box(r * .66, .05, r * .3, math.cos(a) * r * .54, .12, math.sin(a) * r * .54, 'hull2', .015, rx=.55, ry=-a)
+        w.pop()
+    for x, sg in ((1.4, 1), (A - 1.4, -1)):  # Sockel aus versetzten Bloecken, mit Schmutzrinne
+        for i in range(12): d = R.uniform(1.75, 1.98); w.box(2.9 + R.uniform(-.1, .16), .62, d, x, .18 + R.uniform(-.03, .05), 1 + i * 2, 'stone' if i % 3 else 'clay', .13)
+        w.box(.34, .3, 24, x + sg * 1.86, .2, 12, 'iron', .05)
+    for bay, z in enumerate((0, 8, 16)):
+        # gemauerter Bogen: Quader mit Fugen, darauf ein genietetes Zugband
+        for i in range(20): w.box(2.78, .92 + R.uniform(-.05, .07), 1.66 + R.uniform(-.06, .05), 1.5 + i * 3, .34, z + 1, 'clay' if (i * 7 + bay) % 5 else 'stone', .15, rz=R.uniform(-.012, .012))
+        w.box(A, .14, .62, A / 2, .92, z + 1, 'iron', .05)
+        for i in range(30): w.lathe([(0, .12), (.07, .11), (.1, .04), (.1, 0)], 'steel', 7).matrix_world = Matrix.Translation((1 + i * 2, .98, z + 1 + (.2 if i % 2 else -.2)))
+        for k, (x0, sg) in enumerate(((3.6, 1), (A - 3.6, -1))):  # Buchten links und rechts
+            lo, hi = (x0 + .4, x0 + 8.4) if sg > 0 else (x0 - 8.4, x0 - .4); kind = (bay * 2 + k) % 3
+            if kind == 0: shutter(lo, hi, z + 2.4, z + 7.6, R.choice((0, .3, .45)));
+            if kind == 0: shelves(lo, lo + 3.4, z + 2.7, z + 7.3)
+            if kind == 1:
+                shelves(lo, hi, z + 2.6, z + 7.4)
+                for q in range(7): w.rope((lo + .3, .34, z + 2.7 + q * .74), (hi - .2, .3, z + 2.7 + q * .74 + R.uniform(-.2, .2)), .12, .03)
+            if kind == 2:
+                for q in range(4):
+                    for v in range(3): w.box(1.84, .2 + R.uniform(0, .1), 1.6, lo + 1 + q * 2, R.uniform(-.2, .04), z + 3.35 + v * 1.68, R.choice(('hull2', 'iron', 'hull2', 'rust', 'hull')), .07, rz=R.uniform(-.02, .02)); w.lathe([(0, .06), (.08, .05), (.08, 0)], 'steel', 6).matrix_world = Matrix.Translation((lo + .3 + q * 2, .1, z + 2.7 + v * 1.68))
+                grille((lo + hi) / 2, z + 5, 1.35)
+            # Rahmen der Bucht, Lampe ueber dem Eingang, Tuch auf Stangen
+            for zz in (z + 2.05, z + 7.95): w.box(8.6, .74, .5, (lo + hi) / 2, .22, zz, 'plaster', .13); w.box(8.2, .16, .22, (lo + hi) / 2, .64, zz, 'rust', .04)
+            top = hi if sg > 0 else lo; w.box(.6, .8, 6.2, top, .26, z + 5, 'clay', .14); w.box(.2, .22, 2.3, top - sg * .5, .52, z + 5, 'warm', .03); w.box(.36, .16, 2.7, top - sg * .5, .42, z + 5, 'iron', .04)
+            if R.random() < .75:
+                m = R.choice(('cloth', 'cloth2')); u0 = top - sg * .1; zs = [z + 2.4 + i * .58 for i in range(10)]
+                for i in range(9):  # geflicktes Tuch: Bahnen mit Durchhang, am Saum ausgefranst
+                    zq = (zs[i] + zs[i + 1]) / 2; sag = .34 * math.sin(PI * (i + .5) / 9); w.box(2.7 + R.uniform(-.25, .1), .035, .57, u0 - sg * 1.3, .98 - sag + .06 * math.sin(i * 2.3), zq, m if i % 4 else 'cloth2' if m == 'cloth' else 'cloth', .01, rz=sg * (.5 + .05 * math.sin(i * 1.7)))
+                for zz in (z + 2.4, z + 7.6): w.tube([(u0, .3, zz), (u0 - sg * 2.6, 1.62, zz)], .045, 'iron', 6)
+        # Gewoelbe: Ziegelrippen mit Putzresten, Kabelbahn und Lampen im Scheitel
+        for x in range(14, 47, 2):
+            for q in range(3):
+                if R.random() < .06: continue
+                w.box(1.8 + R.uniform(-.08, .1), .34 + R.uniform(-.06, .1), 1.9 + R.uniform(-.08, .06), x + (.6 if q % 2 else 0), -.12, z + 3 + q * 2, R.choice(('clay', 'clay', 'stone', 'plaster')), .1, rz=R.uniform(-.015, .015), rx=R.uniform(-.015, .015))
+        w.box(1.5, .1, 7.6, 30, .52, z + 4, 'iron', .03)
+        for x, r, m in ((29.5, .09, 'rubber'), (29.8, .12, 'rubber'), (30.2, .07, 'brass'), (30.5, .1, 'rubber')): w.tube([(x, .64, z), (x + R.uniform(-.06, .06), .62, z + 4), (x, .64, z + 8)], r, m, 7, False)
+        w.at(30, .5, z + 5.2); w.lathe([(0, 1.5), (.5, 1.46), (.62, 1.24), (.56, .98), (0, .96)], 'warm', 18); w.lathe([(.7, 1.52), (.78, 1.2), (.6, .8), (.2, .6), (0, .58)], 'iron', 18, bevel=.02); w.pop()
+        for a in (.4, 1.9, 3.5, 5): w.box(.05, .66, .05, 30 + math.cos(a) * .7, 1.7, z + 5.2 + math.sin(a) * .7, 'iron', .01)
+        w.rope((14.5, .9, z + 4.4), (28.5, .7, z + 5), -.8, .05); w.rope((31.5, .7, z + 5), (45.5, .9, z + 4.6), -.9, .04); w.rope((13, .8, z + 6.4), (47, .8, z + 3.6), -1.3, .035)
+    for x, r, m in ((12.7, .2, 'rust'), (13.3, .13, 'brass'), (13.7, .09, 'steel'), (46.5, .24, 'steel'), (47.2, .14, 'rust')):
+        w.tube([(x, .62, 0), (x, .62, 24)], r, m, 9, False)
+        for z in range(2, 24, 4): w.lathe([(r * 1.35, -.16), (r * 1.5, -.1), (r * 1.5, .1), (r * 1.35, .16)], 'iron', 10).matrix_world = Matrix.Translation((x, .62, z)) @ Matrix.Rotation(PI / 2, 4, 'X')
     return w
 
 
