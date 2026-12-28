@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Letzter Prüfstand:** `d640450` (3W Musterstück, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
+**Letzter Prüfstand:** `a01ab91` (3W, 28.12.): alle fünf Pflichtprüfungen grün, 567 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `d640450` (3W Musterstück, 28.12., ohne Ausnahme grün)
+**Last Successful Commit:** `a01ab91` (3W, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -39,7 +39,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3U: Merge mit Teil 2 (`de27c41`)*
    - [x] *3V: Merge mit Teil 2 (`0c55ae7`)*
-   - [ ] *3W: Cockpits ohne analoge Anzeigen (alle 26 umgestellt, Pflichtprüfung offen)*
+   - [x] *3W: Cockpits ohne analoge Anzeigen*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -87,7 +87,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3W
 
-**Status:** `PENDING_CHECKS`. 3O ist abgenommen, 3C wartet auf das Urteil des Auftraggebers.
+**Status:** `VERIFIED` (3W, `a01ab91`). 3C wartet auf das Urteil des Auftraggebers.
 
 - **Sitzung 15, 3W, alle Pulte:** Zeiger, Karten und Rollzählwerke sind aus den letzten sieben Pulten verschwunden (Aurora, Quartett, Ironclad, Cyclone, Kestrel, Nautil, VORTEX-09), die Bausteine samt Shaderzweig gelöscht. `display` kennt neu `lamps`, `inner`, `sea`. Beim Durchsehen aller 26 vom Sitz: verdeckte Ziffern, Lampen vor Warnungen und unlesbare Beschriftung an elf Pulten behoben. [Bericht](docs/verlauf/teil3/2026-12-28-anzeigen.md)
 - **Sitzung 15, Umgebung:** `.git` fehlte nach dem Neustart, aus dem eigenen Branch zurückgeholt. Branch-Namen in `PART3.START.md`, `PART3.AGENT.HANDOFF.md` und hier aktualisiert.
@@ -163,7 +163,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten, Bericht: [Abnahme](docs/verlauf/teil3/2026-12-28-abnahme.md).
-2. **3W, Pflichtprüfung** des Commits, der diese Zeile schreibt: `bash /root/gates_stand.sh stand` auf der CPU-Maschine.
+2. **3C, letzter offener Punkt des Plans:** obere und untere Klappen beim Nicken versetzt öffnen.
 3. **Merge von Teil 2**, sobald dort die nächste Welt abgenommen ist.
 
 #### Neue Anweisungen vom User
@@ -257,7 +257,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 21:00 | 3W | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:06 | 3W | `a01ab91` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests, 384 s |
 | 28.12. 20:58 | 3W | Arbeitsstand | Blick vom Sitz: alle 26 auf WebGPU, sieben auf WebGL2, sechs in Stufe 1. `Instrumente:` (8), `Projektion:`, `cockpit` (15), Audit aller 26 | PASS | keine Meldung, Hüllen unverändert, Werte von acht Racern neu |
 | 28.12. 07:07 | 3W, 3O | `d640450` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 567 Modultests. Gegenprobe: alte Trümmerrechnung reißt die Grenze in 79 von 108 Läufen |
 | 28.12. 06:57 | 3W | `e9402e3` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | FAIL | nur `Crash: on a wide road`, Test ohne feste Zufallsfolge |
@@ -432,7 +432,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
+- `THIS` Quittung für 3W
+- `a01ab91` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
 - `01cf535` Quittung für 3W Musterstück und 3O
 - `d640450` 3O: Crash-Test mit wirklich fester Zufallsfolge
 - `e9402e3` 3W: Musterstück Gabbro mit runden Digitalanzeigen. Pflichtprüfung nicht bestanden (schwankender Crash-Test).
