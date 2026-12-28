@@ -176,6 +176,11 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 ---
 
+
+**ACHTUNG:** Diese datei ist mittlerweile ziemlich voll. Räume bevor du weiter machst erst einmal alte/überflüssige einträge auf.
+
+
+---
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
 - **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
 
