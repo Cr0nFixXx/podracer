@@ -14,6 +14,7 @@ import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
+import { farTarget, matchMean, meanColor, surfaceArea } from './podFarColor';
 
 
 
@@ -720,6 +721,20 @@ function rivalMid(a: Pick<RivalAssembly, 'banks' | 'cockpit' | 'far'>, owned: TH
   return { hull: merge(lists.hull, 'hull'), dark: merge(lists.dark, 'dark'), glow };
 }
 
+/** 3B-6d: the far hull takes the colour that makes the whole far stage as bright as the whole mid stage (`podFarColor.ts`: the area-weighted mean of the mid hull, corrected for the dark parts of both stages,
+ *  matched by a gain per channel and then a shift). The far hull is a geometry of its own with another share of paint, no grey steel and up to half of its surface in dark parts, so on its own it reads
+ *  brighter, darker or more colourful than the mid stage (3B-6b). Touches the baked `color` only: no shader, no vertex buffer, no texture. */
+function matchFarToMid(far: THREE.BufferGeometry, mid: THREE.BufferGeometry, farDark: THREE.BufferGeometry, midDark: THREE.BufferGeometry) {
+  const fc = far.attributes.color as THREE.BufferAttribute | undefined, mc = mid.attributes.color as THREE.BufferAttribute | undefined;
+  if (!fc || !mc) return;
+  const pos = (g: THREE.BufferGeometry) => g.attributes.position.array, ix = (g: THREE.BufferGeometry) => (g.index ? g.index.array : null);
+  const m = meanColor(pos(mid), mc.array, ix(mid));
+  if (!m) return;
+  const t = farTarget(m, surfaceArea(pos(mid), ix(mid)), surfaceArea(pos(midDark), ix(midDark)), surfaceArea(pos(far), ix(far)), surfaceArea(pos(farDark), ix(farDark)));
+  if (!t) return;
+  matchMean(pos(far), fc.array as Float32Array, ix(far), t); fc.needsUpdate = true;
+}
+
 /** `pattern`: livery pattern 0..5; undefined / negative = the pod's factory pattern.
  *  `withMid` (3A-4): also build the mid stage (`RivalAssembly.mid`). Off by default, so that nobody pays for it who does not show it. */
 export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors: [string, string, string], pattern?: number, kit: KitSpec = NO_KIT, withMid = false): RivalAssembly {
@@ -870,6 +885,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     if (seg <= MID_SEG) assembly.mid = rivalMid(assembly, owned, def.id);
     else { const low = assembleRival(def, MID_SEG, head, colors, pattern, kit); assembly.mid = rivalMid(low, owned, def.id); low.owned.forEach(g => g.dispose()); }
   }
+  if (assembly.mid) matchFarToMid(assembly.far.hull, assembly.mid.hull, assembly.far.dark, assembly.mid.dark); // 3B-6d: the far stage is as bright as the mid stage
   if (L.floatingStack) stackTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;

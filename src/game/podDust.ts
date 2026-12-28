@@ -48,3 +48,6 @@ export function bellyDust(dust: number, belly: number): number {
   const v = d + d * (1 - d) * BELLY.gain * (belly * 2 - 1);
   return v > 0 ? (v < 1 ? v : 1) : 0;
 }
+
+/** 3B-6d: the albedo gain of the far and mid stage of the rivals. Their vertex colour is the full livery paint (`bakeHullVertexColors`: `c1 + (c2 - c1) m`), the near stage is darker on average (panels, grime, oxide), so far and mid read 48 % and 52 % brighter than near (3B-6b). One gain, one number: the measured value (`eval_color.py`), not a guess. */
+export const FAR_ALBEDO = 0.30;

@@ -4,7 +4,7 @@ import { coated } from './render/coat';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish } from './podTextures';
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
-import { BELLY } from './podDust';
+import { BELLY, FAR_ALBEDO } from './podDust';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0 } from './podHeat';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -309,8 +309,8 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
 let oppFarHullMat: THREE.MeshStandardNodeMaterial | null = null;
 export function sharedOpponentFarHullMaterial() {
   if (oppFarHullMat) return oppFarHullMat;
-  const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0.48, roughness: 0.34 });
-  const vc = vertexColor().rgb;
+  const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0.48, roughness: 0.60 }); // 3B-6d: roughness 0.34 -> 0.60 (measured: the glossy far stage read brighter than the near paint)
+  const vc = vertexColor().rgb.mul(FAR_ALBEDO); // 3B-6d: the far and mid stage as dark as the near stage on average (3B-6b: they read 48 % / 52 % brighter)
   // 3B-4b-3 – the same belly term as the near stage (the far and mid geometry carry a `normal`, which a standard material reads anyway): near, mid and far stay one colour.
   const dustK = clamp(bellyDustNode(podFleetWear.uDust).mul(0.7), 0.0, 0.92);
   mat.colorNode = mix(vc, podFleetWear.uDustCol.mul(dot(vc, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));

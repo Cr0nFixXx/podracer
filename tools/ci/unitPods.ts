@@ -8,6 +8,8 @@ import { KIND, MAT, MB, fillet, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, withTess, type MatKey } from '../../src/game/podKit';
 import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, cablePylon, couplers, flangeProfile, flanges, foilPlan, foilSpan, growPolygon, hullPieces, hullProfile, hullTurns, lineBox, lineCyl, lineFin, lineFoil, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
+import { DARK_ALBEDO, GAIN, TARGET, applyGain, colorGain, farTarget, matchMean, meanColor, surfaceArea } from '../../src/game/podFarColor';
+import { NO_KIT } from '../../src/game/podKitParts';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
@@ -418,8 +420,8 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     const c = mat.indexOf('let oppFlameCache');
     ok(c > b, 'the far hull function is found');
     const far = mat.slice(b, c);
-    ok(/new THREE\.MeshStandardNodeMaterial\(\{ metalness: 0\.48, roughness: 0\.34 \}\)/.test(far), 'far hull: the old numbers (metalness 0.48, roughness 0.34)');
-    ok(!/vertexColors/.test(far) && /const vc = vertexColor\(\)\.rgb;/.test(far), 'far hull: the vertex colour is read once, by the colour node (the flag would multiply it a second time)');
+    ok(/new THREE\.MeshStandardNodeMaterial\(\{ metalness: 0\.48, roughness: 0\.60 \}\)/.test(far), 'far hull: metalness 0.48 and, since 3B-6d, roughness 0.60 (was 0.34)');
+    ok(!/vertexColors/.test(far) && /const vc = vertexColor\(\)\.rgb\.mul\(FAR_ALBEDO\);/.test(far) && (far.match(/vertexColor\(/g) || []).length === 1, 'far hull: the vertex colour is read once, with the albedo gain of 3B-6d, by the colour node (the flag would multiply it a second time)');
     ok(/const dustK = clamp\(bellyDustNode\(podFleetWear\.uDust\)\.mul\(0\.7\), 0\.0, 0\.92\);/.test(far), 'far hull: the belly term of the near stage times the mean of its mask factor (0.6 * 0.5 + 0.4), flat over the hull');
     ok(/mat\.colorNode = mix\(vc, podFleetWear\.uDustCol\.mul\(dot\(vc, vec3\(0\.3, 0\.55, 0\.15\)\)\.mul\(0\.5\)\.add\(0\.62\)\), dustK\.mul\(0\.72\)\);/.test(far), 'far hull: the colour of the near stage');
     ok(/mat\.roughnessNode = materialRoughness\.add\(dustK\.mul\(0\.34\)\);/.test(far) && /mat\.metalnessNode = materialMetalness\.mul\(oneMinus\(dustK\.mul\(0\.55\)\)\);/.test(far), 'far hull: roughness and metal of the near stage, on the material\'s own numbers (0 changes nothing)');
@@ -578,7 +580,7 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     ok(!/^\s*import\s/m.test(dust), 'podDust.ts stays pure: no import');
     ok(BELLY.lo === -0.35 && BELLY.hi === 0.55 && BELLY.gain === 1.6, 'the numbers of the band');
     const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
-    ok(/import \{ BELLY \} from '\.\/podDust';/.test(mat), 'the hull material reads the constants of podDust');
+    ok(/import \{ BELLY, FAR_ALBEDO \} from '\.\/podDust';/.test(mat), 'the hull material reads the constants of podDust (the belly, and since 3B-6d the albedo gain of the far stage)');
     ok(/const upView = TSL\.cameraViewMatrix\.mul\(vec4\(0, 1, 0, 0\)\)\.xyz;/.test(mat), 'the world up in view space comes from the camera matrix');
     ok(/const belly = oneMinus\(smoothstep\(BELLY\.lo, BELLY\.hi, dot\(normalize\(normalViewGeometry\), upView\)\)\);/.test(mat), 'the face comes from the geometry normal (not normalView or normalWorld: those must not feed the normal or the roughness)');
     ok(/const dustHere = clamp\(u\.uDust\.add\(u\.uDust\.mul\(oneMinus\(u\.uDust\)\)\.mul\(BELLY\.gain\)\.mul\(belly\.mul\(2\)\.sub\(1\)\)\), 0\.0, 1\.0\);/.test(mat), "the dust of the face: the pod's dust plus the belly term, which is 0 at 0 and 1");
@@ -2233,5 +2235,72 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     eq(users, ['podMaterialList.ts', 'podTextures.ts'], 'only podTextures.ts (the switch) and podMaterialList.ts use the stub:');
     ok(/podTextureStub\(true\);\s*try \{[\s\S]*\} finally \{ podTextureStub\(false\); \}/.test(list), 'the list turns the stub on before try and always off in finally');
     ok(/GROUNDS_IN\.includes\(theme\)\) for \(const p of podMaterialList\(\)\) mats\.push\(p\)/.test(limits), 'shaderlimits.ts sends the list through the count, in a wet and a dry world');
+  });
+
+  // ---- 3B-6d: the far stage of the rivals takes the colour of the mid stage (podFarColor.ts)
+  test('pods: 3B-6d the far stage is as bright as the mid stage (podFarColor)', () => {
+    const strip = (x: string) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    // ---- 1. the numbers: area-weighted mean, with and without an index; the area
+    const pos = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 3, 0, 0, 0, 1, 0]; // two triangles of area 0.5 and 1.5
+    const col = [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];  // red and green
+    const m = meanColor(pos, col, null)!;
+    eq([m.r, m.g, m.b], [0.25, 0.75, 0], 'area weighted: 0.5 red, 1.5 green gives 0.25 / 0.75 / 0');
+    const mi = meanColor(pos, col, [0, 1, 2, 3, 4, 5])!;
+    eq([mi.r, mi.g, mi.b], [0.25, 0.75, 0], 'the same with an index');
+    eq(surfaceArea(pos, null), 2, 'the area of the two triangles');
+    eq(surfaceArea(pos, [0, 1, 2]), 0.5, 'the area with an index');
+    eq(meanColor([0, 0, 0, 1, 0, 0, 2, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1], null), null, 'a triangle without area has no mean');
+    // ---- 2. the gain: to / from per channel, within GAIN, 1 for a black channel; applied in place and capped at 1
+    const g = colorGain({ r: 0.2, g: 0.2, b: 0.2 }, { r: 0.1, g: 0.6, b: 0.2 });
+    eq([g.r, g.g, g.b], [GAIN.min, GAIN.max, 1], 'gain: clamped below, clamped above, exact for equal means');
+    eq(colorGain({ r: 0, g: 0.5, b: 0.5 }, { r: 0.4, g: 0.5, b: 0.5 }).r, 1, 'a channel that is black has nothing to scale');
+    const c = [0.6, 0.2, 0];
+    applyGain(c, { r: 2, g: 2, b: 2 });
+    eq(c.map((v) => Math.round(v * 1000) / 1000), [1, 0.4, 0], 'applied in place, capped at 1');
+    eq([GAIN.min, GAIN.max, DARK_ALBEDO, TARGET.min, TARGET.max], [0.5, 2, 0.05, 0.02, 0.95], 'the constants');
+    // ---- 3. the target: equal stages give the same hull colour; a far stage with more dark parts needs a brighter hull
+    const same = farTarget({ r: 0.4, g: 0.3, b: 0.2 }, 100, 10, 100, 10)!;
+    eq([same.r, same.g, same.b].map((v) => Math.round(v * 1e6) / 1e6), [0.4, 0.3, 0.2], 'same areas, same dark share: the colour of the mid hull');
+    const darker = farTarget({ r: 0.4, g: 0.3, b: 0.2 }, 100, 10, 50, 50)!;
+    ok(darker.r > 0.4 && darker.g > 0.3 && darker.b > 0.2, 'half of the far surface dark: its hull has to be brighter than the mid hull');
+    const clamp = farTarget({ r: 0.9, g: 0.9, b: 0.9 }, 100, 0, 10, 90)!;
+    eq(clamp.r, TARGET.max, 'the target never goes past TARGET.max');
+    eq(farTarget({ r: 0.4, g: 0.3, b: 0.2 }, 100, 10, 0, 10), null, 'a far hull without area has no target');
+    // ---- 4. matchMean: a channel that is 0 on 90 % of the hull and 1 on 10 % (a gain cannot lift it: it caps at 1) reaches its target by the shift
+    const P: number[] = [], C: number[] = [];
+    for (let t = 0; t < 10; t++) { P.push(0, 0, 0, 1, 0, 0, 0, 1, 0); const w = t === 0 ? 1 : 0; C.push(w, 0.2, 0.3, w, 0.2, 0.3, w, 0.2, 0.3); } // ten faces of equal area, one of them red
+    matchMean(P, C, null, { r: 0.31, g: 0.47, b: 0.39 });
+    const got = meanColor(P, C, null)!;
+    ok(Math.abs(got.r - 0.31) < 0.005 && Math.abs(got.g - 0.47) < 0.005 && Math.abs(got.b - 0.39) < 0.005, `matchMean reaches the target (${got.r.toFixed(3)} ${got.g.toFixed(3)} ${got.b.toFixed(3)})`);
+    ok(C.every((v) => v >= 0 && v <= 1), 'every value stays within 0..1');
+    // ---- 5. the real rivals: with the mid stage built, the far stage as a whole has the mean colour of the mid stage as a whole; without it nothing changes
+    const meanOf = (gg: THREE.BufferGeometry) => meanColor(gg.attributes.position.array as Float32Array, gg.attributes.color.array as Float32Array, gg.index ? (gg.index.array as Uint32Array) : null)!;
+    const areaOf = (gg: THREE.BufferGeometry) => surfaceArea(gg.attributes.position.array as Float32Array, gg.index ? (gg.index.array as Uint32Array) : null);
+    let moved = 0;
+    for (const i of [0, 12, 19, 22, 24, 25]) {
+      const def = PODS[i], pilot = PILOTS.find((p) => p.id === def.pilotId) ?? PILOTS[0];
+      const raw = assembleRival(def, MID_SEG, pilot.head, def.colors, 1, NO_KIT, false);
+      const full = assembleRival(def, MID_SEG, pilot.head, def.colors, 1, NO_KIT, true);
+      const a0 = meanOf(raw.far.hull), a1 = meanOf(full.far.hull), b = meanOf(full.mid!.hull);
+      const Ah = areaOf(full.far.hull), Ad = areaOf(full.far.dark), Bh = areaOf(full.mid!.hull), Bd = areaOf(full.mid!.dark);
+      for (const ch of ['r', 'g', 'b'] as const) {
+        const whole = (Bh * b[ch] + Bd * DARK_ALBEDO) / (Bh + Bd), farWhole = (Ah * a1[ch] + Ad * DARK_ALBEDO) / (Ah + Ad);
+        const want = (whole * (Ah + Ad) - Ad * DARK_ALBEDO) / Ah;
+        if (want > TARGET.min && want < TARGET.max) ok(Math.abs(farWhole - whole) < 0.01, `${def.id} ${ch}: the far stage as a whole ${farWhole.toFixed(3)} is the mid stage as a whole ${whole.toFixed(3)}`);
+      }
+      if (Math.abs(a1.r - a0.r) + Math.abs(a1.g - a0.g) + Math.abs(a1.b - a0.b) > 0.05) moved++;
+      const rawAgain = meanOf(assembleRival(def, MID_SEG, pilot.head, def.colors, 1, NO_KIT, false).far.hull);
+      eq([rawAgain.r, rawAgain.g, rawAgain.b], [a0.r, a0.g, a0.b], `${def.id}: without the mid stage the far hull is the plain bake`);
+      ok(full.far.hull.attributes.color.array.every((v: number) => v >= 0 && v <= 1), `${def.id}: the far colours stay within 0..1`);
+      for (const x of [raw, full]) x.owned.forEach((gg) => gg.dispose());
+    }
+    ok(moved >= 4, `the match moves the far hull on most of the six racers (${moved} of 6)`);
+    // ---- 6. the source: one call, only when the mid stage is there, far onto mid; the module stays pure; the gain and the roughness of the shared material
+    const asm = strip(readFileSync('src/game/podAssembly.ts', 'utf8'));
+    eq((asm.match(/matchFarToMid\(/g) || []).length, 2, 'matchFarToMid: one definition and one call');
+    ok(/if \(assembly\.mid\) matchFarToMid\(assembly\.far\.hull, assembly\.mid\.hull, assembly\.far\.dark, assembly\.mid\.dark\);/.test(asm), 'the call: only with a mid stage, far onto mid (never the other way round)');
+    ok(/import \{ farTarget, matchMean, meanColor, surfaceArea \} from '\.\/podFarColor';/.test(asm), 'podAssembly reads the numbers of podFarColor');
+    ok(!/^\s*import\s/m.test(strip(readFileSync('src/game/podFarColor.ts', 'utf8'))), 'podFarColor.ts stays pure: no import');
+    ok(/export const FAR_ALBEDO = 0\.30;/.test(strip(readFileSync('src/game/podDust.ts', 'utf8'))), 'the albedo gain of the far and mid stage: 0.30 (measured in 3B-6d)');
   });
 }
