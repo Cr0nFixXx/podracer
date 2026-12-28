@@ -264,7 +264,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 21:35 | 3X | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:44 | 3X | THIS | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 21:41 | 3X | Arbeitsstand | Audit aller 26 vollständig (Rückgabewert je Racer), Aurora und Gabbro im Bild | PASS | 26 von 26 |
+| 28.12. 21:38 | 3X | `69cf83b` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | FAIL | nur das Pod-Audit: Aurora bis 513.374, Gabbro bis 506.482 von 500.000 Dreiecken mit Tuning-Teilen, Gabbro als Gegner 253.076 von 250.000 auf „Extrem“. 569 Modultests und die übrigen vier Prüfungen grün |
 | 28.12. 21:30 | 3X | Arbeitsstand | alle 26 von hinten und nah auf WebGPU, sechs auf WebGL2 und als Gegner, Audit aller 26, sieben Testgruppen (33 Tests) | PASS | erste Fassung FAIL: Sextant und Ironclad mit Zusatzteilen bis 505.604 von 500.000 Dreiecken, sparsamere Fassung |
 | 28.12. 21:15 | 3C | `44a55a6` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 568 Modultests, 376 s |
 | 28.12. 21:08 | 3C | Arbeitsstand | `nicken.sh`: Nase ruhig, sinkend, steigend an Cinder, Aurora, Kestrel, Khepra (WebGPU), Kestrel auf WebGL2 und als Gegner. Neuer Klappentest, `servos:` (5) | PASS | Klappe, Scharnier und Zylinder bleiben zusammen, keine Meldung |
@@ -443,7 +445,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3X: eigenes Heck je Racer, 24 Werksbilder
+- `THIS` 3X: Aurora und Gabbro wieder im Dreiecksbudget
+- `69cf83b` 3X: eigenes Heck je Racer, 24 Werksbilder. Pflichtprüfung nicht bestanden (Dreiecksbudget)
 - `44a55a6` 3C: obere und untere Klappen öffnen beim Nicken versetzt
 - `f3fbdbb` Quittung für 3W
 - `a01ab91` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
