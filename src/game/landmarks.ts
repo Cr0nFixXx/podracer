@@ -324,7 +324,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   };
   const id = theme.id; const lk = Math.min(2, Math.max(1, td.N / 3300)); // more landmarks on the longer tracks
   const rep = (n: number, f: () => void) => { for (let i = 0; i < Math.round(n * lk); i++) f(); };
-  if (id === 'desert' || id === 'mesa') { if (['boonta', 'mosespa'].includes(td.def.id)) B.city(); rep(2, () => B.arch(M.rock)); rep(id === 'mesa' ? 7 : 5, () => B.butte(M.rock)); if (id === 'desert') { B.wreck(); B.homestead(); } B.krayt(); }
+  if (id === 'desert' || id === 'mesa') { /* the remake has a story of its own for each course: courses/tatooine.ts */ }
   else if (id === 'ice') { rep(2, () => B.arch(M.ice)); rep(2, B.station); rep(3, () => B.butte(M.rock)); B.wreck(); }
   else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); rep(3, () => B.butte(M.rock)); B.obelisks(); }
   else if (id === 'lava') { rep(3, B.volcano); rep(3, () => B.butte(M.rock)); }

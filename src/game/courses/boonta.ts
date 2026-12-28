@@ -3,6 +3,7 @@
 // what is left. At the arch the wind has bored through a wall of rock and sand runs out of the holes. At the rolling rock nets hold a slope
 // that has already crushed a cargo glider. The turbine once watered fields: its channel stands dry and broken on both sides of the road.
 // Everything here is looks only. It keeps off the road, the shapes the physics knows stay as they are.
+import { kitReady } from '../kits';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { dice } from '../buildings';
@@ -169,7 +170,7 @@ export class BoontaKessel {
 
     // 1. the passages
     for (const [ra, rb] of runsOf(S)) {
-      const at = v3(S[ra].x, S[ra].y + S[ra].ramp, S[ra].z), holder = new THREE.Group(), holes = skylightsOf(td, td.main, ra, rb); holder.position.copy(at); G.add(holder); put(shoring(S, ra, rb, at, holes, 4100 + ra, q), holder, 'Verbau');
+      const at = v3(S[ra].x, S[ra].y + S[ra].ramp, S[ra].z), holder = new THREE.Group(), holes = skylightsOf(td, td.main, ra, rb); holder.position.copy(at); G.add(holder); if (!kitReady()) put(shoring(S, ra, rb, at, holes, 4100 + ra, q), holder, 'Verbau'); // (the remake lines every second passage with the hull of the freighter, the others are bare rock)
       holes.forEach((l, n) => {
         const list: Lump[] = [], s = S[l.i], add = (i: number, lat: number, up: number, r: number) => { const f = Math.floor(i), a = S[f], b = S[f + 1] ?? a, t = i - f, y = a.y + (b.y - a.y) * t + a.ramp; list.push({ x: a.x + (b.x - a.x) * t + a.rx * lat, y: y - lat * a.bank + up, z: a.z + (b.z - a.z) * t + a.rz * lat, r }); };
         for (let c = 0; c < 104; c++) { // the torn rim: broken stone between vault and hood, thick where the cover is thick

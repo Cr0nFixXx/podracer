@@ -10,6 +10,9 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { butte, landRim } from './landRim';
+import { loadKit } from './kits';
+import { builtUp, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -154,6 +157,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tStart = performance.now();
   const group = new THREE.Group();
   const rng = mulberry32(1234 + td.N);
+  const dry0 = theme.id === 'desert' || theme.id === 'mesa';
   const geoQ = gfx.geometry;
   const aniso = gfx.anisotropy ?? 8;
   const disposables: { dispose: () => void }[] = [];
@@ -348,7 +352,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -356,7 +360,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
-  const cliffProf: [number, number][] = [
+  // Tatooine (remake, 2026-12-28): beds of hard rock that broke off, wall and ledge in turn, instead of one lump leaning back
+  const dry = theme.id === 'desert' || theme.id === 'mesa';
+  const cliffProf: [number, number][] = dry ? [
+    [0, 0], [0.3, 0.03], [0, 0.1], [-0.1, 0.22], [0.35, 0.25], [2.1, 0.275], [1.8, 0.39], [1.95, 0.5], [2.6, 0.53], [5.6, 0.56], [5.3, 0.68], [5.5, 0.78], [6.2, 0.81], [10.4, 0.85], [10.1, 0.94], [10.8, 0.975], [15, 1.0],
+  ] : [
     [0, 0], [0.22, 0.08], [1.35, 0.22], [0.85, 0.36], [1.9, 0.5],
     [3.1, 0.57], [2.55, 0.68], [4.8, 0.77], [7.4, 0.84], [10.4, 0.92], [15, 1.0],
   ];
@@ -583,7 +591,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const sp: number[] = [], su: number[] = [], si: number[] = [];
       const wp: number[] = [], wu: number[] = [], wi: number[] = [];
       const cp: number[] = [], cu: number[] = [], cf: number[] = [], ci: number[] = []; let cv = 0, prevFlat = false; // (the blended outer half of the wall caps)
-      const K = geoQ >= 3 ? 23 : geoQ === 2 ? 16 : 8, KK = K + 2, capW = terrainCell(geoQ) * 1.5 + 3; // (KK: wall profile + the two points of its cap)
+      const K = dry ? (geoQ >= 3 ? 49 : geoQ === 2 ? 33 : 17) : geoQ >= 3 ? 23 : geoQ === 2 ? 16 : 8, KK = K + 2, capW = terrainCell(geoQ) * 1.5 + 3; // (KK: wall profile + the two points of its cap)
       const SK = 3; // curb fascia -> upper talus shelf -> deep battered embankment slope
       let sv = 0, wv = 0; let prevS = false, prevW = false; let sAcc = 0;
       for (let k = 0; k < idxs.length; k++) {
@@ -631,8 +639,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const hh = cliffProf[pi][1] + (cliffProf[pi + 1][1] - cliffProf[pi][1]) * pt;
           // (a low wall – the kerb beside a fork mouth, a tapering end – keeps its crags and ribs in proportion: at full size they made
           //  a 3 m wall a row of teeth)
-          const crag = (fbm(sAcc * 0.052, f * 4.5 + side * 7, 4) - 0.5) * 5.2 * Math.min(1, f * 3.2) * lowK;
-          const ribPush = -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
+          const crag = (fbm(sAcc * 0.052, f * 4.5 + side * 7, 4) - 0.5) * 5.2 * Math.min(1, f * 3.2) * lowK + (dry ? butte(sAcc, ey + hh * H, f, side, H) : 0);
+          const ribPush = dry ? 0 : -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
           const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
           const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3); // (gone at the height a pod flies at)
           if (lid) most = Math.min(most, lid(ex + s.rx * side * lat, ez + s.rz * side * lat));
@@ -688,7 +696,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         batcher.addStrip(g, mat, 5400, shadow);
       };
       mk(sp, su, si, wallMat, false);
-      mk(wp, wu, wi, wallMat, true);
+      mk(wp, wu, wi, dry ? stoneMat : wallMat, true); // (laid on in metres: on a wall of ledges the picture of the wall was drawn out into slanting stripes)
     }
 
     // ---- sculpted chasm cliff faces + structural steel deck abutments at every jump gap ----
@@ -804,7 +812,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  const perches = addBorderRocks(td, gfx, field.edgeDist, kit);
+  const perches = dry ? addLandRim(td, gfx, field.edgeDist, kit, terrainMaterial(groundLook), group, disposables) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -826,6 +834,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
   const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
+  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: () => undefined, skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
@@ -988,7 +997,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); foundry?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); for (const a of starts) a.react(t, pods); detention?.(t);
+    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); foundry?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); if (cam) umland?.update(cam); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
@@ -1666,7 +1675,7 @@ function buildTunnel(
       const every = sea ? 6 : 12;
       if ((i - ra) % every === 0) {
         if ((i - ra) % 12 === 0 && !timber) (mineRun ? mineLamps : lamps).push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + s.roof - (cave ? 0.9 : 0.45), s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
-        if (!cave && !timber) ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
+        if (!cave && !timber && theme.id !== 'desert' && theme.id !== 'mesa') ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
         else if (mineRun && i > ra + 3 && i < rb - 3) ribs.push(arch(s, Wd - 0.9, 0.5, H - 0.9)); // steel arches hold the roof of a mine
       }
       if (cave && !mineRun && i > ra + 2 && i < rb - 2 && i % 2 === 0) { // ceiling stalactites (tips always >= 22 m above the road)
@@ -1781,7 +1790,7 @@ function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, gfx: G
   const mkGate = (idx: number, finish: boolean) => {
     const s = S[idx], yaw = Math.atan2(s.tx, s.tz);
     (td.overheads ??= []).push({ idx, y0: s.y + 15.8, y1: s.y + 21.3, half: 1.7 }); // the beam with its lights is solid
-    const area = new StartArea({ theme: theme.id, skins, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
+    const area = new StartArea({ theme: theme.id, front: onTatooine(td) ? { boonta: -2.5, mosespa: -4.3, dunepass: -2.3 }[td.def.id] : undefined, skins, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
     group.add(area.group); disp.push(area); areas.push(area);
     for (let i = 0; i < 4200; i++) rng(); // (the crowd of the old stands drew this often: everything placed after it keeps its place)
     const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = yaw; group.add(g);
@@ -1824,6 +1833,16 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
  *  and its seat: the base below the lowest drawn ground under it, the top as high above the road edge as the border the physics
  *  knows. A rock that would reach into another stretch of road (forks, hairpins) is made smaller or left out. One InstancedMesh per
  *  shape and 340 m sector with a far twin; the cells are switched with the decor cells (view distance, LOD, shadows near the camera). */
+function addLandRim(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z: number) => number, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[]): Perch[] {
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: builtUp(td) }), forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  mat.name = 'terrain'; disp.push(mat);
+  for (const g of parts) { const m = new THREE.Mesh(g, mat); m.name = 'landRim'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
+  for (const s of stones) {
+    const v = kit.variety.pick(s.x, s.z, rnd), head = (v.look & 1) === 1, f = forms[v.look >> 1], sy = s.r * (0.7 + rnd() * 0.5), top = head ? -f.low : f.top;
+    kit.spots.stone.push({ form: v.look >> 1, size: s.r, seat: [s.y, 0, 0, 0.25 + s.r * 0.3], matrix: new THREE.Matrix4().compose(p.set(s.x, s.y + sy * (0.62 - top * 0.35) - sy * 0.45, s.z), standing(q, v.yaw, head, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7), sc.set(s.r, sy, s.r)) });
+  }
+  return perches;
+}
 function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z: number) => number, kit: RockKit) {
   const forms = rockForms(kit.theme, 'stone', kit.quality), groundY = kit.ground;
   // (on its head a stone reaches as far, mirrored about its own x axis)
@@ -2015,8 +2034,8 @@ function scatterDecor(
       // Rock of the world's own making (rockField.ts, plan step 2B): eight stones, eight towers, four tables, each once per view.
       case 'rocks': rocksOf('stone', 480, 8, 320, 1.5, 7.2, { foot: 1.3, sink: 0.12, tilt: 0.34 }); break;
       case 'lavaRocks': rocksOf('stone', 480, 8, 420, 2, 12.5, { foot: 1.3, sink: 0.14, tilt: 0.34 }); break;
-      case 'spires': rocksOf('tower', 160, 40, 920, 8, 22, { sink: 0.02, scaleY: [0.8, 1.35], rubble: 11 }); break;
-      case 'mesas': rocksOf('table', 42, 300, 2200, 52, 165, { sink: 0.02, scaleY: [0.75, 1.4], rubble: 14 }); break;
+      case 'spires': if (theme.id === 'desert' || theme.id === 'mesa') { rocksOf('tower', 26, 150, 1100, 13, 30, { sink: 0.02, scaleY: [0.9, 1.5], rubble: 16 }); break; } rocksOf('tower', 160, 40, 920, 8, 22, { sink: 0.02, scaleY: [0.8, 1.35], rubble: 11 }); break;
+      case 'mesas': rocksOf('table', 64, 170, 2200, 58, 175, { sink: 0.02, scaleY: [0.75, 1.4], rubble: 14 }); break;
       // Nothing grows on Tatooine (client, 26 Dec 2026). The dice that set 280 cacti here are still thrown: whatever is placed after them keeps its spot.
       case 'bare': for (let v = 0; v < 2; v++) place(NONE, PLAIN, 140, 10, 300, 0.8, 1.65, { foot: 1.5, keepDry: true, nothing: true }); break;
       case 'iceSpikes': {

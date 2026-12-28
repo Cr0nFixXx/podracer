@@ -186,7 +186,7 @@ export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, di
     });
   }
 
-  if (spots.boards.length && typeof document !== 'undefined') {
+  if (spots.boards.length && theme.id !== 'desert' && theme.id !== 'mesa' && typeof document !== 'undefined') { // (by day they are black panes; Tatooine has marks of its own)
     const boards = spots.boards, g = flyerGeometry('holo'), body = mk('flyer:holo', g.body, bodyMat, boards.length, false);
     const tex = holoAtlas(), picMat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.4, 1.4, 1.4), transparent: true, depthWrite: false });
     disp.push(tex, picMat);

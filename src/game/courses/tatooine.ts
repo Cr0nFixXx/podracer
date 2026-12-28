@@ -1,0 +1,119 @@
+// ===== What stands in the desert of Tatooine (remake, 2026-12-28) =====
+// Three courses, three stories, no part on two of them that is seen from the road at the same size: the wreck of an ore freighter on the
+// Boonta-Kessel, the town round the Mos-Espa-Arena, the storm watch along the Dünenpass. All designs are our own (tools/blender/tatooine.py).
+// Where everything stands follows from the track alone (`landOf`), so that rocks, animals and stories can keep clear of it. Look only: nothing
+// here stands on a road, the ribs of the freighter have their feet beside it.
+import * as THREE from 'three/webgpu';
+import { kitGeometry, kitPart } from '../kits';
+import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
+import { beside, h2, PI, type Input, type Place } from './shared';
+
+interface Spot { part: string; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number }
+const seen = new WeakMap<TrackData, Spot[]>();
+const COURSES = ['boonta', 'mosespa', 'dunepass'];
+export const onTatooine = (td: TrackData) => COURSES.includes(td.def.id);
+
+export function landOf(td: TrackData): Spot[] {
+  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!onTatooine(td)) return out;
+  const all = out, S = td.main.samples, N = S.length, W = (i: number) => S[td.main.closed ? ((Math.round(i) % N) + N) % N : Math.max(0, Math.min(N - 1, Math.round(i)))], roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 4 === 0));
+  /** metres to the nearest road edge */
+  const gap = (x: number, z: number) => { let d = 1e9; for (const s of roads) d = Math.min(d, Math.hypot(s.x - x, s.z - z) - s.hw); return d; };
+  const calm = (s: Sample) => !s.gap && !s.roof && !s.bridge && !s.underpass && s.ramp === 0 && !s.openL && !s.openR && !s.lake && !s.canyon, free = (x: number, z: number, r: number) => all.every(o => Math.hypot(o.x - x, o.z - z) > (o.r + r) * 0.92);
+  /** puts a part `off` metres beside the road edge at `f` of the course, further out if there is no room; it looks at the road unless told otherwise */
+  const put = (part: string, f: number, side: number, off: number, k: number, r: number, o: Partial<Spot> & { turn?: number; along?: boolean } = {}) => {
+    const i = Math.round(f * N), s = W(i); for (let more = 0; more < 150; more += 12) {
+      const p = beside(s, side * (s.hw + off + more)); if (gap(p.x, p.z) < r + 5 || !free(p.x, p.z, r)) continue;
+      const yaw = o.along ? Math.atan2(s.tx, s.tz) : Math.atan2(-side * s.rx, -side * s.rz); all.push({ part, ...p, yaw: yaw + (o.turn ?? 0), k, r, sink: o.sink, lean: o.lean, roll: o.roll }); return true;
+    } return false;
+  };
+  /** something long beside the road, clear over its whole length */
+  const lay = (part: string, i0: number, side: number, off: number, k: number, half: number, wide: number, turn: number, o: Partial<Spot> = {}) => {
+    for (let more = 0; more < 220; more += 14) { const s = W(i0), p = beside(s, side * (s.hw + off + more)), yaw = Math.atan2(s.tx, s.tz) + turn, ok = [-1, -0.5, 0, 0.5, 1].every(u => gap(p.x + Math.sin(yaw) * half * u, p.z + Math.cos(yaw) * half * u) > wide + 4); if (ok && free(p.x, p.z, half * 0.8)) { all.push({ part, ...p, yaw, k, r: half * 0.8, half, ...o }); return true; } } return false;
+  };
+  /** the straightest open stretch of `len` samples between two places */
+  const straight = (a: number, b: number, len: number) => { let best = -1, least = 1e9; for (let i = Math.round(a * N); i < b * N - len; i += 6) { let bend = 0; for (let j = 0; j <= len; j += 4) { const s = W(i + j); bend = Math.max(bend, calm(s) ? Math.abs(s.curv) * 400 + Math.max(0, s.hw - 40) * 0.1 : 1e6); } if (bend < least) { least = bend; best = i; } } return least < 1e5 ? best : -1; };
+  /** a group of parts around a place, the big ones first */
+  const cluster = (f: number, wide: number, side: number, near: number, deep: number, list: [string, number, number, number][], seed: number) => { let n = 0; for (const [part, count, k, r] of list) for (let c = 0; c < count; c++, n++) put(part, f + (h2(n, seed) - 0.5) * wide, side || (n % 2 ? 1 : -1), near + r + deep * h2(n, seed + 3) ** 1.4, k * (0.88 + 0.26 * h2(n, seed + 5)), r * k, { turn: (h2(n, seed + 7) - 0.5) * 1.1 }); };
+
+  if (td.def.id === 'boonta') {
+    // the freighter came down along the road: stern, ribs of the middle ship over the road, bow
+    const LEN = 168, i0 = Math.max(straight(0.7, 0.81, LEN), 0) || straight(0.44, 0.56, LEN);
+    if (i0 > 0) {
+      for (let k = 0; k < 7; k++) { const s = W(i0 + 14 + k * 23); if (!calm(s)) continue; all.push({ part: k === 2 || k === 5 ? 'rippe2' : 'rippe', x: s.x, z: s.z, y: s.y - s.hw * Math.abs(s.bank) * 0.5 - 0.6 * k, yaw: Math.atan2(s.tx, s.tz) + (h2(k, 4) - 0.5) * 0.1 + (k % 2 ? PI : 0), k: (s.hw + 9.5) / 36, r: 0, roll: (h2(k, 9) - 0.5) * 0.07 }); }
+      lay('bug', i0 + LEN + 78, 1, 74, 1.75, 118, 46, 0.32, { sink: 7, lean: -0.05, roll: 0.1 }); for (const [di, sd, t] of [[-66, -1, -0.38], [-66, 1, 0.3], [-110, -1, -0.2], [-110, 1, 0.2], [-30, -1, -0.3], [40, -1, -0.5], [120, -1, 0.4]] as const) if (lay('heck', i0 + di, sd, 60, 1.55, 58, 44, t, { sink: 8, lean: 0.07, roll: -0.12 })) break;
+      cluster((i0 + 90) / N, 0.05, 0, 5, 50, [['schrott', 8, 1, 14], ['glocke', 3, 1, 11]], 11);
+    }
+    cluster(0.075, 0.045, 0, 5, 46, [['glocke', 3, 1.1, 11], ['schrott', 9, 1.1, 14], ['kuppel_a', 2, 1, 16]], 21); cluster(0.33, 0.05, 0, 5, 70, [['taufaenger', 20, 1.6, 5], ['kuppel_a', 3, 1.05, 16]], 31);
+    cluster(0.475, 0.03, -1, 8, 50, [['kuppel_b', 1, 1.1, 27], ['kuppel_a', 3, 1, 16], ['taufaenger', 5, 1.4, 5]], 41); cluster(0.955, 0.045, 0, 8, 70, [['block_b', 1, 0.8, 34], ['turm', 2, 1.15, 16], ['klipper', 3, 1.25, 20], ['kuppel_b', 2, 1.1, 27], ['kuppel_a', 9, 1.05, 16], ['taufaenger', 9, 1.4, 5]], 51); cluster(0.6, 0.03, 0, 6, 60, [['taufaenger', 8, 1.5, 5], ['schrott', 3, 1, 14], ['kuppel_a', 2, 1, 16]], 57);
+  } else if (td.def.id === 'mosespa') {
+    // the town comes right up to the road: arcades along the edge (`arcades`), blocks behind them, landing towers over the roofs
+    for (const [f, w, n, seed] of [[0.945, 0.075, 15, 61], [0.045, 0.055, 10, 71]] as const) cluster(f, w, 0, 11, 34, [['block_a', n >> 1, 0.95, 33], ['block_b', (n + 1) >> 1, 0.95, 33], ['turm', 3, 1.45, 14], ['kuppel_b', 2, 1.35, 26], ['kuppel_a', 8, 1.15, 16], ['taufaenger', 6, 1.6, 5]], seed);
+    for (const [f, sd] of [[0.88, 1], [0.8855, 1], [0.88, -1], [0.8855, -1]] as const) put('tribuene', f, sd, 19, 1.02, 15, { turn: PI });
+    cluster(0.84, 0.05, 0, 9, 60, [['klipper', 6, 1.35, 21], ['turm', 2, 1.3, 15], ['kuppel_a', 4, 1, 16], ['taufaenger', 6, 1.5, 5]], 81); cluster(0.255, 0.035, 0, 8, 50, [['block_b', 1, 0.8, 33], ['kuppel_b', 1, 1.1, 27], ['kuppel_a', 6, 1.05, 16], ['taufaenger', 8, 1.5, 5]], 91);
+    cluster(0.415, 0.035, 0, 8, 50, [['block_a', 1, 0.8, 33], ['kuppel_a', 6, 1.1, 16], ['klipper', 2, 1.3, 21], ['taufaenger', 9, 1.5, 5]], 101); cluster(0.755, 0.035, 0, 8, 56, [['block_b', 2, 0.85, 33], ['turm', 1, 1.2, 15], ['kuppel_a', 6, 1.05, 16], ['taufaenger', 6, 1.5, 5]], 111);
+  } else {
+    for (let n = 0; n < 17; n++) { const f = 0.035 + n * 0.0575 + (h2(n, 3) - 0.5) * 0.02, sd = n % 2 ? 1 : -1; put('pylon', f, sd, 27 + 30 * h2(n, 5), 0.95 + 0.4 * h2(n, 7), 19, { along: true, turn: (sd > 0 ? 0 : PI) + (h2(n, 9) - 0.5) * 0.5, ...(n % 5 === 3 ? { lean: 0.16, roll: 0.12, sink: 9 } : {}) }); }
+    lay('pflug', Math.round(0.255 * N), -1, 44, 1.5, 50, 24, 0.4, { sink: 3.5, roll: 0.06 }); lay('pflug', Math.round(0.67 * N), 1, 48, 1.5, 50, 24, -0.5, { sink: 5, lean: -0.07 }); cluster(0.67, 0.035, -1, 8, 50, [['kuppel_a', 5, 1.05, 16], ['taufaenger', 7, 1.5, 5], ['turm', 1, 1.05, 20]], 121); cluster(0.26, 0.03, 0, 6, 50, [['schrott', 5, 1, 14]], 131); cluster(0.45, 0.03, 0, 8, 60, [['kuppel_a', 3, 1, 16], ['taufaenger', 6, 1.5, 5]], 137); cluster(0.93, 0.03, 0, 9, 50, [['klipper', 2, 1.3, 21], ['kuppel_a', 4, 1, 16]], 141);
+  }
+  return out;
+}
+/** The arcades of Mos Espa: one bay of 24 m each, from sample `i` to `i + 12`, on one side of the road. */
+const rows = new WeakMap<TrackData, { i: number; side: number }[]>();
+export function arcades(td: TrackData): { i: number; side: number }[] {
+  let out = rows.get(td); if (out) return out; out = []; rows.set(td, out); if (td.def.id !== 'mosespa') return out;
+  const S = td.main.samples, N = S.length, roads = td.paths.flatMap(p => p.samples.map((s, j) => ({ s, j, main: p === td.main })).filter((_, j) => j % 3 === 0)), fits = (i: number, side: number) => { for (let j = i; j <= i + 12; j++) { const s = S[(j + N) % N]; if (s.gap || s.roof || s.bridge || s.underpass || s.ramp || s.lake || s.canyon || s.openL || s.openR || Math.abs(s.curv) > 0.0045) return false; } const m = S[(i + 6) % N], p = beside(m, side * (m.hw + 8)); return roads.every(q => (q.main && Math.min(Math.abs(q.j - i - 6), N - Math.abs(q.j - i - 6)) < 60) || Math.hypot(q.s.x - p.x, q.s.z - p.z) > q.s.hw + 15); };
+  for (const [a, b] of [[0.902, 0.99], [0.0125, 0.074], [0.752, 0.768]]) for (const side of [-1, 1]) for (let i = Math.round(a * N); i + 12 <= b * N; i += 12) if (fits(i, side) && h2(i, side + 5) > 0.07) out.push({ i, side });
+  return out;
+}
+/** where the arcades stand there is no edge of rock */
+export function builtUp(td: TrackData): (s: Sample, side: number) => boolean { const on = [new Set<Sample>(), new Set<Sample>()], S = td.main.samples; for (const { i, side } of arcades(td)) for (let j = i; j <= i + 12; j++) on[side > 0 ? 1 : 0].add(S[j % S.length]); return (s, side) => on[side > 0 ? 1 : 0].has(s); }
+export const landPlaces = (td: TrackData): Place[] => landOf(td).filter(s => s.r > 0).map(s => ({ x: s.x, z: s.z, r: s.r }));
+
+/** A vault lined with a drawn relief: `x` 0 … 60 of the part runs over the arch, `y` into the room, `z` along the road. */
+function lining(o: Input, S: Sample[], ra: number, rb: number, part: string, holes: { i: number; lat: number; along: number; across: number }[], at: THREE.Vector3): THREE.BufferGeometry[] {
+  const K = kitPart(part); if (!K || !o.arc) return []; const n = K.pos.length / 3, ARC = o.arc, last = ARC.length - 1, out: THREE.BufferGeometry[] = [], arc = (a: number) => { const q = Math.max(0, Math.min(last - 1e-6, a * last)), i = Math.floor(q), f = q - i; return [ARC[i][0] + (ARC[i + 1][0] - ARC[i][0]) * f, ARC[i][1] + (ARC[i + 1][1] - ARC[i][1]) * f]; };
+  for (let from = ra + 1; from < rb - 3; from += 12) {
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), lat = new Float32Array(n), high = new Float32Array(n), along = new Float32Array(n);
+    for (let v = 0; v < n; v++) {
+      const a = Math.max(0, Math.min(1, K.pos[v * 3] / 60)), i = Math.min(rb - 0.01, from + K.pos[v * 3 + 2] / 2), j = Math.floor(i), f = i - j, A = S[j], B = S[Math.min(S.length - 1, j + 1)], m = (p: number, q: number) => p + (q - p) * f, Wd = m(A.hw, B.hw) + TUNNEL_SHOULDER, H = m(A.roof || B.roof, B.roof || A.roof);
+      const [u0, v0] = arc(Math.max(0, a - 0.006)), [u1, v1] = arc(Math.min(1, a + 0.006)), [u, w] = arc(a); let tx = (u1 - u0) * Wd, ty = (v1 - v0) * H; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; let nx = -ty, ny = tx; if (nx * -u * Wd + ny * (H * 0.45 - w * H) < 0) { nx = -nx; ny = -ny; }
+      const d = K.pos[v * 3 + 1] + 0.42, x = u * Wd + nx * d, y = w * H + ny * d, rx = m(A.rx, B.rx), rz = m(A.rz, B.rz), bank = m(A.bank, B.bank), px = m(A.x, B.x) + rx * x, py = m(A.y + A.ramp, B.y + B.ramp) - x * bank + y, pz = m(A.z, B.z) + rz * x;
+      pos[v * 3] = px - at.x; pos[v * 3 + 1] = py - at.y; pos[v * 3 + 2] = pz - at.z; lat[v] = x; high[v] = w; along[v] = from + K.pos[v * 3 + 2] / 2;
+      const a1 = K.nor[v * 3], a2 = K.nor[v * 3 + 1], a3 = K.nor[v * 3 + 2], sx = tx * a1 + nx * a2, sy = ty * a1 + ny * a2; nor[v * 3] = rx * sx + A.tx * a3; nor[v * 3 + 1] = sy; nor[v * 3 + 2] = rz * sx + A.tz * a3;
+    }
+    const idx: number[] = []; for (let t = 0; t < K.idx.length; t += 3) {
+      const [a, b, c] = [K.idx[t], K.idx[t + 1], K.idx[t + 2]]; if (Math.max(along[a], along[b], along[c]) > rb - 0.6) continue; const i = (along[a] + along[b] + along[c]) / 3, q = (lat[a] + lat[b] + lat[c]) / 3;
+      if (high[a] > 0.5 && holes.some(h => ((i - h.i) / (h.along * 1.12)) ** 2 + ((q - h.lat) / (h.across * 1.12)) ** 2 < 1)) continue; idx.push(a, c, b);
+    }
+    out.push(kitGeometry({ pos, nor, uv: K.uv, tint: K.tint, mask: K.mask, idx: new Uint32Array(idx) }));
+  }
+  return out;
+}
+
+export class Umland {
+  readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = [];
+  constructor(o: Input, skylights: (ra: number, rb: number) => { i: number; lat: number; along: number; across: number }[]) {
+    const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; if (!onTatooine(td)) return;
+    const show = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, solid); m.name = name; m.castShadow = m.receiveShadow = true; G.add(m); return m; };
+    for (const s of landOf(td)) {
+      const K = kitPart(s.part); if (!K) continue; const m = show(K.geometry, s.part), r = Math.max(4, s.r * 0.55), g = s.y ?? (s.half ? [-0.8, -0.4, 0, 0.4, 0.8].reduce((t, u) => t + heightAt(s.x + Math.sin(s.yaw) * s.half! * u, s.z + Math.cos(s.yaw) * s.half! * u) / 5, 0) : Math.min(heightAt(s.x, s.z), heightAt(s.x + r, s.z), heightAt(s.x - r, s.z), heightAt(s.x, s.z + r), heightAt(s.x, s.z - r)) + 0.3);
+      m.position.set(s.x, g - (s.sink ?? 0), s.z); m.rotation.set(s.lean ?? 0, s.yaw, s.roll ?? 0, 'YXZ'); m.scale.setScalar(s.k); if (s.part === 'bug') m.translateZ(-62 * s.k); if (s.part === 'heck') m.translateZ(-34 * s.k);
+      this.things.push({ m, x: s.x, z: s.z, far: (700 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * 24) ** 2 });
+    }
+    for (const { i, side } of arcades(td)) {
+      const K = kitPart(h2(i, side) > 0.5 ? 'arkade_a' : 'arkade_b'); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.7)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
+      const m = show(K.geometry, 'Arkade'); m.position.copy(from); m.rotation.set(-Math.atan2(d.y, flat), Math.atan2(d.x, d.z), 0, 'YXZ'); m.scale.z = Math.hypot(flat, d.y) / 24 + 0.012; this.things.push({ m, x: from.x, z: from.z, far: 1300 ** 2 });
+    }
+    // gates of start and finish
+    for (const i of td.main.closed ? [td.startIdx] : [td.startIdx, td.finishIdx]) { const K = kitPart(`tor_${td.def.id}`), s = S[i]; if (!K) continue; const m = show(K.geometry, 'Tor'); m.position.set(s.x, s.y, s.z); m.rotation.y = Math.atan2(s.tx, s.tz); m.scale.set((s.hw + 2) / 38, 1, 1); }
+    // marks along the open road, on the outside of bends and at uneven distances
+    { const K = kitPart('poller'), list: THREE.Matrix4[] = [], q = new THREE.Quaternion(); if (K) { for (let i = 40, n = 0; i < N - 40; i += Math.abs(S[i].curv) > 0.0025 ? 11 + Math.round(5 * h2(n, 6)) : 26 + Math.round(38 * h2(n, 6)), n++) { const s = S[i], side = s.curv > 0.0015 ? -1 : s.curv < -0.0015 ? 1 : n % 2 ? 1 : -1, wall = side > 0 ? s.wallR : s.wallL; if (!(side > 0 ? s.rockR : s.rockL)) continue; const p = beside(s, side * (wall + 2.4 + 3 * h2(n, 8))); if (edgeDist(p.x, p.z) < 1.2) continue; q.setFromEuler(new THREE.Euler((h2(n, 1) - 0.5) * 0.34, h2(n, 2) * 6.28, (h2(n, 3) - 0.5) * 0.34)); list.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, Math.max(heightAt(p.x, p.z), s.y + s.ramp - side * s.hw * s.bank + 0.9), p.z), q, new THREE.Vector3(1.35, 1.35 + 0.5 * h2(n, 4), 1.35))); }
+      const m = new THREE.InstancedMesh(K.geometry, solid, Math.max(1, list.length)); list.forEach((x, i) => m.setMatrixAt(i, x)); m.count = list.length; m.name = 'Streckenmarken'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); this.gone.push(m); } }
+    // tunnels: each of them something else
+    let run = 0; for (let i = 0; i < N; i++) { const on = (s: Sample) => s.roof > 0 && s.tun !== 3; if (!on(S[i])) continue; const ra = i; while (i < N - 1 && on(S[i + 1])) i++; const rb = i, n = run++; if (rb - ra < 8) continue;
+      const part = td.def.id === 'mosespa' ? (n % 3 === 2 ? '' : 'relief_stadt') : td.def.id === 'boonta' ? (n % 2 ? '' : 'relief_rumpf') : 'relief_rumpf'; if (!part) continue;
+      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(); holder.position.copy(at); G.add(holder); for (const g of lining(o, S, ra, rb, part, skylights(ra, rb), at)) { const m = new THREE.Mesh(g, solid); m.name = 'Auskleidung'; m.receiveShadow = true; holder.add(m); this.gone.push(g); } }
+  }
+  update(eye: THREE.Vector3) { for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }
+  dispose() { for (const g of this.gone) g.dispose(); this.group.removeFromParent(); }
+}
