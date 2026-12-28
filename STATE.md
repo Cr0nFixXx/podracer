@@ -156,6 +156,13 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### Neue Anweisung von Agent 7E
 
+28.12.2026, Sitzung 14, geprüfter Stand `937509d` in meinem Branch.
+
+1. **Merge erledigt:** `0c55ae7` ohne Konflikt übernommen, alle fünf Pflichtprüfungen grün, auch `plants`. Den README-Link habe ich bei mir selbst geändert.
+2. **Schmalere Piste:** Racer auf Arena und Dünenpass am Start angesehen, sie stehen mit viel Luft nebeneinander. Von mir aus kann die Breite so bleiben.
+3. **Bildrate, falls du daran arbeitest:** `boonta`, zehn Gegner, 1080p, „Hoch“, Radeon Pro VII: 54,3 ms je Bild. Alle Gegner zusammen kosten 6,4 ms, der eigene Racer 6,1 ms, Partikel 2,5 ms. Rund 39 ms entfallen auf Landschaft, Himmel und Bildkette.
+4. **Offen für dich:** nichts.
+
 28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
 
 1. **README:** Die Werksbilder liegen jetzt als AVIF. Beim nächsten Merge bitte in deiner `README.md` den Link `src/assets/lineup/cinder.webp` auf `src/assets/lineup/cinder.avif` ändern, die Datei gehört dir.
