@@ -356,19 +356,6 @@ export function loftRim(outer: Section[], inner: Section[], seg: number) {
   return g;
 }
 
-/** Twisted turbine blade along +Y (root at r0, tip at r1). */
-export function blade(r0: number, r1: number, chord: number, thick: number, twist0: number, twist1: number, segs = 3) {
-  const lv = forgeLevel(), sN = lv === 2 ? 7 : lv ? 5 : Math.min(3, segs);
-  const secs: Section[] = [];
-  for (let k = 0; k <= sN; k++) {
-    const f = k / sN; const c = chord * (1 - 0.25 * f);
-    secs.push({ z: r0 + (r1 - r0) * f, w: c / 2, hT: thick / 2, hB: thick / 2, n: 5, rot: twist0 + (twist1 - twist0) * f });
-  }
-  const g = loft(secs, lv === 2 ? 14 : lv ? 10 : 6, 0, [false, true]);
-  g.rotateX(-Math.PI / 2);
-  return g;
-}
-
 /** N copies of a geometry rotated around the Z axis. */
 export function radial(make: () => THREE.BufferGeometry, n: number, phase = 0) {
   const list: THREE.BufferGeometry[] = [];

@@ -9,9 +9,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Letzter Prüfstand:** `1295240` (3V, 28.12.): alle fünf Pflichtprüfungen grün, 569 Modultests, keine Ausnahme.
+**Letzter Prüfstand:** `2de85cf` (3O, 28.12.): alle fünf Pflichtprüfungen grün, 570 Modultests, keine Ausnahme.
 
-**Last Successful Commit:** `1295240` (3V, 28.12., ohne Ausnahme grün)
+**Last Successful Commit:** `2de85cf` (3O Punkt 3, 28.12., ohne Ausnahme grün)
 
 **Remote:** `origin`
 
@@ -88,6 +88,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Status:** `PENDING_CHECKS`
 
+- **Sitzung 14, Aufräumen:** `podRings`, `podGills`, `podFans`, `podSlats` gelöscht, dazu `refit`, `coilRing`, `POD_FLAPS` und alle Triebwerke der alten Bauweise (rund 255.000 Zeichen, 3600 Zeilen). `OWN_EXTENTS` bleibt, daran hängt die Kollisionsform. Nachweis: Prüfsummen aller Geometrien, Kollisionsformen und Hüllen der 26 Racer vorher und nachher gleich. **Dabei gefunden:** Drei Tests zum Segmentring liefen seit den Zellen über eine leere Liste. Ersatz ist ein Test, der jede Klappe aller 26 aufschwingt (Gegenprobe mit doppeltem Winkel ist rot).
 - **Sitzung 14, 3O Punkt 3, Crash-Probe:** neu `crash()` in `tools/harness/pods.ts` (sechs Bilder je Absturz, Messwerte), Skript `/root/bin/crashprobe.sh`. **Dabei gefunden und behoben:** Auf breiten Straßen krochen Trümmer bis zu 9 s mit 2 bis 3 m/s seitwärts und blieben dann schlagartig stehen, weil sie bis neben die Fahrbahn sollten (Startgerade der Arena: 84 m breit). Jetzt müssen sie nur die Ideallinie frei machen (`LINE`, `lanePull` in `crash.ts`). 78 von 78 Abstürzen in Ordnung, vorher 19.
 - **Sitzung 14, 3N abgeschlossen:** Schadensvorschau, Triebwerktest und Teileauswahl an allen 26 Racern im gebauten Spiel durchgeklickt, Pad simuliert (Steuerkreuz, A, B, rechter Stick, Regler). Keine Meldung. Skript `/root/bin/werkstatt.mjs`.
 - **Sitzung 14, Bildrate mit zehn Gegnern untersucht:** Im selben Bild einzeln abgeschaltet (`/root/bin/kosten14.sh`, 1080p, „Hoch“): alles 54,3 ms, ohne Gegner 47,9, ohne Spieler 48,2, ohne Partikel 51,8. Alle zehn Gegner kosten zusammen 6,4 ms, davon 4,3 ms ihre Abgasstrahlen. Der Rest gehört Landschaft und Bildkette. Eine sparsamere Mittelstufe (27 Meshes) brächte höchstens 4 ms und ist deshalb nicht gebaut.
@@ -154,9 +155,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **3O prüfen:** Pflichtprüfung auf diesem Commit, danach `zehn.sh` auf dem Endstand (zehn Gegner, `boonta` und `reef`, beide Renderer).
-2. **Regeln und Bericht:** `docs/regeln/pods.md` (Crash-Probe), Bericht zur Abnahme in `docs/verlauf/teil3/`.
-3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
+1. **3O prüfen:** Pflichtprüfung auf dem Aufräum-Commit, danach `zehn.sh stand` auf der GPU-Maschine (zehn Gegner, `boonta` und `reef`, beide Renderer).
+2. **Urteil des Auftraggebers** zu Klappen (3C) und Gesamtbild abwarten. Danach die notierte Bitte: Anzeigen in den Cockpits überarbeiten, keine analogen.
 
 #### Neue Anweisungen vom User
 
@@ -193,6 +193,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 14:** `crash.ts` (`LINE`, `lanePull`, `restingLane`), `crashShow.ts`, `tools/harness/pods.ts` (`crash`), gelöscht `podRings.ts`, `podGills.ts`, `podFans.ts`, `podSlats.ts`, gekürzt `podFlaps.ts`, `podParts.ts`, `podEngines.ts`, `podWings.ts`, `podCoils.ts`, `podMechanics.ts`, `podAssembly.ts`, `cinder.ts`, `vortex.ts`, `inductionEngines.ts`, `podSeries.ts`, `podFoundry.ts`, `unitPods.ts` und `unit.ts` (Klappentests), `docs/regeln/pods.md`, Bericht `2026-12-28-abnahme.md`.
 - **Sitzung 13, 3N:** neu `podHangar.ts`, `showroom.ts` (Boden, Schattenflecken auf Bodenhöhe), `podFar.ts` (leere Teile entfallen), `pods-baseline.json` (nur „far tris“), Bericht, `docs/adr/0030`, `docs/regeln/pods.md`.
 - **Sitzung 13, 3J und 3N:** `pilotHeads.ts` (Merkmale je Fahrer, `sail`, `fan`, `scar`, zweites Auge), `pilotMotion.ts` und `podModel.ts` (`repairing`), neu `pilotFace.tsx` und `src/assets/pods/fahrer/` (26 AVIF), `screens.tsx` und `RaceView.tsx` (Porträts), `PodPreview.tsx` und `src/assets/lineup/` (AVIF), `lineup.ts` (`driverFrame`), `data.ts` (Hautton von Linnea), `podFar.ts` (Einlauflippe, Fühler), `podHulls.json` (`rattis`, `helix`), `pods-baseline.json`, `unitPods.ts` (zwei Tests, einer verschärft).
 - **Sitzung 13, Fernstufe:** neu `podFar.ts` (Abtasten, Haut, Ringe, Finnen, Fahrer). `podAssembly.ts` (`farStage`, `buildOpponentFarGeo` baut nur noch Licht und Kabel, `paintFarLikeNear` entfällt, die Mittelstufe gibt ihre Fernstufe weiter), `tools/ci/pods.ts` (Budget 1.800), `pods-baseline.json` (nur Spalte „far tris“), `unitPods.ts` (Farbvergleich ohne blankes Metall).
@@ -247,7 +248,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| offen | 3O | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| offen | 3O Aufräumen | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| offen | 3O Punkt 2 | `THIS` | `zehn.sh stand` | PENDING | |
+| 28.12. 06:32 | 3O Aufräumen | Arbeitsstand | Prüfsummen von 208 Modellen vorher und nachher, `Klappen:`, `Zellen:`, `servos`, `refit` | PASS | bitgenau gleich, 14 Tests grün |
+| 28.12. 06:22 | 3O Punkt 3 | `2de85cf` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PASS | alle fünf, 570 Modultests |
 | 28.12. 06:12 | 3O Punkt 3 | Arbeitsstand | `crashprobe.sh cp2 ""`, 26 Racer, drei Richtungen, WebGPU | PASS | 78 von 78, keine Meldung. Erste Fassung FAIL: 59 beanstandet, davon ein Teil durch falsche Tiefenmessung runder Triebwerke |
 | 28.12. 06:03 | 3N | `1295240` | `werkstatt.mjs`, gebautes Spiel, alle 26, danach Pad | PASS | 26 von 26 je Punkt, Teile bauen in höchstens 1,2 s, keine Meldung |
 | 28.12. 05:57 | 3V | `1295240` | `runde.mjs boonta 60 webgpu`, 1080p, „Hoch“, sieben Gegner | PASS | 24,2 Bilder/s, keine Meldungen |
@@ -399,7 +403,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
-- **Bildrate mit zehn Gegnern:** 17 bis 19 Bilder/s auf WebGPU und 13 bis 15 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
+- **Bildrate mit zehn Gegnern** (gemessen vor dem Merge von `0c55ae7`; Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 17 bis 19 Bilder/s auf WebGPU und 13 bis 15 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
@@ -414,7 +418,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3N abgeschlossen. 3O: Crash-Probe, Trümmer kriechen nicht mehr über breite Straßen
+- `THIS` 3O: alte Bauweisen gelöscht, Klappentest für alle 26, Regeln, Bericht
+- `2de85cf` 3N abgeschlossen. 3O: Crash-Probe, Trümmer kriechen nicht mehr über breite Straßen
 - `1295240` 3V: Merge von Teil 2 (`0c55ae7`)
 - `419f05f` Quittung für 3N und 3O Punkt 2
 - `b6f11de` 3N: Hallenboden mit Spiegelbild und Schatten, Bericht, ADR 0030, Bildrate

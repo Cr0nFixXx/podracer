@@ -8,17 +8,14 @@ import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
-import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, type SegmentRing } from '../../src/game/podRings';
-import { bead } from '../../src/game/podGills';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
-import { assembleBankFlaps, flapConfigFor } from '../../src/game/podFlaps';
+import { assembleBankFlaps } from '../../src/game/podFlaps';
 import { cellOf, flapHinge } from '../../src/game/podCells';
 import { markPatches, markSkin, placeMarks } from '../../src/game/podMarks';
 import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
-import { FlapServos } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { CONSOLES } from '../../src/game/podConsoles';
@@ -35,7 +32,6 @@ import { buildTrack, frameAt, nearestOnPath } from '../../src/game/trackBuilder'
 import { TRACKS } from '../../src/game/data';
 import { damageModel } from '../../src/game/podDamage';
 import { Ride } from '../../src/game/podRide';
-import { facetShells } from '../../src/game/podWings';
 import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
@@ -131,9 +127,6 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const b of a.banks) for (const [k, g] of b.buckets) { const m = g.attributes[MASK], p = g.attributes.position; ok(m, k); for (let i = 0; i < m.count; i++) { all++; if (m.getX(i) > 0.5) worn++; if (k === 'steel' && p.getZ(i) > 1) ok(m.getZ(i) < 0.01, 'heat at the intake'); } }
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
   });
-  /** every racer whose flaps are cut from a Segmentring */
-  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring && !ring.fan && !ring.wings && !ring.slats ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
-  const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
   test('Fernstufe: a Gegner keeps the colour of its engines when the far stage takes over, front and rear, all 26 racers', () => {
     const v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), off: string[] = [];
     // The far stage is measured off the near one (podFar.ts). Bare metal is in the same mesh there, tagged 9: only paint is compared.
@@ -159,12 +152,6 @@ export function podTests({ test, ok, eq }: Bench) {
         if (d < 5e-5) { kept++; if (Math.hypot(n.getX(i) - m.getX(i), n.getY(i) - m.getY(i), n.getZ(i) - m.getZ(i)) > 1e-3) turned++; }
       } } });
     ok(dent > 0.05, `a dent of ${(dent * 100).toFixed(1)} cm`); ok(off < 1e-5, `the sliced one is ${(off * 1000).toFixed(3)} mm off`); ok(kept > 500 && !turned, `${turned} of ${kept} straight corners lost their normal`);
-  });
-  test('Schweißnaht: a bead lies on its line and looks outwards everywhere', () => {
-    const round = Array.from({ length: 13 }, (_, i) => new THREE.Vector3(Math.sin(i / 12 * 0.74), Math.cos(i / 12 * 0.74), i * 0.02)), g = bead(round, q => new THREE.Vector3(q.x, q.y, 0), 0.013, 0.05), p = g.attributes.position, n = g.attributes.normal, idx = g.index!, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(); let wrong = 0;
-    for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); ok(r > 0.995 && r < 1.014, `height of the bead ${r.toFixed(3)}`); ok((n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) / r > -0.05, 'a normal looks into the metal'); }
-    for (let i = 0; i < idx.count; i += 3) { a.fromBufferAttribute(p, idx.getX(i)); b.fromBufferAttribute(p, idx.getX(i + 1)).sub(a); c.fromBufferAttribute(p, idx.getX(i + 2)).sub(a); m.fromBufferAttribute(n, idx.getX(i)); if (b.cross(c).dot(m) < 0) wrong++; }
-    eq(wrong, 0, 'faces that look inwards');
   });
   // ------------------------------------------------------------------ remade cells (podCells.ts, plan step 3Q)
   const CELLS = PODS.flatMap(def => { const plan = cellOf(def.id); return plan ? [{ def, plan, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
@@ -195,61 +182,6 @@ export function podTests({ test, ok, eq }: Bench) {
         ok(bad <= all * (seg < 40 ? 0.05 : 0.004) /* (a coarse pipe folds on the inside of its bends) */, `${def.id} seg ${seg} ${k}: ${bad} of ${all} triangles face against their normals`); if (k === 'hull') { const w = g.attributes[MASK]; let flat = 0; for (let i = 0; i < w.count; i++) if (w.getW(i) > 0.7) flat++; eq(flat, w.count, `${def.id}: paint without the smooth enamel`); }
       }
       void plan;
-    }
-  });
-  test('Segmentring: a closed flap lies flush, its joint is 4 mm wide and the open one shows from behind', () => {
-    for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);
-    for (const seg of [14, 28, 40, 56]) {
-      const g = forge(seg, () => ringFlap(ring, seg)), p = g.attributes.position; let proud = -1, wide = 0, back = 9, front = -9;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i) + h.r, z = p.getZ(i) + h.z, r = Math.hypot(x, y);
-        proud = Math.max(proud, r - skinAt(ring, z)); wide = Math.max(wide, Math.abs(Math.atan2(x, y)) * skinAt(ring, middle(ring))); back = Math.min(back, z); front = Math.max(front, z);
-      }
-      ok(proud < 0.003, `${def.id}, seg ${seg}: stands ${(proud * 1000).toFixed(1)} mm proud`); const joint = 2 * (Math.PI / ring.n * skinAt(ring, middle(ring)) - wide);
-      ok(near(joint, JOINT, 0.0015), `${def.id}, seg ${seg}: joint ${(joint * 1000).toFixed(1)} mm`); ok(near(back - ring.z0, JOINT / 2, 0.003) && near(ring.z1 - front, JOINT / 2, 0.001), `${def.id}, seg ${seg}: joints at the ends`); // (behind, the 5 mm chamfer lies on a slope of 33°)
-    }
-    const a = assembleHero(def, 28, head);
-    for (const b of a.banks) for (const e of b.engines) { eq(e.flaps.length, ring.moving.length); for (const f of e.flaps) { // turned to 55° the trailing edge has to rise well above the cowling
-      const p = f.geo.attributes.position, n = new THREE.Vector3(Math.sin(f.phi), Math.cos(f.phi), 0), axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), v = new THREE.Vector3(); let rise = 0;
-      for (let i = 0; i < p.count; i++) rise = Math.max(rise, v.fromBufferAttribute(p, i).sub(f.hinge).applyAxisAngle(axis, f.sign * 0.96).dot(n)); ok(rise > 0.7, `${def.id}: opens ${rise.toFixed(2)} m`); ok(Math.sign(f.phi) === b.side, 'on the outer flank'); } } }
-  });
-  test('Segmentring: the tuned air brake opens further panels on the inner flank, all flush and clear of the other engine', () => {
-    const v = new THREE.Vector3(), servo = new FlapServos(); let full = 0;
-    for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); } // the widest the servo ever goes, overshoot included
-    for (const { def, ring, head } of RINGED) for (const tier of [1, 2]) { const h = hingeOf(ring), more = innerMoving(ring, tier).length;
-      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } });
-      for (const b of a.banks) for (const e of b.engines) {
-        eq(e.flaps.length, ring.moving.length + more, `${def.id}, tier ${tier}:`); eq(e.flaps.filter(f => Math.sign(f.phi) !== b.side).length, more, `${def.id}, tier ${tier}, inner flank:`);
-        for (const f of e.flaps) {
-          const p = f.geo.attributes.position, axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), ox = f.hinge.x - Math.sin(f.phi) * h.r, oy = f.hinge.y - Math.cos(f.phi) * h.r, oz = f.hinge.z - h.z; let proud = -1, inward = 99;
-          for (let i = 0; i < p.count; i++) {
-            v.fromBufferAttribute(p, i); proud = Math.max(proud, Math.hypot(v.x - ox, v.y - oy) - skinAt(ring, v.z - oz));
-            v.sub(f.hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 0.9) * full).add(f.hinge); inward = Math.min(inward, (v.x + b.pivot.x) * b.side); // distance to the middle plane between the engines
-          }
-          ok(proud < 0.003, `${def.id}, tier ${tier}: a closed flap stands ${(proud * 1000).toFixed(1)} mm proud`); ok(inward > 0.05, `${def.id}, tier ${tier}: an open flap comes within ${inward.toFixed(2)} m of the middle plane`);
-        }
-      }
-    }
-  });
-  test('Segmentring: nothing else of the racer stands in the way of an opening flap', () => {
-    const v = [0, 1, 2].map(() => new THREE.Vector3()), p = new THREE.Vector3();
-    for (const { def, ring, head } of RINGED) for (const airbrake of [0, 2]) {
-      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake } }), half = Math.PI / ring.n - 0.07;
-      for (const b of a.banks) for (const e of b.engines) {
-        const h = hingeOf(ring), f0 = e.flaps[0], off = new THREE.Vector3(f0.hinge.x - Math.sin(f0.phi) * h.r, f0.hinge.y - Math.cos(f0.phi) * h.r, f0.hinge.z - h.z), sweep = flapSweep(`${def.id}|${b.side}|${airbrake}|ring`, e.flaps, off, false); let hits = 0, worst = '';
-        for (const [key, g] of b.buckets) { const at = g.attributes.position, idx = g.index; const count = idx ? idx.count : at.count;
-          for (let i = 0; i < count; i += 3) {
-            for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(at, idx ? idx.getX(i + k) : i + k).sub(off);
-            const steps = Math.min(200, Math.max(1, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])) / 0.05)));
-            for (let s = 0; s <= steps; s++) for (let t = 0; t <= steps - s; t++) {
-              p.set(0, 0, 0).addScaledVector(v[0], 1 - (s + t) / steps).addScaledVector(v[1], s / steps).addScaledVector(v[2], t / steps);
-              const r = Math.hypot(p.x, p.y), u = Math.atan2(p.x, p.y); if (p.z < ring.z0 + 0.06 || p.z > ring.z1 - 0.06 || r < skinAt(ring, p.z) - 0.02 || r > 2.4) continue;
-              if (!e.flaps.some(f => Math.abs(Math.atan2(Math.sin(u - f.phi), Math.cos(u - f.phi))) < half)) continue;
-              if (!sweep.around(u, 0, p.z, p.z, r - 0.02)) { hits++; worst = `${key} at ${(u * 180 / Math.PI).toFixed(0)}°, r ${r.toFixed(2)}, z ${p.z.toFixed(2)}`; }
-            }
-          } }
-        ok(!hits, `${def.id}, tier ${airbrake}, side ${b.side}: ${hits} points in the swing of a flap, last ${worst}`);
-      }
     }
   });
   const DRIVE: GaugeInput = { kmh: 640, throttle: 1, boost: 0, heat: 0.4, hpL: 1, hpR: 1, flapL: 0, flapR: 0, height: 1.6, lap: 2, overheat: false, boostCut: false };
@@ -340,6 +272,25 @@ export function podTests({ test, ok, eq }: Bench) {
       const s = box.getSize(new THREE.Vector3()); ok(count > 3000, `${def.id}: ${count} corners`); ok(s.x > 0.18 && s.x < 0.75 && s.y > 0.24 && s.y < 0.75 && s.z < 0.75, `${def.id}: head ${s.toArray().map(x => x.toFixed(2))}`); ok(out / all > 0.72, `${def.id}: ${(out / all).toFixed(2)} of the head looks outwards`);
       if (kind === 'aero') continue; const key = [s.x, s.y, s.z].map(x => x.toFixed(2)).join(' '), other = shapes.get(key); ok(!other, `${def.id} and ${other} have the same outline: ${key}`); shapes.set(key, def.id);
     }
+  });
+  test('Klappen: nothing of the racer stands in the way of an opening flap, all 26, air brake tuned to the top', () => {
+    const C = 0.03, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048, bad: string[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Quaternion(), axis = new THREE.Vector3(); let swung = 0;
+    /** points on every triangle, close enough that none slips through a cell of the grid */
+    const dots = (g: THREE.BufferGeometry, fn: (x: number, y: number, z: number) => void) => { const p = g.attributes.position, ix = g.index!; for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(p, ix.getX(i)); b.fromBufferAttribute(p, ix.getX(i + 1)); c.fromBufferAttribute(p, ix.getX(i + 2)); const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / (C * 0.9))); for (let u = 0; u <= n; u++) for (let w = 0; w <= n - u; w++) { const s = u / n, t = w / n, r = 1 - s - t; fn(a.x * r + b.x * s + c.x * t, a.y * r + b.y * s + c.y * t, a.z * r + b.z * s + c.z * t); } } };
+    for (const def of PODS) {
+      const plan = cellOf(def.id)!, A = assembleHero(def, 28, PILOTS.find(p => p.id === def.pilotId)!.head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } });
+      for (const bank of A.banks) {
+        const fixed = new Set<number>(); for (const g of bank.buckets.values()) dots(g, (x, y, z) => { for (const e of bank.engines) { const dx = x - e.off.x, dy = y - e.off.y; if (Math.hypot(dx, dy) < plan.skin.r(Math.atan2(dx, dy), z - e.off.z) + 0.03) return; } fixed.add(key(x, y, z)); }); // (what stands proud of the skin, and the engines beside it)
+        for (const e of bank.engines) for (const f of e.flaps) { axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const full = f.gain ?? 1; swung++;
+          for (const part of [0.4, 0.7, 1]) { q.setFromAxisAngle(axis, f.sign * full * part * 1.05); let mid = 9; const seen = new Set<number>(); dots(f.geo, (x, y, z) => { v.set(x, y, z).sub(f.hinge).applyQuaternion(q).add(f.hinge); mid = Math.min(mid, (v.x + bank.pivot.x) * bank.side); const k = key(v.x, v.y, v.z); if (fixed.has(k) && v.distanceTo(f.hinge) > 0.45) seen.add(k); });
+            if (seen.size > 40 || mid < 0.1) { bad.push(`${def.id} ${(f.phi * 57.3).toFixed(0)}° at ${(part * 100).toFixed(0)} %: ${mid < 0.1 ? `${(-mid * 100).toFixed(0)} cm past the middle` : `${seen.size} cells touched`}`); break; } } }
+      }
+      A.owned.forEach(g => g.dispose());
+    }
+    ok(swung > 200, `only ${swung} flaps looked at`); ok(!bad.length, `${bad.length} flaps: ${bad.slice(0, 12).join(' · ')}`);
+  });
+  test('Surren: only the flaps of the Cicada tremble, and gently', () => {
+    eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');
   });
   test('Fahrer: while he repairs, the left hand leaves its lever and works the pump, the right one stays, and afterwards both are back', () => {
     const def = PODS.find(p => p.id === 'cinder')!, a = assembleHero(def, 40, PILOTS.find(p => p.id === def.pilotId)!.head, NO_KIT), move = pilotMotion(a, 0), v = new THREE.Vector3(); let t = 1;
@@ -738,16 +689,6 @@ export function podTests({ test, ok, eq }: Bench) {
       });
     }
     ok(!few.length, [...new Set(few)].slice(0, 14).join(' · ')); eq(new Set(PODS.map(p => p.name)).size, PODS.length, 'names:');
-  });
-  test('Schalen und Surren: the shells of the Cicada have flat facets and overlap, its open flaps tremble, shut ones lie still', () => {
-    const z0 = -2.2, z1 = 0.36, list = facetShells(z0, z1, 0.8, 4, 12), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(); eq(list.length, 8, 'four shells with a lip each:'); const reach: [number, number][] = [];
-    for (const { g, lip } of list) {
-      const p = g.attributes.position, nor = g.attributes.normal; let lo = 9, hi = -9;
-      for (let i = 0; i < p.count; i += 3) { for (let k = 0; k < 3; k++) { v[k].fromBufferAttribute(p, i + k); lo = Math.min(lo, v[k].z); hi = Math.max(hi, v[k].z); } n.subVectors(v[1], v[0]).cross(e.subVectors(v[2], v[0])).normalize(); for (let k = 0; k < 3; k++) if (Math.abs(n.dot(e.fromBufferAttribute(nor, i + k)) - 1) > 1e-3) ok(false, 'a facet is shaded round'); if (n.x * v[0].x + n.y * v[0].y < -0.05) ok(false, 'a facet faces inwards'); }
-      if (!lip) reach.push([lo, hi]); eq(g.attributes.aLiv.getZ(0), lip ? 3 : 1, 'livery mode:'); g.dispose();
-    }
-    for (let i = 1; i < reach.length; i++) ok(reach[i][1] > reach[i - 1][0] - 0.12, 'a gap between two shells');
-    eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

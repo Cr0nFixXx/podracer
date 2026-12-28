@@ -100,6 +100,8 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 2. Das Wrack entsteht aus dem lebenden Modell (`PodVisual.wreck`), eine Seite je Bild. Es kopiert nur Ecken, Normalen, Maske und Index. Geteilte Attribute vor `dispose` abhängen, sonst verliert der Racer seine Puffer.
 3. Der Pilot ist nicht im Wrack (`PILOT`, `pilotRuns`). `trimCockpit` entfernt auch seine Unterarme und alles, was am fernen Ende der Kabel hängt. Nach Änderungen an Cockpits: `await wrecks()` in `pods.html`, das zerlegt alle 26 und nennt jeden Fehler.
 4. Feuer vor hellem Himmel nie rein additiv zeichnen: Es wäscht aus. `fireMaterial` deckt ab und leuchtet zugleich.
+5. Trümmer müssen nur die Ideallinie frei machen (`LINE`, `restingLane`, `lanePull`), nie die ganze Straße: Auf der 84 m breiten Startgeraden der Arena krochen sie sonst neun Sekunden seitwärts. Test `Crash: on a wide road`.
+6. Crash-Probe nach jeder Änderung an Wrack oder Cockpit: `await crash(25, 'left')` in `pods.html` (auch `'front'`, `'right'`), alle 26 mit `/root/bin/crashprobe.sh <name> ""` auf der GPU-Maschine (rund 75 s). Sie meldet fehlende Teile, Teile im Boden und Teile, die nicht zur Ruhe kommen.
 
 **Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.
 
@@ -136,42 +138,14 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 
 **Cockpit-Rümpfe (28.12.2026):** Ab „Ultra“ baut `shell` die Außenseite aus geschmiedeten Paneelen (`panelled` in [podCockpits.ts](../../src/game/podCockpits.ts)), Scheibe und Trommel über `turnedPanels`. Jedes Paneel liegt bündig im bisherigen Umriss: Hülle, Sichtlinien und Scheibe ändern sich nicht. Fugen und Reliefs folgen aus der ID des Racers. `thrift` spart Dreiecke bei mehr als zwei Triebwerken, sechs Triebwerke behalten auf „Ultra“ die glatte Schale.
 
-**Ältere Bauweisen (kein Racer benutzt sie mehr, Aufräumen steht aus):**
+**Was aus den Bauweisen vor den Zellen weiter gilt** (Segmentring, Spreizkiemen, Schuppenfächer, Schwenkflügel und Lamellenfeld sind seit dem 28.12.2026 gelöscht):
 
-**Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).
-
-Einen Ring an einem weiteren Racer:
-
-1. Ring in `podRings.ts` beschreiben (Muster `AURORA_RING`), in `podFlaps.ts` mit `cutFrom(ring, [...])` eintragen. Racer aus `makeEngine` bekommen Schacht, Rahmen und feste Felder von selbst.
-2. Vorher prüfen, was durch den Ring läuft. Eine Flügelwurzel braucht ein festes Feld, Rohre enden davor.
-3. `lean: true`, wenn der Racer in `budgetRef` steht. Unter „Ultra“ baut der Ring dann sparsam.
-4. `paint` festlegen. Von hinten sieht man beim Bremsen die Innenseite, sie muss sich vom Rumpf abheben.
-5. Der Test „nothing else of the racer stands in the way“ prüft jeden Ring ohne weiteres Zutun. Danach `HULL=write UPDATE=write npm run check:pods` ohne `POD`, einzeln schreibt die Prüfung nichts.
-
-**Spreizkiemen (27.12.2026, Gabbro):** Eine Kieme ist ein Feld im Segmentring mit Stahlkämmen an derselben Achse ([podGills.ts](../../src/game/podGills.ts)). Deckel und Kämme öffnen verschieden weit und fächern sich auf.
-
-1. Ring wie oben beschreiben und `gills: { combs, half, ram, foot, lug }` ergänzen (Muster `BRUTE_RING`). `thick` macht den Deckel dicker, `innerGain` hält getunte Innenklappen vom anderen Triebwerk fern.
-2. Kämme kosten keinen Zeichenaufruf: beim Spieler liegen sie im Mechanik-Mesh der Bank, beim Gegner als eigene Gelenke in der Hülle.
-3. Angeschraubtes endet bei `HardPoints.body.front`. Neue Teile am Rumpf müssen das lesen, sonst stehen sie im Schwenkbereich.
-4. Glühende Teile: `hot()` setzt die Hitze je Punkt. Sichtbar wird sie erst bei Boost oder nahe am Limit (`userData.glow`). Den Rand bei 0,45 bis 0,55 halten: kalt läuft er blau an, nahe am Limit glüht er dunkelrot. Darunter glüht er nie, darüber wirkt er im Stand wie Holz.
-5. Eigene Flächen (`Stock`) immer auf Umlaufsinn testen, nicht nur auf Normalen. Eine nach innen gedrehte Fläche fehlt im Bild ohne jede Meldung.
-
-**Schuppenfächer (27.12.2026, Sextant):** Ein Fächer je Triebwerk statt Feldern rundum ([podFans.ts](../../src/game/podFans.ts)). Im Segmentring `fan: { pairs, step, at, gain }` ergänzen (Muster `GASVARO_RING`). `at` ist die Richtung je Triebwerk einer Bank: dorthin, wo es Platz hat.
-
-1. Nur die mittlere Schuppe ist eine Klappe und kostet einen Zeichenaufruf. Ihre Nachbarn liegen im Mechanik-Mesh, beim Gegner in der Hülle, jede mit eigenem Gelenk.
-2. Zuerst den Test `Schuppenfächer:` laufen lassen. Er prüft den Abstand zu jedem anderen Triebwerk, zum Boden und zu allem, was auf dem Rohr steht.
+1. Angeschraubtes endet bei `HardPoints.body.front`. Neue Teile am Rumpf müssen das lesen, sonst stehen sie im Schwenkbereich.
+2. Eigene Flächen immer auf Umlaufsinn testen, nicht nur auf Normalen. Eine nach innen gedrehte Fläche fehlt im Bild ohne jede Meldung.
 3. Außen dunkel, innen hell: Beim Bremsen sieht man von hinten die Innenseite.
-4. Der Sextant hat keinen Spielraum mehr (Ultra mit Anbauteilen 498.540 von 500.000, Gegner 39.272 von 39.328). Neues dort nur im Tausch gegen Altes.
+4. `hum` im Layout lässt offene Klappen zittern (nur Cicada).
 
-**Schwenkflügel (27.12.2026, Stiletto N-2):** Klingen in Schalen statt Feldern rundum ([podWings.ts](../../src/game/podWings.ts)). Im Segmentring `wings: { at, half, gain }` ergänzen (Muster `NEEDLE_RING`), `moving` bleibt leer. `skin` muss der Rumpfkontur folgen, `floor` rund 10 cm darunter liegen. Zuerst den Test `Schwenkflügel:` laufen lassen, er nennt den kleinsten Abstand zu festen Teilen.
-
-`wings.form: 'wasp'` macht aus der Klinge einen Insektenflügel (Muster `WASP_RING`). `hum` im Layout lässt offene Klappen zittern.
-
-**Lamellenfeld (27.12.2026, Boreas B-8):** Lamellen über einem Radiator ([podSlats.ts](../../src/game/podSlats.ts)). Im Segmentring `slats: { at, half, n, gain }` ergänzen (Muster `FLARE_RING`). Felder mehr als 0,7 rad vom Energiebinder (innen, 90 Grad) entfernt halten. Der Test `Lamellenfeld:` prüft Fugen, Hub und den Abstand zur Nachbarlamelle. `pulse` im Layout lässt die Lichter des eigenen Racers pochen.
-
-**Teile, die mit dem Bremsdruck federn:** Stahl, Kupfer oder Dunkel mit `aLiv` = (dx, dy, 9) je Eckpunkt. `podMechanics.ts` macht daraus ein Morph-Ziel, Beispiel `springCanard`.
-
-**Spulen und Gelenke (27.12.2026, Quartett V-4):** [podCoils.ts](../../src/game/podCoils.ts) liefert `winding` (Wicklung um eine Achse), `coilRing` (Schalenring mit Lenkern) und `jointArm` (Ausleger mit Ellbogen). Für einen Gegner `winding` mit einem Schlüssel aufrufen, den sein Cockpit schon hat, sonst kommt ein Zeichenaufruf dazu. Bei vier und mehr Triebwerken im Segmentring `lean: 2` setzen.
+**Spulen und Gelenke (27.12.2026, Quartett V-4):** [podCoils.ts](../../src/game/podCoils.ts) liefert `winding` (Wicklung um eine Achse) und `jointArm` (Ausleger mit Ellbogen). Für einen Gegner `winding` mit einem Schlüssel aufrufen, den sein Cockpit schon hat, sonst kommt ein Zeichenaufruf dazu. Bei vier und mehr Triebwerken im Segmentring `lean: 2` setzen.
 
 **Einzeln schwebende Triebwerke (27.12.2026, Sextant und Quartett V-4):** [podRide.ts](../../src/game/podRide.ts) verschiebt jedes Triebwerk im gemeinsamen Mesh über ein Morph-Ziel.
 

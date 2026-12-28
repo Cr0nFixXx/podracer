@@ -86,8 +86,7 @@ import { asteroidGeometry, emergentTree } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
-import { computeRamOffsets, flapConfigFor, POD_FLAPS, podIdForSpec } from '../../src/game/podFlaps';
-import { pairsOf, shareOf } from '../../src/game/podFans';
+import { flapConfigFor } from '../../src/game/podFlaps';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
@@ -648,9 +647,7 @@ function kitSize(spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof e
   for (const g of k.parts.values()) n += triCount(g);
   n += Math.max(0, k.flaps.length - base.length) * 5000;
   k.flaps.forEach((f, i) => { if (base[i]) { f.geo.computeBoundingBox(); base[i].geo.computeBoundingBox(); const kb = f.geo.boundingBox!, bb = base[i].geo.boundingBox!; if (kb.min.z < bb.min.z - 0.01 || kb.max.z > bb.max.z + 0.01) n += 1000; } });
-  const ring = flapConfigFor(podIdForSpec(spec)).ring, tier = kit.tune.airbrake ?? 0; // (a Schuppenfächer gains scales beside the painted one, they belong to the mechanics)
-  if (ring?.wings || ring?.slats || flapConfigFor(podIdForSpec(spec)).cell) k.flaps.forEach((f, i) => { n += Math.round(((f.gain ?? 0.9) - (base[i]?.gain ?? 0.9)) * 2e4); }); // (blades open wider)
-  if (ring?.fan) n += (pairsOf(ring, 1, tier) - pairsOf(ring, 1, 0)) * 2000 + Math.round((shareOf(1, tier) - shareOf(1, 0)) * 10000);
+  k.flaps.forEach((f, i) => { n += Math.round(((f.gain ?? 0.9) - (base[i]?.gain ?? 0.9)) * 2e4); }); // (a tuned air brake opens wider)
   return n;
 }
 const kitPrint = (spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof engineKit>[2]) => [...engineKit(spec, 28, kit).parts].sort(([a], [b]) => a.localeCompare(b)).map(([k, g]) => `${k}:${triCount(g)}`).join(' ');
@@ -1136,18 +1133,14 @@ test('servos: every racer has an individual flap array with high variety, forwar
       if (m.trim) trims.add(m.trim);
       if (m.rams) ramLayouts.add(m.rams);
       if (d > 0) maxOverhang = Math.max(maxOverhang, m.z + m.chord - eg.hard.mouth.z);
-      const { cowlOff, flapOff } = computeRamOffsets(m.z, d, m.chord, eg.hard);
-      const cowlZ = m.z + d * cowlOff;
-      ok(cowlZ >= eg.hard.nozzle.z + 0.15 && cowlZ <= eg.hard.mouth.z - 0.15, `${pod.id}: piston foot ${cowlZ.toFixed(2)} off solid cowl`);
-      ok(flapOff > cowlOff + 0.25 && flapOff <= m.chord * 0.75, `${pod.id}: invalid ram stroke`);
     }
-    if (maxOverhang >= 0.75) overhangingPods++; if (cfg.ring || cfg.cell) cutOut++;
+    if (maxOverhang >= 0.75) overhangingPods++; if (cfg.cell) cutOut++;
     if (podDirs.size === 2) opposingPods++;
     if (podShapes.size >= 2) mixedShapePods++;
     const hero = assembleHero(pod, 28, headOf(pod));
     const leftFlaps = hero.banks[0].engines.flatMap(e => e.flaps);
     const rightFlaps = hero.banks[1].engines.flatMap(e => e.flaps);
-    const flapsOf = (n: number) => cfg.cell ? cfg.mounts.length * (cfg.mounts.some(m => m.slot !== undefined) ? 1 : n) : (cfg.ring && !cfg.ring.fan ? cfg.mounts.length * n : cfg.mounts.length); // (a Segmentring gives every engine of the bank its full set)
+    const flapsOf = (n: number) => cfg.mounts.length * (cfg.mounts.some(m => m.slot !== undefined) ? 1 : n); // (a flap without a slot sits on every engine of the bank)
     eq(leftFlaps.length, flapsOf(hero.banks[0].engines.length), `${pod.id} left bank flap count`);
     eq(rightFlaps.length, flapsOf(hero.banks[1].engines.length), `${pod.id} right bank flap count`);
     for (let i = 0; i < leftFlaps.length; i++) {
@@ -1156,38 +1149,19 @@ test('servos: every racer has an individual flap array with high variety, forwar
       eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
       const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
       const size = bounds.getSize(new THREE.Vector3());
-      ok(size.z > (cfg.cell ? 0.7 : cfg.ring?.slats ? 0.27 : cfg.ring ? 0.95 : 1.30) && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
+      ok(size.z > 0.7 && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
     }
     signatures.add(JSON.stringify(cfg));
     hero.owned.forEach(g => g.dispose());
   }
-  eq(Object.keys(POD_FLAPS).length, PODS.length, 'one config per racer');
+  eq(cutOut, PODS.length, 'every racer cuts its flaps out of the skin of its own cell');
   eq(signatures.size, PODS.length, 'every racer has a unique radial scoop config');
-  // (plan 3Q: racer by racer the scoops of the first design give way to the flaps of a remade cell, whose variety `Zellen: the flaps are big, and no two racers open the same way` checks)
-  const old = PODS.filter(p => !flapConfigFor(p.id).cell).length; ok(counts.size >= 4, `scoops per bank: ${[...counts]}`);
-  ok(shapes.size >= Math.min(8, old) && trims.size >= Math.min(5, old) && hwStyles.size >= Math.min(4, old) && ramLayouts.size >= Math.min(2, old), `the ${old} older racers share too much: ${shapes.size} shapes, ${trims.size} trims, ${hwStyles.size} kinds of hardware, ${ramLayouts.size} ram layouts`);
-  // (plan 3C: racer by racer the flaps before the intake give way to flaps cut out of the cowling)
-  ok(overhangingPods + cutOut >= 13, `expected >= 13 racers with flaps before the intake or cut out of the cowling, got ${overhangingPods} + ${cutOut}`);
-  ok(opposingPods >= Math.min(2, old) && mixedShapePods >= Math.min(3, old), `${opposingPods} racers with opposing scoops, ${mixedShapePods} with mixed shapes among ${old}`);
+  ok(counts.size >= 4, `flaps per bank: ${[...counts]}`); // (how differently they open: `Zellen: the flaps are big, and no two racers open the same way`)
 });
-test('Treffermarken: each double brake has two independent radial hinge axes with a 12 mm gap at rest', () => {
-  const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
-  for (const p of PODS) for (const { spec } of podLayout(p).engines) {
-    const { flaps } = engineKit(spec, 28, kit), base = engineGeo(spec, 28).flaps, n = base.length;
-    if (flapConfigFor(p.id).cell || flapConfigFor(p.id).ring?.fan || flapConfigFor(p.id).ring?.wings || flapConfigFor(p.id).ring?.slats) { eq(flaps.length, n, `${p.id}: a fan has one painted scale, the further ones belong to the mechanics; blades open wider instead`); continue; }
-    eq(flaps.length, n * 2, p.id);
-    for (let i = 0; i < n; i++) {
-      const inner = flaps[i], outer = flaps[i + n], phi = inner.phi ?? 0;
-      if (base[i].geo.userData.flapMeta?.ring) { // Segmentring: no second storey, the same panel opens on the inner flank as well
-        ok(Math.abs(outer.pivot.x + inner.pivot.x) < 1e-6 && Math.abs(outer.pivot.y - inner.pivot.y) < 1e-6 && Math.abs((outer.phi ?? 0) + phi) < 1e-9, `${p.id}: the further panel does not sit on the mirrored place`); continue;
-      }
-      const nx = Math.sin(phi), ny = Math.cos(phi);
-      const radialShift = (outer.pivot.x - inner.pivot.x) * nx + (outer.pivot.y - inner.pivot.y) * ny;
-      const th = (base[i].geo.userData.flapMeta?.thick as number) ?? 0.046;
-      ok(radialShift > th, `${p.id}: outer scoop still rotates around inner hinge`);
-      ok(Math.abs(radialShift - (th + 0.012)) < 1e-4, `${p.id}: wrong radial closed clearance (${radialShift - th})`);
-      ok((outer.gain ?? 1) > (inner.gain ?? 1) * 1.3, `${p.id}: outer cascade scoop must flare further`);
-    }
+test('Klappen: a tuned air brake keeps every flap on its hinge and opens it wider', () => {
+  for (const p of PODS) for (const { spec } of podLayout(p).engines) for (const airbrake of [1, 2] as const) {
+    const { flaps } = engineKit(spec, 28, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake } }), base = engineGeo(spec, 28).flaps; eq(flaps.length, base.length, p.id);
+    flaps.forEach((f, i) => { ok(f.pivot.distanceTo(base[i].pivot) < 1e-9 && f.phi === base[i].phi, `${p.id}: flap ${i} left its hinge`); near((f.gain ?? 0) / (base[i].gain ?? 1), 1 + 0.055 * airbrake, `${p.id}: flap ${i}, step ${airbrake}`); });
   }
 });
 test('Treffermarken: the flaps of the player pod are built in the space of their engine bank (a mark burns a flap only where the flap really is)', () => {
@@ -1429,7 +1403,7 @@ test('servos: near rivals rotate all radial scoops outward around their exact ta
           moving++;
         }
       }
-      ok(moving > 0 && (secondary > 0 || !!flapConfigFor(id).ring || !!flapConfigFor(id).cell) && tagged < hf.count, `${id}: only scoop vertices must move`); // (a ring or a fan opens side by side, it has no second storey)
+      ok(moving > 0 && tagged < hf.count, `${id}: only the flaps must move`);
     }
     const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
     ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);

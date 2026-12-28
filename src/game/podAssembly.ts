@@ -6,10 +6,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { binderTint, PILOTS, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
-import { flapConfigFor, assembleBankFlaps } from './podFlaps';
+import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
 import { pressureTargets, serviceCover } from './podMechanics';
-import { slatSwing } from './podSlats';
 import { addTargets, binderTargets, Ride, rideTargets, springStruts, type Carrier, type Run } from './podRide';
 import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
@@ -19,8 +18,6 @@ import { flapSweep } from './podKeepOut';
 import { ensureMask, forge, ALLOY, setAlloy } from './forge';
 import { isCell } from './podCells';
 import { farHull, type FarAxis, type NearPart } from './podFar';
-
-
 
 /** Tessellation of a pod build (detail level of the pods 1..4 = Niedrig, Hoch, Ultra, Extrem): the player pod 20 / 28 / 40 / 56 segments;
  *  Gegner 14, on Ultra 28, on Extrem 36. From 36 segments on the parts come from the pod forge (`levelFor` in forge/stage.ts). */
@@ -205,8 +202,6 @@ export function bakeSolidColor(g: THREE.BufferGeometry, col: THREE.Color) {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
 }
-
-
 
 const oppFarCache = new Map<string, { dark: THREE.BufferGeometry; glow: THREE.BufferGeometry }>();
 /** Light and cables of the far stage. Hull, rings, fins and driver are measured off the near model (podFar.ts). */
@@ -395,7 +390,7 @@ export function kitHome(st: KitSet, skins: readonly Skin[], off: { x: number; y:
   return undefined;
 }
 /** Where the flaps of one engine swing: its add-on parts stay out of there. */
-const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => { const ring = flapConfigFor(def.id).ring; if (ring?.slats && flaps.length === ring.slats.at.length) flaps = [...flaps, ...slatSwing(ring, flaps, off) as unknown as HeroFlap[]]; return flapSweep(`${def.id}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0); };
+const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => flapSweep(`${def.id}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0);
 /** How the add-on parts of a player pod are fastened, per outfit and part: what its feet stand on and what it breaks off with (checks only). */
 export function kitFooting(def: PodDef, seg: number, head: PilotHead, kits: KitSpec[]) {
   const { b, engineExtras, model, wanted } = base(def, seg, head, false), L = b.layout, out: { kit: number; side: -1 | 1; set: KitSet; feet: (string | null)[]; home?: string }[] = [];
@@ -765,7 +760,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
         T.push('hull', f.geo);
         hinges.push({ first, end: T.count('hull'), x: f.hinge.x, y: f.hinge.y, z: f.hinge.z, phi: f.phi, gain: f.sign * f.gain });
       }
-      for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g); // (the fixed panels of a Segmentring; nothing on the other racers)
+      for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g); // (the fixed panels of the cell)
       // Keep an outlet-relative offset for vectoring each plume inside the shared bank draw.
       const fo = eg.flameOuter.clone();
       fo.setAttribute('aJet', fo.attributes.position.clone());
