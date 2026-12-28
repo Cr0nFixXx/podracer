@@ -65,6 +65,17 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 
 `pickRivals` in [roster.ts](../../src/game/roster.ts) zieht unterschiedliche Gegner ohne die von Menschen gewählten IDs. Menschen dürfen denselben Racer wählen. `rivalKit` bestimmt den Stil aus einem Startplatz-Seed. Bei Online-Rennen bestimmt der Host das Feld.
 
+**Beschriftung (28.12.2026, 3T):** Plätze in [podMarks.ts](../../src/game/podMarks.ts), Druck in [podMarkArt.ts](../../src/game/podMarkArt.ts).
+
+1. **Neuer Racer:** eigenes Emblem in `EMBLEM` eintragen (Zeichnung in Einheiten von 1/100 des Radius). Namen, Schilder und Farben entstehen aus `PODS` und `PILOTS`.
+2. **Was absteht, muss im Buch stehen:** Luken, Griffe, Leitungen und angehobene Bleche tragen sich in `Bau.busy` selbst ein. Teile, die direkt mit `put` gebaut sind, mit `b.block(winkel, halbe Breite, z0, z1)` anmelden, sonst läuft Schrift darunter.
+3. **Lackfeld:** Vorgabe ist die Haut vor und hinter den Klappen. Passt das nicht (Ring, Kupferbänder, Rammring), `paint` in der Zelle setzen. `paint.skin` legt die Schrift auf einen zweiten Körper, Beispiel `halo`.
+4. **Prüfen:** Test `Beschriftung:` und ein Bild. Racer mit `zone` prüft der Test nicht auf Blech unter der Schrift.
+
+**Klappenöffnung (28.12.2026, 3T):** `gain` in der Zelle ist der Entwurf, `standUp` öffnet weiter (höchstens 75 Grad, Ende höchstens 2,4 m von der Haut). Stößt eine Klappe an, ihren gemessenen Höchstwert in `TIGHT` eintragen. Klappen immer von hinten ansehen, von dort sieht sie der Spieler.
+
+**Namen (28.12.2026, 3S):** Racer, Fahrer und Völker heißen nach eigenen Einfällen, keine Abwandlung bekannter Figuren. IDs sind alt und bleiben (`teemo` ist der Ironclad M-4).
+
 ## Schaden
 
 `applyDamage` verarbeitet Treffer nach Seite und Panzerzone. Ein mittiger Treffer wird geteilt, `'both'` trifft beide Seiten in voller Höhe. Die Schwellen 50, 35 und 20 % beziehen sich auf den Zustand der jeweiligen Bank, bei Mittelteilen auf den niedrigeren Wert. Die Teilemaske bleibt trotz Reparatur und manuellem Reset bestehen. Die Auswirkung auf einen Fahrwert ist pro Wert begrenzt (`FX_CAP`). [ADR 0001](../adr/0001-bruchteile-follow-health-steps.md)
