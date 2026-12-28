@@ -33,7 +33,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3P: Merge mit Teil 2 (`49254e7`)*
    - [x] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
    - [x] *3R: Cockpit-Rümpfe aus geschmiedeten Paneelen*
-   - [ ] *3S: Eigene Namen, Farben und Bugformen für Racer 1 bis 9*
+   - [x] *3S: Eigene Namen, Farben und Bugformen für Racer 1 bis 9*
+   - [ ] *3T: Beschriftung aller Racer, Klappen weiter offen*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -79,9 +80,12 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3S
+**Step:** 3T
 
 **Status:** `IN_PROGRESS`
+
+- **Sitzung 12, 3T, Beschriftung:** neu `podMarks.ts` (sucht freie Plätze auf der Haut, folgt erhabenen Feldern) und `podMarkArt.ts` (ein Blatt je Racer: eigenes Emblem, Name, Warnhinweise, Typenschild). Ein Mesh je Bank, nur am Spielermodell ab Geometriestufe 2. `Bau.busy` und `Bau.relief` in `podCellShop.ts` führen Buch, was von der Haut absteht. Bei Racern mit einzeln federnden Triebwerken ein Mesh je Triebwerk.
+- **Sitzung 12, 3T, Klappen:** Öffnung rund 40 % weiter, höchstens 75 Grad und 2,4 m von der Haut (`standUp` in `podCells.ts`). `TIGHT` nennt die Klappen, die vorher anstoßen, gemessen über alle 26.
 
 - **Sitzung 12, 3S, Arbeitsstand:** Neun Racer und zehn Fahrer trugen abgewandelte Namen von Filmfiguren. Sie haben jetzt eigene Namen und Völker, die IDs bleiben. Neu: `brute` Gabbro TB-4 (Torvik Hask), `gasvaro` Sextant S-6 (Ilvo Sestri), `bomquad` Quartett V-4 (Pell Omari), `mavik` Stiletto N-2 (Sanna Irvo), `rattis` Cicada C-5 (Pico Adaru), `aldo` Boreas B-8 (Jorun Tesk), `teemo` Ironclad M-4 (Grum Othar), `elana` Starling F-2 (Linnea Hale), `odo` Widder W-3 (Bruno Kessik). Ältere Berichte nennen die alten Namen.
 - **Gabbro neu:** Bohrkopf mit sechs Speichen und Schneidrollen (Bruchteil `petals`), Schildring mit Räumern, Ruderblatt mit Lampenbalken statt Haifinne, Granitgrau und Kalkweiß statt Orange.

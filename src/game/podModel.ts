@@ -21,6 +21,8 @@ import { HoverPads, stillAir, type Air, type Flyer } from './podHover';
 import { podLayout, type PodLayout } from './podLayouts';
 import { LooseParts } from './podLoose';
 import { Scars, type Where } from './podWounds';
+import { marksOf, outwards } from './podMarks';
+import { markMaterial } from './podMarkArt';
 import { MASK } from './forge';
 import { AWAKE, type Wake } from './podStart';
 import { HOVER } from './physics';
@@ -535,11 +537,17 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const heroPivots: THREE.Vector3[] = [];
   /** per bank: the geometry drawn with the hull material (Treffermarken are put on its skin) */
   const skins: (THREE.BufferGeometry | undefined)[] = [];
+  const marks = seg >= 28 ? markMaterial({ ...def, colors: [colors[0], colors[1], colors[2]] }, texSize >= 1024) : null; if (marks) own.push(marks);
   A.banks.forEach((bank, bi) => {
     const side = bank.side;
     heroPivots.push(bank.pivot);
     const engGrp = new THREE.Group(); engGrp.position.copy(bank.pivot); body.add(engGrp); engines.push(engGrp);
     const hull = side < 0 ? hullL : hullR;
+    /** emblem, name and warnings of these engines: one mesh, it bends with the skin after a hit */
+    const letter = (list: { off: THREE.Vector3; geo: typeof bank.engines[number]['geo'] }[]) => {
+      const g = marks && marksOf(def.id, list.map(e => ({ off: e.off, geo: e.geo, out: outwards(bank.pivot.x + e.off.x) })), seg >= 56); if (!g || !marks) return;
+      const m = new THREE.Mesh(g, marks); m.name = 'Beschriftung'; m.renderOrder = 1; m.castShadow = false; m.receiveShadow = true; engGrp.add(m); A.owned.push(g); animate.bend(bi, g);
+    };
     for (const { index, off, geo: eg, flaps: egFlaps } of bank.engines) {
       const firstChild = engGrp.children.length;
       const fan = new THREE.Mesh(coat(eg.fan,A.owned), shaftMat); fan.name = `Rotor-${index}`; fan.rotation.z = index*0.7; fan.position.set(off.x, off.y, off.z + eg.fanZ);
@@ -566,8 +574,10 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         m.position.set(off.x, off.y, off.z + eg.flameZ); m.renderOrder = 2; engGrp.add(m);
         flames.push({ m, side, engine: index, core, flat: !!eg.hard.nozzle.slot, kr, kl });
       }
+      if (A.ride) letter([{ off, geo: eg }]);
       if (A.ride) for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.rides = index;
     }
+    if (!A.ride) letter(bank.engines);
     if (bank.flapHardware) {
       const hw = new THREE.Mesh(bank.flapHardware, flapHardwareMaterial());
       hw.userData.flapAngle = 0; hw.castShadow = false; hw.receiveShadow = true;

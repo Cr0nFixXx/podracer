@@ -15,6 +15,7 @@ import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
 import { assembleBankFlaps, flapConfigFor } from '../../src/game/podFlaps';
 import { cellOf, flapHinge } from '../../src/game/podCells';
+import { markPatches, placeMarks } from '../../src/game/podMarks';
 import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
 import { FlapServos } from '../../src/game/rotor';
@@ -677,17 +678,32 @@ export function podTests({ test, ok, eq }: Bench) {
     const slow = run(30).out, quick = run(120).out; for (let i = 0; i < slow.length; i++) for (const e of L.engines.keys()) ok(Math.abs(slow[i][e] - quick[4 * i][e]) < 0.012, `30 and 120 pictures a second differ by ${Math.abs(slow[i][e] - quick[4 * i][e])}`);
     ok(Math.abs(run(60, 4).jump.lift(4, 13) - 0.97 * L.ride![4]) < 0.003 && Math.abs(run(60, 2).jump.lift(2, 13) - 0.03 * L.ride![2]) < 0.003, 'a dead engine does not hang down');
   });
-  test('Spulenring: shells and windings close the circle, the arms reach from the cowling to the ring, all of it is one Bruchteil', () => {
+  test('Schalltrichter: the bell of the Quartett closes the circle, sits on the cowling, stays above the ground clamp, all of it is one Bruchteil', () => {
     const p = PODS.find(q => q.id === 'bomquad')!, L = podLayout(p), em = L.engines[0], cowl = 0.92 * em.spec.R, v = new THREE.Vector3();
     for (const seg of [14, 20, 28, 40]) {
-      const eg = engineGeo(em.spec, seg), ring = eg.breakParts.find(b => b.id === 'shroud')!, r0 = (g: THREE.BufferGeometry, take: (r: number, a: number, z: number) => void) => { for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i); take(Math.hypot(v.x, v.y), Math.atan2(v.x, v.y), v.z); } };
-      const seen = new Set<number>(); let far = 0, front = -9, near = 9;
-      for (const [k, g] of ring.parts) r0(g, (r, a, z) => { far = Math.max(far, r); front = Math.max(front, z); near = Math.min(near, r); if (k === 'hull' || k === 'copper' || k === 'steel') seen.add(Math.floor((a + Math.PI) / (2 * Math.PI) * 48) % 48); });
-      ok(far < 0.93, `${seg}: the ring reaches ${far.toFixed(3)} m out, the ground clamp allows 0.93`); ok(front < eg.hard.mouth.z - 0.15, `${seg}: the ring stands ${front.toFixed(2)} m forward, before the lip`); ok(near < cowl + 0.01, `${seg}: the arms end ${(near - cowl).toFixed(3)} m above the cowling`);
-      ok(seen.size >= (seg >= 28 ? 40 : 24), `${seg}: only ${seen.size} of 48 sectors hold a corner`); // (the plain shells of a Gegner and of „Niedrig“ have few corners) ok(ring.parts.has('copper'), `${seg}: no winding`);
+      const eg = engineGeo(em.spec, seg), bell = eg.breakParts.find(b => b.id === 'shroud')!, seen = new Set<number>(); let far = 0, front = -9, near = 9;
+      for (const g of bell.parts.values()) for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i); const r = Math.hypot(v.x, v.y); far = Math.max(far, r); near = Math.min(near, r); front = Math.max(front, v.z); seen.add(Math.floor((Math.atan2(v.x, v.y) + Math.PI) / (2 * Math.PI) * 16) % 16); }
+      ok(far > 0.86 && far < 0.93, `${seg}: the rim reaches ${far.toFixed(3)} m out, wanted 0.86 to 0.93 (ground clamp)`); ok(Math.abs(front - eg.hard.mouth.z) < 0.06, `${seg}: the rim ends at ${front.toFixed(2)} m, the mouth is said to be at ${eg.hard.mouth.z}`);
+      ok(near < cowl + 0.01, `${seg}: the bell starts ${(near - cowl).toFixed(3)} m above the cowling`); eq(seen.size, 16, `${seg}: the bell is open, sectors with a corner:`); ok(bell.parts.has('copper'), `${seg}: no brass`);
     }
     const cab = (id: string) => { const q = PODS.find(x => x.id === id)!, a = assembleRival(q, 14, headOf(q), q.colors), keys = [...a.cockpit.keys()].sort(); a.owned.forEach(g => g.dispose()); return keys; };
     ok(!cab('bomquad').includes('copper'), 'the outriggers of a Gegner cost a draw of their own');
+  });
+  test('Beschriftung: every racer carries name and emblem on both outer flanks, nothing covers them, letters run the right way round', () => {
+    const p2 = Math.PI * 2, near = (a: number, b: number) => { const d = Math.abs(a - b) % p2; return Math.min(d, p2 - d); }, few: string[] = [];
+    for (const p of PODS) for (const em of podLayout(p).engines) {
+      const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, list = placeMarks(p.id, g, side), C = cellOf(p.id)!.skin; eq(JSON.stringify(list), JSON.stringify(placeMarks(p.id, g, side)), `${p.id}: other places at the second try:`);
+      if (!list.some(m => m.mark === 'name' || m.mark === 'line')) few.push(`${p.id}: no name`); if (!list.some(m => m.mark === 'emblem')) few.push(`${p.id}: no emblem`); if (list.length < 5) few.push(`${p.id}: ${list.length} markings`);
+      list.forEach((m, i) => {
+        const half = (m.turn ? m.w : m.h) / 2 / C.r(m.phi, m.z), dz = (m.turn ? m.h : m.w) / 2; for (const [a, h, z0, z1] of g.busy ?? []) if (near(a, m.phi) < h + half && m.z + dz > z0 && m.z - dz < z1) few.push(`${p.id}: ${m.mark} runs under a fixed part at ${(a * 57.3).toFixed(0)}°`);
+        for (const o of list.slice(i + 1)) if (near(o.phi, m.phi) < half + (o.turn ? o.w : o.h) / 2 / C.r(o.phi, o.z) && Math.abs(o.z - m.z) < dz + (o.turn ? o.h : o.w) / 2) few.push(`${p.id}: ${m.mark} over ${o.mark}`);
+        const q = markPatches(C, [m], new THREE.Vector3(), false, g.relief), n = q.uv.length / 2, a = 0, b = 14; ok(q.uv[b * 2] > q.uv[a * 2], 'corners in another order than the test expects');
+        // the eye outside sees `right` = up × (towards the eye): the text has to run that way
+        const c = q.nor, out = new THREE.Vector3(c[0], 0, c[2]).normalize(), right = new THREE.Vector3(0, 1, 0).cross(out), run = new THREE.Vector3(q.pos[b * 3] - q.pos[a * 3], 0, q.pos[b * 3 + 2] - q.pos[a * 3 + 2]); if (!m.turn && Math.abs(c[1]) < 0.9 && run.dot(right) < 0) few.push(`${p.id}: ${m.mark} is mirrored`);
+        for (let k = 0; k < n; k++) { const x = q.pos[k * 3], y = q.pos[k * 3 + 1], z = q.pos[k * 3 + 2], up = Math.hypot(x, y) - C.r(Math.atan2(x, y), z); if (up < -0.004 || up > 0.05) { few.push(`${p.id}: ${m.mark} stands ${(up * 1000).toFixed(0)} mm off the skin`); break; } }
+      });
+    }
+    ok(!few.length, [...new Set(few)].slice(0, 14).join(' · ')); eq(new Set(PODS.map(p => p.name)).size, PODS.length, 'names:');
   });
   test('Schalen und Surren: the shells of the Cicada have flat facets and overlap, its open flaps tremble, shut ones lie still', () => {
     const z0 = -2.2, z1 = 0.36, list = facetShells(z0, z1, 0.8, 4, 12), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(); eq(list.length, 8, 'four shells with a lip each:'); const reach: [number, number][] = [];

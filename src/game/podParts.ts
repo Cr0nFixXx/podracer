@@ -60,6 +60,8 @@ export interface EngineGeo {
   /** where Tuning-Teile and Style-Teile attach */
   hard: HardPoints;
   /** remade cell (podCells.ts): it brings its own service covers and mechanics */ cell?: boolean;
+  /** what stands proud of the skin (podMarks.ts keeps clear of it): angle, half width, rear and front end */ busy?: [number, number, number, number][];
+  /** raised fields of the skin: the same and their height */ relief?: [number, number, number, number, number][];
 }
 export interface BreakPart { id: string; parts: Map<MatKey, THREE.BufferGeometry>; center: THREE.Vector3 }
 

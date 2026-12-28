@@ -25,7 +25,14 @@ export class Bau {
     this.pb.add(k, g, this.off ? this.off.clone().multiply(m ?? new THREE.Matrix4()) : m, liv); this.pb.alloy = was; }
   /** x round the engine, y outwards, z forward */
   at(phi: number, r: number, z: number, x = 0, y = 0, dz = 0) { return M4.trs(sin(phi) * r, cos(phi) * r, z, 0, 0, -phi).multiply(M4.t(x, y, dz)); }
+  /** what stands proud of the skin, for the markings (podMarks.ts): angle, half width, rear and front end */
+  readonly busy: [number, number, number, number][] = [];
+  /** raised fields of the panels: the same four and the height, a marking follows them */
+  readonly relief: [number, number, number, number, number][] = [];
+  block(at: number, half: number, z0: number, z1: number) { this.busy.push([at, half + 0.02, min(z0, z1) - 0.03, max(z0, z1) + 0.03]); }
   panel(f: Field, o: { mode?: number; th?: number; feat?: Feat[]; screws?: number; lift?: number; rad?: number; /** it stands free: give it a ribbed inside */ under?: Klappe['inside'] } = {}) {
+    const e = (v: Field['z0']) => (typeof v === 'number' ? v : v(f.at)), z0 = e(f.z0), z1 = e(f.z1); if ((o.lift ?? 0) > 0.01) this.block(f.at, f.half, z0, z1);
+    for (const q of o.feat ?? []) { const at = f.at + f.half * (q.x0 + q.x1 - 1), half = f.half * abs(q.x1 - q.x0), a = mixN(z0, z1, q.y0), b = mixN(z0, z1, q.y1); if (q.k === 'raise') this.relief.push([at, half, a, b, q.d]); else if (q.k !== 'groove') this.block(at, half, a, b); }
     this.put('hull', panelOf(this.C, f, this.seg, { L: this.L, ...o })); if (o.under) this.put('hull', underOf(this.C, f, o.under, o.lift ?? 0, o.th ?? 0.026, this.L)); if (this.q >= 3 && o.screws !== 0) this.put('steel', studs(border(this.C, f, (o.screws ?? 0.14) * 1.25, 0.036, (o.lift ?? 0) - 0.001), 0.0085, this.q === 4 ? 8 : 6));
   }
   ring(k: MatKey, p: [number, number][], alloy = 0, on: Cell | number = this.C) { this.put(k, ringOn(on, p, this.n), undefined, alloy); }
@@ -33,14 +40,16 @@ export class Bau {
   bolts(r: number, n: number, size: number, z: number, out = false, k: MatKey = 'steel') { if (this.q < 3) return; const c = this.q === 4 ? n : round(n * 0.7); this.put(k, studs(Array.from({ length: c }, (_, i) => { const m = this.at((i + 0.5) / c * TAU, r, z); return out ? m : m.multiply(M4.trs(0, 0, 0, HALF)); }), size * 1.25, 6)); }
   /** service hatch: a thin lid with turn locks, `l` along the engine */
   hatch(at: number, z: number, w: number, l: number, mode = 1) {
+    this.block(at, w / 2 / this.C.r(at, z), z - l / 2, z + l / 2);
     if (this.q < 2) return; const half = w / 2 / this.C.r(at, z), f: Field = { at, half, z0: z - l / 2, z1: z + l / 2 }; this.put('hull', panelOf(this.C, f, this.seg, { L: this.L, mode, th: 0.012, lift: 0.007, bev: 0.003, rad: 0.05 })); if (this.q < 3) return;
     for (const u of SIDES) for (const v of SIDES) { const m = this.C.frame(at + u * half * 0.72, z + v * l * 0.36, 0.007); this.put('dark', cyl(0.017, 0.018, 0.005, 9), m); this.put('steel', rbox(0.022, 0.004, 0.005, 0.001), m.clone().multiply(M4.trs(0, 0.004, 0, 0, u * v * 0.6))); }
   }
   /** grab handle along the engine */
-  grip(at: number, z: number, l = 0.24) { if (this.q < 3) return; const p = (dz: number, y: number) => V(0, y, dz).applyMatrix4(this.C.frame(at, z)); this.put('steel', pipeOn([p(-l / 2, 0), p(-l / 2, 0.035), p(-l * 0.36, 0.052), p(l * 0.36, 0.052), p(l / 2, 0.035), p(l / 2, 0)], 0.009, 7)); }
+  grip(at: number, z: number, l = 0.24) { this.block(at, 0.03, z - l / 2, z + l / 2); if (this.q < 3) return; const p = (dz: number, y: number) => V(0, y, dz).applyMatrix4(this.C.frame(at, z)); this.put('steel', pipeOn([p(-l / 2, 0), p(-l / 2, 0.035), p(-l * 0.36, 0.052), p(l * 0.36, 0.052), p(l / 2, 0.035), p(l / 2, 0)], 0.009, 7)); }
   /** air data probe and a position lamp */
-  probe(at: number, z: number, l = 0.34) { if (this.q < 2) return; const m = this.C.frame(at, z); this.put('dark', cyl(0.012, 0.024, 0.1, 8), m.clone().multiply(M4.t(0, 0.05, 0))); this.put('chrome', cyl(0.007, 0.011, l, 7).rotateX(HALF), m.clone().multiply(M4.t(0, 0.1, l * 0.42)), ALLOY.polished); this.put('glow', sphere(0.016, 7, 5), this.C.frame(at + 0.2, z, 0.01)); }
+  probe(at: number, z: number, l = 0.34) { this.block(at, 0.03, z - 0.16, z + 0.2); if (this.q < 2) return; const m = this.C.frame(at, z); this.put('dark', cyl(0.012, 0.024, 0.1, 8), m.clone().multiply(M4.t(0, 0.05, 0))); this.put('chrome', cyl(0.007, 0.011, l, 7).rotateX(HALF), m.clone().multiply(M4.t(0, 0.1, l * 0.42)), ALLOY.polished); this.put('glow', sphere(0.016, 7, 5), this.C.frame(at + 0.2, z, 0.01)); }
   pipe(k: MatKey, pts: [number, number, number][], rad: number, o: { clips?: number; ends?: boolean; bend?: number; alloy?: number; ribs?: number } = {}) {
+    for (let i = 1; i < pts.length; i++) { const [a0, r0, z0] = pts[i - 1], [a1, r1, z1] = pts[i]; if (max(r0, r1) > this.C.r(a0, (z0 + z1) / 2) - 0.04) this.block((a0 + a1) / 2, abs(a1 - a0) / 2 + rad / r0, z0, z1); }
     if (!this.q) return; const path = pipePath(pts, o.bend ?? rad * 4.5); this.put(k, pipeOn(path, rad, this.q >= 4 ? 12 : this.q === 3 ? 8 : 5, o.ribs && this.q >= 3 ? { ribs: o.ribs } : {}), undefined, o.alloy); if (this.q < 3) return;
     const ends = [[0, 1], [path.length - 1, path.length - 2]]; if (o.ends !== false) for (const [i, j] of ends) this.put('copper', cyl(rad * 1.7, rad * 1.7, rad * 2.4, 6).rotateX(HALF), along(path[i], path[j].clone().sub(path[i]), rad), ALLOY.brass);
     let acc = 0; const gap = o.clips ?? 0.42; if (gap) for (let i = 1; i < path.length - 1; i++) { acc += path[i].distanceTo(path[i - 1]); if (acc > gap) { acc = 0; this.put('chrome', torus(rad * 1.12, rad * 0.34, 4, 9), along(path[i], path[i + 1].clone().sub(path[i - 1]))); } }
@@ -59,6 +68,7 @@ export const along = (p: THREE.Vector3, d: THREE.Vector3, dz = 0) => new THREE.M
 // ================================================================== shared machinery (each racer picks and sizes its own)
 /** Tow lug of the control cable: two cheeks, a pin, a brass clevis that looks back. */
 export function towLug(b: Bau, y: number, z: number, s = 1) {
+  b.block(0, 0.19 * s / y, z - 0.33 * s, z + 0.33 * s);
   b.put('dark', rbox(0.34 * s, 0.07, 0.62 * s, 0.02), M4.t(0, y + 0.02, z)); const py = y + 0.176;
   for (const d of SIDES) b.put('steel', rbox(0.045 * s, 0.24 * s, 0.3 * s, 0.02), M4.t(d * 0.098 * s, y + 0.13 * s, z + 0.02)); b.put('chrome', cyl(0.04 * s, 0.04 * s, 0.31 * s, 10).rotateZ(HALF), M4.t(0, py, z + 0.03));
   b.turn('copper', M4.t(0, py, z).multiply(M4.trs(0, 0, 0, PI)), [[0, -0.05], [0.066, -0.05], [0.072, 0.07], [0.056, 0.08, 1], [0.056, 0.2, 1], [0.04, 0.26], [0, 0.262]], 14, ALLOY.brass);
@@ -67,6 +77,7 @@ export function towLug(b: Bau, y: number, z: number, s = 1) {
 }
 /** Electrode of the energy binder: insulator stack, windings, three claws round the glowing head. Points sideways, tip at `x`. */
 export function electrode(b: Bau, x: number, y: number, z: number, s: number, discs = 5) {
+  for (const d of SIDES) b.block(d * Math.atan2(x, y), 0.16 * s / x, z - 0.15 * s, z + 0.15 * s);
   for (const d of SIDES) {
     const l = 0.44 * s, m = M4.t(d * (x - l), y, z).multiply(M4.trs(0, 0, 0, 0, d * HALF)), u = l / 0.44;
     b.put('dark', rbox(0.26 * s, 0.24 * s, 0.07, 0.014), m.clone().multiply(M4.t(0, 0, 0.02))); const p: [number, number, (0 | 1)?][] = [[0.07 * u, 0.05]];

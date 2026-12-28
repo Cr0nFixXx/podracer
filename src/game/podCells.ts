@@ -53,7 +53,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       for (let i = 0; i < 4; i++) { const at = A + i * HALF; b.panel({ at, half: 43.6 * D, z0: at0(flaps, at), z1: 2.42 }, { mode: 1, th: 0.05, screws: 0.2, feat: [{ k: 'raise', x0: 0.05, x1: 0.95, y0: 0.42, y1: 0.92, d: 0.012 }] }); }
       // nose cowl in four castings, a lit seam behind the shield ring
       for (let i = 0; i < 4; i++) b.panel({ at: A + i * HALF, half: 44.2 * D, z0: 2.44, z1: 3.3 }, { mode: i % 2 ? 1 : 3, th: 0.06, screws: 0.2, feat: [{ k: 'raise', x0: 0.07, x1: 0.93, y0: 0.12, y1: 0.6, d: 0.013 }, { k: 'groove', x0: 0.07, x1: 0.93, y0: 0.74, y1: 0.88, d: 0.006, w: 0.012 }] });
-      b.put('glow', torus(1.4, 0.022, 5, b.q >= 3 ? 64 : 20), M4.t(0, 0, 3.335)); b.round('steel', [[1.2, 3.34], [1.42, 3.34, 1], [1.465, 3.4], [1.465, 3.62], [1.43, 3.71, 1], [1.27, 3.71, 1], [1.2, 3.64], [1.2, 3.34]], ALLOY.iron);
+      b.block(0, PI, 3.24, 4); b.put('glow', torus(1.4, 0.022, 5, b.q >= 3 ? 64 : 20), M4.t(0, 0, 3.335)); b.round('steel', [[1.2, 3.34], [1.42, 3.34, 1], [1.465, 3.4], [1.465, 3.62], [1.43, 3.71, 1], [1.27, 3.71, 1], [1.2, 3.64], [1.2, 3.34]], ALLOY.iron);
       const teeth = b.q >= 4 ? 24 : b.q === 2 ? 18 : 12; for (let i = 0; i < teeth; i++) b.put('steel', rbox(0.15, 0.13, 0.17, 0.02), b.at((i + 0.5) / teeth * TAU, 1.37, 3.715).multiply(M4.trs(0, 0, 0, 0.42)), ALLOY.burnt); // scrapers on the rim
       // cutter head: six spokes, each with rolling discs whose edges stand proud, a bolted hub with three discs of its own
       const disc = (m: THREE.Matrix4, r: number) => {
@@ -110,17 +110,17 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
     return { skin: C, flaps, core: 0.42, zone: (b, _slot, out) => { for (let i = 0; i < 2; i++) b.panel({ at: -out * (HALF + (i - 0.5) * HALF), half: PI / 4 - GAP / 0.6, z0: z0 + GAP, z1: z1 - GAP }, { mode: 1, screws: 0.26 }); }, build: b => {
       for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + PI / 3, half: PI / 3 - GAP / 0.58, z0: z1 + GAP, z1: 2.86 }, { mode: 1, screws: 0.26 }); b.ring('dark', [[z1, -0.03], [2.95, -0.03]]);
       // the bell: spun brass with a rolled rim, two ferrules where it is plugged on, a ring of stays inside
-      b.pb.brk('shroud', () => { b.round('copper', [[0.56, 2.88], [0.612, 2.89, 1], [0.625, 2.95], [0.612, 3.0, 1], [0.592, 3.02], [0.6, 3.16], [0.632, 3.36], [0.7, 3.56], [0.79, 3.7], [0.865, 3.765], [0.89, 3.772], [0.905, 3.795], [0.89, 3.82], [0.858, 3.812], [0.78, 3.745], [0.68, 3.59], [0.61, 3.4], [0.578, 3.2], [0.56, 3.04]], ALLOY.brass, b.q >= 3 ? 72 : b.q ? 30 : 16);
+      b.block(0, PI, 2.84, 4); b.pb.brk('shroud', () => { b.round('copper', [[0.56, 2.88], [0.612, 2.89, 1], [0.625, 2.95], [0.612, 3.0, 1], [0.592, 3.02], [0.6, 3.16], [0.632, 3.36], [0.7, 3.56], [0.79, 3.7], [0.865, 3.765], [0.89, 3.772], [0.905, 3.795], [0.89, 3.82], [0.858, 3.812], [0.78, 3.745], [0.68, 3.59], [0.61, 3.4], [0.578, 3.2], [0.56, 3.04]], ALLOY.brass, b.q >= 3 ? 72 : b.q ? 30 : 16);
         if (b.q >= 2) { b.put('copper', torus(0.655, 0.014, 6, 44), M4.t(0, 0, 3.41), ALLOY.brass); b.bolts(0.625, 18, 0.01, 2.95, true); } });
       b.round('dark', [[0.6, 3.3], [0.49, 3.3]]); b.round('steel', [[0.578, 3.28], [0.578, 3.345, 1], [0.5, 3.345, 1], [0.5, 3.24]], ALLOY.titan); if (b.q >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; b.put('copper', pipeOn([V(sin(a) * 0.13, cos(a) * 0.13, 3.56), V(sin(a) * 0.4, cos(a) * 0.4, 3.52), V(sin(a) * 0.665, cos(a) * 0.665, 3.55)], 0.012, 6), undefined, ALLOY.brass); }
       coreCoils(b, 0.4, z0 - 0.08, z1 + 0.02, 8); b.ring('dark', [[z1, -0.3], [z1, -0.03]]); b.ring('dark', [[z0 - 0.03, -0.028], [z0 - 0.03, -0.3]]); b.ring('steel', [[z1 - 0.016, -0.05], [z1 - 0.014, 0.007], [z1 + 0.014, 0.007], [z1 + 0.016, -0.05]], ALLOY.brass);
       for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + 0.2, half: PI / 3 - GAP / 0.58, z0: -2.5, z1: z0 - 0.02 }, { mode: 1, screws: 0.26, feat: i === 1 ? [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.6, d: 0.012, n: 5 }] : undefined }); casing(b, -3.74, -2.51, z => C.r(0, z) - 0.03, [0.12, 0.5, 0.9], 8, ALLOY.brass);
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.2, half: 0.46, z0: -2.45, z1: -1.3 }, { mode: 3, lift: 0.022, th: 0.034, screws: 0 }));
-      // key work: two long rods on posts, levers that run out to the round keys (both flanks, the bank shows the outer one)
-      if (b.q >= 2) for (const s of SIDES) for (const [a, k] of [[0.42, 0], [2.52, 1]] as const) {
-        b.pipe('copper', [[s * a, 0.665, z0 + 0.1], [s * a, 0.675, 0.4], [s * a, 0.665, z1 + 0.32]], 0.019, { clips: 0, ends: false, alloy: ALLOY.brass });
-        for (const z of [z0 + 0.14, -0.1, 0.9, z1 + 0.28]) { const m = b.C.frame(s * a, z, 0); b.put('copper', cyl(0.014, 0.024, 0.075, 8), m.clone().multiply(M4.t(0, 0.035, 0)), ALLOY.brass); b.put('copper', torus(0.026, 0.008, 5, 10), m.clone().multiply(M4.t(0, 0.075, 0)), ALLOY.brass); }
-        if (b.q >= 3) for (const z of [k ? -0.375 : 1.175]) b.put('copper', pipeOn([V(sin(s * a) * 0.675, cos(s * a) * 0.675, z + 0.36), V(sin(s * (a + (k ? -0.16 : 0.16))) * 0.67, cos(s * (a + (k ? -0.16 : 0.16))) * 0.67, z + 0.44)], 0.015, 6), undefined, ALLOY.brass);
+      // key work: a long rod on posts along the crest and one along the belly, clear of the swinging keys, levers run out to the hinges
+      if (b.q >= 2) for (const [a, k] of [[0, 0], [PI, 1]] as const) {
+        b.pipe('copper', [[a, 0.668, z0 + 0.1], [a, 0.676, 0.4], [a, 0.668, z1 + 0.32]], 0.019, { clips: 0, ends: false, alloy: ALLOY.brass });
+        for (const z of [z0 + 0.14, -0.1, 0.9, z1 + 0.28]) { const m = b.C.frame(a, z, 0); b.put('copper', cyl(0.014, 0.024, 0.075, 8), m.clone().multiply(M4.t(0, 0.035, 0)), ALLOY.brass); b.put('copper', torus(0.026, 0.008, 5, 10), m.clone().multiply(M4.t(0, 0.075, 0)), ALLOY.brass); }
+        if (b.q >= 3) for (const s of SIDES) { const z = (k ? -0.375 : 1.175) + R - 0.03, q = a + s * (k ? -0.2 : 0.2); b.put('copper', pipeOn([V(sin(a) * 0.672, cos(a) * 0.672, z - 0.05), V(sin(q) * 0.668, cos(q) * 0.668, z + 0.05)], 0.014, 6), undefined, ALLOY.brass); }
       }
       electrode(b, 0.74, 0.14, 0.9, 0.5, 4); b.hatch(0.5, 2.45, 0.28, 0.4, 3); b.hatch(-1.9, -1.9, 0.3, 0.44, 3); b.grip(-0.35, 2.5); b.grip(0.4, -1.5); const lug = towLug(b, C.r(0, -1.9), -1.9, 0.62);
       return { fan: fanOf(b, 12, 0.12, 0.49, [0.18, 0.22], [0.5, 1.05], 0.04, 0.07, 0.014), spinner: lathe(prof([[0.14, 3.26, 1], [0.14, 3.42], [0.12, 3.5, 1], [0.075, 3.51, 1], [0.07, 3.56], [0.1, 3.62], [0.075, 3.67], [0, 3.69]]), b.q >= 3 ? 28 : 8, 0), fanZ: 3.4, binder: V(0.72, 0.14, 0.9), frontZ: 3.82, ...lug, throat: (inner(b, 0.5, 3.3, 11), 0.46),
@@ -331,15 +331,24 @@ function at0(flaps: Klappe[], at: number) { const f = flaps.find(k => abs(((k.at
 
 const made = new Map<string, CellPlan>();
 /** The remade cell of a racer, or null while it still has its old engine. */
+/** Flaps that would touch a neighbour or the other side of the pod before they are wide open: racer, number of the flap, farthest opening (measured). */
+const TIGHT: Record<string, Record<number, number>> = { mavik: { 2: 0.56, 3: 0.56 }, brute: { 2: 0.46, 3: 0.46 }, rattis: { 1: 0.43, 3: 0.74 }, khepra: { 1: 0.62 }, silex: { 0: 0.72, 2: 0.7 }, helix: { 2: 0.56 }, aldo: { 3: 0.9, 4: 0.86 }, manta: { 1: 0.6 }, bastion: { 2: 0.46 }, cyclone: { 4: 0.76 }, halo: { 3: 0.98 } };
+/** From the chase camera a flap is as big as it is tall: it stands up as far as it can, but its end never leaves the skin by more than `REACH` m (rock walls). */
+const WIDER = 1.42, REACH = 2.4;
+function standUp(id: string, plan: CellPlan) {
+  const at = (v: Field['z0'], a: number) => (typeof v === 'number' ? v : v(a));
+  plan.flaps.forEach((f, i) => { const long = abs(at(f.z1, f.at) - at(f.z0, f.at)), most = min(long * 0.966 > REACH ? Math.asin(REACH / long) / 1.05 : 1.24, TIGHT[id]?.[i] ?? 9); f.gain = max(f.gain, min(f.gain * WIDER, most)); });
+  return plan;
+}
 export function cellOf(id: string): CellPlan | null {
-  const make = PLANS[id]; if (!make) return null; let p = made.get(id); if (!p) made.set(id, p = make({} as EngineSpec)); return p;
+  const make = PLANS[id]; if (!make) return null; let p = made.get(id); if (!p) made.set(id, p = standUp(id, make({} as EngineSpec))); return p;
 }
 export const isCell = (id: string) => id in PLANS;
 
 /** Everything of the engine that does not move and is the same on both banks. */
 export function buildCell(id: string, spec: EngineSpec, seg: number, pb: PartBuilder) {
   const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg), { throat, jet, ...rest } = plan.build(b);
-  return { ...rest, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
+  return { ...rest, busy: b.busy, relief: b.relief, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
 }
 /** What stays shut in the flap zone of one engine of a bank. */
 export function cellZone(pb: PartBuilder, plan: CellPlan, slot: number, out: -1 | 1, seg: number, L: number, off: THREE.Vector3) {
