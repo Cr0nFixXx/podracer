@@ -218,6 +218,15 @@ export function buildChute(o: { theme: string; x: number; s: number; ground: num
 }
 
 /** One course of a bridge pier, 4 m high, bottom at 0. */
+/** What carries an elevated road from below: `strut` = a tube of 1 m along z with a flange at its end (stretched to its length), `rib` = an arch
+ *  under the deck, x −1 … 1 from side to side (stretched to the width), its top at 0. */
+export function buildSoffit(o: { theme: string; dice: Dice; q: number }): { strut: Piece; rib: Piece } {
+  const L = tongue(o.theme), a = new Works(o.q, o.dice), b = new Works(o.q, o.dice), n = 24, low = (u: number) => -0.5 - 0.9 * u * u;
+  a.use(STEEL); a.bar(v3(0, 0, -0.5), v3(0, 0, 0.5), 0.19, 8); a.use(IRON); a.at(0, 0, -0.485); a.box(0.62, 0.62, 0.02, 0.004, 1); a.pop();
+  // (upright and level faces only: x is stretched to half the width of a road, a slanted tube would stick out by metres)
+  for (let i = 0; i < n; i++) { const u = -1 + (i + 0.5) * 2 / n, y = low(u); b.use(L.base); b.at(u, y / 2, 0); b.box(2 / n, -y, 0.3, 0.001, 1); b.pop(); b.use(IRON); b.at(u, y, 0); b.box(2 / n, 0.17, 0.78, 0.001, 1); b.pop(); if (i % 4 === 1) { b.at(u, y / 2, 0); b.box(0.012, -y, 0.66, 0.001, 1); b.pop(); } }
+  return { strut: done(a), rib: done(b) };
+}
 export function buildColumn(o: { theme: string; dice: Dice; q: number }): Piece { const k = new Works(o.q, o.dice), L = tongue(o.theme); if (L.column) L.column(k); else L.wall(k, 0, 0, 0, 3.9, 4, 3.9); return done(k); }
 /** The frame round a tunnel mouth: segments along `at(t)` (0 … 1, from the right foot over the crown to the left one), legs down to `foot`. */
 export function buildMouth(o: { theme: string; at: (t: number) => [number, number]; foot: number; dice: Dice; q: number }): Piece { const k = new Works(o.q, o.dice); frame(k, o); return done(k); }

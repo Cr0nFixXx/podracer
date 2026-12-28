@@ -16,7 +16,7 @@ import { canyonWalls } from './canyon';
 import { loadKit } from './kits';
 import { builtUp, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
-import { buildColumn, buildMouth } from './buildings/pieces';
+import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
 import { bankGeometry, wander } from './roadBank';
@@ -1122,6 +1122,7 @@ function buildBridges(
   const lPos: number[] = [], lUv: number[] = [], lInd: number[] = [];
   const ribs: THREE.BufferGeometry[] = [], abuts: THREE.BufferGeometry[] = [];
   const pierCols: THREE.Matrix4[] = [], pierCaps: THREE.Matrix4[] = [];
+  const soffit = theme.terrain === 'canyon' && geoQ >= 2 ? buildSoffit({ theme: theme.id, dice: dice(977), q: 0.6 }) : null, soffits = new Map<string, { strut: THREE.Matrix4[]; rib: THREE.Matrix4[] }>();
   const upV = new THREE.Vector3(0, 1, 0), isPrison = theme.terrain === 'prison';
   // Cross-section profile of the armored viaduct box-girder: left road curb → beveled fascia → deep box soffit → beveled fascia → right curb
   const PROF = 6;
@@ -1159,7 +1160,14 @@ function buildBridges(
       pGlow = gr;
       // Transverse structural cross-girders every 14 m + twin ground-seated viaduct piers every 28 m (safely flanking the lower road!)
       const yaw = Math.atan2(s.tx, s.tz), q = new THREE.Quaternion().setFromAxisAngle(upV, yaw);
-      if ((i - ra) % 7 === 0) {
+      if (soffit && (i - ra) % 4 === 0 && i + 4 <= rb) {
+        // (Tatooine, 2026-12-28: an elevated road was a smooth slab from below, and one looks at it from below for half a kilometre)
+        const e = S[i + 4], under = (o: Sample, u: number) => { const lat = u * o.hw; return new THREE.Vector3(o.x + o.rx * lat, o.y + o.ramp - lat * o.bank - 2.78, o.z + o.rz * lat); }, U = [-0.62, -0.21, 0.21, 0.62], key = `${ra}/${S.length}/${Math.floor((i - ra) / 80)}`, l = soffits.get(key) ?? { strut: [], rib: [] }; soffits.set(key, l);
+        const strut = (a: THREE.Vector3, b: THREE.Vector3, k: number) => { const d = b.clone().sub(a), len = d.length(); l.strut.push(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.divideScalar(len)), new THREE.Vector3(k, k, len))); };
+        for (const u of U) strut(under(s, u), under(e, u), 1.25); for (let k = 0; k < 3; k++) { const flip = ((i - ra) / 4 + k) % 2 === 0; strut(under(s, U[flip ? k : k + 1]), under(e, U[flip ? k + 1 : k]), 0.62); }
+        l.rib.push(new THREE.Matrix4().makeBasis(new THREE.Vector3(s.rx, -s.bank, s.rz).multiplyScalar(hw * 0.8), new THREE.Vector3(0, 1, 0), new THREE.Vector3(s.tx, 0, s.tz)).setPosition(s.x, s.y + s.ramp - 2.44, s.z));
+      }
+      if (!soffit && (i - ra) % 7 === 0) {
         const bg = new THREE.BoxGeometry(hw * 1.62, 0.75, 1.1);
         const bp = bg.attributes.position as THREE.BufferAttribute;
         for (let vi = 0; vi < bp.count; vi++) bp.setY(vi, bp.getY(vi) + bp.getX(vi) * s.bank);
@@ -1208,6 +1216,7 @@ function buildBridges(
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(lUv, 2)); g.setIndex(lInd);
     group.add(new THREE.Mesh(g, lm)); disp.push(g, lm);
   }
+  if (soffit) { disp.push(soffit.strut.solid, soffit.rib.solid); for (const l of soffits.values()) for (const [g, list] of [[soffit.strut.solid, l.strut], [soffit.rib.solid, l.rib]] as const) if (list.length) { const im = new THREE.InstancedMesh(g, builds.solid, list.length); list.forEach((x, k) => im.setMatrixAt(k, x)); im.name = 'Tragwerk'; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(im); } }
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, steelMat); rm.castShadow = true; rm.receiveShadow = true; group.add(rm); disp.push(rg); }
   if (abuts.length) { const ag = mergeGeometries(abuts)!; abuts.forEach(x => x.dispose()); const am = new THREE.Mesh(ag, wallMat); am.castShadow = true; am.receiveShadow = true; group.add(am); disp.push(ag); }
   const cells = pierCells(pierCols, new THREE.CylinderGeometry(0.82, 1.18, 1, 12), group, steelMat, builds, theme, geoQ, disp);

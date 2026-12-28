@@ -1,3 +1,4 @@
+import { buildSoffit } from '../../src/game/buildings/pieces';
 import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
 import { canyonWalls } from '../../src/game/canyon';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
@@ -7114,6 +7115,14 @@ test('canyons: the three courses of the desert run between walls, no rock and no
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
   useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+});
+
+test('elevated road from below: the truss hangs under the deck, a tube is a metre long, an arch reaches from side to side', () => {
+  const { strut, rib } = buildSoffit({ theme: 'desert', dice: startDice(977), q: 0.6 }), span = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!; };
+  const a = span(strut.solid as unknown as THREE.BufferGeometry), b = span(rib.solid as unknown as THREE.BufferGeometry); ok(!strut.cloth && !rib.cloth, 'no cloth down there');
+  nearT(a.max.z - a.min.z, 1, 'length of a tube (its round ends reach into the next one)', 0.06); ok(a.max.x < 0.4 && a.max.y < 0.4, 'a tube is thin'); nearT(b.min.x, -1, 'left end of an arch', 0.03); nearT(b.max.x, 1, 'right end of an arch', 0.03);
+  ok(b.max.y < 0.12 && b.min.y > -1.9, `an arch from ${b.min.y.toFixed(2)} to ${b.max.y.toFixed(2)} m: it may not come through the road, nor hang into the one below`);
+  for (const g of [strut.solid, rib.solid]) ok((g.getAttribute('position').array as Float32Array).every(Number.isFinite), 'every number finite');
 });
 
 test('sand against the walls: it lies at the rock, runs out under the floor and never reaches further onto a road than it may', () => {

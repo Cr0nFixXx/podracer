@@ -94,3 +94,12 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 3. **Bei jeder Änderung am Verfahren `EROSION_REV` erhöhen.** Browser heben fertige Karten auf und zeigen sonst das alte Land.
 4. Neue Objekte fragen weiter `heightAt`. Die Karten für Wasser, Ablagerung und freien Himmel stehen in `field.erosion` und sind für Streu und Bewuchs gedacht.
 5. Reliefkarte ohne Browser: Höhenfeld in Node abtasten und als Schummerung ausgeben, dauert 3 s je Strecke.
+
+## Wüstenboden und Wandfuß
+
+Seit 28.12.2026, gilt für die drei Strecken auf Tatooine.
+
+- **Flugsand** ([desertFloor.ts](../../src/game/render/desertFloor.ts)) liest nur Weltkoordinaten. Nie UV oder Streckenlänge hineinrechnen, sonst entsteht an der Pistenkante wieder eine Naht. Die Farbe kommt aus `COURSE_TONES[<Strecke>].sand`; ohne Eintrag bleibt der Sand aus.
+- **Sandkeile** ([wallDrifts.ts](../../src/game/wallDrifts.ts)) sind reine Optik und reichen höchstens `REACH_IN` über den Pistenrand. Im Splat bedeutet ein negativer erster Wert „hier immer Sand“.
+- **Steile Flächen** im Geländematerial immer aus den senkrechten Ebenen abtasten (`face` in `terrainMaterial.ts`), nie aus `wp.xz`: Das zieht jede Textur zu Streifen.
+- **Bauteile, die auf Breite gestreckt werden** (`buildSoffit`), nur aus geraden Flächen bauen.

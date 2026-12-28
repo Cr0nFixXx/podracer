@@ -312,7 +312,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Two scales, and where the desert has walls of a hundred metres also the breaks: joints that run up, partings between the beds.
   let broken: N = null;
   if (o.calm && !lunar) {
-    const turned = bx.div(bx.add(bz).add(1e-4)).toVar(), h = mix(wp.x, wp.z, step(0.5, turned)), face = (k: number, shift: number): N => texture(dTex, vec2(wp.z, wp.y).mul(k).add(rockWarp.mul(0.7)).add(shift)).mul(turned).add(texture(dTex, vec2(wp.x, wp.y).mul(k).sub(rockWarp.mul(0.7)).add(shift)).mul(oneMinus(turned)));
+    // (one plane per point, the steeper one: grain is too fine for the change at 45 degrees to show. Its own gradients keep that line from flickering)
+    const turned = step(bz, bx).toVar(), h = mix(wp.x, wp.z, turned), one = vec2(wp.z, wp.y).add(rockWarp.mul(4.7)), two = vec2(wp.x, wp.y).sub(rockWarp.mul(4.7)), at = mix(two, one, turned).toVar(), gx = mix(dFdx(two), dFdx(one), turned).toVar(), gy = mix(dFdy(two), dFdy(one), turned).toVar();
+    const face = (k: number, shift: number): N => texture(dTex, at.mul(k).add(shift)).grad(gx.mul(k), gy.mul(k));
     detMid = mix(detMid, face(1 / 6.7, 0.21), wK); detFine = mix(detFine, face(1 / 1.61, 0.57), wK);
     if (o.drifted) {
       const seen = (at: N): N => texture(m, at).b, bent = rockWarp.mul(vec2(0.31, 0.19)), up = seen(vec2(h.mul(1 / 23), wp.y.mul(1 / 88)).add(bent)), flat = seen(vec2(h.mul(1 / 131), wp.y.mul(1 / 16.5)).add(bent).add(0.37));
