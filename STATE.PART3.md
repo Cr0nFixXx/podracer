@@ -96,7 +96,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 - **Sitzung 15, 3C, Versatz beim Nicken:** Sinkt die Nase, schließen die unteren Klappen um bis zu 55 %, steigt sie, die oberen (`tilt` und `share` in `FlapServos`, `flapShare` im Shader). Entscheidend ist die Änderung gegenüber der letzten Sekunde, eine lange Steigung bewegt nichts. Der Versatz schließt nur, der gemessene Anschlag (`TIGHT`) gilt weiter. Gilt für Spieler, Gegner, Scharnierteile und Zylinder. Damit ist der Plan zu 3C umgesetzt.
 
-- **Sitzung 15, 3W, alle Pulte:** Zeiger, Karten und Rollzählwerke sind aus den letzten sieben Pulten verschwunden (Aurora, Quartett, Ironclad, Cyclone, Kestrel, Nautil, VORTEX-09), die Bausteine samt Shaderzweig gelöscht. `display` kennt neu `lamps`, `inner`, `sea`. Beim Durchsehen aller 26 vom Sitz: verdeckte Ziffern, Lampen vor Warnungen und unlesbare Beschriftung an elf Pulten behoben. [Bericht](docs/verlauf/teil3/2026-12-28-anzeigen.md)
+- **Sitzung 15, 3W, alle Pulte:** Zeiger, Karten und Rollzählwerke sind aus den letzten sieben Pulten verschwunden (Aurora, Quartett, Ironclad, Cyclone, Kestrel, Nautil, VORTEX-09), die Bausteine samt Shaderzweig gelöscht. `display` kennt neu `lamps`, `inner`, `sea`. Beim Durchsehen aller 26 vom Sitz: verdeckte Ziffern, Lampen vor Warnungen und unlesbare Beschriftung an 15 Pulten behoben. [Bericht](docs/verlauf/teil3/2026-12-28-anzeigen.md)
 - **Sitzung 15, Umgebung:** `.git` fehlte nach dem Neustart, aus dem eigenen Branch zurückgeholt. Branch-Namen in `PART3.START.md`, `PART3.AGENT.HANDOFF.md` und hier aktualisiert.
 
 - **Sitzung 14, Crash-Test schwankte:** Die Pflichtprüfung von `e9402e3` scheiterte an `Crash: on a wide road`, nicht am Musterstück. Ursache: `random` war beim Laden aus `Math` gelöst, die feste Zufallsfolge griff nicht, 1,5 % der Läufe lagen über der Grenze. Behoben in `crashShow.ts`, Grenze nach 540 gemessenen Abstürzen auf 2,4 s gesetzt.
@@ -209,7 +209,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 - **Sitzung 15, 3X:** `podCellShop.ts` (`SHROUDS`, `shroud`, `Bau.id`), `podCells.ts` und `podCells2.ts` (`id`), `pods-baseline.json` (24 Racer), `src/assets/lineup/` (24 AVIF), `unitPods.ts` (ein Test), `docs/regeln/pods.md`, Bericht `2026-12-28-heck.md`.
 - **Sitzung 15, 3C:** `rotor.ts` (`tilt`, `share`, `NOD`), `podMaterials.ts` (`flapShare`), `podModel.ts` (`flapTilt`, `up`), `shaderlimits.ts` (`flapTilt`), `tools/harness/pods.ts` (`nod`), `unitPods.ts` (ein Test), `docs/regeln/pods.md`.
-- **Sitzung 15, 3W:** `podConsoles.ts` (`display` mit `lamps`, `inner`, `sea`, 18 Pulte geändert, `dial` und `counter` gelöscht), `gauges.ts` und `gaugesMaterial.ts` (`card`, `needle`, `drum` gelöscht, Arten neu nummeriert), `unitPods.ts` (eine Zeile), `pods-baseline.json` (acht Racer), `docs/regeln/pods.md`, Bericht `2026-12-28-anzeigen.md`.
+- **Sitzung 15, 3W:** `podConsoles.ts` (`display` mit `lamps`, `inner`, `sea`, 16 Pulte geändert, `dial` und `counter` gelöscht), `gauges.ts` und `gaugesMaterial.ts` (`card`, `needle`, `drum` gelöscht, Arten neu nummeriert), `unitPods.ts` (eine Zeile), `pods-baseline.json` (acht Racer), `docs/regeln/pods.md`, Bericht `2026-12-28-anzeigen.md`.
 - **Sitzung 14:** `crash.ts` (`LINE`, `lanePull`, `restingLane`), `crashShow.ts`, `tools/harness/pods.ts` (`crash`), gelöscht `podRings.ts`, `podGills.ts`, `podFans.ts`, `podSlats.ts`, gekürzt `podFlaps.ts`, `podParts.ts`, `podEngines.ts`, `podWings.ts`, `podCoils.ts`, `podMechanics.ts`, `podAssembly.ts`, `cinder.ts`, `vortex.ts`, `inductionEngines.ts`, `podSeries.ts`, `podFoundry.ts`, `unitPods.ts` und `unit.ts` (Klappentests), `docs/regeln/pods.md`, Bericht `2026-12-28-abnahme.md`.
 - **Sitzung 13, 3N:** neu `podHangar.ts`, `showroom.ts` (Boden, Schattenflecken auf Bodenhöhe), `podFar.ts` (leere Teile entfallen), `pods-baseline.json` (nur „far tris“), Bericht, `docs/adr/0030`, `docs/regeln/pods.md`.
 - **Sitzung 13, 3J und 3N:** `pilotHeads.ts` (Merkmale je Fahrer, `sail`, `fan`, `scar`, zweites Auge), `pilotMotion.ts` und `podModel.ts` (`repairing`), neu `pilotFace.tsx` und `src/assets/pods/fahrer/` (26 AVIF), `screens.tsx` und `RaceView.tsx` (Porträts), `PodPreview.tsx` und `src/assets/lineup/` (AVIF), `lineup.ts` (`driverFrame`), `data.ts` (Hautton von Linnea), `podFar.ts` (Einlauflippe, Fühler), `podHulls.json` (`rattis`, `helix`), `pods-baseline.json`, `unitPods.ts` (zwei Tests, einer verschärft).
@@ -455,7 +455,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - `69cf83b` 3X: eigenes Heck je Racer, 24 Werksbilder. Pflichtprüfung nicht bestanden (Dreiecksbudget)
 - `44a55a6` 3C: obere und untere Klappen öffnen beim Nicken versetzt
 - `f3fbdbb` Quittung für 3W
-- `a01ab91` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, elf weitere Pulte berichtigt
+- `a01ab91` 3W: letzte sieben Pulte ohne analoge Anzeigen, alte Bausteine gelöscht, neun weitere Pulte berichtigt (die Commit-Nachricht nennt fälschlich elf)
 - `01cf535` Quittung für 3W Musterstück und 3O
 - `d640450` 3O: Crash-Test mit wirklich fester Zufallsfolge
 - `e9402e3` 3W: Musterstück Gabbro mit runden Digitalanzeigen. Pflichtprüfung nicht bestanden (schwankender Crash-Test).
