@@ -7,7 +7,7 @@ import { cellOf, cellZone, flapHinge, isCell, type CellPlan } from './podCells';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M4, PartBuilder, cyl, heatAlong, projUV, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
-import { forge, hingeParts, border, flapShell, studs, sweep, type Klappe } from './forge';
+import { forge, hingeParts, border, flapShell, studs, mirrored, sweep, type Klappe } from './forge';
 import { combs, rivalCombs } from './podGills';
 import { fanCowl, middleScale, pairsOf, rivalScales, scalePin, sideScales } from './podFans';
 import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, NEEDLE_RING, QUADRA_RING, FLARE_RING, WASP_RING } from './podRings';
@@ -36,6 +36,7 @@ export type HwStyle = 'joch' | 'ribbed' | 'heavy' | 'truss' | 'sleek' | 'organic
 export type RamLayout = 'single' | 'twin' | 'triple';
 
 export interface ScoopMount {
+  /** flat body: middle of the flap, metres off the axis */ dx?: number;
   /** index into the flaps of the remade cell */ cut?: number;
   /** Which bank-local engine slot this scoop belongs to (omit for all engines on the bank, default 0). */
   slot?: number;
@@ -193,7 +194,7 @@ const cutFrom = (ring: SegmentRing, flare: number[]): PodFlapConfig => {
 const cellFrom = (id: string): PodFlapConfig => {
   const plan = cellOf(id)!;
   return { shape: 'segment', dir: -1, thick: 0.03, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'twin', cell: plan,
-    mounts: plan.flaps.map((k, i) => { const h = flapHinge(plan.skin, k), end = (v: Klappe['z0']) => (typeof v === 'number' ? v : v(k.at)); return { alpha: k.at, r: h.r, z: h.z, dir: k.dir, w: 2 * k.half * h.r, chord: end(k.z1) - end(k.z0), flare: k.gain, cut: i, ...(k.slot === undefined ? {} : { slot: k.slot }) }; }) };
+    mounts: plan.flaps.map((k, i) => { const h = flapHinge(plan.skin, k), end = (v: Klappe['z0']) => (typeof v === 'number' ? v : v(k.at)); return { alpha: k.at, r: h.r, z: h.z, dir: k.dir, w: 2 * k.half * h.r, chord: end(k.z1) - end(k.z0), flare: k.gain, cut: i, ...(k.x ? { dx: k.x[0] } : {}), ...(k.slot === undefined ? {} : { slot: k.slot }) }; }) };
 };
 /** One fan of scales per engine: its middle scale is the flap. */
 const slatsFrom = (ring: SegmentRing): PodFlapConfig => {
@@ -865,6 +866,7 @@ function resolveMount(
     py = Math.cos(phi) * r;
     camber = mount.camber !== undefined ? mount.camber : r;
   }
+  if (mount.dx) px += (phi < 0 !== mount.alpha < 0 ? -1 : 1) * mount.dx; // (flat body: the hinge sits in the middle of its flap)
   const pivot = new THREE.Vector3(px, py, mount.z);
   const meta: FlapMeta = {
     phi,
@@ -1217,19 +1219,19 @@ export function assembleBankFlaps(
       const { w, chord, inset, compact, hwStyle, shape, mountZ } = meta;
       const signedGain = f.sign * gain;
       if (meta.cut) { // hinge line, rams with their feet on the core, lugs, fasteners
-        const { plan: { skin: C, core }, k } = meta.cut, h = flapHinge(C, k), y = (x: number, z: number, under: number) => { const a = phi + Math.asin(THREE.MathUtils.clamp(x / h.r, -0.9, 0.9)), r = C.r(a, h.z + z) - under; return r * Math.cos(a - phi) - h.r; }, bar = k.bar ?? 0.032, fine = seg >= 56;
+        const { plan: { skin: C, core }, k } = meta.cut, h = flapHinge(C, k), off = k.x ? k.x[0] * (phi < 0 !== k.at < 0 ? -1 : 1) : 0, y = (x: number, z: number, under: number) => { if (k.x) { const q = C.phiOf(off + x * Math.cos(phi), h.z + z, Math.cos(phi) < 0); return C.r(q, h.z + z) * Math.abs(Math.cos(q)) - under - h.r; } const a = phi + Math.asin(THREE.MathUtils.clamp(x / h.r, -0.9, 0.9)), r = C.r(a, h.z + z) - under; return r * Math.cos(a - phi) - h.r; }, bar = k.bar ?? 0.032, fine = seg >= 56;
         forge(seg, () => {
           const knuckles = seg < 28 ? 1 : Math.max(2, Math.round(w / 0.34)), reach = w * 0.4;
           for (let i = 0; i < knuckles; i++) { const x = knuckles < 2 ? 0 : -reach + 2 * reach * i / (knuckles - 1); for (const g of ultra ? hingeParts(0.17, 0.017, 3, fine) : [cyl(0.016, 0.016, 0.17, 6).rotateZ(PI / 2)]) hwPieces.push(tagHardwarePiece(g.translate(x, y(x, 0, 0.034), 0), hinge, phi, signedGain, 1)); }
           for (const x of seg < 28 ? k.rams.slice(0, 1) : k.rams) {
-            const foot = Math.sqrt(Math.max(0.01, core ** 2 - x * x)) - h.r + 0.045, from = toBank(hinge, phi, x, foot, dir * k.foot), to = toBank(hinge, phi, x, y(x, dir * k.lug, k.th + 0.045), dir * k.lug), n = ultra ? 14 : 7;
+            const foot = (k.x ? core : Math.sqrt(Math.max(0.01, core ** 2 - x * x))) - h.r + 0.045, from = toBank(hinge, phi, x, foot, dir * k.foot), to = toBank(hinge, phi, x, y(x, dir * k.lug, k.th + 0.045), dir * k.lug), n = ultra ? 14 : 7;
             for (const kind of (ultra ? [0, 3, 1, 2] : [0, 1]) as (0 | 1 | 2 | 3)[]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, bar, kind, n));
             const pad = toBank(hinge, phi, x, foot - 0.03, dir * k.foot); cowlPb.add('dark', rbox(bar * 3.6, 0.06, bar * 4.4, 0.01), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi)); if (ultra) for (const s of [-1, 1]) cowlPb.add('steel', rbox(bar * 0.5, bar * 2.6, bar * 2.4, 0.006), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi).multiply(M4.t(s * bar * 1.35, 0.035, 0)));
             hwPieces.push(tagHardwarePiece(rbox(bar * 3.4, 0.022, bar * 4.6, 0.006).translate(x, y(x, dir * k.lug, k.th + 0.008), dir * k.lug), hinge, phi, signedGain, 0)); for (const s of [-1, 1]) hwPieces.push(tagHardwarePiece(rbox(bar * 0.5, bar * 2.2, bar * 2.4, 0.005).translate(x + s * bar * 1.25, y(x, dir * k.lug, k.th + 0.04), dir * k.lug), hinge, phi, signedGain, 1));
           }
           if (ultra) { // fasteners along the border, copper coolers inside a shutter
-            const back = new THREE.Matrix4().makeRotationZ(phi).multiply(M4.t(eng.off.x - hinge.x, eng.off.y - hinge.y, eng.off.z - hinge.z)), end = (v: Klappe['z0']): Klappe['z0'] => (typeof v === 'number' ? v : phi < 0 !== k.at < 0 ? p => v(-p) : v);
-            hwPieces.push(tagHardwarePiece(studs(border(C, { at: phi, half: k.half, z0: end(k.z0), z1: end(k.z1), wide: k.wide, twist: k.twist }, k.th > 0.05 ? 0.2 : 0.15, 0.045).map(m => m.premultiply(back)), k.th > 0.05 ? 0.018 : 0.0095, fine ? 8 : 6), hinge, phi, signedGain, 1));
+            const back = new THREE.Matrix4().makeRotationZ(phi).multiply(M4.t(eng.off.x - hinge.x, eng.off.y - hinge.y, eng.off.z - hinge.z));
+            hwPieces.push(tagHardwarePiece(studs(border(C, { ...k, ...(phi < 0 !== k.at < 0 ? mirrored(k) : {}), at: phi }, k.th > 0.05 ? 0.2 : 0.15, 0.045).map(m => m.premultiply(back)), k.th > 0.05 ? 0.018 : 0.0095, fine ? 8 : 6), hinge, phi, signedGain, 1));
             if (k.inside === 'rohr') for (const z of [0.3, 0.55, 0.8]) hwPieces.push(tagHardwarePiece(sweep(Array.from({ length: 13 }, (_, i) => { const x = (i / 6 - 1) * w * 0.36; return new THREE.Vector3(x, y(x, dir * chord * z, k.th + 0.012), dir * chord * z); }), 0.015, 7), hinge, phi, signedGain, 3));
           }
         });

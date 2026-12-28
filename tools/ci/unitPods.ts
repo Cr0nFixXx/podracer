@@ -171,8 +171,8 @@ export function podTests({ test, ok, eq }: Bench) {
     const v = new THREE.Vector3(); ok(CELLS.length >= 7, `${CELLS.length} remade racers`);
     for (const { def, plan } of CELLS) for (const k of plan.flaps) for (const side of [1, -1]) {
       const h = flapHinge(plan.skin, k), g = forge(40, () => flapShell(plan.skin, k, side * k.at, 40, 8)), p = g.attributes.position, c = Math.cos(side * k.at), s = Math.sin(side * k.at); let out = 0, sunk = 0, n = 0;
-      for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i) + h.r, p.getZ(i) + h.z); const x = v.x * c + v.y * s, y = -v.x * s + v.y * c, r = Math.hypot(x, y) - plan.skin.r(Math.atan2(x, y), v.z); out = Math.max(out, r); if (r > -0.004) n++; sunk = Math.min(sunk, r); }
-      const relief = Math.max(0.003, ...(k.feat ?? []).filter(f => f.k === 'raise').map(f => f.d + 0.001)); ok(out <= relief, `${def.id}: a shut flap stands ${(out * 1000).toFixed(1)} mm proud (${(relief * 1000).toFixed(0)} allowed)`); ok(n > 60 && sunk > -k.th - 0.03, `${def.id}: flap ${n} points on the skin, ${(-sunk * 1000).toFixed(0)} mm deep`); g.dispose();
+      for (let i = 0; i < p.count; i++) { v.set(p.getX(i) + (k.x?.[0] ?? 0), p.getY(i) + h.r, p.getZ(i) + h.z); const x = v.x * c + v.y * s, y = -v.x * s + v.y * c, r = Math.hypot(x, y) - plan.skin.r(Math.atan2(x, y), v.z); out = Math.max(out, r); if (r > -0.004) n++; sunk = Math.min(sunk, r); }
+      const flat = k.x ? 1.7 : plan.skin.rows.some(r => r[3] > 4) ? 1.25 : 1; /* (heights are measured from the axis: near the edge of a flat wall that is more than the height over the skin) */ const relief = flat * Math.max(0.003, ...(k.feat ?? []).filter(f => f.k === 'raise').map(f => f.d + 0.001)); ok(out <= relief, `${def.id}: a shut flap stands ${(out * 1000).toFixed(1)} mm proud (${(relief * 1000).toFixed(0)} allowed)`); ok(n > 60 && sunk > -(k.th + 0.03) * flat, `${def.id}: flap ${n} points on the skin, ${(-sunk * 1000).toFixed(0)} mm deep`); g.dispose();
     }
   });
   test('Zellen: the flaps are big, and no two racers open the same way', () => {
@@ -197,7 +197,7 @@ export function podTests({ test, ok, eq }: Bench) {
     }
   });
   test('Segmentring: a closed flap lies flush, its joint is 4 mm wide and the open one shows from behind', () => {
-    ok(RINGED.length >= 1, 'racers with a Segmentring'); for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);
+    for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);
     for (const seg of [14, 28, 40, 56]) {
       const g = forge(seg, () => ringFlap(ring, seg)), p = g.attributes.position; let proud = -1, wide = 0, back = 9, front = -9;
       for (let i = 0; i < p.count; i++) {

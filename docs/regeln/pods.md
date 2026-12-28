@@ -1,6 +1,6 @@
 # Racer: Aufbau, Teile und Schaden
 
-Stand 27.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
+Stand 28.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
 
 ## Einen Racer ergänzen
 
@@ -105,6 +105,19 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 2. **Dellen:** `softSkin` legt Falten in die Haut und schreibt `aMask.x`, daran platzt der Lack.
 3. **Zustände je Bank:** `woundSigns` in `render/heat.ts`. Partikel erst nach `updateWorldMatrix` auswerfen, sonst sitzen sie bei 300 km/h 1,4 m zu weit hinten.
 4. **Bildproben mit Partikeln:** je Schritt `g.update` **und** `g.render` aufrufen. Ohne Zeichnen bleiben die Matrizen stehen.
+
+**Triebwerkszellen (28.12.2026, alle 26):** Jedes Triebwerk ist eine Zelle: eine Haut mit freiem Querschnitt, daraus Paneele und Klappen. Werkstatt und Kerne liegen in [podCellShop.ts](../../src/game/podCellShop.ts), die Racer in [podCells.ts](../../src/game/podCells.ts) und [podCells2.ts](../../src/game/podCells2.ts), die Schmiede in [forge/cell.ts](../../src/game/forge/cell.ts).
+
+1. **Haut:** `new Cell([[z, halbe Breite, halbe Höhe, Exponent], …])` von hinten nach vorn. Exponent 2 ist rund, 7 fast kantig.
+2. **Feld:** `{ at, half, z0, z1 }`, Winkel ab oben, positiv nach außen. `z0` und `z1` dürfen Funktionen sein, so entstehen Blätter und Zacken. `edges` schneidet beliebige Umrisse (Sicheln), `x` misst auf flachen Körpern in Metern quer statt in Grad (Manta), `twist` wickelt.
+3. **Klappe:** `dir: -1` öffnet nach hinten, `1` gegen den Wind. `foot`, `lug` und `rams` setzen die Zylinder, `core` ist der Radius, auf dem sie stehen. `inside` wählt die Innenseite.
+4. **Was je Seite verschieden ist** (Spiralen, gewundene Bahnen), gehört in `zone`, sonst spiegelt das linke Triebwerk falsch.
+5. **Binder:** Eine Klappe darf nur dort zum anderen Triebwerk zeigen, wo kein Bogen läuft, 20 cm Abstand zu jeder Elektrode (Test `servos:`).
+6. **Wartungsdeckel** (`vent-`, `vent+`) mindestens 1,06 m in der Diagonale, sonst fehlt beim zweiten Schaden ein großes Teil.
+7. **Breite:** `bankSpacing` in `podAssembly.ts` rückt die Triebwerke bis 33 cm nach außen. Seitliches (Flügel, Sicheln) darauf abstimmen, erlaubt sind 55 cm über der Kollisionsform.
+8. **Immer von hinten ansehen:** `airbrake: 1` und eine Kamera hinter dem Triebwerk. Fehlende Innenseiten findet kein Test. Nahansichten: `/root/bin/nah.sh <name> ""` auf der GPU-Maschine.
+
+**Ältere Bauweisen (kein Racer benutzt sie mehr, Aufräumen steht aus):**
 
 **Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).
 

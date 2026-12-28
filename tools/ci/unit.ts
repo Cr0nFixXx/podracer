@@ -104,7 +104,7 @@ import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
-import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
+import { cellOf } from '../../src/game/podCells';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { stackPhase, STACK_TRAVEL } from '../../src/game/podRide';
@@ -418,15 +418,15 @@ test('Voltspire: its three arcs are one binder mesh and stay 2.5 m behind the en
   ok(maxZ <= front - 2.5 + 1e-6, `foremost arc at z = ${maxZ.toFixed(2)}, engine front at ${front.toFixed(2)}`);
 });
 test('Voltspire: its engines are mostly closed – painted outer skin covers at least 65 % of the barrel (user: "zu offen")', () => {
-  const s = podLayout(podById('volt')).engines[0].spec, g = engineGeo(s, 28).parts.get('hull')!;
-  const p = g.attributes.position, ix = g.index!.array; let skin = 0;
+  const s = podLayout(podById('volt')).engines[0].spec, eg = engineGeo(s, 28); let skin = 0;
+  for (const [g, at] of [[eg.parts.get('hull')!, new THREE.Vector3()], ...eg.flaps.map(f => [f.geo, f.pivot])] as [THREE.BufferGeometry, THREE.Vector3][]) { const p = g.attributes.position, ix = g.index!.array; // (shut flaps are part of the skin)
   for (let t = 0; t < ix.length; t += 3) { // area of the triangles that face outwards and lie on the barrel
-    const a = [0, 1, 2].map(k => [p.getX(ix[t + k]), p.getY(ix[t + k]), p.getZ(ix[t + k])]);
+    const a = [0, 1, 2].map(k => [p.getX(ix[t + k]) + at.x, p.getY(ix[t + k]) + at.y, p.getZ(ix[t + k]) + at.z]);
     const u = [a[1][0] - a[0][0], a[1][1] - a[0][1], a[1][2] - a[0][2]], v = [a[2][0] - a[0][0], a[2][1] - a[0][1], a[2][2] - a[0][2]];
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], area = Math.hypot(n[0], n[1], n[2]) / 2;
     const cx = (a[0][0] + a[1][0] + a[2][0]) / 3, cy = (a[0][1] + a[1][1] + a[2][1]) / 3, rad = Math.hypot(cx, cy);
     if (area > 0 && rad > 0.9 * s.R && (n[0] * cx + n[1] * cy) / (2 * area * rad) > 0.5) skin += area;
-  }
+  } }
   const share = skin / (2 * Math.PI * s.R * s.L);
   ok(share >= 0.65, `outer skin covers ${(share * 100).toFixed(0)} % of the barrel`);
 });
@@ -625,24 +625,10 @@ test('Quadra Lumber keeps its X: binders between different engine pairs stay sep
   quad.owned.forEach(g => g.dispose());
   const p = podById('bomquad'); eq(assembleHero(p, 28, 'dome').binders.length, 2); eq(assembleRival(p, 14, 'dome', p.colors).binders.length, 2);
 });
-test('Lyss Halo-9: the end plate of a ring segment stays inside the skin of the ring (a plain bar stood up to 4 cm proud at both edges)', () => {
-  const p = podById('halo'), sp = podLayout(p).engines[0].spec, hull = engineGeo(sp, 28).parts.get('hull')!, P = hull.attributes.position;
-  const Rw = RING * sp.R, c = RING_CHORD * sp.L, zTE = -sp.L / 2 + 0.56 * sp.L - c / 2;
-  // the section of the ring, read off the built skin: its half thickness at every rib of the lathe (place along the chord 0..1)
-  const half = new Map<number, number>();
-  for (let i = 0; i < P.count; i++) {
-    const r = Math.hypot(P.getX(i), P.getY(i)), t = (P.getZ(i) - zTE) / c; if (Math.abs(r - Rw) > 0.08 || t < -0.005 || t > 1.005) continue;
-    const k = Math.round(t * 100) / 100; half.set(k, Math.max(half.get(k) ?? 0, Math.abs(r - Rw)));
-  }
-  const sec = [...half].sort((a, b) => a[0] - b[0]); ok(sec.length >= 5 && sec[0][0] === 0 && sec[sec.length - 1][0] === 1 && sec[0][1] < 1e-6 && sec[sec.length - 1][1] < 1e-6, `the ring section should run from edge to edge: ${JSON.stringify(sec)}`);
-  const skin = (t: number) => { for (let i = 1; i < sec.length; i++) if (t <= sec[i][0]) { const [t0, h0] = sec[i - 1], [t1, h1] = sec[i]; return h0 + (h1 - h0) * (t - t0) / (t1 - t0); } return 0; };
-  const bevel = plateBevel(0.012); let least = 1;
-  for (let i = 0; i < END_PLATE.length; i++) for (let q = 0; q <= 10; q++) { // along every edge of the plate
-    const [t0, y0] = END_PLATE[i], [t1, y1] = END_PLATE[(i + 1) % END_PLATE.length], t = t0 + (t1 - t0) * q / 10, y = Math.abs(y0 + (y1 - y0) * q / 10);
-    const room = Math.min(skin(t) - y - bevel, (t - bevel / c) > 0 && (t + bevel / c) < 1 ? 1 : -1); if (room < least) least = room;
-    ok(room >= 0.001, `at ${(t * 100).toFixed(0)} % of the chord the plate (${(y * 100).toFixed(1)} cm + ${(bevel * 100).toFixed(2)} cm bevel) meets a skin of ${(skin(t) * 100).toFixed(1)} cm`);
-  }
-  ok(least < 0.03, `the plate should fill most of the cut: least room ${(least * 100).toFixed(1)} cm`);
+test('Lyss Halo-9: the four segments that can break off lie flush in the skin of the ring', () => {
+  const eg = engineGeo(podLayout(podById('halo')).engines[0].spec, 28), skin = cellOf('halo')!.skin; let n = 0;
+  for (const b of eg.breakParts) if (b.id.startsWith('ring')) { const P = b.parts.get('hull')!.attributes.position; n++; for (let i = 0; i < P.count; i++) { const over = Math.hypot(P.getX(i), P.getY(i)) - skin.r(Math.atan2(P.getX(i), P.getY(i)), P.getZ(i)); ok(over < 0.003, `${b.id} stands ${(over * 1000).toFixed(1)} mm proud`); } }
+  eq(n, 4);
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 4: tuning look (Tuning-Teile + Style-Teile)
@@ -1126,12 +1112,14 @@ test('servos: every racer has an individual flap array with high variety, forwar
     trims.add(cfg.trim);
     hwStyles.add(cfg.hwStyle);
     ramLayouts.add(cfg.rams);
-    ok(cfg.mounts.length >= 2 && cfg.mounts.length <= 6, `${pod.id}: expected 2..6 scoops per bank, got ${cfg.mounts.length}`);
+    ok(cfg.mounts.length >= 2 && cfg.mounts.length <= 8, `${pod.id}: expected 2..8 flaps per bank, got ${cfg.mounts.length}`);
     const podDirs = new Set<number>(), podShapes = new Set<string>();
     const eg = engineGeo(podLayout(pod).engines[0].spec, 28);
     let maxOverhang = -Infinity;
     for (const m of cfg.mounts) {
-      ok(Math.abs(m.alpha + Math.PI / 2) > 0.7, `${pod.id}: scoop overlaps inner binder quadrant`);
+      // a flap may face the other engine only where no arc of the binder runs: 20 cm clear of its electrodes, in front or behind
+      const arcs = podLayout(pod).binders.map(b => eg.binder.z + (b.zOff ?? 0)), k = cfg.cell?.flaps[m.cut ?? -1], end = (v: number | ((a: number) => number)) => (typeof v === 'number' ? v : v(k!.at));
+      ok(Math.abs(m.alpha + Math.PI / 2) > 0.7 || (k && arcs.every(z => z < end(k.z0) - 0.2 || z > end(k.z1) + 0.2)), `${pod.id}: flap overlaps inner binder quadrant`);
       const d = m.dir ?? cfg.dir;
       podDirs.add(d);
       podShapes.add(m.shape ?? cfg.shape);
@@ -1168,7 +1156,7 @@ test('servos: every racer has an individual flap array with high variety, forwar
   eq(signatures.size, PODS.length, 'every racer has a unique radial scoop config');
   // (plan 3Q: racer by racer the scoops of the first design give way to the flaps of a remade cell, whose variety `Zellen: the flaps are big, and no two racers open the same way` checks)
   const old = PODS.filter(p => !flapConfigFor(p.id).cell).length; ok(counts.size >= 4, `scoops per bank: ${[...counts]}`);
-  ok(shapes.size >= Math.min(8, old) && trims.size >= Math.min(5, old) && hwStyles.size >= Math.min(4, old) && ramLayouts.size >= 2, `the ${old} older racers share too much: ${shapes.size} shapes, ${trims.size} trims, ${hwStyles.size} kinds of hardware, ${ramLayouts.size} ram layouts`);
+  ok(shapes.size >= Math.min(8, old) && trims.size >= Math.min(5, old) && hwStyles.size >= Math.min(4, old) && ramLayouts.size >= Math.min(2, old), `the ${old} older racers share too much: ${shapes.size} shapes, ${trims.size} trims, ${hwStyles.size} kinds of hardware, ${ramLayouts.size} ram layouts`);
   // (plan 3C: racer by racer the flaps before the intake give way to flaps cut out of the cowling)
   ok(overhangingPods + cutOut >= 13, `expected >= 13 racers with flaps before the intake or cut out of the cowling, got ${overhangingPods} + ${cutOut}`);
   ok(opposingPods >= Math.min(2, old) && mixedShapePods >= Math.min(3, old), `${opposingPods} racers with opposing scoops, ${mixedShapePods} with mixed shapes among ${old}`);

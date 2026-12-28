@@ -290,15 +290,14 @@ LAYOUTS.cyclone = () => { // Tarn Cyclone: two short fat engines, each driving a
       for (const sd of SIDES) {
         // a swept fin on top of each hoop and two landing skids under each body
         pb.brk('fin' + LR(sd), () => { // Bruchteil
-          pb.add('hull', plate([[ez + 2.08, Rh + 0.02], [ez + 1.5, Rh + 0.02], [ez + 1.26, Rh + 0.56], [ez + 1.5, Rh + 0.6]], 0.05), M4.t(sd * ex, 0, 0), SEC);
-          if (hi) pb.add('glow', sphere(0.035, 6, 4), M4.t(sd * ex, Rh + 0.6, ez + 1.42)); // marker light on the fin
+          upright(pb, 'hull', M4.t(sd * ex, Rh, ez + 1.72), [[-0.05, 0.36, 0.92, 0.075], [0.24, 0.12, 0.72, 0.05], [0.58, -0.2, 0.42, 0.024]]);
+          if (hi) pb.add('glow', sphere(0.03, 6, 4), M4.t(sd * ex, Rh + 0.57, ez + 1.1)); // marker light on the fin
         });
         for (const o of [-0.5, 0.5]) {
           const x = sd * ex + o;
-          rail(pb, [V(x, -R * 0.86, ez + 0.5), V(x, -R - 0.15, ez + 0.1), V(x, -R - 0.15, ez - 1.7), V(x, -R * 0.86, ez - 2.1)], 0.04);
-          if (hi) for (const z of [ez - 0.2, ez - 1.4]) pb.add('steel', cyl(0.026, 0.026, 0.22, 5), M4.t(x, -R - 0.02, z));
+          rail(pb, [V(x, -R * 0.86, ez - 0.62), V(x, -R - 0.15, ez - 0.86), V(x, -R - 0.15, ez - 2.1), V(x, -R * 0.72, ez - 2.44)], 0.04); // (behind the petals)
+          if (hi) for (const z of [ez - 1.0, ez - 1.8]) pb.add('steel', cyl(0.026, 0.026, 0.3, 5), M4.t(x, -R - 0.02, z));
         }
-        if (hi) pb.add('steel', tube([V(sd * ex, R + 0.06, ez + 0.5), V(sd * ex, Rh - 0.02, ez + 1.52)], 0.03, 2, 5)); // brace from the spine to the top of the hoop
       }
     },
   };
@@ -310,11 +309,10 @@ LAYOUTS.halo = () => { // Lyss Halo-9: two slim cores, each inside a big ring wi
     engines: pair(s, ex, 0, ez), cockpit: { hw: 0.8, len: 2.6, y: 0.8, z: -5.2, pilot: 0.95, far: 'ring' }, binders: MAIN, livery: 1,
     engineExtras: (pb, _L, hi) => {
       for (const sd of SIDES) {
-        // a slim tail sting behind each core and a keel vane under each ring
-        pb.add('chrome', lathe(prof([[0, -1.5], [0.05, -0.5], [0.07, 0]]), hi ? 10 : 6, 0), M4.t(sd * ex, 0.43, ez - 3.1));
-        pb.add('hull', plate([[ez + 1.1, -Rw + 0.04], [ez + 0.3, -Rw + 0.04], [ez + 0.16, -Rw - 0.08], [ez + 0.7, -Rw - 0.085]], 0.04), M4.t(sd * ex, 0, 0), SEC);
+        // a keel vane under the fixed front of each ring (the sails behind it swing)
+        pb.add('hull', plate([[ez + 1.34, -Rw + 0.04], [ez + 0.68, -Rw + 0.04], [ez + 0.62, -Rw - 0.08], [ez + 1.02, -Rw - 0.085]], 0.04), M4.t(sd * ex, 0, 0), SEC);
         if (hi) { // navigation lights on the outer edge of each ring, top and bottom
-          for (const a of [0.9, 2.24]) pb.add('glow', sphere(0.032, 6, 4), M4.t(sd * (ex + Math.sin(a) * (Rw + 0.06)), Math.cos(a) * (Rw + 0.06), ez + 0.45));
+          for (const a of [0.9, 2.24]) pb.add('glow', sphere(0.032, 6, 4), M4.t(sd * (ex + Math.sin(a) * (Rw + 0.03)), Math.cos(a) * (Rw + 0.03), ez + 1.0));
         }
       }
     },
@@ -329,7 +327,7 @@ LAYOUTS.manta = () => { // Dorn Manta: two flat engine slabs with slot nozzles, 
       for (const sd of SIDES) {
         // a pitot boom on the outer front corner of each slab and a chin splitter under each intake
         pb.add('chrome', lathe(prof([[0.03, 0], [0.018, 0.9], [0, 1.25]]), hi ? 8 : 5, 0), M4.t(sd * (ex + 0.66 * W), 0.02, ez + 4.2));
-        pb.add('dark', rbox(1.5 * W, 0.04, 0.5, 0.012), M4.t(sd * ex, -0.285, ez + 4.3));
+        pb.add('dark', rbox(1.5 * W, 0.04, 0.5, 0.012), M4.t(sd * ex, -0.35, ez + 4.18));
         if (hi) { // heat shields over the slot nozzles (secondary paint)
           pb.add('hull', rbox(1.5 * W, 0.03, 0.5, 0.008), M4.trs(sd * ex, 0.4, ez - 4.44, -0.12, 0, 0), SEC);
           pb.add('glow', rbox(1.4 * W, 0.016, 0.02, 0.004), M4.t(sd * ex, 0.37, ez - 4.68));
@@ -350,7 +348,7 @@ LAYOUTS.volt = () => { // Quill Voltspire: two open truss cages round plasma coi
         pb.add('chrome', cyl(0.012, 0.03, 1.1, 6), M4.t(sd * ex, R + 0.6, ez + 2.8));
         pb.add('glow', sphere(0.04, 6, 4), M4.t(sd * ex, R + 1.17, ez + 2.8));
         if (hi) for (const h of [0.42, 0.74]) pb.add('dark', torus(0.085 - h * 0.04, 0.014, 5, 10), M4.trs(sd * ex, R + h, ez + 2.8, Math.PI / 2, 0, 0));
-        for (const o of [-0.42, 0.42]) rail(pb, [V(sd * ex + o, -R * 0.84, ez + 2.4), V(sd * ex + o, -R - 0.14, ez + 1.9), V(sd * ex + o, -R - 0.14, ez - 1.9), V(sd * ex + o, -R * 0.84, ez - 2.4)], 0.035);
+        for (const o of [-0.16, 0.16]) rail(pb, [V(sd * ex + o, -R * 0.96, ez + 2.4), V(sd * ex + o, -R - 0.17, ez + 1.9), V(sd * ex + o, -R - 0.17, ez - 1.9), V(sd * ex + o, -R * 0.84, ez - 2.4)], 0.035);
       }
     },
   };

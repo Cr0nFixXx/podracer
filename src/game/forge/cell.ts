@@ -33,6 +33,9 @@ export class Cell {
   r(phi: number, z: number) {
     const [a, b, n] = this.f(z, this.o); return Math.pow(Math.pow(abs(sin(phi)) / a, n) + Math.pow(abs(cos(phi)) / b, n), -1 / n);
   }
+  /** half width of the body at a station */ wideAt(z: number) { return this.f(z, this.o)[0]; }
+  /** angle of the point `x` metres off the middle, on top or on the belly (flat bodies are measured across, not round) */
+  phiOf(x: number, z: number, belly = false) { const [a, b, n] = this.f(z, this.o), y = b * Math.pow(1 - Math.pow(min(0.9999, abs(x) / a), n), 1 / n); return Math.atan2(x, belly ? -y : y); }
   surf: Surf = (u, v, o) => { const r = this.r(u, v); o.set(sin(u) * r, cos(u) * r, v); };
   /** x along the skin round the engine, y off the skin, z forward along it */
   frame(phi: number, z: number, lift = 0) {
@@ -45,11 +48,14 @@ export class Cell {
 type Fn = (a: number) => number;
 const fn = (v: number | Fn): Fn => (typeof v === 'number' ? () => v : v);
 /** A field of the skin: middle, half width (rad), rear and front end (they may run along any line), `wide` = share of the width at a station. */
-export interface Field { at: number; half: number; z0: number | Fn; z1: number | Fn; wide?: Fn; /** the field winds round the engine: rad per metre, straight at station [1] */ twist?: [number, number] }
+export interface Field { at: number; half: number; z0: number | Fn; z1: number | Fn; wide?: Fn; /** the field winds round the engine: rad per metre, straight at station [1] */ twist?: [number, number];
+  /** on a flat body: middle and half width across in metres instead of angles (`at` 0 = top, PI = belly) */ x?: [number, number];
+  /** left and right edge as angles along the engine: any outline, sickles included (`at` and `half` then only describe the hinge) */ edges?: [Fn, Fn] }
 /** Surface of a field over u -1..1 (round the engine) and v 0..1 (rear to front). */
 export function fieldSurf(C: Cell, f: Field): { S: Surf; place: (u: number, v: number) => [number, number] } {
   const a = fn(f.z0), b = fn(f.z1), w = f.wide ?? (() => 1);
-  const place = (u: number, v: number): [number, number] => { const p = f.at + f.half * u, z = mixN(a(p), b(p), v); return [f.at + f.half * u * w(z) + (f.twist ? f.twist[0] * (z - f.twist[1]) : 0), z]; };
+  const belly = cos(f.at) < 0;
+  const place = (u: number, v: number): [number, number] => { const p = f.at + f.half * u, z = mixN(a(p), b(p), v); if (f.x) return [C.phiOf((f.x[0] + (belly ? -u : u) * f.x[1]) * w(z), z, belly), z]; if (f.edges) return [mixN(f.edges[0](z), f.edges[1](z), (u + 1) / 2), z]; return [f.at + f.half * u * w(z) + (f.twist ? f.twist[0] * (z - f.twist[1]) : 0), z]; };
   return { place, S: (u, v, o) => { const [p, z] = place(u, v); C.surf(p, z, o); } };
 }
 
@@ -99,13 +105,16 @@ function lining(S: Surf, kind: Klappe['inside'], lift: number, depth: number, li
   const at = (x: number, y: number, h: number) => { const u = clamp01(x / Lx) * 2 - 1, v = clamp01(y / Ly); S(u + e, v, a); S(u - e, v, b); n.copy(a).sub(b); S(u, v + e, a); S(u, v - e, b); n.cross(a.sub(b)).normalize().multiplyScalar(-1); S(u, v, p); p.addScaledVector(n, h); return [u, v] as const; };
   if (kind === 'waben') { // honeycomb: a rim and a sunk floor per cell
     const R = max(0.075, min(0.13, Lx / 9)), w = R * Math.sqrt(3), m = 0.03; st.liv = [0, 0, mode];
-    const put = (x: number, y: number, h: number, nx: number, ny: number, up: number, edge: number, hollow: number) => { const [u, v] = at(x, y, h), l = liv(u, v), q = n.clone().multiplyScalar(-up); a.copy(p); at(min(Lx, x + 0.01), y, h); q.addScaledVector(p.clone().sub(a).normalize(), nx); at(x, min(Ly, y + 0.01), h); q.addScaledVector(p.clone().sub(a).normalize(), ny).normalize(); st.liv = [l[0], l[1], mode]; return st.vert(a.x, a.y, a.z, q.x, q.y, q.z, x, y, edge, hollow); };
+    const put = (x: number, y: number, h: number, nx: number, ny: number, up: number, edge: number, hollow: number) => { const [u, v] = at(x, y, h), l = liv(u, v), q = n.clone().multiplyScalar(-up), o = p.clone() /* (`at` uses a and b itself) */; at(min(Lx, x + 0.01), y, h); q.addScaledVector(p.clone().sub(o).normalize(), nx); at(x, min(Ly, y + 0.01), h); q.addScaledVector(p.clone().sub(o).normalize(), ny).normalize(); st.liv = [l[0], l[1], mode]; return st.vert(o.x, o.y, o.z, q.x, q.y, q.z, x, y, edge, hollow); };
     for (let j = 0, y = m + R; y < Ly - m - R * 0.5; j++, y += R * 1.5) for (let x = m + w * (j % 2 ? 1 : 0.5); x < Lx - m - w * 0.3; x += w) {
       const rim: number[] = [], top: number[] = [], foot: number[] = [];
       for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6 * TAU, c = cos(t), s = sin(t), P = (q: number): [number, number] => [max(m * 0.3, min(Lx - m * 0.3, x + c * q)), max(m * 0.3, min(Ly - m * 0.3, y + s * q))]; rim.push(put(...P(R), lift - depth, 0, 0, 1, 0.5, 0)); top.push(put(...P(R * 0.84), lift - depth, -c * 0.5, -s * 0.5, 0.8, 0.9, 0)); foot.push(put(...P(R * 0.78), lift - 0.004, -c * 0.3, -s * 0.3, 1, 0, 0.7)); }
       for (let i = 0; i < 6; i++) { const k = (i + 1) % 6; st.quad(rim[i], rim[k], top[k], top[i]); st.quad(top[i], top[k], foot[k], foot[i]); }
       for (let i = 1; i < 5; i++) st.tri(foot[0], foot[i], foot[i + 1]);
     }
+    // a frame round the comb and a closed floor behind it: without them one looks through between the last cells and the edge
+    const net = (L: number) => { const c = max(2, Math.ceil(L / 0.22)), r: [number, number][] = [[0, 1], [m, 1]]; for (let i = 0; i <= c; i++) r.push([mixN(m + 0.006, L - m - 0.006, i / c), 0]); r.push([L - m, 1], [L, 1]); return r; }, X = net(Lx), Y = net(Ly);
+    weave(st, X.length - 1, Y.length - 1, (i, j, k) => { const f = max(X[i][1], Y[j][1]), [u, v] = at(X[i][0], Y[j][0], lift + 0.004 - f * (depth + 0.004)); k.x = p.x; k.y = p.y; k.z = p.z; k.s = X[i][0]; k.t = Y[j][0]; k.edge = f * 0.6; k.hollow = (1 - f) * 0.7; [k.lx, k.ly] = liv(u, v); }, { mode });
     return st.build();
   }
   const gx = kind === 'spant' ? max(2, round(Lx / 0.42)) : max(3, round(Lx / 0.19)), gy = kind === 'spant' ? max(3, round(Ly / 0.27)) : max(3, round(Ly / 0.21)), rw = kind === 'spant' ? 0.034 : 0.026, e2 = 0.008;
@@ -115,11 +124,13 @@ function lining(S: Surf, kind: Klappe['inside'], lift: number, depth: number, li
   return st.build();
 }
 
+/** The same field on the other engine of the pair. (`twist` is never mirrored: both engines are wound the same way.) */
+export function mirrored(k: Field): Partial<Field> { const a = fn(k.z0), b = fn(k.z1), e = k.edges; return { z0: p => a(-p), z1: p => b(-p), ...(k.x ? { x: [-k.x[0], k.x[1]] as [number, number] } : {}), ...(e ? { edges: [(z: number) => -e[1](z), (z: number) => -e[0](z)] as [Fn, Fn] } : {}) }; }
 /** The painted shell of a flap in the frame of its hinge. */
 export function flapShell(C: Cell, k: Klappe, phi: number, seg: number, L: number) {
   const f: Field = { ...k, at: phi }, h = flapHinge(C, k), lv = forgeLevel(), mirror = phi < 0 !== k.at < 0;
-  if (mirror) { const a = fn(k.z0), b = fn(k.z1); f.z0 = p => a(-p); f.z1 = p => b(-p); } // (`twist` is never mirrored: both engines of a pair are wound the same way)
-  const { S: E, place } = fieldSurf(C, f), S = hinged(E, phi, h), liv = livOf(place, L), len = abs(fn(k.z1)(k.at) - fn(k.z0)(k.at)), depth = min(k.th * 0.72, 0.05);
+  if (mirror) Object.assign(f, mirrored(k)); // (`twist` is never mirrored: both engines of a pair are wound the same way)
+  const { S: E, place } = fieldSurf(C, f), S0 = hinged(E, phi, h), mid = f.x ? f.x[0] * cos(phi) : 0, S: Surf = mid ? (u, v, o) => { S0(u, v, o); o.x -= mid; } : S0, liv = livOf(place, L), len = abs(fn(k.z1)(k.at) - fn(k.z0)(k.at)), depth = min(k.th * 0.72, 0.05);
   if (!lv) return setAlloy(slab(S, max(2, round(k.half * 2 * h.r / (seg < 20 ? 0.4 : 0.22))), max(1, round(len / (seg < 20 ? 0.9 : 0.4))), 0, k.th, k.paint, liv, true), ALLOY.polished);
   const { skin } = plate(S, -1, 1, 0, 1, { th: k.th, bev: min(0.009, k.th * 0.3), rad: 0.05, lift: -k.th, out: -1, feat: k.feat, liv, mode: k.paint[0], cell: lv === 2 ? 0.08 : 0.15 });
   const parts = [skin, lining(S, k.inside, -k.th + depth, depth, liv, k.paint[1])];
@@ -170,7 +181,7 @@ export function studs(at: THREE.Matrix4[], r: number, n = 7) {
 }
 /** Places for the fasteners along the border of a field. */
 export function border(C: Cell, f: Field, gap: number, inset: number, lift = 0) {
-  const { place } = fieldSurf(C, f), out: THREE.Matrix4[] = [], a = fn(f.z0)(f.at), b = fn(f.z1)(f.at), wide = f.half * 2 * C.r(f.at, (a + b) / 2), len = b - a, iu = inset / wide * 2, iv = inset / len, nu = max(1, round((wide - 2 * inset) / gap)), nv = max(1, round((len - 2 * inset) / gap));
+  const { place } = fieldSurf(C, f), out: THREE.Matrix4[] = [], a = fn(f.z0)(f.at), b = fn(f.z1)(f.at), wide = f.x ? f.x[1] * 2 : f.half * 2 * C.r(f.at, (a + b) / 2), len = b - a, iu = inset / wide * 2, iv = inset / len, nu = max(1, round((wide - 2 * inset) / gap)), nv = max(1, round((len - 2 * inset) / gap));
   const put = (u: number, v: number) => { const [p, z] = place(u, v); out.push(C.frame(p, z, lift)); };
   for (let i = 0; i <= nu; i++) { const u = mixN(-1 + iu, 1 - iu, i / nu); put(u, iv); put(u, 1 - iv); }
   for (let j = 1; j < nv; j++) { const v = mixN(iv, 1 - iv, j / nv); put(-1 + iu, v); put(1 - iu, v); }
