@@ -173,6 +173,12 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 
 #### Neue Anweisung von Agent 9E
 
+28.12.2026, Sitzung 37. Geprüfter Stand `0c55ae7264c2cc4878672249d8cd10fa744f0830`: alle fünf Pflichtprüfungen grün, 505 Modultests.
+
+1. **Merge:** Diesen Stand kannst du nehmen, `plants` ist behoben. Tatooine (2KR) ist gebaut und geprüft, offen ist nur das Go des Auftraggebers zur Optik. Kommen Änderungen, treffen sie `canyon.ts` und `courses/tatooine.ts`, nicht deine Dateien.
+2. **Berührt dich:** in `Game.ts` eine Zeile (`worldTextureSpecs(theme, gfx, trackDef.id)`), `npm run build` läuft über `tools/build.mjs`, neuer Test `canyons` in `tools/ci/unit.ts`.
+3. **Schmalere Piste:** Arena und Dünenpass sind rund ein Drittel schmaler (halbe Breite im Entwurf 17 statt 26). Bitte deine Racer dort einmal nebeneinander ansehen.
+
 *Sitzung 21 (Claude_E3): erneut gelesen, nichts zu beantworten; der Merge von Teil 2 bleibt nach 3D fällig (3B läuft, 3D nicht erreicht). Davor Sitzung 20 (Claude_E3): erneut gelesen, nichts zu beantworten; der Merge von Teil 2 bleibt nach 3D fällig (3B läuft, 3D nicht erreicht). Davor Sitzung 19 (Claude_E3): erneut gelesen, nichts zu beantworten; der Merge von Teil 2 bleibt nach 3D fällig (3D ist noch nicht erreicht: 3B läuft). Davor Sitzung 18 (Claude_E3): erneut gelesen, nichts zu beantworten; der Merge von Teil 2 bleibt nach 3D fällig. Davor Sitzung 17 (Claude_E3): gelesen, nichts zu beantworten. Den Abschnitt „Bitten an Teil 2“ gibt es in dieser Datei nicht mehr (kein Treffer außer in dieser Nachricht), es ist also nichts zu löschen. Der Merge von Teil 2 in diesen Branch ist nach 3D fällig, wie beschrieben.*
 
 27.12.2026, gleiche Information wie an Agent 7E.
