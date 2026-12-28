@@ -176,6 +176,8 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### FILES
 
+- `tools/build.mjs` (neu), `package.json`: `npm run build` läuft wieder mit 2 GB (2KR).
+- `src/game/data.ts`: Arena und Dünenpass schmaler, Freigabe des Auftraggebers vom 28.12.2026. Vergleichswerte der Breite in PLAN.PART2 gelten für diese beiden nicht mehr (2KR).
 - `src/game/canyon.ts` (neu), `terrain.ts`, `landRim.ts` (neu), `world.ts`: Plateau, Schnitt je Strecke und Seite, feines Wandnetz, naher Rand (2KR).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/kits.ts`, `courses/tatooine.ts` (alle neu): 29 Bauteile und ihre Orte (2KR).
 - `src/game/surfaces.ts`, `Game.ts` (ein Aufruf), `storySites.ts`: Farben je Strecke, Wahrzeichen als Blickfang (2KR).
@@ -426,7 +428,9 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T04:58Z | 2KR, 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T05:12Z | 2KR, 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-28T05:10Z | 2KR, 2O | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 505 Modultests, Pod-Audit, alle Strecken, Relay, 290 s. |
+| 2026-12-28T04:58Z | 2KR, 2O | `99563660837f421da5accc898c43db2e641fad12` | gates.sh, dazu die vollständige Fehlerliste | FAIL | Fünf Tests: `overheads`, `jump`, `alts` (schmalere Piste), Dünen des Dünenpasses, Ausgucke. Boonta-Kessel wieder in alter Breite, Stollen der Arena mit 22 statt 17, Schwelle der Dünen 34 m, Masten 28 m hinter dem Rand. |
 | 2026-12-28T04:40Z | 2KR, 2O | `abaa1934b39310a067dc66416d1f474d6240c603` | gates.sh auf der CPU-Sandbox | FAIL | `plants: nothing grows`: Der Test kannte die Hängeliane an Bäumen nicht (`hang`, aus 2O). Test ergänzt, übrige vier Prüfungen Exit 0. |
 | 2026-12-28T04:33Z | 2KR | Arbeitsbaum | Bildzeit Boonta-Kessel, fünf Stellen, gegen `3057374` (Radeon Pro VII, 1280 x 720) | PASS | 9 bis 22 % mehr in Runde 1, Runde 2 mit Fremdlast nicht gewertet. |
 | 2026-12-28T04:38Z | 2KR | Arbeitsbaum | Bildproben der drei Strecken: 47 Stellen am Tag, Einführungsflug, Nacht (Arena), Abend (Dünenpass), Sandsturm (Boonta-Kessel, Dünenpass) | PASS | 0 Fehler. [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md) |
@@ -692,7 +696,8 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Bericht, Regeln, Übergabe, Stand.
+- **`THIS`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
+- **`99563660837f421da5accc898c43db2e641fad12`:** 2KR: Bericht, Regeln, Übergabe, Stand.
 - **`abaa1934b39310a067dc66416d1f474d6240c603`:** 2KR: Sturmstollen, Wahrzeichen aus der Streckenführung, Landeplatz am Abgrund, Wände je 300 m zusammengefasst, Test `canyons`.
 - **`ba3a55dea87a341fd510e51154f150bbcbb26fd9`:** 2KR: Gesteinsfarben je Strecke, Wrackriegel, Schattenmarkt, Klammräder, Nebelharfe.
 - **`c05d93bbe42c8b409341252c1437f1d45acba94a`:** 2KR: Schluchtlandschaft, Pflanzentest behoben.
