@@ -136,10 +136,10 @@ export function podTests({ test, ok, eq }: Bench) {
   const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
   test('Fernstufe: a Gegner keeps the colour of its engines when the far stage takes over, front and rear, all 26 racers', () => {
     const v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), off: string[] = [];
-    // A face of the far stage takes one colour or the other, and an engine has 27 of them: the share is met roughly. Before, it was off by up to 0.82.
+    // The far stage is measured off the near one (podFar.ts). Bare metal is in the same mesh there, tagged 9: only paint is compared.
     /** share of the second colour by area (first one black, second one white) between two stations */
-    const share = (list: [THREE.BufferGeometry, number][], z0: number, z1: number) => { let all = 0, second = 0; for (const [g, dz] of list) { const p = g.attributes.position, c = g.attributes.color, idx = g.index!; for (let i = 0; i < idx.count; i += 3) {
-      const k = [0, 1, 2].map(j => idx.getX(i + j)); k.forEach((q, j) => v[j].fromBufferAttribute(p, q)); const z = (v[0].z + v[1].z + v[2].z) / 3 + dz; if (z < z0 || z > z1) continue;
+    const share = (list: [THREE.BufferGeometry, number][], z0: number, z1: number) => { let all = 0, second = 0; for (const [g, dz] of list) { const p = g.attributes.position, c = g.attributes.color, tag = g.attributes.aLiv, idx = g.index!; for (let i = 0; i < idx.count; i += 3) {
+      const k = [0, 1, 2].map(j => idx.getX(i + j)); if (tag && tag.getZ(k[0]) > 8) continue; k.forEach((q, j) => v[j].fromBufferAttribute(p, q)); const z = (v[0].z + v[1].z + v[2].z) / 3 + dz; if (z < z0 || z > z1) continue;
       const area = a.subVectors(v[1], v[0]).cross(b.subVectors(v[2], v[0])).length(); all += area; second += area * (c.getX(k[0]) + c.getX(k[1]) + c.getX(k[2])) / 3; } } return all ? second / all : 0; };
     for (const def of PODS) for (const pattern of [0, 1, 4]) {
       const r = assembleRival(def, segFor(2, true), PILOTS.find(p => p.id === def.pilotId)!.head, ['#000000', '#ffffff', '#888888'], pattern), mid = r.layout.engines[0].z, behind = r.layout.cockpit.z + 2.2;

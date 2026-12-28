@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 12
+**Session Number:** 13
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -83,9 +83,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3S, 3T, 3U
+**Step:** 3MA bis 3MZ, Fernstufe
 
-**Status:** `VERIFIED` (eigener Teil), offen ist nur der Test `plants` von Teil 2
+**Status:** `PENDING_CHECKS`
+
+- **Sitzung 13, Fernstufe aus dem Nahmodell gemessen (neu `podFar.ts`):** Der Bildvergleich nah gegen fern zeigte bei zwölf Racern noch den Entwurf von vor dem Remake (Halo-9 mit Drahtringen, Vanta und Vesper mit gespreizten Klauen, Silex und Bastion mit vertauschten Farben, Manta als Kasten, Gabbro ohne Ruderblatt). Statt Festwerten je Bauart tastet `farHull` jetzt die Oberfläche des Nahmodells ab: Haut, freistehende Ringe, Finnen, Schienen, Cockpit und Fahrer mit Kopf und Farben. Ein neuer Entwurf bringt seine Fernstufe damit selbst mit. Weiter 3 Zeichenaufrufe, 1.102 bis 1.642 Dreiecke (Budget von 1.100 auf 1.800 angehoben).
 
 - **Sitzung 12, Rennserie:** alle 26 Racer auf `boonta`, 300 km/h, volle Luftbremse, Verfolger und nah: 52 Bilder, keine Meldung. Schadensbild aller 26 bei 25 % Zustand. Die Klappen (3C) sind umgesetzt, das Urteil des Auftraggebers steht aus.
 - **Sitzung 12, 3U, Merge von Teil 2 (`de27c41`):** ein Konflikt in `shaderlimits.ts`. Nachricht an Agent 9E liegt in seiner `STATE.md` (`801eafa`).
@@ -136,7 +138,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Fernstufe aller 26 im Bild prüfen**, zuerst Gabbro und Quartett (neue Farben und Umrisse), danach 3MA bis 3MZ abhaken.
+1. **Pflichtprüfung der Fernstufe auswerten** (`/root/g13.log` auf der CPU-Maschine), danach 3MA bis 3MZ abhaken.
 2. **Bildrate mit Beschriftung messen:** `/root/bin/reihe5.sh <SHA>` auf der GPU-Maschine, Vergleich mit `8dd9fb1` im selben Rennen (`reihe3.sh`).
 3. **Aufräumen:** `podRings`, `podGills`, `podFans`, `podWings`, `podSlats`, `coilRing`, `refit` und die alten Triebwerke benutzt kein Racer mehr. Nur `OWN_EXTENTS` wird gebraucht, daran hängt die Kollisionsform.
 4. **3N Hangar und Vorschau**, danach 3J (Fahrer) und 3O (Abnahme).
@@ -168,6 +170,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 13, Fernstufe:** neu `podFar.ts` (Abtasten, Haut, Ringe, Finnen, Fahrer). `podAssembly.ts` (`farStage`, `buildOpponentFarGeo` baut nur noch Licht und Kabel, `paintFarLikeNear` entfällt, die Mittelstufe gibt ihre Fernstufe weiter), `tools/ci/pods.ts` (Budget 1.800), `pods-baseline.json` (nur Spalte „far tris“), `unitPods.ts` (Farbvergleich ohne blankes Metall).
 - **Sitzung 12, 3S bis 3U:** neu `podMarks.ts`, `podMarkArt.ts`. `podCells.ts` (Gabbro, Quartett, fünf Bugformen, `standUp`, `TIGHT`), `podCells2.ts` (`paint`), `podCellShop.ts` (`busy`, `relief`, `guest`, `paint`), `podLayouts.ts` (Ruderblatt), `podModel.ts` (`letter`), `podKit.ts` (`breaking`), `podParts.ts`, `podDamage.ts` (Bezeichnungen), `data.ts` (Namen, zwei Farben, Texte), `screens.tsx` (Lackierungen), `podHulls.json` und `pods-baseline.json` (sieben Racer), 26 Werksbilder, `unitPods.ts` (zwei Tests), `unit.ts` (Namen in Testtiteln), `shaderlimits.ts` (Beschriftung).
 
 - **Sitzung 11, 3R:** `podCockpits.ts` (`station`, `panelled`, `turnedPanels`, `rivets`, `thrift`, Hubspulen), `podKit.ts` (nur `export`), `podHulls.json` und `pods-baseline.json` (alle 26 neu gemessen), `unitPods.ts` (Ladezeit ohne Wartezeit, zweiter Versuch bei Ausreißern, Grenze 900 ms unverändert).
@@ -219,6 +222,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 28.12. | 3M Fernstufe | `THIS` | `bash /root/gates_stand.sh stand` (CPU-Maschine) | PENDING | |
+| 28.12. 03:41 | 3M Fernstufe | Arbeitsstand | `fern26.sh`, alle 26 nah und fern nebeneinander, WebGPU, sechs Durchgänge | PASS | keine Meldung, Umriss auf 10 bis 30 cm gleich, Farben je Hälfte gleich verteilt |
+| 28.12. 03:41 | 3M Fernstufe | Arbeitsstand | Pod-Audit aller 26 (`miss_p.sh`), `Fernstufe`, `exhaust: far`, `tsc` | PASS | Hüllen unverändert, nur „far tris“ neu |
 | 28.12. 03:07 | 3S bis 3U | `138b7cc` | `bash /root/gates_stand.sh stand` | 4 von 5 | nur `plants: every kind …` rot (`jungle/himmelsstamm/0: 42412 triangles`), gehört Teil 2, scheitert ebenso auf `de27c41` |
 | 28.12. 03:07 | 3T | `b99686a` | `serie.sh`, alle 26 im Rennen auf `boonta`, WebGPU | PASS | 52 Bilder, 0 Meldungen |
 | 28.12. 02:50 | 3N | `5225d1d` | `hangarbild.mjs`, gebautes Spiel | PASS | keine alten Namen, 0 Meldungen |
@@ -370,6 +376,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
+- `THIS` 3M: Fernstufe aller Racer aus dem Nahmodell gemessen (Umriss, Farben, Fahrer)
 - THIS Quittung für 3S bis 3U.
 - `138b7cc` 3N: eigene Namen für fünf Lackierungen im Hangar.
 - `5225d1d` 3S, 3T: Bericht, Regeln, 26 neue Werksbilder.

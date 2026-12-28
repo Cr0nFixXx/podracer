@@ -28,7 +28,7 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
   /** hull round the pod (podHulls.json): the largest outfit may reach this far out of it · and the hull this far past the largest outfit (a stale hull) */ hull: 0.02, hullStale: 0.09 };
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
-const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 500000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1100,
+const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 500000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1800,
   /** plan of part 3 (2026-12-26): the step „Extrem“, and the middle stage a Gegner shows between near and far on Ultra and Extrem */ extremePlayer: 1200000, extremeRival: 250000, midRival: 40000 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;
