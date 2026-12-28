@@ -367,7 +367,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const block = alloy.slice(g, e), rest = alloy.slice(0, g);
     ok(!/wearU|uDust|uSoot|uDustCol|dustK|sootK/.test(rest), 'no dust or soot term before the block');
     ok(/const wipe = oneMinus\(eW\.mul\(0\.8\)\);/.test(block), 'a worn edge wipes the film');
-    ok(/const dustU = perPod \? bellyDustNode\(wearU\.uDust\) : wearU\.uDust;/.test(block), 'dust: the hero\'s own set reads the belly term, the shared set reads wearU.uDust as before (3B-4b-2)');
+    ok(/const dustU = bellyDustNode\(wearU\.uDust\);/.test(block), 'dust: both sets read the belly term, the hero\'s own (3B-4b-2) and the shared set of the rivals (3B-4b-3)');
     ok(/const dustK = clamp\(dustU\.mul\(oneMinus\(f\.a\)\.mul\(0\.45\)\.add\(0\.4\)\.add\(fCav\.mul\(0\.35\)\)\), 0\.0, 0\.92\)\.mul\(wipe\);/.test(block), 'dust: dustU, oxidation cloud and forge cavity, clamped, wiped');
     ok(/const sootK = clamp\(wearU\.uSoot\.mul\(fCav\.mul\(0\.85\)\.add\(0\.3\)\), 0\.0, 0\.9\)\.mul\(wipe\);/.test(block), 'soot: uSoot, thickest in the cavity, clamped, wiped');
     ok(/const dusty = mix\(col, wearU\.uDustCol\.mul\(dot\(col, vec3\(0\.3, 0\.55, 0\.15\)\)\.mul\(0\.5\)\.add\(0\.62\)\), dustK\.mul\(0\.72\)\);/.test(block) && /mat\.colorNode = mix\(dusty, vec3\(0\.017, 0\.015, 0\.014\), sootK\.mul\(0\.9\)\);/.test(block), 'colour: the dust of the hull, then the soot of the hull');
@@ -399,7 +399,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const a = mat.indexOf('export function sharedOpponentHullMaterial('), b = mat.indexOf('export function sharedOpponentFarHullMaterial(');
     ok(a > 0 && b > a, 'near and far rival hull are found');
     const near = mat.slice(a, b);
-    const dust = near.indexOf('const dustK = clamp(podFleetWear.uDust.mul(hMask.a.mul(0.6).add(0.4)), 0.0, 0.92);');
+    const dust = near.indexOf('const dustK = clamp(bellyDustNode(podFleetWear.uDust).mul(hMask.a.mul(0.6).add(0.4)), 0.0, 0.92);');
     const mixc = near.indexOf('col = mix(col, podFleetWear.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));');
     const scorch = near.indexOf('col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);'), paint = near.indexOf('const paint = col.mul(hMask.r.mul(0.96).add(0.04));');
     ok(scorch > 0 && dust > scorch && mixc > dust && paint > mixc, 'near hull: the dust film lies on the scorched paint and under the mask of the panels');
@@ -414,7 +414,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const far = mat.slice(b, c);
     ok(/new THREE\.MeshStandardNodeMaterial\(\{ metalness: 0\.48, roughness: 0\.34 \}\)/.test(far), 'far hull: the old numbers (metalness 0.48, roughness 0.34)');
     ok(!/vertexColors/.test(far) && /const vc = vertexColor\(\)\.rgb;/.test(far), 'far hull: the vertex colour is read once, by the colour node (the flag would multiply it a second time)');
-    ok(/const dustK = clamp\(podFleetWear\.uDust\.mul\(0\.7\), 0\.0, 0\.92\);/.test(far), 'far hull: the mean of the near dust (0.6 * 0.5 + 0.4), flat');
+    ok(/const dustK = clamp\(bellyDustNode\(podFleetWear\.uDust\)\.mul\(0\.7\), 0\.0, 0\.92\);/.test(far), 'far hull: the belly term of the near stage times the mean of its mask factor (0.6 * 0.5 + 0.4), flat over the hull');
     ok(/mat\.colorNode = mix\(vc, podFleetWear\.uDustCol\.mul\(dot\(vc, vec3\(0\.3, 0\.55, 0\.15\)\)\.mul\(0\.5\)\.add\(0\.62\)\), dustK\.mul\(0\.72\)\);/.test(far), 'far hull: the colour of the near stage');
     ok(/mat\.roughnessNode = materialRoughness\.add\(dustK\.mul\(0\.34\)\);/.test(far) && /mat\.metalnessNode = materialMetalness\.mul\(oneMinus\(dustK\.mul\(0\.55\)\)\);/.test(far), 'far hull: roughness and metal of the near stage, on the material\'s own numbers (0 changes nothing)');
     ok(!/texture\(|attribute\(|uSoot/.test(far) && /mat\.userData\.shared = true;/.test(far), 'far hull: no texture, no soot, one shared instance');
@@ -577,10 +577,11 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(/const belly = oneMinus\(smoothstep\(BELLY\.lo, BELLY\.hi, dot\(normalize\(normalViewGeometry\), upView\)\)\);/.test(mat), 'the face comes from the geometry normal (not normalView or normalWorld: those must not feed the normal or the roughness)');
     ok(/const dustHere = clamp\(u\.uDust\.add\(u\.uDust\.mul\(oneMinus\(u\.uDust\)\)\.mul\(BELLY\.gain\)\.mul\(belly\.mul\(2\)\.sub\(1\)\)\), 0\.0, 1\.0\);/.test(mat), "the dust of the face: the pod's dust plus the belly term, which is 0 at 0 and 1");
     eq((mat.match(/\bu\.uDust\b(?!Col)/g) ?? []).length, 3, 'u.uDust is read only inside that one term (three times in it):');
-    ok(!/belly|BELLY/.test(mat.slice(mat.indexOf('sharedOpponentHullMaterial'), mat.indexOf('export const ALLOY_KEYS'))), 'the rivals (near, mid, far, exhaust, binder) do not read it yet (3B-4b-3); the hero\'s own alloys do (3B-4b-2, own test)');
+    const rivals = mat.slice(mat.indexOf('sharedOpponentHullMaterial'), mat.indexOf('export const ALLOY_KEYS'));
+    ok(!/belly|BELLY/.test(rivals.replace(/bellyDustNode\(/g, '')), 'the rivals (near, mid, far, exhaust, binder, shared alloys) hold no copy of the term: they only call the helper (3B-4b-3, own test)');
   });
 
-  test('pods: 3B-4b-2 the hero\'s own six alloys settle dust belly first: one helper with the numbers and the term of the hull, one call behind perPod, the shared set of the rivals unchanged', () => {
+  test('pods: 3B-4b-2 the hero\'s own six alloys settle dust belly first: one helper with the numbers and the term of the hull, one call in the wear block of the alloy (since 3B-4b-3 read by the shared set of the rivals too)', () => {
     const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
     // the helper stands before the rivals, so the guard of 3B-4b (rivals read no belly) cannot see it
@@ -597,21 +598,51 @@ export function podTests({ test, ok, eq }: Bench) {
     eq(line(helper, /const upView = [^;]*;/), line(hull, /const upView = [^;]*;/), 'the world-up line is the hull\'s, word for word:');
     eq(line(helper, /const belly = [^;]*;/), line(hull, /const belly = [^;]*;/), 'the belly line is the hull\'s, word for word:');
     eq(line(helper, /return clamp\([^;]*;/).replace(/^return /, '').replace(/uDust/g, 'U'), line(hull, /const dustHere = clamp\([^;]*;/).replace(/^const dustHere = /, '').replace(/u\.uDust/g, 'U'), 'the term is the hull\'s, with the uniform renamed:');
-    // the call: once, in the wear block of the alloy, behind perPod; the shared set reads wearU.uDust as before
-    eq((mat.match(/bellyDustNode\(/g) ?? []).length, 2, 'declared once, called once:');
+    // the calls: once in the wear block of the alloy (both sets, 3B-4b-3), once in the near hull and once in the far hull of the rivals (own test)
+    eq((mat.match(/bellyDustNode\(/g) ?? []).length, 4, 'declared once, called three times (the alloys, the near hull and the far hull of the rivals):');
     const a = mat.indexOf('const alloy = ('), c = mat.indexOf('if (perPod) {', a);
     ok(a > 0 && c > a, 'the alloy is found');
     const alloy = mat.slice(a, c), g = alloy.indexOf('const wipe = oneMinus(eW.mul(0.8));');
     ok(g > 0, 'the wear block is found');
     ok(!/bellyDustNode|BELLY|belly/.test(alloy.slice(0, g)), 'nothing of it before the wear block');
-    ok(/const dustU = perPod \? bellyDustNode\(wearU\.uDust\) : wearU\.uDust;/.test(alloy.slice(g)), 'the belly is taken only when the set is the hero\'s (decided while building)');
-    eq((alloy.match(/wearU\.uDust\b(?!Col)/g) ?? []).length, 2, 'wearU.uDust is read only on that line (once per side of the branch):');
+    ok(/const dustU = bellyDustNode\(wearU\.uDust\);/.test(alloy.slice(g)), 'the belly is taken by every set (the hero\'s own: 3B-4b-2, the shared set of the rivals: 3B-4b-3)');
+    eq((alloy.match(/wearU\.uDust\b(?!Col)/g) ?? []).length, 1, 'wearU.uDust is read only on that line:');
     ok(!/dustU/.test(alloy.slice(0, g)) && (alloy.match(/\bdustU\b/g) ?? []).length === 2, 'dustU is declared once and read once (the dust term)');
     ok(!/\bnormalView\b|\bnormalWorld\b/.test(alloy), 'the alloy reads neither normalView nor normalWorld');
-    // the rivals and everything between the hull and the alloys read no belly
-    ok(!/belly|BELLY/.test(mat.slice(mat.indexOf('export function sharedOpponentHullMaterial'), mat.indexOf('export const ALLOY_KEYS'))), 'the rivals read no belly');
+    // the rivals and everything between the hull and the alloys hold no copy of the term (they call the helper, see the 3B-4b-3 test)
+    ok(!/BELLY|const belly/.test(mat.slice(mat.indexOf('export function sharedOpponentHullMaterial'), mat.indexOf('export const ALLOY_KEYS'))), 'the rivals hold no copy of the term, only calls of the helper');
     // the vertex buffers and textures of an alloy do not change
     ok(!/texture\(|attribute\(/.test(alloy.slice(g, alloy.indexOf('return mat;', g))), 'no new texture, no new vertex buffer in the block');
+  });
+
+  test('pods: 3B-4b-3 the rivals settle the race dust belly first as the hero does: near, mid and far hull and the shared alloys call one helper, nothing else changes', () => {
+    const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    const a = mat.indexOf('export function sharedOpponentHullMaterial('), b = mat.indexOf('export function sharedOpponentFarHullMaterial('), c = mat.indexOf('let oppFlameCache');
+    ok(a > 0 && b > a && c > b, 'near hull, far hull and the code after them are found');
+    const near = mat.slice(a, b), far = mat.slice(b, c);
+    // one helper, the one of the hero; the rivals feed it the dust of the FIELD
+    ok(/const dustK = clamp\(bellyDustNode\(podFleetWear\.uDust\)\.mul\(hMask\.a\.mul\(0\.6\)\.add\(0\.4\)\), 0\.0, 0\.92\);/.test(near), 'near hull: the belly term of the field\'s dust, then the dirt mask of the atlas');
+    ok(/const dustK = clamp\(bellyDustNode\(podFleetWear\.uDust\)\.mul\(0\.7\), 0\.0, 0\.92\);/.test(far), 'far hull (far and mid stage): the same term, times the mean of the mask factor');
+    eq((near.match(/bellyDustNode\(/g) ?? []).length, 1, 'near hull: one call:');
+    eq((far.match(/bellyDustNode\(/g) ?? []).length, 1, 'far hull: one call:');
+    // the field's dust is read raw nowhere in a rival hull: every read goes through the helper
+    eq((near.match(/podFleetWear\.uDust\b(?!Col)/g) ?? []).length, 1, 'near hull: podFleetWear.uDust is read only inside the helper call:');
+    eq((far.match(/podFleetWear\.uDust\b(?!Col)/g) ?? []).length, 1, 'far hull: podFleetWear.uDust is read only inside the helper call:');
+    // the shared alloys: no branch behind perPod any more, wearU is the hero's own uniforms or the field's
+    const al0 = mat.indexOf('const alloy = ('), al1 = mat.indexOf('if (perPod) {', al0);
+    const alloy = mat.slice(al0, al1);
+    ok(al0 > 0 && al1 > al0 && /const dustU = bellyDustNode\(wearU\.uDust\);/.test(alloy) && !/perPod \?/.test(alloy), 'alloys: both sets call the helper, decided by nothing');
+    ok(/const wearU = perPod \? \{[^}]*\} : podFleetWear;/.test(mat), 'alloys: the shared set still reads the uniforms of the field');
+    // the traps: the face is read inside the helper from normalViewGeometry; neither rival hull names normalView or normalWorld, where the normal or the roughness arises
+    ok(!/\bnormalView\b|\bnormalWorld\b/.test(near) && !/\bnormalView\b|\bnormalWorld\b/.test(far), 'the rival hulls read neither normalView nor normalWorld');
+    ok(!/normalViewGeometry|cameraViewMatrix|BELLY/.test(far), 'far hull: no copy of the term, the face is read inside the helper only');
+    // no new vertex buffer, no new texture
+    eq((near.match(/attribute\(/g) ?? []).length, 2, 'near hull: still aFlap and aFlapPhi, no new vertex buffer:');
+    ok(!/texture\(|attribute\(/.test(far), 'far hull: no texture, no vertex buffer');
+    // the far and mid geometry carry the normal the helper needs (a standard material reads it anyway)
+    const asm = readFileSync('src/game/podAssembly.ts', 'utf8');
+    ok(/The far and mid stages[^\n]*|hull `position normal uv aLiv aTint aMask color`/.test(asm), 'the far and mid stages keep their normal (podAssembly)');
   });
 
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {

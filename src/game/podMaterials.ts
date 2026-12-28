@@ -267,7 +267,9 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
   col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
   // 3B-3c – the Rennstaub of the field (`podFleetWear`): the film of `hullMaterial` with the panel atlas' dirt mask (no hit marks, no forge cavity here). At 0 the
   // factor is exactly 0, so a field as delivered looks as before. No new texture, no new vertex buffer.
-  const dustK = clamp(podFleetWear.uDust.mul(hMask.a.mul(0.6).add(0.4)), 0.0, 0.92);
+  // 3B-4b-3 – belly first, as on the hero: `bellyDustNode` of the field's dust (exactly `uDust` at 0 and at 1), then the dirt mask of the atlas as before. The face comes from
+  // `normalViewGeometry` (the normal this material already reads for its hull normal): no new vertex buffer, no new varying.
+  const dustK = clamp(bellyDustNode(podFleetWear.uDust).mul(hMask.a.mul(0.6).add(0.4)), 0.0, 0.92);
   col = mix(col, podFleetWear.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
   const paint = col.mul(hMask.r.mul(0.96).add(0.04));
   const gloss = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)).add(dustK.mul(0.34)), 0.14, 1.0);
@@ -293,7 +295,8 @@ export function sharedOpponentFarHullMaterial() {
   if (oppFarHullMat) return oppFarHullMat;
   const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0.48, roughness: 0.34 });
   const vc = vertexColor().rgb;
-  const dustK = clamp(podFleetWear.uDust.mul(0.7), 0.0, 0.92);
+  // 3B-4b-3 – the same belly term as the near stage (the far and mid geometry carry a `normal`, which a standard material reads anyway): near, mid and far stay one colour.
+  const dustK = clamp(bellyDustNode(podFleetWear.uDust).mul(0.7), 0.0, 0.92);
   mat.colorNode = mix(vc, podFleetWear.uDustCol.mul(dot(vc, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
   mat.roughnessNode = materialRoughness.add(dustK.mul(0.34));
   mat.metalnessNode = materialMetalness.mul(oneMinus(dustK.mul(0.55)));
@@ -656,9 +659,9 @@ export function sharedPodMaterials(texSize: number, perPod = false): MaterialSet
     // At 0 every factor is exactly 0 or 1, so a pod as delivered looks as before.
     {
       const wipe = oneMinus(eW.mul(0.8));
-      // 3B-4b-2 – belly first, only on the hero's own set: the branch is taken while building in JavaScript, so the shared set of the rivals keeps its graph and its
-      // source (`wearU.uDust` as it was). The hero's dust at this fragment is `bellyDustNode(uDust)`, exactly `uDust` at 0 and 1.
-      const dustU = perPod ? bellyDustNode(wearU.uDust) : wearU.uDust;
+      // 3B-4b-2 / 3B-4b-3 – belly first, on the hero's own set (3B-4b-2) and now on the shared set of the rivals too (3B-4b-3, `wearU` is `podFleetWear` there): the dust
+      // at this fragment is `bellyDustNode(uDust)`, exactly `uDust` at 0 and 1, so a field or a hero as delivered, and one covered all over, stay the old picture.
+      const dustU = bellyDustNode(wearU.uDust);
       const dustK = clamp(dustU.mul(oneMinus(f.a).mul(0.45).add(0.4).add(fCav.mul(0.35))), 0.0, 0.92).mul(wipe);
       const sootK = clamp(wearU.uSoot.mul(fCav.mul(0.85).add(0.3)), 0.0, 0.9).mul(wipe);
       const dusty = mix(col, wearU.uDustCol.mul(dot(col, vec3(0.3, 0.55, 0.15)).mul(0.5).add(0.62)), dustK.mul(0.72));
