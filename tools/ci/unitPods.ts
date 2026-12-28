@@ -19,6 +19,9 @@ export interface Bench {
 /** as on 2026-12-26: saved profiles, online rooms and the order of the garage count on it. New racers go to the end. */
 const ORDER = 'aurora brute gasvaro bomquad mavik rattis aldo teemo elana odo cyclone halo manta volt kestrel vanta codex vesper bastion gpt01 silex nautil vortex khepra helix cinder'.split(' ');
 
+/** Vertex contract of a `PartBuilder` geometry since 3B-1 (ADR 0030, stage 2), sorted like `Object.keys(...).sort()`. The far and mid stages (`frozen`) keep position, normal, uv, aLiv (and colour). */
+const NEAR_ATTRS = ['aLiv', 'aMask', 'aTint', 'normal', 'position', 'uv'];
+
 /** Vorzeichenbehaftetes Volumen eines indizierten Netzes: positiv, wenn alle Dreiecke nach außen zeigen. */
 function volume(g: THREE.BufferGeometry): number {
   const p = g.attributes.position as THREE.BufferAttribute, ix = g.index!;
@@ -156,6 +159,63 @@ export function podTests({ test, ok, eq }: Bench) {
     eq(Array.from(ix.array), Array.from(b.index!.array), 'indices are reproducible');
   });
 
+  test('pods: 3B-1 vertex contract stage 2: aTint and aMask on every bucket, neutral on old parts, forge values passed through (also mirrored and in brk), a tint alpha of 0 only means "old part"', () => {
+    const panelOf = (m: typeof MAT.steel) => { const mb = new MB(1).use(m); mb.panel(flat(0.6, 0.4), 0, 1, 0, 1, { th: 0.03, back: true }); return mb.build(); };
+    const bytes = (g: THREE.BufferGeometry, name: string) => Array.from((g.attributes[name] as THREE.BufferAttribute).array as Uint8Array);
+    // 1. what the forge delivers (copied before the bridge takes the attributes over)
+    const src = panelOf(MAT.copper), nSrc = src.attributes.position.count;
+    const tintSrc = bytes(src, 'tint'), maskSrc = bytes(src, 'mask');
+    ok(tintSrc.length === nSrc * 4 && maskSrc.length === nSrc * 4, 'the forge delivers tint and mask as RGBA8');
+    ok(tintSrc.some((v, i) => i % 4 === 3 && v > 0) && maskSrc.some(v => v > 0), 'the forge part carries real values (roughness, kind)');
+    // 2. old part + forge part (moved) + forge part (mirrored, winding flipped) in one bucket
+    const pb = new PartBuilder();
+    const old = cyl(0.05, 0.05, 0.2, 12), nOld = old.attributes.position.count;
+    pb.add('steel', old);
+    pb.addForge('steel', src, M4.trs(1, 2, 3, 0.3, 0.2, 0.1), 3);
+    pb.addForge('steel', panelOf(MAT.copper), M4.mirrorX());
+    const steel = pb.build().get('steel');
+    ok(steel, 'bucket merged (null would mean mismatching attributes)');
+    eq(Object.keys(steel!.attributes).sort(), NEAR_ATTRS, 'attributes after the merge:');
+    for (const name of ['aTint', 'aMask']) {
+      const at = steel!.attributes[name] as THREE.BufferAttribute;
+      ok(at.array instanceof Uint8Array && at.itemSize === 4 && at.normalized === true, `${name} is RGBA8 and normalised`);
+      eq(at.count, steel!.attributes.position.count, `${name} has one entry per vertex:`);
+    }
+    const tint = bytes(steel!, 'aTint'), mask = bytes(steel!, 'aMask');
+    ok(tint.slice(0, nOld * 4).every((v, i) => v === [255, 255, 255, 0][i % 4]), 'old part: aTint is neutral (white, alpha 0 = no forge data)');
+    ok(mask.slice(0, nOld * 4).every(v => v === 0), 'old part: aMask is neutral (all 0)');
+    const tintWant = tintSrc.map((v, i) => (i % 4 === 3 && v === 0 ? 1 : v));
+    eq(tint.slice(nOld * 4, (nOld + nSrc) * 4), tintWant, 'forge part (moved): aTint passed through unchanged:');
+    eq(mask.slice(nOld * 4, (nOld + nSrc) * 4), maskSrc, 'forge part (moved): aMask passed through unchanged:');
+    eq(tint.slice((nOld + nSrc) * 4), tintWant, 'forge part (mirrored): aTint passed through unchanged:');
+    eq(mask.slice((nOld + nSrc) * 4), maskSrc, 'forge part (mirrored): aMask passed through unchanged:');
+    let minA = 255; for (let i = nOld * 4 + 3; i < tint.length; i += 4) minA = Math.min(minA, tint[i]);
+    ok(minA >= 1, 'forge part: aTint alpha is at least 1, so 0 can only mean old part: ' + minA);
+    // 3. a forge part with roughness 0 must not look like an old part
+    const dull = panelOf({ c: [1, 1, 1], r: 0, k: 0 }), rawA = bytes(dull, 'tint').filter((_, i) => i % 4 === 3);
+    ok(rawA.every(v => v === 0), 'precondition: the forge writes alpha 0 for roughness 0');
+    const dullOut = new PartBuilder().addForge('hull', dull).build().get('hull')!;
+    ok(bytes(dullOut, 'aTint').filter((_, i) => i % 4 === 3).every(v => v === 1), 'roughness 0 becomes alpha 1 at the bridge');
+    // 4. Bruchteile (brk): the same contract, one set per id
+    const pbk = new PartBuilder();
+    pbk.add('dark', cyl(0.03, 0.03, 0.1, 8)); pbk.brk('fin', () => { pbk.add('dark', cyl(0.03, 0.03, 0.1, 8)); pbk.addForge('dark', panelOf(MAT.graphite)); });
+    const main = pbk.build().get('dark')!, br = pbk.buildBreaks();
+    eq(Object.keys(main.attributes).sort(), NEAR_ATTRS, 'main set, attributes:');
+    eq(br.length, 1, 'one Bruchteil:');
+    eq(Object.keys(br[0].parts.get('dark')!.attributes).sort(), NEAR_ATTRS, 'Bruchteil, attributes:');
+    ok(bytes(br[0].parts.get('dark')!, 'aMask').some(v => v > 0), 'Bruchteil keeps the forge mask');
+    // 5. a geometry that already carries the attributes keeps them (stage 2 passes data through, it never overwrites)
+    const pre = cyl(0.04, 0.04, 0.1, 8), nPre = pre.attributes.position.count;
+    pre.setAttribute('aTint', new THREE.BufferAttribute(new Uint8Array(nPre * 4).fill(7), 4, true));
+    pre.setAttribute('aMask', new THREE.BufferAttribute(new Uint8Array(nPre * 4).fill(9), 4, true));
+    const kept = new PartBuilder().add('steel', pre).build().get('steel')!;
+    ok(bytes(kept, 'aTint').every(v => v === 7) && bytes(kept, 'aMask').every(v => v === 9), 'preset aTint / aMask are kept');
+    // 6. the contract is part of the source: the list of kept attributes and the neutral values
+    const kit = readFileSync('src/game/podKit.ts', 'utf8');
+    ok(/\['position', 'normal', 'uv', 'aLiv', 'aTint', 'aMask'\]\.includes\(name\)/.test(kit), 'podKit keeps aTint and aMask when it cleans the attributes');
+    ok(/NEUTRAL_TINT[^=]*= \[255, 255, 255, 0\]/.test(readFileSync('src/game/forge/bridge.ts', 'utf8')), 'neutral tint is white with alpha 0');
+  });
+
   test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
     const forge = () => {
       const mb = new MB(1).use(MAT.steel);
@@ -169,7 +229,7 @@ export function podTests({ test, ok, eq }: Bench) {
     pb.addForge('steel', src, undefined, 3);
     const out = pb.build(), steel = out.get('steel');
     ok(steel, 'bucket merged (null would mean mismatching attributes)');
-    eq(Object.keys(steel!.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], 'attributes after the merge:');
+    eq(Object.keys(steel!.attributes).sort(), NEAR_ATTRS, 'attributes after the merge:');
     eq(steel!.attributes.position.count, nOld + nSrc, 'vertex count:');
     const liv = steel!.attributes.aLiv as THREE.BufferAttribute;
     ok(liv.getZ(nOld) === 3 && liv.getZ(nOld + nSrc - 1) === 3 && liv.getZ(0) === 0, 'livery mode of the forge part is 3, of the old part 0');
@@ -239,8 +299,8 @@ export function podTests({ test, ok, eq }: Bench) {
     const m = near.mid!, f = fine.mid!;
     // the same attributes as the far geometries: the far materials are shared with them, and a missing `uv` only shows up as a warning in the browser
     for (const k of ['hull', 'dark', 'glow'] as const) eq(Object.keys(m[k].attributes).sort(), Object.keys(near.far[k].attributes).sort(), `${k} attributes:`);
-    eq(Object.keys(m.hull.attributes).sort(), ['aLiv', 'color', 'normal', 'position', 'uv'], 'hull attributes:');
-    eq(Object.keys(m.dark.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], 'dark attributes:');
+    eq(Object.keys(m.hull.attributes).sort(), ['aLiv', 'aMask', 'aTint', 'color', 'normal', 'position', 'uv'], 'hull attributes:');
+    eq(Object.keys(m.dark.attributes).sort(), NEAR_ATTRS, 'dark attributes:');
     // the same on every stage: stage 3 builds it from MID_SEG segments, not from its own 28
     eq([tris(f.hull), tris(f.dark), tris(f.glow)], [tris(m.hull), tris(m.dark), tris(m.glow)], 'triangles from stage 3 and stage 2:');
     ok(same(f.hull.attributes.position.array, m.hull.attributes.position.array) && same(f.dark.attributes.position.array, m.dark.attributes.position.array), 'identical vertices from stage 3 and stage 2');
@@ -274,7 +334,7 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const seg of [24, 28, 40, 64]) {
       const out = build(seg), dark = out.get('dark'), glow = out.get('glow');
       ok(dark && glow, `seg ${seg}: both buckets exist`);
-      for (const g of [dark!, glow!]) eq(Object.keys(g.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], `seg ${seg}, attributes of a bucket:`);
+      for (const g of [dark!, glow!]) eq(Object.keys(g.attributes).sort(), NEAR_ATTRS, `seg ${seg}, attributes of a bucket:`);
       const gb = glow!.boundingBox!, db = dark!.boundingBox!;
       ok(near(gb.min.x, -0.3 * w) && near(gb.max.x, 0.3 * w) && near(gb.min.y, y - 0.09 - 0.0175) && near(gb.max.y, y - 0.09 + 0.0175) && near(gb.min.z, z - 0.44 * len) && near(gb.max.z, z + 0.44 * len), `seg ${seg}, lens box ${gb.min.toArray()} .. ${gb.max.toArray()}`);
       ok(near(db.min.x, -w / 2) && near(db.max.x, w / 2) && near(db.max.y, y + 0.02) && near(db.min.z, z - len / 2) && near(db.max.z, z + len / 2), `seg ${seg}, plate box ${db.min.toArray()} .. ${db.max.toArray()}`);
@@ -341,7 +401,7 @@ export function podTests({ test, ok, eq }: Bench) {
         const tag = `s ${s}, seg ${seg}`;
         ok(dark && cu && glow, `${tag}: all three buckets exist`);
         for (const g of [dark!, cu!, glow!]) {
-          eq(Object.keys(g.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], `${tag}, attributes of a bucket:`);
+          eq(Object.keys(g.attributes).sort(), NEAR_ATTRS, `${tag}, attributes of a bucket:`);
           ok(Math.abs(g.boundingBox!.min.x + g.boundingBox!.max.x - 2 * 0) < t, `${tag}: both flanks are mirror images (x ${g.boundingBox!.min.x} .. ${g.boundingBox!.max.x})`);
         }
         // housing: from the hull side (-0.03 s) to the top (0.07 s), inside the old cone (0.19 s), bolts and all
@@ -398,7 +458,7 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const k of keys) {
         const g = out.get(k);
         ok(g, `${tag}: bucket ${k} exists`);
-        eq(Object.keys(g!.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], `${tag}, attributes of ${k}:`);
+        eq(Object.keys(g!.attributes).sort(), NEAR_ATTRS, `${tag}, attributes of ${k}:`);
         // inside the old box by 1 cm (polygon phase and chamfers), and not much smaller
         const a = g!.boundingBox!, b = was.get(k)!.boundingBox!, e = 0.01;
         ok(a.min.x >= b.min.x - e && a.min.y >= b.min.y - e && a.min.z >= b.min.z - e && a.max.x <= b.max.x + e && a.max.y <= b.max.y + e && a.max.z <= b.max.z + e, `${tag}, ${k} box ${a.min.toArray().map(v => v.toFixed(3))} .. ${a.max.toArray().map(v => v.toFixed(3))} against old ${b.min.toArray().map(v => v.toFixed(3))} .. ${b.max.toArray().map(v => v.toFixed(3))}`);

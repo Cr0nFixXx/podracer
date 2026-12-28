@@ -62,7 +62,10 @@ class Tally {
   }
 }
 
-const BUCKET = ['position', 'normal', 'uv', 'aLiv'];
+/** 3B-1 (ADR 0030, stage 2): every near bucket carries the forge masks, old parts the neutral ones. */
+const BUCKET = ['position', 'normal', 'uv', 'aLiv', 'aTint', 'aMask'];
+/** Flap hardware and rams come from `podFlaps.ts` with their own materials (deformed by `aFlap`, `aCowl` …), not from a `PartBuilder` bucket: they keep the four old required attributes until 3C rebuilds them. */
+const OWN = ['position', 'normal', 'uv', 'aLiv'];
 const V = (a: THREE.Vector3, b?: THREE.Vector3, z = 0) => { const v = a.clone(); if (b) v.add(b); v.z += z; return v; };
 
 type Clouds = Record<'L' | 'R' | 'ck', PartCloud>;
@@ -79,8 +82,8 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
       if (solid && cl && g.attributes.position) cl.add(g.attributes.position.array as ArrayLike<number>, off.x, off.y, off.z);
     };
     for (const [k, g] of b.buckets) both(g, `${w} bank ${b.side} ${k}`, BUCKET, b.pivot);
-    if (b.flapHardware) both(b.flapHardware, `${w} bank ${b.side} flapHardware`, [...BUCKET, 'aFlap', 'aFlapPhi'], b.pivot);
-    if (b.rams) both(b.rams, `${w} bank ${b.side} rams`, [...BUCKET, 'aCowl', 'aFlapPt', 'aHinge', 'aFlapPhi'], b.pivot);
+    if (b.flapHardware) both(b.flapHardware, `${w} bank ${b.side} flapHardware`, [...OWN, 'aFlap', 'aFlapPhi'], b.pivot);
+    if (b.rams) both(b.rams, `${w} bank ${b.side} rams`, [...OWN, 'aCowl', 'aFlapPt', 'aHinge', 'aFlapPhi'], b.pivot);
     for (const e of b.engines) {
       const o = V(b.pivot, e.off);
       both(e.geo.fan, `${w} fan`, ['position', 'normal'], V(o, undefined, e.geo.fanZ));

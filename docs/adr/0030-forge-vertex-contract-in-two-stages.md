@@ -23,3 +23,7 @@ Ein `PartBuilder`-Eimer lässt sich nur zusammenführen, wenn alle Geometrien di
 - Neue Bauteile (Platten mit Fase, Lamellen, Scharniere, Schrauben) sind sofort im bestehenden Aufbau nutzbar, auch innerhalb von `brk(id, …)`.
 - Zwischen Stufe 1 und 2 sehen Schmiedeteile im Spiel noch nicht abgenutzter aus als Altteile. Das ist erwartet und kein Fehler der Geometrie.
 - Beim Wechsel auf Stufe 2 muss jeder Eimer einheitlich umgestellt werden, sonst greift die Zusammenführung nicht. Der Test `pods: forge bridge …` deckt den heutigen Vertrag ab und wird dann angepasst.
+
+## Nachtrag 3B-1 (28.12.2026): Stufe 2 umgesetzt
+
+Die Daten sind da, der Shader liest sie ab 3B-2. `PartBuilder` ergänzt jede Geometrie auf `aTint` und `aMask` (RGBA8, normalisiert), `addForge` reicht `tint` / `mask` unter diesen Namen durch (`forge/bridge.ts`, `contractAttrs`). Altteile tragen `aTint = (255, 255, 255, 0)` und `aMask = 0`; **Alpha 0 in `aTint` bedeutet „keine Schmiededaten“**, die Brücke hebt eine Schmiede-Rauheit von 0 auf 1. Die Mittelstufe der Gegner (`frozen`) trägt beide Attribute mit; `flapHardware` und `rams` (eigene Materialien) bleiben bei den vier alten Attributen, bis 3C sie neu baut. Kosten: 8 Byte CPU-Speicher je Vertex (größter Pod 2,70 MiB), keine Vertex-Puffer und keine Zeichenaufrufe, solange kein Shader die Attribute liest (Three.js bindet nur, was der Shader benutzt). Messung und Test: [3B-1](../verlauf/teil3/3B-1.md).

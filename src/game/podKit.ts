@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { legacyAttrs } from './forge/bridge';
+import { contractAttrs, neutralBytes, NEUTRAL_MASK, NEUTRAL_TINT } from './forge/bridge';
 
 /**
  * Geometry toolkit for the podracers.
@@ -30,11 +30,15 @@ export type MatKey = 'hull' | 'chrome' | 'steel' | 'dark' | 'copper' | 'rubber' 
 
 const V3 = THREE.Vector3;
 
+/** The vertex contract of every `PartBuilder` geometry (ADR 0030, stage 2, step 3B-1): position, normal, uv, `aLiv` and the two forge masks `aTint` / `aMask`
+ *  (RGBA8, normalised). Old parts carry the neutral values (`aTint.a == 0` = no forge data, see `forge/bridge.ts`); the hull shader does not read them before 3B-2. */
 function ensureAttrs(g: THREE.BufferGeometry, liv: [number, number, number]) {
-  for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aLiv'].includes(name)) g.deleteAttribute(name);
+  for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aLiv', 'aTint', 'aMask'].includes(name)) g.deleteAttribute(name);
   if (!g.attributes.normal) g.computeVertexNormals();
   const n = g.attributes.position.count;
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+  if (!g.attributes.aTint) g.setAttribute('aTint', neutralBytes(n, NEUTRAL_TINT));
+  if (!g.attributes.aMask) g.setAttribute('aMask', neutralBytes(n, NEUTRAL_MASK));
   if (!g.attributes.aLiv) {
     const a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = liv[0]; a[i * 3 + 1] = liv[1]; a[i * 3 + 2] = liv[2]; }
     g.setAttribute('aLiv', new THREE.Float32BufferAttribute(a, 3));
@@ -90,10 +94,10 @@ export class PartBuilder {
     list.push(geo);
     return this;
   }
-  /** Schmiede-Bauteil (`MB.build()`, eine Geometrie je `MatKey`) im heutigen Vertrag einfügen, siehe ADR 0030 Stufe 1.
-   *  Verändert `g` (UVs in Kacheln, ohne `tint`/`mask`). Livreemodus wie bei `add`. */
+  /** Schmiede-Bauteil (`MB.build()`, eine Geometrie je `MatKey`) im Vertrag einfügen, siehe ADR 0030 Stufe 2 (3B-1).
+   *  Verändert `g` (UVs in Kacheln, `tint` / `mask` heißen `aTint` / `aMask` und bleiben erhalten). Livreemodus wie bei `add`. */
   addForge(key: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, mode = 0) {
-    return this.add(key, legacyAttrs(g, TILE), m, [0, 0, mode]);
+    return this.add(key, contractAttrs(g, TILE), m, [0, 0, mode]);
   }
   build() {
     const out = new Map<MatKey, THREE.BufferGeometry>();

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { binderTint, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, withTess, type MatKey } from './podKit';
+import { NEUTRAL_MASK, NEUTRAL_TINT, neutralBytes } from './forge/bridge';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
@@ -666,7 +667,7 @@ export interface RivalAssembly extends Base {
 /** The mid stage of a Gegner (3A-4), between the near model (animated: flaps, blades, binder, soot, damage) and the far stage (1.100 triangles).
  *  Static and merged into the three draws of the far stage, so it shares the far stage's materials: `hull` (vertex colours, MeshStandard),
  *  `dark` and `glow` (the plumes and binder links of the far stage). Attributes: the same as the far geometries, because their shared materials
- *  read them: hull `position normal uv aLiv color`, dark `position normal uv aLiv`, glow = a clone of the far glow. Always built from `MID_SEG`
+ *  read them (plus `aTint` / `aMask` since 3B-1, which no far material reads yet): hull `position normal uv aLiv aTint aMask color`, dark `position normal uv aLiv aTint aMask`, glow = a clone of the far glow. Always built from `MID_SEG`
  *  segments, whatever stage the near model is on, so it costs the same on every setting. */
 export interface RivalMid { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry }
 export const MID_SEG = 14;
@@ -688,6 +689,8 @@ function frozen(g: THREE.BufferGeometry, at: THREE.Vector3, tint?: number): THRE
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   // `uv` and `aLiv` are what the shared far materials read besides the colour (the far geometries carry them, too; a part without them fails the merge loudly)
   for (const name of ['uv', 'aLiv']) { const at = g.attributes[name] as THREE.BufferAttribute | undefined; if (at) out.setAttribute(name, new THREE.BufferAttribute((at.array as Float32Array).slice(), at.itemSize)); }
+  // 3B-1 (ADR 0030, stage 2): the forge masks travel with the part (RGBA8), a part from elsewhere (a rotor) gets the neutral ones, so the stages merge with the far parts
+  for (const [name, neutral] of [['aTint', NEUTRAL_TINT], ['aMask', NEUTRAL_MASK]] as const) { const at = g.attributes[name] as THREE.BufferAttribute | undefined; out.setAttribute(name, at ? new THREE.BufferAttribute((at.array as Uint8Array).slice(), 4, true) : neutralBytes(n, neutral)); }
   const col = g.attributes.color as THREE.BufferAttribute | undefined;
   if (tint !== undefined) { if (col && col.itemSize === 3) out.setAttribute('color', new THREE.BufferAttribute((col.array as Float32Array).slice(), 3)); else bakeSolidColor(out, new THREE.Color(tint)); }
   if (g.index) out.setIndex(new THREE.BufferAttribute((g.index.array as Uint16Array | Uint32Array).slice(), 1));
