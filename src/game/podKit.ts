@@ -51,6 +51,8 @@ export class PartBuilder {
   private into: PartBuilder | null = null;
   /** Everything `make` adds becomes part of the Bruchteil `id` (several calls with one id add up).
    *  Engine builders: an id ending in '-' / '+' sits on the engine's left / right flank – it is a Bruchteil only on the pod's outer flank. */
+  /** true while a Bruchteil is being built */
+  get breaking() { return !!this.into; }
   brk(id: string, make: () => void) {
     const was = this.into; let sub = this.breaks.get(id);
     if (!sub) { sub = new PartBuilder(); this.breaks.set(id, sub); }

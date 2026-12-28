@@ -21,18 +21,21 @@ export type Busy = [number, number, number, number];
 export interface Placed { mark: Mark; phi: number; z: number; w: number; h: number; turn: boolean }
 
 const ends = (k: Klappe, which: 'z0' | 'z1', pick: (...v: number[]) => number) => { const f = k[which]; if (typeof f === 'number') return f; let r = f(k.at); for (let i = -4; i <= 4; i++) r = pick(r, f(k.at + k.half * i / 4)); return r; };
+/** The body that carries the markings. */
+export const markSkin = (id: string): Cell | null => { const p = cellOf(id); return p && (p.paint?.skin ?? p.skin); };
 /** The painted lengths in front of the flaps and behind them. */
 export function fields(id: string, geo: EngineGeo) {
-  const plan = cellOf(id); if (!plan) return null; const C = plan.skin, rows = C.rows;
+  const plan = cellOf(id); if (!plan) return null; const C = markSkin(id)!, rows = C.rows;
   const flaps = plan.flaps, rear = min(...flaps.map(f => ends(f, 'z0', min))), front = max(...flaps.map(f => ends(f, 'z1', max)));
-  return { C, front: [front + 0.1, min(geo.hard.mouth.z - 0.34, rows[rows.length - 1][0] - 0.2)] as [number, number], rear: [max(geo.hard.body.zA, rows[0][0]) + 0.06, rear - 0.1] as [number, number] };
+  const own = plan.paint, none: [number, number] = [0, 0];
+  return { C, front: own?.front ?? (own?.front === null ? none : [front + 0.1, min(geo.hard.mouth.z - 0.34, rows[rows.length - 1][0] - 0.2)] as [number, number]), rear: own?.rear ?? (own?.rear === null ? none : [max(geo.hard.body.zA, rows[0][0]) + 0.06, rear - 0.1] as [number, number]) };
 }
 
 const near = (a: number, b: number) => { const d = abs(a - b) % (2 * PI); return min(d, 2 * PI - d); };
 /** Finds a place for every marking of one engine; `side` = its outer flank. Same input, same places. */
 export function placeMarks(id: string, geo: EngineGeo, side: -1 | 1): Placed[] {
   const f = fields(id, geo), out: Placed[] = []; if (!f) return out;
-  const { C } = f, taken: Busy[] = [...(geo.busy ?? [])], R = geo.R, big = min(1, R / 1.05);
+  const { C } = f, taken: Busy[] = [...(geo.busy ?? [])], R = min(geo.R, C.r(PI / 2, (f.front[0] + f.front[1]) / 2)), big = min(1, R / 1.05);
   /** tries the angles (degrees off the top, + = outer flank) and places along the field, largest size first */
   const put = (mark: Mark, zone: [number, number], w: number, angles: number[], sizes = [1, 0.8, 0.62], turn = false) => {
     const [, , rw, rh] = SHEET[mark], len = zone[1] - zone[0];
@@ -83,7 +86,7 @@ export function markPatches(C: Cell, list: Placed[], off: THREE.Vector3, fine: b
 export interface MarkedEngine { off: THREE.Vector3; geo: EngineGeo; out: -1 | 1 }
 /** One mesh with the markings of these engines (bank space), or null for a racer without a cell. */
 export function marksOf(id: string, engines: MarkedEngine[], fine: boolean): THREE.BufferGeometry | null {
-  const C = cellOf(id)?.skin; if (!C) return null; const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
+  const C = markSkin(id); if (!C) return null; const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
   for (const e of engines) { const q = markPatches(C, placeMarks(id, e.geo, e.out), e.off, fine, e.geo.relief), b = pos.length / 3; pos.push(...q.pos); nor.push(...q.nor); uv.push(...q.uv); for (const i of q.idx) idx.push(i + b); }
   if (!idx.length) return null; const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;

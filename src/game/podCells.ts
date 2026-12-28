@@ -248,7 +248,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
   odo: () => {
     const C = new Cell([[-3.5, 0.98, 0.98, 2], [-2.6, 1.14, 1.14, 2.2], [-1, 1.27, 1.26, 2.5], [1, 1.3, 1.29, 2.7], [2.4, 1.3, 1.3, 2.6], [3.1, 1.26, 1.26, 2.4], [3.5, 1.2, 1.2, 2.2]]);
     const z0 = 0.42, z1 = 1.98, h = 39 * D, flaps = four(45 * D, 135 * D, (at, inn): Klappe => ({ at, half: h, z0, z1, dir: -1, gain: inn ? 0.66 : 1.16, th: 0.085, inside: 'waffel', paint: [3, 1], rams: [-0.42, 0.42], foot: 0.22, lug: 0.82, bar: 0.046, band: 0.14, feat: [{ k: 'raise', x0: 0.05, x1: 0.47, y0: 0.08, y1: 0.92, d: 0.014 }, { k: 'raise', x0: 0.53, x1: 0.95, y0: 0.08, y1: 0.92, d: 0.014 }] }));
-    return { skin: C, flaps, core: 0.96, build: b => {
+    return { skin: C, flaps, core: 0.96, paint: { front: [z1 + 0.04, 2.33] }, build: b => {
       const j = 6 * D - GAP / 1.3; b.put('steel', lipOn(C, () => 3.5, 0.22, 0.2, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.iron); b.put('dark', ductOn(C, () => 3.5, 0.22, 0.2, 1.0, 2.7, b.n, b.q >= 3 ? 6 : 3)); b.ring('dark', [[z1, -0.06], [3.2, -0.06]]);
       // the ram ring: forged steel with notches, carried by rubber blocks
       b.ring('steel', [[2.5, -0.02], [2.54, 0.09], [2.7, 0.14], [3.05, 0.15], [3.22, 0.09], [3.28, -0.03]], ALLOY.iron); if (b.q >= 2) for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; b.put('rubber', rbox(0.26, 0.1, 0.17, 0.025), b.at(a, C.r(a, 2.42) + 0.03, 2.42)); b.put('chrome', cyl(0.03, 0.03, 0.05, 6), b.at(a, C.r(a, 2.42) + 0.09, 2.42)); if (i % 3) b.put('dark', rbox(0.1, 0.05, 0.3, 0.012), b.at(a + 0.2, C.r(a, 2.9) + 0.14, 2.9)); }
@@ -313,7 +313,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
   khepra: () => {
     const C = new Cell([[-2.81, 0.88, 0.86, 2], [-2.0, 1.1, 1.08, 2], [-1, 1.24, 1.22, 2.1], [0.2, 1.25, 1.25, 2.1], [1.4, 1.18, 1.17, 2.1], [2.2, 1.06, 1.05, 2.2], [2.81, 0.98, 0.97, 2.2]]);
     const h = 67 * D, w = 0.86, z1 = 1.42, flaps = [0, 1, 2].map((i): Klappe => ({ at: 0, half: h, z0: p => z1 - (i + 1) * w + 0.012 + 0.16 * Math.pow(abs(p) / h, 2.2), z1: z1 - i * w, dir: -1, gain: 0.5 + i * 0.12, th: 0.055, inside: 'waben', paint: i % 2 ? [3, 1] : [1, 3], rams: [-0.55, 0.55], foot: 0.16, lug: 0.5, bar: 0.03, band: 0.06, feat: [{ k: 'raise', x0: 0.05, x1: 0.95, y0: 0.2, y1: 0.9, d: 0.01 }, { k: 'groove', x0: 0.46, x1: 0.54, y0: 0.05, y1: 0.95, d: 0.008, w: 0.014 }] }));
-    return { skin: C, flaps, core: 0.94, build: b => {
+    return { skin: C, flaps, core: 0.94, paint: { front: [z1 + 0.05, 1.98] }, build: b => {
       const z0 = z1 - 3 * w, front = (a: number) => 2.72 + 0.09 * cos(a); b.put('chrome', lipOn(C, front, 0.16, 0.11, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.brass); b.put('dark', ductOn(C, front, 0.16, 0.11, 0.86, 2.3, b.n, b.q >= 3 ? 6 : 2)); b.ring('dark', [[z1 - 0.02, -0.05], [2.55, -0.05]]);
       for (let i = 0; i < 5; i++) { const at = i * 72 * D; b.panel({ at, half: 35.4 * D, z0: z1 + GAP, z1: p => 2.02 + 0.12 * cos((p - at) * 2.5) }, { mode: i % 2 ? 3 : 1, th: 0.045, screws: 0.17 }); b.panel({ at, half: 35.4 * D, z0: p => 2.02 + 0.12 * cos((p - at) * 2.5) + GAP * 2, z1: p => front(p) - 0.2 }, { mode: 3, th: 0.05, lift: 0.014, screws: 0.17 }); }
       coreHive(b, 0.98, z0 - 0.1, z1 + 0.03); bulkhead(b, z1 + 0.005, 0.72, -1, 10); for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) b.panel({ at: PI + (k - 1) * 75.3 * D, half: 37.2 * D, z0: z1 - (i + 1) * w + GAP, z1: z1 - i * w - GAP }, { mode: (i + k) % 2 ? 1 : 3, th: 0.045, screws: 0.19 });
@@ -348,7 +348,8 @@ export const isCell = (id: string) => id in PLANS;
 /** Everything of the engine that does not move and is the same on both banks. */
 export function buildCell(id: string, spec: EngineSpec, seg: number, pb: PartBuilder) {
   const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg), { throat, jet, ...rest } = plan.build(b);
-  return { ...rest, busy: b.busy, relief: b.relief, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
+  const on = plan.paint?.skin && b.guest ? b.guest : b;
+  return { ...rest, busy: on.busy, relief: on.relief, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
 }
 /** What stays shut in the flap zone of one engine of a bank. */
 export function cellZone(pb: PartBuilder, plan: CellPlan, slot: number, out: -1 | 1, seg: number, L: number, off: THREE.Vector3) {

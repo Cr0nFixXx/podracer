@@ -15,7 +15,7 @@ import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
 import { assembleBankFlaps, flapConfigFor } from '../../src/game/podFlaps';
 import { cellOf, flapHinge } from '../../src/game/podCells';
-import { markPatches, placeMarks } from '../../src/game/podMarks';
+import { markPatches, markSkin, placeMarks } from '../../src/game/podMarks';
 import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
 import { FlapServos } from '../../src/game/rotor';
@@ -692,14 +692,17 @@ export function podTests({ test, ok, eq }: Bench) {
   test('Beschriftung: every racer carries name and emblem on both outer flanks, nothing covers them, letters run the right way round', () => {
     const p2 = Math.PI * 2, near = (a: number, b: number) => { const d = Math.abs(a - b) % p2; return Math.min(d, p2 - d); }, few: string[] = [];
     for (const p of PODS) for (const em of podLayout(p).engines) {
-      const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, list = placeMarks(p.id, g, side), C = cellOf(p.id)!.skin; eq(JSON.stringify(list), JSON.stringify(placeMarks(p.id, g, side)), `${p.id}: other places at the second try:`);
+      const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, list = placeMarks(p.id, g, side), C = markSkin(p.id)!; eq(JSON.stringify(list), JSON.stringify(placeMarks(p.id, g, side)), `${p.id}: other places at the second try:`);
       if (!list.some(m => m.mark === 'name' || m.mark === 'line')) few.push(`${p.id}: no name`); if (!list.some(m => m.mark === 'emblem')) few.push(`${p.id}: no emblem`); if (list.length < 5) few.push(`${p.id}: ${list.length} markings`);
+      const G = 0.05, sheet = new Set<string>(); for (const w of g.parts.values()) dots(w, G * 0.8, (x, y, z) => sheet.add(`${Math.floor(x / G)}|${Math.floor(y / G)}|${Math.floor(z / G)}`));
       list.forEach((m, i) => {
         const half = (m.turn ? m.w : m.h) / 2 / C.r(m.phi, m.z), dz = (m.turn ? m.h : m.w) / 2; for (const [a, h, z0, z1] of g.busy ?? []) if (near(a, m.phi) < h + half && m.z + dz > z0 && m.z - dz < z1) few.push(`${p.id}: ${m.mark} runs under a fixed part at ${(a * 57.3).toFixed(0)}°`);
         for (const o of list.slice(i + 1)) if (near(o.phi, m.phi) < half + (o.turn ? o.w : o.h) / 2 / C.r(o.phi, o.z) && Math.abs(o.z - m.z) < dz + (o.turn ? o.h : o.w) / 2) few.push(`${p.id}: ${m.mark} over ${o.mark}`);
         const q = markPatches(C, [m], new THREE.Vector3(), false, g.relief), n = q.uv.length / 2, a = 0, b = 14; ok(q.uv[b * 2] > q.uv[a * 2], 'corners in another order than the test expects');
         // the eye outside sees `right` = up × (towards the eye): the text has to run that way
         const c = q.nor, out = new THREE.Vector3(c[0], 0, c[2]).normalize(), right = new THREE.Vector3(0, 1, 0).cross(out), run = new THREE.Vector3(q.pos[b * 3] - q.pos[a * 3], 0, q.pos[b * 3 + 2] - q.pos[a * 3 + 2]); if (!m.turn && Math.abs(c[1]) < 0.9 && run.dot(right) < 0) few.push(`${p.id}: ${m.mark} is mirrored`);
+        // sheet metal under the middle and the four corners: a racer whose skin has a gap there would show letters in the air (`zone`: sheets set in later, side by side)
+        if (!cellOf(p.id)!.zone) for (const k of [0, 14, 67, n - 15, n - 1]) { const c = [0, 1, 2].map(d => Math.floor(q.pos[k * 3 + d] / G)); let solid = false; for (let x = -1; x < 2 && !solid; x++) for (let y = -1; y < 2 && !solid; y++) for (let z = -1; z < 2; z++) if (sheet.has(`${c[0] + x}|${c[1] + y}|${c[2] + z}`)) { solid = true; break; } if (!solid) { few.push(`${p.id}: ${m.mark} hangs in the air at ${[0, 1, 2].map(d => q.pos[k * 3 + d].toFixed(2)).join('/')}`); break; } }
         for (let k = 0; k < n; k++) { const x = q.pos[k * 3], y = q.pos[k * 3 + 1], z = q.pos[k * 3 + 2], up = Math.hypot(x, y) - C.r(Math.atan2(x, y), z); if (up < -0.004 || up > 0.05) { few.push(`${p.id}: ${m.mark} stands ${(up * 1000).toFixed(0)} mm off the skin`); break; } }
       });
     }

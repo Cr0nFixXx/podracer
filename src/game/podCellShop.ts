@@ -12,6 +12,7 @@ export const SIDES = [-1, 1];
 
 export interface CellPlan {
   skin: Cell; flaps: Klappe[];
+  /** painted lengths for the markings (podMarks.ts), where they are not simply the skin in front of the flaps and behind them; null = none. `skin` = another body that carries them */ paint?: { skin?: Cell; front?: [number, number] | null; rear?: [number, number] | null };
   /** radius of the core under the flaps: the rams stand on it */ core: number;
   build: (b: Bau) => Omit<EngineGeo, 'parts' | 'breakParts' | 'flaps' | 'R' | 'L' | 'petals' | 'flameOuter' | 'flameCore' | 'flameZ' | 'exhaustZ'> & { throat: number; /** jet of an engine without a round nozzle */ jet?: Pick<EngineGeo, 'petals' | 'flameOuter' | 'flameCore' | 'flameZ' | 'exhaustZ'> };
   /** what stays shut in the flap zone of engine `slot` on the side `out` of the pod (only where that differs from engine to engine) */ zone?: (b: Bau, slot: number, out: -1 | 1) => void;
@@ -27,11 +28,12 @@ export class Bau {
   at(phi: number, r: number, z: number, x = 0, y = 0, dz = 0) { return M4.trs(sin(phi) * r, cos(phi) * r, z, 0, 0, -phi).multiply(M4.t(x, y, dz)); }
   /** what stands proud of the skin, for the markings (podMarks.ts): angle, half width, rear and front end */
   readonly busy: [number, number, number, number][] = [];
+  /** workshop of a second body inside this one, when that one carries the markings (`CellPlan.paint.skin`) */ guest?: Bau;
   /** raised fields of the panels: the same four and the height, a marking follows them */
   readonly relief: [number, number, number, number, number][] = [];
   block(at: number, half: number, z0: number, z1: number) { this.busy.push([at, half + 0.02, min(z0, z1) - 0.03, max(z0, z1) + 0.03]); }
   panel(f: Field, o: { mode?: number; th?: number; feat?: Feat[]; screws?: number; lift?: number; rad?: number; /** it stands free: give it a ribbed inside */ under?: Klappe['inside'] } = {}) {
-    const e = (v: Field['z0']) => (typeof v === 'number' ? v : v(f.at)), z0 = e(f.z0), z1 = e(f.z1); if ((o.lift ?? 0) > 0.01) this.block(f.at, f.half, z0, z1);
+    const e = (v: Field['z0']) => (typeof v === 'number' ? v : v(f.at)), z0 = e(f.z0), z1 = e(f.z1); if ((o.lift ?? 0) > 0.01 || this.pb.breaking) this.block(f.at, f.half, z0, z1); // (what can tear off carries no letters)
     for (const q of o.feat ?? []) { const at = f.at + f.half * (q.x0 + q.x1 - 1), half = f.half * abs(q.x1 - q.x0), a = mixN(z0, z1, q.y0), b = mixN(z0, z1, q.y1); if (q.k === 'raise') this.relief.push([at, half, a, b, q.d]); else if (q.k !== 'groove') this.block(at, half, a, b); }
     this.put('hull', panelOf(this.C, f, this.seg, { L: this.L, ...o })); if (o.under) this.put('hull', underOf(this.C, f, o.under, o.lift ?? 0, o.th ?? 0.026, this.L)); if (this.q >= 3 && o.screws !== 0) this.put('steel', studs(border(this.C, f, (o.screws ?? 0.14) * 1.25, 0.036, (o.lift ?? 0) - 0.001), 0.0085, this.q === 4 ? 8 : 6));
   }
