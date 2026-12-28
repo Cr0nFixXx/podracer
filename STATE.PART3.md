@@ -190,7 +190,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. 00:18 | 3Q | THIS | `bash /root/gates_stand.sh stand` | PENDING | läuft auf der CPU-Maschine |
+| 28.12. 00:36 | 3Q | THIS | `bash /root/gates_stand.sh stand` | PENDING | läuft auf der CPU-Maschine |
+| 28.12. 00:34 | 3Q | Arbeitsstand | Pod-Audit aller 26 nach Neumessung von sieben Racern | PASS | keine Meldung |
+| 28.12. 00:21 | 3Q | `f256ae6` | `bash /root/gates_stand.sh stand` | FAIL | nur das Pod-Audit: Beim Übertragen auf die Prüfmaschine wurden die frisch gemessenen Werte von sieben Racern (Cyclone, Helix, Manta, Vanta, Vesper, Voltspire, VORTEX-09) mit alten überschrieben. 556 Modultests, alle Strecken und die übrigen vier Prüfungen grün |
 | 28.12. 00:12 | 3Q | Arbeitsstand | alle Modultests, `tsc`, Audit der geänderten Racer | PASS | 556 Tests, 14 Racer in den Budgets, keiner breiter als 55 cm über der Kollisionsform |
 | 28.12. 00:12 | 3Q | Arbeitsstand | Bildproben der elf neuen Zellen, zu und offen, WebGPU, sechs davon auf WebGL2 | PASS | keine Shadermeldung |
 | 27.12. 22:57 | 3Q | `9c2da31` | `bash /root/gates_stand.sh stand` | FAIL | `Zellen: every surface is wound …`: 4 von 360 Dreiecken der Ladeluftleitung am VORTEX-09 gefaltet, übrige vier Prüfungen grün |
@@ -317,6 +319,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
+- **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
@@ -330,7 +333,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3Q: elf Triebwerkszellen (Cyclone bis Helix), alle 26 Racer neu gebaut, Waben sichtbar.
+- THIS 3Q: Hüllen und Vergleichswerte von sieben Racern richtig übernommen.
+- `f256ae6` 3Q: elf Triebwerkszellen (Cyclone bis Helix), alle 26 Racer neu gebaut, Waben sichtbar. Pflichtprüfung nicht bestanden.
 - `9c2da31` 3Q: Zellen für VORTEX-09, CODEX-01, GPT-01, Khepra. Pflichtprüfung nicht bestanden.
 - `917f75d` 3Q: Hüllen, Vergleichswerte, Werksbilder der ersten elf Zellen.
 - `a2714cd` 3Q: Zellen für Cinder, Ironclad, Starling, Ram.
