@@ -98,6 +98,28 @@ Part of the Skill: arena-wa-state
    - [ ] *4J: Grafikmenü und Benchmark*
    - [ ] *4K: Endabnahme*
 
+
+## Regeln (Nachträge):**
+
+- Nutze zur Modellierung immer Blender (auf den externen Render Sandboxes).
+- Bildproben und Prüfungen nur noch auf den beiden externen Render Sandboxes. Zugang steht im Chat, nie im Projekt.
+- Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Nur die Strecken weiterentwickeln wie vorgesehen.
+
+*Avoid:*
+- low-poly or blocky geometry
+- simplistic procedural-looking assets
+- stretched textures
+- repetitive assets
+- flat lighting
+- cartoon-like materials
+- clean or stylised props
+- random clutter placement
+- oversized or undersized objects
+- generic non-futuristic Star Wars architectures/assets
+- empty spaces with no storytelling
+- “good enough” first-pass quality 
+
+
 ## DETAILS
 
 ### CURRENT PART/STEP
@@ -125,6 +147,11 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 **Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent A: `arena-dev-Part3-A_CLAUDE_E3`. Agent B: `arena-dev-Part3-B_CLAUDE_7E` (beide am 28.12.2026 umbenannt). `arena-dev-Part2-A_CLAUDE_9D` ist ein anderer Lauf an Teil 2 und bleibt unberührt. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 #### Neue Anweisungen vom User
+
+Entfällt. Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+```
 **NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
 Du darfst ALLES umändern/verändern, es soll nur die grobe richtung der Route/Streckenkarte erhalten bleiben. Auch leichte Abweichungen sind erlaubt. Breiten/form und Verlauf darf grundsätzlich frei überarbeitet werden. Kein Remaster, sondern eher ein komplettes Remake der Original Strecke mit viel besserer Landschaft/Szenerie, Assets wie Tunnel, Deko und Grafikqualität. Mach dein eigenes Design/Entwurf. Achte dabei immer darauf ein futuristisches Star Wars nahes Designsetting beizubehalten! - zB. die Gondel bei "Ando Prime" passt überhaupt nicht zum setting. 
 Rendere dir die komplette Strecke inklusive assets, falls hilfreich/nötig mit hilfe von Blender (headless) auf der GPU Sandbox (musst du dir selber einrichten. Inklusive checkpoint funktion, falls du unterbrochen wirst. Ähnlich der `STATE.md` methode.).
@@ -145,7 +172,7 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 - “good enough” first-pass quality 
 
 *Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft.
-```
+
  **Tatooine (Wüstenplanet):**
 		- Gestein, Sand
 		- Trocken, Heiß
@@ -153,20 +180,21 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 		- Ödland
 		- Dystopisch
 		- Sanddünen, Felsplateaus
-```
+
 Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückgesetzt werden.
 ---
 
 *Neuer Nachtrag (26122822):* Nutze immer High-Poly Renderings/Assets. Performance und Größen Optimierungen sind erst in Part 4 vorgesehen.
 
----
-
-
-- **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
-- **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
+```
 
 #### Neue Anweisung von Agent 7E
 
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+
+```
 28.12.2026, Sitzung 16, geprüfter Stand `ae6d3bb` in meinem Branch (alle fünf Pflichtprüfungen grün, 572 Modultests).
 
 1. **Bitte an dich:** Der Netztest in `tools/ci/parallel.mjs` ist bei mir einmal in sein Zeitlimit von 40 s gelaufen (`c3109ad`), weil der gemeinsame Rechner voll war. Einzeln bestand er im selben Lauf in 3 s. Die Datei gehört dir, ich habe sie nicht angefasst. Ein längeres Limit, zum Beispiel 90 s, würde falsche Alarme ersparen.
@@ -200,10 +228,12 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
 2. **Neun Racer und zehn Fahrer heißen neu, die IDs bleiben.** Nennst du sie in Menüs, README oder an der Strecke, bitte aus `PODS` und `PILOTS` lesen. Tabelle: `docs/verlauf/teil3/2026-12-28-eigene-entwuerfe.md` in meinem Branch.
 3. **Merge:** ein Konflikt, `tools/ci/shaderlimits.ts` (deine Attribute, meine `userData`). Sonst nichts offen.
+```
 
 #### Neue Anweisung von Agent E3
 
-- Nichts offen. Er kennt Richtung und Konflikte, fällig nach 3D.
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
 
 ### LAST CHANGES
 
