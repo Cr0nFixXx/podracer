@@ -240,6 +240,7 @@ export const restoreSkyTiles = () => restoreTiles(['cloud', 'macro']);
 export function restoreSurfaceTiles(theme: string, water: boolean, lava: boolean) {
   const wanted = new Set<SurfaceTile>([detailKindForTheme(theme), 'aggregate', 'grit']);
   if (water) wanted.add('capillary');
+  if (wanted.has('sastrugi')) wanted.add('powder');
   if (lava) { wanted.add('basalt'); wanted.add('lava'); }
   return restoreTiles(wanted);
 }
@@ -319,7 +320,7 @@ export function spriteTexture() {
  *  - 'crystal' (Ilum): geometric mineral cleavage steps & facets
  *  - 'beach'   (Aquilaris): wave-rippled coastal sand + shell fragments
  */
-export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach' | 'regolith';
+export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'powder' | 'humus' | 'lava' | 'crystal' | 'beach' | 'regolith';
 export const detailNormalTexture = (kind: DetailKind) => surfaceTile(kind);
 
 export function detailKindForTheme(themeId: string): DetailKind {
@@ -337,7 +338,7 @@ export function detailKindForTheme(themeId: string): DetailKind {
 }
 
 function regionalTile(kind: DetailKind) {
-  const S = SURFACE_SIZE; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421, regolith: 9311 };
+  const S = SURFACE_SIZE; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, powder: 2719, humus: 3049, lava: 4211, crystal: 5381, beach: 6421, regolith: 9311 };
   const N = new TileNoise(seedMap[kind]); const w: number[] = [0, 0, 0, 0];
   const H = new Float32Array(S * S), A = new Float32Array(S * S);
   for (let y = 0; y < S; y++) {
@@ -372,6 +373,14 @@ function regionalTile(kind: DetailKind) {
           const spark = N.noise(u * 128, v * 128, 128) > 0.92 ? 0.18 : 0;
           h = flute * 0.48 + streak * 0.28 + ridge * 0.24;
           a = clamp01(0.45 + flute * 0.22 + (streak - 0.5) * 0.2 + spark);
+          break;
+        }
+        case 'powder': {
+          // Fresh snow (2LZA): no shape at all, only grain – flakes of a few millimetres, felted into clumps of some centimetres, and a few loose crumbs on top
+          const felt = N.fbm(u, v, 26, 3), clump = N.noise(u * 83, v * 83, 83) * 0.55 + N.noise(u * 149, v * 149, 149) * 0.45, flake = N.noise(u * 251, v * 251, 251);
+          N.worley(u, v, 47, w); const crumb = (1 - sstep(0.06, 0.24, w[0])) * (w[2] > 0.9 ? 1 : 0);
+          h = 0.24 + (felt - 0.5) * 0.36 + clump * 0.24 + flake * 0.2 + crumb * 0.3;
+          a = clamp01(0.5 + (felt - 0.5) * 0.3 + (clump - 0.5) * 0.34 + (flake - 0.5) * 0.3 + crumb * 0.12);
           break;
         }
         case 'humus': {

@@ -142,7 +142,8 @@ import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groun
 import { bankLoad, thrustShift } from '../../src/game/driveLoad';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
-import { FURROW } from '../../src/game/groundOptions';
+import { FURROW, groundOptions } from '../../src/game/groundOptions';
+import { buildSnowDeck, snowSteps } from '../../src/game/snowDeck';
 import { buildGroundTracks, furrowLife, TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
@@ -2901,6 +2902,16 @@ test('snow: one pod cuts a trench in a single pass – down to the floor under i
   ok(Math.abs(H(mid + 60, 0) - D(mid + 60, 0)) < 0.02, 'far ahead of the pod the snow should be untouched');
   ok(snow.packAt(0, i, q.x, q.z) > 0.9, `cut on the line: ${snow.packAt(0, i, q.x, q.z).toFixed(2)}, expected > 0.9`);
   void q;
+});
+test('snow: the deck is drawn finer than its cells of 1 m, and the snow of the road is fresh snow, not the lane picture (2LZA, Issue #37)', () => {
+  const [td, snow] = snowTrack(), r = snow.runs[0];
+  for (const [geoQ, sub] of [[3, 3], [2, 2], [1, 1]] as const) {
+    eq(snowSteps(geoQ), sub, `points per cell at geometry ${geoQ}:`); const group = new GPU3.Group(), disp: { dispose: () => void }[] = []; buildSnowDeck(snow, geoQ, group, disp, true);
+    let points = 0, tall = 0; group.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh) return; const p = m.geometry.attributes.position; points += p.count; const cols = r.nx * sub + 1; for (let k = 1; k < cols; k++) tall = Math.max(tall, Math.hypot(p.getX(k) - p.getX(k - 1), p.getZ(k) - p.getZ(k - 1))); const i = m.geometry.index!; for (let k = 0; k < i.count; k += 997) ok(i.getX(k) < p.count, 'index inside the piece'); });
+    ok(points >= r.nx * sub * r.nz * sub, `${points} points for ${r.nx} × ${r.nz} cells`); ok(Math.abs(tall - 1 / sub) < 0.02, `points ${tall.toFixed(2)} m apart`); for (const d of disp) d.dispose();
+  }
+  const ice = THEMES.ice; for (const id of ['snow', 'powder'] as const) { const o = groundOptions(SURF[id], ice, { plx: 1, layers: 12, bump: true, sim: 1, core: true }); eq(o.pan, 'snow', `${id}:`); eq(o.parallax, 0, `${id}: parallax of a picture nobody sees`); }
+  eq(td.def.theme, 'ice', 'world:');
 });
 test('snow: powder pushed aside is bounded, settles and does not regenerate from a compacted floor', () => {
   const [td,snow,i] = snowTrack(), q = td.main.samples[i];
@@ -7815,8 +7826,10 @@ test('Heulerschlucht: fangs, mine and pass keep off every road, and no shape is 
   // (the light of the druses lies on the road: flat, and never higher than half a metre)
   const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
   for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
-  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  clearOfRoads(td, own.group, ['Heulzahn', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
   let druses = 0; own.group.traverse(o => { if (o.name === 'Honigkristall') druses++; }); eq(druses, DRUSES.length, 'druses:');
+  // (no tongues of ice: they read as waterfalls beside the road, taken out on the user's request in Issue #37)
+  own.group.traverse(o => ok(!/Eiszunge|Eisfall/.test(o.name), `${o.name} stands beside the road again`));
   own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
 });
 test('Ando Prime: gates, towers, sails and winches of both courses stand clear of every road, each course has its own (2LS)', () => {

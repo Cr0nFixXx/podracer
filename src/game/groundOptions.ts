@@ -17,7 +17,7 @@ export interface GroundLevel { plx: number; layers: number; bump: boolean; sim: 
  *  is cut to 60 cm. Only the look: the pod flies over all of them alike. */
 export const FURROW: Record<string, { deep: number; edge: number; rim?: number; fresh: [number, number, number]; clods: number; /** roughness of the pressed floor: only a damp beach shines */ floor: number }> = {
   sand: { deep: 1.7, edge: 0.25, fresh: [0.72, 0.66, 0.6], clods: 0.7, floor: 0.88 }, dunes: { deep: 2.1, edge: 0, fresh: [0.78, 0.72, 0.65], clods: 0.35, floor: 0.88 }, beach: { deep: 1.5, edge: 0.75, fresh: [0.56, 0.55, 0.54], clods: 1, floor: 0.6 },
-  ash: { deep: 2.2, edge: 0.5, fresh: [0.5, 0.45, 0.43], clods: 0.8, floor: 0.9 }, regolith: { deep: 2, edge: 0.7, fresh: [0.62, 0.63, 0.67], clods: 0.9, floor: 0.97 }, snow: { deep: 3.6, edge: 1, rim: 0.5, fresh: [0.66, 0.8, 0.98], clods: 1.2, floor: 0.76 },
+  ash: { deep: 2.2, edge: 0.5, fresh: [0.5, 0.45, 0.43], clods: 0.8, floor: 0.9 }, regolith: { deep: 2, edge: 0.7, fresh: [0.62, 0.63, 0.67], clods: 0.9, floor: 0.97 }, snow: { deep: 3.6, edge: 1, rim: 0.5, fresh: [0.8, 0.88, 0.97], clods: 1.2, floor: 0.76 },
 };
 
 /** a veil is loose, dry grains: paler than the ground */
@@ -26,12 +26,12 @@ export const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new TH
 export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): SurfaceOpts {
   const t = SURFACES[i].tex!, rain = theme.ambient === 'rain';
   return {
-    core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : undefined,
+    core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : l.core && t.kind === 'snow' ? 'snow' : undefined,
     wooded: l.core && theme.id === 'jungle' && !SURFACES[i].flat && !['water', 'swamp', 'sand', 'beach'].includes(SURFACES[i].id) ? true : undefined,
     formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
     aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
       i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
-    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : 0.062),
+    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.core && t.kind === 'snow' ? 0 /* (the picture under fresh snow is not seen, its shadows were: dark dots) */ : l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : 0.062),
     layers: l.layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump: l.bump,
     normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (rain ? 0.4 : 0), rain, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,

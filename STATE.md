@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 44
+**Session Number:** 45
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -97,6 +97,7 @@ Part of the Skill: arena-wa-state
    - [ ] *2LX: Ando Prime, Issue #37: Tunnel und Höhlen neu, je Strecke anders*
    - [ ] *2LY: Ando Prime, Issue #37: Bergtempel, Schreine, Wächter, Fahnen, offene Kessel mit Erzählorten*
    - [ ] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
+   - [ ] *2LZA: Ando Prime, Issue #37, Nachtrag: Pulverschnee feiner und realistischer*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -150,11 +151,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LW
+**Step:** 2LZA
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 44 (Agent 9D). **Rückmeldung zu Ando Prime liegt vor** (Issue #37, 29.12.2026): bergiger, mehr Bauten und offene Gebiete mit Erzählorten, Tunnel und Höhlen ganz neu, keine „Wasserfälle“, seltsame Formen am ersten Sprung der Heulerschlucht, mehr Himalaya. Daraus 2LW bis 2LZ.
+Sitzung 45 (Agent 9D). Der Pflichtlauf auf `449f11a` war rot: Der Test zur Heulerschlucht verlangte noch die „Eiszunge“, die 2LZ auf Wunsch des Auftraggebers entfernt hat. Er prüft jetzt das Gegenteil.
+
+**2LZA:** Der Nachtrag „Pulverschnee zu grob“ (Issue #37, 29.12.2026 13:40) stand in keinem Schritt. Ursachen: Netz mit 1-m-Zellen (dreieckige Zacken in den Spurwänden), feinste Struktur 1,7 m groß, blaue Flecken durch die Bodenablagerung `deposits`. Neu: Körnung von 5 cm bis wenige Millimeter (`textures.ts`, `powder`), ein Schneematerial für Pulverfeld und Piste (`render/freshSnow.ts`), Schneedecke mit bis zu neun Punkten je Zelle und B-Spline (`snowDeck.ts`). Gesehen: acht Blicke in Ultra vorher und nachher, mit gefahrener Spur.
 
 **2LW:** Neue Abschnittsarten in `canyon.ts`: Bergflanke `H`, Tal `W`, Schneekessel `K`, Klamm `E`. Bei Flanken steht keine Wand, das Land steigt neben der Bahn an (`terrain.ts`), die Gipfel wachsen gleich dahinter (`terrainErosion.ts`). Fels der Gipfel: `coldWall('alp')`.
 
@@ -170,7 +173,9 @@ Sitzung 44 (Agent 9D). **Rückmeldung zu Ando Prime liegt vor** (Issue #37, 29.1
 
 ### NEXT STEP
 
-**2LW bis 2LZ fertig prüfen:** Bilder beider Strecken in Ultra, volle Modultests (`node tools/ci/parallel.mjs` auf der CPU-Sandbox), dann `gates.sh`. Danach Antwort in Issue #37. Offen bleiben 2LT (Heulerschlucht: Mehrfachgabelung) und 2KZE. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen. Beachten: Issue #36 (Speicher beim Einzeldatei-Build).
+**`gates.sh` auf der CPU-Sandbox für den letzten Commit.** Ist er grün: 2LW bis 2LZA abhaken und in Issue #37 antworten. Danach 2LT (Heulerschlucht: Mehrfachgabelung), 2LV (Fachwerktore und Streckenschilder), 2KZE. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+
+**Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates.sh` holt sie dann aus dem lokalen Klon `/root/w9d`.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -224,6 +229,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/freshSnow.ts` (neu), `snowDeck.ts`, `textures.ts`, `groundSampling.ts`, `materials.ts`, `groundOptions.ts`, `tools/ci/unit.ts`: feiner Pulverschnee, ein Test neu, einer berichtigt (2LZA).
 - `src/game/canyon.ts`, `terrain.ts`, `terrainErosion.ts`, `render/glacier.ts` (`coldFace`, `hangingIce`), `terrainMaterial.ts`, `world.ts`, `data.ts` (kürzere Klammen), `landmarks.ts`: Hochgebirge auf Ando Prime, Wände mit eigenem Material (2LW).
 - `src/game/iceVaults.ts` (neu), `world.ts`, `courses/frost.ts`: feine Tunnelwände, Licht im Relief, keine Stahlbögen mehr (2LX).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `courses/ando.ts`: 21 neue Bauteile, je Strecke eigene, Lichterwege, Fahnenleinen (2LX, 2LY). `storySites.ts`: Lawine oder Nische bekommt auf dem Eis zuerst einen Platz (2LY). `waterfalls.ts`: keine Eisfälle auf Ando Prime, `terrain.ts` (`landFacts`): Schluchtversion im Speicherschlüssel (2LZ).
@@ -287,9 +293,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T14:33Z | 2LW-2LZ | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T15:52Z | 2LW-2LZA | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T15:52Z | 2LZA | Arbeitsbaum | acht betroffene Modultests einzeln (`snow:`, `finer snow`, `materials: no material`, `Heulerschlucht: fangs`, `furrow`, `surface`, `glint`, `textures`) | PASS | 27 Prüfungen, dazu Typprüfung. Zu `glint` gibt es keinen Test. |
+| 2026-12-29T14:33Z | 2LW-2LZ | `2d16834042031bcbeec66ce8520a9a5a8bc81c1c` | gates.sh auf der CPU-Sandbox | SKIP | Nicht gelaufen, abgelöst durch den Lauf auf dem nächsten Commit. |
 | 2026-12-29T14:28Z | 2LX | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), vorher und nachher | PASS | Vorher Abbruch an der Speichergrenze und zweiter Anlauf, 79 s. Jetzt 24 s ohne Neustart, Ergebnis byteweise gleich. |
-| 2026-12-29T14:23Z | 2LW-2LZ | `449f11a85d2c928a7168e4a6247145b7c86c7adf` | gates.sh auf der CPU-Sandbox | PENDING | Läuft. |
+| 2026-12-29T14:23Z | 2LW-2LZ | `449f11a85d2c928a7168e4a6247145b7c86c7adf` | gates.sh auf der CPU-Sandbox | FAIL | 1 Modultest: `Heulerschlucht: fangs, mine and pass`, „Eiszunge is missing“. Die übrigen vier Prüfungen Exit 0. Der Test war veraltet, siehe 2LZA. |
 | 2026-12-29T14:20Z | 2LW-2LZ | `e1dec216156d906ead528cdfcde8eb514453df24` | gates.sh auf der CPU-Sandbox | FAIL | 521 von 522 Modultests, die übrigen vier Prüfungen Exit 0. `erosion: the road`: höchste Kette am Frostspalt-Ring 719 m, erlaubt waren 620 m für alle Welten. Eis hat jetzt 900 m, die Werte an Bahn und Seen sind in Ordnung. |
 | 2026-12-29T14:02Z | 2LW-2LZ | Arbeitsbaum | acht betroffene Modultests einzeln | PASS | Seitenschlucht, Lawine und Nische, Bauten je Strecke, Tunnelwand, Speicherschlüssel, Mündungen, Brückenwände. |
 | 2026-12-29T14:01Z | 2LW-2LZ | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | 519 von 522. Seitenschlucht: Gegner kam ohne die Klamm davor zu schnell an, Klamm wieder in alter Länge. Heulerschlucht ohne Lawine und Nische, wird jetzt zuerst gesucht. Gipfel im Mittel 125 m, angehoben. |
@@ -414,7 +422,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LW bis 2LZ: Bericht mit Bildern, Einzeldatei-Build ohne Quellkarte (Issue #36).
+- `THIS`: 2LZA: Pulverschnee feiner, Test zur Eiszunge berichtigt (Issue #37)
+- **`2d16834042031bcbeec66ce8520a9a5a8bc81c1c`:** 2LW bis 2LZ: Bericht mit Bildern, Einzeldatei-Build ohne Quellkarte (Issue #36).
 - **`449f11a85d2c928a7168e4a6247145b7c86c7adf`:** 2LZ: ungenutzte Importe entfernt.
 - **`6cfc6bbab20841009a899bb45e03cd99b42ac952`:** 2LW bis 2LZ: Eiszungen entfernt, kühles Licht im Schiefer, gebrochener Klammrand, Grenze der Erosion, Regeln. Typprüfung rot (zwei Importe), behoben im nächsten Commit.
 - **`e1dec216156d906ead528cdfcde8eb514453df24`:** 2LW bis 2LZ: Hochgebirge, eigene Bauart je Strecke, drei neue Tests.
