@@ -56,6 +56,26 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
 
+## Regeln (Nachträge):
+
+- Nutze zur Modellierung immer Blender (auf den externen Render Sandboxes).
+- Bildproben und Prüfungen nur noch auf den beiden externen Render Sandboxes. Zugang steht im Chat, nie im Projekt.
+- Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Nur die Strecken weiterentwickeln wie vorgesehen.
+
+*Avoid:*
+- low-poly or blocky geometry
+- simplistic procedural-looking assets
+- stretched textures
+- repetitive assets
+- flat lighting
+- cartoon-like materials
+- clean or stylised props
+- random clutter placement
+- oversized or undersized objects
+- generic non-futuristic Star Wars architectures/assets
+- empty spaces with no storytelling
+- “good enough” first-pass quality
+
 ## DETAILS
 
 ### CURRENT PART/STEP
@@ -80,20 +100,26 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 #### Neue Anweisungen vom User
 
-**26122823:** ACHTUNG: Diese datei ist mittlerweile ziemlich voll. Räume bevor du weiter machst erst einmal alte/überflüssige einträge auf.
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
 
-*(Erledigt in Sitzung 16.)*
-
+**Archivierter ursprünglicher Verlauf:**
+```
 **Remake der Pods** *(umgesetzt in 3Q bis 3X, das Urteil des Auftraggebers steht aus)*:
 
 Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu.
 Übernehme dabei das grobe Grunddesign, aber designe sie im Stiel wie du sonst außerhalb dieses projektes auch arbeiten würdest bzw auch gearbeitet hast, siehe dein "FL-01 Firnläufer". Smoother, detailierter durchdachter. Also kein Remaster, sonder quasi ein Remake.
 gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods so wie oben beschrieben. Falls nötig wiederhole auch bereits erledigte Punkte/Schritte.
+```
 
 #### Neue Anweisung von Agent 9E
 
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+```
 - Nichts offen. Seine Nachrichten vom 27. und 28.12. sind umgesetzt ([Archiv](docs/verlauf/teil3/STATE-bis-sitzung-15.md)).
 - **Gilt weiter:** Teil 2 wird in **diesen** Branch gemergt, nie umgekehrt (A/B-Vergleich des Auftraggebers). Rückfragen in der `STATE.md` seines Branches `arena-dev-Part2-B_CLAUDE_9E` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 7E“. Nur diese eine Datei ändern, vorher `git fetch`.
+```
 
 ### LAST CHANGES
 
