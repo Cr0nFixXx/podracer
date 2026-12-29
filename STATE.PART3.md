@@ -84,12 +84,13 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `VERIFIED` für den dritten Entwurf der vier Muster (`4f7606f`). Das Ausrollen auf 22 Racer wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 13:25 zum zweiten Entwurf: Turbinen statt Kolbenmotoren, Düsen wie am Kampfjet, Kestrel und Helix in der Mitte füllen, Kabel bei Nautil und Helix von den Finnen nehmen.
+**Status:** `PENDING_CHECKS` für einen Nachtrag zum dritten Entwurf der vier Muster (`4f7606f` ist bestanden). Das Ausrollen auf 22 Racer wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 13:25 zum zweiten Entwurf: Turbinen statt Kolbenmotoren, Düsen wie am Kampfjet, Kestrel und Helix in der Mitte füllen, Kabel bei Nautil und Helix von den Finnen nehmen.
 
 - **Sitzung 20, 3ZC, dritter Entwurf:** Widder als Zweiwellen-Turbine im offenen Rahmen, Nautil mit sechs Stufen in neun Rippen, Kestrel mit fünf, Helix mit zehn Rädern auf voller Trommel. Durchsicht der Helix 51 % auf 12 %, des Kestrel 26 % auf 11 %. Vier neue Düsen (`jet`, `ejector`, `teeth`, `lance`), Kabelösen auf dem Gehäuse. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
 - **Sitzung 20, Antrieb:** Die Kipphebel sind weg, `levers` drehen jetzt Leitschaufeln und folgen dem Schub (`FlapServos.vanes`, `flapVane`).
 - **Sitzung 20, gefunden und behoben:** Der Kasten des Abgasstrahls ragte durch Düsen, die sich verjüngen. Er ist jetzt ein Kegelstumpf (`jetHull`, `JET_INDEX`).
 - **Sitzung 20, Einzeldatei-Build:** Mit 1,88 MB Teilen Abbruch unter Node 20, Schaufeln deshalb aus Blender ins Spiel verlegt (`guides`, `stages`), jetzt 1,62 MB. Die Lösung von Agent 9E (`2619f38`, Issue 36) kommt mit dem nächsten Merge.
+- **Sitzung 20, Nachtrag:** Beim Ansehen der Gegner gefunden: schwarze Laufräder unter „Ultra“ (Sparschaufel ohne Dicke, jetzt `sheet`), Trommeln heller, loser blauer Ring vor dem fernen Kestrel entfernt. Zwei neue Tests.
 - **Sitzung 20, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 30 Commits alt. Beides vom Remote geholt, lokal ging nichts verloren.
 
 - **Sitzung 19, 3ZC, zweiter Entwurf:** Der erste zeichnete die Namen nach (Hörner, Schneckenhaus, Schnabel, Spirale). Jetzt folgt jede Form aus ihrer Aufgabe, eigene Entwürfe: Widder mit zwei Turboladern zwischen den Zylinderbänken und Rohrkäfig, Nautil mit Radialverdichter und neun offenen Brennkammern, Kestrel mit Stoßkegel und drei freien Turbinenstufen, Helix als Gitterträger mit fünf offenen Stufen und Spulenringen. Neu `bauart.py`, die alten Teile gelöscht.
@@ -171,6 +172,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 29.12. 14:52 | 3ZC, Nachtrag | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 14:50 | 3ZC, Nachtrag | Arbeitsstand | Audit aller 26 Racer, Tests `Eigene`, `Schleier`, `Zellen`, `Gegner`, Bilder auf „Hoch“ und als Gegner | PASS | 26 von 26, 38 Tests |
 | 29.12. 14:31 | 3ZC, 3. Entwurf | `4f7606f` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 587 Modultests, 379 s |
 | 29.12. 14:26 | 3ZC, 3. Entwurf | `4f7606f` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB, 29 s |
 | 29.12. 14:23 | 3ZC, 3. Entwurf | `df90924` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `c10a828` | PASS | neu 44,89 und 44,30 ms, alt 44,62 und 46,05 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
@@ -241,7 +244,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3ZC, dritter Entwurf (`4f7606f`)
+- `THIS` 3ZC, Nachtrag: Laufräder auf „Hoch“ und bei Gegnern nicht mehr schwarz, helle Trommeln, Ring vor dem fernen Kestrel entfernt
+- `0a57b23` Quittung für 3ZC, dritter Entwurf (`4f7606f`)
 - `4f7606f` 3ZC: Werksbilder, Rennbild und Messwerte zum dritten Entwurf
 - `df90924` 3ZC: Vergleichswerte der vier Racer nachgezogen
 - `a436169` 3ZC: dritter Entwurf der vier Muster, Turbinen statt Kolbenmotoren, vier Düsen wie am Kampfjet

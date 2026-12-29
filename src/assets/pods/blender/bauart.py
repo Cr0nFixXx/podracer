@@ -175,7 +175,7 @@ def widder_motor():
     c = by(16, 44, 72)
     f = by(12, 36, 60)
     # cold end: drum with seal teeth, the rings of two guide rows (the vanes themselves: `guides`, podCells3.ts)
-    put(lathe([(0, 2.26), (0.38, 2.26), (0.450, 1.98), (0.520, 1.44), (0.572, 0.92), (0.590, 0.68), (0, 0.68)], f), 'dark', 'graphite')
+    put(lathe([(0, 2.26), (0.38, 2.26), (0.450, 1.98), (0.520, 1.44), (0.572, 0.92), (0.590, 0.68), (0, 0.68)], f), 'steel', 'titan')
     for z, r in ((1.84, 0.470), (1.56, 0.506), (1.32, 0.535), (1.05, 0.562)) if Q else ():
         ring(r - 0.03, r + 0.014, z - 0.010, z + 0.010, 'steel', 'graphite', f, 0)
     for z, r1 in ((1.70, 0.900), (1.18, 0.875)):
@@ -360,7 +360,7 @@ def nautil_motor():
     ring(0.862, 0.900, 1.395, 1.425, 'steel', 'graphite', n, 0.003)
     # behind it a full drum: bare wheels (podCells3.ts) and guide rings in turn, a labyrinth between them
     f = by(14, 36, 60)
-    put(lathe([(0, 1.56), (0.38, 1.56), (0.450, 1.22), (0.466, 0.70), (0.452, 0.10), (0.424, -0.60), (0.400, -1.20), (0.39, -1.52), (0, -1.52)], f), 'dark', 'graphite')
+    put(lathe([(0, 1.56), (0.38, 1.56), (0.450, 1.22), (0.466, 0.70), (0.452, 0.10), (0.424, -0.60), (0.400, -1.20), (0.39, -1.52), (0, -1.52)], f), 'steel', 'titan')
     for j, (z, r1) in enumerate(((0.93, 0.832), (0.47, 0.806), (0.01, 0.776), (-0.45, 0.742), (-0.91, 0.706))):
         ring(r1 - 0.008, r1 + 0.024, z - 0.058, z + 0.058, 'steel', 'graphite' if j < 3 else 'burnt', n, 0.004)
         if Q:
@@ -553,7 +553,7 @@ def kestrel_motor():
             put(box(0.022, 0.018, 0.24, T(s * 1.064, -0.07 + i * 0.035, 1.72) @ R('Z', s * 0.5)), 'dark', 'graphite')
     # waist: a full drum between two bulkheads, five bare wheels (podCells3.ts) and a guide ring behind each, six tie beams carry the load past them
     f = by(14, 36, 60)
-    put(lathe([(0, 0.98), (0.442, 0.98), (0.436, 0.40), (0.416, -0.40), (0.392, -1.18), (0, -1.18)], f), 'dark', 'graphite')
+    put(lathe([(0, 0.98), (0.442, 0.98), (0.436, 0.40), (0.416, -0.40), (0.392, -1.18), (0, -1.18)], f), 'steel', 'titan')
     put(lathe([(0.12, 0.96), (0.84, 0.96), (0.86, 1.02), (0.86, 1.12), (0.12, 1.12)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
     put(lathe([(0.12, -1.30), (0.70, -1.30), (0.78, -1.24), (0.78, -1.16), (0.12, -1.16)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
     for i in range(by(0, 18, 24)):
@@ -643,7 +643,7 @@ STAGE = ((1.63, 0.79), (0.53, 0.77), (-0.57, 0.75), (-1.62, 0.72))
 def helix_motor():
     """Four longerons and six frames round a full drum. Two bare wheels turn in every bay (podCells3.ts), the guide row between them sits in a coil ring."""
     c = by(13, 40, 64)
-    put(lathe([(0, 3.06), (0.528, 3.06), (0.545, 2.60), (0.545, 0.60), (0.528, -1.00), (0.510, -2.16), (0, -2.16)], by(14, 36, 60)), 'dark', 'graphite')
+    put(lathe([(0, 3.06), (0.528, 3.06), (0.545, 2.60), (0.545, 0.60), (0.528, -1.00), (0.510, -2.16), (0, -2.16)], by(14, 36, 60)), 'steel', 'titan')
     for z in (2.18, 1.08, -0.02, -1.12) if Q else ():
         for d in (-0.045, 0.0, 0.045):
             ring(0.50, 0.560, z + d - 0.008, z + d + 0.008, 'steel', 'graphite', by(14, 36, 60), 0)

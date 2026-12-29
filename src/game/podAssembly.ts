@@ -198,10 +198,11 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   for (const [index, em] of L.engines.entries()) {
     const { L: len, R, style } = em.spec, ext = engineExtent(em.spec), jet = (r: number, h: number, wide = 1) => pb.add('glow', new THREE.ConeGeometry(r, h, 7, 1, true).rotateX(-Math.PI / 2), M4.trs(em.x, em.y, em.z - len / 2 - h / 2, 0, 0, 0, wide, 1, 1), [index + 1, 0, 0]);
     if (style === 'stack') jet(0.71, len * 0.54); else if (style === 'slab') jet(R * 0.6, len * 0.5, ext.side * 1.3 / R); else jet(R * 0.46, len * 0.55);
-    // a lit rim round the intake
-    if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
-    if (style === 'axial') pb.add('glow', torus(1.01, 0.037, 3, 12), M4.t(em.x, em.y, em.z + 3.19));
-    if (style === 'vortex') pb.add('glow', torus(1.066, 0.043, 3, 12), M4.t(em.x, em.y, em.z + 2.86));
+    // a lit rim round the intake. Engines with an architecture of their own have none: the Kestrel wore a loose blue hoop from afar until 2026-12-29
+    const rim = !(def.id in FRAMES), hoop = (r: number, w: number, z: number) => pb.add('glow', torus(r, w, 3, 12), M4.t(em.x, em.y, em.z + z));
+    if (rim && (style === 'sunburst' || style === 'compressor' || style === 'cryofan')) hoop(R * 0.81, 0.051, len * 0.5);
+    if (rim && style === 'axial') hoop(1.01, 0.037, 3.19);
+    if (rim && style === 'vortex') hoop(1.066, 0.043, 2.86);
     const a = new THREE.Vector3(em.x, em.y + R, em.z), b = cp.clone();
     pb.add('dark', tube([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.4, 0)), b], 0.055, 5, 4));
   }

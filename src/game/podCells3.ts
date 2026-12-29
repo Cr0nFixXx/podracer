@@ -35,12 +35,24 @@ const corner = ([w, h, y, z]: typeof KS[number], i: number, t = 0): P3 => { cons
 interface Wheel { z: number; n: number; r0: number; r1: number; chord?: [number, number]; tw?: [number, number]; /** row behind the first one: plainer blades, guide rings stand on both sides of it */ stage?: boolean }
 /** Rows of blades with the measures of a compressor: `n` blades from the drum (r0) to the open air (r1). */
 const stages = (rows: [z: number, n: number, r0: number, r1: number][], chord: [number, number], tw: [number, number] = [0.5, 0.98]): Wheel[] => rows.map(([z, n, r0, r1]) => ({ z, n, r0, r1, chord, tw, stage: true }));
+/** Thin blade for „Hoch“ and the Gegner: one bent sheet with a front and a back, 8 triangles, standing where `vane` would. With so few corners `vane` has
+ *  no thickness, the normals of its two sides cancel each other and the wheel turns black. */
+function sheet(r0: number, r1: number, chord: [number, number], tw: [number, number], camber: number) {
+  const at = (t: number, u: number) => { const r = r0 + (r1 - r0) * t, c = chord[0] + (chord[1] - chord[0]) * t, a = tw[0] + (tw[1] - tw[0]) * Math.pow(t, 0.8), h = camber * c * (1 - (2 * u - 1) ** 2), x = (0.42 - u) * c, g = (x * sin(a) + h * cos(a)) / r; return V(sin(g) * r, cos(g) * r, x * cos(a) - h * sin(a)); };
+  const P: number[] = [], N: number[] = [], U: number[] = [], I: number[] = [], e = 0.02;
+  for (const s of [1, -1]) {
+    const o = P.length / 3;
+    for (const t of [0, 1]) for (const u of [0, 0.5, 1]) { const p = at(t, u), n = at(t, u + e).sub(at(t, u - e)).cross(at(Math.min(1, t + e), u).sub(at(Math.max(0, t - e), u))).normalize().multiplyScalar(s); p.addScaledVector(n, 0.0015); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push(u * chord[0], t * (r1 - r0)); }
+    for (const k of [0, 1]) { const a = o + k, b = a + 1, c = a + 3, d = a + 4; I.push(...(s > 0 ? [a, b, d, a, d, c] : [a, d, b, a, c, d])); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
 /** Bare wheels on one drum: they turn as one mesh, every row a little ahead of the one before it. */
 function wheels(b: Bau, fanZ: number, list: Wheel[]) {
-  const pb = new PartBuilder(), n = b.q >= 4 ? 56 : b.q === 3 ? 36 : 14, fine = b.q >= 4 ? [7, 5] : b.q === 3 ? [4, 4] : [1, 1];
+  const pb = new PartBuilder(), n = b.q >= 4 ? 56 : b.q === 3 ? 36 : 14, fine = b.q >= 4 ? [7, 5] : [4, 4];
   list.forEach((w, i) => {
     const m = M4.trs(0, 0, w.z - fanZ, 0, 0, i * 0.13), chord = w.chord ?? [0.17, 0.22], tw = w.tw ?? [0.62, 1.12];
-    pb.add('steel', w.stage ? radial(() => vane(w.r0, w.r1, chord, tw, 0.02, 0.09, 0.016, fine[0], fine[1]), b.q >= 2 ? w.n : Math.round(w.n * 0.45)) : fanOf(b, w.n, w.r0, w.r1, chord, tw, 0.03, 0.10, 0.02), m);
+    pb.add('steel', w.stage ? radial(() => (b.q >= 3 ? vane(w.r0, w.r1, chord, tw, 0.02, 0.09, 0.016, fine[0], fine[1]) : sheet(w.r0, w.r1, chord, tw, 0.09)), b.q >= 2 ? w.n : Math.round(w.n * 0.55)) : fanOf(b, w.n, w.r0, w.r1, chord, tw, 0.03, 0.10, 0.02), m);
     pb.add('steel', lathe(prof([[w.r0 * 0.55, -0.07, 1], [w.r0 * 1.02, -0.06], [w.r0 * 1.06, 0, 1], [w.r0 * 1.02, 0.06], [w.r0 * 0.55, 0.07, 1]]), n, 0), m);
   });
   const g = pb.build().get('steel')!, half = (i: number) => Math.min((list[i].chord?.[1] ?? 0.22) * 0.6 + 0.02, ...[i - 1, i + 1].filter(k => list[k]).map(k => Math.abs(list[k].z - list[i].z) / 2));
@@ -48,8 +60,8 @@ function wheels(b: Bau, fanZ: number, list: Wheel[]) {
 }
 /** Guide vanes between the wheels: they stand still and against the turn of the blades. Far Gegner do without, the drum behind them closes the view. */
 function guides(b: Bau, rows: [z: number, n: number, r0: number, r1: number][], chord: [number, number], tw: [number, number], alloy: number) {
-  if (b.q < 2) return; const [ns, nc] = b.q >= 4 ? [6, 5] : b.q === 3 ? [4, 3] : [1, 1];
-  for (const [z, n, r0, r1] of rows) b.put('steel', radial(() => vane(r0, r1, chord, tw, 0, 0.06, 0.012, ns, nc), b.q >= 3 ? n : Math.round(n * 0.5)), M4.t(0, 0, z), alloy);
+  if (b.q < 2) return; const [ns, nc] = b.q >= 4 ? [6, 5] : [4, 3];
+  for (const [z, n, r0, r1] of rows) b.put('steel', radial(() => (b.q >= 3 ? vane(r0, r1, chord, tw, 0, 0.06, 0.012, ns, nc) : sheet(r0, r1, chord, tw, 0.06)), b.q >= 3 ? n : Math.round(n * 0.7)), M4.t(0, 0, z), alloy);
 }
 /** Service box on a flank, the part that tears off first. */
 function vent(b: Bau, s: number, m: THREE.Matrix4, w: number, l: number) {

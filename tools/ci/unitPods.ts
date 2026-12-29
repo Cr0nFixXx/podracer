@@ -875,6 +875,21 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(shut < -0.7 && open > 0.7, `from ${shut.toFixed(2)} to ${open.toFixed(2)}`); ok(second > 0.3 && second < open * 0.8, `second ring ${second.toFixed(2)}`);
     for (const id of OWN) for (const l of cellOf(id)!.levers ?? []) ok(hasCast(l.cast) && l.ring < 4, `${id}: ${l.cast}`);
   });
+  test('Eigene Bauart: from afar nothing glows in front of the engines but their lamps, the drum between the wheels is bright metal', () => {
+    for (const id of OWN) {
+      const def = PODS.find(p => p.id === id)!, L = podLayout(def), a = assembleRival(def, 14, headOf(def), def.colors), g = a.far.glow, P = g.attributes.position; let front = 0;
+      for (let i = 0; i < P.count; i++) for (const e of L.engines) if (P.getZ(i) > e.z + e.spec.L * 0.4 && Math.abs(Math.hypot(P.getX(i) - e.x, P.getY(i) - e.y) - e.spec.R * 0.81) < 0.12) front++;
+      ok(!front, `${id}: ${front} corners of a loose hoop in front of the intake`); a.owned.forEach(q => q.dispose());
+    }
+  });
+  test('Eigene Bauart: the blades catch light on every level, none is a sheet without a direction', () => { // (black wheels on „Hoch“ and on every Gegner, found 2026-12-29)
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    for (const id of OWN) for (const seg of [14, 28, 40]) {
+      const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, seg).fan, P = g.attributes.position, N = g.attributes.normal, I = g.index!; let dead = 0, all = 0;
+      for (let i = 0; i < I.count; i += 3) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)); c.fromBufferAttribute(P, I.getX(i + 2)); const A = b.sub(a).cross(c.sub(a)).length() / 2; all += A; if ([0, 1, 2].some(k => { n.fromBufferAttribute(N, I.getX(i + k)); return !(n.length() > 0.9); })) dead += A; }
+      ok(dead / all < 0.02, `${id} at ${seg}: ${(dead / all * 100).toFixed(0)} % of the wheels have no light side`);
+    }
+  });
   test('Eigene Bauart: a mark on the angle changes nothing but the drive', () => {
     for (const phi of [-Math.PI, -1.2, 0, 0.7, Math.PI]) for (let m = 0; m <= 17; m++) { const f = Math.fround(phi + MARK * m); ok(Math.abs(Math.sin(f) - Math.sin(phi)) < 6e-5 && Math.abs(Math.cos(f) - Math.cos(phi)) < 6e-5, `sine at ${phi} + ${m}`); eq(Math.floor(f / MARK + 0.5), m, `mark at ${phi}:`); }
   });
