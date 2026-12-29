@@ -21,6 +21,9 @@ export function forge<T>(seg: number, make: () => T): T {
 export const MASK = 'aMask';
 /** Alloys a part may have inside a shared bucket: more metals without more draws. 0 = what the bucket stands for. */
 export const ALLOY = { own: 0, titan: 1, brass: 2, burnt: 3, iron: 4, anodised: 5, /** mirror finish: hardly any oxide, no grain */ polished: 6, /** dark satin casting, next to no oxide clouds (parts from Blender) */ graphite: 7 } as const;
+/** The same byte on a painted part: which paint. 0 the drawn panels of the old hulls · `smooth` the remade cells · `worn` matt work paint, flaked off in
+ *  sheets down to rusty metal (engines with an architecture of their own, issue 32). Read by `enamel` (podMaterials.ts). */
+export const PAINT = { smooth: ALLOY.polished, worn: ALLOY.iron } as const;
 
 export function ensureMask(g: THREE.BufferGeometry) {
   if (!g.attributes[MASK]) g.setAttribute(MASK, new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count * 4), 4, true));

@@ -39,15 +39,15 @@ export const BINDERS: Record<string, BinderLook> = {
   // a heavy beam, hardly anything around it
   brute: look({ core: 0.115, veil: 0.2 }), teemo: look({ core: 0.095, veil: 0.17, rings: 1, ring: 0.2, band: 0.09 }), bastion: look({ core: 0.105, veil: 0.12, strands: [0], wire: 0.03 }),
   // a hair-thin thread that carries rings
-  halo: look({ core: 0.018, rings: 5, ring: 0.3, band: 0.03 }), cyclone: look({ core: 0.03, rings: 4, ring: 0.27, band: 0.06, strands: [2], wire: 0.012 }), nautil: look({ core: 0.022, veil: 0.09, rings: 6, ring: 0.17, band: 0.05 }),
+  halo: look({ core: 0.018, rings: 5, ring: 0.3, band: 0.03 }), cyclone: look({ core: 0.03, rings: 4, ring: 0.27, band: 0.06, strands: [2], wire: 0.012 }), nautil: look({ core: 0.013, veil: 0.05, strands: [1], wire: 0.008, rings: 2, ring: 0.10, band: 0.018 }),
   // strands wound round nothing
-  helix: look({ core: 0.012, strands: [0, 1], wire: 0.042 }), khepra: look({ core: 0.02, strands: [0, 1, 2], wire: 0.034 }), vortex: look({ core: 0.014, strands: [2, 0], wire: 0.036, rings: 2, ring: 0.24, band: 0.03 }), kestrel: look({ core: 0.04, strands: [2], wire: 0.04 }),
+  helix: look({ core: 0.012, strands: [0, 1], wire: 0.011, sparks: 0.16 }), khepra: look({ core: 0.02, strands: [0, 1, 2], wire: 0.034 }), vortex: look({ core: 0.014, strands: [2, 0], wire: 0.036, rings: 2, ring: 0.24, band: 0.03 }), kestrel: look({ core: 0.015, strands: [2, 1], wire: 0.009 }),
   // a thunderstorm: sparks and thin arcs, no veil
   volt: look({ core: 0.034, strands: [0, 1, 2], wire: 0.014, sparks: 0.34 }), vanta: look({ core: 0.05, strands: [1], wire: 0.02, sparks: 0.34 }), rattis: look({ core: 0.02, strands: [1, 2], wire: 0.016, sparks: 0.3 }), silex: look({ core: 0.045, sparks: 0.26, rings: 2, ring: 0.22, band: 0.02 }),
   // a soft veil with little in it
   aurora: look({ core: 0.024, veil: 0.2, strands: [0], wire: 0.012 }), vesper: look({ core: 0.018, veil: 0.16, rings: 2, ring: 0.26, band: 0.018 }), elana: look({ core: 0.03, veil: 0.11, strands: [2], wire: 0.02 }), aldo: look({ core: 0.04, veil: 0.18 }),
   // beads of light on a wire
-  codex: look({ core: 0.02, rings: 7, ring: 0.105, band: 0.07 }), gpt01: look({ core: 0.045, veil: 0.13, rings: 4, ring: 0.18, band: 0.03 }), gasvaro: look({ core: 0.034, veil: 0.12, rings: 3, ring: 0.14, band: 0.05 }), odo: look({ core: 0.06, veil: 0.1, rings: 3, ring: 0.2, band: 0.075 }),
+  codex: look({ core: 0.02, rings: 7, ring: 0.105, band: 0.07 }), gpt01: look({ core: 0.045, veil: 0.13, rings: 4, ring: 0.18, band: 0.03 }), gasvaro: look({ core: 0.034, veil: 0.12, rings: 3, ring: 0.14, band: 0.05 }), odo: look({ core: 0.020, veil: 0.06, strands: [0], wire: 0.012, sparks: 0.22 }),
   // the slim ones
   mavik: look({ core: 0.05, sparks: 0.12 }), bomquad: look({ core: 0.044, strands: [0], wire: 0.026 }), manta: look({ core: 0.07, veil: 0.15, sparks: 0.2 }),
 };

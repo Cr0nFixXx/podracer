@@ -2,7 +2,7 @@
 // After the engine cells of the FL-01 Firnläufer. Engine space: z forward, phi = 0 on top, increasing towards +X. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ALLOY, Stock, ensureMask, forgeLevel, setAlloy, weave } from './stage';
+import { ALLOY, PAINT, Stock, ensureMask, forgeLevel, setAlloy, weave } from './stage';
 import { cast, type CastPiece, type CastStep } from './cast';
 import { bend, plate, sweep, type Feat, type Surf } from './plate';
 
@@ -147,7 +147,7 @@ export function flapCast(k: Klappe, mirror: boolean, seg: number): CastPiece[] {
 export function flapShell(C: Cell, k: Klappe, phi: number, seg: number, L: number) {
   if (k.cast) {
     const skin = flapCast(k, phi < 0 !== k.at < 0, seg).filter(p => p.key === 'hull' || p.key === 'hull2').map(p => { const n = p.geo.attributes.position.count, liv = new Float32Array(n * 3); for (let i = 0; i < n; i++) liv[3 * i + 2] = p.key === 'hull' ? 0 : 3; p.geo.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3)); return p.geo; });
-    const g = mergeGeometries(skin, false)!; skin.forEach(q => q.dispose()); return setAlloy(g, ALLOY.polished);
+    const g = mergeGeometries(skin, false)!; skin.forEach(q => q.dispose()); return setAlloy(g, PAINT.worn);
   }
   const f: Field = { ...k, at: phi }, h = flapHinge(C, k), lv = forgeLevel(), mirror = phi < 0 !== k.at < 0;
   if (mirror) Object.assign(f, mirrored(k)); // (`twist` is never mirrored: both engines of a pair are wound the same way)

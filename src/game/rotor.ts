@@ -254,7 +254,7 @@ export function fitSpinner(eg: EngineGeo, spec: EngineSpec) {
       colors[i*3] = col.r * shadow; colors[i*3+1] = col.g * shadow; colors[i*3+2] = col.b * shadow;
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    g.userData.capStart = start; g.computeBoundingSphere(); blades.dispose();
+    g.userData.capStart = start; if (blades.userData.wheels) g.userData.wheels = blades.userData.wheels; /* (podVeil.ts) */ g.computeBoundingSphere(); blades.dispose();
     return g;
   };
   eg.fan = merge(eg.fan);

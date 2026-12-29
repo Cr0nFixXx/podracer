@@ -397,6 +397,10 @@ def bake(name):
                 continue
             g = groups.setdefault((k, a), [[], [], [], [], [], 0])
             H = np.zeros(len(P)) if k == 'glow' else hollows(P, N, tree, by(24, 32, 40))
+            soil = globals().get('SOIL', {}).get(k, 0)   # grime a part of this script has everywhere, in patches
+            if soil:
+                patch = 0.5 + 0.30 * np.sin(P[:, 0] * 3.1 + 1.7 * np.sin(P[:, 2] * 2.3)) * np.sin(P[:, 1] * 2.7 + P[:, 2] * 1.9) + 0.20 * np.sin(P[:, 2] * 7.3 + P[:, 0] * 5.1)
+                E, H = E * (1 - 0.5 * soil), np.clip(H * 1.15 + soil * 2 * patch, 0, 1)
             g[0].append(P), g[1].append(N), g[2].append(E * (1 - H)), g[3].append(H), g[4].append(I + g[5])
             g[5] += len(P)
         lods.append({k: [np.concatenate(x) for x in g[:5]] for k, g in groups.items()})
@@ -410,6 +414,12 @@ def bake(name):
             continue
         head, blob = [], b''
         for (k, a), (P, N, E, H, I) in g.items():
+            # splinters at the rim of a bore turn over when places are rounded: out with those under 12 square millimetres
+            step = np.round((P - lo) / size * 65535 / rp) * rp / 65535 * size
+            T3 = I.reshape(-1, 3)
+            face = np.cross(step[T3[:, 1]] - step[T3[:, 0]], step[T3[:, 2]] - step[T3[:, 0]])
+            against = np.einsum('ij,ij->i', face, N[T3[:, 0]] + N[T3[:, 1]] + N[T3[:, 2]]) < 0
+            I = T3[~(against & (np.linalg.norm(face, axis=1) < 2.4e-5))].reshape(-1)
             head.append([k, a, len(P), len(I)])
             blob += b''.join(planes(c, 3) for c in np.minimum(np.round((P - lo) / size * 65535 / rp) * rp, 65535 // rp * rp).T) + octa(N).T.tobytes()
             blob += b''.join(np.minimum(np.round(c * 255 / ra) * ra, 255).astype(np.uint8).tobytes() for c in (E, H))

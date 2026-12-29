@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 18
+**Session Number:** 19
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -56,7 +56,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
    - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil und Helix fertig, offen: Gabbro, Dorn Manta, GPT-01, Bastion)*
-   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (vier Muster: Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
+   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (zweiter Entwurf der vier Muster Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
 
 ## Regeln (Nachträge):
 
@@ -84,7 +84,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `VERIFIED` für die vier Muster (`8a2ef77`). Das Ausrollen wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32). Zu [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31) kam am 29.12. das Go.
+**Status:** `PENDING_CHECKS` für den zweiten Entwurf der vier Muster (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), dort am 29.12. 05:06 abgelehnt: „Die Pods sehen nun aus wie Karikaturen“, gewünscht sind glaubhafte, fein detaillierte Maschinen.
+
+- **Sitzung 19, 3ZC, zweiter Entwurf:** Der erste zeichnete die Namen nach (Hörner, Schneckenhaus, Schnabel, Spirale). Jetzt folgt jede Form aus ihrer Aufgabe, eigene Entwürfe: Widder mit zwei Turboladern zwischen den Zylinderbänken und Rohrkäfig, Nautil mit Radialverdichter und neun offenen Brennkammern, Kestrel mit Stoßkegel und drei freien Turbinenstufen, Helix als Gitterträger mit fünf offenen Stufen und Spulenringen. Neu `bauart.py`, die alten Teile gelöscht.
+- **Sitzung 19, Arbeitslack:** `PAINT.worn` (`forge/stage.ts`, `enamel`): matt, in Platten abgeplatzt bis auf rostiges Blech, Rauschen im Raum des Teils statt aus der Karte. Metall trägt Schmutz nach Lage (`SOIL`). Leinen straffer (`sag`), Binder der vier haarfein.
+- **Sitzung 19, gefunden und behoben:** Der Bewegungsschleier hielt alle Räder einer Welle für eines und legte einen hellen Kegel über den ganzen Motor (`userData.wheels`, ging in `fitSpinner` verloren). `podParts.ts` setzte den Lack jedes Triebwerks wieder auf glatt. Zwei neue Tests, eine Sonderregel für das Schneckenhaus gestrichen.
 
 - **Sitzung 18, 3ZC, vier Muster:** Widder (offener Motorblock mit Rammhörnern), Nautil (Turboschnecke quer zur Fahrt), Kestrel (Raubvogel mit Schwungfedern), Helix (Skelett mit fünf freien Rädern). Körper, Klappen und Ruder aus Blender (`triebwerk.py`), Montage in `podCells3.ts`, die vier alten Entwürfe gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-eigene-bauart.md), [ADR 0032](docs/adr/0032-engines-with-an-architecture-of-their-own.md)
 - **Sitzung 18, Antrieb:** Lenkklappen, Ruder, gestaffelte Bremsklappen und Kipphebel laufen über das vorhandene Scharnier. Die Kennung steckt im Winkel (`markOf`, `flapDrive`, `FlapServos.drive`).
@@ -105,7 +109,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen, Rückmeldung mit Bildern steht dort seit 29.12. 04:46. Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
+1. **Pflichtprüfung** für `THIS` (`gates.sh`), danach Bericht mit Bildern in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) und auf das Urteil warten. Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
 2. **Nach dem Go:** Teile aus dem Skript der Einzeldatei herausholen (1,7 MB für vier Racer, mit 2,3 MB scheitert der Bau unter Node 20) oder die Quellkarte im Bau abschalten (Issue an Agent 9E), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
@@ -136,6 +140,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 19, 3ZC, zweiter Entwurf:** neu `src/assets/pods/blender/bauart.py`. `triebwerk.py` (von 999 auf rund 330 Zeilen), `triebwerk.json`, `werkbank.py` (`SOIL`, Splitter raus), `podCells3.ts`, `podVeil.ts`, `rotor.ts`, `podParts.ts`, `podMaterials.ts`, `forge/stage.ts`, `forge/cell.ts`, `podAssembly.ts`, `podLines.ts`, `podBinder.ts`, Messdateien, `unitPods.ts`. Branch-Namen in `PART3.AGENT.HANDOFF.md` und `PART3.START.md` aktualisiert.
 - **Sitzung 18, 3ZC:** neu `triebwerk.py`, `triebwerk.json`, `werkbank.py` (aus `gondel.py` gelöst), `podCells3.ts`, ADR 0032, Bericht. `forge/cell.ts` (`cast`, `hinge`, `drive`, `lag`, `struts`), `forge/cast.ts` (vierte Stufe), `rotor.ts` (Ruder, Kurbel, langsame Klappen), `podFlaps.ts`, `podMaterials.ts` (`flapDrive`), `podModel.ts`, `podAssembly.ts`, `podMarks.ts` (Schilder), `podCockpits.ts` (vier Hecks), `podLayouts.ts` (Ramme), Tests, Messdateien, vier Werksbilder
 - **Sitzung 17, 3ZB:** neu `src/assets/pods/blender/gondel.py` und `gondel.json` (acht Teile), `src/game/forge/cast.ts`, `docs/adr/0031-pod-parts-from-blender.md`, Bericht. `podCockpits.ts` (`castIn`, `castStep`, `Kit.tail`, Entwurf `cinder`), `forge/stage.ts` und `podMaterials.ts` (`graphite`), `pods-baseline.json` (nur Cinder), `podCellShop.ts` (`Bau.cast`, `coreBays` statt `coreGear`), `podCells.ts`, `src/assets/lineup/cinder.avif`, `unitPods.ts` (drei Tests `Blender:`), `docs/regeln/pods.md`.
 - **Sitzung 16, Werksbilder:** `src/assets/lineup/`, alle 26 neu aufgenommen. Die erste Runde stammte von vor 3Z und zeigte noch die schwarzen Schläuche.
@@ -157,7 +162,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 04:55 | 3ZC | `THIS` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB), zweimal | PASS | 2 von 2 nach stärker komprimierten Werksbildern. `gates.sh` lief für diesen Stand nicht, geändert sind nur Bilder und diese Datei |
+| 29.12. 06:15 | 3ZC, 2. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 06:12 | 3ZC, 2. Entwurf | Arbeitsstand | Audit der vier Racer, Tests `Eigene Bauart`, `Zellen`, `Blender`, `Beschriftung`, `servos`, `Binder`, `Leinen`, `Klappen`, `Düsen` | PASS | 4 von 4, 29 Tests |
+| 29.12. 05:55 | 3ZC, 2. Entwurf | Arbeitsstand | `serie.sh`: alle vier im Rennen auf `boonta`, WebGPU | PASS | 8 Bilder, 0 Meldungen. Der erste Lauf des Widders scheiterte an einem belegten Port (5311), Wiederholung auf 5347 |
+| 29.12. 04:55 | 3ZC | `8da78d1` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB), zweimal | PASS | 2 von 2 nach stärker komprimierten Werksbildern. `gates.sh` lief für diesen Stand nicht, geändert sind nur Bilder und diese Datei |
 | 29.12. 04:53 | 3ZC | `4c99456` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | FAIL | Speichergrenze. Mit derselben Größe (30,3 MB) lief er um 04:35 noch: Der Stand lag genau auf der Kante |
 | 29.12. 04:52 | 3ZC | `8a2ef77` | `reihe17.sh 14`: Kestrel als Spieler, „Hoch“, 20 s `boonta`, gegen `d3b8da9` | PASS | neu 45,47 und 45,61 ms je Bild, alt 44,87 ms. Zielpunkte: alt 2208,6 / 1629,4 · neu 2029,7 / 1633,0 · neu 2029,7 / 1633,0 |
 | 29.12. 04:46 | 3ZC | `8a2ef77` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
@@ -208,7 +216,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Werksbilder stärker komprimiert, Luft für den Einzeldatei-Build
+- `THIS` 3ZC: zweiter Entwurf der vier Muster, Maschinen statt Tiermotive, Arbeitslack, Schleier je Rad
+- `8da78d1` Werksbilder stärker komprimiert, Luft für den Einzeldatei-Build
 - `4c99456` Berichtigung: Bildrate mit den Werten des neuen Stands
 - `01b3578` Quittung für 3ZC, vier Muster
 - `8a2ef77` 3ZC: neue Teile ohne eigene Extrem-Stufe, der Bau läuft auch unter Node 20

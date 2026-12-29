@@ -15,7 +15,7 @@ export type LineKind =
   | 'conduit'  // line of light in a wound cage
   | 'tendon';  // grown, with nodes like a stalk
 
-export interface LineLook { kind: LineKind; /** the line · tracer, clamps, spacers */ c: [string, string]; /** half width in metres */ r: number; n?: number; /** the first colour is bare metal */ bare?: boolean }
+export interface LineLook { kind: LineKind; /** the line · tracer, clamps, spacers */ c: [string, string]; /** half width in metres */ r: number; n?: number; /** the first colour is bare metal */ bare?: boolean; /** share of the usual sag, 1 without it: under load a line runs almost straight */ sag?: number }
 
 /** Racer → line. Two racers may share a kind, never kind, colour and number. */
 export const LINES: Record<string, LineLook> = {
@@ -28,22 +28,22 @@ export const LINES: Record<string, LineLook> = {
   aldo:    { kind: 'duct', c: ['#3d7f9e', '#b9693a'], r: 0.068 },
   teemo:   { kind: 'chain', c: ['#8a4b2c', '#d8d2c6'], r: 0.056, bare: true },
   elana:   { kind: 'ribbon', c: ['#d83fa8', '#e9e4ea'], r: 0.07, n: 3 },
-  odo:     { kind: 'joints', c: ['#3e5a2c', '#e0b400'], r: 0.058 },
+  odo:     { kind: 'joints', c: ['#3a3d36', '#7a6a3a'], r: 0.050, sag: 0.32 },
   cyclone: { kind: 'hose', c: ['#3a2f22', '#8d8f94'], r: 0.058 },
   halo:    { kind: 'conduit', c: ['#7fe0ff', '#c7d3df'], r: 0.055 },
   manta:   { kind: 'duct', c: ['#4a4a40', '#c79a2e'], r: 0.056 },
   volt:    { kind: 'ribbon', c: ['#3a3f78', '#e6e2d6'], r: 0.068, n: 4 },
-  kestrel: { kind: 'rope', c: ['#1b1b1e', '#d79a35'], r: 0.056, n: 3 },
+  kestrel: { kind: 'rope', c: ['#232325', '#5c4a30'], r: 0.045, n: 3, sag: 0.32 },
   vanta:   { kind: 'conduit', c: ['#c04cff', '#3a3a44'], r: 0.055 },
   codex:   { kind: 'joints', c: ['#d8d4cc', '#e2552b'], r: 0.052 },
   vesper:  { kind: 'conduit', c: ['#6dffc0', '#d9c79a'], r: 0.05 },
   bastion: { kind: 'joints', c: ['#8e2222', '#2b2c30'], r: 0.062 },
   gpt01:   { kind: 'hose', c: ['#d9d6cf', '#d1432c'], r: 0.056 },
   silex:   { kind: 'tendon', c: ['#d9c58a', '#5b2fae'], r: 0.052 },
-  nautil:  { kind: 'duct', c: ['#e3d5b4', '#2f8f8a'], r: 0.062 },
+  nautil:  { kind: 'duct', c: ['#3b3a36', '#3f5f5c'], r: 0.050, sag: 0.32 },
   vortex:  { kind: 'rope', c: ['#e9e4dc', '#d23b22'], r: 0.056, n: 4 },
   khepra:  { kind: 'rope', c: ['#c79a34', '#24439c'], r: 0.056, n: 3, bare: true },
-  helix:   { kind: 'rope', c: ['#b4643a', '#35b79c'], r: 0.056, n: 3, bare: true },
+  helix:   { kind: 'rope', c: ['#5a4638', '#2c2b2a'], r: 0.044, n: 3, bare: true, sag: 0.32 },
   cinder:  { kind: 'hose', c: ['#17171a', '#b88a4a'], r: 0.058 },
 };
 

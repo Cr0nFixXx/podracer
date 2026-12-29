@@ -5,7 +5,8 @@ import { OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { buildEngineFlapsForSpec, podIdForSpec } from './podFlaps';
 import { buildPodNozzle } from './podNozzles';
-import { ALLOY, forge, heatMask, setAlloy } from './forge';
+import { forge, heatMask, setAlloy, PAINT } from './forge';
+import { FRAMES } from './podCells3';
 import { buildCell, isCell } from './podCells';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
@@ -100,7 +101,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const { L, R } = spec, id = podIdForSpec(spec);
   if (isCell(id)) { // every racer has a body of its own
     const pb = new PartBuilder(), made = buildCell(id, spec, seg, pb), eg = { ...made, R, L, cell: true, parts: new Map(), breakParts: [], flaps: buildEngineFlapsForSpec(spec, made.hard, seg, 1) } as EngineGeo;
-    fitSpinner(eg, spec); eg.petals.dispose(); eg.petals = buildPodNozzle(spec, eg.hard, seg, seg < 20 ? undefined : pb); eg.parts = pb.build(); eg.breakParts = pb.buildBreaks(); for (const set of [eg.parts, ...eg.breakParts.map(b => b.parts)]) { const h = set.get('hull'); if (h) setAlloy(h, ALLOY.polished); } return placeHeat(eg, L); // (all of its paint is smooth, `enamel`)
+    fitSpinner(eg, spec); eg.petals.dispose(); eg.petals = buildPodNozzle(spec, eg.hard, seg, seg < 20 ? undefined : pb); eg.parts = pb.build(); eg.breakParts = pb.buildBreaks(); for (const set of [eg.parts, ...eg.breakParts.map(b => b.parts)]) { const h = set.get('hull'); if (h) setAlloy(h, id in FRAMES ? PAINT.worn : PAINT.smooth); } return placeHeat(eg, L); // (all of its paint is smooth, `enamel`)
   }
   throw new Error(`podParts: no cell for racer "${id}"`);
 }

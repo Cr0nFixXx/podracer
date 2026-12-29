@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/podAssembly';
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
-import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
+import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned, PAINT } from '../../src/game/forge';
 import { cast, castNames, hasCast } from '../../src/game/forge/cast';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
@@ -181,14 +181,14 @@ export function podTests({ test, ok, eq }: Bench) {
       const look = [plan.flaps.length, plan.flaps[0].dir, plan.flaps[0].inside, Math.round(len(plan.flaps[0]) * 2), Math.round(plan.flaps[0].half * 5)].join('|'), other = seen.get(look); ok(!other, `${def.id} opens like ${other}: ${look}`); seen.set(look, def.id);
     }
   });
-  test('Zellen: every surface is wound the way its normals point, painted parts carry the smooth enamel', () => {
+  test('Zellen: every surface is wound the way its normals point, painted parts carry the paint of their kind', () => {
     const [A, B, D, n, m] = Array.from({ length: 5 }, () => new THREE.Vector3());
     for (const { def, plan } of CELLS) for (const seg of [14, 28, 40]) {
       const eg = engineGeo(podLayout(def).engines[0].spec, seg);
       for (const [k, g] of [...eg.parts, ...eg.breakParts.flatMap(b => [...b.parts]), ...eg.flaps.map((f): ['hull', THREE.BufferGeometry] => ['hull', f.geo])]) {
         const p = g.attributes.position, N = g.attributes.normal, ix = g.index!; let bad = 0, all = 0;
         for (let i = 0; i < ix.count; i += 3) { const [a, b, c] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b); D.fromBufferAttribute(p, c); n.copy(B).sub(A).cross(D.sub(A)); if (n.lengthSq() < 1e-13) continue; m.fromBufferAttribute(N, a).add(A.fromBufferAttribute(N, b)).add(A.fromBufferAttribute(N, c)); all++; if (n.dot(m) < 0) bad++; }
-        ok(bad <= all * (seg < 40 ? 0.05 : 0.004) /* (a coarse pipe folds on the inside of its bends) */, `${def.id} seg ${seg} ${k}: ${bad} of ${all} triangles face against their normals`); if (k === 'hull') { const w = g.attributes[MASK]; let flat = 0; for (let i = 0; i < w.count; i++) if (w.getW(i) > 0.7) flat++; eq(flat, w.count, `${def.id}: paint without the smooth enamel`); }
+        ok(bad <= all * (seg < 40 ? 0.05 : 0.004) /* (a coarse pipe folds on the inside of its bends) */, `${def.id} seg ${seg} ${k}: ${bad} of ${all} triangles face against their normals`); if (k === 'hull') { const w = g.attributes[MASK]; const paint = def.id in FRAMES ? PAINT.worn : PAINT.smooth; let flat = 0; for (let i = 0; i < w.count; i++) if (Math.round(w.getW(i) * 8) === paint) flat++; eq(flat, w.count, `${def.id}: another paint than its own`); }
       }
       void plan;
     }
@@ -827,10 +827,20 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const id of OWN) { const def = PODS.find(p => p.id === id)!, hero = assembleHero(def, 28, headOf(def));
       for (const bank of hero.banks) for (const e of bank.engines) for (const f of e.flaps) {
         if (f.mark === 1) continue; const P = f.geo.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const d = v.distanceTo(f.hinge); if (d > most) { most = d; far.copy(v); } }
-        axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const mid = (q: THREE.Vector3) => (id === 'nautil' && far.z - e.off.z > -0.6 ? Math.hypot(q.y - e.off.y - 0.30, q.z - e.off.z - 1.82) : Math.hypot(q.x - e.off.x, q.y - e.off.y)); // (the scroll of the Nautil is round about its wheel)
+        axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const mid = (q: THREE.Vector3) => Math.hypot(q.x - e.off.x, q.y - e.off.y);
         const was = mid(far), now = mid(far.clone().sub(f.hinge).applyAxisAngle(axis, f.sign * f.gain! * 1.05).add(f.hinge)); ok(now > was + 0.35, `${id} ${bank.side}: a flap goes from ${was.toFixed(2)} to ${now.toFixed(2)} m`);
       }
       hero.owned.forEach(g => g.dispose()); }
+  });
+  test('Eigene Bauart: every bare wheel smears as a disc of its own, no veil runs along the shaft to the next one', () => {
+    for (const id of OWN) { const eg = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), spans = eg.fan.userData.wheels as unknown[] | undefined; ok(spans && spans.length > 1, `${id}: the turning part does not say where its wheels are`);
+      eg.spinner.computeBoundingBox(); const g = veilGeometry(eg.fan, eg.spinner.boundingBox!.max.x, true)!, P = g.attributes.position, I = g.index!; ok(I.count > 0, `${id}: no veil`); let long = 0;
+      for (let i = 0; i < I.count; i += 3) { const z = [0, 1, 2].map(k => P.getZ(I.getX(i + k))); long = Math.max(long, Math.max(...z) - Math.min(...z)); } ok(long < 0.4, `${id}: a veil ${long.toFixed(2)} m long, it hides the engine behind haze`); }
+  });
+  test('Eigene Bauart: body and flaps wear work paint, the remade cells keep their smooth one', () => {
+    const paintOf = (g: THREE.BufferGeometry | undefined) => { const M = g!.attributes.aMask, all = new Set<number>(); for (let i = 0; i < M.count; i++) all.add(Math.round(M.getW(i) * 8)); return [...all]; };
+    for (const id of [...OWN, 'aurora', 'cinder']) { const eg = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), want = id in FRAMES ? PAINT.worn : PAINT.smooth;
+      eq(paintOf(eg.parts.get('hull')), [want], `${id}, body:`); for (const b of eg.breakParts) if (b.parts.get('hull')) eq(paintOf(b.parts.get('hull')), [want], `${id}, ${b.id}:`); }
   });
   test('Eigene Bauart: a mark on the angle changes nothing but the drive', () => {
     for (const phi of [-Math.PI, -1.2, 0, 0.7, Math.PI]) for (let m = 0; m <= 17; m++) { const f = Math.fround(phi + MARK * m); ok(Math.abs(Math.sin(f) - Math.sin(phi)) < 6e-5 && Math.abs(Math.cos(f) - Math.cos(phi)) < 6e-5, `sine at ${phi} + ${m}`); eq(Math.floor(f / MARK + 0.5), m, `mark at ${phi}:`); }

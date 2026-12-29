@@ -85,25 +85,30 @@ export const HIT_MARKS = 4;
 function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N; metal: N }) {
   const G = attribute('aMask', 'vec4'), rim = G.x, pit = G.y, hot = G.z;
   /** 1 on the remade cells (`ALLOY.polished` on a painted part): their joints and hatches are real, so the paint is smooth and draws none of its own */
-  const even = step(0.6, G.w), rough0 = oneMinus(even), own = (k: number) => mix(float(1), float(k), even);
+  const work = step(0.4, G.w).mul(step(G.w, 0.6)), even = max(step(0.6, G.w), work), rough0 = oneMinus(even), own = (k: number) => mix(float(1), float(k), even);
   const mask = texture(tex.mask, tuv), dec = texture(tex.decal, tuv), relief = texture(tex.normal, tuv);
   const cloud = texture(tex.mask, uv().mul(0.217).add(vec2(0.31, 0.17))); // the same map almost five times as large: where wear and dirt gather
   const streak = texture(tex.mask, uv().mul(vec2(1.63, 0.105)).add(vec2(0.13, 0.4))).a;                   // … and drawn out along the airflow
   const grain = dec.a.sub(0.5).mul(2);
   const use = rim.mul(o.wear.mul(0.85).add(0.6)).add(mask.b.mul(own(0.12).mul(0.4))).add(cloud.g.sub(0.4).mul(own(0.7).mul(0.75))).add(grain.mul(own(0.5).mul(0.15))).sub(pit.mul(0.3)), at = float(0.7).sub(o.wear.mul(0.2));
-  const primer = smoothstep(at, at.add(0.06), use), bare = smoothstep(at.add(0.11), at.add(0.2), use);
+  // work paint (`PAINT.worn`): it has come off in sheets with ragged edges, drawn out along the airflow, more at edges, less in hollows. Noise in the space
+  // of the part instead of the map: the map carries the joints of the drawn panels and turned every flake into a brick
+  const at3 = TSL.positionGeometry.mul(vec3(1, 1, 0.62)), n1 = TSL.mx_noise_float(at3.mul(2.3)), n2 = TSL.mx_noise_float(at3.mul(7.1).add(3.7)), n3 = TSL.mx_noise_float(at3.mul(23.0).add(9.1));
+  const flake = n1.mul(0.40).add(n2.mul(0.36)).add(n3.mul(0.27)).add(grain.mul(0.03)).add(rim.mul(0.34)).add(o.wear.mul(0.4)).sub(pit.mul(0.10));
+  const primer = mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), bare = mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work);
   const dirt = clamp(mask.a.mul(o.grime).mul(own(0.16).mul(0.75)).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(own(0.55).mul(0.24))).add(smoothstep(0.2, 0.6, streak).mul(own(0.2).mul(0.34))).add(rim.mul(0.1)), 0.0, 1.0);
   const soot = smoothstep(0.4, 1.1, hot.add(cloud.a.sub(0.35).mul(0.55))).mul(0.78);
   // enamel: uneven in tone, bleached where the sun stands on it
   const faded = paint.mul(mix(mix(float(0.82), float(0.94), even), mix(float(1.08), float(1.03), even), cloud.g)), grey = dot(faded, vec3(0.3, 0.59, 0.11));
   let c: N = mix(faded, vec3(grey).mul(1.12), clamp(normalWorldGeometry.y.mul(0.08).add(cloud.g.mul(0.12)).add(0.03), 0.0, 0.25));
+  c = mix(c, mix(c, vec3(grey).mul(vec3(1.04, 1.0, 0.92)), 0.30).mul(n2.mul(0.10).add(n1.mul(0.12)).add(0.62)), work);
   c = mix(c, vec3(0.024), dec.r.mul(rough0).mul(0.74)); c = mix(c, vec3(0.78, 0.56, 0.07), dec.g.mul(rough0).mul(0.9));
-  c = mix(c, mix(vec3(0.115, 0.108, 0.1), vec3(0.27, 0.255, 0.235), grain.mul(0.4).add(0.5)), primer);
-  c = mix(c, vec3(0.57, 0.575, 0.58), bare);
-  c = c.mul(mix(vec3(1), vec3(0.36, 0.31, 0.26), dirt.mul(0.86))); c = mix(c, vec3(0.03, 0.027, 0.025), soot);
-  const rough = mix(mix(o.rough.mul(mix(mask.g.mul(0.55).add(0.7), mask.g.mul(0.14).add(0.66), even)), float(0.6), primer), float(0.33).add(grain.mul(0.06)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35));
+  c = mix(c, mix(vec3(0.115, 0.108, 0.1), vec3(0.27, 0.255, 0.235), grain.mul(0.4).add(0.5)).mul(mix(vec3(1), vec3(1.0, 0.66, 0.46), work)), primer);
+  c = mix(c, mix(vec3(0.57, 0.575, 0.58), mix(vec3(0.20, 0.175, 0.155), vec3(0.37, 0.36, 0.345), n3.mul(0.7).add(n2.mul(0.5)).add(0.5).clamp(0, 1)), work), bare);
+  c = c.mul(mix(vec3(1), vec3(0.36, 0.31, 0.26), clamp(dirt.mul(mix(float(0.86), float(1.05), work)), 0.0, 1.0))); c = mix(c, vec3(0.03, 0.027, 0.025), soot);
+  const rough = mix(mix(o.rough.mul(mix(mask.g.mul(0.55).add(0.7), mask.g.mul(0.14).add(0.66), even)), float(0.6), primer).add(work.mul(oneMinus(primer)).mul(0.22)), float(0.33).add(grain.mul(0.06)).add(work.mul(0.16)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35));
   const metal = mix(mix(o.metal, float(0.05), primer), float(0.95), bare).mul(oneMinus(dirt.mul(0.35))).mul(oneMinus(soot.mul(0.8)));
-  return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)), ao: mix(mask.r, float(1), even.mul(0.85)).mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief, /** 1 = drawn relief and lamps, 0 = smooth */ drawn: rough0 };
+  return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)).mul(oneMinus(work.mul(0.92))), ao: mix(mask.r, float(1), even.mul(0.85)).mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief, /** 1 = drawn relief and lamps, 0 = smooth */ drawn: rough0 };
 }
 
 /** Full hero hull material (player pod & Hangar showcase): 6 racing livery patterns, 3 paint finishes, chipped metal, scorch, heat glow & LEDs. */

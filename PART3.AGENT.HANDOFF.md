@@ -26,7 +26,7 @@ node tools/ci/bereiche.mjs wem <Datei>        # wem gehört sie?
 | **Geteilt** | `Game.ts`, `particles.ts`, `settings.ts`, `data.ts`, `grade.ts`, `unit.ts` und einige mehr. Das Skript nennt je Datei, was erlaubt ist. In `Game.ts` nur Aufrufe, nichts umstellen, nichts neu formatieren |
 | **Tabu** | Alles andere, vor allem `world.ts`, `terrain*`, `STATE.md`, `HANDOFF.md`, `PLAN.PART2.md`, `TODO.md` |
 
-Brauchst du eine Änderung an einer fremden Datei: unter „Bitten an Teil 2“ in `STATE.PART3.md` eintragen und mit einer Zwischenlösung in deinem Bereich weiterarbeiten.
+Brauchst du eine Änderung an einer fremden Datei: ein GitHub-Issue mit den Labels „VON: Agent <ID>“ und „AN: Agent 9E“ eröffnen und mit einer Zwischenlösung in deinem Bereich weiterarbeiten.
 
 **Eigene Ablage:** Berichte in `docs/verlauf/teil3/`, Entscheidungen als `docs/adr/0030-…` aufwärts, neue Modultests in `tools/ci/unitPods.ts`, Texturen in `src/assets/pods/`.
 

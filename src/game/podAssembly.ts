@@ -16,7 +16,8 @@ import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 import { flapSweep } from './podKeepOut';
-import { MARK, ensureMask, forge, ALLOY, setAlloy } from './forge';
+import { MARK, ensureMask, forge, PAINT, setAlloy } from './forge';
+import { FRAMES } from './podCells3';
 import { isCell } from './podCells';
 import { farHull, type FarAxis, type NearPart } from './podFar';
 
@@ -124,12 +125,12 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
     const v2 = new THREE.Vector3(em.x, em.y + topY, em.z + rearZ + (eg.pylon.z - rearZ) * 0.5);
     const aft = eg.pylon.z < -0.25 * eg.L;
     if (aft) { v1.y = a.y + 0.052; v2.y = a.y + 0.043; }
-    const dist = v1.distanceTo(b), sag = 0.25 + dist * 0.043;
+    const dist = v1.distanceTo(b), loose = look.sag ?? 1, sag = (0.25 + dist * 0.043) * loose;
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 8; i++) {
       const t = i / 8; const p = b.clone().lerp(v1, t);
       p.y -= sag * 4 * t * (1 - t) * (1 - 0.35 * t);
-      if (aft) p.y -= 0.465 * Math.sin(Math.PI * t) ** 2;
+      if (aft) p.y -= 0.465 * loose * Math.sin(Math.PI * t) ** 2;
       pts.push(p);
     }
     pts.push(v1.clone().lerp(v2, 0.5), v2.clone(), a.clone());
@@ -431,7 +432,7 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   }
   const ck = cockpitGeo(L, seg, head, detailFor(seg, isOpponent));
   /** a remade racer is painted smooth all over (`enamel` in podMaterials.ts) */
-  const even = (sets: Iterable<Map<string, THREE.BufferGeometry>>) => { if (isCell(def.id)) for (const s of sets) { const g = s.get('hull'); if (g) setAlloy(g, ALLOY.polished); } };
+  const even = (sets: Iterable<Map<string, THREE.BufferGeometry>>) => { if (isCell(def.id)) for (const s of sets) { const g = s.get('hull'); if (g) setAlloy(g, def.id in FRAMES ? PAINT.worn : PAINT.smooth); } };
   even([ck.parts, ...ck.breakParts.map(p => p.parts)] as Map<string, THREE.BufferGeometry>[]);
   const eye = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z).add(ck.info.eye);
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);

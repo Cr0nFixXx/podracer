@@ -8,9 +8,12 @@ const TSL = TSLmod as any;
 const { attribute, clamp, cos, mix, normalize, sin, transformNormalToView, userData, uv, vec3 } = TSL;
 
 const RINGS = 14, ROUND = 56;
+/** Several bare wheels on one shaft (`userData.wheels` of their mesh): place along it from … to, hub, tip. Each one smears on its own. Taken for one
+ *  wheel, the veil ran from the front one to the last as a cone of haze over the whole engine. */
+export type WheelSpan = [from: number, to: number, hub: number, tip: number];
 
 /** Share of each ring between hub and tip that the blades hide, and how far forward (`side` 1) or back (-1) they reach there. */
-export function bladeCover(fan: THREE.BufferGeometry, hub: number, tip: number, side: 1 | -1) {
+export function bladeCover(fan: THREE.BufferGeometry, hub: number, tip: number, side: 1 | -1, RINGS = 14, from = -Infinity, to = Infinity) {
   const p = fan.attributes.position, ix = fan.index, n = ix ? ix.count : p.count, area = new Float64Array(RINGS), edge = new Float64Array(RINGS).fill(-Infinity);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), at = (i: number) => (ix ? ix.getX(i) : i), span = tip - hub;
   for (let i = 0; i < n; i += 3) {
@@ -19,7 +22,7 @@ export function bladeCover(fan: THREE.BufferGeometry, hub: number, tip: number, 
     // a triangle may span several rings: its area is shared out over a few points inside it
     for (const [u, v, w] of [[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) {
       const s = u + v + w, x = (a.x * u + b.x * v + c.x * w) / s, y = (a.y * u + b.y * v + c.y * w) / s, z = (a.z * u + b.z * v + c.z * w) / s, k = Math.floor((Math.hypot(x, y) - hub) / span * RINGS);
-      if (k < 0 || k >= RINGS) continue; area[k] += flat / 4; edge[k] = Math.max(edge[k], z * side);
+      if (k < 0 || k >= RINGS || z < from || z > to) continue; area[k] += flat / 4; edge[k] = Math.max(edge[k], z * side);
     }
   }
   return Array.from(area, (sum, k) => { const r0 = hub + span * k / RINGS, r1 = hub + span * (k + 1) / RINGS; return { r: (r0 + r1) / 2, cover: Math.min(1, sum / 2 / (Math.PI * (r1 * r1 - r0 * r0))), z: Number.isFinite(edge[k]) ? edge[k] * side : 0 }; });
@@ -27,17 +30,18 @@ export function bladeCover(fan: THREE.BufferGeometry, hub: number, tip: number, 
 
 /** Disc in front of a wheel (an open one gets a second behind it). Null if there is nothing to blur. */
 export function veilGeometry(fan: THREE.BufferGeometry, hub: number, open: boolean): THREE.BufferGeometry | null {
-  if (!fan.boundingBox) fan.computeBoundingBox(); const b = fan.boundingBox!, tip = Math.max(b.max.x, b.max.y); if (!(tip > hub * 1.08)) return null;
+  if (!fan.boundingBox) fan.computeBoundingBox(); const b = fan.boundingBox!, whole = Math.max(b.max.x, b.max.y); if (!(whole > hub * 1.08)) return null;
+  const spans = fan.userData.wheels as WheelSpan[] | undefined, all: WheelSpan[] = spans ?? [[-Infinity, Infinity, hub, whole]], RINGS_ = spans ? 6 : RINGS, ROUND_ = spans ? 32 : ROUND;
   const pos: number[] = [], nor: number[] = [], tex: number[] = [], cov: number[] = [], idx: number[] = [];
-  for (const side of open ? [1, -1] as const : [1] as const) {
-    const rings = bladeCover(fan, hub, tip, side); if (rings.every(r => r.cover < 0.03)) continue;
-    const rows = [{ ...rings[0], r: hub }, ...rings, { ...rings[RINGS - 1], r: tip * 0.997 }], first = pos.length / 3;
+  for (const [from, to, hub, tip] of all) for (const side of open ? [1, -1] as const : [1] as const) {
+    const rings = bladeCover(fan, hub, tip, side, RINGS_, from, to); if (rings.every(r => r.cover < 0.03)) continue;
+    const rows = [{ ...rings[0], r: hub }, ...rings, { ...rings[RINGS_ - 1], r: tip * 0.997 }], first = pos.length / 3;
     rows.forEach((row, j) => {
       const soft = j === 0 || j === rows.length - 1 ? 0 : 1, near = [rows[Math.max(0, j - 1)], row, rows[Math.min(rows.length - 1, j + 1)]], z = Math.max(...near.map(q => q.z * side)) * side;
-      for (let i = 0; i <= ROUND; i++) { const w = i / ROUND * Math.PI * 2; pos.push(Math.cos(w) * row.r, Math.sin(w) * row.r, z + side * 0.008); nor.push(0, 0, side); tex.push((row.r - hub) / (tip - hub), i / ROUND); cov.push(row.cover * soft); }
+      for (let i = 0; i <= ROUND_; i++) { const w = i / ROUND_ * Math.PI * 2; pos.push(Math.cos(w) * row.r, Math.sin(w) * row.r, z + side * 0.008); nor.push(0, 0, side); tex.push((row.r - hub) / (tip - hub), i / ROUND_); cov.push(row.cover * soft); }
     });
-    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < ROUND; i++) {
-      const q = first + j * (ROUND + 1) + i, r = q + 1, s = q + ROUND + 1, t = s + 1; if (side > 0) idx.push(q, s, t, q, t, r); else idx.push(q, t, s, q, r, t);
+    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < ROUND_; i++) {
+      const q = first + j * (ROUND_ + 1) + i, r = q + 1, s = q + ROUND_ + 1, t = s + 1; if (side > 0) idx.push(q, s, t, q, t, r); else idx.push(q, t, s, q, r, t);
     }
   }
   if (!idx.length) return null;
