@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20`
+**Last Successful Commit:** `4986e58219a2960efcfbf33fa800e3f7b1c7bed3`
 
 **Remote:** `origin`
 
@@ -160,7 +160,7 @@ Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026). Der
 
 ### NEXT STEP
 
-**`gates.sh` für den letzten Commit auswerten** (`/root/gates.txt` auf der CPU-Sandbox), dann 2LS abhaken. Danach die Antwort des Auftraggebers zu Ando Prime in den GitHub Issues lesen. Ohne Einwände weiter mit 2LV (eigene Tunnel je Strecke) und 2LT (Heulerschlucht: `gabeln.ts` mit anderen Grenzen, bisher keine Gruppe). 2KZE nebenbei schließen. Danach die übrigen Welten in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen.
+**`gates.sh` für den letzten Commit auswerten** (`/root/gates.txt` auf der CPU-Sandbox), dann 2LS abhaken. Danach die Antwort des Auftraggebers zu Ando Prime in Issue #37 lesen. Ohne Einwände weiter mit 2LV (eigene Tunnel je Strecke) und 2LT (Heulerschlucht: `gabeln.ts` mit anderen Grenzen, bisher keine Gruppe). 2KZE nebenbei schließen. Danach die übrigen Welten in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -273,9 +273,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T05:49Z | 2LS | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:49Z | 2LS | `97356b7315ff6361ed87fdce8cb0fba347f1255b` | gates.sh auf der CPU-Sandbox | PENDING | Lief beim Ende der Sitzung noch, Ergebnis in `/root/gates.txt`. |
 | 2026-12-29T05:48Z | 2LS | Arbeitsbaum | Kluftnester gezählt und über den Fahrbahnen gemessen, sieben betroffene Modultests | PASS | Sechs Nester, keines über einer Bahn. Mit dem festen Abstand aus `4986e58` stand gar keines mehr. |
-| 2026-12-29T05:43Z | 2LS | `4986e58219a2960efcfbf33fa800e3f7b1c7bed3` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:43Z | 2LS | `4986e58219a2960efcfbf33fa800e3f7b1c7bed3` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T05:40Z | 2LS | Arbeitsbaum | Höhe aller neuen Bauten über allen Fahrbahnen, gemessen in der fertigen Szene (Ultra) | PASS | Tore ab 15,2 m, Hörner ab 31 m, Gleiter ab 48 m. Kein Nest über einer Bahn. |
 | 2026-12-29T05:32Z | 2LS | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | dieselbe Messung | FAIL | Ein Kluftnest ragte bei Sample 792 in den Fahrbahnrand. Behoben mit fester Mindestbreite, siehe oben. |
 | 2026-12-29T05:37Z | 2LR-2LU | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -393,7 +393,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LS: Kluftnester in passender Größe.
+- **`THIS`:** 2LS: Quittung.
+- **`97356b7315ff6361ed87fdce8cb0fba347f1255b`:** 2LS: Kluftnester in passender Größe.
 - **`4986e58219a2960efcfbf33fa800e3f7b1c7bed3`:** 2LS: Kluftnester mit Abstand zur Bahn, Bericht, Regeln, Übergabe.
 - **`b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20`:** 2LR bis 2LU: Ando Prime neu, Landschaft, Bauten, Gabelung, Brücken.
 - **`a7dbb8e24d999f912bad5460d047d62c43a7b505`:** 2KZG: Wand quer über dem Boonta-Kessel (Issue #35), Test.
