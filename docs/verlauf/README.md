@@ -6,7 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
-| 29.12. | [Dschungelfluss-Sprint: Die Strecke folgt jetzt einem Fluss](2026-12-29-dschungelfluss.md) | Vorher und nachher an acht Stellen, 17 Bauteile aus Blender, Fluss und Brücken rechnerisch geprüft, fünf neue Modultests. Go des Auftraggebers offen |
+| 29.12. | [Dschungelfluss-Sprint: Die Strecke folgt jetzt einem Fluss](2026-12-29-dschungelfluss.md) | Vorher und nachher an acht Stellen, 17 Bauteile aus Blender, Fluss und Brücken rechnerisch geprüft, sechs neue Modultests, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime: feiner Pulverschnee, Gletschereis, eigene Weiser, zwei Gabelungen](2026-12-29-ando-prime-feinschliff.md) | Nachtrag aus Issue #37: Schnee an acht Stellen vorher und nachher, Wege von Gegnern geflogen, drei neue Modultests. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime wird Hochgebirge](2026-12-29-ando-prime-hochgebirge.md) | Rückmeldung aus Issue #37: Vorher und nachher an acht Stellen, 21 Bauteile aus Blender, drei neue Modultests, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime neu: Gletscher und Windschlucht](2026-12-29-ando-prime.md) | Vorher und nachher an acht Stellen, neun Bauteile aus Blender, Höhe über den Fahrbahnen gemessen, Pflichtlauf. Go des Auftraggebers offen |

@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `04237b9318a4bc411ab22e10f2636964f76a3121`
+**Last Successful Commit:** `2df2251ba7dfacb337e8ce16e93ad4baa624a962`
 
 **Remote:** `origin`
 
@@ -287,7 +287,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T18:26Z | 2OA | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T18:36Z | 2OA | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Feinschliff. Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T18:33Z | 2OA | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss`, `canyons`, `arch`, `overhead`, `strata`, `materials: no material`), Bildprobe Bogen und Wandende | PASS | 20 Prüfungen, dazu Typprüfung. |
+| 2026-12-29T18:30Z | 2OA | `2df2251ba7dfacb337e8ce16e93ad4baa624a962` | gates9d.sh auf der CPU-Sandbox | PASS | 530 von 530 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T18:18Z | 2OA | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss: its bridges`, `Dschungelfluss: what stands`, `breakage`, `rail`, `desert edges`, `materials: no material`) | PASS | 18 Prüfungen nach dem Tausch der Leitplanken, dazu Typprüfung. |
 | 2026-12-29T18:16Z | 2OA | Arbeitsbaum | `node tools/ci/parallel.mjs` | PASS | 530 von 530 Modultests, 17 Strecken, Netztest, 458 s. Vor dem Tausch der Leitplanken. |
 | 2026-12-29T17:56Z | 2OA | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Zwei Modultests: Ausgucke und Flusspunkte der Erosionskarte. Beide galten für das alte Land, angepasst und im Test begründet. |
@@ -409,7 +411,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
-- **Dschungelfluss, noch offen (29.12.2026):** Der Steinbogen bei 41 % hat die alte runde Form. Die Piste ist sehr breit, schmaler hieße Gabelungen neu suchen. Eine Felswand endet senkrecht, links bei Sample 2760. Nächste Aktion: Wandende in `canyonWalls` auslaufen lassen.
+- **Dschungelfluss, noch offen (29.12.2026):** Die Piste ist sehr breit und nimmt aus Fahrersicht viel Bild ein. Schmaler hieße Gabelungen neu suchen (`gabeln.ts`, 5 min je Bereich) und neu fliegen. Der Auftraggeber ist im Issue gefragt.
 - **SSH mit geteilter Verbindung (29.12.2026):** `ControlMaster` blieb nach einem Abbruch hängen, danach kam rund fünf Minuten keine Verbindung zustande. Jeden Befehl einzeln verbinden, mit `timeout` und `ServerAliveInterval=5`.
 - **Felsspitzen in Geometriestufe 2 (29.12.2026):** Die Wand um die Spitze einer Gabelung entsteht dort nur im Boonta-Kessel, in Ultra auf allen drei Strecken. Nächste Aktion: `Nase`-Meldungen in Stufe 2 lesen, die Enden der Nebenwege liegen dort weiter auseinander.
 - **Bildprüfstand:** Ohne `ultra` in der Adresse gilt Geometriestufe 2. Für Abnahmebilder immer `ultra&engine=next&…`.
@@ -430,7 +432,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OA: Dschungelfluss-Sprint fertig gebaut, Tests, Bericht und Regeln.
+- `THIS`: 2OA: Feinschliff, Bogen aus Keilsteinen, Felswände laufen aus.
+- **`2df2251ba7dfacb337e8ce16e93ad4baa624a962`:** 2OA: Dschungelfluss-Sprint fertig gebaut, Tests, Bericht und Regeln.
 - **`7a84fab117d6bfaebe7960b778ad9c20a7ead6b2`:** 2KZE: Quittung, 2OA: Zwischenstand Dschungelfluss-Sprint.
 - **`04237b9318a4bc411ab22e10f2636964f76a3121`:** 2KZE: Rippelsand statt Fell auf den Dünen der Wüstenstrecken
 - **`69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276`:** 2LT, 2LV, 2LZB: zwei Gabelungen, eigene Weiser, gebrochenes Gletschereis (Issue #37)

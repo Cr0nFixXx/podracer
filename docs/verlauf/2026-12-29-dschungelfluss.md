@@ -15,10 +15,10 @@ Zwei dichte grüne Hecken, dazwischen eine breite braune Piste. Vom Fluss, nach 
 | Bereich | Umsetzung | Wo |
 |---|---|---|
 | Fluss | 6,2 km Wasser in 27 Abschnitten, Ufer meist 2 bis 8 m neben der Piste. Er folgt dem Gefälle: ruhig und grün, weiß an den Stufen | `river.ts` |
-| Landschaft | Karstschlucht mit eigenem Schnittplan, dahinter steile Kalkkegel | `canyon.ts` (`PLANS.jungle`, Art `R`), `terrain.ts` |
+| Landschaft | Karstschlucht mit eigenem Schnittplan, dahinter steile Kalkkegel. Felswände laufen an ihren Enden aus, statt senkrecht abzubrechen | `canyon.ts` (`PLANS.jungle`, Art `R`), `terrain.ts` |
 | Wald | Bäume in Gruppen statt als Hecke. Ufer, Engstellen und der Blick auf Bauten bleiben frei. 76 % der geprüften Stellen neben der Piste sind offen | `openGround` in `courses/baroonda.ts` |
 | Tunnel und Höhle | Kalkwände mit Taschen und Rillen, Bögen aus Wurzeln, Tropfsteine, Säulen, Wurzelvorhänge, Leuchtpilze, zwei Wächter | `iceVaults.ts` (Stil `karst`), `courses/baroonda.ts` |
-| Brücken und Ränder | Steinbögen auf überwachsenen Pfeilern, Trockenmauern mit Laternen statt Leitplanken aus Stahl | `riverBridges.ts` |
+| Brücken und Ränder | Steinbögen auf überwachsenen Pfeilern, Trockenmauern mit Laternen statt Leitplanken aus Stahl. Der Bogen, der im Rennen einstürzt, ist aus Keilsteinen gemauert | `riverBridges.ts`, `setPieces.ts` |
 
 ## 17 eigene Bauteile aus Blender
 
@@ -42,13 +42,11 @@ Alle Nebenwege sind 17 m zu jeder Seite breit, vorher 13 m. Gesucht und geflogen
 
 ## Geprüft und nicht geprüft
 
-- **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Fünf neue Modultests (`Dschungelfluss:`), zwei angepasst: Ausgucke gibt es auf dieser Strecke nicht mehr, dort stehen Türme und Wächter. Die Flusspunkte der Erosionskarte zählen nur Land außerhalb der Schlucht.
+- **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Sechs neue Modultests (`Dschungelfluss:`), zwei angepasst: Ausgucke gibt es auf dieser Strecke nicht mehr, dort stehen Türme und Wächter. Die Flusspunkte der Erosionskarte zählen nur Land außerhalb der Schlucht.
 - **Gesehen, GPU-Sandbox, Ultra:** 16 Blicke vorher und nachher, rund 60 weitere. Tag, Nacht, Regen am Morgen, WebGL2.
 - **Nicht gesehen:** Gewitter, Nebelwetter und Abend, Splitscreen, eine ganze Runde in Bewegung.
 - **Nicht gemessen:** Bild- und Ladezeit, gehört in 4B und 4C.
 
 ## Offen
 
-- **Der Steinbogen bei 41 %** (stürzt im Rennen ein) hat noch die alte, runde Form.
 - **Die Piste ist weiter sehr breit** und nimmt aus Fahrersicht viel Bild ein. Schmaler ginge, dann müssen die Gabelungen neu gesucht werden.
-- **Wandenden:** An einzelnen Stellen hört eine Felswand senkrecht auf, etwa links bei Sample 2760.

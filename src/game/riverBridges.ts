@@ -3,6 +3,7 @@
 // a gutter of stone along either edge, bands of darker blocks around every arch. Roots have climbed the piers and hold them together, lanterns stand on the walls.
 // Look only: where the road runs, how wide it is and where one falls off is the business of the track builder.
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Body, bridgeRuns, LAMP, m, type BridgeInput, type BridgeParts } from './desertBridges';
 import { railed } from './desertDeck';
 import { valueNoise } from './landRim';
@@ -11,6 +12,21 @@ import type { Sample } from './trackBuilder';
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), h1 = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 type V = THREE.Vector3;
 const BLOCK = m(0xa39a83, 0.92, 2), BLOCK2 = m(0x7d7562, 0.93, 2), ROOT = m(0x5f4b38, 0.88, 0), ROOT2 = m(0x7c6850, 0.9, 0), BRONZE = m(0x7d6238, 0.45, 1), MOSS = m(0x55622d, 0.97, 6);
+
+/** One ninth of the arch that comes down in the race (setPieces.ts): two wedge stones with an open joint between them, their edges worn round, no two alike.
+ *  Inside of the round the physics knows: it never reaches further in than the arch of the other worlds. */
+export function wedgeStones(k: number, segs: number, R: number, tube: number, seed: number, fine: boolean): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [], step = Math.PI / segs, Q = fine ? 7 : 4;
+  for (let j = 0; j < 2; j++) {
+    const id = k * 2 + j, a0 = (k + j / 2) * step + 0.0018, a1 = (k + (j + 1) / 2) * step - 0.0018, inner = R - tube * (0.93 + 0.05 * h1(id, seed)), outer = R + tube * (0.74 + 0.34 * h1(id, seed + 1)), deep = tube * (1.16 + 0.2 * h1(id, seed + 2)), off = 0.34 * (h1(id, seed + 3) - 0.5), g = new THREE.BoxGeometry(2, 2, 2, Q, Q, Q), p = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), worn = (a: number, b: number) => 1 - 0.035 * Math.max(0, (Math.abs(a) + Math.abs(b) - 1.45) / 0.55) ** 2, u = x * worn(y, z), v = y * worn(x, z), w = z * worn(x, y), n = 0.3 * (valueNoise(x * 1.7 + id * 3.1, y * 1.9 + z * 2.3 + seed) - 0.5) * (y > -0.95 ? 1 : 0.4), a = (a0 + a1) / 2 + u * (a1 - a0) / 2, r = (inner + outer) / 2 + v * (outer - inner) / 2 + (y > 0 ? n : 0);
+      p.setXYZ(i, Math.cos(a) * r, Math.sin(a) * r * 1.18, w * deep + off + (Math.abs(z) > 0.95 ? n : 0)); uv.setXY(i, uv.getX(i) * 1.7 + id * 0.37, uv.getY(i) * 1.7 + id * 0.61);
+    }
+    parts.push(g);
+  }
+  const g = mergeGeometries(parts)!; parts.forEach(q => q.dispose()); g.computeVertexNormals(); return g;
+}
 
 export function riverBridges({ td, heightAt, clearLower, geometry }: BridgeInput): BridgeParts {
   const out: BridgeParts = { solid: [], stone: [] }, fine = geometry >= 2;

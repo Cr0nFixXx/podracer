@@ -40,7 +40,7 @@ type Stretch = readonly [at: number, left: Kind, right: Kind];
 
 /** How the rock of a course breaks. `bed`: thickness of a bed, m · `bench`: width of the steps · `talus`: height of the rubble (share) ·
  *  `flute`: depth of the upright grooves, m · `relief`: how far soft beds stand back · `notch`: share of side valleys */
-export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; seed: number; /** height of the plateau against that of the desert */ tall?: number }
+export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; seed: number; /** height of the plateau against that of the desert */ tall?: number; /** samples over which a wall comes down to the ground where it ends (2OA) */ taper?: number }
 
 const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   // a river has cut this one: broad steps, long fans of rubble, two basins of salt and sand between the gorges
@@ -66,7 +66,7 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
     [0.622, 'H', 'H'], [0.674, 'W', 'H'], [0.702, 'H', 'W'], [0.735, 'K', 'K'], [0.845, 'D', 'H'], [0.885, 'H', 'H'], [0.898, 'E', 'E'], [0.971, 'W', 'W'], [0.985, 'A', 'A']] },
   // (step 2OA, 2026-12-29: a brown road between two green hedges. Now a river has cut its way down through limestone: fluted walls, side valleys, cones of karst behind
   //  them, forest on every slope that holds soil, and the water beside the road from the highland to the delta)
-  jungle: { style: { bed: 2.7, bench: 0.8, talus: 0.2, flute: 2.1, relief: 1.1, notch: 0.72, seed: 37, tall: 0.8 }, stretches: [
+  jungle: { style: { bed: 2.7, bench: 0.8, talus: 0.2, flute: 2.1, relief: 1.1, notch: 0.72, seed: 37, tall: 0.8, taper: 22 }, stretches: [
     [0, 'A', 'A'], [0.02, 'R', 'H'], [0.046, 'S', 'S'], [0.072, 'R', 'G'], [0.09, 'V', 'V'], [0.109, 'R', 'V'], [0.127, 'B', 'B'], [0.187, 'R', 'V'], [0.205, 'R', 'G'], [0.222, 'R', 'V'], [0.262, 'S', 'S'], [0.296, 'V', 'V'], [0.316, 'S', 'S'], [0.342, 'H', 'R'], [0.36, 'G', 'R'], [0.4, 'V', 'R'], [0.413, 'R', 'G'], [0.428, 'R', 'V'],
     [0.442, 'S', 'S'], [0.482, 'V', 'R'], [0.503, 'V', 'V'], [0.522, 'R', 'G'], [0.556, 'R', 'V'], [0.576, 'V', 'R'], [0.612, 'R', 'V'], [0.64, 'G', 'G'], [0.654, 'R', 'G'], [0.67, 'G', 'G'], [0.68, 'R', 'G'], [0.703, 'B', 'R'], [0.745, 'S', 'S'], [0.768, 'R', 'V'], [0.825, 'S', 'S'], [0.857, 'V', 'R'], [0.9, 'R', 'V'], [0.953, 'B', 'R'], [0.98, 'A', 'A']] },
 };
@@ -207,6 +207,9 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
     // (2KZD: a dip of a few metres in the land behind used to cut the wall in two, with a ramp on either side of the gap)
     for (let r = 1; r < R; r++) if (low1[r] && ok[r - 1]) { let e = r; while (e < R && low1[e]) e++; if (e < R && ok[e] && (e - r) * step <= 8) for (let k = r; k < e; k++) { const t = (k - r + 1) / (e - r + 1); Y1[k] = Math.max(Y1[k], Y0[k] + mix(Y1[r - 1] - Y0[r - 1], Y1[e] - Y0[e], t) * 0.8); ok[k] = 1; } r = e; }
     for (let r = 0; r < R; r++) if (ok[r]) { const q = S[r * step], ox = q.rx * side, oz = q.rz * side, x = q.x + ox * B[r], z = q.z + oz * B[r]; if (twin(x, z, Y0[r], ox, oz, path.id)) { ok[r] = 0; skipped?.(path.id, r * step, side, 'twin'); continue; } const k = slot(x, z), l = feet.get(k), f = { x, z, y: Y0[r], ox, oz, p: path.id }; if (l) l.push(f); else feet.set(k, [f]); }
+    // (2OA: a wall broke off upright, like a slab of concrete. It comes down over some forty metres now, unless it ends at the mouth of a tunnel.)
+    if (st.taper) { const T = st.taper / step, far = new Float32Array(R).fill(1e9), hole = (r: number) => { const q = S[Math.max(0, Math.min(n - 1, r * step))]; return r < 0 || r >= R || q.roof > 0; }; let d = 1e9; for (let r = 0; r < R; r++) { d = ok[r] ? d + 1 : hole(r) ? 1e9 : 0; far[r] = Math.min(far[r], d); } d = 1e9; for (let r = R - 1; r >= 0; r--) { d = ok[r] ? d + 1 : hole(r) ? 1e9 : 0; far[r] = Math.min(far[r], d); }
+      for (let r = 0; r < R; r++) if (ok[r] && far[r] < T) { const H = Y1[r] - Y0[r]; Y1[r] = Y0[r] + Math.max(Math.min(H, 1.8), H * ss(0, 1, far[r] / T) * (0.86 + 0.28 * h1(Math.floor(r * step / 5) + st.seed))); } }
     jobs.push({ path, side, ok, hard, B, Y0, Y1, behind: built ? okB : undefined }); if (built) jobs.push({ path, side, ok: okB, hard: okB, B: BB, Y0: YB0, Y1: YB1, terrace: deepB });
   }
   // (2KZD: the tip of a ridge between two roads faces neither of them. It had no wall: at a fork one looked straight at sixty metres of bare coarse land, a

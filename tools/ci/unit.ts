@@ -23,7 +23,7 @@ import { standsOf } from '../../src/game/courses/ando';
 import { refineVault } from '../../src/game/iceVaults';
 import { baroondaPlaces, Flusstal, onBaroonda, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
 import { River, riverRows } from '../../src/game/river';
-import { riverBridges, riverEdges } from '../../src/game/riverBridges';
+import { riverBridges, riverEdges, wedgeStones } from '../../src/game/riverBridges';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
@@ -7870,6 +7870,10 @@ test('Dschungelfluss: its bridges are arches of stone, nothing of them stands ov
   const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 2 === 0)), cell = new Map<string, typeof roads>(); for (const q of roads) { const k = `${Math.floor(q.x / 40)},${Math.floor(q.z / 40)}`, l = cell.get(k); if (l) l.push(q); else cell.set(k, [q]); }
   const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes) /* (as the world does it at every mouth) */; tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
   console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);
+});
+test('Dschungelfluss: the arch that comes down is built of wedge stones, none of them reaches further in than the round the physics knows (2OA)', () => {
+  const R = 38, tube = 5.2; let least = 1e9, wide = 0; for (let k = 0; k < 9; k++) { const g = wedgeStones(k, 9, R, tube, 412, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) / 1.18, z = p.getZ(i); least = Math.min(least, Math.hypot(x, y)); wide = Math.max(wide, Math.abs(z)); ok(Number.isFinite(x + y + z), 'no number'); } g.dispose(); }
+  ok(least > R - tube * 1.02, `a stone reaches ${(R - least).toFixed(2)} m in, the round ends at ${tube}`); ok(wide < tube * 1.55, `${wide.toFixed(1)} m deep`);
 });
 test('Dschungelfluss: the kit holds every part the course asks for (2OA)', () => {
   const kit = JSON.parse(readFileSync('src/assets/kits/baroonda.json', 'utf8')) as { parts: Record<string, string> }; for (const n of ['quellturm', 'wurzeltor', 'quellwaechter', 'pfahlhaus', 'schoepfwerk', 'schoepfrad', 'stufenruine', 'treibholz', 'uferwrack', 'wurzelbogen', 'kalksaeule', 'tropffeld', 'wurzelvorhang', 'leuchtpilze', 'seilmast', 'flusslaterne', 'weiser_jungle']) ok(!!kit.parts[n], `${n} is missing in the kit`); ok(typeof Flusstal === 'function');
