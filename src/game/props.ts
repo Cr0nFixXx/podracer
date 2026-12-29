@@ -11,7 +11,7 @@ import type { Sample, TrackData } from './trackBuilder';
 import { forkPart } from './forkMarks';
 import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 import { onAndo } from './courses/ando';
-import { onBaroonda } from './courses/baroonda';
+import { onForest } from './courses/baroonda';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -92,7 +92,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     const amber = panelMaterial(false);
     const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
     const guides = dry ? [] : turnGuides(td, clear);
-    for (const { path, idx, x, y, z, yaw, turn, side } of (onAndo(td) || onBaroonda(td)) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
+    for (const { path, idx, x, y, z, yaw, turn, side } of (onAndo(td) || onForest(td)) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
       const s = td.paths[path].samples[idx];
       const sn = Math.sin(yaw), cs = Math.cos(yaw);
       boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
@@ -317,7 +317,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 4. checkpoint energy gates over the track ----------
-  if (!dry && !onAndo(td) && !onBaroonda(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
+  if (!dry && !onAndo(td) && !onForest(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
     const count = Math.round(N * 2 / 650);
     for (let g = 0; g < count; g++) {
       const i = Math.floor((g + 0.5) / count * N); const s = S[i];

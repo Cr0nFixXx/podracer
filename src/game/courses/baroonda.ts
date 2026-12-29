@@ -20,6 +20,10 @@ const { attribute, float, sin, time, vec3, vec4, vertexColor } = TSLmod as any;
 
 /** the courses of the jungle world that have been made anew */
 export const onBaroonda = (td: TrackData) => td.def.id === 'jungle';
+/** the ring under the roof of the forest (step 2OB): a kit and a land of its own, courses/canopy.ts */
+export const onRing = (td: TrackData) => td.def.id === 'canopy';
+/** either of the two: gates, edges and marks of their own, nothing of steel, no advertising */
+export const onForest = (td: TrackData) => onBaroonda(td) || onRing(td);
 
 /** a thing of the kit at a place of the world */
 export interface Home { part: string; x: number; y: number; z: number; yaw: number; k: number }
@@ -73,19 +77,23 @@ export const baroondaPlaces = (td: TrackData): Place[] => standsOf(td).filter(s 
 
 /** Where no tree stands: on the banks of the river, in the narrows, and on every stretch where one looks at rock or water. Between them the forest comes down to
  *  the road in groups. `edge`: metres to the nearest road edge. */
-export function openGround(td: TrackData, plan: CanyonPlan, river: River | null) {
+const riverView = (part: string) => part === 'quellturm' ? 36 : part === 'stufenruine' ? 24 : part === 'pfahlhaus' ? 15 : part === 'quellwaechter' ? 11 : 0;
+/** what is built is to be seen from the road: nothing grows between the two */
+export function sightLines(td: TrackData, stands: Stand[], view: (part: string) => number): (x: number, z: number) => boolean {
+  const looks = stands.flatMap(s => { const wide = view(s.part); if (!wide) return []; const q = td.main.samples[s.i], back = td.main.samples[Math.max(0, s.i - 34)], e = beside(q, s.side * q.hw * 0.6), f = beside(back, s.side * back.hw * 0.3); return [{ ax: e.x, az: e.z, x: s.x, z: s.z, w: wide * s.k }, ...(wide > 20 ? [{ ax: f.x, az: f.z, x: s.x, z: s.z, w: wide * 0.62 }] : [])]; });
+  return (x, z) => looks.some(l => { const dx = l.x - l.ax, dz = l.z - l.az, t = Math.max(0, Math.min(1, ((x - l.ax) * dx + (z - l.az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - l.ax - dx * t, z - l.az - dz * t) < l.w * (0.35 + 0.65 * t); });
+}
+export function openGround(td: TrackData, plan: CanyonPlan, river: River | null, o: { /** what stands here, and how wide the view of each part stays */ stands: Stand[]; view: (part: string) => number; /** share of the ground left open: near the road, behind */ open: readonly [number, number] } = { stands: standsOf(td), view: riverView, open: [0.63, 0.5] }) {
   const S = td.paths.flatMap(p => p.samples.map(s => ({ s, path: p.id }))), CELL = 60, grid = new Map<number, { s: Sample; path: number }[]>(), key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
   S.forEach((q, i) => { if (i % 3) return; const k = key(q.s.x, q.s.z), l = grid.get(k); if (l) l.push(q); else grid.set(k, [q]); });
-  /** what is built is to be seen from the road: nothing grows between the two */
-  const looks = standsOf(td).flatMap(s => { const wide = s.part === 'quellturm' ? 36 : s.part === 'stufenruine' ? 24 : s.part === 'pfahlhaus' ? 15 : s.part === 'quellwaechter' ? 11 : 0; if (!wide) return []; const q = td.main.samples[s.i], back = td.main.samples[Math.max(0, s.i - 34)], e = beside(q, s.side * q.hw * 0.6), f = beside(back, s.side * back.hw * 0.3); return [{ ax: e.x, az: e.z, x: s.x, z: s.z, w: wide * s.k }, ...(wide > 20 ? [{ ax: f.x, az: f.z, x: s.x, z: s.z, w: wide * 0.62 }] : [])]; });
-  const seen2 = (x: number, z: number) => looks.some(l => { const dx = l.x - l.ax, dz = l.z - l.az, t = Math.max(0, Math.min(1, ((x - l.ax) * dx + (z - l.az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - l.ax - dx * t, z - l.az - dz * t) < l.w * (0.35 + 0.65 * t); });
+  const seen2 = sightLines(td, o.stands, o.view);
   return (x: number, z: number): boolean => {
     if (river?.wet(x, z, 5) || seen2(x, z)) return true; let best: { s: Sample; path: number } | null = null, d = 1e9; const a = Math.floor(x / CELL), b = Math.floor(z / CELL);
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of grid.get((a + i) * 65536 + b + j) ?? []) { const e = Math.hypot(q.s.x - x, q.s.z - z) - q.s.hw; if (e < d) { d = e; best = q; } }
     if (!best || d > 74) return false; const lat = (x - best.s.x) * best.s.rx + (z - best.s.z) * best.s.rz, side = lat >= 0 ? 1 : -1, w = plan.place(best.s), fall = w ? plan.fall[w[0]][side > 0 ? 1 : 0][w[1]] : 0, foot = plan.footAt(best.s, side);
     if (fall > 1.5) return d < foot + 3; if (foot < 7) return d < 9; if (d < 5) return true;
     // groups of trees, some sixty metres long, on a third of the way; behind them, before the wall, single ones
-    return valueNoise((x * 0.8 + z * 0.6) / 46 + 7.3, (z * 0.8 - x * 0.6) / 46 - 3.1) < (d < 30 ? 0.63 : 0.5);
+    return valueNoise((x * 0.8 + z * 0.6) / 46 + 7.3, (z * 0.8 - x * 0.6) / 46 - 3.1) < (d < 30 ? o.open[0] : o.open[1]);
   };
 }
 

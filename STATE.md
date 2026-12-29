@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`
+**Last Successful Commit:** `69cd09564034ab67cbaf94c381bd28136dc3d421`
 
 **Remote:** `origin`
 
@@ -99,7 +99,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
    - [x] *2LZA: Ando Prime, Issue #37, Nachtrag: Pulverschnee feiner und realistischer*
    - [x] *2LZB: Ando Prime: Gletscherwände als gebrochenes Eis, keine Kabine am Seil*
-   - [ ] *2LZC: Ando Prime, Issue #37: Fels- und Bergtexturen scharf bis zum Gipfel*
+   - [x] *2LZC: Ando Prime, Issue #37: Fels- und Bergtexturen scharf bis zum Gipfel*
    - [x] *2O: Baroonda: Weltsatz*
    - [x] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -153,17 +153,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LZC
+**Step:** 2OB
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 47 (Agent 9D). **2OA ist abgenommen**, Pflichtlauf auf `ec332b1` grün, das Urteil des Auftraggebers holt ein eigenes Issue ein.
+Sitzung 47 (Agent 9D). **2OA und 2LZC sind abgenommen**, die Urteile des Auftraggebers stehen in Issue #39 und #37 aus.
 
-**2LZC, Rückmeldung vom 29.12., 17:24 Uhr in Issue #37** (Fels- und Bergtexturen unscharf): Das Felsfoto wächst jetzt mit der Entfernung (`render/crag.ts`), Schnee liegt auf den Simsen des Reliefs, [Bericht](docs/verlauf/2026-12-29-felsschaerfe.md). Gilt für Ando Prime und Baroonda.
+**2OB, Kronendach-Ring neu gebaut**: Wald aus gestürzten Riesen, eigener Bausatz mit 14 Teilen (`tools/blender/canopy.py`), eigener Schnittplan, Stollen aus Kernholz (`render/heartwood.ts`), Höhle mit Lichtsäulen und Regen (`courses/canopy.ts`), Brücken und Ränder aus Stämmen (`trunkBridges.ts`), Gabelung mit drei Wegen, Bahn 54 statt 62 m breit, Nebenwege 34 statt 26 m.
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2LZC abhaken und in Issue #37 melden. Danach **2OB, Kronendach-Ring**, mit eigenem Bausatz und eigener Landschaft, nicht mit den Teilen vom Fluss. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2OB abhaken und das Issue an den Auftraggeber stellen. Danach **2P, Aquilaris: Weltsatz**, in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**: #37 (Ando Prime), #39 (Dschungelfluss, dort auch die Frage nach einer schmaleren Piste).
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -219,6 +219,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/courses/canopy.ts`, `trunkBridges.ts`, `render/heartwood.ts`, `tools/blender/canopy.py`, `src/assets/kits/canopy.json` (alle neu), `data.ts`, `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `kits.ts`, `world.ts`, `courses/baroonda.ts` (`onRing`, `onForest`, `sightLines`), `courses/index.ts`, `ambience.ts`, `forkMarks.ts`, `setPieces.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `waterfalls.ts`, `flora/index.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Kronendach-Ring neu (2OB).
 - `src/game/render/crag.ts` (neu), `render/glacier.ts`, `terrainMaterial.ts`, `world.ts` (`CRAGGY`), `tools/ci/shaderlimits.ts`: Fels bleibt in jeder Entfernung scharf (2LZC).
 - `src/game/river.ts`, `riverBridges.ts`, `courses/baroonda.ts`, `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json` (alle neu), `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `flora/index.ts`, `kits.ts`, `world.ts`, `data.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `courses/index.ts`, `courses/shared.ts`, `breakage/shapes.ts`, `render/localFog.ts`: `ambience.ts`, `breakage/index.ts`, `waterfalls.ts`, `tools/ci/unit.ts`: Dschungelfluss-Sprint neu (2OA).
 - `src/game/duneSand.ts`, `materials.ts`, `groundOptions.ts`: Rippelsand auf der Fahrbahn der Dünen (2KZE).
@@ -253,6 +254,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2LZC:** Fels und Berge scharf in jeder Entfernung (Issue #37). Beleg: Pflichtprüfungen auf `69cd09564034ab67cbaf94c381bd28136dc3d421`, [Bericht](docs/verlauf/2026-12-29-felsschaerfe.md).
 - **2OA:** Dschungelfluss-Sprint. Beleg: Pflichtprüfungen auf `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`, [Bericht](docs/verlauf/2026-12-29-dschungelfluss.md).
 - **2KS bis 2KY:** Nachtrag zur Wüste mit Nachbesserung nach Bildern, Frachterwrack, Wahrzeichen der Seitenschluchten. Beleg: Pflichtprüfungen auf `dc7e23f8574e507cf834d0699fb0184f532b9022`, [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md).
 - **2O:** Weltsatz Baroonda. Beleg: Prüfläufe auf `0c55ae7264c2cc4878672249d8cd10fa744f0830`, [Bericht](docs/verlauf/2026-12-28-baroonda.md).
@@ -290,7 +292,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T19:22Z | 2LZC | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T20:06Z | 2OB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T20:02Z | 2OB | Arbeitsbaum | betroffene Modultests einzeln (`Kronendach-Ring:`, `ambience`, `alts:`, `forks:`, `gorge`, `overhead`, `materials: no material`) | PASS | Eine Regel angepasst: Der Ring darf wie die Heulerschlucht mehr als drei Nebenstrecken haben. |
+| 2026-12-29T19:52Z | 2OB | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Zwei Modultests: Ausgucke und Einbaumplätze galten für das alte Land. Ausgucke im Test begründet ausgenommen, den Dörfern Platz gelassen. |
+| 2026-12-29T19:36Z | 2LZC | `69cd09564034ab67cbaf94c381bd28136dc3d421` | gates9d.sh auf der CPU-Sandbox | PASS | 531 von 531 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T19:17Z | 2LZC | Arbeitsbaum | Typprüfung, Bildprobe Ultra auf der GPU-Sandbox | PASS | Sechs Blicke je Eisstrecke, vorher und nachher. |
 | 2026-12-29T18:42Z | 2OA | `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e` | gates9d.sh auf der CPU-Sandbox | PASS | 531 von 531 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T18:33Z | 2OA | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss`, `canyons`, `arch`, `overhead`, `strata`, `materials: no material`), Bildprobe Bogen und Wandende | PASS | 20 Prüfungen, dazu Typprüfung. |
@@ -437,7 +442,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2LZC: Fels und Berge scharf in jeder Entfernung (Issue #37), 2OA: Quittung.
+- `THIS`: 2OB: Kronendach-Ring neu, Zwischenstand; 2LZC: Quittung.
+- **`69cd09564034ab67cbaf94c381bd28136dc3d421`:** 2LZC: Fels und Berge scharf in jeder Entfernung (Issue #37), 2OA: Quittung.
 - **`ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`:** 2OA: Feinschliff, Bogen aus Keilsteinen, Felswände laufen aus.
 - **`2df2251ba7dfacb337e8ce16e93ad4baa624a962`:** 2OA: Dschungelfluss-Sprint fertig gebaut, Tests, Bericht und Regeln.
 - **`7a84fab117d6bfaebe7960b778ad9c20a7ead6b2`:** 2KZE: Quittung, 2OA: Zwischenstand Dschungelfluss-Sprint.

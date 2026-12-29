@@ -5,7 +5,7 @@
 // Looks only: a wall moves back, or forward less than the shoulder of the road is wide, the vault the physics knows stays as it is.
 import * as THREE from 'three/webgpu';
 
-export type VaultStyle = 'glacier' | 'slate' | 'hewn' | 'split' | 'karst';
+export type VaultStyle = 'glacier' | 'slate' | 'hewn' | 'split' | 'karst' | 'holz';
 
 const H = (i: number, j: number, k: number) => { let n = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const S = (t: number) => t * t * (3 - 2 * t);
@@ -28,6 +28,8 @@ export function vaultRelief(style: VaultStyle, x: number, y: number, z: number):
   if (style === 'hewn') return -0.3 + 0.7 * (noise3(x / 11, y / 9, z / 11) - 0.5) + 0.5 * cup(x / 2.7, y / 2.1, z / 2.7, 7) + 0.17 * cup(x / 1.1, y / 0.8, z / 1.1, 19);
   // (2OA) limestone that water has worked on: tall pockets, upright flutes, soft swellings between them
   if (style === 'karst') return Math.max(-0.9, Math.min(2.3, -0.62 + 2.3 * (noise3(x / 17, y / 23, z / 17) - 0.43) + 1.25 * cup(x / 4.7, y / 7.6, z / 4.7, 23) + 0.62 * Math.abs(noise3(x / 1.9, y / 11, z / 1.9) * 2 - 1) - 0.2 + 0.2 * cup(x / 1.5, y / 2.1, z / 1.5, 41)));
+  // (2OB) the inside of a giant that lies under the hill: grooves of the grain along the tunnel, knots, here and there a hollow that has rotted out
+  if (style === 'holz') return Math.max(-0.85, Math.min(1.7, -0.5 + 1.0 * (noise3(x / 23, y / 8, z / 23) - 0.45) + 0.6 * Math.abs(Math.sin(y * 1.25 + 5 * noise3(x / 31, y / 14, z / 31))) + 0.34 * Math.abs(noise3(x / 11, y / 0.85, z / 11) * 2 - 1) + 0.8 * Math.max(0, cup(x / 6.8, y / 5.1, z / 6.8, 53) - 0.45)));
   // beds of slate, tilted, each broken into blocks of its own length
   const big = style === 'slate' ? 1 : 0.55, t = (y + 0.21 * x - 0.13 * z + 3.4 * noise3(x / 29, y / 29, z / 29)) / 1.35, b = Math.floor(t), f = t - b, wide = 2.6 + 2.8 * H(b, 5, 1);
   const p = (x * 0.83 + z * 0.55) / wide + 9 * H(b, 1, 2), q = (z * 0.83 - x * 0.55) / wide + 9 * H(b, 3, 4), block = H(b, Math.floor(p), Math.floor(q)), lip = Math.min(1, Math.min(f, 1 - f) * 7);
@@ -36,7 +38,7 @@ export function vaultRelief(style: VaultStyle, x: number, y: number, z: number):
 
 /** Bays of a cave: here and there its wall draws back several metres, so that it is a row of halls and not a pipe. `high` 0 wall … 1 crown: over the road the
  *  hill that covers the cave is thin, there it stays as it is. Only the two natural caves have them. */
-export const vaultBay = (style: VaultStyle, x: number, y: number, z: number, high: number) => style === 'hewn' || style === 'split' ? 0 : Math.min(5, 15 * Math.max(0, noise3(x / 23, y / 70, z / 23) - 0.46)) * Math.max(0, 1 - 1.5 * high);
+export const vaultBay = (style: VaultStyle, x: number, y: number, z: number, high: number) => style === 'hewn' || style === 'split' || style === 'holz' ? 0 : Math.min(5, 15 * Math.max(0, noise3(x / 23, y / 70, z / 23) - 0.46)) * Math.max(0, 1 - 1.5 * high);
 /** how far the finished wall stands behind the profile the physics knows */
 export const vaultDepth = (style: VaultStyle, x: number, y: number, z: number, high: number) => Math.max(-0.95 + 0.35 * high, vaultRelief(style, x, y, z)) + vaultBay(style, x, y, z, high);
 

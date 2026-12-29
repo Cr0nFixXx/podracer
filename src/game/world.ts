@@ -13,7 +13,10 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
 import { River } from './river';
-import { Flusstal, onBaroonda, openGround } from './courses/baroonda';
+import { Flusstal, onBaroonda, onForest, onRing, openGround, sightLines } from './courses/baroonda';
+import { giants, Kronenring, ringStands, ringView } from './courses/canopy';
+import { logVault } from './render/heartwood';
+import { barkSkin, trunkBridges, trunkEdges } from './trunkBridges';
 import { riverBridges, riverEdges } from './riverBridges';
 import { refineVault, type VaultStyle } from './iceVaults';
 import { desertBridges, hasDesertBridges } from './desertBridges';
@@ -336,6 +339,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#c9d6e6').multiplyScalar(caveGain * k), level } }), 0.32); // (a cool light on purpose: the picture of the stone is brown, and at night warm lamps made timber of it)
     caveRock.lit.dispose(); caveRock.lit = slate(0.86); caveRock.built = slate(0.76); caveRock.built.name = 'Schieferstollen'; disposables.push(caveRock.built);  }
   if (onBaroonda(td) && core) caveRock.vault = ['karst', 'hewn']; // (2OA)
+  if (onRing(td) && core) { caveRock.vault = ['karst', 'holz']; caveRock.built = logVault({ lamp: new THREE.Color('#ffe2bf').multiplyScalar(caveGain * 0.8) }); disposables.push(caveRock.built); } // (2OB: the tunnels lead through buried trunks)
   if (theme.id === 'ice' && core) { caveRock.vault = td.def.id === 'howler' ? ['slate', 'split'] : ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#ffe6c8').multiplyScalar(caveGain * 0.95)); disposables.push(caveRock.ice); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
@@ -385,7 +389,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -841,7 +845,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
   const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: baseY /* (a rock stands on the lie of the land, its foot is deeper in it than the relief is high) */, spots: { stone: [], tower: [], table: [], shelf: [] } };
   // (what grows: flora/. The trees keep the places the old ones had, everything else is scattered there)
-  const bare = onBaroonda(td) && field.canyon ? openGround(td, field.canyon, river) : undefined, treeClear: typeof growClear = bare ? (x, z, r, margin) => !bare(x, z) && growClear(x, z, r, margin) : growClear;
+  const bare = onBaroonda(td) && field.canyon ? openGround(td, field.canyon, river) : onRing(td) && field.canyon ? openGround(td, field.canyon, null, { stands: ringStands(td), view: ringView, open: [0.7, 0.5] }) : undefined, treeClear: typeof growClear = bare ? (x, z, r, margin) => !bare(x, z) && growClear(x, z, r, margin) : growClear;
   const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables, bare }) : null; if (plants) disposables.push(plants);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, treeClear, plants);
   decorCells.push(...piers);
@@ -897,7 +901,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (isPrison || td.paths.some(p => p.alt)) {
     prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td));
     { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) : undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
-    if (onAndo(td) || onBaroonda(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
+    if (onAndo(td) || onForest(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
       const guides = turnGuides(td, roadClear), tops = drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), guides, 14), marks = turnMarks(td, guides, (x, z) => Math.max(heightAt(x, z), tops(x, z)), builds.solid);
       if (marks) { group.add(marks.group); disposables.push(marks); for (const c of marks.group.children) taken.push({ x: c.position.x, z: c.position.z, r: 9 }); }
     }
@@ -908,7 +912,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // 2026-12-05 – what makes the land beside the road look lived in (ambience.ts; Tatooine: camps with tents, pennants, strings of lamps
   // and fires – on open ground and on the canyon rims). After the fork signage, before the flight decor: both keep clear of each other.
   const ambience = addAmbience(td, group, disposables, heightAt, gfx.detail, 5381 + td.N, taken);
-  if (ambience.homes && course instanceof Flusstal) course.village(ambience.homes); // (2OA)
+  if (ambience.homes && (course instanceof Flusstal || course instanceof Kronenring)) course.village(ambience.homes); // (2OA)
   for (const a of ambience.spots.sites) { taken.push({ x: a.x, z: a.z, r: a.r }); tall.push({ x: a.x, z: a.z, r: a.r, top: a.y + a.top }); }
   for (const c of ambience.spots.items) if (c.kind === 'cone' || c.kind === 'shroom') taken.push({ x: c.x, z: c.z, r: c.w }); // (a spatter cone and a glow mushroom have a footprint of their own)
   if (isPrison) {
@@ -1004,6 +1008,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2F: piers, abutments and what stands abandoned beside the road are taken back by climbers, roots and ferns
   if (plants) {
     const built = group.children.filter(o => (o as THREE.Mesh).material === abutmentMetal); climbOver(plants, theme.id, { meshes: built, land: groundY, detail: gfx.detail, seed: 40127 + td.N });
+  if (plants && onRing(td)) { // (2OB: living giants so near the road that their crowns meet over it; and nothing grows inside a tunnel or the cave)
+    const seen = sightLines(td, ringStands(td), ringView); for (const g of giants(td, (x, z, r) => roadClear(x, z, r) && field.edgeDist(x, z) > 6, seen, (x, z) => plantGround.heightAt(x, z))) plants.plant(g.id, g.x, plantGround.heightAt(g.x, g.z) - 0.5, g.z, g.yaw, g.k, g.tall);
+    const under = td.paths.flatMap(p => p.samples.filter((q, k) => k % 3 === 0 && q.roof > 0)); plants.clear((x, z, y) => under.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.hw + 13) ** 2 && y < q.y + q.roof + 1), []);
+  }
     if (ruins) climbOver(plants, theme.id, { meshes: ruins.meshes.map(m => m.mesh), land: groundY, detail: gfx.detail * 0.6, seed: 51907 + td.N, age: 0.7 }); if (forest) climbOver(plants, theme.id, { meshes: [forest.ruins.group], land: groundY, detail: gfx.detail * 0.8, seed: 52223 + td.N, age: 0.85 }); plants.finish();
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
@@ -1176,6 +1184,11 @@ function buildBridges(
   };
   if (onBaroonda(td)) { // (2OA: arches of cut stone, and walls of dry stone where other worlds have rails of steel)
     const parts = [...riverBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...riverEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Flussbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    return [];
+  }
+  if (onRing(td)) { // (2OB: whole trunks bound with copper, felled stems along the road)
+    const a = trunkBridges({ td, heightAt, clearLower, geometry: geoQ }), b = trunkEdges({ td, geometry: geoQ }), bark = barkSkin(true), lanes = lanesOf(td); disp.push(bark);
+    for (const [parts, mat] of [[[...a.solid, ...b.solid], builds.solid], [[...a.stone, ...b.stone], bark]] as const) for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, mat); me.name = 'Stammbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onAndo(td)) { // (2LU: the ice courses build with ice and copper, with slate and sails; the rails of the road stay)
@@ -2195,7 +2208,7 @@ function addArches(
 ) {
   const S = td.main.samples; const list: THREE.BufferGeometry[] = [];
   const upV = new THREE.Vector3(0, 1, 0);
-  for (const idx of onAndo(td) || onBaroonda(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
+  for (const idx of onAndo(td) || onForest(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
     const s = S[idx]; const span = s.hw + 12;
     if (s.roof > 0 || s.zeroG || s.bridge || s.underpass || s.openL || s.openR) continue;
     const feetOk = [-1, 1].every(sd => roadClear(s.x + s.rx * sd * span, s.z + s.rz * sd * span, 5.5, 0.5));

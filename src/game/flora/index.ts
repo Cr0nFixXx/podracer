@@ -68,7 +68,7 @@ export class Plants {
     }
   }
   /** a glade: nothing grows where something was built. Before `finish` */
-  clear(free: (x: number, z: number) => boolean, places: { x: number; z: number; r: number }[]) { for (const l of this.stands.values()) for (const s of l) for (const p of s.plants) if (free(p.x, p.z)) p.scale = 0; this.glades.push(...places); }
+  clear(free: (x: number, z: number, y: number) => boolean, places: { x: number; z: number; r: number }[]) { for (const l of this.stands.values()) for (const s of l) for (const p of s.plants) if (free(p.x, p.z, p.y)) p.scale = 0; this.glades.push(...places); }
   finish() { for (const l of this.stands.values()) for (const s of l) { s.finish(); this.group.add(s.group); } }
   /** the pictures for the distance, once, with the renderer of the game */
   bake(renderer: THREE.WebGPURenderer) { for (const l of this.stands.values()) for (const s of l) s.bake(renderer); }

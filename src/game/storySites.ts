@@ -3,7 +3,7 @@
 // no three.js, the node checks run it on every track. `storyPlaces.ts` builds the places. They are scenery: nothing here is solid, nothing
 // stands closer to a road than `CLEAR`, and no existing thing moves for it.
 import { onAndo, standsOf } from './courses/ando';
-import { onBaroonda } from './courses/baroonda';
+import { onForest } from './courses/baroonda';
 import { landMarks } from './courses/tatooine';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
@@ -51,7 +51,7 @@ export function eyeCatchers(td: TrackData, sites: { path: number; i: number }[] 
   const S = td.main.samples, N = td.N, closed = td.main.closed, out = new Set<number>([td.startIdx, td.finishIdx]);
   for (const p of td.setPieces) out.add(p.idx);
   for (let i = closed ? 0 : 1; i < N; i++) { const a = S[(i - 1 + N) % N], b = S[i]; if ((a.roof > 0) !== (b.roof > 0) || !!a.lake !== !!b.lake || !!a.bridge !== !!b.bridge || a.gap !== b.gap || a.zeroG !== b.zeroG) out.add(i); }
-  if (onAndo(td) || onBaroonda(td)) for (let i = closed ? 0 : 1; i < N; i++) if (!!S[(i - 1 + N) % N].underpass !== !!S[i].underpass) out.add(i); // (2LT: the bridges of the fork pass over the road there)
+  if (onAndo(td) || onForest(td)) for (let i = closed ? 0 : 1; i < N; i++) if (!!S[(i - 1 + N) % N].underpass !== !!S[i].underpass) out.add(i); // (2LT: the bridges of the fork pass over the road there)
   for (const r of td.zgRocks) out.add(r.idx); // (boulders of several metres drift through the tubes without gravity)
   for (const s of sites) if (s.path === 0) out.add(s.i); for (const t of towers) out.add(t.i); for (const i of landMarks(td)) out.add(i); for (const q of standsOf(td)) if (q.part !== 'winde') out.add(q.i);
   return [...out].map(i => ((i % N) + N) % N).sort((a, b) => a - b);

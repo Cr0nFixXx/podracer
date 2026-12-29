@@ -1,4 +1,4 @@
-import { onBaroonda } from './courses/baroonda';
+import { onForest } from './courses/baroonda';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -81,7 +81,7 @@ export function addWaterfalls(
     const reach = (f: Float32Array, y: number) => { let out = 1e9; for (let k = f.length / 2 - 1; k >= 0; k--) { const yk = f[k * 2 + 1]; if (yk >= y) out = Math.min(out, f[k * 2]); else { const up = Math.min(f.length / 2 - 1, k + 1), t = (y - yk) / Math.max(0.01, f[up * 2 + 1] - yk); out = Math.min(out, f[k * 2] + (f[up * 2] - f[k * 2]) * Math.min(1, t)); break; } } return Math.max(0.7, out - 0.42); };
     // (2OA: where the land is cut by a plan the wall may be lower than the border the track builder knows, or stand far back behind the river: water and its framing
     //  rocks hung in the air. A fall starts at the rim that is drawn, and where there is none there is no fall. The dice are thrown for what follows.)
-    if (onBaroonda(td)) { const drawn = faces.filter((f): f is Float32Array => !!f), rim = Math.min(...drawn.map(f => f[f.length - 1])) - baseY; if (drawn.length < cols || rim < 11 || Math.min(...drawn.map(f => reach(f, baseY + 1))) > 9) { for (let n = 0; n < 4; n++) rng(); continue; } fallH = Math.min(fallH, rim - 0.4); }
+    if (onForest(td)) { const drawn = faces.filter((f): f is Float32Array => !!f), rim = Math.min(...drawn.map(f => f[f.length - 1])) - baseY; if (drawn.length < cols || rim < 11 || Math.min(...drawn.map(f => reach(f, baseY + 1))) > 9) { for (let n = 0; n < 4; n++) rng(); continue; } fallH = Math.min(fallH, rim - 0.4); }
     const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
     for (let r = 0; r <= rows; r++) {
       const v = r / rows; // 0 = top crest, 1 = plunge pool

@@ -10,6 +10,8 @@
 //   npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
 //   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
+import { logVault } from '../../src/game/render/heartwood';
+import { barkSkin } from '../../src/game/trunkBridges';
 import { vec2 } from 'three/tsl';
 import { capGlow, capSkin, hoodSkin } from '../../src/game/glowCaps';
 import { duneMap } from '../../src/game/duneSand';
@@ -134,7 +136,7 @@ async function world(theme: string) {
     ...(theme === 'ice' && core ? [['Gletschereis', glacierSkin()] as [string, THREE.Material]] : []),
     ['stoneKit', surfaceMaterial(set('Stein'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, micro: 0, cloud: 0.3, vertexColors: true, seat: { color: '#aa9977' } })],
     ['cliff', surfaceMaterial(set('Fels'), { core, mossy: theme === 'jungle', icefall: theme === 'ice', formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['stone', surfaceMaterial(set('Findling'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, cloud: 0.2 })], ['caveRock', theme === 'ice' && core ? glacierVault({ lamp: new THREE.Color('#ffe9cc'), level: 0.6 }) : caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
-  if (theme === 'jungle' && core) { const kind = vec2(0.4, 0.3); mats.push(['Leuchtpilz', capSkin(kind)], ['Pilzschein', capGlow(kind)], ['Großpilz', hoodSkin()]); } // (plan step 2O)
+  if (theme === 'jungle' && core) { const kind = vec2(0.4, 0.3); mats.push(['Stammgang', logVault({ lamp: new THREE.Color('#ffd09a'), level: 0.6 })], ['Rinde', barkSkin()], ['Stammrinde', barkSkin(true)], ['Leuchtpilz', capSkin(kind)], ['Pilzschein', capGlow(kind)], ['Großpilz', hoodSkin()]); } // (plan step 2O)
   if (theme === 'desert') { const sand = new THREE.Color('#ccaa88'); mats.push(['Rieselsand', pourSkin(sand)], ['Aufschlagstaub', puffSkin(sand)], ['Turbinenstaub', swirlSkin(sand, 20)]); } // (plan step 2KA)
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
   if (GROUNDS_IN.includes(theme)) {

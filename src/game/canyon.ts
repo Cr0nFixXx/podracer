@@ -12,7 +12,7 @@ import { Strata, within } from './strata';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 8;
+export const CANYON_REV = 9;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) · 1: no wall at all, the land climbs from here as the flank of a mountain */
@@ -69,6 +69,11 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   jungle: { style: { bed: 2.7, bench: 0.8, talus: 0.2, flute: 2.1, relief: 1.1, notch: 0.72, seed: 37, tall: 0.8, taper: 22 }, stretches: [
     [0, 'A', 'A'], [0.02, 'R', 'H'], [0.046, 'S', 'S'], [0.072, 'R', 'G'], [0.09, 'V', 'V'], [0.109, 'R', 'V'], [0.127, 'B', 'B'], [0.187, 'R', 'V'], [0.205, 'R', 'G'], [0.222, 'R', 'V'], [0.262, 'S', 'S'], [0.296, 'V', 'V'], [0.316, 'S', 'S'], [0.342, 'H', 'R'], [0.36, 'G', 'R'], [0.4, 'V', 'R'], [0.413, 'R', 'G'], [0.428, 'R', 'V'],
     [0.442, 'S', 'S'], [0.482, 'V', 'R'], [0.503, 'V', 'V'], [0.522, 'R', 'G'], [0.556, 'R', 'V'], [0.576, 'V', 'R'], [0.612, 'R', 'V'], [0.64, 'G', 'G'], [0.654, 'R', 'G'], [0.67, 'G', 'G'], [0.68, 'R', 'G'], [0.703, 'B', 'R'], [0.745, 'S', 'S'], [0.768, 'R', 'V'], [0.825, 'S', 'S'], [0.857, 'V', 'R'], [0.9, 'R', 'V'], [0.953, 'B', 'R'], [0.98, 'A', 'A']] },
+  // (step 2OB, 2026-12-29: the floor of a forest of giants. Low steps of limestone under deep soil, wide hollows where a storm has made room, a gorge under each jump,
+  //  and only where the course has walls anyway does the rock come close)
+  canopy: { style: { bed: 3.6, bench: 1.25, talus: 0.34, flute: 1.3, relief: 0.85, notch: 0.66, seed: 83, tall: 0.6, taper: 24 }, stretches: [
+    [0, 'A', 'A'], [0.03, 'V', 'V'], [0.044, 'B', 'B'], [0.099, 'S', 'S'], [0.129, 'V', 'T'], [0.15, 'T', 'V'], [0.19, 'V', 'V'], [0.222, 'B', 'T'], [0.252, 'V', 'V'], [0.27, 'D', 'D'], [0.292, 'T', 'V'], [0.32, 'V', 'G'], [0.343, 'B', 'V'], [0.392, 'D', 'D'], [0.41, 'V', 'T'], [0.434, 'S', 'S'], [0.464, 'T', 'V'],
+    [0.495, 'V', 'T'], [0.522, 'T', 'V'], [0.536, 'S', 'S'], [0.6, 'V', 'T'], [0.608, 'G', 'G'], [0.626, 'D', 'V'], [0.65, 'B', 'T'], [0.69, 'V', 'V'], [0.704, 'T', 'T'], [0.722, 'S', 'S'], [0.808, 'V', 'T'], [0.835, 'B', 'B'], [0.87, 'V', 'V'], [0.889, 'T', 'T'], [0.907, 'V', 'D'], [0.924, 'V', 'B'], [0.939, 'S', 'S'], [0.969, 'T', 'T'], [0.985, 'A', 'A']] },
 };
 
 /** is the land of this course cut by a plan? Then the browser may keep it only together with `CANYON_REV`. */

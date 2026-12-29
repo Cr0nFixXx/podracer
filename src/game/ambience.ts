@@ -45,7 +45,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { onBaroonda, type Home } from './courses/baroonda';
+import { onForest, onRing, type Home } from './courses/baroonda';
 import { kitPart } from './kits';
 import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
@@ -698,7 +698,7 @@ export interface Ambience {
 
 export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): Ambience {
   /** (2OA) the course has better huts and mushrooms: `homes` says where they go, only their light is made here */
-  const swap = onBaroonda(td) && !!kitPart('pfahlhaus'), waste: THREE.BufferGeometry[] = [], homes: Home[] = [];
+  const ring = onRing(td), house = ring ? 'lampionhaus' : 'pfahlhaus', swap = onForest(td) && !!kitPart(house), caps = swap, waste: THREE.BufferGeometry[] = [], homes: Home[] = [];
   const spots = ambienceSpots(td, heightAt, detail, seed, taken), stats = { meshes: 0, tris: 0 };
   const kit = AMBIENCE[td.def.theme] ?? 'camp', look = LOOKS[kit], cloth = look.cloth;
   const night = uniform(0);
@@ -865,7 +865,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
         sparks.push({ x: it.x + Math.sin(az) * rl * 0.6, y: it.y + yl + 0.3, z: it.z + Math.cos(az) * rl * 0.6, size: 1.2 + 1.2 * u1, vx: Math.sin(az) * lat, vy: CONE_JET[0] + (CONE_JET[1] - CONE_JET[0]) * u1 + Math.sqrt(2 * 9.81 * (h - yl)) * 0.6, vz: Math.cos(az) * lat, ph: (k + u3) / ns, rate, cph });
       }
     } else if (it.kind === 'hut') {
-      const bodyOf = swap ? waste : solids, glowOf = swap ? waste : glows; if (swap) homes.push({ part: 'pfahlhaus', x: it.x, y: it.y + it.h - 5.6 * 0.62, z: it.z, yaw: it.yaw - Math.PI / 2, k: 0.62 }); // (2OA: the houses of the river people)
+      const bodyOf = swap ? waste : solids, glowOf = swap ? waste : glows; if (swap) homes.push({ part: house, x: it.x, y: it.y + it.h - (ring ? 6.2 * 0.56 : 5.6 * 0.62), z: it.z, yaw: it.yaw - Math.PI / 2, k: ring ? 0.56 : 0.62 }); // (2OA: the houses of the river people)
       // a hut on stilts: four stilts that reach into the ground, a brace across each side, a floor of planks that juts out towards
       // the road as a porch, a room of woven cane with a dark doorway – the warm light of the room in it –, a steep roof of palm
       // leaves in two tiers with a band of cloth in a colour of the kit between them, a ladder from the porch down to the ground,
@@ -898,7 +898,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       part(solids, new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.5, 1, L / 2 * 0.94), kit === 'sea' ? cloth[it.tint % 4] : dim(HULL, 0.55), at(B, 0, 0.74, 0));
       for (const z of [-L * 0.27, L * 0.27]) part(solids, new THREE.CylinderGeometry(0.16, 0.16, 1.7, 5, 1, true).rotateZ(Math.PI / 2), STILT, at(B, 0, 0.2, z));
     } else if (it.kind === 'shroom') {
-      const bodyOf = swap ? waste : solids, glowOf = swap ? waste : glows; if (swap && it.tint >= 2) homes.push({ part: 'leuchtpilze', x: it.x, y: it.y - 0.15, z: it.z, yaw: it.yaw, k: Math.min(2.4, it.h / 3) });
+      const bodyOf = caps ? waste : solids, glowOf = caps ? waste : glows; if (caps && it.tint >= 2) homes.push({ part: ring ? 'schirmpilze' : 'leuchtpilze', x: it.x, y: it.y - 0.15, z: it.z, yaw: it.yaw, k: ring ? Math.min(1.9, it.h / 4.4) : Math.min(2.4, it.h / 3) });
       // a glow mushroom: a pale stem that leans a little and thins towards the cap, a cap that is dark on top, gills that shine
       // from under it; the big one of a clump has a veil. The glow under the cap is a lamp that breathes, and spores rise from
       // around the big one.
@@ -910,7 +910,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       part(bodyOf, new THREE.SphereGeometry(r, ns, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, capH / r, 1), CAP[g], at(M, 0, yc, 0));
       part(glowOf, new THREE.CylinderGeometry(r * 0.985, r0 * 1.1, r * 0.2, ns, 1, true), GILL[g], at(M, 0, yc - r * 0.1, 0));
       const lp = new THREE.Vector3(0, yc - r * 0.3, 0).applyMatrix4(M);
-      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: r * 3, col: SHROOM_GLOW[g], fire: -2 });
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: r * 3, col: ring ? [1, 0.58, 0.24] : SHROOM_GLOW[g], fire: -2 });
       if (big) for (let k = 0, ns = detail >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6); k < ns; k++) {
         const u1 = rnd01(seed, 41000 + it.x2 * 31 + k), u2 = rnd01(seed, 42000 + it.x2 * 31 + k), u3 = rnd01(seed, 43000 + it.x2 * 31 + k), az = u2 * 6.283, d = r * (0.3 + 1.3 * u3);
         // (it starts on the cap, or beside it at the height of the gills)

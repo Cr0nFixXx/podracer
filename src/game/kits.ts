@@ -1,14 +1,15 @@
-// ===== Buildings made in Blender (tools/blender/tatooine.py, ando.py, baroonda.py) =====
+// ===== Buildings made in Blender (tools/blender/tatooine.py, ando.py, baroonda.py, canopy.py) =====
 // Quantised, packed and written into one JSON file. Every corner knows its material, how sharp its edge is and how much sky it sees: that is
 // all the weathering of `buildingSkin` needs. Pictures are laid on in metres, by the direction a face looks.
 import * as THREE from 'three/webgpu';
 import ando from '../assets/kits/ando.json';
 import baroonda from '../assets/kits/baroonda.json';
+import canopy from '../assets/kits/canopy.json';
 import tatooine from '../assets/kits/tatooine.json';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
-const FILES = { tatooine, ando, baroonda } as unknown as Record<string, File>, parts = new Map<string, KitPart>(), jobs = new Map<string, Promise<void>>();
+const FILES = { tatooine, ando, baroonda, canopy } as unknown as Record<string, File>, parts = new Map<string, KitPart>(), jobs = new Map<string, Promise<void>>();
 
 /** A part packed by `tools/blender/pack.mjs` back into the plain format: differences added up, planes put together, corners counted back from the newest. */
 function spread(zip: ArrayBuffer): ArrayBuffer {
@@ -44,7 +45,7 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
   g.setAttribute('tint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('mask', new THREE.BufferAttribute(o.mask, 4, true)); g.setIndex(new THREE.BufferAttribute(o.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 /** unpacks the parts of one world once; they stay for the next race */
-export function loadKit(world: 'tatooine' | 'ando' | 'baroonda' = 'tatooine'): Promise<void> {
+export function loadKit(world: 'tatooine' | 'ando' | 'baroonda' | 'canopy' = 'tatooine'): Promise<void> {
   let job = jobs.get(world); if (!job) { const f = FILES[world]; job = Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); })).then(() => undefined); jobs.set(world, job); } return job;
 }
 export const kitReady = () => parts.has('kuppel_a');

@@ -21,7 +21,9 @@ import { dryTunnels } from '../../src/game/dryTunnels';
 import { carpet, CARPETS, cavernRun, FALLS, Gasspeicher, gorgeOf, HOMES, homesAt, lakesOf, MAIN, mainsOf, PUMP, swapsOf } from '../../src/game/courses/derby';
 import { standsOf } from '../../src/game/courses/ando';
 import { refineVault } from '../../src/game/iceVaults';
-import { baroondaPlaces, Flusstal, onBaroonda, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
+import { baroondaPlaces, Flusstal, onForest, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
+import { giants, Kronenring, ringPlaces, ringStands, ringView } from '../../src/game/courses/canopy';
+import { tornTrunk, trunkBridges, trunkEdges } from '../../src/game/trunkBridges';
 import { River, riverRows } from '../../src/game/river';
 import { riverBridges, riverEdges, wedgeStones } from '../../src/game/riverBridges';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
@@ -5713,7 +5715,7 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -6099,7 +6101,8 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
     ok(camps.length >= 4, `${what} only ${camps.length} camps`);
     // (2026-12-08, coordinator: Aquilaris has no lookouts – behind its canyon walls the land lies more than RIM_DEEP below the rim, and no mast of the kit 'sea' stands in the sea)
     // (2OA, 2026-12-29: on the Dschungelfluss-Sprint towers and guardians of the river people stand where the lookouts were, see `Dschungelfluss: what stands on land`)
-    const noLook = AMBIENCE[def.theme] === 'sea' || onBaroonda(td);
+    // (2OB: on the Kronendach-Ring the towers of the resin people and the old heads of stone do, see `Kronendach-Ring: what stands`)
+    const noLook = AMBIENCE[def.theme] === 'sea' || onForest(td);
     ok(noLook || looks.length >= 3, `${what} only ${looks.length} lookouts`);
     if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${looks.length} lookouts, ${sp.items.length} things (${['tent', 'awning', 'dome', 'bunker', 'shield', 'mast', 'fire', 'string', 'jar', 'pole', 'cone'].map(k => `${sp.items.filter(q => q.kind === k).length} ${k}`).join(', ')}) · per detail ${[0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d).sites.length).join(' / ')}`);
     for (const c of camps) {
@@ -7877,6 +7880,38 @@ test('Dschungelfluss: the arch that comes down is built of wedge stones, none of
 });
 test('Dschungelfluss: the kit holds every part the course asks for (2OA)', () => {
   const kit = JSON.parse(readFileSync('src/assets/kits/baroonda.json', 'utf8')) as { parts: Record<string, string> }; for (const n of ['quellturm', 'wurzeltor', 'quellwaechter', 'pfahlhaus', 'schoepfwerk', 'schoepfrad', 'stufenruine', 'treibholz', 'uferwrack', 'wurzelbogen', 'kalksaeule', 'tropffeld', 'wurzelvorhang', 'leuchtpilze', 'seilmast', 'flusslaterne', 'weiser_jungle']) ok(!!kit.parts[n], `${n} is missing in the kit`); ok(typeof Flusstal === 'function');
+});
+// ---- Kronendach-Ring (step 2OB)
+test('Kronendach-Ring: what stands on land keeps clear of every road, whole trunks lie over the road with room to fly under (2OB)', () => {
+  const td = trackOf('canopy'), S = td.main.samples, list = ringStands(td), roads = td.paths.flatMap(p => p.samples), edge = (x: number, z: number) => Math.min(...roads.map(q => Math.hypot(q.x - x, q.z - z) - q.hw)), count = (n: string) => list.filter(s => s.part === n).length;
+  for (const [n, least] of [['kernturm', 14], ['windwurf', 12], ['harzwerk', 24], ['lampionhaus', 70], ['stumpf', 24], ['windbruch', 12], ['steinkopf', 6]] as const) ok(count(n) >= least, `only ${count(n)} x ${n}`);
+  for (const s of list) {
+    const q = S[s.i]; ok(!q.roof && !q.bridge && !q.gap && !q.lake, `${s.part} at ${s.i} in a tunnel, on a bridge or in the swamp`); if (s.part !== 'windwurf') { ok(edge(s.x, s.z) > 4.4, `${s.part || 'a stump'} at ${s.i} stands ${edge(s.x, s.z).toFixed(1)} m beside a road`); continue; }
+    // (the trunk is 92 m long at size 1, its lowest lamp hangs 18 m over the road, its two stumps stand 41 m from the middle and are 9.4 m wide at the foot)
+    ok(41 * s.k - 9.5 * s.k > q.hw + 0.5, `the stumps of the trunk at ${s.i} reach into the road`); ok(18 * s.k > 13, `the trunk at ${s.i} hangs too low`);
+    for (const p of td.paths) for (let j = 0; j < p.samples.length; j += 3) { if (p === td.main && Math.min(Math.abs(j - s.i), S.length - Math.abs(j - s.i)) < 72) continue; const o = p.samples[j]; ok(Math.hypot(o.x - s.x, o.z - s.z) > 44 * s.k + o.hw, `the trunk at ${s.i} lies across another road`); }
+  }
+  const solid = list.filter(s => s.r > 0); for (const a of solid) for (const b of solid) ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 9, `${a.part} and ${b.part} at ${a.i} stand in each other`); ok(ringPlaces(td).length > 150 && !ringPlaces(trackOf('jungle')).length && !riverStands(td).length, 'each course of this world has its own things');
+  ok(ringView('kernturm') > 20 && ringView('windwurf') === 0, 'the view of a tower stays open');
+});
+test('Kronendach-Ring: living giants stand so near that their crowns meet over the road, none on it, and trees line the way through the crowns (2OB)', () => {
+  const td = trackOf('canopy'), f = makeTerrainField(td, THEMES.jungle, 6), roads = td.paths.flatMap(p => p.samples), edge = (x: number, z: number) => Math.min(...roads.map(q => Math.hypot(q.x - x, q.z - z) - q.hw)), all = giants(td, (x, z) => edge(x, z) > 6, () => false, f.heightAt), near = all.filter(g => g.id === 'himmelsstamm' && edge(g.x, g.z) < 14); console.log(`   ${all.length} giants, ${near.length} within 14 m of the road, ${all.filter(g => g.id === 'dachbaum').length} at the deck`);
+  ok(near.length > 130, `only ${near.length} giants at the road`); ok(all.every(g => edge(g.x, g.z) > 6), 'a giant stands in a road'); ok(all.filter(g => g.id === 'dachbaum').length > 20, 'the way through the crowns has no crowns');
+});
+test('Kronendach-Ring: a fork of three ways, all its side roads are as wide as those of the river (2OB)', () => {
+  const td = trackOf('canopy'), alts = td.paths.filter(p => p.alt); ok(alts.length >= 4, `${alts.length} side roads`); for (const p of alts) ok(Math.min(...p.samples.slice(30, -30).map(q => q.hw)) >= 16.5, `a ${p.alt} of ${Math.min(...p.samples.slice(30, -30).map(q => q.hw)).toFixed(1)} m`);
+  let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= 3, `at most ${ways} ways side by side`);
+});
+test('Kronendach-Ring: its bridges and edges are trunks, nothing of them stands over a deck or in a road below (2OB)', () => {
+  const td = trackOf('canopy'), f = makeTerrainField(td, THEMES.jungle, 6), clear = (x: number, z: number, y: number, r: number) => !td.paths.some(p => p.samples.some(q => q.y < y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5)), A = trunkBridges({ td, heightAt: f.heightAt, clearLower: clear, geometry: 3 }), B = trunkEdges({ td, geometry: 3 }), bridges = [...A.solid, ...A.stone], edges = [...B.solid, ...B.stone], parts = [...bridges, ...edges]; ok(bridges.length > 6 && edges.length > 4, `${bridges.length} parts of bridges, ${edges.length} of edges`); let tris = 0, bad = 0;
+  const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 2 === 0)), cell = new Map<string, typeof roads>(); for (const q of roads) { const k = `${Math.floor(q.x / 40)},${Math.floor(q.z / 40)}`, l = cell.get(k); if (l) l.push(q); else cell.set(k, [q]); }
+  const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes); tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
+  console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);
+});
+test('Kronendach-Ring: the arch that comes down is a torn trunk inside of the round the physics knows; the kit holds every part the course asks for and shares none with the river (2OB)', () => {
+  const R = 38, tube = 5.2; let least = 1e9, wide = 0; for (let k = 0; k < 9; k++) { const g = tornTrunk(k, 9, R, tube, 412, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) / 1.18, z = p.getZ(i); least = Math.min(least, Math.hypot(x, y)); wide = Math.max(wide, Math.abs(z)); ok(Number.isFinite(x + y + z), 'no number'); } g.dispose(); }
+  ok(least > R - tube * 1.02, `the trunk reaches ${(R - least).toFixed(2)} m in, the round ends at ${tube}`); ok(wide < tube * 1.55, `${wide.toFixed(1)} m thick`);
+  const parts = (n: string) => Object.keys((JSON.parse(readFileSync(`src/assets/kits/${n}.json`, 'utf8')) as { parts: Record<string, string> }).parts), ring = parts('canopy'), river = parts('baroonda'); for (const n of ['kernturm', 'windwurf', 'lampionhaus', 'harzwerk', 'windbruch', 'stumpf', 'harzrippe', 'trichter', 'sinterbecken', 'steinkopf', 'harzlaterne', 'weiser_canopy', 'schirmpilze', 'wurzelwerk']) ok(ring.includes(n), `${n} is missing in the kit`); ok(!ring.some(n => river.includes(n)), 'the two courses of this world share a part'); ok(typeof Kronenring === 'function');
 });
 test('Ando Prime: gates, towers, sails and winches of both courses stand clear of every road, each course has its own (2LS)', () => {
   const kinds: string[][] = []; for (const id of ['frost', 'howler']) {

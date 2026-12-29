@@ -1,4 +1,5 @@
-import { onBaroonda } from './courses/baroonda';
+import { onBaroonda, onRing } from './courses/baroonda';
+import { barkSkin, tornTrunk } from './trunkBridges';
 import { wedgeStones } from './riverBridges';
 import { glassArch, glassStand, obsidianSkin, shift } from './render/obsidian';
 import { IceShards, strainOf } from './iceBreak';
@@ -313,7 +314,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
     } else {
       // Collapsing rock arch ('arch') OR fracturing glacier ice-bridge ('icefall') with deep terrain-anchored abutments!
       const iceBridge = sp.type === 'icefall', glass = !iceBridge && td.def.id === 'ashfall', glassMat = glass ? obsidianSkin() : null, splitMat = glass ? obsidianSkin(false) : null; if (glassMat && splitMat) disp.push(glassMat, splitMat); // (volcanic glass on the Aschefall-Sprint, plan step 2NB)
-      const cut = !iceBridge && onBaroonda(td); // (2OA: the river people built it of wedge stones)
+      const torn = !iceBridge && onRing(td), cut = torn || (!iceBridge && onBaroonda(td)), barkMat = torn ? barkSkin() : null; if (barkMat) disp.push(barkMat); // (2OA: the river people built it of wedge stones; 2OB: on the ring a bent trunk that tears)
       const root = new THREE.Group(); root.position.set(s.x, s.y - 3, s.z); root.rotation.y = yaw; group.add(root);
       const Ra = sp.hw + 8, tube = (iceBridge ? 4.0 : 4.5) + h2(sp.idx, 3) * 1.5, segs = 9; const pieces: THREE.Mesh[] = [];
       (td.overheads ??= []).push({ idx: sp.idx, y0: 0, y1: 0, half: tube * 1.5, arch: { R: Ra, sy: 1.18, inner: tube * 1.3, yOff: -3, thick: tube * 2.5, sp: td.setPieces.indexOf(sp) } });
@@ -329,7 +330,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
       for (let k = 0; k < segs; k++) {
         if (glassMat) { const g = glassArch(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); shift(g, c.clone().negate()); disp.push(g); const m = mesh(g, glassMat); m.name = 'Glasbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }
-        if (cut) { const g = wedgeStones(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -c.z); disp.push(g); const m = mesh(g, rockMat); m.name = 'Steinbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }
+        if (cut) { const g = (torn ? tornTrunk : wedgeStones)(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -c.z); disp.push(g); const m = mesh(g, barkMat ?? rockMat); m.name = torn ? 'Stammbogen' : 'Steinbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }
         const rs = iceBridge ? 18 : 10, arc = Math.PI / segs;
         const tg = new THREE.TorusGeometry(Ra, tube, rs, iceBridge ? 13 : 8, arc);
         const cap = (ang: number, dir: number) => { const cg = new THREE.CircleGeometry(tube, rs); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-Math.sin(ang) * dir, Math.cos(ang) * dir, 0))); cg.translate(Math.cos(ang) * Ra, Math.sin(ang) * Ra, 0); return cg; };
