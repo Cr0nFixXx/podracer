@@ -19,8 +19,11 @@ function unpack(p: Packed, step: CastStep): CastPiece[] {
   const [head, text] = p.lod[step], bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
   const raw = unzlibSync(zip), [x0, y0, z0, sx, sy, sz] = p.box; let at = 0;
   const take = (n: number) => raw.slice(at, at += n).buffer;
+  /** numbers written as zigzag steps in three byte planes (`planes` in gondel.py) */
+  const steps = (n: number, out: Uint32Array, from = 0) => { let v = 0; for (let i = 0; i < n; i++) { const z = raw[at + i] | (raw[at + n + i] << 8) | (raw[at + 2 * n + i] << 16); v += z & 1 ? -((z + 1) >> 1) : z >> 1; out[from + i] = v; } at += 3 * n; return out; };
   return head.map(([key, alloy, n, m]) => {
-    const P = new Uint16Array(take(n * 6)), N = new Int8Array(take(n * 2)), E = new Uint8Array(take(n)), H = new Uint8Array(take(n)), I = n > 65535 ? new Uint32Array(take(m * 4)) : new Uint16Array(take(m * 2));
+    const P = new Uint32Array(n * 3); for (let c = 0; c < 3; c++) steps(n, P, c * n);
+    const N = new Int8Array(take(n * 2)), E = new Uint8Array(take(n)), H = new Uint8Array(take(n)), I = steps(m, new Uint32Array(m));
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), mask = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
       const x = x0 + P[i] / 65535 * sx, y = y0 + P[n + i] / 65535 * sy, z = z0 + P[2 * n + i] / 65535 * sz; pos[3 * i] = x; pos[3 * i + 1] = y; pos[3 * i + 2] = z;
@@ -30,7 +33,7 @@ function unpack(p: Packed, step: CastStep): CastPiece[] {
       uv[2 * i] = (side ? z : x) / TILE; uv[2 * i + 1] = (top ? z : y) / TILE; mask[4 * i] = E[i]; mask[4 * i + 1] = H[i]; mask[4 * i + 3] = Math.round(alloy / 8 * 255);
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setAttribute(MASK, new THREE.BufferAttribute(mask, 4, true)); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); return { key, alloy, geo };
+    geo.setAttribute(MASK, new THREE.BufferAttribute(mask, 4, true)); geo.setIndex(new THREE.BufferAttribute(I, 1)); return { key, alloy, geo };
   });
 }
 /** The pieces of a part, fresh copies every time: `PartBuilder.add` moves and tags what it gets. */

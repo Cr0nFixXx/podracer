@@ -2,6 +2,7 @@
 // The racers themselves: podCells.ts and podCells2.ts. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, border, forgeLevel, mixN, panelOf, pipeOn, pipePath, ringOn, studs, underOf, vane, wing, type Cell, type Feat, type Field, type Klappe } from './forge';
+import { cast, type CastStep } from './forge/cast';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey, type PartBuilder } from './podKit';
 import type { EngineGeo, EngineSpec, HardPoints } from './podParts';
 
@@ -25,6 +26,8 @@ export class Bau {
   constructor(readonly pb: PartBuilder, readonly C: Cell, readonly L: number, readonly seg: number, readonly off: THREE.Matrix4 | undefined = undefined) { this.q = seg < 20 ? 0 : seg < 24 ? 1 : seg < 40 ? 2 : seg < 56 ? 3 : 4; const slim = C.r(0, 0) < 0.82; this.n = this.q >= 4 ? (slim ? 84 : 112) : this.q === 3 ? (slim ? 46 : 60) : seg; } // (a slim engine needs fewer steps round it for the same facets)
   put(k: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, alloy = 0, liv?: [number, number, number]) { const was = this.pb.alloy; this.pb.alloy = k === 'hull' ? ALLOY.polished : alloy; // (on paint: smooth, see `enamel`)
     this.pb.add(k, g, this.off ? this.off.clone().multiply(m ?? new THREE.Matrix4()) : m, liv); this.pb.alloy = was; }
+  /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
+  cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** x round the engine, y outwards, z forward */
   at(phi: number, r: number, z: number, x = 0, y = 0, dz = 0) { return M4.trs(sin(phi) * r, cos(phi) * r, z, 0, 0, -phi).multiply(M4.t(x, y, dz)); }
   /** what stands proud of the skin, for the markings (podMarks.ts): angle, half width, rear and front end */
@@ -227,17 +230,11 @@ export function coreRadiator(b: Bau, r: number, z0: number, z1: number, blocks: 
   if (b.q >= 3) for (let i = 0; i < 8; i++) b.put('copper', cyl(0.024, 0.024, L, 9).rotateX(HALF), b.at(i / 8 * TAU + 0.2, r + 0.022, (z0 + z1) / 2));
 }
 
-/** Planetary gearbox in the open: toothed ring, six planets, bright shafts in their bearings (Cinder). */
-export function coreGear(b: Bau, r: number, z0: number, z1: number) {
-  const L = z1 - z0, Z = (t: number) => z0 + t * L; b.round('steel', [[r * 0.92, z0], [r * 0.92, Z(0.3)], [r, Z(0.32), 1], [r, Z(0.36), 1], [r * 0.7, Z(0.38), 1], [r * 0.7, Z(0.62), 1], [r, Z(0.64), 1], [r, Z(0.68), 1], [r * 0.9, Z(0.7)], [r * 0.84, z1]], ALLOY.iron); if (b.q < 2) return;
-  const teeth = (n: number, rad: number, w: number, l: number) => radial(() => rbox(w, w * 1.1, l, 0.003).translate(0, rad, 0), n), nt = b.q >= 4 ? 72 : b.q === 3 ? 48 : 24;
-  b.put('steel', teeth(nt, r * 1.0, r * 0.075, L * 0.05), M4.t(0, 0, Z(0.34))); b.put('copper', teeth(nt, r * 1.0, r * 0.075, L * 0.05), M4.t(0, 0, Z(0.66)), ALLOY.brass); b.bolts(r * 0.93, 30, 0.015, Z(0.29), true); b.bolts(r * 0.91, 30, 0.015, Z(0.72), true);
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * TAU + 0.26, m = b.at(a, r * 0.86, Z(0.5)); b.put('chrome', cyl(0.035, 0.035, L * 0.34, 10).rotateX(HALF), m); for (const e of SIDES) { b.put('copper', cyl(r * 0.17, r * 0.17, L * 0.05, b.q >= 3 ? 18 : 9).rotateX(HALF), m.clone().multiply(M4.t(0, 0, e * L * 0.075)), ALLOY.brass); if (b.q >= 3) b.put('copper', teeth(16, r * 0.18, r * 0.05, L * 0.045), m.clone().multiply(M4.t(0, 0, e * L * 0.075)), ALLOY.brass); }
-    b.put('dark', rbox(0.15, 0.13, 0.1, 0.02), b.at(a, r * 0.98, Z(0.2))); b.put('dark', rbox(0.15, 0.13, 0.1, 0.02), b.at(a, r * 0.97, Z(0.82))); b.put('chrome', cyl(0.026, 0.026, L * 0.56, 9).rotateX(HALF), b.at(a, r * 1.02, Z(0.51)));
-  }
-  for (const [a, k] of [[0.8, 'copper'], [2.4, 'copper'], [-0.8, 'copper'], [-2.4, 'copper']] as [number, MatKey][]) b.pipe(k, [[a, r * 0.86, Z(0.93)], [a, r * 1.13, Z(0.88)], [a + 0.12, r * 1.16, Z(0.5)], [a + 0.12, r * 1.13, Z(0.14)], [a + 0.12, r * 0.92, Z(0.05)]], 0.022);
-  b.loom([[1.5, r * 1.1, Z(0.95)], [1.55, r * 1.17, Z(0.5)], [1.5, r * 1.06, Z(0.04)]], 6, 0.009, ['rubber', 'rubber', 'copper']); b.loom([[-1.5, r * 1.1, Z(0.95)], [-1.55, r * 1.17, Z(0.5)], [-1.5, r * 1.06, Z(0.04)]], 5, 0.009, ['rubber', 'copper']);
+/** Machinery from Blender, another group in every bay that opens, on a ribbed drum (Cinder). `bays` = angle and part. */
+export function coreBays(b: Bau, r: number, z0: number, z1: number, bays: [number, string][]) {
+  const L = z1 - z0, Z = (t: number) => z0 + t * L, rib = (t: number): [number, number, (0 | 1)?][] => [[r, Z(t)], [r + 0.03, Z(t) + 0.008, 1], [r + 0.03, Z(t) + 0.042, 1], [r, Z(t) + 0.05]];
+  b.round('steel', [[r, z0], ...(b.q >= 3 ? [0.12, 0.36, 0.6, 0.84].flatMap(rib) : []), [r, z1]], ALLOY.graphite, b.q >= 4 ? 72 : b.q === 3 ? 40 : 20);
+  for (const [a, name] of bays) b.cast(name, b.at(a, 0, (z0 + z1) / 2));
 }
 /** Boiler: a bundle of tubes between two riveted plates, valves on top, fire behind it (Ironclad). */
 export function coreTubes(b: Bau, r: number, z0: number, z1: number, n: number) {

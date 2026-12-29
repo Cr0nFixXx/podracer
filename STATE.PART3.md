@@ -85,7 +85,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Status:** `PENDING_CHECKS` für das Musterstück Cinder. Die Pflichtprüfung für `318553b` (enthält `40b0172`) ist bestanden, auch der Netztest.
 
-- **Sitzung 17, 3ZB, Musterstück Cinder:** Bei acht Racern endete die Gondel in einer leeren schwarzen Fläche, und genau die sieht man im Rennen. Der Cinder hat jetzt fünf Teile aus Blender: Heck, Hubglocken, Kühlerdeck, Schultern, Flossen. Neu `forge/cast.ts` (Lader), Legierung `graphite`, zwei Tests. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-29-blender.md)
+- **Sitzung 17, 3ZB, Musterstück Cinder:** Bei acht Racern endete die Gondel in einer leeren schwarzen Fläche, und genau die sieht man im Rennen. Der Cinder hat jetzt fünf Teile aus Blender: Heck, Hubglocken, Kühlerdeck, Schultern, Flossen. Unter den fünf Klappen stehen statt einer gemeinsamen Zahnradtrommel drei verschiedene Maschinen: Getriebe, Plattenkühler, Druckspeicher. Neu `forge/cast.ts` (Lader), Legierung `graphite`, drei Tests, `coreGear` gelöscht. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-29-blender.md)
+- **Sitzung 17, FAIL von `1eecb75`:** nur `Schaden: every part tears along a seam`, Meldung „too slow to load: brute 1320 ms“. Der Rechner lief mit Last 39, betroffen war der Gabbro, nicht der Cinder. Einzeln besteht der Test.
 - **Sitzung 17, Anweisungen:** Auftraggeber und Agenten schreiben nur noch über GitHub Issues. Stand 29.12. 00:50: keine offenen.
 - **Sitzung 16, 3ZA, eigener Binder:** Der Blitz war bei allen dasselbe Bündel aus sechs Schichten. `BINDERS` (`podBinder.ts`) mischt sie je Racer, der Shader ist unverändert. [Bericht](docs/verlauf/teil3/2026-12-28-binder.md)
 - **Sitzung 16, Bildrate:** dasselbe Rennen, `6c678ef` 43,7 und 45,2 ms, `ae6d3bb` 43,4 und 43,1 ms je Bild. Düsen und Leinen kosten nichts Messbares.
@@ -129,7 +130,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
-- **Sitzung 17, 3ZB:** neu `src/assets/pods/blender/gondel.py` und `gondel.json`, `src/game/forge/cast.ts`, `docs/adr/0031-pod-parts-from-blender.md`, Bericht. `podCockpits.ts` (`castIn`, `castStep`, `Kit.tail`, Entwurf `cinder`), `forge/stage.ts` und `podMaterials.ts` (`graphite`), `pods-baseline.json` (nur Cinder), `unitPods.ts` (zwei Tests `Blender:`), `docs/regeln/pods.md`.
+- **Sitzung 17, 3ZB:** neu `src/assets/pods/blender/gondel.py` und `gondel.json` (acht Teile), `src/game/forge/cast.ts`, `docs/adr/0031-pod-parts-from-blender.md`, Bericht. `podCockpits.ts` (`castIn`, `castStep`, `Kit.tail`, Entwurf `cinder`), `forge/stage.ts` und `podMaterials.ts` (`graphite`), `pods-baseline.json` (nur Cinder), `podCellShop.ts` (`Bau.cast`, `coreBays` statt `coreGear`), `podCells.ts`, `src/assets/lineup/cinder.avif`, `unitPods.ts` (drei Tests `Blender:`), `docs/regeln/pods.md`.
 - **Sitzung 16, Werksbilder:** `src/assets/lineup/`, alle 26 neu aufgenommen. Die erste Runde stammte von vor 3Z und zeigte noch die schwarzen Schläuche.
 - **Sitzung 16, 3ZA:** `podBinder.ts` (`BINDERS`, `BinderLook`), `podAssembly.ts` (reicht sie durch), `pods-baseline.json`, `unit.ts` (`binder 3D` prüft die geplante Mischung statt aller sechs Schichten), `unitPods.ts` (Test `Binder:`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 16, 3Z:** neu `podLines.ts`. `podAssembly.ts` (`buildFlexCables`, `lineSize`), `podMaterials.ts` (`cableFlexMaterial` liest `aCab`), `pods-baseline.json`, `tools/ci/pods.ts` (Attribut), `unit.ts` (`drive motion` liest `lineSize`), `unitPods.ts` (Test `Leinen:`), `docs/regeln/pods.md`, Bericht.
@@ -148,6 +149,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 29.12. | 3ZB | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 01:24 | 3ZB | Arbeitsstand | Cinder im Rennen auf `boonta` (WebGPU), Buchten auf WebGPU und WebGL2, Audit, Tests `Blender`, `forge:`, `Klappen`, `Zellen` | PASS | 0 Meldungen, 49 / 51 / 51 Meshes, Hülle 0,00 m |
+| 29.12. 01:18 | 3ZB Heck | `1eecb75` | `gates.sh` (CPU-Maschine) | FAIL | 575 Modultests, einer rot: Ladezeit des Gabbro 1.320 ms bei Last 39. Alles andere grün, 410 s |
 | 29.12. 01:09 | 3ZB | Arbeitsstand | Audit Cinder, Tests `Blender`, `forge:`, `Schaden`, Bild auf WebGPU und WebGL2, Schaden bei 15 % | PASS | Hülle 0,00 m, 51 Meshes, 501.178 Dreiecke mit Teilen |
 | 29.12. 00:50 | 3ZA Werksbilder | `318553b` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 573 Modultests, 404 s, auch der Netztest im Parallelbetrieb |
 | 29.12. 00:03 | 3ZA Werksbilder | `40b0172` | `gates.sh` (CPU-Maschine) | FAIL | 573 Modultests, Audit, Typen und alle Bauläufe grün. Der Netztest lief im Parallelbetrieb in sein Zeitlimit (40 s), einzeln bestand er im selben Lauf in 3 s. Zweiter Fall nach `c3109ad` |
@@ -174,7 +177,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
 - Tests, die Mengen zufälliger Partikel vergleichen, immer mit `withDice` (`unitPods.ts`) schreiben. Ohne feste Folge fällt die Pflichtprüfung grundlos durch. `random` nie beim Laden aus `Math` lösen, sonst greift die feste Folge nicht.
 - Der Testfilter `ONLY=Wrack` trifft keinen Test. Wracks prüft `wrecks()` in `pods.html`.
-- Grenzen im Audit: Spieler 520.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran ist mit Anbauteilen `gabbro` (519.226), der Cinder steht nach 3ZB bei 501.178.
+- Grenzen im Audit: Spieler 520.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran ist mit Anbauteilen `gabbro` (519.226), der Cinder steht nach 3ZB bei 514.374.
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
 - Der volle Pod-Audit braucht rund 75 s je Lauf auf der CPU-Sandbox und bricht lokal am Zeitlimit ab: dort im Hintergrund starten.
 - Offen, nur in der Prüfhalle gesehen: ein heller senkrechter Strich vor „LINKS“, „RECHTS“ und „RUNDE“. Im Rennen fehlt er, Ursache unbekannt.
@@ -182,7 +185,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZB: Gondel-Heck des Cinder aus Blender, Lader, Legierung, Tests
+- `THIS` 3ZB: drei Maschinen unter den Klappen des Cinder, dichter gepackt, Rennbild, Werksbild
+- `1eecb75` 3ZB: Gondel-Heck des Cinder aus Blender, Lader, Legierung, Tests. Pflichtprüfung nicht bestanden (Ladezeit bei Last 39)
 - `318553b` Regeln des Auftraggebers: Blender, Prüfungen nur auf den Render-Sandboxes, Issues
 - `63b975b` Prüfergebnis für `40b0172` eingetragen
 - `40b0172` Werksbilder aller 26 mit Düse, Leine und Binder. Pflichtprüfung nicht bestanden (Zeitlimit im Netztest)

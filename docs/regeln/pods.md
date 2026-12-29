@@ -56,6 +56,8 @@ blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gonde
 6. **Verschattung** wird gegen das ganze Teil gerechnet. Zwei Teile, die ineinander sitzen, gehören deshalb in eine Funktion.
 7. Gusseisen heißt `graphite`. `iron` nur für kleine Teile, auf großen Flächen wirkt es wie Beton.
 8. Nach jeder Änderung `pod.sh <id>`: Das Teil darf nicht aus der Hülle ragen, auch keine zwei Zentimeter.
+9. **Buchten unter Klappen:** x quer, y = Abstand von der Triebwerksachse, z ab Mitte der Bucht, `drum()` zuerst (nimmt nur Licht weg). Einsetzen mit `b.cast(name, b.at(winkel, 0, mitte))` oder `coreBays`. Frei bleiben 9 cm unter der Haut und die Streifen der Stellzylinder. Das prüft der Test `Blender: another machine …`, neue Racer dort eintragen.
+10. Auf „Hoch“ keinen Werkstoff verwenden, den die Bank dort noch nicht hat (`rubber`): kostet je Triebwerk einen Zeichenaufruf.
 
 ## Cockpit, Teile und Auswahl
 

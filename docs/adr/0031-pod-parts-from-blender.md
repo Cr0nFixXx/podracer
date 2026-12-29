@@ -17,4 +17,4 @@ New parts are modelled by a script in Blender ([gondel.py](../../src/assets/pods
 - The script is the source, the JSON is its product. Never edit the JSON, always run the script again.
 - Dirt sits where a corner really is hidden, because Blender traces it against the whole part. Moving a part away from its neighbours needs a new run.
 - Steps below „Hoch“ and distant opponents keep their plain forged shape, every design therefore needs both.
-- The single-file build grows with every part. Most of it is the step „Extrem“.
+- The single-file build grows by roughly 100 KB per part, most of it for the step „Extrem“.

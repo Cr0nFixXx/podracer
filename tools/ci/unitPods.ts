@@ -770,6 +770,12 @@ export function podTests({ test, ok, eq }: Bench) {
       ok(tris > last, `${name}/${step}: ${tris} after ${last} triangles`); last = tris; ok(turned < tris * 0.01, `${name}/${step}: ${turned} of ${tris} faces turned inwards`); if (step) ok(worn > all * 0.02 && deep > all * 0.03, `${name}/${step}: ${worn} worn and ${deep} deep of ${all} corners`);
     } }
   });
+  test('Blender: another machine stands in every bay of the Cinder that opens, clear of the closed flap and of the rams', () => {
+    const plan = cellOf('cinder')!, core: [number, string][] = [[36, 'getriebe'], [90, 'tauscher'], [144, 'speicher'], [-36, 'speicher'], [-144, 'getriebe']]; eq(plan.flaps.map(f => Math.round(f.at * 180 / Math.PI)), core.map(c => c[0]), 'bays:');
+    for (const [deg, name] of core) for (const step of [0, 1, 2] as const) for (const { key, geo } of cast(`cinder_${name}`, step)) { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i) + 1.305, r = Math.hypot(x, y), skin = plan.skin.r(deg * Math.PI / 180 + Math.atan2(x, y), z); ok(r < skin - 0.09, `${name}/${step} ${key}: ${(r - skin + 0.09).toFixed(3)} m into the flap at ${deg} degrees, z ${z.toFixed(2)}`);
+      if (Math.abs(x) > 0.205 && Math.abs(x) < 0.275 && z > 0.72 && z < 1.4) ok(r < 0.99, `${name}/${step} ${key}: in the way of a ram at ${x.toFixed(2)}, ${z.toFixed(2)}`); } }
+  });
   test('Blender: a stern that waits for a part is never a hole, from the far Gegner to Extrem', () => {
     const covers = (g: THREE.BufferGeometry, x: number, y: number) => { const P = g.attributes.position, I = g.index!; for (let i = 0; i < I.count; i += 3) { const v = [0, 1, 2].map(q => I.getX(i + q)); if (v.some(q => P.getZ(q) > -2.3)) continue;
       const d = v.map((q, k) => { const r = v[(k + 1) % 3]; return (P.getX(r) - P.getX(q)) * (y - P.getY(q)) - (P.getY(r) - P.getY(q)) * (x - P.getX(q)); }); if (d.every(q => q >= 0) || d.every(q => q <= 0)) return true; } return false; };

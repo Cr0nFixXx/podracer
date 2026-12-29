@@ -1,4 +1,4 @@
-# Gondola parts of the racers, modelled in Blender (plan step 3ZB). All designs are our own.
+# Parts of the racers, modelled in Blender (plan step 3ZB): sterns of the gondolas, machinery under the flaps. All designs are our own.
 #
 #   blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gondel.json [--only cinder_heck]
 #
@@ -6,6 +6,7 @@
 # It runs once per detail step (Q: 0 = „Hoch", 1 = Ultra, 2 = Extrem) and is packed for src/game/forge/cast.ts:
 # corners with face-weighted normals, how sharp their edge is (wear) and how deep they sit (dirt), traced against the whole part.
 # Space of a part: x right, y up, z forward (into the pod), metres. The rear plane of a tail is z = 0.
+# Machinery: x across the bay, y = distance from the axis of the engine, z along it from the middle of the bay.
 import bpy, bmesh, sys, json, zlib, base64, math, time
 import numpy as np
 from mathutils import Matrix, Vector
@@ -71,7 +72,7 @@ def raw(verts, faces, m=None, worn=()):
 
 
 def put(o, key, alloy='own', bev=0.0, segs=None, cut=(), limit=35):
-    """finishes a solid: bores first, then the chamfer runs round every edge, those of the bores included"""
+    """key 'ghost' = only takes light away. Finishes a solid: bores first, then the chamfer runs round every edge, those of the bores included"""
     for c in cut:
         b = o.modifiers.new('bore', 'BOOLEAN')
         b.operation, b.solver, b.object = 'DIFFERENCE', 'EXACT', c
@@ -278,7 +279,7 @@ def plate(line, t, x, m=None):
 def cinder_heck():
     """Stern: adjustable guide vanes in front of a tube-and-fin cooler, forged spine with the push rod, light bar on a splitter, diffuser below."""
     O = Opening(0.655, 0.2997, 0.4119, 3.2)
-    c = by(36, 52, 100)
+    c = by(30, 52, 100)
     put(frame(O.line(0.004, c), O.line(0.064, c), -0.010, 0.070), 'steel', 'graphite', 0.009, by(1, 2, 3))
     put(frame(O.line(0.062, c), O.line(0.071, c), -0.003, 0.052), 'chrome', 'polished', 0.0025 if Q == 2 else 0)
     put(frame(O.line(0.069, c), O.line(0.080, c), 0.045, 0.42), 'dark')
@@ -290,7 +291,7 @@ def cinder_heck():
             bolt(T(x, y, -0.010) @ R('Y', math.pi), 0.0105, key='chrome', alloy='polished')
 
     # cooler: tubes through fins, a header tank at both ends
-    lo, n = -0.10, by(13, 23, 48)
+    lo, n = -0.10, by(11, 23, 48)
     for i in range(n):
         x = (i - (n - 1) / 2) / (n - 1) * 1.0
         hi = O.height(x, True, 0.092)
@@ -505,7 +506,179 @@ def cinder_flosse():
             bolt(T(s * 0.0755, 0.605, z) @ R('Y', s * HALF), 0.0125, key='chrome', alloy='polished')
 
 
-PARTS = dict(cinder_heck=cinder_heck, cinder_glocke=cinder_glocke, cinder_kuehler=cinder_kuehler, cinder_schulter=cinder_schulter, cinder_flosse=cinder_flosse)
+def gear(n, r, h, m, bore=0.3):
+    """spur wheel lying across y, a turned hub in its middle"""
+    line = []
+    for i in range(n):
+        for f, q in ((0.0, 0.88), (0.22, 1.0), (0.50, 1.0), (0.72, 0.88)):
+            a = (i + f) / n * TAU
+            line.append((cos(a) * r * q, sin(a) * r * q))
+    put(prism(line, -h / 2, h / 2, m @ TOY), 'copper', 'brass', 0.002 if Q == 2 else 0)
+    if Q:
+        put(lathe([(0, -h), (r * bore, -h), (r * bore, h * 0.9), (r * bore * 0.7, h * 1.2), (0, h * 1.2)], by(6, 10, 20), m @ TOY), 'steel')
+
+
+def flange(m, r, n, l=0.034, key='steel', alloy='own'):
+    """turned coupling along z with a ring of bolts"""
+    put(lathe([(0, -l / 2), (r, -l / 2), (r, l / 2), (0, l / 2)], by(8, 14, 28), m), key, alloy, 0.003 if Q else 0)
+    if Q:
+        for i in range(n):
+            a = (i + 0.5) / n * TAU
+            bolt(m @ R('Z', a) @ T(r * 0.74, 0, l / 2), r * 0.115, key='chrome', alloy='polished')
+
+
+def drum():
+    """what the machinery stands on: takes light away, is not packed"""
+    put(lathe([(0, -1.05), (0.765, -1.05), (0.765, 1.05), (0, 1.05)], 40), 'ghost')
+
+
+def cinder_getriebe():
+    """Accessory gearbox: split casting with an inspection window on the wheels, shaft to the feed pump, oil line back."""
+    drum()
+    top = T(0, 1.050, 0.62)
+    hole = [rod(0.132, 0.24, T(-0.150, 1.050, 0.62) @ TOY, by(10, 18, 40))]
+    put(box(0.690, 0.310, 0.640, T(0, 0.895, 0.62), (0.88, 0.91)), 'dark', 'graphite', 0.022, by(1, 2, 3), cut=hole)
+    put(box(0.735, 0.024, 0.690, T(0, 0.880, 0.62)), 'steel', 'iron', 0.004 if Q else 0)
+    put(lathe([(0.130, -0.004), (0.158, -0.004), (0.158, 0.014), (0.130, 0.014)], by(10, 18, 40), T(-0.150, 1.050, 0.62) @ TOY, True), 'chrome', 'polished', 0.003 if Q else 0)
+    gear(by(8, 16, 24), 0.098, 0.030, T(-0.178, 0.998, 0.594))
+    gear(by(6, 9, 13), 0.054, 0.034, T(-0.062, 0.998, 0.690), 0.4)
+    for z, r in ((0.455, 0.088), (0.780, 0.105)):
+        m = T(0.165, 1.050, z) @ TOY
+        put(lathe([(0, -0.02), (r, -0.02), (r, 0.018), (r * 0.72, 0.026), (r * 0.66, 0.044), (0, 0.044)], by(8, 16, 34), m), 'steel', 'titan', 0.0025 if Q == 2 else 0)
+        if Q:
+            put(lathe([(0, 0.04), (0.021, 0.04), (0.021, 0.062), (0, 0.062)], 6, m), 'copper', 'brass')
+            c = by(0, 6, 8)
+            for i in range(c):
+                bolt(m @ R('Z', (i + 0.5) / c * TAU) @ T(r * 0.86, 0, 0.018), 0.0105)
+    if Q:
+        for i in range(by(0, 8, 14)):
+            a = (i + 0.5) / by(1, 8, 14) * TAU
+            bolt(T(-0.150, 1.050, 0.62) @ TOY @ R('Z', a) @ T(0.144, 0, 0.014), 0.0085)
+        for sx in SIDES:
+            for z in by((), (0.36, 0.62, 0.88), (0.34, 0.48, 0.62, 0.76, 0.90)):
+                bolt(T(sx * 0.352, 0.892, z) @ R('X', -HALF), 0.0125)
+        for i in range(4):
+            put(box(0.014, 0.034, 0.150, T(0.052 + i * 0.075, 1.040, 0.617), (0.7, 0.9)), 'dark', 'graphite', 0.003 if Q == 2 else 0)
+    # shaft, couplings, bearing in the middle
+    put(rod(0.029, 1.02, T(0, 0.985, -0.20)), 'chrome', 'polished')
+    flange(T(0, 0.985, 0.262), 0.068, by(0, 6, 6))
+    flange(T(0, 0.985, -0.610) @ R('Y', math.pi), 0.068, by(0, 6, 6))
+    put(box(0.150, 0.230, 0.070, T(0, 0.895, -0.175), (0.72, 1)), 'dark', 'graphite', 0.012 if Q else 0, by(1, 2, 3))
+    put(lathe([(0.030, -0.050), (0.050, -0.050), (0.050, 0.050), (0.030, 0.050)], by(8, 14, 28), T(0, 0.985, -0.175), True), 'copper', 'brass')
+    # feed pump with its scroll
+    m = T(0, 0.930, -0.830)
+    put(lathe([(0, -0.130), (0.070, -0.130), (0.082, -0.090), (0.150, -0.070), (0.164, -0.040), (0.164, 0.040), (0.150, 0.070), (0.095, 0.085), (0.080, 0.165), (0.052, 0.180), (0, 0.180)], by(8, 20, 44), m), 'steel', 'titan')
+    put(tube([(0.095, 0.985, -0.830), (0.235, 0.985, -0.830), (0.335, 0.900, -0.780), (0.335, 0.865, -0.55), (0.335, 0.865, 0.315)], 0.030, bend=0.10), 'copper')
+    put(tube([(-0.100, 0.930, -0.860), (-0.300, 0.900, -0.860), (-0.335, 0.860, -0.74), (-0.335, 0.860, 0.315)], 0.019, bend=0.07), 'steel', 'titan')
+    put(box(0.640, 0.080, 0.080, T(0, 0.775, -0.830), (0.9, 1)), 'dark', 'graphite', 0.010 if Q else 0)
+    if Q:
+        for i in range(8):
+            bolt(m @ R('Z', (i + 0.5) / 8 * TAU) @ T(0.143, 0, 0.0625), 0.0105)
+        for z in by((), (-0.45, 0.08), (-0.50, -0.20, 0.10)):
+            put(hoop(0.032, 0.006, T(0.335, 0.865, z), by(6, 12, 24), by(4, 5, 8)), 'chrome', 'polished')
+            put(box(0.030, 0.075, 0.026, T(0.335, 0.812, z)), 'dark', 'graphite')
+        for i in range(3):
+            put(tube([(-0.082 - i * 0.020, 0.880, -0.700), (-0.100 - i * 0.020, 0.920 - i * 0.012, -0.60), (-0.100 - i * 0.020, 0.920 - i * 0.012, 0.18), (-0.090 - i * 0.020, 0.900, 0.310)], 0.0082, bend=0.05), 'rubber')
+        for z in (-0.42, 0.02):
+            put(box(0.082, 0.026, 0.020, T(-0.120, 0.914, z)), 'dark', bev=0.003 if Q == 2 else 0)
+
+
+def cinder_tauscher():
+    """Plate cooler on four tie rods, twin pipes along the bay, manifold with two painted filter cans."""
+    drum()
+    for z in (0.315, 0.925):
+        put(box(0.680, 0.290, 0.042, T(0, 0.920, z), (0.93, 1)), 'dark', 'graphite', 0.010, by(1, 2, 3))
+    c = by(5, 13, 19)
+    for i in range(c):
+        z = 0.350 + 0.540 * (i + 0.5) / c
+        put(box(0.610 if i % 2 else 0.575, 0.245 if i % 2 else 0.215, 0.540 / c * 0.42, T(0, 0.915, z), (0.95, 1)), 'copper' if i % 2 else 'steel', 'own' if i % 2 else 'titan', 0.003 if Q == 2 else 0)
+    for sx in SIDES:
+        for y in (0.812, 1.028):
+            put(rod(0.0135, 0.720, T(sx * 0.302, y, 0.620), by(6, 8, 16)), 'chrome', 'polished')
+            if Q:
+                for z, a in ((0.946, 0), (0.294, math.pi)):
+                    bolt(T(sx * 0.302, y, z) @ R('Y', a), 0.0215, 0.020)
+        # pipes: out of the plate, along the middle of the bay, down into the manifold
+        put(tube([(sx * 0.078, 0.985, 0.320), (sx * 0.078, 0.985, -0.640), (sx * 0.150, 0.930, -0.800)], 0.044, n=by(7, 12, 22), bend=0.10), 'copper')
+        flange(T(sx * 0.078, 0.985, 0.272) @ R('Y', math.pi), 0.066, by(0, 5, 6), 0.026)
+        if Q:
+            for z in by((), (-0.10,), (0.05, -0.30)):
+                put(lathe([(0.043, -0.017), (0.051, -0.017), (0.051, 0.017), (0.043, 0.017)], by(8, 14, 26), T(sx * 0.078, 0.985, z), True), 'chrome', 'polished', 0.002 if Q == 2 else 0)
+    if Q:
+        for z in by((), (-0.10,), (0.05, -0.30)):
+            put(box(0.050, 0.030, 0.026, T(0, 1.018, z)), 'steel', bev=0.003 if Q == 2 else 0)
+            bolt(T(0, 1.033, z) @ R('X', -HALF), 0.0095, key='chrome', alloy='polished')
+            put(box(0.200, 0.115, 0.040, T(0, 0.880, z), (0.7, 1)), 'dark', 'graphite', 0.006 if Q == 2 else 0)
+    put(box(0.620, 0.210, 0.250, T(0, 0.875, -0.850), (0.88, 0.86)), 'dark', 'graphite', 0.018, by(1, 2, 3))
+    for sx in SIDES:
+        m = T(sx * 0.170, 0.975, -0.865) @ TOY
+        put(lathe([(0, 0), (0.092, 0), (0.092, 0.020), (0.080, 0.026), (0.080, 0.118), (0.066, 0.142), (0, 0.146)], by(10, 18, 40), m), 'hull')
+        put(lathe([(0, 0.14), (0.026, 0.14), (0.026, 0.166), (0, 0.166)], 6, m), 'chrome', 'polished')
+        if Q:
+            put(lathe([(0.079, 0.050), (0.086, 0.052), (0.086, 0.066), (0.079, 0.068)], by(10, 18, 40), m, True), 'chrome', 'polished')
+        # drain line and a sensor wire on the outer edge of the bay
+        put(tube([(sx * 0.270, 0.850, -0.74), (sx * 0.335, 0.850, -0.68), (sx * 0.335, 0.850, 0.300)], 0.016, bend=0.05), 'steel', 'titan')
+        if Q:
+            put(tube([(sx * 0.170, 1.060, -0.775), (sx * 0.170, 0.985, -0.700), (sx * 0.142, 0.910, -0.62), (sx * 0.142, 0.900, 0.295)], 0.0075, bend=0.05), 'rubber')
+            for z in (-0.40, 0.05):
+                put(box(0.026, 0.060, 0.022, T(sx * 0.335, 0.815, z)), 'dark', 'graphite')
+            for z in (-0.955, -0.745):
+                bolt(T(sx * 0.045, 0.980, z) @ R('X', -HALF), 0.0120)
+
+
+def cinder_speicher():
+    """Two pressure bottles in cradles, valve block with four solenoids, a header tank across the rear."""
+    drum()
+    n = by(8, 18, 44)
+    for sx in SIDES:
+        m = T(sx * 0.172, 0.925, 0.625)
+        put(lathe([(0, -0.330), (0.030, -0.326), (0.075, -0.306), (0.110, -0.268), (0.127, -0.212), (0.130, -0.150), (0.130, 0.170), (0.127, 0.225), (0.110, 0.276), (0.070, 0.312), (0, 0.326)], n, m), 'steel', 'titan')
+        put(lathe([(0, -0.392), (0.022, -0.392), (0.022, -0.360), (0.038, -0.356), (0.038, -0.318), (0, -0.318)], by(6, 10, 20), m), 'copper', 'brass', 0.002 if Q == 2 else 0)
+        for z in by((0.0,), (-0.155, 0.175), (-0.155, 0.175)):
+            put(lathe([(0.129, -0.020), (0.136, -0.020), (0.136, 0.020), (0.129, 0.020)], n, m @ T(0, 0, z), True), 'chrome', 'polished', 0.002 if Q == 2 else 0)
+            put(box(0.046, 0.034, 0.030, m @ T(0, 0.146, z)), 'dark', 'graphite', 0.004 if Q else 0)
+            if Q:
+                put(rod(0.0075, 0.066, m @ T(0, 0.150, z) @ TOX, 6), 'chrome', 'polished')
+        # line from the neck into the valve block
+        put(tube([(sx * 0.172, 0.925, 0.250), (sx * 0.172, 0.925, 0.170), (sx * 0.090, 0.960, 0.165), (sx * 0.080, 0.965, 0.080)], 0.0155, bend=0.04), 'copper')
+    for z in (0.470, 0.800):
+        put(box(0.660, 0.090, 0.056, T(0, 0.790, z), (0.94, 1)), 'dark', 'graphite', 0.008 if Q else 0)
+    # valve block
+    bores = [rod(0.016, 0.4, T(0, 0.975, z) @ TOX, by(6, 10, 20)) for z in (-0.30, -0.02)] if Q else []
+    put(box(0.262, 0.135, 0.470, T(0, 0.950, -0.160)), 'steel', bev=0.008, segs=by(1, 1, 3), cut=bores)
+    put(box(0.220, 0.130, 0.380, T(0, 0.830, -0.160)), 'dark', 'graphite')
+    for sx in SIDES:
+        for z in (-0.280, -0.050):
+            m = T(sx * 0.062, 1.017, z) @ TOY
+            put(lathe([(0, 0), (0.046, 0), (0.046, 0.014), (0.038, 0.018), (0.038, 0.088), (0.030, 0.096), (0, 0.096)] if Q else [(0, 0), (0.040, 0), (0.040, 0.094), (0, 0.094)], by(6, 14, 30), m), 'dark')
+            if Q:
+                put(lathe([(0, 0.092), (0.017, 0.092), (0.017, 0.112), (0, 0.112)], 6, m), 'copper', 'brass')
+                put(box(0.030, 0.026, 0.040, m @ T(0, -0.044, 0.056)), 'dark', bev=0.003 if Q == 2 else 0)
+                put(tube([(sx * 0.062, 1.073, z + 0.060), (sx * 0.062, 1.060, z + 0.100), (sx * 0.118, 0.990, z + 0.105), (sx * 0.150, 0.900, z + 0.080)], 0.0065, bend=0.03), 'rubber')
+    if Q:
+        for sx in SIDES:
+            for z in (-0.372, 0.052):
+                bolt(T(sx * 0.106, 1.0175, z) @ R('X', -HALF), 0.0115, key='chrome', alloy='polished')
+    # header tank across, painted, three lines forward
+    m = T(0, 0.915, -0.850) @ TOX
+    put(lathe([(0, -0.312), (0.060, -0.306), (0.096, -0.276), (0.104, -0.236), (0.104, 0.236), (0.096, 0.276), (0.060, 0.306), (0, 0.312)], n, m), 'hull2')
+    for x in (-0.19, 0.19):
+        if Q:
+            put(lathe([(0.103, -0.018), (0.110, -0.018), (0.110, 0.018), (0.103, 0.018)], n, m @ T(0, 0, x), True), 'chrome', 'polished', 0.002 if Q == 2 else 0)
+        put(box(0.050, 0.130, 0.170, T(x, 0.800, -0.850)), 'dark', 'graphite', 0.008 if Q else 0)
+    for x, k, a, r in ((-0.070, 'copper', 'own', 0.015), (0.0, 'steel', 'titan', 0.018), (0.070, 'copper', 'own', 0.015)):
+        put(tube([(x, 0.965, -0.770), (x, 0.975, -0.690), (x * 0.9, 0.965, -0.600), (x * 0.9, 0.960, -0.390)], r, bend=0.05), k, a)
+        if Q:
+            put(rod(r * 1.6, 0.026, T(x * 0.9, 0.960, -0.408), 6), 'copper', 'brass')
+    for sx in SIDES:
+        put(tube([(sx * 0.290, 0.900, -0.790), (sx * 0.335, 0.860, -0.70), (sx * 0.335, 0.855, 0.420)], 0.017, bend=0.06), by('dark', 'rubber', 'rubber'))   # (rubber would cost „Hoch" a draw)
+        if Q:
+            for z in (-0.42, 0.06):
+                put(box(0.030, 0.062, 0.024, T(sx * 0.335, 0.820, z)), 'dark', 'graphite')
+
+
+PARTS = dict(cinder_heck=cinder_heck, cinder_glocke=cinder_glocke, cinder_kuehler=cinder_kuehler, cinder_schulter=cinder_schulter, cinder_flosse=cinder_flosse,
+             cinder_getriebe=cinder_getriebe, cinder_tauscher=cinder_tauscher, cinder_speicher=cinder_speicher)
 
 
 # ---------------------------------------------------------------- packing
@@ -578,6 +751,13 @@ def octa(N):
     return np.round(np.stack([x, y], 1) * 127).astype(np.int8)
 
 
+def planes(a, count):
+    """steps from number to number, zigzag, sorted into byte planes: packs to roughly two thirds"""
+    d = np.diff(a.astype(np.int64), prepend=0)
+    z = np.where(d >= 0, d * 2, -d * 2 - 1).astype(np.uint32)
+    return b''.join(((z >> (8 * i)) & 255).astype(np.uint8).tobytes() for i in range(count))
+
+
 def bake(name):
     global Q
     lods, lo, hi = [], np.full(3, 1e9), np.full(3, -1e9)
@@ -592,10 +772,13 @@ def bake(name):
                 verts += [Vector(p) for p in P]
                 tris += [tuple(int(v) + at for v in t) for t in I.reshape(-1, 3)]
                 at += len(P)
-            lo, hi = np.minimum(lo, P.min(0)), np.maximum(hi, P.max(0))
+            if k != 'ghost':
+                lo, hi = np.minimum(lo, P.min(0)), np.maximum(hi, P.max(0))
         tree = BVHTree.FromPolygons(verts, tris)
         groups = {}
         for (P, N, E, I), k, a in solids:
+            if k == 'ghost':
+                continue
             g = groups.setdefault((k, a), [[], [], [], [], [], 0])
             H = np.zeros(len(P)) if k == 'glow' else hollows(P, N, tree, by(24, 32, 40))
             g[0].append(P), g[1].append(N), g[2].append(E * (1 - H)), g[3].append(H), g[4].append(I + g[5])
@@ -606,11 +789,10 @@ def bake(name):
     for g in lods:
         head, blob = [], b''
         for (k, a), (P, N, E, H, I) in g.items():
-            wide = len(P) > 65535
             head.append([k, a, len(P), len(I)])
-            blob += np.round((P - lo) / size * 65535).astype('<u2').T.tobytes() + octa(N).T.tobytes()
+            blob += b''.join(planes(c, 3) for c in np.round((P - lo) / size * 65535).T) + octa(N).T.tobytes()
             blob += np.round(E * 255).astype(np.uint8).tobytes() + np.round(H * 255).astype(np.uint8).tobytes()
-            blob += I.astype('<u4' if wide else '<u2').tobytes()
+            blob += planes(I, 3)
         out.append([head, base64.b64encode(zlib.compress(blob, 9)).decode()])
         total.append('%d Dreiecke, %d Ecken, %d KB' % (sum(h[3] for h in head) // 3, sum(h[2] for h in head), len(out[-1][1]) // 1024))
     print('TEIL', name, '|', ' · '.join(total), '|', 'x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f' % (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
