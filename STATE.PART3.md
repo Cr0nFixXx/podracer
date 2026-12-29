@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `d3b8da9` (3ZB Musterstück Cinder, 29.12.): alle fünf Pflichtprüfungen grün, 576 Modultests, keine Ausnahme.
+**Last Successful Commit:** `8a2ef77` (3ZC, vier Racer mit eigener Bauart, 29.12.): alle fünf Pflichtprüfungen grün, 581 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -84,7 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für die vier Muster (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32). Zu [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31) kam am 29.12. das Go.
+**Status:** `VERIFIED` für die vier Muster (`8a2ef77`). Das Ausrollen wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32). Zu [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31) kam am 29.12. das Go.
 
 - **Sitzung 18, 3ZC, vier Muster:** Widder (offener Motorblock mit Rammhörnern), Nautil (Turboschnecke quer zur Fahrt), Kestrel (Raubvogel mit Schwungfedern), Helix (Skelett mit fünf freien Rädern). Körper, Klappen und Ruder aus Blender (`triebwerk.py`), Montage in `podCells3.ts`, die vier alten Entwürfe gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-eigene-bauart.md), [ADR 0032](docs/adr/0032-engines-with-an-architecture-of-their-own.md)
 - **Sitzung 18, Antrieb:** Lenkklappen, Ruder, gestaffelte Bremsklappen und Kipphebel laufen über das vorhandene Scharnier. Die Kennung steckt im Winkel (`markOf`, `flapDrive`, `FlapServos.drive`).
@@ -105,7 +105,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. `gates.sh` für `THIS`, Ergebnis unter CHECKS eintragen, danach das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbitten.
+1. **Urteil des Auftraggebers** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen, Rückmeldung mit Bildern steht dort seit 29.12. 04:46. Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
 2. **Nach dem Go:** Teile aus dem Skript der Einzeldatei herausholen (1,7 MB für vier Racer, mit 2,3 MB scheitert der Bau unter Node 20) oder die Quellkarte im Bau abschalten (Issue an Agent 9E), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
@@ -146,6 +146,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZC, nur die vier Muster: `8a2ef77`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen und Absturz im Bild.
 - 3ZB, nur Musterstück Cinder: `d3b8da9`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden, Absturz, Fernstufe, Rennen und Bildrate.
 - 3ZA: `4bffc58`, alle fünf Pflichtprüfungen, WebGPU, WebGL2 und Rennen im Bild.
 - 3Y, 3Z: `ae6d3bb`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Boost und Rennen im Bild.
@@ -156,7 +157,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| offen | 3ZC | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 04:50 | 3ZC | `8a2ef77` | `reihe17.sh 14`: Kestrel als Spieler, „Hoch“, 20 s `boonta`, gegen `d3b8da9` | PASS | alt 22,3, alt 44,87 |
+| 29.12. 04:46 | 3ZC | `8a2ef77` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
+| 29.12. 04:44 | 3ZC | `8a2ef77` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 581 Modultests, 440 s, auch der Netztest im Parallelbetrieb |
 | 29.12. 04:35 | 3ZC | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 30,3 MB, 27 s |
 | 29.12. 04:31 | 3ZC | `d189677` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | FAIL | Speichergrenze, Pflichtprüfung auf der CPU-Maschine deshalb abgebrochen |
 | 29.12. 04:33 | 3ZC | Arbeitsstand | Einzeldatei-Build mit 1.100 MB (Node 22), Audit der vier Racer, Tests `Eigene Bauart`, `Blender`, `Beschriftung`, `Klappen`, `servos` | PASS | 30,9 MB, 4 von 4 |
@@ -203,7 +206,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: neue Teile ohne eigene Extrem-Stufe, der Bau läuft auch unter Node 20
+- `THIS` Quittung für 3ZC, vier Muster
+- `8a2ef77` 3ZC: neue Teile ohne eigene Extrem-Stufe, der Bau läuft auch unter Node 20
 - `d189677` 3ZC: Blender-Daten von 4,4 auf 2,3 MB, der Einzeldatei-Build läuft unter Node 22
 - `c78efa5` 3ZC: vier Racer mit eigener Bauart aus Blender, Lenkklappen, Ruder, vier Hecks
 - `e6003f3` Quittung für 3ZB, Musterstück Cinder
