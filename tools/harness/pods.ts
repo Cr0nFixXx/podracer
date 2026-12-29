@@ -195,6 +195,24 @@ async function sheet(view: SheetView, o: ShowOpts & { health?: number } = {}) {
 win.grid = (o: ShowOpts = {}) => sheet('pod', o);
 win.sheet = sheet;
 
+/** 3C-4c (Messung): EIN Racer, das ganze Bild (1280 x 720) von der Spielkamera (Game.updateCamera, Modus 0 in Ruhe: 13,5 m hinter und 4,5 m ueber dem
+ *  Ursprung, Blick auf (0, 1,6, 16)), ohne Zellen. Gedacht fuer Vorher / Nachher bei `airbrake` und `steer`; `fov` Standard 75 wie das Spiel, ein kleinerer Wert
+ *  holt den Racer naeher heran (Messung ueber Pixel, die der Ring beim Oeffnen veraendert). */
+win.chase1 = async (idx: number, quality = 3, o: ShowOpts = {}, fov = 75) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  setWorldDust(o.worldDust ?? WORLD_DUST_DEFAULT);
+  const def = PODS[idx]; pod = build(idx, quality, !!o.rival, false, o); scene.add(pod.group);
+  pod.setParts(o.parts ?? partsDue(damageModel(def.id), 100, 100));
+  settle(pod, 2, o.boost ? 1 : 0, o.airbrake ?? 0, 1, 1, o.heat ?? 0.03, o.steer);
+  pod.group.updateMatrixWorld(true);
+  cam.aspect = W / H; cam.fov = fov; cam.near = 0.1; cam.updateProjectionMatrix();
+  r.setScissorTest(false); r.setViewport(0, 0, W, H);
+  cam.position.set(0, 4.5, -13.5); cam.lookAt(0, 1.6, 16); sky.mesh.position.copy(cam.position);
+  await r.renderAsync(scene, cam);
+  cam.fov = 40; cam.updateProjectionMatrix(); r.setScissorTest(true); // back to the state `show` and `sheet` expect
+  return `chase ${def.id} fov ${fov} tris=${r.info.render.triangles}`;
+};
+
 /** 3A-4: one Gegner at a real distance (metres) from a game-like camera (75°), drawn as the near, the mid or the far stage. The same pose, camera
  *  and light for all three, so that two calls can be compared pixel by pixel. The near model is posed first (`steer`, `airbrake`, `boost`, `heat`
  *  as in `show`), the stage is switched afterwards: the mid and far stages are neutral, which is what the picture has to show.
