@@ -203,6 +203,23 @@ def kreidegrat():
     return w
 
 
+def brocken(w, n, r0, r1, lo, hi, stoffe, seed):
+    R = __import__('random').Random(seed)
+    for k in range(n): a = R.uniform(0, 6.28); q = R.uniform(r0, r1); s = R.uniform(lo, hi); w.lathe([(0, -s), (s * .8, -s * .6), (s, 0), (s * .75, s * .5), (0, s * .72)], stoffe[k % len(stoffe)], 10, mod=lambda b, i: 1 + .26 * S(b * 3 + k) + .12 * S(b * 7 + i)); w.objs[-1].matrix_world = w.m[-1] @ Matrix.Translation((C(a) * q, R.uniform(-.5, .3), S(a) * q)) @ Euler((R.uniform(-.4, .4), a, R.uniform(-.4, .4))).to_matrix().to_4x4()
+
+
+def kreideblock():
+    """Kreidebank am Bahnrand, 14 m lang, 5 m hoch: drei Kloetze, Geroell, Tang in den Fugen. Leicht, steht zu Hunderten."""
+    w = Work(3373); fels(w, 131, 5.2, 3.3, 4.6, 0, 0, 64, .42, -5); fels(w, 137, 3.5, 2.6, 3.2, 1.0, 5.4, 48, .42, -5); fels(w, 139, 4.3, 2.8, 3.1, -.8, -5.6, 48, .42, -5); brocken(w, 9, 3.4, 7, .35, 1.1, ('kreide', 'kreide2', 'feuerstein'), 5)
+    for k, (x, y, z) in enumerate(((.4, 5.0, .6), (1.0, 3.3, 5.2), (-.8, 4.1, -5.4))): put(w, w.lathe([(1.9, -.7), (1.7, .05), (.8, .5), (0, .62)], 'tang', 22, mod=lambda a, i: 1 + .24 * S(a * 3 + k) + .12 * S(a * 7 + i)), (x, y, z))
+    return w
+
+
+def kreidezahn():
+    """Kreidezahn am Bahnrand, 11 m: ein Rest der alten Kueste, unten hohl gewaschen."""
+    w = Work(3375); fels(w, 149, 11, 2.9, 3.4, 0, 0, 72, .45, -6); fels(w, 151, 6.2, 2.2, 2.6, 2.0, 3.9, 52, .45, -6); brocken(w, 7, 3.2, 5.6, .35, 1.0, ('kreide', 'kreide2'), 8); return w
+
+
 def brandungstor():
     """Brandungstor: ein Bogen aus Kreide quer ueber der Bahn, dieselben Schichten laufen durch beide Beine. Halbe Weite 41, Scheitel 32 m, darunter 25 m frei."""
     w = Work(3319); f, band = schichten(67); pts = bogen((-43, -17, 0), (-46, 19, 1), (-25, 35, 1), (2, 34, 0), 62)[:-1] + bogen((2, 34, 0), (27, 33, -1), (44, 20, -1), (41, -17, 0), 62); N = len(pts) - 1; bm = bmesh.new(); g = []
@@ -350,6 +367,21 @@ def riffwand():
     return w
 
 
+def riffstock():
+    """Riffkopf am Bahnrand, 5 m hoch: zwei Koepfe, dicht bewachsen. Leicht, steht zu Hunderten."""
+    w = Work(3441); R = w.r; K = ((233, 4.6, 2.9, 4.0, 0, 0), (239, 3.2, 2.2, 2.9, .8, 5.0)); [fels(w, sd, h, rx, rz, x, z, 64, .38, -5, 'riff') for sd, h, rx, rz, x, z in K]; orte = []
+    for sd, h, rx, rz, x, z in K:
+        for k in range(8): a = R.uniform(0, 6.28); q = R.uniform(.2, .9); orte.append(((x + C(a) * rx * q, h - .25, z + S(a) * rz * q), (C(a) * .3, 1, S(a) * .3)))
+        for k in range(5): a = R.uniform(-1.8, 1.8); t = R.uniform(.35, .9); orte.append(((x + C(a) * rx * 1.05, h * t, z + S(a) * rz * 1.05), (C(a), .2, S(a))))
+    bewuchs(w, orte, 31, .62); return w
+
+
+def riffbusch():
+    """Kleiner Korallengarten am Bahnrand, 4,5 m: ein Faecher, ein Teller, Rohre und Knollen auf einem flachen Sockel."""
+    w = Work(3443); R = w.r; farbig(knolle(w, [(3.6, -4), (3.4, -.4), (2.4, .4), (0, .7)], 'riff', 40, 3, .12), ('riff', 'riff2'), 4); e = []; [ast(w, (.2, .4, -.8), (S(a), C(a), 0), 1.05, .2, 5, 'k_violett', 'k_rosa', V((0, 0, 1)), .3, e) for a in (-.5, 0, .5)]
+    bewuchs(w, [((C(a) * q, .5, S(a) * q), (C(a) * .4, 1, S(a) * .4)) for a, q in ((R.uniform(0, 6.28), R.uniform(1.2, 2.9)) for _ in range(11))], 37, .8); return w
+
+
 def riffbogen():
     """Riffbogen quer ueber der Bahn: ein gewachsener Bogen, von Geweihkorallen, Tellern und Leuchtplankton besetzt. Halbe Weite 41, Scheitel 31 m, darunter 24 m frei."""
     w = Work(3419); R = w.r; pts = bogen((-41, -16, 0), (-47, 24, -2), (-19, 33, -1), (0, 31.5, 0), 104)[:-1] + bogen((0, 31.5, 0), (21, 30, 1), (45, 25, 2), (42, -16, 0), 104); N = len(pts) - 1; bm = bmesh.new(); g = []; n = 74
@@ -441,7 +473,7 @@ def korallenrippe():
     return w
 
 
-KIT = {f.__name__: f for f in (segelturm, schalenhaus, kreidenadel, kreidegrat, brandungstor, gezeitenwerk, gezeitenrad, fischmarkt, auslegerboot, bakenlaterne, weiser_aquilaris, muschelrippe, faecher, roehrenturm, hirnkoralle, riffwand, riffbogen, roehren, korallenhaus, tischkoralle, tribuene, quallenlampe, weiser_reef, korallenrippe)}
+KIT = {f.__name__: f for f in (segelturm, schalenhaus, kreidenadel, kreidegrat, kreideblock, kreidezahn, brandungstor, gezeitenwerk, gezeitenrad, fischmarkt, auslegerboot, bakenlaterne, weiser_aquilaris, muschelrippe, faecher, roehrenturm, hirnkoralle, riffwand, riffstock, riffbusch, riffbogen, roehren, korallenhaus, tischkoralle, tribuene, quallenlampe, weiser_reef, korallenrippe)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

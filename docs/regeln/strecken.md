@@ -171,6 +171,16 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Wasserfälle beginnen an der gezeichneten Wand,** nicht auf der Kollisionshöhe `hL` / `hR`. Beide weichen auf Strecken mit Schnittplan weit voneinander ab.
 - **Bausatz:** Teile in [baroonda.py](../../tools/blender/baroonda.py). Der Kronendach-Ring bekommt eigene, er teilt sich nur das Werkzeug.
 
+## Meer, Belag und Röhren auf Aquilaris (29.12.2026, 2P, 2PA, 2PB)
+
+- **Zwei Strecken, zwei Bauweisen, kein gemeinsames Teil.** Küstenlauf: Muschelkalk über Rippen und Kreide. Hufeisenriff: gewachsene Koralle. Ein Modultest (`Aquilaris:`) wacht darüber.
+- **Neues Teil an der Bahn: Reichweite in `REACH` eintragen** ([aquilaris.ts](../../src/game/courses/aquilaris.ts)). Der Radius des Fußes genügt nicht, ein Fächer von 6 m Fuß reicht 9,6 m zur Bahn.
+- **Ein Teil darf höher stehen als der Grund, aber nur so weit sein Fuß reicht** (`LIFT`). Die Bahn liegt hier oft 10 bis 20 m über dem Land, auf dem Boden stehend wäre alles hinter der Kante versteckt.
+- **Böden, die je Strecke anders aussehen:** `courseId()` aus [surfaces.ts](../../src/game/surfaces.ts). `groundOptions` kennt sonst nur das Thema.
+- **Bilder in den Fenstern der Seeröhre** hängen an Blickwinkel und Weg des Auges, der Meeresgrund an der Augenhöhe. Beide Achsen eines Musters gleich skalieren, sonst werden aus Punkten senkrechte Striche.
+- **Gewachsener oder verwitterter Fels in Blender:** Rauschen und Zellen aus `mathutils.noise`. Produkte von Sinuswellen ergeben ein Waffelmuster, kräftige Farben je Fläche ein Tarnmuster.
+- **Keine Flutlichter, Werbetore, Steinringe und Bannersäulen** auf dieser Welt (`onTide`). Licht kommt von Perlen und Plankton.
+
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.

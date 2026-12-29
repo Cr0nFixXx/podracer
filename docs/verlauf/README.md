@@ -6,6 +6,8 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 29.12. | [Aquilaris: Muschelkalk am Küstenlauf, Koralle am Hufeisenriff](2026-12-29-aquilaris.md) | Vorher und nachher an zwölf Stellen, 24 Bauteile aus Blender, Gabelungen von Gegnern geflogen, drei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
+| 29.12. | [Kronendach-Ring: Ein Wald aus gestürzten Riesen](2026-12-29-kronendach.md) | Vorher und nachher an acht Stellen, 14 Bauteile aus Blender, fünf neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Fels und Berge bleiben auch in der Ferne scharf](2026-12-29-felsschaerfe.md) | Rückmeldung aus Issue #37: sechs Blicke je Eisstrecke vorher und nachher, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Dschungelfluss-Sprint: Die Strecke folgt jetzt einem Fluss](2026-12-29-dschungelfluss.md) | Vorher und nachher an acht Stellen, 17 Bauteile aus Blender, Fluss und Brücken rechnerisch geprüft, sechs neue Modultests, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime: feiner Pulverschnee, Gletschereis, eigene Weiser, zwei Gabelungen](2026-12-29-ando-prime-feinschliff.md) | Nachtrag aus Issue #37: Schnee an acht Stellen vorher und nachher, Wege von Gegnern geflogen, drei neue Modultests. Go des Auftraggebers offen |

@@ -7924,7 +7924,7 @@ test('Aquilaris: towers, houses and cliffs of both courses keep clear of every r
     ok(tidePlaces(td).length > 200, `${id}: the land keeps ${tidePlaces(td).length} places open`); kinds.push([...new Set(list.map(s => s.part).filter(Boolean))]);
   }
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(!tidePlaces(trackOf('jungle')).length && onTide(trackOf('reef')) && typeof Gezeitenkueste === 'function');
-  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
 });
 test('Aquilaris: a fork of four ways round the lagoon and one of three over the cape, no side road narrower than 34 m (2PA, 2PB)', () => {
   for (const [id, least] of [['aquilaris', 4], ['reef', 3]] as const) {

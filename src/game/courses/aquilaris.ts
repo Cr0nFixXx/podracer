@@ -102,13 +102,25 @@ export class Gezeitenkueste extends CourseSet {
       if (s.part === 'gezeitenwerk') { const w = this.show('gezeitenrad', s.k); if (w) { w.position.set(s.x, y + 12.4 * s.k, s.z); w.rotation.order = 'YXZ'; w.rotation.y = s.yaw; this.stay(w, 2200); this.wheels.push({ m: w, speed: (h2(s.i, 62) > 0.5 ? 1 : -1) * 0.22 }); } }
       if (s.part === 'tribuene') { const seats: Seat[] = []; for (let k = 0; k < 5; k++) for (let z = -15.6; z <= 15.6; z += 0.82) seats.push({ x: 3.2 - 2.1 * k, y: 6.18 + 1.2 * k + (h2(k, z) > 0.62 ? -0.35 : 0.06), z, yaw: PIH, stand: h2(k, z) > 0.62 } as Seat); const g = new THREE.Group(); g.position.copy(m.position); g.rotation.y = s.yaw; g.scale.setScalar(s.k); this.group.add(g); this.people(seats, g, 0.72, s.i); }
     }
-    this.lamps(plan.lamp); if (onCoast(td)) this.boats(); this.tubes(onReef(td) ? 'korallenrippe' : 'muschelrippe'); this.update(0);
+    this.lamps(plan.lamp); this.fringe(); if (onCoast(td)) this.boats(); this.tubes(onReef(td) ? 'korallenrippe' : 'muschelrippe'); this.update(0);
   }
   private show(part: string, k: number): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, this.o.skins.solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
   private stay(m: THREE.Object3D, far: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); }
   /** a loose row of lights on both sides, closer before a bend */
   private lamps(part: string) {
     const { td, edgeDist, heightAt } = this.o; for (const path of td.paths) { const P = path.samples, n = P.length; for (const sd of [1, -1]) for (let i = 18 + (sd > 0 ? 0 : 11), j = 0; i < n - 12; i += 20 + Math.floor(12 * h2(j, sd + 71)), j++) { const s = P[i]; if (s.gap || s.roof || s.bridge || s.lake || (sd > 0 ? s.openR : s.openL)) continue; const p = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + 2.5)); if (edgeDist(p.x, p.z) < 2) continue; const road = s.y + s.ramp - sd * s.hw * s.bank, y = Math.max(heightAt(p.x, p.z) - 0.1, road - 1.5); if (y > road + 3) continue; const m = this.show(part, 1.05 + 0.35 * h2(j, sd + 72)); if (!m) return; m.position.set(p.x, y, p.z); m.rotation.y = facing(s, sd); this.stay(m, 620); } }
+  }
+  /** The edge of the road was one even row of stones. Small cliffs or heads of reef stand among them and behind them now, close, then far apart, of every size.
+   *  They are many, so they are drawn in groups of three hundred metres. */
+  private fringe() {
+    const { td, edgeDist, heightAt } = this.o, reef = onReef(td), kinds: readonly (readonly [part: string, share: number, small: number, big: number, arm: number])[] = reef ? [['riffstock', 0.52, 0.55, 1.5, 4.4], ['riffbusch', 1, 0.6, 1.5, 4.2]] : [['kreideblock', 0.6, 0.5, 1.5, 4.9], ['kreidezahn', 1, 0.45, 1.35, 4.6]], stands = tideStands(td).filter(s => s.r > 0), cells = new Map<string, { part: string; list: THREE.Matrix4[]; x: number; z: number }>(), up = v3(0, 1, 0);
+    for (const path of td.paths) for (const sd of [1, -1]) { const P = path.samples; for (let i = 14, j = 0; i < P.length - 14; j++) {
+      const dense = h2(Math.floor(i / 46) + path.id * 31, sd + 91); i += 3 + Math.floor((dense > 0.6 ? 5 : dense > 0.25 ? 13 : 40) * (0.4 + h2(j, sd + 92 + path.id))); if (i >= P.length - 14) break; const s = P[i], rock = (sd > 0 ? s.hR : s.hL) > 0; if (s.gap || s.roof || s.bridge || s.underpass || s.lake || s.canyon || (sd > 0 ? s.openR : s.openL) || (!rock && h2(j, sd + 93) > 0.4)) continue;
+      const pick = h2(j, sd + 94 + path.id), [part, , small, big, arm] = kinds.find(k => pick < k[1])!, k = small + (big - small) * h2(j, sd + 95) ** 1.7, d = arm * k + 1.3 + 6 * h2(j, sd + 96) ** 2, p = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + d)); if (edgeDist(p.x, p.z) < arm * k + 0.8 || stands.some(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r * 0.8 + 2 * k)) continue;
+      const road = s.y + s.ramp - sd * s.hw * s.bank, ground = Math.min(heightAt(p.x, p.z), heightAt(p.x + s.rx * sd * 3 * k, p.z + s.rz * sd * 3 * k)), y = Math.max(ground - 0.3 * k, road - 1.4); if (y > road + 5 || ground < y - 4.2 * k) continue;
+      const key = `${part},${Math.round(p.x / 300)},${Math.round(p.z / 300)}`; let c = cells.get(key); if (!c) cells.set(key, c = { part, list: [], x: 0, z: 0 }); c.list.push(new THREE.Matrix4().compose(v3(p.x, y, p.z), new THREE.Quaternion().setFromAxisAngle(up, facing(s, sd) + (h2(j, sd + 97) > 0.5 ? Math.PI : 0) + (h2(j, sd + 98) - 0.5) * 0.7), v3(k, k * (0.75 + 0.6 * h2(j, sd + 99)), k))); c.x += p.x; c.z += p.z;
+    } }
+    for (const c of cells.values()) { const K = kitPart(c.part); if (!K) return; const m = this.keep(new THREE.InstancedMesh(K.geometry, this.o.skins.solid, c.list.length)); c.list.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.name = c.part; m.castShadow = m.receiveShadow = true; this.group.add(m); this.things.push({ m, x: c.x / c.list.length, z: c.z / c.list.length, far: 900 * 900 }); }
   }
   /** boats with outriggers, at anchor wherever there is water within sight of the road */
   private boats() {

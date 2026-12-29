@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `ba13a1cff05d61e8e93c41a4628f1f0b489710c8`
+**Last Successful Commit:** `b2bc7cd99f23f3215aba34a6cc16177d6d78c08e`
 
 **Remote:** `origin`
 
@@ -159,7 +159,7 @@ Part of the Skill: arena-wa-state
 
 Sitzung 48 (Agent 9D). **2OB ist abgenommen** (`ba13a1c`, 536 von 536 Modultests). Die Urteile des Auftraggebers zu Ando Prime (#37), Dschungelfluss (#39) und Kronendach-Ring stehen aus.
 
-**2P, 2PA und 2PB sind zusammen gebaut**, weil beide Strecken Himmel, Meer und Röhren teilen: eigener Bausatz mit 24 Teilen (`tools/blender/aquilaris.py`), Orte (`courses/aquilaris.ts`), Bahnbelag aus Pontons, Kreideplatte und Riffkalk (`render/quayDeck.ts`), Brücken und Ränder (`tideBridges.ts`), Glasröhre mit versunkener Stadt oder Tangwald (`oceanWindowMaterial`), Gabelung mit vier Wegen am Küstenlauf und mit drei am Hufeisenriff. Bahn 50 statt 62 m, Nebenwege 34 statt 26 m breit.
+**2P, 2PA und 2PB sind zusammen gebaut**, weil beide Strecken Himmel, Meer und Röhren teilen: eigener Bausatz mit 28 Teilen (`tools/blender/aquilaris.py`), Orte (`courses/aquilaris.ts`), Bahnbelag aus Pontons, Kreideplatte und Riffkalk (`render/quayDeck.ts`), Brücken und Ränder (`tideBridges.ts`), Glasröhre mit versunkener Stadt oder Tangwald (`oceanWindowMaterial`), Gabelung mit vier Wegen am Küstenlauf und mit drei am Hufeisenriff. Bahn 50 statt 62 m, Nebenwege 34 statt 26 m breit. Geprüft auf `b2bc7cd`. Danach kamen nur noch kleine Klippen und Riffköpfe am Bahnrand dazu, sie brechen die gleichmäßige Steinreihe auf.
 
 ### NEXT STEP
 
@@ -219,7 +219,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tideBridges.ts`, `render/quayDeck.ts` (alle neu), `data.ts`, `surfaces.ts` (`courseId`), `groundOptions.ts`, `materials.ts`, `scifi.ts` (`oceanWindowMaterial`), `kits.ts`, `world.ts`, `courses/index.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `prison.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Aquilaris neu (2P, 2PA, 2PB).
+- `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tideBridges.ts`, `render/quayDeck.ts` (alle neu), `data.ts`, `surfaces.ts` (`courseId`), `groundOptions.ts`, `materials.ts`, `scifi.ts` (`oceanWindowMaterial`), `kits.ts`, `world.ts`, `courses/index.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `prison.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Aquilaris neu (2P, 2PA, 2PB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `src/game/courses/canopy.ts`, `canyon.ts`, `data.ts`, `courses/baroonda.ts` (`sightLines`): Kalkdom kürzer und frei von den Überführungen, Lichtschacht (2OB, Sitzung 48).
 - `src/game/courses/canopy.ts`, `trunkBridges.ts`, `render/heartwood.ts`, `tools/blender/canopy.py`, `src/assets/kits/canopy.json` (alle neu), `data.ts`, `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `kits.ts`, `world.ts`, `courses/baroonda.ts` (`onRing`, `onForest`, `sightLines`), `courses/index.ts`, `ambience.ts`, `forkMarks.ts`, `setPieces.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `waterfalls.ts`, `flora/index.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Kronendach-Ring neu (2OB).
 - `src/game/render/crag.ts` (neu), `render/glacier.ts`, `terrainMaterial.ts`, `world.ts` (`CRAGGY`), `tools/ci/shaderlimits.ts`: Fels bleibt in jeder Entfernung scharf (2LZC).
@@ -295,7 +295,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T21:33Z | 2P, 2PA, 2PB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T21:39Z | 2P, 2PA, 2PB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Endstand mit Randklippen. Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T21:33Z | 2P, 2PA, 2PB | Arbeitsbaum | Typprüfung, `Aquilaris:` einzeln, 16 Blicke je Strecke in Ultra | PASS | 3 von 3 Modultests, keine Shader-Meldung. |
+| 2026-12-29T21:35Z | 2P, 2PA, 2PB | `b2bc7cd99f23f3215aba34a6cc16177d6d78c08e` | gates9d.sh auf der CPU-Sandbox | PASS | 539 von 539 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T21:30Z | 2P, 2PA, 2PB | Arbeitsbaum | Typprüfung, betroffene Modultests einzeln (`Aquilaris:`, `erosion: the road`, `litter: every`, `alts: a rival`, `materials: no material`), Bildbögen Ultra bei Tag und Nacht, drei Blicke mit WebGL2 | PASS | 16 Blicke je Strecke, keine Shader-Meldung. |
 | 2026-12-29T21:19Z | 2P, 2PA, 2PB | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Vier Modultests: Bogen an einer Verbreiterung (behoben), Vorsprung von genau 1,0 s an der Gabelung mit vier Wegen (Regel der Wüste übernommen), Meeresboden neben einem Weg über Wasser und 4 cm am Treibholz (Prüfung begründet angepasst). Netztest in der Zeitgrenze, nebenher liefen Bildproben. |
 | 2026-12-29T20:48Z | 2OB | `ba13a1cff05d61e8e93c41a4628f1f0b489710c8` | gates9d.sh auf der CPU-Sandbox | PASS | 536 von 536 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
@@ -429,6 +431,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
+- **Aquilaris, noch offen (29.12.2026):** Startanlage und Startbogen sind noch die aus 2G. Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
+- **Guard blockiert (29.12.2026):** `checkpoint.py staged` meldet „Restore the template headings in order“, weil der Auftraggeber eigene Überschriften in `STATE.md` ergänzt hat. Die Punkte des Guards von Hand prüfen.
 - **Dschungelfluss, noch offen (29.12.2026):** Die Piste ist sehr breit und nimmt aus Fahrersicht viel Bild ein. Schmaler hieße Gabelungen neu suchen (`gabeln.ts`, 5 min je Bereich) und neu fliegen. Der Auftraggeber ist im Issue gefragt.
 - **SSH mit geteilter Verbindung (29.12.2026):** `ControlMaster` blieb nach einem Abbruch hängen, danach kam rund fünf Minuten keine Verbindung zustande. Jeden Befehl einzeln verbinden, mit `timeout` und `ServerAliveInterval=5`.
 - **Felsspitzen in Geometriestufe 2 (29.12.2026):** Die Wand um die Spitze einer Gabelung entsteht dort nur im Boonta-Kessel, in Ultra auf allen drei Strecken. Nächste Aktion: `Nase`-Meldungen in Stufe 2 lesen, die Enden der Nebenwege liegen dort weiter auseinander.
@@ -450,7 +454,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2P, 2PA, 2PB: Aquilaris neu, beide Strecken mit eigenem Bausatz, Belag, Brücken, Röhren und Gabelungen; 2OB: Quittung.
+- `THIS`: 2P, 2PA, 2PB: Randklippen und Riffköpfe, Berichte zu Kronendach-Ring und Aquilaris, Regeln, Übergabe.
+- **`b2bc7cd99f23f3215aba34a6cc16177d6d78c08e`:** 2P, 2PA, 2PB: Aquilaris neu, beide Strecken mit eigenem Bausatz, Belag, Brücken, Röhren und Gabelungen; 2OB: Quittung.
 - **`ba13a1cff05d61e8e93c41a4628f1f0b489710c8`:** 2OB: Kalkdom zwischen den Überführungen, Lichtschacht und Regen, schnellere Sichtlinien (aus den Render-Sandboxes gesichert).
 - **`81ef3fe636fc97558774894cecfc8bf036e33863`:** 2OB: Kronendach-Ring neu, Zwischenstand; 2LZC: Quittung.
 - **`69cd09564034ab67cbaf94c381bd28136dc3d421`:** 2LZC: Fels und Berge scharf in jeder Entfernung (Issue #37), 2OA: Quittung.
