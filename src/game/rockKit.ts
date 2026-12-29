@@ -79,7 +79,7 @@ export const rockForms = (theme: string, family: Family, quality: number): RockF
 export interface RockSpot {
   form: number; matrix: THREE.Matrix4;
   /** what a unit of the shape measures here, metres: decides at which distance a level is fine enough */ size: number;
-  /** the ground it stands on as a plane (height at the origin, rise along x and z) and how high it lies against the stone, metres */ seat?: [number, number, number, number];
+  /** the ground it stands on as a plane (height at the origin, rise along x and z) and how high it lies against the stone, metres */ seat?: [number, number, number, number]; /** stands on the corner of a hill, where part of any foot hangs over: it may sink deeper (outcrops.ts) */ corner?: boolean;
 }
 interface Bin { mesh: THREE.InstancedMesh; seat: THREE.InstancedBufferAttribute; list: number[] }
 export interface FieldOptions { name: string; /** beyond this distance per metre of size a rock is not drawn at all */ gone?: number; /** never drawn beyond this, metres */ view?: number; family: Family; quality: number }

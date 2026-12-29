@@ -50,10 +50,10 @@ export function rimGap(m: THREE.Matrix4, g: THREE.BufferGeometry, ground: Ground
 /** A form with an open edge goes down until that edge is buried, by a third of its size at most. Where that is not enough a smaller one is tried, down
  *  to half the size. null: a cut would show, the place stays empty
  *  (ribs of rock hung over the lip of the canyon, their sawn-off back up to 77 m above the valley). */
-export function bury(m: THREE.Matrix4, g: THREE.BufferGeometry, ground: Ground, size: number): THREE.Matrix4 | null {
+export function bury(m: THREE.Matrix4, g: THREE.BufferGeometry, ground: Ground, size: number, sink = 0.33): THREE.Matrix4 | null {
   for (const k of [1, 0.78, 0.62, 0.5]) {
     const out = m.clone(), e = out.elements; if (k < 1) { for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= k; e[13] = ground(e[12], e[14]) + (m.elements[13] - ground(m.elements[12], m.elements[14])) * k; }
-    const gap = rimGap(out, g, ground); if (gap <= 0.1) return k < 1 ? out : m; if (gap <= size * k * 0.33) { e[13] -= gap + 0.15; return out; }
+    const gap = rimGap(out, g, ground); if (gap <= 0.1) return k < 1 ? out : m; if (gap <= size * k * sink) { e[13] -= gap + 0.15; return out; }
   }
   return null;
 }

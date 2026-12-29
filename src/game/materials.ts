@@ -7,9 +7,9 @@ const TSL = TSLmod as any;
 /** `tint` (2026-11-23, methane rain on Malastare): colour of the wetness – a multiplier on wet ground and puddles. White = water. */
 export { WEATHER };
 const {
-  Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
+  Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cos, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
-  oneMinus, select, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
+  oneMinus, select, sin, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
@@ -352,7 +352,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     // sand and rubble lie against the foot, high in the hollows and on every step, and run out in a ragged line
     const seat = attribute('aSeat', 'vec4'), p = positionWorld, above = p.y.sub(seat.x.add(seat.y.mul(p.x)).add(seat.z.mul(p.z))).div(max(seat.w, 0.05));
     const drift = texture(macro, p.xz.add(p.y.mul(vec2(0.31, -0.23))).mul(1 / 7.3)).rg, grainS = clamp(sampleH.sub(span[0]).div(span[1] - span[0]), 0, 1);
-    buried = oneMinus(smoothstep(0.12, 0.95, above.add(drift.x.sub(0.5).mul(1.5)).add(grainS.sub(0.5).mul(0.55)).sub(max(normalize(normalWorldGeometry).y, 0).mul(0.5)))).mul(smoothstep(0.0, 0.05, seat.w)).toVar();
+    buried = oneMinus(smoothstep(0.12, 0.95, above.add(drift.x.sub(0.5).mul(1.5)).add(grainS.sub(0.5).mul(0.55)).sub(max(normalize(normalWorldGeometry).y, 0).mul(0.5)))).mul(smoothstep(0.0, 0.05, seat.w));
+    // (beside steep land the plane climbs far up the stone, and half of it looked plastered: no sand stays on an upright face)
+    buried = buried.mul(oneMinus(smoothstep(0.1, 0.9, above.negate()).mul(oneMinus(smoothstep(0.15, 0.45, max(normalize(normalWorldGeometry).y, 0)))).mul(0.96))).toVar();
     col = mix(col, color(o.seat.color).mul(drift.y.mul(0.34).add(0.83)).mul(grainS.mul(0.3).add(0.85)), buried.mul(0.93));
   }
   const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
@@ -498,6 +500,7 @@ export interface CaveOpts {
   /** next chain (plan step 1H): gloss that does not flicker, hollows that see less light */ core?: boolean;
   /** the mesh brings how much sky each corner sees (attribute `aOpen`, rockParts.ts) */ open?: boolean;
   /** 0 … 1: how far the picture steps back behind the shape of the mesh (stone ground smooth by water) */ calm?: number;
+  /** thin beds that sweep across smooth stone, `size` metres each, `amount` 0 … 1. Without the picture the caves of Tatooine had nothing finer than a metre (2026-12-29) */ laminae?: { size: number; amount: number };
   /** metres per repeat of the photo set */
   tile: number;
   strata?: StrataDef | null; normalScale?: number; detail?: number; detailScale?: number; macro?: number; envMapIntensity?: number;
@@ -532,6 +535,16 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const stone = tri(set.map);
   const face: N = o.calm ? mix(stone.rgb, texture(set.map, uy).level(8).rgb, o.calm) : stone.rgb; let col: N = face.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   if (o.strata) col = col.mul(strataTint(o.strata));
+  // Sandstone is laid down in sheets as thick as a finger, dozens of them to a set, and every set dips another way. Seen close it is all lines.
+  let sheets: { edge: N; set: N; grain: N } | null = null;
+  if (o.laminae) {
+    const far = texture(macro, pw.xz.mul(1 / 31).add(0.17)).b.sub(0.5), bed = pw.y.add(bend.x.mul(7.5)).add(far.mul(3.1)).add(pw.x.mul(0.13)).sub(pw.z.mul(0.09)), group = texture(macro, vec2(bed.mul(0.37), pw.x.sub(pw.z).mul(0.0041)));
+    // (the lines of a set lean against those of the next one)
+    const q = bed.add(group.r.sub(0.5).mul(pw.x.add(pw.z)).mul(0.055)).div(o.laminae.size), shown = oneMinus(smoothstep(0.22, 0.62, fwidth(q))), wave = sin(q.mul(Math.PI * 2)), line = wave.mul(0.5).add(0.5), a = o.laminae.amount;
+    const grit = detailNormalTexture('grit'), at = 1 / 0.83, near = ssInv(34.0, 5.0, dist), g3 = texture(grit, ux.mul(o.tile * at)).mul(w.x).add(texture(grit, uy.mul(o.tile * at)).mul(w.y)).add(texture(grit, uz.mul(o.tile * at)).mul(w.z));
+    col = col.mul(mix(float(1 - 0.42 * a), float(1 + 0.3 * a), group.g)).mul(mix(float(1), line.mul(line).mul(0.34 * a).add(1 - 0.2 * a), shown)).mul(mix(float(1), g3.a.mul(0.5).add(0.75), near.mul(0.7)));
+    sheets = { edge: cos(q.mul(Math.PI * 2)).mul(shown).mul(0.2 * a), set: group.r.sub(0.5).mul(0.5 * a), grain: g3.xy.mul(2).sub(1).mul(near).mul(0.42) };
+  }
   // Cool seepage in recesses and a warmer crust across projecting ledges.
   const seep = o.dry ? float(0) : smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
   const sky: N = o.open ? attribute('aOpen', 'float') : null; if (sky) col = col.mul(sky.mul(0.62).add(0.38)); // (what lies deep in a crack holds dust and sees little)
@@ -546,7 +559,8 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   };
   const sX = slope(ux), sY = slope(uy), sZ = slope(uz);
   // u, v of each projection are world axes (x-projection: u = z, v = y …) – the slopes add up to one world-space tilt of the normal
-  const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(440.0, 110.0, dist));
+  let tilt: N = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(440.0, 110.0, dist));
+  if (sheets) tilt = tilt.add(vec3(sheets.grain.x, sheets.edge.add(sheets.set).add(sheets.grain.y.mul(0.5)), sheets.grain.y));
   mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));
   const rough = sX.z.mul(w.x).add(sY.z.mul(w.y)).add(sZ.z.mul(w.z)).mul(materialRoughness);
   // (in the core wet seepage is really smooth, the lamps draw their light on it)

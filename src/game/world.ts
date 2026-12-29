@@ -828,7 +828,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tall: TallSpot[] = [...campus];
   const detention = addDetention(td,campus,group,disposables);
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
-  const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: baseY /* (a rock stands on the lie of the land, its foot is deeper in it than the relief is high) */, spots: { stone: [], tower: [], table: [], shelf: [] } };
+  const kit: RockKit = { theme: theme.id, seams: [], quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: baseY /* (a rock stands on the lie of the land, its foot is deeper in it than the relief is high) */, spots: { stone: [], tower: [], table: [], shelf: [] } };
   // (what grows: flora/. The trees keep the places the old ones had, everything else is scattered there)
   const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables }) : null; if (plants) disposables.push(plants);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear, plants);
@@ -854,7 +854,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
   });
-  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }) : [], deep = rooted(forms, spots, 1.8).flatMap(s => { const m = bury(s.matrix, forms[s.form].levels[2], deepest, s.size); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; }); if (deep.length) { const f = new RockField(forms, deep, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
+  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }, kit.seams) : [], deep = [...rooted(forms, spots.filter(s => !s.corner), 1.8), ...spots.filter(s => s.corner)].flatMap(s => { const m = bury(s.matrix, forms[s.form].levels[2], deepest, s.size, s.corner ? 0.72 : undefined); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; }); if (deep.length) { const f = new RockField(forms, deep, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
   const rocksMs = Math.round(performance.now() - tRock0) - rockWait;
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
@@ -872,9 +872,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // chalk ran down its walls. `salz` = the sandstone has nothing to do with it, so its colour is taken out and pale bands are laid over it.
   const CAVE_LOOK: Record<string, { lamp: string; k: number } & Partial<CaveOpts> & { tile: number }> = {
     gang: { lamp: '#ffca94', k: 1.35, tile: 7.2, normalScale: 1.35, detail: 0.7, macro: 0.4, strata: STRATA[theme.id] },
-    klamm: { lamp: '#ffe2c2', k: 1.05, tile: 9, calm: 0.72, normalScale: 0.75, detail: 0.5, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } },
-    zisterne: { lamp: '#ffdcb4', k: 1.75, tile: 6.4, calm: 0.6, normalScale: 0.95, detail: 0.7, macro: 0.34, strata: { band: 2.7, amount: 0.9, c: [[1.16, 1.38, 1.62], [1.02, 1.12, 1.22], [0.88, 0.98, 1.08], [1.1, 1.26, 1.42]] } },
-    salz: { lamp: '#fff0dc', k: 0.8, tile: 8, calm: 0.86, normalScale: 0.7, detail: 0.55, macro: 0.24, strata: { band: 1.35, amount: 1, c: [[1.46, 2.12, 3.5], [1.4, 1.86, 2.9], [1.52, 2.24, 3.8], [1.34, 1.6, 2.2]] } },
+    klamm: { lamp: '#ffe2c2', k: 1.05, tile: 9, calm: 0.5, laminae: { size: 0.17, amount: 0.85 }, normalScale: 0.85, detail: 0.7, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } },
+    zisterne: { lamp: '#ffdcb4', k: 1.75, tile: 6.4, calm: 0.42, laminae: { size: 0.31, amount: 0.45 }, normalScale: 1, detail: 0.8, macro: 0.34, strata: { band: 2.7, amount: 0.9, c: [[1.16, 1.38, 1.62], [1.02, 1.12, 1.22], [0.88, 0.98, 1.08], [1.1, 1.26, 1.42]] } },
+    salz: { lamp: '#fff0dc', k: 0.8, tile: 8, calm: 0.7, laminae: { size: 0.22, amount: 0.6 }, normalScale: 0.8, detail: 0.7, macro: 0.24, strata: { band: 1.35, amount: 1, c: [[1.46, 2.12, 3.5], [1.4, 1.86, 2.9], [1.52, 2.24, 3.8], [1.34, 1.6, 2.2]] } },
   }, caveLooks = new Map<string, THREE.Material>();
   const caves = (rock: string): THREE.Material | undefined => {
     const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !dry || builtWall) return m; const { lamp, k, ...look } = L;
@@ -1523,7 +1523,7 @@ function buildTunnel(
   // (a mine only) is another piece of road within `margin` metres of a point? "Other" = another path – the branch tubes of a cavern
   // aside, they lie in the same rock – or this path more than 180 m further along. The spoil ridge must not lie on it.
   let roadNear: ((x: number, z: number, i: number, margin: number) => boolean) | null = null;
-  if (mine && S.some(q => q.roof > 0 && q.tun === 3)) {
+  if ((mine && S.some(q => q.roof > 0 && q.tun === 3)) || earthy) {
     const cell = 64, grid = new Map<number, [Sample, Path, number][]>(), key = (cx: number, cz: number) => cx * 100003 + cz;
     for (const p2 of td.paths) if (!p2.isCave) for (let j = 0; j < p2.samples.length; j += 2) { const q = p2.samples[j], k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let a = grid.get(k); if (!a) { a = []; grid.set(k, a); } a.push([q, p2, j]); }
     roadNear = (x, z, i, margin) => {
@@ -1569,6 +1569,9 @@ function buildTunnel(
     const wx = s.x + s.rx * lat, wz = s.z + s.rz * lat, roadAtLat = s.y + s.ramp - lat * s.bank;
     return Math.max(-34, Math.min(-5, heightAt(wx, wz) - roadAtLat - 4.5));
   };
+  /** how far the flank of a tunnel may reach on side `sd`: it stops short of a road that runs beside it. That of the first gorge of Boonta, and the
+   *  head wall at its mouth, lay 20 m across the Erzgang (found 2026-12-29 with aufweg.js) */
+  const flank = (s: Sample, i: number, sd: number, dw: number, fw: number) => { let to = fw; if (earthy && roadNear) while (to > dw + 0.6 && roadNear(s.x + s.rx * sd * to, s.z + s.rz * sd * to, i, 1.6)) to -= 0.5; return to; };
   const BERM_N = 8; // cave berms are tessellated across so the union below can cut them cleanly around a branch tube
   const RIDGE_T = [1, 0.8, 0.6, 0.42, 0.26, 0.12, 0]; // the spoil ridge over a mine: the columns of one flank, from its foot (1) to the edge of the crown (0)
 
@@ -1725,8 +1728,8 @@ function buildTunnel(
         if (pDeck >= 0) strip(deck, pDeck, r, 1); pDeck = r;
         const rb2 = bm.pos.length / 3, NB = cave ? BERM_N : 1;
         for (const sd of [-1, 1]) {
-          const yF = bermFootUp(s, sd * fw);
-          for (let c = 0; c <= NB; c++) { const f = c / NB; put(bm, s, sd * (dw + (fw - dw) * f), D + (yF - D) * f, s.s / 18, 1.4 * (1 - f)); }
+          const to = flank(s, i, sd, dw, fw), yF = bermFootUp(s, sd * to);
+          for (let c = 0; c <= NB; c++) { const f = c / NB; put(bm, s, sd * (dw + (to - dw) * f), D + (yF - D) * f, s.s / 18, 1.4 * (1 - f)); }
         }
         if (pBerm >= 0) for (let side = 0; side < 2; side++) for (let c = 0; c < NB; c++) {
           const a = pBerm + side * (NB + 1) + c, b = rb2 + side * (NB + 1) + c;
@@ -1760,14 +1763,14 @@ function buildTunnel(
     if (!path.isCave) for (const e of [ra, rb]) {
       const s = S[e], H = s.roof - 1.5, Wd = s.hw + TUNNEL_SHOULDER, D = s.roof + DECK;
       const dw = sea ? Wd + 11 : Math.max(s.hw + 1.5, Wd - 1.2), fw = sea ? dw : dw + (underP ? 10 + D * 0.4 : 12 + D * 0.5);
-      mouths.push({ s, R: Wd + 0.9, H: H + 1.1 });
+      mouths.push({ s, R: Wd + 0.9, H: H + 1.1 }); const wide = sea ? [fw, fw] : [flank(s, e, -1, dw, fw), flank(s, e, 1, dw, fw)];
       const b = sea ? steel : mineRun ? ridgeHead : berm, r0 = b.pos.length / 3;
       for (let a = 0; a <= segA; a++) {
         const [ax, ay] = TUN_ARC[a];
         const raw = amp ? (vnoise(e * 0.2, a * 0.5) - 0.5) * amp : 0, nz = ay > 0.5 ? Math.min(Math.max(-0.35, raw + 0.35 * amp * ay), crownMax(H, ay)) : raw;
         const ix = ax * (Wd + nz);
         put(b, s, ix, ay * (H + nz) + (a === 0 || a === segA ? -2.2 : 1.5), ax * 0.4 + 0.5, ay * 0.5);
-        const t = Math.min(1, ay / 0.62), ox = ay < 0.62 ? Math.sign(ax) * (fw + (dw - fw) * t) : Math.max(-dw, Math.min(dw, ix));
+        const t = Math.min(1, ay / 0.62), fs = wide[ax < 0 ? 0 : 1], ox = ay < 0.62 ? Math.sign(ax) * (fs + (dw - fs) * t) : Math.max(-dw, Math.min(dw, ix));
         const fy = sea ? -9 : bermFootUp(s, ox), oy = fy + (D - fy) * t;
         put(b, s, ox, oy, ox / 40 + 0.5, oy / 30 + 0.3);
       }
@@ -1778,7 +1781,7 @@ function buildTunnel(
         const fine = geoQ >= 3 ? 7 : geoQ === 2 ? 4 : 2, A = segA * fine, T = geoQ >= 3 ? 26 : geoQ === 2 ? 14 : 7, out = e === ra ? -1 : 1, seed = e * 0.37 + path.id * 11, q0 = b.pos.length / 3, high = s.y + s.ramp;
         for (let i = 0; i <= A; i++) {
           const g = i / fine, i0 = Math.min(segA - 1, Math.floor(g)), w = g - i0, ax = TUN_ARC[i0][0] * (1 - w) + TUN_ARC[i0 + 1][0] * w, ay = TUN_ARC[i0][1] * (1 - w) + TUN_ARC[i0 + 1][1] * w, ix = ax * (Wd + 0.7), iy = ay * (H + 0.7) + (i === 0 || i === A ? -2.2 : 1.5 * Math.min(1, ay * 6));
-          const t = Math.min(1, ay / 0.62), ox = ay < 0.62 ? Math.sign(ax || 1) * (fw + (dw - fw) * t) : Math.max(-dw, Math.min(dw, ix)), fy = bermFootUp(s, ox), oy = fy + (D - fy) * t;
+          const t = Math.min(1, ay / 0.62), fs = wide[ax < 0 ? 0 : 1], ox = ay < 0.62 ? Math.sign(ax || 1) * (fs + (dw - fs) * t) : Math.max(-dw, Math.min(dw, ix)), fy = bermFootUp(s, ox), oy = fy + (D - fy) * t;
           for (let c = 0; c <= T; c++) {
             const v = c / T, lat = ix + (ox - ix) * v, up = iy + (oy - iy) * v, edge = Math.min(1, v / 0.22) * Math.min(1, (1 - v) / 0.1 + 0.12), d = out * Math.max(0.06, crag(lat, high + up, seed, 2.1) * edge) ;
             put(b, s, lat, up + (hasDeck ? Math.min(0, D - 0.1 - up) : 0), lat / 14, up / 14); const n = b.pos.length; b.pos[n - 3] += s.tx * d; b.pos[n - 1] += s.tz * d;
@@ -1924,7 +1927,7 @@ function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: R
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
   // (nor where another way leaves on a bridge: the rim of the main road lay across it)
   const deck = decksOf(td), overDeck = (s: Sample, side: number) => { const w = side > 0 ? s.wallR : s.wallL, y = s.y + s.ramp; return [1, 6, 12].some(d => { const x = s.x + s.rx * side * (w + d), z = s.z + s.rz * side * (w + d); return deck(x, z, y - 3, y + 9, 1.5); }); };
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) stones.push(...walls.stones);
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) { stones.push(...walls.stones); kit.seams.push(...walls.seams); }
   const sand = plan ? wallDrifts({ td, plan, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }) : null, drifts = sand?.parts ?? []; if (sand) stones.push(...sand.stones);
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
@@ -1977,7 +1980,7 @@ const TURN = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), OVER = new
 /** turned by `yaw`, on its head or not, leaning by `a` and `b` */
 const standing = (q: THREE.Quaternion, yaw: number, head: boolean, a = 0, b = 0) => { q.setFromEuler(new THREE.Euler(a, 0, b)).multiply(TURN.setFromAxisAngle(UP, yaw)); return head ? q.multiply(OVER) : q; };
 /** What the kit needs to know about the world it stands in, and the stones collected for it. */
-interface RockKit { theme: string; quality: number; variety: Variety; /** height of the DRAWN ground */ ground: (x: number, z: number) => number; spots: Record<Family, RockSpot[]> }
+interface RockKit { theme: string; /** where a hillside cuts the end of a canyon wall (cliffFace.ts) */ seams: { x: number; z: number }[]; quality: number; variety: Variety; /** height of the DRAWN ground */ ground: (x: number, z: number) => number; spots: Record<Family, RockSpot[]> }
 /** The land under a foot of radius `r` as a plane, and a deposit `strip` metres high against it. */
 function seatOn(kit: RockKit, x: number, z: number, r: number, strip: number): [number, number, number, number] {
   const g = kit.ground, a = g(x + r, z), b = g(x - r, z), c = g(x, z + r), d = g(x, z - r), rx = clampRise((a - b) / (2 * r)), rz = clampRise((c - d) / (2 * r)); return [(a + b + c + d) / 4 - rx * x - rz * z, rx, rz, strip];

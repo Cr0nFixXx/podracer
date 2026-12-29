@@ -9,7 +9,7 @@ import { macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { clamp, color, cos, float, fwidth, length, mix, oneMinus, sin, smoothstep, texture, vec2 } = TSL;
+const { clamp, color, cos, exp, float, floor, fract, fwidth, length, mix, normalize, oneMinus, sin, smoothstep, texture, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -33,4 +33,20 @@ export function blownSand(P: N, height: N, tones: SandTones, more: N = float(0))
   const slope = cos(a).mul(near).mul(0.17).add(cos(b).mul(far).mul(0.085)).mul(body);
   const tone = clamp(tongue.g.mul(0.62).add(fray.r.mul(0.5)).add(wide.b.mul(0.2)).sub(0.14).add(sin(a).mul(near).mul(0.1)).add(sin(b).mul(far).mul(0.07)), 0, 1);
   return { m, col: mix(color(tones.low), color(tones.high), tone), tilt: vec2(wx, wz).mul(slope).add(fray.rb.sub(0.5).mul(near).mul(0.12)) };
+}
+
+/** Beds of rock that run on through a bare hillside (2026-12-29, issue #33). Where no wall stands the land is a smooth ramp, and with the rock
+ *  picture on it it looked combed. Slopes of sediment are stairs: a hard bed breaks off steeply, on the step below it lies sand. The steps are
+ *  no geometry, only the way the surface faces: everything the material decides by steepness (rock, grit, sand) follows by itself.
+ *  `P` metres in the world · `face` the normal of the slope · `bed` metres of rise per step · `on` 0 … 1, for meshes that have beds of their own.
+ *  `face` = the slope with its stairs, `riser` = 1 on the steep part, `seen` = how much of it a pixel can still show, `shade` = gap under a ledge. */
+export function hillBeds(P: N, face: N, bed: number, on: N): { face: N; riser: N; seen: N; shade: N } {
+  const mac = macroTexture(), wide = texture(mac, P.xz.mul(1 / 73)).rg.sub(0.5), near = texture(mac, P.xz.mul(1 / 15.5).add(0.31)).rb.sub(0.5);
+  // (the beds dip and wander a little, a level line round every hill would be a contour map)
+  const h = P.y.add(wide.x.mul(6.4)).add(near.x.mul(1.5)).add(P.x.mul(0.021)).sub(P.z.mul(0.014)).div(bed).toVar(), f = fract(h).toVar(), own = fract(sin(floor(h).mul(12.9898)).mul(43758.5453)).toVar();
+  const from = mix(float(0.3), float(0.74), own).add(near.y.mul(0.16)).toVar(), riser = smoothstep(from.sub(0.05), from.add(0.03), f).mul(oneMinus(smoothstep(0.94, 1, f))).toVar();
+  const lean = oneMinus(clamp(face.y, 0, 1)), seen = smoothstep(0.075, 0.19, lean).mul(oneMinus(smoothstep(0.5, 0.7, lean))).mul(oneMinus(smoothstep(0.2, 0.5, fwidth(h)))).mul(on).toVar();
+  const out = normalize(vec3(face.x, 0.0001, face.z)), step = mix(normalize(face.add(vec3(0, 1.1, 0))), normalize(out.add(vec3(0, 0.34, 0)).add(vec3(wide.y, 0, near.y).mul(0.55))), riser);
+  const gap = f.sub(from).div(0.065);
+  return { face: normalize(mix(face, step, seen)), riser, seen, shade: oneMinus(exp(gap.mul(gap).negate()).mul(0.46).mul(seen)) };
 }

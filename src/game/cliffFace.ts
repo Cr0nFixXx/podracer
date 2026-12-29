@@ -136,8 +136,13 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace }
   }
 }
 
+/** A place where the smooth hillside covers the end of a wall, or where that end lies on the hill like a skin. The cut, and the outline of the corner, ran as one
+ *  straight line from the rim to the foot: ribs of rock stand there now (outcrops.ts). */
+export interface Seam { x: number; z: number }
+
 /** The faces of the canyons as fine meshes in the material of the land, one per 300 m of wall, and the blocks that have come down from them. */
-export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
+export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[]; /** where a hillside cuts a wall, see `Seam` */ seams: Seam[] } {
+  const seams: Seam[] = [];
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), step = geometry >= 2 ? 1 : 3, best = geometry >= 3;
   /** points of rubble, on top, and per bed */
   const Ct = best ? 13 : geometry === 2 ? 7 : 4, Cl = best ? 9 : geometry === 2 ? 6 : 4, K0 = Math.max(3, Math.min(9, Math.round(st.bed / (best ? 0.82 : geometry === 2 ? 1.25 : 2.2)) + 2)), CHUNK = Math.round(74 / step), NEAR = best ? 0.7 : 1.1, stands: Stand[] = [];
@@ -198,6 +203,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
 
       // where the rows stand: closer together the nearer the wall is to the road, measured on the rock (outside a bend a step of the road is a long one there)
       const rows: number[] = []; for (let r = 0; r < L - 1; r++) { const gap = arcs[r + 1] - arcs[r], want = spacing(FREE[r], hard[r] === 1) * (S ? 1 : 1.2), m = geometry < 2 ? 1 : Math.max(1, Math.ceil(gap / want - 0.12)); for (let k = 0; k < m; k++) rows.push(r + k / m); } rows.push(L - 1);
+      const held = new Int8Array(beds).fill(-1); // is the bed pressed against the hill in the row before?
       const firstOf: number[] = []; { let next = 0; rows.forEach((f, i) => { if (f >= next) { firstOf.push(i); next = Math.floor(f) + CHUNK; } }); if (rows.length - firstOf[firstOf.length - 1] < 24 && firstOf.length > 1) firstOf.pop(); }
       for (let c = 0; c < firstOf.length; c++) {
         const i0 = firstOf[c], i1 = c + 1 < firstOf.length ? firstOf[c + 1] : rows.length - 1, M = i1 - i0 + 1; if (M < 2) continue;
@@ -241,14 +247,20 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
           };
           // (a scar deeper than the land behind it let the teeth of its coarse triangles through. Where the slope sets the limit the face still
           //  breaks in beds and blocks: pressed flat against it, it showed the triangles themselves)
-          const crisp = 0.3 + 0.5 * fades(sp, 2.2), bound = (u: number, y: number) => { const wall = Math.min(reaches(r, y), reaches(r + 1, y)) - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a, y, seed + 5, st.bed))); return rock ? Math.max(u, 0.05) : Math.max(u, -0.42 * free); };
+          // Where a wall ends it lies on the slope like a skin, and the skin was cut off in one straight line from the rim to the foot (issue #33).
+          // Now each bed ends at a place of its own, up to 36 m before the last row, and dives into the hill there: rock and slope grip into each other.
+          const tip = wall.loop ? 1e9 : Math.min(join[0] ? 1e9 : a - a0, join[1] ? 1e9 : a1 - a), last = a - a0 < a1 - a ? 0 : 57;
+          const dive = (k: number, y: number) => tip > 48 ? 0 : 1 - ss(-3.5, 3.5, tip - 4 - 32 * h1((bed0 + k) * 5.31 + seed * 0.37 + last) ** 1.25 + 7 * (valueNoise(y / 2.3 + last, a / 7 + seed) - 0.5));
+          // (a corner of the hill is one straight ridge, and the wall on it had that outline: there it breaks off in blocks up to three times as deep)
+          const r1 = Math.max(0, r - 6), r2 = Math.min(L - 1, r + 7), bent = Math.min(1, 7 * Math.max(0, 1 - (OX[r1] * OX[r2] + OZ[r1] * OZ[r2]))) * ss(2, 14, Math.min(a - a0, a1 - a));
+          const crisp = (0.3 + 0.5 * fades(sp, 2.2)) * (1 + 2.4 * bent), bound = (u: number, y: number, k: number) => { const hill = Math.min(reaches(r, y), reaches(r + 1, y)), wall = hill - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a, y, seed + 5, st.bed))); if (tip < 48 && hill - u < 24) { const q = dive(k, y); if (q > 0) u = Math.max(u, mix(u, hill + 2.4, q)); } return rock ? Math.max(u, 0.05) : Math.max(u, -0.42 * free); };
           const roofed = under[r] === 1 || under[r + 1] === 1;
           const put = (e: number, u: number, y: number, lit: number, warm: number, dry: number, low: number) => { const x = x0 + ox * u, z = z0 + oz * u, i = e * 3; if (shy) { const d = edgeDist(x, z); if (d < 0.5) y = Math.min(y, land(x, z) - (d < -0.3 ? 7 : 0.7)); } pos[i] = x; pos[i + 1] = roofed ? Math.min(y, ceil(x, z)) : y; pos[i + 2] = z; tone[i] = lit * (1 + warm); tone[i + 1] = lit; tone[i + 2] = lit * (1 - warm * 1.35); spl[e * 4] = dry; spl[e * 4 + 2] = low; };
           const bedOf = (y: number) => { let k = k0; while (k < k1 && T[k + 1] - warp <= y) k++; return k; }, light = (k: number, u: number, y: number) => stain[k] * tn * (1 - 0.3 * Math.min(1, Math.max(0, u - plane - 1.4) / 5)) * (1 - Math.min(0.5, dark)) * mix(0.8, 1, ss(0, 0.16, (y - base) / H));
-          const kF = bedOf(yF), kT = bedOf(yT), uF = bound(setback(kF, Math.max(0, Math.min(1, (yF + warp - T[kF]) / (T[kF + 1] - T[kF]))), yF), yF), lF = light(kF, uF, yF), uT = bound(setback(kT, Math.max(0, Math.min(1, (yT + warp - T[kT]) / (T[kT + 1] - T[kT]))), yT), yT), lT = light(kT, uT, yT) * 1.05;
+          const kF = bedOf(yF), kT = bedOf(yT), uF = bound(setback(kF, Math.max(0, Math.min(1, (yF + warp - T[kF]) / (T[kF + 1] - T[kF]))), yF), yF, kF), lF = light(kF, uF, yF), uT = bound(setback(kT, Math.max(0, Math.min(1, (yT + warp - T[kT]) / (T[kT + 1] - T[kT]))), yT), yT, kT), lT = light(kT, uT, yT) * 1.05;
           // rubble against the foot, coarse and gullied
           for (let j = 0; j < Ct; j++) { const tt = j / Ct, u = mix(-run1, uF, tt) + (j ? (valueNoise(a / 2.7, j * 1.3 + seed) - 0.5) * 1.2 * Math.min(1, free / 12) : 0), v = j ? heap * Math.pow(tt, 1.25) + ((valueNoise(a / 1.9, j * 1.9 + seed) - 0.5) * 1.1 + (valueNoise(a / 6.4, j * 0.5 + seed + 7) - 0.5) * 1.4) * Math.min(1, heap / 5) * Math.sin(Math.PI * Math.min(1, tt * 1.15)) : -1.8; put(e0 + j, rock ? Math.max(u, j ? 0.05 : -0.3) : u, base + v, 0.97 * (0.93 + 0.14 * valueNoise(a / 3, j + seed)), 0.03, 0.85, 0.25); }
-          for (let k = k0, j = Ct; k <= k1; k++) { const yb = T[k] - warp, th = T[k + 1] - T[k]; for (let m = 0; m < K; m++, j++) { const y = yb + th * FR[m]; if (y <= yF) put(e0 + j, uF, yF, lF, hue[kF], 0.08, 0); else if (y >= yT) put(e0 + j, uT, yT, lT, hue[kT], 0.08, 0); else { const u = bound(setback(k, FR[m], y), y); put(e0 + j, u, y, light(k, u, y), hue[k], 0.08, 0); } } }
+          for (let k = k0, j = Ct; k <= k1; k++) { const yb = T[k] - warp, th = T[k + 1] - T[k]; for (let m = 0; m < K; m++, j++) { const y = yb + th * FR[m]; if (y <= yF) put(e0 + j, uF, yF, lF, hue[kF], 0.08, 0); else if (y >= yT) put(e0 + j, uT, yT, lT, hue[kT], 0.08, 0); else { const raw = setback(k, FR[m], y), u = bound(raw, y, k); put(e0 + j, u, y, light(k, u, y), hue[k], 0.08, 0); if (m === K >> 1 && !rock && g > 0 && g <= M && Math.min(a - a0, a1 - a) < 80) { const hill = Math.min(reaches(r, y), reaches(r + 1, y)), on = raw > hill - 4.1 ? 1 : 0; if (hill < 70 && ((held[k] >= 0 && held[k] !== on) || (on && Math.min(a - a0, a1 - a) < 46 && h1(a * 1.31 + k * 7.7 + seed) < 0.1))) seams.push({ x: x0 + ox * hill, z: z0 + oz * hill }); held[k] = on; } } } }
           const lidEnd = Math.max(uT + 1.5, mix(LID[r], LID[r + 1], t)), g3 = [uT + 0.4, mix(uT + 0.4, lidEnd, 0.5), lidEnd].map(u => land(x0 + ox * u, z0 + oz * u));
           for (let j = 0; j < Cl; j++) { const tt = j / (Cl - 1), pt = Math.pow(tt, 1.2), u = mix(uT + 0.4, lidEnd, pt), gy = pt < 0.5 ? mix(g3[0], g3[1], pt * 2) : mix(g3[1], g3[2], pt * 2 - 1); put(e0 + lid0 + j, u, tt > 0.98 ? gy - 1.1 : mix(yT + 0.1, gy + 0.22, ss(0, 0.62, tt)) + (valueNoise(a / 2.1, j * 1.7 + seed) - 0.5) * 0.9 * Math.sin(Math.PI * tt), 1.0, 0.03, 0.42, 0.25); }
 
@@ -274,5 +286,5 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(P * 3, (M + 1) * P * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSplat', new THREE.BufferAttribute(w8, 4, true)); geo.setIndex(new THREE.BufferAttribute(index.slice(0, ni), 1)); if (!S) geo.userData.loose = true; geo.computeBoundingSphere(); geo.computeBoundingBox(); parts.push(geo);
       }
     }
-  return { parts, stones };
+  return { parts, stones, seams };
 }
