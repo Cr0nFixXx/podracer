@@ -14,6 +14,7 @@ import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRgb } from '../../src/game/podDust';
 import { podMaterialList } from '../../src/game/podMaterialList';
+import { segRingTests } from './podsSegRing';
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
@@ -2304,4 +2305,5 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     ok(!/^\s*import\s/m.test(strip(readFileSync('src/game/podFarColor.ts', 'utf8'))), 'podFarColor.ts stays pure: no import');
     ok(/export const FAR_ALBEDO = 0\.30;/.test(strip(readFileSync('src/game/podDust.ts', 'utf8'))), 'the albedo gain of the far and mid stage: 0.30 (measured in 3B-6d)');
   });
+  segRingTests({ test, ok, eq, throws }); // 3C-1: Segmentring des Cinder (Daten aus Blender), eigene Datei tools/ci/podsSegRing.ts
 }

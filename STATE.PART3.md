@@ -41,6 +41,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
       - [x] 3B-5: Glühen nach Temperatur (Schwarzkörpertabelle `podHeat.ts`): 3B-5a Rumpf `4eab6ae6ff7dab920b2bd5d03ecdc68afd0391ca` (mit Befund), 3B-5b Düsenblätter `a3662889a49c7ae4cba7c0c7b1fbec59815559ba`
       - [x] 3B-6: Abnahme (Gegnerfarbe nah und fern identisch, Texturen je Material unter 16, Bildproben WebGPU und WebGL2): **3B-6a** `VERIFIED` auf `735b01bb8ad882b83f0fa0f97809f2d3c230663e` (Pod-Materialien in der Texturprüfung, höchstens 12 von 16 Texturen); **3B-6b** `VERIFIED` mit Befund auf `64cf3f08c126b2b511aa1cfb8641d2fea267349b` (Maß gebaut; **Mittel- und Fernstufe 47,9 % und 51,6 % heller als die Nahstufe, Kriterium verfehlt**); **3B-6d** gebaut (Mittel- und Fernstufe im Mittel 7,9 % und 8,4 % von der Nahstufe, Schwelle festgeschrieben), `VERIFIED` auf `810fb12578ec2b05bd5bdaac3951bcb650e67a1a`; **3B-6c** (die Bildproben von 3B-1 bis 3B-6d zusammengefasst, Bericht [3B-6c](docs/verlauf/teil3/3B-6c.md); Abnahme: Texturen höchstens 12 von 16, Bildproben WebGPU und WebGL2 in jedem Schritt ohne Fehler, Gegnerfarbe angenähert) `VERIFIED` (Dokumentation, kein Code)
    - [ ] *3C: Klappensystem*
+      - [ ] 3C-1: Segmentring des Cinder in Blender (vier Segmente, Fuge 4 mm, drei Stufen, Daten und Prüfungen, noch nicht im Spiel): `PENDING_CHECKS` auf `THIS`
+      - [ ] 3C-2: Einbau am Cinder (Tonne in feste Sektoren und vier Segmente, drei Schaufeln ersetzen, Budget, Baseline, Bildprobe)
+      - [ ] 3C-3: Scharniere, Hydraulik, Rippen außen, Kabel zum Stellmotor
+      - [ ] 3C-4: Servo (Anlauf, Überschwingen, Flattern; innen und außen getrennt, oben und unten versetzt)
+      - [ ] 3C-5: Abnahme am Cinder (Überstand höchstens 3 mm, Öffnung aus der Verfolgerkamera erkennbar)
    - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
    - [ ] *3E: Überlast und Funken*
    - [ ] *3F: Schwebephysik*
@@ -106,9 +111,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
+**Step (Sitzung 27, vierte Fortsetzung, 3C-1):** der Segmentring des Cinder, modelliert in Blender (Bericht [3C-1](docs/verlauf/teil3/3C-1.md)). Neu: `tools/harness/pods_cinder_segring.py` und `pods_mesh_io.py` (Blender-Skripte, headless; die Pfade liegen flach unter `tools/harness/pods*`, weil `bereiche.mjs` Unterordner und `tools/blender/` Teil 2 zuordnet), `src/assets/pods/cinder-segring.json` (Format `podmesh/1`, 889 kB, drei Stufen: 25.728 / 5.920 / 1.328 Dreiecke), `src/game/podMesh.ts` (reiner Decoder), `src/game/podSegRing.ts` (Flächenfunktion `ringRadius`, `RING`), `tools/ci/podsSegRing.ts` (8 Modultests, aufgerufen aus `unitPods.ts`). **Das Spiel benutzt die Segmente noch nicht** (kein Aufruf in `podAssembly.ts`, `pods-baseline.json` und `dist` unverändert). Gemessen: Fuge an der Oberfläche 4,002 mm überall, Innenkante 3,84 / 3,77 / 3,63 mm, höchster Punkt 0,012 mm über der Flächenfunktion, alle 12 Netze wasserdicht.
+
+**Status (Sitzung 27, vierte Fortsetzung, 3C-1):** `PENDING_CHECKS` auf `THIS`. Lokal vor dem Commit: `ONLY='pods:' npm run check:unit` 52 von 52 grün, `tsc --noEmit` 0, `bereiche teil3` 0 fremde, Gegenprobe 9 von 9 Mutationen geschlagen. Offen: `gates.sh` auf dem gepushten Commit (CPU-Rechner). Last Successful Commit bleibt `810fb12578ec2b05bd5bdaac3951bcb650e67a1a` bis dahin.
+
 **Step (Sitzung 27, vierte Fortsetzung, 3C-0):** Wiederaufnahme und Planung von 3C (Klappensystem am Cinder). Gelesen: `PLAN.PART3.md` (3C, Tabelle 3M: Cinder = **Segmentring, vierfach**), `docs/regeln/pods.md`, die neuen Regeln (Modellierung mit Blender auf den Render-Rechnern, Bildproben und Prüfungen nur dort, Absprachen über GitHub Issues). `podFlaps.ts` (1327 Zeilen) und `rotor.ts` (`flapTarget`, `FlapServos`) sind der Bestand, den 3C neu gliedert. Noch nichts gemessen, noch nichts gebaut.
 
-**Status (Sitzung 27, vierte Fortsetzung, 3C-0):** `IN_PROGRESS` (Planungs-Checkpoint, kein Code). Wiederaufnahme geprüft (Tabelle CHECKS, erste Zeile 3C-0). Last Successful Commit bleibt `810fb12578ec2b05bd5bdaac3951bcb650e67a1a`.
+**Status (Sitzung 27, vierte Fortsetzung, 3C-0):** abgeschlossen (Planung; gemessen am Bestand: der Cinder trägt je Triebwerk drei aufgesetzte Schaufeln, zwei `louvre` bei 42° und 133° (z 1,68 und 1,62) und eine `taper` bei 55° (z −0,47), die Tonne vorn besteht aus 12 Lathe-Paneelen; daraus folgt 3C-1 bis 3C-5). Wiederaufnahme geprüft (Tabelle CHECKS). Last Successful Commit bleibt `810fb12578ec2b05bd5bdaac3951bcb650e67a1a`.
 
 **Step (Sitzung 27, dritte Fortsetzung, 3B-6c):** 3B-6c gebaut (reine Dokumentation, kein Code): Bericht [3B-6c](docs/verlauf/teil3/3B-6c.md) fasst die Bildproben von 3B-1 bis 3B-6d zusammen (je Schritt: Bildprobe, Konsolen- und Seitenfehler, Kontrolle, Wirkung; Gegenproben; Abnahme von 3B laut `PLAN.PART3.md`; offene Befunde, die 3B mitnimmt).
 
@@ -126,7 +135,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-**Erste Aktion (Stand Sitzung 27, vierte Fortsetzung: 3B ist abgeschlossen, 3C-0 (Planung) läuft):** (1) GitHub Issues lesen (Labels `AN Agent 3E`; Antworten mit `VON Agent 3E`); (2) auf **beiden** Rechnern `git status --short` und `git rev-parse HEAD` lesen (beide `8facd13`, sauber), die Hilfsskripte `cpu`, `gpu`, `rcp` in `/home/user/bin` und die Master-Verbindungen nach jedem Reset neu anlegen (`setsid nohup sshpass -e ssh -N -M -S /tmp/ssh-cpu|gpu …`, Passwort nur über `SSHPASS`, das Token nur über `http.extraheader`); (3) **3C-0 abschließen:** `podFlaps.ts` und `rotor.ts` lesen, am Cinder messen (Fuge, Überstand der geschlossenen Klappe, Dreiecke je Klappe), den Schnitt 3C-1 festlegen; (4) 3C am Cinder (3MZ) als Musterstück bauen, Modellierung in Blender (auf den Render-Rechnern, Skripte unter `tools/blender/`, Export als Daten, die die Node-Prüfung lädt); (5) Merge von Teil 2 nach 3D (nicht früher; Merge-Quelle: geprüfter Stand `0c55ae7`, Tip von `arena-dev-Part2-B_CLAUDE_9E` zuletzt `5fa43a9`).
+**Erste Aktion (Stand Sitzung 27, vierte Fortsetzung: 3C-1 gebaut und gepusht, `PENDING_CHECKS`):** (1) GitHub Issues lesen (Labels `AN Agent 3E`); (2) die Pflichtprüfungen auf dem gepushten Commit von 3C-1: Baum mit `.git` per `rsync -az --no-owner --no-group --exclude node_modules --exclude dist --exclude tools/harness/out --exclude tools/ci/out` auf den CPU-Rechner (Port 22812) nach `/root/podracer`, dort `chown -R root:root /root/podracer`, `git status` prüfen, `setsid nohup bash /root/start_gates.sh <sha> > /root/gates_<sha>.out 2>&1 < /dev/null &`, rund 12 min; (3) Ergebnis unter CHECKS buchen, Quittung als reines `STATE.PART3.md`-Commit; (4) **3C-2:** Einbau am Cinder: die Tonne `prof([[1.113,1.407],[1.29,1.681],[1.311,2.582],[1.211,2.616]])` (12 Paneele in `intake()`, `src/game/cinder.ts`) in feste Sektoren und vier Segmente umbauen, die Segmente als `FlapGeo` mit Gelenkachse in `assembleBankFlaps` einhängen, die zwei `louvre`- und die `taper`-Schaufel des Cinder ersetzen, `pods-baseline.json` nur in der Cinder-Zeile (`UPDATE=write`, Grund im Bericht); (5) Merge von Teil 2 nach 3D (nicht früher; Merge-Quelle: geprüfter Stand `0c55ae7`).
 
 #### Neue Anweisungen vom User
 
@@ -166,6 +175,12 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ### LAST CHANGES
 
 #### FILES
+
+3C-1 (Sitzung 27, vierte Fortsetzung):
+- `tools/harness/pods_cinder_segring.py` (neu), `tools/harness/pods_mesh_io.py` (neu): Blender-Skripte (Segmentring, wiederverwendbarer Exporter).
+- `src/assets/pods/cinder-segring.json` (neu, 889 kB), `src/game/podMesh.ts` (neu), `src/game/podSegRing.ts` (neu): Daten, Decoder, Flächenfunktion.
+- `tools/ci/podsSegRing.ts` (neu), `tools/ci/unitPods.ts` (Import und ein Aufruf am Ende): 8 Modultests.
+- `docs/verlauf/teil3/3C-1.md`, `docs/verlauf/teil3/img/3C-1-*.jpg` (neu), `docs/regeln/pods.md` (Abschnitt „Modelle aus Blender“), `STATE.PART3.md`.
 
 Wiederaufnahme 3C-0 (Sitzung 27, vierte Fortsetzung):
 - `STATE.PART3.md`: Wiederaufnahme dokumentiert, die `THIS`-Platzhalter von 3B-6c aufgelöst (`8facd136c58696fa31180aa890b443270483a686`), Planung 3C-0, Prüfzeile.
@@ -318,8 +333,13 @@ Aufräumen (Sitzung 27, dritte Fortsetzung):
 | 2026-12-28 23:21 | 3B-6d | `810fb12578ec2b05bd5bdaac3951bcb650e67a1a` | `bash tools/harness/gates.sh 810fb12578ec2b05bd5bdaac3951bcb650e67a1a` (CPU-Rechner, Worktree des gepushten Commits, `/root/gates_810fb12578ec2b05bd5bdaac3951bcb650e67a1a.out`) | PASS | `BESTANDEN 810fb12`: `check` exit 0 in 687 s (`All 481 unit checks passed.`, `All tracks passed.`, `Net check passed`), `harness:build` 0 (1 s), `build:web` 0 (14 s), `check:net` 0 (HTTP 200), `build` 0 (17 s) |
 | 2026-12-28 23:23 | 3B-6c | `8facd136c58696fa31180aa890b443270483a686` | Konsistenzprobe: jede Zahl (Tausenderzahlen, Prozentwerte, Zahlen ab 3 Stellen) des Berichts `3B-6c.md` in `git show c843292:STATE.PART3.md` und `docs/verlauf/teil3/3B-*.md` gesucht; `node tools/ci/bereiche.mjs teil3` | PASS | 22 Zahlen geprüft, **0 fehlen**; `bereiche teil3`: 0 fremde; kein Code, daher kein `gates.sh` |
 | 2026-12-29 00:45 | 3C-0 | Remote-Tip `f6699c784bd90e00a74b50004153adfb8e78ab17` | manuell: `git diff --stat 98488e0` (Arbeitsbaum vor dem Reset), `git status --short`, `git rev-parse HEAD`, `git stash list` auf beiden Render-Rechnern | PASS | Arbeitsbaum: 88 Dateien nur Dateimodus, 0 Zeilen, nichts Untracked; CPU und GPU: HEAD `8facd136c58696fa31180aa890b443270483a686`, `git status` leer, kein Stash; der Remote-Tip unterscheidet sich von den Rechnern nur um drei Eigentümer-Commits an `STATE.PART3.md` |
+| 2026-12-29 01:04 | 3C-1 | Arbeitsbaum vor Commit | `ONLY='pods:' npm run check:unit`, `npx tsc --noEmit -p .`, `node tools/ci/bereiche.mjs teil3` (lokal, Agentenrechner) | PASS | 52 von 52 Pods-Prüfungen (davon 8 neu), `tsc` exit 0, 0 fremde Dateien |
+| 2026-12-29 01:04 | 3C-1 | Scratch-Kopie des Arbeitsbaums | Gegenprobe: 9 echte Mutationen (Metadaten-Fuge, Skript geändert, Segment verschoben, Dreiecke gedreht, Indizes abgeschnitten, Segment 0,2 % größer, `RING.gap`, Flächenfunktion im TS, `import` im Decoder), je `ONLY='pods: 3C-1'` | PASS | alle 9 geschlagen, danach `cmp` aller vier Dateien identisch und 8 von 8 grün |
+| 2026-12-29 01:04 | 3C-1 | `THIS` | `bash tools/harness/gates.sh THIS` (CPU-Rechner, Worktree des gepushten Commits) | PENDING | – |
 
 ## PROBLEMS/LIMITS
+
+- **Sitzung 27, 3C-1 (offen für 3C-2 bis 3C-4):** (a) Die vier Segmente sind je 90° breit, die Vorderkante ist ein Kreisbogen (Sehne bis 0,35 m unter der Fläche): eine gerade Gelenkachse an der Sehne verschiebt die Kantenmitte beim Öffnen (bei 25° rund 15 cm axial und 3 cm nach innen). Entscheidung in 3C-2: Gelenkachse an der Hinterkante oder Hebelarme nach innen, am Bild prüfen. (b) Die grobe Stufe hängt zwischen den Ecken bis 15 mm durch, nur Fernsicht. (c) `tools/blender/` wäre nach `bereiche.mjs` Teil 2 (Unterordner von `tools/harness/pods*` ebenso): die Skripte liegen deshalb flach als `tools/harness/pods_*.py`; will der Auftraggeber einen eigenen Ordner, muss die Regel in `tools/ci/bereiche.mjs` ergänzt werden (fremde Datei, über Issue). (d) Der Test hängt an Blender 4.3.2 (`meta.blender`), ein Versionswechsel braucht neue Daten. (e) Die Datei ist 889 kB Base64; vor dem Einbau (3C-2) prüfen, ob sie in `dist` zu groß wird (Budget Einzeldatei).
 
 - **Sitzung 27, 3B-6b, Befund (behoben in 3B-6d, `VERIFIED` auf `810fb12578ec2b05bd5bdaac3951bcb650e67a1a`; Verlauf behalten):** die Gegnerfarbe war in der Mittel- und Fernstufe im Mittel 47,9 % und 51,6 % heller als in der Nahstufe (15 Racer, WebGPU, gleiche Kamera, gemeinsame Maske). Ursache bewiesen (Bake der Fernhülle gegen Mittelstufe, Dunkelanteil, zweigipfliger Kanal; Bericht 3B-6d), Korrektur nur an Zahlen und gebackenen Farben, danach 7,9 % und 8,4 % (WebGL2 9,1 % und 5,2 %). Reproduktion der Messung: `tools/harness/pods-color-probe.mjs` und `pods-color-eval.py`.
 
@@ -363,7 +383,8 @@ Aufräumen (Sitzung 27, dritte Fortsetzung):
 
 ## COMMITS
 
-- `THIS` Sitzung 27 (vierte Fortsetzung): Wiederaufnahme dokumentiert, `THIS` von 3B-6c aufgelöst, Planung 3C-0; nur `STATE.PART3.md`, kein Code
+- `THIS` 3C-1: der Segmentring des Cinder in Blender (vier Segmente, Fuge 4 mm, drei Stufen 25.728 / 5.920 / 1.328 Dreiecke; Skripte `pods_cinder_segring.py`, `pods_mesh_io.py`; Daten `cinder-segring.json`; `podMesh.ts`, `podSegRing.ts`; 8 Modultests `podsSegRing.ts`, 9 von 9 Mutationen geschlagen); noch nicht im Spiel, Bericht 3C-1
+- `2c1a7aaa346437b21c67a88258aa02c9d3382c32` Sitzung 27 (vierte Fortsetzung): Wiederaufnahme dokumentiert, `THIS` von 3B-6c aufgelöst, Planung 3C-0; nur `STATE.PART3.md`, kein Code
 - `8facd136c58696fa31180aa890b443270483a686` 3B-6c: die Bildproben von 3B-1 bis 3B-6d zusammengefasst (Bericht `3B-6c.md`, Abnahme von 3B, offene Befunde), 3B abgehakt; nur Bericht und `STATE.PART3.md`, kein Code
 - `36c0bee32d974caf78fc39eb6e930b38d51c468a` 3B-6d: Quittung, Pflichtprüfungen grün auf `810fb12` (gates BESTANDEN, 481 Modultests; Messung BESTANDEN; Gegenprobe 17 von 17 Mutationen); nur `STATE.PART3.md`
 - `810fb12578ec2b05bd5bdaac3951bcb650e67a1a` 3B-6d: Gegenprobe: der Test der Verstärkung geschärft (M15 „Gain ohne Untergrenze“ überlebte, der Testwert lag auf der Grenze; jetzt Fall unter der Grenze und im Band, M15 und M17 geschlagen, 17 von 17); nur `tools/ci/unitPods.ts`, Bericht 3B-6d, `STATE.PART3.md`
