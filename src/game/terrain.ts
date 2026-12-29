@@ -233,9 +233,12 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
-      const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
-      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (terrace(n2, 3) - 0.5) * 9 * sstep(F + wallGap + WALL_RISE + 24, F + wallGap + WALL_RISE + 110, e) /* (close behind the rim its steps were triangles against the sky) */, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
-      let h = fl + Math.max(0, top - fl) * k;
+      const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, L = canyon.L, alp = T === 'mountains', kW = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
+      // (2LW) the flank of a mountain: an apron of snow that steepens into rock, ribs and gullies across it. Its foot reaches out and draws back.
+      const run = 135 + 190 * n1, tF = L > 0 ? Math.max(0, Math.min(1, (e - F * 0.62) / run)) : 0, k = L > 0 ? kW + (0.3 * tF + 0.7 * tF * tF - kW) * L : kW;
+      const crags = alp ? (ridged(x * 0.0046 + 3.1, z * 0.0046 - 1.7, 4) - 0.42) * 120 * sstep(F + wallGap, F + wallGap + 160, e) + (ridged(x * 0.0135 + 1.9, z * 0.0135 + 4.4, 3) - 0.45) * 34 : 0;
+      const top = Math.max(rg + regAt(x, z, regHigh) + crags + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alp ? 0 : 1) * (terrace(n2, 3) - 0.5) * 9 * sstep(F + wallGap + WALL_RISE + 24, F + wallGap + WALL_RISE + 110, e) /* (close behind the rim its steps were triangles against the sky) */, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      let h = fl + Math.max(0, top - fl) * k; if (tF > 0) h += (ridged(x * 0.0098 + 7.7, z * 0.0098 - 2.3, 4) - 0.44) * 46 * L * tF * (1.25 - 0.5 * tF);
       if (writeSplat) {
         splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);
         splat.b = F > 90 ? sstep(0.52, 0.38, n1) * near * (1 - dune) * (1 - gone) * (1 - fan) : 0;
@@ -469,7 +472,7 @@ const ERODED = 2600, ERODED_RIM = 240;
 type Eroded = ErosionMap & { ground: Uint8Array; mx: number };
 const eroMemo = new Map<string, Eroded>();
 const eroId = (td: TrackData, theme: ThemeDef) => (td.def?.id ? `${td.def.id}|${theme.id}|${td.N}` : '');
-const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify([EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds), ...(theme.id === 'desert' || theme.id === 'mesa' ? [CANYON_REV] : [])]))}`;
+const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify([EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds), ...(theme.id === 'desert' || theme.id === 'mesa' || theme.id === 'ice' /* (2LW: missing here, and whoever had driven a course before got the old land behind the new walls) */ ? [CANYON_REV] : [])]))}`;
 /** Before `makeTerrainField`: fetches the land of this track if the browser has kept it (it takes two or three seconds to work out). */
 export async function recallLand(td: TrackData, theme: ThemeDef): Promise<boolean> {
   const id = eroId(td, theme); if (!id) return false; if (eroMemo.has(id)) return true;
@@ -495,7 +498,7 @@ function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, 
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const rim = Math.min(i, j, nx - 1 - i, nz - 1 - j) * cell; if (rim < ERODED_RIM) free[j * nx + i] *= sstep(0, ERODED_RIM, rim); }
   // The ranges begin where the far mountains of each kind of land always did (PARAMS): distance to the road on a coarse grid.
-  const [, R0, R1] = theme.terrain === 'ocean' ? [0, 260, 900] : PARAMS[theme.terrain] ?? PARAMS.canyon, cs = 4, qx = Math.ceil(nx / cs) + 2, qz = Math.ceil(nz / cs) + 2, away = new Float32Array(qx * qz), road: Sample[] = [];
+  const [, R0, R1] = theme.terrain === 'ocean' ? [0, 260, 900] : wide && theme.id === 'ice' ? [0, 40, 700] /* (2LW: the summits stand right behind the flanks) */ : PARAMS[theme.terrain] ?? PARAMS.canyon, cs = 4, qx = Math.ceil(nx / cs) + 2, qz = Math.ceil(nz / cs) + 2, away = new Float32Array(qx * qz), road: Sample[] = [];
   for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 24) road.push(p.samples[i]);
   for (let j = 0; j < qz; j++) for (let i = 0; i < qx; i++) { const x = x0 + i * cs * cell, z = z0 + j * cs * cell; let d = 1e12; for (const s of road) { const v = (s.x - x) ** 2 + (s.z - z) ** 2; if (v < d) d = v; } away[j * qx + i] = Math.sqrt(d) - 18; }
   const ranges = new Float32Array(nx * nz);

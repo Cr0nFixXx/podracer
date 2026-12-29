@@ -12,11 +12,11 @@ import { Strata, within } from './strata';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 5;
+export const CANYON_REV = 6;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
- *  how much the foot wanders (share) */
-type Cut = readonly [foot: number, high: number, fall: number, vary: number];
+ *  how much the foot wanders (share) · 1: no wall at all, the land climbs from here as the flank of a mountain */
+type Cut = readonly [foot: number, high: number, fall: number, vary: number, flank?: number];
 const CUTS = {
   /** slot: rock at both elbows */ S: [2.2, 80, 0, 0.5],
   /** gorge: a few metres of rubble, then the wall */ G: [9, 66, 0, 0.6],
@@ -26,6 +26,11 @@ const CUTS = {
   /** room for stands, pits and crowds */ A: [128, 60, 0, 0.12],
   /** ledge: the ground falls away, the far wall stands across the abyss */ D: [150, 54, 48, 0.22],
   /** out on the plateau */ O: [230, 34, 0, 0.3],
+  // (2LW, 2026-12-29: high mountains are no canyons. On the ice the land rises from the road as snow and rock, the summits stand close behind it.)
+  /** flank: the slope begins beside the road */ H: [17, 104, 0, 0.5, 1],
+  /** valley between two flanks */ W: [66, 108, 0, 0.38, 1],
+  /** bowl of snow under the summits, room for places with a story */ K: [140, 116, 0, 0.26, 1],
+  /** defile: rock at both elbows for thirty metres, above it the slopes lean back to the summits */ E: [2.2, 98, 0, 0.5, 0.56],
 } satisfies Record<string, Cut>;
 type Kind = keyof typeof CUTS;
 /** from this fraction of the course on: left, right */
@@ -51,12 +56,12 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   // (step 2LR, 2026-12-29: the ice courses ran over flat snow between two sheets of tin. Each has a landscape of its own now.)
   // a glacier: thick banks that break into upright blocks, narrow crevasses, ledges over the drop where the ice has calved
   frost: { style: { bed: 6.4, bench: 0.5, talus: 0.11, flute: 1.9, relief: 0.5, notch: 0.38, seed: 29, tall: 0.92 }, stretches: [
-    [0, 'A', 'A'], [0.022, 'V', 'T'], [0.045, 'G', 'G'], [0.072, 'T', 'V'], [0.092, 'S', 'S'], [0.122, 'G', 'T'], [0.14, 'B', 'V'], [0.178, 'G', 'G'], [0.19, 'S', 'S'], [0.226, 'D', 'T'], [0.268, 'D', 'D'], [0.306, 'V', 'G'], [0.343, 'S', 'S'], [0.383, 'D', 'D'], [0.402, 'T', 'V'], [0.438, 'S', 'S'],
-    [0.492, 'B', 'B'], [0.566, 'T', 'G'], [0.6, 'S', 'S'], [0.702, 'D', 'V'], [0.738, 'S', 'S'], [0.832, 'V', 'D'], [0.875, 'D', 'T'], [0.915, 'V', 'V'], [0.945, 'T', 'D'], [0.97, 'A', 'A']] },
+    [0, 'A', 'A'], [0.022, 'W', 'H'], [0.045, 'H', 'W'], [0.072, 'H', 'H'], [0.092, 'E', 'E'], [0.127, 'H', 'H'], [0.14, 'K', 'W'], [0.178, 'H', 'H'], [0.188, 'E', 'E'], [0.218, 'D', 'H'], [0.268, 'W', 'D'], [0.306, 'H', 'H'], [0.343, 'W', 'H'], [0.37, 'H', 'D'], [0.403, 'D', 'H'], [0.42, 'H', 'W'], [0.438, 'E', 'E'], [0.479, 'H', 'H'],
+    [0.492, 'K', 'K'], [0.566, 'H', 'H'], [0.598, 'W', 'H'], [0.62, 'H', 'W'], [0.638, 'E', 'E'], [0.702, 'W', 'H'], [0.738, 'E', 'E'], [0.832, 'H', 'W'], [0.875, 'D', 'H'], [0.915, 'W', 'W'], [0.945, 'H', 'D'], [0.97, 'A', 'A']] },
   // a gorge the wind has worked on: thin beds of dark slate, snow on every step, walls that lean over the road, one bowl of powder low down
   howler: { style: { bed: 1.6, bench: 0.95, talus: 0.2, flute: 1.15, relief: 1.35, notch: 0.62, seed: 71, tall: 1.22 }, stretches: [
-    [0, 'A', 'A'], [0.036, 'B', 'B'], [0.112, 'T', 'V'], [0.156, 'D', 'D'], [0.178, 'S', 'S'], [0.271, 'G', 'T'], [0.308, 'D', 'T'], [0.342, 'D', 'D'], [0.36, 'S', 'S'], [0.441, 'G', 'V'], [0.47, 'V', 'T'], [0.49, 'G', 'G'], [0.516, 'T', 'D'], [0.549, 'S', 'S'],
-    [0.621, 'G', 'T'], [0.674, 'V', 'G'], [0.702, 'T', 'V'], [0.735, 'B', 'B'], [0.845, 'D', 'T'], [0.885, 'G', 'G'], [0.898, 'S', 'S'], [0.971, 'V', 'V'], [0.985, 'A', 'A']] },
+    [0, 'A', 'A'], [0.036, 'K', 'K'], [0.078, 'E', 'E'], [0.112, 'H', 'W'], [0.156, 'D', 'H'], [0.178, 'E', 'E'], [0.272, 'H', 'H'], [0.308, 'D', 'H'], [0.342, 'H', 'D'], [0.36, 'W', 'H'], [0.395, 'H', 'W'], [0.42, 'H', 'H'], [0.442, 'H', 'W'], [0.47, 'W', 'H'], [0.49, 'H', 'H'], [0.516, 'H', 'D'], [0.547, 'E', 'E'],
+    [0.622, 'H', 'H'], [0.674, 'W', 'H'], [0.702, 'H', 'W'], [0.735, 'K', 'K'], [0.845, 'D', 'H'], [0.885, 'H', 'H'], [0.898, 'E', 'E'], [0.971, 'W', 'W'], [0.985, 'A', 'A']] },
 };
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -87,35 +92,37 @@ export class CanyonPlan {
   /** per path: [left, right] by sample */
   readonly foot: [Float32Array, Float32Array][] = [];
   readonly fall: [Float32Array, Float32Array][] = [];
+  /** 0 wall … 1 flank of a mountain */
+  readonly flank: [Float32Array, Float32Array][] = [];
   /** height of the plateau over the region of the road, by sample */
   readonly high: Float32Array[] = [];
   private where = new Map<Sample, [number, number]>();
   /** what `ask` found */
-  F = 0; D = 0;
+  F = 0; D = 0; L = 0;
 
   constructor(readonly td: TrackData, readonly style: RockStyle, stretches: Stretch[], edgeDist: (x: number, z: number) => number) {
     const main = td.main, M = main.samples.length, places = coursePlaces(td);
     const kindAt = (f: number, side: 0 | 1): Kind => { let k: Kind = stretches[0][1 + side as 1 | 2]; for (const q of stretches) if (f >= q[0]) k = q[1 + side as 1 | 2]; return k; };
     for (const path of td.paths) {
-      const S = path.samples, n = S.length, feet: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], falls: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], high = new Float32Array(n);
+      const S = path.samples, n = S.length, feet: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], falls: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], leans: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], high = new Float32Array(n);
       for (let i = 0; i < n; i++) this.where.set(S[i], [path.id, i]);
       for (const sd of [0, 1] as const) {
-        const side = sd ? 1 : -1, foot = feet[sd], fall = falls[sd], room = new Float32Array(n).fill(400), seed = this.style.seed + path.id * 31 + sd * 7;
+        const side = sd ? 1 : -1, foot = feet[sd], fall = falls[sd], lean = leans[sd], room = new Float32Array(n).fill(400), seed = this.style.seed + path.id * 31 + sd * 7;
         for (let i = 0; i < n; i++) {
-          const q = S[i], kind: Kind = path === main ? kindAt(i / M, sd) : path.alt === 'gorge' ? 'S' : 'G', [F, H, down, vary] = CUTS[kind], s = i * 2, rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL;
+          const q = S[i], kind: Kind = path === main ? kindAt(i / M, sd) : path.alt === 'gorge' ? 'S' : 'G', [F, H, down, vary, flank = 0] = CUTS[kind] as Cut, s = i * 2, rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL;
           // the foot wanders in long bays and short ones, and here and there a side valley opens
           let f = F * (1 + vary * (1.5 * (wander(s / 88, seed) - 0.5) + 0.9 * (wander(s / 31, seed + 3) - 0.5)));
           const cell = Math.floor(s / 270), mid = (cell + 0.22 + 0.56 * h1(cell * 3.7 + seed)) * 270, wide = 13 + 17 * h1(cell * 1.9 + seed), k = Math.max(0, 1 - Math.abs(s - mid) / wide);
           if (!rock && kind !== 'S' && down === 0 && h1(cell * 5.3 + seed * 1.7) < this.style.notch) f += (34 + 46 * h1(cell * 2.3 + seed)) * k * k * (3 - 2 * k);
           if (q.lake) f = Math.max(f, ((sd ? q.lakeR : q.lakeL) ?? 0) + 46);
-          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down; high[i] += H * (style.tall ?? 1) / 2;
+          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down; lean[i] = rock ? Math.min(0.56, flank) : flank; high[i] += H * (style.tall ?? 1) / 2;
           if (i % 4 === 0) {
             // ground that something else is built on stays open, and the ridge to the next road keeps its own half
             for (let d = 6; d < 150; d += 8) { const x = q.x + q.rx * side * (q.hw + d), z = q.z + q.rz * side * (q.hw + d); if (edgeDist(x, z) < d * 0.74 - 2) { room[i] = d; break; } }
             for (const p of places) { const dx = p.x - q.x, dz = p.z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), out = (dx * q.rx + dz * q.rz) * side - q.hw; if (along < p.r + 22 && out > -2 && out < 190) foot[i] = Math.max(foot[i], Math.log(out + p.r + 9)); }
           } else { room[i] = room[i - (i % 4)]; foot[i] = Math.max(foot[i], i % 4 ? foot[i - 1] * 0.6 + foot[i] * 0.4 : foot[i]); }
         }
-        const closed = path.closed; soften(fall, 13, closed); const wish = foot.slice(); soften(foot, 7, closed);
+        const closed = path.closed; soften(fall, 13, closed); soften(lean, 9, closed); const wish = foot.slice(); soften(foot, 7, closed);
         // the narrowest neighbour counts, eased in over forty metres; a built wall keeps the rock at its line
         const tight = room.slice(); for (let i = 0; i < n; i++) for (let k = -10; k <= 10; k += 2) { const j = closed ? (i + k + n) % n : Math.max(0, Math.min(n - 1, i + k)); tight[i] = Math.min(tight[i], room[j] + Math.abs(k) * 1.2); }
         for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, far = tight[i]; foot[i] = Math.exp(rock ? Math.min(foot[i], wish[i] + 0.7) : foot[i]); if (far < 399) { foot[i] = Math.min(foot[i], Math.max(1.4, far * 0.52)); fall[i] *= ss(46, 120, far); } if (q.gap || q.bridge) fall[i] = Math.max(fall[i], 20); }
@@ -124,14 +131,14 @@ export class CanyonPlan {
         // (2KW: and it turns its corners in a curve. The mouth of a side valley used to be folded like paper.)
         const round = foot.slice(); soften(round, 5, closed); for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL; if (!rock) foot[i] = Math.min(round[i], tight[i] < 399 ? Math.max(1.4, tight[i] * 0.56) : 1e9); }
       }
-      soften(high, 40, path.closed); this.foot.push(feet); this.fall.push(falls); this.high.push(high);
+      soften(high, 40, path.closed); this.foot.push(feet); this.fall.push(falls); this.flank.push(leans); this.high.push(high);
     }
   }
 
   /** foot (`F`) and abyss (`D`) of the side `lat` of a sample, `along` metres further down the road */
   ask(s: Sample, lat: number, along: number): boolean {
-    const w = this.where.get(s); if (!w) return false; const [p, i] = w, sd = lat >= 0 ? 1 : 0, a = this.foot[p][sd], b = this.fall[p][sd], n = a.length, closed = this.td.paths[p].closed, f = i + Math.max(-6, Math.min(6, along / 2)), k = Math.floor(f), t = f - k, i0 = closed ? (k + n) % n : Math.max(0, Math.min(n - 1, k)), i1 = closed ? (k + 1 + n) % n : Math.max(0, Math.min(n - 1, k + 1));
-    this.F = a[i0] + (a[i1] - a[i0]) * t; this.D = b[i0] + (b[i1] - b[i0]) * t; return true;
+    const w = this.where.get(s); if (!w) return false; const [p, i] = w, sd = lat >= 0 ? 1 : 0, a = this.foot[p][sd], b = this.fall[p][sd], c = this.flank[p][sd], n = a.length, closed = this.td.paths[p].closed, f = i + Math.max(-6, Math.min(6, along / 2)), k = Math.floor(f), t = f - k, i0 = closed ? (k + n) % n : Math.max(0, Math.min(n - 1, k)), i1 = closed ? (k + 1 + n) % n : Math.max(0, Math.min(n - 1, k + 1));
+    this.F = a[i0] + (a[i1] - a[i0]) * t; this.D = b[i0] + (b[i1] - b[i0]) * t; this.L = c[i0] + (c[i1] - c[i0]) * t; return true;
   }
   /** foot of the wall beside a sample, metres from the road edge */
   footAt(s: Sample, side: number) { const w = this.where.get(s); return w ? this.foot[w[0]][side >= 0 ? 1 : 0][w[1]] : 9; }

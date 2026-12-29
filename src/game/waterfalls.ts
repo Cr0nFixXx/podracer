@@ -63,7 +63,7 @@ export function addWaterfalls(
     if (!chosen || rng() > (isIce ? 0.5 : 0.72)) continue;
     lastIdx = i;
 
-    if (s.roof > 0) { for (let n = 0; n < 6; n++) rng(); continue; } // (in a tunnel only its mist was to be seen; the dice are thrown all the same, they place what follows)
+    if (s.roof > 0 || (isIce && core)) { for (let n = 0; n < 6; n++) rng(); continue; } // (2LW: no falls on Ando Prime any more: white ribbons down a wall, nothing of this world. The dice are thrown for what follows) // (in a tunnel only its mist was to be seen; the dice are thrown all the same, they place what follows)
     const width = (isLava ? 5.5 : 6.2) + rng() * (isLava ? 6.5 : 6.0);
     const fallH = H * (0.86 + rng() * 0.1);
     const ex = s.x + s.rx * chosen * s.hw, ez = s.z + s.rz * chosen * s.hw;

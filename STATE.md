@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `4986e58219a2960efcfbf33fa800e3f7b1c7bed3`
+**Last Successful Commit:** `97356b7315ff6361ed87fdce8cb0fba347f1255b`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 43
+**Session Number:** 44
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -89,10 +89,14 @@ Part of the Skill: arena-wa-state
    - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
    - [x] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
    - [x] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
-   - [ ] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
+   - [x] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
    - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen (Frostspalt-Ring fertig, Heulerschlucht offen)*
    - [x] *2LU: Ando Prime: Brücken in eigener Bauart*
    - [ ] *2LV: Ando Prime: eigene Tunnel je Strecke, Belag und Ränder, Fachwerktore ersetzen*
+   - [ ] *2LW: Ando Prime, Issue #37: Hochgebirge statt Schluchten, Gipfel direkt hinter der Strecke, dunkler Fels, mehr Bäume*
+   - [ ] *2LX: Ando Prime, Issue #37: Tunnel und Höhlen neu, je Strecke anders*
+   - [ ] *2LY: Ando Prime, Issue #37: Bergtempel, Schreine, Wächter, Fahnen, offene Kessel mit Erzählorten*
+   - [ ] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -146,11 +150,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LS
+**Step:** 2LW
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026). Der Bug aus Issue #35 ist behoben und geprüft (2KZG), danach kam Ando Prime an die Reihe.
+Sitzung 44 (Agent 9D). **Rückmeldung zu Ando Prime liegt vor** (Issue #37, 29.12.2026): bergiger, mehr Bauten und offene Gebiete mit Erzählorten, Tunnel und Höhlen ganz neu, keine „Wasserfälle“, seltsame Formen am ersten Sprung der Heulerschlucht, mehr Himalaya. Daraus 2LW bis 2LZ.
+
+**2LW:** Neue Abschnittsarten in `canyon.ts`: Bergflanke `H`, Tal `W`, Schneekessel `K`, Klamm `E`. Bei Flanken steht keine Wand, das Land steigt neben der Bahn an (`terrain.ts`), die Gipfel wachsen gleich dahinter (`terrainErosion.ts`). Fels der Gipfel: `coldWall('alp')`.
+
+**2LX:** `iceVaults.ts` teilt die Tunnelwände fein und formt sie nach dem Ort. Bögen und Eisformen aus Blender, gesetzt in `courses/ando.ts`.
+
+**2LZ, Ursache:** Der Browser behält das fertige Land. Im Schlüssel fehlte auf dem Eis `CANYON_REV`. Die Definition der Heulerschlucht war vor und nach dem Umbau 2LR gleich, wer sie schon einmal geladen hatte, bekam altes Land hinter neuen Wänden. Am Prüfstand mit frischem Profil war dort nichts zu sehen.
 
 **Ando Prime (2LR bis 2LU):** Beide Strecken laufen durch eigene Schluchten statt über flachen Schnee (`canyon.ts`, Pläne `frost` und `howler`), mit den feinen Wänden der Wüste und eigenem Material (`coldWall`): Gletschereis am Frostspalt-Ring, Schiefer mit gefrorenem Wasser in der Heulerschlucht. Neun eigene Bauteile aus Blender (`ando.py`), je Strecke andere. Gondelbahn, Gondel als Erzählort, Steinringe und Eisbögen sind weg. Gabelung mit drei Wegen am Frostspalt-Ring, Nebenstrecken dort 17 statt 13 m halbe Breite. Brücken in eigener Bauart (`iceBridges.ts`).
 
@@ -160,7 +170,7 @@ Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026). Der
 
 ### NEXT STEP
 
-**`gates.sh` für den letzten Commit auswerten** (`/root/gates.txt` auf der CPU-Sandbox), dann 2LS abhaken. Danach die Antwort des Auftraggebers zu Ando Prime in Issue #37 lesen. Ohne Einwände weiter mit 2LV (eigene Tunnel je Strecke) und 2LT (Heulerschlucht: `gabeln.ts` mit anderen Grenzen, bisher keine Gruppe). 2KZE nebenbei schließen. Danach die übrigen Welten in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen.
+**2LW bis 2LZ fertig prüfen:** Bilder beider Strecken in Ultra, volle Modultests (`node tools/ci/parallel.mjs` auf der CPU-Sandbox), dann `gates.sh`. Danach Antwort in Issue #37. Offen bleiben 2LT (Heulerschlucht: Mehrfachgabelung) und 2KZE. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen. Beachten: Issue #36 (Speicher beim Einzeldatei-Build).
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -214,6 +224,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/canyon.ts`, `terrain.ts`, `terrainErosion.ts`, `render/glacier.ts` (`coldFace`, `hangingIce`), `terrainMaterial.ts`, `world.ts`, `data.ts` (kürzere Klammen), `landmarks.ts`: Hochgebirge auf Ando Prime, Wände mit eigenem Material (2LW).
+- `src/game/iceVaults.ts` (neu), `world.ts`, `courses/frost.ts`: feine Tunnelwände, Licht im Relief, keine Stahlbögen mehr (2LX).
+- `tools/blender/ando.py`, `src/assets/kits/ando.json`, `courses/ando.ts`: 13 neue Bauteile und ihre Plätze, Fahnenleinen (2LX, 2LY). `waterfalls.ts`: keine Eisfälle auf Ando Prime (2LZ).
 - `src/game/canyon.ts` (Pläne `frost`, `howler`), `render/glacier.ts` (`coldWall`), `terrainMaterial.ts`, `world.ts`: Landschaft und Wände von Ando Prime (2LR).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `src/game/kits.ts`, `courses/ando.ts` (neu), `frost.ts`, `howler.ts`, `index.ts`, `storySites.ts`, `ambience.ts`, `props.ts`: neun Bauteile und ihre Plätze, Gondeln und Steinringe entfernt (2LS).
 - `src/game/data.ts`: Gabelung mit drei Wegen am Frostspalt-Ring, Eisfall bei 0,092 (2LT). `src/game/iceBridges.ts` (neu): Brücken (2LU).
@@ -273,7 +286,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T05:49Z | 2LS | `97356b7315ff6361ed87fdce8cb0fba347f1255b` | gates.sh auf der CPU-Sandbox | PENDING | Lief beim Ende der Sitzung noch, Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T05:49Z | 2LS | `97356b7315ff6361ed87fdce8cb0fba347f1255b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T05:48Z | 2LS | Arbeitsbaum | Kluftnester gezählt und über den Fahrbahnen gemessen, sieben betroffene Modultests | PASS | Sechs Nester, keines über einer Bahn. Mit dem festen Abstand aus `4986e58` stand gar keines mehr. |
 | 2026-12-29T05:43Z | 2LS | `4986e58219a2960efcfbf33fa800e3f7b1c7bed3` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T05:40Z | 2LS | Arbeitsbaum | Höhe aller neuen Bauten über allen Fahrbahnen, gemessen in der fertigen Szene (Ultra) | PASS | Tore ab 15,2 m, Hörner ab 31 m, Gleiter ab 48 m. Kein Nest über einer Bahn. |
@@ -393,7 +406,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LS: Quittung.
+- **`THIS`:** 2LW bis 2LZ: Zwischenstand, Hochgebirge, Bauteile, Tunnelwände.
+- **`0290c14fa63c4e3d00a6995891ac689d31f773f3`:** 2LS: Quittung.
 - **`97356b7315ff6361ed87fdce8cb0fba347f1255b`:** 2LS: Kluftnester in passender Größe.
 - **`4986e58219a2960efcfbf33fa800e3f7b1c7bed3`:** 2LS: Kluftnester mit Abstand zur Bahn, Bericht, Regeln, Übergabe.
 - **`b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20`:** 2LR bis 2LU: Ando Prime neu, Landschaft, Bauten, Gabelung, Brücken.

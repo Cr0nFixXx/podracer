@@ -72,7 +72,8 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
     tower: (() => { const m = new THREE.MeshStandardMaterial({ color: '#3a4250', metalness: 0.8, roughness: 0.3, map: win, emissiveMap: win, emissive: '#ffffff', emissiveIntensity: 0.9 }); disp.push(m); return m; })(),
   };
   const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  const put = (mat: THREE.Material, g: THREE.BufferGeometry, m: THREE.Matrix4) => {
+  let mute = false; // (the dice of a thing are thrown, nothing is built: what comes after it keeps its place)
+  const put = (mat: THREE.Material, g: THREE.BufferGeometry, m: THREE.Matrix4) => { if (mute) { g.dispose(); return; }
     const gg = g.index ? g.toNonIndexed() : g; if (gg !== g) g.dispose(); gg.applyMatrix4(m); if (!gg.attributes.normal) gg.computeVertexNormals();
     if (!gg.attributes.uv) gg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(gg.attributes.position.count * 2), 2));
     let l = buckets.get(mat); if (!l) { l = []; buckets.set(mat, l); } l.push(gg);
@@ -325,7 +326,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   const id = theme.id; const lk = Math.min(2, Math.max(1, td.N / 3300)); // more landmarks on the longer tracks
   const rep = (n: number, f: () => void) => { for (let i = 0; i < Math.round(n * lk); i++) f(); };
   if (id === 'desert' || id === 'mesa') { /* the remake has a story of its own for each course: courses/tatooine.ts */ }
-  else if (id === 'ice') { rep(2, () => B.arch(M.ice)); rep(2, B.station); rep(3, () => B.butte(M.rock)); B.wreck(); }
+  else if (id === 'ice') { rep(2, () => B.arch(M.ice)); rep(2, B.station); mute = true; rep(3, () => B.butte(M.rock)); mute = false; /* (2LX: flat-topped towers belong to a desert) */ B.wreck(); }
   else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); rep(3, () => B.butte(M.rock)); B.obelisks(); }
   else if (id === 'lava') { rep(3, B.volcano); rep(3, () => B.butte(M.rock)); }
   else if (id === 'jungle') { rep(5, B.giantTree); rep(2, B.ruin); B.arch(M.rock); }

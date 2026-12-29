@@ -193,7 +193,7 @@ export interface TerrainMatOpts {
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** films of oil run down the rock (render/refineryGround.ts) */ oily?: boolean;
   /** the floor of the rain forest: litter and moss on the ground, moss on the rock (render/forestFloor.ts) */ wooded?: boolean;
-  /** what the canyons of the ice courses are cut from (render/glacier.ts, step 2LR) */ cold?: 'glacier' | 'slate';
+  /** what the canyons of the ice courses are cut from (render/glacier.ts, step 2LR) */ cold?: 'glacier' | 'slate' | 'alp';
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** the dunes of a course, soft sand over whatever lies there */ sand?: DuneMap;

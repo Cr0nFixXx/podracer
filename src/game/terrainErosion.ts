@@ -24,7 +24,7 @@ export interface ErosionStyle {
 export const EROSION: Record<string, ErosionStyle> = {
   desert: { rise: 210, cut: 1.0, talus: 0.8, settle: 0.6, round: 0.1, patchy: 0.75, bands: [46, 0.36, 0.1], lift: 'blocks', size: 900 },
   mesa: { rise: 250, cut: 1.05, talus: 0.85, settle: 0.5, round: 0.05, patchy: 0.65, bands: [62, 0.46, 0.06], lift: 'blocks', size: 620 },
-  ice: { rise: 470, cut: 0.85, talus: 1.25, settle: 0.35, round: 0.75, patchy: 0.2, bands: [0, 0, 0], lift: 'chain', size: 1500 },
+  ice: { rise: 640, cut: 0.95, talus: 1.5, settle: 0.3, round: 0.5, patchy: 0.2, bands: [0, 0, 0], lift: 'chain', size: 980 },
   lava: { rise: 330, cut: 0.62, talus: 0.95, settle: 0.4, round: 0.1, patchy: 0.4, bands: [0, 0, 0], lift: 'cones', size: 1150 },
   jungle: { rise: 220, cut: 1.35, talus: 0.95, settle: 0.4, round: 0.25, patchy: 0.15, bands: [0, 0, 0], lift: 'blocks', size: 520 },
   malastare: { rise: 200, cut: 1.0, talus: 0.9, settle: 0.45, round: 0.35, patchy: 0.3, bands: [38, 0.3, 0.16], lift: 'chain', size: 1100 },
