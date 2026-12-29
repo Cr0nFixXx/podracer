@@ -80,7 +80,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [ ] *3O: Abnahme Teil 3*
 
 
-## Regeln (Nachträge):**
+## Regeln (Nachträge):
 
 - Nutze zur Modellierung immer Blender (auf den externen Render Sandboxes).
 - Bildproben und Prüfungen nur noch auf den beiden externen Render Sandboxes. Zugang steht im Chat, nie im Projekt.
