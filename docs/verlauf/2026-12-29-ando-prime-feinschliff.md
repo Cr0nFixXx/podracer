@@ -1,6 +1,6 @@
 # Ando Prime: feiner Pulverschnee, eigene Weiser, zwei Gabelungen
 
-29.12.2026, Schritte 2LT, 2LV, 2LZA und 2LZB, Sitzung 45 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · Auftrag: Issue #37 mit Nachtrag. Davor: [Hochgebirge](2026-12-29-ando-prime-hochgebirge.md).
+29.12.2026, Schritte 2LT, 2LV, 2LZA, 2LZB und 2KZE, Sitzung 45 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · Auftrag: Issue #37 mit Nachtrag. Davor: [Hochgebirge](2026-12-29-ando-prime-hochgebirge.md).
 
 ## Pulverschnee (2LZA)
 
@@ -46,11 +46,18 @@ Alle neuen Wege sind 17 m zu jeder Seite breit, vorher waren es 13 m. Die alte H
 
 **Verworfen:** vier Wege am Pulverschneefeld. Die Brücke dafür war nur 4 % kürzer als die Bahn, die Regel verlangt 8 %. `gabeln.ts` kennt jetzt `ratio=`, damit solche Wege gar nicht erst vorgeschlagen werden.
 
+## Dazu: Dünen der Mos-Espa-Arena (2KZE)
+
+![Links vorher, rechts nachher](2026-12-29-ando-prime-feinschliff/duenen.jpg)
+
+Der Schritt war offen, weil niemand die Rippel aus der Nähe gesehen hatte. Aus Cockpithöhe sah die Fahrbahn wie Fell aus: Büschel von einem halben Meter, durch den flachen Blick gestreckt. Jetzt liegt dort derselbe Rippelsand wie auf den Dünen daneben (`dunePan`), mit Korn von wenigen Millimetern. Er gilt auch für den Dünenpass, Farben je Strecke.
+
 ## Geprüft und nicht geprüft
 
-- **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Drei neue Modultests, einer berichtigt (er verlangte noch die entfernte Eiszunge).
+- **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Vier neue Modultests, einer berichtigt (er verlangte noch die entfernte Eiszunge).
 - **Gesehen, GPU-Sandbox, Ultra:** acht Schneeblicke vorher und nachher, neun Blicke auf die neuen Wege, zwölf auf die Weiser, davon sechs bei Nacht, vier auf die Gletscherwände.
-- **Nicht gesehen:** WebGL2, Schneesturm mit dem neuen Schnee, die Einfahrten bei Nacht.
+- **Ebenfalls gesehen:** WebGL2 mit sechs Blicken (gleiches Bild), Schneesturm und Gabelungen bei Nacht, vier Blicke auf die Dünen.
+- **Nicht gesehen:** Dünenpass mit dem neuen Sand, Morgen und Abend.
 - **Nicht gemessen:** Bild- und Ladezeit. Die Schneedecke hat in Ultra neunmal so viele Punkte. Gehört in 4B.
 
 ## Offen

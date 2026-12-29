@@ -14,6 +14,7 @@ const {
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
 import { forestCover, forestPan, mossRock } from './render/forestFloor';
+import { dunePan } from './duneSand';
 import { snowPan } from './render/freshSnow';
 import { ashRoad, ashTop, basaltColumns, crustPan } from './render/lavaGround';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
@@ -76,7 +77,7 @@ export interface SurfaceOpts {
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
   /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
-  /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ pan?: boolean | 'crust' | 'forest' | 'snow';
+  /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ /** colours of `pan: 'dune'` */ panTint?: [string, string, string]; pan?: boolean | 'crust' | 'forest' | 'snow' | 'dune';
   /** leaves and moss on the loose grounds of the rain forest (render/forestFloor.ts, 2O) */ wooded?: boolean;
   /** columns of basalt in this rock (render/lavaGround.ts, 2N) */ columns?: boolean;
   /** ash falls on this ground all the time (render/lavaGround.ts, 2NB) */ ashen?: boolean;
@@ -321,9 +322,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (o.vertexColors) col = col.mul(vertexColor());
 
   // (kerbs and their paint lie at the edges of a built road, they stay)
-  const lengths = o.microScale ?? [12, 24], pan: { col: N; tilt: N; rough: N; metal: N; glow?: N } | null = o.pan && core ? (o.pan === 'crust' ? crustPan : o.pan === 'forest' ? forestPan : o.pan === 'snow' ? snowPan : refineryPan)(wpos, o.worldUV ? float(0) : uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
+  const lengths = o.microScale ?? [12, 24], pan: { col: N; tilt: N; rough: N; metal: N; glow?: N } | null = o.pan && core ? (o.pan === 'crust' ? crustPan : o.pan === 'forest' ? forestPan : o.pan === 'snow' ? snowPan : o.pan === 'dune' ? (P: N) => dunePan(P, o.panTint ?? ['#7a5a3c', '#b98f62', '#e2c294']) : refineryPan)(wpos, o.worldUV ? float(0) : uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
   // (the grain of the ground close to the eye: noise of the land alone is soft at arm's length)
-  if (pan && microT && o.pan !== 'snow') { const grit = microF.mul(oneMinus(pan.metal.mul(0.75))); pan.col = pan.col.mul(mix(float(1), microT.a.mul(1.05).add(0.47), grit)); pan.tilt = pan.tilt.add(microT.xy.mul(2).sub(1).mul(grit).mul(0.75)); }
+  if (pan && microT && o.pan !== 'snow' && o.pan !== 'dune') { const grit = microF.mul(oneMinus(pan.metal.mul(0.75))); pan.col = pan.col.mul(mix(float(1), microT.a.mul(1.05).add(0.47), grit)); pan.tilt = pan.tilt.add(microT.xy.mul(2).sub(1).mul(grit).mul(0.75)); }
   const frozen: { col: N; tilt: N; rough: N } | null = o.glacier && core ? glacierIce(o.glacier, wpos) : pan, lane2: N = o.worldUV ? float(1) : smoothstep(0.028, 0.046, min(uv().x, oneMinus(uv().x)));
   if (frozen) col = mix(col, frozen.col, lane2);
   let triBlend = float(0), ledgeM: N = float(0);

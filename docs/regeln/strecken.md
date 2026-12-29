@@ -154,6 +154,7 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 - **Schnee kommt aus `render/freshSnow.ts`,** auf dem Pulverfeld wie auf der Piste. Kein Wolkenrauschen als Schneestruktur: Alles über 10 cm Breite liest sich als Delle.
 - **Die Schneedecke rechnet Höhe und Neigung zusammen in der Eckenstufe.** Wer die Form ändert, ändert `snowAt` in `snowDeck.ts`, sonst passen Licht und Form nicht zusammen. `snowField.ts` gehört zur Flugphysik.
+- **Losen Boden aus Cockpithöhe abnehmen** (Ansicht `p<Sample>_0_2.4_8`), nicht nur von oben: Büschel und Klumpen strecken sich im flachen Blick zu Fell. Pulver, Piste und Dünen nutzen deshalb `pan`-Materialien mit der Körnung `powder` (2KZE).
 - **Weiser stehen auf dem gezeichneten Boden** (`drawnTops`), nicht auf dem Höhenfeld. Das Teil zeigt nach +x, für Linkskurven wird es gespiegelt.
 - **Risse nie aus Höhenlinien eines Rauschens zeichnen** (`abs(noise - 0.5)`): Sie schlängeln sich wie Farbe. Bruchflächen kommen aus `cupTexture`, Spalten aus geraden Spuren mit leichtem Versatz.
 - **Auf Ando Prime hängen keine Werbetore** (`trackDetail.ts`) **und keine Kabinen** (`storyPlaces.ts`).

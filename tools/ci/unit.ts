@@ -2913,6 +2913,10 @@ test('snow: the deck is drawn finer than its cells of 1 m, and the snow of the r
   const ice = THEMES.ice; for (const id of ['snow', 'powder'] as const) { const o = groundOptions(SURF[id], ice, { plx: 1, layers: 12, bump: true, sim: 1, core: true }); eq(o.pan, 'snow', `${id}:`); eq(o.parallax, 0, `${id}: parallax of a picture nobody sees`); }
   eq(td.def.theme, 'ice', 'world:');
 });
+test('desert: the deep sand of the road is rippled sand in the colours of its course, not the lane picture that looked like fur (2KZE)', () => {
+  const l = { plx: 1, layers: 12, bump: true, sim: 1, core: true }; for (const id of ['desert', 'mesa'] as const) { const o = groundOptions(SURF.dunes, THEMES[id], l); eq(o.pan, 'dune', `${id}:`); eq(o.panTint?.length, 3, `${id}: three colours`); ok(o.panTint!.every(c => /^#[0-9a-f]{6}$/i.test(c)), `${id}: ${o.panTint!.join()}`); }
+  eq(groundOptions(SURF.dunes, THEMES.desert, { ...l, core: false }).pan, undefined, 'the old chain keeps its picture:'); eq(groundOptions(SURF.sand, THEMES.desert, l).pan, undefined, 'firm sand keeps its own:');
+});
 test('snow: powder pushed aside is bounded, settles and does not regenerate from a compacted floor', () => {
   const [td,snow,i] = snowTrack(), q = td.main.samples[i];
   const r = snow.runAt(0,i)!;

@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `f2b7f3137b6702895b9de4685ac0d308726dc5ce`
+**Last Successful Commit:** `69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276`
 
 **Remote:** `origin`
 
@@ -72,7 +72,7 @@ Part of the Skill: arena-wa-state
    - [x] *2N: Mustafar: Weltsatz*
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
-   - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
+   - [x] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Go am 29.12.2026 in Issue #34)*
    - [x] *2KS: Wüste, Nachtrag 26122807: Land ohne Löcher, Berge ganz auf dem Boden*
    - [x] *2KT: Wüste, Nachtrag: Gabelungen mit drei und vier Wegen, Nebenstrecken so breit wie die Hauptstrecke*
    - [x] *2KU: Wüste, Nachtrag: Brücken in eigener Bauart je Strecke*
@@ -90,15 +90,15 @@ Part of the Skill: arena-wa-state
    - [x] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
    - [x] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
    - [x] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
-   - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen (Frostspalt-Ring fertig, Heulerschlucht offen)*
+   - [x] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen (beide Strecken)*
    - [x] *2LU: Ando Prime: Brücken in eigener Bauart*
-   - [ ] *2LV: Ando Prime: eigene Tunnel je Strecke, Belag und Ränder, Fachwerktore ersetzen*
+   - [x] *2LV: Ando Prime: eigene Tunnel je Strecke, Belag und Ränder, Fachwerktore ersetzen*
    - [x] *2LW: Ando Prime, Issue #37: Hochgebirge statt Schluchten, Gipfel direkt hinter der Strecke, dunkler Fels, mehr Bäume*
    - [x] *2LX: Ando Prime, Issue #37: Tunnel und Höhlen neu, je Strecke anders*
    - [x] *2LY: Ando Prime, Issue #37: Bergtempel, Schreine, Wächter, Fahnen, offene Kessel mit Erzählorten*
    - [x] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
    - [x] *2LZA: Ando Prime, Issue #37, Nachtrag: Pulverschnee feiner und realistischer*
-   - [ ] *2LZB: Ando Prime: Gletscherwände als gebrochenes Eis, keine Kabine am Seil*
+   - [x] *2LZB: Ando Prime: Gletscherwände als gebrochenes Eis, keine Kabine am Seil*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -152,11 +152,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LZB
+**Step:** 2KZE
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 45 (Agent 9D). **2LW bis 2LZA sind abgenommen** (Pflichtlauf grün auf `f2b7f31`). In Prüfung: 2LT, 2LV und 2LZB, [Bericht](docs/verlauf/2026-12-29-ando-prime-feinschliff.md).
+Sitzung 45 (Agent 9D). **2LT, 2LV und 2LW bis 2LZB sind abgenommen** (Pflichtlauf grün auf `69bd4f4`), [Bericht](docs/verlauf/2026-12-29-ando-prime-feinschliff.md). Damit ist Ando Prime fertig, das Urteil des Auftraggebers steht aus (Issue #37).
+
+**2KZE:** Die Dünen der Arena sahen aus Cockpithöhe wie Fell. Jetzt Rippelsand (`dunePan` in `duneSand.ts`, `pan: 'dune'`), gilt auch für den Dünenpass. Dort noch nicht gesehen.
 
 **2LT:** Heulerschlucht mit zwei Gabelungen zu je drei Wegen, gefunden mit `gabeln.ts` (`keep=0 ratio=0.89`). Die alte Hochbahn ist ersetzt. Der Stollen steht in `alts` zuerst, sonst fällt er weg.
 
@@ -176,11 +178,9 @@ Sitzung 45 (Agent 9D). **2LW bis 2LZA sind abgenommen** (Pflichtlauf grün auf `
 
 **2KZG, Ursache:** Die feinen Bodenringe um die Kamera (`nearGround.ts`) lesen ihre Höhen aus einer umlaufenden Textur. Die Grafikkarte rechnet `k / n` als Produkt mit gerundetem `1 / n`, auf manchen Gitterlinien kommt 48,999… statt 49 heraus. Der Shader las dann neben der Textur und bekam Höhe 0. Im Boonta-Kessel liegt der Boden dort bei −16 m: eine 16 m hohe Wand quer über der Strecke, nur in Ultra. Vorhergesagt auf der Linie z = 195, gemessen bei z = 195 bis 203. **Betroffen waren auch** Malastare-100-Sprint (8 Querungen) und Prismen-Ring (108 Querungen). Behoben mit `WRAP_HALF`, sechs Blicke in Ultra ohne Wand.
 
-2KZE bleibt offen: Die Farbe ist fertig, die Rippel sind noch nicht aus der Nähe abgenommen.
-
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2LT, 2LV und 2LZB abhaken. Danach 2KZE, dann auf das Urteil in Issue #37 warten und mit 2OA beginnen. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2KZE abhaken. Dann Antwort in Issue #37 lesen. Bei Go: **2OA, Dschungelfluss-Sprint**, in derselben Art wie Wüste und Eis. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
 
 **Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates.sh` holt sie dann aus dem lokalen Klon `/root/w9d`.
 
@@ -236,6 +236,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/duneSand.ts`, `materials.ts`, `groundOptions.ts`: Rippelsand auf der Fahrbahn der Dünen (2KZE).
 - `src/game/data.ts`, `snowField.ts`, `tools/ci/gabeln.ts`: Gabelungen der Heulerschlucht (2LT).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `forkMarks.ts`, `turnGuides.ts`, `props.ts`, `trackDetail.ts`, `world.ts`, `courses/ando.ts`: eigene Weiser, Mindestabstand der Bauten (2LV).
 - `src/game/render/glacier.ts`, `storyPlaces.ts`: Gletschereis, Fahnenleine (2LZB).
@@ -303,7 +304,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T16:51Z | 2KZE | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T16:51Z | 2LT bis 2LZB | `69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276` | Bildproben auf der GPU-Sandbox: WebGL2, Schneesturm, Nacht | PASS | 12 Blicke, keine Meldungen außer Leistungshinweisen des Treibers. |
+| 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | `69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276` | gates9d.sh auf der CPU-Sandbox | PASS | 524 von 524 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | Arbeitsbaum | betroffene Modultests einzeln (`Ando Prime`, `Heulerschlucht`, `Frostspalt`, `alts:`, `snow:`, `story`, `materials: no material`) | PASS | 35 Prüfungen, dazu Typprüfung. |
 | 2026-12-29T16:24Z | 2LT, 2LV | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Zwei Modultests: Pulverfeld von 30 Stützstellen in einer Mündung, höchstens drei Nebenstrecken. Danach noch: Brücken nur 4 bis 6 % kürzer. Behoben mit Mindestlänge und anderen Wegen. |
 | 2026-12-29T15:52Z | 2LW-2LZA | `f2b7f3137b6702895b9de4685ac0d308726dc5ce` | gates.sh auf der CPU-Sandbox | PASS | 522 von 522 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. 464 s. |
@@ -435,7 +438,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2LT, 2LV, 2LZB: zwei Gabelungen, eigene Weiser, gebrochenes Gletschereis (Issue #37)
+- `THIS`: 2KZE: Rippelsand statt Fell auf den Dünen der Wüstenstrecken
+- **`69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276`:** 2LT, 2LV, 2LZB: zwei Gabelungen, eigene Weiser, gebrochenes Gletschereis (Issue #37)
 - **`f2b7f3137b6702895b9de4685ac0d308726dc5ce`:** 2LZA: Pulverschnee feiner, Test zur Eiszunge berichtigt (Issue #37)
 - **`2d16834042031bcbeec66ce8520a9a5a8bc81c1c`:** 2LW bis 2LZ: Bericht mit Bildern, Einzeldatei-Build ohne Quellkarte (Issue #36).
 - **`449f11a85d2c928a7168e4a6247145b7c86c7adf`:** 2LZ: ungenutzte Importe entfernt.
