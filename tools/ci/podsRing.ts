@@ -103,14 +103,18 @@ export function ringFlapTests({ test, ok, eq }: Bench) {
         ok(Math.abs(e.rear - rear) < 0.06 * rear, `${lod}: rear edge ${(e.rear * 1000).toFixed(1)} mm, computed ${(rear * 1000).toFixed(1)} mm`);
         ok(Math.abs(e.front - front) < 0.05 * front, `${lod}: front edge ${(e.front * 1000).toFixed(1)} mm, computed ${(front * 1000).toFixed(1)} mm`);
         ok(e.front / e.rear > 1.85 && e.front / e.rear < 2.15, `${lod}: ratio ${(e.front / e.rear).toFixed(2)}`);
-        ok(e.rear > 0.09 && e.front < 0.28, 'between 9 cm (rear) and 28 cm (front) at full stroke');
+        ok(e.rear > 0.27 && e.front < 0.80, 'between 27 cm (rear) and 80 cm (front) at full stroke (RING_GAIN 0.33)');
         // Die Drehung um eine gerade Tangentenachse ist eine Naeherung des Spreizens (3C-2a, Variante F). Die Kanten wandern axial, weil (a) die Vorderkante auf einem
         // Kreis um den Pol laeuft (Abstand 1,98 m, Term zweiter Ordnung d * (1 - cos a), rund 15 mm bei vollem Hub) und (b) die Ecken des 90-Grad-Bogens 0,4 m neben der
         // Achse liegen (a * 0,4 m). Gemessen am vollen Hub (fein / mittel / grob): Mittellinie 11,9 / 10,7 mm (grob hat dort keine Ecke), Ecken 41,5 / 41,3 / 40,9 mm,
-        // Mittel 16,4 / 17,6 / 18,9 mm. Die Grenzen unten liegen 15 bis 20 % darueber. Ob das im Bild reicht, prueft 3C-2c.
-        if (lod !== 'coarse') { ok(e.nm > 3, `${lod}: centre-line vertices found (${e.nm})`); ok(e.mid < 0.014, `${lod}: axial drift on the centre line ${(e.mid * 1000).toFixed(1)} mm (at most 14 mm at full stroke)`); }
-        ok(e.max < 0.05, `${lod}: axial drift at the corners ${(e.max * 1000).toFixed(1)} mm (at most 50 mm at full stroke)`);
-        ok(e.drift < 0.022, `${lod}: mean axial drift of the edges ${(e.drift * 1000).toFixed(1)} mm (at most 22 mm)`);
+        // Mittel 16,4 / 17,6 / 18,9 mm (bei RING_GAIN 0,11). Ob das im Bild reicht, prueft 3C-2c.
+        // 3C-4c-3-1: bei RING_GAIN 0,33 (Winkel 0,367 rad) waechst der Term zweiter Ordnung auf 1,98 m * (1 - cos a) = 131 mm und der Eckenterm auf a * 0,4 m = 147 mm.
+        // Gemessen am vollen Hub (fein / mittel / grob): Mittellinie 103,7 / 97,7 mm, Ecken 149,5 / 148,5 / 144,0 mm, Mittel 67,8 / 63,4 / 58,4 mm; Hinterkante 370 mm,
+        // Vorderkante 719 mm. Die Grenzen unten liegen rund 20 % darueber. Die Vorderkante zieht sich dabei um rund 0,10 bis 0,15 m zum Pol zurueck: oeffnet das Segment, entsteht
+        // vor dem festen Streifen (z 2,55) ein Spalt, durch den man auf die dunkle Innenwand sieht (gewollt, die Luftbremse oeffnet).
+        if (lod !== 'coarse') { ok(e.nm > 3, `${lod}: centre-line vertices found (${e.nm})`); ok(e.mid < 0.125, `${lod}: axial drift on the centre line ${(e.mid * 1000).toFixed(1)} mm (at most 125 mm at full stroke)`); }
+        ok(e.max < 0.18, `${lod}: axial drift at the corners ${(e.max * 1000).toFixed(1)} mm (at most 180 mm at full stroke)`);
+        ok(e.drift < 0.08, `${lod}: mean axial drift of the edges ${(e.drift * 1000).toFixed(1)} mm (at most 80 mm)`);
       }
     }
     for (const f of ringFlaps(44)) { const e = edgeLift(f, 0); ok(Math.abs(e.rear) < 1e-12 && Math.abs(e.front) < 1e-12, 'angle 0: closed pose unchanged'); }

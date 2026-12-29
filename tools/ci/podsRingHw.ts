@@ -44,7 +44,7 @@ export function ringHwTests({ test, ok, eq }: Bench) {
     ok(Math.abs(meta.pole.z - RING_POLE.z) < 1e-9 && Math.abs(meta.pole.h - RING_POLE.r) < 1e-9, `pole ${meta.pole.z}, ${meta.pole.h} equals RING_POLE`);
     ok(Math.abs(meta.ringGain - RING_GAIN) < 1e-12, 'RING_GAIN');
     ok(Math.abs(meta.aMax - A_MAX) < 1e-9, `aMax ${meta.aMax} equals RING_GAIN * 1.05 * 1.06 (${A_MAX})`);
-    ok(A_MAX > 0.122 && A_MAX < 0.123, 'full servo turns the segment by about 0.1224 rad');
+    ok(A_MAX > 0.3672 && A_MAX < 0.3674, 'full servo turns the segment by about 0.3673 rad (RING_GAIN 0.33, 21 degrees)');
     eq(meta.kindScale, 16, 'material kind scale');
   });
 

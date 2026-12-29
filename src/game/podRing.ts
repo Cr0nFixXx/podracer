@@ -21,9 +21,10 @@ export const RING_POLE = {
   r: (ringRadius(RING.z0) + ringRadius(RING.z1)) / 2,
 } as const;
 
-/** Anteil am Servo-Winkel (`FlapServos.angle` bis 1,05 * 1,06 rad). 0,11 gibt bei vollem Ausschlag rund 0,12 rad: Hinterkante etwa 0,12 m, Vorderkante etwa 0,24 m
- *  (Gestaltungswert, 3C-4 legt ihn am Bild fest). */
-export const RING_GAIN = 0.11;
+/** Anteil am Servo-Winkel (`FlapServos.angle` bis 1,05 * 1,06 rad). 0,33 gibt bei vollem Ausschlag rund 0,37 rad (21 Grad): Hinterkante etwa 0,36 m, Vorderkante etwa 0,71 m
+ *  (Gestaltungswert aus Issue #38: bei 0,11 sah der Auftraggeber keinen Unterschied; Messung der Grenzen in docs/verlauf/teil3/3C-4c-3.md,
+ *  `tools/harness/pods_ring_open.ts`: 410 mm ueber dem Kollisionskreis, 47 mm unter der Bodengrenze). Rueckfall bei Bedarf 0,22 oder 0,30. */
+export const RING_GAIN = 0.33;
 
 /** Grundrauheit der Schmiede-Huelle (wie `hullMaterial`, 0,28) und Werkstoffart Innenstahl (1 von 8). */
 export const RING_TINT: readonly [number, number, number, number] = [200, 205, 210, 72];
