@@ -668,6 +668,7 @@ const teemo: Design = (k) => {
 const odo: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.7, 0.36, 0.36, 4.2, 0], [-0.44, 0.96, 0.42, 0.42, 4.2, 0], [-0.3, 1, 0.36, 0.44, 4.2, 0.5], [-0.1, 1, 0.32, 0.42, 4.2, 0.58], [0.06, 0.98, 0.3, 0.4, 4.2, 0.5], [0.2, 0.94, 0.34, 0.36, 4, 0], [0.38, 0.86, 0.3, 0.32, 3.8, 0], [0.5, 0.72, 0.2, 0.26, 3.6, 0]]);
+  const step = castStep(k); if (step !== null) castIn(k.pb, 'widder_heck', step, M4.t(0, 0, -1.4)); // (plan step 3ZC: its stern goes with the engines)
   seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.4));
   windscreen(k, 'wrap', V(0, T.rimY - 0.16, T.zB - 0.36 * (T.zB - T.zA)), T.wMax * 0.9, 0.56, 0.6);
@@ -837,6 +838,7 @@ const kestrel: Design = k => {
     [-0.227, 1, 0.48, 0.554, 3.25, 0.51], [-0.05, 0.948, 0.394, 0.536, 3.2, 0.616], [0.079, 0.826, 0.34, 0.44, 2.71, 0.48],
     [0.169, 0.695, 0.306, 0.359, 2.46, 0], [0.317, 0.408, 0.208, 0.274, 2.23, 0], [0.485, 0.155, 0.087, 0.118, 2.37, 0], [0.5, 0.1, 0.05, 0.06, 2.4, 0],
   ]);
+  const step = castStep(k); if (step !== null) castIn(k.pb, 'kestrel_heck', step, M4.t(0, 0, -2.14)); // (plan step 3ZC: its stern goes with the engines)
   seat(k, t.hip, 0.136); const P = pilot(k, t.hip, 0.136); levers(k, P.hands, t.floorY);
   dash(k, V(0, t.rimY - 0.049, t.zB - 0.263), 1.11);
   windscreen(k, 'wrap', V(0, t.rimY - 0.117, 0.017), 0.81, 0.729, 0.927);
@@ -1114,6 +1116,7 @@ const nautil: Design = k => {
     [-0.047,0.847,0.309,0.583,2.58,0.587],[0.111,0.745,0.236,0.541,2.42,0.552],
     [0.234,0.678,0.151,0.461,3,0],[0.359,0.432,0.097,0.282,2.58,0],[0.5,0.102,0.049,0.132,3,0],
   ]);
+  const step = castStep(k); if (step !== null) castIn(k.pb, 'nautil_heck', step, M4.t(0, 0, -1.81)); // (plan step 3ZC: its stern goes with the engines)
   // Raise the actual bucket, not just the camera. Keep the screen below the
   // sightline to a lowered engine even with the cockpit enlarged around the eye.
   const hip = V(0, 0.042, -0.446);
@@ -1259,6 +1262,7 @@ const helix: Design = k => {
     [0.111,0.755,0.316,0.502,2.42,0.362],[0.216,0.609,0.224,0.448,2.676,0],
     [0.378,0.298,0.094,0.228,3.15,0],[0.5,0.062,0.039,0.069,3.7,0],
   ]);
+  const step = castStep(k); if (step !== null) castIn(k.pb, 'helix_heck', step, M4.t(0, 0, -2.305)); // (plan step 3ZC: its stern goes with the engines)
   seat(k,t.hip,0.292);const p=pilot(k,t.hip,0.292);levers(k,p.hands,t.floorY);
   dash(k, V(0,t.rimY-0.05,t.zB-0.295), 0.926);
   windscreen(k,'fly',V(0,0.214,0.47),0.671,0.293,0.816);

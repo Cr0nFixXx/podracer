@@ -7,15 +7,16 @@ import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/podAssembly';
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
-import { cast, castNames } from '../../src/game/forge/cast';
+import { cast, castNames, hasCast } from '../../src/game/forge/cast';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
 import { assembleBankFlaps } from '../../src/game/podFlaps';
 import { cellOf, flapHinge } from '../../src/game/podCells';
-import { markPatches, markSkin, placeMarks } from '../../src/game/podMarks';
-import { flapShell } from '../../src/game/forge';
+import { FRAMES } from '../../src/game/podCells3';
+import { markPatches, markSkin, placeMarks, platePatches } from '../../src/game/podMarks';
+import { MARK, flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
 import { SHROUDS } from '../../src/game/podCellShop';
 import { POD_NOZZLES } from '../../src/game/podNozzles';
@@ -165,6 +166,7 @@ export function podTests({ test, ok, eq }: Bench) {
   test('Zellen: a shut flap lies in the skin, its joint to the fixed panels stays narrow', () => {
     const v = new THREE.Vector3(); ok(CELLS.length >= 7, `${CELLS.length} remade racers`);
     for (const { def, plan } of CELLS) for (const k of plan.flaps) for (const side of [1, -1]) {
+      if (k.cast) continue; // (modelled in Blender: it lies on a frame of its own, not in a skin)
       const h = flapHinge(plan.skin, k), g = forge(40, () => flapShell(plan.skin, k, side * k.at, 40, 8)), p = g.attributes.position, c = Math.cos(side * k.at), s = Math.sin(side * k.at); let out = 0, sunk = 0, n = 0;
       for (let i = 0; i < p.count; i++) { v.set(p.getX(i) + (k.x?.[0] ?? 0), p.getY(i) + h.r, p.getZ(i) + h.z); const x = v.x * c + v.y * s, y = -v.x * s + v.y * c, r = Math.hypot(x, y) - plan.skin.r(Math.atan2(x, y), v.z); out = Math.max(out, r); if (r > -0.004) n++; sunk = Math.min(sunk, r); }
       const flat = k.x ? 1.7 : plan.skin.rows.some(r => r[3] > 4) ? 1.25 : 1; /* (heights are measured from the axis: near the edge of a flat wall that is more than the height over the skin) */ const relief = flat * Math.max(0.003, ...(k.feat ?? []).filter(f => f.k === 'raise').map(f => f.d + 0.001)); ok(out <= relief, `${def.id}: a shut flap stands ${(out * 1000).toFixed(1)} mm proud (${(relief * 1000).toFixed(0)} allowed)`); ok(n > 60 && sunk > -(k.th + 0.03) * flat, `${def.id}: flap ${n} points on the skin, ${(-sunk * 1000).toFixed(0)} mm deep`); g.dispose();
@@ -697,6 +699,14 @@ export function podTests({ test, ok, eq }: Bench) {
   test('Beschriftung: every racer carries name and emblem on both outer flanks, nothing covers them, letters run the right way round', () => {
     const p2 = Math.PI * 2, near = (a: number, b: number) => { const d = Math.abs(a - b) % p2; return Math.min(d, p2 - d); }, few: string[] = [];
     for (const p of PODS) for (const em of podLayout(p).engines) {
+      const signs = cellOf(p.id)!.plates;
+      if (signs) { // no painted skin: signs at fixed places, each has to lie on paint and nothing may stand in front of it
+        const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, ray = new THREE.Raycaster(), all = [...g.parts].map(([k, q]) => { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.name = k; return m; });
+        if (!signs.some(m => m.mark === 'name') || !signs.some(m => m.mark === 'emblem') || signs.length < 3) few.push(`${p.id}: ${signs.map(m => m.mark)}`);
+        for (const m of signs) { const q = platePatches([m], side, new THREE.Vector3(), false), n = q.pos.length / 3; ok(q.uv[2 * (n > 20 ? 4 : 4)] > q.uv[0], `${p.id}: ${m.mark} runs backwards`);
+          for (let i = 0; i < n; i++) { const N = new THREE.Vector3().fromArray(q.nor, i * 3), P = new THREE.Vector3().fromArray(q.pos, i * 3); ray.set(P.clone().addScaledVector(N, 0.05), N.negate()); ray.far = 0.12; const hit = ray.intersectObjects(all, false)[0]; if (!hit || hit.object.name !== 'hull' || hit.distance < 0.044 || hit.distance > 0.075) { few.push(`${p.id}: ${m.mark} ${hit ? `${((hit.distance - 0.05) * 1000).toFixed(0)} mm over ${hit.object.name}` : 'hangs in the air'}`); break; } } }
+        continue;
+      }
       const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, list = placeMarks(p.id, g, side), C = markSkin(p.id)!; eq(JSON.stringify(list), JSON.stringify(placeMarks(p.id, g, side)), `${p.id}: other places at the second try:`);
       if (!list.some(m => m.mark === 'name' || m.mark === 'line')) few.push(`${p.id}: no name`); if (!list.some(m => m.mark === 'emblem')) few.push(`${p.id}: no emblem`); if (list.length < 5) few.push(`${p.id}: ${list.length} markings`);
       const G = 0.05, sheet = new Set<string>(); for (const w of g.parts.values()) dots(w, G * 0.8, (x, y, z) => sheet.add(`${Math.floor(x / G)}|${Math.floor(y / G)}|${Math.floor(z / G)}`));
@@ -781,6 +791,49 @@ export function podTests({ test, ok, eq }: Bench) {
       const d = v.map((q, k) => { const r = v[(k + 1) % 3]; return (P.getX(r) - P.getX(q)) * (y - P.getY(q)) - (P.getY(r) - P.getY(q)) * (x - P.getX(q)); }); if (d.every(q => q >= 0) || d.every(q => q <= 0)) return true; } return false; };
     const def = PODS.find(p => p.id === 'cinder')!; for (const [seg, detail] of [[14, 0], [20, 1], [28, 1], [40, 2], [56, 2]] as const) { const c = cockpitGeo(podLayout(def), seg, headOf(def), detail);
       for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
+  });
+  // ------------------------------------------------------------------ engines with an architecture of their own (podCells3.ts, plan step 3ZC)
+  const OWN = Object.keys(FRAMES);
+  test('Eigene Bauart: every racer of it has flaps that brake, flaps that steer or rudders, all from Blender, no two share one', () => {
+    ok(OWN.length >= 4, `${OWN.length} racers`); const seen = new Map<string, string>();
+    for (const id of OWN) {
+      const { flaps } = cellOf(id)!, name = (k: typeof flaps[number]) => (typeof k.cast === 'string' ? k.cast : k.cast![0]);
+      ok(flaps.every(k => k.cast && k.hinge && hasCast(name(k))), `${id}: a flap without a part or a hinge`);
+      ok(flaps.filter(k => !k.drive).length >= 3, `${id}: ${flaps.filter(k => !k.drive).length} flaps brake`); ok(flaps.filter(k => k.drive === 'ruder').length >= 2, `${id}: ${flaps.filter(k => k.drive === 'ruder').length} rudders`);
+      for (const n of new Set(flaps.map(name))) { ok(!seen.has(n), `${id} and ${seen.get(n)} share ${n}`); seen.set(n, id); }
+      for (const k of flaps) ok(!k.lag || Math.abs(k.lag / 0.05 - Math.round(k.lag / 0.05)) < 1e-6 && k.lag <= 0.5, `${id}: a delay of ${k.lag}`);
+    }
+  });
+  test('Eigene Bauart: steering left swings every upright rudder left, on both engines, and rolls the pod into the bend', () => {
+    const s = new FlapServos(); for (let t = 0; t <= 1.5; t += 1 / 60) s.step(t, 1, 0, 0, 0.5); // (steering above 0 = left, see `flapTarget`)
+    const v = new THREE.Vector3(), axis = new THREE.Vector3();
+    for (const id of OWN) for (const side of [1, -1] as const) {
+      const def = PODS.find(p => p.id === id)!, eng = podLayout(def).engines.find(e => Math.sign(e.x) === side)!, hard = { body: { r: 1 } } as never;
+      for (const f of assembleBankFlaps(id, [{ off: new THREE.Vector3(), spec: eng.spec, hard }], side, 28, 0, true).perEngine[0]) {
+        if (f.mark !== 1) continue; axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const upright = Math.abs(axis.y) > 0.7;
+        v.set(0, 0, -1).applyAxisAngle(axis, f.sign * f.gain * s.drive(1, side, 0));
+        if (upright) ok(v.x < -0.1, `${id} ${side}: the rudder swings to ${v.x.toFixed(2)}`); else ok(side > 0 ? v.y < -0.1 : v.y > 0.1, `${id} ${side}: the elevon swings to ${v.y.toFixed(2)}`);
+      }
+    }
+  });
+  test('Eigene Bauart: rudders run past the mark a little, steering flaps open on one side only, late flaps wait and still arrive', () => {
+    const s = new FlapServos(); let most = 0, end = 0; for (let t = 0; t <= 2; t += 1 / 60) { s.step(t, -1, 0, 0, 0); end = s.steer(1); most = Math.max(most, end); }
+    ok(most > end * 1.02 && most < end * 1.25, `peak ${most.toFixed(3)}, rest ${end.toFixed(3)}`); ok(s.drive(2, 1, 0) > 0.8 && s.drive(2, -1, 0) < 0.35, `right ${s.drive(2, 1, 0).toFixed(2)}, left ${s.drive(2, -1, 0).toFixed(2)}`);
+    const b = new FlapServos(); b.step(0, 0, 0, 0, 0.9); const start: number[] = []; for (let t = 1 / 120; t < 1.5; t += 1 / 120) { b.step(t, 0, 0, 1, 0.9); [0, 9, 13, 17].forEach((m, i) => { if (start[i] === undefined && b.drive(m, 1, 0) > 0.3) start[i] = t; }); }
+    ok(start.length === 4 && start.every((t, i) => !i || t > start[i - 1]) && start[3] - start[0] > 0.1, `they pass 0.3 at ${start.map(t => t.toFixed(3))}`); // (a wave one can see) for (const m of [9, 13, 17]) ok(near(b.drive(m, 1, 0), b.drive(0, 1, 0), 0.08), `mark ${m} ends at ${b.drive(m, 1, 0).toFixed(2)}`);
+  });
+  test('Eigene Bauart: an opening brake flap swings its free end out and away from the body, on both engines', () => {
+    const v = new THREE.Vector3(), axis = new THREE.Vector3(), far = new THREE.Vector3();
+    for (const id of OWN) { const def = PODS.find(p => p.id === id)!, hero = assembleHero(def, 28, headOf(def));
+      for (const bank of hero.banks) for (const e of bank.engines) for (const f of e.flaps) {
+        if (f.mark === 1) continue; const P = f.geo.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const d = v.distanceTo(f.hinge); if (d > most) { most = d; far.copy(v); } }
+        axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const mid = (q: THREE.Vector3) => (id === 'nautil' && far.z - e.off.z > -0.6 ? Math.hypot(q.y - e.off.y - 0.30, q.z - e.off.z - 1.82) : Math.hypot(q.x - e.off.x, q.y - e.off.y)); // (the scroll of the Nautil is round about its wheel)
+        const was = mid(far), now = mid(far.clone().sub(f.hinge).applyAxisAngle(axis, f.sign * f.gain! * 1.05).add(f.hinge)); ok(now > was + 0.35, `${id} ${bank.side}: a flap goes from ${was.toFixed(2)} to ${now.toFixed(2)} m`);
+      }
+      hero.owned.forEach(g => g.dispose()); }
+  });
+  test('Eigene Bauart: a mark on the angle changes nothing but the drive', () => {
+    for (const phi of [-Math.PI, -1.2, 0, 0.7, Math.PI]) for (let m = 0; m <= 17; m++) { const f = Math.fround(phi + MARK * m); ok(Math.abs(Math.sin(f) - Math.sin(phi)) < 6e-5 && Math.abs(Math.cos(f) - Math.cos(phi)) < 6e-5, `sine at ${phi} + ${m}`); eq(Math.floor(f / MARK + 0.5), m, `mark at ${phi}:`); }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

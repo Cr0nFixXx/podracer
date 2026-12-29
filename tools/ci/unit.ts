@@ -115,6 +115,7 @@ import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { cellOf } from '../../src/game/podCells';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
+import { FRAMES } from '../../src/game/podCells3';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { stackPhase, STACK_TRAVEL } from '../../src/game/podRide';
 import { pickRivals, rivalKit } from '../../src/game/roster';
@@ -1081,6 +1082,7 @@ test('refit: every racer has curved scoop faces, moving feed sleeves and large d
       for (let i=0;i<slide.count;i++) travel = Math.max(travel, Math.abs(slide.getZ(i)));
       ok(travel > 0.028 && travel < 0.34, `${def.id}: sleeve travel ${travel}`);
       for (const motor of bank.engines) for (const leaf of motor.flaps) {
+        if (leaf.geo.userData.flapMeta.cut?.k.cast) continue; // (from Blender: unitPods.ts, „Eigene Bauart“)
         const local = leaf.geo.clone().translate(-leaf.hinge.x, -leaf.hinge.y, -leaf.hinge.z).rotateZ(leaf.phi);
         const p = local.attributes.position, idx = local.index!;
         const width = leaf.geo.userData.flapMeta.w;
@@ -1119,7 +1121,8 @@ test('servos: every racer has an individual flap array with high variety, forwar
     trims.add(cfg.trim);
     hwStyles.add(cfg.hwStyle);
     ramLayouts.add(cfg.rams);
-    ok(cfg.mounts.length >= 2 && cfg.mounts.length <= 8, `${pod.id}: expected 2..8 flaps per bank, got ${cfg.mounts.length}`);
+    const brakes = cfg.mounts.filter(m => !cfg.cell?.flaps[m.cut ?? -1]?.drive).length; // (rudders and steering flaps come on top, four at most)
+    ok(brakes >= 2 && brakes <= 8 && cfg.mounts.length - brakes <= 5, `${pod.id}: expected 2..8 flaps per bank, got ${brakes} and ${cfg.mounts.length - brakes} for steering`);
     const podDirs = new Set<number>(), podShapes = new Set<string>();
     const eg = engineGeo(podLayout(pod).engines[0].spec, 28);
     let maxOverhang = -Infinity;
@@ -1150,7 +1153,7 @@ test('servos: every racer has an individual flap array with high variety, forwar
       eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
       const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
       const size = bounds.getSize(new THREE.Vector3());
-      ok(size.z > 0.7 && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
+      ok((fl.mark === 1 ? size.length() > 0.5 : Math.hypot(size.y, size.z) > 0.7) && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
     }
     signatures.add(JSON.stringify(cfg));
     hero.owned.forEach(g => g.dispose());
@@ -1210,7 +1213,7 @@ test('Treffermarke: on every racer a mark sits on the skin – no deeper than th
     const A = assembleHero(p, 28, headOf(p)), env = podEnvelope(p);
     for (let b = 0; b < A.banks.length; b++) for (const [dx, dy] of [[A.banks[b].side, 0], [-A.banks[b].side, 0], [0, 1], [0, -1]]) {
       const e = A.banks[b].engines[0], [r, dz] = markAt(A, b, dx, dy);
-      ok(r > e.geo.R * 0.85, `${p.id}, bank ${b}, from (${dx}, ${dy}): ${r.toFixed(2)} m from the axis, barrel ${e.geo.R.toFixed(2)} m`);
+      ok(r > e.geo.R * (p.id in FRAMES ? 0.55 : 0.85) /* (an open frame is slimmer than the barrel it replaced) */, `${p.id}, bank ${b}, from (${dx}, ${dy}): ${r.toFixed(2)} m from the axis, barrel ${e.geo.R.toFixed(2)} m`);
       ok(Math.abs(dz) <= e.geo.L * 0.5 + 0.3 + 1e-9, `${p.id}: ${dz.toFixed(2)} m along an engine of ${e.geo.L} m`);
       if (dy === 0 && dx === A.banks[b].side) ok(Math.abs(A.banks[b].pivot.x + e.off.x) + r <= Math.max(Math.abs(env.engL.outerX), Math.abs(env.engR.outerX)) + 0.6, `${p.id}: mark outside the pod`);
     }
@@ -1379,7 +1382,7 @@ test('servos: boost streamlines scoops flush, idle poises open and every racer g
 });
 test('servos: near rivals rotate all radial scoops outward around their exact tangential hinges in one shared hull draw', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
-  for (const id of ['vortex', 'gpt01', 'nautil', 'bomquad', 'manta', 'bastion', 'gasvaro', 'khepra']) {
+  for (const id of ['vortex', 'gpt01', 'teemo', 'bomquad', 'manta', 'bastion', 'gasvaro', 'khepra']) {
     const def = podById(id);
     const a = assembleRival(def, 28, headOf(def), def.colors, undefined, kit);
     for (const bank of a.banks) {

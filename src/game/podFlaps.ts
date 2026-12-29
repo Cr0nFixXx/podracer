@@ -5,7 +5,8 @@ import { cellOf, cellZone, flapHinge, isCell, type CellPlan } from './podCells';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M4, PartBuilder, cyl, heatAlong, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
-import { forge, hingeParts, border, flapShell, studs, mirrored, sweep, type Klappe } from './forge';
+import { ALLOY, border, flapCast, flapShell, forge, hingeParts, type Klappe, MARK, markOf, mirrored, studs, sweep } from './forge';
+import { cast, type CastPiece, type CastStep } from './forge/cast';
 
 export type ScoopShape =
   | 'segment'  // cut out of the skin of a cell
@@ -117,7 +118,7 @@ const PI = Math.PI;
 const cellFrom = (id: string): PodFlapConfig => {
   const plan = cellOf(id)!;
   return { shape: 'segment', dir: -1, thick: 0.03, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'twin', cell: plan,
-    mounts: plan.flaps.map((k, i) => { const h = flapHinge(plan.skin, k), end = (v: Klappe['z0']) => (typeof v === 'number' ? v : v(k.at)); return { alpha: k.at, r: h.r, z: h.z, dir: k.dir, w: 2 * k.half * h.r, chord: end(k.z1) - end(k.z0), flare: k.gain, cut: i, ...(k.x ? { dx: k.x[0] } : {}), ...(k.slot === undefined ? {} : { slot: k.slot }) }; }) };
+    mounts: plan.flaps.map((k, i) => { const h = flapHinge(plan.skin, k), end = (v: Klappe['z0']) => (typeof v === 'number' ? v : v(k.at)); return { alpha: k.at, r: h.r, z: h.z, dir: k.dir, w: 2 * k.half * h.r, chord: end(k.z1) - end(k.z0), flare: k.gain, cut: i, ...(k.x ? { dx: k.x[0] } : {}), ...(k.hinge ? { pos: [k.hinge[0], k.hinge[1]] as [number, number], camber: 0 } : {}), ...(k.slot === undefined ? {} : { slot: k.slot }) }; }) };
 };
 
 /** Maps an EngineSpec (from engineGeo/engineKit without podId) to its canonical pod flap config. */
@@ -249,6 +250,7 @@ export function tuneAirbrakeFlaps(base: FlapGeo[], tier: number): FlapGeo[] {
 
 type HwKind = 0 | 1 | 2 | 3 | 4; // 0 dark, 1 steel, 2 chrome, 3 copper, 4 anodized brass/gold
 
+const kindOf = (c: CastPiece): HwKind => (c.key === 'copper' ? (c.alloy === ALLOY.brass ? 4 : 3) : c.key === 'chrome' || c.alloy === ALLOY.polished ? 2 : c.key === 'steel' && c.alloy !== ALLOY.graphite ? 1 : 0);
 /** Tags a single flap-local hardware sub-piece for `flapHardwareMaterial()` (exact radial GPU rotation). */
 function tagHardwarePiece(
   localGeo: THREE.BufferGeometry,
@@ -371,6 +373,7 @@ export interface BankFlapEntry {
   phi: number;
   dir: 1 | -1;
   gain: number;
+  /** what moves it (`markOf` in forge/cell.ts) */ mark: number;
 }
 
 export interface BankFlapBuild {
@@ -431,10 +434,19 @@ export function assembleBankFlaps(
       heatAlong(f.geo, -eng.spec.L / 2, eng.spec.L, f.pivot.z);
       const hinge = new THREE.Vector3(eng.off.x + f.pivot.x, eng.off.y + f.pivot.y, eng.off.z + f.pivot.z);
       f.geo.translate(hinge.x, hinge.y, hinge.z);
-      bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi, dir, gain });
+      const meta = f.geo.userData.flapMeta as FlapMeta | undefined, own = meta?.cut?.k, mark = own ? markOf(own) : 0;
+      bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi, dir, gain, mark });
       if (isOpponent) return;
-      const meta = f.geo.userData.flapMeta as FlapMeta | undefined;
       if (!meta) return;
+      if (own?.cast) { // from Blender: its ribs and hinge eyes come with it, the rams run between the two points it names
+        const mirror = phi < 0 !== own.at < 0, x = mirror ? -1 : 1;
+        for (const c of flapCast(own, mirror, seg)) if (c.key !== 'hull' && c.key !== 'hull2') hwPieces.push(tagHardwarePiece(c.geo, hinge, phi + MARK * mark, f.sign * gain, kindOf(c)));
+        for (const [foot, eye] of own.struts ?? []) {
+          const from = new THREE.Vector3(eng.off.x + x * foot[0], eng.off.y + foot[1], eng.off.z + foot[2]), to = toBank(hinge, phi, x * eye[0], eye[1], eye[2]);
+          for (const kind of (ultra ? [0, 3, 1, 2] : [0, 1]) as (0 | 1 | 2 | 3)[]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi + MARK * mark, f.sign * gain, own.bar ?? 0.034, kind, ultra ? 14 : 7));
+        }
+        return;
+      }
       const { w, chord } = meta;
       const signedGain = f.sign * gain;
       if (meta.cut) { // hinge line, rams with their feet on the core, lugs, fasteners
@@ -457,6 +469,7 @@ export function assembleBankFlaps(
         return;
       }
     });
+    if (!isOpponent) for (const l of cfg.cell?.levers ?? []) for (const c of cast(l.cast, (seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep)) hwPieces.push(tagHardwarePiece(c.geo, new THREE.Vector3(...l.p).add(eng.off), l.at + MARK * (3 + l.phase), l.gain, kindOf(c)));
     perEngine.push(bankEntries);
     perEngineCowl.push(cowlPb.build());
     for (const [list, to] of [[hwPieces, runs.hardware], [ramPieces, runs.rams]] as const) to.push(list.reduce((n, g) => n + g.attributes.position.count, 0) - to.reduce((n, v) => n + v, 0));

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 17
+**Session Number:** 18
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -55,7 +55,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3Y: Eigene Düse je Racer (Urteil offen)*
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
-   - [ ] *3ZB: Gondel-Heck aus Blender (Musterstück Cinder, danach sieben Racer mit leerem Heck)*
+   - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil und Helix fertig, offen: Gabbro, Dorn Manta, GPT-01, Bastion)*
+   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (vier Muster: Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
 
 ## Regeln (Nachträge):
 
@@ -81,10 +82,14 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZB
+**Step:** 3ZC
 
-**Status:** `VERIFIED` für das Musterstück Cinder (`d3b8da9`). Das Ausrollen wartet auf das Urteil des Auftraggebers in [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31). Die Pflichtprüfung für `318553b` (enthält `40b0172`) ist ebenfalls bestanden.
+**Status:** `PENDING_CHECKS` für die vier Muster (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32). Zu [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31) kam am 29.12. das Go.
 
+- **Sitzung 18, 3ZC, vier Muster:** Widder (offener Motorblock mit Rammhörnern), Nautil (Turboschnecke quer zur Fahrt), Kestrel (Raubvogel mit Schwungfedern), Helix (Skelett mit fünf freien Rädern). Körper, Klappen und Ruder aus Blender (`triebwerk.py`), Montage in `podCells3.ts`, die vier alten Entwürfe gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-eigene-bauart.md), [ADR 0032](docs/adr/0032-engines-with-an-architecture-of-their-own.md)
+- **Sitzung 18, Antrieb:** Lenkklappen, Ruder, gestaffelte Bremsklappen und Kipphebel laufen über das vorhandene Scharnier. Die Kennung steckt im Winkel (`markOf`, `flapDrive`, `FlapServos.drive`).
+- **Sitzung 18, 3ZB:** Hecks für Widder, Nautil und Helix, dazu ein gefächerter Schwanz für den Kestrel.
+- **Sitzung 18, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren drei Commits alt. Beides vom Remote geholt.
 - **Sitzung 17, 3ZB, Musterstück Cinder:** Bei acht Racern endete die Gondel in einer leeren schwarzen Fläche, und genau die sieht man im Rennen. Der Cinder hat jetzt fünf Teile aus Blender: Heck, Hubglocken, Kühlerdeck, Schultern, Flossen. Unter den fünf Klappen stehen statt einer gemeinsamen Zahnradtrommel drei verschiedene Maschinen: Getriebe, Plattenkühler, Druckspeicher. Neu `forge/cast.ts` (Lader), Legierung `graphite`, drei Tests, `coreGear` gelöscht. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-29-blender.md)
 - **Sitzung 17, Bildrate mit dem Cinder als Spieler:** „Hoch“, 20 s `boonta`, `318553b` 42,66 und 42,69 ms, `d3b8da9` 42,40 und 42,29 ms je Bild. Kein messbarer Verlust. Der Zielpunkt weicht um 12 m von 2.399 m ab, die Rennen sind also nicht ganz gleich. Keine Datei der Physik ist geändert, wahrscheinliche Ursache ist die Zufallsfolge (Funkenquellen und Treffer werden aus der sichtbaren Geometrie gemessen).
 - **Sitzung 17, FAIL von `1eecb75`:** nur `Schaden: every part tears along a seam`, Meldung „too slow to load: brute 1320 ms“. Der Rechner lief mit Last 39, betroffen war der Gabbro, nicht der Cinder. Einzeln besteht der Test.
@@ -99,8 +104,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** in [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31) lesen. Dort stehen auch die älteren offenen Punkte: Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y), Leinen (3Z) und Binder (3ZA). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md), [Binder](docs/verlauf/teil3/2026-12-28-binder.md).
-2. **3ZB ausrollen**, sobald der Auftraggeber das Musterstück freigibt: Gabbro, Widder, Dorn Manta, GPT-01, Bastion, Nautil IX, Helix Q-7, jeder mit eigenem Heck.
+1. `gates.sh` für `THIS`, Ergebnis unter CHECKS eintragen, danach das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbitten.
+2. **Nach dem Go:** Einzeldatei entlasten (`triebwerk.json` hat 4 MB für vier Racer), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
 #### Neue Anweisungen vom User
@@ -130,6 +135,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 18, 3ZC:** neu `triebwerk.py`, `triebwerk.json`, `werkbank.py` (aus `gondel.py` gelöst), `podCells3.ts`, ADR 0032, Bericht. `forge/cell.ts` (`cast`, `hinge`, `drive`, `lag`, `struts`), `forge/cast.ts` (vierte Stufe), `rotor.ts` (Ruder, Kurbel, langsame Klappen), `podFlaps.ts`, `podMaterials.ts` (`flapDrive`), `podModel.ts`, `podAssembly.ts`, `podMarks.ts` (Schilder), `podCockpits.ts` (vier Hecks), `podLayouts.ts` (Ramme), Tests, Messdateien, vier Werksbilder
 - **Sitzung 17, 3ZB:** neu `src/assets/pods/blender/gondel.py` und `gondel.json` (acht Teile), `src/game/forge/cast.ts`, `docs/adr/0031-pod-parts-from-blender.md`, Bericht. `podCockpits.ts` (`castIn`, `castStep`, `Kit.tail`, Entwurf `cinder`), `forge/stage.ts` und `podMaterials.ts` (`graphite`), `pods-baseline.json` (nur Cinder), `podCellShop.ts` (`Bau.cast`, `coreBays` statt `coreGear`), `podCells.ts`, `src/assets/lineup/cinder.avif`, `unitPods.ts` (drei Tests `Blender:`), `docs/regeln/pods.md`.
 - **Sitzung 16, Werksbilder:** `src/assets/lineup/`, alle 26 neu aufgenommen. Die erste Runde stammte von vor 3Z und zeigte noch die schwarzen Schläuche.
 - **Sitzung 16, 3ZA:** `podBinder.ts` (`BINDERS`, `BinderLook`), `podAssembly.ts` (reicht sie durch), `pods-baseline.json`, `unit.ts` (`binder 3D` prüft die geplante Mischung statt aller sechs Schichten), `unitPods.ts` (Test `Binder:`), `docs/regeln/pods.md`, Bericht.
@@ -149,6 +155,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| offen | 3ZC | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 04:08 | 3ZC | Arbeitsstand | Audit der vier Racer, Tests `Eigene Bauart`, `Blender`, `Beschriftung`, `Klappen`, `servos`, `refit`, Bilder auf WebGPU und WebGL2 | PASS | 4 von 4, 0 Meldungen |
+| 29.12. 03:59 | 3ZC | Arbeitsstand | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
 | 29.12. 02:01 | 3ZB | `d3b8da9` | `reihe17.sh 25`: Cinder als Spieler, „Hoch“, 20 s `boonta`, alt neu neu alt | PASS | 42,40 und 42,29 ms gegen 42,66 und 42,69 ms, keine Meldungen, Zielpunkt 12 m verschieden |
 | 29.12. 01:35 | 3ZB | `d3b8da9` | `crashprobe.sh` und `fern26.sh` für den Cinder | PASS | 3 von 3 Abstürzen in Ordnung, Fernstufe stimmt |
 | 29.12. 01:33 | 3ZB | `d3b8da9` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 576 Modultests, 392 s |
@@ -189,7 +198,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3ZB, Musterstück Cinder
+- `THIS` 3ZC: vier Racer mit eigener Bauart aus Blender, Lenkklappen, Ruder, vier Hecks
+- `e6003f3` Quittung für 3ZB, Musterstück Cinder
 - `d3b8da9` 3ZB: drei Maschinen unter den Klappen des Cinder, dichter gepackt, Rennbild, Werksbild
 - `1eecb75` 3ZB: Gondel-Heck des Cinder aus Blender, Lader, Legierung, Tests. Pflichtprüfung nicht bestanden (Ladezeit bei Last 39)
 - `318553b` Regeln des Auftraggebers: Blender, Prüfungen nur auf den Render-Sandboxes, Issues

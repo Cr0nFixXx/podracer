@@ -59,6 +59,18 @@ blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gonde
 9. **Buchten unter Klappen:** x quer, y = Abstand von der Triebwerksachse, z ab Mitte der Bucht, `drum()` zuerst (nimmt nur Licht weg). Einsetzen mit `b.cast(name, b.at(winkel, 0, mitte))` oder `coreBays`. Frei bleiben 9 cm unter der Haut und die Streifen der Stellzylinder. Das prüft der Test `Blender: another machine …`, neue Racer dort eintragen.
 10. Auf „Hoch“ keinen Werkstoff verwenden, den die Bank dort noch nicht hat (`rubber`): kostet je Triebwerk einen Zeichenaufruf.
 
+### Triebwerk mit eigener Bauart (29.12.2026, 3ZC)
+
+Muster: Widder, Nautil, Kestrel, Helix. Form in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
+
+1. **Raum:** Triebwerk mit z nach vorn und Ursprung auf der Achse. Klappe mit Ursprung auf dem Scharnier, x am Scharnier entlang, y vom Triebwerk weg, sie liegt in z < 0. Ruder mit x am Pfosten entlang nach außen.
+2. **Antrieb je Klappe:** ohne Angabe Luftbremse · `lag` 0 bis 0,5 in Schritten von 0,05: öffnet später · `drive: 'lenk'` innen in der Kurve · `drive: 'ruder'` in beide Richtungen. `levers` arbeiten mit der Kurbelwelle. Die Kennung steckt im Winkel (`markOf`), Shader (`flapDrive`) und Prozessor (`FlapServos.drive`) müssen gleich bleiben.
+3. **Richtung:** Stehende Ruder brauchen `dir: 1`, Querruder außen `-1` und innen `1`. Den Winkel 0 vermeiden (`+1e-6`), sonst fehlt am linken Triebwerk die Spiegelung.
+4. **Vierte Stufe:** Jeden neuen Körper in `FAR` eintragen, rund 4.500 Dreiecke. Gegner unter „Ultra“ dürfen als ganzer Racer 26.000 haben.
+5. **Pflicht je Triebwerk:** `vent±` mit mindestens 1,06 m Diagonale, die Bruchteile aus `podDamage.ts`, wandernde Hülsen (`jacks`), Stellzylinder an den Klappen (`struts`), Name, Emblem und ein weiteres Schild (`plates`).
+6. **Räder** auf einer Welle sind ein Mesh (`wheels`). Liegt ein Rad quer, `fanTurn` und `fanY` setzen.
+7. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
+
 ## Cockpit, Teile und Auswahl
 
 Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgrenze der gesamten Szene verschieben. Kopf und störende Körperteile über die Zeichenbereiche ausblenden, Instrumente und Hände erhalten. `seatCamera` folgt dem unskalierten Rahmen. Für die Kabel die Winde im skalierten Cockpit und den Motorsattel im unskalierten Triebwerk verbinden. Die Projektion der freien Strecke und der Sitz beider Hülsen dürfen beim Wechsel nicht springen. [ADR 0003](../adr/0003-cockpit-camera-enlarges-the-cockpit.md)

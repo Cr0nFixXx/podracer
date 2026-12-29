@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 /** An air-brake flap as the assembly hands it out (podAssembly.ts `HeroFlap`): geometry in bank space, turning about `hinge`. */
-interface Swing { geo: THREE.BufferGeometry; hinge: THREE.Vector3; sign: number; phi: number; gain?: number }
+interface Swing { geo: THREE.BufferGeometry; hinge: THREE.Vector3; sign: number; phi: number; gain?: number; mark?: number }
 export interface Sweep {
   key: string;
   /** Nothing swings through the strip `u` ± `du` (angle from the top, on a slab engine metres across) from `z0` to `z1` below height `top` (radius, on a slab y). */
@@ -34,7 +34,7 @@ export function flapSweep(key: string, flaps: readonly Swing[], off: THREE.Vecto
     // every corner once per angle, and only triangles wider than a step are filled in between
     const n = at.count, P = new Float32Array(n * 3), wide: [number, number, number, number][] = [], d2 = (i: number, j: number) => (at.getX(i) - at.getX(j)) ** 2 + (at.getY(i) - at.getY(j)) ** 2 + (at.getZ(i) - at.getZ(j)) ** 2;
     for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), m = Math.max(1, Math.ceil(Math.sqrt(Math.max(d2(a, b), d2(a, c), d2(b, c))) / STEP)); if (m > 1) wide.push([a * 3, b * 3, c * 3, m]); }
-    for (const open of [0, 0.25, 0.5, 0.75, 1]) {
+    for (const open of f.mark === 1 ? [-1, -0.5, 0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]) {
       q.setFromAxisAngle(axis, f.sign * (f.gain ?? 1) * OPEN * open);
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(at, i).sub(f.hinge).applyQuaternion(q).add(f.hinge).sub(off); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; mark(v.x, v.y, v.z); }
       for (const [a, b, c, m] of wide) for (let s = 0; s <= m; s++) for (let t = 0; t <= m - s; t++) {

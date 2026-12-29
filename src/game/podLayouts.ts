@@ -6,8 +6,10 @@ import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
 import { ALLOY, bend, forgeLevel, sweep, wing } from './forge';
 import { STACK_TRAVEL } from './podRide';
+import { cast, type CastStep } from './forge/cast';
+import { skidStruts } from './podCells3';
 import { feeler, springCanard } from './podWings';
-import { type PartBuilder, M4, cyl, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
+import { type MatKey, type PartBuilder, M4, cyl, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
 /** Energy binder between two engines (indices into `engines`). `zOff` shifts both ends along the engines (m): several arcs on one pair. */
@@ -262,13 +264,10 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       engines: pair(s, 2.4, 0, 3), cockpit: { hw: 1.0, len: 2.8, ...raised(0, 1.05), z: -5.5, pilot: 1, far: 'cage' }, binders: MAIN, livery: 2, // (ram prow = part of the cockpit design)
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
-          // Session 20: a ram hoop on three struts in front of every intake and a hazard band around the cowling
+          // plan step 3ZC: the ram with its plough in front of every engine, a skid plate below
           const x = sd * 2.4;
-          pb.brk('hoop' + LR(sd), () => { // Bruchteil
-            pb.add('steel', torus(0.86, 0.07, 6, hi ? 20 : 10), M4.t(x, 0, 7.0));
-            for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; pb.add('steel', tube([V(x + Math.sin(a) * 1.22, Math.cos(a) * 1.22, 6.3), V(x + Math.sin(a) * 0.86, Math.cos(a) * 0.86, 7.0)], 0.045, 2, 5)); }
-          });
-          pb.brk('skid' + LR(sd), () => pb.add('dark', rbox(1.1, 0.08, 2.3, 0.03), M4.t(x, -1.42, 1.75))); // Bruchteil
+          pb.brk('hoop' + LR(sd), () => { for (const c of cast('widder_ramme', (hi ? forgeLevel() : 3) as CastStep)) { pb.alloy = c.alloy; pb.add(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, M4.t(x, 0, 3), c.key === 'hull2' ? [0, 0, 3] : undefined); } pb.alloy = 0; }); // Bruchteil
+          pb.brk('skid' + LR(sd), () => { pb.add('dark', rbox(1.1, 0.08, 2.3, 0.03), M4.t(x, -1.42, 1.75)); skidStruts(pb, x, 1.75); }); // Bruchteil
         }
       },
     };

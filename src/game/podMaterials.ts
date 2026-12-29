@@ -19,6 +19,13 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 /** Share of the opening a flap at `phi` takes while the nose nods: the shader's side of `FlapServos.share` (rotor.ts). Flap, hinge parts and rams all read it. */
 const flapShare = (phi: N): N => oneMinus(max(userDataN('flapTilt', 'float').mul(cos(phi)).negate(), 0));
 
+/** Stroke of a hinged part: its angle carries what moves it (`markOf` in forge/cell.ts). The CPU side is `FlapServos.drive` (rotor.ts). */
+const flapDrive = (phi: N): N => {
+  const k = floorN(phi.div(20 * Math.PI).add(0.5)), open = userDataN('flapAngle', 'float'), way = userDataN('flapSteer', 'float'), lag = k.sub(7).mul(0.05), nod = flapShare(phi);
+  const late = max(userDataN('flapRun', 'float').sub(lag.mul(1.05)), 0).div(max(oneMinus(lag), 0.1)).mul(nod), lever = sin(userDataN('flapCrank', 'float').add(k.sub(3).mul(Math.PI / 2)));
+  return select(k.lessThan(0.5), open.mul(nod), select(k.lessThan(1.5), way, select(k.lessThan(2.5), max(way, open.mul(0.45)), select(k.lessThan(6.5), lever, late))));
+};
+
 /** Reproject the panel stack into its own tangent frame. Explicit gradients
  * keep the mip choice stable at bolt heads, cap seams and grazing angles. */
 function panelUV(height: THREE.Texture, enabled: boolean, near: boolean): N {
@@ -197,7 +204,7 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
     const morphY = positionLocal.y.sub(fp.y);
     const hy = hf.y.add(morphY);
     const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
-    const theta = hf.w.mul(userDataN('flapAngle', 'float')).mul(flapShare(fp.x));
+    const theta = hf.w.mul(flapDrive(fp.x));
     const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
     const rot = (v: N) => {
       const lx = v.x.mul(cp).sub(v.y.mul(sp));
@@ -850,7 +857,7 @@ export function flapHardwareMaterial() {
     const morphY = positionLocal.y.sub(fp.y);
     const hy = hf.y.add(morphY);
     const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
-    const theta = hf.w.mul(userDataN('flapAngle', 'float')).mul(flapShare(fp.x));
+    const theta = hf.w.mul(flapDrive(fp.x));
     const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
     const rot = (v: N) => {
       const lx = v.x.mul(cp).sub(v.y.mul(sp));
@@ -889,7 +896,7 @@ export function flapRamMaterial() {
   m.positionNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(aCowl.w);
     const cp = cos(phi), sp = sin(phi);
-    const theta = aHinge.w.mul(userDataN('flapAngle', 'float')).mul(flapShare(phi));
+    const theta = aHinge.w.mul(flapDrive(phi));
     const ca = cos(theta), sa = sin(theta);
     const rx = aFlapPt.x.sub(aHinge.x), ry = aFlapPt.y.sub(aHinge.y), rz = aFlapPt.z.sub(aHinge.z);
     const lx = rx.mul(cp).sub(ry.mul(sp));

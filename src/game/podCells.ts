@@ -6,14 +6,16 @@ import * as THREE from 'three';
 import { ALLOY, Cell, ductOn, flapHinge, lipOn, mixN, pipeOn, pipePath, ringOn, soft, wing, type Feat, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, torus, type MatKey, type PartBuilder } from './podKit';
 import { roundNozzle } from './podEngineKit';
-import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, four, kitPoints, towLug, electrode, keel, casing, inner, rails, bulkhead, coreBurner, coreBlock, coreDrum, coreCoils, coreVessel, coreHive, coreRadiator, coreBays, coreTubes, coreSpring, coreSwirl, coreStages, horn, type CellPlan } from './podCellShop';
+import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, four, kitPoints, towLug, electrode, keel, casing, inner, rails, bulkhead, coreBurner, coreBlock, coreDrum, coreCoils, coreVessel, coreHive, coreRadiator, coreBays, coreTubes, coreSwirl, coreStages, horn, type CellPlan } from './podCellShop';
 import { LATE } from './podCells2';
+import { FRAMES } from './podCells3';
 import type { EngineSpec } from './podParts';
 
 const { sin, cos, abs, max, min, sqrt } = Math;
 
 const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
   ...LATE,
+  ...FRAMES,
   // ---------------------------------------------------------------- Aurora XR-7: a sailplane of an engine, four petals 2.5 m long open like a blossom
   aurora: () => {
     const C = new Cell([[-4.5, 0.86, 0.86, 2], [-3.6, 0.97, 0.97, 2], [-2.5, 1.06, 1.06, 2], [-1.2, 1.115, 1.115, 2.05], [0.2, 1.135, 1.145, 2.15], [1.45, 1.13, 1.16, 2.3], [2.8, 1.09, 1.16, 2.5], [3.8, 1.02, 1.11, 2.65], [4.5, 0.96, 1.05, 2.7]]);
@@ -244,24 +246,6 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints({ L: 8.5, R: 0.78 } as EngineSpec, { throat: 0.36, tip: 0.72, mouth: 0.62, mouthZ: 4.18, ri: 0.49, spike: 4.49, zA: back, zB: -1.82, r: 0.66, spineA: 1.95, spineB: 3.3, spineY: 0.76, tailZ: -2.25, tailY: 0.62, side: 0.858, bottom: 0.974 }) };
     } };
   },
-  // ---------------------------------------------------------------- Widder W-3: a battering ram on springs. Four short, thick shields stand up almost square to the wind
-  odo: () => {
-    const C = new Cell([[-3.5, 0.98, 0.98, 2], [-2.6, 1.14, 1.14, 2.2], [-1, 1.27, 1.26, 2.5], [1, 1.3, 1.29, 2.7], [2.4, 1.3, 1.3, 2.6], [3.1, 1.26, 1.26, 2.4], [3.5, 1.2, 1.2, 2.2]]);
-    const z0 = 0.42, z1 = 1.98, h = 39 * D, flaps = four(45 * D, 135 * D, (at, inn): Klappe => ({ at, half: h, z0, z1, dir: -1, gain: inn ? 0.66 : 1.16, th: 0.085, inside: 'waffel', paint: [3, 1], rams: [-0.42, 0.42], foot: 0.22, lug: 0.82, bar: 0.046, band: 0.14, feat: [{ k: 'raise', x0: 0.05, x1: 0.47, y0: 0.08, y1: 0.92, d: 0.014 }, { k: 'raise', x0: 0.53, x1: 0.95, y0: 0.08, y1: 0.92, d: 0.014 }] }));
-    return { skin: C, flaps, core: 0.96, paint: { front: [z1 + 0.04, 2.33] }, build: b => {
-      const j = 6 * D - GAP / 1.3; b.put('steel', lipOn(C, () => 3.5, 0.22, 0.2, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.iron); b.put('dark', ductOn(C, () => 3.5, 0.22, 0.2, 1.0, 2.7, b.n, b.q >= 3 ? 6 : 3)); b.ring('dark', [[z1, -0.06], [3.2, -0.06]]);
-      // the ram ring: forged steel with notches, carried by rubber blocks
-      b.ring('steel', [[2.5, -0.02], [2.54, 0.09], [2.7, 0.14], [3.05, 0.15], [3.22, 0.09], [3.28, -0.03]], ALLOY.iron); if (b.q >= 2) for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; b.put('rubber', rbox(0.26, 0.1, 0.17, 0.025), b.at(a, C.r(a, 2.42) + 0.03, 2.42)); b.put('chrome', cyl(0.03, 0.03, 0.05, 6), b.at(a, C.r(a, 2.42) + 0.09, 2.42)); if (i % 3) b.put('dark', rbox(0.1, 0.05, 0.3, 0.012), b.at(a + 0.2, C.r(a, 2.9) + 0.14, 2.9)); }
-      for (let i = 0; i < 4; i++) b.panel({ at: i * HALF, half: PI / 4 - GAP / 1.3, z0: z1 + GAP, z1: 2.36 }, { mode: i % 2 ? 1 : 3, th: 0.055, screws: 0.16 });
-      coreSpring(b, 0.98, z0 - 0.1, z1 + 0.04, 8); bulkhead(b, z1 + 0.03, 0.9, -1, 10); bulkhead(b, z0 - 0.05, 0.9, 1, 10); for (let i = 0; i < 4; i++) { const a = i * HALF; b.panel({ at: a, half: j, z0: z0 + GAP, z1: z1 - GAP }, { mode: 1, th: 0.055, screws: 0.16 }); if (b.q) b.put('steel', rbox(0.12, 0.13, z1 - z0, 0.02), b.at(a, C.r(a, 1.2) - 0.11, (z0 + z1) / 2), ALLOY.iron); }
-      const back = -2.35; for (let i = 0; i < 4; i++) { b.panel({ at: i * HALF + PI / 4, half: PI / 4 - GAP / 1.2, z0: -0.95 + GAP, z1: z0 - GAP * 1.6 }, { mode: 1, th: 0.05, screws: 0.18, feat: [{ k: 'raise', x0: 0.07, x1: 0.93, y0: 0.14, y1: 0.86, d: 0.012 }] }); b.panel({ at: i * HALF, half: PI / 4 - GAP / 1.2, z0: back, z1: -0.95 - GAP }, { mode: i % 2 ? 3 : 1, th: 0.05, screws: 0.18 }); } b.ring('dark', [[back - 0.03, -0.055], [z0, -0.055]]);
-      casing(b, -3.42, back - 0.02, z => C.r(0, z) - 0.06, [0.14, 0.86], 8, ALLOY.iron); if (b.q) b.put('dark', radial(() => rbox(0.03, 0.14, 0.7, 0.008).translate(0, C.r(0, -2.9) + 0.0, -2.88), b.q >= 3 ? 28 : 12));
-      for (const s of SIDES) { b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * HALF, half: 0.27, z0: -2.2, z1: -1.15 }, { mode: 3, lift: 0.045, th: 0.07, screws: 0.16, feat: [{ k: 'louver', x0: 0.14, x1: 0.86, y0: 0.14, y1: 0.86, d: 0.026, n: 6 }] })); b.hatch(s * 0.8, -0.3, 0.44, 0.4, 3); b.grip(s * 0.32, -1.4, 0.32); }
-      electrode(b, 1.52, 0.26, -0.05, 0.8); const lug = towLug(b, C.r(0, -1.7), -1.72, 1.1);
-      return { fan: fanOf(b, 16, 0.26, 0.99, [0.34, 0.4], [0.46, 1.0], 0.04, 0.08, 0.028), spinner: lathe(prof([[0.3, 2.62, 1], [0.3, 2.86], [0.26, 3.02, 1], [0.17, 3.08, 1], [0.14, 3.2], [0, 3.26]]), b.q >= 3 ? 30 : 12, 0), fanZ: 2.84, fanMat: 'steel', binder: V(1.48, 0.26, -0.05), frontZ: 3.5, ...lug, throat: (inner(b, 1.0, 2.66, 17), 0.94),
-        hard: kitPoints({ L: 7, R: 1.3 } as EngineSpec, { throat: 0.94, tip: 0.595, mouth: 1.24, mouthZ: 3.45, ri: 0.99, spike: 3.26, zA: back, zB: z0 - 0.08, r: 1.22, spineA: 2.0, spineB: 2.36, spineY: 1.3, tailZ: -2.0, tailY: 1.18, side: 1.43, bottom: 1.556 }) };
-    } };
-  },
   // ---------------------------------------------------------------- VORTEX-09: everything turns the same way. Five wound flaps over a wound intercooler
   vortex: () => {
     const C = new Cell([[-3.1, 0.84, 0.84, 2], [-2.3, 1.02, 1.02, 2], [-1.2, 1.17, 1.17, 2], [0, 1.28, 1.28, 2], [1.2, 1.35, 1.35, 2], [2.3, 1.35, 1.35, 2], [2.9, 1.3, 1.3, 2], [3.1, 1.26, 1.26, 2]]);
@@ -337,7 +321,7 @@ const TIGHT: Record<string, Record<number, number>> = { mavik: { 2: 0.56, 3: 0.5
 const WIDER = 1.42, REACH = 2.4;
 function standUp(id: string, plan: CellPlan) {
   const at = (v: Field['z0'], a: number) => (typeof v === 'number' ? v : v(a));
-  plan.flaps.forEach((f, i) => { const long = abs(at(f.z1, f.at) - at(f.z0, f.at)), most = min(long * 0.966 > REACH ? Math.asin(REACH / long) / 1.05 : 1.24, TIGHT[id]?.[i] ?? 9); f.gain = max(f.gain, min(f.gain * WIDER, most)); });
+  plan.flaps.forEach((f, i) => { if (f.cast) return; /* (its way is set by its own frame) */ const long = abs(at(f.z1, f.at) - at(f.z0, f.at)), most = min(long * 0.966 > REACH ? Math.asin(REACH / long) / 1.05 : 1.24, TIGHT[id]?.[i] ?? 9); f.gain = max(f.gain, min(f.gain * WIDER, most)); });
   return plan;
 }
 export function cellOf(id: string): CellPlan | null {

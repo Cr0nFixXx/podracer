@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ALLOY, Stock, ensureMask, forgeLevel, setAlloy, weave } from './stage';
+import { cast, type CastPiece, type CastStep } from './cast';
 import { bend, plate, sweep, type Feat, type Surf } from './plate';
 
 const { PI, sin, cos, abs, max, min, hypot, round } = Math;
@@ -91,8 +92,17 @@ export interface Klappe extends Field {
   /** livery modes outside and inside */ paint: [number, number];
   /** rams: places across (m), foot and lug behind the hinge (m), radius of the barrel */ rams: number[]; foot: number; lug: number; bar?: number;
   feat?: Feat[]; /** band at the free end, m wide */ band?: number;
+  /** modelled in Blender instead of cut from the skin (a number behind the name scales it); it brings its own hinge and ribs */ cast?: string | [string, number];
+  /** hinge of such a flap in engine space of the right bank */ hinge?: [number, number, number];
+  /** rams of such a flap: foot in engine space, eye in the frame of the hinge */ struts?: [[number, number, number], [number, number, number]][];
+  /** what moves it: the air brake (default) · `lenk` the steering towards its own side, half open while braking · `ruder` the steering, both ways */ drive?: 'lenk' | 'ruder';
+  /** share of the stroke that passes before it starts, 0 .. 0.5 in steps of 0.05: flaps open one after another */ lag?: number;
 }
-export const flapHinge = (C: Cell, k: Klappe) => { const z = (k.dir < 0 ? fn(k.z1) : fn(k.z0))(k.at) + (k.dir < 0 ? -0.02 : 0.02); return { z, r: C.r(k.at, z) - 0.014 }; };
+/** What moves a hinged part travels with its angle: `mark` × 20π on top of it, invisible to sine and cosine. 0 air brake · 1 rudder · 2 steering flap ·
+ *  3 .. 6 lever of a valve gear (quarter turns of phase) · 7 .. 17 air brake that starts late. Read by `flapDrive` (podMaterials.ts) and `FlapServos.drive` (rotor.ts). */
+export const MARK = 20 * PI;
+export const markOf = (k: Klappe) => (k.drive === 'ruder' ? 1 : k.drive === 'lenk' ? 2 : k.lag ? 7 + round(k.lag / 0.05) : 0);
+export const flapHinge = (C: Cell, k: Klappe) => { if (k.hinge) return { r: hypot(k.hinge[0], k.hinge[1]), z: k.hinge[2] }; const z = (k.dir < 0 ? fn(k.z1) : fn(k.z0))(k.at) + (k.dir < 0 ? -0.02 : 0.02); return { z, r: C.r(k.at, z) - 0.014 }; };
 /** Turns a surface of the engine into the frame of a hinge at angle `phi` (x across, y outwards, z forward). */
 function hinged(S: Surf, phi: number, h: { r: number; z: number }): Surf {
   const c = cos(phi), s = sin(phi); return (u, v, o) => { S(u, v, o); const x = o.x, y = o.y; o.set(x * c - y * s, x * s + y * c - h.r, o.z - h.z); };
@@ -126,8 +136,19 @@ function lining(S: Surf, kind: Klappe['inside'], lift: number, depth: number, li
 
 /** The same field on the other engine of the pair. (`twist` is never mirrored: both engines are wound the same way.) */
 export function mirrored(k: Field): Partial<Field> { const a = fn(k.z0), b = fn(k.z1), e = k.edges; return { z0: p => a(-p), z1: p => b(-p), ...(k.x ? { x: [-k.x[0], k.x[1]] as [number, number] } : {}), ...(e ? { edges: [(z: number) => -e[1](z), (z: number) => -e[0](z)] as [Fn, Fn] } : {}) }; }
+/** Pieces of a flap from Blender in the frame of its hinge; `mirror` = the one on the other engine. */
+export function flapCast(k: Klappe, mirror: boolean, seg: number): CastPiece[] {
+  const [name, s] = typeof k.cast === 'string' ? [k.cast, 1] : k.cast!, m = new THREE.Matrix4().makeScale(mirror ? -s : s, s, s);
+  return cast(name, (seg < 20 ? 3 : seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep).map(p => {
+    p.geo.applyMatrix4(m); if (mirror) { const i = p.geo.index!, a = i.array; for (let j = 0; j < i.count; j += 3) { const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; } } return p;
+  });
+}
 /** The painted shell of a flap in the frame of its hinge. */
 export function flapShell(C: Cell, k: Klappe, phi: number, seg: number, L: number) {
+  if (k.cast) {
+    const skin = flapCast(k, phi < 0 !== k.at < 0, seg).filter(p => p.key === 'hull' || p.key === 'hull2').map(p => { const n = p.geo.attributes.position.count, liv = new Float32Array(n * 3); for (let i = 0; i < n; i++) liv[3 * i + 2] = p.key === 'hull' ? 0 : 3; p.geo.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3)); return p.geo; });
+    const g = mergeGeometries(skin, false)!; skin.forEach(q => q.dispose()); return setAlloy(g, ALLOY.polished);
+  }
   const f: Field = { ...k, at: phi }, h = flapHinge(C, k), lv = forgeLevel(), mirror = phi < 0 !== k.at < 0;
   if (mirror) Object.assign(f, mirrored(k)); // (`twist` is never mirrored: both engines of a pair are wound the same way)
   const { S: E, place } = fieldSurf(C, f), S0 = hinged(E, phi, h), mid = f.x ? f.x[0] * cos(phi) : 0, S: Surf = mid ? (u, v, o) => { S0(u, v, o); o.x -= mid; } : S0, liv = livOf(place, L), len = abs(fn(k.z1)(k.at) - fn(k.z0)(k.at)), depth = min(k.th * 0.72, 0.05);

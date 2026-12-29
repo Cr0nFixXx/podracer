@@ -5,7 +5,7 @@ import { cellOf } from './podCells';
 import type { Cell, Klappe } from './forge';
 import type { EngineGeo } from './podParts';
 
-const { abs, max, min, sin, sign, PI } = Math;
+const { abs, cos, max, min, sin, sign, PI } = Math;
 const D = PI / 180;
 
 /** Sheet of the markings, 2048 × 1024 units: x, y, width, height of each picture. */
@@ -19,6 +19,25 @@ export const SHEET_W = 2048, SHEET_H = 1024;
 /** Something on the skin a marking must not cross: angle, half width (rad), rear and front end (m). */
 export type Busy = [number, number, number, number];
 export interface Placed { mark: Mark; phi: number; z: number; w: number; h: number; turn: boolean }
+
+type P3 = [number, number, number];
+/** Sign on an engine without a painted skin (podCells3.ts): place, the way it faces, the way up, width. `bend` = radius of the body it lies on.
+ *  Given for the outer flank of the right engine, mirrored for the left one. */
+export interface Plate { mark: Mark; p: P3; n: P3; up: P3; w: number; bend?: number }
+/** Patches of the signs of one engine at `off`. */
+export function platePatches(list: Plate[], out: -1 | 1, off: THREE.Vector3, fine: boolean, lift = 0.006) {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], V = (q: P3) => new THREE.Vector3(out * q[0], q[1], q[2]), p = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const m of list) {
+    const [x, y, w, h] = SHEET[m.mark], N = V(m.n).normalize(), U = V(m.up), nu = fine ? 10 : 4, nv = m.bend ? (fine ? 12 : 8) : 2, base = pos.length / 3, high = m.w * h / w; U.addScaledVector(N, -U.dot(N)).normalize(); const R = U.clone().cross(N);
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const b = (j / nv - 0.5) * high, t = m.bend ? b / m.bend : 0; n.copy(N).multiplyScalar(cos(t)).addScaledVector(U, sin(t));
+      p.copy(V(m.p)).add(off).addScaledVector(R, (i / nu - 0.5) * m.w); if (m.bend) p.addScaledVector(U, m.bend * sin(t)).addScaledVector(N, m.bend * (cos(t) - 1)); else p.addScaledVector(U, b); p.addScaledVector(n, lift);
+      pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); uv.push((x + 1.5 + i / nu * (w - 3)) / SHEET_W, 1 - (y + 1.5 + (1 - j / nv) * (h - 3)) / SHEET_H);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = base + j * (nu + 1) + i; idx.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); }
+  }
+  return { pos, nor, uv, idx };
+}
 
 const ends = (k: Klappe, which: 'z0' | 'z1', pick: (...v: number[]) => number) => { const f = k[which]; if (typeof f === 'number') return f; let r = f(k.at); for (let i = -4; i <= 4; i++) r = pick(r, f(k.at + k.half * i / 4)); return r; };
 /** The body that carries the markings. */
@@ -86,8 +105,8 @@ export function markPatches(C: Cell, list: Placed[], off: THREE.Vector3, fine: b
 export interface MarkedEngine { off: THREE.Vector3; geo: EngineGeo; out: -1 | 1 }
 /** One mesh with the markings of these engines (bank space), or null for a racer without a cell. */
 export function marksOf(id: string, engines: MarkedEngine[], fine: boolean): THREE.BufferGeometry | null {
-  const C = markSkin(id); if (!C) return null; const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (const e of engines) { const q = markPatches(C, placeMarks(id, e.geo, e.out), e.off, fine, e.geo.relief), b = pos.length / 3; pos.push(...q.pos); nor.push(...q.nor); uv.push(...q.uv); for (const i of q.idx) idx.push(i + b); }
+  const C = markSkin(id), signs = cellOf(id)?.plates; if (!C) return null; const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (const e of engines) { const q = signs ? platePatches(signs, e.out, e.off, fine) : markPatches(C, placeMarks(id, e.geo, e.out), e.off, fine, e.geo.relief), b = pos.length / 3; pos.push(...q.pos); nor.push(...q.nor); uv.push(...q.uv); for (const i of q.idx) idx.push(i + b); }
   if (!idx.length) return null; const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }

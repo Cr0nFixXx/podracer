@@ -5,14 +5,18 @@ import { ALLOY, border, forgeLevel, mixN, panelOf, pipeOn, pipePath, ringOn, stu
 import { cast, type CastStep } from './forge/cast';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey, type PartBuilder } from './podKit';
 import type { EngineGeo, EngineSpec, HardPoints } from './podParts';
+import type { Plate } from './podMarks';
 
 const { sin, cos, abs, max, min, round } = Math;
 export const PI = Math.PI, TAU = 2 * PI, HALF = PI / 2, D = PI / 180, GAP = 0.005;
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const SIDES = [-1, 1];
 
+/** Lever that rocks with the shaft: a part from Blender on a hinge, `phase` in quarter turns (player pod only). */
+export interface Lever { cast: string; at: number; p: [number, number, number]; gain: number; phase: number }
 export interface CellPlan {
-  skin: Cell; flaps: Klappe[];
+  skin: Cell; flaps: Klappe[]; levers?: Lever[];
+  /** signs at fixed places, for a body without a painted skin */ plates?: Plate[];
   /** painted lengths for the markings (podMarks.ts), where they are not simply the skin in front of the flaps and behind them; null = none. `skin` = another body that carries them */ paint?: { skin?: Cell; front?: [number, number] | null; rear?: [number, number] | null };
   /** radius of the core under the flaps: the rams stand on it */ core: number;
   build: (b: Bau) => Omit<EngineGeo, 'parts' | 'breakParts' | 'flaps' | 'R' | 'L' | 'petals' | 'flameOuter' | 'flameCore' | 'flameZ' | 'exhaustZ'> & { throat: number; /** jet of an engine without a round nozzle */ jet?: Pick<EngineGeo, 'petals' | 'flameOuter' | 'flameCore' | 'flameZ' | 'exhaustZ'> };
@@ -26,6 +30,10 @@ export class Bau {
   constructor(readonly pb: PartBuilder, readonly C: Cell, readonly L: number, readonly seg: number, readonly off: THREE.Matrix4 | undefined = undefined) { this.q = seg < 20 ? 0 : seg < 24 ? 1 : seg < 40 ? 2 : seg < 56 ? 3 : 4; const slim = C.r(0, 0) < 0.82; this.n = this.q >= 4 ? (slim ? 84 : 112) : this.q === 3 ? (slim ? 46 : 60) : seg; } // (a slim engine needs fewer steps round it for the same facets)
   put(k: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, alloy = 0, liv?: [number, number, number]) { const was = this.pb.alloy; this.pb.alloy = k === 'hull' ? ALLOY.polished : alloy; // (on paint: smooth, see `enamel`)
     this.pb.add(k, g, this.off ? this.off.clone().multiply(m ?? new THREE.Matrix4()) : m, liv); this.pb.alloy = was; }
+  /** pieces of a part from Blender in the step of this model; a Gegner below „Ultra“ has one of its own */
+  pieces(name: string) { return cast(name, (this.q ? max(0, this.q - 2) : 3) as CastStep); }
+  /** a whole body from Blender: there at every distance, it has no plain form beside it */
+  body(name: string, m?: THREE.Matrix4) { for (const c of this.pieces(name)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
   cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** x round the engine, y outwards, z forward */
@@ -242,12 +250,6 @@ export function coreTubes(b: Bau, r: number, z0: number, z1: number, n: number) 
   const c = b.q >= 2 ? n : round(n / 2); for (let i = 0; i < c; i++) { const a = i / c * TAU; b.put(i % 4 === 1 ? 'copper' : 'steel', cyl(r * 0.095, r * 0.095, L * 0.94, b.q >= 3 ? 10 : 6).rotateX(HALF), b.at(a, r * 0.94, Z(0.5)), i % 4 === 1 ? 0 : ALLOY.burnt); } if (b.q < 2) return;
   for (const t of [0.33, 0.66]) b.round('dark', [[r * 0.98, Z(t) - 0.035], [r * 1.06, Z(t) - 0.03, 1], [r * 1.06, Z(t) + 0.03, 1], [r * 0.98, Z(t) + 0.035]]); if (b.q < 3) return; b.bolts(r * 1.075, 32, 0.02, z0 + 0.04, true); b.bolts(r * 1.075, 32, 0.02, z1 - 0.04, true); b.bolts(r * 1.055, 28, 0.015, Z(0.33), true); b.bolts(r * 1.055, 28, 0.015, Z(0.66), true);
   for (const a of [0.1, 1.2, 2.2]) { const m = b.at(a, r * 1.05, Z(0.5)); b.put('copper', cyl(0.05, 0.07, 0.12, 10), m.clone().multiply(M4.t(0, 0.06, 0)), ALLOY.brass); b.put('hazard', torus(0.075, 0.014, 5, 16), m.clone().multiply(M4.trs(0, 0.15, 0, HALF))); b.pipe('copper', [[a, r * 1.08, Z(0.55)], [a, r * 1.2, Z(0.6)], [a + 0.1, r * 1.2, Z(0.86)], [a + 0.1, r, Z(0.95)]], 0.026, { clips: 0 }); }
-}
-/** Buffer: fat coil springs between two crossheads on rubber pads (Widder W-3). */
-export function coreSpring(b: Bau, r: number, z0: number, z1: number, n: number) {
-  const L = z1 - z0; b.round('dark', [[r * 0.72, z0], [r * 0.72, z1]]); for (const [z, d] of [[z0 + 0.08, 1], [z1 - 0.08, -1]]) { b.round('steel', [[r * 0.72, z - 0.06], [r * 1.12, z - 0.055, 1], [r * 1.12, z + 0.055, 1], [r * 0.72, z + 0.06]], ALLOY.iron); b.bolts(r * 1.115, 26, 0.02, z, true); if (b.q >= 2) for (let i = 0; i < n; i++) b.put('rubber', cyl(0.115, 0.125, 0.07, 12).rotateX(HALF), b.at((i + 0.5) / n * TAU, r * 0.93, z + d * 0.09)); }
-  if (b.q < 2) return; const l = L - 0.38;
-  for (let i = 0; i < n; i++) { const m = b.at((i + 0.5) / n * TAU, r * 0.93, (z0 + z1) / 2); b.put('chrome', cyl(0.045, 0.045, l + 0.1, 10).rotateX(HALF), m); const turns = 7, k = b.q >= 3 ? 12 : 6; b.put(i % 2 ? 'steel' : 'copper', pipeOn(Array.from({ length: turns * k + 1 }, (_, j) => { const w = j / k * TAU; return V(cos(w) * 0.092, sin(w) * 0.092, (j / (turns * k) - 0.5) * l); }), 0.02, b.q >= 3 ? 7 : 4), m, i % 2 ? 0 : ALLOY.burnt); }
 }
 
 /** Intercooler wound round the shaft: a bundle of pipes in the pitch of the flaps (VORTEX-09). */

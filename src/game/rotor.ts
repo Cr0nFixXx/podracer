@@ -137,6 +137,12 @@ export class FlapServos {
   private vr = 0;
   private air = 0;
   private level = 0;
+  private yaw = 0;
+  private vy = 0;
+  private toe = 0;
+  /** angle of the crank that works the valve gear, rad */ crank = 0;
+  private runL = 0;
+  private runR = 0;
   /** Against a nodding nose the bank works with one half only (plan step 3C): above 0 the nose drops and the lower flaps close by this share, below 0 it
    *  rises and the upper ones do. It only ever closes, so no flap passes the stop it was measured for. */
   tilt = 0;
@@ -148,6 +154,12 @@ export class FlapServos {
     this.level += (pitch - this.level) * (1 - Math.exp(-dt * 1.4));
     this.tilt += (THREE.MathUtils.clamp((this.level - pitch) * 7, -NOD, NOD) - this.tilt) * (1 - Math.exp(-dt * 10));
     const demand = Math.max(airbrake, brake * 0.82);
+    // Rudders and steering flaps hang on lighter cylinders than the brake: they run past the mark a little and come back. The harder the air
+    // pushes, the smaller their way. While braking the rudders of a pair spread against each other.
+    const way = THREE.MathUtils.clamp(steering, -1, 1) * (1 - 0.36 * this.air), parts = Math.max(1, Math.ceil(dt * 150)), hy = dt / parts;
+    for (let i = 0; i < parts; i++) { this.vy += ((way - this.yaw) * 260 - 19 * this.vy) * hy; this.yaw += this.vy * hy; }
+    this.toe += (demand * 0.55 - this.toe) * (1 - Math.exp(-dt * 7));
+    this.crank = (this.crank + dt * (15 + 44 * Math.max(0, throttle ?? 0) + 16 * boost)) % (2 * Math.PI);
     // Keep exact legacy 4-arg response when called without throttle/boost.
     if (throttle === undefined && boost === 0) {
       const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
@@ -177,7 +189,21 @@ export class FlapServos {
       this.left = THREE.MathUtils.clamp(this.left + this.vl*h, 0, 1.06);
       this.right = THREE.MathUtils.clamp(this.right + this.vr*h, 0, 1.06);
     }
+    // flaps that open one after another (`lag`) hang on a slower stroke of their own, a third of a second from end to end
+    const follow = (r: number, open: number) => r + THREE.MathUtils.clamp((open - r) * 18, -4.6, 3.3) * dt;
+    this.runL = follow(this.runL, 1.05 * this.left); this.runR = follow(this.runR, 1.05 * this.right);
     return dt;
+  }
+
+  /** Rudders of a bank, 1 = all the way towards its own side. */
+  steer(side: number) { return -side * this.yaw + this.toe; }
+  /** Stroke the late flaps of a bank read their turn from. */
+  run(side: number) { return side < 0 ? this.runL : this.runR; }
+  /** Stroke of a hinged part by what moves it (`markOf` in forge/cell.ts); the same lines stand in the shader (`flapDrive`, podMaterials.ts). */
+  drive(mark: number, side: number, up: number) {
+    if (mark === 1) return this.steer(side); const open = this.angle(side);
+    if (mark === 2) return Math.max(this.steer(side), open * 0.45); if (mark < 7) return open * this.share(up);
+    const lag = (mark - 7) * 0.05; return Math.max(0, this.run(side) - 1.05 * lag) / (1 - lag) * this.share(up);
   }
 
   /** Share of the opening a flap takes; `up` = cosine of its place on the engine: 1 on top, -1 below. The same line stands in the shader (`flapShare`, podMaterials.ts). */

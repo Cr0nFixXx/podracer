@@ -35,6 +35,7 @@ export interface EngineGeo {
   spinner: THREE.BufferGeometry; fan: THREE.BufferGeometry; fanZ: number;
   /** material of the fan (default 'dark') and how fast it turns compared with a turbine fan (default 1) */
   fanMat?: MatKey; fanSpin?: number;
+  /** height of the turning part over the axis, and whether it turns about the cross axis (a wheel that lies across the engine) */ fanY?: number; fanTurn?: boolean;
   /** the fan is a big open rotor: a Gegner pod shows it as its own turning mesh too instead of merging it into the static parts */
   openRotor?: boolean;
   /** the same fan with a blade torn off (Bruchteil of a pod whose layout names this engine in `fanLoss`) */

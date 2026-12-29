@@ -16,7 +16,7 @@ import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 import { flapSweep } from './podKeepOut';
-import { ensureMask, forge, ALLOY, setAlloy } from './forge';
+import { MARK, ensureMask, forge, ALLOY, setAlloy } from './forge';
 import { isCell } from './podCells';
 import { farHull, type FarAxis, type NearPart } from './podFar';
 
@@ -516,7 +516,7 @@ function layoutBreaks(L: PodLayout, wanted: ReadonlySet<string>, br: Breaks, arc
 // ------------------------------------------------------------------ player / hangar pod
 /** An air-brake flap of the player pod. Its geometry is given in the space of its engine bank – the space the hull's Treffermarken are
  *  measured in – and it turns about `hinge` (same space); the model hangs it on a hinge group. */
-export interface HeroFlap { geo: THREE.BufferGeometry; hinge: THREE.Vector3; sign: number; phi: number; dir: 1 | -1; gain?: number }
+export interface HeroFlap { geo: THREE.BufferGeometry; hinge: THREE.Vector3; sign: number; phi: number; dir: 1 | -1; gain?: number; /** what moves it (`markOf` in forge/cell.ts) */ mark?: number }
 /** Treffermarken: the point of a bank's skin that a hit meets first. Seen along the engine, the hit comes towards the axis (`ax`, `ay`)
  *  against the direction (`dx`, `dy`) (unit length, pointing outwards); `z` = where along the engine it lands (a rough value: the
  *  contact comes from a collision circle). Among the corners of the visible triangles within `zWin` of that place it is the outermost
@@ -655,7 +655,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
 
 // ------------------------------------------------------------------ rival pod (shared pipelines: paint + glow are baked into vertex colours)
 /** A big open rotor of a Gegner pod: its own mesh so that it can turn (`pos` relative to the bank pivot). */
-export interface RivalRotor { geo: THREE.BufferGeometry; pos: THREE.Vector3; mat: MatKey; spin: number; /** index into layout.engines */ engine: number; /** the rotor with a blade torn off */ lost?: THREE.BufferGeometry }
+export interface RivalRotor { geo: THREE.BufferGeometry; pos: THREE.Vector3; mat: MatKey; spin: number; /** it turns about the cross axis */ turn?: boolean; /** index into layout.engines */ engine: number; /** the rotor with a blade torn off */ lost?: THREE.BufferGeometry }
 export interface RivalBank {
   side: -1 | 1; pivot: THREE.Vector3;
   /** Merged engines; the hull's aFlap holds pivot X/Z and signed hinge gain. */ buckets: Map<string, THREE.BufferGeometry>;
@@ -742,11 +742,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
       if (skins) addKit(T, engineKit(em.spec, seg, kit, kitGrade(def.id, L.engines.length), sweepOf(def, side, slot, seg, kit, flapBuild.perEngine[slot], off, eg, em.x, bankSlots.length === 1)), st => kitHome(st, skins.list, off, side, model), emM, model, outOf.get(index));
-      rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
+      rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy + (eg.fanY ?? 0), oz + eg.fanZ), turn: eg.fanTurn, mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
       for (const f of flapBuild.perEngine[slot]) {
         const first = T.count('hull');
         T.push('hull', f.geo);
-        hinges.push({ first, end: T.count('hull'), x: f.hinge.x, y: f.hinge.y, z: f.hinge.z, phi: f.phi, gain: f.sign * f.gain });
+        hinges.push({ first, end: T.count('hull'), x: f.hinge.x, y: f.hinge.y, z: f.hinge.z, phi: f.phi + MARK * f.mark, gain: f.sign * f.gain });
       }
       for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g); // (the fixed panels of the cell)
       // Keep an outlet-relative offset for vectoring each plume inside the shared bank draw.

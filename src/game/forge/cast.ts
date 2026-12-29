@@ -1,22 +1,24 @@
-// Parts modelled in Blender (plan step 3ZB): unpacks what src/assets/pods/blender/gondel.py wrote. Runs in the node audit, so everything
+// Parts modelled in Blender (plan steps 3ZB and 3ZC): unpacks what gondel.py and triebwerk.py in src/assets/pods/blender wrote. Runs in the node audit, so everything
 // here is synchronous: no DecompressionStream, no DOM. The pieces come out like any other forged part (metric UVs, wear mask, alloy).
 import * as THREE from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import FILE from '../../assets/pods/blender/gondel.json';
+import ENGINES from '../../assets/pods/blender/triebwerk.json';
 import { MASK, TILE } from './stage';
 
 /** One material of a part. `key` = bucket of podKit.ts, `alloy` = `ALLOY` in stage.ts. */
 export interface CastPiece { key: string; alloy: number; geo: THREE.BufferGeometry }
-/** Detail step of a cast part: 0 „Hoch“ · 1 Ultra · 2 Extrem. */
-export type CastStep = 0 | 1 | 2;
+/** Detail step of a cast part: 0 „Hoch“ · 1 Ultra · 2 Extrem · 3 a Gegner below „Ultra“ (engines only, the others fall back to 0). */
+export type CastStep = 0 | 1 | 2 | 3;
 type Packed = { box: number[]; lod: [head: [string, number, number, number][], text: string][] };
 
-const parts = (FILE as unknown as { parts: Record<string, Packed> }).parts, made = new Map<string, CastPiece[]>();
+type File = { parts: Record<string, Packed> };
+const parts = { ...(FILE as unknown as File).parts, ...(ENGINES as unknown as File).parts }, made = new Map<string, CastPiece[]>();
 export const castNames = () => Object.keys(parts);
 export const hasCast = (name: string) => name in parts;
 
 function unpack(p: Packed, step: CastStep): CastPiece[] {
-  const [head, text] = p.lod[step], bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
+  const [head, text] = p.lod[step] ?? p.lod[0], bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
   const raw = unzlibSync(zip), [x0, y0, z0, sx, sy, sz] = p.box; let at = 0;
   const take = (n: number) => raw.slice(at, at += n).buffer;
   /** numbers written as zigzag steps in three byte planes (`planes` in gondel.py) */
@@ -38,6 +40,6 @@ function unpack(p: Packed, step: CastStep): CastPiece[] {
 }
 /** The pieces of a part, fresh copies every time: `PartBuilder.add` moves and tags what it gets. */
 export function cast(name: string, step: CastStep): CastPiece[] {
-  const id = `${name}|${step}`; let p = made.get(id); if (!p) { const src = parts[name]; if (!src) throw new Error(`No cast part "${name}" – run src/assets/pods/blender/gondel.py`); made.set(id, p = unpack(src, step)); }
+  const id = `${name}|${step}`; let p = made.get(id); if (!p) { const src = parts[name]; if (!src) throw new Error(`No cast part "${name}" – run gondel.py or triebwerk.py in src/assets/pods/blender`); made.set(id, p = unpack(src, step)); }
   return p.map(q => ({ ...q, geo: q.geo.clone() }));
 }
