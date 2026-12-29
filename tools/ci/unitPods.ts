@@ -548,7 +548,9 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     ok(/import \{ Coat, COAT, setWorldDust \} from '\.\/render\/coat';/.test(game), 'Game imports the setter');
     ok(/this\.dustBase\.set\(theme\.palette\.ground\[1\]\); this\.dustCol\.copy\(this\.dustBase\);\s*setWorldDust\(theme\.palette\.ground\[1\]\);/.test(game), 'once per world, from the ground colour, where the world is built (not per frame)');
     const har = strip(readFileSync('tools/harness/pods.ts', 'utf8'));
-    eq((har.match(/setWorldDust\(o\.worldDust \?\? WORLD_DUST_DEFAULT\)/g) ?? []).length, 2, 'the harness resets the world colour in `show` and `lodView` every time:');
+    eq((har.match(/setWorldDust\(o\.worldDust \?\? WORLD_DUST_DEFAULT\)/g) ?? []).length, 3, 'the harness resets the world colour in `show`, `chase1` and `lodView` every time:');
+    const c1 = har.slice(har.indexOf('win.chase1 = '));
+    ok(c1.indexOf('setWorldDust(') > 0 && c1.indexOf('setWorldDust(') < c1.indexOf('build(idx'), '`chase1` sets the world colour before it builds the pod (the first update of the pod reads it)');
     ok(/const WORLD_DUST_DEFAULT = '#8a7d68';/.test(har), 'the harness default is the old colour');
   });
 
