@@ -84,7 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für die neuen Werksbilder. Der vierte Entwurf der vier Muster (`f59203f`) ist bestanden. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 16:59 zum dritten Entwurf: Nautil mit den offenen Rohren war besser, im Inneren nicht nur Räder, teils nackte Technik ohne Durchsicht, mehrere Auslässe verschieden je Pod, näher am Ausgangs-Pod. Das Ausrollen auf 22 Racer wartet auf das Go.
+**Status:** `PENDING_CHECKS` für die neuen Werksbilder (`dc7a411`, seit `f59203f` nur vier Bilder und Berichte geändert): Die Pflichtprüfung fiel nur am Ladezeittest durch und ist ganz zu wiederholen. Der vierte Entwurf der vier Muster (`f59203f`) ist bestanden. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 16:59 zum dritten Entwurf: Nautil mit den offenen Rohren war besser, im Inneren nicht nur Räder, teils nackte Technik ohne Durchsicht, mehrere Auslässe verschieden je Pod, näher am Ausgangs-Pod. Das Ausrollen auf 22 Racer wartet auf das Go.
 
 - **Sitzung 21, 3ZC, vierter Entwurf:** Widder mit drei Brennerrohren und drei Düsen, Nautil mit neun freien Brennkammern um einen heißen Kern, Kestrel mit offener Schulter, geschlossenem Kern und vier Luftkanälen, Helix als Reaktionsrohr mit gewundenen Leitungen, Blechen und Spulen. Je Triebwerk nur noch zwei Räder. Durchsicht 0 bis 1,3 % (vorher 2 bis 12 %). [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md), dort auch die Planung der übrigen 22.
 - **Sitzung 21, Düsen:** neu `battery` (mehrere gleiche) und `organ` (eine große im Kranz kleiner). Hinter jedem Auslass des Widders steht eine eigene Flamme (`splitFlame`, `SplitJet`), beim Spieler ohne zusätzlichen Zeichenaufruf.
@@ -123,7 +123,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung** des vierten Entwurfs abwarten, dann das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbitten und lesen. Bei „mit Gondel“ auch die Rümpfe neu.
+1. **Pflichtprüfung von `dc7a411` wiederholen**, wenn die Last auf dem Rechner unter 5 liegt. Danach das Urteil zum vierten Entwurf in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen, die Rückmeldung mit Bildern steht dort seit 29.12. 18:45. Bei „mit Gondel“ auch die Rümpfe neu.
 2. **Nach dem Go:** Block A aus der Planung im [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md) (Cinder, Aurora, Gabbro, Ironclad), danach B bis F. Dabei die vier leeren Hecks aus 3ZB mitnehmen. Vorher den Merge von Teil 2, sonst reicht der Speicher des Einzeldatei-Builds nicht.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 17:48 (`c29e824`): `PENDING_CHECKS`. Einziger Konflikt im Probelauf: `tools/ci/shaderlimits.ts`. Danach [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) schließen.
 
@@ -188,7 +188,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | 29.12. 18:11 | 3ZC, 4. Entwurf | `f59203f` | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
 | 29.12. 18:06 | 3ZC, 4. Entwurf | `f59203f` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
 | 29.12. 18:19 | 3ZC, Werksbilder | `63e8cef` | `gates.sh` (CPU-Maschine) | FAIL | nur `npm run build`: „Reached heap limit“, 13 KB größere Werksbilder reichten. 589 Modultests, Strecken, Netz und Web-Build grün |
-| 29.12. 18:31 | 3ZC, Werksbilder | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 18:31 | 3ZC, Werksbilder | `dc7a411` | `gates.sh` (CPU-Maschine) | FAIL | nur `Schaden: every part tears …`: „too slow to load: brute 911 ms“ bei Last 17, einzeln direkt danach bestanden. 588 weitere Modultests, Strecken, Netz und alle Builds grün. **Volle Wiederholung steht aus** |
 | 29.12. 18:31 | 3ZC, Werksbilder | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB, Exit 0 |
 | 29.12. 17:47 | 3ZC, 4. Entwurf | Arbeitsstand | 72 gezielte Tests (`nozzle`, `Eigene Bauart`, `Strahl der Gegner`, `Schleier`, `Düsen`, `Zellen`, `Blender`, `flap`, `drive`), Build unter Node 20 | PASS | 29,5 MB, Exit 0 |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,5 MB, 32 s, Exit 0 |
@@ -267,7 +267,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Werksbilder kleiner, der Einzeldatei-Build passt wieder in seine Speichergrenze
+- `THIS` Quittung: Ergebnis von `dc7a411`, Urteil in Issue 32 erbeten
+- `dc7a411` 3ZC: Werksbilder kleiner, der Einzeldatei-Build passt wieder in seine Speichergrenze
 - `63e8cef` 3ZC: Werksbilder, Rennbild und Messwerte zum vierten Entwurf
 - `f59203f` 3ZC: Kestrel mit offener Schulter und sichtbaren Luftkanälen, Düsentest misst jede Düse an ihrer eigenen Achse
 - `fb31cb0` 3ZC, vierter Entwurf der vier Muster: nackte Technik vor geschlossenem Kern, mehrere Auslässe, eine Flamme je Auslass (Issue 32)
