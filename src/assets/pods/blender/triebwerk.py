@@ -107,6 +107,9 @@ def widder_schild():
     in1 = [(-0.33, 0.12), (0.36, 0.12), (0.44, 0.48), (0.42, 0.98), (-0.36, 0.86)]
     put(slab(in1, 0.0, 0.030), 'hull2', bev=0.010)
     put(slab([(-0.35, 0.96), (0.42, 1.08), (0.41, 1.54), (0.20, 1.72), (-0.21, 1.52)], 0.0, 0.026), 'hull', bev=0.010)
+    for i in range(by(4, 7, 7)):   # slanted armour lamellae on the front field
+        z = 0.20 + i * 0.68 / (by(4, 7, 7) - 1)
+        put(box(0.64 + 0.10 * z, 0.014, 0.074, T(0.02, 0.046, -z) @ R('X', rad(20)) @ R('Y', rad(-4))), 'steel' if i % 3 == 1 else 'hull', 'graphite', 0.003 if Q else 0)
     for i in range(by(0, 5, 5)):
         put(slab([(-0.16, 1.14 + i * 0.075), (0.24, 1.20 + i * 0.075), (0.24, 1.235 + i * 0.075), (-0.16, 1.175 + i * 0.075)], 0.020, 0.040), 'dark', bev=0.003 if Q == 2 else 0)
     put(slab([(0.50, 1.66), (0.24, 1.90), (-0.30, 1.655), (-0.27, 1.58), (0.235, 1.80), (0.48, 1.60)], -0.058, 0.012), 'steel', 'graphite', 0.008 if Q else 0)
@@ -187,18 +190,24 @@ def widder_heck():
         put(snake(path, lambda t: (0.066 * (1 - t) ** 0.7 + 0.010) * (1 + (0.07 * abs(sin(t * 40)) if Q else 0)), by(6, 10, 18)), 'steel', 'titan')
 
 
-exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bauart.py')).read(), 'bauart.py', 'exec'))
+for script in ('bausatz.py', 'bauart.py'):
+    exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), script)).read(), script, 'exec'))
 
-PARTS = {f.__name__: f for f in (widder_motor, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
-                                 nautil_motor, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
-                                 kestrel_motor, kestrel_kieme, kestrel_feder1, kestrel_feder2, kestrel_canard, kestrel_ruder,
-                                 helix_motor, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck)}
+# fifth draft: wider and longer flaps
+for name, sx, sz in (('widder_schild', 1.16, 1.06), ('widder_nacken', 1.14, 1.10), ('widder_lenk', 1.20, 1.12), ('widder_ruder', 1.14, 1.0), ('nautil_kammer1', 1.20, 1.10), ('nautil_kammer2', 1.20, 1.10), ('nautil_kammer3', 1.20, 1.0),
+                     ('nautil_lenk', 1.20, 1.16), ('kestrel_feder1', 1.14, 1.20), ('kestrel_feder2', 1.14, 1.20), ('helix_blatt', 1.20, 1.16)):
+    globals()[name] = grown(globals()[name], sx, sz)
+
+PARTS = {f.__name__: f for f in (widder_motor, widder_technik, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
+                                 nautil_motor, nautil_technik, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
+                                 kestrel_motor, kestrel_technik, kestrel_kieme, kestrel_feder1, kestrel_feder2, kestrel_canard, kestrel_ruder,
+                                 helix_motor, helix_technik, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck)}
 # The single-file build has 1,100 MB of heap (tools/build.mjs), 4.4 MB of parts were too much for it: steps of a millimetre, and no
 # step of their own for „Extrem" until the parts are out of the script
 ROUND = (8, 2, 16)
 SOIL = dict(steel=0.27, dark=0.18, copper=0.30, chrome=0.10, hull=0.10, hull2=0.12)
 SHARED = tuple(PARTS)
 # triangles of the fourth step
-FAR = dict(widder_motor=2900, widder_brenner=560, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=2700, nautil_rohr=190, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
+FAR = dict(widder_technik=420, nautil_technik=420, kestrel_technik=420, helix_technik=420, widder_motor=2900, widder_brenner=560, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=2700, nautil_rohr=190, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
            nautil_kammer3=150, nautil_lenk=60, nautil_ruder=40, kestrel_motor=4900, kestrel_kieme=60, kestrel_feder1=110, kestrel_feder2=110, kestrel_canard=60, kestrel_ruder=40, helix_motor=2900, helix_blatt=90, helix_ruder=40)
 run()

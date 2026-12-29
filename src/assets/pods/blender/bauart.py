@@ -1,4 +1,5 @@
-# The four engines of plan step 3ZC, fourth draft (issue 32, 29.12.2026). Every engine is a machine of its own and shows it: behind the painted collar
+# The four engines of plan step 3ZC, fifth draft (issue 32, 29.12.2026): slim hubs, new mouths, and the open technology of bausatz.py on every engine.
+# Since the fourth draft: Every engine is a machine of its own and shows it: behind the painted collar
 # its parts lie bare, heavy single bodies in front of a closed core, nothing one can look through and one open row of blades at most. The third draft
 # was nothing but wheels, the second had pistons. Own designs, the form follows from the way of the air.
 #
@@ -309,6 +310,43 @@ def widder_motor():
         put(box(0.16, 0.07, 0.9, M @ T(0, 0.02, -0.34)), 'dark', 'graphite', 0.012)
 
 
+def tub(i, d, z, h=0.0):
+    """place on the skin of burner `i`, `d` degrees beside the direction it looks"""
+    return P_and(TUBES[i], BURNER_AT, 0) @ S_(TUBES[i] + d) @ T(0, BURNER_R + 0.010 + h, z)
+
+
+def widder_technik():
+    """What was still missing between the burners, on the case and round the stern: electronics, coolers, grilles, open cables and hoses."""
+    for a in TUBES:
+        put(rod(BURNER_R, 2.5, P_and(a, BURNER_AT, -0.64), 16), 'ghost')
+    put(rod(0.80, 0.80, T(0, 0, 1.50), 20), 'ghost')
+    put(rod(0.88, 1.30, T(0, 0, -2.70), 20), 'ghost')
+    for s in SIDES:
+        k = 1 if s > 0 else 2
+        louvre(0.32, 0.42, 10, T(s * 1.016, -0.02, 2.98) @ R('Z', -s * HALF))                                    # collar, between the two signs
+        board(0.27, 0.42, tub(0, s * 60, -1.50, 0.022), 3 + s)
+        cooler(0.24, 0.075, 0.46, 26, tub(k, -s * 30, -1.49, 0.022))
+        louvre(0.30, 0.30, 8, tub(k, s * 22, -1.45, 0.022))
+        junction(tub(0, s * 68, -0.96, 0.006), 0.15, 0.075, 0.19)
+        valve(tub(k, -s * 52, 0.30, 0.050), 0.027)
+        loom([P_(s * 10, 0.985, 1.42), P_(s * 20, 0.965, 1.32), P_(s * 46, 0.945, 1.29), P_(s * 62, 0.945, 1.46)], 6, 0.0075, 5 + s)
+        loom([P_(s * 64, 0.905, 1.04), P_(s * 64, 0.900, 0.42), P_(s * 63, 0.878, -0.90), P_(s * 56, 0.900, -1.02)], 7, 0.0085, 9 + s)
+        loom([P_(s * 52, 0.885, -0.92), P_(s * 47, 0.900, -1.12), P_(s * 41, 0.905, -1.26)], 5, 0.0075, 13 + s)
+        loom([P_(s * 41, 0.890, -1.76), P_(s * 44, 0.955, -1.98), P_(s * 48, 0.965, -2.40), P_(s * 50, 0.965, -2.80)], 6, 0.0080, 17 + s)
+        hose([P_(s * 42, 0.850, -0.16), P_(s * 50, 0.975, -0.18), P_(s * 70, 0.975, -0.36), P_(s * 80, 0.850, -0.40)], 0.032)
+        hose([P_(s * 40, 0.855, -0.50), P_(s * 50, 0.965, -0.54), P_(s * 68, 0.965, -0.72), P_(s * 80, 0.850, -0.78)], 0.026, 'steel', 'titan')
+        hose([P_(s * 74, 0.940, 1.02), P_(s * 72, 0.985, 0.80), P_(s * 76, 0.930, 0.46), P_(s * 84, 0.860, 0.30)], 0.030)
+        louvre(0.30, 0.36, 9, S_(s * 45) @ T(0, 0.925, -2.54))
+        louvre(0.30, 0.36, 9, S_(s * 138) @ T(0, 0.925, -2.54))
+        hose([P_(s * 118, 0.88, -1.94), P_(s * 118, 1.00, -2.10), P_(s * 120, 0.99, -2.62), P_(s * 122, 0.93, -2.86)], 0.028, 'copper', 'own')
+    louvre(0.40, 0.27, 7, tub(0, 0, 0.315, 0.022))
+    louvre(0.34, 0.46, 11, T(0.06, 0.959, 2.96))
+    board(0.32, 0.40, S_(0) @ T(0, 0.930, -2.50), 21)
+    loom([P_(a, 0.968, -2.83) for a in range(-150, 151, 20)], 5, 0.0075, 23, 0.10)
+    cooler(0.30, 0.080, 0.50, 26, S_(180) @ T(0, 0.880, -1.10), 'steel', 'titan')
+    hose([P_(172, 0.900, -0.80), P_(168, 1.000, -0.66), P_(166, 1.010, -0.42), P_(170, 0.960, -0.24)], 0.030)
+
+
 def widder_brenner():
     """One of the three burner tubes, drawn at the top (podCells3.ts turns it into its three places): ribbed air jacket, injector belt, burner with its
     holes, bellows, hot tube."""
@@ -348,30 +386,43 @@ def widder_leit():
 
 
 def widder_ramme():
-    """Crash cage: bent and welded pipe on four posts, gussets, a skid plate with a scraped edge, two shackles."""
-    for y, x, d, r in ((-0.58, 0.96, 0.0, 0.078), (0.44, 0.88, -0.10, 0.058)):
-        pts = [(-x, y * 0.94, 3.24 + d), (-x * 0.98, y, 3.56 + d), (-x * 0.60, y * 1.02, 3.88 + d), (x * 0.60, y * 1.02, 3.88 + d), (x * 0.98, y, 3.56 + d), (x, y * 0.94, 3.24 + d)]
-        pipe(pts, r, 'steel', 'graphite', (), 0.22, by(6, 12, 18))
-        for s in SIDES:
-            put(rod(r * 1.7, 0.05, T(s * x, y * 0.94, 3.26 + d), by(8, 16, 26)), 'steel', 'graphite', 0.006 if Q else 0)
-    for x in (-0.50, -0.17, 0.17, 0.50):
-        bar((x, -0.55, 3.88), (x * 0.94, 0.43, 3.78), 0.036, 'steel', 'graphite')
-        if Q:
-            for y, z, u in ((-0.49, 3.87, 1), (0.37, 3.785, -1)):
-                put(prism([(0, 0), (0.10 * u, 0), (0, 0.10 * u)], -0.006, 0.006, T(x, y, z - 0.02) @ R('Y', HALF) @ R('Z', HALF)), 'steel', 'graphite')
+    """Intake in front of the collar: the painted shroud grows towards the crown, so the upper lip leads by a third of a metre. A smooth duct runs from the
+    square mouth to the round fan, four thick profiles in it turn the air, their jacks stand on both sides. Under the chin a lamella cooler. (Until the fourth
+    draft a crash cage of bent pipe stood here, „kitschig“.)"""
+    c = by(24, 40, 72)
+    A = [i / c * TAU for i in range(c)]
+    O = lambda k: [(1.02 * k * math.copysign(abs(cos(a)) ** 0.42, cos(a)), 0.98 * k * math.copysign(abs(sin(a)) ** 0.42, sin(a)) - 0.02) for a in A]
+    lean = lambda y: 0.165 * (y + 1.0)
+    ply = lambda L, z, k: [(x, y, z + k * lean(y)) for x, y in L]
+    def skin(rings):   # closed band of quads through rings with the same number of corners
+        v = [p for r in rings for p in r]
+        m = len(rings)
+        return raw(v, [(k * c + i, k * c + (i + 1) % c, (k + 1) % m * c + (i + 1) % c, (k + 1) % m * c + i) for k in range(m) for i in range(c)])
+    round_ = lambda r: [(cos(a) * r, sin(a) * r) for a in A]
+    put(skin([ply(O(1.012), 3.362, 0), ply(O(1.000), 3.490, 1), ply(O(0.930), 3.490, 1), ply(O(0.930), 3.362, 0)]), 'hull2', bev=0.008 if Q else 0)
+    put(skin([ply(O(1.022), 3.376, 0.10), ply(O(1.018), 3.420, 0.45), ply(O(0.98), 3.420, 0.45), ply(O(0.98), 3.376, 0.10)]), 'hull', bev=0.004 if Q else 0)
+    put(skin([ply(O(0.996), 3.488, 1), ply(O(0.972), 3.560, 1), ply(O(0.905), 3.548, 1), ply(O(0.892), 3.488, 1)]), 'steel', 'graphite', 0.016 if Q else 0, by(1, 2, 3))
+    put(skin([ply(O(0.896), 3.500, 1), ply(O(0.880), 3.430, 0.5), ply(round_(0.893), 3.335, 0), ply(round_(0.905), 3.335, 0), ply(O(0.900), 3.430, 0.5), ply(O(0.915), 3.500, 1)]), 'steel', 'titan')
+    def reach(y):
+        q = min(1, (abs(y + 0.02) / (0.98 * 0.885)) ** (1 / 0.42))
+        return 1.02 * 0.885 * math.sqrt(1 - q * q) ** 0.42
+    for y, t in ((-0.60, 13), (-0.20, 5), (0.20, -5), (0.60, -13)):
+        z = 3.375 + lean(y) * 0.72
+        put(slat(-reach(y) - 0.010, reach(y) + 0.010, 0.300, T(0, y, z) @ R('X', rad(t)), 0.125, 0.0), 'steel', 'graphite')
+        for s in SIDES:   # its pivot, lever and jack
+            x = s * (reach(y) - 0.012)
+            put(rod(0.040, 0.050, T(x, y, z + 0.02) @ TOX, by(6, 12, 18)), 'steel', 'polished')
+            if Q:
+                put(box(0.014, 0.034, 0.130, T(x - s * 0.030, y, z - 0.045)), 'dark', 'graphite', 0.003)
     for s in SIDES:
-        bar((s * 0.74, -0.58, 3.74), (s * 0.88, 0.02, 3.40), 0.030, 'steel', 'graphite')
-        bar((s * 0.88, 0.02, 3.40), (s * 0.76, 0.44, 3.62), 0.030, 'steel', 'graphite')
-        put(hoop(0.058, 0.017, T(s * 0.40, -0.66, 3.955) @ R('Y', HALF), by(10, 18, 28), by(5, 7, 10)), 'copper', 'brass')
-        put(box(0.09, 0.09, 0.06, T(s * 0.40, -0.60, 3.93)), 'steel', 'graphite', 0.006 if Q else 0)
-        put(tube([(s * 0.78, -0.96, 3.24), (s * 0.70, -1.02, 2.6), (s * 0.42, -0.98, 1.9)], 0.042), 'steel', 'graphite')
-    sk = [(-0.66, 3.86), (-0.92, 3.72), (-1.06, 3.38), (-1.08, 2.78), (-1.105, 2.78), (-1.085, 3.39), (-0.94, 3.745), (-0.675, 3.89)]
-    put(loft([[(x, y, z) for y, z in sk] for x in (-0.80, -0.27, 0.27, 0.80)]), 'hull2', bev=0.005 if Q else 0)
-    put(loft([[(x, y, z) for y, z in ((-0.64, 3.855), (-0.735, 3.815), (-0.75, 3.845), (-0.645, 3.89))] for x in (-0.82, 0.82)]), 'steel', 'polished')
-    for x in by((-0.6, 0, 0.6), (-0.74, -0.44, -0.15, 0.15, 0.44, 0.74), (-0.74, -0.44, -0.15, 0.15, 0.44, 0.74)):
-        put(box(0.035, 0.030, 0.62, T(x, -1.095, 3.08)), 'steel', 'graphite', 0.004 if Q else 0)
-        for z, y in ((3.56, -1.01), (3.30, -1.09), (2.86, -1.105)) if Q else ():
-            stud(T(x + 0.07, y, z) @ R('X', math.pi if z < 3.5 else rad(118)), 0.013)
+        bar((s * 0.812, -0.62, 3.352), (s * 0.812, 0.62, 3.352), 0.012, 'chrome', 'polished')
+        for i in range(by(0, 5, 7)):   # bolts of the shroud, on its flat flanks
+            bolt(T(s * 1.036, -0.62 + i * 1.20 / (by(2, 5, 7) - 1), 3.398) @ R('Y', s * HALF), 0.013, 0.010, 'chrome', 'polished')
+        put(box(0.028, 0.150, 0.66, T(s * 0.665, -1.075, 2.96)), 'hull2', bev=0.005 if Q else 0)
+        loom([(s * 0.700, 0.975, 2.60), (s * 0.700, 0.995, 2.90), (s * 0.690, 1.000, 3.24), (s * 0.660, 0.985, 3.46)], 5, 0.0075, 25 + s)   # leads of the jacks and lamps
+    cooler(0.54, 0.105, 1.26, 46, T(0, -1.000, 2.96) @ R('Z', math.pi) @ R('Y', HALF), 'steel', 'titan', 3)
+    put(box(1.32, 0.020, 0.050, T(0, -1.142, 3.270)), 'steel', 'polished', 0.005 if Q else 0)
+    put(box(1.32, 0.020, 0.050, T(0, -1.142, 2.660)), 'steel', 'graphite', 0.005 if Q else 0)
 
 
 # ================================================================ Nautil IX
@@ -395,19 +446,20 @@ def nautil_motor():
             shell(i * 60 + 4, i * 60 + 56, 0.968, 2.262, 2.372, 'hull2' if i == 1 else 'hull', 0.016, 0.780, 0.15)
     shell(-52, 52, 1.004, 1.74, 1.915, 'hull', 0.016, 1.004, 0.16)
     shell(128, 232, 1.004, 1.74, 1.915, 'hull2', 0.016, 1.004, 0.16)
-    # mouth: rolled lip on eight ribs, wire cage behind it, the air comes from the front and from all sides
-    put(lathe([(0.665, 2.95), (0.690, 3.05), (0.745, 3.09), (0.800, 3.055), (0.815, 2.96), (0.79, 2.90), (0.70, 2.90)], n, None, True), 'steel', 'titan')
+    # mouth: a slim lip, behind it a collar of slanted lamellae: the air comes from the front and between them. Swept struts carry a small hub
+    put(lathe([(0.708, 2.90), (0.712, 3.00), (0.728, 3.055), (0.752, 3.080), (0.778, 3.055), (0.792, 2.97), (0.782, 2.90)], n, None, True), 'steel', 'graphite')
+    ring(0.738, 0.766, 3.060, 3.088, 'steel', 'polished', n, 0.006)
     ring(0.775, 0.826, 2.79, 2.885, 'hull', 'own', n)
+    comb(0.742, 0.822, 2.415, 2.795, 60, 54)
+    for z in (2.54, 2.67):
+        ring(0.758, 0.806, z - 0.006, z + 0.006, 'steel', 'graphite', n, 0)
     for i in range(8):
         put(box(0.026, 0.050, 0.50, S_(i * 45 + 22.5) @ T(0, 0.775, 2.62) @ R('X', rad(-5)), (0.6, 1)), 'steel', 'graphite', 0.004 if Q else 0)
-    for i in range(by(16, 48, 64)):
-        a = i / by(16, 48, 64) * 360
-        bar(P_(a, 0.752, 2.40), P_(a, 0.798, 2.82), by(0.010, 0.0055, 0.005), 'steel', 'titan', by(3, 4, 6))
-    for z, r in ((2.48, 0.762), (2.58, 0.773), (2.68, 0.784)):
-        put(hoop(r, 0.0075, T(0, 0, z), n, by(3, 5, 8)), 'steel', 'titan')
-    for a in (60, 180, 300):
-        bar(P_(a, 0.10, 2.90), P_(a, 0.70, 2.98), 0.020, 'steel', 'graphite', None, 0.028)
-    put(lathe([(0.0, 2.80), (0.12, 2.80), (0.13, 2.93), (0.08, 3.00), (0, 3.02)], by(8, 20, 32)), 'steel', 'graphite', 0.004 if Q else 0)
+    k = by(6, 12, 12)
+    for i in range(k):
+        a = i / k * 360 + 10
+        put(loft([[P_(a + d, r, 2.900 + z) + S_(a + d) @ Vector((x, 0, 0)) for x, z in ((0, 0.085), (h, 0.02), (h * 0.6, -0.06), (0, -0.09), (-h * 0.6, -0.06), (-h, 0.02))] for r, h, d in ((0.070, 0.007, 0), (0.26, 0.007, 5), (0.50, 0.008, 14), (0.722, 0.011, 26))]), 'steel', 'titan')
+    put(lathe([(0, 2.80), (0.078, 2.80), (0.086, 2.90), (0.074, 2.99), (0.040, 3.055), (0, 3.075)], by(8, 20, 32)), 'steel', 'graphite', 0.003 if Q else 0)
     # hot core: a quilted heat shield in hoops
     f = by(14, 36, 60)
     put(lathe([(0, 1.58), (0.60, 1.58), (0.56, 1.20), (0.475, 0.86), (0.455, 0.30), (0.440, -0.60), (0.420, -1.52), (0, -1.52)], f), 'steel', 'graphite')
@@ -465,6 +517,36 @@ def nautil_motor():
     pipe([(0.16, -1.09, 1.36), (0.20, -1.03, 1.18), (0.26, -0.98, 0.7), (0.24, -0.94, 0.40)], 0.022, 'steel', 'titan', [(1, 0.4)])
     pipe([(-0.18, -1.09, 1.28), (-0.22, -1.03, 1.10), (-0.26, -0.98, 0.7), (-0.24, -0.94, 0.40)], 0.022, 'dark', 'own', [(1, 0.4)])
     unit(0.26, 0.09, 0.30, S_(36) @ T(0, 1.045, 1.82), 5)
+
+
+def nautil_technik():
+    """Between and over the cans: electronics, coolers, hoses and open cables, grilles in the hood."""
+    for i, a in enumerate(CANS):
+        m, L = along(a, 0.690, 1.02, 0.565, -1.52)
+        put(rod(0.158, L, m @ T(0, 0, L / 2), 12), 'ghost')
+    put(rod(0.99, 0.40, T(0, 0, 1.92), 24), 'ghost')
+    put(rod(0.70, 0.60, T(0, 0, -2.46), 24), 'ghost')
+    for s in SIDES:
+        M = S_(s * 79) @ T(0, 0.875, 0.10)
+        board(0.27, 0.40, M, 31 + s)
+        for z in (-0.13, 0.13):
+            put(box(0.050, 0.120, 0.030, M @ T(0, -0.055, z), (1, 0.6)), 'steel', 'graphite')
+        cooler(0.25, 0.080, 0.50, 28, S_(s * 42) @ T(0, 0.868, -0.38))
+        louvre(0.27, 0.32, 8, S_(s * 36) @ T(0, 0.782, -1.25) @ R('X', rad(-4.5)))
+        louvre(0.27, 0.32, 8, S_(s * 150) @ T(0, 0.782, -1.25) @ R('X', rad(-4.5)))
+        louvre(0.36, 0.13, 4, S_(s * 27) @ T(0, 1.008, 1.828))
+        junction(S_(s * 60) @ T(0, 0.892, 0.62), 0.14, 0.070, 0.18)
+        valve(S_(s * 24) @ T(0, 0.905, 0.72), 0.028)
+        loom([P_(s * 62, 1.000, 1.66), P_(s * 62, 1.010, 1.34), P_(s * 61, 0.950, 0.94), P_(s * 60, 0.930, 0.76)], 7, 0.0080, 35 + s)
+        loom([P_(s * 62, 0.930, 0.50), P_(s * 66, 0.925, 0.40), P_(s * 72, 0.925, 0.32)], 5, 0.0075, 39 + s)
+        loom([P_(s * 78, 0.900, -0.12), P_(s * 72, 0.915, -0.36), P_(s * 64, 0.890, -0.80), P_(s * 60, 0.835, -1.30), P_(s * 60, 0.825, -1.56)], 6, 0.0080, 43 + s)
+        hose([P_(s * 50, 0.990, 1.62), P_(s * 50, 1.060, 1.42), P_(s * 47, 1.030, 1.02), P_(s * 42, 0.930, 0.30), P_(s * 42, 0.915, -0.08)], 0.030)
+        hose([P_(s * 42, 0.915, -0.68), P_(s * 44, 0.960, -0.84), P_(s * 52, 0.900, -0.98), P_(s * 58, 0.800, -1.02)], 0.026, 'steel', 'titan')
+        hose([P_(s * 86, 0.860, 0.92), P_(s * 86, 0.985, 0.78), P_(s * 92, 0.985, 0.52), P_(s * 94, 0.860, 0.38)], 0.028)
+        hose([P_(s * 66, 0.740, -1.92), P_(s * 66, 0.835, -2.04), P_(s * 72, 0.840, -2.72), P_(s * 76, 0.690, -2.92)], 0.026, 'copper', 'own')
+        board(0.20, 0.24, S_(s * 118) @ T(0, 0.632, -2.90), 47 + s)
+    loom([P_(a, 0.675, -3.02) for a in range(-160, 161, 20)], 4, 0.0070, 51, 0.08)
+    comb(0.690, 0.748, -2.140, -1.960, 44, 0, t=0.007, alloy='burnt')
 
 
 def nautil_rohr():
@@ -584,18 +666,29 @@ def kestrel_motor():
                         stud(Matrix.Translation(p + (w - u).normalized() * 0.030) @ f, 0.0095)
     for i in range(8):
         bar(edge(i, 0, 0.5), edge(i + 1, 0, 0.5), 0.0085, 'steel', 'polished', by(4, 6, 8))
+    for i, t0, t1, w, l in ((1, 0.22, 0.50, 0.44, 0.27), (0, 0.24, 0.50, 0.26, 0.25), (2, 0.24, 0.50, 0.26, 0.25), (5, 0.22, 0.50, 0.44, 0.27)):   # bleed grilles in the wedge plates
+        a, b, c_, d = edge(i, t0, 0), edge(i + 1, t0, 0), edge(i + 1, t1, 0), edge(i, t1, 0)
+        o, z_ = (a + b + c_ + d) / 4, ((a + b) / 2 - (c_ + d) / 2).normalized()
+        y_ = (b - a).cross(z_).normalized()
+        y_ = y_ if y_.dot(Vector((o.x, o.y, 0))) > 0 else -y_
+        F = Matrix((y_.cross(z_), y_, z_)).transposed().to_4x4()
+        F.translation = o + y_ * 0.004
+        louvre(w, l, 7, F)
     n = by(14, 40, 60)
-    put(lathe([(0, 3.86), (0.012, 3.845), (0.050, 3.70), (0.105, 3.52), (0, 3.52)], n), 'steel', 'polished')
-    put(lathe([(0, 3.515), (0.106, 3.515), (0.235, 3.20), (0, 3.20)], n), 'steel', 'graphite', 0.003 if Q else 0)
-    put(lathe([(0, 3.190), (0.238, 3.190), (0.345, 2.945), (0, 2.945)], n), 'hull2', bev=0.003 if Q else 0)
-    put(lathe([(0, 2.935), (0.349, 2.935), (0.392, 2.82), (0.400, 2.70), (0.375, 2.52), (0.300, 2.33), (0, 2.33)], n), 'steel', 'titan', 0.003 if Q else 0)
-    for i in range(by(0, 24, 30)):   # bleed slots round the widest place
-        put(box(0.020, 0.010, 0.075, S_(i / by(1, 24, 30) * 360) @ T(0, 0.398, 2.765)), 'dark')
-    for i in range(by(0, 12, 16)):
-        stud(S_(i / by(1, 12, 16) * 360) @ T(0, 0.224, 3.222) @ R('X', rad(-22)), 0.007)
-    bar((0, 0, 3.84), (0, 0, 3.875), 0.006, 'copper', 'brass', 6)
+    put(lathe([(0, 3.66), (0.009, 3.648), (0.032, 3.54), (0.068, 3.40), (0, 3.40)], n), 'steel', 'polished')
+    put(lathe([(0, 3.395), (0.069, 3.395), (0.146, 3.12), (0, 3.12)], n), 'steel', 'graphite', 0.003 if Q else 0)
+    put(lathe([(0, 3.110), (0.149, 3.110), (0.206, 2.900), (0, 2.900)], n), 'hull2', bev=0.003 if Q else 0)
+    put(lathe([(0, 2.890), (0.209, 2.890), (0.236, 2.77), (0.244, 2.64), (0.256, 2.50), (0.282, 2.33), (0, 2.33)], n), 'steel', 'titan', 0.003 if Q else 0)
+    for i in range(by(0, 18, 24)):   # bleed slots round the widest place
+        put(box(0.016, 0.010, 0.075, S_(i / by(1, 18, 24) * 360) @ T(0, 0.243, 2.690)), 'dark')
+    for i in range(by(0, 10, 12)):
+        stud(S_(i / by(1, 10, 12) * 360) @ T(0, 0.143, 3.142) @ R('X', rad(-16)), 0.006)
+    bar((0, 0, 3.64), (0, 0, 3.690), 0.005, 'copper', 'brass', 6)
+    ring(0.532, 0.540, 2.540, 2.720, 'steel', 'titan', c, 0)   # a ring vane parts the air for root and tip of the fan
+    for a in (0, 90, 180, 270):   # trimming lamellae along the walls
+        comb(0.770, 0.850, 2.46, 2.84, 9, 0, a - 17, a + 17, 0.007)
     for a in (45, 135, 225, 315):   # struts, their feet under small covers on the shoulder
-        put(loft([[P_(a, r, 2.60 + z) + S_(a) @ Vector((x, 0, 0)) for x, z in ((0, 0.15), (h, 0.03), (h * 0.7, -0.08), (0, -0.16), (-h * 0.7, -0.08), (-h, 0.03))] for r, h in ((0.36, 0.022), (0.86, 0.030))]), 'steel', 'graphite', 0.003 if Q else 0)
+        put(loft([[P_(a, r, 2.60 + z) + S_(a) @ Vector((x, 0, 0)) for x, z in ((0, 0.15), (h, 0.03), (h * 0.7, -0.08), (0, -0.16), (-h * 0.7, -0.08), (-h, 0.03))] for r, h in ((0.22, 0.013), (0.86, 0.024))]), 'steel', 'graphite', 0.003 if Q else 0)
     for i, a in enumerate((22, 68, 112, 158, 202, 248, 292, 338)):   # bypass doors behind the lip, every second one ajar
         k = 6 if a in (68, 112, 248, 292) else 1
         A, B = edge(0, 0.30, 0), edge(0, 0.62, 0)
@@ -721,6 +814,35 @@ def kestrel_motor():
     put(box(0.10, 0.035, 1.80, T(0, -1.010, -2.35)), 'steel', 'graphite', 0.006 if Q else 0)
 
 
+def kestrel_technik():
+    """On the shoulder, over the ducts and round the afterburner: grilles, electronics, coolers, hoses and open cables."""
+    for a in (23, 157, 203, 337):
+        put(tube([P_(a, 0.975, 1.02), P_(a, 0.745, 0.52), P_(a, 0.735, -0.42), P_(a, 0.630, -1.20)], 0.118, None, 10, 0.2), 'ghost')
+    put(rod(0.60, 1.7, T(0, 0, -0.35), 20), 'ghost')
+    put(rod(0.885, 1.9, T(0, 0, -2.40), 24), 'ghost')
+    for s in SIDES:
+        louvre(0.32, 0.37, 9, T(s * 0.27, 1.030, 1.70) @ R('X', rad(-2.5)))
+        grid(0.34, 0.34, 9, 9, T(s * 0.27, -0.848, 1.70) @ R('Z', math.pi))
+        board(0.23, 0.42, S_(s * 34) @ T(0, 0.872, 0.08) @ R('X', rad(-3)), 61 + s)
+        junction(S_(s * 33) @ T(0, 0.858, -0.52), 0.14, 0.070, 0.18)
+        valve(S_(s * 142) @ T(0, 0.790, -0.10), 0.028)
+        loom([P_(s * 32, 0.965, 0.98), P_(s * 32, 0.965, 0.72), P_(s * 33, 0.930, 0.44), P_(s * 33, 0.920, 0.31)], 7, 0.0080, 65 + s)
+        loom([P_(s * 33, 0.900, -0.15), P_(s * 33, 0.905, -0.30), P_(s * 33, 0.898, -0.42)], 6, 0.0075, 69 + s)
+        loom([P_(s * 33, 0.895, -0.63), P_(s * 33, 0.880, -0.90), P_(s * 30, 0.905, -1.36), P_(s * 24, 0.940, -1.56), P_(s * 12, 0.945, -1.62)], 6, 0.0080, 73 + s)
+        hose([P_(s * 143, 0.800, 0.86), P_(s * 143, 0.900, 0.66), P_(s * 142, 0.850, 0.20), P_(s * 142, 0.800, 0.02)], 0.030)
+        hose([P_(s * 142, 0.800, -0.22), P_(s * 142, 0.850, -0.40), P_(s * 141, 0.850, -0.96), P_(s * 140, 0.920, -1.40)], 0.030)
+        hose([P_(s * 12, 0.885, 0.70), P_(s * 14, 0.955, 0.58), P_(s * 17, 0.950, 0.20), P_(s * 16, 0.880, 0.04)], 0.024, 'steel', 'titan')
+        louvre(0.30, 0.38, 9, S_(s * 66) @ T(0, 0.892, -2.60))
+        louvre(0.30, 0.38, 9, S_(s * 98) @ T(0, 0.892, -2.60))
+        hose([P_(s * 82, 0.800, -1.24), P_(s * 82, 0.955, -1.46), P_(s * 82, 0.945, -2.10), P_(s * 82, 0.905, -2.32)], 0.028, 'copper', 'own')
+        hose([P_(s * 17, 0.905, -2.60), P_(s * 17, 0.965, -2.72), P_(s * 26, 0.965, -2.96), P_(s * 34, 0.905, -3.02)], 0.024)
+    board(0.28, 0.44, S_(0) @ T(0, 0.898, -1.76), 77)
+    loom([P_(6, 0.950, -2.00), P_(10, 0.960, -2.24), P_(12, 0.945, -2.80), P_(14, 0.950, -3.08)], 6, 0.0080, 79)
+    loom([P_(a, 0.942, -3.12) for a in range(-160, 161, 20)], 5, 0.0075, 81, 0.10)
+    cooler(0.32, 0.090, 0.52, 28, S_(180) @ T(0, 0.780, -0.56), 'steel', 'titan')
+    hose([(-0.08, -0.860, -0.12), (-0.12, -0.950, -0.18), (-0.20, -0.940, -0.70), (-0.20, -0.900, -1.30)], 0.030)
+
+
 def kestrel_kieme():
     """Bleed door on the shoulder: dumps the boundary layer of the intake."""
     put(box(0.050, 0.44, 0.62, T(1.060, -0.40, 1.94) @ R('Z', rad(-24))), 'hull2', bev=0.007 if Q else 0)
@@ -786,7 +908,8 @@ def helix_motor():
     the four bays of a girder."""
     c = by(13, 40, 64)
     f = by(14, 36, 60)
-    put(lathe([(0, 3.06), (0.528, 3.06), (0.545, 2.60), (0.545, 2.20), (0, 2.20)], f), 'steel', 'titan')
+    put(lathe([(0, 2.98), (0.298, 2.98), (0.330, 2.62), (0.450, 2.42), (0.545, 2.30), (0.545, 2.20), (0, 2.20)], f), 'steel', 'titan')
+    ring(0.282, 0.306, 3.270, 3.450, 'steel', 'graphite', f)
     # reaction tube: cold in front, gone blue behind, a flange at every frame, hoops between the windings
     put(lathe([(0.30, 2.20), (0.700, 2.20), (0.700, 2.13), (0.645, 2.08), (0.640, 0.02), (0.30, 0.02)], c, None, True), 'steel', 'titan', 0.005 if Q else 0)
     put(lathe([(0.30, 0.04), (0.640, 0.04), (0.632, -2.14), (0.30, -2.14)], c, None, True), 'steel', 'burnt', 0.005 if Q else 0)
@@ -808,7 +931,7 @@ def helix_motor():
         ring(0.845, 0.885, z - 0.030, z + 0.030, 'steel', 'titan' if i % 2 else 'graphite', c, 0.004)
         # the frame is a guide row as well: four strong arms carry the drum, thin vanes stand between them (podCells3.ts)
         for a in (45, 135, 225, 315):
-            put(loft([[P_(a, r, z) + S_(a) @ Vector((x * h, 0, k)) for x, k in ((-1, 0.0), (0, 0.075), (1, 0.0), (0, -0.075))] for r, h in ((0.50, 0.034), (0.68, 0.024), (0.86, 0.030))]), 'steel', 'titan', 0.003 if Q else 0)
+            put(loft([[P_(a, r, z) + S_(a) @ Vector((x * h, 0, k)) for x, k in ((-1, 0.0), (0, 0.075), (1, 0.0), (0, -0.075))] for r, h in ((0.50 if i else 0.30, 0.034 if i else 0.020), (0.68, 0.024), (0.86, 0.030))]), 'steel', 'titan', 0.003 if Q else 0)
         for a in (22, 68, 112, 158, 202, 248, 292, 338) if i > 1 and Q else ():   # short posts between tube and frame
             put(box(0.040, 0.200, 0.036, S_(a) @ T(0, 0.752, z), (0.7, 1)), 'steel', 'graphite', 0.003)
     # coil stages: wound copper between two cheeks, eight clamps, a terminal; the bays between them wear sashes
@@ -835,19 +958,21 @@ def helix_motor():
     # burst shields: painted sheet on both flanks of one bay, they carry the name
     for a0, a1, key in ((64, 86, 'hull'), (94, 116, 'hull2'), (-86, -64, 'hull'), (-116, -94, 'hull2')):
         shell(a0, a1, 0.985, 0.98, 2.10, key, 0.014, None, 0.17, k=by(2, 6, 8))
-    # mouth: bell on four posts, painted band, a wire guard
-    put(lathe([(0.70, 4.06), (0.72, 4.20), (0.775, 4.27), (0.835, 4.22), (0.850, 4.10), (0.83, 4.00), (0.74, 4.00)], c, None, True), 'steel', 'titan')
+    # mouth: slim bell on four posts, painted band, ring vanes
+    put(lathe([(0.740, 4.00), (0.744, 4.14), (0.762, 4.225), (0.790, 4.255), (0.816, 4.225), (0.830, 4.12), (0.822, 4.00)], c, None, True), 'steel', 'graphite')
+    ring(0.776, 0.804, 4.236, 4.268, 'steel', 'polished', c, 0.006)
     ring(0.815, 0.868, 3.84, 3.985, 'hull', 'own', c)
     ring(0.780, 0.835, 3.60, 3.835, 'steel', 'graphite', c)
     bolted(0.80, 0.900, 3.575, 0.045, 24, 'steel', 'titan', None, c)
     for a in (0, 90, 180, 270):
         put(loft([[P_(a, r, z) + S_(a) @ Vector((x, y, 0)) for x, y in ((-w, -0.02), (w, -0.02), (w * 0.6, 0.03), (-w * 0.6, 0.03))] for r, z, w in ((0.905, 3.36, 0.055), (0.86, 3.60, 0.045))]), 'steel', 'graphite', 0.004 if Q else 0)
-    for i in range(by(8, 16, 24)):
-        a = i / by(8, 16, 24) * 360
-        bar(P_(a, 0.13, 3.96), P_(a, 0.74, 4.02), 0.0065, 'steel', 'titan', by(3, 5, 6))
-    for r in (0.34, 0.54) if Q else ():
-        put(hoop(r, 0.0075, T(0, 0, 3.94 + r * 0.10), c, by(3, 5, 8)), 'steel', 'titan')
-    ring(0.115, 0.150, 3.90, 4.00, 'steel', 'graphite', by(10, 24, 36))
+    for i, r in enumerate((0.20, 0.335, 0.47, 0.605)):   # ring vanes in the mouth, thin as sheet, on four swept struts
+        z = 3.985 + 0.012 * i
+        put(lathe([(r - 0.003, z), (r + 0.003, z), (r + 0.013, z - 0.115), (r + 0.006, z - 0.115)], c, None, True), 'steel', 'titan' if i % 2 else 'graphite')
+    for a in (45, 135, 225, 315):
+        put(loft([[P_(a + d, r, 3.930 + z) + S_(a + d) @ Vector((x, 0, 0)) for x, z in ((0, 0.075), (h, 0.015), (h * 0.6, -0.055), (0, -0.080), (-h * 0.6, -0.055), (-h, 0.015))] for r, h, d in ((0.045, 0.008, 0), (0.30, 0.008, 6), (0.55, 0.010, 14), (0.745, 0.014, 22))]), 'steel', 'graphite')
+    put(lathe([(0, 3.84), (0.050, 3.84), (0.056, 3.93), (0.044, 4.01), (0, 4.045)], by(8, 20, 30)), 'steel', 'graphite', 0.003 if Q else 0)
+    comb(0.832, 0.892, 3.625, 3.815, 56, 0, t=0.007)
     # stern: thrust plate, a burner between cooling discs, manifold, barrel
     put(lathe([(0.10, -2.12), (0.86, -2.12), (0.90, -2.17), (0.885, -2.24), (0.58, -2.36), (0.10, -2.36)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
     put(lathe([(0.40, -2.3), (0.55, -2.3), (0.50, -2.9), (0.55, -3.4), (0.52, -4.24), (0.42, -4.24), (0.42, -2.5)], c, None, True), 'steel', 'burnt')
@@ -867,6 +992,34 @@ def helix_motor():
     for x in (-0.062, 0.062):   # saddle of the tow lug, bolted to the thrust plate
         put(plate([(-2.14, 0.62), (-2.14, 0.925), (-2.52, 0.925), (-2.52, 0.87), (-2.36, 0.62)], 0.020, x), 'steel', 'graphite', 0.004 if Q else 0)
     put(box(0.19, 0.030, 0.40, T(0, 0.932, -2.34)), 'steel', 'graphite', 0.006 if Q else 0)
+
+
+def helix_technik():
+    """In the bays of the girder and round the burner: electronics and coolers on both flanks, grilles, hoses from the coils, open cables."""
+    put(rod(0.79, 4.2, T(0, 0, 0.0), 28), 'ghost')
+    put(rod(0.56, 1.6, T(0, 0, -3.35), 20), 'ghost')
+    for s in SIDES:
+        for M, z in ((S_(s * 77) @ T(0, 0.850, 0.53), 0.13), (S_(s * 103) @ T(0, 0.850, 0.53), 0.15)):
+            for d in (-z, z):
+                put(box(0.050, 0.080, 0.030, M @ T(0, -0.034, d)), 'steel', 'graphite')
+        board(0.27, 0.44, S_(s * 77) @ T(0, 0.850, 0.53), 91 + s)
+        cooler(0.24, 0.085, 0.48, 28, S_(s * 103) @ T(0, 0.845, 0.53))
+        louvre(0.30, 0.44, 11, S_(s * 77) @ T(0, 0.812, -1.64))
+        louvre(0.26, 0.44, 11, S_(s * 103) @ T(0, 0.812, -1.64))
+        junction(S_(s * 14) @ T(0, 0.905, 1.42), 0.14, 0.070, 0.20)
+        valve(S_(s * 165) @ T(0, 0.900, -0.34), 0.028)
+        loom([P_(s * 85, 0.958, 3.26), P_(s * 85, 0.960, 2.30), P_(s * 84, 0.960, 1.20), P_(s * 80, 0.930, 0.82)], 7, 0.0080, 95 + s, 0.05, 0.2)
+        loom([P_(s * 79, 0.900, 0.26), P_(s * 84, 0.955, 0.08), P_(s * 85, 0.955, -0.90), P_(s * 85, 0.950, -2.08)], 6, 0.0080, 99 + s)
+        loom([P_(s * 14, 0.950, 1.31), P_(s * 14, 0.945, 0.80), P_(s * 13, 0.945, -0.05), P_(s * 14, 0.935, -1.05), P_(s * 14, 0.930, -2.06)], 5, 0.0075, 103 + s, 0.06, 0.22)
+        for z in (1.63, -0.57):   # from the terminals of the coils to the bus under the keel
+            hose([P_(s * 138, 0.930, z + 0.16), P_(s * 142, 1.010, z + 0.12), P_(s * 156, 0.990, z - 0.34), P_(s * 170, 0.930, z - 0.42)], 0.024)
+            hose([P_(s * 132, 0.930, z + 0.04), P_(s * 124, 1.005, z - 0.02), P_(s * 114, 0.985, z - 0.36), P_(s * 108, 0.900, z - 0.44)], 0.022, 'copper', 'own')
+        hose([P_(s * 104, 0.905, 0.26), P_(s * 108, 0.965, 0.14), P_(s * 116, 0.950, -0.10), P_(s * 120, 0.900, -0.22)], 0.026)
+        board(0.20, 0.30, S_(s * 92) @ T(0, 0.612, -3.42), 107 + s)
+        for a in (24, 66, 112, 158):
+            hose([P_(s * a, 0.850, -2.20), P_(s * a, 0.880, -2.46), P_(s * (a + 6), 0.760, -2.96), P_(s * (a + 8), 0.622, -3.26)], 0.026, 'dark' if a % 4 else 'steel', 'own' if a % 4 else 'titan')
+    cooler(0.30, 0.080, 0.60, 32, S_(180) @ T(0, 0.955, -1.64), 'steel', 'titan')
+    loom([P_(a, 0.622, -3.62) for a in range(-160, 161, 20)], 4, 0.0070, 111, 0.08)
 
 
 def helix_blatt():

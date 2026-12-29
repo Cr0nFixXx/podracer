@@ -124,7 +124,7 @@ export const PODS: PodDef[] = [
     colors: ['#e6e6ee', '#d63aa8', '#ff7ae0'],
   },
   {
-    id: 'odo', name: 'Widder W-3', pilotId: 'ody', desc: 'Ein Verdichter speist drei dicke Brennerrohre, jedes mit eigener Düse. Vorn ein gepanzerter Kragen mit Rohrkäfig. Für alle, die nicht ausweichen.',
+    id: 'odo', name: 'Widder W-3', pilotId: 'ody', desc: 'Ein Verdichter speist drei dicke Brennerrohre, jedes mit eigener Düse. Vorn ein gepanzerter Einlauf mit weit vorgezogener Oberlippe. Für alle, die nicht ausweichen.',
     stats: { topSpeed: 0.78, accel: 0.6, turn: 0.55, traction: 0.6, airbrake: 0.5, cooling: 0.75, repair: 0.85 },
     colors: ['#4c7a1e', '#2b2b2b', '#b4ff5a'],
   },

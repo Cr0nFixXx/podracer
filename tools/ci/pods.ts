@@ -8,6 +8,7 @@
 //   4. the physics shapes themselves against pods-shapes.json: the handling of an existing pod must not move by accident
 // Env: POD=<id> only that pod · UPDATE=1 prints fresh baseline rows instead of comparing · HULL=write measures the hulls again and
 //      writes src/game/podHulls.json (after a pod, a cockpit, an engine style or a Teil changed shape – say why in the task's file in docs/verlauf/).
+import { FRAMES } from '../../src/game/podCells3';
 import * as THREE from 'three';
 import fs from 'node:fs';
 import { PILOTS, PODS, STAT_KEYS, type PodDef } from '../../src/game/data';
@@ -28,7 +29,8 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
   /** hull round the pod (podHulls.json): the largest outfit may reach this far out of it · and the hull this far past the largest outfit (a stale hull) */ hull: 0.02, hullStale: 0.09 };
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
-const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 520000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1800,
+/** Racers with an architecture of their own (podCells3.ts) carry open wiring, hoses, grilles and electronics (issue 32, 2026-12-29): their own cap on „Hoch“. */
+const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, ownPlayerHigh: 92000, ownUltraPlayer: 600000, newRivalNear: 26000, ultraPlayer: 520000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1800,
   /** plan of part 3 (2026-12-26): the step „Extrem“, and the middle stage a Gegner shows between near and far on Ultra and Extrem */ extremePlayer: 1200000, extremeRival: 250000, midRival: 40000 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;
@@ -158,11 +160,11 @@ for (const def of PODS) {
   // budgets (docs/regeln/pods.md; decided in Session 20 (Pods)): below Ultra a pod must not cost more than before the overhaul, Ultra targets a gaming PC
   const ref = (BASE.budgetRef.rows as (string | number)[][]).find(r => r[0] === def.id) as number[] | undefined, remade = isCell(def.id); // Session 19 numbers
   /** a remade racer is a new model: the caps of new models hold, or its old ones where they were wider (six engines) */
-  const capHigh = remade ? Math.max(BUDGET.newPlayerHigh, (ref?.[4] ?? 0) * BUDGET.playerGrow) : BUDGET.newPlayerHigh, capNear = remade ? Math.max(BUDGET.newRivalNear, ref?.[8] ?? 0) : ref ? ref[8] : BUDGET.newRivalNear;
+  const capHigh = def.id in FRAMES ? BUDGET.ownPlayerHigh : remade ? Math.max(BUDGET.newPlayerHigh, (ref?.[4] ?? 0) * BUDGET.playerGrow) : BUDGET.newPlayerHigh, capNear = remade ? Math.max(BUDGET.newRivalNear, ref?.[8] ?? 0) : ref ? ref[8] : BUDGET.newRivalNear;
   const over = (what: string, v: number, lim: number) => { if (v > lim) fail(`${def.id}: ${what} = ${v}, budget ${Math.round(lim)}`); };
   if (ref && !remade) { over('player triangles on "Niedrig"', h[0].tris, ref[2] * BUDGET.playerGrow); over('player triangles on "Hoch"', h[1].tris, ref[4] * BUDGET.playerGrow); over('Gegner (near) triangles below Ultra', n2.near.tris, ref[8]); }
   else { over('player triangles on "Hoch"', h[1].tris, capHigh); over('Gegner (near) triangles below Ultra', n2.near.tris, capNear); }
-  over('player triangles on Ultra', h[2].tris, BUDGET.ultraPlayer); over('player draws on Ultra', h[2].meshes, BUDGET.ultraPlayerDraws);
+  over('player triangles on Ultra', h[2].tris, def.id in FRAMES ? BUDGET.ownUltraPlayer : BUDGET.ultraPlayer); over('player draws on Ultra', h[2].meshes, BUDGET.ultraPlayerDraws);
   over('Gegner (near) triangles on Ultra', n3.near.tris, BUDGET.ultraRival); over('Gegner (near) draws', Math.max(n2.near.meshes, n3.near.meshes), BUDGET.rivalDraws);
   over('player triangles on Extrem', h[3].tris, BUDGET.extremePlayer); over('player draws on Extrem', h[3].meshes, BUDGET.ultraPlayerDraws); over('Gegner (near) triangles on Extrem', n4.near.tris, BUDGET.extremeRival);
   over('Gegner (middle) triangles', Math.max(n3.mid.tris, n4.mid.tris), BUDGET.midRival); over('Gegner (near) draws on Extrem', n4.near.meshes, BUDGET.rivalDraws);
@@ -191,7 +193,7 @@ for (const def of PODS) {
     kitWide = Math.max(kitWide, Math.max(-k.L.min.x, k.R.max.x, -k.ck.min.x, k.ck.max.x) - halfW);
     kitLow = Math.max(kitLow, env.engL.minY - k.L.min.y, env.engR.minY - k.R.min.y);
     kitTop = Math.max(kitTop, k.L.max.y, k.R.max.y);
-    over(`player triangles on Ultra with kit ${ci}`, k.tris, BUDGET.ultraPlayer); over(`player draws on Ultra with kit ${ci}`, k.meshes, BUDGET.ultraPlayerDraws);
+    over(`player triangles on Ultra with kit ${ci}`, k.tris, def.id in FRAMES ? BUDGET.ownUltraPlayer : BUDGET.ultraPlayer); over(`player draws on Ultra with kit ${ci}`, k.meshes, BUDGET.ultraPlayerDraws);
     over(`Gegner (near) triangles below Ultra with Style-Teile ${ci}`, kr.near.tris, capNear);
   }
   if (kitWide > Math.max(TOL.wide, wide + TOL.kit)) fail(`${def.id}: with kit ${kitWide.toFixed(2)} m wider than its collision shape (factory ${wide.toFixed(2)}, kit may add ${TOL.kit})`);

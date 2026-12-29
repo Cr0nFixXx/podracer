@@ -20,15 +20,15 @@ const lampPlans: Record<string, [number, number, number, number, number]> = {
   gasvaro: [-16, 3, 0.64, 0.17, 0xfff1ce], bomquad:[-62, 2, 0.44, 0.16, 0xfce7b4],
   mavik:   [-35, 1, 0.36, 0.14, 0xa6e8ff], rattis: [10, 2, 0.55, 0.18, 0xe0ffef],
   aldo:    [-53, 3, 0.78, 0.19, 0xffdea9], teemo:  [-65, 2, 0.85, 0.24, 0xffe8bc],
-  elana:   [-28, 1, 0.45, 0.14, 0xcfe5ff], odo:    [7,  3, 0.91, 0.24, 0xffdaaa],
+  elana:   [-28, 1, 0.45, 0.14, 0xcfe5ff], odo:    [180, 3, 0.72, 0.085, 0xffdaaa], // (a light bar under the chin)
   cyclone: [15,  3, 0.83, 0.15, 0xe1f9ff], halo:   [-79, 1, 0.32, 0.13, 0xd5f4ff],
   manta:   [0,   2, 0.71, 0.14, 0xc1e1ff], volt:   [-69, 3, 0.72, 0.18, 0xd9ddff],
-  kestrel: [-28, 2, 0.82, 0.20, 0xffebcb], vanta:  [-73, 1, 0.51, 0.23, 0xc4dfff],
+  kestrel: [-28, 2, 0.46, 0.105, 0xffebcb], vanta:  [-73, 1, 0.51, 0.23, 0xc4dfff],
   codex:   [-71, 2, 0.69, 0.21, 0xbceaff], vesper: [-26, 3, 0.61, 0.15, 0xf4deff],
   bastion: [0,   3, 0.96, 0.20, 0xffe8c2], gpt01:  [-77, 2, 0.81, 0.19, 0xb7f3ff],
-  silex:   [-50, 3, 0.57, 0.18, 0xf2dcff], nautil: [-19, 1, 0.49, 0.21, 0xe4fffa],
+  silex:   [-50, 3, 0.57, 0.18, 0xf2dcff], nautil: [-19, 1, 0.30, 0.095, 0xe4fffa],
   vortex:  [-48, 3, 0.91, 0.23, 0xfff1d8], khepra: [9,  2, 0.63, 0.24, 0xffdb99],
-  helix:   [-31, 2, 0.52, 0.16, 0xbcefff], cinder: [-36, 3, 0.68, 0.17, 0xffe4bb],
+  helix:   [-31, 2, 0.36, 0.090, 0xbcefff], cinder: [-36, 3, 0.68, 0.17, 0xffe4bb],
 };
 
 /** Near: relative to the actual moving engine, including its visual spacing.
@@ -60,6 +60,7 @@ export function lampSockets(id: string, model: HeroAssembly | RivalAssembly, seg
         y = id === 'bastion' ? 0.5 : mouth.slot[1] + 0.068;
         if (!far && id === 'bastion') z -= 0.07;
       } else if (!far && id === 'brute') { z = e.spec.L * 0.30; y = e.spec.R * 1.045; }
+      else if (!far && id === 'odo') { y = -1.075; z = 3.30; }
       const origin = new THREE.Vector3(e.x + x, e.y + y, e.z + z + (intake && !far ? 0.255 : 0.122));
       if (!far) origin.sub(pivot);
       return new THREE.Matrix4().makeRotationZ(-phi).setPosition(origin);

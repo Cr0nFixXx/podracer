@@ -879,6 +879,26 @@ export function podTests({ test, ok, eq }: Bench) {
       ok(len > 1 && wide < back * 1.04, `${id}: the jet is ${wide.toFixed(2)} m wide at the lip, the lip ${back.toFixed(2)} m`); hull.dispose();
     }
   });
+  // Issue 32, 2026-12-29, fifth draft: „noch viel mehr Details: offene Kabel, Schläuche, Lamellen, Lüftungsgitter und Elektronik“, „die Spinner sind noch etwas zu groß/dick“
+  test('Eigene Bauart: open wiring, hoses, lamellae and electronics lie on every engine, its spinner is slim', () => {
+    const KIT: Record<string, string> = { odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix' };
+    for (const id of OWN) {
+      const name = `${KIT[id] ?? id}_technik`; ok(hasCast(name), `${id}: no ${name}`); const count = (step: 0 | 1 | 3) => cast(name, step).reduce((n, c) => n + c.geo.index!.count / 3, 0);
+      ok(count(1) > 20000 && count(0) > 3000 && count(3) < 700, `${id}: ${count(0)} triangles on Hoch, ${count(1)} on Ultra, ${count(3)} on a far Gegner`); const keys = new Set(cast(name, 1).map(c => c.key)); for (const k of ['steel', 'copper', 'dark', 'glow']) ok(keys.has(k), `${id}: nothing of ${k}`); // (glow: the signal lamps of the electronics)
+      for (const seg of [28, 40]) { const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, seg), w = g.fan.userData.wheels as [number, number, number, number][]; g.spinner.computeBoundingBox(); ok(g.spinner.boundingBox!.max.x < w[0][3] * 0.4, `${id}/${seg}: a spinner ${g.spinner.boundingBox!.max.x.toFixed(2)} m wide in a fan of ${w[0][3]} m`); }
+    }
+  });
+  test('Abgasstrahl: every nozzle tells its jet where the mouth is, so nothing shines through its side', () => {
+    let slanted = 0; for (const p of PODS) for (const seg of [28, 40]) {
+      const g = engineGeo(podLayout(p).engines[0].spec, seg), A = g.flameOuter.attributes.aPort; ok(A && A.count === g.flameOuter.attributes.position.count, `${p.id}/${seg}: the flame does not know its nozzle`); const port = [0, 1, 2, 3].map(k => A.array[k]);
+      for (let i = 4; i < A.array.length; i++) if (A.array[i] !== port[i % 4]) throw new Error(`${p.id}: two mouths on one flame`);
+      if (g.petals.userData.jets || g.hard.nozzle.slot) { eq(port[0], 0, `${p.id}: its jets start at the lips or are flat, yet it has a mouth`); continue; }
+      g.petals.computeBoundingBox(); const lip = g.flameZ - g.petals.boundingBox!.min.z; ok(port[0] > 0.1 && port[0] < lip + 0.02, `${p.id}/${seg}: lip ${port[0].toFixed(2)} m behind the fire, the nozzle ends at ${lip.toFixed(2)} m`);
+      ok(port[1] > 0.12 && port[1] < g.petals.boundingBox!.max.x, `${p.id}/${seg}: mouth ${port[1].toFixed(2)} m`); if (Math.hypot(port[2], port[3]) > 0.2) slanted++;
+      if (seg === 40) { const box = plumeBox(g.flameOuter); eq((box.userData.jet.port as number[]).map(v => +v.toFixed(4)), port.map(v => +v.toFixed(4)), `${p.id}: the jet of the player`); box.dispose(); const f = g.flameOuter.clone(); if (!f.attributes.aJet) f.setAttribute('aJet', f.attributes.position.clone()); eq(jetRuns(f)[0].port.map(v => +v.toFixed(4)), port.map(v => +v.toFixed(4)), `${p.id}: the jet of a Gegner`); f.dispose(); }
+    }
+    ok(slanted >= 2, `${slanted} slanted nozzles, the Aurora has one`);
+  });
   test('Eigene Bauart: guide vanes open with the thrust, the second ring less than the first', () => {
     const s = new FlapServos(); for (let t = 0; t <= 1.5; t += 1 / 60) s.step(t, 0, 0, 0, 0); const shut = s.drive(3, 1, 0); for (let t = 1.5; t <= 3; t += 1 / 60) s.step(t, 0, 0, 0, 1); const open = s.drive(3, 1, 0), second = s.drive(4, 1, 0);
     ok(shut < -0.7 && open > 0.7, `from ${shut.toFixed(2)} to ${open.toFixed(2)}`); ok(second > 0.3 && second < open * 0.8, `second ring ${second.toFixed(2)}`);

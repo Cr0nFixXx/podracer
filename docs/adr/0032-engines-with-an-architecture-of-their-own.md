@@ -8,6 +8,8 @@
 
 **Fourth draft, same day.** The third was nothing but wheels: five to ten rows of blades an engine. Now bare machinery stands in front of a closed core, one open row behind the fan is enough, and the exhausts differ in number too: three, one with nine, one with four, one. Parts that repeat round the axis (burner tube, can) are baked once and set in place by the game. [Record](../verlauf/teil3/2026-12-29-nackte-technik.md)
 
+**Fifth draft, same day.** The bare machinery lacked the small things that make it believable. A kit of small technology ([bausatz.py](../../src/assets/pods/blender/bausatz.py)) now dresses every engine: cable looms, corrugated hoses, circuit boards, coolers, grilles, lamellae. The fronts lost cage, wire guard and thick hubs, the flaps grew. These racers may cost more triangles than the others (92,000 on „Hoch“, 600,000 on Ultra), their draw calls stayed the same. [Record](../verlauf/teil3/2026-12-29-offene-technik.md)
+
 ## Decision
 
 Up to now every engine was a round skin (`Cell`) with flaps cut out of it. That made 26 racers look related, whatever their colours were. A racer may now have a frame instead: body, flaps and rudders are modelled in Blender ([bauart.py](../../src/assets/pods/blender/bauart.py), [triebwerk.py](../../src/assets/pods/blender/triebwerk.py)) and mounted in [podCells3.ts](../../src/game/podCells3.ts). The old skin stays behind it as a plain measuring body for hits and add-on parts. Collision shapes, driving values, ids and engine counts do not change.

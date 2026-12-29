@@ -60,9 +60,13 @@ blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gonde
 9. **Buchten unter Klappen:** x quer, y = Abstand von der Triebwerksachse, z ab Mitte der Bucht, `drum()` zuerst (nimmt nur Licht weg). Einsetzen mit `b.cast(name, b.at(winkel, 0, mitte))` oder `coreBays`. Frei bleiben 9 cm unter der Haut und die Streifen der Stellzylinder. Das prüft der Test `Blender: another machine …`, neue Racer dort eintragen.
 10. Auf „Hoch“ keinen Werkstoff verwenden, den die Bank dort noch nicht hat (`rubber`): kostet je Triebwerk einen Zeichenaufruf.
 
+### Abgasstrahl und Düse (29.12.2026)
+
+Der Strahl auf Ultra und Extrem ist ein Lichtvolumen, das tief in der Düse beginnt. `markOutlet` ([podEngineKit.ts](../../src/game/podEngineKit.ts)) misst an jeder Düse die Mündung: Abstand der Lippe, Weite, Neigung. `march` ([exhaust.ts](../../src/game/render/exhaust.ts)) zeigt alles davor nur durch diese Öffnung. Eine neue Düse braucht dafür nichts einzutragen, nur eine Innenwand (`LINING`) oder eine Außenhaut aus einem Stück. Der Test `Abgasstrahl:` prüft alle 26.
+
 ### Triebwerk mit eigener Bauart (29.12.2026, 3ZC)
 
-Muster: Widder, Nautil, Kestrel, Helix (vierter Entwurf vom 29.12.2026). Form in [bauart.py](../../src/assets/pods/blender/bauart.py), Klappen des Widders und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
+Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026). Form in [bauart.py](../../src/assets/pods/blender/bauart.py), Kleintechnik in [bausatz.py](../../src/assets/pods/blender/bausatz.py), Klappen des Widders und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
 
 0. **Form aus der Aufgabe, nie aus dem Namen.** Ein Kestrel bekommt keinen Schnabel und ein Widder keine Hörner: Der erste Entwurf wurde deshalb als Karikatur abgelehnt (Issue 32). **Pods fliegen mit Turbinen:** keine Zylinder, Krümmer, Kipphebel oder Turbolader (Issue 32, 29.12.). Zuerst festlegen, welche Turbine es ist (Zweiwellen-, Radial-, Strahl-, lange Axialturbine), dann ihre echten Teile bauen: Flansche mit Schrauben, Rohrschellen, Nieten, Leitungen mit Anfang und Ende. Lack höchstens auf einem Drittel der Fläche. Jeder Entwurf ist ein eigener.
 1. **Raum:** Triebwerk mit z nach vorn und Ursprung auf der Achse. Klappe mit Ursprung auf dem Scharnier, x am Scharnier entlang, y vom Triebwerk weg, sie liegt in z < 0. Ruder mit x am Pfosten entlang nach außen.
@@ -77,6 +81,9 @@ Muster: Widder, Nautil, Kestrel, Helix (vierter Entwurf vom 29.12.2026). Form in
 8. **Räder** auf einer Welle sind ein Mesh (`wheels`), sie drehen in dieselbe Richtung. Wo jedes sitzt, steht in `userData.wheels`: Ohne diese Angabe spannt der Bewegungsschleier einen hellen Kegel über den ganzen Motor. Liegt ein Rad quer, `fanTurn` und `fanY` setzen.
 9. **Größe:** `triebwerk.json` steckt in der Einzeldatei. Mit 1,62 MB läuft `npm run build`, mit 1,88 MB scheiterte er am 29.12. unter Node 20 am Speicher. Vor jedem Commit unter Node 20 bauen.
 10. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
+11. **Offene Technik ist Pflicht** (Issue 32, 29.12.): Jeder Racer hat ein Teil `<name>_technik` aus dem Bausatz (`loom`, `hose`, `board`, `louvre`, `grid`, `comb`, `cooler`, `valve`, `junction`). Jedes Stück hat einen Grund: Kabel laufen von Kasten zu Kasten, Gitter liegen über Heißem. An den Klappen vorbei planen, Leitungen auf „Hoch“ dünn lassen.
+12. **Front:** kein Rohrkäfig, kein Drahtkorb, keine blanken Rahmen. Der Spinner bleibt unter 40 % des Fans (Test). Scheinwerfer sind flache Leisten (`lampPlans` in `lights.ts`), höchstens 10 cm hoch.
+13. **Klappen vergrößern** mit `grown(teil, breite, länge)` in `triebwerk.py`, danach Breite, Länge und Stangenauge in `podCells3.ts` anpassen. Grenzen setzen die Tests `Zellen:` (Pod-Mitte, feste Teile) und `Anbauteile:` (tiefere Ruder schieben das Düsen-Zubehör in die Klappen).
 9. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, in Platten abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
 10. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
 
@@ -219,6 +226,7 @@ Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten 
 |---|---|
 | Modell mit `budgetRef` | Spieler Geometrie 1 und 2 höchstens 120 % der Referenzdreiecke, Gegner nah auf Stufe 2 höchstens 100 % |
 | Modell ohne `budgetRef` | Spieler auf Stufe 2 höchstens 70.000 Dreiecke, Gegner nah auf Stufe 2 höchstens 26.000 |
+| Racer mit eigener Bauart (`FRAMES`) | Spieler höchstens 92.000 auf Stufe 2 und 600.000 auf Ultra (seit dem fünften Entwurf, 29.12.2026), Gegner wie alle |
 | Ultra (3) und Extrem (4) | Spieler höchstens 520.000 und 1.200.000 Dreiecke, 110 Meshes. Gegner nah 150.000 und 250.000, Mitte 40.000 auf beiden Stufen, höchstens 60 Meshes |
 | Fernmodell | Höchstens 1.100 Dreiecke und 3 Meshes |
 | Gemessene Hülle | Höchstens 2 cm Überstand und 9 cm überschüssige Hülle |
