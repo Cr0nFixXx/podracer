@@ -19,7 +19,7 @@ import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { chargePads, superworks } from './superworks';
-import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, Umland } from './courses/tatooine';
+import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -1527,7 +1527,7 @@ function buildTunnel(
   type Buf = { pos: number[]; uv: number[]; ind: number[]; lit?: number[] };
   const mk = (lit = false): Buf => (lit ? { pos: [], uv: [], ind: [], lit: [] } : { pos: [], uv: [], ind: [] });
   // (the buffers of the rock INSIDE the tube carry the baked lamp light `lit` – one value per vertex, see `litAt`)
-  const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(); const winInd: number[] = [];
+  const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), crust = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(); const winInd: number[] = [];
   const mine = rock.mine, mineLamps: THREE.Matrix4[] = []; let lids: ReturnType<typeof wallLid> | null = null;
   // (a mine only) is another piece of road within `margin` metres of a point? "Other" = another path – the branch tubes of a cavern
   // aside, they lie in the same rock – or this path more than 180 m further along. The spoil ridge must not lie on it.
@@ -1629,6 +1629,11 @@ function buildTunnel(
       ridgeW.push(w);
     }
     const holes = underP ? skylightsOf(td, path, ra, rb) : [], timber = timbered(td, path, ra), under = underP ? (lids ??= wallLid(td)) : null, crossed = !!under && Array.from({ length: Math.ceil((rb - ra) / 6) + 1 }, (_, c) => Math.min(rb, ra + c * 6)).some(i => under(td.paths.indexOf(path), i, S[i], HOOD_SIDE)), bays = deepRuns(td, path).filter(([a, b]) => a < rb && b > ra), hood = holes.length || crossed ? 24 : 1 /* (a road above it: the hood gives way there, two points across would not) */; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
+    // In the desert both flanks of a tunnel are rock that weathers in beds, `cragFlanks` below. They were ONE slope of forty metres each with a picture
+    // of stone drawn over it: from the side ways that pass beside a tunnel it filled half the view (found 2026-12-29).
+    // A side way with a cave of its own gets a closed skin of rock where the plain tube was: beside another road the hood is so narrow that one sees it.
+    const skinned = path.id !== 0 && bays.length > 0; let pSkin = -1;
+    const cragged = (!cave || skinned) && !sea && !mineRun && earthy && (theme.id === 'desert' || theme.id === 'mesa') && (hasDeck || underP);
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + step)) {
@@ -1650,6 +1655,7 @@ function buildTunnel(
         const yBase = a === 0 || a === segA ? -2.2 : 1.5; // tuck shell base 2.2 m below road edge so walls never gap on hills!
         put(sh, s, ax * (Wd + nz), ay * (H + nz) + yBase, s.s / 15, a / segA * vPer, litAt(i, ax * (Wd + nz), ay * (H + nz) + yBase));
       }
+      if (skinned) { const r = crust.pos.length / 3; for (let a = 0; a <= segA; a++) put(crust, s, TUN_ARC[a][0] * (Wd + SKIN), a === 0 || a === segA ? -2.2 : 1.5 + TUN_ARC[a][1] * (H + SKIN), s.s / 18, a / segA * vPer * 0.83); if (pSkin >= 0) strip(crust, pSkin, r, segA); pSkin = r; }
       const before = from; from = i;
       if (pRing >= 0) for (let a = 0; a < segA; a++) {
         if (holes.length && openAt(holes, before, i, (TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2 * Wd)) continue;
@@ -1740,7 +1746,7 @@ function buildTunnel(
           const to = flank(s, i, sd, dw, fw), yF = bermFootUp(s, sd * to);
           for (let c = 0; c <= NB; c++) { const f = c / NB; put(bm, s, sd * (dw + (to - dw) * f), D + (yF - D) * f, s.s / 18, 1.4 * (1 - f)); }
         }
-        if (pBerm >= 0) for (let side = 0; side < 2; side++) for (let c = 0; c < NB; c++) {
+        if (pBerm >= 0 && !cragged) for (let side = 0; side < 2; side++) for (let c = 0; c < NB; c++) {
           const a = pBerm + side * (NB + 1) + c, b = rb2 + side * (NB + 1) + c;
           if (side === 0) bm.ind.push(a, b, a + 1, a + 1, b, b + 1); else bm.ind.push(a, a + 1, b, a + 1, b + 1, b);
         }
@@ -1752,7 +1758,7 @@ function buildTunnel(
         const dw = Wd + 1.2, fw = dw + 10 + D * 0.4, r = berm.pos.length / 3;
         const cap = (lids ??= wallLid(td))(td.paths.indexOf(path), i, s, HOOD_SIDE), low = (lat: number, y: number) => underLid(cap, s, lat, y), yFL = low(-fw, bermFootUp(s, -fw)), yFR = low(fw, bermFootUp(s, fw));
         put(berm, s, -fw, yFL, s.s / 18, 0); for (let c = 0; c <= hood; c++) { const lat = dw * (2 * c / hood - 1); put(berm, s, lat, low(lat, D), s.s / 18, 1.2 + 1.2 * c / hood); } put(berm, s, fw, yFR, s.s / 18, 3.6);
-        if (pBerm >= 0) for (let c = 0; c < hood + 2; c++) { if (holes.length && c > 0 && c <= hood && openAt(holes, before, i, dw * ((2 * c - 1) / hood - 1))) continue; const a = pBerm + c, b = r + c; berm.ind.push(a, a + 1, b, a + 1, b + 1, b); }
+        if (pBerm >= 0) for (let c = 0; c < hood + 2; c++) { if (cragged && (c === 0 || c === hood + 1)) continue; if (holes.length && c > 0 && c <= hood && openAt(holes, before, i, dw * ((2 * c - 1) / hood - 1))) continue; const a = pBerm + c, b = r + c; berm.ind.push(a, a + 1, b, a + 1, b + 1, b); }
         pBerm = r;
       }
 
@@ -1766,6 +1772,26 @@ function buildTunnel(
         const a = Math.round((0.24 + h2(i, 5) * 0.52) * segA), len = 1.3 + h2(i, 9) * 3.0, rr = 0.38 + h2(i, 3) * 0.58, nz = noise(a);
         const lat = TUN_ARC[a][0] * (Wd + nz), up = TUN_ARC[a][1] * (H + nz) + 1.6;
         if (up - len > 22) tites.push(new THREE.Matrix4().compose(new THREE.Vector3(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + up - len / 2, s.z + s.rz * lat), flipQ, new THREE.Vector3(rr, len, rr)));
+      }
+    }
+    if (cragged) for (const sd of [-1, 1]) {
+      const fine = (geoQ >= 3 ? 0.75 : geoQ === 2 ? 1.2 : 2.4) * (rb - ra > 400 ? 1.7 : 1), sub = Math.max(1, Math.round(2 / fine)), seed = ra * 0.31 + path.id * 7 + sd * 3.3, near = (i: number) => {
+        const s = S[i], Wd = s.hw + TUNNEL_SHOULDER, D = s.roof + DECK; if (hasDeck) { const dw = Math.max(s.hw + 1.5, Wd - 1.5), to = flank(s, i, sd, dw, dw + 12 + D * 0.5); return [dw, D, to, bermFootUp(s, sd * to)]; }
+        const dw = Wd + 1.2, fw = dw + 10 + D * 0.4, cap = (lids ??= wallLid(td))(td.paths.indexOf(path), i, s, HOOD_SIDE); return [dw, underLid(cap, s, sd * dw, D), fw, underLid(cap, s, sd * fw, bermFootUp(s, sd * fw))];
+      };
+      const T = Math.max(6, Math.ceil(Math.hypot(near(ra)[2] - near(ra)[0], near(ra)[1] - near(ra)[3]) / fine)), first = berm.pos.length / 3; let a = near(ra), n = 0;
+      for (let i = ra; i < rb; i++) {
+        const b = near(i + 1), A = S[i], B = S[i + 1];
+        for (let k = 0; k < (i === rb - 1 ? sub + 1 : sub); k++, n++) {
+          const f = k / sub, m = (p: number, q: number) => p + (q - p) * f, [dw, D, to, foot] = a.map((v, c) => m(v, b[c])), run = m(A.s, B.s), rx = m(A.rx, B.rx), rz = m(A.rz, B.rz), base = m(A.y + A.ramp, B.y + B.ramp), bank = m(A.bank, B.bank), L = Math.max(1, Math.hypot(to - dw, D - foot)), out = (D - foot) / L, up = (to - dw) / L, ends = Math.min(1, (run - S[ra].s) / 3, (S[rb].s - run) / 3);
+          for (let c = 0; c <= T; c++) {
+            // (the relief goes into the slope, never out of it: roads pass close by. Beds are level, whatever the slope does)
+            const v = c / T, lat = dw + (to - dw) * v, y = D + (foot - D) * v, d = Math.max(Math.min(0.25, crag(run, base + y, seed, 2.3) - 3.7), -Math.max(0, lat - m(A.hw, B.hw) - TUNNEL_SHOULDER - 1.4) / Math.max(0.2, out)) /* (never into the passage: beside another road the hood is thin) */ * Math.max(0, ends) * Math.min(1, v / 0.06, (1 - v) / 0.05), q = sd * (lat + out * d), h = y + up * d;
+            berm.pos.push(m(A.x, B.x) + rx * q, base - q * bank + h, m(A.z, B.z) + rz * q); berm.uv.push(run / 18, (v * L + d * 0.6) / 18);
+          }
+          if (n) for (let c = 0; c < T; c++) { const p = first + (n - 1) * (T + 1) + c, q = p + T + 1; if (sd > 0) berm.ind.push(p, p + 1, q, p + 1, q + 1, q); else berm.ind.push(p, q, p + 1, p + 1, q, q + 1); }
+        }
+        a = b;
       }
     }
     // Portal arch frames + grounded headwalls (skipped on underground cave-branch junctions which open directly into the main cave!)
@@ -1865,6 +1891,7 @@ function buildTunnel(
   if (deck.ind.length) add(geo(deck), earthy ? m2 : roadMat);
   if (berm.ind.length) add(geo(berm), m2, true);
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);
+  if (crust.ind.length) { const outside = (mat as THREE.MeshStandardMaterial).clone(); outside.side = THREE.BackSide; outside.name = 'cliffOutside'; disp.push(outside); add(geo(crust), outside, true); } // (seen from outside only: from inside it would stand in front of the deeper bays)
   if (steel.ind.length) { const sm = (ribMat as THREE.MeshStandardMaterial).clone(); sm.side = THREE.DoubleSide; disp.push(sm); add(geo(steel), sm, true); }
   const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.5), side: THREE.DoubleSide }); disp.push(lm);
   const foot = (theme.id === 'lava' || earthy) && builds ? footLamps(new THREE.Color(earthy ? '#ffb46a' : theme.barrierColor)) : lm; if (foot !== lm) disp.push(foot); // (2026-12-29: two yellow lines made a street of every gallery in the rock)

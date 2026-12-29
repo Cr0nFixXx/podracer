@@ -10,14 +10,18 @@ import { rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, type Sample } from '../trackBuilder';
 
 export interface Hole { i: number; lat: number; along: number; across: number }
+/** The rock there is round a passage. A side way does not run under a mountain but under a hood that ends 1.2 m above its roof and is narrow where
+ *  another road passes: what a cave is hollowed out beyond it could be seen from outside, and through it into the cave (2026-12-29). */
+export interface Hood { /** is a point `lat` metres beside and `up` metres above the road inside the rock? */ inside(i: number, lat: number, up: number): boolean; /** metres of rock beside a stretch */ room(side: number, from: number, to: number): number }
 
 /** Lays the corners of a straight piece along the road from sample `from`. `at` = origin of the new mesh, `where` receives sample and side of each corner. */
-function bend(C: Cave, S: Sample[], rb: number, from: number, pos: Float32Array, nor: Float32Array, at: THREE.Vector3, turn = 0) {
+function bend(C: Cave, S: Sample[], rb: number, from: number, pos: Float32Array, nor: Float32Array, at: THREE.Vector3, turn = 0, hood?: Hood) {
   const n = pos.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), along = new Float32Array(n), side = new Float32Array(n);
   const mx = turn & 2 ? -1 : 1, back = !!(turn & 1), mz = back ? -1 : 1;
   for (let v = 0; v < n; v++) {
     const dz = back ? C.long - pos[v * 3 + 2] : pos[v * 3 + 2], i = Math.max(0, Math.min(rb - 0.01, from + dz / 2)), j = Math.floor(i), f = i - j, A = S[j], B = S[Math.min(S.length - 1, j + 1)], m = (p: number, q: number) => p + (q - p) * f;
-    const kx = (m(A.hw, B.hw) + TUNNEL_SHOULDER) / C.wide, ky = m(A.roof || B.roof, B.roof || A.roof) / C.high, x = pos[v * 3] * mx * kx, h = pos[v * 3 + 1], y = h > 0 ? h * ky : h, rx = m(A.rx, B.rx), rz = m(A.rz, B.rz);
+    const kx = (m(A.hw, B.hw) + TUNNEL_SHOULDER) / C.wide, ky = m(A.roof || B.roof, B.roof || A.roof) / C.high, h = pos[v * 3 + 1], rx = m(A.rx, B.rx), rz = m(A.rz, B.rz);
+    let x = pos[v * 3] * mx * kx, y = h > 0 ? h * ky : h; if (hood && !hood.inside(i, x, y)) { let k = 0.985; while (k > 0.7 && !hood.inside(i, x * k, y * k)) k -= 0.015; x *= k; y *= k; }
     P[v * 3] = m(A.x, B.x) + rx * x - at.x; P[v * 3 + 1] = m(A.y + A.ramp, B.y + B.ramp) - x * m(A.bank, B.bank) + y - at.y; P[v * 3 + 2] = m(A.z, B.z) + rz * x - at.z;
     const a = nor[v * 3] * mx / kx, b = nor[v * 3 + 1] / ky, c = nor[v * 3 + 2] * mz, l = 1 / (Math.hypot(a, b, c) || 1); N[v * 3] = (rx * a + A.tx * c) * l; N[v * 3 + 1] = b * l; N[v * 3 + 2] = (rz * a + A.tz * c) * l; along[v] = from + dz / 2; side[v] = x;
   }
@@ -34,15 +38,15 @@ function keep(C: Cave, idx: Uint32Array, along: Float32Array, side: Float32Array
 }
 
 /** Rock and fittings of the roofed stretch `ra` … `rb`. */
-export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[] } {
+export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[] } {
   const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = []; if (!R) return { rock, fittings };
   // in a passage of two kilometres the same 72 m come thirty times: turned end for end and mirrored they are four different ones
-  const pick = (k: number) => { const q = [0, 3, 1, 2, 3, 0, 2, 1, 0, 1, 3, 2][k % 12]; return q & (C.turns ?? 0); };
+  const pick = (k: number) => { const q = [0, 3, 1, 2, 3, 0, 2, 1, 0, 1, 3, 2][k % 12]; return q & (C.turns ?? 0); }, away = (from: number) => (C.side && hood && hood.room(-1, from, from + C.long / 2) > hood.room(1, from, from + C.long / 2) ? 2 : 0);
   for (let from = ra, k = 0; from < rb - 2; from += C.long / 2, k++) {
-    const turn = pick(k), b = bend(C, S, rb, from, R.pos, R.nor, at, turn), g = new THREE.BufferGeometry();
+    const turn = pick(k) | away(from), b = bend(C, S, rb, from, R.pos, R.nor, at, turn, hood), g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(R.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(R.open, 1));
     g.setIndex(new THREE.BufferAttribute(keep(C, R.idx, b.along, b.side, R.pos, rb - 0.2, holes, turn), 1)); g.computeBoundingSphere(); rock.push(g);
-    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx: keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn) })); }
+    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn, hood); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx: keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn) })); }
   }
   return { rock, fittings };
 }

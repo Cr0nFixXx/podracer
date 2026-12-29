@@ -1,7 +1,7 @@
 import { ARROW, Edge, mastMatrix, signMatrix, waysideKit } from '../../src/game/wayside';
 import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
-import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, sideCaveNames, sideCaveOf } from '../../src/game/courses/tatooine';
+import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, hoodOf, sideCaveNames, sideCaveOf } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
 import { loadRocks, RIBS, rockMesh, ARCH_R, rockArch } from '../../src/game/rockParts';
 import { gallery } from '../../src/game/courses/gallery';
@@ -7848,12 +7848,13 @@ test('caves: every way beside a desert road has a passage of its own, clear of t
       eq(deepRuns(td, path).length, 1, `${name}: the plain tube is still there,`);
       for (const [ra, rb] of runs) {
         ok(Math.abs(S[ra].hw + TUNNEL_SHOULDER - cave.wide) < 0.2 && Math.abs(S[ra].roof - cave.high) < 0.2, `${name}: built for ${cave.wide} x ${cave.high} m, the way is ${S[ra].hw + TUNNEL_SHOULDER} x ${S[ra].roof}`);
-        const { rock, fittings } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); let bad = 0, wild = 0, turned = 0, seen = 0;
+        const hood = hoodOf(td, path), { rock, fittings } = gallery(cave, S, ra, rb, [], at, hood), road = S.slice(ra, rb + 1); let bad = 0, wild = 0, turned = 0, seen = 0, out = 0;
         for (const [list, step] of [[rock, 63], [fittings, 27]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, n = g.getAttribute('normal').array as Float32Array, idx = g.index!.array; for (let k = 0; k + 2 < idx.length; k += step) {
-          const [a, b, c] = [idx[k] * 3, idx[k + 1] * 3, idx[k + 2] * 3], x = p[a], y = p[a + 1], z = p[a + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12; for (let j = 0; j < road.length; j += 2) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; } }
+          const [a, b, c] = [idx[k] * 3, idx[k + 1] * 3, idx[k + 2] * 3], x = p[a], y = p[a + 1], z = p[a + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12, qi = 0; for (let j = 0; j < road.length; j++) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; qi = ra + j; } }
           const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3 && up < 8.4) bad++;
+          if (up > 0.5 && ![-3, 0, 3].some(d => hood.inside(qi + d, lat * 0.98, up * 0.98))) out++; // (what stands out of the hood lets one look into the cave from the main road)
           if (list !== rock) continue; const u = [p[b] - x, p[b + 1] - y, p[b + 2] - z], v = [p[c] - x, p[c + 1] - y, p[c + 2] - z]; seen++; if ((u[1] * v[2] - u[2] * v[1]) * n[a] + (u[2] * v[0] - u[0] * v[2]) * n[a + 1] + (u[0] * v[1] - u[1] * v[0]) * n[a + 2] < 0) turned++; } }
-        eq([wild, bad], [0, 0], `${name}, points without a place and over the road below 8.4 m:`); ok(turned < seen * 0.04, `${name}: ${turned} of ${seen} faces look the wrong way`); [...rock, ...fittings].forEach(g => g.dispose());
+        eq([wild, bad, out], [0, 0, 0], `${name}, points without a place, over the road below 8.4 m, outside the hood:`); ok(turned < seen * 0.04, `${name}: ${turned} of ${seen} faces look the wrong way`); [...rock, ...fittings].forEach(g => g.dispose());
       }
       // both ends of a piece: how far the wall is away in sixty directions, from the middle of the vault
       const { pos } = rockMesh(cave.rock)!, ring = (z: number) => { const far = new Float32Array(61), n = new Uint16Array(61); for (let v = 0; v < pos.length; v += 3) { if (Math.abs(pos[v + 2] - z) > 0.3 || pos[v + 1] < 3) continue; const w = Math.round(Math.atan2(pos[v + 1] - 2, pos[v]) / Math.PI * 60); if (w < 3 || w > 57) continue; far[w] += Math.hypot(pos[v], pos[v + 1] - 2); n[w]++; } return far.map((d, w) => d / Math.max(1, n[w])); };

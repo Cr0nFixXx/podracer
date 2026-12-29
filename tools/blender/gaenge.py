@@ -5,7 +5,7 @@
 #
 # Bis hierher waren sie eine glatte Roehre mit demselben Bild darauf, nur anders gefaerbt. Jetzt erzaehlt jede, wie sie entstanden ist:
 #   bohr    Rohrgang (Boonta-Kessel)      von einer Maschine gebohrt: Schneidrillen als Schraube, Abdruecke der Spannpratzen, ausgeplatzte Schalen
-#   ader    Erzgang (Boonta-Kessel)       eine Erzader wurde schraeg nach oben ausgeraeumt, zwischen den Waenden klemmen Holzstempel
+#   ader    Erzgang (Boonta-Kessel)       eine Erzader wurde zur Seite ausgeraeumt: niedrige Kammern zwischen Pfeilern, Holzstempel tragen die Decke
 #   wind    Sturmkeller (Duenenpass)      vom Wind ausgehoehlt: Waben und Kessel in den Waenden, Laengsrillen in der Decke
 #   quader  Muehlgang (Arena)             ein Steinbruch unter Tage: ganze Quader sind herausgesaegt, die Saegespuren stehen noch
 #   krug    Krugkeller (Arena)            von Hand gehauenes Tonnengewoelbe mit zwei Reihen Nischen fuer Kruege
@@ -50,7 +50,7 @@ def arch(a, b, w, top, p=3.0): return ((np.abs(a) / w) ** p + (np.maximum(b, 0) 
 
 
 # ================================================================ Rohrgang: halbe Breite 15,4 m, 25 m hoch. Eine Bohrmaschine mit 35 m Durchmesser
-WB, RB, YB = 15.4, 17.7, 8.0
+WB, RB, YB = 15.4, 17.4, 7.9
 LB = [(sx * 13.3, 17.9, 6 + 12 * k, (-sx * .62, -.78, .1 if k % 2 else -.1), 58) for k in range(6) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(sx * 15.4, 5.6, 12 * k, (-sx, -.1, 0), 13) for k in range(1, 6) for sx in (-1, 1) if (k * 3 + (sx > 0)) % 4 < 2]
 
 
@@ -61,32 +61,31 @@ def bohr():
         w = np.arctan2(b - YB, a); arc = w * RB; turn = c / 1.8 + w / (2 * PI); u = turn - np.floor(turn); i, (ja, jc), de, dj, _ = st.blocks(arc, d * 0 + b, c, arc + .4 * noise(a / 2.4, b / 2.4, c / 3, 13, P(3)), b + .3 * noise(a / 4, b / 4, c / 4.5, 14, P(4.5)), c + .4 * noise(a / 2.7, b / 2.7, c / 3, 15, P(3))); rnd = _h(i * 57 + 5, ja, jc + 900, 77)
         burst = ease((noise(a / 6, b / 5, c / 7.2, 5, P(7.2)) + .55 * noise(a / 2.6, b / 2.4, c / 3, 6, P(3)) + .3 * (rnd - .5) - .3) / .16)  # hier platzte der Fels nach dem Bohrkopf ab
         g = -.46 * (1 - (2 * u - 1) ** 2) * (1 - .92 * burst) - .05 * np.cos(arc * 7 + turn * 2.1) * (1 - burst)
-        g -= burst * (.25 + 1.15 * rnd + .3 * np.exp(-(de / .14) ** 2) + .25 * np.exp(-(dj / .15) ** 2))
+        g -= burst * (1 - .7 * ease((b - 17) / 6)) * (.25 + 1.15 * rnd + .3 * np.exp(-(de / .14) ** 2) + .25 * np.exp(-(dj / .15) ** 2))
         pad = (np.abs((c % 6) - 3) < 1.25) & (np.abs(b - YB) < .85) & (np.abs(a) > 12); g -= np.where(pad, .24, 0) * (1 - burst)  # Pratzen, mit denen sich die Maschine an den Waenden abstiess
         return g + .3 * noise(a / 9, b / 9, c / 9, 8, P(9)) + .09 * noise(a / .8, b / .7, c / .8, 21, P(.8)) * (.35 + burst) + .05 * noise(a / .36, b / .32, c / .36, 22, P(.36))
     return _gang('bohr', .22, WB, 20.8, 28.6, dist, detail, Stone(171, -14, 44, (.6, 1.6), (.9, 2.6), LONG), .34, 5, LB)
 
 
-# ================================================================ Erzgang: halbe Breite 28,4 m, 25 m hoch, die Ader steigt rechts bis 35 m
-WA = 28.4; SL, CL = math.sin(.56), math.cos(.56)  # Neigung der Ader gegen die Senkrechte
-LA = [(12.4 + (k % 2) * 1.6, 23.2 + (k % 3), 6 + 12 * k, (0, 0, 0), 62) for k in range(6)] + [(-26.2, 9.6, 12 * k, (.5, -.7, 0), 44) for k in (1, 3, 5)] + [(25.4, 10.4, 12 * k, (-.6, -.7, 0), 34) for k in (2, 4)]
-
-
-def slot(a, b): return (a - 9) * SL + (b - 20) * CL, (a - 9) * CL - (b - 20) * SL  # laengs und quer zur Ader
+# ================================================================ Erzgang: halbe Breite 28,4 m, 25 m hoch, auf einer Seite Abbaukammern bis 39 m
+# Der Gang liegt nicht unter einem Berg, sondern unter einer Haube aus Fels, die 1,2 m ueber der Decke endet (world.ts, buildTunnel): Nach oben ist kein
+# Platz. Das Spiel haengt jedes Stueck so auf, dass die Kammern von der Nachbarstrasse weg zeigen.
+WA = 28.4
+LA = [(30.6, 8.4, 12 + 24 * k, (0, 0, 0), 74) for k in range(3)] + [(-25.0, 12.4, 6 + 12 * k, (.6, -.8, 0), 60) for k in range(6) if k % 2 == 0] + [(-25.0, 12.4, 18 + 24 * k, (.6, -.8, 0), 60) for k in range(3)] + [(23.6, 15.6, 24 * k, (-.7, -.7, 0), 58) for k in (1, 2)]
 
 
 def ader():
     def dist(a, b, c):
-        u, v = slot(a, b); hall = arch(a, b, WA - .5, 24.5) * 21; pillar = np.abs((c % 36) - 18) - 15.4 - .8 * noise(a / 5, b / 5, c / 6, 3, P(6))  # Bergfesten: alle 36 m blieb ein Stueck Ader stehen
-        vein = np.maximum.reduce([np.abs(v) - 3.3 - .9 * noise(u / 7, v * 0, c / 9, 4, P(9)), u - 16.4 - 1.5 * noise(a * 0, b * 0, c / 6, 11, P(6)), -u - 15, pillar]); den = (np.hypot((a + 27.5) / 6.2, (b - 3.4) / 4.0) - 1) * 4.4; return np.minimum.reduce([hall, vein, den + 2.2 * np.maximum(0, np.abs((c % 24) - 12) - 9)])
+        hall = arch(a, b, WA - .5, 24.3) * 21; q = np.abs(((c + 12) % 24) - 12); pillar = 2.6 + .7 * noise(a / 5, b / 4, c / 6, 3, P(6)) - q  # Bergfesten: alle 24 m blieb ein Pfeiler stehen
+        roof = 17.2 - .72 * (a - 22) + .9 * noise(a / 7, b * 0, c / 8, 4, P(8)); return np.minimum(hall, np.maximum.reduce([(b - roof) * .81, .3 + .2 * (a - 27) - b, a - 38.6 - 1.1 * noise(a * 0, b / 5, c / 6, 11, P(6)), 20 - a, pillar]))
 
     def detail(a, b, c, d, st):
-        u, v = slot(a, b); i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a + .5 * noise(a / 2.4, b / 2.4, c / 3, 13, P(3)), b + .16 * a + .6 * noise(a / 6, b / 6, c / 7.2, 9, P(7.2)), c + .5 * noise(a / 2.7, b / 2.7, c / 3, 15, P(3))); rnd = _h(i * 57 + 5, ja, jc + 900, 77); fresh = ease((noise(a / 7, b / 6, c / 8, 5, P(8)) + .15) / .3); near = np.exp(-(np.maximum(0, np.abs(v) - 3.2) / 1.5) ** 2)
-        g = .7 * noise(a / 8, b / 7, c / 9, 6, P(9)) + (rnd - .5) * (1.5 - .5 * fresh) - np.where(rnd > .92, .9, 0) - .34 * np.exp(-(de / .15) ** 2) - .28 * np.exp(-(dj / .16) ** 2)
+        i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a + .5 * noise(a / 2.4, b / 2.4, c / 3, 13, P(3)), b + .14 * a + .6 * noise(a / 6, b / 6, c / 7.2, 9, P(7.2)), c + .5 * noise(a / 2.7, b / 2.7, c / 3, 15, P(3))); rnd = _h(i * 57 + 5, ja, jc + 900, 77); fresh = ease((noise(a / 7, b / 6, c / 8, 5, P(8)) + .15) / .3); high = ease((b - 19) / 5)
+        g = .6 * noise(a / 8, b / 7, c / 9, 6, P(9)) + (rnd - .5) * (1.5 - .5 * fresh) * (1 - .55 * high) - np.where(rnd > .92, .9, 0) * (1 - high) - .34 * np.exp(-(de / .15) ** 2) - .28 * np.exp(-(dj / .16) ** 2)
         hole = np.abs(((c + .35 * b + 2.2 * cell_of(i)) / 1.2) % 1 - .5); g -= fresh * (rnd > .35) * .2 * np.exp(-((hole - .5) / .07) ** 2)  # halbe Sprengloecher auf frischen Flaechen
-        g += near * (.28 * noise(a / .7, b / .7, c / .72, 41, P(.72)) + .2 * np.maximum(0, noise(a / .3, b / .3, c / .3, 42, P(.3))))  # das Erz selbst: koerniger Saum neben der Ader
+        ore = np.exp(-((b - 9.5 + .5 * (np.abs(a) - 24) + 1.2 * noise(a / 6, b * 0, c / 7.2, 44, P(7.2))) / 1.1) ** 2); g += ore * (.26 * noise(a / .7, b / .7, c / .72, 41, P(.72)) + .2 * np.maximum(0, noise(a / .3, b / .3, c / .3, 42, P(.3))))  # der Rest der Ader: ein koerniger Streifen
         return g + .13 * noise(a / .9, b / .8, c / .9, 21, P(.9)) + .06 * noise(a / .4, b / .36, c / .4, 22, P(.4))
-    return _gang('ader', .27, WA, 35.5, 38.8, dist, detail, Stone(181, -4, 46, (.6, 2.2), (1.4, 5.2), LONG), .32, 6.5, LA, 1.9)
+    return _gang('ader', .26, WA, 41.4, 27.6, dist, detail, Stone(181, -4, 46, (.6, 2.2), (1.4, 5.2), LONG), .32, 6.5, LA, 1.9)
 
 
 def cell_of(i): return fels.cell(i, 63)
@@ -98,7 +97,7 @@ LW = [(sx * 14.9, 12.9, z, (-sx * .55, -.8, 0), 50) for z, sx in ((9, 1), (27, -
 
 
 def wind():
-    def dist(a, b, c): return arch(a, b, WW - .35 + .9 * np.maximum(0, noise(np.sign(a) * 3, b * 0, c / 14.4, 3, P(14.4))), 20.6 + .9 * np.maximum(0, noise(a * 0, b * 0, c / 12, 4, P(12))), 2.7) * 16
+    def dist(a, b, c): return arch(a, b, WW - .35 + .9 * np.maximum(0, noise(np.sign(a) * 3, b * 0, c / 14.4, 3, P(14.4))), 20.0 + .7 * np.maximum(0, noise(a * 0, b * 0, c / 12, 4, P(12))), 2.7) * 16
 
     def detail(a, b, c, d, st):
         w = np.arctan2(b * 1.15, a); arc = w * 17.5; wall = ease((14.5 - b) / 6) * ease((b - .6) / 1.6); shift = .5 * noise(a / 3, b / 3, c / 3.6, 13, P(3.6))
@@ -127,7 +126,7 @@ def quader():
         gz = np.where(fels.cell(j * 2 + sg, 15) > .5, 4.5, 3.0); q = c / gz + fels.cell(j * 2 + sg, 16) * 3 // 1 * .5; n = np.floor(q).astype(np.int64) % np.round(LONG / gz).astype(np.int64); fz = (q - np.floor(q)) * gz; ez = np.minimum(fz, gz - fz); eb = np.minimum(b % 2.05, 2.05 - b % 2.05)
         col = np.floor((a + 40) / 3.1).astype(np.int64); ea = np.minimum((a + 40) % 3.1, 3.1 - (a + 40) % 3.1); top_n = np.floor(c / 4.0).astype(np.int64) % 18; et = np.minimum(c % 4.0, 4.0 - c % 4.0)
         rs = _h(j + 20, n, sg + 3, 77); rt = _h(col, top_n, np.int64(5), 78); steps = lambda r: np.where(r < .4, 0, np.where(r < .68, .55, np.where(r < .88, 1.1, np.where(r < .96, 1.75, 2.4))))
-        g = np.where(side, -steps(rs), -steps(rt) * .9); e = np.where(side, np.minimum(ez, eb), np.minimum(ea, et)); g += .12 * np.exp(-(e / .1) ** 2) * (steps(rs) > .1) - .07 * np.exp(-(e / .05) ** 2)  # Kante, an der die Saege stehen blieb, und die Fuge
+        g = np.where(side, -steps(rs), -steps(rt) * .72); e = np.where(side, np.minimum(ez, eb), np.minimum(ea, et)); g += .12 * np.exp(-(e / .1) ** 2) * (steps(rs) > .1) - .07 * np.exp(-(e / .05) ** 2)  # Kante, an der die Saege stehen blieb, und die Fuge
         saw = np.where(side, b * .94 + .34 * fz + 3 * rs, (a + 40) * .9 + .4 * c + 3 * rt); g -= .035 * (.5 + .5 * np.cos(2 * PI * saw / .34)) + .03 * (np.cos(2 * PI * saw / 1.02) > .93)  # Boegen des Saegeblatts
         chip = ease((noise(a / 1.6, b / 1.6, c / 1.6, 5, P(1.6)) - .3) / .2) * np.exp(-(e / .35) ** 2); return g - .3 * chip + .03 * noise(a / .5, b / .45, c / .5, 21, P(.5)) + .12 * noise(a / 7, b / 7, c / 7.2, 6, P(7.2))
     return _gang('quader', .2, WQ, 21.4, 27.6, dist, detail, None, .3, 5, LQ, .7)
@@ -184,32 +183,36 @@ def bohrring(store):
 
 
 def stempel(store):
-    """Holzstempel klemmen quer in der ausgeraeumten Ader, darauf Buehnen und eine Schurre, durch die das Erz herunterkam."""
-    w, rock = _werkstatt(store, 'ader', 23); R = w.r; put = lambda u, v, z: V((9 + u * SL + v * CL, 20 + u * CL - v * SL, z))
+    """Holzstempel tragen die Decke der Kammern, oben ein Kopfholz, unten ein Keil. Dazwischen ein Gleis mit Hunten, wie die Bergleute sie stehen liessen."""
+    w, rock = _werkstatt(store, 'ader', 23); R = w.r
     def log(p, q, r):
-        n = 7; w.tube([p.lerp(q, i / n) + V((R.uniform(-.04, .04), R.uniform(-.04, .04), R.uniform(-.04, .04))) * (0 < i < n) for i in range(n + 1)], [r * R.uniform(.9, 1.08) for _ in range(n + 1)], 'wood' if 'wood' in names else 'clay', 11, False)
-        for e, o in ((p, q), (q, p)): t = (e - o).normalized(); w.beam(e - t * .3, e - t * .12, r * 2.9, r * 2.3, 'rust', .02)  # Kopfholz
-    import tatooine as T; names = {m[0] for m in T.MATS}
-    for z in [2.5 + 4.6 * i for i in range(15)]:
-        if abs((z % 36) - 18) > 14.6: continue
-        for u in (-2.5, 4.5, 11):
-            if R.random() < .16: continue
-            c = put(u, 0, z + R.uniform(-.9, .9)); d = V((CL, -SL, 0)); p, q = rock(c, -d), rock(c, d)
-            if (p - q).length < 11: log(p + d * .1, q - d * .1, R.uniform(.24, .36))
-    for z0, z1 in ((4, 20), (42, 55)):  # Buehnen aus Bohlen
-        for i in range(int((z1 - z0) / .52)):
-            z = z0 + i * .52
-            if R.random() < .1: continue
-            p, q = put(4.95, -3.0, z), put(4.95, 3.0, z); w.beam(p, q, .46, .09, 'ochre' if i % 5 == 0 else ('wood' if 'wood' in names else 'clay'), .015)
-        for v in (-3.1, 2.4): w.rope(put(6.1, v, z0), put(6.1, v, z1), .5, .035)
-    for z in (13, 50):  # Schurre, sie endet neben der Piste (halbe Breite 25 m)
-        a, b = put(3.8, 0, z), V((27.6, 7.4, z)); m = a.lerp(b, .55) + V((0, -1.2, 0)); pts = [a, m, b]
-        for p, q in zip(pts, pts[1:]):
-            w.beam(p, q, 1.7, .08, 'hull2', .02)
-            for dz in (-.85, .85): w.beam(p + V((0, .35, dz)), q + V((0, .35, dz)), .07, .8, 'rust', .02)
-        for t in (.25, .6, .92): c = a.lerp(b, t); w.beam(c, rock(c, (.3, 1, 0)), .1, .1, 'iron', 0)
+        n = 6; w.tube([p.lerp(q, i / n) + V((R.uniform(-.04, .04), 0, R.uniform(-.04, .04))) * (0 < i < n) for i in range(n + 1)], [r * R.uniform(.92, 1.08) for _ in range(n + 1)], 'clay', 12, False)
+        w.box(r * 3.4, .22, r * 6.5, q.x, q.y - .02, q.z, 'ochre', .03, rz=-.62); w.box(r * 2.6, .16, r * 2.6, p.x, p.y + .06, p.z, 'ochre', .02)
+        w.lathe([(r * 1.12, .9), (r * 1.2, .92), (r * 1.2, 1.02), (r * 1.12, 1.04)], 'rust', 14).matrix_world = __import__('mathutils').Matrix.Translation(p)
+    for bay in range(3):
+        for x in (28.8, 32.2, 35.4):
+            for j in range(6):
+                z = bay * 24 + 4.2 + j * 3.1 + R.uniform(-.5, .5)
+                if R.random() < .14: continue
+                up, down = rock((x, 3.4, z), (0, 1, 0)), rock((x, 3.4, z), (0, -1, 0)); down = V((x, max(down.y, .2), z))
+                if 1.8 < up.y - down.y < 15: log(down, V((x, up.y - .1, z)), R.uniform(.2, .3))
+        for j in range(5):  # Kappen von Stempel zu Stempel
+            z = bay * 24 + 5.6 + j * 3.2; a, b = (rock((x, 3.4, z), (0, 1, 0)) for x in (28.2, 36)); w.beam(a + V((0, -.2, 0)), b + V((0, -.2, 0)), .34, .3, 'clay', .03)
+        z0, z1 = bay * 24 + 3.6, bay * 24 + 20.4; y = max(rock((30.4, 4, (z0 + z1) / 2), (0, -1, 0)).y, .3) + .55
+        for dx in (-.55, .55): w.box(.09, .16, z1 - z0, 30.4 + dx, y, (z0 + z1) / 2, 'steel', .02)
+        for j in range(16): w.box(1.7, .12, .24, 30.4 + R.uniform(-.06, .06), y - .13, z0 + .5 + j * 1.06, 'clay', .02, ry=R.uniform(-.06, .06))
+        for j in range(R.choice((1, 2, 2))):
+            w.at(30.4, y + .1, z0 + 4.5 + j * 2.6 + bay); w.box(1.25, .95, 1.9, 0, .95, 0, 'rust' if (bay + j) % 2 else 'hull2', .07); w.box(1.05, .1, 1.7, 0, 1.44, 0, 'dark', .02)
+            for i in range(9): w.box(R.uniform(.25, .5), R.uniform(.2, .4), R.uniform(.25, .5), R.uniform(-.35, .35), 1.5 + R.uniform(0, .14), R.uniform(-.65, .65), 'stone', .05, ry=R.uniform(0, 3), rz=R.uniform(-.4, .4))
+            for sx in (-1, 1):
+                w.box(.07, .16, 2.05, sx * .66, 1.4, 0, 'iron', .02)
+                for sz in (-1, 1): w.lathe([(0, -.05), (.24, -.05), (.24, .02), (.2, .05), (0, .05)], 'iron', 16).matrix_world = __import__('mathutils').Matrix.Translation((30.4 + sx * .55, y + .32, z0 + 4.5 + j * 2.6 + bay + sz * .6)) @ __import__('mathutils').Matrix.Rotation(PI / 2, 4, 'Z')
+            w.pop()
     for x, y, z, a, power in LA:
-        l = V((x, y, z)); up = rock(l + V((0, .6, 0)), (.25, 1, 0)) if x > -20 else rock(l, (-1, .25, 0)); w.rope(up, l + V((0, .5, 0)), .05, .03); w.at(l.x, l.y, l.z); cage(w, .5, 1.25); w.pop()
+        l = V((x, y, z)); sx = 1 if x > 0 else -1
+        if a == (0, 0, 0): w.rope(rock(l, (0, 1, 0)), l + V((0, .6, 0)), .02, .035)
+        else: p = rock(l + V((-sx * 2, .9, 0)), (sx, 0, 0)); w.beam(p, l + V((0, .75, 0)), .12, .16, 'iron', .01); w.beam(p + V((0, -1.1, 0)), l + V((sx * .4, .6, 0)), .07, .07, 'iron', 0)
+        w.at(l.x, l.y, l.z); cage(w, .5, 1.2); w.pop()
     return w
 
 

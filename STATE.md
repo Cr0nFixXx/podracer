@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 48
+**Session Number:** 49
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,6 +127,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2KR
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 49, neunte Runde fortgesetzt. Die letzte Arbeit der unterbrochenen Sitzung 48 lag nur auf den Render-Sandboxes und ist gesichert: Felshaube um die Höhlen der Nebenwege (`hoodOf`, `SKIN`) und verwitterte Flanken an Tunneln (`cragFlanks` in `world.ts`).
 
 Sitzung 48, neunte Runde ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Anlass: eigene Durchsicht und zwei Hinweise des Auftraggebers aus #37 (Tunnel zu einfach, Fels unscharf). Die fünf überdachten Nebenwege haben je eine eigene Höhle aus Blender statt derselben glatten Röhre (`gaenge.py`), Felstexturen werden mit TRAA eine dreiviertel Stufe schärfer gelesen (`TEXEL`). Offen: Böschungen der Haupttunnel sind eine glatte Ebene, danach alle Pflichtprüfungen, Bericht und Nachricht in #33.
 
@@ -257,6 +259,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`, `tools/blender/gaenge.py`, `src/assets/kits/*.json`, `tools/ci/unit.ts`: Höhlen bleiben in der Felshaube ihres Wegs, geschlossene Haut aus Fels außen, Tunnelflanken aus Gesteinsbänken (2KR).
 - `tools/blender/gaenge.py` (neu), `fels.py`, `tatooine.py`, `src/assets/kits/*.json`: fünf Höhlen der Nebenwege mit Einbauten (2KR).
 - `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`: Höhlenstücke auch gewendet und gespiegelt, eigene Höhle je Nebenweg, glatte Röhre, Tropfsteine und Lampenplatten entfallen dort (2KR).
 - `src/game/groundSampling.ts`, `materials.ts`, `terrainMaterial.ts`, `render/pipeline.ts`: schärfere Texturstufe mit TRAA, `TEXEL` und `FINER` (2KR).
@@ -855,6 +858,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).
 - **`THIS`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).
 - **`489fcf8`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
 - **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.

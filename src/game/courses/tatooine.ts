@@ -7,8 +7,9 @@ import * as THREE from 'three/webgpu';
 import { apron, footOf, landSheet, levelGround, masonry, outline, plinth } from '../anchor';
 import { kitGeometry, kitPart } from '../kits';
 import { CAVES, rockMesh, type Cave } from '../rockParts';
-import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
-import { gallery } from './gallery';
+import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
+import { TUNNEL_DECK } from '../physics';
+import { gallery, type Hood } from './gallery';
 import { courseTones } from '../surfaces';
 import { suiteOf } from '../superworks';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
@@ -148,6 +149,25 @@ export function roofs(S: Sample[]): [number, number][] { const out: [number, num
 const SIDE_CAVES: Record<string, Cave> = { Rohrgang: CAVES.bohr, Erzgang: CAVES.ader, Sturmkeller: CAVES.wind, Mühlgang: CAVES.quader, Krugkeller: CAVES.krug };
 export const sideCaveOf = (path: { id: number; name?: string }): Cave | null => (path.id && SIDE_CAVES[path.name ?? '']) || null;
 export const sideCaveNames = () => Object.keys(SIDE_CAVES);
+/** the outside of the skin `buildTunnel` lays round a side way, metres beyond the plain tube */
+export const SKIN = 0.9;
+/** The hood of rock over a side way as `buildTunnel` heaps it up: level on top, a slope to both sides, cut short where another road passes. */
+export function hoodOf(td: TrackData, path: { samples: Sample[] }): Hood {
+  const S = path.samples, roads: { q: Sample; own: number }[] = [], known = new Map<number, number>(); for (const p of td.paths) for (let j = 0; j < p.samples.length; j += 2) roads.push({ q: p.samples[j], own: p.samples === S ? j : -1 });
+  const top = (s: Sample) => Math.max(s.hw + 1.5, s.hw + TUNNEL_SHOULDER - 1.5), foot = (i: number, side: number) => {
+    const k = Math.max(0, Math.min(S.length - 1, Math.round(i / 3) * 3)), key = k * 2 + (side > 0 ? 1 : 0), old = known.get(key); if (old !== undefined) return old; const s = S[k], dw = top(s); let to = dw + 12 + (s.roof + TUNNEL_DECK) * 0.5;
+    const near = roads.filter(({ q, own }) => (own < 0 || Math.abs(own - k) > 90) && (q.x - s.x) ** 2 + (q.z - s.z) ** 2 < (to + q.hw + 4) ** 2);
+    while (to > dw + 0.6 && near.some(({ q }) => Math.hypot(q.x - s.x - s.rx * side * to, q.z - s.z - s.rz * side * to) < q.hw + 1.6)) to -= 0.5; known.set(key, to); return to;
+  };
+  return {
+    inside(i, lat, up) {
+      const s = S[Math.max(0, Math.min(S.length - 1, Math.round(i)))], D = s.roof + TUNNEL_DECK, w = Math.abs(lat), dw = top(s), e = SKIN - 0.3; if (up > D - 0.25) return false;
+      if (up <= 1.4 + (s.roof - 1.5 + e) * tunnelProfile(Math.min(1, w / (s.hw + TUNNEL_SHOULDER + e)))) return w < s.hw + TUNNEL_SHOULDER + e;
+      return w <= dw + (foot(i, lat < 0 ? -1 : 1) - dw) * Math.min(1, Math.max(0, (D - up) / (D + 1.5))) - 0.5;
+    },
+    room(side, from, to) { let least = 1e9; for (let i = from; i <= Math.min(S.length - 1, to); i += 6) least = Math.min(least, foot(i, side)); return least; },
+  };
+}
 /** every stretch of a way that has a roof, whatever kind of tunnel it is */
 export function covered(S: Sample[]): [number, number][] { const out: [number, number][] = []; for (let i = 0; i < S.length; i++) { if (!(S[i].roof > 0)) continue; const a = i; while (i < S.length - 1 && S[i + 1].roof > 0) i++; if (i - a >= 8) out.push([a, i]); } return out; }
 export const caveOf = (td: TrackData, n: number): Cave | null => td.def.id === 'mosespa' ? (n % 3 === 2 ? CAVES.gang : null) : td.def.id === 'boonta' ? (n % 2 ? CAVES.klamm : n === 2 ? CAVES.zisterne : n === 4 ? CAVES.salz : null) : null;
@@ -206,11 +226,11 @@ export class Umland {
     // marks along the open road, on the outside of bends and at uneven distances
     { const K = kitPart('poller'), list: THREE.Matrix4[] = [], q = new THREE.Quaternion(); if (K) { for (let i = 40, n = 0; i < N - 40; i += Math.abs(S[i].curv) > 0.0025 ? 11 + Math.round(5 * h2(n, 6)) : 26 + Math.round(38 * h2(n, 6)), n++) { const s = S[i], side = s.curv > 0.0015 ? -1 : s.curv < -0.0015 ? 1 : n % 2 ? 1 : -1, wall = side > 0 ? s.wallR : s.wallL; if (!(side > 0 ? s.rockR : s.rockL)) continue; const p = beside(s, side * (wall + 2.4 + 3 * h2(n, 8))); if (edgeDist(p.x, p.z) < 1.2) continue; q.setFromEuler(new THREE.Euler((h2(n, 1) - 0.5) * 0.34, h2(n, 2) * 6.28, (h2(n, 3) - 0.5) * 0.34)); const floor = heightAt(p.x, p.z), lift = Math.max(0, s.y + s.ramp - side * s.hw * s.bank + 0.9 - floor); if (lift > 3.4) continue; list.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, floor, p.z), q, new THREE.Vector3(1.35, 1.35 + 0.5 * h2(n, 4) + lift / Math.max(1, K.size.y), 1.35))); } // (the post is as much longer as the land lies below the road: it used to stand on nothing)
       const m = new THREE.InstancedMesh(K.geometry, solid, Math.max(1, list.length)); list.forEach((x, i) => m.setMatrixAt(i, x)); m.count = list.length; m.name = 'Streckenmarken'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); this.gone.push(m); } }
-    const dig = (W: Sample[], ra: number, rb: number, cave: Cave, look: THREE.Material, holes: ReturnType<typeof skylights>, own = false) => { // (`own`: nothing else lies over a side way that would keep the sun out)
-      const at = new THREE.Vector3(W[ra].x, W[ra].y, W[ra].z), holder = new THREE.Group(), g = gallery(cave, W, ra, rb, holes, at); holder.position.copy(at); holder.name = 'Felsgang'; G.add(holder); this.galleries.push({ S: W, a: ra, b: rb });
-      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, solid, 'Stollentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = own || name === 'Stollentechnik'; holder.add(m); this.gone.push(q); }
+    const dig = (W: Sample[], ra: number, rb: number, cave: Cave, look: THREE.Material, holes: ReturnType<typeof skylights>, hood?: Hood) => { // (only the hood lies over a side way, its rock has to keep the sun out itself)
+      const at = new THREE.Vector3(W[ra].x, W[ra].y, W[ra].z), holder = new THREE.Group(), g = gallery(cave, W, ra, rb, holes, at, hood); holder.position.copy(at); holder.name = 'Felsgang'; G.add(holder); this.galleries.push({ S: W, a: ra, b: rb });
+      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, solid, 'Stollentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = !!hood || name === 'Stollentechnik'; holder.add(m); this.gone.push(q); }
     };
-    for (const path of td.paths) { const cave = sideCaveOf(path), look = cave && o.caves?.(cave.rock); if (cave && look && rockMesh(cave.rock)) for (const [a, b] of covered(path.samples)) dig(path.samples, a, b, cave, look, [], true); }
+    for (const path of td.paths) { const cave = sideCaveOf(path), look = cave && o.caves?.(cave.rock); if (cave && look && rockMesh(cave.rock)) for (const [a, b] of covered(path.samples)) dig(path.samples, a, b, cave, look, [], hoodOf(td, path)); }
     // tunnels: each of them something else
     let run = 0; for (let i = 0; i < N; i++) { const on = (s: Sample) => s.roof > 0 && s.tun !== 3; if (!on(S[i])) continue; const ra = i; while (i < N - 1 && on(S[i + 1])) i++; const rb = i, n = run++; if (rb - ra < 8) continue;
       const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock);
