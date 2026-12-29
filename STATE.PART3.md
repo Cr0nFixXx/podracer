@@ -170,7 +170,11 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 14:14 | 3ZC, 3. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 14:26 | 3ZC, 3. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 14:23 | 3ZC, 3. Entwurf | `df90924` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `c10a828` | PASS | neu 44,89 und 44,30 ms, alt 44,62 und 46,05 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
+| 29.12. 14:16 | 3ZC, 3. Entwurf | `df90924` | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
+| 29.12. 14:11 | 3ZC, 3. Entwurf | `df90924` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
+| 29.12. 14:00 | 3ZC, 3. Entwurf | Arbeitsstand | alle vier auf WebGL2 | PASS | wie WebGPU |
 | 29.12. 14:12 | 3ZC, 3. Entwurf | Arbeitsstand | Audit aller 26 Racer (`audit6.sh`) | PASS | 26 von 26 |
 | 29.12. 14:09 | 3ZC, 3. Entwurf | `a436169` | `gates.sh` (CPU-Maschine) | FAIL | nur `pods-baseline.json`: Werte von vor dem Umzug der Leitschaufeln, für die vier Racer. 587 Modultests, Strecken, Netz und beide Builds grün |
 | 29.12. 14:01 | 3ZC, 3. Entwurf | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB. Davor Abbruch mit 1,88 MB Teilen |
@@ -235,7 +239,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Vergleichswerte der vier Racer nachgezogen
+- `THIS` 3ZC: Werksbilder, Rennbild und Messwerte zum dritten Entwurf
+- `df90924` 3ZC: Vergleichswerte der vier Racer nachgezogen
 - `a436169` 3ZC: dritter Entwurf der vier Muster, Turbinen statt Kolbenmotoren, vier Düsen wie am Kampfjet
 - `85e27db` Quittung für 3ZC, zweiter Entwurf (`c10a828`)
 - `c10a828` 3ZC: Bericht, Werksbilder und Beschreibungen der vier Racer, Regeln und ADR 0032
