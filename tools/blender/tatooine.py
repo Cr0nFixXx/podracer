@@ -13,7 +13,7 @@ PI, V = math.pi, Vector
 # Name: Farbe, Rauheit, Art (0 Lack, 1 Metall, 2 Stein, 3 weich, 4 Licht, 6 Putz), Lichtkanal
 MATS = [('hull', 0x8d8474, .58, 0, 0), ('hull2', 0x69645b, .64, 0, 0), ('red', 0x74402e, .62, 0, 0), ('teal', 0x4d6b64, .62, 0, 0), ('ochre', 0xa9844e, .64, 0, 0), ('iron', 0x4b4540, .56, 1, 0),
         ('steel', 0x807d77, .42, 1, 0), ('dark', 0x201e1c, .74, 1, 0), ('brass', 0x94703f, .4, 1, 0), ('rust', 0x683f2a, .8, 0, 0), ('clay', 0xa38462, .94, 6, 0), ('plaster', 0xc4ab87, .93, 6, 0),
-        ('stone', 0x8f795c, .95, 2, 0), ('rubber', 0x1c1b1a, .82, 3, 0), ('cloth', 0x9d4a30, .92, 3, 0), ('cloth2', 0xc9b48c, .92, 3, 0), ('warm', 0xffb067, 1, 4, 0), ('cool', 0x86cfff, 1, 4, 0), ('alarm', 0xff3a1c, 1, 4, 2), ('soot', 0x2b2622, .9, 0, 0)]
+        ('stone', 0x8f795c, .95, 2, 0), ('rubber', 0x1c1b1a, .82, 3, 0), ('cloth', 0x9d4a30, .92, 3, 0), ('cloth2', 0xc9b48c, .92, 3, 0), ('warm', 0xffb067, 1, 4, 0), ('cool', 0x86cfff, 1, 4, 0), ('alarm', 0xff3a1c, 1, 4, 2), ('soot', 0x2b2622, .9, 0, 0), ('sand', 0xc4a373, .98, 2, 0)]
 MI = {m[0]: i for i, m in enumerate(MATS)}
 
 
@@ -844,7 +844,7 @@ def wasserhaus(): import fels; return fels.wasserhaus(rock_store())
 def salzwerk(): import fels; return fels.salzwerk(rock_store())
 
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk; import gassen; gassen.bind(globals()); KIT.update(gassen.KIT)  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
 
 
 def finish(name, w):

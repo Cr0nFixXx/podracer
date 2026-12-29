@@ -13,6 +13,18 @@ const FIELD = 12, CORE = 14, HALF = 17, LIFT = 0.17;
 const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 } };
 export const bridgeKit = (course: string): boolean => !!DEPTH[course] && !!kitPart(`bruecke_${course}`) && !!kitPart(`pfeiler_${course}`);
 
+/** How far the plain road surface sinks at each sample of a path, metres (0 = it stays). The slabs and plates of a bridge are modelled in Blender,
+ *  the surface of the road used to lie on top of them: every bridge looked like a street. Now it dives under the deck within some 16 m, so that
+ *  the plates come out of the sand that blew onto both ends. */
+export function deckSink(td: TrackData, path: Path): Float32Array | null {
+  if (!bridgeKit(td.def.id)) return null;
+  const S = path.samples, n = S.length, on = new Uint8Array(n), out = new Float32Array(n); let any = false;
+  for (let i = 0; i < n; i++) if (S[i].bridge && !S[i].gap) on[i] = 1;
+  for (let i = 1; i < n - 1; i++) { if (S[i].gap === S[i + 1].gap || S[i].bridge || S[i + 1].bridge) continue; if (S[i + 1].gap) for (let k = Math.max(0, i - FIELD + 1); k <= i; k++) on[k] = 1; else for (let k = i + 1; k < Math.min(n, i + 1 + FIELD); k++) on[k] = 1; }
+  for (let i = 0; i < n; i++) { if (!on[i]) continue; let d = 0; while (d < 9 && (on[i - d] || S[i - d]?.gap) && (on[i + d] || S[i + d]?.gap)) d++; const t = Math.min(1, d / 8); out[i] = 0.72 * t * t * (3 - 2 * t); any ||= out[i] > 0; }
+  return any ? out : null;
+}
+
 export interface Works { /** pieces with the middle of what they show */ parts: { geometry: THREE.BufferGeometry; x: number; y: number; z: number }[]; /** masonry of the abutments */ stones: THREE.BufferGeometry | null }
 
 /** `slim` squeezes what hangs below the road, so that a crossing keeps its air. Vertices behind `to` are drawn onto the end. */

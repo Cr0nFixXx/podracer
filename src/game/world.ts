@@ -16,7 +16,7 @@ import { canyonWalls, crag } from './cliffFace';
 import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
 import { root } from './anchor';
-import { bridgeKit, bridgeworks, type Works } from './bridgework';
+import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
@@ -447,7 +447,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       for (let k = 1; k < K; k++) { const s = S[idxs[k]], pr = S[idxs[k - 1]], d = Math.hypot(s.x - pr.x, s.z - pr.z); dAcc[k] = dAcc[k - 1] + d; vAccs[k] = vAccs[k - 1] + d / Math.max(24, (s.hw + pr.hw) * 0.7); }
       // branch roads (shortcuts, cave tubes) start and end INSIDE the main road: there they are tucked 12 cm under its surface instead of
       // lying on top of it (their crown and edge used to show as ridges across the main road)
-      const M = td.main.samples, nm = M.length;
+      const M = td.main.samples, nm = M.length, sink = deckSink(td, path);
       const tuck = (k: number, x: number, z: number, y: number) => {
         if (path.id === 0) return y;
         const i = idxs[k], c = i < 70 ? path.mainFrom : i > n - 71 ? path.mainTo : NaN; if (c !== c) return y;
@@ -457,7 +457,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       };
       /** one cross row of vertices; `tile` > 0 = natural ground (world-space UVs, no kerb lip), 0 = built deck (u across, v along) */
       const row = (k: number, lift: number, tile: number, pos: number[], uv: number[], apron?: number[]) => {
-        const s = S[idxs[k]], lipStart = 1 - 2 / across;
+        const s = S[idxs[k]], lipStart = 1 - 2 / across, low = sink ? sink[idxs[k]] : 0; if (low) lift -= low;
         for (let a = 0; a <= across; a++) {
           const f = a / across, lat = -s.hw + f * 2 * s.hw, e = Math.abs(f * 2 - 1);
           const lip = !tile && e > lipStart ? 0.18 * (e - lipStart) / (1 - lipStart) : 0;
@@ -523,7 +523,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         const cols = across + 1 + 2 * NA, kinds: number[] = []; // (kinds: per row the kind of the left and of the right edge strip)
         const shoulder = (q: Sample, sd: number, w: number, kind: number, j: number, f: number, lift: number) => {
           const d = w * SU[j], lat = sd * (q.hw + d), x = q.x + q.rx * lat, z = q.z + q.rz * lat;
-          pos.push(x, edgeY(q, sd, d) + lift, z); uv.push(x / tile, z / tile); fade.push(w > 0 ? isle(x, z, f) * (kind === 2 ? 1 : j && j < NA - 1 ? Math.min(1, Math.max(0, SF[j] + 0.95 * (wander(q.s / 5.7 + j * 4.1, sd * 7 + 60) - 0.5) + 0.7 * (wander(q.s / 2.3 + j * 9.7, sd * 7 + 75) - 0.5))) : SF[j]) : 0); // (2C: thins out here sooner, there later)
+          pos.push(x, edgeY(q, sd, d) + lift - (sink ? sink[S.indexOf(q)] : 0), z); uv.push(x / tile, z / tile); fade.push(w > 0 ? isle(x, z, f) * (kind === 2 ? 1 : j && j < NA - 1 ? Math.min(1, Math.max(0, SF[j] + 0.95 * (wander(q.s / 5.7 + j * 4.1, sd * 7 + 60) - 0.5) + 0.7 * (wander(q.s / 2.3 + j * 9.7, sd * 7 + 75) - 0.5))) : SF[j]) : 0); // (2C: thins out here sooner, there later)
         };
         for (let k = kA; k <= kB; k++) {
           const f = Math.min(k < r.a ? (dAcc[k] - dAcc[kA]) / lenIn : 1, k > last ? 1 - (dAcc[k] - dAcc[last]) / lenOut : 1);
