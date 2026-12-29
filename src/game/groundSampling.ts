@@ -5,7 +5,13 @@ import type { TexSet, DetailKind } from './textures';
 // Match the node types of materials.ts (TSL swizzles are resolved by the backend).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const { abs, clamp, dFdx, dFdy, dot, float, floor, int, fract, mix, normalize, oneMinus, smoothstep, step, texture, vec2, vec3, vec4 } = TSLmod as N;
+const { abs, clamp, dFdx, dFdy, dot, float, floor, int, fract, mix, normalize, oneMinus, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSLmod as N;
+
+/** How much of a pixel a picture spreads over. With TRAA every frame looks through another part of the pixel, so a finer level of a texture can be
+ *  read without shimmer: 0.6 is three quarters of a level sharper. Rock walls looked soft from fifty metres on before (2026-12-29). 1 = without TRAA.
+ *  `FINER` is the same as a bias for reads that bring no gradients. Set by the post chain (render/pipeline.ts). */
+export const TEXEL: { value: number } & N = uniform(1), FINER: { value: number } & N = uniform(0);
+export function finerTextures(temporal: boolean) { TEXEL.value = temporal ? 0.6 : 1; FINER.value = Math.log2(TEXEL.value); }
 
 /** Move material into the lower layer's hollows only within the transition.
  * Bounded contrast keeps coverage monotone and the 0/1 endpoints exact. */
@@ -42,7 +48,7 @@ export function patches(q: N, rotation: number, slopes?: { dx: N; dy: N }) {
   };
   const a = corner(base.add(upper)), b = corner(base.add(vec2(1, 0))), c = corner(base.add(vec2(0, 1)));
   const blend = (x: N, y: N, z: N, weight: N) => x.mul(weight.x).add(y.mul(weight.y)).add(z.mul(weight.z));
-  const dx = slopes?.dx ?? dFdx(q), dy = slopes?.dy ?? dFdy(q); // (`slopes`: where q jumps from one projection to the next, its own derivatives would draw a line)
+  const dx = (slopes?.dx ?? dFdx(q)).mul(TEXEL), dy = (slopes?.dy ?? dFdy(q)).mul(TEXEL); // (`slopes`: where q jumps from one projection to the next, its own derivatives would draw a line)
   return {
     // POM uses a fixed triangle during the short march. The offset is in the
     // original tangent plane, so this works with rotated/scaled patches too.

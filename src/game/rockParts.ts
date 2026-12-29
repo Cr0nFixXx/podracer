@@ -20,10 +20,16 @@ async function unpack(text: string): Promise<RockMesh> {
 }
 /** The caves, each a straight piece that repeats: mesh of the rock, its fittings (kits.ts), half width, height and length it was built in (m).
  *  `gang` = the quarried gallery of the Arena. Under the Boonta-Kessel: `klamm` = washed out by water, `zisterne` = an old water house hewn into
- *  the rock, `salz` = the workings at the edge of the salt pan. `deep` = its bays reach further out than the plain tube, which is left out there. */
-export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean }
+ *  the rock, `salz` = the workings at the edge of the salt pan. `deep` = its bays reach further out than the plain tube, which is left out there.
+ *  The side ways have caves of their own (tools/blender/gaenge.py): `bohr` = bored by a machine, `ader` = a vein of ore taken out upwards, `wind` =
+ *  hollowed by the wind, `quader` = a quarry, `krug` = a hewn vault with niches. `turns` = how a piece may be hung up beside its neighbour:
+ *  1 = also back to front, 2 = also as its mirror image. Both ends of such a piece have the same section, left like right. */
+export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean; turns?: number }
 export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, high: 27, long: 72 }, klamm: { rock: 'klamm', fittings: 'lager', wide: 34.5, high: 27, long: 72 },
-  zisterne: { rock: 'zisterne', fittings: 'wasserhaus', wide: 34.5, high: 27, long: 72, deep: true }, salz: { rock: 'salz', fittings: 'salzwerk', wide: 34.5, high: 27, long: 72, deep: true } } satisfies Record<string, Cave>;
+  zisterne: { rock: 'zisterne', fittings: 'wasserhaus', wide: 34.5, high: 27, long: 72, deep: true }, salz: { rock: 'salz', fittings: 'salzwerk', wide: 34.5, high: 27, long: 72, deep: true },
+  bohr: { rock: 'bohr', fittings: 'bohrring', wide: 15.4, high: 25, long: 72, deep: true, turns: 1 }, ader: { rock: 'ader', fittings: 'stempel', wide: 28.4, high: 25, long: 72, deep: true, turns: 1 },
+  wind: { rock: 'wind', fittings: 'windlicht', wide: 20.4, high: 21, long: 72, deep: true, turns: 3 }, quader: { rock: 'quader', fittings: 'steinlicht', wide: 15.4, high: 25, long: 72, deep: true, turns: 1 },
+  krug: { rock: 'krug', fittings: 'kruglicht', wide: 20.4, high: 21, long: 72, deep: true, turns: 3 } } satisfies Record<string, Cave>;
 /** The rock arch over the road of one course in its five pieces (0 and 4 the sides, 1 … 3 the crown that comes down), built with a radius of `ARCH_R` m. */
 export const ARCH_R = 32;
 export const rockArch = (course: string): RockMesh[] | undefined => levels(`bogen_${course}`, 5);

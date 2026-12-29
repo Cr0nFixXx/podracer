@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
-import { deposits, patches, settleEdge } from './groundSampling';
+import { FINER, TEXEL, deposits, patches, settleEdge } from './groundSampling';
 import { forestCover, mossRock } from './render/forestFloor';
 import { OILED, oilFilm } from './render/refineryGround';
 import { lavaLand } from './render/lavaGround';
@@ -211,7 +211,7 @@ export function landMap(e: ErosionMap): { tex: THREE.DataTexture; x0: number; z0
 export function terrainMaterial(o: TerrainMatOpts) {
   // The four grounds arrive as layers of arrays (`stackSets`): two or four textures instead of eight, which leaves room for the two lamps
   // that cast shadows in a race. Gravel and crust on a volcano share the basalt relief. Counted for every world in tools/ci/shaderlimits.ts.
-  const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return set.layer === undefined ? t : t.depth(int(set.layer)); };
+  const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return (set.layer === undefined ? t : t.depth(int(set.layer))).bias(FINER); };
   const volcanic = o.themeId === 'lava';
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
   // (the core asks the mesh how steep the ground is, never the finished normal: colour, gloss, occlusion and the normal itself share these
@@ -280,7 +280,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const fx = sunk ? wp.x.add(sunk.move.x) : wp.x, fz = sunk ? wp.z.add(sunk.move.y) : wp.z;
   const fineUV = vec2(fx.mul(0.83).sub(fz.mul(0.558)), fx.mul(0.558).add(fz.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
-  let detFine: N = texture(dTex, fineUV).bias(0.61);
+  let detFine: N = texture(dTex, fineUV).bias(FINER.add(0.61));
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
@@ -318,7 +318,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.calm && !lunar) {
     // (one plane per point, the steeper one: grain is too fine for the change at 45 degrees to show. Its own gradients keep that line from flickering)
     const turned = step(bz, bx).toVar(), h = mix(wp.x, wp.z, turned), one = vec2(wp.z, wp.y).add(rockWarp.mul(4.7)), two = vec2(wp.x, wp.y).sub(rockWarp.mul(4.7)), at = mix(two, one, turned).toVar(), gx = mix(dFdx(two), dFdx(one), turned).toVar(), gy = mix(dFdy(two), dFdy(one), turned).toVar();
-    const face = (k: number, shift: number): N => texture(dTex, at.mul(k).add(shift)).grad(gx.mul(k), gy.mul(k));
+    const face = (k: number, shift: number): N => texture(dTex, at.mul(k).add(shift)).grad(gx.mul(k).mul(TEXEL), gy.mul(k).mul(TEXEL));
     detMid = mix(detMid, face(1 / 6.7, 0.21), wK); detFine = mix(detFine, face(1 / 1.61, 0.57), wK);
     if (o.drifted) {
       const seen = (at: N): N => texture(m, at).b, bent = rockWarp.mul(vec2(0.31, 0.19)), up = seen(vec2(h.mul(1 / 23), wp.y.mul(1 / 88)).add(bent)), flat = seen(vec2(h.mul(1 / 131), wp.y.mul(1 / 16.5)).add(bent).add(0.37));

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `dcabddf8320b0c6698fd301c675999c82df57665`
+**Last Successful Commit:** `489fcf8`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 47
+**Session Number:** 48
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -126,7 +126,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KR
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
+
+Sitzung 48, neunte Runde ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Anlass: eigene Durchsicht und zwei Hinweise des Auftraggebers aus #37 (Tunnel zu einfach, Fels unscharf). Die fünf überdachten Nebenwege haben je eine eigene Höhle aus Blender statt derselben glatten Röhre (`gaenge.py`), Felstexturen werden mit TRAA eine dreiviertel Stufe schärfer gelesen (`TEXEL`). Offen: Böschungen der Haupttunnel sind eine glatte Ebene, danach alle Pflichtprüfungen, Bericht und Nachricht in #33.
 
 Sitzung 47, achte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde8.md)). Die Arbeit der unterbrochenen Sitzung 46 lag nur auf den Render-Sandboxes und ist gesichert (`dcabddf`). Neu: Fels unter Hochwegen endet in Stufen statt an einer geraden Schnittkante (`c29e824`), eigene Abzweigweiser, Lichtmasten und Straßenränder je Strecke aus Blender (`wayside.ts`, `wegrand.py`) statt der Möbel des Gefängnismonds. Wartet auf das Urteil des Auftraggebers.
 
@@ -255,6 +257,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `tools/blender/gaenge.py` (neu), `fels.py`, `tatooine.py`, `src/assets/kits/*.json`: fünf Höhlen der Nebenwege mit Einbauten (2KR).
+- `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`: Höhlenstücke auch gewendet und gespiegelt, eigene Höhle je Nebenweg, glatte Röhre, Tropfsteine und Lampenplatten entfallen dort (2KR).
+- `src/game/groundSampling.ts`, `materials.ts`, `terrainMaterial.ts`, `render/pipeline.ts`: schärfere Texturstufe mit TRAA, `TEXEL` und `FINER` (2KR).
 - `src/game/wayside.ts` (neu), `prison.ts`, `trackDetail.ts`, `world.ts`: Weiser, Lichtmasten und Straßenrand der Wüste aus dem Bausatz, Lampen und Lichtkegel unverändert (2KR).
 - `tools/blender/wegrand.py` (neu), `tatooine.py`, `src/assets/kits/tatooine.json`: zwölf Bauteile für den Straßenrand (2KR).
 - `src/game/cliffFace.ts`: Fels unter Hochwegen endet auf der nächsttieferen Gesteinsbank (2KR).
@@ -550,7 +555,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T18:05Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-29T18:46Z | 2KR | `THIS` | ONLY="caves:" npm run check:unit (CPU-Sandbox) | PASS | Zwei Tests: freie Fahrbahn, Drehsinn der Flächen, Stückenden passen aneinander. Der neue Test fand eine Schurre über der Bahn, behoben. |
+| 2026-12-29T18:12Z | 2KR | `489fcf8` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T17:19Z | 2KR | `dcabddf8320b0c6698fd301c675999c82df57665` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, 17 Strecken, 26 Modelle, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T14:05Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-29T14:03Z | 2KR | `THIS` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
@@ -849,7 +855,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
+- **`THIS`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).
+- **`489fcf8`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
 - **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.
 - **`dcabddf`:** 2KR: Arbeit der unterbrochenen Sitzung 46 gesichert.
 - **`THIS`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).

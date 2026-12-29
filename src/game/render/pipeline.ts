@@ -8,6 +8,7 @@ import { sharpen } from 'three/examples/jsm/tsl/display/SharpenNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import type { GfxSettings } from '../settings';
+import { finerTextures } from '../groundSampling';
 import { LakeMirror } from '../lakeMirror';
 import { PostFX } from '../post';
 import { onePicture, warmChain, type PostChain } from './chain';
@@ -51,7 +52,7 @@ export class NextPost implements PostChain {
 
   constructor(renderer: THREE.WebGPURenderer, private readonly scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
     const own = <T extends { dispose?: () => void }>(d: T): T => { this.own.push(d); return d; };
-    this.camera = camera; this.renderer = renderer; this.temporal = gfx.aa === 'smaa';
+    this.camera = camera; this.renderer = renderer; this.temporal = gfx.aa === 'smaa'; finerTextures(this.temporal);
     const pre = this.pre = needsPrepass(gfx) ? own(new Prepass(scene, camera, env)) : null;
     const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
     const depth: N = pre ? pre.depth : lit.getTextureNode('depth');
