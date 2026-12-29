@@ -26,7 +26,9 @@ function append() {
 
 if (process.env.PODRACER_BUILD === '1') {
   const { build } = await import('vite');
-  await build({ esbuild: { charset: 'ascii' }, plugins: [beside] });
+  // (ohne Quellkarte: Vite legt beim Verkleinern sonst immer eine des ganzen Skripts an, auch wenn sie niemand benutzt. Bei 30 MB brach der Bau
+  //  daran ab, gemessen von Agent 7E, Issue #36.)
+  await build({ esbuild: { charset: 'ascii', sourcemap: false }, plugins: [beside] });
   append(); console.log(`Bausaetze angehaengt, dist/index.html ${(statSync(new URL('../dist/index.html', import.meta.url)).size / 1e6).toFixed(1)} MB`);
 } else {
   const env = { ...process.env, PODRACER_BUILD: '1', GOGC: process.env.GOGC ?? '20', GOMEMLIMIT: process.env.GOMEMLIMIT ?? '300MiB', GOMAXPROCS: process.env.GOMAXPROCS ?? '2' };

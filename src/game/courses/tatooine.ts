@@ -75,7 +75,10 @@ export function landOf(td: TrackData): Spot[] {
 /** Moves every building to the most level ground near its place, before anything else asks where they stand. Wrecks (`half`) stay: they lie as they fell. */
 export function settleLand(td: TrackData, heightAt: (x: number, z: number) => number, edgeDist: (x: number, z: number) => number) {
   const L = landOf(td); if (settled.has(L)) return; settled.set(L, true);
-  for (const s of L) { const K = kitPart(s.part); if (!K || s.y !== undefined || s.half) continue; const q = levelGround(footOf(K.geometry), s, heightAt, (x, z) => edgeDist(x, z) > s.r + 5 && L.every(o => o === s || Math.hypot(o.x - x, o.z - z) > (o.r + s.r) * 0.92)); s.x = q.x; s.z = q.z; s.floor = q.y; s.drop = q.drop; }
+  // (the land knows only the roads that lie on it. A mast of the wind farm looked for level ground, found it under an elevated way and stood in the
+  //  middle of its deck: 2026-12-29)
+  const decks = td.paths.flatMap(p => p.samples.filter((q, i) => q.bridge && i % 3 === 0)), under = (x: number, z: number, r: number) => decks.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.hw + r) ** 2);
+  for (const s of L) { const K = kitPart(s.part); if (!K || s.y !== undefined || s.half) continue; const q = levelGround(footOf(K.geometry), s, heightAt, (x, z) => edgeDist(x, z) > s.r + 5 && !under(x, z, s.r * 0.62 + 2.5) && L.every(o => o === s || Math.hypot(o.x - x, o.z - z) > (o.r + s.r) * 0.92)); s.x = q.x; s.z = q.z; s.floor = q.y; s.drop = q.drop; }
 }
 const settled = new WeakMap<Spot[], boolean>();
 /** deeper than this under one side of a house nobody builds a foundation: the place is left empty */

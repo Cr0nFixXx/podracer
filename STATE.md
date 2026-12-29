@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 43
+**Session Number:** 44
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,6 +127,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2KR
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 44, siebte Runde fortgesetzt ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Elf Arme sind gebaut und fahrbar: Boonta (Erzgang, Plattenweg, Kielsteg, Tankweg), Arena (Steinbruch, Aquädukt, Gerberschlucht), Dünenpass (Rostklamm, Sturmsteg, Dünenkehle, Windbrücke). Mit Hauptstrecke und altem Nebenweg liegen so bis zu vier Wege nebeneinander. Ein Arm ist mindestens 80 % so breit wie seine Straße, hat keine Kurve unter rund 105 m Radius und kostet oder spart höchstens 2 s. Behoben: Stufe von 0,3 m bis 3 m an den Gabeln (warf Pods mit 40 m/s hoch), Windsäulen mitten auf den Hochwegen, wegfallender alter Nebenweg.
 
 Sitzung 43, siebte Runde: Rückmeldung des Auftraggebers in [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33). Punkte: schwebende Felsen, feinere Texturstufe, mehr Details an Wracks und Bauten, Brücken im Stil der Strecke, Häuschenreihen, mehr und gleichwertige Gabelungen, eigene Abkürzungen. Gesichert aus der unterbrochenen Arbeit: Verankerung im Boden (`anchor.ts`), Brückenbau je Strecke (`bridgework.ts`), Planer für Gabelungen (`tools/ci/arms.ts`), Suchwerkzeug für Schwebendes (`tools/harness/schwebt.js`).
 
@@ -245,6 +247,12 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/trackBuilder.ts` (`relax`, `ARM_BEND`, `stitchBranch`, `parts`): Arme folgen an der Gabel Höhe und Neigung der Straßenkante, weiten enge Kurven selbst auf, bleiben unter 11 % Steigung. Felsbögen nicht in Weitungen über 40 m (2KR).
+- `src/game/data.ts`: alter Nebenweg von Boonta vor den Armen, breitere Arme (Kielsteg, Tankweg, Steinbruch), Felsbogen des Dünenpasses in der Schlucht bei 30 % (2KR).
+- `src/game/courses/tatooine.ts` (`settleLand`): die Suche nach ebenem Boden meidet Hochwege (2KR).
+- `tools/blender/gassen.py` (neu), `src/assets/kits/tatooine.json`: Häuserzeilen, Bergungslager und Bauten der Nebenwege aus Blender (2KR).
+- `tools/build.mjs`: keine Quellkarte beim Verkleinern (Issue #36 von Agent 7E).
+- `tools/ci/unit.ts`: Regeln für Arme, neuer Test „nothing that stands beside the roads …“.
 - `tools/blender/fels.py` (`bogen`, `zisterne`, `salz`, `wasserhaus`, `salzwerk`), `tatooine.py`, `src/assets/kits/`: drei Felsbögen in je fünf Stücken, zwei Höhlen mit Einbauten (2KR).
 - `src/game/setPieces.ts` (`archSize`), `rockParts.ts` (`rockArch`): Bögen von Tatooine aus Blender, Trefferprüfung und Einsturz unverändert (2KR).
 - `src/game/courses/tatooine.ts` (`roofs`, `caveOf`, `deepRuns`), `world.ts` (`caves`): welche Durchfahrt welche Höhle bekommt, Farben je Höhle, alte Röhre dort ausgelassen (2KR).
@@ -522,7 +530,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T03:20Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:58Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:56Z | 2KR | `THIS` | ONLY="ways: nothing that stands" npm run check:unit | PASS | Kein Bauteil unter oder in einem Hochweg. Ohne die Korrektur rot (Boonta, 23 m unter dem Deck). |
+| 2026-12-29T05:40Z | 2KR | `THIS` | ONLY="alts: …" (7 Tests), arches, caves, outcrops, nothing of its scenery | PASS | Elf Arme: höchstens 15 m/s Höhensprung je Bild, keine Wandberührung, Zeit höchstens 2 s neben der Hauptstrecke. |
+| 2026-12-29T03:20Z | 2KR | `f7d32134` | gates.sh auf der CPU-Sandbox | SKIP | Sitzung unterbrochen, ersetzt durch den Lauf auf dem neuen Stand. |
 | 2026-12-29T03:18Z | 2KR | `THIS` | ONLY="caves: rock", "arches: every", "outcrops: ribs" npm run check:unit | PASS | Vier Höhlen ohne Fels unter 8,4 m, Unterseite der drei Bögen höchstens 1,5 m innerhalb und 4 m außerhalb der Trefferlinie, kein Fels auf der Piste. |
 | 2026-12-29T02:57Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0 in 24 s, 207 MB Reserve (vorher 61), Einzeldatei 57,2 MB. |
 | 2026-12-29T02:52Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | FAIL | Mit den neuen Bausätzen (27 MB) vom System beendet. Behoben: sie laufen nicht mehr durch den Bündler, `tools/build.mjs` hängt sie an. |
@@ -810,6 +821,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR: Elf gleichwertige Arme, Gabeln ohne Stufe, Bauten nicht mehr unter Hochwegen, Bau ohne Quellkarte.
+- **`2b9c9de74ee92a93d54e4e7b452a0800d83ffa1c`:** 2KR: Zwischenstand von der Render-Sandbox gesichert.
+- **`3d86e22f6f11642e640bd76219fae03c39408f6d`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert.
 - **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung zu Issue #33 gesichert (Verankerung, Brücken, Arme). Tests der Gabelungen noch rot.
 - **`THIS`:** 2KR: Drei Felsbögen, Zisterne und Salzstollen aus Blender, Bau mit weniger Speicher.
 - **`a6dcedcb1fbef809defb039e49bd186242188bb5`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
