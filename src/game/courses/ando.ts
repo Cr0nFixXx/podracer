@@ -6,7 +6,7 @@
 // Heulerschlucht: everything catches the wind or sounds in it. Horns lean over the road, screw sails turn on the open ground, gliders stand on their
 // ropes high in the gorge and send power down to a winch.
 // Where everything stands follows from the track alone (`standsOf`), so that the canyon, rocks and stories keep clear of it. Looks only: nothing here
-// is known to the physics, and nothing reaches lower than 15 m over a road.
+// is known to the physics. Measured in the finished scene: no gate hangs lower than 15 m over a road, no horn lower than 31 m, and nothing stands in one.
 import * as THREE from 'three/webgpu';
 import { kitPart } from '../kits';
 import type { Sample, TrackData } from '../trackBuilder';
@@ -51,12 +51,14 @@ export function standsOf(td: TrackData): Stand[] {
 export const andoPlaces = (td: TrackData): Place[] => standsOf(td).map(s => ({ x: s.x, z: s.z, r: s.r }));
 
 interface Nest { i: number; side: 1 | -1; lat: number }
+/** a nest reaches nine metres out of its wall: in the narrow crevasses it would stand in the road */
+const ROOM = 10.5;
 /** Where a face of ice stands upright, high and straight enough to hang a nest on it. */
 export function nestsOf(td: TrackData, faceOf: Input['faceOf']): Nest[] {
   if (td.def.id !== 'frost') return []; const S = td.main.samples, N = S.length, wall = overRoad(faceOf), taken = standsOf(td), out: Nest[] = []; let last = -400;
   for (let i = 90; i < N - 90 && out.length < 11; i += 6) {
     if (i - last < 300) continue; for (const side of h2(i, 8) > 0.5 ? [1, -1] as const : [-1, 1] as const) {
-      const s = S[i], f = wall(s, side); if (!f || f[f.length - 1] < 28 || s.roof > 0 || s.gap || s.bridge || s.underpass || Math.abs(s.curv) > 1 / 130) continue; const a = reach(f, 5), b = reach(f, 22); if (a < 1.5 || a > 44 || b - a > 9 || b < a - 4) continue;
+      const s = S[i], f = wall(s, side); if (!f || f[f.length - 1] < 28 || s.roof > 0 || s.gap || s.bridge || s.underpass || Math.abs(s.curv) > 1 / 130) continue; const a = reach(f, 5), b = reach(f, 22); if (Math.min(a, b, reach(f, 13)) < ROOM || a > 46 || b - a > 9 || b < a - 4) continue;
       if ([-7, -4, 4, 7].some(d => { const q = S[i + d], g = q && wall(q, side); return !g || g[g.length - 1] < 24 || Math.abs(reach(g, 8) - reach(f, 8)) > 6.5; })) continue; if (taken.some(t => Math.abs(t.i - i) < 34)) continue;
       out.push({ i, side, lat: side * (s.hw + Math.min(a, b) + 0.6) }); last = i; break;
     }

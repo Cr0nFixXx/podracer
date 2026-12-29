@@ -129,3 +129,16 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Felsspitze zwischen zwei Wegen:** Sie bekommt eine eigene Wand (`nose` in `canyonWalls`). `skipped` meldet je Wandende, ob eine entstand oder warum nicht.
 - **Bilder in Ultra prüfen:** Ohne `ultra` in der Adresse rechnet der Prüfstand mit Geometriestufe 2, andere Zellengröße, andere Wände.
 - **Steile Hänge ohne Wand** zählt [nackt.ts](../../tools/ci/nackt.ts), Aufruf im Kopf der Datei. Ziel: unter 3 %.
+
+## Eiswelt: Schluchten, Bauten und Brücken (29.12.2026, 2LR bis 2LU)
+
+- **Schluchten hängen an `PLANS` in [canyon.ts](../../src/game/canyon.ts), nicht am Thema.** Eine Welt bekommt sie mit einem Eintrag je Strecke. `world.ts` baut die feinen Wände, sobald `field.canyon` da ist. Fehlt das, steht nur die grobe Geländeform.
+- **Material der Wände:** `coldWall` in [glacier.ts](../../src/game/render/glacier.ts), je Strecke eigen (`glacier`, `slate`). Kleine Muster ab 40 m ausblenden, sonst liest sich ihre Wiederholung als Punktraster.
+- **Bauten stehen nach `standsOf`** in [ando.ts](../../src/game/courses/ando.ts), allein aus der Strecke. Die Schlucht hält ihnen den Platz frei (`andoPlaces`). Was an der Wand hängt (`nestsOf`), fragt die gezeichnete Wand.
+- **Keine Gondeln und Seilbahnen auf Ando Prime** (Vorgabe des Auftraggebers). Der Modultest `ice world` wacht darüber.
+- **Zahlen in `data.ts`, von denen gewürfelt wird, nicht auf 0 setzen** (`arches`): Alle später gewürfelten Plätze verschieben sich. Lieber das Zeichnen abschalten.
+- **Neue Brücken über die Hauptstrecke** setzen dort `underpass`. Feste Bauten wie der Eisfall weichen dann aus. Nach jeder neuen Nebenstrecke `setPieces` ausgeben lassen.
+
+## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
+
+- **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.

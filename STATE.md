@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `a7dbb8e24d999f912bad5460d047d62c43a7b505`
+**Last Successful Commit:** `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20`
 
 **Remote:** `origin`
 
@@ -88,10 +88,11 @@ Part of the Skill: arena-wa-state
    - [ ] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
    - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
    - [x] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
-   - [ ] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
+   - [x] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
    - [ ] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
-   - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen*
-   - [ ] *2LU: Ando Prime: Brücken, Tore, Ränder und Belag in eigener Bauart*
+   - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen (Frostspalt-Ring fertig, Heulerschlucht offen)*
+   - [x] *2LU: Ando Prime: Brücken in eigener Bauart*
+   - [ ] *2LV: Ando Prime: eigene Tunnel je Strecke, Belag und Ränder, Fachwerktore ersetzen*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -145,7 +146,7 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LU
+**Step:** 2LS
 
 **Status:** `PENDING_CHECKS`
 
@@ -159,7 +160,7 @@ Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026). Der
 
 ### NEXT STEP
 
-**`gates.sh` für den letzten Commit auswerten** (`/root/gates.txt` auf der CPU-Sandbox), dann 2KZG abhaken und in Issue #35 antworten. Danach 2LR: beide Strecken von Ando Prime durchsehen (`/root/out/ap0` auf der GPU-Sandbox) und die Landschaft nach dem Muster von `canyon.ts` neu bauen. 2KZE nebenbei schließen. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen.
+**`gates.sh` für den letzten Commit auswerten** (`/root/gates.txt` auf der CPU-Sandbox), dann 2LS abhaken. Danach die Antwort des Auftraggebers zu Ando Prime in den GitHub Issues lesen. Ohne Einwände weiter mit 2LV (eigene Tunnel je Strecke) und 2LT (Heulerschlucht: `gabeln.ts` mit anderen Grenzen, bisher keine Gruppe). 2KZE nebenbei schließen. Danach die übrigen Welten in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -213,6 +214,10 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/canyon.ts` (Pläne `frost`, `howler`), `render/glacier.ts` (`coldWall`), `terrainMaterial.ts`, `world.ts`: Landschaft und Wände von Ando Prime (2LR).
+- `tools/blender/ando.py`, `src/assets/kits/ando.json`, `src/game/kits.ts`, `courses/ando.ts` (neu), `frost.ts`, `howler.ts`, `index.ts`, `storySites.ts`, `ambience.ts`, `props.ts`: neun Bauteile und ihre Plätze, Gondeln und Steinringe entfernt (2LS).
+- `src/game/data.ts`: Gabelung mit drei Wegen am Frostspalt-Ring, Eisfall bei 0,092 (2LT). `src/game/iceBridges.ts` (neu): Brücken (2LU).
+- Hilfsskripte auf den Render-Sandboxes: `/root/bin/ap9d.sh` (beide Eisstrecken), `apb9d.sh` (eigene Ansichten), `lu9d.sh` (Code in Ultra), `kitbau9d.sh` (Bauteile nebeneinander).
 - `src/game/nearGround.ts`, `nearRelief.ts` (`WRAP_HALF`, `wrapped`), `tools/ci/unit.ts` (Test `near ground: the window wraps`): Index der Bodenringe exakt (2KZG).
 - `src/game/strata.ts` (neu), `canyon.ts`, `landRim.ts`, `terrain.ts`, `terrainMaterial.ts`, `world.ts`, `tools/ci/nackt.ts` (neu), `unit.ts`: Schluchtwände aus Gesteinsschichten statt Sinusrillen, Messung steiler Hänge ohne Wand (2KZD). `surfaces.ts`: Bodenfarbe der Arena (2KZE). `forkMarks.ts` (neu), `prison.ts`, `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Abzweigweiser je Strecke (2KZF).
 - `src/game/offRoad.ts`, `underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `buildings/pieces.ts`, `tools/harness/schweb.js`, `frei.js` (neu), `tools/ci/unit.ts` (Test `desert lanes`), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
@@ -268,7 +273,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T05:33Z | 2LR-2LU | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:43Z | 2LS | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:40Z | 2LS | Arbeitsbaum | Höhe aller neuen Bauten über allen Fahrbahnen, gemessen in der fertigen Szene (Ultra) | PASS | Tore ab 15,2 m, Hörner ab 31 m, Gleiter ab 48 m. Kein Nest über einer Bahn. |
+| 2026-12-29T05:32Z | 2LS | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | dieselbe Messung | FAIL | Ein Kluftnest ragte bei Sample 792 in den Fahrbahnrand. Behoben: Wand mindestens 10,5 m neben der Bahn. |
+| 2026-12-29T05:37Z | 2LR-2LU | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T05:32Z | 2LR-2LU | Arbeitsbaum | `ONLY=` für sieben betroffene Testgruppen auf der CPU-Sandbox | PASS | 19 Modultests: Schnee, Erzählorte, Eiswelt, Frostspalt-Ring, Heulerschlucht, Ando Prime, Gabelungen. |
 | 2026-12-29T05:24Z | 2LR-2LU | Arbeitsbaum | Volllauf `parallel.mjs` auf der CPU-Sandbox | FAIL | 513 von 517 Modultests, alle Strecken, Pod-Audit und Relay grün. Vier rot: Eisfall im Pulverschneefeld, Lücke ohne Blickfang, Lawine, Klareis am Pistenrand. Behoben. |
 | 2026-12-29T05:22Z | 2LR-2LU | Arbeitsbaum | Bildproben in Ultra: 12 bis 16 Blicke je Strecke in vier Runden, dazu Bauten aus der Nähe, Brücken, Nacht | PASS | 0 Shaderfehler. |
@@ -383,7 +391,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LR bis 2LU: Ando Prime neu, Landschaft, Bauten, Gabelung, Brücken.
+- **`THIS`:** 2LS: Kluftnester mit Abstand zur Bahn, Bericht, Regeln, Übergabe.
+- **`b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20`:** 2LR bis 2LU: Ando Prime neu, Landschaft, Bauten, Gabelung, Brücken.
 - **`a7dbb8e24d999f912bad5460d047d62c43a7b505`:** 2KZG: Wand quer über dem Boonta-Kessel (Issue #35), Test.
 - **`073bd240fb353d58c0ac84bbf9c662f884a75b47`:** 2KZD, 2KZF: Quittung.
 - **`0d1b108b03d572a6c66a6b27a908985993c5fec8`:** 2KZD: Wand um die Felsspitze jeder Gabelung, Bericht und Regeln.
