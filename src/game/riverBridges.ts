@@ -4,6 +4,7 @@
 // Look only: where the road runs, how wide it is and where one falls off is the business of the track builder.
 import * as THREE from 'three/webgpu';
 import { Body, bridgeRuns, LAMP, m, type BridgeInput, type BridgeParts } from './desertBridges';
+import { railed } from './desertDeck';
 import { valueNoise } from './landRim';
 import type { Sample } from './trackBuilder';
 
@@ -47,6 +48,25 @@ export function riverBridges({ td, heightAt, clearLower, geometry }: BridgeInput
         }
       }
       if (b.size) out.solid.push(b.kit());
+    }
+  }
+  return out;
+}
+
+/** The edge of the road where other worlds have a rail of steel: a low wall of dry stone, laid by hand and grown over, with a root along it here and there and a
+ *  lantern every twenty metres. It stands where the rail stood, never nearer to the road, and not on a bridge: there the gutter is the edge. */
+export function riverEdges({ td, geometry }: Pick<BridgeInput, 'td' | 'geometry'>): BridgeParts {
+  const out: BridgeParts = { solid: [], stone: [] }, fine = geometry >= 2, onBridge = new Set<Sample>(); for (const [S, a, b] of bridgeRuns(td)) for (let i = a; i <= b; i++) onBridge.add(S[i]);
+  for (const path of td.paths) for (const sd of [-1, 1]) {
+    const S = path.samples, n = S.length, on = (i: number) => i >= 0 && i < n && railed(S[i], sd) && !onBridge.has(S[i]) && !(S[i].roof > 0); const at = (i: number, e: number, y: number) => { const s = S[i], w = (sd > 0 ? s.wallR : s.wallL) + 0.12 + e; return v3(s.x + s.rx * sd * w, s.y + s.ramp - sd * s.hw * s.bank + y, s.z + s.rz * sd * w); };
+    for (let a = 0; a < n; a++) {
+      if (!on(a)) continue; let e = a; while (on(e + 1) && e - a < 140) e++; if (e - a < 4) { a = e; continue; } const b = new Body(), list = Array.from({ length: e - a + 1 }, (_, k) => a + k), seed = a * 0.37 + path.id * 5 + sd;
+      // two rough courses and a coping; the ends run down into the ground
+      const high = (i: number) => (0.86 + 0.3 * (h1(Math.floor(i / 2), seed) - 0.5)) * Math.min(1, (Math.min(i - a, e - i) + 1) / 5);
+      b.sheet(list.map(i => { const h = high(i), g = 0.12 * (h1(i, seed + 2) - 0.5); return [at(i, 0.05 + g, -0.9), at(i, 0.12 + g, h * 0.55), at(i, 0.2, h), at(i, 0.62, h + 0.07), at(i, 1.04, h), at(i, 1.16 - g, h * 0.5), at(i, 1.3 - g, -1.8)]; }), BLOCK, { edge: j => (j === 2 || j === 4 ? 0.7 : 0.25), sky: () => 0.88, shade: (i, j) => 0.76 + 0.34 * h1(Math.floor((i + (j % 2)) / 1.6) + j * 9.1, seed) });
+      if (fine) for (let i = a + 3; i < e - 3; i += 2) { const k = h1(i * 1.9, seed + 4); if (k < 0.34) { const q = at(i, 0.62, high(i) + 0.1), r = at(i + 1, 0.55 + 0.3 * k, high(i + 1) + 0.12); b.bar([q, q.clone().lerp(r, 0.5).add(v3(0, 0.12, 0)), r], 0.95, 0.24, MOSS, undefined, 0); } if (k > 0.86) { const line = Array.from({ length: 9 }, (_, t) => { const j = Math.min(e, i + Math.round(t * 1.5)); return at(j, 0.1 + 1.0 * valueNoise(t * 0.7 + i, seed), Math.max(-0.2, high(j) * (t % 4 < 2 ? 1.12 : 0.6))); }); b.bar(line, 0.26, 0.26, k > 0.93 ? ROOT : ROOT2, undefined, 0.2); } }
+      for (let i = a + 6; i < e - 4; i += 11) { const p = at(i, 0.62, high(i)); b.rod(p, p.clone().add(v3(0, 1.5, 0)), 0.09, 0.07, ROOT2, 8, 0.8); b.rod(p.clone().add(v3(0, 1.44, 0)), p.clone().add(v3(0, 1.98, 0)), 0.22, 0.14, LAMP, 10, 1); b.rod(p.clone().add(v3(0, 1.98, 0)), p.clone().add(v3(0, 2.18, 0)), 0.3, 0.05, BRONZE, 10, 0.8); }
+      if (b.size) out.solid.push(b.kit()); a = e;
     }
   }
   return out;

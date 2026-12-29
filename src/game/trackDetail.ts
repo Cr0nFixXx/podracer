@@ -173,7 +173,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const gp: number[] = [], gu: number[] = [], gi: number[] = []; let gv = 0;
   const fp: number[] = [], fuA: number[] = [], fi: number[] = []; let fv = 0;
   const posts: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [], studsA: THREE.Matrix4[] = [], studsB: THREE.Matrix4[] = [], canyonLights: THREE.Matrix4[] = [], sconceFrames: THREE.Matrix4[] = [];
-  const ownEdge = hasDesertBridges(td); // (2KW: the desert has walls of plates, clay and rock there, `desertEdges` in desertDeck.ts)
+  const ownEdge = hasDesertBridges(td) || onBaroonda(td) /* (2OA: walls of dry stone, `riverEdges`) */; // (2KW: the desert has walls of plates, clay and rock there, `desertEdges` in desertDeck.ts)
   for (const path of td.paths) {
     const P = path.samples, n = P.length;
     for (const side of [-1, 1]) {

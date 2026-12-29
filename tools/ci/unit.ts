@@ -21,6 +21,9 @@ import { dryTunnels } from '../../src/game/dryTunnels';
 import { carpet, CARPETS, cavernRun, FALLS, Gasspeicher, gorgeOf, HOMES, homesAt, lakesOf, MAIN, mainsOf, PUMP, swapsOf } from '../../src/game/courses/derby';
 import { standsOf } from '../../src/game/courses/ando';
 import { refineVault } from '../../src/game/iceVaults';
+import { baroondaPlaces, Flusstal, onBaroonda, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
+import { River, riverRows } from '../../src/game/river';
+import { riverBridges, riverEdges } from '../../src/game/riverBridges';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
@@ -6095,7 +6098,8 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
     const camps = sp.sites.filter(q => q.kind === 'camp'), looks = sp.sites.filter(q => q.kind === 'lookout');
     ok(camps.length >= 4, `${what} only ${camps.length} camps`);
     // (2026-12-08, coordinator: Aquilaris has no lookouts – behind its canyon walls the land lies more than RIM_DEEP below the rim, and no mast of the kit 'sea' stands in the sea)
-    const noLook = AMBIENCE[def.theme] === 'sea';
+    // (2OA, 2026-12-29: on the Dschungelfluss-Sprint towers and guardians of the river people stand where the lookouts were, see `Dschungelfluss: what stands on land`)
+    const noLook = AMBIENCE[def.theme] === 'sea' || onBaroonda(td);
     ok(noLook || looks.length >= 3, `${what} only ${looks.length} lookouts`);
     if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${looks.length} lookouts, ${sp.items.length} things (${['tent', 'awning', 'dome', 'bunker', 'shield', 'mast', 'fire', 'string', 'jar', 'pole', 'cone'].map(k => `${sp.items.filter(q => q.kind === k).length} ${k}`).join(', ')}) · per detail ${[0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d).sites.length).join(' / ')}`);
     for (const c of camps) {
@@ -7093,7 +7097,7 @@ test('erosion: water runs downhill and gathers, every world has mountains of its
     const river = EROSION[theme.id].lift === 'isles' ? 60 : 150; // (an island has brooks)
     for (let k = 0; k < e.flow.length; k += 5) if (e.free[k] > 0.999 && e.delta[k] > 8) (e.flow[k] > river ? wet : e.flow[k] < 20 ? dry : []).push(e.sky[k]);
     const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
-    if (EROSION[theme.id].cut > 0) { ok(wet.length > (river < 100 ? 15 : 60), `${id}: only ${wet.length} points with a river`); ok(mean(wet) < mean(dry) - 4, `${id}: rivers lie at ${mean(wet).toFixed(0)}, dry land at ${mean(dry).toFixed(0)} – valleys have to be lower than ridges`); }
+    if (EROSION[theme.id].cut > 0) { ok(wet.length > (river < 100 || id === 'jungle' ? 15 : 60) /* (2OA: its river runs beside the road now, see river.ts; the map only counts land outside of the canyon) */, `${id}: only ${wet.length} points with a river`); ok(mean(wet) < mean(dry) - 4, `${id}: rivers lie at ${mean(wet).toFixed(0)}, dry land at ${mean(dry).toFixed(0)} – valleys have to be lower than ridges`); }
     const h = [...e.delta].filter(v => v > 3).sort((a, b) => a - b), at = (q: number) => h[Math.floor(q * (h.length - 1))]; shape.set(id, [h.length / e.delta.length, at(0.5) / at(0.98), at(0.98) / 100]);
   }
   // (share of mountains, how full their shape is, how high they are: no two worlds alike)
@@ -7835,6 +7839,40 @@ test('Heulerschlucht: fangs, mine and pass keep off every road, and no shape is 
   // (no tongues of ice: they read as waterfalls beside the road, taken out on the user's request in Issue #37)
   own.group.traverse(o => ok(!/Eiszunge|Eisfall/.test(o.name), `${o.name} stands beside the road again`));
   own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
+});
+// ---- Dschungelfluss-Sprint (step 2OA, 2026-12-29): the course follows a river ----
+const riverLand = () => { const td = trackOf('jungle'), f = makeTerrainField(td, THEMES.jungle, 6); return { td, f, rows: riverRows(td, f.canyon!, f.heightAt) }; };
+test('Dschungelfluss: the river lies beside the road, never on one, below its edge and between banks of land, for five kilometres and more (2OA)', () => {
+  const { td, f, rows } = riverLand(); let long = 0, white = 0, calm = 0;
+  for (const r of rows) { long += r[r.length - 1].arc; r.forEach((q, k) => {
+    const { s, side } = q, at = (e: number) => [s.x + s.rx * side * (s.hw + e), s.z + s.rz * side * (s.hw + e)] as const, edge = s.y + s.ramp - Math.abs(s.bank) * s.hw; if (Math.abs(q.run) > 4) white++; if (Math.abs(q.run) < 2) calm++;
+    ok(q.e0 >= 1.5 && q.e1 > q.e0 + 8, `path ${q.path} at ${q.i}: from ${q.e0.toFixed(1)} to ${q.e1.toFixed(1)} m`); ok(q.y < edge - 1.1, `path ${q.path} at ${q.i}: water ${(edge - q.y).toFixed(2)} m under the edge of the road`);
+    ok(!s.roof && !s.bridge && !s.gap && !s.lake, `path ${q.path} at ${q.i}: a river in a tunnel, on a bridge or in a lake`);
+    // no other road runs through it: where one comes near the water lies under it
+    if (k % 6 === 0) for (const e of [q.e0, (q.e0 + q.e1) / 2, q.e1]) { const [x, z] = at(e); for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 4) { const o = p.samples[i]; if (Math.abs(o.x - x) < 40 && Math.abs(o.z - z) < 40 && Math.hypot(o.x - x, o.z - z) < o.hw - 1) ok(o.y + o.ramp - Math.abs(o.bank) * o.hw > q.y + 0.6, `path ${q.path} at ${q.i}: water on path ${p.id} at ${i}`); } }
+  }); }
+  console.log(`   ${rows.length} reaches, ${long.toFixed(0)} m of river, ${white} rows of white water, ${calm} calm`); ok(long > 5000, `only ${long.toFixed(0)} m`); ok(white > 100 && calm > 100, 'rapids and calm water'); void f;
+});
+test('Dschungelfluss: what stands on land keeps clear of every road, houses stand in the swamp, no tree closes off the water (2OA)', () => {
+  const { td, f, rows } = riverLand(), list = riverStands(td), S = td.main.samples, roads = td.paths.flatMap(p => p.samples), edge = (x: number, z: number) => Math.min(...roads.map(q => Math.hypot(q.x - x, q.z - z) - q.hw)), count = (n: string) => list.filter(s => s.part === n).length;
+  for (const [n, least] of [['quellturm', 8], ['wurzeltor', 28], ['quellwaechter', 10], ['stufenruine', 10], ['pfahlhaus', 34], ['seilmast', 50]] as const) ok(count(n) >= least, `only ${count(n)} x ${n}`); ok(list.filter(s => s.lake).length >= 7, 'a village in the swamp');
+  for (const s of list) { ok(edge(s.x, s.z) > 4.5, `${s.part} at ${s.i} stands ${edge(s.x, s.z).toFixed(1)} m beside a road`); const q = S[s.i]; ok(!q.roof && !q.bridge && !q.gap, `${s.part} at ${s.i} in a tunnel or on a bridge`); }
+  for (const a of list) for (const b of list) ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 9, `${a.part} and ${b.part} at ${a.i} stand in each other`); ok(baroondaPlaces(td).length > 100 && !baroondaPlaces(trackOf('canopy')).length, 'the other course of this world is as it was');
+  const river = new River(td, f.canyon!, f.heightAt), bare = openGround(td, f.canyon!, river); for (const r of rows) for (let k = 0; k < r.length; k += 9) { const q = r[k], o = q.side * (q.s.hw + (q.e0 + q.e1) / 2); ok(bare(q.s.x + q.s.rx * o, q.s.z + q.s.rz * o) && river.wet(q.s.x + q.s.rx * o, q.s.z + q.s.rz * o), `a tree may stand in the river at ${q.i}`); }
+  let open = 0, n = 0; for (let i = 60; i < S.length - 60; i += 40) for (const sd of [-1, 1]) for (const e of [12, 24]) { const s = S[i], x = s.x + s.rx * sd * (s.hw + e), z = s.z + s.rz * sd * (s.hw + e); n++; if (bare(x, z)) open++; } console.log(`   ${Math.round(open / n * 100)} % of the ground beside the road is open`); ok(open / n > 0.6, `the road runs between hedges again: ${Math.round(open / n * 100)} % open`); river.dispose();
+});
+test('Dschungelfluss: a fork of three ways, its side roads are as wide as those of the desert (2OA)', () => {
+  const td = trackOf('jungle'), alts = td.paths.filter(p => p.alt); ok(alts.length >= 3, `${alts.length} side roads`); for (const p of alts) ok(Math.min(...p.samples.slice(30, -30).map(q => q.hw)) >= 16.5, `a ${p.alt} of ${Math.min(...p.samples.slice(30, -30).map(q => q.hw)).toFixed(1)} m`);
+  let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= 3, `at most ${ways} ways side by side`);
+});
+test('Dschungelfluss: its bridges are arches of stone, nothing of them stands over a deck or in a road below (2OA)', () => {
+  const { td, f } = riverLand(), clear = (x: number, z: number, y: number, r: number) => !td.paths.some(p => p.samples.some(q => q.y < y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5)), bridges = riverBridges({ td, heightAt: f.heightAt, clearLower: clear, geometry: 3 }).solid, edges = riverEdges({ td, geometry: 3 }).solid, parts = [...bridges, ...edges]; ok(bridges.length > 4 && edges.length > 4, `${bridges.length} parts of bridges, ${edges.length} of walls`); let tris = 0, bad = 0;
+  const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 2 === 0)), cell = new Map<string, typeof roads>(); for (const q of roads) { const k = `${Math.floor(q.x / 40)},${Math.floor(q.z / 40)}`, l = cell.get(k); if (l) l.push(q); else cell.set(k, [q]); }
+  const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes) /* (as the world does it at every mouth) */; tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
+  console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);
+});
+test('Dschungelfluss: the kit holds every part the course asks for (2OA)', () => {
+  const kit = JSON.parse(readFileSync('src/assets/kits/baroonda.json', 'utf8')) as { parts: Record<string, string> }; for (const n of ['quellturm', 'wurzeltor', 'quellwaechter', 'pfahlhaus', 'schoepfwerk', 'schoepfrad', 'stufenruine', 'treibholz', 'uferwrack', 'wurzelbogen', 'kalksaeule', 'tropffeld', 'wurzelvorhang', 'leuchtpilze', 'seilmast', 'flusslaterne', 'weiser_jungle']) ok(!!kit.parts[n], `${n} is missing in the kit`); ok(typeof Flusstal === 'function');
 });
 test('Ando Prime: gates, towers, sails and winches of both courses stand clear of every road, each course has its own (2LS)', () => {
   const kinds: string[][] = []; for (const id of ['frost', 'howler']) {

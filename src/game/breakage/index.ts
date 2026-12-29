@@ -4,6 +4,7 @@
 //   shapes.ts  what the things are and into which pieces they fall      motion.ts  where the pieces go (the same on every machine)
 //   skin.ts    how they are drawn: one draw call per kind of thing
 // Online every machine reports what ITS pods did (`TrackEvent`, net/protocol.ts); all of them then work out the same heap.
+import { onBaroonda } from '../courses/baroonda';
 import * as THREE from 'three/webgpu';
 import type { ThemeDef } from '../data';
 import type { Particles } from '../particles';
@@ -29,6 +30,7 @@ export const RAIL = 10000, RAIL_HIT = 9; const RAIL_ROWS = 36;
 export const railId = (path: number, i: number, side: number) => RAIL + (path * 8192 + (i >> 1)) * 2 + (side > 0 ? 1 : 0);
 /** The section of guard rail a number stands for, or null where the road has none (the rule of trackDetail.ts). */
 export function railOf(td: TrackData, id: number): { path: number; i: number; side: number; stand: Stand } | null {
+  if (onBaroonda(td)) return null; // (2OA: walls of stone there, no rails)
   const n = id - RAIL, side = n & 1 ? 1 : -1, path = (n >> 1) >> 13, i = ((n >> 1) & 8191) * 2, P = td.paths[path]?.samples, a = P?.[i], b = P?.[i + 2]; if (!a || !b) return null;
   for (const s of [a, b]) if ((side > 0 ? s.hR : s.hL) > 0 || (side > 0 ? s.openR : s.openL) || s.gap || s.zeroG || s.lake) return null;
   const at = (s: typeof a) => { const l = side * ((side > 0 ? s.wallR : s.wallL) + 0.06); return [s.x + s.rx * l, s.y + s.ramp - side * s.hw * s.bank + 0.02, s.z + s.rz * l]; }, p = at(a), q = at(b), z = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize(), x = new THREE.Vector3(a.rx * side, 0, a.rz * side), y = z.clone().cross(x).normalize(); if (y.y < 0) { z.negate(); y.negate(); } x.crossVectors(y, z).normalize();

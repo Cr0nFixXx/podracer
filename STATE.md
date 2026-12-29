@@ -154,21 +154,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2OA
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
 Sitzung 46 (Agent 9D). **2KZE ist abgenommen.** Das Urteil zu Ando Prime (Issue #37) steht noch aus, der Auftraggeber hat am 29.12. aufgetragen, mit dem Plan weiterzumachen.
 
-**2OA, Dschungelfluss-Sprint neu:** vorher zwei grüne Hecken und eine braune Piste, vom Fluss war nichts zu sehen. Gebaut, noch nicht abgenommen:
-
-- **Landschaft:** Karstschlucht mit eigenem Schnittplan (`canyon.ts`, `PLANS.jungle`, neue Art `R` = Flussufer), Karstkegel hinter den Wänden (`terrain.ts`), Bäume in Gruppen statt Hecke (`openGround` in `courses/baroonda.ts`).
-- **Fluss:** `river.ts` sucht seine Ufer im fertigen Gelände, 5,3 km in 23 Abschnitten.
-- **Bauten:** 17 eigene Teile aus Blender (`tools/blender/baroonda.py`, `src/assets/kits/baroonda.json`), Orte in `courses/baroonda.ts`.
-- **Gabelungen:** drei Wege hinter der Höhle, Aquädukt über die erste Schleife, alle 17 m breit (`data.ts`), Brücken in `riverBridges.ts`.
-- **Tunnel und Höhle:** Karstwände (`iceVaults.ts`, Stil `karst`), Wurzelbögen statt Stahlreifen.
+**2OA, Dschungelfluss-Sprint neu gebaut**, [Bericht](docs/verlauf/2026-12-29-dschungelfluss.md): Fluss neben der Piste (`river.ts`), Karstschlucht mit eigenem Schnittplan, Wald in Gruppen (`openGround`), 17 eigene Teile aus Blender, Gabelung mit drei Wegen und ein Aquädukt, Steinbrücken und Trockenmauern (`riverBridges.ts`), Tunnel und Höhle aus Kalk und Wurzeln. Der Kronendach-Ring ist unverändert.
 
 ### NEXT STEP
 
-**Bildproben v3 und v3b auf der GPU-Sandbox ansehen** (`/root/out/v3/jungle.jpg`, `/root/out/v3b/jungle.jpg`), Mängel beheben, dann den Volllauf `node tools/ci/parallel.mjs` auf der CPU-Sandbox lesen (`/root/voll2oa.txt`). Neue Modultests zu Fluss, Uferfreiheit und Brücken ergänzen, Bericht schreiben, Pflichtlauf `gates9d.sh`. Danach **2OB, Kronendach-Ring**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2OA abhaken und das Issue an den Auftraggeber stellen. Danach **2OB, Kronendach-Ring**, mit eigenem Bausatz und eigener Landschaft (Dach des Waldes, Wurzelstollen, Kalksteindom mit Lichtsäule), nicht mit den Teilen vom Fluss. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
 
 **Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates9d.sh` holt sie dann aus dem lokalen Klon `/root/w9d`. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -224,7 +218,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/river.ts`, `riverBridges.ts`, `courses/baroonda.ts`, `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json` (alle neu), `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `flora/index.ts`, `kits.ts`, `world.ts`, `data.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `courses/index.ts`, `courses/shared.ts`, `breakage/shapes.ts`, `render/localFog.ts`: Dschungelfluss-Sprint neu (2OA, Zwischenstand).
+- `src/game/river.ts`, `riverBridges.ts`, `courses/baroonda.ts`, `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json` (alle neu), `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `flora/index.ts`, `kits.ts`, `world.ts`, `data.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `courses/index.ts`, `courses/shared.ts`, `breakage/shapes.ts`, `render/localFog.ts`: `ambience.ts`, `breakage/index.ts`, `waterfalls.ts`, `tools/ci/unit.ts`: Dschungelfluss-Sprint neu (2OA).
 - `src/game/duneSand.ts`, `materials.ts`, `groundOptions.ts`: Rippelsand auf der Fahrbahn der Dünen (2KZE).
 - `src/game/data.ts`, `snowField.ts`, `tools/ci/gabeln.ts`: Gabelungen der Heulerschlucht (2LT).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `forkMarks.ts`, `turnGuides.ts`, `props.ts`, `trackDetail.ts`, `world.ts`, `courses/ando.ts`: eigene Weiser, Mindestabstand der Bauten (2LV).
@@ -293,6 +287,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T18:26Z | 2OA | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T18:18Z | 2OA | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss: its bridges`, `Dschungelfluss: what stands`, `breakage`, `rail`, `desert edges`, `materials: no material`) | PASS | 18 Prüfungen nach dem Tausch der Leitplanken, dazu Typprüfung. |
+| 2026-12-29T18:16Z | 2OA | Arbeitsbaum | `node tools/ci/parallel.mjs` | PASS | 530 von 530 Modultests, 17 Strecken, Netztest, 458 s. Vor dem Tausch der Leitplanken. |
+| 2026-12-29T17:56Z | 2OA | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Zwei Modultests: Ausgucke und Flusspunkte der Erosionskarte. Beide galten für das alte Land, angepasst und im Test begründet. |
+| 2026-12-29T18:10Z | 2OA | Arbeitsbaum | Bildproben auf der GPU-Sandbox: Tag, Nacht, Regen, WebGL2 | PASS | 16 Stellen vorher und nachher, rund 60 weitere. |
 | 2026-12-29T18:00Z | 2OA | Arbeitsbaum | Typprüfung, `npm run build`, Bildproben auf der GPU-Sandbox | PASS | Einzeldatei 41,9 MB. Zwischenstand, Pflichtlauf folgt. |
 | 2026-12-29T17:25Z | 2KZE | `04237b9318a4bc411ab22e10f2636964f76a3121` | Bildprobe Dünenpass, Ultra, Cockpithöhe | PASS | Rippelsand mit Korn, kein Fell. |
 | 2026-12-29T16:51Z | 2KZE | `04237b9318a4bc411ab22e10f2636964f76a3121` | gates9d.sh auf der CPU-Sandbox | PASS | 525 von 525 Modultests, 17 Strecken, harness:build, build:web, build. Der Netztest riss im Parallellauf die Grenze von 40 s, einzeln im selben Lauf Exit 0. 0 geänderte Dateien. |
@@ -410,6 +409,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
+- **Dschungelfluss, noch offen (29.12.2026):** Der Steinbogen bei 41 % hat die alte runde Form. Die Piste ist sehr breit, schmaler hieße Gabelungen neu suchen. Eine Felswand endet senkrecht, links bei Sample 2760. Nächste Aktion: Wandende in `canyonWalls` auslaufen lassen.
+- **SSH mit geteilter Verbindung (29.12.2026):** `ControlMaster` blieb nach einem Abbruch hängen, danach kam rund fünf Minuten keine Verbindung zustande. Jeden Befehl einzeln verbinden, mit `timeout` und `ServerAliveInterval=5`.
 - **Felsspitzen in Geometriestufe 2 (29.12.2026):** Die Wand um die Spitze einer Gabelung entsteht dort nur im Boonta-Kessel, in Ultra auf allen drei Strecken. Nächste Aktion: `Nase`-Meldungen in Stufe 2 lesen, die Enden der Nebenwege liegen dort weiter auseinander.
 - **Bildprüfstand:** Ohne `ultra` in der Adresse gilt Geometriestufe 2. Für Abnahmebilder immer `ultra&engine=next&…`.
 - **Rechenzeit der Wände (29.12.2026):** beim Laden rund 40 % mehr als vor 2KZD (Node, CPU-Sandbox). Im Browser nicht gemessen, gehört in 4B und 4C.
@@ -429,7 +430,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2KZE: Quittung, 2OA: Zwischenstand Dschungelfluss-Sprint.
+- `THIS`: 2OA: Dschungelfluss-Sprint fertig gebaut, Tests, Bericht und Regeln.
+- **`7a84fab117d6bfaebe7960b778ad9c20a7ead6b2`:** 2KZE: Quittung, 2OA: Zwischenstand Dschungelfluss-Sprint.
 - **`04237b9318a4bc411ab22e10f2636964f76a3121`:** 2KZE: Rippelsand statt Fell auf den Dünen der Wüstenstrecken
 - **`69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276`:** 2LT, 2LV, 2LZB: zwei Gabelungen, eigene Weiser, gebrochenes Gletschereis (Issue #37)
 - **`f2b7f3137b6702895b9de4685ac0d308726dc5ce`:** 2LZA: Pulverschnee feiner, Test zur Eiszunge berichtigt (Issue #37)

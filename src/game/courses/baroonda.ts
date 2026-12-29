@@ -21,6 +21,8 @@ const { attribute, float, sin, time, vec3, vec4, vertexColor } = TSLmod as any;
 /** the courses of the jungle world that have been made anew */
 export const onBaroonda = (td: TrackData) => td.def.id === 'jungle';
 
+/** a thing of the kit at a place of the world */
+export interface Home { part: string; x: number; y: number; z: number; yaw: number; k: number }
 export interface Stand { /** the two masts of one line of lanterns carry the same number */ line?: number; part: string; i: number; side: 1 | -1; /** metres beyond the road edge */ out: number; x: number; z: number; yaw: number; k: number; /** ground it needs */ r: number; /** it stands on the bed of the swamp */ lake?: boolean }
 const seen = new WeakMap<TrackData, Stand[]>();
 /** the model's +x looks at the road */
@@ -33,7 +35,7 @@ const GUARDS = [0.044, 0.258, 0.312, 0.438, 0.742, 0.822];
 const RUINS: readonly Spot[] = [[0.025, 1, 38, 1], [0.113, 1, 36, 0.95], [0.19, 1, 38, 1], [0.243, 1, 36, 1], [0.403, -1, 32, 0.9], [0.432, 1, 38, 1.05], [0.566, 1, 36, 1], [0.625, 1, 36, 1], [0.73, -1, 38, 0.95], [0.786, 1, 38, 1], [0.887, -1, 38, 1], [0.936, 1, 38, 1], [0.959, -1, 50, 1.1]];
 const HOUSES: readonly Spot[] = [[0.022, 1, 26, 1], [0.03, 1, 28, 1.1], [0.117, 1, 24, 1], [0.122, 1, 40, 1.05], [0.199, 1, 24, 1], [0.232, 1, 24, 1.05], [0.237, 1, 42, 1], [0.254, 1, 24, 1], [0.352, -1, 25, 1], [0.409, -1, 23, 0.95], [0.437, 1, 25, 1], [0.487, -1, 25, 1.05], [0.497, -1, 30, 1], [0.561, 1, 25, 1], [0.571, 1, 40, 1.05], [0.584, -1, 25, 1], [0.599, -1, 27, 1.1], [0.606, -1, 44, 1], [0.617, 1, 24, 1], [0.633, 1, 26, 1.05], [0.711, -1, 32, 1.05], [0.724, -1, 34, 1], [0.737, -1, 30, 1.1], [0.774, 1, 24, 1], [0.793, 1, 26, 1.05], [0.807, 1, 28, 1], [0.862, -1, 25, 1], [0.88, -1, 27, 1.05], [0.894, -1, 28, 1], [0.905, 1, 26, 1.05], [0.924, 1, 27, 1], [0.93, 1, 46, 1.1], [0.947, 1, 28, 1], [0.964, -1, 36, 1.1], [0.968, -1, 58, 1]];
 /** in the swamp a whole village stands in the water */
-const LAKE_HOUSES: readonly Spot[] = [[0.137, 1, 34, 1.1], [0.142, 1, 56, 1], [0.147, -1, 40, 1.05], [0.151, -1, 62, 1.1], [0.158, 1, 44, 1], [0.163, 1, 66, 1.1], [0.169, -1, 36, 1], [0.175, -1, 58, 1.05]];
+const LAKE_HOUSES: readonly Spot[] = [[0.1385, 1, 15, 1.1], [0.142, 1, 34, 1], [0.1445, -1, 17, 1.05], [0.149, -1, 36, 1.1], [0.152, 1, 16, 1], [0.1555, 1, 38, 1.1], [0.158, -1, 15, 1.1], [0.1625, -1, 33, 1], [0.166, 1, 17, 1.05], [0.169, -1, 18, 1], [0.1725, -1, 38, 1.1]];
 const LINES = [0.028, 0.05, 0.076, 0.115, 0.193, 0.203, 0.23, 0.24, 0.257, 0.346, 0.36, 0.38, 0.398, 0.41, 0.426, 0.485, 0.497, 0.54, 0.566, 0.586, 0.61, 0.628, 0.66, 0.688, 0.715, 0.728, 0.77, 0.79, 0.803, 0.862, 0.878, 0.892, 0.91, 0.926, 0.94, 0.96, 0.971];
 
 export function standsOf(td: TrackData): Stand[] {
@@ -63,7 +65,7 @@ export function standsOf(td: TrackData): Stand[] {
       for (const { sd, p } of two) list.push({ part: 'seilmast', line: n, i, side: sd, out: 7.5, x: p.x, z: p.z, yaw: facing(s, sd), k: 1.5, r: 3 }); break;
     }
   });
-  for (let n = 0; n < 34; n++) { const f = 0.02 + n * 0.0286 + 0.006 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put('leuchtpilze', f, sd, 5.5 + 9 * h2(n, 14), 3.2, 0.8 + 0.8 * h2(n, 15), h2(n, 16) * 6); }
+  for (let n = 0; n < 26; n++) { const f = 0.02 + n * 0.0372 + 0.008 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put('leuchtpilze', f, sd, 6 + 8 * h2(n, 14), 2.4, 0.45 + 0.45 * h2(n, 15), h2(n, 16) * 6); }
   return out;
 }
 /** ground the canyon has to leave open */
@@ -74,8 +76,11 @@ export const baroondaPlaces = (td: TrackData): Place[] => standsOf(td).filter(s 
 export function openGround(td: TrackData, plan: CanyonPlan, river: River | null) {
   const S = td.paths.flatMap(p => p.samples.map(s => ({ s, path: p.id }))), CELL = 60, grid = new Map<number, { s: Sample; path: number }[]>(), key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
   S.forEach((q, i) => { if (i % 3) return; const k = key(q.s.x, q.s.z), l = grid.get(k); if (l) l.push(q); else grid.set(k, [q]); });
+  /** what is built is to be seen from the road: nothing grows between the two */
+  const looks = standsOf(td).flatMap(s => { const wide = s.part === 'quellturm' ? 36 : s.part === 'stufenruine' ? 24 : s.part === 'pfahlhaus' ? 15 : s.part === 'quellwaechter' ? 11 : 0; if (!wide) return []; const q = td.main.samples[s.i], back = td.main.samples[Math.max(0, s.i - 34)], e = beside(q, s.side * q.hw * 0.6), f = beside(back, s.side * back.hw * 0.3); return [{ ax: e.x, az: e.z, x: s.x, z: s.z, w: wide * s.k }, ...(wide > 20 ? [{ ax: f.x, az: f.z, x: s.x, z: s.z, w: wide * 0.62 }] : [])]; });
+  const seen2 = (x: number, z: number) => looks.some(l => { const dx = l.x - l.ax, dz = l.z - l.az, t = Math.max(0, Math.min(1, ((x - l.ax) * dx + (z - l.az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - l.ax - dx * t, z - l.az - dz * t) < l.w * (0.35 + 0.65 * t); });
   return (x: number, z: number): boolean => {
-    if (river?.wet(x, z, 5)) return true; let best: { s: Sample; path: number } | null = null, d = 1e9; const a = Math.floor(x / CELL), b = Math.floor(z / CELL);
+    if (river?.wet(x, z, 5) || seen2(x, z)) return true; let best: { s: Sample; path: number } | null = null, d = 1e9; const a = Math.floor(x / CELL), b = Math.floor(z / CELL);
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of grid.get((a + i) * 65536 + b + j) ?? []) { const e = Math.hypot(q.s.x - x, q.s.z - z) - q.s.hw; if (e < d) { d = e; best = q; } }
     if (!best || d > 74) return false; const lat = (x - best.s.x) * best.s.rx + (z - best.s.z) * best.s.rz, side = lat >= 0 ? 1 : -1, w = plan.place(best.s), fall = w ? plan.fall[w[0]][side > 0 ? 1 : 0][w[1]] : 0, foot = plan.footAt(best.s, side);
     if (fall > 1.5) return d < foot + 3; if (foot < 7) return d < 9; if (d < 5) return true;
@@ -138,7 +143,7 @@ export class Flusstal extends CourseSet {
   }
   /** Arches of root in the tunnels; in the cave columns of limestone, curtains of root, glowing mushrooms and two guardians. Nothing stands on the road. */
   private underground() {
-    const { td } = this.o, stone = this.o.vaultIce?.() ?? this.o.skins.solid, turn = new THREE.Matrix4(), lean = new THREE.Matrix4(), up = v3(0, 1, 0);
+    const { td } = this.o, turn = new THREE.Matrix4(), lean = new THREE.Matrix4(), up = v3(0, 1, 0);
     for (const path of td.paths) {
       const S = path.samples, runs: [number, number, number][] = []; let from = -1;
       for (let i = 0; i <= S.length; i++) { const on = i < S.length && S[i].roof > 0 && (from < 0 || S[i].tun === S[from].tun); if (on && from < 0) from = i; if (!on && from >= 0) { if (i - from > 12) runs.push([from, i - 1, S[from].tun ?? 1]); from = i < S.length && S[i].roof > 0 ? i : -1; } }
@@ -148,15 +153,17 @@ export class Flusstal extends CourseSet {
         const put = (part: string, i: number, lat: number, y: number, k: THREE.Vector3, yaw: number, mat?: THREE.Material) => { const s = S[i], m = this.show(part, 1, mat); if (!m) return; m.scale.copy(k); m.position.set(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + y, s.z + s.rz * lat); m.rotation.y = yaw; this.stay(m, 480); }, even = (k: number) => v3(k, k, k);
         for (let i = a + 10, n = 0; i < b - 10; i += 5, n++) {
           const s = S[i], W = s.hw + TUNNEL_SHOULDER, H = s.roof - 1.5, d = (q: number) => h2(i + path.id * 911, q), roofAt = (lat: number) => 1.5 + H * tunnelProfile(Math.min(1, Math.abs(lat) / W)), sd = (n % 2 ? 1 : -1) as 1 | -1, free = (q: number) => [-9, 0, 9].every(o2 => { const t = S[i + o2]; return t && !(q > 0 ? t.openR : t.openL); });
-          { const lat = (d(1) - 0.5) * 1.3 * W, y = roofAt(lat), back = Math.max(0, vaultDepth('karst', s.x + s.rx * lat, s.y + y, s.z + s.rz * lat, 1 - Math.abs(lat / W) ** 3)); put('tropffeld', i, lat, y + back + 0.2, v3(0.8 + 0.6 * d(2), Math.max(0.3, Math.min(1.2, (y - 21) / 6)), 0.8 + 0.6 * d(3)), d(4) * 6, stone); }
-          if (n % 2 === 0 && free(sd)) { const deep = Math.max(0, vaultDepth('karst', s.x + sd * s.rx * W, s.y + 5, s.z + sd * s.rz * W, 0)), lat = sd * (s.hw + 2.5 + Math.max(0, deep - 1.6) * 0.5), k = 0.52 + 0.34 * d(5) + deep * 0.05; put('kalksaeule', i, lat, 0.1, v3(k, (roofAt(lat) + 2.4) / 27, k), d(6) * 6, stone); }
-          if (n % 2 === 1 && free(-sd)) { const y = 11 + 7 * d(7), l = Math.cbrt(Math.max(0, 1 - ((y - 1.5) / H) ** 3)), back = Math.max(0, vaultDepth('karst', s.x - sd * s.rx * W * l, s.y + y, s.z - sd * s.rz * W * l, 1 - l)); put('wurzelvorhang', i, -sd * (W * l + 0.7 + back), y, even(0.75 + 0.4 * d(8)), facing(s, -sd)); }
-          if (n % 2 === 0 && free(-sd)) { const deep = Math.max(0, vaultDepth('karst', s.x - sd * s.rx * W, s.y + 2, s.z - sd * s.rz * W, 0)); put('leuchtpilze', i, -sd * (s.hw + 2.6 + deep * 0.6), 0.1, even(0.8 + 0.7 * d(9)), d(10) * 6); }
+          { const lat = (d(1) - 0.5) * 1.3 * W, y = roofAt(lat), back = Math.max(0, vaultDepth('karst', s.x + s.rx * lat, s.y + y, s.z + s.rz * lat, 1 - Math.abs(lat / W) ** 3)); put('tropffeld', i, lat, y + back + 0.2, v3(1.3 + 1.1 * d(2), Math.max(0.35, Math.min(1.7, (y - 17) / 6.4)), 1.3 + 1.1 * d(3)), d(4) * 6); }
+          if (n % 2 === 0 && free(sd)) { const deep = Math.max(0, vaultDepth('karst', s.x + sd * s.rx * W, s.y + 5, s.z + sd * s.rz * W, 0)), lat = sd * (s.hw + 2.5 + Math.max(0, deep - 1.6) * 0.5), k = 0.7 + 0.42 * d(5) + deep * 0.06; put('kalksaeule', i, lat, 0.1, v3(k, (roofAt(lat) + 2.4) / 27, k), d(6) * 6); }
+          if (n % 2 === 1 && free(-sd)) { const y = 11 + 7 * d(7), l = Math.cbrt(Math.max(0, 1 - ((y - 1.5) / H) ** 3)), back = Math.max(0, vaultDepth('karst', s.x - sd * s.rx * W * l, s.y + y, s.z - sd * s.rz * W * l, 1 - l)); put('wurzelvorhang', i, -sd * (W * l + 0.7 + back), y, even(1.05 + 0.75 * d(8)), facing(s, -sd)); }
+          if (n % 2 === 0 && free(-sd)) { const deep = Math.max(0, vaultDepth('karst', s.x - sd * s.rx * W, s.y + 2, s.z - sd * s.rz * W, 0)); put('leuchtpilze', i, -sd * (s.hw + 2.6 + deep * 0.6), 0.1, even(1.1 + 1.3 * d(9)), d(10) * 6); }
         }
         if (!path.isCave) for (const [t, sd] of [[0.3, 1], [0.68, -1]] as const) { const i = Math.round(a + (b - a) * t), s = S[i]; if (sd > 0 ? s.openR : s.openL) continue; put('quellwaechter', i, sd * (s.hw + 5 + Math.max(0, vaultDepth('karst', s.x + sd * s.rx * (s.hw + 5), s.y + 4, s.z + sd * s.rz * (s.hw + 5), 0)) * 0.6), 0, even(0.62), facing(s, sd)); }
       }
     }
   }
+  /** the villages of ambience.ts in the shapes of this course */
+  village(homes: readonly Home[]) { for (const h of homes) { const m = this.show(h.part, h.k); if (!m) return; m.position.set(h.x, h.y, h.z); m.rotation.y = h.yaw; this.stay(m, h.part === 'pfahlhaus' ? 1300 : 420); } }
   update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) {
     super.update(t, eye, pods); if (eye) for (const q of this.things) q.m.visible = (eye.x - q.x) ** 2 + (eye.z - q.z) ** 2 < q.far; for (const w of this.wheels) if (w.m.visible) w.m.rotation.z = t * w.speed;
   }

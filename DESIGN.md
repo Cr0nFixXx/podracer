@@ -49,7 +49,7 @@ Bernsteinfarbene Kurvenleittafeln zeigen die Richtung. Pfeiltafel und Flutlicht 
 | Tatooine | Rennlager und Wimpel in der Wüste, rote Tafelberge am Dünenpass. Sand geht ohne gemalte Asphaltkante in Fels über. |
 | Ando Prime | Lauflicht an den Schneestangen. Eis lässt den Pod nachrutschen, Pulverschnee zeigt ausgefahrene Spuren. |
 | Mustafar | Basalt, Lavakruste und helle Schmelze. Der Hitzeschild muss gegen die Lava erkennbar bleiben. |
-| Baroonda | Baumkronen staffeln die Höhe. Wurzeln, Pfahlbauten und Leuchtpilze lassen die Fahrspur frei. |
+| Baroonda | Baumkronen staffeln die Höhe, Bäume stehen in Gruppen. Wurzeln, Pfahlbauten und Leuchtpilze lassen die Fahrspur frei. Am Dschungelfluss begleitet Wasser die Piste, Türme aus Kalkquadern und Lichterleinen geben Halt für das Auge. |
 | Aquilaris | Seezeichen, Riff, Brücken und die Glaskuppel im Hufeisenriff-Sprint trennen Wasser- und Tunnelpassagen. |
 | Oovo IV | Die Hauptlinie wechselt zwischen Regolith und Station. Auf dem Rundkurs liegt Block 07, im Sprint Block 12. Warme Grubenlichter und Suchscheinwerfer führen durch die dunkle Landschaft. |
 | Ilum | Wegkristalle markieren den Lauf zwischen Wänden und Spiegelseen. Die Silhouette der nächsten Kehre bleibt sichtbar. |

@@ -13,7 +13,7 @@ import type { Sample, TrackData } from './trackBuilder';
 const { abs, attribute, cameraViewMatrix, color, float, fract, max, mix, normalize, oneMinus, smoothstep, texture, time, vec2, vec3, vec4 } = TSLmod as any;
 
 /** how far the water lies under the edge of the road, metres */
-export const RIVER_DROP = 3.3;
+export const RIVER_DROP = 1.6;
 /** columns of one cross-section */
 const COLS = 14, STEP = 2;
 
@@ -24,13 +24,13 @@ export function riverRows(td: TrackData, plan: CanyonPlan, land: (x: number, z: 
   const out: RiverRow[][] = [];
   for (const path of td.paths) for (const side of [-1, 1] as const) {
     const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, fall = plan.fall[path.id][sd], own = S.map(s => s.y + s.ramp - Math.abs(s.bank) * s.hw), lie = Float32Array.from(own);
-    // the water does not follow every hump of the road, and it never comes closer to it than two metres and a half
+    // the water does not follow every hump of the road, and it never comes closer to it than a good metre
     for (let pass = 0; pass < 3; pass++) { const from = lie.slice(); let sum = 0; const R = 26, at = (k: number) => from[Math.max(0, Math.min(n - 1, k))]; for (let k = -R; k <= R; k++) sum += at(k); for (let i = 0; i < n; i++) { lie[i] = sum / (2 * R + 1); sum += at(i + R + 1) - at(i - R); } }
     let rows: RiverRow[] = [], arc = 0; const close = () => { if (rows.length > 14) out.push(rows); rows = []; arc = 0; };
     for (let i = 0; i < n; i += STEP) {
       const s = S[i]; if (fall[i] < 2.4 || s.lake || s.roof > 0 || s.gap || s.bridge || s.zeroG) { close(); continue; }
-      const y = Math.min(lie[i] - RIVER_DROP, own[i] - 2.6), bend = s.curv * side > 0 ? 0.84 / (s.curv * side) - s.hw : 1e9, far = Math.min(plan.footAt(s, side) + 44, bend); let a = -1, b = -1, from = -1, shut = false;
-      for (let e = 3; e <= far; e += 2) { const o = side * (s.hw + e), wet = land(s.x + s.rx * o, s.z + s.rz * o) < y - 0.2; if (wet && from < 0) from = e; if (!wet && from >= 0) { if (e - from > b - a) { a = from; b = e; shut = true; } from = -1; } }
+      const y = Math.min(lie[i] - RIVER_DROP, own[i] - 1.2), bend = s.curv * side > 0 ? 0.84 / (s.curv * side) - s.hw : 1e9, far = Math.min(plan.footAt(s, side) + 44, bend); let a = -1, b = -1, from = -1, shut = false;
+      for (let e = 3; e <= far; e += 2) { const o = side * (s.hw + e), wet = land(s.x + s.rx * o, s.z + s.rz * o) < y - 0.15; if (wet && from < 0) from = e; if (!wet && from >= 0) { if (e - from > b - a) { a = from; b = e; shut = true; } from = -1; } }
       if (from >= 0 && far === bend && far - from > b - a) { a = from; b = far; shut = true; } // (the inside of a bend: the sheet would fold there)
       if (!shut || b - a < 8) { if (rows.length && i - rows[rows.length - 1].i < 10) continue; close(); continue; }
       if (rows.length) arc += Math.hypot(s.x - rows[rows.length - 1].s.x, s.z - rows[rows.length - 1].s.z);

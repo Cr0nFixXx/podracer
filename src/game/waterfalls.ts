@@ -1,3 +1,4 @@
+import { onBaroonda } from './courses/baroonda';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -65,7 +66,7 @@ export function addWaterfalls(
 
     if (s.roof > 0 || (isIce && core)) { for (let n = 0; n < 6; n++) rng(); continue; } // (2LW: no falls on Ando Prime any more: white ribbons down a wall, nothing of this world. The dice are thrown for what follows) // (in a tunnel only its mist was to be seen; the dice are thrown all the same, they place what follows)
     const width = (isLava ? 5.5 : 6.2) + rng() * (isLava ? 6.5 : 6.0);
-    const fallH = H * (0.86 + rng() * 0.1);
+    let fallH = H * (0.86 + rng() * 0.1);
     const ex = s.x + s.rx * chosen * s.hw, ez = s.z + s.rz * chosen * s.hw;
     const baseY = s.y - chosen * s.hw * s.bank + 0.08;
     const topOff = 0.8 + 11.5 * (H / 25); // starts right on the upper canyon ledge
@@ -78,6 +79,9 @@ export function addWaterfalls(
     // out it is at a height: the least of everything above it, water does not find back under an overhang.
     const faces = Array.from({ length: cols + 1 }, (_, c) => { const j = Math.round(((c / cols - 0.5) * width) / 2); for (const k of [0, 1, -1, 2, -2, 3, -3]) { const f = faceOf?.(S[(i + j + k + N) % N], chosen); if (f) return f; } return undefined; });
     const reach = (f: Float32Array, y: number) => { let out = 1e9; for (let k = f.length / 2 - 1; k >= 0; k--) { const yk = f[k * 2 + 1]; if (yk >= y) out = Math.min(out, f[k * 2]); else { const up = Math.min(f.length / 2 - 1, k + 1), t = (y - yk) / Math.max(0.01, f[up * 2 + 1] - yk); out = Math.min(out, f[k * 2] + (f[up * 2] - f[k * 2]) * Math.min(1, t)); break; } } return Math.max(0.7, out - 0.42); };
+    // (2OA: where the land is cut by a plan the wall may be lower than the border the track builder knows, or stand far back behind the river: water and its framing
+    //  rocks hung in the air. A fall starts at the rim that is drawn, and where there is none there is no fall. The dice are thrown for what follows.)
+    if (onBaroonda(td)) { const drawn = faces.filter((f): f is Float32Array => !!f), rim = Math.min(...drawn.map(f => f[f.length - 1])) - baseY; if (drawn.length < cols || rim < 11 || Math.min(...drawn.map(f => reach(f, baseY + 1))) > 9) { for (let n = 0; n < 4; n++) rng(); continue; } fallH = Math.min(fallH, rim - 0.4); }
     const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
     for (let r = 0; r <= rows; r++) {
       const v = r / rows; // 0 = top crest, 1 = plunge pool

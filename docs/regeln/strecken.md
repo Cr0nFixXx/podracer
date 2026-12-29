@@ -162,6 +162,15 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Eine Nebenstrecke muss mindestens 8 % kürzer sein als die Bahn.** `gabeln.ts` mit `ratio=0.89` suchen lassen.
 - **Nach jeder neuen Nebenstrecke den Stoß an der Einfahrt messen** (Test `alts: a rival sent onto`, höchstens 15 m/s). Meist hilft es, den zweiten Stützpunkt auf die Höhe der Bahn zu legen.
 
+## Fluss, Ufer und Wald auf Baroonda (29.12.2026, 2OA)
+
+- **Der Fluss sucht sich sein Bett selbst.** [river.ts](../../src/game/river.ts) füllt neben der Piste nur die Senke, die der Schnittplan mit der Art `R` ins Land legt. Wasser ändern heißt: `PLANS` ändern, dann `CANYON_REV` erhöhen. Prüfen mit `ONLY='Dschungelfluss:' npm run check:unit`.
+- **Vor dem Verteilen der Flussseiten den Platz messen.** Wo eine Nebenstrecke liegt, nimmt die Schlucht den Abfall zurück und es bleibt kein Wasser. Nach jeder neuen Gabelung wiederholen.
+- **Wasser höchstens 1,6 m unter der Pistenkante** (`RIVER_DROP`), keine Randfelsen am Ufer (`banks` in `world.ts`). Tiefer sieht man es aus dem Cockpit nicht.
+- **Kein Baum zwischen Fahrer und Bauwerk:** `openGround` in [baroonda.ts](../../src/game/courses/baroonda.ts) hält Ufer, Engstellen und Sichtachsen frei. Reihen direkt an der Piste lesen sich als Hecke.
+- **Wasserfälle beginnen an der gezeichneten Wand,** nicht auf der Kollisionshöhe `hL` / `hR`. Beide weichen auf Strecken mit Schnittplan weit voneinander ab.
+- **Bausatz:** Teile in [baroonda.py](../../tools/blender/baroonda.py). Der Kronendach-Ring bekommt eigene, er teilt sich nur das Werkzeug.
+
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.

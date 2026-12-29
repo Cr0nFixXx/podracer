@@ -45,6 +45,8 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { onBaroonda, type Home } from './courses/baroonda';
+import { kitPart } from './kits';
 import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 /** worlds whose courses run through canyons of their own (`canyon.ts`) */
@@ -686,6 +688,7 @@ const POLE_NEAR = 60, POLE_FAR = 3.5;
 const POOL = 2.2, POOL_ADD = 0.05, POOL_R = 8.5;
 
 export interface Ambience {
+  /** (2OA) huts and mushrooms the course puts up from its own kit */ homes?: Home[];
   spots: AmbSpots;
   /** 0 = day … 1 = night: the lamps come on, the fires light the ground */
   setLight: (k: number) => void;
@@ -694,6 +697,8 @@ export interface Ambience {
 }
 
 export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): Ambience {
+  /** (2OA) the course has better huts and mushrooms: `homes` says where they go, only their light is made here */
+  const swap = onBaroonda(td) && !!kitPart('pfahlhaus'), waste: THREE.BufferGeometry[] = [], homes: Home[] = [];
   const spots = ambienceSpots(td, heightAt, detail, seed, taken), stats = { meshes: 0, tris: 0 };
   const kit = AMBIENCE[td.def.theme] ?? 'camp', look = LOOKS[kit], cloth = look.cloth;
   const night = uniform(0);
@@ -860,27 +865,28 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
         sparks.push({ x: it.x + Math.sin(az) * rl * 0.6, y: it.y + yl + 0.3, z: it.z + Math.cos(az) * rl * 0.6, size: 1.2 + 1.2 * u1, vx: Math.sin(az) * lat, vy: CONE_JET[0] + (CONE_JET[1] - CONE_JET[0]) * u1 + Math.sqrt(2 * 9.81 * (h - yl)) * 0.6, vz: Math.cos(az) * lat, ph: (k + u3) / ns, rate, cph });
       }
     } else if (it.kind === 'hut') {
+      const bodyOf = swap ? waste : solids, glowOf = swap ? waste : glows; if (swap) homes.push({ part: 'pfahlhaus', x: it.x, y: it.y + it.h - 5.6 * 0.62, z: it.z, yaw: it.yaw - Math.PI / 2, k: 0.62 }); // (2OA: the houses of the river people)
       // a hut on stilts: four stilts that reach into the ground, a brace across each side, a floor of planks that juts out towards
       // the road as a porch, a room of woven cane with a dark doorway – the warm light of the room in it –, a steep roof of palm
       // leaves in two tiers with a band of cloth in a colour of the kit between them, a ladder from the porch down to the ground,
       // a lantern beside the door
       const w = it.w, f = it.h, q = w * 0.86, y1 = f + 0.11 + HUT_WALL, porch = 1.5, wz = w * 0.92;
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(solids, new THREE.CylinderGeometry(0.13, 0.17, f + SKIRT, 4, 1, true), STILT, at(B, sx * q, (f - SKIRT) / 2, sz * q));
-      for (const sx of [-1, 1]) part(solids, new THREE.CylinderGeometry(0.07, 0.07, Math.hypot(2 * q, f * 0.7), 3, 1, true).rotateX(Math.PI / 2), STILT, at(B, sx * q, f * 0.5, 0, 0, sx * Math.atan2(f * 0.7, 2 * q)));
-      part(solids, new THREE.BoxGeometry(2 * w + 0.5, 0.22, 2 * w + 0.5 + porch), PLANK, at(B, 0, f, porch / 2));
-      part(solids, new THREE.BoxGeometry(2 * wz, HUT_WALL, 2 * wz), CANE, at(B, 0, f + 0.11 + HUT_WALL / 2, 0));
-      part(solids, new THREE.PlaneGeometry(1.1, 1.75), DOOR, at(B, 0, f + 0.11 + 0.875, wz + 0.06));
-      part(glows, new THREE.PlaneGeometry(0.66, 1.05), HUT_GLOW, at(B, 0, f + 0.11 + 0.7, wz + 0.09));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(bodyOf, new THREE.CylinderGeometry(0.13, 0.17, f + SKIRT, 4, 1, true), STILT, at(B, sx * q, (f - SKIRT) / 2, sz * q));
+      for (const sx of [-1, 1]) part(bodyOf, new THREE.CylinderGeometry(0.07, 0.07, Math.hypot(2 * q, f * 0.7), 3, 1, true).rotateX(Math.PI / 2), STILT, at(B, sx * q, f * 0.5, 0, 0, sx * Math.atan2(f * 0.7, 2 * q)));
+      part(bodyOf, new THREE.BoxGeometry(2 * w + 0.5, 0.22, 2 * w + 0.5 + porch), PLANK, at(B, 0, f, porch / 2));
+      part(bodyOf, new THREE.BoxGeometry(2 * wz, HUT_WALL, 2 * wz), CANE, at(B, 0, f + 0.11 + HUT_WALL / 2, 0));
+      part(bodyOf, new THREE.PlaneGeometry(1.1, 1.75), DOOR, at(B, 0, f + 0.11 + 0.875, wz + 0.06));
+      part(glowOf, new THREE.PlaneGeometry(0.66, 1.05), HUT_GLOW, at(B, 0, f + 0.11 + 0.7, wz + 0.09));
       // (a roof with four sides: a cylinder with four corners, turned by an eighth so that its sides lie along the walls)
       const eave = (wz + 1.0) * Math.SQRT2, mid = w * 0.56 * Math.SQRT2, y2 = y1 - 0.25 + HUT_ROOF[0];
-      part(solids, new THREE.CylinderGeometry(mid, eave, HUT_ROOF[0], 4, 1, true), THATCH, at(B, 0, y2 - HUT_ROOF[0] / 2, 0, Math.PI / 4));
-      part(solids, new THREE.CylinderGeometry(mid * 1.1, mid * 1.1, 0.3, 4, 1, true), cloth[it.tint % cloth.length], at(B, 0, y2 + 0.05, 0, Math.PI / 4));
-      part(solids, new THREE.ConeGeometry(mid * 1.04, HUT_ROOF[1], 4, 1, true), THATCH_TOP, at(B, 0, y2 + 0.1 + HUT_ROOF[1] / 2, 0, Math.PI / 4));
+      part(bodyOf, new THREE.CylinderGeometry(mid, eave, HUT_ROOF[0], 4, 1, true), THATCH, at(B, 0, y2 - HUT_ROOF[0] / 2, 0, Math.PI / 4));
+      part(bodyOf, new THREE.CylinderGeometry(mid * 1.1, mid * 1.1, 0.3, 4, 1, true), cloth[it.tint % cloth.length], at(B, 0, y2 + 0.05, 0, Math.PI / 4));
+      part(bodyOf, new THREE.ConeGeometry(mid * 1.04, HUT_ROOF[1], 4, 1, true), THATCH_TOP, at(B, 0, y2 + 0.1 + HUT_ROOF[1] / 2, 0, Math.PI / 4));
       // the ladder: two rails and a rung about every 0.9 m; it leans from the edge of the porch out to the ground
       // (stilts and rails have four sides, braces and rungs three, none has end faces: a village is seen from the road, 15 m and more away)
       const zt = w + 0.1 + porch, run = Math.max(1.2, f * 0.3), rise = f + 0.6, L = Math.hypot(rise, run), rungs = Math.max(3, Math.min(8, Math.round(L / 0.9)));
-      for (const sx of [-0.36, 0.36]) part(solids, new THREE.CylinderGeometry(0.06, 0.06, L, 4, 1, true), STILT, at(B, sx, f + 0.15 - rise / 2, zt + run / 2, 0, -Math.atan2(run, rise)));
-      for (let k = 1; k <= rungs; k++) { const t = k / (rungs + 1); part(solids, new THREE.CylinderGeometry(0.05, 0.05, 0.72, 3, 1, true).rotateZ(Math.PI / 2), PLANK, at(B, 0, f + 0.15 - t * rise, zt + t * run)); }
+      for (const sx of [-0.36, 0.36]) part(bodyOf, new THREE.CylinderGeometry(0.06, 0.06, L, 4, 1, true), STILT, at(B, sx, f + 0.15 - rise / 2, zt + run / 2, 0, -Math.atan2(run, rise)));
+      for (let k = 1; k <= rungs; k++) { const t = k / (rungs + 1); part(bodyOf, new THREE.CylinderGeometry(0.05, 0.05, 0.72, 3, 1, true).rotateZ(Math.PI / 2), PLANK, at(B, 0, f + 0.15 - t * rise, zt + t * run)); }
       const lp = new THREE.Vector3(0.95, f + 0.11 + 1.75, wz + 0.3).applyMatrix4(B);
       lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.7, col: HUT_LAMP, fire: 0 });
     } else if (it.kind === 'canoe') {
@@ -892,16 +898,17 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       part(solids, new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.5, 1, L / 2 * 0.94), kit === 'sea' ? cloth[it.tint % 4] : dim(HULL, 0.55), at(B, 0, 0.74, 0));
       for (const z of [-L * 0.27, L * 0.27]) part(solids, new THREE.CylinderGeometry(0.16, 0.16, 1.7, 5, 1, true).rotateZ(Math.PI / 2), STILT, at(B, 0, 0.2, z));
     } else if (it.kind === 'shroom') {
+      const bodyOf = swap ? waste : solids, glowOf = swap ? waste : glows; if (swap && it.tint >= 2) homes.push({ part: 'leuchtpilze', x: it.x, y: it.y - 0.15, z: it.z, yaw: it.yaw, k: Math.min(2.4, it.h / 3) });
       // a glow mushroom: a pale stem that leans a little and thins towards the cap, a cap that is dark on top, gills that shine
       // from under it; the big one of a clump has a veil. The glow under the cap is a lamp that breathes, and spores rise from
       // around the big one.
       const r = it.w, h = it.h, g = it.tint & 1, big = it.tint >= 2, capH = r * 0.62, yc = h - capH, r0 = 0.1 * r + 0.1, r1 = 0.17 * r + 0.16;
       const M = at(B, 0, 0, 0, 0, (0.05 + 0.09 * rnd01(seed, 40000 + Math.floor(it.x * 3.1 + it.z * 7.3))) * Math.min(1, 9 / h));
       const ns = big ? 7 : 6, nst = big ? 5 : 4; // (sides of cap and stem: the small ones of a clump are built lighter)
-      part(solids, new THREE.CylinderGeometry(r0, r1, yc + 1.4, nst, 1, true), STEM, at(M, 0, (yc - 1.4) / 2, 0));
-      if (big) part(solids, new THREE.CylinderGeometry(r0 * 1.15, r0 * 2.4, 0.45, 5, 1, true), VEIL, at(M, 0, yc - r * 0.55, 0));
-      part(solids, new THREE.SphereGeometry(r, ns, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, capH / r, 1), CAP[g], at(M, 0, yc, 0));
-      part(glows, new THREE.CylinderGeometry(r * 0.985, r0 * 1.1, r * 0.2, ns, 1, true), GILL[g], at(M, 0, yc - r * 0.1, 0));
+      part(bodyOf, new THREE.CylinderGeometry(r0, r1, yc + 1.4, nst, 1, true), STEM, at(M, 0, (yc - 1.4) / 2, 0));
+      if (big) part(bodyOf, new THREE.CylinderGeometry(r0 * 1.15, r0 * 2.4, 0.45, 5, 1, true), VEIL, at(M, 0, yc - r * 0.55, 0));
+      part(bodyOf, new THREE.SphereGeometry(r, ns, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, capH / r, 1), CAP[g], at(M, 0, yc, 0));
+      part(glowOf, new THREE.CylinderGeometry(r * 0.985, r0 * 1.1, r * 0.2, ns, 1, true), GILL[g], at(M, 0, yc - r * 0.1, 0));
       const lp = new THREE.Vector3(0, yc - r * 0.3, 0).applyMatrix4(M);
       lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: r * 3, col: SHROOM_GLOW[g], fire: -2 });
       if (big) for (let k = 0, ns = detail >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6); k < ns; k++) {
@@ -1236,5 +1243,6 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:spores'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
   }
+  for (const g of waste) g.dispose(); if (swap) amb.homes = homes;
   return amb;
 }
