@@ -1,0 +1,40 @@
+// Parts modelled in Blender (plan step 3ZB): unpacks what src/assets/pods/blender/gondel.py wrote. Runs in the node audit, so everything
+// here is synchronous: no DecompressionStream, no DOM. The pieces come out like any other forged part (metric UVs, wear mask, alloy).
+import * as THREE from 'three';
+import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+import FILE from '../../assets/pods/blender/gondel.json';
+import { MASK, TILE } from './stage';
+
+/** One material of a part. `key` = bucket of podKit.ts, `alloy` = `ALLOY` in stage.ts. */
+export interface CastPiece { key: string; alloy: number; geo: THREE.BufferGeometry }
+/** Detail step of a cast part: 0 „Hoch“ · 1 Ultra · 2 Extrem. */
+export type CastStep = 0 | 1 | 2;
+type Packed = { box: number[]; lod: [head: [string, number, number, number][], text: string][] };
+
+const parts = (FILE as unknown as { parts: Record<string, Packed> }).parts, made = new Map<string, CastPiece[]>();
+export const castNames = () => Object.keys(parts);
+export const hasCast = (name: string) => name in parts;
+
+function unpack(p: Packed, step: CastStep): CastPiece[] {
+  const [head, text] = p.lod[step], bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
+  const raw = unzlibSync(zip), [x0, y0, z0, sx, sy, sz] = p.box; let at = 0;
+  const take = (n: number) => raw.slice(at, at += n).buffer;
+  return head.map(([key, alloy, n, m]) => {
+    const P = new Uint16Array(take(n * 6)), N = new Int8Array(take(n * 2)), E = new Uint8Array(take(n)), H = new Uint8Array(take(n)), I = n > 65535 ? new Uint32Array(take(m * 4)) : new Uint16Array(take(m * 2));
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), mask = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + P[i] / 65535 * sx, y = y0 + P[n + i] / 65535 * sy, z = z0 + P[2 * n + i] / 65535 * sz; pos[3 * i] = x; pos[3 * i + 1] = y; pos[3 * i + 2] = z;
+      let a = N[i] / 127, b = N[n + i] / 127; const c = 1 - Math.abs(a) - Math.abs(b); if (c < 0) { const t = a; a = (1 - Math.abs(b)) * (t < 0 ? -1 : 1); b = (1 - Math.abs(t)) * (b < 0 ? -1 : 1); }
+      const l = Math.hypot(a, b, c) || 1; nor[3 * i] = a / l; nor[3 * i + 1] = b / l; nor[3 * i + 2] = c / l;
+      const ax = Math.abs(a), ay = Math.abs(b), az = Math.abs(c), side = ax >= ay && ax >= az, top = !side && ay >= az; // laid on by the direction a face looks, in metres
+      uv[2 * i] = (side ? z : x) / TILE; uv[2 * i + 1] = (top ? z : y) / TILE; mask[4 * i] = E[i]; mask[4 * i + 1] = H[i]; mask[4 * i + 3] = Math.round(alloy / 8 * 255);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute(MASK, new THREE.BufferAttribute(mask, 4, true)); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); return { key, alloy, geo };
+  });
+}
+/** The pieces of a part, fresh copies every time: `PartBuilder.add` moves and tags what it gets. */
+export function cast(name: string, step: CastStep): CastPiece[] {
+  const id = `${name}|${step}`; let p = made.get(id); if (!p) { const src = parts[name]; if (!src) throw new Error(`No cast part "${name}" – run src/assets/pods/blender/gondel.py`); made.set(id, p = unpack(src, step)); }
+  return p.map(q => ({ ...q, geo: q.geo.clone() }));
+}

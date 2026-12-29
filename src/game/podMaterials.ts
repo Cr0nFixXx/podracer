@@ -537,9 +537,9 @@ export function sharedPodMaterials(texSize: number) {
     const G = attribute('aMask', 'vec4'), rim = G.x, pit = G.y, hot = G.z, kind = G.w.mul(8.0);
     // One packed sample for all four properties. Oxidation clouds dull the
     // recesses without turning the entire cylinder into a uniform grey tube.
-    const f = texture(t.finish, uv()), mirror = step(abs(kind.sub(6.0)), 0.5), clean = mix(f.a, float(1.0), mirror.mul(0.88)); // `clean`: oxide clouds, next to none on a mirror finish
+    const f = texture(t.finish, uv()), mirror = step(abs(kind.sub(6.0)), 0.5), clean = mix(f.a, float(1.0), mirror.mul(0.88).add(step(abs(kind.sub(7.0)), 0.5).mul(0.7))); // `clean`: oxide clouds, next to none on a mirror finish
     let own: N = tint; // alloys of single parts inside the shared draw (`ALLOY` in forge/stage.ts)
-    for (const [id, r, g, b] of [[1, 0.6, 0.57, 0.53], [2, 0.8, 0.61, 0.3], [3, 0.3, 0.25, 0.225], [4, 0.27, 0.265, 0.26], [5, 0.12, 0.25, 0.36], [6, 0.79, 0.81, 0.84]]) own = mix(own, vec3(r, g, b), step(abs(kind.sub(id)), 0.5));
+    for (const [id, r, g, b] of [[1, 0.6, 0.57, 0.53], [2, 0.8, 0.61, 0.3], [3, 0.3, 0.25, 0.225], [4, 0.27, 0.265, 0.26], [5, 0.12, 0.25, 0.36], [6, 0.79, 0.81, 0.84], [7, 0.092, 0.095, 0.102]]) own = mix(own, vec3(r, g, b), step(abs(kind.sub(id)), 0.5));
     // temper colours, from straw over bronze and violet to blue, scaled grey at the nozzle itself
     const q = hot.add(f.a.sub(0.6).mul(0.34)).mul(smoothstep(0.04, 0.18, hot)).mul(temper);
     let heat: N = mix(vec3(1), vec3(1.04, 0.85, 0.55), smoothstep(0.1, 0.28, q)); heat = mix(heat, vec3(0.76, 0.46, 0.46), smoothstep(0.28, 0.42, q)); heat = mix(heat, vec3(0.32, 0.42, 0.78), smoothstep(0.42, 0.58, q));

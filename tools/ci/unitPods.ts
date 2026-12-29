@@ -7,6 +7,7 @@ import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/podAssembly';
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
+import { cast, castNames } from '../../src/game/forge/cast';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
@@ -758,6 +759,22 @@ export function podTests({ test, ok, eq }: Bench) {
     eq(Object.keys(BINDERS).sort(), PODS.map(p => p.id).sort(), 'one bundle per racer:'); eq(new Set(PODS.map(p => JSON.stringify(BINDERS[p.id]))).size, PODS.length, 'different bundles:');
     for (const p of PODS) { const K = BINDERS[p.id]; ok(K.core >= 0.012 && Math.max(K.core, K.veil, K.sparks, K.rings ? K.ring : 0) <= 0.34, `${p.id}: reach`); ok(K.strands.every((s, i) => s >= 0 && s < 3 && K.strands.indexOf(s) === i), `${p.id}: strands`); ok(K.rings <= 7 && K.rings * K.band < 0.5, `${p.id}: rings`);
       for (const seg of [20, 40]) for (const g of assembleHero(p, seg, headOf(p)).binders) { const uv = g.attributes.uv; eq([uv.getX(0), uv.getX(uv.count - 1)], [0, 1], `${p.id}/${seg}: ends`); } }
+  });
+  // 3ZB: parts modelled in Blender (src/assets/pods/blender/gondel.py), unpacked by forge/cast.ts
+  test('Blender: every part unpacks at three steps, finer each time, faces outwards, knows its worn edges and its hollows', () => {
+    ok(castNames().length >= 5, 'parts'); for (const name of castNames()) { let last = 0; for (const step of [0, 1, 2] as const) {
+      let tris = 0, worn = 0, deep = 0, all = 0, turned = 0; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+      for (const { key, geo } of cast(name, step)) { const P = geo.attributes.position, N = geo.attributes.normal, M = geo.attributes.aMask, I = geo.index!; tris += I.count / 3; all += P.count;
+        for (let i = 0; i < P.count; i++) { ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-4, `${name}/${step} ${key}: normal`); if (M.getX(i) > 0.5) worn++; if (M.getY(i) > 0.3) deep++; }
+        for (let i = 0; i < I.count; i += 3) { const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; ok(Math.max(x, y, z) < P.count, `${name}/${step}: index`); a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a); if (b.cross(c).dot(n.fromBufferAttribute(N, x)) < -1e-12) turned++; } }
+      ok(tris > last, `${name}/${step}: ${tris} after ${last} triangles`); last = tris; ok(turned < tris * 0.01, `${name}/${step}: ${turned} of ${tris} faces turned inwards`); if (step) ok(worn > all * 0.02 && deep > all * 0.03, `${name}/${step}: ${worn} worn and ${deep} deep of ${all} corners`);
+    } }
+  });
+  test('Blender: a stern that waits for a part is never a hole, from the far Gegner to Extrem', () => {
+    const covers = (g: THREE.BufferGeometry, x: number, y: number) => { const P = g.attributes.position, I = g.index!; for (let i = 0; i < I.count; i += 3) { const v = [0, 1, 2].map(q => I.getX(i + q)); if (v.some(q => P.getZ(q) > -2.3)) continue;
+      const d = v.map((q, k) => { const r = v[(k + 1) % 3]; return (P.getX(r) - P.getX(q)) * (y - P.getY(q)) - (P.getY(r) - P.getY(q)) * (x - P.getX(q)); }); if (d.every(q => q >= 0) || d.every(q => q <= 0)) return true; } return false; };
+    const def = PODS.find(p => p.id === 'cinder')!; for (const [seg, detail] of [[14, 0], [20, 1], [28, 1], [40, 2], [56, 2]] as const) { const c = cockpitGeo(podLayout(def), seg, headOf(def), detail);
+      for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

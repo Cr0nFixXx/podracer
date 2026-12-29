@@ -40,6 +40,23 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
 - **Energie-Binder (28.12.2026, 3ZA):** Der Shader kennt sechs Schichten (Kern, Schleier, Stränge, Ringe, Korona, Funken). Welche ein Racer hat und wie stark, steht in `BINDERS` ([podBinder.ts](../../src/game/podBinder.ts)). Alles bleibt innerhalb von 0,36 m um die Achse. Die Farbe kommt weiter aus der Lackierung.
 - Der Spinner dreht mit dem Verdichter. `shaftAdvance` begrenzt den Winkelschritt relativ zur Schaufelzahl. `flapTarget` öffnet die innere Seite beim Lenken, beide Seiten beim Bremsen und legt die Klappen unter Boost an. Nickt der Pod, schließt eine Hälfte ein Stück: unten, wenn die Nase sinkt, oben, wenn sie steigt (`FlapServos.share`, im Shader `flapShare`). Der Versatz öffnet nie weiter als der gemessene Anschlag. Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen. `nozzleAperture` verengt die Düse bei Last. Die Austrittsgeometrie, das Abgas und die Lichtquelle müssen dieselbe Position verwenden.
 
+## Teile aus Blender
+
+**Modelliert wird in Blender (29.12.2026, Vorgabe des Auftraggebers).** Quelle ist [gondel.py](../../src/assets/pods/blender/gondel.py), Produkt `gondel.json` daneben, Lader [cast.ts](../../src/game/forge/cast.ts). [ADR 0031](../adr/0031-pod-parts-from-blender.md)
+
+```sh
+blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gondel.json [--only cinder_heck,cinder_flosse]
+```
+
+1. **Neues Teil:** Funktion schreiben, in `PARTS` eintragen, backen, im Entwurf mit `castIn(pb, name, step, matrix)` einsetzen. `castStep(k)` ist `null` unter „Hoch“ und bei fernen Gegnern: Dort muss die einfache Form bleiben.
+2. **Raum:** x rechts, y hoch, z nach vorn, Meter. Bei einem Heck liegt die hintere Ebene auf z = 0.
+3. **Stern offen lassen:** `k.tail = step !== null` vor `shell` setzen, dann entfällt die Kappe. Der Test `Blender: a stern …` sucht nach Löchern, neue Racer dort eintragen.
+4. **Schlüssel:** dieselben wie in `podKit.ts`, dazu `hull2` für Lack in der Zweitfarbe. Nur Schlüssel verwenden, die das Cockpit schon hat, sonst kostet das Teil einen Zeichenaufruf.
+5. **Kanten:** Eine Fase wird von selbst blank. Wo auf „Ultra“ keine Fase ist, die Streifen mit `worn` nennen.
+6. **Verschattung** wird gegen das ganze Teil gerechnet. Zwei Teile, die ineinander sitzen, gehören deshalb in eine Funktion.
+7. Gusseisen heißt `graphite`. `iron` nur für kleine Teile, auf großen Flächen wirkt es wie Beton.
+8. Nach jeder Änderung `pod.sh <id>`: Das Teil darf nicht aus der Hülle ragen, auch keine zwei Zentimeter.
+
 ## Cockpit, Teile und Auswahl
 
 Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgrenze der gesamten Szene verschieben. Kopf und störende Körperteile über die Zeichenbereiche ausblenden, Instrumente und Hände erhalten. `seatCamera` folgt dem unskalierten Rahmen. Für die Kabel die Winde im skalierten Cockpit und den Motorsattel im unskalierten Triebwerk verbinden. Die Projektion der freien Strecke und der Sitz beider Hülsen dürfen beim Wechsel nicht springen. [ADR 0003](../adr/0003-cockpit-camera-enlarges-the-cockpit.md)

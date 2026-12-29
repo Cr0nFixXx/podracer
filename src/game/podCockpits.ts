@@ -14,6 +14,7 @@ import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox,
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
 import { ALLOY, forge, forgeLevel, plate, studs, sweep, type Feat } from './forge';
+import { cast, type CastStep } from './forge/cast';
 import { GaugeSheet } from './gauges';
 import { buildConsole } from './podConsoles';
 import { GLOVE, forgeArm, forgeGlove, forgeHelmet, forgeLever, forgeTorso } from './pilotForge';
@@ -51,6 +52,7 @@ type Row = [number, number, number, number, number, number];
 type Row3 = [number, number, (0 | 1)?];
 interface Kit {
   /** design */ id: string; /** the pilot's eye, set with the pilot */ eye: THREE.Vector3; /** half width of the opening, set by `shell` */ wall: number;
+  /** the stern stays open: a part from Blender closes it (`castIn`) */ tail?: boolean;
   rig?: PilotRig;
   pb: PartBuilder; pp: PartBuilder; hw: number; len: number; s: number; seg: number; d: CockpitDetail; head: PilotHead;
   /** fine parts only on full / ultra builds */ hi: boolean; ultra: boolean; /** what the triangle budget leaves for the outside: 0 everything · 1 no fasteners, no ribs · 2 the plain shell */ thrift: 0 | 1 | 2;
@@ -89,7 +91,7 @@ function rivets(F: Patch, v0: number, v1: number, out: 1 | -1, gap = 0.15) {
  *  Every plate lies flush in the plain loft, so hull, sight lines and glass stay what they are. Joints and reliefs differ from racer to racer. */
 function panelled(k: Kit, rows: Row[], secs: Section[], segC: number) {
   const { hw, len, pb } = k, th = 0.016, last = rows.length - 1, z0 = rows[0][0] * len, zr = (rows[last][0] - rows[0][0]) * len, lv = forgeLevel(), TAU = Math.PI * 2, seed = [...k.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 997, 7);
-  const thin = (v: number) => Math.max(0.006, v - th); pb.add('dark', loft((lv === 2 ? secs : secs.filter((_, i) => i % 2 === 0 || i === secs.length - 1)).map(s => ({ ...s, w: thin(s.w), hT: thin(s.hT), hB: thin(s.hB) })), lv === 2 ? segC : 26, 0));
+  const thin = (v: number) => Math.max(0.006, v - th); pb.add('dark', loft((lv === 2 ? secs : secs.filter((_, i) => i % 2 === 0 || i === secs.length - 1)).map(s => ({ ...s, w: thin(s.w), hT: thin(s.hT), hB: thin(s.hB) })), lv === 2 ? segC : 26, 0, [!k.tail, true]));
   const at = (v: number) => station(rows, hw, len, Math.max(0, Math.min(last, v))), rim = (v: number) => (at(v).open ?? 0) * HALF, open = rows.map((r, i) => (r[5] > 0.001 ? i : -1)).filter(i => i >= 0), a = open.length ? open[0] - 1 : Math.floor(last / 2), b = open.length ? open[open.length - 1] + 1 : a;
   type Edge = (v: number) => number; const J = 0.0028, S = (q: number, v: number, o: THREE.Vector3) => { const s = at(v), [x, y] = sectionPoint(s, q); o.set(x, y, s.z); }, g: Edge = v => J / Math.max(0.08, at(v).w);
   const field = (e0: Edge, e1: Edge, v0: number, v1: number, feat: Feat[] = []) => {
@@ -131,7 +133,7 @@ function shell(k: Kit, rows: Row[], rim: MatKey = 'chrome', lining: MatKey = 'in
   const { hw, len } = k;
   const secs = resample(rows, hw, len, k.d === 0 ? 2 : k.seg >= 40 ? 6 : k.seg >= 28 ? 4 : 3);
   const segC = k.d === 0 ? 14 : Math.max(24, k.seg);
-  if (forgeLevel() && k.thrift < 2 && rows.some(r => r[5] > 0.001) && rows[0][5] === 0 && rows[rows.length - 1][5] === 0) panelled(k, rows, secs, segC); else k.pb.add('hull', loft(secs, segC, 2));
+  if (forgeLevel() && k.thrift < 2 && rows.some(r => r[5] > 0.001) && rows[0][5] === 0 && rows[rows.length - 1][5] === 0) panelled(k, rows, secs, segC); else k.pb.add('hull', loft(secs, segC, 2, [!k.tail, true]));
   let iA = secs.findIndex(s => (s.open ?? 0) > 0.001) - 1, iB = secs.length - 1;
   for (let j = secs.length - 1; j >= 0; j--) if ((secs[j].open ?? 0) > 0.001) { iB = j + 1; break; }
   const hasOpen = iA >= -1 && secs.some(s => (s.open ?? 0) > 0.001);
@@ -392,6 +394,10 @@ const SEC: [number, number, number] = [0, 0, 3];
 function part(k: Kit, id: string, center: THREE.Vector3, build: (pb: PartBuilder) => void) {
   const pb = new PartBuilder(); build(pb); k.breaks.push({ id, parts: pb.build() as Map<MatKey, THREE.BufferGeometry>, center });
 }
+
+/** Detail step of the parts modelled in Blender (forge/cast.ts), null = this build is too small for them and keeps its plain shapes. */
+const castStep = (k: Kit): CastStep | null => (k.d === 0 || k.seg < 28 ? null : forgeLevel());
+function castIn(pb: PartBuilder, name: string, step: CastStep, m: THREE.Matrix4) { for (const c of cast(name, step)) if (c.key === 'hull2') pb.add('hull', c.geo, m, SEC); else pb.add(c.key as MatKey, c.geo, m); }
 
 // ------------------------------------------------------------------ the designs
 type Design = (k: Kit) => CockpitInfo;
@@ -1292,7 +1298,7 @@ const helix: Design = k => {
 // Cinder: translate the viewer's long monocoque and vented shoulder pods into
 // the racing tub. The pilot, instruments and winches use the shared moving rig.
 const cinder: Design = k => {
-  const { pb, hi, ultra } = k;
+  const { pb, hi, ultra } = k, step = castStep(k); k.tail = step !== null;
   const t = shell(k, [
     [-0.5,0.61,0.287,0.389,3.2,0],[-0.414,0.863,0.371,0.491,3.36,0],[-0.246,0.976,0.423,0.545,3,0],
     [-0.154,0.99,0.342,0.565,2.91,0.54],[0.016,0.985,0.328,0.563,2.88,0.625],[0.143,0.966,0.286,0.509,2.82,0],
@@ -1320,7 +1326,8 @@ const cinder: Design = k => {
     pb.add('dark',rbox(0.431,0.277,0.474,hi?0.037:0),M4.t(0.978*s,0.01,1.881));
     pb.add('copper',cyl(0.108,0.135,0.268,hi?10:6),M4.t(1.109*s,0.073,1.967));
     // The vented shoulders carry the two separate repulsor bells, not a third motor.
-    pb.add('dark',fin([[-0.193,0.096],[-0.864,0.55],[-1.796,0.58],[-2.661,0.046],[-1.696,-0.287],[-0.959,-0.43]],0.447),side(1.078));
+    if (step !== null) castIn(pb,'cinder_schulter',step,s<0 ? side(1.078).multiply(M4.mirrorX()) : side(1.078));
+    else pb.add('dark',fin([[-0.193,0.096],[-0.864,0.55],[-1.796,0.58],[-2.661,0.046],[-1.696,-0.287],[-0.959,-0.43]],0.447),side(1.078));
     pb.add('hull',fin([[-0.6,0.308],[-1.291,0.607],[-2.088,0.539],[-2.344,0.218],[-1.967,-0.177],[-0.908,-0.295]],0.248),side(1.305));
     pb.add('dark',fin([[-1.05,0.298],[-1.366,0.422],[-2.17,0.362],[-1.864,-0.023],[-1.328,-0.106]],0.044),side(1.369));
     if (hi) {
@@ -1330,18 +1337,24 @@ const cinder: Design = k => {
       pb.add('copper',tube([V(1.121*s,-0.329,1.246),V(1.149*s,-0.274,0.177),V(1.168*s,-0.174,-0.151),
         V(1.217*s,0.154,-0.49),V(1.218*s,0.209,-1.06)],0.025,ultra?24:9,6));
     }
-    pb.add('steel',cyl(0.344,0.311,0.819,hi?20:8).rotateX(HALF),M4.t(s*0.931,0,-2.291));
-    pb.add('dark',cyl(0.278,0.278,0.033,hi?20:8).rotateX(HALF),M4.t(s*0.931,0,-2.713));
-    pb.add('glow',torus(0.209,0.039,4,hi?20:8),M4.t(s*0.931,0,-2.731));
+    if (step !== null) castIn(pb,'cinder_glocke',step,M4.t(s*0.931,0,-2.72));
+    else {
+      pb.add('steel',cyl(0.344,0.311,0.819,hi?20:8).rotateX(HALF),M4.t(s*0.931,0,-2.291));
+      pb.add('dark',cyl(0.278,0.278,0.033,hi?20:8).rotateX(HALF),M4.t(s*0.931,0,-2.713));
+      pb.add('glow',torus(0.209,0.039,4,hi?20:8),M4.t(s*0.931,0,-2.731));
+    }
     const root = M4.trs(1.091*s,0,0,0,0,-s*0.245);
     part(k,s<0?'finL':'finR',V(1.331*s,0.767,-1.877),g=>{
+      if (step !== null) { castIn(g,'cinder_flosse',step,root); return; }
       g.add('hull',fin([[-0.453,0.339],[-1.035,0.705],[-2.319,1.416],[-2.684,1.447],[-2.303,0.32]],0.128),root,SEC);
       g.add('hull',fin([[-1.828,1.164],[-2.309,1.461],[-2.698,1.468],[-2.601,1.187]],0.159),root);
       g.add('dark',fin([[-1.134,0.654],[-2.408,0.712],[-2.321,0.381]],0.175),root);
       g.add('glow',rbox(0.048,0.031,0.104),root.clone().multiply(M4.t(0,1.465,-2.603)));
     });
   }
+  if (step !== null) castIn(pb,'cinder_heck',step,M4.t(0,0,-2.821));
   part(k,'cooler',V(0,0.392,-2.026),g=>{
+    if (step !== null) { castIn(g,'cinder_kuehler',step,M4.trs(0,0.318,-2.02,-0.073)); return; }
     g.add('dark',rbox(1.062,0.33,1.041,hi?0.049:0),M4.t(0,0.318,-2.02));
     for (let j=0; j<8; j++) g.add('steel',rbox(1.022,0.124,0.061),M4.trs(0,0.489-j*0.007,-1.625-j*0.108,0.33));
     for (const s of [-1,1]) g.add('glow',rbox(0.379,0.042,0.034),M4.t(s*0.312,0.409,-2.546));
