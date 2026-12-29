@@ -132,7 +132,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh b769ab5 e536f91 24` (GPU-Maschine, Ergebnis `/root/reihe22.txt`).
+1. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh b769ab5 e536f91 24` (GPU-Maschine, Ergebnis `/root/reihe22.txt`). Am 29.12. 21:15 zweimal am Zeitlimit gescheitert.
 2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block A aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md) (Cinder, Aurora, Gabbro, Ironclad), jeder mit eigenem Teil `*_technik`, danach B bis F.
 3. **Bis dahin 3ZB:** die vier leeren Gondel-Hecks (Gabbro, Dorn Manta, GPT-01, Bastion), dafür liegt das Go aus Issue 31 vor.
 4. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist.
@@ -199,7 +199,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | 29.12. 21:00 | 3ZC, 5. Entwurf | `cf2c32a` | `gates.sh` (CPU-Maschine) | FAIL | nur das Pod-Audit: Vergleichswerte des Kestrel veraltet (74.882 statt 74.018 Dreiecke auf „Hoch“), die neue Messdatei war beim Abgleich überschrieben worden. 593 Modultests, Strecken, Netz und alle Builds grün |
 | 29.12. 20:46 | 3ZC, 5. Entwurf | `80a025f` | `gates.sh` (CPU-Maschine) | FAIL | nur `Klappen: nothing of the racer stands in the way …`: Schilde des Widders bei vollem Tuning 6 statt 10 cm vor der Pod-Mitte. Strecken, Netz und alle Builds grün |
 | 29.12. 20:39 | 3ZC, 5. Entwurf | `80a025f` | `npm run build` in der Sandbox mit 2 GB | PASS | 25 s, 68,4 MB |
-| 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | Bildrate alt (`b769ab5`) gegen neu, Helix, „Hoch“, `reihe22.sh` (GPU-Maschine) | PENDING | Messung läuft |
+| 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | Bildrate alt (`b769ab5`) gegen neu, Helix, „Hoch“, `reihe22.sh` (GPU-Maschine) | BLOCKED | zwei Anläufe, kein Ergebnis im Zeitlimit (170 s) bei Last 14 bis 24 durch andere Maschinen. Zeichenaufrufe laut Audit unverändert 55 bis 60 |
 | 29.12. 20:35 | 3ZC, 5. Entwurf | `80a025f` | Audit und Testgruppen `Eigene Bauart`, `Zellen`, `Anbauteile`, `Abgasstrahl`, `Blender:`, `Schaden`, `night lights` | PASS | die vier Racer „ok“, zwei neue Tests |
 | 29.12. 20:35 | 3ZC, 5. Entwurf | `80a025f` | Bildproben WebGPU und WebGL2, „Hoch“, „Ultra“, „Extrem“, Gegner | PASS | gleiche Bilder auf beiden Schnittstellen |
 | 29.12. 20:00 | 3ZD | `b769ab5` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 591 Modultests, Einzeldatei-Build 19 s |
