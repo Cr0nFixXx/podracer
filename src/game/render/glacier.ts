@@ -121,24 +121,26 @@ export function glacierVault(o: { lamp: THREE.Color; level?: number }): THREE.Me
  *  worked on them, blue in the depth, a thin line of grit between two years, upright cracks. `slate`: the rock stays rock, water has frozen on it in curtains.
  *  Snow lies on every edge that is flat enough to hold it. `rock` = colour of the stone under it, `grain` = its height, `up` = how far the face looks up. */
 /** `alp`: the summits (2LW): dark brown and grey rock, snow only where the face lets it lie – couloirs, ledges, the shoulder of a ridge. */
-export function coldWall(kind: 'glacier' | 'slate' | 'alp', rock: N, grain: N, up: N): { col: N; rough: N; ice: N; snow: N } {
+/** `sharp` (2LZC, Issue #37): rock from render/crag.ts, which brings its joints at every distance. `up` = how far the finished face looks up, `h` = its height 0 … 1. */
+export function coldWall(kind: 'glacier' | 'slate' | 'alp', rock: N, grain: N, up: N, sharp?: { up: N; h: N }): { col: N; rough: N; ice: N; snow: N } {
   if (kind === 'glacier') { // (2LX: not one wall of ice from end to end: every few hundred metres the mountain itself comes to the road)
-    const a = coldFace('glacier', rock, grain, up), b = coldFace('alp', rock, grain, up), at = positionWorld, t = texture(macroTexture(), at.xz.mul(1 / 540).add(0.17)).r.add(texture(macroTexture(), at.xz.mul(1 / 97)).g.sub(0.5).mul(0.05)), k = smoothstep(0.485, 0.515, /* (wide stretches only: a strip of ice between two of rock is a waterfall to the eye) */ t.add(at.y.mul(0.0007))).toVar();
+    const a = coldFace('glacier', rock, grain, up, sharp), b = coldFace('alp', rock, grain, up, sharp), at = positionWorld, t = texture(macroTexture(), at.xz.mul(1 / 540).add(0.17)).r.add(texture(macroTexture(), at.xz.mul(1 / 97)).g.sub(0.5).mul(0.05)), k = smoothstep(0.485, 0.515, /* (wide stretches only: a strip of ice between two of rock is a waterfall to the eye) */ t.add(at.y.mul(0.0007))).toVar();
     return { col: mix(a.col, b.col, k), rough: mix(a.rough, b.rough, k), ice: oneMinus(k), snow: mix(a.snow, b.snow, k) };
   }
-  return coldFace(kind, rock, grain, up);
+  return coldFace(kind, rock, grain, up, sharp);
 }
-function coldFace(kind: 'glacier' | 'slate' | 'alp', rock: N, grain: N, up: N): { col: N; rough: N; ice: N; snow: N } {
+function coldFace(kind: 'glacier' | 'slate' | 'alp', rock: N, grain: N, up: N, sharp?: { up: N; h: N }): { col: N; rough: N; ice: N; snow: N } {
   const mac = macroTexture(), p = positionWorld, n = normalize(normalWorldGeometry), xx = n.x.mul(n.x), zz = n.z.mul(n.z), w = smoothstep(0.3, 0.7, xx.div(xx.add(zz).add(1e-4))).toVar();
   const both = (u: number, v: number, o: number): N => mix(texture(mac, vec2(p.x.mul(1 / u).add(o), p.y.mul(1 / v))), texture(mac, vec2(p.z.mul(1 / u).add(o), p.y.mul(1 / v))), w);
   const wide = both(67, 41, 0.21).toVar(), far = smoothstep(38, 170, length(cameraPosition.sub(p))), near = mix(both(7.3, 5.1, 0.57), both(29, 21, 0.33), far).toVar(); // (from afar the small picture showed its repeat as rows of dots)
   // snow: on the steps, in the joints, blown against the foot of a face
-  const snow = smoothstep(0.34, 0.6, up.add(near.r.sub(0.5).mul(0.42)).add(grain.sub(0.5).mul(0.24))).toVar(), white: N = vec3(0.8, 0.835, 0.875).mul(near.g.mul(0.12).add(0.93));
-  const calm = mix(rock, vec3(0.142, 0.136, 0.134), far.mul(0.82)).mul(mix(float(1), both(143, 83, 0.71).g.mul(1.1).add(0.45), far)); // (from afar the picture of the stone lay on a whole mountain like a wall of bricks)
+  // (with sharp rock: on the ledges of the relief itself, and in its joints)
+  const snow = (sharp ? smoothstep(0.44, 0.58, mix(up, sharp.up, 0.62).add(near.r.sub(0.5).mul(0.2)).add(sharp.h.oneMinus().sub(0.5).mul(0.2))) : smoothstep(0.34, 0.6, up.add(near.r.sub(0.5).mul(0.42)).add(grain.sub(0.5).mul(0.24)))).toVar(), white: N = vec3(0.8, 0.835, 0.875).mul(near.g.mul(0.12).add(0.93));
+  const calm = sharp ? rock.mul(both(143, 83, 0.71).g.mul(0.62).add(0.7)) : mix(rock, vec3(0.142, 0.136, 0.134), far.mul(0.82)).mul(mix(float(1), both(143, 83, 0.71).g.mul(1.1).add(0.45), far)); // (from afar the picture of the stone lay on a whole mountain like a wall of bricks)
   if (kind === 'alp') {
     // (a mountain is seen from two hundred metres: what repeats every thirty reads as rows of dots. Out there three widths that never meet again decide, with a hard edge: snow ends where the rock begins)
     const q = p.add(vec3(wide.r.sub(0.5), wide.g.sub(0.5).mul(0.7), wide.b.sub(0.5)).mul(58)), bent = (u: number, v: number, o: number): N => mix(texture(mac, vec2(q.x.mul(1 / u).add(o), q.y.mul(1 / v))), texture(mac, vec2(q.z.mul(1 / u).add(o), q.y.mul(1 / v))), w); // (laid on bent, or every one of them shows its own grid)
-    const broad = bent(173, 97, 0.13).r.mul(0.38).add(bent(59, 37, 0.77).b.mul(0.4)).add(bent(29, 19, 0.41).r.mul(0.22)), patch = mix(near.r.sub(0.5).mul(0.6), broad.sub(0.47).mul(1.15), far), lies = up.add(patch).add(wide.g.sub(0.5).mul(0.24)).add(grain.sub(0.5).mul(mix(float(0.3), float(0.09), far))), full = smoothstep(0.53, 0.6, lies).toVar(), dust = smoothstep(0.3, 0.55, lies).mul(0.42), layer = texture(mac, vec2(p.y.add(p.x.mul(0.16)).add(wide.b.mul(21)).mul(1 / 8.7), 0.19)).g, bed = texture(mac, vec2(p.y.add(wide.r.mul(38)).mul(1 / 31), 0.53)).r;
+    const broad = bent(173, 97, 0.13).r.mul(0.38).add(bent(59, 37, 0.77).b.mul(0.4)).add(bent(29, 19, 0.41).r.mul(0.22)), patch = mix(near.r.sub(0.5).mul(0.6), broad.sub(0.47).mul(1.15), far), lies = sharp ? mix(up, sharp.up, 0.6).add(patch.mul(0.42)).add(wide.g.sub(0.5).mul(0.2)).add(sharp.h.oneMinus().sub(0.5).mul(0.26)) : up.add(patch).add(wide.g.sub(0.5).mul(0.24)).add(grain.sub(0.5).mul(mix(float(0.3), float(0.09), far))), full = (sharp ? smoothstep(0.54, 0.6, lies) : smoothstep(0.53, 0.6, lies)).toVar(), dust = (sharp ? smoothstep(0.4, 0.55, lies).mul(0.34) : smoothstep(0.3, 0.55, lies).mul(0.42)), layer = texture(mac, vec2(p.y.add(p.x.mul(0.16)).add(wide.b.mul(21)).mul(1 / 8.7), 0.19)).g, bed = texture(mac, vec2(p.y.add(wide.r.mul(38)).mul(1 / 31), 0.53)).r;
     const stone = calm.mul(mix(vec3(0.5, 0.5, 0.52), vec3(1.12, 1.02, 0.92), smoothstep(0.25, 0.75, wide.r.mul(0.5).add(bed.mul(0.5))))).mul(layer.mul(0.9).add(0.55));
     return { col: mix(mix(stone, white.mul(0.82), dust), white, full), rough: mix(float(0.88), float(0.78), full), ice: float(0), snow: full };
   }

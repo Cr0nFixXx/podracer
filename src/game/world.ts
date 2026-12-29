@@ -150,6 +150,8 @@ const yield_ = () => new Promise(r => setTimeout(r, 0));
 
 /** The large texture sets a world needs – exported so Game can start synthesising them before the renderer is even initialised. */
 /** Session 20: which real photo set (pbrTex.ts) replaces a procedural texture – graded to the palette of the world. */
+/** Worlds whose rock keeps its joints at every distance (render/crag.ts, 2LZC), and how deep its relief reads */
+const CRAGGY: Record<string, number> = { ice: 1.25, jungle: 1.1 };
 const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', snow: 'cliff' };
 const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
@@ -367,7 +369,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
   const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
   const groundLook: Parameters<typeof terrainMaterial>[0] = {
-    finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', cold: core && theme.id === 'ice' && field.canyon ? 'alp' : undefined, land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    crag: core && CRAGGY[theme.id] && (gfx.shaderDetail ?? 1) >= 1 ? CRAGGY[theme.id] : undefined, finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', cold: core && theme.id === 'ice' && field.canyon ? 'alp' : undefined, land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,

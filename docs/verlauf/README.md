@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 29.12. | [Fels und Berge bleiben auch in der Ferne scharf](2026-12-29-felsschaerfe.md) | Rückmeldung aus Issue #37: sechs Blicke je Eisstrecke vorher und nachher, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Dschungelfluss-Sprint: Die Strecke folgt jetzt einem Fluss](2026-12-29-dschungelfluss.md) | Vorher und nachher an acht Stellen, 17 Bauteile aus Blender, Fluss und Brücken rechnerisch geprüft, sechs neue Modultests, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime: feiner Pulverschnee, Gletschereis, eigene Weiser, zwei Gabelungen](2026-12-29-ando-prime-feinschliff.md) | Nachtrag aus Issue #37: Schnee an acht Stellen vorher und nachher, Wege von Gegnern geflogen, drei neue Modultests. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime wird Hochgebirge](2026-12-29-ando-prime-hochgebirge.md) | Rückmeldung aus Issue #37: Vorher und nachher an acht Stellen, 21 Bauteile aus Blender, drei neue Modultests, Pflichtlauf. Go des Auftraggebers offen |

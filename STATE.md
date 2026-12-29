@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `2df2251ba7dfacb337e8ce16e93ad4baa624a962`
+**Last Successful Commit:** `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 46
+**Session Number:** 47
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -99,8 +99,9 @@ Part of the Skill: arena-wa-state
    - [x] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
    - [x] *2LZA: Ando Prime, Issue #37, Nachtrag: Pulverschnee feiner und realistischer*
    - [x] *2LZB: Ando Prime: Gletscherwände als gebrochenes Eis, keine Kabine am Seil*
+   - [ ] *2LZC: Ando Prime, Issue #37: Fels- und Bergtexturen scharf bis zum Gipfel*
    - [x] *2O: Baroonda: Weltsatz*
-   - [ ] *2OA: Dschungelfluss-Sprint*
+   - [x] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
    - [ ] *2P: Aquilaris: Weltsatz*
    - [ ] *2PA: Aquilaris-Küstenlauf*
@@ -152,19 +153,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OA
+**Step:** 2LZC
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 46 (Agent 9D). **2KZE ist abgenommen.** Das Urteil zu Ando Prime (Issue #37) steht noch aus, der Auftraggeber hat am 29.12. aufgetragen, mit dem Plan weiterzumachen.
+Sitzung 47 (Agent 9D). **2OA ist abgenommen**, Pflichtlauf auf `ec332b1` grün, das Urteil des Auftraggebers holt ein eigenes Issue ein.
 
-**2OA, Dschungelfluss-Sprint neu gebaut**, [Bericht](docs/verlauf/2026-12-29-dschungelfluss.md): Fluss neben der Piste (`river.ts`), Karstschlucht mit eigenem Schnittplan, Wald in Gruppen (`openGround`), 17 eigene Teile aus Blender, Gabelung mit drei Wegen und ein Aquädukt, Steinbrücken und Trockenmauern (`riverBridges.ts`), Tunnel und Höhle aus Kalk und Wurzeln. Der Kronendach-Ring ist unverändert.
+**2LZC, Rückmeldung vom 29.12., 17:24 Uhr in Issue #37** (Fels- und Bergtexturen unscharf): Das Felsfoto wächst jetzt mit der Entfernung (`render/crag.ts`), Schnee liegt auf den Simsen des Reliefs, [Bericht](docs/verlauf/2026-12-29-felsschaerfe.md). Gilt für Ando Prime und Baroonda.
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2OA abhaken und das Issue an den Auftraggeber stellen. Danach **2OB, Kronendach-Ring**, mit eigenem Bausatz und eigener Landschaft (Dach des Waldes, Wurzelstollen, Kalksteindom mit Lichtsäule), nicht mit den Teilen vom Fluss. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2LZC abhaken und in Issue #37 melden. Danach **2OB, Kronendach-Ring**, mit eigenem Bausatz und eigener Landschaft, nicht mit den Teilen vom Fluss. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
 
-**Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates9d.sh` holt sie dann aus dem lokalen Klon `/root/w9d`. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
+**Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -218,6 +219,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/crag.ts` (neu), `render/glacier.ts`, `terrainMaterial.ts`, `world.ts` (`CRAGGY`), `tools/ci/shaderlimits.ts`: Fels bleibt in jeder Entfernung scharf (2LZC).
 - `src/game/river.ts`, `riverBridges.ts`, `courses/baroonda.ts`, `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json` (alle neu), `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `flora/index.ts`, `kits.ts`, `world.ts`, `data.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `courses/index.ts`, `courses/shared.ts`, `breakage/shapes.ts`, `render/localFog.ts`: `ambience.ts`, `breakage/index.ts`, `waterfalls.ts`, `tools/ci/unit.ts`: Dschungelfluss-Sprint neu (2OA).
 - `src/game/duneSand.ts`, `materials.ts`, `groundOptions.ts`: Rippelsand auf der Fahrbahn der Dünen (2KZE).
 - `src/game/data.ts`, `snowField.ts`, `tools/ci/gabeln.ts`: Gabelungen der Heulerschlucht (2LT).
@@ -251,6 +253,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2OA:** Dschungelfluss-Sprint. Beleg: Pflichtprüfungen auf `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`, [Bericht](docs/verlauf/2026-12-29-dschungelfluss.md).
 - **2KS bis 2KY:** Nachtrag zur Wüste mit Nachbesserung nach Bildern, Frachterwrack, Wahrzeichen der Seitenschluchten. Beleg: Pflichtprüfungen auf `dc7e23f8574e507cf834d0699fb0184f532b9022`, [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md).
 - **2O:** Weltsatz Baroonda. Beleg: Prüfläufe auf `0c55ae7264c2cc4878672249d8cd10fa744f0830`, [Bericht](docs/verlauf/2026-12-28-baroonda.md).
 - **2NB:** Aschefall-Sprint. Beleg: Prüfläufe auf `e305e11df90c5d5bad188fe2e3e8e21242d16714`, [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md).
@@ -287,7 +290,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T18:36Z | 2OA | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Feinschliff. Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T19:22Z | 2LZC | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T19:17Z | 2LZC | Arbeitsbaum | Typprüfung, Bildprobe Ultra auf der GPU-Sandbox | PASS | Sechs Blicke je Eisstrecke, vorher und nachher. |
+| 2026-12-29T18:42Z | 2OA | `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e` | gates9d.sh auf der CPU-Sandbox | PASS | 531 von 531 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T18:33Z | 2OA | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss`, `canyons`, `arch`, `overhead`, `strata`, `materials: no material`), Bildprobe Bogen und Wandende | PASS | 20 Prüfungen, dazu Typprüfung. |
 | 2026-12-29T18:30Z | 2OA | `2df2251ba7dfacb337e8ce16e93ad4baa624a962` | gates9d.sh auf der CPU-Sandbox | PASS | 530 von 530 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T18:18Z | 2OA | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss: its bridges`, `Dschungelfluss: what stands`, `breakage`, `rail`, `desert edges`, `materials: no material`) | PASS | 18 Prüfungen nach dem Tausch der Leitplanken, dazu Typprüfung. |
@@ -432,7 +437,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OA: Feinschliff, Bogen aus Keilsteinen, Felswände laufen aus.
+- `THIS`: 2LZC: Fels und Berge scharf in jeder Entfernung (Issue #37), 2OA: Quittung.
+- **`ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`:** 2OA: Feinschliff, Bogen aus Keilsteinen, Felswände laufen aus.
 - **`2df2251ba7dfacb337e8ce16e93ad4baa624a962`:** 2OA: Dschungelfluss-Sprint fertig gebaut, Tests, Bericht und Regeln.
 - **`7a84fab117d6bfaebe7960b778ad9c20a7ead6b2`:** 2KZE: Quittung, 2OA: Zwischenstand Dschungelfluss-Sprint.
 - **`04237b9318a4bc411ab22e10f2636964f76a3121`:** 2KZE: Rippelsand statt Fell auf den Dünen der Wüstenstrecken

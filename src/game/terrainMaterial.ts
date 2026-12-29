@@ -1,3 +1,4 @@
+import { crag } from './render/crag';
 import { coldWall } from './render/glacier';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -34,12 +35,12 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
  * Singularity-free, derivative-free world-space normal perturbation: minimum cross length is 0.436
  * on every point of the sphere (flat ground, vertical cliffs, and overhangs — zero NaN/flips).
  */
-function xzNormalToView(nW: N, nxy: N, nz: N) {
+function xzNormalToView(nW: N, nxy: N, nz: N, lean?: N) {
   const Nn = normalize(nW);
   const ref = select(abs(Nn.x).greaterThan(0.9), vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0));
   const B = normalize(cross(ref, Nn)); // on flat ground N=(0,1,0): (1,0,0)×(0,1,0) = (0,0,1)
   const T = cross(Nn, B);              // on flat ground: (0,1,0)×(0,0,1) = (1,0,0)
-  return transformNormalToView(normalize(T.mul(nxy.x).add(B.mul(nxy.y)).add(Nn.mul(nz))));
+  const bent = T.mul(nxy.x).add(B.mul(nxy.y)).add(Nn.mul(nz)); return transformNormalToView(normalize(lean ? bent.add(lean) : bent));
 }
 
 export interface StrataDef { c: [number, number, number][]; band: number; amount: number; /** ore in the joints: colour (multiplier) and how much of it */ vein?: [number, number, number, number] }
@@ -194,6 +195,7 @@ export interface TerrainMatOpts {
   /** films of oil run down the rock (render/refineryGround.ts) */ oily?: boolean;
   /** the floor of the rain forest: litter and moss on the ground, moss on the rock (render/forestFloor.ts) */ wooded?: boolean;
   /** what the canyons of the ice courses are cut from (render/glacier.ts, step 2LR) */ cold?: 'glacier' | 'slate' | 'alp';
+  /** rock that keeps its joints and edges at every distance (render/crag.ts, 2LZC); the number = how deep its relief reads */ crag?: number;
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** the dunes of a course, soft sand over whatever lies there */ sand?: DuneMap;
@@ -270,7 +272,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // (2KZD: with these soft shares a slope of 45 degrees showed three pictures of rock through each other, a grey blur. On the desert the side it faces wins.)
   const crisp = (v: N) => { const q = v.mul(v); return q.mul(v).add(1e-5); }, cx: N = o.finest ? crisp(bx) : bx, cy: N = o.finest ? crisp(by) : by, cz: N = o.finest ? crisp(bz) : bz, cs: N = o.finest ? cx.add(cy).add(cz) : null, part = (v: N): N => (cs ? v.div(cs) : v), shareX = part(cx), shareY = part(cy), shareZ = part(cz);
   const rockSample = (key: 'map' | 'normalMap') => layered(o.rock, key, uvKx).mul(shareX).add(layered(o.rock, key, uvKz).mul(shareZ)).add(layered(o.rock, key, uvKy).mul(shareY));
-  const kT = rockSample('map'), kNT = rockSample('normalMap');
+  const sharp = o.crag ? crag(o.rock, nW, o.crag) : null;
+  const kT = sharp ? vec4(sharp.col, sharp.h) : rockSample('map'), kNT = sharp ? vec4(0.5, 0.5, 1, sharp.rough) : rockSample('normalMap');
 
   const dTex = detailNormalTexture(kind);
   const lunar = kind === 'regolith';
@@ -316,7 +319,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const exposedBasin = wB.mul(oneMinus(wK));
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
-  const cold = o.cold ? coldWall(o.cold, kC, kT.a, clamp(nW.y, 0.0, 1.0)) : null; if (cold) kC = cold.col;
+  const cold = o.cold ? coldWall(o.cold, kC, kT.a, clamp(nW.y, 0.0, 1.0), sharp ? { up: sharp.up, h: full(kT.a, o.rock) } : undefined) : null; if (cold) kC = cold.col;
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   const oil: N = o.oily ? oilFilm().mul(wK).mul(oneMinus(ledgeW)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil); // (Malastare, plan step 2M)
   if (o.wooded) { const moss = mossRock(oneMinus(slope), kT.a), floor = forestCover(wp.xz); col = mix(col, mix(col.mul(moss.tone), moss.col, moss.m), wK); col = mix(col, floor.col, floor.m.mul(oneMinus(wK)).mul(oneMinus(wB))); } // (Baroonda, plan step 2O)
@@ -413,7 +416,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
       const flat = ssInv(0.26, 0.035, oneMinus(clamp(normalize(G.normal).y, 0.0, 1.0)));
       nxy = nxy.mul(oneMinus(settleEdge(sp.y, basinBias, resolved).mul(flat).mul(0.942)));
     }
-    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
+    // (2LZC: the relief of the rock fits its distance, so it may stay on far summits; under snow it is gone)
+    const stony = sharp ? sharp.lean.mul(wK).mul(ssInv(5200.0, 1500.0, dist)).mul(cold ? oneMinus(cold.snow.mul(0.86)) : ledgeW.mul(0.6).oneMinus()) : undefined;
+    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)), stony);
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));

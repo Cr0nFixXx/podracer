@@ -91,3 +91,9 @@ Werte aus [PRESETS](../../src/game/settings.ts). Neue Profile starten mit **Hoch
 Ein neuer Regler braucht fünf Stellen: Feld und Stufen in `settings.ts`, `sanitizeGfx`, Sofortwirkung in `Game.LIVE_GFX` (dazu `POST_KEYS`, wenn die Kette neu entsteht), Bedienelement in [GfxPanels.tsx](../../src/ui/GfxPanels.tsx), Wirkungsnachweis im Bild. Werte für laufende Shader liegen als Uniform in [tuning.ts](../../src/game/render/tuning.ts), 1 heißt „wie entworfen“. Menü prüfen: `node tools/harness/menue.mjs <Ordner> next`.
 
 Neu aufgebaut wird das Rennen bei Renderer, Texturauflösung, Geometrie, Detaildichte, Tessellation, Shaderdetails, Parallax, Bump, Kaskaden, dynamischen Oberflächen und SSR.
+
+## Fels in der Ferne (29.12.2026, 2LZC)
+
+- **Fels nie in fester Größe auf Berge legen.** Ab etwa 40 m bleibt nur der Mittelwert des Fotos. [crag.ts](../../src/game/render/crag.ts) lässt das Bild mit der Entfernung wachsen, die Welten stehen in `CRAGGY` (`world.ts`).
+- **Mit Gradienten lesen** (`.grad`): Die Größe springt von Pixel zu Pixel, sonst entstehen Nähte an den Oktavgrenzen.
+- **Schnee und Moos nach dem Relief setzen** (`crag().up`, `h`), nicht nach Rauschen. Rauschflecken lesen sich aus der Ferne als Unschärfe.
