@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 40
+**Session Number:** 41
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -84,6 +84,9 @@ Part of the Skill: arena-wa-state
    - [x] *2KZA: Wüste: Wandenden und glatte Quader neben der Piste*
    - [x] *2KZB: Wüste: Schottentore in eigener Bauart statt Kachelmuster quer über der Strecke*
    - [x] *2KZC: Wüste: Häuserzeilen fertig gebaut und in Hang und Piste eingebunden*
+   - [ ] *2KZD: Wüste, eigene Durchsicht: Schluchtwände ohne Zinnen, Vorhangfalten und schräge Lappen, Absätze folgen den Gesteinsschichten*
+   - [ ] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
+   - [ ] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -137,20 +140,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZC
+**Step:** 2KZD
 
-**Status:** `VERIFIED` (wartet auf das Go des Auftraggebers zu Tatooine, 2KR bleibt bis dahin offen)
+**Status:** `IN_PROGRESS`
 
-Sitzung 40 (Agent 9D) hat den Nachtrag 26122822 umgesetzt, [Bericht mit Vergleich](docs/verlauf/2026-12-28-wueste-nachtrag-2.md). Alle fünf Pflichtprüfungen sind grün auf `08187e6`.
+Sitzung 41 (Agent 9D). Keine offenen Issues, kein Go zu Tatooine, deshalb bleiben die übrigen Welten liegen. Durchsicht von 120 Blicken auf `592d0ed` ergab drei Mängel, die nicht gemeldet waren:
 
-- **2KZ, Standfläche:** `rocksOf` prüft auch das Thema `mesa`, `settleLand` sucht für jeden Bau Boden, der den ganzen Fuß trägt. Gemessen an der fertigen Szene (`tools/harness/schweb.js`): Tafelberge am Dünenpass 0 statt 32 von 131 in der Luft, Bauten 0 statt bis zu 68 m.
-- **2KZA, Gelände und freie Fahrbahn:** Rand, Unterführungen, Wandenden, Sättel neben Brücken. Bauteile und Fels in einer Fahrbahn werden entfernt (`offRoad.ts`), gemessen mit `tools/harness/frei.js` auf allen Wegen.
-- **2KZB, Tore:** Schottentore je Strecke, Schwenkschranke der Arena (`desertGate.ts`), ruhigere Verkleidung.
-- **2KZC, Häuserzeilen:** Stufenzeile, Kopfenden, zweite Reihe, Sand (`townGround.ts`).
+- **2KZD, Wände:** Rillen mit fester Periode (`flute`, `butte`) geben Zinnen und Vorhangfalten. Freie Wandenden sinken geradlinig ab und stehen als schräge Lappen vor der nächsten Wand (Boonta-Kessel Sample 2.545, Arena 5.386, Dünenpass 5.442). Absätze wandern frei, statt den Schichten zu folgen.
+- **2KZE, Boden:** gelber Kalk unter blauem Himmelslicht wirkt grün, Rippel sehen aus wie Fell (Arena 2.572).
+- **2KZF, Kurvenweiser:** blaue Pfeiltafeln passen nicht zum Setting.
 
 ### NEXT STEP
 
-**Go des Auftraggebers zu Tatooine abwarten**, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. Rückmeldungen zu Tatooine als neuer Schritt 2KZD.
+**2KZD in `src/game/canyon.ts` bauen**, Bilder an den genannten Stellen auf der GPU-Sandbox vergleichen, dann 2KZE und 2KZF. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -356,7 +358,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** Bau startet bei Speichermangel neu (`tools/build.mjs`).
+- **`THIS`:** 2KZD bis 2KZF: Durchsicht und Plan.
+- **`592d0ed3fa182a1ced529aa037c71110cf77cc68`:** Regeln des Auftraggebers zu Modellierung und Issues.
+- **`e6b26a9bc163960acd2ccd3b5a4a9aed73ef7879`:** Bau startet bei Speichermangel neu (`tools/build.mjs`).
 - **`3eb0ea52480276577b69683565ff529096936f05`:** 2KZ bis 2KZC: Quittung.
 - **`08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5`:** 2KZA: Regressionstest `desert lanes`.
 - **`8fad73a16d0254cae7513e22c26a1664ebd93a32`:** 2KZA bis 2KZC: freie Fahrbahn an Mündungen, Sättel, Schwenkschranke, Bericht und Regeln.
