@@ -61,16 +61,19 @@ blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gonde
 
 ### Triebwerk mit eigener Bauart (29.12.2026, 3ZC)
 
-Muster: Widder, Nautil, Kestrel, Helix. Form in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
+Muster: Widder, Nautil, Kestrel, Helix (zweiter Entwurf vom 29.12.2026). Form in [bauart.py](../../src/assets/pods/blender/bauart.py), Widder-Motor und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
 
+0. **Form aus der Aufgabe, nie aus dem Namen.** Ein Kestrel bekommt keinen Schnabel und ein Widder keine Hörner: Der erste Entwurf wurde deshalb als Karikatur abgelehnt (Issue 32). Zuerst festlegen, welche Maschine es ist (Kolbenmotor, Radialverdichter, Strahltriebwerk, Turbinenträger), dann ihre echten Teile bauen: Flansche mit Schrauben, Rohrschellen, Nieten, Leitungen mit Anfang und Ende. Lack höchstens auf einem Drittel der Fläche. Jeder Entwurf ist ein eigener.
 1. **Raum:** Triebwerk mit z nach vorn und Ursprung auf der Achse. Klappe mit Ursprung auf dem Scharnier, x am Scharnier entlang, y vom Triebwerk weg, sie liegt in z < 0. Ruder mit x am Pfosten entlang nach außen.
 2. **Antrieb je Klappe:** ohne Angabe Luftbremse · `lag` 0 bis 0,5 in Schritten von 0,05: öffnet später · `drive: 'lenk'` innen in der Kurve · `drive: 'ruder'` in beide Richtungen. `levers` arbeiten mit der Kurbelwelle. Die Kennung steckt im Winkel (`markOf`), Shader (`flapDrive`) und Prozessor (`FlapServos.drive`) müssen gleich bleiben.
 3. **Richtung:** Stehende Ruder brauchen `dir: 1`, Querruder außen `-1` und innen `1`. Den Winkel 0 vermeiden (`+1e-6`), sonst fehlt am linken Triebwerk die Spiegelung.
 4. **Vierte Stufe:** Jeden neuen Körper in `FAR` eintragen, rund 4.500 Dreiecke. Gegner unter „Ultra“ dürfen als ganzer Racer 26.000 haben.
 5. **Pflicht je Triebwerk:** `vent±` mit mindestens 1,06 m Diagonale, die Bruchteile aus `podDamage.ts`, wandernde Hülsen (`jacks`), Stellzylinder an den Klappen (`struts`), Name, Emblem und ein weiteres Schild (`plates`).
-6. **Räder** auf einer Welle sind ein Mesh (`wheels`). Liegt ein Rad quer, `fanTurn` und `fanY` setzen.
+6. **Räder** auf einer Welle sind ein Mesh (`wheels`), sie drehen in dieselbe Richtung. Wo jedes sitzt, steht in `userData.wheels`: Ohne diese Angabe spannt der Bewegungsschleier einen hellen Kegel über den ganzen Motor. Liegt ein Rad quer, `fanTurn` und `fanY` setzen.
 7. **Größe:** `triebwerk.json` steckt in der Einzeldatei. Mit 1,7 MB läuft `npm run build`, mit 2,3 MB scheitert er unter Node 20 am Speicher. Vor jedem Commit unter Node 20 bauen.
 8. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
+9. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, in Platten abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
+10. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
 
 ## Cockpit, Teile und Auswahl
 

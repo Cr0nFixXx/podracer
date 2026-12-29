@@ -64,7 +64,7 @@ function jacks(b: Bau, r: number, z: number, n: number) {
 const BANK = 42 * D, CRANK = -0.24, ROCK = 1.285, BORE = [1.72, 1.0, 0.28, -0.44, -1.16];
 
 export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
-  // ---------------------------------------------------------------- Widder W-3: ten barrels in the open, rockers that work, a ram with horns. Shields on both flanks swing out like barn doors
+  // ---------------------------------------------------------------- Widder W-3: ten barrels in the open, rockers that work, two turbochargers in the valley, a crash cage. Shields on both flanks swing out like barn doors
   odo: () => {
     const skin = new Cell([[-3.5, 0.84, 0.84, 2], [-2.3, 0.92, 0.92, 2], [-1.5, 0.98, 1.1, 2.4], [0, 1.02, 1.25, 2.6], [2.3, 1.04, 1.1, 3], [3.5, 1.05, 1.0, 3.6]]);
     const flaps: Klappe[] = [

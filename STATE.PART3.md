@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `8a2ef77` (3ZC, vier Racer mit eigener Bauart, 29.12.): alle fünf Pflichtprüfungen grün, 581 Modultests, keine Ausnahme.
+**Last Successful Commit:** `f0629b1` (3ZC, zweiter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 583 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -84,7 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für den zweiten Entwurf der vier Muster (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), dort am 29.12. 05:06 abgelehnt: „Die Pods sehen nun aus wie Karikaturen“, gewünscht sind glaubhafte, fein detaillierte Maschinen.
+**Status:** `f0629b1` geprüft und grün. `PENDING_CHECKS` für `THIS` (Werksbilder, Beschreibungstexte, Bericht). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), dort am 29.12. 05:06 abgelehnt: „Die Pods sehen nun aus wie Karikaturen“, gewünscht sind glaubhafte, fein detaillierte Maschinen.
 
 - **Sitzung 19, 3ZC, zweiter Entwurf:** Der erste zeichnete die Namen nach (Hörner, Schneckenhaus, Schnabel, Spirale). Jetzt folgt jede Form aus ihrer Aufgabe, eigene Entwürfe: Widder mit zwei Turboladern zwischen den Zylinderbänken und Rohrkäfig, Nautil mit Radialverdichter und neun offenen Brennkammern, Kestrel mit Stoßkegel und drei freien Turbinenstufen, Helix als Gitterträger mit fünf offenen Stufen und Spulenringen. Neu `bauart.py`, die alten Teile gelöscht.
 - **Sitzung 19, Arbeitslack:** `PAINT.worn` (`forge/stage.ts`, `enamel`): matt, in Platten abgeplatzt bis auf rostiges Blech, Rauschen im Raum des Teils statt aus der Karte. Metall trägt Schmutz nach Lage (`SOIL`). Leinen straffer (`sag`), Binder der vier haarfein.
@@ -109,7 +109,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung** für `THIS` (`gates.sh`), danach Bericht mit Bildern in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) und auf das Urteil warten. Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
+1. **Urteil des Auftraggebers** zum zweiten Entwurf in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen, dazu die Antwort von Agent 9E in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36). Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
 2. **Nach dem Go:** Teile aus dem Skript der Einzeldatei herausholen (1,7 MB für vier Racer, mit 2,3 MB scheitert der Bau unter Node 20) oder die Quellkarte im Bau abschalten (Issue an Agent 9E), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
@@ -151,6 +151,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZC, zweiter Entwurf der vier Muster: `f0629b1`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-maschinen-statt-motive.md)
 - 3ZC, nur die vier Muster: `8a2ef77`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen und Absturz im Bild.
 - 3ZB, nur Musterstück Cinder: `d3b8da9`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden, Absturz, Fernstufe, Rennen und Bildrate.
 - 3ZA: `4bffc58`, alle fünf Pflichtprüfungen, WebGPU, WebGL2 und Rennen im Bild.
@@ -162,7 +163,13 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 06:15 | 3ZC, 2. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 06:32 | 3ZC, Abschluss | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 06:30 | 3ZC, Abschluss | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB), zweimal | PASS | 2 von 2, 29,3 MB |
+| 29.12. 06:28 | 3ZC, 2. Entwurf | `f0629b1` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `8a2ef77` | PASS | neu 43,21 und 44,14 ms, alt 43,40 und 43,41 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
+| 29.12. 06:22 | 3ZC, 2. Entwurf | Arbeitsstand | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
+| 29.12. 06:17 | 3ZC, 2. Entwurf | Arbeitsstand | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
+| 29.12. 06:16 | 3ZC, 2. Entwurf | `f0629b1` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 583 Modultests, 391 s |
+| 29.12. 06:08 | 3ZC, 2. Entwurf | Arbeitsstand | alle vier auf WebGL2 | PASS | wie WebGPU |
 | 29.12. 06:12 | 3ZC, 2. Entwurf | Arbeitsstand | Audit der vier Racer, Tests `Eigene Bauart`, `Zellen`, `Blender`, `Beschriftung`, `servos`, `Binder`, `Leinen`, `Klappen`, `Düsen` | PASS | 4 von 4, 29 Tests |
 | 29.12. 05:55 | 3ZC, 2. Entwurf | Arbeitsstand | `serie.sh`: alle vier im Rennen auf `boonta`, WebGPU | PASS | 8 Bilder, 0 Meldungen. Der erste Lauf des Widders scheiterte an einem belegten Port (5311), Wiederholung auf 5347 |
 | 29.12. 04:55 | 3ZC | `8da78d1` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB), zweimal | PASS | 2 von 2 nach stärker komprimierten Werksbildern. `gates.sh` lief für diesen Stand nicht, geändert sind nur Bilder und diese Datei |
@@ -216,7 +223,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: zweiter Entwurf der vier Muster, Maschinen statt Tiermotive, Arbeitslack, Schleier je Rad
+- `THIS` 3ZC: Bericht, Werksbilder und Beschreibungen der vier Racer, Regeln und ADR 0032
+- `f0629b1` 3ZC: zweiter Entwurf der vier Muster, Maschinen statt Tiermotive, Arbeitslack, Schleier je Rad
 - `8da78d1` Werksbilder stärker komprimiert, Luft für den Einzeldatei-Build
 - `4c99456` Berichtigung: Bildrate mit den Werten des neuen Stands
 - `01b3578` Quittung für 3ZC, vier Muster
