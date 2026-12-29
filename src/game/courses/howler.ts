@@ -343,10 +343,8 @@ export class Heulerschlucht extends CourseSet {
       const f = new THREE.Group(); f.position.set(m.x, m.ground, m.z); f.rotation.y = m.yaw; this.group.add(f); const c = Math.cos(m.yaw), s = Math.sin(m.yaw), w = v3(WX * c - WZ * s, 0, WX * s + WZ * c); this.put(mast(m.top - m.ground, w, m.end, 900 + n, q), f, 'Seilbahnmast');
       const b = masts[n + 1]; if (!b) return; const arm = (o2: Mast, sd: number) => v3(o2.x + Math.cos(o2.yaw) * sd * ARM, o2.top - 0.18, o2.z - Math.sin(o2.yaw) * sd * ARM), long = Math.hypot(b.x - m.x, b.z - m.z), pair = [-1, 1].map(sd => ({ a: arm(m, sd), b: arm(b, sd), sag: Math.min(7, long * 0.026) })); spans.push(pair); const home = pair[0].a.clone().lerp(pair[1].b, 0.5), g = new THREE.Group(); g.position.copy(home); this.group.add(g); this.put(ropes(pair, home, 950 + n * 7, q), g, 'Tragseil');
     });
-    for (let kind = 0; kind < 3; kind++) {
-      const mine = spans.flatMap((p, n) => p.flatMap((r, s) => [0.27, 0.74].map((t, j) => ({ r, t: t + 0.1 * (h2(n, j + s * 3) - 0.5), yaw: Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z), seed: h2(n * 5 + j, s) * 40, pick: Math.floor(h2(n * 7 + j * 3 + s, 21) * 4) })))).filter(c => c.pick === kind); if (!mine.length) continue;
-      const g = this.keep(cabin(kind, 700 + kind, q).solid), im = new THREE.InstancedMesh(g, o.skins.solid, mine.length); im.name = 'Seilbahnkabine'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.keep(im); this.group.add(im); this.cabins.push({ im, list: mine });
-    }
+    // (its cabins are gone since 2026-12-29: a cable car did not fit this world. What is left is a line that carried loads to the pass)
+    void spans;
     if (masts.length) { for (const m of masts) this.line.add(v3(m.x, m.top, m.z)); this.line.divideScalar(masts.length); for (const m of masts) this.reachOfLine = Math.max(this.reachOfLine, Math.hypot(m.x - this.line.x, m.z - this.line.z)); } this.swing(0);
     // 4. the mine
     const M = mineOf(td), run = shaftOf(td); if (run) {

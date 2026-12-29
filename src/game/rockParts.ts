@@ -26,7 +26,9 @@ async function unpack(text: string): Promise<RockMesh> {
  *  1 = also back to front, 2 = also as its mirror image. Both ends of such a piece have the same section, left like right. `side` = its chambers lie
  *  to the right only: every piece is hung so that they point to where the hood has more rock.
  *  The main road of the pass and of the Arena (tools/blender/saele.py): `spalt` = a fault tore the mountain open, `kristall` = gypsum grew in its
- *  hollows, `orgel` = basalt that cooled in columns · `saeulen` = a hall on pillars, `kachel` = the vaulted way into the market. */
+ *  hollows, `orgel` = basalt that cooled in columns · `saeulen` = a hall on pillars, `kachel` = the vaulted way into the market.
+ *  Ando Prime (tools/blender/berg.py): `firn` = washed out of a glacier by meltwater, `stufen` = a hall of slate whose ceiling climbs in steps ·
+ *  `klemm` = a rift with boulders wedged in it, `zapfen` = a hall between pillars of ice. */
 export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean; turns?: number; side?: boolean; /** a second mesh with a look of its own: what grew on that rock */ extra?: string }
 export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, high: 27, long: 72 }, klamm: { rock: 'klamm', fittings: 'lager', wide: 34.5, high: 27, long: 72 },
   zisterne: { rock: 'zisterne', fittings: 'wasserhaus', wide: 34.5, high: 27, long: 72, deep: true }, salz: { rock: 'salz', fittings: 'salzwerk', wide: 34.5, high: 27, long: 72, deep: true },
@@ -35,7 +37,9 @@ export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, hi
   krug: { rock: 'krug', fittings: 'kruglicht', wide: 20.4, high: 21, long: 72, deep: true, turns: 3 },
   spalt: { rock: 'spalt', fittings: 'klammern', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 }, kristall: { rock: 'kristall', fittings: 'drusen', wide: 23.5, high: 26, long: 72, deep: true, turns: 3, extra: 'gips' },
   orgel: { rock: 'orgel', fittings: 'pflasterwerk', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 }, saeulen: { rock: 'saeulen', fittings: 'saalgut', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 },
-  kachel: { rock: 'kachel', fittings: 'kachelwerk', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 }, riff: { rock: 'riff', fittings: 'riffgut', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 } } satisfies Record<string, Cave>;
+  kachel: { rock: 'kachel', fittings: 'kachelwerk', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 }, riff: { rock: 'riff', fittings: 'riffgut', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 },
+  firn: { rock: 'firn', fittings: 'firnlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 }, stufen: { rock: 'stufen', fittings: 'stufenlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 },
+  klemm: { rock: 'klemm', fittings: 'klemmlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 }, zapfen: { rock: 'zapfen', fittings: 'zapfenlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 } } satisfies Record<string, Cave>;
 /** The rock arch over the road of one course in its five pieces (0 and 4 the sides, 1 … 3 the crown that comes down), built with a radius of `ARCH_R` m. */
 export const ARCH_R = 32;
 export const rockArch = (course: string): RockMesh[] | undefined => levels(`bogen_${course}`, 5);

@@ -11,6 +11,7 @@ import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, use
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
+import { isAlpine } from './canyon';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
 import { decksOf } from './decks';
@@ -836,7 +837,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   decorCells.push(...piers);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
-  addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
+  if (!field.canyon?.alps) addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit); // (no round arches in the high mountains)
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   // (the desert, and since 2026-12-29 the mountains of Ando Prime: rock of its own at the road, `canyon.ts`)
@@ -879,6 +880,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     salz: { lamp: '#fff0dc', k: 0.8, tile: 8, calm: 0.7, laminae: { size: 0.22, amount: 0.6 }, normalScale: 0.8, detail: 0.7, macro: 0.24, strata: { band: 1.35, amount: 1, c: [[1.46, 2.12, 3.5], [1.4, 1.86, 2.9], [1.52, 2.24, 3.8], [1.34, 1.6, 2.2]] } },
     // the reef of a sea that is gone: pale limestone with a breath of green, nothing of the orange sandstone round it
     riff: { lamp: '#ffe6c6', k: 1.25, tile: 6.6, calm: 0.62, laminae: { size: 0.24, amount: 0.3 }, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 2.1, amount: 1, c: [[1.06, 1.62, 2.3], [0.92, 1.36, 1.86], [1.16, 1.72, 2.5], [0.8, 1.2, 1.62]] } },
+    // Ando Prime: the picture is dark slate there, the ice has to take its colour out · `stufen` and `klemm` are that slate, lit by fire and by lamps
+    firn: { lamp: '#e6f3ff', k: 1.15, gloss: 0.42, tile: 9, calm: 0.9, laminae: { size: 0.4, amount: 0.25 }, normalScale: 0.3, detail: 0.5, macro: 0.2, strata: { band: 1.6, amount: 1, c: [[3.9, 5.0, 5.9], [3.1, 4.3, 5.3], [4.4, 5.4, 6.2], [2.5, 3.8, 5.0]] } },
+    stufen: { lamp: '#ffc48a', k: 1.5, tile: 5.2, calm: 0.35, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 7, amount: 0.4, c: [[1.5, 1.42, 1.32], [1.3, 1.24, 1.18], [1.62, 1.54, 1.42], [1.2, 1.12, 1.06]] } },
+    klemm: { lamp: '#fff0da', k: 1.45, tile: 6.4, normalScale: 1.25, detail: 0.9, macro: 0.4, strata: { band: 3.1, amount: 0.8, c: [[1.4, 1.42, 1.48], [1.05, 1.08, 1.14], [1.25, 1.24, 1.24], [0.86, 0.88, 0.94]] } },
+    zapfen: { lamp: '#fff2dc', k: 1.2, gloss: 0.36, tile: 8, calm: 0.92, normalScale: 0.24, detail: 0.4, macro: 0.16, strata: { band: 6.2, amount: 1, c: [[3.0, 4.4, 5.5], [2.6, 4.0, 5.2], [3.4, 4.7, 5.7], [2.2, 3.5, 4.8]] } },
     // the side ways: bored rock is one piece, its picture steps back behind the grooves · the ore stains its walls dark · the wind left thin bands ·
     // sawn stone is pale and even · the hewn vault was limewashed once
     bohr: { lamp: '#ffd9ad', k: 1.25, tile: 7.6, calm: 0.35, normalScale: 0.9, detail: 0.75, macro: 0.34, strata: { band: 3.4, amount: 0.7, c: [[1.08, 1.0, 0.94], [0.9, 0.8, 0.72], [1.0, 0.86, 0.76], [0.8, 0.68, 0.6]] } },
@@ -895,10 +901,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     krug: { lamp: '#ffcb92', k: 1.3, tile: 6.4, calm: 0.66, normalScale: 0.85, detail: 0.85, macro: 0.3, strata: { band: 5.2, amount: 0.45, c: [[1.2, 1.14, 1.04], [1.1, 1.02, 0.92], [1.24, 1.18, 1.08], [1.02, 0.92, 0.82]] } },
   }, caveLooks = new Map<string, THREE.Material>();
   const caves = (rock: string): THREE.Material | undefined => {
-    const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !dry || builtWall) return m; const { lamp, k, gloss = 1, ...look } = L;
+    const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !cutLand || builtWall) return m; const { lamp, k, gloss = 1, ...look } = L;
     m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; (m as THREE.MeshStandardMaterial).roughness = gloss; caveLooks.set(rock, m); disposables.push(m); return m;
   };
-  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
   if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(({ S, a, b }) => { for (let i = a; i <= b; i += 2) { const q = S[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
@@ -2190,7 +2196,8 @@ function scatterDecor(
         // Towers of glacier ice, broken off upright and leaning, with old snow on their heads (plan step 2L). The dice are thrown as for the
         // spikes of blue plastic that stood here, so everything placed after them keeps its spot.
         const im = glacierSkin(); disp.push(im); const cell = gq >= 3 ? 0.13 : gq === 2 ? 0.16 : 0.22;
-        for (let v = 0; v < 2; v++) place(rockGeometryOf(carve(seracRock(3 + v * 4), cell), `serac${v}`), im, 190, 8, 500, 2, 8, { foot: 1.3, scaleY: [0.95, 1.5], tilt: 0.1, colors: ['#ffffff', '#f1f7fa', '#e4eef4'] });
+        // (none in the high mountains of 2026-12-29: single blue blocks on every ledge looked like toys)
+        const bare = isAlpine(td.def.id); for (let v = 0; v < 2; v++) place(bare ? NONE : rockGeometryOf(carve(seracRock(3 + v * 4), cell), `serac${v}`), im, 190, 8, 500, 2, 8, { foot: 1.3, scaleY: [0.95, 1.5], tilt: 0.1, colors: ['#ffffff', '#f1f7fa', '#e4eef4'], ...(bare ? { nothing: true } : {}) });
         break;
       }
       case 'pines': {

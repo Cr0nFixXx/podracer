@@ -29,7 +29,7 @@ type Kind = keyof typeof CUTS;
 /** High mountains (Ando Prime, 2026-12-29): the same kinds of country, but what stands at the road is a band of slate and no wall up to a plateau.
  *  Above it the land goes on rising (`Alps`): snow slopes, ribs, a ridge, a summit. */
 const ALPINE = {
-  S: [3, 38, 0, 0.5], G: [11, 32, 0, 0.6], T: [30, 22, 0, 0.55], V: [62, 13, 0, 0.5], B: [150, 15, 0, 0.3], A: [128, 12, 0, 0.12], D: [150, 20, 64, 0.22], O: [230, 8, 0, 0.3],
+  S: [3, 27, 0, 0.5], G: [11, 21, 0, 0.6], T: [30, 13, 0, 0.55], V: [62, 6, 0, 0.5], B: [150, 7, 0, 0.3], A: [128, 6, 0, 0.12], D: [150, 11, 64, 0.22], O: [230, 4, 0, 0.3],
 } satisfies Record<Kind, Cut>;
 /** `peak`: height of a summit over the band of rock, m · `spur`: height of the ribs that run down from it · `width`: distance from one summit to the
  *  next · `run`: metres behind the band at which half of the height is reached */
@@ -56,12 +56,12 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alp
     [0, 'O', 'O'], [0.045, 'D', 'T'], [0.088, 'S', 'S'], [0.136, 'D', 'G'], [0.19, 'G', 'V'], [0.238, 'S', 'S'], [0.306, 'T', 'D'], [0.35, 'V', 'V'], [0.4, 'D', 'T'], [0.43, 'V', 'G'], [0.478, 'S', 'S'], [0.556, 'G', 'D'], [0.608, 'S', 'S'],
     [0.711, 'T', 'V'], [0.74, 'D', 'T'], [0.773, 'S', 'G'], [0.816, 'V', 'B'], [0.85, 'B', 'B'], [0.93, 'A', 'A']] },
   // round the summit of a glacier mountain: out of the terrace of the start, along a drop, through two clefts, over the lake and back
-  frost: { alps: { peak: 330, spur: 120, width: 980, run: 170 }, style: { bed: 2.3, bench: 1.5, talus: 0.3, flute: 1.0, relief: 0.75, notch: 0.65, joint: 7.5, seed: 131 }, stretches: [
+  frost: { alps: { peak: 360, spur: 130, width: 980, run: 215 }, style: { bed: 2.6, bench: 3.1, talus: 0.36, flute: 1.0, relief: 0.8, notch: 0.65, joint: 7.5, seed: 131 }, stretches: [
     [0, 'A', 'A'], [0.02, 'V', 'D'], [0.05, 'S', 'S'], [0.072, 'G', 'T'], [0.095, 'S', 'G'], [0.122, 'B', 'V'], [0.16, 'V', 'B'], [0.182, 'G', 'G'], [0.194, 'S', 'S'], [0.22, 'T', 'D'], [0.258, 'V', 'T'], [0.284, 'D', 'D'], [0.318, 'D', 'T'],
     [0.344, 'S', 'V'], [0.38, 'D', 'D'], [0.4, 'G', 'G'], [0.438, 'V', 'G'], [0.49, 'B', 'B'], [0.566, 'T', 'G'], [0.602, 'G', 'S'], [0.644, 'S', 'G'], [0.69, 'V', 'D'], [0.74, 'G', 'V'], [0.774, 'S', 'S'], [0.808, 'G', 'T'], [0.835, 'D', 'V'], [0.87, 'T', 'D'],
     [0.9, 'V', 'T'], [0.95, 'A', 'A']] },
   // from the high lake down the gorge the storm has made, teeth of slate on both sides, to the pass over the clouds
-  howler: { alps: { peak: 390, spur: 165, width: 760, run: 140 }, style: { bed: 3.6, bench: 0.9, talus: 0.22, flute: 1.9, relief: 0.6, notch: 0.5, joint: 10.5, seed: 173 }, stretches: [
+  howler: { alps: { peak: 420, spur: 175, width: 760, run: 180 }, style: { bed: 3.9, bench: 2.2, talus: 0.28, flute: 1.9, relief: 0.7, notch: 0.5, joint: 10.5, seed: 173 }, stretches: [
     [0, 'A', 'A'], [0.02, 'T', 'V'], [0.039, 'B', 'B'], [0.111, 'V', 'T'], [0.15, 'D', 'D'], [0.18, 'S', 'G'], [0.205, 'S', 'S'], [0.23, 'D', 'D'], [0.248, 'G', 'S'], [0.27, 'T', 'G'], [0.278, 'S', 'S'], [0.308, 'D', 'T'], [0.342, 'D', 'D'], [0.362, 'S', 'S'],
     [0.392, 'G', 'T'], [0.423, 'S', 'G'], [0.44, 'T', 'D'], [0.453, 'S', 'S'], [0.471, 'D', 'G'], [0.492, 'S', 'S'], [0.515, 'V', 'D'], [0.55, 'S', 'S'], [0.583, 'S', 'G'], [0.604, 'G', 'S'], [0.62, 'D', 'V'], [0.67, 'D', 'D'], [0.71, 'T', 'V'], [0.742, 'B', 'V'],
     [0.78, 'V', 'B'], [0.804, 'V', 'T'], [0.84, 'G', 'D'], [0.88, 'G', 'G'], [0.908, 'S', 'S'], [0.944, 'T', 'V'], [0.97, 'A', 'A']] },

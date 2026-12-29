@@ -299,6 +299,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
     // (high mountains: snow slides off what is steep and the wind takes it from the ridges, dark slate comes out)
     const steepest = o.themeId === 'ice' ? 0.3 : 0.49;
     ledgeW = ssInv(steepest, o.themeId === 'ice' ? 0.1 : 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!).mul(swept ? oneMinus(swept.mul(0.9)) : 1);
+    // Storms plaster snow on rough rock too: it sticks in the hollows of the slate, thick low down and where the wall leans back, never on an overhang
+    if (o.themeId === 'ice' && o.calm) { const sticks = smoothstep(0.5, 0.78, kT.a.oneMinus().mul(0.62).add(mv.mul(0.52))).mul(ssInv(1.02, 0.42, slope)).mul(0.82); ledgeW = max(ledgeW, sticks); }
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
   const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)
@@ -310,7 +312,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
-  const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
+  const steep = max(slope, sp.w).sub(o.themeId === 'ice' && o.calm ? 0.185 : 0.095).div(0.255), // (snow holds on slopes of 35 degrees and more, sand does not)
+    wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
   const exposedBasin = wB.mul(oneMinus(wK));
   // The grain of upright rock is read along the wall. From above alone (x, z) every grain was drawn out into a streak down the face (2026-12-28).
   // Two scales, and where the desert has walls of a hundred metres also the breaks: joints that run up, partings between the beds.

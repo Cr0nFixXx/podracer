@@ -172,18 +172,22 @@ export function hoodOf(td: TrackData, path: { samples: Sample[] }): Hood {
 export function covered(S: Sample[]): [number, number][] { const out: [number, number][] = []; for (let i = 0; i < S.length; i++) { if (!(S[i].roof > 0)) continue; const a = i; while (i < S.length - 1 && S[i + 1].roof > 0) i++; if (i - a >= 8) out.push([a, i]); } return out; }
 /** The pass and the Arena have four passages each, and every one of them is something else (saele.py). Three of four used to be the same tube with the
  *  same lining. The two linings are kept for one passage each: the storm walls of the pass, the reliefs of the city. */
-const MAIN_CAVES: Record<string, (Cave | null)[]> = { mosespa: [CAVES.kachel, CAVES.saeulen, CAVES.gang, null], dunepass: [CAVES.orgel, CAVES.spalt, CAVES.kristall, null] };
+const MAIN_CAVES: Record<string, (Cave | null)[]> = { mosespa: [CAVES.kachel, CAVES.saeulen, CAVES.gang, null], dunepass: [CAVES.orgel, CAVES.spalt, CAVES.kristall, null],
+  // (Ando Prime, 2026-12-29: the third passage of the ring is the avalanche gallery of frost.ts. Mirrored and turned the pieces of one hall never read the same)
+  frost: [CAVES.firn, CAVES.stufen, null, CAVES.firn], howler: [CAVES.klemm, CAVES.zapfen, CAVES.klemm, CAVES.zapfen] };
+/** worlds beside the desert whose passages are halls from Blender */
+export const hasHalls = (td: TrackData) => !!MAIN_CAVES[td.def.id];
 export const caveOf = (td: TrackData, n: number): Cave | null => MAIN_CAVES[td.def.id] ? MAIN_CAVES[td.def.id][n] ?? null : td.def.id === 'boonta' ? [null, CAVES.klamm, CAVES.zisterne, CAVES.riff, CAVES.salz][n] ?? null : null;
 /** where the plain tube has to stay away, because the bays of the cave are deeper; it stays at both mouths */
 export function deepRuns(td: TrackData, path: { id: number; name?: string; samples: Sample[] } = td.main): [number, number][] {
   if (path.id) { const C = onTatooine(td) ? sideCaveOf(path) : null; return C && rockMesh(C.rock) ? covered(path.samples).map(([a, b]) => [a + 4, b - 4]) : []; }
-  return onTatooine(td) && rockMesh('zisterne') ? roofs(td.main.samples).map(([a, b], n) => [a + 4, b - 4, caveOf(td, n)?.deep ? 1 : 0] as const).filter(r => r[2]).map(([a, b]) => [a, b]) : []; }
+  return (onTatooine(td) || hasHalls(td)) && rockMesh('zisterne') ? roofs(td.main.samples).map(([a, b], n) => [a + 4, b - 4, caveOf(td, n)?.deep ? 1 : 0] as const).filter(r => r[2]).map(([a, b]) => [a, b]) : []; }
 
 export class Umland {
   /** roofed stretches that bring their own lamps */ readonly galleries: { S: Sample[]; a: number; b: number }[] = [];
   readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly rotors: { m: THREE.Object3D; speed: number; from: number }[] = [];
   constructor(o: Input, skylights: (ra: number, rb: number) => { i: number; lat: number; along: number; across: number }[]) {
-    const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; if (!onTatooine(td)) return;
+    const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; if (!onTatooine(td)) { this.halls(o); return; }
     const show = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, solid); m.name = name; m.castShadow = m.receiveShadow = true; G.add(m); return m; };
     const stones = masonry(), sheets: NonNullable<ReturnType<typeof apron>>[] = [], tone = (courseTones(td.def.id)?.wall ?? ['', '#b89a70'])[1], rgb = [1, 3, 5].map(k => Math.round(Math.pow(parseInt(tone.slice(k, k + 2), 16) / 255, 1.1) * 235)) as [number, number, number];
     for (const s of landOf(td)) {
@@ -240,6 +244,15 @@ export class Umland {
       if (cave && look && rockMesh(cave.rock)) { dig(S, ra, rb, cave, look, skylights(ra, rb)); continue; }
       if (cave) continue; const part = td.def.id === 'mosespa' ? 'relief_stadt' : td.def.id === 'boonta' ? 'relief_rumpf' : 'relief_sturm';
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(); holder.position.copy(at); G.add(holder); for (const g of lining(o, S, ra, rb, part, skylights(ra, rb), at)) { const m = new THREE.Mesh(g, solid); m.name = 'Auskleidung'; m.receiveShadow = true; holder.add(m); this.gone.push(g); } }
+  }
+  /** a mountain world takes only the halls under its rock, everything else about it is its own (Ando Prime) */
+  private halls(o: Input) {
+    const { td } = o, S = td.main.samples; if (!hasHalls(td)) return;
+    roofs(S).forEach(([ra, rb], n) => {
+      const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock); if (!cave || !look || !rockMesh(cave.rock) || rb - ra < 8) return;
+      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), g = gallery(cave, S, ra, rb, [], at); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
+      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
+    });
   }
   update(eye: THREE.Vector3) { const now = performance.now() / 1000; for (const r of this.rotors) r.m.rotation.y = r.from + now * r.speed; for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }
   private keep<T extends { dispose(): void }>(d: T) { this.gone.push(d); return d; }

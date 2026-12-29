@@ -458,3 +458,7 @@ def riffgut(store):
 
 
 FIT = {'klammern': klammern, 'drusen': drusen, 'pflasterwerk': pflasterwerk, 'saalgut': saalgut, 'kachelwerk': kachelwerk, 'riffgut': riffgut}
+
+
+import berg  # die Saele von Ando Prime
+ROCK.update(berg.ROCK); INSIDE.update(berg.INSIDE); FIT.update(berg.FIT)
