@@ -5,6 +5,11 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { RING_GAIN, RING_LIV_MODE, RING_POLE, RING_STEEL_BYTE, RING_TINT, ringFlaps, ringLodFor, ringParts } from '../../src/game/podRing';
 import { RING, RING_LODS, ringRadius } from '../../src/game/podSegRing';
+import { RING_SERVO_MAX } from '../../src/game/podRingServo';
+import { PODS } from '../../src/game/data';
+import { podLayout } from '../../src/game/podLayouts';
+import { podEnvelope } from '../../src/game/podDesigns';
+import { MIN_ROAD_CLEAR } from '../../src/game/physics';
 import type { Bench } from './unitPods';
 
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
@@ -128,6 +133,44 @@ export function ringFlapTests({ test, ok, eq }: Bench) {
     }
     const parts = ringParts('fine');
     eq(parts.length, 4); eq(ringParts('fine'), parts, 'decoded once per stage');
+  });
+
+  test('pods: 3C-4c-3-3 the open ring stays clear of the road: it dips below the ground clamp edge by less than MIN_ROAD_CLEAR minus the safety gap', () => {
+    // Die Bodenklemme (physics.ts, "strict 5-point repulsor ground collision clamp") haelt die tiefste Triebwerkskante `podEnvelope(def).engR.minY` an beiden
+    // Triebwerksenden mindestens MIN_ROAD_CLEAR ueber der Strasse. Der voll geoeffnete Ring (Stufe fein, Winkel gain * RING_SERVO_MAX, Drehung um die Tangentenachse
+    // durch den Pol wie im Spiel, gerechnet wie tools/harness/pods_ring_open.ts) liegt `dip` tiefer als diese Kante; seine Bodenfreiheit ist mit Klemme daher
+    // mindestens MIN_ROAD_CLEAR - dip. Nicht gerechnet: Nicken und Rollen zusammen mit dem Ring und Strassenkuppen zwischen den Triebwerksenden; der Sicherheitsabstand
+    // SAFE ist dafuer gewaehlt, nicht gemessen (heute 633 mm Freiheit bei 680 mm Klemme, also 333 mm Reserve ueber SAFE).
+    const SAFE = 0.30;
+    const def = PODS.find((p) => p.id === 'cinder')!;
+    const mount = podLayout(def).engines.find((e) => e.x > 0)!; // rechtes Triebwerk, das linke ist gespiegelt
+    const clampY = podEnvelope(def).engR.minY; // Klemmkante im Rahmen des Pods
+    const flaps = ringFlaps(SEG.fine);
+    const v = new THREE.Vector3();
+    /** tiefster Punkt des Rings im Rahmen des Pods (y nach oben), Triebwerksachse bei mount.y */
+    const ringBottom = (gain: number, servo = RING_SERVO_MAX) => {
+      let down = 0;
+      for (const f of flaps) {
+        const pos = f.geo.attributes.position as THREE.BufferAttribute;
+        const axis = new THREE.Vector3(Math.cos(f.phi!), -Math.sin(f.phi!), 0);
+        const q = new THREE.Quaternion().setFromAxisAngle(axis, f.sign * gain * servo);
+        for (let i = 0; i < pos.count; i++) down = Math.max(down, -v.fromBufferAttribute(pos, i).applyQuaternion(q).add(f.pivot).y);
+      }
+      return mount.y - down;
+    };
+    const dipOf = (gain: number, servo = RING_SERVO_MAX) => Math.max(0, clampY - ringBottom(gain, servo));
+    const mm = (m: number) => `${(m * 1000).toFixed(0)} mm`;
+
+    // 1. Der Wert im Spiel: voll geoeffnet, Ring-Unterkante hoechstens um MIN_ROAD_CLEAR - SAFE unter der Klemmkante
+    const dip = dipOf(RING_GAIN);
+    ok(Number.isFinite(dip), 'dip is a number');
+    ok(dip <= MIN_ROAD_CLEAR - SAFE, `RING_GAIN ${RING_GAIN}: ring dips ${mm(dip)} below the clamp edge, allowed ${mm(MIN_ROAD_CLEAR - SAFE)} (MIN_ROAD_CLEAR ${mm(MIN_ROAD_CLEAR)} - safety ${mm(SAFE)}); clearance with clamp ${mm(MIN_ROAD_CLEAR - dip)}`);
+    // 2. Die Probe sieht den Ring wirklich: zu liegt er ueber der Klemmkante, offen reicht er mindestens 0,2 m tiefer als zu (Hub 707 mm am Rand)
+    ok(dipOf(0) === 0, 'closed ring (gain 0) lies above the clamp edge');
+    ok(ringBottom(0) - ringBottom(RING_GAIN) > 0.2, `the probe sees the opening: open reaches ${mm(ringBottom(0) - ringBottom(RING_GAIN))} lower than closed`);
+    ok(dipOf(RING_GAIN / 2) <= dip + 1e-9, 'half the gain never dips deeper than the full gain');
+    // 3. Gegenprobe im Test: der Waechter kann anschlagen (dreifacher Hub verletzt die Bedingung, die Rechnung ist also nicht stumpf)
+    ok(dipOf(3 * RING_GAIN) > MIN_ROAD_CLEAR - SAFE, `3 x RING_GAIN would dip ${mm(dipOf(3 * RING_GAIN))}: the guard fires`);
   });
 
   test('pods: 3C-2b podRing.ts has no browser code', () => {
