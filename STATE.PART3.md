@@ -194,6 +194,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 |---|---|---|---|---|---|
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
 | offen | 3ZC, 5. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 21:00 | 3ZC, 5. Entwurf | `cf2c32a` | `gates.sh` (CPU-Maschine) | FAIL | nur das Pod-Audit: Vergleichswerte des Kestrel veraltet (74.882 statt 74.018 Dreiecke auf „Hoch“), die neue Messdatei war beim Abgleich überschrieben worden. 593 Modultests, Strecken, Netz und alle Builds grün |
 | 29.12. 20:46 | 3ZC, 5. Entwurf | `80a025f` | `gates.sh` (CPU-Maschine) | FAIL | nur `Klappen: nothing of the racer stands in the way …`: Schilde des Widders bei vollem Tuning 6 statt 10 cm vor der Pod-Mitte. Strecken, Netz und alle Builds grün |
 | 29.12. 20:39 | 3ZC, 5. Entwurf | `80a025f` | `npm run build` in der Sandbox mit 2 GB | PASS | 25 s, 68,4 MB |
 | offen | 3ZC, 5. Entwurf | `THIS` | Bildrate alt gegen neu, `reihe17.sh 21` (GPU-Maschine) | PENDING | |
@@ -286,7 +287,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Schilde des Widders öffnen 2 Grad weniger, FAIL von `80a025f` festgehalten, Rennbild
+- `THIS` 3ZC: Vergleichswerte des Kestrel nachgezogen, FAIL von `cf2c32a` festgehalten
+- `cf2c32a` 3ZC: Schilde des Widders öffnen 2 Grad weniger, FAIL von `80a025f` festgehalten, Rennbild
 - `80a025f` 3ZC, fünfter Entwurf der vier Muster: offene Technik, neue Fronten, größere Klappen, Abgasstrahl nur durch die Mündung (Issue 32)
 - `b769ab5` 3ZD: Merge von Teil 2 (`489fcf8`)
 - `e1e84e8` Quittung: Ergebnis von `dc7a411`, Urteil in Issue 32 erbeten
