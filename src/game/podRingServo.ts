@@ -27,6 +27,8 @@ export const RING_BRAKE_FADE = 0.7;
 export const RING_LAG_BOTTOM = 0.025;
 /** Groesster Schritt (s), wie `FlapServos.step`. */
 export const RING_DT_MAX = 0.1;
+/** Unter diesem Abstand (Servo-Einheiten, 1e-12 mal RING_GAIN rad) rastet das untere Paar exakt ein: Null bleibt Null, auch am Ende des Ausklingens. */
+export const RING_SNAP = 1e-12;
 
 const clamp01 = (v: number) => (v > 0 ? (v > 1 ? 1 : v) : 0); // -0 und NaN werden 0
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -86,13 +88,22 @@ export class RingSegServo {
 
   reset() { this.a.fill(0); }
 
+  /** Winkelversatz je Segment gegen den Bankwinkel (`a[k] - bankAngle`), fuer den Shader der Hardware (3C-4b): `theta = signedGain * (flapAngle + versatz[k])`,
+   *  `flapAngle` ist der Bankwinkel. Ein Versatz statt eines Faktors: das untere Paar klingt nach dem Schliessen noch ab, wenn der Bankwinkel schon 0 ist. */
+  offsets(bankAngle: number, out: { set(x: number, y: number, z: number, w: number): unknown }): void {
+    out.set(this.a[0] - bankAngle, this.a[1] - bankAngle, this.a[2] - bankAngle, this.a[3] - bankAngle);
+  }
+
   /** `dt` in s (hoechstens RING_DT_MAX, nicht positiv: das untere Paar bleibt stehen), `bankAngle` = `FlapServos.angle(side)`. */
   step(dt: number, bankAngle: number, steering: number, demand: number): readonly number[] {
     const h = dt > 0 ? Math.min(dt, RING_DT_MAX) : 0;
     for (let k = 0; k < RING_SEGS; k++) {
       const target = ringSegTarget(k, this.side, bankAngle, steering, demand), tau = ringSegLag(k);
       if (tau <= 0) this.a[k] = target;
-      else this.a[k] += (target - this.a[k]) * (1 - Math.exp(-h / tau));
+      else {
+        const d = target - this.a[k];
+        this.a[k] = Math.abs(d) < RING_SNAP ? target : this.a[k] + d * (1 - Math.exp(-h / tau));
+      }
     }
     return this.a;
   }

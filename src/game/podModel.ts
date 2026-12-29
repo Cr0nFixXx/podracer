@@ -16,6 +16,8 @@ import { COCKPIT_SWAY } from './podDesigns';
 import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
+import { flapConfigFor } from './podFlaps';
+import { RingSegServo, ringSegIndex } from './podRingServo';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podFleetWear, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFarHullMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -413,7 +415,10 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   const engines: THREE.Object3D[] = [];
   const fans: THREE.Mesh[] = []; const fanGeo: { fan: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = [];
-  const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number; axis: THREE.Vector3 }[] = [];
+  const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number; axis: THREE.Vector3; seg: number }[] = [];
+  // 3C-4b: an ring racer (Cinder) moves each of its four segments per bank by its own servo angle (podRingServo.ts); every other racer keeps one angle per bank
+  const ringRacer = flapConfigFor(def.id).ring === true;
+  const ringServos = ringRacer ? [new RingSegServo(-1), new RingSegServo(1)] : null;
   const ramMeshes: { m: THREE.Mesh; side: number }[] = [];
   const hwMeshes: { m: THREE.Mesh; side: number }[] = [];
   const petals: { m: THREE.Mesh; engine: number; side: number }[] = []; // (`m`: the hinge group of a flap)
@@ -443,7 +448,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         const hinge = new THREE.Group(); hinge.position.copy(f.hinge); const m = new THREE.Mesh(f.geo, hull); m.position.copy(f.hinge).negate();
         const axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0);
         m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge);
-        flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1, axis });
+        flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1, axis, seg: ringRacer ? ringSegIndex(f.phi ?? 0) : -1 });
       }
       for (const core of [false, true]) {
         const m = new THREE.Mesh(core ? eg.flameCore : eg.flameOuter, side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
@@ -456,7 +461,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     }
     if (bank.flapHardware) {
       const hw = new THREE.Mesh(bank.flapHardware, flapHardwareMaterial());
-      hw.userData.flapAngle = 0; hw.castShadow = false; hw.receiveShadow = true;
+      hw.userData.flapAngle = 0; hw.userData.flapOff = new THREE.Vector4(); hw.castShadow = false; hw.receiveShadow = true;
       engGrp.add(hw); hwMeshes.push({ m: hw, side });
     }
     if (bank.rams) {
@@ -548,6 +553,10 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     animate(t, throttle, boost, airbrake, driver);
     floatStack?.(t);
     const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
+    if (ringServos) { // 3C-4b: the demand is the one of FlapServos.step (airbrake, or the brake at 0.82)
+      const dem = Math.max(airbrake, (driver?.input?.brake ?? 0) * 0.82);
+      for (let s = 0; s < 2; s++) ringServos[s].step(dtF, servos.angle(ringServos[s].side), driver?.steer ?? 0, dem);
+    }
     thrK += (Math.max(0, throttle) - thrK) * Math.min(1, dtF * (throttle > thrK ? 7 : 4.5));
     boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4.5));
     const stPose = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boostK, driver?.input?.brake ?? 0, airbrake, hYL, hYR, driver?.slideK ?? 0);
@@ -588,14 +597,17 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       (p.m.userData.glowCol as THREE.Color).copy(hc);
     }
     for (let i = 0; i < hwMeshes.length; i++) {
-      hwMeshes[i].m.userData.flapAngle = servos.angle(hwMeshes[i].side);
+      const bankA = servos.angle(hwMeshes[i].side);
+      hwMeshes[i].m.userData.flapAngle = bankA;
+      if (ringServos) ringServos[hwMeshes[i].side < 0 ? 0 : 1].offsets(bankA, hwMeshes[i].m.userData.flapOff); // 3C-4b: the links follow the angle of their own segment
     }
     for (let i = 0; i < ramMeshes.length; i++) {
       ramMeshes[i].m.userData.flapAngle = servos.angle(ramMeshes[i].side);
     }
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;
-      const ang = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.14 + 0.11 * Math.sin(t * 39 + i * 2.1)) * df : 0));
+      const segA = flp.seg >= 0 && ringServos ? ringServos[flp.side < 0 ? 0 : 1].a[flp.seg] : servos.angle(flp.side); // 3C-4b
+      const ang = flp.sign * (segA * flp.gain + (df > 0 ? (0.14 + 0.11 * Math.sin(t * 39 + i * 2.1)) * df : 0));
       qFlap.setFromAxisAngle(flp.axis, ang);
       if (df > 0.25) {
         qDroop.setFromAxisAngle(zAxis, flp.sign * (df - 0.25) * 0.22);

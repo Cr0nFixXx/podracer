@@ -3,7 +3,10 @@
 // (2) das Vorzeichen von `ringInside` gegen `flapTarget` (welche Bank oeffnet beim Lenken), (3) der Faktor je Segment (Bereich, Mittel 1, Spiegelung, Bremse),
 // (4) Null bleibt Null und nichts geht ueber den Anschlag, bis zu dem die Hardware nachgerechnet ist (`aMax`), (5) der Verzug des unteren Paars,
 // (6) der echte `FlapServos` bleibt unter dem Anschlag, (7) das Modul bleibt rein.
+// 3C-4b (Einbau): (8) der Versatz je Segment und der Shader-Zwilling der Segmentwahl, (9) Quelltext-Waechter: nur der Ring-Racer, nur die Hardware.
 import { readFileSync } from 'node:fs';
+import { PODS } from '../../src/game/data';
+import { flapConfigFor } from '../../src/game/podFlaps';
 import { RING_GAIN, ringAngle, ringParts } from '../../src/game/podRing';
 import {
   RING_BRAKE_FADE, RING_DT_MAX, RING_LAG_BOTTOM, RING_SEGS, RING_SERVO_MAX, RING_SPLIT, RingSegServo,
@@ -130,7 +133,13 @@ export function ringServoTests({ test, ok, eq, throws }: Bench) {
     }
     ok(near(rel.a[1], Math.exp(-0.5 / RING_LAG_BOTTOM), 1e-12) && rel.a[1] > 0, `after 0.5 s of release the bottom pair is at exp(-0.5 / tau) = ${Math.exp(-0.5 / RING_LAG_BOTTOM)}: almost closed, not exactly`);
     for (let i = 0; i < 600; i++) rel.step(1 / 60, 0, 0, 0);
-    for (let k = 0; k < RING_SEGS; k++) ok(rel.a[k] < 1e-12, `segment ${k} is closed again`);
+    for (let k = 0; k < RING_SEGS; k++) eq(rel.a[k], 0, `segment ${k} is closed again, exactly 0 (the lagging pair snaps shut below RING_SNAP)`);
+    const snap = new RingSegServo(-1);
+    for (let i = 0; i < 80; i++) snap.step(1 / 60, 1, 0, 0);
+    for (let k = 0; k < RING_SEGS; k++) eq(snap.a[k], 1, `segment ${k} reaches its target exactly (snap)`);
+    const near2 = new RingSegServo(-1);
+    for (let i = 0; i < 30; i++) near2.step(1 / 60, 1, 0, 0);
+    ok(near2.a[1] < 1 && near2.a[1] > 1 - 1e-6, `after 0.5 s the bottom pair is 1 - ${(1 - near2.a[1]).toExponential(2)}: on the exponential, not yet snapped to the target`);
     // Anlauf von oben nach unten: waehrend des Oeffnens ist das obere Paar immer vorn
     const ramp = new RingSegServo(1);
     for (let i = 1; i <= 30; i++) {
@@ -180,5 +189,55 @@ export function ringServoTests({ test, ok, eq, throws }: Bench) {
     const imports = [...src.matchAll(/^import [^;]* from '([^']+)'/gm)].map((m) => m[1]);
     eq(JSON.stringify(imports), JSON.stringify(['./podSegRing']), 'the only import is podSegRing.ts');
     ok(!/\b(THREE|three|window|document|performance|Date|requestAnimationFrame)\b|Math\.random/.test(src), 'no three, no browser code, no clock, no randomness');
+  });
+
+  test('pods: 3C-4b the offsets of the ring servo give the angle of every segment again, and the shader picks the segment the way ringSegIndex does', () => {
+    const out = { v: [9, 9, 9, 9], set(x: number, y: number, z: number, w: number) { this.v = [x, y, z, w]; } };
+    const bank = new RingSegServo(-1);
+    for (let i = 0; i < 40; i++) bank.step(1 / 60, 0.9, 0.7, 0.2);
+    bank.offsets(0.9, out);
+    for (let k = 0; k < RING_SEGS; k++) ok(near(0.9 + out.v[k], bank.a[k]), `segment ${k}: bank angle plus offset equals the segment angle`);
+    ok(out.v[1] > 0.02 && out.v[2] < -0.02, 'steering to the inside leaves a visible offset: segments facing the centre open more, the others less');
+    ok(near(out.v[0] + out.v[1] + out.v[2] + out.v[3], 0, 1e-9), 'nothing clamps here, so the four offsets add up to 0');
+    const rel = new RingSegServo(1);
+    for (let i = 0; i < 60; i++) rel.step(1 / 60, 1, 0, 0);
+    rel.offsets(1, out);
+    ok(out.v.every((v) => v === 0), 'settled and straight: every offset is exactly 0, so the picture equals the old one');
+    rel.step(1 / 60, 0, 0, 0); rel.offsets(0, out);
+    ok(out.v[0] === 0 && out.v[3] === 0 && out.v[1] > 0 && out.v[2] > 0, 'closing: the top pair is shut, the bottom pair still trails open');
+    // Shader: k = floor(phi / (pi / 2)), CPU-Zwilling ringSegIndex, fuer jeden Winkel ausser genau auf den Vierteln
+    for (let deg = 0.5; deg < 360; deg += 1) {
+      const phi = (deg * Math.PI) / 180;
+      eq(Math.floor(phi / (Math.PI / 2)), ringSegIndex(phi), `${deg} degrees: the quarter is the segment`);
+    }
+    for (const lod of RING_LODS) for (const p of ringParts(lod)) {
+      const phi = ringAngle(p);
+      eq(Math.floor(phi / (Math.PI / 2)), ringSegIndex(phi), `${lod} ${p.id}: the real segment angle lies in its own quarter`);
+      const deg = (phi * 180) / Math.PI, mid = 45 + 90 * ringSegIndex(phi);
+      ok(Math.abs(deg - mid) < 1, `${lod} ${p.id}: the mean angle of the data (${deg.toFixed(3)} degrees) lies within 1 degree of the centre ${mid}, 44 degrees from the border of its quarter`);
+    }
+  });
+
+  test('pods: 3C-4b only the ring racer moves its segments per servo angle: the hardware shader reads the offset, the rivals, the hull and the rams stay as they were', () => {
+    eq(JSON.stringify(PODS.filter((p) => flapConfigFor(p.id).ring).map((p) => p.id)), '["cinder"]', 'the Cinder is the only ring racer');
+    const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
+    const body = (name: string) => { const i = mat.indexOf(`export function ${name}(`), j = mat.slice(i + 10).search(/\n(?:export |const |let |function )/); ok(i >= 0, `${name} exists`); return mat.slice(i, j < 0 ? undefined : i + 10 + j); };
+    eq(mat.split("'flapOff'").length - 1, 1, 'flapOff is read in exactly one place');
+    eq(mat.split('ringOffsetNode(').length - 1, 1, 'ringOffsetNode is called exactly once');
+    ok(body('flapHardwareMaterial').includes("userDataN('flapAngle', 'float').add(ringOffsetNode(fp.x))"), 'the hardware shader turns by flapAngle + the offset of its segment');
+    for (const name of ['hullMaterial', 'sharedOpponentHullMaterial', 'sharedOpponentFarHullMaterial', 'flapRamMaterial', 'petalMaterial']) ok(!body(name).includes('ringOffsetNode') && !body(name).includes('flapOff'), `${name} does not read the offset (rivals and rams stay bit-identical)`);
+    ok(mat.includes("const q = floorN(phi.mul(2 / Math.PI));") && mat.includes('select(q.lessThan(0.5), off.x, select(q.lessThan(1.5), off.y, select(q.lessThan(2.5), off.z, off.w)))'), 'the shader picks the quarter k = floor(phi / (pi / 2)) and its component x y z w in this order');
+    const pm = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(pm.includes('const ringRacer = flapConfigFor(def.id).ring === true;'), 'a racer is a ring racer by its flap config');
+    ok(pm.includes('const ringServos = ringRacer ? [new RingSegServo(-1), new RingSegServo(1)] : null;'), 'the segment servos exist only for a ring racer, left bank first');
+    eq(pm.split('new RingSegServo(').length - 1, 2, 'two segment servos, nowhere else');
+    ok(pm.includes('seg: ringRacer ? ringSegIndex(f.phi ?? 0) : -1'), 'only a ring racer tags its flaps with a segment');
+    ok(pm.includes('flp.seg >= 0 && ringServos ? ringServos[flp.side < 0 ? 0 : 1].a[flp.seg] : servos.angle(flp.side)'), 'a flap takes its segment angle only with a segment index, otherwise the bank angle as before');
+    ok(pm.includes('ringServos[s].step(dtF, servos.angle(ringServos[s].side), driver?.steer ?? 0, dem)'), 'the segment servos follow the bank angle with the steering of FlapServos.step');
+    ok(pm.includes('Math.max(airbrake, (driver?.input?.brake ?? 0) * 0.82)'), 'the demand is the one of FlapServos.step');
+    ok(pm.includes('if (ringServos) ringServos[hwMeshes[i].side < 0 ? 0 : 1].offsets(bankA, hwMeshes[i].m.userData.flapOff);'), 'the hardware gets the offsets of its own bank');
+    ok(pm.includes('hw.userData.flapOff = new THREE.Vector4();'), 'every hardware mesh starts with offset 0 (the shader reads it from the first frame)');
+    const list = strip(readFileSync('src/game/podMaterialList.ts', 'utf8'));
+    ok(list.includes('flapOff: new THREE.Vector4()'), 'the texture check builds the hardware material with the new user data');
   });
 }

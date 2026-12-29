@@ -929,6 +929,14 @@ export function petalMaterial() {
  * Renders recessed dark gunmetal cavities, brushed steel stiffening ribs, gleaming chrome hinge pins,
  * and copper reinforcement bars rotating rigidly around each scoop's tangential axis `T`.
  */
+/** 3C-4b: Winkelversatz des Ringsegments, zu dem das Stueck gehoert (`userData.flapOff`, vec4, Standard 0 = wie vorher). Die Segmente liegen bei 45, 135, 225 und 315 Grad,
+ *  also mitten in den Vierteln: `k = floor(phi / (pi / 2))` (CPU-Zwilling: `ringSegIndex` in podRingServo.ts). Die Hardware folgt so dem eigenen Winkel ihres Segments. */
+const ringOffsetNode = (phi: N): N => {
+  const off = userDataN('flapOff', 'vec4');
+  const q = floorN(phi.mul(2 / Math.PI));
+  return select(q.lessThan(0.5), off.x, select(q.lessThan(1.5), off.y, select(q.lessThan(2.5), off.z, off.w)));
+};
+
 let hwMat: THREE.MeshStandardNodeMaterial | null = null;
 export function flapHardwareMaterial() {
   if (hwMat) return hwMat;
@@ -941,7 +949,7 @@ export function flapHardwareMaterial() {
     const morphY = positionLocal.y.sub(fp.y);
     const hy = hf.y.add(morphY);
     const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
-    const theta = hf.w.mul(userDataN('flapAngle', 'float'));
+    const theta = hf.w.mul(userDataN('flapAngle', 'float').add(ringOffsetNode(fp.x)));
     const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
     const rot = (v: N) => {
       const lx = v.x.mul(cp).sub(v.y.mul(sp));

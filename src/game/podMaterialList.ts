@@ -14,7 +14,7 @@ import {
 
 /** what the pod materials read from the object they are drawn on (`userDataN`): neutral values, one object per entry */
 const objectData = (): Record<string, unknown> => ({
-  flapAngle: 0.4, scorch: 0.3, power: 1, lost: 0, pinch: 0.2, jetPhase: new THREE.Vector2(), aim: new THREE.Vector3(0, 0, 1), reach: 1, boost: 0, instability: 0, shift: 0,
+  flapAngle: 0.4, flapOff: new THREE.Vector4(), scorch: 0.3, power: 1, lost: 0, pinch: 0.2, jetPhase: new THREE.Vector2(), aim: new THREE.Vector3(0, 0, 1), reach: 1, boost: 0, instability: 0, shift: 0,
   field: new THREE.Vector4(), bankL: new THREE.Matrix4(), bankR: new THREE.Matrix4(), open: 0, heat: 0.5, gimbal: new THREE.Vector2(), glowCol: new THREE.Color('#58c8ff'),
 });
 
