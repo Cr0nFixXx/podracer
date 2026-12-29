@@ -11,6 +11,7 @@ import type { Sample, TrackData } from './trackBuilder';
 import { forkPart } from './forkMarks';
 import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 import { onAndo } from './courses/ando';
+import { onTide } from './courses/aquilaris';
 import { onForest } from './courses/baroonda';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -92,7 +93,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     const amber = panelMaterial(false);
     const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
     const guides = dry ? [] : turnGuides(td, clear);
-    for (const { path, idx, x, y, z, yaw, turn, side } of (onAndo(td) || onForest(td)) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
+    for (const { path, idx, x, y, z, yaw, turn, side } of (onAndo(td) || onForest(td) || onTide(td)) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
       const s = td.paths[path].samples[idx];
       const sn = Math.sin(yaw), cs = Math.cos(yaw);
       boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
@@ -139,7 +140,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- distance / sector marker boards (every ~500 m) ----------
-  if (!dry) {
+  if (!dry && !onTide(td)) {
     const tex = canvasTex(256, 192, c => {
       c.fillStyle = '#0f1216'; c.fillRect(0, 0, 256, 192);
       c.strokeStyle = '#ffbe22'; c.lineWidth = 10; c.strokeRect(6, 6, 244, 180);
@@ -243,7 +244,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 2. floodlight towers with sun-visor hood & mounting yoke ----------
-  if (!dry) {
+  if (!dry && !onTide(td)) { // (2P: the ocean world has lights of its own, courses/aquilaris.ts)
     const poles: THREE.Matrix4[] = [], heads: THREE.Matrix4[] = [];
     const step = Math.round(170 / 2 / Math.max(0.5, det));
     for (let i = 0, k = 0; i < N; i += step, k++) {
@@ -280,7 +281,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 3. waving banners along straights ----------
-  {
+  if (!onTide(td)) {
     const bannerTex = canvasTex(128, 512, c => {
       const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c8c4bc'); c.fillStyle = g; c.fillRect(0, 0, 128, 512);
       c.fillStyle = 'rgba(0,0,0,0.78)'; c.fillRect(0, 0, 128, 42); c.fillRect(0, 470, 128, 42);
@@ -317,7 +318,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 4. checkpoint energy gates over the track ----------
-  if (!dry && !onAndo(td) && !onForest(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
+  if (!dry && !onAndo(td) && !onForest(td) && !onTide(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
     const count = Math.round(N * 2 / 650);
     for (let g = 0; g < count; g++) {
       const i = Math.floor((g + 0.5) / count * N); const s = S[i];
@@ -435,7 +436,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 8. spectator viewing decks with safety railings & sunshade canopies at jumps ----------
-  {
+  if (!onTide(td)) {
     const crowd: THREE.Matrix4[] = []; const cc: THREE.Color[] = []; const decks: THREE.Matrix4[] = []; const awnings: THREE.Matrix4[] = [];
     for (let i = 1; i < N; i++) {
       if (!(S[i].ramp > 0 && S[i - 1].ramp === 0)) continue;

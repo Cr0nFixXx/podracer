@@ -283,7 +283,7 @@ export interface Prison {
  *  Ten draw calls whatever the track: three merged meshes for everything that stands, seven instanced ones for lamps and light.
  *  `withTowers` = false (every world but the prison moon): only what stands at the forks – eight draw calls. */
 export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true, /** something else stands where the boards would (`forkMarks.ts`) */ ownBoards = false): Prison {
-  const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers), { towers, floods, boards } = spots;
+  const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers); if (ownBoards && td.def.theme === 'aquilaris') spots.floods = []; const { towers, floods, boards } = spots; // (2P: no floodlights of the prison moon at the forks of the ocean world, it has lamps of its own)
   const S = td.main.samples, N = td.N, closed = td.main.closed;
   const W = (i: number): Sample => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
   const stats = { meshes: 0, tris: 0 };

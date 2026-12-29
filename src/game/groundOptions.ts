@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import type { ThemeDef } from './data';
 import type { SandLook } from './sandDeck';
 import type { SurfaceOpts } from './materials';
-import { SURF, SURFACES, surfacePalette } from './surfaces';
+import { courseId, SURF, SURFACES, surfacePalette } from './surfaces';
 import { DRIFT_SNOW } from './terrainMaterial';
 import { detailKindForTheme } from './textures';
 
@@ -26,12 +26,12 @@ export const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new TH
 export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): SurfaceOpts {
   const t = SURFACES[i].tex!, rain = theme.ambient === 'rain';
   return {
-    core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : l.core && t.kind === 'snow' ? 'snow' : l.core && i === SURF.dunes ? 'dune' : undefined, panTint: i === SURF.dunes ? surfacePalette(theme.id, SURFACES[i]) as [string, string, string] : undefined,
+    core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : l.core && t.kind === 'snow' ? 'snow' : l.core && i === SURF.dunes ? 'dune' : l.core && theme.id === 'aquilaris' && SURFACES[i].id === 'beach' ? 'dune' : l.core && theme.id === 'aquilaris' && SURFACES[i].id === 'reef' ? (courseId() === 'reef' ? 'reef' : 'chalk') /* (2PA, 2PB) */ : undefined, panTint: i === SURF.dunes || (theme.id === 'aquilaris' && SURFACES[i].id === 'beach') ? surfacePalette(theme.id, SURFACES[i]) as [string, string, string] : undefined,
     wooded: l.core && theme.id === 'jungle' && !SURFACES[i].flat && !['water', 'swamp', 'sand', 'beach'].includes(SURFACES[i].id) ? true : undefined,
     formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
     aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
       i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
-    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.core && (t.kind === 'snow' || i === SURF.dunes) ? 0 /* (the picture under fresh snow is not seen, its shadows were: dark dots) */ : l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : 0.062),
+    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.core && (t.kind === 'snow' || i === SURF.dunes || (theme.id === 'aquilaris' && SURFACES[i].id === 'beach')) ? 0 /* (the picture under fresh snow is not seen, its shadows were: dark dots) */ : l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : 0.062),
     layers: l.layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump: l.bump,
     normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (rain ? 0.4 : 0), rain, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,

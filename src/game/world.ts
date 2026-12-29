@@ -13,10 +13,12 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
 import { River } from './river';
+import { onReef, onTide } from './courses/aquilaris';
 import { Flusstal, onBaroonda, onForest, onRing, openGround, sightLines } from './courses/baroonda';
 import { giants, Kronenring, ringStands, ringView } from './courses/canopy';
 import { logVault } from './render/heartwood';
 import { barkSkin, trunkBridges, trunkEdges } from './trunkBridges';
+import { tideBridges, tideEdges } from './tideBridges';
 import { riverBridges, riverEdges } from './riverBridges';
 import { refineVault, type VaultStyle } from './iceVaults';
 import { desertBridges, hasDesertBridges } from './desertBridges';
@@ -225,7 +227,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const core = gfx.engine === 'next' && surfaceCore();
   ASHEN.value = core && fallsAsh(td.def.id) ? 1 : 0; // (ash on road, land and rock of the Aschefall-Sprint, plan step 2NB)
   const roadOpts: SurfaceOpts = {
-    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : undefined,
+    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : onTide(td) ? (onReef(td) ? 'reef' : 'quay') : undefined,
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
@@ -389,7 +391,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); else if (onTide(td)) await loadKit('aquilaris'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -901,7 +903,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (isPrison || td.paths.some(p => p.alt)) {
     prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td));
     { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) : undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
-    if (onAndo(td) || onForest(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
+    if (onAndo(td) || onForest(td) || onTide(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
       const guides = turnGuides(td, roadClear), tops = drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), guides, 14), marks = turnMarks(td, guides, (x, z) => Math.max(heightAt(x, z), tops(x, z)), builds.solid);
       if (marks) { group.add(marks.group); disposables.push(marks); for (const c of marks.group.children) taken.push({ x: c.position.x, z: c.position.z, r: 9 }); }
     }
@@ -1189,6 +1191,10 @@ function buildBridges(
   if (onRing(td)) { // (2OB: whole trunks bound with copper, felled stems along the road)
     const a = trunkBridges({ td, heightAt, clearLower, geometry: geoQ }), b = trunkEdges({ td, geometry: geoQ }), bark = barkSkin(true), lanes = lanesOf(td); disp.push(bark);
     for (const [parts, mat] of [[[...a.solid, ...b.solid], builds.solid], [[...a.stone, ...b.stone], bark]] as const) for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, mat); me.name = 'Stammbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    return [];
+  }
+  if (onTide(td)) { // (2PA, 2PB: vaults of shell lime or trunks of coral, and a border of the same where a rail of steel ran)
+    const parts = [...tideBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...tideEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Gezeitenbau'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onAndo(td)) { // (2LU: the ice courses build with ice and copper, with slate and sails; the rails of the road stay)
@@ -1546,7 +1552,7 @@ function buildTunnel(
     };
   }
   const segA = TUN_SEG, DECK = TUNNEL_DECK; const lamps: THREE.Matrix4[] = [], ribs: THREE.BufferGeometry[] = [], tites: THREE.Matrix4[] = [], mouths: { s: Sample; R: number; H: number }[] = [];
-  const winSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; winSeg.push(my > 0.2 && my < 0.95 && mx > 0.36); }
+  const winSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; winSeg.push(onTide(td) ? my > 0.13 /* (2PA, 2PB: glass all round between ribs of shell or coral) */ : my > 0.2 && my < 0.95 && mx > 0.36); }
   // (2026-12-19 – the glass dome of a long sea tube, `TrackDef.seaTube.dome`: where the roof stands higher than at the portal of its tube,
   // the whole vault is glass down to the window sill – all but a steel spine along the crown, where the lamps hang)
   const domeSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; domeSeg.push(my > 0.2 && mx > 0.12); }
@@ -1754,7 +1760,7 @@ function buildTunnel(
       const every = sea ? 6 : 12;
       if ((i - ra) % every === 0) {
         if ((i - ra) % 12 === 0 && !timber) (mineRun ? mineLamps : lamps).push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + s.roof - (cave ? 0.9 : 0.45), s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
-        if (!cave && !timber && theme.id !== 'desert' && theme.id !== 'mesa' && !rock.vault /* (2LX: arches of its own, courses/ando.ts) */) ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
+        if (!cave && !timber && theme.id !== 'desert' && theme.id !== 'mesa' && !rock.vault /* (2LX: arches of its own, courses/ando.ts) */ && !onTide(td)) ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
         else if (mineRun && i > ra + 3 && i < rb - 3) ribs.push(arch(s, Wd - 0.9, 0.5, H - 0.9)); // steel arches hold the roof of a mine
       }
       if (cave && !mineRun && i > ra + 2 && i < rb - 2 && i % 2 === 0) { // ceiling stalactites (tips always >= 22 m above the road)
@@ -1843,7 +1849,7 @@ function buildTunnel(
   if (caveFloor.ind.length) add(geo(caveFloor), inRock, false);
   if (ridge.ind.length && mine) add(geo(ridge), mine.top, true);
   if (ridgeHead.ind.length && mine) add(geo(ridgeHead), mine.out, true);
-  if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); const wm = oceanWindowMaterial(seaY); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }
+  if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); const wm = oceanWindowMaterial(seaY, onReef(td)); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }
   if (deck.ind.length) add(geo(deck), roadMat);
   if (berm.ind.length) add(geo(berm), m2, true);
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);
@@ -2208,7 +2214,7 @@ function addArches(
 ) {
   const S = td.main.samples; const list: THREE.BufferGeometry[] = [];
   const upV = new THREE.Vector3(0, 1, 0);
-  for (const idx of onAndo(td) || onForest(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
+  for (const idx of onAndo(td) || onForest(td) || onTide(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
     const s = S[idx]; const span = s.hw + 12;
     if (s.roof > 0 || s.zeroG || s.bridge || s.underpass || s.openL || s.openR) continue;
     const feetOk = [-1, 1].every(sd => roadClear(s.x + s.rx * sd * span, s.z + s.rz * sd * span, 5.5, 0.5));

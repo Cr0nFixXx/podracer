@@ -121,7 +121,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   lava: { general: ['basalt', 'crust'], open: ['lavalake', 'ash'], cave: 'basalt' },
   jungle: { general: ['soil', 'mud'], open: ['swamp', 'gravel'], cave: 'gravel', pal: { gravel: ['#3e4434', '#5e6650', '#868e74'] } },
   malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
-  aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'] },
+  aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'], pal: { reef: ['#6f6759', '#9c9382', '#c4bbaa'], beach: ['#8b7e67', '#bfb294', '#e4dac3'] } },
   oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
   crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#32243e', '#54426a', '#7a6894'] } },
 };
@@ -136,9 +136,13 @@ const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: T
   mosespa: { land: { road: ['#7a6859', '#a08c79', '#c4af99'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#997d61', '#c4a585', '#e5caa9'] },
     surf: { sand: ['#917760', '#ba9b7e', '#dfc3a5'], rock: ['#7c6653', '#a98e74', '#d1b698'], dunes: ['#af906f', '#d3b594', '#edd4b5'] } },
 };
+COURSE_TONES.reef = { land: { road: ['#5a4a3e', '#8d7866', '#bfa890'], wall: ['#6e5a4a', '#ad937a', '#dcc7ab'], ground: ['#b89f80', '#d8c3a2', '#ecdcc0'] }, surf: {} }; // (2PB: reef limestone, warm beside the white chalk of the Küstenlauf)
 let own: (typeof COURSE_TONES)[string] | undefined;
 /** called once before a world is built: the colours of this course, or undefined for those of its theme */
-export function useCourseTones(id: string) { own = COURSE_TONES[id]; return own?.land; }
+let course = '';
+export function useCourseTones(id: string) { course = id; own = COURSE_TONES[id]; return own?.land; }
+/** the course that is being built: some grounds look different on two courses of one world */
+export const courseId = () => course;
 export function surfacePalette(themeId: string, surf: SurfaceDef): Tones {
   return own?.surf[surf.id] ?? THEME_SURFACES[themeId]?.pal?.[surf.id] ?? surf.tex?.pal ?? ['#444444', '#777777', '#aaaaaa'];
 }

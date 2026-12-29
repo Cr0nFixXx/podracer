@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `69cd09564034ab67cbaf94c381bd28136dc3d421`
+**Last Successful Commit:** `ba13a1cff05d61e8e93c41a4628f1f0b489710c8`
 
 **Remote:** `origin`
 
@@ -102,7 +102,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LZC: Ando Prime, Issue #37: Fels- und Bergtexturen scharf bis zum Gipfel*
    - [x] *2O: Baroonda: Weltsatz*
    - [x] *2OA: Dschungelfluss-Sprint*
-   - [ ] *2OB: Kronendach-Ring*
+   - [x] *2OB: Kronendach-Ring*
    - [ ] *2P: Aquilaris: Weltsatz*
    - [ ] *2PA: Aquilaris-Küstenlauf*
    - [ ] *2PB: Hufeisenriff-Sprint*
@@ -153,17 +153,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OB
+**Step:** 2P
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 48 (Agent 9D). Die letzten Änderungen aus Sitzung 47 lagen nur noch auf den Render-Sandboxes und sind jetzt committet: Höhle kürzer und zwischen den beiden Überführungen, eigener Schnittplan dafür, Lichtschacht und Regen ohne Dunstkegel, schnellere Sichtlinien im Wald. **2OA und 2LZC sind abgenommen**, die Urteile des Auftraggebers stehen in Issue #39 und #37 aus.
+Sitzung 48 (Agent 9D). **2OB ist abgenommen** (`ba13a1c`, 536 von 536 Modultests). Die Urteile des Auftraggebers zu Ando Prime (#37), Dschungelfluss (#39) und Kronendach-Ring stehen aus.
 
-**2OB, Kronendach-Ring neu gebaut**: Wald aus gestürzten Riesen, eigener Bausatz mit 14 Teilen (`tools/blender/canopy.py`), eigener Schnittplan, Stollen aus Kernholz (`render/heartwood.ts`), Höhle mit Lichtsäulen und Regen (`courses/canopy.ts`), Brücken und Ränder aus Stämmen (`trunkBridges.ts`), Gabelung mit drei Wegen, Bahn 54 statt 62 m breit, Nebenwege 34 statt 26 m.
+**2P, 2PA und 2PB sind zusammen gebaut**, weil beide Strecken Himmel, Meer und Röhren teilen: eigener Bausatz mit 24 Teilen (`tools/blender/aquilaris.py`), Orte (`courses/aquilaris.ts`), Bahnbelag aus Pontons, Kreideplatte und Riffkalk (`render/quayDeck.ts`), Brücken und Ränder (`tideBridges.ts`), Glasröhre mit versunkener Stadt oder Tangwald (`oceanWindowMaterial`), Gabelung mit vier Wegen am Küstenlauf und mit drei am Hufeisenriff. Bahn 50 statt 62 m, Nebenwege 34 statt 26 m breit.
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2OB abhaken und das Issue an den Auftraggeber stellen. Danach **2P, Aquilaris: Weltsatz**, in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**: #37 (Ando Prime), #39 (Dschungelfluss, dort auch die Frage nach einer schmaleren Piste).
+**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2P, 2PA und 2PB abhaken, Issue an den Auftraggeber. Danach **2Q, Oovo IV: Weltsatz**, in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -219,6 +219,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tideBridges.ts`, `render/quayDeck.ts` (alle neu), `data.ts`, `surfaces.ts` (`courseId`), `groundOptions.ts`, `materials.ts`, `scifi.ts` (`oceanWindowMaterial`), `kits.ts`, `world.ts`, `courses/index.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `prison.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Aquilaris neu (2P, 2PA, 2PB).
 - `src/game/courses/canopy.ts`, `canyon.ts`, `data.ts`, `courses/baroonda.ts` (`sightLines`): Kalkdom kürzer und frei von den Überführungen, Lichtschacht (2OB, Sitzung 48).
 - `src/game/courses/canopy.ts`, `trunkBridges.ts`, `render/heartwood.ts`, `tools/blender/canopy.py`, `src/assets/kits/canopy.json` (alle neu), `data.ts`, `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `kits.ts`, `world.ts`, `courses/baroonda.ts` (`onRing`, `onForest`, `sightLines`), `courses/index.ts`, `ambience.ts`, `forkMarks.ts`, `setPieces.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `waterfalls.ts`, `flora/index.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Kronendach-Ring neu (2OB).
 - `src/game/render/crag.ts` (neu), `render/glacier.ts`, `terrainMaterial.ts`, `world.ts` (`CRAGGY`), `tools/ci/shaderlimits.ts`: Fels bleibt in jeder Entfernung scharf (2LZC).
@@ -255,6 +256,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2OB:** Kronendach-Ring. Beleg: Pflichtprüfungen auf `ba13a1cff05d61e8e93c41a4628f1f0b489710c8`, [Bericht](docs/verlauf/2026-12-29-kronendach.md).
 - **2LZC:** Fels und Berge scharf in jeder Entfernung (Issue #37). Beleg: Pflichtprüfungen auf `69cd09564034ab67cbaf94c381bd28136dc3d421`, [Bericht](docs/verlauf/2026-12-29-felsschaerfe.md).
 - **2OA:** Dschungelfluss-Sprint. Beleg: Pflichtprüfungen auf `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`, [Bericht](docs/verlauf/2026-12-29-dschungelfluss.md).
 - **2KS bis 2KY:** Nachtrag zur Wüste mit Nachbesserung nach Bildern, Frachterwrack, Wahrzeichen der Seitenschluchten. Beleg: Pflichtprüfungen auf `dc7e23f8574e507cf834d0699fb0184f532b9022`, [Bericht](docs/verlauf/2026-12-28-wueste-nachtrag.md).
@@ -293,7 +295,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T20:39Z | 2OB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T21:33Z | 2P, 2PA, 2PB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T21:30Z | 2P, 2PA, 2PB | Arbeitsbaum | Typprüfung, betroffene Modultests einzeln (`Aquilaris:`, `erosion: the road`, `litter: every`, `alts: a rival`, `materials: no material`), Bildbögen Ultra bei Tag und Nacht, drei Blicke mit WebGL2 | PASS | 16 Blicke je Strecke, keine Shader-Meldung. |
+| 2026-12-29T21:19Z | 2P, 2PA, 2PB | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Vier Modultests: Bogen an einer Verbreiterung (behoben), Vorsprung von genau 1,0 s an der Gabelung mit vier Wegen (Regel der Wüste übernommen), Meeresboden neben einem Weg über Wasser und 4 cm am Treibholz (Prüfung begründet angepasst). Netztest in der Zeitgrenze, nebenher liefen Bildproben. |
+| 2026-12-29T20:48Z | 2OB | `ba13a1cff05d61e8e93c41a4628f1f0b489710c8` | gates9d.sh auf der CPU-Sandbox | PASS | 536 von 536 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T20:37Z | 2OB | Arbeitsbaum | Typprüfung, Bildbogen Ultra mit zwölf Blicken (GPU-Sandbox) | PASS | Kernholz-Stollen, Kalkdom mit Lichtschacht, Farnklamm, Kronenpfad gesehen. |
 | 2026-12-29T20:36Z | 2OB | `81ef3fe636fc97558774894cecfc8bf036e33863` | gates9d.sh auf der CPU-Sandbox | SKIP | Abgebrochen, der Stand war durch ungesicherte Änderungen überholt. |
 | 2026-12-29T20:02Z | 2OB | Arbeitsbaum | betroffene Modultests einzeln (`Kronendach-Ring:`, `ambience`, `alts:`, `forks:`, `gorge`, `overhead`, `materials: no material`) | PASS | Eine Regel angepasst: Der Ring darf wie die Heulerschlucht mehr als drei Nebenstrecken haben. |
@@ -445,7 +450,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OB: Kalkdom zwischen den Überführungen, Lichtschacht und Regen, schnellere Sichtlinien (aus den Render-Sandboxes gesichert).
+- `THIS`: 2P, 2PA, 2PB: Aquilaris neu, beide Strecken mit eigenem Bausatz, Belag, Brücken, Röhren und Gabelungen; 2OB: Quittung.
+- **`ba13a1cff05d61e8e93c41a4628f1f0b489710c8`:** 2OB: Kalkdom zwischen den Überführungen, Lichtschacht und Regen, schnellere Sichtlinien (aus den Render-Sandboxes gesichert).
 - **`81ef3fe636fc97558774894cecfc8bf036e33863`:** 2OB: Kronendach-Ring neu, Zwischenstand; 2LZC: Quittung.
 - **`69cd09564034ab67cbaf94c381bd28136dc3d421`:** 2LZC: Fels und Berge scharf in jeder Entfernung (Issue #37), 2OA: Quittung.
 - **`ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`:** 2OA: Feinschliff, Bogen aus Keilsteinen, Felswände laufen aus.

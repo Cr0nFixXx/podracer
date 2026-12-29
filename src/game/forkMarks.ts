@@ -7,6 +7,7 @@
 // There they also stand in the bends, where black panels hung whose backs one saw from half the course (`turnMarks`).
 import * as THREE from 'three/webgpu';
 import { onAndo } from './courses/ando';
+import { onReef, onTide } from './courses/aquilaris';
 import { onBaroonda, onForest } from './courses/baroonda';
 import { onTatooine } from './courses/tatooine';
 import { kitPart, type KitPart } from './kits';
@@ -25,7 +26,7 @@ export function mirrored(K: KitPart): THREE.BufferGeometry {
 }
 
 /** the part of a course, or undefined where the boards of old stay (other worlds, no parts loaded) */
-export const forkPart = (td: TrackData) => onTatooine(td) || onAndo(td) || onForest(td) ? kitPart(`weiser_${td.def.id}`) : undefined;
+export const forkPart = (td: TrackData) => onTatooine(td) || onAndo(td) || onForest(td) || onTide(td) ? kitPart(`weiser_${td.def.id}`) : undefined;
 
 export interface MarkInput { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** metres from the edge of the road to the foot of the canyon wall */ room: (s: Sample, side: number) => number; /** highest point drawn on top of the land (`drawnTops`), -Infinity where there is none */ tops?: (x: number, z: number) => number }
 export interface MarkPlace { i: number; x: number; y: number; z: number; yaw: number; k: number; right: boolean; side: number; /** from how many of the three distances before it the arrows are in full view */ seen: number }
@@ -81,7 +82,7 @@ export function forkMarks(o: MarkInput, boards: readonly ChevronSpot[], skin: TH
 
 /** What points into a bend on the ice courses: the part of the forks, on the ground where the panel hung. A straight across a lake has lamps left and right. */
 export function turnMarks(td: TrackData, guides: readonly Guide[], groundAt: (x: number, z: number) => number, skin: THREE.Material): { group: THREE.Group; dispose(): void } | null {
-  const K = onAndo(td) || onForest(td) ? forkPart(td) : undefined, lamp = kitPart(td.def.id === 'frost' ? 'wegleuchte' : onBaroonda(td) ? 'flusslaterne' : onForest(td) ? 'harzlaterne' : 'hornleuchte'); if (!K || !guides.length) return null;
+  const K = onAndo(td) || onForest(td) || onTide(td) ? forkPart(td) : undefined, lamp = kitPart(onTide(td) ? (onReef(td) ? 'quallenlampe' : 'bakenlaterne') : td.def.id === 'frost' ? 'wegleuchte' : onBaroonda(td) ? 'flusslaterne' : onForest(td) ? 'harzlaterne' : 'hornleuchte'); if (!K || !guides.length) return null;
   const group = new THREE.Group(); group.name = 'Kurvenweiser'; let left: THREE.BufferGeometry | undefined;
   for (const q of guides) {
     if (q.turn === 0 && !lamp) continue;

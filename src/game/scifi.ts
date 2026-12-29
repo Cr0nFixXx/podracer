@@ -1,6 +1,7 @@
 // ===== Session 16+: sci-fi track dressing =====
 //  - flush road-conforming running edge light strips (sci-fi worlds, bridges & every tunnel/cave)
 //  - grounded holographic info panels on projector masts, cantilevered hover beacons, energy conduits
+import { DAYLIGHT } from './render/glacier';
 import { footLamps } from './render/lavaGround';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -12,7 +13,9 @@ import { macroTexture } from './textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { attribute, clamp, dot, float, floor, fract, length, mix, oneMinus, positionWorld, pow, sin, smoothstep, step, texture, time, uv, vec2, vec3 } = TSL;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+const { abs, atan, attribute, cameraPosition, clamp, cos, dot, float, floor, fract, length, max, min, mix, normalize, oneMinus, positionWorld, pow, select, sin, smoothstep, step, texture, time, uv, vec2, vec3 } = TSL;
 type Disp = { dispose: () => void }[];
 export const SCIFI_THEMES = new Set(['oovo', 'aquilaris', 'malastare']);
 
@@ -154,21 +157,27 @@ export function addSciFi(td: TrackData, theme: ThemeDef, group: THREE.Group, dis
 
 /** Session 17 – window panes of the underwater tunnels: procedural ocean view in world space (depth gradient, moving caustics,
  *  sunlight shafts, drifting fish schools). Opaque – the real scene behind the glass is never shown. */
-export function oceanWindowMaterial(seaY: number) {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-  const wp = positionWorld, mt = macroTexture();
-  const depth = clamp(float(seaY).sub(wp.y).div(28.0), 0.0, 1.0);
-  let col = mix(vec3(0.08, 0.54, 0.66), vec3(0.0, 0.07, 0.19), pow(depth, 0.72));
-  const c1 = texture(mt, wp.xz.mul(0.021).add(vec2(time.mul(0.012), time.mul(0.008)))).r, c2 = texture(mt, wp.xz.mul(0.034).sub(vec2(time.mul(0.016), time.mul(-0.011)))).g;
-  const caust = smoothstep(0.4, 0.62, c1.mul(c2).mul(2.3));
-  col = col.add(vec3(0.26, 0.5, 0.5).mul(caust).mul(oneMinus(depth).mul(0.8).add(0.2)));
-  const shaft = pow(sin(wp.x.mul(0.19).add(wp.z.mul(0.13)).add(wp.y.mul(0.5)).add(time.mul(0.35))).mul(0.5).add(0.5), 6.0);
-  col = col.add(vec3(0.1, 0.25, 0.27).mul(shaft).mul(oneMinus(depth)));
-  const u = wp.x.add(wp.z).mul(0.5), row = floor(wp.y.mul(0.42));
-  const dir = fract(sin(row.mul(12.9898)).mul(43758.5)).sub(0.5).mul(2.4);
-  const fu = u.mul(0.22).add(time.mul(dir)), cell = floor(fu), f = fract(fu).sub(0.5), fv = fract(wp.y.mul(0.42)).sub(0.5);
-  const present = step(0.72, fract(sin(dot(vec2(cell, row), vec2(127.1, 311.7))).mul(43758.5)));
-  const fish = oneMinus(smoothstep(0.1, 0.16, length(vec2(f.mul(0.9), fv.mul(2.6)))));
-  m.colorNode = col.mul(oneMinus(fish.mul(present).mul(0.7)));
-  return m;
+export function oceanWindowMaterial(seaY: number, reef = false) {
+  // What one sees through the glass (2PA, 2PB): three rows of something far out in the water, each at a distance of its own, so that they pass one another as one
+  // flies by. Off the Küstenlauf the domes and towers of a town that went under, in some of them the lamps still burn; round the Hufeisenriff kelp and hills of
+  // coral with plankton in them. `u` runs along the horizon in metres: the angle of the view times the distance, plus the way the eye has come.
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); m.name = 'Seefenster';
+  const wp = positionWorld, mt = macroTexture(), eye = cameraPosition, ray = normalize(wp.sub(eye)), flat = max(length(ray.xz), 0.05), a = atan(ray.x, ray.z), step1 = eye.x.mul(cos(a)).sub(eye.z.mul(sin(a))), up = ray.y.div(flat), bed = eye.y.sub(10), day = DAYLIGHT;
+  const depth = clamp(float(seaY).sub(wp.y).div(30), 0, 1), look = clamp(up.mul(0.62).add(0.42), 0, 1), water = mix(vec3(0.0, 0.045, 0.095), vec3(0.03, 0.36, 0.42), pow(look, 1.5).mul(oneMinus(depth.mul(0.45)))).mul(day.mul(0.93).add(0.07)); let col = water;
+  // ---- the floor of the sea, with the net of light on it
+  const t = eye.y.sub(bed).div(max(ray.y.negate(), 0.02)), F = eye.xz.add(ray.xz.mul(t)), far = smoothstep(170, 30, t.mul(flat)), c1 = texture(mt, F.mul(0.021).add(vec2(time.mul(0.012), time.mul(0.008)))).r, c2 = texture(mt, F.mul(0.034).sub(vec2(time.mul(0.016), time.mul(-0.011)))).g, net = smoothstep(0.36, 0.62, c1.mul(c2).mul(2.3)), sand = texture(mt, F.mul(1 / 37)).r;
+  col = mix(col, mix(vec3(0.03, 0.12, 0.12), vec3(0.12, 0.25, 0.22), sand).add(vec3(0.16, 0.34, 0.3).mul(net)).mul(day.mul(0.92).add(0.08)), far.mul(smoothstep(-0.02, -0.12, ray.y)));
+  // ---- three rows, the farthest first
+  const pick = (v: N, k: number): N => fract(sin(v.mul(12.9898 + k * 3.1).add(k * 7.7)).mul(43758.5453));
+  for (const [D, W, H, fog, k] of [[210, 44, 104, 0.74, 1], [118, 32, 66, 0.5, 2], [64, 23, 40, 0.22, 3]] as const) {
+    const y = eye.y.add(up.mul(D)).sub(bed), sway = reef ? sin(y.mul(0.16).add(time.mul(0.7)).add(a.mul(9))).mul(y.mul(0.035)) : float(0), u = a.mul(D).add(step1).add(sway).add(k * 517), id = floor(u.div(W)), f = fract(u.div(W)).sub(0.5).mul(W), n = pick(id, k), h = n.mul(0.65).add(0.35).mul(H), kind = pick(id, k + 4), q = clamp(y.div(h), 0, 1.2);
+    const dome = length(vec2(f.div(W * 0.44), y.div(h.mul(0.5)))).sub(1), tower = abs(f).sub(oneMinus(q).max(0).pow(0.6).mul(W * 0.2).add(abs(fract(y.mul(0.16)).sub(0.5)).mul(0.9))), stalk = abs(abs(f).sub(W * 0.17)).sub(oneMinus(q).max(0).mul(0.75).add(abs(sin(y.mul(0.8))).mul(0.5))), body = reef ? select(kind.greaterThan(0.45), min(stalk, dome.add(0.5)), dome) : select(kind.greaterThan(0.66), min(tower, dome.add(0.62)), dome), on = smoothstep(0.12, -0.12, body).mul(step(0, y)).mul(step(y, h.mul(1.02)));
+    const cw = [0, 2.4, 1.5, 0.95][k], cell = vec2(floor(u.div(cw)), floor(y.div(cw * 1.5))), lit = step(reef ? 0.9 : 0.8, pick(cell.x.add(cell.y.mul(17)), k + 8)).mul(smoothstep(0.3, 0.12, length(vec2(fract(u.div(cw)).sub(0.5), fract(y.div(cw * 1.5)).sub(0.5).mul(1.5))))).mul(smoothstep(-0.1, -0.35, body)), glow = reef ? vec3(0.12, 0.85, 0.72) : vec3(1.0, 0.62, 0.26);
+    const stone = (reef ? mix(vec3(0.05, 0.1, 0.075), vec3(0.17, 0.1, 0.11), kind) : mix(vec3(0.07, 0.13, 0.13), vec3(0.15, 0.2, 0.18), n)).mul(texture(mt, vec2(u, y).mul(0.045)).g.mul(0.9).add(0.5)).mul(mix(float(0.6), float(1.25), clamp(y.div(H), 0, 1))).mul(day.mul(0.92).add(0.08)); col = mix(col, mix(stone, water, fog).add(glow.mul(lit).mul(oneMinus(fog * 0.72)).mul(day.mul(-0.45).add(1))), on);
+  }
+  // ---- shafts of light from above, a shoal, and what drifts by close to the glass
+  const shaft = pow(sin(wp.x.mul(0.19).add(wp.z.mul(0.13)).add(wp.y.mul(0.5)).add(time.mul(0.35))).mul(0.5).add(0.5), 6); col = col.add(vec3(0.07, 0.2, 0.2).mul(shaft).mul(oneMinus(depth)).mul(day));
+  const s = a.mul(42).add(step1).mul(0.3), row = floor(up.mul(42).mul(0.55)), dir = fract(sin(row.mul(12.9898)).mul(43758.5)).sub(0.5).mul(2), fu = s.add(time.mul(dir)), sc = floor(fu), sf = fract(fu).sub(0.5), sv = fract(up.mul(42).mul(0.55)).sub(0.5), there = step(0.78, fract(sin(dot(vec2(sc, row), vec2(127.1, 311.7))).mul(43758.5))), fish = oneMinus(smoothstep(0.09, 0.15, length(vec2(sf.mul(0.8), sv.mul(2.4))))); col = col.mul(oneMinus(fish.mul(there).mul(0.62)));
+  const mote = texture(mt, vec2(a.mul(3.1).add(step1.mul(0.05)), up.mul(3.1).add(time.mul(0.008)))).b; col = col.add(vec3(0.2, 0.42, 0.4).mul(smoothstep(0.8, 0.9, mote)).mul(0.35).mul(day.mul(0.8).add(0.2)));
+  m.colorNode = col; return m;
 }

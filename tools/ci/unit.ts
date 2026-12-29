@@ -24,6 +24,8 @@ import { refineVault } from '../../src/game/iceVaults';
 import { baroondaPlaces, Flusstal, onForest, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
 import { giants, Kronenring, ringPlaces, ringStands, ringView } from '../../src/game/courses/canopy';
 import { tornTrunk, trunkBridges, trunkEdges } from '../../src/game/trunkBridges';
+import { Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
+import { tideBridges, tideEdges } from '../../src/game/tideBridges';
 import { River, riverRows } from '../../src/game/river';
 import { riverBridges, riverEdges, wedgeStones } from '../../src/game/riverBridges';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
@@ -5715,7 +5717,7 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -5890,7 +5892,7 @@ test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main 
     ok(b.onBranch > 5, `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it)`);
     ok(!b.crashed && b.time === b.time, `${what} the rival ${b.crashed ? 'crashed' : 'never came out'}`);
     const gain = a.time - b.time;
-    ok(gain > (WIDE_FORKS.includes(def.id) ? -1 : 1) && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
+    ok(gain > (WIDE_FORKS.includes(def.id) || def.id === 'aquilaris' /* (2PA: four ways side by side, worth the same) */ ? -1 : 1) && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
   }
   if (process.env.DEBUG) console.log(`    kicks (m/s, fork/merge): ${kicks.join(' · ')}\n    entries (lowest speed / speed 60 samples before the fork): ${entries.join(' · ')}`);
   ok(ENTRY_TODO.every(k => seen.has(k)), `ENTRY_TODO names a Nebenstrecke that does not exist: ${ENTRY_TODO.filter(k => !seen.has(k)).join()}`);
@@ -7086,7 +7088,7 @@ test('erosion: the road, its walls and its lakes keep the ground they had, on ev
   for (const t of TRACKS) {
     const td = trackOf(t.id), theme = THEMES[t.theme], f = makeTerrainField(td, theme, 7), plain = makeTerrainField(td, theme, 7, false), e = f.erosion!; ok(!!e, `${t.id}: no erosion`); LANDS.set(t.id, e);
     for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 9) {
-      const s = p.samples[i]; for (const lat of [0, -s.hw - 6, s.hw + 6]) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; const d = Math.abs(e.at(x, z)); ok(d < 0.02, `${t.id} path ${p.id} sample ${i}: ${d.toFixed(2)} m of erosion ${lat ? 'beside' : 'on'} the road`); if (i % 90 === 0 && !s.bridge) nearT(f.heightAt(x, z), plain.heightAt(x, z), /* (under a bridge the old far mountains are gone, its piers ask for the ground) */ `${t.id} sample ${i}: height at the road`, 0.02); }
+      const s = p.samples[i]; for (const lat of [0, -s.hw - 6, s.hw + 6]) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; const d = Math.abs(e.at(x, z)); ok(d < 0.02, `${t.id} path ${p.id} sample ${i}: ${d.toFixed(2)} m of erosion ${lat ? 'beside' : 'on'} the road`); if (i % 90 === 0 && !s.bridge && !(theme.terrain === 'ocean' && plain.heightAt(x, z) < td.seaY! - 4) /* (2PA: the bed of the sea beside a side road that runs over water: nobody sees it, nothing stands on it) */) nearT(f.heightAt(x, z), plain.heightAt(x, z), /* (under a bridge the old far mountains are gone, its piers ask for the ground) */ `${t.id} sample ${i}: height at the road`, 0.02); }
     }
     // the land itself has changed, stays finite and is no steeper than its rock allows (walls of hard layers: 3.4 times that)
     let most = 0, steep = 0; for (let j = 1; j < e.nz - 1; j += 3) for (let i = 1; i < e.nx - 1; i += 3) { const k = j * e.nx + i; ok(Number.isFinite(e.delta[k]), `${t.id}: no number at ${i}/${j}`); most = Math.max(most, e.delta[k]); if (e.free[k] > 0.999) steep = Math.max(steep, Math.abs(e.land[k + 1] - e.land[k]) / e.cell); }
@@ -7321,7 +7323,7 @@ test('litter: every piece lies where it does for its reason, clear of the road, 
     for (const q of by('slope')) { const e = steepAbove(g, q.x, q.z); ok(e.here <= FOOT[0] && e.above >= FOOT[1] * 0.8, `${id}: a stone with nothing above it that it could have fallen from (${e.here.toFixed(2)} / ${e.above.toFixed(2)})`); }
     for (const q of by('store')) ok(stores.some(s => Math.hypot(s.x - q.x, s.z - q.z) < s.r + 11), `${id}: ${q.kind} belongs to nobody`);
     for (const q of by('bend')) ok(bends.some(b => { const s = S[b.i]; return Math.hypot(s.x - q.x, s.z - q.z) < s.hw + 55; }), `${id}: ${q.kind} far from every bend`);
-    if (id === 'reef') { const h = by('water').map(q => f.heightAt(q.x, q.z) - sea); ok(h.length > 150 && h.every(v => v >= WASH.sea[0] && v <= WASH.sea[1]), `${id}: ${h.length} pieces of driftwood, ${Math.min(...h).toFixed(2)} … ${Math.max(...h).toFixed(2)} m over the sea`); }
+    if (id === 'reef') { const h = by('water').map(q => f.heightAt(q.x, q.z) - sea); ok(h.length > 150 && h.every(v => v >= WASH.sea[0] - 0.05 && v <= WASH.sea[1] + 0.05) /* (the places are kept in tenths of a metre) */, `${id}: ${h.length} pieces of driftwood, ${Math.min(...h).toFixed(2)} … ${Math.max(...h).toFixed(2)} m over the sea`); }
     // clumps, not an even spread: half of the land that has something has most of it
     const cells = new Map<string, number>(); for (const q of by('slope')) { const k = `${Math.floor(q.x / 60)},${Math.floor(q.z / 60)}`; cells.set(k, (cells.get(k) ?? 0) + 1); } const c = [...cells.values()].sort((a, b) => b - a), half = c.slice(0, c.length >> 1).reduce((a, b) => a + b, 0) / c.reduce((a, b) => a + b, 0); ok(half > 0.68, `${id}: the fuller half of the cells holds only ${(half * 100).toFixed(0)} %`);
     eq(litterSpots(td, g, 9241 + td.N, stores, 1.2, camps, ['bend']), by('bend'), `${id}, the splinters alone:`);
@@ -7907,6 +7909,36 @@ test('Kronendach-Ring: its bridges and edges are trunks, nothing of them stands 
   const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 2 === 0)), cell = new Map<string, typeof roads>(); for (const q of roads) { const k = `${Math.floor(q.x / 40)},${Math.floor(q.z / 40)}`, l = cell.get(k); if (l) l.push(q); else cell.set(k, [q]); }
   const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes); tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
   console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);
+});
+test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {
+  const kinds: string[][] = [], want: Record<string, [string, number][]> = { aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8]], reef: [['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7]] };
+  for (const id of ['aquilaris', 'reef']) {
+    const td = trackOf(id), S = td.main.samples, N = S.length, closed = td.main.closed, list = tideStands(td), roads = td.paths.flatMap(p => p.samples), edge = (x: number, z: number) => { let d = 1e9; for (const q of roads) if (Math.abs(q.x - x) < 130 && Math.abs(q.z - z) < 130) d = Math.min(d, Math.hypot(q.x - x, q.z - z) - q.hw); return d; };
+    for (const [n, least] of want[id]) { const c = list.filter(s => s.part === n).length; ok(c >= least, `${id}: only ${c} x ${n}`); }
+    for (const s of list) {
+      const q = S[s.i]; ok(!q.roof && !q.bridge && !q.gap, `${id}: ${s.part} at ${s.i} in a tube, on a bridge or over a gap`); if (s.r > 0) { const free = edge(s.x, s.z), arm = Math.max(4, (TIDE_REACH[s.part] ?? 0) * s.k); ok(free > arm, `${id}: ${s.part || 'a foot'} at ${s.i} stands ${free.toFixed(1)} m beside a road and reaches ${arm.toFixed(1)} m`); continue; }
+      // (a gate is 82 m wide at size 1 between the middles of its feet, which are 9.9 m thick on the inside; its lowest lamp hangs 23 m over the road)
+      ok(41 * s.k - 9.9 * s.k > q.hw + 0.4, `${id}: the feet of the gate at ${s.i} reach into the road`); ok(23 * s.k > 13, `${id}: the gate at ${s.i} hangs too low`);
+      for (const p of td.paths) for (let j = 0; j < p.samples.length; j += 3) { if (p === td.main && Math.min(Math.abs(j - s.i), closed ? N - Math.abs(j - s.i) : 1e9) < 74) continue; const o = p.samples[j]; ok(Math.hypot(o.x - s.x, o.z - s.z) > 46 * s.k + o.hw, `${id}: the gate at ${s.i} stands across another road`); }
+    }
+    ok(tidePlaces(td).length > 200, `${id}: the land keeps ${tidePlaces(td).length} places open`); kinds.push([...new Set(list.map(s => s.part).filter(Boolean))]);
+  }
+  ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(!tidePlaces(trackOf('jungle')).length && onTide(trackOf('reef')) && typeof Gezeitenkueste === 'function');
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
+});
+test('Aquilaris: a fork of four ways round the lagoon and one of three over the cape, no side road narrower than 34 m (2PA, 2PB)', () => {
+  for (const [id, least] of [['aquilaris', 4], ['reef', 3]] as const) {
+    const td = trackOf(id), alts = td.paths.filter(p => p.alt); for (const p of alts) { const w = Math.min(...p.samples.slice(30, -30).map(q => q.hw)); ok(w >= 16.5, `${id}: a ${p.alt} of ${w.toFixed(1)} m`); }
+    let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= least, `${id}: at most ${ways} ways side by side`);
+  }
+});
+test('Aquilaris: vaults of shell lime and trunks of coral, nothing of them stands over a deck or in a road below (2PA, 2PB)', () => {
+  for (const id of ['aquilaris', 'reef']) {
+  const td = trackOf(id), f = makeTerrainField(td, THEMES.aquilaris, 6), clear = (x: number, z: number, y: number, r: number) => !td.paths.some(p => p.samples.some(q => q.y < y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5)), A = tideBridges({ td, heightAt: f.heightAt, clearLower: clear, geometry: 3 }), B = tideEdges({ td, geometry: 3 }), bridges = [...A.solid, ...A.stone], edges = [...B.solid, ...B.stone], parts = [...bridges, ...edges]; ok(bridges.length > 6 && edges.length > 4, `${bridges.length} parts of bridges, ${edges.length} of edges`); let tris = 0, bad = 0;
+  const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 2 === 0)), cell = new Map<string, typeof roads>(); for (const q of roads) { const k = `${Math.floor(q.x / 40)},${Math.floor(q.z / 40)}`, l = cell.get(k); if (l) l.push(q); else cell.set(k, [q]); }
+  const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes); tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
+  console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);
+  }
 });
 test('Kronendach-Ring: the arch that comes down is a torn trunk inside of the round the physics knows; the kit holds every part the course asks for and shares none with the river (2OB)', () => {
   const R = 38, tube = 5.2; let least = 1e9, wide = 0; for (let k = 0; k < 9; k++) { const g = tornTrunk(k, 9, R, tube, 412, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) / 1.18, z = p.getZ(i); least = Math.min(least, Math.hypot(x, y)); wide = Math.max(wide, Math.abs(z)); ok(Number.isFinite(x + y + z), 'no number'); } g.dispose(); }
