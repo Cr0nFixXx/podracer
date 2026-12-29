@@ -32,9 +32,9 @@ Der Eisfall des Frostspalt-Rings steht jetzt bei Sample 606 statt 826: Über sei
 ## Geprüft und nicht geprüft
 
 - **Pflichtprüfungen:** siehe Tabelle CHECKS in [STATE.md](../../STATE.md).
-- **Gesehen, GPU-Sandbox, Ultra:** je Strecke 12 bis 16 Blicke in vier Runden, alle Bauteile aus der Nähe, Brücken von der Seite, zwei Blicke bei Nacht.
-- **Gemessen in der fertigen Szene, Höhe über allen Fahrbahnen:** Glutkamm-Tore mindestens 15,2 m, Heulhörner 31 m, Gleiter und Seile 48 m. Ein Kluftnest ragte dabei in den Fahrbahnrand (Sample 792). Nester hängen jetzt nur noch an Wänden mit mindestens 10,5 m Abstand.
-- **Nicht gesehen:** WebGL2, Schneesturm, Morgen und Abend, die neue Seitenschlucht in 17 m Breite, die Fahrt über beide Brücken der Gabelung.
+- **Gesehen, GPU-Sandbox, Ultra:** je Strecke 12 bis 16 Blicke in vier Runden, alle Bauteile aus der Nähe, Brücken von der Seite, zwei Blicke bei Nacht, zwei im Sturm. Dazu je ein Blick aus der Seitenschlucht und von beiden neuen Brücken.
+- **Gemessen in der fertigen Szene, Höhe über allen Fahrbahnen:** Glutkamm-Tore mindestens 15,2 m, Heulhörner 31 m, Gleiter und Seile 48 m. Ein Kluftnest ragte dabei in den Fahrbahnrand (Sample 792). Nester passen ihre Größe jetzt an den Platz vor der Wand an (ab 69 %) und fehlen, wo weniger als 6,9 m frei sind. Sechs stehen an der Strecke, keines über einer Bahn.
+- **Nicht gesehen:** WebGL2, Morgen und Abend.
 - **Nicht gemessen:** Bildzeit und Ladezeit. Die feinen Wände rechnen beim Laden länger, das gehört in 4B und 4C.
 
 ## Offen

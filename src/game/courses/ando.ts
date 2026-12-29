@@ -50,17 +50,17 @@ export function standsOf(td: TrackData): Stand[] {
 /** ground the canyon has to leave open */
 export const andoPlaces = (td: TrackData): Place[] => standsOf(td).map(s => ({ x: s.x, z: s.z, r: s.r }));
 
-interface Nest { i: number; side: 1 | -1; lat: number }
-/** a nest reaches nine metres out of its wall: in the narrow crevasses it would stand in the road */
-const ROOM = 10.5;
+interface Nest { i: number; side: 1 | -1; lat: number; k: number }
+/** A nest reaches nine metres out of its wall. Where there is less room before the road it is built smaller, and where there is hardly any there is none. */
+const ROOM = 6.9, DEEP = 9.6;
 /** Where a face of ice stands upright, high and straight enough to hang a nest on it. */
 export function nestsOf(td: TrackData, faceOf: Input['faceOf']): Nest[] {
   if (td.def.id !== 'frost') return []; const S = td.main.samples, N = S.length, wall = overRoad(faceOf), taken = standsOf(td), out: Nest[] = []; let last = -400;
   for (let i = 90; i < N - 90 && out.length < 11; i += 6) {
     if (i - last < 300) continue; for (const side of h2(i, 8) > 0.5 ? [1, -1] as const : [-1, 1] as const) {
-      const s = S[i], f = wall(s, side); if (!f || f[f.length - 1] < 28 || s.roof > 0 || s.gap || s.bridge || s.underpass || Math.abs(s.curv) > 1 / 130) continue; const a = reach(f, 5), b = reach(f, 22); if (Math.min(a, b, reach(f, 13)) < ROOM || a > 46 || b - a > 9 || b < a - 4) continue;
+      const s = S[i], f = wall(s, side); if (!f || f[f.length - 1] < 28 || s.roof > 0 || s.gap || s.bridge || s.underpass || Math.abs(s.curv) > 1 / 130) continue; const a = reach(f, 5), b = reach(f, 22), free = Math.min(a, b, reach(f, 13)); if (free < ROOM || a > 46 || b - a > 9 || b < a - 4) continue;
       if ([-7, -4, 4, 7].some(d => { const q = S[i + d], g = q && wall(q, side); return !g || g[g.length - 1] < 24 || Math.abs(reach(g, 8) - reach(f, 8)) > 6.5; })) continue; if (taken.some(t => Math.abs(t.i - i) < 34)) continue;
-      out.push({ i, side, lat: side * (s.hw + Math.min(a, b) + 0.6) }); last = i; break;
+      out.push({ i, side, lat: side * (s.hw + free + 0.6), k: Math.min(1, (free - 0.3) / DEEP) }); last = i; break;
     }
   }
   return out;
@@ -83,7 +83,7 @@ export class AndoWorks {
         const rope = new THREE.Mesh(ropeGeometry(), solid); this.gone.push(rope.geometry); rope.name = 'Halteseil'; rope.castShadow = true; this.group.add(rope); this.kites.push({ m: g, rope, home, foot, yaw: Math.atan2(q.tx, q.tz) + (h2(s.i, 9) - 0.5) * 0.9, seed: h2(s.i, 4) * 50 }); keep(g, home.x, home.z, 1900); keep(rope, home.x, home.z, 900);
       }
     }
-    for (const n of nestsOf(td, o.faceOf)) { const s = S[n.i], m = show('kluftnest', 1); if (!m) break; const p = beside(s, n.lat), y = s.y + s.ramp - n.side * s.hw * s.bank; m.position.set(p.x, y - 0.4, p.z); m.rotation.y = facing(s, n.side); keep(m, p.x, p.z, 1300); }
+    for (const n of nestsOf(td, o.faceOf)) { const s = S[n.i], m = show('kluftnest', n.k); if (!m) break; const p = beside(s, n.lat), y = s.y + s.ramp - n.side * s.hw * s.bank; m.position.set(p.x, y - 0.4, p.z); m.rotation.y = facing(s, n.side); keep(m, p.x, p.z, 1300); }
     this.update(0);
   }
   /** sails turn, gliders ride the gusts on their ropes */

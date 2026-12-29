@@ -273,9 +273,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T05:43Z | 2LS | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:49Z | 2LS | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:48Z | 2LS | Arbeitsbaum | Kluftnester gezählt und über den Fahrbahnen gemessen, sieben betroffene Modultests | PASS | Sechs Nester, keines über einer Bahn. Mit dem festen Abstand aus `4986e58` stand gar keines mehr. |
+| 2026-12-29T05:43Z | 2LS | `4986e58219a2960efcfbf33fa800e3f7b1c7bed3` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-29T05:40Z | 2LS | Arbeitsbaum | Höhe aller neuen Bauten über allen Fahrbahnen, gemessen in der fertigen Szene (Ultra) | PASS | Tore ab 15,2 m, Hörner ab 31 m, Gleiter ab 48 m. Kein Nest über einer Bahn. |
-| 2026-12-29T05:32Z | 2LS | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | dieselbe Messung | FAIL | Ein Kluftnest ragte bei Sample 792 in den Fahrbahnrand. Behoben: Wand mindestens 10,5 m neben der Bahn. |
+| 2026-12-29T05:32Z | 2LS | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | dieselbe Messung | FAIL | Ein Kluftnest ragte bei Sample 792 in den Fahrbahnrand. Behoben mit fester Mindestbreite, siehe oben. |
 | 2026-12-29T05:37Z | 2LR-2LU | `b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T05:32Z | 2LR-2LU | Arbeitsbaum | `ONLY=` für sieben betroffene Testgruppen auf der CPU-Sandbox | PASS | 19 Modultests: Schnee, Erzählorte, Eiswelt, Frostspalt-Ring, Heulerschlucht, Ando Prime, Gabelungen. |
 | 2026-12-29T05:24Z | 2LR-2LU | Arbeitsbaum | Volllauf `parallel.mjs` auf der CPU-Sandbox | FAIL | 513 von 517 Modultests, alle Strecken, Pod-Audit und Relay grün. Vier rot: Eisfall im Pulverschneefeld, Lücke ohne Blickfang, Lawine, Klareis am Pistenrand. Behoben. |
@@ -391,7 +393,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LS: Kluftnester mit Abstand zur Bahn, Bericht, Regeln, Übergabe.
+- **`THIS`:** 2LS: Kluftnester in passender Größe.
+- **`4986e58219a2960efcfbf33fa800e3f7b1c7bed3`:** 2LS: Kluftnester mit Abstand zur Bahn, Bericht, Regeln, Übergabe.
 - **`b51c1ebe1a9a87a1cdf8a7023f14ffa1a9a8db20`:** 2LR bis 2LU: Ando Prime neu, Landschaft, Bauten, Gabelung, Brücken.
 - **`a7dbb8e24d999f912bad5460d047d62c43a7b505`:** 2KZG: Wand quer über dem Boonta-Kessel (Issue #35), Test.
 - **`073bd240fb353d58c0ac84bbf9c662f884a75b47`:** 2KZD, 2KZF: Quittung.
