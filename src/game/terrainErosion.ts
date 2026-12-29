@@ -30,7 +30,7 @@ export const EROSION: Record<string, ErosionStyle> = {
   malastare: { rise: 200, cut: 1.0, talus: 0.9, settle: 0.45, round: 0.35, patchy: 0.3, bands: [38, 0.3, 0.16], lift: 'chain', size: 1100 },
   crystal: { rise: 400, cut: 0.6, talus: 1.9, settle: 0.25, round: 0.05, patchy: 0.4, bands: [0, 0, 0], lift: 'chain', size: 950 },
   aquilaris: { rise: 175, cut: 1.05, talus: 1.0, settle: 0.45, round: 0.2, patchy: 0.25, bands: [0, 0, 0], lift: 'isles', size: 800 },
-  oovo: { rise: 105, cut: 0, talus: 0.66, settle: 0.5, round: 0, patchy: 0, bands: [0, 0, 0], lift: 'rims', size: 1700 },
+  oovo: { rise: 210, cut: 0, talus: 0.72, settle: 0.5, round: 0, patchy: 0, bands: [0, 0, 0], lift: 'rims', size: 1700 },
 };
 
 /** Cells along the longer side. */

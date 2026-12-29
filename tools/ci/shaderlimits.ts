@@ -13,6 +13,7 @@ import * as THREE from 'three/webgpu';
 import { logVault } from '../../src/game/render/heartwood';
 import { barkSkin } from '../../src/game/trunkBridges';
 import { oceanWindowMaterial } from '../../src/game/scifi';
+import { latticeSkin } from '../../src/game/render/moonDeck';
 import { vec2 } from 'three/tsl';
 import { capGlow, capSkin, hoodSkin } from '../../src/game/glowCaps';
 import { duneMap } from '../../src/game/duneSand';
@@ -133,7 +134,8 @@ async function world(theme: string) {
   // (the fine rings round the camera: their corners come from textures the vertex stage reads)
   const ring = nearGround(theme, { c: 4, x0: -400, z0: -400, forget() {}, foot: () => [0, 1], read: (_i, _j, out, at = 0) => { out.fill(0.3, at, at + 12); out[at] = 0; } }, []), eye = new THREE.Vector3(0, 4, 0);
   if (core) { const m = terrainMaterial({ ...o, near: ring.inputs }); m.name = 'terrainNear'; ring.build(m, scene); for (let k = 0; k < 30; k++) ring.follow(eye, true); }
-  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial({ ...o, hole: core ? ring.inside : undefined })], ['road', surfaceMaterial(set('Piste', glow), { core, pan: theme === 'jungle' ? 'forest' : theme === 'aquilaris' ? 'quay' : undefined, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
+  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial({ ...o, hole: core ? ring.inside : undefined })], ['road', surfaceMaterial(set('Piste', glow), { core, pan: theme === 'jungle' ? 'forest' : theme === 'aquilaris' ? 'quay' : theme === 'oovo' ? 'sinter' : undefined, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
+    ...(theme === 'oovo' && core ? [['Grubenbahn', surfaceMaterial(set('Grube'), { core, pan: 'pit', formation: 'deck', micro: 0.92 })], ['Sinterdeck', surfaceMaterial(set('Deck'), { core, pan: 'sinter', worldUV: true, formation: 'deck', micro: 0.92 })], ['Grubendeck', surfaceMaterial(set('Grubendeck'), { core, pan: 'pit', worldUV: true, formation: 'deck', micro: 0.92 })], ['Gitterröhre', latticeSkin(false)], ['Gitterröhre der Grube', latticeSkin(true)]] as [string, THREE.Material][] : []),
     ...(theme === 'aquilaris' && core ? [['Riffbahn', surfaceMaterial(set('Riff'), { core, pan: 'reef', formation: 'deck', wet: 0.85, rain: true, puddles: 0.38, micro: 0.92 })], ['Kreideplatte', surfaceMaterial(set('Platte'), { core, pan: 'chalk', worldUV: true, formation: 'sediment', wet: 0.85, rain: true, puddles: 0.38, micro: 0.92 })], ['Seefenster', oceanWindowMaterial(-20)], ['Riffenster', oceanWindowMaterial(-20, true)]] as [string, THREE.Material][] : []), // (2PA, 2PB)
     ...(theme === 'ice' && core ? [['Gletschereis', glacierSkin()] as [string, THREE.Material]] : []),
     ['stoneKit', surfaceMaterial(set('Stein'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, micro: 0, cloud: 0.3, vertexColors: true, seat: { color: '#aa9977' } })],

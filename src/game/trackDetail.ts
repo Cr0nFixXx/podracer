@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildGantry } from './buildings/pieces';
 import { onAndo } from './courses/ando';
-import { onTide } from './courses/aquilaris';
+import { dressed } from './courses/oovo';
 import { onForest } from './courses/baroonda';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -174,7 +174,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const gp: number[] = [], gu: number[] = [], gi: number[] = []; let gv = 0;
   const fp: number[] = [], fuA: number[] = [], fi: number[] = []; let fv = 0;
   const posts: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [], studsA: THREE.Matrix4[] = [], studsB: THREE.Matrix4[] = [], canyonLights: THREE.Matrix4[] = [], sconceFrames: THREE.Matrix4[] = [];
-  const ownEdge = hasDesertBridges(td) || onForest(td) || onTide(td) /* (2PA, 2PB: `tideEdges`) */ /* (2OA: walls of dry stone, `riverEdges`) */; // (2KW: the desert has walls of plates, clay and rock there, `desertEdges` in desertDeck.ts)
+  const ownEdge = hasDesertBridges(td) || onForest(td) || dressed(td) /* (2PA, 2PB: `tideEdges`) */ /* (2OA: walls of dry stone, `riverEdges`) */; // (2KW: the desert has walls of plates, clay and rock there, `desertEdges` in desertDeck.ts)
   for (const path of td.paths) {
     const P = path.samples, n = P.length;
     for (const side of [-1, 1]) {
@@ -491,7 +491,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     // (2026-12-26, plan step 2G: one per straight, built in the language of the planet, with the makers of buildings/signs.ts)
     let brand = Math.floor(rng() * 5);
     let last = -1e9;
-    for (let i = 60; i < N - 60 && !onAndo(td) && !onForest(td) && !onTide(td) /* (2LV: no advertising in the mountains) */; i += 10) {
+    for (let i = 60; i < N - 60 && !onAndo(td) && !onForest(td) && !dressed(td) /* (2LV: no advertising in the mountains) */; i += 10) {
       if (i - last < 280 || insideDetention(td,i)) continue;
       let ok = true; for (let k = -20; k <= 20 && ok; k += 2) { const q = S[(i + k + N) % N]; if (Math.abs(q.curv) > 1 / 700 || q.canyon || q.gap || q.ramp > 0 || q.lake || q.openL || q.openR || q.roof > 0 || q.zeroG || q.bridge || q.underpass) ok = false; }
       if (!ok || Math.abs(i - td.startIdx) < 90 || td.setPieces.some(sp => Math.abs(sp.idx - i) < 70)) continue;

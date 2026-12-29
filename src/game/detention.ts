@@ -36,8 +36,9 @@ export function detentionLayout(td: TrackData) {
 type Bay = ReturnType<typeof detentionLayout>[number];
 type Resources = { dispose(): void }[];
 const sides = [-1, 1];
-const dark = 0x202938, graphite = 0x424e61, alloy = 0x93a0aa, white = 0xc6d1cf;
-const rust = 0xcd471a, amber = 0xff962d, ice = 0x8fe6ff, blue = 0x3f9fc1;
+// (2Q: sheet and ochre of block 07, warm light behind the slits. It was navy with neon blue and orange)
+const dark = 0x2b2d31, graphite = 0x5a5e65, alloy = 0x9a9da2, white = 0xc4c4bf;
+const rust = 0xb9822a, amber = 0xffc68a, ice = 0xfff0d8, blue = 0xc98d55;
 
 /** The stencil is part of the gate, not a camera overlay. One atlas per course. */
 function gateFace(block: string, resources: Resources) {
@@ -45,16 +46,16 @@ function gateFace(block: string, resources: Resources) {
   const canvas = document.createElement('canvas');
   canvas.width = 1536; canvas.height = 256;
   const c = canvas.getContext('2d')!;
-  c.fillStyle = '#101a24'; c.fillRect(0,0,1536,256);
-  c.fillStyle = '#ff7527'; c.fillRect(10,10,1516,8); c.fillRect(10,238,1516,8);
+  c.fillStyle = '#17181b'; c.fillRect(0,0,1536,256);
+  c.fillStyle = '#b9822a'; c.fillRect(10,10,1516,8); c.fillRect(10,238,1516,8);
   for (let j=0; j<6; j++) {
     c.save(); c.translate(22+j*52,42); c.transform(1,0,-0.4,1,66,0);
     c.fillRect(0,0,30,166); c.restore();
   }
   c.textAlign = 'center'; c.fillStyle = '#e9f7ff'; c.font = '900 138px sans-serif';
   c.fillText('OOVO IV',765,148);
-  c.fillStyle = '#7eebff'; c.font = 'bold 42px monospace'; c.fillText('D E T E N T I O N',763,207);
-  c.fillStyle = '#e6531a'; c.fillRect(1163,34,334,187);
+  c.fillStyle = '#ffcf8c'; c.font = 'bold 42px monospace'; c.fillText('V E R W A H R U N G',763,207);
+  c.fillStyle = '#8a6224'; c.fillRect(1163,34,334,187);
   c.fillStyle = '#fff8e3'; c.font = '900 150px sans-serif'; c.fillText(block,1330,181);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -68,8 +69,8 @@ export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, re
   if (!bays.length) return;
   const root = new THREE.Group(); root.name = 'detentionCampus'; parent.add(root);
   const random = mulberry32(407 + td.N);
-  const body = new THREE.MeshStandardMaterial({ metalness: 0.52, roughness: 0.62, emissive: 0x111824 });
-  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(1.36) });
+  const pit = td.def.id === 'executioner', body = new THREE.MeshStandardMaterial({ color: pit ? 0xb59a84 : 0xffffff, metalness: 0.24, roughness: 0.7, emissive: pit ? 0x0a0705 : 0x0b0a09 }); // (2QB: in the pit the same yard is rusty and most of its lamps are dead)
+  const glow = new THREE.MeshBasicMaterial({ color: pit ? new THREE.Color(1.05, 0.62, 0.36) : new THREE.Color().setScalar(1.36) });
   const alarm = new THREE.MeshBasicMaterial({ color: 0xff3216 });
   const face = new THREE.MeshBasicMaterial({ map: gateFace(bays[0].block, resources) ?? null });
   const block = new THREE.BoxGeometry(), drum = new THREE.CylinderGeometry(1,1,1,16);
@@ -144,8 +145,8 @@ export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, re
         trim(faceX-side*0.41,y0,0,1.18,5.8,23.6,dark);
         for (let cell=-2;cell<=2;cell++) {
           const z0 = cell*4.17;
-          trim(faceX-side*1.03,y0,z0,0.35,5.26,3.56,deck%2 ? 0x2f3944 : 0x384558);
-          lamp(faceX-side*1.27,y0+0.51,z0,0.19,1.36,2.71,random() < 0.24 ? 0x243448 : random()<0.34 ? amber : blue);
+          trim(faceX-side*1.03,y0,z0,0.35,5.26,3.56,deck%2 ? 0x44474d : 0x50545b);
+          lamp(faceX-side*1.27,y0+0.51,z0,0.19,1.36,2.71,random() < (pit ? 0.72 : 0.24) ? 0x1c1b1a : random()<0.34 ? amber : blue);
           for (const k of sides) trim(faceX-side*1.43,y0+0.51,z0+k*0.51,0.19,1.69,0.212,dark);
         }
         trim(faceX-side*1.97,y0-3.19,0,4.2,0.71,25.42,alloy);

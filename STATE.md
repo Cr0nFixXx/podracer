@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `b2bc7cd99f23f3215aba34a6cc16177d6d78c08e`
+**Last Successful Commit:** `ec2b52ee582d932d7b4f0ceee5e8440650519aa7`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 48
+**Session Number:** 49
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -103,9 +103,9 @@ Part of the Skill: arena-wa-state
    - [x] *2O: Baroonda: Weltsatz*
    - [x] *2OA: Dschungelfluss-Sprint*
    - [x] *2OB: Kronendach-Ring*
-   - [ ] *2P: Aquilaris: Weltsatz*
-   - [ ] *2PA: Aquilaris-Küstenlauf*
-   - [ ] *2PB: Hufeisenriff-Sprint*
+   - [x] *2P: Aquilaris: Weltsatz*
+   - [x] *2PA: Aquilaris-Küstenlauf*
+   - [x] *2PB: Hufeisenriff-Sprint*
    - [ ] *2Q: Oovo IV: Weltsatz*
    - [ ] *2QA: Oovo-IV-Gefängnis*
    - [ ] *2QB: Henker-Sprint*
@@ -153,17 +153,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2P
+**Step:** 2Q
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 48 (Agent 9D). **2OB ist abgenommen** (`ba13a1c`, 536 von 536 Modultests). Die Urteile des Auftraggebers zu Ando Prime (#37), Dschungelfluss (#39) und Kronendach-Ring stehen aus.
+Sitzung 49 (Agent 9D). **2P, 2PA und 2PB sind abgenommen** (`ec2b52e`, 539 von 539 Modultests). Die Urteile des Auftraggebers zu Ando Prime (#37), Dschungelfluss (#39), Kronendach-Ring und Aquilaris stehen aus.
 
-**2P, 2PA und 2PB sind zusammen gebaut**, weil beide Strecken Himmel, Meer und Röhren teilen: eigener Bausatz mit 28 Teilen (`tools/blender/aquilaris.py`), Orte (`courses/aquilaris.ts`), Bahnbelag aus Pontons, Kreideplatte und Riffkalk (`render/quayDeck.ts`), Brücken und Ränder (`tideBridges.ts`), Glasröhre mit versunkener Stadt oder Tangwald (`oceanWindowMaterial`), Gabelung mit vier Wegen am Küstenlauf und mit drei am Hufeisenriff. Bahn 50 statt 62 m, Nebenwege 34 statt 26 m breit. Geprüft auf `b2bc7cd`. Danach kamen nur noch kleine Klippen und Riffköpfe am Bahnrand dazu, sie brechen die gleichmäßige Steinreihe auf.
+**2Q, 2QA und 2QB werden zusammen gebaut:** eigener Bausatz mit 32 Teilen (`tools/blender/oovo.py`), Orte nach Plan (`courses/oovo.ts`, der Aufsteller aus `aquilaris.ts` ist jetzt allgemein), Belag aus Sechseck-Sinter und Grubensohle (`render/moonDeck.ts`), Brücken und Ränder (`moonBridges.ts`), offene Gitterröhren statt schwarzer Röhren, Himmel ohne Dunst, Fels statt Blechwänden, eigene Startanlage der Grube. Bahn 48 bis 50 statt 58 bis 62 m, Schwerelosröhren so weit wie bisher, Nebenwege 34 m. Gabelung mit drei Wegen am Gefängnis, mit vier in der Grube. Dazu die Startanlage des Hufeisenriffs aus Sitzung 48, sie lag nur auf der GPU-Sandbox.
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2P, 2PA und 2PB abhaken, Issue an den Auftraggeber. Danach **2Q, Oovo IV: Weltsatz**, in derselben Art. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+**Volllauf `node tools/ci/parallel.mjs` auf der CPU-Sandbox auswerten** (`/tmp/par.log`), rote Modultests beheben, dann `gates9d.sh <SHA>`. Danach Bericht `docs/verlauf/2026-12-29-oovo.md`, Issue an den Auftraggeber, 2Q bis 2QB abhaken. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -219,6 +219,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/oovo.py`, `src/assets/kits/oovo.json`, `src/game/courses/oovo.ts`, `moonBridges.ts`, `render/moonDeck.ts` (alle neu), `courses/aquilaris.ts` (`PLANS`, `snug`, `keep`), `courses/index.ts`, `data.ts` (Breiten, Gabelungen, `tunnels.keep`), `trackBuilder.ts`, `detention.ts`, `prison.ts` (Turm aus dem Bausatz), `landmarks.ts`, `props.ts`, `scifi.ts`, `trackDetail.ts`, `forkMarks.ts`, `kits.ts`, `materials.ts`, `groundOptions.ts`, `surfaces.ts`, `terrainMaterial.ts`, `terrainErosion.ts`, `texCore.ts`, `sky.ts`, `render/look.ts`, `world.ts`, `buildings/start.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Oovo IV neu (2Q, 2QA, 2QB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tideBridges.ts`, `render/quayDeck.ts` (alle neu), `data.ts`, `surfaces.ts` (`courseId`), `groundOptions.ts`, `materials.ts`, `scifi.ts` (`oceanWindowMaterial`), `kits.ts`, `world.ts`, `courses/index.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `prison.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Aquilaris neu (2P, 2PA, 2PB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `src/game/courses/canopy.ts`, `canyon.ts`, `data.ts`, `courses/baroonda.ts` (`sightLines`): Kalkdom kürzer und frei von den Überführungen, Lichtschacht (2OB, Sitzung 48).
 - `src/game/courses/canopy.ts`, `trunkBridges.ts`, `render/heartwood.ts`, `tools/blender/canopy.py`, `src/assets/kits/canopy.json` (alle neu), `data.ts`, `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `kits.ts`, `world.ts`, `courses/baroonda.ts` (`onRing`, `onForest`, `sightLines`), `courses/index.ts`, `ambience.ts`, `forkMarks.ts`, `setPieces.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `waterfalls.ts`, `flora/index.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Kronendach-Ring neu (2OB).
@@ -256,6 +257,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2P, 2PA, 2PB:** Aquilaris mit beiden Strecken. Beleg: Pflichtprüfungen auf `ec2b52ee582d932d7b4f0ceee5e8440650519aa7`, [Bericht](docs/verlauf/2026-12-29-aquilaris.md).
 - **2OB:** Kronendach-Ring. Beleg: Pflichtprüfungen auf `ba13a1cff05d61e8e93c41a4628f1f0b489710c8`, [Bericht](docs/verlauf/2026-12-29-kronendach.md).
 - **2LZC:** Fels und Berge scharf in jeder Entfernung (Issue #37). Beleg: Pflichtprüfungen auf `69cd09564034ab67cbaf94c381bd28136dc3d421`, [Bericht](docs/verlauf/2026-12-29-felsschaerfe.md).
 - **2OA:** Dschungelfluss-Sprint. Beleg: Pflichtprüfungen auf `ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`, [Bericht](docs/verlauf/2026-12-29-dschungelfluss.md).
@@ -295,7 +297,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T21:39Z | 2P, 2PA, 2PB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Endstand mit Randklippen. Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T23:06Z | 2Q, 2QA, 2QB | THIS | `node tools/ci/parallel.mjs`, danach gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/tmp/par.log` und `/root/gates.txt`. |
+| 2026-12-29T22:59Z | 2Q, 2QA, 2QB | Arbeitsbaum | Typprüfung, acht Modultests einzeln (`Oovo IV:`, `Aquilaris:`, `zerog:`, `detention:`, `alts:`), Bildbögen Ultra | PASS | Zellenhof danach mit Sperrzone für Stollen berichtigt. |
+| 2026-12-29T22:52Z | 2Q, 2QA, 2QB | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Sechs Modultests: Felsbrocken zu groß für schmalere Röhren, Zellenhof von Stollen und Gabelung getroffen, zwei Tests zählten Nebenwege fest ab. |
+| 2026-12-29T21:45Z | 2P, 2PA, 2PB | `ec2b52ee582d932d7b4f0ceee5e8440650519aa7` | gates9d.sh auf der CPU-Sandbox | PASS | 539 von 539 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T21:33Z | 2P, 2PA, 2PB | Arbeitsbaum | Typprüfung, `Aquilaris:` einzeln, 16 Blicke je Strecke in Ultra | PASS | 3 von 3 Modultests, keine Shader-Meldung. |
 | 2026-12-29T21:35Z | 2P, 2PA, 2PB | `b2bc7cd99f23f3215aba34a6cc16177d6d78c08e` | gates9d.sh auf der CPU-Sandbox | PASS | 539 von 539 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T21:30Z | 2P, 2PA, 2PB | Arbeitsbaum | Typprüfung, betroffene Modultests einzeln (`Aquilaris:`, `erosion: the road`, `litter: every`, `alts: a rival`, `materials: no material`), Bildbögen Ultra bei Tag und Nacht, drei Blicke mit WebGL2 | PASS | 16 Blicke je Strecke, keine Shader-Meldung. |
@@ -454,7 +459,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2P, 2PA, 2PB: Randklippen und Riffköpfe, Berichte zu Kronendach-Ring und Aquilaris, Regeln, Übergabe.
+- `THIS`: 2Q, 2QA, 2QB: Oovo IV neu, Zwischenstand; 2PB: Startanlage des Hufeisenriffs; 2P: Quittung.
+- **`ec2b52ee582d932d7b4f0ceee5e8440650519aa7`:** 2P, 2PA, 2PB: Randklippen und Riffköpfe, Berichte zu Kronendach-Ring und Aquilaris, Regeln, Übergabe.
 - **`b2bc7cd99f23f3215aba34a6cc16177d6d78c08e`:** 2P, 2PA, 2PB: Aquilaris neu, beide Strecken mit eigenem Bausatz, Belag, Brücken, Röhren und Gabelungen; 2OB: Quittung.
 - **`ba13a1cff05d61e8e93c41a4628f1f0b489710c8`:** 2OB: Kalkdom zwischen den Überführungen, Lichtschacht und Regen, schnellere Sichtlinien (aus den Render-Sandboxes gesichert).
 - **`81ef3fe636fc97558774894cecfc8bf036e33863`:** 2OB: Kronendach-Ring neu, Zwischenstand; 2LZC: Quittung.

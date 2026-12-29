@@ -15,9 +15,11 @@ import { beside, CourseSet, h2, v3, type Input, type Place } from './shared';
 export const onCoast = (td: TrackData) => td.def?.id === 'aquilaris', onReef = (td: TrackData) => td.def?.id === 'reef', onTide = (td: TrackData) => onCoast(td) || onReef(td);
 
 type Spot = readonly [at: number, side: 1 | -1, out: number, size: number];
-interface Plan { /** long cliffs beside the road: part, how many, metres from the edge (from, to), size (from, to), half their length */ walls: readonly [part: string, n: number, near: number, far: number, small: number, big: number, half: number]; /** a landmark with its hamlet */ towers: readonly Spot[]; /** arches over the road */ gates: readonly number[]; /** what stands alone: part, how often, metres from the edge (from, to), size (from, to), radius */ loose: readonly (readonly [part: string, n: number, near: number, far: number, small: number, big: number, r: number])[]; tower: string; house: string; gate: string; lamp: string; extra: readonly (readonly [part: string, ...Spot, r: number])[] }
-const PLANS: Record<string, Plan> = {
+export interface Plan { /** name of the group in the scene */ name: string; /** what lies along the edge of the road: part, up to which share of the dice, size (from, to), reach at size 1 */ fringe: readonly (readonly [part: string, share: number, small: number, big: number, arm: number])[]; /** arch inside of tunnels */ rib: string; /** the cliffs begin right beside the road, however big they are */ snug?: boolean; /** stretches that keep their own scenery */ keep?: (td: TrackData, i: number) => boolean; /** long cliffs beside the road: part, how many, metres from the edge (from, to), size (from, to), half their length */ walls: readonly [part: string, n: number, near: number, far: number, small: number, big: number, half: number]; /** a landmark with its hamlet */ towers: readonly Spot[]; /** arches over the road */ gates: readonly number[]; /** what stands alone: part, how often, metres from the edge (from, to), size (from, to), radius */ loose: readonly (readonly [part: string, n: number, near: number, far: number, small: number, big: number, r: number])[]; tower: string; house: string | readonly string[]; gate: string; lamp: string; extra: readonly (readonly [part: string, ...Spot, r: number])[] }
+/** One plan per course. Other worlds add theirs (courses/oovo.ts): the way of finding places is the same everywhere. */
+export const PLANS: Record<string, Plan> = {
   aquilaris: {
+    name: 'Küstenlauf', rib: 'muschelrippe', fringe: [['kreideblock', 0.6, 0.5, 1.5, 4.9], ['kreidezahn', 1, 0.45, 1.35, 4.6]],
     tower: 'segelturm', house: 'schalenhaus', gate: 'brandungstor', lamp: 'bakenlaterne',
     towers: [[0.02, 1, 32, 1.42], [0.058, -1, 29, 1.31], [0.108, 1, 37, 1.49], [0.142, -1, 27, 1.56], [0.178, 1, 31, 1.35], [0.212, 1, 27, 1.28], [0.252, -1, 30, 1.42], [0.334, 1, 31, 1.35], [0.386, -1, 29, 1.28], [0.432, 1, 29, 1.42], [0.455, -1, 31, 1.59], [0.486, 1, 29, 1.35], [0.582, -1, 30, 1.42], [0.622, 1, 29, 1.35], [0.655, -1, 27, 1.28], [0.722, 1, 29, 1.42], [0.756, -1, 31, 1.35], [0.795, 1, 29, 1.49], [0.828, -1, 27, 1.28], [0.862, 1, 29, 1.35], [0.914, -1, 30, 1.42], [0.946, 1, 29, 1.28], [0.974, -1, 30, 1.49]],
     gates: [0.045, 0.21, 0.4, 0.584, 0.69, 0.822, 0.922, 0.98],
@@ -25,6 +27,7 @@ const PLANS: Record<string, Plan> = {
     extra: [['gezeitenwerk', 0.136, 1, 40, 1.15, 20], ['gezeitenwerk', 0.158, -1, 38, 1, 20], ['gezeitenwerk', 0.446, 1, 38, 1.2, 20], ['gezeitenwerk', 0.466, -1, 40, 1.05, 20], ['gezeitenwerk', 0.605, 1, 34, 1, 20], ['gezeitenwerk', 0.74, 1, 34, 1, 20], ['gezeitenwerk', 0.935, -1, 34, 1, 20], ['fischmarkt', 0.012, -1, 18, 1.15, 14], ['fischmarkt', 0.03, 1, 17, 1.1, 14], ['fischmarkt', 0.99, 1, 18, 1.15, 14]],
   },
   reef: {
+    name: 'Hufeisenriff', rib: 'korallenrippe', fringe: [['riffstock', 0.52, 0.55, 1.5, 4.4], ['riffbusch', 1, 0.6, 1.5, 4.2]],
     tower: 'roehrenturm', house: 'korallenhaus', gate: 'riffbogen', lamp: 'quallenlampe',
     towers: [[0.012, -1, 29, 1.43], [0.05, 1, 27, 1.29], [0.066, -1, 26, 1.22], [0.168, 1, 27, 1.36], [0.198, -1, 30, 1.63], [0.222, 1, 30, 1.5], [0.244, -1, 27, 1.29], [0.282, 1, 27, 1.36], [0.32, -1, 26, 1.22], [0.356, 1, 29, 1.5], [0.395, -1, 26, 1.29], [0.428, 1, 27, 1.36], [0.478, -1, 27, 1.43], [0.502, 1, 30, 1.63], [0.534, -1, 27, 1.36], [0.566, 1, 26, 1.22], [0.596, -1, 26, 1.29], [0.644, 1, 27, 1.36], [0.672, -1, 26, 1.22], [0.7, 1, 27, 1.43], [0.735, -1, 29, 1.56], [0.764, 1, 27, 1.36], [0.79, -1, 27, 1.29], [0.83, 1, 26, 1.36], [0.858, -1, 26, 1.29], [0.9, 1, 29, 1.5], [0.955, -1, 27, 1.36], [0.982, 1, 29, 1.5]],
     gates: [0.05, 0.18, 0.312, 0.448, 0.584, 0.725, 0.846, 0.966],
@@ -45,9 +48,9 @@ function edges(td: TrackData) {
 }
 
 export function tideStands(td: TrackData): Stand[] {
-  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!onTide(td)) return out;
+  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!PLANS[td.def?.id]) return out;
   const plan = PLANS[td.def.id], S = td.main.samples, N = S.length, closed = td.def.type === 'circuit', list = out, edge = edges(td), at = (i: number) => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
-  const calm = (s: Sample) => !s.gap && !s.roof && !s.bridge && !s.underpass && s.ramp === 0 && !s.openL && !s.openR;
+  const free = plan.keep ? new Set(S.filter((_, i) => plan.keep!(td, i))) : null, calm = (s: Sample) => !free?.has(s) && !s.gap && !s.roof && !s.bridge && !s.underpass && s.ramp === 0 && !s.openL && !s.openR;
   /** the nearest place to a fraction of the course where the ground, or the water, beside the road is free */
   const put = (part: string, f: number, side: 1 | -1, far: number, r: number, k = 1, turn = 0, reach = 26, close = 0.88, need = Math.min(far * 0.86, r + 2.5)): Stand | null => {
     for (let q = 0; q <= reach; q++) for (const w of q ? [1, -1] : [1]) {
@@ -59,7 +62,7 @@ export function tideStands(td: TrackData): Stand[] {
   };
   // The gates first: both feet need ground, and no other road may run under them. The middle lies over the road and keeps no place for itself.
   for (const f of plan.gates) for (let q = 0; q <= 22; q++) {
-    const i = Math.round(f * N) + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 8; if (i < 120 || i > N - 120) continue; const s = at(i); if (s.hw > 36.5 || ![-30, -18, -8, 0, 8, 18, 30].every(o => calm(at(i + o)))) continue;
+    const i = Math.round(f * N) + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 8; if (i < 120 || i > N - 120) continue; const s = at(i); if (s.hw > 36.5 || ![-30, -18, -8, 0, 8, 18, 30].every(o => calm(at(i + o)) && !at(i + o).zeroG)) continue;
     const k = (s.hw + 12.4) / 41, two = ([1, -1] as const).map(sd => ({ sd, p: beside(s, sd * 42 * k) })); if (two.some(({ p }) => edge(p.x, p.z) < 6 || list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r + 11))) continue;
     if (td.paths.some(p => p.samples.some((o, j) => j % 4 === 0 && !(p === td.main && Math.min(Math.abs(j - i), closed ? N - Math.abs(j - i) : 1e9) < 72) && Math.hypot(o.x - s.x, o.z - s.z) < 52 * k + o.hw))) continue;
     list.push({ part: plan.gate, i, side: 1, out: 0, x: s.x, z: s.z, yaw: Math.atan2(-s.rz, s.rx), k, r: 0 }); for (const { sd, p } of two) list.push({ part: '', i, side: sd, out: 12, x: p.x, z: p.z, yaw: 0, k: 1, r: 10.5 }); break;
@@ -67,13 +70,13 @@ export function tideStands(td: TrackData): Stand[] {
   for (const [part, f, sd, d, k, r] of plan.extra) put(part, f, sd, d, r * k, k, 0, 30, 0.8);
   plan.towers.forEach(([f, sd, d, k], n) => {
     const t = put(plan.tower, f, sd, d, 14.5 * k, k, (h2(n, 4) - 0.5) * 0.7); if (!t) return; const g = t.i / N;
-    for (let j = 0; j < 6; j++) put(plan.house, g + (j - 2.5) * 0.0036, j % 3 === 2 ? (sd > 0 ? -1 : 1) : sd, 14 + 27 * h2(n * 7 + j, 8), 9.8, 0.82 + 0.4 * h2(n * 7 + j, 9), (h2(n, 11 + j) - 0.5) * 1.1, 12);
+    for (let j = 0; j < 6; j++) put(typeof plan.house === 'string' ? plan.house : plan.house[Math.floor(h2(n * 7 + j, 5) * plan.house.length)], g + (j - 2.5) * 0.0036, j % 3 === 2 ? (sd > 0 ? -1 : 1) : sd, 14 + 27 * h2(n * 7 + j, 8), 9.8, 0.82 + 0.4 * h2(n * 7 + j, 9), (h2(n, 11 + j) - 0.5) * 1.1, 12);
   });
   // Cliffs along the road, in runs of two or three on one side, the other side open to the sea. They are long, so five places along them have to be free.
   { const [part, n, near, far, small, big, half] = plan.walls; for (let j = 0; j < n; j++) {
     const run = Math.floor(j / 2.6), f = 0.014 + 0.972 * (run + 0.4 * h2(run, 41)) * 2.6 / n, sd = h2(run, 42) > 0.5 ? 1 : -1; let k = small + (big - small) * h2(j, 43); const L = half * k;
     for (let q = 0; q <= 16; q++) { const i = Math.round(f * N + (j % 3) * L * 0.92) + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 9; if (i < 70 || i > N - 70) continue; const s = at(i); if (![-1, -0.5, 0, 0.5, 1].every(u => calm(at(i + Math.round(u * L / 2))))) continue;
-      const c = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + near + (far - near) * h2(j, 44) + 7 * k)), five = [-0.9, -0.45, 0, 0.45, 0.9].map(u => ({ x: c.x + s.tx * u * L, z: c.z + s.tz * u * L })); if (five.some(p => edge(p.x, p.z) < 12.5 * k + 2 || list.some(o => o.r > 0 && Math.hypot(o.x - p.x, o.z - p.z) < 0.68 * (o.r + 12 * k)))) continue;
+      const c = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + (plan.snug ? 12.5 * k + 2.8 + (far - near) * h2(j, 44) ** 2 : near + (far - near) * h2(j, 44) + 7 * k))), five = [-0.9, -0.45, 0, 0.45, 0.9].map(u => ({ x: c.x + s.tx * u * L, z: c.z + s.tz * u * L })); if (five.some(p => edge(p.x, p.z) < 12.5 * k + 2 || list.some(o => o.r > 0 && Math.hypot(o.x - p.x, o.z - p.z) < 0.68 * (o.r + 12 * k)))) continue;
       list.push({ part, i, side: sd as 1 | -1, out: near, x: c.x, z: c.z, yaw: facing(s, sd), k, r: 11 * k }); for (const p of [five[0], five[1], five[3], five[4]]) list.push({ part: '', i, side: sd as 1 | -1, out: near, x: p.x, z: p.z, yaw: 0, k: 1, r: 10.5 * k }); break; }
   } }
   // what lies between them, in clumps and with room to look out to sea
@@ -85,37 +88,39 @@ export const tidePlaces = (td: TrackData): Place[] => tideStands(td).filter(s =>
 
 const PIH = Math.PI / 2;
 /** how far below its origin a part still reaches, as a share of nothing left bare: so much higher than the ground it may stand, to be seen from the road */
-const LIFT: Record<string, number> = { kreidenadel: 14, kreidegrat: 13, riffwand: 11, segelturm: 10, schalenhaus: 8, gezeitenwerk: 9, tribuene: 9, roehrenturm: 7, korallenhaus: 5, roehren: 4, faecher: 6, hirnkoralle: 5, tischkoralle: 4 };
+export const LIFT: Record<string, number> = { kreidenadel: 14, kreidegrat: 13, riffwand: 11, segelturm: 10, schalenhaus: 8, gezeitenwerk: 9, tribuene: 9, roehrenturm: 7, korallenhaus: 5, roehren: 4, faecher: 6, hirnkoralle: 5, tischkoralle: 4 };
+/** from how far a part is still drawn, m */
+export const FAR: Record<string, number> = { kreidenadel: 3400, gezeitenwerk: 2200, tribuene: 2200 };
 /** parts that swim where the water is deep enough */
 const FLOATS = new Set(['schalenhaus', 'fischmarkt', 'auslegerboot']);
 
 export class Gezeitenkueste extends CourseSet {
-  private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly afloat: { m: THREE.Object3D; y: number; beat: number; roll: number; yaw: number }[] = []; private readonly wheels: { m: THREE.Object3D; speed: number }[] = []; private readonly sea: number;
+  protected readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly afloat: { m: THREE.Object3D; y: number; beat: number; roll: number; yaw: number }[] = []; private readonly wheels: { m: THREE.Object3D; speed: number }[] = []; private readonly sea: number;
   constructor(o: Input) {
-    super(o, onReef(o.td) ? 'Hufeisenriff' : 'Küstenlauf'); const { td, heightAt } = o, S = td.main.samples; this.sea = td.seaY ?? -1e9; const plan = PLANS[td.def.id];
+    super(o, PLANS[o.td.def.id].name); const { td, heightAt } = o, S = td.main.samples; this.sea = td.seaY ?? -1e9; const plan = PLANS[td.def.id];
     for (const s of tideStands(td)) {
       if (!s.part) continue; const q = S[s.i];
       if (s.part === plan.gate) { const m = this.show(s.part, s.k); if (!m) continue; m.position.set(s.x, q.y + q.ramp, s.z); m.rotation.y = s.yaw + (h2(s.i, 3) > 0.5 ? Math.PI : 0); this.stay(m, 2800); continue; }
       const r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5, deep = Math.max(...ground) < this.sea - 1.1;
       const m = this.show(s.part, s.k); if (!m) continue; const road = q.y + q.ramp - s.side * q.hw * q.bank, base = Math.max(Math.min(mid, low + 4) - 0.3, this.sea + (s.part === 'kreidenadel' ? -0.6 : s.part === 'segelturm' || s.part === 'gezeitenwerk' || s.part === 'tribuene' ? 0.5 : -1.2 * s.k)), y = FLOATS.has(s.part) && deep && road < this.sea + 7 ? this.sea + 0.35 : Math.max(base, Math.min(low + (LIFT[s.part] ?? 0) * s.k, road - 2.5)); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; if (s.part === plan.walls[0]) { m.scale.y = s.k * (0.72 + 0.62 * h2(s.i, 63)); if (h2(s.i, 64) > 0.55) m.rotation.y += Math.PI; } // (no two stretches of cliff are alike: another height, or the side away from the paths)
-      this.stay(m, s.part === plan.tower || s.part === plan.walls[0] || s.part === 'kreidenadel' ? 3400 : s.part === 'gezeitenwerk' || s.part === 'tribuene' ? 2200 : 1300); if (FLOATS.has(s.part) && deep && y < this.sea + 1) this.afloat.push({ m, y, beat: h2(s.i, 61) * 6.28, roll: 0.014, yaw: s.yaw });
+      this.stay(m, FAR[s.part] ?? (s.part === plan.tower || s.part === plan.walls[0] ? 3400 : 1300)); if (FLOATS.has(s.part) && deep && y < this.sea + 1) this.afloat.push({ m, y, beat: h2(s.i, 61) * 6.28, roll: 0.014, yaw: s.yaw });
       if (s.part === 'gezeitenwerk') { const w = this.show('gezeitenrad', s.k); if (w) { w.position.set(s.x, y + 12.4 * s.k, s.z); w.rotation.order = 'YXZ'; w.rotation.y = s.yaw; this.stay(w, 2200); this.wheels.push({ m: w, speed: (h2(s.i, 62) > 0.5 ? 1 : -1) * 0.22 }); } }
       if (s.part === 'tribuene') { const seats: Seat[] = []; for (let k = 0; k < 5; k++) for (let z = -15.6; z <= 15.6; z += 0.82) seats.push({ x: 3.2 - 2.1 * k, y: 6.18 + 1.2 * k + (h2(k, z) > 0.62 ? -0.35 : 0.06), z, yaw: PIH, stand: h2(k, z) > 0.62 } as Seat); const g = new THREE.Group(); g.position.copy(m.position); g.rotation.y = s.yaw; g.scale.setScalar(s.k); this.group.add(g); this.people(seats, g, 0.72, s.i); }
     }
-    this.lamps(plan.lamp); this.fringe(); if (onCoast(td)) this.boats(); this.tubes(onReef(td) ? 'korallenrippe' : 'muschelrippe'); this.update(0);
+    this.lamps(plan.lamp); this.fringe(); if (onCoast(td)) this.boats(); this.tubes(plan.rib); this.update(0);
   }
-  private show(part: string, k: number): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, this.o.skins.solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
-  private stay(m: THREE.Object3D, far: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); }
+  protected show(part: string, k: number): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, this.o.skins.solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
+  protected stay(m: THREE.Object3D, far: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); }
   /** a loose row of lights on both sides, closer before a bend */
   private lamps(part: string) {
-    const { td, edgeDist, heightAt } = this.o; for (const path of td.paths) { const P = path.samples, n = P.length; for (const sd of [1, -1]) for (let i = 18 + (sd > 0 ? 0 : 11), j = 0; i < n - 12; i += 20 + Math.floor(12 * h2(j, sd + 71)), j++) { const s = P[i]; if (s.gap || s.roof || s.bridge || s.lake || (sd > 0 ? s.openR : s.openL)) continue; const p = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + 2.5)); if (edgeDist(p.x, p.z) < 2) continue; const road = s.y + s.ramp - sd * s.hw * s.bank, y = Math.max(heightAt(p.x, p.z) - 0.1, road - 1.5); if (y > road + 3) continue; const m = this.show(part, 1.05 + 0.35 * h2(j, sd + 72)); if (!m) return; m.position.set(p.x, y, p.z); m.rotation.y = facing(s, sd); this.stay(m, 620); } }
+    const { td, edgeDist, heightAt } = this.o; for (const path of td.paths) { const P = path.samples, n = P.length; for (const sd of [1, -1]) for (let i = 18 + (sd > 0 ? 0 : 11), j = 0; i < n - 12; i += 20 + Math.floor(12 * h2(j, sd + 71)), j++) { const s = P[i]; if (s.gap || s.roof || s.zeroG || s.bridge || s.lake || (sd > 0 ? s.openR : s.openL)) continue; const p = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + 2.5)); if (edgeDist(p.x, p.z) < 2) continue; const road = s.y + s.ramp - sd * s.hw * s.bank, y = Math.max(heightAt(p.x, p.z) - 0.1, road - 1.5); if (y > road + 3) continue; const m = this.show(part, 1.05 + 0.35 * h2(j, sd + 72)); if (!m) return; m.position.set(p.x, y, p.z); m.rotation.y = facing(s, sd); this.stay(m, 620); } }
   }
   /** The edge of the road was one even row of stones. Small cliffs or heads of reef stand among them and behind them now, close, then far apart, of every size.
    *  They are many, so they are drawn in groups of three hundred metres. */
   private fringe() {
-    const { td, edgeDist, heightAt } = this.o, reef = onReef(td), kinds: readonly (readonly [part: string, share: number, small: number, big: number, arm: number])[] = reef ? [['riffstock', 0.52, 0.55, 1.5, 4.4], ['riffbusch', 1, 0.6, 1.5, 4.2]] : [['kreideblock', 0.6, 0.5, 1.5, 4.9], ['kreidezahn', 1, 0.45, 1.35, 4.6]], stands = tideStands(td).filter(s => s.r > 0), cells = new Map<string, { part: string; list: THREE.Matrix4[]; x: number; z: number }>(), up = v3(0, 1, 0);
+    const { td, edgeDist, heightAt } = this.o, kinds = PLANS[td.def.id].fringe, stands = tideStands(td).filter(s => s.r > 0), cells = new Map<string, { part: string; list: THREE.Matrix4[]; x: number; z: number }>(), up = v3(0, 1, 0);
     for (const path of td.paths) for (const sd of [1, -1]) { const P = path.samples; for (let i = 14, j = 0; i < P.length - 14; j++) {
-      const dense = h2(Math.floor(i / 46) + path.id * 31, sd + 91); i += 3 + Math.floor((dense > 0.6 ? 5 : dense > 0.25 ? 13 : 40) * (0.4 + h2(j, sd + 92 + path.id))); if (i >= P.length - 14) break; const s = P[i], rock = (sd > 0 ? s.hR : s.hL) > 0; if (s.gap || s.roof || s.bridge || s.underpass || s.lake || s.canyon || (sd > 0 ? s.openR : s.openL) || (!rock && h2(j, sd + 93) > 0.4)) continue;
+      const dense = h2(Math.floor(i / 46) + path.id * 31, sd + 91); i += 3 + Math.floor((dense > 0.6 ? 5 : dense > 0.25 ? 13 : 40) * (0.4 + h2(j, sd + 92 + path.id))); if (i >= P.length - 14) break; const s = P[i], rock = (sd > 0 ? s.hR : s.hL) > 0; if (s.gap || s.roof || s.zeroG || s.bridge || s.underpass || s.lake || s.canyon || (sd > 0 ? s.openR : s.openL) || (!rock && h2(j, sd + 93) > 0.4)) continue;
       const pick = h2(j, sd + 94 + path.id), [part, , small, big, arm] = kinds.find(k => pick < k[1])!, k = small + (big - small) * h2(j, sd + 95) ** 1.7, d = arm * k + 1.3 + 6 * h2(j, sd + 96) ** 2, p = beside(s, sd * (Math.max(s.hw, (sd > 0 ? s.wallR : s.wallL) || 0) + d)); if (edgeDist(p.x, p.z) < arm * k + 0.8 || stands.some(o => Math.hypot(o.x - p.x, o.z - p.z) < o.r * 0.8 + 2 * k)) continue;
       const road = s.y + s.ramp - sd * s.hw * s.bank, ground = Math.min(heightAt(p.x, p.z), heightAt(p.x + s.rx * sd * 3 * k, p.z + s.rz * sd * 3 * k)), y = Math.max(ground - 0.3 * k, road - 1.4); if (y > road + 5 || ground < y - 4.2 * k) continue;
       const key = `${part},${Math.round(p.x / 300)},${Math.round(p.z / 300)}`; let c = cells.get(key); if (!c) cells.set(key, c = { part, list: [], x: 0, z: 0 }); c.list.push(new THREE.Matrix4().compose(v3(p.x, y, p.z), new THREE.Quaternion().setFromAxisAngle(up, facing(s, sd) + (h2(j, sd + 97) > 0.5 ? Math.PI : 0) + (h2(j, sd + 98) - 0.5) * 0.7), v3(k, k * (0.75 + 0.6 * h2(j, sd + 99)), k))); c.x += p.x; c.z += p.z;

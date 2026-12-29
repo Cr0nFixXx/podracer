@@ -11,7 +11,7 @@ import type { Sample, TrackData } from './trackBuilder';
 import { forkPart } from './forkMarks';
 import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 import { onAndo } from './courses/ando';
-import { onTide } from './courses/aquilaris';
+import { dressed } from './courses/oovo';
 import { onForest } from './courses/baroonda';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -93,7 +93,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     const amber = panelMaterial(false);
     const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
     const guides = dry ? [] : turnGuides(td, clear);
-    for (const { path, idx, x, y, z, yaw, turn, side } of (onAndo(td) || onForest(td) || onTide(td)) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
+    for (const { path, idx, x, y, z, yaw, turn, side } of (onAndo(td) || onForest(td) || dressed(td)) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
       const s = td.paths[path].samples[idx];
       const sn = Math.sin(yaw), cs = Math.cos(yaw);
       boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
@@ -140,7 +140,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- distance / sector marker boards (every ~500 m) ----------
-  if (!dry && !onTide(td)) {
+  if (!dry && !dressed(td)) {
     const tex = canvasTex(256, 192, c => {
       c.fillStyle = '#0f1216'; c.fillRect(0, 0, 256, 192);
       c.strokeStyle = '#ffbe22'; c.lineWidth = 10; c.strokeRect(6, 6, 244, 180);
@@ -244,7 +244,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 2. floodlight towers with sun-visor hood & mounting yoke ----------
-  if (!dry && !onTide(td)) { // (2P: the ocean world has lights of its own, courses/aquilaris.ts)
+  if (!dry && !dressed(td)) { // (2P: the ocean world has lights of its own, courses/aquilaris.ts)
     const poles: THREE.Matrix4[] = [], heads: THREE.Matrix4[] = [];
     const step = Math.round(170 / 2 / Math.max(0.5, det));
     for (let i = 0, k = 0; i < N; i += step, k++) {
@@ -281,7 +281,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 3. waving banners along straights ----------
-  if (!onTide(td)) {
+  if (!dressed(td)) {
     const bannerTex = canvasTex(128, 512, c => {
       const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c8c4bc'); c.fillStyle = g; c.fillRect(0, 0, 128, 512);
       c.fillStyle = 'rgba(0,0,0,0.78)'; c.fillRect(0, 0, 128, 42); c.fillRect(0, 470, 128, 42);
@@ -318,7 +318,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 4. checkpoint energy gates over the track ----------
-  if (!dry && !onAndo(td) && !onForest(td) && !onTide(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
+  if (!dry && !onAndo(td) && !onForest(td) && !dressed(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
     const count = Math.round(N * 2 / 650);
     for (let g = 0; g < count; g++) {
       const i = Math.floor((g + 0.5) / count * N); const s = S[i];
@@ -436,7 +436,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 8. spectator viewing decks with safety railings & sunshade canopies at jumps ----------
-  if (!onTide(td)) {
+  if (!dressed(td)) {
     const crowd: THREE.Matrix4[] = []; const cc: THREE.Color[] = []; const decks: THREE.Matrix4[] = []; const awnings: THREE.Matrix4[] = [];
     for (let i = 1; i < N; i++) {
       if (!(S[i].ramp > 0 && S[i - 1].ramp === 0)) continue;
@@ -536,43 +536,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     fl.forEach(f => { if (rng() > 0.6) emitters.push({ x: f.x, y: f.y, z: f.z, type: 'sparkle' }); });
     if (im) anim.push(t => { fl.forEach((f, i) => { tmpQ.setFromAxisAngle(UP, t * 0.6 + f.ph); tmpM.compose(tmpV.set(f.x, f.y + Math.sin(t + f.ph) * 1.5, f.z), tmpQ, tmpS.set(f.s, f.s, f.s)); im.setMatrixAt(i, tmpM); }); im.instanceMatrix.needsUpdate = true; });
   }
-  if (theme.id === 'oovo') {
-    const cells: THREE.Matrix4[] = []; const bars: THREE.Matrix4[] = [];
-    scatterFar(30, 40, 250, 12, (x, _y, z, s) => {
-      const sz = 8 + rng() * 10; const cy = s.y + 6 + rng() * 30;
-      cells.push(mtx(x, cy, z, rng() * 6, sz, sz * 0.8, sz * 0.6));
-      for (let k = 0; k < 6; k++) bars.push(mtx(x + (k - 2.5) * sz * 0.09, cy, z + sz * 0.31, 0, 1, sz * 0.8, 1));
-    });
-    const cellTex = canvasTex(128, 128, c => { c.fillStyle = '#1a2030'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#8a4aff'; for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { if (h2(x, y + 3) < 0.42) c.fillRect(x * 32 + 6, y * 16 + 4, 20, 9); } c.fillStyle = '#0a0c12'; c.fillRect(0, 0, 128, 6); });
-    const cm = new THREE.MeshStandardMaterial({ color: '#4a5568', metalness: 0.85, roughness: 0.3, emissiveMap: cellTex, emissive: '#ffffff', emissiveIntensity: 0.8 }); disp.push(cm, cellTex);
-    inst(new THREE.BoxGeometry(1, 1, 1), cm, cells, true);
-    inst(new THREE.BoxGeometry(0.15, 1, 0.15), darkMetal, bars, false);
-    const sats: { x: number; y: number; z: number; ph: number }[] = [];
-    scatterFar(20, 60, 400, 6, (x, _y, z, s) => sats.push({ x, y: s.y + 30 + rng() * 50, z, ph: rng() * 6 }));
-    const sg = mergeGeometries([new THREE.BoxGeometry(1.2, 1.2, 2).toNonIndexed(), new THREE.BoxGeometry(5.4, 0.08, 1.5).toNonIndexed(), new THREE.CylinderGeometry(0.15, 0.15, 2, 8).translate(0, 1.2, 0).toNonIndexed(), new THREE.SphereGeometry(0.4, 10, 8).translate(0, 2.3, 0).toNonIndexed()]);
-    const sm = new THREE.MeshStandardMaterial({ color: '#c8ccd4', metalness: 0.9, roughness: 0.25, emissive: theme.barrierColor, emissiveIntensity: 0.4 }); disp.push(sm);
-    const sim = inst(sg, sm, sats.map(o => mtx(o.x, o.y, o.z, 0)), true);
-    if (sim) anim.push(t => { sats.forEach((o, i) => { tmpQ.setFromAxisAngle(UP, t * 0.4 + o.ph); tmpM.compose(tmpV.set(o.x, o.y + Math.sin(t * 0.5 + o.ph) * 2, o.z), tmpQ, tmpS.set(1, 1, 1)); sim.setMatrixAt(i, tmpM); }); sim.instanceMatrix.needsUpdate = true; });
-    const ants: THREE.Matrix4[] = [];
-    scatterFar(25, 20, 200, 3, (x, y, z) => ants.push(mtx(x, y, z, rng() * 6, 1, 0.7 + rng() * 0.8, 1)));
-    const ag = mergeGeometries([new THREE.CylinderGeometry(0.2, 0.4, 18, 8).translate(0, 9, 0).toNonIndexed(), new THREE.CylinderGeometry(0.05, 0.05, 6, 6).rotateZ(0.6).translate(2, 16, 0).toNonIndexed(), new THREE.SphereGeometry(0.5, 10, 8).translate(0, 18.4, 0).toNonIndexed()]);
-    inst(ag, metal, ants, true);
-    const deb: { x: number; y: number; z: number; sp: number }[] = [];
-    scatterFar(40, 15, 180, 2, (x, _y, z, s) => deb.push({ x, y: s.y + 2 + rng() * 20, z, sp: (rng() - 0.5) * 0.5 }));
-    const dg = mergeGeometries([new THREE.BoxGeometry(2.5, 0.4, 1.2).toNonIndexed(), new THREE.BoxGeometry(0.3, 0.8, 1.6).translate(1.1, 0.4, 0).toNonIndexed()]);
-    const dim = inst(dg, darkMetal, deb.map(o => mtx(o.x, o.y, o.z, 0)), false);
-    if (dim) anim.push(t => { deb.forEach((o, i) => { tmpQ.setFromEuler(new THREE.Euler(t * o.sp, t * o.sp * 1.7, t * o.sp * 0.6)); tmpM.compose(tmpV.set(o.x, o.y + Math.sin(t * 0.3 + i) * 0.6, o.z), tmpQ, tmpS.set(1, 1, 1)); dim.setMatrixAt(i, tmpM); }); dim.instanceMatrix.needsUpdate = true; });
-    const signTex = canvasTex(512, 256, c => {
-      c.fillStyle = '#111820'; c.fillRect(0, 0, 512, 256); c.strokeStyle = '#3ad8ff'; c.lineWidth = 12; c.strokeRect(6, 6, 500, 244);
-      c.fillStyle = '#ffcc1a'; c.font = 'bold 70px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⚠ ZERO-G ⚠', 256, 100);
-      c.fillStyle = '#3ad8ff'; c.font = '36px sans-serif'; c.fillText('SCHWERELOSIGKEIT', 256, 175);
-    });
-    const signMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }); disp.push(signMat, signTex);
-    const signs: THREE.Matrix4[] = [];
-    // (2026-11-23: turned by half a turn – `faceOncoming` points the plane's FRONT along the track, an arriving pod saw the back of the sign: mirror writing)
-    for (let i = 1; i < N; i++) { if (S[i].zeroG && !S[i - 1].zeroG) { const s = S[i]; signs.push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + 12, s.z), new THREE.Quaternion().setFromAxisAngle(UP, yawOf(s) + Math.PI), new THREE.Vector3(1, 1, 1))); } }
-    inst(new THREE.PlaneGeometry(14, 7), signMat, signs, false);
-  }
+  // (2Q: boxes of cells, satellites, masts and loose plates of the prison moon are gone, courses/oovo.ts has what stands there)
   if (theme.id === 'lava') {
     for (let c = 0; c < 30; c++) { const s = S[Math.floor(rng() * N)]; const side = rng() > 0.5 ? 1 : -1; const off = s.hw + 20 + rng() * 150; const x = s.x + s.rx * side * off, z = s.z + s.rz * side * off; if (!clear(x, z, 3)) continue; emitters.push({ x, y: heightAt(x, z), z, type: rng() > 0.4 ? 'smoke' : 'embers' }); }
   }

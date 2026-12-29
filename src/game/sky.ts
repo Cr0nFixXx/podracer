@@ -87,6 +87,9 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   // Smooth solar corona; omit the pinpoint disc from the reflection probe.
   col = col.add(uniforms.sunColor.mul(pow(sd, 6.0).mul(0.26).add(pow(sd, forEnv ? 24.0 : 64.0).mul(forEnv ? 0.37 : 0.57)).mul(oneMinus(uniforms.stars.mul(0.85)))));
 
+  // (2Q) A moon without air: black down to the horizon, a small hard sun, nothing glows round it but the lens.
+  if (isPrison && !forEnv) col = vec3(0.0011, 0.0013, 0.0019).add(uniforms.sunColor.mul(smoothstep(0.99972, 0.99981, sd).mul(38).add(pow(sd, 5200).mul(1.9)).add(pow(sd, 420).mul(0.17))));
+
   // The next chain: a photograph instead of gradient, haze, clouds and sun disc. Stars, aurora, moon and lightning stay on top of it.
   if (photos) col = photos.colour(d, forEnv);
   if (photos && !forEnv && isHot(theme.id)) col = col.add(companionDisc(d)); // (the pictures show one sun, this land has two)
@@ -135,7 +138,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
     const lane = exp(latitude.add(filaments.g.sub(0.5).mul(0.117)).pow2().mul(-372));
     const band = exp(latitude.pow2().mul(-16)).mul(dust.r.mul(0.65).add(filaments.b.mul(0.35))).mul(oneMinus(lane.mul(0.64)));
     const nebula = mix(vec3(0.026,0.047,0.132),vec3(0.111,0.052,0.095),dust.g);
-    col = col.add(field.mul(1.12).add(nebula.mul(band)).mul(nightMix).mul(smoothstep(0.042,0.257,d.y)));
+    col = col.add(field.mul(isPrison ? 1.35 : 1.12).add(nebula.mul(band).mul(isPrison ? 0.16 : 1)).mul(nightMix).mul(isPrison ? smoothstep(-0.02, 0.01, d.y) : smoothstep(0.042,0.257,d.y))); // (without air the stars reach the horizon)
   }
   if (theme.id === 'ice' && theme.stars !== undefined && !forEnv) {
     const az = atan(d.z, d.x), t = uniforms.time;
@@ -214,10 +217,11 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   if (isPrison && !forEnv) {
     const m = macroTexture();
     // The only planet is the lit sphere with three rings in world.ts.
-    const belt = normalize(vec3(d.x, d.y.mul(0.4).sub(0.15), d.z));
-    const band = exp(pow(d.y.add(0.05).mul(9.0), 2.0).negate());
-    const beltN = texture(m, vec2(atan(belt.z, belt.x).mul(0.48), belt.y.mul(3.2))).r;
-    col = col.add(vec3(0.35, 0.3, 0.25).mul(band).mul(beltN).mul(0.8));
+    // (2Q: the belt of asteroids is a clear band of single stones on a tilted circle, lit from the side of the sun. It was a brown haze on the horizon)
+    const lat = dot(d, vec3(0.337, 0.868, 0.365)).sub(0.33), lon = atan(d.z, d.x), wide = exp(lat.mul(17).pow2().negate()), core = exp(lat.mul(46).pow2().negate());
+    const mid = texture(m, vec2(lon.mul(11.3), lat.mul(27))), fine = texture(m, vec2(lon.mul(29).add(0.3), lat.mul(71))), dust = texture(m, vec2(lon.mul(0.6), lat.mul(1.7))).g;
+    const stones = smoothstep(0.69, 0.74, mid.r).mul(0.55).add(smoothstep(0.64, 0.7, fine.b).mul(0.6)).mul(wide), lit = dot(d, normalize(uniforms.sunDir)).mul(0.35).add(0.65);
+    col = col.add(vec3(0.3, 0.27, 0.235).mul(stones.mul(dust.mul(1.3).add(0.25)).add(core.mul(dust).mul(0.13))).mul(lit).mul(smoothstep(-0.01, 0.03, d.y)));
   }
 
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });

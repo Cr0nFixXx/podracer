@@ -74,7 +74,7 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'beach', name: 'Strand', grip: 0.9, vmax: 0.96, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.65, drift: 0.7, kind: 'sand', tile: 8, pal: ['#c8b898', '#e0d0b0', '#f0e4c8'] } }),
   S({ id: 'reef', name: 'Riff-Fels', grip: 1, vmax: 1, heat: 1, wake: 'spray', wakeColor: '#dfe8ea', tex: { set: 'reef', kind: 'rock', tile: 9, pal: ['#4e4a40', '#7a7464', '#a49c88'], wet: 0.4 } }),
   // --- Oovo IV ---
-  S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.6, kind: 'gravel', tile: 12, pal: ['#4a4c52', '#6e7078', '#96989e'] } }),
+  S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.6, kind: 'gravel', tile: 12, pal: ['#504e4b', '#77746f', '#a29e97'] } }),
   S({ id: 'deck', name: 'Stationsdeck', grip: 1, vmax: 1, heat: 1, wake: 'none', tex: { set: 'plate', kind: 'oovoRoad', tile: 10, pal: ['#4c5460', '#78828f', '#a8b2be'], metal: 0.35, rough: 0.62, env: 1.2 } }),
   // --- crystal canyons ---
   S({ id: 'crystal', name: 'Kristallfeld', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: '', glint: 0.8, kind: 'crystal', tile: 14, pal: ['#4a3478', '#7a5ab8', '#b494e8'], emissive: '#c87aff', rough: 0.5, env: 1.3 } }),
@@ -122,7 +122,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   jungle: { general: ['soil', 'mud'], open: ['swamp', 'gravel'], cave: 'gravel', pal: { gravel: ['#3e4434', '#5e6650', '#868e74'] } },
   malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
   aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'], pal: { reef: ['#6f6759', '#9c9382', '#c4bbaa'], beach: ['#8b7e67', '#bfb294', '#e4dac3'] } },
-  oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
+  oovo: { general: ['regolith', 'deck', 'regolith'], /* (2QB: `COURSE_TONES.executioner`) */ open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
   crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#32243e', '#54426a', '#7a6894'] } },
 };
 type Tones = [string, string, string];
@@ -136,6 +136,7 @@ const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: T
   mosespa: { land: { road: ['#7a6859', '#a08c79', '#c4af99'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#997d61', '#c4a585', '#e5caa9'] },
     surf: { sand: ['#917760', '#ba9b7e', '#dfc3a5'], rock: ['#7c6653', '#a98e74', '#d1b698'], dunes: ['#af906f', '#d3b594', '#edd4b5'] } },
 };
+COURSE_TONES.executioner = { land: { road: ['#2e2b29', '#47423e', '#6a625a'], wall: ['#2b2725', '#48413c', '#6d6359'], ground: ['#443f3a', '#686058', '#91877b'] }, surf: { regolith: ['#46413b', '#6a625a', '#93897d'] } }; // (2QB: the pit)
 COURSE_TONES.reef = { land: { road: ['#5a4a3e', '#8d7866', '#bfa890'], wall: ['#6e5a4a', '#ad937a', '#dcc7ab'], ground: ['#b89f80', '#d8c3a2', '#ecdcc0'] }, surf: {} }; // (2PB: reef limestone, warm beside the white chalk of the Küstenlauf)
 let own: (typeof COURSE_TONES)[string] | undefined;
 /** called once before a world is built: the colours of this course, or undefined for those of its theme */

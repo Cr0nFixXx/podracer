@@ -24,7 +24,7 @@ const PLAIN: Look = { black: 0.004, warm: 0, sat: 1, con: 1 };
 export const LOOKS: Record<string, Look> = {
   desert: { black: 0.004, warm: 0.014, sat: 0.97, con: 1 }, mesa: { black: 0.005, warm: 0.018, sat: 1, con: 1.06 }, ice: { black: 0.002, warm: -0.018, sat: 0.92, con: 0.94 },
   lava: { black: 0.009, warm: 0.01, sat: 0.92, con: 1.12 }, jungle: { black: 0.005, warm: 0.004, sat: 0.95, con: 1.02 }, malastare: { black: 0.006, warm: 0.01, sat: 0.9, con: 1 },
-  aquilaris: { black: 0.003, warm: -0.004, sat: 1, con: 1 }, oovo: { black: 0.003, warm: -0.01, sat: 0.9, con: 1.14 }, crystal: { black: 0.003, warm: -0.016, sat: 0.86, con: 1 },
+  aquilaris: { black: 0.003, warm: -0.004, sat: 1, con: 1 }, oovo: { black: 0.003, warm: 0, sat: 0.94, con: 1.1 }, crystal: { black: 0.003, warm: -0.016, sat: 0.86, con: 1 },
 };
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
 

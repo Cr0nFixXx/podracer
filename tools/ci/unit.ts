@@ -24,6 +24,8 @@ import { refineVault } from '../../src/game/iceVaults';
 import { baroondaPlaces, Flusstal, onForest, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
 import { giants, Kronenring, ringPlaces, ringStands, ringView } from '../../src/game/courses/canopy';
 import { tornTrunk, trunkBridges, trunkEdges } from '../../src/game/trunkBridges';
+import { Mondgrund, onMoon } from '../../src/game/courses/oovo';
+import { moonBridges, moonEdges } from '../../src/game/moonBridges';
 import { Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
 import { tideBridges, tideEdges } from '../../src/game/tideBridges';
 import { River, riverRows } from '../../src/game/river';
@@ -5717,7 +5719,7 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ || def.id === 'executioner' /* (2QB: a fork of four ways and the old mine) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -5854,7 +5856,7 @@ test('alts: a sea tube on a world without a sea is left out with a warning – t
   const warn = console.warn, said: string[] = []; console.warn = (...m: unknown[]) => { said.push(m.join(' ')); };
   let td: TrackData; try { td = buildTrack(copy); } finally { console.warn = warn; }
   ok(said.some(m => m.includes('a sea tube needs a world with a sea')), `no warning about the sea tube (${said.join(' · ') || 'none'})`);
-  eq(td!.paths.filter(p => p.alt).map(p => p.alt).join(), def.alts![0].kind, 'Nebenstrecken built:');
+  eq(td!.paths.filter(p => p.alt).map(p => p.alt).join(), def.alts!.filter((_, k) => k !== 1).map(a => a.kind).join(), 'Nebenstrecken built:');
 });
 // 2026-12-11: a rival sent onto a Nebenstrecke enters it without touching the wedge: from 60 samples before the fork to 80 samples into the
 // branch it keeps 85 % of its speed and touches no wall (physics.ts, aiInputs: it aims at the branch once that lies further out than the
@@ -7423,7 +7425,7 @@ test('stands: only what is near is a mesh, a glade stays empty, snow that fell i
 
 test('start areas: eight of them, every number finite, the road free, the beam where the race expects it', () => {
   const seen = new Set<string>();
-  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'oovo', 'crystal']) for (const q of [1, 0.4]) {
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'reef' /* (2PB: a start of its own) */, 'oovo', 'pit' /* (2QB: likewise) */, 'crystal']) for (const q of [1, 0.4]) {
     const hw = 16, b = buildStart({ theme, hw, drop: (x, z) => -3 + Math.sin(x * 0.05) * 2.5 + z * 0.01, finish: false, dice: startDice(99), q }), at = `${theme}/${q}`, tris = b.solid.index!.count / 3;
     for (const [n, g] of [['solid', b.solid], ['cloth', b.cloth]] as const) if (g) for (const a of ['position', 'normal', 'uv']) { const v = g.attributes[a].array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${at}: ${n} ${a} has a hole at ${Math.floor(i / g.attributes[a].itemSize)} of ${g.attributes[a].count}, near ${[...(g.attributes.position.array as Float32Array).slice(Math.max(0, i - 6), i)].map(x => x.toFixed(1))}`); }
     ok(tris < (q === 1 ? 620000 : 150000), `${at}: ${tris} triangles`); if (q === 1) seen.add([tris, b.seats.length, b.solid.attributes.position.count].join('/'));
@@ -7432,7 +7434,7 @@ test('start areas: eight of them, every number finite, the road free, the beam w
     ok(low > 15.5, `${at}: something hangs at ${low.toFixed(2)} m over the road`); ok(l < -hw && r > hw, `${at}: the beam reaches from ${l.toFixed(1)} to ${r.toFixed(1)} m`);
     for (const s of b.seats) ok(Math.abs(s.x) > hw + 1.5, `${at}: somebody sits on the road at ${s.x.toFixed(1)}`);
   }
-  eq(seen.size, 8, 'different start areas:');
+  eq(seen.size, 10, 'different start areas:');
 });
 
 test('pieces along the road: every planet its own, every number finite, nothing lower or higher than the race knows', () => {
@@ -7910,9 +7912,10 @@ test('Kronendach-Ring: its bridges and edges are trunks, nothing of them stands 
   const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes); tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
   console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);
 });
-test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {
-  const kinds: string[][] = [], want: Record<string, [string, number][]> = { aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8]], reef: [['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7]] };
-  for (const id of ['aquilaris', 'reef']) {
+/** what stands after a plan (`PLANS` in courses/aquilaris.ts): enough of every part, none in a road, room under the gates. Returns the parts of each course. */
+function plannedStands(want: Record<string, [string, number][]>): string[][] {
+  const kinds: string[][] = [];
+  for (const id of Object.keys(want)) {
     const td = trackOf(id), S = td.main.samples, N = S.length, closed = td.main.closed, list = tideStands(td), roads = td.paths.flatMap(p => p.samples), edge = (x: number, z: number) => { let d = 1e9; for (const q of roads) if (Math.abs(q.x - x) < 130 && Math.abs(q.z - z) < 130) d = Math.min(d, Math.hypot(q.x - x, q.z - z) - q.hw); return d; };
     for (const [n, least] of want[id]) { const c = list.filter(s => s.part === n).length; ok(c >= least, `${id}: only ${c} x ${n}`); }
     for (const s of list) {
@@ -7923,8 +7926,24 @@ test('Aquilaris: towers, houses and cliffs of both courses keep clear of every r
     }
     ok(tidePlaces(td).length > 200, `${id}: the land keeps ${tidePlaces(td).length} places open`); kinds.push([...new Set(list.map(s => s.part).filter(Boolean))]);
   }
+  return kinds;
+}
+test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {
+  const kinds = plannedStands({ aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8]], reef: [['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7]] });
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(!tidePlaces(trackOf('jungle')).length && onTide(trackOf('reef')) && typeof Gezeitenkueste === 'function');
   const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
+});
+test('Oovo IV: cell towers, benches of the pit and wrecks keep clear of every road, the gates leave room to fly through, no part stands on both courses (2QA, 2QB)', () => {
+  const kinds = plannedStands({ oovo: [['wabenturm', 18], ['zellenriegel', 12], ['kraterwand', 40], ['schleusentor', 6], ['zackenberg', 30], ['findling', 50], ['dockarm', 8], ['containerstapel', 40], ['erzlaster', 12]], executioner: [['wrackblock', 11], ['strossenwand', 28], ['krantor', 5], ['schaufelrad', 2], ['rumpfspant', 6], ['folienhaus', 30], ['grubenzahn', 18], ['kluftblock', 34], ['spiegelblume', 20]] });
+  ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(onMoon(trackOf('oovo')) && onMoon(trackOf('executioner')) && !onMoon(trackOf('reef')) && typeof Mondgrund === 'function');
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/oovo.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'wachnadel', 'lichtgalgen', 'bahnleuchte', 'notlampe', 'druckspant', 'grubenstempel', 'splitterfels', 'schlacke', 'weiser_oovo', 'weiser_executioner']) ok(parts.includes(n), `${n} is missing in the kit`);
+  for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const q of tideStands(td)) ok(!insideDetention(td, q.i), `${id}: ${q.part || 'a foot'} at ${q.i} stands in the cell courtyard`); }
+});
+test('Oovo IV: a fork of three ways over the loops of the prison and one of four behind the crossing of the pit, no side road narrower than 34 m (2QA, 2QB)', () => {
+  for (const [id, least] of [['oovo', 3], ['executioner', 4]] as const) {
+    const td = trackOf(id), alts = td.paths.filter(p => p.alt); eq(alts.length, TRACKS.find(t => t.id === id)!.alts!.length, `${id}: side roads that were built:`); for (const p of alts) { const w = Math.min(...p.samples.slice(30, -30).map(q => q.hw)); ok(w >= 16.5, `${id}: a ${p.alt} of ${w.toFixed(1)} m`); }
+    let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= least, `${id}: at most ${ways} ways side by side`);
+  }
 });
 test('Aquilaris: a fork of four ways round the lagoon and one of three over the cape, no side road narrower than 34 m (2PA, 2PB)', () => {
   for (const [id, least] of [['aquilaris', 4], ['reef', 3]] as const) {
@@ -7932,9 +7951,9 @@ test('Aquilaris: a fork of four ways round the lagoon and one of three over the 
     let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= least, `${id}: at most ${ways} ways side by side`);
   }
 });
-test('Aquilaris: vaults of shell lime and trunks of coral, nothing of them stands over a deck or in a road below (2PA, 2PB)', () => {
-  for (const id of ['aquilaris', 'reef']) {
-  const td = trackOf(id), f = makeTerrainField(td, THEMES.aquilaris, 6), clear = (x: number, z: number, y: number, r: number) => !td.paths.some(p => p.samples.some(q => q.y < y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5)), A = tideBridges({ td, heightAt: f.heightAt, clearLower: clear, geometry: 3 }), B = tideEdges({ td, geometry: 3 }), bridges = [...A.solid, ...A.stone], edges = [...B.solid, ...B.stone], parts = [...bridges, ...edges]; ok(bridges.length > 6 && edges.length > 4, `${bridges.length} parts of bridges, ${edges.length} of edges`); let tris = 0, bad = 0;
+test('Aquilaris, Oovo IV: vaults of shell lime, trunks of coral, six-sided frames and trusses of old cranes, nothing of them stands over a deck or in a road below (2PA, 2PB, 2QA, 2QB)', () => {
+  for (const id of ['aquilaris', 'reef', 'oovo', 'executioner']) { const moon = id === 'oovo' || id === 'executioner';
+  const td = trackOf(id), f = makeTerrainField(td, moon ? THEMES.oovo : THEMES.aquilaris, 6), clear = (x: number, z: number, y: number, r: number) => !td.paths.some(p => p.samples.some(q => q.y < y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5)), A = (moon ? moonBridges : tideBridges)({ td, heightAt: f.heightAt, clearLower: clear, geometry: 3 }), B = (moon ? moonEdges : tideEdges)({ td, geometry: 3 }), bridges = [...A.solid, ...A.stone], edges = [...B.solid, ...B.stone], parts = [...bridges, ...edges]; ok(bridges.length > 6 && edges.length > 4, `${bridges.length} parts of bridges, ${edges.length} of edges`); let tris = 0, bad = 0;
   const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 2 === 0)), cell = new Map<string, typeof roads>(); for (const q of roads) { const k = `${Math.floor(q.x / 40)},${Math.floor(q.z / 40)}`, l = cell.get(k); if (l) l.push(q); else cell.set(k, [q]); }
   const lanes = lanesOf(td); for (const raw of parts) { const g = cutBuilt(raw, lanes); tris += g.index!.count / 3; const P = g.attributes.position, used = new Set<number>(Array.from(g.index!.array as ArrayLike<number>)); for (const i of used) { if (i % 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.floor(x / 40), b = Math.floor(z / 40); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const q of cell.get(`${a + u},${b + v}`) ?? []) { const dx = x - q.x, dz = z - q.z, along = Math.abs(dx * q.tx + dz * q.tz), lat = dx * q.rx + dz * q.rz; if (along > 2.2 || Math.abs(lat) > q.hw - 0.9) continue; const h = y - (q.y + q.ramp - lat * q.bank); if (h > 0.3 && h < 11) bad++; } } }
   console.log(`   ${parts.length} parts, ${Math.round(tris / 1000)} k triangles, ${bad} corners over a road`); ok(bad === 0, `${bad} corners of a bridge stand in the space of a road`);

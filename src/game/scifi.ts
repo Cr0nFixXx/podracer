@@ -2,6 +2,7 @@
 //  - flush road-conforming running edge light strips (sci-fi worlds, bridges & every tunnel/cave)
 //  - grounded holographic info panels on projector masts, cantilevered hover beacons, energy conduits
 import { DAYLIGHT } from './render/glacier';
+import { onMoon } from './courses/oovo';
 import { footLamps } from './render/lavaGround';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -20,7 +21,7 @@ type Disp = { dispose: () => void }[];
 export const SCIFI_THEMES = new Set(['oovo', 'aquilaris', 'malastare']);
 
 export function addSciFi(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number = () => -40, dOff = 0) {
-  const S = td.main.samples, N = td.N, closed = td.main.closed, sci = SCIFI_THEMES.has(theme.id);
+  const S = td.main.samples, N = td.N, closed = td.main.closed, sci = SCIFI_THEMES.has(theme.id) && !onMoon(td); // (2Q: no strips of light, holograms and conduits on the moon)
   const floatWorld = theme.terrain === 'prison' || theme.terrain === 'ocean';
   const glowC = new THREE.Color(theme.barrierColor);
   const nearStart = (i: number, d: number) => { let k = Math.abs(i - td.startIdx); if (closed) k = Math.min(k, N - k); return k < d; };

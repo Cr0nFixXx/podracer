@@ -61,7 +61,7 @@ export interface TerrainLayers {
   cliff?: string[]; crestTint?: [number, number, number]; crestRough?: number; ledgeColor?: string; ledgeAmt?: number;
 }
 const LAYERS: Record<string, TerrainLayers> = {
-  oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
+  oovo: { gravel: ['#42403d', '#63605b', '#89857e'], basin: ['#33312f', '#4b4946', '#64615c'], basinRough: 0.92, basinMetal: 0, cliff: ['#393734', '#5c5955', '#868179'], crestTint: [1.12, 1.11, 1.09], crestRough: 0.9 },
   desert: { gravel: ['#7c6853', '#9f8970', '#c1ab90'], basin: ['#b3ab9d', '#cec8bf', '#e6e1d8'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#c9b696', ledgeAmt: 0.55 },
   mesa: { gravel: ['#6c5143', '#8d705f', '#b09280'], basin: ['#b09c8a', '#c9b8a6', '#e0d3c3'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#b5957c', ledgeAmt: 0.52 },
   ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#2c2f35', '#565a61', '#8a8f96'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },

@@ -1145,6 +1145,7 @@ export function buildTrack(def: TrackDef): TrackData {
     const cands: { i: number; len: number; score: number }[] = [];
     for (let i = 40; i < N - 440; i += 12) {
       const len = 130 + Math.floor(rt() * 145);
+      if (def.tunnels?.keep?.some(([p, q]) => i + len > p * N && i < q * N)) continue;
       if (!clearRun(i, len, 14) || !awayFromGrid(i, len)) continue;
       let walls = 0; for (let k = 0; k <= len; k += 2) { const q = W(i + k); if (q.hL > 0 && q.hR > 0) walls++; }
       cands.push({ i, len, score: walls / (len / 2) + rt() * 0.6 });

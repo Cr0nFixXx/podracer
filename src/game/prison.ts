@@ -282,8 +282,8 @@ export interface Prison {
 /** Builds the towers, floodlights and chevron boards of a track on the prison moon into `group` and returns what moves them.
  *  Ten draw calls whatever the track: three merged meshes for everything that stands, seven instanced ones for lamps and light.
  *  `withTowers` = false (every world but the prison moon): only what stands at the forks – eight draw calls. */
-export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true, /** something else stands where the boards would (`forkMarks.ts`) */ ownBoards = false): Prison {
-  const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers); if (ownBoards && td.def.theme === 'aquilaris') spots.floods = []; const { towers, floods, boards } = spots; // (2P: no floodlights of the prison moon at the forks of the ocean world, it has lamps of its own)
+export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true, /** something else stands where the boards would (`forkMarks.ts`) */ ownBoards = false, /** the tower of the course: its geometry looks along +x, `lamp` = where its light hangs (out, up) */ own?: { geometry: THREE.BufferGeometry; skin: THREE.Material; lamp: [number, number] }): Prison {
+  const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers); if (ownBoards && (td.def.theme === 'aquilaris' || td.def.theme === 'oovo')) spots.floods = []; const { towers, floods, boards } = spots; // (2P: no floodlights of the prison moon at the forks of the ocean world, it has lamps of its own)
   const S = td.main.samples, N = td.N, closed = td.main.closed;
   const W = (i: number): Sample => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
   const stats = { meshes: 0, tris: 0 };
@@ -305,6 +305,10 @@ export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightA
   const lampAt: THREE.Vector3[] = [], lampCol: RGB[] = [];
 
   for (const t of towers) {
+    if (own) { // (2Q: a tower of the course from the kit. Its lamp hangs where the light of the sweep starts)
+      const k = t.top / own.lamp[1], m = new THREE.Mesh(own.geometry, own.skin), c = LAMP_OUT - own.lamp[0] * k; m.name = 'Wachturm'; m.position.set(t.x + Math.sin(t.yaw) * c, t.y, t.z + Math.cos(t.yaw) * c); m.rotation.y = t.yaw - Math.PI / 2; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; group.add(m); stats.meshes++; stats.tris += own.geometry.index!.count / 3;
+      lampAt.push(new THREE.Vector3(t.x + Math.sin(t.yaw) * LAMP_OUT, t.y + t.top, t.z + Math.cos(t.yaw) * LAMP_OUT)); lampCol.push(COLD); continue;
+    }
     const B = new THREE.Matrix4().makeRotationY(t.yaw).setPosition(t.x, t.y, t.z), H = t.top;
     /** an octagonal drum from height y up, a flat side towards the road */
     const drum = (rt: number, rb: number, h: number, y: number, col: RGB, seg = 8, list = solids, open = false) => part(list, new THREE.CylinderGeometry(rt, rb, h, seg, 1, open), col, at(B, 0, y + h / 2, 0, Math.PI / seg));
@@ -329,7 +333,7 @@ export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightA
     lampAt.push(new THREE.Vector3(t.x + Math.sin(t.yaw) * LAMP_OUT, t.y + H, t.z + Math.cos(t.yaw) * LAMP_OUT)); lampCol.push(COLD);
   }
 
-  const beaconAt: THREE.Vector3[] = towers.map(t => new THREE.Vector3(t.x, t.y + t.top + 12.1, t.z));
+  const beaconAt: THREE.Vector3[] = towers.map(t => new THREE.Vector3(t.x, t.y + (own ? t.top * 1.6 : t.top + 12.1), t.z));
   for (const f of floods) {
     const yaw = Math.atan2(f.ax - f.x, f.az - f.z), B = new THREE.Matrix4().makeRotationY(yaw).setPosition(f.x, f.y, f.z), H = f.top;
     const down = Math.atan2(f.y + H - f.ay, Math.hypot(f.ax - f.x, f.az - f.z)); // how steeply its lamps look down
