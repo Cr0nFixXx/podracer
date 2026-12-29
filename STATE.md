@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5`
+**Last Successful Commit:** `997985df6e98425e092f45c72b6347015e84d32d`
 
 **Remote:** `origin`
 
@@ -267,7 +267,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T03:08Z | 2KZD-2KZF | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-29T03:31Z | 2KZD-2KZF | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-29T03:28Z | 2KZD | Arbeitsbaum | Bildproben in Ultra (Geometriestufe 3): neun Blicke, dazu neun bei Nacht und im Sandsturm in Stufe 2 | PASS | Felsspitze der Arena-Gabelung geschlossen, Weiser nachts lesbar. |
+| 2026-12-29T03:15Z | 2KZD-2KZF | `997985df6e98425e092f45c72b6347015e84d32d` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 516 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T03:05Z | 2KZF | Arbeitsbaum | `ONLY="fork marks"`: Standort, Sicht und Wandkrone | PASS | 8 Weiser, alle aus drei Entfernungen frei. Grobes Land über der Krone an 3 bis 4 % der Stellen, vorher 17 % (Boonta-Kessel). |
 | 2026-12-29T03:05Z | 2KZD, 2KZE | Arbeitsbaum | Bildproben: 18 Blicke auf drei Strecken, dazu alle Weiser aus 110 und 45 m | PASS | Keine Meldungen im Browser. |
 | 2026-12-28T23:22Z | 2KZ | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), dazu ein erzwungener Abbruch mit `BUILD_HEAP=350` | PASS | Vorher brach einer von drei Läufen an der Speichergrenze ab. Jetzt folgt ein neuer Lauf, beide Proben Exit 0. |
@@ -354,7 +356,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
-- **Kleiner Spalt in der Wandkrone (28.12.2026):** Boonta-Kessel bei 50 % der Runde, rechts oben. Nächste Aktion: Abschluss der Wand (`lid0` in `canyonWalls`) dort prüfen, wo das Land hinter der Krone wieder abfällt.
+- **Felsspitzen in Geometriestufe 2 (29.12.2026):** Die Wand um die Spitze einer Gabelung entsteht dort nur im Boonta-Kessel, in Ultra auf allen drei Strecken. Nächste Aktion: `Nase`-Meldungen in Stufe 2 lesen, die Enden der Nebenwege liegen dort weiter auseinander.
+- **Bildprüfstand:** Ohne `ultra` in der Adresse gilt Geometriestufe 2. Für Abnahmebilder immer `ultra&engine=next&…`.
+- **Rechenzeit der Wände (29.12.2026):** beim Laden rund 40 % mehr als vor 2KZD (Node, CPU-Sandbox). Im Browser nicht gemessen, gehört in 4B und 4C.
+- **SSH bricht nach längeren Läufen ab:** Verbindung neu aufbauen, kurze Abfragen statt langer Warteschleifen.
+- **Kleiner Spalt in der Wandkrone (28.12.2026):** Boonta-Kessel bei 50 % der Runde, rechts oben. Seit 2KZD liegt der Deckel überall über dem Land, an dieser Stelle nicht nachgesehen. Nächste Aktion: Abschluss der Wand (`lid0` in `canyonWalls`) dort prüfen, wo das Land hinter der Krone wieder abfällt.
 - **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
 - **Sättel neben Brücken (28.12.2026):** von oben gesehen noch breite, glatte Schrägen, etwa Arena bei Sample 964 und 1.928. Aus Fahrersicht unauffällig. Nächste Aktion: Oberseite in `canyonWalls` (Deckel, `roof`) mit Schutt und Stufen versehen.
 - **Netztest unter Last:** `net` kann im Parallellauf die Grenze von 40 s reißen, wenn die anderen Agenten rechnen. Dann den Lauf wiederholen.
@@ -369,7 +375,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZD bis 2KZF: Wandkrone, Schutt, Felsprojektion, Standort der Weiser.
+- **`THIS`:** 2KZD: Wand um die Felsspitze jeder Gabelung, Bericht und Regeln.
+- **`997985df6e98425e092f45c72b6347015e84d32d`:** 2KZD bis 2KZF: Wandkrone, Schutt, Felsprojektion, Standort der Weiser.
 - **`03935ed7af4b97052aad386dbd57851acbb50704`:** 2KZD bis 2KZF: Zwischenstand aus Sitzung 41 gesichert.
 - **`5b5eb243e3defd0a0bfa264302065251edfd0eac`:** 2KZD bis 2KZF: Durchsicht und Plan.
 - **`592d0ed3fa182a1ced529aa037c71110cf77cc68`:** Regeln des Auftraggebers zu Modellierung und Issues.

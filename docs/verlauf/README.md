@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 29.12. | [Wüstenstrecken: eigene Durchsicht](2026-12-29-wueste-durchsicht.md) | Vorher und nachher an vier Stellen, steile Hänge ohne Wand gemessen, Sicht auf jeden Weiser geprüft. Go des Auftraggebers offen |
 | 28.12. | [Wüstenstrecken: Nachtrag 26122822](2026-12-28-wueste-nachtrag-2.md) | Zwei Messungen an der fertigen Szene: Standfläche und freie Fahrbahn. Bildproben aller drei Runden, Pflichtlauf. Go des Auftraggebers offen |
 | 28.12. | [Wüstenstrecken: Nachtrag 26122807](2026-12-28-wueste-nachtrag.md) | Offene Netzkanten gemessen, Wege von Gegnern geflogen, rund 70 Modultests. Bildproben und Pflichtlauf offen |
 | 28.12. | [Tatooine neu: Schluchtlandschaft](2026-12-28-tatooine-remake.md) | Vorher und nachher an zwölf Stellen, Bildzeit, Modultest `canyons`. Go des Auftraggebers offen |

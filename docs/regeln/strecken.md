@@ -119,3 +119,13 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **An Mündungen** ragt alles, was entlang einer Straße gebaut ist, in die andere. `offRoad.ts` räumt auf: `pressLand` für Gelände, `cutBuilt` für Bauteile. Neue Wüstennetze dort durchschicken.
 - **Keine Klemmung Punkt für Punkt** (unter Brücken, an Graten): Nachbarpunkte reißen auseinander und bilden Splitter. Immer die ganze Querschnittszeile begrenzen und entlang der Straße glätten.
 - **Kachelmuster vermeiden:** kleine Felder in vielen Farben lesen sich bei Tempo als Bildfehler. Verkleidungen in großen Platten und nahen Tönen, eigene Mechanik modellieren.
+
+## Wüste: Fels, Schutt und Weiser (29.12.2026, 2KZD bis 2KZF)
+
+- **Relief der Wände** kommt nur aus [strata.ts](../../src/game/strata.ts). Keine Welle mit fester Periode: Sie liest sich als Vorhang oder Zinnen (`ONLY='strata:'`). Wände unter 19 m nehmen dünnere Schichten, sonst wirken sie gegossen.
+- **Wandkrone:** Der Deckel aus `canyonWalls` liegt überall über dem groben Gelände. Schaut es heraus, steht eine Zahnreihe gegen den Himmel. Lücken in der Krone breit und flach halten.
+- **Reihenabstand nach dem Fuß der Wand messen**, nicht nach den Samples der Straße. In Außenkurven liegen sie drei- bis viermal so weit auseinander.
+- **Objekte am Pistenrand:** `heightAt` kennt weder Felsrand noch Schutt, die liegen mehrere Meter darüber. Vor dem Platzieren `drawnTops` ([forkMarks.ts](../../src/game/forkMarks.ts)) fragen und die Sichtlinie von der Fahrbahn aus prüfen (`ONLY='fork marks'`).
+- **Felsspitze zwischen zwei Wegen:** Sie bekommt eine eigene Wand (`nose` in `canyonWalls`). `skipped` meldet je Wandende, ob eine entstand oder warum nicht.
+- **Bilder in Ultra prüfen:** Ohne `ultra` in der Adresse rechnet der Prüfstand mit Geometriestufe 2, andere Zellengröße, andere Wände.
+- **Steile Hänge ohne Wand** zählt [nackt.ts](../../tools/ci/nackt.ts), Aufruf im Kopf der Datei. Ziel: unter 3 %.
