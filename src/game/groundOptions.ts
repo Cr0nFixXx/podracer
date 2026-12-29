@@ -26,6 +26,9 @@ export const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new TH
 const sandOf = (more: number) => { const t = courseSandTones(); return t && { ...t, more }; };
 export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): SurfaceOpts {
   const t = SURFACES[i].tex!, rain = theme.ambient === 'rain';
+  // The baked soil of the desert. Its relief was a share of the tile, 56 cm on nine metres, and from the chase camera the ripples of the scan stood up like
+  // fur (Mos-Espa-Arena at 68 %, issue #33). Crusted soil is 5 to 10 cm deep, and its grain does not shade as strongly as rock.
+  const baked = l.core && i === SURF.sand && !!courseSandTones();
   return {
     core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : undefined,
     wooded: l.core && theme.id === 'jungle' && !SURFACES[i].flat && !['water', 'swamp', 'sand', 'beach'].includes(SURFACES[i].id) ? true : undefined,
@@ -33,9 +36,9 @@ export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): Surfa
     formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
     aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
       i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
-    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : i === SURF.dunes ? 0.011 : 0.062), // (a share of the tile: on the 15 m of deep sand 0.062 was a metre of relief, and seen flat it looked like fur)
-    layers: l.layers, macro: 0.2, detail: l.core && i === SURF.dunes ? 0.14 : 0.36, detailScale: 3.7, bump: l.bump,
-    normalScale: l.core && i === SURF.dunes ? 0.3 : t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
+    worldUV: true, cloud: theme.clouds * 0.4, parallax: l.plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : i === SURF.dunes ? 0.011 : baked ? 0.008 : 0.062), // (a share of the tile: on the 15 m of deep sand 0.062 was a metre of relief, and seen flat it looked like fur)
+    layers: l.layers, macro: 0.2, detail: baked ? 0.15 : l.core && i === SURF.dunes ? 0.14 : 0.36, detailScale: 3.7, bump: l.bump,
+    normalScale: baked ? 0.6 : l.core && i === SURF.dunes ? 0.3 : t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: baked ? 0.27 : 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (rain ? 0.4 : 0), rain, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
     glint: t.glint ?? 0, glacier: l.core && i === SURF.icelake ? GLACIER.lake : l.core && i === SURF.ice ? GLACIER.field : undefined,
     sand: l.sand, furrow: l.sand && FURROW[SURFACES[i].id] ? { ...FURROW[SURFACES[i].id], tile: t.tile } : undefined,

@@ -21,7 +21,7 @@ function bend(C: Cave, S: Sample[], rb: number, from: number, pos: Float32Array,
   for (let v = 0; v < n; v++) {
     const dz = back ? C.long - pos[v * 3 + 2] : pos[v * 3 + 2], i = Math.max(0, Math.min(rb - 0.01, from + dz / 2)), j = Math.floor(i), f = i - j, A = S[j], B = S[Math.min(S.length - 1, j + 1)], m = (p: number, q: number) => p + (q - p) * f;
     const kx = (m(A.hw, B.hw) + TUNNEL_SHOULDER) / C.wide, ky = m(A.roof || B.roof, B.roof || A.roof) / C.high, h = pos[v * 3 + 1], rx = m(A.rx, B.rx), rz = m(A.rz, B.rz);
-    let x = pos[v * 3] * mx * kx, y = h > 0 ? h * ky : h; if (hood && !hood.inside(i, x, y)) { let k = 0.985; while (k > 0.7 && !hood.inside(i, x * k, y * k)) k -= 0.015; x *= k; y *= k; }
+    let x = pos[v * 3] * mx * kx, y = h > 0 ? h * ky : h; if (hood && !hood.inside(i, x, y)) { let ok = 0.7, no = 1; for (let n = 0; n < 9; n++) { const k = (ok + no) / 2; if (hood.inside(i, x * k, y * k)) ok = k; else no = k; } x *= ok; y *= ok; } // (searched exactly: in steps two neighbours moved differently and folded the rock between them)
     P[v * 3] = m(A.x, B.x) + rx * x - at.x; P[v * 3 + 1] = m(A.y + A.ramp, B.y + B.ramp) - x * m(A.bank, B.bank) + y - at.y; P[v * 3 + 2] = m(A.z, B.z) + rz * x - at.z;
     const a = nor[v * 3] * mx / kx, b = nor[v * 3 + 1] / ky, c = nor[v * 3 + 2] * mz, l = 1 / (Math.hypot(a, b, c) || 1); N[v * 3] = (rx * a + A.tx * c) * l; N[v * 3 + 1] = b * l; N[v * 3 + 2] = (rz * a + A.tz * c) * l; along[v] = from + dz / 2; side[v] = x;
   }

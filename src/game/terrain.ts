@@ -62,7 +62,7 @@ export interface TerrainField {
   /** how this course is cut into the land (desert world only, `canyon.ts`) */
   canyon: CanyonPlan | null;
   /** highest ground a bridge allows here */
-  ceil: (x: number, z: number) => number;
+  ceil: (x: number, z: number, /** rock that is only looked at may rise this far over the plane, 0.6 m per metre beyond the strip beside a deck that stays free */ most?: number) => number;
 }
 export interface Extent { cx: number; cz: number; W: number; D: number }
 
@@ -400,12 +400,12 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   }
   const BRIDGE_CLEAR = 1.5, bridgeSide = 2 + meshCell * 1.5;
   const underBridges = (x: number, z: number, h: number) => Math.min(h, ceil(x, z));
-  const ceil = (x: number, z: number) => {
+  const ceil = (x: number, z: number, most = 0) => {
     const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
     let low = Infinity;
     for (const q of arr) {
       const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80) continue;
-      const c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + Math.max(0, e - bridgeSide) * 1.2;
+      const out = Math.max(0, e - bridgeSide), c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + out * 1.2 + (most ? Math.min(most, out * 0.6) : 0); // (every deck asks for itself: where two cross the lower one alone would let rock through the upper)
       if (c < low) low = c;
     }
     return low;

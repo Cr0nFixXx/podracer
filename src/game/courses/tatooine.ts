@@ -162,7 +162,7 @@ export function hoodOf(td: TrackData, path: { samples: Sample[] }): Hood {
   return {
     inside(i, lat, up) {
       const s = S[Math.max(0, Math.min(S.length - 1, Math.round(i)))], D = s.roof + TUNNEL_DECK, w = Math.abs(lat), dw = top(s), e = SKIN - 0.3; if (up > D - 0.25) return false;
-      if (up <= 1.4 + (s.roof - 1.5 + e) * tunnelProfile(Math.min(1, w / (s.hw + TUNNEL_SHOULDER + e)))) return w < s.hw + TUNNEL_SHOULDER + e;
+      if (w < s.hw + TUNNEL_SHOULDER + e && up <= 1.4 + (s.roof - 1.5 + e) * tunnelProfile(w / (s.hw + TUNNEL_SHOULDER + e))) return true; // (beyond the skin the slope decides: a "no" here drew the foot of every cave in)
       return w <= dw + (foot(i, lat < 0 ? -1 : 1) - dw) * Math.min(1, Math.max(0, (D - up) / (D + 1.5))) - 0.5;
     },
     room(side, from, to) { let least = 1e9; for (let i = from; i <= Math.min(S.length - 1, to); i += 6) least = Math.min(least, foot(i, side)); return least; },

@@ -128,7 +128,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 49, neunte Runde fortgesetzt. Die letzte Arbeit der unterbrochenen Sitzung 48 lag nur auf den Render-Sandboxes und ist gesichert: Felshaube um die Höhlen der Nebenwege (`hoodOf`, `SKIN`) und verwitterte Flanken an Tunneln (`cragFlanks` in `world.ts`).
+Sitzung 49, neunte Runde fortgesetzt. Die letzte Arbeit der unterbrochenen Sitzung 48 lag nur auf den Render-Sandboxes und ist gesichert: Felshaube um die Höhlen der Nebenwege (`hoodOf`, `SKIN`) und verwitterte Flanken an Tunneln (`cragFlanks` in `world.ts`). Danach behoben: Sandboden wie Fell, 17 m hoher Schutt mit gerader Schnittkante, glatte Hänge neben allen Hochwegen, eingezogene Höhlenwände.
 
 Sitzung 48, neunte Runde ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Anlass: eigene Durchsicht und zwei Hinweise des Auftraggebers aus #37 (Tunnel zu einfach, Fels unscharf). Die fünf überdachten Nebenwege haben je eine eigene Höhle aus Blender statt derselben glatten Röhre (`gaenge.py`), Felstexturen werden mit TRAA eine dreiviertel Stufe schärfer gelesen (`TEXEL`). Offen: Böschungen der Haupttunnel sind eine glatte Ebene, danach alle Pflichtprüfungen, Bericht und Nachricht in #33.
 
@@ -158,7 +158,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**Urteil des Auftraggebers zu Tatooine lesen** (offene Issues mit `AN: Agent 9E`). Bei Zustimmung die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen, Vorgaben und Hinweise in Issue #37 mitlesen, das betrifft den Parallellauf von 9D), dann 2OA. Bei Änderungswünschen dort zuerst.
+**Runde 9 abschließen:** `bash tools/harness/gates.sh <commit>` auf der CPU-Sandbox, Bericht `docs/verlauf/2026-12-29-tatooine-runde9.md`, Kommentar in Issue #33 und ein Issue mit `VON: Agent 9E`, `AN: User` für das Urteil. Danach auf das Go warten: Bei Zustimmung die übrigen Welten in derselben Art, beginnend mit Ando Prime (Rückmeldungen in #37 mitlesen), dann 2OA.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -259,6 +259,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/cliffFace.ts`, `terrain.ts` (`ceil` mit `most`): Fels neben Hochwegen steigt in Stufen über das Gelände, Schutt nie höher als sein Fuß breit ist, läuft am Wandende aus (2KR).
+- `src/game/groundOptions.ts`: gebackener Wüstenboden mit 7 statt 56 cm Relief (2KR).
+- `src/game/courses/tatooine.ts` (`hoodOf`), `gallery.ts`: Höhlenwände werden nicht mehr eingezogen, eckige Decke genau eingepasst (2KR).
+- `tools/ci/unit.ts`: `canyons` prüft 6 m freien Raum neben Hochwegen, `caves` misst verdrehte Flächen nach Fläche (2KR).
 - `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`, `tools/blender/gaenge.py`, `src/assets/kits/*.json`, `tools/ci/unit.ts`: Höhlen bleiben in der Felshaube ihres Wegs, geschlossene Haut aus Fels außen, Tunnelflanken aus Gesteinsbänken (2KR).
 - `tools/blender/gaenge.py` (neu), `fels.py`, `tatooine.py`, `src/assets/kits/*.json`: fünf Höhlen der Nebenwege mit Einbauten (2KR).
 - `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`: Höhlenstücke auch gewendet und gespiegelt, eigene Höhle je Nebenweg, glatte Röhre, Tropfsteine und Lampenplatten entfallen dort (2KR).
@@ -558,6 +562,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T20:36Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-29T20:35Z | 2KR | `THIS` | ONLY="canyons", "caves:", "scenery" npm run check:unit (CPU-Sandbox) | PASS | Kein Fels auf oder neben einem Hochweg, höchstens 0,48 % verdrehte Höhlenfläche. |
+| 2026-12-29T20:07Z | 2KR | `b4169fac4b2e0a1da4fecd24113110ccccb19646` | gates.sh | FAIL | `caves:`: Höhlenpunkte außerhalb der Haube (behoben). Netztest im Parallellauf nach 90 s abgebrochen, einzeln in 4 s bestanden. |
 | 2026-12-29T18:46Z | 2KR | `THIS` | ONLY="caves:" npm run check:unit (CPU-Sandbox) | PASS | Zwei Tests: freie Fahrbahn, Drehsinn der Flächen, Stückenden passen aneinander. Der neue Test fand eine Schurre über der Bahn, behoben. |
 | 2026-12-29T18:12Z | 2KR | `489fcf8` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T17:19Z | 2KR | `dcabddf8320b0c6698fd301c675999c82df57665` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, 17 Strecken, 26 Modelle, Relay HTTP 200, Einzeldatei. |
@@ -858,7 +865,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).
+- **`THIS`:** 2KR: Felsstufen neben Hochwegen, Boden ohne Fell, Schutt ohne Schnittkante, Höhlen in der Haube.
+- **`b4169fac4b2e0a1da4fecd24113110ccccb19646`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).
 - **`THIS`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).
 - **`489fcf8`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
 - **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.
