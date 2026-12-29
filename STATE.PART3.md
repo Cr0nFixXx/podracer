@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `318553b` (Stand mit Werksbildern und den Regeln vom 29.12.): alle fünf Pflichtprüfungen grün, 573 Modultests, keine Ausnahme.
+**Last Successful Commit:** `d3b8da9` (3ZB Musterstück Cinder, 29.12.): alle fünf Pflichtprüfungen grün, 576 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -83,11 +83,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZB
 
-**Status:** `PENDING_CHECKS` für das Musterstück Cinder. Die Pflichtprüfung für `318553b` (enthält `40b0172`) ist bestanden, auch der Netztest.
+**Status:** `VERIFIED` für das Musterstück Cinder (`d3b8da9`). Das Ausrollen wartet auf das Urteil des Auftraggebers in [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31). Die Pflichtprüfung für `318553b` (enthält `40b0172`) ist ebenfalls bestanden.
 
 - **Sitzung 17, 3ZB, Musterstück Cinder:** Bei acht Racern endete die Gondel in einer leeren schwarzen Fläche, und genau die sieht man im Rennen. Der Cinder hat jetzt fünf Teile aus Blender: Heck, Hubglocken, Kühlerdeck, Schultern, Flossen. Unter den fünf Klappen stehen statt einer gemeinsamen Zahnradtrommel drei verschiedene Maschinen: Getriebe, Plattenkühler, Druckspeicher. Neu `forge/cast.ts` (Lader), Legierung `graphite`, drei Tests, `coreGear` gelöscht. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-29-blender.md)
+- **Sitzung 17, Bildrate mit dem Cinder als Spieler:** „Hoch“, 20 s `boonta`, `318553b` 42,66 und 42,69 ms, `d3b8da9` 42,40 und 42,29 ms je Bild. Kein messbarer Verlust. Der Zielpunkt weicht um 12 m von 2.399 m ab, die Rennen sind also nicht ganz gleich. Keine Datei der Physik ist geändert, wahrscheinliche Ursache ist die Zufallsfolge (Funkenquellen und Treffer werden aus der sichtbaren Geometrie gemessen).
 - **Sitzung 17, FAIL von `1eecb75`:** nur `Schaden: every part tears along a seam`, Meldung „too slow to load: brute 1320 ms“. Der Rechner lief mit Last 39, betroffen war der Gabbro, nicht der Cinder. Einzeln besteht der Test.
-- **Sitzung 17, Anweisungen:** Auftraggeber und Agenten schreiben nur noch über GitHub Issues. Stand 29.12. 00:50: keine offenen.
+- **Sitzung 17, Anweisungen:** Auftraggeber und Agenten schreiben nur noch über GitHub Issues. Stand 29.12. 02:05: nur das eigene Issue 31.
 - **Sitzung 16, 3ZA, eigener Binder:** Der Blitz war bei allen dasselbe Bündel aus sechs Schichten. `BINDERS` (`podBinder.ts`) mischt sie je Racer, der Shader ist unverändert. [Bericht](docs/verlauf/teil3/2026-12-28-binder.md)
 - **Sitzung 16, Bildrate:** dasselbe Rennen, `6c678ef` 43,7 und 45,2 ms, `ae6d3bb` 43,4 und 43,1 ms je Bild. Düsen und Leinen kosten nichts Messbares.
 - **Sitzung 16, 3Z, eigene Leinen:** Alle 26 hingen am selben schwarzen Schlauch. Jetzt acht Arten mit zwei Farben je Racer (`podLines.ts`), weiter ein Mesh. Lichtleitungen pulsen zum Triebwerk. [Bericht](docs/verlauf/teil3/2026-12-28-leinen.md)
@@ -98,8 +99,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-0. **Pflichtprüfung für 3ZB**, danach Quittung.
-1. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y), Leinen (3Z) und Binder (3ZA). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md), [Binder](docs/verlauf/teil3/2026-12-28-binder.md).
+1. **Urteil des Auftraggebers** in [Issue 31](https://github.com/Cr0nFixXx/podracer/issues/31) lesen. Dort stehen auch die älteren offenen Punkte: Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y), Leinen (3Z) und Binder (3ZA). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md), [Binder](docs/verlauf/teil3/2026-12-28-binder.md).
 2. **3ZB ausrollen**, sobald der Auftraggeber das Musterstück freigibt: Gabbro, Widder, Dorn Manta, GPT-01, Bastion, Nautil IX, Helix Q-7, jeder mit eigenem Heck.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
@@ -139,6 +139,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZB, nur Musterstück Cinder: `d3b8da9`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden, Absturz, Fernstufe, Rennen und Bildrate.
 - 3ZA: `4bffc58`, alle fünf Pflichtprüfungen, WebGPU, WebGL2 und Rennen im Bild.
 - 3Y, 3Z: `ae6d3bb`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Boost und Rennen im Bild.
 - 3C, 3W, 3X: `6c678ef`, alle fünf Pflichtprüfungen, WebGPU, WebGL2 und Rennen im Bild.
@@ -148,7 +149,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. | 3ZB | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 02:01 | 3ZB | `d3b8da9` | `reihe17.sh 25`: Cinder als Spieler, „Hoch“, 20 s `boonta`, alt neu neu alt | PASS | 42,40 und 42,29 ms gegen 42,66 und 42,69 ms, keine Meldungen, Zielpunkt 12 m verschieden |
+| 29.12. 01:35 | 3ZB | `d3b8da9` | `crashprobe.sh` und `fern26.sh` für den Cinder | PASS | 3 von 3 Abstürzen in Ordnung, Fernstufe stimmt |
+| 29.12. 01:33 | 3ZB | `d3b8da9` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 576 Modultests, 392 s |
 | 29.12. 01:24 | 3ZB | Arbeitsstand | Cinder im Rennen auf `boonta` (WebGPU), Buchten auf WebGPU und WebGL2, Audit, Tests `Blender`, `forge:`, `Klappen`, `Zellen` | PASS | 0 Meldungen, 49 / 51 / 51 Meshes, Hülle 0,00 m |
 | 29.12. 01:18 | 3ZB Heck | `1eecb75` | `gates.sh` (CPU-Maschine) | FAIL | 575 Modultests, einer rot: Ladezeit des Gabbro 1.320 ms bei Last 39. Alles andere grün, 410 s |
 | 29.12. 01:09 | 3ZB | Arbeitsstand | Audit Cinder, Tests `Blender`, `forge:`, `Schaden`, Bild auf WebGPU und WebGL2, Schaden bei 15 % | PASS | Hülle 0,00 m, 51 Meshes, 501.178 Dreiecke mit Teilen |
@@ -170,6 +173,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
+- **Der Messlauf fährt immer den Aurora:** `bench.ts` setzt `PODS[0]`, egal was im Profil steht. `reihe13.sh` sagt über andere Racer deshalb nichts aus. Dafür gibt es `/root/bin/reihe17.sh <index>` (GPU-Maschine), es stellt den Racer nur in den Messkopien um.
 - **Bildrate mit zehn Gegnern** (Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 19 bis 20 Bilder/s auf WebGPU und rund 14 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
@@ -185,7 +189,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZB: drei Maschinen unter den Klappen des Cinder, dichter gepackt, Rennbild, Werksbild
+- `THIS` Quittung für 3ZB, Musterstück Cinder
+- `d3b8da9` 3ZB: drei Maschinen unter den Klappen des Cinder, dichter gepackt, Rennbild, Werksbild
 - `1eecb75` 3ZB: Gondel-Heck des Cinder aus Blender, Lader, Legierung, Tests. Pflichtprüfung nicht bestanden (Ladezeit bei Last 39)
 - `318553b` Regeln des Auftraggebers: Blender, Prüfungen nur auf den Render-Sandboxes, Issues
 - `63b975b` Prüfergebnis für `40b0172` eingetragen
