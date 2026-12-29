@@ -35,7 +35,10 @@ function compressorBlade(seg: number) {
 
 function intake(pb: PartBuilder, seg: number) {
   const hi = seg >= 24, ultra = seg >= 40, n = ultra ? 96 : seg;
-  pb.add('dark',lathe(prof([[1.064,1.31],[1.216,1.66],[1.246,2.61],[1.227,3.05],
+  // 3C-3a: the inner wall under the ring of four segments lies about 50 mm deeper than before (r 1.166 at z 1.66, 1.2 at z 2.5, back at the old 1.246 at z 2.61).
+  // Measured in 3C-3 (docs/verlauf/teil3/3C-3a.md): the ribs of the segments stood up to 18 mm in the old wall and left 9 mm (front edge) to 43 mm for hardware.
+  // podSegRing.ts (RING_LINER) holds the same points; tools/ci/podsRingRoom.ts reads this line and compares.
+  pb.add('dark',lathe(prof([[1.064,1.31],[1.166,1.66],[1.2,2.5],[1.246,2.61],[1.227,3.05],
     [1.168,3.172,1],[1.05,3.172,1],[1.016,3.06],[1.027,2.701,1],[0,2.701]]),n,0));
   pb.add('chrome',lathe(prof([[1.173,3.113],[1.128,3.182],[1.099,3.214,1],
     [1.041,3.207],[1.008,3.14],[1.012,2.915]]),n,0));

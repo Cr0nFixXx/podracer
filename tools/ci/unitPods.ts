@@ -16,6 +16,7 @@ import { BELLY, DUST_LUM, LUM_W, bellyDust, bellyOf, dustTone, lumOf, raceDustRg
 import { podMaterialList } from '../../src/game/podMaterialList';
 import { segRingTests } from './podsSegRing';
 import { ringFlapTests } from './podsRing';
+import { ringRoomTests } from './podsRingRoom';
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
@@ -2308,4 +2309,5 @@ export function podTests({ test, ok, eq, throws }: Bench) {
   });
   segRingTests({ test, ok, eq, throws }); // 3C-1: Segmentring des Cinder (Daten aus Blender), eigene Datei tools/ci/podsSegRing.ts
   ringFlapTests({ test, ok, eq, throws }); // 3C-2b: der Segmentring als Klappen (podRing.ts), eigene Datei tools/ci/podsRing.ts
+  ringRoomTests({ test, ok, eq, throws }); // 3C-3a: die Innenwand unter dem Ring (Raum fuer Lenker), eigene Datei tools/ci/podsRingRoom.ts
 }

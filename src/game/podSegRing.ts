@@ -18,6 +18,25 @@ export const RING = {
   ribH: 0.04,         // Rippenhoehe unter der Innenflaeche
 } as const;
 
+/** 3C-3a: die dunkle Innenwand unter dem Ring, Polygonzug (z, r), dieselben Zahlen wie `prof([[1.064,1.31],[1.166,1.66],[1.2,2.5],[1.246,2.61],...])` in cinder.ts
+ *  (r, z dort). Sie liegt rund 50 mm tiefer als vorher, damit die Rippen der Segmente sie nicht mehr durchstossen und Raum fuer Lenker und Lagerboecke bleibt. */
+export const RING_LINER: readonly (readonly [number, number])[] = [[1.31, 1.064], [1.66, 1.166], [2.5, 1.2], [2.61, 1.246], [3.05, 1.227]];
+/** Die Innenwand vor 3C-3a (Beleg im Bericht 3C-3a, der Test haelt fest: nirgends tiefer als vorher gewollt, nirgends hoeher). */
+export const RING_LINER_OLD: readonly (readonly [number, number])[] = [[1.31, 1.064], [1.66, 1.216], [2.61, 1.246], [3.05, 1.227]];
+
+export function linerRadius(z: number, pts: readonly (readonly [number, number])[] = RING_LINER): number {
+  if (z <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    if (z <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (z - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
+  }
+  return pts[pts.length - 1][1];
+}
+
+/** Raum zwischen Innenwand und Innenflaeche der Segmente an der Stelle z (m). */
+export function ringRoom(z: number): number {
+  return ringRadius(z) - RING.thick - linerRadius(z);
+}
+
 export type RingLod = 'fine' | 'mid' | 'coarse';
 export const RING_LODS: readonly RingLod[] = ['fine', 'mid', 'coarse'];
 
