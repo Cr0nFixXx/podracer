@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `4f7606f` (3ZC, dritter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 587 Modultests, keine Ausnahme.
+**Last Successful Commit:** `f59203f` (3ZC, vierter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 589 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -84,7 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für den vierten Entwurf der vier Muster. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 16:59 zum dritten Entwurf: Nautil mit den offenen Rohren war besser, im Inneren nicht nur Räder, teils nackte Technik ohne Durchsicht, mehrere Auslässe verschieden je Pod, näher am Ausgangs-Pod. Das Ausrollen auf 22 Racer wartet auf das Go.
+**Status:** `PENDING_CHECKS` für die neuen Werksbilder. Der vierte Entwurf der vier Muster (`f59203f`) ist bestanden. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 16:59 zum dritten Entwurf: Nautil mit den offenen Rohren war besser, im Inneren nicht nur Räder, teils nackte Technik ohne Durchsicht, mehrere Auslässe verschieden je Pod, näher am Ausgangs-Pod. Das Ausrollen auf 22 Racer wartet auf das Go.
 
 - **Sitzung 21, 3ZC, vierter Entwurf:** Widder mit drei Brennerrohren und drei Düsen, Nautil mit neun freien Brennkammern um einen heißen Kern, Kestrel mit offener Schulter, geschlossenem Kern und vier Luftkanälen, Helix als Reaktionsrohr mit gewundenen Leitungen, Blechen und Spulen. Je Triebwerk nur noch zwei Räder. Durchsicht 0 bis 1,3 % (vorher 2 bis 12 %). [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md), dort auch die Planung der übrigen 22.
 - **Sitzung 21, Düsen:** neu `battery` (mehrere gleiche) und `organ` (eine große im Kranz kleiner). Hinter jedem Auslass des Widders steht eine eigene Flamme (`splitFlame`, `SplitJet`), beim Spieler ohne zusätzlichen Zeichenaufruf.
@@ -124,7 +124,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 1. **Pflichtprüfung** des vierten Entwurfs abwarten, dann das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbitten und lesen. Bei „mit Gondel“ auch die Rümpfe neu.
 2. **Nach dem Go:** Block A aus der Planung im [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md) (Cinder, Aurora, Gabbro, Ironclad), danach B bis F. Dabei die vier leeren Hecks aus 3ZB mitnehmen. Vorher den Merge von Teil 2, sonst reicht der Speicher des Einzeldatei-Builds nicht.
-3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 13:16 (`95769df`): `IN_PROGRESS`. Einziger Konflikt im Probelauf: `tools/ci/shaderlimits.ts`. Danach [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) schließen.
+3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 17:48 (`c29e824`): `PENDING_CHECKS`. Einziger Konflikt im Probelauf: `tools/ci/shaderlimits.ts`. Danach [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) schließen.
 
 #### Neue Anweisungen vom User
 
@@ -166,6 +166,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZC, vierter Entwurf der vier Muster: `f59203f`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Gegner, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md)
 - 3ZC, dritter Entwurf der vier Muster: `4f7606f`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
 - 3ZC, zweiter Entwurf der vier Muster: `f0629b1`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-maschinen-statt-motive.md)
 - 3ZC, nur die vier Muster: `8a2ef77`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen und Absturz im Bild.
@@ -180,7 +181,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 29.12. 17:25 | 3ZC, 4. Entwurf | `fb31cb0` | `gates.sh` (CPU-Maschine) | FAIL | Modultest `nozzle: bespoke nozzles …`: „odo: overdrive petal inverted (0.014)“. Strecken, Netz und alle Builds grün |
-| 29.12. 17:47 | 3ZC, 4. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 17:47 | 3ZC, 4. Entwurf | `f59203f` | `gates.sh` (CPU-Maschine), Lauf 1 | FAIL | nur `Schaden: every part tears …`: „too slow to load: brute 1018 ms“ bei Last 18 bis 20. Der Gabbro ist unverändert, einzeln besteht der Test zweimal |
+| 29.12. 18:05 | 3ZC, 4. Entwurf | `f59203f` | `gates.sh` (CPU-Maschine), Lauf 2, ganz wiederholt | PASS | alle fünf, 589 Modultests, 425 s |
+| 29.12. 18:18 | 3ZC, 4. Entwurf | `f59203f` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `2cf4d65` | PASS | neu 44,33 und 43,79 ms, alt 45,08 und 44,41 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
+| 29.12. 18:11 | 3ZC, 4. Entwurf | `f59203f` | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
+| 29.12. 18:06 | 3ZC, 4. Entwurf | `f59203f` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
+| 29.12. 18:19 | 3ZC, Werksbilder | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
 | 29.12. 17:47 | 3ZC, 4. Entwurf | Arbeitsstand | 72 gezielte Tests (`nozzle`, `Eigene Bauart`, `Strahl der Gegner`, `Schleier`, `Düsen`, `Zellen`, `Blender`, `flap`, `drive`), Build unter Node 20 | PASS | 29,5 MB, Exit 0 |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,5 MB, 32 s, Exit 0 |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | Audit aller 26 Racer (`audit6.sh`) | PASS | 26 von 26. Davor FAIL: Nautil 70.392 und Helix 70.494 Dreiecke auf „Hoch“ (Grenze 70.000), jetzt 69.384 und 68.982 |
@@ -258,7 +264,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Kestrel mit offener Schulter und sichtbaren Luftkanälen, Düsentest misst jede Düse an ihrer eigenen Achse
+- `THIS` 3ZC: Werksbilder, Rennbild und Messwerte zum vierten Entwurf
+- `f59203f` 3ZC: Kestrel mit offener Schulter und sichtbaren Luftkanälen, Düsentest misst jede Düse an ihrer eigenen Achse
 - `fb31cb0` 3ZC, vierter Entwurf der vier Muster: nackte Technik vor geschlossenem Kern, mehrere Auslässe, eine Flamme je Auslass (Issue 32)
 - `2cf4d65` 3ZC, Nachtrag: Laufräder auf „Hoch“ und bei Gegnern nicht mehr schwarz, helle Trommeln, Ring vor dem fernen Kestrel entfernt
 - `0a57b23` Quittung für 3ZC, dritter Entwurf (`4f7606f`)

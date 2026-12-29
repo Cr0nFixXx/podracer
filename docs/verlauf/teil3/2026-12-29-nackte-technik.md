@@ -33,6 +33,10 @@ Klappen, Lenkklappen und Ruder arbeiten wie zuvor. Von links: Ruhe, halbe Bremse
 
 ![Bewegung](2026-12-29-nackte-technik/bewegung.jpg)
 
+## Im Rennen, volle Bremse
+
+![Rennen](2026-12-29-nackte-technik/rennen.jpg)
+
 ## Gemessen: Wie viel sieht man hindurch?
 
 520 Sehstrahlen quer durch die Mitte, „Hoch“ und „Ultra“. Ein Test hält die Grenze bei 15 % und lässt höchstens drei Räder zu.
@@ -41,7 +45,7 @@ Klappen, Lenkklappen und Ruder arbeiten wie zuvor. Von links: Ruhe, halbe Bremse
 |---|---|---|---|
 | Widder | 2 % | 0 % | 0 % |
 | Nautil | 4 bis 8 % | 1,3 % | 1,0 % |
-| Kestrel | 7 bis 11 % | 0,6 % | 0,6 % |
+| Kestrel | 7 bis 11 % | 0,8 % | 0,8 % |
 | Helix | 8 bis 12 % | 0 % | 0 % |
 
 ## Gefunden und behoben
@@ -97,4 +101,8 @@ Ergebnisse mit Uhrzeit und Commit stehen in [STATE.PART3.md](../../../STATE.PART
 | Audit aller 26 Racer | 26 von 26. Die vier: „Hoch“ 65.006 bis 69.534 Dreiecke (Grenze 70.000), „Ultra“ 368.004 bis 414.108 (Grenze 520.000) |
 | WebGL2 und „Hoch“ | alle vier wie WebGPU auf „Ultra“ |
 | Gegner nah, auf „Hoch“ und fern | drei Flammen beim Widder, die Fernstufe übernimmt die neuen Formen von selbst |
+| Pflichtprüfung `f59203f` | alle fünf grün, 589 Modultests |
+| Rennen auf `boonta`, WebGPU | 8 Bilder, keine Meldung |
+| Absturz aus drei Richtungen | 12 von 12 |
+| Bildrate mit dem Nautil, „Hoch“, 20 s | neu 44,33 und 43,79 ms, alt 45,08 und 44,41 ms je Bild, gleicher Zielpunkt: kein Verlust |
 | Einzeldatei-Build unter Node 20 mit 2 GB | läuft, 29,5 MB |
