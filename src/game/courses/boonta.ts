@@ -15,6 +15,7 @@ import { carve, windWall } from '../rockField';
 import { rockGeometryOf } from '../rockKit';
 import { macroTexture } from '../textures';
 import { beside, CLAY, CLOTH, h2, heap, JAR, LEFT, OCHRE, overRoad, PLASTER, reach, RIGHT, room, RUST, TEAL, TIN, v3, WOOD, WOOD2, type FaceOf, type Input, type Lump, type Place } from './shared';
+import { decksOf } from '../decks';
 import { TUNNEL_SHOULDER, tunnelArc, tunnelCeiling, type Sample, type TrackData } from '../trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -189,9 +190,11 @@ export class BoontaKessel {
       const h = y1 - y0, g = sheet(w, h, 1.5), g2 = sheet(w * 0.55, h, 1.8), c = sheet(w * 1.5 + 5, 3.4 + w * 0.5, 1); add(g, pour, (y0 + y1) / 2, yaw); add(g2, pour, (y0 + y1) / 2, yaw + PI / 2); for (const t of [0.2, 0.2 + PI / 3, 0.2 + PI * 2 / 3]) add(c, puff, y0 + (3.4 + w * 0.5) / 2 - 0.25, yaw + t); return out;
     };
     const arch = td.setPieces.find(p => p.type === 'arch'); if (arch) {
-      this.arch = arch as { state?: number }; const s = S[arch.idx], U = 7, f = frame(s), land = from(s);
+      this.arch = arch as { state?: number }; const s = S[arch.idx], onDeck = decksOf(td), U = 7, f = frame(s), land = from(s);
       for (const sd of [LEFT, RIGHT]) {
         const near = s.hw + 13.5, far = room(s, near, near + 45, sd, edgeDist, 9), l = far - near; if (l < 16) continue;
+        // (`room` knows the roads on the ground only: one of the two walls lay across the Plattenweg)
+        if ([0, 0.25, 0.5, 0.75, 1].some(t => onDeck(s.x + s.rx * sd * (near + l * t), s.z + s.rz * sd * (near + l * t), s.y - 12, s.y + 40, 7))) continue;
         const mid = near + l / 2, low = Math.min(...[0, 0.5, 1].map(t => land(-sd * (near + l * t), 0))), base = Math.max(-6, Math.min(2, land(-sd * mid, 0))), rock = windWall(td.def.theme, arch.idx + sd * 7, l / U, 5, Math.max(1.4, (base - low) / U + 1.6)), g = rockGeometryOf(carve(rock, o.geometry >= 3 ? 0.085 : o.geometry >= 2 ? 0.12 : 0.18), 'Windwand');
         g.scale(U, U, U); if (sd === RIGHT) g.rotateY(PI); const seat = new Float32Array(g.attributes.position.count * 4); for (let i = 0; i < seat.length; i += 4) { seat[i] = s.y + s.ramp + base; seat[i + 3] = 2.6; } g.setAttribute('aSeat', new THREE.BufferAttribute(seat, 4)); const w = solid(g, o.carved, f, 'Windwand'); // (`aSeat`: sand banked up at its foot, materials.ts)
         w.position.set(-sd * mid, base, 0); // (its high end stands at the arch)

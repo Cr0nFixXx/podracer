@@ -13,6 +13,7 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
+import { decksOf } from './decks';
 import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
@@ -608,6 +609,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       }
     }
 
+    const onDeck = decksOf(td);
     // ---- sculpted 3-tier road embankment skirts & stratified canyon walls ----
     for (const side of [-1, 1]) {
       const sp: number[] = [], su: number[] = [], si: number[] = [];
@@ -621,8 +623,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         const open = side > 0 ? s.openR : s.openL;
         const ex = s.x + s.rx * side * s.hw, ez = s.z + s.rz * side * s.hw, ey = s.y + s.ramp - side * s.hw * s.bank + 0.16;
         // 3-point sculpted embankment skirt (omitted on open shortcut/cave forks so zero skirt slices across a merge, and on bridges which carry a box girder)
-        const okS = !s.gap && !open && !s.bridge && !s.lake; // (basins: the sheet reaches beyond the road edge)
+        // (nor where its foot would stand in another road or on the deck of one: it hung into the Erzgang and lay across the Tankweg)
         const bx = ex + s.rx * side * 3.8, bz = ez + s.rz * side * 3.8;
+        const okS = !s.gap && !open && !s.bridge && !s.lake && field.edgeDist(bx, bz) > 0.2 && !onDeck(bx, bz, ey - 7, ey + 1, 0, 0.4); // (basins: the sheet reaches beyond the road edge)
         const depth = okS ? Math.max(6.2, ey - heightAt(bx, bz) + 4.2) : 16;
         const mx = ex + s.rx * side * 0.75, mz = ez + s.rz * side * 0.75;
         sp.push(ex, s.surf > 0 && !s.lake ? ey - 0.16 : ey, ez, mx, ey - 0.85, mz, bx, ey - depth, bz); // (natural ground: the fascia starts below the road surface – its top used to show as a line of rock along the sand)
@@ -1919,7 +1922,9 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) stones.push(...walls.stones);
+  // (nor where another way leaves on a bridge: the rim of the main road lay across it)
+  const deck = decksOf(td), overDeck = (s: Sample, side: number) => { const w = side > 0 ? s.wallR : s.wallL, y = s.y + s.ramp; return [1, 6, 12].some(d => { const x = s.x + s.rx * side * (w + d), z = s.z + s.rz * side * (w + d); return deck(x, z, y - 3, y + 9, 1.5); }); };
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) stones.push(...walls.stones);
   const sand = plan ? wallDrifts({ td, plan, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }) : null, drifts = sand?.parts ?? []; if (sand) stones.push(...sand.stones);
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
@@ -1931,6 +1936,7 @@ function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: R
   { const cells = new Map<string, THREE.BufferGeometry[]>(); for (const g of drifts) { const c = g.boundingSphere!.center, k = `${Math.round(c.x / 300)},${Math.round(c.z / 300)}`; const l = cells.get(k); if (l) l.push(g); else cells.set(k, [g]); }
     for (const l of cells.values()) { const g = l.length > 1 ? mergeGeometries(l)! : l[0]; if (l.length > 1) l.forEach(q => q.dispose()); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = 'wallDrift'; m.receiveShadow = true; group.add(m); disp.push(g); } }
   for (const s of stones) {
+    if (deck(s.x, s.z, s.y - s.r, s.y + s.r * 1.2, s.r)) continue;
     const v = kit.variety.pick(s.x, s.z, rnd), head = (v.look & 1) === 1, f = forms[v.look >> 1], sy = s.r * (0.7 + rnd() * 0.5), top = head ? -f.low : f.top;
     kit.spots.stone.push({ form: v.look >> 1, size: s.r, seat: [s.y, 0, 0, 0.25 + s.r * 0.3], matrix: new THREE.Matrix4().compose(p.set(s.x, s.y + sy * (0.62 - top * 0.35) - sy * 0.45, s.z), standing(q, v.yaw, head, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7), sc.set(s.r, sy, s.r)) });
   }

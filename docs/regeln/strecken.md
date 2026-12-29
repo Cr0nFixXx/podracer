@@ -35,6 +35,14 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 4. Warnungen des Builders auswerten: Ungültige Routen kann er auslassen. Anzahl, Art, Untergrund, Mündungen und Deckfreiheit an `td.paths` bestätigen. Karte, Gegnerfahrt und [Einfahrtsprüfung](tests.md) ergänzen einander.
 5. Den Zeitgewinn mit `routes.ts` vergleichen. Entwurfsziel: 2 bis 5 Sekunden. Der feste CI-Vergleich verlangt **mehr als 1 und weniger als 6 Sekunden**, über fünf Sekunden tatsächliche Fahrt auf der Nebenstrecke und keine Havarie. Die Einfahrt soll ohne Wandkontakt mindestens 85 % des Tempos halten, die Änderung der Vertikalgeschwindigkeit an den Übergängen höchstens 15 m/s betragen. Die [verbliebenen Ausnahmen](../../TODO.md) sind keine gelockerten Grenzen für neue Kurse.
 
+### Bauten entlang der Nebenwege (Wüste, seit 29.12.2026)
+
+- Jeder benannte Weg hat eigene Bauteile. Den Plan führt [suites.ts](../../src/game/suites.ts): Name des Wegs, Teile, Reihenfolge. Ein Teil gehört nur einem Weg. Abkürzungen heißen über `cutName` in `data.ts`.
+- Ein Teil ist 24 m lang, für 17 m halbe Breite gezeichnet und wird entlang der Straße gebogen (`bend` in `bridgework.ts`). Über der Fahrbahn bleibt alles bis 15 m frei. In Höhlen (`inside`) steht alles neben der Fahrbahn, der Fels beginnt dort 3,4 m neben dem Rand.
+- **Schluchten brauchen Nischen.** Ohne sie steckt ein Teil in der Wand. `bays` sagt dem Gelände, wo sich der Fels auf 10 m weitet. Nach einer Änderung am Plan `CANYON_REV` erhöhen, der Browser hebt das Gelände auf.
+- **Hochwege kennt `edgeDist` nicht.** Wer Fels, Steine oder Bauten setzt, fragt zusätzlich [decks.ts](../../src/game/decks.ts).
+- Prüfen: `node tools/harness/live.mjs eval "$(cat tools/harness/aufweg.js)"` nennt alles, was in eine Fahrbahn ragt, `schwebt.js` alles, was in der Luft hängt. `tools/harness/runde.sh` macht beides samt Bildern für drei Strecken gleichzeitig.
+
 ## Sprünge und Bauwerke
 
 - **Rampe:** Anlauf und Landung eben halten. `TrackDef.level` dämpft zusätzliche Hügel. `findStraight` kann die Position verschieben. Erreichbarkeit mit unterschiedlichen Tempi und Fluglagen messen. Die Lücke ist kein Schalter, der auf die Boosttaste prüft.

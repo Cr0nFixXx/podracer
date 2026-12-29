@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RIB_RISE } from './rockParts';
 import type { RockSpot } from './rockKit';
 import { h2 } from './courses/shared';
+import { decksOf } from './decks';
 import type { TrackData } from './trackBuilder';
 
 export interface HillLand { height: (x: number, z: number) => number; edgeDist: (x: number, z: number) => number; /** something is built or stands here */ busy: (x: number, z: number, r: number) => boolean }
@@ -16,8 +17,7 @@ export function outcropSpots(td: TrackData, { height, edgeDist, busy }: HillLand
   const slope = (x: number, z: number) => { const gx = (height(x + E, z) - height(x - E, z)) / (2 * E), gz = (height(x, z + E) - height(x, z - E)) / (2 * E), g = Math.hypot(gx, gz) || 1e-6; return { g, ox: gx / g, oz: gz / g }; };
   const crowded = (x: number, z: number, r: number) => { const cx = Math.floor(x / 40), cz = Math.floor(z / 40); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const [u, v, q] of grid.get(`${cx + a},${cz + b}`) ?? []) if (Math.hypot(u - x, v - z) < (r + q) * 0.62) return true; return false; };
   // (the land knows only the roads that lie on it: a rib must not reach up into an elevated way either)
-  const decks = new Map<string, { x: number; y: number; z: number; hw: number }[]>(); for (const p of td.paths) p.samples.forEach((s, i) => { if (!s.bridge || i % 3) return; const k = key(s.x, s.z); if (!decks.has(k)) decks.set(k, []); decks.get(k)!.push({ x: s.x, y: s.y + s.ramp, z: s.z, hw: s.hw }); });
-  const onDeck = (x: number, z: number, top: number, low: number) => { const cx = Math.floor(x / 40), cz = Math.floor(z / 40); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of decks.get(`${cx + a},${cz + b}`) ?? []) if (top > q.y - 5 && low < q.y + 18 && Math.hypot(q.x - x, q.z - z) < q.hw + CLEAR) return true; return false; };
+  const deck = decksOf(td), onDeck = (x: number, z: number, top: number, low: number) => deck(x, z, low, top + 4, 0, CLEAR);
   for (const path of td.paths) path.samples.forEach((s, i) => {
     if (i % 6 || s.roof) return;
     for (const side of [-1, 1]) for (let d = 16, n = 0; d < FAR; d += 11, n++) {

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 44
+**Session Number:** 45
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -126,7 +126,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KR
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
+
+Sitzung 45, siebte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde7.md)). Alle 19 Nebenwege der drei Wüstenstrecken haben eigene Bauten aus Blender, auch die zwei Abkürzungen (Rohrgang, Mühlgang). Schluchten öffnen sich zu Nischen, wo etwas steht. Fels, Steine und Straßenränder meiden Hochwege (`decks.ts`). Neue Ladefelder aus Stahl. Messwerkzeug `aufweg.js`, Prüfrunde `runde.sh`. Wartet auf das Urteil des Auftraggebers.
 
 Sitzung 44, siebte Runde fortgesetzt ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Elf Arme sind gebaut und fahrbar: Boonta (Erzgang, Plattenweg, Kielsteg, Tankweg), Arena (Steinbruch, Aquädukt, Gerberschlucht), Dünenpass (Rostklamm, Sturmsteg, Dünenkehle, Windbrücke). Mit Hauptstrecke und altem Nebenweg liegen so bis zu vier Wege nebeneinander. Ein Arm ist mindestens 80 % so breit wie seine Straße, hat keine Kurve unter rund 105 m Radius und kostet oder spart höchstens 2 s. Behoben: Stufe von 0,3 m bis 3 m an den Gabeln (warf Pods mit 40 m/s hoch), Windsäulen mitten auf den Hochwegen, wegfallender alter Nebenweg.
 
@@ -148,7 +150,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**Go des Auftraggebers zu Tatooine abwarten** ([Bericht](docs/verlauf/2026-12-28-tatooine-remake.md), geprüfter Stand `0c55ae7`). Danach die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen), dann 2OA.
+**Urteil des Auftraggebers zu Tatooine lesen** (offene Issues mit `AN: Agent 9E`). Bei Zustimmung die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen, Vorgaben und Hinweise in Issue #37 mitlesen, das betrifft den Parallellauf von 9D), dann 2OA. Bei Änderungswünschen dort zuerst.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -247,6 +249,13 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/suites.ts` (neu), `superworks.ts`: Belegungsplan der Bauten je Weg ohne Geometrie, vom Gelände mitgelesen (2KR).
+- `src/game/canyon.ts` (`bays`, `CANYON_REV` 3), `cliffFace.ts`, `wallDrifts.ts`: Nischen von 10 m in Schluchten, flacher Sand darin (2KR).
+- `src/game/decks.ts` (neu), `outcrops.ts`, `world.ts`, `courses/boonta.ts`: Fels, Steine, Straßenrand und Windwand meiden Hochwege, Böschung endet an anderen Straßen (2KR).
+- `src/game/data.ts` (`cutName`), `trackBuilder.ts`: Namen der Abkürzungen (2KR).
+- `src/game/ambience.ts` (`spans`): Lampenketten nur zwischen nahen Masten (2KR).
+- `tools/blender/aufbau.py`, `src/assets/kits/tatooine.json`: 41 Bauteile entlang der Wege (2KR).
+- `tools/harness/aufweg.js`, `wer.js`, `runde.sh` (neu): Messung der Fahrbahnen, Prüfrunde über drei Strecken zugleich.
 - `src/game/trackBuilder.ts` (`relax`, `ARM_BEND`, `stitchBranch`, `parts`): Arme folgen an der Gabel Höhe und Neigung der Straßenkante, weiten enge Kurven selbst auf, bleiben unter 11 % Steigung. Felsbögen nicht in Weitungen über 40 m (2KR).
 - `src/game/data.ts`: alter Nebenweg von Boonta vor den Armen, breitere Arme (Kielsteg, Tankweg, Steinbruch), Felsbogen des Dünenpasses in der Schlucht bei 30 % (2KR).
 - `src/game/courses/tatooine.ts` (`settleLand`): die Suche nach ebenem Boden meidet Hochwege (2KR).
@@ -530,11 +539,17 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T05:58Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-29T05:56Z | 2KR | `THIS` | ONLY="ways: nothing that stands" npm run check:unit | PASS | Kein Bauteil unter oder in einem Hochweg. Ohne die Korrektur rot (Boonta, 23 m unter dem Deck). |
-| 2026-12-29T05:40Z | 2KR | `THIS` | ONLY="alts: …" (7 Tests), arches, caves, outcrops, nothing of its scenery | PASS | Elf Arme: höchstens 15 m/s Höhensprung je Bild, keine Wandberührung, Zeit höchstens 2 s neben der Hauptstrecke. |
+| 2026-12-29T14:05Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T14:03Z | 2KR | `THIS` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
+| 2026-12-29T13:59Z | 2KR | Arbeitsbaum | node tools/ci/parallel.mjs auf der CPU-Sandbox | FAIL | Nur `ambience`: Lampenkette von 66 m am Dünenpass, Folge der breiteren Schlucht. Behoben (`spans`). |
+| 2026-12-29T13:58Z | 2KR | Arbeitsbaum | runde.sh auf der GPU-Sandbox, drei Strecken | PASS | 17 Bilder, keine Shader-Meldung. Nichts Fremdes mehr auf Plattenweg, Kielsteg, Förderbrücke, Aquädukt. Klippenfels an Erzgang 84 % und Tankweg 17 % wird noch gemeldet. |
+| 2026-12-29T13:26Z | 2KR | `95769df423a9f4ec019aaa9a29296ca05b9d1db9` mit neuem Bausatz | node tools/ci/parallel.mjs auf der CPU-Sandbox | PASS | 507 Modultests, alle Strecken, Pods, Relay, 321 s. |
+| 2026-12-29T13:21Z | 2KR | `95769df423a9f4ec019aaa9a29296ca05b9d1db9` | npm run build auf der Maschine mit 2 GB | PASS | Exit 0 in 23 s, Einzeldatei 70,3 MB. |
+| 2026-12-29T05:58Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | gates.sh auf der CPU-Sandbox | FAIL | Ein Modultest: `tunnel ceiling`. Behoben in `8431092`, übrige vier Prüfungen Exit 0. |
+| 2026-12-29T05:56Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | ONLY="ways: nothing that stands" npm run check:unit | PASS | Kein Bauteil unter oder in einem Hochweg. Ohne die Korrektur rot (Boonta, 23 m unter dem Deck). |
+| 2026-12-29T05:40Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | ONLY="alts: …" (7 Tests), arches, caves, outcrops, nothing of its scenery | PASS | Elf Arme: höchstens 15 m/s Höhensprung je Bild, keine Wandberührung, Zeit höchstens 2 s neben der Hauptstrecke. |
 | 2026-12-29T03:20Z | 2KR | `f7d32134` | gates.sh auf der CPU-Sandbox | SKIP | Sitzung unterbrochen, ersetzt durch den Lauf auf dem neuen Stand. |
-| 2026-12-29T03:18Z | 2KR | `THIS` | ONLY="caves: rock", "arches: every", "outcrops: ribs" npm run check:unit | PASS | Vier Höhlen ohne Fels unter 8,4 m, Unterseite der drei Bögen höchstens 1,5 m innerhalb und 4 m außerhalb der Trefferlinie, kein Fels auf der Piste. |
+| 2026-12-29T03:18Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | ONLY="caves: rock", "arches: every", "outcrops: ribs" npm run check:unit | PASS | Vier Höhlen ohne Fels unter 8,4 m, Unterseite der drei Bögen höchstens 1,5 m innerhalb und 4 m außerhalb der Trefferlinie, kein Fels auf der Piste. |
 | 2026-12-29T02:57Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0 in 24 s, 207 MB Reserve (vorher 61), Einzeldatei 57,2 MB. |
 | 2026-12-29T02:52Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | FAIL | Mit den neuen Bausätzen (27 MB) vom System beendet. Behoben: sie laufen nicht mehr durch den Bündler, `tools/build.mjs` hängt sie an. |
 | 2026-12-29T02:36Z | 2KR | `a6dcedcb1fbef809defb039e49bd186242188bb5` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 509 Modultests, alle Strecken, Relay, HTTP 200. |
@@ -821,7 +836,11 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Elf gleichwertige Arme, Gabeln ohne Stufe, Bauten nicht mehr unter Hochwegen, Bau ohne Quellkarte.
+- **`THIS`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).
+- **`95769df423a9f4ec019aaa9a29296ca05b9d1db9`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (Aufbauten, Ladefelder, Rohblöcke).
+- **`8edaba368f4241d3804bf5e790c8736de4099140`:** 2KR: Eigene Aufbauten je Arm, Grundmauern, Deckenlöcher.
+- **`84310920e4dcb839a80b9f114bf2c93c70987463`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (4K-Stufe, Verankerung, Tunneldecke).
+- **`2619f387e805dda0518ba815dc7ac749373f5018`:** 2KR: Elf gleichwertige Arme, Gabeln ohne Stufe, Bauten nicht mehr unter Hochwegen, Bau ohne Quellkarte.
 - **`2b9c9de74ee92a93d54e4e7b452a0800d83ffa1c`:** 2KR: Zwischenstand von der Render-Sandbox gesichert.
 - **`3d86e22f6f11642e640bd76219fae03c39408f6d`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert.
 - **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung zu Issue #33 gesichert (Verankerung, Brücken, Arme). Tests der Gabelungen noch rot.

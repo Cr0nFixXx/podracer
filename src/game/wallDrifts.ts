@@ -11,6 +11,8 @@ import type { TrackData } from './trackBuilder';
 
 /** metres over the edge of the road at most · tallest wedge at the rock · points across */
 export const REACH_IN = 4.2, TALLEST = 4.4;
+/** where a gorge opens for something that stands there: more sand would bury it */
+const BAY_TALLEST = 1.1;
 const P = 9;
 /** feet further out than this have a slope of rubble of their own (`canyonWalls`) */
 const NEAR = 11;
@@ -29,7 +31,7 @@ export function wallDrifts({ td, plan, land, edgeDist, geometry }: DriftInput): 
     for (let r = 0; r < R; r++) {
       const q = S[r * step], wall = side > 0 ? q.wallR : q.wallL, rock = side > 0 ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, f = F[r * step];
       if (q.bridge || q.gap || q.roof || q.lake || q.zeroG || q.underpass || q.ramp > 0 || (side > 0 ? q.openR : q.openL) || (!rock && f > NEAR)) continue;
-      const b = rock ? Math.max(wall, q.hw) + 0.4 : Math.max(q.hw + f, wall + 1); if (edgeDist(q.x + q.rx * side * (b + 1), q.z + q.rz * side * (b + 1)) < 0.6) continue; // (the wall of a fork)
+      const b = rock ? Math.max(wall, q.hw) + (plan.bays[path.id]?.[r * step] ? Math.max(0.4, f) : 0.4) : Math.max(q.hw + f, wall + 1); if (edgeDist(q.x + q.rx * side * (b + 1), q.z + q.rz * side * (b + 1)) < 0.6) continue; // (the wall of a fork)
       foot[r] = b;
     }
     let run: number[] = []; const runs: number[][] = []; for (let r = 0; r < R; r++) { if (foot[r] > 0) run.push(r); else if (run.length) { runs.push(run); run = []; } } if (run.length) runs.push(run);
@@ -38,7 +40,7 @@ export function wallDrifts({ td, plan, land, edgeDist, geometry }: DriftInput): 
       for (let r = 0; r < L; r++) {
         const q = S[l[r] * step], arc = l[r] * step * 2, b = foot[l[r]], end = ss(0, 7 / step, Math.min(r, L - 1 - r)), free = b - q.hw;
         // big fans, small heaps, and stretches where the wind has swept the rock clean
-        const big = ss(0.42, 0.78, wander(arc / 46, seed)), small = wander(arc / 12.5, seed + 3), k = Math.max(0, big * (0.5 + 0.7 * small) + 0.42 * small - 0.07) * end, H = Math.min(TALLEST, 0.2 + 4.3 * k), W = Math.min(1.1 + H * (1.6 + 1.5 * wander(arc / 21, seed + 6)), free + REACH_IN);
+        const big = ss(0.42, 0.78, wander(arc / 46, seed)), small = wander(arc / 12.5, seed + 3), k = Math.max(0, big * (0.5 + 0.7 * small) + 0.42 * small - 0.07) * end, H = Math.min(TALLEST - (plan.bays[path.id] ? (TALLEST - BAY_TALLEST) * ss(1.5, 7, free) : 0), 0.2 + 4.3 * k), W = Math.min(1.1 + H * (1.6 + 1.5 * wander(arc / 21, seed + 6)), free + REACH_IN);
         // (in groups, most of them small: a wall sheds where it is broken)
         if (r % Math.max(1, Math.round(3 / step)) === 0 && wander(arc / 33, seed + 9) > 0.52) for (let c = 0; c < 2; c++) { const a = h1(arc * 0.71 + c * 5.3 + seed); if (a < 0.4) continue; const size = 0.35 + 1.25 * h1(arc * 1.3 + c * 3.1) ** 2.4, u = b + 0.25 - Math.min(free + 0.2, size * 0.7 * a), x = q.x + q.rx * side * u + q.tx * (a - 0.5) * 5, z = q.z + q.rz * side * u + q.tz * (a - 0.5) * 5; stones.push({ x, y: q.y + q.ramp - side * Math.min(u, q.hw) * q.bank + H * 0.45 * a, z, r: size, ox: q.rx * side, oz: q.rz * side }); }
         for (let j = 0; j < P; j++) {

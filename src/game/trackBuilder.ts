@@ -748,7 +748,7 @@ export function buildTrack(def: TrackDef): TrackData {
     for (let i = 0; i < n2; i++) { const p = c2.getPointAt(i / (n2 - 1)); const s = makeSample(p, scHw, i * DS); s.canyon = true; ss.push(s); }
     finalizeSamples(ss, false);
     const pid = paths.length;
-    const path: Path = { id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side };
+    const path: Path = { id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side, ...(def.cutName && pid === 1 ? { name: def.cutName } : {}) };
     paths.push(path);
     stitchBranch(ss, L2, ia, ib, side, pid, false);
   }

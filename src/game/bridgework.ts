@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { masonry, plinth, type Ground } from './anchor';
 import { kitGeometry, kitPart, type KitPart } from './kits';
+import { FIELD } from './suites';
 import { DS, type Path, type Sample, type TrackData } from './trackBuilder';
 
-/** samples of one field, 24 m */
-export const FIELD = 12;
+export { FIELD };
 const CORE = 14, HALF = 17, LIFT = 0.17;
 /** how deep a field reaches below the road and where its pier begins, metres */
 const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 } };

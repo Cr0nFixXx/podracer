@@ -152,7 +152,8 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
     for (let r = 0; r < R; r++) {
       const q = S[r * step], wall = side > 0 ? q.wallR : q.wallL, rock = side > 0 ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, f = F[r * step]; hard[r] = rock ? 1 : 0;
       if ((q.bridge && f < 24) || (q.gap && !q.drop && !rock) || q.tun === 3 || q.zeroG || (side > 0 ? q.openR : q.openL) || f > 245) continue; // (across an abyss or a basin too: from the coarse land alone those walls were smooth ramps)
-      const b = rock ? Math.max(wall, q.hw) + 0.4 : Math.max(q.hw + f, wall + 1), c = q.curv * side; if (c > 0 && (b + back + 7) * c > 0.9) continue; if (c > 0) ends[r] = Math.min(ends[r], 0.96 / c - b);
+      // (rock stands right at the road, except where the gorge opens for something that stands there)
+      const b = rock ? Math.max(wall, q.hw) + (plan.bays[path.id]?.[r * step] ? Math.max(0.4, f) : 0.4) : Math.max(q.hw + f, wall + 1), c = q.curv * side; if (c > 0 && (b + back + 7) * c > 0.9) continue; if (c > 0) ends[r] = Math.min(ends[r], 0.96 / c - b);
       if ((rock ? [b + 5, b + back + WALL_RISE + 6] : [b - Math.min(f * 0.6, 16), b, b + back + WALL_RISE + 6]).some(d => edgeDist(q.x + q.rx * side * d, q.z + q.rz * side * d) < 1.2)) continue; // (another road)
       if (Math.min(edgeDist(q.x + q.rx * side * (b + back + WALL_RISE + 6), q.z + q.rz * side * (b + back + WALL_RISE + 6)), 2 * edgeDist(q.x + q.rx * side * (b + 6), q.z + q.rz * side * (b + 6))) < 11) other[r] = 1; // (one that is close: every point is asked)
       if ([b, b + back, b + back + WALL_RISE + 6].some(d => ceil(q.x + q.rx * side * d, q.z + q.rz * side * d) < 1e6)) under[r] = 1;
