@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 47
+**Session Number:** 48
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -157,7 +157,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 47 (Agent 9D). **2OA und 2LZC sind abgenommen**, die Urteile des Auftraggebers stehen in Issue #39 und #37 aus.
+Sitzung 48 (Agent 9D). Die letzten Änderungen aus Sitzung 47 lagen nur noch auf den Render-Sandboxes und sind jetzt committet: Höhle kürzer und zwischen den beiden Überführungen, eigener Schnittplan dafür, Lichtschacht und Regen ohne Dunstkegel, schnellere Sichtlinien im Wald. **2OA und 2LZC sind abgenommen**, die Urteile des Auftraggebers stehen in Issue #39 und #37 aus.
 
 **2OB, Kronendach-Ring neu gebaut**: Wald aus gestürzten Riesen, eigener Bausatz mit 14 Teilen (`tools/blender/canopy.py`), eigener Schnittplan, Stollen aus Kernholz (`render/heartwood.ts`), Höhle mit Lichtsäulen und Regen (`courses/canopy.ts`), Brücken und Ränder aus Stämmen (`trunkBridges.ts`), Gabelung mit drei Wegen, Bahn 54 statt 62 m breit, Nebenwege 34 statt 26 m.
 
@@ -219,6 +219,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/courses/canopy.ts`, `canyon.ts`, `data.ts`, `courses/baroonda.ts` (`sightLines`): Kalkdom kürzer und frei von den Überführungen, Lichtschacht (2OB, Sitzung 48).
 - `src/game/courses/canopy.ts`, `trunkBridges.ts`, `render/heartwood.ts`, `tools/blender/canopy.py`, `src/assets/kits/canopy.json` (alle neu), `data.ts`, `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `kits.ts`, `world.ts`, `courses/baroonda.ts` (`onRing`, `onForest`, `sightLines`), `courses/index.ts`, `ambience.ts`, `forkMarks.ts`, `setPieces.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `waterfalls.ts`, `flora/index.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Kronendach-Ring neu (2OB).
 - `src/game/render/crag.ts` (neu), `render/glacier.ts`, `terrainMaterial.ts`, `world.ts` (`CRAGGY`), `tools/ci/shaderlimits.ts`: Fels bleibt in jeder Entfernung scharf (2LZC).
 - `src/game/river.ts`, `riverBridges.ts`, `courses/baroonda.ts`, `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json` (alle neu), `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `flora/index.ts`, `kits.ts`, `world.ts`, `data.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `courses/index.ts`, `courses/shared.ts`, `breakage/shapes.ts`, `render/localFog.ts`: `ambience.ts`, `breakage/index.ts`, `waterfalls.ts`, `tools/ci/unit.ts`: Dschungelfluss-Sprint neu (2OA).
@@ -292,7 +293,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T20:06Z | 2OB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T20:39Z | 2OB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T20:37Z | 2OB | Arbeitsbaum | Typprüfung, Bildbogen Ultra mit zwölf Blicken (GPU-Sandbox) | PASS | Kernholz-Stollen, Kalkdom mit Lichtschacht, Farnklamm, Kronenpfad gesehen. |
+| 2026-12-29T20:36Z | 2OB | `81ef3fe636fc97558774894cecfc8bf036e33863` | gates9d.sh auf der CPU-Sandbox | SKIP | Abgebrochen, der Stand war durch ungesicherte Änderungen überholt. |
 | 2026-12-29T20:02Z | 2OB | Arbeitsbaum | betroffene Modultests einzeln (`Kronendach-Ring:`, `ambience`, `alts:`, `forks:`, `gorge`, `overhead`, `materials: no material`) | PASS | Eine Regel angepasst: Der Ring darf wie die Heulerschlucht mehr als drei Nebenstrecken haben. |
 | 2026-12-29T19:52Z | 2OB | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Zwei Modultests: Ausgucke und Einbaumplätze galten für das alte Land. Ausgucke im Test begründet ausgenommen, den Dörfern Platz gelassen. |
 | 2026-12-29T19:36Z | 2LZC | `69cd09564034ab67cbaf94c381bd28136dc3d421` | gates9d.sh auf der CPU-Sandbox | PASS | 531 von 531 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
@@ -442,7 +445,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OB: Kronendach-Ring neu, Zwischenstand; 2LZC: Quittung.
+- `THIS`: 2OB: Kalkdom zwischen den Überführungen, Lichtschacht und Regen, schnellere Sichtlinien (aus den Render-Sandboxes gesichert).
+- **`81ef3fe636fc97558774894cecfc8bf036e33863`:** 2OB: Kronendach-Ring neu, Zwischenstand; 2LZC: Quittung.
 - **`69cd09564034ab67cbaf94c381bd28136dc3d421`:** 2LZC: Fels und Berge scharf in jeder Entfernung (Issue #37), 2OA: Quittung.
 - **`ec332b1b59d7d4e7bed533aae554f8fdbfd1406e`:** 2OA: Feinschliff, Bogen aus Keilsteinen, Felswände laufen aus.
 - **`2df2251ba7dfacb337e8ce16e93ad4baa624a962`:** 2OA: Dschungelfluss-Sprint fertig gebaut, Tests, Bericht und Regeln.

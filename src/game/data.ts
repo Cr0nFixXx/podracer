@@ -733,12 +733,12 @@ export const TRACKS: TrackDef[] = [
     // and the Farnklamm ('gorge') past the first S. Corners 6, 8, 17 and 23 are sharpened by hand (two helper points 180 m from the
     // apex): bends of R 250–500 m are flown flat out. The points come from the approved sketch and were tuned by hand.
     id: 'canopy', name: 'Kronendach-Ring', planet: 'Baroonda', theme: 'jungle', type: 'circuit', difficulty: 4, setPieces: { arch: [0.235], boulder: [0.56] },
-    desc: 'Verschlungen unter dem Blätterdach: zweimal im S quer durch die Mitte, viermal über oder unter der eigenen Bahn, Weitsprung über die Schlucht, Abwurf in den Ostbogen und die Wurzelhöhle mit sechs Kammern – davor eine Gabelung mit drei Wegen (Nordsteg und Kronenpfad), dazu Wurzelstollen und Farnklamm.',
+    desc: 'Verschlungen unter dem Blätterdach: zweimal im S quer durch die Mitte, viermal über oder unter der eigenen Bahn, Weitsprung über die Schlucht, Abwurf in den Ostbogen und der Kalksteindom, in den Licht und Regen fallen – davor eine Gabelung mit drei Wegen (Nordsteg und Kronenpfad), dazu Wurzelstollen und Farnklamm.',
     pts: [[1.84,11.05,-2,31],[0,8.39,0,20],[0.2,5.12,2,20],[2.25,2.25,6,20],[4.71,1.43,12,20],[6.75,2.87,22,20],[9.02,4.27,24.6,20],[10.2,5,26,20],[9.52,6.2,25.2,20],[8.39,8.19,24,20],[8.12,9.83,19.6,20],[7.9,11.2,16,20],[6.52,11.12,16,20],[5.32,11.05,16,20],[4.09,12.49,18,20],[1.12,15.17,18,20],[1.23,17.19,8,20],[3.28,19.65,-4,20],[6.75,20.26,-4,20],[8.59,19.86,-4,20],[10.44,19.45,-4,20],[12.23,18.8,3,20],[13.71,17.6,10,20],[14.32,16.51,13.8,20],[15,15.3,18,20],[13.92,14.44,20.6,20],[12.49,13.3,24,20],[12.08,10.85,18,20],[10.64,9.01,6,20],[8.39,8.19,-8,20],[6.35,7.37,-8,20],[5.5,6.56,-6.6,20],[4.5,5.6,-5,20],[5.28,4.46,-5.8,20],[5.53,4.09,-6,20],[6.75,2.87,-10,20],[10.8,-0.8,-8,20],[12.2,-0.78,-8,20],[13.6,-0.75,-8,20],[15.35,0.82,-6,20],[17.81,2.87,-8,20],[17.4,5.53,-10,20],[19.45,7.37,-8,20],[20.47,10.03,-4,20],[18.63,12.28,0,20],[15.97,11.87,0,20],[14.12,12.28,-4,20],[12.49,13.3,-6,20],[10.23,14.12,-6,20],[7.98,14.94,-6,20],[5.73,14.12,-10,20],[4.09,12.49,-12,20]],
     canyons: [[0.1, 0.128], [0.555, 0.6], [0.94, 0.968]],
     ramps: [{ at: 0.272, len: 56, h: 6, gap: 116 }, { at: 0.4, len: 36, h: 3, gap: 70 }, { at: 0.915, len: 36, h: 3, gap: 74 }],
     drops: [{ at: 0.64, h: 15 }],
-    cave: { len: 640, depth: 10, chambers: 6, at: 0.76 },
+    cave: { len: 320, depth: 8, chambers: 3, at: 0.777 } /* (2OB: between the two places where the northern way crosses over; the old one, 640 long, lay right under both) */,
     tunnels: { n: 2 },
     shortcuts: [],
     obstacles: [[0.5, 0.53, 4], [0.66, 0.685, 4], [0.945, 0.968, 4]],

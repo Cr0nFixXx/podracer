@@ -12,7 +12,7 @@ import { Strata, within } from './strata';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 9;
+export const CANYON_REV = 10;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) · 1: no wall at all, the land climbs from here as the flank of a mountain */
@@ -73,7 +73,7 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   //  and only where the course has walls anyway does the rock come close)
   canopy: { style: { bed: 3.6, bench: 1.25, talus: 0.34, flute: 1.3, relief: 0.85, notch: 0.66, seed: 83, tall: 0.6, taper: 24 }, stretches: [
     [0, 'A', 'A'], [0.03, 'V', 'V'], [0.044, 'B', 'B'], [0.099, 'S', 'S'], [0.129, 'V', 'T'], [0.15, 'T', 'V'], [0.19, 'V', 'V'], [0.222, 'B', 'T'], [0.252, 'V', 'V'], [0.27, 'D', 'D'], [0.292, 'T', 'V'], [0.32, 'V', 'G'], [0.343, 'B', 'V'], [0.392, 'D', 'D'], [0.41, 'V', 'T'], [0.434, 'S', 'S'], [0.464, 'T', 'V'],
-    [0.495, 'V', 'T'], [0.522, 'T', 'V'], [0.536, 'S', 'S'], [0.6, 'V', 'T'], [0.608, 'G', 'G'], [0.626, 'D', 'V'], [0.65, 'B', 'T'], [0.69, 'V', 'V'], [0.704, 'T', 'T'], [0.722, 'S', 'S'], [0.808, 'V', 'T'], [0.835, 'B', 'B'], [0.87, 'V', 'V'], [0.889, 'T', 'T'], [0.907, 'V', 'D'], [0.924, 'V', 'B'], [0.939, 'S', 'S'], [0.969, 'T', 'T'], [0.985, 'A', 'A']] },
+    [0.495, 'V', 'T'], [0.522, 'T', 'V'], [0.536, 'S', 'S'], [0.6, 'V', 'T'], [0.608, 'G', 'G'], [0.626, 'D', 'V'], [0.65, 'B', 'T'], [0.69, 'V', 'V'], [0.704, 'T', 'T'], [0.724, 'V', 'G'], [0.754, 'S', 'S'], [0.797, 'T', 'V'], [0.812, 'V', 'T'], [0.835, 'B', 'B'], [0.87, 'V', 'V'], [0.889, 'T', 'T'], [0.907, 'V', 'D'], [0.924, 'V', 'B'], [0.939, 'S', 'S'], [0.969, 'T', 'T'], [0.985, 'A', 'A']] },
 };
 
 /** is the land of this course cut by a plan? Then the browser may keep it only together with `CANYON_REV`. */
