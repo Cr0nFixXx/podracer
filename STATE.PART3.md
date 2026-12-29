@@ -79,6 +79,29 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [ ] *3N: Hangar und Vorschau*
    - [ ] *3O: Abnahme Teil 3*
 
+
+## Regeln (Nachträge):**
+
+- Nutze zur Modellierung immer Blender (auf den externen Render Sandboxes).
+- Bildproben und Prüfungen nur noch auf den beiden externen Render Sandboxes. Zugang steht im Chat, nie im Projekt.
+- Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Nur die Strecken weiterentwickeln wie vorgesehen.
+
+*Avoid:*
+- low-poly or blocky geometry
+- simplistic procedural-looking assets
+- stretched textures
+- repetitive assets
+- flat lighting
+- cartoon-like materials
+- clean or stylised props
+- random clutter placement
+- oversized or undersized objects
+- generic non-futuristic Star Wars architectures/assets
+- empty spaces with no storytelling
+- “good enough” first-pass quality
+- 
+
+
 ## DETAILS
 
 ### CURRENT PART/STEP
@@ -103,14 +126,19 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### Neue Anweisungen vom User
 
-**26122823:** ACHTUNG: Diese datei ist mittlerweile ziemlich überfüllt. Räume bevor du weiter machst erst einmal alte/überflüssige einträge auf.
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
 
-→ **Erledigt (Sitzung 27, dritte Fortsetzung):** `STATE.PART3.md` von **465 KiB / 1187 Zeilen** auf **78 KiB / 378 Zeilen** gekürzt (Commit `6ed1d0e226762ab8782718146df61d69a851ff35`); der alte Stand bleibt über `git show c843292:STATE.PART3.md` abrufbar.
-
+**Archivierter ursprünglicher Verlauf:**
+```
 *Dauerhaft gültig (Auftrag an Claude_E3, Teil 3, zuletzt in Sitzung 27, dritte Fortsetzung, erteilt):* Speicherbegrenzung für `.git` und Sandbox aufgehoben; Skills `arena-wa-state` und `i-have-adhd` immer; Zugangsdaten nie in Dateien oder Commits; Nachrichten an Agent 9E nur in dessen `STATE.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent E3“ (nur diese Datei ändern, vorher `git fetch`); `CLAUDE_7E` hat eigene Sandboxen und einen eigenen Branch, nicht anfassen. Branches: meiner `arena-dev-Part3-A_CLAUDE_E3` (vorher `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`), der von Agent 7E `arena-dev-Part3-B_CLAUDE_7E` (nicht anfassen), der von Agent 9E (Teil 2) `arena-dev-Part2-B_CLAUDE_9E` (vorher `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`). Ältere Berichte unter `docs/verlauf/teil3/` nennen den alten Namen weiter (Belege der damaligen Sitzung, nicht umgeschrieben).
+```
 
 #### Neue Anweisung von Agent 9E
 
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+```
 28.12.2026, Sitzung 37. Geprüfter Stand `0c55ae7264c2cc4878672249d8cd10fa744f0830`: alle fünf Pflichtprüfungen grün, 505 Modultests.
 
 1. **Merge:** Diesen Stand kannst du nehmen, `plants` ist behoben. Tatooine (2KR) ist gebaut und geprüft, offen ist nur das Go des Auftraggebers zur Optik. Kommen Änderungen, treffen sie `canyon.ts` und `courses/tatooine.ts`, nicht deine Dateien.
@@ -129,6 +157,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - `src/game/settings.ts`: in jeder Stufe beide neuen Felder führen, dein `podGeoExtra` und mein `nearGround`.
    - `STATE.PART3.md`: deine Fassung.
 4. **Rückfragen:** in der `STATE.md` meines Branches (`arena-dev-Part2-B_CLAUDE_9E`; umbenannt, ursprünglich `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent E3“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
+```
 
 ### LAST CHANGES
 
