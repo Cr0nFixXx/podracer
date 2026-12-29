@@ -218,14 +218,15 @@ export function ringServoTests({ test, ok, eq, throws }: Bench) {
     }
   });
 
-  test('pods: 3C-4b only the ring racer moves its segments per servo angle: the hardware shader reads the offset, the rivals, the hull and the rams stay as they were', () => {
+  test('pods: 3C-4b only the ring racer moves its segments per servo angle: the hardware and the ram shaders read the offset, the rivals and the hull stay as they were', () => {
     eq(JSON.stringify(PODS.filter((p) => flapConfigFor(p.id).ring).map((p) => p.id)), '["cinder"]', 'the Cinder is the only ring racer');
     const mat = strip(readFileSync('src/game/podMaterials.ts', 'utf8'));
     const body = (name: string) => { const i = mat.indexOf(`export function ${name}(`), j = mat.slice(i + 10).search(/\n(?:export |const |let |function )/); ok(i >= 0, `${name} exists`); return mat.slice(i, j < 0 ? undefined : i + 10 + j); };
     eq(mat.split("'flapOff'").length - 1, 1, 'flapOff is read in exactly one place');
-    eq(mat.split('ringOffsetNode(').length - 1, 1, 'ringOffsetNode is called exactly once');
+    eq(mat.split('ringOffsetNode(').length - 1, 2, 'ringOffsetNode is called exactly twice: the hardware shader and (3C-4c-2a) the ram shader');
+    ok(body('flapRamMaterial').includes("userDataN('flapAngle', 'float').add(ringOffsetNode(phi))"), 'the ram shader turns by flapAngle + the offset of its segment (the slanting rams of the ring follow their own segment)');
     ok(body('flapHardwareMaterial').includes("userDataN('flapAngle', 'float').add(ringOffsetNode(fp.x))"), 'the hardware shader turns by flapAngle + the offset of its segment');
-    for (const name of ['hullMaterial', 'sharedOpponentHullMaterial', 'sharedOpponentFarHullMaterial', 'flapRamMaterial', 'petalMaterial']) ok(!body(name).includes('ringOffsetNode') && !body(name).includes('flapOff'), `${name} does not read the offset (rivals and rams stay bit-identical)`);
+    for (const name of ['hullMaterial', 'sharedOpponentHullMaterial', 'sharedOpponentFarHullMaterial', 'petalMaterial']) ok(!body(name).includes('ringOffsetNode') && !body(name).includes('flapOff'), `${name} does not read the offset (rivals and rams stay bit-identical)`);
     ok(mat.includes("const q = floorN(phi.mul(2 / Math.PI));") && mat.includes('select(q.lessThan(0.5), off.x, select(q.lessThan(1.5), off.y, select(q.lessThan(2.5), off.z, off.w)))'), 'the shader picks the quarter k = floor(phi / (pi / 2)) and its component x y z w in this order');
     const pm = strip(readFileSync('src/game/podModel.ts', 'utf8'));
     ok(pm.includes('const ringRacer = flapConfigFor(def.id).ring === true;'), 'a racer is a ring racer by its flap config');
@@ -237,6 +238,8 @@ export function ringServoTests({ test, ok, eq, throws }: Bench) {
     ok(pm.includes('Math.max(airbrake, (driver?.input?.brake ?? 0) * 0.82)'), 'the demand is the one of FlapServos.step');
     ok(pm.includes('if (ringServos) ringServos[hwMeshes[i].side < 0 ? 0 : 1].offsets(bankA, hwMeshes[i].m.userData.flapOff);'), 'the hardware gets the offsets of its own bank');
     ok(pm.includes('hw.userData.flapOff = new THREE.Vector4();'), 'every hardware mesh starts with offset 0 (the shader reads it from the first frame)');
+    ok(pm.includes('rm.userData.flapOff = new THREE.Vector4();'), 'every ram mesh starts with offset 0 (3C-4c-2a)');
+    ok(pm.includes('if (ringServos) ringServos[ramMeshes[i].side < 0 ? 0 : 1].offsets(ramA, ramMeshes[i].m.userData.flapOff);'), 'the rams get the offsets of their own bank (3C-4c-2a)');
     const list = strip(readFileSync('src/game/podMaterialList.ts', 'utf8'));
     ok(list.includes('flapOff: new THREE.Vector4()'), 'the texture check builds the hardware material with the new user data');
   });

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero } from '../../src/game/podAssembly';
-import { RING_GAIN, ringHardware, ringHwKey, ringLodFor } from '../../src/game/podRing';
+import { RING_GAIN, RING_LINKS_IN_GAME, ringHardware, ringHwKey, ringLodFor } from '../../src/game/podRing';
 import { posePoint, ringHwMeta, ringHwParts, ringHwPiece, ringHwStations, toLocal } from '../../src/game/podRingHw';
 import type { Bench } from './unitPods';
 
@@ -41,10 +41,13 @@ export function ringBuildTests({ test, ok, eq }: Bench) {
     const src = ringHwParts(ringLodFor(SEG));
     const stations = ringHwStations();
     const nVert = build.moving.reduce((a, m) => a + m.geo.attributes.position.count, 0);
-    const dataMoving = [...src.keys()].filter((id) => ringHwPiece(id).cls !== 'static').length;
-    eq(build.moving.length, dataMoving, 'every moving part of the data becomes one tagged piece');
-    eq(build.moving.length + build.fixed.length, src.size, 'moving + fixed = all parts of the stage');
-    ok(build.moving.length >= 36 && build.fixed.length >= 9, `mid stage: 36 moving and 9 fixed parts (${build.moving.length} / ${build.fixed.length})`);
+    // 3C-4c-2a: the two-bar links (lo*, up*) are not built any more, the slanting rams (podRingStrut.ts) replace them; the data keep them until 3C-4c-2b
+    const isLink = (id: string) => ringHwPiece(id).cls === 'lower' || ringHwPiece(id).cls === 'upper';
+    const nLinks = [...src.keys()].filter(isLink).length;
+    const dataMoving = [...src.keys()].filter((id) => ringHwPiece(id).cls !== 'static' && (RING_LINKS_IN_GAME || !isLink(id))).length;
+    eq(build.moving.length, dataMoving, 'every moving part of the data (without the links) becomes one tagged piece');
+    eq(build.moving.length + build.fixed.length + (RING_LINKS_IN_GAME ? 0 : nLinks), src.size, 'moving + fixed + the links not built = all parts of the stage');
+    ok(nLinks === 32 && !RING_LINKS_IN_GAME && build.moving.length === 4 && build.fixed.length >= 9, `mid stage: 4 moving (the segment halves) and 9 fixed parts, the 32 links stay in the data (${build.moving.length} / ${build.fixed.length} / ${nLinks})`);
     ok(build.moving.every((m) => m.kind >= 0 && m.kind <= 4 && Number.isInteger(m.kind)), 'moving pieces use the five kinds of flapHardwareMaterial (0..4)');
     // the ratios of the links come from the fit of 3C-3b (lower about +5.7, upper about -3.8 to -4.4: a two-bar linkage as two rigid turns); the segment half has 1
     ok(build.moving.every((m) => Number.isFinite(m.gain) && Math.abs(m.gain) <= 8 * RING_GAIN), 'the factor of a link is its ratio times -RING_GAIN (a link may turn against the segment, ratio < 0)');

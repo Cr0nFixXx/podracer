@@ -112,12 +112,17 @@ export interface RingHwMove {
 export interface RingHwFixed { id: string; geo: THREE.BufferGeometry; kind: number }
 export interface RingHwBuild { moving: RingHwMove[]; fixed: RingHwFixed[] }
 
+/** 3C-4c-2a: die Zweigelenk-Lenker (`lo*`, `up*`) aus 3C-3b werden im Spiel nicht mehr gebaut; die schraeg liegenden Zylinder (podRingStrut.ts, Bau in podFlaps.ts)
+ *  ersetzen sie, exakt bei jedem Winkel. Die Daten behalten die Lenker bis 3C-4c-2b (Blender); `true` stellt den Stand von 3C-3c wieder her. */
+export const RING_LINKS_IN_GAME = false;
+
 /** Alle Stuecke der Stufe zu `seg` (`ringLodFor`), je Aufruf frische Geometrie (der Aufrufer uebernimmt und entsorgt sie). Reihenfolge wie in den Daten. */
 export function ringHardware(seg: number): RingHwBuild {
   const meta = ringHwMeta(), stations = ringHwStations();
   const moving: RingHwMove[] = [], fixed: RingHwFixed[] = [];
   for (const [id, p] of ringHwParts(ringLodFor(seg))) {
     const { cls, k, s } = ringHwPiece(id);
+    if ((cls === 'lower' || cls === 'upper') && !RING_LINKS_IN_GAME) continue;
     const kind = ringHwKind(p);
     const position = p.position.slice(), normal = p.normal.slice();
     let hinge: THREE.Vector3 | null = null, gain = 0;

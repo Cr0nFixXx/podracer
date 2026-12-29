@@ -10,7 +10,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M4, PartBuilder, cyl, heatAlong, projUV, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
-import { ringFlaps, ringHardware, ringHwKey } from './podRing';
+import { RING_GAIN, RING_POLE, ringFlaps, ringHardware, ringHwKey } from './podRing';
+import { segAngle, toWorld } from './podRingHw';
+import { RING_STRUTS, STRUT_RADIUS, ringStrutPoints } from './podRingStrut';
 
 export type ScoopShape =
   | 'anakin'   // iconic Radon-Ulzer 620C long curved spoon/paddle with rounded nose
@@ -1323,6 +1325,21 @@ export function assembleBankFlaps(
         }
         // fixed pieces (bearing blocks, louvres, the red seam strip) belong to the hull of the engine
         for (const s of hw.fixed) cowlPb.add(ringHwKey(s.kind), s.geo, M4.t(eng.off.x, eng.off.y, eng.off.z));
+        // 3C-4c-2a: two slanting GPU-telescoping rams per segment instead of the two-bar links (podRingStrut.ts): foot flat on the wall, anchor under a cross rib.
+        // The shader (flapRamMaterial) turns the anchor about the pole by signedGain * (flapAngle + segment offset) and stretches the ram to it, exact at every angle.
+        // Frame of the hardware pieces: the exact segment angle (segAngle) and the pole at that angle, signed gain -RING_GAIN like the segment half (the hull itself uses the angle of its data, within 0.1 degrees)
+        const strutSides = ultra ? 16 : hi ? 12 : 8;
+        for (let k = 0; k < 4; k++) {
+          const phi = segAngle(k), signedGain = -RING_GAIN;
+          const hinge = new THREE.Vector3(eng.off.x + RING_POLE.r * Math.sin(phi), eng.off.y + RING_POLE.r * Math.cos(phi), eng.off.z + RING_POLE.z);
+          for (const sd of RING_STRUTS) {
+            const pts = ringStrutPoints(sd);
+            const fw = toWorld(pts.foot[0], pts.foot[1], pts.foot[2], k), aw = toWorld(pts.anchor[0], pts.anchor[1], pts.anchor[2], k);
+            const cowlPt = new THREE.Vector3(eng.off.x + fw[0], eng.off.y + fw[1], eng.off.z + fw[2]);
+            const flapPt = new THREE.Vector3(eng.off.x + aw[0], eng.off.y + aw[1], eng.off.z + aw[2]);
+            for (const kind of [0, 1, 2] as const) ramPieces.push(makeRadialRamTube(cowlPt, flapPt, hinge, phi, signedGain, STRUT_RADIUS, kind, strutSides));
+          }
+        }
       }
     }
     perEngine.push(bankEntries);

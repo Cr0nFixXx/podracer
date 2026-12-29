@@ -988,7 +988,7 @@ export function flapRamMaterial() {
   m.positionNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(aCowl.w);
     const cp = cos(phi), sp = sin(phi);
-    const theta = aHinge.w.mul(userDataN('flapAngle', 'float'));
+    const theta = aHinge.w.mul(userDataN('flapAngle', 'float').add(ringOffsetNode(phi))); // 3C-4c-2a: der Zylinder folgt dem eigenen Winkel seines Ringsegments (flapOff, Standard 0)
     const ca = cos(theta), sa = sin(theta);
     const rx = aFlapPt.x.sub(aHinge.x), ry = aFlapPt.y.sub(aHinge.y), rz = aFlapPt.z.sub(aHinge.z);
     const lx = rx.mul(cp).sub(ry.mul(sp));

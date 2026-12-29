@@ -466,7 +466,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     }
     if (bank.rams) {
       const rm = new THREE.Mesh(bank.rams, flapRamMaterial());
-      rm.userData.flapAngle = 0; rm.castShadow = false; rm.receiveShadow = true;
+      rm.userData.flapAngle = 0; rm.userData.flapOff = new THREE.Vector4(); rm.castShadow = false; rm.receiveShadow = true;
       engGrp.add(rm); ramMeshes.push({ m: rm, side });
     }
     skins[bi] = addMeshes(bank.buckets, engGrp, hull, bi).find(x => x.k === 'hull')?.m.geometry;
@@ -602,7 +602,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (ringServos) ringServos[hwMeshes[i].side < 0 ? 0 : 1].offsets(bankA, hwMeshes[i].m.userData.flapOff); // 3C-4b: the links follow the angle of their own segment
     }
     for (let i = 0; i < ramMeshes.length; i++) {
-      ramMeshes[i].m.userData.flapAngle = servos.angle(ramMeshes[i].side);
+      const ramA = servos.angle(ramMeshes[i].side);
+      ramMeshes[i].m.userData.flapAngle = ramA;
+      if (ringServos) ringServos[ramMeshes[i].side < 0 ? 0 : 1].offsets(ramA, ramMeshes[i].m.userData.flapOff); // 3C-4c-2a: the rams follow the angle of their own segment
     }
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;
