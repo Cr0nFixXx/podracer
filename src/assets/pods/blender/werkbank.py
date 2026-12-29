@@ -345,7 +345,8 @@ def octa(N):
     x, y = n[:, 0].copy(), n[:, 1].copy()
     m = n[:, 2] < 0
     x[m], y[m] = (1 - np.abs(n[m, 1])) * np.where(n[m, 0] >= 0, 1, -1), (1 - np.abs(n[m, 0])) * np.where(n[m, 1] >= 0, 1, -1)
-    return np.round(np.stack([x, y], 1) * 127).astype(np.int8)
+    r = globals().get('ROUND', (1, 1, 1))[1]
+    return np.clip(np.round(np.stack([x, y], 1) * 127 / r) * r, -(127 // r * r), 127 // r * r).astype(np.int8)
 
 
 def planes(a, count):
@@ -370,6 +371,9 @@ def bake(name):
     global Q, COARSE
     lods, lo, hi = [], np.full(3, 1e9), np.full(3, -1e9)
     for step in (0, 1, 2, 3) if name in globals().get('FAR', {}) else (0, 1, 2):
+        if step == 2 and name in globals().get('SHARED', ()):   # „Extrem" takes the body of „Ultra"
+            lods.append(None)
+            continue
         Q, COARSE = step % 3, step == 3
         clear()
         PARTS[name]()
@@ -398,12 +402,17 @@ def bake(name):
         lods.append({k: [np.concatenate(x) for x in g[:5]] for k, g in groups.items()})
     size = np.maximum(hi - lo, 1e-6)
     out, total = [], []
+    rp, _, ra = globals().get('ROUND', (1, 1, 1))   # coarser steps pack better: place, normal, wear and dirt
     for g in lods:
+        if g is None:
+            out.append(None)
+            total.append('wie Ultra')
+            continue
         head, blob = [], b''
         for (k, a), (P, N, E, H, I) in g.items():
             head.append([k, a, len(P), len(I)])
-            blob += b''.join(planes(c, 3) for c in np.round((P - lo) / size * 65535).T) + octa(N).T.tobytes()
-            blob += np.round(E * 255).astype(np.uint8).tobytes() + np.round(H * 255).astype(np.uint8).tobytes()
+            blob += b''.join(planes(c, 3) for c in np.minimum(np.round((P - lo) / size * 65535 / rp) * rp, 65535 // rp * rp).T) + octa(N).T.tobytes()
+            blob += b''.join(np.minimum(np.round(c * 255 / ra) * ra, 255).astype(np.uint8).tobytes() for c in (E, H))
             blob += planes(I, 3)
         out.append([head, base64.b64encode(zlib.compress(blob, 9)).decode()])
         total.append('%d Dreiecke, %d Ecken, %d KB' % (sum(h[3] for h in head) // 3, sum(h[2] for h in head), len(out[-1][1]) // 1024))

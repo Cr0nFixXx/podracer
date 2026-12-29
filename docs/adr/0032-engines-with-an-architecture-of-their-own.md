@@ -19,4 +19,4 @@ What moves a hinged part travels with its angle: `mark` × 20π on top of it. Si
 - A body from Blender needs a fourth step (`FAR` in the script): a Gegner below „Ultra“ has a budget of 26,000 triangles for the whole racer.
 - There is no painted skin to search for free places, so names and emblems are signs at fixed places (`plates`). The test shoots a ray at every corner of them.
 - The player's racer has 4 to 12 draws more than before, one for every additional painted flap.
-- `triebwerk.json` adds 4 MB to the single-file build. That is the price of four racers in four steps, 22 more would add roughly 20 MB: before going on, the build should load it from outside or the steps have to shrink.
+- `triebwerk.json` adds 2.3 MB to the single-file build, whose heap ends at 1,100 MB (`tools/build.mjs`). At 3.8 MB the build failed, at 3.5 MB it just passed. Places are therefore kept in steps of a millimetre (`ROUND`) and the bodies have no step of their own for „Extrem“ (`SHARED`). 22 more racers do not fit that way: the data has to leave the script first.

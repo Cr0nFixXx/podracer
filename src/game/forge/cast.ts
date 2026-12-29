@@ -10,7 +10,7 @@ import { MASK, TILE } from './stage';
 export interface CastPiece { key: string; alloy: number; geo: THREE.BufferGeometry }
 /** Detail step of a cast part: 0 „Hoch“ · 1 Ultra · 2 Extrem · 3 a Gegner below „Ultra“ (engines only, the others fall back to 0). */
 export type CastStep = 0 | 1 | 2 | 3;
-type Packed = { box: number[]; lod: [head: [string, number, number, number][], text: string][] };
+type Packed = { box: number[]; /** null = this step takes the one before it */ lod: ([head: [string, number, number, number][], text: string] | null)[] };
 
 type File = { parts: Record<string, Packed> };
 const parts = { ...(FILE as unknown as File).parts, ...(ENGINES as unknown as File).parts }, made = new Map<string, CastPiece[]>();
@@ -18,7 +18,7 @@ export const castNames = () => Object.keys(parts);
 export const hasCast = (name: string) => name in parts;
 
 function unpack(p: Packed, step: CastStep): CastPiece[] {
-  const [head, text] = p.lod[step] ?? p.lod[0], bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
+  const [head, text] = (p.lod[step] ?? p.lod[step === 2 ? 1 : 0])!, bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
   const raw = unzlibSync(zip), [x0, y0, z0, sx, sy, sz] = p.box; let at = 0;
   const take = (n: number) => raw.slice(at, at += n).buffer;
   /** numbers written as zigzag steps in three byte planes (`planes` in gondel.py) */
