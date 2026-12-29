@@ -1,7 +1,6 @@
 // ===== Heulerschlucht-Sprint: what stands only on this course (plan step 2LB) =====
 // Where the road lies across the wind, fangs of slate stand beside it. The wind has bored them through and howls in them, it tears snow off
-// their edges and drives it over the road. In the two gorges with ice falls tongues of ice hang from the walls. Along the high road runs an
-// old ropeway: masts under rime, cabins that still swing, one of them lit. The gallery below is an abandoned crystal mine: ribs and props,
+// their edges and drives it over the road. In the two gorges with ice falls tongues of ice hang from the walls. The gallery below is an abandoned crystal mine: ribs and props,
 // druses of honey-coloured crystal that light the ice, tubs, scaffolds, boarded drifts. The finish lies on a pass: beyond it the land drops away
 // and the clouds lie below the road, crags stand in them like islands.
 // Everything here is looks only. It keeps off the road, the shapes the physics knows stay as they are.
@@ -20,6 +19,7 @@ import { rockGeometryOf } from '../rockKit';
 import type { TerrainField } from '../terrain';
 import { macroTexture } from '../textures';
 import { tunnelArc, TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
+import { AndoWorks } from './ando';
 import { beside, CourseSet, h2, PI, reach, RUST, v3, type FaceOf, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,7 +34,7 @@ const WOOD = stuff(0x5a3d2b, 0.84, 2), WOOD2 = stuff(0x6d4c36, 0.84, 2), COPPER 
 const STONE = [stuff(0x5d6067, 0.86, 2), stuff(0x6b6e75, 0.86, 2), stuff(0x52555c, 0.86, 2)], SLATE = stuff(0x3b3d43, 0.72, 2), PAINTS = [stuff(0xa24a2c, 0.58, 0), stuff(0xb98c3a, 0.6, 0), stuff(0x3f6670, 0.58, 0)];
 /** local frame of a sample (+z along the road, +x to its left) seen from another frame */
 const into = (home: THREE.Matrix4, s: Sample) => home.clone().invert().multiply(new THREE.Matrix4().makeRotationY(Math.atan2(s.tx, s.tz)).setPosition(s.x, s.y + s.ramp, s.z));
-const deckOf = (td: TrackData) => td.paths.find(p => p.alt === 'deck')?.samples ?? [], mineOf = (td: TrackData) => td.paths.find(p => p.alt === 'mine')?.samples ?? [];
+const mineOf = (td: TrackData) => td.paths.find(p => p.alt === 'mine')?.samples ?? [];
 
 /** Metres to the nearest EDGE of any road. (The nearest middle is not enough: beside the narrow deck a road three times as wide lies closer.) */
 export function edgesOf(td: TrackData): (x: number, z: number) => number {
@@ -101,55 +101,6 @@ function tongue(S: Sample[], mid: number, side: number, faceOf: FaceOf, wide: nu
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const parts = [g.toNonIndexed()]; g.dispose();
   tips.forEach(([u, y, d], n) => { const l = Math.min(0.7 + 2.6 * h2(n, seed + 2) ** 1.6, y - 8.2); if (l < 0.3) return; const p = put(u, y + 0.25, d * 0.7), k = new THREE.ConeGeometry(0.12 + l * 0.08, l, 6, 2).rotateX(PI).translate(p[0], p[1] - l * 0.45, p[2]), q = k.toNonIndexed(); q.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 3).fill(0.9), 3)); k.dispose(); parts.push(q); });
   const all = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); return all;
-}
-
-// ---------------------------------------------------------------- the ropeway along the high road
-export interface Mast { i: number; s: Sample; x: number; z: number; ground: number; /** height of the ropes in the world */ top: number; yaw: number; end: boolean }
-const ARM = 3.4;
-/** masts beside the deck, one every 150 m or so, their feet clear of every road */
-export function mastsOf(td: TrackData, heightAt: Input['heightAt']): { list: Mast[]; side: number } {
-  if (td.def.id !== 'howler') return { list: [], side: 1 }; const edgeDist = edgesOf(td); const S = deckOf(td), row = (side: number) => { const out: Mast[] = []; for (let i = 90; i <= S.length - 70; i += 74) for (const o of [0, 8, -8, 16, -16, 24, -24]) { const s = S[Math.min(S.length - 60, i + o)], p = beside(s, side * (s.hw + 12)), ground = heightAt(p.x, p.z), top = s.y + 15.5, b = foot(top - ground); if (edgeDist(p.x, p.z) < b + 3.2 || top - ground < 12) continue; out.push({ i: Math.min(S.length - 60, i + o), s, ...p, ground, top, yaw: Math.atan2(s.tx, s.tz), end: false }); break; } return out; };
-  // where the deck bends towards the ropes a straight span would cut across it: another mast stands there
-  const at = (i: number, side: number): Mast | null => { for (const o of [0, 6, -6, 12, -12]) { const s = S[i + o], p = beside(s, side * (s.hw + 12)), ground = heightAt(p.x, p.z), top = s.y + 15.5; if (edgeDist(p.x, p.z) >= foot(top - ground) + 3.2 && top - ground >= 12) return { i: i + o, s, ...p, ground, top, yaw: 0, end: false }; } return null; };
-  const cuts = (a: Mast, b: Mast) => { for (let t = 0.1; t < 0.95; t += 0.1) { const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t; let d = 1e9; for (let i = a.i; i <= b.i; i += 3) d = Math.min(d, Math.hypot(S[i].x - x, S[i].z - z) - S[i].hw); if (d < ARM + 2.6) return true; } return false; };
-  const a = row(1), b = row(-1), list = a.length >= b.length ? a : b; for (let turn = 0; turn < 2; turn++) for (let n = list.length - 2; n >= 0; n--) if (list[n + 1].i - list[n].i > 26 && cuts(list[n], list[n + 1])) { const m = at((list[n].i + list[n + 1].i) >> 1, list === a ? 1 : -1); if (m) list.splice(n + 1, 0, m); }
-  list.forEach((m, n) => { const p = list[n - 1] ?? m, q = list[n + 1] ?? m; m.yaw = Math.atan2(q.x - p.x, q.z - p.z); m.end = n === 0 || n === list.length - 1; }); return { list, side: list === a ? 1 : -1 };
-}
-const foot = (H: number) => 1.5 + 0.052 * H;
-/** One mast: four legs that lean in, crossed braces, a head of sheaves under a copper hood, rime on the side the wind comes from. y = 0 on the ground. */
-function mast(H: number, wind: V, end: boolean, seed: number, q: number): Piece {
-  const k = new Works(q, dice(seed)), b = foot(H), top = H - 1.9, bays = Math.max(3, Math.round(top / 7.5)), at = (t: number) => b + (0.95 - b) * t ** 0.86, P = (x: number, z: number, t: number) => v3(x * at(t), top * t, z * at(t)), C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (const [x, z] of C) { k.use(STONE[0]); k.block(x * b, -2.6, z * b, 1.7, 3.5, 1.7, 0.12); k.use(SNOW); k.block(x * b + 0.2, 0.7, z * b, 1.5, 0.5, 1.6, 0.22); k.use(STEEL); for (let i = 0; i < bays; i++) k.beam(P(x, z, i / bays), P(x, z, (i + 1) / bays), 0.36 - 0.12 * (i / bays)); }
-  for (let i = 0; i < bays; i++) { const a = i / bays, c = (i + 1) / bays; C.forEach(([x, z], n) => { const [X, Z] = C[(n + 1) % 4]; k.use(i % 3 === n % 3 ? RUST : STEEL); k.beam(P(x, z, c), P(X, Z, c), 0.15); if (k.fine || (i + n) % 2) { k.beam(P(x, z, a), P(X, Z, c), 0.12); k.beam(P(X, Z, a), P(x, z, c), 0.12); } }); }
-  // rime: thick on the windward legs and braces, thicker the higher
-  k.use(RIME); const up = wind.clone().multiplyScalar(-1); for (const [x, z] of C) if (x * up.x + z * up.z > -0.4) for (let i = 1; i < bays; i++) { const t = i / bays, o = up.clone().multiplyScalar(0.16 + 0.12 * t); k.beam(P(x, z, t).add(o), P(x, z, Math.min(1, t + 0.85 / bays)).add(o), 0.3 + 0.24 * t + 0.1 * k.dice()); }
-  // the head
-  k.use(DARK); k.block(0, top - 0.15, 0, 3, 0.3, 3, 0.05); k.use(PAINTS[0]); k.block(0, top + 0.15, 0, 2 * ARM + 2.2, 0.62, 0.66, 0.08); k.use(STEEL); for (const s of [-1, 1]) k.beam(v3(s * 1.1, top - 3.2, 0), v3(s * (ARM + 0.6), top + 0.2, 0), 0.2);
-  for (const s of [-1, 1]) { const x = s * ARM; k.use(IRON); k.tube([v3(x, top + 0.95, -2), v3(x, top + 1.2, -0.7), v3(x, top + 1.2, 0.7), v3(x, top + 0.95, 2)], 0.14, 7); k.block(x, top + 0.6, 0, 0.5, 0.7, 0.9, 0.05); k.use(DARK); for (const z of [-1.7, -0.6, 0.6, 1.7]) { k.at(x + 0.2, top + 1.42 - 0.06 * Math.abs(z), z, 0, PI / 2, 0); k.turn([[-0.1, 0.02], [-0.1, 0.3], [-0.03, 0.22], [0.03, 0.22], [0.1, 0.3], [0.1, 0.02]], k.fine ? 18 : 10, 0.01); k.pop(); } k.use(SNOW); k.block(x, top + 0.8, 0.2, 0.62, 0.34, 1.5, 0.15); }
-  k.use(COPPER); for (const s of [-1, 1]) { k.at(0, top + 3.1, s * 0.82, s * 0.62, 0, 0); k.box(4.2, 0.12, 2.1, 0.03, 1); k.pop(); } k.use(WOOD); for (const x of [-1.7, 1.7]) for (const z of [-1.1, 1.1]) k.beam(v3(x, top + 0.2, z), v3(x, top + 2.8, z), 0.18); k.use(SNOW); k.at(0, top + 3.34, 0.86, 0.62, 0, 0); k.box(4.1, 0.34, 1.9, 0.15, 1); k.pop();
-  k.rail([v3(-1.6, top + 0.15, -1.6), v3(1.6, top + 0.15, -1.6), v3(1.6, top + 0.15, 1.6), v3(-1.6, top + 0.15, 1.6)], 1.05, STEEL); k.ladder(0, 1, -(at(0.5) + 0.15), top * 0.98, 0, STEEL); k.use(ALARM); k.block(0, top + 3.95, 0, 0.32, 0.42, 0.32, 0.08); k.use(DARK); k.block(0, top + 3.7, 0, 0.5, 0.28, 0.5, 0.05);
-  if (end) { k.use(RUST); k.at(0, top + 0.9, 0, PI / 2, 0, 0); k.turn([[-0.2, ARM - 0.55], [-0.2, ARM + 0.12], [0, ARM - 0.06], [0.2, ARM + 0.12], [0.2, ARM - 0.55]], 48, 0.03); k.turn([[-0.35, 0.05], [-0.35, 0.6], [0.35, 0.6], [0.35, 0.05]], 20, 0.04); k.pop(); for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; k.beam(v3(0.4 * Math.cos(a), top + 0.9, 0.4 * Math.sin(a)), v3((ARM - 0.6) * Math.cos(a), top + 0.9, (ARM - 0.6) * Math.sin(a)), 0.16); } }
-  return done(k);
-}
-interface Span { a: V; b: V; sag: number }
-const onSpan = (r: Span, t: number, out = v3()) => out.set(r.a.x + (r.b.x - r.a.x) * t, r.a.y + (r.b.y - r.a.y) * t - r.sag * 4 * t * (1 - t), r.a.z + (r.b.z - r.a.z) * t);
-/** the ropes between two masts, sleeved in ice here and there, icicles under them. Relative to `home`. */
-function ropes(list: Span[], home: V, seed: number, q: number): Piece {
-  const k = new Works(Math.min(q, 0.62), dice(seed)), D = k.dice; for (const [n, r] of list.entries()) {
-    const M = 22, p = Array.from({ length: M + 1 }, (_, i) => onSpan(r, i / M).sub(home)); k.use(DARK); k.tube(p, 0.09, 6); k.tube(p.map(o => o.clone().add(v3(0, -0.95 - 0.1 * Math.sin(n), 0))), 0.045, 5);
-    k.use(RIME); for (let i = 1; i < M; i++) { if (h2(i, seed + n) < 0.35) continue; k.tube([p[i], p[i].clone().lerp(p[i + 1], 0.5), p[i + 1]], 0.15 + 0.07 * D(), 6); for (let c = 0; c < 3; c++) { const o = p[i].clone().lerp(p[i + 1], D()), l = 0.35 + 1.1 * D() ** 2; k.tube([o, o.clone().add(v3(0, -l, 0))], t => 0.085 * (1 - t) + 0.006, 5, { cap: false }); } }
-  } return done(k);
-}
-/** A cabin under its rope (the rope is y = 0): barrel body of staves with copper hoops, a hanger bent round to one side, windows all round. Ice has grown on it. */
-export function cabin(kind: number, seed: number, q: number): Piece {
-  const k = new Works(q, dice(seed)), D = k.dice, paint = PAINTS[kind % 3], lit = kind === 1, y = -6.05, oval = (a: number, b: number, n = 4.2) => (th: number, _a: number, r: number) => (r * 1) / ((Math.abs(Math.cos(th)) / a) ** n + (Math.abs(Math.sin(th)) / b) ** n) ** (1 / n);
-  k.use(IRON); k.block(0, 0.02, 0, 0.34, 0.3, 2.3, 0.06); for (const z of [-0.85, -0.3, 0.3, 0.85]) { k.at(0, 0.36, z, 0, PI / 2, 0); k.turn([[-0.09, 0.02], [-0.09, 0.27], [-0.02, 0.2], [0.02, 0.2], [0.09, 0.27], [0.09, 0.02]], k.fine ? 16 : 9, 0.01); k.pop(); } k.use(STEEL); k.tube([v3(0, 0, 0), v3(0.62, -0.35, 0), v3(1, -1.1, 0), v3(0.86, -2.2, 0), v3(0.2, -2.75, 0), v3(0, -3.05, 0)], 0.13, 8); for (const z of [-1.2, 1.2]) k.beam(v3(0, -2.9, 0), v3(0, -3.35, z), 0.12);
-  const mod = oval(1.22, 2.3); k.use(WOOD); k.up(0, y, 0); k.turn([[0, 0.5], [0.06, 0.74], [0.42, 0.93], [1.05, 1], [1.4, 1]], 56, 0.05, { mod }); k.pop(); k.use(DARK); k.up(0, y + 1.38, 0); k.turn([[0, 0.965], [0.86, 0.95]], 56, 0.01, { mod }); k.pop(); k.use(paint); k.up(0, y + 2.2, 0); k.turn([[0, 0.94], [0.02, 1.05], [0.2, 1.05], [0.42, 0.9], [0.62, 0.55], [0.72, 0.05]], 56, 0.05, { mod }); k.pop(); k.up(0, y + 1.3, 0); k.turn([[0, 0.98], [0.02, 1.035], [0.16, 1.035], [0.18, 0.98]], 56, 0.02, { mod }); k.pop();
-  k.use(COPPER); for (const h of [0.34, 0.86]) { k.up(0, y + h, 0); k.turn([[0, 0.86], [0, 0.99 + h * 0.012], [0.09, 1 + h * 0.012], [0.09, 0.86]], 56, 0.01, { mod }); k.pop(); }
-  const hole = kind === 2, glass = lit ? WARM : PANE; for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) { const z = (i - 1.5) * 0.98, dark = hole && s > 0 && i > 1; k.use(dark ? GAP : glass); k.block(s * 1.17, y + 1.52, z, 0.1, 0.6, 0.76, 0.02); k.use(paint); k.block(s * 1.2, y + 1.4, z + 0.49, 0.12, 0.84, 0.12, 0.02); } k.use(glass); for (const x of [-0.45, 0.45]) k.block(x, y + 1.52, s * 2.2, 0.66, 0.6, 0.1, 0.02); }
-  if (hole) { k.use(paint); k.at(1.55, y + 0.9, 1.1, 0.12, 0.5, -0.24); k.box(0.07, 1.75, 0.9, 0.02, 1); k.pop(); } k.use(DARK); for (const x of [-0.7, 0.7]) k.beam(v3(x, y - 0.12, -1.7), v3(x, y - 0.12, 1.7), 0.12);
-  k.use(SNOW); k.up(0.06, y + 2.72, 0); k.turn([[0, 0.72], [0.16, 0.86], [0.42, 0.7], [0.56, 0.05]], 40, 0.09, { mod }); k.pop(); k.use(RIME); for (let i = 0; i < (k.fine ? 9 : 4); i++) k.block(-0.9 + D() * 1.6, y + 0.1 + D() * 1.9, -2.1 - D() * 0.25, 0.7 + D() * 0.6, 0.5 + D() * 0.7, 0.42, 0.18, D()); for (let i = 0; i < (k.fine ? 30 : 10); i++) { const a = (i / (k.fine ? 30 : 10)) * PI * 2, r = mod(a, 0, 1.05), o = v3(Math.cos(a) * r, y + 2.24, Math.sin(a) * r), l = 0.18 + 0.75 * D() ** 2; k.tube([o, o.clone().add(v3(0, -l, 0))], t => 0.05 * (1 - t) + 0.004, 5, { cap: false }); }
-  return done(k);
 }
 
 // ---------------------------------------------------------------- the crystal mine
@@ -320,12 +271,12 @@ export function spotsOf(td: TrackData): { hut: Spot; harp: Spot; tower: Spot | n
 }
 export function howlerPlaces(td: TrackData): Place[] {
   if (td.def.id !== 'howler') return []; const { hut, harp, tower } = spotsOf(td), e = endOf(td);
-  return [...fangsOf(td).list.map(f => ({ x: f.x, z: f.z, r: f.U * 1.5 })), ...mastsOf(td, () => -1e2).list.map(m => ({ x: m.x, z: m.z, r: 8 })), { ...hut, r: 13 }, { ...harp, r: 12 }, ...(tower ? [{ ...tower, r: 14 }] : []), ...CRAGS.slice(5).map(([a, l]) => ({ x: e.x + e.tx * a + e.rx * l, z: e.z + e.tz * a + e.rz * l, r: 34 }))];
+  return [...fangsOf(td).list.map(f => ({ x: f.x, z: f.z, r: f.U * 1.5 })), { ...hut, r: 13 }, { ...harp, r: 12 }, ...(tower ? [{ ...tower, r: 14 }] : []), ...CRAGS.slice(5).map(([a, l]) => ({ x: e.x + e.tx * a + e.rx * l, z: e.z + e.tz * a + e.rz * l, r: 34 }))];
 }
 
 export class Heulerschlucht extends CourseSet {
-  private readonly cabins: { im: THREE.InstancedMesh; list: { r: Span; t: number; yaw: number; seed: number }[] }[] = [];
-  private readonly wind: V[] = []; private readonly line = new THREE.Vector3(); private reachOfLine = 0;
+  private readonly works: AndoWorks;
+  private readonly wind: V[] = []; 
   constructor(o: Input) {
     super(o, 'Heulerschlucht-Sprint'); const { td, heightAt } = o, edgeDist = edgesOf(td), S = td.main.samples, q = this.q, fine = o.geometry >= 2, cell = o.geometry >= 3 ? 0.09 : fine ? 0.13 : 0.2, e = endOf(td);
     const plain = (g: THREE.BufferGeometry, m: THREE.Material, name: string, order = 4) => { const x = new THREE.Mesh(this.keep(g), m); x.name = name; x.renderOrder = order; this.group.add(x); return x; };
@@ -338,16 +289,8 @@ export class Heulerschlucht extends CourseSet {
     }); stones.forEach(g => g.dispose());
     // 2. ice hanging in the gorges of the two ice falls
     const ice = this.keep(glacierSkin()); td.setPieces.filter(p => p.type === 'icefall').forEach((p, n) => { for (const sd of [-1, 1]) for (let k = 0; k < 9; k++) { const i = p.idx - 108 + k * 25 + Math.round(9 * h2(k, n + sd)); if (Math.abs(i - p.idx) < 9 || !S[i] || S[i].roof > 0 || S[i].gap) continue; const g = tongue(S, i, sd, o.faceOf, 13 + 12 * h2(k, 3 + sd), 4.6 + 4 * h2(k, 5 + n), n * 40 + k + sd, fine); if (g) this.solid(g, ice, this.group, 'Eiszunge'); } });
-    // 3. the ropeway: masts, ropes, cabins
-    const { list: masts } = mastsOf(td, heightAt), spans: Span[][] = []; masts.forEach((m, n) => {
-      const f = new THREE.Group(); f.position.set(m.x, m.ground, m.z); f.rotation.y = m.yaw; this.group.add(f); const c = Math.cos(m.yaw), s = Math.sin(m.yaw), w = v3(WX * c - WZ * s, 0, WX * s + WZ * c); this.put(mast(m.top - m.ground, w, m.end, 900 + n, q), f, 'Seilbahnmast');
-      const b = masts[n + 1]; if (!b) return; const arm = (o2: Mast, sd: number) => v3(o2.x + Math.cos(o2.yaw) * sd * ARM, o2.top - 0.18, o2.z - Math.sin(o2.yaw) * sd * ARM), long = Math.hypot(b.x - m.x, b.z - m.z), pair = [-1, 1].map(sd => ({ a: arm(m, sd), b: arm(b, sd), sag: Math.min(7, long * 0.026) })); spans.push(pair); const home = pair[0].a.clone().lerp(pair[1].b, 0.5), g = new THREE.Group(); g.position.copy(home); this.group.add(g); this.put(ropes(pair, home, 950 + n * 7, q), g, 'Tragseil');
-    });
-    for (let kind = 0; kind < 3; kind++) {
-      const mine = spans.flatMap((p, n) => p.flatMap((r, s) => [0.27, 0.74].map((t, j) => ({ r, t: t + 0.1 * (h2(n, j + s * 3) - 0.5), yaw: Math.atan2(r.b.x - r.a.x, r.b.z - r.a.z), seed: h2(n * 5 + j, s) * 40, pick: Math.floor(h2(n * 7 + j * 3 + s, 21) * 4) })))).filter(c => c.pick === kind); if (!mine.length) continue;
-      const g = this.keep(cabin(kind, 700 + kind, q).solid), im = new THREE.InstancedMesh(g, o.skins.solid, mine.length); im.name = 'Seilbahnkabine'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.keep(im); this.group.add(im); this.cabins.push({ im, list: mine });
-    }
-    if (masts.length) { for (const m of masts) this.line.add(v3(m.x, m.top, m.z)); this.line.divideScalar(masts.length); for (const m of masts) this.reachOfLine = Math.max(this.reachOfLine, Math.hypot(m.x - this.line.x, m.z - this.line.z)); } this.swing(0);
+    // 3. the wind works: horns, sails, gliders on their ropes (ando.ts)
+    this.works = this.keep(new AndoWorks(o)); this.group.add(this.works.group);
     // 4. the mine
     const M = mineOf(td), run = shaftOf(td); if (run) {
       const [a, b] = run, CH = 56; for (let i = a + 5, n = 0; i < b - 6; i += CH, n++) { const to = Math.min(b - 4, i + CH), f = this.frame(M[(i + to) >> 1]); f.updateMatrixWorld(true); this.put(timbering(M, run, i, to, f.matrixWorld, 1000 + n, q), f, 'Verzimmerung'); }
@@ -363,9 +306,7 @@ export class Heulerschlucht extends CourseSet {
     { const k = new Works(q, dice(1311)), home = v3(e.x, e.y, e.z), row: V[] = []; for (let n = 0; n < 24; n++) { const along = n < 7, a = along ? AHEAD - 9 : AHEAD - 9 - (n - 6) * 15, l = along ? e.hw + 14 - n * ((2 * e.hw + 26) / 6.5) : -(e.hw + BESIDE - 8), x = e.x + e.tx * a + e.rx * l, z = e.z + e.tz * a + e.rz * l; if (edgeDist(x, z) < 5) { row.push(v3(NaN)); continue; } const p = v3(x, heightAt(x, z), z).sub(home); row.push(p); k.use(WOOD2); k.bar(p.clone().add(v3(0, -0.7, 0)), p.clone().add(v3(0.1, 3.3, 0.06)), 0.13, 7); k.use(COPPER); k.block(p.x + 0.1, p.y + 3.24, p.z + 0.06, 0.4, 0.16, 0.4, 0.04); k.use(n % 2 ? PAINTS[0] : WARM); k.block(p.x + 0.1, p.y + (n % 2 ? 2.5 : 2.86), p.z + 0.06, 0.32, n % 2 ? 0.7 : 0.36, 0.32, 0.06); k.use(SNOW); k.block(p.x + 0.1, p.y + 3.4, p.z + 0.06, 0.42, 0.2, 0.42, 0.09); }
       k.use(DARK); row.forEach((p, n) => { const r = row[n + 1]; if (r && Number.isFinite(p.x + r.x) && p.distanceTo(r) < 24) for (const h of [1.3, 2.3]) k.cable(p.clone().add(v3(0.05, h, 0.03)), r.clone().add(v3(0.05, h, 0.03)), 0.5, 0.035, 8); }); const f = new THREE.Group(); f.position.copy(home); this.group.add(f); this.put(done(k), f, 'Randstangen'); }
   }
-  /** cabins hang from their ropes and swing, each in its own time */
-  private swing(t: number) { const m = new THREE.Matrix4(), p = v3(), a = new THREE.Quaternion(), b = new THREE.Quaternion(), one = v3(1, 1, 1), Y = v3(0, 1, 0), Z = v3(0, 0, 1); for (const { im, list } of this.cabins) { list.forEach((c, i) => { onSpan(c.r, c.t, p); p.y -= 0.1; m.compose(p, a.setFromAxisAngle(Y, c.yaw).multiply(b.setFromAxisAngle(Z, 0.05 + 0.055 * Math.sin(t * 0.83 + c.seed) + 0.03 * Math.sin(t * 0.31 + c.seed * 2))), one); im.setMatrixAt(i, m); }); im.instanceMatrix.needsUpdate = true; } }
   /** the wind in the fangs at a place, 0 … 1 */
   howl(p: { x: number; z: number }) { return howlAt(this.wind, p); }
-  update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) { super.update(t, eye, pods); if (!eye || Math.hypot(eye.x - this.line.x, eye.z - this.line.z) < this.reachOfLine + 700) this.swing(t); }
+  update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) { super.update(t, eye, pods); this.works.update(t, eye); }
 }

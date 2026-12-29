@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `0d1b108b03d572a6c66a6b27a908985993c5fec8`
+**Last Successful Commit:** `a7dbb8e24d999f912bad5460d047d62c43a7b505`
 
 **Remote:** `origin`
 
@@ -87,7 +87,7 @@ Part of the Skill: arena-wa-state
    - [x] *2KZD: Wüste, eigene Durchsicht: Schluchtwände ohne Zinnen, Vorhangfalten und schräge Lappen, Absätze folgen den Gesteinsschichten*
    - [ ] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
    - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
-   - [ ] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
+   - [x] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
    - [ ] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
    - [ ] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
    - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen*
@@ -145,11 +145,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZG
+**Step:** 2LU
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026): erst den Bug aus Issue #35, dann die Strecken von Ando Prime.
+Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026). Der Bug aus Issue #35 ist behoben und geprüft (2KZG), danach kam Ando Prime an die Reihe.
+
+**Ando Prime (2LR bis 2LU):** Beide Strecken laufen durch eigene Schluchten statt über flachen Schnee (`canyon.ts`, Pläne `frost` und `howler`), mit den feinen Wänden der Wüste und eigenem Material (`coldWall`): Gletschereis am Frostspalt-Ring, Schiefer mit gefrorenem Wasser in der Heulerschlucht. Neun eigene Bauteile aus Blender (`ando.py`), je Strecke andere. Gondelbahn, Gondel als Erzählort, Steinringe und Eisbögen sind weg. Gabelung mit drei Wegen am Frostspalt-Ring, Nebenstrecken dort 17 statt 13 m halbe Breite. Brücken in eigener Bauart (`iceBridges.ts`).
 
 **2KZG, Ursache:** Die feinen Bodenringe um die Kamera (`nearGround.ts`) lesen ihre Höhen aus einer umlaufenden Textur. Die Grafikkarte rechnet `k / n` als Produkt mit gerundetem `1 / n`, auf manchen Gitterlinien kommt 48,999… statt 49 heraus. Der Shader las dann neben der Textur und bekam Höhe 0. Im Boonta-Kessel liegt der Boden dort bei −16 m: eine 16 m hohe Wand quer über der Strecke, nur in Ultra. Vorhergesagt auf der Linie z = 195, gemessen bei z = 195 bis 203. **Betroffen waren auch** Malastare-100-Sprint (8 Querungen) und Prismen-Ring (108 Querungen). Behoben mit `WRAP_HALF`, sechs Blicke in Ultra ohne Wand.
 
@@ -266,7 +268,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T04:30Z | 2KZG | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:33Z | 2LR-2LU | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T05:32Z | 2LR-2LU | Arbeitsbaum | `ONLY=` für sieben betroffene Testgruppen auf der CPU-Sandbox | PASS | 19 Modultests: Schnee, Erzählorte, Eiswelt, Frostspalt-Ring, Heulerschlucht, Ando Prime, Gabelungen. |
+| 2026-12-29T05:24Z | 2LR-2LU | Arbeitsbaum | Volllauf `parallel.mjs` auf der CPU-Sandbox | FAIL | 513 von 517 Modultests, alle Strecken, Pod-Audit und Relay grün. Vier rot: Eisfall im Pulverschneefeld, Lücke ohne Blickfang, Lawine, Klareis am Pistenrand. Behoben. |
+| 2026-12-29T05:22Z | 2LR-2LU | Arbeitsbaum | Bildproben in Ultra: 12 bis 16 Blicke je Strecke in vier Runden, dazu Bauten aus der Nähe, Brücken, Nacht | PASS | 0 Shaderfehler. |
+| 2026-12-29T04:41Z | 2KZG | `a7dbb8e24d999f912bad5460d047d62c43a7b505` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 517 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T04:29Z | 2KZG | Arbeitsbaum | Bildproben in Ultra, sechs Blicke bei Sample 6.440 bis 6.510, vorher und nachher | PASS | Vorher Wand auf fünf von neun Blicken, nachher auf keinem. Stufe 2 war nie betroffen. |
 | 2026-12-29T04:33Z | 2KZG | Arbeitsbaum | `ONLY="near ground"`, neuer Test für Fenster von 20 bis 160 Ecken | PASS | Alle Ecken am richtigen Platz. Ohne `WRAP_HALF` findet der Test über 100 falsche Linien. |
 | 2026-12-29T03:37Z | 2KZD-2KZF | `0d1b108b03d572a6c66a6b27a908985993c5fec8` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 516 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -377,7 +383,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZG: Wand quer über dem Boonta-Kessel (Issue #35), Test.
+- **`THIS`:** 2LR bis 2LU: Ando Prime neu, Landschaft, Bauten, Gabelung, Brücken.
+- **`a7dbb8e24d999f912bad5460d047d62c43a7b505`:** 2KZG: Wand quer über dem Boonta-Kessel (Issue #35), Test.
 - **`073bd240fb353d58c0ac84bbf9c662f884a75b47`:** 2KZD, 2KZF: Quittung.
 - **`0d1b108b03d572a6c66a6b27a908985993c5fec8`:** 2KZD: Wand um die Felsspitze jeder Gabelung, Bericht und Regeln.
 - **`997985df6e98425e092f45c72b6347015e84d32d`:** 2KZD bis 2KZF: Wandkrone, Schutt, Felsprojektion, Standort der Weiser.

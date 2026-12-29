@@ -1,0 +1,104 @@
+// ===== What people have built into the ice of Ando Prime (step 2LS, 2026-12-29) =====
+// Both courses had the same thin hoops over the road, and an old ropeway with wooden cabins that belonged to no world of this game. Now each has a trade
+// of its own, modelled in Blender (tools/blender/ando.py), all shapes our own.
+// Frostspalt-Ring: a district of melters. They bring heat up from the depth and melt their roads into the glacier: combs of heating fins reach over the
+// road from both sides, melting towers stand over glowing shafts, people live in barrels that hang from iron ribs on the ice, one mill never came out.
+// Heulerschlucht: everything catches the wind or sounds in it. Horns lean over the road, screw sails turn on the open ground, gliders stand on their
+// ropes high in the gorge and send power down to a winch.
+// Where everything stands follows from the track alone (`standsOf`), so that the canyon, rocks and stories keep clear of it. Looks only: nothing here
+// is known to the physics, and nothing reaches lower than 15 m over a road.
+import * as THREE from 'three/webgpu';
+import { kitPart } from '../kits';
+import type { Sample, TrackData } from '../trackBuilder';
+import { beside, h2, overRoad, reach, v3, type Input, type Place } from './shared';
+
+export interface Stand { part: string; i: number; side: 1 | -1; /** metres beyond the road edge */ out: number; x: number; z: number; yaw: number; k: number; /** ground it needs */ r: number }
+const COURSES = ['frost', 'howler'], seen = new WeakMap<TrackData, Stand[]>();
+export const onAndo = (td: TrackData) => COURSES.includes(td.def.id);
+/** the model's +x looks at the road */
+const facing = (s: Sample, side: number) => Math.atan2(side * s.rz, -side * s.rx);
+
+/** [fraction of the course, distance from the road edge] */
+const GATES: Record<string, readonly number[]> = { frost: [0.034, 0.163, 0.33, 0.418, 0.72, 0.862, 0.935], howler: [0.13, 0.333, 0.458, 0.537, 0.645, 0.712, 0.862] };
+
+export function standsOf(td: TrackData): Stand[] {
+  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!onAndo(td)) return out;
+  const S = td.main.samples, N = S.length, closed = td.main.closed, list = out, at = (i: number) => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
+  const roads = td.paths.flatMap(p => p.samples.filter((_, j) => j % 3 === 0));
+  const edge = (x: number, z: number) => { let d = 1e9; for (const q of roads) d = Math.min(d, Math.hypot(q.x - x, q.z - z) - q.hw); return d; };
+  const calm = (s: Sample) => !s.gap && !s.roof && !s.bridge && !s.underpass && s.ramp === 0 && !s.openL && !s.openR && !s.lake && !s.canyon;
+  /** the nearest place to a fraction of the course where the ground beside the road is free */
+  const put = (part: string, f: number, side: 1 | -1, far: number, r: number, k = 1, turn = 0, own = false): Stand | null => {
+    for (let q = 0; q <= 26; q++) for (const w of q ? [1, -1] : [1]) {
+      const i = Math.round(f * N) + q * 9 * w; if (!closed && (i < 60 || i > N - 40)) continue; const s = at(i); if (!calm(s) || !calm(at(i - 16)) || !calm(at(i + 16))) continue;
+      const p = beside(s, side * (s.hw + far)); if (edge(p.x, p.z) < Math.min(far * 0.86, r + 3)) continue; if (list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < (own ? 0.55 : 0.9) * (o.r + r))) continue;
+      const g = { part, i: ((i % N) + N) % N, side, out: far, x: p.x, z: p.z, yaw: facing(s, side) + turn, k, r }; list.push(g); return g;
+    }
+    return null;
+  };
+  if (td.def.id === 'frost') {
+    GATES.frost.forEach((f, n) => { put('glutkamm', f, 1, 9.5, 10, 1); put('glutkamm', f + 0.0042 * (n % 2 ? 1 : -1), -1, 9.5, 10, 0.94 + 0.12 * h2(n, 3)); });
+    for (const [f, sd, d, k] of [[0.152, 1, 58, 1.15], [0.3, -1, 42, 0.95], [0.575, 1, 40, 1.05], [0.714, 1, 52, 1.1], [0.888, -1, 46, 1], [0.03, 1, 64, 1.1], [0.915, 1, 60, 0.9]] as const) put('schmelzturm', f, sd, d, 17, k, h2(f * 99, 5) * 6);
+    for (const [f, sd, d, turn] of [[0.146, -1, 26, 1.1], [0.727, 1, 30, -0.7], [0.852, 1, 28, 2.2]] as const) put('eisfraese', f, sd, d, 15, 1, turn);
+  } else {
+    GATES.howler.forEach((f, n) => { put('heulhorn', f, 1, 13, 11, 0.96 + 0.16 * h2(n, 4)); put('heulhorn', f + 0.0048 * (n % 2 ? 1 : -1), -1, 13, 11, 0.9 + 0.16 * h2(n, 6)); });
+    for (const [f, sd, d, k] of [[0.02, 1, 40, 1.1], [0.026, -1, 34, 0.95], [0.118, 1, 34, 1.05], [0.306, 1, 38, 1], [0.462, 1, 44, 1.15], [0.476, -1, 30, 0.95], [0.635, -1, 32, 1], [0.722, 1, 34, 1.1], [0.742, -1, 40, 1.25], [0.757, 1, 64, 1.35], [0.774, -1, 78, 1.2], [0.79, 1, 36, 1], [0.806, -1, 46, 1.3], [0.822, 1, 72, 1.15], [0.836, -1, 34, 1.05], [0.978, 1, 34, 1.1]] as const) put('segelfuss', f, sd, d, 9, k, h2(f * 77, 2) * 6);
+    for (const [f, sd] of [[0.142, -1], [0.32, 1], [0.448, -1], [0.532, 1], [0.66, 1], [0.765, 1], [0.852, -1]] as const) put('winde', f, sd, 19, 8, 1, 0);
+  }
+  return out;
+}
+/** ground the canyon has to leave open */
+export const andoPlaces = (td: TrackData): Place[] => standsOf(td).map(s => ({ x: s.x, z: s.z, r: s.r }));
+
+interface Nest { i: number; side: 1 | -1; lat: number }
+/** Where a face of ice stands upright, high and straight enough to hang a nest on it. */
+export function nestsOf(td: TrackData, faceOf: Input['faceOf']): Nest[] {
+  if (td.def.id !== 'frost') return []; const S = td.main.samples, N = S.length, wall = overRoad(faceOf), taken = standsOf(td), out: Nest[] = []; let last = -400;
+  for (let i = 90; i < N - 90 && out.length < 11; i += 6) {
+    if (i - last < 300) continue; for (const side of h2(i, 8) > 0.5 ? [1, -1] as const : [-1, 1] as const) {
+      const s = S[i], f = wall(s, side); if (!f || f[f.length - 1] < 28 || s.roof > 0 || s.gap || s.bridge || s.underpass || Math.abs(s.curv) > 1 / 130) continue; const a = reach(f, 5), b = reach(f, 22); if (a < 1.5 || a > 44 || b - a > 9 || b < a - 4) continue;
+      if ([-7, -4, 4, 7].some(d => { const q = S[i + d], g = q && wall(q, side); return !g || g[g.length - 1] < 24 || Math.abs(reach(g, 8) - reach(f, 8)) > 6.5; })) continue; if (taken.some(t => Math.abs(t.i - i) < 34)) continue;
+      out.push({ i, side, lat: side * (s.hw + Math.min(a, b) + 0.6) }); last = i; break;
+    }
+  }
+  return out;
+}
+
+interface Kite { m: THREE.Object3D; rope: THREE.Mesh; home: THREE.Vector3; foot: THREE.Vector3; yaw: number; seed: number }
+export class AndoWorks {
+  readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly sails: { m: THREE.Object3D; speed: number; from: number }[] = []; private readonly kites: Kite[] = [];
+  constructor(o: Input) {
+    const { td, heightAt } = o, S = td.main.samples, solid = o.skins.solid; this.group.name = 'Werke im Eis'; if (!onAndo(td)) return;
+    const show = (part: string, k: number, to: THREE.Object3D = this.group) => { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+    const keep = (m: THREE.Object3D, x: number, z: number, far: number) => this.things.push({ m, x, z, far: far * far });
+    for (const s of standsOf(td)) {
+      const m = show(s.part, s.k); if (!m) continue; const q = S[s.i], road = q.y + q.ramp - s.side * q.hw * q.bank, r = s.r * 0.6, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
+      // (the plinths go eight metres and more into the ground: the foot follows the middle of its ground, never far below the road it belongs to)
+      const y = Math.max(Math.min(mid, low + 5) - 0.4, s.out < 24 ? road - 5 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; keep(m, s.x, s.z, s.part === 'segelfuss' ? 1500 : 1700);
+      if (s.part === 'segelfuss') { const w = show('segelrad', s.k); if (w) { w.position.copy(m.position); keep(w, s.x, s.z, 1500); this.sails.push({ m: w, speed: (0.55 + 0.4 * h2(s.i, 3)) * (h2(s.i, 5) > 0.5 ? 1 : -1), from: h2(s.i, 7) * 6 }); } }
+      if (s.part === 'winde') {
+        const g = show('gleiter', 1.25), p = beside(q, s.side * q.hw * 0.16, 34), foot = v3(s.x, y + 9.7, s.z), home = v3(p.x, Math.max(q.y + 58 + 16 * h2(s.i, 2), y + 46), p.z); if (!g) continue;
+        const rope = new THREE.Mesh(ropeGeometry(), solid); this.gone.push(rope.geometry); rope.name = 'Halteseil'; rope.castShadow = true; this.group.add(rope); this.kites.push({ m: g, rope, home, foot, yaw: Math.atan2(q.tx, q.tz) + (h2(s.i, 9) - 0.5) * 0.9, seed: h2(s.i, 4) * 50 }); keep(g, home.x, home.z, 1900); keep(rope, home.x, home.z, 900);
+      }
+    }
+    for (const n of nestsOf(td, o.faceOf)) { const s = S[n.i], m = show('kluftnest', 1); if (!m) break; const p = beside(s, n.lat), y = s.y + s.ramp - n.side * s.hw * s.bank; m.position.set(p.x, y - 0.4, p.z); m.rotation.y = facing(s, n.side); keep(m, p.x, p.z, 1300); }
+    this.update(0);
+  }
+  /** sails turn, gliders ride the gusts on their ropes */
+  update(t: number, eye?: THREE.Vector3) {
+    if (eye) for (const q of this.things) q.m.visible = (eye.x - q.x) ** 2 + (eye.z - q.z) ** 2 < q.far;
+    for (const s of this.sails) if (s.m.visible) s.m.rotation.y = s.from + t * s.speed;
+    const top = v3(), d = v3(), up = v3(0, 1, 0);
+    for (const k of this.kites) {
+      if (!k.m.visible) continue; const a = t * 0.23 + k.seed, b = t * 0.61 + k.seed * 1.7;
+      k.m.position.set(k.home.x + 7 * Math.sin(a), k.home.y + 3.2 * Math.sin(a * 1.7 + 1) + 0.7 * Math.sin(b * 2.3), k.home.z + 7 * Math.cos(a * 0.83)); k.m.rotation.set(-0.1 + 0.05 * Math.sin(b), k.yaw + 0.12 * Math.sin(a * 0.9), -0.2 * Math.cos(a) + 0.05 * Math.sin(b * 1.9), 'YXZ');
+      top.set(0, -9.8, 0).applyEuler(k.m.rotation).multiplyScalar(k.m.scale.x).add(k.m.position); d.subVectors(top, k.foot); const l = d.length(); k.rope.position.copy(k.foot); k.rope.quaternion.setFromUnitVectors(up, d.divideScalar(l)); k.rope.scale.set(1, l, 1);
+    }
+  }
+  dispose() { for (const g of this.gone) g.dispose(); this.group.removeFromParent(); }
+}
+/** a rope one metre long, thick enough to be seen from the road, with the attributes of a building */
+function ropeGeometry(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.085, 0.085, 1, 7, 1, true).translate(0, 0.5, 0), n = g.attributes.position.count, tint = new Uint8Array(n * 4), mask = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { tint.set([72, 70, 66, 130], i * 4); mask.set([0, 230, 0, 32], i * 4); }
+  g.setAttribute('tint', new THREE.BufferAttribute(tint, 4, true)); g.setAttribute('mask', new THREE.BufferAttribute(mask, 4, true)); g.boundingSphere = new THREE.Sphere(v3(0, 0.5, 0), 0.6); return g;
+}

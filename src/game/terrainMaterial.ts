@@ -1,3 +1,4 @@
+import { coldWall } from './render/glacier';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
@@ -192,6 +193,7 @@ export interface TerrainMatOpts {
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** films of oil run down the rock (render/refineryGround.ts) */ oily?: boolean;
   /** the floor of the rain forest: litter and moss on the ground, moss on the rock (render/forestFloor.ts) */ wooded?: boolean;
+  /** what the canyons of the ice courses are cut from (render/glacier.ts, step 2LR) */ cold?: 'glacier' | 'slate';
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** the dunes of a course, soft sand over whatever lies there */ sand?: DuneMap;
@@ -314,6 +316,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const exposedBasin = wB.mul(oneMinus(wK));
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
+  const cold = o.cold ? coldWall(o.cold, kC, kT.a, clamp(nW.y, 0.0, 1.0)) : null; if (cold) kC = cold.col;
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   const oil: N = o.oily ? oilFilm().mul(wK).mul(oneMinus(ledgeW)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil); // (Malastare, plan step 2M)
   if (o.wooded) { const moss = mossRock(oneMinus(slope), kT.a), floor = forestCover(wp.xz); col = mix(col, mix(col.mul(moss.tone), moss.col, moss.m), wK); col = mix(col, floor.col, floor.m.mul(oneMinus(wK)).mul(oneMinus(wB))); } // (Baroonda, plan step 2O)
@@ -414,7 +417,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));
-  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
+  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), cold ? cold.rough : mix(kNT.a, float(0.76), ledgeW), wK)
     .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
   rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));

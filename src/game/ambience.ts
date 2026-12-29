@@ -47,6 +47,8 @@ import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
+/** worlds whose courses run through canyons of their own (`canyon.ts`) */
+const CUT = ['Tatooine', 'Ando Prime'];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -363,7 +365,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     let H = 0;
     for (let d = -13; d <= 13; d++) { const q = W(i + d), h = side < 0 ? q.hL : q.hR; if (!openRoad(q) || h < LOOK_WALL * 0.7 || (side < 0 ? q.rockL : q.rockR) || (q.tun ?? 0) > 0) return h >= LOOK_WALL * 0.7 ? no('lookout: roof, gap or rocks') : false; if (h > H) H = h; }
     const s = W(i); if ((side < 0 ? s.hL : s.hR) < LOOK_WALL) return false;
-    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(37, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the plateau begins a good 35 m behind the road edge, `landBack`) */ : RIM_LEAN * H + RIM_BACK, l = s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = CUT.includes(td.def.planet) ? Math.max(37, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the plateau begins a good 35 m behind the road edge, `landBack`) */ : RIM_LEAN * H + RIM_BACK, l = s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
     if (roadGap(x, z) < GAP_CAP - 0.01) return no('lookout: a road');
     if (!roomAt(x, z, LOOK_R)) return no('lookout: taken');
     const rnd = mulberry32((seed ^ Math.imul(k + 29, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();
@@ -375,7 +377,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
       const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
       if (py < sea) { no('lookout mast: in the sea'); return null; }
-      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (td.def.planet === 'Tatooine' ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
+      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (CUT.includes(td.def.planet) ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };
     const masts = [-21, -7, 7, 21].map((a, n) => put('mast', a + R(-1, 1), 3, R(RIM_MAST[0], RIM_MAST[1]), tint + n));

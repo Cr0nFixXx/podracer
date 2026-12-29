@@ -1,12 +1,13 @@
-// ===== Buildings made in Blender (tools/blender/tatooine.py) =====
+// ===== Buildings made in Blender (tools/blender/tatooine.py, ando.py) =====
 // Quantised, packed and written into one JSON file. Every corner knows its material, how sharp its edge is and how much sky it sees: that is
 // all the weathering of `buildingSkin` needs. Pictures are laid on in metres, by the direction a face looks.
 import * as THREE from 'three/webgpu';
-import file from '../assets/kits/tatooine.json';
+import ando from '../assets/kits/ando.json';
+import tatooine from '../assets/kits/tatooine.json';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
-const parts = new Map<string, KitPart>(); let job: Promise<void> | null = null;
+const FILES = { tatooine, ando } as unknown as Record<string, File>, parts = new Map<string, KitPart>(), jobs = new Map<string, Promise<void>>();
 
 /** A part packed by `tools/blender/pack.mjs` back into the plain format: differences added up, planes put together, corners counted back from the newest. */
 function spread(zip: ArrayBuffer): ArrayBuffer {
@@ -41,7 +42,9 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2));
   g.setAttribute('tint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('mask', new THREE.BufferAttribute(o.mask, 4, true)); g.setIndex(new THREE.BufferAttribute(o.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
-/** unpacks every part once; they stay for the next race */
-export function loadKit(): Promise<void> { const f = file as unknown as File; return job ??= Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); })).then(() => undefined); }
-export const kitReady = () => parts.size > 0;
+/** unpacks the parts of one world once; they stay for the next race */
+export function loadKit(world: 'tatooine' | 'ando' = 'tatooine'): Promise<void> {
+  let job = jobs.get(world); if (!job) { const f = FILES[world]; job = Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); })).then(() => undefined); jobs.set(world, job); } return job;
+}
+export const kitReady = () => parts.has('kuppel_a');
 export const kitPart = (name: string): KitPart | undefined => parts.get(name);

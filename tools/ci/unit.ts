@@ -19,7 +19,8 @@ import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/course
 import { blisterGeometry, gasColour } from '../../src/game/render/seep';
 import { dryTunnels } from '../../src/game/dryTunnels';
 import { carpet, CARPETS, cavernRun, FALLS, Gasspeicher, gorgeOf, HOMES, homesAt, lakesOf, MAIN, mainsOf, PUMP, swapsOf } from '../../src/game/courses/derby';
-import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
+import { standsOf } from '../../src/game/courses/ando';
+import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
 import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../../src/game/courses/dunepass';
@@ -5835,7 +5836,7 @@ test('alts: a sea tube on a world without a sea is left out with a warning – t
 // 2026-12-11: a rival sent onto a Nebenstrecke enters it without touching the wedge: from 60 samples before the fork to 80 samples into the
 // branch it keeps 85 % of its speed and touches no wall (physics.ts, aiInputs: it aims at the branch once that lies further out than the
 // road edge). `ENTRY_TODO` names the known exceptions (track:path) – the check fails when one of them enters cleanly, so the list cannot rot.
-const ENTRY_TODO: string[] = ['frost:2', 'magma:2']; // frost gorge: 80 % of its speed, no wall · magma gallery: 69 %, one wall contact (pod 0, 2026-12-11) – TODO.md
+const ENTRY_TODO: string[] = ['magma:2']; // magma gallery: 69 %, one wall contact (pod 0, 2026-12-11) – TODO.md
 const ENTRY_KEEP = 0.85;
 // 2026-12-08: a fork or a merge of a Nebenstrecke must not kick a pod up or down. `KICK_TODO` names the known exceptions (track:path) –
 // the check fails when one of them no longer kicks, so the list cannot rot.
@@ -7806,23 +7807,31 @@ test('Malastare: rock, ground and light carry no poison green, its liquids do', 
   const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);
   const lum = (h: string) => { const c = new GPU3.Color(h); return [c.r, c.g, c.b]; }; lum(t.palette.wall[1]).forEach((v, i) => nearT(v, [0.09, 0.08, 0.065][i], 'oily rock', 0.02)); lum(t.palette.ground[1]).forEach((v, i) => nearT(v, [0.16, 0.14, 0.08][i], 'crusted ground', 0.02)); ok(METHANE.haze[2] > 0.65 && METHANE.haze[1] / METHANE.haze[0] < 1.15, `the haze of a storm is ${METHANE.haze}`);
 });
-test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no shape is torn', () => {
+test('Heulerschlucht: fangs, mine and pass keep off every road, and no shape is torn', () => {
   const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt === 'mine' || p.alt === 'deck'); eq(side.length, 2, 'side roads:');
   // (snow in the air is meant to cross the road: it is looked for, but not measured)
   const air: THREE.Object3D[] = []; own.group.traverse(o => { if (o.name === 'Schneefahne' || o.name === 'Schneefegen') air.push(o); }); ok(air.length >= 8, `${air.length} sheets of blown snow`); for (const o of air) o.removeFromParent();
   // (the light of the druses lies on the road: flat, and never higher than half a metre)
   const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
   for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
-  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
-  let cabins = 0, druses = 0; own.group.traverse(o => { if (o.name === 'Seilbahnkabine') cabins += (o as THREE.InstancedMesh).count; if (o.name === 'Honigkristall') druses++; }); ok(cabins >= 16, `${cabins} cabins`); eq(druses, DRUSES.length, 'druses:');
+  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  let druses = 0; own.group.traverse(o => { if (o.name === 'Honigkristall') druses++; }); eq(druses, DRUSES.length, 'druses:');
   own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
 });
-test('Heulerschlucht: fangs stand where the wind crosses the road, masts carry the ropes over the deck', () => {
-  const { td, input } = courseInput('howler'), { at, list } = fangsOf(td), S = td.main.samples, edge = edgesOf(td); ok(at.length >= 4, `${at.length} places with fangs`); ok(list.length >= at.length * 4, `${list.length} fangs`);
+test('Ando Prime: gates, towers, sails and winches of both courses stand clear of every road, each course has its own (2LS)', () => {
+  const kinds: string[][] = []; for (const id of ['frost', 'howler']) {
+    const { td } = courseInput(id), list = standsOf(td), S = td.main.samples, roads = td.paths.flatMap(p => p.samples), edge = (x: number, z: number) => Math.min(...roads.map(q => Math.hypot(q.x - x, q.z - z) - q.hw));
+    const gates = list.filter(s => s.part === (id === 'frost' ? 'glutkamm' : 'heulhorn')); ok(gates.length >= 10, `${id}: ${gates.length} halves of a gate`); ok(gates.some(g => g.side > 0) && gates.some(g => g.side < 0), 'on both sides'); kinds.push([...new Set(list.map(s => s.part))]);
+    for (const s of list) { ok(edge(s.x, s.z) > 7, `${id}: ${s.part} at ${s.i} stands ${edge(s.x, s.z).toFixed(1)} m beside a road`); const q = S[s.i]; ok(!q.roof && !q.bridge && !q.gap && !q.canyon, `${id}: ${s.part} at ${s.i} in a tunnel, on a bridge or in a slot`); ok(Math.cos(s.yaw) * -s.side * q.rx - Math.sin(s.yaw) * -s.side * q.rz > 0.99 || !gates.includes(s), `${id}: a gate at ${s.i} looks away from the road`); }
+    for (const a of list) for (const b of list) ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 9, `${id}: ${a.part} and ${b.part} at ${a.i} stand in each other`);
+  }
+  ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`);
+});
+test('Heulerschlucht: fangs stand where the wind crosses the road, the mine is under rock', () => {
+  const { td } = courseInput('howler'), { at, list } = fangsOf(td), S = td.main.samples; ok(at.length >= 4, `${at.length} places with fangs`); ok(list.length >= at.length * 4, `${list.length} fangs`);
   for (const i of at) { const s = S[i]; ok(Math.abs(s.tx * 0.352 - s.tz * 0.936) > 0.68, `the wind runs along the road at ${i}`); ok(!s.canyon && !(s.roof > 0), `fangs in a gorge at ${i}`); }
   const c = at.map(i => new GPU3.Vector3(S[i].x, S[i].y, S[i].z)); nearT(howlAt(c, c[0]), 1, 'the wind beside a fang', 1e-6); eq(howlAt(c, { x: -9000, z: -9000 }), 0, 'far away it is still:');
-  const { list: masts } = mastsOf(td, input.heightAt); ok(masts.length >= 12, `${masts.length} masts`); for (const m of masts) { ok(edge(m.x, m.z) > 4.5, `a mast ${edge(m.x, m.z).toFixed(1)} m beside a road`); nearT(m.top - m.s.y, 15.5, 'ropes over the deck', 1e-6); }
-  for (let n = 1; n < masts.length; n++) ok(Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z) < 330, `a gap of ${Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z).toFixed(0)} m between two masts`); const run = shaftOf(td)!; ok(run[1] - run[0] > 600, 'the mine is under rock');
+  const run = shaftOf(td)!; ok(run[1] - run[0] > 600, 'the mine is under rock');
 });
 test('Heulerschlucht: a druse grows out of the drawn wall towards the road, on a rough wall too', () => {
   const td = buildTrack(TRACKS.find(t => t.id === 'howler')!), M = td.paths.find(p => p.alt === 'mine')!.samples, [a, b] = shaftOf(td)!, rough = (i: number, x: number, h: number) => Math.sin(i * 0.9 + x * 5) * 0.6 + h * 0.4;
@@ -7892,11 +7901,11 @@ test('wake: dust takes the light of its place, full by day, dim at night and und
   for (let l = 0; l < 1; l += 0.05) for (const roof of [true, false]) ok(wakeShade(l + 0.05, roof) >= wakeShade(l, roof) && wakeShade(l, roof) > 0.1, `light ${l.toFixed(2)}`);
 });
 
-test('ice world: gondola, avalanche and niche stand on both tracks, each stays rare, and nothing blocks the road', () => {
+test('ice world: avalanche and niche stand on both tracks, no cable car does, each stays rare, and nothing blocks the road', () => {
   for (const id of ['frost', 'howler']) {
     const { td, f, taken, marks, sea } = storyWorld(id), sites = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), n = (k: string) => sites.filter(s => s.kind === k).length;
-    for (const k of ['gondola', 'slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
-    for (const s of sites) if (['gondola', 'slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
+    ok(n('gondola') === 0, `${id}: a cable car (the client does not want it in this world)`); ok(n('slide') + n('niche') >= 1, `${id}: neither avalanche nor niche`); for (const k of ['slide', 'niche'] as const) ok(n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, at most ${MOST[k]}`); // (2LS: the works of `ando.ts` take some of their ground)
+    for (const s of sites) if (['slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
   }
 });
 test('ice: the cups of a cave tile without a seam and every slope is a unit vector', () => {

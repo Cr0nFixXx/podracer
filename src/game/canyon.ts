@@ -12,7 +12,7 @@ import { Strata, within } from './strata';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 4;
+export const CANYON_REV = 5;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) */
@@ -33,7 +33,7 @@ type Stretch = readonly [at: number, left: Kind, right: Kind];
 
 /** How the rock of a course breaks. `bed`: thickness of a bed, m · `bench`: width of the steps · `talus`: height of the rubble (share) ·
  *  `flute`: depth of the upright grooves, m · `relief`: how far soft beds stand back · `notch`: share of side valleys */
-export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; seed: number }
+export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; seed: number; /** height of the plateau against that of the desert */ tall?: number }
 
 const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   // a river has cut this one: broad steps, long fans of rubble, two basins of salt and sand between the gorges
@@ -48,6 +48,15 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   dunepass: { style: { bed: 5.4, bench: 0.4, talus: 0.15, flute: 1.7, relief: 0.8, notch: 0.35, seed: 97 }, stretches: [
     [0, 'O', 'O'], [0.045, 'D', 'T'], [0.088, 'S', 'S'], [0.136, 'D', 'G'], [0.19, 'G', 'V'], [0.238, 'S', 'S'], [0.306, 'T', 'D'], [0.35, 'V', 'V'], [0.4, 'D', 'T'], [0.43, 'V', 'G'], [0.478, 'S', 'S'], [0.556, 'G', 'D'], [0.608, 'S', 'S'],
     [0.711, 'T', 'V'], [0.74, 'D', 'T'], [0.773, 'S', 'G'], [0.816, 'V', 'B'], [0.85, 'B', 'B'], [0.93, 'A', 'A']] },
+  // (step 2LR, 2026-12-29: the ice courses ran over flat snow between two sheets of tin. Each has a landscape of its own now.)
+  // a glacier: thick banks that break into upright blocks, narrow crevasses, ledges over the drop where the ice has calved
+  frost: { style: { bed: 6.4, bench: 0.5, talus: 0.11, flute: 1.9, relief: 0.5, notch: 0.38, seed: 29, tall: 0.92 }, stretches: [
+    [0, 'A', 'A'], [0.022, 'V', 'T'], [0.045, 'G', 'G'], [0.072, 'T', 'V'], [0.092, 'S', 'S'], [0.122, 'G', 'T'], [0.14, 'B', 'V'], [0.178, 'G', 'G'], [0.19, 'S', 'S'], [0.226, 'D', 'T'], [0.268, 'D', 'D'], [0.306, 'V', 'G'], [0.343, 'S', 'S'], [0.383, 'D', 'D'], [0.402, 'T', 'V'], [0.438, 'S', 'S'],
+    [0.492, 'B', 'B'], [0.566, 'T', 'G'], [0.6, 'S', 'S'], [0.702, 'D', 'V'], [0.738, 'S', 'S'], [0.832, 'V', 'D'], [0.875, 'D', 'T'], [0.915, 'V', 'V'], [0.945, 'T', 'D'], [0.97, 'A', 'A']] },
+  // a gorge the wind has worked on: thin beds of dark slate, snow on every step, walls that lean over the road, one bowl of powder low down
+  howler: { style: { bed: 1.6, bench: 0.95, talus: 0.2, flute: 1.15, relief: 1.35, notch: 0.62, seed: 71, tall: 1.22 }, stretches: [
+    [0, 'A', 'A'], [0.036, 'B', 'B'], [0.112, 'T', 'V'], [0.156, 'D', 'D'], [0.178, 'S', 'S'], [0.271, 'G', 'T'], [0.308, 'D', 'T'], [0.342, 'D', 'D'], [0.36, 'S', 'S'], [0.441, 'G', 'V'], [0.47, 'V', 'T'], [0.49, 'G', 'G'], [0.516, 'T', 'D'], [0.549, 'S', 'S'],
+    [0.621, 'G', 'T'], [0.674, 'V', 'G'], [0.702, 'T', 'V'], [0.735, 'B', 'B'], [0.845, 'D', 'T'], [0.885, 'G', 'G'], [0.898, 'S', 'S'], [0.971, 'V', 'V'], [0.985, 'A', 'A']] },
 };
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -99,7 +108,7 @@ export class CanyonPlan {
           const cell = Math.floor(s / 270), mid = (cell + 0.22 + 0.56 * h1(cell * 3.7 + seed)) * 270, wide = 13 + 17 * h1(cell * 1.9 + seed), k = Math.max(0, 1 - Math.abs(s - mid) / wide);
           if (!rock && kind !== 'S' && down === 0 && h1(cell * 5.3 + seed * 1.7) < this.style.notch) f += (34 + 46 * h1(cell * 2.3 + seed)) * k * k * (3 - 2 * k);
           if (q.lake) f = Math.max(f, ((sd ? q.lakeR : q.lakeL) ?? 0) + 46);
-          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down; high[i] += H / 2;
+          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down; high[i] += H * (style.tall ?? 1) / 2;
           if (i % 4 === 0) {
             // ground that something else is built on stays open, and the ridge to the next road keeps its own half
             for (let d = 6; d < 150; d += 8) { const x = q.x + q.rx * side * (q.hw + d), z = q.z + q.rz * side * (q.hw + d); if (edgeDist(x, z) < d * 0.74 - 2) { room[i] = d; break; } }

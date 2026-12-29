@@ -2,6 +2,7 @@
 // No stretch of road longer than 400 m without something to look at, and what stands there tells what happened. This file only says WHERE:
 // no three.js, the node checks run it on every track. `storyPlaces.ts` builds the places. They are scenery: nothing here is solid, nothing
 // stands closer to a road than `CLEAR`, and no existing thing moves for it.
+import { onAndo, standsOf } from './courses/ando';
 import { landMarks } from './courses/tatooine';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
@@ -29,7 +30,7 @@ const SMALL = 9.5;
 /** What each world has, in the order it is dealt out: neighbours always differ. The first five are the big ones. */
 export const STORY_KINDS: Record<string, StoryKind[]> = {
   desert: ['crash', 'hull', 'drill', 'dump', 'cairn', 'capsule', 'pipe', 'mast'], mesa: ['hull', 'crash', 'cairn', 'drill', 'capsule', 'dump', 'mast', 'pipe'],
-  ice: ['gondola', 'slide', 'niche', 'mast', 'crash', 'tents', 'capsule', 'ruin', 'dump'], malastare: ['pipe', 'crawler', 'crash', 'hull', 'dump', 'mast', 'capsule'], lava: ['crawler', 'crash', 'drill', 'pipe', 'capsule', 'mast'],
+  ice: ['slide', 'niche', 'mast', 'crash', 'tents', 'capsule', 'ruin', 'dump'], malastare: ['pipe', 'crawler', 'crash', 'hull', 'dump', 'mast', 'capsule'], lava: ['crawler', 'crash', 'drill', 'pipe', 'capsule', 'mast'],
   jungle: ['ruin', 'crash', 'dump', 'hull', 'mast', 'capsule', 'cairn'], aquilaris: ['boat', 'crash', 'dump', 'hull', 'mast', 'capsule'],
   oovo: ['hull', 'crawler', 'crash', 'capsule', 'mast', 'dump'], crystal: ['tents', 'hull', 'ruin', 'crash', 'mast', 'capsule', 'cairn'],
 };
@@ -49,8 +50,9 @@ export function eyeCatchers(td: TrackData, sites: { path: number; i: number }[] 
   const S = td.main.samples, N = td.N, closed = td.main.closed, out = new Set<number>([td.startIdx, td.finishIdx]);
   for (const p of td.setPieces) out.add(p.idx);
   for (let i = closed ? 0 : 1; i < N; i++) { const a = S[(i - 1 + N) % N], b = S[i]; if ((a.roof > 0) !== (b.roof > 0) || !!a.lake !== !!b.lake || !!a.bridge !== !!b.bridge || a.gap !== b.gap || a.zeroG !== b.zeroG) out.add(i); }
+  if (onAndo(td)) for (let i = closed ? 0 : 1; i < N; i++) if (!!S[(i - 1 + N) % N].underpass !== !!S[i].underpass) out.add(i); // (2LT: the bridges of the fork pass over the road there)
   for (const r of td.zgRocks) out.add(r.idx); // (boulders of several metres drift through the tubes without gravity)
-  for (const s of sites) if (s.path === 0) out.add(s.i); for (const t of towers) out.add(t.i); for (const i of landMarks(td)) out.add(i);
+  for (const s of sites) if (s.path === 0) out.add(s.i); for (const t of towers) out.add(t.i); for (const i of landMarks(td)) out.add(i); for (const q of standsOf(td)) if (q.part !== 'winde') out.add(q.i);
   return [...out].map(i => ((i % N) + N) % N).sort((a, b) => a - b);
 }
 /** Stretches longer than `LONGEST` between neighbours: [from, to] in samples (`to` may run past N on a closed track). */

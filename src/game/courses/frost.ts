@@ -16,6 +16,7 @@ import { carve, ridgeWall } from '../rockField';
 import { rockGeometryOf } from '../rockKit';
 import { macroTexture, waterDetailTexture } from '../textures';
 import { tunnelArc, TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
+import { AndoWorks } from './ando';
 import { beside, CourseSet, h2, PI, reach, RUST, v3, type FaceOf, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -240,8 +241,10 @@ function deepLight(S: Sample[], from: number, to: number, side: number, faceOf: 
 
 // ---------------------------------------------------------------- put up
 export class Frostspalt extends CourseSet {
+  private readonly works: AndoWorks;
+  update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) { super.update(t, eye, pods); this.works.update(t, eye); }
   constructor(o: Input) {
-    super(o, 'Frostspalt-Ring'); const { td, edgeDist } = o, S = td.main.samples, q = this.q, fine = o.geometry >= 2, plain = (g: THREE.BufferGeometry, m: THREE.Material, name: string, to: THREE.Object3D = this.group, order = 4) => { const x = new THREE.Mesh(this.keep(g), m); x.name = name; x.renderOrder = order; to.add(x); return x; };
+    super(o, 'Frostspalt-Ring'); this.works = this.keep(new AndoWorks(o)); this.group.add(this.works.group); const { td, edgeDist } = o, S = td.main.samples, q = this.q, fine = o.geometry >= 2, plain = (g: THREE.BufferGeometry, m: THREE.Material, name: string, to: THREE.Object3D = this.group, order = 4) => { const x = new THREE.Mesh(this.keep(g), m); x.name = name; x.renderOrder = order; to.add(x); return x; };
     // 1. the cloister on its spur
     const c = cloisterSite(td); if (c) {
       const base = o.heightAt(c.x, c.z), f = new THREE.Group(), cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), world = (x: number, z: number) => ({ x: c.x + (x * cs + z * sn) * BIG, z: c.z + (z * cs - x * sn) * BIG }), land = (x: number, z: number) => { const p = world(x, z); return Math.max(-25, o.heightAt(p.x, p.z) - base) / BIG; }; f.position.set(c.x, base, c.z); f.rotation.y = c.yaw; f.scale.setScalar(BIG); this.group.add(f);
@@ -257,7 +260,7 @@ export class Frostspalt extends CourseSet {
     });
     // 3. the cave: thin ice in the vault, what was left behind, melt water
     const cave = caveOf(td); if (cave) {
-      const [a, b] = cave, L = b - a, ice = this.keep(clearIce()); GEAR.forEach((t, n) => { const s = S[Math.round(a + L * t)], sd = n % 2 ? 1 : -1, W = s.hw + TUNNEL_SHOULDER + (s.caveW ?? 0), f = this.frame(s, sd * (W - 0.25), 0, -sd * (W - 0.25) * s.bank); f.rotation.y += sd > 0 ? 0 : PI; this.put(lostGear(n, 870 + n, q), f, 'Zurückgelassenes'); plain(iceMass([15, 11, 13, 16][n], [6.4, 8.4, 7.2, 7][n], 3, 880 + n), ice, 'Klareis', f, 3).receiveShadow = true; });
+      const [a, b] = cave, L = b - a, ice = this.keep(clearIce()); GEAR.forEach((t, n) => { const s = S[Math.round(a + L * t)], sd = n % 2 ? 1 : -1, W = s.hw + TUNNEL_SHOULDER + (s.caveW ?? 0) + 0.7, f = this.frame(s, sd * (W - 0.25), 0, -sd * (W - 0.25) * s.bank); f.rotation.y += sd > 0 ? 0 : PI; this.put(lostGear(n, 870 + n, q), f, 'Zurückgelassenes'); plain(iceMass([15, 11, 13, 16][n], [6.4, 8.4, 7.2, 7][n], 3, 880 + n), ice, 'Klareis', f, 3).receiveShadow = true; });
       const water = this.keep(rillSkin()); for (const sd of [-1, 1]) plain(rill(S, cave, sd), water, 'Schmelzwasser', this.group, 2).receiveShadow = true;
       const pos: number[] = [], uvs: number[] = [], sd: number[] = [], idx: number[] = []; for (let n = 0; n < (fine ? 46 : 20); n++) { const s = S[a + 6 + Math.floor((L - 12) * h2(n, 3))], lat = (h2(n, 4) * 2 - 1) * s.hw, H = Math.min(s.roof, 30) * 0.8, p = beside(s, lat, (h2(n, 6) - 0.5) * 2), y = s.y + s.ramp - lat * s.bank; for (const t of [0, PI / 2]) { const k = pos.length / 3, dx = Math.cos(t) * 0.045, dz = Math.sin(t) * 0.045; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { pos.push(p.x + dx * u, y + v * H, p.z + dz * u); uvs.push(u * 0.5 + 0.5, v * H); sd.push(h2(n, 8)); } idx.push(k, k + 1, k + 2, k, k + 2, k + 3); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(sd, 1)); g.setIndex(idx); plain(g, this.keep(dripSkin()), 'Tropfen');

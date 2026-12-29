@@ -108,3 +108,25 @@ export function glacierVault(o: { lamp: THREE.Color; level?: number }): THREE.Me
   const amount: N = o.level === undefined ? attribute('aLit', 'float') : float(o.level), lamp = vec3(o.lamp.r, o.lamp.g, o.lamp.b); // (lamps shine on the ice, and a part of their light runs on inside it and comes out blue)
   m.emissiveNode = col.mul(lamp).mul(amount).mul(clamp(tilt.y.mul(0.8).add(1), 0.3, 1.8)).mul(1.7).add(vec3(0.03, 0.17, 0.3).mul(lamp).mul(amount.max(1e-4).sqrt()).mul(clear.mul(0.75).add(0.25)).mul(0.8)); return m;
 }
+
+/** The faces of the ice courses (step 2LR, 2026-12-29). `glacier`: banks of ice as they froze, summer after summer – white and full of air where the sun has
+ *  worked on them, blue in the depth, a thin line of grit between two years, upright cracks. `slate`: the rock stays rock, water has frozen on it in curtains.
+ *  Snow lies on every edge that is flat enough to hold it. `rock` = colour of the stone under it, `grain` = its height, `up` = how far the face looks up. */
+export function coldWall(kind: 'glacier' | 'slate', rock: N, grain: N, up: N): { col: N; rough: N; ice: N; snow: N } {
+  const mac = macroTexture(), p = positionWorld, n = normalize(normalWorldGeometry), xx = n.x.mul(n.x), zz = n.z.mul(n.z), w = smoothstep(0.3, 0.7, xx.div(xx.add(zz).add(1e-4))).toVar();
+  const both = (u: number, v: number, o: number): N => mix(texture(mac, vec2(p.x.mul(1 / u).add(o), p.y.mul(1 / v))), texture(mac, vec2(p.z.mul(1 / u).add(o), p.y.mul(1 / v))), w);
+  const wide = both(67, 41, 0.21).toVar(), far = smoothstep(38, 170, length(cameraPosition.sub(p))), near = mix(both(7.3, 5.1, 0.57), both(29, 21, 0.33), far).toVar(); // (from afar the small picture showed its repeat as rows of dots)
+  // snow: on the steps, in the joints, blown against the foot of a face
+  const snow = smoothstep(0.34, 0.6, up.add(near.r.sub(0.5).mul(0.42)).add(grain.sub(0.5).mul(0.24))).toVar(), white: N = vec3(0.8, 0.835, 0.875).mul(near.g.mul(0.12).add(0.93));
+  if (kind === 'slate') {
+    const s = iceSheet(), hang = s.m.mul(smoothstep(0.5, 0.64, wide.g.mul(0.6).add(near.b.mul(0.2)).add(0.14))).toVar(), dust = smoothstep(0.12, 0.36, up.add(near.b.sub(0.5).mul(0.3).mul(far.mul(0.75).oneMinus()))).mul(0.42), stone = rock.mul(mix(vec3(0.82, 0.86, 0.94), vec3(1.34, 1.3, 1.24), wide.r));
+    let col: N = mix(stone, white.mul(0.8), dust); col = mix(col, s.col, hang.mul(0.92)); // (a curtain here and there: most of the gorge is dark stone)
+    return { col: mix(col, white, snow), rough: mix(mix(float(0.86), s.rough, hang), float(0.78), snow), ice: hang, snow };
+  }
+  const bend = wide.g.mul(5.5), year = texture(mac, vec2(p.y.add(bend).mul(1 / 23), 0.37)).toVar(), thin = texture(mac, vec2(p.y.add(bend.mul(0.7)).mul(1 / 6.1), 0.71)).r;
+  const deep = smoothstep(0.36, 0.66, year.r.mul(0.5).add(wide.b.mul(0.34)).add(near.b.mul(0.2))).toVar();
+  let col: N = mix(vec3(0.6, 0.705, 0.765), vec3(0.17, 0.375, 0.48), deep); col = mix(col, vec3(0.78, 0.845, 0.88), smoothstep(0.5, 0.8, near.g.mul(0.6).add(grain.mul(0.4))).mul(0.55)); // (sun crust)
+  const crack = oneMinus(smoothstep(0.004, 0.03, abs(both(19, 83, 0.13).r.sub(0.5)))).mul(0.85).add(oneMinus(smoothstep(0.004, 0.02, abs(both(8.7, 47, 0.83).g.sub(0.5)))).mul(0.45)); col = mix(col, vec3(0.035, 0.17, 0.25), min(crack, 0.9)); // (one looks into the ice there)
+  const grit = smoothstep(0.66, 0.78, thin).mul(smoothstep(0.35, 0.6, wide.r)); col = mix(col, vec3(0.17, 0.175, 0.18), grit.mul(0.55));
+  return { col: mix(col, white, snow), rough: mix(mix(float(0.42), float(0.2), deep).add(grit.mul(0.3)), float(0.78), snow), ice: float(1), snow };
+}

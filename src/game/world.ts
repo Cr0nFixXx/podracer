@@ -14,8 +14,10 @@ import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
 import { desertBridges, hasDesertBridges } from './desertBridges';
 import { deckFloors, desertEdges, roadBrow, type Floor } from './desertDeck';
+import { iceBridges } from './iceBridges';
 import { sealLand } from './landSeal';
 import { loadKit } from './kits';
+import { onAndo } from './courses/ando';
 import { builtUp, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
@@ -354,7 +356,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
   const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
   const groundLook: Parameters<typeof terrainMaterial>[0] = {
-    finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', cold: core && theme.id === 'ice' && field.canyon ? (td.def.id === 'howler' ? 'slate' : 'glacier') : undefined, land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -370,7 +372,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -785,7 +787,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
-  if (T === 'canyon' || theme.id === 'desert' || theme.id === 'mesa') settleLand(td, baseY, field.edgeDist); // (2KZ: now there is land to stand on, before anything else asks where the buildings are)
+  if (T === 'canyon' || theme.id === 'desert' || theme.id === 'mesa' || field.canyon) settleLand(td, baseY, field.edgeDist); // (2KZ: now there is land to stand on, before anything else asks where the buildings are)
   { const clear = field.roadClear, own = coursePlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
@@ -833,7 +835,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  const perches = dry ? addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  const perches = dry || field.canyon ? addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -1152,6 +1154,11 @@ function buildBridges(
     }
     return true;
   };
+  if (onAndo(td)) { // (2LU: the ice courses build with ice and copper, with slate and sails; the rails of the road stay)
+    const parts = iceBridges({ td, heightAt, clearLower, geometry: geoQ }), ice = glacierSkin(), lanes = lanesOf(td); disp.push(ice);
+    for (const [list, mat] of [[parts.solid, builds.solid], [parts.stone, ice]] as const) for (const g of list) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, mat); me.name = 'Eisbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    return [];
+  }
   if (hasDesertBridges(td)) { // (2KU: the three courses of the desert build their own, no steel box and no strips of light)
     const parts = desertBridges({ td, heightAt, clearLower, geometry: geoQ }), mats: [THREE.BufferGeometry[], THREE.Material][] = [[parts.solid, builds.solid], [parts.stone, stone]];
     const lanes = lanesOf(td); // (2KZA: where a bridge joins another road its ribs and plates lay across that road)
@@ -2152,7 +2159,7 @@ function addArches(
 ) {
   const S = td.main.samples; const list: THREE.BufferGeometry[] = [];
   const upV = new THREE.Vector3(0, 1, 0);
-  for (const idx of td.arches) {
+  for (const idx of onAndo(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
     const s = S[idx]; const span = s.hw + 12;
     if (s.roof > 0 || s.zeroG || s.bridge || s.underpass || s.openL || s.openR) continue;
     const feetOk = [-1, 1].every(sd => roadClear(s.x + s.rx * sd * span, s.z + s.rz * sd * span, 5.5, 0.5));

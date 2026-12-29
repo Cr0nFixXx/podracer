@@ -9,6 +9,7 @@ import type { ThemeDef } from './data';
 import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
 import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
+import { onAndo } from './courses/ando';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -313,7 +314,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   }
 
   // ---------- 4. checkpoint energy gates over the track ----------
-  if (!dry) {
+  if (!dry && !onAndo(td)) { // (Ando Prime has gates of its own, courses/ando.ts)
     const count = Math.round(N * 2 / 650);
     for (let g = 0; g < count; g++) {
       const i = Math.floor((g + 0.5) / count * N); const s = S[i];
