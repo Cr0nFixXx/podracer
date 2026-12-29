@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `b769ab5` (3ZD, Merge von Teil 2, 29.12. 20:00): alle fünf Pflichtprüfungen grün, 591 Modultests, keine Ausnahme.
+**Last Successful Commit:** `e536f91` (3ZC, fünfter Entwurf der vier Muster, 29.12. 21:11): alle fünf Pflichtprüfungen grün, 593 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -85,7 +85,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für den fünften Entwurf der vier Muster (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 19:03 zum vierten Entwurf: „Wir kommen der Sache näher“, dazu viel mehr Details (offene Kabel, Schläuche, Lamellen, Lüftungsgitter, Elektronik), Klappen etwas größer, Front weniger kitschig (vor allem das Gitter des Widders), Spinner schlanker, Gondeln passen, Grafikfehler: Abgasstrahl schimmert seitlich durch den Auslass. Das Ausrollen auf 22 Racer wartet auf das Go.
+**Status:** `VERIFIED` für den fünften Entwurf der vier Muster (`e536f91`). Das Urteil ist in Issue 32 erbeten. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 19:03 zum vierten Entwurf: „Wir kommen der Sache näher“, dazu viel mehr Details (offene Kabel, Schläuche, Lamellen, Lüftungsgitter, Elektronik), Klappen etwas größer, Front weniger kitschig (vor allem das Gitter des Widders), Spinner schlanker, Gondeln passen, Grafikfehler: Abgasstrahl schimmert seitlich durch den Auslass. Das Ausrollen auf 22 Racer wartet auf das Go.
 
 - **Sitzung 22, 3ZC, fünfter Entwurf:** neu `bausatz.py` (Kabelbäume, Schläuche, Elektronik, Kühler, Gitter, Lamellen) und je Racer ein Teil `*_technik`. Neue Einläufe, Spinner 30 bis 45 % schlanker, Scheinwerfer als flache Leisten, Klappen und Ruder 6 bis 20 % größer. [Bericht](docs/verlauf/teil3/2026-12-29-offene-technik.md)
 - **Sitzung 22, FAIL von `80a025f`:** Die größeren Schilde des Widders kamen voll geöffnet auf 6 cm an die Pod-Mitte, verlangt sind 10. Öffnung `gain` 0,82 statt 0,86.
@@ -132,7 +132,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung des fünften Entwurfs** abwarten und hier eintragen, danach die Bildrate alt gegen neu messen (`reihe13.sh b769ab5 <SHA>`, dann `reihe17.sh 21`).
+1. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh b769ab5 e536f91 24` (GPU-Maschine, Ergebnis `/root/reihe22.txt`).
 2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block A aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md) (Cinder, Aurora, Gabbro, Ironclad), jeder mit eigenem Teil `*_technik`, danach B bis F.
 3. **Bis dahin 3ZB:** die vier leeren Gondel-Hecks (Gabbro, Dorn Manta, GPT-01, Bastion), dafür liegt das Go aus Issue 31 vor.
 4. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist.
@@ -178,6 +178,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZC, fünfter Entwurf der vier Muster: `e536f91`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, alle Grafikstufen, Gegner und Rennen. [Bericht](docs/verlauf/teil3/2026-12-29-offene-technik.md)
+- 3ZD, Merge von Teil 2 (`489fcf8`): `b769ab5`, alle fünf Pflichtprüfungen.
 - 3ZC, vierter Entwurf der vier Muster: `f59203f`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Gegner, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md)
 - 3ZC, dritter Entwurf der vier Muster: `4f7606f`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
 - 3ZC, zweiter Entwurf der vier Muster: `f0629b1`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-maschinen-statt-motive.md)
@@ -193,11 +195,11 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
-| offen | 3ZC, 5. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, 26 Racer im Audit |
 | 29.12. 21:00 | 3ZC, 5. Entwurf | `cf2c32a` | `gates.sh` (CPU-Maschine) | FAIL | nur das Pod-Audit: Vergleichswerte des Kestrel veraltet (74.882 statt 74.018 Dreiecke auf „Hoch“), die neue Messdatei war beim Abgleich überschrieben worden. 593 Modultests, Strecken, Netz und alle Builds grün |
 | 29.12. 20:46 | 3ZC, 5. Entwurf | `80a025f` | `gates.sh` (CPU-Maschine) | FAIL | nur `Klappen: nothing of the racer stands in the way …`: Schilde des Widders bei vollem Tuning 6 statt 10 cm vor der Pod-Mitte. Strecken, Netz und alle Builds grün |
 | 29.12. 20:39 | 3ZC, 5. Entwurf | `80a025f` | `npm run build` in der Sandbox mit 2 GB | PASS | 25 s, 68,4 MB |
-| offen | 3ZC, 5. Entwurf | `THIS` | Bildrate alt gegen neu, `reihe17.sh 21` (GPU-Maschine) | PENDING | |
+| 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | Bildrate alt (`b769ab5`) gegen neu, Helix, „Hoch“, `reihe22.sh` (GPU-Maschine) | PENDING | Messung läuft |
 | 29.12. 20:35 | 3ZC, 5. Entwurf | `80a025f` | Audit und Testgruppen `Eigene Bauart`, `Zellen`, `Anbauteile`, `Abgasstrahl`, `Blender:`, `Schaden`, `night lights` | PASS | die vier Racer „ok“, zwei neue Tests |
 | 29.12. 20:35 | 3ZC, 5. Entwurf | `80a025f` | Bildproben WebGPU und WebGL2, „Hoch“, „Ultra“, „Extrem“, Gegner | PASS | gleiche Bilder auf beiden Schnittstellen |
 | 29.12. 20:00 | 3ZD | `b769ab5` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 591 Modultests, Einzeldatei-Build 19 s |
@@ -273,6 +275,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 - **Der Messlauf fährt immer den Aurora:** `bench.ts` setzt `PODS[0]`, egal was im Profil steht. `reihe13.sh` sagt über andere Racer deshalb nichts aus. Dafür gibt es `/root/bin/reihe17.sh <index>` (GPU-Maschine), es stellt den Racer nur in den Messkopien um.
 - **Bildrate mit zehn Gegnern** (Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 19 bis 20 Bilder/s auf WebGPU und rund 14 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
+- **`/tmp/sync.sh`-Falle (29.12.):** Wer geänderte Dateien gesammelt auf die CPU-Maschine legt, überschreibt dort frische Messdateien mit alten. Nach jedem `miss_p.sh` sofort beide zurückholen (Grund für das FAIL von `cf2c32a`).
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
@@ -287,7 +290,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Vergleichswerte des Kestrel nachgezogen, FAIL von `cf2c32a` festgehalten
+- `THIS` Quittung für 3ZC, fünfter Entwurf (`e536f91`)
+- `e536f91` 3ZC: Vergleichswerte des Kestrel nachgezogen, FAIL von `cf2c32a` festgehalten
 - `cf2c32a` 3ZC: Schilde des Widders öffnen 2 Grad weniger, FAIL von `80a025f` festgehalten, Rennbild
 - `80a025f` 3ZC, fünfter Entwurf der vier Muster: offene Technik, neue Fronten, größere Klappen, Abgasstrahl nur durch die Mündung (Issue 32)
 - `b769ab5` 3ZD: Merge von Teil 2 (`489fcf8`)
