@@ -989,10 +989,10 @@ PARTS = {f.__name__: f for f in (widder_motor, widder_kipp, widder_schild, widde
                                  nautil_motor, nautil_rad, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
                                  kestrel_motor, kestrel_kieme, kestrel_feder1, kestrel_feder2, kestrel_canard, kestrel_ruder,
                                  helix_motor, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck)}
-# The single-file build has 1,100 MB of heap (tools/build.mjs), 4.4 MB of parts were too much for it: steps of a millimetre, and the four
-# bodies have no step of their own for „Extrem"
+# The single-file build has 1,100 MB of heap (tools/build.mjs), 4.4 MB of parts were too much for it: steps of a millimetre, and no
+# step of their own for „Extrem" until the parts are out of the script
 ROUND = (8, 2, 16)
-SHARED = ('widder_motor', 'nautil_motor', 'kestrel_motor', 'helix_motor')
+SHARED = tuple(PARTS)
 # triangles of the fourth step
 FAR = dict(widder_motor=4600, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=4700, nautil_rad=420, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
            nautil_kammer3=150, nautil_lenk=60, nautil_ruder=40, kestrel_motor=4900, kestrel_kieme=60, kestrel_feder1=110, kestrel_feder2=110, kestrel_canard=60, kestrel_ruder=40, helix_motor=2900, helix_blatt=90, helix_ruder=40)

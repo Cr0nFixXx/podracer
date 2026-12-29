@@ -88,7 +88,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 - **Sitzung 18, 3ZC, vier Muster:** Widder (offener Motorblock mit Rammhörnern), Nautil (Turboschnecke quer zur Fahrt), Kestrel (Raubvogel mit Schwungfedern), Helix (Skelett mit fünf freien Rädern). Körper, Klappen und Ruder aus Blender (`triebwerk.py`), Montage in `podCells3.ts`, die vier alten Entwürfe gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-eigene-bauart.md), [ADR 0032](docs/adr/0032-engines-with-an-architecture-of-their-own.md)
 - **Sitzung 18, Antrieb:** Lenkklappen, Ruder, gestaffelte Bremsklappen und Kipphebel laufen über das vorhandene Scharnier. Die Kennung steckt im Winkel (`markOf`, `flapDrive`, `FlapServos.drive`).
-- **Sitzung 18, FAIL von `c78efa5`:** Modultests (581), Audit (26), Strecken, Web-Build und Netz grün, aber `npm run build` lief in die Speichergrenze: 4,4 MB Teile waren zu viel. Jetzt 2,3 MB (`ROUND`, `SHARED` in `triebwerk.py`). Der Netztest lief im Parallelbetrieb erneut in sein Zeitlimit und bestand einzeln.
+- **Sitzung 18, FAIL von `c78efa5`:** Modultests (581), Audit (26), Strecken, Web-Build und Netz grün, aber `npm run build` lief in die Speichergrenze: 4,4 MB Teile waren zu viel. `d189677` mit 2,3 MB lief unter Node 22, in der Arbeits-Sandbox (Node 20) nicht. Jetzt 1,7 MB (`ROUND`, `SHARED` in `triebwerk.py`), beide laufen. Der Netztest lief im Parallelbetrieb erneut in sein Zeitlimit und bestand einzeln.
 - **Sitzung 18, 3ZB:** Hecks für Widder, Nautil und Helix, dazu ein gefächerter Schwanz für den Kestrel.
 - **Sitzung 18, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren drei Commits alt. Beides vom Remote geholt.
 - **Sitzung 17, 3ZB, Musterstück Cinder:** Bei acht Racern endete die Gondel in einer leeren schwarzen Fläche, und genau die sieht man im Rennen. Der Cinder hat jetzt fünf Teile aus Blender: Heck, Hubglocken, Kühlerdeck, Schultern, Flossen. Unter den fünf Klappen stehen statt einer gemeinsamen Zahnradtrommel drei verschiedene Maschinen: Getriebe, Plattenkühler, Druckspeicher. Neu `forge/cast.ts` (Lader), Legierung `graphite`, drei Tests, `coreGear` gelöscht. Kein zusätzlicher Zeichenaufruf. [Bericht](docs/verlauf/teil3/2026-12-29-blender.md)
@@ -106,7 +106,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. `gates.sh` für `THIS`, Ergebnis unter CHECKS eintragen, danach das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbitten.
-2. **Nach dem Go:** Teile aus dem Skript der Einzeldatei herausholen (2,3 MB für vier Racer, bei 3,8 MB scheitert der Bau), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
+2. **Nach dem Go:** Teile aus dem Skript der Einzeldatei herausholen (1,7 MB für vier Racer, mit 2,3 MB scheitert der Bau unter Node 20) oder die Quellkarte im Bau abschalten (Issue an Agent 9E), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
 #### Neue Anweisungen vom User
@@ -157,7 +157,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | offen | 3ZC | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
-| 29.12. 04:33 | 3ZC | Arbeitsstand | Einzeldatei-Build mit 1.100 MB, Audit der vier Racer, Tests `Eigene Bauart`, `Blender`, `Beschriftung`, `Klappen`, `servos` | PASS | 30,9 MB, 4 von 4 |
+| 29.12. 04:35 | 3ZC | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 30,3 MB, 27 s |
+| 29.12. 04:31 | 3ZC | `d189677` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | FAIL | Speichergrenze, Pflichtprüfung auf der CPU-Maschine deshalb abgebrochen |
+| 29.12. 04:33 | 3ZC | Arbeitsstand | Einzeldatei-Build mit 1.100 MB (Node 22), Audit der vier Racer, Tests `Eigene Bauart`, `Blender`, `Beschriftung`, `Klappen`, `servos` | PASS | 30,9 MB, 4 von 4 |
 | 29.12. 04:20 | 3ZC | `c78efa5` | `gates.sh` (CPU-Maschine) | FAIL | `npm run build`: Speichergrenze erreicht. 581 Modultests, Audit, Strecken und Web-Build grün. Netztest im Parallelbetrieb am Zeitlimit, einzeln bestanden (3 s) |
 | 29.12. 04:08 | 3ZC | Arbeitsstand | Audit der vier Racer, Tests `Eigene Bauart`, `Blender`, `Beschriftung`, `Klappen`, `servos`, `refit`, Bilder auf WebGPU und WebGL2 | PASS | 4 von 4, 0 Meldungen |
 | 29.12. 03:59 | 3ZC | Arbeitsstand | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
@@ -201,7 +203,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Blender-Daten von 4,4 auf 2,3 MB, der Einzeldatei-Build läuft wieder
+- `THIS` 3ZC: neue Teile ohne eigene Extrem-Stufe, der Bau läuft auch unter Node 20
+- `d189677` 3ZC: Blender-Daten von 4,4 auf 2,3 MB, der Einzeldatei-Build läuft unter Node 22
 - `c78efa5` 3ZC: vier Racer mit eigener Bauart aus Blender, Lenkklappen, Ruder, vier Hecks
 - `e6003f3` Quittung für 3ZB, Musterstück Cinder
 - `d3b8da9` 3ZB: drei Maschinen unter den Klappen des Cinder, dichter gepackt, Rennbild, Werksbild

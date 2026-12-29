@@ -46,14 +46,14 @@ Widder mit zwei Lüftern, stehenden Auspuffrohren und kleinen Hörnern, Nautil m
 
 | Racer | Meshes vorher → nachher | Dreiecke Hoch | Ultra | Extrem | Gegner nah |
 |---|---:|---:|---:|---:|---:|
-| Widder | 51 → 55 | 69.546 | 344.138 | 528.586 | 20.996 |
-| Nautil | 49 → 57 | 59.096 | 301.626 | 485.734 | 21.468 |
-| Kestrel | 48 → 60 | 69.930 | 299.440 | 505.562 | 23.228 |
-| Helix | 45 → 59 | 69.874 | 297.024 | 500.638 | 23.712 |
+| Widder | 51 → 55 | 69.546 | 344.138 | 487.230 | 20.996 |
+| Nautil | 49 → 57 | 59.096 | 301.626 | 432.050 | 21.468 |
+| Kestrel | 48 → 60 | 69.930 | 299.440 | 468.826 | 23.228 |
+| Helix | 45 → 59 | 69.874 | 297.024 | 485.382 | 23.712 |
 
-- Auf „Ultra“ und „Extrem“ sind es weniger Dreiecke als vorher. Der Körper hat auf „Extrem“ vorerst das Modell von „Ultra“, nur Klappen, Räder und Hecks sind dort feiner.
+- Auf „Ultra“ und „Extrem“ sind es weniger Dreiecke als vorher. Die neuen Teile haben auf „Extrem“ vorerst das Modell von „Ultra“.
 - Die zusätzlichen Zeichenaufrufe sind die lackierten Klappen des eigenen Racers. Gegner brauchen keinen mehr.
-- **Datei:** `triebwerk.json` hat 2,3 MB. Die erste Fassung hatte 4,4 MB, daran scheiterte der Bau der Einzeldatei (1.100 MB Speichergrenze). Mit 3,8 MB scheitert er noch, mit 3,5 MB geht es knapp. Für die übrigen 22 Racer müssen die Daten aus dem Skript heraus.
+- **Datei:** `triebwerk.json` hat 1,7 MB. Die erste Fassung hatte 4,4 MB, daran scheiterte der Bau der Einzeldatei (1.100 MB Speichergrenze). Unter Node 20 scheitert er auch mit 2,3 MB noch. Für die übrigen 22 Racer reicht der Platz nicht: Entweder kommen die Daten aus dem Skript heraus, oder der Bau verzichtet auf die unbenutzte Quellkarte. Damit lief er im Versuch mit 2,3 MB durch.
 
 ## Unverändert
 

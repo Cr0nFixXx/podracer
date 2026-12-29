@@ -69,7 +69,7 @@ Muster: Widder, Nautil, Kestrel, Helix. Form in [triebwerk.py](../../src/assets/
 4. **Vierte Stufe:** Jeden neuen Körper in `FAR` eintragen, rund 4.500 Dreiecke. Gegner unter „Ultra“ dürfen als ganzer Racer 26.000 haben.
 5. **Pflicht je Triebwerk:** `vent±` mit mindestens 1,06 m Diagonale, die Bruchteile aus `podDamage.ts`, wandernde Hülsen (`jacks`), Stellzylinder an den Klappen (`struts`), Name, Emblem und ein weiteres Schild (`plates`).
 6. **Räder** auf einer Welle sind ein Mesh (`wheels`). Liegt ein Rad quer, `fanTurn` und `fanY` setzen.
-7. **Größe:** `triebwerk.json` steckt in der Einzeldatei. Bei 3,8 MB scheitert `npm run build` am Speicher. Vor jedem Commit bauen.
+7. **Größe:** `triebwerk.json` steckt in der Einzeldatei. Mit 1,7 MB läuft `npm run build`, mit 2,3 MB scheitert er unter Node 20 am Speicher. Vor jedem Commit unter Node 20 bauen.
 8. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
 
 ## Cockpit, Teile und Auswahl
