@@ -277,3 +277,5 @@ def kruglicht(store):
 
 
 FIT = {'bohrring': bohrring, 'stempel': stempel, 'windlicht': windlicht, 'steinlicht': steinlicht, 'kruglicht': kruglicht}
+import saele  # die Saele der Haupttunnel, sie nutzen das Werkzeug von oben
+ROCK.update(saele.ROCK); INSIDE.update(saele.INSIDE); FIT.update(saele.FIT)
