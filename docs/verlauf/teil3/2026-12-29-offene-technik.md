@@ -53,7 +53,7 @@ Der Bausatz steht in [bausatz.py](../../../src/assets/pods/blender/bausatz.py). 
 | Kestrel | Federbleche 14 % breiter, 20 % länger | keine | 15 %, Vorflügel 16 % größer |
 | Helix | Blätter 20 % breiter, 16 % länger | keine | 15 % größer |
 
-Beim Widder ist damit Schluss: Größere Schilde schlügen voll geöffnet über der Pod-Mitte zusammen, ein tieferes Ruder stieße an seine Finne.
+Beim Widder ist damit Schluss: Größere Schilde schlügen voll geöffnet über der Pod-Mitte zusammen (dafür öffnen sie 2 Grad weniger weit), ein tieferes Ruder stieße an seine Finne.
 
 ## Der Abgasstrahl
 
@@ -84,6 +84,7 @@ Die beiden Grenzen habe ich nur für Racer mit eigener Bauart angehoben. Der Eng
 2. **Schräge Düsen:** Die erste Korrektur kannte nur gerade Lippen, beim Aurora blieb die Öffnung dunkel. Die Neigung wird jetzt mitgemessen.
 3. **Zwei Düsen ohne Innenwand** (Sextant, Vanta) bekamen zuerst keine Mündung. Bei ihnen zählt die Außenhaut.
 4. **Kabel auf „Hoch“** waren zwei dicke Balken, jetzt drei dünne Adern.
+5. **Schilde zu nah an der Mitte:** Die erste Pflichtprüfung (`80a025f`) fand 6 statt 10 cm Abstand bei voll getunter Luftbremse. Der Winkel ist jetzt kleiner, die Bremsfläche bleibt rund 18 % größer als beim vierten Entwurf.
 
 ## Grenzen
 

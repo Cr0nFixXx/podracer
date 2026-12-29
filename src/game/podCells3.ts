@@ -86,7 +86,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
   odo: () => {
     const skin = new Cell([[-3.5, 0.84, 0.84, 2], [-2.3, 0.92, 0.92, 2], [-1.5, 0.98, 1.1, 2.4], [0, 1.02, 1.25, 2.6], [2.3, 1.04, 1.1, 3], [3.5, 1.05, 1.0, 3.6]]);
     const flaps: Klappe[] = [
-      ...SIDES.map(s => leaf('widder_schild', s * 98 * D, [s * 1.0, -0.34, 1.98], 1.16, 2.01, 0.86, { struts: [[[s * 0.84, -0.34, 0.27], [0.0, -0.07, -0.91]]] })),
+      ...SIDES.map(s => leaf('widder_schild', s * 98 * D, [s * 1.0, -0.34, 1.98], 1.16, 2.01, 0.82, { struts: [[[s * 0.84, -0.34, 0.27], [0.0, -0.07, -0.91]]] })),
       leaf('widder_nacken', 0, [0, 0.99, -0.86], 1.14, 1.34, 0.94, { lag: 0.2, struts: [[[-0.27, 0.84, -0.62], [-0.27, -0.09, -0.57]], [[0.27, 0.84, -0.62], [0.27, -0.09, -0.57]]] }),
       ...SIDES.map(s => leaf('widder_lenk', s * 90 * D, [s * 0.99, 0.06, -2.19], 0.72, 0.96, 0.95, { drive: 'lenk' })),
       ...SIDES.map(s => { const a = s * 14 * D, z = -2.80; return rudder('widder_ruder', a, [s * 0.50, 0.74, z], 0.46, 1.09, 0.54); }),

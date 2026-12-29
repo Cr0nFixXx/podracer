@@ -88,6 +88,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 **Status:** `PENDING_CHECKS` für den fünften Entwurf der vier Muster (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 19:03 zum vierten Entwurf: „Wir kommen der Sache näher“, dazu viel mehr Details (offene Kabel, Schläuche, Lamellen, Lüftungsgitter, Elektronik), Klappen etwas größer, Front weniger kitschig (vor allem das Gitter des Widders), Spinner schlanker, Gondeln passen, Grafikfehler: Abgasstrahl schimmert seitlich durch den Auslass. Das Ausrollen auf 22 Racer wartet auf das Go.
 
 - **Sitzung 22, 3ZC, fünfter Entwurf:** neu `bausatz.py` (Kabelbäume, Schläuche, Elektronik, Kühler, Gitter, Lamellen) und je Racer ein Teil `*_technik`. Neue Einläufe, Spinner 30 bis 45 % schlanker, Scheinwerfer als flache Leisten, Klappen und Ruder 6 bis 20 % größer. [Bericht](docs/verlauf/teil3/2026-12-29-offene-technik.md)
+- **Sitzung 22, FAIL von `80a025f`:** Die größeren Schilde des Widders kamen voll geöffnet auf 6 cm an die Pod-Mitte, verlangt sind 10. Öffnung `gain` 0,82 statt 0,86.
 - **Sitzung 22, Grafikfehler behoben:** Der Strahl beginnt tief in der Düse und lief für den Sehstrahl durch das Blech. Jetzt kennt er seine Mündung samt Neigung (`markOutlet`, `Port`, `inside` in `render/exhaust.ts`), beim Spieler und bei nahen Gegnern, an allen 26 Racern.
 - **Sitzung 22, Budgets angehoben, nur für `FRAMES`:** „Hoch“ 92.000 statt 70.000, Ultra 600.000 statt 520.000. Zeichenaufrufe unverändert 55 bis 60.
 - **Sitzung 22, 3ZD, Merge:** `489fcf8` (letzter geprüfter Stand von Agent 9E), ein Konflikt in `tools/ci/shaderlimits.ts`, beide Importe behalten. Vorgezogen, weil der fünfte Entwurf mehr Daten braucht und der Einzeldatei-Build ohne `2619f38` an seiner Speichergrenze steht. 2KR (Tatooine) ist dort noch nicht abgenommen.
@@ -193,9 +194,11 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 |---|---|---|---|---|---|
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
 | offen | 3ZC, 5. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 20:46 | 3ZC, 5. Entwurf | `80a025f` | `gates.sh` (CPU-Maschine) | FAIL | nur `Klappen: nothing of the racer stands in the way …`: Schilde des Widders bei vollem Tuning 6 statt 10 cm vor der Pod-Mitte. Strecken, Netz und alle Builds grün |
+| 29.12. 20:39 | 3ZC, 5. Entwurf | `80a025f` | `npm run build` in der Sandbox mit 2 GB | PASS | 25 s, 68,4 MB |
 | offen | 3ZC, 5. Entwurf | `THIS` | Bildrate alt gegen neu, `reihe17.sh 21` (GPU-Maschine) | PENDING | |
-| 29.12. 20:35 | 3ZC, 5. Entwurf | `THIS` | Audit und Testgruppen `Eigene Bauart`, `Zellen`, `Anbauteile`, `Abgasstrahl`, `Blender:`, `Schaden`, `night lights` | PASS | die vier Racer „ok“, zwei neue Tests |
-| 29.12. 20:35 | 3ZC, 5. Entwurf | `THIS` | Bildproben WebGPU und WebGL2, „Hoch“, „Ultra“, „Extrem“, Gegner | PASS | gleiche Bilder auf beiden Schnittstellen |
+| 29.12. 20:35 | 3ZC, 5. Entwurf | `80a025f` | Audit und Testgruppen `Eigene Bauart`, `Zellen`, `Anbauteile`, `Abgasstrahl`, `Blender:`, `Schaden`, `night lights` | PASS | die vier Racer „ok“, zwei neue Tests |
+| 29.12. 20:35 | 3ZC, 5. Entwurf | `80a025f` | Bildproben WebGPU und WebGL2, „Hoch“, „Ultra“, „Extrem“, Gegner | PASS | gleiche Bilder auf beiden Schnittstellen |
 | 29.12. 20:00 | 3ZD | `b769ab5` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 591 Modultests, Einzeldatei-Build 19 s |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | `fb31cb0` | `gates.sh` (CPU-Maschine) | FAIL | Modultest `nozzle: bespoke nozzles …`: „odo: overdrive petal inverted (0.014)“. Strecken, Netz und alle Builds grün |
 | 29.12. 17:47 | 3ZC, 4. Entwurf | `f59203f` | `gates.sh` (CPU-Maschine), Lauf 1 | FAIL | nur `Schaden: every part tears …`: „too slow to load: brute 1018 ms“ bei Last 18 bis 20. Der Gabbro ist unverändert, einzeln besteht der Test zweimal |
@@ -283,7 +286,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC, fünfter Entwurf der vier Muster: offene Technik, neue Fronten, größere Klappen, Abgasstrahl nur durch die Mündung (Issue 32)
+- `THIS` 3ZC: Schilde des Widders öffnen 2 Grad weniger, FAIL von `80a025f` festgehalten, Rennbild
+- `80a025f` 3ZC, fünfter Entwurf der vier Muster: offene Technik, neue Fronten, größere Klappen, Abgasstrahl nur durch die Mündung (Issue 32)
 - `b769ab5` 3ZD: Merge von Teil 2 (`489fcf8`)
 - `e1e84e8` Quittung: Ergebnis von `dc7a411`, Urteil in Issue 32 erbeten
 - `dc7a411` 3ZC: Werksbilder kleiner, der Einzeldatei-Build passt wieder in seine Speichergrenze
