@@ -86,7 +86,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für Block A und den neuen Abgasstrahl (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 21:37 zum fünften Entwurf: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“, Nachtrag: Der Strahl liegt vor dem Auslass, muss realistisch austreten, je Pod angepasst.
+**Status:** `PENDING_CHECKS` für Block A und den neuen Abgasstrahl (`THIS`, behebt das FAIL von `7b8e256`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 21:37 zum fünften Entwurf: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“, Nachtrag: Der Strahl liegt vor dem Auslass, muss realistisch austreten, je Pod angepasst.
 
 - **Sitzung 23, 3ZC, Block A:** Cinder (Druckgehäuse in vier Stufen, Brenner im Fachwerk, fünf Schilde öffnen gegen den Wind), Aurora (schlanker Kern im halben Luftkanal, vier Klingen), Gabbro (Getriebeblock, acht Schubzylinder, sechs Düsen), Ironclad (zwei Druckkessel an acht Zugankern, zwei Düsen übereinander). Neu `block_a.py` mit 23 Teilen, darunter das Gondelheck des Gabbro (Seilwinde). Die vier alten Entwürfe sind gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-block-a.md)
 - **Sitzung 23, 3ZE, Abgasstrahl:** `march` rechnet in Metern ab der gemessenen Lippe, das Netz wird nicht mehr skaliert (`reach`, `open` in `userData`). Eigenschaften je Racer in neu `podJets.ts`. Auf „Hoch“ jetzt auch ein Lichtvolumen statt zweier Kegel. Die Kegel der fernen Gegner beginnen ebenfalls an der Lippe.
@@ -201,7 +201,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 23:27 | 3ZC Block A, 3ZE | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | gezielte Tests vorab grün, Einzeldatei-Build unter Node 20 grün |
+| 29.12. 23:38 | 3ZC Block A, 3ZE | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | nur die Erwartung im Düsentest geändert |
+| 29.12. 23:32 | 3ZC Block A, 3ZE | `7b8e256` | `gates.sh` (CPU-Maschine) | FAIL | nur `nozzle: bespoke nozzles cover 21 styles`: Es sind noch 20 Bauarten verbaut, `fighter`, `scarf` und `cluster` trägt niemand mehr. Alle anderen Tests, Audit und Strecken grün |
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
 | 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, 26 Racer im Audit |
 | 29.12. 21:00 | 3ZC, 5. Entwurf | `cf2c32a` | `gates.sh` (CPU-Maschine) | FAIL | nur das Pod-Audit: Vergleichswerte des Kestrel veraltet (74.882 statt 74.018 Dreiecke auf „Hoch“), die neue Messdatei war beim Abgleich überschrieben worden. 593 Modultests, Strecken, Netz und alle Builds grün |
@@ -285,6 +286,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Bildrate mit zehn Gegnern** (Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 19 bis 20 Bilder/s auf WebGPU und rund 14 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **`/tmp/sync.sh`-Falle (29.12.):** Wer geänderte Dateien gesammelt auf die CPU-Maschine legt, überschreibt dort frische Messdateien mit alten. Nach jedem `miss_p.sh` sofort beide zurückholen (Grund für das FAIL von `cf2c32a`).
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
+- **Vor der Pflichtprüfung die Gruppe `nozzle` fahren**, sobald ein Racer eine andere Düse bekommt: Der Test zählt die verbauten Bauarten (Grund für das FAIL von `7b8e256`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
@@ -298,7 +300,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC Block A: Cinder, Aurora, Gabbro, Ironclad mit eigener Bauart. 3ZE: Abgasstrahl an der Lippe jeder Düse
+- `THIS` 3ZC: Düsentest zählt 20 Bauarten, Rennbild mit allen vier, FAIL von `7b8e256` festgehalten
+- `7b8e256` 3ZC Block A: Cinder, Aurora, Gabbro, Ironclad mit eigener Bauart. 3ZE: Abgasstrahl an der Lippe jeder Düse
 - `0e381f8` 3ZC: Bildratenmessung als offen eingetragen
 - `630f8b2` Quittung für 3ZC, fünfter Entwurf (`e536f91`)
 - `e536f91` 3ZC: Vergleichswerte des Kestrel nachgezogen, FAIL von `cf2c32a` festgehalten
