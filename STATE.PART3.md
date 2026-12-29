@@ -170,7 +170,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 14:05 | 3ZC, 3. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 14:14 | 3ZC, 3. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 14:12 | 3ZC, 3. Entwurf | Arbeitsstand | Audit aller 26 Racer (`audit6.sh`) | PASS | 26 von 26 |
+| 29.12. 14:09 | 3ZC, 3. Entwurf | `a436169` | `gates.sh` (CPU-Maschine) | FAIL | nur `pods-baseline.json`: Werte von vor dem Umzug der Leitschaufeln, für die vier Racer. 587 Modultests, Strecken, Netz und beide Builds grün |
 | 29.12. 14:01 | 3ZC, 3. Entwurf | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB. Davor Abbruch mit 1,88 MB Teilen |
 | 29.12. 14:01 | 3ZC, 3. Entwurf | Arbeitsstand | Audit der vier Racer | PASS | 4 von 4, „Hoch“ 55.426 bis 68.374 Dreiecke |
 | 29.12. 06:37 | 3ZC, Abschluss | `c10a828` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 583 Modultests, 396 s |
@@ -233,7 +235,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: dritter Entwurf der vier Muster, Turbinen statt Kolbenmotoren, vier Düsen wie am Kampfjet
+- `THIS` 3ZC: Vergleichswerte der vier Racer nachgezogen
+- `a436169` 3ZC: dritter Entwurf der vier Muster, Turbinen statt Kolbenmotoren, vier Düsen wie am Kampfjet
 - `85e27db` Quittung für 3ZC, zweiter Entwurf (`c10a828`)
 - `c10a828` 3ZC: Bericht, Werksbilder und Beschreibungen der vier Racer, Regeln und ADR 0032
 - `f0629b1` 3ZC: zweiter Entwurf der vier Muster, Maschinen statt Tiermotive, Arbeitslack, Schleier je Rad
