@@ -45,15 +45,12 @@ function intake(pb: PartBuilder, seg: number) {
   for (let i=0; i<12; i++) {
     const a = i*TAU/12, start = a-0.254, steps = ultra ? 8 : hi ? 4 : 2;
     pb.add('hull',lathe(prof([[1.198,2.735],[1.307,2.788],[1.212,3.166],[1.139,3.188]]),steps,0,start,0.508));
-    pb.add('hull',lathe(prof([[1.113,1.407],[1.29,1.681],[1.311,2.582],[1.211,2.616]]),steps,
-      i%3 === 0 ? 1 : 3,start,0.508));
-    if (hi && i%3) {
-      pb.add('dark',rbox(0.29,0.03,0.276),at(a,1.293,1.969));
-      for (let j=0; j<5; j++) pb.add('steel',rbox(0.267,0.034,0.023).rotateX(0.56),at(a,1.315,1.874+j*0.053));
-    }
+    // 3C-2c: between z 1.56 and 2.55 the barrel is the ring of four segments (podRing.ts, podSegRing.ts); only the fixed lip ahead of it and the fixed strip behind it stay.
+    // The points lie on the same surface function (ringRadius): r 1.2118 at z 1.56 and r 1.3103 at z 2.55.
+    pb.add('hull',lathe(prof([[1.113,1.407],[1.2118,1.56]]),steps,i%3 === 0 ? 1 : 3,start,0.508));
+    pb.add('hull',lathe(prof([[1.3103,2.55],[1.311,2.582],[1.211,2.616]]),steps,i%3 === 0 ? 1 : 3,start,0.508));
     if (ultra) for (const da of [-0.175,0.175]) {
       pb.add('dark',cyl(0.024,0.031,0.052,6),at(a+da,1.28,2.837));
-      pb.add('steel',cyl(0.025,0.034,0.042,6),at(a+da,1.294,1.779));
       pb.add('dark',cyl(0.013,0.018,0.024,6).rotateX(HALF),at(a+da,1.079,3.212));
     }
   }

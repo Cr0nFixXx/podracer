@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M4, PartBuilder, cyl, heatAlong, projUV, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
+import { ringFlaps } from './podRing';
 
 export type ScoopShape =
   | 'anakin'   // iconic Radon-Ulzer 620C long curved spoon/paddle with rounded nose
@@ -83,6 +84,8 @@ export interface PodFlapConfig {
   hwStyle: HwStyle;
   rams: RamLayout;
   mounts: ScoopMount[];
+  /** 3C-2c: the barrel is a ring of four segments (podRing.ts) that opens by spreading with tilt; `mounts` then lists only additional scoops. */
+  ring?: boolean;
 }
 
 export interface FlapMeta {
@@ -422,11 +425,9 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
   // The narrow fixed fences leave room for two slotted brakes and an aft relief flap.
   cinder: {
     shape: 'louvre', dir: 1, thick: 0.046, stripe: 0.20, trim: 'tip', hwStyle: 'sleek', rams: 'twin',
-    mounts: [
-      { alpha: D(42), r: 1.36, z: 1.68, w: 0.59, chord: 1.86, flare: 0.96, inset: 0.15, perforate: 3, tipCurl: 0.055 },
-      { alpha: D(133), r: 1.36, z: 1.62, w: 0.61, chord: 1.78, flare: 0.86, inset: 0.15, perforate: 2 },
-      { alpha: D(55), r: 1.25, z: -0.47, w: 0.55, chord: 1.64, dir: -1, shape: 'taper', trim: 'twin', accent: true, rams: 'single' },
-    ],
+    // 3C-2c: the two louvre scoops and the taper scoop are replaced by the four-segment ring (Segmentring, podRing.ts).
+    mounts: [],
+    ring: true,
   },
 };
 
@@ -943,6 +944,7 @@ export function buildEngineFlapsForSpec(spec: EngineSpec, hard: HardPoints, seg:
     geo.userData = { flapMeta: { ...meta, thick: outThick } };
     list.push({ geo, pivot, sign: -meta.dir, phi: meta.phi, dir: meta.dir, gain: mount.flare ?? 0.9 });
   }
+  if (cfg.ring) for (const f of ringFlaps(seg)) { heatAlong(f.geo, -spec.L / 2, spec.L, f.pivot.z); list.push(f); }
   specFlapCache.set(key, list);
   return list;
 }
@@ -1305,6 +1307,14 @@ export function assembleBankFlaps(
         cowlPb.add('dark', new THREE.BoxGeometry(w * 0.62, 0.056, 0.11), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi));
       }
     });
+    if (cfg.ring) { // 3C-2c: the ring segments hinge at their pole; the geometry is relative to it, like the scoops before the shift below
+      for (const f of ringFlaps(seg)) {
+        heatAlong(f.geo, -eng.spec.L / 2, eng.spec.L, f.pivot.z);
+        const hinge = new THREE.Vector3(eng.off.x + f.pivot.x, eng.off.y + f.pivot.y, eng.off.z + f.pivot.z);
+        f.geo.translate(hinge.x, hinge.y, hinge.z);
+        bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi: f.phi ?? 0, dir: f.dir ?? 1, gain: f.gain ?? 0.9 });
+      }
+    }
     perEngine.push(bankEntries);
     perEngineCowl.push(cowlPb.build());
   });

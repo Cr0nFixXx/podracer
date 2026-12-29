@@ -3,7 +3,7 @@
 // die Umrechnung von `mask.w`, die Lage des Pols und die Bewegung (Spreizen mit Kippen als kleine Drehung um den Pol), die Spiegelsymmetrie, reine Module.
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { RING_GAIN, RING_POLE, RING_STEEL_BYTE, RING_TINT, ringFlaps, ringLodFor, ringParts } from '../../src/game/podRing';
+import { RING_GAIN, RING_LIV_MODE, RING_POLE, RING_STEEL_BYTE, RING_TINT, ringFlaps, ringLodFor, ringParts } from '../../src/game/podRing';
 import { RING, RING_LODS, ringRadius } from '../../src/game/podSegRing';
 import type { Bench } from './unitPods';
 
@@ -50,7 +50,7 @@ export function ringFlapTests({ test, ok, eq }: Bench) {
       let tris = 0;
       for (const f of flaps) {
         const g = f.geo, n = g.attributes.position.count;
-        for (const name of ['position', 'normal', 'uv', 'aTint', 'aMask']) ok(g.attributes[name], `${lod}: attribute ${name}`);
+        for (const name of ['position', 'normal', 'uv', 'aLiv', 'aTint', 'aMask']) ok(g.attributes[name], `${lod}: attribute ${name}`);
         for (const name of ['tint', 'mask']) ok(!g.attributes[name], `${lod}: "${name}" renamed by the bridge`);
         eq(g.attributes.aTint.count, n); eq(g.attributes.aMask.count, n); eq(g.attributes.uv.count, n);
         ok(g.attributes.aTint.normalized && g.attributes.aMask.normalized, `${lod}: RGBA8 normalised`);
@@ -64,7 +64,9 @@ export function ringFlapTests({ test, ok, eq }: Bench) {
         ok(g.index && g.index.count % 3 === 0, 'indexed triangles');
         tris += g.index!.count / 3;
         eq(f.sign, -1, 'dir +1: the front edge rises'); eq(f.dir, 1); eq(f.gain, RING_GAIN);
-        eq(Object.keys(g.attributes).filter((k) => !['position', 'normal', 'uv', 'aTint', 'aMask'].includes(k)).length, 0, 'no foreign attribute');
+        eq(Object.keys(g.attributes).filter((k) => !['position', 'normal', 'uv', 'aLiv', 'aTint', 'aMask'].includes(k)).length, 0, 'no foreign attribute');
+        const liv = g.attributes.aLiv.array as Float32Array;
+        for (let i = 0; i < n; i++) eq(liv[i * 3 + 2], RING_LIV_MODE, 'livery mode 3 like the old barrel panels');
       }
       eq(tris, TRIS[lod], `${lod}: triangles of the four segments`);
       const angles = flaps.map((f) => (f.phi! * 180) / Math.PI).sort((a, b) => a - b).map((a) => Math.round(a));

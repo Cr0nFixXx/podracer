@@ -27,6 +27,8 @@ export const RING_GAIN = 0.11;
 /** Grundrauheit der Schmiede-Huelle (wie `hullMaterial`, 0,28) und Werkstoffart Innenstahl (1 von 8). */
 export const RING_TINT: readonly [number, number, number, number] = [200, 205, 210, 72];
 export const RING_STEEL_BYTE = Math.round(255 / 8);
+/** Lackiermodus (`aLiv.z`) wie die alten Tonnenpaneele des Cinder (`i % 3 === 0 ? 1 : 3`): 3 = Hauptlack, die Hitze laeuft mit `heatAlong` ueber `aLiv.y`. */
+export const RING_LIV_MODE = 3;
 
 /** Stufe nach Segmentzahl des Modells: Hoch und Ultra (seg >= 40) fein, mittlere Stufe (seg >= 24) mittel, sonst grob. */
 export function ringLodFor(seg: number): RingLod {
@@ -53,7 +55,7 @@ export function ringAngle(p: PodMeshPart): number {
   return a < 0 ? a + 2 * Math.PI : a;
 }
 
-/** Ein Segment als Geometrie im Pod-Vertrag (`position normal uv aTint aMask`, `aLiv` setzt die Brücke der Baugruppe). Motorrahmen, Meter. */
+/** Ein Segment als Geometrie im Pod-Vertrag (`position normal uv aLiv aTint aMask`). Motorrahmen, Meter. */
 export function ringSegmentGeo(p: PodMeshPart): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(p.position.slice(), 3));
@@ -67,7 +69,11 @@ export function ringSegmentGeo(p: PodMeshPart): THREE.BufferGeometry {
   for (let i = 3; i < mask.length; i += 4) if (mask[i] > 0) mask[i] = RING_STEEL_BYTE;
   g.setAttribute('mask', new THREE.BufferAttribute(mask, 4, true));
   g.setIndex(new THREE.BufferAttribute(p.index.slice(), 1));
-  return contractAttrs(g, TILE);
+  contractAttrs(g, TILE);
+  const liv = new Float32Array(p.vertices * 3);
+  for (let i = 0; i < p.vertices; i++) liv[i * 3 + 2] = RING_LIV_MODE;
+  g.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3));
+  return g;
 }
 
 /** Vier Klappen, Gelenk am Pol, Geometrie relativ zum Gelenk (wie die Schaufeln: `assembleBankFlaps` schiebt sie danach zum Gelenk).
