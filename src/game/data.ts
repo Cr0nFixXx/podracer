@@ -79,12 +79,12 @@ export const PILOTS: PilotDef[] = [
 
 export const PODS: PodDef[] = [
   {
-    id: 'aurora', name: 'Aurora XR-7', pilotId: 'kai', desc: 'Ausgewogener Allrounder mit großen Turbinen-Triebwerken.',
+    id: 'aurora', name: 'Aurora XR-7', pilotId: 'kai', desc: 'Ausgewogener Allrounder. Der schlanke Kern liegt in einem offenen Luftkanal, gebremst wird mit langen Klingen wie beim Segelflugzeug.',
     stats: { topSpeed: 0.7, accel: 0.75, turn: 0.75, traction: 0.65, airbrake: 0.7, cooling: 0.7, repair: 0.6 },
     colors: ['#2d6fd6', '#d9dde3', '#4ad2ff'],
   },
   {
-    id: 'brute', name: 'Gabbro TB-4', pilotId: 'zeb', desc: 'Ein Tunnelbohrer auf Rennkurs. Der Bohrkopf frisst Luft statt Fels, gebremst wird mit vier Baggerkiefern.',
+    id: 'brute', name: 'Gabbro TB-4', pilotId: 'zeb', desc: 'Ein Tunnelbohrer auf Rennkurs. Der Bohrkopf frisst Luft statt Fels, gebremst wird mit vier Baggerschaufeln.',
     stats: { topSpeed: 0.95, accel: 0.8, turn: 0.45, traction: 0.55, airbrake: 0.5, cooling: 0.55, repair: 0.5 },
     colors: ['#5d6a72', '#e2d9c6', '#d8f26a'],
   },
@@ -114,7 +114,7 @@ export const PODS: PodDef[] = [
     colors: ['#2a8fb5', '#c7c2b8', '#7fe8ff'],
   },
   {
-    id: 'teemo', name: 'Ironclad M-4', pilotId: 'tee', desc: 'Vier Triebwerke hinter gegossenen Platten. Steckt Kollisionen weg.',
+    id: 'teemo', name: 'Ironclad M-4', pilotId: 'tee', desc: 'Vier Triebwerke aus gegossenen Druckkesseln, mit Ankern verspannt und vorn gepanzert. Steckt Kollisionen weg.',
     stats: { topSpeed: 0.7, accel: 0.5, turn: 0.5, traction: 0.75, airbrake: 0.55, cooling: 0.7, repair: 0.95 },
     colors: ['#7a4a2a', '#b5b5b5', '#ff8c3a'],
   },
@@ -205,7 +205,7 @@ export const PODS: PodDef[] = [
     colors: ['#10c8ab', '#f7f3dd', '#ff4399'],
   },
   {
-    id: 'cinder', name: 'Cinder CX-32', pilotId: 'yra', desc: 'Zwei Axialturbinen mit je 32 Schaufeln. Yara bremst spät und startet schnell, muss aber die offenen Stellzylinder schützen.',
+    id: 'cinder', name: 'Cinder CX-32', pilotId: 'yra', desc: 'Zwei Axialturbinen mit je 32 Schaufeln. Fünf Schilde öffnen gegen den Wind. Yara bremst spät und startet schnell, muss aber die offenen Stellzylinder schützen.',
     stats: { topSpeed: 0.79, accel: 0.92, turn: 0.69, traction: 0.78, airbrake: 0.91, cooling: 0.62, repair: 0.48 },
     colors: ['#fb5419', '#ebeae3', '#ff741f'], binder: '#ad67ff',
   },

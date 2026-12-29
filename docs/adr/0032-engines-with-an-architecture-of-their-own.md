@@ -29,3 +29,5 @@ What moves a hinged part travels with its angle: `mark` × 20π on top of it. Si
 - The player's racer has 4 to 12 draws more than before, one for every additional painted flap.
 - These racers wear work paint (`PAINT.worn`): matt, flaked down to rusty metal by noise in the space of the part. The map of the old hulls carries panel joints and turned every flake into a brick.
 - `triebwerk.json` adds 1.6 MB to the single-file build, whose heap ends at 1,100 MB (`tools/build.mjs`). With 2.3 MB it still failed under Node 20. Places are therefore kept in steps of a millimetre (`ROUND`) and the parts have no step of their own for „Extrem“ (`SHARED`). 22 more racers do not fit that way: the data has to leave the script first.
+- Block A (29.12.2026) raised `triebwerk.json` to 4.9 MB. Without a source map (`2619f38`) the single-file build still passes under Node 20. Before block B the file should leave the script like the kits of part 2 (`KITS` in `tools/build.mjs`).
+- An engine that appears four times on a racer (Ironclad) gets 60 % of the open technology, otherwise the racer breaks the cap on „Hoch“.

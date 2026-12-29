@@ -57,16 +57,22 @@ blender -b -P src/assets/pods/blender/gondel.py -- src/assets/pods/blender/gonde
 6. **Verschattung** wird gegen das ganze Teil gerechnet. Zwei Teile, die ineinander sitzen, gehören deshalb in eine Funktion.
 7. Gusseisen heißt `graphite`. `iron` nur für kleine Teile, auf großen Flächen wirkt es wie Beton.
 8. Nach jeder Änderung `pod.sh <id>`: Das Teil darf nicht aus der Hülle ragen, auch keine zwei Zentimeter.
-9. **Buchten unter Klappen:** x quer, y = Abstand von der Triebwerksachse, z ab Mitte der Bucht, `drum()` zuerst (nimmt nur Licht weg). Einsetzen mit `b.cast(name, b.at(winkel, 0, mitte))` oder `coreBays`. Frei bleiben 9 cm unter der Haut und die Streifen der Stellzylinder. Das prüft der Test `Blender: another machine …`, neue Racer dort eintragen.
+9. **Buchten unter Klappen:** x quer, y = Abstand von der Triebwerksachse, z ab Mitte der Bucht, `drum()` zuerst (nimmt nur Licht weg). Einsetzen mit `b.cast(name, b.at(winkel, 0, mitte))`. Frei bleiben 9 cm unter der Haut und die Streifen der Stellzylinder. (Bis Block A trug der Cinder solche Einsätze.)
 10. Auf „Hoch“ keinen Werkstoff verwenden, den die Bank dort noch nicht hat (`rubber`): kostet je Triebwerk einen Zeichenaufruf.
 
 ### Abgasstrahl und Düse (29.12.2026)
 
-Der Strahl auf Ultra und Extrem ist ein Lichtvolumen, das tief in der Düse beginnt. `markOutlet` ([podEngineKit.ts](../../src/game/podEngineKit.ts)) misst an jeder Düse die Mündung: Abstand der Lippe, Weite, Neigung. `march` ([exhaust.ts](../../src/game/render/exhaust.ts)) zeigt alles davor nur durch diese Öffnung. Eine neue Düse braucht dafür nichts einzutragen, nur eine Innenwand (`LINING`) oder eine Außenhaut aus einem Stück. Der Test `Abgasstrahl:` prüft alle 26.
+Der Strahl beginnt an der Lippe der Düse, nie an der Flamme dahinter. `markOutlet` ([podEngineKit.ts](../../src/game/podEngineKit.ts)) misst an jeder Düse Abstand, Weite und Neigung der Lippe und wie weit ihre Klappen sich öffnen. `march` ([exhaust.ts](../../src/game/render/exhaust.ts)) rechnet in Metern ab dieser Kante, ab „Hoch“ und bei nahen Gegnern. Vor der Lippe ist der Strahl nur durch die Öffnung zu sehen.
+
+- **Neue Düse:** nichts einzutragen, sie braucht nur eine Innenwand (`LINING`) oder eine Außenhaut aus einem Stück.
+- **Neuer Racer oder neue Düsenform:** Zeile in [podJets.ts](../../src/game/podJets.ts) anpassen (Weite, Stoßzellen, Wirbel, Falten, Länge, Weißanteil). Keine zwei Racer mit denselben Werten.
+- **Netz nie skalieren:** Länge und Weite kommen über `userData` (`reach`, `open`), sonst löst sich der Strahl wieder von der Lippe.
+- **Kein `pow` mit negativer Basis im Shader:** Das ergibt keine Zahl und löscht das Bild. Quadrate ausschreiben.
+- Der Test `Abgasstrahl:` prüft alle 26. Ansehen mit `/root/bin/strahl.sh <name>` (GPU-Maschine).
 
 ### Triebwerk mit eigener Bauart (29.12.2026, 3ZC)
 
-Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026). Form in [bauart.py](../../src/assets/pods/blender/bauart.py), Kleintechnik in [bausatz.py](../../src/assets/pods/blender/bausatz.py), Klappen des Widders und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
+Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block A: Cinder, Aurora, Gabbro, Ironclad. Form in [bauart.py](../../src/assets/pods/blender/bauart.py) und [block_a.py](../../src/assets/pods/blender/block_a.py), Kleintechnik in [bausatz.py](../../src/assets/pods/blender/bausatz.py), Klappen des Widders und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
 
 0. **Form aus der Aufgabe, nie aus dem Namen.** Ein Kestrel bekommt keinen Schnabel und ein Widder keine Hörner: Der erste Entwurf wurde deshalb als Karikatur abgelehnt (Issue 32). **Pods fliegen mit Turbinen:** keine Zylinder, Krümmer, Kipphebel oder Turbolader (Issue 32, 29.12.). Zuerst festlegen, welche Turbine es ist (Zweiwellen-, Radial-, Strahl-, lange Axialturbine), dann ihre echten Teile bauen: Flansche mit Schrauben, Rohrschellen, Nieten, Leitungen mit Anfang und Ende. Lack höchstens auf einem Drittel der Fläche. Jeder Entwurf ist ein eigener.
 1. **Raum:** Triebwerk mit z nach vorn und Ursprung auf der Achse. Klappe mit Ursprung auf dem Scharnier, x am Scharnier entlang, y vom Triebwerk weg, sie liegt in z < 0. Ruder mit x am Pfosten entlang nach außen.

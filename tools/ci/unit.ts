@@ -1392,7 +1392,7 @@ test('servos: boost streamlines scoops flush, idle poises open and every racer g
 });
 test('servos: near rivals rotate all radial scoops outward around their exact tangential hinges in one shared hull draw', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
-  for (const id of ['vortex', 'gpt01', 'teemo', 'bomquad', 'manta', 'bastion', 'gasvaro', 'khepra']) {
+  for (const id of ['vortex', 'gpt01', 'aldo', 'bomquad', 'manta', 'bastion', 'gasvaro', 'khepra']) {
     const def = podById(id);
     const a = assembleRival(def, 28, headOf(def), def.colors, undefined, kit);
     for (const bank of a.banks) {

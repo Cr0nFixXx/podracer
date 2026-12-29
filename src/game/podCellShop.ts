@@ -175,39 +175,6 @@ export function bulkhead(b: Bau, z: number, rc: number, face: number, holes = 14
 }
 
 // ------------------------------------------------------------------ cores: what shows when the flaps are open
-/** Ring of burner cans on a titanium casing with fuel rail, igniters and hand-laid lines (Aurora). */
-export function coreBurner(b: Bau, r: number, z0: number, z1: number, n: number) {
-  const L = z1 - z0, Z = (t: number) => z0 + t * L;
-  b.round('steel', [[r * 0.97, z0], [r, Z(0.28)], [r * 1.1, Z(0.3), 1], [r * 1.1, Z(0.33), 1], [r * 0.99, Z(0.35)], [r * 0.95, Z(0.62)], [r * 1.05, Z(0.64), 1], [r * 1.05, Z(0.67), 1], [r * 0.9, Z(0.7)], [r * 0.84, z1]], ALLOY.titan); if (b.q < 2) return;
-  b.bolts(r * 1.095, 40, 0.013, Z(0.315), true); b.bolts(r * 1.045, 36, 0.013, Z(0.655), true);
-  for (let i = 0; i < 5; i++) b.put('steel', torus(r * 0.9, 0.018, 4, b.q >= 4 ? b.n : 40), M4.t(0, 0, Z(0.75 + i * 0.05)));
-  for (let i = 0; i < n; i++) {
-    const a = (i + 0.5) / n * TAU, m = b.at(a, r * 1.09, Z(0.37)), l = L * 0.26;
-    b.turn('copper', m, [[0, 0], [0.036, 0], [0.062, 0.04], [0.066, l * 0.42], [0.076, l * 0.44, 1], [0.076, l * 0.52, 1], [0.066, l * 0.54], [0.056, l * 0.92], [0.03, l], [0, l]], 14, i % 3 ? ALLOY.burnt : ALLOY.brass); if (b.q < 3) continue;
-    b.pipe('copper', [[a + 0.03, r * 1.12, Z(0.63)], [a + 0.05, r * 1.24, Z(0.665)], [a + 0.02, r * 1.2, Z(0.72)]], 0.0095, { clips: 0, ends: false, bend: 0.04 });
-    if (i % 2) { b.put('chrome', cyl(0.018, 0.024, 0.075, 8), b.at(a, r * 1.09 + 0.098, Z(0.47)), ALLOY.polished); b.pipe('rubber', [[a, r * 1.09 + 0.13, Z(0.47)], [a + 0.09, r * 1.09 + 0.135, Z(0.42)], [a + 0.14, r * 1.09, Z(0.26)]], 0.009, { clips: 0, ends: false, bend: 0.05 }); }
-  }
-  b.put('copper', torus(r * 1.2, 0.017, 6, b.n), M4.t(0, 0, Z(0.72))); b.put('copper', torus(r * 1.13, 0.013, 6, b.n), M4.t(0, 0, Z(0.24))); b.put('rubber', torus(r * 1.1, 0.012, 5, b.n), M4.t(0, 0, Z(0.2)));
-  if (b.q < 3) return;
-  for (const [a, z, w, l] of [[0.6, 0.1, 0.2, 0.26], [2.2, 0.12, 0.22, 0.24], [-0.9, 0.1, 0.18, 0.28], [-2.4, 0.13, 0.2, 0.22], [2.7, 0.86, 0.18, 0.2], [-0.5, 0.87, 0.2, 0.2]]) {
-    const m = b.at(a, r + 0.045, Z(z)); b.put('dark', rbox(w, 0.085, l, 0.014), m); for (let i = 0; i < 5; i++) b.put('steel', rbox(w * 0.84, 0.016, 0.014, 0.003), m.clone().multiply(M4.t(0, 0.05, (i - 2) * l * 0.17))); b.put('glow', sphere(0.009, 6, 4), m.clone().multiply(M4.t(w * 0.36, 0.048, l * 0.42)));
-  }
-  b.pipe('chrome', [[0.35, r * 0.96, Z(0.95)], [0.35, r * 1.2, Z(0.9)], [0.35, r * 1.27, Z(0.4)], [0.62, r * 1.26, Z(0.3)], [0.62, r * 1.05, Z(0.02)]], 0.024); b.pipe('steel', [[2.0, r * 0.96, Z(0.95)], [2.0, r * 1.2, Z(0.88)], [1.9, r * 1.28, Z(0.35)], [1.9, r * 1.05, Z(0.02)]], 0.026, { alloy: ALLOY.titan });
-  b.pipe('steel', [[-0.62, r * 0.96, Z(0.95)], [-0.62, r * 1.2, Z(0.9)], [-0.55, r * 1.28, Z(0.38)], [-0.55, r * 1.05, Z(0.02)]], 0.026, { alloy: ALLOY.titan }); b.pipe('chrome', [[-2.3, r * 0.96, Z(0.95)], [-2.3, r * 1.2, Z(0.86)], [-2.1, r * 1.27, Z(0.42)], [-2.1, r * 1.05, Z(0.02)]], 0.022);
-  b.loom([[1.05, r * 1.24, Z(0.97)], [1.0, r * 1.29, Z(0.5)], [1.05, r * 1.2, Z(0.03)]], 6, 0.0085, ['rubber', 'copper', 'rubber']); b.loom([[-1.2, r * 1.24, Z(0.97)], [-1.15, r * 1.29, Z(0.5)], [-1.2, r * 1.2, Z(0.03)]], 6, 0.0085, ['rubber', 'rubber', 'copper']);
-}
-/** Slab-sided machine block: pressure bottles in cradles, valve banks, thick lines (Gabbro). */
-export function coreBlock(b: Bau, r: number, z0: number, z1: number) {
-  const L = z1 - z0, Z = (t: number) => z0 + t * L;
-  b.round('steel', [[r, z0], [r, Z(0.18)], [r * 1.09, Z(0.2), 1], [r * 1.09, Z(0.25), 1], [r * 0.96, Z(0.27)], [r * 0.96, Z(0.72)], [r * 1.09, Z(0.74), 1], [r * 1.09, Z(0.79), 1], [r * 0.93, Z(0.81)], [r * 0.93, z1]], ALLOY.iron); if (b.q < 2) return;
-  b.bolts(r * 1.08, 28, 0.02, Z(0.225), true); b.bolts(r * 1.08, 28, 0.02, Z(0.765), true);
-  for (let i = 0; i < 4; i++) for (const s of SIDES) {
-    const a = PI / 4 + i * HALF + s * 0.24, m = b.at(a, r + 0.115, Z(0.33)), l = L * 0.34; b.turn(s > 0 ? 'copper' : 'steel', m, [[0, -0.02], [0.05, 0], [0.105, 0.07], [0.112, 0.12], [0.112, l - 0.12], [0.105, l - 0.07], [0.05, l], [0, l + 0.02]], 18, s > 0 ? ALLOY.brass : ALLOY.own);
-    for (const t of [0.24, 0.76]) if (b.q >= 3) b.put('dark', torus(0.117, 0.014, 4, 14), m.clone().multiply(M4.t(0, 0, l * t))); if (b.q >= 3) { b.put('chrome', cyl(0.026, 0.026, 0.07, 8).rotateX(HALF), m.clone().multiply(M4.t(0, 0, l + 0.04))); b.pipe('copper', [[a, r + 0.115, Z(0.33) + l + 0.07], [a, r + 0.16, Z(0.33) + l + 0.15], [a - s * 0.2, r + 0.16, Z(0.88)], [a - s * 0.2, r, Z(0.93)]], 0.017, { clips: 0 }); }
-  }
-  if (b.q < 3) return;
-  for (let i = 0; i < 4; i++) { const a = PI / 4 + i * HALF, m = b.at(a, r + 0.09, Z(0.1)); b.put('dark', rbox(0.42, 0.17, 0.3, 0.03), m); for (let k = 0; k < 4; k++) { b.put('chrome', cyl(0.03, 0.03, 0.09, 8), m.clone().multiply(M4.t((k - 1.5) * 0.095, 0.12, 0.05))); b.put('hazard', cyl(0.037, 0.037, 0.02, 8), m.clone().multiply(M4.t((k - 1.5) * 0.095, 0.16, 0.05))); } b.pipe('steel', [[a + 0.1, r + 0.18, Z(0.14)], [a + 0.12, r + 0.27, Z(0.3)], [a + 0.12, r + 0.27, Z(0.7)], [a + 0.06, r + 0.05, Z(0.86)]], 0.032, { alloy: ALLOY.titan }); b.pipe('rubber', [[a - 0.1, r + 0.18, Z(0.14)], [a - 0.1, r + 0.26, Z(0.3)], [a - 0.04, r + 0.26, Z(0.74)], [a - 0.1, r + 0.05, Z(0.9)]], 0.028, { ribs: 26 }); }
-}
 /** Bare drum with a double manifold: light, few pieces (Sextant has six of them). */
 export function coreDrum(b: Bau, r: number, z0: number, z1: number) {
   const L = z1 - z0, Z = (t: number) => z0 + t * L; b.round('steel', [[r, z0], [r * 1.04, Z(0.2)], [r * 1.12, Z(0.22), 1], [r * 1.12, Z(0.26), 1], [r, Z(0.28)], [r * 0.94, Z(0.7)], [r * 1.05, Z(0.72), 1], [r * 1.05, Z(0.76), 1], [r * 0.9, z1]], ALLOY.brass); if (b.q < 3) return;
@@ -239,19 +206,6 @@ export function coreRadiator(b: Bau, r: number, z0: number, z1: number, blocks: 
   if (b.q >= 3) for (let i = 0; i < 8; i++) b.put('copper', cyl(0.024, 0.024, L, 9).rotateX(HALF), b.at(i / 8 * TAU + 0.2, r + 0.022, (z0 + z1) / 2));
 }
 
-/** Machinery from Blender, another group in every bay that opens, on a ribbed drum (Cinder). `bays` = angle and part. */
-export function coreBays(b: Bau, r: number, z0: number, z1: number, bays: [number, string][]) {
-  const L = z1 - z0, Z = (t: number) => z0 + t * L, rib = (t: number): [number, number, (0 | 1)?][] => [[r, Z(t)], [r + 0.03, Z(t) + 0.008, 1], [r + 0.03, Z(t) + 0.042, 1], [r, Z(t) + 0.05]];
-  b.round('steel', [[r, z0], ...(b.q >= 3 ? [0.12, 0.36, 0.6, 0.84].flatMap(rib) : []), [r, z1]], ALLOY.graphite, b.q >= 4 ? 72 : b.q === 3 ? 40 : 20);
-  for (const [a, name] of bays) b.cast(name, b.at(a, 0, (z0 + z1) / 2));
-}
-/** Boiler: a bundle of tubes between two riveted plates, valves on top, fire behind it (Ironclad). */
-export function coreTubes(b: Bau, r: number, z0: number, z1: number, n: number) {
-  const L = z1 - z0, Z = (t: number) => z0 + t * L; b.round('glow', [[r * 0.82, Z(0.06)], [r * 0.82, Z(0.94)]]); b.round('steel', [[r * 0.8, z0], [r * 1.08, z0 + 0.01, 1], [r * 1.08, z0 + 0.07, 1], [r * 0.8, z0 + 0.08]], ALLOY.iron); b.round('steel', [[r * 0.8, z1 - 0.08], [r * 1.08, z1 - 0.07, 1], [r * 1.08, z1 - 0.01, 1], [r * 0.8, z1]], ALLOY.iron);
-  const c = b.q >= 2 ? n : round(n / 2); for (let i = 0; i < c; i++) { const a = i / c * TAU; b.put(i % 4 === 1 ? 'copper' : 'steel', cyl(r * 0.095, r * 0.095, L * 0.94, b.q >= 3 ? 10 : 6).rotateX(HALF), b.at(a, r * 0.94, Z(0.5)), i % 4 === 1 ? 0 : ALLOY.burnt); } if (b.q < 2) return;
-  for (const t of [0.33, 0.66]) b.round('dark', [[r * 0.98, Z(t) - 0.035], [r * 1.06, Z(t) - 0.03, 1], [r * 1.06, Z(t) + 0.03, 1], [r * 0.98, Z(t) + 0.035]]); if (b.q < 3) return; b.bolts(r * 1.075, 32, 0.02, z0 + 0.04, true); b.bolts(r * 1.075, 32, 0.02, z1 - 0.04, true); b.bolts(r * 1.055, 28, 0.015, Z(0.33), true); b.bolts(r * 1.055, 28, 0.015, Z(0.66), true);
-  for (const a of [0.1, 1.2, 2.2]) { const m = b.at(a, r * 1.05, Z(0.5)); b.put('copper', cyl(0.05, 0.07, 0.12, 10), m.clone().multiply(M4.t(0, 0.06, 0)), ALLOY.brass); b.put('hazard', torus(0.075, 0.014, 5, 16), m.clone().multiply(M4.trs(0, 0.15, 0, HALF))); b.pipe('copper', [[a, r * 1.08, Z(0.55)], [a, r * 1.2, Z(0.6)], [a + 0.1, r * 1.2, Z(0.86)], [a + 0.1, r, Z(0.95)]], 0.026, { clips: 0 }); }
-}
 
 /** Intercooler wound round the shaft: a bundle of pipes in the pitch of the flaps (VORTEX-09). */
 export function coreSwirl(b: Bau, r: number, z0: number, z1: number, n: number, pitch: number) {

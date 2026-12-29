@@ -4,6 +4,8 @@
 //   with four bypass ducts under spring leaves · Helix: reaction tube with coolant wound round it. (Fourth draft, 29.12.2026: the third was nothing but
 //   wheels. Bare machinery in front of a closed core reads as an engine, one open row of blades is enough. Fifth: cables, hoses, lamellae, grilles and
 //   electronics on all four (`*_technik`, bausatz.py), slim spinners, new mouths, larger flaps.)
+// Block A (29.12.2026, block_a.py): Cinder: stepped pressure case, bare burner in a truss · Aurora: slim core in half a duct · Gabbro: gear block behind a
+//   cutter head · Ironclad: cast vessels held by tie rods.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, vane, type Klappe } from './forge';
@@ -180,6 +182,90 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 20, r0: 0.305, r1: 0.80, chord: [0.17, 0.25], tw: [0.42, 1.02] }, ...stages([[2.44, 28, 0.450, 0.812]], [0.165, 0.19])]), fanZ, fanMat: 'steel', fanSpin: 1.1, openRotor: true,
         spinner: lathe(prof([[0.298, 2.86, 1], [0.292, 2.98], [0.262, 3.12], [0.198, 3.29], [0.112, 3.43], [0.040, 3.505], [0, 3.52]]), hi ? 36 : 12, 0), binder: V(1.17, 0, 2.97), frontZ: 4.716, ...lug, throat: 0.42,
         hard: kitPoints(E(8.68, 0.845), { open: 0.62, throat: 0.42, tip: 0.738, mouth: 0.82, mouthZ: 4.26, ri: 0.66, spike: 4.72, zA: -4.0, zB: -3.3, r: 0.6, spineA: 3.2, spineB: 3.32, spineY: 0.96, tailZ: -2.3, tailY: 0.9, side: 1.206, bottom: 1.213 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Cinder CX-32: a pressure case in four steps, the burner bare in a truss. Five shields hang on their rear edge and open into the wind like a ruff, the outer ones wider
+  cinder: () => {
+    const skin = new Cell([[-3.21, 0.8, 0.8, 2], [-2.4, 1.0, 1.0, 2], [-1.3, 1.08, 1.08, 2], [0, 1.18, 1.18, 2], [1.1, 1.24, 1.24, 2], [2.3, 1.27, 1.27, 2], [3.0, 1.28, 1.28, 2], [3.21, 1.24, 1.24, 2]]);
+    const AT: [number, number, number][] = [[36, 0.74, 0.05], [90, 0.86, 0], [144, 0.70, 0.10], [-36, 0.44, 0.05], [-144, 0.40, 0.10]], at = (a: number, x: number, r: number, z: number): P3 => [sin(a * D) * r + cos(a * D) * x, cos(a * D) * r - sin(a * D) * x, z];
+    const flaps: Klappe[] = [
+      ...AT.map(([a, gain, lag]): Klappe => ({ ...leaf('cinder_schild', a * D, at(a, 0, 1.215, 0.31), 0.96, 1.98, gain, { lag, bar: 0.024, struts: [-0.16, 0.16].map((x): [P3, P3] => [at(a, x * 0.8, 0.86, 0.62), [x, -0.085, 0.98]]) }), dir: 1, z0: 0.31, z1: 2.31 })),
+      ...SIDES.map(s => leaf('cinder_lenk', s * 90 * D, [s * 1.055, 0, -1.60], 0.62, 0.84, 0.92, { drive: 'lenk', bar: 0.02, struts: [[[s * 0.96, 0, -1.74], [0, -0.06, -0.42]]] })),
+      ...SIDES.map(s => rudder('cinder_ruder', s * 37 * D, at(s * 37, 0, 0.985, -2.50), 0.40, 0.74, 0.54)),
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: [sin(a * D) * r, cos(a * D) * r, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: r });
+    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [on('name', 80, 2.80, 0.30, 1.318), on('emblem', 101, 2.80, 0.24, 1.318), on('intake', 27, 2.80, 0.27, 1.318), on('volt', -44, 2.80, 0.24, 1.318)], build: b => {
+      b.body('cinder_motor'); b.body('cinder_technik');
+      guides(b, [[2.68, 38, 0.30, 1.04]], [0.13, 0.16], [-0.20, -0.44], ALLOY.titan);
+      for (const s of SIDES) {
+        b.pb.brk(pm('ram', s), () => { for (const a of [57, 123]) { const m = b.at(s * a * D, 1.20, -0.60); b.put('chrome', cyl(0.034, 0.034, 1.36, b.q >= 3 ? 14 : 7).rotateX(HALF), m, ALLOY.polished); b.put('dark', cyl(0.062, 0.062, 0.70, b.q >= 3 ? 18 : 7).rotateX(HALF), m.clone().multiply(M4.t(0, 0, 0.30)), ALLOY.graphite); for (const z of [0.64, -0.06, -0.66]) b.put('steel', rbox(0.15, 0.17, 0.10, 0.014), m.clone().multiply(M4.t(0, -0.03, z)), ALLOY.graphite); if (b.q >= 3) b.put('copper', torus(0.064, 0.011, 6, 20), m.clone().multiply(M4.t(0, 0, 0.42)), ALLOY.brass); } });
+        vent(b, s, M4.trs(s * 0.90, -0.54, -2.06, 0, 0, -s * 0.54), 0.36, 1.04);
+      }
+      b.probe(0.3, 2.9, 0.3); jacks(b, 0.905, -3.10, 9); electrode(b, 1.52, 0.2, 0.15, 0.62); const lug = towLug(b, 1.02, -1.86, 0.9), fanZ = 2.90; // (on the jacket of the stern, in front of it the turbine lies bare)
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 32, r0: 0.235, r1: 1.035, chord: [0.25, 0.29], tw: [0.48, 1.06] }, ...stages([[2.50, 36, 0.62, 1.03]], [0.14, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 0.76, openRotor: true,
+        spinner: lathe(prof([[0.235, 2.74, 1], [0.238, 2.94], [0.206, 3.07], [0.142, 3.20], [0.062, 3.31], [0, 3.345]]), b.q >= 3 ? 40 : 14, 0), binder: V(1.48, 0.2, 0.15), frontZ: 3.6, ...lug, throat: (b.round('dark', [[0.98, 2.33], [0.90, 2.28, 1], [0, 2.28]]), 0.78),
+        hard: kitPoints(E(6.42, 1.311), { open: 0.94, throat: 0.78, tip: 0.60, mouth: 1.24, mouthZ: 3.16, ri: 1.02, spike: 3.36, zA: -1.46, zB: 0.02, r: 1.14, spineA: 0.32, spineB: 2.30, spineY: 1.19, tailZ: -1.3, tailY: 1.12, side: 1.492, bottom: 1.60 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Aurora XR-7: bypass engine. Its duct goes on only as a back and a keel, between them lies the slim core. Four long blades rise like the air brakes of a glider
+  aurora: () => {
+    const skin = new Cell([[-4.5, 0.88, 0.88, 2], [-3.6, 1.02, 1.02, 2], [-2.4, 1.09, 1.09, 2], [0, 1.12, 1.12, 2], [1.6, 1.13, 1.13, 2], [3.0, 1.10, 1.10, 2], [4.1, 1.03, 1.03, 2], [4.5, 0.97, 0.97, 2]]);
+    const at = (a: number, r: number, z: number): P3 => [sin(a * D) * r, cos(a * D) * r, z];
+    const flaps: Klappe[] = [
+      ...SIDES.flatMap(s => ([[72, 0], [112, 0.15]] as const).map(([a, lag]) => leaf('aurora_klinge', s * a * D, at(s * a, 1.118, 1.52), 0.54, 2.33, s > 0 ? 0.98 : 0.62, { lag, bar: 0.02, struts: [[at(s * a, 0.70, 1.00), [0, -0.075, -0.92]]] }))),
+      ...SIDES.map(s => leaf('aurora_lenk', s * 90 * D, [s * 1.115, 0, -2.42], 0.50, 0.90, 0.94, { drive: 'lenk', bar: 0.018, struts: [[[s * 1.05, 0, -2.56], [0, -0.055, -0.44]]] })),
+      ...SIDES.map(s => rudder('aurora_ruder', s * 34 * D, at(s * 34, 1.0, -3.71), 0.34, 0.97, 0.52)),
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: at(a, r, z), n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: r });
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 66, 2.86, 0.50, 1.112), on('emblem', 66, 3.68, 0.30, 1.077), on('intake', 28, 3.70, 0.32, 1.076), on('volt', -62, 2.86, 0.27, 1.112)], build: b => {
+      b.body('aurora_motor'); b.body('aurora_technik');
+      guides(b, [[3.06, 30, 0.42, 0.912]], [0.16, 0.20], [-0.22, -0.46], ALLOY.titan);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.74, -0.78, -2.92, 0, 0, -s * 0.80), 0.38, 1.04);
+      b.probe(0.24, 3.9, 0.3); jacks(b, 0.915, -4.36, 8); electrode(b, 1.42, 0.32, 1.74, 0.60); const lug = towLug(b, 1.122, -1.75, 0.9), fanZ = 3.74; // (on the frame in front of the blades)
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 24, r0: 0.185, r1: 0.905, chord: [0.24, 0.33], tw: [0.46, 1.10] }, ...stages([[3.32, 30, 0.44, 0.905]], [0.15, 0.17])]), fanZ, fanMat: 'steel', fanSpin: 0.95, openRotor: true,
+        spinner: lathe(prof([[0.184, 3.58, 1], [0.187, 3.78], [0.168, 3.94], [0.126, 4.12], [0.066, 4.27], [0, 4.33]]), b.q >= 3 ? 36 : 12, 0), binder: V(1.38, 0.32, 1.74), frontZ: 4.6, ...lug, throat: (b.round('dark', [[0.92, 2.62], [0.90, 2.56, 1], [0.50, 2.40], [0, 2.40]]), 0.80),
+        hard: kitPoints(E(9, 1.15), { open: 0.95, throat: 0.80, tip: 0.70, mouth: 1.02, mouthZ: 4.30, ri: 0.90, spike: 4.45, zA: -2.45, zB: -1.2, r: 1.09, spineA: -0.95, spineB: 1.3, spineY: 1.13, tailZ: -2.2, tailY: 1.10, side: 1.265, bottom: 1.20 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Gabbro TB-4: cutter head, gear stages, a cast block with eight thrust jacks round it. Four shovels with teeth dig into the wind
+  brute: () => {
+    const skin = new Cell([[-4, 1.16, 1.16, 3], [-3.0, 1.24, 1.24, 3.2], [-1.6, 1.34, 1.34, 3.2], [0, 1.38, 1.38, 3], [1.4, 1.40, 1.40, 3], [2.6, 1.42, 1.42, 3.2], [3.5, 1.44, 1.44, 3], [4, 1.36, 1.36, 2.6]]);
+    const at = (a: number, x: number, r: number, z: number): P3 => [sin(a * D) * r + cos(a * D) * x, cos(a * D) * r - sin(a * D) * x, z];
+    const flaps: Klappe[] = [
+      ...SIDES.flatMap(s => ([[45, 0], [135, 0.1]] as const).map(([a, lag]) => leaf('gabbro_schaufel', s * a * D, at(s * a, 0, 1.425, 0.96), 0.96, 1.98, s > 0 ? 0.70 : 0.36, { lag, inside: 'waffel', bar: 0.036, struts: [-0.24, 0.24].map((x): [P3, P3] => [at(s * a, x, 1.10, 0.46), [x, -0.12, -0.92]]) }))),
+      ...SIDES.map(s => leaf('gabbro_lenk', s * 90 * D, [s * 1.315, 0, -1.84], 0.72, 0.92, 0.86, { drive: 'lenk', bar: 0.026, struts: [[[s * 1.22, 0, -2.0], [0, -0.09, -0.46]]] })),
+      ...SIDES.map(s => rudder('gabbro_ruder', s * 45 * D, at(s * 45, 0, 1.21, -2.93), 0.42, 0.61, 0.50)),
+    ];
+    const face = (mark: Plate['mark'], a: number, z: number, w: number, r: number, x = 0): Plate => ({ mark, p: at(a, x, r, z), n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w });
+    return { skin, flaps, core: 1.08, paint: { front: null, rear: null }, plates: [face('name', 90, 3.03, 0.62, 1.427), face('emblem', 135, 3.03, 0.27, 1.457), face('intake', 45, 3.03, 0.30, 1.457), face('volt', -45, 3.03, 0.28, 1.457)], build: b => {
+      b.body('gabbro_motor'); b.body('gabbro_technik'); b.pb.brk('petals', () => b.body('gabbro_kopf'));
+      guides(b, [[2.86, 26, 0.42, 1.20]], [0.17, 0.20], [-0.16, -0.36], ALLOY.iron);
+      b.pb.brk('slats', () => { for (const s of SIDES) b.put('steel', rbox(0.05, 0.10, 0.86, 0.012), M4.t(s * 0.33, 1.265, -3.34), ALLOY.graphite); for (let i = 0, n = b.q >= 3 ? 8 : 5; i < n; i++) b.put(i % 3 === 1 ? 'hull' : 'steel', rbox(0.62, 0.022, 0.12, 0.006), M4.trs(0, 1.270, -3.70 + i * 0.72 / (n - 1), 0.62), ALLOY.graphite); });
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.88, -0.88, -3.32, 0, 0, -s * PI / 4), 0.50, 0.98);
+      jacks(b, 1.16, -3.86, 10); electrode(b, 1.74, 0.3, 1.36, 0.9, 6); const lug = towLug(b, 1.325, -1.66, 1.1), fanZ = 3.12;
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 16, r0: 0.30, r1: 1.195, chord: [0.36, 0.44], tw: [0.42, 0.98] }, ...stages([[2.70, 24, 0.62, 1.10]], [0.18, 0.21])]), fanZ, fanMat: 'steel', fanSpin: 0.8, openRotor: true,
+        spinner: lathe(prof([[0.30, 2.94, 1], [0.305, 3.16], [0.27, 3.30], [0.18, 3.41], [0, 3.43]]), b.q >= 3 ? 36 : 12, 0), binder: V(1.70, 0.3, 1.36), frontZ: 4, ...lug, throat: 1.02,
+        hard: kitPoints(E(8, 1.5), { open: 1.13, throat: 1.02, tip: 0.66, mouth: 1.45, mouthZ: 3.60, ri: 1.2, spike: 3.92, zA: -2.9, zB: -1.8, r: 1.30, spineA: 1.3, spineB: 2.4, spineY: 1.44, tailZ: -2.3, tailY: 1.30, side: 1.65, bottom: 1.62 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Ironclad M-4: two cast vessels between end plates, held by eight tie rods, armour only in front. Three boiler doors, two barrels on top of each other. It has four engines, so each of them is built plainer
+  teemo: () => {
+    const skin = new Cell([[-2.5, 0.92, 0.98, 2.2], [-1.9, 0.98, 1.04, 2.2], [-1.0, 1.14, 1.14, 2.1], [0.6, 1.20, 1.20, 2.1], [1.6, 1.22, 1.22, 2.1], [2.2, 1.20, 1.20, 2.1], [2.5, 1.14, 1.14, 2.1]]);
+    const at = (a: number, x: number, r: number, z: number): P3 => [sin(a * D) * r + cos(a * D) * x, cos(a * D) * r - sin(a * D) * x, z];
+    const flaps: Klappe[] = [
+      ...([[42, 0.58, 0], [96, 0.54, 0.1], [-22, 0.40, 0.05]] as const).map(([a, gain, lag]) => leaf('ironclad_luke', a * D, at(a, 0, 1.235, 1.35), 0.96, 1.60, gain, { lag, bar: 0.032, struts: [-0.22, 0.22].map((x): [P3, P3] => [at(a, x, 1.02, 1.02), [x, -0.105, -0.78]]) })),
+      ...SIDES.map(s => leaf('ironclad_lenk', s * 90 * D, [s * 0.86, 0, -1.25], 0.58, 0.70, 0.86, { drive: 'lenk', bar: 0.022, struts: [[[s * 0.76, 0, -1.38], [0, -0.08, -0.36]]] })),
+      ...SIDES.map(s => rudder('ironclad_ruder', s * 38 * D, at(s * 38, 0, 0.915, -1.93), 0.38, 0.53, 0.50)),
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: r });
+    return { skin, flaps, core: 0.98, paint: { front: null, rear: null }, plates: [on('name', 60, 2.02, 0.44, 1.192), on('emblem', 120, 1.94, 0.32, 1.202), on('intake', 0, 2.10, 0.34, 1.189), on('volt', -60, 2.02, 0.28, 1.192)], build: b => {
+      b.body('ironclad_motor'); b.body('ironclad_technik');
+      guides(b, [[1.82, 22, 0.32, 0.93]], [0.13, 0.15], [-0.18, -0.38], ALLOY.iron);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.80, -0.80, -0.42, 0, 0, -s * PI / 4), 0.42, 1.00);
+      jacks(b, 0.985, -2.40, 6); electrode(b, 1.42, 0.0, -1.03, 0.66); const lug = towLug(b, 0.995, -1.58, 0.8), fanZ = 2.04;
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 18, r0: 0.22, r1: 0.92, chord: [0.27, 0.34], tw: [0.46, 1.0] }, ...stages([[1.66, 24, 0.52, 0.92]], [0.14, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 1.0, openRotor: true,
+        spinner: lathe(prof([[0.22, 1.90, 1], [0.223, 2.08], [0.192, 2.21], [0.116, 2.33], [0, 2.385]]), b.q >= 3 ? 30 : 12, 0), binder: V(1.38, 0.0, -1.03), frontZ: 2.6, ...lug, throat: 0.86,
+        hard: kitPoints(E(5, 1.25), { open: 0.965, throat: 0.86, tip: 0.44, mouth: 1.16, mouthZ: 2.40, ri: 0.95, spike: 2.42, zA: -1.84, zB: -1.15, r: 1.08, spineA: 1.45, spineB: 2.2, spineY: 1.20, tailZ: -1.7, tailY: 1.0, side: 1.375, bottom: 1.30 }) };
     } };
   },
 };

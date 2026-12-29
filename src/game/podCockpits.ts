@@ -585,6 +585,7 @@ const brute: Design = (k) => {
   pb.add('steel', tube([V(-T.wMax * 0.7, cy, cz0 + 0.08), V(0, cy + 0.05, cz0 + 0.06), V(T.wMax * 0.7, cy, cz0 + 0.08)], 0.04, k.hi ? 8 : 4, 6));
   // twin exhaust stacks at the stern
   for (const sd of [-1, 1]) { pb.add('dark', cyl(0.09, 0.11, 0.7, k.hi ? 12 : 6), M4.trs(sd * hw * 0.62, 0.36, -len * 0.42, -0.26, 0, 0)); pb.add('copper', torus(0.095, 0.02, 5, k.hi ? 12 : 6), M4.trs(sd * hw * 0.62, 0.69, -len * 0.42 - 0.09, HALF - 0.26, 0, 0)); if (k.hi) pb.add('glow', new THREE.CircleGeometry(0.075, 10), M4.trs(sd * hw * 0.62, 0.66, -len * 0.42 - 0.08, -HALF - 0.26, 0, 0)); }
+  const step = castStep(k); if (step !== null) castIn(k.pb, 'gabbro_heck', step, M4.t(0, 0, -len * 0.5)); // (plan step 3ZC: a winch, its stern goes with the engines)
   belly(k, T.wMax * 1.1, len * 0.5, -T.hBm - 0.03, -0.02 * len);
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
 };

@@ -16,10 +16,10 @@ export const runningLights = [
 // Angle from the crown, number of projector cells, total span, height, colour.
 // Negative angles place the cluster inboard, between the steering vanes.
 const lampPlans: Record<string, [number, number, number, number, number]> = {
-  aurora:  [-42, 2, 0.74, 0.22, 0xffedcf], brute:  [0,  1, 0.68, 0.26, 0xffd49c],
+  aurora:  [-13, 3, 0.42, 0.075, 0xffedcf], brute:  [0,  1, 0.68, 0.26, 0xffd49c],
   gasvaro: [-16, 3, 0.64, 0.17, 0xfff1ce], bomquad:[-62, 2, 0.44, 0.16, 0xfce7b4],
   mavik:   [-35, 1, 0.36, 0.14, 0xa6e8ff], rattis: [10, 2, 0.55, 0.18, 0xe0ffef],
-  aldo:    [-53, 3, 0.78, 0.19, 0xffdea9], teemo:  [-65, 2, 0.85, 0.24, 0xffe8bc],
+  aldo:    [-53, 3, 0.78, 0.19, 0xffdea9], teemo:  [180, 2, 0.62, 0.11, 0xffe8bc],
   elana:   [-28, 1, 0.45, 0.14, 0xcfe5ff], odo:    [180, 3, 0.72, 0.085, 0xffdaaa], // (a light bar under the chin)
   cyclone: [15,  3, 0.83, 0.15, 0xe1f9ff], halo:   [-79, 1, 0.32, 0.13, 0xd5f4ff],
   manta:   [0,   2, 0.71, 0.14, 0xc1e1ff], volt:   [-69, 3, 0.72, 0.18, 0xd9ddff],
@@ -28,8 +28,12 @@ const lampPlans: Record<string, [number, number, number, number, number]> = {
   bastion: [0,   3, 0.96, 0.20, 0xffe8c2], gpt01:  [-77, 2, 0.81, 0.19, 0xb7f3ff],
   silex:   [-50, 3, 0.57, 0.18, 0xf2dcff], nautil: [-19, 1, 0.30, 0.095, 0xe4fffa],
   vortex:  [-48, 3, 0.91, 0.23, 0xfff1d8], khepra: [9,  2, 0.63, 0.24, 0xffdb99],
-  helix:   [-31, 2, 0.36, 0.090, 0xbcefff], cinder: [-36, 3, 0.68, 0.17, 0xffe4bb],
+  helix:   [-31, 2, 0.36, 0.090, 0xbcefff], cinder: [-18, 2, 0.36, 0.085, 0xffe4bb],
 };
+
+/** Where the lamps of an engine with an architecture of its own sit (plan step 3ZC): distance from its axis and place along it. In its mouth they stood in
+ *  the way of the air: a bar on the collar, on the crown of the nacelle, under the chin. */
+const lampSeats: Record<string, [number, number]> = { cinder: [1.335, 2.86], aurora: [1.092, 3.72], teemo: [1.070, 2.27] };
 
 /** Near: relative to the actual moving engine, including its visual spacing.
  * Far: seated on the simplified barrel instead of a hidden articulated bank. */
@@ -49,10 +53,10 @@ export function lampSockets(id: string, model: HeroAssembly | RivalAssembly, seg
     const angle = degrees * Math.PI / 180;
     const length = intake ? 0.45 : 0.32;
     const fit = (offset: number, far: boolean) => {
-      const r = far ? 0.82 * e.spec.R : radius;
+      const seat = far ? undefined : lampSeats[id], r = far ? 0.82 * e.spec.R : seat?.[0] ?? radius;
       const phi = mouth.slot ? 0 : side * (angle + offset / r);
       let x = Math.sin(phi) * r, y = Math.cos(phi) * r;
-      let z = far ? e.spec.L / 2 : mouth.z;
+      let z = far ? e.spec.L / 2 : seat?.[1] ?? mouth.z;
       // Slotted intakes have a lip rather than a circular rim. The Splitter
       // carries its lamp on the fixed crown, not its detachable nose petals.
       if (mouth.slot) {

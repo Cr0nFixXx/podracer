@@ -300,10 +300,12 @@ export function sharedOpponentFlameMaterial() {
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y); const ang = L.x.mul(Math.PI * 2);
   const pinch = userDataN('pinch', 'float');
   const jet = jetLight(t, ang, podSharedTime, false, pinch, userDataN('jetPhase', 'vec2'));
-  const local = attribute('aJet', 'vec3');
-  const aim = userDataN('aim', 'vec3'), reach = userDataN('reach', 'float');
-  const radial = local.xy.mul(mix(1.1, 0.59, pinch));
-  mat.positionNode = positionLocal.sub(local).add(vec3(radial, 0)).sub(aim.mul(local.z).mul(reach));
+  // on the lip the cone is as wide as the opening, only behind it the thrust draws it together and out (issue 32)
+  const local = attribute('aJet', 'vec3'), port = attribute('aPort', 'vec4'), gape = attribute('aGape', 'vec3');
+  const aim = userDataN('aim', 'vec3'), reach = userDataN('reach', 'float'), off = smoothstep(0.0, 0.3, t);
+  const radial = local.xy.mul(mix(float(1), mix(1.1, 0.59, pinch), off)).mul(gape.x.mul(userDataN('open', 'float')).div(port.y).mul(oneMinus(t)).add(1));
+  const back = local.z.add(port.x).mul(mix(float(1), reach, smoothstep(0.0, 0.12, t))).sub(port.x);
+  mat.positionNode = positionLocal.sub(local).add(vec3(radial, 0)).sub(aim.mul(back));
   mat.colorNode = mix(vertexColor().rgb.mul(1.22), vec3(1.42, 1.32, 1.22), jet.white.mul(0.68));
   mat.opacityNode = clamp(jet.alpha.mul(userDataN('power', 'float')), 0, 0.94);
   mat.forceSinglePass = true;
@@ -668,7 +670,10 @@ export function flameMaterial(color: THREE.Color, core: boolean) {
   const fy = cos(u.uTime.mul(37.0).sub(t.mul(11.0))).mul(flutter);
   // Subtle radial standing shock-diamond pinch bulge along the plume when contracted under high thrust.
   const bulge = float(1.0).add(sin(t.mul(mix(12.0, 24.0, u.uPinch)).sub(u.uTime.mul(16.0))).mul(u.uPinch).mul(t.mul(oneMinus(t))).mul(0.22));
-  mat.positionNode = vec3(positionLocal.x.mul(bulge).add(fx), positionLocal.y.mul(bulge).add(fy), positionLocal.z);
+  const own = attribute('aJet', 'vec3'), port = attribute('aPort', 'vec4'), gape = attribute('aGape', 'vec3'), mid = positionLocal.sub(own); // (several cones on one engine: each keeps its own axis)
+  const slim = mix(vec2(1, 1), userDataN('slim', 'vec2'), smoothstep(0.0, 0.3, t)).mul(gape.x.mul(userDataN('open', 'float')).div(port.y).mul(oneMinus(t)).add(1)).mul(bulge);
+  const back = own.z.add(port.x).mul(mix(float(1), userDataN('reach', 'float'), smoothstep(0.0, 0.12, t))).sub(port.x);
+  mat.positionNode = mid.add(vec3(own.x.mul(slim.x).add(fx), own.y.mul(slim.y).add(fy), back));
   const jet = jetLight(t, ang, u.uTime, core, u.uPinch, u.uPhase);
   const hotTip = mix(vec3(1.52, 1.44, 1.32), vec3(1.72, 1.66, 1.58), u.uPinch);
   mat.colorNode = mix(u.uColor.mul(core ? 1.52 : 1.16), hotTip, jet.white.mul(core ? 0.88 : 0.28));

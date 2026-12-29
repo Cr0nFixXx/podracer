@@ -324,10 +324,10 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     if (s.q >= 3) for (const v of [0.34, 0.68]) for (let i = 0; i < n; i++) { const c = HALF + (i + 0.5) * w, q = R(v) + th * 0.5; s.add(rbox(R0 * w * 0.52, th * 1.2, L * 0.035, 0.004), v < 0.5 ? CHROME : COPPER, s.swing(cos(c), sin(c), sw, L, fix * 0.9), turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - fix * 0.9 - L * v)); }
   },
   battery(s, m) {
-    const R = s.open * 0.975, k = sin(PI / m), R0 = R * k / (1 + k) * 0.955, c = R - R0 * 1.05, L = R0 * 1.42, R1 = R0 * 0.78, th = R0 * 0.042, sw = R0 * 0.10, fix = R0 * 0.34, n = s.lod(6, 8, 13, 15), rest = s.still(L * 2.4); s.dish(R); s.jets = { n: m, at: c, r: R0 * 0.60, lip: s.lip(fix * 0.85 + L * 0.9) };
+    const R = s.open * 0.975, k = sin(PI / m), R0 = R * k / (1 + k) * 0.955, c = R - R0 * 1.05, L = R0 * 1.42, R1 = R0 * 0.78, th = R0 * 0.042, sw = R0 * 0.10, fix = R0 * 0.34, many = m > 4, n = many ? s.lod(5, 7, 11, 13) : s.lod(6, 8, 13, 15), rest = s.still(L * 2.4); s.dish(R); s.jets = { n: m, at: c, r: R0 * 0.60, lip: s.lip(fix * 0.85 + L * 0.9) };
     for (let i = 0; i < m; i++) {
       const a = HALF + i / m * TAU, x = cos(a) * c, y = sin(a) * c, move = s.swing(0, 0, 0, L);
-      s.wall({ r: (_a, v) => R0 * (1.045 - 0.02 * v), t: (_a, v) => fix * v - R0 * 0.12, th: th * 1.3, na: s.lod(10, 18, 36, 48), nv: s.lod(1, 1, 2, 3), move: rest, x: () => x, y: () => y });
+      s.wall({ r: (_a, v) => R0 * (1.045 - 0.02 * v), t: (_a, v) => fix * v - R0 * 0.12, th: th * 1.3, na: s.lod(many ? 7 : 10, many ? 14 : 18, 36, 48), nv: s.lod(1, 1, 2, 3), move: rest, x: () => x, y: () => y });
       s.flaps({ n, r0: R0 * 0.975, r1: R1, L, from: fix * 0.85, sw, th, belly: 0.035, rib: 0.36, x, y }); s.throat(n, R0 * 0.90, R0 * 0.60, R1 - th * 1.35, fix + L * 0.30, fix * 0.85 + L * 0.97, sw, x, y); s.glow(R0 * 0.72, x, y, R0 * 0.02);
       if (s.q >= 2) for (const v of [0.12, 0.86]) s.hoop(R0 * (1.05 - 0.02 * v), fix * v - R0 * 0.12, R0 * 0.030, CHROME, rest, x, y);
       if (s.q < 3) continue; for (const q of [0.30, 0.56]) s.add(torus(R0 * q, R0 * 0.026, 5, 24), DARK, move, M4.t(x, y, s.zH - R0 * 0.10));

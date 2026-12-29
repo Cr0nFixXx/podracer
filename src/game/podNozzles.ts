@@ -42,18 +42,18 @@ const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
-  cinder:  { style: 'fighter', finish: 2, petals: 18, lenScale: 1.34, restTaper: 0.79, ridge: 0.059, tier: 0.10 },
+  cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
   gpt01:   { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 },
   kestrel: { style: 'teeth',   finish: 2, n: 15 },        // long smooth flaps, blunt teeth at the end
   manta:   { style: 'vector2d', finish: 1, petals: 6, lenScale: 1.55, restTaper: 0.84, ridge: 0.072, tier: 0.10 },
-  aurora:  { style: 'scarf',   finish: 0 },               // sailplane: a clean tube, cut at a slant
-  brute:   { style: 'cluster', finish: 3, n: 6 },         // drill head at both ends
+  aurora:  { style: 'ejector', finish: 0, n: 20 },        // two nozzles inside each other, cold air between them
+  brute:   { style: 'battery', finish: 3, n: 6 },         // six pipes, six exhausts
   gasvaro: { style: 'lobes',   finish: 0, n: 6 },         // Sextant: six engines, six lobes
   bomquad: { style: 'horn',    finish: 5 },               // brass quartet
   mavik:   { style: 'plug',    finish: 2 },               // a needle in front, a needle behind
   rattis:  { style: 'claw',    finish: 4, n: 4 },         // four legs of the cicada
   aldo:    { style: 'grille',  finish: 3, n: 7 },         // slats like its radiator
-  teemo:   { style: 'jaws',    finish: 3 },               // armoured jaws, above and below
+  teemo:   { style: 'battery', finish: 3, n: 2 },         // two barrels on top of each other
   elana:   { style: 'split',   finish: 2 },               // the forked tail of the bird
   odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts
   cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm

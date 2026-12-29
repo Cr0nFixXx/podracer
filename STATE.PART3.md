@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 22
+**Session Number:** 23
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -55,9 +55,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3Y: Eigene Düse je Racer (Urteil offen)*
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
-   - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil und Helix fertig, offen: Gabbro, Dorn Manta, GPT-01, Bastion)*
+   - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil, Helix und Gabbro fertig, offen: Dorn Manta, GPT-01, Bastion, jeweils mit ihrem Block)*
    - [x] *3ZD: Merge mit Teil 2 (`489fcf8`)*
-   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (fünfter Entwurf der vier Muster Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
+   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (fertig: Widder, Nautil, Kestrel, Helix. Block A: Cinder, Aurora, Gabbro, Ironclad gebaut, Urteil offen. Danach 18 Racer in Block B bis F)*
+   - [ ] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37)*
 
 ## Regeln (Nachträge):
 
@@ -85,7 +86,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `VERIFIED` für den fünften Entwurf der vier Muster (`e536f91`). Das Urteil ist in Issue 32 erbeten. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 19:03 zum vierten Entwurf: „Wir kommen der Sache näher“, dazu viel mehr Details (offene Kabel, Schläuche, Lamellen, Lüftungsgitter, Elektronik), Klappen etwas größer, Front weniger kitschig (vor allem das Gitter des Widders), Spinner schlanker, Gondeln passen, Grafikfehler: Abgasstrahl schimmert seitlich durch den Auslass. Das Ausrollen auf 22 Racer wartet auf das Go.
+**Status:** `PENDING_CHECKS` für Block A und den neuen Abgasstrahl (`THIS`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 21:37 zum fünften Entwurf: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“, Nachtrag: Der Strahl liegt vor dem Auslass, muss realistisch austreten, je Pod angepasst.
+
+- **Sitzung 23, 3ZC, Block A:** Cinder (Druckgehäuse in vier Stufen, Brenner im Fachwerk, fünf Schilde öffnen gegen den Wind), Aurora (schlanker Kern im halben Luftkanal, vier Klingen), Gabbro (Getriebeblock, acht Schubzylinder, sechs Düsen), Ironclad (zwei Druckkessel an acht Zugankern, zwei Düsen übereinander). Neu `block_a.py` mit 23 Teilen, darunter das Gondelheck des Gabbro (Seilwinde). Die vier alten Entwürfe sind gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-block-a.md)
+- **Sitzung 23, 3ZE, Abgasstrahl:** `march` rechnet in Metern ab der gemessenen Lippe, das Netz wird nicht mehr skaliert (`reach`, `open` in `userData`). Eigenschaften je Racer in neu `podJets.ts`. Auf „Hoch“ jetzt auch ein Lichtvolumen statt zweier Kegel. Die Kegel der fernen Gegner beginnen ebenfalls an der Lippe.
+- **Sitzung 23, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 75 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 22, 3ZC, fünfter Entwurf:** neu `bausatz.py` (Kabelbäume, Schläuche, Elektronik, Kühler, Gitter, Lamellen) und je Racer ein Teil `*_technik`. Neue Einläufe, Spinner 30 bis 45 % schlanker, Scheinwerfer als flache Leisten, Klappen und Ruder 6 bis 20 % größer. [Bericht](docs/verlauf/teil3/2026-12-29-offene-technik.md)
 - **Sitzung 22, FAIL von `80a025f`:** Die größeren Schilde des Widders kamen voll geöffnet auf 6 cm an die Pod-Mitte, verlangt sind 10. Öffnung `gain` 0,82 statt 0,86.
@@ -132,10 +137,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh b769ab5 e536f91 24` (GPU-Maschine, Ergebnis `/root/reihe22.txt`). Am 29.12. 21:15 zweimal am Zeitlimit gescheitert.
-2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block A aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md) (Cinder, Aurora, Gabbro, Ironclad), jeder mit eigenem Teil `*_technik`, danach B bis F.
-3. **Bis dahin 3ZB:** die vier leeren Gondel-Hecks (Gabbro, Dorn Manta, GPT-01, Bastion), dafür liegt das Go aus Issue 31 vor.
-4. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist.
+1. **Pflichtprüfung von `THIS`** auf der CPU-Maschine, Ergebnis hier eintragen.
+2. **Urteil zu Block A in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block B (Boreas, Stiletto, Starling, Cicada) aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md).
+3. **Vor Block B:** Agent 9E per Issue um einen Eintrag in `KITS` bitten, `triebwerk.json` hat jetzt 4,9 MB.
+4. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh e536f91 <Stand> 25` (GPU-Maschine, Ergebnis `/root/reihe22.txt`).
+5. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist.
 
 #### Neue Anweisungen vom User
 
@@ -164,6 +170,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 23, 3ZC Block A und 3ZE:** neu `block_a.py`, `podJets.ts`, Bericht mit fünf Bildern. `triebwerk.py`, `triebwerk.json`, `gondel.py` und `gondel.json` (drei Teile gelöscht), `podCells3.ts` (vier Bauarten), `podCells.ts` und `podCellShop.ts` (alte Entwürfe gelöscht), `render/exhaust.ts` (neu geschrieben), `podEngineKit.ts` (`markOutlet`), `podMaterials.ts`, `podModel.ts`, `podNozzles.ts`, `podNozzleForms.ts`, `podCockpits.ts`, `lights.ts` (`lampSeats`), `data.ts` (vier Beschreibungen), `unitPods.ts`, `unit.ts`, `shaderlimits.ts`, Messdateien, vier Werksbilder, Regeln, ADR 0032.
 - **Sitzung 22, 3ZC, fünfter Entwurf:** neu `bausatz.py` und Bericht mit sechs Bildern. `bauart.py` (vier `*_technik`, `widder_ramme`, Einläufe), `triebwerk.py` (`grown`, Backliste), `triebwerk.json`, `podCells3.ts`, `podEngineKit.ts` (`markOutlet`), `podParts.ts`, `render/exhaust.ts` (`Port`, `portIn`), `lights.ts` (vier Lampen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`, `tools/ci/pods.ts` (zwei Budgets), `unitPods.ts` (zwei Tests), vier Werksbilder, Regeln, ADR 0032.
 - **Sitzung 21, 3ZC, vierter Entwurf:** `bauart.py`, `triebwerk.py`, `triebwerk.json` (neu `widder_brenner`, `nautil_rohr`), `podCells3.ts`, `podCellShop.ts` (`body` tauscht Legierungen), `podNozzleForms.ts` (`battery`, `organ`), `podNozzles.ts`, `podEngineKit.ts` (`splitFlame`), `podParts.ts`, `podAssembly.ts`, `podModel.ts`, `render/exhaust.ts` (`JetSize`, mehrere Strahlen in einer Hülle), `data.ts` (vier Beschreibungen), `podHulls.json`, `pods-baseline.json`, `unitPods.ts` (drei Tests angepasst), Regeln, ADR 0032, Bericht.
 - **Sitzung 20, 3ZC, dritter Entwurf:** `bauart.py`, `triebwerk.py`, `triebwerk.json`, `podCells3.ts` (`stages`, `guides`, `wheels`), `podNozzleForms.ts` (`flaps`, `throat`, vier Formen, `coil` gelöscht), `podNozzles.ts` (`crown` gelöscht), `render/exhaust.ts` (`jetHull`), `rotor.ts`, `podMaterials.ts`, `podModel.ts`, `podFlaps.ts`, `podCellShop.ts`, `forge/cell.ts`, `data.ts` (drei Beschreibungen), `podHulls.json`, `pods-baseline.json`, `unit.ts`, `unitPods.ts` (vier Tests), Regeln, ADR 0032, Bericht.
@@ -194,6 +201,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 29.12. 23:27 | 3ZC Block A, 3ZE | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | gezielte Tests vorab grün, Einzeldatei-Build unter Node 20 grün |
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
 | 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, 26 Racer im Audit |
 | 29.12. 21:00 | 3ZC, 5. Entwurf | `cf2c32a` | `gates.sh` (CPU-Maschine) | FAIL | nur das Pod-Audit: Vergleichswerte des Kestrel veraltet (74.882 statt 74.018 Dreiecke auf „Hoch“), die neue Messdatei war beim Abgleich überschrieben worden. 593 Modultests, Strecken, Netz und alle Builds grün |
@@ -290,7 +298,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3ZC, fünfter Entwurf (`e536f91`)
+- `THIS` 3ZC Block A: Cinder, Aurora, Gabbro, Ironclad mit eigener Bauart. 3ZE: Abgasstrahl an der Lippe jeder Düse
+- `0e381f8` 3ZC: Bildratenmessung als offen eingetragen
+- `630f8b2` Quittung für 3ZC, fünfter Entwurf (`e536f91`)
 - `e536f91` 3ZC: Vergleichswerte des Kestrel nachgezogen, FAIL von `cf2c32a` festgehalten
 - `cf2c32a` 3ZC: Schilde des Widders öffnen 2 Grad weniger, FAIL von `80a025f` festgehalten, Rennbild
 - `80a025f` 3ZC, fünfter Entwurf der vier Muster: offene Technik, neue Fronten, größere Klappen, Abgasstrahl nur durch die Mündung (Issue 32)

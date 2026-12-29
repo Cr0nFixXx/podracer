@@ -44,7 +44,8 @@ import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
 import { podLayout } from '../../src/game/podLayouts';
-import { JET_INDEX, jetBoxes, jetRuns, plumeBox, plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
+import { JET_INDEX, jetBoxes, jetOf, jetRuns, plumeBox, plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
+import { JETS, jetLook } from '../../src/game/podJets';
 import { floorLight } from '../../src/game/podBinderLight';
 import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
 import { HeatColumns } from '../../src/game/podHaze';
@@ -343,8 +344,8 @@ export function podTests({ test, ok, eq }: Bench) {
       const plan = POD_NOZZLES[def.id], out = plan.style === 'battery' ? plan.n! : 1; eq(jets.flat().length, a.layout.engines.length * out, `${def.id}: jets`); // (several exhausts on one engine: a jet behind each)
       a.banks.forEach((b, bi) => {
         if (!b.flames) return; const runs = jets[bi]; eq(runs.reduce((n, j) => n + j.count, 0), b.flames.index!.count, `${def.id}: a corner belongs to no jet`);
-        for (const j of runs) ok(j.r > 0.05 && j.len > 0.5 && a.exhaustLocal.some(e => { const d = Math.hypot(e.x - b.pivot.x - j.at.x, e.y - b.pivot.y - j.at.y); return out > 1 ? d > 0.3 && d < 0.6 : d < 0.05; }), `${def.id}: jet beside its nozzle`);
-        const box = jetBoxes(runs, new THREE.Color(1, 0.5, 0.2)); eq(box.index!.count, JET_INDEX * runs.length, `${def.id}: hulls`); box.dispose();
+        for (const j of runs) ok(j.r > 0.05 && j.len > 0.5 && a.exhaustLocal.some(e => { const d = Math.hypot(e.x - b.pivot.x - j.at.x, e.y - b.pivot.y - j.at.y); return out > 1 ? Math.abs(d - engineGeo(a.layout.engines[0].spec, 40).petals.userData.jets.at) < 0.06 : d < 0.05; }), `${def.id}: jet beside its nozzle`);
+        const box = jetBoxes(runs, new THREE.Color(1, 0.5, 0.2), jetLook(def.id)); eq(box.index!.count, JET_INDEX * runs.length, `${def.id}: hulls`); box.dispose();
       });
       for (const [id, sh] of a.breaks) for (const f of sh.flames) { const own = jets[f.bank].filter(j => j.start >= f.start && j.start < f.start + f.count); ok(own.length === out && own[0].start === f.start && own.reduce((n, j) => n + j.count, 0) === f.count, `${def.id} ${id}: its jet does not go out`); }
     }
@@ -514,7 +515,7 @@ export function podTests({ test, ok, eq }: Bench) {
     }
   });
   test('Vorschau: a box that only adds light leaves the see-through picture of the menu see-through', () => { // (a black block round the pod, user 2026-12-27)
-    const jet = { r: 0.6, len: 3 }, list = { Strahl: plumeMaterial(new THREE.Color(1, 0.5, 0.2) as never, jet, 14), 'Strahl der Gegner': rivalPlume(0), Binderlicht: floorLight(), Druckwelle: waveMaterial(), Feuerschein: blazeMaterial() };
+    const jet = { r: 0.6, rx: 0.6, len: 3, gape: 0.05, port: [0.8, 0.6, 0, 0] as [number, number, number, number] }, list = { Strahl: plumeMaterial(new THREE.Color(1, 0.5, 0.2) as never, jet, 14, jetLook('vortex')), 'Strahl der Gegner': rivalPlume(0), Binderlicht: floorLight(), Druckwelle: waveMaterial(), Feuerschein: blazeMaterial() };
     for (const [name, m] of Object.entries(list)) eq([m.blending, m.blendSrcAlpha, m.blendDstAlpha], [THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor], name);
     for (const f of ['podBinderLight.ts', 'crashBlast.ts', 'podVeil.ts', 'podHolo.ts', 'render/exhaust.ts']) ok(!/opacityNode = float\(1\)/.test(fs.readFileSync(`src/game/${f}`, 'utf8')), `${f}: full opacity on a box of light`);
   });
@@ -527,7 +528,7 @@ export function podTests({ test, ok, eq }: Bench) {
     eq(woundSigns(100), { steam: 0, fire: 0, bang: 0 }, 'intact'); ok(woundSigns(55).steam > 0.9 && woundSigns(55).fire === 0, 'steam at 55 %'); const low = woundSigns(8); ok(low.steam === 0 && low.fire > 0.9 && low.bang > 0.9, 'burning at 8 %'); eq(woundSigns(0).bang, 0, 'a dead engine does not fire');
   });
   test('Schaden: a crushed barrel folds and loses its paint there, the far side and a repaired hull keep theirs', () => {
-    const def = PODS[25], a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), hull = a.banks[1].buckets.get('hull')!, pos = hull.attributes.position, mask = hull.attributes.aMask, p0 = Float32Array.from(pos.array), m0 = Uint8Array.from(mask.array as Uint8Array), skin = softSkin(a), c = new Chassis(def);
+    const def = PODS.find(p => p.id === 'aldo')! /* (a closed skin; the Cinder is open in the middle since block A) */, a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), hull = a.banks[1].buckets.get('hull')!, pos = hull.attributes.position, mask = hull.attributes.aMask, p0 = Float32Array.from(pos.array), m0 = Uint8Array.from(mask.array as Uint8Array), skin = softSkin(a), c = new Chassis(def);
     c.strike(1, 'side', 0, 30); for (let i = 0; i < 90; i++) c.advance(1 / 60, false); skin(c);
     let bare = 0, deep = 0, far = 0; for (let i = 0; i < pos.count; i++) { const d = Math.hypot(pos.getX(i) - p0[i * 3], pos.getY(i) - p0[i * 3 + 1], pos.getZ(i) - p0[i * 3 + 2]), w = (mask.array as Uint8Array)[i * 4]; deep = Math.max(deep, d); if (w > m0[i * 4] + 60) bare++; if (d < 0.0119 && w !== m0[i * 4]) far++; ok((mask.array as Uint8Array)[i * 4 + 1] === m0[i * 4 + 1], 'only the wear channel'); }
     ok(deep > 0.08 && deep < 0.55, `dent ${deep.toFixed(2)} m`); ok(bare > pos.count * 0.02, 'no bare metal'); eq(far, 0, 'paint lost where nothing is bent');
@@ -777,14 +778,8 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const { key, geo } of cast(name, step)) { const P = geo.attributes.position, N = geo.attributes.normal, M = geo.attributes.aMask, I = geo.index!; tris += I.count / 3; all += P.count;
         for (let i = 0; i < P.count; i++) { ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-4, `${name}/${step} ${key}: normal`); if (M.getX(i) > 0.5) worn++; if (M.getY(i) > 0.3) deep++; }
         for (let i = 0; i < I.count; i += 3) { const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; ok(Math.max(x, y, z) < P.count, `${name}/${step}: index`); a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a); if (b.cross(c).dot(n.fromBufferAttribute(N, x)) < -1e-12) turned++; } }
-      ok(tris > last || (step === 2 && tris === last && !name.startsWith('cinder')) /* (triebwerk.py: they share the step of „Ultra“) */, `${name}/${step}: ${tris} after ${last} triangles`); last = tris; ok(turned < tris * 0.01, `${name}/${step}: ${turned} of ${tris} faces turned inwards`); if (step) ok(worn > all * 0.02 && deep > all * 0.03, `${name}/${step}: ${worn} worn and ${deep} deep of ${all} corners`);
+      ok(tris > last || (step === 2 && tris === last && !['cinder_heck', 'cinder_glocke', 'cinder_kuehler', 'cinder_schulter', 'cinder_flosse'].includes(name)) /* (triebwerk.py: they share the step of „Ultra“) */, `${name}/${step}: ${tris} after ${last} triangles`); last = tris; ok(turned < tris * 0.01, `${name}/${step}: ${turned} of ${tris} faces turned inwards`); if (step) ok(worn > all * 0.02 && deep > all * 0.03, `${name}/${step}: ${worn} worn and ${deep} deep of ${all} corners`);
     } }
-  });
-  test('Blender: another machine stands in every bay of the Cinder that opens, clear of the closed flap and of the rams', () => {
-    const plan = cellOf('cinder')!, core: [number, string][] = [[36, 'getriebe'], [90, 'tauscher'], [144, 'speicher'], [-36, 'speicher'], [-144, 'getriebe']]; eq(plan.flaps.map(f => Math.round(f.at * 180 / Math.PI)), core.map(c => c[0]), 'bays:');
-    for (const [deg, name] of core) for (const step of [0, 1, 2] as const) for (const { key, geo } of cast(`cinder_${name}`, step)) { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i), y = P.getY(i), z = P.getZ(i) + 1.305, r = Math.hypot(x, y), skin = plan.skin.r(deg * Math.PI / 180 + Math.atan2(x, y), z); ok(r < skin - 0.09, `${name}/${step} ${key}: ${(r - skin + 0.09).toFixed(3)} m into the flap at ${deg} degrees, z ${z.toFixed(2)}`);
-      if (Math.abs(x) > 0.205 && Math.abs(x) < 0.275 && z > 0.72 && z < 1.4) ok(r < 0.99, `${name}/${step} ${key}: in the way of a ram at ${x.toFixed(2)}, ${z.toFixed(2)}`); } }
   });
   test('Blender: a stern that waits for a part is never a hole, from the far Gegner to Extrem', () => {
     const covers = (g: THREE.BufferGeometry, x: number, y: number) => { const P = g.attributes.position, I = g.index!; for (let i = 0; i < I.count; i += 3) { const v = [0, 1, 2].map(q => I.getX(i + q)); if (v.some(q => P.getZ(q) > -2.3)) continue;
@@ -839,11 +834,11 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   test('Eigene Bauart: body and flaps wear work paint, the remade cells keep their smooth one', () => {
     const paintOf = (g: THREE.BufferGeometry | undefined) => { const M = g!.attributes.aMask, all = new Set<number>(); for (let i = 0; i < M.count; i++) all.add(Math.round(M.getW(i) * 8)); return [...all]; };
-    for (const id of [...OWN, 'aurora', 'cinder']) { const eg = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), want = id in FRAMES ? PAINT.worn : PAINT.smooth;
+    for (const id of [...OWN, 'aldo', 'mavik']) { const eg = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), want = id in FRAMES ? PAINT.worn : PAINT.smooth;
       eq(paintOf(eg.parts.get('hull')), [want], `${id}, body:`); for (const b of eg.breakParts) if (b.parts.get('hull')) eq(paintOf(b.parts.get('hull')), [want], `${id}, ${b.id}:`); }
   });
   // Issue 32, 2026-12-29: „mittig noch zu offen“ (second draft), „im Inneren nur aus Rädern“ (third). Bare machinery in front of a closed core, and wheels are the exception
-  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1] };
+  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3] };
   test('Eigene Bauart: the middle of an engine is a closed machine, hardly any line of sight goes through it and one open row of blades is enough', () => {
     const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     for (const id of OWN) {
@@ -875,29 +870,38 @@ export function podTests({ test, ok, eq }: Bench) {
         const hull = plumeBox(g.flameOuter); hull.computeBoundingBox(); ok(Math.abs(hull.boundingBox!.max.z + g.flameZ - z1) < 0.12, `${id}: the jets start ${(hull.boundingBox!.max.z + g.flameZ - z1).toFixed(2)} m off the lips`); hull.dispose();
         const runs = jetRuns(g.flameOuter); eq(runs.length, split.n, `${id}, flames:`); runs.forEach((j, i) => ok(Math.hypot(j.at.x - rings[i].x, j.at.y - rings[i].y) < 0.03, `${id}: flame ${i} stands beside its exhaust`)); continue;
       }
-      g.flameOuter.computeBoundingBox(); const hull = plumeBox(g.flameOuter), H = hull.attributes.position, len = hull.userData.jet.len as number; let wide = 0; const lip = z1 - g.flameZ; for (let i = 0; i < H.count; i++) for (let j = 0; j < H.count; j++) { const a = H.getZ(i), b = H.getZ(j); if (a > lip && b < lip) { const t = (a - lip) / (a - b); wide = Math.max(wide, Math.hypot(H.getX(i) + (H.getX(j) - H.getX(i)) * t, H.getY(i) + (H.getY(j) - H.getY(i)) * t)); } }
-      ok(len > 1 && wide < back * 1.04, `${id}: the jet is ${wide.toFixed(2)} m wide at the lip, the lip ${back.toFixed(2)} m`); hull.dispose();
+      const hull = plumeBox(g.flameOuter), j = jetOf(g.flameOuter); hull.computeBoundingBox(); ok(j.len > 1 && j.r < back * 1.02 && j.r > back * 0.6, `${id}: the jet is ${j.r.toFixed(2)} m wide at the lip, the lip ${back.toFixed(2)} m`); hull.dispose();
     }
   });
   // Issue 32, 2026-12-29, fifth draft: „noch viel mehr Details: offene Kabel, Schläuche, Lamellen, Lüftungsgitter und Elektronik“, „die Spinner sind noch etwas zu groß/dick“
   test('Eigene Bauart: open wiring, hoses, lamellae and electronics lie on every engine, its spinner is slim', () => {
-    const KIT: Record<string, string> = { odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix' };
+    const KIT: Record<string, string> = { odo: 'widder', brute: 'gabbro', teemo: 'ironclad' };
     for (const id of OWN) {
       const name = `${KIT[id] ?? id}_technik`; ok(hasCast(name), `${id}: no ${name}`); const count = (step: 0 | 1 | 3) => cast(name, step).reduce((n, c) => n + c.geo.index!.count / 3, 0);
-      ok(count(1) > 20000 && count(0) > 3000 && count(3) < 700, `${id}: ${count(0)} triangles on Hoch, ${count(1)} on Ultra, ${count(3)} on a far Gegner`); const keys = new Set(cast(name, 1).map(c => c.key)); for (const k of ['steel', 'copper', 'dark', 'glow']) ok(keys.has(k), `${id}: nothing of ${k}`); // (glow: the signal lamps of the electronics)
+      const share = podLayout(PODS.find(p => p.id === id)!).engines.length > 2 ? 0.6 : 1; ok(count(1) > 20000 * share && count(0) > 3000 * share && count(3) < 700, `${id}: ${count(0)} triangles on Hoch, ${count(1)} on Ultra, ${count(3)} on a far Gegner`); const keys = new Set(cast(name, 1).map(c => c.key)); for (const k of ['steel', 'copper', 'dark', 'glow']) ok(keys.has(k), `${id}: nothing of ${k}`); // (glow: the signal lamps of the electronics)
       for (const seg of [28, 40]) { const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, seg), w = g.fan.userData.wheels as [number, number, number, number][]; g.spinner.computeBoundingBox(); ok(g.spinner.boundingBox!.max.x < w[0][3] * 0.4, `${id}/${seg}: a spinner ${g.spinner.boundingBox!.max.x.toFixed(2)} m wide in a fan of ${w[0][3]} m`); }
     }
   });
-  test('Abgasstrahl: every nozzle tells its jet where the mouth is, so nothing shines through its side', () => {
-    let slanted = 0; for (const p of PODS) for (const seg of [28, 40]) {
-      const g = engineGeo(podLayout(p).engines[0].spec, seg), A = g.flameOuter.attributes.aPort; ok(A && A.count === g.flameOuter.attributes.position.count, `${p.id}/${seg}: the flame does not know its nozzle`); const port = [0, 1, 2, 3].map(k => A.array[k]);
+  // Issue 32, 2026-12-29: „der abgasstrahl liegt jetzt deutlich vor dem auslass. muss realistisch austreten. Passe den Abgasstrahl je Pod an“
+  test('Abgasstrahl: every jet stands on the lip of its nozzle, fills it from wall to wall and knows the way through the mouth', () => {
+    for (const p of PODS) for (const seg of [28, 40]) {
+      const g = engineGeo(podLayout(p).engines[0].spec, seg), A = g.flameOuter.attributes.aPort, slot = g.hard.nozzle.slot; ok(A && A.count === g.flameOuter.attributes.position.count, `${p.id}/${seg}: the flame does not know its nozzle`); const port = [0, 1, 2, 3].map(k => A.array[k]), j = jetOf(g.flameOuter);
       for (let i = 4; i < A.array.length; i++) if (A.array[i] !== port[i % 4]) throw new Error(`${p.id}: two mouths on one flame`);
-      if (g.petals.userData.jets || g.hard.nozzle.slot) { eq(port[0], 0, `${p.id}: its jets start at the lips or are flat, yet it has a mouth`); continue; }
       g.petals.computeBoundingBox(); const lip = g.flameZ - g.petals.boundingBox!.min.z; ok(port[0] > 0.1 && port[0] < lip + 0.02, `${p.id}/${seg}: lip ${port[0].toFixed(2)} m behind the fire, the nozzle ends at ${lip.toFixed(2)} m`);
-      ok(port[1] > 0.12 && port[1] < g.petals.boundingBox!.max.x, `${p.id}/${seg}: mouth ${port[1].toFixed(2)} m`); if (Math.hypot(port[2], port[3]) > 0.2) slanted++;
-      if (seg === 40) { const box = plumeBox(g.flameOuter); eq((box.userData.jet.port as number[]).map(v => +v.toFixed(4)), port.map(v => +v.toFixed(4)), `${p.id}: the jet of the player`); box.dispose(); const f = g.flameOuter.clone(); if (!f.attributes.aJet) f.setAttribute('aJet', f.attributes.position.clone()); eq(jetRuns(f)[0].port.map(v => +v.toFixed(4)), port.map(v => +v.toFixed(4)), `${p.id}: the jet of a Gegner`); f.dispose(); }
+      ok(port[1] > 0.12 && port[1] < g.petals.boundingBox!.max.x, `${p.id}/${seg}: mouth ${port[1].toFixed(2)} m`);
+      ok(j.len > 0.8 && Math.abs(j.gape) < j.r * 0.8 && (slot ? j.rx > j.r * 1.35 : j.rx === j.r), `${p.id}/${seg}: ${JSON.stringify(j)}`);
+      // the cones: no corner in front of the lip, the first ring as wide as the opening
+      for (const [f, thin] of [[g.flameOuter, 1], [g.flameCore, 0.5]] as const) { const V = (f.attributes.aJet ?? f.attributes.position) as THREE.BufferAttribute; let front = -9, wide = 0; for (let i = 0; i < V.count; i++) { const at = V.getZ(i) + port[0] - port[2] * V.getX(i) - port[3] * V.getY(i); front = Math.max(front, at); if (at > -0.03) wide = Math.max(wide, Math.abs(V.getY(i))); } ok(front < 0.02 && front > -0.02, `${p.id}/${seg}: the flame begins ${front.toFixed(2)} m off the lip`); ok(Math.abs(wide / (port[1] * thin) - 1) < 0.08, `${p.id}/${seg}: a flame ${wide.toFixed(2)} m wide in a mouth of ${(port[1] * thin).toFixed(2)} m`); }
+      if (seg === 40) { // the hull of the marched jet covers the opening and hides behind the wall in front of it
+        const box = plumeBox(g.flameOuter, jetLook(p.id).wide), H = box.attributes.position, T = box.attributes.aHull, at = j.split?.at ?? 0; eq(box.userData.jet.port, port, `${p.id}: the jet of the player`); eq(box.index!.count, JET_INDEX, `${p.id}: corners of the hull`);
+        for (let i = 0; i < T.count; i++) if (T.getZ(i) === 0) { const x = H.getX(i), y = H.getY(i), off = H.getZ(i) + port[0] - port[2] * x - port[3] * y; ok(Math.abs(off) < 0.01, `${p.id}: the hull stands ${off.toFixed(2)} m off the lip`); const q = Math.hypot(x / (j.rx + at), y / (j.r + at)); ok(q > (at ? 1.004 : 1.02) && q < 1.09, `${p.id}: the hull is ${q.toFixed(2)} times as wide as the mouth`); } box.dispose();
+        const f = g.flameOuter.clone(); if (!f.attributes.aJet) f.setAttribute('aJet', f.attributes.position.clone()); eq(jetRuns(f)[0].port, port, `${p.id}: the jet of a Gegner`); f.dispose();
+      }
     }
-    ok(slanted >= 2, `${slanted} slanted nozzles, the Aurora has one`);
+  });
+  test('Abgasstrahl: each of the 26 racers has a jet of its own', () => {
+    eq(Object.keys(JETS).sort(), PODS.map(p => p.id).sort(), 'racers with a jet'); const all = Object.entries(JETS).map(([id, l]) => [id, JSON.stringify(l)]); for (const [id, l] of all) ok(all.filter(q => q[1] === l).length === 1, `${id}: the same jet twice`);
+    for (const [id, l] of Object.entries(JETS)) ok(l.wide > 0.2 && l.wide < 1.2 && l.hollow < 0.6 && l.deep < 0.4 && l.long > 0.7 && l.long < 1.4 && l.hot > 0.5 && l.hot < 1.4, `${id}: ${JSON.stringify(l)}`);
   });
   test('Eigene Bauart: guide vanes open with the thrust, the second ring less than the first', () => {
     const s = new FlapServos(); for (let t = 0; t <= 1.5; t += 1 / 60) s.step(t, 0, 0, 0, 0); const shut = s.drive(3, 1, 0); for (let t = 1.5; t <= 3; t += 1 / 60) s.step(t, 0, 0, 0, 1); const open = s.drive(3, 1, 0), second = s.drive(4, 1, 0);

@@ -2,7 +2,7 @@
 #
 #   blender -b -P src/assets/pods/blender/triebwerk.py -- src/assets/pods/blender/triebwerk.json [--only widder_motor]
 #
-#   The flaps, rudders and the stern of the Widder W-3 stand here, all four engines in bauart.py
+#   The flaps, rudders and the stern of the Widder W-3 stand here, the engines of the four samples in bauart.py, those of block A in block_a.py
 #
 # Space of an engine: x right, y up, z forward, metres, origin on its axis. What turns (wheels) is built in podCells3.ts.
 # Space of a flap: origin on the hinge, x along the hinge, y away from the engine, z forward. A flap lies in z < 0.
@@ -190,7 +190,7 @@ def widder_heck():
         put(snake(path, lambda t: (0.066 * (1 - t) ** 0.7 + 0.010) * (1 + (0.07 * abs(sin(t * 40)) if Q else 0)), by(6, 10, 18)), 'steel', 'titan')
 
 
-for script in ('bausatz.py', 'bauart.py'):
+for script in ('bausatz.py', 'bauart.py', 'block_a.py'):
     exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), script)).read(), script, 'exec'))
 
 # fifth draft: wider and longer flaps
@@ -201,7 +201,9 @@ for name, sx, sz in (('widder_schild', 1.16, 1.06), ('widder_nacken', 1.14, 1.10
 PARTS = {f.__name__: f for f in (widder_motor, widder_technik, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
                                  nautil_motor, nautil_technik, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
                                  kestrel_motor, kestrel_technik, kestrel_kieme, kestrel_feder1, kestrel_feder2, kestrel_canard, kestrel_ruder,
-                                 helix_motor, helix_technik, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck)}
+                                 helix_motor, helix_technik, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck,
+                                 cinder_motor, cinder_technik, cinder_schild, cinder_lenk, cinder_ruder, aurora_motor, aurora_technik, aurora_klinge, aurora_lenk, aurora_ruder,
+                                 gabbro_motor, gabbro_technik, gabbro_kopf, gabbro_schaufel, gabbro_lenk, gabbro_ruder, gabbro_heck, ironclad_motor, ironclad_technik, ironclad_luke, ironclad_lenk, ironclad_ruder)}
 # The single-file build has 1,100 MB of heap (tools/build.mjs), 4.4 MB of parts were too much for it: steps of a millimetre, and no
 # step of their own for „Extrem" until the parts are out of the script
 ROUND = (8, 2, 16)
@@ -209,5 +211,7 @@ SOIL = dict(steel=0.27, dark=0.18, copper=0.30, chrome=0.10, hull=0.10, hull2=0.
 SHARED = tuple(PARTS)
 # triangles of the fourth step
 FAR = dict(widder_technik=420, nautil_technik=420, kestrel_technik=420, helix_technik=420, widder_motor=2900, widder_brenner=560, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=2700, nautil_rohr=190, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
-           nautil_kammer3=150, nautil_lenk=60, nautil_ruder=40, kestrel_motor=4900, kestrel_kieme=60, kestrel_feder1=110, kestrel_feder2=110, kestrel_canard=60, kestrel_ruder=40, helix_motor=2900, helix_blatt=90, helix_ruder=40)
+           nautil_kammer3=150, nautil_lenk=60, nautil_ruder=40, kestrel_motor=4900, kestrel_kieme=60, kestrel_feder1=110, kestrel_feder2=110, kestrel_canard=60, kestrel_ruder=40, helix_motor=2900, helix_blatt=90, helix_ruder=40,
+           cinder_motor=2900, cinder_technik=420, cinder_schild=130, cinder_lenk=60, cinder_ruder=40, aurora_motor=2900, aurora_technik=420, aurora_klinge=90, aurora_lenk=60, aurora_ruder=40,
+           gabbro_motor=1900, gabbro_technik=300, gabbro_kopf=420, gabbro_schaufel=130, gabbro_lenk=60, gabbro_ruder=40, ironclad_motor=1500, ironclad_technik=300, ironclad_luke=110, ironclad_lenk=50, ironclad_ruder=40)
 run()
