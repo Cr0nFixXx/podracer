@@ -227,7 +227,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 - `src/game/canyon.ts`, `terrain.ts`, `terrainErosion.ts`, `render/glacier.ts` (`coldFace`, `hangingIce`), `terrainMaterial.ts`, `world.ts`, `data.ts` (kürzere Klammen), `landmarks.ts`: Hochgebirge auf Ando Prime, Wände mit eigenem Material (2LW).
 - `src/game/iceVaults.ts` (neu), `world.ts`, `courses/frost.ts`: feine Tunnelwände, Licht im Relief, keine Stahlbögen mehr (2LX).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `courses/ando.ts`: 21 neue Bauteile, je Strecke eigene, Lichterwege, Fahnenleinen (2LX, 2LY). `storySites.ts`: Lawine oder Nische bekommt auf dem Eis zuerst einen Platz (2LY). `waterfalls.ts`: keine Eisfälle auf Ando Prime, `terrain.ts` (`landFacts`): Schluchtversion im Speicherschlüssel (2LZ).
-- `tools/ci/unit.ts`: Tests `high mountains`, `a refined vault`, `what the browser keeps`.
+- `tools/ci/unit.ts`: Tests `high mountains`, `a refined vault`, `what the browser keeps`. `tools/build.mjs`: Build ohne ungenutzte Quellkarte.
 - `src/game/canyon.ts` (Pläne `frost`, `howler`), `render/glacier.ts` (`coldWall`), `terrainMaterial.ts`, `world.ts`: Landschaft und Wände von Ando Prime (2LR).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `src/game/kits.ts`, `courses/ando.ts` (neu), `frost.ts`, `howler.ts`, `index.ts`, `storySites.ts`, `ambience.ts`, `props.ts`: neun Bauteile und ihre Plätze, Gondeln und Steinringe entfernt (2LS).
 - `src/game/data.ts`: Gabelung mit drei Wegen am Frostspalt-Ring, Eisfall bei 0,092 (2LT). `src/game/iceBridges.ts` (neu): Brücken (2LU).
@@ -287,7 +287,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T14:26Z | 2LW-2LZ | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T14:33Z | 2LW-2LZ | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T14:28Z | 2LX | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), vorher und nachher | PASS | Vorher Abbruch an der Speichergrenze und zweiter Anlauf, 79 s. Jetzt 24 s ohne Neustart, Ergebnis byteweise gleich. |
+| 2026-12-29T14:23Z | 2LW-2LZ | `449f11a85d2c928a7168e4a6247145b7c86c7adf` | gates.sh auf der CPU-Sandbox | PENDING | Läuft. |
 | 2026-12-29T14:20Z | 2LW-2LZ | `e1dec216156d906ead528cdfcde8eb514453df24` | gates.sh auf der CPU-Sandbox | FAIL | 521 von 522 Modultests, die übrigen vier Prüfungen Exit 0. `erosion: the road`: höchste Kette am Frostspalt-Ring 719 m, erlaubt waren 620 m für alle Welten. Eis hat jetzt 900 m, die Werte an Bahn und Seen sind in Ordnung. |
 | 2026-12-29T14:02Z | 2LW-2LZ | Arbeitsbaum | acht betroffene Modultests einzeln | PASS | Seitenschlucht, Lawine und Nische, Bauten je Strecke, Tunnelwand, Speicherschlüssel, Mündungen, Brückenwände. |
 | 2026-12-29T14:01Z | 2LW-2LZ | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | 519 von 522. Seitenschlucht: Gegner kam ohne die Klamm davor zu schnell an, Klamm wieder in alter Länge. Heulerschlucht ohne Lawine und Nische, wird jetzt zuerst gesucht. Gipfel im Mittel 125 m, angehoben. |
@@ -412,7 +414,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LW bis 2LZ: Eiszungen entfernt, kühles Licht im Schiefer, gebrochener Klammrand, Grenze der Erosion, Regeln und Bericht.
+- **`THIS`:** 2LW bis 2LZ: Bericht mit Bildern, Einzeldatei-Build ohne Quellkarte (Issue #36).
+- **`449f11a85d2c928a7168e4a6247145b7c86c7adf`:** 2LZ: ungenutzte Importe entfernt.
+- **`6cfc6bbab20841009a899bb45e03cd99b42ac952`:** 2LW bis 2LZ: Eiszungen entfernt, kühles Licht im Schiefer, gebrochener Klammrand, Grenze der Erosion, Regeln. Typprüfung rot (zwei Importe), behoben im nächsten Commit.
 - **`e1dec216156d906ead528cdfcde8eb514453df24`:** 2LW bis 2LZ: Hochgebirge, eigene Bauart je Strecke, drei neue Tests.
 - **`edbafb3b77ad7df9db469cf0d6e9dde7e47467ac`:** 2LW bis 2LZ: Zwischenstand, Hochgebirge, Bauteile, Tunnelwände.
 - **`0290c14fa63c4e3d00a6995891ac689d31f773f3`:** 2LS: Quittung.

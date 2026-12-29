@@ -3,6 +3,8 @@
 29.12.2026, Schritte 2LW bis 2LZ, Sitzung 44 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · Auftrag: Rückmeldung des Auftraggebers in Issue #37.
 
 
+![Je Paar links vorher, rechts nachher. Obere zwei Reihen Frostspalt-Ring, untere zwei Heulerschlucht-Sprint](2026-12-29-ando-prime-hochgebirge/vorher_nachher.jpg)
+
 ## Was der Auftraggeber wollte und was daraus wurde
 
 | Rückmeldung | Umsetzung | Wo |
@@ -17,6 +19,8 @@
 ## Zwei Bauarten, 21 neue Teile aus Blender
 
 Alles eigene Entwürfe, `tools/blender/ando.py`. Der Bausatz wächst von 1,6 auf 5,4 MB.
+
+![Oben Frostspalt-Ring: Bergtempel, Wächter, Höhle, Stollen. Unten Heulerschlucht: Windkloster, Steintiere, Höhle, Fahnenleinen](2026-12-29-ando-prime-hochgebirge/nah.jpg)
 
 | Aufgabe | Frostspalt-Ring: behauener Stein und Heizrohre | Heulerschlucht: Schiefer, Horn und Segeltuch |
 |---|---|---|
@@ -36,6 +40,20 @@ Der Browser behält das fertig gerechnete Land, damit die Strecke schneller läd
 - **Nicht nachgestellt:** ein Browser mit altem Speicher.
 - Der Modultest `land: what the browser keeps` fragt jetzt jede Strecke mit Schluchtplan ab.
 
+## Nebenbei: der Einzeldatei-Build
+
+Mit dem größeren Bausatz brach der erste Lauf von `npm run build` an der Speichergrenze ab, erst der zweite gelang (79 s). Ursache wie in Issue #36 beschrieben: eine Quellkarte, die niemand liest. `tools/build.mjs` schaltet sie ab, `vite.config.ts` bleibt unverändert. Jetzt 24 s ohne Neustart, das Ergebnis ist byteweise gleich (39,9 MB). Mit nur 900 MB braucht er weiter einen zweiten Anlauf.
+
 ## Geprüft und nicht geprüft
 
-Siehe Tabelle CHECKS in [STATE.md](../../STATE.md).
+- **Pflichtprüfungen:** siehe Tabelle CHECKS in [STATE.md](../../STATE.md). Drei neue Modultests: `high mountains`, `a refined vault`, `what the browser keeps`.
+- **Gemessen am Frostspalt-Ring:** Gipfel 260 bis 520 m neben der Bahn im Mittel 149 m über ihr, höchste Kette 719 m über der Ebene. Vorher lag dort eine Hochebene um 60 m.
+- **Gesehen, GPU-Sandbox, Ultra:** alle 32 Blickpunkte der Ausgangsbilder erneut, dazu rund 70 weitere. Tag, Nacht und Schneesturm.
+- **Nicht gesehen:** WebGL2, Morgen und Abend, die Seitenschlucht und der Kristallstollen aus der Nähe.
+- **Ladezeit:** Aufbau der Welt im Prüfstand 77 bis 83 s statt 67 bis 70 s, beides unter Last anderer Agenten gemessen. Bildzeit nicht gemessen. Gehört in 4B und 4C.
+
+## Offen
+
+- **Heulerschlucht ohne Mehrfachgabelung** (2LT), Nebenstrecken dort weiter 13 m halbe Breite.
+- **Klammen am Frostspalt-Ring:** An fünf Stellen stehen weiter hohe Wände dicht an der Bahn, mal Fels, mal Gletschereis. Dort ist die Wand auch Kollision.
+- **Fachwerktore und Streckenschilder** sind auf beiden Strecken noch die alten.
