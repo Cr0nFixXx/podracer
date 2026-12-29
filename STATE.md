@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff`
+**Last Successful Commit:** `4095354cc4310d3b16bd22eb5dbded40f24186f6`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 40
+**Session Number:** 41
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -126,7 +126,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KR
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
+
+Sitzung 41, fünfte Runde an Tatooine, jetzt mit Fels aus Blender (Regel vom 29.12.2026). Aus der Durchsicht der 75 Rundumbilder: Arena-Höhle ist eine glatte Röhre mit aufgemalter Mauer, Felstürme sind gestapelte Scheiben in einer Form, tiefer Sand wirkt flach gesehen wie Fell, neben dem feinen Wandnetz liegen glatte Hänge.
 
 Sitzung 40, vierte Runde an Tatooine nach lückenloser Durchsicht aller drei Strecken (75 Bilder, alle 4 % der Runde). Behoben: eine 15 m hohe Wand quer über der Salzpfanne (Rundung im Nahboden, `nearGround.ts`), Falten in fernen Wänden, nacktes Gelände statt Fels (`looseFaces` in `cliffFace.ts`), flache Platten im Arena-Tunnel (`relief_stadt` in Blender). Das Go des Auftraggebers steht weiter aus.
 
@@ -506,8 +508,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T23:40Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-28T23:36Z | 2KR | `THIS` | ONLY="canyons: the three" npm run check:unit | PASS | Kein Wandpunkt auf einer Straße, auch nicht aus den neuen freien Flächen. |
+| 2026-12-28T23:43Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
+| 2026-12-28T23:36Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | ONLY="canyons: the three" npm run check:unit | PASS | Kein Wandpunkt auf einer Straße, auch nicht aus den neuen freien Flächen. |
 | 2026-12-28T22:26Z | 2KR | `5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
 | 2026-12-28T22:21Z | 2KR | `d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, Pod-Audit, alle Strecken, Relay, HTTP 200. |
 | 2026-12-28T22:04Z | 2KR | `011d814a4a819b6c9829b89603db30d45f925b76` | gates.sh auf der CPU-Sandbox | FAIL | Nur der Netztest lief im Parallellauf ins Zeitlimit von 40 s, Last der geteilten Maschine 27. Einzeln bestanden (HTTP 200), ebenso 507 Modultests, alle Strecken und beide Builds. |
@@ -784,7 +786,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Wand über der Salzpfanne behoben, Fels folgt dem echten Hang, Falten weg, Arena-Tunnel neu ausgekleidet.
+- **`THIS`:** 2KR: Quittung für `4095354`, Sitzung 41.
+- **`4095354cc4310d3b16bd22eb5dbded40f24186f6`:** 2KR: Wand über der Salzpfanne behoben, Fels folgt dem echten Hang, Falten weg, Arena-Tunnel neu ausgekleidet.
 - **`5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff`:** 2KR: Schwarze und weiße Körner unter Tunneldecken behoben, Schluchtlicht sofort nach Start und Schnitt.
 - **`d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2`:** 2KR: Feine Wände auch jenseits von Abgründen und Brücken, tiefer Sand ohne Fransen, Regeln und Bericht der dritten Runde.
 - **`011d814a4a819b6c9829b89603db30d45f925b76`:** HANDOFF (Ersetzung war falsch, im nächsten Commit zurückgenommen).
