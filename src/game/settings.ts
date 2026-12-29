@@ -72,7 +72,7 @@ export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showF
   // Session 14: "Ultra" = every option at its maximum (only field of view and bloom strength stay as chosen)
   ultra: { renderScale: 1.5, nearGround: true, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 34, shadowReach: 1, cloudShadows: true, hqTextures: true },
   // Plan step 1O: for cards that have room left at „Ultra“. Only what the next engine brings is raised.
-  extreme: { renderScale: 1.5, nearGround: true, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 48, shadowReach: 1.35, cloudShadows: true, hqTextures: true },
+  extreme: { renderScale: 1.5, nearGround: true, reflQuality: 2, shadows: 3, texRes: 4096, parallax: true, ao: true, contactShadows: true, ssgi: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 48, shadowReach: 1.35, cloudShadows: true, hqTextures: true },
 };
 
 // Part 3: detail of the pods 1..4. A preset names its own step (kept apart from `PRESETS`: the geometry of the world has three), otherwise the slider decides.
@@ -243,7 +243,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     podGeometry: o.podGeometry === undefined ? clampInt(o.geometry, 1, 3, d.geometry) : clampInt(o.podGeometry, 1, 4, d.podGeometry ?? 2),
     renderScale: clampNum(o.renderScale, 0.5, 1.5, d.renderScale),
     shadows: clampInt(o.shadows, 0, 3, d.shadows),
-    texRes: oneOf(o.texRes, [512, 1024, 2048], d.texRes),
+    texRes: oneOf(o.texRes, [512, 1024, 2048, 4096], d.texRes),
     parallax: bool(o.parallax, d.parallax), ao: bool(o.ao, d.ao), contactShadows: bool(o.contactShadows, d.contactShadows ?? true), ssgi: bool(o.ssgi, d.ssgi ?? false), tone: oneOf(o.tone, ['agx', 'aces', 'neutral'] as const, d.tone ?? 'agx'), brightness: clampNum(o.brightness, -1.5, 1.5, d.brightness ?? 0), contrast: clampNum(o.contrast, 0, 2, d.contrast ?? 1), saturation: clampNum(o.saturation, 0, 1.6, d.saturation ?? 1),
     camShake: clampNum(o.camShake, 0, 1.5, d.camShake ?? 1), camTilt: clampNum(o.camTilt, 0, 1.5, d.camTilt ?? 1), blurAmount: clampNum(o.blurAmount, 0, 1.5, d.blurAmount ?? 1), depthOfField: bool(o.depthOfField, d.depthOfField ?? true), bloom: bool(o.bloom, d.bloom),
     bloomStrength: clampNum(o.bloomStrength, 0, 1.5, d.bloomStrength),

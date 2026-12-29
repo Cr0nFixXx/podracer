@@ -39,9 +39,12 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   const wear = smoothstep(0.5, 0.6, mask.x.mul(0.46).add(b.r.mul(0.44)).add(fine.a.sub(0.5).mul(0.22))).mul(paint);
   col = mix(col, vec3(...w.bare).mul(fine.a.mul(0.5).add(0.75)), wear);
   // mud plaster: laid on by hand, cracked, and off in patches – there the brick shows, courses of 28 cm (even runs of dirt made it look like planks)
-  const off = smoothstep(0.6, 0.65, b.r.mul(0.5).add(a.r.mul(0.33)).add(mask.x.mul(0.26)).add(fine.a.mul(0.09))).mul(plaster), seen = oneMinus(smoothstep(0.03, 0.16, fwidth(p.y).add(fwidth(p.x))));
+  // (2026-12-28: a third of every wall was off, with hard rims and dark brick below – the houses wore camouflage. Now it goes at corners and
+  //  where the ground splashes, in small pieces, and round every hole the top coat is worn thin first)
+  const bare_ = b.r.mul(0.42).add(a.r.mul(0.24)).add(mask.x.mul(0.34)).add(mask.y.mul(0.16)).add(fine.a.mul(0.1)), thin = smoothstep(0.56, 0.74, bare_).mul(plaster);
+  const off = smoothstep(0.725, 0.765, bare_).mul(plaster), seen = oneMinus(smoothstep(0.03, 0.16, fwidth(p.y).add(fwidth(p.x))));
   const row = floor(p.y.div(0.28)), at = fract(vec2(p.x.div(0.54).add(row.mul(0.5)), p.y.div(0.28))), joint = max(smoothstep(0.42, 0.49, abs(at.x.sub(0.5))), smoothstep(0.38, 0.47, abs(at.y.sub(0.5)))).mul(seen);
-  col = mix(col, col.mul(vec3(0.52, 0.42, 0.34)).mul(joint.mul(0.55).oneMinus()).mul(fract(sin(row.mul(12.9).add(floor(p.x.div(0.54).add(row.mul(0.5))).mul(78.2))).mul(437.5)).mul(0.3).add(0.85)), off);
+  col = col.mul(mix(vec3(1), vec3(0.88, 0.83, 0.77), thin)); col = mix(col, col.mul(vec3(0.76, 0.66, 0.57)).mul(joint.mul(0.55).oneMinus()).mul(fract(sin(row.mul(12.9).add(floor(p.x.div(0.54).add(row.mul(0.5))).mul(78.2))).mul(437.5)).mul(0.3).add(0.85)), off);
   col = col.mul(smoothstep(0.8, 0.92, b.b).mul(plaster).mul(oneMinus(off)).mul(0.3).oneMinus());
   const drip = smoothstep(0.44, 0.78, run.b.mul(0.62).add(run.r.mul(0.42))).mul(wall).mul(w.streak).mul(plain).mul(mix(float(1), b.g.mul(0.42), plaster));
   col = mix(col, col.mul(vec3(...w.run)), drip);

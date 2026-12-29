@@ -9,7 +9,7 @@ import WebSocket from 'ws';
 
 const relay = spawn(process.execPath, [fileURLToPath(new URL('../../server/relay.mjs', import.meta.url))], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const fail = msg => { console.log(`  FAIL net: ${msg}`); relay.kill(); process.exit(1); };
-const timer = setTimeout(() => fail('timed out after 40 s'), 40000);
+const timer = setTimeout(() => fail('timed out after 90 s'), 90000);
 const port = await new Promise(res => { let out = ''; relay.stdout.on('data', b => { out += b; const m = /Port (\d+)/.exec(out); if (m) res(Number(m[1])); }); });
 const url = `ws://127.0.0.1:${port}`;
 

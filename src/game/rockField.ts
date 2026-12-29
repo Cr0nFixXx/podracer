@@ -215,9 +215,9 @@ interface World { stone: Stone; tower: Recipe[]; lie: Recipe[]; table: number[] 
 /** Eight towers and eight stones per world, out of the ways its rock breaks. No two worlds share a row. */
 export const ROCK_WORLDS: Record<string, World> = {
   desert: { stone: { ...base, bed: 0.26, shelf: 0.1, rill: 0.035 }, table: [0.35, 0.62, 0.2, 0.8],
-    tower: [['hut', 0.4], ['pile', 6], ['tower', 0.7], ['fin', 0.32], ['hut', 0.95], ['twins', 0.68], ['gate', 0.42], ['pile', 8]], lie: [['steps', 4], ['block', 0.86], ['round', 0.78], ['split', 0.12], ['slab', 0.4], ['group', 4], ['wedge', 1.2], ['steps', 3]] },
+    tower: [['hut', 0.4], ['tower', 0.52], ['tower', 0.86], ['fin', 0.32], ['twins', 0.92], ['twins', 0.68], ['gate', 0.42], ['fin', 0.2]], lie: [['steps', 4], ['block', 0.86], ['round', 0.78], ['split', 0.12], ['slab', 0.4], ['group', 4], ['wedge', 1.2], ['steps', 3]] },
   mesa: { stone: { ...base, joints: [4, 91], bed: 0.44, shelf: 0.075, wear: 0.05, crack: 0.1, every: 0.44, rill: 0.02 }, table: [0.6, 0.3, 0.85, 0.48],
-    tower: [['tower', 1.1], ['fin', 0.24], ['twins', 0.8], ['hut', 0.2], ['tower', 0.4], ['gate', 0.5], ['pile', 5], ['fin', 0.42]], lie: [['block', 1], ['steps', 3], ['group', 3], ['slab', 0.5], ['block', 0.7], ['split', 0.16], ['wedge', 1.4], ['pile', 3]] },
+    tower: [['tower', 1.1], ['fin', 0.24], ['twins', 0.8], ['hut', 0.2], ['tower', 0.4], ['gate', 0.5], ['tower', 0.74], ['fin', 0.42]], lie: [['block', 1], ['steps', 3], ['group', 3], ['slab', 0.5], ['block', 0.7], ['split', 0.16], ['wedge', 1.4], ['pile', 3]] },
   ice: { stone: { ...base, joints: [24, 80, 140], bed: 0.2, shelf: 0.035, dip: [0.32, 0.14], wear: 0.02, crack: 0.06, every: 0.4, rill: 0, grain: 0.045, scree: 0.34 }, table: [0.5, 0.7, 0.3, 0.9],
     tower: [['shards', 7], ['tilt', 0.5], ['tower', 0.8], ['fin', 0.22], ['shards', 5], ['twins', 0.6], ['tilt', 0.8], ['heap', 9]], lie: [['slab', 0.36], ['wedge', 1.3], ['split', 0.14], ['heap', 5], ['block', 0.8], ['round', 0.6], ['tilt', 0.3], ['group', 4]] },
   lava: { stone: { ...base, joints: [0, 60, 120], bed: 0.5, shelf: 0.02, wear: 0.03, crack: 0.05, every: 0.5, rill: 0, grain: 0.05, fine: 4, pits: 0.04, scree: 0.3 }, table: [0.4, 0.6, 0.75, 0.25],

@@ -7,9 +7,9 @@ Part of the Skill: arena-wa-state
 
 **Base Branch:** `Claude_proto` at `84508b66b61d7de0e613df77f262a3f314a51464`
 
-**Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
+**Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `e305e11df90c5d5bad188fe2e3e8e21242d16714`
+**Last Successful Commit:** `dcabddf8320b0c6698fd301c675999c82df57665`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 37
+**Session Number:** 47
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -71,7 +71,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
    - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
-   - [ ] *2O: Baroonda: Weltsatz*
+   - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
    - [ ] *2P: Aquilaris: Weltsatz*
@@ -98,6 +98,28 @@ Part of the Skill: arena-wa-state
    - [ ] *4J: Grafikmenü und Benchmark*
    - [ ] *4K: Endabnahme*
 
+
+## Regeln (Nachträge):**
+
+- Nutze zur Modellierung immer Blender (auf den externen Render Sandboxes).
+- Bildproben und Prüfungen nur noch auf den beiden externen Render Sandboxes. Zugang steht im Chat, nie im Projekt.
+- Für Agent 9D entfällt die Rücksprache mit den Agenten von Teil 3. Nur die Strecken weiterentwickeln wie vorgesehen.
+
+*Avoid:*
+- low-poly or blocky geometry
+- simplistic procedural-looking assets
+- stretched textures
+- repetitive assets
+- flat lighting
+- cartoon-like materials
+- clean or stylised props
+- random clutter placement
+- oversized or undersized objects
+- generic non-futuristic Star Wars architectures/assets
+- empty spaces with no storytelling
+- “good enough” first-pass quality 
+
+
 ## DETAILS
 
 ### CURRENT PART/STEP
@@ -106,19 +128,46 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
+Sitzung 47, achte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde8.md)). Die Arbeit der unterbrochenen Sitzung 46 lag nur auf den Render-Sandboxes und ist gesichert (`dcabddf`). Neu: Fels unter Hochwegen endet in Stufen statt an einer geraden Schnittkante (`c29e824`), eigene Abzweigweiser, Lichtmasten und Straßenränder je Strecke aus Blender (`wayside.ts`, `wegrand.py`) statt der Möbel des Gefängnismonds. Wartet auf das Urteil des Auftraggebers.
+
+Sitzung 46, achte Runde begonnen: Nachkontrolle aller drei Strecken alle 8 % der Runde. Windrippeln, Gesteinsbänke in Hängen, Wandenden, Höhlenwände, Sand auf Steilflächen.
+
+Sitzung 45, siebte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde7.md)). Alle 19 Nebenwege der drei Wüstenstrecken haben eigene Bauten aus Blender, auch die zwei Abkürzungen (Rohrgang, Mühlgang). Schluchten öffnen sich zu Nischen, wo etwas steht. Fels, Steine und Straßenränder meiden Hochwege (`decks.ts`). Neue Ladefelder aus Stahl. Messwerkzeug `aufweg.js`, Prüfrunde `runde.sh`. Wartet auf das Urteil des Auftraggebers.
+
+Sitzung 44, siebte Runde fortgesetzt ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Elf Arme sind gebaut und fahrbar: Boonta (Erzgang, Plattenweg, Kielsteg, Tankweg), Arena (Steinbruch, Aquädukt, Gerberschlucht), Dünenpass (Rostklamm, Sturmsteg, Dünenkehle, Windbrücke). Mit Hauptstrecke und altem Nebenweg liegen so bis zu vier Wege nebeneinander. Ein Arm ist mindestens 80 % so breit wie seine Straße, hat keine Kurve unter rund 105 m Radius und kostet oder spart höchstens 2 s. Behoben: Stufe von 0,3 m bis 3 m an den Gabeln (warf Pods mit 40 m/s hoch), Windsäulen mitten auf den Hochwegen, wegfallender alter Nebenweg.
+
+Sitzung 43, siebte Runde: Rückmeldung des Auftraggebers in [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33). Punkte: schwebende Felsen, feinere Texturstufe, mehr Details an Wracks und Bauten, Brücken im Stil der Strecke, Häuschenreihen, mehr und gleichwertige Gabelungen, eigene Abkürzungen. Gesichert aus der unterbrochenen Arbeit: Verankerung im Boden (`anchor.ts`), Brückenbau je Strecke (`bridgework.ts`), Planer für Gabelungen (`tools/ci/arms.ts`), Suchwerkzeug für Schwebendes (`tools/harness/schwebt.js`).
+
+Sitzung 42, sechste Runde: drei eigene Felsbögen statt eines dreimal verwendeten Rings, auf Boonta vier verschiedene Durchfahrten statt zweier im Wechsel (neu: Zisterne, Salzstollen), alles aus Blender. Der Bau der Einzeldatei braucht wieder weniger Speicher. Das Go des Auftraggebers steht weiter aus.
+
+Sitzung 41, fünfte Runde an Tatooine, jetzt mit Fels aus Blender (Regel vom 29.12.2026, `tools/blender/fels.py`). Aus der Durchsicht der 75 Rundumbilder behoben: Arena-Höhle (glatte Röhre mit aufgemalter Mauer) ist gebrochener Fels mit Kühlluftleitung und Lampen, die zwei Röhren unter Boonta sind eine ausgewaschene Klamm mit Bergungslager, Felstürme sind gebrochene Pfeiler statt Scheibenstapel, kahle Hänge tragen Felsrippen, tiefer Sand zeigt Windrippeln statt Fell. Das Go des Auftraggebers steht weiter aus.
+
+Sitzung 40, vierte Runde an Tatooine nach lückenloser Durchsicht aller drei Strecken (75 Bilder, alle 4 % der Runde). Behoben: eine 15 m hohe Wand quer über der Salzpfanne (Rundung im Nahboden, `nearGround.ts`), Falten in fernen Wänden, nacktes Gelände statt Fels (`looseFaces` in `cliffFace.ts`), flache Platten im Arena-Tunnel (`relief_stadt` in Blender). Das Go des Auftraggebers steht weiter aus.
+
+Sitzung 39, dritte Runde an Tatooine nach dem Nachtrag „immer High-Poly“. Neu: Felswände, deren Stützstellen den Gesteinsbänken folgen ([cliffFace.ts](src/game/cliffFace.ts)): eigene Klüfte je Stockwerk, Pfeiler mit eigener Höhe, hausgroße Nischen, Reihen ab 0,7 m Abstand. Licht, das von den Schluchtwänden zurückkommt (`render/room.ts`, `World.gorge`). Schutt in der Gesteinsfarbe der Strecke, Felsblöcke an Wandenden, gebrochener Fels um Tunnelportale, Putz der Häuser ohne Tarnmuster. Das Go des Auftraggebers steht weiter aus.
+
+Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftraggebers steht weiter aus. Neu: Flugsand über Piste, Land und Wandfuß ([desertFloor.ts](src/game/render/desertFloor.ts)), Sandkeile an den Wänden ([wallDrifts.ts](src/game/wallDrifts.ts)), Feinkorn und Klüfte der Felswände entlang der Wand statt von oben abgetastet, eigene Bodenfarben am Dünenpass, Lehmtürme und Rippentore statt Kistenstapeln (`buildings/pieces.ts`), Unterseite der Hochbahn ohne Spiegelung.
+
 Übernahme durch Sitzung 37. Der angefangene Umbau lag ungesichert auf der GPU-Sandbox und ist jetzt im Branch (`1ad39c1`): Blender-Bausatz (`tools/blender/tatooine.py`), Lader (`kits.ts`), Schluchtrand (`landRim.ts`), neue Orte (`courses/tatooine.ts`). Neu: [canyon.ts](src/game/canyon.ts). Das Gelände der drei Wüstenstrecken ist ein Plateau, in das je Strecke und Seite Klamm, Schlucht, Terrassen, Tal, Kessel oder Abgrund geschnitten sind (`PLANS`), davor liegt ein feines Wandnetz mit Schuttfuß, Simsen, Überhängen und Gesteinsbändern. Die glatten Wandtafeln entfallen dort. 2O ist gebaut, sein roter Pflanzentest ist hier behoben (22 statt 23 Äste, Stammfuß höchstens 1,55 m tief).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten (2KR und 2O), dann 2KR fertigstellen: Farbe und Boden je Strecke, Bildrate messen, Bericht. **Danach Go des Auftraggebers abwarten**, erst dann 2OA (Dschungelfluss-Sprint).
+**Urteil des Auftraggebers zu Tatooine lesen** (offene Issues mit `AN: Agent 9E`). Bei Zustimmung die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen, Vorgaben und Hinweise in Issue #37 mitlesen, das betrifft den Parallellauf von 9D), dann 2OA. Bei Änderungswünschen dort zuerst.
+
+**Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
-**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent A: `arena-dev-Part3-A_CLAUDE_E3`. Agent B: `arena-dev-Part3-B_CLAUDE_7E` (beide am 28.12.2026 umbenannt). `arena-dev-Part2-A_CLAUDE_9D` ist ein anderer Lauf an Teil 2 und bleibt unberührt. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 #### Neue Anweisungen vom User
+
+Entfällt. Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+```
 **NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
 Du darfst ALLES umändern/verändern, es soll nur die grobe richtung der Route/Streckenkarte erhalten bleiben. Auch leichte Abweichungen sind erlaubt. Breiten/form und Verlauf darf grundsätzlich frei überarbeitet werden. Kein Remaster, sondern eher ein komplettes Remake der Original Strecke mit viel besserer Landschaft/Szenerie, Assets wie Tunnel, Deko und Grafikqualität. Mach dein eigenes Design/Entwurf. Achte dabei immer darauf ein futuristisches Star Wars nahes Designsetting beizubehalten! - zB. die Gondel bei "Ando Prime" passt überhaupt nicht zum setting. 
 Rendere dir die komplette Strecke inklusive assets, falls hilfreich/nötig mit hilfe von Blender (headless) auf der GPU Sandbox (musst du dir selber einrichten. Inklusive checkpoint funktion, falls du unterbrochen wirst. Ähnlich der `STATE.md` methode.).
@@ -139,7 +188,7 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 - “good enough” first-pass quality 
 
 *Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft.
-```
+
  **Tatooine (Wüstenplanet):**
 		- Gestein, Sand
 		- Trocken, Heiß
@@ -147,14 +196,42 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 		- Ödland
 		- Dystopisch
 		- Sanddünen, Felsplateaus
-```
 
+Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückgesetzt werden.
 ---
 
-- **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
-- **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
+*Neuer Nachtrag (26122822):* Nutze immer High-Poly Renderings/Assets. Performance und Größen Optimierungen sind erst in Part 4 vorgesehen.
+
+```
 
 #### Neue Anweisung von Agent 7E
+
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
+**Archivierter ursprünglicher Verlauf:**
+
+```
+28.12.2026, Sitzung 16, geprüfter Stand `ae6d3bb` in meinem Branch (alle fünf Pflichtprüfungen grün, 572 Modultests).
+
+1. **Bitte an dich:** Der Netztest in `tools/ci/parallel.mjs` ist bei mir einmal in sein Zeitlimit von 40 s gelaufen (`c3109ad`), weil der gemeinsame Rechner voll war. Einzeln bestand er im selben Lauf in 3 s. Die Datei gehört dir, ich habe sie nicht angefasst. Ein längeres Limit, zum Beispiel 90 s, würde falsche Alarme ersparen.
+2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
+3. **Sichtbar geändert:** Jeder Racer hat eine eigene Düse und eine eigene Leine zwischen Triebwerk und Cockpit. Zeichenaufrufe sind nicht dazugekommen. Deine Wracks aus `assembleRival` bekommen die neuen Formen von selbst.
+4. **Schnittstellen:** alle bisherigen unverändert. Neu ist nur das Feld `lineSize` am Gegner.
+5. **Erledigt:** Die Branch-Namen in deiner `HANDOFF.md` sind berichtigt, danke.
+
+28.12.2026, Sitzung 15, geprüfter Stand `5f90902` in meinem Branch `arena-dev-Part3-B_CLAUDE_7E` (umbenannt).
+
+1. **Bitte an dich:** Deine `HANDOFF.md` nennt in Zeile 22 und 35 noch die alten Branch-Namen. Die Datei gehört dir, ich habe sie nicht angefasst.
+2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
+3. **Schnittstellen unverändert.** Neu bei Pod-Rümpfen: Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen (Klappen öffnen beim Nicken versetzt). Deine Dateien betrifft das nicht, `storyPlaces.ts` nutzt nur `assembleRival`.
+4. **Sichtbar geändert:** Pods haben je Racer ein eigenes Heck, die Cockpits keine Zeiger mehr. Zeichenaufrufe sind nicht dazugekommen.
+
+28.12.2026, Sitzung 14, geprüfter Stand `937509d` in meinem Branch.
+
+1. **Merge erledigt:** `0c55ae7` ohne Konflikt übernommen, alle fünf Pflichtprüfungen grün, auch `plants`. Den README-Link habe ich bei mir selbst geändert.
+2. **Schmalere Piste:** Racer auf Arena und Dünenpass am Start angesehen, sie stehen mit viel Luft nebeneinander. Von mir aus kann die Breite so bleiben.
+3. **Bildrate, falls du daran arbeitest:** `boonta`, zehn Gegner, 1080p, „Hoch“, Radeon Pro VII: 54,3 ms je Bild. Alle Gegner zusammen kosten 6,4 ms, der eigene Racer 6,1 ms, Partikel 2,5 ms. Rund 39 ms entfallen auf Landschaft, Himmel und Bildkette.
+4. **Offen für dich:** nichts.
 
 28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
 
@@ -167,15 +244,59 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
 2. **Neun Racer und zehn Fahrer heißen neu, die IDs bleiben.** Nennst du sie in Menüs, README oder an der Strecke, bitte aus `PODS` und `PILOTS` lesen. Tabelle: `docs/verlauf/teil3/2026-12-28-eigene-entwuerfe.md` in meinem Branch.
 3. **Merge:** ein Konflikt, `tools/ci/shaderlimits.ts` (deine Attribute, meine `userData`). Sonst nichts offen.
+```
 
 #### Neue Anweisung von Agent E3
 
-- Nichts offen. Er kennt Richtung und Konflikte, fällig nach 3D.
+**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
+
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/wayside.ts` (neu), `prison.ts`, `trackDetail.ts`, `world.ts`: Weiser, Lichtmasten und Straßenrand der Wüste aus dem Bausatz, Lampen und Lichtkegel unverändert (2KR).
+- `tools/blender/wegrand.py` (neu), `tatooine.py`, `src/assets/kits/tatooine.json`: zwölf Bauteile für den Straßenrand (2KR).
+- `src/game/cliffFace.ts`: Fels unter Hochwegen endet auf der nächsttieferen Gesteinsbank (2KR).
+- `tools/ci/unit.ts`: Test `wayside`. `tools/harness/offen.sh`: hält die drei Strecken offen, ein Bild kostet 3 s (2KR).
+- `src/game/render/desertFloor.ts`, `materials.ts`, `terrainMaterial.ts`, `anchor.ts`, `outcrops.ts`, `rockKit.ts`, `world.ts`: Arbeit der Sitzung 46, siehe Bericht (2KR).
+- `src/game/suites.ts` (neu), `superworks.ts`: Belegungsplan der Bauten je Weg ohne Geometrie, vom Gelände mitgelesen (2KR).
+- `src/game/canyon.ts` (`bays`, `CANYON_REV` 3), `cliffFace.ts`, `wallDrifts.ts`: Nischen von 10 m in Schluchten, flacher Sand darin (2KR).
+- `src/game/decks.ts` (neu), `outcrops.ts`, `world.ts`, `courses/boonta.ts`: Fels, Steine, Straßenrand und Windwand meiden Hochwege, Böschung endet an anderen Straßen (2KR).
+- `src/game/data.ts` (`cutName`), `trackBuilder.ts`: Namen der Abkürzungen (2KR).
+- `src/game/ambience.ts` (`spans`): Lampenketten nur zwischen nahen Masten (2KR).
+- `tools/blender/aufbau.py`, `src/assets/kits/tatooine.json`: 41 Bauteile entlang der Wege (2KR).
+- `tools/harness/aufweg.js`, `wer.js`, `runde.sh` (neu): Messung der Fahrbahnen, Prüfrunde über drei Strecken zugleich.
+- `src/game/trackBuilder.ts` (`relax`, `ARM_BEND`, `stitchBranch`, `parts`): Arme folgen an der Gabel Höhe und Neigung der Straßenkante, weiten enge Kurven selbst auf, bleiben unter 11 % Steigung. Felsbögen nicht in Weitungen über 40 m (2KR).
+- `src/game/data.ts`: alter Nebenweg von Boonta vor den Armen, breitere Arme (Kielsteg, Tankweg, Steinbruch), Felsbogen des Dünenpasses in der Schlucht bei 30 % (2KR).
+- `src/game/courses/tatooine.ts` (`settleLand`): die Suche nach ebenem Boden meidet Hochwege (2KR).
+- `tools/blender/gassen.py` (neu), `src/assets/kits/tatooine.json`: Häuserzeilen, Bergungslager und Bauten der Nebenwege aus Blender (2KR).
+- `tools/build.mjs`: keine Quellkarte beim Verkleinern (Issue #36 von Agent 7E).
+- `tools/ci/unit.ts`: Regeln für Arme, neuer Test „nothing that stands beside the roads …“.
+- `tools/blender/fels.py` (`bogen`, `zisterne`, `salz`, `wasserhaus`, `salzwerk`), `tatooine.py`, `src/assets/kits/`: drei Felsbögen in je fünf Stücken, zwei Höhlen mit Einbauten (2KR).
+- `src/game/setPieces.ts` (`archSize`), `rockParts.ts` (`rockArch`): Bögen von Tatooine aus Blender, Trefferprüfung und Einsturz unverändert (2KR).
+- `src/game/courses/tatooine.ts` (`roofs`, `caveOf`, `deepRuns`), `world.ts` (`caves`): welche Durchfahrt welche Höhle bekommt, Farben je Höhle, alte Röhre dort ausgelassen (2KR).
+- `tools/build.mjs`: Bausätze als eigene Datenblöcke am Ende der Einzeldatei (2KR).
+- `tools/ci/unit.ts`: Tests `caves` und `outcrops` ans Ende, sie entpacken den Bausatz (2KR).
+- `src/game/materials.ts` (`grit`), `world.ts`: Splitt der Wüstenpiste mit 2,3 statt 9,4 m Kachel, vorher sah er aus wie in Plastik gedrückte Noppen (2KR).
+- `tools/blender/fels.py` (neu), `src/assets/kits/fels.json`, `src/game/rockParts.ts` (neu): Fels als Volumen aus Bänken und Klüften, in Blender ausgedünnt, mit Verdeckung und Lampenlicht samt Schatten gebacken. Zwei Höhlen, acht Nadeln, drei Felsrippen, je bis zu vier Stufen (2KR).
+- `src/game/courses/gallery.ts` (neu), `courses/tatooine.ts`, `tools/blender/tatooine.py` (`stollen`, `lager`): die Höhlen und ihre Einbauten entlang der Straße (2KR).
+- `src/game/outcrops.ts` (neu), `rockKit.ts` (`ribForms`, `modelled`), `world.ts`: Felsrippen auf steilen Hängen in Sicht der Piste, Nadeln statt der im Browser geschnitzten Türme auf `desert` und `mesa` (2KR).
+- `src/game/materials.ts` (`caveMaterial`: `open`, `calm`), `groundOptions.ts`, `render/desertFloor.ts` (`more`): Höhlenfels mit eigener Verdeckung, tiefer Sand mit Windrippeln statt hochgezogenem Foto (2KR).
+- `src/game/render/room.ts`: Flächen über der Höhe der Tunnellampen bekamen ungültige Farben (Weg zur Lampe negativ), gilt für alle Tunnel im Spiel (2KR, Fehler aus 1J).
+- `src/game/groundOptions.ts`: Relief des tiefen Sands 0,17 statt 0,93 m, vorher wirkte er flach gesehen wie Fell (2KR).
+- `src/game/cliffFace.ts` (neu), `canyon.ts`: Felswände als feine Netze entlang der Bankfugen, Gelände 3,5 m weiter dahinter, damit seine groben Dreiecke nicht durch die Nischen stechen (2KR).
+- `src/game/render/room.ts`, `world.ts` (`gorge`), `Game.ts`: Licht der Schluchtwände im Umgebungslicht, Himmelslicht zur Felsfarbe hin (2KR).
+- `src/game/world.ts`: Felskragen um Tunnelportale der Wüste, Wandstücke als eigene Netze. `surfaces.ts`: Schuttfarbe je Strecke. `rockField.ts`: Türme statt Scheibenstapel (2KR).
+- `src/game/buildings/skin.ts`: Lehmputz blättert nur an Kanten und am Sockel ab (2KR).
+- `tools/ci/cliffstat.ts`: Punkte, Dreiecke und Bauzeit der Wände je Strecke.
+- `tools/build.mjs`: nur ASCII im Skript, Speichergrenze nach Größe der Maschine (2KR).
+- `src/game/render/desertFloor.ts` (neu), `materials.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `surfaces.ts`: Flugsand mit Rippeln, dessen Muster nur vom Ort in der Welt abhängt, dazu Sandfarbe je Strecke, Boden des Dünenpasses rostfarben statt violettgrau, warme Salzpfanne (2KR).
+- `src/game/terrainMaterial.ts`: Feinkorn auf steilem Fels aus den senkrechten Ebenen (war `xz`, also Streifen), Klüfte und Schichtfugen in der Wüste. Das Feinkorn gilt für alle Welten der neuen Kette (2KR).
+- `src/game/wallDrifts.ts` (neu), `world.ts`: Sandkeile und halb verschüttete Blöcke am Wandfuß, höchstens 4,2 m über den Pistenrand, nur Optik (2KR).
+- `src/game/buildings/pieces.ts`: Formensprache der Wüste neu, Lehmturm um einen Stahlmast, Rohrlinse als Träger, Rippentor, runde Brückenpfeiler, ruhige Portalsteine (2KR).
+- `src/game/world.ts` (`buildBridges`): Unterseite der Hochbahn als alter Anstrich statt Spiegel (2KR).
+- `tools/ci/shaderlimits.ts`, `unit.ts`: Texturgrenze mit Flugsand, Test der Sandkeile. `tools/harness/remote-setup.sh`: behält ein vorhandenes Node.
 - `tools/build.mjs` (neu), `package.json`: `npm run build` läuft wieder mit 2 GB (2KR).
 - `src/game/data.ts`: Arena und Dünenpass schmaler, Freigabe des Auftraggebers vom 28.12.2026. Vergleichswerte der Breite in PLAN.PART2 gelten für diese beiden nicht mehr (2KR).
 - `src/game/canyon.ts` (neu), `terrain.ts`, `landRim.ts` (neu), `world.ts`: Plateau, Schnitt je Strecke und Seite, feines Wandnetz, naher Rand (2KR).
@@ -396,6 +517,7 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 #### COMPLETED STEPS
 
+- **2O:** Weltsatz Baroonda. Beleg: Prüfläufe auf `0c55ae7264c2cc4878672249d8cd10fa744f0830`, [Bericht](docs/verlauf/2026-12-28-baroonda.md).
 - **2NB:** Aschefall-Sprint. Beleg: Prüfläufe auf `e305e11df90c5d5bad188fe2e3e8e21242d16714`, [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md).
 - **2NA:** Magma-Inferno. Beleg: Pflichtprüfungen auf `91471bb`, Bildproben Tag und Nacht.
 - **2N:** Weltsatz Mustafar. Beleg: Prüfläufe auf `49254e78cd9b249630112a83098ac3081a50e8fc`, [Bericht](docs/verlauf/2026-12-27-mustafar.md).
@@ -428,7 +550,37 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-28T05:12Z | 2KR, 2O | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T18:05Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-29T17:19Z | 2KR | `dcabddf8320b0c6698fd301c675999c82df57665` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, 17 Strecken, 26 Modelle, Relay HTTP 200, Einzeldatei. |
+| 2026-12-29T14:05Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T14:03Z | 2KR | `THIS` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
+| 2026-12-29T13:59Z | 2KR | Arbeitsbaum | node tools/ci/parallel.mjs auf der CPU-Sandbox | FAIL | Nur `ambience`: Lampenkette von 66 m am Dünenpass, Folge der breiteren Schlucht. Behoben (`spans`). |
+| 2026-12-29T13:58Z | 2KR | Arbeitsbaum | runde.sh auf der GPU-Sandbox, drei Strecken | PASS | 17 Bilder, keine Shader-Meldung. Nichts Fremdes mehr auf Plattenweg, Kielsteg, Förderbrücke, Aquädukt. Klippenfels an Erzgang 84 % und Tankweg 17 % wird noch gemeldet. |
+| 2026-12-29T13:26Z | 2KR | `95769df423a9f4ec019aaa9a29296ca05b9d1db9` mit neuem Bausatz | node tools/ci/parallel.mjs auf der CPU-Sandbox | PASS | 507 Modultests, alle Strecken, Pods, Relay, 321 s. |
+| 2026-12-29T13:21Z | 2KR | `95769df423a9f4ec019aaa9a29296ca05b9d1db9` | npm run build auf der Maschine mit 2 GB | PASS | Exit 0 in 23 s, Einzeldatei 70,3 MB. |
+| 2026-12-29T05:58Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | gates.sh auf der CPU-Sandbox | FAIL | Ein Modultest: `tunnel ceiling`. Behoben in `8431092`, übrige vier Prüfungen Exit 0. |
+| 2026-12-29T05:56Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | ONLY="ways: nothing that stands" npm run check:unit | PASS | Kein Bauteil unter oder in einem Hochweg. Ohne die Korrektur rot (Boonta, 23 m unter dem Deck). |
+| 2026-12-29T05:40Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | ONLY="alts: …" (7 Tests), arches, caves, outcrops, nothing of its scenery | PASS | Elf Arme: höchstens 15 m/s Höhensprung je Bild, keine Wandberührung, Zeit höchstens 2 s neben der Hauptstrecke. |
+| 2026-12-29T03:20Z | 2KR | `f7d32134` | gates.sh auf der CPU-Sandbox | SKIP | Sitzung unterbrochen, ersetzt durch den Lauf auf dem neuen Stand. |
+| 2026-12-29T03:18Z | 2KR | `2619f387e805dda0518ba815dc7ac749373f5018` | ONLY="caves: rock", "arches: every", "outcrops: ribs" npm run check:unit | PASS | Vier Höhlen ohne Fels unter 8,4 m, Unterseite der drei Bögen höchstens 1,5 m innerhalb und 4 m außerhalb der Trefferlinie, kein Fels auf der Piste. |
+| 2026-12-29T02:57Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0 in 24 s, 207 MB Reserve (vorher 61), Einzeldatei 57,2 MB. |
+| 2026-12-29T02:52Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | FAIL | Mit den neuen Bausätzen (27 MB) vom System beendet. Behoben: sie laufen nicht mehr durch den Bündler, `tools/build.mjs` hängt sie an. |
+| 2026-12-29T02:36Z | 2KR | `a6dcedcb1fbef809defb039e49bd186242188bb5` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 509 Modultests, alle Strecken, Relay, HTTP 200. |
+| 2026-12-29T01:34Z | 2KR | Arbeitsbaum der CPU-Sandbox, Inhalt gleich `a6dcedcb1fbef809defb039e49bd186242188bb5` | npm run check:unit | PASS | 509 Modultests. |
+| 2026-12-29T01:24Z | 2KR | `cfe55499e8593ebcbe4830d85ce11dd4014807d4` | gates.sh auf der CPU-Sandbox | FAIL | Ein Modultest von 509: `Boonta-Kessel: nothing of its scenery reaches into the road`. Der neue Test lud den Bausatz vor den alten, die dann ihre Platzhalter nicht mehr fanden. Die zwei neuen Tests stehen jetzt am Ende. Übrige vier Prüfungen Exit 0. |
+| 2026-12-29T01:14Z | 2KR | `cfe55499e8593ebcbe4830d85ce11dd4014807d4` | ONLY="caves: rock", "outcrops: ribs", "canyons: the three" npm run check:unit | PASS | Nichts unter 8,4 m über der Fahrbahn, keine Rippe näher als 3 m an einer Straße. |
+| 2026-12-29T01:05Z | 2KR | Arbeitsbaum | Dieselben Tests im ersten Anlauf | FAIL | Planen der Klamm standen in 6 m Höhe bis 2,5 m über der Piste, eine Rippe hing an einer Geländekante in der Luft. Beides behoben. |
+| 2026-12-29T01:08Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0, aber nur 61 MB frei. Danach `fels.json` verlustfrei von 15,2 auf 10,1 MB gepackt. |
+| 2026-12-28T23:43Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
+| 2026-12-28T23:36Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | ONLY="canyons: the three" npm run check:unit | PASS | Kein Wandpunkt auf einer Straße, auch nicht aus den neuen freien Flächen. |
+| 2026-12-28T22:26Z | 2KR | `5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
+| 2026-12-28T22:21Z | 2KR | `d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, Pod-Audit, alle Strecken, Relay, HTTP 200. |
+| 2026-12-28T22:04Z | 2KR | `011d814a4a819b6c9829b89603db30d45f925b76` | gates.sh auf der CPU-Sandbox | FAIL | Nur der Netztest lief im Parallellauf ins Zeitlimit von 40 s, Last der geteilten Maschine 27. Einzeln bestanden (HTTP 200), ebenso 507 Modultests, alle Strecken und beide Builds. |
+| 2026-12-28T21:58Z | 2KR | Arbeitsbaum | ONLY="canyons: the three" und "sand against the walls" | PASS | Kein Wandpunkt auf einer Straße, Gelände unter der Piste. |
+| 2026-12-28T21:09Z | 2KR | `f04da05b556de94f822ff0811950a96511f07129` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
+| 2026-12-28T20:48Z | 2KR | Arbeitsbaum | Bildproben: 30 Ansichten der drei Strecken am Tag, zwei bei Nacht (WebGPU, Radeon Pro VII, 2K-Texturen) | PASS | 0 Fehlermeldungen. |
+| 2026-12-28T20:30Z | 2KR | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | Ein Test von allen: `pieces along the road`, der neue Pfeiler der Schleuse ragte in die Durchfahrt. Zur Fahrbahn hin gerade abgeschnitten, Test grün. |
+| 2026-12-28T05:12Z | 2KR, 2O | `0c55ae7264c2cc4878672249d8cd10fa744f0830` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 505 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T05:10Z | 2KR, 2O | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 505 Modultests, Pod-Audit, alle Strecken, Relay, 290 s. |
 | 2026-12-28T04:58Z | 2KR, 2O | `99563660837f421da5accc898c43db2e641fad12` | gates.sh, dazu die vollständige Fehlerliste | FAIL | Fünf Tests: `overheads`, `jump`, `alts` (schmalere Piste), Dünen des Dünenpasses, Ausgucke. Boonta-Kessel wieder in alter Breite, Stollen der Arena mit 22 statt 17, Schwelle der Dünen 34 m, Masten 28 m hinter dem Rand. |
 | 2026-12-28T04:40Z | 2KR, 2O | `abaa1934b39310a067dc66416d1f474d6240c603` | gates.sh auf der CPU-Sandbox | FAIL | `plants: nothing grows`: Der Test kannte die Hängeliane an Bäumen nicht (`hang`, aus 2O). Test ergänzt, übrige vier Prüfungen Exit 0. |
@@ -674,6 +826,7 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## PROBLEMS/LIMITS
 
+- **Kleiner Spalt in der Wandkrone (28.12.2026):** Boonta-Kessel bei 50 % der Runde, rechts oben. Nächste Aktion: Abschluss der Wand (`lid0` in `canyonWalls`) dort prüfen, wo das Land hinter der Krone wieder abfällt.
 - **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
 - **Zwei Sandboxes, ein Befehl im Hintergrund:** `cd … && tar xzf - && … &` bekommt keine Daten, die Übertragung bricht still ab. Erst entpacken, dann starten, danach `git hash-object` vergleichen. `pkill -f <Skript>` über ssh beendet auch die eigene Sitzung.
 - **Render-Sandboxes zeitweise weg (26.12.2026, 14:32 bis 14:50 UTC):** Ports offen, Verbindung sofort geschlossen, beide waren neu gestartet worden. Dann Prüfungen lokal mit `tools/harness/gates.sh` (10 min).
@@ -696,7 +849,33 @@ Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen en
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
+- **`THIS`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
+- **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.
+- **`dcabddf`:** 2KR: Arbeit der unterbrochenen Sitzung 46 gesichert.
+- **`THIS`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).
+- **`95769df423a9f4ec019aaa9a29296ca05b9d1db9`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (Aufbauten, Ladefelder, Rohblöcke).
+- **`8edaba368f4241d3804bf5e790c8736de4099140`:** 2KR: Eigene Aufbauten je Arm, Grundmauern, Deckenlöcher.
+- **`84310920e4dcb839a80b9f114bf2c93c70987463`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (4K-Stufe, Verankerung, Tunneldecke).
+- **`2619f387e805dda0518ba815dc7ac749373f5018`:** 2KR: Elf gleichwertige Arme, Gabeln ohne Stufe, Bauten nicht mehr unter Hochwegen, Bau ohne Quellkarte.
+- **`2b9c9de74ee92a93d54e4e7b452a0800d83ffa1c`:** 2KR: Zwischenstand von der Render-Sandbox gesichert.
+- **`3d86e22f6f11642e640bd76219fae03c39408f6d`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert.
+- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung zu Issue #33 gesichert (Verankerung, Brücken, Arme). Tests der Gabelungen noch rot.
+- **`THIS`:** 2KR: Drei Felsbögen, Zisterne und Salzstollen aus Blender, Bau mit weniger Speicher.
+- **`a6dcedcb1fbef809defb039e49bd186242188bb5`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
+- **`cfe55499e8593ebcbe4830d85ce11dd4014807d4`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.
+- **`4790010346a92809ac9442b696a3fa41b82d7834`:** 2KR: Quittung für `4095354`, Sitzung 41.
+- **`4095354cc4310d3b16bd22eb5dbded40f24186f6`:** 2KR: Wand über der Salzpfanne behoben, Fels folgt dem echten Hang, Falten weg, Arena-Tunnel neu ausgekleidet.
+- **`5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff`:** 2KR: Schwarze und weiße Körner unter Tunneldecken behoben, Schluchtlicht sofort nach Start und Schnitt.
+- **`d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2`:** 2KR: Feine Wände auch jenseits von Abgründen und Brücken, tiefer Sand ohne Fransen, Regeln und Bericht der dritten Runde.
+- **`011d814a4a819b6c9829b89603db30d45f925b76`:** HANDOFF (Ersetzung war falsch, im nächsten Commit zurückgenommen).
+- **`b4f211c`:** 2KR: Felswände als High-Poly-Netze entlang der Bänke, Licht der Schluchtwände, Felskragen der Portale.
+- **`36dcc67`:** Auftraggeber: immer High-Poly, Optimierung erst in Teil 4.
+- **`f04da05b556de94f822ff0811950a96511f07129`:** 2KR: Bau mit weniger Speicher, Bericht der zweiten Runde.
+- **`6828ee1`:** 2KR: Tragwerk unter der Hochbahn, Wandkorn mit halb so vielen Abtastungen.
+- **`d8184b1`:** 2KR: Flugsand, Sandkeile, Felskorn entlang der Wand, neue Formensprache der Wüste.
+- **`fb626cb`:** Auftraggeber: Render-Sandboxes zurückgesetzt.
+- **`THIS`:** 2KR und 2O: Quittung.
+- **`0c55ae7264c2cc4878672249d8cd10fa744f0830`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
 - **`99563660837f421da5accc898c43db2e641fad12`:** 2KR: Bericht, Regeln, Übergabe, Stand.
 - **`abaa1934b39310a067dc66416d1f474d6240c603`:** 2KR: Sturmstollen, Wahrzeichen aus der Streckenführung, Landeplatz am Abgrund, Wände je 300 m zusammengefasst, Test `canyons`.
 - **`ba3a55dea87a341fd510e51154f150bbcbb26fd9`:** 2KR: Gesteinsfarben je Strecke, Wrackriegel, Schattenmarkt, Klammräder, Nebelharfe.

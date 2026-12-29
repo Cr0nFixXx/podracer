@@ -2,6 +2,10 @@ import { glassArch, glassStand, obsidianSkin, shift } from './render/obsidian';
 import { IceShards, strainOf } from './iceBreak';
 import { glacierSkin } from './render/glacier';
 import * as THREE from 'three';
+import { ARCH_R, rockArch } from './rockParts';
+import { kitPart } from './kits';
+import { onTatooine } from './courses/tatooine';
+import { rockGeometryOf } from './rockKit';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildArms, buildBoom, buildChute, buildGate, buildLeaf, buildPost, buildStump, type Piece } from './buildings/pieces';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -82,8 +86,13 @@ export function boulderShape(r: number): THREE.BufferGeometry {
   g.computeVertexNormals(); return g;
 }
 
+/** the sweeper of the desert: height of its arm above the road, length it was built with (tools/blender/tatooine.py, `feger`) */
+const ARM_Y = 1.9, ARM_L = 20;
+/** radius of an arch over the road and half its thickness, metres: what is drawn and what the hit test uses */
+export const archSize = (sp: { hw: number; idx: number }, ice = false) => ({ Ra: sp.hw + 8, tube: (ice ? 4.0 : 4.5) + h2(sp.idx, 3) * 1.5 });
+
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
-    heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin) {
+    heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin, /** rock that reads its hollows from the corners (the arches from Blender) */ bridgeMat?: THREE.Material) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
   let waits = false; // online, on a guest: arches come down when the host says so
   if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
@@ -165,8 +174,14 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
     const s = S[sp.idx]; const yaw = Math.atan2(s.tx, s.tz);
     if (sp.type === 'rotor') {
       const root = new THREE.Group(); root.position.set(sp.x, sp.y, sp.z); group.add(root);
-      put(root, buildPost({ theme: id, dice: dice(900 + sp.idx), q: fineness }));
-      const rot = new THREE.Group(); root.add(rot); put(rot, buildArms({ theme: id, arms: sp.arms, len: sp.armLen, dice: dice(901 + sp.idx), q: fineness }));
+      const rot = new THREE.Group(); root.add(rot);
+      // (the desert has a sweeper from Blender: a trussed arm with dented plates round the same axis, as high and as long as the hit test takes it)
+      const arm = onTatooine(td) ? kitPart('feger') : undefined, hub = kitPart('fegernabe'), foot = kitPart('fegerfuss');
+      if (arm && hub && foot) {
+        const add = (to: THREE.Group, g: THREE.BufferGeometry, name: string) => { const m = mesh(g, skins.solid); m.name = name; to.add(m); return m; };
+        add(root, foot.geometry, 'Sturmfeger'); add(rot, hub.geometry, 'Sturmfeger').position.y = ARM_Y;
+        for (let k = 0; k < sp.arms; k++) { const m = add(rot, arm.geometry, 'Sturmfeger'); m.position.y = ARM_Y; m.rotation.y = -(k / sp.arms) * Math.PI * 2; m.scale.x = sp.armLen / ARM_L; }
+      } else { put(root, buildPost({ theme: id, dice: dice(900 + sp.idx), q: fineness })); put(rot, buildArms({ theme: id, arms: sp.arms, len: sp.armLen, dice: dice(901 + sp.idx), q: fineness })); }
       const lamps = [new THREE.SphereGeometry(0.44, 10, 8)]; disp.push(lamps[0]);
       for (let k = 0; k < sp.arms; k++) { const l = mesh(lamps[0], glow, false), a = (k / sp.arms) * Math.PI * 2; l.position.set(Math.cos(a) * (sp.armLen - 0.6), 3.9, Math.sin(a) * (sp.armLen - 0.6)); rot.add(l); }
       fns.push((_t, rt) => { rot.rotation.y = -rotorAngle(sp, rt); });
@@ -309,7 +324,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       // Collapsing rock arch ('arch') OR fracturing glacier ice-bridge ('icefall') with deep terrain-anchored abutments!
       const iceBridge = sp.type === 'icefall', glass = !iceBridge && td.def.id === 'ashfall', glassMat = glass ? obsidianSkin() : null, splitMat = glass ? obsidianSkin(false) : null; if (glassMat && splitMat) disp.push(glassMat, splitMat); // (volcanic glass on the Aschefall-Sprint, plan step 2NB)
       const root = new THREE.Group(); root.position.set(s.x, s.y - 3, s.z); root.rotation.y = yaw; group.add(root);
-      const Ra = sp.hw + 8, tube = (iceBridge ? 4.0 : 4.5) + h2(sp.idx, 3) * 1.5, segs = 9; const pieces: THREE.Mesh[] = [];
+      const { Ra, tube } = archSize(sp, iceBridge), segs = 9; const pieces: THREE.Mesh[] = [];
       (td.overheads ??= []).push({ idx: sp.idx, y0: 0, y1: 0, half: tube * 1.5, arch: { R: Ra, sy: 1.18, inner: tube * 1.3, yOff: -3, thick: tube * 2.5, sp: td.setPieces.indexOf(sp) } });
       // Anchor BOTH arch springings deep into terrain below so neither stump EVER floats on half-canyons or banked turns!
       const abutParts: THREE.BufferGeometry[] = [];
@@ -321,7 +336,14 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       }
       const abutG = merged(abutParts); disp.push(abutG); { const foot = mesh(abutG, iceBridge ? iceMat : glassMat ?? rockMat); if (glass) foot.name = 'Glasfuß'; root.add(foot); }
 
-      for (let k = 0; k < segs; k++) {
+      // (Tatooine: a natural bridge of its own for every course, modelled in Blender. Its underside follows the line the hit test uses, its three
+      //  middle pieces are the ones that come down)
+      const bridge = !iceBridge && !glass ? rockArch(td.def.id) : undefined;
+      if (bridge) for (const b of bridge) {
+        const g = rockGeometryOf({ pos: b.pos.map(v => v * Ra / ARCH_R), nor: b.nor, open: b.open, idx: b.idx }, 'Felsbogen'), c = g.boundingBox!.getCenter(new THREE.Vector3());
+        g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); disp.push(g); const m = mesh(g, bridgeMat ?? rockMat); m.name = 'Felsbogen'; m.position.copy(c); root.add(m); pieces.push(m);
+      }
+      for (let k = 0; k < segs && !bridge; k++) {
         if (glassMat) { const g = glassArch(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); shift(g, c.clone().negate()); disp.push(g); const m = mesh(g, glassMat); m.name = 'Glasbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }
         const rs = iceBridge ? 18 : 10, arc = Math.PI / segs;
         const tg = new THREE.TorusGeometry(Ra, tube, rs, iceBridge ? 13 : 8, arc);
@@ -340,7 +362,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const m = mesh(g, iceBridge ? iceMat : rockMat); m.position.copy(c); root.add(m); pieces.push(m);
       }
       root.updateMatrixWorld(true);
-      const falling = [3, 4, 5].map(k => pieces[k]);
+      const falling = (bridge ? [1, 2, 3] : [3, 4, 5]).map(k => pieces[k]);
       const shards = iceBridge ? new IceShards(iceMat) : splitMat ? new IceShards(splitMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
       const fades: { o: Obstacle; m: THREE.Mesh; t: number; done: boolean }[] = [];
       fns.push((_t, rt, pods, dt, frozen, fx) => {

@@ -46,7 +46,9 @@ export function nearGround(theme: string, corners: Corners, disp: { dispose: () 
     const off = g.sub(mod(abs(g), 2).mul(sign(g)).mul(slide)).mul(positionGeometry.y).toVar(), p = off.add(origin).toVar(), far = max(abs(off.x), abs(off.y)).div(REACH).toVar();
     const q = p.sub(low).div(c).toVar(), i = floor(q).toVar(), f = fract(q).toVar(), s = f.x.add(f.y).toVar(), lower = step(s, 1).toVar();
     const wa = max(oneMinus(s), 0).toVar(), wc = max(s.sub(1), 0).toVar(), wb = lower.mul(f.y).add(oneMinus(lower).mul(oneMinus(f.x))).toVar(), wd = lower.mul(f.x).add(oneMinus(lower).mul(oneMinus(f.y))).toVar();
-    const at = (a: number, b: number): N => { const k = i.add(vec2(a, b)); return ivec2(k.sub(floor(k.div(n)).mul(n))); }, ia = at(0, 0).toVar(), ib = at(0, 1).toVar(), ic = at(1, 1).toVar(), id = at(1, 0).toVar();
+    // (k + 0.5: a card may round k / n to just below the whole number when k is a multiple of n. The index was n then, outside the texture, the
+    //  height 0: a wall across the salt pan of Boonta, 2026-12-28)
+    const at = (a: number, b: number): N => { const k = i.add(vec2(a, b)); return ivec2(k.sub(floor(k.add(0.5).div(n)).mul(n))); }, ia = at(0, 0).toVar(), ib = at(0, 1).toVar(), ic = at(1, 1).toVar(), id = at(1, 0).toVar();
     const mixed = (t: THREE.Texture): N => textureLoad(t, ia).mul(wa).add(textureLoad(t, ib).mul(wb)).add(textureLoad(t, ic).mul(wc)).add(textureLoad(t, id).mul(wd));
     const A = mixed(maps[0]).toVar(), B = mixed(maps[1]).toVar(), C = mixed(maps[2]).toVar();
     const k = C.z.mul(amount).mul(oneMinus(smoothstep(FADE[0], FADE[1], far))).toVar(), r = texture(relief, p.div(TILE).add(0.5 / TILE_N)).level(0).toVar();

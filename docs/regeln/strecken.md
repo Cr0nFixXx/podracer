@@ -35,6 +35,16 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 4. Warnungen des Builders auswerten: Ungültige Routen kann er auslassen. Anzahl, Art, Untergrund, Mündungen und Deckfreiheit an `td.paths` bestätigen. Karte, Gegnerfahrt und [Einfahrtsprüfung](tests.md) ergänzen einander.
 5. Den Zeitgewinn mit `routes.ts` vergleichen. Entwurfsziel: 2 bis 5 Sekunden. Der feste CI-Vergleich verlangt **mehr als 1 und weniger als 6 Sekunden**, über fünf Sekunden tatsächliche Fahrt auf der Nebenstrecke und keine Havarie. Die Einfahrt soll ohne Wandkontakt mindestens 85 % des Tempos halten, die Änderung der Vertikalgeschwindigkeit an den Übergängen höchstens 15 m/s betragen. Die [verbliebenen Ausnahmen](../../TODO.md) sind keine gelockerten Grenzen für neue Kurse.
 
+### Bauten entlang der Nebenwege (Wüste, seit 29.12.2026)
+
+- Jeder benannte Weg hat eigene Bauteile. Den Plan führt [suites.ts](../../src/game/suites.ts): Name des Wegs, Teile, Reihenfolge. Ein Teil gehört nur einem Weg. Abkürzungen heißen über `cutName` in `data.ts`.
+- Ein Teil ist 24 m lang, für 17 m halbe Breite gezeichnet und wird entlang der Straße gebogen (`bend` in `bridgework.ts`). Über der Fahrbahn bleibt alles bis 15 m frei. In Höhlen (`inside`) steht alles neben der Fahrbahn, der Fels beginnt dort 3,4 m neben dem Rand.
+- **Schluchten brauchen Nischen.** Ohne sie steckt ein Teil in der Wand. `bays` sagt dem Gelände, wo sich der Fels auf 10 m weitet. Nach einer Änderung am Plan `CANYON_REV` erhöhen, der Browser hebt das Gelände auf.
+- **Straßenrand der Wüste** ([wayside.ts](../../src/game/wayside.ts), 29.12.2026): Weiser, Lichtmasten und Randstücke je Strecke aus dem Bausatz (`weiser_*`, `mast_*`, `rand_*`). Fehlt ein Teil, stehen dort wieder die Möbel des Gefängnismonds. Eine neue Welt bekommt eigene Teile, keine umgefärbten.
+- **Unter einem Hochweg** begrenzt `ceil` alles mit einer schiefen Ebene. Wer dort Fels baut, lässt ihn auf einer Gesteinsbank enden, nie an der Ebene selbst.
+- **Hochwege kennt `edgeDist` nicht.** Wer Fels, Steine oder Bauten setzt, fragt zusätzlich [decks.ts](../../src/game/decks.ts).
+- Prüfen: `node tools/harness/live.mjs eval "$(cat tools/harness/aufweg.js)"` nennt alles, was in eine Fahrbahn ragt, `schwebt.js` alles, was in der Luft hängt. `tools/harness/runde.sh` macht beides samt Bildern für drei Strecken gleichzeitig.
+
 ## Sprünge und Bauwerke
 
 - **Rampe:** Anlauf und Landung eben halten. `TrackDef.level` dämpft zusätzliche Hügel. `findStraight` kann die Position verschieben. Erreichbarkeit mit unterschiedlichen Tempi und Fluglagen messen. Die Lücke ist kein Schalter, der auf die Boosttaste prüft.
@@ -43,6 +53,9 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 - **Ereignisse:** Die Zeitfunktionen in `trackBuilder.ts` mit `setPieces.ts`, Darstellung und Kontaktprüfung teilen. Warnphase, Kollision und zerstörten Zustand gemeinsam ändern. Trümmer sind keine zweiten Hindernisse. **Zerbrechliches** ([breakage/](../../src/game/breakage/index.ts)): Die Lage der Teile hängt nur vom Treffer ab. In `motion.ts` deshalb nur + − × ÷ und Wurzel, nie `Math.sin`, `hypot`, `pow` oder `Math.random`, und nie eine Grafikeinstellung: Sonst liegen online verschiedene Haufen. Neue Objektart: in `shapes.ts` bauen, in `CARGO` einer Welt zuordnen, `ONLY='breakage:' npm run check:unit`. Bei bewegten Asteroiden ist `idx` ein Erzeugungswert, kein aktueller Kollisionsort. `zgRockAt` und `zgIntercept` verwenden.
 
 ## Tunnel und Höhlen
+
+**Fels aus Blender** (seit 29.12.2026, Regel des Auftraggebers: Modelle immer in Blender auf den Render-Sandboxes). [fels.py](../../tools/blender/fels.py) baut Gestein als Volumen aus Bänken und Klüften. Eine Höhle ist ein gerades Stück von 72 m, das sich wiederholt und von [gallery.ts](../../src/game/courses/gallery.ts) um die Straße gelegt wird. Neue Höhle: Funktion in `fels.py`, Einbauten daneben, Eintrag in `CAVES` (`rockParts.ts`), Zuordnung in `courses/tatooine.ts`. Zwei Strecken teilen sich nie eine Höhle. Die Tests `caves` und `outcrops` halten den Lichtraum über der Piste (8,4 m) und den Abstand der Felsrippen frei.
+
 
 `roof > 0` markiert das Dach. `tun` unterscheidet Standardtunnel (1), Unterwasserröhre (2), Höhle oder Stollen (3) und Unterführung (4). Zero-G ist eine eigene Streckeneigenschaft. Für Schale, Kamera und Kollision `tunnelProfile`, `tunnelArc`, `tunnelCeiling`, `TUNNEL_SHOULDER` und die zusätzliche Kammerbreite gemeinsam betrachten. [Physik an Portalen](physik-steuerung.md)
 
@@ -57,6 +70,9 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Charakter ändern:** `PLANS` nennt je Strecke ab einem Bruchteil der Runde die Art links und rechts: `S` Klamm, `G` Schlucht, `T` Terrassen, `V` Tal, `B` Kessel, `A` Startbereich, `D` Abgrund, `O` offenes Plateau. Maße dazu in `CUTS`, Gesteinsart in `style`.
 - **Nach jeder Änderung der Form** `CANYON_REV` erhöhen, sonst zeigt der Browser das gespeicherte alte Gelände.
 - **Platzsuche** immer über `field.roadClear`: Es meidet Wand und Hang von selbst. Orte aus `coursePlaces` halten die Wand auf Abstand.
+- **Wandnetz** ([cliffFace.ts](../../src/game/cliffFace.ts)): Punkte liegen auf Unter- und Oberkante jeder Gesteinsbank, nicht im Raster. Feines Relief nur, wo die Reihen dicht genug stehen (`sharp`), sonst springt es von Reihe zu Reihe. Keine Nische tiefer als `bound`: Dahinter steigt das grobe Gelände an und sticht sonst durch. Gewicht messen: `tools/ci/cliffstat.ts`.
+- **Gestein je Strecke:** `bed` Bankdicke, `joint` Pfeilerbreite, `relief` und `flute` Tiefe, `bench` Simse, `talus` Schutt. Wer `wallBack` oder den Schnitt ändert, erhöht `CANYON_REV`.
+- **Licht der Schlucht:** `World.gorge` sagt, wie eng die Wände stehen, `room.ts` ersetzt entsprechend viel Himmel durch besonnten Fels.
 - **Wände sind Optik.** Sie stehen hinter `wallL` / `wallR`. Prüfen mit `ONLY='canyons: the three' npm run check:unit`, dazu `forks:` und `story places`.
 - **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
 - **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
@@ -94,3 +110,12 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 3. **Bei jeder Änderung am Verfahren `EROSION_REV` erhöhen.** Browser heben fertige Karten auf und zeigen sonst das alte Land.
 4. Neue Objekte fragen weiter `heightAt`. Die Karten für Wasser, Ablagerung und freien Himmel stehen in `field.erosion` und sind für Streu und Bewuchs gedacht.
 5. Reliefkarte ohne Browser: Höhenfeld in Node abtasten und als Schummerung ausgeben, dauert 3 s je Strecke.
+
+## Wüstenboden und Wandfuß
+
+Seit 28.12.2026, gilt für die drei Strecken auf Tatooine.
+
+- **Flugsand** ([desertFloor.ts](../../src/game/render/desertFloor.ts)) liest nur Weltkoordinaten. Nie UV oder Streckenlänge hineinrechnen, sonst entsteht an der Pistenkante wieder eine Naht. Die Farbe kommt aus `COURSE_TONES[<Strecke>].sand`; ohne Eintrag bleibt der Sand aus.
+- **Sandkeile** ([wallDrifts.ts](../../src/game/wallDrifts.ts)) sind reine Optik und reichen höchstens `REACH_IN` über den Pistenrand. Im Splat bedeutet ein negativer erster Wert „hier immer Sand“.
+- **Steile Flächen** im Geländematerial immer aus den senkrechten Ebenen abtasten (`face` in `terrainMaterial.ts`), nie aus `wp.xz`: Das zieht jede Textur zu Streifen.
+- **Bauteile, die auf Breite gestreckt werden** (`buildSoffit`), nur aus geraden Flächen bauen.

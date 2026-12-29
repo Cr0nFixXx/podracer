@@ -90,7 +90,28 @@ export const ZG_AXIS = 7;
 export const ZG_UNBANK = 30;
 /** Nebenstrecken (2026-12-05, `TrackDef.alts`): steepest grade of their profile · metres of air a gantry keeps above a road it crosses ·
  *  samples at each end of a gantry that are no bridge yet (fork and merge lie on the ground of the main road) · ceiling of a gallery */
+/** An arm is a way of the same worth: no bend of it is tighter than about this (m), or everybody brakes to half speed where the main road runs free. */
+export const ARM_BEND = 105;
+/** The same line with its tight bends drawn wider: only the points round a bend below `radius` move, towards the middle of their neighbours, until
+ *  none is left. The first and last 24 m stay: they lie on the road and run with it, an arm that comes back at an angle costs 1.3 s. */
+function relax(c: THREE.CatmullRomCurve3, radius: number): THREE.CatmullRomCurve3 {
+  const step = 6, n = Math.max(20, Math.round(c.getLength() / step)), P = c.getSpacedPoints(n), hold = 4, near = 7;
+  for (let pass = 0; pass < 600; pass++) {
+    const w = new Float32Array(n + 1); let tight = 0;
+    for (let i = 2; i < n - 1; i++) {
+      const a = P[i - 2], b = P[i], d = P[i + 2], ux = b.x - a.x, uz = b.z - a.z, vx = d.x - b.x, vz = d.z - b.z, turn = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)), len = (Math.hypot(ux, uz) + Math.hypot(vx, vz)) / 2;
+      if (turn / Math.max(1e-3, len) > 1 / radius) { tight++; for (let k = -near; k <= near; k++) { const j = i + k; if (j > hold && j < n - hold) w[j] = Math.max(w[j], 1 - Math.abs(k) / (near + 1)); } }
+    }
+    if (!tight) break;
+    const X = P.map(p => p.x), Z = P.map(p => p.z);
+    for (let i = 1; i < n; i++) if (w[i]) { P[i].x += ((X[i - 1] + X[i + 1]) / 2 - X[i]) * 0.6 * w[i]; P[i].z += ((Z[i - 1] + Z[i + 1]) / 2 - Z[i]) * 0.6 * w[i]; }
+  }
+  return new THREE.CatmullRomCurve3(P, false, 'centripetal');
+}
+
 export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_ROOF = 21;
+/** the gallery of an arm is as wide as the main road: under 21 m a pod riding upright at the wall touched the vault */
+export const ARM_ROOF = 25;
 /** `idx` is a generation seed, NOT a collision bucket. Each tube has its own
  * circulating stream, in metres along the main path. */
 export const ASTEROID_SHAPES = 6;
@@ -115,7 +136,7 @@ export interface Path {
   /** 2026-12-05 – Nebenstrecke (`TrackDef.alts`): a long alternative route drawn by the designer. 'deck' = a gantry on piers that may
    *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky, 'tube' = a glass
    *  tube under the sea (2026-12-08). */
-  alt?: 'deck' | 'mine' | 'gorge' | 'tube';
+  alt?: 'deck' | 'mine' | 'gorge' | 'tube'; /** a way beside the main road, as wide and as fast as it (`AltDef.arm`), and its name */ arm?: boolean; name?: string; /** an arm: samples from its two ends to the place where its edge leaves the edge of its road */ parts?: [number, number];
   /** the side of the main road a Nebenstrecke comes back in from (`side` = the side it leaves on; shortcuts and cave branches use one
    *  side for both ends) */
   sideB?: number;
@@ -626,7 +647,7 @@ export function buildTrack(def: TrackDef): TrackData {
   const paths: Path[] = [main];
 
   // Helper: smoothly stitch a branch path's ends onto the banked main-road surface and open shared walls with zero cliff/skirt protrusion
-  const stitchBranch = (ss: Sample[], L2: number, ia: number, ib: number, sideA: number, pid: number, isCave = false, altSideB?: number) => {
+  const stitchBranch = (ss: Sample[], L2: number, ia: number, ib: number, sideA: number, pid: number, isCave = false, altSideB?: number, arm?: [number, number]) => {
     const alt = altSideB !== undefined, sideB = altSideB ?? sideA; // (a Nebenstrecke names the side it comes back in from)
     const nearMain: Sample[] = [];
     // (a Nebenstrecke bypasses kilometres of main road that may come back near its ends on another level: only the main road round
@@ -644,9 +665,28 @@ export function buildTrack(def: TrackDef): TrackData {
     };
     // Exact banked elevation match at both entrance and exit (eliminates road-deck / skirt steps at shortcut exits like Dschungelfluss-Sprint!)
     const blendLen = Math.min(84, L2 * 0.24);
+    // An arm is as wide as its road and leaves it slowly. A pod changes from one to the other at the EDGE of the road, so that is the line on
+    // which their surfaces have to meet: the arm takes the plane of the road (its bank, and a part of its slope where the two do not run in one
+    // direction) and stands at the height of that edge until the two have parted; what is left over fades out within 90 m. A step of 0.3 m
+    // there threw a rival up with 30 m/s.
+    if (arm) for (const [dir, f, sd] of [[1, arm[0], sideA], [-1, arm[1], sideB]] as const) {
+      const n = ss.length, FADE = 45; let delta = 0, bank = 0;
+      for (let k = 0; k < Math.min(f + FADE, n >> 1); k++) {
+        const s = ss[dir > 0 ? k : n - 1 - k], t = Math.max(0, (k - f) / FADE), w = 1 - t * t * (3 - 2 * t);
+        if (k > f) { s.bank += (bank - s.bank) * w; s.y += delta * w; continue; }
+        const { q } = closestMain(s.x, s.z), j = samples.indexOf(q), a = samples[(j + N - 3) % N], b = samples[(j + 3) % N], g = (b.y + b.ramp - a.y - a.ramp) / Math.max(1, Math.hypot(b.x - a.x, b.z - a.z));
+        const rr = Math.max(0.5, s.rx * q.rx + s.rz * q.rz), rt = s.rx * q.tx + s.rz * q.tz, lat = (s.x - q.x) * q.rx + (s.z - q.z) * q.rz, along = (s.x - q.x) * q.tx + (s.z - q.z) * q.tz;
+        bank += ((q.bank * rr - g * rt) - bank) * (k ? 0.22 : 1); s.bank = bank;
+        const u = Math.max(-s.hw, Math.min(s.hw, (sd * q.hw - lat) / rr)), f0 = j + (along + u * rt) / DS, i0 = Math.floor(f0), edge = (i: number) => { const e = samples[((i % N) + N) % N]; return e.y + e.ramp - (lat + u * rr) * e.bank; };
+        const y = edge(i0) + (edge(i0 + 1) - edge(i0)) * (f0 - i0) + u * bank; delta = y - s.y; s.y = y; // (the edge where the cross-section of the arm meets it: metres before or behind the nearest place, with another bank)
+      }
+      // (a light hand over the seam: the edge of a road has small waves of its own, and a pod at 110 m/s feels a bend of 0.2 m within 2 m)
+      const line = Array.from({ length: Math.min(f + FADE + 8, n) }, (_, k) => ss[dir > 0 ? k : n - 1 - k].y);
+      for (let k = 2; k < line.length - 8; k++) { const m = Math.min(7, k); let sum = 0, c = 0; for (let e = -m; e <= m; e++) { const w = m + 1 - Math.abs(e); sum += line[k + e] * w; c += w; } ss[dir > 0 ? k : n - 1 - k].y = sum / c; }
+    }
     for (const s of ss) {
       const dEnd = Math.min(s.s, L2 - s.s);
-      if (dEnd >= blendLen) continue;
+      if (arm || dEnd >= blendLen) continue;
       const { q } = closestMain(s.x, s.z);
       const latM = Math.max(-q.hw, Math.min(q.hw, (s.x - q.x) * q.rx + (s.z - q.z) * q.rz));
       const mainY = q.y + q.ramp - latM * q.bank;
@@ -708,7 +748,7 @@ export function buildTrack(def: TrackDef): TrackData {
     for (let i = 0; i < n2; i++) { const p = c2.getPointAt(i / (n2 - 1)); const s = makeSample(p, scHw, i * DS); s.canyon = true; ss.push(s); }
     finalizeSamples(ss, false);
     const pid = paths.length;
-    const path: Path = { id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side };
+    const path: Path = { id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side, ...(def.cutName && pid === 1 ? { name: def.cutName } : {}) };
     paths.push(path);
     stitchBranch(ss, L2, ia, ib, side, pid, false);
   }
@@ -801,7 +841,7 @@ export function buildTrack(def: TrackDef): TrackData {
     };
     const head = [edge(ia - 12, sideA, 0), edge(ia, sideA, 0), edge(ia + 14, sideA, 9), edge(ia + 30, sideA, 26)];
     const tail = [edge(ib - 30, sideB, 26), edge(ib - 14, sideB, 9), edge(ib, sideB, 0), edge(ib + 12, sideB, 0)];
-    const c3 = new THREE.CatmullRomCurve3([...head, ...wp.slice(1, -1).map(m => new THREE.Vector3(m.x, m.y, m.z)), ...tail], false, 'centripetal');
+    const drawn = new THREE.CatmullRomCurve3([...head, ...wp.slice(1, -1).map(m => new THREE.Vector3(m.x, m.y, m.z)), ...tail], false, 'centripetal'), c3 = ad.arm ? relax(drawn, ARM_BEND) : drawn;
     const L2 = c3.getLength(), n2 = Math.round(L2 / DS);
     if (n2 < 200) { fail('it is shorter than 400 m'); continue; }
     const ss: Sample[] = [];
@@ -820,7 +860,7 @@ export function buildTrack(def: TrackDef): TrackData {
     }
     // the portals of a gallery, a gorge or a sea tube: where the route has left the main road by MINE_GAP metres (edge to edge) – a
     // portal beside the road would stand in it
-    const MINE_GAP = 26, gapTo = (i: number, c: number) => { let m = 1e9; for (let k = -160; k <= 160; k += 2) { const q = Wm(c + k); m = Math.min(m, Math.hypot(q.x - ss[i].x, q.z - ss[i].z) - q.hw); } return m - ss[i].hw; };
+    const MINE_GAP = ad.arm ? 14 : 26, gapTo = (i: number, c: number) => { let m = 1e9; for (let k = -160; k <= 160; k += 2) { const q = Wm(c + k); m = Math.min(m, Math.hypot(q.x - ss[i].x, q.z - ss[i].z) - q.hw); } return m - ss[i].hw; };
     let pa = 45; while (pa < n2 * 0.4 && gapTo(pa, ia) < MINE_GAP) pa++;
     let pb = n2 - 46; while (pb > n2 * 0.6 && gapTo(pb, ib) < MINE_GAP) pb--;
     if (ad.kind === 'tube') {
@@ -835,13 +875,41 @@ export function buildTrack(def: TrackDef): TrackData {
       for (let i = 0; i < n2; i++) { const w = i <= pa || i >= pb ? 0 : Math.min(1, (i - pa) / ea, (pb - i) / eb); d[i] = (floorY - base(i)) * (0.5 - 0.5 * Math.cos(Math.PI * w)); }
     }
     for (let i = 0; i < n2; i++) ss[i].y = base(i) + d[i];
+    // An arm is as wide as its road and leaves it slowly: for a hundred metres both lie on the same ground. The straight line from mouth to
+    // mouth ran up to 3 m below a road that climbs there – a rival fell off a step in the middle of the fork. Until the two part, an arm
+    // lies on the surface of its road, bank and all; then it eases over to its own profile.
+    const parts: [number, number] = [0, 0]; // (samples from either end to the place where the edges part)
+    if (ad.arm) for (const [c, dir] of [[ia, 1], [ib, -1]] as const) {
+      const at = (k: number) => (dir > 0 ? k : n2 - 1 - k), last = Math.min(230, n2 >> 1), on: number[] = []; let free = -1;
+      for (let k = 0; k < last; k++) {
+        const s = ss[at(k)]; let bd = 1e9, q = Wm(c); for (let j = -200; j <= 200; j++) { const m = Wm(c + j), e = (m.x - s.x) ** 2 + (m.z - s.z) ** 2; if (e < bd) { bd = e; q = m; } }
+        const lat = (s.x - q.x) * q.rx + (s.z - q.z) * q.rz; const wide = q.hw + aHw; on.push(q.y + q.ramp - Math.max(-wide, Math.min(wide, lat)) * q.bank + 0.05); // (the plane of the road goes on under the arm: the ground both share has one height)
+        if (free < 0 && Math.abs(lat) > q.hw + aHw + 1) free = k;
+      }
+      if (free < 0) free = last - 70;
+      // (behind the point where they part the nearest place on the road can jump: the height goes on with the slope it had there)
+      { const g = Math.max(-0.2, Math.min(0.2, (on[free] - on[free - 12]) / 12)); for (let k = free + 1; k < last; k++) on[k] = on[free] + g * 34 * (1 - Math.exp(-(k - free) / 34)); }
+      parts[dir > 0 ? 0 : 1] = free; const own = on.map((_, k) => ss[at(k)].y), ease = Math.min(70, last - free - 1);
+      for (let k = 0; k < free + ease; k++) { const u = k <= free ? 0 : (k - free) / ease, w = u * u * (3 - 2 * u); ss[at(k)].y = on[k] + (own[k] - on[k]) * w; }
+    }
+    // (then once along the whole arm: the corners that the limit of its grade left behind threw a rival into the air)
+    if (ad.arm) {
+      const G = 0.111 * DS, a = parts[0], b = n2 - 1 - parts[1];
+      for (let i = a + 1; i < b; i++) ss[i].y = Math.max(ss[i - 1].y - G, Math.min(ss[i - 1].y + G, ss[i].y));
+      for (let i = b - 1; i > a; i--) ss[i].y = Math.max(ss[i + 1].y - G, Math.min(ss[i + 1].y + G, ss[i].y));
+      const src = ss.map(q => q.y);
+      for (let i = 1; i < n2 - 1; i++) {
+        const m = Math.min(12, i, n2 - 1 - i), t = Math.max(0, Math.min(1, (Math.min(i - a, b - i) + 12) / 12)), u = t * t * (3 - 2 * t); if (!u) continue; // (never where both share the ground)
+        let sum = 0, c2 = 0; for (let j = -m; j <= m; j++) { const w = m + 1 - Math.abs(j); sum += src[i + j] * w; c2 += w; } ss[i].y += (sum / c2 - ss[i].y) * u;
+      }
+    }
     finalizeSamples(ss, false);
     // what the route comes near: every other road – apart from the main road round its own fork and merge
     let bad = '';
     {
       const cell = 52, grid = new Map<number, { q: Sample; p: number; j: number }[]>(), key = (cx: number, cz: number) => cx * 100003 + cz;
       for (const pa of paths) for (let j = 0; j < pa.samples.length; j += 2) {
-        if (pa === main && (idxDist(j, ia) < 75 || idxDist(j, ib) < 75)) continue;
+        if (pa === main && (idxDist(j, ia) < (ad.arm ? 150 : 75) || idxDist(j, ib) < (ad.arm ? 150 : 75))) continue; // (an arm leaves its road slowly and comes back as slowly)
         const q = pa.samples[j], k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push({ q, p: pa.id, j });
       }
       // runs of route samples that lie over one and the same stretch of road
@@ -873,8 +941,8 @@ export function buildTrack(def: TrackDef): TrackData {
     if (bad) { fail(bad); continue; }
     if (ad.kind === 'deck') for (let i = ALT_END; i < n2 - ALT_END; i++) ss[i].bridge = true;
     const pid = paths.length;
-    paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind });
-    stitchBranch(ss, L2, ia, ib, sideA, pid, false, sideB);
+    paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind, arm: ad.arm, name: ad.name, ...(ad.arm ? { parts } : {}) });
+    stitchBranch(ss, L2, ia, ib, sideA, pid, false, sideB, ad.arm ? parts : undefined);
     // a sea tube: glass from portal to portal, as the tubes of the main road (the rail runs at the tube wall). From each fork mouth to
     // its portal the road lies open on its island.
     if (ad.kind === 'tube') for (let i = pa; i <= pb; i++) { const s = ss[i]; s.roof = TUBE_ROOF; s.tun = 2; s.hL = 0; s.hR = 0; s.canyon = false; s.wallL = s.wallR = s.hw - RAIL_INSET; }
@@ -886,7 +954,7 @@ export function buildTrack(def: TrackDef): TrackData {
       const distOpen = (i: number, right: boolean) => { for (let k = 0; k <= 18; k++) for (const sg of [-1, 1]) { const j = i + sg * k; if (j < 0 || j >= n2) return k; if (right ? ss[j].openR : ss[j].openL) return k; } return 19; };
       for (let i = 0; i < n2; i++) {
         const s = ss[i];
-        if (i >= pa && i <= pb && ad.kind === 'mine') { s.roof = MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
+        if (i >= pa && i <= pb && ad.kind === 'mine') { s.roof = ad.arm ? ARM_ROOF : MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
         if (i >= pa && i <= pb) {
           const tp0 = Math.max(0, Math.min(1, (i - pa) / 25, (pb - i) / 25)), tp = tp0 * tp0 * (3 - 2 * tp0);
           s.canyon = true; s.hL = 3 + (cliffH(s, -1 - pid) * 0.8 - 3) * tp; s.hR = 3 + (cliffH(s, 1 + pid) * 0.8 - 3) * tp;
@@ -1343,7 +1411,7 @@ export function buildTrack(def: TrackDef): TrackData {
       const cnt = Math.max(2, Math.round(paths[p].length / 450));
       for (let c = 0; c < cnt; c++) {
         const i0 = Math.round(ss.length * (0.16 + 0.68 * (c + 0.5) / cnt)); let idx = i0, bc = 1e9;
-        for (let k = -40; k <= 40; k += 4) { const j = Math.max(40, Math.min(ss.length - 41, i0 + k)), cu = Math.abs(ss[j].curv) + Math.abs(k) * 1e-5; if (cu < bc) { bc = cu; idx = j; } }
+        for (let k = -40; k <= 40; k += 4) { const mouth = paths[p].arm ? 63 : 40, j = Math.max(mouth, Math.min(ss.length - mouth - 1, i0 + k)), cu = Math.abs(ss[j].curv) + Math.abs(k) * 1e-5; if (cu < bc) { bc = cu; idx = j; } }
         const s = ss[idx], lat = (c % 2 ? -1 : 1) * s.hw * 0.5;
         const built = alt === 'deck' || alt === 'tube';
         obstacles.push({ path: p, idx, lat, r: built ? 2.1 : 2.3, kind: built ? 2 : 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.12, z: s.z + s.rz * lat });
@@ -1373,6 +1441,7 @@ export function buildTrack(def: TrackDef): TrackData {
     for (let k = -68; k <= 42; k += 3) { const q = samples[((i + k) % N + N) % N]; if (q.gap || q.ramp > 0 || q.openL || q.openR || q.zeroG || q.roof > 0 || q.bridge || q.underpass || q.land) return false; }
     if (hazards.some(h => cdist(h.idx, i) < 50) || setPieces.some(o => cdist(o.idx, i) < 120)) return false;
     if (obstacles.some(o => o.path === 0 && o.kind < 3 && cdist(o.idx, i) < 45)) return false; // never stack a set piece onto an obstacle field
+    if (type === 'arch' && s.hw > 40) return false; // (no vault spans a bay: its feet would stand on the road)
     return type === 'arch' || type === 'icefall' || type === 'boulder' || Math.abs(s.curv) < 1 / 350;
   };
   for (const type of ['rotor', 'gate', 'arch', 'boulder', 'bridge', 'icefall'] as const) for (const f of def.setPieces?.[type] ?? []) {

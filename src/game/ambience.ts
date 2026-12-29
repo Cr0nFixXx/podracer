@@ -236,6 +236,8 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   const all: { site: AmbSite; rank: number; items: (AmbItem & { lod: number })[] }[] = [];
   const item = (kind: AmbItemKind, x: number, y: number, z: number, yaw: number, w: number, h: number, tint: number, lod = 0, x2 = 0, y2 = 0, z2 = 0) => ({ kind, site: 0, x, y, z, yaw, w, h, tint, x2, y2, z2, lod });
   // (a string sags as given over 14 m and more, a shorter one less)
+  /** a string of lamps hangs between masts that stand near each other, not from the top of a wall down to its foot (2026-12-29) */
+  const spans = (a: AmbItem, b: AmbItem) => Math.hypot(b.x - a.x, b.y + b.h * 0.93 - a.y - a.h * 0.93, b.z - a.z) < 33;
   const string = (a: AmbItem, b: AmbItem, sag: number, tint: number, lod = 0) => item('string', a.x, a.y + a.h * 0.93, a.z, 0, sag * Math.min(1, Math.hypot(b.x - a.x, b.z - a.z) / 14), 0, tint, lod, b.x, b.y + b.h * 0.93, b.z);
 
   const camp = (i: number, side: number, k: number): boolean => {
@@ -383,7 +385,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     for (let n = 1, last = masts[0]; n < masts.length; n++) { const m = masts[n]; if (!m) continue; if (last && Math.hypot(m.x - last.x, m.z - last.z) < MAST_GAP) { masts[n] = null; no('lookout mast: too near to the next'); } else last = m; }
     if (masts.filter(m => m).length < 3) return no('lookout: masts');
     const items: (AmbItem & { lod: number })[] = [];
-    masts.forEach((m, n) => { if (!m) return; items.push(m); const o = masts[n + 1]; if (o) items.push(string(m, o, R(1.6, 2.4), tint + n)); });
+    masts.forEach((m, n) => { if (!m) return; items.push(m); const o = masts[n + 1], sag = R(1.6, 2.4); if (o && spans(m, o)) items.push(string(m, o, sag, tint + n)); });
     const f1 = put('fire', (rnd() < 0.5 ? -14 : 14) + R(-1, 1), R(1.9, 2.3), 6.5, 0), f2 = put('fire', R(-1.5, 1.5), R(1.8, 2.1), 6.0, 0, 1);
     if (f1) items.push(f1); if (f2) items.push(f2);
     const site: AmbSite = { kind: 'lookout', path: pathNo, i, side, x, y, z, r: LOOK_R, yaw, top: Math.max(...items.filter(q => q.kind === 'mast').map(m => m.y + m.h)) - y + 1 };

@@ -18,5 +18,17 @@
   "snow": "cnp",
   "soil": "cnp",
   "wash": "cnp"
+ },
+ "uhd": {
+  "rev": "6e24c32576",
+  "size": 4096,
+  "sets": {
+   "cliff": "cnp",
+   "cracked": "cnp",
+   "gravel": "cnp",
+   "rock": "cnp",
+   "sand": "cnp",
+   "wash": "cnp"
+  }
  }
 }

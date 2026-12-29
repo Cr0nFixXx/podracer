@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `f59203f` (3ZC, vierter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 589 Modultests, keine Ausnahme.
+**Last Successful Commit:** `e1e84e8` (3ZC, vierter Entwurf der vier Muster samt Werksbildern, 29.12. 19:49): alle fünf Pflichtprüfungen grün, 589 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 21
+**Session Number:** 22
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -56,6 +56,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
    - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil und Helix fertig, offen: Gabbro, Dorn Manta, GPT-01, Bastion)*
+   - [ ] *3ZD: Merge mit Teil 2 (`489fcf8`)*
    - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (vierter Entwurf der vier Muster Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
 
 ## Regeln (Nachträge):
@@ -82,9 +83,13 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZC
+**Step:** 3ZD
 
-**Status:** `PENDING_CHECKS` für die neuen Werksbilder (`dc7a411`, seit `f59203f` nur vier Bilder und Berichte geändert): Die Pflichtprüfung fiel nur am Ladezeittest durch und ist ganz zu wiederholen. Der vierte Entwurf der vier Muster (`f59203f`) ist bestanden. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 16:59 zum dritten Entwurf: Nautil mit den offenen Rohren war besser, im Inneren nicht nur Räder, teils nackte Technik ohne Durchsicht, mehrere Auslässe verschieden je Pod, näher am Ausgangs-Pod. Das Ausrollen auf 22 Racer wartet auf das Go.
+**Status:** `PENDING_CHECKS` für den Merge von Teil 2 (`THIS`). Danach weiter mit 3ZC, fünfter Entwurf der vier Muster. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 19:03 zum vierten Entwurf: „Wir kommen der Sache näher“, dazu viel mehr Details (offene Kabel, Schläuche, Lamellen, Lüftungsgitter, Elektronik), Klappen etwas größer, Front weniger kitschig (vor allem das Gitter des Widders), Spinner schlanker, Gondeln passen, Grafikfehler: Abgasstrahl schimmert seitlich durch den Auslass.
+
+- **Sitzung 22, 3ZD, Merge:** `489fcf8` (letzter geprüfter Stand von Agent 9E), ein Konflikt in `tools/ci/shaderlimits.ts`, beide Importe behalten. Vorgezogen, weil der fünfte Entwurf mehr Daten braucht und der Einzeldatei-Build ohne `2619f38` an seiner Speichergrenze steht. 2KR (Tatooine) ist dort noch nicht abgenommen.
+- **Sitzung 22, Pflichtprüfung von `e1e84e8` wiederholt:** alle fünf grün, 589 Modultests.
+- **Sitzung 22, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 40 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 21, 3ZC, vierter Entwurf:** Widder mit drei Brennerrohren und drei Düsen, Nautil mit neun freien Brennkammern um einen heißen Kern, Kestrel mit offener Schulter, geschlossenem Kern und vier Luftkanälen, Helix als Reaktionsrohr mit gewundenen Leitungen, Blechen und Spulen. Je Triebwerk nur noch zwei Räder. Durchsicht 0 bis 1,3 % (vorher 2 bis 12 %). [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md), dort auch die Planung der übrigen 22.
 - **Sitzung 21, Düsen:** neu `battery` (mehrere gleiche) und `organ` (eine große im Kranz kleiner). Hinter jedem Auslass des Widders steht eine eigene Flamme (`splitFlame`, `SplitJet`), beim Spieler ohne zusätzlichen Zeichenaufruf.
@@ -181,6 +186,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
+| offen | 3ZD | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | `fb31cb0` | `gates.sh` (CPU-Maschine) | FAIL | Modultest `nozzle: bespoke nozzles …`: „odo: overdrive petal inverted (0.014)“. Strecken, Netz und alle Builds grün |
 | 29.12. 17:47 | 3ZC, 4. Entwurf | `f59203f` | `gates.sh` (CPU-Maschine), Lauf 1 | FAIL | nur `Schaden: every part tears …`: „too slow to load: brute 1018 ms“ bei Last 18 bis 20. Der Gabbro ist unverändert, einzeln besteht der Test zweimal |
 | 29.12. 18:05 | 3ZC, 4. Entwurf | `f59203f` | `gates.sh` (CPU-Maschine), Lauf 2, ganz wiederholt | PASS | alle fünf, 589 Modultests, 425 s |

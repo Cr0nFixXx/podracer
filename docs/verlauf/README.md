@@ -6,6 +6,11 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 29.12. | [Tatooine, achte Runde: Nachkontrolle und Straßenrand](2026-12-29-tatooine-runde8.md) | Vorher und nachher, eigene Weiser, Masten und Ränder je Strecke, Modultest `wayside`. Urteil des Auftraggebers offen |
+| 29.12. | [Tatooine, siebte Runde: Wege mit eigenem Gesicht](2026-12-29-tatooine-runde7.md) | Antwort auf Issue #33: 19 Wege mit eigenen Bauten, vorher und nachher, Messung der Fahrbahnen. Urteil des Auftraggebers offen |
+| 29.12. | [Tatooine, fünfte Runde: Fels aus Blender](2026-12-29-tatooine-fels.md) | Zwei Höhlen, Felsnadeln, Felsrippen, vorher und nachher, zwei Modultests. Go des Auftraggebers offen |
+| 28.12. | [Tatooine, dritte Runde](2026-12-28-tatooine-runde3.md) | High-Poly-Wände: Vorher und nachher, Dreiecke, Bildzeit. Go des Auftraggebers offen |
+| 28.12. | [Tatooine, zweite Runde](2026-12-28-tatooine-runde2.md) | Vorher und nachher an zehn Stellen, Kosten je Bild |
 | 28.12. | [Tatooine neu: Schluchtlandschaft](2026-12-28-tatooine-remake.md) | Vorher und nachher an zwölf Stellen, Bildzeit, Modultest `canyons`. Go des Auftraggebers offen |
 | 28.12. | [Baroonda, Weltsatz](2026-12-28-baroonda.md) | Bildproben Tag, Morgen, Nacht, zwei Modultests, Texturprüfung |
 | 27.12. | [Aschefall-Sprint: Orte der Strecke](2026-12-27-aschefall-sprint.md) | Aschedecke, Wellen, Herd, Kältestrang, Bandwerk, Krater, vier Modultests |

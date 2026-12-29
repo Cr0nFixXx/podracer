@@ -14,6 +14,7 @@ import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
 import { brook, STREAMS } from './streams';
+import { blownSand, hillBeds, type SandTones } from './render/desertFloor';
 import { duneLayer, type DuneMap } from './duneSand';
 import { WIND_DIR, type SeaState } from './seaState';
 
@@ -191,6 +192,7 @@ export interface TerrainMatOpts {
   /** what water made of the land, see `landMap` */ land?: ReturnType<typeof landMap>;
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** films of oil run down the rock (render/refineryGround.ts) */ oily?: boolean;
+  /** the desert: sand the wind has laid over the land (render/desertFloor.ts). A negative first weight of the splat asks for more of it */ drifted?: SandTones;
   /** the floor of the rain forest: litter and moss on the ground, moss on the rock (render/forestFloor.ts) */ wooded?: boolean;
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
@@ -227,6 +229,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
     if (o.themeId === 'ice') { openSky = mix(float(1), clamp(map.w.mul(0.5).add(0.74), 0.86, 1.06), far.mul(0.8)); ridge = smoothstep(0.47, 0.62, map.w).mul(far); }
     sp = vec4(max(sp.x, smoothstep(0.25, 0.75, water).mul(0.8)), o.themeId === 'lava' || o.themeId === 'jungle' ? max(sp.y, smoothstep(0.55, 0.9, water).mul(0.85)) : sp.y, sp.z, sp.w.mul(oneMinus(far.mul(0.6))));
   }
+  // Bare hillsides of the desert: the beds of the walls go on through them. (Walls, rims and drifts are meshes with a shape of their own.)
+  const shaped = /^(canyonWall|landRim|wallDrift)$/, beds = o.drifted && o.calm && !o.near ? hillBeds(wp, nW, (o.strata?.band ?? 8) * 0.52, uniform(1).onObjectUpdate(({ object }: N) => shaped.test(object?.name ?? '') ? 0 : 1)) : null;
+  if (beds) { nW = beds.face; sp = vec4(sp.x, sp.y, sp.z, sp.w.mul(mix(float(1), beds.riser, beds.seen))); }
   const uvG = G.uv.mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, G.uv.mul(0.0931)).r.mul(0.6).add(texture(m, G.uv.mul(0.0217).add(0.37)).g.mul(0.4));
   const kind = detailKindForTheme(o.themeId);
@@ -235,7 +240,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Loose ground and gravel have depth near the eye. The rock keeps its place: its projections run along the wall, not along the ground.
   const full = (h: N, set: TexSet): N => { const [lo, hi] = heightSpan(set); return clamp(h.sub(lo).div(hi - lo), 0, 1); };
   const dune = o.sand ? duneLayer(o.sand, wp.xz, normalize(G.normal)) : null;
-  let sunk: N = null;
+  let sunk: N = null, sandy: N = null;
   if (o.relief) {
     const gx = dFdx(groundAt), gy = dFdy(groundAt), sx = dFdx(wp.xz).div(7.2), sy = dFdy(wp.xz).div(7.2), stony = clamp(sp.x, 0, 1);
     const tall = (move: N): N => {
@@ -247,7 +252,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
     //  for it here made three write half of the material twice – WebGPU refused the shader)
     const level = smoothstep(0.62, 0.88, normalize(G.normal).y).mul(dune ? oneMinus(dune.share) : 1); // (no stones to look into under a dune)
     sunk = groundRelief({ height: tall, depth: mix(float(0.05), float(0.085), stony).mul(level), full: o.relief > 1 });
-    mat.receivedShadowNode = ((light: N) => light.mul(sunk.sun)) as N; mat.userData.relief = RELIEF;
+    // (under blown sand the stones throw no shadow: it lay over them in colour only, and their shadows made it look like fur)
+    mat.receivedShadowNode = ((light: N) => light.mul(sandy ? mix(sunk.sun, float(1), sandy.mul(0.92)) : sunk.sun)) as N; mat.userData.relief = RELIEF;
   }
   const moved = (scale: number): N => (sunk ? sunk.move.mul(scale) : undefined);
   const ground = groundField.sample(o.ground, moved(perMetre));
@@ -270,11 +276,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   const dTex = detailNormalTexture(kind);
   const lunar = kind === 'regolith';
-  const detMid = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
+  let detMid: N = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
   const fx = sunk ? wp.x.add(sunk.move.x) : wp.x, fz = sunk ? wp.z.add(sunk.move.y) : wp.z;
   const fineUV = vec2(fx.mul(0.83).sub(fz.mul(0.558)), fx.mul(0.558).add(fz.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
-  const detFine = texture(dTex, fineUV).bias(0.61);
+  let detFine: N = texture(dTex, fineUV).bias(0.61);
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
@@ -306,11 +312,25 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
   const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
   const exposedBasin = wB.mul(oneMinus(wK));
+  // The grain of upright rock is read along the wall. From above alone (x, z) every grain was drawn out into a streak down the face (2026-12-28).
+  // Two scales, and where the desert has walls of a hundred metres also the breaks: joints that run up, partings between the beds.
+  let broken: N = null;
+  if (o.calm && !lunar) {
+    // (one plane per point, the steeper one: grain is too fine for the change at 45 degrees to show. Its own gradients keep that line from flickering)
+    const turned = step(bz, bx).toVar(), h = mix(wp.x, wp.z, turned), one = vec2(wp.z, wp.y).add(rockWarp.mul(4.7)), two = vec2(wp.x, wp.y).sub(rockWarp.mul(4.7)), at = mix(two, one, turned).toVar(), gx = mix(dFdx(two), dFdx(one), turned).toVar(), gy = mix(dFdy(two), dFdy(one), turned).toVar();
+    const face = (k: number, shift: number): N => texture(dTex, at.mul(k).add(shift)).grad(gx.mul(k), gy.mul(k));
+    detMid = mix(detMid, face(1 / 6.7, 0.21), wK); detFine = mix(detFine, face(1 / 1.61, 0.57), wK);
+    if (o.drifted) {
+      const seen = (at: N): N => texture(m, at).b, bent = rockWarp.mul(vec2(0.31, 0.19)), up = seen(vec2(h.mul(1 / 23), wp.y.mul(1 / 88)).add(bent)), flat = seen(vec2(h.mul(1 / 131), wp.y.mul(1 / 16.5)).add(bent).add(0.37));
+      broken = smoothstep(0.74, 0.9, up).mul(0.8).max(smoothstep(0.76, 0.91, flat).mul(0.7)).mul(ssInv(420, 90, dist)).mul(wK).toVar();
+    }
+  }
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   const oil: N = o.oily ? oilFilm().mul(wK).mul(oneMinus(ledgeW)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil); // (Malastare, plan step 2M)
   if (o.wooded) { const moss = mossRock(oneMinus(slope), kT.a), floor = forestCover(wp.xz); col = mix(col, mix(col.mul(moss.tone), moss.col, moss.m), wK); col = mix(col, floor.col, floor.m.mul(oneMinus(wK)).mul(oneMinus(wB))); } // (Baroonda, plan step 2O)
+  const blown = o.drifted ? blownSand(wp.xz, substrate, o.drifted, clamp(sp.x.negate(), 0, 1)) : null; if (blown) { sandy = blown.m.mul(oneMinus(wK)).toVar(); col = mix(col, blown.col, sandy); }
   const crust = volcanic && o.calm ? lavaLand({ xz: wp.xz, y: wp.y, up: oneMinus(slope), rock: wK, low: exposedBasin, level: o.waterY ?? -1e9 }) : null; if (crust) col = mix(col, crust.col, crust.share); // (the lava world, plan step 2N)
   if (lunar) {
     const rim = smoothstep(0.18,0.91,sp.z);
@@ -348,10 +368,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
   col = col
-    .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
+    .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(o.calm ? -0.5 : 0.6)))))
     .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), microF))
     .mul(G.tint)
     .mul(cloudShade(o.cloud));
+  if (broken) col = col.mul(oneMinus(broken.mul(0.58)));
   // next chain: streaks of water on steep rock, and rain that wets the country as it wets the road
   const upright = nW, dry = mix(mix(gNrm.a, rNT.a, wG), kNT.a, wK), rain: N = o.calm && o.rain ? WEATHER.wet : null;
   let pool: N = null, streak: N = null;
@@ -370,6 +391,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     col = mix(col, run.colour.mul(cloudShade(o.cloud)), run.share);
   }
   if (openSky) col = col.mul(openSky);
+  if (beds) col = col.mul(beds.shade);
   mat.colorNode = col; if (rain) mat.userData.wet = WEATHER.wet; // (for the harness: the same place dry)
   // Hollows see less of the sky, and three keeps reflections out of them with the same number.
   if (o.calm) {
@@ -386,6 +408,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (blown) nxy = mix(nxy, blown.tilt.add(nxy.mul(0.1)), sandy); // (as on the road, materials.ts)
     if (crust) nxy = mix(nxy, nxy.mul(0.4).add(crust.tilt), crust.share);
     if (dune) nxy = mix(nxy, dune.tilt, dune.share);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
@@ -420,6 +443,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (rain) rough = mix(mix(rough, rough.mul(mix(float(0.5), float(0.78), dry)), rain), float(0.055), pool);
   if (run) rough = mix(rough, run.rough, run.share);
   if (dune) rough = mix(rough, dune.rough, dune.share);
+  if (blown) rough = mix(rough, float(0.94), sandy);
   const gloss = clamp(rough, rain || run ? 0.05 : 0.14, 1.0);
   mat.roughnessNode = o.calm && tilt ? calmGloss(gloss, tilt, o.layers.basinRough < 0.3 ? oneMinus(exposedBasin.mul(0.942)) : float(1)) : gloss;
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);

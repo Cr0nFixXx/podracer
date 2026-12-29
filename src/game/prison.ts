@@ -10,6 +10,7 @@
 // them on both tracks); `addPrison` builds and moves it.
 // 2026-12-05, later that day: every world has Nebenstrecken now. Their forks get the same chevron board and the same two floodlights
 // (`towers` = false: no guard towers) – and outside the prison moon the floodlights follow the time of day (`Prison.setLight`).
+import { mastMatrix } from './wayside';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -49,7 +50,7 @@ export interface TowerSpot { i: number; side: number; x: number; y: number; z: n
 export interface FloodSpot { path: number; x: number; y: number; z: number; top: number; ax: number; ay: number; az: number; r: number }
 /** A chevron board before a fork: which path, main sample, side, centre of the board, its heading (the front faces the pods that
  *  come), the side its chevrons point to, ground under its post, how far its post stands beyond the road edge (m). */
-export interface ChevronSpot { path: number; i: number; side: number; x: number; y: number; z: number; yaw: number; dir: number; foot: number; off: number }
+export interface ChevronSpot { path: number; i: number; side: number; x: number; y: number; z: number; yaw: number; dir: number; foot: number; off: number; /** height of the arm a sign of the course's own stands on, where the ground is far below */ arm?: number }
 export interface PrisonSpots { towers: TowerSpot[]; floods: FloodSpot[]; boards: ChevronSpot[] }
 /** A point on the main road: world position on the surface and the (fractional) sample it lies at. */
 export interface SpotPoint { x: number; y: number; z: number; si: number }
@@ -282,7 +283,7 @@ export interface Prison {
 /** Builds the towers, floodlights and chevron boards of a track on the prison moon into `group` and returns what moves them.
  *  Ten draw calls whatever the track: three merged meshes for everything that stands, seven instanced ones for lamps and light.
  *  `withTowers` = false (every world but the prison moon): only what stands at the forks – eight draw calls. */
-export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true): Prison {
+export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true, /** the course brings signs and masts of its own (wayside.ts): only the lamps are built here */ own = false): Prison {
   const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers), { towers, floods, boards } = spots;
   const S = td.main.samples, N = td.N, closed = td.main.closed;
   const W = (i: number): Sample => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
@@ -335,11 +336,14 @@ export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightA
     const down = Math.atan2(f.y + H - f.ay, Math.hypot(f.ax - f.x, f.az - f.z)); // how steeply its lamps look down
     const col = td.paths[f.path]?.alt === 'mine' ? WARM : COLD, lens: RGB = [col[0] * 1.9, col[1] * 1.9, col[2] * 1.9];
     const drum = (rt: number, rb: number, h: number, y: number, c: RGB) => part(solids, new THREE.CylinderGeometry(rt, rb, h, 8), c, at(B, 0, y + h / 2, 0));
+    if (own) { const { plinth } = mastMatrix(f); if (plinth > 0.5) drum(1.2, 1.7, plinth + 1.6, -1.2, CONCRETE); }
+    else {
     drum(1.3, 1.6, 2.4, -1.2, CONCRETE);
     drum(0.3, 0.62, H - 1.2, 1.2, STEEL);
     drum(1.0, 1.0, 0.18, H - 2.3, DARK);                       // service platform
     part(solids, new THREE.BoxGeometry(4.5, 0.4, 0.5), DARK, at(B, 0, H, 0.15));
-    for (const sx of [-1.5, 0, 1.5]) {
+    }
+    if (!own) for (const sx of [-1.5, 0, 1.5]) {
       const head = at(B, sx, H - 0.15, 0.7, 0, down);
       part(solids, new THREE.BoxGeometry(1.2, 0.9, 0.6), DARK, head);
       part(glows, new THREE.PlaneGeometry(1.0, 0.7), lens, new THREE.Matrix4().makeTranslation(0, 0, 0.31).premultiply(head));
@@ -353,8 +357,9 @@ export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightA
   for (const b of boards) {
     const s = S[b.i], R = new THREE.Vector3(s.rx, 0, s.rz), Tn = new THREE.Vector3(s.tx, 0, s.tz);
     const B = new THREE.Matrix4().makeBasis(R, UP, new THREE.Vector3().crossVectors(R, UP)).setPosition(b.x, b.y, b.z); // x = across the road
-    part(solids, new THREE.BoxGeometry(BOARD_W + 0.7, BOARD_H + 0.7, 0.4), DARK, at(B, 0, 0, 0));
     const edgeY = s.y - b.side * s.hw * s.bank, bottom = -BOARD_H / 2 - 0.35;
+    if (own) { if (b.foot <= edgeY - 4) { b.arm = edgeY - 0.75; const arm = b.off + 1.6; part(solids, new THREE.BoxGeometry(arm, 0.6, 1.2), STEEL, at(B, -b.side * (arm / 2 - 0.3), edgeY - 1.0 - b.y, 0)); } continue; }
+    part(solids, new THREE.BoxGeometry(BOARD_W + 0.7, BOARD_H + 0.7, 0.4), DARK, at(B, 0, 0, 0));
     if (b.foot > edgeY - 4) for (const sx of [-1, 1]) { const len = b.y + bottom - (b.foot - 1); part(solids, new THREE.BoxGeometry(0.55, len, 0.55), STEEL, at(B, sx * (BOARD_W / 2 - 1.8), bottom - len / 2, 0)); }
     else {
       const armY = edgeY - 1.0 - b.y, len = bottom - armY + 0.3, arm = b.off + 1.6;
