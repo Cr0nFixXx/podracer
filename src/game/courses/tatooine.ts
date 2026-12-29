@@ -170,7 +170,10 @@ export function hoodOf(td: TrackData, path: { samples: Sample[] }): Hood {
 }
 /** every stretch of a way that has a roof, whatever kind of tunnel it is */
 export function covered(S: Sample[]): [number, number][] { const out: [number, number][] = []; for (let i = 0; i < S.length; i++) { if (!(S[i].roof > 0)) continue; const a = i; while (i < S.length - 1 && S[i + 1].roof > 0) i++; if (i - a >= 8) out.push([a, i]); } return out; }
-export const caveOf = (td: TrackData, n: number): Cave | null => td.def.id === 'mosespa' ? (n % 3 === 2 ? CAVES.gang : null) : td.def.id === 'boonta' ? (n % 2 ? CAVES.klamm : n === 2 ? CAVES.zisterne : n === 4 ? CAVES.salz : null) : null;
+/** The pass and the Arena have four passages each, and every one of them is something else (saele.py). Three of four used to be the same tube with the
+ *  same lining. The two linings are kept for one passage each: the storm walls of the pass, the reliefs of the city. */
+const MAIN_CAVES: Record<string, (Cave | null)[]> = { mosespa: [CAVES.kachel, CAVES.saeulen, CAVES.gang, null], dunepass: [CAVES.orgel, CAVES.spalt, CAVES.kristall, null] };
+export const caveOf = (td: TrackData, n: number): Cave | null => MAIN_CAVES[td.def.id] ? MAIN_CAVES[td.def.id][n] ?? null : td.def.id === 'boonta' ? (n % 2 ? CAVES.klamm : n === 2 ? CAVES.zisterne : n === 4 ? CAVES.salz : null) : null;
 /** where the plain tube has to stay away, because the bays of the cave are deeper; it stays at both mouths */
 export function deepRuns(td: TrackData, path: { id: number; name?: string; samples: Sample[] } = td.main): [number, number][] {
   if (path.id) { const C = onTatooine(td) ? sideCaveOf(path) : null; return C && rockMesh(C.rock) ? covered(path.samples).map(([a, b]) => [a + 4, b - 4]) : []; }

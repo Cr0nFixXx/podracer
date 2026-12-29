@@ -882,6 +882,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     ader: { lamp: '#ffc28a', k: 1.5, tile: 7.2, normalScale: 1.4, detail: 0.8, macro: 0.4, strata: { band: 4.1, amount: 0.95, c: [[0.92, 0.78, 0.7], [0.66, 0.56, 0.52], [1.04, 0.84, 0.7], [0.54, 0.5, 0.5]] } },
     wind: { lamp: '#ffd7a8', k: 1.4, tile: 8.6, calm: 0.55, laminae: { size: 0.15, amount: 0.9 }, normalScale: 0.8, detail: 0.75, macro: 0.3, strata: { band: 1.7, amount: 0.7, c: [[1.16, 1.06, 0.96], [1.0, 0.86, 0.76], [0.86, 0.72, 0.64], [1.1, 0.95, 0.84]] } },
     quader: { lamp: '#ffe9c8', k: 1.35, tile: 6.8, calm: 0.72, normalScale: 0.7, detail: 0.85, macro: 0.22, strata: { band: 2.05, amount: 0.5, c: [[1.22, 1.2, 1.14], [1.14, 1.1, 1.02], [1.28, 1.24, 1.16], [1.06, 1.0, 0.92]] } },
+    // the main road of the pass and the Arena: rust red where the fault ran, pale with gypsum, basalt nearly black · dressed limestone, plaster over brick
+    spalt: { lamp: '#ffcf9c', k: 1.35, tile: 7.4, normalScale: 1.3, detail: 0.8, macro: 0.4, strata: { band: 3.3, amount: 0.8, c: [[1.12, 0.92, 0.8], [0.84, 0.64, 0.54], [1.0, 0.78, 0.66], [0.7, 0.55, 0.48]] } },
+    kristall: { lamp: '#fff0dc', k: 1.2, tile: 7.4, calm: 0.3, normalScale: 1.1, detail: 0.8, macro: 0.3, strata: { band: 2.4, amount: 0.7, c: [[1.3, 1.36, 1.46], [1.04, 0.98, 0.94], [1.24, 1.28, 1.36], [0.92, 0.82, 0.76]] } },
+    orgel: { lamp: '#dbe8ff', k: 1.5, tile: 5.2, calm: 0.45, normalScale: 0.9, detail: 0.8, macro: 0.3, strata: { band: 6.5, amount: 1, c: [[0.4, 0.44, 0.52], [0.34, 0.37, 0.43], [0.46, 0.48, 0.54], [0.36, 0.38, 0.42]] } },
+    saeulen: { lamp: '#ffd7a4', k: 1.45, tile: 6.6, calm: 0.7, normalScale: 0.75, detail: 0.85, macro: 0.26, strata: { band: 2.6, amount: 0.5, c: [[1.26, 1.2, 1.08], [1.14, 1.06, 0.94], [1.3, 1.24, 1.14], [1.08, 0.98, 0.86]] } },
+    kachel: { lamp: '#ffdcae', k: 1.4, tile: 5.8, calm: 0.82, normalScale: 0.55, detail: 0.8, macro: 0.2, strata: { band: 7.5, amount: 0.4, c: [[1.34, 1.3, 1.2], [1.26, 1.2, 1.08], [1.36, 1.32, 1.24], [1.22, 1.14, 1.02]] } },
     krug: { lamp: '#ffcb92', k: 1.3, tile: 6.4, calm: 0.66, normalScale: 0.85, detail: 0.85, macro: 0.3, strata: { band: 5.2, amount: 0.45, c: [[1.2, 1.14, 1.04], [1.1, 1.02, 0.92], [1.24, 1.18, 1.08], [1.02, 0.92, 0.82]] } },
   }, caveLooks = new Map<string, THREE.Material>();
   const caves = (rock: string): THREE.Material | undefined => {

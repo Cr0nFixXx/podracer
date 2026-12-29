@@ -1,12 +1,15 @@
-# Drei Saele fuer die Haupttunnel von Duenenpass und Arena (2KR, neunte Runde, 29.12.2026). Alles eigene Entwuerfe.
+# Fuenf Saele fuer die Haupttunnel von Duenenpass und Arena (2KR, neunte Runde, 29.12.2026). Alles eigene Entwuerfe.
 #
-#   blender -b -P tools/blender/fels.py -- <fels.json> --only spalt,kristall,saeulen [--bild /ordner] [--fein .6]
-#   blender -b -P tools/blender/tatooine.py -- <tatooine.json> --only klammern,drusen,saalgut      (NACH dem Fels)
+#   blender -b -P tools/blender/fels.py -- <fels.json> --only spalt,kristall,orgel,saeulen,kachel [--bild /ordner] [--fein .6]
+#   blender -b -P tools/blender/tatooine.py -- <tatooine.json> --only klammern,drusen,pflasterwerk,saalgut,kachelwerk      (NACH dem Fels)
 #
 # Alle vier Haupttunnel des Duenenpasses waren dieselbe Roehre, in der Arena drei von vier. Jetzt wechselt, wodurch man faehrt:
 #   spalt     Duenenpass   eine Verwerfung hat den Berg aufgerissen: schraeg stehende Waende, oben ein schmaler Schlitz, Stahlstreben halten sie auseinander
 #   kristall  Duenenpass   in Hohlraeumen des Rostfelsens ist Gips gewachsen: mannsdicke helle Balken stehen quer ueber der Bahn
+#   orgel     Duenenpass   ein Gang aus Basalt, in Saeulen erkaltet: an den Seiten stehen sie, von der Decke haengen ihre Enden, unten werden Pflastersteine gebrochen
 #   saeulen   Arena        ein Saal, in den Kalk gehauen: dicke Pfeiler tragen die Decke, das Licht kommt aus den Gaengen dahinter
+#
+#   kachel    Arena        der Eingang zum Markt: Gurtbogen alle sechs Meter, dazwischen gefaltetes Gewoelbe, Nischen mit Baenken, ein Fries aus glasierten Kacheln
 #
 # Bauweise, Lichtraum und gleiche Enden wie in gaenge.py.
 import math
@@ -80,14 +83,60 @@ def saeulen():
     return _gang('saeulen', .22, WP, 30.8, 28.4, dist, detail, Stone(241, -3, 34, (.4, 1.3), (.9, 2.8), LONG), .3, 6.5, LP, .8)
 
 
-ROCK = {'spalt': spalt, 'kristall': kristall, 'saeulen': saeulen}
-INSIDE = {'spalt': LS, 'kristall': LG, 'saeulen': LP}
+# ================================================================ Basaltorgel: halbe Breite 23,5 m, 26 m hoch
+LO = [(sx * 14.5, 17.2, 6 + 12 * k, (0, 0, 0), 62) for k in range(6) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(sx * 21.7, 1.3, 12 * k + 2, (-sx * .3, .95, 0), 56) for k in range(6) for sx in (-1, 1) if (k * 2 + (sx > 0)) % 3 < 2]
+
+
+def orgel():
+    top = lambda a: 25.2 * np.maximum(0, 1 - np.minimum(1, np.abs(a) / (WS + .5)) ** 2.7) ** (1 / 2.7)  # Hoehe der Decke ueber der Stelle a
+    def dist(a, b, c): return arch(a, b, WS + .5, 25.2, 2.7) * 19
+
+    def detail(a, b, c, d, st):
+        """Der Grundriss ist in Vielecke geteilt. Jede Saeule steht ab ihrer eigenen Hoehe: an der Seite bis zum Boden, in der Mitte haengt nur ihr Ende."""
+        size = 1.5; u = a / size + .22 * noise(a / 4, b * 0, c / 4.5, 51, P(4.5)); v = c / size + .22 * noise(a / 4 + 9, b * 0, c / 4.5, 52, P(4.5)); pv = P(size)
+        i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64); near = np.full(a.shape, 9, np.float32); own = near.copy(); own2 = near.copy(); void = near.copy(); s0 = np.zeros(a.shape, np.float32)
+        for p in (-1, 0, 1):
+            for q in (-1, 0, 1):
+                m, n = i + p, (j + q) % pv; cu = m + .2 + .6 * _h(m, n, np.int64(1), 97); dd = np.hypot(cu - u, j + q + .2 + .6 * _h(m, n, np.int64(2), 97) - v); rnd = _h(m, n, np.int64(3), 97); t0 = cu * size
+                low = top(t0) + (rnd - .5) * 2.6 - np.where(rnd > .93, 2.2, 0) + .8 * noise(t0 / 7, t0 * 0, (j + q) * size / 9, 53, P(9)); low = np.where(np.abs(t0) > WS - .9 + .7 * rnd, -9, low)
+                s = b - low; s0 = np.where(dd < near, s, s0); near = np.minimum(near, dd); here = s > 0
+                own2 = np.where(here, np.where(dd < own, own, np.minimum(own2, dd)), own2); own = np.where(here, np.minimum(own, dd), own); void = np.where(here, void, np.minimum(void, dd))
+        side = (np.minimum(void, 3) - np.minimum(own, 3)) * .5 * size; f = np.where(s0 > 0, np.minimum(s0, side), np.maximum(s0, side))
+        f -= .2 * np.exp(-((own2 - own) / .09) ** 2) * (own2 < 8)  # die Fuge zwischen zwei Saeulen
+        ring = _h(i * 31 + 7, j % pv, np.int64(5), 98); f -= (s0 > 0) * .1 * np.exp(-((((b + ring * 3) % 1.9) - .95) / .05) ** 2)  # Querrisse, an ihnen brechen sie ab
+        return np.clip(f, -3, 3) - d + .07 * noise(a / .8, b / 1.6, c / .8, 21, P(.8)) + .035 * noise(a / .3, b / .5, c / .3, 22, P(.3))
+    return _gang('orgel', .22, WS, 27.4, 28.6, dist, detail, Stone(251, -4, 40, (3, 6), (2, 5), LONG), .32, 6, LO, 1.9)
+
+
+# ================================================================ Kachelgang: halbe Breite 20,4 m, 27 m hoch, zwoelf Joche von sechs Metern
+LK = [(sx * 21.6, 5.6, 3 + 6 * k, (0, 0, 0), 26) for k in range(12) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(0, 23.0, 6 * k + 3, (0, 0, 0), 20) for k in range(12) if k % 2] + [(sx * 17.6, 14.4, 12 * k, (-sx * .55, .83, 0), 34) for k in range(6) for sx in (-1, 1)]
+
+
+def kachel():
+    def dist(a, b, c):
+        t = np.abs(a); q = np.abs((c % 6) - 3)  # 0 = Mitte des Jochs, 3 = Gurtbogen
+        shell = arch(a, b, WP - .3, 25.6, 2.25) * 17; vault = 1.9 * ease((b - 10.5) / 3) * np.sqrt(np.maximum(0, 1 - (q / 3) ** 2)); rib = 1.15 * ease((q - 2.28) / .16) * ease((b - 1) / .4)
+        niche = np.maximum.reduce([q - 1.95, b - 6.6 - half_round(q, 1.95), t - 23.4, 17 - t, .9 - b]); eye = np.maximum(np.hypot(q, a / 1.0) - 1.5, 21 - b); return np.minimum(np.minimum(np.minimum(shell - vault, shell) + rib, niche), np.maximum(eye, b - 28.2))
+
+    def detail(a, b, c, d, st):
+        t = np.abs(a); q = np.abs((c % 6) - 3); k = np.floor(c / 6); i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a + .3 * noise(a / 2.4, b / 2.4, c / 3, 13, P(3)), b + .2 * noise(a / 8, b / 8, c / 9, 9, P(9)), c); rnd = _h(i * 57 + 5, ja, jc + 900, 77)
+        lost = ease((noise(a / 5, b / 4, c / 7.2, 5, P(7.2)) - .3) / .1); run = np.hypot(np.maximum(b - 9, 0), 0) + (WP - np.minimum(t, WP)) * .9  # hier fiel der Putz
+        fold = np.abs(((run / 1.5) % 1) - .5) * 2 + np.abs(((c / 1.5) % 1) - .5) * 2; web = (b > 12.4) * (q < 2.2) * (1 - lost); g = -web * (.34 * np.maximum(0, 1 - fold) + .1 * (np.abs(fold - 1) < .16))  # gefaltete Zellen zwischen den Gurten
+        face = (t > 14) * (1 - lost); g += face * .26 * (np.exp(-((b - 8.95) / .16) ** 2) + np.exp(-((b - 11.75) / .16) ** 2)) - face * (np.abs(b - 10.35) < 1.2) * .16  # Gesimse, dazwischen liegt der Fries vertieft
+        g += face * (np.abs(np.hypot(q, np.maximum(b - 6.6, 0)) - 2.3) < .2) * (b > .9) * .2 + (q > 2.45) * (b < 1.5) * .3  # Rahmen der Nische, Sockel des Pfeilers
+        g -= lost * (.2 + .3 * rnd + .16 * np.exp(-(de / .1) ** 2) + .14 * np.exp(-(dj / .1) ** 2))
+        return g + .05 * noise(a / .7, b / .6, c / .72, 21, P(.72)) * (.4 + 2 * lost) + .022 * noise(a / .3, b / .28, c / .3, 22, P(.3)) + .12 * noise(a / 6, b / 6, c / 9, 6, P(9))
+    return _gang('kachel', .19, WP, 26.0, 29.0, dist, detail, Stone(261, -3, 34, (.5, .7), (1.0, 1.6), LONG), .3, 5.5, LK, .5)
+
+
+ROCK = {'spalt': spalt, 'kristall': kristall, 'orgel': orgel, 'saeulen': saeulen, 'kachel': kachel}
+INSIDE = {'spalt': LS, 'kristall': LG, 'orgel': LO, 'saeulen': LP, 'kachel': LK}
 
 
 # ================================================================ Einbauten
 def _toward(w, p, d):
-    """Koordinaten, deren Hochachse von `p` nach `d` zeigt."""
-    q = V(d).normalized().to_track_quat('Y', 'Z').to_matrix().to_4x4(); q.translation = V(p); w.m.append(q)
+    """Koordinaten, deren Hochachse von `p` nach `d` zeigt, gerechnet im laufenden System (ohne das lagen die Scherben der Kisten mitten auf der Bahn)."""
+    q = V(d).normalized().to_track_quat('Y', 'Z').to_matrix().to_4x4(); q.translation = V(p); w.m.append(w.m[-1] @ q)
 
 
 def _flood(w, x, z, sx, mat='warm'):
@@ -182,4 +231,67 @@ def saalgut(store):
     return w
 
 
-FIT = {'klammern': klammern, 'drusen': drusen, 'saalgut': saalgut}
+def _hexa(w, r, h, mat='basalt'): w.lathe([(0, 0), (r, 0), (r, h), (0, h)], mat, 6, bevel=.02)
+
+
+def pflasterwerk(store):
+    """Steinbruch fuer Pflaster: Netze unter der Decke fangen, was herunterkommt, am Fuss liegen gebrochene Saeulen, eine Saege schneidet sie in Scheiben."""
+    w, rock = _werkstatt(store, 'orgel', 39); R = w.r
+    for k in range(6):  # Fangnetz je Joch, an Ankern im Fels, haengt durch
+        z0, z1 = 12 * k + 1.2, 12 * k + 10.8; n, m = 17, 9
+        def net(u, v): x = -13 + 26 * u; return V((x, 17.4 - 2.1 * math.sin(u * PI) * math.sin(v * PI) - .9 * (2 * u - 1) ** 2 + .25 * math.sin(u * 9 + k), z0 + (z1 - z0) * v))
+        for i in range(n): w.tube([net(i / (n - 1), j / 10) for j in range(11)], .022 if i % 8 else .045, 'steel', 4, False)
+        for j in range(m): w.tube([net(i / 16, j / (m - 1)) for i in range(17)], .022 if j % 8 else .045, 'steel', 4, False)
+        for u in (0, .25, .5, .75, 1):
+            for v in (0, 1): p = net(u, v); a = rock(p, ((u - .5) * .9, 1, 0)); w.rope(p, a, .02, .03); _toward(w, a, (0, -1, 0)); w.lathe([(0, 0), (.24, 0), (.24, .07), (.09, .1), (.09, .3), (0, .32)], 'rust', 10); w.pop()
+        for _ in range(5): u, v = R.uniform(.25, .75), R.uniform(.2, .8); p = net(u, v); _toward(w, p + V((0, .18, 0)), (R.uniform(-1, 1), R.uniform(.1, .6), R.uniform(-1, 1))); _hexa(w, R.uniform(.3, .55), R.uniform(.5, 1.3)); w.pop()
+    for x, y, z, a, power in LO:
+        sx = 1 if x > 0 else -1
+        if y < 5: _flood(w, x, z, sx, 'cool')
+        else: l = V((x, y, z)); w.rope(rock(l, (0, 1, 0)), l + V((0, .6, 0)), .02, .035); w.at(l.x, l.y, l.z); cage(w, .5, 1.25, 'cool'); w.pop()
+    for z, sx in ((9, 1), (28, -1), (45, 1), (63, -1)):  # gebrochene Saeulen, gestapelt und mit Keilen gesichert
+        for i, (dx, dy) in enumerate(((0, .52), (.98, .52), (.49, 1.38))): w.at(sx * (22.0 + dx), dy, z - 1.6 + .2 * i, PI / 2, 0, 0); _hexa(w, .5, 3.4 + .3 * i); w.pop()
+        for j in (-1.2, 1.4): w.box(2.4, .12, .24, sx * 22.4, .08, z + j, 'clay', .02)
+        for i in range(3):  # Scheiben auf der Palette
+            for j in range(R.randint(4, 7)): w.at(sx * (22.2 + .5 * (i % 2)), .16 + .17 * j, z + 3.4 + i * 1.02, 0, R.uniform(-.2, .2), 0); _hexa(w, .5, .15); w.pop()
+        w.box(2.0, .1, 3.4, sx * 22.4, .07, z + 4.4, 'clay', .02)
+    for z, sx in ((18, -1), (54, 1)):  # Seilsaege: zwei Raeder in einem Rahmen, dazwischen laeuft das Seil durch den Stein
+        w.at(sx * 22.3, 0, z)
+        for i in (-1.7, 1.7): w.beam((0, 0, i), (0, 4.6, i), .2, .24, 'rust', .02); w.beam((-sx * .9, .1, i), (sx * .9, .1, i), .2, .2, 'rust', .02); w.at(-sx * .28, 3.5, i, 0, 0, PI / 2); w.lathe([(0, -.05), (.5, -.05), (.62, -.1), (.66, 0), (.62, .1), (.5, .05), (0, .05)], 'iron', 28); w.pop()
+        w.beam((0, 4.6, -1.9), (0, 4.6, 1.9), .24, .28, 'rust', .02); w.box(.9, 1.0, .9, sx * .2, 5.2, .6, 'ochre', .05); w.tube([(-sx * .28, 2.9, -1.7), (-sx * .28, 2.8, 1.7)], .02, 'steel', 5); w.tube([(-sx * .28, 4.14, -1.7), (-sx * .28, 4.14, 1.7)], .02, 'steel', 5)
+        w.at(0, .4, -1.3, PI / 2, 0, 0); _hexa(w, .52, 2.6); w.pop(); w.tube([(sx * .2, 5.6, .6), (sx * .8, 7.4, .4), (sx * 1.0, 9.0, 0)], .06, 'rubber', 7); w.pop()
+    return w
+
+
+def kachelwerk(store):
+    """Fries aus glasierten Kacheln, Baenke und Wasserschalen in den Nischen, Laternen, ein Band aus Tuch von Gurt zu Gurt."""
+    w, rock = _werkstatt(store, 'kachel', 41); R = w.r; tone = ('glaze', 'glaze2', 'glaze3')
+    for sx in (-1, 1):
+        for k in range(12):
+            z0 = 6 * k + 3
+            for i in range(14):  # Muster: Rauten in zwei Reihen, je Joch andere Farben, manche fehlen
+                for j in range(3):
+                    z, y = z0 - 1.95 + i * .3, 9.55 + j * .8; hit = rock((sx * 12, y, z), (sx, 0, 0)); fall = R.random()
+                    if fall < .07 or abs(hit.x) > 21.4 or abs(hit.x) < 13: continue
+                    w.box(.07, .27, .27, hit.x - sx * .03, y, z, tone[(i + 2 * j + k) % 3], .012); 
+                    if (i + j) % 2: w.box(.06, .2, .2, hit.x - sx * .03, y + .4, z + .15, tone[(j + k + 1) % 3], .01, PI / 4)
+            hang = rock((sx * 17, 7.6, z0), (sx, 0, 0)); kind = (k * 5 + (sx > 0) * 2) % 4
+            if kind in (0, 2):  # Bank mit Polstern
+                w.box(1.1, .16, 3.2, sx * 21.9, 1.45, z0, 'clay', .03); [w.box(.9, .5, .24, sx * 21.9, 1.15, z0 + e, 'stone', .03) for e in (-1.2, 1.2)]
+                for i in range(3): w.box(.8, .22, .84, sx * 21.9, 1.64, z0 - 1 + i, ('cloth', 'cloth2', 'teal')[(i + k) % 3], .09); w.box(.2, .56, .8, sx * 22.4, 1.9, z0 - 1 + i, ('cloth2', 'teal', 'cloth')[(i + k) % 3], .09, 0, 0, sx * -.2)
+            elif kind == 1:  # Wasserschale, daraus trinkt, wer von draussen kommt
+                w.at(sx * 21.9, .9, z0); w.lathe([(0, 0), (.34, 0), (.24, .3), (.2, .7), (.42, .9), (.95, 1.06), (1.0, 1.16), (.92, 1.17), (.5, 1.02), (0, .98)], 'glaze3', 36); w.lathe([(0, 1.05), (.7, 1.05), (.7, 1.07), (0, 1.07)], 'cool', 24); w.tube([(sx * .5, 2.2, 0), (sx * .2, 2.24, 0), (0, 2.1, 0), (0, 1.8, 0)], .045, 'brass', 9); w.pop()
+            else:  # Kruege auf einem Bord
+                for y in (1.5, 3.2): w.box(.9, .1, 3.2, sx * 22.1, y, z0, 'clay', .02)
+                for i in range(9): r = R.uniform(.24, .4); w.at(sx * R.uniform(21.9, 22.2), (1.55, 3.25)[i % 2], z0 - 1.4 + .35 * i, 0, 0, 0, r * 2); w.lathe([(0, 0), (.3, .02), (.46, .4), (.5, .72), (.36, 1.1), (.2, 1.26), (.25, 1.4), (.19, 1.4), (.15, 1.24)], ('clay', 'glaze', 'plaster')[i % 3], 24); w.pop()
+            if (k + (sx > 0)) % 2: l = V((sx * 21.6, 5.6, z0)); w.rope(rock(l, (0, 1, 0)), l + V((0, .5, 0)), .01, .025); w.at(l.x, l.y, l.z); cage(w, .32, .9); w.pop()
+            if k % 2 == 0: g = V((sx * 18.2, 12.6, 6 * k)); w.at(sx * 17.6, 13.3, 6 * k); w.lathe([(0, 0), (.5, .1), (.62, .5), (.55, .52), (.4, .2), (0, .14)], 'brass', 22); w.lathe([(0, .2), (.42, .26), (.3, .5), (0, .56)], 'warm', 16); w.pop(); w.beam(rock(g, (sx, 0, 0)), (sx * 17.6, 13.3, 6 * k), .07, .1, 'iron', .01)
+    for k in range(12):  # Lampe im Auge des Gewoelbes, Wimpel quer
+        if k % 2: l = V((0, 23.0, 6 * k + 3)); w.rope(rock(l, (0, 1, 0)), l + V((0, .7, 0)), .01, .04); w.at(l.x, l.y, l.z); w.lathe([(0, -.9), (.5, -.7), (.75, -.1), (.5, .5), (0, .7)], 'warm', 20); [w.tube([(math.cos(t) * .8, .5, math.sin(t) * .8), (math.cos(t) * .84, -.1, math.sin(t) * .84), (0, -1.0, 0)], .03, 'brass', 6) for t in [i / 8 * 2 * PI for i in range(8)]]; w.pop()
+        else:
+            a, b = rock((0, 14.2, 6 * k + .2), (-1, 0, 0)), rock((0, 14.2, 6 * k + .2), (1, 0, 0)); w.rope(a, b, 1.3, .03)
+            for i in range(1, 22): f = i / 22; p = a + (b - a) * f; y = p.y - 1.3 * 4 * f * (1 - f); w.box(.7, .8, .03, p.x, y - .45, p.z, ('cloth', 'cloth2', 'teal', 'ochre')[(i + k) % 4], .01, R.uniform(-.25, .25), 0, 0, .35)
+    return w
+
+
+FIT = {'klammern': klammern, 'drusen': drusen, 'pflasterwerk': pflasterwerk, 'saalgut': saalgut, 'kachelwerk': kachelwerk}

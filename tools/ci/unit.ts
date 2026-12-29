@@ -7838,9 +7838,9 @@ test('caves: rock and fittings leave the road and the room of the pods free, and
         const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) bad++; } } }
       eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m:`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings].forEach(g => g.dispose());
     });
-    if (id === 'boonta') ok(linings.size >= 4, `the Boonta-Kessel has ${linings.size} different passages (${[...linings].join(', ')}), it had two that took turns`);
+    ok(linings.size >= 4, `${id} has ${linings.size} different passages (${[...linings].join(', ')}), until 2026-12-29 most of them were one and the same`);
   }
-  eq([...used.keys()].sort(), ['gang', 'klamm', 'salz', 'zisterne'], 'caves in use:');
+  eq([...used.keys()].sort(), ['gang', 'kachel', 'klamm', 'kristall', 'orgel', 'saeulen', 'salz', 'spalt', 'zisterne'], 'caves in use:');
 });
 test('caves: every way beside a desert road has a passage of its own, clear of the road, and its pieces fit end to end however they are turned', () => {
   const found = new Map<string, string>();
