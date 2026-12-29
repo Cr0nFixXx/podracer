@@ -157,7 +157,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 04:50 | 3ZC | `8a2ef77` | `reihe17.sh 14`: Kestrel als Spieler, „Hoch“, 20 s `boonta`, gegen `d3b8da9` | PASS | alt 22,3, alt 44,87 |
+| 29.12. 04:52 | 3ZC | `8a2ef77` | `reihe17.sh 14`: Kestrel als Spieler, „Hoch“, 20 s `boonta`, gegen `d3b8da9` | PASS | neu 45,47 und 45,61 ms je Bild, alt 44,87 ms. Zielpunkte: alt 2208,6 / 1629,4 · neu 2029,7 / 1633,0 · neu 2029,7 / 1633,0 |
 | 29.12. 04:46 | 3ZC | `8a2ef77` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
 | 29.12. 04:44 | 3ZC | `8a2ef77` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 581 Modultests, 440 s, auch der Netztest im Parallelbetrieb |
 | 29.12. 04:35 | 3ZC | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 30,3 MB, 27 s |
@@ -206,7 +206,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3ZC, vier Muster
+- `THIS` Berichtigung: Bildrate mit den Werten des neuen Stands
+- `01b3578` Quittung für 3ZC, vier Muster
 - `8a2ef77` 3ZC: neue Teile ohne eigene Extrem-Stufe, der Bau läuft auch unter Node 20
 - `d189677` 3ZC: Blender-Daten von 4,4 auf 2,3 MB, der Einzeldatei-Build läuft unter Node 22
 - `c78efa5` 3ZC: vier Racer mit eigener Bauart aus Blender, Lenkklappen, Ruder, vier Hecks
