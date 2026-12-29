@@ -53,10 +53,11 @@ export class Strata {
     return crumbled + block + c.bay + c.gully * (0.3 + 0.7 * f);
   }
 
-  /** How much of the rim is missing at a place, metres: whole blocks, and a notch where a gully comes down. */
+  /** How much of the rim is missing at a place, metres: whole stretches of its topmost layer, and a notch where a gully comes down. (It used to lose blocks nine
+   *  metres wide and up to two layers deep. Where the layers are thick, at the Dünenpass, that was a row of teeth against the sky.) */
   rim(c: Column, H: number): number {
-    const q = c.along / 9.5 + 2.6 * valueNoise(c.along / 33, c.key + 21), n = Math.floor(q), r = h1(n * 6.13 + c.key * 1.3);
-    return Math.min(H * 0.2, (r > 0.5 ? (r - 0.5) * 2 * this.mean * 1.7 : 0) + c.gully * 0.75);
+    const q = c.along / 26 + 2.4 * valueNoise(c.along / 71, c.key + 21), n = Math.floor(q), r = h1(n * 6.13 + c.key * 1.3), at = Math.min(q - n, 1 - q + n) * 26;
+    return Math.min(H * 0.12, (r > 0.56 ? (r - 0.56) * 2.27 * Math.min(4, this.mean) * Math.min(1, 0.25 + at / 5) : 0) + c.gully * 0.6);
   }
 }
 

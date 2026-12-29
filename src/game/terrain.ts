@@ -234,7 +234,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
-      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (terrace(n2, 3) - 0.5) * 9, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (terrace(n2, 3) - 0.5) * 9 * sstep(F + wallGap + WALL_RISE + 24, F + wallGap + WALL_RISE + 110, e) /* (close behind the rim its steps were triangles against the sky) */, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k;
       if (writeSplat) {
         splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);

@@ -265,7 +265,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const rockWarp = texture(m, wp.xz.add(wp.y.mul(0.571)).mul(1/139)).rg.sub(0.5);
   const uvKx = wp.zy.mul(ts).add(rockWarp.mul(0.57)), uvKz = wp.xy.mul(ts).sub(rockWarp.mul(0.631));
   const uvKy = bed.mul(ts).add(rockWarp.mul(0.27));
-  const rockSample = (key: 'map' | 'normalMap') => layered(o.rock, key, uvKx).mul(bx).add(layered(o.rock, key, uvKz).mul(bz)).add(layered(o.rock, key, uvKy).mul(by));
+  // (2KZD: with these soft shares a slope of 45 degrees showed three pictures of rock through each other, a grey blur. On the desert the side it faces wins.)
+  const crisp = (v: N) => { const q = v.mul(v); return q.mul(v).add(1e-5); }, cx: N = o.finest ? crisp(bx) : bx, cy: N = o.finest ? crisp(by) : by, cz: N = o.finest ? crisp(bz) : bz, cs: N = o.finest ? cx.add(cy).add(cz) : null, part = (v: N): N => (cs ? v.div(cs) : v), shareX = part(cx), shareY = part(cy), shareZ = part(cz);
+  const rockSample = (key: 'map' | 'normalMap') => layered(o.rock, key, uvKx).mul(shareX).add(layered(o.rock, key, uvKz).mul(shareZ)).add(layered(o.rock, key, uvKy).mul(shareY));
   const kT = rockSample('map'), kNT = rockSample('normalMap');
 
   const dTex = detailNormalTexture(kind);
@@ -308,7 +310,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
-  const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
+  const steep = max(slope, sp.w).sub(0.095).div(0.255), wK0 = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved), wK: N = o.finest ? max(wK0, smoothstep(0.4, 0.6, slope)) : wK0; // (gravel is laid on from above: on a face that stands almost upright it ran down in streaks)
   const exposedBasin = wB.mul(oneMinus(wK));
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 

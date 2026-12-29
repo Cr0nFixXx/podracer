@@ -1,6 +1,6 @@
-import { canyonWalls } from '../../src/game/canyon';
+import { canyonWalls, scree } from '../../src/game/canyon';
 import { Strata } from '../../src/game/strata';
-import { forkPlaces } from '../../src/game/forkMarks';
+import { drawnTops, forkPlaces } from '../../src/game/forkMarks';
 import { bareSlopes } from './nackt';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
@@ -7151,13 +7151,24 @@ test('strata: the layers of a wall are uneven, and no joint keeps a beat', () =>
   }
 });
 
-test('fork marks: each stands on solid ground, whole beside the road and in front of the wall', () => {
-  // (step 2KZF: the boards of the prison moon hung over whatever was there, one of them over an abyss of 45 m)
+test('fork marks: each stands on solid ground beside the road, never lower than it, and a pilot sees it from far away', () => {
+  // (step 2KZF: the boards of the prison moon hung over whatever was there, one of them over an abyss of 45 m. The first marks stood on the land under the
+  //  rock beside the road: at the Dünenpass only the tips of the arrows looked out of it)
   for (const id of ['boonta', 'mosespa', 'dunepass']) {
-    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), room = (s: (typeof td.main.samples)[number], side: number) => f.canyon!.footAt(s, side), boards = prisonSpots(td, f.heightAt, 1, 4711 + td.N, [], false).boards, marks = forkPlaces({ td, heightAt: f.heightAt, edgeDist: f.edgeDist, room }, boards);
-    ok(marks.length >= 2 && marks.length <= boards.length, `${id}: ${marks.length} marks for ${boards.length} forks`);
-    for (const m of marks) { const s = td.main.samples[m.i], lat = ((m.x - s.x) * s.rx + (m.z - s.z) * s.rz) * m.side, half = 7.7 * m.k; ok(lat - half > s.hw + 1, `${id} ${m.i}: reaches ${(s.hw - lat + half).toFixed(1)} m over the road`); ok(lat + half < s.hw + room(s, m.side) + 1, `${id} ${m.i}: stands in the wall`); for (const u of [-0.9, 0, 0.9]) { const g = f.heightAt(m.x + s.rx * u * half, m.z + s.rz * u * half); ok(Math.abs(g - m.y) < 3.5, `${id} ${m.i}: ground ${(g - m.y).toFixed(1)} m off`); } }
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), room = (s: (typeof td.main.samples)[number], side: number) => f.canyon!.footAt(s, side), boards = prisonSpots(td, f.heightAt, 1, 4711 + td.N, [], false).boards, near = boards.map(b => td.main.samples[b.i]);
+    const rim = landRim({ td, land: f.heightAt, edgeDist: f.edgeDist, geometry: 3, detail: 1, room: (s, side) => room(s, side) + 2.5 }).parts, walls = canyonWalls({ td, plan: f.canyon!, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 3, detail: 1 }).parts, tops = drawnTops([...rim, ...walls], near), marks = forkPlaces({ td, heightAt: f.heightAt, edgeDist: f.edgeDist, room, tops }, boards);
+    ok(marks.length >= 2 && marks.length <= boards.length, `${id}: ${marks.length} marks for ${boards.length} forks`); console.log(`   ${id}: ` + marks.map(m => `${m.i} k ${m.k} seen ${m.seen}/3 +${(m.y - td.main.samples[m.i].y).toFixed(1)} m`).join(', '));
+    for (const m of marks) { const s = td.main.samples[m.i], lat = ((m.x - s.x) * s.rx + (m.z - s.z) * s.rz) * m.side, half = 7.7 * m.k; ok(lat - half > s.hw + 1, `${id} ${m.i}: reaches ${(s.hw - lat + half).toFixed(1)} m over the road`); ok(lat + half < s.hw + room(s, m.side) + 1, `${id} ${m.i}: stands in the wall`); ok(m.y > s.y - m.side * s.hw * s.bank, `${id} ${m.i}: lower than the road`); ok(m.seen >= 2, `${id} ${m.i}: hidden from ${3 - m.seen} of 3 distances`);
+      for (const u of [-0.9, 0, 0.9]) { const x = m.x + s.rx * u * half, z = m.z + s.rz * u * half, g = f.heightAt(x, z); ok(g > m.y - 8.4 * m.k, `${id} ${m.i}: hangs ${(m.y - g).toFixed(1)} m over the ground`); ok(Math.max(g, tops(x, z)) < m.y + 2.6 * m.k, `${id} ${m.i}: rock up to its arrows`); } }
+    // the crown of a wall is one fine sheet: no triangle of the coarse land looks through it (a row of points against the sky)
+    let asked = 0, through = 0; const all = drawnTops(walls, near, 400); for (const n of near) for (let i = -90; i <= 90; i += 6) for (const sd of [-1, 1]) { const N = td.main.samples.length, q = td.main.samples[(td.main.samples.indexOf(n) + i + N) % N], F = room(q, sd); if (F > 200) continue; for (let d = F + 21; d < F + 29; d += 2.5) { /* (its last metres dive into the land) */ const x = q.x + q.rx * sd * (q.hw + d), z = q.z + q.rz * sd * (q.hw + d), t = all(x, z); if (t === -Infinity) continue; asked++; if (f.heightAt(x, z) > t + 0.6) through++; } }
+    ok(asked > 60, `${id}: ${asked} places on crowns asked`); console.log(`   ${id}: land above the crown at ${through} of ${asked} places`); ok(through <= asked * 0.05, `${id}: land looks through the crown at ${through} of ${asked} places`); /* (17 of 100 before the sheet lay on the land) */ [...rim, ...walls].forEach(g => g.dispose());
   }
+});
+
+test('scree: the rubble under a wall has runnels and blocks, and runs out flat at its toe', () => {
+  const v: number[] = []; for (let a = 0; a < 400; a += 1.1) for (let d = 0; d <= 18; d += 1.2) { const h = scree(a, d, 18, 12, 5); ok(Number.isFinite(h) && h > -1.6 && h < 4.6, `relief of ${h.toFixed(2)} m`); if (d === 0) ok(Math.abs(h) < 1e-6, 'the toe lies on the ground'); if (d > 4) v.push(h); }
+  const m = v.reduce((a, b) => a + b, 0) / v.length, dev = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); ok(dev > 0.35, `a ramp: it varies by ${dev.toFixed(2)} m`); ok(Math.abs(m) < 0.9, `it is ${m.toFixed(2)} m higher than the slope it lies on`);
 });
 
 test('desert edges: every place that had a steel rail has an edge of its course, clear of the road, and no two courses share floor or edge', () => {

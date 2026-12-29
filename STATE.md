@@ -142,9 +142,16 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KZD
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
 Sitzung 42 (Agent 9D). Sitzung 41 brach ab, bevor sie committen konnte. Ihre Arbeit an 2KZD bis 2KZF lag nur in `/root/w9d` auf beiden Render-Sandboxes (gleiche Fassung) und ist mit diesem Commit gesichert. Kein Issue an Agent 9D, kein Go zu Tatooine, deshalb bleiben die übrigen Welten liegen. Durchsicht von 120 Blicken auf `592d0ed` ergab drei Mängel, die nicht gemeldet waren:
+
+**Stand der Umsetzung (Bilder geprüft, Pflichtprüfung läuft):**
+
+- Wände aus Gesteinsschichten, Wandkrone ohne Zähne, feiner Deckel liegt überall über dem groben Land, Reihen nach echtem Abstand, Schutthänge mit Rinnen und Blöcken, niedrige Wände mit dünnen Schichten, Fels ohne verwaschene Projektion.
+- Abzweigweiser stehen nach der gezeichneten Oberfläche, nie unter Pistenhöhe, aus 48, 80 und 112 m frei zu sehen (8 von 8).
+
+**Ausgangslage:**
 
 - **2KZD, Wände:** Rillen mit fester Periode (`flute`, `butte`) geben Zinnen und Vorhangfalten. Freie Wandenden sinken geradlinig ab und stehen als schräge Lappen vor der nächsten Wand (Boonta-Kessel Sample 2.545, Arena 5.386, Dünenpass 5.442). Absätze wandern frei, statt den Schichten zu folgen.
 - **2KZE, Boden:** gelber Kalk unter blauem Himmelslicht wirkt grün, Rippel sehen aus wie Fell (Arena 2.572).
@@ -152,7 +159,7 @@ Sitzung 42 (Agent 9D). Sitzung 41 brach ab, bevor sie committen konnte. Ihre Arb
 
 ### NEXT STEP
 
-**Bilder des geretteten Stands an den genannten Stellen prüfen** (`/root/bin/w9d.sh`), Mängel beheben, Pflichtprüfung mit `gates.sh`, Bericht. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
+**Pflichtprüfung `gates.sh` auf dem letzten Commit abwarten**, dann Bericht mit Vergleich, Regeln, Quittung und Issue an den Auftraggeber. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -206,7 +213,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/strata.ts` (neu), `canyon.ts`, `landRim.ts`, `world.ts`, `tools/ci/nackt.ts` (neu), `unit.ts`: Schluchtwände aus Gesteinsschichten statt Sinusrillen, Messung steiler Hänge ohne Wand (2KZD). `surfaces.ts`: Bodenfarbe der Arena (2KZE). `forkMarks.ts` (neu), `prison.ts`, `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Abzweigweiser je Strecke (2KZF).
+- `src/game/strata.ts` (neu), `canyon.ts`, `landRim.ts`, `terrain.ts`, `terrainMaterial.ts`, `world.ts`, `tools/ci/nackt.ts` (neu), `unit.ts`: Schluchtwände aus Gesteinsschichten statt Sinusrillen, Messung steiler Hänge ohne Wand (2KZD). `surfaces.ts`: Bodenfarbe der Arena (2KZE). `forkMarks.ts` (neu), `prison.ts`, `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Abzweigweiser je Strecke (2KZF).
 - `src/game/offRoad.ts`, `underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `buildings/pieces.ts`, `tools/harness/schweb.js`, `frei.js` (neu), `tools/ci/unit.ts` (Test `desert lanes`), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Stufenzeile, Kopfende, Hofhäuser, sieben neue Stoffe (2KZC).
 - `tools/blender/pack.mjs` (neu), `src/game/kits.ts`: Bausatz verlustfrei gepackt, 3,4 MB (2KY).
@@ -260,6 +267,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T03:08Z | 2KZD-2KZF | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-29T03:05Z | 2KZF | Arbeitsbaum | `ONLY="fork marks"`: Standort, Sicht und Wandkrone | PASS | 8 Weiser, alle aus drei Entfernungen frei. Grobes Land über der Krone an 3 bis 4 % der Stellen, vorher 17 % (Boonta-Kessel). |
+| 2026-12-29T03:05Z | 2KZD, 2KZE | Arbeitsbaum | Bildproben: 18 Blicke auf drei Strecken, dazu alle Weiser aus 110 und 45 m | PASS | Keine Meldungen im Browser. |
 | 2026-12-28T23:22Z | 2KZ | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), dazu ein erzwungener Abbruch mit `BUILD_HEAP=350` | PASS | Vorher brach einer von drei Läufen an der Speichergrenze ab. Jetzt folgt ein neuer Lauf, beide Proben Exit 0. |
 | 2026-12-28T23:16Z | 2KZ-2KZC | `08187e61e396ef07d8f2c6de3a6cbf13e1a0cba5` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 513 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-28T23:12Z | 2KZA | Arbeitsbaum | `ONLY="desert lanes" npm run check:unit` | PASS | Neuer Test: Brücken und Ränder lassen jede Fahrbahn frei, auch an Mündungen. Weist den Fehler ohne `cutBuilt` nach. |
@@ -359,7 +369,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZD bis 2KZF: Zwischenstand aus Sitzung 41 gesichert, noch nicht geprüft.
+- **`THIS`:** 2KZD bis 2KZF: Wandkrone, Schutt, Felsprojektion, Standort der Weiser.
+- **`03935ed7af4b97052aad386dbd57851acbb50704`:** 2KZD bis 2KZF: Zwischenstand aus Sitzung 41 gesichert.
 - **`5b5eb243e3defd0a0bfa264302065251edfd0eac`:** 2KZD bis 2KZF: Durchsicht und Plan.
 - **`592d0ed3fa182a1ced529aa037c71110cf77cc68`:** Regeln des Auftraggebers zu Modellierung und Issues.
 - **`e6b26a9bc163960acd2ccd3b5a4a9aed73ef7879`:** Bau startet bei Speichermangel neu (`tools/build.mjs`).
