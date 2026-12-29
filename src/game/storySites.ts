@@ -89,7 +89,7 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
       const lat = s.hw + r + off, x = s.x + s.rx * side * lat, z = s.z + s.rz * side * lat; if (!g.clear(x, z, r, CLEAR)) { no('a road'); continue; }
       if (used.some(b => b.r >= SMALL && (b.x - x) ** 2 + (b.z - z) ** 2 < (b.r + r * 0.8) ** 2)) { no('taken'); continue; }
       const q = r * 0.62, h = [g.land(x, z), g.land(x + q, z), g.land(x - q, z), g.land(x, z + q), g.land(x, z - q)], lo = Math.min(...h), hi = Math.max(...h);
-      if (hi - lo > (kind === 'relay' ? 13 : size > 10 ? 7 : 4.4) + r * 0.12) { no('slope'); continue; } if (lo < g.sea + 0.6) { no('under water'); continue; }
+      if (hi - lo > (kind === 'relay' || kind === 'slide' /* (an avalanche lies at the foot of a slope) */ ? 13 : kind === 'niche' ? 8.5 : size > 10 ? 7 : 4.4) + r * 0.12) { no('slope'); continue; } if (lo < g.sea + 0.6) { no('under water'); continue; }
       const y = (h[0] + lo) / 2, most = GROWS[kind] ?? size, top = Math.max(size, Math.min(most, edge - y + (kind === 'relay' ? 20 + (side > 0 ? s.hR : s.hL) : 15) + 7 * rnd())); /* (a relay tower also looks over a canyon wall) */ if (y + top < edge + 2 || y > edge + 38) { no('too low or too high'); continue; }
       const view = shows(i, side, lat, x, y, z, top, r) * (kind === 'crash' ? 1.6 : 1); /* (its smoke stands far above it) */ if (view < (kind === 'mast' || kind === 'relay' ? 0.004 : LEAST)) { no('out of sight'); continue; }
       if (!best || view > best.view) best = { view, hit: { kind, i: ((i % N) + N) % N, side, x, y, z, r, top, yaw: Math.atan2(s.tx, s.tz), seed: Math.floor(rnd() * 1e9) } };
@@ -119,6 +119,8 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
   };
   const inside = (at: number[]) => { for (const i of at) { const hit = within(i); if (hit) return { hit, where: i }; } return null; };
   const keep = (hit: StorySite) => { out.push(hit); if (hit.kind !== 'span' && hit.kind !== 'duct') used.push(hit); };
+  // (2LY: what belongs to the high mountains and nowhere else gets its place first, before the camps and wrecks of every world have taken it)
+  if (td.def.theme === 'ice') for (let k = 0; k < 160; k++) { const at = Math.floor((0.11 + k * 0.618034) % 1 * N), hit = story([at, at + 9, at + 18], WIDE, ['slide', 'niche']); if (hit) { keep(hit.hit); break; } }
   for (const [a, b] of bareStretches(td, marks, LONGEST)) {
     let last = a;
     while ((b - last) * DS > LONGEST) {

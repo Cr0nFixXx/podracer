@@ -10,7 +10,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { kitPart } from '../kits';
-import { vaultRelief } from '../iceVaults';
+import { vaultDepth } from '../iceVaults';
 import { DAYLIGHT } from '../render/glacier';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
 import { beside, h2, overRoad, reach, v3, type Input, type Place } from './shared';
@@ -52,23 +52,27 @@ export function standsOf(td: TrackData): Stand[] {
     for (const [f, sd] of [[0.142, -1], [0.32, 1], [0.448, -1], [0.532, 1], [0.66, 1], [0.765, 1], [0.852, -1]] as const) put('winde', f, sd, 19, 8, 1, 0);
   }
   // ---- high mountains (2LX): what the people of the pass have built and left. Old stone, warm light, new pipes. [fraction, side, metres from the road, size]
-  const M = MOUNTAIN[td.def.id];
-  for (const [f, sd, d, k] of M.temples) put('bergtempel', f, sd, d, 36 * k, k, (h2(f * 71, 4) - 0.5) * 0.5);
-  for (const f of M.guards) for (const sd of [1, -1] as const) put('waechter', f, sd, 15, 9.5, 1, 0);
-  for (const [f, sd, d, k] of M.ruins) put('ruine', f, sd, d, 19 * k, k, (h2(f * 57, 8) - 0.5) * 1.1);
-  for (const [f, sd, d] of M.camps) put('lager', f, sd, d, 15, 1.1, (h2(f * 41, 6) - 0.5) * 1.6);
+  const M = MOUNTAIN[td.def.id], P = MASONS[td.def.id];
+  for (const [f, sd, d, k] of M.temples) put(P.temple, f, sd, d, 36 * k, k, (h2(f * 71, 4) - 0.5) * 0.5);
+  for (const f of M.guards) for (const sd of [1, -1] as const) put(P.guard, f, sd, 15, 9.5, 1, 0);
+  for (const [f, sd, d, k] of M.ruins) put(P.ruin, f, sd, d, 19 * k, k, (h2(f * 57, 8) - 0.5) * 1.1);
+  for (const [f, sd, d] of M.camps) put(P.camp, f, sd, d, 15, 1.1, (h2(f * 41, 6) - 0.5) * 1.6);
   M.lines.forEach((f, n) => {
     for (let q = 0; q <= 14; q++) { const i = Math.round(f * N) + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 8; if (!closed && (i < 70 || i > N - 50)) continue; const s = at(i); if (![-10, 0, 10].every(o => calm(at(i + o)))) continue;
       const two = ([1, -1] as const).map(sd => ({ sd, p: beside(s, sd * (s.hw + 9)) })); if (two.some(({ p }) => edge(p.x, p.z) < 6 || list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.9 * (o.r + 3)))) continue;
-      for (const { sd, p } of two) list.push({ part: 'fahnenmast', line: n, i: ((i % N) + N) % N, side: sd, out: 9, x: p.x, z: p.z, yaw: facing(s, sd), k: 1.6, r: 3.4 }); break; }
+      for (const { sd, p } of two) list.push({ part: P.mast, line: n, i: ((i % N) + N) % N, side: sd, out: 9, x: p.x, z: p.z, yaw: facing(s, sd), k: 1.6, r: 3.4 }); break; }
   });
-  for (let n = 0; n < 26; n++) { const f = 0.018 + n * 0.0378 + 0.008 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put('schrein', f, sd, 12 + 9 * h2(n, 14), 5.6, 0.85 + 0.35 * h2(n, 15), h2(n, 16) * 0.6 - 0.3); }
+  for (let n = 0; n < 26; n++) { const f = 0.018 + n * 0.0378 + 0.008 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put(P.shrine, f, sd, 12 + 9 * h2(n, 14), 5.6, 0.85 + 0.35 * h2(n, 15), h2(n, 16) * 0.6 - 0.3); }
   return out;
 }
+/** the same needs, two ways to build: cut stone and hot pipes at the glacier, slate, horn and sailcloth where the wind blows */
+const MASONS: Record<string, Record<'temple' | 'guard' | 'ruin' | 'camp' | 'mast' | 'shrine' | 'lamp', string>> = {
+  frost: { temple: 'bergtempel', guard: 'waechter', ruin: 'ruine', camp: 'lager', mast: 'fahnenmast', shrine: 'schrein', lamp: 'wegleuchte' }, howler: { temple: 'windkloster', guard: 'steinhorn', ruin: 'bogenruine', camp: 'gleiterlager', mast: 'hornmast', shrine: 'windschrein', lamp: 'hornleuchte' },
+};
 interface Pass { temples: readonly (readonly [number, 1 | -1, number, number])[]; guards: readonly number[]; ruins: readonly (readonly [number, 1 | -1, number, number])[]; camps: readonly (readonly [number, 1 | -1, number])[]; lines: readonly number[] }
 const MOUNTAIN: Record<string, Pass> = {
-  frost: { temples: [[0.158, -1, 92, 1], [0.528, 1, 104, 1.15]], guards: [0.086, 0.183, 0.729], ruins: [[0.036, -1, 44, 1], [0.545, -1, 62, 1.15], [0.712, -1, 46, 1], [0.856, 1, 44, 1]], camps: [[0.164, 1, 34], [0.507, -1, 46], [0.925, -1, 38]], lines: [0.03, 0.06, 0.138, 0.17, 0.3, 0.33, 0.425, 0.505, 0.556, 0.585, 0.706, 0.722, 0.843, 0.872, 0.93] },
-  howler: { temples: [[0.044, 1, 96, 1.05], [0.79, -1, 100, 1.15]], guards: [0.17, 0.35, 0.538, 0.892], ruins: [[0.135, 1, 46, 1], [0.456, 1, 44, 1], [0.69, -1, 46, 1.1], [0.768, 1, 58, 1.2]], camps: [[0.125, 1, 32], [0.48, -1, 34], [0.745, -1, 40], [0.826, 1, 38]], lines: [0.03, 0.124, 0.146, 0.285, 0.3, 0.448, 0.47, 0.5, 0.53, 0.635, 0.66, 0.7, 0.75, 0.812, 0.87, 0.978] },
+  frost: { temples: [[0.158, -1, 78, 1], [0.362, -1, 70, 0.95], [0.575, 1, 70, 0.9], [0.925, 1, 74, 1]], guards: [0.086, 0.183, 0.729], ruins: [[0.036, -1, 44, 1], [0.545, -1, 62, 1.15], [0.712, -1, 46, 1], [0.856, 1, 44, 1]], camps: [[0.164, 1, 34], [0.507, -1, 46], [0.925, -1, 38]], lines: [0.03, 0.06, 0.138, 0.17, 0.3, 0.33, 0.425, 0.505, 0.556, 0.585, 0.706, 0.722, 0.843, 0.872, 0.93] },
+  howler: { temples: [[0.044, 1, 88, 1.05], [0.372, -1, 70, 0.9], [0.79, -1, 88, 1.15]], guards: [0.17, 0.35, 0.538, 0.892], ruins: [[0.135, 1, 46, 1], [0.456, 1, 44, 1], [0.69, -1, 46, 1.1], [0.768, 1, 58, 1.2]], camps: [[0.125, 1, 32], [0.48, -1, 34], [0.745, -1, 40], [0.826, 1, 38]], lines: [0.03, 0.124, 0.146, 0.285, 0.3, 0.448, 0.47, 0.5, 0.53, 0.635, 0.66, 0.7, 0.75, 0.812, 0.87, 0.978] },
 };
 /** ground the canyon has to leave open */
 export const andoPlaces = (td: TrackData): Place[] => standsOf(td).map(s => ({ x: s.x, z: s.z, r: s.r }));
@@ -99,7 +103,7 @@ export class AndoWorks {
     for (const s of standsOf(td)) {
       const m = show(s.part, s.k); if (!m) continue; const q = S[s.i], road = q.y + q.ramp - s.side * q.hw * q.bank, r = s.r * 0.6, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
       // (the plinths go eight metres and more into the ground: the foot follows the middle of its ground, never far below the road it belongs to)
-      const y = Math.max(Math.min(mid, low + 5) - 0.4, s.out < 24 ? road - 5 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; keep(m, s.x, s.z, s.part === 'bergtempel' ? 3000 : s.part === 'fahnenmast' || s.part === 'schrein' ? 900 : s.part === 'segelfuss' ? 1500 : 1700); if (s.line !== undefined || s.part === 'bergtempel') this.tops.push({ s, p: s.part === 'bergtempel' ? v3(-7, 48, 0) : v3(0.8, 14.6, 0) }), this.tops[this.tops.length - 1].p.multiplyScalar(s.k).applyAxisAngle(v3(0, 1, 0), s.yaw).add(m.position);
+      const y = Math.max(Math.min(mid, low + 5) - 0.4, s.out < 24 ? road - 5 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; keep(m, s.x, s.z, isTemple(s.part) ? 3000 : s.line !== undefined || /schrein$/.test(s.part) ? 900 : s.part === 'segelfuss' ? 1500 : 1700); if (s.line !== undefined || isTemple(s.part)) this.tops.push({ s, p: s.part === 'bergtempel' ? v3(-7, 48, 0) : isTemple(s.part) ? v3(0, 49, 0) : v3(0.8, 14.6, 0) }), this.tops[this.tops.length - 1].p.multiplyScalar(s.k).applyAxisAngle(v3(0, 1, 0), s.yaw).add(m.position);
       if (s.part === 'segelfuss') { const w = show('segelrad', s.k); if (w) { w.position.copy(m.position); keep(w, s.x, s.z, 1500); this.sails.push({ m: w, speed: (0.55 + 0.4 * h2(s.i, 3)) * (h2(s.i, 5) > 0.5 ? 1 : -1), from: h2(s.i, 7) * 6 }); } }
       if (s.part === 'winde') {
         const g = show('gleiter', 1.25), p = beside(q, s.side * q.hw * 0.16, 34), foot = v3(s.x, y + 9.7, s.z), home = v3(p.x, Math.max(q.y + 58 + 16 * h2(s.i, 2), y + 46), p.z); if (!g) continue;
@@ -115,8 +119,13 @@ export class AndoWorks {
   private mountains(o: Input, show: (part: string, k: number, to?: THREE.Object3D) => THREE.Mesh | null, keep: (m: THREE.Object3D, x: number, z: number, far: number) => void) {
     const { td } = o, frost = td.def.id === 'frost', lines: Line[] = [];
     for (const a of this.tops) for (const b of this.tops) if (a.s.line !== undefined && a.s.line === b.s.line && a.s.side > b.s.side) lines.push({ a: a.p, b: b.p, sag: 2.6 }, { a: a.p.clone().add(v3(0, -2.2, 0)), b: b.p.clone().add(v3(0, -0.6, 0)), sag: 2.2 });
-    for (const t of this.tops.filter(q => q.s.part === 'bergtempel')) { const near = this.tops.filter(q => q.s.line !== undefined && q.p.distanceTo(t.p) < 260 && q.s.side === t.s.side).sort((a, b) => a.p.distanceTo(t.p) - b.p.distanceTo(t.p)).slice(0, 3); for (const q of near) lines.push({ a: t.p, b: q.p, sag: 9 }); }
+    for (const t of this.tops.filter(q => isTemple(q.s.part))) { const near = this.tops.filter(q => q.s.line !== undefined && q.p.distanceTo(t.p) < 260 && q.s.side === t.s.side).sort((a, b) => a.p.distanceTo(t.p) - b.p.distanceTo(t.p)).slice(0, 3); for (const q of near) lines.push({ a: t.p, b: q.p, sag: 9 }); }
     if (lines.length) { const g = flagLines(lines), m = flagSkin(); this.gone.push(g, m); const f = new THREE.Mesh(g, m); f.name = 'Fahnenleinen'; f.castShadow = f.receiveShadow = true; this.group.add(f); }
+    // a way of lamps from the road to the stairs of every temple: two rows, never quite straight
+    for (const t of standsOf(td)) if (isTemple(t.part)) {
+      const s = td.main.samples[t.i], door = v3(38 * t.k, 0, 0).applyAxisAngle(v3(0, 1, 0), t.yaw).add(v3(t.x, 0, t.z)), gate = beside(s, t.side * (s.hw + 9)), dx = door.x - gate.x, dz = door.z - gate.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, n = Math.floor(L / 8.5);
+      for (let i = 0; i <= n; i++) for (const w of [1, -1]) { const q = i / Math.max(1, n), bend = 5 * Math.sin(q * Math.PI * 1.4 + t.i), x = gate.x + dx * q - uz * (w * 3.6 + bend), z = gate.z + dz * q + ux * (w * 3.6 + bend); if (o.edgeDist(x, z) < 6) continue; const m = show(MASONS[td.def.id].lamp, 1.15 + 0.2 * h2(i, t.i + w)); if (!m) return; m.position.set(x, o.heightAt(x, z) - 0.1, z); m.rotation.y = Math.atan2(-uz, ux) + (h2(i, w + 5) - 0.5) * 0.5; keep(m, x, z, 520); }
+    }
     const ice = o.vaultIce?.() ?? o.skins.solid, up = v3(0, 1, 0), turn = new THREE.Matrix4(), lean = new THREE.Matrix4();
     for (const path of td.paths) {
       const S = path.samples, runs: [number, number, number][] = []; let from = -1;
@@ -133,14 +142,14 @@ export class AndoWorks {
         const style = frost ? 'glacier' : 'slate', put = (part: string, i: number, lat: number, y: number, k: THREE.Vector3, yaw: number, stone = false) => {
           const s = S[i], m = show(part, 1); if (!m) return; if (!stone) m.material = ice; m.scale.copy(k); m.position.set(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + y, s.z + s.rz * lat); m.rotation.y = yaw; keep(m, m.position.x, m.position.z, 480);
         }, even = (k: number) => v3(k, k, k);
-        for (let i = a + 14, n = 0; i < b - 14; i += 8, n++) {
+        for (let i = a + 12, n = 0; i < b - 12; i += 5, n++) {
           const s = S[i], W = s.hw + TUNNEL_SHOULDER, H = s.roof - 1.5, d = (q: number) => h2(i + path.id * 911, q), roofAt = (lat: number) => 1.5 + H * tunnelProfile(Math.min(1, Math.abs(lat) / W)), sd = (n % 2 ? 1 : -1) as 1 | -1, free = (q: number) => !(q > 0 ? s.openR : s.openL) && [-9, 9].every(o2 => { const t = S[i + o2]; return t && !(q > 0 ? t.openR : t.openL); });
-          { const lat = (d(1) - 0.5) * 1.2 * W, y = roofAt(lat), back = Math.max(0, vaultRelief(style, s.x + s.rx * lat, s.y + y, s.z + s.rz * lat)); put('zapfenfeld', i, lat, y + back + 0.25, v3(0.7 + 0.5 * d(2), Math.max(0.3, Math.min(1.15, (y - 21.4) / 6.7)), 0.7 + 0.5 * d(3)), d(4) * 6); }
-          if (n % 2 === 0 && free(sd)) { const lat = sd * (s.hw + 2.25), k = 0.5 + 0.28 * d(5); put('eissaeule', i, lat, 0.1, v3(k, (roofAt(lat) + 2.6) / 27, k), d(6) * 6); }
-          if (n % 2 === 1 && free(-sd)) { const y = 10 + 7 * d(7), l = Math.cbrt(Math.max(0, 1 - ((y - 1.5) / H) ** 3)), k = 0.6 + 0.3 * d(8); put('eisvorhang', i, -sd * (W * l + 0.7), y, even(k), facing(s, -sd)); }
-          if (n % 3 === 1 && free(sd)) put('eisbruch', i, sd * (s.hw + 3), 0.3, even(0.4 + 0.22 * d(9)), d(10) * 6);
+          { const lat = (d(1) - 0.5) * 1.2 * W, y = roofAt(lat), back = Math.max(0, vaultDepth(style, s.x + s.rx * lat, s.y + y, s.z + s.rz * lat, 1 - Math.abs(lat / W) ** 3)); put('zapfenfeld', i, lat, y + back + 0.25, v3(0.7 + 0.5 * d(2), Math.max(0.3, Math.min(1.15, (y - 21.4) / 6.7)), 0.7 + 0.5 * d(3)), d(4) * 6); }
+          if (n % 2 === 0 && free(sd)) { const deep = vaultDepth(style, s.x + sd * s.rx * W, s.y + 5, s.z + sd * s.rz * W, 0), lat = sd * (s.hw + 2.25 + Math.max(0, deep - 1.6) * 0.45 * d(11)), k = 0.46 + 0.34 * d(5) + Math.max(0, deep) * 0.05; put('eissaeule', i, lat, 0.1, v3(k, (roofAt(lat) + 2.6) / 27, k), d(6) * 6); }
+          if (n % 2 === 1 && free(-sd)) { const y = 10 + 7 * d(7), l = Math.cbrt(Math.max(0, 1 - ((y - 1.5) / H) ** 3)), k = 0.6 + 0.42 * d(8), back = Math.max(0, vaultDepth(style, s.x - sd * s.rx * W * l, s.y + y, s.z - sd * s.rz * W * l, 1 - l)); put('eisvorhang', i, -sd * (W * l + 0.6 + back), y, even(k), facing(s, -sd)); }
+          if (n % 3 === 1 && free(sd)) { const deep = Math.max(0, vaultDepth(style, s.x + sd * s.rx * W, s.y + 2, s.z + sd * s.rz * W, 0)); put('eisbruch', i, sd * (s.hw + 3 + deep * 0.6), 0.3, even(0.4 + 0.22 * d(9) + deep * 0.09), d(10) * 6); }
         }
-        for (const [t, sd] of [[0.18, 1], [0.5, -1], [0.81, 1]] as const) { const i = Math.round(a + (b - a) * t), s = S[i]; if (path.isCave || (sd > 0 ? s.openR : s.openL)) continue; put('kultnische', i, sd * (s.hw + TUNNEL_SHOULDER + 0.7), 0, even(0.84), facing(s, sd), true); }
+        for (const [t, sd] of [[0.18, 1], [0.5, -1], [0.81, 1]] as const) { const i = Math.round(a + (b - a) * t), s = S[i]; if (path.isCave || (sd > 0 ? s.openR : s.openL)) continue; put('kultnische', i, sd * (s.hw + TUNNEL_SHOULDER + 0.5 + Math.max(0, vaultDepth(style, s.x + sd * s.rx * (s.hw + 3.4), s.y + 4, s.z + sd * s.rz * (s.hw + 3.4), 0))), 0.2, even(0.84), facing(s, sd), true); }
       }
     }
   }
@@ -157,6 +166,7 @@ export class AndoWorks {
   }
   dispose() { for (const g of this.gone) g.dispose(); this.group.removeFromParent(); }
 }
+const isTemple = (part: string) => part === 'bergtempel' || part === 'windkloster';
 interface Line { a: THREE.Vector3; b: THREE.Vector3; sag: number }
 /** colours of the pass: ochre, bone, oxide red, slate blue, moss */
 const FLAGS = [0xc98a2e, 0xe6dfcd, 0x9c3d2a, 0x3d6478, 0x6b7a4a];

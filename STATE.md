@@ -152,7 +152,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2LW
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
 Sitzung 44 (Agent 9D). **Rückmeldung zu Ando Prime liegt vor** (Issue #37, 29.12.2026): bergiger, mehr Bauten und offene Gebiete mit Erzählorten, Tunnel und Höhlen ganz neu, keine „Wasserfälle“, seltsame Formen am ersten Sprung der Heulerschlucht, mehr Himalaya. Daraus 2LW bis 2LZ.
 
@@ -226,7 +226,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 - `src/game/canyon.ts`, `terrain.ts`, `terrainErosion.ts`, `render/glacier.ts` (`coldFace`, `hangingIce`), `terrainMaterial.ts`, `world.ts`, `data.ts` (kürzere Klammen), `landmarks.ts`: Hochgebirge auf Ando Prime, Wände mit eigenem Material (2LW).
 - `src/game/iceVaults.ts` (neu), `world.ts`, `courses/frost.ts`: feine Tunnelwände, Licht im Relief, keine Stahlbögen mehr (2LX).
-- `tools/blender/ando.py`, `src/assets/kits/ando.json`, `courses/ando.ts`: 13 neue Bauteile und ihre Plätze, Fahnenleinen (2LX, 2LY). `waterfalls.ts`: keine Eisfälle auf Ando Prime (2LZ).
+- `tools/blender/ando.py`, `src/assets/kits/ando.json`, `courses/ando.ts`: 21 neue Bauteile, je Strecke eigene, Lichterwege, Fahnenleinen (2LX, 2LY). `storySites.ts`: Lawine oder Nische bekommt auf dem Eis zuerst einen Platz (2LY). `waterfalls.ts`: keine Eisfälle auf Ando Prime, `terrain.ts` (`landFacts`): Schluchtversion im Speicherschlüssel (2LZ).
+- `tools/ci/unit.ts`: Tests `high mountains`, `a refined vault`, `what the browser keeps`.
 - `src/game/canyon.ts` (Pläne `frost`, `howler`), `render/glacier.ts` (`coldWall`), `terrainMaterial.ts`, `world.ts`: Landschaft und Wände von Ando Prime (2LR).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `src/game/kits.ts`, `courses/ando.ts` (neu), `frost.ts`, `howler.ts`, `index.ts`, `storySites.ts`, `ambience.ts`, `props.ts`: neun Bauteile und ihre Plätze, Gondeln und Steinringe entfernt (2LS).
 - `src/game/data.ts`: Gabelung mit drei Wegen am Frostspalt-Ring, Eisfall bei 0,092 (2LT). `src/game/iceBridges.ts` (neu): Brücken (2LU).
@@ -286,6 +287,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T14:12Z | 2LW-2LZ | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T14:02Z | 2LW-2LZ | Arbeitsbaum | acht betroffene Modultests einzeln | PASS | Seitenschlucht, Lawine und Nische, Bauten je Strecke, Tunnelwand, Speicherschlüssel, Mündungen, Brückenwände. |
+| 2026-12-29T14:01Z | 2LW-2LZ | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | 519 von 522. Seitenschlucht: Gegner kam ohne die Klamm davor zu schnell an, Klamm wieder in alter Länge. Heulerschlucht ohne Lawine und Nische, wird jetzt zuerst gesucht. Gipfel im Mittel 125 m, angehoben. |
+| 2026-12-29T13:46Z | 2LW-2LZ | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | 515 von 518. Beide Strecken teilten sich sechs Bauteile, dazu Seitenschlucht und Lawine wie oben. |
 | 2026-12-29T05:49Z | 2LS | `97356b7315ff6361ed87fdce8cb0fba347f1255b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T05:48Z | 2LS | Arbeitsbaum | Kluftnester gezählt und über den Fahrbahnen gemessen, sieben betroffene Modultests | PASS | Sechs Nester, keines über einer Bahn. Mit dem festen Abstand aus `4986e58` stand gar keines mehr. |
 | 2026-12-29T05:43Z | 2LS | `4986e58219a2960efcfbf33fa800e3f7b1c7bed3` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 518 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -406,7 +411,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LW bis 2LZ: Zwischenstand, Hochgebirge, Bauteile, Tunnelwände.
+- **`THIS`:** 2LW bis 2LZ: Hochgebirge fertig zur Prüfung, eigene Bauart je Strecke, drei neue Tests.
+- **`edbafb3b77ad7df9db469cf0d6e9dde7e47467ac`:** 2LW bis 2LZ: Zwischenstand, Hochgebirge, Bauteile, Tunnelwände.
 - **`0290c14fa63c4e3d00a6995891ac689d31f773f3`:** 2LS: Quittung.
 - **`97356b7315ff6361ed87fdce8cb0fba347f1255b`:** 2LS: Kluftnester in passender Größe.
 - **`4986e58219a2960efcfbf33fa800e3f7b1c7bed3`:** 2LS: Kluftnester mit Abstand zur Bahn, Bericht, Regeln, Übergabe.

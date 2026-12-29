@@ -327,7 +327,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (core && td.def.id === 'ashfall') { const cold = rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.7, envMapIntensity: 0.22, light: { color: new THREE.Color('#b9d6ff').multiplyScalar(caveGain * 0.62) } })); cold.name = 'Kühlstollen'; caveRock.built = cold; disposables.push(cold); }
   // (2LX) the Heulerschlucht is cut from slate, below ground too: dark rock with rime on it. The glacier keeps its blue vaults for itself.
   if (theme.id === 'ice' && core && td.def.id === 'howler') {
-    const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#ffd9ae').multiplyScalar(caveGain * k), level } }));
+    const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#ffd9ae').multiplyScalar(caveGain * k), level } }), 0.32);
     caveRock.lit.dispose(); caveRock.lit = slate(1.15); caveRock.built = slate(1.0); caveRock.built.name = 'Schieferstollen'; disposables.push(caveRock.built);  }
   if (theme.id === 'ice' && core) { caveRock.vault = td.def.id === 'howler' ? ['slate', 'split'] : ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#ffe6c8').multiplyScalar(caveGain * 0.95)); disposables.push(caveRock.ice); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
@@ -1644,11 +1644,11 @@ function buildTunnel(
         // rock shelf between the road edge and the cave wall (rises 1.4 m, hides the embankment), stalagmites and a glowing vein per side
         const addSideFloor = (sd: number, open: boolean, prev: number) => {
           if (open) return -1;
-          const r0 = caveFloor.pos.length / 3, COLS = 4;
-          const lIn = sd * (s.hw - 0.15), lOut = sd * (Wd + 1.8);
+          const r0 = caveFloor.pos.length / 3, COLS = rock.vault && !mineRun ? 10 : 4; // (2LX: the floor runs on into the bays)
+          const lIn = sd * (s.hw - 0.15), lOut = sd * (Wd + (COLS > 4 ? 7.4 : 1.8));
           for (let c = 0; c < COLS; c++) {
             const f = c / (COLS - 1), lat = lIn + (lOut - lIn) * f;
-            const shelf = f === 0 ? 0.1 : f === COLS - 1 ? 1.4 : 0.35 * f + (vnoise(i * 0.22 + sd * 5, c * 1.3) - 0.42) * 1.1 * Math.sin(f * Math.PI);
+            const shelf = f === 0 ? 0.1 : COLS > 4 ? 1.5 * f * f + (vnoise(i * 0.31 + sd * 5, c * 1.7) - 0.4) * 1.3 * Math.min(1, f * 3) + (vnoise(i * 0.83 + sd * 9, c * 3.1) - 0.5) * 0.5 * Math.min(1, f * 4) : f === COLS - 1 ? 1.4 : 0.35 * f + (vnoise(i * 0.22 + sd * 5, c * 1.3) - 0.42) * 1.1 * Math.sin(f * Math.PI);
             put(caveFloor, s, lat, shelf, f * 0.5, s.s / 14, litAt(i, lat, shelf));
           }
           if (prev >= 0) for (let c = 0; c < COLS - 1; c++) {

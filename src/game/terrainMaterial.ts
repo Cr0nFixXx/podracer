@@ -393,7 +393,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.bump) {
     const dec = (t: N) => t.xyz.mul(2).sub(1);
     const nFade = ssInv(750.0, 140.0, dist); // distance normal attenuation eliminates horizon specular shimmer
-    let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
+    let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(o.cold ? mix(float(0.85), float(0.34), smoothstep(45, 210, length(positionView))) /* (2LW: a whole mountainside in one look, its relief repeated like bricks) */ : 0.85));
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(faceF ? microF.mul(oneMinus(faceF)) : microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN); if (grain) nxy = nxy.add(grain.xy.mul(2).sub(1).mul(grainF).mul(0.7).mul(oneMinus(faceF))).add(face.xy.mul(2).sub(1).mul(faceF).mul(0.6));

@@ -29,8 +29,14 @@ export function vaultRelief(style: VaultStyle, x: number, y: number, z: number):
   // beds of slate, tilted, each broken into blocks of its own length
   const big = style === 'slate' ? 1 : 0.55, t = (y + 0.21 * x - 0.13 * z + 3.4 * noise3(x / 29, y / 29, z / 29)) / 1.35, b = Math.floor(t), f = t - b, wide = 2.6 + 2.8 * H(b, 5, 1);
   const p = (x * 0.83 + z * 0.55) / wide + 9 * H(b, 1, 2), q = (z * 0.83 - x * 0.55) / wide + 9 * H(b, 3, 4), block = H(b, Math.floor(p), Math.floor(q)), lip = Math.min(1, Math.min(f, 1 - f) * 7);
-  return big * (-0.7 + 1.9 * block * block + 0.28 * lip + 1.1 * (noise3(x / 13, y / 9, z / 13) - 0.45)) + 0.2 * (noise3(x / 1.4, y / 1.1, z / 1.4) - 0.5);
+  return big * (-0.7 + 1.9 * block * block + 0.28 * lip + 1.1 * (noise3(x / 13, y / 9, z / 13) - 0.45)) + 0.12 * (noise3(x / 1.4, y / 1.1, z / 1.4) - 0.5);
 }
+
+/** Bays of a cave: here and there its wall draws back several metres, so that it is a row of halls and not a pipe. `high` 0 wall … 1 crown: over the road the
+ *  hill that covers the cave is thin, there it stays as it is. Only the two natural caves have them. */
+export const vaultBay = (style: VaultStyle, x: number, y: number, z: number, high: number) => style === 'hewn' || style === 'split' ? 0 : Math.min(5, 15 * Math.max(0, noise3(x / 23, y / 70, z / 23) - 0.46)) * Math.max(0, 1 - 1.5 * high);
+/** how far the finished wall stands behind the profile the physics knows */
+export const vaultDepth = (style: VaultStyle, x: number, y: number, z: number, high: number) => Math.max(-0.95 + 0.35 * high, vaultRelief(style, x, y, z)) + vaultBay(style, x, y, z, high);
 
 /** The shell of `buildTunnel` (rings of `per` corners, foot to foot), `levels` times split and shaped. Attributes are carried over. */
 export function refineVault(g: THREE.BufferGeometry, style: VaultStyle, levels: number, per: number): THREE.BufferGeometry {
@@ -53,12 +59,12 @@ export function refineVault(g: THREE.BufferGeometry, style: VaultStyle, levels: 
   }
   const n = pos.length / 3, xyz = new Float32Array(pos), depth = new Float32Array(n);
   for (let v = 0; v < n; v++) {
-    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], l = Math.hypot(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1, high = Math.max(0, out * nor[v * 3 + 1] / l), d = Math.max(-0.95 + 0.35 * high, vaultRelief(style, x, y, z)) * calm[v] * out / l; depth[v] = d * out * l;
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], l = Math.hypot(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1, high = Math.max(0, out * nor[v * 3 + 1] / l), d = vaultDepth(style, x, y, z, high) * calm[v] * out / l; depth[v] = Math.min(2, d * out * l);
     xyz[v * 3] = x + nor[v * 3] * d; xyz[v * 3 + 1] = y + nor[v * 3 + 1] * d; xyz[v * 3 + 2] = z + nor[v * 3 + 2] * d;
   }
   const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(xyz, 3)); r.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (lit) r.setAttribute('aLit', new THREE.Float32BufferAttribute(lit, 1)); r.setIndex(idx); r.computeVertexNormals();
   // The light of the lamps is worked into the corners (`aLit`) and knows nothing of this relief: a rim that looks at the lamps catches more of it, the
   // flank of a cup less, its floor least. Without this the finest shape stayed flat.
-  if (lit) { const Q = r.attributes.normal.array as Float32Array, A = r.attributes.aLit.array as Float32Array; for (let v = 0; v < n; v++) { const l = Math.hypot(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1, face = Math.max(0, (Q[v * 3] * nor[v * 3] + Q[v * 3 + 1] * nor[v * 3 + 1] + Q[v * 3 + 2] * nor[v * 3 + 2]) / l), side = -out * (Q[v * 3] * 0.55 + Q[v * 3 + 1] * 0.3 + Q[v * 3 + 2] * 0.78); A[v] *= Math.max(0.12, (0.18 + 0.92 * face ** 5) * (1 + 0.42 * side) * (1.22 - 0.36 * Math.max(-0.6, Math.min(2, depth[v])))) * 1.25; } }
+  if (lit) { const rock = style === 'slate' || style === 'split' /* (its faces are flat: the full contrast made fur of them) */, Q = r.attributes.normal.array as Float32Array, A = r.attributes.aLit.array as Float32Array; for (let v = 0; v < n; v++) { const l = Math.hypot(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2]) || 1, face = Math.max(0, (Q[v * 3] * nor[v * 3] + Q[v * 3 + 1] * nor[v * 3 + 1] + Q[v * 3 + 2] * nor[v * 3 + 2]) / l), side = -out * (Q[v * 3] * 0.55 + Q[v * 3 + 1] * 0.3 + Q[v * 3 + 2] * 0.78); A[v] *= Math.max(0.12, (rock ? 0.52 + 0.5 * face * face : 0.18 + 0.92 * face ** 5) * (1 + (rock ? 0.24 : 0.42) * side) * (1.22 - 0.36 * Math.max(-0.6, Math.min(2, depth[v])))) * 1.25; } }
   return r;
 }

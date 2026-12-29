@@ -57,12 +57,15 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   // a glacier: thick banks that break into upright blocks, narrow crevasses, ledges over the drop where the ice has calved
   frost: { style: { bed: 6.4, bench: 0.5, talus: 0.11, flute: 1.9, relief: 0.5, notch: 0.38, seed: 29, tall: 0.92 }, stretches: [
     [0, 'A', 'A'], [0.022, 'W', 'H'], [0.045, 'H', 'W'], [0.072, 'H', 'H'], [0.092, 'E', 'E'], [0.127, 'H', 'H'], [0.14, 'K', 'W'], [0.178, 'H', 'H'], [0.188, 'E', 'E'], [0.218, 'D', 'H'], [0.268, 'W', 'D'], [0.306, 'H', 'H'], [0.343, 'W', 'H'], [0.37, 'H', 'D'], [0.403, 'D', 'H'], [0.42, 'H', 'W'], [0.438, 'E', 'E'], [0.479, 'H', 'H'],
-    [0.492, 'K', 'K'], [0.566, 'H', 'H'], [0.598, 'W', 'H'], [0.62, 'H', 'W'], [0.638, 'E', 'E'], [0.702, 'W', 'H'], [0.738, 'E', 'E'], [0.832, 'H', 'W'], [0.875, 'D', 'H'], [0.915, 'W', 'W'], [0.945, 'H', 'D'], [0.97, 'A', 'A']] },
+    [0.492, 'K', 'K'], [0.566, 'H', 'H'], [0.598, 'E', 'E'], [0.702, 'W', 'H'], [0.738, 'E', 'E'], [0.832, 'H', 'W'], [0.875, 'D', 'H'], [0.915, 'W', 'W'], [0.945, 'H', 'D'], [0.97, 'A', 'A']] },
   // a gorge the wind has worked on: thin beds of dark slate, snow on every step, walls that lean over the road, one bowl of powder low down
   howler: { style: { bed: 1.6, bench: 0.95, talus: 0.2, flute: 1.15, relief: 1.35, notch: 0.62, seed: 71, tall: 1.22 }, stretches: [
     [0, 'A', 'A'], [0.036, 'K', 'K'], [0.078, 'E', 'E'], [0.112, 'H', 'W'], [0.156, 'D', 'H'], [0.178, 'E', 'E'], [0.272, 'H', 'H'], [0.308, 'D', 'H'], [0.342, 'H', 'D'], [0.36, 'W', 'H'], [0.395, 'H', 'W'], [0.42, 'H', 'H'], [0.442, 'H', 'W'], [0.47, 'W', 'H'], [0.49, 'H', 'H'], [0.516, 'H', 'D'], [0.547, 'E', 'E'],
     [0.622, 'H', 'H'], [0.674, 'W', 'H'], [0.702, 'H', 'W'], [0.735, 'K', 'K'], [0.845, 'D', 'H'], [0.885, 'H', 'H'], [0.898, 'E', 'E'], [0.971, 'W', 'W'], [0.985, 'A', 'A']] },
 };
+
+/** is the land of this course cut by a plan? Then the browser may keep it only together with `CANYON_REV`. */
+export const isCut = (id: string | undefined) => !!id && id in PLANS;
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;

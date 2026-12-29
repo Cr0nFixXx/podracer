@@ -1,4 +1,4 @@
-import { canyonWalls, scree } from '../../src/game/canyon';
+import { CANYON_REV, canyonWalls, scree } from '../../src/game/canyon';
 import { Strata } from '../../src/game/strata';
 import { drawnTops, forkPlaces } from '../../src/game/forkMarks';
 import { bareSlopes } from './nackt';
@@ -20,6 +20,7 @@ import { blisterGeometry, gasColour } from '../../src/game/render/seep';
 import { dryTunnels } from '../../src/game/dryTunnels';
 import { carpet, CARPETS, cavernRun, FALLS, Gasspeicher, gorgeOf, HOMES, homesAt, lakesOf, MAIN, mainsOf, PUMP, swapsOf } from '../../src/game/courses/derby';
 import { standsOf } from '../../src/game/courses/ando';
+import { refineVault } from '../../src/game/iceVaults';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
@@ -94,7 +95,7 @@ import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podF
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
-import { makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
+import { landFacts, makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
 import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile, wrapped } from '../../src/game/nearRelief';
 import { ringGeometry } from '../../src/game/nearGround';
 import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
@@ -7826,6 +7827,29 @@ test('Ando Prime: gates, towers, sails and winches of both courses stand clear o
     for (const a of list) for (const b of list) ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 9, `${id}: ${a.part} and ${b.part} at ${a.i} stand in each other`);
   }
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`);
+});
+test('Ando Prime: high mountains – flanks without a wall climb away from the road, summits stand close behind it, no desert plateau is left (2LW)', () => {
+  for (const id of ['frost', 'howler']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 4.5), plan = f.canyon!, S = td.main.samples; let flank = 0, open = 0, rise = 0, tops: number[] = [];
+    S.forEach((s, i) => { if (i % 6 || s.roof || s.gap || s.bridge) return; open++; for (const sd of [0, 1] as const) { const side = sd ? 1 : -1; if (plan.flank[0][sd][i] < 0.95) continue; flank++;
+      const at = (d: number) => f.heightAt(s.x + s.rx * side * (s.hw + d), s.z + s.rz * side * (s.hw + d)), edge = s.y - side * s.hw * s.bank; ok(at(6) < edge + 4, `${id}: at ${i} the land stands ${(at(6) - edge).toFixed(1)} m high six metres beside the road`); if (at(170) > at(30) + 22) rise++; tops.push(Math.max(at(260), at(380), at(520)) - edge); } });
+    ok(flank > open * 0.75, `${id}: only ${flank} of ${open * 2} sides are flanks`); ok(rise > flank * 0.6, `${id}: ${rise} of ${flank} flanks climb`); tops.sort((a, b) => a - b); ok(tops[tops.length >> 1] > 120 /* (the plateau before 2LW lay some 60 m high) */, `${id}: summits of ${tops[tops.length >> 1].toFixed(0)} m behind the road (median)`);
+    console.log(`   ${id}: ${flank} flanks of ${open * 2} sides, ${rise} climb, summits ${tops[tops.length >> 1].toFixed(0)} m (median), ${tops[Math.floor(tops.length * 0.9)].toFixed(0)} m (every tenth)`);
+  }
+});
+test('land: what the browser keeps of a course that is cut into its land carries the revision of the canyons (Issue #37)', () => {
+  let cut = 0; for (const def of TRACKS) { const td = trackOf(def.id), theme = THEMES[def.theme], plan = makeTerrainField(td, theme, 14, false).canyon, facts = JSON.stringify(landFacts(td, theme)); eq(facts.includes(`canyon ${CANYON_REV}`), !!plan, `${def.id}: revision in the key`); if (plan) cut++; }
+  ok(cut >= 5, `${cut} courses with a plan`);
+});
+test('Ando Prime: a refined vault never comes further into the tunnel than its shoulder, keeps its mouth and stays closed (2LX)', () => {
+  const ring = 29, rows = 24, g = new GPU3.BufferGeometry(), pos: number[] = [], uvs: number[] = [], idx: number[] = [], lit: number[] = [];
+  for (let r = 0; r < rows; r++) for (let a = 0; a < ring; a++) { const t = Math.PI * a / (ring - 1); pos.push(30 * Math.cos(t), 27 * Math.sin(t), r * 2); uvs.push(r / 7, a / 9); lit.push(1); if (r && a) { const k = r * ring + a; idx.push(k - ring - 1, k - ring, k - 1, k - ring, k, k - 1); } }
+  g.setAttribute('position', new GPU3.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new GPU3.Float32BufferAttribute(uvs, 2)); g.setAttribute('aLit', new GPU3.Float32BufferAttribute(lit, 1)); g.setIndex(idx);
+  for (const style of ['glacier', 'slate', 'hewn', 'split'] as const) {
+    const f = refineVault(g, style, 2, ring), p = f.attributes.position, n = p.count; ok(f.index!.count === idx.length * 16, 'four times four'); let least = 99, most = -99;
+    for (let i = 0; i < n; i++) { const x = p.getX(i), y = Math.max(0, p.getY(i)), z = p.getZ(i), d = Math.hypot(x / 30, y / 27) * Math.min(30, 27) - 27; ok(Number.isFinite(x + y + z), `${style}: corner ${i}`); least = Math.min(least, d); most = Math.max(most, d); if (z < 0.01 || z > (rows - 1) * 2 - 0.01) ok(Math.abs(d) < 0.35, `${style}: the mouth moved by ${d.toFixed(2)} m`); }
+    ok(least > -1.35, `${style}: the wall comes ${(-least).toFixed(2)} m into the tunnel`); ok(most > (style === 'glacier' || style === 'slate' ? 1.2 : 0.2) && most < 8, `${style}: it draws back ${most.toFixed(2)} m`);
+  }
 });
 test('Heulerschlucht: fangs stand where the wind crosses the road, the mine is under rock', () => {
   const { td } = courseInput('howler'), { at, list } = fangsOf(td), S = td.main.samples; ok(at.length >= 4, `${at.length} places with fangs`); ok(list.length >= at.length * 4, `${list.length} fangs`);

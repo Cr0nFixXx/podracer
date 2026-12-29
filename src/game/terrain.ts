@@ -8,7 +8,7 @@ import { impactSection } from './impacts';
 import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packErosion, unpackErosion, type ErosionMap } from './terrainErosion';
 import { readBytes, texPut, textureFingerprint } from './texStore';
 import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
-import { CANYON_REV, WALL_RISE, canyonPlan, landBack, type CanyonPlan } from './canyon';
+import { CANYON_REV, WALL_RISE, canyonPlan, isCut, landBack, type CanyonPlan } from './canyon';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -472,7 +472,10 @@ const ERODED = 2600, ERODED_RIM = 240;
 type Eroded = ErosionMap & { ground: Uint8Array; mx: number };
 const eroMemo = new Map<string, Eroded>();
 const eroId = (td: TrackData, theme: ThemeDef) => (td.def?.id ? `${td.def.id}|${theme.id}|${td.N}` : '');
-const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify([EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds), ...(theme.id === 'desert' || theme.id === 'mesa' || theme.id === 'ice' /* (2LW: missing here, and whoever had driven a course before got the old land behind the new walls) */ ? [CANYON_REV] : [])]))}`;
+/** everything the shape of the land follows from. (2LZ: `CANYON_REV` was asked for by theme, and the ice was not on that list. The Heulerschlucht kept its
+ *  definition when its land was rebuilt: whoever had driven it before got the old land behind the new walls.) */
+export const landFacts = (td: TrackData, theme: ThemeDef): unknown[] => [EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds), ...(isCut(td.def?.id) ? [`canyon ${CANYON_REV}`] : [])];
+const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify(landFacts(td, theme)))}`;
 /** Before `makeTerrainField`: fetches the land of this track if the browser has kept it (it takes two or three seconds to work out). */
 export async function recallLand(td: TrackData, theme: ThemeDef): Promise<boolean> {
   const id = eroId(td, theme); if (!id) return false; if (eroMemo.has(id)) return true;
@@ -498,7 +501,7 @@ function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, 
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const rim = Math.min(i, j, nx - 1 - i, nz - 1 - j) * cell; if (rim < ERODED_RIM) free[j * nx + i] *= sstep(0, ERODED_RIM, rim); }
   // The ranges begin where the far mountains of each kind of land always did (PARAMS): distance to the road on a coarse grid.
-  const [, R0, R1] = theme.terrain === 'ocean' ? [0, 260, 900] : wide && theme.id === 'ice' ? [0, 40, 700] /* (2LW: the summits stand right behind the flanks) */ : PARAMS[theme.terrain] ?? PARAMS.canyon, cs = 4, qx = Math.ceil(nx / cs) + 2, qz = Math.ceil(nz / cs) + 2, away = new Float32Array(qx * qz), road: Sample[] = [];
+  const [, R0, R1] = theme.terrain === 'ocean' ? [0, 260, 900] : wide && theme.id === 'ice' ? [0, 30, 500] /* (2LW: the summits stand right behind the flanks) */ : PARAMS[theme.terrain] ?? PARAMS.canyon, cs = 4, qx = Math.ceil(nx / cs) + 2, qz = Math.ceil(nz / cs) + 2, away = new Float32Array(qx * qz), road: Sample[] = [];
   for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 24) road.push(p.samples[i]);
   for (let j = 0; j < qz; j++) for (let i = 0; i < qx; i++) { const x = x0 + i * cs * cell, z = z0 + j * cs * cell; let d = 1e12; for (const s of road) { const v = (s.x - x) ** 2 + (s.z - z) ** 2; if (v < d) d = v; } away[j * qx + i] = Math.sqrt(d) - 18; }
   const ranges = new Float32Array(nx * nz);
