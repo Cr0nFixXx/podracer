@@ -287,7 +287,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T14:12Z | 2LW-2LZ | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T14:26Z | 2LW-2LZ | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T14:20Z | 2LW-2LZ | `e1dec216156d906ead528cdfcde8eb514453df24` | gates.sh auf der CPU-Sandbox | FAIL | 521 von 522 Modultests, die übrigen vier Prüfungen Exit 0. `erosion: the road`: höchste Kette am Frostspalt-Ring 719 m, erlaubt waren 620 m für alle Welten. Eis hat jetzt 900 m, die Werte an Bahn und Seen sind in Ordnung. |
 | 2026-12-29T14:02Z | 2LW-2LZ | Arbeitsbaum | acht betroffene Modultests einzeln | PASS | Seitenschlucht, Lawine und Nische, Bauten je Strecke, Tunnelwand, Speicherschlüssel, Mündungen, Brückenwände. |
 | 2026-12-29T14:01Z | 2LW-2LZ | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | 519 von 522. Seitenschlucht: Gegner kam ohne die Klamm davor zu schnell an, Klamm wieder in alter Länge. Heulerschlucht ohne Lawine und Nische, wird jetzt zuerst gesucht. Gipfel im Mittel 125 m, angehoben. |
 | 2026-12-29T13:46Z | 2LW-2LZ | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | 515 von 518. Beide Strecken teilten sich sechs Bauteile, dazu Seitenschlucht und Lawine wie oben. |
@@ -411,7 +412,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2LW bis 2LZ: Hochgebirge fertig zur Prüfung, eigene Bauart je Strecke, drei neue Tests.
+- **`THIS`:** 2LW bis 2LZ: Eiszungen entfernt, kühles Licht im Schiefer, gebrochener Klammrand, Grenze der Erosion, Regeln und Bericht.
+- **`e1dec216156d906ead528cdfcde8eb514453df24`:** 2LW bis 2LZ: Hochgebirge, eigene Bauart je Strecke, drei neue Tests.
 - **`edbafb3b77ad7df9db469cf0d6e9dde7e47467ac`:** 2LW bis 2LZ: Zwischenstand, Hochgebirge, Bauteile, Tunnelwände.
 - **`0290c14fa63c4e3d00a6995891ac689d31f773f3`:** 2LS: Quittung.
 - **`97356b7315ff6361ed87fdce8cb0fba347f1255b`:** 2LS: Kluftnester in passender Größe.

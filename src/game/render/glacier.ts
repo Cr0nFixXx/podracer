@@ -123,7 +123,7 @@ export function glacierVault(o: { lamp: THREE.Color; level?: number }): THREE.Me
 /** `alp`: the summits (2LW): dark brown and grey rock, snow only where the face lets it lie – couloirs, ledges, the shoulder of a ridge. */
 export function coldWall(kind: 'glacier' | 'slate' | 'alp', rock: N, grain: N, up: N): { col: N; rough: N; ice: N; snow: N } {
   if (kind === 'glacier') { // (2LX: not one wall of ice from end to end: every few hundred metres the mountain itself comes to the road)
-    const a = coldFace('glacier', rock, grain, up), b = coldFace('alp', rock, grain, up), at = positionWorld, t = texture(macroTexture(), at.xz.mul(1 / 540).add(0.17)).r.add(texture(macroTexture(), at.xz.mul(1 / 97)).g.sub(0.5).mul(0.22)), k = smoothstep(0.47, 0.53, t.add(at.y.mul(0.0007))).toVar();
+    const a = coldFace('glacier', rock, grain, up), b = coldFace('alp', rock, grain, up), at = positionWorld, t = texture(macroTexture(), at.xz.mul(1 / 540).add(0.17)).r.add(texture(macroTexture(), at.xz.mul(1 / 97)).g.sub(0.5).mul(0.05)), k = smoothstep(0.485, 0.515, /* (wide stretches only: a strip of ice between two of rock is a waterfall to the eye) */ t.add(at.y.mul(0.0007))).toVar();
     return { col: mix(a.col, b.col, k), rough: mix(a.rough, b.rough, k), ice: oneMinus(k), snow: mix(a.snow, b.snow, k) };
   }
   return coldFace(kind, rock, grain, up);

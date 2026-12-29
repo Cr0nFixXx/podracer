@@ -327,8 +327,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (core && td.def.id === 'ashfall') { const cold = rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.7, envMapIntensity: 0.22, light: { color: new THREE.Color('#b9d6ff').multiplyScalar(caveGain * 0.62) } })); cold.name = 'Kühlstollen'; caveRock.built = cold; disposables.push(cold); }
   // (2LX) the Heulerschlucht is cut from slate, below ground too: dark rock with rime on it. The glacier keeps its blue vaults for itself.
   if (theme.id === 'ice' && core && td.def.id === 'howler') {
-    const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#ffd9ae').multiplyScalar(caveGain * k), level } }), 0.32);
-    caveRock.lit.dispose(); caveRock.lit = slate(1.15); caveRock.built = slate(1.0); caveRock.built.name = 'Schieferstollen'; disposables.push(caveRock.built);  }
+    const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#c9d6e6').multiplyScalar(caveGain * k), level } }), 0.32); // (a cool light on purpose: the picture of the stone is brown, and at night warm lamps made timber of it)
+    caveRock.lit.dispose(); caveRock.lit = slate(0.86); caveRock.built = slate(0.76); caveRock.built.name = 'Schieferstollen'; disposables.push(caveRock.built);  }
   if (theme.id === 'ice' && core) { caveRock.vault = td.def.id === 'howler' ? ['slate', 'split'] : ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#ffe6c8').multiplyScalar(caveGain * 0.95)); disposables.push(caveRock.ice); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {

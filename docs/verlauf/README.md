@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 29.12. | [Ando Prime wird Hochgebirge](2026-12-29-ando-prime-hochgebirge.md) | Rückmeldung aus Issue #37: Vorher und nachher an acht Stellen, 21 Bauteile aus Blender, drei neue Modultests, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Ando Prime neu: Gletscher und Windschlucht](2026-12-29-ando-prime.md) | Vorher und nachher an acht Stellen, neun Bauteile aus Blender, Höhe über den Fahrbahnen gemessen, Pflichtlauf. Go des Auftraggebers offen |
 | 29.12. | [Wüstenstrecken: eigene Durchsicht](2026-12-29-wueste-durchsicht.md) | Vorher und nachher an vier Stellen, steile Hänge ohne Wand gemessen, Sicht auf jeden Weiser geprüft. Go des Auftraggebers offen |
 | 28.12. | [Wüstenstrecken: Nachtrag 26122822](2026-12-28-wueste-nachtrag-2.md) | Zwei Messungen an der fertigen Szene: Standfläche und freie Fahrbahn. Bildproben aller drei Runden, Pflichtlauf. Go des Auftraggebers offen |

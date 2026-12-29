@@ -7068,7 +7068,7 @@ test('erosion: the road, its walls and its lakes keep the ground they had, on ev
     }
     // the land itself has changed, stays finite and is no steeper than its rock allows (walls of hard layers: 3.4 times that)
     let most = 0, steep = 0; for (let j = 1; j < e.nz - 1; j += 3) for (let i = 1; i < e.nx - 1; i += 3) { const k = j * e.nx + i; ok(Number.isFinite(e.delta[k]), `${t.id}: no number at ${i}/${j}`); most = Math.max(most, e.delta[k]); if (e.free[k] > 0.999) steep = Math.max(steep, Math.abs(e.land[k + 1] - e.land[k]) / e.cell); }
-    ok(most > 40 && most < 620, `${t.id}: the highest range stands ${most.toFixed(0)} m above the plain`); ok(steep < EROSION[theme.id].talus * 3.6 + 0.9, `${t.id}: a slope of ${steep.toFixed(2)}`);
+    ok(most > 40 && most < (theme.id === 'ice' ? 900 : 620) /* (2LW: Ando Prime is high mountains) */, `${t.id}: the highest range stands ${most.toFixed(0)} m above the plain`); ok(steep < EROSION[theme.id].talus * 3.6 + 0.9, `${t.id}: a slope of ${steep.toFixed(2)}`);
   }
 });
 test('erosion: water runs downhill and gathers, every world has mountains of its own', () => {

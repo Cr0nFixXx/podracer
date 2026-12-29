@@ -233,7 +233,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
-      const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, L = canyon.L, alp = T === 'mountains', kW = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
+      const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, alp = T === 'mountains', L = alp && canyon.L > 0.04 && canyon.L < 0.96 ? Math.max(0, Math.min(1, canyon.L + (fbm(x * 0.0125 + 5.1, z * 0.0125 - 8.7, 2) - 0.5) * 1.05 * Math.min(1, 4 * canyon.L, 4 * (1 - canyon.L)))) /* (2LW: over a defile the rim goes up and down, one straight edge from end to end is a canyon) */ : canyon.L, kW = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
       // (2LW) the flank of a mountain: an apron of snow that steepens into rock, ribs and gullies across it. Its foot reaches out and draws back.
       const run = 135 + 190 * n1, tF = L > 0 ? Math.max(0, Math.min(1, (e - F * 0.62) / run)) : 0, k = L > 0 ? kW + (0.3 * tF + 0.7 * tF * tF - kW) * L : kW;
       const crags = alp ? (ridged(x * 0.0046 + 3.1, z * 0.0046 - 1.7, 4) - 0.42) * 120 * sstep(F + wallGap, F + wallGap + 160, e) + (ridged(x * 0.0135 + 1.9, z * 0.0135 + 4.4, 3) - 0.45) * 34 : 0;

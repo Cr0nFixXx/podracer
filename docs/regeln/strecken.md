@@ -139,6 +139,17 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Zahlen in `data.ts`, von denen gewürfelt wird, nicht auf 0 setzen** (`arches`): Alle später gewürfelten Plätze verschieben sich. Lieber das Zeichnen abschalten.
 - **Neue Brücken über die Hauptstrecke** setzen dort `underpass`. Feste Bauten wie der Eisfall weichen dann aus. Nach jeder neuen Nebenstrecke `setPieces` ausgeben lassen.
 
+## Hochgebirge auf Ando Prime (29.12.2026, 2LW bis 2LZ)
+
+- **Berge sind keine Schluchten** (Auftraggeber, Issue #37). Die Eisstrecken nutzen `H` (Flanke), `W` (Tal), `K` (Schneekessel) und `E` (Klamm). Bei `H`, `W` und `K` gibt es keine Wand, das Land steigt neben der Bahn an. Der Modultest `high mountains` misst Flanken und Gipfel.
+- **Gipfel nahe an die Bahn:** Beginn der Berge in `erosionOf` (`R0`, `R1`), Höhe in `EROSION.ice`. Steilere Hänge zeigen mehr Fels, dann Schneegrenze in `coldFace('alp')` mitziehen.
+- **Ferne Hänge:** Jedes Muster unter 60 m wird aus 200 m Abstand zum Raster. Muster verbiegen (`bent`) und mehrere Weiten mischen, die Schneekante scharf lassen. Weiche Übergänge lesen sich als Watte.
+- **Klammen sind Kollision:** `canyons` in `data.ts` nur nach dem Test `alts: a rival` ändern. Ohne die Klamm vor der Seitenschlucht kommen Gegner zu schnell an. Fällt eine weg, einen leeren Eintrag `[x, x]` stehen lassen, sonst verschiebt sich die Würfelfolge der übrigen.
+- **Jede Strecke hat ihre eigene Bauart** (`MASONS` in [ando.ts](../../src/game/courses/ando.ts)). Der Modultest `Ando Prime: gates` lässt kein gemeinsames Bauteil zu.
+- **Tunnel und Höhlen:** [iceVaults.ts](../../src/game/iceVaults.ts) teilt die fertige Hülle und formt sie nach dem Ort. Lampenlicht liegt in den Ecken (`aLit`), das Relief muss dort eingerechnet sein, sonst bleibt es unsichtbar. Wer etwas an die Wand hängt, fragt `vaultDepth`.
+- **Keine Eisfälle an den Wänden, keine Tafelberge** (Auftraggeber, Issue #37).
+- **Speicher des Browsers:** Alles, was die Landform bestimmt, gehört in `landFacts`. Fehlt etwas, sehen Spieler mit altem Speicher altes Land, der Prüfstand mit frischem Profil nicht.
+
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.
