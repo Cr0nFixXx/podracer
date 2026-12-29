@@ -14,7 +14,7 @@ const { clamp, color, cos, float, fwidth, length, mix, oneMinus, sin, smoothstep
 type N = any;
 
 /** colour of the sand of a course in its hollows and on its crests */
-export interface SandTones { low: string; high: string }
+export interface SandTones { low: string; high: string; /** more sand everywhere, −1 … 1 */ more?: number }
 
 /** Lengths of the fine and the broad ripples, metres. Aeolian ripples in coarse desert sand measure 10 to 70 cm, the broad ones some 5 m. */
 const FINE = 0.58, BROAD = 5.3;
@@ -26,7 +26,7 @@ export function blownSand(P: N, height: N, tones: SandTones, more: N = float(0))
   const wide = texture(mac, vec2(along.mul(1 / 330), over.mul(1 / 104)).add(0.19)), tongue = texture(mac, vec2(along.mul(1 / 92), over.mul(1 / 17.5)).add(wide.rg.sub(0.5).mul(0.6)).add(0.43));
   const fray = texture(mac, vec2(along.mul(1 / 13.7), over.mul(1 / 4.3)).add(tongue.rg.mul(0.23)));
   // (the noise lies round 0.5: a little less than half of the floor is sand)
-  const deep = wide.g.mul(0.4).add(tongue.r.mul(0.5)).add(fray.g.mul(0.19)).add(more).sub(0.56), m = smoothstep(0, 0.13, deep.sub(height.sub(0.5).mul(0.2))).toVar();
+  const deep = wide.g.mul(0.4).add(tongue.r.mul(0.5)).add(fray.g.mul(0.19)).add(more).add(tones.more ?? 0).sub(0.56), m = smoothstep(0, 0.13, deep.sub(height.sub(0.5).mul(0.2))).toVar();
   // ripples lie across the wind and bend where the tongue bends; each length fades out before a pixel swallows it
   const near = oneMinus(smoothstep(0.05, 0.2, foot)), far = oneMinus(smoothstep(0.5, 1.7, foot)), bend = tongue.g.mul(4.6).add(fray.r.mul(1.15));
   const a = along.mul(Math.PI * 2 / FINE).add(bend.mul(6)).add(over.mul(0.9)), b = along.mul(Math.PI * 2 / BROAD).add(bend.mul(2.1)).add(over.mul(0.23)), body = smoothstep(0.02, 0.2, deep);

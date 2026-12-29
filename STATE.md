@@ -126,9 +126,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KR
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 41, fünfte Runde an Tatooine, jetzt mit Fels aus Blender (Regel vom 29.12.2026). Aus der Durchsicht der 75 Rundumbilder: Arena-Höhle ist eine glatte Röhre mit aufgemalter Mauer, Felstürme sind gestapelte Scheiben in einer Form, tiefer Sand wirkt flach gesehen wie Fell, neben dem feinen Wandnetz liegen glatte Hänge.
+Sitzung 41, fünfte Runde an Tatooine, jetzt mit Fels aus Blender (Regel vom 29.12.2026, `tools/blender/fels.py`). Aus der Durchsicht der 75 Rundumbilder behoben: Arena-Höhle (glatte Röhre mit aufgemalter Mauer) ist gebrochener Fels mit Kühlluftleitung und Lampen, die zwei Röhren unter Boonta sind eine ausgewaschene Klamm mit Bergungslager, Felstürme sind gebrochene Pfeiler statt Scheibenstapel, kahle Hänge tragen Felsrippen, tiefer Sand zeigt Windrippeln statt Fell. Das Go des Auftraggebers steht weiter aus.
 
 Sitzung 40, vierte Runde an Tatooine nach lückenloser Durchsicht aller drei Strecken (75 Bilder, alle 4 % der Runde). Behoben: eine 15 m hohe Wand quer über der Salzpfanne (Rundung im Nahboden, `nearGround.ts`), Falten in fernen Wänden, nacktes Gelände statt Fels (`looseFaces` in `cliffFace.ts`), flache Platten im Arena-Tunnel (`relief_stadt` in Blender). Das Go des Auftraggebers steht weiter aus.
 
@@ -241,6 +241,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `tools/blender/fels.py` (neu), `src/assets/kits/fels.json`, `src/game/rockParts.ts` (neu): Fels als Volumen aus Bänken und Klüften, in Blender ausgedünnt, mit Verdeckung und Lampenlicht samt Schatten gebacken. Zwei Höhlen, acht Nadeln, drei Felsrippen, je bis zu vier Stufen (2KR).
+- `src/game/courses/gallery.ts` (neu), `courses/tatooine.ts`, `tools/blender/tatooine.py` (`stollen`, `lager`): die Höhlen und ihre Einbauten entlang der Straße (2KR).
+- `src/game/outcrops.ts` (neu), `rockKit.ts` (`ribForms`, `modelled`), `world.ts`: Felsrippen auf steilen Hängen in Sicht der Piste, Nadeln statt der im Browser geschnitzten Türme auf `desert` und `mesa` (2KR).
+- `src/game/materials.ts` (`caveMaterial`: `open`, `calm`), `groundOptions.ts`, `render/desertFloor.ts` (`more`): Höhlenfels mit eigener Verdeckung, tiefer Sand mit Windrippeln statt hochgezogenem Foto (2KR).
 - `src/game/render/room.ts`: Flächen über der Höhe der Tunnellampen bekamen ungültige Farben (Weg zur Lampe negativ), gilt für alle Tunnel im Spiel (2KR, Fehler aus 1J).
 - `src/game/groundOptions.ts`: Relief des tiefen Sands 0,17 statt 0,93 m, vorher wirkte er flach gesehen wie Fell (2KR).
 - `src/game/cliffFace.ts` (neu), `canyon.ts`: Felswände als feine Netze entlang der Bankfugen, Gelände 3,5 m weiter dahinter, damit seine groben Dreiecke nicht durch die Nischen stechen (2KR).
@@ -508,6 +512,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T01:15Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T01:14Z | 2KR | `THIS` | ONLY="caves: rock", "outcrops: ribs", "canyons: the three" npm run check:unit | PASS | Nichts unter 8,4 m über der Fahrbahn, keine Rippe näher als 3 m an einer Straße. |
+| 2026-12-29T01:05Z | 2KR | Arbeitsbaum | Dieselben Tests im ersten Anlauf | FAIL | Planen der Klamm standen in 6 m Höhe bis 2,5 m über der Piste, eine Rippe hing an einer Geländekante in der Luft. Beides behoben. |
+| 2026-12-29T01:08Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0, aber nur 61 MB frei. Danach `fels.json` verlustfrei von 15,2 auf 10,1 MB gepackt. |
 | 2026-12-28T23:43Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
 | 2026-12-28T23:36Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | ONLY="canyons: the three" npm run check:unit | PASS | Kein Wandpunkt auf einer Straße, auch nicht aus den neuen freien Flächen. |
 | 2026-12-28T22:26Z | 2KR | `5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
@@ -786,7 +794,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Quittung für `4095354`, Sitzung 41.
+- **`THIS`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.
+- **`4790010346a92809ac9442b696a3fa41b82d7834`:** 2KR: Quittung für `4095354`, Sitzung 41.
 - **`4095354cc4310d3b16bd22eb5dbded40f24186f6`:** 2KR: Wand über der Salzpfanne behoben, Fels folgt dem echten Hang, Falten weg, Arena-Tunnel neu ausgekleidet.
 - **`5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff`:** 2KR: Schwarze und weiße Körner unter Tunneldecken behoben, Schluchtlicht sofort nach Start und Schnitt.
 - **`d8f5f3783bdd6c7ae55a8b3eb050c8f7463769f2`:** 2KR: Feine Wände auch jenseits von Abgründen und Brücken, tiefer Sand ohne Fransen, Regeln und Bericht der dritten Runde.

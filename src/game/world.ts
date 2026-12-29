@@ -14,11 +14,13 @@ import { butte, landRim } from './landRim';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
 import { loadKit } from './kits';
-import { builtUp, onTatooine, Umland } from './courses/tatooine';
+import { loadRocks } from './rockParts';
+import { builtUp, landPlaces, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
-import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
+import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot, modelled, ribForms } from './rockKit';
+import { outcropSpots } from './outcrops';
 import { bankGeometry, wander } from './roadBank';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
 import { roadChips } from './roadChips';
@@ -174,7 +176,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const texJob = generateTextures(specs, aniso);
   const openSea = theme.terrain === 'ocean' && gfx.engine === 'next' && surfaceCore() ? oceanLoop() : null;
   // (the shapes of the rocks are carved in further workers meanwhile, see rockKit.ts)
-  const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
+  const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') && !modelled(theme.id) ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
   const builds = buildingSet(theme.id); disposables.push(builds); // (gates, start areas and tunnel mouths share it)
   const T = theme.terrain;
   const hasLake = trackSplashes(td.paths);
@@ -356,7 +358,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await Promise.all([loadKit(), loadRocks()]); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -827,6 +829,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
   });
+  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }) : []; if (spots.length) { const f = new RockField(forms, spots, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
   const rocksMs = Math.round(performance.now() - tRock0) - rockWait;
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
@@ -838,7 +841,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
   const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
-  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  // rock under ground on Tatooine: its light comes from its own lamps, baked in Blender with their shadows (rockParts.ts)
+  const washed = td.def.id === 'boonta'; // (the cave under the Boonta-Kessel was ground smooth by water: thin bands follow its shape, the picture of broken rock steps back)
+  const gang = dry && !builtWall ? caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(washed ? '#ffe2c2' : '#ffca94').multiplyScalar(washed ? 1.05 : 1.35) },
+    ...(washed ? { tile: 9, calm: 0.72, normalScale: 0.75, detail: 0.5, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } } : { tile: 7.2, normalScale: 1.35, detail: 0.7, macro: 0.4, strata: STRATA[theme.id] }) }) : undefined; if (gang) { gang.name = 'Felsgang'; gang.side = THREE.FrontSide; disposables.push(gang); }
+  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, cave: gang, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
+  if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(([a, b]) => { for (let i = a; i <= b; i += 2) { const q = td.main.samples[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,

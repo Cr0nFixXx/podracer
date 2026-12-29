@@ -1,3 +1,7 @@
+import { loadKit, kitPart } from '../../src/game/kits';
+import { CAVES, loadRocks, RIBS, rockMesh } from '../../src/game/rockParts';
+import { gallery } from '../../src/game/courses/gallery';
+import { outcropSpots } from '../../src/game/outcrops';
 import { buildSoffit } from '../../src/game/buildings/pieces';
 import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
 import { canyonWalls } from '../../src/game/cliffFace';
@@ -108,7 +112,7 @@ import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SN
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
-import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
+import { RockField, rockForms, type RockSpot, ribForms } from '../../src/game/rockKit';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
@@ -7103,6 +7107,30 @@ const storyWorld = (id: string) => {
   const sea = T === 'ocean' ? td.seaY ?? f.avgY - 26 : T === 'jungle' || td.def.theme === 'ice' ? Math.min(f.avgY - 12, td.bounds.minY - 12) : -1e9;
   return { td, f, taken, camps, sea, marks: eyeCatchers(td, camps, towers) };
 };
+// (step 2KR, the rock from tools/blender/fels.py. Unpacked here once, the tests of this file are not asynchronous)
+await loadRocks(); await loadKit();
+test('caves: rock and fittings leave the road and the room of the pods free, and close without a gap', () => {
+  for (const [id, cave] of [['mosespa', CAVES.gang], ['boonta', CAVES.klamm]] as const) {
+    const td = trackOf(id), S = td.main.samples, on = (q: Sample) => q.roof > 0 && q.tun !== 3, R = rockMesh(cave.rock)!; ok(!!R && !!kitPart(cave.fittings), `${id}: a mesh is missing`);
+    let runs = 0; for (let i = 0; i < S.length; i++) {
+      if (!on(S[i])) continue; const ra = i; while (i < S.length - 1 && on(S[i + 1])) i++; if (S[ra].tun !== 1) continue; runs++;
+      const at = new THREE.Vector3(), { rock, fittings } = gallery(cave, S, ra, i, [], at), road = S.slice(ra, i + 1); eq([rock.length, fittings.length], [Math.ceil((i - ra - 2) / (cave.long / 2)), rock.length], `${id}, pieces:`);
+      let bad = 0, low = 1e9, wild = 0; for (const [list, step] of [[rock, 21], [fittings, 9]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
+        const v = idx[k] * 3, x = p[v], y = p[v + 1], z = p[v + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12; for (let j = 0; j < road.length; j += 2) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; } }
+        const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) bad++; } } }
+      eq(wild, 0, `${id}, points without a place:`); eq(bad, 0, `${id}, points over the road below 8.4 m:`); ok(low > 8.4, `${id}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings].forEach(g => g.dispose());
+    }
+    ok(runs > 0, `${id}: no cave found`);
+  }
+});
+test('outcrops: ribs of rock lie on steep land beside the road, never on it, and only on slopes that see it', () => {
+  eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 3, 'levels:'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2], `triangles ${n.join(' / ')}`); }
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), spots = outcropSpots(td, { height: f.heightAt, edgeDist: f.edgeDist, busy: () => false }), p = new THREE.Vector3(), a = new THREE.Vector3(); ok(spots.length > 8, `${id}: ${spots.length} ribs`); let near = 1e9;
+    for (const s of spots) { p.setFromMatrixPosition(s.matrix); ok(Math.abs(p.y - f.heightAt(p.x, p.z)) < s.size * 0.35, `${id}: a rib floats`); for (const u of [-1.9, -1, 0, 1, 1.9]) for (const w of [-1.4, 0, 1.2]) { a.set(w, 0, u).applyMatrix4(s.matrix); near = Math.min(near, f.edgeDist(a.x, a.z)); } }
+    ok(near > 3, `${id}: a rib comes as near as ${near.toFixed(1)} m to a road`);
+  }
+});
 test('canyons: the three courses of the desert run between walls, no rock and no ground stands on a road', () => {
   // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
   const tones = new Set<string>();

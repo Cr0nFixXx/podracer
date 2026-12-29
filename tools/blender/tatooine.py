@@ -639,6 +639,13 @@ def tor_dunepass():
 
 KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': lambda: arkade(101), 'arkade_b': lambda: arkade(104), 'tor_boonta': tor_boonta, 'tor_mosespa': tor_mosespa, 'tor_dunepass': tor_dunepass, 'rippe': rippe, 'rippe2': lambda: rippe(True, 5), 'bug': bug, 'heck': heck, 'glocke': glocke, 'schrott': schrott, 'kuppel_a': kuppel_a, 'kuppel_b': kuppel_b, 'turm': turm, 'tribuene': tribuene, 'klipper': klipper, 'nebelharfe': nebelharfe, 'segel_a': lambda: segel(31, ('cloth2', 'cloth', 'cloth2', 'ochre')), 'segel_b': lambda: segel(38, ('teal', 'cloth2', 'cloth', 'cloth2')), 'klammrad': klammrad, 'relief_sturm': relief_sturm, 'klammarm': klammarm, 'pylon': pylon, 'pflug': pflug, 'poller': poller, 'relief_rumpf': relief_rumpf, 'relief_stadt': relief_stadt}
 
+def rock_store(): return os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('--') + 1])), 'fels.json.d')
+def stollen(): import fels; return fels.technik(rock_store())
+def lager(): import fels; return fels.lager(rock_store())
+
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager  # Einbauten der beiden Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
+
 
 def finish(name, w):
     """Zusammenfassen, Kanten und Verdeckung messen, packen."""

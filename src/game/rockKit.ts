@@ -7,6 +7,7 @@
 // world, however many stones lie in it.
 import * as THREE from 'three';
 import { carve, FAMILY_SIZE, rockOf, type Carved, type Family } from './rockField';
+import { rib, RIBS, spire } from './rockParts';
 import { newTextureWorker } from './textures';
 
 export interface RockForm {
@@ -33,6 +34,11 @@ export function rockGeometryOf(c: Carved, name: string): THREE.BufferGeometry {
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(c.idx) : c.idx, 1)); g.name = name; g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 
+/** worlds whose towers are modelled in Blender instead of carved here (tools/blender/fels.py) */
+export const modelled = (theme: string) => theme === 'desert' || theme === 'mesa';
+/** the spires are drawn taller and wider at the foot than the carved towers: the same footprint for the same size */
+const SPIRE = 0.62, shrunk = (c: Carved): Carved => ({ ...c, pos: c.pos.map(v => v * SPIRE) });
+
 const made = new Map<string, RockForm>(); let worlds: string[] = [];
 const level = (quality: number) => Math.max(1, Math.min(3, Math.round(quality))) - 1, keyOf = (theme: string, family: Family, i: number, q: number) => `${theme}|${family}|${i}|${q}`;
 const cellsOf = (family: Family, q: number) => [1, ...CELLS[family].next].map(k => CELLS[family].near[q] * k);
@@ -40,7 +46,7 @@ const cellsOf = (family: Family, q: number) => [1, ...CELLS[family].next].map(k 
 export function rockForm(theme: string, family: Family, i: number, quality: number, ready?: Carved[]): RockForm {
   const q = level(quality), key = keyOf(theme, family, i, q), old = made.get(key); if (old) return old;
   if (!worlds.includes(theme)) { worlds = [...worlds.slice(-1), theme]; for (const k of made.keys()) if (!worlds.includes(k.split('|')[0])) made.delete(k); }
-  let carved = ready; if (!carved) { const rock = rockOf(theme, family, i); carved = cellsOf(family, q).map(c => carve(rock, c)); }
+  let carved = ready ?? (family === 'tower' && modelled(theme) ? spire(i)?.map(shrunk) : undefined); if (!carved) { const rock = rockOf(theme, family, i); carved = cellsOf(family, q).map(c => carve(rock, c)); }
   const p = carved[0].pos, reach = new Float32Array(REACH_DIRS); let top = -1e9, low = 1e9, foot = 0;
   for (let k = 0; k < p.length; k += 3) {
     top = Math.max(top, p[k + 1]); low = Math.min(low, p[k + 1]); if (p[k + 1] > -0.05 && p[k + 1] < 0.25) foot = Math.max(foot, Math.hypot(p[k], p[k + 2]));
@@ -60,6 +66,13 @@ export async function prepareRocks(theme: string, families: Family[], quality: n
     w.onmessage = (e: MessageEvent<{ carved?: Carved[] }>) => { if (now && e.data.carved) rockForm(theme, now.family, now.i, quality, e.data.carved); next(); }; w.onerror = stop; next();
   })));
 }
+function formOf(carved: Carved[], name: string): RockForm {
+  const p = carved[0].pos, reach = new Float32Array(REACH_DIRS); let top = -1e9, low = 1e9; for (let k = 0; k < p.length; k += 3) { top = Math.max(top, p[k + 1]); low = Math.min(low, p[k + 1]); for (let a = 0; a < REACH_DIRS; a++) { const w = a / REACH_DIRS * Math.PI * 2, r = p[k] * Math.cos(w) + p[k + 2] * Math.sin(w); if (r > reach[a]) reach[a] = r; } }
+  return { levels: carved.map((c, k) => rockGeometryOf(c, `${name}.${k}`)), top, low, foot: 1, reach };
+}
+/** the ribs of the hillsides (outcrops.ts); they last as long as the page, like the shapes above */
+let ribs: RockForm[] | null = null;
+export function ribForms(): RockForm[] { if (ribs) return ribs; const all = Array.from({ length: RIBS }, (_, i) => rib(i)); return all.every(Boolean) ? (ribs = all.map((l, i) => formOf(l!, `Felsrippe${i}`))) : []; }
 export const rockForms = (theme: string, family: Family, quality: number): RockForm[] => Array.from({ length: FAMILY_SIZE[family] }, (_, i) => rockForm(theme, family, i, quality));
 
 // ---- drawing

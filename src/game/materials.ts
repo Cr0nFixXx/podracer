@@ -495,6 +495,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 export interface CaveOpts {
   /** no water seeps through this rock (a lava tube): no smooth patches in which the lamps shine */ dry?: boolean;
   /** next chain (plan step 1H): gloss that does not flicker, hollows that see less light */ core?: boolean;
+  /** the mesh brings how much sky each corner sees (attribute `aOpen`, rockParts.ts) */ open?: boolean;
+  /** 0 … 1: how far the picture steps back behind the shape of the mesh (stone ground smooth by water) */ calm?: number;
   /** metres per repeat of the photo set */
   tile: number;
   strata?: StrataDef | null; normalScale?: number; detail?: number; detailScale?: number; macro?: number; envMapIntensity?: number;
@@ -527,10 +529,11 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const macroAmt = o.macro ?? 0.3;
   const macroV = texture(macro, uy.mul(0.0931).add(pw.y.mul(0.004))).r.mul(0.6).add(texture(macro, uz.mul(0.0217).add(0.37)).g.mul(0.4));
   const stone = tri(set.map);
-  let col: N = stone.rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
+  const face: N = o.calm ? mix(stone.rgb, texture(set.map, uy).level(8).rgb, o.calm) : stone.rgb; let col: N = face.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   if (o.strata) col = col.mul(strataTint(o.strata));
   // Cool seepage in recesses and a warmer crust across projecting ledges.
   const seep = o.dry ? float(0) : smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
+  const sky: N = o.open ? attribute('aOpen', 'float') : null; if (sky) col = col.mul(sky.mul(0.62).add(0.38)); // (what lies deep in a crack holds dust and sees little)
   mat.colorNode = col.mul(mix(vec3(1.024, 0.992, 0.969), vec3(0.639, 0.721, 0.784), seep));
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.
@@ -548,6 +551,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   // (in the core wet seepage is really smooth, the lamps draw their light on it)
   mat.roughnessNode = o.core ? calmGloss(clamp(rough.sub(seep.mul(0.34)), 0.3, 1.0), tilt) : clamp(rough.sub(seep.mul(0.148)), 0.52, 1.0);
   if (o.core) { const [lo, hi] = heightSpan(set); mat.aoNode = mix(float(1), smoothstep(lo, lo + (hi - lo) * 0.55, stone.a).mul(0.42).add(0.58), ssInv(90.0, 25.0, dist)); }
+  if (sky) mat.aoNode = mat.aoNode ? (mat.aoNode as N).mul(sky.mul(sky)) : sky.mul(sky);
 
   let em: N | null = set.emissiveMap ? tri(set.emissiveMap).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6) : null;
   if (o.light) {

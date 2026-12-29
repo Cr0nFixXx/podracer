@@ -1,0 +1,45 @@
+// ===== The caves of Tatooine (2KR, 2026-12-29) =====
+// Until now these tunnels were smooth tubes with the picture of a stone wall on them. Now they are rock, and no two courses share one:
+//  - Mos-Espa-Arena: beds and joints, slabs that broke out of the roof, rubble along the foot. The Arena draws its cooling air from the
+//    mountain, so a patched fabric duct hangs in the crown and lamps on arms light the wall across.
+//  - Boonta-Kessel: washed out by water that is long gone, long hollows with sharp ridges. Whoever strips the freighter keeps the loot here.
+// Rock and fittings are made in Blender as a straight piece of 72 m (tools/blender/fels.py) and bent along the road here.
+import * as THREE from 'three/webgpu';
+import { kitGeometry, kitPart } from '../kits';
+import { rockMesh, type Cave } from '../rockParts';
+import { TUNNEL_SHOULDER, type Sample } from '../trackBuilder';
+
+export interface Hole { i: number; lat: number; along: number; across: number }
+
+/** Lays the corners of a straight piece along the road from sample `from`. `at` = origin of the new mesh, `where` receives sample and side of each corner. */
+function bend(C: Cave, S: Sample[], rb: number, from: number, pos: Float32Array, nor: Float32Array, at: THREE.Vector3) {
+  const n = pos.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), along = new Float32Array(n), side = new Float32Array(n);
+  for (let v = 0; v < n; v++) {
+    const i = Math.min(rb - 0.01, from + pos[v * 3 + 2] / 2), j = Math.floor(i), f = i - j, A = S[j], B = S[Math.min(S.length - 1, j + 1)], m = (p: number, q: number) => p + (q - p) * f;
+    const kx = (m(A.hw, B.hw) + TUNNEL_SHOULDER) / C.wide, ky = m(A.roof || B.roof, B.roof || A.roof) / C.high, x = pos[v * 3] * kx, h = pos[v * 3 + 1], y = h > 0 ? h * ky : h, rx = m(A.rx, B.rx), rz = m(A.rz, B.rz);
+    P[v * 3] = m(A.x, B.x) + rx * x - at.x; P[v * 3 + 1] = m(A.y + A.ramp, B.y + B.ramp) - x * m(A.bank, B.bank) + y - at.y; P[v * 3 + 2] = m(A.z, B.z) + rz * x - at.z;
+    const a = nor[v * 3] / kx, b = nor[v * 3 + 1] / ky, c = nor[v * 3 + 2], l = 1 / (Math.hypot(a, b, c) || 1); N[v * 3] = (rx * a + A.tx * c) * l; N[v * 3 + 1] = b * l; N[v * 3 + 2] = (rz * a + A.tz * c) * l; along[v] = from + pos[v * 3 + 2] / 2; side[v] = x;
+  }
+  return { P, N, along, side };
+}
+function keep(C: Cave, idx: Uint32Array, along: Float32Array, side: Float32Array, high: Float32Array, end: number, holes: Hole[]): Uint32Array {
+  const out = new Uint32Array(idx.length); let n = 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2]; if (Math.max(along[a], along[b], along[c]) > end) continue;
+    if (holes.length && high[a * 3 + 1] > C.high * 0.55) { const i = (along[a] + along[b] + along[c]) / 3, q = (side[a] + side[b] + side[c]) / 3; if (holes.some(h => ((i - h.i) / (h.along * 1.12)) ** 2 + ((q - h.lat) / (h.across * 1.12)) ** 2 < 1)) continue; }
+    out[n++] = a; out[n++] = c; out[n++] = b; // (right, up, forward is a left-handed frame: every triangle turns over on its way there)
+  }
+  return out.slice(0, n);
+}
+
+/** Rock and fittings of the roofed stretch `ra` … `rb`. */
+export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[] } {
+  const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = []; if (!R) return { rock, fittings };
+  for (let from = ra; from < rb - 2; from += C.long / 2) {
+    const b = bend(C, S, rb, from, R.pos, R.nor, at), g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(R.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(R.open, 1));
+    g.setIndex(new THREE.BufferAttribute(keep(C, R.idx, b.along, b.side, R.pos, rb - 0.2, holes), 1)); g.computeBoundingSphere(); rock.push(g);
+    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx: keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes) })); }
+  }
+  return { rock, fittings };
+}
