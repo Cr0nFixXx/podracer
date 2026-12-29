@@ -94,7 +94,7 @@ import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
-import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile } from '../../src/game/nearRelief';
+import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile, wrapped } from '../../src/game/nearRelief';
 import { ringGeometry } from '../../src/game/nearGround';
 import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
@@ -7517,6 +7517,11 @@ test('near ground: the relief of every world repeats without an edge, is centred
     ok(seam <= step * 1.05, `${id}: a step of ${seam.toFixed(3)} m at the edge of the tile, ${step.toFixed(3)} inside`); nearT(sum / h.length, 0, `${id}: middle`, 1e-3); ok(top > 0.08 && top < 0.5, `${id}: up to ${top.toFixed(2)} m`); ok(step < 0.32, `${id}: ${step.toFixed(2)} m from one cell to the next`); seen.add(h.slice(0, 40).join());
   }
   eq(seen.size, 9, 'worlds with a relief of their own:');
+});
+test('near ground: the window wraps on a graphics card too – no line of corners reads past its edge (Issue #35)', () => {
+  // a flat wall 16 m high stood across the Boonta-Kessel in Ultra: on some lines of corners k/n came out a hair below a whole number
+  let old = 0; const wrong: string[] = []; for (let n = 20; n <= 160; n++) for (let k = 0; k < 24000; k++) { if (wrapped(k, n) !== k % n) wrong.push(`${k}/${n}`); if (k % n === 0 && wrapped(k, n, 0) !== 0) old++; }
+  ok(!wrong.length, `corners in the wrong place of the window: ${wrong.slice(0, 4).join(', ')}`); ok(old > 100, `the check has to see the old mistake, it found ${old}`);
 });
 test('near ground: the window keeps what stays, works out only what enters, and after a jump starts anew', () => {
   let asked = 0; const cs = { c: 4, x0: 0, z0: 0, forget() {}, foot: () => [0, 0] as const, read: (i: number, j: number, out: Float32Array, at = 0) => { asked++; out.fill(0, at, at + CORNER); out[at] = i * 1000 + j; } }, w = new CornerWindow(cs, 40), all = () => { for (let j = w.j0; j < w.j0 + 40; j++) for (let i = w.i0; i < w.i0 + 40; i++) { const at = ((((j % 40) + 40) % 40) * 40 + (((i % 40) + 40) % 40)) * 4; if (w.data[0][at] !== i * 1000 + j) return `${i}, ${j}`; } return ''; };

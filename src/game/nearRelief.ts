@@ -105,6 +105,12 @@ export function groundWithRelief(corners: Corners, tile: Float32Array, quick?: {
 export function finestCell(ext: Extent, leafMax: number) { const S = Math.max(ext.W, ext.D); let leaf = S; while (leaf > leafMax) leaf /= 2; return { c: leaf / 16, x0: ext.cx - S / 2, z0: ext.cz - S / 2 }; }
 
 /** A window of n × n corners that follows the camera; a corner keeps its place in it (index modulo n), only what enters is worked out. */
+/** What nearGround.ts adds to the number of a corner before it divides by the size of the window (Issue #35). */
+export const WRAP_HALF = 0.5;
+/** Place of a corner in the window as a graphics card works it out: single precision, the division done as a product with a rounded 1/n.
+ *  With `half` = 0 it fails on whole lines of corners, the unit check `near ground: the window wraps` shows both. */
+export const wrapped = (k: number, n: number, half = WRAP_HALF): number => { const f = Math.fround; return k - Math.floor(f(f(k + half) * f(1 / n))) * n; };
+
 export class CornerWindow {
   readonly data: [Float32Array, Float32Array, Float32Array]; /** low corner of the window */ i0 = NaN; j0 = NaN; private readonly todo: number[] = []; private readonly one = new Float32Array(CORNER); dirty = false;
   constructor(readonly corners: Corners, readonly n: number) { const k = n * n * 4; this.data = [new Float32Array(k), new Float32Array(k), new Float32Array(k)]; }

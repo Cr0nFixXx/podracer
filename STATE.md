@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 42
+**Session Number:** 43
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -87,6 +87,11 @@ Part of the Skill: arena-wa-state
    - [x] *2KZD: Wüste, eigene Durchsicht: Schluchtwände ohne Zinnen, Vorhangfalten und schräge Lappen, Absätze folgen den Gesteinsschichten*
    - [ ] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
    - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
+   - [ ] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
+   - [ ] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
+   - [ ] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
+   - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen*
+   - [ ] *2LU: Ando Prime: Brücken, Tore, Ränder und Belag in eigener Bauart*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -140,28 +145,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZF
+**Step:** 2KZG
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-2KZD und 2KZF sind geprüft auf `0d1b108`. 2KZE bleibt offen: Die Farbe ist fertig, die Rippel sind noch nicht aus der Nähe abgenommen.
+Sitzung 43 (Agent 9D). **Go zu Tatooine liegt vor** (Issue #34, 29.12.2026): erst den Bug aus Issue #35, dann die Strecken von Ando Prime.
 
-Sitzung 42 (Agent 9D). Sitzung 41 brach ab, bevor sie committen konnte. Ihre Arbeit an 2KZD bis 2KZF lag nur in `/root/w9d` auf beiden Render-Sandboxes (gleiche Fassung) und ist mit diesem Commit gesichert. Kein Issue an Agent 9D, kein Go zu Tatooine, deshalb bleiben die übrigen Welten liegen. Durchsicht von 120 Blicken auf `592d0ed` ergab drei Mängel, die nicht gemeldet waren:
+**2KZG, Ursache:** Die feinen Bodenringe um die Kamera (`nearGround.ts`) lesen ihre Höhen aus einer umlaufenden Textur. Die Grafikkarte rechnet `k / n` als Produkt mit gerundetem `1 / n`, auf manchen Gitterlinien kommt 48,999… statt 49 heraus. Der Shader las dann neben der Textur und bekam Höhe 0. Im Boonta-Kessel liegt der Boden dort bei −16 m: eine 16 m hohe Wand quer über der Strecke, nur in Ultra. Vorhergesagt auf der Linie z = 195, gemessen bei z = 195 bis 203. **Betroffen waren auch** Malastare-100-Sprint (8 Querungen) und Prismen-Ring (108 Querungen). Behoben mit `WRAP_HALF`, sechs Blicke in Ultra ohne Wand.
 
-**Stand der Umsetzung:**
-
-- Wände aus Gesteinsschichten, Wandkrone ohne Zähne, feiner Deckel liegt überall über dem groben Land, Reihen nach echtem Abstand, Schutthänge mit Rinnen und Blöcken, niedrige Wände mit dünnen Schichten, Fels ohne verwaschene Projektion.
-- Abzweigweiser stehen nach der gezeichneten Oberfläche, nie unter Pistenhöhe, aus 48, 80 und 112 m frei zu sehen (8 von 8).
-
-**Ausgangslage:**
-
-- **2KZD, Wände:** Rillen mit fester Periode (`flute`, `butte`) geben Zinnen und Vorhangfalten. Freie Wandenden sinken geradlinig ab und stehen als schräge Lappen vor der nächsten Wand (Boonta-Kessel Sample 2.545, Arena 5.386, Dünenpass 5.442). Absätze wandern frei, statt den Schichten zu folgen.
-- **2KZE, Boden:** gelber Kalk unter blauem Himmelslicht wirkt grün, Rippel sehen aus wie Fell (Arena 2.572).
-- **2KZF, Kurvenweiser:** blaue Pfeiltafeln passen nicht zum Setting.
+2KZE bleibt offen: Die Farbe ist fertig, die Rippel sind noch nicht aus der Nähe abgenommen.
 
 ### NEXT STEP
 
-**2KZE abschließen:** Rippel der Arena bei Sample 2.572 in Ultra aus der Nähe ansehen, wenn nötig in `src/game/surfaces.ts` ändern. Die Frage nach dem Go steht in Issue #34, Antwort zu Beginn der Sitzung lesen. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
+**`gates.sh` für den letzten Commit auswerten** (`/root/gates.txt` auf der CPU-Sandbox), dann 2KZG abhaken und in Issue #35 antworten. Danach 2LR: beide Strecken von Ando Prime durchsehen (`/root/out/ap0` auf der GPU-Sandbox) und die Landschaft nach dem Muster von `canyon.ts` neu bauen. 2KZE nebenbei schließen. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -215,6 +211,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/nearGround.ts`, `nearRelief.ts` (`WRAP_HALF`, `wrapped`), `tools/ci/unit.ts` (Test `near ground: the window wraps`): Index der Bodenringe exakt (2KZG).
 - `src/game/strata.ts` (neu), `canyon.ts`, `landRim.ts`, `terrain.ts`, `terrainMaterial.ts`, `world.ts`, `tools/ci/nackt.ts` (neu), `unit.ts`: Schluchtwände aus Gesteinsschichten statt Sinusrillen, Messung steiler Hänge ohne Wand (2KZD). `surfaces.ts`: Bodenfarbe der Arena (2KZE). `forkMarks.ts` (neu), `prison.ts`, `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Abzweigweiser je Strecke (2KZF).
 - `src/game/offRoad.ts`, `underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `buildings/pieces.ts`, `tools/harness/schweb.js`, `frei.js` (neu), `tools/ci/unit.ts` (Test `desert lanes`), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Stufenzeile, Kopfende, Hofhäuser, sieben neue Stoffe (2KZC).
@@ -269,6 +266,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T04:30Z | 2KZG | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T04:29Z | 2KZG | Arbeitsbaum | Bildproben in Ultra, sechs Blicke bei Sample 6.440 bis 6.510, vorher und nachher | PASS | Vorher Wand auf fünf von neun Blicken, nachher auf keinem. Stufe 2 war nie betroffen. |
+| 2026-12-29T04:33Z | 2KZG | Arbeitsbaum | `ONLY="near ground"`, neuer Test für Fenster von 20 bis 160 Ecken | PASS | Alle Ecken am richtigen Platz. Ohne `WRAP_HALF` findet der Test über 100 falsche Linien. |
 | 2026-12-29T03:37Z | 2KZD-2KZF | `0d1b108b03d572a6c66a6b27a908985993c5fec8` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 516 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T03:28Z | 2KZD | Arbeitsbaum | Bildproben in Ultra (Geometriestufe 3): neun Blicke, dazu neun bei Nacht und im Sandsturm in Stufe 2 | PASS | Felsspitze der Arena-Gabelung geschlossen, Weiser nachts lesbar. |
 | 2026-12-29T03:15Z | 2KZD-2KZF | `997985df6e98425e092f45c72b6347015e84d32d` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 516 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
@@ -377,7 +377,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZD, 2KZF: Quittung.
+- **`THIS`:** 2KZG: Wand quer über dem Boonta-Kessel (Issue #35), Test.
+- **`073bd240fb353d58c0ac84bbf9c662f884a75b47`:** 2KZD, 2KZF: Quittung.
 - **`0d1b108b03d572a6c66a6b27a908985993c5fec8`:** 2KZD: Wand um die Felsspitze jeder Gabelung, Bericht und Regeln.
 - **`997985df6e98425e092f45c72b6347015e84d32d`:** 2KZD bis 2KZF: Wandkrone, Schutt, Felsprojektion, Standort der Weiser.
 - **`03935ed7af4b97052aad386dbd57851acbb50704`:** 2KZD bis 2KZF: Zwischenstand aus Sitzung 41 gesichert.

@@ -7,7 +7,7 @@
 // One view only: in splitscreen the window would have to jump between two cameras with every picture.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { CornerWindow, FADE, reliefTile, RING_CELL, RING_HALF, TILE, TILE_N, type Corners } from './nearRelief';
+import { CornerWindow, FADE, reliefTile, RING_CELL, RING_HALF, TILE, TILE_N, WRAP_HALF, type Corners } from './nearRelief';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -46,7 +46,10 @@ export function nearGround(theme: string, corners: Corners, disp: { dispose: () 
     const off = g.sub(mod(abs(g), 2).mul(sign(g)).mul(slide)).mul(positionGeometry.y).toVar(), p = off.add(origin).toVar(), far = max(abs(off.x), abs(off.y)).div(REACH).toVar();
     const q = p.sub(low).div(c).toVar(), i = floor(q).toVar(), f = fract(q).toVar(), s = f.x.add(f.y).toVar(), lower = step(s, 1).toVar();
     const wa = max(oneMinus(s), 0).toVar(), wc = max(s.sub(1), 0).toVar(), wb = lower.mul(f.y).add(oneMinus(lower).mul(oneMinus(f.x))).toVar(), wd = lower.mul(f.x).add(oneMinus(lower).mul(oneMinus(f.y))).toVar();
-    const at = (a: number, b: number): N => { const k = i.add(vec2(a, b)); return ivec2(k.sub(floor(k.div(n)).mul(n))); }, ia = at(0, 0).toVar(), ib = at(0, 1).toVar(), ic = at(1, 1).toVar(), id = at(1, 0).toVar();
+    // (Issue #35, 2026-12-29: the half is what keeps this exact. A graphics card divides by multiplying with 1/n, and 49/49 can come out a hair below 1. Then the
+    //  remainder was n instead of 0, the read went past the edge of the texture and gave height 0: along that line of corners a flat wall stood across the road,
+    //  as high as the ground lies below sea level there – 16 m at the end of the Boonta-Kessel. `wrapped` in nearRelief.ts does the same sum for the check.)
+    const at = (a: number, b: number): N => { const k = i.add(vec2(a, b)); return ivec2(k.sub(floor(k.add(WRAP_HALF).div(n)).mul(n))); }, ia = at(0, 0).toVar(), ib = at(0, 1).toVar(), ic = at(1, 1).toVar(), id = at(1, 0).toVar();
     const mixed = (t: THREE.Texture): N => textureLoad(t, ia).mul(wa).add(textureLoad(t, ib).mul(wb)).add(textureLoad(t, ic).mul(wc)).add(textureLoad(t, id).mul(wd));
     const A = mixed(maps[0]).toVar(), B = mixed(maps[1]).toVar(), C = mixed(maps[2]).toVar();
     const k = C.z.mul(amount).mul(oneMinus(smoothstep(FADE[0], FADE[1], far))).toVar(), r = texture(relief, p.div(TILE).add(0.5 / TILE_N)).level(0).toVar();
