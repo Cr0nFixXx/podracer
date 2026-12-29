@@ -91,7 +91,7 @@ export const HOVER = 2.85;
 export const LAND_FREE = 38;
 /** height of the drivable deck above a tunnel's ceiling */
 export const TUNNEL_DECK = 1.2;
-const MIN_ROAD_CLEAR = 0.68;
+export const MIN_ROAD_CLEAR = 0.68;
 
 /** The one place where a pod loses engine health.
  *  `side`: < 0 left engine side, > 0 right, 0 = no side (split half and half), 'both' = the full amount on each side.

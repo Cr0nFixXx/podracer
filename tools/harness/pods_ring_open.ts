@@ -9,6 +9,7 @@ import { RING } from '../../src/game/podSegRing';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
 import { engineExtent } from '../../src/game/podParts';
+import { HOVER, MIN_ROAD_CLEAR } from '../../src/game/physics';
 
 const FULL = 1.05 * 1.06;
 const deg = (r: number) => (r * 180) / Math.PI;
@@ -24,7 +25,7 @@ const zPylon = -len / 2 + 0.58 * len;
 const pylonZ: [number, number] = [zPylon - 0.55, zPylon + 0.46];
 
 const gains = process.argv.slice(2).map(Number).filter((g) => g > 0);
-if (!gains.length) gains.push(RING_GAIN, 0.22, 0.33);
+if (!gains.length) gains.push(0.11, 0.22, RING_GAIN); // 0,11 = Stand vor 3C-4c-3-1, die letzte Zahl ist der Wert im Spiel
 
 console.log(`Cinder: Triebwerk R ${R} m, L ${len} m, bei x = +-${mount.x} m, y ${mount.y} m; Kollisionskreis ${ext.coll.toFixed(3)} m, Boden unter der Achse ${ext.bottom.toFixed(3)} m, seitlich ${ext.side.toFixed(3)} m, oben ${ext.top.toFixed(3)} m`);
 console.log(`Ring z ${RING.z0} bis ${RING.z1}, Pol z ${RING_POLE.z.toFixed(3)} r ${RING_POLE.r.toFixed(3)}; Pylon z ${pylonZ[0].toFixed(2)} bis ${pylonZ[1].toFixed(2)} (Motorrahmen, Kopfhoehe ueber der Achse rund ${(R * 0.9 + 0.33).toFixed(2)} m)`);
@@ -78,6 +79,14 @@ for (const g of gains) {
   console.log(`  ueber dem Kollisionskreis (aussen)   : ${mm(outward - ext.coll)} mm   (Reichweite aussen ${mm(outward)})`);
   console.log(`  ueber der Bodengrenze (nach unten)   : ${mm(allDown - ext.bottom)} mm   (Reichweite unten ${mm(allDown)})`);
   console.log(`  ueber 'oben' (Spine ohne Pylon)      : ${mm(allUp - ext.top)} mm   (Reichweite oben ${mm(allUp)})`);
+  // 3C-4c-3-2: Schwebehoehe beim Bremsen. Der Pod schwebt mit seinem Bezugspunkt auf HOVER; unter ihn setzt die Physik eine harte Untergrenze
+  // (HOVER - 0,52, `stepPod`), und die Bodenklemme ("strict 5-point repulsor ground collision clamp") haelt die tiefste Triebwerkskante
+  // (`podEnvelope(..).engX.minY` = Achse - engineExtent().bottom) an beiden Triebwerksenden MIN_ROAD_CLEAR ueber der Strasse.
+  const dip = Math.max(0, allDown - ext.bottom); // wie weit der offene Ring unter die Klemmkante reicht
+  console.log(`  Bodenfreiheit der Ring-Unterkante (ebene Strasse, Pod ohne Rollen; HOVER ${mm(HOVER)} mm, Triebwerksachse ${mm(mount.y)} mm ueber dem Bezugspunkt):`);
+  console.log(`    nominal (Pod auf HOVER)                           : ${mm(HOVER + mount.y - allDown)} mm`);
+  console.log(`    auf der harten Untergrenze HOVER - 0,52 (ohne Klemme): ${mm(HOVER - 0.52 + mount.y - allDown)} mm`);
+  console.log(`    mit Bodenklemme (Klemmkante >= ${mm(MIN_ROAD_CLEAR)} mm, Ring ${mm(dip)} mm tiefer)      : mindestens ${mm(MIN_ROAD_CLEAR - dip)} mm`);
   console.log(`  Reichweite nach innen (Mitte)        : ${mm(inward)} mm; Spalt zwischen den inneren Segmenten beider Triebwerke ${mm(2 * (mount.x - inward))} mm`);
   console.log(`  Pylon-Abstand axial: kleinstes z des offenen Rings ${zLo.toFixed(3)} m, Pylon endet bei z ${pylonZ[1].toFixed(2)} m, Luft ${mm(zLo - pylonZ[1])} mm`);
   console.log('');
