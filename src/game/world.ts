@@ -17,6 +17,7 @@ import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
+import { superworks } from './superworks';
 import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
@@ -1163,8 +1164,8 @@ function buildBridges(
   // (2026-12-29: the desert builds its bridges from its own kits, and the lips of its jumps with them)
   if (bridgeKit(td.def.id)) {
     const c = new THREE.Color(theme.palette.wall[1]), w = bridgeworks(td, heightAt, [c.r, c.g, c.b].map(v => Math.round(Math.pow(v, 0.5) * 205)) as [number, number, number]), cells = new Map<string, Works['parts']>();
-    for (const p of w.parts) { const k = `${Math.floor(p.x / 110)},${Math.floor(p.z / 110)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push(p); }
-    for (const l of cells.values()) { const o = l[0], g = mergeGeometries(l.map(p => p.geometry.translate(p.x - o.x, p.y - o.y, p.z - o.z)))!; l.forEach(p => p.geometry.dispose()); g.computeBoundingSphere(); const m = new THREE.Mesh(g, builds.solid); m.position.set(o.x, o.y, o.z); m.name = 'Brücke'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
+    for (const [kind, list] of [['Brücke', w.parts], ['Aufbau', superworks(td)]] as const) for (const p of list) { const k = `${kind},${Math.floor(p.x / 110)},${Math.floor(p.z / 110)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push(p); }
+    for (const [k, l] of cells) { const o = l[0], g = mergeGeometries(l.map(p => p.geometry.translate(p.x - o.x, p.y - o.y, p.z - o.z)))!; l.forEach(p => p.geometry.dispose()); g.computeBoundingSphere(); const m = new THREE.Mesh(g, builds.solid); m.position.set(o.x, o.y, o.z); m.name = k.split(',')[0]; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
     if (w.stones) { const m = new THREE.Mesh(w.stones, builds.solid); m.name = 'Widerlager'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(w.stones); }
     return [];
   }

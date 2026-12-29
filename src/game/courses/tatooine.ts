@@ -10,6 +10,7 @@ import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { gallery } from './gallery';
 import { courseTones } from '../surfaces';
+import { suiteOf } from '../superworks';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
 
 interface Spot { /** height of its floor and how far the ground drops away under it, once `settleLand` has looked */ floor?: number; drop?: number; part: string; /** sample of the main road it stands beside */ i?: number; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number; /** the way it belongs to, a branch of the course */ way?: number }
@@ -48,7 +49,7 @@ export function landOf(td: TrackData): Spot[] {
   const cluster = (f: number, wide: number, side: number, near: number, deep: number, list: [string, number, number, number][], seed: number) => { let n = 0; for (const [part, count, k, r] of list) for (let c = 0; c < count; c++, n++) put(part, f + (h2(n, seed) - 0.5) * wide, side || (n % 2 ? 1 : -1), near + r + deep * h2(n, seed + 3) ** 1.4, k * (0.88 + 0.26 * h2(n, seed + 5)), r * k, { turn: (h2(n, seed + 7) - 0.5) * 1.1 }); };
 
   /** what the ways of the course are dressed with, by the name of the way (data.ts); the plain ones by what they are */
-  const ways = () => { for (const p of td.paths.slice(1)) { const D = DRESS[p.name ?? ''] ?? DRESS[`${td.def.id} ${p.alt ?? 'cut'}`]; if (!D) continue; const n = p.samples.length; let c = 0; for (const [part, every, off, k, r, o] of D) for (let i = 66 + Math.round(every * 0.4 * h2(p.id, c + 2)); i < n - 66; i += every, c++) { const s = p.samples[i]; if (s.roof || s.gap) continue; const first = c % 2 ? 1 : -1; for (const side of [first, -first]) { let done = false; for (const more of [0, 7, 15]) { const q = beside(s, side * (s.hw + off + more)); if (gap(q.x, q.z) < r * 0.62 + 2.5 || !free(q.x, q.z, r)) continue; all.push({ part, ...q, yaw: (o?.along ? Math.atan2(s.tx, s.tz) + (side > 0 ? 0 : PI) : Math.atan2(-side * s.rx, -side * s.rz)) + (h2(c, 8) - 0.5) * (o?.along ? 0.12 : 0.7), k: k * (0.94 + 0.14 * h2(c, 5)), r, sink: o?.sink, way: p.id }); done = true; break; } if (done) break; } } } };
+  const ways = () => { for (const p of td.paths.slice(1)) { const D = DRESS[p.name ?? ''] ?? DRESS[`${td.def.id} ${p.alt ?? 'cut'}`]; if (!D) continue; const n = p.samples.length, suite = suiteOf(p); let c = 0; for (const [part, every, off, k, r, o] of D) for (let i = 66 + Math.round(every * 0.4 * h2(p.id, c + 2)); i < n - 66; i += every, c++) { const s = p.samples[i]; if (s.roof || s.gap || suite.some(q => i > q.from - 8 && i < q.from + 20)) continue; const first = c % 2 ? 1 : -1; for (const side of [first, -first]) { let done = false; for (const more of [0, 7, 15]) { const q = beside(s, side * (s.hw + off + more)); if (gap(q.x, q.z) < r * 0.62 + 2.5 || !free(q.x, q.z, r)) continue; all.push({ part, ...q, yaw: (o?.along ? Math.atan2(s.tx, s.tz) + (side > 0 ? 0 : PI) : Math.atan2(-side * s.rx, -side * s.rz)) + (h2(c, 8) - 0.5) * (o?.along ? 0.12 : 0.7), k: k * (0.94 + 0.14 * h2(c, 5)), r, sink: o?.sink, way: p.id }); done = true; break; } if (done) break; } } } };
   if (td.def.id === 'boonta') {
     // the freighter came down along the road: stern, ribs of the middle ship over the road, bow
     const LEN = 168, i0 = Math.max(straight(0.7, 0.81, LEN), 0) || straight(0.44, 0.56, LEN);
@@ -165,13 +166,15 @@ export class Umland {
       const wide = wreck ? 9 : thin ? 3.4 : 5.5, h = outline(F, m.matrixWorld, wreck ? 0.2 : (s.drop ?? 0) > 0.5 ? 1.5 : 0.5, wreck ? 4 : 2.2); if (h.some(([x, z]) => edgeDist(x, z) < wide * 1.5 + 1)) continue;
       const a = apron(h, (x, z) => Math.min(floor + 0.2, heightAt(x, z) + (wreck ? 2.6 : 0.7)), heightAt, wreck ? 1.7 : 0.75, wide, seed); if (a) sheets.push(a);
     }
-    if (stones.idx.length) show(this.keep(kitGeometry({ pos: new Float32Array(stones.pos), nor: new Float32Array(stones.nor), uv: new Float32Array(stones.uv), tint: new Uint8Array(stones.tint), mask: new Uint8Array(stones.mask), idx: new Uint32Array(stones.idx) })), 'Grundmauern');
-    const sheet = o.land ? landSheet(sheets) : null; if (sheet) { const m = new THREE.Mesh(this.keep(sheet), o.land!); m.name = 'Anwehung'; m.receiveShadow = true; G.add(m);
-    }
     const flipped = new Map<string, THREE.BufferGeometry>(), turn = (part: string, g: THREE.BufferGeometry) => { let f = flipped.get(part); if (!f) { flipped.set(part, (f = this.keep(g.clone()))); const P = f.attributes.position as THREE.BufferAttribute, Q = f.attributes.normal as THREE.BufferAttribute, I = f.index!; for (let v = 0; v < P.count; v++) { P.setZ(v, 24 - P.getZ(v)); Q.setZ(v, -Q.getZ(v)); } for (let t = 0; t < I.count; t += 3) { const x = I.getX(t + 1); I.setX(t + 1, I.getX(t + 2)); I.setX(t + 2, x); } f.computeBoundingSphere(); f.computeBoundingBox(); } return f; };
     for (const { i, side, part, back, turned } of lanes(td)) {
       const K = kitPart(part); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.9 + back)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
       const m = show(turned ? turn(part, K.geometry) : K.geometry, 'Gasse'); m.position.copy(from); m.rotation.set(-Math.atan2(d.y, flat), Math.atan2(d.x, d.z), 0, 'YXZ'); m.scale.z = Math.hypot(flat, d.y) / 24 + 0.004; this.things.push({ m, x: from.x, z: from.z, far: 1700 ** 2 });
+      // (2026-12-29: behind the rows the land falls away, their backs hung up to 14 m in the air. The rock they stand on is walled up like that of every house)
+      m.updateMatrixWorld(true); const F = footOf(K.geometry), low = Math.min(a.y + a.ramp - side * a.hw * a.bank, b.y + b.ramp - side * b.hw * b.bank); plinth(stones, outline(F, m.matrixWorld, 0.5), low - 0.55, (x, z) => (edgeDist(x, z) < 0.6 ? low : heightAt(x, z)), { tone: rgb }, i * 0.7 + side);
+    }
+    if (stones.idx.length) show(this.keep(kitGeometry({ pos: new Float32Array(stones.pos), nor: new Float32Array(stones.nor), uv: new Float32Array(stones.uv), tint: new Uint8Array(stones.tint), mask: new Uint8Array(stones.mask), idx: new Uint32Array(stones.idx) })), 'Grundmauern');
+    const sheet = o.land ? landSheet(sheets) : null; if (sheet) { const m = new THREE.Mesh(this.keep(sheet), o.land!); m.name = 'Anwehung'; m.receiveShadow = true; G.add(m);
     }
     // One landmark per course that hangs between the walls of its narrowest canyon and is found nowhere else (`hangers`).
     const wall = overRoad(o.faceOf), seen2 = (m: THREE.Object3D, s: Sample, far: number) => this.things.push({ m, x: s.x, z: s.z, far: far ** 2 });

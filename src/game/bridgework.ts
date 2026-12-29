@@ -8,7 +8,9 @@ import { masonry, plinth, type Ground } from './anchor';
 import { kitGeometry, kitPart, type KitPart } from './kits';
 import { DS, type Path, type Sample, type TrackData } from './trackBuilder';
 
-const FIELD = 12, CORE = 14, HALF = 17, LIFT = 0.17;
+/** samples of one field, 24 m */
+export const FIELD = 12;
+const CORE = 14, HALF = 17, LIFT = 0.17;
 /** how deep a field reaches below the road and where its pier begins, metres */
 const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 } };
 export const bridgeKit = (course: string): boolean => !!DEPTH[course] && !!kitPart(`bruecke_${course}`) && !!kitPart(`pfeiler_${course}`);
@@ -28,7 +30,7 @@ export function deckSink(td: TrackData, path: Path): Float32Array | null {
 export interface Works { /** pieces with the middle of what they show */ parts: { geometry: THREE.BufferGeometry; x: number; y: number; z: number }[]; /** masonry of the abutments */ stones: THREE.BufferGeometry | null }
 
 /** `slim` squeezes what hangs below the road, so that a crossing keeps its air. Vertices behind `to` are drawn onto the end. */
-function bend(K: KitPart, S: Sample[], from: number, to: number, at: THREE.Vector3, slim: number): THREE.BufferGeometry | null {
+export function bend(K: KitPart, S: Sample[], from: number, to: number, at: THREE.Vector3, slim: number): THREE.BufferGeometry | null {
   const n = K.pos.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), far = new Uint8Array(n), last = S.length - 1;
   for (let v = 0; v < n; v++) {
     const X = K.pos[v * 3], Y = K.pos[v * 3 + 1], raw = from + K.pos[v * 3 + 2] / DS, f = Math.min(to, Math.max(0, raw)); if (raw > to + 0.4) far[v] = 1;

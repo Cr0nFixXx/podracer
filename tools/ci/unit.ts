@@ -1,3 +1,4 @@
+import { suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
 import { caveOf, landOf as placesOf, roofs, settleLand } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
@@ -31,7 +32,7 @@ import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../.
 import { WX as DUNE_WX, WZ as DUNE_WZ } from '../../src/game/duneSand';
 import { dryBed, MosEspa } from '../../src/game/courses/mosespa';
 import type { TerrainField } from '../../src/game/terrain';
-import { BoontaKessel, openAt, skylightsOf } from '../../src/game/courses/boonta';
+import { BoontaKessel, openAt, HIGH_ROAD, skylightsOf } from '../../src/game/courses/boonta';
 import { companion, HOT, HotLand, isHot } from '../../src/game/render/hotLand';
 import { devilAt, devilHomes, DEVIL_KEEP, DEVIL_ROAM, DEVILS } from '../../src/game/dustDevils';
 import { figure, KEEP, Onlookers, onlookerSpots } from '../../src/game/onlookers';
@@ -1717,7 +1718,7 @@ test('graphics: an old save keeps its look, „Extrem“ is „Ultra“ plus wha
   const d = defaultProfile().gfx;
   // before GFX_REV 5 the volumetrics slider alone decided the steps in the air; everything new starts as designed
   for (const [v, steps] of [[0, 14], [1, 14], [2, 22], [3, 34]] as const) { const g = sanitizeGfx({ ...PRESETS.high, preset: 'custom', volumetrics: v, airSteps: undefined, rev: 4 } as never, d); eq(g.airSteps, steps, `volumetrics ${v}:`); eq([g.sharpness, g.shadowSoft, g.puddles, g.haze, g.mist, g.lensDrops, g.shadowReach], [0.72, 1, 1, 1, 1, true, 1], 'new fields:'); }
-  const same = (Object.keys(PRESETS.ultra) as (keyof typeof PRESETS.ultra)[]).filter(k => PRESETS.ultra[k] !== PRESETS.extreme[k]); eq(same.sort(), ['airSteps', 'shadowReach', 'ssgi'], 'what „Extrem“ raises:');
+  const same = (Object.keys(PRESETS.ultra) as (keyof typeof PRESETS.ultra)[]).filter(k => PRESETS.ultra[k] !== PRESETS.extreme[k]); eq(same.sort(), ['airSteps', 'shadowReach', 'ssgi', 'texRes'], 'what „Extrem“ raises:'); // (texRes: the 4K scans, 2026-12-29)
   for (const n of ['low', 'medium'] as const) { const g = PRESETS[n]; ok(!g.ssgi && !g.ao && !g.ssr && !g.contactShadows && (g.airSteps ?? 0) <= 14 && g.texRes <= 1024 && !g.hqTextures, `${n} got dearer: ${JSON.stringify(g)}`); }
   for (const [k, bad, want] of [['sharpness', 9, 1], ['shadowSoft', 0, 0.4], ['haze', 7, 1.4], ['mist', -3, 0], ['airSteps', 23, 22], ['shadowReach', 'x', 1], ['preset', 'extreme', 'extreme']] as const) eq(sanitizeGfx({ ...d, [k]: bad } as never, d)[k], want, `${k} = ${bad}:`);
 });
@@ -5862,7 +5863,9 @@ test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main 
     if (KICK_TODO.includes(key)) ok(Math.max(kF, kM) > KICK_MAX, `${what} no longer kicks (fork ${kF.toFixed(1)} m/s, merge ${kM.toFixed(1)} m/s) – take it off KICK_TODO`);
     else ok(kF <= KICK_MAX && kM <= KICK_MAX, `${what} the vertical speed of the rival jumps by ${kF.toFixed(1)} m/s within a frame around the fork, by ${kM.toFixed(1)} m/s around the merge`);
     eq(a.onBranch, 0, `${what} seconds on it of a rival that was not sent there –`);
-    ok(b.onBranch > 5, `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it)`);
+    // (an arm can be short: the quarry of the Arena is 591 m, flown from end to end in 4.3 s)
+    const metres = p.samples.reduce((l, s, k, q) => (k ? l + Math.hypot(s.x - q[k - 1].x, s.z - q[k - 1].z) : 0), 0);
+    ok(b.onBranch > (p.arm ? Math.min(5, metres / 170) : 5), `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it, ${metres.toFixed(0)} m long)`);
     ok(!b.crashed && b.time === b.time, `${what} the rival ${b.crashed ? 'crashed' : 'never came out'}`);
     const gain = a.time - b.time;
     ok(p.arm ? gain > -2.8 && gain < 4 : gain > 1 && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
@@ -7494,7 +7497,7 @@ test('Boonta-Kessel: the passages have fallen in where a driver sees sky, never 
     const ra = a, rb = i - 1; a = -1; const holes = skylightsOf(td, td.main, ra, rb); if (S[ra].tun !== 4) { eq(holes, [], `tunnel at ${ra}:`); return; }
     runs++; ok(holes.length >= 1, `passage ${ra}: ${holes.length} holes`); // (one is enough where a wide side way runs beside it)
     for (const h of holes) { ok(h.along * 4 >= 30, 'long enough to be seen at a flat angle'); ok(h.i - h.along > ra + 3 && h.i + h.along < rb - 3, 'the portals stand'); ok(Math.abs(h.lat) + h.across < (S[h.i].hw + TUNNEL_SHOULDER) * 0.72, 'the thick shoulder of the hood holds'); ok(openAt(holes, h.i, h.i, h.lat), 'its middle is open');
-      const q = S[h.i], x = q.x + q.rx * h.lat, z = q.z + q.rz * h.lat; for (const p of td.paths) for (const [j, o] of p.samples.entries()) if (!(p.id === 0 && Math.abs(j - h.i) < 200)) ok(Math.hypot(o.x - x, o.z - z) > o.hw + 8, `hole ${h.i} lies under another road`); }
+      const q = S[h.i], x = q.x + q.rx * h.lat, z = q.z + q.rz * h.lat; for (const p of td.paths) for (const [j, o] of p.samples.entries()) if (!(p.id === 0 && Math.abs(j - h.i) < 200)) ok(Math.hypot(o.x - x, o.z - z) > o.hw + 8 || o.y > q.y + HIGH_ROAD - 1, `hole ${h.i} lies under another road, ${(o.y - q.y).toFixed(0)} m above`); }
   } });
   eq(runs, 3, 'passages:'); for (const id of ['mosespa', 'frost']) { const t2 = buildTrack(TRACKS.find(t => t.id === id)!), k = t2.main.samples.findIndex(s => s.tun === 4 && s.roof > 0); if (k >= 0) eq(skylightsOf(t2, t2.main, k, k + 90), [], `${id}:`); }
 });
@@ -7855,6 +7858,21 @@ test('ways: nothing that stands beside the roads of the desert stands under or t
     for (const s of placesOf(td)) { if (s.y !== undefined || s.half) continue; let d = 1e9; for (const q of decks) d = Math.min(d, Math.hypot(q.x - s.x, q.z - s.z) - q.hw); looked++; ok(d > s.r * 0.6, `${id}: „${s.part}“ stands ${d.toFixed(1)} m from the edge of an elevated way (it needs ${(s.r * 0.6).toFixed(1)} m)`); }
   }
   ok(looked > 250, `only ${looked} places`);
+});
+test('ways: every arm of the desert is a place of its own, no piece belongs to two of them, nothing over a road hangs lower than 15 m', () => {
+  eq(new Set(suiteParts()).size, suiteParts().length, 'pieces used by two ways:'); for (const n of suiteParts()) ok(kitPart(n), `„${n}" is not in the kit`);
+  const met = new Set<string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), pieces = superworks(td), count = new Map<string, number>(), v = new THREE.Vector3(), cells = new Map<string, { p: Path; i: number }[]>();
+    for (const p of td.paths) p.samples.forEach((s, i) => { const k = `${Math.floor(s.x / 48)},${Math.floor(s.z / 48)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push({ p, i }); });
+    for (const q of pieces) { met.add(q.way); count.set(q.way, (count.get(q.way) ?? 0) + 1); }
+    for (const p of td.paths) if (p.arm && p.alt !== 'mine') ok((count.get(p.name!) ?? 0) >= 4, `${id}: „${p.name}" has only ${count.get(p.name!) ?? 0} pieces`);
+    for (const q of pieces) { const P = q.geometry.attributes.position; for (let k = 0; k < P.count; k += 7) {
+      v.fromBufferAttribute(P as never, k); v.x += q.x; v.y += q.y; v.z += q.z; ok(Number.isFinite(v.x + v.y + v.z), `${q.part}: a point is not a number`); const cx = Math.floor(v.x / 48), cz = Math.floor(v.z / 48);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const { p, i } of cells.get(`${cx + a},${cz + b}`) ?? []) { const s = p.samples[i]; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) > 1.2) continue; const lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank); ok(Math.abs(lat) > s.hw - 0.05 || up < 0.45 || up > 15, `${id}: „${q.part}" of the ${q.way} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside road ${p.id} at ${i}, ${up.toFixed(1)} m up`); }
+    } q.geometry.dispose(); }
+  }
+  eq([...met].sort(), suiteWays().sort(), 'ways that got pieces:');
 });
 test('outcrops: ribs of rock lie on steep land beside the road, never on it, and only on slopes that see it', () => {
   eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 3, 'levels:'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2], `triangles ${n.join(' / ')}`); }

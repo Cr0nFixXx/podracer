@@ -30,14 +30,16 @@ export interface Skylight { i: number; lat: number; along: number; across: numbe
 /** the passages of the main road carry timber instead of steel ribs */
 export const timbered = (td: TrackData, path: { id: number; samples: Sample[] }, ra: number) => td.def.id === 'boonta' && path.id === 0 && path.samples[ra].tun === 4;
 /** The holes of one passage (samples ra … rb): 32 to 42 m long, left and right in turn. A driver sees the vault 17 m up at a flat angle, a short
- *  hole is only a slit to him. None under another road: the bridge above needs its hood. Where the cover is thick (outer third) it holds. */
+ *  hole is only a slit to him. None under another road: the bridge above needs its hood. An arm that flies `HIGH_ROAD` metres above stands on
+ *  piers of its own, its underside is what one sees through the hole. Where the cover is thick (outer third) it holds. */
+export const HIGH_ROAD = 30;
 export function skylightsOf(td: TrackData, path: { id: number; samples: Sample[] }, ra: number, rb: number): Skylight[] {
   if (!timbered(td, path, ra)) return [];
   const S = path.samples, out: Skylight[] = []; let sd = h2(ra, 3) < 0.5 ? -1 : 1;
-  const covered = (x: number, z: number) => td.paths.some(p => p.samples.some((q, j) => j % 3 === 0 && !(p.id === path.id && j > ra - 70 && j < rb + 70) && Math.hypot(q.x - x, q.z - z) < q.hw + 12));
+  const covered = (x: number, y: number, z: number) => td.paths.some(p => p.samples.some((q, j) => j % 3 === 0 && !(p.id === path.id && j > ra - 70 && j < rb + 70) && q.y < y + HIGH_ROAD && Math.hypot(q.x - x, q.z - z) < q.hw + 12));
   for (let i = ra + 14; i <= rb - 14; i++) {
     const n = out.length + ra, along = 8 + 2.5 * h2(n, 11), across = 6.6 + 2.2 * h2(n, 13), lat = sd * S[i].hw * 0.37; let free = i - along > ra + 4 && i + along < rb - 4;
-    for (const u of [-1, -0.5, 0, 0.5, 1]) for (const w of [-1, 1]) { if (!free) break; const q = S[Math.round(i + u * along)], l = lat + w * across; if (covered(q.x + q.rx * l, q.z + q.rz * l)) free = false; }
+    for (const u of [-1, -0.5, 0, 0.5, 1]) for (const w of [-1, 1]) { if (!free) break; const q = S[Math.round(i + u * along)], l = lat + w * across; if (covered(q.x + q.rx * l, q.y, q.z + q.rz * l)) free = false; }
     if (!free) continue; out.push({ i, lat, along, across }); sd = -sd; i += Math.round(along * 2 + 11);
   }
   return out;

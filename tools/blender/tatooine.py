@@ -844,7 +844,7 @@ def wasserhaus(): import fels; return fels.wasserhaus(rock_store())
 def salzwerk(): import fels; return fels.salzwerk(rock_store())
 
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk; import gassen; gassen.bind(globals()); KIT.update(gassen.KIT)  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk; import gassen; gassen.bind(globals()); KIT.update(gassen.KIT); import aufbau; aufbau.bind(globals()); KIT.update(aufbau.KIT)  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
 
 
 def finish(name, w):
