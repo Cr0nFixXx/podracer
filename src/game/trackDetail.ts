@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildGantry } from './buildings/pieces';
 import { onAndo } from './courses/ando';
+import { onBaroonda } from './courses/baroonda';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ThemeDef } from './data';
@@ -489,7 +490,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     // (2026-12-26, plan step 2G: one per straight, built in the language of the planet, with the makers of buildings/signs.ts)
     let brand = Math.floor(rng() * 5);
     let last = -1e9;
-    for (let i = 60; i < N - 60 && !onAndo(td) /* (2LV: no advertising in the mountains) */; i += 10) {
+    for (let i = 60; i < N - 60 && !onAndo(td) && !onBaroonda(td) /* (2LV: no advertising in the mountains) */; i += 10) {
       if (i - last < 280 || insideDetention(td,i)) continue;
       let ok = true; for (let k = -20; k <= 20 && ok; k += 2) { const q = S[(i + k + N) % N]; if (Math.abs(q.curv) > 1 / 700 || q.canyon || q.gap || q.ramp > 0 || q.lake || q.openL || q.openR || q.roof > 0 || q.zeroG || q.bridge || q.underpass) ok = false; }
       if (!ok || Math.abs(i - td.startIdx) < 90 || td.setPieces.some(sp => Math.abs(sp.idx - i) < 70)) continue;

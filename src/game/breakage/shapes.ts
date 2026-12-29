@@ -258,7 +258,8 @@ const BUILD: Record<BreakKind, (k: Maker) => Shape> = {
   },
   /** collar and lamps of a rock pillar: that one does not break */
   kranz: k => {
-    k.piece(9).lathe([[2.3, 2.05], [2.46, 2.09], [2.46, 2.81], [2.3, 2.85]], 0, 0, 0, STRIPES, '#e0a21c', { rough: 0.5, wear: 0.6 }); for (const y of [2.0, 2.84]) k.lathe([[2.32, 0], [2.52, 0.02], [2.52, 0.1], [2.32, 0.12]], 0, y, 0, METAL, k.pal.frame, { rough: 0.5 });
+    const wrapped = k.pal === PALETTES.jungle; // (2OA: in the forest a band of cloth and ropes, no warning stripes)
+    k.piece(9).lathe([[2.3, 2.05], [2.46, 2.09], [2.46, 2.81], [2.3, 2.85]], 0, 0, 0, wrapped ? CLOTH : STRIPES, wrapped ? '#8f4a2c' : '#e0a21c', { rough: wrapped ? 0.9 : 0.5, wear: 0.6 }); for (const y of [2.0, 2.84]) k.lathe([[2.32, 0], [2.52, 0.02], [2.52, 0.1], [2.32, 0.12]], 0, y, 0, METAL, k.pal.frame, { rough: 0.5 });
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, x = Math.cos(a) * 2.42, z = Math.sin(a) * 2.42; k.lathe([[0.27, 0], [0.3, 0.04], [0.3, 0.4], [0.24, 0.52], [0.001, 0.56]], x, 2.98, z, LAMP, '#ff9a24', { rough: 0.3, glow: 1 }); for (const h of [0.12, 0.26, 0.4]) k.lathe([[0.31, 0], [0.345, 0.012], [0.345, 0.03], [0.31, 0.042]], x, 2.98 + h, z, METAL, '#2a2c2f', { rough: 0.5 }); }
     return k.build('kranz', '', 0, k.pal.stone);
   },

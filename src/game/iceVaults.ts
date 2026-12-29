@@ -5,7 +5,7 @@
 // Looks only: a wall moves back, or forward less than the shoulder of the road is wide, the vault the physics knows stays as it is.
 import * as THREE from 'three/webgpu';
 
-export type VaultStyle = 'glacier' | 'slate' | 'hewn' | 'split';
+export type VaultStyle = 'glacier' | 'slate' | 'hewn' | 'split' | 'karst';
 
 const H = (i: number, j: number, k: number) => { let n = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const S = (t: number) => t * t * (3 - 2 * t);
@@ -26,6 +26,8 @@ function cup(x: number, y: number, z: number, seed: number): number {
 export function vaultRelief(style: VaultStyle, x: number, y: number, z: number): number {
   if (style === 'glacier') return Math.max(-0.85, Math.min(2.1, -0.75 + 2.1 * (noise3(x / 19, y / 13, z / 19) - 0.42) + 1.5 * cup(x / 5.8, y / 4.4, z / 5.8, 3) + 0.34 * cup(x / 1.9, y / 1.5, z / 1.9, 11)));
   if (style === 'hewn') return -0.3 + 0.7 * (noise3(x / 11, y / 9, z / 11) - 0.5) + 0.5 * cup(x / 2.7, y / 2.1, z / 2.7, 7) + 0.17 * cup(x / 1.1, y / 0.8, z / 1.1, 19);
+  // (2OA) limestone that water has worked on: tall pockets, upright flutes, soft swellings between them
+  if (style === 'karst') return Math.max(-0.9, Math.min(2.3, -0.62 + 2.3 * (noise3(x / 17, y / 23, z / 17) - 0.43) + 1.25 * cup(x / 4.7, y / 7.6, z / 4.7, 23) + 0.62 * Math.abs(noise3(x / 1.9, y / 11, z / 1.9) * 2 - 1) - 0.2 + 0.2 * cup(x / 1.5, y / 2.1, z / 1.5, 41)));
   // beds of slate, tilted, each broken into blocks of its own length
   const big = style === 'slate' ? 1 : 0.55, t = (y + 0.21 * x - 0.13 * z + 3.4 * noise3(x / 29, y / 29, z / 29)) / 1.35, b = Math.floor(t), f = t - b, wide = 2.6 + 2.8 * H(b, 5, 1);
   const p = (x * 0.83 + z * 0.55) / wide + 9 * H(b, 1, 2), q = (z * 0.83 - x * 0.55) / wide + 9 * H(b, 3, 4), block = H(b, Math.floor(p), Math.floor(q)), lip = Math.min(1, Math.min(f, 1 - f) * 7);

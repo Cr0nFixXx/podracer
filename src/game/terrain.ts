@@ -230,13 +230,14 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       // floor of a wide canyon: drifts of sand, a dry watercourse
       const dune = F > 44 ? sstep(0.42, 0.62, n1) * sstep(18, 60, out) * sstep(4, 34, F - e) : 0, dw = dune > 0 ? duneWave(x * 0.0085 + z * 0.0032 + n2 * 1.45) : 0, wadi = F > 20 ? (1 - sstep(0, 0.045, Math.abs(fbm(x * 0.0052 + 4.3, z * 0.0052 - 1.9, 3) - 0.5))) * near * (1 - dune) : 0;
       fl += (dw - 0.25) * 7.5 * dune - wadi * 2.6;
-      const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
+      const wetBank = T === 'jungle' /* (2OA: the bank of a river is short, the water is to be seen from the road) */, a0 = lakeOut + (plate ? 1 : wetBank ? 2.5 : 6) + (wetBank ? 5 : 10) * n2, gone = D > 0.5 ? sstep(a0, a0 + (wetBank ? 7 + 7 * n1 : 12 + 14 * n1), e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, alp = T === 'mountains', L = alp && canyon.L > 0.04 && canyon.L < 0.96 ? Math.max(0, Math.min(1, canyon.L + (fbm(x * 0.0125 + 5.1, z * 0.0125 - 8.7, 2) - 0.5) * 1.05 * Math.min(1, 4 * canyon.L, 4 * (1 - canyon.L)))) /* (2LW: over a defile the rim goes up and down, one straight edge from end to end is a canyon) */ : canyon.L, kW = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
       // (2LW) the flank of a mountain: an apron of snow that steepens into rock, ribs and gullies across it. Its foot reaches out and draws back.
       const run = 135 + 190 * n1, tF = L > 0 ? Math.max(0, Math.min(1, (e - F * 0.62) / run)) : 0, k = L > 0 ? kW + (0.3 * tF + 0.7 * tF * tF - kW) * L : kW;
-      const crags = alp ? (ridged(x * 0.0046 + 3.1, z * 0.0046 - 1.7, 4) - 0.42) * 120 * sstep(F + wallGap, F + wallGap + 160, e) + (ridged(x * 0.0135 + 1.9, z * 0.0135 + 4.4, 3) - 0.45) * 34 : 0;
+      const crags = alp ? (ridged(x * 0.0046 + 3.1, z * 0.0046 - 1.7, 4) - 0.42) * 120 * sstep(F + wallGap, F + wallGap + 160, e) + (ridged(x * 0.0135 + 1.9, z * 0.0135 + 4.4, 3) - 0.45) * 34
+        : T === 'jungle' ? 64 * sstep(0.5, 0.6, fbm(x * 0.0061 + 3.1, z * 0.0061 - 1.7, 3)) * sstep(F + wallGap + 8, F + wallGap + 84, e) * (0.62 + 0.7 * n1) : 0; // (2OA: cones of karst, steep all round and green on top)
       const top = Math.max(rg + regAt(x, z, regHigh) + crags + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alp ? 0 : 1) * (terrace(n2, 3) - 0.5) * 9 * sstep(F + wallGap + WALL_RISE + 24, F + wallGap + WALL_RISE + 110, e) /* (close behind the rim its steps were triangles against the sky) */, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k; if (tF > 0) h += (ridged(x * 0.0098 + 7.7, z * 0.0098 - 2.3, 4) - 0.44) * 46 * L * tF * (1.25 - 0.5 * tF);
       if (writeSplat) {

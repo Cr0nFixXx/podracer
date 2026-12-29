@@ -1,0 +1,307 @@
+# Bauwerke am Dschungelfluss, in Blender modelliert (Schritt 2OA, 29.12.2026). Alles eigene Entwuerfe.
+#
+#   blender -b -P tools/blender/baroonda.py -- src/assets/kits/baroonda.json [--only quellturm,wurzeltor] [--bild /ordner]
+#
+# Die Flussleute: Vor langer Zeit haben sie aus Kalkquadern Tuerme gebaut, an denen das Wasser in einer Rinne herablief. Der Wald hat sie sich geholt.
+# Heute wohnen ihre Nachfahren auf Pfaehlen daneben, unter Daechern aus Schalen, und lassen die Wurzeln wachsen, wohin sie Bruecken und Tore brauchen.
+# Werkzeuge, Format und Zwischenstand wie in tatooine.py. Danach immer: node tools/blender/pack.mjs src/assets/kits/baroonda.json und npm run build.
+import base64, json, math, os, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import tatooine as T
+import ando as A
+from tatooine import Euler, Matrix, PI, V, Work, ngon
+from ando import SIDE, UPX, bogen, flansch, gewoelbe, nieten, put, quer
+
+# Neue Stoffe nur hinten anfuegen: Kalkquader, Moos, Wurzelholz, gebleichtes Holz, Schale, Bronze, Flechtwerk
+T.MATS += [('quader', 0xa39a83, .92, 2, 0), ('quader2', 0x837b67, .93, 2, 0), ('moos', 0x55622d, .97, 6, 0), ('wurzel', 0x5f4b38, .88, 0, 0), ('wurzel2', 0x7c6850, .9, 0, 0), ('bleich', 0xa89a84, .9, 0, 0), ('schale', 0x8f5b38, .55, 0, 0), ('schale2', 0xb98a55, .5, 0, 0), ('bronze', 0x7d6238, .45, 1, 0), ('geflecht', 0xa58a5c, .92, 3, 0)]
+T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
+
+
+def ranke(w, pts, r0, r1, mat='wurzel', n=9, wild=.0, knoten=.16):
+    """Eine Wurzel laengs einer Linie: dick am Ansatz, knotig, nie ganz rund."""
+    R = w.r; ph = R.uniform(0, 9); P = [V(p) + V((R.uniform(-wild, wild), R.uniform(-wild, wild), R.uniform(-wild, wild))) * (1 if 0 < i < len(pts) - 1 else 0) for i, p in enumerate(pts)]
+    fine = []
+    for i in range(len(P) - 1):  # Catmull-Rom, damit nichts knickt
+        a, b, c, d = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
+        for k in range(3): t = k / 3; fine.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    fine.append(P[-1]); m = len(fine) - 1; w.tube(fine, [(r0 + (r1 - r0) * (i / m) ** .8) * (1 + knoten * math.sin(i * 1.9 + ph) * math.sin(i * .73 + ph)) for i in range(m + 1)], mat, n)
+
+
+def quaderring(w, y, h, r, tief, a0, a1, seed, mat=('quader', 'quader2', 'quader'), fehlt=.0, breit=2.9):
+    """Eine Lage gebogener Quader zwischen zwei Winkeln, versetzt, mit offenen Fugen."""
+    n = max(3, round((a1 - a0) * r / breit)); R = w.r
+    for i in range(n):
+        if R.random() < fehlt: continue
+        g = .035 / max(1, r); p, q = a0 + (a1 - a0) * i / n + g, a0 + (a1 - a0) * (i + 1) / n - g; o = R.uniform(-.09, .13); secs = []
+        for yy, e in ((y + .03, 1), (y + h - .05, 1 - .006 * h)):
+            secs.append([(math.cos(p + (q - p) * k / 3) * (r + o) * e, yy, math.sin(p + (q - p) * k / 3) * (r + o) * e) for k in range(4)] + [(math.cos(q - (q - p) * k / 3) * (r - tief), yy, math.sin(q - (q - p) * k / 3) * (r - tief)) for k in range(4)])
+        w.loft(secs, mat[(i * 7 + seed) % len(mat)], 0, .09)
+
+
+def moos(w, x, y, z, rx, rz, h=.3, turn=0.0):
+    R = w.r; ph = R.uniform(0, 6); w.loft([[(x + a * e * (1 + .16 * math.sin(3 * math.atan2(b, a) + ph)), y + dy, z + b * e * (1 + .16 * math.sin(3 * math.atan2(b, a) + ph))) for a, b in ngon(rx, rz, 16, 2, turn)] for dy, e in ((-.12, 1), (h * .5, .9), (h * .9, .6), (h, .2))], 'moos', 0, 0)
+
+
+def spirale(w, m, r, t=.16, windungen=2.6, mat='quader2', dick=.3):
+    """Das Zeichen der Flussleute: eine Wasserlinie, die sich einrollt. Erhaben auf einer Flaeche (lokal x/y)."""
+    n = 54; pts = [V((math.cos(a) * r * q, math.sin(a) * r * q, 0)) for q, a in (((1 - i / n) ** .85 * .94 + .06, i / n * windungen * 2 * PI) for i in range(n + 1))]; w.m.append(w.m[-1] @ m); w.tube(pts, [dick * (.45 + .55 * (1 - i / n)) for i in range(n + 1)], mat, 8); w.pop()
+
+
+def ampel(w, x, y, z, k=1.0, seil=1.2):
+    """Haengelicht aus einer Samenkapsel."""
+    w.rope((x, y + seil * k, z), (x, y + .5 * k, z), 0, .03 * k, 'rubber', 3); put(w, w.lathe([(.05, .5), (.16, .44), (.3, .28), (.35, .05), (.3, -.02)], 'bronze', 14), (x, y, z), Matrix.Scale(k, 4)); put(w, w.lathe([(.27, .04), (.33, -.12), (.31, -.38), (.17, -.62), (0, -.7)], 'warm', 14), (x, y, z), Matrix.Scale(k, 4))
+    for a in range(4): c, s = math.cos(a * PI / 2) * .34 * k, math.sin(a * PI / 2) * .34 * k; w.tube([(x + c, y, z + s), (x + c * 1.06, y - .32 * k, z + s * 1.06), (x + c * .3, y - .78 * k, z + s * .3)], .03 * k, 'bronze', 5)
+
+
+def lianen(w, a, b, n, lo, hi):
+    a, b = V(a), V(b); R = w.r
+    for _ in range(n):
+        p = a.lerp(b, R.random()) + V((R.uniform(-.3, .3), 0, R.uniform(-.5, .5))); h = R.uniform(lo, hi); s = R.uniform(-.5, .5); w.tube([p, p + V((s * .3, -h * .4, s * .2)), p + V((s * .1, -h * .75, s * .5)), p + V((s * .6, -h, s * .3))], [.07, .05, .04, .015], ('wurzel', 'moos', 'wurzel2')[_ % 3], 5)
+        if _ % 3 == 0: moos(w, p.x + s * .2, p.y - h * .55, p.z + s * .3, .3, .22, .5)
+
+
+def quellturm():
+    """Quellturm, 50 m: runder Quaderbau, um den eine Wasserrinne dreimal herumlaeuft, oben ein offener Kranz. Wurzeln haben ihn umarmt, in den Nischen brennt wieder Licht."""
+    w = Work(1201); R = w.r; H = 2.15; radius = lambda y: 14.2 - 7.4 * max(0, y / 44) ** .82 if y > 0 else 14.2 + .1 * -y
+    for k in range(-4, 20):
+        y = k * H; r = radius(y); a0 = .37 * k; bruch = max(0, k - 16) * .16; quaderring(w, y, H, r, 2.6, a0, a0 + 2 * PI, k, fehlt=bruch)
+    w.lathe([(11.4, -9), (11.4, 0), (9.2, 14), (6.6, 28), (4.4, 40)], 'quader2', 40)
+    n = 152; rinne = lambda i: (i / n * 3.05 * 2 * PI + .5, 1.2 + 38.5 * (i / n) ** .93)  # die Rinne: Kragsteine, Boden, Wange
+    for i in range(n):
+        a, y = rinne(i); b, y2 = rinne(i + .94); r = radius(y); tief = 2.5 - .9 * i / n
+        if i in (57, 58, 59, 103, 104): continue
+        w.loft([[(math.cos(q) * e, yy, math.sin(q) * e) for q, e in ((a, r - .6), (b, r - .6), (b, r + tief), (a, r + tief))] for yy in ((y + y2) / 2 - .62, (y + y2) / 2)], ('quader', 'quader2')[i % 2], 0, .07)
+        w.loft([[(math.cos(q) * e, yy, math.sin(q) * e) for q, e in ((a, r + tief - .5), (b, r + tief - .5), (b, r + tief), (a, r + tief))] for yy in ((y + y2) / 2 - .02, (y + y2) / 2 + .78 + .1 * (i % 3))], ('quader2', 'quader')[i % 2], 0, .06)
+        if i % 4 == 0: c, s = math.cos(a), math.sin(a); w.loft([[(c * (r + d) - s * z, yy, s * (r + d) + c * z) for d, z in ((-.5, -.5), (e, -.42), (e, .42), (-.5, .5))] for yy, e in ((y - 2.5, .3), (y - 1.4, tief * .55), (y - .6, tief * .92))], 'quader', 0, .08)
+        if i % 9 == 4: moos(w, math.cos(a) * (r + tief * .5), (y + y2) / 2 + .05, math.sin(a) * (r + tief * .5), 1.1, .9, .35)
+    for k, (a, y) in enumerate(((.1, 5.4), (.75, 11.2), (-.6, 15.0), (.25, 20.4), (2.0, 9), (3.4, 14), (4.6, 7), (-.2, 28.5), (1.1, 25), (2.9, 24.5))):  # Nischen mit Licht
+        r = radius(y); w.at(math.cos(a) * r, y, math.sin(a) * r, 0, -a, 0); w.box(1.0, 3.3, 2.6, .1, 0, 0, 'quader2', .14); w.box(.5, 2.3, 1.5, .5, -.1, 0, 'dark', .08); w.box(.3, 1.9, 1.1, .68, -.1, 0, 'warm', .06); w.box(1.5, .5, 3.1, .3, 1.85, 0, 'quader', .12); [w.beam((.9, -1.05, z), (.9, .9, z), .09, .09, 'bronze', .02) for z in (-.32, 0, .32)]; moos(w, .7, 2.05, 0, .8, 1.3, .3); w.pop()
+    w.at(14.4, 0, 0); w.box(3.4, 9.0, 8.4, -.6, 1.4, 0, 'quader', .22, top=.9); w.box(2.2, 6.0, 4.2, .5, 1.9, 0, 'dark', .1); w.box(3.8, 1.3, 9.2, -.4, 6.3, 0, 'quader2', .2); spirale(w, Matrix.Translation((1.35, 8.9, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 2.0, dick=.28); w.box(2.6, 4.6, 5.0, -.3, 8.9, 0, 'quader', .3, top=.86)
+    for i in range(7): w.box(1.5, 1.0, 7.4 + i * .8, 1.6 + i * 1.25, -.2 - i * .72, 0, ('quader', 'quader2')[i % 2], .12)
+    for s in (-1, 1): ampel(w, 2.4, 3.6, s * 2.7, 1.7, 1.5); w.beam((.4, 6.0, s * 2.7), (2.9, 6.2, s * 2.7), .2, .2, 'bronze', .04)
+    w.pop()
+    for k in range(13):  # Kranz aus Zinken, an denen das Wasser austrat
+        a = k * 2 * PI / 13; h = 7.5 * (1 if k not in (3, 4, 9) else .42); r = radius(42) - .3; c, s = math.cos(a), math.sin(a); w.loft([[(c * (r + d) - s * z, yy, s * (r + d) + c * z) for d, z in ngon(.8 * e, 1.0 * e, 10, 3)] for yy, r, e in ((42, r, 1), (42 + h * .5, r + .9, .86), (42 + h * .85, r + .5, .62), (42 + h, r - .4, .34))], ('quader', 'quader2')[k % 2], 0, .08)
+    for k in range(12):  # Wurzeln vom Kranz bis in den Boden
+        a = R.uniform(0, 2 * PI); pts = []; y = R.uniform(30, 45)
+        while y > -5: r = radius(y) + (.5 if y > 1 else 1.6); pts.append((math.cos(a) * r, y, math.sin(a) * r)); a += R.uniform(-.16, .2); y -= R.uniform(3, 5)
+        ranke(w, pts, .28, .95 * R.uniform(.7, 1.25), ('wurzel', 'wurzel2')[k % 2], 10, .3)
+    for k in range(26): a = R.uniform(0, 2 * PI); y = R.uniform(6, 41); r = radius(y) + 1.6; lianen(w, (math.cos(a) * r, y, math.sin(a) * r), (math.cos(a + .2) * r, y, math.sin(a + .2) * r), 3, 2.5, 9)
+    for k in range(9): a = R.uniform(.5, 5.8); d = R.uniform(17, 23); w.box(R.uniform(1.6, 3), R.uniform(1.2, 2.2), R.uniform(1.6, 3), math.cos(a) * d, R.uniform(-.5, .4), math.sin(a) * d, ('quader', 'quader2')[k % 2], .16, R.uniform(-.3, .3), R.uniform(0, 3), R.uniform(-.3, .3))
+    return w
+
+
+def wurzeltor():
+    """Tor der Flussleute, eine Haelfte: fuenf lebende Wurzelstraenge, ueber Jahrzehnte zu einem Bogen geflochten, der 30 m weit ueber die Bahn greift. Darunter haengen Lichter."""
+    w = Work(1223); R = w.r
+    for k, (r, y, h) in enumerate(((6.4, -8, 8.6), (5.4, .5, 1.5), (4.5, 1.9, 1.3))): quaderring(w, y, h, r, r - .6, .3 * k, .3 * k + 2 * PI, k, breit=3.2)
+    moos(w, 1.2, 3.2, 1.5, 2.4, 1.8, .4); line = bogen((0, 2.4, 0), (-9, 15, 0), (-3, 33, 0), (12, 33.5, 0), 15) + bogen((12, 33.5, 0), (20, 33.6, 0), (27, 30, 0), (33, 23.5, 0), 11)[1:]; N = len(line) - 1
+    for k in range(5):
+        pts = []
+        for i, p in enumerate(line): q = i / N; d = (line[min(N, i + 1)] - line[max(0, i - 1)]).normalized(); u = V((0, 0, 1)).cross(d).normalized(); a = k * 2 * PI / 5 + q * 7.5; r = 1.75 * (1 - q) ** .7 + .32; pts.append(p + u * math.cos(a) * r + V((0, 0, 1)) * math.sin(a) * r * 1.25)
+        ranke(w, pts, 1.22, .2, ('wurzel', 'wurzel2', 'wurzel')[k % 3], 13, .1, .1)
+        a = k * 2 * PI / 5; ranke(w, [pts[0], (math.cos(a) * 4.4, 3.2, math.sin(a) * 4.4), (math.cos(a + .2) * 7.4, .8, math.sin(a + .2) * 7.4), (math.cos(a + .3) * 11, -2.4, math.sin(a + .3) * 11)], 1.15, .35, 'wurzel', 11, .2)
+    for i in range(2, N - 1, 3):  # Bronzeschellen halten die Straenge
+        p = line[i]; q = i / N; d = (line[i + 1] - line[i - 1]).normalized(); r = 1.75 * (1 - q) ** .7 + .32 + 1.1 * (1 - q) + .28; put(w, w.lathe([(r, -.3), (r * 1.06, -.24), (r * 1.06, .24), (r, .3)], 'bronze', 26), p, V((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, 1.18, 1)))
+    for i in range(14, N): ampel(w, line[i].x, line[i].y - 3.0 - 1.5 * math.sin(i * 1.7) ** 2, (.7 if i % 2 else -.7), 1.5, 1.4)
+    lianen(w, line[9] + V((0, -1.5, 0)), line[15] + V((0, -1.2, 0)), 24, 3, 9.5); lianen(w, line[15] + V((0, -1, 0)), line[N] + V((0, -.4, 0)), 22, 1.5, 4.2)
+    for i in (5, 8, 11, 14, 17, 20): moos(w, line[i].x - .2, line[i].y + 1.5 * (1 - i / N) + .7, 0, 1.7, 1.5, .6)
+    w.at(4.4, 3.2, 0, 0, 0, -.06); w.box(.7, 6.6, 3.4, 0, 2.6, 0, 'quader', .2, top=.84); spirale(w, Matrix.Translation((.4, 3.9, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 1.15, dick=.2); w.pop()
+    w.junk(-4, 4, 4.4, 5.6, 1.9, 6, ('quader', 'quader2', 'bronze'), 1.2); return w
+
+
+def quellwaechter():
+    """Quellwaechter, 13 m: ein hockender Koerper aus drei runden Kalkbloecken, statt eines Gesichts die eingerollte Wasserlinie, aus der ein Baumbart waechst. In den Haenden eine Schale mit Licht."""
+    w = Work(1249); R = w.r; form = lambda rx, rz, pw=2.6: ngon(rx, rz, 30, pw)
+    quaderring(w, -8, 8.4, 5.4, 4.6, 0, 2 * PI, 1, breit=3.4); quaderring(w, .4, 1.0, 4.7, 4, .4, .4 + 2 * PI, 2, breit=3)
+    for secs, m in (([(1.3, 3.6, 4.1), (2.4, 4.0, 4.5), (4.3, 3.8, 4.2), (5.6, 3.0, 3.4)], 'quader'), ([(5.3, 2.9, 3.3), (6.4, 3.0, 3.6), (7.6, 2.7, 3.2), (8.3, 2.1, 2.5)], 'quader2'), ([(8.1, 2.0, 2.3), (9.0, 2.6, 2.7), (11.0, 2.8, 2.8), (12.4, 2.2, 2.3), (13.0, 1.0, 1.2)], 'quader')): w.loft([[(x - .3, y, z) for x, z in form(a, b)] for y, a, b in secs], m, 0, .12)
+    spirale(w, Matrix.Translation((2.45, 10.6, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 1.95, .2, 3.1, 'quader2', .3)
+    for s in (-1, 1):
+        w.loft(quer(bogen((.4, 7.2, s * 3.1), (2.2, 6.2, s * 4.6), (4.4, 4.6, s * 3.6), (5.0, 4.3, s * 1.5), 9), lambda q: 1.0 - .35 * q, lambda q: 1.1 - .4 * q, 14, 2.4, V((1, 0, 0))), 'quader', 0, .08); w.loft([[(2.4 + x, y, s * 2.6 + z) for x, z in form(a, b)] for y, a, b in ((1.2, 2.1, 1.4), (2.0, 2.2, 1.5), (3.0, 1.6, 1.1), (3.4, .7, .5))], 'quader2', 0, .1); ranke(w, [(-.6, 12.4, s * 1.4), (-1.8, 9.4, s * 3.0), (-1.4, 5.4, s * 4.3), (-2.6, 1.6, s * 4.8), (-4.4, -2, s * 6.4)], .3, .62, 'wurzel', 9, .25)
+    put(w, w.lathe([(.4, 0), (1.5, .25), (2.0, .95), (1.86, .95), (1.4, .5), (0, .42)], 'bronze', 34), (5.2, 4.4, 0)); put(w, w.lathe([(1.5, .55), (1.2, .85), (.5, 1.0), (0, 1.02)], 'warm', 22), (5.2, 4.4, 0))
+    for k in range(17): z = -1.7 + 3.4 * k / 16; h = 3.2 - 1.5 * abs(z) + R.uniform(-.4, .5); w.tube([(2.35, 9.2, z), (2.75, 8.3, z * 1.04), (2.85, 9.2 - h, z * .9)], [.17, .12, .03], ('moos', 'wurzel2')[k % 3 == 0], 6)
+    moos(w, -.4, 12.95, 0, 1.6, 1.7, .5); moos(w, -1.6, 8.1, 1.5, 1.5, 1.2, .4); moos(w, 1.6, 3.35, -2.5, .9, .7, .25); moos(w, -2, 1.5, -3, 1.6, 1.1, .3); lianen(w, (-1.4, 12.2, -1.6), (-1.6, 12.0, 1.8), 9, 2, 6); return w
+
+
+def pfahlhaus():
+    """Pfahlhaus, 15 m: Plattform auf krummen Pfaehlen, runder Raum aus Flechtwand, darueber ein Dach aus ueberlappenden Schalen. Steg, Leiter, Wasserfaesser, Empfaenger."""
+    w = Work(1277); R = w.r; Y = 5.6
+    for k in range(9): a = k * 2 * PI / 9; c, s = math.cos(a), math.sin(a); ranke(w, [(c * 6.6 * 1.16, -8, s * 6.0 * 1.16), (c * 6.6 * 1.02, -1, s * 6.0), (c * 6.0, 3, s * 5.6), (c * 5.9, Y - .2, s * 5.4)], .42, .33, 'bleich', 10, .12, .07); b = a + 2 * PI / 9; w.beam((c * 6.5, .4, s * 5.9), (math.cos(b) * 5.9, Y - .8, math.sin(b) * 5.4), .17, .17, 'bohle', .03); put(w, w.lathe([(.46, 0), (.5, .1), (.5, .34), (.46, .44)], 'bronze', 14), (c * 6.0, 2.6, s * 5.6))
+    for i in range(27): x = -7.3 + .56 * i; L = math.sqrt(max(0, 1 - (x / 7.9) ** 2)) * 7.0 + R.uniform(-.25, .3); w.box(.5, .2, 2 * L, x, Y, R.uniform(-.1, .1), ('bohle', 'bleich', 'wurzel2')[i % 3], .03)
+    for x in (-4.4, 0, 4.4): w.beam((x, Y - .32, -6.1), (x, Y - .32, 6.1), .4, .42, 'bohle', .05)
+    prof = lambda a, y: (4.3 * (1 + .03 * math.cos(a * 9))) * (1 + .1 * math.sin(PI * y)); n = 26
+    for i in range(n):  # Flechtwand in Feldern, dazwischen Rippen und Fenster
+        a, b = i * 2 * PI / n, (i + 1) * 2 * PI / n; offen = i in (0, 25); licht = i in (4, 5, 9, 14, 20, 21)
+        if not offen: w.loft([[(math.cos(q) * r, Y + .1 + 3.7 * t, math.sin(q) * r) for q, r in ((a, prof(a, t)), (b, prof(b, t)), (b, prof(b, t) - .22), (a, prof(a, t) - .22))] for t in (0, .35, .7, 1)], 'geflecht' if not licht else 'bohle', 0, 0)
+        if licht: m = (a + b) / 2; w.box(.12, 1.5, .74, math.cos(m) * 4.68, Y + 2.1, math.sin(m) * 4.68, 'warm', .03, 0, -m); [w.beam((math.cos(m) * 4.78 - math.sin(m) * z, Y + 1.3, math.sin(m) * 4.78 + math.cos(m) * z), (math.cos(m) * 4.78 - math.sin(m) * z, Y + 2.9, math.sin(m) * 4.78 + math.cos(m) * z), .06, .06, 'bronze', .01) for z in (-.22, 0, .22)]
+        w.tube([(math.cos(a) * (prof(a, t) + .08), Y + .1 + 3.8 * t, math.sin(a) * (prof(a, t) + .08)) for t in (0, .3, .6, 1)], .1, 'bleich', 7)
+    for y in (.5, 1.4, 2.9, 3.7): w.tube([(math.cos(a) * (prof(a, y / 3.8) + .16), Y + y, math.sin(a) * (prof(a, y / 3.8) + .16)) for a in (i * 2 * PI / 40 for i in range(3, 38))], .055, 'wurzel2', 6)
+    for ring, (r0, y0, r1, y1, m) in enumerate(((6.6, 3.5, 3.4, 6.3, 17), (4.6, 5.4, 1.7, 8.0, 13), (2.6, 7.2, .3, 9.3, 9))):  # Schalendach, jede Schale gewoelbt und etwas verdreht
+        for k in range(m):
+            a = (k + .5 * ring) * 2 * PI / m; wide = r0 * 2 * PI / m * .66; w.at(0, Y, 0, 0, -a + R.uniform(-.03, .03), 0); secs = []
+            for t in (0, .12, .35, .65, .9, 1): r, y = r0 + (r1 - r0) * t, y0 + (y1 - y0) * t ** .82; b = wide * (.62 + .5 * math.sin(PI * min(1, t * .8 + .24))) * (1 - .55 * t); secs.append([(r, y + .3 * (1 - (u / 4) ** 2) + d, b * u / 4) for u in range(-4, 5) for d in (0,)] + [(r - .06, y + .3 * (1 - (u / 4) ** 2) - .13, b * u / 4) for u in range(4, -5, -1)])
+            w.loft(secs, ('schale', 'schale2', 'schale')[(k + ring) % 3], 0, 0); w.pop()
+    put(w, w.lathe([(.5, 0), (.62, .2), (.4, .6), (.14, 1.1), (.1, 3.1), (0, 3.2)], 'bronze', 16), (0, Y + 9.1, 0)); put(w, w.lathe([(0, 0), (1.0, .22), (1.5, .66), (1.4, .68), (.9, .34), (0, .14)], 'hull2', 26), (.2, Y + 11.4, 0), Euler((0, 0, -1.0)).to_matrix().to_4x4())
+    for k in range(17): a = .55 + k * (2 * PI - 1.1) / 16; c, s = math.cos(a) * 7.2, math.sin(a) * 6.6; w.beam((c, Y, s), (c, Y + 1.15, s), .13, .13, 'bleich', .02); b = a + (2 * PI - 1.1) / 16; [w.rope((c, Y + h, s), (math.cos(b) * 7.2, Y + h, math.sin(b) * 6.6), .08, .04, 'wurzel2', 5) for h in (.6, 1.05) if k < 16]
+    for i in range(11): w.box(.42, .16, 2.3, 7.7 + i * .5, Y - .1 - i * .44, 0, ('bohle', 'bleich')[i % 2], .03)
+    for s in (-1.1, 1.1): w.beam((7.4, Y, s), (12.9, Y - 4.9, s), .2, .24, 'bohle', .04); ampel(w, 6.4, Y + 2.9, s * 2.5, 1.2, .8); w.beam((4.4, Y + 3.7, s * 2.3), (6.7, Y + 3.8, s * 2.5), .12, .12, 'bleich', .02)
+    for x, z, h in ((-5.6, 3.0, 1.5), (-5.0, 4.2, 1.2), (-6.4, 1.9, 1.1)): put(w, w.lathe([(.55, 0), (.7, .25 * h), (.7, .75 * h), (.55, h), (.48, h), (.46, h - .12), (0, h - .12)], 'bohle', 18), (x, Y + .1, z)); [put(w, w.lathe([(.71, 0), (.73, .03), (.73, .1), (.71, .13)], 'bronze', 18), (x, Y + .1 + h * q, z)) for q in (.22, .68)]
+    w.junk(-3, 2, -6.2, -5.0, Y + .1, 6, ('bohle', 'teal', 'bronze'), .8); lianen(w, (-5, Y - .3, -5), (5, Y - .3, -5.6), 9, 1, 3.6); lianen(w, (-6, Y - .3, 3.6), (3, Y - .3, 6), 9, 1, 3.6); return w
+
+
+def schoepfwerk():
+    """Schoepfwerk, Gestell: zwei Boecke aus krummem Holz tragen die Achse, daneben Kasten mit Generator, Rinne und Fass. Das Rad (schoepfrad) dreht sich eigenstaendig bei y = 6.5."""
+    w = Work(1301); R = w.r
+    for s in (-1, 1):
+        for x in (-5.6, 5.6): ranke(w, [(x, -8, s * 3.4), (x * .78, -.5, s * 3.1), (x * .4, 3.6, s * 2.7), (0, 7.4, s * 2.5)], .52, .34, 'bleich', 11, .1, .06)
+        for y, x in ((1.0, 4.3), (3.4, 2.5)): w.beam((-x, y, s * 3.0), (x, y, s * 3.0), .26, .3, 'bohle', .05)
+        put(w, w.lathe([(.3, -.5), (.95, -.5), (.95, .5), (.3, .5)], 'bronze', 28), (0, 6.5, s * 2.6), UPX); nieten(w, (-.5, 7.1, s * 3.1), (.5, 7.1, s * 3.1), 3, .1)
+    w.box(3.2, 3.0, 2.6, 1.4, 6.2, 4.7, 'hull2', .14); w.box(2.6, .3, 2.9, 1.4, 7.9, 4.7, 'schale', .08); [w.box(.12, .3, 2.0, 3.02, 5.4 + .5 * i, 4.7, 'iron', .03) for i in range(4)]; w.box(.1, .5, .8, 3.05, 7.2, 4.7, 'warm', .02); w.tube([(1.4, 4.7, 5.4), (1.6, 2, 6.0), (3.4, -.4, 6.4), (6, -2.2, 6.2)], .2, 'rubber', 10); w.beam((0, 4.6, 3.6), (0, 4.6, 6.2), .3, .3, 'bohle', .05); w.beam((2.8, 4.6, 3.6), (2.8, 4.6, 6.2), .3, .3, 'bohle', .05); [w.beam((x, -5, 5.9), (x, 4.5, 5.9), .34, .34, 'bleich', .06) for x in (0, 2.8)]
+    for i in range(12): x = -2.5 - i * 1.05; w.box(1.0, .16, 1.5, x, 12.4 - .09 * i, -1.6, 'bohle', .03); [w.box(1.0, .6, .14, x, 12.7 - .09 * i, -1.6 + q * .72, ('bohle', 'bleich')[i % 2], .03) for q in (-1, 1)]
+    for x in (-4.4, -9.4, -14): w.beam((x, -8, -2.5), (x * .99, 12.0, -1.8), .34, .34, 'bleich', .06); w.beam((x, -8, -.7), (x * .99, 12.0, -1.4), .34, .34, 'bleich', .06); w.beam((x, 5, -2.2), (x, 5, -1.0), .16, .2, 'bohle', .03)
+    ampel(w, 3.4, 5.2, 3.6, 1.3, 1.0); lianen(w, (-3, 12.1, -1.6), (-13, 11.3, -1.6), 16, .8, 4.0); moos(w, 1.4, 8.05, 4.7, 1.2, 1.2, .25); return w
+
+
+def schoepfrad():
+    """Das Rad dazu, 13 m, Achse laengs z, Mitte im Ursprung: zwei Reifen, zwoelf Speichen, 24 Schalen als Eimer."""
+    w = Work(1303); r = 6.4
+    for z in (-1.15, 1.15):
+        put(w, w.lathe([(r - .5, -.12), (r, -.12), (r, .12), (r - .5, .12), (r - .5, -.12)], 'bohle', 72), (0, 0, z), UPX); put(w, w.lathe([(r + .01, -.05), (r + .06, -.05), (r + .06, .05), (r + .01, .05)], 'bronze', 72), (0, 0, z), UPX); put(w, w.lathe([(3.3, -.09), (3.55, -.09), (3.55, .09), (3.3, .09), (3.3, -.09)], 'bleich', 48), (0, 0, z), UPX)
+        for k in range(12): a = k * PI / 6; w.beam((math.cos(a) * .7, math.sin(a) * .7, z * 1.05), (math.cos(a) * (r - .3), math.sin(a) * (r - .3), z), .24, .2, ('bleich', 'bohle')[k % 2], .04)
+    put(w, w.lathe([(0, -2.9), (.42, -2.9), (.42, -1.5), (.95, -1.4), (.95, 1.4), (.42, 1.5), (.42, 2.9), (0, 2.9)], 'bronze', 26), (0, 0, 0), UPX)
+    for k in range(24):
+        a = k * PI / 12; c, s = math.cos(a), math.sin(a); m = Matrix(((c, -s, 0, c * (r - .1)), (s, c, 0, s * (r - .1)), (0, 0, 1, 0), (0, 0, 0, 1)))
+        w.m.append(w.m[-1] @ m); w.loft([[(-.35 + 1.15 * math.sin(q) * e, -.5 + .95 * (1 - math.cos(q)) * e, z) for q in (0, .5, 1.0, 1.5)] + [(-.35 + 1.05 * math.sin(q) * e - .06, -.4 + .9 * (1 - math.cos(q)) * e, z) for q in (1.5, 1.0, .5, 0)] for z, e in ((-1.3, 1), (-.4, 1.06), (.4, 1.06), (1.3, 1))], ('schale', 'schale2')[k % 2], 0, 0); w.pop()
+        if k % 3 == 0: moos(w, c * (r + .5), s * (r + .5), 0, .4, .7, .25)
+    return w
+
+
+def stufenruine():
+    """Ruine, 24 m breit: ein Viertelrund aus Stufen und Wandstuecken, zwei Saeulen mit Wasserzeichen, gestuerzte Trommeln, ein Baum hat die Mitte gesprengt."""
+    w = Work(1321); R = w.r; w.at(-13, 0, 0)
+    for k in range(5): quaderring(w, -8 if k == 0 else -.4 + k * .95, 8.6 if k == 0 else 1.05, 21 - k * 1.9, 2.6 if k else 4, -.62 + .03 * k, .62 - .05 * k, k, fehlt=.04 * k, breit=2.7)
+    for k in range(7): quaderring(w, 4.3 + k * 1.55, 1.55, 11.2, 1.5, -.62 + .07 * k * (k > 2), .5 - .15 * k, k + 3, fehlt=.05 + .05 * k, breit=2.3)
+    w.pop()
+    for s, h, n in ((-1, 11.5, 7), (1, 6.8, 4)):
+        for k in range(n): put(w, w.lathe([(1.25, 0), (1.32, .1), (1.32, 1.42), (1.25, 1.55), (0, 1.55)], ('quader', 'quader2')[k % 2], 26, mod=lambda a, i: 1 + .035 * math.cos(a * 11)), (5.4 + R.uniform(-.07, .07), .3 + k * 1.58, s * 7.2 + R.uniform(-.07, .07)), Matrix.Rotation(R.uniform(0, 3), 4, 'Y'))
+        w.box(3.4, 8, 3.4, 5.4, -3.7, s * 7.2, 'quader2', .16); moos(w, 5.4, .3 + n * 1.58, s * 7.2, 1.2, 1.2, .35)
+    w.box(3.6, 1.4, 3.6, 5.4, 12.1, -7.2, 'quader', .18); spirale(w, Matrix.Translation((7.25, 12.1, -7.2)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), .62, dick=.13)
+    for x, z, ry in ((8.4, 3.0, .4), (9.6, -2.4, 1.3), (6.6, 10.8, 2.2)): put(w, w.lathe([(0, 0), (1.25, 0), (1.32, .1), (1.32, 1.42), (1.25, 1.55), (0, 1.55)], 'quader', 24, mod=lambda a, i: 1 + .035 * math.cos(a * 11)), (x, .7, z), Euler((PI / 2, ry, 0)).to_matrix().to_4x4())
+    for k in range(9): w.box(R.uniform(1.4, 2.8), R.uniform(1, 1.8), R.uniform(1.4, 2.6), R.uniform(2, 10), R.uniform(-.5, .4), R.uniform(-9, 9), ('quader', 'quader2')[k % 2], .15, R.uniform(-.4, .4), R.uniform(0, 3), R.uniform(-.4, .4))
+    stamm = [(-1.6, -3, 1), (-1.4, 4, 1.2), (-2.4, 10, 2), (-1.2, 16, 1), (-2.2, 21, 0)]; ranke(w, stamm, 1.7, .5, 'wurzel', 16, .2, .08)
+    for k in range(9): a = k * 2 * PI / 9 + .2; ranke(w, [(-1.5 + math.cos(a), 6 - .3 * k % 3, 1.2 + math.sin(a)), (-1.5 + math.cos(a) * 4, 4.4, 1.2 + math.sin(a) * 4), (-1.5 + math.cos(a + .2) * 7.4, 1.2, 1.2 + math.sin(a + .2) * 7.4), (-1.5 + math.cos(a + .3) * 11, -2.5, 1.2 + math.sin(a + .3) * 11)], .8, .24, ('wurzel', 'wurzel2')[k % 2], 10, .4)
+    for k in range(7): a = k * .9; ranke(w, [stamm[4], (-2.2 + math.cos(a) * 3, 24 + k % 3, math.sin(a) * 3), (-2.2 + math.cos(a) * 6.4, 25 + k % 2 * 2, math.sin(a) * 6.4)], .42, .1, 'wurzel', 8, .3); moos(w, -2.2 + math.cos(a) * 6, 25.2 + k % 2 * 2, math.sin(a) * 6, 2.9, 2.6, 1.5); lianen(w, (-2.2 + math.cos(a) * 4, 25, math.sin(a) * 4), (-2.2 + math.cos(a) * 6, 25, math.sin(a) * 6), 5, 3, 9)
+    for k in range(11): a = -.55 + 1.05 * R.random(); r = 21.4 - 1.9 * (k % 5); moos(w, -13 + math.cos(a) * (r - 1), .6 + k % 5 * .95, math.sin(a) * (r - 1), 1.3, 1.0, .3)
+    return w
+
+
+def treibholz():
+    """Treibholz, 15 m: ein Wurzelteller mit gebleichtem Stamm, quer dazu fuenf kleinere, dazwischen Schwemmgut."""
+    w = Work(1361); R = w.r; ranke(w, [(-7, 1.0, 0), (-2, 1.5, .4), (3, 1.4, -.2), (7.6, 2.6, .5)], .95, .4, 'bleich', 15, .1, .07)
+    for k in range(13): a = k * 2 * PI / 13; ranke(w, [(-6.6, 1.0, 0), (-7.6, 1 + math.sin(a) * 1.5, math.cos(a) * 1.5), (-8.0 - R.uniform(0, 1.3), 1 + math.sin(a + .3) * R.uniform(2.2, 3.4), math.cos(a + .3) * R.uniform(2.2, 3.4))], .4, .07, ('bleich', 'wurzel2')[k % 2], 8, .2)
+    for k in range(5): z = R.uniform(-3, 3); x = R.uniform(-4, 5); a = R.uniform(-.7, .7); L = R.uniform(3, 5.5); ranke(w, [(x - L, .3 + .3 * k % 2, z - a * L), (x, .9 + .2 * k, z), (x + L, .4, z + a * L)], .34, .16, ('bleich', 'bohle', 'wurzel2')[k % 3], 9, .15)
+    for k in range(4): a = .5 + k; ranke(w, [(3 + k, 1.6, 0), (3.6 + k, 3.0, math.cos(a) * 1.2), (4.4 + k, 4.4, math.cos(a) * 2.0)], .22, .05, 'bleich', 7, .15)
+    moos(w, -1, 2.2, .3, 1.7, .8, .3); moos(w, 4, 1.8, -.2, 1.2, .6, .25); return w
+
+
+def uferwrack():
+    """Ein Triebwerk, das der Fluss angespuelt hat, 13 m: offener Kranz aus sieben Rippen, gerissene Schale, Welle mit Schaufeln. Wurzeln halten es fest, im Lufteinlass brueten Voegel."""
+    w = Work(1381); R = w.r; w.at(0, 1.7, 0, .12, .25, .16)
+    for i, x in enumerate((-6, -4.2, -2.1, .2, 2.5, 4.4, 6)): r = (2.2, 2.7, 2.9, 2.8, 2.5, 2.0, 1.5)[i]; put(w, w.lathe([(r, -.14), (r + .16, -.14), (r + .16, .14), (r, .14), (r, -.14)], ('steel', 'iron')[i % 2], 40, 0, 2 * PI if i not in (2, 4) else 4.6), (x, 0, 0), SIDE)
+    for k in range(9):  # Schalenreste zwischen den Rippen
+        a = .4 + k * .62; x0, x1 = (-6, -2.1) if k % 3 else (-2.1, 4.4); r0, r1 = (2.36, 3.06) if k % 3 else (3.06, 2.16); n = 6; w.loft([[(x, math.cos(a + .5 * j / n) * r, math.sin(a + .5 * j / n) * r) for j in range(n + 1)] + [(x, math.cos(a + .5 * j / n) * (r - .09), math.sin(a + .5 * j / n) * (r - .09)) for j in range(n, -1, -1)] for x, r in ((x0, r0), ((x0 + x1) / 2, (r0 + r1) / 2 + .06), (x1 - R.uniform(0, .9), r1))], ('teal', 'ochre', 'hull')[k % 3], 0, .02)
+    w.tube([(-6.4, 0, 0), (6.6, 0, 0)], .42, 'steel', 16)
+    for x, r, n in ((-5.4, 2.2, 17), (-3.2, 2.4, 19), (3.4, 1.7, 15)):
+        for k in range(n): a = k * 2 * PI / n; w.at(x, 0, 0, a, 0, 0); w.slab([(-.2, .4), (.2, .4), (.34, r), (-.02, r)], .05, 'steel', .01, Euler((0, .7, 0)).to_matrix().to_4x4()) if (k + n) % 6 else None; w.pop()
+    for z, y in ((1.2, 2.4), (-1.6, 2.0)): w.tube([(-5.6, y, z), (-2, y + .7, z * 1.2), (1.6, y + .5, z * 1.3), (4.6, y - .2, z)], .13, 'kupfer', 9)
+    w.pop()
+    for k in range(9): x = -5.5 + k * 1.4; s = 1 if k % 2 else -1; ranke(w, [(x - 1, -1.6, s * 5), (x, .8, s * 3.4), (x + .5, 4.6, s * 1.3), (x + 1.3, 4.6, -s * 1.4), (x + 1.7, 1.2, -s * 3.6), (x + 2.2, -1.8, -s * 5.4)], .36, .2, ('wurzel', 'wurzel2')[k % 2], 9, .3)
+    for k in range(6): moos(w, -5 + 2 * k, 4.7 - .2 * abs(k - 2), R.uniform(-.8, .8), 1.2, 1.0, .35)
+    lianen(w, (-5, 4.4, 1.5), (5, 4.0, 1.4), 12, 1, 3); put(w, w.lathe([(.3, 0), (.95, .15), (1.1, .5), (.9, .42), (.4, .2), (0, .16)], 'geflecht', 20), (-6.9, 3.0, .4)); w.junk(-5, 6, 3.6, 5.2, -.4, 6, ('steel', 'teal', 'rust'), 1.1); return w
+
+
+def wurzelbogen():
+    """Gurt der Stollen am Fluss: vier Wurzelstraenge umschlingen das Gewoelbe, Bronzeklammern halten sie, in den Kehlen Lichter. Masse: halbe Breite 28, Hoehe 26."""
+    w = Work(1409); R = w.r; g = gewoelbe(28, 26, 54); N = len(g) - 1
+    for k in range(4): a0 = k * PI / 2; ranke(w, [p + n * (.62 + .5 * math.cos(a0 + i * .34)) + V((0, 0, .95 * math.sin(a0 + i * .34))) for i, (p, n) in enumerate(g)], .62 - .07 * k, .56, ('wurzel', 'wurzel2', 'wurzel')[k % 3], 11, .07, .13)
+    for i in range(4, N - 3, 7): p, n = g[i]; d = (g[i + 1][0] - g[i - 1][0]).normalized(); put(w, w.lathe([(1.32, -.2), (1.42, -.14), (1.42, .14), (1.32, .2)], 'bronze', 24), p + n * .62, V((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4())
+    for i in (13, 20, 27, 34, 41): p, n = g[i]; ampel(w, p.x + n.x * .4, p.y - 2.6, 0, 1.6, 1.3)
+    for s in (0, N):
+        p = g[s][0]; w.box(4.2, 4.6, 5.0, p.x, -1.9, 0, 'quader2', .2); w.box(3.6, 1.2, 4.2, p.x, .9, 0, 'quader', .16); moos(w, p.x - math.copysign(.6, p.x), 1.5, .8, 1.2, 1.4, .3)
+        for k in range(5): z = -1.8 + k * .9; ranke(w, [(p.x, 2.6, z * .5), (p.x - math.copysign(1.4, p.x), 1.4, z), (p.x - math.copysign(2.3, p.x), -.3, z * 1.5)], .5, .2, 'wurzel', 9, .15)
+    for a, b in ((8, 17), (17, 26), (28, 37), (37, 46)): lianen(w, g[a][0], g[b][0], 9, .9, 3.4)
+    return w
+
+
+def kalksaeule():
+    """Tropfsteinsaeule, 27 m: Wuchsringe, Fahnen und kleine Becken am Fuss."""
+    w = Work(1423); R = w.r; prof = []; y = -2
+    while y < 27: t = y / 27; r = 2.1 * (1 - .52 * math.sin(PI * max(0, min(1, t)))) + 1.5 * math.exp(-max(0, y) / 2.2) + 1.3 * math.exp(-(27 - y) / 2.6); prof.append((r * (1 + .07 * math.sin(y * 3.1) + .05 * math.sin(y * 1.3 + 2)), y)); y += .42
+    w.lathe(prof, 'quader', 46, mod=lambda a, i: 1 + .09 * math.cos(a * 5 + i * .05) + .045 * math.cos(a * 13 - i * .08) + .025 * math.sin(a * 23))
+    for k in range(15): a = k * 2 * PI / 15 + R.uniform(-.1, .1); r = R.uniform(2.3, 3.5); h = R.uniform(1.2, 4.6); put(w, w.lathe([(.5, -1), (.44, 0), (.36, h * .4), (.2, h * .8), (.05, h), (0, h + .04)], ('quader', 'quader2')[k % 2], 14, mod=lambda a, i: 1 + .08 * math.cos(a * 4 + i)), (math.cos(a) * r, 0, math.sin(a) * r))
+    for k in range(21): a = R.uniform(0, 2 * PI); r = R.uniform(1.6, 3.4); h = R.uniform(1, 5.4); put(w, w.lathe([(.34, 1), (.3, 0), (.2, -h * .5), (.07, -h * .9), (0, -h)], 'quader', 11), (math.cos(a) * r, 25.8, math.sin(a) * r))
+    return w
+
+
+def tropffeld():
+    """Feld aus Tropfsteinen fuer die Decke, haengt von y = 0 nach unten."""
+    w = Work(1427); R = w.r
+    for k in range(34): a = R.uniform(0, 2 * PI); d = 3.6 * math.sqrt(R.random()); h = R.uniform(1.0, 6.4) * (1 - .1 * d); r = .16 + h * .062; put(w, w.lathe([(r * 1.9, .9), (r * 1.25, .1), (r, -.3), (r * .72, -h * .4), (r * .4, -h * .75), (r * .12, -h * .97), (0, -h)], ('quader', 'quader2', 'quader')[k % 3], 13, mod=lambda a, i: 1 + .07 * math.cos(a * 3 + i * 1.3)), (math.cos(a) * d, 0, math.sin(a) * d))
+    lianen(w, (-2.4, 0, -1), (2.4, 0, 1), 7, 2, 7); return w
+
+
+def wurzelvorhang():
+    """Wurzelvorhang an der Hoehlenwand, 9 m breit, haengt von y = 0 zwoelf Meter herab, +x zeigt in die Hoehle."""
+    w = Work(1433); R = w.r
+    for k in range(38):
+        z = -4.5 + 9 * k / 37 + R.uniform(-.2, .2); h = (12 - 5.5 * abs(z / 4.5) ** 1.6) * R.uniform(.6, 1.05); x = R.uniform(-.5, .7); r = R.uniform(.05, .2) * (1.7 if k % 7 == 0 else 1)
+        ranke(w, [(x - 1.4, .8, z * 1.05), (x, -.6, z), (x + .25 * math.sin(k), -h * .45, z + R.uniform(-.3, .3)), (x + .2 * math.cos(k), -h * .8, z + R.uniform(-.4, .4)), (x + .1, -h, z + R.uniform(-.3, .3))], r, .02, ('wurzel', 'wurzel2', 'wurzel', 'moos')[k % 4], 7, .08)
+    for k in range(7): moos(w, -.3, .5 - .2 * abs(k - 3), -3.6 + 1.2 * k, .9, .9, .5)
+    return w
+
+
+def leuchtpilze():
+    """Leuchtpilze, bis 2,6 m: Schirme mit gluehendem Saum auf krummen Stielen, am Fuss ein bemooster Block."""
+    w = Work(1439); R = w.r; w.loft([[(x, y, z) for x, z in ngon(a, b, 15, 2.6, .3)] for y, a, b in ((-1.2, 2.0, 1.6), (.2, 1.8, 1.4), (.6, 1.2, .9))], 'quader2', 0, .12); moos(w, 0, .5, 0, 1.4, 1.1, .3)
+    for k in range(11):
+        a = k * 2.4; d = .3 + .17 * k; h = 2.5 - .17 * k + R.uniform(-.2, .2); r = .82 - .05 * k; x, z = math.cos(a) * d, math.sin(a) * d; q = V((x + R.uniform(-.25, .25), .5 + h, z + R.uniform(-.25, .25))); w.tube([(x, .1, z), (x + .08, .5 + h * .5, z), q], [.13, .1, .08], 'bleich', 9)
+        t = Euler((R.uniform(-.2, .2), 0, R.uniform(-.2, .2))).to_matrix().to_4x4(); put(w, w.lathe([(r * .98, -.06), (r, 0), (r * .86, .2), (r * .5, .38), (0, .44)], ('schale2', 'schale')[k % 2], 24), q, t); put(w, w.lathe([(.1, -.02), (r * .6, -.03), (r * .96, -.07), (r * .9, .0), (.1, .1)], 'cool', 22), q, t)
+    return w
+
+
+def seilmast():
+    """Mast fuer Lichterleinen, 15 m: ein gewachsener Stamm mit Bronzeschuh und Gabel, an der Spitze eine Kapsel."""
+    w = Work(1447); quaderring(w, -7, 7.6, 1.9, 1.7, 0, 2 * PI, 1, breit=2.2); ranke(w, [(0, -2, 0), (.2, 3, .1), (-.2, 7, 0), (.3, 11, -.1), (.8, 14.8, 0)], .5, .2, 'bleich', 13, .05, .07); ranke(w, [(.1, 10, 0), (-.7, 12.2, .2), (-1.2, 14.2, .1)], .24, .1, 'bleich', 9, .05); put(w, w.lathe([(.62, 0), (.68, .15), (.62, 1.2), (.56, 1.3)], 'bronze', 20), (0, .6, 0)); [put(w, w.lathe([(.42 - .02 * k, 0), (.47 - .02 * k, .05), (.47 - .02 * k, .22), (.42 - .02 * k, .27)], 'bronze', 16), (.1 * (k % 2), 4.6 + 2.6 * k, 0)) for k in range(4)]
+    ampel(w, -1.2, 12.6, .1, 1.5, 1.1); w.beam((0, 2.4, 0), (1.3, 2.4, 0), .1, .3, 'bohle', .02); [w.beam((0, 1.6 + .55 * k, 0), (.75 if k % 2 else -.75, 1.64 + .55 * k, 0), .1, .1, 'bohle', .02) for k in range(14)]; lianen(w, (.4, 14.4, 0), (-.9, 13.6, 0), 6, 1.5, 5); moos(w, .4, .55, .6, 1.0, .8, .25); return w
+
+
+def flusslaterne():
+    """Wegleuchte, 3,6 m: gebogener Stab in einem Quader, daran eine Samenkapsel mit Licht."""
+    w = Work(1451); w.box(1.2, 1.9, 1.1, 0, -.45, 0, 'quader', .12, top=.86); ranke(w, [(0, .2, 0), (-.25, 1.6, 0), (.05, 3.0, 0), (.8, 3.5, 0), (1.15, 3.2, 0)], .15, .06, 'bleich', 10, .02, .05); put(w, w.lathe([(.2, 0), (.24, .06), (.24, .3), (.2, .36)], 'bronze', 14), (-.03, .5, 0)); ampel(w, 1.12, 2.45, 0, 1.0, .75); moos(w, -.1, .45, .2, .45, .4, .16); lianen(w, (.1, 3.0, 0), (.8, 3.45, 0), 3, .4, 1.1); return w
+
+
+def weiser_jungle():
+    """Kurvenweiser am Dschungelfluss, 15 m breit, zeigt nach +x, Front +z, Fuss bis -9 m: acht Blattklingen aus Schale und Bronze an einem Wurzelstrang, jede folgt der Wasserlinie in die Kurve. Lichtadern laufen zur Spitze."""
+    w = Work(1459); R = w.r; w.at(-5.6, 0, 0); quaderring(w, -9, 9.4, 2.7, 2.4, 0, 2 * PI, 1, breit=2.6); quaderring(w, .4, .9, 2.2, 1.9, .4, .4 + 2 * PI, 2, breit=2.3); moos(w, .7, 1.2, .8, 1.1, .9, .3); w.pop(); stamm = bogen((-5.7, .6, 0), (-7.6, 4.0, 0), (-6.8, 8.4, 0), (-3.2, 10.9, 0), 18)
+    for k in range(3): ranke(w, [p + V((math.cos(k * 2.1 + i * .5), 0, math.sin(k * 2.1 + i * .5))) * .34 for i, p in enumerate(stamm)], .4, .2, ('wurzel', 'wurzel2', 'wurzel')[k], 11, .03, .08)
+    for i in range(8):
+        t = i / 7; p = stamm[int(2 + 15 * t)] + V((.2, 0, .12 * (i % 2) - .06)); L = 11.2 - 4.4 * abs(t - .42) ** 1.4 * 2.0; tip = V((min(7.5, p.x + L), p.y + .1 + 1.7 * (t - .3), 0)); line = bogen(p, p + V((L * .3, 1.0 - .9 * t, 0)), tip + V((-L * .3, .55 - .5 * t, 0)), tip, 16); secs = []
+        for j, q in enumerate(line): u = j / 16; b = (.16 + .78 * math.sin(PI * min(1, u * 1.02 + .05)) ** .72) * (1 - .3 * u); d = .12 + .13 * math.sin(PI * u); n = V((-(line[min(16, j + 1)] - line[max(0, j - 1)]).y, (line[min(16, j + 1)] - line[max(0, j - 1)]).x, 0)).normalized(); secs.append([q + n * (b * s) + V((0, 0, z * d + .22 * (1 - s * s)))for s, z in ((-1, 0), (-.55, 1), (0, 1.5), (.55, 1), (1, 0), (.55, -1), (0, -1.2), (-.55, -1))])
+        w.loft(secs, ('schale', 'schale2')[i % 2], 0, 0); w.tube([q + V((0, 0, .42)) for q in line], [.1 - .05 * j / 16 for j in range(17)], 'bronze', 8)
+        for j in range(3, 15, 2): w.beam(line[j] + V((0, .04, .52)), line[j + 1] + V((0, .04, .5)), .2, .1, 'warm', .02)
+        put(w, w.lathe([(0, .5), (.1, .34), (.17, 0), (.1, -.24)], 'warm', 12), tip, V((0, 1, 0)).rotation_difference((line[-1] - line[-3]).normalized()).to_matrix().to_4x4()); put(w, w.lathe([(.42, -.13), (.47, -.08), (.47, .08), (.42, .13)], 'bronze', 16), p, SIDE)
+    lianen(w, stamm[12], stamm[18], 9, 1, 3.6); ampel(w, -7.3, 6.4, 0, 1.3, .9); [ranke(w, [(-5.6, 1.2, 0), (-5.6 + math.cos(a) * 2.8, .8, math.sin(a) * 2.6), (-5.6 + math.cos(a + .2) * 4.6, -2.5, math.sin(a + .2) * 4.2)], .42, .16, 'wurzel', 9, .15) for a in (.4, 1.7, 2.9, 4.1, 5.3)]; return w
+
+
+KIT = {'quellturm': quellturm, 'wurzeltor': wurzeltor, 'quellwaechter': quellwaechter, 'pfahlhaus': pfahlhaus, 'schoepfwerk': schoepfwerk, 'schoepfrad': schoepfrad, 'stufenruine': stufenruine, 'treibholz': treibholz, 'uferwrack': uferwrack,
+       'wurzelbogen': wurzelbogen, 'kalksaeule': kalksaeule, 'tropffeld': tropffeld, 'wurzelvorhang': wurzelvorhang, 'leuchtpilze': leuchtpilze, 'seilmast': seilmast, 'flusslaterne': flusslaterne, 'weiser_jungle': weiser_jungle}
+
+if __name__ == '__main__':
+    a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)
+    for name in only:
+        t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); w = KIT[name](); bpy.context.view_layer.update(); z, nv, nt = T.finish(name, w); open(f'{store}/{name}.bin', 'wb').write(z); print(f'{name:12} {nv:6} Ecken {nt:6} Dreiecke {len(z) // 1024:5} kB {time.time() - t:5.1f} s', flush=True)
+        if pics: os.makedirs(pics, exist_ok=True); T.picture(f'{pics}/{name}.jpg')
+    old = json.load(open(out))['parts'] if os.path.exists(out) else {}
+    done = {n: base64.b64encode(open(f'{store}/{n}.bin', 'rb').read()).decode() if os.path.exists(f'{store}/{n}.bin') else old[n] for n in KIT if os.path.exists(f'{store}/{n}.bin') or n in old}
+    json.dump({'mats': [[f'{c:06x}', r, k, ch] for _, c, r, k, ch in T.MATS], 'parts': done}, open(out, 'w'), separators=(',', ':')); print(f'{len(done)} von {len(KIT)} Stuecken, {os.path.getsize(out) // 1024} kB', flush=True)

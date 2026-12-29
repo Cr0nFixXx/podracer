@@ -12,7 +12,7 @@ import { Strata, within } from './strata';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 6;
+export const CANYON_REV = 8;
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) · 1: no wall at all, the land climbs from here as the flank of a mountain */
@@ -31,6 +31,8 @@ const CUTS = {
   /** valley between two flanks */ W: [66, 108, 0, 0.38, 1],
   /** bowl of snow under the summits, room for places with a story */ K: [140, 116, 0, 0.26, 1],
   /** defile: rock at both elbows for thirty metres, above it the slopes lean back to the summits */ E: [2.2, 98, 0, 0.5, 0.56],
+  // (2OA, 2026-12-29: the river world. The ground goes down to a bed beside the road, the wall of karst stands across the water, see river.ts.)
+  /** river bank */ R: [80, 58, 5, 0.26],
 } satisfies Record<string, Cut>;
 type Kind = keyof typeof CUTS;
 /** from this fraction of the course on: left, right */
@@ -62,6 +64,11 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle }> = {
   howler: { style: { bed: 1.6, bench: 0.95, talus: 0.2, flute: 1.15, relief: 1.35, notch: 0.62, seed: 71, tall: 1.22 }, stretches: [
     [0, 'A', 'A'], [0.036, 'K', 'K'], [0.078, 'E', 'E'], [0.112, 'H', 'W'], [0.156, 'D', 'H'], [0.178, 'E', 'E'], [0.272, 'H', 'H'], [0.308, 'D', 'H'], [0.342, 'H', 'D'], [0.36, 'W', 'H'], [0.395, 'H', 'W'], [0.42, 'H', 'H'], [0.442, 'H', 'W'], [0.47, 'W', 'H'], [0.49, 'H', 'H'], [0.516, 'H', 'D'], [0.547, 'E', 'E'],
     [0.622, 'H', 'H'], [0.674, 'W', 'H'], [0.702, 'H', 'W'], [0.735, 'K', 'K'], [0.845, 'D', 'H'], [0.885, 'H', 'H'], [0.898, 'E', 'E'], [0.971, 'W', 'W'], [0.985, 'A', 'A']] },
+  // (step 2OA, 2026-12-29: a brown road between two green hedges. Now a river has cut its way down through limestone: fluted walls, side valleys, cones of karst behind
+  //  them, forest on every slope that holds soil, and the water beside the road from the highland to the delta)
+  jungle: { style: { bed: 2.7, bench: 0.8, talus: 0.2, flute: 2.1, relief: 1.1, notch: 0.72, seed: 37, tall: 0.8 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'R', 'H'], [0.046, 'S', 'S'], [0.072, 'R', 'G'], [0.09, 'V', 'V'], [0.109, 'R', 'V'], [0.127, 'B', 'B'], [0.187, 'R', 'V'], [0.205, 'R', 'G'], [0.222, 'R', 'V'], [0.262, 'S', 'S'], [0.296, 'V', 'V'], [0.316, 'S', 'S'], [0.342, 'H', 'R'], [0.36, 'G', 'R'], [0.4, 'V', 'R'], [0.413, 'R', 'G'], [0.428, 'R', 'V'],
+    [0.442, 'S', 'S'], [0.482, 'V', 'R'], [0.503, 'V', 'V'], [0.522, 'R', 'G'], [0.556, 'R', 'V'], [0.576, 'V', 'R'], [0.612, 'R', 'V'], [0.64, 'G', 'G'], [0.654, 'R', 'G'], [0.67, 'G', 'G'], [0.68, 'R', 'G'], [0.703, 'B', 'R'], [0.745, 'S', 'S'], [0.768, 'R', 'V'], [0.825, 'S', 'S'], [0.857, 'V', 'R'], [0.9, 'R', 'V'], [0.953, 'B', 'R'], [0.98, 'A', 'A']] },
 };
 
 /** is the land of this course cut by a plan? Then the browser may keep it only together with `CANYON_REV`. */

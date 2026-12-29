@@ -12,6 +12,9 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
+import { River } from './river';
+import { onBaroonda, openGround } from './courses/baroonda';
+import { riverBridges } from './riverBridges';
 import { refineVault, type VaultStyle } from './iceVaults';
 import { desertBridges, hasDesertBridges } from './desertBridges';
 import { deckFloors, desertEdges, roadBrow, type Floor } from './desertDeck';
@@ -330,6 +333,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.id === 'ice' && core && td.def.id === 'howler') {
     const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#c9d6e6').multiplyScalar(caveGain * k), level } }), 0.32); // (a cool light on purpose: the picture of the stone is brown, and at night warm lamps made timber of it)
     caveRock.lit.dispose(); caveRock.lit = slate(0.86); caveRock.built = slate(0.76); caveRock.built.name = 'Schieferstollen'; disposables.push(caveRock.built);  }
+  if (onBaroonda(td) && core) caveRock.vault = ['karst', 'hewn']; // (2OA)
   if (theme.id === 'ice' && core) { caveRock.vault = td.def.id === 'howler' ? ['slate', 'split'] : ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#ffe6c8').multiplyScalar(caveGain * 0.95)); disposables.push(caveRock.ice); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
@@ -379,7 +383,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -796,6 +800,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
   if (T === 'canyon' || theme.id === 'desert' || theme.id === 'mesa' || field.canyon) settleLand(td, baseY, field.edgeDist); // (2KZ: now there is land to stand on, before anything else asks where the buildings are)
   { const clear = field.roadClear, own = coursePlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
+  const river = field.canyon && onBaroonda(td) ? new River(td, field.canyon, heightAt) : null; if (river) { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !river.wet(x, z, r); group.add(river.mesh); glossy.push(river.mesh); disposables.push(river); } // (2OA)
   const trackMs = Math.round(performance.now() - tTrack0);
 
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();
@@ -834,8 +839,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
   const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: baseY /* (a rock stands on the lie of the land, its foot is deeper in it than the relief is high) */, spots: { stone: [], tower: [], table: [], shelf: [] } };
   // (what grows: flora/. The trees keep the places the old ones had, everything else is scattered there)
-  const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables }) : null; if (plants) disposables.push(plants);
-  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear, plants);
+  const bare = onBaroonda(td) && field.canyon ? openGround(td, field.canyon, river) : undefined, treeClear: typeof growClear = bare ? (x, z, r, margin) => !bare(x, z) && growClear(x, z, r, margin) : growClear;
+  const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables, bare }) : null; if (plants) disposables.push(plants);
+  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, treeClear, plants);
   decorCells.push(...piers);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
@@ -862,7 +868,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, vaultIce: () => caveRock.ice ?? caveRock.flat(), carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ td, river, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, vaultIce: () => caveRock.ice ?? caveRock.flat(), carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   const landRock = surfaceMaterial(rockTex, {
@@ -889,7 +895,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (isPrison || td.paths.some(p => p.alt)) {
     prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td));
     { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) : undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
-    if (onAndo(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
+    if (onAndo(td) || onBaroonda(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
       const guides = turnGuides(td, roadClear), tops = drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), guides, 14), marks = turnMarks(td, guides, (x, z) => Math.max(heightAt(x, z), tops(x, z)), builds.solid);
       if (marks) { group.add(marks.group); disposables.push(marks); for (const c of marks.group.children) taken.push({ x: c.position.x, z: c.position.z, r: 9 }); }
     }
@@ -1165,6 +1171,10 @@ function buildBridges(
     }
     return true;
   };
+  if (onBaroonda(td)) { // (2OA: arches of cut stone, the rails of the road stay)
+    const parts = riverBridges({ td, heightAt, clearLower, geometry: geoQ }), lanes = lanesOf(td); for (const g of parts.solid) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Flussbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    return [];
+  }
   if (onAndo(td)) { // (2LU: the ice courses build with ice and copper, with slate and sails; the rails of the road stay)
     const parts = iceBridges({ td, heightAt, clearLower, geometry: geoQ }), ice = glacierSkin(), lanes = lanesOf(td); disp.push(ice);
     for (const [list, mat] of [[parts.solid, builds.solid], [parts.stone, ice]] as const) for (const g of list) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, mat); me.name = 'Eisbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
@@ -2180,7 +2190,7 @@ function addArches(
 ) {
   const S = td.main.samples; const list: THREE.BufferGeometry[] = [];
   const upV = new THREE.Vector3(0, 1, 0);
-  for (const idx of onAndo(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
+  for (const idx of onAndo(td) || onBaroonda(td) ? [] : td.arches) { // (Ando Prime has gates of its own; the places stay drawn from the dice, everything after them depends on it)
     const s = S[idx]; const span = s.hw + 12;
     if (s.roof > 0 || s.zeroG || s.bridge || s.underpass || s.openL || s.openR) continue;
     const feetOk = [-1, 1].every(sd => roadClear(s.x + s.rx * sd * span, s.z + s.rz * sd * span, 5.5, 0.5));

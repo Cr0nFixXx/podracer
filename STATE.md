@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276`
+**Last Successful Commit:** `04237b9318a4bc411ab22e10f2636964f76a3121`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 45
+**Session Number:** 46
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -85,7 +85,7 @@ Part of the Skill: arena-wa-state
    - [x] *2KZB: Wüste: Schottentore in eigener Bauart statt Kachelmuster quer über der Strecke*
    - [x] *2KZC: Wüste: Häuserzeilen fertig gebaut und in Hang und Piste eingebunden*
    - [x] *2KZD: Wüste, eigene Durchsicht: Schluchtwände ohne Zinnen, Vorhangfalten und schräge Lappen, Absätze folgen den Gesteinsschichten*
-   - [ ] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
+   - [x] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
    - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
    - [x] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
    - [x] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
@@ -152,37 +152,25 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZE
+**Step:** 2OA
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Sitzung 45 (Agent 9D). **2LT, 2LV und 2LW bis 2LZB sind abgenommen** (Pflichtlauf grün auf `69bd4f4`), [Bericht](docs/verlauf/2026-12-29-ando-prime-feinschliff.md). Damit ist Ando Prime fertig, das Urteil des Auftraggebers steht aus (Issue #37).
+Sitzung 46 (Agent 9D). **2KZE ist abgenommen.** Das Urteil zu Ando Prime (Issue #37) steht noch aus, der Auftraggeber hat am 29.12. aufgetragen, mit dem Plan weiterzumachen.
 
-**2KZE:** Die Dünen der Arena sahen aus Cockpithöhe wie Fell. Jetzt Rippelsand (`dunePan` in `duneSand.ts`, `pan: 'dune'`), gilt auch für den Dünenpass. Dort noch nicht gesehen.
+**2OA, Dschungelfluss-Sprint neu:** vorher zwei grüne Hecken und eine braune Piste, vom Fluss war nichts zu sehen. Gebaut, noch nicht abgenommen:
 
-**2LT:** Heulerschlucht mit zwei Gabelungen zu je drei Wegen, gefunden mit `gabeln.ts` (`keep=0 ratio=0.89`). Die alte Hochbahn ist ersetzt. Der Stollen steht in `alts` zuerst, sonst fällt er weg.
-
-**2LV:** eigene Kurven- und Abzweigweiser aus Blender je Strecke (`weiser_frost`, `weiser_howler`, `turnMarks`), keine Werbetore mehr. Die Tunnel hatten seit 2LX eigene Bauarten.
-
-**2LZB:** `coldFace('glacier')` neu, Fahnenleine statt Kabine (`storyPlaces.ts`).
-
-**2LZA:** Der Nachtrag „Pulverschnee zu grob“ (Issue #37, 29.12.2026 13:40) stand in keinem Schritt. Ursachen: Netz mit 1-m-Zellen (dreieckige Zacken in den Spurwänden), feinste Struktur 1,7 m groß, blaue Flecken durch die Bodenablagerung `deposits`. Neu: Körnung von 5 cm bis wenige Millimeter (`textures.ts`, `powder`), ein Schneematerial für Pulverfeld und Piste (`render/freshSnow.ts`), Schneedecke mit bis zu neun Punkten je Zelle und B-Spline (`snowDeck.ts`). Gesehen: acht Blicke in Ultra vorher und nachher, mit gefahrener Spur.
-
-**2LW:** Neue Abschnittsarten in `canyon.ts`: Bergflanke `H`, Tal `W`, Schneekessel `K`, Klamm `E`. Bei Flanken steht keine Wand, das Land steigt neben der Bahn an (`terrain.ts`), die Gipfel wachsen gleich dahinter (`terrainErosion.ts`). Fels der Gipfel: `coldWall('alp')`.
-
-**2LX:** `iceVaults.ts` teilt die Tunnelwände fein und formt sie nach dem Ort. Bögen und Eisformen aus Blender, gesetzt in `courses/ando.ts`.
-
-**2LZ, Ursache:** Der Browser behält das fertige Land. Im Schlüssel fehlte auf dem Eis `CANYON_REV`. Die Definition der Heulerschlucht war vor und nach dem Umbau 2LR gleich, wer sie schon einmal geladen hatte, bekam altes Land hinter neuen Wänden. Am Prüfstand mit frischem Profil war dort nichts zu sehen.
-
-**Ando Prime (2LR bis 2LU):** Beide Strecken laufen durch eigene Schluchten statt über flachen Schnee (`canyon.ts`, Pläne `frost` und `howler`), mit den feinen Wänden der Wüste und eigenem Material (`coldWall`): Gletschereis am Frostspalt-Ring, Schiefer mit gefrorenem Wasser in der Heulerschlucht. Neun eigene Bauteile aus Blender (`ando.py`), je Strecke andere. Gondelbahn, Gondel als Erzählort, Steinringe und Eisbögen sind weg. Gabelung mit drei Wegen am Frostspalt-Ring, Nebenstrecken dort 17 statt 13 m halbe Breite. Brücken in eigener Bauart (`iceBridges.ts`).
-
-**2KZG, Ursache:** Die feinen Bodenringe um die Kamera (`nearGround.ts`) lesen ihre Höhen aus einer umlaufenden Textur. Die Grafikkarte rechnet `k / n` als Produkt mit gerundetem `1 / n`, auf manchen Gitterlinien kommt 48,999… statt 49 heraus. Der Shader las dann neben der Textur und bekam Höhe 0. Im Boonta-Kessel liegt der Boden dort bei −16 m: eine 16 m hohe Wand quer über der Strecke, nur in Ultra. Vorhergesagt auf der Linie z = 195, gemessen bei z = 195 bis 203. **Betroffen waren auch** Malastare-100-Sprint (8 Querungen) und Prismen-Ring (108 Querungen). Behoben mit `WRAP_HALF`, sechs Blicke in Ultra ohne Wand.
+- **Landschaft:** Karstschlucht mit eigenem Schnittplan (`canyon.ts`, `PLANS.jungle`, neue Art `R` = Flussufer), Karstkegel hinter den Wänden (`terrain.ts`), Bäume in Gruppen statt Hecke (`openGround` in `courses/baroonda.ts`).
+- **Fluss:** `river.ts` sucht seine Ufer im fertigen Gelände, 5,3 km in 23 Abschnitten.
+- **Bauten:** 17 eigene Teile aus Blender (`tools/blender/baroonda.py`, `src/assets/kits/baroonda.json`), Orte in `courses/baroonda.ts`.
+- **Gabelungen:** drei Wege hinter der Höhle, Aquädukt über die erste Schleife, alle 17 m breit (`data.ts`), Brücken in `riverBridges.ts`.
+- **Tunnel und Höhle:** Karstwände (`iceVaults.ts`, Stil `karst`), Wurzelbögen statt Stahlreifen.
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2KZE abhaken. Dann Antwort in Issue #37 lesen. Bei Go: **2OA, Dschungelfluss-Sprint**, in derselben Art wie Wüste und Eis. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+**Bildproben v3 und v3b auf der GPU-Sandbox ansehen** (`/root/out/v3/jungle.jpg`, `/root/out/v3b/jungle.jpg`), Mängel beheben, dann den Volllauf `node tools/ci/parallel.mjs` auf der CPU-Sandbox lesen (`/root/voll2oa.txt`). Neue Modultests zu Fluss, Uferfreiheit und Brücken ergänzen, Bericht schreiben, Pflichtlauf `gates9d.sh`. Danach **2OB, Kronendach-Ring**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
 
-**Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates.sh` holt sie dann aus dem lokalen Klon `/root/w9d`.
+**Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates9d.sh` holt sie dann aus dem lokalen Klon `/root/w9d`. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -236,6 +224,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/river.ts`, `riverBridges.ts`, `courses/baroonda.ts`, `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json` (alle neu), `canyon.ts`, `terrain.ts`, `iceVaults.ts`, `flora/index.ts`, `kits.ts`, `world.ts`, `data.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `storySites.ts`, `courses/index.ts`, `courses/shared.ts`, `breakage/shapes.ts`, `render/localFog.ts`: Dschungelfluss-Sprint neu (2OA, Zwischenstand).
 - `src/game/duneSand.ts`, `materials.ts`, `groundOptions.ts`: Rippelsand auf der Fahrbahn der Dünen (2KZE).
 - `src/game/data.ts`, `snowField.ts`, `tools/ci/gabeln.ts`: Gabelungen der Heulerschlucht (2LT).
 - `tools/blender/ando.py`, `src/assets/kits/ando.json`, `forkMarks.ts`, `turnGuides.ts`, `props.ts`, `trackDetail.ts`, `world.ts`, `courses/ando.ts`: eigene Weiser, Mindestabstand der Bauten (2LV).
@@ -304,7 +293,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T16:51Z | 2KZE | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T18:00Z | 2OA | Arbeitsbaum | Typprüfung, `npm run build`, Bildproben auf der GPU-Sandbox | PASS | Einzeldatei 41,9 MB. Zwischenstand, Pflichtlauf folgt. |
+| 2026-12-29T17:25Z | 2KZE | `04237b9318a4bc411ab22e10f2636964f76a3121` | Bildprobe Dünenpass, Ultra, Cockpithöhe | PASS | Rippelsand mit Korn, kein Fell. |
+| 2026-12-29T16:51Z | 2KZE | `04237b9318a4bc411ab22e10f2636964f76a3121` | gates9d.sh auf der CPU-Sandbox | PASS | 525 von 525 Modultests, 17 Strecken, harness:build, build:web, build. Der Netztest riss im Parallellauf die Grenze von 40 s, einzeln im selben Lauf Exit 0. 0 geänderte Dateien. |
 | 2026-12-29T16:51Z | 2LT bis 2LZB | `69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276` | Bildproben auf der GPU-Sandbox: WebGL2, Schneesturm, Nacht | PASS | 12 Blicke, keine Meldungen außer Leistungshinweisen des Treibers. |
 | 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | `69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276` | gates9d.sh auf der CPU-Sandbox | PASS | 524 von 524 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | Arbeitsbaum | betroffene Modultests einzeln (`Ando Prime`, `Heulerschlucht`, `Frostspalt`, `alts:`, `snow:`, `story`, `materials: no material`) | PASS | 35 Prüfungen, dazu Typprüfung. |
@@ -438,7 +429,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2KZE: Rippelsand statt Fell auf den Dünen der Wüstenstrecken
+- `THIS`: 2KZE: Quittung, 2OA: Zwischenstand Dschungelfluss-Sprint.
+- **`04237b9318a4bc411ab22e10f2636964f76a3121`:** 2KZE: Rippelsand statt Fell auf den Dünen der Wüstenstrecken
 - **`69bd4f4b0b66c24cb3f0c2871eb315c3e05a9276`:** 2LT, 2LV, 2LZB: zwei Gabelungen, eigene Weiser, gebrochenes Gletschereis (Issue #37)
 - **`f2b7f3137b6702895b9de4685ac0d308726dc5ce`:** 2LZA: Pulverschnee feiner, Test zur Eiszunge berichtigt (Issue #37)
 - **`2d16834042031bcbeec66ce8520a9a5a8bc81c1c`:** 2LW bis 2LZ: Bericht mit Bildern, Einzeldatei-Build ohne Quellkarte (Issue #36).
