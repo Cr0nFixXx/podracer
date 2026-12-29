@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `f0629b1` (3ZC, zweiter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 583 Modultests, keine Ausnahme.
+**Last Successful Commit:** `c10a828` (3ZC, zweiter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 583 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -84,7 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `f0629b1` geprüft und grün. `PENDING_CHECKS` für `THIS` (Werksbilder, Beschreibungstexte, Bericht). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), dort am 29.12. 05:06 abgelehnt: „Die Pods sehen nun aus wie Karikaturen“, gewünscht sind glaubhafte, fein detaillierte Maschinen.
+**Status:** `VERIFIED` für den zweiten Entwurf der vier Muster (`c10a828`). Das Ausrollen auf 22 Racer wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), dort am 29.12. 05:06 abgelehnt: „Die Pods sehen nun aus wie Karikaturen“, gewünscht sind glaubhafte, fein detaillierte Maschinen.
 
 - **Sitzung 19, 3ZC, zweiter Entwurf:** Der erste zeichnete die Namen nach (Hörner, Schneckenhaus, Schnabel, Spirale). Jetzt folgt jede Form aus ihrer Aufgabe, eigene Entwürfe: Widder mit zwei Turboladern zwischen den Zylinderbänken und Rohrkäfig, Nautil mit Radialverdichter und neun offenen Brennkammern, Kestrel mit Stoßkegel und drei freien Turbinenstufen, Helix als Gitterträger mit fünf offenen Stufen und Spulenringen. Neu `bauart.py`, die alten Teile gelöscht.
 - **Sitzung 19, Arbeitslack:** `PAINT.worn` (`forge/stage.ts`, `enamel`): matt, in Platten abgeplatzt bis auf rostiges Blech, Rauschen im Raum des Teils statt aus der Karte. Metall trägt Schmutz nach Lage (`SOIL`). Leinen straffer (`sag`), Binder der vier haarfein.
@@ -109,7 +109,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** zum zweiten Entwurf in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen, dazu die Antwort von Agent 9E in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36). Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
+1. **Urteil des Auftraggebers** zum zweiten Entwurf in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen (Rückmeldung mit Bildern steht dort seit 29.12. 06:39, bei „mit Gondel“ auch die Rümpfe neu), dazu die Antwort von Agent 9E in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36). Antwort von Agent 9E zum Speicher des Einzeldatei-Builds in [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) lesen.
 2. **Nach dem Go:** Teile aus dem Skript der Einzeldatei herausholen (1,7 MB für vier Racer, mit 2,3 MB scheitert der Bau unter Node 20) oder die Quellkarte im Bau abschalten (Issue an Agent 9E), dann die übrigen 22 Racer in Blöcken von vier, jeder mit eigenem Gerüst. Dabei die vier leeren Hecks aus 3ZB mitnehmen.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 00:18 (`4790010`): wartet auf das Go des Auftraggebers.
 
@@ -163,7 +163,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 06:32 | 3ZC, Abschluss | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 06:37 | 3ZC, Abschluss | `c10a828` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 583 Modultests, 396 s |
 | 29.12. 06:30 | 3ZC, Abschluss | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB), zweimal | PASS | 2 von 2, 29,3 MB |
 | 29.12. 06:28 | 3ZC, 2. Entwurf | `f0629b1` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `8a2ef77` | PASS | neu 43,21 und 44,14 ms, alt 43,40 und 43,41 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
 | 29.12. 06:22 | 3ZC, 2. Entwurf | Arbeitsstand | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
@@ -223,7 +223,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Bericht, Werksbilder und Beschreibungen der vier Racer, Regeln und ADR 0032
+- `THIS` Quittung für 3ZC, zweiter Entwurf (`c10a828`)
+- `c10a828` 3ZC: Bericht, Werksbilder und Beschreibungen der vier Racer, Regeln und ADR 0032
 - `f0629b1` 3ZC: zweiter Entwurf der vier Muster, Maschinen statt Tiermotive, Arbeitslack, Schleier je Rad
 - `8da78d1` Werksbilder stärker komprimiert, Luft für den Einzeldatei-Build
 - `4c99456` Berichtigung: Bildrate mit den Werten des neuen Stands
