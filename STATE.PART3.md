@@ -157,6 +157,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 29.12. 04:55 | 3ZC | `THIS` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB), zweimal | PASS | 2 von 2 nach stärker komprimierten Werksbildern. `gates.sh` lief für diesen Stand nicht, geändert sind nur Bilder und diese Datei |
+| 29.12. 04:53 | 3ZC | `4c99456` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | FAIL | Speichergrenze. Mit derselben Größe (30,3 MB) lief er um 04:35 noch: Der Stand lag genau auf der Kante |
 | 29.12. 04:52 | 3ZC | `8a2ef77` | `reihe17.sh 14`: Kestrel als Spieler, „Hoch“, 20 s `boonta`, gegen `d3b8da9` | PASS | neu 45,47 und 45,61 ms je Bild, alt 44,87 ms. Zielpunkte: alt 2208,6 / 1629,4 · neu 2029,7 / 1633,0 · neu 2029,7 / 1633,0 |
 | 29.12. 04:46 | 3ZC | `8a2ef77` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
 | 29.12. 04:44 | 3ZC | `8a2ef77` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 581 Modultests, 440 s, auch der Netztest im Parallelbetrieb |
@@ -206,7 +208,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Berichtigung: Bildrate mit den Werten des neuen Stands
+- `THIS` Werksbilder stärker komprimiert, Luft für den Einzeldatei-Build
+- `4c99456` Berichtigung: Bildrate mit den Werten des neuen Stands
 - `01b3578` Quittung für 3ZC, vier Muster
 - `8a2ef77` 3ZC: neue Teile ohne eigene Extrem-Stufe, der Bau läuft auch unter Node 20
 - `d189677` 3ZC: Blender-Daten von 4,4 auf 2,3 MB, der Einzeldatei-Build läuft unter Node 22
