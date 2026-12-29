@@ -15,7 +15,9 @@ import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
 import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
-import { builtUp, deepRuns, landPlaces, onTatooine, Umland } from './courses/tatooine';
+import { root } from './anchor';
+import { bridgeKit, bridgeworks, type Works } from './bridgework';
+import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -574,6 +576,17 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         cut(r.a, last, 0, cL, solid, undefined, -1, 2); cut(r.a, last, cR, cols - 1, solid, undefined, 1, 2);
       });
 
+      // A sprint through the desert begins and ends in the open land: its deck lay on the ground there with a ruled edge. Sand blew over both ends.
+      if (dry0 && !path.closed && path.id === 0) for (const start of [true, false]) {
+        const sf = [SURF.sand, SURF.dunes, SURF.plateau].find(i => surfBlend.has(i)), mat = sf === undefined ? undefined : surfBlend.get(sf); if (sf === undefined || !mat) continue;
+        const end = start ? 0 : K - 1, lo = start ? 0 : span(end, -1, 0, 34), hi = start ? span(0, 1, K - 1, 34) : end, pos: number[] = [], uv: number[] = [], fade: number[] = [];
+        for (let k = lo; k <= hi; k++) {
+          row(k, 0.05 + roadDispOff, SURFACES[sf].tex!.tile, pos, uv); const d = Math.abs(dAcc[k] - dAcc[end]);
+          for (let a = 0; a <= across; a++) { const w = 0.5 + 0.5 * Math.sin(a * 0.83 + (start ? 2 : 5)) * Math.cos(a * 0.37 + d * 0.21 + 1); fade.push(Math.max(0, Math.min(1, 1.3 - d / (9 + 17 * w)))); }
+        }
+        emit(lo, hi, pos, uv, mat, fade, GROUND_ORDER.FORK);
+      }
+
       // Continue the parent's world-space deposit across the inside of a fork.
       // Keep a solid layer underneath; transparent holes must never expose terrain.
       if ((path.alt === 'mine' || path.alt === 'gorge') && runs.length > 1) {
@@ -718,9 +731,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       }
       g.computeVertexNormals();
       const uvA = g.attributes.uv as THREE.BufferAttribute; for (let v = 0; v < uvA.count; v++) uvA.setXY(v, uvA.getX(v) * 2.5, uvA.getY(v) * 2.5);
-      const m = new THREE.Mesh(g, wallMat);
-      m.position.set(s.x, s.y + s.ramp - (depth + s.ramp) / 2, s.z);
+      const built = bridgeKit(td.def.id), m = new THREE.Mesh(g, built ? stoneMat : wallMat); // (the lips of the desert are built like its bridges, see `buildBridges`)
+      m.position.set(s.x, s.y + s.ramp - (depth + s.ramp) / 2 - (built ? 1.6 : 0), s.z);
       m.rotation.y = yaw; m.receiveShadow = true; group.add(m); disposables.push(g);
+      if (built) continue;
       // Heavy cantilevered steel bridge abutment fascia right under launch/landing lip
       const abParts: THREE.BufferGeometry[] = [
         new THREE.BoxGeometry(s.hw * 2 + 1.2, 1.35, 2.2).translate(0, -0.65, 0.4),
@@ -818,18 +832,23 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  const perches = dry ? addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  const landSkin = dry ? terrainMaterial(groundLook) : undefined;
+  const perches = dry ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
     const random = mulberry32(litterSeed + 5), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     for (const l of litterSpots(td, litterGround, litterSeed, [], gfx.detail, taken, ['slope'])) { const v = kit.variety.pick(l.x, l.z, random), head = (v.look & 1) === 1, r = l.size; kit.spots.stone.push({ form: v.look >> 1, size: r, seat: seatOn(kit, l.x, l.z, Math.max(1, r), 0.2 + r * 0.2), matrix: new THREE.Matrix4().compose(p.set(l.x, groundY(l.x, l.z) + (head ? 0.2 : -0.06) * r, l.z), standing(q, v.yaw, head, (random() - 0.5) * 0.6, (random() - 0.5) * 0.6), sc.set(r, r * (0.7 + random() * 0.45), r)) }); }
   }
+  // 2026-12-29 (issue #33): on a slope the valley side of a rock hung in the air. It grows down now until its whole foot is buried, a place where
+  // the land breaks away stays empty, and the houses look for level ground before anything asks where they are (anchor.ts).
+  const deepest = (x: number, z: number) => Math.min(heightAt(x, z), baseY(x, z)), rooted = (forms: RockForm[], spots: RockSpot[], most: number) => spots.flatMap(s => { const m = root(s.matrix, forms[s.form].levels[0], deepest, 0.6 + s.size * 0.03, most); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; });
+  if (dry) { settleLand(td, (x, z) => heightAt(x, z), field.edgeDist); for (const [f, most] of [['tower', 1.6], ['table', 2.6], ['shelf', 1.9]] as const) if (kit.spots[f].length) kit.spots[f] = rooted(rockForms(theme.id, f, geoQ), kit.spots[f], most); }
   const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
   });
-  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }) : []; if (spots.length) { const f = new RockField(forms, spots, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
+  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }) : [], deep = rooted(forms, spots, 1.8); if (deep.length) { const f = new RockField(forms, deep, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
   const rocksMs = Math.round(performance.now() - tRock0) - rockWait;
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
@@ -855,7 +874,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !dry || builtWall) return m; const { lamp, k, ...look } = L;
     m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; caveLooks.set(rock, m); disposables.push(m); return m;
   };
-  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
   if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(([a, b]) => { for (let i = a; i <= b; i += 2) { const q = td.main.samples[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
@@ -1138,6 +1157,14 @@ function buildBridges(
       if (on && a0 < 0) a0 = i;
       if ((!on || i === n - 1) && a0 >= 0) { const b0 = on ? i : i - 1; if (b0 - a0 >= 6) runs.push([S, a0, b0]); a0 = -1; }
     }
+  }
+  // (2026-12-29: the desert builds its bridges from its own kits, and the lips of its jumps with them)
+  if (bridgeKit(td.def.id)) {
+    const c = new THREE.Color(theme.palette.wall[1]), w = bridgeworks(td, heightAt, [c.r, c.g, c.b].map(v => Math.round(Math.pow(v, 0.5) * 205)) as [number, number, number]), cells = new Map<string, Works['parts']>();
+    for (const p of w.parts) { const k = `${Math.floor(p.x / 110)},${Math.floor(p.z / 110)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push(p); }
+    for (const l of cells.values()) { const o = l[0], g = mergeGeometries(l.map(p => p.geometry.translate(p.x - o.x, p.y - o.y, p.z - o.z)))!; l.forEach(p => p.geometry.dispose()); g.computeBoundingSphere(); const m = new THREE.Mesh(g, builds.solid); m.position.set(o.x, o.y, o.z); m.name = 'Brücke'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
+    if (w.stones) { const m = new THREE.Mesh(w.stones, builds.solid); m.name = 'Widerlager'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(w.stones); }
+    return [];
   }
   if (!runs.length) return [];
   const gPos: number[] = [], gUv: number[] = [], gInd: number[] = [];

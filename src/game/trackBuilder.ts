@@ -115,7 +115,7 @@ export interface Path {
   /** 2026-12-05 – Nebenstrecke (`TrackDef.alts`): a long alternative route drawn by the designer. 'deck' = a gantry on piers that may
    *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky, 'tube' = a glass
    *  tube under the sea (2026-12-08). */
-  alt?: 'deck' | 'mine' | 'gorge' | 'tube';
+  alt?: 'deck' | 'mine' | 'gorge' | 'tube'; /** a way beside the main road, as wide and as fast as it (`AltDef.arm`), and its name */ arm?: boolean; name?: string;
   /** the side of the main road a Nebenstrecke comes back in from (`side` = the side it leaves on; shortcuts and cave branches use one
    *  side for both ends) */
   sideB?: number;
@@ -841,7 +841,7 @@ export function buildTrack(def: TrackDef): TrackData {
     {
       const cell = 52, grid = new Map<number, { q: Sample; p: number; j: number }[]>(), key = (cx: number, cz: number) => cx * 100003 + cz;
       for (const pa of paths) for (let j = 0; j < pa.samples.length; j += 2) {
-        if (pa === main && (idxDist(j, ia) < 75 || idxDist(j, ib) < 75)) continue;
+        if (pa === main && (idxDist(j, ia) < (ad.arm ? 150 : 75) || idxDist(j, ib) < (ad.arm ? 150 : 75))) continue; // (an arm leaves its road slowly and comes back as slowly)
         const q = pa.samples[j], k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push({ q, p: pa.id, j });
       }
       // runs of route samples that lie over one and the same stretch of road
@@ -873,7 +873,7 @@ export function buildTrack(def: TrackDef): TrackData {
     if (bad) { fail(bad); continue; }
     if (ad.kind === 'deck') for (let i = ALT_END; i < n2 - ALT_END; i++) ss[i].bridge = true;
     const pid = paths.length;
-    paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind });
+    paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind, arm: ad.arm, name: ad.name });
     stitchBranch(ss, L2, ia, ib, sideA, pid, false, sideB);
     // a sea tube: glass from portal to portal, as the tubes of the main road (the rail runs at the tube wall). From each fork mouth to
     // its portal the road lies open on its island.
@@ -1343,7 +1343,7 @@ export function buildTrack(def: TrackDef): TrackData {
       const cnt = Math.max(2, Math.round(paths[p].length / 450));
       for (let c = 0; c < cnt; c++) {
         const i0 = Math.round(ss.length * (0.16 + 0.68 * (c + 0.5) / cnt)); let idx = i0, bc = 1e9;
-        for (let k = -40; k <= 40; k += 4) { const j = Math.max(40, Math.min(ss.length - 41, i0 + k)), cu = Math.abs(ss[j].curv) + Math.abs(k) * 1e-5; if (cu < bc) { bc = cu; idx = j; } }
+        for (let k = -40; k <= 40; k += 4) { const mouth = paths[p].arm ? 63 : 40, j = Math.max(mouth, Math.min(ss.length - mouth - 1, i0 + k)), cu = Math.abs(ss[j].curv) + Math.abs(k) * 1e-5; if (cu < bc) { bc = cu; idx = j; } }
         const s = ss[idx], lat = (c % 2 ? -1 : 1) * s.hw * 0.5;
         const built = alt === 'deck' || alt === 'tube';
         obstacles.push({ path: p, idx, lat, r: built ? 2.1 : 2.3, kind: built ? 2 : 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.12, z: s.z + s.rz * lat });

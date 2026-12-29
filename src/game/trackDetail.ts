@@ -1,4 +1,5 @@
 import { footLamps } from './render/lavaGround';
+import { bridgeKit } from './bridgework';
 import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildGantry } from './buildings/pieces';
@@ -171,9 +172,9 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const fp: number[] = [], fuA: number[] = [], fi: number[] = []; let fv = 0;
   const posts: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [], studsA: THREE.Matrix4[] = [], studsB: THREE.Matrix4[] = [], canyonLights: THREE.Matrix4[] = [], sconceFrames: THREE.Matrix4[] = [];
   for (const path of td.paths) {
-    const P = path.samples, n = P.length;
+    const P = path.samples, n = P.length, ownParapet = bridgeKit(td.def.id);
     for (const side of [-1, 1]) {
-      const ok = (s: Sample) => !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR : s.openL) && !s.gap && !s.zeroG;
+      const ok = (s: Sample) => !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR : s.openL) && !s.gap && !s.zeroG && !(ownParapet && s.bridge); // (the bridges of the desert bring their own parapets)
       let prev = false, prevRail = false, along = 0, postCount = 0;
       for (let i = 0; i < n; i += 2) {
         const s = P[i]; const on = ok(s); if (i > 0) along += 4;

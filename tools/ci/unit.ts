@@ -5680,12 +5680,14 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok((alts.length === 2 || alts.length === 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    // (2026-12-29: an arm, `AltDef.arm`, comes on top: it runs beside its road and saves nothing, it is another way of the same worth)
+    const loops = alts.filter(p => !p.arm); ok((loops.length === 2 || loops.length === 3) && new Set(loops.map(p => p.alt)).size >= 2, `${def.id}: ${loops.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
-      ok(p.length >= 1200, `${what} ${p.length.toFixed(0)} m is no long alternative`);
-      ok(p.length < (p.mainTo - p.mainFrom) * DS * 0.92, `${what} ${p.length.toFixed(0)} m for ${(p.mainTo - p.mainFrom) * DS} m of main road saves nothing`);
+      ok(p.length >= (p.arm ? 550 : 1200), `${what} ${p.length.toFixed(0)} m is no long alternative`);
+      if (p.arm) ok(p.samples[80].hw >= M[p.mainFrom].hw * 0.8, `${what} an arm of ${p.samples[80].hw} m beside a road of ${M[p.mainFrom].hw} m (half widths) is no way of the same worth`);
+      else ok(p.length < (p.mainTo - p.mainFrom) * DS * 0.92, `${what} ${p.length.toFixed(0)} m for ${(p.mainTo - p.mainFrom) * DS} m of main road saves nothing`);
       // both ends lie in the main road: open towards it and linked to it – and the main road is open towards the branch there
       for (const [e, mi, side] of [[0, p.mainFrom + 12, p.side], [n - 1, p.mainTo - 12, p.sideB ?? p.side]] as const) {
         const s = p.samples[e];
@@ -5717,10 +5719,11 @@ test('alts: a gantry passes at least 30 m (ALT_SEP) above every road it crosses 
       for (const o of td.paths) {
         if (o === p) continue;
         scan: for (let j = 0; j < o.samples.length; j += 2) {
-          if (o.id === 0 && (Math.abs(j - ia) <= 75 || Math.abs(j - ib) <= 75)) continue; // (the fork and the merge themselves)
+          const mouth = p.arm ? 150 : 75; if (o.id === 0 && (Math.abs(j - ia) <= mouth || Math.abs(j - ib) <= mouth)) continue; // (the fork and the merge themselves; an arm leaves its road slowly)
           const q = o.samples[j];
           for (let i = 50; i < n - 50; i += 2) {
             const a = A[i]; if (Math.hypot(a.x - q.x, a.z - q.z) >= a.hw + q.hw) continue;
+            if (p.arm && o.alt === 'deck' && q.bridge && q.y - a.y >= ALT_SEP - 0.5) continue; // (an elevated road flies over an arm as it does over the main road)
             if (p.alt !== 'deck') { bad.push(`${def.id}: the ${p.alt === 'mine' ? 'gallery' : p.alt === 'tube' ? 'sea tube' : 'gorge'} (path ${p.id}) @${i} lies in path ${o.id} @${j}`); break scan; }
             over = true;
             const air = a.y - (q.y + q.ramp);
@@ -5855,7 +5858,7 @@ test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main 
     ok(b.onBranch > 5, `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it)`);
     ok(!b.crashed && b.time === b.time, `${what} the rival ${b.crashed ? 'crashed' : 'never came out'}`);
     const gain = a.time - b.time;
-    ok(gain > 1 && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
+    ok(p.arm ? gain > -2.8 && gain < 4 : gain > 1 && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
   }
   if (process.env.DEBUG) console.log(`    kicks (m/s, fork/merge): ${kicks.join(' · ')}\n    entries (lowest speed / speed 60 samples before the fork): ${entries.join(' · ')}`);
   ok(ENTRY_TODO.every(k => seen.has(k)), `ENTRY_TODO names a Nebenstrecke that does not exist: ${ENTRY_TODO.filter(k => !seen.has(k)).join()}`);

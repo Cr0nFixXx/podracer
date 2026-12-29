@@ -19,6 +19,7 @@
 //   track in the terminal: main road 0-9a-z = progress, capital letters = branches; ascii=2: the control points by their index;
 //   cols=<n> its width) · forks=1 (only list the fork candidates) ·
 //   cv=<m> bank=<v> (a fork or merge lies on road straighter than this radius, default 180, and banked less than this, default 0.14; a fork on the inside of a bend counts against a route).
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { TRACKS, type AltDef, type TrackDef } from '../../src/game/data';
 import { buildTrack, ALT_SEP, TRACK_SCALE, type Path, type Sample } from '../../src/game/trackBuilder';
@@ -29,7 +30,10 @@ const opt: Record<string, string> = Object.fromEntries(argv.slice(2).map(a => a.
 const def = TRACKS.find(t => t.id === id);
 if (!def) { console.error('usage: altplan <track> <deck|mine|gorge|tube> [key=value …] – unknown track', id); process.exit(1); }
 const range = (k: string, a: number, b: number): [number, number] => opt[k] ? opt[k].split('-').map(Number) as [number, number] : [a, b];
-const base: TrackDef = { ...def, alts: opt.keep === '0' ? [] : def.alts ?? [] };
+// extra=<file.json> (2026-12-29): further routes that are to be there already – a second one can then be looked for right beside the first,
+// so that three or four ways part at one place
+const extra: AltDef[] = opt.extra ? JSON.parse(readFileSync(opt.extra, 'utf8')) : [];
+const base: TrackDef = { ...def, alts: [...(opt.keep === '0' ? [] : def.alts ?? []), ...extra] };
 const td = buildTrack(base), S = td.main.samples, N = td.N, closed = td.main.closed, U = 100 * TRACK_SCALE;
 const aHw = Number(opt.hw ?? 13), RMIN = Number(opt.rmin ?? 100), RMAX = Number(opt.rmax ?? 1e9), CLEAR = Number(opt.clear ?? 26), TOP = Number(opt.top ?? 5);
 const [lenLo, lenHi] = range('len', 1500, 3400), [ratLo, ratHi] = range('ratio', 0.7, 0.9), deck = kind === 'deck';

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 42
+**Session Number:** 43
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -126,7 +126,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2KR
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
+
+Sitzung 43, siebte Runde: Rückmeldung des Auftraggebers in [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33). Punkte: schwebende Felsen, feinere Texturstufe, mehr Details an Wracks und Bauten, Brücken im Stil der Strecke, Häuschenreihen, mehr und gleichwertige Gabelungen, eigene Abkürzungen. Gesichert aus der unterbrochenen Arbeit: Verankerung im Boden (`anchor.ts`), Brückenbau je Strecke (`bridgework.ts`), Planer für Gabelungen (`tools/ci/arms.ts`), Suchwerkzeug für Schwebendes (`tools/harness/schwebt.js`).
 
 Sitzung 42, sechste Runde: drei eigene Felsbögen statt eines dreimal verwendeten Rings, auf Boonta vier verschiedene Durchfahrten statt zweier im Wechsel (neu: Zisterne, Salzstollen), alles aus Blender. Der Bau der Einzeldatei braucht wieder weniger Speicher. Das Go des Auftraggebers steht weiter aus.
 
@@ -808,6 +810,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung zu Issue #33 gesichert (Verankerung, Brücken, Arme). Tests der Gabelungen noch rot.
 - **`THIS`:** 2KR: Drei Felsbögen, Zisterne und Salzstollen aus Blender, Bau mit weniger Speicher.
 - **`a6dcedcb1fbef809defb039e49bd186242188bb5`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
 - **`cfe55499e8593ebcbe4830d85ce11dd4014807d4`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.

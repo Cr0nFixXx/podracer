@@ -4,13 +4,15 @@
 // Where everything stands follows from the track alone (`landOf`), so that rocks, animals and stories can keep clear of it. Look only: nothing
 // here stands on a road, the ribs of the freighter have their feet beside it.
 import * as THREE from 'three/webgpu';
+import { apron, footOf, landSheet, levelGround, masonry, outline, plinth } from '../anchor';
 import { kitGeometry, kitPart } from '../kits';
 import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { gallery } from './gallery';
+import { courseTones } from '../surfaces';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
 
-interface Spot { part: string; /** sample of the main road it stands beside */ i?: number; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number }
+interface Spot { /** height of its floor and how far the ground drops away under it, once `settleLand` has looked */ floor?: number; drop?: number; part: string; /** sample of the main road it stands beside */ i?: number; x: number; z: number; yaw: number; k: number; /** metres it keeps free */ r: number; sink?: number; /** leans forward, to the side */ lean?: number; roll?: number; /** height of the road where it belongs to one */ y?: number; /** half its length, for something that lies on the land instead of standing on one spot */ half?: number }
 const seen = new WeakMap<TrackData, Spot[]>();
 const COURSES = ['boonta', 'mosespa', 'dunepass'];
 export const onTatooine = (td: TrackData) => COURSES.includes(td.def.id);
@@ -60,6 +62,14 @@ export function landOf(td: TrackData): Spot[] {
   }
   return out;
 }
+/** Moves every building to the most level ground near its place, before anything else asks where they stand. Wrecks (`half`) stay: they lie as they fell. */
+export function settleLand(td: TrackData, heightAt: (x: number, z: number) => number, edgeDist: (x: number, z: number) => number) {
+  const L = landOf(td); if (settled.has(L)) return; settled.set(L, true);
+  for (const s of L) { const K = kitPart(s.part); if (!K || s.y !== undefined || s.half) continue; const q = levelGround(footOf(K.geometry), s, heightAt, (x, z) => edgeDist(x, z) > s.r + 5 && L.every(o => o === s || Math.hypot(o.x - x, o.z - z) > (o.r + s.r) * 0.92)); s.x = q.x; s.z = q.z; s.floor = q.y; s.drop = q.drop; }
+}
+const settled = new WeakMap<Spot[], boolean>();
+/** deeper than this under one side of a house nobody builds a foundation: the place is left empty */
+const DEEP = 17;
 export interface Hanger { i: number; n: number; side: 1 | -1; seed: number }
 const hung = new WeakMap<TrackData, Hanger[]>();
 /** What hangs between the walls of the narrowest canyons, one kind per course: the wreck across the gorge, the sails of the shade market, the
@@ -121,10 +131,19 @@ export class Umland {
   constructor(o: Input, skylights: (ra: number, rb: number) => { i: number; lat: number; along: number; across: number }[]) {
     const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; if (!onTatooine(td)) return;
     const show = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, solid); m.name = name; m.castShadow = m.receiveShadow = true; G.add(m); return m; };
+    const stones = masonry(), sheets: NonNullable<ReturnType<typeof apron>>[] = [], tone = (courseTones(td.def.id)?.wall ?? ['', '#b89a70'])[1], rgb = [1, 3, 5].map(k => Math.round(Math.pow(parseInt(tone.slice(k, k + 2), 16) / 255, 1.1) * 235)) as [number, number, number];
     for (const s of landOf(td)) {
-      const K = kitPart(s.part); if (!K) continue; const m = show(K.geometry, s.part), r = Math.max(4, s.r * 0.55), g = s.y ?? (s.half ? [-0.8, -0.4, 0, 0.4, 0.8].reduce((t, u) => t + heightAt(s.x + Math.sin(s.yaw) * s.half! * u, s.z + Math.cos(s.yaw) * s.half! * u) / 5, 0) : Math.min(heightAt(s.x, s.z), heightAt(s.x + r, s.z), heightAt(s.x - r, s.z), heightAt(s.x, s.z + r), heightAt(s.x, s.z - r)) + 0.3);
+      const K = kitPart(s.part); if (!K || (s.drop ?? 0) > DEEP) continue; const m = show(K.geometry, s.part), r = Math.max(4, s.r * 0.55), g = s.y ?? s.floor ?? (s.half ? [-0.8, -0.4, 0, 0.4, 0.8].reduce((t, u) => t + heightAt(s.x + Math.sin(s.yaw) * s.half! * u, s.z + Math.cos(s.yaw) * s.half! * u) / 5, 0) : Math.min(heightAt(s.x, s.z), heightAt(s.x + r, s.z), heightAt(s.x - r, s.z), heightAt(s.x, s.z + r), heightAt(s.x, s.z - r)) + 0.3);
       m.position.set(s.x, g - (s.sink ?? 0), s.z); m.rotation.set(s.lean ?? 0, s.yaw, s.roll ?? 0, 'YXZ'); m.scale.setScalar(s.k); if (s.part === 'bug') m.translateZ(-62 * s.k); if (s.part === 'heck') m.translateZ(-34 * s.k);
       this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * 15) ** 2 }); // (the walls of the canyon hide the rest)
+      if (s.y !== undefined) continue; m.updateMatrixWorld(true);
+      // what the ground leaves open under it is walled up, and sand lies against every foot (anchor.ts)
+      const F = footOf(K.geometry), wreck = !!s.half, thin = s.part === 'nebelharfe' || s.part === 'pylon', floor = g - (s.sink ?? 0), seed = s.x * 0.37 + s.z * 0.11; if (!wreck && (s.drop ?? 0) > 0.5) plinth(stones, outline(F, m.matrixWorld, thin ? 0.7 : 1.1), floor + 0.12, heightAt, { tone: rgb }, seed);
+      const wide = wreck ? 9 : thin ? 3.4 : 5.5, h = outline(F, m.matrixWorld, wreck ? 0.2 : (s.drop ?? 0) > 0.5 ? 1.5 : 0.5, wreck ? 4 : 2.2); if (h.some(([x, z]) => edgeDist(x, z) < wide * 1.5 + 1)) continue;
+      const a = apron(h, (x, z) => Math.min(floor + 0.2, heightAt(x, z) + (wreck ? 2.6 : 0.7)), heightAt, wreck ? 1.7 : 0.75, wide, seed); if (a) sheets.push(a);
+    }
+    if (stones.idx.length) show(this.keep(kitGeometry({ pos: new Float32Array(stones.pos), nor: new Float32Array(stones.nor), uv: new Float32Array(stones.uv), tint: new Uint8Array(stones.tint), mask: new Uint8Array(stones.mask), idx: new Uint32Array(stones.idx) })), 'Grundmauern');
+    const sheet = o.land ? landSheet(sheets) : null; if (sheet) { const m = new THREE.Mesh(this.keep(sheet), o.land!); m.name = 'Anwehung'; m.receiveShadow = true; G.add(m);
     }
     for (const { i, side } of arcades(td)) {
       const K = kitPart(h2(i, side) > 0.5 ? 'arkade_a' : 'arkade_b'); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.7)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
@@ -164,5 +183,6 @@ export class Umland {
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(); holder.position.copy(at); G.add(holder); for (const g of lining(o, S, ra, rb, part, skylights(ra, rb), at)) { const m = new THREE.Mesh(g, solid); m.name = 'Auskleidung'; m.receiveShadow = true; holder.add(m); this.gone.push(g); } }
   }
   update(eye: THREE.Vector3) { const now = performance.now() / 1000; for (const r of this.rotors) r.m.rotation.y = r.from + now * r.speed; for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }
+  private keep<T extends { dispose(): void }>(d: T) { this.gone.push(d); return d; }
   dispose() { for (const g of this.gone) g.dispose(); this.group.removeFromParent(); }
 }
