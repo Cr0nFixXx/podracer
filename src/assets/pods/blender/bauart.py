@@ -606,9 +606,8 @@ def kestrel_motor():
             for d in (-0.07, 0.07):
                 put(rod(0.012, 0.05, m @ T(d, 0.022, 0.02) @ TOX, 7), 'steel', 'titan')
     for a in (33, 147, 213, 327):   # strakes along the edges of the shoulder
-        put(raw([S_(a) @ Vector(p) for p in [(-0.012, 0.86, 2.86), (0.012, 0.86, 2.86), (0.014, 0.96, 1.30), (-0.014, 0.96, 1.30), (-0.004, 0.90, 2.80), (0.004, 0.90, 2.80), (0.006, 1.16, 1.42), (-0.006, 1.16, 1.42)]], HEXA), 'hull2', bev=0.003 if Q else 0)
-    O8 = [(x * 0.94, y * 0.94) for x, y, _ in octagon(*KS[3])]
-    def reach(t):   # how far the shoulder is away in that direction
+        put(raw([S_(a) @ Vector(p) for p in [(-0.012, 0.86, 2.86), (0.012, 0.86, 2.86), (0.014, 0.96, 1.52), (-0.014, 0.96, 1.52), (-0.004, 0.90, 2.80), (0.004, 0.90, 2.80), (0.006, 1.16, 1.62), (-0.006, 1.16, 1.62)]], HEXA), 'hull2', bev=0.003 if Q else 0)
+    def reach(t, O8=[(x * 0.94, y * 0.94) for x, y, _ in octagon(*KS[3])]):   # how far the shoulder is away in that direction
         best = 9.0
         for (x0, y0), (x1, y1) in zip(O8, O8[1:] + O8[:1]):
             det = cos(t) * (y0 - y1) + sin(t) * (x1 - x0)
@@ -620,8 +619,20 @@ def kestrel_motor():
         return max(best, 0.884)
     put(frame([(cos(i / c * TAU) * reach(i / c * TAU), sin(i / c * TAU) * reach(i / c * TAU)) for i in range(c)], [(cos(i / c * TAU) * 0.872, sin(i / c * TAU) * 0.872) for i in range(c)], 2.16, 2.30), 'dark', 'graphite')
     ring(0.872, 0.895, 1.20, 2.16, 'dark', 'graphite', c, 0)
-    # shoulder: eight flat plates a bay, joints left open, hatches
-    armour([octagon(*k) for k in KS], lambda j, i: 'hull2' if (j, i) in ((0, 1), (0, 0), (0, 2), (2, 4), (2, 6)) else 'hull', 0.030, 0.006, 0.010)
+    O1 = [(x * 0.982, y * 0.982) for x, y, _ in octagon(*KS[1])]
+    put(frame([(cos(i / c * TAU) * reach(i / c * TAU, O1), sin(i / c * TAU) * reach(i / c * TAU, O1)) for i in range(c)], [(cos(i / c * TAU) * 0.880, sin(i / c * TAU) * 0.880) for i in range(c)], 1.440, 1.470), 'steel', 'graphite', 0.004 if Q else 0)
+    for z in (1.185, 1.385):
+        ring(0.885, 0.940, z - 0.013, z + 0.013, 'steel', 'titan', c, 0.003)
+    for i in range(by(12, 24, 24)):
+        put(box(0.026, 0.040, 0.225, S_((i + 0.5) / by(12, 24, 24) * 360) @ T(0, 0.910, 1.285), (0.6, 1)), 'steel', 'graphite')
+    for s in SIDES:
+        unit(0.24, 0.085, 0.20, S_(s * 76) @ T(0, 0.965, 1.285), 5)
+        unit(0.18, 0.085, 0.20, S_(s * 118) @ T(0, 0.960, 1.285), 4)
+        put(lathe([(0, 0.17), (0.050, 0.16), (0.066, 0.11), (0.066, -0.11), (0.050, -0.16), (0, -0.17)], by(8, 16, 26), S_(s * 97) @ T(0, 0.975, 1.285) @ TOX), 'copper', 'brass')
+        for x in (-0.08, 0.08):
+            ring(0.062, 0.076, x - 0.012, x + 0.012, 'dark', 'graphite', by(8, 16, 26), 0, S_(s * 97) @ T(0, 0.975, 1.285) @ TOX)
+    # shoulder: eight flat plates a bay, joints left open. Its rear bay is bare on both flanks: frames, stiffeners and boxes on the liner
+    armour([octagon(*k) for k in KS], lambda j, i: 'hull2' if (j, i) in ((0, 1), (0, 5), (2, 4), (2, 6)) else 'hull', 0.030, 0.006, 0.010, [(0, i) for i in (0, 2, 3, 4, 6, 7)])
     for s in SIDES:
         put(box(0.018, 0.20, 0.30, T(s * 1.052, 0.0, 1.72)), 'steel', 'graphite', 0.004 if Q else 0)
         for i in range(by(0, 5, 5)):
@@ -657,12 +668,12 @@ def kestrel_motor():
         pipe([P_(a, 0.690, -0.325), P_(a, 0.722, -0.315), P_(a, 0.728, -0.27)], 0.0135, 'copper', 'brass', (), 0.03)
     # four bypass ducts carry cold air past the core into the afterburner
     for i, a in enumerate((23, 157, 203, 337)):
-        P = [P_(a, 0.70, 0.99), P_(a, 0.735, 0.66), P_(a, 0.720, 0.10), P_(a, 0.735, -0.42), P_(a, 0.655, -0.92), P_(a, 0.630, -1.20)]
+        P = [P_(a, 0.955, 1.450), P_(a, 0.975, 1.02), P_(a, 0.745, 0.52), P_(a, 0.720, 0.05), P_(a, 0.735, -0.42), P_(a, 0.655, -0.92), P_(a, 0.630, -1.20)]
         pipe(P, 0.118, 'steel', 'titan' if i in (0, 3) else 'graphite', (), 0.20, by(7, 16, 24))
-        for j, u in ((0, 0.55), (1, 0.25), (1, 0.80), (2, 0.5), (3, 0.35)):
+        for j, u in ((0, 0.12), (0, 0.62), (1, 0.55), (2, 0.45), (3, 0.5), (4, 0.35)):
             p, q = P[j], P[j + 1]
             m = at(p.lerp(q, u), q - p)
-            ring(0.110, 0.137, -0.018, 0.018, 'steel', 'graphite' if j != 1 else 'burnt', by(8, 18, 26), 0.003, m)
+            ring(0.110, 0.137, -0.018, 0.018, 'steel', 'graphite' if j != 2 else 'burnt', by(8, 18, 26), 0.003, m)
             if Q:
                 put(box(0.030, 0.045, 0.030, m @ T(0, 0.148, 0)), 'steel', 'polished')
     for a in (45, 135, 225, 315):   # beams that carry the load past the core
@@ -680,7 +691,7 @@ def kestrel_motor():
         put(lathe([(0, 0.05), (0.040, 0.045), (0.040, -0.045), (0, -0.05)], by(8, 14, 22), P_and(s * 92, 0.625, -0.72)), 'copper', 'brass')
         for k, a in enumerate((54, 66, 84, 98, 118, 128)):
             rr = 0.0135 + 0.004 * (k % 3)
-            pipe([P_(s * a, 0.84, 0.96), P_(s * a, 0.748, 0.66), P_(s * a, 0.692, 0.38), P_(s * (a + 2), 0.692, -0.62), P_(s * a, 0.640, -0.98), P_(s * a, 0.70, -1.18)], rr, ('copper', 'dark', 'steel')[k % 3], ('own', 'own', 'titan')[k % 3], [(1, 0.5), (2, 0.18), (2, 0.86), (3, 0.6)])
+            pipe([P_(s * a, 0.905, 1.40), P_(s * a, 0.905, 1.02), P_(s * a, 0.752, 0.64), P_(s * a, 0.692, 0.38), P_(s * (a + 2), 0.692, -0.62), P_(s * a, 0.640, -0.98), P_(s * a, 0.70, -1.18)], rr, ('copper', 'dark', 'steel')[k % 3], ('own', 'own', 'titan')[k % 3], [(0, 0.5), (3, 0.18), (3, 0.86), (4, 0.6)])
     unit(0.20, 0.08, 0.30, S_(0) @ T(0, 0.868, -0.30), 6)
     put(box(0.34, 0.20, 0.44, T(0, -0.80, 0.40), (1.1, 1)), 'steel', 'graphite', 0.014)   # gear case, starter, pump
     put(lathe([(0, 0), (0.085, 0), (0.085, -0.26), (0.05, -0.32), (0, -0.32)], by(8, 18, 28), T(-0.08, -0.84, 0.19)), 'dark', 'graphite', 0.004 if Q else 0)

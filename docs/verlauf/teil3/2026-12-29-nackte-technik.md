@@ -22,7 +22,7 @@ Alle vier sind eigene Entwürfe. Vorbild ist der Aufbau echter Strahltriebwerke,
 |---|---|---|
 | **Widder W-3** | Druckgehäuse mit zwei Stellringen, dahinter drei dicke Brennerrohre mit Faltenbälgen, Kraftstoffringen und Lochreihen. Tanks, Pumpen und Leitungen liegen in den Tälern dazwischen | drei gleiche, hinter jedem Brennerrohr einer |
 | **Nautil IX** | neun Krümmer und neun Brennkammern hängen frei um einen heißen Kern, jede dritte ist lackiert | ein großer im Kranz von neun kleinen |
-| **Kestrel VX-9** | gerippter Verdichter, bauchiger Brenner und vier Luftkanäle, die außen am Kern vorbeiführen. Die Federbleche sind ein Drittel kürzer, der Brenner bleibt frei | ein langer Nachbrenner |
+| **Kestrel VX-9** | vier Luftkanäle treten aus der offenen Schulter und führen außen am gerippten Kern vorbei, dahinter liegt der bauchige Brenner frei. Das hintere Feld der Verkleidung ist an beiden Flanken weg, die Federbleche sind ein Drittel kürzer | ein langer Nachbrenner |
 | **Helix Q-7** | geschlossenes Rohr mit drei Bündeln Kühlleitung, zwei Spulenstufen aus Kupfer. Bleche und Leitungen winden sich mit derselben Steigung | ein schmaler, vier kleine in den Diagonalen |
 
 ![Mitte, links vorher, rechts nachher](2026-12-29-nackte-technik/mitte.jpg)
@@ -48,7 +48,9 @@ Klappen, Lenkklappen und Ruder arbeiten wie zuvor. Von links: Ruhe, halbe Bremse
 
 1. **Eine Flamme für drei Düsen:** Der Strahl kam beim Widder aus der Mitte zwischen den Auslässen. Jetzt steht hinter jedem Auslass eine eigene Flamme, beim Spieler und bei Gegnern (`splitFlame`, `SplitJet`). Beim Spieler bleibt es ein Zeichenaufruf: Der Shader dreht jeden Punkt in den Sektor der nächsten Düse.
 2. **Kufe des Widders hing in der Luft:** Ihre Streben endeten unter dem alten Rahmen. Sie reichen jetzt bis an die Brennerrohre.
-3. **Datenmenge:** Der erste Stand war mit 1.983 KB zu groß für den Einzeldatei-Build. Brennerrohr und Brennkammer stehen jetzt je einmal in der Datei, das Spiel setzt sie drei- und neunmal ein. Damit sind es 1.725 KB.
+3. **Datenmenge:** Der erste Stand war mit 1.983 KB zu groß für den Einzeldatei-Build. Brennerrohr und Brennkammer stehen jetzt je einmal in der Datei, das Spiel setzt sie drei- und neunmal ein. Damit sind es 1.757 KB.
+4. **Kestrel änderte sich zu wenig:** Im ersten Stand verdeckte die Schulter noch die halbe Länge. Deshalb das offene Feld.
+5. **Düsentest maß am falschen Ort:** Er prüfte jede Klappe gegen die Mitte des Triebwerks. Bei drei Düsen hat jede ihre eigene Achse.
 
 ## Planung für die übrigen 22
 
@@ -92,7 +94,7 @@ Ergebnisse mit Uhrzeit und Commit stehen in [STATE.PART3.md](../../../STATE.PART
 
 | Was | Ergebnis |
 |---|---|
-| Audit aller 26 Racer | 26 von 26. Die vier: „Hoch“ 61.950 bis 69.534 Dreiecke (Grenze 70.000), „Ultra“ 353.988 bis 414.108 (Grenze 520.000) |
+| Audit aller 26 Racer | 26 von 26. Die vier: „Hoch“ 65.006 bis 69.534 Dreiecke (Grenze 70.000), „Ultra“ 368.004 bis 414.108 (Grenze 520.000) |
 | WebGL2 und „Hoch“ | alle vier wie WebGPU auf „Ultra“ |
 | Gegner nah, auf „Hoch“ und fern | drei Flammen beim Widder, die Fernstufe übernimmt die neuen Formen von selbst |
 | Einzeldatei-Build unter Node 20 mit 2 GB | läuft, 29,5 MB |

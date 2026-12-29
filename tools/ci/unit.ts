@@ -1551,7 +1551,7 @@ test('drive motion: flow accumulates instead of jumping with throttle or steerin
   ok(d.field.w > field.w && d.field.w-field.w < 0.03, 'continuous helix');
 });
 
-test('nozzle: bespoke nozzles cover 22 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
+test('nozzle: bespoke nozzles cover 21 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
   const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
   const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1), overB = nozzleAperture(1.25, 1.25);
   ok(idle > half && half > full && full > midB && midB > maxB && maxB > overB, `expected contraction: ${[idle, half, full, midB, maxB, overB]}`);
@@ -1565,19 +1565,20 @@ test('nozzle: bespoke nozzles cover 22 styles, 6 finishes and contract smoothly 
     const eg = engineGeo(spec, 40);
     const pos = eg.petals.attributes.position, pet = eg.petals.attributes.aPet, meta = eg.petals.attributes.aPetMeta;
     ok(!!meta && meta.count === pos.count, `${def.id}: missing aPetMeta`);
-    const flat = !!eg.hard.nozzle.slot;
+    const flat = !!eg.hard.nozzle.slot, own = eg.petals.userData.jets ? eg.petals.userData.rings as { x: number; y: number }[] : [{ x: 0, y: 0 }]; // (several exhausts on one engine: each closes round its own axis)
     for (let i = 0; i < pos.count; i++) {
       const kind = meta.getY(i);
       const d = pet.getZ(i); if (d <= 0 || kind === 3) continue; // skip fixed vertices and tiny outer actuator linkage rods
       const dx = pet.getX(i), dy = pet.getY(i);
       const rIdle = flat ? Math.abs(pos.getY(i) + dy * d * idle) : Math.hypot(pos.getX(i) + dx * d * idle, pos.getY(i) + dy * d * idle);
-      const dotMin = (pos.getX(i) + dx * d * overB) * dx + (pos.getY(i) + dy * d * overB) * dy;
+      const axis = own.reduce((a, o) => (Math.hypot(pos.getX(i) - o.x, pos.getY(i) - o.y) < Math.hypot(pos.getX(i) - a.x, pos.getY(i) - a.y) ? o : a));
+      const dotMin = (pos.getX(i) - axis.x + dx * d * overB) * dx + (pos.getY(i) - axis.y + dy * d * overB) * dy;
       ok(rIdle <= eg.hard.nozzle.open + 0.08, `${def.id}: idle petal ${rIdle.toFixed(3)} exceeds open ${eg.hard.nozzle.open.toFixed(3)}`);
       if (plan.style !== 'rift') ok(dotMin > 0.03, `${def.id}: overdrive petal inverted (${dotMin.toFixed(3)})`); // (its two halves meet at a jagged line, not at the axis: „Düsen:“ in unitPods.ts)
     }
   }
   eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
-  eq(styles.size, 22, 'two irises, the flat slot and all 19 forms used');
+  eq(styles.size, 21, 'two irises, the flat slot and 18 of the 21 forms used'); // (`jet`, `ejector` and `lance` are free for the next racers of plan step 3ZC)
   eq(finishes.size, 6, 'all 6 nozzle finishes used');
   eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });
