@@ -2,7 +2,7 @@
 #
 #   blender -b -P src/assets/pods/blender/triebwerk.py -- src/assets/pods/blender/triebwerk.json [--only widder_motor]
 #
-#   Widder W-3 stands here, its turbochargers and the other three racers in bauart.py
+#   The flaps, rudders and the stern of the Widder W-3 stand here, all four engines in bauart.py
 #
 # Space of an engine: x right, y up, z forward, metres, origin on its axis. What turns (wheels) is built in podCells3.ts.
 # Space of a flap: origin on the hinge, x along the hinge, y away from the engine, z forward. A flap lies in z < 0.
@@ -91,11 +91,6 @@ def flange(r, z, t=0.05, h=0.05, key='steel', alloy='titan', bolts=(0, 14, 28), 
         bolt((m or Matrix()) @ T(cos(a) * (r + h * 0.45), sin(a) * (r + h * 0.45), z + t / 2), 0.012, 0.012, 'chrome', 'polished')
 
 
-def spring(r, t, l, turns, m, key='chrome', alloy='polished'):
-    k = by(5, 9, 16)
-    put(snake([(cos(i / k * TAU) * r, sin(i / k * TAU) * r, i / (k * turns) * l) for i in range(int(k * turns) + 1)], lambda s: t, by(4, 5, 8), m), key, alloy)
-
-
 def mouth(p, d, r, key='steel', alloy='burnt'):
     """open end of a pipe"""
     m = Matrix.Translation(p) @ Vector(d).to_track_quat('Z', 'Y').to_matrix().to_4x4()
@@ -104,136 +99,7 @@ def mouth(p, d, r, key='steel', alloy='burnt'):
     put(lathe([(0, 0.0), (r * 0.84, 0.0), (r * 0.84, 0.004), (0, 0.004)], by(8, 14, 24), m), 'dark')
 
 
-# ================================================================ Widder W-3
-BANK = 42   # degrees between a bank and the upright
-BORE = [1.72, 1.0, 0.28, -0.44, -1.16]
-
-
-def bank_frame(s, z):
-    return T(0, -0.24, z) @ R('Z', -s * rad(BANK))
-
-
-def widder_motor():
-    """Ten barrels in two banks on an open crankcase, blower between them, a stack for every barrel."""
-    n = by(7, 18, 34)
-    case = lambda w, h: [(w * 0.62, -0.28 - h), (w, -0.28 - h * 0.45), (w, -0.28 + h * 0.4), (w * 0.62, -0.28 + h), (-w * 0.62, -0.28 + h), (-w, -0.28 + h * 0.4), (-w, -0.28 - h * 0.45), (-w * 0.62, -0.28 - h)]
-    put(prism(case(0.56, 0.50), -1.56, 2.36), 'hull2', bev=0.02)
-    for i in range(6):
-        z = 2.08 - i * 0.72
-        put(prism(case(0.63, 0.565), z - 0.035, z + 0.035), 'steel', 'graphite', 0.012 if Q else 0)
-        for s in SIDES if i < 5 else ():   # covers of the big ends, ribs that run out to them
-            C = T(s * 0.555, -0.28, z - 0.36) @ R('Y', s * HALF)
-            put(lathe([(0, 0.0), (0.225, 0.0), (0.225, 0.035), (0.17, 0.05), (0.15, 0.03), (0, 0.03)], by(8, 24, 44), C), 'steel', 'graphite' if i % 2 else 'titan', 0.004 if Q else 0)
-            for k in range(by(0, 6, 8)):
-                a = (k + 0.5) / by(1, 6, 8) * TAU
-                bolt(C @ T(cos(a) * 0.195, sin(a) * 0.195, 0.042), 0.014, 0.012, 'chrome', 'polished')
-            for a in (45, 135, 225, 315) if Q else ():
-                put(box(0.026, 0.13, 0.045, C @ R('Z', rad(a)) @ T(0, 0.285, 0.0)), 'steel', 'graphite', 0.004)
-        for s in SIDES if Q else ():
-            for y in (-0.52, -0.06):
-                bolt(T(s * 0.632, y, z) @ TOX @ R('Y', 0 if s > 0 else math.pi), 0.024, 0.018, 'chrome', 'polished')
-    # sump with cooling ribs, drain
-    put(prism([(0.36, -0.74), (0.30, -1.06), (-0.30, -1.06), (-0.36, -0.74)], -1.3, 2.0), 'steel', 'graphite', 0.02)
-    for i in range(by(7, 13, 22)):
-        z = -1.2 + i * 3.1 / (by(7, 13, 22) - 1)
-        put(box(0.80, 0.24, 0.022, T(0, -0.96, z), (0.8, 1)), 'dark', 'graphite')
-    for s in SIDES:
-        for i, z in enumerate(BORE):
-            B = bank_frame(s, z)
-            k = by(2, 8, 11)
-            p = [(0, 0.34), (0.232, 0.34)]
-            for j in range(k):
-                h = 0.43 + j * 0.56 / k
-                p += [(0.232, h), (0.312, h + 0.006), (0.312, h + 0.024), (0.232, h + 0.032)]
-            put(lathe(p + [(0.232, 1.0), (0, 1.0)], n, B @ TOY), 'steel', 'burnt' if i % 2 else 'own')
-            put(box(0.60, 0.17, 0.62, B @ T(0, 1.08, 0), (0.9, 0.94)), 'steel', 'graphite', 0.016)
-            # valve gear in the open: springs, retainers, the stand of the rocker, push rods
-            for v in SIDES:
-                if not Q:
-                    put(rod(0.05, 0.10, B @ T(0, 1.215, v * 0.185) @ TOY, 6), 'chrome')
-                    continue
-                spring(0.052, 0.011, 0.10, by(2, 3.5, 5), B @ T(0.0, 1.165, v * 0.185) @ TOY)
-                put(rod(0.050, 0.018, B @ T(0, 1.262, v * 0.185) @ TOY, by(7, 12, 20)), 'steel', 'graphite')
-            put(box(0.20, 0.13, 0.075, B @ T(0, 1.225, 0), (0.6, 0.8)), 'dark', 'graphite', 0.008 if Q else 0)
-            put(rod(0.020, 0.34, B @ T(0, 1.285, 0) @ TOX, by(6, 10, 16)), 'steel', 'graphite')
-            put(tube([B @ Vector((-s * 0.27, 0.42, 0.12)), B @ Vector((-s * 0.27, 1.16, 0.12))], 0.017, None, by(5, 7, 10)), 'chrome', 'polished')
-            # stack: out of the head, back along the flank and up
-            a = B @ Vector((s * 0.29, 1.05, 0))
-            pts = [a, Vector((s * 1.13, 0.25, z - 0.05)), Vector((s * 1.27, 0.33, z - 0.36)), Vector((s * 1.33, 0.60, z - 0.60))]
-            put(tube(pts, 0.088, None, by(5, 11, 18), 0.22), 'steel', 'burnt' if i % 2 == 0 else 'titan')
-            mouth(pts[-1], pts[-1] - pts[-2], 0.088)
-            if Q:
-                put(lathe([(0.10, -0.02), (0.145, -0.02), (0.145, 0.02), (0.10, 0.02)], by(8, 12, 20), Matrix.Translation(a) @ (pts[1] - a).to_track_quat('Z', 'Y').to_matrix().to_4x4(), True), 'steel', 'graphite', 0.004 if Q == 2 else 0)
-        # painted flank rail that ties the heads together, plug leads
-        for i, z in enumerate(BORE[:-1]):
-            put(box(0.055, 0.15, 0.66, bank_frame(s, z - 0.36) @ T(s * 0.325, 1.09, 0), (1, 0.94)), 'hull2' if i % 2 else 'hull', bev=0.01)
-        if Q:
-            put(tube([bank_frame(s, 1.95) @ Vector((-s * 0.33, 1.02, 0)), bank_frame(s, -1.4) @ Vector((-s * 0.33, 1.02, 0))], 0.02), 'copper')
-            for z in BORE:
-                put(tube([bank_frame(s, z) @ Vector((-s * 0.33, 1.02, 0)), bank_frame(s, z) @ Vector((-s * 0.31, 1.14, 0.02)), bank_frame(s, z) @ Vector((-s * 0.2, 1.17, 0.02))], 0.013), 'copper', 'brass')
-        # machinery behind the ram shields: timing gears, pumps, two accumulators, lines
-        X = T(s * 0.60, 0, 0) @ R('Y', s * HALF)
-        for (z, y, r) in ((1.22, -0.36, 0.24), (0.80, -0.30, 0.17), (0.40, -0.40, 0.21)):
-            G = T(s * 0.62, y, z) @ R('Y', s * HALF)
-            t = by(10, 18, 30)
-            line = []
-            for i in range(t):
-                for d, q in ((0, 0.88), (0.25, 1.0), (0.5, 1.0), (0.75, 0.88)) if Q else ((0, 0.9), (0.5, 1.0)):
-                    line.append((cos((i + d) / t * TAU) * r * q, sin((i + d) / t * TAU) * r * q))
-            put(prism(line, 0, 0.075, G), 'steel' if r != 0.17 else 'copper', 'titan' if r != 0.17 else 'brass', 0.003 if Q == 2 else 0)
-            put(rod(r * 0.34, 0.13, G @ T(0, 0, 0.05), by(8, 14, 24)), 'dark')
-        for y in (-0.70, -0.44):
-            put(lathe([(0, -0.50), (0.05, -0.49), (0.092, -0.43), (0.092, 0.43), (0.05, 0.49), (0, 0.50)], by(8, 16, 30), T(s * 0.74, y, -0.62)), 'copper', 'brass')
-            for z in (-0.88, -0.36):
-                put(lathe([(0.088, -0.02), (0.102, -0.02), (0.102, 0.02), (0.088, 0.02)], by(8, 16, 30), T(s * 0.74, y, z), True), 'dark')
-        put(tube([(s * 0.74, -0.44, -0.12), (s * 0.78, -0.30, 0.05), (s * 0.70, -0.10, 0.6), (s * 0.66, -0.08, 1.7)], 0.024), 'copper')
-        put(tube([(s * 0.74, -0.70, -0.12), (s * 0.80, -0.74, 0.3), (s * 0.70, -0.72, 1.3), (s * 0.60, -0.5, 1.75)], 0.030), 'steel')
-    widder_lader()
-    # ram housing: an armoured collar, square outside, round inside
-    c = by(24, 40, 72)
-    out = [(1.02 * math.copysign(abs(cos(a)) ** 0.42, cos(a)), 0.98 * math.copysign(abs(sin(a)) ** 0.42, sin(a)) - 0.02) for a in (i / c * TAU for i in range(c))]
-    inn = lambda r: [(cos(i / c * TAU) * r, sin(i / c * TAU) * r) for i in range(c)]
-    put(frame(out, inn(0.905), 2.42, 3.30), 'hull', bev=0.018)
-    put(frame([(x * 1.035, y * 1.035) for x, y in out], inn(0.90), 3.18, 3.36), 'steel', 'graphite', 0.02, by(1, 2, 3))
-    put(frame([(x * 1.02, y * 1.02) for x, y in out], [(x * 0.97, y * 0.97) for x, y in out], 2.62, 2.74), 'hull2', bev=0.006 if Q else 0)
-    for i in range(by(0, 12, 20)):
-        k = int(i / by(1, 12, 20) * c)
-        bolt(T(out[k][0] * 0.965, out[k][1] * 0.965, 3.36), 0.026, 0.02, 'chrome', 'polished')
-    put(lathe([(0.90, 2.30), (1.0, 2.30), (1.0, 2.46), (0.90, 2.46)], by(16, 36, 60), None, True), 'dark')
-    for i in range(8):
-        a = (i + 0.5) / 8 * TAU
-        put(box(0.09, 0.34, 0.30, R('Z', a) @ T(0, 0.76, 2.30)), 'steel', 'graphite', 0.012 if Q else 0)
-    # stern: bell housing, a bare turbine stage behind six posts, ribbed barrel
-    put(lathe([(0.0, -1.70), (0.86, -1.70), (0.90, -1.62), (0.66, -1.50), (0, -1.50)], by(16, 36, 60)), 'steel', 'graphite', 0.01)
-    flange(0.86, -1.72, 0.06, 0.05, 'steel', 'graphite')
-    for i in range(6):
-        a = (i + 0.5) / 6 * TAU
-        put(box(0.10, 0.06, 0.52, R('Z', a) @ T(0, 0.86, -1.98)), 'steel', 'graphite', 0.01 if Q else 0)
-    put(lathe([(0.30, -2.30), (0.90, -2.30), (0.88, -2.7), (0.80, -3.38), (0.70, -3.38), (0.70, -2.42), (0.30, -2.42)], by(18, 40, 70), None, True), 'steel', 'titan', 0.008 if Q else 0)
-    for z, r in ((-2.30, 0.885), (-2.78, 0.875), (-3.34, 0.80)):
-        flange(r, z, 0.055, 0.05)
-    for i in range(by(6, 12, 20)):
-        a = i / by(6, 12, 20) * TAU
-        put(box(0.022, 0.07, 0.42, R('Z', a) @ T(0, 0.90, -2.54)), 'dark', 'graphite')
-    for a in (30, 90, 150, 210, 270, 330):
-        put(arc(0.915, a - 22, a + 22, -3.26, -2.88, 0.022, r2=0.945), 'hull' if a % 180 == 90 else 'hull2', bev=0.006)
-    # two fins on the shoulder of the stern, their rudders hang behind them
-    for s in SIDES:
-        M = T(s * 0.50, 0.74, -2.10) @ R('Z', -s * rad(14))
-        put(prism([(0, 0), (0.62, -0.42), (0.78, -0.44), (0.78, -0.72), (0, -0.72)], -0.032, 0.032, M @ R('Y', HALF) @ R('Z', HALF) @ Matrix.Diagonal((1, 1, 1, 1))) if False else raw(
-            [M @ Vector(p) for p in [(-0.045, 0, 0.10), (0.045, 0, 0.10), (0.045, 0, -0.66), (-0.045, 0, -0.66), (-0.012, 0.86, -0.46), (0.012, 0.86, -0.46), (0.022, 0.86, -0.66), (-0.022, 0.86, -0.66)]],
-            [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]), 'hull', bev=0.008)
-        put(box(0.16, 0.07, 0.9, M @ T(0, 0.02, -0.34)), 'dark', 'graphite', 0.012)
-
-
-def widder_kipp():
-    """rocker, turns about its shaft: x along the shaft, z along the engine"""
-    put(prism([(-0.215, -0.022), (-0.08, -0.036), (0.08, -0.036), (0.215, -0.022), (0.215, 0.002), (0.055, 0.032), (-0.055, 0.032), (-0.215, 0.002)], -0.021, 0.021, R('Y', -HALF)), 'steel', 'graphite', 0.004 if Q else 0)
-    put(rod(0.032, 0.070, TOX, by(8, 14, 24)), 'dark')
-    for v in SIDES:
-        put(rod(0.013, 0.045, T(0, -0.016, v * 0.185) @ TOY, 6), 'steel', 'titan')
-
-
+# ================================================================ flaps and rudders of the Widder W-3 (its engine: bauart.py)
 def widder_schild():
     """Ram shield, hinged in front: two layers of plate, a frame of ribs, vents, a worn striking edge."""
     L = [(-0.42, 0.0), (0.44, 0.0), (0.56, 0.42), (0.52, 1.62), (0.24, 1.86), (-0.28, 1.62), (-0.46, 0.80)]
@@ -255,7 +121,7 @@ def widder_schild():
 
 
 def widder_nacken():
-    """Neck plate over the blower drive: a fork of two blades."""
+    """Neck plate over the hot stages: a fork of two blades."""
     L = [(-0.44, 0), (0.44, 0), (0.50, 0.34), (0.44, 1.10), (0.30, 1.22), (0.13, 1.02), (0.10, 0.62), (-0.10, 0.62), (-0.13, 1.02), (-0.30, 1.22), (-0.44, 1.10), (-0.50, 0.34)]
     put(slab(L, -0.045, 0.0), 'hull2', bev=0.011)
     for s in SIDES:
@@ -323,7 +189,7 @@ def widder_heck():
 
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bauart.py')).read(), 'bauart.py', 'exec'))
 
-PARTS = {f.__name__: f for f in (widder_motor, widder_kipp, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
+PARTS = {f.__name__: f for f in (widder_motor, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
                                  nautil_motor, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
                                  kestrel_motor, kestrel_kieme, kestrel_feder1, kestrel_feder2, kestrel_canard, kestrel_ruder,
                                  helix_motor, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck)}
@@ -333,6 +199,6 @@ ROUND = (8, 2, 16)
 SOIL = dict(steel=0.27, dark=0.18, copper=0.30, chrome=0.10, hull=0.10, hull2=0.12)
 SHARED = tuple(PARTS)
 # triangles of the fourth step
-FAR = dict(widder_motor=4600, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=4700, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
+FAR = dict(widder_motor=4600, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=4400, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
            nautil_kammer3=150, nautil_lenk=60, nautil_ruder=40, kestrel_motor=4900, kestrel_kieme=60, kestrel_feder1=110, kestrel_feder2=110, kestrel_canard=60, kestrel_ruder=40, helix_motor=2900, helix_blatt=90, helix_ruder=40)
 run()

@@ -22,8 +22,8 @@ const flapShare = (phi: N): N => oneMinus(max(userDataN('flapTilt', 'float').mul
 /** Stroke of a hinged part: its angle carries what moves it (`markOf` in forge/cell.ts). The CPU side is `FlapServos.drive` (rotor.ts). */
 const flapDrive = (phi: N): N => {
   const k = floorN(phi.div(20 * Math.PI).add(0.5)), open = userDataN('flapAngle', 'float'), way = userDataN('flapSteer', 'float'), lag = k.sub(7).mul(0.05), nod = flapShare(phi);
-  const late = max(userDataN('flapRun', 'float').sub(lag.mul(1.05)), 0).div(max(oneMinus(lag), 0.1)).mul(nod), lever = sin(userDataN('flapCrank', 'float').add(k.sub(3).mul(Math.PI / 2)));
-  return select(k.lessThan(0.5), open.mul(nod), select(k.lessThan(1.5), way, select(k.lessThan(2.5), max(way, open.mul(0.45)), select(k.lessThan(6.5), lever, late))));
+  const late = max(userDataN('flapRun', 'float').sub(lag.mul(1.05)), 0).div(max(oneMinus(lag), 0.1)).mul(nod), arm = userDataN('flapVane', 'float').mul(oneMinus(k.sub(3).mul(0.3)));
+  return select(k.lessThan(0.5), open.mul(nod), select(k.lessThan(1.5), way, select(k.lessThan(2.5), max(way, open.mul(0.45)), select(k.lessThan(6.5), arm, late))));
 };
 
 /** Reproject the panel stack into its own tangent frame. Explicit gradients

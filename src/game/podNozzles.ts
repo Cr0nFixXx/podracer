@@ -1,5 +1,5 @@
-// Exhaust of every racer: which form it has, in which metal. Sixteen forms are built in podNozzleForms.ts, here live the plan of all 26 racers, the iris
-// of folded petals (Cinder, GPT-01, Kestrel) and the flat slot of the Manta.
+// Exhaust of every racer: which form it has, in which metal. Nineteen forms are built in podNozzleForms.ts, here live the plan of all 26 racers, the iris
+// of folded petals (Cinder, GPT-01) and the flat slot of the Manta.
 // Material-free (no three/webgpu, TSL or DOM imports: bundled in node CI).
 import * as THREE from 'three';
 import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, torus } from './podKit';
@@ -10,7 +10,6 @@ import type { EngineSpec, HardPoints } from './podParts';
 export type IrisStyle =
   | 'fighter'  // overlapping feathers with folded spines (Cinder)
   | 'bell'     // flared segments (GPT-01)
-  | 'crown'    // long and short feathers in turn (Kestrel)
   | 'vector2d'; // flat slot between two rows of wedges (Manta)
 
 /** Encoded in `aPetMeta.z` (0..5) and shaded in shared `petalMaterial()`. */
@@ -36,7 +35,7 @@ export interface IrisPlan {
   /** Alternate-petal length accent. */
   tier: number;
 }
-/** `n`: how many bells, lobes, talons, slats, rings, rods, blades or pipes. `turn`: the second look of the form, see `NozzleForm`. */
+/** `n`: how many bells, lobes, talons, slats, rings, rods, blades or flaps. `turn`: the second look of the form, see `NozzleForm`. */
 export interface FormPlan { style: NozzleForm; finish: NozzleFinish; n?: number; turn?: boolean }
 export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
@@ -45,7 +44,7 @@ const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'fighter', finish: 2, petals: 18, lenScale: 1.34, restTaper: 0.79, ridge: 0.059, tier: 0.10 },
   gpt01:   { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 },
-  kestrel: { style: 'crown',   finish: 5, petals: 12, lenScale: 1.38, restTaper: 0.78, ridge: 0.062, tier: 0.24 },
+  kestrel: { style: 'teeth',   finish: 2, n: 15 },        // long smooth flaps, blunt teeth at the end
   manta:   { style: 'vector2d', finish: 1, petals: 6, lenScale: 1.55, restTaper: 0.84, ridge: 0.072, tier: 0.10 },
   aurora:  { style: 'scarf',   finish: 0 },               // sailplane: a clean tube, cut at a slant
   brute:   { style: 'cluster', finish: 3, n: 6 },         // drill head at both ends
@@ -56,7 +55,7 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   aldo:    { style: 'grille',  finish: 3, n: 7 },         // slats like its radiator
   teemo:   { style: 'jaws',    finish: 3 },               // armoured jaws, above and below
   elana:   { style: 'split',   finish: 2 },               // the forked tail of the bird
-  odo:     { style: 'cluster', finish: 5, n: 3 },         // W-3: three big bells
+  odo:     { style: 'jet',     finish: 2, n: 16 },        // broad flaps on rods, the heavy one
   cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
   halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
   volt:    { style: 'cage',    finish: 3, n: 9 },         // rods and coils under tension
@@ -65,10 +64,10 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   vesper:  { style: 'lobes',   finish: 2, n: 5, turn: true },  // the evening star
   bastion: { style: 'box',     finish: 1 },               // a gate with two leaves
   silex:   { style: 'claw',    finish: 4, n: 3 },         // three blades of flint
-  nautil:  { style: 'stack',   finish: 3, n: 4, turn: true },  // chambers of a shell
+  nautil:  { style: 'ejector', finish: 2, n: 20 },        // two rings of flaps, cold air between them
   vortex:  { style: 'swirl',   finish: 0, n: 7 },         // twisted blades
   khepra:  { style: 'jaws',    finish: 5, turn: true },   // wing cases of the scarab
-  helix:   { style: 'coil',    finish: 4, n: 3 },         // three strands
+  helix:   { style: 'lance',   finish: 0, n: 18 },        // long and narrow like the racer
 };
 
 export function nozzlePlanFor(podId: string): NozzlePlan {
@@ -104,7 +103,6 @@ function petalProfile(style: IrisStyle, u: number, alt: number, tier: number): {
   const mid = 1 - Math.abs(u * 2 - 1); // 0 at edges, 1 at center spine
   const tierCut = alt ? 1 - tier : 1;
   if (style === 'bell') return { lenF: (0.94 + 0.08 * mid) * tierCut, widthF: 0.90, ridgeF: mid * 0.75 };
-  if (style === 'crown') return { lenF: alt ? 0.68 : 0.94 + 0.14 * mid, widthF: alt ? 0.72 : 0.68, ridgeF: mid };
   return { lenF: (0.94 + 0.08 * mid) * tierCut, widthF: 0.82, ridgeF: mid * 0.85 };
 }
 

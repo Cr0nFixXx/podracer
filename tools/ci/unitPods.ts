@@ -44,7 +44,7 @@ import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
 import { podLayout } from '../../src/game/podLayouts';
-import { jetBoxes, jetRuns, plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
+import { JET_INDEX, jetBoxes, jetRuns, plumeBox, plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
 import { floorLight } from '../../src/game/podBinderLight';
 import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
 import { HeatColumns } from '../../src/game/podHaze';
@@ -344,7 +344,7 @@ export function podTests({ test, ok, eq }: Bench) {
       a.banks.forEach((b, bi) => {
         if (!b.flames) return; const runs = jets[bi]; eq(runs.reduce((n, j) => n + j.count, 0), b.flames.index!.count, `${def.id}: a corner belongs to no jet`);
         for (const j of runs) ok(j.r > 0.05 && j.len > 0.5 && a.exhaustLocal.some(e => Math.hypot(e.x - b.pivot.x - j.at.x, e.y - b.pivot.y - j.at.y) < 0.05), `${def.id}: jet beside its nozzle`);
-        const box = jetBoxes(runs, new THREE.Color(1, 0.5, 0.2)); eq(box.index!.count, 36 * runs.length, `${def.id}: boxes`); box.dispose();
+        const box = jetBoxes(runs, new THREE.Color(1, 0.5, 0.2)); eq(box.index!.count, JET_INDEX * runs.length, `${def.id}: hulls`); box.dispose();
       });
       for (const [id, sh] of a.breaks) for (const f of sh.flames) ok(jets[f.bank].some(j => j.start === f.start && j.count === f.count), `${def.id} ${id}: its jet does not go out`);
     }
@@ -841,6 +841,39 @@ export function podTests({ test, ok, eq }: Bench) {
     const paintOf = (g: THREE.BufferGeometry | undefined) => { const M = g!.attributes.aMask, all = new Set<number>(); for (let i = 0; i < M.count; i++) all.add(Math.round(M.getW(i) * 8)); return [...all]; };
     for (const id of [...OWN, 'aurora', 'cinder']) { const eg = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), want = id in FRAMES ? PAINT.worn : PAINT.smooth;
       eq(paintOf(eg.parts.get('hull')), [want], `${id}, body:`); for (const b of eg.breakParts) if (b.parts.get('hull')) eq(paintOf(b.parts.get('hull')), [want], `${id}, ${b.id}:`); }
+  });
+  // Issue 32, 2026-12-29: „mittig noch zu offen, mehr offene Turbinen Optik“. Looking across the row of wheels, half of the view went through the Helix, a quarter through the Kestrel
+  test('Eigene Bauart: the middle of an engine is full of blades, hardly any line of sight goes through it', () => {
+    const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    for (const id of OWN) {
+      const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 28), all = [...g.parts.values(), g.spinner].map(q => new THREE.Mesh(q, M)), fan = new THREE.Mesh(g.fan, M); fan.position.set(0, g.fanY ?? 0, g.fanZ); fan.updateMatrixWorld(); all.push(fan);
+      const w = g.fan.userData.wheels as [number, number, number, number][], z0 = Math.min(...w.map(q => q[0])) + g.fanZ, z1 = Math.max(...w.map(q => q[1])) + g.fanZ - 0.3, r = Math.min(...w.map(q => q[3])); let free = 0;
+      ok(w.length >= 6, `${id}: ${w.length} wheels`);
+      for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) { ray.set(new THREE.Vector3(3, (j - 4) / 4 * r * 0.92, z0 + (z1 - z0) * (i + 0.5) / 26), new THREE.Vector3(-1, 0, 0)); if (!ray.intersectObjects(all, false).length) free++; }
+      ok(free / 234 < 0.15, `${id}: ${(free / 2.34).toFixed(0)} % of the view goes through`);
+    }
+  });
+  test('Eigene Bauart: the tow line is bolted to the case, never to the tip of a fin', () => {
+    const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    for (const id of OWN) {
+      const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 28), all = [...g.parts.values()].map(q => new THREE.Mesh(q, M)), p = g.pylon;
+      for (const s of [1, -1]) { ray.set(new THREE.Vector3(3 * s, p.y - 0.5, p.z + 0.3), new THREE.Vector3(-s, 0, 0)); const hit = ray.intersectObjects(all, false)[0]; ok(hit && Math.abs(hit.point.x) > 0.18, `${id}: half a metre under the eye the engine is ${hit ? Math.abs(hit.point.x).toFixed(2) : 0} m wide`); } // (a fin: 0.02 m)
+    }
+  });
+  test('Eigene Bauart: exhausts have hinged flaps like a fighter, they narrow aft, and the jet starts inside them', () => {
+    for (const id of OWN) {
+      const plan = POD_NOZZLES[id]; ok(['jet', 'ejector', 'teeth', 'lance'].includes(plan.style), `${id}: ${plan.style}`); const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), P = g.petals.attributes.position, K = g.petals.attributes.aPetMeta;
+      let z0 = -99, z1 = 99, front = 0, back = 0; for (let i = 0; i < P.count; i++) if (K.getY(i) === 0) { z0 = Math.max(z0, P.getZ(i)); z1 = Math.min(z1, P.getZ(i)); }
+      for (let i = 0; i < P.count; i++) if (K.getY(i) === 0) { const r = Math.hypot(P.getX(i), P.getY(i)), t = (z0 - P.getZ(i)) / (z0 - z1); if (t < 0.3) front = Math.max(front, r); if (t > 0.97) back = Math.max(back, r); }
+      ok(back < front * 0.92 && back > front * 0.5, `${id}: from ${front.toFixed(2)} to ${back.toFixed(2)} m`);
+      g.flameOuter.computeBoundingBox(); const hull = plumeBox(g.flameOuter), H = hull.attributes.position, len = hull.userData.jet.len as number; let wide = 0; const lip = z1 - g.flameZ; for (let i = 0; i < H.count; i++) for (let j = 0; j < H.count; j++) { const a = H.getZ(i), b = H.getZ(j); if (a > lip && b < lip) { const t = (a - lip) / (a - b); wide = Math.max(wide, Math.hypot(H.getX(i) + (H.getX(j) - H.getX(i)) * t, H.getY(i) + (H.getY(j) - H.getY(i)) * t)); } }
+      ok(len > 1 && wide < back * 1.04, `${id}: the jet is ${wide.toFixed(2)} m wide at the lip, the lip ${back.toFixed(2)} m`); hull.dispose();
+    }
+  });
+  test('Eigene Bauart: guide vanes open with the thrust, the second ring less than the first', () => {
+    const s = new FlapServos(); for (let t = 0; t <= 1.5; t += 1 / 60) s.step(t, 0, 0, 0, 0); const shut = s.drive(3, 1, 0); for (let t = 1.5; t <= 3; t += 1 / 60) s.step(t, 0, 0, 0, 1); const open = s.drive(3, 1, 0), second = s.drive(4, 1, 0);
+    ok(shut < -0.7 && open > 0.7, `from ${shut.toFixed(2)} to ${open.toFixed(2)}`); ok(second > 0.3 && second < open * 0.8, `second ring ${second.toFixed(2)}`);
+    for (const id of OWN) for (const l of cellOf(id)!.levers ?? []) ok(hasCast(l.cast) && l.ring < 4, `${id}: ${l.cast}`);
   });
   test('Eigene Bauart: a mark on the angle changes nothing but the drive', () => {
     for (const phi of [-Math.PI, -1.2, 0, 0.7, Math.PI]) for (let m = 0; m <= 17; m++) { const f = Math.fround(phi + MARK * m); ok(Math.abs(Math.sin(f) - Math.sin(phi)) < 6e-5 && Math.abs(Math.cos(f) - Math.cos(phi)) < 6e-5, `sine at ${phi} + ${m}`); eq(Math.floor(f / MARK + 0.5), m, `mark at ${phi}:`); }

@@ -1551,7 +1551,7 @@ test('drive motion: flow accumulates instead of jumping with throttle or steerin
   ok(d.field.w > field.w && d.field.w-field.w < 0.03, 'continuous helix');
 });
 
-test('nozzle: bespoke nozzles cover 12 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
+test('nozzle: bespoke nozzles cover 22 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
   const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
   const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1), overB = nozzleAperture(1.25, 1.25);
   ok(idle > half && half > full && full > midB && midB > maxB && maxB > overB, `expected contraction: ${[idle, half, full, midB, maxB, overB]}`);
@@ -1577,7 +1577,7 @@ test('nozzle: bespoke nozzles cover 12 styles, 6 finishes and contract smoothly 
     }
   }
   eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
-  eq(styles.size, 20, 'three irises, the flat slot and all 16 forms used');
+  eq(styles.size, 22, 'two irises, the flat slot and all 19 forms used');
   eq(finishes.size, 6, 'all 6 nozzle finishes used');
   eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });

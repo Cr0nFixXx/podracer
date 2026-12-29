@@ -469,7 +469,7 @@ export function assembleBankFlaps(
         return;
       }
     });
-    if (!isOpponent) for (const l of cfg.cell?.levers ?? []) for (const c of cast(l.cast, (seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep)) hwPieces.push(tagHardwarePiece(c.geo, new THREE.Vector3(...l.p).add(eng.off), l.at + MARK * (3 + l.phase), l.gain, kindOf(c)));
+    if (!isOpponent) for (const l of cfg.cell?.levers ?? []) for (const c of cast(l.cast, (seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep)) hwPieces.push(tagHardwarePiece(c.geo, new THREE.Vector3(...l.p).add(eng.off), l.at + MARK * (3 + l.ring), l.gain, kindOf(c)));
     perEngine.push(bankEntries);
     perEngineCowl.push(cowlPb.build());
     for (const [list, to] of [[hwPieces, runs.hardware], [ramPieces, runs.rams]] as const) to.push(list.reduce((n, g) => n + g.attributes.position.count, 0) - to.reduce((n, v) => n + v, 0));

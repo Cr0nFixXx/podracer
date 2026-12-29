@@ -13,7 +13,8 @@ export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export const SIDES = [-1, 1];
 
 /** Lever that rocks with the shaft: a part from Blender on a hinge, `phase` in quarter turns (player pod only). */
-export interface Lever { cast: string; at: number; p: [number, number, number]; gain: number; phase: number }
+/** Arm that turns a guide vane of the compressor, it follows the thrust. `ring` 0 = first row, every further one moves less. */
+export interface Lever { cast: string; at: number; p: [number, number, number]; gain: number; ring: number }
 export interface CellPlan {
   skin: Cell; flaps: Klappe[]; levers?: Lever[];
   /** signs at fixed places, for a body without a painted skin */ plates?: Plate[];

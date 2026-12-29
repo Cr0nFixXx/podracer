@@ -4,17 +4,19 @@
 
 **Second draft, same day.** The first four designs drew their names (horns, a shell, a beak, a spiral) and the client called them caricatures. The frame stays, the shapes changed: each engine is now a machine of a known kind, built from the parts such a machine has. [Record](../verlauf/teil3/2026-12-29-maschinen-statt-motive.md)
 
+**Third draft, same day.** Two of those machines were of the wrong kind: cylinders and exhaust manifolds, while pods fly on turbines. All four are turbines now, with a full drum, dense rows of blades and fighter-style exhausts. Blades and guide vanes left Blender, the game makes a row from one vane. [Record](../verlauf/teil3/2026-12-29-turbinen.md)
+
 ## Decision
 
 Up to now every engine was a round skin (`Cell`) with flaps cut out of it. That made 26 racers look related, whatever their colours were. A racer may now have a frame instead: body, flaps and rudders are modelled in Blender ([bauart.py](../../src/assets/pods/blender/bauart.py), [triebwerk.py](../../src/assets/pods/blender/triebwerk.py)) and mounted in [podCells3.ts](../../src/game/podCells3.ts). The old skin stays behind it as a plain measuring body for hits and add-on parts. Collision shapes, driving values, ids and engine counts do not change.
 
-What moves a hinged part travels with its angle: `mark` × 20π on top of it. Sine and cosine do not notice, the shader and `FlapServos.drive` read it back. So rudders, steering flaps, late flaps and the rockers of a valve gear all run through the one hinge the air brake already had.
+What moves a hinged part travels with its angle: `mark` × 20π on top of it. Sine and cosine do not notice, the shader and `FlapServos.drive` read it back. So rudders, steering flaps, late flaps and the arms of the guide vanes all run through the one hinge the air brake already had.
 
 ## Considered options
 
 - **More cross sections for the round skin**: rejected. A superellipse is still a barrel, the client saw exactly that.
 - **One more attribute per vertex for the drive**: rejected. Every hull, hardware and ram buffer of all 26 racers would have grown, and the damage code copies those buffers.
-- **A mesh of its own for every rudder and rocker**: only for the painted flaps of the player, as before. Ribs, hinges, rams and rockers share the two meshes a bank already has.
+- **A mesh of its own for every rudder and vane arm**: only for the painted flaps of the player, as before. Ribs, hinges, rams and vane arms share the two meshes a bank already has.
 
 ## Consequences
 

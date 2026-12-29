@@ -6,12 +6,15 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, Loop, abs, attribute, cameraPosition, clamp, cos, dot, exp, float, length, max, min, mix, modelWorldMatrixInverse, normalize, oneMinus, positionLocal, pow, sin, smoothstep, uniform, userData, varying, vec3, vec4, vertexColor } = TSL;
+const { Fn, Loop, attribute, cameraPosition, clamp, cos, dot, exp, float, length, max, min, mix, modelWorldMatrixInverse, normalize, oneMinus, positionLocal, pow, sin, smoothstep, uniform, userData, varying, vec3, vec4, vertexColor } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** The box reaches this far past the outlet radius and past the length of the plain flame. */
-const WIDE = 1.55, LONG = 1.3;
+/** Hull of a jet: `SIDES` corners round it, `MOUTH` outlet radii wide where it starts, `WIDE` at its end, `LONG` times the plain flame. It starts at the
+ *  throat, deep inside the nozzle. Until 2026-12-29 it was a box as wide there as at its end, and its corners stood out through flaps that narrow aft. */
+const SIDES = 12, MOUTH = 0.5, WIDE = 1.62, LONG = 1.3;
+export const JET_INDEX = SIDES * 12;
+const jetHull = (r: number, len: number) => new THREE.CylinderGeometry(r * MOUTH, r * WIDE, len * LONG, SIDES, 1).rotateX(Math.PI / 2).translate(0, 0, -len * LONG / 2);
 
 /** A box that only adds light. It covers as much as it shines: with full opacity (what three adds up for `AdditiveBlending`) it turned the
  *  see-through picture of the main menu into a black block round the pod (user, 2026-12-27). */
@@ -20,15 +23,15 @@ export function lightOnly(mat: THREE.MeshBasicNodeMaterial, light: N) {
   const l = light.toVar(); mat.colorNode = l; mat.opacityNode = clamp(max(l.x, max(l.y, l.z)), 0, 1); return mat;
 }
 
-/** Box round one jet in the frame of `flameGeo`: outlet at z = 0, flowing towards -z. Its size stays in `userData.jet`. */
+/** Hull round one jet in the frame of `flameGeo`: outlet at z = 0, flowing towards -z. Its size stays in `userData.jet`. */
 export function plumeBox(flame: THREE.BufferGeometry) {
   if (!flame.boundingBox) flame.computeBoundingBox();
-  const b = flame.boundingBox!, r = Math.max(b.max.x, b.max.y), len = -b.min.z, g = new THREE.BoxGeometry(2 * r * WIDE, 2 * r * WIDE, len * LONG);
-  g.translate(0, 0, -len * LONG / 2); g.userData.jet = { r, len };
+  const b = flame.boundingBox!, r = Math.max(b.max.x, b.max.y), len = -b.min.z, g = jetHull(r, len);
+  g.userData.jet = { r, len };
   return g;
 }
 
-/** Light gathered along one ray through a jet, in the frame of the nozzle (outlet at z = 0, flow towards -z). `eye` and `hit` = camera and near side of the box. */
+/** Light gathered along one ray through a jet, in the frame of the nozzle (outlet at z = 0, flow towards -z). `eye` and `hit` = camera and near side of the hull. */
 function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: N; power: N; pinch: N; phase: N }): N {
   const way = hit.sub(eye).toVar(), t0 = length(way).toVar(), dir = normalize(way).toVar(), pinch = u.pinch, clock = u.time;
   // where the ray leaves the box
@@ -50,7 +53,7 @@ function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: 
     // (a diamond: wide and bright where the waves meet, pinched to a thread between two cells)
     // (long and slender, running into the next one: short round cells looked like balls strung on the jet, 2026-12-27)
     const shock = pow(beat, 2.4).mul(exp(q.div(beat.mul(0.17).add(0.1)).pow(2).mul(-2.2))).mul(exp(z.mul(-3))).mul(smoothstep(0.12, 0.62, pinch));
-    const ends = smoothstep(0, 0.02, z).mul(oneMinus(smoothstep(0.85, LONG, z))).mul(oneMinus(smoothstep(1.15, WIDE - 0.05, max(abs(x), abs(y)))));
+    const ends = smoothstep(0, 0.02, z).mul(oneMinus(smoothstep(0.85, LONG, z))).mul(oneMinus(smoothstep(0.72, 0.95, length(vec3(x, y, 0)).div(z.mul((WIDE - MOUTH) / LONG).add(MOUTH)))));
     const cool = mix(u.colour, vec3(1, 0.33, 0.09), smoothstep(0.18, 0.95, z).mul(0.55));
     light.addAssign(cool.mul(wrap).mul(1.05).add(mix(u.colour, vec3(1, 0.94, 0.86), 0.6).mul(core).mul(mix(float(1.5), float(0.62), smoothstep(0.2, 0.7, pinch)))).add(vec3(1, 0.93, 0.84).mul(shock).mul(4.2)).mul(ends).mul(dt.div(R)));
   });
@@ -80,10 +83,10 @@ export function jetRuns(flames: THREE.BufferGeometry): JetRun[] {
   }
   return out.map(({ x, y, ...j }) => ({ ...j, r: Math.max(x, y), flat: Math.max(x, y) > 1.35 * Math.min(x, y) }));
 }
-/** One box of 36 corners per jet, in the order of `runs`. */
+/** One hull of `JET_INDEX` corners per jet, in the order of `runs`. */
 export function jetBoxes(runs: JetRun[], colour: THREE.Color) {
   const parts = runs.map(j => {
-    const g = new THREE.BoxGeometry(2 * j.r * WIDE, 2 * j.r * WIDE, j.len * LONG).translate(0, 0, -j.len * LONG / 2), n = g.attributes.position.count, fill = (w: number, v: number[]) => new THREE.BufferAttribute(new Float32Array(n * w).map((_, i) => v[i % w]), w);
+    const g = jetHull(j.r, j.len), n = g.attributes.position.count, fill = (w: number, v: number[]) => new THREE.BufferAttribute(new Float32Array(n * w).map((_, i) => v[i % w]), w);
     g.setAttribute('aJet', g.attributes.position.clone()); g.setAttribute('aBase', fill(3, [j.at.x, j.at.y, j.at.z])); g.setAttribute('aSize', fill(2, [j.r, j.len])); g.setAttribute('color', fill(3, [colour.r, colour.g, colour.b]));
     return g.translate(j.at.x, j.at.y, j.at.z);
   });

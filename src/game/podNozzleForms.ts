@@ -1,4 +1,4 @@
-// Sixteen ways to build an exhaust (3Y, 2026-12-28). Until then every racer wore the same cone of flat petals, 84 to 414 triangles an engine, told apart only by
+// Nineteen ways to build an exhaust (3Y, 2026-12-28; the four with hinged flaps, as behind a fighter engine, 2026-12-29). Until then every racer wore the same cone of flat petals, 84 to 414 triangles an engine, told apart only by
 // the cut of its tips. Here the form itself differs, so a racer is known by the part its driver's camera looks at all race long. Everything lands in the one
 // petal mesh of the engine (`petalMaterial`), so no form costs a draw call. Free of three/webgpu and the DOM (bundled in node CI).
 import * as THREE from 'three';
@@ -15,13 +15,17 @@ export type NozzleForm =
   | 'grille'  // n slats across the duct (turn: a honeycomb of n rings)
   | 'box'     // round to square, two paddles between cheeks
   | 'split'   // two pipes that part like a swallow's tail
-  | 'stack'   // n rings pushed into each other, light in the gaps (turn: they curl down like a shell)
+  | 'stack'   // n rings pushed into each other, light in the gaps
   | 'ring'    // small bell inside a free ring wing
   | 'cage'    // n bowed rods and glowing coils
   | 'rift'    // domed cap, torn open by a jagged crack
   | 'jaws'    // two half shells, above and below (turn: left and right, pointed like wing cases)
   | 'swirl'   // n twisted blades standing free round a small duct
-  | 'coil';   // n cooling pipes wound round a narrow cone
+  // n flat flaps hinged on the barrel, seals under their joints, a throat inside that narrows and opens again. All four breathe with the thrust
+  | 'jet'     // broad flaps, worked by rods from a ring outside
+  | 'ejector' // short flaps stand clear of the barrel, air comes in through the slot, the hot nozzle sits deep inside
+  | 'teeth'   // long smooth flaps, every end cut to a blunt point
+  | 'lance';  // narrow flaps, very long, behind a fixed ring of plates and tied by two bands of links
 
 type Move = (x: number, y: number, z: number) => readonly [number, number, number, number];
 type P3 = [number, number, number];
@@ -58,6 +62,9 @@ class Shop {
   breathe(sw: number, L: number): Move { return (x, y, z) => { const t = unit((this.zH - z) / L), h = hypot(x, y) || 1; return [x / h, y / h, sw * t, t]; }; }
   lean(ox: number, oy: number, sw: number, L: number, from = 0): Move { return (_x, _y, z) => { const t = unit((this.zH - from - z) / L); return [ox, oy, sw * t * t, t]; }; }
 
+  /** a flap that starts `from` behind the hinge line and swings as a stiff plate */
+  swing(ox: number, oy: number, sw: number, L: number, from = 0): Move { return (_x, _y, z) => { const t = unit((this.zH - from - z) / L); return [ox, oy, sw * t, t]; }; }
+
   private push(p: P3, n: P3, m: readonly number[], kind: number, u: number) { this.P.push(...p); this.N.push(...n); this.A.push(m[0], m[1], m[2]); this.M.push(m[3], kind, this.fin, u); }
   /** A finished body from the kit. */
   add(g: THREE.BufferGeometry, kind: number, move: Move, at?: THREE.Matrix4) {
@@ -90,6 +97,26 @@ class Shop {
   burner(spokes: number, rings: number[]) {
     if (this.q < 3 || !this.pb) return; const z = this.zT - 0.05, r = this.rT; for (const k of rings) this.pb.add('dark', torus(r * k, r * 0.035, 5, 28), M4.t(0, 0, z));
     const a = rings[0], b = 1.04; for (let i = 0; i < spokes; i++) this.pb.add('dark', rbox(r * 0.05, r * (b - a), 0.05, 0.004), turned(0, i / spokes * TAU, -sin(i / spokes * TAU) * r * (a + b) / 2, cos(i / spokes * TAU) * r * (a + b) / 2, z));
+  }
+  /** Ring of hinged flaps: flat plates side by side, a dark seal under every joint, on Ultra a stiffener and a hinge on every back. */
+  flaps(o: { n: number; r0: number; r1: number; L: number; sw: number; th: number; from?: number; belly?: number; /** share of its length the flap loses towards its edges */ point?: number; rib?: number }) {
+    const { n, r0, r1, L, sw, th, from = 0, belly = 0.03, point = 0, rib = 0 } = o, w = PI / n, h = w * 0.94, nv = this.lod(2, 3, 5, 7), R = (v: number) => mix(r0, r1, v) + belly * r0 * sin(PI * v), lean = atan2(r0 - r1, L);
+    for (let i = 0; i < n; i++) {
+      const c = HALF + i / n * TAU, move = this.swing(cos(c), sin(c), sw, L, from), lie = (v: number, up: number) => new THREE.Matrix4().makeRotationZ(c - HALF).multiply(new THREE.Matrix4().makeRotationX(-lean)).setPosition(cos(c) * (R(v) * cos(h) + up), sin(c) * (R(v) * cos(h) + up), this.zH - from - L * v);
+      this.wall({ arc: () => [c - h, c + h], r: (a, v) => R(v) * cos(h) / cos(a - c), t: (_a, v, u) => from + L * v * (1 - point * abs(2 * u - 1)), th, na: point ? this.lod(2, 2, 4, 6) : this.lod(1, 2, 2, 4), nv, move });
+      const d = c + w, a = (u: number) => d + (u - 0.5) * w * 0.7; this.patch(1, nv, false, (u, v) => { const q = R(v) - th * 1.3; return [cos(a(u)) * q, sin(a(u)) * q, this.zH - from - L * v * (1 - point) * 0.97]; }, DARK, this.swing(cos(d), sin(d), sw, L, from));
+      if (this.q < 3) continue; const wide = r0 * h * 2;
+      this.add(rbox(wide * 0.8, th * 1.9, L * 0.055, 0.004), DARK, move, lie(0.045, th * 0.7)); // hinge
+      if (rib) { this.add(rbox(wide * rib, th * 1.1, L * 0.60, 0.005), SKIN, move, lie(0.47, th * 0.35)); for (const v of [0.24, 0.70]) this.add(rbox(wide * 0.72, th * 0.9, L * 0.030, 0.003), SKIN, move, lie(v, th * 0.3)); }
+    }
+  }
+  /** Inside of such a nozzle: plates that narrow to the throat (`rt`, `tt` behind the hinge) and open again behind it. */
+  throat(n: number, r0: number, rt: number, r1: number, tt: number, L: number, sw: number) {
+    const w = PI / n, h = w * 0.96;
+    for (let i = 0; i < n; i++) {
+      const c = HALF + (i + 0.5) / n * TAU, move = this.swing(cos(c), sin(c), sw, L), plate = (ra: number, rb: number, ta: number, tb: number, nv: number) => this.patch(this.lod(1, 1, 2, 3), nv, false, (u, v) => { const a = c + (2 * u - 1) * h, q = mix(ra, rb, v) * cos(h) / cos(a - c); return [cos(a) * q, sin(a) * q, this.zH - mix(ta, tb, v)]; }, LINING, move);
+      plate(r0, rt, 0, tt, this.lod(1, 1, 2, 3)); plate(rt, r1, tt, L, this.lod(1, 2, 3, 4));
+    }
   }
   /** Stiffening ribs down the outside of a pipe. */
   ribs(n: number, R: (v: number) => number, L: number, v0: number, v1: number, w: number, move: Move, x: (v: number) => number = () => 0, y = 0) {
@@ -208,15 +235,15 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     }
     s.add(rbox(rH * 0.95, rH * 0.09, len * 0.85, 0.014), DARK, s.still(L), M4.t(0, 0, s.zH - len * 0.45)); if (s.q >= 2) for (const y of [-1, 1]) s.pipe([V(0, y * rH * 0.62, s.zH), V(0, y * rH * 0.3, s.zH - len * 0.55), V(0, y * rH * 0.1, s.zH - len * 0.95)], rH * 0.04, COPPER, s.still(L));
   },
-  stack(s, n, curl) {
+  stack(s, n) {
     const { rH, len } = s, step = len * (n > 3 ? 0.46 : 0.58), all = step * (n + 0.5);
     for (let i = 0; i < n; i++) {
-      const R = rH * (1.0 - i * (n > 3 ? 0.155 : 0.19)), t0 = i ? i * step - len * 0.16 : 0, l = step * 1.34, y = curl ? -rH * 0.055 * i * (i + 1) * 0.5 : 0, move = s.breathe(rH * 0.03 * i, all), tilt = curl ? i * 0.09 : 0;
-      s.wall({ r: (_a, v) => R * (1 - 0.05 * v + 0.035 * sin(PI * v)), t: (a, v) => t0 + l * v + tilt * R * sin(a), th: rH * 0.045, na: s.lod(16, 28, 54, 70), nv: s.lod(2, 3, 6, 9), move, y: () => y, from: 0 });
-      if (i < n - 1) s.add(torus(R * 0.86, rH * 0.03, s.lod(3, 4, 6, 8), s.lod(14, 24, 44, 56)), COPPER, move, M4.t(0, y, s.zH - t0 - l * 0.8)); // the light in the gap
-      if (s.q >= 3) { s.add(torus(R + 0.004, rH * 0.02, 5, 48), CHROME, move, M4.t(0, y, s.zH - t0 - l * 0.3)); for (let k = 0; k < 8; k++) { const a = (k + 0.5 * (i % 2)) / 8 * TAU; s.add(rbox(rH * 0.1, rH * 0.045, l * 0.5, 0.008), DARK, move, turned(0, a - HALF, cos(a) * R * 1.015, y + sin(a) * R * 1.015, s.zH - t0 - l * 0.6)); } }
+      const R = rH * (1.0 - i * (n > 3 ? 0.155 : 0.19)), t0 = i ? i * step - len * 0.16 : 0, l = step * 1.34, move = s.breathe(rH * 0.03 * i, all);
+      s.wall({ r: (_a, v) => R * (1 - 0.05 * v + 0.035 * sin(PI * v)), t: (_a, v) => t0 + l * v, th: rH * 0.045, na: s.lod(16, 28, 54, 70), nv: s.lod(2, 3, 6, 9), move, from: 0 });
+      if (i < n - 1) s.add(torus(R * 0.86, rH * 0.03, s.lod(3, 4, 6, 8), s.lod(14, 24, 44, 56)), COPPER, move, M4.t(0, 0, s.zH - t0 - l * 0.8)); // the light in the gap
+      if (s.q >= 3) { s.add(torus(R + 0.004, rH * 0.02, 5, 48), CHROME, move, M4.t(0, 0, s.zH - t0 - l * 0.3)); for (let k = 0; k < 8; k++) { const a = (k + 0.5 * (i % 2)) / 8 * TAU; s.add(rbox(rH * 0.1, rH * 0.045, l * 0.5, 0.008), DARK, move, turned(0, a - HALF, cos(a) * R * 1.015, sin(a) * R * 1.015, s.zH - t0 - l * 0.6)); } }
     }
-    s.burner(curl ? 5 : 8, curl ? [0.4, 0.7] : [0.52]); spindle(s, rH * 0.2, 0, len * 1.1);
+    s.burner(8, [0.52]); spindle(s, rH * 0.2, 0, len * 1.1);
   },
   ring(s) {
     const { rH, len } = s, R = min(s.open * 0.94, rH * 1.55), c = len * 0.95, t0 = len * 0.62, L = t0 + c, inner = s.breathe(rH * 0.05, len * 1.15), rest = s.still(L);
@@ -265,11 +292,29 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     s.wall({ r: (_a, v) => rH * mix(0.82, 0.5, ease(v)), t: (_a, v) => L * 0.5 * v, th: rH * 0.04, na: s.lod(12, 20, 40, 52), nv: s.lod(2, 3, 7, 10), move: s.still(L), from: 0.1 });
     if (s.q >= 2) s.hoop(rH * 0.62, L * 0.32, rH * 0.03, COPPER, s.still(L)); s.burner(n, [0.4]); spindle(s, rH * 0.17, 0, L * 0.7);
   },
-  coil(s, n) {
-    const { rH, len } = s, L = len * 1.85, R = (v: number) => rH * mix(0.97, 0.5, ease(v)), w = rH * 0.058, k = s.lod(20, 34, 78, 110), move = s.breathe(rH * 0.06, L);
-    s.wall({ r: (_a, v) => R(v) - w, t: (_a, v) => L * v, th: rH * 0.05, na: s.lod(14, 24, 44, 56), nv: s.lod(3, 5, 10, 14), move, kind: DARK, from: 0.1 });
-    for (let i = 0; i < n; i++) s.pipe(Array.from({ length: k + 1 }, (_, j) => { const v = 0.02 + 0.93 * j / k, a = i / n * TAU + 1.75 * TAU * v; return V(cos(a) * R(v), sin(a) * R(v), s.zH - L * v); }), w, [COPPER, SKIN, CHROME][i % 3], move);
-    s.wall({ r: () => R(1) + w * 0.4, t: (_a, v) => L * mix(0.95, 1.06, v), th: rH * 0.075, na: s.lod(14, 24, 44, 56), nv: 2, move }); s.burner(3, [0.5]); spindle(s, rH * 0.18, 0, len * 1.2);
+  jet(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.96, rH * 1.13), L = R0 * 1.02, R1 = R0 * 0.80, th = R0 * 0.034, sw = R0 * 0.12, rest = s.still(L * 2);
+    s.flaps({ n, r0: R0, r1: R1, L, sw, th, belly: 0.035, rib: 0.34 }); s.throat(n, rH * 0.96, R0 * 0.64, R1 - th * 1.35, L * 0.36, L * 0.985, sw); s.burner(8, [0.3, 0.6, 0.9]); spindle(s, rH * 0.2, -0.04, L * 0.3);
+    if (s.q >= 2) s.hoop(R0 * 1.075, -L * 0.085, R0 * 0.026, CHROME, rest); if (s.q < 3) return;
+    for (let i = 0; i < n; i++) { const c = HALF + i / n * TAU, at = (r: number, t: number, d = 0) => V(cos(c + d) * r, sin(c + d) * r, s.zH - t), move = s.swing(cos(c), sin(c), sw, L), q = mix(R0, R1, 0.5) + 0.035 * R0 + th * 2.2; s.pipe([at(R0 * 1.09, -L * 0.085), at(q + th * 0.6, L * 0.46)], R0 * 0.0145, CHROME, move, 6); s.pipe([at(R0 * 1.09, -L * 0.085), at(mix(R0 * 1.09, q, 0.42) + th * 0.3, L * 0.14)], R0 * 0.024, DARK, move, 6); s.add(rbox(R0 * 0.05, th * 2.4, L * 0.06, 0.004), CHROME, move, turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - L * 0.47)); }
+  },
+  ejector(s, all) {
+    const { rH } = s, n = s.q >= 3 ? all : round(all * 0.6), R0 = min(s.open * 0.93, rH * 1.22), slot = R0 * 0.22, L = R0 * 0.98, th = R0 * 0.034, sw = R0 * 0.08, R1 = R0 * 0.83, m = round(n * 0.6), l = slot + L * 0.46, rest = s.still(L * 3);
+    s.flaps({ n, r0: R0, r1: R1, L, from: slot, sw, th, belly: 0.03, rib: 0.3 }); s.patch(s.lod(14, 24, 48, 60), s.lod(1, 1, 3, 4), true, (u, v) => { const a = u * TAU, q = mix(R0 * 0.93, R1 * 0.95, v); return [cos(a) * q, sin(a) * q, s.zH - slot - L * 0.96 * v]; }, LINING, s.breathe(sw, slot + L));
+    s.flaps({ n: m, r0: rH * 0.99, r1: rH * 0.68, L: l, sw: rH * 0.12, th: th * 0.9, belly: 0.03, rib: 0.4 }); s.throat(m, rH * 0.92, rH * 0.55, rH * 0.68 - th * 1.2, l * 0.42, l * 0.98, rH * 0.12); s.burner(6, [0.36, 0.78]); spindle(s, rH * 0.2, -0.04, l * 0.4);
+    if (s.q >= 2) { s.hoop(R0 * 0.985, slot * 0.9, R0 * 0.036, CHROME, rest); for (let i = 0; i < n / 2; i++) { const c = HALF + (i + 0.25) / (n / 2) * TAU; s.add(rbox(R0 * 0.05, R0 * 0.10, slot * 1.25, 0.006), DARK, rest, turned(0, c - HALF, cos(c) * R0 * 0.95, sin(c) * R0 * 0.95, s.zH - slot * 0.4)); } }
+  },
+  teeth(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.96, rH * 1.13), L = R0 * 1.58, R1 = R0 * 0.66, th = R0 * 0.036, sw = R0 * 0.11;
+    s.flaps({ n, r0: R0, r1: R1, L, sw, th, belly: 0.025, point: 0.075, rib: 0.5 }); s.throat(n, rH * 0.96, R0 * 0.57, R1 - th * 1.35, L * 0.36, L * 0.91, sw); s.burner(12, [0.42, 0.86]); spindle(s, rH * 0.23, -0.04, L * 0.3);
+    if (s.q < 3) return; for (let i = 0; i < n; i++) { const c = HALF + i / n * TAU, h = PI / n * 0.94, move = s.swing(cos(c), sin(c), sw, L), at = (v: number) => { const q = (mix(R0, R1, v) + 0.025 * R0 * sin(PI * v)) * cos(h) + th * 0.95; return V(cos(c) * q, sin(c) * q, s.zH - L * v); }; s.pipe([0.10, 0.3, 0.5, 0.7, 0.9].map(at), R0 * 0.010, CHROME, move, 5); } // (a bright crease down every flap)
+  },
+  lance(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.94, rH * 1.16), fix = R0 * 0.44, L = R0 * 1.75, R1 = R0 * 0.68, th = R0 * 0.036, sw = R0 * 0.10, w = TAU / n, R = (v: number) => mix(R0 * 0.985, R1, v) + 0.03 * R0 * sin(PI * v);
+    s.wall({ r: (_a, v) => R0 * (1.05 - 0.02 * v), t: (_a, v) => fix * v, th: th * 1.4, na: s.lod(14, 24, 48, 60), nv: s.lod(1, 1, 2, 3), move: s.still(L * 2) }); s.flaps({ n, r0: R0 * 0.985, r1: R1, L, from: fix * 0.9, sw, th, belly: 0.03 });
+    s.throat(n, rH * 0.95, R0 * 0.56, R1 - th * 1.35, fix + L * 0.30, fix * 0.9 + L * 0.98, sw * 0.9); s.burner(6, [0.32, 0.64]); spindle(s, rH * 0.2, -0.04, L * 0.3);
+    if (s.q < 2) return; for (const v of [0.2, 0.82]) s.hoop(R0 * (1.056 - 0.02 * v), fix * v, R0 * 0.022, CHROME, s.still(L * 2));
+    if (s.q >= 3) for (const v of [0.34, 0.68]) for (let i = 0; i < n; i++) { const c = HALF + (i + 0.5) * w, q = R(v) + th * 0.5; s.add(rbox(R0 * w * 0.52, th * 1.2, L * 0.035, 0.004), v < 0.5 ? CHROME : COPPER, s.swing(cos(c), sin(c), sw, L, fix * 0.9), turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - fix * 0.9 - L * v)); }
   },
 };
 

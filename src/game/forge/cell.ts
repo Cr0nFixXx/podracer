@@ -99,7 +99,7 @@ export interface Klappe extends Field {
   /** share of the stroke that passes before it starts, 0 .. 0.5 in steps of 0.05: flaps open one after another */ lag?: number;
 }
 /** What moves a hinged part travels with its angle: `mark` × 20π on top of it, invisible to sine and cosine. 0 air brake · 1 rudder · 2 steering flap ·
- *  3 .. 6 lever of a valve gear (quarter turns of phase) · 7 .. 17 air brake that starts late. Read by `flapDrive` (podMaterials.ts) and `FlapServos.drive` (rotor.ts). */
+ *  3 .. 6 arm of a guide vane, ring by ring a smaller way (`FlapServos.vanes`) · 7 .. 17 air brake that starts late. Read by `flapDrive` (podMaterials.ts) and `FlapServos.drive` (rotor.ts). */
 export const MARK = 20 * PI;
 export const markOf = (k: Klappe) => (k.drive === 'ruder' ? 1 : k.drive === 'lenk' ? 2 : k.lag ? 7 + round(k.lag / 0.05) : 0);
 export const flapHinge = (C: Cell, k: Klappe) => { if (k.hinge) return { r: hypot(k.hinge[0], k.hinge[1]), z: k.hinge[2] }; const z = (k.dir < 0 ? fn(k.z1) : fn(k.z0))(k.at) + (k.dir < 0 ? -0.02 : 0.02); return { z, r: C.r(k.at, z) - 0.014 }; };

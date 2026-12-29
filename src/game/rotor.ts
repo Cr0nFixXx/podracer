@@ -140,7 +140,7 @@ export class FlapServos {
   private yaw = 0;
   private vy = 0;
   private toe = 0;
-  /** angle of the crank that works the valve gear, rad */ crank = 0;
+  /** guide vanes of the compressor: -0.8 nearly shut at idle, 0.8 open at full thrust, a little further under boost */ vanes = -0.8;
   private runL = 0;
   private runR = 0;
   /** Against a nodding nose the bank works with one half only (plan step 3C): above 0 the nose drops and the lower flaps close by this share, below 0 it
@@ -159,7 +159,7 @@ export class FlapServos {
     const way = THREE.MathUtils.clamp(steering, -1, 1) * (1 - 0.36 * this.air), parts = Math.max(1, Math.ceil(dt * 150)), hy = dt / parts;
     for (let i = 0; i < parts; i++) { this.vy += ((way - this.yaw) * 260 - 19 * this.vy) * hy; this.yaw += this.vy * hy; }
     this.toe += (demand * 0.55 - this.toe) * (1 - Math.exp(-dt * 7));
-    this.crank = (this.crank + dt * (15 + 44 * Math.max(0, throttle ?? 0) + 16 * boost)) % (2 * Math.PI);
+    this.vanes += (1.6 * THREE.MathUtils.clamp(throttle ?? 0, 0, 1) + 0.25 * boost - 0.8 - this.vanes) * (1 - Math.exp(-dt * 6));
     // Keep exact legacy 4-arg response when called without throttle/boost.
     if (throttle === undefined && boost === 0) {
       const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
@@ -202,7 +202,7 @@ export class FlapServos {
   /** Stroke of a hinged part by what moves it (`markOf` in forge/cell.ts); the same lines stand in the shader (`flapDrive`, podMaterials.ts). */
   drive(mark: number, side: number, up: number) {
     if (mark === 1) return this.steer(side); const open = this.angle(side);
-    if (mark === 2) return Math.max(this.steer(side), open * 0.45); if (mark < 7) return open * this.share(up);
+    if (mark === 2) return Math.max(this.steer(side), open * 0.45); if (mark > 2 && mark < 7) return this.vanes * (1 - 0.3 * (mark - 3)); if (!mark) return open * this.share(up);
     const lag = (mark - 7) * 0.05; return Math.max(0, this.run(side) - 1.05 * lag) / (1 - lag) * this.share(up);
   }
 
