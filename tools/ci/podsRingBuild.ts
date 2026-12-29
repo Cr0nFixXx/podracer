@@ -1,13 +1,13 @@
 // ===== 3C-3c: die Hardware unter dem Ring im Spiel (podRing.ts `ringHardware`, podFlaps.ts `assembleBankFlaps`) =====
 // Teil der Modultests von Teil 3 (aufgerufen aus unitPods.ts). Der Kern: die Lage, die der GPU-Shader (`flapHardwareMaterial`) aus den Vertex-Daten
 // des Spielerpods rechnet, ist fuer JEDEN Scheitel dieselbe wie die der Mechanik in podRingHw.ts (`posePoint`). Damit sind Gelenkpunkt, Vorzeichen,
-// Faktor je Glied und der Rahmen (t, h, z) zusammen abgesichert, nicht nur einzeln.
+// Faktor und der Rahmen (t, h, z) zusammen abgesichert, nicht nur einzeln (3C-4c-2b: das Lager am Anker; Faktor 1 um den Pol).
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero } from '../../src/game/podAssembly';
-import { RING_GAIN, RING_LINKS_IN_GAME, ringHardware, ringHwKey, ringLodFor } from '../../src/game/podRing';
-import { posePoint, ringHwMeta, ringHwParts, ringHwPiece, ringHwStations, toLocal } from '../../src/game/podRingHw';
+import { RING_GAIN, ringHardware, ringHwKey, ringLodFor } from '../../src/game/podRing';
+import { posePoint, ringHwMeta, ringHwParts, ringHwPiece, toLocal } from '../../src/game/podRingHw';
 import type { Bench } from './unitPods';
 
 /** Stufe des Spielerpods im Test: wie der Servo-Test (28 = mittlere Stufe der Ringdaten). */
@@ -39,19 +39,14 @@ export function ringBuildTests({ test, ok, eq }: Bench) {
     const hero = assembleHero(def, SEG, (PILOTS.find((q) => q.id === def.pilotId) ?? PILOTS[0]).head);
     const build = ringHardware(SEG);
     const src = ringHwParts(ringLodFor(SEG));
-    const stations = ringHwStations();
     const nVert = build.moving.reduce((a, m) => a + m.geo.attributes.position.count, 0);
-    // 3C-4c-2a: the two-bar links (lo*, up*) are not built any more, the slanting rams (podRingStrut.ts) replace them; the data keep them until 3C-4c-2b
-    const isLink = (id: string) => ringHwPiece(id).cls === 'lower' || ringHwPiece(id).cls === 'upper';
-    const nLinks = [...src.keys()].filter(isLink).length;
-    const dataMoving = [...src.keys()].filter((id) => ringHwPiece(id).cls !== 'static' && (RING_LINKS_IN_GAME || !isLink(id))).length;
-    eq(build.moving.length, dataMoving, 'every moving part of the data (without the links) becomes one tagged piece');
-    eq(build.moving.length + build.fixed.length + (RING_LINKS_IN_GAME ? 0 : nLinks), src.size, 'moving + fixed + the links not built = all parts of the stage');
-    ok(nLinks === 32 && !RING_LINKS_IN_GAME && build.moving.length === 4 && build.fixed.length >= 9, `mid stage: 4 moving (the segment halves) and 9 fixed parts, the 32 links stay in the data (${build.moving.length} / ${build.fixed.length} / ${nLinks})`);
+    // 3C-4c-2b: the data hold only what is built: the foot blocks, the bearings at the anchors of the rams, the louvres and the seam strip (the links are gone)
+    const dataMoving = [...src.keys()].filter((id) => ringHwPiece(id).cls !== 'static').length;
+    eq(build.moving.length, dataMoving, 'every moving part of the data becomes one tagged piece');
+    eq(build.moving.length + build.fixed.length, src.size, 'moving + fixed = all parts of the stage');
+    ok(build.moving.length === 4 && build.fixed.length === 9, `mid stage: 4 moving (the bearing at the anchors, one per segment) and 9 fixed parts (4 foot blocks, 4 louvre packs, the strip) (${build.moving.length} / ${build.fixed.length})`);
     ok(build.moving.every((m) => m.kind >= 0 && m.kind <= 4 && Number.isInteger(m.kind)), 'moving pieces use the five kinds of flapHardwareMaterial (0..4)');
-    // the ratios of the links come from the fit of 3C-3b (lower about +5.7, upper about -3.8 to -4.4: a two-bar linkage as two rigid turns); the segment half has 1
-    ok(build.moving.every((m) => Number.isFinite(m.gain) && Math.abs(m.gain) <= 8 * RING_GAIN), 'the factor of a link is its ratio times -RING_GAIN (a link may turn against the segment, ratio < 0)');
-    ok(Math.abs(build.moving.find((m) => m.id.startsWith('mount'))!.gain + RING_GAIN) < 1e-12, 'the segment half of a link turns with factor 1 (signedGain = -RING_GAIN)');
+    ok(build.moving.every((m) => m.id.startsWith('mount') && Math.abs(m.gain + RING_GAIN) < 1e-12), 'every moving piece is a bearing and turns with the segment: signedGain = -RING_GAIN (factor 1 about the pole)');
 
     const angle = ringHwMeta().aMax / RING_GAIN; // flapAngle at full servo (1.05 * 1.06)
     let maxMove = 0;
@@ -66,8 +61,7 @@ export function ringBuildTests({ test, ok, eq }: Bench) {
       let at = 0, worstRest = 0, worstPose = 0, worstNormal = 0, badKind = 0;
       for (const m of build.moving) {
         const part = src.get(m.id)!;
-        const { cls, k, s } = ringHwPiece(m.id);
-        const st = cls === 'lower' || cls === 'upper' ? stations[s] : null;
+        const { cls, k } = ringHwPiece(m.id);
         for (let j = 0; j < part.vertices; j++, at++) {
           const e0 = [part.position[j * 3], part.position[j * 3 + 1], part.position[j * 3 + 2]] as const;
           const px = P.getX(at), py = P.getY(at), pz = P.getZ(at);
@@ -87,7 +81,7 @@ export function ringBuildTests({ test, ok, eq }: Bench) {
           // in the frame of the segment (t, h, z), relative to the engine axis, compared with the mechanics
           const s0 = toLocal(e0[0], e0[1], e0[2], k);
           const s1 = toLocal(ox - off.x, oy - off.y, oz - off.z, k);
-          const want = posePoint(cls, st, [s0[2], s0[1]], RING_GAIN * angle);
+          const want = posePoint(cls, [s0[2], s0[1]], RING_GAIN * angle);
           worstPose = Math.max(worstPose, Math.abs(s1[2] - want[0]), Math.abs(s1[1] - want[1]), Math.abs(s1[0] - s0[0]));
           maxMove = Math.max(maxMove, Math.hypot(s1[2] - s0[2], s1[1] - s0[1]));
         }
@@ -117,7 +111,7 @@ export function ringBuildTests({ test, ok, eq }: Bench) {
   test('3C-3c: fixed ring pieces go into the hull buckets of the engine, rivals get no ring hardware', () => {
     eq([0, 1, 2, 3, 4, 5].map(ringHwKey), ['dark', 'steel', 'chrome', 'copper', 'copper', 'glow'], 'material kind of a fixed piece -> bucket key (5 = the red seam strip glows)');
     const fixed = ringHardware(SEG).fixed;
-    eq(fixed.map((f) => f.id).sort(), [...ringHwParts(ringLodFor(SEG)).keys()].filter((id) => ringHwPiece(id).cls === 'static').sort(), 'fixed = bearing blocks, louvres and the strip');
+    eq(fixed.map((f) => f.id).sort(), [...ringHwParts(ringLodFor(SEG)).keys()].filter((id) => ringHwPiece(id).cls === 'static').sort(), 'fixed = foot blocks, louvres and the strip');
     ok(fixed.every((f) => f.geo.index && f.geo.attributes.position.count > 0 && f.geo.attributes.normal), 'fixed pieces are indexed with normals');
     fixed.forEach((f) => f.geo.dispose());
     const flaps = readFileSync('src/game/podFlaps.ts', 'utf8').replace(/\/\/.*$/gm, '');

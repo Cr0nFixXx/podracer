@@ -1318,7 +1318,7 @@ export function assembleBankFlaps(
       }
       if (!isOpponent) { // 3C-3c: the hardware under the ring (podRingHw.ts, built in Blender in 3C-3b); rivals keep the fixed hull
         const hw = ringHardware(seg);
-        // moving pieces (segment half of a link, lower and upper links): each turns about the tangent axis through its own joint, `gain` = ratio * -RING_GAIN
+        // moving pieces (the bearings at the anchors of the rams, they turn with the segment): each turns about the tangent axis through its own joint, `gain` = ratio * -RING_GAIN
         for (const m of hw.moving) {
           const hinge = new THREE.Vector3(eng.off.x + m.hinge.x, eng.off.y + m.hinge.y, eng.off.z + m.hinge.z);
           hwPieces.push(tagHardwarePiece(m.geo, hinge, m.phi, m.gain, m.kind as HwKind));

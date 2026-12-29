@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero } from '../../src/game/podAssembly';
-import { RING_GAIN, RING_LINKS_IN_GAME, RING_POLE, ringHardware } from '../../src/game/podRing';
-import { toLocal, toWorld } from '../../src/game/podRingHw';
+import { RING_GAIN, RING_POLE, ringHardware } from '../../src/game/podRing';
+import { ringHwParts, toLocal, toWorld } from '../../src/game/podRingHw';
 import { RING } from '../../src/game/podSegRing';
 import { CROSS_RIBS, RING_STRUTS, STRUT_POLE, STRUT_RADIUS, hLiner, hRibBottom, ringStrutPoints, strutClearance, strutLength, strutRotate } from '../../src/game/podRingStrut';
 import type { Bench } from './unitPods';
@@ -60,7 +60,7 @@ export function ringStrutTests({ test, ok, eq }: Bench) {
   });
 
   test('3C-4c-2a: the player Cinder builds the rams, the shader pose of the anchor equals the mechanics at full servo, and the links are gone from the game', () => {
-    ok(!RING_LINKS_IN_GAME, 'the links are not built (the rams replace them)');
+    ok(['fine', 'mid', 'coarse'].every((lod) => ![...ringHwParts(lod as 'fine').keys()].some((id) => /^(lo|up)\d/.test(id))), 'the data hold no links any more (3C-4c-2b: the rams replace them)');
     ok(ringHardware(SEG).moving.every((m) => m.id.startsWith('mount')), 'the moving ring hardware is the segment half only');
     const def = PODS.find((p) => p.id === 'cinder')!;
     const hero = assembleHero(def, SEG, (PILOTS.find((q) => q.id === def.pilotId) ?? PILOTS[0]).head);

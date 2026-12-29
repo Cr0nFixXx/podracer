@@ -1,26 +1,22 @@
-"""Cinder CX-32, Schritt 3C-3b: die Hardware unter dem Segmentring, modelliert in Blender (nur Daten, noch nicht im Spiel).
+"""Cinder CX-32, Schritt 3C-3b / 3C-4c-2b: die Hardware unter dem Segmentring, modelliert in Blender.
 
 Aufruf (auf den Render-Rechnern, headless):
     PYTHONDONTWRITEBYTECODE=1 blender -b --factory-startup -P tools/harness/pods_cinder_ringhw.py -- \
         --out src/assets/pods/cinder-ringhw.json [--preview /root/out/ringhw]
 
 Teile (je Segment k = 0..3, Winkel 45/135/225/315 Grad; Koordinaten im Motorrahmen wie `cinder-segring.json`):
-  bock{k}      Lagerboecke auf der Innenwand (statisch in der Huelle), je Segment vier (vorn und hinten, links und rechts)
-  mount{k}     vier Lagerzapfen unter der Haut des Segments (drehen starr mit dem Segment um den Pol)
-  lo{k}_{s}    unteres Lenkerglied (s = 0..3: vorn links, vorn rechts, hinten links, hinten rechts), dreht um den Bockpunkt B
-  up{k}_{s}    oberes Lenkerglied, dreht um sein eigenes Zentrum C (siehe unten)
+  bock{k}      zwei Lagerboecke auf der Innenwand (statisch in der Huelle), je Zylinder eine Gabel am FUSS (Zapfen 30 / 20 mm ueber der Wand)
+  mount{k}     zwei Lager am ANKER, je eine Gabel unter der Unterkante einer Querrippe des Segments (dreht starr mit dem Segment um den Pol)
   vent{k}      Lamellenpaket (Ersatz fuer die Luefter und Lamellen der alten Tonnenpaneele), statisch
   strip        rote Fugenleiste in den vier Fugen auf der Innenwand, statisch
 Werkstoffart in `mask.w` (Byte = Art * 16): 0 dunkel, 1 Stahl, 2 Chrom, 3 Kupfer, 4 Messing (wie `flapHardwareMaterial`), 5 rotes Leuchtband.
 
-Mechanik. Alles liegt in der Ebene (z, h) senkrecht zur Tangente des Segments (h = Abstand entlang der Segmentmitte nach aussen, t = Tangente):
-eine Drehung um die Tangentenachse bewegt nur (z, h), t bleibt. Das Segment dreht um den Pol (z 0,57, r 1,261) um den Winkel a (bis `A_MAX`).
-Ein Lenker ist ein Zweigelenk B - K - S (B auf dem Bock, S unter dem Segment). Der Spiel-Code kennt nur starre Drehungen je Stueck
-(`tagHardwarePiece`), also wird das Zweigelenk durch zwei starre Drehungen genaehert: das untere Glied dreht um B mit dem Faktor `g_l`,
-das obere Glied um ein Zentrum C mit dem Faktor `g_u` (je mal dem Segmentwinkel). C und die Faktoren rechnet dieses Skript aus (Anpassung an den
-echten Weg des Knies bei neun Winkeln) und schreibt sie samt den Restfehlern in die Metadaten; der Modultest rechnet sie nach.
-Das obere Glied kann nicht starr mit dem Segment drehen: sein Knie wuerde mit dem Segment um die volle Hebung steigen (rund 150 mm), das untere
-Glied (120 mm) kann dort nicht folgen.
+3C-4c-2b: Die Zweigelenk-Lenker (`lo*`, `up*`) und ihre Langloch-Laschen aus 3C-3b sind entfernt. Im Spiel sitzen an ihrer Stelle zwei schraeg
+liegende, exakt teleskopierende Zylinder je Segment (`src/game/podRingStrut.ts`, Bau in `podFlaps.ts`); dieses Skript baut nur noch ihre Lager.
+Fuss und Anker rechnet `strut_points` mit denselben Formeln wie `ringStrutPoints` in podRingStrut.ts (der Modultest vergleicht beide).
+Alles liegt in der Ebene (z, h) senkrecht zur Tangente des Segments (h = Abstand entlang der Segmentmitte nach aussen, t = Tangente): eine Drehung um die
+Tangentenachse bewegt nur (z, h), t bleibt. Das Segment dreht um den Pol (z 0,57, r 1,261) um den Winkel a (bis `A_MAX`).
+Jede Gabel hat ein Auge (Zylinder um die Zapfenachse), das das offene Rohrende des Zylinders abdeckt: am Fuss fuer das Rohr (15 mm), am Anker fuer die Stange (8,1 mm).
 """
 import argparse
 import math
@@ -45,18 +41,17 @@ SERVO_MAX = 1.05 * 1.06
 A_MAX = RING_GAIN * SERVO_MAX
 
 # ------------------------------------------------------------------ Entwurfswerte der Hardware
-U = 0.10                    # Stationen bei +-0,10 des halben Segmentwinkels (zwischen den Laengsrippen bei +-0,42)
-T_OFF = 0.0045              # unteres Glied bei t_s - 4,5 mm, oberes bei t_s + 4,5 mm
-BAR_W, BAR_TH = 0.008, 0.012
-EYE_R, PIN_R = 0.010, 0.0035
-CLEAR_B = 0.018             # Zapfenhoehe ueber der Wand (B): Platte 8 mm + 2 mm Luft + Auge
-CLEAR_S = 0.026             # Zapfenabstand unter der Haut (S): wie B, dazu 8 mm, weil die Lasche in Schieberichtung ueber das Nennauge hinausragt
-STATIONS = [  # Name, z des Bockzapfens, Laenge in z bis zum Knie (nur Entwurf), Seite, Kniehoehe als Anteil des Raums
-    ("fl", 1.690, 0.125, -1, 0.3),
-    ("fr", 1.690, 0.125, +1, 0.3),
-    ("rl", 2.150, 0.170, -1, 0.3),
-    ("rr", 2.150, 0.170, +1, 0.3),
+PIN_R = 0.0035
+STRUT_RADIUS = 0.015        # Rohr des Zylinders (Stange 0,54 mal): wie STRUT_RADIUS in podRingStrut.ts
+STRUT_UNDER = 0.02          # Anker 20 mm unter der Unterkante der Querrippe (Mitte des Zapfens): wie STRUT_UNDER in podRingStrut.ts
+STRUTS = [  # Name, Seite in t, U (Anteil des halben Segmentwinkels, zwischen Laengsrippen bei 0,42 und Lamellenpaket), z des Fusses, Zapfenhoehe ueber der Wand, z der Querrippe am Anker
+    ("a", +1, 0.28, 1.64, 0.03, 2.36),
+    ("b", -1, 0.28, 2.46, 0.02, 1.84),
 ]
+FOOT = {"eyeR": 0.0165, "eyeLen": 0.032}    # Auge am Fuss: deckt das Rohrende (Radius 15 mm)
+ANCH = {"eyeR": 0.0095, "eyeLen": 0.018}    # Auge am Anker: deckt die Stange (Radius 8,1 mm)
+CHEEK_TH = 0.005
+PLATE = (0.050, 0.008, 0.052)               # Platte: t, Dicke, z
 VENT = {"z": 1.97, "len": 0.196, "half_t": 0.12, "h": 0.030}
 STRIP = {"z0": 1.62, "z1": 2.50, "w": 0.012, "th": 0.005}
 KIND = {"dark": 0, "steel": 1, "chrome": 2, "copper": 3, "brass": 4, "red": 5}
@@ -112,123 +107,6 @@ def dist(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
-def ang(v):
-    return math.atan2(v[1], v[0])
-
-
-def wrap(a):
-    return (a + math.pi) % (2 * math.pi) - math.pi
-
-
-def knee(B, L1, S, L2, prev):
-    d = dist(B, S)
-    if d > L1 + L2 - 1e-9 or d < abs(L1 - L2) + 1e-9:
-        raise ValueError("Lenker erreicht den Hub nicht: Abstand %.4f, Laengen %.4f + %.4f" % (d, L1, L2))
-    a = (L1 * L1 - L2 * L2 + d * d) / (2 * d)
-    h = math.sqrt(max(L1 * L1 - a * a, 0.0))
-    ex = ((S[0] - B[0]) / d, (S[1] - B[1]) / d)
-    px, py = B[0] + a * ex[0], B[1] + a * ex[1]
-    c1 = (px - h * ex[1], py + h * ex[0])
-    c2 = (px + h * ex[1], py - h * ex[0])
-    return c1 if dist(c1, prev) < dist(c2, prev) else c2
-
-
-def solve_station(name, zb, L, side, kfrac=0.5):
-    th = theta_half(zb)
-    t_s = ring_r(zb) * math.sin(side * U * th)
-    t_l, t_u = t_s - T_OFF, t_s + T_OFF
-    B = (zb, h_liner(zb, t_l) + CLEAR_B)
-    S0 = (zb, h_in(zb, t_u) - CLEAR_S)
-    zk = zb + L
-    K0 = (zk, h_liner(zk, t_s) + kfrac * (h_in(zk, t_s) - h_liner(zk, t_s)))
-    L1, L2 = dist(B, K0), dist(S0, K0)
-    AS = [A_MAX * i / 8 for i in range(9)]
-    Ss = [rot(S0, POLE, a) for a in AS]
-    Ks = [K0]
-    for S in Ss[1:]:
-        Ks.append(knee(B, L1, S, L2, Ks[-1]))
-    # unteres Glied: ein Faktor g_l, Drehung um B
-    g0 = wrap(ang((Ks[-1][0] - B[0], Ks[-1][1] - B[1])) - ang((K0[0] - B[0], K0[1] - B[1]))) / A_MAX
-
-    def err_l(g):
-        return max(dist(rot(K0, B, g * a), k) for a, k in zip(AS, Ks))
-
-    g_l = min((g0 * (0.6 + 0.8 * i / 800) for i in range(801)), key=err_l)
-    # oberes Glied: Zentrum C und Faktor g_u; S und K sollen dem echten Weg folgen
-    psi = wrap(ang((Ks[-1][0] - Ss[-1][0], Ks[-1][1] - Ss[-1][1])) - ang((K0[0] - S0[0], K0[1] - S0[1])))
-    c, s = math.cos(psi), math.sin(psi)
-    # (I - R) C = S1 - R S0
-    rx, ry = Ss[-1][0] - (c * S0[0] - s * S0[1]), Ss[-1][1] - (s * S0[0] + c * S0[1])
-    m00, m01, m10, m11 = 1 - c, s, -s, 1 - c
-    det = m00 * m11 - m01 * m10
-    C = ((m11 * rx - m01 * ry) / det, (-m10 * rx + m00 * ry) / det)
-
-    Kl = [rot(K0, B, g_l * a) for a in AS]  # der Weg, den das untere Glied wirklich nimmt: nur die Luecke zwischen den Augen ist sichtbar
-
-    def cost(p):
-        cz, ch, g = p
-        return max(max(dist(rot(S0, (cz, ch), g * a), S), dist(rot(K0, (cz, ch), g * a), K)) for a, S, K in zip(AS, Ss, Kl))
-
-    p = [C[0], C[1], psi / A_MAX]
-    best = cost(p)
-    step = [0.02, 0.02, 0.4]
-    for _ in range(600):
-        improved = False
-        for i in range(3):
-            for sg in (-1, 1):
-                q = list(p)
-                q[i] += sg * step[i]
-                v = cost(q)
-                if v < best - 1e-12:
-                    p, best, improved = q, v, True
-        if not improved:
-            step = [x * 0.7 for x in step]
-            if step[0] < 1e-7:
-                break
-    C, g_u = (p[0], p[1]), p[2]
-    gaps = [dist(Kl[i], rot(K0, C, g_u * a)) for i, a in enumerate(AS)]
-    s_err = [dist(rot(S0, C, g_u * a), S) for a, S in zip(AS, Ss)]
-
-    def lug(points, nominal):
-        """Lasche (Stadion) im Rahmen des oberen Glieds (Pose a = 0): enthaelt jeden wahren Zapfenort. points: wahre Orte der Zapfen in Weltkoordinaten (z, h) je Winkel."""
-        us = []
-        for a, P in zip(AS, points):
-            q = rot(P, C, -g_u * a)  # Weltpunkt zurueck in den Rahmen des Glieds
-            us.append((q[0] - nominal[0], q[1] - nominal[1]))
-        mx, my = sum(u[0] for u in us) / len(us), sum(u[1] for u in us) / len(us)
-        cxx = sum((u[0] - mx) ** 2 for u in us)
-        cyy = sum((u[1] - my) ** 2 for u in us)
-        cxy = sum((u[0] - mx) * (u[1] - my) for u in us)
-        th = 0.5 * math.atan2(2 * cxy, cxx - cyy)
-        ax = (math.cos(th), math.sin(th))
-        pe = (-ax[1], ax[0])
-        ps = [u[0] * ax[0] + u[1] * ax[1] for u in us]
-        qs = [u[0] * pe[0] + u[1] * pe[1] for u in us]
-        pc, qc = (max(ps) + min(ps)) / 2, (max(qs) + min(qs)) / 2
-        half = (max(ps) - min(ps)) / 2 + 0.0015
-        spread = (max(qs) - min(qs)) / 2
-        return {
-            "c": [ax[0] * pc + pe[0] * qc, ax[1] * pc + pe[1] * qc],  # Mitte der Lasche, Versatz von der Nennlage (z, h)
-            "axis": [ax[0], ax[1]],
-            "half": half,
-            "radius": max(EYE_R, spread + PIN_R + 0.003),
-            "spread": spread,
-            "path": [list(u) for u in us],
-        }
-
-    lugS = lug(Ss, S0)
-    lugK = lug(Kl, K0)
-    return {
-        "name": name, "side": side, "t": t_s, "t_low": t_l, "t_up": t_u,
-        "B": B, "S0": S0, "K0": K0, "L1": L1, "L2": L2,
-        "lower": {"hinge": [t_l, B[1], B[0]], "ratio": g_l, "kneeErr": err_l(g_l)},
-        "upper": {"hinge": [t_u, C[1], C[0]], "ratio": g_u, "kneeErr": max(dist(rot(K0, C, g_u * a), k) for a, k in zip(AS, Ks)), "sErr": max(s_err), "lugS": lugS, "lugK": lugK},
-        "gapMax": max(gaps), "gaps": gaps, "kneeTrue": [list(k) for k in Ks], "aSamples": AS,
-        "kneeRise": Ks[-1][1] - K0[1], "sRise": Ss[-1][1] - S0[1],
-    }
-
-
-# ------------------------------------------------------------------ Bausteine (lokaler Rahmen: x = t Tangente, y = h nach aussen, z = z)
 def box(bm, center, ex, ey, size):
     ez = ex.cross(ey)
     r = bmesh.ops.create_cube(bm, size=1.0)
@@ -254,45 +132,53 @@ def V3(t, h, z):
 EX = Vector((1, 0, 0))
 
 
-def stadium(bm, t, c, axis, half, radius, lod):
-    """Lasche (Stadion): Quader zwischen zwei Augen entlang `axis` (z, h)."""
-    ey = Vector((0, axis[1], axis[0]))
-    box(bm, V3(t, c[1], c[0]), EX, ey, (BAR_W, max(2 * half, 1e-4), 2 * radius))
-    if LODS[lod]["eyes"]:
-        for sg in (-1, 1):
-            cyl(bm, V3(t, c[1] + sg * half * axis[1], c[0] + sg * half * axis[0]), "t", radius, BAR_W, LODS[lod]["segs"])
+def wall_normal(surf, t, h, z):
+    """Einheitsnormale (nach aussen) der Rotationsflaeche r = surf(z) an der Stelle (t, h, z): Gradient (t / r, h / r, -surf'(z)).
+    Die Steigung wird ueber +-18 mm gebildet (der Fuss A liegt vor dem Knick der Innenwand bei z 1,66, dort steigt sie um 16 Grad)."""
+    r = math.hypot(t, h)
+    d = 0.018
+    s = (surf(z + d) - surf(z - d)) / (2 * d)
+    return Vector((t / r, h / r, -s)).normalized()
 
 
-def bar(bm, t, p0, p1, lod):
-    """Lenkerglied zwischen den Zapfen p0 und p1 (z, h) bei Tangentenlage t."""
-    dz, dh = p1[0] - p0[0], p1[1] - p0[1]
-    l = math.hypot(dz, dh)
-    ey = Vector((0, dh / l, dz / l))
-    box(bm, V3(t, (p0[1] + p1[1]) / 2, (p0[0] + p1[0]) / 2), EX, ey, (BAR_W, l, BAR_TH))
-    if LODS[lod]["eyes"]:
-        for p in (p0, p1):
-            cyl(bm, V3(t, p[1], p[0]), "t", EYE_R, BAR_W, LODS[lod]["segs"])
-
-
-def block_with_cheeks(bm, t, z, h_plate, h_pin, up, lod):
-    """Platte (8 mm) mit zwei Wangen und Zapfen. h_plate: Mitte der Platte, h_pin: Hoehe des Zapfens, up: +1 Wangen nach oben (Bock), -1 nach unten (Lager am Segment).
-    Die Platte liegt auf der gewoelbten Flaeche: Die Station liegt neben der Segmentmitte, dort ist die Flaeche um atan(t / h) (rund 5 Grad) gekippt."""
+def clevis(bm, t, z, h_plate, h_pin, up, lod, eye_r, eye_len, surf):
+    """Gabel auf einer Platte: Platte (8 mm) in der Flaeche `surf` (liegt auf der Wand bzw. unter der Rippe, nach ihrer Normalen ausgerichtet), zwei Wangen links und
+    rechts des Auges, Auge (Zylinder um die Zapfenachse) fuer das offene Rohrende, Zapfen durch Wangen und Auge.
+    h_plate: Mitte der Platte, h_pin: Hoehe des Zapfens, up: +1 Wangen nach oben (Bock), -1 nach unten (Lager am Segment)."""
     L = LODS[lod]
-    th = math.atan2(t, h_plate)
-    ex, ey = Vector((math.cos(th), -math.sin(th), 0)), Vector((math.sin(th), math.cos(th), 0))
-    box(bm, V3(t, h_plate, z), ex, ey, (0.050, 0.008, 0.052))
+    n = wall_normal(surf, t, h_plate, z)
+    ex = (EX - n * EX.dot(n)).normalized()
+    ez = ex.cross(n)
+    C = V3(t, h_plate, z)
+    box(bm, C, ex, n, PLATE)
     if not L["cheeks"]:
         return
+    P = V3(t, h_pin, z)
+    v_p, u_p = (P - C).dot(n), (P - C).dot(ez)
+    cheek_c = eye_len / 2 + CHEEK_TH / 2 + 0.001   # Wange 1 mm neben dem Auge
+    zw = 2 * eye_r + 0.004
+    v0, v1 = up * 0.003, v_p + up * eye_r         # Wange von 1 mm in der Platte bis zur Oberkante des Auges, in der Plattenebene ausgerichtet
     for sg in (-1, 1):
-        h_far = h_pin + up * 0.012
-        h_near = h_plate + up * 0.004
-        box(bm, V3(t + sg * 0.0095, (h_far + h_near) / 2, z), EX, Vector((0, 1, 0)), (0.005, abs(h_far - h_near), 0.026))
-    cyl(bm, V3(t, h_pin, z), "t", PIN_R, 0.026, L["segs"])
+        box(bm, C + ex * (sg * cheek_c) + n * ((v0 + v1) / 2) + ez * u_p, ex, n, (CHEEK_TH, abs(v1 - v0), zw))
+    cyl(bm, P, "t", eye_r, eye_len, L["segs"])
+    cyl(bm, P, "t", PIN_R, eye_len + 2 * (CHEEK_TH + 0.002), L["segs"])
     if L["bolts"]:
-        for dz in (-0.020, 0.020):
-            for dt in (-0.019, 0.019):
-                # Schraubenkopf sitzt auf der sichtbaren Seite der Platte (Bock: aussen, Lager: innen), nicht in der Platte
-                cyl(bm, V3(t + dt * ex.x + up * 0.004 * ey.x, h_plate + dt * ex.y + up * 0.004 * ey.y, z + dz), "h", 0.0040, 0.0060, 6)
+        for dz in (-0.0225, 0.0225):
+            for dt in (-0.0215, 0.0215):
+                # Schraubenkopf sitzt auf der sichtbaren Seite der Platte (Bock: aussen, Lager: innen), ausserhalb der Wangen, nicht in der Platte
+                cyl(bm, C + ex * dt + ez * dz + n * (up * 0.004), "h", 0.0030, 0.0060, 6)
+
+
+def strut_points(s):
+    """Fuss auf der Wand und Anker unter der Rippe eines Zylinders, im Rahmen des Segments: dieselben Formeln wie `ringStrutPoints` (podRingStrut.ts)."""
+    name, side, u, z_foot, lift, z_rib = s
+    t = ring_r(z_foot) * math.sin(side * u * theta_half(z_foot))
+    return {
+        "name": name, "side": side, "u": u, "t": t, "zFoot": z_foot, "footLift": lift, "zRib": z_rib,
+        "foot": (z_foot, h_liner(z_foot, t) + lift),
+        "anchor": (z_rib, h_in(z_rib, t) - RING["ribH"] - STRUT_UNDER),
+    }
+
 
 
 def finish(bm, W, name, lod, kind, recess=0.35):
@@ -376,48 +262,21 @@ def attrs(kind, recess):
 
 
 # ------------------------------------------------------------------ Teile je Segment
-def build_bock(k, st, lod):
+def build_bock(k, sp, lod):
     bm = bmesh.new()
-    for s in st:
-        z = s["B"][0]
-        block_with_cheeks(bm, s["t_low"], z, h_liner(z, s["t_low"]) + 0.002, s["B"][1], +1, lod)
+    for s in sp:
+        z = s["zFoot"]
+        clevis(bm, s["t"], z, h_liner(z, s["t"]) + 0.002, s["foot"][1], +1, lod, FOOT["eyeR"], FOOT["eyeLen"], liner_r)
     return finish(bm, seg_matrix(k), "bock%d_%s" % (k, lod), lod, KIND["dark"], 0.45)
 
 
-def build_mount(k, st, lod):
+def build_mount(k, sp, lod):
     bm = bmesh.new()
-    for s in st:
-        z = s["S0"][0]
-        block_with_cheeks(bm, s["t_up"], z, h_in(z, s["t_up"]) - 0.002, s["S0"][1], -1, lod)
+    for s in sp:
+        z = s["zRib"]
+        clevis(bm, s["t"], z, h_in(z, s["t"]) - RING["ribH"] - 0.002, s["anchor"][1], -1, lod, ANCH["eyeR"], ANCH["eyeLen"], lambda zz: ring_r(zz) - RING["thick"] - RING["ribH"])
     return finish(bm, seg_matrix(k), "mount%d_%s" % (k, lod), lod, KIND["dark"], 0.25)
 
-
-def build_lower(k, s, i, lod):
-    bm = bmesh.new()
-    bar(bm, s["t_low"], s["B"], s["K0"], lod)
-    # Kniebolzen durch beide Glieder, Koepfe aussen
-    segs = LODS[lod]["segs"]
-    cyl(bm, V3(s["t"], s["K0"][1], s["K0"][0]), "t", PIN_R, 0.0200, segs)
-    if LODS[lod]["heads"]:
-        for sg in (-1, 1):
-            cyl(bm, V3(s["t"] + sg * 0.01125, s["K0"][1], s["K0"][0]), "t", 0.0055, 0.0025, segs)
-    return finish(bm, seg_matrix(k), "lo%d_%d_%s" % (k, i, lod), lod, KIND["steel"], 0.35)
-
-
-def build_upper(k, s, i, lod):
-    bm = bmesh.new()
-    u = s["upper"]
-    cS = (s["S0"][0] + u["lugS"]["c"][0], s["S0"][1] + u["lugS"]["c"][1])
-    cK = (s["K0"][0] + u["lugK"]["c"][0], s["K0"][1] + u["lugK"]["c"][1])
-    bar_p0 = (cS[0], cS[1])
-    bar_p1 = (cK[0], cK[1])
-    dz, dh = bar_p1[0] - bar_p0[0], bar_p1[1] - bar_p0[1]
-    l = math.hypot(dz, dh)
-    ey = Vector((0, dh / l, dz / l))
-    box(bm, V3(s["t_up"], (bar_p0[1] + bar_p1[1]) / 2, (bar_p0[0] + bar_p1[0]) / 2), EX, ey, (BAR_W, l, BAR_TH))
-    stadium(bm, s["t_up"], cS, u["lugS"]["axis"], u["lugS"]["half"], u["lugS"]["radius"], lod)
-    stadium(bm, s["t_up"], cK, u["lugK"]["axis"], u["lugK"]["half"], u["lugK"]["radius"], lod)
-    return finish(bm, seg_matrix(k), "up%d_%d_%s" % (k, i, lod), lod, KIND["steel"], 0.3)
 
 
 def build_vent(k, lod):
@@ -481,28 +340,21 @@ def main():
     args = ap.parse_args(pio.argv_after_dashes())
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
-    stations = [solve_station(*s) for s in STATIONS]
+    sp = [strut_points(s) for s in STRUTS]
     print("Pol (z, h): %.4f %.4f, A_MAX %.5f rad" % (POLE[0], POLE[1], A_MAX))
-    for s in stations:
-        print(
-            "Station %s: t %.4f  B (%.3f %.3f)  S0 (%.3f %.3f)  K0 (%.3f %.3f)  L1 %.4f L2 %.4f | Hub S %.1f mm, Knie steigt %.1f mm | unten g %.3f (Knie %.1f mm) | "
-            "oben g %.3f C (%.3f %.3f) (Knie %.1f mm, Zapfen S %.1f mm) | Klaffen %.1f mm"
-            % (s["name"], s["t"], s["B"][0], s["B"][1], s["S0"][0], s["S0"][1], s["K0"][0], s["K0"][1], s["L1"], s["L2"], s["sRise"] * 1000, s["kneeRise"] * 1000,
-               s["lower"]["ratio"], s["lower"]["kneeErr"] * 1000, s["upper"]["ratio"], s["upper"]["hinge"][2], s["upper"]["hinge"][1], s["upper"]["kneeErr"] * 1000,
-               s["upper"]["sErr"] * 1000, s["gapMax"] * 1000)
-        )
+    for s in sp:
+        print("Zylinder %s: t %+.4f  Fuss (z %.3f, h %.4f)  Anker (z %.3f, h %.4f)  Laenge zu %.1f mm, offen %.1f mm" % (
+            s["name"], s["t"], s["foot"][0], s["foot"][1], s["anchor"][0], s["anchor"][1], dist(s["foot"], s["anchor"]) * 1000,
+            dist(s["foot"], rot(s["anchor"], POLE, A_MAX)) * 1000))
 
     parts, stats = [], []
     for lod in args.lods.split(","):
         for k in range(4):
-            made = [build_bock(k, stations, lod)]
+            made = [build_bock(k, sp, lod)]
             if LODS[lod]["mount"]:
-                made.append(build_mount(k, stations, lod))
+                made.append(build_mount(k, sp, lod))
             if LODS[lod]["vent"]:
                 made.append(build_vent(k, lod))
-            for i, s in enumerate(stations):
-                made.append(build_lower(k, s, i, lod))
-                made.append(build_upper(k, s, i, lod))
             for ob in made:
                 o, b, vol = solid_check(ob)
                 assert o == 0 and b == 0, "%s nicht wasserdicht: offen %d, mehrfach %d" % (ob.name, o, b)
@@ -527,7 +379,7 @@ def main():
         print("SUMME %-6s %d Teile, %d Ecken, %d Dreiecke" % (lod, sum(1 for s in stats if s[0] == lod), vx, tr))
     meta = {
         "name": "cinder-ringhw",
-        "step": "3C-3b",
+        "step": "3C-4c-2b",
         "script": pio.sha256_files([os.path.abspath(__file__), os.path.join(HERE, "pods_mesh_io.py")]),
         "surface": [list(p) for p in SURFACE],
         "liner": [list(p) for p in LINER],
@@ -540,17 +392,18 @@ def main():
         "servoMax": SERVO_MAX,
         "aMax": A_MAX,
         "lods": LODS,
-        "design": {"u": U, "tOff": T_OFF, "barW": BAR_W, "barTh": BAR_TH, "eyeR": EYE_R, "pinR": PIN_R, "clearB": CLEAR_B, "clearS": CLEAR_S, "vent": VENT, "strip": STRIP},
-        "stations": stations,
+        "design": {"pinR": PIN_R, "strutRadius": STRUT_RADIUS, "strutUnder": STRUT_UNDER, "foot": FOOT, "anchor": ANCH, "cheekTh": CHEEK_TH, "plate": list(PLATE), "vent": VENT, "strip": STRIP},
+        "struts": sp,
     }
     size = pio.write_podmesh(args.out, meta, parts)
     print("geschrieben:", args.out, size, "Bytes")
     if args.preview:
-        preview(args.preview, stations)
+        preview(args.preview, sp)
 
 
-def preview(dirpath, stations):
-    """Zwei Bilder (Cycles, CPU): Hardware unter Segment 0, zu und voll offen (Stuecke um B, C und den Pol gedreht wie im Spiel)."""
+
+def preview(dirpath, sp):
+    """Zwei Bilder (Cycles, CPU): Hardware und Zylinder unter Segment 0, zu und voll offen (Lager mit dem Segment um den Pol gedreht, Zylinder von Fuss zu Anker wie im Spiel)."""
     os.makedirs(dirpath, exist_ok=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -641,28 +494,51 @@ def preview(dirpath, stations):
         c, s = math.cos(a), math.sin(a)
         return Vector((c * t + s * h, -s * t + c * h, z))
 
+    strut_obs = []
+
+    def strut_cyl(p0, p1, r, mt):
+        d = p1 - p0
+        bm2 = bmesh.new()
+        c = bmesh.ops.create_cone(bm2, cap_ends=True, cap_tris=False, segments=24, radius1=r, radius2=r, depth=d.length)
+        bmesh.ops.transform(bm2, matrix=Matrix.Translation((p0 + p1) / 2) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4(), verts=c["verts"])
+        me2 = bpy.data.meshes.new("strut")
+        bm2.to_mesh(me2)
+        bm2.free()
+        o2 = bpy.data.objects.new("strut", me2)
+        bpy.context.collection.objects.link(o2)
+        o2.data.materials.append(mt)
+        for f in o2.data.polygons:
+            f.use_smooth = True
+        strut_obs.append(o2)
+
+    def struts(frac):
+        for o2 in strut_obs:
+            bpy.data.objects.remove(o2)
+        strut_obs.clear()
+        a = frac * A_MAX
+        for s in sp:
+            F, A1 = s["foot"], rot(s["anchor"], POLE, a)
+            pF, pA = hinge_world((s["t"], F[1], F[0]), 0), hinge_world((s["t"], A1[1], A1[0]), 0)
+            strut_cyl(pF + (pA - pF) * 0.0, pF + (pA - pF) * 0.62, STRUT_RADIUS, kinds[0])
+            strut_cyl(pF + (pA - pF) * 0.12, pF + (pA - pF) * 1.0, STRUT_RADIUS * 0.54, kinds[1])
+
     def pose(frac):
         for ob in bpy.data.objects:
             ob.matrix_world = Matrix.Identity(4)
+        struts(frac)
         if frac == 0:
             return
         a = frac * A_MAX
         axis = Vector((math.cos(a0), -math.sin(a0), 0))
         pole = Vector((POLE[1] * math.sin(a0), POLE[1] * math.cos(a0), POLE[0]))
 
-        def about(ob, c, ang):
-            ob.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(-ang, 4, axis) @ Matrix.Translation(-c) @ ob.matrix_world
+        def about(ob, c, ang_):
+            ob.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(-ang_, 4, axis) @ Matrix.Translation(-c) @ ob.matrix_world
 
         about(skin, pole, a)
         for ob in bpy.data.objects:
-            n = ob.name
-            if n.startswith("mount0"):
+            if ob.name.startswith("mount0"):
                 about(ob, pole, a)
-            for i, s in enumerate(stations):
-                if n.startswith("lo0_%d_" % i):
-                    about(ob, hinge_world(s["lower"]["hinge"], 0), s["lower"]["ratio"] * a)
-                if n.startswith("up0_%d_" % i):
-                    about(ob, hinge_world(s["upper"]["hinge"], 0), s["upper"]["ratio"] * a)
 
     def look(loc, tgt, path):
         cam.location = Vector(loc)

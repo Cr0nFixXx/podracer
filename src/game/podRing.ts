@@ -10,7 +10,7 @@ import { contractAttrs } from './forge/bridge';
 import { TILE, type MatKey } from './podKit';
 import { decodePart, type PodMeshDoc, type PodMeshPart } from './podMesh';
 import type { FlapGeo } from './podParts';
-import { ringHwKind, ringHwMeta, ringHwParts, ringHwPiece, ringHwStations, segAngle, toLocal, toWorld } from './podRingHw';
+import { ringHwKind, ringHwMeta, ringHwParts, ringHwPiece, segAngle, toLocal, toWorld } from './podRingHw';
 import { RING, ringRadius, type RingLod } from './podSegRing';
 
 /** Pol der Bewegung: so weit hinter der Hinterkante, wie das Segment lang ist (Vorderkante hebt sich doppelt so weit wie die Hinterkante).
@@ -94,7 +94,7 @@ export function ringFlaps(seg: number): FlapGeo[] {
 // bewegte Stuecke relativ zu ihrem Gelenk im Rahmen (t, h, z) des Segments (genau der Rahmen, in dem `tagHardwarePiece` sie wieder einsetzt),
 // feste Stuecke unveraendert im Motorrahmen.
 
-/** Ein bewegtes Stueck (Segmenthaelfte des Lenkers, unteres oder oberes Glied), bereit fuer `tagHardwarePiece` (podFlaps.ts). */
+/** Ein bewegtes Stueck (das Lager am Anker, dreht mit dem Segment um den Pol), bereit fuer `tagHardwarePiece` (podFlaps.ts). */
 export interface RingHwMove {
   id: string;
   /** Position und Normale relativ zum Gelenk, gedreht in den Rahmen des Segments (t, h, z). */
@@ -103,7 +103,7 @@ export interface RingHwMove {
   hinge: THREE.Vector3;
   /** Winkel der Segmentmitte, wie `FlapGeo.phi`. */
   phi: number;
-  /** Vorzeichenbehafteter Faktor am Servo-Winkel, wie `FlapGeo.sign * gain`: Segment `-RING_GAIN`, Glieder `-ratio * RING_GAIN` (dasselbe Vorzeichen, Faktor je Glied). */
+  /** Vorzeichenbehafteter Faktor am Servo-Winkel, wie `FlapGeo.sign * gain`: das Lager am Segment `-RING_GAIN` (Faktor 1 um den Pol). */
   gain: number;
   /** Werkstoffart 0 bis 4 fuer `flapHardwareMaterial`. */
   kind: number;
@@ -112,26 +112,20 @@ export interface RingHwMove {
 export interface RingHwFixed { id: string; geo: THREE.BufferGeometry; kind: number }
 export interface RingHwBuild { moving: RingHwMove[]; fixed: RingHwFixed[] }
 
-/** 3C-4c-2a: die Zweigelenk-Lenker (`lo*`, `up*`) aus 3C-3b werden im Spiel nicht mehr gebaut; die schraeg liegenden Zylinder (podRingStrut.ts, Bau in podFlaps.ts)
- *  ersetzen sie, exakt bei jedem Winkel. Die Daten behalten die Lenker bis 3C-4c-2b (Blender); `true` stellt den Stand von 3C-3c wieder her. */
-export const RING_LINKS_IN_GAME = false;
-
 /** Alle Stuecke der Stufe zu `seg` (`ringLodFor`), je Aufruf frische Geometrie (der Aufrufer uebernimmt und entsorgt sie). Reihenfolge wie in den Daten. */
 export function ringHardware(seg: number): RingHwBuild {
-  const meta = ringHwMeta(), stations = ringHwStations();
+  const meta = ringHwMeta();
   const moving: RingHwMove[] = [], fixed: RingHwFixed[] = [];
   for (const [id, p] of ringHwParts(ringLodFor(seg))) {
-    const { cls, k, s } = ringHwPiece(id);
-    if ((cls === 'lower' || cls === 'upper') && !RING_LINKS_IN_GAME) continue;
+    const { cls, k } = ringHwPiece(id);
     const kind = ringHwKind(p);
     const position = p.position.slice(), normal = p.normal.slice();
     let hinge: THREE.Vector3 | null = null, gain = 0;
     if (cls !== 'static') {
-      const hp = cls === 'segment' ? ([0, meta.pole.h, meta.pole.z] as const) : cls === 'lower' ? stations[s].lower.hinge : stations[s].upper.hinge;
-      const ratio = cls === 'segment' ? 1 : cls === 'lower' ? stations[s].lower.ratio : stations[s].upper.ratio;
-      const w = toWorld(hp[0], hp[1], hp[2], k);
+      // das Lager am Anker dreht starr mit dem Segment um den Pol (Faktor 1)
+      const w = toWorld(0, meta.pole.h, meta.pole.z, k);
       hinge = new THREE.Vector3(w[0], w[1], w[2]);
-      gain = -ratio * RING_GAIN;
+      gain = -RING_GAIN;
       for (let i = 0; i < p.vertices; i++) {
         const l = toLocal(position[i * 3] - hinge.x, position[i * 3 + 1] - hinge.y, position[i * 3 + 2] - hinge.z, k);
         position[i * 3] = l[0]; position[i * 3 + 1] = l[1]; position[i * 3 + 2] = l[2];

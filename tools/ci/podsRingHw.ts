@@ -1,22 +1,18 @@
-// ===== 3C-3b: die Hardware unter dem Segmentring (src/game/podRingHw.ts, Daten aus Blender) =====
+// ===== 3C-3b / 3C-4c-2b: die Hardware unter dem Segmentring (src/game/podRingHw.ts, Daten aus Blender) =====
 // Teil der Modultests von Teil 3 (aufgerufen aus unitPods.ts). Pruefen ohne Blender und ohne Browser: Metadaten gegen die Konstanten, alle Teile je Stufe,
-// Werkstoffarten, Einbauraum (Wand, Haut, Rippen) in der Ruhe UND in vier Zwischenstellungen bis voll offen, die Mechanik des Zweigelenks (wie weit das Knie
-// klafft, ob jeder wahre Zapfenort in seiner Lasche liegt), Frische der Daten gegen das Skript.
+// Werkstoffarten, Einbauraum (Wand, Haut, Rippen), Fuss- und Ankerpunkte der Zylinder gegen podRingStrut.ts, die Augen der Gabeln im Netz, die Bewegung der Lager,
+// Frische der Daten gegen das Skript. (Die Mechanik-Tests des Zweigelenks aus 3C-3b entfielen mit den Lenkern.)
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { RING_GAIN, RING_POLE } from '../../src/game/podRing';
-import {
-  dist2, lugDistance, posePoint, ringHwKind, ringHwMeta, ringHwParts, ringHwPiece, ringHwStations, rot2, toLocal, trueKnee, type RingHwStation,
-} from '../../src/game/podRingHw';
+import { dist2, posePoint, ringHwKind, ringHwMeta, ringHwParts, ringHwStruts, toLocal } from '../../src/game/podRingHw';
+import { CROSS_RIBS, RING_STRUTS, STRUT_RADIUS, STRUT_UNDER, ringStrutPoints, strutRotate } from '../../src/game/podRingStrut';
 import { RING, RING_LINER, RING_SURFACE, RING_LODS, linerRadius, ringRadius } from '../../src/game/podSegRing';
-import type { PodMeshPart } from '../../src/game/podMesh';
 import type { Bench } from './unitPods';
 
 const FILE = 'src/assets/pods/cinder-ringhw.json';
 /** Dreiecke je Bank und Stufe (Grenzen, nicht Wuensche: ein Spielerpod hat zwei Baenke). */
-const TRI_MAX: Record<string, number> = { fine: 26000, mid: 11000, coarse: 2000 };
-/** Grenzen der Mechanik (gemessen in 3C-3b, siehe Bericht): Klaffen am Knie und Abweichung des Segmentzapfens, in m, sowie Laschenlaenge. */
-const GAP_MAX = 0.0135, S_ERR_MAX = 0.0125, LUG_HALF_MAX = 0.016;
+const TRI_MAX: Record<string, number> = { fine: 10000, mid: 2600, coarse: 400 };
 /** Sammelt Verstoesse (je Schluessel der schlimmste), damit ein Lauf alle Fehler zeigt und nicht nur den ersten. */
 function collector() {
   const worst = new Map<string, { v: number; msg: string }>();
@@ -31,7 +27,6 @@ const IDS = (lod: string) => {
   for (let k = 0; k < 4; k++) {
     ids.push(`bock${k}`);
     if (lod !== 'coarse') ids.push(`mount${k}`, `vent${k}`);
-    for (let s = 0; s < 4; s++) ids.push(`lo${k}_${s}`, `up${k}_${s}`);
   }
   return ids;
 };
@@ -45,7 +40,7 @@ export function ringHwTests({ test, ok, eq }: Bench) {
     eq(JSON.stringify(meta.liner), JSON.stringify(RING_LINER), 'inner wall (3C-3a)');
     for (const key of ['z0', 'z1', 'gap', 'thick', 'rib', 'ribH'] as const) eq(meta.ring[key], RING[key], `RING.${key}`);
     eq(JSON.stringify(meta.ring.centers), JSON.stringify(RING.centers), 'segment centers');
-    eq(meta.step, '3C-3b', 'step');
+    eq(meta.step, '3C-4c-2b', 'step');
     ok(Math.abs(meta.pole.z - RING_POLE.z) < 1e-9 && Math.abs(meta.pole.h - RING_POLE.r) < 1e-9, `pole ${meta.pole.z}, ${meta.pole.h} equals RING_POLE`);
     ok(Math.abs(meta.ringGain - RING_GAIN) < 1e-12, 'RING_GAIN');
     ok(Math.abs(meta.aMax - A_MAX) < 1e-9, `aMax ${meta.aMax} equals RING_GAIN * 1.05 * 1.06 (${A_MAX})`);
@@ -61,7 +56,7 @@ export function ringHwTests({ test, ok, eq }: Bench) {
   });
 
   test('pods: 3C-3b every level of detail has all its parts, within the triangle and size budgets, one material per part', () => {
-    ok(statSync(FILE).size < 2.4e6, `file size ${(statSync(FILE).size / 1e6).toFixed(2)} MB below 2.4 MB`);
+    ok(statSync(FILE).size < 0.7e6, `file size ${(statSync(FILE).size / 1e6).toFixed(2)} MB below 0.7 MB (3C-3b: 1.44 MB with the links)`);
     for (const lod of RING_LODS) {
       const parts = ringHwParts(lod);
       const want = IDS(lod);
@@ -92,9 +87,8 @@ export function ringHwTests({ test, ok, eq }: Bench) {
           const lo = linerRadius(z), hi = ringRadius(z) - RING.thick;
           n++;
           if (r < lo - 0.0035) col.add(`${lod}/${id} wall`, lo - r, `${lod}/${id}: z ${z.toFixed(3)} is ${((lo - r) * 1000).toFixed(1)} mm in the wall (at most 3.5 embedded)`);
-          // Die Lagerplatten sind in die 30 mm dicke Haut eingeschweisst. Vorn ueberspannt die Platte den Knick der Flaeche bei z 1,681 (davor 33 Grad Neigung),
-          // dort steckt sie bis 13 mm in der Haut: von aussen unsichtbar, solange sie weit unter der Wanddicke bleibt (hier 15 mm).
-          const skinMax = id.startsWith('mount') ? 0.015 : 0.0035;
+          // 3C-4c-2b: die Lager haengen unter den Querrippen (nicht mehr in der Haut), nichts steckt mehr als die Plattentiefe in der Haut.
+          const skinMax = 0.0035;
           if (r > hi + skinMax) col.add(`${lod}/${id} skin`, r - hi, `${lod}/${id}: z ${z.toFixed(3)} is ${((r - hi) * 1000).toFixed(1)} mm in the skin (at most ${skinMax * 1000} embedded)`);
           if (z < RING.z0 + 0.03 || z > RING.z1 - 0.01) col.add(`${lod}/${id} z`, 1, `${lod}/${id}: z ${z.toFixed(3)} lies outside the segments`);
           for (const zc of meta.crossRibs) {
@@ -104,159 +98,85 @@ export function ringHwTests({ test, ok, eq }: Bench) {
       }
     }
     ok(col.count === 0, col.report());
-    ok(n > 40000, `${n} corners checked`);
+    ok(n > 15000, `${n} corners checked`);
   });
 
-  test('pods: 3C-3b mechanics: the knee gap, the segment pin and the slot lugs hold at 33 angles from closed to full servo', () => {
-    const st = ringHwStations();
-    eq(st.length, 4, 'four stations per segment (front and rear, left and right)');
-    for (const s of st) {
-      ok(Math.abs(dist2(s.B, s.K0) - s.L1) < 1e-9 && Math.abs(dist2(s.S0, s.K0) - s.L2) < 1e-9, `${s.name}: the link lengths are the distances of the closed pins`);
-      ok(s.lower.ratio > 2 && s.upper.ratio < -2, `${s.name}: the lower link rises (${s.lower.ratio.toFixed(2)}), the upper folds the other way (${s.upper.ratio.toFixed(2)})`);
-      ok(Math.abs(s.lower.hinge[1] - s.B[1]) < 1e-12 && Math.abs(s.lower.hinge[2] - s.B[0]) < 1e-12, `${s.name}: the lower link turns about its bearing block pin B`);
-      const C: [number, number] = [s.upper.hinge[2], s.upper.hinge[1]], Bp: [number, number] = [s.B[0], s.B[1]];
-      const pole: [number, number] = [meta.pole.z, meta.pole.h];
-      let gap = 0, sErr = 0, kneeLow = 0, prev: [number, number] = [s.K0[0], s.K0[1]];
-      for (let i = 0; i <= 32; i++) {
-        const a = (A_MAX * i) / 32;
-        const kt = trueKnee(s, a, prev);
-        ok(kt !== null, `${s.name}: the link reaches the lift at a ${a.toFixed(4)}`);
-        prev = kt!;
-        const kLow = rot2(s.K0, Bp, s.lower.ratio * a);                // Zapfen des unteren Glieds (traegt den Kniebolzen)
-        const sSeg = rot2(s.S0, pole, a);                              // Zapfen am Segment (Lager)
-        const kUp = rot2(s.K0, C, s.upper.ratio * a);                  // Nennauge des oberen Glieds am Knie
-        const sUp = rot2(s.S0, C, s.upper.ratio * a);                  // Nennauge des oberen Glieds am Segment
-        gap = Math.max(gap, dist2(kLow, kUp));
-        sErr = Math.max(sErr, dist2(sSeg, sUp));
-        kneeLow = Math.max(kneeLow, dist2(kLow, prev));
-        // jeder wahre Zapfenort muss in der Lasche liegen (Rahmen des oberen Glieds, relativ zur Nennlage)
-        const back = (P: [number, number]): [number, number] => rot2(P, C, -s.upper.ratio * a);
-        const uS = back(sSeg), uK = back(kLow);
-        const dS = lugDistance(s.upper.lugS, [uS[0] - s.S0[0], uS[1] - s.S0[1]]);
-        const dK = lugDistance(s.upper.lugK, [uK[0] - s.K0[0], uK[1] - s.K0[1]]);
-        ok(dS <= s.upper.lugS.radius - meta.design.pinR - 0.0015, `${s.name}: a ${a.toFixed(4)}: the segment pin is ${(dS * 1000).toFixed(1)} mm from the axis of its slot lug (room ${((s.upper.lugS.radius - meta.design.pinR) * 1000).toFixed(1)})`);
-        ok(dK <= s.upper.lugK.radius - meta.design.pinR - 0.0015, `${s.name}: a ${a.toFixed(4)}: the knee bolt is ${(dK * 1000).toFixed(1)} mm from the axis of its slot lug`);
+  test('pods: 3C-4c-2b the data carry the foot and anchor points of the rams exactly as podRingStrut.ts computes them, and the eyes cover the open tube ends', () => {
+    const st = ringHwStruts();
+    eq(st.length, RING_STRUTS.length, 'one entry per ram of a segment');
+    ok(Math.abs(meta.design.strutRadius - STRUT_RADIUS) < 1e-12 && Math.abs(meta.design.strutUnder - STRUT_UNDER) < 1e-12, 'ram radius and anchor depth under the rib are those of podRingStrut.ts');
+    eq(JSON.stringify(meta.crossRibs), JSON.stringify(CROSS_RIBS), 'cross ribs');
+    RING_STRUTS.forEach((def, i) => {
+      const s = st[i], p = ringStrutPoints(def);
+      eq(s.name, def.name, `${def.name}: name`);
+      ok(s.side === def.side && s.u === def.u && s.zFoot === def.zFoot && s.footLift === def.footLift && s.zRib === def.zRib, `${def.name}: design numbers`);
+      ok(Math.abs(s.t - p.t) < 1e-9, `${def.name}: t ${s.t} vs ${p.t}`);
+      ok(dist2(s.foot, [p.foot[2], p.foot[1]]) < 1e-9, `${def.name}: foot (z, h) ${s.foot} vs ${p.foot[2]}, ${p.foot[1]}`);
+      ok(dist2(s.anchor, [p.anchor[2], p.anchor[1]]) < 1e-9, `${def.name}: anchor (z, h) ${s.anchor} vs ${p.anchor[2]}, ${p.anchor[1]}`);
+      // the anchor turns about the pole exactly as strutRotate does (the bearing turns with the segment, factor 1)
+      for (const a of [0.02, 0.06, A_MAX]) {
+        const r = strutRotate(p.anchor[2], p.anchor[1], a), q = posePoint('segment', s.anchor, a);
+        ok(Math.abs(r[0] - q[0]) < 1e-9 && Math.abs(r[1] - q[1]) < 1e-9, `${def.name}: pose of the anchor at ${a}`);
       }
-      ok(gap <= GAP_MAX, `${s.name}: the knee eyes gap ${(gap * 1000).toFixed(1)} mm at most (limit ${GAP_MAX * 1000})`);
-      ok(sErr <= S_ERR_MAX, `${s.name}: the segment pin is ${(sErr * 1000).toFixed(1)} mm off its nominal eye (limit ${S_ERR_MAX * 1000})`);
-      ok(Math.abs(gap - s.gapMax) < 0.0008 && Math.abs(sErr - s.upper.sErr) < 0.0008, `${s.name}: the recomputed errors (${(gap * 1000).toFixed(1)} / ${(sErr * 1000).toFixed(1)}) equal the recorded ones (${(s.gapMax * 1000).toFixed(1)} / ${(s.upper.sErr * 1000).toFixed(1)})`);
-      ok(kneeLow < 0.003, `${s.name}: the lower link follows the true knee within ${(kneeLow * 1000).toFixed(1)} mm (limit 3)`);
-      ok(s.upper.lugS.half <= LUG_HALF_MAX && s.upper.lugK.half <= LUG_HALF_MAX, `${s.name}: slot lugs half ${(s.upper.lugS.half * 1000).toFixed(1)} / ${(s.upper.lugK.half * 1000).toFixed(1)} mm in ${LUG_HALF_MAX * 1000}`);
-      ok(s.upper.lugS.spread < 0.004 && s.upper.lugK.spread < 0.004, `${s.name}: the deviation lies on a line (cross spread ${(s.upper.lugS.spread * 1000).toFixed(1)} / ${(s.upper.lugK.spread * 1000).toFixed(1)} mm)`);
-    }
+    });
+    // the eyes cover the open tube ends (barrel of radius R at the foot, rod of 0.54 R at the anchor) and the cheeks leave 1 mm to the eye
+    const { foot, anchor, cheekTh } = meta.design;
+    ok(foot.eyeR >= STRUT_RADIUS && foot.eyeLen / 2 + 0.001 > STRUT_RADIUS, `the foot eye (${(foot.eyeR * 1000).toFixed(1)} mm) covers the barrel of ${STRUT_RADIUS * 1000} mm, the cheeks leave room`);
+    ok(anchor.eyeR >= STRUT_RADIUS * 0.54 && anchor.eyeLen / 2 + 0.001 > STRUT_RADIUS * 0.54, `the anchor eye (${(anchor.eyeR * 1000).toFixed(1)} mm) covers the rod of ${(STRUT_RADIUS * 540).toFixed(1)} mm`);
+    ok(cheekTh >= 0.004, 'the cheeks are at least 4 mm thick');
   });
 
-  test('pods: 3C-3b in motion the links stay clear of the wall, under the skin and the mount plate, and out of the cross ribs, in every level of detail', () => {
-    const stations = ringHwStations();
-    const steps = [0, 0.25, 0.5, 0.75, 1];
-    const pole: [number, number] = [meta.pole.z, meta.pole.h];
-    const col = collector();
-    let n = 0;
-    for (const lod of RING_LODS) {
-      const parts = ringHwParts(lod);
-      for (const [id, p] of parts) {
-        const pc = ringHwPiece(id);
-        if (pc.cls !== 'lower' && pc.cls !== 'upper') continue;
-        const s: RingHwStation = stations[pc.s];
-        for (const f of steps) {
-          const a = f * A_MAX;
-          for (let i = 0; i < p.vertices; i++) {
-            const [t, h, z] = toLocal(p.position[i * 3], p.position[i * 3 + 1], p.position[i * 3 + 2], pc.k);
-            const [zp, hp] = posePoint(pc.cls, s, [z, h], a);
-            const r = Math.hypot(t, hp);
-            n++;
-            const wall = linerRadius(zp) + 0.001;
-            if (r < wall) col.add(`${lod}/${id} wall`, wall - r, `${lod}/${id} at ${f}: z ${zp.toFixed(3)} is ${((wall - r) * 1000).toFixed(1)} mm too low (wall)`);
-            const [zs, hs] = rot2([zp, hp], pole, -a); // zurueck in den Rahmen des Segments: dort steht die Haut still
-            const rs = Math.hypot(t, hs), inner = ringRadius(zs) - RING.thick;
-            if (rs > inner - 0.0015) col.add(`${lod}/${id} skin`, rs - inner + 0.0015, `${lod}/${id} at ${f}: z ${zs.toFixed(3)} touches the skin (${((rs - inner + 0.0015) * 1000).toFixed(1)} mm)`);
-            for (const zc of meta.crossRibs) {
-              if (Math.abs(zs - zc) <= RING.rib / 2 + 0.001 && rs > inner - RING.ribH - 0.001) col.add(`${lod}/${id} rib ${zc}`, rs - (inner - RING.ribH), `${lod}/${id} at ${f}: z ${zs.toFixed(3)} stands in the cross rib at ${zc}`);
-            }
-            if (pc.cls === 'upper' && Math.abs(t - s.t_up) < 0.026 && Math.abs(zs - s.S0[0]) < 0.0265 && rs > inner - 0.0075) col.add(`${lod}/${id} plate`, rs - inner + 0.0075, `${lod}/${id} at ${f}: the lug is ${((rs - inner + 0.0075) * 1000).toFixed(1)} mm into the mount plate`);
-          }
-        }
-      }
-    }
-    ok(col.count === 0, col.report());
-    ok(n > 100000, `${n} corner positions checked`);
-  });
-
-  test('pods: 3C-3b in the mesh, the knee bolt follows the true knee, the bearing eye stays on its pin, and every pin stays inside its slot lug (fine and mid)', () => {
-    const stations = ringHwStations();
-    const { pinR, eyeR } = meta.design;
-    type P2 = [number, number];
-    /** Mitte (z, h) der Netzecken, die `pick` waehlt (Rahmen des Segments k). */
-    const centroid = (p: PodMeshPart, k: number, pick: (t: number, z: number, h: number) => boolean): P2 => {
-      let sz = 0, sh = 0, n = 0;
-      for (let i = 0; i < p.vertices; i++) {
-        const [t, h, z] = toLocal(p.position[i * 3], p.position[i * 3 + 1], p.position[i * 3 + 2], k);
-        if (pick(t, z, h)) { sz += z; sh += h; n++; }
-      }
-      ok(n >= 6, `${p.id}/${p.lod}: ${n} pin corners found`);
-      return [sz / n, sh / n];
-    };
-    const cross = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const hull = (pts: P2[]): P2[] => {
-      const s = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      const lo: P2[] = [], up: P2[] = [];
-      for (const p of s) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-      for (const p of s.slice().reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
-      return lo.slice(0, -1).concat(up.slice(0, -1));
-    };
-    /** Abstand des Punktes von der Huelle nach innen (negativ: ausserhalb). */
-    const inside = (h: P2[], p: P2) => {
-      let m = Infinity;
-      for (let i = 0; i < h.length; i++) {
-        const a = h[i], b = h[(i + 1) % h.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        m = Math.min(m, cross(a, b, p) / l);
-      }
-      return m;
-    };
-    const col = collector();
+  test('pods: 3C-4c-2b in the mesh, the eye of every foot block and bearing is centred on the foot or anchor point of its ram (fine and mid)', () => {
+    const st = ringHwStruts();
     for (const lod of ['fine', 'mid'] as const) {
       const parts = ringHwParts(lod);
       for (let k = 0; k < 4; k++) {
-        const mt = parts.get(`mount${k}`)!;
-        for (let si = 0; si < 4; si++) {
-          const s = stations[si];
-          const lo = parts.get(`lo${k}_${si}`)!, up = parts.get(`up${k}_${si}`)!;
-          const knee = centroid(lo, k, (t, z, h) => Math.abs(t - s.t) < 0.0105 && Math.abs(Math.hypot(z - s.K0[0], h - s.K0[1]) - pinR) < 3e-4);
-          const bEye = centroid(lo, k, (t, z, h) => Math.abs(t - s.t_low) < 0.0045 && Math.abs(Math.hypot(z - s.B[0], h - s.B[1]) - eyeR) < 3e-4);
-          const sPin = centroid(mt, k, (t, z, h) => Math.abs(t - s.t_up) < 0.0135 && Math.abs(Math.hypot(z - s.S0[0], h - s.S0[1]) - pinR) < 3e-4);
-          ok(Math.hypot(knee[0] - s.K0[0], knee[1] - s.K0[1]) < 5e-4, `${lod}/lo${k}_${si}: the knee bolt of the mesh sits on K0`);
-          ok(Math.hypot(bEye[0] - s.B[0], bEye[1] - s.B[1]) < 5e-4, `${lod}/lo${k}_${si}: the lower eye of the mesh sits on B`);
-          ok(Math.hypot(sPin[0] - s.S0[0], sPin[1] - s.S0[1]) < 5e-4, `${lod}/mount${k}: the bearing pin of the mesh sits on S0`);
-          const cS: P2 = [s.S0[0] + s.upper.lugS.c[0], s.S0[1] + s.upper.lugS.c[1]], cK: P2 = [s.K0[0] + s.upper.lugK.c[0], s.K0[1] + s.upper.lugK.c[1]];
-          const zoneS: P2[] = [], zoneK: P2[] = [];
-          for (let i = 0; i < up.vertices; i++) {
-            const [t, h, z] = toLocal(up.position[i * 3], up.position[i * 3 + 1], up.position[i * 3 + 2], k);
-            if (Math.abs(t - s.t_up) > 0.0045) continue;
-            if (Math.hypot(z - cS[0], h - cS[1]) <= s.upper.lugS.half + s.upper.lugS.radius + 0.0015) zoneS.push([z, h]);
-            if (Math.hypot(z - cK[0], h - cK[1]) <= s.upper.lugK.half + s.upper.lugK.radius + 0.0015) zoneK.push([z, h]);
-          }
-          ok(zoneS.length > 8 && zoneK.length > 8, `${lod}/up${k}_${si}: both lugs are in the mesh (${zoneS.length} / ${zoneK.length} corners)`);
-          let prev: P2 = [s.K0[0], s.K0[1]];
-          for (let i = 0; i <= 32; i++) {
-            const a = (A_MAX * i) / 32;
-            const kt = trueKnee(s, a, prev)!;
-            prev = kt;
-            const kp = posePoint('lower', s, knee, a);
-            const dk = Math.hypot(kp[0] - kt[0], kp[1] - kt[1]);
-            if (dk > 0.003) col.add(`${lod}/lo${k}_${si} knee`, dk, `${lod}/lo${k}_${si}: the posed knee bolt is ${(dk * 1000).toFixed(1)} mm from the true knee at ${i}/32`);
-            const be = posePoint('lower', s, bEye, a);
-            const db = Math.hypot(be[0] - s.B[0], be[1] - s.B[1]);
-            if (db > 0.0006) col.add(`${lod}/lo${k}_${si} B`, db, `${lod}/lo${k}_${si}: the lower eye leaves its bearing pin B by ${(db * 1000).toFixed(1)} mm at ${i}/32`);
-            if (i % 4 !== 0) continue;
-            const hK = hull(zoneK.map((p) => posePoint('upper', s, p, a)));
-            const hS = hull(zoneS.map((p) => posePoint('upper', s, p, a)));
-            const mK = inside(hK, kp), mS = inside(hS, posePoint('segment', null, sPin, a));
-            if (mK < 0.002) col.add(`${lod}/up${k}_${si} lugK`, 0.002 - mK, `${lod}/up${k}_${si}: the knee bolt is ${(mK * 1000).toFixed(1)} mm inside its lug outline at ${i}/32 (need 2)`);
-            if (mS < 0.002) col.add(`${lod}/up${k}_${si} lugS`, 0.002 - mS, `${lod}/up${k}_${si}: the bearing pin is ${(mS * 1000).toFixed(1)} mm inside its lug outline at ${i}/32 (need 2)`);
+        const jobs = [
+          { what: 'foot', id: `bock${k}`, eye: meta.design.foot, at: (s: (typeof st)[number]) => s.foot },
+          { what: 'anchor', id: `mount${k}`, eye: meta.design.anchor, at: (s: (typeof st)[number]) => s.anchor },
+        ];
+        for (const job of jobs) {
+          const p = parts.get(job.id)!;
+          for (const s of st) {
+            const c = job.at(s);
+            const seen = new Set<string>();
+            let sz = 0, sh = 0, n = 0;
+            for (let i = 0; i < p.vertices; i++) {
+              const [t, h, z] = toLocal(p.position[i * 3], p.position[i * 3 + 1], p.position[i * 3 + 2], k);
+              if (Math.abs(Math.abs(t - s.t) - job.eye.eyeLen / 2) > 1e-5) continue; // the two end faces of the eye
+              if (Math.abs(Math.hypot(z - c[0], h - c[1]) - job.eye.eyeR) > 2e-5) continue; // on its rim
+              const key = `${Math.round(t * 1e5)},${Math.round(h * 1e5)},${Math.round(z * 1e5)}`;
+              if (seen.has(key)) continue; // split corners count once
+              seen.add(key);
+              sz += z; sh += h; n++;
+            }
+            ok(n >= 12, `${lod}/${job.id}/${s.name}: ${n} rim corners of the ${job.what} eye found`);
+            ok(Math.abs(sz / n - c[0]) < 2e-5 && Math.abs(sh / n - c[1]) < 2e-5, `${lod}/${job.id}/${s.name}: the eye is centred on the ${job.what} point (${(sz / n).toFixed(5)}, ${(sh / n).toFixed(5)} vs ${c[0].toFixed(5)}, ${c[1].toFixed(5)})`);
           }
         }
       }
     }
-    ok(col.count === 0, col.report());
+  });
+
+  test('pods: 3C-4c-2b in motion the bearings stay clear of the wall (at least 10 mm) from closed to full servo, in every level of detail', () => {
+    let n = 0, worst = Infinity;
+    for (const lod of RING_LODS) {
+      for (let k = 0; k < 4; k++) {
+        const mount = ringHwParts(lod).get(`mount${k}`);
+        if (!mount) { eq(lod, 'coarse', `${lod}: only the coarse stage has no bearings`); continue; }
+        for (let j = 0; j <= 8; j++) {
+          const a = (A_MAX * j) / 8;
+          for (let i = 0; i < mount.vertices; i++) {
+            const [t, h, z] = toLocal(mount.position[i * 3], mount.position[i * 3 + 1], mount.position[i * 3 + 2], k);
+            const [zp, hp] = posePoint('segment', [z, h], a);
+            const wall = Math.sqrt(Math.max(linerRadius(zp) ** 2 - t * t, 0));
+            worst = Math.min(worst, hp - wall);
+            n++;
+          }
+        }
+      }
+    }
+    ok(worst > 0.010, `the lowest corner of a bearing stays ${(worst * 1000).toFixed(1)} mm above the wall (10 mm required; measured 12.0 mm closed in 3C-4c-2b)`);
+    ok(n > 20000, `${n} corners checked`);
   });
 }
