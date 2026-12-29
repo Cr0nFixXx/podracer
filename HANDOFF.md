@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2O sind geliefert. **Vorrang hat seit 28.12.2026 das Remake von Tatooine (2KR)**: gebaut und geprüft, [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md). Erst nach dem Go des Auftraggebers geht es mit den übrigen Welten in derselben Art und mit 2OA weiter. Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2O sind geliefert. **Vorrang hat seit 28.12.2026 das Remake von Tatooine (2KR)**: gebaut und geprüft, [Bericht](docs/verlauf/2026-12-28-tatooine-remake.md), zuletzt mit Höhlen, Nadeln und Felsrippen aus Blender ([fünfte Runde](docs/verlauf/2026-12-29-tatooine-fels.md)). Erst nach dem Go des Auftraggebers geht es mit den übrigen Welten in derselben Art und mit 2OA weiter. Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|
@@ -24,7 +24,7 @@ Seit 26.12.2026 baut ein zweiter Agent **gleichzeitig** die Pods um. Ausgangspun
 - **Hier nicht anfassen:** alle Pod-Dateien, `physics.ts`, `lights.ts`, `raceLights.ts`, `showroom.ts`, `render/coat.ts`, `forge/`, `PLAN.PART3.md`, `STATE.PART3.md`.
 - **Vor jedem Commit:** `node tools/ci/bereiche.mjs teil2` (Exit 1 bei einer fremden Datei).
 - **In `Game.ts` und anderen geteilten Dateien** nur Aufrufe ergänzen, nichts umstellen.
-- Er merged Teil 2 regelmäßig in seinen Branch, nie umgekehrt. Bitten von ihm stehen in seiner `STATE.PART3.md`.
+- Er merged Teil 2 regelmäßig in seinen Branch, nie umgekehrt. Bitten laufen seit 29.12.2026 nur noch über GitHub-Issues mit den Labels `VON Agent …` und `AN Agent …`, ebenso die Anweisungen des Auftraggebers. Zu Beginn jeder Sitzung offene Issues mit `AN Agent 9E` lesen.
 
 ## Git-Stand
 

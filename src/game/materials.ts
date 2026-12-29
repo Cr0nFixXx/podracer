@@ -51,6 +51,7 @@ export interface SurfaceOpts {
   detailScale?: number;
   /** Fraction of exposed stone in this road's loose sediment. */
   aggregate?: number;
+  /** metres of one tile of that grit (default 9.43: chips of 30 to 50 cm, for wild ground). A made road has grit of a few centimetres */ grit?: number;
   detailKind?: DetailKind;
   triplanar?: { set: TexSet; scale: number; tint?: string };
   ledge?: { color: string; amount: number; rough?: number };
@@ -287,7 +288,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (o.aggregate) {
     const drift = texture(macro, wpos.mul(0.0087)).rg.sub(0.5);
     const soil = texture(macro, wpos.mul(vec2(0.032,0.071)).add(drift.mul(0.47)));
-    const gritUV = wpos.mul(1/9.43).add(drift.mul(0.49)).add(soil.rg.mul(0.059));
+    const gritUV = wpos.mul(1/(o.grit ?? 9.43)).add(drift.mul(0.49)).add(soil.rg.mul(0.059));
     const grain = aggregateTexture(), dx = dFdx(gritUV), dy = dFdy(gritUV);
     const resolvable = ssInv(0.062,0.009,length(fwidth(gritUV)));
     // Trace raised aggregate on its own height channel, not the kerb atlas.

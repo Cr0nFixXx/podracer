@@ -44,6 +44,9 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 
 ## Tunnel und Höhlen
 
+**Fels aus Blender** (seit 29.12.2026, Regel des Auftraggebers: Modelle immer in Blender auf den Render-Sandboxes). [fels.py](../../tools/blender/fels.py) baut Gestein als Volumen aus Bänken und Klüften. Eine Höhle ist ein gerades Stück von 72 m, das sich wiederholt und von [gallery.ts](../../src/game/courses/gallery.ts) um die Straße gelegt wird. Neue Höhle: Funktion in `fels.py`, Einbauten daneben, Eintrag in `CAVES` (`rockParts.ts`), Zuordnung in `courses/tatooine.ts`. Zwei Strecken teilen sich nie eine Höhle. Die Tests `caves` und `outcrops` halten den Lichtraum über der Piste (8,4 m) und den Abstand der Felsrippen frei.
+
+
 `roof > 0` markiert das Dach. `tun` unterscheidet Standardtunnel (1), Unterwasserröhre (2), Höhle oder Stollen (3) und Unterführung (4). Zero-G ist eine eigene Streckeneigenschaft. Für Schale, Kamera und Kollision `tunnelProfile`, `tunnelArc`, `tunnelCeiling`, `TUNNEL_SHOULDER` und die zusätzliche Kammerbreite gemeinsam betrachten. [Physik an Portalen](physik-steuerung.md)
 
 Eine Höhle ist ein zusammenhängender Dachlauf. `TrackDef.cave` überschreibt die Vorlage der Welt. Die Endwand einer abzweigenden Röhre muss dem Schnitt der beiden Öffnungen folgen. Die 45-m-Knickgrenze in `tryCaveBranch` gilt für Oovo IV und streckeneigene Höhlen, nicht pauschal rückwirkend für alle alten Welthöhlen. `LONG_FORK` hält die Ausgänge langer Tunnel von der nächsten Gabelung fern.

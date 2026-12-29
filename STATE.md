@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 41
+**Session Number:** 42
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -241,6 +241,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `tools/ci/unit.ts`: Tests `caves` und `outcrops` ans Ende, sie entpacken den Bausatz (2KR).
+- `src/game/materials.ts` (`grit`), `world.ts`: Splitt der Wüstenpiste mit 2,3 statt 9,4 m Kachel, vorher sah er aus wie in Plastik gedrückte Noppen (2KR).
 - `tools/blender/fels.py` (neu), `src/assets/kits/fels.json`, `src/game/rockParts.ts` (neu): Fels als Volumen aus Bänken und Klüften, in Blender ausgedünnt, mit Verdeckung und Lampenlicht samt Schatten gebacken. Zwei Höhlen, acht Nadeln, drei Felsrippen, je bis zu vier Stufen (2KR).
 - `src/game/courses/gallery.ts` (neu), `courses/tatooine.ts`, `tools/blender/tatooine.py` (`stollen`, `lager`): die Höhlen und ihre Einbauten entlang der Straße (2KR).
 - `src/game/outcrops.ts` (neu), `rockKit.ts` (`ribForms`, `modelled`), `world.ts`: Felsrippen auf steilen Hängen in Sicht der Piste, Nadeln statt der im Browser geschnitzten Türme auf `desert` und `mesa` (2KR).
@@ -512,8 +514,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T01:15Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-29T01:14Z | 2KR | `THIS` | ONLY="caves: rock", "outcrops: ribs", "canyons: the three" npm run check:unit | PASS | Nichts unter 8,4 m über der Fahrbahn, keine Rippe näher als 3 m an einer Straße. |
+| 2026-12-29T02:40Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T01:34Z | 2KR | Arbeitsbaum der CPU-Sandbox, Inhalt gleich `THIS` | npm run check:unit | PASS | 509 Modultests. |
+| 2026-12-29T01:24Z | 2KR | `cfe55499e8593ebcbe4830d85ce11dd4014807d4` | gates.sh auf der CPU-Sandbox | FAIL | Ein Modultest von 509: `Boonta-Kessel: nothing of its scenery reaches into the road`. Der neue Test lud den Bausatz vor den alten, die dann ihre Platzhalter nicht mehr fanden. Die zwei neuen Tests stehen jetzt am Ende. Übrige vier Prüfungen Exit 0. |
+| 2026-12-29T01:14Z | 2KR | `cfe55499e8593ebcbe4830d85ce11dd4014807d4` | ONLY="caves: rock", "outcrops: ribs", "canyons: the three" npm run check:unit | PASS | Nichts unter 8,4 m über der Fahrbahn, keine Rippe näher als 3 m an einer Straße. |
 | 2026-12-29T01:05Z | 2KR | Arbeitsbaum | Dieselben Tests im ersten Anlauf | FAIL | Planen der Klamm standen in 6 m Höhe bis 2,5 m über der Piste, eine Rippe hing an einer Geländekante in der Luft. Beides behoben. |
 | 2026-12-29T01:08Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0, aber nur 61 MB frei. Danach `fels.json` verlustfrei von 15,2 auf 10,1 MB gepackt. |
 | 2026-12-28T23:43Z | 2KR | `4095354cc4310d3b16bd22eb5dbded40f24186f6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 507 Modultests, alle Strecken, Relay, HTTP 200. |
@@ -794,7 +798,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.
+- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
+- **`cfe55499e8593ebcbe4830d85ce11dd4014807d4`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.
 - **`4790010346a92809ac9442b696a3fa41b82d7834`:** 2KR: Quittung für `4095354`, Sitzung 41.
 - **`4095354cc4310d3b16bd22eb5dbded40f24186f6`:** 2KR: Wand über der Salzpfanne behoben, Fels folgt dem echten Hang, Falten weg, Arena-Tunnel neu ausgekleidet.
 - **`5fa43a971b4215d2b4e0ecdaa1408fb1e1f5aeff`:** 2KR: Schwarze und weiße Körner unter Tunneldecken behoben, Schluchtlicht sofort nach Start und Schnitt.
