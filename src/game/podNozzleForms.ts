@@ -1,4 +1,4 @@
-// Nineteen ways to build an exhaust (3Y, 2026-12-28; the four with hinged flaps, as behind a fighter engine, 2026-12-29). Until then every racer wore the same cone of flat petals, 84 to 414 triangles an engine, told apart only by
+// Twenty-one ways to build an exhaust (3Y, 2026-12-28; the six with hinged flaps, as behind a fighter engine, 2026-12-29). Until then every racer wore the same cone of flat petals, 84 to 414 triangles an engine, told apart only by
 // the cut of its tips. Here the form itself differs, so a racer is known by the part its driver's camera looks at all race long. Everything lands in the one
 // petal mesh of the engine (`petalMaterial`), so no form costs a draw call. Free of three/webgpu and the DOM (bundled in node CI).
 import * as THREE from 'three';
@@ -25,7 +25,9 @@ export type NozzleForm =
   | 'jet'     // broad flaps, worked by rods from a ring outside
   | 'ejector' // short flaps stand clear of the barrel, air comes in through the slot, the hot nozzle sits deep inside
   | 'teeth'   // long smooth flaps, every end cut to a blunt point
-  | 'lance';  // narrow flaps, very long, behind a fixed ring of plates and tied by two bands of links
+  | 'lance'   // narrow flaps, very long, behind a fixed ring of plates and tied by two bands of links
+  | 'battery' // n equal ones side by side on a thrust plate, one behind each burner of the engine
+  | 'organ';  // one great one in the middle, n small pipes round it (turn: the small ones stand in the diagonals)
 
 type Move = (x: number, y: number, z: number) => readonly [number, number, number, number];
 type P3 = [number, number, number];
@@ -47,11 +49,15 @@ interface Wall {
   x?: (v: number) => number; y?: (v: number) => number; from?: number; kind?: number; lip?: number; lining?: number;
 }
 
+/** Several exhausts on one engine, standing in a ring, the first at the top (`splitFlame`, podEngineKit.ts, and `plumeBox`, render/exhaust.ts). */
+export interface SplitJet { n: number; at: number; r: number; lip: number }
 export interface NozzleSite { rH: number; zH: number; len: number; open: number; seg: number; finish: number; still?: PartBuilder; /** the lit disc in the throat of the engine: place and radius */ zT: number; rT: number }
 
 /** Collects the parts of one nozzle and gives every vertex its movement. */
 class Shop {
   private P: number[] = []; private N: number[] = []; private A: number[] = []; private M: number[] = [];
+  /** every ring of flaps: axis and radius at the hinge */ readonly rings: { x: number; y: number; r: number }[] = [];
+  /** several equal exhausts: how many, how far from the axis, radius of one, its lip behind the throat plane of the engine */ jets?: SplitJet;
   readonly rH: number; readonly zH: number; readonly len: number; readonly open: number; readonly q: number; private readonly fin: number; private readonly pb?: PartBuilder; private readonly zT: number; private readonly rT: number;
   constructor(s: NozzleSite) { this.rH = s.rH; this.zH = s.zH; this.len = s.len; this.open = s.open; this.q = s.seg >= 56 ? 4 : s.seg >= 40 ? 3 : s.seg >= 24 ? 2 : 1; this.fin = s.finish + STIFF; this.pb = s.still; this.zT = s.zT; this.rT = s.rT; }
   /** One number per level: middle stage, „Hoch“ and near rivals, Ultra, Extrem. */
@@ -65,6 +71,7 @@ class Shop {
   /** a flap that starts `from` behind the hinge line and swings as a stiff plate */
   swing(ox: number, oy: number, sw: number, L: number, from = 0): Move { return (_x, _y, z) => { const t = unit((this.zH - from - z) / L); return [ox, oy, sw * t, t]; }; }
 
+  lip(t: number) { return this.zT - 0.02 - this.zH + t; }
   private push(p: P3, n: P3, m: readonly number[], kind: number, u: number) { this.P.push(...p); this.N.push(...n); this.A.push(m[0], m[1], m[2]); this.M.push(m[3], kind, this.fin, u); }
   /** A finished body from the kit. */
   add(g: THREE.BufferGeometry, kind: number, move: Move, at?: THREE.Matrix4) {
@@ -99,22 +106,22 @@ class Shop {
     const a = rings[0], b = 1.04; for (let i = 0; i < spokes; i++) this.pb.add('dark', rbox(r * 0.05, r * (b - a), 0.05, 0.004), turned(0, i / spokes * TAU, -sin(i / spokes * TAU) * r * (a + b) / 2, cos(i / spokes * TAU) * r * (a + b) / 2, z));
   }
   /** Ring of hinged flaps: flat plates side by side, a dark seal under every joint, on Ultra a stiffener and a hinge on every back. */
-  flaps(o: { n: number; r0: number; r1: number; L: number; sw: number; th: number; from?: number; belly?: number; /** share of its length the flap loses towards its edges */ point?: number; rib?: number }) {
-    const { n, r0, r1, L, sw, th, from = 0, belly = 0.03, point = 0, rib = 0 } = o, w = PI / n, h = w * 0.94, nv = this.lod(2, 3, 5, 7), R = (v: number) => mix(r0, r1, v) + belly * r0 * sin(PI * v), lean = atan2(r0 - r1, L);
+  flaps(o: { n: number; r0: number; r1: number; L: number; sw: number; th: number; from?: number; belly?: number; /** share of its length the flap loses towards its edges */ point?: number; rib?: number; /** axis of this ring of flaps */ x?: number; y?: number }) {
+    const { n, r0, r1, L, sw, th, from = 0, belly = 0.03, point = 0, rib = 0, x: X = 0, y: Y = 0 } = o, w = PI / n, h = w * 0.94, nv = this.lod(2, 3, 5, 7), R = (v: number) => mix(r0, r1, v) + belly * r0 * sin(PI * v), lean = atan2(r0 - r1, L); this.rings.push({ x: X, y: Y, r: r0 });
     for (let i = 0; i < n; i++) {
-      const c = HALF + i / n * TAU, move = this.swing(cos(c), sin(c), sw, L, from), lie = (v: number, up: number) => new THREE.Matrix4().makeRotationZ(c - HALF).multiply(new THREE.Matrix4().makeRotationX(-lean)).setPosition(cos(c) * (R(v) * cos(h) + up), sin(c) * (R(v) * cos(h) + up), this.zH - from - L * v);
-      this.wall({ arc: () => [c - h, c + h], r: (a, v) => R(v) * cos(h) / cos(a - c), t: (_a, v, u) => from + L * v * (1 - point * abs(2 * u - 1)), th, na: point ? this.lod(2, 2, 4, 6) : this.lod(1, 2, 2, 4), nv, move });
-      const d = c + w, a = (u: number) => d + (u - 0.5) * w * 0.7; this.patch(1, nv, false, (u, v) => { const q = R(v) - th * 1.3; return [cos(a(u)) * q, sin(a(u)) * q, this.zH - from - L * v * (1 - point) * 0.97]; }, DARK, this.swing(cos(d), sin(d), sw, L, from));
+      const c = HALF + i / n * TAU, move = this.swing(cos(c), sin(c), sw, L, from), lie = (v: number, up: number) => new THREE.Matrix4().makeRotationZ(c - HALF).multiply(new THREE.Matrix4().makeRotationX(-lean)).setPosition(X + cos(c) * (R(v) * cos(h) + up), Y + sin(c) * (R(v) * cos(h) + up), this.zH - from - L * v);
+      this.wall({ x: () => X, y: () => Y, arc: () => [c - h, c + h], r: (a, v) => R(v) * cos(h) / cos(a - c), t: (_a, v, u) => from + L * v * (1 - point * abs(2 * u - 1)), th, na: point ? this.lod(2, 2, 4, 6) : this.lod(1, 2, 2, 4), nv, move });
+      const d = c + w, a = (u: number) => d + (u - 0.5) * w * 0.7; this.patch(1, nv, false, (u, v) => { const q = R(v) - th * 1.3; return [X + cos(a(u)) * q, Y + sin(a(u)) * q, this.zH - from - L * v * (1 - point) * 0.97]; }, DARK, this.swing(cos(d), sin(d), sw, L, from));
       if (this.q < 3) continue; const wide = r0 * h * 2;
       this.add(rbox(wide * 0.8, th * 1.9, L * 0.055, 0.004), DARK, move, lie(0.045, th * 0.7)); // hinge
       if (rib) { this.add(rbox(wide * rib, th * 1.1, L * 0.60, 0.005), SKIN, move, lie(0.47, th * 0.35)); for (const v of [0.24, 0.70]) this.add(rbox(wide * 0.72, th * 0.9, L * 0.030, 0.003), SKIN, move, lie(v, th * 0.3)); }
     }
   }
   /** Inside of such a nozzle: plates that narrow to the throat (`rt`, `tt` behind the hinge) and open again behind it. */
-  throat(n: number, r0: number, rt: number, r1: number, tt: number, L: number, sw: number) {
+  throat(n: number, r0: number, rt: number, r1: number, tt: number, L: number, sw: number, X = 0, Y = 0) {
     const w = PI / n, h = w * 0.96;
     for (let i = 0; i < n; i++) {
-      const c = HALF + (i + 0.5) / n * TAU, move = this.swing(cos(c), sin(c), sw, L), plate = (ra: number, rb: number, ta: number, tb: number, nv: number) => this.patch(this.lod(1, 1, 2, 3), nv, false, (u, v) => { const a = c + (2 * u - 1) * h, q = mix(ra, rb, v) * cos(h) / cos(a - c); return [cos(a) * q, sin(a) * q, this.zH - mix(ta, tb, v)]; }, LINING, move);
+      const c = HALF + (i + 0.5) / n * TAU, move = this.swing(cos(c), sin(c), sw, L), plate = (ra: number, rb: number, ta: number, tb: number, nv: number) => this.patch(this.lod(1, 1, 2, 3), nv, false, (u, v) => { const a = c + (2 * u - 1) * h, q = mix(ra, rb, v) * cos(h) / cos(a - c); return [X + cos(a) * q, Y + sin(a) * q, this.zH - mix(ta, tb, v)]; }, LINING, move);
       plate(r0, rt, 0, tt, this.lod(1, 1, 2, 3)); plate(rt, r1, tt, L, this.lod(1, 2, 3, 4));
     }
   }
@@ -138,7 +145,7 @@ class Shop {
   pipe(path: THREE.Vector3[], w: number, kind: number, move: Move, sides = this.lod(4, 5, 8, 10)) { this.add(pipeOn(path, w, sides), kind, move); }
   build() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-    g.setAttribute('aPet', new THREE.Float32BufferAttribute(this.A, 3)); g.setAttribute('aPetMeta', new THREE.Float32BufferAttribute(this.M, 4)); return g;
+    g.setAttribute('aPet', new THREE.Float32BufferAttribute(this.A, 3)); g.setAttribute('aPetMeta', new THREE.Float32BufferAttribute(this.M, 4)); g.userData.rings = this.rings; if (this.jets) g.userData.jets = this.jets; return g;
   }
 }
 
@@ -315,6 +322,30 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     s.throat(n, rH * 0.95, R0 * 0.56, R1 - th * 1.35, fix + L * 0.30, fix * 0.9 + L * 0.98, sw * 0.9); s.burner(6, [0.32, 0.64]); spindle(s, rH * 0.2, -0.04, L * 0.3);
     if (s.q < 2) return; for (const v of [0.2, 0.82]) s.hoop(R0 * (1.056 - 0.02 * v), fix * v, R0 * 0.022, CHROME, s.still(L * 2));
     if (s.q >= 3) for (const v of [0.34, 0.68]) for (let i = 0; i < n; i++) { const c = HALF + (i + 0.5) * w, q = R(v) + th * 0.5; s.add(rbox(R0 * w * 0.52, th * 1.2, L * 0.035, 0.004), v < 0.5 ? CHROME : COPPER, s.swing(cos(c), sin(c), sw, L, fix * 0.9), turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - fix * 0.9 - L * v)); }
+  },
+  battery(s, m) {
+    const R = s.open * 0.975, k = sin(PI / m), R0 = R * k / (1 + k) * 0.955, c = R - R0 * 1.05, L = R0 * 1.42, R1 = R0 * 0.78, th = R0 * 0.042, sw = R0 * 0.10, fix = R0 * 0.34, n = s.lod(6, 8, 13, 15), rest = s.still(L * 2.4); s.dish(R); s.jets = { n: m, at: c, r: R0 * 0.60, lip: s.lip(fix * 0.85 + L * 0.9) };
+    for (let i = 0; i < m; i++) {
+      const a = HALF + i / m * TAU, x = cos(a) * c, y = sin(a) * c, move = s.swing(0, 0, 0, L);
+      s.wall({ r: (_a, v) => R0 * (1.045 - 0.02 * v), t: (_a, v) => fix * v - R0 * 0.12, th: th * 1.3, na: s.lod(10, 18, 36, 48), nv: s.lod(1, 1, 2, 3), move: rest, x: () => x, y: () => y });
+      s.flaps({ n, r0: R0 * 0.975, r1: R1, L, from: fix * 0.85, sw, th, belly: 0.035, rib: 0.36, x, y }); s.throat(n, R0 * 0.90, R0 * 0.60, R1 - th * 1.35, fix + L * 0.30, fix * 0.85 + L * 0.97, sw, x, y); s.glow(R0 * 0.72, x, y, R0 * 0.02);
+      if (s.q >= 2) for (const v of [0.12, 0.86]) s.hoop(R0 * (1.05 - 0.02 * v), fix * v - R0 * 0.12, R0 * 0.030, CHROME, rest, x, y);
+      if (s.q < 3) continue; for (const q of [0.30, 0.56]) s.add(torus(R0 * q, R0 * 0.026, 5, 24), DARK, move, M4.t(x, y, s.zH - R0 * 0.10));
+      for (let j = 0; j < 6; j++) { const w = j / 6 * TAU; s.add(rbox(R0 * 0.045, R0 * 0.56, 0.03, 0.003), DARK, move, turned(0, w, x - sin(w) * R0 * 0.44, y + cos(w) * R0 * 0.44, s.zH - R0 * 0.10)); }
+      const b = a + PI / m, q = R * 0.66, p = (d: number, t: number) => V(cos(b + d) * q, sin(b + d) * q, s.zH - t); s.pipe([p(-0.16, 0.0), p(-0.16, R0 * 0.34), p(0.16, R0 * 0.34), p(0.16, 0.0)], R0 * 0.055, COPPER, rest); // (balance pipe in the valley between two of them)
+    }
+    spindle(s, R0 * 0.30, 0, R0 * 0.9, CHROME);
+  },
+  organ(s, m, diagonal) {
+    const R = s.open * 0.975, few = m < 6, rp = few ? R * 0.155 : min(R * 0.13, R * 0.87 * sin(PI / m) * 0.86), c = R - rp * 1.12, R0 = min(c - rp * 1.22, s.rH * 1.05), L = R0 * (few ? 1.75 : 1.36), R1 = R0 * 0.74, th = R0 * 0.036, sw = R0 * 0.10, n = s.lod(8, 12, 18, 20), rest = s.still(L * 2), Lp = rp * (few ? 4.6 : 3.4); s.dish(R);
+    s.flaps({ n, r0: R0, r1: R1, L, sw, th, belly: 0.03, rib: few ? 0 : 0.36, point: few ? 0.05 : 0 }); s.throat(n, R0 * 0.94, R0 * 0.58, R1 - th * 1.35, L * 0.36, L * (few ? 0.92 : 0.98), sw); s.burner(8, [0.32, 0.66]); spindle(s, R0 * 0.20, -0.04, L * 0.3);
+    if (s.q >= 2) s.hoop(R0 * 1.03, R0 * 0.02, R0 * 0.034, CHROME, rest);
+    if (s.q >= 3) for (const v of few ? [0.34, 0.66] : [0.52]) for (let i = 0; i < n; i++) { const w = HALF + (i + 0.5) / n * TAU, q = mix(R0, R1, v) + 0.03 * R0 + th * 0.4; s.add(rbox(R0 * TAU / n * 0.5, th * 1.2, L * 0.04, 0.004), v < 0.5 ? CHROME : COPPER, s.swing(cos(w), sin(w), sw, L), turned(0, w - HALF, cos(w) * q, sin(w) * q, s.zH - L * v)); }
+    for (let i = 0; i < m; i++) {
+      const a = HALF + (i + (diagonal ? 0.5 : 0)) / m * TAU, x = cos(a) * c, y = sin(a) * c, r = (v: number) => rp * (v < 0.55 ? mix(1, 0.80, v / 0.55) : mix(0.80, 0.96, (v - 0.55) / 0.45));
+      s.wall({ r: (_a, v) => r(v), t: (_a, v) => Lp * v, th: rp * 0.12, na: s.lod(7, 10, few ? 24 : 18, 28), nv: s.lod(1, 2, 5, 8), move: rest, from: 0.08, x: () => x, y: () => y }); s.glow(rp * 0.80, x, y, Lp * 0.10);
+      if (s.q >= 2) s.hoop(rp * 1.04, 0.012, rp * 0.13, DARK, rest, x, y); if (s.q >= 3) for (const v of few ? [0.30, 0.52] : [0.46]) s.hoop(r(v) + rp * 0.03, Lp * v, rp * 0.075, v > 0.5 ? COPPER : CHROME, rest, x, y);
+    }
   },
 };
 

@@ -3,10 +3,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { SplitJet } from '../podNozzleForms';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, Loop, attribute, cameraPosition, clamp, cos, dot, exp, float, length, max, min, mix, modelWorldMatrixInverse, normalize, oneMinus, positionLocal, pow, sin, smoothstep, uniform, userData, varying, vec3, vec4, vertexColor } = TSL;
+const { Fn, Loop, atan, attribute, cameraPosition, clamp, cos, dot, exp, float, length, max, min, mix, modelWorldMatrixInverse, normalize, oneMinus, positionLocal, pow, sin, smoothstep, uniform, userData, varying, vec3, vec4, vertexColor } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -23,22 +24,30 @@ export function lightOnly(mat: THREE.MeshBasicNodeMaterial, light: N) {
   const l = light.toVar(); mat.colorNode = l; mat.opacityNode = clamp(max(l.x, max(l.y, l.z)), 0, 1); return mat;
 }
 
+/** Radius and length of a jet; `split`: several of them in a ring, all in one hull that starts at their lips. */
+export interface JetSize { r: number; len: number; split?: SplitJet }
 /** Hull round one jet in the frame of `flameGeo`: outlet at z = 0, flowing towards -z. Its size stays in `userData.jet`. */
 export function plumeBox(flame: THREE.BufferGeometry) {
   if (!flame.boundingBox) flame.computeBoundingBox();
-  const b = flame.boundingBox!, r = Math.max(b.max.x, b.max.y), len = -b.min.z, g = jetHull(r, len);
+  const J = flame.userData.jets as SplitJet | undefined, b = flame.boundingBox!, len = -b.min.z;
+  if (J) { const r = J.r * 1.18, l = len * LONG, g = new THREE.CylinderGeometry(J.at + r * 1.3, J.at + r * 2, l, SIDES, 1).rotateX(Math.PI / 2).translate(0, 0, -J.lip - l / 2); g.userData.jet = { r, len, split: J }; return g; }
+  const r = Math.max(b.max.x, b.max.y), g = jetHull(r, len);
   g.userData.jet = { r, len };
   return g;
 }
 
 /** Light gathered along one ray through a jet, in the frame of the nozzle (outlet at z = 0, flow towards -z). `eye` and `hit` = camera and near side of the hull. */
-function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: N; power: N; pinch: N; phase: N }): N {
+function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: N; power: N; pinch: N; phase: N }, split?: SplitJet): N {
   const way = hit.sub(eye).toVar(), t0 = length(way).toVar(), dir = normalize(way).toVar(), pinch = u.pinch, clock = u.time;
   // where the ray leaves the box
-  const inv = vec3(1).div(dir.add(vec3(1e-5))), hi = vec3(R.mul(WIDE), R.mul(WIDE), 0), lo = vec3(R.mul(-WIDE), R.mul(-WIDE), L.mul(-LONG)), far = max(hi.sub(eye).mul(inv), lo.sub(eye).mul(inv));
+  const inv = vec3(1).div(dir.add(vec3(1e-5))), half = split ? R.mul(2).add(split.at) : R.mul(WIDE), nose = -(split?.lip ?? 0), hi = vec3(half, half, nose), lo = vec3(half.negate(), half.negate(), L.mul(-LONG).add(nose)), far = max(hi.sub(eye).mul(inv), lo.sub(eye).mul(inv));
   const dt = max(min(far.x, min(far.y, far.z)).sub(t0), 0).div(steps).toVar(), light = vec3(0).toVar();
   Loop(steps, ({ i }: N) => {
-    const p = eye.add(dir.mul(t0.add(dt.mul(float(i).add(0.5))))).toVar(), z = p.z.div(L.negate()).toVar(), x = p.x.div(R).toVar(), y = p.y.div(R).toVar();
+    const p = eye.add(dir.mul(t0.add(dt.mul(float(i).add(0.5))))).toVar(), z = p.z.sub(nose).div(L.negate()).toVar(), x = p.x.div(R).toVar(), y = p.y.div(R).toVar(), rho = length(vec3(x, y, 0)).toVar();
+    if (split) { // several jets for the price of one: turn the point into the sector of the nearest exhaust. Further aft they draw together
+      const s = Math.PI * 2 / split.n, k = atan(x, y).div(s).add(0.5).floor().mul(s).toVar(), tx = x.mul(cos(k)).sub(y.mul(sin(k))).toVar(), ty = x.mul(sin(k)).add(y.mul(cos(k))).toVar();
+      x.assign(tx); y.assign(ty.sub(float(split.at).div(R).mul(oneMinus(smoothstep(0, 0.8, z).mul(0.5)))));
+    }
     // eddies carried along with the gas, three sizes; the edge frays more the further it gets
     const flow = z.mul(9).sub(clock.mul(9)).add(u.phase.x).toVar();
     const eddy = sin(x.mul(3.1).add(flow.mul(1.3))).mul(sin(y.mul(2.7).sub(flow.mul(1.1)))).mul(0.52)
@@ -53,7 +62,7 @@ function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: 
     // (a diamond: wide and bright where the waves meet, pinched to a thread between two cells)
     // (long and slender, running into the next one: short round cells looked like balls strung on the jet, 2026-12-27)
     const shock = pow(beat, 2.4).mul(exp(q.div(beat.mul(0.17).add(0.1)).pow(2).mul(-2.2))).mul(exp(z.mul(-3))).mul(smoothstep(0.12, 0.62, pinch));
-    const ends = smoothstep(0, 0.02, z).mul(oneMinus(smoothstep(0.85, LONG, z))).mul(oneMinus(smoothstep(0.72, 0.95, length(vec3(x, y, 0)).div(z.mul((WIDE - MOUTH) / LONG).add(MOUTH)))));
+    const ends = smoothstep(0, 0.02, z).mul(oneMinus(smoothstep(0.85, LONG, z))).mul(oneMinus(smoothstep(0.72, 0.95, rho.div(split ? z.mul(0.7 / LONG).add(1.3).add(float(split.at).div(R)) : z.mul((WIDE - MOUTH) / LONG).add(MOUTH)))));
     const cool = mix(u.colour, vec3(1, 0.33, 0.09), smoothstep(0.18, 0.95, z).mul(0.55));
     light.addAssign(cool.mul(wrap).mul(1.05).add(mix(u.colour, vec3(1, 0.94, 0.86), 0.6).mul(core).mul(mix(float(1.5), float(0.62), smoothstep(0.2, 0.7, pinch)))).add(vec3(1, 0.93, 0.84).mul(shock).mul(4.2)).mul(ends).mul(dt.div(R)));
   });
@@ -63,10 +72,10 @@ function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: 
 }
 
 /** Same uniforms as `flameMaterial`, so the drive of the pod steers both kinds of flame alike. */
-export function plumeMaterial(color: THREE.Color, jet: { r: number; len: number }, steps: number) {
+export function plumeMaterial(color: THREE.Color, jet: JetSize, steps: number) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
   const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2), uPhase: uniform(new THREE.Vector2()) };
-  lightOnly(mat, Fn(() => march(modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.toVar(), positionLocal, float(jet.r), float(jet.len), steps, { colour: u.uColor, time: u.uTime, power: u.uPower, pinch: u.uPinch, phase: u.uPhase }))());
+  lightOnly(mat, Fn(() => march(modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.toVar(), positionLocal, float(jet.r), float(jet.len), steps, { colour: u.uColor, time: u.uTime, power: u.uPower, pinch: u.uPinch, phase: u.uPhase }, jet.split))());
   mat.userData.u = u;
   return mat;
 }

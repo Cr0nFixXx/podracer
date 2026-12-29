@@ -124,7 +124,7 @@ export const PODS: PodDef[] = [
     colors: ['#e6e6ee', '#d63aa8', '#ff7ae0'],
   },
   {
-    id: 'odo', name: 'Widder W-3', pilotId: 'ody', desc: 'Eine schwere Zweiwellen-Turbine im offenen Rahmen, vorn ein gepanzerter Kragen mit Rohrkäfig. Für alle, die nicht ausweichen.',
+    id: 'odo', name: 'Widder W-3', pilotId: 'ody', desc: 'Ein Verdichter speist drei dicke Brennerrohre, jedes mit eigener Düse. Vorn ein gepanzerter Kragen mit Rohrkäfig. Für alle, die nicht ausweichen.',
     stats: { topSpeed: 0.78, accel: 0.6, turn: 0.55, traction: 0.6, airbrake: 0.5, cooling: 0.75, repair: 0.85 },
     colors: ['#4c7a1e', '#2b2b2b', '#b4ff5a'],
   },
@@ -150,7 +150,7 @@ export const PODS: PodDef[] = [
     colors: ['#34407a', '#c7ccd4', '#b79bff'],
   },
   {
-    id: 'kestrel', name: 'Kestrel VX-9', pilotId: 'ney', desc: 'Stoßkegel im Einlauf, dahinter drei freiliegende Turbinenstufen. Schnell auf langen Geraden.',
+    id: 'kestrel', name: 'Kestrel VX-9', pilotId: 'ney', desc: 'Stoßkegel im Einlauf, vier Luftkanäle am nackten Kern vorbei in einen langen Nachbrenner. Schnell auf langen Geraden.',
     stats: { topSpeed: 0.91, accel: 0.82, turn: 0.64, traction: 0.67, airbrake: 0.71, cooling: 0.57, repair: 0.58 },
     colors: ['#ffac14', '#262b32', '#55caff'],
   },
@@ -185,7 +185,7 @@ export const PODS: PodDef[] = [
     colors: ['#6823ac', '#ebc77d', '#deff52'],
   },
   {
-    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Sechs offene Turbinenstufen hinter einem Radialverdichter, gehalten von neun geschwungenen Rippen. Ein wendiger Küstenrenner mit kräftigen Luftbremsen.',
+    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Hinter dem Radialverdichter hängen neun Brennkammern frei um einen heißen Kern. Ein wendiger Küstenrenner mit kräftigen Luftbremsen.',
     stats: { topSpeed: 0.68, accel: 0.84, turn: 0.82, traction: 0.94, airbrake: 0.96, cooling: 0.49, repair: 0.54 },
     colors: ['#008b83', '#ffdf94', '#ff505d'],
   },
@@ -200,7 +200,7 @@ export const PODS: PodDef[] = [
     colors: ['#244796', '#ffb523', '#45efff'],
   },
   {
-    id: 'helix', name: 'Helix Q-7', pilotId: 'eko', desc: 'Zehn Turbinenräder auf einer langen Trommel, die Spulen dazwischen kühlt der Fahrtwind. Auf langen Geraden kaum einzuholen, beim Bremsen braucht Eko Platz.',
+    id: 'helix', name: 'Helix Q-7', pilotId: 'eko', desc: 'Ein langes Reaktionsrohr, umwickelt von Kühlleitungen und Spulen. Auf langen Geraden kaum einzuholen, beim Bremsen braucht Eko Platz.',
     stats: { topSpeed: 0.97, accel: 0.74, turn: 0.67, traction: 0.59, airbrake: 0.53, cooling: 0.87, repair: 0.44 },
     colors: ['#10c8ab', '#f7f3dd', '#ff4399'],
   },

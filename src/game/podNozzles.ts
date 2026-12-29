@@ -1,4 +1,4 @@
-// Exhaust of every racer: which form it has, in which metal. Nineteen forms are built in podNozzleForms.ts, here live the plan of all 26 racers, the iris
+// Exhaust of every racer: which form it has, in which metal. Twenty-one forms are built in podNozzleForms.ts, here live the plan of all 26 racers, the iris
 // of folded petals (Cinder, GPT-01) and the flat slot of the Manta.
 // Material-free (no three/webgpu, TSL or DOM imports: bundled in node CI).
 import * as THREE from 'three';
@@ -55,7 +55,7 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   aldo:    { style: 'grille',  finish: 3, n: 7 },         // slats like its radiator
   teemo:   { style: 'jaws',    finish: 3 },               // armoured jaws, above and below
   elana:   { style: 'split',   finish: 2 },               // the forked tail of the bird
-  odo:     { style: 'jet',     finish: 2, n: 16 },        // broad flaps on rods, the heavy one
+  odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts
   cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
   halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
   volt:    { style: 'cage',    finish: 3, n: 9 },         // rods and coils under tension
@@ -64,10 +64,10 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   vesper:  { style: 'lobes',   finish: 2, n: 5, turn: true },  // the evening star
   bastion: { style: 'box',     finish: 1 },               // a gate with two leaves
   silex:   { style: 'claw',    finish: 4, n: 3 },         // three blades of flint
-  nautil:  { style: 'ejector', finish: 2, n: 20 },        // two rings of flaps, cold air between them
+  nautil:  { style: 'organ',   finish: 2, n: 9 },         // nine cans feed nine small pipes round the great one
   vortex:  { style: 'swirl',   finish: 0, n: 7 },         // twisted blades
   khepra:  { style: 'jaws',    finish: 5, turn: true },   // wing cases of the scarab
-  helix:   { style: 'lance',   finish: 0, n: 18 },        // long and narrow like the racer
+  helix:   { style: 'organ',   finish: 0, n: 4, turn: true }, // long and narrow, four jets in the diagonals of its girder
 };
 
 export function nozzlePlanFor(podId: string): NozzlePlan {

@@ -189,8 +189,8 @@ def widder_heck():
 
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bauart.py')).read(), 'bauart.py', 'exec'))
 
-PARTS = {f.__name__: f for f in (widder_motor, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
-                                 nautil_motor, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
+PARTS = {f.__name__: f for f in (widder_motor, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
+                                 nautil_motor, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
                                  kestrel_motor, kestrel_kieme, kestrel_feder1, kestrel_feder2, kestrel_canard, kestrel_ruder,
                                  helix_motor, helix_blatt, helix_ruder, widder_heck, nautil_heck, helix_heck, kestrel_heck)}
 # The single-file build has 1,100 MB of heap (tools/build.mjs), 4.4 MB of parts were too much for it: steps of a millimetre, and no
@@ -199,6 +199,6 @@ ROUND = (8, 2, 16)
 SOIL = dict(steel=0.27, dark=0.18, copper=0.30, chrome=0.10, hull=0.10, hull2=0.12)
 SHARED = tuple(PARTS)
 # triangles of the fourth step
-FAR = dict(widder_motor=4600, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=4400, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
+FAR = dict(widder_motor=2900, widder_brenner=560, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=2700, nautil_rohr=190, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
            nautil_kammer3=150, nautil_lenk=60, nautil_ruder=40, kestrel_motor=4900, kestrel_kieme=60, kestrel_feder1=110, kestrel_feder2=110, kestrel_canard=60, kestrel_ruder=40, helix_motor=2900, helix_blatt=90, helix_ruder=40)
 run()

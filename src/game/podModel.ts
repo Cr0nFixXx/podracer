@@ -15,7 +15,7 @@ import { COCKPIT_SWAY } from './podDesigns';
 import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
-import { JET_INDEX, jetBoxes, jetRuns, plumeBox, plumeMaterial, rivalPlume } from './render/exhaust';
+import { JET_INDEX, jetBoxes, jetRuns, plumeBox, plumeMaterial, rivalPlume, type JetSize } from './render/exhaust';
 import { BinderLight } from './podBinderLight';
 import { HoverPads, stillAir, type Air, type Flyer } from './podHover';
 import { podLayout, type PodLayout } from './podLayouts';
@@ -361,7 +361,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         fm.renderOrder = 2;
         fm.userData = { power: 1, pinch: 0.2, jetPhase: drive.bank(bank.side).phase, aim: drive.aim, reach: 1 };
         grp.add(fm); plumes.push({ m: fm, side: bank.side });
-        const rg: PartRange[] = []; for (const [id, sh] of S.breaks) for (const f of sh.flames) if (f.bank === bi) { const k = boxed ? runs.findIndex(j => j.start === f.start) : -1; rg.push(k < 0 ? { id, start: f.start, count: f.count } : { id, start: JET_INDEX * k, count: JET_INDEX }); } // plumes of engines that can flame out
+        const rg: PartRange[] = []; for (const [id, sh] of S.breaks) for (const f of sh.flames) if (f.bank === bi) { const k = boxed ? runs.findIndex(j => j.start === f.start) : -1; rg.push(k < 0 ? { id, start: f.start, count: f.count } : { id, start: JET_INDEX * k, count: JET_INDEX * runs.filter(j => j.start >= f.start && j.start < f.start + f.count).length }); } // plumes of engines that can flame out
         if (rg.length) hiders.push(new Hider(fm, rg));
       }
     });
@@ -490,7 +490,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const glow = new THREE.MeshBasicMaterial({ color: glowCol.clone().multiplyScalar(1.2) });
   // Ultra and Extrem march through the jet (render/exhaust.ts): one box per nozzle instead of two cones. Slot nozzles keep their flat flame.
   const nozzles = A.banks.flatMap(b => b.engines.map(e => e.geo)), jetGeo = seg >= 40 && !nozzles.some(e => e.hard.nozzle.slot) ? plumeBox(nozzles[0].flameOuter) : null;
-  const jet = jetGeo?.userData.jet as { r: number; len: number } | undefined; if (jetGeo) A.owned.push(jetGeo);
+  const jet = jetGeo?.userData.jet as JetSize | undefined; if (jetGeo) A.owned.push(jetGeo);
   const plume = (core: boolean): THREE.Material => (jet ? plumeMaterial(glowCol, jet, seg >= 56 ? 22 : 14) : flameMaterial(glowCol, core));
   const flameL = plume(false), flameR = plume(false), coreL = jet ? flameL : plume(true), coreR = jet ? flameR : plume(true);
   const cabMat = cableFlexMaterial();

@@ -753,7 +753,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g); // (the fixed panels of the cell)
       // Keep an outlet-relative offset for vectoring each plume inside the shared bank draw.
       const fo = eg.flameOuter.clone();
-      fo.setAttribute('aJet', fo.attributes.position.clone());
+      if (!fo.attributes.aJet) fo.setAttribute('aJet', fo.attributes.position.clone()); // (an engine with several exhausts brings its own, `splitFlame`)
       fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));

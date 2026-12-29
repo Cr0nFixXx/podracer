@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 20
+**Session Number:** 21
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -56,7 +56,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3Z: Eigene Leine zwischen Triebwerk und Cockpit je Racer (Urteil offen)*
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
    - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil und Helix fertig, offen: Gabbro, Dorn Manta, GPT-01, Bastion)*
-   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (dritter Entwurf der vier Muster Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
+   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (vierter Entwurf der vier Muster Widder, Nautil, Kestrel, Helix, danach 22 Racer)*
 
 ## Regeln (Nachträge):
 
@@ -84,7 +84,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für einen Nachtrag zum dritten Entwurf der vier Muster (`4f7606f` ist bestanden). Das Ausrollen auf 22 Racer wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 13:25 zum zweiten Entwurf: Turbinen statt Kolbenmotoren, Düsen wie am Kampfjet, Kestrel und Helix in der Mitte füllen, Kabel bei Nautil und Helix von den Finnen nehmen.
+**Status:** `PENDING_CHECKS` für den vierten Entwurf der vier Muster. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 16:59 zum dritten Entwurf: Nautil mit den offenen Rohren war besser, im Inneren nicht nur Räder, teils nackte Technik ohne Durchsicht, mehrere Auslässe verschieden je Pod, näher am Ausgangs-Pod. Das Ausrollen auf 22 Racer wartet auf das Go.
+
+- **Sitzung 21, 3ZC, vierter Entwurf:** Widder mit drei Brennerrohren und drei Düsen, Nautil mit neun freien Brennkammern um einen heißen Kern, Kestrel mit geschlossenem Kern und vier Luftkanälen, Helix als Reaktionsrohr mit gewundenen Leitungen, Blechen und Spulen. Je Triebwerk nur noch zwei Räder. Durchsicht 0 bis 1,3 % (vorher 2 bis 12 %). [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md), dort auch die Planung der übrigen 22.
+- **Sitzung 21, Düsen:** neu `battery` (mehrere gleiche) und `organ` (eine große im Kranz kleiner). Hinter jedem Auslass des Widders steht eine eigene Flamme (`splitFlame`, `SplitJet`), beim Spieler ohne zusätzlichen Zeichenaufruf.
+- **Sitzung 21, Daten:** Brennerrohr und Brennkammer je einmal gebacken und mehrfach eingesetzt (`Bau.body` mit Legierungstausch), 1.725 statt 1.983 KB. Der Einzeldatei-Build läuft unter Node 20.
+- **Sitzung 21, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 24 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 20, 3ZC, dritter Entwurf:** Widder als Zweiwellen-Turbine im offenen Rahmen, Nautil mit sechs Stufen in neun Rippen, Kestrel mit fünf, Helix mit zehn Rädern auf voller Trommel. Durchsicht der Helix 51 % auf 12 %, des Kestrel 26 % auf 11 %. Vier neue Düsen (`jet`, `ejector`, `teeth`, `lance`), Kabelösen auf dem Gehäuse. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
 - **Sitzung 20, Antrieb:** Die Kipphebel sind weg, `levers` drehen jetzt Leitschaufeln und folgen dem Schub (`FlapServos.vanes`, `flapVane`).
@@ -116,8 +121,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** zum dritten Entwurf in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Die Rückmeldung mit Bildern steht dort seit 29.12. 14:33. Bei „mit Gondel“ auch die Rümpfe neu.
-2. **Nach dem Go:** die übrigen 22 Racer in Blöcken von vier, jeder als eigene Turbine mit einer der vier neuen Düsen oder einer weiteren dieser Art. Dabei die vier leeren Hecks aus 3ZB mitnehmen. Vorher den Merge von Teil 2, sonst reicht der Speicher des Einzeldatei-Builds nicht.
+1. **Pflichtprüfung** des vierten Entwurfs abwarten, dann das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbitten und lesen. Bei „mit Gondel“ auch die Rümpfe neu.
+2. **Nach dem Go:** Block A aus der Planung im [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md) (Cinder, Aurora, Gabbro, Ironclad), danach B bis F. Dabei die vier leeren Hecks aus 3ZB mitnehmen. Vorher den Merge von Teil 2, sonst reicht der Speicher des Einzeldatei-Builds nicht.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 13:16 (`95769df`): `IN_PROGRESS`. Einziger Konflikt im Probelauf: `tools/ci/shaderlimits.ts`. Danach [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) schließen.
 
 #### Neue Anweisungen vom User
@@ -147,6 +152,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 21, 3ZC, vierter Entwurf:** `bauart.py`, `triebwerk.py`, `triebwerk.json` (neu `widder_brenner`, `nautil_rohr`), `podCells3.ts`, `podCellShop.ts` (`body` tauscht Legierungen), `podNozzleForms.ts` (`battery`, `organ`), `podNozzles.ts`, `podEngineKit.ts` (`splitFlame`), `podParts.ts`, `podAssembly.ts`, `podModel.ts`, `render/exhaust.ts` (`JetSize`, mehrere Strahlen in einer Hülle), `data.ts` (vier Beschreibungen), `podHulls.json`, `pods-baseline.json`, `unitPods.ts` (drei Tests angepasst), Regeln, ADR 0032, Bericht.
 - **Sitzung 20, 3ZC, dritter Entwurf:** `bauart.py`, `triebwerk.py`, `triebwerk.json`, `podCells3.ts` (`stages`, `guides`, `wheels`), `podNozzleForms.ts` (`flaps`, `throat`, vier Formen, `coil` gelöscht), `podNozzles.ts` (`crown` gelöscht), `render/exhaust.ts` (`jetHull`), `rotor.ts`, `podMaterials.ts`, `podModel.ts`, `podFlaps.ts`, `podCellShop.ts`, `forge/cell.ts`, `data.ts` (drei Beschreibungen), `podHulls.json`, `pods-baseline.json`, `unit.ts`, `unitPods.ts` (vier Tests), Regeln, ADR 0032, Bericht.
 - **Sitzung 19, 3ZC, zweiter Entwurf:** neu `src/assets/pods/blender/bauart.py`. `triebwerk.py` (von 999 auf rund 330 Zeilen), `triebwerk.json`, `werkbank.py` (`SOIL`, Splitter raus), `podCells3.ts`, `podVeil.ts`, `rotor.ts`, `podParts.ts`, `podMaterials.ts`, `forge/stage.ts`, `forge/cell.ts`, `podAssembly.ts`, `podLines.ts`, `podBinder.ts`, Messdateien, `unitPods.ts`. Branch-Namen in `PART3.AGENT.HANDOFF.md` und `PART3.START.md` aktualisiert.
 - **Sitzung 18, 3ZC:** neu `triebwerk.py`, `triebwerk.json`, `werkbank.py` (aus `gondel.py` gelöst), `podCells3.ts`, ADR 0032, Bericht. `forge/cell.ts` (`cast`, `hinge`, `drive`, `lag`, `struts`), `forge/cast.ts` (vierte Stufe), `rotor.ts` (Ruder, Kurbel, langsame Klappen), `podFlaps.ts`, `podMaterials.ts` (`flapDrive`), `podModel.ts`, `podAssembly.ts`, `podMarks.ts` (Schilder), `podCockpits.ts` (vier Hecks), `podLayouts.ts` (Ramme), Tests, Messdateien, vier Werksbilder
@@ -172,7 +178,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 14:52 | 3ZC, Nachtrag | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 17:25 | 3ZC, 4. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,5 MB, 32 s, Exit 0 |
+| 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | Audit aller 26 Racer (`audit6.sh`) | PASS | 26 von 26. Davor FAIL: Nautil 70.392 und Helix 70.494 Dreiecke auf „Hoch“ (Grenze 70.000), jetzt 69.384 und 68.982 |
+| 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | Tests `Eigene Bauart`, `Düsen`, `Strahl der Gegner`, `Schleier`, `Zellen`, `Schaden`, `Crash`, `Blender` | PASS | davor FAIL `Strahl der Gegner`: Der Test kannte nur eine Flamme je Triebwerk |
+| 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | WebGPU „Ultra“ und „Hoch“, WebGL2, Gegner nah und fern, Klappenbewegung | PASS | keine Meldung |
+| 29.12. 14:52 | 3ZC, Nachtrag | `2cf4d65` | `gates.sh` (CPU-Maschine) | SKIP | in dieser Sitzung nicht nachgeholt, vom vierten Entwurf abgelöst |
 | 29.12. 14:50 | 3ZC, Nachtrag | Arbeitsstand | Audit aller 26 Racer, Tests `Eigene`, `Schleier`, `Zellen`, `Gegner`, Bilder auf „Hoch“ und als Gegner | PASS | 26 von 26, 38 Tests |
 | 29.12. 14:31 | 3ZC, 3. Entwurf | `4f7606f` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 587 Modultests, 379 s |
 | 29.12. 14:26 | 3ZC, 3. Entwurf | `4f7606f` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB, 29 s |
@@ -244,7 +255,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC, Nachtrag: Laufräder auf „Hoch“ und bei Gegnern nicht mehr schwarz, helle Trommeln, Ring vor dem fernen Kestrel entfernt
+- `THIS` 3ZC, vierter Entwurf der vier Muster: nackte Technik vor geschlossenem Kern, mehrere Auslässe, eine Flamme je Auslass (Issue 32)
+- `2cf4d65` 3ZC, Nachtrag: Laufräder auf „Hoch“ und bei Gegnern nicht mehr schwarz, helle Trommeln, Ring vor dem fernen Kestrel entfernt
 - `0a57b23` Quittung für 3ZC, dritter Entwurf (`4f7606f`)
 - `4f7606f` 3ZC: Werksbilder, Rennbild und Messwerte zum dritten Entwurf
 - `df90924` 3ZC: Vergleichswerte der vier Racer nachgezogen

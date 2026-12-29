@@ -34,7 +34,7 @@ export class Bau {
   /** pieces of a part from Blender in the step of this model; a Gegner below „Ultra“ has one of its own */
   pieces(name: string) { return cast(name, (this.q ? max(0, this.q - 2) : 3) as CastStep); }
   /** a whole body from Blender: there at every distance, it has no plain form beside it */
-  body(name: string, m?: THREE.Matrix4) { for (const c of this.pieces(name)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
+  body(name: string, m?: THREE.Matrix4, /** other tempers for a part that is used several times */ temper?: Record<number, number>) { for (const c of this.pieces(name)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, temper?.[c.alloy] ?? c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
   cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** x round the engine, y outwards, z forward */
