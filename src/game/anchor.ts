@@ -32,6 +32,32 @@ export function root(m: THREE.Matrix4, g: THREE.BufferGeometry, ground: Ground, 
   const out = m.clone(), o = out.elements; top -= sink; for (let c = 0; c < 3; c++) o[1 + 4 * c] *= k; o[13] = k * (e[13] - sink) + top * (1 - k); return out;
 }
 
+const rims = new WeakMap<THREE.BufferGeometry, Float32Array>();
+/** The open edge of a form that was modelled to lie against something: corners of triangles without a neighbour, welded by place. Closed forms: empty. */
+export function rimOf(g: THREE.BufferGeometry): Float32Array {
+  const old = rims.get(g); if (old) return old;
+  const P = g.attributes.position, I = g.index, n = I ? I.count : P.count, first = new Map<string, number>(), id = new Int32Array(P.count), seen = new Map<number, number>();
+  for (let i = 0; i < P.count; i++) { const k = `${Math.round(P.getX(i) * 500)},${Math.round(P.getY(i) * 500)},${Math.round(P.getZ(i) * 500)}`, j = first.get(k); if (j === undefined) first.set(k, i); id[i] = j ?? i; }
+  for (let t = 0; t + 2 < n; t += 3) { const v = [0, 1, 2].map(k => id[I ? I.getX(t + k) : t + k]); if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue; for (let k = 0; k < 3; k++) { const a = Math.min(v[k], v[(k + 1) % 3]), b = Math.max(v[k], v[(k + 1) % 3]), e = a * P.count + b; seen.set(e, (seen.get(e) ?? 0) + 1); } }
+  const at = new Set<number>(); for (const [e, c] of seen) if (c === 1) { at.add(Math.floor(e / P.count)); at.add(e % P.count); }
+  const list = [...at], step = Math.max(1, Math.floor(list.length / 220)), out: number[] = []; for (let i = 0; i < list.length; i += step) out.push(P.getX(list[i]), P.getY(list[i]), P.getZ(list[i]));
+  const f = new Float32Array(out); rims.set(g, f); return f;
+}
+/** how far the open edge of a form stands above the ground at worst, metres (below 0: it is buried all the way) */
+export function rimGap(m: THREE.Matrix4, g: THREE.BufferGeometry, ground: Ground): number {
+  const R = rimOf(g), e = m.elements; let gap = -1e9; for (let i = 0; i < R.length; i += 3) { const x = R[i], y = R[i + 1], z = R[i + 2]; gap = Math.max(gap, e[1] * x + e[5] * y + e[9] * z + e[13] - ground(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14])); } return gap;
+}
+/** A form with an open edge goes down until that edge is buried, by a third of its size at most. Where that is not enough a smaller one is tried, down
+ *  to half the size. null: a cut would show, the place stays empty
+ *  (ribs of rock hung over the lip of the canyon, their sawn-off back up to 77 m above the valley). */
+export function bury(m: THREE.Matrix4, g: THREE.BufferGeometry, ground: Ground, size: number): THREE.Matrix4 | null {
+  for (const k of [1, 0.78, 0.62, 0.5]) {
+    const out = m.clone(), e = out.elements; if (k < 1) { for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] *= k; e[13] = ground(e[12], e[14]) + (m.elements[13] - ground(m.elements[12], m.elements[14])) * k; }
+    const gap = rimGap(out, g, ground); if (gap <= 0.1) return k < 1 ? out : m; if (gap <= size * k * 0.33) { e[13] -= gap + 0.15; return out; }
+  }
+  return null;
+}
+
 export interface Stand { x: number; z: number; /** height of its floor */ y: number; /** how far the ground drops away under it, metres */ drop: number }
 /** The most level place for a building near where it was meant to stand. `free` says whether it may be there; the floor lies on the highest
  *  ground under it (never dug into a slope by more than `dig`). */

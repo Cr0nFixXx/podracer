@@ -95,7 +95,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
 
       {tab === 'flaeche' && <>
         <Panel title="Texturen">
-          <Slider label="Texturauflösung" cost={2} value={g.texRes} min={512} max={2048} step={512} onChange={v => set('texRes', v === 1536 ? 2048 : v)} fmt={v => v >= 2048 ? '2048 (UHD)' : String(v)} />
+          <Slider label="Texturauflösung" cost={2} value={g.texRes} min={512} max={4096} step={512} onChange={v => set('texRes', v > 2048 ? 4096 : v > 1024 ? 2048 : v)} fmt={v => v >= 4096 ? '4096 (4K-Scans)' : v >= 2048 ? '2048 (UHD)' : String(v)} />
           <Choice label="Texturklasse (ab nächstem Rennen)" value={g.hqTextures ?? true ? 'hq' : 'base'} options={[['base', 'Basis 1K'], ['hq', 'HQ 2K']]} onChange={v => set('hqTextures', v === 'hq')} />
           <Slider label="Textur-Filter (Anisotrop)" cost={1} value={g.anisotropy ?? 8} min={1} max={16} step={1} onChange={v => set('anisotropy', [1, 4, 8, 16].reduce((b, x) => Math.abs(x - v) < Math.abs(b - v) ? x : b))} fmt={v => v + 'x'} />
           <Note>Die HQ-Klasse liegt nur im Web-Build bei. Ohne sie nimmt das Spiel still die Basis.</Note>

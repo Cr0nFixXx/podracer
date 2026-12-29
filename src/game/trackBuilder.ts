@@ -110,6 +110,8 @@ function relax(c: THREE.CatmullRomCurve3, radius: number): THREE.CatmullRomCurve
 }
 
 export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_ROOF = 21;
+/** the gallery of an arm is as wide as the main road: under 21 m a pod riding upright at the wall touched the vault */
+export const ARM_ROOF = 25;
 /** `idx` is a generation seed, NOT a collision bucket. Each tube has its own
  * circulating stream, in metres along the main path. */
 export const ASTEROID_SHAPES = 6;
@@ -679,8 +681,8 @@ export function buildTrack(def: TrackDef): TrackData {
         const y = edge(i0) + (edge(i0 + 1) - edge(i0)) * (f0 - i0) + u * bank; delta = y - s.y; s.y = y; // (the edge where the cross-section of the arm meets it: metres before or behind the nearest place, with another bank)
       }
       // (a light hand over the seam: the edge of a road has small waves of its own, and a pod at 110 m/s feels a bend of 0.2 m within 2 m)
-      const line = Array.from({ length: Math.min(f + FADE + 6, n) }, (_, k) => ss[dir > 0 ? k : n - 1 - k].y);
-      for (let k = 2; k < line.length - 6; k++) { const m = Math.min(5, k); let sum = 0, c = 0; for (let e = -m; e <= m; e++) { const w = m + 1 - Math.abs(e); sum += line[k + e] * w; c += w; } ss[dir > 0 ? k : n - 1 - k].y = sum / c; }
+      const line = Array.from({ length: Math.min(f + FADE + 8, n) }, (_, k) => ss[dir > 0 ? k : n - 1 - k].y);
+      for (let k = 2; k < line.length - 8; k++) { const m = Math.min(7, k); let sum = 0, c = 0; for (let e = -m; e <= m; e++) { const w = m + 1 - Math.abs(e); sum += line[k + e] * w; c += w; } ss[dir > 0 ? k : n - 1 - k].y = sum / c; }
     }
     for (const s of ss) {
       const dEnd = Math.min(s.s, L2 - s.s);
@@ -952,7 +954,7 @@ export function buildTrack(def: TrackDef): TrackData {
       const distOpen = (i: number, right: boolean) => { for (let k = 0; k <= 18; k++) for (const sg of [-1, 1]) { const j = i + sg * k; if (j < 0 || j >= n2) return k; if (right ? ss[j].openR : ss[j].openL) return k; } return 19; };
       for (let i = 0; i < n2; i++) {
         const s = ss[i];
-        if (i >= pa && i <= pb && ad.kind === 'mine') { s.roof = MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
+        if (i >= pa && i <= pb && ad.kind === 'mine') { s.roof = ad.arm ? ARM_ROOF : MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
         if (i >= pa && i <= pb) {
           const tp0 = Math.max(0, Math.min(1, (i - pa) / 25, (pb - i) / 25)), tp = tp0 * tp0 * (3 - 2 * tp0);
           s.canyon = true; s.hL = 3 + (cliffH(s, -1 - pid) * 0.8 - 3) * tp; s.hR = 3 + (cliffH(s, 1 + pid) * 0.8 - 3) * tp;

@@ -15,7 +15,7 @@ import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
 import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
-import { root } from './anchor';
+import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
@@ -147,16 +147,18 @@ const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
 const OOVO_GROUND = ['#4a4c52', '#6e7078', '#96989e'];
 export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings, course = ''): TexSpec[] {
-  const P = useCourseTones(course) ?? theme.palette, texRes = gfx.texRes, TL = layersFor(theme.id), lres = Math.min(1024, texRes);
+  const P = useCourseTones(course) ?? theme.palette, texRes = gfx.texRes, TL = layersFor(theme.id), lres = Math.min(texRes >= 4096 ? 2048 : 1024, texRes);
+  // (4096 is the step of the 4K scans: what is drawn by a formula stays at 2048, it has nothing finer to show)
+  const drawn = (photo?: string) => (hasPbr(photo) ? texRes : Math.min(2048, texRes));
   const specs: TexSpec[] = [
-    { kind: theme.road, palette: P.road, size: texRes, seed: 11 }, { kind: theme.wall, palette: P.wall, size: texRes, seed: 22, photo: PHOTO_WALL[theme.wall] },
-    { kind: theme.ground, palette: theme.id === 'oovo' ? OOVO_GROUND : P.ground, size: texRes, seed: 33, emissive: theme.emissiveGround, photo: theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id] },
+    { kind: theme.road, palette: P.road, size: drawn(), seed: 11 }, { kind: theme.wall, palette: P.wall, size: drawn(PHOTO_WALL[theme.wall]), seed: 22, photo: PHOTO_WALL[theme.wall] },
+    { kind: theme.ground, palette: theme.id === 'oovo' ? OOVO_GROUND : P.ground, size: drawn(theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id]), seed: 33, emissive: theme.emissiveGround, photo: theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id] },
     { kind: 'gravel', palette: 'gravel' in P ? P.gravel : TL.gravel, size: lres, seed: 57, photo: 'gravel' },
     { kind: 'cracked', palette: TL.basin, size: lres, seed: 68, emissive: TL.basinEmissive, photo: TL.basinEmissive ? undefined : PHOTO_BASIN[theme.id] },
   ];
   // The land's own rock where it differs from the wall. A world with a BUILT wall always gets one (grey if it names no colours):
   // without it steep land, boulders and rock rows were plated with the wall's metal panels (Aquilaris until 2026-11-23).
-  if (TL.cliff || hasBuiltWall(theme)) specs.push({ kind: 'rock', palette: TL.cliff ?? ['#3a3a3a', '#5c5c5c', '#848484'], size: texRes, seed: 79, photo: 'cliff' });
+  if (TL.cliff || hasBuiltWall(theme)) specs.push({ kind: 'rock', palette: TL.cliff ?? ['#3a3a3a', '#5c5c5c', '#848484'], size: drawn('cliff'), seed: 79, photo: 'cliff' });
   return specs;
 }
 
@@ -843,12 +845,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // 2026-12-29 (issue #33): on a slope the valley side of a rock hung in the air. It grows down now until its whole foot is buried, a place where
   // the land breaks away stays empty, and the houses look for level ground before anything asks where they are (anchor.ts).
   const deepest = (x: number, z: number) => Math.min(heightAt(x, z), baseY(x, z)), rooted = (forms: RockForm[], spots: RockSpot[], most: number) => spots.flatMap(s => { const m = root(s.matrix, forms[s.form].levels[0], deepest, 0.6 + s.size * 0.03, most); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; });
-  if (dry) { settleLand(td, (x, z) => heightAt(x, z), field.edgeDist); for (const [f, most] of [['tower', 1.6], ['table', 2.6], ['shelf', 1.9]] as const) if (kit.spots[f].length) kit.spots[f] = rooted(rockForms(theme.id, f, geoQ), kit.spots[f], most); }
+  if (dry) { settleLand(td, (x, z) => heightAt(x, z), field.edgeDist); for (const [f, most] of [['tower', 1.6], ['table', 2.6], ['shelf', 1.9], ['stone', 1.35]] as const) if (kit.spots[f].length) kit.spots[f] = rooted(rockForms(theme.id, f, geoQ), kit.spots[f], most); }
   const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
   });
-  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }) : [], deep = rooted(forms, spots, 1.8); if (deep.length) { const f = new RockField(forms, deep, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
+  if (dry) { const forms = ribForms(), spots = forms.length ? outcropSpots(td, { height: heightAt, edgeDist: field.edgeDist, busy: (x, z, r) => taken.some(t => t.r > 6 && (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.7) ** 2) || landPlaces(td).some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r * 0.8) ** 2) }) : [], deep = rooted(forms, spots, 1.8).flatMap(s => { const m = bury(s.matrix, forms[s.form].levels[2], deepest, s.size); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; }); if (deep.length) { const f = new RockField(forms, deep, kitMat, group, { name: 'Felsrippen', family: 'shelf', quality: geoQ, view: 2400 }); disposables.push(f); rockFields.push(f); } }
   const rocksMs = Math.round(performance.now() - tRock0) - rockWait;
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)

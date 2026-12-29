@@ -24,7 +24,7 @@ export function galleryGuides(theme: string, path: Path) {
     let board;
     if (ahead?.roof && Math.abs(ahead.curv) > 1/300) {
       const side = ahead.curv < 0 ? 1 : -1;
-      const lat = side * (ahead.hw + 1.59);
+      const lat = side * (ahead.hw + 1.72); // (wide enough for a gallery of 17 m half width: in a bend the ends of the board come nearer)
       // Tangential, turned slightly towards the approach. Even the leading
       // corner remains on the rock shelf under the full road bank.
       const yaw = Math.atan2(-side * ahead.rx - 0.225 * ahead.tx, -side * ahead.rz - 0.225 * ahead.tz);

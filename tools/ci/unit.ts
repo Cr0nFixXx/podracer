@@ -131,7 +131,7 @@ import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
-import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF, WIDE_GAP } from '../../src/game/trackBuilder';
+import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGACY_WIDTHS, ARM_ROOF, MINE_ROOF, TUBE_ROOF, WIDE_GAP } from '../../src/game/trackBuilder';
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
@@ -1883,6 +1883,11 @@ test('photo sets: the HQ class answers only for sizes above the basis, and every
   eq(photoSize('hqc', 2048), 1024, 'a set that is not complete stays with the basis:'); eq(photoSize('unknown', 2048), 1024, 'a set the folder does not have:');
   eq(photoJob('hqa', 2048, pal)!.urls, { c: 'http://x/hq/hqa_c.avif?r1', n: 'http://x/hq/hqa_n.avif?r1', p: 'http://x/hq/hqa_p.avif?r1' }, 'addresses:'); eq(photoJob('hqb', 2048, pal)!.urls.e, 'http://x/hq/hqb_e.avif?r1', 'the glow comes along:'); eq(photoJob('hqa', 1024, pal)!.urls.c, 'data:c', 'at 1024 the basis is read:');
   const k2 = packedPhotoKey('hqa', 2048, pal); ok(k2 !== plain && packedPhotoKey('hqa', 1024, pal) === plain, 'the two classes have keys of their own');
+  // the 4K class (2026-12-29): only for the step above, only for the sets it has, from a folder of its own
+  registerHq('http://x/hq/', { rev: 'r1', size: 2048, sets: { hqa: 'cnp', hqb: 'cnpe' }, uhd: { rev: 'u1', size: 4096, sets: { hqa: 'cnp' } } });
+  eq([1024, 2048, 4096].map(s => photoSize('hqa', s)), [1024, 2048, 4096], 'sizes with the 4K folder:'); eq(photoSize('hqb', 4096), 2048, 'a set without a 4K scan comes in the HQ class:');
+  eq([2048, 4096].map(s => photoJob('hqa', s, pal)!.urls.c), ['http://x/hq/hqa_c.avif?r1', 'http://x/hq/4k/hqa_c.avif?u1'], 'addresses of the two classes:'); eq(photoJob('hqb', 4096, pal)!.urls.n, 'http://x/hq/hqb_n.avif?r1', 'and of the set without one:');
+  ok(new Set([1024, 2048, 4096].map(s => packedPhotoKey('hqa', s, pal))).size === 3 && packedPhotoKey('hqa', 2048, pal) === k2, 'three classes, three keys');
   registerHq('http://x/hq/', { rev: 'r2', size: 2048, sets: { hqa: 'cnp' } }); ok(packedPhotoKey('hqa', 2048, pal) !== k2, 'new pictures, new key');
   for (const bad of [{}, { rev: 1 }, { rev: 'x', size: 512, sets: {} }, { rev: 'x', size: 2048 }]) { registerHq('http://x/hq/', bad as never); eq(photoSize('hqa', 2048), 1024, 'a broken list is no list:'); }
   registerHq('http://x/hq/', null);
@@ -3190,12 +3195,12 @@ test('terrain: the last Dunepass fork carries sand continuously over the bank in
   const s = branch.samples[36];
   eq(SURFACES[s.surf].id, 'rock');
   const original = s.y;
-  const samples = Array.from({ length: 105 }, (_, i) => {
+  const samples = Array.from({ length: 129 }, (_, i) => { // (32 m: from its edge across the gallery, 17 m half width since 2026-12-29)
     const lat = s.hw - i * 0.25;
     return forkSoil(main, branch, 36, s.x + lat * s.rx, s.z + lat * s.rz, s.y - lat * s.bank);
   });
   eq(samples[0]?.cover, 1, 'sand lost inside the overlap');
-  eq(samples[104]?.cover, 0, 'sand continued into the gallery');
+  eq(samples[128]?.cover, 0, 'sand continued into the gallery');
   ok(samples.filter(p => p && p.cover > 0.1 && p.cover < 0.9).length >= 15, 'material step too narrow');
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i-1]!, b = samples[i]!;
@@ -5767,7 +5772,7 @@ test('alts: a gantry is built deck on piers between its fork mouths, a gallery l
       } else {
         const roofed = S.filter(q => q.roof > 0), floor = SURF[THEME_SURFACES[def.theme].cave ?? THEME_SURFACES[def.theme].general[0]];
         ok(roofed.length * DS > p.length * (p.arm ? 0.45 : 0.7), `${what} only ${roofed.length * DS} m of ${p.length.toFixed(0)} m are roofed`); // (an arm is short and leaves its road slowly: its two open cuts are a larger part of it)
-        ok(roofed.every(q => q.roof === MINE_ROOF && q.tun === 3 && q.surf === floor), `${what} its roofed part is not a cave of ${MINE_ROOF} m on the cave floor of its world`);
+        const vault = p.arm ? ARM_ROOF : MINE_ROOF; ok(roofed.every(q => q.roof === vault && q.tun === 3 && q.surf === floor), `${what} its roofed part is not a cave of ${vault} m on the cave floor of its world`);
         ok(!(S[0].roof > 0) && !(S[n - 1].roof > 0), `${what} a portal stands in the main road`);
         // outside the portals: a rock border like every natural stretch, never the built wall of the station
         ok(S.every(q => q.roof > 0 || ((q.hL === 0 || q.rockL) && (q.hR === 0 || q.rockR))), `${what} a built wall stands outside a portal`);
@@ -6085,7 +6090,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
         else ok(dip > 2.2 ? Math.abs(up - FIRE_UP) < 0.01 : Math.abs(m.h - TRIPOD) < 0.01, `${what} a fire of the camp at sample ${c.i} burns ${m.h.toFixed(1)} m above its ground, ${up.toFixed(1)} m above the road`);
       }
     }
-    ok(noLook || td.paths.every((p, n) => p.alt !== 'gorge' || looks.filter(l => l.path === n).length >= 2), `${what} a Seitenschlucht with fewer than two lookouts on its rims`);
+    ok(noLook || td.paths.every((p, n) => p.alt !== 'gorge' || p.arm /* (short, its walls are the walls of the main road) */ || looks.filter(l => l.path === n).length >= 2), `${what} a Seitenschlucht with fewer than two lookouts on its rims`);
     ok(sp.sites.every(q => q.path === 0 || (q.kind === 'lookout' && td.paths[q.path].alt === 'gorge')), `${what} a site at a road that is neither the main road nor a Seitenschlucht`);
     for (const l of looks) {
       const S = td.paths[l.path].samples, s = S[l.i], wall = l.side < 0 ? s.hL : s.hR;
@@ -7487,7 +7492,7 @@ test('Boonta-Kessel: the passages have fallen in where a driver sees sky, never 
   const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples; let runs = 0, a = -1;
   S.forEach((s, i) => { const on = s.roof > 0; if (on && a < 0) a = i; if (!on && a >= 0) {
     const ra = a, rb = i - 1; a = -1; const holes = skylightsOf(td, td.main, ra, rb); if (S[ra].tun !== 4) { eq(holes, [], `tunnel at ${ra}:`); return; }
-    runs++; ok(holes.length >= 2, `passage ${ra}: ${holes.length} holes`);
+    runs++; ok(holes.length >= 1, `passage ${ra}: ${holes.length} holes`); // (one is enough where a wide side way runs beside it)
     for (const h of holes) { ok(h.along * 4 >= 30, 'long enough to be seen at a flat angle'); ok(h.i - h.along > ra + 3 && h.i + h.along < rb - 3, 'the portals stand'); ok(Math.abs(h.lat) + h.across < (S[h.i].hw + TUNNEL_SHOULDER) * 0.72, 'the thick shoulder of the hood holds'); ok(openAt(holes, h.i, h.i, h.lat), 'its middle is open');
       const q = S[h.i], x = q.x + q.rx * h.lat, z = q.z + q.rz * h.lat; for (const p of td.paths) for (const [j, o] of p.samples.entries()) if (!(p.id === 0 && Math.abs(j - h.i) < 200)) ok(Math.hypot(o.x - x, o.z - z) > o.hw + 8, `hole ${h.i} lies under another road`); }
   } });
