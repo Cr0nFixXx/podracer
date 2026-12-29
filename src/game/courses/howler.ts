@@ -20,7 +20,7 @@ import type { TerrainField } from '../terrain';
 import { macroTexture } from '../textures';
 import { tunnelArc, TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { AndoWorks } from './ando';
-import { beside, CourseSet, h2, PI, reach, RUST, v3, type FaceOf, type Input, type Place } from './shared';
+import { beside, CourseSet, h2, PI, RUST, v3, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
