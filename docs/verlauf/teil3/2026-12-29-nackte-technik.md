@@ -90,7 +90,7 @@ Je Racer eine eigene Maschine aus seiner Aufgabe. Farben, Umriss, Triebwerkszahl
 - Die Gondeln sind unverändert.
 - Auf „Extrem“ haben die Blender-Teile dasselbe Modell wie auf „Ultra“.
 - Die kleinen Auslässe von Nautil und Helix glühen, haben aber keine eigene Flamme.
-- Für alle 26 Racer reicht der Platz im Einzeldatei-Build nicht. Die Lösung von Agent 9E (`2619f38`, [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36)) kommt mit dem nächsten Merge und muss vor Block A drin sein.
+- Der Einzeldatei-Build steht genau auf seiner Speichergrenze, 13 KB mehr Bilder ließen ihn abbrechen. Für weitere Racer reicht der Platz nicht. Die Lösung von Agent 9E (`2619f38`, [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36)) kommt mit dem nächsten Merge und muss vor Block A drin sein.
 
 ## Prüfungen
 

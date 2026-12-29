@@ -90,6 +90,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 - **Sitzung 21, Düsen:** neu `battery` (mehrere gleiche) und `organ` (eine große im Kranz kleiner). Hinter jedem Auslass des Widders steht eine eigene Flamme (`splitFlame`, `SplitJet`), beim Spieler ohne zusätzlichen Zeichenaufruf.
 - **Sitzung 21, Daten:** Brennerrohr und Brennkammer je einmal gebacken und mehrfach eingesetzt (`Bau.body` mit Legierungstausch), 1.757 statt 1.983 KB. Der Einzeldatei-Build läuft unter Node 20.
 - **Sitzung 21, FAIL von `fb31cb0`:** Nur der Modultest `nozzle: bespoke nozzles cover …` fiel durch, die anderen vier Prüfungen waren grün. Er maß die Klappen der drei Widder-Düsen gegen die Mitte des Triebwerks statt gegen ihre eigene Achse und zählte noch 22 Düsenarten. Beides in `unit.ts` behoben. `jet`, `ejector` und `lance` trägt derzeit niemand, sie sind für die nächsten Racer da.
+- **Sitzung 21, FAIL von `63e8cef`:** Der Einzeldatei-Build steht genau auf seiner Speichergrenze (1.100 MB). Die vier Werksbilder sind jetzt 174 statt 247 KB groß. **Vor Block A muss der Merge von Teil 2 drin sein** (`2619f38`), sonst passt kein weiterer Racer hinein.
 - **Sitzung 21, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 24 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 20, 3ZC, dritter Entwurf:** Widder als Zweiwellen-Turbine im offenen Rahmen, Nautil mit sechs Stufen in neun Rippen, Kestrel mit fünf, Helix mit zehn Rädern auf voller Trommel. Durchsicht der Helix 51 % auf 12 %, des Kestrel 26 % auf 11 %. Vier neue Düsen (`jet`, `ejector`, `teeth`, `lance`), Kabelösen auf dem Gehäuse. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
@@ -186,7 +187,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | 29.12. 18:18 | 3ZC, 4. Entwurf | `f59203f` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `2cf4d65` | PASS | neu 44,33 und 43,79 ms, alt 45,08 und 44,41 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
 | 29.12. 18:11 | 3ZC, 4. Entwurf | `f59203f` | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
 | 29.12. 18:06 | 3ZC, 4. Entwurf | `f59203f` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
-| 29.12. 18:19 | 3ZC, Werksbilder | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 18:19 | 3ZC, Werksbilder | `63e8cef` | `gates.sh` (CPU-Maschine) | FAIL | nur `npm run build`: „Reached heap limit“, 13 KB größere Werksbilder reichten. 589 Modultests, Strecken, Netz und Web-Build grün |
+| 29.12. 18:31 | 3ZC, Werksbilder | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 18:31 | 3ZC, Werksbilder | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB, Exit 0 |
 | 29.12. 17:47 | 3ZC, 4. Entwurf | Arbeitsstand | 72 gezielte Tests (`nozzle`, `Eigene Bauart`, `Strahl der Gegner`, `Schleier`, `Düsen`, `Zellen`, `Blender`, `flap`, `drive`), Build unter Node 20 | PASS | 29,5 MB, Exit 0 |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,5 MB, 32 s, Exit 0 |
 | 29.12. 17:25 | 3ZC, 4. Entwurf | Arbeitsstand | Audit aller 26 Racer (`audit6.sh`) | PASS | 26 von 26. Davor FAIL: Nautil 70.392 und Helix 70.494 Dreiecke auf „Hoch“ (Grenze 70.000), jetzt 69.384 und 68.982 |
@@ -264,7 +267,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Werksbilder, Rennbild und Messwerte zum vierten Entwurf
+- `THIS` 3ZC: Werksbilder kleiner, der Einzeldatei-Build passt wieder in seine Speichergrenze
+- `63e8cef` 3ZC: Werksbilder, Rennbild und Messwerte zum vierten Entwurf
 - `f59203f` 3ZC: Kestrel mit offener Schulter und sichtbaren Luftkanälen, Düsentest misst jede Düse an ihrer eigenen Achse
 - `fb31cb0` 3ZC, vierter Entwurf der vier Muster: nackte Technik vor geschlossenem Kern, mehrere Auslässe, eine Flamme je Auslass (Issue 32)
 - `2cf4d65` 3ZC, Nachtrag: Laufräder auf „Hoch“ und bei Gegnern nicht mehr schwarz, helle Trommeln, Ring vor dem fernen Kestrel entfernt
