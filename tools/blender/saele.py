@@ -9,6 +9,7 @@
 #   orgel     Duenenpass   ein Gang aus Basalt, in Saeulen erkaltet: an den Seiten stehen sie, von der Decke haengen ihre Enden, unten werden Pflastersteine gebrochen
 #   saeulen   Arena        ein Saal, in den Kalk gehauen: dicke Pfeiler tragen die Decke, das Licht kommt aus den Gaengen dahinter
 #
+#   riff      Boonta       der Grund eines Meeres: Hirnkorallen, Roehren und Spiralgehaeuse, groesser als ein Racer, davor die Gerueste einer Grabung
 #   kachel    Arena        der Eingang zum Markt: Gurtbogen alle sechs Meter, dazwischen gefaltetes Gewoelbe, Nischen mit Baenken, ein Fries aus glasierten Kacheln
 #
 # Bauweise, Lichtraum und gleiche Enden wie in gaenge.py.
@@ -194,8 +195,44 @@ def gips():
     return P, N, T, lit, occ
 
 
-ROCK = {'spalt': spalt, 'kristall': kristall, 'gips': gips, 'orgel': orgel, 'saeulen': saeulen, 'kachel': kachel}
-INSIDE = {'spalt': LS, 'kristall': LG, 'gips': LG, 'orgel': LO, 'saeulen': LP, 'kachel': LK}
+# ================================================================ Riffgang (Boonta-Kessel, Sitzung 50): halbe Breite 34,5 m, 27 m hoch
+# Vor der Salzpfanne war hier Meer. Die Strecke faehrt durch dessen Riff: Kuppeln aus Hirnkoralle, Felder aus Roehren, Muschelbaenke und Gehaeuse von
+# Tieren, die groesser waren als ein Racer. Wer sie freilegt, stemmt einen Graben darum und laesst Strahler daran hochscheinen.
+WR = 34.5
+KUPPEL = [(-26.5, 20.4, 10, 5.0), (25.0, 21.6, 21, 5.8), (-9, 27.4, 31, 5.6), (-31.0, 15.2, 38, 4.4), (12, 27.6, 48, 6.2), (30.6, 15.8, 52, 4.8), (-21, 24.0, 61, 5.4)]  # Mitte und Halbmesser
+SPIRALEN = [(1, 8.6, 12.5, 4.6, 1), (-1, 8.2, 24, 3.7, -1), (1, 8.0, 36.5, 3.4, -1), (-1, 8.8, 51, 5.0, 1), (1, 8.4, 62.5, 3.6, 1), (-1, 16.5, 23, 2.7, 1), (1, 17.5, 39, 3.0, 1), (.35, 23.6, 11, 3.2, -1), (-.3, 23.8, 47, 3.4, -1), (.1, 24.4, 63, 2.8, 1)]  # Seite (Anteil der Breite), Hoehe, Laenge, Halbmesser, Drehsinn
+LR = [(sx * 19, 15.6, 9 + 18 * k, (0, 0, 0), 66) for k in range(4) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(s * 32.75, 1.3, z, (-s * .22, .97, 0), 30) for s, _, z, _, _ in SPIRALEN[:5]] + [(sx * 32.75, 1.3, z, (-sx * .42, .9, 0), 24) for sx, z in ((-1, 9), (1, 26), (-1, 38), (1, 50), (-1, 64))]
+
+
+def riff():
+    arcof = lambda a, b: np.arctan2(np.maximum(b, 0) * 1.37, a) * 30; ring = lambda c, z: ((c - z + LONG / 2) % LONG) - LONG / 2
+
+    def dist(a, b, c):
+        d = arch(a, b, WR - .4 + 1.6 * np.maximum(0, noise(np.sign(a) * 3, b * 0, c / 18, 3, P(18))), 25.2 + 1.0 * noise(a / 12, b * 0, c / 14.4, 4, P(14.4)), 2.55) * 24
+        for x, y, z, r in KUPPEL: d = np.logaddexp(d / .7, (r - np.sqrt((a - x) ** 2 + ((b - y) * 1.12) ** 2 + ring(c, z) ** 2)) / .7) * .7
+        return d
+
+    def detail(a, b, c, d, st):
+        u = arcof(a, b); shift = .35 * noise(a / 3, b / 3, c / 3.6, 13, P(3.6)); i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a + .5 * noise(a / 2.4, b / 2.4, c / 3, 14, P(3)), b + .07 * a + .6 * noise(a / 6, b / 6, c / 7.2, 9, P(7.2)), c + .5 * noise(a / 2.7, b / 2.7, c / 3, 15, P(3))); rnd = _h(i * 57 + 5, ja, jc + 900, 77)
+        bed = (b + .07 * a + .9 * noise(a / 9, b * 0, c / 12, 7, P(12))) / 1.2; n = np.floor(bed); inb = np.abs(bed - n - .5)
+        g = .7 * noise(a / 9, b / 8, c / 9, 6, P(9)) + (_h(n.astype(np.int64), np.int64(5), np.int64(9), 78) - .5) * .95 - .34 * ease((inb - .36) / .12) + (rnd - .5) * .7 - np.where(rnd > .93, .5, 0) - .22 * np.exp(-(de / .15) ** 2) - .2 * np.exp(-(dj / .15) ** 2)
+        shell = ease((_h(n.astype(np.int64), np.int64(7), np.int64(9), 79) - .62) / .05); m1, _, mw = cells(u / .5 + shift, c / .6 + shift, P(.6), 98); g += shell * (.2 * np.maximum(0, 1 - m1 / .5) * (.4 + mw) - .04)  # Muschelbank: Schale neben Schale
+        f1, _, who = cells(u / .92 + shift, c / .9 + shift, P(.9), 96); field = ease((noise(a / 8, b / 6, c / 9, 5, P(9)) - .06) / .16); g = g * (1 - .6 * field) + field * (.16 + np.exp(-((f1 - .31) / .1) ** 2) * (.2 + .42 * who) - .34 * ease((.23 - f1) / .06))  # Roehrenkorallen
+        for x, y, z, r in KUPPEL:
+            q = np.sqrt((a - x) ** 2 + ((b - y) * 1.12) ** 2 + ring(c, z) ** 2); on = ease((r + 1.0 - q) / .7)
+            if on.any(): w = noise(a / 1.25, b / 1.25, c / 1.2, 51, P(1.2)) + .5 * noise(a / 2.6, b / 2.6, c / 2.4, 52, P(2.4)); g = g * (1 - .85 * on) + on * (.3 * (1 - np.clip(np.abs(w) / .17, 0, 1) ** 1.5) - .05)  # Windungen der Hirnkoralle
+        for s, y, z, R, hand in SPIRALEN:
+            du, dv = u - float(np.arctan2(y * 1.37, 34.0 * s if abs(s) == 1 else 34.0 * s) * 30), ring(c, z); r = np.hypot(du, dv); k = r < R + 2.4
+            if not k.any(): continue
+            r, th = r[k] + 1e-3, (np.arctan2(dv[k], du[k] * hand) / (2 * PI)) % 1; t = np.log(r / R) / np.log(1.95) + th; fr = t - np.floor(t); on = ease(-t / .06); amp = np.minimum(1.35, .4 * r ** .85 + .1)
+            whorl = np.sqrt(np.maximum(0, 1 - (2 * fr - 1) ** 2)) * (.8 + .3 * (.5 + .5 * np.cos(2 * PI * (th * 30 + fr * 1.4)))); edge = R * 1.95 ** -th
+            g[k] = g[k] * (1 - on) + on * (amp * whorl + .1) - (1 - on) * .62 * np.exp(-(np.maximum(0, r - edge) / 1.0) ** 2)  # Windungen mit Rippen, darum der Graben der Praeparatoren
+        return g + .09 * noise(a / .9, b / .8, c / .9, 21, P(.9)) + .045 * noise(a / .4, b / .36, c / .4, 22, P(.4))
+    return _gang('riff', .23, WR, 39.6, 31.2, dist, detail, Stone(271, -6, 42, (.7, 2.2), (1.6, 5.2), LONG), .36, 6, LR, 2.0)
+
+
+ROCK = {'spalt': spalt, 'kristall': kristall, 'gips': gips, 'orgel': orgel, 'saeulen': saeulen, 'kachel': kachel, 'riff': riff}
+INSIDE = {'spalt': LS, 'kristall': LG, 'gips': LG, 'orgel': LO, 'saeulen': LP, 'kachel': LK, 'riff': LR}
 
 
 # ================================================================ Einbauten
@@ -371,4 +408,53 @@ def kachelwerk(store):
     return w
 
 
-FIT = {'klammern': klammern, 'drusen': drusen, 'pflasterwerk': pflasterwerk, 'saalgut': saalgut, 'kachelwerk': kachelwerk}
+def riffgut(store):
+    """Die Grabung im Riff: schmale Gerueste vor den grossen Gehaeusen, Strahler am Fuss, Haengelampen, Fundstuecke in Gips und Gurten auf Schlitten, Kisten, Messlatten."""
+    w, rock = _werkstatt(store, 'riff', 57); R = w.r
+
+    def snail(x, y, z, r, mats, tip=0.0, turn=0.0):  # ein geborgenes Gehaeuse: eine Roehre, die sich aufrollt
+        w.at(x, y, z, tip, turn, 0); n = 46
+        for i in range(n):
+            t0, t1 = i / n * 2.6, (i + 1.35) / n * 2.6; q0, q1 = r * 1.95 ** -t0, r * 1.95 ** -t1; f = .72
+            w.tube([(math.cos(t0 * 2 * PI) * q0 * f, math.sin(t0 * 2 * PI) * q0 * f, 0), (math.cos(t1 * 2 * PI) * q1 * f, math.sin(t1 * 2 * PI) * q1 * f, 0)], q0 * (.29 if i % 2 else .265), mats[0] if i > 9 else mats[1], 12)
+        w.pop()
+    for x, y, z, a, power in LR:
+        if y > 9: q = rock((x, y, z), (0, 1, 0)); w.rope(q + V((0, .2, 0)), V((x, y + .6, z)), .02, .04); w.at(x, y, z); cage(w, .56, 1.35); w.pop()
+        else: _flood(w, x, z, 1 if x > 0 else -1)
+    for s, y, z, r, _ in SPIRALEN[:5]:  # Geruest: zwei Reihen Rohre, Bohlen, Leiter, Netz, Eimer
+        x0, x1 = s * 32.5, s * 33.75; zs = [z - r - .6, z - .3 * r, z + .4 * r, z + r + .7]; top = min(12.4, y + r * .8)
+        for q in zs:
+            for x in (x0, x1): w.tube([(x, .05, q), (x, top + 1.1, q)], .055, 'steel', 9); w.box(.34, .05, .34, x, .06, q, 'iron', .01)
+        level = [2.6, 5.4, 8.2, 11.0]
+        for n, h in enumerate(l for l in level if l < top + .4):
+            for q in zs: w.tube([(x0 - s * .25, h - .1, q), (x1 + s * .25, h - .1, q)], .045, 'steel', 8)
+            for x in (x0, x1): w.tube([(x, h - .16, zs[0] - .3), (x, h - .16, zs[-1] + .3)], .045, 'steel', 8)
+            w.tube([(x0, h + 1.0, zs[0] - .3), (x0, h + 1.0, zs[-1] + .3)], .035, 'ochre', 8)
+            for j in range(3): w.box(.38, .06, zs[-1] - zs[0] + .5 + R.uniform(-.3, .1), x0 + s * (.2 + .42 * j), h, z + R.uniform(-.1, .1), ('cloth2', 'clay')[(j + n) % 2], .012)
+            if n % 2: w.lathe([(0, 0), (.16, 0), (.2, .34), (.17, .34), (.13, .04), (0, .04)], 'hull2', 14).location.x += 0
+        w.tube([(x0, .1, zs[0]), (x0, level[1], zs[1])], .04, 'steel', 7); w.tube([(x0, .1, zs[-1]), (x0, level[1], zs[2])], .04, 'steel', 7)
+        for i in range(int((level[1] - .3) / .3)): w.tube([(x0 - s * .1, .4 + i * .3, zs[1] + .75), (x0 - s * .1, .4 + i * .3, zs[1] + 1.2)], .02, 'iron', 6)
+        for d in (.72, 1.23): w.tube([(x0 - s * .1, .1, zs[1] + d), (x0 - s * .1, level[1] + .9, zs[1] + d)], .03, 'iron', 7)
+        w.box(.05, 1.5, 2.2, x0 - s * .06, level[1] + 1.9, zs[2] + .9, 'cloth', .01); w.box(.04, .5, .7, x0 - s * .07, 1.7, zs[0] + .5, 'ochre', .01)
+    for z, s, r in ((18.6, -1, 1.25), (30.5, 1, 1.05), (43.5, 1, 1.4), (57.5, -1, 1.15), (69.0, 1, .95)):  # Fundstuecke auf Schlitten
+        x = s * 33.3; w.box(1.6, .16, 2.9, x, .34, z, 'iron', .03)
+        for q in (-.62, .62): w.tube([(x + q, .16, z - 1.7), (x + q, .12, z + 1.4), (x + q, .42, z + 1.9)], .08, 'steel', 9)
+        for q in (-.9, 0, .9): w.box(1.5, .16, .22, x, .5, z + q, 'clay', .02)
+        snail(x, .62 + r * .92, z, r, ('plaster', 'cloth'), .12, PI / 2 * .96); w.tube([(x - .7, .5, z - .5), (x - .3, 1.0 + r * 1.5, z - .45), (x + .3, 1.0 + r * 1.5, z - .45), (x + .7, .5, z - .5)], .05, 'ochre', 6); w.tube([(x - .7, .5, z + .55), (x - .3, .9 + r * 1.35, z + .5), (x + .3, .9 + r * 1.35, z + .5), (x + .7, .5, z + .55)], .05, 'ochre', 6)
+    for z, s in ((5.2, 1), (20.8, 1), (34.0, -1), (46.0, -1), (55.2, 1)):  # Kisten mit Holzwolle, eine offen
+        for j in range(3):
+            y = .02 if j < 2 else 1.02; q = z + (j % 2) * 1.35 + (.6 if j == 2 else 0); w.at(s * 33.4, y, q, 0, R.uniform(-.12, .12), 0); w.box(1.15, 1.0, 1.15, 0, .5, 0, 'clay', .03)
+            for e in (-.42, 0, .42): w.box(1.22, .13, 1.22, 0, .5 + e, 0, 'cloth2', .015)
+            if j == 2: w.box(1.0, .1, 1.0, 0, 1.03, 0, 'cloth', .05); w.at(0, 1.05, 0, PI / 2 - .2, .4, 0); w.pop()
+            w.pop()
+    for z, s in ((15.8, 1), (27.6, -1), (40.2, -1), (59.8, 1)):  # Messlatten und Nummerntafeln
+        w.tube([(s * 32.7, .05, z), (s * 32.7, 4.2, z)], .05, 'cloth2', 8)
+        for i in range(8): w.box(.13, .24, .03, s * 32.7, .4 + i * .5, z + .05, 'red' if i % 2 else 'soot', .004)
+        w.box(.05, .5, .8, s * 32.7, 3.2, z, 'plaster', .01)
+    for z, x in ((14, 9), (38, -12), (58, 16)):  # Flaschenzug von der Decke, der Haken haengt hoch ueber der Bahn
+        q = rock((x, 14, z), (0, 1, 0)); w.beam(q + V((0, .3, -.6)), q + V((0, .3, .6)), .3, .22, 'iron'); w.box(.42, .55, .34, x, q.y - .7, z, 'ochre', .05); w.tube([(x, q.y - .4, z), (x, 19.4, z)], .035, 'rubber', 6); w.lathe([(0, 0), (.2, .04), (.24, .3), (.12, .5), (0, .52)], 'steel', 12)
+        w.at(x, 19.0, z); w.box(.4, .5, .3, 0, 0, 0, 'red', .05); w.tube([(0, -.25, 0), (0, -.55, 0), (.18, -.8, 0), (.05, -1.02, 0), (-.16, -.92, 0)], .06, 'steel', 8); w.pop()
+    return w
+
+
+FIT = {'klammern': klammern, 'drusen': drusen, 'pflasterwerk': pflasterwerk, 'saalgut': saalgut, 'kachelwerk': kachelwerk, 'riffgut': riffgut}

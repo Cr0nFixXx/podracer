@@ -839,8 +839,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  const landSkin = dry ? terrainMaterial(groundLook) : undefined;
-  const perches = dry ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  // (the desert, and since 2026-12-29 the mountains of Ando Prime: rock of its own at the road, `canyon.ts`)
+  const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial(groundLook) : undefined;
+  const perches = cutLand ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -876,6 +877,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     klamm: { lamp: '#ffe2c2', k: 1.05, tile: 9, calm: 0.5, laminae: { size: 0.17, amount: 0.85 }, normalScale: 0.85, detail: 0.7, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } },
     zisterne: { lamp: '#ffdcb4', k: 1.75, tile: 6.4, calm: 0.42, laminae: { size: 0.31, amount: 0.45 }, normalScale: 1, detail: 0.8, macro: 0.34, strata: { band: 2.7, amount: 0.9, c: [[1.16, 1.38, 1.62], [1.02, 1.12, 1.22], [0.88, 0.98, 1.08], [1.1, 1.26, 1.42]] } },
     salz: { lamp: '#fff0dc', k: 0.8, tile: 8, calm: 0.7, laminae: { size: 0.22, amount: 0.6 }, normalScale: 0.8, detail: 0.7, macro: 0.24, strata: { band: 1.35, amount: 1, c: [[1.46, 2.12, 3.5], [1.4, 1.86, 2.9], [1.52, 2.24, 3.8], [1.34, 1.6, 2.2]] } },
+    // the reef of a sea that is gone: pale limestone with a breath of green, nothing of the orange sandstone round it
+    riff: { lamp: '#ffe6c6', k: 1.25, tile: 6.6, calm: 0.62, laminae: { size: 0.24, amount: 0.3 }, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 2.1, amount: 1, c: [[1.06, 1.62, 2.3], [0.92, 1.36, 1.86], [1.16, 1.72, 2.5], [0.8, 1.2, 1.62]] } },
     // the side ways: bored rock is one piece, its picture steps back behind the grooves · the ore stains its walls dark · the wind left thin bands ·
     // sawn stone is pale and even · the hewn vault was limewashed once
     bohr: { lamp: '#ffd9ad', k: 1.25, tile: 7.6, calm: 0.35, normalScale: 0.9, detail: 0.75, macro: 0.34, strata: { band: 3.4, amount: 0.7, c: [[1.08, 1.0, 0.94], [0.9, 0.8, 0.72], [1.0, 0.86, 0.76], [0.8, 0.68, 0.6]] } },

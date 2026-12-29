@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 49
+**Session Number:** 50
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,6 +127,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2KR
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 50. Der Auftraggeber hat [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33) am 29.12.2026 um 21:35 UTC geschlossen, wie zuvor #34 und #37 nach deren Abnahme. Das gilt hier als Go für Ando Prime. Runde 9 wird abgeschlossen: Der vierte Haupttunnel von Boonta war dieselbe Höhle wie der zweite, dort liegt jetzt ein versteinertes Riff mit Grabung (`riff`, `riffgut` in `saele.py`). Begonnen: 2LR, Ando Prime neu. Hochgebirge statt Schlucht (`Alps`, `ALPINE` in `canyon.ts`, `mountain` in `terrain.ts`), Rückmeldungen des Auftraggebers aus #37 sind die Vorgabe.
 
 Sitzung 49, neunte Runde fortgesetzt. Die letzte Arbeit der unterbrochenen Sitzung 48 lag nur auf den Render-Sandboxes und ist gesichert: Felshaube um die Höhlen der Nebenwege (`hoodOf`, `SKIN`) und verwitterte Flanken an Tunneln (`cragFlanks` in `world.ts`). Danach behoben: Sandboden wie Fell, 17 m hoher Schutt mit gerader Schnittkante, glatte Hänge neben allen Hochwegen, eingezogene Höhlenwände.
 
@@ -259,6 +261,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/canyon.ts` (`ALPINE`, `Alps`, Pläne `frost` und `howler`, `CANYON_REV` 4), `terrain.ts` (`mountain`), `world.ts` (`cutLand`): Gebirge für Ando Prime (2LR).
+- `tools/blender/saele.py`, `tatooine.py`, `src/assets/kits/*.json`, `src/game/rockParts.ts`, `courses/tatooine.ts`, `world.ts` (`CAVE_LOOK.riff`): Riffgang im vierten Haupttunnel von Boonta (2KR).
+- `src/game/canyon.ts`: Schluchtwand rückt im Inneren von Tunneln hinter den Fels der Höhle (2KR).
 - `src/game/cliffFace.ts`, `terrain.ts` (`ceil` mit `most`): Fels neben Hochwegen steigt in Stufen über das Gelände, Schutt nie höher als sein Fuß breit ist, läuft am Wandende aus (2KR).
 - `src/game/groundOptions.ts`: gebackener Wüstenboden mit 7 statt 56 cm Relief (2KR).
 - `src/game/courses/tatooine.ts` (`hoodOf`), `gallery.ts`: Höhlenwände werden nicht mehr eingezogen, eckige Decke genau eingepasst (2KR).
@@ -865,6 +870,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR, 2LR: Riffgang auf Boonta, Gebirge fuer Ando Prime begonnen (Zwischenstand, Pruefungen offen).
 - **`THIS`:** 2KR: Felsstufen neben Hochwegen, Boden ohne Fell, Schutt ohne Schnittkante, Höhlen in der Haube.
 - **`b4169fac4b2e0a1da4fecd24113110ccccb19646`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).
 - **`THIS`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).

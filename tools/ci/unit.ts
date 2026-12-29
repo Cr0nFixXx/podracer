@@ -7840,7 +7840,7 @@ test('caves: rock and fittings leave the road and the room of the pods free, and
     });
     ok(linings.size >= 4, `${id} has ${linings.size} different passages (${[...linings].join(', ')}), until 2026-12-29 most of them were one and the same`);
   }
-  eq([...used.keys()].sort(), ['gang', 'kachel', 'klamm', 'kristall', 'orgel', 'saeulen', 'salz', 'spalt', 'zisterne'], 'caves in use:');
+  eq([...used.keys()].sort(), ['gang', 'kachel', 'klamm', 'kristall', 'orgel', 'riff', 'saeulen', 'salz', 'spalt', 'zisterne'], 'caves in use:');
 });
 test('caves: every way beside a desert road has a passage of its own, clear of the road, and its pieces fit end to end however they are turned', () => {
   const found = new Map<string, string>();

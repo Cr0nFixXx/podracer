@@ -845,7 +845,7 @@ def wasserhaus(): import fels; return fels.wasserhaus(rock_store())
 def salzwerk(): import fels; return fels.salzwerk(rock_store())
 
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk; KIT.update({n: (lambda f=n: __import__('fels').gaenge.FIT[f](rock_store())) for n in ('bohrring', 'stempel', 'windlicht', 'steinlicht', 'kruglicht', 'klammern', 'drusen', 'saalgut', 'pflasterwerk', 'kachelwerk')}); import gassen; gassen.bind(globals()); KIT.update(gassen.KIT); import aufbau; aufbau.bind(globals()); KIT.update(aufbau.KIT); import wegrand; wegrand.bind(globals()); KIT.update(wegrand.KIT)  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk; KIT.update({n: (lambda f=n: __import__('fels').gaenge.FIT[f](rock_store())) for n in ('bohrring', 'stempel', 'windlicht', 'steinlicht', 'kruglicht', 'klammern', 'drusen', 'saalgut', 'pflasterwerk', 'kachelwerk', 'riffgut')}); import gassen; gassen.bind(globals()); KIT.update(gassen.KIT); import aufbau; aufbau.bind(globals()); KIT.update(aufbau.KIT); import wegrand; wegrand.bind(globals()); KIT.update(wegrand.KIT)  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
 
 
 def finish(name, w):
