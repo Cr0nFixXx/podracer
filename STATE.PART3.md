@@ -62,7 +62,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZA
 
-**Status:** `VERIFIED` (`4bffc58`), 3Y und 3Z ebenso (`ae6d3bb`). Offen ist das Urteil des Auftraggebers.
+**Status:** `VERIFIED` (`4bffc58`), 3Y und 3Z ebenso (`ae6d3bb`). Die Werksbilder danach (`40b0172`, nur 26 AVIF, kein Code) sind `FAILED`: Zeitlimit im Netztest. Offen ist das Urteil des Auftraggebers.
 
 - **Sitzung 16, 3ZA, eigener Binder:** Der Blitz war bei allen dasselbe Bündel aus sechs Schichten. `BINDERS` (`podBinder.ts`) mischt sie je Racer, der Shader ist unverändert. [Bericht](docs/verlauf/teil3/2026-12-28-binder.md)
 - **Sitzung 16, Bildrate:** dasselbe Rennen, `6c678ef` 43,7 und 45,2 ms, `ae6d3bb` 43,4 und 43,1 ms je Bild. Düsen und Leinen kosten nichts Messbares.
@@ -74,6 +74,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
+0. **Pflichtprüfung für `40b0172` wiederholen**, möglichst wenn der gemeinsame Rechner ruhig ist (`uptime`). Danach Quittung.
 1. **Urteil des Auftraggebers** zu Klappen (3C), Anzeigen (3W), Heck (3X), Düsen (3Y), Leinen (3Z) und Binder (3ZA). Übersichten: [Heck](docs/verlauf/teil3/2026-12-28-heck.md), [Düsen](docs/verlauf/teil3/2026-12-28-duesen.md), [Leinen](docs/verlauf/teil3/2026-12-28-leinen.md), [Binder](docs/verlauf/teil3/2026-12-28-binder.md).
 2. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 28.12. 22:25 (`5fa43a9`): wartet auf das Go des Auftraggebers.
 
@@ -115,7 +116,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 28.12. | 3ZA Werksbilder | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | nur 26 AVIF geändert, kein Code |
+| 29.12. 00:03 | 3ZA Werksbilder | `40b0172` | `gates.sh` (CPU-Maschine) | FAIL | 573 Modultests, Audit, Typen und alle Bauläufe grün. Der Netztest lief im Parallelbetrieb in sein Zeitlimit (40 s), einzeln bestand er im selben Lauf in 3 s. Zweiter Fall nach `c3109ad` |
 | 28.12. 23:51 | 3ZA | `4bffc58` | alle Binder auf WebGL2, Halo-9 im Rennen auf `boonta` (WebGPU) | PASS | 0 Meldungen |
 | 28.12. 23:49 | 3ZA | `4bffc58` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 573 Modultests, 396 s |
 | 28.12. 23:41 | 3ZA | Arbeitsstand | Audit aller 26 nach Neumessung, alle Binder im Bild (WebGPU) | PASS | 26 von 26 |
@@ -147,7 +148,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Werksbilder aller 26 mit Düse, Leine und Binder
+- `THIS` Prüfergebnis für `40b0172` eingetragen
+- `40b0172` Werksbilder aller 26 mit Düse, Leine und Binder. Pflichtprüfung nicht bestanden (Zeitlimit im Netztest)
 - `a12b60b` Quittung für 3ZA
 - `4bffc58` 3ZA: eigener Energie-Binder je Racer
 - `d75b12d` Quittung für 3Y und 3Z
