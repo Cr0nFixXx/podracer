@@ -11,6 +11,7 @@ import type { Sample, TrackData } from './trackBuilder';
 import { GROUND_ORDER, type StaticBatcher } from './trackMesh';
 import { banked, wander } from './roadBank';
 import { insideDetention } from './detention';
+import { Edge, waysideKit } from './wayside';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -171,6 +172,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const gp: number[] = [], gu: number[] = [], gi: number[] = []; let gv = 0;
   const fp: number[] = [], fuA: number[] = [], fi: number[] = []; let fv = 0;
   const posts: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [], studsA: THREE.Matrix4[] = [], studsB: THREE.Matrix4[] = [], canyonLights: THREE.Matrix4[] = [], sconceFrames: THREE.Matrix4[] = [];
+  const edge = o.builds && waysideKit(td) ? new Edge(td) : null; // (the desert: an edge of its own instead of the rail)
   for (const path of td.paths) {
     const P = path.samples, n = P.length, ownParapet = bridgeKit(td.def.id);
     for (const side of [-1, 1]) {
@@ -178,11 +180,12 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
       let prev = false, prevRail = false, along = 0, postCount = 0;
       for (let i = 0; i < n; i += 2) {
         const s = P[i]; const on = ok(s); if (i > 0) along += 4;
-        const rail = on && !s.lake; // Session 20: basins (lakes, plateaus) have no rails – beacons + a taller energy field mark the edge
+        const border = on && !s.lake, rail = border && !edge; // Session 20: basins (lakes, plateaus) have no rails – beacons + a taller energy field mark the edge
         const wall = side > 0 ? s.wallR : s.wallL;
         if (on) {
           const lat = side * (wall + 0.06); const base = surf(s, side * s.hw) + 0.02;
           const ix = -side * s.rx, iz = -side * s.rz;
+          if (edge && border) edge.add(path, i, side, side * wall, surf);
           if (rail) for (const hgt of [0.58, 1.12]) for (let k = 0; k < RING; k++) { const [px, py] = ring[k]; rp.push(s.x + s.rx * lat + ix * px, base + hgt + py, s.z + s.rz * lat + iz * px); ru.push(along / 8, k / (RING - 1)); }
           if (rail && prevRail) for (let r = 0; r < 2; r++) { const a0 = rv - RING * 2 + r * RING, b0 = rv + r * RING; for (let k = 0; k < RING - 1; k++) ri.push(a0 + k, b0 + k, a0 + k + 1, a0 + k + 1, b0 + k, b0 + k + 1); }
           if (rail) rv += RING * 2;
@@ -192,7 +195,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
           gv += 2; }
           // Energy-field curtain rising 1.65 m above the upper rail
           const fx = s.x + s.rx * lat, fz = s.z + s.rz * lat;
-          fp.push(fx, rail ? topY + 0.02 : base + 0.3, fz, fx, rail ? topY + 1.68 : base + 3.0, fz); fuA.push(along, 0, along, 1);
+          fp.push(fx, border ? topY + 0.02 : base + 0.3, fz, fx, border ? topY + 1.68 : base + 3.0, fz); fuA.push(along, 0, along, 1);
           if (prev) fi.push(fv - 2, fv - 1, fv, fv - 1, fv + 1, fv);
           fv += 2;
           if (rail && i % 4 === 0) {
@@ -218,9 +221,9 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
       }
     }
   }
-  addStrip(rp, ru, ri, railMat, false, 5600);
+  if (rp.length) addStrip(rp, ru, ri, railMat, false, 5600); edge?.build(td.def.id, o.builds!.solid, group);
   const railGlow = theme.id === 'lava' && o.core ? footLamps(barrier, 'x') : glowMat; if (railGlow !== glowMat) disp.push(railGlow); // (2N: no lines of light on the lava world)
-  addStrip(gp, gu, gi, railGlow, false, 5600);
+  if (gp.length) addStrip(gp, gu, gi, railGlow, false, 5600);
   addStrip(fp, fuA, fi, fieldMat, false, 4200); // chunked + frustum-culled so distant energy barriers never draw!
   // Compound H-beam guard-rail post with angled outer brace, base flange & plasma-projector mast tip
   const postGeo = mergeGeometries([

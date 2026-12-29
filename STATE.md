@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `a6dcedcb1fbef809defb039e49bd186242188bb5`
+**Last Successful Commit:** `dcabddf8320b0c6698fd301c675999c82df57665`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 45
+**Session Number:** 47
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -128,6 +128,10 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
+Sitzung 47, achte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde8.md)). Die Arbeit der unterbrochenen Sitzung 46 lag nur auf den Render-Sandboxes und ist gesichert (`dcabddf`). Neu: Fels unter Hochwegen endet in Stufen statt an einer geraden Schnittkante (`c29e824`), eigene Abzweigweiser, Lichtmasten und Straßenränder je Strecke aus Blender (`wayside.ts`, `wegrand.py`) statt der Möbel des Gefängnismonds. Wartet auf das Urteil des Auftraggebers.
+
+Sitzung 46, achte Runde begonnen: Nachkontrolle aller drei Strecken alle 8 % der Runde. Windrippeln, Gesteinsbänke in Hängen, Wandenden, Höhlenwände, Sand auf Steilflächen.
+
 Sitzung 45, siebte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde7.md)). Alle 19 Nebenwege der drei Wüstenstrecken haben eigene Bauten aus Blender, auch die zwei Abkürzungen (Rohrgang, Mühlgang). Schluchten öffnen sich zu Nischen, wo etwas steht. Fels, Steine und Straßenränder meiden Hochwege (`decks.ts`). Neue Ladefelder aus Stahl. Messwerkzeug `aufweg.js`, Prüfrunde `runde.sh`. Wartet auf das Urteil des Auftraggebers.
 
 Sitzung 44, siebte Runde fortgesetzt ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Elf Arme sind gebaut und fahrbar: Boonta (Erzgang, Plattenweg, Kielsteg, Tankweg), Arena (Steinbruch, Aquädukt, Gerberschlucht), Dünenpass (Rostklamm, Sturmsteg, Dünenkehle, Windbrücke). Mit Hauptstrecke und altem Nebenweg liegen so bis zu vier Wege nebeneinander. Ein Arm ist mindestens 80 % so breit wie seine Straße, hat keine Kurve unter rund 105 m Radius und kostet oder spart höchstens 2 s. Behoben: Stufe von 0,3 m bis 3 m an den Gabeln (warf Pods mit 40 m/s hoch), Windsäulen mitten auf den Hochwegen, wegfallender alter Nebenweg.
@@ -151,6 +155,8 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 ### NEXT STEP
 
 **Urteil des Auftraggebers zu Tatooine lesen** (offene Issues mit `AN: Agent 9E`). Bei Zustimmung die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen, Vorgaben und Hinweise in Issue #37 mitlesen, das betrifft den Parallellauf von 9D), dann 2OA. Bei Änderungswünschen dort zuerst.
+
+**Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -249,6 +255,11 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/wayside.ts` (neu), `prison.ts`, `trackDetail.ts`, `world.ts`: Weiser, Lichtmasten und Straßenrand der Wüste aus dem Bausatz, Lampen und Lichtkegel unverändert (2KR).
+- `tools/blender/wegrand.py` (neu), `tatooine.py`, `src/assets/kits/tatooine.json`: zwölf Bauteile für den Straßenrand (2KR).
+- `src/game/cliffFace.ts`: Fels unter Hochwegen endet auf der nächsttieferen Gesteinsbank (2KR).
+- `tools/ci/unit.ts`: Test `wayside`. `tools/harness/offen.sh`: hält die drei Strecken offen, ein Bild kostet 3 s (2KR).
+- `src/game/render/desertFloor.ts`, `materials.ts`, `terrainMaterial.ts`, `anchor.ts`, `outcrops.ts`, `rockKit.ts`, `world.ts`: Arbeit der Sitzung 46, siehe Bericht (2KR).
 - `src/game/suites.ts` (neu), `superworks.ts`: Belegungsplan der Bauten je Weg ohne Geometrie, vom Gelände mitgelesen (2KR).
 - `src/game/canyon.ts` (`bays`, `CANYON_REV` 3), `cliffFace.ts`, `wallDrifts.ts`: Nischen von 10 m in Schluchten, flacher Sand darin (2KR).
 - `src/game/decks.ts` (neu), `outcrops.ts`, `world.ts`, `courses/boonta.ts`: Fels, Steine, Straßenrand und Windwand meiden Hochwege, Böschung endet an anderen Straßen (2KR).
@@ -539,6 +550,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-29T18:05Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-29T17:19Z | 2KR | `dcabddf8320b0c6698fd301c675999c82df57665` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, 17 Strecken, 26 Modelle, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T14:05Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-29T14:03Z | 2KR | `THIS` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
 | 2026-12-29T13:59Z | 2KR | Arbeitsbaum | node tools/ci/parallel.mjs auf der CPU-Sandbox | FAIL | Nur `ambience`: Lampenkette von 66 m am Dünenpass, Folge der breiteren Schlucht. Behoben (`spans`). |
@@ -836,6 +849,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
+- **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.
+- **`dcabddf`:** 2KR: Arbeit der unterbrochenen Sitzung 46 gesichert.
 - **`THIS`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).
 - **`95769df423a9f4ec019aaa9a29296ca05b9d1db9`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (Aufbauten, Ladefelder, Rohblöcke).
 - **`8edaba368f4241d3804bf5e790c8736de4099140`:** 2KR: Eigene Aufbauten je Arm, Grundmauern, Deckenlöcher.

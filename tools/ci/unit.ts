@@ -1,3 +1,4 @@
+import { ARROW, Edge, mastMatrix, signMatrix, waysideKit } from '../../src/game/wayside';
 import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
 import { caveOf, landOf as placesOf, roofs, settleLand } from '../../src/game/courses/tatooine';
@@ -7887,6 +7888,24 @@ test('outcrops: ribs of rock lie on steep land beside the road, never on it, and
     const decks = td.paths.flatMap(q => q.samples.filter((s, i) => s.bridge && i % 2 === 0)), over: string[] = [];
     for (const s of spots) { const P = ribForms()[s.form].levels[2].attributes.position; let hit = ''; for (let k = 0; k < P.count && !hit; k++) { a.fromBufferAttribute(P as never, k).applyMatrix4(s.matrix); for (const q of decks) { const up = a.y - q.y - q.ramp; if (up > -4 && up < 17 && (q.x - a.x) ** 2 + (q.z - a.z) ** 2 < q.hw * q.hw) { hit = `${up.toFixed(0)} m above a deck, ${(q.hw - Math.hypot(q.x - a.x, q.z - a.z)).toFixed(0)} m inside its edge`; break; } } } if (hit) over.push(hit); }
     eq(over, [], `${id}: ribs on elevated ways:`);
+  }
+});
+test('wayside: every course of the desert has signs, masts and an edge of its own, a sign points where its way leaves, nothing stands on a road', () => {
+  // (round 8 of issue #33: the violet board, the bare pole and the motorway rail of the prison moon stood on every course)
+  eq(waysideKit(trackOf('oovo')), false, 'the prison moon keeps its own:');
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), S = td.main.samples, v = new THREE.Vector3(), w = new THREE.Vector3(); ok(waysideKit(td), `${id}: no wayside of its own`);
+    const low = (part: string) => { const P = kitPart(part)!.pos; let y = 1e9; for (let k = 1; k < P.length; k += 3) y = Math.min(y, P[k]); return y; };
+    for (const [part, a, b] of [[`weiser_${id}`, 9.5, 14.5], [`mast_${id}`, 20, 25], [`rand_${id}_a`, 0.8, 1.7], [`rand_${id}_b`, 0.8, 1.7]] as const) { const h = kitPart(part)!.size.y; ok(h > a && h < b, `${part}: ${h.toFixed(1)} m high`); ok(low(part) < -0.05, `${part} does not reach into the ground (${low(part).toFixed(2)} m)`); }
+    const { boards, floods } = prisonOf(id); ok(boards.length >= 2 && floods.length >= 2, `${id}: ${boards.length} signs, ${floods.length} masts`);
+    for (const b of boards) { const m = signMatrix(b, S[b.i], null), s = S[b.i]; v.set(7.3, ARROW, 0).applyMatrix4(m); w.set(-6.6, ARROW, 0).applyMatrix4(m); ok(((v.x - w.x) * s.rx + (v.z - w.z) * s.rz) * b.dir > 9, `${id}: the sign at ${b.i} points the wrong way`); ok(m.determinant() > 0, 'a mirrored sign would be seen from inside'); }
+    for (const f of floods) { const { m, plinth } = mastMatrix(f); v.set(0, 20.7, 0.9).applyMatrix4(m); ok(Math.abs(v.y - f.y - f.top) < 1.4 && Math.hypot(v.x - f.x, v.z - f.z) < 1.6 && plinth >= 0, `${id}: the head of a mast is ${(v.y - f.y - f.top).toFixed(1)} m away from its lamps`); }
+    // the edge: beside its road, and on no other
+    const edge = new Edge(td), cells = new Map<string, { p: Path; i: number }[]>(); td.paths.forEach(p => p.samples.forEach((s, i) => { const k = `${Math.floor(s.x / 48)},${Math.floor(s.z / 48)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push({ p, i }); }));
+    for (const p of td.paths) for (const side of [-1, 1]) for (let i = 0; i < p.samples.length; i += 2) { const s = p.samples[i]; if ((side > 0 ? s.hR : s.hL) > 0 || (side > 0 ? s.openR : s.openL) || s.gap || s.zeroG || s.bridge || s.lake) continue; edge.add(p, i, side, side * (side > 0 ? s.wallR : s.wallL), (q, lat) => q.y + q.ramp - lat * q.bank); }
+    ok(edge.count > 40, `${id}: only ${edge.count} pieces`); let deep = 0; const over: string[] = [];
+    for (const m of edge.places()) for (const [x, z] of [[0, -1.9], [0, 0], [0, 1.9], [0.8, 0]]) { v.set(x, 0.5, z).applyMatrix4(m); const cx = Math.floor(v.x / 48), cz = Math.floor(v.z / 48); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const { p, i } of cells.get(`${cx + a},${cz + b}`) ?? []) { const s = p.samples[i]; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) > 1 || Math.abs(v.y - s.y - s.ramp) > 4) continue; const lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, inside = Math.min(s.hw, lat > 0 ? s.wallR : s.wallL) - Math.abs(lat); /* (an arm narrows at its end: the border of the physics counts, not the paint) */ if (inside > 0.75) { deep = Math.max(deep, inside); if (over.length < 4) over.push(`${p.name ?? p.id} ${i}`); } } }
+    ok(deep < 0.75, `${id}: a piece of the edge reaches ${deep.toFixed(1)} m into a road (${over.join(', ')})`);
   }
 });
 

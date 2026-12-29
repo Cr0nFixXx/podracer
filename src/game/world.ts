@@ -35,6 +35,7 @@ import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
+import { addWayside, waysideKit } from './wayside';
 import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
@@ -905,7 +906,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let prison: Prison | null = null;
   const isPrison = theme.terrain === 'prison';
   if (isPrison || td.paths.some(p => p.alt)) {
-    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison);
+    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, waysideKit(td));
+    if (waysideKit(td)) addWayside(td, prison.spots, builds.solid, group); // (the desert: signs and masts of its own, round 8 of issue #33)
     for (const t of prison.spots.towers) { taken.push({ x: t.x, z: t.z, r: 7 }); tall.push({ x: t.x, z: t.z, r: 7, top: t.y + t.top + 13 }); }
     for (const f of prison.spots.floods) taken.push({ x: f.x, z: f.z, r: 3 });
     for (const b of prison.spots.boards) taken.push({ x: b.x, z: b.z, r: 8 });
