@@ -1359,14 +1359,14 @@ test('servos: boost streamlines scoops flush, idle poises open and every racer g
   ok(s.angle(-1) > 0.03, 'brief pressure-relief twitch after boost release');
   for (const def of PODS) {
     const hero = assembleHero(def, 28, headOf(def));
-    // 3C-2c: the ring segments of the Cinder have no hardware yet; 3C-3 builds the links, bearing blocks and rams, then this exemption goes (PROBLEMS/LIMITS)
-    const RING_WITHOUT_HARDWARE = true;
-    if (RING_WITHOUT_HARDWARE && flapConfigFor(def.id).ring) { hero.owned.forEach(g => g.dispose()); continue; }
+    // 3C-3c: the exemption of the ring racer is gone. The Cinder is moved by links under the ring segments (flapHardware, tools/ci/podsRingBuild.ts), not by hydraulic rams:
+    // it must have the hardware (with the stack morph) and needs no rams.
+    const ring = !!flapConfigFor(def.id).ring;
     for (const b of hero.banks) {
-      ok(!!b.rams && b.rams.attributes.position.count > 0, `${def.id}: missing flap rams`);
+      ok(ring || (!!b.rams && b.rams.attributes.position.count > 0), `${def.id}: missing flap rams`);
       ok(!!b.flapHardware && b.flapHardware.attributes.position.count > 0, `${def.id}: missing flapHardware`);
       if (hero.layout.floatingStack) {
-        ok((b.rams!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: rams missing stack morph`);
+        ok(ring || (b.rams!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: rams missing stack morph`);
         ok((b.flapHardware!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: flapHardware missing stack morph`);
       }
     }

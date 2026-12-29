@@ -64,7 +64,7 @@ KIND_SCALE = 16
 
 LODS = {
     "fine": dict(segs=16, bevel=1, bolts=True, heads=True, slats=7, eyes=True, cheeks=True, mount=True, vent=True),
-    "mid": dict(segs=10, bevel=0, bolts=False, heads=True, slats=5, eyes=True, cheeks=True, mount=True, vent=True),
+    "mid": dict(segs=8, bevel=0, bolts=False, heads=False, slats=3, eyes=True, cheeks=True, mount=True, vent=True),
     "coarse": dict(segs=6, bevel=0, bolts=False, heads=False, slats=0, eyes=False, cheeks=False, mount=False, vent=False),
 }
 
@@ -447,7 +447,7 @@ def build_vent(k, lod):
 def build_strip(lod):
     """Vier rote Leisten in den Fugen bei 0, 90, 180, 270 Grad, der Innenwand folgend (Querschnittsring entlang z)."""
     bm = bmesh.new()
-    zs = sorted(set([STRIP["z0"] + (STRIP["z1"] - STRIP["z0"]) * i / (30 if lod == "fine" else 12 if lod == "mid" else 4) for i in range(31)] + [1.66, 2.50]))
+    zs = sorted(set([STRIP["z0"] + (STRIP["z1"] - STRIP["z0"]) * i / (30 if lod == "fine" else 8 if lod == "mid" else 4) for i in range(31)] + [1.66, 2.50]))
     zs = [z for z in zs if STRIP["z0"] - 1e-9 <= z <= STRIP["z1"] + 1e-9]
     w2 = STRIP["w"] / 2
     for j in range(4):

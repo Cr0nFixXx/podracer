@@ -18,6 +18,7 @@ import { segRingTests } from './podsSegRing';
 import { ringFlapTests } from './podsRing';
 import { ringRoomTests } from './podsRingRoom';
 import { ringHwTests } from './podsRingHw';
+import { ringBuildTests } from './podsRingBuild';
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
@@ -2312,4 +2313,5 @@ export function podTests({ test, ok, eq, throws }: Bench) {
   ringFlapTests({ test, ok, eq, throws }); // 3C-2b: der Segmentring als Klappen (podRing.ts), eigene Datei tools/ci/podsRing.ts
   ringRoomTests({ test, ok, eq, throws }); // 3C-3a: die Innenwand unter dem Ring (Raum fuer Lenker), eigene Datei tools/ci/podsRingRoom.ts
   ringHwTests({ test, ok, eq, throws }); // 3C-3b: die Hardware unter dem Ring (Lenker, Boecke, Lamellen, Fugenleiste), eigene Datei tools/ci/podsRingHw.ts
+  ringBuildTests({ test, ok, eq, throws }); // 3C-3c: die Hardware im Spiel (GPU-Lage = Mechanik), eigene Datei tools/ci/podsRingBuild.ts
 }

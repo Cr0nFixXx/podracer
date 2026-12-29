@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { M4, PartBuilder, cyl, heatAlong, projUV, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
-import { ringFlaps } from './podRing';
+import { ringFlaps, ringHardware, ringHwKey } from './podRing';
 
 export type ScoopShape =
   | 'anakin'   // iconic Radon-Ulzer 620C long curved spoon/paddle with rounded nose
@@ -1313,6 +1313,16 @@ export function assembleBankFlaps(
         const hinge = new THREE.Vector3(eng.off.x + f.pivot.x, eng.off.y + f.pivot.y, eng.off.z + f.pivot.z);
         f.geo.translate(hinge.x, hinge.y, hinge.z);
         bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi: f.phi ?? 0, dir: f.dir ?? 1, gain: f.gain ?? 0.9 });
+      }
+      if (!isOpponent) { // 3C-3c: the hardware under the ring (podRingHw.ts, built in Blender in 3C-3b); rivals keep the fixed hull
+        const hw = ringHardware(seg);
+        // moving pieces (segment half of a link, lower and upper links): each turns about the tangent axis through its own joint, `gain` = ratio * -RING_GAIN
+        for (const m of hw.moving) {
+          const hinge = new THREE.Vector3(eng.off.x + m.hinge.x, eng.off.y + m.hinge.y, eng.off.z + m.hinge.z);
+          hwPieces.push(tagHardwarePiece(m.geo, hinge, m.phi, m.gain, m.kind as HwKind));
+        }
+        // fixed pieces (bearing blocks, louvres, the red seam strip) belong to the hull of the engine
+        for (const s of hw.fixed) cowlPb.add(ringHwKey(s.kind), s.geo, M4.t(eng.off.x, eng.off.y, eng.off.z));
       }
     }
     perEngine.push(bankEntries);

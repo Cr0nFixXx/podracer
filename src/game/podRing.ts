@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import ringDoc from '../assets/pods/cinder-segring.json';
 import { contractAttrs } from './forge/bridge';
-import { TILE } from './podKit';
+import { TILE, type MatKey } from './podKit';
 import { decodePart, type PodMeshDoc, type PodMeshPart } from './podMesh';
 import type { FlapGeo } from './podParts';
+import { ringHwKind, ringHwMeta, ringHwParts, ringHwPiece, ringHwStations, segAngle, toLocal, toWorld } from './podRingHw';
 import { RING, ringRadius, type RingLod } from './podSegRing';
 
 /** Pol der Bewegung: so weit hinter der Hinterkante, wie das Segment lang ist (Vorderkante hebt sich doppelt so weit wie die Hinterkante).
@@ -86,4 +87,66 @@ export function ringFlaps(seg: number): FlapGeo[] {
     geo.translate(-pivot.x, -pivot.y, -pivot.z);
     return { geo, pivot, sign: -1, phi, dir: 1 as const, gain: RING_GAIN };
   });
+}
+
+// ---------------------------------------------------------------- 3C-3c: die Hardware unter dem Ring im Spiel
+// Daten und Mechanik stehen in podRingHw.ts (Blender, 3C-3b). Hier werden die Stuecke so aufbereitet, wie `assembleBankFlaps` sie braucht:
+// bewegte Stuecke relativ zu ihrem Gelenk im Rahmen (t, h, z) des Segments (genau der Rahmen, in dem `tagHardwarePiece` sie wieder einsetzt),
+// feste Stuecke unveraendert im Motorrahmen.
+
+/** Ein bewegtes Stueck (Segmenthaelfte des Lenkers, unteres oder oberes Glied), bereit fuer `tagHardwarePiece` (podFlaps.ts). */
+export interface RingHwMove {
+  id: string;
+  /** Position und Normale relativ zum Gelenk, gedreht in den Rahmen des Segments (t, h, z). */
+  geo: THREE.BufferGeometry;
+  /** Gelenkpunkt im Motorrahmen (ohne den Versatz der Triebwerksbank). */
+  hinge: THREE.Vector3;
+  /** Winkel der Segmentmitte, wie `FlapGeo.phi`. */
+  phi: number;
+  /** Vorzeichenbehafteter Faktor am Servo-Winkel, wie `FlapGeo.sign * gain`: Segment `-RING_GAIN`, Glieder `-ratio * RING_GAIN` (dasselbe Vorzeichen, Faktor je Glied). */
+  gain: number;
+  /** Werkstoffart 0 bis 4 fuer `flapHardwareMaterial`. */
+  kind: number;
+}
+/** Ein festes Stueck (Lagerbock, Lamellenpaket, Fugenleiste), im Motorrahmen. */
+export interface RingHwFixed { id: string; geo: THREE.BufferGeometry; kind: number }
+export interface RingHwBuild { moving: RingHwMove[]; fixed: RingHwFixed[] }
+
+/** Alle Stuecke der Stufe zu `seg` (`ringLodFor`), je Aufruf frische Geometrie (der Aufrufer uebernimmt und entsorgt sie). Reihenfolge wie in den Daten. */
+export function ringHardware(seg: number): RingHwBuild {
+  const meta = ringHwMeta(), stations = ringHwStations();
+  const moving: RingHwMove[] = [], fixed: RingHwFixed[] = [];
+  for (const [id, p] of ringHwParts(ringLodFor(seg))) {
+    const { cls, k, s } = ringHwPiece(id);
+    const kind = ringHwKind(p);
+    const position = p.position.slice(), normal = p.normal.slice();
+    let hinge: THREE.Vector3 | null = null, gain = 0;
+    if (cls !== 'static') {
+      const hp = cls === 'segment' ? ([0, meta.pole.h, meta.pole.z] as const) : cls === 'lower' ? stations[s].lower.hinge : stations[s].upper.hinge;
+      const ratio = cls === 'segment' ? 1 : cls === 'lower' ? stations[s].lower.ratio : stations[s].upper.ratio;
+      const w = toWorld(hp[0], hp[1], hp[2], k);
+      hinge = new THREE.Vector3(w[0], w[1], w[2]);
+      gain = -ratio * RING_GAIN;
+      for (let i = 0; i < p.vertices; i++) {
+        const l = toLocal(position[i * 3] - hinge.x, position[i * 3 + 1] - hinge.y, position[i * 3 + 2] - hinge.z, k);
+        position[i * 3] = l[0]; position[i * 3 + 1] = l[1]; position[i * 3 + 2] = l[2];
+        const n = toLocal(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2], k);
+        normal[i * 3] = n[0]; normal[i * 3 + 1] = n[1]; normal[i * 3 + 2] = n[2];
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(p.uv.slice(), 2));
+    g.setIndex(new THREE.BufferAttribute(p.index.slice(), 1));
+    if (hinge) moving.push({ id, geo: g, hinge, phi: segAngle(k), gain, kind });
+    else fixed.push({ id, geo: g, kind });
+  }
+  return { moving, fixed };
+}
+
+/** Werkstoffart eines festen Stuecks -> Schluessel des Rumpf-Eimers: 0 dunkel, 1 Stahl, 2 Chrom, 3 und 4 Kupfer (Messing hat keinen eigenen Schluessel),
+ *  5 die rote Fugenleiste als Leuchtteil (`glow`, die Glutfarbe des Racers). */
+export function ringHwKey(kind: number): MatKey {
+  return kind === 5 ? 'glow' : kind >= 3 ? 'copper' : kind === 2 ? 'chrome' : kind === 1 ? 'steel' : 'dark';
 }
