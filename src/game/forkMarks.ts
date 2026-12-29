@@ -3,11 +3,15 @@
 // mark of its own now, modelled in Blender (tools/blender/tatooine.py, `weiser_*`): plates of the freighter hung between two of its ribs, bronze louvres
 // with light behind them between piers of rammed earth, swept wings on the mast of a storm watch. One reads the shape, and the light comes out of it.
 // They stand where the boards stood (`prisonSpots`), so everything else that keeps clear of those still does.
+// 2LV (Issue #37): Ando Prime has two of its own as well (tools/blender/ando.py) – leaning slabs of slate with glowing slots, a wing of horn and sailcloth.
+// There they also stand in the bends, where black panels hung whose backs one saw from half the course (`turnMarks`).
 import * as THREE from 'three/webgpu';
+import { onAndo } from './courses/ando';
 import { onTatooine } from './courses/tatooine';
 import { kitPart, type KitPart } from './kits';
 import type { ChevronSpot } from './prison';
 import type { Sample, TrackData } from './trackBuilder';
+import type { Guide } from './turnGuides';
 
 /** half the width of a part at its own size, m */
 const HALF = 7.7;
@@ -20,7 +24,7 @@ export function mirrored(K: KitPart): THREE.BufferGeometry {
 }
 
 /** the part of a course, or undefined where the boards of old stay (other worlds, no parts loaded) */
-export const forkPart = (td: TrackData) => onTatooine(td) ? kitPart(`weiser_${td.def.id}`) : undefined;
+export const forkPart = (td: TrackData) => onTatooine(td) || onAndo(td) ? kitPart(`weiser_${td.def.id}`) : undefined;
 
 export interface MarkInput { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** metres from the edge of the road to the foot of the canyon wall */ room: (s: Sample, side: number) => number; /** highest point drawn on top of the land (`drawnTops`), -Infinity where there is none */ tops?: (x: number, z: number) => number }
 export interface MarkPlace { i: number; x: number; y: number; z: number; yaw: number; k: number; right: boolean; side: number; /** from how many of the three distances before it the arrows are in full view */ seen: number }
@@ -70,6 +74,20 @@ export function forkMarks(o: MarkInput, boards: readonly ChevronSpot[], skin: TH
   for (const at of forkPlaces(o, boards)) {
     // the part points to its own +x. Its front looks at the pods that come, so that is their right
     const m = new THREE.Mesh(at.right ? K.geometry : (left ??= mirrored(K)), skin); m.name = 'Weiser'; m.position.set(at.x, at.y, at.z); m.rotation.y = at.yaw; m.scale.setScalar(at.k); m.castShadow = m.receiveShadow = true; group.add(m);
+  }
+  return { group, dispose: () => { left?.dispose(); } };
+}
+
+/** What points into a bend on the ice courses: the part of the forks, on the ground where the panel hung. A straight across a lake has lamps left and right. */
+export function turnMarks(td: TrackData, guides: readonly Guide[], groundAt: (x: number, z: number) => number, skin: THREE.Material): { group: THREE.Group; dispose(): void } | null {
+  const K = onAndo(td) ? forkPart(td) : undefined, lamp = kitPart(td.def.id === 'frost' ? 'wegleuchte' : 'hornleuchte'); if (!K || !guides.length) return null;
+  const group = new THREE.Group(); group.name = 'Kurvenweiser'; let left: THREE.BufferGeometry | undefined;
+  for (const q of guides) {
+    if (q.turn === 0 && !lamp) continue;
+    const c = Math.cos(q.yaw), s = Math.sin(q.yaw), wide = q.turn === 0 ? 0 : HALF * 0.8; let lo = 1e9, hi = -1e9; for (const u of [-1, 0, 1]) { const h = groundAt(q.x + c * u * wide, q.z - s * u * wide); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    // (on a lake the ice carries it. On land its foot reaches nine metres down: it stands on the highest ground under it, never below the edge of the road)
+    const lake = !!td.paths[q.path].samples[q.idx].lake, y = lake ? q.foot : Math.max(q.foot + 0.2, hi - 0.6); if (!lake && (lo < y - 8.5 || y > q.foot + 7)) continue; // (higher up nobody looks)
+    const m = new THREE.Mesh(q.turn === 0 ? lamp!.geometry : q.turn > 0 ? K.geometry : (left ??= mirrored(K)), skin); m.name = q.turn === 0 ? 'Seeleuchte' : 'Kurvenweiser'; m.position.set(q.x, y, q.z); m.rotation.y = q.yaw; if (q.turn === 0) m.scale.setScalar(1.9); m.castShadow = m.receiveShadow = true; group.add(m);
   }
   return { group, dispose: () => { left?.dispose(); } };
 }

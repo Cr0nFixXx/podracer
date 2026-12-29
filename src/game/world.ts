@@ -34,7 +34,8 @@ import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
-import { drawnTops, forkMarks, forkPart } from './forkMarks';
+import { drawnTops, forkMarks, forkPart, turnMarks } from './forkMarks';
+import { turnGuides } from './turnGuides';
 import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
@@ -888,6 +889,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (isPrison || td.paths.some(p => p.alt)) {
     prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td));
     { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) : undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
+    if (onAndo(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
+      const guides = turnGuides(td, roadClear), tops = drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), guides, 14), marks = turnMarks(td, guides, (x, z) => Math.max(heightAt(x, z), tops(x, z)), builds.solid);
+      if (marks) { group.add(marks.group); disposables.push(marks); for (const c of marks.group.children) taken.push({ x: c.position.x, z: c.position.z, r: 9 }); }
+    }
     for (const t of prison.spots.towers) { taken.push({ x: t.x, z: t.z, r: 7 }); tall.push({ x: t.x, z: t.z, r: 7, top: t.y + t.top + 13 }); }
     for (const f of prison.spots.floods) taken.push({ x: f.x, z: f.z, r: 3 });
     for (const b of prison.spots.boards) taken.push({ x: b.x, z: b.z, r: 8 });

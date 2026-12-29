@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `97356b7315ff6361ed87fdce8cb0fba347f1255b`
+**Last Successful Commit:** `f2b7f3137b6702895b9de4685ac0d308726dc5ce`
 
 **Remote:** `origin`
 
@@ -93,11 +93,12 @@ Part of the Skill: arena-wa-state
    - [ ] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen (Frostspalt-Ring fertig, Heulerschlucht offen)*
    - [x] *2LU: Ando Prime: Brücken in eigener Bauart*
    - [ ] *2LV: Ando Prime: eigene Tunnel je Strecke, Belag und Ränder, Fachwerktore ersetzen*
-   - [ ] *2LW: Ando Prime, Issue #37: Hochgebirge statt Schluchten, Gipfel direkt hinter der Strecke, dunkler Fels, mehr Bäume*
-   - [ ] *2LX: Ando Prime, Issue #37: Tunnel und Höhlen neu, je Strecke anders*
-   - [ ] *2LY: Ando Prime, Issue #37: Bergtempel, Schreine, Wächter, Fahnen, offene Kessel mit Erzählorten*
-   - [ ] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
-   - [ ] *2LZA: Ando Prime, Issue #37, Nachtrag: Pulverschnee feiner und realistischer*
+   - [x] *2LW: Ando Prime, Issue #37: Hochgebirge statt Schluchten, Gipfel direkt hinter der Strecke, dunkler Fels, mehr Bäume*
+   - [x] *2LX: Ando Prime, Issue #37: Tunnel und Höhlen neu, je Strecke anders*
+   - [x] *2LY: Ando Prime, Issue #37: Bergtempel, Schreine, Wächter, Fahnen, offene Kessel mit Erzählorten*
+   - [x] *2LZ: Ando Prime, Issue #37: Eisfälle am Streckenrand entfernt, altes Land im Browserspeicher (Heulerschlucht)*
+   - [x] *2LZA: Ando Prime, Issue #37, Nachtrag: Pulverschnee feiner und realistischer*
+   - [ ] *2LZB: Ando Prime: Gletscherwände als gebrochenes Eis, keine Kabine am Seil*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -151,11 +152,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LZA
+**Step:** 2LZB
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 45 (Agent 9D). Der Pflichtlauf auf `449f11a` war rot: Der Test zur Heulerschlucht verlangte noch die „Eiszunge“, die 2LZ auf Wunsch des Auftraggebers entfernt hat. Er prüft jetzt das Gegenteil.
+Sitzung 45 (Agent 9D). **2LW bis 2LZA sind abgenommen** (Pflichtlauf grün auf `f2b7f31`). In Prüfung: 2LT, 2LV und 2LZB, [Bericht](docs/verlauf/2026-12-29-ando-prime-feinschliff.md).
+
+**2LT:** Heulerschlucht mit zwei Gabelungen zu je drei Wegen, gefunden mit `gabeln.ts` (`keep=0 ratio=0.89`). Die alte Hochbahn ist ersetzt. Der Stollen steht in `alts` zuerst, sonst fällt er weg.
+
+**2LV:** eigene Kurven- und Abzweigweiser aus Blender je Strecke (`weiser_frost`, `weiser_howler`, `turnMarks`), keine Werbetore mehr. Die Tunnel hatten seit 2LX eigene Bauarten.
+
+**2LZB:** `coldFace('glacier')` neu, Fahnenleine statt Kabine (`storyPlaces.ts`).
 
 **2LZA:** Der Nachtrag „Pulverschnee zu grob“ (Issue #37, 29.12.2026 13:40) stand in keinem Schritt. Ursachen: Netz mit 1-m-Zellen (dreieckige Zacken in den Spurwänden), feinste Struktur 1,7 m groß, blaue Flecken durch die Bodenablagerung `deposits`. Neu: Körnung von 5 cm bis wenige Millimeter (`textures.ts`, `powder`), ein Schneematerial für Pulverfeld und Piste (`render/freshSnow.ts`), Schneedecke mit bis zu neun Punkten je Zelle und B-Spline (`snowDeck.ts`). Gesehen: acht Blicke in Ultra vorher und nachher, mit gefahrener Spur.
 
@@ -173,7 +180,7 @@ Sitzung 45 (Agent 9D). Der Pflichtlauf auf `449f11a` war rot: Der Test zur Heule
 
 ### NEXT STEP
 
-**`gates.sh` auf der CPU-Sandbox für den letzten Commit.** Ist er grün: 2LW bis 2LZA abhaken und in Issue #37 antworten. Danach 2LT (Heulerschlucht: Mehrfachgabelung), 2LV (Fachwerktore und Streckenschilder), 2KZE. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/bin/gates9d.sh <SHA>`, Ergebnis `/root/gates.txt`). Ist er grün: 2LT, 2LV und 2LZB abhaken. Danach 2KZE, dann auf das Urteil in Issue #37 warten und mit 2OA beginnen. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, **auch die Nachträge in den Kommentaren**.
 
 **Die Sandboxes lösen `github.com` seit 29.12. nicht auf.** Commits als Git-Bundle über SSH übertragen, `gates.sh` holt sie dann aus dem lokalen Klon `/root/w9d`.
 
@@ -229,6 +236,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/data.ts`, `snowField.ts`, `tools/ci/gabeln.ts`: Gabelungen der Heulerschlucht (2LT).
+- `tools/blender/ando.py`, `src/assets/kits/ando.json`, `forkMarks.ts`, `turnGuides.ts`, `props.ts`, `trackDetail.ts`, `world.ts`, `courses/ando.ts`: eigene Weiser, Mindestabstand der Bauten (2LV).
+- `src/game/render/glacier.ts`, `storyPlaces.ts`: Gletschereis, Fahnenleine (2LZB).
 - `src/game/render/freshSnow.ts` (neu), `snowDeck.ts`, `textures.ts`, `groundSampling.ts`, `materials.ts`, `groundOptions.ts`, `tools/ci/unit.ts`: feiner Pulverschnee, ein Test neu, einer berichtigt (2LZA).
 - `src/game/canyon.ts`, `terrain.ts`, `terrainErosion.ts`, `render/glacier.ts` (`coldFace`, `hangingIce`), `terrainMaterial.ts`, `world.ts`, `data.ts` (kürzere Klammen), `landmarks.ts`: Hochgebirge auf Ando Prime, Wände mit eigenem Material (2LW).
 - `src/game/iceVaults.ts` (neu), `world.ts`, `courses/frost.ts`: feine Tunnelwände, Licht im Relief, keine Stahlbögen mehr (2LX).
@@ -293,7 +303,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T15:52Z | 2LW-2LZA | THIS | gates.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T16:39Z | 2LT, 2LV, 2LZB | Arbeitsbaum | betroffene Modultests einzeln (`Ando Prime`, `Heulerschlucht`, `Frostspalt`, `alts:`, `snow:`, `story`, `materials: no material`) | PASS | 35 Prüfungen, dazu Typprüfung. |
+| 2026-12-29T16:24Z | 2LT, 2LV | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Zwei Modultests: Pulverfeld von 30 Stützstellen in einer Mündung, höchstens drei Nebenstrecken. Danach noch: Brücken nur 4 bis 6 % kürzer. Behoben mit Mindestlänge und anderen Wegen. |
+| 2026-12-29T15:52Z | 2LW-2LZA | `f2b7f3137b6702895b9de4685ac0d308726dc5ce` | gates.sh auf der CPU-Sandbox | PASS | 522 von 522 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. 464 s. |
 | 2026-12-29T15:52Z | 2LZA | Arbeitsbaum | acht betroffene Modultests einzeln (`snow:`, `finer snow`, `materials: no material`, `Heulerschlucht: fangs`, `furrow`, `surface`, `glint`, `textures`) | PASS | 27 Prüfungen, dazu Typprüfung. Zu `glint` gibt es keinen Test. |
 | 2026-12-29T14:33Z | 2LW-2LZ | `2d16834042031bcbeec66ce8520a9a5a8bc81c1c` | gates.sh auf der CPU-Sandbox | SKIP | Nicht gelaufen, abgelöst durch den Lauf auf dem nächsten Commit. |
 | 2026-12-29T14:28Z | 2LX | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), vorher und nachher | PASS | Vorher Abbruch an der Speichergrenze und zweiter Anlauf, 79 s. Jetzt 24 s ohne Neustart, Ergebnis byteweise gleich. |
@@ -422,7 +435,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2LZA: Pulverschnee feiner, Test zur Eiszunge berichtigt (Issue #37)
+- `THIS`: 2LT, 2LV, 2LZB: zwei Gabelungen, eigene Weiser, gebrochenes Gletschereis (Issue #37)
+- **`f2b7f3137b6702895b9de4685ac0d308726dc5ce`:** 2LZA: Pulverschnee feiner, Test zur Eiszunge berichtigt (Issue #37)
 - **`2d16834042031bcbeec66ce8520a9a5a8bc81c1c`:** 2LW bis 2LZ: Bericht mit Bildern, Einzeldatei-Build ohne Quellkarte (Issue #36).
 - **`449f11a85d2c928a7168e4a6247145b7c86c7adf`:** 2LZ: ungenutzte Importe entfernt.
 - **`6cfc6bbab20841009a899bb45e03cd99b42ac952`:** 2LW bis 2LZ: Eiszungen entfernt, kühles Licht im Schiefer, gebrochener Klammrand, Grenze der Erosion, Regeln. Typprüfung rot (zwei Importe), behoben im nächsten Commit.

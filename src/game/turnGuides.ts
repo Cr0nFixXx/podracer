@@ -1,9 +1,10 @@
 import type { Path, Sample, TrackData } from './trackBuilder';
 
 export const GUIDE_WIDTH = 15.6;
-interface Guide {
+export interface Guide {
   path: number; idx: number; turn: 1 | 0 | -1; side: 1 | -1;
   yaw: number; x: number; y: number; z: number;
+  /** height of the road's edge beside it (on a lake: of the ice). What stands on the ground never begins lower */ foot: number;
 }
 
 function available(s: Sample) {
@@ -70,7 +71,8 @@ export function turnGuides(td: TrackData, clear: (x: number, z: number, r: numbe
       // The front (+Z) points back and a little inwards. Both faces have a
       // positive determinant; reverse the left board's UV, never its mesh.
       const yaw = Math.atan2(s.tx, s.tz) + Math.PI - side * (s.lake ? 0.59 : 0.48);
-      result.push({ path: path.id, idx: i, turn, side, x, y, z, yaw });
+      const foot = s.lake ? (s.lakeY ?? s.y) + 0.1 : s.y - side * s.hw * s.bank;
+      result.push({ path: path.id, idx: i, turn, side, x, y, z, yaw, foot });
       if (turn === 0) straightSide = side === 1 ? -1 : 1;
       last = i;
     }

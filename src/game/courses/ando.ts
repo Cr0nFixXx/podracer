@@ -37,7 +37,7 @@ export function standsOf(td: TrackData): Stand[] {
   const put = (part: string, f: number, side: 1 | -1, far: number, r: number, k = 1, turn = 0, own = false): Stand | null => {
     for (let q = 0; q <= 26; q++) for (const w of q ? [1, -1] : [1]) {
       const i = Math.round(f * N) + q * 9 * w; if (!closed && (i < 60 || i > N - 40)) continue; const s = at(i); if (!calm(s) || !calm(at(i - 16)) || !calm(at(i + 16))) continue;
-      const p = beside(s, side * (s.hw + far)); if (edge(p.x, p.z) < Math.min(far * 0.86, r + 3)) continue; if (list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < (own ? 0.55 : 0.9) * (o.r + r))) continue;
+      const p = beside(s, side * (s.hw + far)); if (edge(p.x, p.z) < Math.min(far * 0.86, r + 3)) continue; if (list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < Math.max(own ? 0 : 9.3, (own ? 0.55 : 0.9) * (o.r + r)))) continue; // (two small things keep nine metres too)
       const g = { part, i: ((i % N) + N) % N, side, out: far, x: p.x, z: p.z, yaw: facing(s, side) + turn, k, r }; list.push(g); return g;
     }
     return null;
@@ -59,7 +59,7 @@ export function standsOf(td: TrackData): Stand[] {
   for (const [f, sd, d] of M.camps) put(P.camp, f, sd, d, 15, 1.1, (h2(f * 41, 6) - 0.5) * 1.6);
   M.lines.forEach((f, n) => {
     for (let q = 0; q <= 14; q++) { const i = Math.round(f * N) + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 8; if (!closed && (i < 70 || i > N - 50)) continue; const s = at(i); if (![-10, 0, 10].every(o => calm(at(i + o)))) continue;
-      const two = ([1, -1] as const).map(sd => ({ sd, p: beside(s, sd * (s.hw + 9)) })); if (two.some(({ p }) => edge(p.x, p.z) < 6 || list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.9 * (o.r + 3)))) continue;
+      const two = ([1, -1] as const).map(sd => ({ sd, p: beside(s, sd * (s.hw + 9)) })); if (two.some(({ p }) => edge(p.x, p.z) < 6 || list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < Math.max(9.3, 0.9 * (o.r + 3))))) continue;
       for (const { sd, p } of two) list.push({ part: P.mast, line: n, i: ((i % N) + N) % N, side: sd, out: 9, x: p.x, z: p.z, yaw: facing(s, sd), k: 1.6, r: 3.4 }); break; }
   });
   for (let n = 0; n < 26; n++) { const f = 0.018 + n * 0.0378 + 0.008 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put(P.shrine, f, sd, 12 + 9 * h2(n, 14), 5.6, 0.85 + 0.35 * h2(n, 15), h2(n, 16) * 0.6 - 0.3); }

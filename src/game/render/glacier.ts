@@ -9,7 +9,7 @@ import { detailNormalTexture, macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, min, mix, normalMap, normalView, normalWorldGeometry, normalize, oneMinus, positionView, positionWorld, pow, sin, smoothstep, sqrt, texture, uniform, uv, vec2, vec3, vec4, vertexColor } = TSL;
+const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, min, mix, normalize, normalMap, normalView, normalWorldGeometry, oneMinus, positionView, positionWorld, pow, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type RGB = [number, number, number];
@@ -147,10 +147,15 @@ function coldFace(kind: 'glacier' | 'slate' | 'alp', rock: N, grain: N, up: N): 
     let col: N = mix(stone, white.mul(0.8), dust); col = mix(col, s.col, hang.mul(0.92)); // (a curtain here and there: most of the gorge is dark stone)
     return { col: mix(col, white, snow), rough: mix(mix(float(0.86), s.rough, hang), float(0.78), snow), ice: hang, snow };
   }
-  const bend = wide.g.mul(5.5), year = texture(mac, vec2(p.y.add(bend).mul(1 / 23), 0.37)).toVar(), thin = texture(mac, vec2(p.y.add(bend.mul(0.7)).mul(1 / 6.1), 0.71)).r;
-  const deep = smoothstep(0.36, 0.66, year.r.mul(0.5).add(wide.b.mul(0.34)).add(near.b.mul(0.2))).toVar();
-  let col: N = mix(vec3(0.6, 0.705, 0.765), vec3(0.17, 0.375, 0.48), deep); col = mix(col, vec3(0.78, 0.845, 0.88), smoothstep(0.5, 0.8, near.g.mul(0.6).add(grain.mul(0.4))).mul(0.55)); // (sun crust)
-  const crack = oneMinus(smoothstep(0.004, 0.03, abs(both(19, 83, 0.13).r.sub(0.5)))).mul(0.85).add(oneMinus(smoothstep(0.004, 0.02, abs(both(8.7, 47, 0.83).g.sub(0.5)))).mul(0.45)); col = mix(col, vec3(0.035, 0.17, 0.25), min(crack, 0.9)); // (one looks into the ice there)
-  const grit = smoothstep(0.66, 0.78, thin).mul(smoothstep(0.35, 0.6, wide.r)); col = mix(col, vec3(0.17, 0.175, 0.18), grit.mul(0.55));
-  return { col: mix(col, white, snow), rough: mix(mix(float(0.42), float(0.2), deep).add(grit.mul(0.3)), float(0.78), snow), ice: float(1), snow };
+  // 2LZB (Issue #37: no painted plastic). A cliff of ice breaks: hollow faces with sharp rims, two sizes of them, level bands of old summers right through all of it
+  // and now and then a straight cleft one looks into. (Before, the lines on which two noises cross their mean stood for cracks: they read as squiggles of paint.)
+  const along = select(w.greaterThan(0.5), p.z, p.x), cup = cupTexture(), sway = wide.rg.sub(0.5), big = texture(cup, vec2(along.add(sway.x.mul(17)).mul(1 / 37), p.y.add(sway.y.mul(13)).mul(1 / 43))).toVar(), small = texture(cup, vec2(along.add(p.y.mul(0.23)).mul(1 / 10.3), p.y.sub(along.mul(0.17)).add(sway.y.mul(5)).mul(1 / 12.7)).add(0.37)).toVar();
+  const bend = wide.g.mul(5.5), year = texture(mac, vec2(p.y.add(bend).mul(1 / 23), 0.37)).toVar(), thin = texture(mac, vec2(p.y.add(bend.mul(0.7)).mul(1 / 6.1), 0.71)).r, close = oneMinus(far.mul(0.75));
+  const fresh = oneMinus(big.a).mul(0.58).add(oneMinus(small.a).mul(0.42).mul(close)), deep = smoothstep(0.38, 0.76, wide.b.mul(0.5).add(fresh.mul(0.2)).add(year.r.mul(0.24)).add(near.b.mul(0.13))).toVar();
+  let col: N = mix(vec3(0.63, 0.715, 0.765), vec3(0.2, 0.4, 0.5), deep); col = mix(col, vec3(0.79, 0.85, 0.883), smoothstep(0.46, 0.78, near.g.mul(0.46).add(grain.mul(0.3)).add(big.a.mul(0.24))).mul(0.62)); // (sun crust)
+  // a face that leans up sees the sky, one that leans down sees the snow in the shade; the rim between two of them is white and thin
+  const lean = big.g.sub(0.5).mul(1.0).add(small.g.sub(0.5).mul(0.62).mul(close)), rim = max(big.b.mul(0.75), small.b.mul(0.5).mul(close)); col = col.mul(lean.mul(0.46).add(1)); col = mix(col, vec3(0.86, 0.91, 0.935), rim.mul(0.5).mul(smoothstep(0.36, 0.66, wide.g.mul(0.6).add(near.r.mul(0.4)))));  // (only where the ice broke lately: rims all over read as a net)
+  const lane = along.mul(1 / 29).add(sway.x.mul(0.62)).add(near.r.sub(0.5).mul(0.02)), id = floor(lane), there = step(0.52, fract(sin(id.mul(91.17)).mul(4373.7))), gap = texture(mac, vec2(id.mul(0.371), p.y.mul(1 / 47))).r.sub(0.36).max(0).mul(0.034), cleft = oneMinus(smoothstep(gap.mul(0.45), gap.add(0.0006), abs(fract(lane).sub(0.5)))).mul(there); col = mix(col, vec3(0.03, 0.15, 0.23), cleft.mul(0.88)); // (one looks into the ice there)
+  const grit = smoothstep(0.66, 0.78, thin).mul(smoothstep(0.35, 0.6, wide.r)); col = mix(col, vec3(0.2, 0.205, 0.21), grit.mul(0.42));
+  return { col: mix(col, white, snow), rough: mix(mix(float(0.46), float(0.2), deep).add(grit.mul(0.3)).add(rim.mul(0.12)), float(0.78), snow), ice: float(1), snow };
 }

@@ -630,7 +630,7 @@ export const TRACKS: TrackDef[] = [
     // (pts 22 … 29) is there for the Stollen: it cuts across its open side. The Hochbahn leaves before the east loop and climbs
     // 72 m over three roads to the west leg.
     id: 'howler', name: 'Heulerschlucht-Sprint', planet: 'Ando Prime', theme: 'ice', type: 'sprint', difficulty: 4, setPieces: { icefall: [0.2, 0.6], gate: [0.66] },
-    desc: '116 Höhenmeter bergab mit drei Kreuzungen: Eissee, vereiste Klammen, verzweigte Eishöhle und ein Pulverschneefeld im Kessel – dazu die Hochbahn über drei Fahrbahnen und ein Stollen als Nebenstrecken.',
+    desc: '116 Höhenmeter bergab mit drei Kreuzungen: Eissee, vereiste Klammen, verzweigte Eishöhle und ein Pulverschneefeld im Kessel. Zwei Gabelungen mit je drei Wegen: Brücken links und rechts der Bahn, später eine Schieferschlucht und der Kristallstollen.',
     pts: [[0,0,60,34],[5,0.5,54,30],[8.5,2.5,48,26],[10,6,42,26],[9,9.5,36,26],[6,11.5,30,26],[2.5,11.5,26,26],[0,13.5,22,26],[-0.5,16.5,16,26],[1.5,19,10,26],[5,19.8,6,26],[8.5,18.5,2,26],[10.5,15.5,0,26],[9,12.3,-2,26],[7.2,9.2,-4,26],[5,7,-8,26],[1.5,7.2,-14,26],[-0.8,8.6,-18,26],[-0.8,11,-22,26],[2.2,13.8,-28,26],[3.8,16.3,-31,26],[5.8,17.4,-33,26],[6,21,-36,26],[6.3,24,-38,26],[7.6,26.6,-40,26],[9.6,27.9,-42,26],[14.2,28.2,-44,26],[16.6,27,-46,26],[17.9,24.4,-48,26],[18,21.4,-50,26],[17.4,18.6,-52,28],[18.2,15.6,-54,30],[20.5,13.5,-56,34]],
     canyons: [[0.08, 0.11], [0.19, 0.27], [0.36, 0.36], [0.55, 0.62], [0.9, 0.96]], // (the empty one keeps the dice of the others · 2LW: shorter defiles, high mountains between them)
     ramps: [{ at: 0.27, len: 36, h: 2.6, gap: 44 }, { at: 0.955, len: 36, h: 2.6, gap: 48 }],
@@ -638,8 +638,12 @@ export const TRACKS: TrackDef[] = [
     obstacles: [[0.15, 0.25, 6], [0.45, 0.55, 6], [0.75, 0.85, 5]],
     arches: 10,
     alts: [
-      { kind: 'deck', hw: 13, pts: [[2.33,19.455,0],[3.19,19.09,11],[4.62,18.54,11.5],[6.02,17.94,13.5],[6.54,17.7,14],[7.4,17.28,15.5],[8.73,16.54,17.5],[9.97,15.64,23],[10.38,15.23,23],[10.89,14.44,20],[10.82,12.96,25],[9.84,11.81,45],[8.58,10.94,64.5],[8.09,10.65,71.5],[7.72,10.45,72],[7.24,10.21,70.5],[5.86,9.55,50.5],[4.47,8.93,31],[3.08,8.29,14],[2.468,7.591,0]] },
       { kind: 'mine', hw: 13, pts: [[5.81,23.415,0],[6.75,23.53,-37.5],[7.9,23.18,-41],[9.03,22.78,-45.5],[10.22,22.63,-50],[11.38,22.92,-54.5],[12.39,23.56,-58],[13.3,24.34,-60.5],[14.19,25.15,-62],[15.17,25.85,-63],[16.31,26.18,-64.5],[17.43,25.8,-66.5],[18.013,25.116,0]] },
+      // 2LT (2026-12-29, found and flown by tools/ci/gabeln.ts): two forks of three ways. Behind the lake a bridge on either side of the road; at the powder field a gorge
+      // in the slate and the old mine. The new ones are 17 m wide to each side, 14 to 18 % shorter than the road and three to five seconds faster.
+      { kind: 'deck', hw: 17, pts: [[9.33,6.835,0],[8.46,7.19,43],[8.16,7.56,43.7],[7.8,8.01,44.2],[7.3,8.49,44.6],[6.62,8.93,44.8],[5.73,9.29,44.7],[4.66,9.59,44.3],[3.52,9.87,43.7],[2.43,10.22,42.7],[1.52,10.71,41.5],[0.91,11.39,50],[0.62,12.27,61.4],[0.63,13.32,62.6],[0.84,14.46,55],[1.12,15.56,43.6],[1.34,16.51,32.2],[1.236,17.839,0]] },
+      { kind: 'deck', hw: 17, pts: [[8.953,8.572,0],[9.62,9.4,37.2],[9.88,10.08,37.5],[10.11,10.93,37.7],[10.2,11.84,37.7],[10.03,12.71,37.5],[9.54,13.45,37.1],[8.71,14.01,36.4],[7.6,14.42,35.4],[6.32,14.74,34.1],[5.03,15.03,32.5],[3.85,15.37,30.6],[2.92,15.83,28.4],[2.26,16.4,25.9],[1.89,17.06,23.3],[1.77,17.74,20.5],[1.85,18.39,17.6],[2.33,19.455,0]] },
+      { kind: 'gorge', hw: 17, pts: [[6.938,24.438,0],[8.1,24.27,-32.8],[8.81,24.11,-36.5],[9.67,23.93,-40],[10.6,23.85,-43.2],[11.53,23.99,-46],[12.42,24.37,-48.4],[13.25,24.94,-50.5],[14,25.59,-52.2],[14.68,26.18,-53.7],[15.797,26.978,0]] },
     ],
   },
   {

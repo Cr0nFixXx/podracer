@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ThemeDef } from './data';
 import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
+import { forkPart } from './forkMarks';
 import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 import { onAndo } from './courses/ando';
 
@@ -89,7 +90,8 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     };
     const amber = panelMaterial(false);
     const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
-    for (const { path, idx, x, y, z, yaw, turn, side } of dry ? [] : turnGuides(td, clear)) {
+    const guides = dry ? [] : turnGuides(td, clear);
+    for (const { path, idx, x, y, z, yaw, turn, side } of onAndo(td) && forkPart(td) ? [] /* (marks of its own: `turnMarks` in world.ts) */ : guides) {
       const s = td.paths[path].samples[idx];
       const sn = Math.sin(yaw), cs = Math.cos(yaw);
       boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));

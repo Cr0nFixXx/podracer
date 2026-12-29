@@ -291,8 +291,12 @@ function ruin(p: Place, earth: Earth) {
 }
 
 /** over a canyon: two old carrying cables; where the walls are high enough a gondola still hangs on them, its lamp is on */
-function span(p: Place) {
+function span(p: Place, flags = false) {
   const { R, s } = p, w = (s.wide ?? 40) / 2 + 4, h = s.high ?? 14, sag = Math.min(3.2, h * 0.14), at = (t: number, z: number, d = 0) => V(-w + 2 * w * t, h - sag * 4 * t * (1 - t) - d, z); for (const z of [-0.7, 0.7]) p.line(Array.from({ length: 13 }, (_, k) => at(k / 12, z)), 0.05, '#4a4b4d', STEEL, 40); for (const x of [-w, w]) { p.box(1.2, 2, 2.8, p.at(x, h, 0, 0, 0, 0, 1, 1, 1, false), '#5a5c5f', STEEL); p.bar(V(x, h - 1, 0), V(x * 1.06, h - 6, 0), 0.22, '#5a5c5f'); }
+  if (flags) { // (Ando Prime: no cabin on a rope, the client does not want one there. A long line of weathered flags between the two cliffs, lamps in it)
+    for (let k = 0, n = Math.max(24, Math.round(w * 1.1)); k < n; k++) { const o = at((k + 0.5) / n, 0.7 - (k % 2) * 1.4), l = 0.9 + R() * 0.55; if (k % 9 === 4) { p.bar(o, V(o.x, o.y - 0.5, o.z), 0.02, '#4a4b4d', STEEL, 5); p.lamp(o.x, o.y - 0.68, o.z, 0.2); } else p.cloth(0.95 + R() * 0.5, l, p.at(o.x, o.y - l / 2, o.z, 0, (R() - 0.5) * 0.4, (R() - 0.5) * 0.12, 1, 1, 1, false), p.look.cloth[k % p.look.cloth.length], 0.09); }
+    return;
+  }
   if (h > 19) { const o = at(0.32 + R() * 0.36, 0, 0), c = p.paint, B = (x: number, y: number, z: number) => p.at(o.x + x, o.y + y, o.z + z, 0, 0, 0.03, 1, 1, 1, false); p.box(0.3, 0.5, 2, B(0, 0.1, 0), '#3f4144', STEEL); p.bar(V(o.x, o.y, 0), V(o.x + 0.1, o.y - 2, 0), 0.08, '#3f4144'); p.box(2.6, 2.4, 3.4, B(0.1, -3.2, 0), c, PAINT, 0.25); for (const x of [-1.32, 1.32]) p.box(0.04, 0.9, 2.5, B(0.1 + x, -2.9, 0), p.look.lamp, [0, 0.4, 0.4], 0.01); for (const z of [-1.72, 1.72]) p.box(1.9, 0.9, 0.04, B(0.1, -2.9, z), p.look.lamp, [0, 0.4, 0.4], 0.01); return; }
   for (let k = 1; k < 9; k++) { const o = at(k / 9 + (R() - 0.5) * 0.04, 0.7), l = 0.5 + R() * 0.7; if (R() < 0.45) { p.bar(o, V(o.x, o.y - 0.4, o.z), 0.015, '#4a4b4d', STEEL, 4); p.lamp(o.x, o.y - 0.5, o.z, 0.14); } else p.cloth(0.6 + R() * 0.7, l, p.at(o.x, o.y - l / 2, o.z, 0, 0, 0, 1, 1, 1, false), p.pick(p.look.cloth), 0.03); }
 }
@@ -421,7 +425,7 @@ export function addStoryPlaces(sites: StorySite[], theme: ThemeDef, group: THREE
     switch (s.kind) {
       case 'crash': crash(p, earth); break; case 'hull': hull(p, earth); break; case 'drill': drill(p, earth); break; case 'mast': case 'relay': mast(p); break; case 'dump': dump(p); break; case 'pipe': pipe(p, earth); break;
       case 'gondola': gondola(p, earth); break; case 'slide': slide(p, earth); break; case 'niche': niche(p, earth); break;
-      case 'crawler': crawler(p, theme.id === 'oovo'); break; case 'cairn': cairn(p); break; case 'tents': tents(p, earth); break; case 'boat': boat(p, earth); break; case 'capsule': capsule(p, earth); break; case 'ruin': ruin(p, earth); break; case 'span': span(p); break; case 'duct': duct(p); break; case 'raft': raft(p); break;
+      case 'crawler': crawler(p, theme.id === 'oovo'); break; case 'cairn': cairn(p); break; case 'tents': tents(p, earth); break; case 'boat': boat(p, earth); break; case 'capsule': capsule(p, earth); break; case 'ruin': ruin(p, earth); break; case 'span': span(p, theme.id === 'ice'); break; case 'duct': duct(p); break; case 'raft': raft(p); break;
     }
     const m = p.build(mat); group.add(m); disp.push(m.geometry); out.meshes.push({ mesh: m, site: s }); out.triangles += m.geometry.index!.count / 3;
   }

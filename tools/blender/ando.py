@@ -626,10 +626,52 @@ def hornleuchte():
     w = Work(739); w.loft([[(x, y, z) for x, z in ngon(q, q, 9, 2.6, .3)] for y, q in ((-1.2, .95), (.35, .85), (.5, .76))], 'schiefer', 0, .06); z = bogen((0, .3, 0), (-.7, 2.0, 0), (-.3, 3.4, 0), (.75, 3.35, 0), 12); w.loft(quer(z, lambda q: .24 - .17 * q, lambda q: .21 - .15 * q, 12, 2.2), 'horn', 0, 0); laterne(w, .72, 1.95, 0, .85); w.loft([[(x, y, z2) for x, z2 in ngon(q, q, 18, 2.3)] for y, q in ((.46, .8), (.58, .7), (.62, .4))], 'reif', 0, 0); put(w, w.lathe([(.2, -.07), (.29, -.07), (.29, .07), (.2, .07)], 'kupfer', 14), z[4], Matrix()); return w
 
 
+def winkel(w, x, y, h, tiefe, dick=.24):
+    """Leuchtender Winkel, zeigt nach +x: zwei Glutschlitze in einer Kupferfassung."""
+    for s in (-1, 1):
+        a, b = (x - .62, y + s * h, tiefe), (x + .62, y + s * .06, tiefe)
+        w.beam(a, b, .22, dick * 2.1, 'kupfer', .05); w.beam((a[0] + .05, a[1], tiefe + .13), (b[0] - .05, b[1], tiefe + .13), .16, dick * 1.25, 'warm', .03)
+
+
+def weiser_frost():
+    """Kurvenweiser am Frostspalt-Ring, 15 m breit, zeigt nach +x, Front +z, Fuss bis -9 m: fuenf gebrochene Schiefertafeln, die sich in die Kurve neigen und hoeher werden. Heizrohre halten die Leuchtwinkel eisfrei."""
+    w = Work(877); R = w.r; mauer(w, 15.4, 4.2, -9, .7, .96, 4); w.loft([[(x, y, z) for x, z in ngon(7.6 * e, 2.0 * e, 40, 8.0)] for y, e in ((.66, 1.0), (.86, .99), (.98, .93))], 'reif', 0, 0)
+    for i in range(5):
+        x = -6.1 + 2.95 * i; h = 4.4 + 1.2 * i + R.uniform(-.2, .2); b = 1.1 + .06 * i; w.at(x, .5, R.uniform(-.25, .25), 0, R.uniform(-.05, .05), -(.15 + .04 * i))
+        w.slab([(-b, -1.4), (b, -1.4), (b * 1.02, h * .45), (b * .93, h * .87), (b * .35, h), (-b * .45, h * .95), (-b * .97, h * .74), (-b * 1.03, h * .3)], .82, ('schiefer', 'schiefer2')[i % 2], .13)
+        w.slab([(-b * .9, h * .12), (b * .88, h * .1), (b * .8, h * .8), (b * .2, h * .9), (-b * .5, h * .84), (-b * .86, h * .66)], .98, ('schiefer2', 'schiefer')[i % 2], .07)  # abgeplatzte Schale davor
+        w.slab([(-b * .99, h * .73), (-b * .45, h * .945), (b * .35, h * .995), (b * .38, h + .22), (-b * .42, h * .95 + .3), (-b * .98, h * .74 + .26)], 1.24, 'reif', .1)
+        winkel(w, .02, h * .47, .55 + .1 * i, .55)
+        w.tube(bogen((-b - .22, -1.0, .32), (-b - .3, h * .5, .34), (-b - .1, h * 1.02, .3), (b * .35, h + .62, .2), 14), .13, 'kupfer', 12); flansch(w, (-b - .25, h * .28, .33), .15, Matrix()); flansch(w, (-b - .24, h * .62, .33), .15, Matrix())
+        for q in (.2, .5): w.beam((-b - .3, h * q, .33), (-b * .7, h * q, .36), .12, .16, 'iron', .03)
+        zapfen(w, (b * .42, h * .97, -.3), (b * 1.0, h * .86, .34), 6, .25, .9, .055); zapfen(w, (b * 1.02, h * .5, -.36), (b * 1.0, h * .42, .36), 3, .2, .5, .05); w.pop()
+    w.tube([(-7.9, .55, 1.75), (-4, .5, 1.9), (0, .56, 1.86), (4, .5, 1.92), (7.7, .55, 1.75)], .24, 'kupfer', 14); [flansch(w, (x, .53, 1.87), .27, SIDE) for x in (-6.6, -3.5, -.4, 2.7, 5.8)]
+    laterne(w, 6.9, .9, 1.1, 1.2); w.junk(-7, 7, -1.9, -1.1, .9, 7, ('schiefer', 'schiefer2', 'iron'), 1.1); return w
+
+
+def weiser_howler():
+    """Kurvenweiser der Heulerschlucht, 15 m breit, zeigt nach +x, Front +z, Fuss bis -9 m: sechs Hornrippen, die wie eine Schwinge in die Kurve greifen, dazwischen gespanntes Segeltuch. Der Wind zieht hindurch, Lichtnaehte laufen zur Spitze."""
+    w = Work(883); R = w.r; w.at(-5.4, 0, 0); top = sockel(w, 2.7, 9, 2); w.pop(); n = 20; lines = []
+    for i in range(6):
+        t = i / 5; tip = V((7.5 - 5.2 * abs(t - .36) ** 1.5, 1.7 + 8.6 * t ** .92, .16 * i - .4)); a = V((-5.9 + .34 * i, top - .7, .2 * i - .5)); line = bogen(a, a + V((-.5 - .7 * t, 2.6 + 3.9 * t, 0)), tip + V((-6.4 + 1.6 * t, .9 + .5 * t, 0)), tip, n); lines.append(line)
+        w.loft(quer(line, lambda q: .3 * (1 - q) ** .8 + .07, lambda q: .34 * (1 - q) ** .7 + .08, 16, 2.2), ('horn', 'horn2')[i % 2], 0, 0)
+        for k in (1, 5, 9, 13): d = (line[k + 1] - line[k - 1]).normalized(); q = k / n; m = V((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4(); r = .32 * (1 - q) ** .75 + .1; put(w, w.lathe([(r * .9, -.16), (r * 1.12, -.12), (r * 1.12, .12), (r * .9, .16)], 'kupfer', 18), line[k], m)
+        for k in range(7, n - 1, 2): d = .36 * (1 - k / n) ** .7 + .1; w.beam(line[k] + V((0, 0, d)), line[k + 1] + V((0, 0, d)), .17, .1, 'warm', .02)
+        put(w, w.lathe([(0, .55), (.1, .4), (.16, .1), (.17, -.2), (.08, -.3)], 'warm', 12), tip, V((0, 1, 0)).rotation_difference((line[-1] - line[-3]).normalized()).to_matrix().to_4x4())
+    for i in range(5):  # Segeltuch, zur Spitze hin offen
+        a, b = lines[i], lines[i + 1]; secs = []; end = n - 2 - (i * 7) % 4
+        for k in range(4, end + 1):
+            row = [a[k].lerp(b[k], v / 8) + V((0, 0, .34 * math.sin(v / 8 * PI) * math.sin((k - 4) / (end - 4) * PI) + .05 * math.sin(k * 1.7 + v))) for v in range(9)]; secs.append([p + V((0, 0, .025)) for p in row] + [p - V((0, 0, .025)) for p in reversed(row)])
+        w.loft(secs, ('segel', 'segel2', 'segel', 'cloth', 'segel')[i], 0, 0)
+        for k in range(5, end, 2): [w.beam(p[k] + V((0, 0, .12)), p[k].lerp(o[k], .13) + V((0, 0, .1)), .05, .05, 'steel', .01) for p, o in ((a, b), (b, a))]  # Schnuerung
+    for s in (-1, 1): w.rope(lines[5][9], (-7.6, -.6, s * 2.6), .5, .06, 'steel', 12); w.rope(lines[3][8], (-7.9, -.7, s * 1.6), .4, .06, 'steel', 12)
+    zapfen(w, lines[5][9] - V((0, .3, 0)), lines[5][17] - V((0, .15, 0)), 12, .25, 1.0, .05); laterne(w, -3.2, top - 1.4, 1.5, 1.1); w.junk(-7.4, -3.4, -2, 2, top - .1, 4, ('schiefer2', 'iron', 'kupfer'), .8); return w
+
+
 KIT = {'glutkamm': glutkamm, 'schmelzturm': schmelzturm, 'kluftnest': kluftnest, 'eisfraese': eisfraese, 'heulhorn': heulhorn, 'segelfuss': segelfuss, 'segelrad': segelrad, 'gleiter': gleiter, 'winde': winde,
        'tempelbogen': tempelbogen, 'windbogen': windbogen, 'bergtempel': bergtempel, 'schrein': schrein, 'waechter': waechter, 'ruine': ruine, 'lager': lager, 'fahnenmast': fahnenmast,
        'eissaeule': eissaeule, 'eisvorhang': eisvorhang, 'zapfenfeld': zapfenfeld, 'eisbruch': eisbruch, 'kultnische': kultnische,
-       'windkloster': windkloster, 'windschrein': windschrein, 'steinhorn': steinhorn, 'bogenruine': bogenruine, 'gleiterlager': gleiterlager, 'hornmast': hornmast, 'wegleuchte': wegleuchte, 'hornleuchte': hornleuchte}
+       'windkloster': windkloster, 'windschrein': windschrein, 'steinhorn': steinhorn, 'bogenruine': bogenruine, 'gleiterlager': gleiterlager, 'hornmast': hornmast, 'wegleuchte': wegleuchte, 'hornleuchte': hornleuchte, 'weiser_frost': weiser_frost, 'weiser_howler': weiser_howler}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

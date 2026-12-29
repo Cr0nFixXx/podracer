@@ -68,7 +68,7 @@ export class SnowField {
         if (on && a < 0) a = i;
         if (!on && a >= 0) {
           const n = i - a;
-          if (n >= 8) {
+          if (n >= 2 * SNOW_LEAD + 8) { // (2LT: the mouth of a side road that leaves the powder field is thirty samples of powder. No drift fits in there)
             let W = 0; for (let k = a; k < i; k++) W = Math.max(W, S[k].hw); W = Math.ceil(W + 4);
             const nx = Math.ceil(2 * W / SNOW_CELL), nz = n * SNOW_SUB;
             const run: SnowRun = { path: p.id, samples: S, a, n, W, nx, nz, data: new Uint8Array(nx * nz), depth: new Uint8Array(nx * nz),

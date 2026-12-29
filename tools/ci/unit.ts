@@ -102,7 +102,7 @@ import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfa
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
 import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -5706,7 +5706,7 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -7820,7 +7820,7 @@ test('Malastare: rock, ground and light carry no poison green, its liquids do', 
   const lum = (h: string) => { const c = new GPU3.Color(h); return [c.r, c.g, c.b]; }; lum(t.palette.wall[1]).forEach((v, i) => nearT(v, [0.09, 0.08, 0.065][i], 'oily rock', 0.02)); lum(t.palette.ground[1]).forEach((v, i) => nearT(v, [0.16, 0.14, 0.08][i], 'crusted ground', 0.02)); ok(METHANE.haze[2] > 0.65 && METHANE.haze[1] / METHANE.haze[0] < 1.15, `the haze of a storm is ${METHANE.haze}`);
 });
 test('Heulerschlucht: fangs, mine and pass keep off every road, and no shape is torn', () => {
-  const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt === 'mine' || p.alt === 'deck'); eq(side.length, 2, 'side roads:');
+  const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt); eq(side.length, 4, 'side roads:');
   // (snow in the air is meant to cross the road: it is looked for, but not measured)
   const air: THREE.Object3D[] = []; own.group.traverse(o => { if (o.name === 'Schneefahne' || o.name === 'Schneefegen') air.push(o); }); ok(air.length >= 8, `${air.length} sheets of blown snow`); for (const o of air) o.removeFromParent();
   // (the light of the druses lies on the road: flat, and never higher than half a metre)
@@ -7840,6 +7840,18 @@ test('Ando Prime: gates, towers, sails and winches of both courses stand clear o
     for (const a of list) for (const b of list) ok(a === b || Math.hypot(a.x - b.x, a.z - b.z) > 9, `${id}: ${a.part} and ${b.part} at ${a.i} stand in each other`);
   }
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`);
+});
+test('Ando Prime: both courses have a fork of three ways or more, its bridges and gorges are as wide as the desert ones (2LT)', () => {
+  for (const [id, most] of [['frost', 3], ['howler', 3]] as const) {
+    const alts = trackOf(id).paths.filter(p => p.alt), wide = alts.filter(p => p.alt !== 'mine'); ok(wide.length >= 3, `${id}: ${wide.length} side roads`); for (const p of wide) ok(Math.min(...p.samples.slice(30, -30).map(q => q.hw)) >= 16.5, `${id}: a ${p.alt} of ${Math.min(...p.samples.slice(30, -30).map(q => q.hw)).toFixed(1)} m`);
+    let ways = 0; for (let i = 0; i < trackOf(id).N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= most, `${id}: at most ${ways} ways side by side`);
+  }
+});
+test('Ando Prime: what points into a bend stands on the ice or on the edge of the road, and no advertising hangs over the course (2LV, Issue #37)', () => {
+  for (const id of ['frost', 'howler']) { const td = trackOf(id), list = turnGuides(td, () => true); ok(list.length > 8, `${id}: ${list.length} places`);
+    for (const g of list) { const s = td.paths[g.path].samples[g.idx], edge = s.lake ? s.lakeY ?? s.y : s.y - g.side * s.hw * s.bank; ok(Math.abs(g.foot - edge) < 0.2, `${id}: foot ${(g.foot - edge).toFixed(1)} m off the edge at ${g.idx}`); ok(g.foot < g.y - 5, `${id}: the panel of old hung higher`); }
+  }
+  const kit = JSON.parse(readFileSync('src/assets/kits/ando.json', 'utf8')) as { parts: Record<string, string> }; for (const n of ['weiser_frost', 'weiser_howler', 'wegleuchte', 'hornleuchte']) ok(!!kit.parts[n], `${n} is missing in the kit`);
 });
 test('Ando Prime: high mountains – flanks without a wall climb away from the road, summits stand close behind it, no desert plateau is left (2LW)', () => {
   for (const id of ['frost', 'howler']) {
