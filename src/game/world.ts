@@ -15,7 +15,7 @@ import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
 import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
-import { builtUp, landPlaces, onTatooine, Umland } from './courses/tatooine';
+import { builtUp, deepRuns, landPlaces, onTatooine, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -837,15 +837,25 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff, builds);
   addSciFi(td, theme, group as never, disposables, (x, z) => groundMin(x, z, 1.6), roadDispOff);
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
+  const archMat = dry0 && td.setPieces.some(p => p.type === 'arch') ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id], metres: 5.2, micro: 0, vertexColors: true }) : undefined; if (archMat) { archMat.name = 'stone'; disposables.push(archMat); }
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
-    td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
+    td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined, archMat);
   const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   // rock under ground on Tatooine: its light comes from its own lamps, baked in Blender with their shadows (rockParts.ts)
-  const washed = td.def.id === 'boonta'; // (the cave under the Boonta-Kessel was ground smooth by water: thin bands follow its shape, the picture of broken rock steps back)
-  const gang = dry && !builtWall ? caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(washed ? '#ffe2c2' : '#ffca94').multiplyScalar(washed ? 1.05 : 1.35) },
-    ...(washed ? { tile: 9, calm: 0.72, normalScale: 0.75, detail: 0.5, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } } : { tile: 7.2, normalScale: 1.35, detail: 0.7, macro: 0.4, strata: STRATA[theme.id] }) }) : undefined; if (gang) { gang.name = 'Felsgang'; gang.side = THREE.FrontSide; disposables.push(gang); }
-  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, cave: gang, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  // `gang` = broken by the pick, `klamm` = ground smooth by water: thin bands follow its shape, the picture of broken rock steps back. `zisterne` = hewn,
+  // chalk ran down its walls. `salz` = the sandstone has nothing to do with it, so its colour is taken out and pale bands are laid over it.
+  const CAVE_LOOK: Record<string, { lamp: string; k: number } & Partial<CaveOpts> & { tile: number }> = {
+    gang: { lamp: '#ffca94', k: 1.35, tile: 7.2, normalScale: 1.35, detail: 0.7, macro: 0.4, strata: STRATA[theme.id] },
+    klamm: { lamp: '#ffe2c2', k: 1.05, tile: 9, calm: 0.72, normalScale: 0.75, detail: 0.5, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } },
+    zisterne: { lamp: '#ffdcb4', k: 1.75, tile: 6.4, calm: 0.6, normalScale: 0.95, detail: 0.7, macro: 0.34, strata: { band: 2.7, amount: 0.9, c: [[1.16, 1.38, 1.62], [1.02, 1.12, 1.22], [0.88, 0.98, 1.08], [1.1, 1.26, 1.42]] } },
+    salz: { lamp: '#fff0dc', k: 0.8, tile: 8, calm: 0.86, normalScale: 0.7, detail: 0.55, macro: 0.24, strata: { band: 1.35, amount: 1, c: [[1.46, 2.12, 3.5], [1.4, 1.86, 2.9], [1.52, 2.24, 3.8], [1.34, 1.6, 2.2]] } },
+  }, caveLooks = new Map<string, THREE.Material>();
+  const caves = (rock: string): THREE.Material | undefined => {
+    const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !dry || builtWall) return m; const { lamp, k, ...look } = L;
+    m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; caveLooks.set(rock, m); disposables.push(m); return m;
+  };
+  const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
   if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(([a, b]) => { for (let i = a; i <= b; i += 2) { const q = td.main.samples[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
@@ -1573,7 +1583,7 @@ function buildTunnel(
       for (let k = w.length - 2; k >= 0; k--) w[k] = Math.min(w[k], w[k + 1] + 2);
       ridgeW.push(w);
     }
-    const holes = underP ? skylightsOf(td, path, ra, rb) : [], timber = timbered(td, path, ra), under = underP ? (lids ??= wallLid(td)) : null, crossed = !!under && Array.from({ length: Math.ceil((rb - ra) / 6) + 1 }, (_, c) => Math.min(rb, ra + c * 6)).some(i => under(td.paths.indexOf(path), i, S[i], HOOD_SIDE)), hood = holes.length || crossed ? 24 : 1 /* (a road above it: the hood gives way there, two points across would not) */; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
+    const holes = underP ? skylightsOf(td, path, ra, rb) : [], timber = timbered(td, path, ra), under = underP ? (lids ??= wallLid(td)) : null, crossed = !!under && Array.from({ length: Math.ceil((rb - ra) / 6) + 1 }, (_, c) => Math.min(rb, ra + c * 6)).some(i => under(td.paths.indexOf(path), i, S[i], HOOD_SIDE)), bays = path.id === 0 ? deepRuns(td).filter(([a, b]) => a < rb && b > ra) : [], hood = holes.length || crossed ? 24 : 1 /* (a road above it: the hood gives way there, two points across would not) */; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + step)) {
@@ -1598,6 +1608,8 @@ function buildTunnel(
       const before = from; from = i;
       if (pRing >= 0) for (let a = 0; a < segA; a++) {
         if (holes.length && openAt(holes, before, i, (TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2 * Wd)) continue;
+        // (a cave with bays is wider than the tube: only the crown stays, and only where a hole in its roof has to be closed off)
+        if (bays.some(([u, v]) => before >= u && i <= v) && (Math.min(TUN_ARC[a][1], TUN_ARC[a + 1][1]) < 0.9 || !holes.some(h => Math.abs((before + i) / 2 - h.i) < h.along * 1.12 + 3))) continue;
         const p0 = pRing + a, p1 = ring + a;
         (pUnder && under && (winSeg[a] || (pDome && dome && domeSeg[a])) ? winInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
       }

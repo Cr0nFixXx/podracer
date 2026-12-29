@@ -5,7 +5,7 @@
 // here stands on a road, the ribs of the freighter have their feet beside it.
 import * as THREE from 'three/webgpu';
 import { kitGeometry, kitPart } from '../kits';
-import { CAVES, rockMesh } from '../rockParts';
+import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
 import { gallery } from './gallery';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
@@ -107,6 +107,14 @@ function lining(o: Input, S: Sample[], ra: number, rb: number, part: string, hol
   return out;
 }
 
+/** the roofed stretches of the main road that are no caves of the old kind, in the order of the race */
+export function roofs(S: Sample[]): [number, number][] { const out: [number, number][] = [], on = (s: Sample) => s.roof > 0 && s.tun !== 3; for (let i = 0; i < S.length; i++) { if (!on(S[i])) continue; const a = i; while (i < S.length - 1 && on(S[i + 1])) i++; out.push([a, i]); } return out; }
+/** What the `n`th of them is lined with. No two courses share a cave, and the Boonta-Kessel, with five passages, has four different ones:
+ *  the hull of the freighter, twice the washed-out cave, the old water house, and the salt workings right before the salt pan. */
+export const caveOf = (td: TrackData, n: number): Cave | null => td.def.id === 'mosespa' ? (n % 3 === 2 ? CAVES.gang : null) : td.def.id === 'boonta' ? (n % 2 ? CAVES.klamm : n === 2 ? CAVES.zisterne : n === 4 ? CAVES.salz : null) : null;
+/** where the plain tube has to stay away, because the bays of the cave are deeper; it stays at both mouths */
+export function deepRuns(td: TrackData): [number, number][] { return onTatooine(td) && rockMesh('zisterne') ? roofs(td.main.samples).map(([a, b], n) => [a + 4, b - 4, caveOf(td, n)?.deep ? 1 : 0] as const).filter(r => r[2]).map(([a, b]) => [a, b]) : []; }
+
 export class Umland {
   /** roofed stretches that bring their own lamps */ readonly galleries: [number, number][] = [];
   readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly rotors: { m: THREE.Object3D; speed: number; from: number }[] = [];
@@ -146,13 +154,13 @@ export class Umland {
       const m = new THREE.InstancedMesh(K.geometry, solid, Math.max(1, list.length)); list.forEach((x, i) => m.setMatrixAt(i, x)); m.count = list.length; m.name = 'Streckenmarken'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); this.gone.push(m); } }
     // tunnels: each of them something else
     let run = 0; for (let i = 0; i < N; i++) { const on = (s: Sample) => s.roof > 0 && s.tun !== 3; if (!on(S[i])) continue; const ra = i; while (i < N - 1 && on(S[i + 1])) i++; const rb = i, n = run++; if (rb - ra < 8) continue;
-      const cave = td.def.id === 'mosespa' ? (n % 3 === 2 ? CAVES.gang : null) : td.def.id === 'boonta' ? (n % 2 ? CAVES.klamm : null) : null;
-      if (cave && o.cave && rockMesh(cave.rock)) {
+      const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock);
+      if (cave && look && rockMesh(cave.rock)) {
         const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), g = gallery(cave, S, ra, rb, skylights(ra, rb), at); holder.position.copy(at); holder.name = 'Felsgang'; G.add(holder); this.galleries.push([ra, rb]);
-        for (const [list, mat, name] of [[g.rock, o.cave, 'Felswand'], [g.fittings, solid, 'Stollentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = name === 'Stollentechnik'; holder.add(m); this.gone.push(q); }
+        for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, solid, 'Stollentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = name === 'Stollentechnik'; holder.add(m); this.gone.push(q); }
         continue;
       }
-      const part = td.def.id === 'mosespa' ? (n % 3 === 2 ? '' : 'relief_stadt') : td.def.id === 'boonta' ? (n % 2 ? '' : 'relief_rumpf') : 'relief_sturm'; if (!part) continue;
+      if (cave) continue; const part = td.def.id === 'mosespa' ? 'relief_stadt' : td.def.id === 'boonta' ? 'relief_rumpf' : 'relief_sturm';
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(); holder.position.copy(at); G.add(holder); for (const g of lining(o, S, ra, rb, part, skylights(ra, rb), at)) { const m = new THREE.Mesh(g, solid); m.name = 'Auskleidung'; m.receiveShadow = true; holder.add(m); this.gone.push(g); } }
   }
   update(eye: THREE.Vector3) { const now = performance.now() / 1000; for (const r of this.rotors) r.m.rotation.y = r.from + now * r.speed; for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }

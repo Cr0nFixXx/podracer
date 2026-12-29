@@ -1,5 +1,7 @@
+import { archSize } from '../../src/game/setPieces';
+import { caveOf, roofs } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
-import { CAVES, loadRocks, RIBS, rockMesh } from '../../src/game/rockParts';
+import { loadRocks, RIBS, rockMesh, ARCH_R, rockArch } from '../../src/game/rockParts';
 import { gallery } from '../../src/game/courses/gallery';
 import { outcropSpots } from '../../src/game/outcrops';
 import { buildSoffit } from '../../src/game/buildings/pieces';
@@ -7805,19 +7807,35 @@ if (process.env.SHARD) console.log(`SHARD ran ${passed + failed} of ${dealt}`);
 // (step 2KR, the rock from tools/blender/fels.py. At the very end: once the kit is unpacked the older scenery of the Boonta-Kessel leaves its
 // stand-ins out, and the tests above look for those)
 await loadRocks(); await loadKit();
-test('caves: rock and fittings leave the road and the room of the pods free, and close without a gap', () => {
-  for (const [id, cave] of [['mosespa', CAVES.gang], ['boonta', CAVES.klamm]] as const) {
-    const td = trackOf(id), S = td.main.samples, on = (q: Sample) => q.roof > 0 && q.tun !== 3, R = rockMesh(cave.rock)!; ok(!!R && !!kitPart(cave.fittings), `${id}: a mesh is missing`);
-    let runs = 0; for (let i = 0; i < S.length; i++) {
-      if (!on(S[i])) continue; const ra = i; while (i < S.length - 1 && on(S[i + 1])) i++; if (S[ra].tun !== 1) continue; runs++;
-      const at = new THREE.Vector3(), { rock, fittings } = gallery(cave, S, ra, i, [], at), road = S.slice(ra, i + 1); eq([rock.length, fittings.length], [Math.ceil((i - ra - 2) / (cave.long / 2)), rock.length], `${id}, pieces:`);
+test('caves: rock and fittings leave the road and the room of the pods free, and no two courses share one', () => {
+  const used = new Map<string, string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), S = td.main.samples, linings = new Set<string>();
+    roofs(S).forEach(([ra, rb], n) => {
+      const cave = caveOf(td, n); linings.add(cave?.rock ?? 'Auskleidung'); if (!cave) return; const R = rockMesh(cave.rock)!, at = new THREE.Vector3(), name = `${id}, ${cave.rock}`; ok(!!R && !!kitPart(cave.fittings), `${name}: a mesh is missing`);
+      ok((used.get(cave.rock) ?? id) === id, `${name}: also on ${used.get(cave.rock)}`); used.set(cave.rock, id);
+      const { rock, fittings } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); eq([rock.length, fittings.length], [Math.ceil((rb - ra - 2) / (cave.long / 2)), rock.length], `${name}, pieces:`);
       let bad = 0, low = 1e9, wild = 0; for (const [list, step] of [[rock, 21], [fittings, 9]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
         const v = idx[k] * 3, x = p[v], y = p[v + 1], z = p[v + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12; for (let j = 0; j < road.length; j += 2) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; } }
         const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) bad++; } } }
-      eq(wild, 0, `${id}, points without a place:`); eq(bad, 0, `${id}, points over the road below 8.4 m:`); ok(low > 8.4, `${id}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings].forEach(g => g.dispose());
-    }
-    ok(runs > 0, `${id}: no cave found`);
+      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m:`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings].forEach(g => g.dispose());
+    });
+    if (id === 'boonta') ok(linings.size >= 4, `the Boonta-Kessel has ${linings.size} different passages (${[...linings].join(', ')}), it had two that took turns`);
   }
+  eq([...used.keys()].sort(), ['gang', 'klamm', 'salz', 'zisterne'], 'caves in use:');
+});
+test('arches: every desert course has a rock bridge of its own, its underside is where the hit test expects it, its feet stand beside the road', () => {
+  const sizes = new Set<string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), sp = td.setPieces.find(q => q.type === 'arch')!, A = rockArch(id)!; ok(!!sp && A?.length === 5, `${id}: no arch in five pieces`);
+    const { Ra, tube } = archSize(sp), k = Ra / ARCH_R, Ri = Ra - tube * 1.3, under = new Map<number, number>(); let feet = 0, top = 0, wide = 0;
+    for (const { pos } of A) for (let v = 0; v < pos.length; v += 3) { const lat = pos[v] * k, y = pos[v + 1] * k - 3; top = Math.max(top, y); wide = Math.max(wide, Math.abs(lat)); if (y > 0.5 && y < 5.5 && Math.abs(lat) < sp.hw - 0.3) feet++; const a = Math.round(Math.atan2((y + 3) / 1.18, lat) * 18), r = Math.hypot(lat, (y + 3) / 1.18); if (y > 8) under.set(a, Math.min(under.get(a) ?? 1e9, r)); }
+    eq(feet, 0, `${id}, rock on the road:`);
+    // (across the vault, not straight down: at its sides the vault is steep)
+    for (const [a, r] of under) if (Math.abs(Ri * Math.cos(a / 18)) < sp.hw - 0.6) ok(r > Ri - 1.5 && r < Ri + 4, `${id}: ${Math.round(a / 18 * 57.3)}° up, the rock ends ${(r - Ri).toFixed(1)} m from the line of the hit test`);
+    ok(under.size > 40, `${id}: the arch does not span the road`); sizes.add(`${(top / Ra).toFixed(1)}|${(wide / Ra).toFixed(1)}`);
+  }
+  ok(sizes.size === 3, `the three arches look alike: ${[...sizes].join(' ')}`);
 });
 test('outcrops: ribs of rock lie on steep land beside the road, never on it, and only on slopes that see it', () => {
   eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 3, 'levels:'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2], `triangles ${n.join(' / ')}`); }

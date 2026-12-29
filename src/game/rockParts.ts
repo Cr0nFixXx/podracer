@@ -18,15 +18,20 @@ async function unpack(text: string): Promise<RockMesh> {
   { const a = row(m), b = row(m), c = row(m), d = row(m); let v = 0; for (let i = 0; i < m; i++) { const z = a[i] + b[i] * 256 + c[i] * 65536 + d[i] * 16777216; v += z % 2 ? -(z + 1) / 2 : z / 2; idx[i] = v; } }
   return { pos, nor, lit, open, idx };
 }
-/** The two caves, each a straight piece that repeats: mesh of the rock, its fittings (kits.ts), half width, height and length it was built in (m).
- *  `gang` = the quarried gallery of the Arena, `klamm` = the washed-out cave under the Boonta-Kessel. */
-export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number }
-export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, high: 27, long: 72 }, klamm: { rock: 'klamm', fittings: 'lager', wide: 34.5, high: 27, long: 72 } } satisfies Record<string, Cave>;
+/** The caves, each a straight piece that repeats: mesh of the rock, its fittings (kits.ts), half width, height and length it was built in (m).
+ *  `gang` = the quarried gallery of the Arena. Under the Boonta-Kessel: `klamm` = washed out by water, `zisterne` = an old water house hewn into
+ *  the rock, `salz` = the workings at the edge of the salt pan. `deep` = its bays reach further out than the plain tube, which is left out there. */
+export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean }
+export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, high: 27, long: 72 }, klamm: { rock: 'klamm', fittings: 'lager', wide: 34.5, high: 27, long: 72 },
+  zisterne: { rock: 'zisterne', fittings: 'wasserhaus', wide: 34.5, high: 27, long: 72, deep: true }, salz: { rock: 'salz', fittings: 'salzwerk', wide: 34.5, high: 27, long: 72, deep: true } } satisfies Record<string, Cave>;
+/** The rock arch over the road of one course in its five pieces (0 and 4 the sides, 1 … 3 the crown that comes down), built with a radius of `ARCH_R` m. */
+export const ARCH_R = 32;
+export const rockArch = (course: string): RockMesh[] | undefined => levels(`bogen_${course}`, 5);
 export const SPIRES = 8, SPIRE_LEVELS = 4;
 export function loadRocks(): Promise<void> { return job ??= Promise.all(Object.entries(F.parts).map(async ([n, t]) => { meshes.set(n, await unpack(t)); })).then(() => undefined); }
 export const rockMesh = (name: string): RockMesh | undefined => meshes.get(name);
 /** a spire in its levels, near to far; `undefined` until `loadRocks` is through */
-const levels = (name: string, n: number): RockMesh[] | undefined => { const out = Array.from({ length: n }, (_, k) => meshes.get(`${name}.${k}`)); return out.every(Boolean) ? out as RockMesh[] : undefined; };
+function levels(name: string, n: number): RockMesh[] | undefined { const out = Array.from({ length: n }, (_, k) => meshes.get(`${name}.${k}`)); return out.every(Boolean) ? out as RockMesh[] : undefined; }
 export const spire = (i: number) => levels(`nadel_${i % SPIRES}`, SPIRE_LEVELS);
 /** Ribs of beds that come out of a hillside. Unit about 10 m, x uphill, z along the hill; they were modelled on a slope of `RIB_RISE`. */
 export const RIBS = 3, RIB_LEVELS = 3, RIB_RISE = 0.8;

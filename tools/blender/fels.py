@@ -318,7 +318,219 @@ def lager(store):
     return w
 
 
-FELS = {'gang': gang, 'klamm': klamm, 'rippe_0': rippe(61), 'rippe_1': rippe(68, 1.7, 1.45, (.14, .42), (.4, 1.1)), 'rippe_2': rippe(75, 2.4, .95, (.07, .22), (.25, .7)), 'nadel_0': nadel(3, 4.6, .52, .28, (.03, -.02)), 'nadel_1': nadel(8, 3.1, .74, .16, (0, .02), (.5, -.35, .4, 1.9)), 'nadel_2': nadel(14, 5.4, .46, .2, (-.02, .03)), 'nadel_3': nadel(21, 3.6, .5, .26, (.05, 0)), 'nadel_4': nadel(27, 2.6, .92, .08, (0, 0), (-.55, .3, .5, 2.2), .62), 'nadel_5': nadel(33, 4.1, .58, .26, (-.04, -.03), (.45, .5, .34, 2.7)), 'nadel_6': nadel(40, 3.3, .66, .12, (.02, .05), None, .5), 'nadel_7': nadel(47, 5.0, .54, .18, (.015, .02), (-.5, -.42, .36, 3.4))}
+# ================================================================ Drei Boegen ueber der Piste, je Strecke ein eigener Entwurf
+# Halbkreis mit Radius 32 m, in der Hoehe × 1,18, die Strasse laeuft entlang z. Fuenf Stuecke: 0 und 4 = die beiden Seiten, 1 bis 3 = der Scheitel
+# (60 bis 120 Grad), der beim Einsturz faellt. Die Unterseite folgt der Linie, mit der das Spiel Treffer prueft (`rin`), alles darueber ist frei.
+def bogen(kind, seed, rin, beds, gap, amp):
+    def body(a, b, c):
+        up = np.maximum(b, 0); th = np.arctan2(up / 1.18, a); rho = np.where(b > 0, np.hypot(a, up / 1.18), np.abs(a)); inner = rho - rin; ab = np.abs(a)
+        if kind == 'joch':  # massiger Riegel aus flachen Baenken, links ein breiter Pfeiler mit einem zweiten, hohen Durchblick
+            lo = np.maximum(0, 1 - b / 34); win = (np.hypot((a + 40.5) / 4.3, (b - 11.5) / 9.6) - 1) * 4.3
+            d = np.minimum.reduce([inner, 44.5 + 1.5 * noise(a / 15, b * 0, c / 9, seed) - .0022 * (a - 6) ** 2 - b, a + 45.5 + 8.5 * lo, 39 + 4.5 * np.maximum(0, 1 - b / 17) - a, 5.3 + 1.5 * np.clip(ab / 34, 0, 1) + 2.4 * np.clip((-a - 28) / 12, 0, 1) - np.abs(c + 1.1 * np.sin(a / 16)), win])
+        elif kind == 'rippen':  # zwei schmale Rippen, vom Wind durchloechert, dazwischen Himmel, drei Riegel halten sie zusammen
+            w = noise(a / 7, b / 7, c * 0, seed + 3); r1 = np.minimum(38 + 1.2 * noise(th * 6, b * 0, c * 0, seed) - rho, 2.3 + .6 * w - np.abs(c + 6.4 + .7 * w)); r2 = np.minimum(33.9 + .9 * noise(th * 6 + 9, b * 0, c * 0, seed) - rho, 2.7 - .5 * w - np.abs(c - 5.9))
+            d = np.maximum(r1, r2)
+            for t0, wd in ((1.06, 1.9), (1.67, 2.4), (2.22, 1.7)): d = np.maximum(d, np.minimum.reduce([wd - np.abs(rho * (th - t0)), 7.2 - np.abs(c), 32.8 - rho]))
+            d = np.maximum(d, np.minimum.reduce([41.5 + 5 * np.maximum(0, 1 - b / 15) - ab, 9.2 + 2 * np.maximum(0, 1 - b / 9) - np.abs(c), 14.5 + 4 * noise(a / 6, b * 0, c / 6, seed + 5) - b])); d = np.minimum(d, inner) - 1.7 * np.clip((noise(a / 2.7, b / 2.3, c / 2.7, seed + 40) - .4) / .2, 0, 1) * (b > 6)
+        else:  # 'lehn': ein schiefer Felszahn traegt eine Platte, die sich auf einen zerbrochenen Pfeiler stuetzt
+            zahn = np.minimum.reduce([8.4 - .075 * b - np.abs(a + 37.5 - .17 * b), 61 - .7 * np.abs(c) + 2.5 * noise(a / 5, b * 0, c / 5, seed) - b, 7.8 - np.abs(c - .02 * b)]); top = 47 - .21 * (a + 20)
+            platte = np.minimum.reduce([top + 1.1 * noise(a / 9, b * 0, c / 7, seed + 2) - b, a + 39, 41.5 + 4 * np.maximum(0, 1 - b / 13) - a, 6 + 1.2 * np.clip(a / 30, 0, 1) - np.abs(c - .6)]) - 1.5 * np.exp(-((b - (30 + .45 * (a - 34))) / .5) ** 2) * (a > 21) - 1.1 * np.exp(-((b - top + 5.2) / .4) ** 2) * (a > -26)
+            d = np.minimum(inner, np.maximum(zahn, platte))
+        return d, inner, th, rho
+
+    def make():
+        h = .3 / FINE; x = np.arange(-60, 53, h, dtype=np.float32); y = np.arange(-8, 65.5, h, dtype=np.float32); z = np.arange(-18.5, 18.5 + h, h, dtype=np.float32); st = Stone(seed, -18, 68, beds, gap); rg = random.Random(seed + 5); blocks = []
+        for n in range(54):  # gestuerzte Bloecke um beide Fuesse, die Strasse liegt bei y = 3
+            rr = .7 + 2.9 * rg.random() ** 2.2; sd = -1 if n % 2 else 1; blocks.append((sd * (rin + .5 + rr * 1.15 + 18 * rg.random()), 3 + rr * rg.uniform(-.1, .45), rg.uniform(-16, 16), rr, [(V((rg.gauss(0, 1), rg.gauss(0, 1), rg.gauss(0, 1))).normalized(), rg.uniform(.62, 1)) for _ in range(7)]))
+        F = np.empty((len(x), len(y), len(z)), np.float32); TH = np.empty_like(F); RH = np.empty_like(F); Y, Z = np.meshgrid(y, z, indexing='ij')
+        for k in range(0, len(x), 10):
+            a, b, c = np.broadcast_arrays(x[k:k + 10][:, None, None], Y[None], Z[None]); d, inner, th, rho = body(a, b, c); f = np.clip(d, -4, 4).astype(np.float32); ab = np.abs(a); m = (np.abs(d) < 4.6) | ((b < 9.5) & (np.abs(ab - rin - 9) < 14) & (np.abs(c) < 17)); a, b, c, d, inner, ab = (np.asarray(q[m], np.float32) for q in (a, b, c, d, inner, ab))
+            wu, wh, ww = a + .5 * noise(a / 2.4, b / 2.4, c / 2.4, seed + 13), b + .7 * noise(a / 11, b / 9, c / 11, seed + 9) + .035 * a + .14 * noise(a / 1.6, b / 1.6, c / 1.6, seed + 14), c + .5 * noise(a / 2.7, b / 2.7, c / 2.7, seed + 15); i, (ja, jc), de, dj, (cu, ch, cw) = st.blocks(a, b, c, wu, wh, ww); rnd = _h(i * 57 + 5, ja, jc + 900, seed); hard = st.hard[i]
+            mid = body(a + .72 * cu, b + .72 * ch, c + .72 * cw)[0]; g = .3 * d + .7 * mid + (rnd - .5) * amp + (hard - .5) * amp * .75 + np.where(rnd > .93, amp * .6, 0) - np.where(rnd < .07, amp * .75, 0); g -= .4 * np.exp(-(de / .14) ** 2) + .34 * np.exp(-(dj / .17) ** 2) * (.4 + cell(ja * 13 + i, seed + 91))
+            g += .42 * noise(a / 4.2, b / 3.4, c / 4.2, seed + 20) + .2 * noise(a / 1.1, b / .8, c / 1.1, seed + 21) + .1 * noise(a / .5, b / .42, c / .5, seed + 22)
+            q = np.hypot((ab - rin - 9) / 14, c / 16); foot = np.minimum(3 + 5.4 * (1 - q * (1 + .2 * noise(a / 5, b * 0, c / 5, seed + 30))), 2.7 + (ab - rin + .2) * .72) - b + 1.1 * np.abs(noise(a / 2.3, b / 2.3, c / 2.3, seed + 33)) + .5 * noise(a / .95, b / .95, c / .95, seed + 34) + .22 * noise(a / .45, b / .45, c / .45, seed + 35)  # Schutt um die Fuesse, nie auf der Piste
+            for bx, by, bz, rr, planes in blocks:
+                n = (np.abs(a - bx) < rr * 1.3) & (np.abs(b - by) < rr * 1.3) & (np.abs(c - bz) < rr * 1.3)
+                if n.any(): px, py, pz = a[n] - bx + .1 * noise(a[n] / .8, b[n] / .8, c[n] / .8, 3), b[n] - by, c[n] - bz; e2 = np.min([rr * w - np.abs(px * u.x + py * u.y * 1.25 + pz * u.z) for u, w in planes], 0) + .07 * noise(a[n] / .5, b[n] / .5, c[n] / .5, 8); foot[n] = np.maximum(foot[n], e2 * 1.2)
+            g = np.maximum(g, foot * .8); f[m] = np.clip(np.minimum(g, (inner + .75) * 1.15), -4, 4); F[k:k + 10] = f; TH[k:k + 10] = th; RH[k:k + 10] = np.maximum(rho, 12)
+        F[0] = F[-1] = -1; F[:, 0] = F[:, -1] = -1; F[:, :, 0] = F[:, :, -1] = -1; Xg, Yg, Zg = np.meshgrid(x, y, z, indexing='ij'); TH += (.9 * noise(Yg / 5, Zg / 4, Xg / 5, seed + 60) + .35 * noise(Yg / 1.7, Zg / 1.7, Xg / 1.7, seed + 61)) / RH; del Xg, Yg, Zg; out = []; e = [-9, *(math.radians(q) for q in (60, 80, 100, 120)), 9]
+        for n in range(5):
+            G = np.minimum(F, np.minimum(RH * (TH - e[n]), RH * (e[n + 1] - TH)) - .05); at = np.argwhere(G > 0); lo, hi = np.maximum(at.min(0) - 2, 0), at.max(0) + 3; s = tuple(slice(p, q) for p, q in zip(lo, hi)); G = G[s].copy(); G[0] = G[-1] = -1; G[:, 0] = G[:, -1] = -1; G[:, :, 0] = G[:, :, -1] = -1
+            v, q = nets(G, (x[lo[0]], y[lo[1]], z[lo[2]]), h); q = whole(q, len(v), .03); P, N, T = mesh('b', v, q, .4, 1); occ, _ = shade(P, N, T, 6.5, None, rays=22); out.append((P, N, T, np.zeros(len(P)), occ))
+        return out
+    return make
+
+
+# ================================================================ Die Zisterne unter dem Boonta-Kessel: ein altes Wasserhaus, aus dem Fels gehauen
+LAMPS2 = [(sx * 30.4, 13.6, 6 + 12 * k, (-sx * .72, -.66, 0), 60) for k in range(6) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(sx * 35.2, 5.4, 12 * k, (0, 0, 0), 15) for k in range(1, 6) for sx in (-1, 1) if (k * 3 + (sx > 0)) % 4 < 2]
+
+
+def _hoehle(name, h, wide, dist, detail, st, keep, far, lamps, foot_h=2.1):
+    """Gemeinsames Geruest der gehauenen Hoehlen: `dist` = grober Abstand zur Wand (im Fels positiv), `detail` = was die Flaeche tut."""
+    h /= FINE; nz = round(LONG / h); h = LONG / nz; x = np.arange(-wide, wide + h, h, dtype=np.float32); y = np.arange(-1.4, 30.8, h, dtype=np.float32); z = (np.arange(nz + 4) * h).astype(np.float32); X, Y = np.meshgrid(x, y, indexing='ij'); P = lambda c: round(LONG / c); F = np.empty((len(x), len(y), len(z)), np.float32)
+    for k in range(0, len(z), 32):
+        zz = z[k:k + 32]; x3, y3, z3 = np.broadcast_arrays(X[..., None], Y[..., None], zz); d = dist(x3, y3, z3); f = np.where(d > 0, 4, -4).astype(np.float32); t = np.abs(x3); m = (np.abs(d) < 3.2) | ((t > 31) & (y3 < 5)); a, b, c, d, t = (np.asarray(q[m], np.float32) for q in (x3, y3, z3, d, t)); g = d + detail(a, b, c, d, P, st)
+        foot = foot_h * np.clip((t - 31.7) / 2.4, 0, 1) ** 1.3 * (.62 + .5 * noise(a / 5, b * 0, c / 6, 31, P(6))) - b + .45 * np.maximum(0, noise(a / 1.1, b / 1.1, c / 1.125, 33, P(1.125)) - .2) + .1 * noise(a / .5, b / .5, c / .5, 34, P(.5)); g = np.maximum(g, np.minimum(foot * .9, 1.6))
+        g = np.minimum(g, np.where(b < 9, (t - 32 - .03 * b) * 1.4, 4) + np.where(b < .4, 3, 0)); g = np.where((t < 31.4) & (b < 9), -1, g); f[m] = np.clip(g, -4, 4); F[:, :, k:k + 32] = f
+    F[:, :, nz:] = F[:, :, :4]; v, q = nets(F, (x[0], y[0], 0), h); q = q[(v[q][:, :, 2].min(1) >= -1e-4)]; q = whole(q, len(v), .004); P2, N, T = mesh(name, v, q, keep, 1); occ, lit = shade(P2, N, T, far, None, lamps, LONG); return P2, N, T, lit, occ
+
+
+def zisterne():
+    """Pfeiler alle 12 m, dazwischen tiefe Nischen fuer Behaelter, Gurtboegen im Gewoelbe. An der Wand stehen die Marken frueherer Wasserstaende."""
+    def dist(a, b, c):
+        t = np.abs(a); dz = np.abs((c % 12) - 6); nn = 6 - dz; vault = 15.8 + 10.4 * np.sqrt(np.maximum(0, 1 - np.minimum(1, t / 35.4) ** 2.3)) + .25 + .55 * np.cos(np.clip(nn / 4.75, 0, 1) * PI / 2); d = np.maximum(t - 33.7, b - vault)
+        d = np.minimum(d, np.maximum.reduce([nn - 3.6, b - (8.9 + 3.6 * np.sqrt(np.maximum(0, 1 - np.minimum(1, nn / 3.6) ** 2))), t - 37.2]))  # Nische mit rundem Sturz
+        d = np.maximum.reduce([d, np.minimum(1.75 - dz, t - 32.55), np.minimum.reduce([2.2 - dz, t - 32.25, 2.7 - b]), np.minimum.reduce([1.9 + .3 * np.clip(b - 13.6, 0, 3) - dz, t - 32.5 + .85 * np.clip(b - 13.4, 0, 2.6), b - 13.4]), np.minimum(1.3 - dz, b - vault + 1.15)]); return d
+
+    def detail(a, b, c, d, P, st):
+        t = np.abs(a); i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a + .4 * noise(a / 2.4, b / 2.4, c / 3, 13, P(3)), b + .25 * noise(a / 8, b / 8, c / 9, 9, P(9)), c + .4 * noise(a / 2.7, b / 2.7, c / 3, 15, P(3))); rnd = _h(i * 57 + 5, ja, jc + 900, 77); worn = np.clip(.3 + 1.25 * noise(a / 13, b / 9, c / 12, 5, P(12)), .05, 1.15); wall = t > 30
+        g = .32 * noise(a / 5, b / 5, c / 6, 6, P(6)) + (rnd - .5) * 1.25 * worn - np.where((rnd > .9) & (worn > .55), 1.0, 0) - (.2 * np.exp(-(de / .13) ** 2) + .16 * np.exp(-(dj / .14) ** 2)) * (.25 + worn)
+        for yy, k in ((2.8, .2), (4.5, .15), (5.8, .19), (6.9, .12), (7.7, .22)): g -= wall * k * np.exp(-((b - yy - .12 * noise(a / 6, b * 0, c / 6, 50, P(6))) / .15) ** 2)
+        g += wall * (b < 8.2) * .4 * np.maximum(0, noise(a * 0, b / 5.5, c / .9, 41, P(.9)) - .1) * (1 - .5 * worn)  # Kalk, der an der Wand heruntergelaufen ist
+        return g + .055 * np.sin((b * 1.0 + c * PI / 6 * 2) * 5.2) * (worn < .6) + .1 * noise(a / .8, b / .7, c / .8, 21, P(.8)) + .05 * noise(a / .36, b / .32, c / .36, 22, P(.36))
+    return _hoehle('zisterne', .26, 38.4, dist, detail, Stone(131, -3, 36, (.5, 1.7), (2.6, 7), LONG), .33, 6.5, LAMPS2)
+
+
+# ================================================================ Der Salzstollen am Rand der Salzpfanne: gefaltete Lagen, Fraesspuren, Seitenkammern
+LAMPS3 = [(sx * 31.2, 15.6, 6 + 12 * k, (-sx * .6, -.78, 0), 46) for k in range(6) for sx in (-1, 1)] + [(sx * 37.4, 6.9, z, (0, 0, 0), 26) for sx, z in ((1, 14), (1, 50), (-1, 32), (-1, 68))]
+
+
+def salz():
+    def dist(a, b, c):
+        t = np.abs(a); q = np.abs((c - np.where(a > 0, 14, 32) + 18) % 36 - 18); roof = 25.2 - 3.4 * np.maximum(0, (t - 26) / 7.6) ** 1.5; return np.minimum(np.maximum(t - 33.5, b - roof), np.maximum.reduce([q - 4.7, b - 9.2 + .07 * q ** 2, t - 40.6]))
+
+    def detail(a, b, c, d, P, st):
+        t = np.abs(a); tz = 2 * PI / LONG; fold = b + 2.1 * np.sin(c * tz * 2 + a / 11 + 1) + 1.2 * noise(a / 10, b / 12, c / 12, 7, P(12)) + .5 * np.sin(c * tz * 5 + b / 5); band = np.floor(fold / .58); inb = np.abs(fold / .58 - band - .5)
+        g = (cell(band.astype(np.int64), 23) - .5) * .42 - .16 * np.clip((inb - .4) / .1, 0, 1) + .3 * noise(a / 6, b / 6, c / 7.2, 6, P(7.2)); wall = (t > 28) & (b < 23)
+        g -= wall * .17 * (.5 + .5 * np.cos(2 * PI * (c + .34 * ((b % 5.2) - 2.6) ** 2) * 60 / LONG)) + (b > 20) * .15 * (.5 + .5 * np.cos(2 * PI * (a + .26 * ((c % 6) - 3) ** 2) / 1.3))  # Boegen der Fraeswalze
+        i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a, b, c); rnd = _h(i * 57 + 5, ja, jc + 900, 78); low = np.clip((8.5 - b) / 5, 0, 1); g += np.where(rnd > .955 - .05 * low, .8 * (.35 + low), 0) - np.where(rnd < .035, .55, 0)  # Salzwuerfel, ausgebrochene Schollen
+        return g + .07 * noise(a / .7, b / .6, c / .72, 21, P(.72)) + .04 * noise(a / .34, b / .3, c / .36, 22, P(.36))
+    return _hoehle('salz', .26, 41.8, dist, detail, Stone(151, -3, 36, (.5, 1.3), (.7, 1.8), LONG), .3, 6.5, LAMPS3, 2.4)
+
+
+def _werkstatt(store, name, seed):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tatooine as T
+    d = np.load(f'{store}/{name}.npz'); tree = BVHTree.FromPolygons([V(p) for p in d['P'].tolist()], d['T'].tolist())
+    def rock(o, a): h = tree.ray_cast(V(o), V(a).normalized(), 60); return h[0] if h[0] is not None else V(o) + V(a).normalized() * 8
+    return T.Work(seed), rock
+
+
+def wasserhaus(store):
+    """Einbauten der Zisterne: Tonrohre steigen an den Pfeilern hoch und laufen ueber die Gurtboegen, in den Nischen stehen Behaelter, Taufaenger und Kruege."""
+    w, rock = _werkstatt(store, 'zisterne', 13); R = w.r; ring = lambda x, y, z, r, n=18: [(x, y + r * math.cos(i / n * 2 * PI), z + r * math.sin(i / n * 2 * PI)) for i in range(n + 1)]
+    for k in range(6):
+        z = 6 + 12 * k
+        for sx in (-1, 1):
+            lamp = (k + (sx > 0)) % 2
+            if lamp:
+                l = V((sx * 30.4, 13.6, z)); p = rock((sx * 26, 14.5, z), (sx, 0, 0)); w.beam(p, l + V((0, .75, 0)), .14, .18, 'iron'); w.beam(p + V((0, -1.2, 0)), l + V((sx * .45, .55, 0)), .08, .08, 'iron'); w.at(l.x, l.y, l.z, 0, 0, -sx * .83)
+                w.lathe([(0, .74), (.15, .72), (.2, .52), (.62, .12), (.7, -.07), (.64, -.05)], 'hull2', 26); w.lathe([(0, .0), (.52, .0), (.52, -.05), (0, -.07)], 'warm', 22)
+                for i in range(3): t = i / 3 * PI; w.beam((math.cos(t) * .68, -.08, math.sin(t) * .68), (-math.cos(t) * .68, -.08, -math.sin(t) * .68), .03, .03, 'iron', 0)
+                w.pop()
+            else:
+                for o in (-.78, .78):
+                    pts = [(sx * 32.08, .05, z + o), (sx * 32.08, 12.7, z + o)]
+                    for t in (.94, .87, .78, .68, .57): q = rock((sx * 32 * t, 9, z + o * .6), (0, 1, 0)); pts.append((sx * 32 * t, min(q.y - .4, 25), z + o * .6))
+                    pts.append((pts[-1][0] - sx * .7, pts[-1][1] + 1.2, pts[-1][2])); w.tube(pts, .23, 'clay', 12)
+                    for n, y in enumerate((1.7, 4.2, 6.7, 9.2, 11.7)): w.at(sx * 32.08, y, z + o); w.lathe([(.22, -.25), (.33, -.22), (.36, 0), (.33, .22), (.22, .25)], 'brass' if n == 2 else 'clay', 16); w.pop(); w.box(.3, .1, .72, sx * 32.34, y + 1.25, z + o, 'iron', .02)
+                w.tube(ring(sx * 31.92, 1.5, z, .44), .045, 'red', 7); w.tube([(sx * 31.92, 1.5, z), (sx * 32.5, 1.5, z)], .05, 'steel', 8)
+                for i in range(4): t = i / 4 * 2 * PI + .3; w.beam((sx * 31.92, 1.5, z), (sx * 31.92, 1.5 + .43 * math.cos(t), z + .43 * math.sin(t)), .045, .045, 'red', 0)
+                w.tube([(sx * 32.1, 1.5, z - .78), (sx * 32.1, 1.5, z + .78)], .12, 'brass', 9)
+            if (k + 2 * (sx > 0)) % 3 == 0:  # Pegelbrett mit den alten Marken
+                e = z + (1.25 if lamp else 1.42); w.box(.06, 7.6, .46, sx * 32.3, 4.2, e, 'cloth2', .01)
+                for i in range(15): w.box(.03, .05, .34 if i % 5 == 0 else .18, sx * 32.25, .8 + i * .5, e + (0 if i % 5 == 0 else .07), 'soot', 0)
+                w.box(.05, .14, .52, sx * 32.24, 2.8 + .7 * (k % 3), e, 'red', .01)
+    for k in range(1, 6):
+        z = 12 * k
+        for sx in (-1, 1):
+            kind = (k * 2 + (sx > 0)) % 3; x = sx * 35.25
+            if kind == 0:
+                for a in (-1, 1):
+                    for b in (-1, 1): w.box(.18, 1.1, .18, x + a * .85, .95, z + b * .85, 'iron', .03)
+                w.at(x, 1.4, z); w.lathe([(0, 5.0), (.45, 4.96), (.5, 4.8), (1.15, 4.42), (1.44, 3.6), (1.44, .55), (1.2, .12), (0, 0)], 'clay', 34)
+                for y in (.8, 2.1, 3.4): w.lathe([(1.43, y - .1), (1.5, y - .08), (1.5, y + .08), (1.43, y + .1)], 'iron', 34)
+                w.pop(); w.tube([(x - sx * 1.4, 1.95, z), (x - sx * 1.85, 1.95, z), (x - sx * 1.95, 1.5, z)], .08, 'brass', 9); w.box(.08, .3, .06, x - sx * 1.7, 2.2, z, 'red', .01); w.box(.05, .8, 1.1, x - sx * 1.46, 3.9, z, 'hull', .01)
+                w.box(.8, .5, .8, x - sx * 1.95, .55, z, 'hull2', .05)
+            elif kind == 1:
+                for j in (-2.05, 0, 2.05):
+                    w.at(x, .8, z + j); w.box(2.0, .12, 1.75, 0, .5, 0, 'iron', .03); w.box(1.9, .22, 1.5, 0, .72, 0, 'hull2', .04)
+                    for i in range(13): w.box(1.7, 3.1, .03, 0, 2.6, -.72 + i * .12, 'steel', 0)
+                    for y in (1.0, 4.2):
+                        for e in (-.7, .7): w.tube([(e, y, -.82), (e, y, .82)], .07, 'brass', 8)
+                    for a in (-1, 1):
+                        for b in (-1, 1): w.box(.08, 4.3, .08, a * .95, 2.2, b * .84, 'iron', .015)
+                    w.pop()
+                w.tube([(x - sx * 1.05, 1.1, z - 3), (x - sx * 1.05, 1.1, z + 3), (x - sx * 1.05, .3, z + 3.2)], .06, 'brass', 8)
+            else:
+                for j in range(3):
+                    w.box(1.5, .09, 5.7, x, 1.5 + 1.85 * j, z, 'iron', .02)
+                    for i in range(7):
+                        s = R.uniform(.8, 1.12); w.at(x + R.uniform(-.25, .25), 1.55 + 1.85 * j, z - 2.45 + i * .82, 0, R.uniform(0, 6), 0, s); w.lathe([(0, 1.22), (.15, 1.21), (.2, 1.06), (.17, .98), (.36, .74), (.4, .42), (.27, .04), (0, 0)], R.choice(('clay', 'plaster', 'clay', 'ochre')), 18); w.lathe([(0, 1.32), (.16, 1.3), (.17, 1.2), (0, 1.2)], 'cloth', 12); w.pop()
+                for a in (-1, 1):
+                    for b in (-1, 1): w.box(.1, 5.6, .1, x + a * .7, 2.9, z + b * 2.8, 'iron', .02)
+            if any(abs(L[0] - sx * 35.2) < .1 and abs(L[2] - z) < .1 for L in LAMPS2): l = V((sx * 35.2, 5.4, z)); w.at(l.x, l.y + .9, l.z); w.lathe([(0, .3), (.07, .28), (.09, .1), (.34, -.06), (.32, -.08)], 'iron', 16); w.lathe([(0, -.34), (.13, -.28), (.16, -.12), (.08, .04), (0, .05)], 'warm', 12); w.pop(); w.rope(l + V((0, 1.2, 0)), rock(l + V((0, 1, 0)), (0, 1, 0)), .02, .025)
+    for i in range(24):  # Laufsteg rechts, ueber dem Lichtraum
+        z = 1.5 + 3 * i; w.box(1.2, .06, 2.96, 31.62, 11.42, z, 'iron', .01); w.box(.08, .2, 2.98, 31.04, 11.4, z, 'hull2', .015); w.tube([(31.02, 11.4, z), (31.02, 12.5, z)], .035, 'steel', 6); q = rock((29, 10.1, z), (1, 0, 0)); w.beam((31.1, 11.3, z), q, .08, .1, 'iron', 0)
+        for y in (11.95, 12.5): w.tube([(31.02, y, z - 1.5), (31.02, y, z + 1.5)], .03, 'steel', 6)
+    for sx, zs in ((-1, (18, 42, 66)), (1, (6, 30, 54))):
+        for a, b in zip(zs, zs[1:]):
+            for o in (0, .12): w.rope((sx * 31.7, 15.2 + o, a), (sx * 31.7, 15.2 + o, b), 1.0 + o * 3, .035)
+    return w
+
+
+def salzwerk(store):
+    """Einbauten des Salzstollens: Leuchtroehren, Firstanker, Foerderband, in den Kammern Fraese, Hunte und Kisten."""
+    w, rock = _werkstatt(store, 'salz', 17); R = w.r
+    for L in LAMPS3[:12]:
+        l = V(L[:3]); sx = 1 if l.x > 0 else -1; w.at(l.x, l.y, l.z, 0, 0, -sx * .6); w.box(.42, .16, 3.5, 0, .13, 0, 'hull2', .05); w.box(.2, .06, 3.2, 0, .01, 0, 'cool', .02)
+        for e in (-1.72, 1.72): w.box(.46, .26, .12, 0, .06, e, 'iron', .03)
+        w.pop()
+        for e in (-1.2, 1.2): p = rock((sx * 27, 16.6, l.z + e), (sx, .15, 0)); w.beam(p, l + V((0, .2, e)), .08, .08, 'steel', .01)
+        w.rope(l + V((sx * .3, .3, 1.7)), l + V((sx * .3, .3, 10.3)), .45, .035)
+    for i in range(15):
+        z = 2.4 + 4.8 * i
+        for j in range(-5, 6):
+            x = j * 5 + (i % 2) * 2.5
+            if abs(x) > 27.5: continue
+            p = rock((x, 10, z), (0, 1, 0)); w.box(.62, .06, .62, p.x, p.y - .05, p.z, 'steel', .015, ry=R.uniform(-.3, .3)); w.at(p.x, p.y - .2, p.z); w.lathe([(0, -.1), (.07, -.1), (.1, 0), (.1, .14)], 'iron', 8); w.pop()
+    for i in range(24):  # Foerderband links
+        z = 1.5 + 3 * i; w.box(1.0, .08, 2.99, -32.72, 2.55, z, 'rubber', .01); w.tube([(-33.2, 2.38, z), (-32.24, 2.38, z)], .1, 'steel', 9); w.tube([(-33.2, 2.38, z + 1.5), (-32.24, 2.38, z + 1.5)], .1, 'steel', 9)
+        for x in (-33.24, -32.2): w.box(.07, .3, 2.99, x, 2.58, z, 'ochre', .02); w.beam((x, 2.4, z), (x + (.12 if x < -33 else -.02), .2, z), .09, .09, 'iron', .01)
+        w.beam((-33.2, 1.9, z), (-32.2, 1.1, z), .05, .05, 'iron', 0)
+        for _ in range(6): q = R.uniform(.14, .42); w.box(q, q * .8, q * 1.1, -32.72 + R.uniform(-.28, .28), 2.6 + q * .35, z + R.uniform(-1.4, 1.4), 'plaster', q * .14, R.uniform(-.5, .5), R.uniform(0, 3), R.uniform(-.5, .5))
+    for sx, z in ((1, 14), (1, 50), (-1, 32), (-1, 68)):
+        for x in (34.0, 36.9):
+            for e in (-4.1, 4.1):
+                w.tube([(sx * x, .3, z + e), (sx * x, 7.5, z + e)], .19, 'ochre', 12); w.tube([(sx * x, 3.4, z + e), (sx * x, 4.0, z + e)], .25, 'iron', 12); w.box(.7, .1, .7, sx * x, 7.5, z + e, 'steel', .02)
+            w.beam((sx * x, 7.75, z - 4.6), (sx * x, 7.75, z + 4.6), .34, .42, 'iron', .04)
+        for i in range(8): w.box(3.4, .05, 1.04, sx * 35.5, 8.02 + .03 * (i % 2), z - 4 + i * 1.14, 'hull2', .01)
+        l = V((sx * 37.4, 6.9, z)); w.at(l.x, l.y + .1, l.z); w.lathe([(0, .34), (.08, .32), (.1, .12), (.36, -.04), (.34, -.07)], 'iron', 16); w.lathe([(0, -.32), (.14, -.26), (.17, -.1), (.08, .05), (0, .06)], 'warm', 12); w.pop(); w.rope(l + V((0, .4, 0)), l + V((0, 1.05, 0)), 0, .025)
+    # die Fraese in der ersten Kammer, die Walze zur Piste
+    w.box(3.4, 1.5, 2.5, 38.6, 2.3, 14, 'ochre', .14); w.box(2.3, .8, 1.7, 38.9, 3.4, 14, 'hull2', .1); w.box(3.0, .1, 2.6, 38.5, 3.08, 14, 'iron', .02)
+    for e in (-1.25, 1.25):
+        w.box(4.0, .85, .62, 38.5, 1.15, 14 + e, 'dark', .2)
+        for i in range(12): w.box(.26, .1, .7, 36.7 + i * .33, 1.6, 14 + e, 'iron', .02)
+        w.beam((37.2, 2.7, 14 + e * .6), (35.3, 3.1, 14 + e * .5), .34, .46, 'hull2', .05); w.tube([(37.4, 2.0, 14 + e * .6), (35.7, 2.75, 14 + e * .5)], .1, 'steel', 9); w.box(.06, .2, .42, 36.86, 2.75, 14 + e * .75, 'warm', .02)
+    w.at(34.95, 3.15, 14, PI / 2, 0, 0); w.lathe([(0, 1.45), (.72, 1.45), (.82, 1.3), (.82, -1.3), (.72, -1.45), (0, -1.45)], 'iron', 30)
+    for i in range(54): t = i * .74; w.at(math.cos(t) * .9, -1.3 + i * .049, math.sin(t) * .9, 0, -t, 0); w.box(.3, .13, .13, .06, 0, 0, 'steel', .03, rz=.5); w.pop()
+    w.pop(); w.rope((40.2, 3.4, 14.8), (40.3, 8, 17), .8, .06)
+    for q in range(3):  # Hunte
+        w.at(35.9 + .2 * q, .75, 47.4 + q * 2.6, 0, R.uniform(-.06, .06), 0); w.box(1.7, 1.15, 1.9, 0, 1.15, 0, ('teal', 'red', 'hull')[q], .07, top=1.28); w.box(1.8, .14, 2.2, 0, .5, 0, 'iron', .03)
+        for a in (-1, 1):
+            for b in (-1, 1): w.at(a * .72, .28, b * .66, 0, 0, PI / 2); w.lathe([(0, .07), (.27, .07), (.3, 0), (.27, -.07), (0, -.07)], 'steel', 14); w.pop()
+        for _ in range(16): e = R.uniform(.2, .55); w.box(e, e * .8, e, R.uniform(-.75, .75), 1.85 + R.uniform(-.1, .22), R.uniform(-.85, .85), 'plaster', e * .14, R.uniform(-.6, .6), R.uniform(0, 3), R.uniform(-.6, .6))
+        w.pop()
+    for z0 in (32, 68):
+        for q in range(7): e = R.uniform(.8, 1.3); w.box(e, e * .8, e * 1.2, -36.2 + R.uniform(-.9, .9), 1.35 + (1.0 if q > 4 else 0), z0 - 2.6 + (q % 5) * 1.3, R.choice(('hull', 'hull2', 'red', 'teal')), .06, 0, R.uniform(-.3, .3), 0)
+        for q in range(3): w.at(-38.4, .7, z0 - 1.5 + q * 1.4); w.lathe([(0, 1.4), (.42, 1.38), (.45, 1.25), (.45, .1), (.4, 0), (0, 0)], 'ochre', 20); w.pop()
+    return w
+
+
+INSIDE = {'gang': LAMPS, 'klamm': LAMPS1, 'zisterne': LAMPS2, 'salz': LAMPS3}
+
+
+RIN = {'boonta': 26.6, 'mosespa': 24.6, 'dunepass': 24.9}  # Unterseite im Massstab 32 m, passend zur Trefferpruefung in setPieces.ts
+FELS = {'gang': gang, 'klamm': klamm, 'rippe_0': rippe(61), 'rippe_1': rippe(68, 1.7, 1.45, (.14, .42), (.4, 1.1)), 'rippe_2': rippe(75, 2.4, .95, (.07, .22), (.25, .7)), 'nadel_0': nadel(3, 4.6, .52, .28, (.03, -.02)), 'nadel_1': nadel(8, 3.1, .74, .16, (0, .02), (.5, -.35, .4, 1.9)), 'nadel_2': nadel(14, 5.4, .46, .2, (-.02, .03)), 'nadel_3': nadel(21, 3.6, .5, .26, (.05, 0)), 'nadel_4': nadel(27, 2.6, .92, .08, (0, 0), (-.55, .3, .5, 2.2), .62), 'nadel_5': nadel(33, 4.1, .58, .26, (-.04, -.03), (.45, .5, .34, 2.7)), 'nadel_6': nadel(40, 3.3, .66, .12, (.02, .05), None, .5), 'nadel_7': nadel(47, 5.0, .54, .18, (.015, .02), (-.5, -.42, .36, 3.4)), 'zisterne': zisterne, 'salz': salz, 'bogen_boonta': bogen('joch', 211, RIN['boonta'], (.6, 2.5), (2.6, 7.5), 1.25), 'bogen_mosespa': bogen('rippen', 223, RIN['mosespa'], (.3, 1.0), (1.8, 4.8), .55), 'bogen_dunepass': bogen('lehn', 239, RIN['dunepass'], (.9, 3.3), (3, 8), 1.5)}
 
 
 def picture(path, P, T, inside=False, lamps=()):
@@ -327,6 +539,8 @@ def picture(path, P, T, inside=False, lamps=()):
     if inside:
         cam.location = (3, -2, 4.2); cam.rotation_euler = (V((-1, -40, 6.5)) - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 22; bg.inputs[1].default_value = .12
         for x, y, z, a, i in lamps: l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SPOT')); l.data.energy = i * 420; l.data.spot_size = 2.5; l.data.spot_blend = .9; l.data.color = (1, .8, .58); l.location = (x, -z, y); l.rotation_euler = V((a[0], -a[2], a[1] or -1)).to_track_quat('-Z', 'Y').to_euler(); bpy.context.collection.objects.link(l)
+    elif np.ptp(P[:, 0]) > 60:  # Bogen: von der Piste aus
+        cam.location = (16, -112, 7); cam.rotation_euler = (V((-3, 0, 22)) - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 36; bg.inputs[0].default_value = (.5, .62, .8, 1); bg.inputs[1].default_value = .6; sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .01; sun.rotation_euler = (.9, .15, .75); bpy.context.collection.objects.link(sun)
     elif P[:, 1].min() < -.8:  # Felsrippe: von der Talseite
         cam.location = (-5.2, -2.6, .9); cam.rotation_euler = (V((0, 0, 0)) - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = 40; bg.inputs[0].default_value = (.5, .62, .8, 1); bg.inputs[1].default_value = .6; sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sun.data.energy = 4.5; sun.data.angle = .01; sun.rotation_euler = (.7, -.55, .2); bpy.context.collection.objects.link(sun)
     else:
@@ -340,5 +554,5 @@ if __name__ == '__main__':
         t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); r = FELS[name](); levels = r if isinstance(r, list) else [r]; size = 0
         for k, (P, N, T, lit, occ) in enumerate(levels): z = pack(P, N, T, np.clip(lit, 0, 1), occ); size += len(z); open(f'{store}/{name}{f".{k}" if len(levels) > 1 else ""}.bin', 'wb').write(z)
         P, N, T, lit, occ = levels[0]; np.savez(f'{store}/{name}.npz', P=P, T=T, N=N); print(f'{name:10} {len(P):7} Ecken {len(T):7} Dreiecke {size // 1024:5} kB, Licht bis {float(np.max(lit)):.2f}, {time.time() - t:5.1f} s', flush=True)
-        if pics: os.makedirs(pics, exist_ok=True); picture(f'{pics}/{name}.jpg', P, T, name in ('gang', 'klamm'), LAMPS if name == 'gang' else LAMPS1)
+        if pics: os.makedirs(pics, exist_ok=True); P, T = (np.concatenate([q[0] for q in levels]), np.concatenate([q[2] + sum(len(o[0]) for o in levels[:n]) for n, q in enumerate(levels)])) if name.startswith('bogen') else (P, T); picture(f'{pics}/{name}.jpg', P, T, name in INSIDE, INSIDE.get(name, ()))
     done = {f[:-4]: base64.b64encode(squeeze(open(f'{store}/{f}', 'rb').read())).decode() for f in sorted(os.listdir(store)) if f.endswith('.bin')}; json.dump({'parts': done}, open(out, 'w'), separators=(',', ':')); print(f'{len(done)} Netze, {os.path.getsize(out) // 1024} kB', flush=True)

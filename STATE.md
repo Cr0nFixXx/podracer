@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `4095354cc4310d3b16bd22eb5dbded40f24186f6`
+**Last Successful Commit:** `a6dcedcb1fbef809defb039e49bd186242188bb5`
 
 **Remote:** `origin`
 
@@ -128,6 +128,8 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
+Sitzung 42, sechste Runde: drei eigene Felsbögen statt eines dreimal verwendeten Rings, auf Boonta vier verschiedene Durchfahrten statt zweier im Wechsel (neu: Zisterne, Salzstollen), alles aus Blender. Der Bau der Einzeldatei braucht wieder weniger Speicher. Das Go des Auftraggebers steht weiter aus.
+
 Sitzung 41, fünfte Runde an Tatooine, jetzt mit Fels aus Blender (Regel vom 29.12.2026, `tools/blender/fels.py`). Aus der Durchsicht der 75 Rundumbilder behoben: Arena-Höhle (glatte Röhre mit aufgemalter Mauer) ist gebrochener Fels mit Kühlluftleitung und Lampen, die zwei Röhren unter Boonta sind eine ausgewaschene Klamm mit Bergungslager, Felstürme sind gebrochene Pfeiler statt Scheibenstapel, kahle Hänge tragen Felsrippen, tiefer Sand zeigt Windrippeln statt Fell. Das Go des Auftraggebers steht weiter aus.
 
 Sitzung 40, vierte Runde an Tatooine nach lückenloser Durchsicht aller drei Strecken (75 Bilder, alle 4 % der Runde). Behoben: eine 15 m hohe Wand quer über der Salzpfanne (Rundung im Nahboden, `nearGround.ts`), Falten in fernen Wänden, nacktes Gelände statt Fels (`looseFaces` in `cliffFace.ts`), flache Platten im Arena-Tunnel (`relief_stadt` in Blender). Das Go des Auftraggebers steht weiter aus.
@@ -241,6 +243,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `tools/blender/fels.py` (`bogen`, `zisterne`, `salz`, `wasserhaus`, `salzwerk`), `tatooine.py`, `src/assets/kits/`: drei Felsbögen in je fünf Stücken, zwei Höhlen mit Einbauten (2KR).
+- `src/game/setPieces.ts` (`archSize`), `rockParts.ts` (`rockArch`): Bögen von Tatooine aus Blender, Trefferprüfung und Einsturz unverändert (2KR).
+- `src/game/courses/tatooine.ts` (`roofs`, `caveOf`, `deepRuns`), `world.ts` (`caves`): welche Durchfahrt welche Höhle bekommt, Farben je Höhle, alte Röhre dort ausgelassen (2KR).
+- `tools/build.mjs`: Bausätze als eigene Datenblöcke am Ende der Einzeldatei (2KR).
 - `tools/ci/unit.ts`: Tests `caves` und `outcrops` ans Ende, sie entpacken den Bausatz (2KR).
 - `src/game/materials.ts` (`grit`), `world.ts`: Splitt der Wüstenpiste mit 2,3 statt 9,4 m Kachel, vorher sah er aus wie in Plastik gedrückte Noppen (2KR).
 - `tools/blender/fels.py` (neu), `src/assets/kits/fels.json`, `src/game/rockParts.ts` (neu): Fels als Volumen aus Bänken und Klüften, in Blender ausgedünnt, mit Verdeckung und Lampenlicht samt Schatten gebacken. Zwei Höhlen, acht Nadeln, drei Felsrippen, je bis zu vier Stufen (2KR).
@@ -514,8 +520,12 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T02:40Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-29T01:34Z | 2KR | Arbeitsbaum der CPU-Sandbox, Inhalt gleich `THIS` | npm run check:unit | PASS | 509 Modultests. |
+| 2026-12-29T03:20Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T03:18Z | 2KR | `THIS` | ONLY="caves: rock", "arches: every", "outcrops: ribs" npm run check:unit | PASS | Vier Höhlen ohne Fels unter 8,4 m, Unterseite der drei Bögen höchstens 1,5 m innerhalb und 4 m außerhalb der Trefferlinie, kein Fels auf der Piste. |
+| 2026-12-29T02:57Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | PASS | Exit 0 in 24 s, 207 MB Reserve (vorher 61), Einzeldatei 57,2 MB. |
+| 2026-12-29T02:52Z | 2KR | Arbeitsbaum | npm run build auf der Maschine mit 2 GB | FAIL | Mit den neuen Bausätzen (27 MB) vom System beendet. Behoben: sie laufen nicht mehr durch den Bündler, `tools/build.mjs` hängt sie an. |
+| 2026-12-29T02:36Z | 2KR | `a6dcedcb1fbef809defb039e49bd186242188bb5` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 509 Modultests, alle Strecken, Relay, HTTP 200. |
+| 2026-12-29T01:34Z | 2KR | Arbeitsbaum der CPU-Sandbox, Inhalt gleich `a6dcedcb1fbef809defb039e49bd186242188bb5` | npm run check:unit | PASS | 509 Modultests. |
 | 2026-12-29T01:24Z | 2KR | `cfe55499e8593ebcbe4830d85ce11dd4014807d4` | gates.sh auf der CPU-Sandbox | FAIL | Ein Modultest von 509: `Boonta-Kessel: nothing of its scenery reaches into the road`. Der neue Test lud den Bausatz vor den alten, die dann ihre Platzhalter nicht mehr fanden. Die zwei neuen Tests stehen jetzt am Ende. Übrige vier Prüfungen Exit 0. |
 | 2026-12-29T01:14Z | 2KR | `cfe55499e8593ebcbe4830d85ce11dd4014807d4` | ONLY="caves: rock", "outcrops: ribs", "canyons: the three" npm run check:unit | PASS | Nichts unter 8,4 m über der Fahrbahn, keine Rippe näher als 3 m an einer Straße. |
 | 2026-12-29T01:05Z | 2KR | Arbeitsbaum | Dieselben Tests im ersten Anlauf | FAIL | Planen der Klamm standen in 6 m Höhe bis 2,5 m über der Piste, eine Rippe hing an einer Geländekante in der Luft. Beides behoben. |
@@ -798,7 +808,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
+- **`THIS`:** 2KR: Drei Felsbögen, Zisterne und Salzstollen aus Blender, Bau mit weniger Speicher.
+- **`a6dcedcb1fbef809defb039e49bd186242188bb5`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
 - **`cfe55499e8593ebcbe4830d85ce11dd4014807d4`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.
 - **`4790010346a92809ac9442b696a3fa41b82d7834`:** 2KR: Quittung für `4095354`, Sitzung 41.
 - **`4095354cc4310d3b16bd22eb5dbded40f24186f6`:** 2KR: Wand über der Salzpfanne behoben, Fels folgt dem echten Hang, Falten weg, Arena-Tunnel neu ausgekleidet.

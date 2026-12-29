@@ -642,9 +642,11 @@ KIT = {'block_a': lambda: block(90), 'block_b': lambda: block(97), 'arkade_a': l
 def rock_store(): return os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index('--') + 1])), 'fels.json.d')
 def stollen(): import fels; return fels.technik(rock_store())
 def lager(): import fels; return fels.lager(rock_store())
+def wasserhaus(): import fels; return fels.wasserhaus(rock_store())
+def salzwerk(): import fels; return fels.salzwerk(rock_store())
 
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager  # Einbauten der beiden Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] = stollen; KIT['lager'] = lager; KIT['wasserhaus'] = wasserhaus; KIT['salzwerk'] = salzwerk  # Einbauten der Hoehlen, brauchen deren Netz: erst fels.py laufen lassen
 
 
 def finish(name, w):
