@@ -1,4 +1,4 @@
-import { suiteParts, suiteWays, superworks } from '../../src/game/superworks';
+import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
 import { caveOf, landOf as placesOf, roofs, settleLand } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
@@ -7866,13 +7866,16 @@ test('ways: every arm of the desert is a place of its own, no piece belongs to t
     const td = trackOf(id), pieces = superworks(td), count = new Map<string, number>(), v = new THREE.Vector3(), cells = new Map<string, { p: Path; i: number }[]>();
     for (const p of td.paths) p.samples.forEach((s, i) => { const k = `${Math.floor(s.x / 48)},${Math.floor(s.z / 48)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push({ p, i }); });
     for (const q of pieces) { met.add(q.way); count.set(q.way, (count.get(q.way) ?? 0) + 1); }
-    for (const p of td.paths) if (p.arm && p.alt !== 'mine') ok((count.get(p.name!) ?? 0) >= 4, `${id}: „${p.name}" has only ${count.get(p.name!) ?? 0} pieces`);
+    for (const p of td.paths) if (p.name) ok((count.get(p.name) ?? 0) >= 4, `${id}: „${p.name}" has only ${count.get(p.name!) ?? 0} pieces`);
     for (const q of pieces) { const P = q.geometry.attributes.position; for (let k = 0; k < P.count; k += 7) {
       v.fromBufferAttribute(P as never, k); v.x += q.x; v.y += q.y; v.z += q.z; ok(Number.isFinite(v.x + v.y + v.z), `${q.part}: a point is not a number`); const cx = Math.floor(v.x / 48), cz = Math.floor(v.z / 48);
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const { p, i } of cells.get(`${cx + a},${cz + b}`) ?? []) { const s = p.samples[i]; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) > 1.2) continue; const lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank); ok(Math.abs(lat) > s.hw - 0.05 || up < 0.45 || up > 15, `${id}: „${q.part}" of the ${q.way} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside road ${p.id} at ${i}, ${up.toFixed(1)} m up`); }
     } q.geometry.dispose(); }
   }
   eq([...met].sort(), suiteWays().sort(), 'ways that got pieces:');
+  // the charging pads: every one in its place, its masts beside the road, nothing on the road higher than a pod hovers
+  for (const id of ['boonta', 'mosespa', 'dunepass']) { const td = trackOf(id), S = td.main.samples, pads = chargePads(td); eq(pads.length, padSpots(td).length, `${id}: pads`); ok(pads.length >= 5, `${id}: ${pads.length} pads`);
+    pads.forEach((q, n) => { const i = padSpots(td)[n], P = q.geometry.attributes.position; let top = 0, mast = 0; for (let k = 0; k < P.count; k++) { const x = P.getX(k) + q.x, y = P.getY(k) + q.y, z = P.getZ(k) + q.z; let s = S[i], d = 1e9; for (let j = i - 4; j <= i + 4; j++) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; s = S[j]; } } const lat = (x - s.x) * s.rx + (z - s.z) * s.rz, up = y - s.y - s.ramp + lat * s.bank; if (Math.abs(lat) < s.hw) top = Math.max(top, up); else mast = Math.max(mast, up); } ok(top > 0.4 && top < 0.95, `${id}: pad ${n} rises ${top.toFixed(2)} m above the road`); ok(mast > 4, `${id}: pad ${n} has no masts`); q.geometry.dispose(); }); }
 });
 test('outcrops: ribs of rock lie on steep land beside the road, never on it, and only on slopes that see it', () => {
   eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 3, 'levels:'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2], `triangles ${n.join(' / ')}`); }
@@ -7880,6 +7883,10 @@ test('outcrops: ribs of rock lie on steep land beside the road, never on it, and
     const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), spots = outcropSpots(td, { height: f.heightAt, edgeDist: f.edgeDist, busy: () => false }), p = new THREE.Vector3(), a = new THREE.Vector3(); ok(spots.length > 8, `${id}: ${spots.length} ribs`); let near = 1e9;
     for (const s of spots) { p.setFromMatrixPosition(s.matrix); ok(Math.abs(p.y - f.heightAt(p.x, p.z)) < s.size * 0.35, `${id}: a rib floats`); for (const u of [-1.9, -1, 0, 1, 1.9]) for (const w of [-1.4, 0, 1.2]) { a.set(w, 0, u).applyMatrix4(s.matrix); near = Math.min(near, f.edgeDist(a.x, a.z)); } }
     ok(near > 3, `${id}: a rib comes as near as ${near.toFixed(1)} m to a road`);
+    // (nor on an elevated way: the land does not know them, one rib lay across the Plattenweg and hung in the air, 2026-12-29)
+    const decks = td.paths.flatMap(q => q.samples.filter((s, i) => s.bridge && i % 2 === 0)), over: string[] = [];
+    for (const s of spots) { const P = ribForms()[s.form].levels[2].attributes.position; let hit = ''; for (let k = 0; k < P.count && !hit; k++) { a.fromBufferAttribute(P as never, k).applyMatrix4(s.matrix); for (const q of decks) { const up = a.y - q.y - q.ramp; if (up > -4 && up < 17 && (q.x - a.x) ** 2 + (q.z - a.z) ** 2 < q.hw * q.hw) { hit = `${up.toFixed(0)} m above a deck, ${(q.hw - Math.hypot(q.x - a.x, q.z - a.z)).toFixed(0)} m inside its edge`; break; } } } if (hit) over.push(hit); }
+    eq(over, [], `${id}: ribs on elevated ways:`);
   }
 });
 

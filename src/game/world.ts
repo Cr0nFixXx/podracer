@@ -17,7 +17,7 @@ import { loadKit } from './kits';
 import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
-import { superworks } from './superworks';
+import { chargePads, superworks } from './superworks';
 import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
@@ -1164,7 +1164,7 @@ function buildBridges(
   // (2026-12-29: the desert builds its bridges from its own kits, and the lips of its jumps with them)
   if (bridgeKit(td.def.id)) {
     const c = new THREE.Color(theme.palette.wall[1]), w = bridgeworks(td, heightAt, [c.r, c.g, c.b].map(v => Math.round(Math.pow(v, 0.5) * 205)) as [number, number, number]), cells = new Map<string, Works['parts']>();
-    for (const [kind, list] of [['Brücke', w.parts], ['Aufbau', superworks(td)]] as const) for (const p of list) { const k = `${kind},${Math.floor(p.x / 110)},${Math.floor(p.z / 110)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push(p); }
+    for (const [kind, list] of [['Brücke', w.parts], ['Aufbau', superworks(td)], ['Ladefeld', chargePads(td)]] as const) for (const p of list) { const k = `${kind},${Math.floor(p.x / 110)},${Math.floor(p.z / 110)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k)!.push(p); }
     for (const [k, l] of cells) { const o = l[0], g = mergeGeometries(l.map(p => p.geometry.translate(p.x - o.x, p.y - o.y, p.z - o.z)))!; l.forEach(p => p.geometry.dispose()); g.computeBoundingSphere(); const m = new THREE.Mesh(g, builds.solid); m.position.set(o.x, o.y, o.z); m.name = k.split(',')[0]; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
     if (w.stones) { const m = new THREE.Mesh(w.stones, builds.solid); m.name = 'Widerlager'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(w.stones); }
     return [];
@@ -1508,7 +1508,7 @@ function buildTunnel(
   //  3 cave      – ONE continuous cavern: chambers (road widens, vault rises) joined by low necks; branch tubes are merged with the
   //                main cavern by a boolean union of the shells (Session 20) – rock shelf floors, stalagmites, stalactites, glow veins,
   //  4 underpass – cut-and-cover underpass tunnel beneath an elevated crossing viaduct bridge (portal frames, ribs, lamps, grounded side berms).
-  const S = path.samples; const n = S.length, floatWorld = theme.terrain === 'ocean';
+  const S = path.samples; const n = S.length, floatWorld = theme.terrain === 'ocean', earthy = theme.terrain === 'canyon';
   const runs: [number, number][] = []; let a0 = -1;
   for (let i = 0; i < n; i++) { const on = S[i].roof > 0; if (on && a0 < 0) a0 = i; if ((!on || i === n - 1) && a0 >= 0) { const b0 = on ? i : i - 1; if (b0 - a0 >= 5) runs.push([a0, b0]); a0 = -1; } }
   if (!runs.length) return;
@@ -1717,7 +1717,8 @@ function buildTunnel(
         pBerm = r;
       } else if (hasDeck) { // drivable top deck + deep terrain-grounded earth berm + glowing deck guidelines
         const dw = Math.max(s.hw + 1.5, Wd - 1.5), fw = dw + 12 + D * 0.5, r = deck.pos.length / 3;
-        put(deck, s, -dw, D, 0, vAcc); put(deck, s, dw, D, 1, vAcc);
+        // (in the desert the top of a tunnel is the hill itself, not a strip of the old road: a grid of dark plates lay on the rock there)
+        put(deck, s, -dw, D, earthy ? s.s / 18 : 0, earthy ? -dw / 18 : vAcc); put(deck, s, dw, D, earthy ? s.s / 18 : 1, earthy ? dw / 18 : vAcc);
         if (pDeck >= 0) strip(deck, pDeck, r, 1); pDeck = r;
         const rb2 = bm.pos.length / 3, NB = cave ? BERM_N : 1;
         for (const sd of [-1, 1]) {
@@ -1846,12 +1847,12 @@ function buildTunnel(
   if (ridge.ind.length && mine) add(geo(ridge), mine.top, true);
   if (ridgeHead.ind.length && mine) add(geo(ridgeHead), mine.out, true);
   if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); const wm = oceanWindowMaterial(seaY); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }
-  if (deck.ind.length) add(geo(deck), roadMat);
+  if (deck.ind.length) add(geo(deck), earthy ? m2 : roadMat);
   if (berm.ind.length) add(geo(berm), m2, true);
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);
   if (steel.ind.length) { const sm = (ribMat as THREE.MeshStandardMaterial).clone(); sm.side = THREE.DoubleSide; disp.push(sm); add(geo(steel), sm, true); }
   const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.5), side: THREE.DoubleSide }); disp.push(lm);
-  const foot = theme.id === 'lava' && builds ? footLamps(new THREE.Color(theme.barrierColor)) : lm; if (foot !== lm) disp.push(foot);
+  const foot = (theme.id === 'lava' || earthy) && builds ? footLamps(new THREE.Color(earthy ? '#ffb46a' : theme.barrierColor)) : lm; if (foot !== lm) disp.push(foot); // (2026-12-29: two yellow lines made a street of every gallery in the rock)
   if (glowB.ind.length) add(geo(glowB), foot);
   if (veinB.ind.length) { const seam = theme.id === 'lava' ? footCracks() : null; if (seam) disp.push(seam); add(geo(veinB), seam ?? mine?.glow ?? lm); }
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); rm.receiveShadow = true; group.add(rm); disp.push(rg); }

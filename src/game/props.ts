@@ -1,4 +1,5 @@
 import { Hoods, type Hood } from './glowCaps';
+import { ownPads } from './superworks';
 import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildHoop } from './buildings/pieces';
@@ -185,7 +186,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     const COLS = 12, ROWS = 5; // across (-0.71..+0.71 hw) with outer skirt tuck, along [i-2..i+2] (8 m)
     for (let i = 400; i < N - 10; i += 700) {
       const s = S[i];
-      let ok = true;
+      let ok = !ownPads(td); // (the desert has pads of its own, superworks.ts)
       for (let r = -2; r <= 2; r++) {
         const j = td.main.closed ? ((i + r) % N + N) % N : i + r;
         if (j < 0 || j >= N || S[j].gap || S[j].ramp > 0 || S[j].zeroG || S[j].openL || S[j].openR || S[j].lake) { ok = false; break; } // (no pads on lakes)
