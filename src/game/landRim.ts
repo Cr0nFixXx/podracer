@@ -11,7 +11,7 @@ import type { Sample, TrackData } from './trackBuilder';
 export interface RimStone { x: number; y: number; z: number; r: number; ox: number; oz: number }
 export interface RimPerch { path: number; at: number; side: 1 | -1; x: number; y: number; z: number; r: number }
 export interface Rim { parts: THREE.BufferGeometry[]; stones: RimStone[]; perches: RimPerch[] }
-export interface RimInput { td: TrackData; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place: what reaches over the edge of a road thins out to nothing there */ road?: (x: number, z: number) => number; geometry: number; /** 0 … 1.6, amount of loose stones */ detail: number; /** something else stands on this side of the road */ skip?: (s: Sample, side: number) => boolean }
+export interface RimInput { td: TrackData; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place: what reaches over the edge of a road thins out to nothing there */ road?: (x: number, z: number) => number; geometry: number; /** 0 … 1.6, amount of loose stones */ detail: number; /** something else stands on this side of the road */ skip?: (s: Sample, side: number) => boolean; /** metres beyond the road edge that belong to the rim: a canyon wall begins there */ room?: (s: Sample, side: number) => number }
 
 const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const at2 = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -49,12 +49,12 @@ function section(s: number, H: number, seed: number, u: Float64Array, h: Float64
 export function butte(along: number, y: number, f: number, side: number, H: number): number {
   const small = Math.min(1, H / 14), belly = Math.sin(Math.PI * Math.min(1, f * 1.08)), bed = (y + 2.2 * valueNoise(along / 61, side * 3 + 1)) / 2.9, b0 = Math.floor(bed), bf = bed - b0;
   const soft = (0.15 + 1.35 * h1(b0 * 3.7 + 11)) * Math.pow(Math.sin(Math.PI * bf), 0.6) * (0.6 + 0.8 * valueNoise(along / 11, b0 * 1.7));
-  const q = along / 8.2 + 1.1 * valueNoise(along / 23, side * 5.1), n = Math.floor(q), e = Math.min(q - n, 1 - q + n), step = 3.2 * h1(n * 5.1 + side * 9 + 3) * (0.45 + 0.55 * f), crack = 1.5 * Math.exp(-((e / 0.09) ** 2)) * h1(n * 2.3 + side);
+  const q = along / 8.2 + 3.4 * valueNoise(along / 37, side * 5.1) + 0.9 * valueNoise(along / 11, side * 2.3), /* (2KZD: 1.1 left the joints eight metres apart, a curtain) */ n = Math.floor(q), e = Math.min(q - n, 1 - q + n), step = 3.2 * h1(n * 5.1 + side * 9 + 3) * (0.45 + 0.55 * f), crack = 1.5 * Math.exp(-((e / 0.09) ** 2)) * h1(n * 2.3 + side);
   const hollow = Math.max(0, layers(along / 64, side * 7.7 + 2, 2) - 0.55) * 24 * belly;
   return small * (soft * Math.min(1, f * 6) + step + crack + hollow);
 }
 
-export function landRim({ td, land, edgeDist, road, geometry, detail, skip }: RimInput): Rim {
+export function landRim({ td, land, edgeDist, road, geometry, detail, skip, room }: RimInput): Rim {
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], perches: RimPerch[] = [], fine = geometry >= 3 ? 2 : 1, every = geometry >= 2 ? 1 : 2;
   const u = new Float64Array(P), h = new Float64Array(P);
   for (const path of td.paths) for (const side of [-1, 1] as const) {
@@ -75,6 +75,8 @@ export function landRim({ td, land, edgeDist, road, geometry, detail, skip }: Ri
         section(s, H, seed, u, h); const end = ss(0, 9, Math.min(f, run.length - 1 - f)), curv = v(A.curv, B.curv) * side, W = mix(u[FRONT] + 2.5, u[FRONT] + 5 + 30 * wander(s / 52, seed + 31) ** 1.5 + H, end); let lim = W; if (curv > 1e-4) lim = Math.min(lim, 0.62 / curv - hw);
         for (let d = 3; d < W; d += 3) if (edgeDist(x0 + ox * d, z0 + oz * d) < 0.7 * d - 0.5) { lim = Math.min(lim, d - 3); break; }
         const crest = Math.max(2.4, h[FRONT]); for (let d = 3; d <= lim; d += 1.5) { const g = land(x0 + ox * d, z0 + oz * d) - y0; if (g > crest + 0.9 + 0.2 * d || g < -4.5 - 0.3 * d) { lim = d - 3; break; } }
+        // (2KZD: it does not know the walls. Where one stood close it climbed to the plateau in front of it, a cloth thirty metres high.)
+        if (room) lim = Math.min(lim, hw + v(room(A, side), room(B, side)) - wall);
         lims[r] = Math.max(2.5, lim); wants[r] = W;
       }
       for (let r = 1; r < rows; r++) lims[r] = Math.min(lims[r], lims[r - 1] + 1.1 / fine); for (let r = rows - 2; r >= 0; r--) lims[r] = Math.min(lims[r], lims[r + 1] + 1.1 / fine);

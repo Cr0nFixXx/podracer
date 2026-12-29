@@ -131,8 +131,10 @@ type Tones = [string, string, string];
 const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: Tones }; surf: Record<string, Tones> }> = {
   boonta: { land: { road: ['#7d6a54', '#a38c70', '#c4af90'], wall: ['#6b4a32', '#b48355', '#deb984'], ground: ['#8b6a47', '#ba9364', '#dab98a'] },
     surf: { sand: ['#876444', '#b58a5d', '#d9b588'], rock: ['#70533d', '#a57e5b', '#cda981'], dunes: ['#a8885c', '#ccac7c', '#e4ca9e'] } },
-  mosespa: { land: { road: ['#75695a', '#9a8d7b', '#bdb09c'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#957f60', '#c0a884', '#e0cba6'] },
-    surf: { sand: ['#8d795d', '#b69e7b', '#dac5a0'], rock: ['#78674f', '#a59070', '#cdb894'], dunes: ['#aa9468', '#ceb88c', '#e8d6b0'] } },
+  // (2KZE: these were straw yellow. In the shade only the blue sky lights the ground, and yellow under blue is green: the floor of the arena looked like a
+  //  lawn. Chalk with a breath of red stays sand in the sun and in the shade.)
+  mosespa: { land: { road: ['#7a6859', '#a08c79', '#c4af99'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#997d61', '#c4a585', '#e5caa9'] },
+    surf: { sand: ['#917760', '#ba9b7e', '#dfc3a5'], rock: ['#7c6653', '#a98e74', '#d1b698'], dunes: ['#af906f', '#d3b594', '#edd4b5'] } },
 };
 let own: (typeof COURSE_TONES)[string] | undefined;
 /** called once before a world is built: the colours of this course, or undefined for those of its theme */

@@ -31,6 +31,7 @@ import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
+import { forkMarks, forkPart } from './forkMarks';
 import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
@@ -877,7 +878,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let prison: Prison | null = null;
   const isPrison = theme.terrain === 'prison';
   if (isPrison || td.paths.some(p => p.alt)) {
-    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison);
+    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td));
+    { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40 }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
     for (const t of prison.spots.towers) { taken.push({ x: t.x, z: t.z, r: 7 }); tall.push({ x: t.x, z: t.z, r: 7, top: t.y + t.top + 13 }); }
     for (const f of prison.spots.floods) taken.push({ x: f.x, z: f.z, r: 3 });
     for (const b of prison.spots.boards) taken.push({ x: b.x, z: b.z, r: 8 });
@@ -1870,7 +1872,7 @@ export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: 
 function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); const lanes = lanesOf(td); pressLand(parts, lanes); const seal = sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil }); pressLand(seal, lanes); parts.push(...seal); /* (after the seal: it closes every open edge down to the ground, and the brow over a portal is an open edge – a curtain of rock hung across the road) */ const town = townGround({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }); pressLand(town, lanes); parts.push(...town, ...underRock({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry })); }
+  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side), room: plan ? (s, side) => plan.footAt(s, side) + 2.5 : undefined }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); parts.push(...w.parts); stones.push(...w.stones); const lanes = lanesOf(td); pressLand(parts, lanes); const seal = sealLand({ parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil }); pressLand(seal, lanes); parts.push(...seal); /* (after the seal: it closes every open edge down to the ground, and the brow over a portal is an open edge – a curtain of rock hung across the road) */ const town = townGround({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }); pressLand(town, lanes); parts.push(...town, ...underRock({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry })); }
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
   // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.

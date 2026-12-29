@@ -1,4 +1,7 @@
 import { canyonWalls } from '../../src/game/canyon';
+import { Strata } from '../../src/game/strata';
+import { forkPlaces } from '../../src/game/forkMarks';
+import { bareSlopes } from './nackt';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
 import { hueAt } from '../../src/game/flora';
@@ -7131,10 +7134,30 @@ test('canyons: the three courses of the desert run between walls, no rock and no
     const rim = landRim({ td, land: f.heightAt, edgeDist: f.edgeDist, road, geometry: 1, detail: 1 }), all = [...rim.parts, ...parts], bare = hanging(all, f.heightAt).length, seal = sealLand({ parts: all, land: f.heightAt, edgeDist: f.edgeDist, ceil: f.ceil });
     ok(bare > 100, `${id}: only ${bare} open edges over the ground without a foot, the check sees nothing`); eq(hanging([...all, ...seal], f.heightAt).length, 0, `${id}, edges of the land that hang in the air:`);
     let lying = 0; for (const g of seal) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) if (f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), o = p[i + 1] - (s.y + s.ramp - ((p[i] - s.x) * s.rx + (p[i + 2] - s.z) * s.rz) * s.bank); if (o > 0.3 && o < 14) lying++; } } ok(lying <= 2, `${id}: ${lying} points of the feet lie on a road`); // (two samples of a bend can be equally far away: one point of 60,000 is measured against the other one) [...rim.parts, ...seal].forEach(g => g.dispose());
+    // (step 2KZD: a quarter of all steep slopes were the bare coarse land. The slots, where the foot stands two metres beside the road, and everything beyond 112 m had no wall)
+    { const { steep, bare: open } = bareSlopes(td, f.heightAt, f.edgeDist, parts, 8); ok(steep > 1200, `${id}: only ${steep} steep slopes, the check sees nothing`); ok(open.length < steep * 0.06, `${id}: ${open.length} of ${steep} steep slopes have no wall, e.g. ${open.slice(0, 5).map(b => `path ${b.path} sample ${b.sample}${b.side < 0 ? 'L' : 'R'} at ${b.d} m`).join(', ')}`); }
     let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
   useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+});
+
+test('strata: the layers of a wall are uneven, and no joint keeps a beat', () => {
+  // (step 2KZD: grooves every nine metres read as a curtain, and as battlements where a rim was cut level)
+  for (const [bed, seed] of [[3.1, 11], [1.7, 53], [5.4, 97]]) {
+    const st = new Strata(bed, seed), t = st.beds.map(b => b.hi - b.lo), mean = t.reduce((a, b) => a + b, 0) / t.length, dev = Math.sqrt(t.reduce((a, b) => a + (b - mean) ** 2, 0) / t.length); ok(dev / mean > 0.45, `bed ${bed}: thickness varies by ${(dev / mean).toFixed(2)}`); ok(st.beds.every((b, i) => i === 0 || b.lo === st.beds[i - 1].hi), 'the layers lie on each other');
+    const N = 1024, row = Float64Array.from({ length: N }, (_, i) => st.cut(st.column(i * 1.5, 7), 40, 0.6, 1)), avg = row.reduce((a, b) => a + b, 0) / N; let all = 0, most = 0, len = 0; for (let k = 40; k < N / 2; k++) { let c = 0, s2 = 0; for (let i = 0; i < N; i++) { const w = 2 * Math.PI * k * i / N; c += (row[i] - avg) * Math.cos(w); s2 += (row[i] - avg) * Math.sin(w); } const p = c * c + s2 * s2; all += p; if (p > most) { most = p; len = N * 1.5 / k; } }
+    ok(most / all < 0.09, `bed ${bed}: ${(most / all * 100).toFixed(0)} % of the fine relief repeats every ${len.toFixed(1)} m`); ok(row.every(v => v >= 0 && v < 24), 'the relief only goes into the rock');
+  }
+});
+
+test('fork marks: each stands on solid ground, whole beside the road and in front of the wall', () => {
+  // (step 2KZF: the boards of the prison moon hung over whatever was there, one of them over an abyss of 45 m)
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), room = (s: (typeof td.main.samples)[number], side: number) => f.canyon!.footAt(s, side), boards = prisonSpots(td, f.heightAt, 1, 4711 + td.N, [], false).boards, marks = forkPlaces({ td, heightAt: f.heightAt, edgeDist: f.edgeDist, room }, boards);
+    ok(marks.length >= 2 && marks.length <= boards.length, `${id}: ${marks.length} marks for ${boards.length} forks`);
+    for (const m of marks) { const s = td.main.samples[m.i], lat = ((m.x - s.x) * s.rx + (m.z - s.z) * s.rz) * m.side, half = 7.7 * m.k; ok(lat - half > s.hw + 1, `${id} ${m.i}: reaches ${(s.hw - lat + half).toFixed(1)} m over the road`); ok(lat + half < s.hw + room(s, m.side) + 1, `${id} ${m.i}: stands in the wall`); for (const u of [-0.9, 0, 0.9]) { const g = f.heightAt(m.x + s.rx * u * half, m.z + s.rz * u * half); ok(Math.abs(g - m.y) < 3.5, `${id} ${m.i}: ground ${(g - m.y).toFixed(1)} m off`); } }
+  }
 });
 
 test('desert edges: every place that had a steel rail has an edge of its course, clear of the road, and no two courses share floor or edge', () => {

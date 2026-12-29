@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 41
+**Session Number:** 42
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -144,7 +144,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 41 (Agent 9D). Keine offenen Issues, kein Go zu Tatooine, deshalb bleiben die übrigen Welten liegen. Durchsicht von 120 Blicken auf `592d0ed` ergab drei Mängel, die nicht gemeldet waren:
+Sitzung 42 (Agent 9D). Sitzung 41 brach ab, bevor sie committen konnte. Ihre Arbeit an 2KZD bis 2KZF lag nur in `/root/w9d` auf beiden Render-Sandboxes (gleiche Fassung) und ist mit diesem Commit gesichert. Kein Issue an Agent 9D, kein Go zu Tatooine, deshalb bleiben die übrigen Welten liegen. Durchsicht von 120 Blicken auf `592d0ed` ergab drei Mängel, die nicht gemeldet waren:
 
 - **2KZD, Wände:** Rillen mit fester Periode (`flute`, `butte`) geben Zinnen und Vorhangfalten. Freie Wandenden sinken geradlinig ab und stehen als schräge Lappen vor der nächsten Wand (Boonta-Kessel Sample 2.545, Arena 5.386, Dünenpass 5.442). Absätze wandern frei, statt den Schichten zu folgen.
 - **2KZE, Boden:** gelber Kalk unter blauem Himmelslicht wirkt grün, Rippel sehen aus wie Fell (Arena 2.572).
@@ -152,7 +152,7 @@ Sitzung 41 (Agent 9D). Keine offenen Issues, kein Go zu Tatooine, deshalb bleibe
 
 ### NEXT STEP
 
-**2KZD in `src/game/canyon.ts` bauen**, Bilder an den genannten Stellen auf der GPU-Sandbox vergleichen, dann 2KZE und 2KZF. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
+**Bilder des geretteten Stands an den genannten Stellen prüfen** (`/root/bin/w9d.sh`), Mängel beheben, Pflichtprüfung mit `gates.sh`, Bericht. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -206,6 +206,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/strata.ts` (neu), `canyon.ts`, `landRim.ts`, `world.ts`, `tools/ci/nackt.ts` (neu), `unit.ts`: Schluchtwände aus Gesteinsschichten statt Sinusrillen, Messung steiler Hänge ohne Wand (2KZD). `surfaces.ts`: Bodenfarbe der Arena (2KZE). `forkMarks.ts` (neu), `prison.ts`, `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Abzweigweiser je Strecke (2KZF).
 - `src/game/offRoad.ts`, `underRock.ts`, `townGround.ts`, `desertGate.ts` (neu), `buildings/pieces.ts`, `tools/harness/schweb.js`, `frei.js` (neu), `tools/ci/unit.ts` (Test `desert lanes`), `landRim.ts`, `canyon.ts`, `world.ts`, `setPieces.ts`, `courses/tatooine.ts`: Nachtrag 26122822 (2KZ bis 2KZC).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`: Stufenzeile, Kopfende, Hofhäuser, sieben neue Stoffe (2KZC).
 - `tools/blender/pack.mjs` (neu), `src/game/kits.ts`: Bausatz verlustfrei gepackt, 3,4 MB (2KY).
@@ -358,7 +359,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZD bis 2KZF: Durchsicht und Plan.
+- **`THIS`:** 2KZD bis 2KZF: Zwischenstand aus Sitzung 41 gesichert, noch nicht geprüft.
+- **`5b5eb243e3defd0a0bfa264302065251edfd0eac`:** 2KZD bis 2KZF: Durchsicht und Plan.
 - **`592d0ed3fa182a1ced529aa037c71110cf77cc68`:** Regeln des Auftraggebers zu Modellierung und Issues.
 - **`e6b26a9bc163960acd2ccd3b5a4a9aed73ef7879`:** Bau startet bei Speichermangel neu (`tools/build.mjs`).
 - **`3eb0ea52480276577b69683565ff529096936f05`:** 2KZ bis 2KZC: Quittung.

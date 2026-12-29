@@ -282,7 +282,7 @@ export interface Prison {
 /** Builds the towers, floodlights and chevron boards of a track on the prison moon into `group` and returns what moves them.
  *  Ten draw calls whatever the track: three merged meshes for everything that stands, seven instanced ones for lamps and light.
  *  `withTowers` = false (every world but the prison moon): only what stands at the forks – eight draw calls. */
-export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true): Prison {
+export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true, /** something else stands where the boards would (`forkMarks.ts`) */ ownBoards = false): Prison {
   const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers), { towers, floods, boards } = spots;
   const S = td.main.samples, N = td.N, closed = td.main.closed;
   const W = (i: number): Sample => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
@@ -350,7 +350,7 @@ export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightA
 
   // chevron boards: a frame on a post – or, where the ground lies far below the deck, on an arm from under the road edge
   const panelPos: number[] = [], panelUv: number[] = [];
-  for (const b of boards) {
+  for (const b of ownBoards ? [] : boards) {
     const s = S[b.i], R = new THREE.Vector3(s.rx, 0, s.rz), Tn = new THREE.Vector3(s.tx, 0, s.tz);
     const B = new THREE.Matrix4().makeBasis(R, UP, new THREE.Vector3().crossVectors(R, UP)).setPosition(b.x, b.y, b.z); // x = across the road
     part(solids, new THREE.BoxGeometry(BOARD_W + 0.7, BOARD_H + 0.7, 0.4), DARK, at(B, 0, 0, 0));
