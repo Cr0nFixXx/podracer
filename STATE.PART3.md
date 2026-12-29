@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `c10a828` (3ZC, zweiter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 583 Modultests, keine Ausnahme.
+**Last Successful Commit:** `4f7606f` (3ZC, dritter Entwurf der vier Muster, 29.12.): alle fünf Pflichtprüfungen grün, 587 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -84,7 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für den dritten Entwurf der vier Muster. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 13:25 zum zweiten Entwurf: Turbinen statt Kolbenmotoren, Düsen wie am Kampfjet, Kestrel und Helix in der Mitte füllen, Kabel bei Nautil und Helix von den Finnen nehmen.
+**Status:** `VERIFIED` für den dritten Entwurf der vier Muster (`4f7606f`). Das Ausrollen auf 22 Racer wartet auf das Urteil in Issue 32. Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 13:25 zum zweiten Entwurf: Turbinen statt Kolbenmotoren, Düsen wie am Kampfjet, Kestrel und Helix in der Mitte füllen, Kabel bei Nautil und Helix von den Finnen nehmen.
 
 - **Sitzung 20, 3ZC, dritter Entwurf:** Widder als Zweiwellen-Turbine im offenen Rahmen, Nautil mit sechs Stufen in neun Rippen, Kestrel mit fünf, Helix mit zehn Rädern auf voller Trommel. Durchsicht der Helix 51 % auf 12 %, des Kestrel 26 % auf 11 %. Vier neue Düsen (`jet`, `ejector`, `teeth`, `lance`), Kabelösen auf dem Gehäuse. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
 - **Sitzung 20, Antrieb:** Die Kipphebel sind weg, `levers` drehen jetzt Leitschaufeln und folgen dem Schub (`FlapServos.vanes`, `flapVane`).
@@ -115,7 +115,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung** des dritten Entwurfs (`gates.sh` auf der CPU-Maschine), danach `abschluss19.sh` auf der GPU-Maschine und Rückmeldung in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32).
+1. **Urteil des Auftraggebers** zum dritten Entwurf in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Die Rückmeldung mit Bildern steht dort seit 29.12. 14:33. Bei „mit Gondel“ auch die Rümpfe neu.
 2. **Nach dem Go:** die übrigen 22 Racer in Blöcken von vier, jeder als eigene Turbine mit einer der vier neuen Düsen oder einer weiteren dieser Art. Dabei die vier leeren Hecks aus 3ZB mitnehmen. Vorher den Merge von Teil 2, sonst reicht der Speicher des Einzeldatei-Builds nicht.
 3. **Merge von Teil 2**, sobald dort 2KR (Tatooine) als abgenommen eingetragen ist. Stand 29.12. 13:16 (`95769df`): `IN_PROGRESS`. Einziger Konflikt im Probelauf: `tools/ci/shaderlimits.ts`. Danach [Issue 36](https://github.com/Cr0nFixXx/podracer/issues/36) schließen.
 
@@ -158,6 +158,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZC, dritter Entwurf der vier Muster: `4f7606f`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-turbinen.md)
 - 3ZC, zweiter Entwurf der vier Muster: `f0629b1`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-maschinen-statt-motive.md)
 - 3ZC, nur die vier Muster: `8a2ef77`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Rennen und Absturz im Bild.
 - 3ZB, nur Musterstück Cinder: `d3b8da9`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden, Absturz, Fernstufe, Rennen und Bildrate.
@@ -170,7 +171,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 14:26 | 3ZC, 3. Entwurf | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 14:31 | 3ZC, 3. Entwurf | `4f7606f` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 587 Modultests, 379 s |
+| 29.12. 14:26 | 3ZC, 3. Entwurf | `4f7606f` | `npm run build` in der Arbeits-Sandbox (Node 20, 2 GB) | PASS | 29,4 MB, 29 s |
 | 29.12. 14:23 | 3ZC, 3. Entwurf | `df90924` | `reihe17.sh 21`: Nautil als Spieler, „Hoch“, 20 s `boonta`, gegen `c10a828` | PASS | neu 44,89 und 44,30 ms, alt 44,62 und 46,05 ms je Bild, Zielpunkt gleich (2186,9 / 1633,0) |
 | 29.12. 14:16 | 3ZC, 3. Entwurf | `df90924` | `serie.sh`: alle vier im Rennen auf `boonta`, volle Luftbremse, WebGPU | PASS | 8 Bilder, 0 Meldungen |
 | 29.12. 14:11 | 3ZC, 3. Entwurf | `df90924` | `crashprobe.sh` für die vier Racer aus drei Richtungen, WebGPU | PASS | 12 von 12, 0 Fehler |
@@ -239,7 +241,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Werksbilder, Rennbild und Messwerte zum dritten Entwurf
+- `THIS` Quittung für 3ZC, dritter Entwurf (`4f7606f`)
+- `4f7606f` 3ZC: Werksbilder, Rennbild und Messwerte zum dritten Entwurf
 - `df90924` 3ZC: Vergleichswerte der vier Racer nachgezogen
 - `a436169` 3ZC: dritter Entwurf der vier Muster, Turbinen statt Kolbenmotoren, vier Düsen wie am Kampfjet
 - `85e27db` Quittung für 3ZC, zweiter Entwurf (`c10a828`)
