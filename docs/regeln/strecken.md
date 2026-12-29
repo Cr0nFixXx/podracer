@@ -181,6 +181,15 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Gewachsener oder verwitterter Fels in Blender:** Rauschen und Zellen aus `mathutils.noise`. Produkte von Sinuswellen ergeben ein Waffelmuster, kräftige Farben je Fläche ein Tarnmuster.
 - **Keine Flutlichter, Werbetore, Steinringe und Bannersäulen** auf dieser Welt (`onTide`). Licht kommt von Perlen und Plankton.
 
+## Mond ohne Luft: Aufsteller, Sperrzonen und Röhren auf Oovo IV (29.12.2026, 2Q, 2QA, 2QB)
+
+- **Der Aufsteller aus [aquilaris.ts](../../src/game/courses/aquilaris.ts) gilt für alle Welten.** Eine neue Strecke trägt ihren Plan in `PLANS` ein, dazu `REACH`, `LIFT` und `FAR` je Teil ([oovo.ts](../../src/game/courses/oovo.ts)). `snug: true` stellt lange Felswände nach ihrer Dicke an die Bahn, ohne diesen Schalter fallen die großen weg.
+- **Wo etwas Festes steht, darf kein Stollen hin:** `tunnels.keep` in `data.ts` nennt gesperrte Abschnitte als Bruchteile der Runde. Der Zellenhof (`sites` in [detention.ts](../../src/game/detention.ts)) und seine Sperrzone gehören zusammen, beide zugleich ändern (`ONLY='detention:'`).
+- **Schwerelosröhren nicht schmaler als 27 m halbe Breite:** Die Felsbrocken kehren 20 m über der Achse zurück (`ONLY='zerog:'`).
+- **Kein Dunst, kein Neon, keine Bretterwände aus Blech:** Der Himmel ist schwarz bis zum Horizont, Licht kommt von der Sonne, Suchscheinwerfern und wenigen warmen Lampen. Wände sind Fels (`wall: 'rock'`).
+- **Fels in Blender in zwei eng verwandten Tönen einfärben.** Die Farbe steht in der JSON-Datei: nur der Ton geändert heißt `--only ""` statt Neubau.
+- **Vor Bildproben auf der GPU-Sandbox `node tools/harness/build.mjs game`.** Sonst zeigt der Prüfstand den alten Stand ohne Meldung.
+
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.

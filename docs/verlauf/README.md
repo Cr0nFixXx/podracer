@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 29.12. | [Oovo IV: Zellenblock 07 und die Grube](2026-12-29-oovo.md) | Vorher und nachher an acht Stellen, 32 Bauteile aus Blender, Gabelungen von Gegnern geflogen, zwei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Aquilaris: Muschelkalk am Küstenlauf, Koralle am Hufeisenriff](2026-12-29-aquilaris.md) | Vorher und nachher an zwölf Stellen, 24 Bauteile aus Blender, Gabelungen von Gegnern geflogen, drei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Kronendach-Ring: Ein Wald aus gestürzten Riesen](2026-12-29-kronendach.md) | Vorher und nachher an acht Stellen, 14 Bauteile aus Blender, fünf neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Fels und Berge bleiben auch in der Ferne scharf](2026-12-29-felsschaerfe.md) | Rückmeldung aus Issue #37: sechs Blicke je Eisstrecke vorher und nachher, Pflichtlauf. Go des Auftraggebers offen |

@@ -4,7 +4,7 @@ import { DS, mulberry32, type TrackData } from './trackBuilder';
 // The two wings occupy existing, surveyed main-road spans. Keep all gates out
 // of the zero-G mouths, junctions and the moving crusher on the sprint.
 const sites: Record<string, { first: number; bays: number; block: string }> = {
-  oovo: { first: 1340, bays: 18, block: '07' },
+  oovo: { first: 1548, bays: 18, block: '07' }, // (2QA: 208 samples further on, the high bridge of the new fork came too close to its towers)
   executioner: { first: 3468, bays: 11, block: '12' },
 };
 const pitch = 12;

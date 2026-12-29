@@ -30,9 +30,9 @@ Object.assign(PLANS, {
   },
   executioner: {
     name: 'Die Grube', rib: 'grubenstempel', snug: true, keep: insideDetention, fringe: [['schlacke', 0.5, 0.6, 1.5, 3.6], ['kluftblock', 1, 0.22, 0.65, 7.2]],
-    tower: 'wrackblock', house: ['folienhaus', 'spiegelblume', 'kapselrest', 'folienhaus', 'lorenzug'], gate: 'krantor', lamp: 'notlampe', towers: towers(17, 27, 0.85, 1.3, 311), gates: [0.03, 0.175, 0.245, 0.33, 0.42, 0.57, 0.605, 0.69, 0.745, 0.86, 0.955],
-    extra: [...row('schaufelrad', 5, 50, 14, 0.85, 1.12, 33, 321), ...row('rumpfspant', 11, 25, 9, 0.85, 1.15, 19, 331)],
-    walls: ['strossenwand', 260, 4, 14, 0.75, 1.95, 41], loose: [['grubenzahn', 48, 17, 170, 0.65, 2.1, 12], ['kluftblock', 70, 8, 70, 0.5, 1.9, 7.2], ['kapselrest', 40, 6, 30, 0.85, 1.25, 5.2], ['folienhaus', 26, 13, 34, 0.9, 1.25, 10], ['lorenzug', 18, 14, 30, 0.9, 1.15, 12], ['spiegelblume', 24, 9, 40, 0.8, 1.3, 7]],
+    tower: 'wrackblock', house: ['folienhaus', 'spiegelblume', 'kapselrest', 'folienhaus', 'lorenzug'], gate: 'krantor', lamp: 'notlampe', towers: towers(26, 21, 0.9, 1.45, 311), gates: [0.03, 0.175, 0.245, 0.33, 0.42, 0.57, 0.605, 0.69, 0.745, 0.86, 0.955],
+    extra: [...row('schaufelrad', 8, 44, 12, 0.85, 1.1, 33, 321), ...row('rumpfspant', 16, 22, 8, 0.85, 1.2, 19, 331)],
+    walls: ['strossenwand', 260, 4, 14, 0.75, 1.95, 41], loose: [['grubenzahn', 60, 16, 120, 0.7, 2.2, 12], ['kluftblock', 70, 8, 70, 0.5, 1.9, 7.2], ['kapselrest', 40, 6, 30, 0.85, 1.25, 5.2], ['folienhaus', 26, 13, 34, 0.9, 1.25, 10], ['lorenzug', 18, 14, 30, 0.9, 1.15, 12], ['spiegelblume', 24, 9, 40, 0.8, 1.3, 7]],
   },
 } satisfies Record<string, Plan>);
 Object.assign(REACH, { zellenriegel: 19, kluftblock: 7.4, findling: 7.4, foerderkran: 12, dockarm: 13, rumpfspant: 17, schaufelrad: 33, lorenzug: 11.4 });

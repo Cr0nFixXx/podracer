@@ -163,7 +163,7 @@ Sitzung 49 (Agent 9D). **2P, 2PA und 2PB sind abgenommen** (`ec2b52e`, 539 von 5
 
 ### NEXT STEP
 
-**Volllauf `node tools/ci/parallel.mjs` auf der CPU-Sandbox auswerten** (`/tmp/par.log`), rote Modultests beheben, dann `gates9d.sh <SHA>`. Danach Bericht `docs/verlauf/2026-12-29-oovo.md`, Issue an den Auftraggeber, 2Q bis 2QB abhaken. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/gates.txt`). Ist er grün: 2Q, 2QA und 2QB abhaken. [Bericht](docs/verlauf/2026-12-29-oovo.md) und Issue an den Auftraggeber liegen vor. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -297,7 +297,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T23:06Z | 2Q, 2QA, 2QB | THIS | `node tools/ci/parallel.mjs`, danach gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/tmp/par.log` und `/root/gates.txt`. |
+| 2026-12-29T23:19Z | 2Q, 2QA, 2QB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-29T23:18Z | 2Q, 2QA, 2QB | Arbeitsbaum | sechzehn Modultests einzeln (`Oovo IV:`, `detention:`, `prison`, `start areas`, `litter: every`, `materials: no material`) | PASS | Nach dem Verschieben der Wracks in der Grube. |
+| 2026-12-29T23:15Z | 2Q, 2QA, 2QB | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 541 von 541 Modultests, 17 Strecken, Netztest. |
+| 2026-12-29T23:06Z | 2Q, 2QA, 2QB | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | Zwei Modultests: vierter Stollen der Grube ohne Platz, Hochbrücke am Zellenhof. Hof versetzt, Sperrzonen gesetzt. |
 | 2026-12-29T22:59Z | 2Q, 2QA, 2QB | Arbeitsbaum | Typprüfung, acht Modultests einzeln (`Oovo IV:`, `Aquilaris:`, `zerog:`, `detention:`, `alts:`), Bildbögen Ultra | PASS | Zellenhof danach mit Sperrzone für Stollen berichtigt. |
 | 2026-12-29T22:52Z | 2Q, 2QA, 2QB | Arbeitsbaum | `node tools/ci/parallel.mjs` | FAIL | Sechs Modultests: Felsbrocken zu groß für schmalere Röhren, Zellenhof von Stollen und Gabelung getroffen, zwei Tests zählten Nebenwege fest ab. |
 | 2026-12-29T21:45Z | 2P, 2PA, 2PB | `ec2b52ee582d932d7b4f0ceee5e8440650519aa7` | gates9d.sh auf der CPU-Sandbox | PASS | 539 von 539 Modultests, 17 Strecken, Netztest, harness:build, build:web, build. Alle Exit 0, 0 geänderte Dateien. |
@@ -436,7 +439,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
-- **Aquilaris, noch offen (29.12.2026):** Startanlage und Startbogen sind noch die aus 2G. Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
+- **Oovo IV, noch offen (29.12.2026):** Keine Schattenseite und kein Sonnensturm, die Tageszeit auf dem Mond ist fest. WebGL2 und Splitscreen nicht angesehen, Startanlage des Hufeisenriffs nicht im Bild geprüft. Nächste Aktion: `w9d.sh rs 5301 reef start` auf der GPU-Sandbox.
+- **Aquilaris, noch offen (29.12.2026):** Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
 - **Guard blockiert (29.12.2026):** `checkpoint.py staged` meldet „Restore the template headings in order“, weil der Auftraggeber eigene Überschriften in `STATE.md` ergänzt hat. Die Punkte des Guards von Hand prüfen.
 - **Dschungelfluss, noch offen (29.12.2026):** Die Piste ist sehr breit und nimmt aus Fahrersicht viel Bild ein. Schmaler hieße Gabelungen neu suchen (`gabeln.ts`, 5 min je Bereich) und neu fliegen. Der Auftraggeber ist im Issue gefragt.
 - **SSH mit geteilter Verbindung (29.12.2026):** `ControlMaster` blieb nach einem Abbruch hängen, danach kam rund fünf Minuten keine Verbindung zustande. Jeden Befehl einzeln verbinden, mit `timeout` und `ServerAliveInterval=5`.
@@ -459,7 +463,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2Q, 2QA, 2QB: Oovo IV neu, Zwischenstand; 2PB: Startanlage des Hufeisenriffs; 2P: Quittung.
+- `THIS`: 2Q, 2QA, 2QB: Zellenhof versetzt, Sperrzonen für Stollen, mehr Wracks in der Grube, Bericht, Regeln, Übergabe.
+- **`bc5a2f7c96b4e768f0e4bfbad576f098daad9d98`:** 2Q, 2QA, 2QB: Oovo IV neu, Zwischenstand; 2PB: Startanlage des Hufeisenriffs; 2P: Quittung.
 - **`ec2b52ee582d932d7b4f0ceee5e8440650519aa7`:** 2P, 2PA, 2PB: Randklippen und Riffköpfe, Berichte zu Kronendach-Ring und Aquilaris, Regeln, Übergabe.
 - **`b2bc7cd99f23f3215aba34a6cc16177d6d78c08e`:** 2P, 2PA, 2PB: Aquilaris neu, beide Strecken mit eigenem Bausatz, Belag, Brücken, Röhren und Gabelungen; 2OB: Quittung.
 - **`ba13a1cff05d61e8e93c41a4628f1f0b489710c8`:** 2OB: Kalkdom zwischen den Überführungen, Lichtschacht und Regen, schnellere Sichtlinien (aus den Render-Sandboxes gesichert).

@@ -517,7 +517,7 @@ export const TRACKS: TrackDef[] = [
     id: 'oovo', name: 'Oovo-IV-Gefängnis', planet: 'Oovo IV', theme: 'oovo', type: 'circuit', difficulty: 4, setPieces: { gate: [0.38, 0.72] },
     desc: 'Durch Block 07 des Hochsicherheitsgefängnisses, unter den Kontrollbrücken hindurch und über den Zellenhof. Zwei Schwerelosigkeitsröhren, die Erzkaverne, ein alter Stollen und über den Schleifen eine Gabelung mit drei Wegen: Bahn, Hochbrücke und Kraterquerung.',
     pts: [[10,0,0,36],[14.6,0.1,0,30],[18,1.9,-3,26],[19.3,5.6,-8,24],[17.8,10.3,-14,24],[15.9,15.6,2,24],[12.1,20.2,18,20],[8.6,22.6,14,20],[4.6,23.2,10,21],[1.2,21.6,6,21],[-0.4,18.2,2,21],[0.4,14.6,-4,20],[3.2,11.9,-10,20],[6.3,10.1,-14,20],[12,9,2,24],[17.7,10.1,18,24],[21.4,11.4,12,24],[23.4,12.8,8,24],[23.2,14.4,6,24],[21.2,14.5,4,20],[19,14.4,2,20],[17.4,16,0,20],[19,17.6,-2,20],[22,17.6,-4,20],[23.9,19.5,-6,21],[22,21.4,-8,21],[17,22.2,-10,21],[13.9,21.4,-12,20],[11.9,20.1,-14,20],[8.1,15.7,2,20],[6.2,10.3,18,20],[6.4,5.2,10,21],[6.3,2.2,4,23],[7.6,0.25,0,34]],
-    canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]], tunnels: { n: 4, keep: [[0.149, 0.186]] },
+    canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]], tunnels: { n: 4, keep: [[0.1756, 0.2070]] },
     ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 36, h: 2.6, gap: 44 }],
     shortcuts: [9],
     obstacles: [[0.14,0.2,6],[0.74,0.8,6]],
@@ -694,7 +694,7 @@ export const TRACKS: TrackDef[] = [
     id: 'executioner', name: 'Henker-Sprint', planet: 'Oovo IV', theme: 'oovo', type: 'sprint', difficulty: 5, setPieces: { gate: [0.2, 0.62], rotor: [0.9] },
     desc: 'Vom Orbitaldeck durch den Gefangenentransfer von Block 12 hinab in die Grube. Zwei Schwerelosigkeitsröhren, drei Abgrundsprünge, ein alter Stollen und hinter der Kreuzung eine Gabelung mit vier Wegen: Bahn, zwei Klammen und die Hochbahn.',
     pts: [[0,0,0,34],[5,0,-2,30],[9.5,0.8,-6,26],[13,3,-10,26],[15,7,-13,24],[14.5,11,-12,21],[11.5,14,-6,21],[7.5,14.5,0,21],[4.5,12,6,20],[4.0,10.2,8,24],[4.2,8.4,10,24],[7,6.2,14,26],[11,6.6,18,26],[17.5,8.5,14,20],[20.5,11.5,6,21],[21,15.5,-2,21],[18.5,18.5,-10,20],[19.5,21.5,-16,20],[23,22.5,-22,21],[27,21,-26,23],[30.5,22.5,-30,25],[34,25,-34,34]],
-    canyons: [[0.05, 0.14], [0.47, 0.54], [0.8, 0.86]], tunnels: { n: 4, keep: [[0.597, 0.634]] },
+    canyons: [[0.05, 0.14], [0.47, 0.54], [0.8, 0.86]], tunnels: { n: 3, keep: [[0.597, 0.634]] },
     ramps: [{ at: 0.31, len: 36, h: 2.6, gap: 46 }, { at: 0.7, len: 36, h: 2.6, gap: 50 }, { at: 0.93, len: 30, h: 2.3, gap: 40 }],
     shortcuts: [], // (the two Nebenstrecken are the choices of this track; a builder-found chord would run through the merge of the gallery)
     obstacles: [[0.16, 0.22, 6], [0.86, 0.92, 6]],

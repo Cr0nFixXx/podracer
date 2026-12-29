@@ -40,7 +40,8 @@ export function lunarSites(td: TrackData, height: TerrainField['heightAt'], clea
 /** Bake solids and luminous inlays separately. Share each structure between sites. */
 export function depotGeometry(station: boolean) {
   const solid: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
-  const hull=0xc5c4b8, steel=0x788699, black=0x252c38, orange=0xc55a21, cyan=0x77d9ff, amber=0xff9430;
+  // (2Q: sheet, ochre and warm lamps as everywhere on this moon, no cyan)
+  const hull=0xb4b3ac, steel=0x7a7d83, black=0x2b2d31, orange=0xb9822a, cyan=0xffe6c4, amber=0xffb066;
   const add = (g: THREE.BufferGeometry, tint: number, lit=false) => {
     const geo = g.index ? g.toNonIndexed() : g;
     if (geo !== g) g.dispose();
@@ -87,7 +88,7 @@ export function depotGeometry(station: boolean) {
     // Two arrays, one folded in maintenance position.
     for (const side of [-1,1]) {
       box(side*13,9,19,1,25,1,steel);
-      for (let i=-2;i<=2;i++) add(new THREE.BoxGeometry(3.8,0.7,8.2).rotateX(side*0.41+0.56).translate(side*13+i*4.2,22,19),0x35456a);
+      for (let i=-2;i<=2;i++) add(new THREE.BoxGeometry(3.8,0.7,8.2).rotateX(side*0.41+0.56).translate(side*13+i*4.2,22,19),0x4a4b50);
     }
   } else {
     // An old tug lies nose-down; the fractured stern exposes ribs, split conduits and nozzles.
@@ -127,7 +128,7 @@ export function depotGeometry(station: boolean) {
 }
 
 export function addLunarWorks(sites: Site[], group: THREE.Group, disp: {dispose():void}[], ground: TerrainField['heightAt']) {
-  const materials = [new THREE.MeshStandardMaterial({ vertexColors:true, metalness:0.45, roughness:0.59, emissive:0x141724 }),
+  const materials = [new THREE.MeshStandardMaterial({ vertexColors:true, metalness:0.45, roughness:0.59, emissive:0x0c0b0a }),
     new THREE.MeshBasicMaterial({ vertexColors:true })];
   disp.push(...materials);
   const m = new THREE.Matrix4();
@@ -154,7 +155,7 @@ export function addLunarWorks(sites: Site[], group: THREE.Group, disp: {dispose(
       m.makeRotationFromEuler(new THREE.Euler(rnd()*2.1, a, rnd()-0.5));
       m.scale(new THREE.Vector3(0.36+rnd(),1.4+rnd()*2.4,1.9+rnd()*2.2));
       debris.setMatrixAt(i,m.setPosition(x,ground(x,z)-0.24,z));
-      debris.setColorAt(i,new THREE.Color(i%4 ? 0x6a717e : 0xaa4719));
+      debris.setColorAt(i,new THREE.Color(i%4 ? 0x6f7074 : 0x9a6c26));
     }
     debris.name='lunarDebris'; debris.receiveShadow=true;
     group.add(debris); disp.push(plate,debris);
