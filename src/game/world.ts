@@ -871,7 +871,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // rock under ground on Tatooine: its light comes from its own lamps, baked in Blender with their shadows (rockParts.ts)
   // `gang` = broken by the pick, `klamm` = ground smooth by water: thin bands follow its shape, the picture of broken rock steps back. `zisterne` = hewn,
   // chalk ran down its walls. `salz` = the sandstone has nothing to do with it, so its colour is taken out and pale bands are laid over it.
-  const CAVE_LOOK: Record<string, { lamp: string; k: number } & Partial<CaveOpts> & { tile: number }> = {
+  const CAVE_LOOK: Record<string, { lamp: string; k: number; /** factor on the roughness, below 1 it shines */ gloss?: number } & Partial<CaveOpts> & { tile: number }> = {
     gang: { lamp: '#ffca94', k: 1.35, tile: 7.2, normalScale: 1.35, detail: 0.7, macro: 0.4, strata: STRATA[theme.id] },
     klamm: { lamp: '#ffe2c2', k: 1.05, tile: 9, calm: 0.5, laminae: { size: 0.17, amount: 0.85 }, normalScale: 0.85, detail: 0.7, macro: 0.3, strata: { band: 1.9, amount: 0.62, c: [[1.2, 1.12, 1.0], [1.06, 0.93, 0.8], [0.9, 0.74, 0.62], [1.12, 1.0, 0.87]] } },
     zisterne: { lamp: '#ffdcb4', k: 1.75, tile: 6.4, calm: 0.42, laminae: { size: 0.31, amount: 0.45 }, normalScale: 1, detail: 0.8, macro: 0.34, strata: { band: 2.7, amount: 0.9, c: [[1.16, 1.38, 1.62], [1.02, 1.12, 1.22], [0.88, 0.98, 1.08], [1.1, 1.26, 1.42]] } },
@@ -883,16 +883,17 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     wind: { lamp: '#ffd7a8', k: 1.4, tile: 8.6, calm: 0.55, laminae: { size: 0.15, amount: 0.9 }, normalScale: 0.8, detail: 0.75, macro: 0.3, strata: { band: 1.7, amount: 0.7, c: [[1.16, 1.06, 0.96], [1.0, 0.86, 0.76], [0.86, 0.72, 0.64], [1.1, 0.95, 0.84]] } },
     quader: { lamp: '#ffe9c8', k: 1.35, tile: 6.8, calm: 0.72, normalScale: 0.7, detail: 0.85, macro: 0.22, strata: { band: 2.05, amount: 0.5, c: [[1.22, 1.2, 1.14], [1.14, 1.1, 1.02], [1.28, 1.24, 1.16], [1.06, 1.0, 0.92]] } },
     // the main road of the pass and the Arena: rust red where the fault ran, pale with gypsum, basalt nearly black · dressed limestone, plaster over brick
-    spalt: { lamp: '#ffcf9c', k: 1.35, tile: 7.4, normalScale: 1.3, detail: 0.8, macro: 0.4, strata: { band: 3.3, amount: 0.8, c: [[1.12, 0.92, 0.8], [0.84, 0.64, 0.54], [1.0, 0.78, 0.66], [0.7, 0.55, 0.48]] } },
+    spalt: { lamp: '#ffe2c4', k: 1.2, tile: 7.4, normalScale: 1.3, detail: 0.9, macro: 0.4, strata: { band: 3.3, amount: 0.95, c: [[0.92, 0.98, 1.04], [0.66, 0.66, 0.68], [0.82, 0.84, 0.86], [0.56, 0.56, 0.6]] } },
     kristall: { lamp: '#fff0dc', k: 1.2, tile: 7.4, calm: 0.3, normalScale: 1.1, detail: 0.8, macro: 0.3, strata: { band: 2.4, amount: 0.7, c: [[1.3, 1.36, 1.46], [1.04, 0.98, 0.94], [1.24, 1.28, 1.36], [0.92, 0.82, 0.76]] } },
-    orgel: { lamp: '#dbe8ff', k: 1.5, tile: 5.2, calm: 0.45, normalScale: 0.9, detail: 0.8, macro: 0.3, strata: { band: 6.5, amount: 1, c: [[0.4, 0.44, 0.52], [0.34, 0.37, 0.43], [0.46, 0.48, 0.54], [0.36, 0.38, 0.42]] } },
-    saeulen: { lamp: '#ffd7a4', k: 1.45, tile: 6.6, calm: 0.7, normalScale: 0.75, detail: 0.85, macro: 0.26, strata: { band: 2.6, amount: 0.5, c: [[1.26, 1.2, 1.08], [1.14, 1.06, 0.94], [1.3, 1.24, 1.14], [1.08, 0.98, 0.86]] } },
-    kachel: { lamp: '#ffdcae', k: 1.4, tile: 5.8, calm: 0.82, normalScale: 0.55, detail: 0.8, macro: 0.2, strata: { band: 7.5, amount: 0.4, c: [[1.34, 1.3, 1.2], [1.26, 1.2, 1.08], [1.36, 1.32, 1.24], [1.22, 1.14, 1.02]] } },
+    gips: { lamp: '#fff0dc', k: 0.72, gloss: 0.5, tile: 2.7, calm: 0.94, normalScale: 0.24, detail: 0.4, macro: 0.14, strata: { band: 5.3, amount: 1, c: [[3.0, 4.7, 5.8], [2.7, 4.1, 4.9], [3.1, 4.9, 6.1], [2.5, 3.7, 4.3]] } }, // (the picture is the sandstone of the wall: these factors take its colour out)
+    orgel: { lamp: '#dbe8ff', k: 1.5, tile: 4.4, calm: 0.84, normalScale: 0.4, detail: 1, macro: 0.3, strata: { band: 6.5, amount: 1, c: [[0.4, 0.44, 0.52], [0.34, 0.37, 0.43], [0.46, 0.48, 0.54], [0.36, 0.38, 0.42]] } },
+    saeulen: { lamp: '#ffd7a4', k: 1.25, tile: 4.2, calm: 0.5, normalScale: 1, detail: 1, macro: 0.26, strata: { band: 2.6, amount: 0.5, c: [[1.26, 1.2, 1.08], [1.14, 1.06, 0.94], [1.3, 1.24, 1.14], [1.08, 0.98, 0.86]] } },
+    kachel: { lamp: '#ffdcae', k: 1.3, tile: 3.4, calm: 0.72, normalScale: 0.9, detail: 1, macro: 0.3, strata: { band: 7.5, amount: 0.2, c: [[1.34, 1.3, 1.2], [1.26, 1.2, 1.08], [1.36, 1.32, 1.24], [1.22, 1.14, 1.02]] } },
     krug: { lamp: '#ffcb92', k: 1.3, tile: 6.4, calm: 0.66, normalScale: 0.85, detail: 0.85, macro: 0.3, strata: { band: 5.2, amount: 0.45, c: [[1.2, 1.14, 1.04], [1.1, 1.02, 0.92], [1.24, 1.18, 1.08], [1.02, 0.92, 0.82]] } },
   }, caveLooks = new Map<string, THREE.Material>();
   const caves = (rock: string): THREE.Material | undefined => {
-    const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !dry || builtWall) return m; const { lamp, k, ...look } = L;
-    m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; caveLooks.set(rock, m); disposables.push(m); return m;
+    const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !dry || builtWall) return m; const { lamp, k, gloss = 1, ...look } = L;
+    m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; (m as THREE.MeshStandardMaterial).roughness = gloss; caveLooks.set(rock, m); disposables.push(m); return m;
   };
   const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)

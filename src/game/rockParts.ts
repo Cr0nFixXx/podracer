@@ -27,13 +27,13 @@ async function unpack(text: string): Promise<RockMesh> {
  *  to the right only: every piece is hung so that they point to where the hood has more rock.
  *  The main road of the pass and of the Arena (tools/blender/saele.py): `spalt` = a fault tore the mountain open, `kristall` = gypsum grew in its
  *  hollows, `orgel` = basalt that cooled in columns · `saeulen` = a hall on pillars, `kachel` = the vaulted way into the market. */
-export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean; turns?: number; side?: boolean }
+export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean; turns?: number; side?: boolean; /** a second mesh with a look of its own: what grew on that rock */ extra?: string }
 export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, high: 27, long: 72 }, klamm: { rock: 'klamm', fittings: 'lager', wide: 34.5, high: 27, long: 72 },
   zisterne: { rock: 'zisterne', fittings: 'wasserhaus', wide: 34.5, high: 27, long: 72, deep: true }, salz: { rock: 'salz', fittings: 'salzwerk', wide: 34.5, high: 27, long: 72, deep: true },
   bohr: { rock: 'bohr', fittings: 'bohrring', wide: 15.4, high: 25, long: 72, deep: true, turns: 1 }, ader: { rock: 'ader', fittings: 'stempel', wide: 28.4, high: 25, long: 72, deep: true, turns: 1, side: true },
   wind: { rock: 'wind', fittings: 'windlicht', wide: 20.4, high: 21, long: 72, deep: true, turns: 3 }, quader: { rock: 'quader', fittings: 'steinlicht', wide: 15.4, high: 25, long: 72, deep: true, turns: 1 },
   krug: { rock: 'krug', fittings: 'kruglicht', wide: 20.4, high: 21, long: 72, deep: true, turns: 3 },
-  spalt: { rock: 'spalt', fittings: 'klammern', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 }, kristall: { rock: 'kristall', fittings: 'drusen', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 },
+  spalt: { rock: 'spalt', fittings: 'klammern', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 }, kristall: { rock: 'kristall', fittings: 'drusen', wide: 23.5, high: 26, long: 72, deep: true, turns: 3, extra: 'gips' },
   orgel: { rock: 'orgel', fittings: 'pflasterwerk', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 }, saeulen: { rock: 'saeulen', fittings: 'saalgut', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 },
   kachel: { rock: 'kachel', fittings: 'kachelwerk', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 } } satisfies Record<string, Cave>;
 /** The rock arch over the road of one course in its five pieces (0 and 4 the sides, 1 … 3 the crown that comes down), built with a radius of `ARCH_R` m. */

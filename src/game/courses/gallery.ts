@@ -38,15 +38,16 @@ function keep(C: Cave, idx: Uint32Array, along: Float32Array, side: Float32Array
 }
 
 /** Rock and fittings of the roofed stretch `ra` … `rb`. */
-export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[] } {
-  const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = []; if (!R) return { rock, fittings };
+export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[]; more: THREE.BufferGeometry[] } {
+  const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = [], more: THREE.BufferGeometry[] = [], X = C.extra ? rockMesh(C.extra) : undefined; if (!R) return { rock, fittings, more };
   // in a passage of two kilometres the same 72 m come thirty times: turned end for end and mirrored they are four different ones
   const pick = (k: number) => { const q = [0, 3, 1, 2, 3, 0, 2, 1, 0, 1, 3, 2][k % 12]; return q & (C.turns ?? 0); }, away = (from: number) => (C.side && hood && hood.room(-1, from, from + C.long / 2) > hood.room(1, from, from + C.long / 2) ? 2 : 0);
   for (let from = ra, k = 0; from < rb - 2; from += C.long / 2, k++) {
-    const turn = pick(k) | away(from), b = bend(C, S, rb, from, R.pos, R.nor, at, turn, hood), g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(R.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(R.open, 1));
-    g.setIndex(new THREE.BufferAttribute(keep(C, R.idx, b.along, b.side, R.pos, rb - 0.2, holes, turn), 1)); g.computeBoundingSphere(); rock.push(g);
+    const turn = pick(k) | away(from);
+    for (const [M, list] of [[R, rock], [X, more]] as const) { if (!M) continue; const b = bend(C, S, rb, from, M.pos, M.nor, at, turn, hood), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(M.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(M.open, 1));
+      g.setIndex(new THREE.BufferAttribute(keep(C, M.idx, b.along, b.side, M.pos, rb - 0.2, holes, turn), 1)); g.computeBoundingSphere(); list.push(g); }
     if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn, hood); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx: keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn) })); }
   }
-  return { rock, fittings };
+  return { rock, fittings, more };
 }

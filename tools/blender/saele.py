@@ -59,14 +59,14 @@ def kristall():
 
 # ================================================================ Pfeilersaal: halbe Breite 20,4 m, 27 m hoch, sechs Joche von zwoelf Metern
 WP = 20.4
-LP = [(sx * 25.9, 8.3, 6 + 12 * k, (0, 0, 0), 78) for k in range(6) for sx in (-1, 1)] + [(sx * 21.5, 15.8, 3 + 6 * i, (0, 0, 0), 9) for i in range(12) for sx in (-1, 1) if (i * 5 + (sx > 0) * 3) % 4 < 2]
+LP = [(sx * 25.9, 8.3, 6 + 12 * k, (0, 0, 0), 38) for k in range(6) for sx in (-1, 1)] + [(0, 18.6, 12 * k, (0, 0, 0), 24) for k in range(6)] + [(sx * 21.5, 15.8, 3 + 6 * i, (0, 0, 0), 9) for i in range(12) for sx in (-1, 1) if (i * 5 + (sx > 0) * 3) % 4 < 2]
 half_round = lambda q, r: r * np.sqrt(np.maximum(0, 1 - np.minimum(1, q / r) ** 2))
 
 
 def saeulen():
     def dist(a, b, c):
         t = np.abs(a); q = np.abs((c % 12) - 6); n = np.abs((c % 6) - 3)
-        nave = np.maximum(t - 19.95, b - 19.6 - 5.6 * np.sqrt(np.maximum(0, 1 - np.minimum(1, t / 20.8) ** 2)))
+        nave = np.maximum(t - 19.95, b - 19.6 - 5.6 * np.sqrt(np.maximum(0, 1 - np.minimum(1, t / 20.8) ** 2))); pier = np.minimum(c % 12, 12 - c % 12); nave = nave + 1.05 * ease((1.25 - pier) / .14) * ease((b - 14.9) / .4) + .4 * ease((.62 - pier) / .1) * ease((b - 14.9) / .4)  # Gurtbogen ueber jedem Pfeiler, in zwei Stufen
         door = np.maximum.reduce([q - 3.9, b - 8.4 - half_round(q, 3.9), t - 24.6, 19 - t]); aisle = np.maximum.reduce([23.3 - t, t - 28.6, b - 9.6 - half_round(np.abs(t - 25.95), 2.9)])
         light = np.maximum.reduce([n - .85, b - 16.6 - half_round(n, .85), 14.9 - b, t - 22.3, 19 - t]); return np.minimum.reduce([nave, door, aisle, light])
 
@@ -78,6 +78,7 @@ def saeulen():
         face = (t < 21.6) * (t > 18) * (1 - lost)  # die Seite zur Bahn: Kehlen im Pfeiler, ein Wulst am Kopf, darueber ein Band aus Rauten
         post = face * (q > 4.15) * ease((b - 2.2) / .3) * ease((11.6 - b) / .3); g -= post * .2 * (.5 + .5 * np.cos(2 * PI * c / .75)); g += face * (q > 4.15) * .24 * (np.exp(-((b - 12.1) / .3) ** 2) + np.exp(-((b - 1.7) / .34) ** 2))
         rhomb = np.abs((c / 1.5) % 1 - .5) * 2 + np.abs((b - 13.75) / .62); g -= face * (np.abs(b - 13.75) < .95) * (.07 + .15 * (rhomb < .82)); g += face * .16 * (np.exp(-((b - 12.95) / .12) ** 2) + np.exp(-((b - 14.55) / .12) ** 2))
+        cof = np.maximum(np.abs((a / 2.6) % 1 - .5), np.abs((c / 2.4) % 1 - .5)); vault = (b > 18.5) * (np.minimum(c % 12, 12 - c % 12) > 1.4) * (1 - lost); g -= vault * (.55 * ease((.4 - cof) / .05) + .28 * ease((.24 - cof) / .05))  # Kassetten zwischen den Gurten
         g -= lost * (.12 + .55 * rnd + .2 * np.exp(-(de / .12) ** 2) + .16 * np.exp(-(dj / .13) ** 2))
         return g + .2 * noise(a / 6, b / 6, c / 7.2, 6, P(7.2)) + .06 * noise(a / .7, b / .6, c / .72, 21, P(.72)) * (.4 + lost) + .03 * noise(a / .34, b / .3, c / .36, 22, P(.36))
     return _gang('saeulen', .22, WP, 30.8, 28.4, dist, detail, Stone(241, -3, 34, (.4, 1.3), (.9, 2.8), LONG), .3, 6.5, LP, .8)
@@ -109,7 +110,7 @@ def orgel():
 
 
 # ================================================================ Kachelgang: halbe Breite 20,4 m, 27 m hoch, zwoelf Joche von sechs Metern
-LK = [(sx * 21.6, 5.6, 3 + 6 * k, (0, 0, 0), 26) for k in range(12) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(0, 23.0, 6 * k + 3, (0, 0, 0), 20) for k in range(12) if k % 2] + [(sx * 17.6, 14.4, 12 * k, (-sx * .55, .83, 0), 34) for k in range(6) for sx in (-1, 1)]
+LK = [(sx * 21.6, 5.6, 3 + 6 * k, (0, 0, 0), 11) for k in range(12) for sx in (-1, 1) if (k + (sx > 0)) % 2] + [(0, 21.2, 6 * k + 3, (0, 0, 0), 22) for k in range(12) if k % 2] + [(sx * 17.6, 14.4, 12 * k, (-sx * .55, .83, 0), 30) for k in range(6) for sx in (-1, 1)]
 
 
 def kachel():
@@ -121,7 +122,7 @@ def kachel():
     def detail(a, b, c, d, st):
         t = np.abs(a); q = np.abs((c % 6) - 3); k = np.floor(c / 6); i, (ja, jc), de, dj, _ = st.blocks(a, b, c, a + .3 * noise(a / 2.4, b / 2.4, c / 3, 13, P(3)), b + .2 * noise(a / 8, b / 8, c / 9, 9, P(9)), c); rnd = _h(i * 57 + 5, ja, jc + 900, 77)
         lost = ease((noise(a / 5, b / 4, c / 7.2, 5, P(7.2)) - .3) / .1); run = np.hypot(np.maximum(b - 9, 0), 0) + (WP - np.minimum(t, WP)) * .9  # hier fiel der Putz
-        fold = np.abs(((run / 1.5) % 1) - .5) * 2 + np.abs(((c / 1.5) % 1) - .5) * 2; web = (b > 12.4) * (q < 2.2) * (1 - lost); g = -web * (.34 * np.maximum(0, 1 - fold) + .1 * (np.abs(fold - 1) < .16))  # gefaltete Zellen zwischen den Gurten
+        fold = np.abs(((run / 1.5) % 1) - .5) * 2 + np.abs(((c / 1.5) % 1) - .5) * 2; web = ease((b - 15.5) / 1.5) * ease((2.1 - q) / .3) * (1 - lost); g = -web * (.42 * np.maximum(0, 1 - fold))  # gefaltete Zellen zwischen den Gurten
         face = (t > 14) * (1 - lost); g += face * .26 * (np.exp(-((b - 8.95) / .16) ** 2) + np.exp(-((b - 11.75) / .16) ** 2)) - face * (np.abs(b - 10.35) < 1.2) * .16  # Gesimse, dazwischen liegt der Fries vertieft
         g += face * (np.abs(np.hypot(q, np.maximum(b - 6.6, 0)) - 2.3) < .2) * (b > .9) * .2 + (q > 2.45) * (b < 1.5) * .3  # Rahmen der Nische, Sockel des Pfeilers
         g -= lost * (.2 + .3 * rnd + .16 * np.exp(-(de / .1) ** 2) + .14 * np.exp(-(dj / .1) ** 2))
@@ -129,8 +130,72 @@ def kachel():
     return _gang('kachel', .19, WP, 26.0, 29.0, dist, detail, Stone(261, -3, 34, (.5, .7), (1.0, 1.6), LONG), .3, 5.5, LK, .5)
 
 
-ROCK = {'spalt': spalt, 'kristall': kristall, 'orgel': orgel, 'saeulen': saeulen, 'kachel': kachel}
-INSIDE = {'spalt': LS, 'kristall': LG, 'orgel': LO, 'saeulen': LP, 'kachel': LK}
+def gips():
+    """Die Kristalle des Gipssaals als eigenes Netz ueber dem Fels von `kristall`: Buendel ungleicher Sechskante mit meisselfoermiger Spitze, an den grossen
+    sitzen parallele Stufen. Die Ecken sind je Seite doppelt, damit die Kanten hart bleiben, das Licht der Lampen und die Verdeckung stehen in jeder Ecke."""
+    import random, sys
+    from mathutils.bvhtree import BVHTree
+    d0 = np.load(sys.argv[sys.argv.index('--') + 1] + '.d/kristall.npz'); wall = BVHTree.FromPolygons([V(p) for p in d0['P'].tolist()], d0['T'].tolist()); R = random.Random(35); P3, N3, T3, tone = [], [], [], []
+    def rock(o, a): h = wall.ray_cast(V(o), V(a).normalized(), 60); return h[0] if h[0] is not None else V(o) + V(a).normalized() * 8
+
+    def prism(p, d, length, r, shade_):
+        M = d.to_track_quat('Y', 'Z').to_matrix(); turn = R.uniform(0, PI); flat = R.uniform(.52, .86); ang = [turn + k * PI / 3 + R.uniform(-.16, .16) for k in range(6)]; tip = min(length * .4, r * R.uniform(1.3, 2.4)); n = max(1, round((length - tip) / .7)); side = R.uniform(-.3, .3)
+        rows = [(y, (1 - .07 * y / length), (1 - .07 * y / length)) for y in np.linspace(0, length - tip, n + 1).tolist()]; ends = [rows[-1], (length - tip * .45, .72, .5), (length, .5, .06)]
+        for run in (rows, ends):
+            for k in range(6):
+                q = [[V(p) + M @ V((math.cos(t) * r * kx + side * tip * max(0, (y - length + tip) / tip), y, math.sin(t) * r * flat * kz)) for t in (ang[k], ang[(k + 1) % 6])] for y, kx, kz in run]
+                for i in range(len(q) - 1):
+                    if run is ends or i == 0: g = len(P3); no = (q[i][1] - q[i][0]).cross(q[i + 1][0] - q[i][0]).normalized(); mid = (q[i][0] + q[i][1]) / 2; ax = V(p) + d * (mid - V(p)).dot(d); flip = no.dot(mid - ax) < 0; no = -no if flip else no
+                    if run is ends or i == 0:
+                        for v in (*q[i], *q[i + 1]): P3.append(v); N3.append(no); tone.append(shade_)
+                        a = (g, g + 1, g + 2, g + 3)
+                    else:
+                        for v in q[i + 1]: P3.append(v); N3.append(no); tone.append(shade_)
+                        a = (a[2], a[3], len(P3) - 2, len(P3) - 1)
+                    t1, t2 = (a[0], a[1], a[2]), (a[1], a[3], a[2]); T3.extend([t1[::-1], t2[::-1]] if flip else [t1, t2])
+
+    def grow(p, d, length, r):
+        d = V(d).normalized(); hit = rock(V(p) + d * 1.5, d); length = min(length, (hit - V(p)).length + 1.0)
+        for s in np.linspace(0, 1, 13):  # nichts Tieferes als zehn Meter ueber der Bahn
+            e = V(p) + d * length * float(s)
+            if abs(e.x) < 21.6 and e.y - r * 1.6 < 9.9: return
+        c = R.uniform(.78, 1.1); prism(V(p) - d * .9, d, length + .9, r, c)
+        if r > .5:  # Stufen: duennere Kristalle, die an seiner Flanke mitgewachsen sind
+            u = d.cross(V((0, 1, 0))).normalized(); v = u.cross(d)
+            for i in range(R.randint(3, 5)): t = R.uniform(0, 2 * PI); o = (u * math.cos(t) + v * math.sin(t)) * r * R.uniform(.5, .85); a = R.uniform(0, .5); l = length * R.uniform(.18, .62) * (1 - a); prism(V(p) + o + d * (length * a - .9), (d + (u * R.uniform(-1, 1) + v * R.uniform(-1, 1)) * .035).normalized(), l + .9, r * R.uniform(.28, .55), c * R.uniform(.85, 1.1))
+    for z, sx in ((6, 1), (19, -1), (33, 1), (46, -1), (60, 1)):
+        base = rock((sx * 14, 14.5 + R.uniform(-1, 2.5), z), (sx, .1, 0)); aim = V((-sx, R.uniform(.05, .34), R.uniform(-.5, .5)))
+        for i in range(R.choice((4, 5, 6))):
+            d = aim + V((R.uniform(-.1, .1), R.uniform(-.16, .3), R.uniform(-.45, .45))); grow(rock(base + V((-sx * 3, R.uniform(-1.2, 2.4), R.uniform(-2.2, 2.2))), (sx, .05, 0)), d, R.uniform(7, 15) if i else R.uniform(26, 36), R.uniform(.28, .62) if i else R.uniform(.85, 1.15))
+        for i in range(16): grow(rock(base + V((-sx * 3, R.uniform(-2.6, 3.4), R.uniform(-3.6, 3.6))), (sx, .05, 0)), V((-sx, R.uniform(-.7, .8), R.uniform(-.9, .9))), R.uniform(.8, 3.4), R.uniform(.07, .22))
+    for z in range(4, 72, 9):  # von der Decke
+        top = rock((R.uniform(-9, 9), 15, z + R.uniform(-2, 2)), (0, 1, 0))
+        for i in range(7): grow(rock(top + V((R.uniform(-2, 2), -4, R.uniform(-2, 2))), (0, 1, 0)), V((R.uniform(-.7, .7), -1, R.uniform(-.7, .7))), R.uniform(1.2, 6.4), R.uniform(.12, .42))
+    for z in range(3, 72, 6):  # am Wandfuss
+        for sx in (-1, 1):
+            if R.random() < .35: continue
+            for i in range(R.randint(5, 9)): p = V((sx * R.uniform(22.3, 23.2), .1, z + R.uniform(-1.6, 1.6))); grow(p, V((sx * R.uniform(-.02, .5), 1, R.uniform(-.55, .55))), R.uniform(.6, 3.2), R.uniform(.08, .3))
+    tree = BVHTree.FromPolygons(P3, T3); P = np.array([tuple(q) for q in P3], np.float32); N = np.array([tuple(q) for q in N3], np.float32); T = np.array(T3, np.int64); lit = np.zeros(len(P), np.float32); occ = lit.copy(); dirs = []
+    while len(dirs) < 20:
+        q = V((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(-1, 1)))
+        if .05 < q.length < 1: dirs.append(q.normalized())
+    lamps = [(V((x, y, z + k * LONG)), power) for x, y, z, a, power in LG for k in (-1, 0, 1)]
+    for i, (p, n) in enumerate(zip(P3, N3)):
+        o = p + n * .05; s = t = 0.0; e = .02
+        for q in dirs:
+            c = q.dot(n); q = q if c > 0 else -q; c = abs(c); t += c; h = [f.ray_cast(o, q, 4.5)[3] for f in (tree, wall)]; h = min([x for x in h if x is not None], default=None); s += 0 if h is None else c * (1 - (h / 4.5) ** .7)
+        for l, power in lamps:
+            q = l - o; w2 = q.length
+            if w2 > 34: continue
+            q /= w2; e += .1 * power / (w2 * w2 + 16)  # Gips ist trueb, nicht dicht: ein Teil des Lichts kommt von hinten durch
+            c = q.dot(n)
+            if c > 0 and tree.ray_cast(o, q, w2 - .4)[0] is None and wall.ray_cast(o, q, w2 - .4)[0] is None: e += power * c / (w2 * w2 + 5)
+        occ[i] = s / max(t, 1e-6); lit[i] = e * tone[i]
+    return P, N, T, lit, occ
+
+
+ROCK = {'spalt': spalt, 'kristall': kristall, 'gips': gips, 'orgel': orgel, 'saeulen': saeulen, 'kachel': kachel}
+INSIDE = {'spalt': LS, 'kristall': LG, 'gips': LG, 'orgel': LO, 'saeulen': LP, 'kachel': LK}
 
 
 # ================================================================ Einbauten
@@ -171,26 +236,8 @@ def klammern(store):
 
 
 def drusen(store):
-    """Gipskristalle: Buendel aus sechseckigen Balken mit Spitze. Die grossen stehen quer im Raum und stuetzen sich an der anderen Seite ab, am Rand wachsen kleine."""
-    w, rock = _werkstatt(store, 'kristall', 35); R = w.r; pale = ('salt', 'cloth2', 'salt', 'plaster')
-    def grow(p, d, length, r):
-        d = V(d).normalized(); hit = rock(V(p) + d * 1.5, d); length = min(length, (hit - V(p)).length + 1.0); q = V(p) + d * length
-        for s in np.linspace(0, 1, 9):  # nichts Tieferes als zehn Meter ueber der Bahn
-            e = V(p) + d * length * float(s)
-            if abs(e.x) < 21.6 and e.y - r < 9.9: return
-        _toward(w, V(p) - d * .9, d); w.lathe([(0, 0), (r, 0), (r * .985, length - .9 - 1.3 * r), (r * .4, length - .2 * r), (0, length)] if length > 3 * r else [(0, 0), (r, 0), (0, length)], R.choice(pale), 6); w.pop()
-    for z, sx in ((6, 1), (19, -1), (33, 1), (46, -1), (60, 1)):
-        base = rock((sx * 14, 14.5 + R.uniform(-1, 2.5), z), (sx, .1, 0)); aim = V((-sx, R.uniform(.05, .34), R.uniform(-.5, .5)))
-        for i in range(R.choice((4, 5, 6))):
-            d = aim + V((R.uniform(-.1, .1), R.uniform(-.16, .3), R.uniform(-.45, .45))); grow(rock(base + V((-sx * 3, R.uniform(-1.2, 2.4), R.uniform(-2.2, 2.2))), (sx, .05, 0)), d, R.uniform(7, 15) if i else R.uniform(26, 36), R.uniform(.28, .62) if i else R.uniform(.85, 1.15))
-        for i in range(16): grow(rock(base + V((-sx * 3, R.uniform(-2.6, 3.4), R.uniform(-3.6, 3.6))), (sx, .05, 0)), V((-sx, R.uniform(-.7, .8), R.uniform(-.9, .9))), R.uniform(.8, 3.4), R.uniform(.07, .22))
-    for z in range(4, 72, 9):  # von der Decke
-        top = rock((R.uniform(-9, 9), 15, z + R.uniform(-2, 2)), (0, 1, 0))
-        for i in range(7): grow(rock(top + V((R.uniform(-2, 2), -4, R.uniform(-2, 2))), (0, 1, 0)), V((R.uniform(-.7, .7), -1, R.uniform(-.7, .7))), R.uniform(1.2, 6.4), R.uniform(.12, .42))
-    for z in range(3, 72, 6):  # am Wandfuss
-        for sx in (-1, 1):
-            if R.random() < .35: continue
-            for i in range(R.randint(5, 9)): p = V((sx * R.uniform(22.3, 23.2), .1, z + R.uniform(-1.6, 1.6))); grow(p, V((sx * R.uniform(-.02, .5), 1, R.uniform(-.55, .55))), R.uniform(.6, 3.2), R.uniform(.08, .3))
+    """Was im Gipssaal nicht gewachsen ist: Lampen, Strahler, Leitern und Kisten derer, die den Gips brechen. Die Kristalle selbst sind Teil des Gesteins (`gips`)."""
+    w, rock = _werkstatt(store, 'kristall', 35); R = w.r
     for x, y, z, a, power in LG:
         sx = 1 if x > 0 else -1
         if y < 5: _flood(w, x, z, sx)
@@ -207,11 +254,25 @@ def drusen(store):
 
 
 def saalgut(store):
-    """Was der Markt hier lagert: Ballen, Kruege und Kisten in den Seitengaengen, Tuchbahnen in den Bogen, Oellampen an Ketten."""
+    """Was der Markt hier lagert: Ballen, Kruege und Kisten in den Seitengaengen, Tuchbahnen in den Bogen, Oellampen an Ketten. Dazu die Werksteine: Sockel, Kapitelle, Keilsteine."""
     w, rock = _werkstatt(store, 'saeulen', 37); R = w.r
+    for k in range(6):
+        for sx in (-1, 1):
+            z = 12 * k; h = rock((sx * 14, 6, z), (sx, 0, 0)).x if abs(rock((sx * 14, 6, z), (sx, 0, 0)).x) < 21.6 else sx * 20
+            for y, hh, d, e in ((.62, 1.24, .5, 4.5), (1.4, .3, .34, 4.3), (11.55, .34, .3, 4.3), (12.0, .5, .46, 4.6), (12.44, .34, .6, 4.9)): [w.box(d, hh, e / 3 - .03, h - sx * d * .3, y, z + (i - 1) * e / 3, ('plaster', 'stone', 'clay')[(i + k) % 3] if y > 2 else 'stone', .05) for i in range(3)]
+            zc = 6 + 12 * k; xf = sx * 20.02
+            for i in range(15):  # Keilsteine ueber der Oeffnung, der Schlussstein steht vor
+                a = PI * (i + .5) / 15; key = i == 7; w.at(xf - sx * (.1 if key else 0), 8.4 + math.sin(a) * 4.4, zc + math.cos(a) * 4.4, -a, 0, 0); w.box(.5, .8, 1.0 if not key else 1.3, 0, 0, 0, ('stone', 'plaster')[i % 2], .05); w.pop()
+            for s in (-1, 1): [w.box(.42, .92, .7 + .22 * (i % 2), xf, 1.5 + .96 * i, zc + s * (4.28 + .11 * (i % 2)), ('stone', 'plaster')[i % 2], .05) for i in range(7)]
     for x, y, z, a, power in LP:
         l = V((x, y, z)); sx = 1 if x > 0 else -1
-        if power > 40:
+        if x == 0:  # Reifenleuchter unter jedem Gurtbogen: zwei Reifen, Schalen mit Oel, drei Ketten
+            top = rock(l, (0, 1, 0)); w.at(0, y, z)
+            for q, h in ((2.1, 0), (1.25, .75)): w.tube([(math.cos(t) * q, h, math.sin(t) * q) for t in [i / 28 * 2 * PI for i in range(29)]], .07, 'iron', 8, False)
+            for i in range(12):
+                t = i / 12 * 2 * PI; q, h = ((2.1, 0), (1.25, .75))[i % 2]; w.at(math.cos(t) * q, h, math.sin(t) * q); w.lathe([(0, .02), (.2, .05), (.24, .2), (.16, .26), (0, .24)], 'brass', 14); w.lathe([(0, .22), (.11, .26), (.09, .44), (0, .62)], 'warm', 10); w.pop(); w.beam((math.cos(t) * 2.1, 0, math.sin(t) * 2.1), (math.cos(t) * 1.25, .75, math.sin(t) * 1.25), .035, .035, 'iron', 0)
+            w.pop(); [w.rope(l + V((math.cos(t) * 1.25, .75, math.sin(t) * 1.25)), top, .02, .03) for t in (0, 2.09, 4.19)]
+        elif y < 12:
             top = rock(l, (0, 1, 0)); w.at(l.x, l.y, l.z); w.lathe([(0, -.5), (.34, -.46), (.66, -.2), (.74, .04), (.66, .02), (.3, -.26), (0, -.3)], 'brass', 24); w.lathe([(0, -.24), (.3, -.2), (.5, -.04), (.34, .06), (.16, .34), (0, .5)], 'warm', 18); w.pop()
             for i in range(3): t = i / 3 * 2 * PI + .4; w.rope(l + V((math.cos(t) * .7, .02, math.sin(t) * .7)), top + V((math.cos(t) * .12, .1, math.sin(t) * .12)), .01, .022)
         else: w.at(x, y - .75, z); w.lathe([(0, 0), (.36, .02), (.4, .22), (.24, .4), (.3, .5)], 'clay', 18); w.lathe([(0, .3), (.2, .34), (.16, .6), (.05, .82), (0, .86)], 'warm', 12); w.pop()
@@ -266,15 +327,31 @@ def pflasterwerk(store):
 def kachelwerk(store):
     """Fries aus glasierten Kacheln, Baenke und Wasserschalen in den Nischen, Laternen, ein Band aus Tuch von Gurt zu Gurt."""
     w, rock = _werkstatt(store, 'kachel', 41); R = w.r; tone = ('glaze', 'glaze2', 'glaze3')
+    for k in range(12):  # Gurtbogen aus Keilsteinen auf Kaempfern, davor ein schmaler Bogen aus dunklem Stein
+        z = 6 * k
+        for wide, off, th, n, mats in ((1.3, -.05, .46, 44, ('stone', 'plaster', 'stone', 'clay')), (.44, .2, .34, 56, ('rust', 'clay', 'rust'))):
+            A, B = WP - .3 - 1.05 - off, 25.6 - 1.05 - off
+            pt = lambda f: V((A * abs(math.cos(PI * f)) ** (2 / 2.25) * (1 if f < .5 else -1), B * math.sin(PI * f) ** (2 / 2.25), z)); lo = .07  # (tiefer als sieben Meter steht nichts innerhalb von 18,2 m: In der Arena weitet sich die Bahn dort auf 23,8 m halbe Breite)
+            for i in range(n):
+                p, q = pt(lo + (1 - 2 * lo) * i / n), pt(lo + (1 - 2 * lo) * (i + 1) / n); d = q - p; m = (p + q) / 2; w.at(m.x, m.y, z, 0, 0, math.atan2(d.y, d.x)); w.box(d.length - .03, th * R.uniform(.92, 1.08), wide * R.uniform(.98, 1.02), 0, 0, 0, R.choice(mats), .045); w.pop()
+        for sx in (-1, 1):
+            x = pt(.07).x * sx
+            for y, hh, d, e in ((pt(.07).y - .3, .5, 1.0, 1.8), (pt(.07).y - .75, .34, .8, 1.6), (.9, 1.5, .8, 1.9), (1.8, .26, .66, 1.75)): w.box(d, hh, e, x + sx * .42, y, z, 'plaster' if y > 3 else 'stone', .06)
+            for i in range(3): w.box(.52, .84, 1.35 + .2 * (i % 2), x + sx * .42, 2.38 + .87 * i, z, ('stone', 'plaster', 'clay')[(i + k) % 3], .05)
+            zc = z + 3
+            for y in (9.02, 11.78): w.box(.5, .24, 4.4, rock((sx * 12, y, zc), (sx, 0, 0)).x - sx * .14, y, zc, 'plaster', .05); [w.box(.34, .2, .22, rock((sx * 12, y, zc), (sx, 0, 0)).x - sx * .16, y - .22, zc - 2 + .5 * i, 'stone', .03) for i in range(9)]
+            f = rock((sx * 12, 8.2, zc + 2.2), (sx, 0, 0)).x
+            for i in range(11): a = PI * (i + .5) / 11; w.at(f - sx * (.16 if i == 5 else .06), 6.6 + math.sin(a) * 2.25, zc + math.cos(a) * 2.25, -a, 0, 0); w.box(.5, .56, .7, 0, 0, 0, ('plaster', 'clay')[i % 2], .045); w.pop()
+            for s in (-1, 1): [w.box(.46, .78, .5 + .14 * (i % 2), f - sx * .05, 1.35 + .81 * i, zc + s * 2.2, ('plaster', 'clay')[(i + 1) % 2], .045) for i in range(7)]
     for sx in (-1, 1):
         for k in range(12):
             z0 = 6 * k + 3
-            for i in range(14):  # Muster: Rauten in zwei Reihen, je Joch andere Farben, manche fehlen
-                for j in range(3):
-                    z, y = z0 - 1.95 + i * .3, 9.55 + j * .8; hit = rock((sx * 12, y, z), (sx, 0, 0)); fall = R.random()
-                    if fall < .07 or abs(hit.x) > 21.4 or abs(hit.x) < 13: continue
-                    w.box(.07, .27, .27, hit.x - sx * .03, y, z, tone[(i + 2 * j + k) % 3], .012); 
-                    if (i + j) % 2: w.box(.06, .2, .2, hit.x - sx * .03, y + .4, z + .15, tone[(j + k + 1) % 3], .01, PI / 4)
+            gap = R.randint(0, 40)
+            for i in range(17):  # sieben Reihen, geschlossen verlegt: ineinander liegende Rauten, je Joch andere Farben, an einer Stelle sind sie abgefallen
+                for j in range(7):
+                    z, y = z0 - 2.16 + i * .27, 9.52 + j * .27; hit = rock((sx * 12, y, z), (sx, 0, 0))
+                    if math.hypot(i - gap % 17, j - gap % 5) < 1.7 + .9 * math.sin(i * 2.1) or R.random() < .015 or abs(hit.x) > 21.4 or abs(hit.x) < 13: continue
+                    ring = min(abs(i % 8 - 4) + abs(j - 3), 7); w.box(.09, .258, .258, hit.x - sx * .04, y, z, 'glaze3' if j in (0, 6) else tone[(ring + k) % 3], .02, 0, 0, sx * -.02)
             hang = rock((sx * 17, 7.6, z0), (sx, 0, 0)); kind = (k * 5 + (sx > 0) * 2) % 4
             if kind in (0, 2):  # Bank mit Polstern
                 w.box(1.1, .16, 3.2, sx * 21.9, 1.45, z0, 'clay', .03); [w.box(.9, .5, .24, sx * 21.9, 1.15, z0 + e, 'stone', .03) for e in (-1.2, 1.2)]
@@ -287,7 +364,7 @@ def kachelwerk(store):
             if (k + (sx > 0)) % 2: l = V((sx * 21.6, 5.6, z0)); w.rope(rock(l, (0, 1, 0)), l + V((0, .5, 0)), .01, .025); w.at(l.x, l.y, l.z); cage(w, .32, .9); w.pop()
             if k % 2 == 0: g = V((sx * 18.2, 12.6, 6 * k)); w.at(sx * 17.6, 13.3, 6 * k); w.lathe([(0, 0), (.5, .1), (.62, .5), (.55, .52), (.4, .2), (0, .14)], 'brass', 22); w.lathe([(0, .2), (.42, .26), (.3, .5), (0, .56)], 'warm', 16); w.pop(); w.beam(rock(g, (sx, 0, 0)), (sx * 17.6, 13.3, 6 * k), .07, .1, 'iron', .01)
     for k in range(12):  # Lampe im Auge des Gewoelbes, Wimpel quer
-        if k % 2: l = V((0, 23.0, 6 * k + 3)); w.rope(rock(l, (0, 1, 0)), l + V((0, .7, 0)), .01, .04); w.at(l.x, l.y, l.z); w.lathe([(0, -.9), (.5, -.7), (.75, -.1), (.5, .5), (0, .7)], 'warm', 20); [w.tube([(math.cos(t) * .8, .5, math.sin(t) * .8), (math.cos(t) * .84, -.1, math.sin(t) * .84), (0, -1.0, 0)], .03, 'brass', 6) for t in [i / 8 * 2 * PI for i in range(8)]]; w.pop()
+        if k % 2: l = V((0, 21.2, 6 * k + 3)); w.rope(rock(l, (0, 1, 0)), l + V((0, .7, 0)), .01, .04); w.at(l.x, l.y, l.z); w.lathe([(0, -.9), (.5, -.7), (.75, -.1), (.5, .5), (0, .7)], 'warm', 20); [w.tube([(math.cos(t) * .8, .5, math.sin(t) * .8), (math.cos(t) * .84, -.1, math.sin(t) * .84), (0, -1.0, 0)], .03, 'brass', 6) for t in [i / 8 * 2 * PI for i in range(8)]]; w.pop()
         else:
             a, b = rock((0, 14.2, 6 * k + .2), (-1, 0, 0)), rock((0, 14.2, 6 * k + .2), (1, 0, 0)); w.rope(a, b, 1.3, .03)
             for i in range(1, 22): f = i / 22; p = a + (b - a) * f; y = p.y - 1.3 * 4 * f * (1 - f); w.box(.7, .8, .03, p.x, y - .45, p.z, ('cloth', 'cloth2', 'teal', 'ochre')[(i + k) % 4], .01, R.uniform(-.25, .25), 0, 0, .35)

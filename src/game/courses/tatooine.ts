@@ -231,7 +231,7 @@ export class Umland {
       const m = new THREE.InstancedMesh(K.geometry, solid, Math.max(1, list.length)); list.forEach((x, i) => m.setMatrixAt(i, x)); m.count = list.length; m.name = 'Streckenmarken'; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; G.add(m); this.gone.push(m); } }
     const dig = (W: Sample[], ra: number, rb: number, cave: Cave, look: THREE.Material, holes: ReturnType<typeof skylights>, hood?: Hood) => { // (only the hood lies over a side way, its rock has to keep the sun out itself)
       const at = new THREE.Vector3(W[ra].x, W[ra].y, W[ra].z), holder = new THREE.Group(), g = gallery(cave, W, ra, rb, holes, at, hood); holder.position.copy(at); holder.name = 'Felsgang'; G.add(holder); this.galleries.push({ S: W, a: ra, b: rb });
-      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, solid, 'Stollentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = !!hood || name === 'Stollentechnik'; holder.add(m); this.gone.push(q); }
+      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, solid, 'Stollentechnik'], [g.more, (cave.extra && o.caves?.(cave.extra)) || look, 'Kristall']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = !!hood || name === 'Stollentechnik'; holder.add(m); this.gone.push(q); }
     };
     for (const path of td.paths) { const cave = sideCaveOf(path), look = cave && o.caves?.(cave.rock); if (cave && look && rockMesh(cave.rock)) for (const [a, b] of covered(path.samples)) dig(path.samples, a, b, cave, look, [], hoodOf(td, path)); }
     // tunnels: each of them something else

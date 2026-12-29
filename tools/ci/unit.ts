@@ -7832,11 +7832,11 @@ test('caves: rock and fittings leave the road and the room of the pods free, and
     roofs(S).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n); linings.add(cave?.rock ?? 'Auskleidung'); if (!cave) return; const R = rockMesh(cave.rock)!, at = new THREE.Vector3(), name = `${id}, ${cave.rock}`; ok(!!R && !!kitPart(cave.fittings), `${name}: a mesh is missing`);
       ok((used.get(cave.rock) ?? id) === id, `${name}: also on ${used.get(cave.rock)}`); used.set(cave.rock, id);
-      const { rock, fittings } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); eq([rock.length, fittings.length], [Math.ceil((rb - ra - 2) / (cave.long / 2)), rock.length], `${name}, pieces:`);
-      let bad = 0, low = 1e9, wild = 0; for (const [list, step] of [[rock, 21], [fittings, 9]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
+      const { rock, fittings, more } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); eq([rock.length, fittings.length], [Math.ceil((rb - ra - 2) / (cave.long / 2)), rock.length], `${name}, pieces:`);
+      let bad = 0, low = 1e9, wild = 0; eq(more.length, cave.extra ? rock.length : 0, `${name}, pieces of what grew there:`); for (const [list, step] of [[rock, 21], [fittings, 9], [more, 5]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
         const v = idx[k] * 3, x = p[v], y = p[v + 1], z = p[v + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12; for (let j = 0; j < road.length; j += 2) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; } }
         const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) bad++; } } }
-      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m:`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings].forEach(g => g.dispose());
+      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m:`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings, ...more].forEach(g => g.dispose());
     });
     ok(linings.size >= 4, `${id} has ${linings.size} different passages (${[...linings].join(', ')}), until 2026-12-29 most of them were one and the same`);
   }
