@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `997985df6e98425e092f45c72b6347015e84d32d`
+**Last Successful Commit:** `0d1b108b03d572a6c66a6b27a908985993c5fec8`
 
 **Remote:** `origin`
 
@@ -84,9 +84,9 @@ Part of the Skill: arena-wa-state
    - [x] *2KZA: Wüste: Wandenden und glatte Quader neben der Piste*
    - [x] *2KZB: Wüste: Schottentore in eigener Bauart statt Kachelmuster quer über der Strecke*
    - [x] *2KZC: Wüste: Häuserzeilen fertig gebaut und in Hang und Piste eingebunden*
-   - [ ] *2KZD: Wüste, eigene Durchsicht: Schluchtwände ohne Zinnen, Vorhangfalten und schräge Lappen, Absätze folgen den Gesteinsschichten*
+   - [x] *2KZD: Wüste, eigene Durchsicht: Schluchtwände ohne Zinnen, Vorhangfalten und schräge Lappen, Absätze folgen den Gesteinsschichten*
    - [ ] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
-   - [ ] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
+   - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -140,13 +140,15 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZD
+**Step:** 2KZF
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
+
+2KZD und 2KZF sind geprüft auf `0d1b108`. 2KZE bleibt offen: Die Farbe ist fertig, die Rippel sind noch nicht aus der Nähe abgenommen.
 
 Sitzung 42 (Agent 9D). Sitzung 41 brach ab, bevor sie committen konnte. Ihre Arbeit an 2KZD bis 2KZF lag nur in `/root/w9d` auf beiden Render-Sandboxes (gleiche Fassung) und ist mit diesem Commit gesichert. Kein Issue an Agent 9D, kein Go zu Tatooine, deshalb bleiben die übrigen Welten liegen. Durchsicht von 120 Blicken auf `592d0ed` ergab drei Mängel, die nicht gemeldet waren:
 
-**Stand der Umsetzung (Bilder geprüft, Pflichtprüfung läuft):**
+**Stand der Umsetzung:**
 
 - Wände aus Gesteinsschichten, Wandkrone ohne Zähne, feiner Deckel liegt überall über dem groben Land, Reihen nach echtem Abstand, Schutthänge mit Rinnen und Blöcken, niedrige Wände mit dünnen Schichten, Fels ohne verwaschene Projektion.
 - Abzweigweiser stehen nach der gezeichneten Oberfläche, nie unter Pistenhöhe, aus 48, 80 und 112 m frei zu sehen (8 von 8).
@@ -159,7 +161,7 @@ Sitzung 42 (Agent 9D). Sitzung 41 brach ab, bevor sie committen konnte. Ihre Arb
 
 ### NEXT STEP
 
-**Pflichtprüfung `gates.sh` auf dem letzten Commit abwarten**, dann Bericht mit Vergleich, Regeln, Quittung und Issue an den Auftraggeber. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
+**2KZE abschließen:** Rippel der Arena bei Sample 2.572 in Ultra aus der Nähe ansehen, wenn nötig in `src/game/surfaces.ts` ändern. Die Frage nach dem Go steht in Issue #34, Antwort zu Beginn der Sitzung lesen. Danach das Go des Auftraggebers zu Tatooine abwarten, erst dann die übrigen Welten in derselben Art, beginnend mit Ando Prime, dann 2OA. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen (ohne Anmeldung ist die API oft gesperrt, von der CPU-Sandbox aus geht sie).
 
 **Arbeitsweise auf den Render-Sandboxes:** eigener Klon `/root/w9d`, geänderte Dateien per tar übertragen und mit `git hash-object` vergleichen. Bilder: `/root/bin/w9d.sh`, Code in der fertigen Szene: `/root/bin/l9d.sh`, Tests: `/root/bin/t9d.sh`, Bildzeit: `/root/bin/kost9d.sh`. `/root/work` gehört früheren Sitzungen.
 
@@ -267,7 +269,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T03:31Z | 2KZD-2KZF | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-29T03:37Z | 2KZD-2KZF | `0d1b108b03d572a6c66a6b27a908985993c5fec8` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 516 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T03:28Z | 2KZD | Arbeitsbaum | Bildproben in Ultra (Geometriestufe 3): neun Blicke, dazu neun bei Nacht und im Sandsturm in Stufe 2 | PASS | Felsspitze der Arena-Gabelung geschlossen, Weiser nachts lesbar. |
 | 2026-12-29T03:15Z | 2KZD-2KZF | `997985df6e98425e092f45c72b6347015e84d32d` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 516 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-29T03:05Z | 2KZF | Arbeitsbaum | `ONLY="fork marks"`: Standort, Sicht und Wandkrone | PASS | 8 Weiser, alle aus drei Entfernungen frei. Grobes Land über der Krone an 3 bis 4 % der Stellen, vorher 17 % (Boonta-Kessel). |
@@ -375,7 +377,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2KZD: Wand um die Felsspitze jeder Gabelung, Bericht und Regeln.
+- **`THIS`:** 2KZD, 2KZF: Quittung.
+- **`0d1b108b03d572a6c66a6b27a908985993c5fec8`:** 2KZD: Wand um die Felsspitze jeder Gabelung, Bericht und Regeln.
 - **`997985df6e98425e092f45c72b6347015e84d32d`:** 2KZD bis 2KZF: Wandkrone, Schutt, Felsprojektion, Standort der Weiser.
 - **`03935ed7af4b97052aad386dbd57851acbb50704`:** 2KZD bis 2KZF: Zwischenstand aus Sitzung 41 gesichert.
 - **`5b5eb243e3defd0a0bfa264302065251edfd0eac`:** 2KZD bis 2KZF: Durchsicht und Plan.
