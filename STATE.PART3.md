@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `e4b213d` (3ZC Block A und 3ZE, 30.12. 00:47): alle fünf Pflichtprüfungen grün, 593 Modultests, keine Ausnahme.
+**Last Successful Commit:** `5caac55` (3ZC Block A und 3ZE mit Bildern, 30.12. 01:06): alle fünf Pflichtprüfungen grün, 593 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -86,7 +86,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `VERIFIED` für Block A und den Abgasstrahl (`e4b213d`). Das Urteil des Auftraggebers ist in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbeten. Auftrag vom 29.12. 21:37: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“. **Block B erst nach dem Go beginnen.**
+**Status:** `VERIFIED` für Block A und den Abgasstrahl (`5caac55`). Das Urteil des Auftraggebers ist seit 30.12. 01:06 in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8205640182) erbeten. Auftrag vom 29.12. 21:37: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“. **Block B erst nach dem Go beginnen.**
 
 - **Sitzung 24, FAIL von `ecfc03b`, drei echte Fehler an Block A:**
   1. **Schilder schwebten** 25 bis 45 mm vor dem Blech (alle vier Racer). Sie folgen jetzt der Verjüngung (`lean`) und bleiben auf ihrem Feld, gemessen 3 bis 16 mm, beide Seiten.
@@ -147,7 +147,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 1. **Urteil zu Block A in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block B (Boreas, Stiletto, Starling, Cicada) aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md).
 2. **Antwort von Agent 9E in [Issue 41](https://github.com/Cr0nFixXx/podracer/issues/41) lesen** (`triebwerk` in `KITS`). Danach `triebwerk.json` nach `src/assets/kits/` verschieben und den Import in `forge/cast.ts` anpassen. Nötig vor Block B: Die Datei hat 4,9 MB und läuft noch durch den Bündler.
-3. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh e536f91 e4b213d 25` (GPU-Maschine, Ergebnis `/root/reihe22.txt`).
+3. **Bildrate genauer messen, sobald der Rechner ruhig ist:** `/root/bin/reihe24.sh` (GPU-Maschine, rund 16 min, Ergebnis `/root/reihe24.txt`). Bisher ist Block A in beiden Paaren langsamer (2,5 und 9,7 ms), die Streuung desselben Stands ist aber größer. Optimieren ist Sache von Teil 4.
 4. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist. Stand 30.12. 00:42: 2KR `IN_PROGRESS`, letzter geprüfter Stand weiter `489fcf8`, der ist schon drin.
 
 #### Neue Anweisungen vom User
@@ -210,6 +210,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 30.12. 01:26 | 3ZC Block A, 3ZE | `5caac55` | Bildrate gegen `e536f91`, Cinder, „Hoch“, 20 s `boonta`, `reihe24.sh` (GPU-Maschine), Last 8 bis 18 | UNKLAR | neu 99,2 und 75,4 ms, alt 89,6 und 72,9 ms je Bild, gleicher Zielpunkt (1927,5 / 1654,7). Zeichnen auf dem Prozessor neu 70,9 und 67,6, alt 69,4 und 63,8 ms. Derselbe Stand schwankt um 17 bis 24 ms |
+| 30.12. 01:06 | 3ZC Block A, 3ZE | `5caac55` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, Einzeldatei-Build 20 s |
 | 30.12. 00:48 | 3ZC Block A | `e4b213d` | Bildproben WebGPU und WebGL2, Ruhe, Bremse, Lenkung (`bericht_a.sh`, GPU-Maschine) | PASS | gleiche Bilder auf beiden Schnittstellen, 0 Meldungen |
 | 30.12. 00:47 | 3ZC Block A, 3ZE | `e4b213d` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, Einzeldatei-Build 21 s |
 | 29.12. 23:46 | 3ZC Block A, 3ZE | `ecfc03b` | `gates.sh` (CPU-Maschine) | FAIL | drei Modultests: `Beschriftung` (Schilder 25 bis 43 mm vor dem Blech), `night lights` (Aurora, dahinter verdeckt der Gabbro), `Schaden: every part tears …` („brute 923 ms“). Strecken, Netz und alle Builds grün |
@@ -293,6 +295,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
+- **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
+- **`reihe22.sh` bricht nach 200 s ab**, ein Lauf braucht 220 bis 240 s. Nach dem Bau `reihe24.sh` nehmen (Limit 430 s). Das war der Grund für „kein Ergebnis“ in Sitzung 22, nicht die Last.
 - **Der Messlauf fährt immer den Aurora:** `bench.ts` setzt `PODS[0]`, egal was im Profil steht. `reihe13.sh` sagt über andere Racer deshalb nichts aus. Dafür gibt es `/root/bin/reihe17.sh <index>` (GPU-Maschine), es stellt den Racer nur in den Messkopien um.
 - **Bildrate mit zehn Gegnern** (Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 19 bis 20 Bilder/s auf WebGPU und rund 14 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **`/tmp/sync.sh`-Falle (29.12.):** Wer geänderte Dateien gesammelt auf die CPU-Maschine legt, überschreibt dort frische Messdateien mit alten. Nach jedem `miss_p.sh` sofort beide zurückholen (Grund für das FAIL von `cf2c32a`).
@@ -312,7 +316,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für 3ZC Block A und 3ZE (`e4b213d`), Werksbilder und Berichtsbilder neu
+- `THIS` Quittung für `5caac55`, Bildrate gemessen, Vorlage in Issue 32
+- `5caac55` Quittung für 3ZC Block A und 3ZE (`e4b213d`), Werksbilder und Berichtsbilder neu
 - `e4b213d` 3ZC: Schilder, Lampen und linker Cinder sitzen, Gabbro lädt schneller, Strahl dünner, FAIL von `ecfc03b` festgehalten
 - `ecfc03b` 3ZC: Düsentest zählt 20 Bauarten, Rennbild mit allen vier, FAIL von `7b8e256` festgehalten
 - `7b8e256` 3ZC Block A: Cinder, Aurora, Gabbro, Ironclad mit eigener Bauart. 3ZE: Abgasstrahl an der Lippe jeder Düse
