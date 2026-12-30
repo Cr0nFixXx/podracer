@@ -563,7 +563,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OD, 2SA: Messlauf, Nacht und WebGL2. Nur Dokumente.
+- `THIS`: Issue #42: Einzeldatei-Bau aus `tools/harness/gates.sh` genommen. Kein Spielcode.
+- `8bd0b15f1b8b264f639912d27a4495eacbb36472`: 2OD, 2SA: Messlauf, Nacht und WebGL2. Nur Dokumente.
 - `8035593b7bfe16ae67662d25cd3d0e96a2e1c7a4`: 2OD, 2SA: Quittung. Nur Dokumente.
 - **`28a01c9740faa40b1f3afff1d6dac4db147cbbe7`:** 2SA: vier eigene Startanlagen. 2OD: zwei alte Tests kennen offenes Land.
 - `438a456cfd15f08a6c413a16c4a5bbfe952b4f12`: 2OD: Land, Ufer und Sumpf neben dem Dschungelfluss-Sprint frei befliegbar.
