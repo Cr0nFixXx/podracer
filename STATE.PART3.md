@@ -222,7 +222,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 30.12. 03:36 | 3ZF, 3ZH, 3ZG | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | gezielte Tests vorab grün: Varianten, Einlässe, Eigene Bauart, Blender, refit, flap, Beschriftung, nozzle |
+| 30.12. 03:46 | 3ZF, 3ZH, 3ZG | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | gezielte Tests vorab grün: Varianten, Einlässe, Eigene Bauart, Blender, refit, flap, Beschriftung, nozzle |
+| 30.12. 03:36 | 3ZF | `4457f0a` | Modultest „Einlässe“ | FAIL | Haltering und vier Arme standen noch im Maul der Helix, `gates.sh` abgebrochen |
 | 30.12. 03:27 | 3ZG | `26b6e2b` | Zeit je Zeichenobjekt und Durchgang, „Ultra“ (`wer26.js`, `wer27.js`, GPU-Maschine) | MESSWERT | je Bild rund 2.900 Zeichenaufrufe Landschaft, 370 Gegner, 200 Spieler, 6.100 `writeBuffer`; dazu 118 Instanzmatrizen mit 6,4 MB (Landschaft) |
 | 30.12. 03:10 | 3ZF | `26b6e2b` | `gates.sh` ohne Einzeldatei-Build | FAIL | nur `refit: … large detachable cowls` (Gabbro) |
 | 30.12. 03:01 | 3ZG | `5caac55` | Prozessorprofil, 14 s `boonta`, „Ultra“ 2880 x 1620, sieben Gegner (`prof7e.mjs`, GPU-Maschine) | MESSWERT | 5,0 Bilder/s, Zeichnen auf dem Prozessor 105 ms, Karte 196 ms (Vorpass 62, Hauptbild 103) |
@@ -332,7 +333,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZH: Bleche, Klappen und Looks zum Tauschen. 3ZG: Gegner vollständig aufgewärmt. 3ZF: übrige Einlässe frei, FAIL von `26b6e2b` festgehalten
+- `THIS` 3ZF: Haltering und Arme aus dem Maul der Helix entfernt, Luftkanal ergänzt, FAIL von `4457f0a` festgehalten
+- `4457f0a` 3ZH: Bleche, Klappen und Looks zum Tauschen. 3ZG: Gegner vollständig aufgewärmt. 3ZF: übrige Einlässe frei, FAIL von `26b6e2b` festgehalten
 - `26b6e2b` 3ZF: Gabbro neu, freie Einlässe, neue Finne
 - `e8d1f15` Quittung für `5caac55`, Bildrate gemessen, Vorlage in Issue 32
 - `5caac55` Quittung für 3ZC Block A und 3ZE (`e4b213d`), Werksbilder und Berichtsbilder neu

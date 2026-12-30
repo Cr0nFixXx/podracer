@@ -888,7 +888,6 @@ def helix_motor():
     c = by(13, 40, 64)
     f = by(14, 36, 60)
     put(lathe([(0, 2.98), (0.298, 2.98), (0.330, 2.62), (0.450, 2.42), (0.545, 2.30), (0.545, 2.20), (0, 2.20)], f), 'steel', 'titan')
-    ring(0.282, 0.306, 3.270, 3.450, 'steel', 'graphite', f)
     # reaction tube: cold in front, gone blue behind, a flange at every frame, hoops between the windings
     put(lathe([(0.30, 2.20), (0.700, 2.20), (0.700, 2.13), (0.645, 2.08), (0.640, 0.02), (0.30, 0.02)], c, None, True), 'steel', 'titan', 0.005 if Q else 0)
     put(lathe([(0.30, 0.04), (0.640, 0.04), (0.632, -2.14), (0.30, -2.14)], c, None, True), 'steel', 'burnt', 0.005 if Q else 0)
@@ -908,8 +907,8 @@ def helix_motor():
             put(box(0.012, 0.060, 0.012, S_(a) @ T(0, 0.90, z) @ R('X', rad(40 if i % 2 else -40))), 'steel', 'graphite')
     for i, z in enumerate(BAY):
         ring(0.845, 0.885, z - 0.030, z + 0.030, 'steel', 'titan' if i % 2 else 'graphite', c, 0.004)
-        # the frame is a guide row as well: four strong arms carry the drum, thin vanes stand between them (podCells3.ts)
-        for a in (45, 135, 225, 315):
+        # four strong arms carry the drum. The first frame has none: it stands in the mouth (issue 32: no bars in front of an intake)
+        for a in (45, 135, 225, 315) if i else ():
             put(loft([[P_(a, r, z) + S_(a) @ Vector((x * h, 0, k)) for x, k in ((-1, 0.0), (0, 0.075), (1, 0.0), (0, -0.075))] for r, h in ((0.50 if i else 0.30, 0.034 if i else 0.020), (0.68, 0.024), (0.86, 0.030))]), 'steel', 'titan', 0.003 if Q else 0)
         for a in (22, 68, 112, 158, 202, 248, 292, 338) if i > 1 and Q else ():   # short posts between tube and frame
             put(box(0.040, 0.200, 0.036, S_(a) @ T(0, 0.752, z), (0.7, 1)), 'steel', 'graphite', 0.003)
@@ -937,7 +936,8 @@ def helix_motor():
     # burst shields: painted sheet on both flanks of one bay, they carry the name
     for a0, a1, key in ((64, 86, 'hull'), (94, 116, 'hull2'), (-86, -64, 'hull'), (-116, -94, 'hull2')):
         shell(a0, a1, 0.985, 0.98, 2.10, key, 0.014, None, 0.17, k=by(2, 6, 8))
-    # mouth: slim bell on four posts, painted band, ring vanes
+    # mouth: slim bell on four posts, painted band, a smooth duct down to the first wheel
+    put(lathe([(0.814, 2.58), (0.802, 3.10), (0.782, 3.62), (0.796, 3.62), (0.818, 3.10), (0.830, 2.58)], c, None, True), 'steel', 'titan')
     put(lathe([(0.740, 4.00), (0.744, 4.14), (0.762, 4.225), (0.790, 4.255), (0.816, 4.225), (0.830, 4.12), (0.822, 4.00)], c, None, True), 'steel', 'graphite')
     ring(0.776, 0.804, 4.236, 4.268, 'steel', 'polished', c, 0.006)
     ring(0.815, 0.868, 3.84, 3.985, 'hull', 'own', c)
