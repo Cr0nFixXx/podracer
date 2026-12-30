@@ -169,7 +169,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     const on = (mark: Plate['mark'], a: number, z: number, w: number): Plate => ({ mark, p: [sin(a * D) * 0.985, cos(a * D) * 0.985, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: 0.985 }); // (on the burst shields)
     return { skin, flaps, core: 0.4, paint: { front: null, rear: null }, plates: [on('name', 75, 1.66, 0.44), on('emblem', 105, 1.72, 0.27), on('volt', 75, 1.18, 0.24)], build: b => {
       b.body('helix_motor'); b.body('helix_technik'); const hi = b.q >= 3;
-      guides(b, [[3.36, 30, 0.300, 0.852]], [0.12, 0.17], [-0.20, -0.52], ALLOY.graphite); // (in the first frame of the girder)
+      guides(b, [[2.585, 30, 0.380, 0.830]], [0.09, 0.12], [-0.20, -0.48], ALLOY.graphite); // (behind the first wheel: nothing stands in the mouth)
       for (let i = 0; i < 9; i++) { if (!b.q && i % 3 !== 1) continue; const a = (Math.floor(i / 3) * 120 + (i % 3 - 1) * 8.5) * D, k = [10, 16, 22, 54, 80][b.q]; // coolant in three bundles, five eighths of a turn round the tube, beside the sashes (`PITCH` in bauart.py)
         b.put(i % 3 === 1 ? 'copper' : 'steel', tube(Array.from({ length: k + 1 }, (_, j) => { const t = j / k, w = a - 3.9 * t, r = 0.690 - 0.05 * Math.max(0, 1 - Math.min(t, 1 - t) * 22); return V(sin(w) * r, cos(w) * r, 2.09 - 4.18 * t); }), 0.036, k, [4, 4, 4, 8, 12][b.q]), undefined, i % 3 === 1 ? 0 : ALLOY.titan); }
       for (const s of SIDES) {
@@ -242,7 +242,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       b.body('gabbro_motor'); b.body('gabbro_technik'); b.pb.brk('petals', () => b.body('gabbro_kopf'));
       guides(b, [[2.98, 30, 0.36, 1.085]], [0.15, 0.18], [-0.18, -0.40], ALLOY.titan);
       b.pb.brk('slats', () => { for (const s of SIDES) b.put('steel', rbox(0.045, 0.08, 0.80, 0.010), M4.t(s * 0.27, 1.095, -3.02), ALLOY.graphite); for (let i = 0, n = b.q >= 3 ? 9 : 5; i < n; i++) b.put(i % 3 === 1 ? 'hull' : 'steel', rbox(0.52, 0.020, 0.105, 0.006), M4.trs(0, 1.112, -3.36 + i * 0.68 / (n - 1), 0.62), ALLOY.graphite); });
-      for (const s of SIDES) vent(b, s, M4.trs(s * 0.812, -0.812, -2.62, 0, 0, -s * PI / 4), 0.42, 0.86);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.812, -0.812, -2.62, 0, 0, -s * PI / 4), 0.52, 1.06);
       jacks(b, 1.050, -3.90, 12); electrode(b, 1.60, 0.3, 1.72, 0.9, 6); const lug = towLug(b, 1.165, -1.92, 0.95), fanZ = 3.28;
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 22, r0: 0.235, r1: 1.072, chord: [0.29, 0.37], tw: [0.44, 1.02] }, ...stages([[2.72, 28, 0.56, 1.07]], [0.16, 0.18])]), fanZ, fanMat: 'steel', fanSpin: 0.85, openRotor: true,
         spinner: lathe(prof([[0.234, 3.12, 1], [0.238, 3.32], [0.212, 3.46], [0.150, 3.60], [0.070, 3.69], [0, 3.715]]), b.q >= 3 ? 36 : 12, 0), binder: V(1.56, 0.3, 1.72), frontZ: 3.95, ...lug, throat: 1.02,

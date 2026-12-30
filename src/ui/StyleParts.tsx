@@ -1,5 +1,6 @@
 import { KIT_SLOTS, PART_COLOR, type PodKit } from '../game/settings';
-import { styleChoices, type StyleSlot } from '../game/styleChoices';
+import { useState } from 'react';
+import { CLASSIC_LOOKS, styleChoices, TRIM_LABELS, trimChoices, type StyleSlot, type TrimSlot } from '../game/styleChoices';
 
 /** Orthographic outlines identify the parts even on a pod fitted with another kit. */
 const diagrams: Record<Exclude<StyleSlot, 'canopy'>, string[]> = {
@@ -24,9 +25,18 @@ const diagrams: Record<Exclude<StyleSlot, 'canopy'>, string[]> = {
 };
 const tints = ['#9fd4ff', '#546170', '#ffab3d', '#dfe9f2', '#13cfeb', '#8b41c6', '#1eb999', '#bb1736', '#ffcb64', '#d86f46', '#12376c', '#b4f8de'];
 
+const SHEET_SIGNS = ['M5 4H27V12H5Z', 'M5 4H9M13 4H19M23 4H27M5 12H9M13 12H19M23 12H27M5 7V9M27 7V9', 'M5 4H27V12H5ZM8 8H24', 'M5 4H27V12H5ZM10 4 5 9M16 4 8 12M22 4 14 12M27 5 20 12'];
+const TRIM_SIGNS: Record<TrimSlot, string[]> = {
+  skin: ['M3 8H29M7 3V13M13 4V12M19 3V13M25 5V11', 'M3 8Q16 -1 29 8Q16 17 3 8Z'], nose: SHEET_SIGNS, mid: SHEET_SIGNS, stern: SHEET_SIGNS,
+  flaps: ['M5 13 24 3 28 5 9 15Z', 'M5 13 24 3 28 5 9 15ZM12 11.6h.3M16 9.6h.3M20 7.4h.3M24 5.4h.3', 'M4 13H15M8 10H19M12 7H23M16 4H27', 'M4 11 21 2M6 14 27 3M11 15 28 7'],
+};
+/** What the camera of the hangar looks at while a sheet or a flap is chosen. */
+const TRIM_VIEW: Record<TrimSlot, StyleSlot | 'flaps'> = { skin: 'fins', nose: 'intake', mid: 'fins', stern: 'nozzle', flaps: 'flaps' };
+
 interface Props {
+  podId: string;
   slot: StyleSlot;
-  onSlot: (slot: StyleSlot) => void;
+  onSlot: (slot: StyleSlot | 'flaps') => void;
   kit?: PodKit;
   select: (key: keyof PodKit, i: number) => void;
   swatches: string[];
@@ -35,24 +45,36 @@ interface Props {
   reset: () => void;
 }
 
-export function StyleParts({ slot, onSlot, kit, select, swatches, color, setColor, reset }: Props) {
+export function StyleParts({ podId, slot, onSlot, kit, select, swatches, color, setColor, reset }: Props) {
+  const [trim, setTrim] = useState<TrimSlot>(), slots = (Object.keys(trimChoices) as TrimSlot[]).filter(k => k !== 'skin' || CLASSIC_LOOKS.includes(podId)), at = trim && slots.includes(trim) ? trim : undefined;
   const paint = KIT_SLOTS.find(s => s.key === 'paint')!;
   return <div className="style-options">
     <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Steckplatz">
       {KIT_SLOTS.map(({ key, label, choices }) => key === 'paint' ? null :
-        <button key={key} data-slot={key} aria-pressed={slot === key} onClick={() => onSlot(key)}>
+        <button key={key} data-slot={key} aria-pressed={!at && slot === key} onClick={() => { setTrim(undefined); onSlot(key); }}>
           <span className="uppercase tracking-[0.17em] text-[11px] font-semibold">{label}</span>
           <span className="block text-xs text-stone-200">{choices[kit?.[key] ?? 0]}</span>
         </button>)}
     </div>
-    <div className="grid grid-cols-3 gap-1 mt-2" role="group" aria-label="Style-Teile" key={slot}>
+    <div className="grid gap-1.5 mt-1" style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }} role="group" aria-label="Karosserie und Klappen">
+      {slots.map(key => <button key={key} data-slot={key} aria-pressed={at === key} onClick={() => { setTrim(key); onSlot(TRIM_VIEW[key]); }}>
+        <span className="uppercase tracking-[0.17em] text-[11px] font-semibold">{TRIM_LABELS[key]}</span>
+        <span className="block text-xs text-stone-200 truncate">{trimChoices[key][kit?.[key] ?? 0]}</span>
+      </button>)}
+    </div>
+    {at ? <div className="grid grid-cols-2 gap-1 mt-2" role="group" aria-label={TRIM_LABELS[at]} key={at}>
+      {trimChoices[at].map((name, i) => <button key={name} data-kit={`${at}:${i}`} aria-pressed={(kit?.[at] ?? 0) === i} onClick={() => select(at, i)} className="flex items-center gap-2">
+        <svg viewBox="0 0 32 16" width="26" height="14" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round" strokeLinecap="round" fill="none" aria-hidden="true"><path d={TRIM_SIGNS[at][i]} /></svg>
+        {name}
+      </button>)}
+    </div> : <div className="grid grid-cols-3 gap-1 mt-2" role="group" aria-label="Style-Teile" key={slot}>
       {styleChoices[slot].map((name, i) => <button key={name} data-kit={`${slot}:${i}`} aria-pressed={(kit?.[slot] ?? 0) === i}
         onClick={() => select(slot, i)} className="flex items-center gap-2">
         {slot === 'canopy' ? <span className="glass-sample" style={{ backgroundColor: tints[i] }} /> :
           <svg viewBox="0 0 32 16" width="26" height="14" stroke="currentColor" strokeWidth="1.45" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={diagrams[slot][i]} /></svg>}
         {name}
       </button>)}
-    </div>
+    </div>}
     <div className="flex items-center justify-between mt-2 gap-2">
       <span className="text-[11px] shrink-0 uppercase tracking-widest text-stone-300">{paint.label}</span>
       <div className="flex gap-1">

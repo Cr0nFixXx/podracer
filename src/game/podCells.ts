@@ -9,6 +9,8 @@ import { roundNozzle } from './podEngineKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, four, kitPoints, towLug, electrode, casing, inner, bulkhead, coreDrum, coreCoils, coreVessel, coreHive, coreRadiator, coreSwirl, coreStages, horn, type CellPlan } from './podCellShop';
 import { LATE } from './podCells2';
 import { FRAMES } from './podCells3';
+import { CLASSICS } from './podClassics';
+import { fitTrim, splitTrim } from './podTrim';
 import type { EngineSpec } from './podParts';
 
 const { sin, cos, abs, max, min, sqrt } = Math;
@@ -45,7 +47,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
       // the bell: spun brass with a rolled rim, two ferrules where it is plugged on, a ring of stays inside
       b.block(0, PI, 2.84, 4); b.pb.brk('shroud', () => { b.round('copper', [[0.56, 2.88], [0.612, 2.89, 1], [0.625, 2.95], [0.612, 3.0, 1], [0.592, 3.02], [0.6, 3.16], [0.632, 3.36], [0.7, 3.56], [0.79, 3.7], [0.865, 3.765], [0.89, 3.772], [0.905, 3.795], [0.89, 3.82], [0.858, 3.812], [0.78, 3.745], [0.68, 3.59], [0.61, 3.4], [0.578, 3.2], [0.56, 3.04]], ALLOY.brass, b.q >= 3 ? 72 : b.q ? 30 : 16);
         if (b.q >= 2) { b.put('copper', torus(0.655, 0.014, 6, 44), M4.t(0, 0, 3.41), ALLOY.brass); b.bolts(0.625, 18, 0.01, 2.95, true); } });
-      b.round('dark', [[0.6, 3.3], [0.49, 3.3]]); b.round('steel', [[0.578, 3.28], [0.578, 3.345, 1], [0.5, 3.345, 1], [0.5, 3.24]], ALLOY.titan); if (b.q >= 3) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; b.put('copper', pipeOn([V(sin(a) * 0.13, cos(a) * 0.13, 3.56), V(sin(a) * 0.4, cos(a) * 0.4, 3.52), V(sin(a) * 0.665, cos(a) * 0.665, 3.55)], 0.012, 6), undefined, ALLOY.brass); }
+      b.round('dark', [[0.6, 3.3], [0.49, 3.3]]); b.round('steel', [[0.578, 3.28], [0.578, 3.345, 1], [0.5, 3.345, 1], [0.5, 3.24]], ALLOY.titan);
       coreCoils(b, 0.4, z0 - 0.08, z1 + 0.02, 8); b.ring('dark', [[z1, -0.3], [z1, -0.03]]); b.ring('dark', [[z0 - 0.03, -0.028], [z0 - 0.03, -0.3]]); b.ring('steel', [[z1 - 0.016, -0.05], [z1 - 0.014, 0.007], [z1 + 0.014, 0.007], [z1 + 0.016, -0.05]], ALLOY.brass);
       for (let i = 0; i < 3; i++) b.panel({ at: i * TAU / 3 + 0.2, half: PI / 3 - GAP / 0.58, z0: -2.5, z1: z0 - 0.02 }, { mode: 1, screws: 0.26, feat: i === 1 ? [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.6, d: 0.012, n: 5 }] : undefined }); casing(b, -3.74, -2.51, z => C.r(0, z) - 0.03, [0.12, 0.5, 0.9], 8, ALLOY.brass);
       for (const s of SIDES) b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.2, half: 0.46, z0: -2.45, z1: -1.3 }, { mode: 3, lift: 0.022, th: 0.034, screws: 0 }));
@@ -214,13 +216,16 @@ function standUp(id: string, plan: CellPlan) {
   return plan;
 }
 export function cellOf(id: string): CellPlan | null {
-  const make = PLANS[id]; if (!make) return null; let p = made.get(id); if (!p) made.set(id, p = standUp(id, make({} as EngineSpec))); return p;
+  const [own, key] = splitTrim(id), make = (key[0] === '1' && CLASSICS[own]) || PLANS[own]; if (!make) return null;
+  let p = made.get(id); if (!p) { p = !key || key[0] === '1' ? standUp(own, make({} as EngineSpec)) : cellOf(own)!; made.set(id, p = key ? fitTrim(p, key) : p); } return p;
 }
-export const isCell = (id: string) => id in PLANS;
+export const isCell = (id: string) => splitTrim(id)[0] in PLANS;
+/** Paint of the racers with an architecture of their own: matt and chipped. Their older look keeps the smooth one. */
+export const worksPaint = (id: string) => { const [own, key] = splitTrim(id); return own in FRAMES && !(key[0] === '1' && own in CLASSICS); };
 
 /** Everything of the engine that does not move and is the same on both banks. */
 export function buildCell(id: string, spec: EngineSpec, seg: number, pb: PartBuilder) {
-  const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg); b.id = id; const { throat, jet, ...rest } = plan.build(b);
+  const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg); b.id = splitTrim(id)[0]; b.sheets = plan.sheets && { ...plan.sheets, gone: [] }; const { throat, jet, ...rest } = plan.build(b); b.bare();
   const on = plan.paint?.skin && b.guest ? b.guest : b;
   return { ...rest, busy: on.busy, relief: on.relief, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
 }

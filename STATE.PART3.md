@@ -87,12 +87,15 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZF
+**Step:** 3ZH
 
 **Status:** `PENDING_CHECKS`. Ein ausdrückliches Go für Block B gibt es nicht. Der Auftraggeber hat am 30.12. in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) drei Dinge verlangt, sie gehen vor: Leistung (02:06), Gabbro und freie Einlässe (02:16), Skins und Teilevarianten (02:30). Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 25, 3ZF, Gabbro neu:** neu `gabbro.py`. Runder, verjüngter Rumpf statt Achteck (größter Radius 1,33 statt 1,54 m), Einlauf offen bis zur Wand, zwölf Schneidrollen außen auf der Schulter der Lippe, zwei Blechmäntel mit gezackter Teilung, dahinter Zahnkränze, Rippenblock und acht schlanke Zylinder. Beide Triebwerke tragen dieselbe gepfeilte Rückenfinne mit Ruder (vorher zwei Platten verschiedener Höhe mit Löchern).
-- **Sitzung 25, 3ZF, freie Einlässe:** Leitschaufeln des Cinder, Visier des Ironclad, Profile des Widders, Balken und Stäbe der Bastion entfernt.
+- **Sitzung 25, 3ZF, freie Einlässe:** Leitschaufeln des Cinder, Visier des Ironclad, Profile des Widders, Balken und Stäbe der Bastion, Streben von Kestrel und Nautil, Speichen und Ringe der Helix, Drähte des Quartett entfernt. Neuer Test „Einlässe“ prüft alle runden Mäuler. Offen: Style-Teile Gitter, Speichen, Visier, Wabe bleiben wählbar und werden Gegnern zugelost (`roster.ts`, Teil 2).
+- **Sitzung 25, FAIL von `26b6e2b`:** Nur `refit` (unit.ts): Die abreißbare Abdeckung des Gabbro war kürzer als 1,06 m. Jetzt 0,52 x 1,06 m.
+- **Sitzung 25, 3ZH, Varianten:** neu `podTrim.ts` (Schlüssel hinter der Racer-ID, `EngineSpec.trim`), `podClassics.ts` (Aurora vor `7b8e256` als Look „Klassik“), `klappen.py` (Siebblech, Lamellen, Krallen). Bug, Rumpf und Heck je Werk, Abgenommen, Titan, Carbon. Unter fehlendem Blech liegt ein Gerippe (`bones`). Auswahl im Hangar unter „Teile“, Klappen öffnen sich dabei.
+- **Sitzung 25, 3ZG, erster Teil:** Beim Aufwärmen gehen alle Stufen aller Gegner durch alle Durchgänge (`setDistance` in `podModel.ts`), vorher entstanden Zeichenobjekte erst im Rennen (1,6 ms je Netz und Durchgang). Mittelstufe endet spätestens bei 100 m.
 - **Sitzung 25, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 80 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 24, FAIL von `ecfc03b`, drei echte Fehler an Block A:**
@@ -184,6 +187,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 25, 3ZH und 3ZG:** neu `podTrim.ts`, `podClassics.ts`, `klappen.py`. `podCells.ts`, `podCellShop.ts` (`sheets`, `bare`), `podParts.ts`, `podFlaps.ts`, `podKitParts.ts`, `podAssembly.ts`, `podModel.ts`, `podNozzles.ts`, `forge/cell.ts` (`cast` mit drei Maßen, `curl`), `styleChoices.ts`, `settings.ts`, `showroom.ts`, `StyleParts.tsx`, `screens.tsx`, `unitPods.ts` (fünf Tests).
 - **Sitzung 25, 3ZF:** neu `gabbro.py`. `block_a.py` (alter Gabbro, Leitschaufeln des Cinder, Visier des Ironclad gelöscht), `bauart.py` (Profile des Widders), `triebwerk.py`, `triebwerk.json` (acht Teile), `podCells3.ts` (`brute`), `podCells2.ts` (Bastion), `podLayouts.ts` (Finnen, Kufe), `lights.ts`, `podDamage.ts` (drei Namen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`.
 - **Sitzung 24, Fehler an Block A:** `podCells3.ts` (Schilder), `lights.ts` (Aurora, Gabbro), `podWounds.ts` (`near`, `covers`), `render/exhaust.ts` (`torn`, `skin`), `block_a.py`, `triebwerk.json` (nur `cinder_motor`), `pods-baseline.json` (nur Cinder), Bericht, Regeln.
 - **Sitzung 23, 3ZC Block A und 3ZE:** neu `block_a.py`, `podJets.ts`, Bericht mit fünf Bildern. `triebwerk.py`, `triebwerk.json`, `gondel.py` und `gondel.json` (drei Teile gelöscht), `podCells3.ts` (vier Bauarten), `podCells.ts` und `podCellShop.ts` (alte Entwürfe gelöscht), `render/exhaust.ts` (neu geschrieben), `podEngineKit.ts` (`markOutlet`), `podMaterials.ts`, `podModel.ts`, `podNozzles.ts`, `podNozzleForms.ts`, `podCockpits.ts`, `lights.ts` (`lampSeats`), `data.ts` (vier Beschreibungen), `unitPods.ts`, `unit.ts`, `shaderlimits.ts`, Messdateien, vier Werksbilder, Regeln, ADR 0032.
@@ -218,7 +222,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 30.12. 03:05 | 3ZF | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | gezielte Tests vorab grün: Beschriftung, night lights, Schaden, nozzle, Eigene Bauart, Blender, Abgasstrahl, flap |
+| 30.12. 03:36 | 3ZF, 3ZH, 3ZG | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | gezielte Tests vorab grün: Varianten, Einlässe, Eigene Bauart, Blender, refit, flap, Beschriftung, nozzle |
+| 30.12. 03:27 | 3ZG | `26b6e2b` | Zeit je Zeichenobjekt und Durchgang, „Ultra“ (`wer26.js`, `wer27.js`, GPU-Maschine) | MESSWERT | je Bild rund 2.900 Zeichenaufrufe Landschaft, 370 Gegner, 200 Spieler, 6.100 `writeBuffer`; dazu 118 Instanzmatrizen mit 6,4 MB (Landschaft) |
+| 30.12. 03:10 | 3ZF | `26b6e2b` | `gates.sh` ohne Einzeldatei-Build | FAIL | nur `refit: … large detachable cowls` (Gabbro) |
 | 30.12. 03:01 | 3ZG | `5caac55` | Prozessorprofil, 14 s `boonta`, „Ultra“ 2880 x 1620, sieben Gegner (`prof7e.mjs`, GPU-Maschine) | MESSWERT | 5,0 Bilder/s, Zeichnen auf dem Prozessor 105 ms, Karte 196 ms (Vorpass 62, Hauptbild 103) |
 | 30.12. 01:26 | 3ZC Block A, 3ZE | `5caac55` | Bildrate gegen `e536f91`, Cinder, „Hoch“, 20 s `boonta`, `reihe24.sh` (GPU-Maschine), Last 8 bis 18 | UNKLAR | neu 99,2 und 75,4 ms, alt 89,6 und 72,9 ms je Bild, gleicher Zielpunkt (1927,5 / 1654,7). Zeichnen auf dem Prozessor neu 70,9 und 67,6, alt 69,4 und 63,8 ms. Derselbe Stand schwankt um 17 bis 24 ms |
 | 30.12. 01:06 | 3ZC Block A, 3ZE | `5caac55` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, Einzeldatei-Build 20 s |
@@ -326,7 +332,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZF: Gabbro neu, freie Einlässe, neue Finne
+- `THIS` 3ZH: Bleche, Klappen und Looks zum Tauschen. 3ZG: Gegner vollständig aufgewärmt. 3ZF: übrige Einlässe frei, FAIL von `26b6e2b` festgehalten
+- `26b6e2b` 3ZF: Gabbro neu, freie Einlässe, neue Finne
 - `e8d1f15` Quittung für `5caac55`, Bildrate gemessen, Vorlage in Issue 32
 - `5caac55` Quittung für 3ZC Block A und 3ZE (`e4b213d`), Werksbilder und Berichtsbilder neu
 - `e4b213d` 3ZC: Schilder, Lampen und linker Cinder sitzen, Gabbro lädt schneller, Strahl dünner, FAIL von `ecfc03b` festgehalten

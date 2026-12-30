@@ -19,7 +19,7 @@ import PodPreview from './PodPreview';
 import { EngineTest } from './EngineTest';
 import type { TestStandClock } from '../game/soundDesign';
 import { StyleParts } from './StyleParts';
-import type { StyleSlot } from '../game/styleChoices';
+import { styleChoices, type StyleSlot } from '../game/styleChoices';
 import { OnlineSeats, hostCanStart } from './Online';
 import type { OnlineLobby } from '../net/lobby';
 import bg from '../assets/menu-bg.jpg';
@@ -370,12 +370,12 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const pickWho = (n: 1 | 2) => { setWho(n); setSel(n === 1 ? profile.podId : profile.player2.podId); };
   const setColor = (i: number, v: string) => { const cols = [...custom.colors] as [string, string, string]; cols[i] = v; setCustom({ ...custom, colors: cols }); };
   const setTune = (k: StatKey, v: number) => setCustom({ ...custom, tuning: { ...custom.tuning, [k]: Math.max(0, Math.min(5, v)) } });
-  const [inspect, setInspect] = useState<StyleSlot>();
+  const [inspect, setInspect] = useState<StyleSlot | 'flaps'>();
   const [detail, setDetail] = useState<'pilot' | 'spinner'>();
   const pilotView = detail === 'pilot';
   const setKit = (k: keyof PodKit, v: number) => {
     setDetail(k === 'spinner' ? 'spinner' : undefined);
-    if (k !== 'paint' && k !== 'spinner') setInspect(k);
+    if (k in styleChoices || k === 'flaps') setInspect(k as StyleSlot | 'flaps');
     setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
   };
   const [tab, setTab] = useState<'lack' | 'teile'>('lack');
@@ -478,7 +478,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
                 </button>
               </div>
               </>) : (
-                <StyleParts slot={inspect ?? 'fins'} onSlot={slot => { setDetail(undefined); setInspect(slot); }} kit={custom.kit} select={setKit}
+                <StyleParts podId={sel} slot={!inspect || inspect === 'flaps' ? 'fins' : inspect} onSlot={slot => { setDetail(undefined); setInspect(slot); }} kit={custom.kit} select={setKit}
                   swatches={SWATCHES} color={custom.partColor} setColor={partColor => setCustom({ ...custom, partColor })}
                   reset={() => { setCustom({ ...custom, kit: undefined }); setInspect(undefined); }} />
               )}

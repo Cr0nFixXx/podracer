@@ -11,6 +11,7 @@ import { assembleBankFlaps } from './podFlaps';
 import { BINDERS, buildBinder3D } from './podBinder';
 import { pressureTargets, serviceCover } from './podMechanics';
 import { addTargets, binderTargets, Ride, rideTargets, springStruts, type Carrier, type Run } from './podRide';
+import { withTrim } from './podTrim';
 import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
@@ -18,7 +19,7 @@ import { damageModel, type DamageModel } from './podDamage';
 import { flapSweep } from './podKeepOut';
 import { MARK, ensureMask, forge, PAINT, setAlloy } from './forge';
 import { FRAMES } from './podCells3';
-import { isCell } from './podCells';
+import { isCell, worksPaint } from './podCells';
 import { farHull, type FarAxis, type NearPart } from './podFar';
 
 /** Tessellation of a pod build (detail level of the pods 1..4 = Niedrig, Hoch, Ultra, Extrem): the player pod 20 / 28 / 40 / 56 segments;
@@ -378,7 +379,7 @@ export function kitHome(st: KitSet, skins: readonly Skin[], off: { x: number; y:
   return undefined;
 }
 /** Where the flaps of one engine swing: its add-on parts stay out of there. */
-const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => flapSweep(`${def.id}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0);
+const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => flapSweep(`${withTrim(def.id, kit.trim)}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0);
 /** How the add-on parts of a player pod are fastened, per outfit and part: what its feet stand on and what it breaks off with (checks only). */
 export function kitFooting(def: PodDef, seg: number, head: PilotHead, kits: KitSpec[]) {
   const { b, engineExtras, model, wanted } = base(def, seg, head, false), L = b.layout, out: { kit: number; side: -1 | 1; set: KitSet; feet: (string | null)[]; home?: string }[] = [];
@@ -417,8 +418,8 @@ type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[];
 const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
   codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27,
   vortex: 0.22, khepra: 0.177, helix: 0.316, cinder: 0.29 };
-function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
-  const L = podLayout(def);
+function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean, trim?: string) {
+  const L = podLayout(def); if (trim) for (const em of L.engines) em.spec = { ...em.spec, trim };
   const spread = bankSpacing[def.id] ?? 0.329;
   for (const em of L.engines) em.x += Math.sign(em.x)*spread;
   // what is described next to the engines moves out with them (the extras are shifted when they are added)
@@ -433,7 +434,7 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   }
   const ck = cockpitGeo(L, seg, head, detailFor(seg, isOpponent));
   /** a remade racer is painted smooth all over (`enamel` in podMaterials.ts) */
-  const even = (sets: Iterable<Map<string, THREE.BufferGeometry>>) => { if (isCell(def.id)) for (const s of sets) { const g = s.get('hull'); if (g) setAlloy(g, def.id in FRAMES ? PAINT.worn : PAINT.smooth); } };
+  const even = (sets: Iterable<Map<string, THREE.BufferGeometry>>) => { if (isCell(def.id)) for (const s of sets) { const g = s.get('hull'); if (g) setAlloy(g, worksPaint(withTrim(def.id, trim)) ? PAINT.worn : PAINT.smooth); } };
   even([ck.parts, ...ck.breakParts.map(p => p.parts)] as Map<string, THREE.BufferGeometry>[]);
   const eye = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z).add(ck.info.eye);
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);
@@ -579,7 +580,7 @@ function cockpitViewScale(parts: Iterable<THREE.BufferGeometry>, eye: THREE.Vect
 
 /** `kit`: Tuning-Teile + Style-Teile (podKitParts.ts); their geometry joins the engine buckets – no extra draws except double flaps. */
 export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: KitSpec = NO_KIT): HeroAssembly {
-  const { b, ck, engineExtras, model, wanted } = base(def, seg, head, false); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
+  const { b, ck, engineExtras, model, wanted } = base(def, seg, head, false, kit.trim); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const banks: HeroBank[] = []; const br = new Breaks(); const outOf = flameOutOf(L, wanted);
   for (const side of [-1, 1] as const) {
     const mounts = L.engines.map((em, index) => ({ em, index })).filter(m => sideOf(m.em.x) === side);
@@ -593,7 +594,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       const eg = engineGeo(em.spec, seg);
       return { off: new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z), spec: em.spec, hard: eg.hard, eg };
     });
-    const flapBuild = assembleBankFlaps(def.id, bankSlots, side, seg, kit.tune.airbrake ?? 0, false);
+    const flapBuild = assembleBankFlaps(withTrim(def.id, kit.trim), bankSlots, side, seg, kit.tune.airbrake ?? 0, false);
     if (flapBuild.hardware) owned.push(flapBuild.hardware);
     if (flapBuild.rams) owned.push(flapBuild.rams);
     const skins = isWerk(kit) ? null : bankSkins(bankSlots, side, seg, wanted, model, engineExtras, piv, flapBuild.perEngineCowl);
@@ -702,7 +703,7 @@ function farStage(def: PodDef, L: PodLayout, near: Pick<RivalAssembly, 'banks' |
 
 /** `pattern`: livery pattern 0..5; undefined / negative = the pod's factory pattern. */
 export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors: [string, string, string], pattern?: number, kit: KitSpec = NO_KIT, /** the near stage hands its own to the middle one */ shared?: Ride | null): RivalAssembly {
-  const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [], ride = shared ?? (L.ride ? new Ride(L) : null);
+  const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true, kit.trim); const L = b.layout; const owned: THREE.BufferGeometry[] = [], ride = shared ?? (L.ride ? new Ride(L) : null);
   const liv = pattern !== undefined && pattern >= 0 ? pattern : L.livery;
   const glowCol = new THREE.Color(colors[2]), glowBoost = glowCol.clone().multiplyScalar(1.2);
   const linkCol = new THREE.Color(binderTint(def, colors[2]));
@@ -731,7 +732,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const eg = engineGeo(em.spec, seg);
       return { off: new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z), spec: em.spec, hard: eg.hard, eg };
     });
-    const flapBuild = assembleBankFlaps(def.id, bankSlots, side, seg, kit.tune.airbrake ?? 0, true);
+    const flapBuild = assembleBankFlaps(withTrim(def.id, kit.trim), bankSlots, side, seg, kit.tune.airbrake ?? 0, true);
     const skins = isWerk(kit) ? null : bankSkins(bankSlots, side, seg, wanted, model, engineExtras, piv, flapBuild.perEngineCowl);
     sideMs.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot], ox = off.x, oy = off.y, oz = off.z;

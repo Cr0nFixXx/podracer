@@ -40,6 +40,8 @@ export interface FormPlan { style: NozzleForm; finish: NozzleFinish; n?: number;
 export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
+/** Nozzle of an older look (podClassics.ts). */
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
@@ -77,7 +79,7 @@ export function nozzlePlanFor(podId: string): NozzlePlan {
 }
 
 export function nozzlePlanForSpec(spec: EngineSpec): NozzlePlan {
-  return nozzlePlanFor(podIdForSpec(spec));
+  const id = podIdForSpec(spec); return (spec.trim?.[0] === '1' && CLASSIC_NOZZLES[id]) || nozzlePlanFor(id);
 }
 
 interface PetalBuilder {

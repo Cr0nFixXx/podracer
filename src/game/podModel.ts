@@ -23,6 +23,7 @@ import { podLayout, type PodLayout } from './podLayouts';
 import { LooseParts } from './podLoose';
 import { Scars, type Where } from './podWounds';
 import { marksOf, outwards } from './podMarks';
+import { trimKey, withTrim, type Trim } from './podTrim';
 import { markMaterial } from './podMarkArt';
 import { MASK } from './forge';
 import { AWAKE, type Wake } from './podStart';
@@ -261,7 +262,7 @@ function binderMiddle(geos: THREE.BufferGeometry[]) {
   return all.getCenter(new THREE.Vector3());
 }
 
-export interface PodLook { pattern?: number; finish?: number; kit?: { fins?: number; intake?: number; nozzle?: number; canopy?: number; spinner?: number; /** paint of the add-on parts: 0 Werk · 1 first colour · 2 second colour · 3 `partColor` */ paint?: number }; tune?: Partial<Record<StatKey, number>>; /** the own colour of the add-on parts, '#rrggbb' */ partColor?: string }
+export interface PodLook { pattern?: number; finish?: number; kit?: { fins?: number; intake?: number; nozzle?: number; canopy?: number; spinner?: number; /** paint of the add-on parts: 0 Werk · 1 first colour · 2 second colour · 3 `partColor` */ paint?: number } & Trim; tune?: Partial<Record<StatKey, number>>; /** the own colour of the add-on parts, '#rrggbb' */ partColor?: string }
 export function buildPodModel(def: PodDef, colors: [string, string, string], quality = 2, texRes = 1024, isOpponent = false, opts?: PodLook, relief = true): PodVisual {
   const seg = segFor(quality, isOpponent);
   const texSize = texRes >= 2048 && !isOpponent ? 2048 : 1024;
@@ -290,7 +291,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     if (!spinner) return g;
     const copy = spinnerUVs(g.clone()); owned.push(copy); return copy;
   };
-  const kit: KitSpec = { fins: opts?.kit?.fins ?? 0, intake: opts?.kit?.intake ?? 0, nozzle: opts?.kit?.nozzle ?? 0, tune: tuneTiers(opts?.tune), paint: opts?.kit?.paint ?? 0 };
+  const kit: KitSpec = { fins: opts?.kit?.fins ?? 0, intake: opts?.kit?.intake ?? 0, nozzle: opts?.kit?.nozzle ?? 0, tune: tuneTiers(opts?.tune), paint: opts?.kit?.paint ?? 0, trim: trimKey(opts?.kit) };
   // Shared canopy materials use the same shader, without an extra pipeline per tint.
   const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
   const glowCol = new THREE.Color(colors[2]);
@@ -386,10 +387,18 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     farLight.userData.power = 1; farLight.userData.lost = 0;
     farGrp.add(farLight);
 
+    // Before the start every stage goes through every pass once, seen or not. What the warm-up leaves out is made when it is first drawn: 1.6 ms for each mesh and
+    // pass, over 100 ms when a Gegner changes its stage in the middle of the race (measured on Ultra, issue 32, 30.12.2026).
+    const culled = new Map<THREE.Object3D, boolean>();
     const setDistance = (d: number, forceAll = false) => {
-      if (forceAll) { detail.visible = nearGrp.visible = midGrp.visible = farGrp.visible = true; return; }
+      if (forceAll) {
+        detail.visible = nearGrp.visible = midGrp.visible = farGrp.visible = true; for (const m of shadowMeshes) m.castShadow = true; fhM.castShadow = true;
+        if (!culled.size) body.traverse(o => { if ((o as THREE.Mesh).isMesh) { culled.set(o, o.frustumCulled); o.frustumCulled = false; } }); return;
+      }
+      if (culled.size) { culled.forEach((was, o) => { o.frustumCulled = was; }); culled.clear(); }
       // the middle stage takes over at 22 m and hands on to the far one at 60 m (× „Gegner-Pod-Detail“); without it the near one stays up to 48 m
-      const useNear = d < (M ? 22 : 48) * podLodScale, useMid = !!M && !useNear && d < 60 * podLodScale;
+      // (never beyond 100 m: there a pod is 150 pixels long, the far stage is measured from the near one and takes 3 draws instead of 27, in every pass)
+      const useNear = d < (M ? 22 : 48) * podLodScale, useMid = !!M && !useNear && d < Math.min(100, 60 * podLodScale);
       nearGrp.visible = useNear; midGrp.visible = useMid; detail.visible = useNear || useMid;
       farGrp.visible = !detail.visible && d < 520 * Math.max(1, podLodScale);
       const wantSh = d < 78 * Math.min(2, podLodScale);
@@ -547,7 +556,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const hull = side < 0 ? hullL : hullR;
     /** emblem, name and warnings of these engines: one mesh, it bends with the skin after a hit */
     const letter = (list: { off: THREE.Vector3; geo: typeof bank.engines[number]['geo'] }[]) => {
-      const g = marks && marksOf(def.id, list.map(e => ({ off: e.off, geo: e.geo, out: outwards(bank.pivot.x + e.off.x) })), seg >= 56); if (!g || !marks) return;
+      const g = marks && marksOf(withTrim(def.id, kit.trim), list.map(e => ({ off: e.off, geo: e.geo, out: outwards(bank.pivot.x + e.off.x) })), seg >= 56); if (!g || !marks) return;
       const m = new THREE.Mesh(g, marks); m.name = 'Beschriftung'; m.renderOrder = 1; m.castShadow = false; m.receiveShadow = true; engGrp.add(m); A.owned.push(g); animate.bend(bi, g);
     };
     for (const { index, off, geo: eg, flaps: egFlaps } of bank.engines) {

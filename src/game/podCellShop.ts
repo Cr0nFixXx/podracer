@@ -6,6 +6,7 @@ import { cast, type CastStep } from './forge/cast';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey, type PartBuilder } from './podKit';
 import type { EngineGeo, EngineSpec, HardPoints } from './podParts';
 import type { Plate } from './podMarks';
+import { bones, cutSheets, looseScrews, type Sheets } from './podTrim';
 
 const { sin, cos, abs, max, min, round } = Math;
 export const PI = Math.PI, TAU = 2 * PI, HALF = PI / 2, D = PI / 180, GAP = 0.005;
@@ -16,7 +17,7 @@ export const SIDES = [-1, 1];
 /** Arm that turns a guide vane of the compressor, it follows the thrust. `ring` 0 = first row, every further one moves less. */
 export interface Lever { cast: string; at: number; p: [number, number, number]; gain: number; ring: number }
 export interface CellPlan {
-  skin: Cell; flaps: Klappe[]; levers?: Lever[];
+  skin: Cell; flaps: Klappe[]; levers?: Lever[]; /** sheets the player took off or swapped */ sheets?: Sheets;
   /** signs at fixed places, for a body without a painted skin */ plates?: Plate[];
   /** painted lengths for the markings (podMarks.ts), where they are not simply the skin in front of the flaps and behind them; null = none. `skin` = another body that carries them */ paint?: { skin?: Cell; front?: [number, number] | null; rear?: [number, number] | null };
   /** radius of the core under the flaps: the rams stand on it */ core: number;
@@ -28,13 +29,22 @@ export interface CellPlan {
 export class Bau {
   readonly q: number; readonly n: number; readonly lv = forgeLevel();
   /** racer this engine belongs to: picks the cover of the turbine (`SHROUDS`) */ id = '';
+  /** sheets the player took off or swapped (podTrim.ts); what can break off keeps its own */ sheets?: Sheets;
   constructor(readonly pb: PartBuilder, readonly C: Cell, readonly L: number, readonly seg: number, readonly off: THREE.Matrix4 | undefined = undefined) { this.q = seg < 20 ? 0 : seg < 24 ? 1 : seg < 40 ? 2 : seg < 56 ? 3 : 4; const slim = C.r(0, 0) < 0.82; this.n = this.q >= 4 ? (slim ? 84 : 112) : this.q === 3 ? (slim ? 46 : 60) : seg; } // (a slim engine needs fewer steps round it for the same facets)
-  put(k: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, alloy = 0, liv?: [number, number, number]) { const was = this.pb.alloy; this.pb.alloy = k === 'hull' ? ALLOY.polished : alloy; // (on paint: smooth, see `enamel`)
+  put(k: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, alloy = 0, liv?: [number, number, number]) {
+    if (k !== 'hull' || !this.sheets || this.pb.breaking) return this.lay(k, g, m, alloy, liv);
+    for (const c of cutSheets(g, m, this.sheets)) this.lay(c.key ?? 'hull', c.geo, m, c.alloy ?? 0, c.key ? undefined : liv);
+  }
+  private lay(k: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, alloy = 0, liv?: [number, number, number]) { const was = this.pb.alloy; this.pb.alloy = k === 'hull' ? ALLOY.polished : alloy; // (on paint: smooth, see `enamel`)
     this.pb.add(k, g, this.off ? this.off.clone().multiply(m ?? new THREE.Matrix4()) : m, liv); this.pb.alloy = was; }
   /** pieces of a part from Blender in the step of this model; a Gegner below „Ultra“ has one of its own */
   pieces(name: string) { return cast(name, (this.q ? max(0, this.q - 2) : 3) as CastStep); }
   /** a whole body from Blender: there at every distance, it has no plain form beside it */
-  body(name: string, m?: THREE.Matrix4, /** other tempers for a part that is used several times */ temper?: Record<number, number>) { for (const c of this.pieces(name)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, temper?.[c.alloy] ?? c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
+  body(name: string, m?: THREE.Matrix4, /** other tempers for a part that is used several times */ temper?: Record<number, number>) {
+    const S = this.pb.breaking ? undefined : this.sheets, all = this.pieces(name); if (S) all.sort((a, b) => +b.key.startsWith('hull') - +a.key.startsWith('hull')); // (the sheets first: their screws go with them)
+    for (const c of all) { if (S && !c.key.startsWith('hull')) { const g = looseScrews(c.geo, m, S); if (!g) continue; c.geo = g; }
+      this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, temper?.[c.alloy] ?? c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
+  }
   /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
   cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** x round the engine, y outwards, z forward */
@@ -48,8 +58,11 @@ export class Bau {
   panel(f: Field, o: { mode?: number; th?: number; feat?: Feat[]; screws?: number; lift?: number; rad?: number; /** it stands free: give it a ribbed inside */ under?: Klappe['inside'] } = {}) {
     const e = (v: Field['z0']) => (typeof v === 'number' ? v : v(f.at)), z0 = e(f.z0), z1 = e(f.z1); if ((o.lift ?? 0) > 0.01 || this.pb.breaking) this.block(f.at, f.half, z0, z1); // (what can tear off carries no letters)
     for (const q of o.feat ?? []) { const at = f.at + f.half * (q.x0 + q.x1 - 1), half = f.half * abs(q.x1 - q.x0), a = mixN(z0, z1, q.y0), b = mixN(z0, z1, q.y1); if (q.k === 'raise') this.relief.push([at, half, a, b, q.d]); else if (q.k !== 'groove') this.block(at, half, a, b); }
+    if (this.sheets && !this.pb.breaking && this.sheets.at((z0 + z1) / 2) === 1) { const th = (o.th ?? 0.026) - (o.lift ?? 0); this.sheets.gone.push([f.at, f.half, min(z0, z1), max(z0, z1), this.C.r(f.at, min(z0, z1)) - th, this.C.r(f.at, max(z0, z1)) - th]); return; } // (taken off, its studs with it)
     this.put('hull', panelOf(this.C, f, this.seg, { L: this.L, ...o })); if (o.under) this.put('hull', underOf(this.C, f, o.under, o.lift ?? 0, o.th ?? 0.026, this.L)); if (this.q >= 3 && o.screws !== 0) this.put('steel', studs(border(this.C, f, (o.screws ?? 0.14) * 1.25, 0.036, (o.lift ?? 0) - 0.001), 0.0085, this.q === 4 ? 8 : 6));
   }
+  /** ribs and lines where a sheet is missing; call it last */
+  bare() { if (this.sheets?.gone.length && this.q >= 2) bones(this.sheets.gone, this.q >= 3, (k, alloy, pts, r) => this.lay(k, pipeOn(pts, r, this.q >= 3 ? 6 : 4), undefined, alloy)); }
   ring(k: MatKey, p: [number, number][], alloy = 0, on: Cell | number = this.C) { this.put(k, ringOn(on, p, this.n), undefined, alloy); }
   round(k: MatKey, p: [number, number, (0 | 1)?][], alloy = 0, n = this.n) { this.put(k, lathe(prof(p), n, 0), undefined, alloy); }
   bolts(r: number, n: number, size: number, z: number, out = false, k: MatKey = 'steel') { if (this.q < 3) return; const c = this.q === 4 ? n : round(n * 0.7); this.put(k, studs(Array.from({ length: c }, (_, i) => { const m = this.at((i + 0.5) / c * TAU, r, z); return out ? m : m.multiply(M4.trs(0, 0, 0, HALF)); }), size * 1.25, 6)); }

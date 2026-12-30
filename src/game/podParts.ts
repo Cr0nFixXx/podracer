@@ -7,11 +7,11 @@ import { buildEngineFlapsForSpec, podIdForSpec } from './podFlaps';
 import { buildPodNozzle } from './podNozzles';
 import { markOutlet, splitFlame } from './podEngineKit';
 import { forge, heatMask, setAlloy, PAINT } from './forge';
-import { FRAMES } from './podCells3';
-import { buildCell, isCell } from './podCells';
+import { buildCell, isCell, worksPaint } from './podCells';
+import { withTrim } from './podTrim';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
-export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
+export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; /** sheets and flaps of the player's choice (podTrim.ts) */ trim?: string }
 /** Radial airbrake / steering scoop flap. `phi`: radial mount angle around +Z (0 = top, +PI/2 = +X). `dir`: +1 forward, -1 aft. `sign`: -dir. */
 export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; phi?: number; dir?: 1 | -1; gain?: number; }
 /** Hard points of an engine: where Tuning-Teile and Style-Teile attach (podKitParts.ts). Engine space, metres.
@@ -94,15 +94,16 @@ function placeHeat(eg: EngineGeo, L: number) {
 }
 
 export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
-  const key = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}`;
+  const key = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}|${spec.trim ?? ''}`;
   const hit = cache.get(key); if (hit) return hit;
+  if (spec.trim) { const own = [...cache.keys()].filter(k => !k.endsWith('|')); while (own.length > 5) cache.delete(own.shift()!); } // (the hangar can click through hundreds of outfits)
   const made = forge(seg, () => makeEngine(spec, seg)); cache.set(key, made); return made;
 }
 function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
-  const { L, R } = spec, id = podIdForSpec(spec);
+  const { L, R } = spec, id = withTrim(podIdForSpec(spec), spec.trim);
   if (isCell(id)) { // every racer has a body of its own
     const pb = new PartBuilder(), made = buildCell(id, spec, seg, pb), eg = { ...made, R, L, cell: true, parts: new Map(), breakParts: [], flaps: buildEngineFlapsForSpec(spec, made.hard, seg, 1) } as EngineGeo;
-    fitSpinner(eg, spec); eg.petals.dispose(); eg.petals = buildPodNozzle(spec, eg.hard, seg, seg < 20 ? undefined : pb); if (eg.petals.userData.jets) splitFlame(eg, eg.petals.userData.jets, spec.L, seg); markOutlet(eg, eg.petals, eg.hard.nozzle.slot); eg.parts = pb.build(); eg.breakParts = pb.buildBreaks(); for (const set of [eg.parts, ...eg.breakParts.map(b => b.parts)]) { const h = set.get('hull'); if (h) setAlloy(h, id in FRAMES ? PAINT.worn : PAINT.smooth); } return placeHeat(eg, L); // (all of its paint is smooth, `enamel`)
+    fitSpinner(eg, spec); eg.petals.dispose(); eg.petals = buildPodNozzle(spec, eg.hard, seg, seg < 20 ? undefined : pb); if (eg.petals.userData.jets) splitFlame(eg, eg.petals.userData.jets, spec.L, seg); markOutlet(eg, eg.petals, eg.hard.nozzle.slot); eg.parts = pb.build(); eg.breakParts = pb.buildBreaks(); for (const set of [eg.parts, ...eg.breakParts.map(b => b.parts)]) { const h = set.get('hull'); if (h) setAlloy(h, worksPaint(id) ? PAINT.worn : PAINT.smooth); } return placeHeat(eg, L); // (all of its paint is smooth, `enamel`)
   }
   throw new Error(`podParts: no cell for racer "${id}"`);
 }

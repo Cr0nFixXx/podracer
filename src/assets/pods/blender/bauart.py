@@ -433,7 +433,7 @@ def nautil_motor():
             shell(i * 60 + 4, i * 60 + 56, 0.968, 2.262, 2.372, 'hull2' if i == 1 else 'hull', 0.016, 0.780, 0.15)
     shell(-52, 52, 1.004, 1.74, 1.915, 'hull', 0.016, 1.004, 0.16)
     shell(128, 232, 1.004, 1.74, 1.915, 'hull2', 0.016, 1.004, 0.16)
-    # mouth: a slim lip, behind it a collar of slanted lamellae: the air comes from the front and between them. Swept struts carry a small hub
+    # mouth: a slim lip, behind it a collar of slanted lamellae: the air comes from the front and between them. Nothing stands in it (issue 32)
     put(lathe([(0.708, 2.90), (0.712, 3.00), (0.728, 3.055), (0.752, 3.080), (0.778, 3.055), (0.792, 2.97), (0.782, 2.90)], n, None, True), 'steel', 'graphite')
     ring(0.738, 0.766, 3.060, 3.088, 'steel', 'polished', n, 0.006)
     ring(0.775, 0.826, 2.79, 2.885, 'hull', 'own', n)
@@ -442,11 +442,6 @@ def nautil_motor():
         ring(0.758, 0.806, z - 0.006, z + 0.006, 'steel', 'graphite', n, 0)
     for i in range(8):
         put(box(0.026, 0.050, 0.50, S_(i * 45 + 22.5) @ T(0, 0.775, 2.62) @ R('X', rad(-5)), (0.6, 1)), 'steel', 'graphite', 0.004 if Q else 0)
-    k = by(6, 12, 12)
-    for i in range(k):
-        a = i / k * 360 + 10
-        put(loft([[P_(a + d, r, 2.900 + z) + S_(a + d) @ Vector((x, 0, 0)) for x, z in ((0, 0.085), (h, 0.02), (h * 0.6, -0.06), (0, -0.09), (-h * 0.6, -0.06), (-h, 0.02))] for r, h, d in ((0.070, 0.007, 0), (0.26, 0.007, 5), (0.50, 0.008, 14), (0.722, 0.011, 26))]), 'steel', 'titan')
-    put(lathe([(0, 2.80), (0.078, 2.80), (0.086, 2.90), (0.074, 2.99), (0.040, 3.055), (0, 3.075)], by(8, 20, 32)), 'steel', 'graphite', 0.003 if Q else 0)
     # hot core: a quilted heat shield in hoops
     f = by(14, 36, 60)
     put(lathe([(0, 1.58), (0.60, 1.58), (0.56, 1.20), (0.475, 0.86), (0.455, 0.30), (0.440, -0.60), (0.420, -1.52), (0, -1.52)], f), 'steel', 'graphite')
@@ -626,7 +621,7 @@ def wall(o, i, key, alloy='own', bev=0.005):
 
 def kestrel_motor():
     c = by(18, 44, 72)
-    # intake: eight wedge plates close from the shoulder to a knife-thin ring, a shock cone stands in it on four struts. It runs forward with the speed
+    # intake: eight wedge plates close from the shoulder to a knife-thin ring, a shock cone stands in it on the hub of the turbine, nothing crosses the mouth (issue 32). It runs forward with the speed
     front = []
     for x, y, _ in octagon(1.04, 0.96, 0.0, 0):
         a = math.atan2(x, y)
@@ -671,11 +666,8 @@ def kestrel_motor():
     for i in range(by(0, 10, 12)):
         stud(S_(i / by(1, 10, 12) * 360) @ T(0, 0.143, 3.142) @ R('X', rad(-16)), 0.006)
     bar((0, 0, 3.64), (0, 0, 3.690), 0.005, 'copper', 'brass', 6)
-    ring(0.532, 0.540, 2.540, 2.720, 'steel', 'titan', c, 0)   # a ring vane parts the air for root and tip of the fan
     for a in (0, 90, 180, 270):   # trimming lamellae along the walls
         comb(0.770, 0.850, 2.46, 2.84, 9, 0, a - 17, a + 17, 0.007)
-    for a in (45, 135, 225, 315):   # struts, their feet under small covers on the shoulder
-        put(loft([[P_(a, r, 2.60 + z) + S_(a) @ Vector((x, 0, 0)) for x, z in ((0, 0.15), (h, 0.03), (h * 0.7, -0.08), (0, -0.16), (-h * 0.7, -0.08), (-h, 0.03))] for r, h in ((0.22, 0.013), (0.86, 0.024))]), 'steel', 'graphite', 0.003 if Q else 0)
     for i, a in enumerate((22, 68, 112, 158, 202, 248, 292, 338)):   # bypass doors behind the lip, every second one ajar
         k = 6 if a in (68, 112, 248, 292) else 1
         A, B = edge(0, 0.30, 0), edge(0, 0.62, 0)
@@ -953,12 +945,6 @@ def helix_motor():
     bolted(0.80, 0.900, 3.575, 0.045, 24, 'steel', 'titan', None, c)
     for a in (0, 90, 180, 270):
         put(loft([[P_(a, r, z) + S_(a) @ Vector((x, y, 0)) for x, y in ((-w, -0.02), (w, -0.02), (w * 0.6, 0.03), (-w * 0.6, 0.03))] for r, z, w in ((0.905, 3.36, 0.055), (0.86, 3.60, 0.045))]), 'steel', 'graphite', 0.004 if Q else 0)
-    for i, r in enumerate((0.20, 0.335, 0.47, 0.605)):   # ring vanes in the mouth, thin as sheet, on four swept struts
-        z = 3.985 + 0.012 * i
-        put(lathe([(r - 0.003, z), (r + 0.003, z), (r + 0.013, z - 0.115), (r + 0.006, z - 0.115)], c, None, True), 'steel', 'titan' if i % 2 else 'graphite')
-    for a in (45, 135, 225, 315):
-        put(loft([[P_(a + d, r, 3.930 + z) + S_(a + d) @ Vector((x, 0, 0)) for x, z in ((0, 0.075), (h, 0.015), (h * 0.6, -0.055), (0, -0.080), (-h * 0.6, -0.055), (-h, 0.015))] for r, h, d in ((0.045, 0.008, 0), (0.30, 0.008, 6), (0.55, 0.010, 14), (0.745, 0.014, 22))]), 'steel', 'graphite')
-    put(lathe([(0, 3.84), (0.050, 3.84), (0.056, 3.93), (0.044, 4.01), (0, 4.045)], by(8, 20, 30)), 'steel', 'graphite', 0.003 if Q else 0)
     comb(0.832, 0.892, 3.625, 3.815, 56, 0, t=0.007)
     # stern: thrust plate, a burner between cooling discs, manifold, barrel
     put(lathe([(0.10, -2.12), (0.86, -2.12), (0.90, -2.17), (0.885, -2.24), (0.58, -2.36), (0.10, -2.36)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)

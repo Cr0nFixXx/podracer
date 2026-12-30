@@ -17,6 +17,7 @@ import { styleParts } from './podStyleParts';
 import { findRoom, type Sweep } from './podKeepOut';
 
 export interface KitSpec { fins: number; intake: number; nozzle: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
+  /** sheets and flaps of the engines (podTrim.ts) */ trim?: string;
   /** paint of the add-on parts: 0 Werk (bare metal) · 1 first colour · 2 second colour · 3 the own colour (`PodCustom.partColor`) */ paint?: number }
 export const NO_TUNE = Object.freeze(Object.fromEntries(STAT_KEYS.map(k => [k, 0]))) as Record<StatKey, number>;
 export const NO_KIT: KitSpec = { fins: 0, intake: 0, nozzle: 0, tune: NO_TUNE, paint: 0 };
@@ -69,7 +70,7 @@ export const kitGrade = (id: string, engines: number): KitGrade => (isCell(id) ?
 export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec, grade: KitGrade = 2, sweep?: Sweep): EngineKit {
   const eg = engineGeo(spec, seg);
   if (isWerk(kit)) return new Kit([], eg.flaps);
-  const base = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}|${grade}|${sweep?.key ?? ''}`, key = `${base}|${kitKey(kit)}`;
+  const base = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}|${spec.trim ?? ''}|${grade}|${sweep?.key ?? ''}`, key = `${base}|${kitKey(kit)}`;
   const hit = cache.get(key); if (hit) return hit;
   // tuning and every Style-Teil are kept by themselves: a click in the hangar builds the part that changes, not the whole outfit
   const pieces: KitSpec[] = [{ ...NO_KIT, tune: kit.tune, paint: kit.paint }, ...(['fins', 'intake', 'nozzle'] as const).filter(k => kit[k]).map(k => ({ ...NO_KIT, [k]: kit[k], paint: kit.paint }))];

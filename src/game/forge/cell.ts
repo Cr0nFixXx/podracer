@@ -92,7 +92,7 @@ export interface Klappe extends Field {
   /** livery modes outside and inside */ paint: [number, number];
   /** rams: places across (m), foot and lug behind the hinge (m), radius of the barrel */ rams: number[]; foot: number; lug: number; bar?: number;
   feat?: Feat[]; /** band at the free end, m wide */ band?: number;
-  /** modelled in Blender instead of cut from the skin (a number behind the name scales it); it brings its own hinge and ribs */ cast?: string | [string, number];
+  /** modelled in Blender instead of cut from the skin (a number or three behind the name scale it, the next one bends it round the engine, the last one shifts it across: podTrim.ts); it brings its own hinge and ribs */ cast?: string | [string, number] | [string, [number, number, number], number, number];
   /** hinge of such a flap in engine space of the right bank */ hinge?: [number, number, number];
   /** rams of such a flap: foot in engine space, eye in the frame of the hinge */ struts?: [[number, number, number], [number, number, number]][];
   /** what moves it: the air brake (default) · `lenk` the steering towards its own side, half open while braking · `ruder` the steering, both ways */ drive?: 'lenk' | 'ruder';
@@ -136,11 +136,20 @@ function lining(S: Surf, kind: Klappe['inside'], lift: number, depth: number, li
 
 /** The same field on the other engine of the pair. (`twist` is never mirrored: both engines are wound the same way.) */
 export function mirrored(k: Field): Partial<Field> { const a = fn(k.z0), b = fn(k.z1), e = k.edges; return { z0: p => a(-p), z1: p => b(-p), ...(k.x ? { x: [-k.x[0], k.x[1]] as [number, number] } : {}), ...(e ? { edges: [(z: number) => -e[1](z), (z: number) => -e[0](z)] as [Fn, Fn] } : {}) }; }
+/** Bends a flat flap round the engine: `r` = distance of its hinge from the axis. */
+function curl(g: THREE.BufferGeometry, r: number) {
+  const P = g.attributes.position, N = g.attributes.normal;
+  for (let i = 0; i < P.count; i++) {
+    const a = P.getX(i) / r, c = Math.cos(a), s = Math.sin(a), q = r + P.getY(i), nx = N.getX(i), ny = N.getY(i);
+    P.setXY(i, q * s, q * c - r); N.setXY(i, nx * c + ny * s, ny * c - nx * s);
+  }
+  return g;
+}
 /** Pieces of a flap from Blender in the frame of its hinge; `mirror` = the one on the other engine. */
 export function flapCast(k: Klappe, mirror: boolean, seg: number): CastPiece[] {
-  const [name, s] = typeof k.cast === 'string' ? [k.cast, 1] : k.cast!, m = new THREE.Matrix4().makeScale(mirror ? -s : s, s, s);
+  const [name, s, bend, shift] = typeof k.cast === 'string' ? [k.cast, 1, 0, 0] as const : [k.cast![0], k.cast![1], k.cast![2] ?? 0, k.cast![3] ?? 0] as const, q = typeof s === 'number' ? [s, s, s] : s, m = new THREE.Matrix4().makeScale(mirror ? -q[0] : q[0], q[1], q[2]), turned = mirror !== q[2] < 0;
   return cast(name, (seg < 20 ? 3 : seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep).map(p => {
-    p.geo.applyMatrix4(m); if (mirror) { const i = p.geo.index!, a = i.array; for (let j = 0; j < i.count; j += 3) { const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; } } return p;
+    p.geo.applyMatrix4(m); if (bend) curl(p.geo, bend); if (shift) p.geo.translate(mirror ? -shift : shift, 0, 0); if (turned) { const i = p.geo.index!, a = i.array; for (let j = 0; j < i.count; j += 3) { const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; } } return p;
   });
 }
 /** The painted shell of a flap in the frame of its hinge. */

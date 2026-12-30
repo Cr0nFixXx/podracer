@@ -52,6 +52,10 @@ import { HeatColumns } from '../../src/game/podHaze';
 import type { PodState } from '../../src/game/physics';
 import { feedAir, HOVER_LIMIT, HoverPads, setHoverLife, stillAir, unevenness, type Air, type Flyer } from '../../src/game/podHover';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
+import { splitTrim, trimKey, withTrim } from '../../src/game/podTrim';
+import { CLASSIC_LOOKS, trimChoices } from '../../src/game/styleChoices';
+import { CLASSICS } from '../../src/game/podClassics';
+import { sanitizeCustom } from '../../src/game/settings';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -925,6 +929,45 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   test('Eigene Bauart: a mark on the angle changes nothing but the drive', () => {
     for (const phi of [-Math.PI, -1.2, 0, 0.7, Math.PI]) for (let m = 0; m <= 17; m++) { const f = Math.fround(phi + MARK * m); ok(Math.abs(Math.sin(f) - Math.sin(phi)) < 6e-5 && Math.abs(Math.cos(f) - Math.cos(phi)) < 6e-5, `sine at ${phi} + ${m}`); eq(Math.floor(f / MARK + 0.5), m, `mark at ${phi}:`); }
+  });
+  // ------------------------------------------------------------------ plan step 3ZH: sheets, flaps and looks to choose (podTrim.ts)
+  const headFor = (def: typeof PODS[number]) => PILOTS.find(q => q.id === def.pilotId)!.head, worn = (id: string, trim: string, seg = 28) => { const def = PODS.find(q => q.id === id)!; return assembleHero(def, seg, headFor(def), { ...NO_KIT, trim }); };
+  const area = (A: ReturnType<typeof assembleHero>, key: string, from: number, to: number) => { let n = 0; for (const b of A.banks) { const g = b.buckets.get(key); if (!g) continue; const P = g.attributes.position, I = g.index!, off = b.engines[0].off.z; for (let i = 0; i < I.count; i += 3) { const z = P.getZ(I.getX(i)) - off; if (z > from && z < to) n++; } } return n; };
+  test('Varianten: the key is empty for the factory look, survives the way through the id, and a save keeps only what differs', () => {
+    eq(trimKey(), ''); eq(trimKey({ nose: 0, flaps: 0 }), ''); eq(trimKey({ skin: 1, nose: 2, flaps: 3 }), '12003'); eq(withTrim('brute', ''), 'brute'); eq(splitTrim(withTrim('brute', '01200')), ['brute', '01200']); eq(splitTrim('brute'), ['brute', '']);
+    for (const k of ['nose', 'mid', 'stern', 'flaps'] as const) ok(trimChoices[k].length >= 4, `${k}: ${trimChoices[k].length} choices, four are wanted`);
+    const base = { colors: ['#111111', '#222222', '#333333'], tuning: {} } as unknown as Parameters<typeof sanitizeCustom>[1], kit = { fins: 1, intake: 0, nozzle: 0, canopy: 0, paint: 0 };
+    eq(sanitizeCustom({ kit: { ...kit, nose: 2, stern: 99, flaps: 0 } }, base).kit, { ...kit, nose: 2, stern: 3 }, 'kit:'); eq(sanitizeCustom({ kit }, base).kit, kit, 'an older save:');
+  });
+  test('Varianten: a sheet comes off, turns to titanium or carbon where it was chosen and nowhere else, on every racer', () => {
+    for (const { id } of PODS) {
+      const brakes = cellOf(id)!.flaps.filter(k => !k.drive), at = (v: number | ((a: number) => number), a: number) => (typeof v === 'number' ? v : v(a)), zF = Math.max(...brakes.map(k => at(k.z1, k.at))) + 0.3, zR = Math.min(...brakes.map(k => at(k.z0, k.at))) - 0.3;
+      const W = worn(id, ''), off = worn(id, '01000'), ti = worn(id, '02000'), ca = worn(id, '03000'), hull = area(W, 'hull', zF, 99);
+      if (hull > 40) { ok(area(off, 'hull', zF, 99) < hull /* (a ring wing carries itself, it keeps its place) */, `${id}: ${area(off, 'hull', zF, 99)} of ${hull} painted triangles left on the nose`); ok(area(ti, 'steel', zF, 99) > area(W, 'steel', zF, 99), `${id}: no titanium on the nose`); ok(ca.banks.some(b => b.buckets.has('carbon')) && area(ca, 'carbon', zF, 99) > 0, `${id}: no carbon on the nose`); }
+      eq(area(off, 'hull', -99, zR), area(W, 'hull', -99, zR), `${id}, stern while the nose is off:`); for (const A of [W, off, ti, ca]) A.owned.forEach(g => g.dispose());
+    }
+  });
+  test('Varianten: a chosen flap hangs in the same hinge, has the size of the one it replaces and opens the same way, on every racer', () => {
+    const box = new THREE.Box3(), s = new THREE.Vector3(), t = new THREE.Vector3();
+    for (const { id } of PODS) for (const v of [1, 2, 3]) {
+      const W = worn(id, ''), A = worn(id, `0000${v}`), plan = cellOf(id)!, now = cellOf(withTrim(id, `0000${v}`))!; eq(now.flaps.length, plan.flaps.length, `${id}/${v} flaps:`);
+      plan.flaps.forEach((k, i) => { const n = now.flaps[i]; eq([n.at, n.gain, n.dir, n.drive ?? '', n.lag ?? 0], [k.at, k.gain, k.dir, k.drive ?? '', k.lag ?? 0], `${id}/${v}, flap ${i}:`); ok(k.drive ? n === k : Array.isArray(n.cast) && hasCast(n.cast[0]), `${id}/${v}, flap ${i}: ${JSON.stringify(n.cast)}`); });
+      A.banks.forEach((b, bi) => b.engines.forEach((e, ei) => e.flaps.forEach((f, fi) => {
+        const was = W.banks[bi].engines[ei].flaps[fi]; ok(f.hinge.distanceTo(was.hinge) < 0.03, `${id}/${v}: hinge moved by ${f.hinge.distanceTo(was.hinge).toFixed(3)} m`); f.geo.computeBoundingBox(); was.geo.computeBoundingBox();
+        for (const p of f.geo.attributes.position.array) if (!Number.isFinite(p)) { ok(false, `${id}/${v}: no number in a flap`); break; }
+        box.copy(f.geo.boundingBox!).getSize(s); box.copy(was.geo.boundingBox!).getSize(t); ok(s.z < t.z * 1.2 + 0.08 && s.z > t.z * 0.7, `${id}/${v}, flap ${fi}: ${s.z.toFixed(2)} m long, was ${t.z.toFixed(2)}`);
+      }))); for (const M of [W, A]) M.owned.forEach(g => g.dispose());
+    }
+  });
+  test('Varianten: the older looks are there, differ from the new ones and keep hinge room, name and hard points', () => {
+    eq(Object.keys(CLASSICS).sort(), [...CLASSIC_LOOKS].sort(), 'looks:');
+    for (const id of CLASSIC_LOOKS) { const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, a = engineGeo(spec, 28), b = engineGeo({ ...spec, trim: '10000' }, 28); ok(a.parts.get('hull')!.index!.count !== b.parts.get('hull')!.index!.count, `${id}: same hull in both looks`); ok(Math.abs(b.hard.mouth.z - a.hard.mouth.z) < 0.5 && b.breakParts.length > 0, `${id}: ${b.breakParts.map(q => q.id)}`); ok(b === engineGeo({ ...spec, trim: '10000' }, 28), `${id}: built twice`); }
+  });
+  test('Einlässe: no bars and no grille in front of the turbine of any racer', () => {
+    const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const def of PODS) { const e = podLayout(def).engines[0].spec, g = engineGeo(e, 40), h = g.hard.mouth; if (h.slot || g.fanTurn) continue; let hits = 0; const r = h.ri * 0.62;
+      for (const set of [g.parts, ...g.breakParts.map(b => b.parts)]) for (const [key, geo] of set) { if (key === 'glass' || key === 'glow') continue; const P = geo.attributes.position, I = geo.index!; for (let i = 0; i < I.count; i += 3) { v.fromBufferAttribute(P, I.getX(i)); a.fromBufferAttribute(P, I.getX(i + 1)); c.fromBufferAttribute(P, I.getX(i + 2)); n.copy(v).add(a).add(c).divideScalar(3); const q = Math.hypot(n.x, n.y); if (n.z > g.fanZ + 0.30 && q < r && q > h.ri * 0.34) hits++; } }
+      ok(hits === 0, `${def.id}: ${hits} triangles stand in the open mouth in front of the turbine`); }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

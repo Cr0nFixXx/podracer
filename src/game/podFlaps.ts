@@ -7,6 +7,7 @@ import { M4, PartBuilder, cyl, heatAlong, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { ALLOY, border, flapCast, flapShell, forge, hingeParts, type Klappe, MARK, markOf, mirrored, studs, sweep } from './forge';
 import { cast, type CastPiece, type CastStep } from './forge/cast';
+import { withTrim } from './podTrim';
 
 export type ScoopShape =
   | 'segment'  // cut out of the skin of a cell
@@ -227,7 +228,7 @@ export function buildEngineFlapsForSpec(spec: EngineSpec, hard: HardPoints, seg:
   const key = `${spec.style}|${spec.L}|${spec.R}|${seg}|${bankSide}`;
   const hit = specFlapCache.get(key);
   if (hit) return hit;
-  const podId = podIdForSpec(spec);
+  const podId = withTrim(podIdForSpec(spec), spec.trim);
   const cfg = flapConfigFor(podId);
   const list: FlapGeo[] = [];
   for (const mount of mountsForSlot(cfg, 0)) {

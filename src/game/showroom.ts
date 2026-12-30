@@ -14,7 +14,7 @@ import { Particles } from './particles';
 import { showroomFloor } from './podHangar';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
-export type Inspection = StyleSlot | 'pilot' | 'spinner';
+export type Inspection = StyleSlot | 'pilot' | 'spinner' | 'flaps';
 
 // The horizon reflected in metal has a warm strip of sunlit ground below cool, directional skylight.
 // A compact panorama avoids rendering a second world (and compiling its sky) in each preview.
@@ -110,6 +110,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   const startAngle = outside ? -0.685 : -0.783;
   let angle = startAngle, pitch = outside ? 0.221 : 0.254;
   let focus: [number, number] | undefined, pinned = false, closeUp: 'pilot' | 'spinner' | undefined;
+  /** how far the flaps stand open: only while they are being chosen */ let show = 0;
   let rotor: T.Mesh | undefined, rotorDistance = 8;
   const subject = new T.Vector3();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -158,7 +159,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     binder.intensity = 8.6 + snap + boost * 4.2;
     driver.steer = test?.steer ?? 0.28 * Math.sin(t * 1.32);
     driver.roll = sw;
-    pod.update(t, test?.throttle ?? 0.18, boost, test?.airbrake ?? 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
+    pod.update(t, test?.throttle ?? 0.18, boost, test?.airbrake ?? show, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
     lights.begin(); lights.write(pod, outside ? 0.13 : 0.65, health, health); lights.end();
     if (!outside && !reduce && !closeUp && health < SMOKE_START) {
       if (!fumes) {
@@ -347,12 +348,12 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
         activate?.(); focus = undefined; angle = -0.83; pitch = 0.364; dirty = true;
         return;
       }
-      if (!slot) { focus = undefined; return; }
+      show = 0; if (!slot) { focus = undefined; return; }
       activate?.();
       const views: Record<StyleSlot, [number, number]> = {
         intake: [-0.471, 0.213], nozzle: [-2.462, 0.325], fins: [-1.091, 0.39], canopy: [-2.335, 0.458],
       };
-      const [target, y] = views[slot];
+      const [target, y] = views[slot === 'flaps' ? 'fins' : slot]; show = slot === 'flaps' ? 0.85 : 0; // (chosen flaps are shown open)
       const turn = Math.PI*2;
       focus = [target + Math.round((angle - target) / turn)*turn, y];
       lastInput = performance.now(); dirty = true;
