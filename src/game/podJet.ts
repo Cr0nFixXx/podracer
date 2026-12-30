@@ -1,0 +1,133 @@
+// ===== 3D-2b-1: the exhaust jet (data per drive style and the CPU twin of the density) =====
+// Until 3D-2b the plume behind a nozzle was two cones of sprite-like material (`flameOuter`, `flameCore`, `flameMaterial`): no volume, one shape for every engine. The jet of 3D-2b is a raymarched
+// volume (render/exhaust.ts): a mantle, a white core, shock cells ("diamonds") and turbulence, its length and colour set by the drive style of the engine and by what the engine is doing.
+// This file is the one place for the numbers. `JET_STYLE` is the table per `EngineStyle`, `jetSpec` turns it and the state of the engine (throttle, boost, pinch of the nozzle) into metres,
+// `JET_SHAPE` holds every coefficient of the density formulas, and `jetRadius`, `jetMantle`, `jetCore`, `jetCells` are their CPU twins: the shader in render/exhaust.ts builds its nodes from
+// the very same `JET_SHAPE` and the same `JetSpec` fields, so a unit check can read the numbers the picture uses.
+// All lengths are in metres, `z` is the distance along the plume from its VIRTUAL SOURCE (inside the nozzle, at the flame body, `start` = 0.93 ... 1.69 m before the exit plane, measured in 3D-2a),
+// `r` the distance from the axis. The volume is drawn from the exit plane on (a hull cylinder that began inside the nozzle would paint its wall over the engine hull), the formulas count from the source.
+// Pure numbers, no three.js, nothing random: the unit checks and the Node bundles may import it (type-only import of `EngineStyle`, erased on bundling).
+import type { EngineStyle } from './data';
+
+/** What a drive style does to its jet. 1 = a standard turbine. */
+export interface JetStyle {
+  /** length of the plume */ len: number;
+  /** width of the plume at the exit */ width: number;
+  /** length of the white core, in plume lengths */ core: number;
+  /** how many shock cells stay visible (the cells fade over `cells` pitches) */ cells: number;
+  /** turbulence 0 ... 1 */ turb: number;
+  /** share of the racer's glow colour in the mantle (the rest is hot orange-white) */ tint: number;
+}
+
+/** One entry per `EngineStyle` (`Record`: a new style does not compile until it has a jet). Needle and talon are long thin lances, slab, blade and sunburst wide and short fans. */
+export const JET_STYLE: Record<EngineStyle, JetStyle> = {
+  turbine: { len: 1.00, width: 1.00, core: 0.34, cells: 6, turb: 0.55, tint: 0.85 },
+  long: { len: 1.25, width: 0.90, core: 0.40, cells: 7, turb: 0.45, tint: 0.80 },
+  split: { len: 0.90, width: 1.00, core: 0.30, cells: 5, turb: 0.60, tint: 0.85 },
+  heavy: { len: 1.10, width: 1.25, core: 0.32, cells: 5, turb: 0.70, tint: 0.90 },
+  needle: { len: 1.70, width: 0.62, core: 0.50, cells: 10, turb: 0.30, tint: 0.70 },
+  quad: { len: 0.85, width: 0.85, core: 0.28, cells: 5, turb: 0.65, tint: 0.90 },
+  ring: { len: 0.90, width: 1.15, core: 0.26, cells: 4, turb: 0.75, tint: 0.95 },
+  blade: { len: 0.80, width: 1.40, core: 0.24, cells: 4, turb: 0.70, tint: 1.00 },
+  rotor: { len: 1.00, width: 1.00, core: 0.30, cells: 5, turb: 0.80, tint: 0.90 },
+  hoop: { len: 0.95, width: 1.20, core: 0.26, cells: 4, turb: 0.70, tint: 0.95 },
+  slab: { len: 1.05, width: 1.50, core: 0.28, cells: 4, turb: 0.50, tint: 0.90 },
+  cage: { len: 1.00, width: 1.00, core: 0.30, cells: 5, turb: 0.70, tint: 0.90 },
+  sunburst: { len: 0.75, width: 1.30, core: 0.22, cells: 3, turb: 0.90, tint: 1.00 },
+  talon: { len: 1.35, width: 0.80, core: 0.42, cells: 8, turb: 0.40, tint: 0.75 },
+  compressor: { len: 1.05, width: 1.10, core: 0.30, cells: 6, turb: 0.60, tint: 0.85 },
+  scythe: { len: 0.85, width: 1.35, core: 0.25, cells: 4, turb: 0.75, tint: 0.95 },
+  stack: { len: 0.80, width: 0.80, core: 0.28, cells: 5, turb: 0.65, tint: 0.90 },
+  cryofan: { len: 1.00, width: 1.10, core: 0.30, cells: 6, turb: 0.60, tint: 0.55 },
+  triad: { len: 0.90, width: 0.75, core: 0.30, cells: 5, turb: 0.65, tint: 0.90 },
+  gyre: { len: 0.95, width: 1.20, core: 0.26, cells: 4, turb: 0.85, tint: 0.95 },
+  vortex: { len: 1.10, width: 1.00, core: 0.34, cells: 5, turb: 0.95, tint: 0.90 },
+  carapace: { len: 0.90, width: 1.35, core: 0.26, cells: 4, turb: 0.60, tint: 0.90 },
+  induction: { len: 1.15, width: 0.95, core: 0.36, cells: 8, turb: 0.40, tint: 0.65 },
+  axial: { len: 1.00, width: 1.00, core: 0.34, cells: 6, turb: 0.55, tint: 0.85 },
+};
+
+/** Every coefficient of the density formulas (the shader reads these, not its own numbers). */
+export const JET_SHAPE = Object.freeze({
+  /** the plume has made 63 % of its widening after this share of its length */ expand: 0.30,
+  /** the barrel shocks fade over this share of the length */ barrelDecay: 0.50,
+  /** mantle: `exp(-mantleQ q²) (1 - s)^mantleFade`, `q` = r / plume radius, `s` = z / length */ mantleQ: 3.2, mantleFade: 1.4,
+  /** core: `exp(-coreQ q²) exp(-(z / coreLen)²)` */ coreQ: 14,
+  /** cells: `wave^cellPow exp(-cellQ q²) exp(-z / (cellDecay pitch cells))`, faded in between `cellIn0` and `cellIn1` pitches */ cellPow: 5, cellQ: 22, cellDecay: 0.45, cellIn0: 0.3, cellIn1: 1.0,
+  /** the plume ends smoothly between this share of its length and the full length */ endFrom: 0.8,
+  /** radius of the hull cylinder in widest plume radii */ boundK: 1.6,
+  /** the density fades to 0 between this share of the hull radius and the wall */ edgeFrom: 0.8,
+  /** steps of the march */ steps: 32,
+});
+
+/** The jet of one engine in one state, in metres. */
+export interface JetSpec {
+  length: number; r0: number; rMax: number; coreLen: number; pitch: number; cells: number; cellAmp: number; barrel: number;
+  turb: number; tint: number; gain: number; /** radius of the hull cylinder */ bound: number;
+}
+export const newJetSpec = (): JetSpec => ({ length: 0, r0: 0, rMax: 0, coreLen: 0, pitch: 1, cells: 1, cellAmp: 0, barrel: 0, turb: 0, tint: 0, gain: 0, bound: 0 });
+
+const fin = (x: number) => (x === x && x !== Infinity && x !== -Infinity ? x : 0);
+const clamp = (x: number, a: number, b: number) => Math.min(Math.max(fin(x), a), b);
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+
+/**
+ * The jet of an engine of `style` with a nozzle exit radius `radius` (m), at `throttle` 0 ... 1.35, `boost` 0 ... 1.35 and nozzle `pinch` 0 (wide open) ... 1 (cinched).
+ * A NaN or an infinity counts as 0, every input is clamped. `out` is written and returned.
+ */
+export function jetSpec(style: EngineStyle, radius: number, throttle: number, boost: number, pinch: number, out: JetSpec = newJetSpec()): JetSpec {
+  const st = JET_STYLE[style] ?? JET_STYLE.turbine;
+  const R = clamp(radius, 0.05, 3), thr = clamp(throttle, 0, 1.35), b = clamp(boost, 0, 1.35), pn = clamp(pinch, 0, 1);
+  const tq = Math.min(thr, 1), bq = Math.min(b, 1);
+  const drive = 0.18 + 0.82 * Math.pow(tq, 0.9) + 0.6 * Math.pow(bq, 0.8) + 0.2 * (thr - tq) + 0.2 * (b - bq);
+  out.length = 18 * R * st.len * drive;
+  out.r0 = R * st.width * (0.9 - 0.3 * pn);
+  out.rMax = out.r0 * (1.45 + 0.35 * tq);
+  out.coreLen = Math.min(0.9 * out.length, out.length * st.core * (1 + 0.5 * bq));
+  out.pitch = 2 * out.r0 * (1.2 + 0.9 * tq + 0.6 * bq);
+  out.cells = st.cells;
+  out.cellAmp = Math.min(1.2, 0.35 + 0.65 * pn + 0.25 * bq);
+  out.barrel = 0.04 + 0.08 * pn + 0.05 * bq;
+  out.turb = st.turb * (0.5 + 0.5 * tq);
+  out.tint = st.tint;
+  out.gain = 0.55 + 0.5 * tq + 0.35 * bq;
+  out.bound = out.rMax * (1 + out.barrel) * JET_SHAPE.boundK;
+  return out;
+}
+
+/** The part of the volume that is drawn: from the exit plane (`z` = `start`) to the end of the plume. `radius` is the hull cylinder. At rest the plume can be shorter than `start`: then nothing is drawn. */
+export function jetHull(sp: JetSpec, start: number): { z0: number; z1: number; radius: number; visible: boolean } {
+  const z0 = clamp(start, 0, 10);
+  return { z0, z1: sp.length, radius: sp.bound, visible: sp.length - z0 > 0.05 };
+}
+
+/** Radius of the plume `z` metres from its source: widens from `r0` to `rMax`, with barrel shocks (a neck at every multiple of `pitch`, a belly between). `jetRadius(sp, 0)` is exactly `r0`. */
+export function jetRadius(sp: JetSpec, z: number): number {
+  const x = Math.max(0, fin(z));
+  const rm = sp.r0 + (sp.rMax - sp.r0) * (1 - Math.exp(-x / (JET_SHAPE.expand * sp.length)));
+  const w = 0.5 * (1 - Math.cos((2 * Math.PI * x) / sp.pitch));
+  return rm * (1 + sp.barrel * w * Math.exp(-x / (JET_SHAPE.barrelDecay * sp.length)));
+}
+
+/** 1 inside, 0 at the wall of the hull cylinder: the density fades out before the wall, so no edge is seen. */
+export function jetEdge(sp: JetSpec, r: number): number { return 1 - smooth(JET_SHAPE.edgeFrom, 1, Math.max(0, fin(r)) / sp.bound); }
+/** 1 up to `endFrom` of the length, 0 from the length on. */
+export function jetEnd(sp: JetSpec, z: number): number { return 1 - smooth(JET_SHAPE.endFrom * sp.length, sp.length, Math.max(0, fin(z))); }
+
+/** Mantle density (the glow colour of the racer). */
+export function jetMantle(sp: JetSpec, z: number, r: number): number {
+  const x = Math.max(0, fin(z)), q = Math.max(0, fin(r)) / jetRadius(sp, x), s = Math.min(x / sp.length, 1);
+  return Math.exp(-JET_SHAPE.mantleQ * q * q) * Math.pow(1 - s, JET_SHAPE.mantleFade) * jetEnd(sp, x) * jetEdge(sp, r);
+}
+/** Core density (white-blue), only on the axis, gone after about `coreLen`. */
+export function jetCore(sp: JetSpec, z: number, r: number): number {
+  const x = Math.max(0, fin(z)), q = Math.max(0, fin(r)) / jetRadius(sp, x), c = x / sp.coreLen;
+  return Math.exp(-JET_SHAPE.coreQ * q * q) * Math.exp(-c * c) * jetEnd(sp, x) * jetEdge(sp, r);
+}
+/** Shock cells: bright at every multiple of `pitch` (the necks of the barrel), none right at the exit, fading over `cells` pitches. */
+export function jetCells(sp: JetSpec, z: number, r: number): number {
+  const x = Math.max(0, fin(z)), q = Math.max(0, fin(r)) / jetRadius(sp, x);
+  const wave = 0.5 + 0.5 * Math.cos((2 * Math.PI * x) / sp.pitch);
+  const fade = smooth(JET_SHAPE.cellIn0 * sp.pitch, JET_SHAPE.cellIn1 * sp.pitch, x);
+  return Math.pow(wave, JET_SHAPE.cellPow) * Math.exp(-JET_SHAPE.cellQ * q * q) * Math.exp(-x / (JET_SHAPE.cellDecay * sp.pitch * sp.cells)) * fade * sp.cellAmp * jetEnd(sp, x) * jetEdge(sp, r);
+}
