@@ -16,8 +16,9 @@ import { podLayout } from '../../src/game/podLayouts';
 import { damageModel, partsDue } from '../../src/game/podDamage';
 import { makeSky } from '../../src/game/sky';
 import { seatCamera } from '../../src/game/playerView';
-import { makeJetVolume, type JetVolume } from '../../src/game/render/exhaust';
-import { jetSpec, type JetSpec } from '../../src/game/podJet';
+import type { JetVolume } from '../../src/game/render/exhaust';
+import { PodJets, type PodJetInfo } from '../../src/game/podJets';
+import { jetSpec } from '../../src/game/podJet';
 const W = 1280, H = 720;
 const FORCE_WEBGL = location.search.includes('webgl');
 const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: FORCE_WEBGL });
@@ -50,6 +51,8 @@ interface ShowOpts { /** `lodView` only (3B-6b): the silhouette of the pod alone
   /** player pod (3B-4c): after `worn`, this many seconds of steady rain at 80 m/s (`COAT.wet` 1 while it runs, 0 again before the picture): the race dust washes off, soot, scratches and burns stay (`show` only) */ rain?: number;
   /** 3D-2b-2 (prototype): the FIRST engine gets the raymarched exhaust jet (render/exhaust.ts) instead of its two flame cones, the other engine keeps the old flame: one picture shows both. `show` then draws four jet views (side, aft three-quarter, end-on, the game's chase camera); `chase1` draws the full frame from the game camera. `throttle` and `boost` set the state of the engine (`show` and `chase1`) */ jet?: boolean;
   /** 3D-2b-2: a dim evening scene (no sky, dark ground, weak sun and sky light) so that the glow of the jet can be judged; `show` and `chase1` set it on or off on every call */ dusk?: boolean;
+  /** 3D-2b-3-3a (with `jet`): every engine gets its jet, not only the first (the module of the game, podJets.ts, `engines` undefined). Default off: the picture with one jet next to one old flame stays the one of the earlier steps. */
+  jetAll?: boolean;
   /** 3D-2b-3-2 (`show` and `chase1`, with `jet`): a ground plane tilted 14 degrees stands in the plume (it meets the axis at 55 % of the nominal length), the four views of `show` look at the contact (side, aft from above, end-on, game camera) · `jetDepth`: the march ends at the scene depth
    *  (`makeJetVolume(…, { depth: true })`); default on with `ground`, off without (= the picture of the old tree, the control); `jetDepth: false` with `ground` shows the old hard cut at the hull wall for the comparison */ ground?: boolean; jetDepth?: boolean }
 const fleetTint = new THREE.Color();
@@ -78,9 +81,9 @@ function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: n
 }
 
 function setDusk(on: boolean) { sky.mesh.visible = !on; r.setClearColor(on ? '#080b12' : '#111111'); (floor.material as THREE.MeshStandardMaterial).color.set(on ? '#231f1b' : '#b89470'); sun.intensity = on ? 0.7 : 3.4; hemi.intensity = on ? 0.06 : 0.55; scene.environmentIntensity = on ? 0.05 : 1; }
-// ---- 3D-2b-2: the raymarched exhaust jet on the FIRST engine (prototype); the other engine keeps the old flame, so one picture shows both ----
-let jetVol: JetVolume | null = null; let jetFlames: THREE.Mesh[] = []; let jetLast: JetInfo | null = null; let jetGround: THREE.Mesh | null = null;
-function detachJet() { if (jetVol) { scene.remove(jetVol.mesh); jetVol.dispose(); jetVol = null; } if (jetGround) { scene.remove(jetGround); jetGround.geometry.dispose(); jetGround = null; } jetFlames = []; jetLast = null; } // (the ground shares the floor's material: not disposed here)
+// ---- 3D-2b-2 / 3D-2b-3-3a: the raymarched exhaust jets through the module of the game (podJets.ts). `jet`: the FIRST engine only (the other keeps the old flame, so one picture shows both); `jetAll`: every engine ----
+let jets: PodJets | null = null; let jetVol: JetVolume | null = null; let jetFlames: THREE.Mesh[] = []; let jetLast: JetInfo | null = null; let jetGround: THREE.Mesh | null = null;
+function detachJet() { if (jets) { jets.dispose(); jets = null; } jetVol = null; if (jetGround) { scene.remove(jetGround); jetGround.geometry.dispose(); jetGround = null; } jetFlames = []; jetLast = null; } // (the ground shares the floor's material: not disposed here)
 /** 3D-2b-3-2: the tilt of the ground plane that stands in the plume and the share of the nominal length at which it meets the axis. */
 const GROUND_TILT = THREE.MathUtils.degToRad(14), GROUND_AT = 0.55;
 function attachGround(exit: THREE.Vector3, axis: THREE.Vector3, length: number) {
@@ -88,23 +91,16 @@ function attachGround(exit: THREE.Vector3, axis: THREE.Vector3, length: number) 
   jetGround = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), floor.material as THREE.Material);
   jetGround.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); jetGround.position.copy(exit).addScaledVector(axis, GROUND_AT * length); jetGround.receiveShadow = true; scene.add(jetGround);
 }
-interface JetInfo { exit: THREE.Vector3; axis: THREE.Vector3; spec: JetSpec; start: number; radius: number; style: string }
+type JetInfo = PodJetInfo;
 function attachJet(p: PodVisual, idx: number, o: ShowOpts, clock: number): JetInfo | null {
   detachJet(); if (!o.jet) return null;
-  const def = PODS[idx], style = podLayout(def).engines[0].spec.style;
-  const exit = new THREE.Vector3(), axis = new THREE.Vector3(); p.exhaustWorld(0, clock, exit, axis, 0); // the same point and axis the particles and the nozzle light use (3D-2a)
-  const flames: THREE.Mesh[] = []; // the flame cones of every engine (their material carries `userData.u.uPhase`); the two nearest to the first exit are its own
-  p.group.traverse(m => { const mm = m as THREE.Mesh; const u = (mm.material as { userData?: { u?: { uPhase?: unknown } } } | undefined)?.userData?.u; if (mm.isMesh && u?.uPhase) flames.push(mm); });
-  const wp = (m: THREE.Mesh) => m.getWorldPosition(new THREE.Vector3());
-  flames.sort((a, b) => wp(a).distanceTo(exit) - wp(b).distanceTo(exit));
-  const mine = flames.filter(m => wp(m).distanceTo(wp(flames[0])) < 0.02), start = wp(flames[0]).distanceTo(exit); // flame body to exit plane (0.93 ... 1.69 m, measured in 3D-2a)
-  const g = mine[0].geometry; g.computeBoundingBox(); const radius = Math.max(g.boundingBox!.max.x, g.boundingBox!.max.y); // the nominal nozzle radius: the flame cone is widest at its source
-  const thr = o.throttle ?? 1, boost = o.boost ? 1 : 0, pinch = p.drive.bank(exit.x < 0 ? -1 : 1).pinch;
-  const spec = jetSpec(style, radius, thr, boost, pinch);
-  jetVol = makeJetVolume(undefined, { depth: o.jetDepth ?? !!o.ground }); jetVol.set(exit, axis, spec, start, new THREE.Color(def.colors[2]), Math.min(1, 0.35 * thr + 0.65 * boost), clock); scene.add(jetVol.mesh);
-  if (o.ground) attachGround(exit, axis, spec.length);
-  jetFlames = mine; for (const m of mine) m.visible = false;
-  return (jetLast = { exit, axis, spec, start, radius, style });
+  // 3D-2b-3-3a: the module of the game builds, places and times the jets (exit and axis from `exhaustWorld`, style from the layout, pinch from the drive, start from the cone body). Default: the first engine only, the other keeps its old flame.
+  jets = new PodJets(p, PODS[idx], { depth: o.jetDepth ?? !!o.ground, engines: o.jetAll ? undefined : [0] });
+  jets.attach(scene); jets.setEnabled(true); jets.update(clock, o.throttle ?? 1, o.boost ? 1 : 0);
+  const info = jets.infoOf(0); if (!info) { detachJet(); return null; }
+  jetVol = jets.volumes[0]; jetFlames = jets.conesOf(0);
+  if (o.ground) attachGround(info.exit, info.axis, info.spec.length);
+  return (jetLast = info);
 }
 
 win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {

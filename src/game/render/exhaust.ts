@@ -37,7 +37,11 @@ export interface JetVolume {
   dispose(): void;
 }
 
-export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean } = {}): JetVolume {
+/**
+ * `opts.depth`: the march ends at the scene depth (3D-2b-3-2). `opts.depthNode` (3D-2b-3-3a, only read with `depth`): the node that reads the scene depth. Every `viewportDepthTexture()` instance copies the framebuffer once per render(),
+ * so the jets of one pod pass ONE node (podJets.ts) and pay one copy; without it the volume makes its own.
+ */
+export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; depthNode?: N } = {}): JetVolume {
   const withDepth = !!opts.depth;
   const u = {
     origin: uniform(new THREE.Vector3()), axis: uniform(new THREE.Vector3(0, 0, 1)), ex: uniform(new THREE.Vector3(1, 0, 0)), ey: uniform(new THREE.Vector3(0, 1, 0)),
@@ -73,7 +77,7 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean }
     if (withDepth) {
       // The hull fragment and the scene point behind this pixel lie on ONE view ray, and the view-space z of a point on it grows linearly with the distance: t(scene) = t(hull fragment) * viewZ(scene) / viewZ(hull fragment).
       // Both z are negative, the ratio is positive; a pixel with no geometry (depth 1) gives viewZ = -far, so far away that nothing is clamped.
-      const tHull = length(positionWorld.sub(cameraPosition)), sceneZ = perspectiveDepthToViewZ(viewportDepthTexture(), cameraNear, cameraFar);
+      const tHull = length(positionWorld.sub(cameraPosition)), sceneZ = perspectiveDepthToViewZ(opts.depthNode ?? viewportDepthTexture(), cameraNear, cameraFar);
       tExit = min(tExit, tHull.mul(sceneZ.div(positionView.z)));
     }
     const acc = vec3(0, 0, 0).toVar(), through = float(1).toVar();

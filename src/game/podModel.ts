@@ -79,6 +79,9 @@ function rig(model: ReturnType<typeof assembleHero> | ReturnType<typeof assemble
   };
 }
 
+/** 3D-2b-3-3a: one flame cone of the hero pod, read-only (podJets.ts hides the pair of an engine while its jet is on). Rivals in the near stage have none (their flames sit in merged buckets). */
+export interface PodFlame { m: THREE.Mesh; side: number; engine: number; core: boolean }
+
 export interface PodVisual {
   group: THREE.Group;
   body: THREE.Group;
@@ -109,6 +112,8 @@ export interface PodVisual {
   setParts: (mask: number) => void;
   /** engines that have flamed out (same order as `exhaustLocal`) */
   engineOut: boolean[];
+  /** the flame cones, two per engine (outer, core); empty for a rival in the near stage (3D-2b-3-3a) */
+  flames: PodFlame[];
   /** the place where Bruchteil `i` sat, in body space (debris and sparks start there; to the world with `bodyToWorld` of the physics pose) */
   partBody: (i: number, out: THREE.Vector3) => THREE.Vector3;
   fragments: ReturnType<typeof fragmentSource>;
@@ -371,7 +376,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
     const exhaustWorld = bindExhaust(A, body, engines, nearGrp, drive.aim);
-    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [], eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -681,5 +686,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
+  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
 }

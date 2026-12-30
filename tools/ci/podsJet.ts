@@ -238,15 +238,58 @@ export function jetTests({ test, ok, eq }: Bench) {
   // ---- 3D-2b-3-2: the cut with the ground (scene depth) ----
   test('pods: 3D-2b-3-2 render/exhaust.ts: with `depth` the march ends at the scene depth (one texture, only in that branch, no depth test), without it nothing changes', () => {
     const src = strip(readFileSync('src/game/render/exhaust.ts', 'utf8'));
-    ok(/opts: \{ depth\?: boolean \} = \{\}/.test(src) && /const withDepth = !!opts\.depth/.test(src), 'the option exists and is off by default (the old way: hull wall and depth test)');
+    ok(/opts: \{ depth\?: boolean; depthNode\?: N \} = \{\}/.test(src) && /const withDepth = !!opts\.depth/.test(src), 'the option exists and is off by default (the old way: hull wall and depth test)');
     ok(/material\.depthTest = !withDepth/.test(src), 'with depth the material does not depth-test (the shader does the occlusion per pixel), without it it does');
     eq((src.match(/viewportDepthTexture\(\)/g) ?? []).length, 1, 'exactly one read of the scene depth:');
     const branch = src.slice(src.indexOf('if (withDepth) {'));
     ok(src.includes('if (withDepth) {') && /^if \(withDepth\) \{[^}]*viewportDepthTexture\(\)/.test(branch), 'the depth read sits inside the `if (withDepth)` branch (a volume without depth builds no texture)');
-    ok(/perspectiveDepthToViewZ\(viewportDepthTexture\(\), cameraNear, cameraFar\)/.test(src), 'the depth becomes a view-space z with the camera planes (the pattern of the soft particles)');
+    ok(/perspectiveDepthToViewZ\(opts\.depthNode \?\? viewportDepthTexture\(\), cameraNear, cameraFar\)/.test(src), 'the depth becomes a view-space z with the camera planes (the pattern of the soft particles); a node passed in (podJets.ts: one for all engines of a pod) is used, only without it the volume makes its own copy');
     ok(/tHull = length\(positionWorld\.sub\(cameraPosition\)\)/.test(src), 'the distance to the hull fragment along the view ray');
     ok(/tExit = min\(tExit, tHull\.mul\(sceneZ\.div\(positionView\.z\)\)\)/.test(src), 'the ray ends at the nearer of hull and scene: t(scene) = t(hull) * viewZ(scene) / viewZ(hull), both negative');
     ok(/readonly depth: boolean/.test(src) && /mesh, steps, depth: withDepth/.test(src), 'the volume reports which way it was built');
     ok(!/\btexture\(/.test(src), 'still no `texture(` call: the scene depth is the only texture of the module');
+  });
+
+  // ---- 3D-2b-3-3a: the module that owns the jets of a pod (player's pod, off in the game) ----
+  test('pods: 3D-2b-3-3a podJets.ts: off by default and idle while off, per engine one volume placed from exhaustWorld, the layout and the drive, cones hidden after pod.update from engineOut, one shared depth node, scene root', () => {
+    const src = strip(readFileSync('src/game/podJets.ts', 'utf8'));
+    ok(/^\s*enabled = false;/m.test(src), 'off by default (the field itself: `this.enabled = false` in dispose does not count)');
+    ok(/update\(clock: number, throttle: number, boost: number\) \{\s*if \(!this\.enabled\) return;/.test(src), 'while off, update returns before it touches anything (the picture of the old tree)');
+    ok(/pod\.exhaustWorld\(j\.engine, clock, i\.exit, i\.axis, 0\)/.test(src), 'exit and axis come from exhaustWorld, the one point of the particles, the nozzle light and the jet (3D-2a)');
+    ok(/podLayout\(def\)/.test(src) && /layout\.engines\[engine\]\.spec\.style/.test(src), 'the style of each engine comes from the layout');
+    ok(/pod\.drive\.bank\(j\.side\)\.pinch/.test(src), 'the pinch comes from the drive bank of the engine\'s side');
+    ok(/jetSpec\(i\.style as Parameters<typeof jetSpec>\[0\], i\.radius, throttle, boost, pod\.drive\.bank\(j\.side\)\.pinch, i\.spec\)/.test(src), 'the spec is built from style, nominal radius, throttle, boost and pinch (into the engine\'s own object)');
+    ok(/j\.vol\.set\(i\.exit, i\.axis, i\.spec, i\.start, this\.color, Math\.min\(1, 0\.35 \* throttle \+ 0\.65 \* boost\), clock\)/.test(src), 'the volume gets point, axis, spec, source distance, colour, heat and clock');
+    ok(/j\.cones\[0\]\.getWorldPosition\(this\.tmp\); i\.start = this\.tmp\.distanceTo\(i\.exit\)/.test(src), 'the virtual source lies where the cone body sat: its distance to the exit plane');
+    ok(/Math\.max\(g\.boundingBox!\.max\.x, g\.boundingBox!\.max\.y\)/.test(src), 'the nominal nozzle radius is the widest extent of the old cone');
+    // the order of the calls must not matter for a lost engine: engineOut is read, the cones' own `visible` never
+    eq((src.match(/\.visible\b(?!\s*=[^=])/g) ?? []).length, 0, 'every use of `.visible` is an assignment (nothing reads the cones\' visibility):');
+    ok(/for \(const m of j\.cones\) m\.visible = false;/.test(src) && /if \(pod\.engineOut\[j\.engine\]\) \{ j\.vol\.mesh\.visible = false; continue; \}/.test(src), 'while on, the cones step aside and a flamed-out engine shows neither');
+    eq((src.match(/m\.visible = !this\.pod\.engineOut\[j\.engine\]/g) ?? []).length, 2, 'switching off and dispose give the cones back as far as their engine lives:');
+    ok(/vol\.mesh\.visible = false;\s*this\.jets\.push\(/.test(src), 'a new volume is hidden until the first update has placed it');
+    eq((src.match(/viewportDepthTexture\(\)/g) ?? []).length, 1, 'exactly one depth node per pod:');
+    ok(/opts\.depth \? \(opts\.depthNode \?\? TSL\.viewportDepthTexture\(\)\) : undefined/.test(src) && /makeJetVolume\(undefined, \{ depth: !!opts\.depth, depthNode: this\.depthNode \}\)/.test(src), 'the node exists only with depth and every volume of the pod gets the same one');
+    ok(/attach\(parent: THREE\.Object3D\) \{ this\.parent = parent; for \(const j of this\.jets\) parent\.add\(j\.vol\.mesh\); \}/.test(src) && !/\bgroup\.add\b|pod\.group/.test(src), 'the volumes hang on the parent given (the scene root), never in the pod\'s group');
+    ok(/if \(!outer\) continue;/.test(src), 'an engine without a cone mesh (a rival in the near stage) gets no jet');
+    const upd = src.slice(src.indexOf('update(clock'), src.indexOf('dispose()'));
+    ok(upd.length > 200 && !/\bnew\b/.test(upd), 'update allocates nothing (it runs every frame)');
+    ok(!/\btexture\(|\bnormalWorld\b|\bnormalView\b/.test(src), 'no texture and no normal node: the shared depth node is the only texture, and only in the volume\'s depth branch');
+    ok(!/Math\.random|Date\.now|performance\.now/.test(src), 'nothing random or clock-based');
+  });
+
+  test('pods: 3D-2b-3-3a podModel.ts lists the flame cones in PodVisual (hero: the array its update loop scales, rival near stage: empty) and the harness uses the module', () => {
+    const pm = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/export interface PodFlame \{ m: THREE\.Mesh; side: number; engine: number; core: boolean \}/.test(pm), 'PodFlame has the four fields the module reads');
+    ok(/engineOut: boolean\[\];\s*flames: PodFlame\[\];/.test(pm), 'PodVisual lists them next to engineOut');
+    ok(/exhaustWorld, flames, eye: A\.eye, cockpitFrame: ckGrp/.test(pm), 'the hero returns the very array `update` scales and shows');
+    ok(/exhaustWorld, flames: \[\], eye: A\.eye, hood: A\.hood/.test(pm), 'a rival in the near stage has none (its flames sit in merged buckets: 3D-2b-3-3b)');
+    const h = strip(readFileSync('tools/harness/pods.ts', 'utf8'));
+    ok(/new PodJets\(p, PODS\[idx\], \{ depth: o\.jetDepth \?\? !!o\.ground, engines: o\.jetAll \? undefined : \[0\] \}\)/.test(h), 'the harness builds the jets with the module: the first engine by default, all with jetAll');
+    ok(/jets\.attach\(scene\); jets\.setEnabled\(true\); jets\.update\(clock, o\.throttle \?\? 1, o\.boost \? 1 : 0\)/.test(h), 'attach, switch on, one update');
+    const aj = h.slice(h.indexOf('function attachJet'), h.indexOf('win.show = '));
+    ok(aj.length > 300 && !/makeJetVolume|uPhase|flames\.sort|getWorldPosition/.test(aj), 'attachJet no longer searches for the cones or builds a volume by hand');
+    ok(!/import \{[^}]*makeJetVolume/.test(h), 'the harness does not import the volume factory any more');
+    const g = strip(readFileSync('src/game/Game.ts', 'utf8'));
+    ok(!/podJets|PodJets/.test(g), 'the game does not know the module yet (switched on in 3D-2b-3-3c)');
   });
 }
