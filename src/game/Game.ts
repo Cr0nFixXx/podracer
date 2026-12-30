@@ -394,7 +394,7 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
-    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = [this.world.group, ...this.pods.flatMap(p => !p.isPlayer && p.visual ? [p.visual.group] : [])].map(showEveryKind); // (4CA: also the Gegner on the grid behind the player: they came into the picture during the first lap, and their shaders with them)
+    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = [showEveryKind(this.world.group), ...this.pods.flatMap(p => !p.isPlayer && p.visual ? [showEveryKind(p.visual.group, true)] : [])]; // (4CA: also the Gegner on the grid behind the player: they came into the picture during the first lap, and their shaders with them)
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());

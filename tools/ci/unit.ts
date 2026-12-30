@@ -2078,7 +2078,7 @@ test('warm-up: one object of every kind is shown wherever it stands, and afterwa
   const near = add(box, a, root), twin = add(box, a, root, q => { q.visible = false; }), far = add(box, b, away), plain = add(bare, a, away), many = new THREE.InstancedMesh(box, a, 3); many.visible = false; many.receiveShadow = true; away.add(many); away.visible = false; root.add(away);
   const all = [near, twin, far, plain, many, away], state = () => all.map(o => [o.visible, o.frustumCulled, o.castShadow].join()), was = state(), back = showEveryKind(root);
   ok(!near.frustumCulled && near.visible && !near.castShadow, 'the first of its kind'); ok(!twin.visible && twin.frustumCulled, 'its twin needs nothing'); for (const m of [far, plain, many]) ok(m.visible && !m.frustumCulled && m.castShadow, 'a kind of its own, out of sight until now'); ok(away.visible, 'the group it stands in');
-  back(); eq(state(), was, 'left behind:');
+  back(); eq(state(), was, 'left behind:'); const every = showEveryKind(root, true); ok([near, twin, far, plain, many].every(m => m.visible && !m.frustumCulled), 'all of them, for the Gegner'); every(); eq(state(), was, 'left behind after all of them:');
 });
 test('land: the number at a lattice point is the one the formula gives, bit by bit, also for places that share a drawer', () => {
   const plain = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, R = mulberry32(77); let n = 0;

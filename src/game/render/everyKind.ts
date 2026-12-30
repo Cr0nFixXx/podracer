@@ -10,12 +10,13 @@ const kindOf = (m: THREE.Mesh, q: THREE.Material): string => {
   return [q.id, m.receiveShadow, im.isInstancedMesh ? (im.instanceColor ? 2 : 1) : 0, !!(g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry, !!g.index, ...Object.keys(g.attributes).sort().map(k => { const a = g.attributes[k] as THREE.BufferAttribute; return `${k}:${a.itemSize}${a.normalized ? 'n' : ''}${a.array?.constructor.name ?? ''}`; })].join('|');
 };
 
-/** Shows them; the function it returns puts everything back as it was. */
-export function showEveryKind(root: THREE.Object3D): () => void {
+/** Shows them; the function it returns puts everything back as it was. `all`: every single object. The Gegner need that: three.js writes the text of
+ *  their hulls for each part anew, whatever the kind says, and those that start behind the player only came into the picture during the first lap. */
+export function showEveryKind(root: THREE.Object3D, all = false): () => void {
   const seen = new Set<string>(), woken = new Set<THREE.Object3D>(), undo: (() => void)[] = [];
   root.traverse(o => {
     const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry?.attributes?.position) return; let first = false;
-    for (const q of Array.isArray(m.material) ? m.material : [m.material]) { if (!q) continue; const k = kindOf(m, q); if (!seen.has(k)) { seen.add(k); first = true; } } if (!first) return;
+    for (const q of Array.isArray(m.material) ? m.material : [m.material]) { if (!q) continue; const k = kindOf(m, q); if (all || !seen.has(k)) { seen.add(k); first = true; } } if (!first) return;
     const { frustumCulled, castShadow } = m; let hidden = false; m.frustumCulled = false;
     for (let p: THREE.Object3D | null = m; p; p = p.parent) { if (woken.has(p)) hidden = true; else if (!p.visible) { const q = p; woken.add(q); hidden = q.visible = true; undo.push(() => { q.visible = false; }); } }
     if (hidden && m.receiveShadow) m.castShadow = true; // (sectors out of reach have it switched off, sectorView.ts)

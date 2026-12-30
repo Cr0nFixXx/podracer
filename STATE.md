@@ -334,6 +334,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | ausstehend | 4CB | `THIS` | `s55_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T21:14Z | 4CB | Arbeitsbaum | `ruck.js`, je 600 Bilder im Flug, Ultra, ohne Nebenlast | PASS | Boonta-Kessel: 0 langsame Bilder, längstes 54 ms (vorher 140). Dschungelfluss: 2, längstes 88 ms (vorher 133). Ladezeit unverändert 50,0 und 61,1 s. |
+| 2026-12-30T21:09Z | 4CB | Arbeitsbaum | Startbild Boonta-Kessel alt gegen neu | PASS | Unterschiede nur bei Gegnern, Schatten, Lichtflecken. |
 | 2026-12-30T21:01Z | 4CB | Arbeitsbaum | `?landcheck` im Browser, Ultra, alle sieben Strecken mit Schluchtplan | PASS | Worker und Seite bitgleich: Netze, Steine, Wandprofile. |
 | 2026-12-30T20:53Z | 4CB | Arbeitsbaum | Ladezeit in der Prüfseite, Ultra, GPU-Sandbox, ohne Nebenlast | PASS | Boonta-Kessel 96,7 → 48,6 s, Dschungelfluss 106,9 → 58,4 s. Auf den Worker wartet die Seite 0 ms. |
 | 2026-12-30T20:49Z | 4CB | Arbeitsbaum | `tools/ci/gleich.ts`, alt gegen neu: boonta, jungle, frost, dunepass | PASS | Alle Prüfsummen gleich. |
@@ -540,7 +542,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CB: Fels neben der Strecke im Worker, Rauschen gemerkt, einzelne Textur im Worker. 4CA: Gegner mit aufwärmen.
+- `THIS`: 4CB: alle Teile der Gegner beim Aufwärmen, Bericht.
+- `9e6df53784206487b5d32f94c04a9fc4b7969202`: 4CB: Fels neben der Strecke im Worker, Rauschen gemerkt, einzelne Textur im Worker. 4CA: Gegner mit aufwärmen.
 - **`829e9bc345a84b606916ad5bd25a9ad82348cf0f`:** 4CA: von jeder Art ein Objekt schon beim Aufwärmen zeichnen, gegen Ruckler in der Fahrt.
 - **`aeb24217c337d90fe262745acedf6f9233fccef8`:** 4C: Ursache der Ruckler gemessen, Bericht berichtigt. Kein Spielcode.
 - **`8480255d8eceead26c1f5d9b7f08030c895e8293`:** 4BB: Quittung mit Messwerten, Bericht, Regeln, Proben im Repo. Kein Spielcode.
