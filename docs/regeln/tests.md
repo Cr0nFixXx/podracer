@@ -9,8 +9,9 @@ npm run check
 npm run harness:build
 npm run build:web
 npm run check:net
-npm run build
 ```
+
+**Kein Einzeldatei-Bau mehr** (Auftraggeber, Issue #42, 30.12.2026): `npm run build` gehört nicht mehr zur Freigabe, die Datei wuchs auf 73 MB. Gebaut und geprüft wird `npm run build:web` mit einzelnen Assets. Das Skript bleibt für Umgebungen, die `dist/index.html` erwarten.
 
 | Befehl | Was er tatsächlich prüft oder erzeugt |
 |---|---|

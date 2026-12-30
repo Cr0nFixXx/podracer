@@ -49,7 +49,7 @@ Nur der Sitzungsbranch ist für Pushes freigegeben (`Claude_part3_base` wurde am
 ## Arbeiten in der Sandbox
 
 1. Vor jedem langen Renderlauf committen und pushen. Am 24.12. fiel die Sandbox bei Testbildern wegen Speichermangel aus.
-2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte). `npm run build` setzt seine Speichergrenze selbst (1.100 MB), eine eigene Vorgabe ist nicht mehr nötig.
+2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte). **Kein Einzeldatei-Bau mehr** (Issue #42): gebaut wird mit `npm run build:web`. Das geht dem Hinweis auf `npm run build` in `CLAUDE.md` vor.
 3. Nach einem Neustart kann `.git` fehlen. Dann flach klonen (`--depth 5`), nur den Ordner `.git` übernehmen und mit `git status` vergleichen.
 
 ## Wegweiser

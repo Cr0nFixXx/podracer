@@ -27,7 +27,7 @@ Part of the Skill: arena-wa-state
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der übrigen Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
-**Required checks:** npm run check, harness:build, build:web, check:net, build. Dazu Bildproben auf der GPU-Sandbox.
+**Required checks:** npm run check, harness:build, build:web, check:net. Dazu Bildproben auf der GPU-Sandbox. Kein Einzeldatei-Bau mehr (Issue #42, 30.12.2026).
 
 ## TODO PROGRESS LIST
 
@@ -491,7 +491,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2S: Quittung, Bogen mit allen 17 Strecken, Eigennamen in `CONTEXT.md`. Nur Dokumente.
+- `THIS`: Issue #42: Einzeldatei-Bau aus den Pflichtprüfungen genommen. Nur Dokumente.
+- **`04d06916f2a3bd9f071702c2ad6c3e8348f8e5a5`:** 2S: Quittung, Bogen mit allen 17 Strecken, Eigennamen in `CONTEXT.md`. Nur Dokumente.
 - **`d60d91cac901b8a1088ad7b24999baf6105415c9`:** 2S: Kontaktbogen aller Strecken; 2MR, 2NR: sechs Bauteile nachgebessert, Quittung.
 - **`59adcdf1eb23203927f95c476f8c60624fecba72`:** 2MR, 2NR: Malastare und Mustafar neu, Bericht, Regeln, Übergabe; 2R: Quittung.
 - **`f4ba95029134cc0bd9c2d9432aa7356d153abceb`:** 2R, 2RA, 2RB: Sprünge und Lampenleinen auf Ilum, Einzeldatei-Bau ohne Speichermangel; 2OC: Quittung.
