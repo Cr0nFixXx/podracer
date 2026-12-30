@@ -1,3 +1,4 @@
+import { edgeOf, riverGeometry } from '../../src/game/river';
 import { decksOf } from '../../src/game/decks';
 import { ARROW, Edge, mastMatrix, signMatrix, waysideKit } from '../../src/game/wayside';
 import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
@@ -7149,7 +7150,7 @@ test('walls: built in shares by several workers they come out the same to the la
 test('canyons: the courses of the desert and of the high mountains run between walls, no rock and no ground stands on a road', () => {
   // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
   const tones = new Set<string>();
-  for (const id of ['boonta', 'mosespa', 'dunepass', 'frost', 'howler']) {
+  for (const id of ['boonta', 'mosespa', 'dunepass', 'frost', 'howler', 'jungle']) {
     const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon, alps = !!plan?.alps; ok(!!plan, `${id} has no plan`); if (!plan) continue;
     const { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
     // (beside a deck the rock rises in steps over the land. The first six metres stay free, whatever it does)
@@ -7168,7 +7169,24 @@ test('canyons: the courses of the desert and of the high mountains run between w
     let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
-  useCourseTones(''); eq(tones.size, 4, 'courses with rock of their own colour (both of the ice share one):');
+  useCourseTones(''); eq(tones.size, 5, 'courses with rock of their own colour (both of the ice share one):');
+});
+
+test('river: it runs downhill, stands below the road, lies in its bed and touches no road', () => {
+  // (step 2OA. Looks only: the race does not know it, so it has to keep off every stretch of road, the second and third way included)
+  const td = trackOf('jungle'), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), river = f.canyon!.river!, S = td.main.samples; ok(!!river && river.reaches.length >= 10, 'the sprint has its river');
+  let far = 0, drop = 0, dry = 0, asked = 0, high = 0, shore = 0; const top = Math.max(...river.reaches.flatMap(r => [...r.level])), low = Math.min(...river.reaches.flatMap(r => [...r.level]));
+  for (const r of river.reaches) for (let j = 0; j < r.n; j++) {
+    const s = S[r.i0 + j]; far += 2; if (j) drop = Math.max(drop, (r.level[j] - r.level[j - 1]) * r.way); if (r.level[j] > edgeOf(s, r.side) - 1.5) high++;
+    if (j % 3 || r.open[j] < 0.9) continue; const at = (e: number) => [s.x + s.rx * r.side * (s.hw + e), s.z + s.rz * r.side * (s.hw + e)] as const, [mx, mz] = at(r.gap[j] + r.width[j] / 2);
+    asked++; if (f.heightAt(mx, mz) > r.level[j] - 0.4) dry++; for (const e of [r.gap[j], r.gap[j] + r.width[j] / 2, r.gap[j] + r.width[j]]) { const [x, z] = at(e); if (f.edgeDist(x, z) < 4) shore++; }
+  }
+  ok(drop < 1e-4, `the water climbs ${drop.toFixed(3)} m from one sample to the next`); eq(high, 0, 'places where it stands as high as the edge of the road:'); eq(shore, 0, 'places where it touches a road:');
+  ok(dry < asked * 0.02, `${dry} of ${asked} places without a bed`); ok(far > 5000 && top - low > 80, `${far} m long, falls ${(top - low).toFixed(0)} m`);
+  const g = riverGeometry(river, 1), p = g.getAttribute('position').array as Float32Array, n = g.index!.array; let down = 0, bad = 0; for (let t = 0; t < n.length; t += 3) { const [a, b, c] = [n[t] * 3, n[t + 1] * 3, n[t + 2] * 3], ny = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]); if (ny < 0) down++; } for (const v of p) if (!Number.isFinite(v)) bad++;
+  eq(bad, 0, 'points without a place:'); ok(down < n.length / 300, `${down} of ${n.length / 3} triangles face down`); g.dispose();
+  // what stands in the way of the water is asked by everything that is put down
+  const r = river.reaches[4], j = r.n >> 1, s = S[r.i0 + j], e = r.gap[j] + r.width[j] / 2, x = s.x + s.rx * r.side * (s.hw + e), z = s.z + s.rz * r.side * (s.hw + e); ok(!f.roadClear(x, z, 2), 'a rock may stand in the river'); ok(f.riverAt(x, z)!.d < -5, 'the middle of the river'); useCourseTones('');
 });
 
 test('elevated road from below: the truss hangs under the deck, a tube is a metre long, an arch reaches from side to side', () => {

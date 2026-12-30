@@ -5,12 +5,13 @@
 // terrain (`terrain.ts`) cuts the coarse shape, `canyonWalls` (cliffFace.ts) lays the face in front of it: talus, benches, joints, overhanging beds.
 // Collision and racing line keep the borders the track builder knows (`wallL` / `wallR`): rock only ever stands behind them.
 import { coursePlaces } from './courses';
+import { hasRiver, River } from './river';
 import { wander } from './roadBank';
 import { bays } from './suites';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 8;
+export const CANYON_REV = 9;
 
 /** High mountains are pushed together, not laid down: their beds are bent into chevrons, they climb and fall by up to forty degrees. Level beds made every
  *  wall of Ando Prime a canyon of the desert in grey (issue #37). `amp`: height of a fold, m · `long`: from one ridge to the next, m · `turn`: across which
@@ -39,6 +40,10 @@ type Kind = keyof typeof CUTS;
 const ALPINE = {
   S: [3, 27, 0, 0.5], G: [11, 21, 0, 0.6], T: [30, 13, 0, 0.55], V: [62, 6, 0, 0.5], B: [150, 7, 0, 0.3], A: [128, 6, 0, 0.12], D: [150, 11, 64, 0.22], O: [230, 4, 0, 0.3],
 } satisfies Record<Kind, Cut>;
+/** Limestone in the rain forest (Baroonda, 2026-12-30): lower walls than the desert, and on the plateau stand towers with steep sides (`tower` in terrain.ts). */
+const KARST = {
+  S: [2.6, 50, 0, 0.5], G: [10, 44, 0, 0.6], T: [27, 33, 0, 0.55], V: [50, 35, 0, 0.5], B: [140, 38, 0, 0.3], A: [118, 28, 0, 0.14], D: [150, 26, 20, 0.22], O: [230, 18, 0, 0.3],
+} satisfies Record<Kind, Cut>;
 /** `peak`: height of a summit over the band of rock, m · `spur`: height of the ribs that run down from it · `width`: distance from one summit to the
  *  next · `run`: metres behind the band at which half of the height is reached */
 export interface Alps { peak: number; spur: number; width: number; run: number }
@@ -50,7 +55,7 @@ type Stretch = readonly [at: number, left: Kind, right: Kind];
  *  `joint`: width of a pillar between two joints, m */
 export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; joint: number; seed: number }
 
-const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alps }> = {
+const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alps; karst?: true }> = {
   // a river has cut this one: broad steps, long fans of rubble, two basins of salt and sand between the gorges
   boonta: { style: { bed: 3.1, bench: 1.15, talus: 0.24, flute: 0.7, relief: 1, notch: 0.5, joint: 9.5, seed: 11 }, stretches: [
     [0, 'A', 'A'], [0.022, 'V', 'T'], [0.05, 'T', 'V'], [0.086, 'G', 'G'], [0.105, 'S', 'S'], [0.2, 'T', 'G'], [0.215, 'S', 'S'], [0.276, 'G', 'D'], [0.305, 'D', 'T'], [0.33, 'D', 'D'], [0.363, 'T', 'T'],
@@ -73,6 +78,11 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alp
     [0, 'A', 'A'], [0.02, 'T', 'V'], [0.039, 'B', 'B'], [0.111, 'V', 'T'], [0.15, 'D', 'D'], [0.18, 'S', 'G'], [0.205, 'S', 'S'], [0.23, 'D', 'D'], [0.248, 'G', 'S'], [0.27, 'T', 'G'], [0.278, 'S', 'S'], [0.308, 'D', 'T'], [0.342, 'D', 'D'], [0.362, 'S', 'S'],
     [0.392, 'G', 'T'], [0.423, 'S', 'G'], [0.44, 'T', 'D'], [0.453, 'S', 'S'], [0.471, 'D', 'G'], [0.492, 'S', 'S'], [0.515, 'V', 'D'], [0.55, 'S', 'S'], [0.583, 'S', 'G'], [0.604, 'G', 'S'], [0.62, 'D', 'V'], [0.67, 'D', 'D'], [0.71, 'T', 'V'], [0.742, 'B', 'V'],
     [0.78, 'V', 'B'], [0.804, 'V', 'T'], [0.84, 'G', 'D'], [0.88, 'G', 'G'], [0.908, 'S', 'S'], [0.944, 'T', 'V'], [0.97, 'A', 'A']] },
+  // down from the highland with the river (river.ts): it keeps the valley on its own side, the forest wall stands on the other
+  jungle: { karst: true, style: { bed: 4.4, bench: 1.5, talus: 0.2, flute: 1.6, relief: 1.1, notch: 0.62, joint: 7.8, seed: 211 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'T', 'V'], [0.043, 'G', 'G'], [0.082, 'T', 'G'], [0.107, 'G', 'V'], [0.126, 'B', 'B'], [0.187, 'G', 'T'], [0.205, 'G', 'V'], [0.262, 'T', 'G'], [0.3, 'G', 'G'], [0.343, 'T', 'V'], [0.389, 'G', 'T'], [0.4, 'S', 'V'], [0.438, 'G', 'G'],
+    [0.48, 'T', 'T'], [0.497, 'D', 'D'], [0.525, 'T', 'G'], [0.569, 'G', 'V'], [0.6, 'G', 'G'], [0.66, 'T', 'G'], [0.7, 'G', 'V'], [0.726, 'V', 'G'], [0.741, 'S', 'V'], [0.775, 'T', 'G'], [0.791, 'G', 'V'], [0.825, 'G', 'G'], [0.862, 'T', 'S'], [0.882, 'G', 'V'],
+    [0.922, 'V', 'T'], [0.935, 'T', 'V'], [0.964, 'A', 'A']] },
 };
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -92,10 +102,12 @@ export class CanyonPlan {
   /** height of the plateau over the region of the road, by sample */
   readonly high: Float32Array[] = [];
   private where = new Map<Sample, [number, number]>();
+  /** the water that runs beside this course */ readonly river: River | null;
   /** what `ask` found */
   F = 0; D = 0;
 
-  constructor(readonly td: TrackData, readonly style: RockStyle, stretches: Stretch[], edgeDist: (x: number, z: number) => number, /** mountains instead of a plateau */ readonly alps?: Alps) {
+  constructor(readonly td: TrackData, readonly style: RockStyle, stretches: Stretch[], edgeDist: (x: number, z: number) => number, /** mountains instead of a plateau */ readonly alps?: Alps, /** towers of limestone on it */ readonly karst = false) {
+    const river = (this.river = hasRiver(td.def?.id) ? new River(td) : null);
     const main = td.main, M = main.samples.length, places = coursePlaces(td);
     const kindAt = (f: number, side: 0 | 1): Kind => { let k: Kind = stretches[0][1 + side as 1 | 2]; for (const q of stretches) if (f >= q[0]) k = q[1 + side as 1 | 2]; return k; };
     for (const path of td.paths) {
@@ -104,7 +116,7 @@ export class CanyonPlan {
       for (const sd of [0, 1] as const) {
         const side = sd ? 1 : -1, foot = feet[sd], fall = falls[sd], room = new Float32Array(n).fill(400), seed = this.style.seed + path.id * 31 + sd * 7;
         for (let i = 0; i < n; i++) {
-          const q = S[i], kind: Kind = path === main ? kindAt(i / M, sd) : path.alt === 'gorge' ? 'S' : 'G', [F, H, down, vary] = (alps ? ALPINE : CUTS)[kind], s = i * 2, rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL;
+          const q = S[i], kind: Kind = path === main ? kindAt(i / M, sd) : path.alt === 'gorge' ? 'S' : 'G', [F, H, down, vary] = (alps ? ALPINE : karst ? KARST : CUTS)[kind], s = i * 2, rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL;
           // the foot wanders in long bays and short ones, and here and there a side valley opens
           let f = F * (1 + vary * (1.5 * (wander(s / 88, seed) - 0.5) + 0.9 * (wander(s / 31, seed + 3) - 0.5)));
           const cell = Math.floor(s / 270), mid = (cell + 0.22 + 0.56 * h1(cell * 3.7 + seed)) * 270, wide = 13 + 17 * h1(cell * 1.9 + seed), k = Math.max(0, 1 - Math.abs(s - mid) / wide);
@@ -120,7 +132,9 @@ export class CanyonPlan {
         const closed = path.closed; soften(fall, 13, closed); const wish = foot.slice(); soften(foot, 7, closed);
         // the narrowest neighbour counts, eased in over forty metres; a built wall keeps the rock at its line
         const tight = room.slice(); for (let i = 0; i < n; i++) for (let k = -10; k <= 10; k += 2) { const j = closed ? (i + k + n) % n : Math.max(0, Math.min(n - 1, i + k)); tight[i] = Math.min(tight[i], room[j] + Math.abs(k) * 1.2); }
-        for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, far = tight[i]; foot[i] = Math.exp(rock ? Math.min(foot[i], wish[i] + 0.7) : foot[i]); if (bay && bay[i]) foot[i] = Math.max(foot[i], bay[i] * (0.94 + 0.3 * wander(i / 9, seed + 11))); if (far < 399) { foot[i] = Math.min(foot[i], Math.max(1.4, far * 0.52)); fall[i] *= ss(46, 120, far); } if (q.gap || q.bridge) fall[i] = Math.max(fall[i], 20); }
+        for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, far = tight[i]; foot[i] = Math.exp(rock ? Math.min(foot[i], wish[i] + 0.7) : foot[i]); if (bay && bay[i]) foot[i] = Math.max(foot[i], bay[i] * (0.94 + 0.3 * wander(i / 9, seed + 11))); if (far < 399) { foot[i] = Math.min(foot[i], Math.max(1.4, far * 0.52)); fall[i] *= ss(46, 120, far); } if (q.gap || q.bridge) fall[i] = Math.max(fall[i], 20);
+          // the walls leave the river its bed. Where another road is close it has to be content with less
+          const need = path === main && river ? river.room(i, side) : 0; if (need > 0) { const most = far < 399 ? far * 0.72 : 1e9; if (need > most) river!.squeeze(i, side, most - 13); foot[i] = Math.max(foot[i], Math.min(need, most)); fall[i] = 0; } }
         // inside a passage the wall of the gorge runs on behind the rock of the cave, whose bays are up to 6 m deep: at 2 m it came through the pale reef in orange patches
         const roofed = (i: number) => S[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))].roof > 0; for (let i = 0; i < n; i++) if (roofed(i) && roofed(i - 5) && roofed(i + 5)) foot[i] = Math.max(foot[i], 7.5);
         // a wall opens and closes at 45 degrees at most: any faster and its face would stand along the line of sight
@@ -140,7 +154,7 @@ export class CanyonPlan {
   highOf(s: Sample) { const w = this.where.get(s); return w ? this.high[w[0]][w[1]] : 55; }
 }
 
-export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist, p.alps) : null; }
+export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist, p.alps, !!p.karst) : null; }
 export const hasCanyon = (id: string | undefined) => !!(id && PLANS[id]);
 export const isAlpine = (id: string | undefined) => !!(id && PLANS[id]?.alps);
 

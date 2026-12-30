@@ -41,7 +41,7 @@ export class Plants {
   ground(x: number, z: number, out: Float32Array | number[]) {
     const { field, waterY, theme } = this.o, c = this.cov, k = FLORA[theme].cover; field.sampleCover(x, z, c); const s2 = c.gx * c.gx + c.gz * c.gz, e = field.erosion, big = this.noise(x * 0.018 + 9, z * 0.018 + 3), small = this.noise(x * 0.11, z * 0.11);
     const water = e ? e.read(e.flow, x, z) : 0.35, silt = e ? e.read(e.silt, x, z) : 0.3, wet = Math.max(0, Math.min(1, 0.2 + water * 0.75 + silt * 0.25 + (big - 0.5) * 0.7 + (c.y < waterY + 2.5 ? 0.35 : 0)));
-    let grow = smooth(0.5, 3.2, c.edge + (small - 0.5) * 1.6) * (1 - smooth(k.steep * k.steep * 0.45, k.steep * k.steep, s2)) * smooth(waterY + 0.25, waterY + 0.9, c.y); if (grow > 0) { const liked = 1 - Math.abs(wet - k.wet) * 0.95; grow *= Math.max(0, Math.min(1, (big * 0.55 + small * 0.45 - 0.27) * 3.1 * liked + 0.22)); for (const g of this.glades) if ((g.x - x) ** 2 + (g.z - z) ** 2 < g.r * g.r) { grow = 0; break; } }
+    let grow = smooth(0.5, 3.2, c.edge + (small - 0.5) * 1.6) * (1 - smooth(k.steep * k.steep * 0.45, k.steep * k.steep, s2)) * smooth(waterY + 0.25, waterY + 0.9, c.y); if (grow > 0) { const river = field.riverAt?.(x, z); if (river && river.d < 0.8) grow = 0; } if (grow > 0) { const liked = 1 - Math.abs(wet - k.wet) * 0.95; grow *= Math.max(0, Math.min(1, (big * 0.55 + small * 0.45 - 0.27) * 3.1 * liked + 0.22)); for (const g of this.glades) if ((g.x - x) ** 2 + (g.z - z) ** 2 < g.r * g.r) { grow = 0; break; } }
     out[0] = c.y; out[1] = grow; out[2] = wet; out[3] = Math.max(0, Math.min(1, 0.5 + (0.5 - wet) * 0.9 + (small - 0.5) * 0.6)); return out;
   }
 
@@ -68,7 +68,7 @@ export class Plants {
     }
   }
   /** a glade: nothing grows where something was built. Before `finish` */
-  clear(free: (x: number, z: number) => boolean, places: { x: number; z: number; r: number }[]) { for (const l of this.stands.values()) for (const s of l) for (const p of s.plants) if (free(p.x, p.z)) p.scale = 0; this.glades.push(...places); }
+  clear(free: (x: number, z: number, id: string) => boolean, places: { x: number; z: number; r: number }[]) { for (const [id, l] of this.stands) for (const s of l) for (const p of s.plants) if (free(p.x, p.z, id)) p.scale = 0; this.glades.push(...places); }
   finish() { for (const l of this.stands.values()) for (const s of l) { s.finish(); this.group.add(s.group); } }
   /** the pictures for the distance, once, with the renderer of the game */
   bake(renderer: THREE.WebGPURenderer) { for (const l of this.stands.values()) for (const s of l) s.bake(renderer); }

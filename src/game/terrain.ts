@@ -60,6 +60,8 @@ export interface TerrainField {
   /** the same land for a coarse mesh far from the road: read from the erosion grid (with `splat`) instead of asking every stretch of road.
    *  null: too near to the road or outside the grid, `heightAt` has to answer */
   farAt: (x: number, z: number) => number | null;
+  /** the river beside the road (`river.ts`): metres to its nearest bank, negative in the water. `between`: on the side of the road. null = none here */
+  riverAt: (x: number, z: number) => { d: number; between: boolean } | null;
   /** how this course is cut into the land (desert world only, `canyon.ts`) */
   canyon: CanyonPlan | null;
   /** highest ground a bridge allows here */
@@ -165,8 +167,9 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   /** in the face of a wall or on the slope into an abyss nothing can stand */
   const onWall = (x: number, z: number, r: number) => {
     if (!canyon) return false; near2(x, z); const s = c0 as Sample | null; if (!s || !canyon.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return false;
-    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q);
+    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q) || (!!canyon.river && canyon.river.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz) && canyon.river.wets(e, r)); // (nor in the river)
   };
+  const riverAt = (x: number, z: number) => { const v = canyon?.river; if (!v) return null; near2(x, z); const s = c0 as Sample | null; if (!s || !v.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return null; const e = cd0 - s.hw; return { d: Math.max(v.gap - e, e - v.gap - v.width), between: e < v.gap + v.width / 2 }; };
   const roadClear = (x: number, z: number, r: number, margin = 3) => {
     if (onWall(x, z, r)) return false;
     const cx = Math.floor(x / cell), cz = Math.floor(z / cell); const reach = Math.ceil((r + margin + 40) / cell) + 1;
@@ -224,6 +227,8 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const top = Math.pow(ridged(wx / width - 2.2, wz / width + 0.7, 4), 1.35), rib = ridged(wx * 3.1 / width + 3.7, wz * 3.1 / width - 1.2, 4), k = u / (u + run);
     return k * (14 + peak * top + spur * (rib - 0.32)) + Math.min(u, 260) * 0.2;
   };
+  /** what the rain has left of a plateau of limestone: towers with steep sides, thirty to seventy metres high, close together here and far apart there */
+  const tower = (x: number, z: number) => sstep(0.5, 0.64, vnoise(x / 92 + 3.3, z / 92 - 7.1) * 0.7 + vnoise(x / 37 - 2.4, z / 37 + 5.8) * 0.3) * (30 + 42 * vnoise(x / 230 + 9.2, z / 230 + 1.4));
   const evalWithSample = (x: number, z: number, s: Sample, d: number, writeSplat: boolean) => {
     if (writeSplat) { splat.g = 0; splat.b = 0; splat.c = 0; }
     const latS = (x - s.x) * s.rx + (z - s.z) * s.rz, eb = emb.get(s) ?? 3.1;
@@ -260,13 +265,15 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
+      const river = canyon.river, wet = !!river && river.ask(s, latS, (x - s.x) * s.tx + (z - s.z) * s.tz); if (wet) fl = river!.dig(e, fl, n2);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
-      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : canyon.karst ? (n2 - 0.5) * 8 + tower(x, z) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k;
       if (writeSplat) {
         splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);
         splat.b = F > 90 ? sstep(0.52, 0.38, n1) * near * (1 - dune) * (1 - gone) * (1 - fan) : 0;
         splat.c = Math.min(1, sstep(0.55, 0.9, dw) * dune);
+        if (wet && river!.wets(e, 4)) { splat.g = 1; splat.b = splat.c = 0; } // (gravel under the water and along it)
       }
       if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
       if (s.lake) {
@@ -484,7 +491,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const e = ero as Eroded | null; if (!e) return null; const i = Math.round((x - e.x0) / e.cell), j = Math.round((z - e.z0) / e.cell); if (i < 2 || j < 2 || i > e.nx - 3 || j > e.nz - 3 || e.free[j * e.nx + i] < 0.999) return null;
     const k = ((j >> 1) + 1) * e.mx + (i >> 1) + 1; splat.g = e.ground[k * 3] / 255; splat.b = e.ground[k * 3 + 1] / 255; splat.c = e.ground[k * 3 + 2] / 255; moisten(e, x, z); return e.high(x, z);
   };
-  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil, ceilSlow };
+  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, riverAt, ceil, ceilSlow };
 }
 
 /** How far beyond the track the land is eroded, metres, and how wide its difference fades out towards that border. */

@@ -14,6 +14,7 @@ import { butte, landRim } from './landRim';
 import { isAlpine } from './canyon';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag, type Walls } from './cliffFace';
+import { riverGeometry, riverMaterial } from './river';
 import { endWalls, startWalls } from './wallCrew';
 import { decksOf } from './decks';
 import { kitPart, loadKit } from './kits';
@@ -847,6 +848,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (the walls of a canyon have been building in workers since the race was chosen, see wallCrew.ts)
   const crew = field.canyon ? startWalls({ track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }) : null;
   if (crew) { const tick = setInterval(() => progress(0.8 + 0.08 * crew.progress, 'Baue Felswände …'), 200); await crew.walls(td, wallFaces).then(w => { ready = w; }).finally(() => { clearInterval(tick); endWalls(); }); }
+  // plan step 2OA: the river beside the road, and the stones it has left lying (river.ts)
+  const river = field.canyon?.river; if (river) {
+    const g = riverGeometry(river, geoQ), m = riverMaterial(), water = new THREE.Mesh(g, m); water.name = 'Fluss'; water.receiveShadow = true; group.add(water); glossy.push(water); disposables.push(g, m);
+    (ready as Walls | null)?.stones.push(...river.stones(heightAt, Math.min(1, gfx.detail)));
+  }
   const perches = cutLand ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces, ready) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
@@ -964,6 +970,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
     if (stories.length) for (const c of decorCells) for (const im of [c.mesh, c.lod]) if (im) { let some = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (free(m.elements[12], m.elements[14])) { im.setMatrixAt(k, none.setPosition(m.elements[12], m.elements[13], m.elements[14])); some = true; } } if (some) im.instanceMatrix.needsUpdate = true; } }
+  // the river (plan step 2OA): nothing grows in it, and on the strip between it and the road only a clump here and there, so that one looks over the water. What hangs goes with its tree
+  if (plants && field.canyon?.river) plants.clear((x, z, id) => { const w = field.riverAt(x, z); if (!w) return false; if (id === 'haengeliane') return w.d < 9 && (w.d < 3 || w.between); return w.d < 1.2 || (w.between && plants.patch(x * 0.021 + 5.3, z * 0.021 - 8.1) < 0.66); }, []);
   plants?.clear(storyClearing(td, stories), stories.map(s => ({ x: s.x, z: s.z, r: s.r * 0.85 })));
   if (plants) for (const a of starts) { plants.clear((x, z) => a.covers(x, z, 0), a.glades()); for (const t of a.planted()) plants.plant(t.id, t.x, t.y, t.z, t.yaw, t.size, 1); }
   // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
