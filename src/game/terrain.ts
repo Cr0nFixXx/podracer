@@ -122,23 +122,41 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   const sparse: Sample[] = []; for (let i = 0; i < td.main.samples.length; i += 20) if (!td.main.samples[i].bridge) sparse.push(td.main.samples[i]);
   const avgY = td.main.samples.reduce((a, s) => a + s.y, 0) / td.N;
 
+  // Every question about the land begins with "which road is near?", and a world asks it some twenty million times. Each time 49 bins were looked up
+  // and their samples visited one by one. The samples round a bin now lie side by side, in the order in which the bins were visited: the same answer to
+  // the last bit, and most questions fall into the bin of the one before (2026-12-30: the rocks of the Boonta-Kessel took 45 s to find their footing).
+  interface Round { n: number; X: Float64Array; Z: Float64Array; /** stretch, as in `gridM` */ M: Float64Array; S: Sample[] }
+  const rounds = new Map<number, Round | null>(); let atX = NaN, atZ = NaN, here: Round | null = null;
+  const roundOf = (cx: number, cz: number): Round | null => {
+    if (cx === atX && cz === atZ) return here; atX = cx; atZ = cz; const at = key(cx, cz), old = rounds.get(at); if (old !== undefined) return (here = old);
+    const S: Sample[] = [], M: number[] = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const k = key(cx + i, cz + j), arr = grid.get(k); if (arr) { S.push(...arr); M.push(...gridM.get(k)!); } }
+    here = S.length ? { n: S.length, X: Float64Array.from(S, s => s.x), Z: Float64Array.from(S, s => s.z), M: Float64Array.from(M), S } : null; rounds.set(at, here); return here;
+  };
+  // Far from every road the whole course used to be gone through, some 330 samples, and most rocks of the land stand there. For a square of `WIDE` metres
+  // only those can be the nearest whose way to its middle is at most a diagonal longer than the shortest one: a handful, in their old order.
+  const WIDE = 96, few = new Map<number, Sample[]>();
+  const farOf = (x: number, z: number): Sample[] => {
+    const i = Math.floor(x / WIDE), j = Math.floor(z / WIDE), k = key(i, j); let l = few.get(k); if (l) return l;
+    const mx = (i + 0.5) * WIDE, mz = (j + 0.5) * WIDE, d = sparse.map(s => Math.hypot(s.x - mx, s.z - mz)), most = d.reduce((a, v) => Math.min(a, v), Infinity) + WIDE * Math.SQRT2 + 1e-3; l = sparse.filter((_, q) => d[q] <= most); few.set(k, l); return l;
+  };
   const nearest = (x: number, z: number) => {
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell); let bd = 1e12, bs: Sample | null = null;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const arr = grid.get(key(cx + i, cz + j)); if (!arr) continue; for (const s of arr) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } } }
-    if (!bs) { for (const s of sparse) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } } }
+    const q = roundOf(Math.floor(x / cell), Math.floor(z / cell)); let bd = 1e12, bs: Sample | null = null;
+    if (q) { const { n, X, Z } = q; let b = -1; for (let i = 0; i < n; i++) { const d = (X[i] - x) ** 2 + (Z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } if (b >= 0) bs = q.S[b]; }
+    if (!bs) for (const s of farOf(x, z)) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } }
     return { d: Math.sqrt(bd), s: bs! };
   };
   // The nearest sample AND the nearest sample of another stretch (results in c0 / c1, centre distances cd0 / cd1; c1 = null: none within reach).
   let c0: Sample | null = null, c1: Sample | null = null, cd0 = 0, cd1 = 0;
   const near2 = (x: number, z: number) => {
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell); let b0 = 1e12, b1 = 1e12, m0 = 0; c0 = null; c1 = null;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-      const k = key(cx + i, cz + j), arr = grid.get(k); if (!arr) continue; const mt = gridM.get(k)!;
-      for (let q = 0; q < arr.length; q++) {
-        const s = arr[q], d = (s.x - x) ** 2 + (s.z - z) ** 2;
-        if (d < b0) { if (c0 && otherStretch(mt[q], m0)) { c1 = c0; b1 = b0; } c0 = s; b0 = d; m0 = mt[q]; }
-        else if (d < b1 && otherStretch(mt[q], m0)) { c1 = s; b1 = d; }
+    const q = roundOf(Math.floor(x / cell), Math.floor(z / cell)); let b0 = 1e12, b1 = 1e12; c0 = null; c1 = null;
+    if (q) {
+      const { n, X, Z, M } = q; let i0 = -1, i1 = -1;
+      for (let i = 0; i < n; i++) {
+        const d = (X[i] - x) ** 2 + (Z[i] - z) ** 2;
+        if (d < b0) { if (i0 >= 0 && otherStretch(M[i], M[i0])) { i1 = i0; b1 = b0; } i0 = i; b0 = d; }
+        else if (d < b1 && otherStretch(M[i], M[i0])) { i1 = i; b1 = d; }
       }
+      if (i0 >= 0) c0 = q.S[i0]; if (i1 >= 0) c1 = q.S[i1];
     }
     cd0 = Math.sqrt(b0); cd1 = Math.sqrt(b1);
   };
@@ -511,6 +529,9 @@ function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, 
   if (id) { eroMemo.set(id, made); if (eroMemo.size > 2) eroMemo.delete(eroMemo.keys().next().value!); }
   return made;
 }
+
+/** the square of land round a course, `reach` = setting "Sichtweite" */
+export function terrainExtent(td: TrackData, reach: number): Extent { const b = td.bounds, m = 2600 * reach; return { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, W: b.maxX - b.minX + m * 2, D: b.maxZ - b.minZ + m * 2 }; }
 
 /** The terrain MESH near the track as a height function (2026-11-23): `buildTerrain` lays its finest leaves on a fixed grid (root
  *  square halved until a leaf is no larger than `terrainLeaf`, 16 cells per leaf, every cell split along the same diagonal). Within

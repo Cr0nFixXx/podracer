@@ -272,6 +272,10 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/wallCrew.ts`, `wallWorker.ts` (neu), `cliffFace.ts`, `meshLevels.ts`, `world.ts`, `Game.ts`, `main.tsx`: Bis zu acht Worker bauen die Felswände ab dem Klick auf das Rennen und rechnen ihre Detailstufen gleich mit. Ergebnis bitgleich, Wartezeit im Ladevorgang 0,01 statt rund 40 s (2KR).
+- `src/game/terrain.ts` (`roundOf`, `farOf`): die Frage nach der nächsten Straße ist viermal so schnell, Antwort bitgleich (2KR).
+- `src/game/settings.ts` (`GFX_REV` 7): Ultra und Extrem rechnen mit 100 statt 150 % Auflösung, gespeicherte Profile bekommen das einmalig (2KR, Issue #33).
+- `tools/harness/build.mjs`, `game.ts`: Prüfseite baut und nutzt den zweiten Worker.
 - `src/game/render/herd.ts`, `Game.ts`: Ecken einer Herde liegen nebeneinander in wenigen großen Puffern, zwischen zwei Teilen wird nichts neu gebunden. Wer da ist, wird einmal je Bild geprüft statt je Durchgang (2KR).
 - `src/game/render/herd.ts` (neu), `Game.ts`: stehende Teile mit gleichem Material gehen als ein Objekt durch Three.js und werden aus ihren eigenen Puffern gezeichnet, Bauteile mit eigener Lage als Instanz. Nur WebGPU (2KR, Issues #33 und #44).
 - `src/game/terrainMaterial.ts` (`userData.byName`): das Material sagt, dass es auf den Namen des Objekts schaut. Ohne das bekamen Wände die Schichten der Hänge (2KR).
@@ -589,8 +593,12 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T14:50Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-30T13:17Z | 2KR | `THIS` | Bilder mit und ohne Herden, vier Strecken, 20 Ansichten (GPU-Sandbox) | PASS | Fels, Straße und Bauten deckungsgleich, 0 Meldungen. Größter Abstand 4,3 % am Dünenpass bei 10 %: ziehender Dunst. |
+| 2026-12-30T15:16Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T15:13Z | 2KR | `THIS` | Höhen, Straßenabstand und Bodenart an 270.400 Punkten je Strecke, alt gegen neu, sieben Strecken (CPU-Sandbox) | PASS | Prüfsumme gleich, Abfragen 6,6 auf 1,7 s. |
+| 2026-12-30T15:08Z | 2KR | `THIS` | Bildzeit auf Ultra in voller Fahrt, Boonta 2, 36, 62 % (GPU-Sandbox) | PASS | 150 %: 55, 57, 69 ms. 100 %: 35, 37, 48 ms. Nur Prozessor: 22 bis 26 ms. |
+| 2026-12-30T14:57Z | 2KR | `THIS` | Wände allein gegen fünf Anteile, Boonta und Frostspalt (CPU-Sandbox) | PASS | Prüfsumme über alle Ecken, Dreiecke, Steine und Fugen gleich. |
+| 2026-12-30T14:50Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | gates.sh auf der CPU-Sandbox | FAIL | Nur `rock kit`: Der Test erlaubte 32 Objekte, seit Sitzung 53 hat ein Fels fünf Stufen, also 40. Grenze an die Stufenzahl gebunden. Übrige vier Prüfungen Exit 0. |
+| 2026-12-30T13:17Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | Bilder mit und ohne Herden, vier Strecken, 20 Ansichten (GPU-Sandbox) | PASS | Fels, Straße und Bauten deckungsgleich, 0 Meldungen. Größter Abstand 4,3 % am Dünenpass bei 10 %: ziehender Dunst. |
 | 2026-12-30T12:44Z | 2KR | Arbeitsbaum | Boonta Ultra, dieselbe Sitzung mit und ohne Gruppen, vier Ansichten (GPU-Sandbox) | PASS | Bildabstand 0,4 bis 0,7 % bei 0,2 % Eigenrauschen. Objekte je Bild 700 bis 924 statt 1.683 bis 2.945. |
 | 2026-12-30T12:27Z | 2KR | `6d4dfda` | gates.sh | FAIL | Nur zwei Modultests, die noch drei Felsstufen erwarteten bzw. nicht auf den Vereinfacher warteten. Beide behoben. |
 | 2026-12-29T20:36Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
@@ -896,7 +904,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Gemeinsame Puffer je Gruppe stehender Teile, Arbeit der unterbrochenen Sitzung 54 gesichert.
+- **`THIS`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
+- **`b6c47a02c99768bbba4537d1b473989c8c8d8d13`:** 2KR: Gemeinsame Puffer je Gruppe stehender Teile, Arbeit der unterbrochenen Sitzung 54 gesichert.
 - **`THIS`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
 - **`6d4dfda`:** 2KR: Detailstufen unter einem Bildpunkt, echte FPS-Anzeige, Bau als Ordner.
 - **`THIS`:** 2KR, 2LR: Riffgang auf Boonta, Gebirge fuer Ando Prime begonnen (Zwischenstand, Pruefungen offen).

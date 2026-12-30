@@ -17,7 +17,16 @@ import { valueNoise, type RimStone } from './landRim';
 import { wander } from './roadBank';
 import type { Sample, TrackData } from './trackBuilder';
 
-export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge, rock may rise `most` over it further out */ ceil: (x: number, z: number, most?: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
+/** `marks`: what was there before each wall was built. Several machines build a share each (`WallInput.deal`, wallCrew.ts), and only in the order of the walls
+ *  does everything that is dealt out afterwards (stones, ribs of rock) come out the same. */
+export interface Walls { parts: THREE.BufferGeometry[]; stones: RimStone[]; /** where a hillside cuts a wall, see `Seam` */ seams: Seam[]; marks: { wall: number; parts: number; stones: number; seams: number }[] }
+/** Which of `n` builders gets which wall: the heaviest first, always to the one who has the least to do so far. */
+export function dealWalls(weights: ArrayLike<number>, n: number): Uint8Array {
+  const out = new Uint8Array(weights.length), load = new Float64Array(n);
+  for (const i of Array.from(weights, (_, k) => k).sort((a, b) => weights[b] - weights[a] || a - b)) { let k = 0; for (let q = 1; q < n; q++) if (load[q] < load[k]) k = q; out[i] = k; load[k] += weights[i]; }
+  return out;
+}
+export interface WallInput { /** build only the walls that fall to builder k of n */ deal?: [k: number, n: number]; td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge, rock may rise `most` over it further out */ ceil: (x: number, z: number, most?: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]> }
 
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -142,7 +151,7 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace, 
 export interface Seam { x: number; z: number }
 
 /** The faces of the canyons as fine meshes in the material of the land, one per 300 m of wall, and the blocks that have come down from them. */
-export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[]; /** where a hillside cuts a wall, see `Seam` */ seams: Seam[] } {
+export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces, deal }: WallInput): Walls {
   const seams: Seam[] = [], LIFT = Math.max(7, plan.style.bed * 2.1), air = (x: number, z: number) => ceil(x, z, LIFT);
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), step = geometry >= 2 ? 1 : 3, best = geometry >= 3;
   /** points of rubble, on top, and per bed */
@@ -178,7 +187,9 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
   looseFaces({ td, land, ceil, edgeDist, cell, back, seed: st.seed * 3 + 977, stands, pace: geometry >= 2 ? 2 : 5, steep: plan.alps ? 1.3 : 0.8 }); // (snow holds on a mountain where sand has long slid off: only what is steeper is a wall)
   // `free` knew the roads on the ground alone: the rubble of a wall 193 m high ran a hundred metres out, right across a raised way (2026-12-30).
   const gap = deckGap(td); for (const w of stands) for (let r = 0; r < w.L; r++) w.free[r] = Math.min(w.free[r], Math.max(3, gap(w.X[r], w.Z[r], w.y0[r] - 6, w.y0[r] + 60)));
-  for (const wall of stands) {
+  const marks: Walls['marks'] = [], mine = deal ? dealWalls(stands.map(w => { let v = 0; for (let r = 0; r < w.L; r++) v += (Ct + Cl + Math.max(0, w.y1[r] - w.y0[r] + 8) / st.bed * K0) * (w.under[r] ? 1.6 : 1) / spacing(w.free[r], w.hard[r] === 1); return v; }), deal[1]) : null;
+  for (const [no, wall] of stands.entries()) {
+      if (mine && mine[no] !== deal![0]) continue; marks.push({ wall: no, parts: parts.length, stones: stones.length, seams: seams.length });
       const { L, X, Z, OX, OZ, y0, y1, free: FREE, BK, RI, lid: LID, hard, other, under, at: AT, S, side, sd, seed, join } = wall, reach = S ? 11 / step : 11, endOf = (r: number) => Math.min(join[0] ? 1 : ss(0, reach, r), join[1] ? 1 : ss(0, reach, L - 1 - r));
       const PX = Float64Array.from(X, (x, r) => x + OX[r] * (1 - endOf(r)) * BK[r] * 0.92), PZ = Float64Array.from(Z, (z, r) => z + OZ[r] * (1 - endOf(r)) * BK[r] * 0.92), arcs = new Float64Array(L); arcs[0] = Math.max(0, AT[0]) * 2;
       for (let r = 1; r < L; r++) arcs[r] = arcs[r - 1] + Math.max(0.2, Math.min(14, Math.hypot(PX[r] - PX[r - 1], PZ[r] - PZ[r - 1])));
@@ -322,5 +333,5 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(P * 3, (M + 1) * P * 3), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSplat', new THREE.BufferAttribute(w8, 4, true)); geo.setIndex(new THREE.BufferAttribute(index.slice(0, ni), 1)); if (!S) geo.userData.loose = true; geo.computeBoundingSphere(); geo.computeBoundingBox(); parts.push(geo);
       }
     }
-  return { parts, stones, seams };
+  return { parts, stones, seams, marks };
 }

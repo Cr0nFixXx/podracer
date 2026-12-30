@@ -10,6 +10,7 @@ import { DRIFT } from '../../src/game/terrainMaterial';
 import { loadPhotoTextures } from '../../src/game/photoAssets';
 import { setHqEnabled } from '../../src/game/pbrTex';
 import { setTextureWorkerFactory } from '../../src/game/textures';
+import { setWallWorkerFactory } from '../../src/game/wallCrew';
 import { stepPod, type PodState } from '../../src/game/physics';
 import { makeBoostAlarm } from '../../src/game/audio';
 import { pauseExitProbe, soundProbe } from './audioProbe';
@@ -19,7 +20,7 @@ import { fieldFrame, prepareField } from './field';
 (window as unknown as Record<string, unknown>).pauseExitProbe = pauseExitProbe;
 if (!location.search.includes('nophoto')) void loadPhotoTextures();
 if (new URLSearchParams(location.search).get('hq') === '0') setHqEnabled(false); // hq=0: only the basis (1024) of the photo sets
-if (!location.search.includes('noworkers')) fetch('./texWorker.js', { method: 'HEAD' }).then(a => { if (a.ok) setTextureWorkerFactory(() => new Worker('./texWorker.js')); }, () => undefined); // (as in the game)
+if (!location.search.includes('noworkers')) fetch('./texWorker.js', { method: 'HEAD' }).then(a => { if (a.ok) { setTextureWorkerFactory(() => new Worker('./texWorker.js')); setWallWorkerFactory(() => new Worker('./wallWorker.js')); } }, () => undefined); // (as in the game)
 const div = document.createElement('div'); div.style.cssText = 'width:1280px;height:720px;position:fixed;left:0;top:0'; document.body.style.margin = '0'; document.body.appendChild(div);
 let g: Game | null = null; let cur = -1; let asked = ''; // the parameters the running world was built with
 

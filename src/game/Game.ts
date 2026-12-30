@@ -3,7 +3,9 @@ import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvSnap, t
 import type { ThemeDef } from './data';
 import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
-import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
+import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureCacheEnabled, textureStats } from './textures';
+import { hasCanyon } from './canyon';
+import { endWalls, startWalls } from './wallCrew';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { HotLand, isHot } from './render/hotLand';
@@ -249,6 +251,7 @@ export class Game {
     // Load-time optimisation: texture workers start NOW and run in parallel with renderer init, track build and sky/PMREM setup
     beginTextureEpoch(); // textures of the world before the previous one are released
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx, trackDef.id), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
+    if (hasCanyon(trackDef.id)) startWalls({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }); // (and so do the walls of a canyon)
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
@@ -1838,7 +1841,7 @@ export class Game {
   }
 
   dispose() {
-    this.disposed = true; cancelAnimationFrame(this.raf); this.netOff?.();
+    this.disposed = true; cancelAnimationFrame(this.raf); this.netOff?.(); endWalls();
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur); window.removeEventListener('focus', this.onFocus);
     this.ro?.disconnect();

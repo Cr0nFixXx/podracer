@@ -141,6 +141,7 @@ export class CanyonPlan {
 }
 
 export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist, p.alps) : null; }
+export const hasCanyon = (id: string | undefined) => !!(id && PLANS[id]);
 export const isAlpine = (id: string | undefined) => !!(id && PLANS[id]?.alps);
 
 /** Where the terrain itself rises behind the foot of a wall: it stands `back` metres behind it (no triangle of the coarse mesh may reach

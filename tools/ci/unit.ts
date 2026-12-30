@@ -9,7 +9,8 @@ import { gallery } from '../../src/game/courses/gallery';
 import { outcropSpots } from '../../src/game/outcrops';
 import { buildSoffit } from '../../src/game/buildings/pieces';
 import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
-import { canyonWalls } from '../../src/game/cliffFace';
+import { canyonWalls, dealWalls } from '../../src/game/cliffFace';
+import { joinWalls } from '../../src/game/wallCrew';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
 import { hueAt } from '../../src/game/flora';
@@ -1985,7 +1986,7 @@ test('rock kit: every rock is drawn once, in the level its distance asks for, ho
     const drawn = new Map<number, number>();
     for (const m of field.meshes) for (let k = 0; k < m.count; k++) { const a = m.instanceMatrix.array as Float32Array, seat = m.geometry.getAttribute('aSeat').array as Float32Array, i = seat[k * 4]; ok(!drawn.has(i), `rock ${i} is drawn twice`); drawn.set(i, m.userData.level); ok(spots[i].matrix.elements.every((v, j) => Math.abs(v - a[k * 16 + j]) < 1e-3), `rock ${i} has the place of another`); seen.add(`${m.userData.level}`); }
     spots.forEach((s, i) => { const d = Math.max(0, eye.distanceTo(new THREE.Vector3().setFromMatrixPosition(s.matrix)) - s.size); if (d < 6) eq(drawn.get(i), 0, `rock ${i} at ${d.toFixed(0)} m:`); if (d > 1600) ok(!drawn.has(i), `rock ${i} at ${d.toFixed(0)} m is still drawn`); });
-    ok(field.meshes.every(m => m.visible === m.count > 0), 'an empty object is drawn'); ok(field.meshes.length <= 32, `${field.meshes.length} objects`);
+    ok(field.meshes.every(m => m.visible === m.count > 0), 'an empty object is drawn'); ok(field.meshes.length <= forms.length * forms[0].levels.length, `${field.meshes.length} objects`); // (one for each shape and level, and herd.ts draws them all as one)
   }
   ok(seen.size >= 3, `levels used: ${[...seen].join()}`); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
 });
@@ -5017,6 +5018,9 @@ test('volumetrics: step 3 (sun shafts) is the default of „Ultra" only – and 
   eq(sanitizeGfx({ ...d, preset: 'custom', volumetrics: 2, rev: 2 }, d).volumetrics, 2, 'a custom profile saved before stays at 2:');
   eq([sanitizeGfx({ ...d, volumetrics: 3 }, d).volumetrics, sanitizeGfx({ ...d, volumetrics: 9 }, d).volumetrics, sanitizeGfx({ ...d, volumetrics: -1 }, d).volumetrics], [3, 3, 0], 'the range is 0 … 3:');
   ok(GFX_REV >= 3, `the revision of the saved settings is ${GFX_REV}`);
+  // before GFX_REV 7 the two highest presets drew more than twice the points of the screen
+  for (const preset of ['ultra', 'extreme'] as const) { eq(PRESETS[preset].renderScale, 1, `${preset}:`); eq(sanitizeGfx({ ...d, ...PRESETS[preset], preset, renderScale: 1.5, rev: 6 }, d).renderScale, 1, `${preset}, saved before:`); eq(sanitizeGfx({ ...d, ...PRESETS[preset], preset, renderScale: 1.5, rev: GFX_REV }, d).renderScale, 1.5, `${preset}, chosen after it:`); }
+  eq(sanitizeGfx({ ...d, preset: 'custom', renderScale: 1.5, rev: 6 }, d).renderScale, 1.5, 'a choice of one\'s own stays:');
 });
 test('shadow: reach – one map shades at least 190 m ahead of the pod, the cascades 600 m; scenery throws shadows that far', () => {
   for (const q of [1, 2, 3]) { const b = SH_BOX[q]; ok(b.ext + b.ahead >= 190, `quality ${q}: the map ends ${b.ext + b.ahead} m ahead`); ok(b.ext - b.ahead >= 40, `quality ${q}: only ${b.ext - b.ahead} m behind the pod`); ok(b.ext * 2 / b.map <= 0.25, `quality ${q}: ${(b.ext * 2 / b.map).toFixed(2)} m per texel`); }
@@ -7132,6 +7136,14 @@ test('ceiling under raised ways: the quick answer is the slow one to the last di
     for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 9) { const s = p.samples[i]; for (let k = 0; k < 14; k++) { const a = k * 2.399 + i, r = 3 + 13 * k + (i % 7), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; for (const most of [0, 7, 9.5]) { const q = f.ceil(x, z, most), w = f.ceilSlow(x, z, most); asked++; if (w < Infinity) under++; if (q !== w) throw new Error(`${id} at ${x.toFixed(2)} / ${z.toFixed(2)}, ${most}: ${q} instead of ${w}`); } } }
     ok(asked > 20000 && under > 1500, `${id}: ${asked} questions, ${under} of them near a deck`);
   }
+});
+
+test('walls: built in shares by several workers they come out the same to the last bit, stones and ribs in the same order', () => {
+  eq([...dealWalls([5, 1, 9, 3, 3], 2)], [1, 0, 0, 1, 1], 'who gets which wall:');
+  const id = 'mosespa', build = (deal?: [number, number]) => { const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), faces = new Map<Sample, (Float32Array | undefined)[]>(), w = canyonWalls({ td, plan: f.canyon!, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1, faces, deal }); return { w, faces: [...faces.values()].reduce((n, both) => n + both.filter(Boolean).length, 0) }; }; // (a piece of road has a wall on either side)
+  const print = (w: ReturnType<typeof joinWalls>) => { let h = 0; const eat = (a: ArrayLike<number>) => { for (let i = 0; i < a.length; i++) h = (Math.imul(h, 31) + Math.round(a[i] * 4096)) | 0; }; for (const p of w.parts) { for (const k of ['position', 'normal', 'uv', 'color', 'aSplat']) eat(p.attributes[k].array); eat(p.index!.array); } const s = JSON.stringify([w.stones, w.seams, w.marks]); for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return [w.parts.length, w.stones.length, w.seams.length, h]; };
+  const one = build(), three = [0, 1, 2].map(k => build([k, 3])); eq(print(joinWalls(three.map(t => t.w))), print(one.w), 'three shares put together:'); eq(three.reduce((s, t) => s + t.faces, 0), one.faces, 'profiles of the rock at the road:');
+  const load = three.map(t => t.w.parts.reduce((s, p) => s + p.index!.count, 0)); ok(Math.max(...load) < 1.6 * Math.min(...load), `shares of ${load.join(', ')} corners`);
 });
 
 test('canyons: the courses of the desert and of the high mountains run between walls, no rock and no ground stands on a road', () => {

@@ -3,7 +3,7 @@ import { Breakage } from './breakage';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
-import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, stackSets, waterDetailTexture, type TexSet, type TexSpec } from './textures';
+import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, stackSets, textureCacheEnabled, waterDetailTexture, type TexSet, type TexSpec } from './textures';
 import { surfaceCore } from './render/surface';
 import { groundOptions, veilColor } from './groundOptions';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
@@ -13,7 +13,8 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { isAlpine } from './canyon';
 import { wallDrifts } from './wallDrifts';
-import { canyonWalls, crag } from './cliffFace';
+import { canyonWalls, crag, type Walls } from './cliffFace';
+import { endWalls, startWalls } from './wallCrew';
 import { decksOf } from './decks';
 import { kitPart, loadKit } from './kits';
 import { loadRocks } from './rockParts';
@@ -48,7 +49,7 @@ import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { pylonGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
-import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight, type TerrainField } from './terrain';
+import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainExtent, terrainMeshHeight, type TerrainField } from './terrain';
 import { GLACIER, glacierSkin, glacierVault } from './render/glacier';
 import { nearGround, type NearGround } from './nearGround';
 import { groundWithRelief } from './nearRelief';
@@ -343,8 +344,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   const land = field.erosion ? landMap(field.erosion) : undefined; if (land) disposables.push(land.tex);
   const grounds = stackSets([groundTex, gravelTex, basinTex, cliffTex]), [groundSet, gravelSet, basinSet, rockSet] = grounds.sets; disposables.push(grounds);
-  const tb = td.bounds, tMargin = 2600 * gfx.drawDistance;
-  const terrExt = { cx: (tb.minX + tb.maxX) / 2, cz: (tb.minZ + tb.maxZ) / 2, W: tb.maxX - tb.minX + tMargin * 2, D: tb.maxZ - tb.minZ + tMargin * 2 };
+  const terrExt = terrainExtent(td, gfx.drawDistance);
   const baseY = terrainMeshHeight(field, terrExt, geoQ);
   // Fine rings of ground round the camera (plan step 2A, point 3): next chain, from „Hoch“ on, one view only. Stones and litter ask `groundY`, which has
   // the relief of the rings; what brings a ground of its own (shoulders, places, banks) asks `baseY`, and there the relief stays out (`calm`).
@@ -843,8 +843,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   // (the desert, and since 2026-12-29 the mountains of Ando Prime: rock of its own at the road, `canyon.ts`)
-  const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial(groundLook) : undefined;
-  const perches = cutLand ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  let ready: Walls | null = null; const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial(groundLook) : undefined;
+  // (the walls of a canyon have been building in workers since the race was chosen, see wallCrew.ts)
+  const crew = field.canyon ? startWalls({ track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }) : null;
+  if (crew) { const tick = setInterval(() => progress(0.8 + 0.08 * crew.progress, 'Baue Felswände …'), 200); await crew.walls(td, wallFaces).then(w => { ready = w; }).finally(() => { clearInterval(tick); endWalls(); }); }
+  const perches = cutLand ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces, ready) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -1981,12 +1984,12 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
  *  and its seat: the base below the lowest drawn ground under it, the top as high above the road edge as the border the physics
  *  knows. A rock that would reach into another stretch of road (forks, hairpins) is made smaller or left out. One InstancedMesh per
  *  shape and 340 m sector with a far twin; the cells are switched with the decor cells (view distance, LOD, shadows near the camera). */
-function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>): Perch[] {
+function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>, ready: Walls | null = null): Perch[] {
   // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
   // (nor where another way leaves on a bridge: the rim of the main road lay across it)
   const deck = decksOf(td), overDeck = (s: Sample, side: number) => { const w = side > 0 ? s.wallR : s.wallL, y = s.y + s.ramp; return [1, 6, 12].some(d => { const x = s.x + s.rx * side * (w + d), z = s.z + s.rz * side * (w + d); return deck(x, z, y - 3, y + 9, 1.5); }); };
-  const { parts, stones, perches } = landRim({ snowy: !!plan?.alps, td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) { stones.push(...walls.stones); kit.seams.push(...walls.seams); }
+  const { parts, stones, perches } = landRim({ snowy: !!plan?.alps, td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? ready ?? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) { stones.push(...walls.stones); kit.seams.push(...walls.seams); }
   const sand = plan ? wallDrifts({ td, plan, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }) : null, drifts = sand?.parts ?? []; if (sand) stones.push(...sand.stones);
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);

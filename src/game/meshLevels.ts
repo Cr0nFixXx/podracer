@@ -44,6 +44,10 @@ function ballsOf(o: THREE.Mesh): Float32Array {
   const out = new Float32Array(im.count * 4), m = new THREE.Matrix4(), c = new THREE.Vector3(); for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); c.copy(s.center).applyMatrix4(m); out.set([c.x, c.y, c.z, s.radius * m.getMaxScaleOnAxis()], i * 4); } return out;
 }
 
+/** The versions of a wall of rock, for the worker that has just built it (wallWorker.ts). It stands where it was built, at its own size. */
+export const wallLevels = (g: THREE.BufferGeometry): Promise<LevelList> => bakeLevels(jobOf(g, 1, true));
+export const rememberLevels = (g: THREE.BufferGeometry, l: LevelList) => { known.set(g, l); };
+
 export class MeshLevels {
   /** what a pixel covers, radians: set by the game from its picture */ pixel = 0.00107;
   private readonly items: Item[] = []; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly c = new THREE.Vector3(); private last = 0;
