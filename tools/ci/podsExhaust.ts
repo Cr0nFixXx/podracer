@@ -1,7 +1,7 @@
 // ===== 3D-2a: ein Punkt je Triebwerk fuer Austritt, Duesenlicht und Partikel (src/game/podAssembly.ts `bindExhaust`) =====
 // Teil der Modultests von Teil 3 (aufgerufen aus unitPods.ts). Gemessen vor dem Bauen (3D-2a): alle Verbraucher holen die Position ueber GENAU EINE Funktion,
-// `visual.exhaustWorld(i, time, point, axis?, trail)`: die Partikel (Game.ts, trail 0, Achse als Richtung), das Duesenlicht (raceLights.ts, trail 0,29), das Leuchten und die Spuren
-// (Game.ts, trail 1,6 / 0,56 / 2,8 + Last), der Showroom. Sie unterscheiden sich nur im Versatz `trail` entlang der Strahlachse. Dieser Test haelt das fest, bevor 3D-2b den Abgasstrahl
+// `visual.exhaustWorld(i, time, point, axis?, trail)`: die Partikel (Game.ts, trail 0, Achse als Richtung), das Duesenlicht (raceLights.ts, trail 0,29), weitere Stellen in Game.ts
+// (trail 1,6 / 0,56 / 2,8 + Last, Zweck nicht einzeln gelesen), der Showroom. Sie unterscheiden sich nur im Versatz `trail` entlang der Strahlachse. Dieser Test haelt das fest, bevor 3D-2b den Abgasstrahl
 // umbaut: (1) fuer alle 26 Racer, Hero und Rival, jedes Triebwerk: der Austrittspunkt ist `exhaustLocal[i]`, jeder `trail` liegt auf EINEM Strahl durch ihn (Achse = Duesenrichtung),
 // (2) ein bewegter, gedrehter Koerper mit geschwenkter Duese: der Punkt geht starr mit, nur die Achse folgt dem Schwenk, (3) `exhaustLocal` = Triebwerksort + `exhaustZ`, und die Flamme
 // beginnt davor (`flameZ`) auf derselben Achse, (4) Quelltext-Waechter: kein Verbraucher rechnet die Position selbst aus `exhaustLocal` (nur `.x` fuer die Seite), die Aufrufe bleiben.
@@ -15,7 +15,7 @@ import { engineGeo } from '../../src/game/podParts';
 import type { Bench } from './unitPods';
 
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-const TRAILS = [0, 0.29, 0.56, 1.6, 2.8, 6.1]; // the values the real consumers pass (light, trail, glow, plume) and one far one
+const TRAILS = [0, 0.29, 0.56, 1.6, 2.8, 6.1]; // the trail values the real callers pass (nozzle light 0.29; other sites in Game.ts 0.56, 1.6, 2.8) and one far one
 const dist = (a: THREE.Vector3, b: THREE.Vector3) => a.distanceTo(b);
 
 type Model = ReturnType<typeof assembleHero> | ReturnType<typeof assembleRival>;
@@ -104,7 +104,7 @@ export function exhaustTests({ test, ok, eq }: Bench) {
     for (const [f, s] of files) ok(!/exhaustLocal\[[^\]]*\]\.[yz]\b/.test(s), `${f}: no consumer reads the y or z of an exit point`);
     const get = (f: string) => files.find(([n]) => n === 'src/game/' + f)![1];
     const count = (s: string, re: RegExp) => (s.match(re) || []).length;
-    ok(count(get('Game.ts'), /exhaustWorld\(/g) >= 5, 'Game.ts: particles, glow, trails and plume ask exhaustWorld (at least 5 calls)');
+    ok(count(get('Game.ts'), /exhaustWorld\(/g) >= 5, 'Game.ts: the particles and the other sites ask exhaustWorld (at least 5 calls)');
     ok(count(get('raceLights.ts'), /exhaustWorld\(/g) >= 1, 'raceLights.ts: the nozzle light asks exhaustWorld');
     ok(count(get('showroom.ts'), /exhaustWorld\(/g) >= 1, 'showroom.ts: the showroom asks exhaustWorld');
     const g = get('Game.ts'), i0 = g.indexOf('const loc = v.exhaustLocal[i];');
