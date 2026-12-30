@@ -1657,7 +1657,7 @@ export class Game {
       r.setCanvasTarget(view.target);
       this.sky.mesh.position.copy(this.camera.position);
       const sa = view.shadowAt; this.placeShadow(sa[0], sa[1], sa[2], sa[3], sa[4]);
-      this.world.view(this.camera.position, this.lookOf(this.camera));
+      this.world.view(this.camera.position, this.lookOf(this.camera)); this.herds?.step();
       this.particles.setView(this.camera.position, view.ambVel); this.particles.setAmbientFade(1 - view.cover);
       for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.inCockpit && this.state !== 'intro');
     }
