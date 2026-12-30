@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `489fcf8`
+**Last Successful Commit:** `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`
 
 **Remote:** `origin`
 
@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 55. Letzte Arbeit der unterbrochenen Sitzung 54 lag nur auf der GPU-Sandbox und ist gesichert: gemeinsame große Puffer je Herde (`PAGE` in `render/herd.ts`). Gemessen auf der Radeon Pro VII ohne Bremse durch die Karte: Boonta 35 bis 49 FPS (Zeichnen 18 bis 23 ms), Arena 31 bis 40, Dünenpass 24 bis 43, Frostspalt 26 bis 34. Bilder mit und ohne Herden deckungsgleich, Abweichungen nur ziehender Dunst und bewegte Teile. Offen: Ladezeit (Boonta 214 s, davon Wände 104 s auf einem Kern), Schwebendes, Pflichtprüfungen, dann 2LR abschließen.
+Sitzung 55, Leistung und Ladezeit ([Bericht](docs/verlauf/2026-12-30-leistung-und-ladezeit.md)). Letzte Arbeit der unterbrochenen Sitzung 54 lag nur auf der GPU-Sandbox und ist gesichert: gemeinsame große Puffer je Herde (`render/herd.ts`). Neu: Felswände entstehen in Workern (`wallCrew.ts`), Höhenabfragen viermal so schnell (`terrain.ts`), kleine Steine mit fünf exakten Proben verankert, Ultra und Extrem in nativer Auflösung. Boonta lädt in 124 statt 214 s, Dünenpass in 109 statt 187 s. Schwebendes auf Boonta und Dünenpass nachgesehen, nichts gefunden. Issues #44 und #46 beantwortet.
 
 Sitzung 54, Leistung ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Issue #44](https://github.com/Cr0nFixXx/podracer/issues/44)). **Der Engpass ist der Prozessor, nicht die Karte:** Boonta schickte je Bild rund 2.700 Objekte an die Karte, jedes kostet 30 µs, zusammen 82 ms (11,7 FPS). Weniger Dreiecke allein halfen kaum. Was stillsteht und dasselbe Material hat, wird jetzt gemeinsam gezeichnet (`render/herd.ts`): 1.870 Teile in 48 Gruppen, Zeichnen 33 bis 35 statt 52 bis 88 ms. Offen: Messung ohne Bremse durch die Karte, die übrigen Strecken, Ladezeit (Wände 106 von 216 s auf einem Kern), Schwebendes nachmessen, Pflichtprüfungen.
 
@@ -272,6 +272,7 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/world.ts` (`closeBy`): 34.000 kleine Steine auf Boonta fragen fünf statt bis zu 196 exakte Höhen ab (2KR).
 - `src/game/wallCrew.ts`, `wallWorker.ts` (neu), `cliffFace.ts`, `meshLevels.ts`, `world.ts`, `Game.ts`, `main.tsx`: Bis zu acht Worker bauen die Felswände ab dem Klick auf das Rennen und rechnen ihre Detailstufen gleich mit. Ergebnis bitgleich, Wartezeit im Ladevorgang 0,01 statt rund 40 s (2KR).
 - `src/game/terrain.ts` (`roundOf`, `farOf`): die Frage nach der nächsten Straße ist viermal so schnell, Antwort bitgleich (2KR).
 - `src/game/settings.ts` (`GFX_REV` 7): Ultra und Extrem rechnen mit 100 statt 150 % Auflösung, gespeicherte Profile bekommen das einmalig (2KR, Issue #33).
@@ -593,10 +594,13 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T15:16Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-30T15:13Z | 2KR | `THIS` | Höhen, Straßenabstand und Bodenart an 270.400 Punkten je Strecke, alt gegen neu, sieben Strecken (CPU-Sandbox) | PASS | Prüfsumme gleich, Abfragen 6,6 auf 1,7 s. |
-| 2026-12-30T15:08Z | 2KR | `THIS` | Bildzeit auf Ultra in voller Fahrt, Boonta 2, 36, 62 % (GPU-Sandbox) | PASS | 150 %: 55, 57, 69 ms. 100 %: 35, 37, 48 ms. Nur Prozessor: 22 bis 26 ms. |
-| 2026-12-30T14:57Z | 2KR | `THIS` | Wände allein gegen fünf Anteile, Boonta und Frostspalt (CPU-Sandbox) | PASS | Prüfsumme über alle Ecken, Dreiecke, Steine und Fugen gleich. |
+| 2026-12-30T15:26Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T15:24Z | 2KR | `THIS` | Sichtkontrolle auf Schwebendes, Boonta und Dünenpass, je 12 Blicke zur Wand (GPU-Sandbox) | PASS | Fels sitzt überall auf dem Boden, 0 Meldungen. |
+| 2026-12-30T15:20Z | 2KR | `THIS` | Ladezeit auf Ultra (GPU-Sandbox, während der Pflichtprüfungen) | PASS | Boonta 124 s (vorher 214), Dünenpass 109 s (vorher 187). |
+| 2026-12-30T15:20Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | gates.sh: alle fünf Pflichtprüfungen (CPU-Sandbox) | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T15:13Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Höhen, Straßenabstand und Bodenart an 270.400 Punkten je Strecke, alt gegen neu, sieben Strecken (CPU-Sandbox) | PASS | Prüfsumme gleich, Abfragen 6,6 auf 1,7 s. |
+| 2026-12-30T15:08Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Bildzeit auf Ultra in voller Fahrt, Boonta 2, 36, 62 % (GPU-Sandbox) | PASS | 150 %: 55, 57, 69 ms. 100 %: 35, 37, 48 ms. Nur Prozessor: 22 bis 26 ms. |
+| 2026-12-30T14:57Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Wände allein gegen fünf Anteile, Boonta und Frostspalt (CPU-Sandbox) | PASS | Prüfsumme über alle Ecken, Dreiecke, Steine und Fugen gleich. |
 | 2026-12-30T14:50Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | gates.sh auf der CPU-Sandbox | FAIL | Nur `rock kit`: Der Test erlaubte 32 Objekte, seit Sitzung 53 hat ein Fels fünf Stufen, also 40. Grenze an die Stufenzahl gebunden. Übrige vier Prüfungen Exit 0. |
 | 2026-12-30T13:17Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | Bilder mit und ohne Herden, vier Strecken, 20 Ansichten (GPU-Sandbox) | PASS | Fels, Straße und Bauten deckungsgleich, 0 Meldungen. Größter Abstand 4,3 % am Dünenpass bei 10 %: ziehender Dunst. |
 | 2026-12-30T12:44Z | 2KR | Arbeitsbaum | Boonta Ultra, dieselbe Sitzung mit und ohne Gruppen, vier Ansichten (GPU-Sandbox) | PASS | Bildabstand 0,4 bis 0,7 % bei 0,2 % Eigenrauschen. Objekte je Bild 700 bis 924 statt 1.683 bis 2.945. |
@@ -904,7 +908,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
+- **`THIS`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
+- **`e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
 - **`b6c47a02c99768bbba4537d1b473989c8c8d8d13`:** 2KR: Gemeinsame Puffer je Gruppe stehender Teile, Arbeit der unterbrochenen Sitzung 54 gesichert.
 - **`THIS`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
 - **`6d4dfda`:** 2KR: Detailstufen unter einem Bildpunkt, echte FPS-Anzeige, Bau als Ordner.

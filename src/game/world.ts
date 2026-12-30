@@ -856,7 +856,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   // 2026-12-29 (issue #33): on a slope the valley side of a rock hung in the air. It grows down now until its whole foot is buried, a place where
   // the land breaks away stays empty, and the houses look for level ground before anything asks where they are (anchor.ts).
-  const deepest = (x: number, z: number) => Math.min(heightAt(x, z), baseY(x, z)), rooted = (forms: RockForm[], spots: RockSpot[], most: number) => spots.flatMap(s => { const m = root(s.matrix, forms[s.form].levels[0], deepest, 0.6 + s.size * 0.03, most); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; });
+  // (34,000 stones asked for the exact height under up to 196 points each, 31 s of loading. Under a stone of less than four metres the land is as good as
+  //  even: five exact questions say how far it may lie below the mesh, and the mesh answers for the rest. Never higher than the land at those five.)
+  const deepest = (x: number, z: number) => Math.min(heightAt(x, z), baseY(x, z));
+  const closeBy = (s: RockSpot) => { const e = s.matrix.elements, q = s.size * 0.75; let d = 0; for (const [u, v] of [[0, 0], [q, q], [q, -q], [-q, q], [-q, -q]]) d = Math.max(d, baseY(e[12] + u, e[14] + v) - heightAt(e[12] + u, e[14] + v)); return (x: number, z: number) => baseY(x, z) - d; };
+  const rooted = (forms: RockForm[], spots: RockSpot[], most: number) => spots.flatMap(s => { const m = root(s.matrix, forms[s.form].levels[0], s.size < 4 ? closeBy(s) : deepest, 0.6 + s.size * 0.03, most); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; });
   if (dry || field.canyon?.alps) settleLand(td, (x, z) => heightAt(x, z), field.edgeDist);
   if (dry) { for (const [f, most] of [['tower', 1.6], ['table', 2.6], ['shelf', 1.9], ['stone', 1.35]] as const) if (kit.spots[f].length) kit.spots[f] = rooted(rockForms(theme.id, f, geoQ), kit.spots[f], most); }
   const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
