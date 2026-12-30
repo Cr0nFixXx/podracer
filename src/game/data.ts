@@ -84,7 +84,7 @@ export const PODS: PodDef[] = [
     colors: ['#2d6fd6', '#d9dde3', '#4ad2ff'],
   },
   {
-    id: 'brute', name: 'Gabbro TB-4', pilotId: 'zeb', desc: 'Ein Tunnelbohrer auf Rennkurs. Der Bohrkopf frisst Luft statt Fels, gebremst wird mit vier Baggerschaufeln.',
+    id: 'brute', name: 'Gabbro TB-4', pilotId: 'zeb', desc: 'Ein Tunnelbohrer auf Rennkurs. Zwölf Schneidrollen sitzen im Rand des offenen Einlaufs, gebremst wird mit vier Baggerschaufeln.',
     stats: { topSpeed: 0.95, accel: 0.8, turn: 0.45, traction: 0.55, airbrake: 0.5, cooling: 0.55, repair: 0.5 },
     colors: ['#5d6a72', '#e2d9c6', '#d8f26a'],
   },

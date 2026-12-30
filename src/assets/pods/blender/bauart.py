@@ -387,8 +387,7 @@ def widder_leit():
 
 def widder_ramme():
     """Intake in front of the collar: the painted shroud grows towards the crown, so the upper lip leads by a third of a metre. A smooth duct runs from the
-    square mouth to the round fan, four thick profiles in it turn the air, their jacks stand on both sides. Under the chin a lamella cooler. (Until the fourth
-    draft a crash cage of bent pipe stood here, „kitschig“.)"""
+    square mouth to the round fan, nothing stands in it (issue 32, 30.12.2026: no bars in front of an intake). Under the chin a lamella cooler."""
     c = by(24, 40, 72)
     A = [i / c * TAU for i in range(c)]
     O = lambda k: [(1.02 * k * math.copysign(abs(cos(a)) ** 0.42, cos(a)), 0.98 * k * math.copysign(abs(sin(a)) ** 0.42, sin(a)) - 0.02) for a in A]
@@ -403,19 +402,7 @@ def widder_ramme():
     put(skin([ply(O(1.022), 3.376, 0.10), ply(O(1.018), 3.420, 0.45), ply(O(0.98), 3.420, 0.45), ply(O(0.98), 3.376, 0.10)]), 'hull', bev=0.004 if Q else 0)
     put(skin([ply(O(0.996), 3.488, 1), ply(O(0.972), 3.560, 1), ply(O(0.905), 3.548, 1), ply(O(0.892), 3.488, 1)]), 'steel', 'graphite', 0.016 if Q else 0, by(1, 2, 3))
     put(skin([ply(O(0.896), 3.500, 1), ply(O(0.880), 3.430, 0.5), ply(round_(0.893), 3.335, 0), ply(round_(0.905), 3.335, 0), ply(O(0.900), 3.430, 0.5), ply(O(0.915), 3.500, 1)]), 'steel', 'titan')
-    def reach(y):
-        q = min(1, (abs(y + 0.02) / (0.98 * 0.885)) ** (1 / 0.42))
-        return 1.02 * 0.885 * math.sqrt(1 - q * q) ** 0.42
-    for y, t in ((-0.60, 13), (-0.20, 5), (0.20, -5), (0.60, -13)):
-        z = 3.375 + lean(y) * 0.72
-        put(slat(-reach(y) - 0.010, reach(y) + 0.010, 0.300, T(0, y, z) @ R('X', rad(t)), 0.125, 0.0), 'steel', 'graphite')
-        for s in SIDES:   # its pivot, lever and jack
-            x = s * (reach(y) - 0.012)
-            put(rod(0.040, 0.050, T(x, y, z + 0.02) @ TOX, by(6, 12, 18)), 'steel', 'polished')
-            if Q:
-                put(box(0.014, 0.034, 0.130, T(x - s * 0.030, y, z - 0.045)), 'dark', 'graphite', 0.003)
     for s in SIDES:
-        bar((s * 0.812, -0.62, 3.352), (s * 0.812, 0.62, 3.352), 0.012, 'chrome', 'polished')
         for i in range(by(0, 5, 7)):   # bolts of the shroud, on its flat flanks
             bolt(T(s * 1.036, -0.62 + i * 1.20 / (by(2, 5, 7) - 1), 3.398) @ R('Y', s * HALF), 0.013, 0.010, 'chrome', 'polished')
         put(box(0.028, 0.150, 0.66, T(s * 0.665, -1.075, 2.96)), 'hull2', bev=0.005 if Q else 0)

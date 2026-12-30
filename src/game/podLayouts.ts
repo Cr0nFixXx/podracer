@@ -107,18 +107,11 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
     return {
       engines: pair(s, 2.4, 0, 2), cockpit: { hw: 1.1, len: 3.0, ...raised(0.25, 1.0), z: -9, pilot: 1.05, far: 'cage' }, binders: MAIN, livery: 2,
       engineExtras: (pb, _L, hi) => {
-        // a rudder of raw iron plate with lightening holes and a lamp bar on top: tall on the left engine, a short one on the right
-        const rudder = (id: string, m: THREE.Matrix4, h: number, holes: number) => pb.brk(id, () => {
-          pb.alloy = ALLOY.iron; upright(pb, 'steel', m, [[-0.06, 1.0, 2.35, 0.2], [0.1 * h, 0.98, 2.26, 0.17], [0.62 * h, 0.86, 1.86, 0.13], [0.95 * h, 0.76, 1.66, 0.1], [h, 0.74, 1.5, 0.06]]); pb.alloy = ALLOY.own;
-          upright(pb, 'hull', m, [[-0.05, 1.12, 1.6, 0.26], [0.16 * h, 1.08, 1.46, 0.21], [0.3 * h, 1.02, 1.3, 0.17]]);
-          for (let i = 0; i < holes; i++) { const t = 0.46 + 0.36 * (holes > 1 ? i / (holes - 1) : 0.3), z = 0.92 - t * 0.12 + (i % 2 ? -0.3 : 0.26), r = 0.17 * Math.min(1, h / 1.6); pb.add('dark', cyl(r, r, 0.17, hi ? 20 : 8).rotateZ(Math.PI / 2), m.clone().multiply(M4.t(0, t * h, z))); if (hi) for (const s of SIDES) pb.add('chrome', torus(r, 0.022, 6, 22).rotateY(Math.PI / 2), m.clone().multiply(M4.t(s * 0.078, t * h, z))); }
-          pb.add('dark', rbox(0.2, 0.12, 1.16, 0.03), m.clone().multiply(M4.t(0, h + 0.03, 0.74))); if (!hi) return;
-          for (let i = 0; i < 4; i++) for (const s of SIDES) pb.add('glow', rbox(0.02, 0.07, 0.2, 0.008), m.clone().multiply(M4.t(s * 0.102, h + 0.03, 0.32 + i * 0.28)));
-          for (let i = 0; i < 6; i++) for (const s of SIDES) pb.add('chrome', cyl(0.02, 0.022, 0.03, 6).rotateZ(Math.PI / 2), m.clone().multiply(M4.t(s * 0.12, 0.07, 1.74 - i * 0.26)));
-        });
-        rudder('fin', M4.t(-2.4, 1.47, 2.0), 1.95, 3); rudder('stub', M4.t(2.4, 1.47, 2.0), 0.72, 1);
+        // the same swept fin on the back of both engines, a skid under the belly (Blender, gabbro.py)
+        for (const [id, sd] of [['fin', -1], ['stub', 1]] as const) pb.brk(id, () => { for (const c of cast('gabbro_finne', (hi ? forgeLevel() : 3) as CastStep)) { pb.alloy = c.alloy; pb.add(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, M4.t(sd * 2.4, 1.268, 2 + 1.98), c.key === 'hull2' ? [0, 0, 3] : undefined); } pb.alloy = ALLOY.own; });
         for (const sd of SIDES) {
-          pb.add('steel', rbox(0.5, 0.05, 2.9, 0.02), M4.t(sd * 2.4, -1.55, 1.9)); // skid plate on the ridge under the belly
+          pb.add('steel', rbox(0.34, 0.045, 2.5, 0.016), M4.t(sd * 2.4, -1.395, 2 - 0.1));
+          for (const z of [-1.0, 0.0, 1.0]) for (const e of SIDES) pb.add('dark', rbox(0.05, 0.22, 0.13, 0.012), M4.trs(sd * 2.4 + e * 0.11, -1.29, 2 + z, 0, 0, e * 0.16));
         }
       },
     };

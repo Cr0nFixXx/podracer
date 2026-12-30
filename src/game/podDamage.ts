@@ -56,9 +56,9 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'ringA', 'Ringflügel-Segment', { turn: 0.94 }), one(0, 35, 'arch', 'Kuppelbogen', { turn: 0.95 }), ...pair(20, 'ringB', 'Ringflügel-Segment', { grip: 0.93 })] },
 
   // ---- heavy twin-engine racers
-  brute: { armor: armor(0.75, 0.95, 1.15, 1.0, 1.15), parts: [ // Gabbro TB-4: hard nose; top slats rip (cooling), spokes of the cutter head jam (accel)
-    ...pair(50, 'slats', 'Kühllamellen', { cool: 0.92 }), ...pair(35, 'petals', 'Bohrkopfspeiche', { accel: 0.93 }),
-    one(-1, 20, 'fin', 'Ruderblatt', { turn: 0.93 }), one(1, 20, 'stub', 'Kurzes Ruder', { turn: 0.95 })] },
+  brute: { armor: armor(0.75, 0.95, 1.15, 1.0, 1.15), parts: [ // Gabbro TB-4: hard nose; top slats rip (cooling), the cutter ring jams (accel)
+    ...pair(50, 'slats', 'Kühllamellen', { cool: 0.92 }), ...pair(35, 'petals', 'Schneidkranz', { accel: 0.93 }),
+    one(-1, 20, 'fin', 'Rückenfinne', { turn: 0.93 }), one(1, 20, 'stub', 'Rückenfinne', { turn: 0.95 })] },
   aldo: { armor: armor(1.0, 1.1, 1.05, 1.05, 0.8), parts: [ // Boreas B-8: built for heat; radiators leak (cooling, more heat)
     ...pair(50, 'rad', 'Radiator', { cool: 0.92, heatRate: 1.06 }), ...pair(35, 'loop', 'Kühlschleife', { cool: 0.93, heatRate: 1.05 }, { lost: 'geplatzt' }), ...pair(20, 'vane', 'Radiatorflügel', { grip: 0.95 })] },
   odo: { armor: armor(1.15, 1.05, 1.2, 1.0, 1.2), parts: [ // Widder W-3: ram rings and ram bar eat front hits until they drop

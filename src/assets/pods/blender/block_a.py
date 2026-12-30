@@ -3,7 +3,7 @@
 #
 #   Cinder CX-32   a stepped pressure case, bare burner in a truss, five shields hinged behind that open into the wind
 #   Aurora XR-7    bypass engine: a slim core lies in a duct that is only half there, long blades like the air brakes of a glider
-#   Gabbro TB-4    boring machine: cutter head, two gear stages, a cast gear block, eight thrust jacks, six pipes to six exhausts
+#   Gabbro TB-4    tunnel borer: open mouth, cutters on the shoulder of the lip, gears and a ribbed block between eight jacks (hull: gabbro.py)
 #   Ironclad M-4   cast pressure vessels held by tie rods, armour only in front, two exhausts on top of each other. Four engines: half the triangles each
 
 
@@ -82,10 +82,6 @@ def cinder_motor():
         put(loft([[P_(a + math.degrees(x / r), r, z) for x, r in ((-w, q), (w, q), (w, q + t), (-w, q + t))] for z, w, q, t in ((3.10, 0.10, 1.340, 0.026), (3.34, 0.085, 1.306, 0.030), (3.52, 0.060, 1.176, 0.026))]), 'steel', 'graphite', 0.006 if Q else 0)
         for x in (-0.31, 0.31) if Q else ():
             bolt(S_(a) @ T(x, 1.346 - x * x * 0.42, 3.12) @ TOY, 0.017, 0.013, 'chrome', 'polished')
-    for i in range(10):   # swept guide vanes in the mouth, they give the fan its swirl
-        a = i * 36
-        put(loft([[P_(a + d, r, 3.02 + z) + S_(a + d) @ Vector((x, 0, 0)) for x, z in ((0, 0.115), (h, 0.03), (h * 0.7, -0.08), (0, -0.13), (-h * 0.7, -0.08), (-h, 0.03))] for r, h, d in ((0.40, 0.012, 0), (0.62, 0.014, 5), (0.86, 0.018, 12), (1.055, 0.024, 20))]), 'steel', 'graphite', 0.003 if Q else 0)
-    ring(0.385, 0.415, 2.90, 3.14, 'steel', 'graphite', f, 0.005)
     comb(1.150, 1.245, 2.470, 2.585, 60, 0, t=0.007, alloy='graphite')
     put(lathe([(0.98, 2.34), (1.200, 2.34), (1.235, 2.38), (1.235, 2.45), (0.98, 2.45)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
     for i in range(by(0, 30, 30)):
@@ -379,166 +375,7 @@ def aurora_ruder():
     rudder_blade(0.96, 0.34, 0.20, 'hull2', 0.024, 0.16)
 
 
-# ================================================================ Gabbro TB-4
-def cutter(m, r):
-    """disc cutter in its saddle, the edge stands proud"""
-    put(lathe([(r * 0.40, -0.050), (r * 0.74, -0.044), (r * 0.80, -0.026), (r, 0), (r * 0.80, 0.026), (r * 0.74, 0.044), (r * 0.40, 0.050)], by(9, 20, 32), m @ TOX, True), 'steel', 'polished')
-    put(rod(r * 0.44, 0.190, m @ TOX, by(6, 12, 18)), 'dark', 'graphite')
-    if Q:
-        for d in SIDES:
-            put(rod(r * 0.24, 0.030, m @ T(d * 0.102, 0, 0) @ TOX, 6), 'chrome', 'polished')
-
-
-def gabbro_kopf():
-    """Cutter head: six cast spokes with three discs each, a bolted hub, scrapers on the rim. The air goes in between the spokes."""
-    for i in range(6):
-        a = 30 + 60 * i
-        M = S_(a) @ T(0, 0.80, 3.66) @ R('X', rad(-8))
-        put(box(0.27, 0.96, 0.22, M, (0.82, 0.90)), 'hull' if i % 2 else 'hull2', bev=0.016 if Q else 0)
-        for d in SIDES:
-            put(box(0.034, 0.92, 0.30, M @ T(d * 0.140, 0, 0.012)), 'steel', 'iron', 0.006 if Q else 0)
-        for k, y in enumerate((-0.28, 0.03, 0.33)):
-            if k != 1 or not COARSE:
-                cutter(M @ T(0.030 if k == 1 else -0.030, y, 0.135), 0.122)
-        for y in (-0.43, -0.12, 0.18, 0.45) if Q else ():
-            for d in SIDES:
-                bolt(M @ T(d * 0.088, y, 0.110), 0.017, 0.014, 'chrome', 'polished')
-    put(lathe([(0, 3.92), (0.17, 3.92), (0.33, 3.86), (0.40, 3.76), (0.42, 3.50), (0.36, 3.42), (0, 3.42)], by(12, 30, 44)), 'steel', 'iron', 0.010 if Q else 0)
-    for i in range(by(0, 12, 12)):
-        bolt(P_and(i * 30, 0.300, 3.875), 0.022, 0.018, 'chrome', 'polished')
-    for i in range(3):
-        cutter(S_(i * 120) @ T(0, 0.120, 3.935), 0.075)
-
-
-def gabbro_motor():
-    """Shield ring, two gear stages with their planets, a cast gear block, eight thrust jacks round it, six fat pipes into the stern."""
-    c = by(24, 48, 80)
-    flat = lambda r, k=0.12: eight(r * 1.05, c, k)
-    disc = lambda r: [(sin(i / c * TAU + 1e-4) * r, cos(i / c * TAU + 1e-4) * r) for i in range(c)]
-    # shield: octagon outside, round inside, cast segments on its faces
-    put(frame(flat(1.42), disc(1.215), 2.66, 3.52), 'steel', 'iron', 0.016 if Q else 0)
-    put(frame(flat(1.46), disc(1.24), 3.38, 3.60), 'steel', 'graphite', 0.018 if Q else 0)
-    for i in range(0 if COARSE else by(12, 24, 24)):   # scrapers
-        put(box(0.150, 0.130, 0.180, S_((i + 0.5) / by(12, 24, 24) * 360) @ T(0, 1.340, 3.640) @ R('X', rad(-22)), (0.8, 0.7)), 'steel', 'burnt', 0.012 if Q else 0)
-    for i in range(8):
-        a = i * 45
-        put(box(0.96, 0.060, 0.60, S_(a) @ T(0, 1.392, 3.03), (0.93, 0.92)), 'hull' if i % 2 else 'hull2', bev=0.014 if Q else 0)
-        if i % 4 != 2:
-            put(box(0.46, 0.040, 0.30, S_(a) @ T(0, 1.432, 3.03), (0.9, 0.9)), 'hull2' if i % 2 else 'steel', 'own' if i % 2 else 'iron', 0.010 if Q else 0)
-        for x in (-0.41, 0.41) if Q else ():
-            for z in (2.80, 3.03, 3.26):
-                bolt(S_(a) @ T(x, 1.420, z) @ TOY, 0.020, 0.015, 'chrome', 'polished')
-    # gear stages: toothed rings, five planets in their housings between them
-    for z0, z1, r, teeth in ((2.60, 2.18, 1.150, 56), (1.94, 1.58, 1.010, 48)):
-        put(lathe([(0.30, z0), (r, z0), (r, z1), (0.30, z1)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
-        k = teeth // 4 if COARSE else by(teeth // 2, teeth, teeth)
-        for i in range(k):
-            put(box(TAU * r / k * 0.56, 0.085, (z0 - z1) * 0.88, S_(i / k * 360) @ T(0, r + 0.034, (z0 + z1) / 2), (0.56, 1)), 'steel', 'polished' if teeth > 50 else 'titan')
-    put(lathe([(0, 2.24), (1.020, 2.20), (1.045, 2.12), (1.045, 2.00), (1.000, 1.92), (0, 1.90)], c), 'steel', 'iron')
-    put(lathe([(0, 1.62), (0.920, 1.60), (0.960, 1.50), (0.960, 1.30), (0.900, 1.20), (0, 1.18)], c), 'steel', 'iron')
-    for i in range(5):
-        a = 36 + i * 72
-        M = P_and(a, 0.830, 1.40)
-        put(lathe([(0, 0.24), (0.120, 0.24), (0.235, 0.20), (0.260, 0.14), (0.260, -0.34), (0, -0.34)], by(12, 28, 42), M), 'steel', 'graphite', 0.007 if Q else 0)
-        bolted(0.225, 0.305, -0.12, 0.050, 12, 'steel', 'titan', M, by(12, 28, 42))
-        put(lathe([(0, 0.29), (0.070, 0.285), (0.090, 0.25), (0.090, 0.22), (0, 0.22)], by(8, 16, 24), M), 'copper', 'brass')
-    # gear block: a casting with ribs, covers and a sight glass; painted shoulders
-    put(prism(eight(1.10, 8 * by(1, 3, 5), 0.0), -0.62, 1.22), 'steel', 'iron', 0.022 if Q else 0)
-    for i in range(8):
-        a = i * 45
-        for x in (-0.30, 0.0, 0.30) if i % 2 else (-0.33, 0.33):
-            put(box(0.050, 0.075, 1.66, S_(a) @ T(x, 1.030, 0.30)), 'steel', 'graphite', 0.007 if Q else 0)
-        for z in () if COARSE else (-0.40, 0.30, 1.00):
-            put(box(0.80, 0.060, 0.050, S_(a) @ T(0, 1.022, z)), 'steel', 'graphite', 0.007 if Q else 0)
-    for a in (0, 180):
-        put(box(0.74, 0.050, 1.10, S_(a) @ T(0, 1.090, 0.34), (0.95, 0.96)), 'hull2', bev=0.012 if Q else 0)
-        for x in (-0.30, 0.30) if Q else ():
-            for i in range(6):
-                bolt(S_(a) @ T(x, 1.112, -0.12 + i * 0.184) @ TOY, 0.015, 0.012, 'chrome', 'polished')
-    # thrust jacks from the shield to the rear frame
-    for i in range(8):
-        a = 22.5 + 45 * i
-        p, q = P_(a, 1.330, 2.64), P_(a, 1.300, -1.50)
-        for z in (2.56, -1.46):
-            put(box(0.200, 0.170, 0.170, S_(a) @ T(0, 1.315, z)), 'steel', 'graphite', 0.012 if Q else 0)
-        bar(p.lerp(q, 0.03), p.lerp(q, 0.58), 0.075, 'steel' if i % 2 else 'dark', 'own' if i % 2 else 'graphite', by(8, 16, 26))
-        bar(p.lerp(q, 0.56), p.lerp(q, 0.97), 0.042, 'chrome', 'polished', by(6, 14, 22))
-        for t in (0.06, 0.30, 0.56):
-            band(p.lerp(q, t), q - p, 0.076, 0.050, 'steel', 'titan')
-        pipe([p.lerp(q, 0.08) + S_(a) @ Vector((0.09, 0.02, 0)), p.lerp(q, 0.12) + S_(a) @ Vector((0.12, 0.05, 0)), p.lerp(q, 0.48) + S_(a) @ Vector((0.12, 0.05, 0)), p.lerp(q, 0.54) + S_(a) @ Vector((0.09, 0.02, 0))], 0.014, 'copper', 'own', [(1, 0.3), (1, 0.7)])
-    # six pipes from the block to the six exhausts
-    put(lathe([(0, -0.58), (0.86, -0.58), (0.90, -0.66), (0.62, -1.02), (0.50, -1.60), (0, -1.60)], c), 'steel', 'burnt')
-    for i in range(6):
-        a = 60 * i
-        P = [P_(a, 0.640, -0.56), P_(a, 0.720, -0.82), P_(a, 0.900, -1.14), P_(a, 0.860, -1.62)]
-        pipe(P, 0.235, 'steel', 'burnt' if i % 2 else 'titan', (), 0.28, by(9, 20, 30))
-        for j, t in ((0, 0.7), (1, 0.5), (2, 0.45)):
-            m = at(P[j].lerp(P[j + 1], t), P[j + 1] - P[j])
-            ring(0.225, 0.268, -0.020, 0.020, 'steel', 'graphite', by(9, 20, 30), 0.004, m)
-    # rear frame and stern: louvred cheeks on an octagon, thrust plate behind
-    put(frame(flat(1.36), disc(0.40), -1.74, -1.54), 'steel', 'iron', 0.014 if Q else 0)
-    put(frame(flat(1.22), disc(1.02), -3.92, -1.72), 'dark', 'burnt')
-    for z in (-2.80, -3.86):
-        put(frame(flat(1.285), disc(1.04), z - 0.045, z + 0.045), 'steel', 'graphite', 0.010 if Q else 0)
-    for i in range(8):
-        a = i * 45
-        put(box(0.80, 0.040, 0.92, S_(a) @ T(0, 1.205, -2.28), (0.95, 0.96)), 'hull' if i % 2 else 'hull2', bev=0.010 if Q else 0)
-        put(box(0.80, 0.036, 0.90, S_(a) @ T(0, 1.200, -3.34), (0.95, 0.96)), 'steel' if i % 2 else 'hull', 'burnt' if i % 2 else 'own', 0.010 if Q else 0)
-        for x in (-0.35, 0.35) if Q else ():
-            for z in (-1.92, -2.28, -2.64, -3.00, -3.34, -3.68):
-                bolt(S_(a) @ T(x, 1.222, z) @ TOY, 0.015, 0.011, 'steel', 'titan')
-    for s in SIDES:
-        fin(S_(s * 45) @ T(0, 1.210, 0), 0.60, (-1.94, -2.86, -2.30, -2.88), (0.060, 0.030), 'hull2', 0.18)
-
-
-def gabbro_technik():
-    """Round the gear block and on the stern: electronics, oil coolers, armoured hoses, open cables, grilles."""
-    put(rod(1.04, 1.84, T(0, 0, 0.30), 8), 'ghost')
-    put(rod(1.02, 1.10, T(0, 0, 1.90), 24), 'ghost')
-    put(rod(0.70, 1.10, T(0, 0, -1.10), 24), 'ghost')
-    put(rod(1.16, 2.10, T(0, 0, -2.80), 8), 'ghost')
-    for s in SIDES:
-        board(0.34, 0.46, S_(s * 90) @ T(0, 1.070, 0.72), 101 + s)
-        cooler(0.38, 0.100, 0.54, 30, S_(s * 90) @ T(0, 1.075, -0.02))
-        cooler(0.32, 0.090, 0.44, 26, S_(s * 135) @ T(0, 1.070, 0.72), 'steel', 'titan')
-        louvre(0.56, 0.52, 11, S_(s * 90) @ T(0, 1.224, -2.30))
-        louvre(0.56, 0.52, 11, S_(s * 135) @ T(0, 1.224, -2.30))
-        louvre(0.54, 0.48, 10, S_(s * 90) @ T(0, 1.218, -3.34))
-        grid(0.50, 0.40, 11, 9, S_(s * 45) @ T(0, 1.218, -3.40))
-        junction(S_(s * 45) @ T(0, 1.065, 0.76), 0.18, 0.090, 0.24)
-        junction(S_(s * 45) @ T(0, 1.065, -0.10), 0.16, 0.080, 0.20)
-        valve(S_(s * 45) @ T(0.22, 1.100, 0.30), 0.036)
-        loom([P_(s * 45, 1.110, 0.62), P_(s * 48, 1.150, 0.44), P_(s * 48, 1.150, 0.20), P_(s * 45, 1.110, 0.02)], 7, 0.0095, 103 + s)
-        loom([P_(s * 45, 1.120, 0.90), P_(s * 48, 1.170, 1.10), P_(s * 54, 1.150, 1.40), P_(s * 54, 1.230, 1.80), P_(s * 54, 1.300, 2.30), P_(s * 54, 1.330, 2.60)], 8, 0.0100, 105 + s)
-        loom([P_(s * 80, 1.130, 0.48), P_(s * 74, 1.180, 0.30), P_(s * 72, 1.170, -0.30), P_(s * 72, 1.160, -0.66), P_(s * 72, 1.230, -1.20), P_(s * 72, 1.330, -1.50), P_(s * 72, 1.300, -1.86)], 6, 0.0095, 107 + s)
-        hose([P_(s * 96, 1.120, 0.28), P_(s * 104, 1.220, 0.40), P_(s * 116, 1.200, 0.52), P_(s * 122, 1.120, 0.62)], 0.040)
-        hose([P_(s * 84, 1.120, -0.32), P_(s * 82, 1.200, -0.56), P_(s * 96, 1.180, -0.90), P_(s * 106, 1.120, -1.10)], 0.040, 'steel', 'titan')
-        hose([P_(s * 135, 1.120, 0.46), P_(s * 140, 1.240, 0.24), P_(s * 144, 1.230, -0.44), P_(s * 146, 1.130, -0.84)], 0.036, 'copper', 'own')
-        hose([P_(s * 100, 1.130, 0.92), P_(s * 104, 1.230, 1.08), P_(s * 106, 1.150, 1.42), P_(s * 106, 1.060, 1.52)], 0.034)
-        for z, r in ((1.10, 0.100), (0.74, 0.085)):   # oil filters on the shoulder of the block
-            put(lathe([(0, 0), (r, 0), (r, 0.13), (r * 0.72, 0.17), (r * 0.72, 0.21), (0, 0.21)], by(8, 20, 30), S_(s * 22.5) @ T(0, 1.040, z) @ TOY), 'copper' if z > 1 else 'dark', 'brass' if z > 1 else 'graphite', 0.005 if Q else 0)
-    board(0.36, 0.44, S_(0) @ T(0, 1.226, -2.30), 109)
-    loom([P_(a, 1.340, -2.80) for a in range(-150, 151, 20)], 6, 0.0095, 111, 0.10)
-    louvre(0.56, 0.60, 12, S_(180) @ T(0, 1.112, 0.34))
-
-
-def gabbro_schaufel():
-    """Shovel: a thick cast plate with wear strips and five teeth, as on the bucket of a loader."""
-    r, l = 1.75, 1.92
-    put(sheet_(r, ((0.0, 0.84, 0.0), (-0.24, 0.92, 0.0), (-1.50, 0.96, 0.0), (-1.76, 0.88, -0.010)), 0.055), 'hull', bev=0.014 if Q else 0)
-    for x in (-0.30, 0.0, 0.30):
-        put(box(0.130, 0.036, 1.34, T(x, 0.004, -0.86) @ R('Z', -x / r), (0.8, 0.97)), 'hull2' if x else 'steel', 'own' if x else 'iron', 0.010 if Q else 0)
-        for z in (0.30, 0.62, 0.94, 1.26) if Q else ():
-            bolt(T(x, 0.020 - x * x * 0.29, -z) @ TOY, 0.020, 0.013)
-    n = by(3, 5, 5)
-    for i in range(n):
-        x = 0.80 * ((i + 0.5) / n - 0.5)
-        d = -0.038 - x * x * 0.29
-        put(box(0.115, 0.080, 0.150, T(x, d + 0.005, -1.76)), 'steel', 'graphite', 0.008 if Q else 0)
-        put(raw([(x - 0.048, d - 0.030, -1.80), (x + 0.048, d - 0.030, -1.80), (x + 0.048, d + 0.036, -1.80), (x - 0.048, d + 0.036, -1.80), (x - 0.030, d - 0.018, -1.985), (x + 0.030, d - 0.018, -1.985), (x + 0.030, d - 0.004, -1.985), (x - 0.030, d - 0.004, -1.985)], HEXA), 'steel', 'polished', 0.005 if Q else 0)
-    under(r, 0.86, -0.08, -1.66, 0.055, (-0.34, -0.12, 0.12, 0.34), 5, ((-0.24, -0.92), (0.24, -0.92)), 6, 0.070)
-
-
+# ================================================================ Gabbro TB-4: steering flap, rudder and stern of its gondola. Hull, cutter ring, shovels and fin: gabbro.py
 def gabbro_lenk():
     """Steering flap: a heavy grate of slats in a cast rim."""
     put(prism([(-0.34, 0), (0.34, 0), (0.36, 0.20), (0.32, 0.80), (0.22, 0.92), (-0.22, 0.92), (-0.32, 0.80), (-0.36, 0.20)], -0.050, 0.0, TOY), 'hull2', bev=0.010 if Q else 0, cut=[box(0.50, 0.5, 0.52, T(0, 0, -0.46))] if Q else ())
@@ -548,7 +385,7 @@ def gabbro_lenk():
 
 
 def gabbro_ruder():
-    rudder_blade(0.60, 0.42, 0.34, 'hull', 0.050, 0.0)
+    rudder_blade(0.52, 0.42, 0.33, 'hull', 0.046, 0.0)
 
 
 def gabbro_heck():
@@ -604,11 +441,6 @@ def ironclad_motor():
     for i, (a, w, z1, th) in enumerate(((0, 30, 2.62, 0.075), (60, 28, 2.50, 0.070), (300, 28, 2.50, 0.070), (120, 28, 2.30, 0.065), (240, 28, 2.30, 0.065), (180, 28, 2.22, 0.065))):
         shell(a - w, a + w, 1.205, 1.42, z1, 'hull' if i in (0, 3, 4) else 'hull2', th, 1.165 if i < 3 else 1.185, 0.155)
         put(box(0.62, 0.034, 0.11, S_(a) @ T(0, 1.196, 1.50), (0.96, 0.8)), 'steel', 'iron', 0.006 if Q else 0)
-    for y, z, t in ((0.70, 2.31, 24), (0.44, 2.30, 17), (0.18, 2.29, 10)):   # visor: slanted slats of armour in the upper half of the mouth
-        w = math.sqrt(0.945 ** 2 - y * y)
-        put(box(2 * w, 0.046, 0.19, T(0, y, z) @ R('X', rad(t)), (1, 0.7)), 'steel', 'graphite', 0.012 if Q else 0)
-        for s in SIDES if Q else ():
-            put(rod(0.036, 0.06, T(s * (w - 0.02), y, z + 0.02) @ TOX, 10), 'steel', 'polished')
     for a in (30, 90, 150, 210, 270, 330):
         put(box(0.095, 0.085, 0.76, S_(a) @ T(0, 1.165, 1.86)), 'steel', 'graphite', 0.010 if Q else 0)
         for z in (1.56, 1.80, 2.04) if Q else ():

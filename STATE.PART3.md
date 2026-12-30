@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 24
+**Session Number:** 25
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -58,6 +58,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil, Helix und Gabbro fertig, offen: Dorn Manta, GPT-01, Bastion, jeweils mit ihrem Block)*
    - [x] *3ZD: Merge mit Teil 2 (`489fcf8`)*
    - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (fertig: Widder, Nautil, Kestrel, Helix. Block A: Cinder, Aurora, Gabbro, Ironclad geprüft, Urteil offen. Danach 18 Racer in Block B bis F)*
+   - [ ] *3ZF: Gabbro neu (rund, offener Einlauf, neue Finne), keine Streben mehr vor den Einlässen (Issue 32, 30.12. 02:16)*
+   - [ ] *3ZG: Leistung der Pods auf Ultra und Extrem (Issue 32, 30.12. 02:06)*
+   - [ ] *3ZH: Skins, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30)*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
 ## Regeln (Nachträge):
@@ -84,9 +87,13 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZC
+**Step:** 3ZF
 
-**Status:** `VERIFIED` für Block A und den Abgasstrahl (`5caac55`). Das Urteil des Auftraggebers ist seit 30.12. 01:06 in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8205640182) erbeten. Auftrag vom 29.12. 21:37: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“. **Block B erst nach dem Go beginnen.**
+**Status:** `PENDING_CHECKS`. Ein ausdrückliches Go für Block B gibt es nicht. Der Auftraggeber hat am 30.12. in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) drei Dinge verlangt, sie gehen vor: Leistung (02:06), Gabbro und freie Einlässe (02:16), Skins und Teilevarianten (02:30). Einzeldatei-Builds entfallen vorerst (Issue 42).
+
+- **Sitzung 25, 3ZF, Gabbro neu:** neu `gabbro.py`. Runder, verjüngter Rumpf statt Achteck (größter Radius 1,33 statt 1,54 m), Einlauf offen bis zur Wand, zwölf Schneidrollen außen auf der Schulter der Lippe, zwei Blechmäntel mit gezackter Teilung, dahinter Zahnkränze, Rippenblock und acht schlanke Zylinder. Beide Triebwerke tragen dieselbe gepfeilte Rückenfinne mit Ruder (vorher zwei Platten verschiedener Höhe mit Löchern).
+- **Sitzung 25, 3ZF, freie Einlässe:** Leitschaufeln des Cinder, Visier des Ironclad, Profile des Widders, Balken und Stäbe der Bastion entfernt.
+- **Sitzung 25, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 80 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 24, FAIL von `ecfc03b`, drei echte Fehler an Block A:**
   1. **Schilder schwebten** 25 bis 45 mm vor dem Blech (alle vier Racer). Sie folgen jetzt der Verjüngung (`lean`) und bleiben auf ihrem Feld, gemessen 3 bis 16 mm, beide Seiten.
@@ -145,10 +152,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil zu Block A in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block B (Boreas, Stiletto, Starling, Cicada) aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md).
-2. **Antwort von Agent 9E in [Issue 41](https://github.com/Cr0nFixXx/podracer/issues/41) lesen** (`triebwerk` in `KITS`). Danach `triebwerk.json` nach `src/assets/kits/` verschieben und den Import in `forge/cast.ts` anpassen. Nötig vor Block B: Die Datei hat 4,9 MB und läuft noch durch den Bündler.
-3. **Bildrate genauer messen, sobald der Rechner ruhig ist:** `/root/bin/reihe24.sh` (GPU-Maschine, rund 16 min, Ergebnis `/root/reihe24.txt`). Bisher ist Block A in beiden Paaren langsamer (2,5 und 9,7 ms), die Streuung desselben Stands ist aber größer. Optimieren ist Sache von Teil 4.
-4. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist. Stand 30.12. 00:42: 2KR `IN_PROGRESS`, letzter geprüfter Stand weiter `489fcf8`, der ist schon drin.
+1. **Pflichtprüfung für 3ZF** auf der CPU-Maschine auswerten (`bash /root/bin/pflicht.sh`, Ergebnis `/tmp/gates_<SHA>.txt`), ohne den Einzeldatei-Build (Issue 42).
+2. **3ZG:** Prozessorprofil einer Fahrt auf Ultra auswerten (`/root/bin/prof7e.mjs`, GPU-Maschine) und die Pods entlasten, ohne sichtbaren Verlust.
+3. **3ZH:** Skins und Teilevarianten in den Hangar. Aurora bekommt den Entwurf vor `7b8e256` als Skin zurück; bei Stiletto, Boreas, Starling, Vanta, Codex, GPT und Vortex wird der heutige Entwurf zum Skin, sobald ihr Block gebaut ist.
+4. **Block B** (Boreas, Stiletto, Starling, Cicada) erst nach einem Go in Issue 32.
 
 #### Neue Anweisungen vom User
 
@@ -177,6 +184,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 25, 3ZF:** neu `gabbro.py`. `block_a.py` (alter Gabbro, Leitschaufeln des Cinder, Visier des Ironclad gelöscht), `bauart.py` (Profile des Widders), `triebwerk.py`, `triebwerk.json` (acht Teile), `podCells3.ts` (`brute`), `podCells2.ts` (Bastion), `podLayouts.ts` (Finnen, Kufe), `lights.ts`, `podDamage.ts` (drei Namen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`.
 - **Sitzung 24, Fehler an Block A:** `podCells3.ts` (Schilder), `lights.ts` (Aurora, Gabbro), `podWounds.ts` (`near`, `covers`), `render/exhaust.ts` (`torn`, `skin`), `block_a.py`, `triebwerk.json` (nur `cinder_motor`), `pods-baseline.json` (nur Cinder), Bericht, Regeln.
 - **Sitzung 23, 3ZC Block A und 3ZE:** neu `block_a.py`, `podJets.ts`, Bericht mit fünf Bildern. `triebwerk.py`, `triebwerk.json`, `gondel.py` und `gondel.json` (drei Teile gelöscht), `podCells3.ts` (vier Bauarten), `podCells.ts` und `podCellShop.ts` (alte Entwürfe gelöscht), `render/exhaust.ts` (neu geschrieben), `podEngineKit.ts` (`markOutlet`), `podMaterials.ts`, `podModel.ts`, `podNozzles.ts`, `podNozzleForms.ts`, `podCockpits.ts`, `lights.ts` (`lampSeats`), `data.ts` (vier Beschreibungen), `unitPods.ts`, `unit.ts`, `shaderlimits.ts`, Messdateien, vier Werksbilder, Regeln, ADR 0032.
 - **Sitzung 22, 3ZC, fünfter Entwurf:** neu `bausatz.py` und Bericht mit sechs Bildern. `bauart.py` (vier `*_technik`, `widder_ramme`, Einläufe), `triebwerk.py` (`grown`, Backliste), `triebwerk.json`, `podCells3.ts`, `podEngineKit.ts` (`markOutlet`), `podParts.ts`, `render/exhaust.ts` (`Port`, `portIn`), `lights.ts` (vier Lampen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`, `tools/ci/pods.ts` (zwei Budgets), `unitPods.ts` (zwei Tests), vier Werksbilder, Regeln, ADR 0032.
@@ -210,6 +218,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 30.12. 03:05 | 3ZF | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | gezielte Tests vorab grün: Beschriftung, night lights, Schaden, nozzle, Eigene Bauart, Blender, Abgasstrahl, flap |
+| 30.12. 03:01 | 3ZG | `5caac55` | Prozessorprofil, 14 s `boonta`, „Ultra“ 2880 x 1620, sieben Gegner (`prof7e.mjs`, GPU-Maschine) | MESSWERT | 5,0 Bilder/s, Zeichnen auf dem Prozessor 105 ms, Karte 196 ms (Vorpass 62, Hauptbild 103) |
 | 30.12. 01:26 | 3ZC Block A, 3ZE | `5caac55` | Bildrate gegen `e536f91`, Cinder, „Hoch“, 20 s `boonta`, `reihe24.sh` (GPU-Maschine), Last 8 bis 18 | UNKLAR | neu 99,2 und 75,4 ms, alt 89,6 und 72,9 ms je Bild, gleicher Zielpunkt (1927,5 / 1654,7). Zeichnen auf dem Prozessor neu 70,9 und 67,6, alt 69,4 und 63,8 ms. Derselbe Stand schwankt um 17 bis 24 ms |
 | 30.12. 01:06 | 3ZC Block A, 3ZE | `5caac55` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, Einzeldatei-Build 20 s |
 | 30.12. 00:48 | 3ZC Block A | `e4b213d` | Bildproben WebGPU und WebGL2, Ruhe, Bremse, Lenkung (`bericht_a.sh`, GPU-Maschine) | PASS | gleiche Bilder auf beiden Schnittstellen, 0 Meldungen |
@@ -316,7 +326,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `5caac55`, Bildrate gemessen, Vorlage in Issue 32
+- `THIS` 3ZF: Gabbro neu, freie Einlässe, neue Finne
+- `e8d1f15` Quittung für `5caac55`, Bildrate gemessen, Vorlage in Issue 32
 - `5caac55` Quittung für 3ZC Block A und 3ZE (`e4b213d`), Werksbilder und Berichtsbilder neu
 - `e4b213d` 3ZC: Schilder, Lampen und linker Cinder sitzen, Gabbro lädt schneller, Strahl dünner, FAIL von `ecfc03b` festgehalten
 - `ecfc03b` 3ZC: Düsentest zählt 20 Bauarten, Rennbild mit allen vier, FAIL von `7b8e256` festgehalten

@@ -16,7 +16,7 @@ export const runningLights = [
 // Angle from the crown, number of projector cells, total span, height, colour.
 // Negative angles place the cluster inboard, between the steering vanes.
 const lampPlans: Record<string, [number, number, number, number, number]> = {
-  aurora:  [-13, 3, 0.42, 0.075, 0xffedcf], brute:  [0,  2, 0.74, 0.150, 0xffd49c],
+  aurora:  [-13, 3, 0.42, 0.075, 0xffedcf], brute:  [0,  2, 0.50, 0.085, 0xffd49c],
   gasvaro: [-16, 3, 0.64, 0.17, 0xfff1ce], bomquad:[-62, 2, 0.44, 0.16, 0xfce7b4],
   mavik:   [-35, 1, 0.36, 0.14, 0xa6e8ff], rattis: [10, 2, 0.55, 0.18, 0xe0ffef],
   aldo:    [-53, 3, 0.78, 0.19, 0xffdea9], teemo:  [180, 2, 0.62, 0.11, 0xffe8bc],
@@ -33,7 +33,7 @@ const lampPlans: Record<string, [number, number, number, number, number]> = {
 
 /** Where the lamps of an engine with an architecture of its own sit (plan step 3ZC): distance from its axis and place along it. In its mouth they stood in
  *  the way of the air: a bar on the collar, on the crown of the nacelle, under the chin. */
-const lampSeats: Record<string, [number, number]> = { cinder: [1.335, 2.86], aurora: [1.083, 3.96], teemo: [1.070, 2.27] };
+const lampSeats: Record<string, [number, number]> = { brute: [1.345, 3.06], cinder: [1.335, 2.86], aurora: [1.083, 3.96], teemo: [1.070, 2.27] };
 
 /** Near: relative to the actual moving engine, including its visual spacing.
  * Far: seated on the simplified barrel instead of a hidden articulated bank. */
@@ -54,7 +54,7 @@ export function lampSockets(id: string, model: HeroAssembly | RivalAssembly, seg
     const length = intake ? 0.45 : 0.32;
     const fit = (offset: number, far: boolean) => {
       const seat = far ? undefined : lampSeats[id], r = far ? 0.82 * e.spec.R : seat?.[0] ?? radius;
-      const roof = !far && id === 'brute', phi = mouth.slot || roof ? 0 : side * (angle + offset / r);
+      const phi = mouth.slot ? 0 : side * (angle + offset / r);
       let x = Math.sin(phi) * r, y = Math.cos(phi) * r;
       let z = far ? e.spec.L / 2 : seat?.[1] ?? mouth.z;
       // Slotted intakes have a lip rather than a circular rim. The Splitter
@@ -63,7 +63,7 @@ export function lampSockets(id: string, model: HeroAssembly | RivalAssembly, seg
         x = side * (mouth.slot[0] * 0.51 + offset);
         y = id === 'bastion' ? 0.5 : mouth.slot[1] + 0.068;
         if (!far && id === 'bastion') z -= 0.07;
-      } else if (roof) { x = offset; y = 1.497; z = 3.34; } // (flat on the crown of the collar. Until 2026-12-30 it stood 34 cm above the steel, where the old hull had been)
+      }
       else if (!far && id === 'odo') { y = -1.075; z = 3.30; }
       const origin = new THREE.Vector3(e.x + x, e.y + y, e.z + z + (intake && !far ? 0.255 : 0.122));
       if (!far) origin.sub(pivot);
