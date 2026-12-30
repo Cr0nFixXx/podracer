@@ -89,7 +89,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZG
 
-**Status:** 3ZF und 3ZH `VERIFIED` (`51a0033`), 3ZG `IN_PROGRESS` (Vergleich alt gegen neu läuft, `/root/reihe25.txt` auf der GPU-Maschine). Ein ausdrückliches Go für Block B gibt es nicht. Der Auftraggeber hat am 30.12. in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) drei Dinge verlangt, sie gehen vor: Leistung (02:06), Gabbro und freie Einlässe (02:16), Skins und Teilevarianten (02:30). Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** 3ZF und 3ZH `VERIFIED` (`51a0033`), 3ZG `FAILED`: Die Korrektur am Aufwärmen wirkt, das ganze Rennen ist auf Ultra aber wahrscheinlich langsamer als mit `5caac55`. Ein ausdrückliches Go für Block B gibt es nicht. Der Auftraggeber hat am 30.12. in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) drei Dinge verlangt, sie gehen vor: Leistung (02:06), Gabbro und freie Einlässe (02:16), Skins und Teilevarianten (02:30). Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 25, 3ZF, Gabbro neu:** neu `gabbro.py`. Runder, verjüngter Rumpf statt Achteck (größter Radius 1,33 statt 1,54 m), Einlauf offen bis zur Wand, zwölf Schneidrollen außen auf der Schulter der Lippe, zwei Blechmäntel mit gezackter Teilung, dahinter Zahnkränze, Rippenblock und acht schlanke Zylinder. Beide Triebwerke tragen dieselbe gepfeilte Rückenfinne mit Ruder (vorher zwei Platten verschiedener Höhe mit Löchern).
 - **Sitzung 25, 3ZF, freie Einlässe:** Leitschaufeln des Cinder, Visier des Ironclad, Profile des Widders, Balken und Stäbe der Bastion, Streben von Kestrel und Nautil, Speichen und Ringe der Helix, Drähte des Quartett entfernt. Neuer Test „Einlässe“ prüft alle runden Mäuler. Offen: Style-Teile Gitter, Speichen, Visier, Wabe bleiben wählbar und werden Gegnern zugelost (`roster.ts`, Teil 2).
@@ -155,7 +155,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZG abschließen:** `/root/reihe25.txt` auswerten, Werte in den [Bericht](docs/verlauf/teil3/2026-12-30-gabbro-varianten.md) und in Issue 32 eintragen.
+1. **3ZG, Verlangsamung eingrenzen, vor allem anderen:** In einer Kopie von `51a0033` einzeln zurücknehmen und mit `reihe25.sh <alt> <neu> ultra` messen: (a) Aufwärmen in `setDistance` (`podModel.ts`), (b) Fernstufe ab 100 m (`podModel.ts`), (c) `triebwerk.json` und Baupläne von `5caac55`. Nur bei ruhigem Rechner, mindestens zwei Paare. Danach beheben oder zurücknehmen.
 2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen:** Gabbro, Einläufe, Varianten. Bei Go: Block B (Boreas, Stiletto, Starling, Cicada). Vor dem Umbau den heutigen Bauplan von Boreas, Stiletto und Starling nach `podClassics.ts` legen, ID in `CLASSIC_LOOKS` eintragen.
 3. **Antwort von Agent 9E** zu den Messwerten der Landschaft und zu `roster.ts` lesen.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand abgenommen ist.
@@ -223,7 +223,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 30.12. 04:06 | 3ZG | `51a0033` | `wer26.js` wiederholt, „Ultra“ (GPU-Maschine) | PASS | Gegner: Nachbauen im Rennen 36,5 auf 0,5 ms, Zeichnen 71,7 auf 28,8 ms je Messschritt |
-| 30.12. 04:02 | 3ZG | `51a0033` | Ganze Fahrt gegen `5caac55`, „Ultra“, Web-Build, erstes Paar (`reihe25.sh`) | UNKLAR | neu 152,9 ms, alt 112,4 ms je Bild, gleicher Zielpunkt. Zweites Paar läuft (`paar25.sh`, `/root/reihe25.txt`) |
+| 30.12. 04:20 | 3ZG | `51a0033` | Ganze Fahrt gegen `5caac55`, „Ultra“, Web-Build, zwei Paare (`reihe25.sh`, `paar25.sh`) | FAIL | neu 152,9 und 170,0 ms je Bild, alt 112,4 und nicht fertig, gleicher Zielpunkt. Zeichnen auf dem Prozessor fast gleich, Karte neu 151 und 164, alt 110 ms |
 | 30.12. 03:55 | 3ZF, 3ZH, 3ZG | `51a0033` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PASS | alle vier, 598 Modultests, alle Strecken, 458 s |
 | 30.12. 03:44 | 3ZH | `51a0033` | Hangar im Web-Build durchgeklickt (`hangar25.mjs`, GPU-Maschine) | PASS | acht Steckplätze, Aurora neun; Auswahl gespeichert, „Alles Werk“ setzt zurück, keine Meldung |
 | 30.12. 03:36 | 3ZF | `4457f0a` | Modultest „Einlässe“ | FAIL | Haltering und vier Arme standen noch im Maul der Helix, `gates.sh` abgebrochen |
@@ -336,7 +336,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZG: Beleg für das Aufwärmen der Gegner, erstes Vergleichspaar
+- `THIS` 3ZG: zweites Vergleichspaar, Verlangsamung als offener Fehler festgehalten
+- `5d6bb02` 3ZG: Beleg für das Aufwärmen der Gegner, erstes Vergleichspaar
 - `35e1ab0` Quittung für `51a0033`, Bericht, ADR 0033, Regeln, neun Werksbilder
 - `51a0033` 3ZF: Haltering und Arme aus dem Maul der Helix entfernt, Luftkanal ergänzt, FAIL von `4457f0a` festgehalten
 - `4457f0a` 3ZH: Bleche, Klappen und Looks zum Tauschen. 3ZG: Gegner vollständig aufgewärmt. 3ZF: übrige Einlässe frei, FAIL von `26b6e2b` festgehalten

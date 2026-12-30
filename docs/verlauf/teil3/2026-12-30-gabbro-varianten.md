@@ -12,7 +12,7 @@
 | „Verschiedene Looks, alte Designs behalten“ | Aurora hat Neu und Klassik. Die anderen sieben folgen mit ihrem Umbau, siehe unten |
 | „Karosserieteile verändern, tauschen, abnehmen (min. 4 Varianten)“ | Bug, Rumpf und Heck je vier Varianten, an allen 26 Racern |
 | „Klappen gegen 3 weitere Varianten tauschen“ | Werk, Siebblech, Lamellen, Krallen, an allen 26 Racern |
-| „Performance Probleme“ | Eine Ursache für Ruckler behoben, der größte Teil liegt in der Landschaft, siehe unten |
+| „Performance Probleme“ | **Noch nicht gelöst.** Eine Ursache für Ruckler behoben, das ganze Rennen ist im Vergleich aber nicht schneller, siehe unten |
 
 Alle Formen sind eigene Entwürfe.
 
@@ -92,8 +92,10 @@ Der Prozessor bremst, nicht die Karte allein: Zeichnen kostet ihn rund 105 ms je
 |---|---|---|---|---|
 | neu, 03:50 | 152,9 ms | 617 ms | 84,9 ms | 151 ms |
 | alt, 03:56 | 112,4 ms | 467 ms | 80,2 ms | 110 ms |
+| neu, 04:05 | 170,0 ms | 283 ms | 83,2 ms | 164 ms |
+| alt, 04:12 | nicht rechtzeitig fertig | | | |
 
-*Zweites Paar läuft noch.*
+**Offener Fehler:** Der neue Stand ist im ganzen Rennen wahrscheinlich langsamer, vor allem auf der Karte. Der Rechner ist geteilt und die Streuung groß, aber beide neuen Läufe liegen über dem ersten alten. In Frage kommen die neue Geometrie der neun Racer, das Aufwärmen aller Gegnerstufen und die frühere Fernstufe. Eingegrenzt ist es noch nicht.
 
 **Gehört Teil 2** und ist dort gemeldet: Rund 120 Instanzmatrizen mit zusammen rund 6,5 MB werden je Bild neu hochgeladen, und die Landschaft stellt fünf von sechs Zeichenaufrufen.
 
