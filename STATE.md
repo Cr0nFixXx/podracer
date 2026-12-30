@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `e46a45fb581bc0eb4239317e678482e5f3b49f29`
+**Last Successful Commit:** `1e84b745b1e8a40cc391991b8c678c1268f3ff61`
 
 **Remote:** `origin`
 
@@ -120,7 +120,7 @@ Part of the Skill: arena-wa-state
 4. [ ] *Teil 4: Optimierung und HUD*
    - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
-   - [ ] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
+   - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [ ] *4C: Shader und Ladezeit*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
@@ -159,7 +159,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4BA
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist die Bildrate, weil der Auftraggeber in Issue #33 Ultra und Extrem auf der RTX 4090 als unspielbar meldet (an 9E gerichtet, dieselbe Engine).
 
@@ -169,7 +169,7 @@ Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist
 
 ### NEXT STEP
 
-1. **4BA prüfen:** `s53_gates.sh <SHA>` auf der CPU-Sandbox, Messlauf alt gegen neu auf der GPU-Sandbox (`/root/bin/s53/vergleich.sh`).
+1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
 3. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen.
 
@@ -318,7 +318,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30 | 4BA | `THIS` | `s53_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T04:34Z | 4BA | `THIS` | Modultest `uniforms: a value`, Typprüfung; sonst nur Dokumente | PASS | Neuer Wächtertest. |
+| 2026-12-30T04:32Z | 4BA | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | Messlauf Ultra 1920 x 1080 auf der GPU-Sandbox gegen `5f6be6b` | PASS | Boonta-Kessel 168,8 → 65,0 ms, Dschungelfluss 176,6 → 94,2 ms, keine Meldungen. |
+| 2026-12-30T04:27Z | 4BA | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | `s53_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 552 Modultests, 17 Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T04:16Z | 4BA | Arbeitsbaum | Modultests einzeln (`graphics:`, `visibility:`, `settings:`, `profile:`, `bench:`, `sight:`, `frame meter`) | PASS | 25 Tests. |
 | 2026-12-30T04:12Z | 4BA | `e46a45fb581bc0eb4239317e678482e5f3b49f29` | `s53_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 552 Modultests, 17 Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T04:00Z | 4BA | Arbeitsbaum | Messlauf Ultra 1920 x 1080, 15 s, GPU-Sandbox, `5f6be6b` gegen Arbeitsbaum ohne `quickDraw` | PASS | Boonta-Kessel 168,8 → 108,6 ms je Bild, gleicher Zielpunkt. |
@@ -479,6 +481,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
+- **Bildrate, noch offen (30.12.2026):** keine Verdeckungsprüfung, ferne Schattenkarte jedes zweite Bild vollständig neu, 17 Pipelines entstehen am Boonta-Kessel erst in der Fahrt (Ruckler bis 0,3 s), Extrem nicht gemessen. Reihenfolge im [Bericht](docs/verlauf/2026-12-30-bildrate.md).
+- **Arbeitsordner zu groß (30.12.2026):** 116 MB ohne `.git`, 97 MB `.git` bei einem Commit. Nach einem Neustart fehlt `.git`: flach klonen, in ein eigenes Verzeichnis, dann vergleichen.
 - **Erledigt: zwei Sitzungen als 9D (30.12.2026):** Seit 01:40 UTC arbeitet nur noch Sitzung 52. Eine zweite Sitzung arbeitete ab etwa 00:26 UTC in `/root/w9d` ebenfalls an Issue #39 (`riverBay.ts`). Sitzung 50 ist nach `/root/s50` umgezogen (Skripte `/root/bin/s50_*.sh`, Ports ab 5351, Pflichtlauf `/root/gate50`). Nächste Aktion: Der Auftraggeber entscheidet, welche Fassung gilt. Vor jedem Push `git fetch` und zusammenführen, nie mit Force.
 - **Oovo IV, noch offen (29.12.2026):** Keine Schattenseite und kein Sonnensturm, die Tageszeit auf dem Mond ist fest. WebGL2 und Splitscreen nicht angesehen, Startanlage des Hufeisenriffs nicht im Bild geprüft. Nächste Aktion: `w9d.sh rs 5301 reef start` auf der GPU-Sandbox.
 - **Aquilaris, noch offen (29.12.2026):** Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
@@ -504,7 +508,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4BA: Ultra und Extrem nativ statt 150 %, halbe Strahlen auf trockenem Land, größere Bodenblöcke, Rundenzeiten im Messbericht, Bericht und Regeln.
+- `THIS`: 4BA: Wächtertest für gemeinsame Werte, Messwerte im Bericht, Speicherbudget.
+- **`1e84b745b1e8a40cc391991b8c678c1268f3ff61`:** 4BA: Ultra und Extrem nativ statt 150 %, halbe Strahlen auf trockenem Land, größere Bodenblöcke, Rundenzeiten im Messbericht, Bericht und Regeln.
 - **`e46a45fb581bc0eb4239317e678482e5f3b49f29`:** 4BA: Felsen und Pflanzen je Durchgang ausgesiebt, gemeinsame Puffer, kurzer Zeichenweg, FPS-Anzeige.
 - **`5f6be6bf5ce93402fcdd977c8554a4426f234ced`:** Issue #42: Einzeldatei-Bau aus den Pflichtprüfungen genommen. Nur Dokumente.
 - **`04d06916f2a3bd9f071702c2ad6c3e8348f8e5a5`:** 2S: Quittung, Bogen mit allen 17 Strecken, Eigennamen in `CONTEXT.md`. Nur Dokumente.

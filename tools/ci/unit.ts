@@ -128,6 +128,7 @@ import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Fa
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
 import { CAST_FAR, CAST_NEAR, Sight } from '../../src/game/sight';
 import { FrameMeter } from '../../src/game/frameMeter';
+import { uniform } from '../../src/game/render/shared';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
@@ -2026,6 +2027,14 @@ test('sight: the picture and every shadow box find each rock they need, and leav
     ok(field.meshes.every(m => !m.castShadow), 'the objects of the picture throw shadows as well');
   }
   ok(dropped > checks * 0.4, `only ${dropped} of ${checks} left out`); sight.set(camera, null); field.sift(sight); eq(field.casters.reduce((a, m) => a + m.count, 0), 0, 'casters without boxes:'); ok(field.meshes.some(m => m.castShadow), 'without boxes the objects of the picture have to throw'); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
+});
+test('uniforms: a value all objects share lives in the buffer of the pass, not in the one of every object', () => {
+  // (the files of part 3 and the meadow, whose values change from object to object, keep the function of three/tsl)
+  const own = ['heatShield.ts', 'lights.ts', 'particles.ts', 'podMaterials.ts', 'render/coat.ts', 'render/grade.ts', 'render/pipeline.ts', 'flora/meadow.ts'], bad: string[] = [];
+  const walk = (dir: string) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const f = `${dir}/${e.name}`; if (e.isDirectory()) walk(f); else if (f.endsWith('.ts') && !own.some(o => f.endsWith('/game/' + o)) && /const \{[^{}]*(?<![\w.:])uniform(Array)?\s*[,}][^{}]*\}? = TSL\w*;/.test(readFileSync(f, 'utf8').replace(/\/\/[^\n]*/g, ''))) bad.push(f); } };
+  walk('src/game'); eq(bad, [], 'take uniform from render/shared.ts in:');
+  const u = uniform(1) as { groupNode: { name: string }; onObjectUpdate(f: () => number): unknown }; eq(u.groupNode.name, 'render', 'shared value:'); u.onObjectUpdate(() => 2); eq(u.groupNode.name, 'object', 'value of its own:');
+  eq(THREE.REVISION, '188', 'three.js has changed: compare Renderer._renderObjectDirect with src/game/render/quickDraw.ts, revision');
 });
 test('frame meter: a slow picture is shown as slow, and a pause in the background is none', () => {
   const m = new FrameMeter(); for (let i = 0; i < 12; i++) m.tick(0.1); eq(m.fps, 10, 'ten pictures a second:'); for (let i = 0; i < 30; i++) m.tick(0.25); eq(m.fps, 4, 'four pictures a second:');
