@@ -332,6 +332,17 @@ def bogen(kind, seed, rin, beds, gap, amp):
             d = np.maximum(r1, r2)
             for t0, wd in ((1.06, 1.9), (1.67, 2.4), (2.22, 1.7)): d = np.maximum(d, np.minimum.reduce([wd - np.abs(rho * (th - t0)), 7.2 - np.abs(c), 32.8 - rho]))
             d = np.maximum(d, np.minimum.reduce([41.5 + 5 * np.maximum(0, 1 - b / 15) - ab, 9.2 + 2 * np.maximum(0, 1 - b / 9) - np.abs(c), 14.5 + 4 * noise(a / 6, b * 0, c / 6, seed + 5) - b])); d = np.minimum(d, inner) - 1.7 * np.clip((noise(a / 2.7, b / 2.3, c / 2.7, seed + 40) - .4) / .2, 0, 1) * (b > 6)
+        elif kind == 'seracs':  # Ando Prime, Ring: zwei Eistuerme sind gegeneinander gekippt, ein Keil haelt sie, darueber die Naht der alten Gletscherzunge
+            links = np.minimum.reduce([9.6 - .05 * b + 1.3 * noise(a * 0, b / 9, c / 8, seed) - np.abs(a + 42.5 - .27 * b), 57 - .5 * np.abs(c - 2) + 2.6 * noise(a / 5, b * 0, c / 5, seed + 1) - b, 9.4 - .05 * b + 1.2 * noise(a / 9, b / 8, c * 0, seed + 2) - np.abs(c - 1.2)])
+            rechts = np.minimum.reduce([8.4 - .04 * b + 1.2 * noise(a * 0, b / 8, c / 7, seed + 3) - np.abs(a - 43.5 + .42 * b), 46.5 + .35 * (a - 26) + 2 * noise(a / 4, b * 0, c / 4, seed + 4) - b, 8.2 + noise(a / 8, b / 7, c * 0, seed + 5) - np.abs(c + 1.6)])
+            keil = np.minimum.reduce([49.5 - .2 * a + 1.6 * noise(a / 6, b * 0, c / 6, seed + 6) - b, 24 - np.abs(a - 3), 6.6 + 1.1 * noise(a / 7, b / 7, c * 0, seed + 7) - np.abs(c)])
+            d = np.maximum.reduce([links, rechts, keil]) - 1.9 * np.exp(-((a + 17.5 - .5 * (b - 40) + 1.4 * noise(a * 0, b / 5, c / 5, seed + 8)) / .8) ** 2) * (b > 26) - 1.5 * np.exp(-((a - 21 + .35 * (b - 34)) / .7) ** 2) * (b > 22); d = np.minimum(d, inner)
+        elif kind == 'schollen':  # Ando Prime, Sprint: der Druck des Gletschers hat Schollen aufgestellt und ineinander verkeilt
+            def scholle(x0, y0, x1, y1, dick, breit, c0, k):
+                l = math.hypot(x1 - x0, y1 - y0); ux, uy = (x1 - x0) / l, (y1 - y0) / l; s_ = (a - x0) * ux + (b - y0) * uy; t_ = -(a - x0) * uy + (b - y0) * ux
+                return np.minimum.reduce([dick / 2 + .45 * noise(s_ / 8, c / 7, b * 0, seed + k) - np.abs(t_), s_ + 7, l - s_ + 2.6 * noise(c / 3.1, b * 0, a * 0, seed + k + 1), breit + 1.7 * noise(s_ / 5.5, b * 0, a * 0, seed + k + 2) - np.abs(c - c0)])
+            d = np.maximum.reduce([scholle(-45, -2, 12, 55, 6.4, 7.6, 2.2, 0), scholle(47, -2, -9, 49, 7.0, 6.8, -3.0, 5), scholle(-20, 45, 24, 38.5, 5.2, 8.6, .6, 10), scholle(-55, -3, -31, 41, 4.6, 9.4, -2.4, 15), scholle(57, -3, 36, 32, 5.2, 9.8, 2.0, 20), scholle(-37, 20, -26, 47, 3.6, 5.2, 7.2, 25), scholle(33, 14, 44, 38, 3.4, 5.6, -7.0, 30)])
+            d = np.minimum(d, inner)
         else:  # 'lehn': ein schiefer Felszahn traegt eine Platte, die sich auf einen zerbrochenen Pfeiler stuetzt
             zahn = np.minimum.reduce([8.4 - .075 * b - np.abs(a + 37.5 - .17 * b), 61 - .7 * np.abs(c) + 2.5 * noise(a / 5, b * 0, c / 5, seed) - b, 7.8 - np.abs(c - .02 * b)]); top = 47 - .21 * (a + 20)
             platte = np.minimum.reduce([top + 1.1 * noise(a / 9, b * 0, c / 7, seed + 2) - b, a + 39, 41.5 + 4 * np.maximum(0, 1 - b / 13) - a, 6 + 1.2 * np.clip(a / 30, 0, 1) - np.abs(c - .6)]) - 1.5 * np.exp(-((b - (30 + .45 * (a - 34))) / .5) ** 2) * (a > 21) - 1.1 * np.exp(-((b - top + 5.2) / .4) ** 2) * (a > -26)
@@ -346,7 +357,7 @@ def bogen(kind, seed, rin, beds, gap, amp):
         for k in range(0, len(x), 10):
             a, b, c = np.broadcast_arrays(x[k:k + 10][:, None, None], Y[None], Z[None]); d, inner, th, rho = body(a, b, c); f = np.clip(d, -4, 4).astype(np.float32); ab = np.abs(a); m = (np.abs(d) < 4.6) | ((b < 9.5) & (np.abs(ab - rin - 9) < 14) & (np.abs(c) < 17)); a, b, c, d, inner, ab = (np.asarray(q[m], np.float32) for q in (a, b, c, d, inner, ab))
             wu, wh, ww = a + .5 * noise(a / 2.4, b / 2.4, c / 2.4, seed + 13), b + .7 * noise(a / 11, b / 9, c / 11, seed + 9) + .035 * a + .14 * noise(a / 1.6, b / 1.6, c / 1.6, seed + 14), c + .5 * noise(a / 2.7, b / 2.7, c / 2.7, seed + 15); i, (ja, jc), de, dj, (cu, ch, cw) = st.blocks(a, b, c, wu, wh, ww); rnd = _h(i * 57 + 5, ja, jc + 900, seed); hard = st.hard[i]
-            mid = body(a + .72 * cu, b + .72 * ch, c + .72 * cw)[0]; g = .3 * d + .7 * mid + (rnd - .5) * amp + (hard - .5) * amp * .75 + np.where(rnd > .93, amp * .6, 0) - np.where(rnd < .07, amp * .75, 0); g -= .4 * np.exp(-(de / .14) ** 2) + .34 * np.exp(-(dj / .17) ** 2) * (.4 + cell(ja * 13 + i, seed + 91))
+            mid = body(a + .72 * cu, b + .72 * ch, c + .72 * cw)[0]; wm = {'schollen': .16, 'seracs': .5}.get(kind, .7); g = (1 - wm) * d + wm * mid + (rnd - .5) * amp + (hard - .5) * amp * .75 + np.where(rnd > .93, amp * .6, 0) - np.where(rnd < .07, amp * .75, 0); g -= .4 * np.exp(-(de / .14) ** 2) + .34 * np.exp(-(dj / .17) ** 2) * (.4 + cell(ja * 13 + i, seed + 91))
             g += .42 * noise(a / 4.2, b / 3.4, c / 4.2, seed + 20) + .2 * noise(a / 1.1, b / .8, c / 1.1, seed + 21) + .1 * noise(a / .5, b / .42, c / .5, seed + 22)
             q = np.hypot((ab - rin - 9) / 14, c / 16); foot = np.minimum(3 + 5.4 * (1 - q * (1 + .2 * noise(a / 5, b * 0, c / 5, seed + 30))), 2.7 + (ab - rin + .2) * .72) - b + 1.1 * np.abs(noise(a / 2.3, b / 2.3, c / 2.3, seed + 33)) + .5 * noise(a / .95, b / .95, c / .95, seed + 34) + .22 * noise(a / .45, b / .45, c / .45, seed + 35)  # Schutt um die Fuesse, nie auf der Piste
             for bx, by, bz, rr, planes in blocks:
@@ -529,8 +540,12 @@ def salzwerk(store):
 INSIDE = {'gang': LAMPS, 'klamm': LAMPS1, 'zisterne': LAMPS2, 'salz': LAMPS3}
 
 
-RIN = {'boonta': 26.6, 'mosespa': 24.6, 'dunepass': 24.9}  # Unterseite im Massstab 32 m, passend zur Trefferpruefung in setPieces.ts
-FELS = {'gang': gang, 'klamm': klamm, 'rippe_0': rippe(61), 'rippe_1': rippe(68, 1.7, 1.45, (.14, .42), (.4, 1.1)), 'rippe_2': rippe(75, 2.4, .95, (.07, .22), (.25, .7)), 'nadel_0': nadel(3, 4.6, .52, .28, (.03, -.02)), 'nadel_1': nadel(8, 3.1, .74, .16, (0, .02), (.5, -.35, .4, 1.9)), 'nadel_2': nadel(14, 5.4, .46, .2, (-.02, .03)), 'nadel_3': nadel(21, 3.6, .5, .26, (.05, 0)), 'nadel_4': nadel(27, 2.6, .92, .08, (0, 0), (-.55, .3, .5, 2.2), .62), 'nadel_5': nadel(33, 4.1, .58, .26, (-.04, -.03), (.45, .5, .34, 2.7)), 'nadel_6': nadel(40, 3.3, .66, .12, (.02, .05), None, .5), 'nadel_7': nadel(47, 5.0, .54, .18, (.015, .02), (-.5, -.42, .36, 3.4)), 'zisterne': zisterne, 'salz': salz, 'bogen_boonta': bogen('joch', 211, RIN['boonta'], (.6, 2.5), (2.6, 7.5), 1.25), 'bogen_mosespa': bogen('rippen', 223, RIN['mosespa'], (.3, 1.0), (1.8, 4.8), .55), 'bogen_dunepass': bogen('lehn', 239, RIN['dunepass'], (.9, 3.3), (3, 8), 1.5)}
+RIN = {'boonta': 26.6, 'mosespa': 24.6, 'dunepass': 24.9, 'frost': 25.6, 'howler': 25.6}  # Unterseite im Massstab 32 m, passend zur Trefferpruefung in setPieces.ts
+FELS = {'gang': gang, 'klamm': klamm, 'rippe_0': rippe(61), 'rippe_1': rippe(68, 1.7, 1.45, (.14, .42), (.4, 1.1)), 'rippe_2': rippe(75, 2.4, .95, (.07, .22), (.25, .7)), 'nadel_0': nadel(3, 4.6, .52, .28, (.03, -.02)), 'nadel_1': nadel(8, 3.1, .74, .16, (0, .02), (.5, -.35, .4, 1.9)), 'nadel_2': nadel(14, 5.4, .46, .2, (-.02, .03)), 'nadel_3': nadel(21, 3.6, .5, .26, (.05, 0)), 'nadel_4': nadel(27, 2.6, .92, .08, (0, 0), (-.55, .3, .5, 2.2), .62), 'nadel_5': nadel(33, 4.1, .58, .26, (-.04, -.03), (.45, .5, .34, 2.7)), 'nadel_6': nadel(40, 3.3, .66, .12, (.02, .05), None, .5), 'nadel_7': nadel(47, 5.0, .54, .18, (.015, .02), (-.5, -.42, .36, 3.4)), 'zisterne': zisterne, 'salz': salz, 'bogen_frost': bogen('seracs', 211, RIN['frost'], (3.4, 7.5), (4.5, 11), .5), 'bogen_howler': bogen('schollen', 223, RIN['howler'], (2.6, 6), (4, 9), .34), 'bogen_boonta': bogen('joch', 211, RIN['boonta'], (.6, 2.5), (2.6, 7.5), 1.25), 'bogen_mosespa': bogen('rippen', 223, RIN['mosespa'], (.3, 1.0), (1.8, 4.8), .55), 'bogen_dunepass': bogen('lehn', 239, RIN['dunepass'], (.9, 3.3), (3, 8), 1.5)}
+
+
+sys.modules.setdefault('fels', sys.modules[__name__]); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gaenge  # die Hoehlen der Nebenwege
+FELS.update(gaenge.ROCK); INSIDE.update(gaenge.INSIDE)
 
 
 def picture(path, P, T, inside=False, lamps=()):

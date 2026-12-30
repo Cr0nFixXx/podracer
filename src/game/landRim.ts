@@ -11,10 +11,14 @@ import type { Sample, TrackData } from './trackBuilder';
 export interface RimStone { x: number; y: number; z: number; r: number; ox: number; oz: number }
 export interface RimPerch { path: number; at: number; side: 1 | -1; x: number; y: number; z: number; r: number }
 export interface Rim { parts: THREE.BufferGeometry[]; stones: RimStone[]; perches: RimPerch[] }
-export interface RimInput { td: TrackData; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; geometry: number; /** 0 … 1.6, amount of loose stones */ detail: number; /** something else stands on this side of the road */ skip?: (s: Sample, side: number) => boolean }
+export interface RimInput { /** high mountains: banks of snow instead of broken slabs */ snowy?: boolean; td: TrackData; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; geometry: number; /** 0 … 1.6, amount of loose stones */ detail: number; /** something else stands on this side of the road */ skip?: (s: Sample, side: number) => boolean }
 
 const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const at2 = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const dice2 = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+// (the lattice of the noise is asked for the same few points again and again, a sine each time: 23 of the 141 seconds of the walls. What was worked out last
+//  stays in a table with one place per slot; a point that finds another one there works itself out again.)
+const SLOTS = 1 << 16, slotI = new Int32Array(SLOTS).fill(0x7fffffff), slotJ = new Int32Array(SLOTS), slotV = new Float64Array(SLOTS);
+const at2 = (i: number, j: number) => { const k = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & (SLOTS - 1); if (slotI[k] === i && slotJ[k] === j) return slotV[k]; const v = dice2(i, j); if (Math.abs(i) < 2e9 && Math.abs(j) < 2e9) { slotI[k] = i; slotJ[k] = j; slotV[k] = v; } return v; };
 export function valueNoise(x: number, y: number) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = at2(i, j), b = at2(i + 1, j), c = at2(i, j + 1), d = at2(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
 const layers = (x: number, y: number, o = 4) => { let s = 0, a = 0.5, f = 1, w = 0; for (let k = 0; k < o; k++) { s += valueNoise(x * f + k * 19.7, y * f - k * 7.3) * a; w += a; a *= 0.5; f *= 2.07; } return s / w; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -24,7 +28,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const FRONT = 16, BACK = [0.1, 0.2, 0.31, 0.43, 0.56, 0.7, 0.84, 1], P = FRONT + 1 + BACK.length;
 
 /** Cross-section at `s` metres of road: `u` metres outwards from the collision line, `h` metres above the road edge. */
-function section(s: number, H: number, seed: number, u: Float64Array, h: Float64Array) {
+function section(s: number, H: number, seed: number, u: Float64Array, h: Float64Array, snowy = false) {
   const w = (x: number, k: number) => wander(x, seed + k), a = w(s / 9.5, 1), b = w(s / 7.1, 2), c = w(s / 13, 3), g = w(s / 38, 5);
   // a gully here and there: water has cut the edge down
   const cell = Math.floor(s / 47), mid = (cell + 0.2 + 0.6 * h1(cell * 3.1 + seed)) * 47, cut = Math.max(0, 1 - Math.abs(s - mid) / (3.5 + 4 * h1(cell + seed * 0.7))), C = Math.max(1.45, H * (0.92 + 0.36 * w(s / 23, 7)) * (1 - 0.4 * cut * cut * (3 - 2 * cut)));
@@ -35,7 +39,7 @@ function section(s: number, H: number, seed: number, u: Float64Array, h: Float64
     [-2.2 - 1.3 * a, -0.7], [-1 - 1.1 * b, -0.1], [-0.3 - 0.5 * c, 0.12 + 0.12 * a], [f0, 0.3], [f0 - lean * 0.5, y1 * 0.55], [f0 - lean, y1 * 0.93], [f0 + 0.35, y1 + 0.04],
     [f0 + 0.4 + t1 * 0.5, y1 + 0.08], [e1, y1 + 0.24 + 0.2 * c], [e1 - lean * 0.7, mix(y1, y2, 0.55)], [e1 - lean, mix(y1, y2, 0.94)], [e1 + 0.4, y2 + 0.03], [e1 + 0.45 + t2 * 0.55, y2 + 0.1], [e2, y2 + 0.3], [e2 - lean * 0.6, mix(y2, C, 0.6)], [e2 - lean * 0.4, C * 0.97], [e2 + 0.6, C]];
   const uD = 3.4 + 7 * g + C * 0.85, hD = C * (0.74 + 0.22 * c), uT = 1.2 + C * (1.15 + 0.5 * a);
-  let k1 = Math.exp(9 * (w(s / 84, 20) + (H > 6 ? 0.16 : 0.03))), k2 = Math.exp(9 * w(s / 67, 21)), k3 = Math.exp(9 * (w(s / 73, 22) - 0.04)); const kk = k1 + k2 + k3; k1 /= kk; k2 /= kk; k3 /= kk;
+  let k1 = Math.exp(9 * (w(s / 84, 20) + (H > 6 ? 0.16 : 0.03))), k2 = Math.exp(9 * w(s / 67, 21)), k3 = Math.exp(9 * (w(s / 73, 22) - 0.04)); if (snowy) { k1 *= 0.05; k3 *= 0.3; } /* (in the mountains the wind lays banks of snow there: slabs of rock with white tops looked like a cake cut open) */ const kk = k1 + k2 + k3; k1 /= kk; k2 /= kk; k3 /= kk;
   for (let j = 0; j <= FRONT; j++) {
     const t = j / FRONT, x = Math.pow(t, 0.95), ripple = 0.05 * Math.sin(s * 1.9 + j * 1.3) * t;
     u[j] = L[j][0] * k1 + (-2.7 + (uD + 2.7) * x) * k2 + (-1.9 + (uT + 1.9) * t) * k3 + (j > 2 && j < FRONT ? (valueNoise(s / 1.9, j * 0.9 + seed) - 0.5) * 0.5 : 0);
@@ -54,7 +58,7 @@ export function butte(along: number, y: number, f: number, side: number, H: numb
   return small * (soft * Math.min(1, f * 6) + step + crack + hollow);
 }
 
-export function landRim({ td, land, edgeDist, geometry, detail, skip }: RimInput): Rim {
+export function landRim({ td, land, edgeDist, geometry, detail, skip, snowy }: RimInput): Rim {
   const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], perches: RimPerch[] = [], fine = geometry >= 3 ? 2 : 1, every = geometry >= 2 ? 1 : 2;
   const u = new Float64Array(P), h = new Float64Array(P);
   for (const path of td.paths) for (const side of [-1, 1] as const) {
@@ -69,7 +73,7 @@ export function landRim({ td, land, edgeDist, geometry, detail, skip }: RimInput
         const f = Math.min(run.length - 1, r * every / fine), i = Math.min(run.length - 2, Math.floor(f)), t = f - i, A = S[run[i]], B = S[run[i + 1]], v = (a: number, b: number) => a + (b - a) * t;
         let ox = v(A.rx, B.rx) * side, oz = v(A.rz, B.rz) * side; const l = Math.hypot(ox, oz) || 1; ox /= l; oz /= l;
         const wall = v(side > 0 ? A.wallR : A.wallL, side > 0 ? B.wallR : B.wallL), hw = v(A.hw, B.hw), x0 = v(A.x, B.x) + ox * wall, z0 = v(A.z, B.z) + oz * wall, y0 = v(A.y + A.ramp, B.y + B.ramp) - side * hw * v(A.bank, B.bank), H = v(side > 0 ? A.hR : A.hL, side > 0 ? B.hR : B.hL), s = A.s + (B.s >= A.s ? (B.s - A.s) * t : 2 * t);
-        const end = ss(0, 9, Math.min(f, run.length - 1 - f)), k = section(s, H, seed, u, h); kinds.push(k); tops.push(H);
+        const end = ss(0, 9, Math.min(f, run.length - 1 - f)), k = section(s, H, seed, u, h, snowy); kinds.push(k); tops.push(H);
         // how far back: until the land of another road begins, or the inside of a bend runs out
         const curv = v(A.curv, B.curv) * side; let W = mix(u[FRONT] + 2.5, u[FRONT] + 5 + 30 * wander(s / 52, seed + 31) ** 1.5 + H, end), lim = W; if (curv > 1e-4) lim = Math.min(lim, 0.62 / curv - hw);
         for (let d = 3; d < W; d += 3) if (edgeDist(x0 + ox * d, z0 + oz * d) < 0.7 * d - 0.5) { lim = Math.min(lim, d - 3); break; }

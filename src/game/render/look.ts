@@ -19,10 +19,10 @@ export const CURVES: Record<Tone, { curve: THREE.ToneMapping; level: number; con
   neutral: { curve: THREE.NeutralToneMapping, level: 1.41, con: 0.1, sat: 1 },
 };
 /** Per world: black point (how much of the darkest tones becomes black), warmth (+ yellow, - blue), saturation, contrast. Small on purpose: the light comes from the sky. */
-export interface Look { black: number; warm: number; sat: number; con: number }
+export interface Look { black: number; warm: number; sat: number; con: number; /** stops the photographer gives on top: the meter wants snow to be grey */ ev?: number }
 const PLAIN: Look = { black: 0.004, warm: 0, sat: 1, con: 1 };
 export const LOOKS: Record<string, Look> = {
-  desert: { black: 0.004, warm: 0.014, sat: 0.97, con: 1 }, mesa: { black: 0.005, warm: 0.018, sat: 1, con: 1.06 }, ice: { black: 0.002, warm: -0.018, sat: 0.92, con: 0.94 },
+  desert: { black: 0.004, warm: 0.014, sat: 0.97, con: 1 }, mesa: { black: 0.005, warm: 0.018, sat: 1, con: 1.06 }, ice: { black: 0.002, warm: -0.004, sat: 0.96, con: 0.98, ev: 0.36 },
   lava: { black: 0.009, warm: 0.01, sat: 0.92, con: 1.12 }, jungle: { black: 0.005, warm: 0.004, sat: 0.95, con: 1.02 }, malastare: { black: 0.006, warm: 0.01, sat: 0.9, con: 1 },
   aquilaris: { black: 0.003, warm: -0.004, sat: 1, con: 1 }, oovo: { black: 0.003, warm: -0.01, sat: 0.9, con: 1.14 }, crystal: { black: 0.003, warm: -0.016, sat: 0.86, con: 1 },
 };
@@ -32,7 +32,7 @@ export class Output {
   private readonly ev = uniform(0); private readonly con = uniform(1); private readonly sat = uniform(1);
   constructor(private readonly tone: Tone, private readonly look: Look = PLAIN) {}
   /** the player's own values, without a new shader */
-  tune(g: GfxSettings) { const c = CURVES[this.tone]; this.ev.value = g.brightness ?? 0; this.con.value = c.con * this.look.con * (g.contrast ?? 1); this.sat.value = c.sat * this.look.sat * (g.saturation ?? 1); }
+  tune(g: GfxSettings) { const c = CURVES[this.tone]; this.ev.value = (g.brightness ?? 0) + (this.look.ev ?? 0); this.con.value = c.con * this.look.con * (g.contrast ?? 1); this.sat.value = c.sat * this.look.sat * (g.saturation ?? 1); }
   /** HDR picture -> what the screen shows */
   apply(col: N): N {
     const { curve, level } = CURVES[this.tone], { black, warm } = this.look;

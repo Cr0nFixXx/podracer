@@ -19,7 +19,7 @@ import { blownSand, type SandTones } from './render/desertFloor';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
-import { deposits, patches, settleEdge } from './groundSampling';
+import { deposits, FINER, patches, settleEdge, TEXEL } from './groundSampling';
 import { TUNE } from './render/tuning';
 import { calmGloss, poolWaves, RELIEF_REACH, runoff, RUNOFF_TINT, selfShadow, soaked, TO_SUN, WEATHER } from './render/surface';
 
@@ -77,6 +77,7 @@ export interface SurfaceOpts {
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
   /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
+  /** 0 … 1: how far the colours of the picture are drawn to their mean, for ground that is one colour (snow) */ even?: number;
   /** the desert: sand the wind has laid over this ground (render/desertFloor.ts) */ drifted?: SandTones;
   /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ pan?: boolean | 'crust' | 'forest';
   /** leaves and moss on the loose grounds of the rain forest (render/forestFloor.ts, 2O) */ wooded?: boolean;
@@ -233,7 +234,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const sunk: N = core && o.sand?.look && o.furrow ? o.sand.look(positionWorld.xz, dist, cut).toVar() : null;
   const inward: N = plx ? pUV.sub(warpedBase) : null, shift: N = sunk ? (inward ? inward.add(sunk.div(o.furrow!.tile)) : sunk.div(o.furrow!.tile)) : inward;
   const sampleSet = field?.sample(set, shift ?? undefined);
-  const baseSample = sampleSet?.albedo ?? texture(set.map, pUV);
+  const baseSample = sampleSet?.albedo ?? texture(set.map, pUV).bias(FINER);
   const sampleN = sampleSet?.normal ?? texture(set.normalMap, pUV);
   const sampleH = baseSample.a;
 
@@ -266,7 +267,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const broad = smoothstep(0.16, 0.84, macroV.add(mWarp.b.sub(0.5).mul(0.12)));
   const tintShift = mWarp.b.sub(0.5).mul(0.17);
   const scuffed = smoothstep(0.58, 0.88, mWarp.g.add(mWarp.r.mul(0.22)));
-  const mixedAlbedo = baseSample.rgb;
+  // (`even`: the picture steps back towards its own mean. The scan of a snow field is full of blue-grey footprints, a metre and more on a road)
+  const mixedAlbedo = o.even ? mix(baseSample.rgb, texture(set.map, baseUV).level(6.0).rgb, float(o.even)) : baseSample.rgb;
   // ---- dynamic ground (2026-12-05): the relief of the engines' furrows. Where a trough is pressed the picture of the ground is
   //      gone – its ripples and stones are blown out: the albedo comes from a coarse mip level there, the normal map is flattened ----
   const relief = o.sand ? o.sand.relief(wpos, dist, cut) : null;
@@ -279,7 +281,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const strata = o.formation ? deposits(macro, rock ? positionWorld.xz.add(positionWorld.y.mul(vec2(0.21, 0.713))) : wpos,
     o.detailKind ?? 'grit', sampleH, float(ice ? 0.245 : rock ? 0.559 : natural ? 1 : 0.493)) : null;
   if (strata) {
-    const cavity = smoothstep(0.09, 0.66, sampleH).mul(0.29).add(0.745);
+    const cavity = o.even ? mix(smoothstep(0.09, 0.66, sampleH).mul(0.29).add(0.745), float(1), float(o.even)) : smoothstep(0.09, 0.66, sampleH).mul(0.29).add(0.745);
     col = col.mul(strata.tone).mul(cavity);
   }
   // Veins of dark alluvium run through lighter granular ridges. Warp in world
@@ -318,7 +320,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // Never multiply the lane atlas (kerbs, panel gaps, drain slots) into the fine relief.
   const microUV = localUV.mul(vec2(ms[0], ms[1])).add(mWarp.gb.mul(0.57));
   const microF = float(microAmt).mul(ssInv(50.0, 5.0, dist)).mul(ssInv(0.097, 0.016, length(fwidth(microUV))));
-  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(0.54) : null;
+  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(FINER.add(0.54)) : null;
   if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
@@ -395,7 +397,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       const plane = localUV.mul(o.detailScale ?? 5.3);
       const spun = vec2(plane.x.mul(0.8).sub(plane.y.mul(0.6)),plane.x.mul(0.6).add(plane.y.mul(0.8)));
       const turn = (v: N): N => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8))).mul(o.detailScale ?? 5.3), fineT = texture(detailMap, spun.add(mWarp.rg.mul(0.617)));
-      const d = (stone ? fineT.grad(turn(stone.dx), turn(stone.dy)) : fineT.bias(0.38)).xy.mul(2).sub(1);
+      const d = (stone ? fineT.grad(turn(stone.dx).mul(TEXEL), turn(stone.dy).mul(TEXEL)) : fineT.bias(FINER.add(0.38))).xy.mul(2).sub(1);
       const dT = vec2(d.x.mul(0.8).add(d.y.mul(0.6)), d.y.mul(0.8).sub(d.x.mul(0.6)));
       nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
     }

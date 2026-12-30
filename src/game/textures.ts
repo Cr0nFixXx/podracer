@@ -108,6 +108,7 @@ export const textureStats = { workers: 0, ms: 0, jobMs: [] as number[], cached: 
 let storeOn = false;
 /** Persistent cache (IndexedDB). Off by default (harness, node); the app switches it on in main.tsx (`?nocache` disables). */
 export function setTextureCacheEnabled(on: boolean) { storeOn = on; }
+export const textureCacheEnabled = () => storeOn;
 /** The cache key carries a hash of the synthesis code itself – any change to texCore.ts invalidates old entries automatically. */
 let codeHash = '';
 function storeKey(k: string) {

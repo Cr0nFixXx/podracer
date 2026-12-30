@@ -16,11 +16,11 @@ import { carve, ridgeWall } from '../rockField';
 import { rockGeometryOf } from '../rockKit';
 import { macroTexture, waterDetailTexture } from '../textures';
 import { tunnelArc, TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
-import { beside, CourseSet, h2, PI, reach, RUST, v3, type FaceOf, type Input, type Place } from './shared';
+import { beside, CourseSet, h2, PI, reach, RUST, v3, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraPosition, clamp, cos, cross, dot, faceDirection, float, max, mix, normalLocal, normalMap, normalView, normalWorldGeometry, normalize, oneMinus, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, time, transformNormalToView, uv, vec2, vec3, vec4, vertexColor } = TSL;
+const { abs, atan, attribute, cameraPosition, clamp, cos, cross, dot, faceDirection, float, max, mix, normalLocal, normalMap, normalView, normalWorldGeometry, normalize, oneMinus, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, time, transformNormalToView, uv, vec2, vec3, vec4, vertexColor } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type V = THREE.Vector3;
@@ -115,16 +115,30 @@ export function plateSkin(): THREE.MeshStandardNodeMaterial {
 }
 
 // ---------------------------------------------------------------- galleries
-/** What one sees through the openings of a gallery: a slope of snow a few metres outside, haze and sky above it. Drawn along the look, so it
- *  shifts behind the posts as a pod passes. `aBase` = height of the road. */
+/** What one sees through the openings of a gallery: a drift of snow close by, behind it three ranges of mountains in their haze, sky above. The
+ *  drift is drawn along the look, so it shifts behind the posts as a pod passes; the ranges hang on the direction alone, as mountains far away
+ *  do. `aBase` = height of the road. Painted dark on purpose: in a tunnel the exposure opens, at full daylight every opening was one white sheet
+ *  (2026-12-30). */
 export function slopeWindow(): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), p = positionWorld, rd = normalize(p.sub(cameraPosition)), n = normalize(normalWorldGeometry), out = abs(dot(rd, n)), base = attribute('aBase', 'float'), mac = macroTexture(); m.name = 'Hangfenster';
-  const at = (d: number): N => p.add(rd.mul(float(d).div(max(out, 0.14)))), near = at(5), far = at(26), hump = texture(mac, near.xz.mul(1 / 37)).r.mul(3.4).add(texture(mac, near.xz.mul(1 / 9)).g.mul(0.8)), ridge = texture(mac, far.xz.mul(1 / 83)).r.mul(9);
-  const inNear = smoothstep(-0.12, 0.12, base.add(1.7).add(hump).sub(near.y)), inFar = smoothstep(-0.4, 0.4, base.add(4.4).add(ridge).sub(far.y)), grain = texture(mac, near.xz.mul(1 / 3.1)).g.sub(0.5);
-  const sky = mix(vec3(0.62, 0.7, 0.79), vec3(0.4, 0.52, 0.68), smoothstep(-0.05, 0.4, rd.y)), slope = mix(vec3(0.5, 0.6, 0.73), vec3(0.76, 0.82, 0.88), smoothstep(0.1, 0.9, ridge.div(9))), snow = mix(vec3(0.46, 0.57, 0.72), vec3(0.88, 0.92, 0.96), smoothstep(1.2, 4.4, hump).mul(0.8).add(grain.mul(0.5)).add(0.1));
+  // (level 0: the angle jumps once round the circle, and the picture is far too fine there for a mip of its own)
+  const T = (q: N): N => texture(mac, q).level(0), turn = atan(rd.z, rd.x).div(2 * PI), rise = rd.y.div(max(rd.xz.length(), 0.2));
+  const near = p.add(rd.mul(float(6).div(max(out, 0.14)))), hump = texture(mac, near.xz.mul(1 / 37)).r.mul(2.1).add(texture(mac, near.xz.mul(1 / 9)).g.mul(0.7)), grain = texture(mac, near.xz.mul(1 / 3.1)).g.sub(0.5);
+  const inNear = smoothstep(-0.1, 0.1, base.add(0.35).add(hump).sub(near.y)), haze = vec3(0.6, 0.69, 0.8);
+  let view: N = mix(haze, vec3(0.2, 0.36, 0.6), smoothstep(0.02, 0.42, rise));
+  // far to near: how often a range repeats round the circle, its lowest and highest crest, how deep it stands in the haze
+  for (const [k, lo, hi, veil, seed] of [[5, 0.09, 0.27, 0.66, 0.13], [8, 0.045, 0.19, 0.4, 0.47], [13, 0.0, 0.115, 0.16, 0.81]]) {
+    const u = turn.mul(k), crest = (d: number): N => T(vec2(u.add(d), seed)).b.mul(0.62).add(T(vec2(u.mul(3).add(d * 3), seed + 0.29)).r.mul(0.27)).add(T(vec2(u.mul(11).add(d * 11), seed + 0.57)).g.mul(0.11)), top = crest(0).toVar();
+    const edge = mix(float(lo), float(hi), smoothstep(0.22, 0.78, top)), deep = edge.sub(rise), side = crest(0.012).sub(crest(-0.012)).mul(9).add(0.5);
+    // gullies run down from the crest: rock stands out on the steep ribs, snow lies between them and more of it further down
+    const rib = T(vec2(u.mul(7).add(deep.mul(1.3)), deep.mul(5).add(seed))).b, rock = smoothstep(0.42, 0.66, rib.add(T(vec2(u.mul(23), deep.mul(19))).r.sub(0.5).mul(0.5)).sub(deep.mul(1.1)));
+    const lit = smoothstep(0.2, 0.8, side.add(rib.sub(0.5).mul(0.7))), face = mix(mix(vec3(0.2, 0.31, 0.48), vec3(0.93, 0.93, 0.9), lit), mix(vec3(0.075, 0.085, 0.105), vec3(0.31, 0.285, 0.255), lit), rock);
+    view = mix(view, mix(face, haze, float(veil).add(smoothstep(0.02, 0.16, deep).mul(0.22))), smoothstep(-0.0016, 0.0016, deep));
+  }
+  const snow = mix(vec3(0.24, 0.35, 0.52), vec3(0.93, 0.95, 0.97), smoothstep(0.5, 2.5, hump).mul(0.75).add(grain.mul(0.5)).add(0.12));
   // flakes blown past
   const f = vec2(p.x.add(p.z).mul(0.7), p.y.mul(0.8)).add(vec2(time.mul(3.1), time.mul(0.9))), fl = smoothstep(0.8, 0.86, texture(mac, f.mul(0.31)).b.mul(0.55).add(texture(mac, f.mul(0.83).add(0.4)).b.mul(0.5)));
-  m.colorNode = vec4(mix(mix(mix(sky, slope, inFar.mul(0.72)), snow, inNear), vec3(0.95, 0.97, 1), fl.mul(0.55)).mul(DAYLIGHT).mul(1.12), 1); return m;
+  m.colorNode = vec4(mix(mix(view, snow, inNear), vec3(0.95, 0.97, 1), fl.mul(0.4)).mul(DAYLIGHT).mul(0.4), 1); return m;
 }
 const BAY = 8;
 /** The lamps on the posts and the day in the openings, worked out per corner: a tunnel has no light of its own, stone in it was black.
@@ -227,16 +241,6 @@ export function iceBridge(left: number, right: number, wide: number, thick: numb
   for (let n = 0; n < (fine ? 22 : 9); n++) { const t = 0.12 + 0.76 * h2(n, seed + 3), e = Math.abs(2 * t - 1), l = 0.6 + 1.8 * h2(n, seed + 4) ** 2, c = new THREE.ConeGeometry(0.1 + l * 0.07, l, 6, 2).rotateX(PI).translate(-left + L * t, -thick * (0.36 + 1.05 * e ** 2.2) - l * 0.42, Math.sin(t * 3.1 + seed) * 1.1 + (h2(n, seed + 5) - 0.5) * wide * 0.5), k = c.toNonIndexed(); k.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(k.attributes.position.count * 3).fill(0.72), 3)); parts.push(k); c.dispose(); }
   const all = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); return all;
 }
-/** light deep in the ice: strongest at the foot of the wall, it breathes with the ice, not with time */
-export function deepLightSkin(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), u = uv(), mac = macroTexture(); m.name = 'Tiefenlicht';
-  const a = texture(mac, vec2(u.x.mul(1 / 61), u.y.mul(0.13))).r, b = texture(mac, vec2(u.x.mul(1 / 13), u.y.mul(0.5))).g, seam = smoothstep(0.76, 0.93, texture(mac, vec2(u.x.mul(1 / 9), u.y.mul(0.35))).b); m.colorNode = vec4(mix(vec3(0.01, 0.16, 0.42), vec3(0.06, 0.52, 0.74), seam.mul(0.7).add(b.mul(0.3))).mul(pow(oneMinus(u.y), 1.6)).mul(smoothstep(0.28, 0.72, a).mul(0.85).add(0.2)).mul(b.mul(0.7).add(0.5)).mul(1.25), 1); return m;
-}
-/** On the very corners of the drawn wall, a hand's width before it: anything coarser cuts through its crags. */
-function deepLight(S: Sample[], from: number, to: number, side: number, faceOf: FaceOf): THREE.BufferGeometry | null {
-  const pos: number[] = [], uvs: number[] = [], idx: number[] = []; let last = -99, row = 0, J = 0; for (let i = from; i <= to; i++) { const s = S[i], f = faceOf(s, side); if (!f || (side > 0 ? s.hR : s.hL) < 9) continue; J = Math.ceil(f.length * 0.3); for (let j = 0; j < J; j++) { const lat = side * (s.hw + f[j * 2] - 0.14), y = f[j * 2 + 1]; pos.push(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + y, s.z + s.rz * lat); uvs.push(i * 2, Math.max(0, Math.min(1, y / 12))); } if (i - last < 7) for (let j = 0; j + 1 < J; j++) { const a = (row - 1) * J + j, b = a + J; idx.push(a, b, a + 1, a + 1, b, b + 1); } last = i; row++; }
-  if (!idx.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
 
 // ---------------------------------------------------------------- put up
 export class Frostspalt extends CourseSet {
@@ -265,8 +269,8 @@ export class Frostspalt extends CourseSet {
     }
     // 4. the crevasse: bridges from rim to rim, light in its walls
     const gorge = td.paths.find(p => p.alt === 'gorge'); if (gorge) {
-      const skin = this.keep(glacierSkin()), G = gorge.samples; bridgesOf(td).forEach(({ s, i }, n) => { const { y, thick } = bridgeOf(s, i), l = o.faceOf(s, -1), r = o.faceOf(s, 1); if (!l || !r) return; const wide = 7 + 7 * h2(i, 2), f = this.frame(s, 0, 0, y); f.rotation.y += (h2(i, 3) - 0.5) * 0.5; this.solid(iceBridge(s.hw + reach(r, y) + 4.5, s.hw + reach(l, y) + 4.5, wide, thick, 900 + n, fine), skin, f, 'Eisbrücke'); });
-      const glow = this.keep(deepLightSkin()); for (const sd of [-1, 1]) { const g = deepLight(G, 60, G.length - 60, sd, o.faceOf); if (g) plain(g, glow, 'Tiefenlicht'); }
+      const skin = this.keep(glacierSkin()); bridgesOf(td).forEach(({ s, i }, n) => { const { y, thick } = bridgeOf(s, i), l = o.faceOf(s, -1), r = o.faceOf(s, 1); if (!l || !r) return; const wide = 7 + 7 * h2(i, 2), f = this.frame(s, 0, 0, y); f.rotation.y += (h2(i, 3) - 0.5) * 0.5; this.solid(iceBridge(s.hw + reach(r, y) + 4.5, s.hw + reach(l, y) + 4.5, wide, thick, 900 + n, fine), skin, f, 'Eisbrücke'); });
+      // (the light in its walls is gone since 2026-12-30: laid on the corners of the drawn wall it read as sheets of blue glass, a frozen waterfall that was none)
     }
   }
 }

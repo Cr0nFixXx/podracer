@@ -9,6 +9,7 @@ import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packEros
 import { readBytes, texPut, textureFingerprint } from './texStore';
 import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
 import { CANYON_REV, WALL_RISE, canyonPlan, wallBack, type CanyonPlan } from './canyon';
+import { valueNoise } from './landRim';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -62,7 +63,8 @@ export interface TerrainField {
   /** how this course is cut into the land (desert world only, `canyon.ts`) */
   canyon: CanyonPlan | null;
   /** highest ground a bridge allows here */
-  ceil: (x: number, z: number) => number;
+  /** the same as `ceil`, asked the long way: only for the test */ ceilSlow: (x: number, z: number, most?: number) => number;
+  ceil: (x: number, z: number, /** rock that is only looked at may rise this far over the plane, 0.6 m per metre beyond the strip beside a deck that stays free */ most?: number) => number;
 }
 export interface Extent { cx: number; cz: number; W: number; D: number }
 
@@ -120,23 +122,41 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   const sparse: Sample[] = []; for (let i = 0; i < td.main.samples.length; i += 20) if (!td.main.samples[i].bridge) sparse.push(td.main.samples[i]);
   const avgY = td.main.samples.reduce((a, s) => a + s.y, 0) / td.N;
 
+  // Every question about the land begins with "which road is near?", and a world asks it some twenty million times. Each time 49 bins were looked up
+  // and their samples visited one by one. The samples round a bin now lie side by side, in the order in which the bins were visited: the same answer to
+  // the last bit, and most questions fall into the bin of the one before (2026-12-30: the rocks of the Boonta-Kessel took 45 s to find their footing).
+  interface Round { n: number; X: Float64Array; Z: Float64Array; /** stretch, as in `gridM` */ M: Float64Array; S: Sample[] }
+  const rounds = new Map<number, Round | null>(); let atX = NaN, atZ = NaN, here: Round | null = null;
+  const roundOf = (cx: number, cz: number): Round | null => {
+    if (cx === atX && cz === atZ) return here; atX = cx; atZ = cz; const at = key(cx, cz), old = rounds.get(at); if (old !== undefined) return (here = old);
+    const S: Sample[] = [], M: number[] = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const k = key(cx + i, cz + j), arr = grid.get(k); if (arr) { S.push(...arr); M.push(...gridM.get(k)!); } }
+    here = S.length ? { n: S.length, X: Float64Array.from(S, s => s.x), Z: Float64Array.from(S, s => s.z), M: Float64Array.from(M), S } : null; rounds.set(at, here); return here;
+  };
+  // Far from every road the whole course used to be gone through, some 330 samples, and most rocks of the land stand there. For a square of `WIDE` metres
+  // only those can be the nearest whose way to its middle is at most a diagonal longer than the shortest one: a handful, in their old order.
+  const WIDE = 96, few = new Map<number, Sample[]>();
+  const farOf = (x: number, z: number): Sample[] => {
+    const i = Math.floor(x / WIDE), j = Math.floor(z / WIDE), k = key(i, j); let l = few.get(k); if (l) return l;
+    const mx = (i + 0.5) * WIDE, mz = (j + 0.5) * WIDE, d = sparse.map(s => Math.hypot(s.x - mx, s.z - mz)), most = d.reduce((a, v) => Math.min(a, v), Infinity) + WIDE * Math.SQRT2 + 1e-3; l = sparse.filter((_, q) => d[q] <= most); few.set(k, l); return l;
+  };
   const nearest = (x: number, z: number) => {
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell); let bd = 1e12, bs: Sample | null = null;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const arr = grid.get(key(cx + i, cz + j)); if (!arr) continue; for (const s of arr) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } } }
-    if (!bs) { for (const s of sparse) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } } }
+    const q = roundOf(Math.floor(x / cell), Math.floor(z / cell)); let bd = 1e12, bs: Sample | null = null;
+    if (q) { const { n, X, Z } = q; let b = -1; for (let i = 0; i < n; i++) { const d = (X[i] - x) ** 2 + (Z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } if (b >= 0) bs = q.S[b]; }
+    if (!bs) for (const s of farOf(x, z)) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } }
     return { d: Math.sqrt(bd), s: bs! };
   };
   // The nearest sample AND the nearest sample of another stretch (results in c0 / c1, centre distances cd0 / cd1; c1 = null: none within reach).
   let c0: Sample | null = null, c1: Sample | null = null, cd0 = 0, cd1 = 0;
   const near2 = (x: number, z: number) => {
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell); let b0 = 1e12, b1 = 1e12, m0 = 0; c0 = null; c1 = null;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-      const k = key(cx + i, cz + j), arr = grid.get(k); if (!arr) continue; const mt = gridM.get(k)!;
-      for (let q = 0; q < arr.length; q++) {
-        const s = arr[q], d = (s.x - x) ** 2 + (s.z - z) ** 2;
-        if (d < b0) { if (c0 && otherStretch(mt[q], m0)) { c1 = c0; b1 = b0; } c0 = s; b0 = d; m0 = mt[q]; }
-        else if (d < b1 && otherStretch(mt[q], m0)) { c1 = s; b1 = d; }
+    const q = roundOf(Math.floor(x / cell), Math.floor(z / cell)); let b0 = 1e12, b1 = 1e12; c0 = null; c1 = null;
+    if (q) {
+      const { n, X, Z, M } = q; let i0 = -1, i1 = -1;
+      for (let i = 0; i < n; i++) {
+        const d = (X[i] - x) ** 2 + (Z[i] - z) ** 2;
+        if (d < b0) { if (i0 >= 0 && otherStretch(M[i], M[i0])) { i1 = i0; b1 = b0; } i0 = i; b0 = d; }
+        else if (d < b1 && otherStretch(M[i], M[i0])) { i1 = i; b1 = d; }
       }
+      if (i0 >= 0) c0 = q.S[i0]; if (i1 >= 0) c1 = q.S[i1];
     }
     cd0 = Math.sqrt(b0); cd1 = Math.sqrt(b1);
   };
@@ -197,6 +217,13 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   }
 
   const bare = eroded; // the open land without its ranges
+  /** High mountains start right behind the band of rock at the road (`Alps`): what they add to it `u` metres further back. Summits stand `width` apart,
+   *  ribs run down from them, and the slope is that of snow that just holds, not that of a wall. */
+  const alps = canyon?.alps, mountain = (x: number, z: number, u: number) => {
+    if (!alps || u <= 0) return 0; const { peak, spur, width, run } = alps, wx = x + (fbm(x * 0.0019 + 5.1, z * 0.0019, 3) - 0.5) * 190, wz = z + (fbm(x * 0.0019 - 3.3, z * 0.0019 + 8.7, 3) - 0.5) * 190;
+    const top = Math.pow(ridged(wx / width - 2.2, wz / width + 0.7, 4), 1.35), rib = ridged(wx * 3.1 / width + 3.7, wz * 3.1 / width - 1.2, 4), k = u / (u + run);
+    return k * (14 + peak * top + spur * (rib - 0.32)) + Math.min(u, 260) * 0.2;
+  };
   const evalWithSample = (x: number, z: number, s: Sample, d: number, writeSplat: boolean) => {
     if (writeSplat) { splat.g = 0; splat.b = 0; splat.c = 0; }
     const latS = (x - s.x) * s.rx + (z - s.z) * s.rz, eb = emb.get(s) ?? 3.1;
@@ -234,7 +261,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
-      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (terrace(n2, 3) - 0.5) * 9, hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k;
       if (writeSplat) {
         splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);
@@ -400,12 +427,31 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   }
   const BRIDGE_CLEAR = 1.5, bridgeSide = 2 + meshCell * 1.5;
   const underBridges = (x: number, z: number, h: number) => Math.min(h, ceil(x, z));
-  const ceil = (x: number, z: number) => {
-    const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
-    let low = Infinity;
+  // (2026-12-30) In the mountains of Ando Prime nothing stands in front of that plane: a ruled ramp of fifty degrees filled half the view from the raised way.
+  // There the land falls back behind it in gullies and comes forward in spurs. Never above the plane, the room beside the deck stays as it was.
+  // Further out the plane bends upwards until it limits nothing any more (`OPEN`). It used to end at 80 m from one point to the next: a wall of rock stood
+  // 0 m high on one side of that line and 193 m on the other, cut off as with a knife (Frostspalt-Ring, raised way at 88 %).
+  const OPEN = 34, high = !!canyon?.alps, spurs = (x: number, z: number) => 0.3 + 0.9 * sstep(0.24, 0.76, 0.56 * valueNoise(x / 47 + 3.1, z / 47 - 8.7) + 0.29 * valueNoise(x / 19 - 5.3, z / 19 + 2.9) + 0.15 * valueNoise(x / 8.3 + 1.7, z / 8.3));
+  // The walls of a canyon ask this for each of their ten million corners, and each time every piece of deck within 80 m was measured: 64 of the 141 seconds
+  // the Boonta-Kessel took to build its walls (2026-12-30). A square of `FELD` metres now keeps the pieces that can be the lowest anywhere in it. A piece
+  // is left out only if another one is lower at every point of the square: the answer is the same to the last digit (`ceilSlow` for the test).
+  const FELD = cell / Math.max(1, Math.round(cell / 6)) /* (a whole number of squares in a bin: a point asks the same bin as before) */, HALF = FELD * Math.SQRT1_2 + 1e-6, felder = new Map<number, Sample[] | null>(), LEAST = high ? 0.3 : 1.2;
+  const lowest = (cx: number, cz: number): Sample[] | null => {
+    const x = (cx + 0.5) * FELD, z = (cz + 0.5) * FELD, near = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!near) return null;
+    const all = near.map(q => { const e = Math.hypot(q.x - x, q.z - z) - q.hw; return { q, e, out: Math.max(0, e - bridgeSide), base: q.y + q.ramp - Math.abs(q.bank) * q.hw }; }).filter(p => p.e - HALF <= 80); if (!all.length) return null;
+    let best: (typeof all)[number] | undefined; for (const p of all) if (p.e + HALF <= 80 && (!best || p.base + p.out * LEAST < best.base + best.out * LEAST)) best = p;
+    return all.filter(p => { if (!best || p === best) return true; const d = p.out - best.out - 2 * HALF; return !(d >= 0 && p.base - best.base + LEAST * d > 0); }).map(p => p.q);
+  };
+  const ceil = (x: number, z: number, most = 0) => {
+    if (!bridgeBins.size) return Infinity; const cx = Math.floor(x / FELD), cz = Math.floor(z / FELD), k = cx * 1048576 + cz; let list = felder.get(k); if (list === undefined) felder.set(k, list = lowest(cx, cz));
+    return list ? under(list, x, z, most) : Infinity;
+  };
+  const ceilSlow = (x: number, z: number, most = 0) => { const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); return arr ? under(arr, x, z, most) : Infinity; };
+  const under = (arr: Sample[], x: number, z: number, most: number) => {
+    let low = Infinity; const climb = high ? spurs(x, z) : 1.2;
     for (const q of arr) {
       const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80) continue;
-      const c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + Math.max(0, e - bridgeSide) * 1.2;
+      const out = Math.max(0, e - bridgeSide), c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + out * climb + (high && out > OPEN ? 0.16 * (out - OPEN) ** 2 : 0) + (most ? Math.min(most, out * 0.6) : 0); // (every deck asks for itself: where two cross the lower one alone would let rock through the upper)
       if (c < low) low = c;
     }
     return low;
@@ -438,7 +484,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const e = ero as Eroded | null; if (!e) return null; const i = Math.round((x - e.x0) / e.cell), j = Math.round((z - e.z0) / e.cell); if (i < 2 || j < 2 || i > e.nx - 3 || j > e.nz - 3 || e.free[j * e.nx + i] < 0.999) return null;
     const k = ((j >> 1) + 1) * e.mx + (i >> 1) + 1; splat.g = e.ground[k * 3] / 255; splat.b = e.ground[k * 3 + 1] / 255; splat.c = e.ground[k * 3 + 2] / 255; moisten(e, x, z); return e.high(x, z);
   };
-  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil };
+  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil, ceilSlow };
 }
 
 /** How far beyond the track the land is eroded, metres, and how wide its difference fades out towards that border. */
@@ -483,6 +529,9 @@ function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, 
   if (id) { eroMemo.set(id, made); if (eroMemo.size > 2) eroMemo.delete(eroMemo.keys().next().value!); }
   return made;
 }
+
+/** the square of land round a course, `reach` = setting "Sichtweite" */
+export function terrainExtent(td: TrackData, reach: number): Extent { const b = td.bounds, m = 2600 * reach; return { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, W: b.maxX - b.minX + m * 2, D: b.maxZ - b.minZ + m * 2 }; }
 
 /** The terrain MESH near the track as a height function (2026-11-23): `buildTerrain` lays its finest leaves on a fixed grid (root
  *  square halved until a leaf is no larger than `terrainLeaf`, 16 cells per leaf, every cell split along the same diagonal). Within
@@ -634,17 +683,17 @@ export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: Gf
  *  `SkyPhotos.paintSkyline` gives it its colours. */
 export function addFarLand(theme: ThemeDef, group: THREE.Group, disp: { dispose: () => void }[], floorY: number, ext: Extent): boolean {
   const near = EROSION[theme.id]; if (!near || near.lift === 'rims') return false;
-  const OUT = 2700, W = ext.W + 2 * OUT, D = ext.D + 2 * OUT, cell = Math.max(W, D) / 256, nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = ext.cx - W / 2, z0 = ext.cz - D / 2, n = nx * nz, isles = near.lift === 'isles', rise = near.rise * (isles ? 1.6 : near.lift === 'chain' ? 1.35 : 1.9);
+  const OUT = 2700, W = ext.W + 2 * OUT, D = ext.D + 2 * OUT, cell = Math.max(W, D) / 256, nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = ext.cx - W / 2, z0 = ext.cz - D / 2, n = nx * nz, isles = near.lift === 'isles', alps = theme.id === 'ice', rise = near.rise * (isles ? 1.6 : alps ? 2.35 : near.lift === 'chain' ? 1.35 : 1.9); // (Ando Prime lies in the highest mountains of its sector: peaks of eleven hundred metres over the road)
   const beyond = (x: number, z: number) => Math.max(Math.abs(x - ext.cx) - ext.W / 2, Math.abs(z - ext.cz) - ext.D / 2), ranges = new Float32Array(n);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * cell, z = z0 + j * cell; ranges[j * nx + i] = sstep(-120, 900, beyond(x, z) + noiseLayers(x / 1100, z / 1100, 83, 2) * 420); }
   const m = erode({ base: new Float32Array(n), free: new Float32Array(n).fill(1), ranges, nx, nz, cell, x0, z0, style: { ...near, rise, size: near.size * 1.8, bands: [0, 0, 0], settle: 0.1, round: 0.05 }, plan: [[2, 58], [1, 14]] });
-  const A = 1600, R = 32, pos = new Float32Array((A + 1) * (R + 1) * 3), info = new Float32Array((A + 1) * (R + 1) * 2), idx: number[] = [], up = new Float32Array((A + 1) * (R + 1)), step = near.bands[0] * 1.9;
-  const crag = (x: number, z: number) => { let v = 0, a = 1, f = 1 / 560, w = 1; for (let o = 0; o < 4; o++) { const q = 1 - Math.min(1, Math.abs(noiseLayers(x * f, z * f, 120 + o, 1)) * 1.9); v += q * q * a * w; w = 0.35 + 0.65 * q; a *= 0.52; f *= 2.17; } return v / 1.9; };
+  const A = alps ? 2400 : 1600, R = alps ? 52 : 32, pos = new Float32Array((A + 1) * (R + 1) * 3), info = new Float32Array((A + 1) * (R + 1) * 2), idx: number[] = [], up = new Float32Array((A + 1) * (R + 1)), step = near.bands[0] * 1.9;
+  const crag = (x: number, z: number) => { let v = 0, a = 1, f = alps ? 1 / 980 : 1 / 560, w = 1; for (let o = 0; o < (alps ? 6 : 4); o++) { const q = 1 - Math.min(1, Math.abs(noiseLayers(x * f, z * f, 120 + o, 1)) * 1.9); v += q * q * a * w; w = 0.35 + 0.65 * q; a *= 0.52; f *= 2.17; } return v / 1.9; };
   for (let i = 0; i <= A; i++) {
     const t = (i % A) / A * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), edge = Math.min(ext.W / 2 / Math.max(1e-6, Math.abs(c)), ext.D / 2 / Math.max(1e-6, Math.abs(s)));
     for (let j = 0; j <= R; j++) {
       const k = i * (R + 1) + j, d = edge - 70 + 2700 * (j / R) ** 1.2, x = ext.cx + c * d, z = ext.cz + s * d; let h = Math.max(0, m.at(x, z));
-      const share = Math.min(1, h / (rise * 0.4)); h += (crag(x, z) - 0.42) * share * rise * (near.lift === 'cones' ? 0.2 : 0.42);
+      const share = Math.min(1, h / (rise * 0.4)); h += (crag(x, z) - 0.42) * share * rise * (near.lift === 'cones' ? 0.2 : alps ? 0.68 : 0.42);
       if (step) { const q = h / step, f = q - Math.floor(q); h = (Math.floor(q) + sstep(0.42, 0.68, f) * 0.86 + f * 0.14) * step; } // layers of hard rock: walls and ledges
       up[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = floorY + h - (j ? 0 : 40); pos[k * 3 + 2] = z; info[k * 2] = m.read(m.sky, x, z); info[k * 2 + 1] = share;
       if (i && j) { const p = k - R - 1; if (isles && Math.max(h, up[k - 1], up[p], up[p - 1]) < 5) continue; idx.push(p - 1, k - 1, p, k - 1, k, p); } // (between islands lies the open sea)

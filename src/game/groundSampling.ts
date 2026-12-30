@@ -5,7 +5,13 @@ import type { TexSet, DetailKind } from './textures';
 // Match the node types of materials.ts (TSL swizzles are resolved by the backend).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const { abs, clamp, dFdx, dFdy, dot, float, floor, int, fract, mix, normalize, oneMinus, smoothstep, step, texture, vec2, vec3, vec4 } = TSLmod as N;
+const { abs, clamp, dFdx, dFdy, dot, float, floor, int, fract, mix, normalize, oneMinus, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSLmod as N;
+
+/** How much of a pixel a picture spreads over. With TRAA every frame looks through another part of the pixel, so a finer level of a texture can be
+ *  read without shimmer: 0.6 is three quarters of a level sharper. Rock walls looked soft from fifty metres on before (2026-12-29). 1 = without TRAA.
+ *  `FINER` is the same as a bias for reads that bring no gradients. Set by the post chain (render/pipeline.ts). */
+export const TEXEL: { value: number } & N = uniform(1), FINER: { value: number } & N = uniform(0);
+export function finerTextures(temporal: boolean) { TEXEL.value = temporal ? 0.6 : 1; FINER.value = Math.log2(TEXEL.value); }
 
 /** Move material into the lower layer's hollows only within the transition.
  * Bounded contrast keeps coverage monotone and the 0/1 endpoints exact. */
@@ -42,7 +48,7 @@ export function patches(q: N, rotation: number, slopes?: { dx: N; dy: N }) {
   };
   const a = corner(base.add(upper)), b = corner(base.add(vec2(1, 0))), c = corner(base.add(vec2(0, 1)));
   const blend = (x: N, y: N, z: N, weight: N) => x.mul(weight.x).add(y.mul(weight.y)).add(z.mul(weight.z));
-  const dx = slopes?.dx ?? dFdx(q), dy = slopes?.dy ?? dFdy(q); // (`slopes`: where q jumps from one projection to the next, its own derivatives would draw a line)
+  const dx = (slopes?.dx ?? dFdx(q)).mul(TEXEL), dy = (slopes?.dy ?? dFdy(q)).mul(TEXEL); // (`slopes`: where q jumps from one projection to the next, its own derivatives would draw a line)
   return {
     // POM uses a fixed triangle during the short march. The offset is in the
     // original tangent plane, so this works with rotated/scaled patches too.
@@ -72,7 +78,7 @@ const weathering: Record<DetailKind, [number, number, number]> = {
   regolith: [0.42, 0.466, 0.624],
   dunes: [0.55, 0.381, 0.284], beach: [0.63, 0.537, 0.417], humus: [0.426, 0.654, 0.31],
   lava: [0.863, 0.412, 0.266], crystal: [0.439, 0.421, 0.856], grit: [0.485, 0.524, 0.612],
-  sastrugi: [0.554, 0.737, 0.862],
+  sastrugi: [0.89, 0.935, 0.975], // (shadow of the sky in a hollow. At 0.55 of red every field of snow was a camouflage of blue blots)
 };
 
 export function deposits(macro: Texture, xz: N, kind: DetailKind, height: N, relief: N) {
@@ -86,7 +92,8 @@ export function deposits(macro: Texture, xz: N, kind: DetailKind, height: N, rel
   const seam = smoothstep(0.702, 0.946, fine.b).mul(smoothstep(0.38, 0.72, bars.r));
   const substrate = weathering[kind];
   const tone = mix(vec3(1), vec3(...substrate), layer);
-  const wash = clamp(float(0.943).add(basin.g.sub(0.5).mul(0.48)).add(bars.r.sub(0.5).mul(0.436))
-    .add(fine.r.sub(0.5).mul(0.182)).sub(seam.mul(0.226)), 0.517, 1.287);
+  const even = kind === 'sastrugi' ? 0.3 : 1; // (snow is white all over, its form shows by light and not by paint)
+  const wash = clamp(float(even < 1 ? 0.985 : 0.943).add(basin.g.sub(0.5).mul(0.48 * even)).add(bars.r.sub(0.5).mul(0.436 * even))
+    .add(fine.r.sub(0.5).mul(0.182 * even)).sub(seam.mul(0.226 * even)), 0.517, 1.287);
   return { tone: mix(vec3(1), tone.mul(wash), relief), bed: layer.mul(relief), drift: bars.rg.sub(0.5) };
 }

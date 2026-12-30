@@ -1,3 +1,4 @@
+import { ASIDE } from '../../src/game/render/herd';
 import './proben';
 import './rand'; // acceptance probes (`npm run proben`)
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ import { DRIFT } from '../../src/game/terrainMaterial';
 import { loadPhotoTextures } from '../../src/game/photoAssets';
 import { setHqEnabled } from '../../src/game/pbrTex';
 import { setTextureWorkerFactory } from '../../src/game/textures';
+import { setWallWorkerFactory } from '../../src/game/wallCrew';
 import { stepPod, type PodState } from '../../src/game/physics';
 import { makeBoostAlarm } from '../../src/game/audio';
 import { pauseExitProbe, soundProbe } from './audioProbe';
@@ -18,7 +20,7 @@ import { fieldFrame, prepareField } from './field';
 (window as unknown as Record<string, unknown>).pauseExitProbe = pauseExitProbe;
 if (!location.search.includes('nophoto')) void loadPhotoTextures();
 if (new URLSearchParams(location.search).get('hq') === '0') setHqEnabled(false); // hq=0: only the basis (1024) of the photo sets
-if (!location.search.includes('noworkers')) fetch('./texWorker.js', { method: 'HEAD' }).then(a => { if (a.ok) setTextureWorkerFactory(() => new Worker('./texWorker.js')); }, () => undefined); // (as in the game)
+if (!location.search.includes('noworkers')) fetch('./texWorker.js', { method: 'HEAD' }).then(a => { if (a.ok) { setTextureWorkerFactory(() => new Worker('./texWorker.js')); setWallWorkerFactory(() => new Worker('./wallWorker.js')); } }, () => undefined); // (as in the game)
 const div = document.createElement('div'); div.style.cssText = 'width:1280px;height:720px;position:fixed;left:0;top:0'; document.body.style.margin = '0'; document.body.appendChild(div);
 let g: Game | null = null; let cur = -1; let asked = ''; // the parameters the running world was built with
 
@@ -57,7 +59,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 // "Which mesh is that?" – the first visible mesh under a point of the picture (x, y: 0 … 1 from the top left). Used by `pdbg.mjs pick:`.
 (window as unknown as Record<string, unknown>).pick = (nx: number, ny: number) => {
   const G = (window as unknown as { __podracer: { scene: THREE.Scene; camera: THREE.Camera } }).__podracer;
-  const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx * 2 - 1, 1 - ny * 2), G.camera);
+  const rc = new THREE.Raycaster(); rc.layers.enable(ASIDE); rc.setFromCamera(new THREE.Vector2(nx * 2 - 1, 1 - ny * 2), G.camera);
   const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   const h = rc.intersectObjects(G.scene.children, true).find(q => shown(q.object) && (q.object as THREE.Mesh).isMesh);
   if (!h) return 'nothing';
@@ -78,6 +80,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 // how far their feet are above (+) or below (−) the first solid surface there, and what that surface is. (plan step 2J)
 (window as unknown as Record<string, unknown>).standing = (names: string[], most = 14) => {
   const G = g!, rc = new THREE.Raycaster(), m = new THREE.Matrix4(), down = new THREE.Vector3(0, -1, 0), out: Record<string, { n: number; high: number; deep: number; bad: string[] }> = {};
+  rc.layers.enable(ASIDE); // (meshes a herd draws)
   const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   for (const name of names) {
     let im: THREE.InstancedMesh | null = null; G.scene.traverse(o => { if (!im && (o as THREE.InstancedMesh).isInstancedMesh && o.name === name) im = o as THREE.InstancedMesh; }); if (!im) continue;
@@ -98,7 +101,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 // `only` = material names to test, '+'-separated ('' = everything except the road, liquids, sky and effects – slow: three's raycast
 // walks every triangle of every mesh whose bounding sphere the ray touches). `scanRoad(0)` lists the material names of the scene.
 (window as unknown as Record<string, unknown>).scanRoad = (step = 4, margin = 2.5, only = 'cliff+cliffBlend+rock+terrain+tunnelWall+caveRock+caveRockFlat', heights = [1.5, 4]) => {
-  const G = g!; const rc = new THREE.Raycaster();
+  const G = g!; const rc = new THREE.Raycaster(); rc.layers.enable(ASIDE);
   const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   const matOf = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material & { alphaTestNode?: unknown };
   const tris = (m: THREE.Mesh) => ((m.geometry.index?.count ?? m.geometry.attributes.position?.count ?? 0) / 3) * ((m as unknown as THREE.InstancedMesh).count ?? 1);
@@ -186,7 +189,7 @@ function driveFrame(game: Game, keys: Set<string>) {
   } else if (view === 'l') { // wildlife / vehicle close-up (debug): first shadow-casting animated instance
     let best: THREE.InstancedMesh | null = null;
     G.scene.traverse(o => { const im = o as THREE.InstancedMesh; if (im.isInstancedMesh && im.geometry.attributes.aAnim && im.castShadow && (!best || im.geometry.boundingSphere!.radius > best.geometry.boundingSphere!.radius)) best = im; });
-    if (best) { G.world.update(G.clock + 5, G.camera.position); const m = new THREE.Matrix4(); (best as THREE.InstancedMesh).getMatrixAt(0, m); const p = new THREE.Vector3().setFromMatrixPosition(m); const r = (best as THREE.InstancedMesh).geometry.boundingSphere!.radius; G.camera.position.set(p.x + r * 2.2, p.y + r * 0.9, p.z + r * 2.2); G.camera.lookAt(p.x, p.y + r * 0.4, p.z); }
+    if (best) { G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera))); const m = new THREE.Matrix4(); (best as THREE.InstancedMesh).getMatrixAt(0, m); const p = new THREE.Vector3().setFromMatrixPosition(m); const r = (best as THREE.InstancedMesh).geometry.boundingSphere!.radius; G.camera.position.set(p.x + r * 2.2, p.y + r * 0.9, p.z + r * 2.2); G.camera.lookAt(p.x, p.y + r * 0.4, p.z); }
   } else if (view === 'e') {
     const S = G.td.main.samples, N = S.length; const a = S[Math.floor(N * 0.3)];
     G.camera.position.set(a.x - a.tx * 30, a.y + 34, a.z - a.tz * 30); G.camera.lookAt(a.x + a.tx * 600, a.y + 10, a.z + a.tz * 600);
@@ -196,12 +199,12 @@ function driveFrame(game: Game, keys: Set<string>) {
     G.camera.position.set(sp.x - s.tx * 48 + s.rx * 6, sp.y + 8, sp.z - s.tz * 48 + s.rz * 6); G.camera.lookAt(sp.x, sp.y + 4, sp.z);
   } else if (view.startsWith('nah_')) { // nah_<kind>[_<n>]: a story place from close by, from the side the light falls on
     const [, kind, k] = view.split('_'), st = G.world.group.userData.stories?.sites.filter((q: { kind: string }) => q.kind === kind)[+(k ?? 0)]; if (!st) throw new Error('keine Szene ' + kind);
-    const d = st.r * 1.35 + 5, sx = G.sunDir.x, sz = G.sunDir.z, l = Math.hypot(sx, sz) || 1, a = Math.atan2(sx / l, sz / l) + 0.75; G.camera.position.set(st.x + Math.sin(a) * d, st.y + Math.min(9, st.top * 0.35) + 2.2, st.z + Math.cos(a) * d); G.camera.lookAt(st.x, st.y + st.top * 0.36, st.z); G.world.update(G.clock + 5, G.camera.position);
+    const d = st.r * 1.35 + 5, sx = G.sunDir.x, sz = G.sunDir.z, l = Math.hypot(sx, sz) || 1, a = Math.atan2(sx / l, sz / l) + 0.75; G.camera.position.set(st.x + Math.sin(a) * d, st.y + Math.min(9, st.top * 0.35) + 2.2, st.z + Math.cos(a) * d); G.camera.lookAt(st.x, st.y + st.top * 0.36, st.z); G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera)));
     (window as unknown as Record<string, unknown>).coverInfo = `${st.kind} bei ${st.i}`;
   } else if (view.startsWith('streu_')) { // streu_<cause>[_<n>]: the n-th thickest spot of what lies about for this reason (litter.ts), from standing height
     const [, cause, k] = view.split('_'), all = (G.world.group.userData.litter?.spots ?? []).filter((q: { cause: string }) => q.cause === cause) as { x: number; z: number; size: number }[]; if (!all.length) throw new Error('nichts durch ' + cause);
     const left = [...all], at: { x: number; z: number; n: number }[] = []; for (let i = 0; i <= +(k ?? 0) && left.length; i++) { let best = left[0], top = -1; for (const q of left) { let n = 0; for (const o of left) if ((o.x - q.x) ** 2 + (o.z - q.z) ** 2 < 12 ** 2) n += Math.min(2, o.size); if (n > top) { top = n; best = q; } } at.push({ x: best.x, z: best.z, n: top }); for (let j = left.length - 1; j >= 0; j--) if ((left[j].x - best.x) ** 2 + (left[j].z - best.z) ** 2 < 60 ** 2) left.splice(j, 1); }
-    const c = at[at.length - 1], l = Math.hypot(G.sunDir.x, G.sunDir.z) || 1, a = Math.atan2(G.sunDir.x / l, G.sunDir.z / l) + 0.8, land = (x: number, z: number) => G.world.heightAt(x, z); G.camera.position.set(c.x + Math.sin(a) * 15, 0, c.z + Math.cos(a) * 15); G.camera.position.y = Math.max(land(G.camera.position.x, G.camera.position.z), land(c.x, c.z)) + 3.4; G.camera.lookAt(c.x, land(c.x, c.z) + 0.2, c.z); G.world.update(G.clock + 5, G.camera.position);
+    const c = at[at.length - 1], l = Math.hypot(G.sunDir.x, G.sunDir.z) || 1, a = Math.atan2(G.sunDir.x / l, G.sunDir.z / l) + 0.8, land = (x: number, z: number) => G.world.heightAt(x, z); G.camera.position.set(c.x + Math.sin(a) * 15, 0, c.z + Math.cos(a) * 15); G.camera.position.y = Math.max(land(G.camera.position.x, G.camera.position.z), land(c.x, c.z)) + 3.4; G.camera.lookAt(c.x, land(c.x, c.z) + 0.2, c.z); G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera)));
   } else if (view.startsWith('ort_')) { // ort_<n>[_<metres before it>]: a story place (plan step 2D) as the pilot sees it from the road
     const [, k, back] = view.split('_'), st = G.world.group.userData.stories?.sites[+k]; if (!st) throw new Error('kein Ort ' + k);
     const S = G.td.main.samples, N = S.length, s = S[((st.i - Math.round(+(back ?? 46) / 2)) % N + N) % N], over = st.kind === 'span' || st.kind === 'duct';
@@ -282,9 +285,9 @@ function driveFrame(game: Game, keys: Set<string>) {
   } else if (view.startsWith('leute_')) { // leute_<n>[_<metres away>[_<1 = a pod is passing>]]: a group beside the road (plan step 2J), from the side of the road
     const [, n, far, mood] = view.split('_'), all = (G.world.group.userData.onlookers ?? []) as { x: number; y: number; z: number; i: number; where: string }[], q = all[+n]; (window as unknown as Record<string, unknown>).coverInfo = `groups=${all.length} at camps=${all.filter(o => o.where === 'camp').length}`;
     if (q) { const s = G.td.main.samples[q.i], d = Math.hypot(s.x - q.x, s.z - q.z) || 1, k = (+far || 9) / d, x = q.x + (s.x - q.x) * k, z = q.z + (s.z - q.z) * k; G.camera.position.set(x, Math.max(q.y + 1.9, G.world.heightAt(x, z) + 1.6), z); G.camera.lookAt(q.x, q.y + 1.2, q.z);
-      const pods = mood === '1' ? [{ pos: new THREE.Vector3(x, q.y, z), dead: 0 }] : []; for (let j = 0; j < 45; j++) G.world.update(G.clock + 5 + j * 0.05, G.camera.position, pods as never); }
+      const pods = mood === '1' ? [{ pos: new THREE.Vector3(x, q.y, z), dead: 0 }] : []; for (let j = 0; j < 45; j++) G.world.update(G.clock + 5 + j * 0.05, G.camera.position, pods as never, G.lookOf((G.camera.updateMatrixWorld(), G.camera))); }
   } else if (view.startsWith('tier_')) { // tier_<name>[_<n>[_<how far, in lengths ×10>[_<azimuth °>]]]: beside an animal, a machine or a probe of this name (fauna.ts, raceEyes.ts), e.g. tier_Dromak_0
-    const [, name, n, far, az] = view.split('_'); let im: THREE.InstancedMesh | null = null; G.world.update(G.clock + 5, G.camera.position); G.scene.traverse(o => { if (!im && (o as THREE.InstancedMesh).isInstancedMesh && o.name === name) im = o as THREE.InstancedMesh; });
+    const [, name, n, far, az] = view.split('_'); let im: THREE.InstancedMesh | null = null; G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera))); G.scene.traverse(o => { if (!im && (o as THREE.InstancedMesh).isInstancedMesh && o.name === name) im = o as THREE.InstancedMesh; });
     if (im) { const t = im as THREE.InstancedMesh, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); t.getMatrixAt(Math.min(t.count - 1, +(n || 0)), m); m.decompose(p, q, s); t.geometry.computeBoundingBox(); const b = t.geometry.boundingBox!, size = b.getSize(new THREE.Vector3()).multiplyScalar(s.y), L = Math.max(size.x, size.y, size.z), c = p.clone(); c.y += (b.min.y + b.max.y) / 2 * s.y;
       const a = (+(az || 40)) * Math.PI / 180, d = L * (+(far || 22)) / 10, off = new THREE.Vector3(Math.sin(a) * d, 0, Math.cos(a) * d).applyQuaternion(q), x = c.x + off.x, z = c.z + off.z; G.camera.position.set(x, Math.max(c.y + L * 0.22, G.world.heightAt(x, z) + Math.min(1.6, L * 0.4)), z); G.camera.lookAt(c); (window as unknown as Record<string, unknown>).coverInfo = `${name}: ${t.count}, ${L.toFixed(1)} m`; } else (window as unknown as Record<string, unknown>).coverInfo = `kein „${name}“ in dieser Welt`;
   } else if (view.startsWith('vor_')) { // on the road before the n-th thing of a name: vor_<name>[_<n>[_<metres before it>[_<metres beside the road>[_<height>]]]], e.g. vor_Tunnelportal, vor_Werbetor_2_60, vor_Pfeiler_0_40_60_-6
@@ -294,7 +297,7 @@ function driveFrame(game: Game, keys: Set<string>) {
   } else if (view.startsWith('zu_')) { // straight before the n-th thing of a name, on the side of the main road: zu_<name>[_<n>[_<metres away>[_<metres above its middle>[_<turn °>]]]], e.g. zu_Halbrund_0_90_12
     const [, name, nth, far, up, turn] = view.split('_'), found: THREE.Object3D[] = []; G.scene.updateMatrixWorld(true); G.scene.traverse(o => { if (o.name === decodeURIComponent(name) && (o as THREE.Mesh).isMesh) found.push(o); });
     const o = found[Math.min(found.length - 1, Number(nth) || 0)]; (window as unknown as Record<string, unknown>).coverInfo = `${found.length} x ${name}`;
-    if (o) { const m = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()), S = G.td.main.samples; let b = S[0], d = 1e18; for (const s of S) { const e = (s.x - m.x) ** 2 + (s.z - m.z) ** 2; if (e < d) { d = e; b = s; } } const w = Math.atan2(b.x - m.x, b.z - m.z) + (Number(turn) || 0) * Math.PI / 180, l = Number(far) || 40; const x = m.x + Math.sin(w) * l, z = m.z + Math.cos(w) * l; G.camera.position.set(x, Math.max(m.y + (Number(up) || 0), G.world.heightAt(x, z) + 2.5), z); G.camera.lookAt(m); G.world.update(G.clock + 5, G.camera.position); }
+    if (o) { const m = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()), S = G.td.main.samples; let b = S[0], d = 1e18; for (const s of S) { const e = (s.x - m.x) ** 2 + (s.z - m.z) ** 2; if (e < d) { d = e; b = s; } } const w = Math.atan2(b.x - m.x, b.z - m.z) + (Number(turn) || 0) * Math.PI / 180, l = Number(far) || 40; const x = m.x + Math.sin(w) * l, z = m.z + Math.cos(w) * l; G.camera.position.set(x, Math.max(m.y + (Number(up) || 0), G.world.heightAt(x, z) + 2.5), z); G.camera.lookAt(m); G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera))); }
   } else if (view.startsWith('at_')) { // camera at a world position looking at another: at_<x>_<y>_<z>_<tx>_<ty>_<tz> (positions as `pick` prints them)
     const v = view.split('_').slice(1).map(Number); G.camera.position.set(v[0], v[1], v[2]); G.camera.lookAt(v[3], v[4], v[5]);
   } else if (/^p\d/.test(view)) { // generic probe: p<idx>_<lat>_<height>_<ahead>_<path>_<lookLat>_<lookHeight> – camera on sample idx looking `ahead` samples forward
@@ -395,7 +398,7 @@ function driveFrame(game: Game, keys: Set<string>) {
   } else if (view.startsWith('flyrd_')) { // 2026-11-25: flyrd_<kind>_<which one>_<metres before it> – the driver's view of a holo board or a spectator
     // box: the camera on the middle of the road, as high as the chase camera, looking along the road.
     const [, kind, i0, b0] = view.split('_'); const im = G.scene.getObjectByName('flyer:' + kind) as THREE.InstancedMesh | undefined;
-    G.world.update(G.clock + 5, G.camera.position);
+    G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera)));
     if (!im) (window as unknown as Record<string, unknown>).coverInfo = `probe flyer: no '${kind}' on this track`;
     else {
       const S = G.td.main.samples, N = S.length, m = new THREE.Matrix4(), p = new THREE.Vector3(); im.getMatrixAt(Math.min(im.count - 1, +(i0 ?? 0)), m); p.setFromMatrixPosition(m);
@@ -409,7 +412,7 @@ function driveFrame(game: Game, keys: Set<string>) {
     // the flight decor (freighter, cloudCar, transport, box, holo): in a race they are far away, this shows the model.
     // Azimuth 0 = from straight ahead of it, 90 = from its starboard side, 180 = from astern.
     const [, kind, d0, a0, e0, i0] = view.split('_'); const im = G.scene.getObjectByName('flyer:' + kind) as THREE.InstancedMesh | undefined;
-    G.world.update(G.clock + 5, G.camera.position); // (the picture is taken at this time – the craft fly on)
+    G.world.update(G.clock + 5, G.camera.position, undefined, G.lookOf((G.camera.updateMatrixWorld(), G.camera))); // (the picture is taken at this time – the craft fly on)
     if (!im) (window as unknown as Record<string, unknown>).coverInfo = `probe flyer: no '${kind}' on this track`;
     else {
       const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); im.getMatrixAt(Math.min(im.count - 1, +(i0 ?? 0)), m); m.decompose(p, q, sc);
@@ -440,7 +443,7 @@ function driveFrame(game: Game, keys: Set<string>) {
   //  metres in front of the given point; a probe camera has no pod, so the box goes where the camera looks.)
   if (!chase) { const h = Math.hypot(fwd.x, fwd.z) || 1; G.placeShadow(G.camera.position.x, G.camera.position.y, G.camera.position.z, fwd.x / h, fwd.z / h); }
   { const rt = new URLSearchParams(location.search).get('rt'); if (rt) { G.raceTime = +rt; G.applyEnv(0, true); } }
-  G.updateVisuals(); G.updateLights(); G.updateShields(0.5); G.world.update(G.clock + 5, G.camera.position, G.pods); // (with the pods: the searchlights of Oovo IV hold them)
+  G.updateVisuals(); G.updateLights(); G.updateShields(0.5); G.world.update(G.clock + 5, G.camera.position, G.pods, G.lookOf((G.camera.updateMatrixWorld(), G.camera))); // (with the pods: the searchlights of Oovo IV hold them)
   for (let k = 0; k < 90 && G.world.near && !G.world.near.off; k++) G.world.view(G.camera.position); // (the fine ground round the camera fills up over several pictures of a race)
   G.world.setPieces.update(G.clock, G.raceTime, G.pods, 0, false); // (views that step the physics themselves never run the game loop: rotors, gates and the boulders of the zero-G tubes would stand where they were built)
   if (location.search.includes('bright') && !G.scene.getObjectByName('dbgAmb')) { const al = new THREE.AmbientLight(0xffffff, 2.5); al.name = 'dbgAmb'; G.scene.add(al); } // diagnostic fill light (caves)

@@ -30,9 +30,9 @@ export function addWaterfalls(
   /** the drawn face of a wall: metres beyond the road edge and height, foot to rim (world.ts) */ faceOf?: (s: Sample, side: number) => Float32Array | undefined,
 ): CascadeSpot[] {
   const id = theme.id;
-  if (id !== 'jungle' && id !== 'lava' && id !== 'aquilaris' && id !== 'ice') return [];
+  if (id !== 'jungle' && id !== 'lava' && id !== 'aquilaris') return []; // (none on Ando Prime since 2026-12-29: white curtains in front of the slate, the client called them out of place)
   const isLava = id === 'lava';
-  const isIce = id === 'ice';
+  const isIce = (id as string) === 'ice';
   const S = td.main.samples, N = S.length;
   const spots: CascadeSpot[] = [];
   const ribbons: THREE.BufferGeometry[] = [];

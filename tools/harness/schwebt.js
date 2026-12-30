@@ -7,7 +7,7 @@ const roads = T.paths.flatMap(p => p.samples.filter((_, i) => i % 6 === 0)), nea
 const at = (x, z) => { const M = T.main.samples; let b = 0, d = 1e9; for (let i = 0; i < M.length; i += 6) { const q = (M[i].x - x) ** 2 + (M[i].z - z) ** 2; if (q < d) { d = q; b = i; } } return +(b / M.length * 100).toFixed(1); };
 W.group.updateMatrixWorld(true);
 const edgesOf = new Map(); // open edges of a geometry, vertices welded by place
-const open = geo => { let e = edgesOf.get(geo); if (e) return e; const P = geo.attributes.position, I = geo.index, n = I ? I.count : P.count, key = new Map(), id = new Int32Array(P.count), cnt = new Map();
+const open = geo => { let e = edgesOf.get(geo); if (e) return e; const P = geo.attributes.position, I = geo.index, n = I ? Math.min(I.count, geo.userData.whole ?? Infinity) : P.count, key = new Map(), id = new Int32Array(P.count), cnt = new Map();
   for (let i = 0; i < P.count; i++) { const k = `${Math.round(P.getX(i) * 50)},${Math.round(P.getY(i) * 50)},${Math.round(P.getZ(i) * 50)}`; let j = key.get(k); if (j === undefined) key.set(k, j = i); id[i] = j; }
   for (let i = 0; i + 2 < n; i += 3) { const t = [0, 1, 2].map(k => id[I ? I.getX(i + k) : i + k]); if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue; for (let k = 0; k < 3; k++) { const a = Math.min(t[k], t[(k + 1) % 3]), b = Math.max(t[k], t[(k + 1) % 3]), q = a * 4194304 + b; cnt.set(q, (cnt.get(q) || 0) + 1); } }
   const s = new Set(); for (const [q, c] of cnt) if (c === 1) { s.add(Math.floor(q / 4194304)); s.add(q % 4194304); } e = [...s]; if (e.length > 6000) e = e.filter((_, i) => i % Math.ceil(e.length / 6000) === 0); edgesOf.set(geo, e); return e; };

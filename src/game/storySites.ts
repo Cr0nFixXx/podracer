@@ -29,7 +29,8 @@ const SMALL = 9.5;
 /** What each world has, in the order it is dealt out: neighbours always differ. The first five are the big ones. */
 export const STORY_KINDS: Record<string, StoryKind[]> = {
   desert: ['crash', 'hull', 'drill', 'dump', 'cairn', 'capsule', 'pipe', 'mast'], mesa: ['hull', 'crash', 'cairn', 'drill', 'capsule', 'dump', 'mast', 'pipe'],
-  ice: ['gondola', 'slide', 'niche', 'mast', 'crash', 'tents', 'capsule', 'ruin', 'dump'], malastare: ['pipe', 'crawler', 'crash', 'hull', 'dump', 'mast', 'capsule'], lava: ['crawler', 'crash', 'drill', 'pipe', 'capsule', 'mast'],
+  ice: ['slide', 'niche', 'mast', 'crash', 'tents', 'capsule', 'ruin', 'dump'], // (the frozen cable car is gone since 2026-12-30: it did not fit this world, decision of the client)
+  malastare: ['pipe', 'crawler', 'crash', 'hull', 'dump', 'mast', 'capsule'], lava: ['crawler', 'crash', 'drill', 'pipe', 'capsule', 'mast'],
   jungle: ['ruin', 'crash', 'dump', 'hull', 'mast', 'capsule', 'cairn'], aquilaris: ['boat', 'crash', 'dump', 'hull', 'mast', 'capsule'],
   oovo: ['hull', 'crawler', 'crash', 'capsule', 'mast', 'dump'], crystal: ['tents', 'hull', 'ruin', 'crash', 'mast', 'capsule', 'cairn'],
 };

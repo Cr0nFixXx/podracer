@@ -259,7 +259,7 @@ export const THEMES: Record<string, ThemeDef> = {
     id: 'ice', name: 'Ando Prime', skyTop: '#5a7fa8', skyHorizon: '#dde8f2', sunColor: '#e8f2ff', sunElev: 14, sunAz: 120, clouds: 0.55,
     fogColor: '#c8d8e8', fogDensity: 0.0008, sunIntensity: 3.0, hemiSky: '#cfe2ff', hemiGround: '#8aa0b8', exposure: 1.0,
     road: 'ice', wall: 'snow', ground: 'snow',
-    palette: { road: ['#6f93b4', '#9fc2de', '#d8ecff'], wall: ['#2e3136', '#5d6167', '#94999f'], ground: ['#a8bccf', '#dce7f2', '#ffffff'] },
+    palette: { road: ['#6f93b4', '#9fc2de', '#d8ecff'], wall: ['#45423f', '#7f7a73', '#b4ada3'], ground: ['#cfdae5', '#e8eff6', '#fbfdff'] }, // (gneiss of the high range, pale and warm: dark slate against blue snow was a canyon at night)
     decor: ['iceSpikes', 'pines', 'rocks', 'pylons'], ambient: 'snow', terrain: 'mountains', barrierColor: '#5ad8ff',
   },
   lava: {

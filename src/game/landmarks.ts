@@ -1,3 +1,4 @@
+import { isAlpine } from './canyon';
 import { glacierSkin } from './render/glacier';
 import { archRock, carve } from './rockField';
 import { rockGeometryOf } from './rockKit';
@@ -325,7 +326,8 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   const id = theme.id; const lk = Math.min(2, Math.max(1, td.N / 3300)); // more landmarks on the longer tracks
   const rep = (n: number, f: () => void) => { for (let i = 0; i < Math.round(n * lk); i++) f(); };
   if (id === 'desert' || id === 'mesa') { /* the remake has a story of its own for each course: courses/tatooine.ts */ }
-  else if (id === 'ice') { rep(2, () => B.arch(M.ice)); rep(2, B.station); rep(3, () => B.butte(M.rock)); B.wreck(); }
+  // (the high mountains have summits of their own: table mountains and blue gates on the horizon made a desert of them)
+  else if (id === 'ice') { const high = isAlpine(td.def.id); if (!high) rep(2, () => B.arch(M.ice)); rep(2, B.station); if (!high) rep(3, () => B.butte(M.rock)); B.wreck(); }
   else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); rep(3, () => B.butte(M.rock)); B.obelisks(); }
   else if (id === 'lava') { rep(3, B.volcano); rep(3, () => B.butte(M.rock)); }
   else if (id === 'jungle') { rep(5, B.giantTree); rep(2, B.ruin); B.arch(M.rock); }

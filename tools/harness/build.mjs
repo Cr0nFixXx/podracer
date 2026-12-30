@@ -24,9 +24,10 @@ const JOBS = {
   fauna: { entry: path.join(here, 'fauna.ts'), format: 'esm', page: true },
   bauten: { entry: path.join(here, 'bauten.ts'), format: 'esm', page: true },
   texWorker: { entry: path.join(here, '../../src/game/texWorker.ts'), format: 'iife', page: false },
+  wallWorker: { entry: path.join(here, '../../src/game/wallWorker.ts'), format: 'iife', page: false },
 };
 const want = process.argv.slice(2);
-if (want.includes('game') && !want.includes('texWorker')) want.push('texWorker'); // (the page uses the workers as the game does. Without them every load time is wrong)
+for (const w of ['texWorker', 'wallWorker']) if (want.includes('game') && !want.includes(w)) want.push(w); // (the page uses the workers as the game does. Without them every load time is wrong)
 const unknown = want.filter(n => !(n in JOBS));
 if (unknown.length) { console.error(`unknown bundle: ${unknown.join(', ')} (known: ${Object.keys(JOBS).join(', ')})`); process.exit(2); }
 

@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { FOLDS } from './canyon';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
-import { deposits, patches, settleEdge } from './groundSampling';
+import { FINER, TEXEL, deposits, patches, settleEdge } from './groundSampling';
 import { forestCover, mossRock } from './render/forestFloor';
 import { OILED, oilFilm } from './render/refineryGround';
 import { lavaLand } from './render/lavaGround';
@@ -42,12 +43,12 @@ function xzNormalToView(nW: N, nxy: N, nz: N) {
   return transformNormalToView(normalize(T.mul(nxy.x).add(B.mul(nxy.y)).add(Nn.mul(nz))));
 }
 
-export interface StrataDef { c: [number, number, number][]; band: number; amount: number; /** ore in the joints: colour (multiplier) and how much of it */ vein?: [number, number, number, number] }
+export interface StrataDef { c: [number, number, number][]; band: number; amount: number; /** beds bent into chevrons (`foldAt`, canyon.ts) instead of level ones */ folded?: boolean; /** ore in the joints: colour (multiplier) and how much of it */ vein?: [number, number, number, number] }
 export const STRATA: Record<string, StrataDef> = {
   oovo: { band: 11.2, amount: 0.65, c: [[1.14, 1.18, 1.19], [0.69, 0.74, 0.84], [0.91, 0.92, 0.98], [0.73, 0.68, 0.64]] },
   desert: { band: 8.5, amount: 0.95, c: [[1.3, 1.22, 1.1], [1.02, 0.91, 0.79], [0.82, 0.65, 0.54], [0.68, 0.6, 0.57]] },
   mesa: { band: 6.5, amount: 1.0, vein: [0.66, 0.34, 0.24, 0.8], c: [[1.24, 1.14, 1.04], [1.0, 0.84, 0.74], [0.8, 0.61, 0.52], [0.6, 0.5, 0.47]] },
-  ice: { band: 6, amount: 0.74, c: [[1.12, 1.13, 1.15], [0.95, 0.96, 0.99], [0.8, 0.81, 0.84], [0.68, 0.69, 0.72]] },
+  ice: { band: 6.5, amount: 0.62, folded: true, c: [[1.16, 1.14, 1.1], [1.0, 0.98, 0.95], [0.84, 0.83, 0.82], [1.08, 0.98, 0.86]] },
   lava: { band: 5, amount: 0.78, c: [[1.06, 1.02, 0.98], [0.82, 0.8, 0.78], [0.64, 0.635, 0.63], [1.12, 0.99, 0.9]] },
   malastare: { band: 7.5, amount: 0.84, c: [[1.16, 1.1, 0.96], [0.96, 0.92, 0.82], [0.8, 0.76, 0.67], [0.66, 0.63, 0.57]] },
   jungle: { band: 9.5, amount: 0.5, c: [[1.08, 1.06, 1], [0.94, 0.92, 0.86], [0.84, 0.82, 0.76], [0.74, 0.73, 0.67]] }, // (limestone in banks; it was green like everything else)
@@ -63,7 +64,7 @@ const LAYERS: Record<string, TerrainLayers> = {
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
   desert: { gravel: ['#7c6853', '#9f8970', '#c1ab90'], basin: ['#b3ab9d', '#cec8bf', '#e6e1d8'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#c9b696', ledgeAmt: 0.55 },
   mesa: { gravel: ['#6c5143', '#8d705f', '#b09280'], basin: ['#b09c8a', '#c9b8a6', '#e0d3c3'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#b5957c', ledgeAmt: 0.52 },
-  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#2c2f35', '#565a61', '#8a8f96'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
+  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#45423f', '#7f7a73', '#b4ada3'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1c1a11', '#332d1e', '#4b442f'], basinRough: 0.34, basinMetal: 0, crestTint: [1.06, 1.05, 0.96], crestRough: 0.76, ledgeColor: '#3d451c', ledgeAmt: 0.72 },
   // (step 2M: no green on rock and ground. A dried crust, oily rock, sulphur on the ledges; the pools at the methane are black with oil)
   malastare: { gravel: ['#453f33', '#655d4b', '#898069'], basin: ['#15130d', '#262116', '#3d3520'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.12, 1.07, 0.9], crestRough: 0.82, ledgeColor: '#a08a3c', ledgeAmt: 0.58 },
@@ -73,6 +74,8 @@ const LAYERS: Record<string, TerrainLayers> = {
 };
 export const layersFor = (id: string): TerrainLayers => LAYERS[id] ?? { gravel: ['#3a3a3a', '#555555', '#777777'], basin: ['#444444', '#555555', '#666666'], basinRough: 0.5, basinMetal: 0 };
 
+/** `foldAt` of canyon.ts for the shader */
+const foldOf = (xz: N): N => { let y: N = float(0); for (const { amp, long, turn: [a, b] } of FOLDS) { const q = xz.x.mul(a).add(xz.y.mul(b)).div(long).add(sin(xz.x.mul(b).sub(xz.y.mul(a)).div(long * 1.7)).mul(0.3)), d = abs(fract(q).sub(0.5)).mul(4).sub(1); y = y.add(d.mul(d.mul(d).mul(-0.24).add(1.24)).mul(amp)); } return y; };
 export function strataTint(def: StrataDef | null | undefined): N {
   if (!def) return vec3(1);
   const wp = positionWorld; const m = macroTexture();
@@ -81,7 +84,7 @@ export function strataTint(def: StrataDef | null | undefined): N {
   const warp = ridge.r.mul(1.65).add(fault.g.mul(0.38));
   // Vary bed thickness along a cliff. Subpixel layers fade into the matrix
   // rather than crawling along the distant skyline.
-  const altitude = wp.y.div(def.band);
+  const altitude = (def.folded ? wp.y.add(foldOf(wp.xz)) : wp.y).div(def.band);
   const yBand = altitude.add(warp).add(sin(altitude.mul(1.627).add(ridge.g.mul(3.4))).mul(0.191)).add(fault.r.sub(0.5).mul(0.197));
   // Displace sediment layers along intermittent, tilted joints. Avoid periodic
   // straight lines, including the former discontinuity at fract(yBand) = 0.
@@ -211,7 +214,7 @@ export function landMap(e: ErosionMap): { tex: THREE.DataTexture; x0: number; z0
 export function terrainMaterial(o: TerrainMatOpts) {
   // The four grounds arrive as layers of arrays (`stackSets`): two or four textures instead of eight, which leaves room for the two lamps
   // that cast shadows in a race. Gravel and crust on a volcano share the basalt relief. Counted for every world in tools/ci/shaderlimits.ts.
-  const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return set.layer === undefined ? t : t.depth(int(set.layer)); };
+  const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return (set.layer === undefined ? t : t.depth(int(set.layer))).bias(FINER); };
   const volcanic = o.themeId === 'lava';
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
   // (the core asks the mesh how steep the ground is, never the finished normal: colour, gloss, occlusion and the normal itself share these
@@ -231,6 +234,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
   // Bare hillsides of the desert: the beds of the walls go on through them. (Walls, rims and drifts are meshes with a shape of their own.)
   const shaped = /^(canyonWall|landRim|wallDrift)$/, beds = o.drifted && o.calm && !o.near ? hillBeds(wp, nW, (o.strata?.band ?? 8) * 0.52, uniform(1).onObjectUpdate(({ object }: N) => shaped.test(object?.name ?? '') ? 0 : 1)) : null;
+  if (beds) mat.userData.byName = shaped; // (what is drawn together must agree in this, see render/herd.ts)
   if (beds) { nW = beds.face; sp = vec4(sp.x, sp.y, sp.z, sp.w.mul(mix(float(1), beds.riser, beds.seen))); }
   const uvG = G.uv.mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, G.uv.mul(0.0931)).r.mul(0.6).add(texture(m, G.uv.mul(0.0217).add(0.37)).g.mul(0.4));
@@ -280,7 +284,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const fx = sunk ? wp.x.add(sunk.move.x) : wp.x, fz = sunk ? wp.z.add(sunk.move.y) : wp.z;
   const fineUV = vec2(fx.mul(0.83).sub(fz.mul(0.558)), fx.mul(0.558).add(fz.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
-  let detFine: N = texture(dTex, fineUV).bias(0.61);
+  let detFine: N = texture(dTex, fineUV).bias(FINER.add(0.61));
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
@@ -299,6 +303,12 @@ export function terrainMaterial(o: TerrainMatOpts) {
     // (high mountains: snow slides off what is steep and the wind takes it from the ridges, dark slate comes out)
     const steepest = o.themeId === 'ice' ? 0.3 : 0.49;
     ledgeW = ssInv(steepest, o.themeId === 'ice' ? 0.1 : 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!).mul(swept ? oneMinus(swept.mul(0.9)) : 1);
+    // Storms plaster snow on rough rock too: it sticks in the hollows of the slate, thick low down and where the wall leans back, never on an overhang
+    if (o.themeId === 'ice' && o.calm) { const sticks = smoothstep(0.44, 0.7, kT.a.oneMinus().mul(0.62).add(mv.mul(0.52))).mul(ssInv(1.02, 0.42, slope)).mul(0.88); ledgeW = max(ledgeW, sticks);
+      // Far above the road the peaks are white: snow lies on every step up there and runs down the wall in flutes, the ribs between them stay rock. Without it a face of 190 m
+      // against the light was one grey sheet (Frostspalt-Ring at 26 %, 2026-12-30).
+      const high = smoothstep(55, 170, wp.y.sub(o.meanElevation ?? 0).add(mv.sub(0.5).mul(80))), flute = texture(m, vec2(wp.x.add(wp.z).mul(1 / 104), wp.y.mul(1 / 410))).r.mul(0.62).add(kT.a.oneMinus().mul(0.3)).add(high.mul(0.2));
+      ledgeW = max(ledgeW, smoothstep(0.5, 0.68, flute).mul(high).mul(ssInv(1.3, 0.62, slope)).mul(0.94)); }
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
   const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)
@@ -310,7 +320,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
-  const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
+  const steep = max(slope, sp.w).sub(o.themeId === 'ice' && o.calm ? 0.185 : 0.095).div(0.255), // (snow holds on slopes of 35 degrees and more, sand does not)
+    wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
   const exposedBasin = wB.mul(oneMinus(wK));
   // The grain of upright rock is read along the wall. From above alone (x, z) every grain was drawn out into a streak down the face (2026-12-28).
   // Two scales, and where the desert has walls of a hundred metres also the breaks: joints that run up, partings between the beds.
@@ -318,7 +329,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.calm && !lunar) {
     // (one plane per point, the steeper one: grain is too fine for the change at 45 degrees to show. Its own gradients keep that line from flickering)
     const turned = step(bz, bx).toVar(), h = mix(wp.x, wp.z, turned), one = vec2(wp.z, wp.y).add(rockWarp.mul(4.7)), two = vec2(wp.x, wp.y).sub(rockWarp.mul(4.7)), at = mix(two, one, turned).toVar(), gx = mix(dFdx(two), dFdx(one), turned).toVar(), gy = mix(dFdy(two), dFdy(one), turned).toVar();
-    const face = (k: number, shift: number): N => texture(dTex, at.mul(k).add(shift)).grad(gx.mul(k), gy.mul(k));
+    const face = (k: number, shift: number): N => texture(dTex, at.mul(k).add(shift)).grad(gx.mul(k).mul(TEXEL), gy.mul(k).mul(TEXEL));
     detMid = mix(detMid, face(1 / 6.7, 0.21), wK); detFine = mix(detFine, face(1 / 1.61, 0.57), wK);
     if (o.drifted) {
       const seen = (at: N): N => texture(m, at).b, bent = rockWarp.mul(vec2(0.31, 0.19)), up = seen(vec2(h.mul(1 / 23), wp.y.mul(1 / 88)).add(bent)), flat = seen(vec2(h.mul(1 / 131), wp.y.mul(1 / 16.5)).add(bent).add(0.37));

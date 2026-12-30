@@ -1,7 +1,8 @@
-// ===== What stands at the edge of the desert roads (2026-12-29, round 8 of issue #33) =====
+// ===== What stands at the edge of the roads (2026-12-29, round 8 of issue #33; Ando Prime 2026-12-30) =====
 // The signs before a fork, the lamp masts at its mouth and the guard rail were those of the prison moon and stood on every course: a violet board, a
 // bare pole, the rail of a motorway. The desert has its own now, one kind per course, modelled in Blender (tools/blender/wegrand.py): the fin of
-// the wreck, an arrow of limestone and copper, a wind vane of sailcloth. Look only: the border the physics knows stays where it was.
+// the wreck, an arrow of limestone and copper, a wind vane of sailcloth. Ando Prime (hochland.py) has a blind of copper blades and a vane of wind
+// blades, slate walls with a heating pipe and strings the ice has grown on. Look only: the border the physics knows stays where it was.
 import * as THREE from 'three';
 import { bridgeKit } from './bridgework';
 import { kitPart } from './kits';

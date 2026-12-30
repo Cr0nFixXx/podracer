@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 25
+**Session Number:** 26
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -61,6 +61,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZF: Gabbro neu (rund, offener Einlauf, neue Finne), keine Streben mehr vor den Einlässen (Issue 32, 30.12. 02:16, Urteil offen)*
    - [ ] *3ZG: Leistung der Pods auf Ultra und Extrem (Issue 32, 30.12. 02:06)*
    - [x] *3ZH: Looks, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30, Urteil offen; Looks für Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX folgen mit ihrem Umbau)*
+   - [ ] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
+   - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
 ## Regeln (Nachträge):
@@ -87,9 +89,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZG
+**Step:** 3ZI
 
-**Status:** 3ZF und 3ZH `VERIFIED` (`51a0033`), 3ZG `FAILED`: Die Korrektur am Aufwärmen wirkt, das ganze Rennen ist auf Ultra aber wahrscheinlich langsamer als mit `5caac55`. Ein ausdrückliches Go für Block B gibt es nicht. Der Auftraggeber hat am 30.12. in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) drei Dinge verlangt, sie gehen vor: Leistung (02:06), Gabbro und freie Einlässe (02:16), Skins und Teilevarianten (02:30). Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS`. Merge von `b67acfd` (Agent 9E), drei Konflikte (`Game.ts`, `settings.ts`, `unit.ts`), überall beide Seiten behalten. Danach 3ZG (Messung läuft) und 3ZJ (neuer Auftrag vom 30.12. 22:23 in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32): Pods von innen nackt aufbauen, geschmiedete Karosserie darum, je Pod ein eigener Karosserie-Look). Einzeldatei-Builds entfallen vorerst (Issue 42).
+
+- **Sitzung 26, 3ZG, Verdacht:** Die Karte der GPU-Maschine ist mit anderen Agenten geteilt. Ohne einen eigenen Lauf waren 11,6 von 16 GB Speicher belegt. Die Läufe vom 30.12. 04:20 sind damit kein Beleg für eine Verlangsamung. Neue Messung mit `paar26.sh`, das vor jedem Lauf auf eine freie Karte wartet.
+- **Sitzung 26, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren unverändert auf `01cf535`. Beides vom Remote geholt.
 
 - **Sitzung 25, 3ZF, Gabbro neu:** neu `gabbro.py`. Runder, verjüngter Rumpf statt Achteck (größter Radius 1,33 statt 1,54 m), Einlauf offen bis zur Wand, zwölf Schneidrollen außen auf der Schulter der Lippe, zwei Blechmäntel mit gezackter Teilung, dahinter Zahnkränze, Rippenblock und acht schlanke Zylinder. Beide Triebwerke tragen dieselbe gepfeilte Rückenfinne mit Ruder (vorher zwei Platten verschiedener Höhe mit Löchern).
 - **Sitzung 25, 3ZF, freie Einlässe:** Leitschaufeln des Cinder, Visier des Ironclad, Profile des Widders, Balken und Stäbe der Bastion, Streben von Kestrel und Nautil, Speichen und Ringe der Helix, Drähte des Quartett entfernt. Neuer Test „Einlässe“ prüft alle runden Mäuler. Offen: Style-Teile Gitter, Speichen, Visier, Wabe bleiben wählbar und werden Gegnern zugelost (`roster.ts`, Teil 2).
@@ -155,7 +160,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZG, Verlangsamung eingrenzen, vor allem anderen:** In einer Kopie von `51a0033` einzeln zurücknehmen und mit `reihe25.sh <alt> <neu> ultra` messen: (a) Aufwärmen in `setDistance` (`podModel.ts`), (b) Fernstufe ab 100 m (`podModel.ts`), (c) `triebwerk.json` und Baupläne von `5caac55`. Nur bei ruhigem Rechner, mindestens zwei Paare. Danach beheben oder zurücknehmen.
+1. **3ZI:** `gates.sh` für den Merge abwarten. **3ZG:** Ergebnis von `/root/paar26.txt` (GPU-Maschine) lesen.
+1. **3ZJ:** System für die Karosserie (`podShell.ts`), dann Boreas (kantig), Stiletto (Tarnkappe), Starling (glatt), Cicada (schrottig).
 2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen:** Gabbro, Einläufe, Varianten. Bei Go: Block B (Boreas, Stiletto, Starling, Cicada). Vor dem Umbau den heutigen Bauplan von Boreas, Stiletto und Starling nach `podClassics.ts` legen, ID in `CLASSIC_LOOKS` eintragen.
 3. **Antwort von Agent 9E** zu den Messwerten der Landschaft und zu `roster.ts` lesen.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand abgenommen ist.

@@ -1,14 +1,16 @@
+import { decksOf } from '../../src/game/decks';
 import { ARROW, Edge, mastMatrix, signMatrix, waysideKit } from '../../src/game/wayside';
 import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
-import { caveOf, landOf as placesOf, roofs, settleLand } from '../../src/game/courses/tatooine';
+import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, hoodOf, sideCaveNames, sideCaveOf } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
 import { loadRocks, RIBS, rockMesh, ARCH_R, rockArch } from '../../src/game/rockParts';
 import { gallery } from '../../src/game/courses/gallery';
 import { outcropSpots } from '../../src/game/outcrops';
 import { buildSoffit } from '../../src/game/buildings/pieces';
 import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
-import { canyonWalls } from '../../src/game/cliffFace';
+import { canyonWalls, dealWalls } from '../../src/game/cliffFace';
+import { joinWalls } from '../../src/game/wallCrew';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
 import { hueAt } from '../../src/game/flora';
@@ -117,7 +119,7 @@ import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SN
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
-import { RockField, rockForms, type RockSpot, ribForms } from '../../src/game/rockKit';
+import { RockField, rockForms, type RockSpot, ribForms, simplifierReady } from '../../src/game/rockKit';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
@@ -128,7 +130,7 @@ import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesig
 import { FRAMES } from '../../src/game/podCells3';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { stackPhase, STACK_TRAVEL } from '../../src/game/podRide';
-import { pickRivals, rivalKit } from '../../src/game/roster';
+import { BARRED_INTAKES, pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
@@ -176,6 +178,7 @@ import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
+await simplifierReady; // (the far versions of rocks are made while a shape is built)
 // SHARD=k/n runs every n-th test only, for tools/ci/parallel.mjs
 const [PART, PARTS] = (process.env.SHARD ?? '0/1').split('/').map(Number); let dealt = 0;
 const mine = () => dealt % PARTS === PART;
@@ -724,7 +727,7 @@ test('kit paint: choice and colour survive saving – 0 … 3 and a hex colour; 
   eq(sanitizeCustom({ partColor: 'red' as never }, base).partColor, undefined, 'a colour that is no hex colour:');
   ok(KIT_SLOTS.some(sl => sl.key === 'paint' && sl.choices.length === 4), 'the hangar lists no paint choice for the parts');
 });
-test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', () => {
+test('kit: Gegner draw every choice from a stable seed for every slot, but no intake behind bars', () => {
   eq(rivalKit(42), rivalKit(42));
   for (const slot of ['fins', 'intake', 'nozzle', 'canopy'] as const) {
     const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length, seen = new Set<number>();
@@ -732,7 +735,7 @@ test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', ()
       const v = rivalKit(s)[slot];
       ok(Number.isInteger(v) && v >= 0 && v < count, `seed ${s}: ${v}`); seen.add(v);
     }
-    eq(seen.size, count, `${slot}: values ever drawn`);
+    const barred = slot === 'intake' ? BARRED_INTAKES : []; ok(barred.every(i => !seen.has(i)), `${slot}: a barred one was drawn`); eq(seen.size, count - barred.length, `${slot}: values ever drawn`);
   }
 });
 test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
@@ -1960,7 +1963,7 @@ test('rock kit: every rock is drawn once, in the level its distance asks for, ho
     const drawn = new Map<number, number>();
     for (const m of field.meshes) for (let k = 0; k < m.count; k++) { const a = m.instanceMatrix.array as Float32Array, seat = m.geometry.getAttribute('aSeat').array as Float32Array, i = seat[k * 4]; ok(!drawn.has(i), `rock ${i} is drawn twice`); drawn.set(i, m.userData.level); ok(spots[i].matrix.elements.every((v, j) => Math.abs(v - a[k * 16 + j]) < 1e-3), `rock ${i} has the place of another`); seen.add(`${m.userData.level}`); }
     spots.forEach((s, i) => { const d = Math.max(0, eye.distanceTo(new THREE.Vector3().setFromMatrixPosition(s.matrix)) - s.size); if (d < 6) eq(drawn.get(i), 0, `rock ${i} at ${d.toFixed(0)} m:`); if (d > 1600) ok(!drawn.has(i), `rock ${i} at ${d.toFixed(0)} m is still drawn`); });
-    ok(field.meshes.every(m => m.visible === m.count > 0), 'an empty object is drawn'); ok(field.meshes.length <= 32, `${field.meshes.length} objects`);
+    ok(field.meshes.every(m => m.visible === m.count > 0), 'an empty object is drawn'); ok(field.meshes.length <= forms.length * forms[0].levels.length, `${field.meshes.length} objects`); // (one for each shape and level, and herd.ts draws them all as one)
   }
   ok(seen.size >= 3, `levels used: ${[...seen].join()}`); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
 });
@@ -4992,6 +4995,9 @@ test('volumetrics: step 3 (sun shafts) is the default of „Ultra" only – and 
   eq(sanitizeGfx({ ...d, preset: 'custom', volumetrics: 2, rev: 2 }, d).volumetrics, 2, 'a custom profile saved before stays at 2:');
   eq([sanitizeGfx({ ...d, volumetrics: 3 }, d).volumetrics, sanitizeGfx({ ...d, volumetrics: 9 }, d).volumetrics, sanitizeGfx({ ...d, volumetrics: -1 }, d).volumetrics], [3, 3, 0], 'the range is 0 … 3:');
   ok(GFX_REV >= 3, `the revision of the saved settings is ${GFX_REV}`);
+  // before GFX_REV 7 the two highest presets drew more than twice the points of the screen
+  for (const preset of ['ultra', 'extreme'] as const) { eq(PRESETS[preset].renderScale, 1, `${preset}:`); eq(sanitizeGfx({ ...d, ...PRESETS[preset], preset, renderScale: 1.5, rev: 6 }, d).renderScale, 1, `${preset}, saved before:`); eq(sanitizeGfx({ ...d, ...PRESETS[preset], preset, renderScale: 1.5, rev: GFX_REV }, d).renderScale, 1.5, `${preset}, chosen after it:`); }
+  eq(sanitizeGfx({ ...d, preset: 'custom', renderScale: 1.5, rev: 6 }, d).renderScale, 1.5, 'a choice of one\'s own stays:');
 });
 test('shadow: reach – one map shades at least 190 m ahead of the pod, the cascades 600 m; scenery throws shadows that far', () => {
   for (const q of [1, 2, 3]) { const b = SH_BOX[q]; ok(b.ext + b.ahead >= 190, `quality ${q}: the map ends ${b.ext + b.ahead} m ahead`); ok(b.ext - b.ahead >= 40, `quality ${q}: only ${b.ext - b.ahead} m behind the pod`); ok(b.ext * 2 / b.map <= 0.25, `quality ${q}: ${(b.ext * 2 / b.map).toFixed(2)} m per texel`); }
@@ -7100,18 +7106,46 @@ const storyWorld = (id: string) => {
   const sea = T === 'ocean' ? td.seaY ?? f.avgY - 26 : T === 'jungle' || td.def.theme === 'ice' ? Math.min(f.avgY - 12, td.bounds.minY - 12) : -1e9;
   return { td, f, taken, camps, sea, marks: eyeCatchers(td, camps, towers) };
 };
-test('canyons: the three courses of the desert run between walls, no rock and no ground stands on a road', () => {
+test('ceiling under raised ways: the quick answer is the slow one to the last digit', () => {
+  // (the walls ask it ten million times; `ceil` keeps only the pieces of deck that can be the lowest in a square of six metres)
+  for (const id of ['boonta', 'frost']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false); let asked = 0, under = 0;
+    for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 9) { const s = p.samples[i]; for (let k = 0; k < 14; k++) { const a = k * 2.399 + i, r = 3 + 13 * k + (i % 7), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; for (const most of [0, 7, 9.5]) { const q = f.ceil(x, z, most), w = f.ceilSlow(x, z, most); asked++; if (w < Infinity) under++; if (q !== w) throw new Error(`${id} at ${x.toFixed(2)} / ${z.toFixed(2)}, ${most}: ${q} instead of ${w}`); } } }
+    ok(asked > 20000 && under > 1500, `${id}: ${asked} questions, ${under} of them near a deck`);
+  }
+});
+
+test('walls: built in shares by several workers they come out the same to the last bit, stones and ribs in the same order', () => {
+  eq([...dealWalls([5, 1, 9, 3, 3], 2)], [1, 0, 0, 1, 1], 'who gets which wall:');
+  const id = 'mosespa', build = (deal?: [number, number]) => { const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), faces = new Map<Sample, (Float32Array | undefined)[]>(), w = canyonWalls({ td, plan: f.canyon!, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1, faces, deal }); return { w, faces: [...faces.values()].reduce((n, both) => n + both.filter(Boolean).length, 0) }; }; // (a piece of road has a wall on either side)
+  const print = (w: ReturnType<typeof joinWalls>) => { let h = 0; const eat = (a: ArrayLike<number>) => { for (let i = 0; i < a.length; i++) h = (Math.imul(h, 31) + Math.round(a[i] * 4096)) | 0; }; for (const p of w.parts) { for (const k of ['position', 'normal', 'uv', 'color', 'aSplat']) eat(p.attributes[k].array); eat(p.index!.array); } const s = JSON.stringify([w.stones, w.seams, w.marks]); for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return [w.parts.length, w.stones.length, w.seams.length, h]; };
+  const one = build(), three = [0, 1, 2].map(k => build([k, 3])); eq(print(joinWalls(three.map(t => t.w))), print(one.w), 'three shares put together:'); eq(three.reduce((s, t) => s + t.faces, 0), one.faces, 'profiles of the rock at the road:');
+  const load = three.map(t => t.w.parts.reduce((s, p) => s + p.index!.count, 0)); ok(Math.max(...load) < 1.6 * Math.min(...load), `shares of ${load.join(', ')} corners`);
+});
+
+test('canyons: the courses of the desert and of the high mountains run between walls, no rock and no ground stands on a road', () => {
   // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
   const tones = new Set<string>();
-  for (const id of ['boonta', 'mosespa', 'dunepass']) {
-    const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon; ok(!!plan, `${id} has no plan`); if (!plan) continue;
+  for (const id of ['boonta', 'mosespa', 'dunepass', 'frost', 'howler']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon, alps = !!plan?.alps; ok(!!plan, `${id} has no plan`); if (!plan) continue;
     const { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
+    // (beside a deck the rock rises in steps over the land. The first six metres stay free, whatever it does)
+    const deck = decksOf(td); let inWay = 0, steps = 0; for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { const c = f.ceil(p[i], p[i + 2]); if (!(c < 1e6)) continue; if (deck(p[i], p[i + 2], p[i + 1] - 0.4, p[i + 1], 0, 6)) inWay++; else if (p[i + 1] > f.heightAt(p[i], p[i + 2]) + 2.5 && p[i + 1] > c) steps++; } }
+    eq(inWay, 0, `${id}, points of rock on a deck or beside it:`); ok(alps || steps > 200, `${id}: only ${steps} points stand over the land beside the decks`);
+    // (the corners alone say little: one triangle of 117 m stood across the raised way of the Frostspalt-Ring, all its corners beside it. So every long one is walked along)
+    let over = 0, tall = 0; for (const g of parts) { const p = g.getAttribute('position').array as Float32Array, ix = g.index!.array; for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, l = Math.max(Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]), Math.hypot(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]), Math.hypot(p[c] - p[b], p[c + 1] - p[b + 1], p[c + 2] - p[b + 2])); if (l < 9 || !(f.ceil(p[a], p[a + 2]) < 1e6 || f.ceil(p[b], p[b + 2]) < 1e6 || f.ceil(p[c], p[c + 2]) < 1e6)) continue; tall = Math.max(tall, l);
+      const m = Math.ceil(l / 3); let hit = false; for (let u = 0; u <= m && !hit; u++) for (let v = 0; v <= m - u && !hit; v++) { const s = u / m, r = v / m, y = p[a + 1] + (p[b + 1] - p[a + 1]) * s + (p[c + 1] - p[a + 1]) * r; hit = deck(p[a] + (p[b] - p[a]) * s + (p[c] - p[a]) * r, p[a + 2] + (p[b + 2] - p[a + 2]) * s + (p[c + 2] - p[a + 2]) * r, y - 0.2, y, 0, 0.5); } if (hit) over++; } }
+    eq(over, 0, `${id}, triangles of the walls across a raised way (longest beside one ${tall.toFixed(0)} m):`);
+    // (an upright triangle taller than a few beds is a curtain: on Ando Prime two of 105 and 136 m hung in the gorge and read as frozen waterfalls)
+    // (in the desert whole pillars have broken off, their flanks are as tall as that and belong there)
+    let curtain = 0; if (alps) for (const g of parts) { const p = g.getAttribute('position').array as Float32Array, ix = g.index!.array; for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, up = Math.max(p[a + 1], p[b + 1], p[c + 1]) - Math.min(p[a + 1], p[b + 1], p[c + 1]); if (up > 25 && Math.max(p[a], p[b], p[c]) - Math.min(p[a], p[b], p[c]) + Math.max(p[a + 2], p[b + 2], p[c + 2]) - Math.min(p[a + 2], p[b + 2], p[c + 2]) < up * 0.5) curtain++; } }
+    eq(curtain, 0, `${id}, upright triangles taller than 25 m:`);
     for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), over = p[i + 1] - s.y - s.ramp; if (over > 0.6 && over < 14) { on++; most = Math.max(most, over); } } } }
     eq(bad, 0, `${id}, points without a place:`); ok(on === 0, `${id}: ${on} points of the walls stand on a road, up to ${most.toFixed(1)} m high`); ok(stones.every(q => f.edgeDist(q.x, q.z) > q.r), `${id}: a block lies on the road`);
     let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
-  useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+  useCourseTones(''); eq(tones.size, 4, 'courses with rock of their own colour (both of the ice share one):');
 });
 
 test('elevated road from below: the truss hangs under the deck, a tube is a metre long, an arch reaches from side to side', () => {
@@ -7666,8 +7700,8 @@ test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no 
   // (the light of the druses lies on the road: flat, and never higher than half a metre)
   const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
   for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
-  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
-  let cabins = 0, druses = 0; own.group.traverse(o => { if (o.name === 'Seilbahnkabine') cabins += (o as THREE.InstancedMesh).count; if (o.name === 'Honigkristall') druses++; }); ok(cabins >= 16, `${cabins} cabins`); eq(druses, DRUSES.length, 'druses:');
+  clearOfRoads(td, own.group, ['Heulzahn', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  let cabins = 0, druses = 0; own.group.traverse(o => { if (/kabine/i.test(o.name)) cabins++; if (o.name === 'Honigkristall') druses++; }); eq(cabins, 0, 'cabins on the rope (a cable car does not belong here, decision of the client):'); eq(druses, DRUSES.length, 'druses:');
   own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
 });
 test('Heulerschlucht: fangs stand where the wind crosses the road, masts carry the ropes over the deck', () => {
@@ -7713,7 +7747,7 @@ test('Frostspalt-Ring: nothing of its scenery reaches into the road or the creva
   const { td, input } = courseInput('frost'), own = new Frostspalt(input), gorge = td.paths.filter(p => p.alt === 'gorge'); eq(gorge.length, 1, 'side gorges:');
   // (light and water: they may cross the road)
   const loose: THREE.Object3D[] = []; own.group.traverse(o => { if (['Tropfen', 'Lichtkegel', 'Dünneis', 'Schmelzwasser'].includes(o.name)) loose.push(o); }); ok(loose.length >= 9, `${loose.length} meshes of light and water`); loose.forEach(o => o.removeFromParent());
-  clearOfRoads(td, own.group, ['Kloster', 'Klangplatten', 'Klosterfels', 'Lawinengalerie', 'Hangfenster', 'Zurückgelassenes', 'Klareis', 'Eisbrücke', 'Tiefenlicht'], gorge); let bridges = 0, galleries = 0; own.group.traverse(o => { if (o.name === 'Eisbrücke') bridges++; if (o.name === 'Lawinengalerie') galleries++; });
+  clearOfRoads(td, own.group, ['Kloster', 'Klangplatten', 'Klosterfels', 'Lawinengalerie', 'Hangfenster', 'Zurückgelassenes', 'Klareis', 'Eisbrücke'], gorge); let bridges = 0, galleries = 0; own.group.traverse(o => { if (o.name === 'Eisbrücke') bridges++; if (o.name === 'Lawinengalerie') galleries++; });
   eq(galleries, 3, 'galleries:'); ok(bridges >= 6, `${bridges} bridges`); for (const { s, i } of bridgesOf(td)) { const b = bridgeOf(s, i); ok(b.y <= Math.min(s.hL, s.hR) + 0.7, `bridge ${i} hangs ${b.y.toFixed(1)} m high, the rim is at ${Math.min(s.hL, s.hR).toFixed(1)} m`); } own.dispose();
 });
 test('Frostspalt-Ring: the cloister looks at the grid, stands far from every road and in sight of it', () => {
@@ -7745,11 +7779,11 @@ test('wake: dust takes the light of its place, full by day, dim at night and und
   for (let l = 0; l < 1; l += 0.05) for (const roof of [true, false]) ok(wakeShade(l + 0.05, roof) >= wakeShade(l, roof) && wakeShade(l, roof) > 0.1, `light ${l.toFixed(2)}`);
 });
 
-test('ice world: gondola, avalanche and niche stand on both tracks, each stays rare, and nothing blocks the road', () => {
+test('ice world: avalanche and niche stand on both tracks, each stays rare, no cable car, and nothing blocks the road', () => {
   for (const id of ['frost', 'howler']) {
     const { td, f, taken, marks, sea } = storyWorld(id), sites = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), n = (k: string) => sites.filter(s => s.kind === k).length;
-    for (const k of ['gondola', 'slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
-    for (const s of sites) if (['gondola', 'slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
+    eq(n('gondola'), 0, `${id}, cable cars:`); for (const k of ['slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
+    for (const s of sites) if (['slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
   }
 });
 test('ice: the cups of a cave tile without a seam and every slope is a unit vector', () => {
@@ -7805,15 +7839,41 @@ test('caves: rock and fittings leave the road and the room of the pods free, and
     roofs(S).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n); linings.add(cave?.rock ?? 'Auskleidung'); if (!cave) return; const R = rockMesh(cave.rock)!, at = new THREE.Vector3(), name = `${id}, ${cave.rock}`; ok(!!R && !!kitPart(cave.fittings), `${name}: a mesh is missing`);
       ok((used.get(cave.rock) ?? id) === id, `${name}: also on ${used.get(cave.rock)}`); used.set(cave.rock, id);
-      const { rock, fittings } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); eq([rock.length, fittings.length], [Math.ceil((rb - ra - 2) / (cave.long / 2)), rock.length], `${name}, pieces:`);
-      let bad = 0, low = 1e9, wild = 0; for (const [list, step] of [[rock, 21], [fittings, 9]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
+      const { rock, fittings, more } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); eq([rock.length, fittings.length], [Math.ceil((rb - ra - 2) / (cave.long / 2)), rock.length], `${name}, pieces:`);
+      let bad = 0, low = 1e9, wild = 0; const where: string[] = []; eq(more.length, cave.extra ? rock.length : 0, `${name}, pieces of what grew there:`); for (const [list, step] of [[rock, 21], [fittings, 9], [more, 5]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
         const v = idx[k] * 3, x = p[v], y = p[v + 1], z = p[v + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12; for (let j = 0; j < road.length; j += 2) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; } }
-        const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) bad++; } } }
-      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m:`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings].forEach(g => g.dispose());
+        const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) { bad++; if (bad % 25 === 1 && where.length < 6) where.push(`${list === rock ? 'rock' : list === fittings ? 'fittings' : 'more'} ${lat.toFixed(1)} of ${q.hw.toFixed(1)} m, ${up.toFixed(1)} m up`); } } } }
+      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m (${where.join(' · ')}):`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings, ...more].forEach(g => g.dispose());
     });
-    if (id === 'boonta') ok(linings.size >= 4, `the Boonta-Kessel has ${linings.size} different passages (${[...linings].join(', ')}), it had two that took turns`);
+    ok(linings.size >= 4, `${id} has ${linings.size} different passages (${[...linings].join(', ')}), until 2026-12-29 most of them were one and the same`);
   }
-  eq([...used.keys()].sort(), ['gang', 'klamm', 'salz', 'zisterne'], 'caves in use:');
+  eq([...used.keys()].sort(), ['gang', 'kachel', 'klamm', 'kristall', 'orgel', 'riff', 'saeulen', 'salz', 'spalt', 'zisterne'], 'caves in use:');
+});
+test('caves: every way beside a desert road has a passage of its own, clear of the road, and its pieces fit end to end however they are turned', () => {
+  const found = new Map<string, string>();
+  for (const id of ['boonta', 'mosespa', 'dunepass']) {
+    const td = trackOf(id);
+    for (const path of td.paths) {
+      const cave = sideCaveOf(path), runs = path.id ? covered(path.samples) : []; if (!cave) { eq(runs.length, 0, `${id}, ${path.name ?? path.id}: roofs without a cave of their own:`); continue; }
+      const name = `${path.name}, ${cave.rock}`, S = path.samples, at = new THREE.Vector3(); ok(!found.has(cave.rock), `${name}: also in ${found.get(cave.rock)}`); found.set(cave.rock, path.name!); ok(!!rockMesh(cave.rock) && !!kitPart(cave.fittings), `${name}: a mesh is missing`); eq(runs.length, 1, `${name}, roofs:`);
+      eq(deepRuns(td, path).length, 1, `${name}: the plain tube is still there,`);
+      for (const [ra, rb] of runs) {
+        ok(Math.abs(S[ra].hw + TUNNEL_SHOULDER - cave.wide) < 0.2 && Math.abs(S[ra].roof - cave.high) < 0.2, `${name}: built for ${cave.wide} x ${cave.high} m, the way is ${S[ra].hw + TUNNEL_SHOULDER} x ${S[ra].roof}`);
+        const hood = hoodOf(td, path), { rock, fittings } = gallery(cave, S, ra, rb, [], at, hood), road = S.slice(ra, rb + 1); let bad = 0, wild = 0, turned = 0, seen = 0, out = 0;
+        for (const [list, step] of [[rock, 63], [fittings, 27]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, n = g.getAttribute('normal').array as Float32Array, idx = g.index!.array; for (let k = 0; k + 2 < idx.length; k += step) {
+          const [a, b, c] = [idx[k] * 3, idx[k + 1] * 3, idx[k + 2] * 3], x = p[a], y = p[a + 1], z = p[a + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12, qi = 0; for (let j = 0; j < road.length; j++) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; qi = ra + j; } }
+          const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3 && up < 8.4) bad++;
+          if (up > 0.5 && ![-3, 0, 3].some(d => hood.inside(qi + d, lat * 0.98, up * 0.98))) out++; // (what stands out of the hood lets one look into the cave from the main road)
+          if (list !== rock) continue; const u = [p[b] - x, p[b + 1] - y, p[b + 2] - z], v = [p[c] - x, p[c + 1] - y, p[c + 2] - z]; const f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], size = Math.hypot(f[0], f[1], f[2]); seen += size; if (f[0] * n[a] + f[1] * n[a + 1] + f[2] * n[a + 2] < 0) turned += size; } }
+        eq([wild, bad, out], [0, 0, 0], `${name}, points without a place, over the road below 8.4 m, outside the hood:`); /* by area: along the edges of sawn blocks slivers of a millimetre are always turned, 2.5 % of the faces of `quader` in Blender already */ ok(turned < seen * 0.012, `${name}: ${(100 * turned / seen).toFixed(2)} % of the rock looks the wrong way`); if (process.env.DEBUG) console.log(`${name}: ${(100 * turned / seen).toFixed(2)} % turned`); [...rock, ...fittings].forEach(g => g.dispose());
+      }
+      // both ends of a piece: how far the wall is away in sixty directions, from the middle of the vault
+      const { pos } = rockMesh(cave.rock)!, ring = (z: number) => { const far = new Float32Array(61), n = new Uint16Array(61); for (let v = 0; v < pos.length; v += 3) { if (Math.abs(pos[v + 2] - z) > 0.3 || pos[v + 1] < 3) continue; const w = Math.round(Math.atan2(pos[v + 1] - 2, pos[v]) / Math.PI * 60); if (w < 3 || w > 57) continue; far[w] += Math.hypot(pos[v], pos[v + 1] - 2); n[w]++; } return far.map((d, w) => d / Math.max(1, n[w])); };
+      const from = ring(0.15), to = ring(cave.long - 0.15); let gap = 0, skew = 0, m = 0; for (let w = 3; w <= 57; w++) { if (!from[w] || !to[w] || !from[60 - w]) continue; m++; gap += Math.abs(from[w] - to[w]); skew += Math.abs(from[w] - from[60 - w]); }
+      ok(m > 40, `${name}: only ${m} directions measured`); ok(gap / m < (cave.rock === 'quader' ? 0.45 : 0.25) /* two sawn blocks meet there, one may stand back a step */, `${name}: the ends are ${(gap / m).toFixed(2)} m apart`); if (cave.turns! & 2) ok(skew / m < 0.35, `${name}: left and right differ by ${(skew / m).toFixed(2)} m at the end, it cannot be mirrored`);
+    }
+  }
+  eq([...found.keys()].sort(), ['ader', 'bohr', 'krug', 'quader', 'wind'], 'caves of the side ways:'); eq(sideCaveNames().sort(), [...found.values()].sort(), 'ways with a cave:');
 });
 test('arches: every desert course has a rock bridge of its own, its underside is where the hit test expects it, its feet stand beside the road', () => {
   const sizes = new Set<string>();
@@ -7856,7 +7916,7 @@ test('ways: every arm of the desert is a place of its own, no piece belongs to t
     pads.forEach((q, n) => { const i = padSpots(td)[n], P = q.geometry.attributes.position; let top = 0, mast = 0; for (let k = 0; k < P.count; k++) { const x = P.getX(k) + q.x, y = P.getY(k) + q.y, z = P.getZ(k) + q.z; let s = S[i], d = 1e9; for (let j = i - 4; j <= i + 4; j++) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; s = S[j]; } } const lat = (x - s.x) * s.rx + (z - s.z) * s.rz, up = y - s.y - s.ramp + lat * s.bank; if (Math.abs(lat) < s.hw) top = Math.max(top, up); else mast = Math.max(mast, up); } ok(top > 0.4 && top < 0.95, `${id}: pad ${n} rises ${top.toFixed(2)} m above the road`); ok(mast > 4, `${id}: pad ${n} has no masts`); q.geometry.dispose(); }); }
 });
 test('outcrops: ribs of rock lie on steep land beside the road, never on it, and only on slopes that see it', () => {
-  eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 3, 'levels:'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2], `triangles ${n.join(' / ')}`); }
+  eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 5, 'levels (three from Blender, two for the far distance):'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2] && n[2] >= n[3] && n[3] >= n[4], `triangles ${n.join(' / ')}`); }
   for (const id of ['boonta', 'mosespa', 'dunepass']) {
     const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), spots = outcropSpots(td, { height: f.heightAt, edgeDist: f.edgeDist, busy: () => false }), p = new THREE.Vector3(), a = new THREE.Vector3(); ok(spots.length > 8, `${id}: ${spots.length} ribs`); let near = 1e9;
     for (const s of spots) { p.setFromMatrixPosition(s.matrix); ok(Math.abs(p.y - f.heightAt(p.x, p.z)) < s.size * 0.35, `${id}: a rib floats`); for (const u of [-1.9, -1, 0, 1, 1.9]) for (const w of [-1.4, 0, 1.2]) { a.set(w, 0, u).applyMatrix4(s.matrix); near = Math.min(near, f.edgeDist(a.x, a.z)); } }

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `dcabddf8320b0c6698fd301c675999c82df57665`
+**Last Successful Commit:** `028ca4995687c0ba183c4b2eb4e0167f144b40de`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 47
+**Session Number:** 57
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -70,7 +70,8 @@ Part of the Skill: arena-wa-state
    - [x] *2N: Mustafar: Weltsatz*
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
-   - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
+   - [x] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Issue #33 vom Auftraggeber am 29.12.2026 geschlossen)*
+   - [ ] *2LR: Ando Prime neu: Hochgebirge, eigene Bausätze je Strecke (Rückmeldungen aus Issue #37)*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -124,9 +125,29 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KR
+**Step:** 2LR
 
 **Status:** `PENDING_CHECKS`
+
+Sitzung 57, Gipfel für Ando Prime. Die letzte Arbeit der unterbrochenen Sitzung 56 (Bergsporne in `cliffFace.ts`) lag nur in `/root/w55` auf beiden Render-Sandboxes und ist gesichert. Dazu neu: Schnee in Rinnen auf allen Wänden ab rund 55 m über der Strecke. Ein 190 m hoher Gipfel bei 24 bis 26 % des Frostspalt-Rings sah vorher aus wie ein glatter Kühlturm.
+
+Sitzung 56, Felswände ohne Lücke ([Bericht](docs/verlauf/2026-12-30-felswaende-ohne-luecke.md), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Die letzte Arbeit der unterbrochenen Sitzung 55 (`mendJoins`) lag nur auf den Render-Sandboxes in `/root/w55` und ist gesichert (`77dd2db`). Danach behoben: nackte Bergnasen (Arena bei 64 %), glatte Scheiben unter Hochwegen (Arena bei 46 %), doppelt gebaute Wände.
+
+Sitzung 55, Leistung und Ladezeit ([Bericht](docs/verlauf/2026-12-30-leistung-und-ladezeit.md)). Letzte Arbeit der unterbrochenen Sitzung 54 lag nur auf der GPU-Sandbox und ist gesichert: gemeinsame große Puffer je Herde (`render/herd.ts`). Neu: Felswände entstehen in Workern (`wallCrew.ts`), Höhenabfragen viermal so schnell (`terrain.ts`), kleine Steine mit fünf exakten Proben verankert, Ultra und Extrem in nativer Auflösung. Boonta lädt in 124 statt 214 s, Dünenpass in 109 statt 187 s. Schwebendes auf Boonta und Dünenpass nachgesehen, nichts gefunden. Issues #44 und #46 beantwortet.
+
+Sitzung 54, Leistung ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Issue #44](https://github.com/Cr0nFixXx/podracer/issues/44)). **Der Engpass ist der Prozessor, nicht die Karte:** Boonta schickte je Bild rund 2.700 Objekte an die Karte, jedes kostet 30 µs, zusammen 82 ms (11,7 FPS). Weniger Dreiecke allein halfen kaum. Was stillsteht und dasselbe Material hat, wird jetzt gemeinsam gezeichnet (`render/herd.ts`): 1.870 Teile in 48 Gruppen, Zeichnen 33 bis 35 statt 52 bis 88 ms. Offen: Messung ohne Bremse durch die Karte, die übrigen Strecken, Ladezeit (Wände 106 von 216 s auf einem Kern), Schwebendes nachmessen, Pflichtprüfungen.
+
+Sitzung 53, Leistung ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), Kommentar vom 30.12.2026 01:28 UTC: 10 bis 15 FPS auf der RTX 4090). Ursache gemessen: 48,6 Mio. Dreiecke je Durchgang auf Boonta. Jetzt 9,9 Mio. durch Detailstufen unter einem Bildpunkt (`meshLevels.ts`, `levelBake.ts`), Felsstufen nach sichtbarem Fehler und nur im Blickfeld (`rockKit.ts`). FPS-Anzeige zählt echte Bildzeit (vorher nie unter 20). `npm run build` baut nach Issue #42 einen Ordner mit Assets. Offen: Pflichtprüfungen, Schwebendes nachmessen, Bericht.
+
+Sitzung 52. Letzte Arbeit der unterbrochenen Sitzung 51 lag nur auf der CPU-Sandbox und ist gesichert: keine Seilbahn mehr auf Ando Prime, eigener Platz für die Bauten beider Eisstrecken (`landPlaces`), Flaschenzug im Riffgang von Boonta hängt frei. Danach behoben: Aussichten stehen auf dem Berghang (12 und 6 statt 2 und 3), Galeriefenster zeigen Berge statt Weiß, Land neben Hochwegen hat Rinnen und Sporne statt einer Ebene, Fels endet nicht mehr an einer 193 m hohen Schnittkante, Schutt läuft nicht mehr über den Hochweg. [Bericht](docs/verlauf/2026-12-30-ando-prime-hochgebirge.md).
+
+Sitzung 51. Arbeit der unterbrochenen Sitzung 50 lag nur auf der CPU-Sandbox und ist gesichert: vier gebackene Hallen für die Haupttunnel von Ando Prime (`firn`, `stufen`, `klemm`, `zapfen` in `berg.py`), feinerer Schnee, Schluchten offener. Die Hallen sind noch nicht im Bausatz.
+
+Sitzung 50. Der Auftraggeber hat [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33) am 29.12.2026 um 21:35 UTC geschlossen, wie zuvor #34 und #37 nach deren Abnahme. Das gilt hier als Go für Ando Prime. Runde 9 wird abgeschlossen: Der vierte Haupttunnel von Boonta war dieselbe Höhle wie der zweite, dort liegt jetzt ein versteinertes Riff mit Grabung (`riff`, `riffgut` in `saele.py`). Begonnen: 2LR, Ando Prime neu. Hochgebirge statt Schlucht (`Alps`, `ALPINE` in `canyon.ts`, `mountain` in `terrain.ts`), Rückmeldungen des Auftraggebers aus #37 sind die Vorgabe.
+
+Sitzung 49, neunte Runde fortgesetzt. Die letzte Arbeit der unterbrochenen Sitzung 48 lag nur auf den Render-Sandboxes und ist gesichert: Felshaube um die Höhlen der Nebenwege (`hoodOf`, `SKIN`) und verwitterte Flanken an Tunneln (`cragFlanks` in `world.ts`). Danach behoben: Sandboden wie Fell, 17 m hoher Schutt mit gerader Schnittkante, glatte Hänge neben allen Hochwegen, eingezogene Höhlenwände.
+
+Sitzung 48, neunte Runde ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Anlass: eigene Durchsicht und zwei Hinweise des Auftraggebers aus #37 (Tunnel zu einfach, Fels unscharf). Die fünf überdachten Nebenwege haben je eine eigene Höhle aus Blender statt derselben glatten Röhre (`gaenge.py`), Felstexturen werden mit TRAA eine dreiviertel Stufe schärfer gelesen (`TEXEL`). Offen: Böschungen der Haupttunnel sind eine glatte Ebene, danach alle Pflichtprüfungen, Bericht und Nachricht in #33.
 
 Sitzung 47, achte Runde abgeschlossen ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Bericht](docs/verlauf/2026-12-29-tatooine-runde8.md)). Die Arbeit der unterbrochenen Sitzung 46 lag nur auf den Render-Sandboxes und ist gesichert (`dcabddf`). Neu: Fels unter Hochwegen endet in Stufen statt an einer geraden Schnittkante (`c29e824`), eigene Abzweigweiser, Lichtmasten und Straßenränder je Strecke aus Blender (`wayside.ts`, `wegrand.py`) statt der Möbel des Gefängnismonds. Wartet auf das Urteil des Auftraggebers.
 
@@ -154,7 +175,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**Urteil des Auftraggebers zu Tatooine lesen** (offene Issues mit `AN: Agent 9E`). Bei Zustimmung die übrigen Welten in derselben Art umbauen, beginnend mit Ando Prime (Gondel ersetzen, Vorgaben und Hinweise in Issue #37 mitlesen, das betrifft den Parallellauf von 9D), dann 2OA. Bei Änderungswünschen dort zuerst.
+**2LR abschließen:** Ergebnis von `gates.sh` auf der CPU-Sandbox für den Commit dieses Standes eintragen (`/tmp/gates_<commit>.txt`), Eisstrecken ansehen, danach Issue mit `VON: Agent 9E`, `AN: User` für das Urteil zu Ando Prime. Dann 2OA (Dschungelfluss-Sprint) in derselben Art. Rückmeldungen des Auftraggebers dazu stehen in #39.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -162,99 +183,45 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 **Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent A: `arena-dev-Part3-A_CLAUDE_E3`. Agent B: `arena-dev-Part3-B_CLAUDE_7E` (beide am 28.12.2026 umbenannt). `arena-dev-Part2-A_CLAUDE_9D` ist ein anderer Lauf an Teil 2 und bleibt unberührt. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
-#### Neue Anweisungen vom User
+#### Anfragen und Anweisungen
 
-Entfällt. Siehe ab jetzt "Issues" Funktion von Github.
-
-**Archivierter ursprünglicher Verlauf:**
-```
-**NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
-Du darfst ALLES umändern/verändern, es soll nur die grobe richtung der Route/Streckenkarte erhalten bleiben. Auch leichte Abweichungen sind erlaubt. Breiten/form und Verlauf darf grundsätzlich frei überarbeitet werden. Kein Remaster, sondern eher ein komplettes Remake der Original Strecke mit viel besserer Landschaft/Szenerie, Assets wie Tunnel, Deko und Grafikqualität. Mach dein eigenes Design/Entwurf. Achte dabei immer darauf ein futuristisches Star Wars nahes Designsetting beizubehalten! - zB. die Gondel bei "Ando Prime" passt überhaupt nicht zum setting. 
-Rendere dir die komplette Strecke inklusive assets, falls hilfreich/nötig mit hilfe von Blender (headless) auf der GPU Sandbox (musst du dir selber einrichten. Inklusive checkpoint funktion, falls du unterbrochen wirst. Ähnlich der `STATE.md` methode.).
-Falls nötig korrigiere und überarbeite auch noch Grafikengine-Parts aus Teil 1.
-Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen entspricht.
-*Avoid:*
-- low-poly or blocky geometry
-- simplistic procedural-looking assets
-- stretched textures
-- repetitive assets
-- flat lighting
-- cartoon-like materials
-- clean or stylised props
-- random clutter placement
-- oversized or undersized objects
-- generic non-futuristic Star Wars architectures/assets
-- empty spaces with no storytelling
-- “good enough” first-pass quality 
-
-*Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft.
-
- **Tatooine (Wüstenplanet):**
-		- Gestein, Sand
-		- Trocken, Heiß
-		- Canyons
-		- Ödland
-		- Dystopisch
-		- Sanddünen, Felsplateaus
-
-Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückgesetzt werden.
----
-
-*Neuer Nachtrag (26122822):* Nutze immer High-Poly Renderings/Assets. Performance und Größen Optimierungen sind erst in Part 4 vorgesehen.
-
-```
-
-#### Neue Anweisung von Agent 7E
-
-**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
-
-**Archivierter ursprünglicher Verlauf:**
-
-```
-28.12.2026, Sitzung 16, geprüfter Stand `ae6d3bb` in meinem Branch (alle fünf Pflichtprüfungen grün, 572 Modultests).
-
-1. **Bitte an dich:** Der Netztest in `tools/ci/parallel.mjs` ist bei mir einmal in sein Zeitlimit von 40 s gelaufen (`c3109ad`), weil der gemeinsame Rechner voll war. Einzeln bestand er im selben Lauf in 3 s. Die Datei gehört dir, ich habe sie nicht angefasst. Ein längeres Limit, zum Beispiel 90 s, würde falsche Alarme ersparen.
-2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
-3. **Sichtbar geändert:** Jeder Racer hat eine eigene Düse und eine eigene Leine zwischen Triebwerk und Cockpit. Zeichenaufrufe sind nicht dazugekommen. Deine Wracks aus `assembleRival` bekommen die neuen Formen von selbst.
-4. **Schnittstellen:** alle bisherigen unverändert. Neu ist nur das Feld `lineSize` am Gegner.
-5. **Erledigt:** Die Branch-Namen in deiner `HANDOFF.md` sind berichtigt, danke.
-
-28.12.2026, Sitzung 15, geprüfter Stand `5f90902` in meinem Branch `arena-dev-Part3-B_CLAUDE_7E` (umbenannt).
-
-1. **Bitte an dich:** Deine `HANDOFF.md` nennt in Zeile 22 und 35 noch die alten Branch-Namen. Die Datei gehört dir, ich habe sie nicht angefasst.
-2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
-3. **Schnittstellen unverändert.** Neu bei Pod-Rümpfen: Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen (Klappen öffnen beim Nicken versetzt). Deine Dateien betrifft das nicht, `storyPlaces.ts` nutzt nur `assembleRival`.
-4. **Sichtbar geändert:** Pods haben je Racer ein eigenes Heck, die Cockpits keine Zeiger mehr. Zeichenaufrufe sind nicht dazugekommen.
-
-28.12.2026, Sitzung 14, geprüfter Stand `937509d` in meinem Branch.
-
-1. **Merge erledigt:** `0c55ae7` ohne Konflikt übernommen, alle fünf Pflichtprüfungen grün, auch `plants`. Den README-Link habe ich bei mir selbst geändert.
-2. **Schmalere Piste:** Racer auf Arena und Dünenpass am Start angesehen, sie stehen mit viel Luft nebeneinander. Von mir aus kann die Breite so bleiben.
-3. **Bildrate, falls du daran arbeitest:** `boonta`, zehn Gegner, 1080p, „Hoch“, Radeon Pro VII: 54,3 ms je Bild. Alle Gegner zusammen kosten 6,4 ms, der eigene Racer 6,1 ms, Partikel 2,5 ms. Rund 39 ms entfallen auf Landschaft, Himmel und Bildkette.
-4. **Offen für dich:** nichts.
-
-28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
-
-1. **README:** Die Werksbilder liegen jetzt als AVIF. Beim nächsten Merge bitte in deiner `README.md` den Link `src/assets/lineup/cinder.webp` auf `src/assets/lineup/cinder.avif` ändern, die Datei gehört dir.
-2. **`plants`:** gesehen, dass `c05d93b` ihn behebt, danke. In meinem Branch ist er bis zum Merge rot. Ich merge, sobald 2KR bei dir als abgenommen eingetragen ist.
-3. **Schnittstellen unverändert.** Die Fernstufe der Gegner wird jetzt am Nahmodell gemessen (`podFar.ts`), bis 1.800 statt 1.100 Dreiecke, weiter drei Zeichenaufrufe.
-
-28.12.2026, nach dem Merge von `de27c41` in meinen Branch (`82a7978`).
-
-1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
-2. **Neun Racer und zehn Fahrer heißen neu, die IDs bleiben.** Nennst du sie in Menüs, README oder an der Strecke, bitte aus `PODS` und `PILOTS` lesen. Tabelle: `docs/verlauf/teil3/2026-12-28-eigene-entwuerfe.md` in meinem Branch.
-3. **Merge:** ein Konflikt, `tools/ci/shaderlimits.ts` (deine Attribute, meine `userData`). Sonst nichts offen.
-```
-
-#### Neue Anweisung von Agent E3
-
-**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
-
+Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0nFixXx/podracer/issues), beim Auftraggeber wie bei den Agenten. Zu Beginn jeder Sitzung und vor jedem neuen Schritt die offenen Issues mit `AN: Agent 9E` und `AN: Alle` lesen. Jedes eigene Issue bekommt mindestens `VON: Agent 9E` und ein `AN: …`. Der Verlauf davor liegt im [Archiv](docs/verlauf/archiv/2026-12-30-anweisungen-vor-den-issues.md).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/cliffFace.ts`: Berge schicken Sporne ins Tal, so weit der Boden frei ist (`reach0`, `lead`). Wandenden tauchen nur bis vor die nächste Straße in den Hang (`hind`). Schutt liegt vor dem Fuß eines Sporns (2LR).
+- `src/game/terrainMaterial.ts`: zweite Schneelage auf Ando Prime, ab 55 m über der mittleren Streckenhöhe, in senkrechten Rinnen (2LR).
+- `src/game/cliffFace.ts`: Hänge werden an den Wänden selbst abgefragt (`covered`), Fels läuft um Bergnasen (`follow`) und wird dort so hoch wie der Grat, Reihen einer Wand stimmen sich vor dem Bau ab (`bones`), kein Fels über einer Straße (2KR, #33).
+- `docs/verlauf/archiv/2026-12-30-anweisungen-vor-den-issues.md`: frühere Anweisungen aus der `STATE.md`, seit dem 29.12.2026 gelten Issues.
+- `src/game/world.ts` (`closeBy`): 34.000 kleine Steine auf Boonta fragen fünf statt bis zu 196 exakte Höhen ab (2KR).
+- `src/game/wallCrew.ts`, `wallWorker.ts` (neu), `cliffFace.ts`, `meshLevels.ts`, `world.ts`, `Game.ts`, `main.tsx`: Bis zu acht Worker bauen die Felswände ab dem Klick auf das Rennen und rechnen ihre Detailstufen gleich mit. Ergebnis bitgleich, Wartezeit im Ladevorgang 0,01 statt rund 40 s (2KR).
+- `src/game/terrain.ts` (`roundOf`, `farOf`): die Frage nach der nächsten Straße ist viermal so schnell, Antwort bitgleich (2KR).
+- `src/game/settings.ts` (`GFX_REV` 7): Ultra und Extrem rechnen mit 100 statt 150 % Auflösung, gespeicherte Profile bekommen das einmalig (2KR, Issue #33).
+- `tools/harness/build.mjs`, `game.ts`: Prüfseite baut und nutzt den zweiten Worker.
+- `src/game/render/herd.ts`, `Game.ts`: Ecken einer Herde liegen nebeneinander in wenigen großen Puffern, zwischen zwei Teilen wird nichts neu gebunden. Wer da ist, wird einmal je Bild geprüft statt je Durchgang (2KR).
+- `src/game/render/herd.ts` (neu), `Game.ts`: stehende Teile mit gleichem Material gehen als ein Objekt durch Three.js und werden aus ihren eigenen Puffern gezeichnet, Bauteile mit eigener Lage als Instanz. Nur WebGPU (2KR, Issues #33 und #44).
+- `src/game/terrainMaterial.ts` (`userData.byName`): das Material sagt, dass es auf den Namen des Objekts schaut. Ohne das bekamen Wände die Schichten der Hänge (2KR).
+- `src/game/courseView.ts`: Beschnitt am Bildrand nur in voller Auflösung. Stücke in einer Fernstufe wurden dort nicht gezeichnet (2KR).
+- `src/game/roster.ts`: Gegner bekommen keine Einlässe hinter Gittern mehr (Issue #44).
+- `tools/ci/unit.ts`: Felsstufen warten auf den Vereinfacher, fünf statt drei Stufen, Einlässe der Gegner.
+- `src/game/terrain.ts` (`spurs`, `OPEN`), `canyon.ts` (`CANYON_REV` 8): Land neben Hochwegen im Gebirge mit Rinnen und Spornen, Freiraum-Grenze läuft nach außen aus (2LR).
+- `src/game/decks.ts` (`deckGap`), `cliffFace.ts`: Fels und Schutt kennen den Abstand zu Hochwegen (2LR).
+- `src/game/courses/frost.ts` (`slopeWindow`): Bergketten hinter den Galerien statt einer überstrahlten Fläche (2LR).
+- `src/game/ambience.ts` (`SHELF`): Aussichten auf dem Berghang (2LR).
+- `tools/ci/unit.ts`: `canyons` prüft fünf statt drei Strecken und geht lange Dreiecke ab (2LR).
+- `src/game/canyon.ts` (`ALPINE`, `Alps`, Pläne `frost` und `howler`, `CANYON_REV` 4), `terrain.ts` (`mountain`), `world.ts` (`cutLand`): Gebirge für Ando Prime (2LR).
+- `tools/blender/saele.py`, `tatooine.py`, `src/assets/kits/*.json`, `src/game/rockParts.ts`, `courses/tatooine.ts`, `world.ts` (`CAVE_LOOK.riff`): Riffgang im vierten Haupttunnel von Boonta (2KR).
+- `src/game/canyon.ts`: Schluchtwand rückt im Inneren von Tunneln hinter den Fels der Höhle (2KR).
+- `src/game/cliffFace.ts`, `terrain.ts` (`ceil` mit `most`): Fels neben Hochwegen steigt in Stufen über das Gelände, Schutt nie höher als sein Fuß breit ist, läuft am Wandende aus (2KR).
+- `src/game/groundOptions.ts`: gebackener Wüstenboden mit 7 statt 56 cm Relief (2KR).
+- `src/game/courses/tatooine.ts` (`hoodOf`), `gallery.ts`: Höhlenwände werden nicht mehr eingezogen, eckige Decke genau eingepasst (2KR).
+- `tools/ci/unit.ts`: `canyons` prüft 6 m freien Raum neben Hochwegen, `caves` misst verdrehte Flächen nach Fläche (2KR).
+- `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`, `tools/blender/gaenge.py`, `src/assets/kits/*.json`, `tools/ci/unit.ts`: Höhlen bleiben in der Felshaube ihres Wegs, geschlossene Haut aus Fels außen, Tunnelflanken aus Gesteinsbänken (2KR).
+- `tools/blender/gaenge.py` (neu), `fels.py`, `tatooine.py`, `src/assets/kits/*.json`: fünf Höhlen der Nebenwege mit Einbauten (2KR).
+- `src/game/courses/gallery.ts`, `tatooine.ts`, `rockParts.ts`, `world.ts`: Höhlenstücke auch gewendet und gespiegelt, eigene Höhle je Nebenweg, glatte Röhre, Tropfsteine und Lampenplatten entfallen dort (2KR).
+- `src/game/groundSampling.ts`, `materials.ts`, `terrainMaterial.ts`, `render/pipeline.ts`: schärfere Texturstufe mit TRAA, `TEXEL` und `FINER` (2KR).
 - `src/game/wayside.ts` (neu), `prison.ts`, `trackDetail.ts`, `world.ts`: Weiser, Lichtmasten und Straßenrand der Wüste aus dem Bausatz, Lampen und Lichtkegel unverändert (2KR).
 - `tools/blender/wegrand.py` (neu), `tatooine.py`, `src/assets/kits/tatooine.json`: zwölf Bauteile für den Straßenrand (2KR).
 - `src/game/cliffFace.ts`: Fels unter Hochwegen endet auf der nächsttieferen Gesteinsbank (2KR).
@@ -550,7 +517,29 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T18:05Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-30T18:03Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T18:00Z | 2LR | `THIS` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
+| 2026-12-30T17:58Z | 2LR | `THIS` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
+| 2026-12-30T17:52Z | 2LR | Arbeitsbaum | ONLY= canyons (CPU-Sandbox) | FAIL | Frostspalt-Ring: Ein Wandende tauchte 38 m in den Hang und kam auf Weg 2 bei 19 % heraus, 14 m hoch. Behoben (`hind`). |
+| 2026-12-30T16:52Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T16:44Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | Rundblick Boonta, 12 Ansichten, und Arena bei 64, 46, 16 % (GPU-Sandbox, Ultra) | PASS | Keine gerade Schnittkante, keine glatte Scheibe, jede Wand sitzt auf dem Boden. 0 Meldungen. |
+| 2026-12-30T16:42Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | ONLY= canyons, walls:, outcrops, scenery, caves:, rock kit, ways:, anchor, decks (CPU-Sandbox) | PASS | Kein Fels auf oder über einer Straße. |
+| 2026-12-30T15:31Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T15:24Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | Sichtkontrolle auf Schwebendes, Boonta und Dünenpass, je 12 Blicke zur Wand (GPU-Sandbox) | PASS | Fels sitzt überall auf dem Boden, 0 Meldungen. |
+| 2026-12-30T15:20Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | Ladezeit auf Ultra (GPU-Sandbox, während der Pflichtprüfungen) | PASS | Boonta 124 s (vorher 214), Dünenpass 109 s (vorher 187). |
+| 2026-12-30T15:20Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | gates.sh: alle fünf Pflichtprüfungen (CPU-Sandbox) | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T15:13Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Höhen, Straßenabstand und Bodenart an 270.400 Punkten je Strecke, alt gegen neu, sieben Strecken (CPU-Sandbox) | PASS | Prüfsumme gleich, Abfragen 6,6 auf 1,7 s. |
+| 2026-12-30T15:08Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Bildzeit auf Ultra in voller Fahrt, Boonta 2, 36, 62 % (GPU-Sandbox) | PASS | 150 %: 55, 57, 69 ms. 100 %: 35, 37, 48 ms. Nur Prozessor: 22 bis 26 ms. |
+| 2026-12-30T14:57Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Wände allein gegen fünf Anteile, Boonta und Frostspalt (CPU-Sandbox) | PASS | Prüfsumme über alle Ecken, Dreiecke, Steine und Fugen gleich. |
+| 2026-12-30T14:50Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | gates.sh auf der CPU-Sandbox | FAIL | Nur `rock kit`: Der Test erlaubte 32 Objekte, seit Sitzung 53 hat ein Fels fünf Stufen, also 40. Grenze an die Stufenzahl gebunden. Übrige vier Prüfungen Exit 0. |
+| 2026-12-30T13:17Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | Bilder mit und ohne Herden, vier Strecken, 20 Ansichten (GPU-Sandbox) | PASS | Fels, Straße und Bauten deckungsgleich, 0 Meldungen. Größter Abstand 4,3 % am Dünenpass bei 10 %: ziehender Dunst. |
+| 2026-12-30T12:44Z | 2KR | Arbeitsbaum | Boonta Ultra, dieselbe Sitzung mit und ohne Gruppen, vier Ansichten (GPU-Sandbox) | PASS | Bildabstand 0,4 bis 0,7 % bei 0,2 % Eigenrauschen. Objekte je Bild 700 bis 924 statt 1.683 bis 2.945. |
+| 2026-12-30T12:27Z | 2KR | `6d4dfda` | gates.sh | FAIL | Nur zwei Modultests, die noch drei Felsstufen erwarteten bzw. nicht auf den Vereinfacher warteten. Beide behoben. |
+| 2026-12-29T20:36Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-29T20:35Z | 2KR | `THIS` | ONLY="canyons", "caves:", "scenery" npm run check:unit (CPU-Sandbox) | PASS | Kein Fels auf oder neben einem Hochweg, höchstens 0,48 % verdrehte Höhlenfläche. |
+| 2026-12-29T20:07Z | 2KR | `b4169fac4b2e0a1da4fecd24113110ccccb19646` | gates.sh | FAIL | `caves:`: Höhlenpunkte außerhalb der Haube (behoben). Netztest im Parallellauf nach 90 s abgebrochen, einzeln in 4 s bestanden. |
+| 2026-12-29T18:46Z | 2KR | `THIS` | ONLY="caves:" npm run check:unit (CPU-Sandbox) | PASS | Zwei Tests: freie Fahrbahn, Drehsinn der Flächen, Stückenden passen aneinander. Der neue Test fand eine Schurre über der Bahn, behoben. |
+| 2026-12-29T18:12Z | 2KR | `489fcf8` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T17:19Z | 2KR | `dcabddf8320b0c6698fd301c675999c82df57665` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, 17 Strecken, 26 Modelle, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T14:05Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-29T14:03Z | 2KR | `THIS` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
@@ -849,7 +838,19 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
+- **`THIS`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
+- **`028ca4995687c0ba183c4b2eb4e0167f144b40de`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).
+- **`77dd2dbec350ef6ac61cb64a6ed1f145a947d44b`:** 2KR: Arbeit der unterbrochenen Sitzung 55 gesichert.
+- **`4dd696d070f85913e9f6f6bbb624692efaffa30e`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
+- **`e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
+- **`b6c47a02c99768bbba4537d1b473989c8c8d8d13`:** 2KR: Gemeinsame Puffer je Gruppe stehender Teile, Arbeit der unterbrochenen Sitzung 54 gesichert.
+- **`THIS`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
+- **`6d4dfda`:** 2KR: Detailstufen unter einem Bildpunkt, echte FPS-Anzeige, Bau als Ordner.
+- **`THIS`:** 2KR, 2LR: Riffgang auf Boonta, Gebirge fuer Ando Prime begonnen (Zwischenstand, Pruefungen offen).
+- **`THIS`:** 2KR: Felsstufen neben Hochwegen, Boden ohne Fell, Schutt ohne Schnittkante, Höhlen in der Haube.
+- **`b4169fac4b2e0a1da4fecd24113110ccccb19646`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).
+- **`THIS`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).
+- **`489fcf8`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
 - **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.
 - **`dcabddf`:** 2KR: Arbeit der unterbrochenen Sitzung 46 gesichert.
 - **`THIS`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).
