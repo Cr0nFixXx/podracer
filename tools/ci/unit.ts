@@ -126,7 +126,9 @@ import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/bord
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
-import { CAST_FAR, CAST_NEAR, Sight } from '../../src/game/sight';
+import { CAST_FAR, CAST_NEAR, CAST_POD, OWN_POD, Sight, UNSEEN } from '../../src/game/sight';
+import { Behind } from '../../src/game/render/behind';
+import { CUT_FROM, cutByCell, cutLarge, FILL } from '../../src/game/render/pieces';
 import { FrameMeter } from '../../src/game/frameMeter';
 import { uniform } from '../../src/game/render/shared';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
@@ -2012,21 +2014,66 @@ test('sight: the picture and every shadow box find each rock they need, and leav
   const group = new THREE.Group(), field = new RockField(forms, spots, new THREE.MeshBasicMaterial(), group, { name: 'stones', family: 'stone', quality: 1, gone: 900, view: 3000 }), camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.8, 9500), sight = new Sight();
   const box = (half: number, far: boolean, at: THREE.Vector3, sun: THREE.Vector3) => { const r = new THREE.Vector3(sun.z, 0, -sun.x).normalize(), u = new THREE.Vector3().crossVectors(sun, r).normalize(); return { half, far, matrix: new THREE.Matrix4().makeScale(1 / half, 1 / half, 1).multiply(new THREE.Matrix4().makeBasis(r, u, sun).setPosition(at).invert()) }; };
   const inSet = (list: THREE.InstancedMesh[]) => { const out = new Set<number>(); for (const m of list) for (let k = 0; k < m.count; k++) { const i = (m.geometry.getAttribute('aSeat').array as Float32Array)[k * 4]; ok(!out.has(i), `rock ${i} twice in one set`); out.add(i); } return out; };
-  const frustum = new THREE.Frustum(), ball = new THREE.Sphere(); let dropped = 0, checks = 0;
+  const frustum = new THREE.Frustum(), ball = new THREE.Sphere(); let dropped = 0, checks = 0, small = 0, middle = 0;
   for (let step = 0; step < 40; step++) {
     camera.position.set(rnd() * 900 - 450, 6 + rnd() * 20, rnd() * 900 - 450); camera.rotation.set((rnd() - 0.5) * 0.5, rnd() * 6.283, (rnd() - 0.5) * 0.5, 'YXZ'); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
     const sun = new THREE.Vector3(rnd() - 0.5, 0.25 + rnd(), rnd() - 0.5).normalize(), boxes = [box(9, false, camera.position, sun), box(60, false, camera.position, sun), box(700, true, camera.position, sun)];
     field.update(camera.position, 1, 400); sight.set(camera, boxes, [{ x: camera.position.x + 90, y: 5, z: camera.position.z, r: 14 }]); field.sift(sight);
-    const seen = inSet(field.meshes), near = inSet(field.casters.filter(m => m.layers.mask === 1 << CAST_NEAR)), far = inSet(field.casters.filter(m => m.layers.mask === 1 << CAST_FAR)); ok(near.size + far.size > 0, 'nothing throws a shadow');
+    const seen = inSet(field.meshes), of = (layer: number) => inSet(field.casters.filter(m => m.layers.mask === 1 << layer)), near = of(CAST_NEAR), pod = of(CAST_POD), far = of(CAST_FAR); ok(near.size + pod.size + far.size > 0, 'nothing throws a shadow');
+    small += pod.size; middle += near.size; const lamp = new THREE.Vector3(camera.position.x + 90, 5, camera.position.z);
     frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
     spots.forEach((s, i) => {
       const g = forms[s.form].levels[0]; ball.copy(g.boundingSphere!).applyMatrix4(s.matrix); const q = ball.center.clone(); checks++;
       if (!field.shownAt(i)) return; if (frustum.intersectsSphere(ball)) ok(seen.has(i), `rock ${i} is in the picture and not drawn (step ${step})`); else if (!seen.has(i)) dropped++;
-      for (const b of boxes) { const p = q.clone().applyMatrix4(b.matrix); if (Math.abs(p.x) * b.half < b.half + ball.radius && Math.abs(p.y) * b.half < b.half + ball.radius && field.throwsAt(i)) ok((b.far ? far : near).has(i), `rock ${i} throws into the box of ${b.half} m and is missing (step ${step})`); }
+      for (const b of boxes) { const p = q.clone().applyMatrix4(b.matrix); if (Math.abs(p.x) * b.half < b.half + ball.radius && Math.abs(p.y) * b.half < b.half + ball.radius && field.throwsAt(i)) ok((b.far ? far : b.half < 20 ? pod : near).has(i), `rock ${i} throws into the box of ${b.half} m and is missing (step ${step})`); }
+      if (q.distanceTo(lamp) < 14 + ball.radius && field.throwsAt(i)) ok(pod.has(i), `rock ${i} stands in the light of a lamp and throws no shadow (step ${step})`);
     });
     ok(field.meshes.every(m => !m.castShadow), 'the objects of the picture throw shadows as well');
   }
-  ok(dropped > checks * 0.4, `only ${dropped} of ${checks} left out`); sight.set(camera, null); field.sift(sight); eq(field.casters.reduce((a, m) => a + m.count, 0), 0, 'casters without boxes:'); ok(field.meshes.some(m => m.castShadow), 'without boxes the objects of the picture have to throw'); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
+  ok(small < middle * 0.7, `the small box takes ${small} rocks, the one of 60 m ${middle}`); ok(dropped > checks * 0.4, `only ${dropped} of ${checks} left out`); sight.set(camera, null); field.sift(sight); eq(field.casters.reduce((a, m) => a + m.count, 0), 0, 'casters without boxes:'); ok(field.meshes.some(m => m.castShadow), 'without boxes the objects of the picture have to throw'); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
+});
+test('behind: what the card does not see leaves the picture but keeps its shadow, and comes back at once', () => {
+  // a card that answers by a list: boxes with these numbers have pixels in the picture
+  const seen = new Set<number>(), asked: number[][] = []; let now: number[] = [];
+  const buffer = () => { const data = new Uint32Array(4096); return { data, destroy() {}, unmap() {}, getMappedRange: () => data.buffer, mapAsync: () => ({ then(done: () => void) { asked.at(-1)!.forEach((k, i) => { data[i * 2] = seen.has(k) ? 7 : 0; data[i * 2 + 1] = 0; }); done(); } }) }; };
+  const pass = { setPipeline() {}, setBindGroup() {}, beginOcclusionQuery() {}, draw(_n: number, _i: number, _v: number, first: number) { now.push(first); }, endOcclusionQuery() {}, end() { asked.push(now); now = []; } };
+  const device = { createShaderModule: () => ({}), createRenderPipeline: () => ({ getBindGroupLayout: () => ({}) }), createBuffer: buffer, createQuerySet: () => ({ destroy() {} }), createBindGroup: () => ({}), createCommandEncoder: () => ({ beginRenderPass: () => pass, resolveQuerySet() {}, copyBufferToBuffer() {}, finish: () => ({}) }), queue: { writeBuffer() {}, submit() {} } };
+  (globalThis as { GPUBufferUsage?: unknown }).GPUBufferUsage ??= { UNIFORM: 64, COPY_DST: 8, STORAGE: 128, QUERY_RESOLVE: 512, COPY_SRC: 4, MAP_READ: 1 };
+  const depth = {} as THREE.DepthTexture, renderer = { backend: { isWebGPUBackend: true, device, get: () => ({ texture: { format: 'depth24plus', sampleCount: 1, createView: () => ({}) } }) } } as never;
+  const scene = new THREE.Scene(), box = (x: number, z: number, set: (m: THREE.Mesh) => void = () => {}) => { const m = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial()); m.position.set(x, 0, z); set(m); scene.add(m); return m; };
+  const wall = box(0, -40), house = box(0, -120), crane = box(12, -120), sky = box(-12, -200, m => { (m.material as THREE.Material).depthTest = false; }), field = box(5, -200, m => { m.frustumCulled = false; }), back = box(0, 90), round = box(0, 0, m => { m.scale.setScalar(6); });
+  const camera = new THREE.PerspectiveCamera(70, 1.8, 0.8, 9000); camera.position.set(0, 2, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); scene.updateMatrixWorld(true);
+  const behind = new Behind(renderer, scene), inPicture = (m: THREE.Mesh) => m.layers.test(camera.layers), step = (n = 1) => { for (let i = 0; i < n; i++) behind.test(camera, depth); };
+  seen.add(0); step(3); ok(inPicture(house), 'one answer is not enough'); step(9);
+  ok(inPicture(wall), 'the wall is in the picture'); ok(!inPicture(house) && !inPicture(crane), 'house and crane stand behind it'); ok(inPicture(sky) && inPicture(field), 'without depth test or bounds nothing may be put away');
+  ok(inPicture(back) && inPicture(round), 'what stands behind the camera or round it is not asked about'); eq(behind.stats.hidden, 2, 'put away:');
+  const sun = new THREE.DirectionalLight(), rig = setupPodCascades(sun, new THREE.Scene(), 2); for (const r of rig.rings.slice(1)) ok(house.layers.test((r.light.shadow as THREE.DirectionalLightShadow).camera.layers), `box of ${r.half} m has lost the shadow of the house`); eq(house.layers.isEnabled(UNSEEN), true, 'layer:'); rig.dispose();
+  seen.add(1); step(1); ok(inPicture(house), 'back with the first pixel'); seen.delete(1); step(9); ok(!inPicture(house), 'away again');
+  crane.position.x += 0.5; crane.updateMatrixWorld(); step(1); ok(inPicture(crane), 'what moves is drawn'); step(12); ok(inPicture(crane), 'and is never asked about again');
+  behind.reset(); ok(inPicture(house), 'a jump of the camera shows everything'); step(9); const other = new Behind(renderer, scene); step(1); ok(inPicture(house), 'two views share the objects: nothing is put away'); other.dispose(); step(12); ok(!inPicture(house), 'one view again'); behind.dispose(); ok(inPicture(house), 'left in the layer of the unseen');
+});
+test('pieces: a wall cut into cells keeps every triangle once, its vertices and true bounds', () => {
+  const n = 420, w = new THREE.PlaneGeometry(900, 40, n, Math.ceil(CUT_FROM / n / 2) + 1); w.rotateX(-1.1); w.name = 'wall'; const m = new THREE.Mesh(w, new THREE.MeshBasicMaterial()), root = new THREE.Group(); m.position.set(120, 4, -70); m.rotation.y = 0.6; m.castShadow = true; root.add(m); root.updateMatrixWorld(true);
+  const key = (g: THREE.BufferGeometry, t: number) => [0, 1, 2].map(k => g.index!.getX(t * 3 + k)).join(), all = new Set<string>(); for (let t = 0; t < w.index!.count / 3; t++) all.add(key(w, t));
+  const wide = new THREE.PlaneGeometry(8000, 8000, 400, 400).rotateX(-Math.PI / 2), few = cutByCell(wide, new THREE.Matrix4()); ok(few.length > 1 && few.length <= 8, `${few.length} pieces of a land with 320,000 triangles`);
+  const parts = cutByCell(w, m.matrixWorld, 26000); let sum = 0; ok(parts.length >= 8, `${parts.length} pieces of 900 m`); const v = new THREE.Vector3();
+  for (const q of parts) { eq(q.attributes.position, w.attributes.position, 'vertices are copied:'); sum += q.index!.count / 3; for (let t = 0; t < q.index!.count / 3; t++) { const k = key(q, t); ok(all.delete(k), `triangle ${k} twice or unknown`); v.fromBufferAttribute(q.attributes.position as THREE.BufferAttribute, q.index!.getX(t * 3)); ok(q.boundingBox!.containsPoint(v) && q.boundingSphere!.distanceToPoint(v) < 1e-3, 'a vertex outside the bounds'); } ok(q.boundingSphere!.radius < 130, `radius ${q.boundingSphere!.radius.toFixed(0)} m`); }
+  eq([all.size, sum], [0, w.index!.count / 3], 'triangles left over, triangles:'); const cut = cutLarge(root).length; ok(cut > 2 && cut <= CUT_FROM * 1.1 / FILL, `${cut} pieces in the scene`); eq(root.children.length, cut, 'meshes:'); ok(root.children.every(c => (c as THREE.Mesh).castShadow && c.position.x === 120), 'every piece stands and throws like the whole'); eq(cutLarge(root).length, 0, 'cut a second time:');
+});
+test('own shadow: the small map holds the pod alone, reaches round all of it, and every other box leaves room for it', () => {
+  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(), rig = setupPodCascades(sun, scene, 3), group = new THREE.Group(), bow = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); bow.position.z = 10.4; bow.castShadow = true; group.add(bow); scene.add(group);
+  eq((rig.rings[0].light.shadow as THREE.DirectionalLightShadow).camera.layers.mask, 1 << OWN_POD, 'what the small map sees:'); eq(rig.boxes.length, 2, 'boxes that need rocks and plants:'); eq(rig.rings[0].half, SUN_BOX[0], 'without a pod:');
+  rig.own = group; ok(rig.rings[0].half * 0.86 >= 11.2 && rig.rings[0].half < 16.1, `a bow 11 m ahead, box of ${rig.rings[0].half.toFixed(1)} m`); bow.position.z = 3; rig.own = null; rig.own = group; eq(rig.rings[0].half, SUN_BOX[0], 'a short pod:'); rig.dispose();
+});
+test('far shadows: the kept box stands for a while, moves in whole texels and covers every place that shows them', () => {
+  const sun = new THREE.DirectionalLight(), scene = new THREE.Scene(), d = new THREE.Vector3(0.5, 0.42, 0.3).normalize(), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(), up = new THREE.Vector3().crossVectors(d, right).normalize(), rig = setupPodCascades(sun, scene, 3, true, 1, null, true);
+  const pod = new THREE.Vector3(400, 18, -90), along = new THREE.Vector3(0.6, 0, 0.8), fixed = new THREE.Vector3(410, 16, -80), t = 2 / RING_MAP[3], p = new THREE.Vector3(), into = new THREE.Matrix4(); let moved = 0, was = '', u = NaN, v = NaN; const bad: string[] = [];
+  for (let f = 0; f < 600; f++) {
+    sun.target.position.copy(pod); sun.position.copy(pod).addScaledVector(d, 900); rig.update(pod, right, up, along); pod.addScaledVector(along, 2.5);
+    const m = rig.rings[2].matrix, now = m.elements.join(); if (now !== was) { moved++; was = now; p.copy(fixed).applyMatrix4(m); for (const [a, b] of [[p.x / t, u], [p.y / t, v]]) if (!Number.isNaN(b) && Math.abs(a - b - Math.round(a - b)) > 0.02) bad.push(`step ${f}: ${(a - b).toFixed(3)} texels`); u = p.x / t; v = p.y / t; }
+    into.copy(rig.rim).invert(); for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { p.set(x * 0.97, y * 0.97, 0).applyMatrix4(into).applyMatrix4(m); if (Math.max(Math.abs(p.x), Math.abs(p.y)) > 1) bad.push(`step ${f}: corner at ${p.x.toFixed(3)} ${p.y.toFixed(3)}`); }
+  }
+  eq(bad.slice(0, 3), [], 'errors:'); ok(moved >= 600 * 2.5 / 60 / 1.6 && moved < 60, `${moved} boxes for 1,500 m of flight, one per picture would be 300`); rig.dispose();
 });
 test('uniforms: a value all objects share lives in the buffer of the pass, not in the one of every object', () => {
   // (the files of part 3 and the meadow, whose values change from object to object, keep the function of three/tsl)

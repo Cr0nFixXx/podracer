@@ -84,6 +84,7 @@ import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS,
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
+import { cutLarge } from './render/pieces';
 import { lampsOn, shadowLamps, Sight, type ShadowBox } from './sight';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { ForestRuins, RUIN_ROOM, ruinSites } from './forestRuins';
@@ -1076,6 +1077,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   /** Right before a view is drawn: rocks and plants that neither the picture nor its shadows need stay out (sight.ts, plan step 4B). */
+  disposables.push(...cutLarge(group)); // (caves and walls that were one mesh for the whole course)
   const sight = new Sight(); let lampList: THREE.Light[] = [], lampAge = 0;
   const look = (camera: THREE.PerspectiveCamera, scene: THREE.Object3D, boxes: readonly ShadowBox[] | null) => {
     if (lampAge-- <= 0) { lampList = shadowLamps(scene); lampAge = 180; }

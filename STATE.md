@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 53
+**Session Number:** 54
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -121,6 +121,7 @@ Part of the Skill: arena-wa-state
    - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
+   - [ ] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
    - [ ] *4C: Shader und Ladezeit*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
@@ -157,18 +158,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2S
+**Step:** 4BB
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist die Bildrate, weil der Auftraggeber in Issue #33 Ultra und Extrem auf der RTX 4090 als unspielbar meldet (an 9E gerichtet, dieselbe Engine).
+Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebGL2) ist beantwortet. Plan 4B, Punkte 1 und 3.
 
-**Befund:** Ultra zeichnete am Boonta-Kessel im Flug 104 Mio. Dreiecke je Bild, 78 Mio. davon Felsen, die weder im Bild noch im jeweiligen Schattenkasten lagen. Die FPS-Anzeige zählte die auf 0,05 s gekappte Zeit und konnte nie unter 20 fallen.
+**Befund:** Hinter Wänden wurde mitgezeichnet: 247 von 458 Aufrufen am Boonta-Kessel, 318 von 592 am Dschungelfluss. Am Fluss kosteten allein die beiden kleinen Schattenkarten 34 von 96 ms, weil Baumkronen die 18 m breite Karte des Racers dutzendfach überdeckten. Die ferne Schattenkarte wurde jedes zweite Bild vollständig neu gezeichnet.
 
-**Geändert:** eigene Listen je Durchgang für Felsen und Pflanzen (`sight.ts`), globale Werte im gemeinsamen Puffer (`render/shared.ts`), kurzer Zeichenweg für Ruhendes (`render/quickDraw.ts`), Strahlenmaske der Spiegelungen, `frameMeter.ts`. Ultra und Extrem rechnen nativ statt mit 150 %. [Bericht](docs/verlauf/2026-12-30-bildrate.md)
+**Geändert:** Verdeckungsprüfung auf der Karte (`render/behind.ts`, nur WebGPU), kleine Schattenkarte nur noch mit dem eigenen Racer, ferne Karte bleibt 48 m lang stehen und Bewegtes kommt darüber (`render/cascades.ts`), eigene Liste für Lampen (`sight.ts`), große Netze in Abschnitten (`render/pieces.ts`).
 
 ### NEXT STEP
 
+0. **4BB prüfen:** Pflichtprüfungen auf dem veröffentlichten Commit, Messlauf Ultra 1920 x 1080 gegen `61a921a`, dann Bericht und Regeln.
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
 3. **4B weiter:** Verdeckungsprüfung auf der Karte, danach Zwischenspeicher für die ferne Schattenkarte, Extrem messen.
@@ -229,6 +231,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/behind.ts`, `render/pieces.ts` (neu), `render/cascades.ts`, `render/pipeline.ts`, `sight.ts`, `rockKit.ts`, `flora/stand.ts`, `sunShadow.ts`, `world.ts`, `Game.ts` (zwei Aufrufe): Verdeckung, eigene Schattenkarte, ferner Schattenspeicher, große Netze in Abschnitten (4BB).
+- `tools/ci/unit.ts`: vier neue Tests, `sight:` erweitert (4BB).
 - `src/game/sight.ts`, `render/shared.ts`, `render/quickDraw.ts`, `frameMeter.ts` (neu), `rockKit.ts`, `flora/stand.ts`, `flora/index.ts`, `render/cascades.ts`, `render/mirror.ts`, `world.ts`, `Game.ts`: Bildrate ohne sichtbare Verluste (4BA).
 - 46 Dateien unter `src/game/`: `uniform` kommt aus `render/shared.ts` statt aus `three/tsl` (4BA).
 - `tools/harness/runde.mjs`: Messlauf aus dem Mehrdatei-Bau (`build/`). `tools/ci/unit.ts`: zwei Tests (4BA).
@@ -318,6 +322,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| ausstehend | 4BB | `THIS` | `s54_gates.sh` auf der CPU-Sandbox (check, harness:build, build:web, check:net) | PENDING | |
+| ausstehend | 4BB | `THIS` | Bilder alt gegen neu und Messlauf Ultra 1920 x 1080 gegen `61a921a` auf der GPU-Sandbox | PENDING | |
 | 2026-12-30T04:40Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | je Planet eine ganze Runde mit dem Autopiloten auf WebGPU, Stufe Hoch (`runden3.sh`) | PASS | Acht von acht, kein Absturz, keine Meldung, [Bilder](docs/verlauf/2026-12-30-abnahme-teil2.md). |
 | 2026-12-30T04:42Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | WebGL2, 12 s: `mosespa`, `howler`, `canopy`, `oovo` | PASS | Keine Fehler. Bilder über `gl.sh` angesehen, Heulerschlucht gegen `5f6be6b` verglichen: 53 dB. |
 | 2026-12-30T04:34Z | 4BA | `344a9524bf4df9eee92a1860b71904b9af57fe72` | Modultest `uniforms: a value`, Typprüfung; sonst nur Dokumente | PASS | Neuer Wächtertest. |
@@ -510,7 +516,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2S: Abnahme abgeschlossen, WebGL2-Bilder. Nur Dokumente.
+- `THIS`: 4BB: verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferner Schattenspeicher, große Netze in Abschnitten.
+- **`61a921a58e436c74a893dac6ff3781bb9b1d5712`:** 2S: Abnahme abgeschlossen, WebGL2-Bilder. Nur Dokumente.
 - **`f9f32f7f6f5ab308f69de312040dac6032afe788`:** 2S: ganze Runde je Planet, Abnahmebericht. Nur Dokumente.
 - **`344a9524bf4df9eee92a1860b71904b9af57fe72`:** 4BA: Wächtertest für gemeinsame Werte, Messwerte im Bericht, Speicherbudget.
 - **`1e84b745b1e8a40cc391991b8c678c1268f3ff61`:** 4BA: Ultra und Extrem nativ statt 150 %, halbe Strahlen auf trockenem Land, größere Bodenblöcke, Rundenzeiten im Messbericht, Bericht und Regeln.

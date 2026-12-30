@@ -6,7 +6,7 @@ import * as TSLmod from 'three/tsl';
 import { ImpostorAtlas } from 'three/examples/jsm/utils/ImpostorAtlas.js';
 import type { LeafAtlas } from './leafAtlas';
 import { bakeMaterial, LeafMaterial, pattern, plantState, type PlantState } from './material';
-import { CAST_FAR, CAST_NEAR, type Sight } from '../sight';
+import { CAST_FAR, CAST_NEAR, CAST_POD, type Sight } from '../sight';
 import { gustAt, WIND } from './wind';
 import { uniform, uniformArray } from '../render/shared';
 
@@ -33,7 +33,7 @@ const instanced = (base: THREE.BufferGeometry, n: number) => {
 const card = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(12).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 
 /** one instanced object and the plants in it */ interface Part { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; ids: number[] }
-interface Stage extends Part { state: PlantState; from: number; to: number; /** the plants at this distance, all round the camera */ all: number[]; /** what only throws shadows (sight.ts) */ near: Part | null; far: Part | null }
+interface Stage extends Part { state: PlantState; from: number; to: number; /** the plants at this distance, all round the camera */ all: number[]; /** what only throws shadows (sight.ts) */ near: Part | null; pod: Part | null; far: Part | null }
 
 export class Stand {
   readonly plants: Plant[] = []; readonly group = new THREE.Group(); private a!: Float32Array; private b!: Float32Array; private c!: Uint8Array; private readonly grid = new Map<number, number[]>();
@@ -46,7 +46,7 @@ export class Stand {
     const { plants, spec } = this, n = plants.length; if (!n) return; this.a = new Float32Array(n * 4); this.b = new Float32Array(n * 4); this.c = new Uint8Array(n * 4);
     plants.forEach((p, i) => { this.write(i, p); const key = this.key(p.x, p.z), list = this.grid.get(key); if (list) list.push(i); else this.grid.set(key, [i]); this.tallest = Math.max(this.tallest, p.scale); });
     for (const [geo, from, to] of [[spec.near, 0, spec.reach[0]], [spec.mid, spec.reach[0], spec.reach[1]]] as const) {
-      const g = instanced(geo, Math.min(n, 1400)), m = new THREE.Mesh(g, this.mat), state = plantState(spec.height, spec.sway, spec.pace, spec.soft); m.name = `${spec.name} ${from ? 'mittel' : 'nah'}`; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = spec.shadow; m.userData.state = state; m.visible = false; this.group.add(m); this.stages.push({ mesh: m, geo: g, state, from, to, ids: [], all: [], near: null, far: null });
+      const g = instanced(geo, Math.min(n, 1400)), m = new THREE.Mesh(g, this.mat), state = plantState(spec.height, spec.sway, spec.pace, spec.soft); m.name = `${spec.name} ${from ? 'mittel' : 'nah'}`; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = spec.shadow; m.userData.state = state; m.visible = false; this.group.add(m); this.stages.push({ mesh: m, geo: g, state, from, to, ids: [], all: [], near: null, pod: null, far: null });
     }
     this.setReach(1);
   }
@@ -88,7 +88,7 @@ export class Stand {
     if (split && this.spec.shadow && !this.stages[0].near) {
       this.ball = this.reachOfBall();
       const twin = (s: Stage, layer: number): Part => { const geo = instanced(s === this.stages[0] ? this.spec.near : this.spec.mid, s.geo.attributes.iA.count), mesh = new THREE.Mesh(geo, this.mat); mesh.name = s.mesh.name; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; mesh.layers.set(layer); mesh.userData.state = s.state; this.holder.add(mesh); return { mesh, geo, ids: [] }; };
-      for (const s of this.stages) { s.near = twin(s, CAST_NEAR); s.far = twin(s, CAST_FAR); } this.group.add(this.holder);
+      for (const s of this.stages) { s.near = twin(s, CAST_NEAR); s.pod = twin(s, CAST_POD); s.far = twin(s, CAST_FAR); } this.group.add(this.holder);
     }
     if (!this.spec.shadow && this.ball === 1) this.ball = this.reachOfBall();
     this.holder.visible = split; for (const s of this.stages) s.mesh.castShadow = this.spec.shadow && !split; this.spread(false);
@@ -97,8 +97,8 @@ export class Stand {
   private spread(fresh: boolean) {
     const s = this.sight, q = this.plants, r = (i: number) => this.ball * q[i].scale * Math.max(1, q[i].tall);
     for (const g of this.stages) {
-      this.fill(g, s?.boxed ? g.all.filter(i => s.sees(q[i].x, q[i].z, r(i))) : g.all, fresh); if (!s?.boxed || !g.near || !g.far) continue;
-      this.fill(g.near, g.all.filter(i => s.throwsNear(q[i].x, q[i].y, q[i].z, r(i))), fresh); this.fill(g.far, g.all.filter(i => s.throwsFar(q[i].x, q[i].y, q[i].z, r(i))), fresh);
+      this.fill(g, s?.boxed ? g.all.filter(i => s.sees(q[i].x, q[i].z, r(i))) : g.all, fresh); if (!s?.boxed || !g.near || !g.pod || !g.far) continue;
+      this.fill(g.near, g.all.filter(i => s.throwsNear(q[i].x, q[i].y, q[i].z, r(i))), fresh); this.fill(g.pod, g.all.filter(i => s.throwsPod(q[i].x, q[i].y, q[i].z, r(i))), fresh); this.fill(g.far, g.all.filter(i => s.throwsFar(q[i].x, q[i].y, q[i].z, r(i))), fresh);
     }
   }
   private fill(part: Part, ids: number[], fresh: boolean) {
@@ -110,7 +110,7 @@ export class Stand {
   around(x: number, z: number, r: number, visit: (p: Plant, i: number) => void) { for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gz = Math.floor((z - r) / CELL); gz <= Math.floor((z + r) / CELL); gz++) for (const i of this.grid.get(gx * 100003 + gz) ?? []) { const p = this.plants[i]; if (p.scale > 0 && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) visit(p, i); } }
   shed(i: number, left: number) { const p = this.plants[i]; p.snow = Math.min(p.snow, left); this.c[i * 4 + 3] = p.snow * 255; this.dirty.add(i); }
   get triangles() { return this.stages.reduce((t, s) => t + (s.geo.index!.count / 3) * s.geo.instanceCount, 0) + (this.far ? this.far.geo.instanceCount * 2 : 0); }
-  dispose() { this.spec.near.dispose(); this.spec.mid.dispose(); for (const s of this.stages) for (const p of [s, s.near, s.far]) p?.geo.dispose(); if (this.far) { this.far.geo.dispose(); (this.far.mesh.material as THREE.Material).dispose(); } (this.atlas as N)?.dispose?.(); }
+  dispose() { this.spec.near.dispose(); this.spec.mid.dispose(); for (const s of this.stages) for (const p of [s, s.near, s.pod, s.far]) p?.geo.dispose(); if (this.far) { this.far.geo.dispose(); (this.far.mesh.material as THREE.Material).dispose(); } (this.atlas as N)?.dispose?.(); }
 }
 
 /** A card that turns to the eye and mixes the two views beside it, each shifted by the depth it holds: the crown keeps its volume. */

@@ -7,7 +7,7 @@
 // world, however many stones lie in it.
 import * as THREE from 'three';
 import { carve, FAMILY_SIZE, rockOf, type Carved, type Family } from './rockField';
-import { CAST_FAR, CAST_NEAR, type Sight } from './sight';
+import { CAST_FAR, CAST_NEAR, CAST_POD, type Sight } from './sight';
 import { newTextureWorker } from './textures';
 
 export interface RockForm {
@@ -108,7 +108,7 @@ class RockSet {
 
 export class RockField {
   private readonly at0: Int8Array; private readonly at: Float32Array; private readonly ball: Float32Array; private readonly ends: number[]; private readonly eye = new THREE.Vector3(1e9, 0, 0); private lod = 0; private reach = 0;
-  /** what the camera sees, what throws near the pod, what throws into the far box (sight.ts) */ private readonly view: RockSet; private near: RockSet | null = null; private far: RockSet | null = null;
+  /** what the camera sees, what throws near the pod, into its own small box, into the far box (sight.ts) */ private readonly view: RockSet; private near: RockSet | null = null; private pod: RockSet | null = null; private far: RockSet | null = null;
   private readonly tmp = new THREE.Matrix4(); private sight: Sight | null = null; private readonly make: (layer: number) => RockSet;
 
   constructor(private readonly forms: RockForm[], private readonly spots: RockSpot[], mat: THREE.Material, group: THREE.Object3D, private readonly o: FieldOptions) {
@@ -126,7 +126,7 @@ export class RockField {
   /** near enough to be drawn at all (for the test) */ shownAt(i: number) { return this.at0[i] >= 0; }
   /** this rock throws a shadow at the distance it stands at (for the test) */ throwsAt(i: number) { return this.at0[i] >= 0 && this.throws(this.at0[i]); }
   /** the objects of the picture */ get meshes() { return this.view.meshes; }
-  /** the objects that only throw shadows */ get casters() { return [...this.near?.meshes ?? [], ...this.far?.meshes ?? []]; }
+  /** the objects that only throw shadows */ get casters() { return [...this.near?.meshes ?? [], ...this.pod?.meshes ?? [], ...this.far?.meshes ?? []]; }
 
   /** `lod2` = square of the setting "LOD-Distanz", `shadows` = how far away scenery throws shadows, metres */
   update(eye: THREE.Vector3, lod2: number, shadows: number) {
@@ -142,19 +142,19 @@ export class RockField {
   /** Right before a view is drawn: leaves out what neither the picture nor a shadow of it needs. */
   sift(sight: Sight) {
     const split = sight.boxed, first = !this.sight; this.sight = sight;
-    if (split && !this.near) { this.near = this.make(CAST_NEAR); this.far = this.make(CAST_FAR); }
+    if (split && !this.near) { this.near = this.make(CAST_NEAR); this.pod = this.make(CAST_POD); this.far = this.make(CAST_FAR); }
     if (first || split === this.view.meshes[0]?.castShadow) for (const m of this.view.meshes) m.castShadow = !split && this.throws(m.userData.level as number);
-    if (!split) { this.near?.clear(); this.far?.clear(); }
+    if (!split) { this.near?.clear(); this.pod?.clear(); this.far?.clear(); }
     for (let i = 0, n = this.spots.length; i < n; i++) this.place(i);
   }
   private place(i: number) {
     const l = this.at0[i], s = this.sight, b = this.ball, x = b[i * 4], y = b[i * 4 + 1], z = b[i * 4 + 2], r = b[i * 4 + 3];
     // (without boxes of their own the shadows come from the objects of the picture, and then all of them have to stay)
-    this.view.move(i, l >= 0 && (!s?.boxed || s.sees(x, z, r)) ? l : -1); if (!s?.boxed || !this.near || !this.far) return;
-    this.near.move(i, l >= 0 && s.throwsNear(x, y, z, r) ? l : -1); this.far.move(i, l >= 0 && s.throwsFar(x, y, z, r) ? l : -1);
+    this.view.move(i, l >= 0 && (!s?.boxed || s.sees(x, z, r)) ? l : -1); if (!s?.boxed || !this.near || !this.pod || !this.far) return;
+    this.near.move(i, l >= 0 && s.throwsNear(x, y, z, r) ? l : -1); this.pod.move(i, l >= 0 && s.throwsPod(x, y, z, r) ? l : -1); this.far.move(i, l >= 0 && s.throwsFar(x, y, z, r) ? l : -1);
   }
   /** how many rocks are in which level */ counts() { return this.view.bins.reduce((s, b) => { b.forEach((q, l) => { s[l] = (s[l] ?? 0) + q.list.length; }); return s; }, [] as number[]); }
   get total() { return this.spots.length; }
   matrixOf(i: number) { return this.tmp.copy(this.spots[i].matrix); }
-  dispose() { for (const q of [this.view, this.near, this.far]) q?.dispose(); for (const f of this.forms) for (const g of f.levels) g.dispose(); }
+  dispose() { for (const q of [this.view, this.near, this.pod, this.far]) q?.dispose(); for (const f of this.forms) for (const g of f.levels) g.dispose(); }
 }

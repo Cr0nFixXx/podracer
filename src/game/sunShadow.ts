@@ -80,6 +80,7 @@ export interface SunShadow {
   /** shadow quality switched live (single map only) */ setQuality(q: number): void;
   /** every frame, after the sun and its target have been placed: `centre` = the target, the two axes of the light's plane */
   update(centre: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, /** where the pod flies (boxes of the next chain) */ along?: THREE.Vector3): void;
+  /** the pod in the middle: it has a small map of its own (render/cascades.ts) */ own?: THREE.Object3D | null;
   /** the maps are boxes of a fixed place in the world (render/cascades.ts), not slices of the camera's view */ readonly boxed?: boolean;
   /** the camera's field of view changed: the cascades follow */ onFov(): void;
   /** The shadow maps in use: one – or the near and the far cascade. Empty until the first material has been built (three creates

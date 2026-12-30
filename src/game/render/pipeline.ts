@@ -10,6 +10,7 @@ import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import type { GfxSettings } from '../settings';
 import { LakeMirror } from '../lakeMirror';
 import { PostFX } from '../post';
+import { Behind } from './behind';
 import { onePicture, warmChain, type PostChain } from './chain';
 import { Exposure } from './exposure';
 import { Grade, type PostEnv } from './grade';
@@ -44,6 +45,7 @@ export class NextPost implements PostChain {
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
   private readonly scenePass: N; private readonly ground: Grounding | null = null; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
+  /** leaves out what stands behind something (WebGPU, needs the depth of the pre-pass) */ readonly behind: Behind | null = null;
   /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0; private readonly output: Output;
   /** motion blur and depth of field */ readonly blur = new LensBlur(); private blurOn = false; private blurAmount = 1; private fresh = true;
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
@@ -54,6 +56,7 @@ export class NextPost implements PostChain {
     const own = <T extends { dispose?: () => void }>(d: T): T => { this.own.push(d); return d; };
     this.camera = camera; this.renderer = renderer; this.temporal = gfx.aa === 'smaa';
     const pre = this.pre = needsPrepass(gfx) ? own(new Prepass(scene, camera, env)) : null;
+    if (pre) { const behind = this.behind = own(new Behind(renderer, scene)), first = pre.pass.updateBefore.bind(pre.pass); pre.pass.updateBefore = (frame: N) => { const r = first(frame); behind.test(camera, pre.pass.renderTarget.depthTexture); return r; }; }
     const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
     const depth: N = pre ? pre.depth : lit.getTextureNode('depth');
     if (pre) this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own });
@@ -101,7 +104,7 @@ export class NextPost implements PostChain {
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
   render(dt = 1 / 60) {
-    this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) this.cut(); this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
+    this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) { this.cut(); this.behind?.reset(); } this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
     this.blur.begin(dt, this.blurOn ? this.blurAmount : 0, this.camera.aspect, cut);
     this.ground?.begin(this.renderer.getDrawingBufferSize(this.size).y);
     this.air.begin(dt); this.exposure.begin(dt, this.night); onePicture(this.scene, () => this.pipeline.render()); this.exposure.end(); this.air.end();

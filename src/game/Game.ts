@@ -313,7 +313,7 @@ export class Game {
     // range, depth and soft ends of the sun shadows – one map or two cascades (`gfx.csm`): sunShadow.ts
     // The next chain has three boxes round the pod instead (render/cascades.ts); splitscreen keeps the single map, one box cannot follow two pods.
     this.hot = gfx.engine === 'next' && isHot(theme.id) ? new HotLand(this.scene, gfx.shadows > 0 && !this.split) : null; // (the second sun of the desert worlds)
-    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1, this.hot) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
+    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1, this.hot, this.backend === 'WebGPU') : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
 
     // track & world
     this.loadMs.init = Math.round(performance.now() - tL0);
@@ -1604,7 +1604,7 @@ export class Game {
     if (view.cameraCut) { this.hudTimer = 0.09; view.cameraCut = false; this.post.cut(); }
     cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
-    this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
+    this.sunShadow.own = p.visual?.group ?? null; this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
   }
 
   /** The shadow box follows the point (the player), its centre `ahead` metres along (fx, fz); snapped to whole texels of the map in
