@@ -1,3 +1,4 @@
+import { lattice } from './lattice';
 import { landView, streamBed } from './riverRun';
 import * as THREE from 'three';
 import type { ThemeDef } from './data';
@@ -22,7 +23,7 @@ import { CANYON_REV, WALL_RISE, canyonPlan, isCut, landBack, type CanyonPlan } f
  *  - Three-layer biome-authentic skyline silhouettes fading into horizon haze
  * ---------------------------------------------------------------------------------------------- */
 
-function h2(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+const h2 = lattice;
 function vnoise(x: number, y: number) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
   const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
@@ -120,27 +121,37 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   const otherStretch = (m: number, n: number) => { const pm = Math.floor(m / 1e6); if (pm !== Math.floor(n / 1e6)) return true; let di = Math.abs(m - n); if (pathClosed[pm]) di = Math.min(di, pathN[pm] - di); return di > 100; };
   for (const s of allCoarse) { const k = key(Math.floor(s.x / cell), Math.floor(s.z / cell)); let a = allGrid.get(k); if (!a) { a = []; allGrid.set(k, a); } a.push(s); }
   const sparse: Sample[] = []; for (let i = 0; i < td.main.samples.length; i += 20) if (!td.main.samples[i].bridge) sparse.push(td.main.samples[i]);
+  const sparseX = Float64Array.from(sparse, s => s.x), sparseZ = Float64Array.from(sparse, s => s.z);
   const avgY = td.main.samples.reduce((a, s) => a + s.y, 0) / td.N;
 
+  // The samples in the 7 x 7 cells round a place, in the order they were always asked in. Gathered once per cell: the 49 look-ups for every
+  // question about the ground were a tenth of the loading time (4C, 30.12.2026).
+  interface Round { s: Sample[]; m: number[]; x: Float64Array; z: Float64Array }
+  const rounds = new Map<number, Round>(); let lastRound: Round | null = null, lastKey = NaN;
+  const roundOf = (cx: number, cz: number): Round => {
+    const k = key(cx, cz); if (k === lastKey) return lastRound!; let r = rounds.get(k);
+    if (!r) {
+      const s: Sample[] = [], m: number[] = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const q = key(cx + i, cz + j), arr = grid.get(q); if (!arr) continue; const mt = gridM.get(q)!; for (let n = 0; n < arr.length; n++) { s.push(arr[n]); m.push(mt[n]); } }
+      rounds.set(k, r = { s, m, x: Float64Array.from(s, q => q.x), z: Float64Array.from(s, q => q.z) });
+    }
+    lastKey = k; return lastRound = r;
+  };
   const nearest = (x: number, z: number) => {
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell); let bd = 1e12, bs: Sample | null = null;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const arr = grid.get(key(cx + i, cz + j)); if (!arr) continue; for (const s of arr) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } } }
-    if (!bs) { for (const s of sparse) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bs = s; } } }
+    const { s: S, x: X, z: Z } = roundOf(Math.floor(x / cell), Math.floor(z / cell)); let bd = 1e12, bs: Sample | null = null, at = -1;
+    for (let q = 0; q < X.length; q++) { const d = (X[q] - x) ** 2 + (Z[q] - z) ** 2; if (d < bd) { bd = d; at = q; } } if (at >= 0) bs = S[at];
+    if (!bs) { for (let q = 0; q < sparseX.length; q++) { const d = (sparseX[q] - x) ** 2 + (sparseZ[q] - z) ** 2; if (d < bd) { bd = d; at = q; } } bs = sparse[at]; }
     return { d: Math.sqrt(bd), s: bs! };
   };
   // The nearest sample AND the nearest sample of another stretch (results in c0 / c1, centre distances cd0 / cd1; c1 = null: none within reach).
   let c0: Sample | null = null, c1: Sample | null = null, cd0 = 0, cd1 = 0;
   const near2 = (x: number, z: number) => {
-    const cx = Math.floor(x / cell), cz = Math.floor(z / cell); let b0 = 1e12, b1 = 1e12, m0 = 0; c0 = null; c1 = null;
-    for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
-      const k = key(cx + i, cz + j), arr = grid.get(k); if (!arr) continue; const mt = gridM.get(k)!;
-      for (let q = 0; q < arr.length; q++) {
-        const s = arr[q], d = (s.x - x) ** 2 + (s.z - z) ** 2;
-        if (d < b0) { if (c0 && otherStretch(mt[q], m0)) { c1 = c0; b1 = b0; } c0 = s; b0 = d; m0 = mt[q]; }
-        else if (d < b1 && otherStretch(mt[q], m0)) { c1 = s; b1 = d; }
-      }
+    const { s: S, m: M, x: X, z: Z } = roundOf(Math.floor(x / cell), Math.floor(z / cell)); let b0 = 1e12, b1 = 1e12, m0 = 0, i0 = -1, i1 = -1;
+    for (let q = 0; q < X.length; q++) {
+      const d = (X[q] - x) ** 2 + (Z[q] - z) ** 2;
+      if (d < b0) { if (i0 >= 0 && otherStretch(M[q], m0)) { i1 = i0; b1 = b0; } i0 = q; b0 = d; m0 = M[q]; }
+      else if (d < b1 && otherStretch(M[q], m0)) { i1 = q; b1 = d; }
     }
-    cd0 = Math.sqrt(b0); cd1 = Math.sqrt(b1);
+    c0 = i0 < 0 ? null : S[i0]; c1 = i1 < 0 ? null : S[i1]; cd0 = Math.sqrt(b0); cd1 = Math.sqrt(b1);
   };
   const edgeDist = (x: number, z: number) => { near2(x, z); if (!c0) { const n = nearest(x, z); return n.d - n.s.hw; } const e0 = cd0 - (c0 as Sample).hw; return c1 ? Math.min(e0, cd1 - (c1 as Sample).hw) : e0; };
   const canyon = canyonPlan(td, edgeDist), wallGap = landBack(meshCell);
@@ -417,17 +428,26 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   const BRIDGE_CLEAR = 1.5, bridgeSide = 2 + meshCell * 1.5;
   const underBridges = (x: number, z: number, h: number) => Math.min(h, ceil(x, z));
   let dkS: Sample | null = null, dkE = 0; // the deck nearest to the last place `ceil` was asked about, and the metres to its edge
+  // (4C: what does not depend on the place is worked out once per cell. The exact distance is only asked where a rough one says it could matter: the
+  //  answer is the same to the last bit, and this was a seventh of the time the land takes.)
+  interface Decks { q: Sample[]; x: Float64Array; z: Float64Array; hw: Float64Array; base: Float64Array; right: Float64Array; left: Float64Array }
+  const deckBins = new Map<number, Decks | null>();
+  const decksOf = (k: number): Decks | null => {
+    let d = deckBins.get(k); if (d !== undefined) return d; const q = bridgeBins.get(k);
+    // (2KW: in the desert the ramp of 50 degrees beside a deck was a ditch with bare sides, 14 km of it. There the land comes up as steeply as
+    //  behind any canyon wall, `canyonWalls` stands in front of it)
+    const side = (s: Sample, sd: number) => canyon ? Math.max(5.5, canyon.footAt(s, sd)) + wallGap : bridgeSide;
+    d = q ? { q, x: Float64Array.from(q, s => s.x), z: Float64Array.from(q, s => s.z), hw: Float64Array.from(q, s => s.hw), base: Float64Array.from(q, s => s.y + s.ramp - Math.abs(s.bank) * s.hw - BRIDGE_CLEAR), right: Float64Array.from(q, s => side(s, 1)), left: Float64Array.from(q, s => side(s, -1)) } : null;
+    deckBins.set(k, d); return d;
+  };
   const ceil = (x: number, z: number, own?: (q: Sample) => boolean) => {
-    dkS = null; dkE = 1e9;
-    const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
-    let low = Infinity;
-    for (const q of arr) {
-      const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80 || own?.(q)) continue; if (e < dkE) { dkE = e; dkS = q; }
-      // (2KW: in the desert the ramp of 50 degrees beside a deck was a ditch with bare sides, 14 km of it. There the land comes up as steeply as
-      //  behind any canyon wall, `canyonWalls` stands in front of it)
-      const side = canyon ? Math.max(5.5, canyon.footAt(q, (x - q.x) * q.rx + (z - q.z) * q.rz)) + wallGap : bridgeSide;
-      const c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + Math.max(0, e - side) * (canyon ? 7 : 1.2);
-      if (c < low) low = c;
+    dkS = null; dkE = 1e9; const D = decksOf(key(Math.floor(x / cell), Math.floor(z / cell))); if (!D) return Infinity;
+    let low = Infinity; const steep = canyon ? 7 : 1.2, n = D.x.length;
+    for (let i = 0; i < n; i++) {
+      const ux = D.x[i] - x, uz = D.z[i] - z, hw = D.hw[i], rough = Math.sqrt(ux * ux + uz * uz) - hw; if (rough > 80.001) continue;
+      const q = D.q[i], side = (x - q.x) * q.rx + (z - q.z) * q.rz >= 0 ? D.right[i] : D.left[i]; if (rough > dkE + 1e-6 && D.base[i] + Math.max(0, rough - 1e-6 - side) * steep > low + 1e-6) continue;
+      const e = Math.hypot(ux, uz) - hw; if (e > 80 || own?.(q)) continue; if (e < dkE) { dkE = e; dkS = q; }
+      const c = D.base[i] + Math.max(0, e - side) * steep; if (c < low) low = c;
     }
     return low;
   };

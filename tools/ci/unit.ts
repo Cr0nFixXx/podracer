@@ -129,6 +129,10 @@ import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
 import { CAST_FAR, CAST_NEAR, CAST_POD, OWN_POD, Sight, UNSEEN } from '../../src/game/sight';
 import { Behind } from '../../src/game/render/behind';
 import { showEveryKind } from '../../src/game/render/everyKind';
+import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces } from '../../src/game/landWork';
+import { lattice } from '../../src/game/lattice';
+import { courseLand } from '../../src/game/courses';
+import { rims } from '../../src/game/landSeal';
 import { CUT_FROM, cutByCell, cutLarge, FILL } from '../../src/game/render/pieces';
 import { FrameMeter } from '../../src/game/frameMeter';
 import { uniform } from '../../src/game/render/shared';
@@ -2075,6 +2079,25 @@ test('warm-up: one object of every kind is shown wherever it stands, and afterwa
   const all = [near, twin, far, plain, many, away], state = () => all.map(o => [o.visible, o.frustumCulled, o.castShadow].join()), was = state(), back = showEveryKind(root);
   ok(!near.frustumCulled && near.visible && !near.castShadow, 'the first of its kind'); ok(!twin.visible && twin.frustumCulled, 'its twin needs nothing'); for (const m of [far, plain, many]) ok(m.visible && !m.frustumCulled && m.castShadow, 'a kind of its own, out of sight until now'); ok(away.visible, 'the group it stands in');
   back(); eq(state(), was, 'left behind:');
+});
+test('land: the number at a lattice point is the one the formula gives, bit by bit, also for places that share a drawer', () => {
+  const plain = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, R = mulberry32(77); let n = 0;
+  for (let k = 0; k < 60000; k++) { const wide = k % 3 ? 40 : 90000, x = Math.floor((R() - 0.5) * wide), y = Math.floor((R() - 0.5) * wide); if (!Object.is(lattice(x, y) + 0, plain(x, y) + 0)) n++; } eq(n, 0, 'other numbers:');
+  for (const [x, y] of [[0, 0], [-1, 5], [0.5, 3], [2.25, -7.75], [1e12, 4]]) eq(lattice(x, y), plain(x, y), `${x}, ${y}:`); ok(Number.isNaN(lattice(NaN, 0)) && lattice(0, 0) === plain(0, 0), 'a place that is no number leaves nothing behind');
+});
+test('land: the open edges of a sheet are found in the order they came, each once, and points at one place count as one', () => {
+  const sheet = (at: number[][], ix: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at.flat(), 3)); g.setIndex(ix); return g; };
+  const { at, out } = rims([sheet([[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0]], [0, 1, 2, 0, 2, 3]), sheet([[4, 0.004, 0], [9, 0, 0], [4, 3, 0.002]], [0, 1, 2])]); eq(at.length / 3, 5, 'points:');
+  eq(out.map(([a, b]) => `${a}-${b}`), ['0-1', '2-3', '0-3', '1-4', '2-4'], 'open edges:'); eq(rims([]).out.length, 0, 'nothing at all:');
+});
+test('land: what the worker sends back is the rock the page would make itself, and it is ordered once for one land', () => {
+  const o = { track: 'dunepass', geometry: 1, detail: 0.6, drawDistance: 1, apart: false }, def = TRACKS.find(t => t.id === o.track)!, td = landView(buildTrack(def)), field = courseLand(td, makeTerrainField(td, THEMES[def.theme], terrainCell(1))), land = terrainMeshHeight(field, landExtent(td, 1), 1), own: Faces = new Map(), here = rimWork(td, field, land, o, own), want = rimSum(here, own);
+  // (as it comes through the post of the browser: handed over, so the worker is left with empty lists)
+  const made = landOrder(o), first = made.parts[0].a[0][1], sent = structuredClone(made, { transfer: buffersOf(made) }), faces: Faces = new Map(); eq(first.length, 0, 'handed over, not copied:'); ok(own.size > 300 && here.parts.length > 20, `${here.parts.length} meshes, ${own.size} profiles`); eq(rimSum(unpackRim(sent, td, faces), faces), want, 'worker against page:');
+  const G = globalThis as { Worker?: unknown }, was = G.Worker; let asked = 0, ended = 0;
+  class Mute { onmessage = null; onerror = null; terminate() { ended++; } postMessage() { asked++; } }
+  try { G.Worker = Mute; setLandWorkerFactory(() => new Mute() as unknown as Worker); orderLand(o); orderLand({ ...o }); eq(asked, 1, 'orders for one land:'); orderLand({ ...o, track: 'boonta' }); eq([asked, ended], [2, 1], 'another land ends the first:'); orderLand({ ...o, track: 'reef' }); eq([asked, ended], [2, 2], 'a course without a rim:'); } finally { setLandWorkerFactory(null); G.Worker = was; }
+  eq(TRACKS.filter(t => hasRim(t.id)).map(t => t.id).sort(), ['boonta', 'canopy', 'dunepass', 'frost', 'howler', 'jungle', 'mosespa'], 'courses with a rim:');
 });
 test('far shadows: the kept box stands for a while, moves in whole texels and covers every place that shows them', () => {
   const sun = new THREE.DirectionalLight(), scene = new THREE.Scene(), d = new THREE.Vector3(0.5, 0.42, 0.3).normalize(), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(), up = new THREE.Vector3().crossVectors(d, right).normalize(), rig = setupPodCascades(sun, scene, 3, true, 1, null, true);

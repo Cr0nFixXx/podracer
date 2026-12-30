@@ -35,6 +35,8 @@ import { podCollision, podEnvelope } from './podDesigns';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { showEveryKind } from './render/everyKind';
+import { surfaceCore } from './render/surface';
+import { orderLand, wallsApart } from './landWork';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
 import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
@@ -251,6 +253,7 @@ export class Game {
     // Load-time optimisation: texture workers start NOW and run in parallel with renderer init, track build and sky/PMREM setup
     beginTextureEpoch(); // textures of the world before the previous one are released
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx, trackDef.id), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
+    orderLand({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: wallsApart(trackDef.id, gfx.engine === 'next' && surfaceCore()) }); // (the rock beside the road, in a worker of its own)
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
@@ -391,14 +394,14 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
-    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = showEveryKind(this.world.group);
+    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = [this.world.group, ...this.pods.flatMap(p => !p.isPlayer && p.visual ? [p.visual.group] : [])].map(showEveryKind); // (4CA: also the Gegner on the grid behind the player: they came into the picture during the first lap, and their shaders with them)
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
         v.post.mirror?.warmup(v.camera, this.pods);
         await v.post.warmup(r);
       }
-    } finally { restoreLakes(); restoreKinds(); }
+    } finally { restoreLakes(); restoreKinds.forEach(f => f()); }
     r.setCanvasTarget(this.views[0].target);
     this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();

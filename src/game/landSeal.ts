@@ -11,24 +11,29 @@ export interface SealInput { parts: THREE.BufferGeometry[]; /** height of the dr
 
 /** edges closer to the ground than this are left alone: the terrain covers them */
 const LOW = 0.12, DEEP = 1.3;
-const GRID = 50, SPAN = 4194304;
+const GRID = 50;
+
+/** Numbers for keys, open addressing, in the order they came: a text for every point and a Map of all edges took 9.5 s at the Boonta-Kessel (4C, 30.12.2026). */
+const spread = (a: number, b: number, c: number) => { let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177); h ^= h >>> 15; h = Math.imul(h, 2246822519); return h ^ (h >>> 13); };
+const sizeFor = (n: number) => { let s = 1024; while (s < n * 2) s *= 2; return s; };
 
 /** Every edge of the sheets that only one triangle uses, points at one place counted as one: [point a, point b, the third point of its triangle]. */
-function rims(parts: THREE.BufferGeometry[]) {
-  const ids = new Map<string, number>(), at: number[] = [], tone: number[] = [], seen = new Map<number, number>();
+export function rims(parts: THREE.BufferGeometry[]) {
+  let points = 0, corners = 0; for (const g of parts) { points += g.getAttribute('position').count; corners += g.index!.count; }
+  const at: number[] = [], tone: number[] = [], P = sizeFor(points), slotP = new Int32Array(P).fill(-1), px = new Int32Array(points), py = new Int32Array(points), pz = new Int32Array(points);
+  const E = sizeFor(corners), slotE = new Int32Array(E).fill(-1), ea = new Int32Array(corners), eb = new Int32Array(corners), ew = new Int32Array(corners); let edges = 0;
+  // (the value remembers the third corner; −1 = the edge has a second triangle and is closed)
+  const edge = (u: number, v: number, w: number) => { const a = Math.min(u, v), b = Math.max(u, v); let k = spread(a, b, 0) & (E - 1); for (; ;) { const e = slotE[k]; if (e < 0) { slotE[k] = edges; ea[edges] = a; eb[edges] = b; ew[edges++] = w; return; } if (ea[e] === a && eb[e] === b) { ew[e] = -1; return; } k = (k + 1) & (E - 1); } };
   for (const g of parts) {
     const p = g.getAttribute('position').array as Float32Array, c = g.getAttribute('color')?.array as Float32Array | undefined, ix = g.index!.array, of = new Int32Array(p.length / 3);
     for (let i = 0; i < of.length; i++) {
-      const k = `${Math.round(p[i * 3] * GRID)},${Math.round(p[i * 3 + 1] * GRID)},${Math.round(p[i * 3 + 2] * GRID)}`; let id = ids.get(k);
-      if (id === undefined) { id = at.length / 3; ids.set(k, id); at.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); tone.push(c ? c[i * 3] : 1, c ? c[i * 3 + 1] : 1, c ? c[i * 3 + 2] : 1); } of[i] = id;
+      const x = Math.round(p[i * 3] * GRID), y = Math.round(p[i * 3 + 1] * GRID), z = Math.round(p[i * 3 + 2] * GRID); let k = spread(x, y, z) & (P - 1), id = -1;
+      while ((id = slotP[k]) >= 0 && !(px[id] === x && py[id] === y && pz[id] === z)) k = (k + 1) & (P - 1);
+      if (id < 0) { id = at.length / 3; slotP[k] = id; px[id] = x; py[id] = y; pz[id] = z; at.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); tone.push(c ? c[i * 3] : 1, c ? c[i * 3 + 1] : 1, c ? c[i * 3 + 2] : 1); } of[i] = id;
     }
-    for (let t = 0; t < ix.length; t += 3) {
-      const a = of[ix[t]], b = of[ix[t + 1]], d = of[ix[t + 2]]; if (a === b || b === d || d === a) continue;
-      // (the value remembers the third corner; −1 = the edge has a second triangle and is closed)
-      for (const [u, v, w] of [[a, b, d], [b, d, a], [d, a, b]] as const) { const k = Math.min(u, v) * SPAN + Math.max(u, v); seen.set(k, seen.has(k) ? -1 : w); }
-    }
+    for (let t = 0; t < ix.length; t += 3) { const a = of[ix[t]], b = of[ix[t + 1]], d = of[ix[t + 2]]; if (a === b || b === d || d === a) continue; edge(a, b, d); edge(b, d, a); edge(d, a, b); }
   }
-  const out: [number, number, number][] = []; for (const [k, w] of seen) if (w >= 0) out.push([Math.floor(k / SPAN), k % SPAN, w]);
+  const out: [number, number, number][] = []; for (let e = 0; e < edges; e++) if (ew[e] >= 0) out.push([ea[e], eb[e], ew[e]]);
   return { at, tone, out };
 }
 

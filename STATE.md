@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `e281a054d967558a39851df328d33ac3dc979403`
+**Last Successful Commit:** `829e9bc345a84b606916ad5bd25a9ad82348cf0f`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 54
+**Session Number:** 55
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -123,7 +123,8 @@ Part of the Skill: arena-wa-state
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
    - [ ] *4C: Shader und Ladezeit*
-   - [ ] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
+   - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
+   - [ ] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -159,11 +160,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4CA
+**Step:** 4CB
 
-**Status:** `PENDING_CHECKS` (4BB davor ist `VERIFIED`)
+**Status:** `PENDING_CHECKS` (4CA davor ist `VERIFIED`)
 
-**4CA:** `render/everyKind.ts` zeigt beim Aufwärmen von jeder Art ein Objekt. Längstes Bild am Dschungelfluss 446 → 135 ms (Prüfseite, 600 Bilder im Flug). Modultests, alle Strecken, `build:web` und `check:net` sind auf dem Arbeitsbaum grün, der Pflichtlauf auf dem veröffentlichten Commit fehlt noch.
+**4CB:** Sitzung 55 (Agent 9D). Das Laden lief fast nur auf dem Hauptthread. Gemessen am Boonta-Kessel: 36 s für Wände, Rand und Felsfuß, 15 s in `Math.sin` für das Rauschen, 10 s für eine einzelne Straßentextur. Jetzt baut ein Worker den Fels neben der Strecke (`landWork.ts`, `landWorker.ts`), während die Seite alles andere macht. Das Rauschen merkt sich seine Gitterpunkte (`lattice.ts`), offene Kanten und Brücken werden über Zahlenlisten gesucht (`landSeal.ts`, `terrain.ts`). Das Ergebnis ist bitgleich mit vorher. **Ohne Worker** (alter Browser, Einzeldatei) rechnet die Seite wie bisher selbst.
 
 Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebGL2) ist beantwortet, dort wird auf ein „Go“ gewartet. Plan 4B, Punkte 1 und 3.
 
@@ -177,7 +178,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **4CA abschließen, zuerst:** `s54_gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit mit Spielcode, `ruck.js` ohne Nebenlast auf Boonta-Kessel und Dschungelfluss, Ladezeit vorher gegen nachher. Übrig sind Bilder bis 135 ms.
+3. **4CB abschließen, zuerst:** `s55_gates.sh <SHA>` auf der CPU-Sandbox, dann Quittung. Danach die Prozessorzeit je Bild senken (4BC), sie begrenzt auf einer schnellen Karte die Bildrate.
 4. **4C, Punkt 4, Hintergrund:** Ruckler in der Fahrt. Ursache gemessen (`tools/harness/ruck.js`): Three.js schreibt den Shadertext eines Objekts beim ersten Zeichnen, bis 47 Objekte und 369 ms in einem Bild. Abhilfe: von jeder Art (Material, Eckpunktdaten, Instanzen) ein Objekt schon beim Aufwärmen zeichnen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
@@ -236,6 +237,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/landWork.ts`, `landWorker.ts`, `lattice.ts` (neu), `landSeal.ts`, `terrain.ts`, `canyon.ts`, `landRim.ts`, `world.ts`, `textures.ts`, `main.tsx`, `Game.ts` (zwei Aufrufe): Ladezeit (4CB).
+- `tools/ci/gleich.ts` (neu), `unit.ts` (drei Tests), `tools/harness/build.mjs`, `game.ts`: Vergleich alt gegen neu, `?landcheck` (4CB).
 - `src/game/render/everyKind.ts` (neu), `Game.ts` (zwei Aufrufe), `tools/ci/unit.ts`: Shadertexte vor dem Start (4CA).
 - `src/game/render/behind.ts`, `render/pieces.ts` (neu), `render/cascades.ts`, `render/pipeline.ts`, `sight.ts`, `rockKit.ts`, `flora/stand.ts`, `sunShadow.ts`, `world.ts`, `Game.ts` (zwei Aufrufe): Verdeckung, eigene Schattenkarte, ferner Schattenspeicher, große Netze in Abschnitten (4BB).
 - `tools/ci/unit.ts`: vier neue Tests, `sight:` erweitert. `tools/harness/spaet.js`, `verdeckt.js` (neu): Proben zur Verdeckung (4BB).
@@ -287,6 +290,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4CA:** Shadertexte vor dem Start. Beleg: Pflichtprüfungen auf `829e9bc345a84b606916ad5bd25a9ad82348cf0f`, [Bericht](docs/verlauf/2026-12-30-verdeckung.md).
 - **4BB:** Verdeckung und Schatten. Beleg: Pflichtprüfungen auf `e281a054d967558a39851df328d33ac3dc979403`, [Bericht](docs/verlauf/2026-12-30-verdeckung.md).
 - **2Q, 2QA, 2QB:** Oovo IV mit beiden Strecken. Beleg: Pflichtprüfungen auf `97610f856f1f450e8435e3eaee4c001dc9a28fca`, [Bericht](docs/verlauf/2026-12-29-oovo.md).
 - **2P, 2PA, 2PB:** Aquilaris mit beiden Strecken. Beleg: Pflichtprüfungen auf `ec2b52ee582d932d7b4f0ceee5e8440650519aa7`, [Bericht](docs/verlauf/2026-12-29-aquilaris.md).
@@ -329,7 +333,12 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| ausstehend | 4CA | `THIS` | `s54_gates.sh` auf der CPU-Sandbox | PENDING | |
+| ausstehend | 4CB | `THIS` | `s55_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T21:01Z | 4CB | Arbeitsbaum | `?landcheck` im Browser, Ultra, alle sieben Strecken mit Schluchtplan | PASS | Worker und Seite bitgleich: Netze, Steine, Wandprofile. |
+| 2026-12-30T20:53Z | 4CB | Arbeitsbaum | Ladezeit in der Prüfseite, Ultra, GPU-Sandbox, ohne Nebenlast | PASS | Boonta-Kessel 96,7 → 48,6 s, Dschungelfluss 106,9 → 58,4 s. Auf den Worker wartet die Seite 0 ms. |
+| 2026-12-30T20:49Z | 4CB | Arbeitsbaum | `tools/ci/gleich.ts`, alt gegen neu: boonta, jungle, frost, dunepass | PASS | Alle Prüfsummen gleich. |
+| 2026-12-30T20:25Z | 4CA | `829e9bc345a84b606916ad5bd25a9ad82348cf0f` | `s55_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 558 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-30T20:33Z | 4CA | `829e9bc345a84b606916ad5bd25a9ad82348cf0f` | `ruck.js`, je 600 Bilder im Flug, Ladezeit dazu, ohne Nebenlast | PASS | Dschungelfluss 446 → 133 ms, 7 langsame Bilder. Boonta-Kessel unverändert 140 ms, 4 langsame Bilder: Gegner hinter dem Spieler, mit 4CB behoben. Ladezeit 96,7 gegen 97,7 s. |
 | 2026-12-30T16:16Z | 4CA | Arbeitsbaum | `parallel.mjs`, `build:web`, `check:net` auf der CPU-Sandbox, `npm run build` lokal | PASS | 558 Modultests, alle Strecken, Netztest. |
 | 2026-12-30T16:16Z | 4CA | Arbeitsbaum | `ruck.js` am Dschungelfluss, 600 Bilder im Flug, neben laufender Prüfung | PASS | Längstes Bild 446 → 135 ms. Boonta-Kessel nicht gemessen. |
 | 2026-12-30T15:58Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | Probe im Flug (`spaet.js`): kommt Verdecktes zu spät zurück? Boonta-Kessel und Dschungelfluss, je 420 Bilder bei 60 und 200 bei 20 Bildern/s | PASS | 0, 1, 0 und 1 Bild mit einem zu späten Objekt, jeweils ein Bild lang. |
@@ -531,7 +540,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CA: von jeder Art ein Objekt schon beim Aufwärmen zeichnen, gegen Ruckler in der Fahrt.
+- `THIS`: 4CB: Fels neben der Strecke im Worker, Rauschen gemerkt, einzelne Textur im Worker. 4CA: Gegner mit aufwärmen.
+- **`829e9bc345a84b606916ad5bd25a9ad82348cf0f`:** 4CA: von jeder Art ein Objekt schon beim Aufwärmen zeichnen, gegen Ruckler in der Fahrt.
 - **`aeb24217c337d90fe262745acedf6f9233fccef8`:** 4C: Ursache der Ruckler gemessen, Bericht berichtigt. Kein Spielcode.
 - **`8480255d8eceead26c1f5d9b7f08030c895e8293`:** 4BB: Quittung mit Messwerten, Bericht, Regeln, Proben im Repo. Kein Spielcode.
 - **`e281a054d967558a39851df328d33ac3dc979403`:** 4BB: kleine Schattenkarte um die Mitte des gezeichneten Racers, Test dazu.

@@ -165,7 +165,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   };
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 1;
   const n = workerFactory && typeof Worker !== 'undefined' ? Math.min(todo.length, Math.min(6, Math.max(2, cores - 1))) : 0; // the main thread mostly waits → 2 workers even on dual-core
-  if (n >= 2 || (n && hasPbr(specs[todo[0]].photo))) { // (a single photo set is worth a worker too: a quarter of a second in 2K)
+  if (n) { // (one alone is worth a worker too: the road of the Boonta-Kessel in 2K held up the page for ten seconds, 4C)
     try {
       await new Promise<void>((resolve, reject) => {
         let next = 0, done = 0; const ws: Worker[] = [];

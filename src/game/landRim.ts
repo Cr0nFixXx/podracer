@@ -5,6 +5,7 @@
 // of, how high it is and how far it reaches back wanders along the road, every thirty to ninety metres it is something else.
 // Look only: collision and racing line keep the border the track builder knows (`wallL` / `wallR`, `hL` / `hR`).
 import * as THREE from 'three/webgpu';
+import { lattice } from './lattice';
 import { wander } from './roadBank';
 import type { Sample, TrackData } from './trackBuilder';
 
@@ -14,7 +15,7 @@ export interface Rim { parts: THREE.BufferGeometry[]; stones: RimStone[]; perche
 export interface RimInput { td: TrackData; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place: what reaches over the edge of a road thins out to nothing there */ road?: (x: number, z: number) => number; geometry: number; /** 0 … 1.6, amount of loose stones */ detail: number; /** something else stands on this side of the road */ skip?: (s: Sample, side: number) => boolean; /** metres beyond the road edge that belong to the rim: a canyon wall begins there */ room?: (s: Sample, side: number) => number }
 
 const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const at2 = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const at2 = lattice;
 export function valueNoise(x: number, y: number) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = at2(i, j), b = at2(i + 1, j), c = at2(i, j + 1), d = at2(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
 const layers = (x: number, y: number, o = 4) => { let s = 0, a = 0.5, f = 1, w = 0; for (let k = 0; k < o; k++) { s += valueNoise(x * f + k * 19.7, y * f - k * 7.3) * a; w += a; a *= 0.5; f *= 2.07; } return s / w; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

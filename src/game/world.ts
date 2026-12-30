@@ -10,8 +10,7 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, useCourseTones } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
-import { butte, landRim } from './landRim';
-import { canyonWalls } from './canyon';
+import { butte } from './landRim';
 import { landView } from './riverRun';
 import { River } from './river';
 import { onReef, onTide } from './courses/aquilaris';
@@ -34,10 +33,9 @@ import { refineVault, type VaultStyle } from './iceVaults';
 import { desertBridges, hasDesertBridges } from './desertBridges';
 import { deckFloors, desertEdges, roadBrow, type Floor } from './desertDeck';
 import { iceBridges } from './iceBridges';
-import { sealLand } from './landSeal';
 import { kitPart, loadKit } from './kits';
 import { onAndo } from './courses/ando';
-import { builtUp, onTatooine, settleLand, Umland } from './courses/tatooine';
+import { onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -95,9 +93,7 @@ import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
 import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
-import { cutBuilt, lanesOf, pressLand } from './offRoad';
-import { townGround } from './townGround';
-import { underRock } from './underRock';
+import { cutBuilt, lanesOf } from './offRoad';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
@@ -105,12 +101,14 @@ import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
 import { eyeWays, RaceEyes } from './raceEyes';
 import { addWaterfalls, type CascadeSpot } from './waterfalls';
+import { landExtent, landStats, rimSum, rimWork, takeLand, type Faces } from './landWork';
+import { lattice } from './lattice';
 import { liquidVents } from './liquidVents';
 import { STREAMS } from './streams';
 import type { PodState } from './physics';
 
 // cheap 2D value noise
-function h2(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+const h2 = lattice;
 export function vnoise(x: number, y: number) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
   const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
@@ -121,7 +119,7 @@ function fbm(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let 
 export function ridged(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); s += n * n * a; a *= 0.5; f *= 2.03; } return s; }
 export const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
+export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; /** what the worker took for the rock beside the road, and how long the page waited for it */ landMs?: number; landWaitMs?: number; totalMs: number; coverCount: number; lifeCount: number }
 
 export interface World {
   /** what grows (flora/); null on the moon */ plants: Plants | null;
@@ -391,8 +389,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   const land = field.erosion ? landMap(field.erosion) : undefined; if (land) disposables.push(land.tex);
   const grounds = stackSets([groundTex, gravelTex, basinTex, cliffTex]), [groundSet, gravelSet, basinSet, rockSet] = grounds.sets; disposables.push(grounds);
-  const tb = td.bounds, tMargin = 2600 * gfx.drawDistance;
-  const terrExt = { cx: (tb.minX + tb.maxX) / 2, cz: (tb.minZ + tb.maxZ) / 2, W: tb.maxX - tb.minX + tMargin * 2, D: tb.maxZ - tb.minZ + tMargin * 2 };
+  const terrExt = landExtent(td, gfx.drawDistance);
   const baseY = terrainMeshHeight(field, terrExt, geoQ);
   // Fine rings of ground round the camera (plan step 2A, point 3): next chain, from „Hoch“ on, one view only. Stones and litter ask `groundY`, which has
   // the relief of the rings; what brings a ground of its own (shoulders, places, banks) asks `baseY`, and there the relief stays out (`calm`).
@@ -478,7 +475,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
 
   /** the drawn face of the canyon walls: per sample of the main road and side (left, right) its metres beyond the road edge and its height, foot to rim */
-  const wallFaces = new Map<Sample, (Float32Array | undefined)[]>();
+  const wallFaces: Faces = new Map();
   for (const path of td.paths) {
     const S = path.samples, n = S.length;
     const idxs: number[] = [0]; let last = 0;
@@ -881,7 +878,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
-  const perches = dry || field.canyon ? addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces, groundLook.cold ? terrainMaterial({ ...groundLook, cold: td.def.id === 'howler' ? 'slate' : 'glacier' }) : undefined) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  const perches = dry || field.canyon ? await addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces, groundLook.cold ? terrainMaterial({ ...groundLook, cold: td.def.id === 'howler' ? 'slate' : 'glacier' }) : undefined) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -1049,7 +1046,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   batcher.build(group, disposables);
 
   const timings: WorldTimings = {
-    texMs, trackMs, terrainMs, seaMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs,
+    texMs, trackMs, terrainMs, seaMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs, landMs: landStats.worker, landWaitMs: landStats.waited,
     totalMs: Math.round(performance.now() - tStart),
     coverCount: cover.count, lifeCount: life.count,
   };
@@ -1967,21 +1964,16 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
  *  knows. A rock that would reach into another stretch of road (forks, hairpins) is made smaller or left out. One InstancedMesh per
  *  shape and 340 m sector with a far twin; the cells are switched with the decor cells (view distance, LOD, shadows near the camera). */
 /** Height of the road surface at a place, with its bank and its ramps. */
-export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: number) => { const { s } = field.nearest(x, z); return s.y + s.ramp - ((x - s.x) * s.rx + (z - s.z) * s.rz) * s.bank; };
-function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Map<Sample, (Float32Array | undefined)[]>, /** what the walls beside the road are made of where it is not the rock of the land */ wallMat?: THREE.Material): Perch[] {
-  const walls: THREE.BufferGeometry[] = [];
-  // (where the wall of a canyon stands close to the road it is the edge: no second row of rock in front of it)
-  /** (2OA: no rim of rock between the road and the river, one is to see the water) */
-  const banks = (s: Sample, side: number) => { if (!onBaroonda(td)) return false; const w = field.canyon?.place(s); return !!w && field.canyon!.fall[w[0]][side > 0 ? 1 : 0][w[1]] > 1.8; };
-  const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, road: roadTop(field), geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || banks(s, side), room: plan ? (s, side) => plan.footAt(s, side) + 2.5 : undefined }); if (plan) { const w = canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, road: roadTop(field), cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }); (wallMat ? walls : parts).push(...w.parts); stones.push(...w.stones); const lanes = lanesOf(td); pressLand(parts, lanes); pressLand(walls, lanes); const seal = sealLand({ parts: wallMat ? [...parts, ...walls] : parts, land: kit.ground, edgeDist: field.edgeDist, ceil: field.ceil }); pressLand(seal, lanes); parts.push(...seal); /* (after the seal: it closes every open edge down to the ground, and the brow over a portal is an open edge – a curtain of rock hung across the road) */ const town = townGround({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }); pressLand(town, lanes); parts.push(...town, ...underRock({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry })); }
+async function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: RockKit, mat: THREE.Material, group: THREE.Group, disp: { dispose: () => void }[], faces: Faces, /** what the walls beside the road are made of where it is not the rock of the land */ wallMat?: THREE.Material): Promise<Perch[]> {
+  // (4C: a worker has made the rock meanwhile, landWork.ts. Without one the page does it here, as it always did)
+  const order = { track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: !!wallMat }, check = (globalThis as { __LANDCHECK?: boolean }).__LANDCHECK, before = check ? new Map([...faces].map(([s, q]) => [s, [...q]])) : null;
+  const made = await takeLand(order, td, faces); if (made && before) { const own = rimWork(td, field, kit.ground, order, before), a = rimSum(made, faces), b = rimSum(own, before); console.info(`[land] ${a === b ? 'gleich' : 'ANDERS'} Worker ${a}, Seite ${b}`); }
+  const { parts, walls, stones, perches } = made ?? rimWork(td, field, kit.ground, order, faces);
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);
-  // One mesh per stretch of some 300 m: every single part would be drawn again in the pre-pass and in each step of the shadows.
   for (const [list, mat2] of [[parts, mat], [walls, wallMat ?? mat]] as const) {
-  if (mat2 !== mat) { mat2.name = 'terrain'; disp.push(mat2); }
-  const cells = new Map<string, THREE.BufferGeometry[]>(); for (const g of list) { const c = g.boundingSphere!.center, k = `${Math.round(c.x / 300)},${Math.round(c.z / 300)}`; const l = cells.get(k); if (l) l.push(g); else cells.set(k, [g]); }
-  for (const l of cells.values()) { const g = l.length > 1 ? mergeGeometries(l)! : l[0]; if (l.length > 1) l.forEach(q => q.dispose()); g.computeBoundingSphere(); g.computeBoundingBox(); const m = new THREE.Mesh(g, mat2); m.name = 'landRim'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
+    if (mat2 !== mat) { mat2.name = 'terrain'; disp.push(mat2); }
+    for (const g of list) { const m = new THREE.Mesh(g, mat2); m.name = 'landRim'; m.castShadow = m.receiveShadow = true; group.add(m); disp.push(g); }
   }
   for (const s of stones) {
     const v = kit.variety.pick(s.x, s.z, rnd), head = (v.look & 1) === 1, f = forms[v.look >> 1], sy = s.r * (0.7 + rnd() * 0.5), top = head ? -f.low : f.top;

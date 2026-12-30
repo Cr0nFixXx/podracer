@@ -89,6 +89,10 @@ function soften(a: Float32Array, r: number, closed: boolean) {
   for (let pass = 0; pass < 3; pass++) { let s = 0; for (let k = -r; k <= r; k++) s += a[at(k)]; for (let i = 0; i < n; i++) { b[i] = s / (2 * r + 1); s += a[at(i + r + 1)] - a[at(i - r)]; } a.set(b); }
 }
 
+/** The five throws of the dice for one block of the rubble, kept: every point of the slope asks for the nine blocks round it (4C, 30.12.2026). */
+const BLOCKS = 1 << 14, blockOf = new Float64Array(BLOCKS).fill(NaN), thrown = new Float64Array(BLOCKS * 5);
+const block5 = (own: number) => { const k = (Math.imul(Math.floor(own * 10), 668265263) >>> 13) & (BLOCKS - 1), at = k * 5; if (blockOf[k] !== own) { blockOf[k] = own; thrown[at] = h1(own); thrown[at + 1] = h1(own * 1.7 + 1); thrown[at + 2] = h1(own * 2.3 + 2); thrown[at + 3] = h1(own * 0.7 + 3); thrown[at + 4] = h1(own * 3.1 + 4); } return at; };
+
 /** Relief of the rubble at the foot of a wall, metres (step 2KZD): it came down in tongues, water has cut runnels between them, and blocks of every size stick
  *  out. It used to be a smooth ramp of seven points. `arc` along the wall · `d` up the slope from its toe · `run` its whole width · `heap` its height. */
 export function scree(arc: number, d: number, run: number, heap: number, seed: number): number {
@@ -96,8 +100,8 @@ export function scree(arc: number, d: number, run: number, heap: number, seed: n
   for (const [cell, size, share] of [[6.5, 2.3, 0.36], [3.4, 1.1, 0.5]] as const) {
     const i = Math.floor(arc / cell), j = Math.floor(d / cell), big = Math.min(1, heap / (cell * 1.1));
     for (let p = i - 1; p <= i + 1; p++) for (let q = j - 1; q <= j + 1; q++) {
-      const own = p * 12.9 + q * 78.2 + seed + cell; if (h1(own) > share) continue;
-      const e = Math.hypot(arc - (p + 0.2 + 0.6 * h1(own * 1.7 + 1)) * cell, d - (q + 0.2 + 0.6 * h1(own * 2.3 + 2)) * cell) / (cell * (0.24 + 0.28 * h1(own * 0.7 + 3))); if (e < 1) block = Math.max(block, size * (0.3 + 0.7 * h1(own * 3.1 + 4)) * Math.min(1, (1 - e) * 2.4) * big);
+      const at = block5(p * 12.9 + q * 78.2 + seed + cell); if (thrown[at] > share) continue;
+      const e = Math.hypot(arc - (p + 0.2 + 0.6 * thrown[at + 1]) * cell, d - (q + 0.2 + 0.6 * thrown[at + 2]) * cell) / (cell * (0.24 + 0.28 * thrown[at + 3])); if (e < 1) block = Math.max(block, size * (0.3 + 0.7 * thrown[at + 4]) * Math.min(1, (1 - e) * 2.4) * big);
     }
   }
   return ss(0, 0.16, t) * (tongue + block + 0.5 * (valueNoise(arc / 1.3, d / 1.1 + seed) - 0.5));
