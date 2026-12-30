@@ -16,6 +16,8 @@ import { podLayout } from '../../src/game/podLayouts';
 import { damageModel, partsDue } from '../../src/game/podDamage';
 import { makeSky } from '../../src/game/sky';
 import { seatCamera } from '../../src/game/playerView';
+import { makeJetVolume, type JetVolume } from '../../src/game/render/exhaust';
+import { jetSpec, type JetSpec } from '../../src/game/podJet';
 const W = 1280, H = 720;
 const FORCE_WEBGL = location.search.includes('webgl');
 const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: FORCE_WEBGL });
@@ -30,7 +32,7 @@ const sky = makeSky(THEMES.desert); scene.add(sky.mesh);
 const pm = new THREE.PMREMGenerator(r); const es = new THREE.Scene(); es.add(makeSky(THEMES.desert).mesh); scene.environment = pm.fromScene(es, 0.02, 1, 20000).texture;
 const sun = new THREE.DirectionalLight('#fff1dd', 3.4); sun.position.set(14, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 const sc = sun.shadow.camera as THREE.OrthographicCamera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.far = 80; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; scene.add(sun);
-scene.add(new THREE.HemisphereLight('#bcd5ff', '#8a6a48', 0.55));
+const hemi = new THREE.HemisphereLight('#bcd5ff', '#8a6a48', 0.55); scene.add(hemi);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: '#b89470', roughness: 0.95 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.9; floor.receiveShadow = true; scene.add(floor);
 const cam = new THREE.PerspectiveCamera(40, (W / 2) / (H / 2), 0.1, 3000);
 const win = window as unknown as Record<string, unknown>;
@@ -45,7 +47,9 @@ interface ShowOpts { /** `lodView` only (3B-6b): the silhouette of the pod alone
   /** player pod (3B-3): the condition after a race, 0..1 (0 = as delivered, nothing is set): Rennstaub 0.8, Ruß 0.7, Schrammen 0.6, Brandspuren 0.5 times this value (`show` only) */ worn?: number;
   /** rival pods (3B-3c): the Rennstaub of the field 0..1, one value for the near, mid and far stage of every rival (default 0 = as delivered; `show` with `rival`, and `lodView`) */ fleetDust?: number;
   /** 3B-4: the ground colour of the world as a hex string, the colour the race dust takes (`worn` on the hero, `fleetDust` on the rivals); default `#8a7d68` = the colour before 3B-4. `show` and `lodView` */ worldDust?: string;
-  /** player pod (3B-4c): after `worn`, this many seconds of steady rain at 80 m/s (`COAT.wet` 1 while it runs, 0 again before the picture): the race dust washes off, soot, scratches and burns stay (`show` only) */ rain?: number }
+  /** player pod (3B-4c): after `worn`, this many seconds of steady rain at 80 m/s (`COAT.wet` 1 while it runs, 0 again before the picture): the race dust washes off, soot, scratches and burns stay (`show` only) */ rain?: number;
+  /** 3D-2b-2 (prototype): the FIRST engine gets the raymarched exhaust jet (render/exhaust.ts) instead of its two flame cones, the other engine keeps the old flame: one picture shows both. `show` then draws four jet views (side, aft three-quarter, end-on, the game's chase camera); `chase1` draws the full frame from the game camera. `throttle` and `boost` set the state of the engine (`show` and `chase1`) */ jet?: boolean;
+  /** 3D-2b-2: a dim evening scene (no sky, dark ground, weak sun and sky light) so that the glow of the jet can be judged; `show` and `chase1` set it on or off on every call */ dusk?: boolean }
 const fleetTint = new THREE.Color();
 const WORLD_DUST_DEFAULT = '#8a7d68';
 /** Must run in the same task as the last render call: the canvas keeps its picture only until the frame is presented. */
@@ -71,8 +75,30 @@ function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: n
   lights.begin(); lights.write(p, 1, hpL * 100, hpR * 100); lights.end();
 }
 
+function setDusk(on: boolean) { sky.mesh.visible = !on; r.setClearColor(on ? '#080b12' : '#111111'); (floor.material as THREE.MeshStandardMaterial).color.set(on ? '#231f1b' : '#b89470'); sun.intensity = on ? 0.7 : 3.4; hemi.intensity = on ? 0.06 : 0.55; scene.environmentIntensity = on ? 0.05 : 1; }
+// ---- 3D-2b-2: the raymarched exhaust jet on the FIRST engine (prototype); the other engine keeps the old flame, so one picture shows both ----
+let jetVol: JetVolume | null = null; let jetFlames: THREE.Mesh[] = []; let jetLast: JetInfo | null = null;
+function detachJet() { if (jetVol) { scene.remove(jetVol.mesh); jetVol.dispose(); jetVol = null; } jetFlames = []; jetLast = null; }
+interface JetInfo { exit: THREE.Vector3; axis: THREE.Vector3; spec: JetSpec; start: number; radius: number; style: string }
+function attachJet(p: PodVisual, idx: number, o: ShowOpts, clock: number): JetInfo | null {
+  detachJet(); if (!o.jet) return null;
+  const def = PODS[idx], style = podLayout(def).engines[0].spec.style;
+  const exit = new THREE.Vector3(), axis = new THREE.Vector3(); p.exhaustWorld(0, clock, exit, axis, 0); // the same point and axis the particles and the nozzle light use (3D-2a)
+  const flames: THREE.Mesh[] = []; // the flame cones of every engine (their material carries `userData.u.uPhase`); the two nearest to the first exit are its own
+  p.group.traverse(m => { const mm = m as THREE.Mesh; const u = (mm.material as { userData?: { u?: { uPhase?: unknown } } } | undefined)?.userData?.u; if (mm.isMesh && u?.uPhase) flames.push(mm); });
+  const wp = (m: THREE.Mesh) => m.getWorldPosition(new THREE.Vector3());
+  flames.sort((a, b) => wp(a).distanceTo(exit) - wp(b).distanceTo(exit));
+  const mine = flames.filter(m => wp(m).distanceTo(wp(flames[0])) < 0.02), start = wp(flames[0]).distanceTo(exit); // flame body to exit plane (0.93 ... 1.69 m, measured in 3D-2a)
+  const g = mine[0].geometry; g.computeBoundingBox(); const radius = Math.max(g.boundingBox!.max.x, g.boundingBox!.max.y); // the nominal nozzle radius: the flame cone is widest at its source
+  const thr = o.throttle ?? 1, boost = o.boost ? 1 : 0, pinch = p.drive.bank(exit.x < 0 ? -1 : 1).pinch;
+  const spec = jetSpec(style, radius, thr, boost, pinch);
+  jetVol = makeJetVolume(); jetVol.set(exit, axis, spec, start, new THREE.Color(def.colors[2]), Math.min(1, 0.35 * thr + 0.65 * boost), clock); scene.add(jetVol.mesh);
+  jetFlames = mine; for (const m of mine) m.visible = false;
+  return (jetLast = { exit, axis, spec, start, radius, style });
+}
+
 win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
-  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  if (pod) { scene.remove(pod.group); pod.dispose(); } detachJet();
   setWorldDust(o.worldDust ?? WORLD_DUST_DEFAULT); // 3B-4: set before the build, the first update of the pod reads it
   const def = PODS[idx]; pod = build(idx, quality, !!o.rival, false, o); scene.add(pod.group);
   if (o.rival) { podFleetWear.uDust.value = o.fleetDust ?? 0; podFleetWear.uDustCol.value.copy(raceDust(fleetTint)); } // 3B-3c (a hero build resets it to 0 by itself); 3B-4: the colour of the field
@@ -93,6 +119,7 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
     COAT.wet.value = 0;
   }
   pod.group.updateMatrixWorld(true);
+  setDusk(!!o.dusk); const jetInfo = attachJet(pod, idx, o, 1.3);
   const box = new THREE.Box3().setFromObject(pod.group); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
   const D = Math.max(size.x, size.z) * 0.95 + 4;
   const ex = pod.engines[0].getWorldPosition(new THREE.Vector3());
@@ -149,6 +176,12 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
     views.push([new THREE.Vector3(cx + sx * 0.3, eBox.max.y + 2.2, zc + 0.01), new THREE.Vector3(cx, cy + 0.3, zc)]);
     views.push([new THREE.Vector3(cx + sx * 1.8, cy - 1.4, zc - 1.1), new THREE.Vector3(cx, cy, zc)]);
   }
+  if (jetInfo) { // 3D-2b-2: side, aft three-quarter from above, end-on along the plume, and the game's chase camera (both engines: the new jet next to the old flame)
+    const E = jetInfo.exit, A = jetInfo.axis, L = Math.max(3, jetInfo.spec.length), up = new THREE.Vector3(0, 1, 0), sd = new THREE.Vector3().crossVectors(A, up).normalize();
+    const at = (a: number, sw: number, h: number) => E.clone().addScaledVector(A, a).addScaledVector(sd, sw).addScaledVector(up, h);
+    views.length = 0;
+    views.push([at(L * 0.45, L * 0.8 + 2.5, 0.2), at(L * 0.4, 0, 0)], [at(L + 3.5, 3.2, 2.0), at(L * 0.25, 0, 0)], [at(L * 0.9 + 2.5, 0.3, 0.3), at(0, 0, 0)], [new THREE.Vector3(0, 4.5, -13.5), new THREE.Vector3(0, 1.6, 16)]);
+  }
   cam.aspect = (W / 2) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
   for (let i = 0; i < views.length; i++) { const [p, t] = views[i]; const x = (i % 2) * W / 2, y = Math.floor(i / 2) * H / 2; r.setViewport(x, y, W / 2, H / 2); r.setScissor(x, y, W / 2, H / 2); cam.position.copy(p); cam.lookAt(t); sky.mesh.position.copy(p); await r.renderAsync(scene, cam); }
   const saved = await saveFrame(o.save);
@@ -165,7 +198,7 @@ async function sheet(view: SheetView, o: ShowOpts & { health?: number } = {}) {
   const half = Math.min(THREE.MathUtils.degToRad(cam.fov / 2), Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect)); // tighter of the vertical / horizontal half angle
   let tris = 0;
   for (let i = 0; i < n; i++) {
-    if (pod) { scene.remove(pod.group); pod.dispose(); }
+    if (pod) { scene.remove(pod.group); pod.dispose(); } detachJet();
     pod = build(i, o.quality ?? 2, !!o.rival, !!o.far, o); scene.add(pod.group);
     pod.setParts(o.parts ?? partsDue(damageModel(PODS[i].id), hp * 100, hp * 100)); // Bruchteile below their step are gone
     settle(pod, 2, boost ? 1 : 0, 0, hp, hp, o.heat ?? 0.03, o.steer); pod.group.updateMatrixWorld(true);
@@ -201,12 +234,13 @@ win.sheet = sheet;
  *  Ursprung, Blick auf (0, 1,6, 16)), ohne Zellen. Gedacht fuer Vorher / Nachher bei `airbrake` und `steer`; `fov` Standard 75 wie das Spiel, ein kleinerer Wert
  *  holt den Racer naeher heran (Messung ueber Pixel, die der Ring beim Oeffnen veraendert). */
 win.chase1 = async (idx: number, quality = 3, o: ShowOpts = {}, fov = 75) => {
-  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  if (pod) { scene.remove(pod.group); pod.dispose(); } detachJet();
   setWorldDust(o.worldDust ?? WORLD_DUST_DEFAULT);
   const def = PODS[idx]; pod = build(idx, quality, !!o.rival, false, o); scene.add(pod.group);
   pod.setParts(o.parts ?? partsDue(damageModel(def.id), 100, 100));
-  settle(pod, 2, o.boost ? 1 : 0, o.airbrake ?? 0, 1, 1, o.heat ?? 0.03, o.steer);
+  settle(pod, 2, o.boost ? 1 : 0, o.airbrake ?? 0, 1, 1, o.heat ?? 0.03, o.steer, o.throttle ?? 1);
   pod.group.updateMatrixWorld(true);
+  setDusk(!!o.dusk); attachJet(pod, idx, o, 2);
   cam.aspect = W / H; cam.fov = fov; cam.near = 0.1; cam.updateProjectionMatrix();
   r.setScissorTest(false); r.setViewport(0, 0, W, H);
   cam.position.set(0, 4.5, -13.5); cam.lookAt(0, 1.6, 16); sky.mesh.position.copy(cam.position);
@@ -215,12 +249,36 @@ win.chase1 = async (idx: number, quality = 3, o: ShowOpts = {}, fov = 75) => {
   return `chase ${def.id} fov ${fov} tris=${r.info.render.triangles}`;
 };
 
+/** 3D-2b-2: what the last `attachJet` built, as JSON (exit point, axis, the spec in metres, the source distance, the nominal radius, the style, whether the volume is drawn and its scale) or 'none'. */
+win.jetState = () => !jetLast || !jetVol ? 'none' : JSON.stringify({ style: jetLast.style, exit: jetLast.exit.toArray().map(v => +v.toFixed(3)), axis: jetLast.axis.toArray().map(v => +v.toFixed(3)), start: +jetLast.start.toFixed(3), radius: +jetLast.radius.toFixed(3), spec: Object.fromEntries(Object.entries(jetLast.spec).map(([k, v]) => [k, +(v as number).toFixed(3)])), visible: jetVol.mesh.visible, scale: jetVol.mesh.scale.toArray().map(v => +v.toFixed(3)), inScene: jetVol.mesh.parent === scene, flamesHidden: jetFlames.map(m => !m.visible) });
+
+/** 3D-2b-2 (measurement): frame time of the game's chase camera at 1280 x 720 with the old flame, with the raymarched jet and with neither, `n` frames each (the GPU is waited for after the last one, so
+ *  the figure is the cost of a frame, not of the submission). Returns a JSON string: `{ backend, n, oldMs, jetMs, noneMs, steps, length }`. */
+win.jetTime = async (idx: number, n = 90, o: ShowOpts = {}, close = false) => {
+  await (win.chase1 as (i: number, q: number, o: ShowOpts) => Promise<string>)(idx, 3, { ...o, jet: true });
+  if (!jetVol) return 'no jet';
+  r.setScissorTest(false); r.setViewport(0, 0, W, H); cam.aspect = W / H; cam.fov = 75; cam.near = 0.1; cam.updateProjectionMatrix(); cam.position.set(0, 4.5, -13.5); cam.lookAt(0, 1.6, 16);
+  if (close && jetLast) { const E = jetLast.exit, A = jetLast.axis; cam.position.copy(E).addScaledVector(A, Math.min(3.2, jetLast.spec.length * 0.4)); cam.position.y += 0.15; cam.lookAt(E); } // worst case: the camera inside the plume looking back at the nozzle, the volume fills the frame
+  sky.mesh.position.copy(cam.position);
+  const be = r.backend as unknown as { isWebGPUBackend?: boolean; device?: { queue: { onSubmittedWorkDone(): Promise<void> } }; gl?: { readPixels(x: number, y: number, w: number, h: number, f: number, t: number, o: Uint8Array): void; RGBA: number; UNSIGNED_BYTE: number } };
+  const wait = async () => { if (be.isWebGPUBackend) await be.device!.queue.onSubmittedWorkDone(); else if (be.gl) be.gl.readPixels(0, 0, 1, 1, be.gl.RGBA, be.gl.UNSIGNED_BYTE, new Uint8Array(4)); }; // WebGL2: `finish()` does not block in the browser, reading one pixel does
+  const run = async (jet: boolean, flames: boolean) => {
+    jetVol!.mesh.visible = jet; for (const m of jetFlames) m.visible = flames;
+    for (let i = 0; i < 8; i++) await r.renderAsync(scene, cam); await wait();
+    const t0 = performance.now(); for (let i = 0; i < n; i++) await r.renderAsync(scene, cam); await wait(); return (performance.now() - t0) / n;
+  };
+  const a1 = await run(false, true), b1 = await run(true, false), c1 = await run(false, false), a2 = await run(false, true), b2 = await run(true, false), c2 = await run(false, false); // twice, interleaved: the order must not matter
+  const oldMs = (a1 + a2) / 2, jetMs = (b1 + b2) / 2, noneMs = (c1 + c2) / 2;
+  cam.fov = 40; cam.updateProjectionMatrix(); r.setScissorTest(true);
+  return JSON.stringify({ backend: BACKEND, n, view: close ? 'close' : 'chase', oldMs: +oldMs.toFixed(2), jetMs: +jetMs.toFixed(2), noneMs: +noneMs.toFixed(2), steps: jetVol.steps });
+};
+
 /** 3A-4: one Gegner at a real distance (metres) from a game-like camera (75°), drawn as the near, the mid or the far stage. The same pose, camera
  *  and light for all three, so that two calls can be compared pixel by pixel. The near model is posed first (`steer`, `airbrake`, `boost`, `heat`
  *  as in `show`), the stage is switched afterwards: the mid and far stages are neutral, which is what the picture has to show.
  *  `angle` = degrees from straight behind (towards the pod's right), `save` as in `show`. */
 win.lodView = async (idx: number, lod: 'near' | 'mid' | 'far', dist: number, o: ShowOpts & { angle?: number } = {}) => {
-  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  if (pod) { scene.remove(pod.group); pod.dispose(); } detachJet();
   const def = PODS[idx];
   pod = buildPodModel(def, def.colors, o.quality ?? 2, 1024, true, { pattern: (idx + 1) % 6, kit: o.kit });
   setWorldDust(o.worldDust ?? WORLD_DUST_DEFAULT); podFleetWear.uDustCol.value.copy(raceDust(fleetTint)); // 3B-4: the colour of the field

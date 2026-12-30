@@ -1,0 +1,113 @@
+// ===== 3D-2b-2: the exhaust jet as a raymarched volume (prototype, one engine) =====
+// Until 3D-2b the plume was two cones of additive material (`flameOuter`, `flameCore`, `flameMaterial`): a surface, no depth in it. This is a volume: a closed hull cylinder (radius `bound`, from the exit plane to
+// the end of the plume, drawn `BackSide` and additive, so every pixel it covers is added exactly once and the camera may be inside), and in its fragment shader the view ray is cut against the cylinder ANALYTICALLY (ray
+// against infinite cylinder around the jet axis, against the two end planes) and walked in `JET_SHAPE.steps` steps with a start that changes from pixel to pixel (no TRAA in the harness: the step is small, the
+// start is the interleaved gradient noise, no film grain on purpose). In every step the density is the closed formula of podJet.ts, built from the very same `JET_SHAPE` and `JetSpec` fields (its CPU twin
+// `jetMantle`, `jetCore`, `jetCells` is held by tools/ci/podsJet.ts), plus turbulence from a noise that is carried along the plume.
+//  - The formulas count from the VIRTUAL SOURCE inside the nozzle (`z' = z + start`), the volume is drawn from the exit plane on: a hull cylinder that began inside the nozzle would paint its wall over the engine hull.
+//  - No texture (the 16-texture limit of WebGPU stays untouched), no normal (`normalWorld` / `normalView` are taboo in nodes), no `Game.ts` call yet: the harness (`tools/harness/pods.ts`, option `jet`) places it.
+//  - Known limits of the prototype: the hull wall cuts hard where it meets the ground (the depth test sees the wall, not the inside), the turbulence is not in the CPU twin, no TRAA.
+import * as THREE from 'three/webgpu';
+import * as TSLmod from 'three/tsl';
+import { JET_SHAPE, jetHull, type JetSpec } from '../podJet';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TSL = TSLmod as any;
+const { Fn, If, Loop, abs, cameraPosition, cos, dot, exp, float, interleavedGradientNoise, length, max, min, mix, mx_noise_float, normalize, positionWorld, pow, screenCoordinate, select, smoothstep, sqrt, uniform, vec3, vec4 } = TSL;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+const S = JET_SHAPE, TAU = Math.PI * 2;
+const Z = new THREE.Vector3(0, 0, 1);
+
+export interface JetVolume {
+  mesh: THREE.Mesh;
+  /** The number of steps of the march (compile-time constant of the shader). */
+  readonly steps: number;
+  /**
+   * Place and shape the jet: `origin` = the centre of the nozzle exit plane (world), `axis` = the direction the plume runs in (world, aft), `start` = how far the virtual source lies inside the nozzle (m),
+   * `color` = the racer's glow colour, `hot` 0 ... 1 = how far the core is warm white instead of blue-white, `clock` = seconds (turbulence).
+   */
+  set(origin: THREE.Vector3, axis: THREE.Vector3, sp: JetSpec, start: number, color: THREE.Color, hot: number, clock: number): void;
+  dispose(): void;
+}
+
+export function makeJetVolume(steps: number = S.steps): JetVolume {
+  const u = {
+    origin: uniform(new THREE.Vector3()), axis: uniform(new THREE.Vector3(0, 0, 1)), ex: uniform(new THREE.Vector3(1, 0, 0)), ey: uniform(new THREE.Vector3(0, 1, 0)),
+    color: uniform(new THREE.Color(1, 0.45, 0.1)), start: uniform(1), z1: uniform(5), bound: uniform(1), length: uniform(7), r0: uniform(0.36), rMax: uniform(0.65), coreLen: uniform(2.4),
+    pitch: uniform(1.5), cells: uniform(6), cellAmp: uniform(0.35), barrel: uniform(0.04), turb: uniform(0.5), tint: uniform(0.85), gain: uniform(1), hot: uniform(0), clock: uniform(0),
+  };
+
+  // ---- the formulas of podJet.ts, node by node (z = metres from the virtual source, r = distance from the axis) ----
+  const radius = (z: N): N => {
+    const rm = u.r0.add(u.rMax.sub(u.r0).mul(float(1).sub(exp(z.negate().div(u.length.mul(S.expand))))));
+    const w = float(0.5).mul(float(1).sub(cos(z.mul(TAU).div(u.pitch))));
+    return rm.mul(float(1).add(u.barrel.mul(w).mul(exp(z.negate().div(u.length.mul(S.barrelDecay))))));
+  };
+  const edge = (r: N): N => float(1).sub(smoothstep(S.edgeFrom, 1, r.div(u.bound)));
+  const endF = (z: N): N => float(1).sub(smoothstep(u.length.mul(S.endFrom), u.length, z));
+
+  const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
+  material.fog = false; // an additive plume must not be mixed towards the fog colour
+  material.forceSinglePass = true;
+
+  material.colorNode = Fn(() => {
+    // view ray in world space, relative to the jet frame
+    const ro = cameraPosition, rd = normalize(positionWorld.sub(cameraPosition));
+    const oc = ro.sub(u.origin), zo = dot(oc, u.axis), zd = dot(rd, u.axis);
+    const ocp = oc.sub(u.axis.mul(zo)), rdp = rd.sub(u.axis.mul(zd));
+    const a = max(dot(rdp, rdp), 1e-6), b = dot(ocp, rdp), c = dot(ocp, ocp).sub(u.bound.mul(u.bound)), disc = b.mul(b).sub(a.mul(c));
+    const sq = sqrt(max(disc, 0)), t0c = b.negate().sub(sq).div(a), t1c = b.negate().add(sq).div(a);
+    const zdS = select(abs(zd).lessThan(1e-5), select(zd.lessThan(0), float(-1e-5), float(1e-5)), zd);
+    const tzA = zo.negate().div(zdS), tzB = u.z1.sub(zo).div(zdS);
+    const tEnter = max(max(t0c, min(tzA, tzB)), 0), tExit = min(t1c, max(tzA, tzB));
+    const acc = vec3(0, 0, 0).toVar(), through = float(1).toVar();
+
+    If(disc.greaterThan(0).and(tExit.greaterThan(tEnter)), () => {
+      const dt = tExit.sub(tEnter).div(steps), jit = interleavedGradientNoise(screenCoordinate);
+      const mantleCol = mix(vec3(1.0, 0.66, 0.34), u.color, u.tint), coreCol = mix(vec3(0.62, 0.8, 1.0), vec3(1.0, 0.93, 0.8), u.hot), cellCol = vec3(0.86, 0.94, 1.0);
+      Loop(steps, ({ i }: { i: N }) => {
+        const t = tEnter.add(float(i).add(jit).mul(dt)), p = ro.add(rd.mul(t)), rel = p.sub(u.origin);
+        const z = dot(rel, u.axis), zv = max(z.add(u.start), 0), radial = rel.sub(u.axis.mul(z)), r = length(radial);
+        const s = min(zv.div(u.length), 1), rz = radius(zv);
+        // turbulence: noise carried along the plume, silent at the exit, growing with the length
+        const n = mx_noise_float(vec3(dot(rel, u.ex).mul(1.7), dot(rel, u.ey).mul(1.7), zv.mul(1.1).sub(u.clock.mul(7.5)))), tb = u.turb.mul(pow(s, 0.7));
+        const q = r.div(rz.mul(float(1).add(tb.mul(0.22).mul(n)))), shape = endF(zv).mul(edge(r));
+        const mantle = exp(q.mul(q).mul(-S.mantleQ)).mul(pow(max(float(1).sub(s), 0), S.mantleFade)).mul(shape).mul(max(float(1).add(tb.mul(0.9).mul(n)), 0));
+        const q0 = r.div(rz), cc = zv.div(u.coreLen);
+        const core = exp(q0.mul(q0).mul(-S.coreQ)).mul(exp(cc.mul(cc).negate())).mul(shape);
+        const wave = float(0.5).add(float(0.5).mul(cos(zv.mul(TAU).div(u.pitch))));
+        const cell = pow(wave, S.cellPow).mul(exp(q0.mul(q0).mul(-S.cellQ))).mul(exp(zv.negate().div(u.pitch.mul(u.cells).mul(S.cellDecay))))
+          .mul(smoothstep(u.pitch.mul(S.cellIn0), u.pitch.mul(S.cellIn1), zv)).mul(u.cellAmp).mul(shape);
+        const emit = mantleCol.mul(mantle.mul(2.4)).add(coreCol.mul(core.mul(5.0))).add(cellCol.mul(cell.mul(6.0)));
+        acc.addAssign(emit.mul(through).mul(dt));
+        through.mulAssign(exp(mantle.mul(1.4).add(core).mul(dt).mul(-0.9)));
+      });
+    });
+    return vec4(acc.mul(u.gain), 1);
+  })();
+
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, false);
+  geo.rotateX(Math.PI / 2); geo.translate(0, 0, 0.5); // axis along +z, from 0 to 1
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.frustumCulled = false; mesh.renderOrder = 12; mesh.castShadow = false; mesh.receiveShadow = false; mesh.name = 'exhaust-jet';
+
+  const axis = new THREE.Vector3(), helper = new THREE.Vector3(), ex = new THREE.Vector3(), ey = new THREE.Vector3();
+  return {
+    mesh, steps,
+    set(origin, dir, sp, start, color, hot, clock) {
+      axis.copy(dir).normalize();
+      helper.set(Math.abs(axis.y) < 0.99 ? 0 : 1, Math.abs(axis.y) < 0.99 ? 1 : 0, 0);
+      ex.crossVectors(helper, axis).normalize(); ey.crossVectors(axis, ex);
+      const hull = jetHull(sp, start), zLen = Math.max(0.05, hull.z1 - hull.z0);
+      mesh.visible = hull.visible;
+      mesh.position.copy(origin); mesh.quaternion.setFromUnitVectors(Z, axis); mesh.scale.set(hull.radius, hull.radius, zLen);
+      u.origin.value.copy(origin); u.axis.value.copy(axis); u.ex.value.copy(ex); u.ey.value.copy(ey); u.color.value.copy(color);
+      u.start.value = start; u.z1.value = zLen; u.bound.value = hull.radius; u.length.value = sp.length; u.r0.value = sp.r0; u.rMax.value = sp.rMax; u.coreLen.value = sp.coreLen;
+      u.pitch.value = sp.pitch; u.cells.value = sp.cells; u.cellAmp.value = sp.cellAmp; u.barrel.value = sp.barrel; u.turb.value = sp.turb; u.tint.value = sp.tint; u.gain.value = sp.gain;
+      u.hot.value = hot; u.clock.value = clock;
+    },
+    dispose() { geo.dispose(); material.dispose(); },
+  };
+}

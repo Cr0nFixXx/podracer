@@ -5,7 +5,8 @@
 //  (1) die Tabelle: genau die 24 Antriebsarten, jede Zahl in ihrem Bereich, jede Antriebsart eines Racers ist drin, die Arten unterscheiden sich,
 //  (2) `jetSpec`: je Antriebsart waechst die Laenge mit Schub und Boost, die Verengung macht den Austritt schmaler, NaN und Unendlich zaehlen als 0, ein Beispiel auf 1e-12 gepinnt,
 //  (3) die Zwillinge: Austrittsradius = r0 genau, Hals und Bauch der Tonne, Mantel, Kern und Zellen gegen die Formel, Null an der Wand und am Ende, Maxima der Zellen an den Vielfachen von `pitch`,
-//  (4) die Huelle (`jetHull`), (5) Quelltext-Waechter: kein `three`, kein Browsercode, nichts Zufaelliges.
+//  (4) die Huelle (`jetHull`), (5) Quelltext-Waechter: kein `three`, kein Browsercode, nichts Zufaelliges,
+//  (6) 3D-2b-2: Quelltext-Waechter fuer das Shader-Volumen `render/exhaust.ts` (laeuft in Node nicht): liest `JET_SHAPE` und jedes Feld von `JetSpec`, keine Textur, keine Normale, kein Nebel, additiv, von innen genau einmal.
 import { readFileSync } from 'node:fs';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
@@ -168,5 +169,24 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(!/Math\.random|Date\.now|performance\.now|new Date/.test(src), 'podJet.ts reads the clock or a random number');
     ok(/import type \{ EngineStyle \} from '\.\/data'/.test(src), 'only a type import from data');
     ok(/Record<EngineStyle, JetStyle>/.test(src), 'a new EngineStyle must not compile without a jet');
+  });
+
+  // ---- 3D-2b-2: the shader volume (render/exhaust.ts) cannot run in Node (three/webgpu), so the guard reads its source ----
+  test('pods: 3D-2b-2 render/exhaust.ts reads JET_SHAPE and every JetSpec field, uses no texture, no normal and no fog, and adds once (BackSide, additive)', () => {
+    const src = strip(readFileSync('src/game/render/exhaust.ts', 'utf8'));
+    ok(/from '\.\.\/podJet'/.test(src) && /\bJET_SHAPE\b/.test(src), 'exhaust.ts takes its numbers from podJet.ts');
+    // every coefficient of the table is read by name (boundK is used by jetSpec, which sets the hull radius); no literal copy of one
+    for (const k of Object.keys(JET_SHAPE)) if (k !== 'boundK') ok(new RegExp(`\\bS\\.${k}\\b`).test(src), `the shader reads JET_SHAPE.${k}`);
+    // every field of the spec reaches a uniform (a forgotten wire would leave the shader at its default value), the hull radius too
+    for (const k of Object.keys(jetSpec('turbine', 0.4, 1, 0, 0))) {
+      if (k === 'bound') ok(/u\.bound\.value = hull\.radius/.test(src), 'the hull radius reaches the uniform');
+      else ok(new RegExp(`u\\.${k}\\.value = sp\\.${k}\\b`).test(src), `the spec field ${k} reaches its uniform`);
+    }
+    ok(/u\.start\.value = start/.test(src) && /u\.z1\.value = zLen/.test(src), 'start and the length of the drawn part reach their uniforms');
+    // the shape of the pass: no texture (16-texture limit), no normal (naming clash in WebGPU), no fog (additive), drawn from the inside once
+    ok(!/\btexture\(|\bnormalWorld\b|\bnormalView\b|\bnormalLocal\b|\bnormalGeometry\b/.test(src), 'no texture and no normal node');
+    ok(/material\.fog = false/.test(src) && /THREE\.AdditiveBlending/.test(src) && /THREE\.BackSide/.test(src) && /depthWrite: false/.test(src), 'additive, BackSide, no fog, no depth write');
+    ok(/Loop\(steps,/.test(src) && /makeJetVolume\(steps: number = S\.steps\)/.test(src), 'the march has the step count of JET_SHAPE');
+    ok(!/Math\.random|Date\.now|performance\.now/.test(src), 'nothing random or clock-based in the volume');
   });
 }
