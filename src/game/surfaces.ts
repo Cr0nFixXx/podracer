@@ -139,6 +139,8 @@ const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: T
     surf: { sand: ['#917760', '#ba9b7e', '#dfc3a5'], rock: ['#7c6653', '#a98e74', '#d1b698'], dunes: ['#af906f', '#d3b594', '#edd4b5'] } },
 };
 COURSE_TONES.prism = { land: { road: ['#8d9298', '#b3b6b8', '#dcdcd8'], wall: ['#5b6168', '#8c939a', '#bcc1c5'], ground: ['#a8b7c4', '#dae3ea', '#fcfdff'] }, surf: { rock: ['#7a7f85', '#a0a5aa', '#c9ccce'] } }; // (2RB: pale quartzite, the Kristallschlucht keeps the dark slate)
+COURSE_TONES.methane = { land: { road: ['#6c6758', '#918a77', '#b6ae98'], wall: ['#4a463c', '#767060', '#a1987f'], ground: ['#6a6452', '#938b75', '#bfb69e'] }, surf: { gravel: ['#5d5849', '#857d69', '#aea58d'] } }; // (2MR: clay and salt, the boiling works keep the oily rock)
+COURSE_TONES.ashfall = { land: { road: ['#33312e', '#524e49', '#746f68'], wall: ['#453d34', '#6f6456', '#9b8d78'], ground: ['#403c37', '#645f58', '#8a857c'] }, surf: {} }; // (2NR: tuff under ash, Magma-Inferno keeps the black basalt)
 COURSE_TONES.executioner = { land: { road: ['#2e2b29', '#47423e', '#6a625a'], wall: ['#2b2725', '#48413c', '#6d6359'], ground: ['#443f3a', '#686058', '#91877b'] }, surf: { regolith: ['#46413b', '#6a625a', '#93897d'] } }; // (2QB: the pit)
 COURSE_TONES.reef = { land: { road: ['#5a4a3e', '#8d7866', '#bfa890'], wall: ['#6e5a4a', '#ad937a', '#dcc7ab'], ground: ['#b89f80', '#d8c3a2', '#ecdcc0'] }, surf: {} }; // (2PB: reef limestone, warm beside the white chalk of the Küstenlauf)
 let own: (typeof COURSE_TONES)[string] | undefined;

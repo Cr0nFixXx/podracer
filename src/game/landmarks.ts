@@ -328,8 +328,8 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   const rep = (n: number, f: () => void) => { for (let i = 0; i < Math.round(n * lk); i++) f(); };
   if (id === 'desert' || id === 'mesa') { /* the remake has a story of its own for each course: courses/tatooine.ts */ }
   else if (id === 'ice') { rep(2, () => B.arch(M.ice)); rep(2, B.station); mute = true; rep(3, () => B.butte(M.rock)); mute = false; /* (2LX: flat-topped towers belong to a desert) */ B.wreck(); }
-  else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); rep(3, () => B.butte(M.rock)); B.obelisks(); }
-  else if (id === 'lava') { rep(3, B.volcano); rep(3, () => B.butte(M.rock)); }
+  else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); if (!dressed(td)) { rep(3, () => B.butte(M.rock)); B.obelisks(); } /* (2MR: mountains of its own, courses/malastare.ts) */ }
+  else if (id === 'lava') { rep(3, B.volcano); rep(dressed(td) ? 0 : 3, () => B.butte(M.rock)); }
   else if (id === 'jungle') { rep(5, B.giantTree); rep(2, B.ruin); B.arch(M.rock); }
   else if (id === 'crystal') { rep(dressed(td) ? 0 : 5, B.crystalSpire); rep(dressed(td) ? 0 : 2, () => B.arch(M.rock)); /* (2R: crystal is rare and has shapes of its own) */ }
   else if (prison) rep(dressed(td) ? 0 : 5, B.prisonTower); // (2Q: both courses of the moon have towers and wrecks of their own)

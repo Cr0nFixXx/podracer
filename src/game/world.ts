@@ -21,6 +21,9 @@ import { logVault } from './render/heartwood';
 import { barkSkin, trunkBridges, trunkEdges } from './trunkBridges';
 import { tideBridges, tideEdges } from './tideBridges';
 import { onIlum, onPrism } from './courses/ilum';
+import { onGas, onMalastare } from './courses/malastare';
+import { onAsh, onMustafar } from './courses/mustafar';
+import { emberBridges, emberEdges, hasEmberBridges } from './emberBridges';
 import { dressed, onMoon, onPit } from './courses/oovo';
 import { ilumBridges, ilumEdges } from './ilumBridges';
 import { paleIce } from './render/ilumDeck';
@@ -235,7 +238,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const core = gfx.engine === 'next' && surfaceCore();
   ASHEN.value = core && fallsAsh(td.def.id) ? 1 : 0; // (ash on road, land and rock of the Aschefall-Sprint, plan step 2NB)
   const roadOpts: SurfaceOpts = {
-    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : onTide(td) ? (onReef(td) ? 'reef' : 'quay') : onMoon(td) ? (onPit(td) ? 'pit' : 'sinter') : onIlum(td) ? (onPrism(td) ? 'quarz' : 'harsch') : undefined,
+    core, pan: onGas(td) ? 'salt' /* (2MR) */ : theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : onTide(td) ? (onReef(td) ? 'reef' : 'quay') : onMoon(td) ? (onPit(td) ? 'pit' : 'sinter') : onIlum(td) ? (onPrism(td) ? 'quarz' : 'harsch') : undefined,
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : onIlum(td) ? 0 /* (2R: no pebbles on packed snow) */ : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
@@ -410,7 +413,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); else if (onTide(td)) await loadKit('aquilaris'); else if (onMoon(td)) await loadKit('oovo'); else if (onIlum(td)) await loadKit('ilum'); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); else if (onTide(td)) await loadKit('aquilaris'); else if (onMoon(td)) await loadKit('oovo'); else if (onIlum(td)) await loadKit('ilum'); else if (onMalastare(td)) await loadKit('malastare'); else if (onMustafar(td)) await loadKit('mustafar'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, onIlum(td) ? 0 /* (2R: nothing lies loose on packed snow) */ : gfx.detail, bump ? gravelTex.normalMap : null);
@@ -973,10 +976,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const devils = gfx.engine === 'next' && isHot(theme.id) ? new DustDevils(devilHomes(td.main.samples, field, 4409 + td.N, stands), new THREE.Color(theme.palette.ground[1]), baseY) : null;
   if (devils) { group.add(devils.group); disposables.push(devils); group.userData.devils = devils; group.userData.hot = HOT; }
   // plan step 2M: the refinery that has outgrown its land
-  const plantGround = { heightAt: drawn.heightAt, edgeDist: field.edgeDist, wet: drawn.wet }, works = gfx.engine === 'next' && theme.id === 'malastare' ? new RefineryLand(refinerySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 7703 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 7703) : null;
+  const plantGround = { heightAt: drawn.heightAt, edgeDist: field.edgeDist, wet: drawn.wet }, works = gfx.engine === 'next' && theme.id === 'malastare' && !onGas(td) /* (2MR: the gas cutters have no refinery) */ ? new RefineryLand(refinerySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 7703 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 7703) : null;
   let ambienceLight = 1; if (works) { group.add(works.group); disposables.push(works); group.userData.works = works; }
   // plan step 2N: works that run by themselves, few and large
-  const foundry = gfx.engine === 'next' && theme.id === 'lava' ? new FoundryLand(foundrySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9203 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9203) : null;
+  const foundry = gfx.engine === 'next' && theme.id === 'lava' && !onAsh(td) /* (2NR: nobody casts under the ash) */ ? new FoundryLand(foundrySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9203 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9203) : null;
   if (foundry) { group.add(foundry.group); disposables.push(foundry); group.userData.foundry = foundry; foundry.shine(cascades.filter(c => c.lava).map((c, i) => ({ x: c.x, y: c.y + 7, z: c.z, r: 26, seed: (i * 0.41) % 1 }))); }
   // plan step 2O: what a forgotten people left in the forest, and the fungi that light its nights
   const forest = gfx.engine === 'next' && theme.id === 'jungle' ? { ruins: new ForestRuins(ruinSites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9307 + td.N), builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9307), caps: new GlowCaps(capsOf(td, plantGround, 9411 + td.N, gfx.detail > 0.9 ? 1 : 0.6, perches), geoQ >= 2) } : null;
@@ -1219,6 +1222,10 @@ function buildBridges(
   }
   if (onMoon(td)) { // (2QA, 2QB: girders of six-sided frames, or the trusses of old cranes, and a kerb or rubble where a rail of steel ran)
     const parts = [...moonBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...moonEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Mondbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    return [];
+  }
+  if (hasEmberBridges(td)) { // (2MR, 2NR: pipes in ring frames, hoops with skins, segments of ceramic, arches of tuff, and a border of the same where a rail of steel ran)
+    const parts = [...emberBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...emberEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Glutbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onIlum(td)) { // (2RA, 2RB: slabs of slate over standing blades, or three chords of pale stone with glass between them, and a border of the same where a rail of steel ran)

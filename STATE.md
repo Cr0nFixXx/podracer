@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `fe7ad67c92c6693e622c31ad4699451b47277239`
+**Last Successful Commit:** `f4ba95029134cc0bd9c2d9432aa7356d153abceb`
 
 **Remote:** `origin`
 
@@ -110,9 +110,9 @@ Part of the Skill: arena-wa-state
    - [x] *2Q: Oovo IV: Weltsatz*
    - [x] *2QA: Oovo-IV-Gefängnis*
    - [x] *2QB: Henker-Sprint*
-   - [ ] *2R: Ilum: Weltsatz*
-   - [ ] *2RA: Kristallschlucht-Sprint*
-   - [ ] *2RB: Prismen-Ring*
+   - [x] *2R: Ilum: Weltsatz*
+   - [x] *2RA: Kristallschlucht-Sprint*
+   - [x] *2RB: Prismen-Ring*
    - [ ] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [ ] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [ ] *2S: Abnahme Teil 2*
@@ -156,19 +156,15 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2R, 2RA, 2RB
+**Step:** 2MR, 2NR
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 52 (Agent 9D), allein auf diesem Branch. **2OC ist abgenommen** (`fe7ad67`, fünf von fünf, 545 Modultests). **Ilum war im Pflichtlauf rot** (`8fb78b5`), drei Ursachen, alle behoben:
-
-1. **Sprünge:** Die Mündung zweier neuer Hochbahnen ragte in den Anstieg vor dem Sprung. Der Anstieg beginnt jetzt dahinter (196 statt 250 m, 156 statt 260 m).
-2. **Lampenleine** über 39 m an einer Außenkurve. Lücken über 33 m bleiben offen (`ambience.ts`).
-3. **Einzeldatei-Bau:** Speichermangel durch 31 MB Bausätze. Sie laufen jetzt am Bündler vorbei (`tools/build.mjs`).
+Sitzung 52 (Agent 9D). **Ilum ist abgenommen** (`f4ba950`, fünf von fünf, 547 Modultests). **Malastare und Mustafar sind neu gebaut:** 56 eigene Bauteile, je Strecke eigener Plan, eigene Brücken, Ränder, Tunnelrippen, Lampen und Weiser, Salzboden am Derby. Magma-Inferno hat eine Gabelung mit drei Wegen, der Aschefall-Sprint zwei neue Nebenwege. Für Malastare fand die Suche keinen weiteren fliegbaren Weg. [Bericht](docs/verlauf/2026-12-30-malastare-mustafar.md).
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/gates52.txt` auf der CPU-Sandbox). Ist er grün: 2R, 2RA und 2RB abhaken. Danach **2MR und 2NR**: Malastare und Mustafar in derselben Art neu, sie sind die letzten Welten ohne eigenen Bausatz. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/gates52.txt` auf der CPU-Sandbox). Ist er grün: 2MR und 2NR abhaken, Urteil des Auftraggebers per Issue einholen (Kronendach-Ring, Aquilaris, Oovo IV, Ilum, Malastare, Mustafar). Danach **2S, Abnahme Teil 2**, zuerst der Kontaktbogen mit vier Ansichten je Strecke. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -224,6 +220,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/malastare.py`, `mustafar.py`, `src/assets/kits/malastare.json`, `mustafar.json`, `src/game/courses/malastare.ts`, `mustafar.ts`, `emberBridges.ts`, `render/saltDeck.ts` (alle neu), `courses/aquilaris.ts` (`avoid`), `courses/oovo.ts` (`dressed`), `courses/index.ts` (`planned`), `courses/ashfall.ts` (Abstand der Lichtlöcher), `data.ts` (Nebenwege, Deko), `flora/species.ts`, `flora/index.ts`, `flora/climb.ts`, `forkMarks.ts`, `kits.ts`, `landmarks.ts`, `materials.ts`, `prison.ts` (Lichtmast), `surfaces.ts`, `world.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Malastare und Mustafar neu (2MR, 2NR). Die Breiten der Nebenwege weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `tools/build.mjs`: Bausätze am Bündler vorbei. `src/game/data.ts`: kürzerer Anlauf an zwei Sprüngen auf Ilum. `src/game/ambience.ts`: keine Lampenleine über 33 m (2R, Sitzung 52).
 - `tools/blender/ilum.py`, `src/assets/kits/ilum.json`, `src/game/courses/ilum.ts`, `ilumBridges.ts`, `render/ilumDeck.ts` (alle neu), `courses/aquilaris.ts` (`bare`), `courses/index.ts`, `courses/oovo.ts` (`dressed`), `data.ts` (Thema, Breiten, Gabelungen, Schluchten), `buildings/start.ts` (`lightworks`), `world.ts`, `sky.ts`, `skies.ts`, `environment.ts`, `atmosphere.ts`, `render/localFog.ts`, `surfaces.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `groundCover.ts`, `materials.ts`, `texCore.ts`, `flora/species.ts`, `ambience.ts`, `breakage/shapes.ts`, `forkMarks.ts`, `kits.ts`, `landmarks.ts`, `props.ts`, `trackDetail.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Ilum neu (2R, 2RA, 2RB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 
@@ -309,7 +306,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T01:50Z | 2R, 2RA, 2RB | THIS | `s52_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates52.txt`. |
+| 2026-12-30T02:48Z | 2MR, 2NR | THIS | `s52_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates52.txt`. |
+| 2026-12-30T02:45Z | 2MR, 2NR | Arbeitsbaum | Modultests einzeln (`Malastare:`, `Mustafar:`, `bridges:`, `prison`, `alts:`, `ambience: Mustafar`, `plants:`, `Aschefall`, `Magma`, `Methan`, `litter: every`, `cave:`, `drops:`), Bildbögen Ultra, Nacht, WebGL2 | PASS | Drei neue Tests. |
+| 2026-12-30T02:27Z | 2MR, 2NR | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | 17 Strecken, Pods und Netztest grün. Zwei Modultests: ein Lichtmast an der neuen Dreiergabelung ohne Platz (behoben), weniger Spratzkegel rechts am Aschefall-Sprint, weil dort zwei Wege abgehen (Erwartung angepasst). |
+| 2026-12-30T01:56Z | 2R, 2RA, 2RB | `f4ba95029134cc0bd9c2d9432aa7356d153abceb` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 547 Modultests, 17 Strecken, Netztest, Einzeldatei 58 MB im ersten Lauf, 0 geänderte Dateien. |
 | 2026-12-30T01:46Z | 2R, 2RA, 2RB | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), dazu Modultests einzeln (`drops:`, `ambience: every track`, `alts:`, `Ilum:`, `roads:`, `jumps`) | PASS | Bau in 24 s im ersten Lauf, sieben Bausätze byteweise gleich. |
 | 2026-12-30T01:39Z | 2R, 2RA, 2RB | `8fb78b52e0b7a52d61acad91e1b41435a5f9d661` | `s51_gates.sh` auf der CPU-Sandbox | FAIL | Zwei Modultests (`ambience: every track`, `drops:`), `npm run build` ohne Speicher. |
 | 2026-12-30T01:28Z | 2R, 2RA, 2RB | Arbeitsbaum | Bildproben auf der GPU-Sandbox, Ultra | PASS | Zwölf Blicke je Strecke vorher und nachher, Starts, Wahrzeichen, Blizzard, Nacht, eine Ansicht WebGL2. |
@@ -485,7 +485,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2R, 2RA, 2RB: Sprünge und Lampenleinen auf Ilum, Einzeldatei-Bau ohne Speichermangel; 2OC: Quittung.
+- `THIS`: 2MR, 2NR: Malastare und Mustafar neu, Bericht, Regeln, Übergabe; 2R: Quittung.
+- **`f4ba95029134cc0bd9c2d9432aa7356d153abceb`:** 2R, 2RA, 2RB: Sprünge und Lampenleinen auf Ilum, Einzeldatei-Bau ohne Speichermangel; 2OC: Quittung.
 - **`8fb78b52e0b7a52d61acad91e1b41435a5f9d661`** (Sitzung 51): 2R, 2RA, 2RB: Ilum fertig gebaut, Bericht, Regeln, Übergabe.
 - **`61d4ef6cca32b2074dd9876bf99cc379a2d8e050`:** 2R, 2RA, 2RB: Ilum neu, Zwischenstand.
 - **`fe7ad67c92c6693e622c31ad4699451b47277239`:** 2OC: fünf neue Tests, Flugbahn frei von Deko, Palmen am Ufer, klarere Luft, aufgerissenes Kielwasser, Bericht.

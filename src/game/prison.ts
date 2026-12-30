@@ -176,7 +176,7 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
     // two floodlights on the mouth: their masts stand on the outer side of the route, one before the mouth and one behind it,
     // and their spots lie on the route between them (under the open sky: a gallery has its own lamps)
     const roofAt = P.findIndex(q => q.roof > 0), jMax = Math.min(P.length - 1, roofAt < 0 ? 1e9 : roofAt - 2), aimMax = Math.min(59, jMax - 2);
-    const mast = (js: number[], aimJ: number) => {
+    const mast = (js: number[], aimJ: number): boolean => {
       const aim = P[Math.max(0, Math.min(aimJ, aimMax))], r = Math.max(3, Math.min(7, aim.hw - 5));
       for (const j of js) for (const off of [5.5, 7.5, 9.5, 12]) {
         const q = P[Math.max(0, Math.min(j, jMax))], l = q.hw + off, x = q.x + q.rx * sd * l, z = q.z + q.rz * sd * l;
@@ -185,10 +185,11 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
         if (top > 90) continue;
         out.floods.push({ path: p.id, x, y, z, top, ax: aim.x, ay: aim.y + 0.28, az: aim.z, r });
         used.push({ x, z, r: 2.5 });
-        return;
+        return true;
       }
+      return false;
     };
-    mast([6, 4, 8, 10, 2, 12, 14], 22);
+    if (!mast([6, 4, 8, 10, 2, 12, 14], 22)) mast([18, 22, 26, 30, 34, 38], 24); // (2NR: another side road may leave right beside the mouth, then a little way in)
     mast([54, 52, 56, 50, 58, 48, 46, 44, 42, 40], 38);
   }
   return out;

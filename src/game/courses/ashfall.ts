@@ -101,10 +101,10 @@ export function meltfallGlow(): THREE.MeshBasicNodeMaterial {
 export function crownAt(S: Sample[], at: number, lat: number, off: number, swell?: Input['swell']): V {
   const f = Math.max(0, Math.min(S.length - 1.001, at)), i = Math.floor(f), one = (n: number) => { const s = S[n], W = s.hw + TUNNEL_SHOULDER + (s.caveW ?? 0), x = Math.max(-0.98, Math.min(0.98, lat / W)), h = tunnelProfile(Math.abs(x)), nz = (swell?.(n, x, h) ?? 0) - off, l = x * (W + nz); return v3(s.x + s.rx * l, s.y + s.ramp - l * s.bank + h * (s.roof - 1.5 + nz) + 1.5, s.z + s.rz * l); }; return one(i).lerp(one(i + 1), f - i);
 }
-/** Holes in the roof: one in each part of the cave, where it stands highest. */
+/** Holes in the roof: one in each part of the cave, where it stands highest, 88 m apart at least (2NR: the cave is shorter since a second road leaves it). */
 export interface Hole { mid: number; lat: number; r: number; seed: number }
 export function holesOf(S: Sample[], [a, b]: [number, number], n: number): Hole[] {
-  const r = dice(7311), out: Hole[] = []; for (let c = 0; c < n; c++) { const from = Math.round(a + 26 + ((b - a - 52) * c) / n), to = Math.round(a + 26 + ((b - a - 52) * (c + 0.86)) / n); let mid = from; for (let i = from; i <= to; i++) if (S[i].roof > S[mid].roof) mid = i; out.push({ mid, lat: (r() - 0.5) * S[mid].hw * 0.7, r: 6.6 + 3.8 * r(), seed: r() }); } return out;
+  const r = dice(7311), out: Hole[] = []; for (let c = 0; c < n; c++) { const from = Math.round(a + 26 + ((b - a - 52) * c) / n), to = Math.round(a + 26 + ((b - a - 52) * (c + 0.86)) / n); let mid = Math.max(from, c ? out[c - 1].mid + 44 : from); for (let i = mid; i <= to; i++) if (S[i].roof > S[mid].roof) mid = i; out.push({ mid, lat: (r() - 0.5) * S[mid].hw * 0.7, r: 6.6 + 3.8 * r(), seed: r() }); } return out;
 }
 /** Three meshes: the sky in the holes, the light that falls through, and where it lands. */
 export function holeMeshes(S: Sample[], holes: Hole[], swell: Input['swell']): { sky: THREE.BufferGeometry; beam: THREE.BufferGeometry; spot: THREE.BufferGeometry } {

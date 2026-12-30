@@ -25,6 +25,9 @@ import { baroondaPlaces, Flusstal, onForest, openGround, standsOf as riverStands
 import { giants, Kronenring, ringPlaces, ringStands, ringView } from '../../src/game/courses/canopy';
 import { tornTrunk, trunkBridges, trunkEdges } from '../../src/game/trunkBridges';
 import { Frostreich, onIlum } from '../../src/game/courses/ilum';
+import { onGas, onMalastare, onWorks } from '../../src/game/courses/malastare';
+import { onAsh, onCast, onMustafar } from '../../src/game/courses/mustafar';
+import { emberBridges, emberEdges, hasEmberBridges } from '../../src/game/emberBridges';
 import { Mondgrund, onMoon } from '../../src/game/courses/oovo';
 import { moonBridges, moonEdges } from '../../src/game/moonBridges';
 import { Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
@@ -5722,7 +5725,7 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ || def.id === 'executioner' /* (2QB: a fork of four ways and the old mine) */ || def.id === 'crystal' || def.id === 'prism' /* (2RA, 2RB: forks of three ways) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ || def.id === 'executioner' /* (2QB: a fork of four ways and the old mine) */ || def.id === 'crystal' || def.id === 'prism' /* (2RA, 2RB: forks of three ways) */ || def.id === 'magma' || def.id === 'ashfall' /* (2NR: a fork of three ways, a second canyon and a second high road) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -6240,7 +6243,7 @@ test('ambience: Mustafar – its camps are shelters behind heat shields beyond t
       if (side < 0) left++; else right++;
     }
     if (process.env.DEBUG) console.log(`    ${def.id}: ${cones.length} spatter cones (${left} left, ${right} right, ${low} at detail 0.7), heights ${Math.min(...cones.map(c => c.h)).toFixed(1)} … ${Math.max(...cones.map(c => c.h)).toFixed(1)} m, foot LAVA_NEAR + ${offLo.toFixed(1)} … ${offHi.toFixed(1)} m beyond the road edge, ground under the rim off by ${ring.toFixed(2)} m · ${bunkers.length} shelters and ${shields.length} shield rows in ${camps.length} camps`);
-    ok(left >= 12 && right >= 12, `${what} ${left} spatter cones on the left, ${right} on the right`);
+    const least = def.id === 'ashfall' ? 9 /* (2NR: two more side roads leave to the right, less open road is left there) */ : 12; ok(left >= least && right >= least, `${what} ${left} spatter cones on the left, ${right} on the right`);
     // one candidate every CONE_STEP metres of road: no two cones at the same sample, and they follow each other at a multiple of that step
     const at = cones.map(c => c.x2).sort((a, b) => a - b), st = Math.round(CONE_STEP / DS);
     ok(at.every((j, k) => k === 0 || (j > at[k - 1] && (j - at[k - 1]) % st === 0)), `${what} spatter cones at samples ${at.join(', ')} – not one every ${CONE_STEP} m`);
@@ -7978,6 +7981,26 @@ test('Oovo IV: a fork of three ways over the loops of the prison and one of four
     const td = trackOf(id), alts = td.paths.filter(p => p.alt); eq(alts.length, TRACKS.find(t => t.id === id)!.alts!.length, `${id}: side roads that were built:`); for (const p of alts) { const w = Math.min(...p.samples.slice(30, -30).map(q => q.hw)); ok(w >= 16.5, `${id}: a ${p.alt} of ${w.toFixed(1)} m`); }
     let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= least, `${id}: at most ${ways} ways side by side`);
   }
+});
+test('Malastare: kettles, bells of clay and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2MR)', () => {
+  const kinds = plannedStands({ malastare: [['siedeturm', 18], ['kesselhaus', 40], ['rippentank', 20], ['stempelpumpe', 26], ['rinnenwand', 70], ['rinnenberg', 45], ['siedetor', 6], ['rohrbruecke', 8], ['sinterbecken', 9]], methane: [['blasenturm', 18], ['glockenhaus', 55], ['gasnest', 28], ['schlammwand', 70], ['schlammkegel', 30], ['gipskamm', 50], ['blasentor', 5], ['saugglocke', 5], ['kondensatfall', 5]] });
+  ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(onWorks(trackOf('malastare')) && onGas(trackOf('methane')) && !onMalastare(trackOf('magma')));
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/malastare.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'krustenbruch', 'flanschrohr', 'siedelampe', 'rohrspant', 'krustenplatten', 'septarie', 'gaslaterne', 'hautspant', 'weiser_malastare', 'weiser_methane']) ok(parts.includes(n), `${n} is missing in the kit`);
+});
+test('Mustafar: casting towers, buried towers and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses, both have a new fork (2NR)', () => {
+  const kinds = plannedStands({ magma: [['giessturm', 16], ['formkasten', 55], ['schildkuppel', 28], ['orgelwand', 55], ['spratzkegel', 35], ['basaltfaecher', 30], ['tiegeltor', 4], ['schmelzrinne', 8], ['ringguss', 6]], ashfall: [['pegelturm', 16], ['aschehaus', 50], ['filterhaus', 28], ['tuffwand', 65], ['glasfluegel', 40], ['fumarolen', 24], ['pegeltor', 4], ['arkade', 5], ['bombenkrater', 5]] });
+  ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(onCast(trackOf('magma')) && onAsh(trackOf('ashfall')) && !onMustafar(trackOf('methane')));
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/mustafar.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'stricklava', 'basaltstumpf', 'glutlampe', 'kachelrippe', 'bimsfeld', 'glasbruch', 'aschelaterne', 'tuffrippe', 'weiser_magma', 'weiser_ashfall']) ok(parts.includes(n), `${n} is missing in the kit`);
+  // three ways side by side on Magma-Inferno: somewhere two side roads run at the same time
+  const spans = altsOf('magma').map(p => [p.mainFrom, p.mainTo]); let most = 0; for (let i = 0; i < trackOf('magma').N; i += 10) most = Math.max(most, 1 + spans.filter(([a, b]) => i > a && i < b).length); ok(most >= 3, `at most ${most} ways side by side`); eq(altsOf('ashfall').length, 4);
+});
+test('bridges: all four courses of the gas world and the lava world have a way of building of their own, with an edge that stands beside the lane and never in it (2MR, 2NR)', () => {
+  const seen = new Set<string>(); for (const id of ['malastare', 'methane', 'magma', 'ashfall']) {
+    const td = trackOf(id); ok(hasEmberBridges(td), id); const b = emberBridges({ td, heightAt: () => -400, clearLower: () => true, geometry: 2 }).solid, e = emberEdges({ td, geometry: 2 }).solid; ok(b.length > 3 && e.length > 10, `${id}: ${b.length} parts of bridges, ${e.length} of edges`);
+    const tone = e[0].getAttribute('tint'); const key = [0, 1, 2].map(k => tone.getX(k * 7 % tone.count).toFixed(3) + tone.getY(k * 7 % tone.count).toFixed(3)).join(); ok(!seen.has(key), `${id} shares its edge with another course`); seen.add(key);
+    const roads = td.paths.flatMap(p => p.samples); for (const g of e.filter((_, i) => i % 9 === 0)) { const P = g.getAttribute('position'); for (let i = 0; i < P.count; i += 41) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); ok(Number.isFinite(x + y + z), `${id}: a corner without a place`); for (const s of roads) { if (Math.abs(s.x - x) > 60 || Math.abs(s.z - z) > 60 || Math.abs(s.y - y) > 6) continue; const lat = Math.abs((x - s.x) * s.rx + (z - s.z) * s.rz), lon = Math.abs((x - s.x) * s.tx + (z - s.z) * s.tz); if (lon < 1.2) ok(lat > s.hw - 0.4, `${id}: an edge ${(s.hw - lat).toFixed(1)} m inside of the lane`); } } }
+  }
+  ok(!hasEmberBridges(trackOf('crystal')));
 });
 test('Ilum: towers, halls and glaciers of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2RA, 2RB)', () => {
   const kinds = plannedStands({ crystal: [['stimmgabel', 12], ['lauschhalle', 30], ['schneekammer', 20], ['gletscherbruch', 34], ['schieferzahn', 34], ['kristallmal', 6], ['klangtor', 5], ['hallenportal', 2], ['spaltenschiff', 3]], prism: [['prismenwarte', 12], ['linsenhaus', 40], ['spiegelfaecher', 24], ['saeulenwand', 34], ['quarznadel', 34], ['prismentor', 5], ['strahlgang', 7], ['gratruine', 2], ['heliostat', 6]] });

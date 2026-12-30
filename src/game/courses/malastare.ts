@@ -1,0 +1,40 @@
+// ===== What stands along the two courses of the gas world (step 2MR, 2026-12-30) =====
+// Both ran over bare flats between the same mushrooms of rock, hoops and masts as two other worlds. All shapes are our own now, modelled in Blender
+// (tools/blender/malastare.py), and no part stands on both courses.
+// Malastare-100-Sprint, the boiling works: a plant that boils salt and sulphur out of the ground and has outgrown its land. Bellied kettles in red lead and tar, flanges,
+// bundles of pipes, terraces of sulphur, dark rock the rain has cut into ribs.
+// Methan-Derby, the gas cutters: people who catch rising gas in skins. They live under bells of clay, their masts carry bladders in nets, mud and salt cover everything.
+// The way of finding places is the one of the ocean world (`PLANS` in aquilaris.ts). The places both courses had before (pipeworks.ts, derby.ts) stay, `avoid` keeps
+// everything here clear of them. Looks only, the physics knows none of it.
+import type { TrackData } from '../trackBuilder';
+import { FAR, Gezeitenkueste, LIFT, PLANS, REACH, type Plan } from './aquilaris';
+import { derbyPlaces } from './derby';
+import { pipeworksPlaces } from './pipeworks';
+import { h2, type CourseSet, type Input } from './shared';
+
+export const onWorks = (td: TrackData) => td.def?.id === 'malastare', onGas = (td: TrackData) => td.def?.id === 'methane', onMalastare = (td: TrackData) => onWorks(td) || onGas(td);
+
+type Extra = Plan['extra'][number];
+/** `n` places of one part, evenly along the course and shaken a little */
+export const row = (part: string, n: number, out: number, spread: number, small: number, big: number, r: number, seed: number): Extra[] => Array.from({ length: n }, (_, i) => [part, 0.014 + 0.972 * (i + 0.15 + 0.7 * h2(i, seed)) / n, h2(i, seed + 1) > 0.5 ? 1 : -1, out + spread * h2(i, seed + 2), small + (big - small) * h2(i, seed + 3), r] as const);
+export const towers = (n: number, out: number, small: number, big: number, seed: number): Plan['towers'] => Array.from({ length: n }, (_, i) => [0.022 + 0.956 * (i + 0.2 + 0.6 * h2(i, seed)) / n, (i + (h2(i, seed + 1) > 0.7 ? 1 : 0)) % 2 ? 1 : -1, out + 8 * h2(i, seed + 2), small + (big - small) * h2(i, seed + 3)] as const);
+/** a course that had places of its own before gets the scenery of its plan as well */
+export function planned<T extends CourseSet>(set: T, o: Input): T { const land = set.keep(new Gezeitenkueste(o)), own = set.update.bind(set); set.group.add(land.group); set.update = (t, eye, pods) => { own(t, eye, pods); land.update(t, eye, pods); }; return set; }
+
+Object.assign(PLANS, {
+  malastare: {
+    name: 'Das Siedewerk', rib: 'rohrspant', bare: true, snug: true, avoid: pipeworksPlaces, fringe: [['krustenbruch', 0.62, 0.5, 1.45, 3.7], ['flanschrohr', 1, 0.65, 1.2, 4.1]],
+    tower: 'siedeturm', house: ['kesselhaus', 'rippentank', 'kesselhaus', 'stempelpumpe'], gate: 'siedetor', lamp: 'siedelampe', towers: towers(24, 26, 0.88, 1.22, 611), gates: [0.026, 0.12, 0.215, 0.35, 0.43, 0.56, 0.625, 0.745, 0.865, 0.965],
+    extra: [...row('rohrbruecke', 15, 20, 12, 0.88, 1.2, 22, 621), ...row('sinterbecken', 17, 17, 14, 0.85, 1.3, 14, 631)],
+    walls: ['rinnenwand', 1300, 4, 16, 0.6, 1.5, 41], loose: [['rinnenberg', 110, 24, 170, 0.6, 1.9, 17], ['rippentank', 16, 14, 44, 0.9, 1.25, 11], ['stempelpumpe', 14, 13, 40, 0.9, 1.2, 13]],
+  },
+  methane: {
+    name: 'Die Gasstecher', rib: 'hautspant', bare: true, snug: true, avoid: derbyPlaces, fringe: [['krustenplatten', 0.6, 0.5, 1.45, 3.9], ['septarie', 1, 0.4, 1.2, 4.4]],
+    tower: 'blasenturm', house: ['glockenhaus', 'gasnest', 'glockenhaus'], gate: 'blasentor', lamp: 'gaslaterne', towers: towers(24, 25, 0.88, 1.25, 711), gates: [0.03, 0.115, 0.2, 0.285, 0.41, 0.5, 0.6, 0.72, 0.825, 0.92],
+    extra: [...row('saugglocke', 9, 27, 14, 0.85, 1.15, 19, 721), ...row('kondensatfall', 10, 18, 10, 0.85, 1.2, 15, 731)],
+    walls: ['schlammwand', 1300, 4, 16, 0.6, 1.55, 41], loose: [['schlammkegel', 90, 19, 130, 0.55, 1.7, 16], ['gipskamm', 130, 9, 70, 0.55, 1.5, 8.4], ['gasnest', 18, 14, 44, 0.9, 1.2, 12.5]],
+  },
+} satisfies Record<string, Plan>);
+Object.assign(REACH, { kesselhaus: 10, gipskamm: 9, rinnenberg: 18.5, schlammkegel: 19, stempelpumpe: 11 });
+Object.assign(LIFT, { siedeturm: 9, kesselhaus: 7, rippentank: 6, rinnenwand: 10, sinterbecken: 3.5, rinnenberg: 6, rohrbruecke: 8, stempelpumpe: 6, blasenturm: 6, glockenhaus: 3, gasnest: 5, schlammwand: 10, schlammkegel: 3, gipskamm: 1.6, kondensatfall: 5, saugglocke: 7 });
+Object.assign(FAR, { rohrbruecke: 2600, rinnenberg: 3400, saugglocke: 2800, schlammkegel: 2600, rippentank: 2000, stempelpumpe: 2000 });

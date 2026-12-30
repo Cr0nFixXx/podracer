@@ -354,6 +354,18 @@ Größter Umbau: weg von Lila, hin zu Eiswüste, Gletscher und kaltem Licht. Kri
 
 ---
 
+### 2MR Malastare neu · 2NR Mustafar neu · XL
+
+Ergänzt am 30.12.2026. Beide Welten waren vor der Vorgabe „Remake statt Remaster“ fertig und hatten als letzte keinen eigenen Bausatz.
+
+1. Je Strecke ein eigener Plan mit 14 Bauteilen aus Blender, kein Teil an zwei Strecken.
+2. Eigene Brücken, Ränder, Tunnelrippen, Lampen und Weiser. Keine Pilzfelsen, Reifenbögen und Werbetafeln mehr.
+3. Nebenwege 17 m je Seite, Gabelungen mit drei Wegen, wo ein Gegner sie fliegt.
+
+Bericht: [Malastare und Mustafar](docs/verlauf/2026-12-30-malastare-mustafar.md).
+
+---
+
 ### 2S Abnahme Teil 2 · XL
 
 1. Alle 17 Strecken mit je vier Ansichten nach Bogen, Ergebnis als Kontaktbogen ablegen.

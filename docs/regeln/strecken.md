@@ -200,6 +200,17 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Keine Klamm und kein Stollen unter einer Hochbahn,** gleich wie hoch sie liegt (`alts:`). Erst die Klamm wählen, dann mit `gabeln.ts keep=…` Hochbahnen suchen, die sie nicht kreuzen.
 - **Eishöhlen bei Nacht ansehen:** `glacierVault` leuchtet selbst, bei langer Belichtung wird die Höhle sonst weiß.
 
+## Malastare und Mustafar (30.12.2026, 2MR, 2NR)
+
+- **Vier Strecken, vier Bauweisen, kein gemeinsames Teil:** Siedewerk, Gasstecher, Gusswerk, Pegelwärter. Pläne in [malastare.ts](../../src/game/courses/malastare.ts) und [mustafar.ts](../../src/game/courses/mustafar.ts), Brücken und Ränder in [emberBridges.ts](../../src/game/emberBridges.ts).
+- **Hat eine Strecke schon eigene Orte, kommt der Plan dazu:** `planned(new Alt(o), o)` in `courses/index.ts`, und `avoid` im Plan hält neue Bauten von den alten fern.
+- **Felswände immer beidseitig ausformen** (`wand` in [malastare.py](../../tools/blender/malastare.py)). Das Spiel dreht fast die Hälfte um 180 Grad. Vorderseite am Boden höchstens 12 m vor der Mitte, sonst ragt sie in die Bahn.
+- **Farbgrenzen in Blender verwackeln** (`farbe`). Sonst enden Flecken in geraden Kanten und sehen aus wie Pixel. Schwefel nur in gedeckten Tönen.
+- **`spires` in der Deko-Liste eines Themas** setzt die Pilzfelsen. Für umgebaute Welten gehört es dort nicht hinein.
+- **Stoffnamen gelten über alle Baukästen,** weil die Skripte einander einbinden. `reif` ist Raureif auf Ando Prime.
+- **Anlauf eines Sprungs und Mündung einer Nebenstrecke dürfen sich nicht überlappen** (`drops:`). Nach jedem neuen Weg `rise` prüfen.
+- **Die Nordklamm des Derbys bleibt 13 m je Seite breit.** Breiter verliert die Gaskaverne ihren Seitenarm (`cave:`).
+
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.

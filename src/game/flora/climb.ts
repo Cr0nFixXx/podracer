@@ -7,7 +7,7 @@ import { macroTexture } from '../textures';
 import type { Plants } from './index';
 import type { LeafAtlas } from './leafAtlas';
 import { Growth, rand, type V3 } from './plant';
-import { FLORA } from './species';
+import { coverOf, FLORA } from './species';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -70,7 +70,7 @@ export function climbOver(plants: Plants, theme: string, o: ClimbInput): number 
 
 /** Metal or concrete that has stood in the damp for long: grime runs down from the edges, moss sits on what is level and in the shade of old stretches. */
 export function weathered(o: { color: string; metalness: number; roughness: number }, theme: string): THREE.Material {
-  const c = FLORA[theme]?.cover; if (!c || !c.moss || c.wet < 0.3) return new THREE.MeshStandardMaterial(o);
+  const c = coverOf(theme); if (!c || !c.moss || c.wet < 0.3) return new THREE.MeshStandardMaterial(o);
   const m = new THREE.MeshStandardNodeMaterial(), p = positionWorld, up = smoothstep(0.15, 0.85, normalWorldGeometry.y), noise = macroTexture(), wide = texture(noise, p.xz.mul(0.0195).add(p.y.mul(0.011))), near = texture(noise, vec2(p.x.add(p.z), p.y.add(p.x.mul(0.3))).mul(0.093)), run = texture(noise, vec2(p.x.add(p.z).mul(0.31), p.y.mul(0.017)));
   const moss = smoothstep(0.52, 0.72, wide.r.mul(0.5).add(near.g.mul(0.32)).add(up.mul(0.3)).add(run.r.mul(0.12)).add(c.wet * 0.06)), grime = smoothstep(0.42, 0.78, run.g.add(near.r.mul(0.2))).mul(up.oneMinus()).mul(0.75), base = color(o.color);
   m.name = 'Bau verwittert'; m.colorNode = vec4(mix(mix(base, base.mul(vec3(0.4, 0.37, 0.3)), grime), mix(vec3(...c.mossTint[0]), vec3(...c.mossTint[1]), near.r), moss.mul(0.94)), 1);

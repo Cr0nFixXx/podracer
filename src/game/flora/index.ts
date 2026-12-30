@@ -7,7 +7,7 @@ import { leafAtlas, type LeafAtlas } from './leafAtlas';
 import { type LeafMaterial, plantMaterial, TICK } from './material';
 import { CoverWindow, Meadow } from './meadow';
 import { rand } from './plant';
-import { FLORA, growKind, kind, SPREAD } from './species';
+import { coverOf, FLORA, growKind, kind, spreadOf } from './species';
 import { Stand } from './stand';
 import { setWash, type Washer } from './wind';
 
@@ -33,13 +33,13 @@ export class Plants {
   constructor(private readonly o: PlantInput) {
     const t0 = performance.now(), F = FLORA[o.theme], { gfx } = o; this.winter = !!F.winter; this.settled = gfx.aa === 'smaa' && gfx.engine !== 'classic'; this.group.name = 'Pflanzen'; o.group.add(this.group);
     this.atlas = leafAtlas(F.tiles, gfx.texRes >= 1024 ? 512 : 256, 20261226, F.hue); this.mat = plantMaterial(this.atlas, F.leaf, this.winter);
-    this.meadow = gfx.detail > 0.05 ? new Meadow(new CoverWindow(gfx.detail > 1.1 ? 256 : 128, gfx.detail > 1.1 ? 1.5 : 2, (x, z, out) => this.ground(x, z, out)), F.cover, this.atlas, F.leaf, this.winter, gfx.detail) : null; if (this.meadow) this.group.add(this.meadow.group);
+    this.meadow = gfx.detail > 0.05 ? new Meadow(new CoverWindow(gfx.detail > 1.1 ? 256 : 128, gfx.detail > 1.1 ? 1.5 : 2, (x, z, out) => this.ground(x, z, out)), coverOf(o.theme)!, this.atlas, F.leaf, this.winter, gfx.detail) : null; if (this.meadow) this.group.add(this.meadow.group);
     this.scatter(); this.ms = Math.round(performance.now() - t0);
   }
 
   /** what the land offers at a point: height, growth, wetness, dryness of the colour */
   ground(x: number, z: number, out: Float32Array | number[]) {
-    const { field, waterY, theme } = this.o, c = this.cov, k = FLORA[theme].cover; field.sampleCover(x, z, c); const s2 = c.gx * c.gx + c.gz * c.gz, e = field.erosion, big = this.noise(x * 0.018 + 9, z * 0.018 + 3), small = this.noise(x * 0.11, z * 0.11);
+    const { field, waterY, theme } = this.o, c = this.cov, k = coverOf(theme)!; field.sampleCover(x, z, c); const s2 = c.gx * c.gx + c.gz * c.gz, e = field.erosion, big = this.noise(x * 0.018 + 9, z * 0.018 + 3), small = this.noise(x * 0.11, z * 0.11);
     const water = e ? e.read(e.flow, x, z) : 0.35, silt = e ? e.read(e.silt, x, z) : 0.3, wet = Math.max(0, Math.min(1, 0.2 + water * 0.75 + silt * 0.25 + (big - 0.5) * 0.7 + (c.y < waterY + 2.5 ? 0.35 : 0)));
     let grow = smooth(0.5, 3.2, c.edge + (small - 0.5) * 1.6) * (1 - smooth(k.steep * k.steep * 0.45, k.steep * k.steep, s2)) * smooth(waterY + 0.25, waterY + 0.9, c.y); if (grow > 0) { const liked = 1 - Math.abs(wet - k.wet) * 0.95; grow *= Math.max(0, Math.min(1, (big * 0.55 + small * 0.45 - 0.27) * 3.1 * liked + 0.22)); for (const g of this.glades) if ((g.x - x) ** 2 + (g.z - z) ** 2 < g.r * g.r) { grow = 0; break; } }
     out[0] = c.y; out[1] = grow; out[2] = wet; out[3] = Math.max(0, Math.min(1, 0.5 + (0.5 - wet) * 0.9 + (small - 0.5) * 0.6)); return out;
@@ -59,7 +59,7 @@ export class Plants {
 
   private scatter() {
     const { td, theme, gfx } = this.o, S = td.main.samples, km = (S.length * 2) / 1000, det = Math.min(1.6, gfx.detail), g = [0, 0, 0, 0]; let seed = 81281;
-    for (const s of SPREAD[theme] ?? []) {
+    for (const s of spreadOf(theme) ?? []) {
       const r = rand((seed += 7717)), want = Math.round(s.perKm * km * det); let n = 0, tries = 0; while (n < want && tries++ < want * 4) {
         const p = S[Math.floor(r() * S.length)], side = r() < 0.5 ? -1 : 1, d = s.from + (s.to - s.from) * Math.pow(r(), 1.9), cx = p.x + p.rx * side * (p.hw + d) + p.tx * (r() - 0.5) * 14, cz = p.z + p.rz * side * (p.hw + d) + p.tz * (r() - 0.5) * 14, m = 1 + Math.floor(r() * s.cluster * 2);
         for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7 || (this.o.bare && kind(s.id).height > 1.9 && this.o.bare(x, z, !!s.lone && r() < s.lone))) continue; const dry = g[3], own = hueAt(FLORA[theme].hues, x, z); this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26) * own[0], t * own[1], t * (1.08 - dry * 0.3) * own[2]]); n++;

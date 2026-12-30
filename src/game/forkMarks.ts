@@ -9,6 +9,8 @@ import * as THREE from 'three/webgpu';
 import { onAndo } from './courses/ando';
 import { onReef, onTide } from './courses/aquilaris';
 import { onIlum, onPrism } from './courses/ilum';
+import { onGas, onMalastare } from './courses/malastare';
+import { onAsh, onMustafar } from './courses/mustafar';
 import { dressed, onMoon } from './courses/oovo';
 import { onBaroonda, onForest } from './courses/baroonda';
 import { onTatooine } from './courses/tatooine';
@@ -84,7 +86,7 @@ export function forkMarks(o: MarkInput, boards: readonly ChevronSpot[], skin: TH
 
 /** What points into a bend on the ice courses: the part of the forks, on the ground where the panel hung. A straight across a lake has lamps left and right. */
 export function turnMarks(td: TrackData, guides: readonly Guide[], groundAt: (x: number, z: number) => number, skin: THREE.Material): { group: THREE.Group; dispose(): void } | null {
-  const K = onAndo(td) || onForest(td) || dressed(td) ? forkPart(td) : undefined, lamp = kitPart(onIlum(td) ? (onPrism(td) ? 'sonnenstein' : 'wegkristall') : onMoon(td) ? (td.def.id === 'executioner' ? 'notlampe' : 'bahnleuchte') : onTide(td) ? (onReef(td) ? 'quallenlampe' : 'bakenlaterne') : td.def.id === 'frost' ? 'wegleuchte' : onBaroonda(td) ? 'flusslaterne' : onForest(td) ? 'harzlaterne' : 'hornleuchte'); if (!K || !guides.length) return null;
+  const K = onAndo(td) || onForest(td) || dressed(td) ? forkPart(td) : undefined, lamp = kitPart(onMalastare(td) ? (onGas(td) ? 'gaslaterne' : 'siedelampe') : onMustafar(td) ? (onAsh(td) ? 'aschelaterne' : 'glutlampe') : onIlum(td) ? (onPrism(td) ? 'sonnenstein' : 'wegkristall') : onMoon(td) ? (td.def.id === 'executioner' ? 'notlampe' : 'bahnleuchte') : onTide(td) ? (onReef(td) ? 'quallenlampe' : 'bakenlaterne') : td.def.id === 'frost' ? 'wegleuchte' : onBaroonda(td) ? 'flusslaterne' : onForest(td) ? 'harzlaterne' : 'hornleuchte'); if (!K || !guides.length) return null;
   const group = new THREE.Group(); group.name = 'Kurvenweiser'; let left: THREE.BufferGeometry | undefined;
   for (const q of guides) {
     if (q.turn === 0 && !lamp) continue;
