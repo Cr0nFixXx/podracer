@@ -10,7 +10,15 @@ import { bays } from './suites';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 4;
+export const CANYON_REV = 5;
+
+/** High mountains are pushed together, not laid down: their beds are bent into chevrons, they climb and fall by up to forty degrees. Level beds made every
+ *  wall of Ando Prime a canyon of the desert in grey (issue #37). `amp`: height of a fold, m · `long`: from one ridge to the next, m · `turn`: across which
+ *  direction it runs. The faces (cliffFace.ts) and the picture of the rock (`strataTint`) bend by the same sum. */
+export const FOLDS = [{ amp: 15, long: 131, turn: [0.819, 0.574] }, { amp: 5.2, long: 46, turn: [-0.391, 0.92] }] as const;
+export const FOLD_MOST = FOLDS.reduce((a, f) => a + f.amp, 0);
+/** how far the beds stand above their level at a place, metres */
+export function foldAt(x: number, z: number): number { let y = 0; for (const { amp, long, turn: [a, b] } of FOLDS) { const q = (x * a + z * b) / long + 0.3 * Math.sin((x * b - z * a) / (long * 1.7)), d = Math.abs(q - Math.floor(q) - 0.5) * 4 - 1; y += amp * d * (1.24 - 0.24 * d * d); } return y; }
 
 /** metres from the road edge to the foot of the wall · height of the plateau over the region of the road · depth of an abyss beside the road ·
  *  how much the foot wanders (share) */

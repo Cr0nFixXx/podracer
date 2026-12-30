@@ -20,7 +20,7 @@ import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { chargePads, superworks } from './superworks';
-import { builtUp, deepRuns, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
+import { builtUp, deepRuns, hasHalls, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -366,7 +366,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await Promise.all([loadKit(), loadRocks()]); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td)) await Promise.all([loadKit(), loadRocks()]); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -1979,7 +1979,7 @@ function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: R
   const plan = field.canyon, built = builtUp(td), close = new Map<Sample, [boolean, boolean]>(); if (plan) td.paths.forEach((p, k) => p.samples.forEach((s, i) => close.set(s, [plan.foot[k][0][i] < 6, plan.foot[k][1][i] < 6])));
   // (nor where another way leaves on a bridge: the rim of the main road lay across it)
   const deck = decksOf(td), overDeck = (s: Sample, side: number) => { const w = side > 0 ? s.wallR : s.wallL, y = s.y + s.ramp; return [1, 6, 12].some(d => { const x = s.x + s.rx * side * (w + d), z = s.z + s.rz * side * (w + d); return deck(x, z, y - 3, y + 9, 1.5); }); };
-  const { parts, stones, perches } = landRim({ td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) { stones.push(...walls.stones); kit.seams.push(...walls.seams); }
+  const { parts, stones, perches } = landRim({ snowy: !!plan?.alps, td, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry, detail: gfx.detail, skip: (s, side) => !!close.get(s)?.[side > 0 ? 1 : 0] || !!built?.(s, side) || overDeck(s, side) }); const walls = plan ? canyonWalls({ td, plan, land: kit.ground, ceil: field.ceil, edgeDist: field.edgeDist, cell: terrainCell(gfx.geometry), geometry: gfx.geometry, detail: gfx.detail, faces }) : null; if (walls) { stones.push(...walls.stones); kit.seams.push(...walls.seams); }
   const sand = plan ? wallDrifts({ td, plan, land: kit.ground, edgeDist: field.edgeDist, geometry: gfx.geometry }) : null, drifts = sand?.parts ?? []; if (sand) stones.push(...sand.stones);
   const forms = rockForms(kit.theme, 'stone', kit.quality), rnd = mulberry32(5519 + td.N), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
   mat.name = 'terrain'; disp.push(mat);

@@ -3,6 +3,7 @@
 // Boonta-Kessel, the town round the Mos-Espa-Arena, the storm watch along the Dünenpass. All designs are our own (tools/blender/tatooine.py).
 // Where everything stands follows from the track alone (`landOf`), so that rocks, animals and stories can keep clear of it. Look only: nothing
 // here stands on a road, the ribs of the freighter have their feet beside it.
+import { isAlpine } from '../canyon';
 import * as THREE from 'three/webgpu';
 import { apron, footOf, landSheet, levelGround, masonry, outline, plinth } from '../anchor';
 import { kitGeometry, kitPart } from '../kits';
@@ -142,7 +143,7 @@ function lining(o: Input, S: Sample[], ra: number, rb: number, part: string, hol
 }
 
 /** the roofed stretches of the main road that are no caves of the old kind, in the order of the race */
-export function roofs(S: Sample[]): [number, number][] { const out: [number, number][] = [], on = (s: Sample) => s.roof > 0 && s.tun !== 3; for (let i = 0; i < S.length; i++) { if (!on(S[i])) continue; const a = i; while (i < S.length - 1 && on(S[i + 1])) i++; out.push([a, i]); } return out; }
+export function roofs(S: Sample[], /** also the caves */ all = false): [number, number][] { const out: [number, number][] = [], on = (s: Sample) => s.roof > 0 && (all || s.tun !== 3); for (let i = 0; i < S.length; i++) { if (!on(S[i])) continue; const a = i; while (i < S.length - 1 && on(S[i + 1])) i++; out.push([a, i]); } return out; }
 /** What the `n`th of them is lined with. No two courses share a cave, and the five passages of the Boonta-Kessel are five different ones: the hull
  *  of the freighter, the washed-out cave, the old water house, the reef of a sea that is gone, and the salt workings right before the salt pan. */
 /** The ways beside the main road: five passages, five ways to make one (gaenge.py). They used to be the same smooth tube in three colours. */
@@ -174,14 +175,14 @@ export function covered(S: Sample[]): [number, number][] { const out: [number, n
  *  same lining. The two linings are kept for one passage each: the storm walls of the pass, the reliefs of the city. */
 const MAIN_CAVES: Record<string, (Cave | null)[]> = { mosespa: [CAVES.kachel, CAVES.saeulen, CAVES.gang, null], dunepass: [CAVES.orgel, CAVES.spalt, CAVES.kristall, null],
   // (Ando Prime, 2026-12-29: the third passage of the ring is the avalanche gallery of frost.ts. Mirrored and turned the pieces of one hall never read the same)
-  frost: [CAVES.firn, CAVES.stufen, null, CAVES.firn], howler: [CAVES.klemm, CAVES.zapfen, CAVES.klemm, CAVES.zapfen] };
+  frost: [CAVES.firn, CAVES.stufen, null, CAVES.firn, CAVES.zapfen], howler: [CAVES.klemm, CAVES.zapfen, CAVES.klemm, CAVES.firn, CAVES.zapfen] };
 /** worlds beside the desert whose passages are halls from Blender */
-export const hasHalls = (td: TrackData) => !!MAIN_CAVES[td.def.id];
+export const hasHalls = (td: TrackData) => isAlpine(td.def.id) && !!MAIN_CAVES[td.def.id];
 export const caveOf = (td: TrackData, n: number): Cave | null => MAIN_CAVES[td.def.id] ? MAIN_CAVES[td.def.id][n] ?? null : td.def.id === 'boonta' ? [null, CAVES.klamm, CAVES.zisterne, CAVES.riff, CAVES.salz][n] ?? null : null;
 /** where the plain tube has to stay away, because the bays of the cave are deeper; it stays at both mouths */
 export function deepRuns(td: TrackData, path: { id: number; name?: string; samples: Sample[] } = td.main): [number, number][] {
   if (path.id) { const C = onTatooine(td) ? sideCaveOf(path) : null; return C && rockMesh(C.rock) ? covered(path.samples).map(([a, b]) => [a + 4, b - 4]) : []; }
-  return (onTatooine(td) || hasHalls(td)) && rockMesh('zisterne') ? roofs(td.main.samples).map(([a, b], n) => [a + 4, b - 4, caveOf(td, n)?.deep ? 1 : 0] as const).filter(r => r[2]).map(([a, b]) => [a, b]) : []; }
+  return (onTatooine(td) || hasHalls(td)) && rockMesh('zisterne') ? roofs(td.main.samples, hasHalls(td)).map(([a, b], n) => [a + 4, b - 4, caveOf(td, n)?.deep ? 1 : 0] as const).filter(r => r[2]).map(([a, b]) => [a, b]) : []; }
 
 export class Umland {
   /** roofed stretches that bring their own lamps */ readonly galleries: { S: Sample[]; a: number; b: number }[] = [];
@@ -248,7 +249,7 @@ export class Umland {
   /** a mountain world takes only the halls under its rock, everything else about it is its own (Ando Prime) */
   private halls(o: Input) {
     const { td } = o, S = td.main.samples; if (!hasHalls(td)) return;
-    roofs(S).forEach(([ra, rb], n) => {
+    roofs(S, true).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock); if (!cave || !look || !rockMesh(cave.rock) || rb - ra < 8) return;
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), g = gallery(cave, S, ra, rb, [], at); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
       for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }

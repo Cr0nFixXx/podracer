@@ -338,10 +338,11 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
       // (Tatooine: a natural bridge of its own for every course, modelled in Blender. Its underside follows the line the hit test uses, its three
       //  middle pieces are the ones that come down)
-      const bridge = !iceBridge && !glass ? rockArch(td.def.id) : undefined;
+      // Ando Prime since 2026-12-29: two towers of ice that lean on a wedge (ring), floes the pressure has jammed upright (sprint)
+      const bridge = !glass ? rockArch(td.def.id) : undefined;
       if (bridge) for (const b of bridge) {
         const g = rockGeometryOf({ pos: b.pos.map(v => v * Ra / ARCH_R), nor: b.nor, open: b.open, idx: b.idx }, 'Felsbogen'), c = g.boundingBox!.getCenter(new THREE.Vector3());
-        g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); disp.push(g); const m = mesh(g, bridgeMat ?? rockMat); m.name = 'Felsbogen'; m.position.copy(c); root.add(m); pieces.push(m);
+        g.translate(-c.x, -c.y, -c.z); g.computeBoundingSphere(); disp.push(g); const m = mesh(g, iceBridge ? iceMat : bridgeMat ?? rockMat); m.name = 'Felsbogen'; m.position.copy(c); root.add(m); pieces.push(m);
       }
       for (let k = 0; k < segs && !bridge; k++) {
         if (glassMat) { const g = glassArch(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); shift(g, c.clone().negate()); disp.push(g); const m = mesh(g, glassMat); m.name = 'Glasbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }

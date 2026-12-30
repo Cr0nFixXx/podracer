@@ -78,7 +78,7 @@ const weathering: Record<DetailKind, [number, number, number]> = {
   regolith: [0.42, 0.466, 0.624],
   dunes: [0.55, 0.381, 0.284], beach: [0.63, 0.537, 0.417], humus: [0.426, 0.654, 0.31],
   lava: [0.863, 0.412, 0.266], crystal: [0.439, 0.421, 0.856], grit: [0.485, 0.524, 0.612],
-  sastrugi: [0.554, 0.737, 0.862],
+  sastrugi: [0.89, 0.935, 0.975], // (shadow of the sky in a hollow. At 0.55 of red every field of snow was a camouflage of blue blots)
 };
 
 export function deposits(macro: Texture, xz: N, kind: DetailKind, height: N, relief: N) {
@@ -92,7 +92,8 @@ export function deposits(macro: Texture, xz: N, kind: DetailKind, height: N, rel
   const seam = smoothstep(0.702, 0.946, fine.b).mul(smoothstep(0.38, 0.72, bars.r));
   const substrate = weathering[kind];
   const tone = mix(vec3(1), vec3(...substrate), layer);
-  const wash = clamp(float(0.943).add(basin.g.sub(0.5).mul(0.48)).add(bars.r.sub(0.5).mul(0.436))
-    .add(fine.r.sub(0.5).mul(0.182)).sub(seam.mul(0.226)), 0.517, 1.287);
+  const even = kind === 'sastrugi' ? 0.3 : 1; // (snow is white all over, its form shows by light and not by paint)
+  const wash = clamp(float(even < 1 ? 0.985 : 0.943).add(basin.g.sub(0.5).mul(0.48 * even)).add(bars.r.sub(0.5).mul(0.436 * even))
+    .add(fine.r.sub(0.5).mul(0.182 * even)).sub(seam.mul(0.226 * even)), 0.517, 1.287);
   return { tone: mix(vec3(1), tone.mul(wash), relief), bed: layer.mul(relief), drift: bars.rg.sub(0.5) };
 }

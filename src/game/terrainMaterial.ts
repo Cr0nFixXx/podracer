@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { FOLDS } from './canyon';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { FINER, TEXEL, deposits, patches, settleEdge } from './groundSampling';
 import { forestCover, mossRock } from './render/forestFloor';
@@ -42,12 +43,12 @@ function xzNormalToView(nW: N, nxy: N, nz: N) {
   return transformNormalToView(normalize(T.mul(nxy.x).add(B.mul(nxy.y)).add(Nn.mul(nz))));
 }
 
-export interface StrataDef { c: [number, number, number][]; band: number; amount: number; /** ore in the joints: colour (multiplier) and how much of it */ vein?: [number, number, number, number] }
+export interface StrataDef { c: [number, number, number][]; band: number; amount: number; /** beds bent into chevrons (`foldAt`, canyon.ts) instead of level ones */ folded?: boolean; /** ore in the joints: colour (multiplier) and how much of it */ vein?: [number, number, number, number] }
 export const STRATA: Record<string, StrataDef> = {
   oovo: { band: 11.2, amount: 0.65, c: [[1.14, 1.18, 1.19], [0.69, 0.74, 0.84], [0.91, 0.92, 0.98], [0.73, 0.68, 0.64]] },
   desert: { band: 8.5, amount: 0.95, c: [[1.3, 1.22, 1.1], [1.02, 0.91, 0.79], [0.82, 0.65, 0.54], [0.68, 0.6, 0.57]] },
   mesa: { band: 6.5, amount: 1.0, vein: [0.66, 0.34, 0.24, 0.8], c: [[1.24, 1.14, 1.04], [1.0, 0.84, 0.74], [0.8, 0.61, 0.52], [0.6, 0.5, 0.47]] },
-  ice: { band: 6, amount: 0.74, c: [[1.12, 1.13, 1.15], [0.95, 0.96, 0.99], [0.8, 0.81, 0.84], [0.68, 0.69, 0.72]] },
+  ice: { band: 6.5, amount: 0.62, folded: true, c: [[1.16, 1.14, 1.1], [1.0, 0.98, 0.95], [0.84, 0.83, 0.82], [1.08, 0.98, 0.86]] },
   lava: { band: 5, amount: 0.78, c: [[1.06, 1.02, 0.98], [0.82, 0.8, 0.78], [0.64, 0.635, 0.63], [1.12, 0.99, 0.9]] },
   malastare: { band: 7.5, amount: 0.84, c: [[1.16, 1.1, 0.96], [0.96, 0.92, 0.82], [0.8, 0.76, 0.67], [0.66, 0.63, 0.57]] },
   jungle: { band: 9.5, amount: 0.5, c: [[1.08, 1.06, 1], [0.94, 0.92, 0.86], [0.84, 0.82, 0.76], [0.74, 0.73, 0.67]] }, // (limestone in banks; it was green like everything else)
@@ -63,7 +64,7 @@ const LAYERS: Record<string, TerrainLayers> = {
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
   desert: { gravel: ['#7c6853', '#9f8970', '#c1ab90'], basin: ['#b3ab9d', '#cec8bf', '#e6e1d8'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#c9b696', ledgeAmt: 0.55 },
   mesa: { gravel: ['#6c5143', '#8d705f', '#b09280'], basin: ['#b09c8a', '#c9b8a6', '#e0d3c3'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#b5957c', ledgeAmt: 0.52 },
-  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#2c2f35', '#565a61', '#8a8f96'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
+  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#45423f', '#7f7a73', '#b4ada3'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1c1a11', '#332d1e', '#4b442f'], basinRough: 0.34, basinMetal: 0, crestTint: [1.06, 1.05, 0.96], crestRough: 0.76, ledgeColor: '#3d451c', ledgeAmt: 0.72 },
   // (step 2M: no green on rock and ground. A dried crust, oily rock, sulphur on the ledges; the pools at the methane are black with oil)
   malastare: { gravel: ['#453f33', '#655d4b', '#898069'], basin: ['#15130d', '#262116', '#3d3520'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.12, 1.07, 0.9], crestRough: 0.82, ledgeColor: '#a08a3c', ledgeAmt: 0.58 },
@@ -73,6 +74,8 @@ const LAYERS: Record<string, TerrainLayers> = {
 };
 export const layersFor = (id: string): TerrainLayers => LAYERS[id] ?? { gravel: ['#3a3a3a', '#555555', '#777777'], basin: ['#444444', '#555555', '#666666'], basinRough: 0.5, basinMetal: 0 };
 
+/** `foldAt` of canyon.ts for the shader */
+const foldOf = (xz: N): N => { let y: N = float(0); for (const { amp, long, turn: [a, b] } of FOLDS) { const q = xz.x.mul(a).add(xz.y.mul(b)).div(long).add(sin(xz.x.mul(b).sub(xz.y.mul(a)).div(long * 1.7)).mul(0.3)), d = abs(fract(q).sub(0.5)).mul(4).sub(1); y = y.add(d.mul(d.mul(d).mul(-0.24).add(1.24)).mul(amp)); } return y; };
 export function strataTint(def: StrataDef | null | undefined): N {
   if (!def) return vec3(1);
   const wp = positionWorld; const m = macroTexture();
@@ -81,7 +84,7 @@ export function strataTint(def: StrataDef | null | undefined): N {
   const warp = ridge.r.mul(1.65).add(fault.g.mul(0.38));
   // Vary bed thickness along a cliff. Subpixel layers fade into the matrix
   // rather than crawling along the distant skyline.
-  const altitude = wp.y.div(def.band);
+  const altitude = (def.folded ? wp.y.add(foldOf(wp.xz)) : wp.y).div(def.band);
   const yBand = altitude.add(warp).add(sin(altitude.mul(1.627).add(ridge.g.mul(3.4))).mul(0.191)).add(fault.r.sub(0.5).mul(0.197));
   // Displace sediment layers along intermittent, tilted joints. Avoid periodic
   // straight lines, including the former discontinuity at fract(yBand) = 0.
@@ -300,7 +303,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const steepest = o.themeId === 'ice' ? 0.3 : 0.49;
     ledgeW = ssInv(steepest, o.themeId === 'ice' ? 0.1 : 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!).mul(swept ? oneMinus(swept.mul(0.9)) : 1);
     // Storms plaster snow on rough rock too: it sticks in the hollows of the slate, thick low down and where the wall leans back, never on an overhang
-    if (o.themeId === 'ice' && o.calm) { const sticks = smoothstep(0.5, 0.78, kT.a.oneMinus().mul(0.62).add(mv.mul(0.52))).mul(ssInv(1.02, 0.42, slope)).mul(0.82); ledgeW = max(ledgeW, sticks); }
+    if (o.themeId === 'ice' && o.calm) { const sticks = smoothstep(0.44, 0.7, kT.a.oneMinus().mul(0.62).add(mv.mul(0.52))).mul(ssInv(1.02, 0.42, slope)).mul(0.88); ledgeW = max(ledgeW, sticks); }
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
   const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)

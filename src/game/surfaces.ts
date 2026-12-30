@@ -49,9 +49,9 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'rock', name: 'Fels', grip: 1, vmax: 1, heat: 1, wake: 'dust', tex: { set: 'rock', kind: 'rock', tile: 12, pal: ['#8a5a3a', '#b47e54', '#d8a878'], normal: 1.2 } }),
   S({ id: 'plateau', name: 'Felsplateau', grip: 1, vmax: 1, heat: 1, flat: true, wake: 'dust', tex: { set: 'cracked', kind: 'cracked', tile: 11, pal: ['#a07a5a', '#c8a480', '#e8cca8'], normal: 1.2 } }),
   // --- ice world ---
-  S({ id: 'snow', name: 'Schnee', grip: 0.86, vmax: 0.97, heat: 0.9, wake: 'dust', wakeColor: '#eef4fa', tex: { set: 'snow', glint: 0.85, drift: 0.9, kind: 'snow', tile: 8, pal: ['#b4c6d8', '#e2ecf5', '#ffffff'], rough: 0.9 } }),
+  S({ id: 'snow', name: 'Schnee', grip: 0.86, vmax: 0.97, heat: 0.9, wake: 'dust', wakeColor: '#eef4fa', tex: { set: 'snow', glint: 0.85, drift: 0.9, kind: 'snow', tile: 8, pal: ['#d6e0ea', '#ebf1f7', '#fbfdff'], rough: 0.9 } }),
   // (2026-11-23, 3D snow: the powder field is 1–3 m of drifts. Fresh it holds a pod at 86 %; in a trench: snowField.ts → TRENCH_VMAX)
-  S({ id: 'powder', name: 'Pulverschnee', grip: 0.78, vmax: 0.86, heat: 0.9, dune: 0.9, wake: 'dust', wakeColor: '#f4f8fc', tex: { set: 'powder', glint: 1, drift: 1, kind: 'snow', tile: 11, pal: ['#c0d0e0', '#eaf1f8', '#ffffff'], rough: 0.95, normal: 1.3 } }),
+  S({ id: 'powder', name: 'Pulverschnee', grip: 0.78, vmax: 0.86, heat: 0.9, dune: 0.9, wake: 'dust', wakeColor: '#f4f8fc', tex: { set: 'powder', glint: 1, drift: 1, kind: 'snow', tile: 11, pal: ['#dbe4ed', '#eef3f8', '#fcfdff'], rough: 0.95, normal: 1.3 } }),
   S({ id: 'ice', name: 'Eis', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, wake: 'none', tex: { set: 'ice', glint: 0.4, drift: 0.85, driftColor: '#f2f7fc', kind: 'ice', tile: 12, pal: ['#4f7da0', '#86b4d2', '#cfe8f8'], rough: 0.42, env: 1.5 } }),
   S({ id: 'icelake', name: 'Eissee', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, flat: true, wake: 'none', tex: { set: 'ice', glint: 0.45, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 22, pal: ['#2c5878', '#5c8eb0', '#a8d0e8'], rough: 0.26, env: 1.6, normal: 0.7 } }),
   // --- volcano world ---
