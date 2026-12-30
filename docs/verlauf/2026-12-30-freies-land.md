@@ -26,6 +26,10 @@ Die Grenze der Physik saß fast überall am Fahrbahnrand, auch wo offenes Land z
 - **Hindernisse auf gerader Linie:** vorher 35 je Kilometer, jetzt rund 2. Große Bäume stehen auf offenem Land nur noch in Inseln, Farne und dünne Palmen überall.
 - **Test mit 49 Ausflügen:** je offenem Stück einmal mit vollem Einschlag hinaus und zurück. Kein Sturz, höchstens zwei Stöße draußen auf dem Land.
 
+- **Bildrate, Ultra 1080p, Radeon Pro VII:** 12,6 → 13,2 Bilder/s im Mittel, längstes Bild 150 → 117 ms. Vorher ist `f387e72`, je ein Lauf von 15 s auf der Piste. Kein Verlust.
+- **Ladezeit:** 53,8 → 56,1 s, je ein Lauf.
+- **WebGL2:** zwei Ansichten ohne Fehler gezeichnet.
+
 ## Wie es gebaut ist
 
 1. `TrackDef.free` nennt die offenen Stücke, gefunden mit `tools/ci/seitenland.ts`. Strecke, Worker und Tests lesen dieselbe Liste.

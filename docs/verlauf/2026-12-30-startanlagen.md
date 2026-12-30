@@ -23,4 +23,4 @@ Der Balken liegt für die Physik weiter zwischen 15,8 und 21,3 m über der Piste
 
 ## Nicht geprüft
 
-Gesehen am Tag bei klarem Wetter auf WebGPU. Nacht, Sturm und WebGL2 nicht.
+Gesehen am Tag und bei Nacht, klares Wetter, auf WebGPU. Sturm und WebGL2 nicht.

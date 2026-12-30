@@ -342,6 +342,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30T23:18Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | Startanlagen bei Nacht (WebGPU), Dschungelfluss-Sprint auf WebGL2 | PASS | Sechs Bilder, keine Fehler im Protokoll. |
+| 2026-12-30T23:16Z | 2OD | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | Messlauf im fertigen Spiel, Ultra 1080p, 15 s, gegen `f387e72` | PASS | Mittel 12,6 → 13,2 Bilder/s, längstes Bild 150 → 117 ms, keine Pipeline in der Fahrt. |
 | 2026-12-30T23:08Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | `s56_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 568 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T23:02Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | `npm run build` lokal (2 GB) | PASS | `dist/index.html` und `dist/landWorker-*.js`, 32 s. |
 | 2026-12-30T22:58Z | 2SA | Arbeitsbaum | Bilder auf der GPU-Sandbox, Ultra, vier Strecken alt und neu, Modultest `start areas` | PASS | 15 verschiedene Anlagen, Balken und freie Fahrbahn wie verlangt. |
@@ -561,7 +563,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OD, 2SA: Quittung. Nur Dokumente.
+- `THIS`: 2OD, 2SA: Messlauf, Nacht und WebGL2. Nur Dokumente.
+- `8035593b7bfe16ae67662d25cd3d0e96a2e1c7a4`: 2OD, 2SA: Quittung. Nur Dokumente.
 - **`28a01c9740faa40b1f3afff1d6dac4db147cbbe7`:** 2SA: vier eigene Startanlagen. 2OD: zwei alte Tests kennen offenes Land.
 - `438a456cfd15f08a6c413a16c4a5bbfe952b4f12`: 2OD: Land, Ufer und Sumpf neben dem Dschungelfluss-Sprint frei befliegbar.
 - `f387e7283d6d1e215a7c1daf971b268f7a39b0ac`: 2OD angelegt (Rückmeldung in #39). Nur Dokumente.
