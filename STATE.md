@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `59adcdf1eb23203927f95c476f8c60624fecba72`
+**Last Successful Commit:** `d60d91cac901b8a1088ad7b24999baf6105415c9`
 
 **Remote:** `origin`
 
@@ -160,13 +160,13 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 52 (Agent 9D). **Ilum, Malastare und Mustafar sind abgenommen** (`f4ba950`, `59adcdf`), damit sind alle 17 Strecken neu gebaut. Aus 2S liegt der Kontaktbogen mit vier Ansichten je Strecke vor, [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). Der letzte Commit bessert sechs Bauteile nach (Lehmglocken, Knollen, Schlammkegel, Arkade).
+Sitzung 52 (Agent 9D). **Ilum, Malastare und Mustafar sind abgenommen** (`f4ba950`, `59adcdf`), damit sind alle 17 Strecken neu gebaut. Aus 2S liegt der Kontaktbogen mit vier Ansichten je Strecke vor, [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). Sechs Bauteile sind danach nachgebessert (`d60d91c`, fünf von fünf). Offene Fragen an den Auftraggeber: Issue #39 (Dschungelfluss) und Issue #43 (elf Strecken).
 
 ### NEXT STEP
 
-1. **Pflichtlauf für den letzten Commit** abwarten (`/root/gates52.txt` auf der CPU-Sandbox).
-2. **Urteil des Auftraggebers** in den Issues lesen und umsetzen, das geht vor.
-3. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen, `CONTEXT.md` um neue Eigennamen ergänzen.
+1. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
+2. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen.
+3. Danach Teil 4, zuerst 4B.
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -310,7 +310,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T03:00Z | 2MR, 2NR, 2S | THIS | `s52_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates52.txt`. |
+| 2026-12-30T03:05Z | 2MR, 2NR, 2S | `d60d91cac901b8a1088ad7b24999baf6105415c9` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 550 Modultests, 17 Strecken, Netztest, Einzeldatei 72 MB im ersten Lauf, 0 geänderte Dateien. |
 | 2026-12-30T02:55Z | 2S | Arbeitsbaum | Kontaktbogen: 17 Strecken mit je vier Blicken in Ultra auf der GPU-Sandbox | PASS | [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). |
 | 2026-12-30T02:45Z | 2MR, 2NR | `59adcdf1eb23203927f95c476f8c60624fecba72` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 550 Modultests, 17 Strecken, Netztest, Einzeldatei 73 MB im ersten Lauf, 0 geänderte Dateien. |
 | 2026-12-30T02:45Z | 2MR, 2NR | Arbeitsbaum | Modultests einzeln (`Malastare:`, `Mustafar:`, `bridges:`, `prison`, `alts:`, `ambience: Mustafar`, `plants:`, `Aschefall`, `Magma`, `Methan`, `litter: every`, `cave:`, `drops:`), Bildbögen Ultra, Nacht, WebGL2 | PASS | Drei neue Tests. |
@@ -491,7 +491,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2S: Kontaktbogen aller Strecken; 2MR, 2NR: sechs Bauteile nachgebessert, Quittung.
+- `THIS`: 2S: Quittung, Bogen mit allen 17 Strecken, Eigennamen in `CONTEXT.md`. Nur Dokumente.
+- **`d60d91cac901b8a1088ad7b24999baf6105415c9`:** 2S: Kontaktbogen aller Strecken; 2MR, 2NR: sechs Bauteile nachgebessert, Quittung.
 - **`59adcdf1eb23203927f95c476f8c60624fecba72`:** 2MR, 2NR: Malastare und Mustafar neu, Bericht, Regeln, Übergabe; 2R: Quittung.
 - **`f4ba95029134cc0bd9c2d9432aa7356d153abceb`:** 2R, 2RA, 2RB: Sprünge und Lampenleinen auf Ilum, Einzeldatei-Bau ohne Speichermangel; 2OC: Quittung.
 - **`8fb78b52e0b7a52d61acad91e1b41435a5f9d661`** (Sitzung 51): 2R, 2RA, 2RB: Ilum fertig gebaut, Bericht, Regeln, Übergabe.

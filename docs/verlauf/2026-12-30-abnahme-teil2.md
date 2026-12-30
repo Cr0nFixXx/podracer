@@ -10,7 +10,7 @@
 | `npm run check` | grün auf `59adcdf`: 550 Modultests, 17 Strecken, Pods, Netztest |
 | Ganze Runde je Planet auf WebGPU, je Planet eine Strecke auf WebGL2 | offen. WebGL2 bisher an Ilum, Aquilaris, Malastare-100 und Aschefall-Sprint gesehen |
 | Speicherbudget aus 1I | offen |
-| Regeln, Begriffe, Verlauf | Regeln und Verlauf aktuell, `CONTEXT.md` offen |
+| Regeln, Begriffe, Verlauf | erledigt |
 
 Die Vergleichswerte in PLAN.PART2 gelten für die Breiten der umgebauten Strecken nicht mehr. Verlauf, Fahrwerte und Reihenfolge sind unverändert.
 

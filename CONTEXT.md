@@ -78,3 +78,18 @@ Auf Oovo IV bezeichnet **Gefängnisblock** die durchfahrbare Anlage, **Erzkavern
 | **Fremder Pod** | Auf einem anderen Rechner berechneter Pod (`remote`). Für einen Gast gehören dazu auch die Gegner. |
 
 [Ausführliche frühere Wortliste mit Kulissen und verworfenen Bezeichnungen](docs/verlauf/archiv/handbuch/begriffe.md)
+
+## Eigene Orte und Völker der Strecken
+
+Namen aus dem Neubau der Strecken (Teil 2). Alle sind eigene Entwürfe. In Code, Berichten und Issues genau so schreiben.
+
+| Name | Strecke | Was es ist |
+|---|---|---|
+| Das Siedewerk | Malastare-100-Sprint | Anlage, die Salz und Schwefel aus dem Boden kocht |
+| Die Gasstecher | Methan-Derby | Leute, die aufsteigendes Gas in Häuten fangen und unter Lehmglocken wohnen |
+| Das Gusswerk | Magma-Inferno | Maschinen, die ohne Aufsicht Ringstücke gießen |
+| Die Pegelwärter | Aschefall-Sprint | Sie messen den Stand der Asche und bauen ihre Türme immer höher |
+| Die Lauscher | Kristallschlucht-Sprint | Altes Volk, das dem Eis zuhörte |
+| Das Lichtwerk | Prismen-Ring | Verlassene Anlage, die Sonnenlicht einfing und zerlegte |
+| Block 07 | Oovo-IV-Gefängnis | Zellenblock aus sechseckigen Kapseln, in Betrieb |
+| Die Grube | Henker-Sprint | Aufgegebener Tagebau |
