@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
-import { JET_SHAPE, JET_STYLE, jetCells, jetCore, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, type JetSpec } from '../../src/game/podJet';
+import { JET_CAP, JET_SHAPE, JET_STYLE, jetCells, jetCore, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, type JetSpec } from '../../src/game/podJet';
 import type { EngineStyle } from '../../src/game/data';
 import type { Bench } from './unitPods';
 
@@ -41,7 +41,8 @@ export function jetTests({ test, ok, eq }: Bench) {
   });
 
   test('pods: 3D-2b-1 the shape coefficients are the ones the shader will read', () => {
-    eq({ ...JET_SHAPE }, { expand: 0.30, barrelDecay: 0.50, mantleQ: 3.2, mantleFade: 1.4, coreQ: 14, cellPow: 5, cellQ: 22, cellDecay: 0.45, cellIn0: 0.3, cellIn1: 1.0, endFrom: 0.8, boundK: 1.6, edgeFrom: 0.8, steps: 32 }, 'JET_SHAPE:');
+    // 3D-2b-3-1: the look of the plume at thrust 1 (soft lens-shaped cells instead of beads, a denser tail): mantleFade 1.4 -> 1.0, cellPow 5 -> 1.2, cellQ 22 -> 11, cellDecay 0.45 -> 0.8
+    eq({ ...JET_SHAPE }, { expand: 0.30, barrelDecay: 0.50, mantleQ: 3.2, mantleFade: 1.0, coreQ: 14, cellPow: 1.2, cellQ: 11, cellDecay: 0.8, cellIn0: 0.3, cellIn1: 1.0, endFrom: 0.8, boundK: 1.6, edgeFrom: 0.8, steps: 32 }, 'JET_SHAPE:');
     ok(Object.isFrozen(JET_SHAPE), 'JET_SHAPE is frozen');
   });
 
@@ -61,7 +62,9 @@ export function jetTests({ test, ok, eq }: Bench) {
       ok(at(s, 0.4, 0.6, 0.9, 0.3).pitch > base.pitch && at(s, 0.4, 0.6, 0.9, 0.3).coreLen > base.coreLen, `${s}: boost spreads the cells and lengthens the core`);
       ok(at(s, 0.4, 0.9, 0.3, 0.3).rMax / at(s, 0.4, 0.9, 0.3, 0.3).r0 > base.rMax / base.r0, `${s}: the plume widens more at higher throttle`);
       ok(at(s, 0.4, 0.9, 0.3, 0.3).turb > base.turb && base.turb > at(s, 0.4, 0.1, 0.3, 0.3).turb, `${s}: more turbulence with throttle`);
-      ok(at(s, 0.8, 0.6, 0.3, 0.3).length > 1.9 * base.length && at(s, 0.8, 0.6, 0.3, 0.3).r0 > 1.9 * base.r0, `${s}: the plume scales with the nozzle radius`);
+      // below the knee of the length cap (12 m) the length is linear in the nozzle radius; above it it still grows, only more slowly (3D-2b-3-1). The exit radius is linear everywhere.
+      ok(close(at(s, 0.1, 0.6, 0.3, 0.3).length * 2, at(s, 0.2, 0.6, 0.3, 0.3).length, 1e-9) && at(s, 0.8, 0.6, 0.3, 0.3).length > base.length, `${s}: the length scales with the nozzle radius (linear below the cap)`);
+      ok(at(s, 0.8, 0.6, 0.3, 0.3).r0 > 1.9 * base.r0, `${s}: the exit radius scales with the nozzle radius`);
       for (const [t, b, p] of STATES) {
         const sp = at(s, 0.4, t, b, p);
         ok(sp.rMax > sp.r0 && sp.bound > sp.rMax && sp.coreLen > 0 && sp.coreLen <= 0.9 * sp.length + 1e-12, `${s} ${t}/${b}/${p}: r0 ${sp.r0} rMax ${sp.rMax} bound ${sp.bound} core ${sp.coreLen}`);
@@ -82,7 +85,7 @@ export function jetTests({ test, ok, eq }: Bench) {
     eq(unknown, jetSpec('turbine', 0.4, 1, 0, 0.3), 'an unknown style falls back to the turbine');
     // one example worked out by hand: turbine, exit radius 0.4 m, full throttle, no boost, pinch 0
     const x = jetSpec('turbine', 0.4, 1, 0, 0);
-    const want: Record<string, number> = { length: 7.2, r0: 0.36, rMax: 0.648, coreLen: 2.448, pitch: 1.512, cells: 6, cellAmp: 0.35, barrel: 0.04, turb: 0.55, tint: 0.85, gain: 1.05, bound: 0.648 * 1.04 * 1.6 };
+    const want: Record<string, number> = { length: 8.4, r0: 0.36, rMax: 0.648, coreLen: 2.856, pitch: 1.512, cells: 6, cellAmp: 0.22, barrel: 0.08, turb: 0.55, tint: 0.85, gain: 1.35, bound: 0.648 * 1.08 * 1.6 }; // 3D-2b-3-1: pinch 0 -> cellAmp 0.22, barrel 0.08; thrust 1 -> gain 0.75 + 0.6
     for (const k of Object.keys(want)) ok(close((x as unknown as Record<string, number>)[k], want[k]), `${k}: ${(x as unknown as Record<string, number>)[k]} against ${want[k]}`);
   });
 
@@ -101,7 +104,7 @@ export function jetTests({ test, ok, eq }: Bench) {
     // mantle
     eq(jetMantle(sp, 0, 0), 1, 'mantle on the axis at the source is 1:');
     const z3 = 0.3 * L; // 0.8 L is where the end fade starts; the radius r = R(z) lies inside 0.8 of the hull wall (bound = 1.6 rMax (1 + barrel))
-    ok(close(jetMantle(sp, z3, jetRadius(sp, z3)), Math.exp(-3.2) * Math.pow(0.7, 1.4), 1e-12), 'mantle at the plume radius: exp(-3.2) (1 - s)^1.4');
+    ok(close(jetMantle(sp, z3, jetRadius(sp, z3)), Math.exp(-3.2) * 0.7, 1e-12), 'mantle at the plume radius: exp(-3.2) (1 - s)^1.0 (s = 0.3)');
     let prev = 2;
     for (let i = 0; i <= 40; i++) { const m = jetMantle(sp, (i / 40) * L, 0); ok(m <= prev + 1e-12, `mantle falls along the axis (${i})`); prev = m; }
     prev = 2;
@@ -161,6 +164,48 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(!jetHull({ ...jetSpec('turbine', 0.3, 0, 0, 0), length: 0.5 }, 0.93).visible, 'a plume of 0.5 m with the source 0.93 m inside the nozzle is not drawn');
     ok(jetHull({ ...jetSpec('turbine', 0.3, 0, 0, 0), length: 1.2 }, 0.93).visible, 'a plume of 1.2 m is drawn (0.27 m behind the exit)');
     eq(jetHull(jetSpec('turbine', 0.4, 1, 0, 0), NaN).z0, 0, 'a NaN start counts as 0:');
+  });
+
+  test('pods: 3D-2b-3-1 the look at thrust 1: lens-shaped cells about half a pitch wide (no beads), wide enough across the axis, a chain of cells, a dense tail, bright enough', () => {
+    // The numbers come from the Bildprobe of 3D-2b-2 (beads a quarter of a pitch long, a faint short plume at thrust 1); the bounds are worked out here, not read from the module.
+    for (const s of STYLES) {
+      const sp = jetSpec(s, 0.4, 1, 0, 0.5), P = sp.pitch;
+      const kmax = Math.min(sp.cells, Math.floor((0.7 * sp.length) / P)); // the cells that lie inside 70 % of the plume (the end fade starts at 80 %)
+      ok(kmax >= 2, `${s}: only ${kmax} cells fit into 70 % of the plume (pitch ${P.toFixed(2)}, length ${sp.length.toFixed(2)})`);
+      const peak = (k: number) => { let m = 0; for (let i = -20; i <= 20; i++) m = Math.max(m, jetCells(sp, k * P + (i / 200) * P, 0)); return m; };
+      for (let k = 1; k <= Math.min(kmax, 3); k++) {
+        // full width at half height along the axis, in pitches (the beads of 3D-2b-2 were 0.24)
+        const half = peak(k) / 2, N = 1000; let w = 0;
+        for (let i = 0; i < N; i++) if (jetCells(sp, (k - 0.5 + (i + 0.5) / N) * P, 0) >= half) w += 1 / N;
+        ok(w >= 0.34 && w <= 0.58, `${s} cell ${k}: ${w.toFixed(3)} pitches wide at half height`);
+        // across the axis: at 0.3 of the local plume radius a cell keeps at least 30 % of its axis value (beads: 14 %)
+        ok(jetCells(sp, k * P, 0.3 * jetRadius(sp, k * P)) >= 0.30 * jetCells(sp, k * P, 0), `${s} cell ${k}: too narrow across the axis`);
+      }
+      ok(peak(kmax) >= 0.28 * peak(1), `${s}: the chain fades too fast: the last cell has ${(peak(kmax) / peak(1)).toFixed(2)} of the first`);
+      // the tail: on the axis at 60 % of the length the mantle keeps at least 35 % of its source value (the fade 1.4 of 3D-2b-2 gave 28 %)
+      ok(jetMantle(sp, 0.6 * sp.length, 0) >= 0.35, `${s}: the tail is too thin: ${jetMantle(sp, 0.6 * sp.length, 0).toFixed(3)}`);
+      // bright enough at thrust 1 (3D-2b-2: 1.05)
+      ok(sp.gain >= 1.3, `${s}: gain ${sp.gain}`);
+    }
+    // Blow-out is NOT guarded here: it depends on the shader weights (2.4, 5, 6), the gain and the tone mapping, so it is measured in the picture (eval_jet.py: at most 0.5 % of the pixels at 250 or more).
+    for (const s of STYLES) ok(jetSpec(s, 0.4, 1.35, 1.35, 1).cellAmp <= 1, `${s}: cellAmp stays within 1 in the strongest state`);
+  });
+
+  test('pods: 3D-2b-3-1 the nominal length is capped softly: linear up to 12 m, smooth at the knee, never above 18 m, a Manta-sized nozzle gets 17.4 m instead of 26 m', () => {
+    eq({ ...JET_CAP }, { knee: 12, max: 18 }, 'JET_CAP:');
+    ok(Object.isFrozen(JET_CAP), 'JET_CAP is frozen');
+    // by hand: slab (len 1.05), nozzle radius 1.18 m (the Manta), thrust 1: 21 * 1.18 * 1.05 = 26.019 m raw; 12 + 6 (1 - exp(-(26.019 - 12) / 6)) = 17.420 m (3D-2b-3-0b measured 22.3 m with the old law)
+    const manta = jetSpec('slab', 1.18, 1, 0, 0.3);
+    ok(Math.abs(manta.length - 17.42) < 0.01, `a Manta-sized nozzle at thrust 1: ${manta.length}`);
+    // below the knee nothing changes: a turbine at 0.5 m radius, thrust 1: 21 * 0.5 = 10.5 m
+    ok(close(jetSpec('turbine', 0.5, 1, 0, 0).length, 10.5, 1e-12), 'linear below the knee');
+    // smooth at the knee: 12.21 m raw becomes 12.2065 m, the slope just above the knee is 0.97 (a kink would give 0.5 or less)
+    const k0 = jetSpec('turbine', 12 / 21, 1, 0, 0).length, k1 = jetSpec('turbine', 12 / 21 + 0.01, 1, 0, 0).length, slope = (k1 - k0) / (21 * 0.01);
+    ok(close(k0, 12, 1e-12) && slope > 0.95 && slope <= 1, `the cap is C1 at the knee: slope ${slope.toFixed(4)}`);
+    // never above max, for every style, every state and every nozzle radius the module accepts
+    for (const s of STYLES) for (const [t, b, p] of STATES) for (const R of [0.05, 0.4, 1.2, 3]) { const L = jetSpec(s, R, t, b, p).length; ok(L > 0 && L <= JET_CAP.max, `${s} ${t}/${b}/${p} R ${R}: length ${L}`); }
+    // the cap keeps the order: a larger nozzle still gives a longer plume (the strongest state, where the cap bites most)
+    for (const s of STYLES) ok(jetSpec(s, 1.2, 1, 1, 1).length < jetSpec(s, 3, 1, 1, 1).length && jetSpec(s, 0.6, 1, 1, 1).length < jetSpec(s, 1.2, 1, 1, 1).length, `${s}: the order of the radii is kept`);
   });
 
   test('pods: 3D-2b-1 podJet.ts stays pure: no three.js, no browser code, nothing random', () => {

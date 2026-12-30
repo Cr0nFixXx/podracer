@@ -51,9 +51,10 @@ export const JET_STYLE: Record<EngineStyle, JetStyle> = {
 export const JET_SHAPE = Object.freeze({
   /** the plume has made 63 % of its widening after this share of its length */ expand: 0.30,
   /** the barrel shocks fade over this share of the length */ barrelDecay: 0.50,
-  /** mantle: `exp(-mantleQ q²) (1 - s)^mantleFade`, `q` = r / plume radius, `s` = z / length */ mantleQ: 3.2, mantleFade: 1.4,
+  /** mantle: `exp(-mantleQ q²) (1 - s)^mantleFade`, `q` = r / plume radius, `s` = z / length. 3D-2b-3-1: the fade was 1.4 and the visible plume ended after about half of the nominal length; 1.0 keeps the tail dense up to the end fade */ mantleQ: 3.2, mantleFade: 1.0,
   /** core: `exp(-coreQ q²) exp(-(z / coreLen)²)` */ coreQ: 14,
-  /** cells: `wave^cellPow exp(-cellQ q²) exp(-z / (cellDecay pitch cells))`, faded in between `cellIn0` and `cellIn1` pitches */ cellPow: 5, cellQ: 22, cellDecay: 0.45, cellIn0: 0.3, cellIn1: 1.0,
+  /** cells: `wave^cellPow exp(-cellQ q²) exp(-z / (cellDecay pitch cells))`, faded in between `cellIn0` and `cellIn1` pitches. 3D-2b-3-1: the beads of 3D-2b-2 (cellPow 5, cellQ 22: a white dot a quarter of a pitch long) become soft lens shapes
+   *  (a raised cosine about half a pitch wide, twice as wide across the axis), and more of them stay visible */ cellPow: 1.2, cellQ: 11, cellDecay: 0.8, cellIn0: 0.3, cellIn1: 1.0,
   /** the plume ends smoothly between this share of its length and the full length */ endFrom: 0.8,
   /** radius of the hull cylinder in widest plume radii */ boundK: 1.6,
   /** the density fades to 0 between this share of the hull radius and the wall */ edgeFrom: 0.8,
@@ -67,6 +68,14 @@ export interface JetSpec {
 }
 export const newJetSpec = (): JetSpec => ({ length: 0, r0: 0, rMax: 0, coreLen: 0, pitch: 1, cells: 1, cellAmp: 0, barrel: 0, turb: 0, tint: 0, gain: 0, bound: 0 });
 
+/**
+ * 3D-2b-3-1: the nominal length is capped softly. It is linear up to `knee` and then approaches `max` (C1 at the knee, never above `max`). Without the cap the length grows with the nozzle radius without a limit:
+ * the slab nozzles of the Manta (radius 1.18 m) gave 22 m at thrust 1 and 36 m at boost, a plume that filled the picture and burned out in the close views (3D-2b-3-0b measured 4.5 ... 22.3 m over the 26 racers).
+ * The cap also bounds the hull cylinder (its length is the nominal length), so the cost of a volume has an upper limit.
+ */
+export const JET_CAP = Object.freeze({ knee: 12, max: 18 });
+const capLength = (L: number) => (L <= JET_CAP.knee ? L : JET_CAP.knee + (JET_CAP.max - JET_CAP.knee) * (1 - Math.exp(-(L - JET_CAP.knee) / (JET_CAP.max - JET_CAP.knee))));
+
 const fin = (x: number) => (x === x && x !== Infinity && x !== -Infinity ? x : 0);
 const clamp = (x: number, a: number, b: number) => Math.min(Math.max(fin(x), a), b);
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -79,18 +88,19 @@ export function jetSpec(style: EngineStyle, radius: number, throttle: number, bo
   const st = JET_STYLE[style] ?? JET_STYLE.turbine;
   const R = clamp(radius, 0.05, 3), thr = clamp(throttle, 0, 1.35), b = clamp(boost, 0, 1.35), pn = clamp(pinch, 0, 1);
   const tq = Math.min(thr, 1), bq = Math.min(b, 1);
-  const drive = 0.18 + 0.82 * Math.pow(tq, 0.9) + 0.6 * Math.pow(bq, 0.8) + 0.2 * (thr - tq) + 0.2 * (b - bq);
-  out.length = 18 * R * st.len * drive;
+  // 3D-2b-3-1: 21 m per metre of nozzle radius at thrust 1 (was 18) so the plume of an ordinary racer is longer; the idle value stays (21 x 0.155 = 3.255 against 18 x 0.18 = 3.24), the cap above keeps the extremes down
+  const drive = 0.155 + 0.845 * Math.pow(tq, 0.9) + 0.6 * Math.pow(bq, 0.8) + 0.2 * (thr - tq) + 0.2 * (b - bq);
+  out.length = capLength(21 * R * st.len * drive);
   out.r0 = R * st.width * (0.9 - 0.3 * pn);
   out.rMax = out.r0 * (1.45 + 0.35 * tq);
   out.coreLen = Math.min(0.9 * out.length, out.length * st.core * (1 + 0.5 * bq));
   out.pitch = 2 * out.r0 * (1.2 + 0.9 * tq + 0.6 * bq);
   out.cells = st.cells;
-  out.cellAmp = Math.min(1.2, 0.35 + 0.65 * pn + 0.25 * bq);
-  out.barrel = 0.04 + 0.08 * pn + 0.05 * bq;
+  out.cellAmp = Math.min(1.0, 0.22 + 0.45 * pn + 0.20 * bq); // 3D-2b-3-1: wider cells need a lower peak (the shader weights a cell by 6)
+  out.barrel = 0.08 + 0.14 * pn + 0.06 * bq; // 3D-2b-3-1: a deeper barrel makes the chain of lens shapes show in the outline
   out.turb = st.turb * (0.5 + 0.5 * tq);
   out.tint = st.tint;
-  out.gain = 0.55 + 0.5 * tq + 0.35 * bq;
+  out.gain = 0.75 + 0.6 * tq + 0.4 * bq; // 3D-2b-3-1: at thrust 1 the plume was faint in daylight (gain 1.05, now 1.35)
   out.bound = out.rMax * (1 + out.barrel) * JET_SHAPE.boundK;
   return out;
 }
