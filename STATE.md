@@ -115,6 +115,7 @@ Part of the Skill: arena-wa-state
    - [x] *2RB: Prismen-Ring*
    - [x] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
+   - [ ] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [ ] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -177,9 +178,12 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
-2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **2SA, als Nächstes:** Vier Strecken haben noch die Startanlage ihrer Nachbarstrecke: Heulerschlucht-Sprint (wie Frostspalt-Ring), Kronendach-Ring (wie Dschungelfluss-Sprint), Methan-Derby (wie Malastare-100-Sprint), Aschefall-Sprint (wie Magma-Inferno). Das widerspricht der Vorgabe „keine gleichen Bausteine“. Ort: `PLAN` in `src/game/buildings/start.ts`, Vorbild `reef`, `pit`, `works`. Der Balken über der Piste bleibt zwischen 15,8 und 21,3 m.
+1. **2OD, zuerst (Rückmeldung des Auftraggebers in #39, 30.12.2026, 21:01):** „Nicht alle Bereiche können befahren werden, außerdem haben die Nebenbereiche und Buchten unsichtbare Begrenzungen. Der komplette Bereich (so weit wie realistisch) neben der Strecke soll auch befahren werden können.“
+   - **Ursache:** `trackBuilder.ts`, Zeile 1316 f. setzt `wallL` und `wallR` auf den Fahrbahnrand (`hw - RAIL_INSET`), auch wo offenes Land zu sehen ist. Offen ist die Seite nur an Gabelungen und an den sechs Flussstücken (`TrackDef.streams`). Außerhalb der Fahrbahn nimmt `frameAt` (Zeile 1513) die Höhe des Randes, nicht die des Geländes.
+   - **Plan:** Je Stelle und Seite aus dem gebauten Land ermitteln, wo wirklich etwas steht (Schluchtwand über `plan.footAt`, Bauten, Steilhang, tiefes Wasser), und die Grenze dorthin legen. Bodenhöhe neben der Fahrbahn aus demselben Querprofil. Wer zu weit weg ist, wird sanft zurückgeführt statt gegen Luft zu prallen. `physics.ts` gehört zu Teil 3, beide Werte kommen aus `trackBuilder.ts`.
+   - **Prüfen:** Gegner bleiben auf der Linie (Simulation aller Strecken), kein Racer im Fels, Rückweg auf die Strecke überall, Rundenzeit nicht durch Abkürzen über Land zu schlagen. Erst Dschungelfluss-Sprint, nach dem Go die übrigen Strecken.
+2. **Urteil des Auftraggebers** zu #43 abwarten. #45 hat er am 30.12. geschlossen, dort nichts mehr anfragen.
+3. **2SA, danach:** Vier Strecken haben noch die Startanlage ihrer Nachbarstrecke: Heulerschlucht-Sprint (wie Frostspalt-Ring), Kronendach-Ring (wie Dschungelfluss-Sprint), Methan-Derby (wie Malastare-100-Sprint), Aschefall-Sprint (wie Magma-Inferno). Das widerspricht der Vorgabe „keine gleichen Bausteine“. Ort: `PLAN` in `src/game/buildings/start.ts`, Vorbild `reef`, `pit`, `works`. Der Balken über der Piste bleibt zwischen 15,8 und 21,3 m.
 4. **4C, Punkte 1 bis 3:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
@@ -548,7 +552,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CB: Messlauf im fertigen Spiel. Nur Dokumente.
+- `THIS`: 2OD angelegt (Rückmeldung in #39). Nur Dokumente.
+- `b0bdf08fc22dcc926ec40a8e6e186dafb22b9c0c`: 4CB: Messlauf im fertigen Spiel. Nur Dokumente.
 - `84f2416ecd168bbd7a0bba16e4dd0ba1c8ffab11`: 4CB: Quittung, 2SA angelegt. Nur Dokumente.
 - **`378842771c86927f010945f2711a2af597b865e6`:** 4CB: große Texturen auf mehrere Worker verteilt, Regeln, Übergabe.
 - **`25655ded6192f280aae681ee28cdee00a4081915`:** 4CB: alle Teile der Gegner beim Aufwärmen, Bericht.
