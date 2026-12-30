@@ -49,7 +49,9 @@ interface ShowOpts { /** `lodView` only (3B-6b): the silhouette of the pod alone
   /** 3B-4: the ground colour of the world as a hex string, the colour the race dust takes (`worn` on the hero, `fleetDust` on the rivals); default `#8a7d68` = the colour before 3B-4. `show` and `lodView` */ worldDust?: string;
   /** player pod (3B-4c): after `worn`, this many seconds of steady rain at 80 m/s (`COAT.wet` 1 while it runs, 0 again before the picture): the race dust washes off, soot, scratches and burns stay (`show` only) */ rain?: number;
   /** 3D-2b-2 (prototype): the FIRST engine gets the raymarched exhaust jet (render/exhaust.ts) instead of its two flame cones, the other engine keeps the old flame: one picture shows both. `show` then draws four jet views (side, aft three-quarter, end-on, the game's chase camera); `chase1` draws the full frame from the game camera. `throttle` and `boost` set the state of the engine (`show` and `chase1`) */ jet?: boolean;
-  /** 3D-2b-2: a dim evening scene (no sky, dark ground, weak sun and sky light) so that the glow of the jet can be judged; `show` and `chase1` set it on or off on every call */ dusk?: boolean }
+  /** 3D-2b-2: a dim evening scene (no sky, dark ground, weak sun and sky light) so that the glow of the jet can be judged; `show` and `chase1` set it on or off on every call */ dusk?: boolean;
+  /** 3D-2b-3-2 (`show` and `chase1`, with `jet`): a ground plane tilted 14 degrees stands in the plume (it meets the axis at 55 % of the nominal length), the four views of `show` look at the contact (side, aft from above, end-on, game camera) · `jetDepth`: the march ends at the scene depth
+   *  (`makeJetVolume(…, { depth: true })`); default on with `ground`, off without (= the picture of the old tree, the control); `jetDepth: false` with `ground` shows the old hard cut at the hull wall for the comparison */ ground?: boolean; jetDepth?: boolean }
 const fleetTint = new THREE.Color();
 const WORLD_DUST_DEFAULT = '#8a7d68';
 /** Must run in the same task as the last render call: the canvas keeps its picture only until the frame is presented. */
@@ -77,8 +79,15 @@ function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: n
 
 function setDusk(on: boolean) { sky.mesh.visible = !on; r.setClearColor(on ? '#080b12' : '#111111'); (floor.material as THREE.MeshStandardMaterial).color.set(on ? '#231f1b' : '#b89470'); sun.intensity = on ? 0.7 : 3.4; hemi.intensity = on ? 0.06 : 0.55; scene.environmentIntensity = on ? 0.05 : 1; }
 // ---- 3D-2b-2: the raymarched exhaust jet on the FIRST engine (prototype); the other engine keeps the old flame, so one picture shows both ----
-let jetVol: JetVolume | null = null; let jetFlames: THREE.Mesh[] = []; let jetLast: JetInfo | null = null;
-function detachJet() { if (jetVol) { scene.remove(jetVol.mesh); jetVol.dispose(); jetVol = null; } jetFlames = []; jetLast = null; }
+let jetVol: JetVolume | null = null; let jetFlames: THREE.Mesh[] = []; let jetLast: JetInfo | null = null; let jetGround: THREE.Mesh | null = null;
+function detachJet() { if (jetVol) { scene.remove(jetVol.mesh); jetVol.dispose(); jetVol = null; } if (jetGround) { scene.remove(jetGround); jetGround.geometry.dispose(); jetGround = null; } jetFlames = []; jetLast = null; } // (the ground shares the floor's material: not disposed here)
+/** 3D-2b-3-2: the tilt of the ground plane that stands in the plume and the share of the nominal length at which it meets the axis. */
+const GROUND_TILT = THREE.MathUtils.degToRad(14), GROUND_AT = 0.55;
+function attachGround(exit: THREE.Vector3, axis: THREE.Vector3, length: number) {
+  const up = new THREE.Vector3(0, 1, 0), n = up.clone().multiplyScalar(Math.cos(GROUND_TILT)).addScaledVector(axis, -Math.sin(GROUND_TILT)).normalize(); // faces up and against the plume: the plume runs INTO it
+  jetGround = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), floor.material as THREE.Material);
+  jetGround.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); jetGround.position.copy(exit).addScaledVector(axis, GROUND_AT * length); jetGround.receiveShadow = true; scene.add(jetGround);
+}
 interface JetInfo { exit: THREE.Vector3; axis: THREE.Vector3; spec: JetSpec; start: number; radius: number; style: string }
 function attachJet(p: PodVisual, idx: number, o: ShowOpts, clock: number): JetInfo | null {
   detachJet(); if (!o.jet) return null;
@@ -92,7 +101,8 @@ function attachJet(p: PodVisual, idx: number, o: ShowOpts, clock: number): JetIn
   const g = mine[0].geometry; g.computeBoundingBox(); const radius = Math.max(g.boundingBox!.max.x, g.boundingBox!.max.y); // the nominal nozzle radius: the flame cone is widest at its source
   const thr = o.throttle ?? 1, boost = o.boost ? 1 : 0, pinch = p.drive.bank(exit.x < 0 ? -1 : 1).pinch;
   const spec = jetSpec(style, radius, thr, boost, pinch);
-  jetVol = makeJetVolume(); jetVol.set(exit, axis, spec, start, new THREE.Color(def.colors[2]), Math.min(1, 0.35 * thr + 0.65 * boost), clock); scene.add(jetVol.mesh);
+  jetVol = makeJetVolume(undefined, { depth: o.jetDepth ?? !!o.ground }); jetVol.set(exit, axis, spec, start, new THREE.Color(def.colors[2]), Math.min(1, 0.35 * thr + 0.65 * boost), clock); scene.add(jetVol.mesh);
+  if (o.ground) attachGround(exit, axis, spec.length);
   jetFlames = mine; for (const m of mine) m.visible = false;
   return (jetLast = { exit, axis, spec, start, radius, style });
 }
@@ -181,6 +191,11 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
     const at = (a: number, sw: number, h: number) => E.clone().addScaledVector(A, a).addScaledVector(sd, sw).addScaledVector(up, h);
     views.length = 0;
     views.push([at(L * 0.45, L * 0.8 + 2.5, 0.2), at(L * 0.4, 0, 0)], [at(L + 3.5, 3.2, 2.0), at(L * 0.25, 0, 0)], [at(L * 0.9 + 2.5, 0.3, 0.3), at(0, 0, 0)], [new THREE.Vector3(0, 4.5, -13.5), new THREE.Vector3(0, 1.6, 16)]);
+    if (o.ground) { // 3D-2b-3-2: the same four kinds of view, all on the visible side of the tilted ground (its height above the plume axis at the distance `a` along it is tan(tilt) (a - 0.55 L))
+      const hAt = (a: number) => Math.max(0, Math.tan(GROUND_TILT) * (a - GROUND_AT * jetInfo.spec.length));
+      views.length = 0;
+      views.push([at(GROUND_AT * L, L * 0.55 + 2.2, 0.9), at(GROUND_AT * L, 0, 0)], [at(1.25 * L, 3.0, hAt(1.25 * L) + 2.4), at(0.5 * L, 0, 0)], [at(0.95 * L + 2.5, 0.2, hAt(0.95 * L + 2.5) + 1.4), at(0.2 * L, 0, 0)], [new THREE.Vector3(0, 4.5, -13.5), new THREE.Vector3(0, 1.6, 16)]);
+    }
   }
   cam.aspect = (W / 2) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
   for (let i = 0; i < views.length; i++) { const [p, t] = views[i]; const x = (i % 2) * W / 2, y = Math.floor(i / 2) * H / 2; r.setViewport(x, y, W / 2, H / 2); r.setScissor(x, y, W / 2, H / 2); cam.position.copy(p); cam.lookAt(t); sky.mesh.position.copy(p); await r.renderAsync(scene, cam); }

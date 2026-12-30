@@ -6,14 +6,17 @@
 // `jetMantle`, `jetCore`, `jetCells` is held by tools/ci/podsJet.ts), plus turbulence from a noise that is carried along the plume.
 //  - The formulas count from the VIRTUAL SOURCE inside the nozzle (`z' = z + start`), the volume is drawn from the exit plane on: a hull cylinder that began inside the nozzle would paint its wall over the engine hull.
 //  - No texture (the 16-texture limit of WebGPU stays untouched), no normal (`normalWorld` / `normalView` are taboo in nodes), no `Game.ts` call yet: the harness (`tools/harness/pods.ts`, option `jet`) places it.
-//  - Known limits of the prototype: the hull wall cuts hard where it meets the ground (the depth test sees the wall, not the inside), the turbulence is not in the CPU twin, no TRAA.
+//  - 3D-2b-3-2 (`opts.depth`): the cut with the ground. The depth test sees the hull WALL, not the plume inside it, so where the hull meets the ground the plume used to stop at the wall. With `depth` the material does not depth-test at all; the shader reads the
+//    depth of the opaque scene (`viewportDepthTexture`, the pattern of the soft particles in particles.ts), turns it into a distance along THIS view ray and ends the march there: the plume runs exactly up to the ground (or a pod) and is hidden behind it.
+//    Without `depth` everything is as before (hull wall, depth test, no texture). This is the ONLY texture of the module and only in this one material (own shader: nothing is added to the 16 of any other).
+//  - Known limits of the prototype: the turbulence is not in the CPU twin, no TRAA.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { JET_SHAPE, jetHull, type JetSpec } from '../podJet';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, Loop, abs, cameraPosition, cos, dot, exp, float, interleavedGradientNoise, length, max, min, mix, mx_noise_float, normalize, positionWorld, pow, screenCoordinate, select, smoothstep, sqrt, uniform, vec3, vec4 } = TSL;
+const { Fn, If, Loop, abs, cameraFar, cameraNear, cameraPosition, cos, dot, exp, float, interleavedGradientNoise, length, max, min, mix, mx_noise_float, normalize, perspectiveDepthToViewZ, positionView, positionWorld, pow, screenCoordinate, select, smoothstep, sqrt, uniform, vec3, vec4, viewportDepthTexture } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -24,6 +27,8 @@ export interface JetVolume {
   mesh: THREE.Mesh;
   /** The number of steps of the march (compile-time constant of the shader). */
   readonly steps: number;
+  /** 3D-2b-3-2: true = the march ends at the depth of the opaque scene (the plume meets the ground), false = the hull wall decides (the old way). Compile-time choice of the shader. */
+  readonly depth: boolean;
   /**
    * Place and shape the jet: `origin` = the centre of the nozzle exit plane (world), `axis` = the direction the plume runs in (world, aft), `start` = how far the virtual source lies inside the nozzle (m),
    * `color` = the racer's glow colour, `hot` 0 ... 1 = how far the core is warm white instead of blue-white, `clock` = seconds (turbulence).
@@ -32,7 +37,8 @@ export interface JetVolume {
   dispose(): void;
 }
 
-export function makeJetVolume(steps: number = S.steps): JetVolume {
+export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean } = {}): JetVolume {
+  const withDepth = !!opts.depth;
   const u = {
     origin: uniform(new THREE.Vector3()), axis: uniform(new THREE.Vector3(0, 0, 1)), ex: uniform(new THREE.Vector3(1, 0, 0)), ey: uniform(new THREE.Vector3(0, 1, 0)),
     color: uniform(new THREE.Color(1, 0.45, 0.1)), start: uniform(1), z1: uniform(5), bound: uniform(1), length: uniform(7), r0: uniform(0.36), rMax: uniform(0.65), coreLen: uniform(2.4),
@@ -51,6 +57,7 @@ export function makeJetVolume(steps: number = S.steps): JetVolume {
   const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
   material.fog = false; // an additive plume must not be mixed towards the fog colour
   material.forceSinglePass = true;
+  material.depthTest = !withDepth; // with `depth` the shader does the occlusion itself, per pixel and exactly (a hull wall behind the ground would otherwise hide the part of the plume in front of it)
 
   material.colorNode = Fn(() => {
     // view ray in world space, relative to the jet frame
@@ -61,7 +68,14 @@ export function makeJetVolume(steps: number = S.steps): JetVolume {
     const sq = sqrt(max(disc, 0)), t0c = b.negate().sub(sq).div(a), t1c = b.negate().add(sq).div(a);
     const zdS = select(abs(zd).lessThan(1e-5), select(zd.lessThan(0), float(-1e-5), float(1e-5)), zd);
     const tzA = zo.negate().div(zdS), tzB = u.z1.sub(zo).div(zdS);
-    const tEnter = max(max(t0c, min(tzA, tzB)), 0), tExit = min(t1c, max(tzA, tzB));
+    const tEnter = max(max(t0c, min(tzA, tzB)), 0);
+    let tExit = min(t1c, max(tzA, tzB));
+    if (withDepth) {
+      // The hull fragment and the scene point behind this pixel lie on ONE view ray, and the view-space z of a point on it grows linearly with the distance: t(scene) = t(hull fragment) * viewZ(scene) / viewZ(hull fragment).
+      // Both z are negative, the ratio is positive; a pixel with no geometry (depth 1) gives viewZ = -far, so far away that nothing is clamped.
+      const tHull = length(positionWorld.sub(cameraPosition)), sceneZ = perspectiveDepthToViewZ(viewportDepthTexture(), cameraNear, cameraFar);
+      tExit = min(tExit, tHull.mul(sceneZ.div(positionView.z)));
+    }
     const acc = vec3(0, 0, 0).toVar(), through = float(1).toVar();
 
     If(disc.greaterThan(0).and(tExit.greaterThan(tEnter)), () => {
@@ -95,7 +109,7 @@ export function makeJetVolume(steps: number = S.steps): JetVolume {
 
   const axis = new THREE.Vector3(), helper = new THREE.Vector3(), ex = new THREE.Vector3(), ey = new THREE.Vector3();
   return {
-    mesh, steps,
+    mesh, steps, depth: withDepth,
     set(origin, dir, sp, start, color, hot, clock) {
       axis.copy(dir).normalize();
       helper.set(Math.abs(axis.y) < 0.99 ? 0 : 1, Math.abs(axis.y) < 0.99 ? 1 : 0, 0);

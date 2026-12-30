@@ -231,7 +231,22 @@ export function jetTests({ test, ok, eq }: Bench) {
     // the shape of the pass: no texture (16-texture limit), no normal (naming clash in WebGPU), no fog (additive), drawn from the inside once
     ok(!/\btexture\(|\bnormalWorld\b|\bnormalView\b|\bnormalLocal\b|\bnormalGeometry\b/.test(src), 'no texture and no normal node');
     ok(/material\.fog = false/.test(src) && /THREE\.AdditiveBlending/.test(src) && /THREE\.BackSide/.test(src) && /depthWrite: false/.test(src), 'additive, BackSide, no fog, no depth write');
-    ok(/Loop\(steps,/.test(src) && /makeJetVolume\(steps: number = S\.steps\)/.test(src), 'the march has the step count of JET_SHAPE');
+    ok(/Loop\(steps,/.test(src) && /makeJetVolume\(steps: number = S\.steps(,|\))/.test(src), 'the march has the step count of JET_SHAPE');
     ok(!/Math\.random|Date\.now|performance\.now/.test(src), 'nothing random or clock-based in the volume');
+  });
+
+  // ---- 3D-2b-3-2: the cut with the ground (scene depth) ----
+  test('pods: 3D-2b-3-2 render/exhaust.ts: with `depth` the march ends at the scene depth (one texture, only in that branch, no depth test), without it nothing changes', () => {
+    const src = strip(readFileSync('src/game/render/exhaust.ts', 'utf8'));
+    ok(/opts: \{ depth\?: boolean \} = \{\}/.test(src) && /const withDepth = !!opts\.depth/.test(src), 'the option exists and is off by default (the old way: hull wall and depth test)');
+    ok(/material\.depthTest = !withDepth/.test(src), 'with depth the material does not depth-test (the shader does the occlusion per pixel), without it it does');
+    eq((src.match(/viewportDepthTexture\(\)/g) ?? []).length, 1, 'exactly one read of the scene depth:');
+    const branch = src.slice(src.indexOf('if (withDepth) {'));
+    ok(src.includes('if (withDepth) {') && /^if \(withDepth\) \{[^}]*viewportDepthTexture\(\)/.test(branch), 'the depth read sits inside the `if (withDepth)` branch (a volume without depth builds no texture)');
+    ok(/perspectiveDepthToViewZ\(viewportDepthTexture\(\), cameraNear, cameraFar\)/.test(src), 'the depth becomes a view-space z with the camera planes (the pattern of the soft particles)');
+    ok(/tHull = length\(positionWorld\.sub\(cameraPosition\)\)/.test(src), 'the distance to the hull fragment along the view ray');
+    ok(/tExit = min\(tExit, tHull\.mul\(sceneZ\.div\(positionView\.z\)\)\)/.test(src), 'the ray ends at the nearer of hull and scene: t(scene) = t(hull) * viewZ(scene) / viewZ(hull), both negative');
+    ok(/readonly depth: boolean/.test(src) && /mesh, steps, depth: withDepth/.test(src), 'the volume reports which way it was built');
+    ok(!/\btexture\(/.test(src), 'still no `texture(` call: the scene depth is the only texture of the module');
   });
 }
