@@ -12,6 +12,7 @@ import { kitPart } from '../kits';
 import { valueNoise } from '../landRim';
 import type { CanyonPlan } from '../canyon';
 import type { River, RiverRow } from '../river';
+import { overStream } from '../riverRun';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
 import { beside, CourseSet, h2, heap, v3, type Input, type Lump, type Place } from './shared';
 
@@ -42,6 +43,8 @@ const HOUSES: readonly Spot[] = [[0.022, 1, 26, 1], [0.03, 1, 28, 1.1], [0.117, 
 const LAKE_HOUSES: readonly Spot[] = [[0.1385, 1, 15, 1.1], [0.142, 1, 34, 1], [0.1445, -1, 17, 1.05], [0.149, -1, 36, 1.1], [0.152, 1, 16, 1], [0.1555, 1, 38, 1.1], [0.158, -1, 15, 1.1], [0.1625, -1, 33, 1], [0.166, 1, 17, 1.05], [0.169, -1, 18, 1], [0.1725, -1, 38, 1.1]];
 const LINES = [0.028, 0.05, 0.076, 0.115, 0.193, 0.203, 0.23, 0.24, 0.257, 0.346, 0.36, 0.38, 0.398, 0.41, 0.426, 0.485, 0.497, 0.54, 0.566, 0.586, 0.61, 0.628, 0.66, 0.688, 0.715, 0.728, 0.77, 0.79, 0.803, 0.862, 0.878, 0.892, 0.91, 0.926, 0.94, 0.96, 0.971];
 
+/** the coves of the river that can be flown (riverRun.ts): sample in their middle, side of the road, half their length in metres */
+export const covesOf = (td: TrackData) => (td.def?.streams ?? []).flatMap(d => (d.coves ?? []).map(([at, more, half]) => ({ i: Math.round((d.from + (d.to - d.from) * at) * td.main.samples.length), side: d.side, more, half }))).filter(c => !!td.main.samples[c.i]?.stream);
 export function standsOf(td: TrackData): Stand[] {
   let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!onBaroonda(td)) return out;
   const S = td.main.samples, N = S.length, list = out, at = (i: number) => S[Math.max(0, Math.min(N - 1, i))], roads = td.paths.flatMap(p => p.samples.filter((_, j) => j % 3 === 0));
@@ -62,6 +65,7 @@ export function standsOf(td: TrackData): Stand[] {
   for (const [f, sd, d, k] of RUINS) put('stufenruine', f, sd, d, 17 * k, k, (h2(f * 57, 8) - 0.5) * 0.9);
   for (const [f, sd, d, k] of HOUSES) put('pfahlhaus', f, sd, d, 10.5 * k, k, (h2(f * 41, 6) - 0.5) * 1.3);
   for (const [f, sd, d, k] of LAKE_HOUSES) put('pfahlhaus', f, sd, d, 10 * k, k, (h2(f * 43, 7) - 0.5) * 1.8, true);
+  for (const c of covesOf(td)) for (const [n, u] of [-0.34, 0.02, 0.4].entries()) { const i = c.i + Math.round(u * c.half / 2), s = at(i); if (!s.stream || (n === 1 && c.half < 70)) continue; const far = s.stream.b + s.stream.rim - s.hw + 14.5 + 4 * h2(i, 3), k = 0.86 + 0.24 * h2(i, 5), p = beside(s, c.side * (s.hw + far)); if (list.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.9 * (o.r + 10 * k)) || edge(p.x, p.z) < 10) continue; list.push({ part: 'pfahlhaus', i, side: c.side, out: far, x: p.x, z: p.z, yaw: facing(s, c.side) + (h2(i, 7) - 0.5) * 0.9, k, r: 10 * k, lake: false }); } // (2OC)
   LINES.forEach((f, n) => {
     for (let q = 0; q <= 12; q++) {
       const i = Math.round(f * N) + (q % 2 ? -1 : 1) * Math.ceil(q / 2) * 8; if (i < 70 || i > N - 50) continue; const s = at(i); if (![-10, 0, 10].every(o => calm(at(i + o)))) continue;
@@ -89,10 +93,13 @@ export function openGround(td: TrackData, plan: CanyonPlan, river: River | null,
   const S = td.paths.flatMap(p => p.samples.map(s => ({ s, path: p.id }))), CELL = 60, grid = new Map<number, { s: Sample; path: number }[]>(), key = (x: number, z: number) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
   S.forEach((q, i) => { if (i % 3) return; const k = key(q.s.x, q.s.z), l = grid.get(k); if (l) l.push(q); else grid.set(k, [q]); });
   const seen2 = sightLines(td, o.stands, o.view);
-  return (x: number, z: number): boolean => {
-    if (river?.wet(x, z, 5) || seen2(x, z)) return true; let best: { s: Sample; path: number } | null = null, d = 1e9; const a = Math.floor(x / CELL), b = Math.floor(z / CELL);
+  // `lone` (2OC): palms, tall ferns and big leaves do not wait for a group of trees, they stand on banks and in the open as well – never in the way of a pod, never in a view
+  return (x: number, z: number, lone = false): boolean => {
+    if (river?.wet(x, z, lone ? 1 : 5) || seen2(x, z)) return true; let best: { s: Sample; path: number } | null = null, d = 1e9; const a = Math.floor(x / CELL), b = Math.floor(z / CELL);
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of grid.get((a + i) * 65536 + b + j) ?? []) { const e = Math.hypot(q.s.x - x, q.s.z - z) - q.s.hw; if (e < d) { d = e; best = q; } }
     if (!best || d > 74) return false; const lat = (x - best.s.x) * best.s.rx + (z - best.s.z) * best.s.rz, side = lat >= 0 ? 1 : -1, w = plan.place(best.s), fall = w ? plan.fall[w[0]][side > 0 ? 1 : 0][w[1]] : 0, foot = plan.footAt(best.s, side);
+    if (best.s.stream && best.s.stream.side === side && Math.abs(lat) > best.s.stream.b + best.s.stream.rim + 5) return valueNoise((x * 0.8 + z * 0.6) / 31 + 4.1, (z * 0.8 - x * 0.6) / 31 + 9.7) < 0.3; // (2OC: the forest closes in on the far shore)
+    if (lone) return (best.s.stream && best.s.stream.side === side) || d < 4.5 || d > foot + 3 || valueNoise((x * 0.8 - z * 0.6) / 24 + 2.9, (z * 0.8 + x * 0.6) / 24 + 5.3) < 0.44;
     if (fall > 1.5) return d < foot + 3; if (foot < 7) return d < 9; if (d < 5) return true;
     // groups of trees, some sixty metres long, on a third of the way; behind them, before the wall, single ones
     return valueNoise((x * 0.8 + z * 0.6) / 46 + 7.3, (z * 0.8 - x * 0.6) / 46 - 3.1) < (d < 30 ? o.open[0] : o.open[1]);
@@ -124,7 +131,7 @@ export class Flusstal extends CourseSet {
       if (s.part === 'quellturm') this.path(s);
     }
     if (lines.length) { const m = this.keep(lampSkin()), g = this.keep(lampLines(lines)), x = new THREE.Mesh(g, m); x.name = 'Lichterleinen'; x.castShadow = true; this.group.add(x); }
-    if (o.river) this.water(o.river); this.underground(); this.update(0);
+    if (o.river) { this.water(o.river); this.coves(); } this.underground(); this.update(0);
   }
   private show(part: string, k: number, mat?: THREE.Material): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, mat ?? this.o.skins.solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
   private stay(m: THREE.Object3D, far: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); }
@@ -133,19 +140,29 @@ export class Flusstal extends CourseSet {
     const { td, edgeDist, heightAt } = this.o, s = td.main.samples[t.i], door = v3(26 * t.k, 0, 0).applyAxisAngle(v3(0, 1, 0), t.yaw).add(v3(t.x, 0, t.z)), gate = beside(s, t.side * (s.hw + 8)), dx = door.x - gate.x, dz = door.z - gate.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, n = Math.floor(L / 7.5);
     for (let i = 0; i <= n; i++) for (const w of [1, -1]) { const q = i / Math.max(1, n), bend = 5 * Math.sin(q * Math.PI * 1.4 + t.i), x = gate.x + dx * q - uz * (w * 3.4 + bend), z = gate.z + dz * q + ux * (w * 3.4 + bend); if (edgeDist(x, z) < 5) continue; const m = this.show('flusslaterne', 1.1 + 0.25 * h2(i, t.i + w)); if (!m) return; m.position.set(x, heightAt(x, z) - 0.1, z); m.rotation.y = h2(i, w + 5) * 6; this.stay(m, 520); }
   }
+  /** (2OC) The coves of the river that can be flown: a jetty on the far shore, boats beside it, lanterns along the water, floating leaves where it lies still. */
+  private coves() {
+    const { td, heightAt } = this.o, S = td.main.samples;
+    for (const c of covesOf(td)) {
+      const put = (part: string, i: number, off: number, k: number, y: number | null, turn: number, far: number) => { const s = S[i]; if (!s?.stream) return; const p = beside(s, c.side * (s.stream.b + s.stream.rim * 0.4 + off)), m = this.show(part, k); if (!m) return; m.position.set(p.x, y === null ? heightAt(p.x, p.z) - 0.15 : s.stream.y + y, p.z); m.rotation.y = facing(s, c.side) + turn; this.stay(m, far); }, d = (q: number) => h2(c.i, q);
+      put('landesteg', c.i + 9, 12.5, 1, 0.15, (d(1) - 0.5) * 0.3, 900); [-19, -5, 21].forEach((o, n) => put('flussboot', c.i + Math.round(o * Math.min(1, c.half / 90)), 5.5 + 1.5 * d(n + 4), 0.95 + 0.15 * d(n + 8), 0.02, Math.PI / 2 + (d(n + 12) - 0.5) * 1.2, 800));
+      const n = Math.max(4, Math.round(c.half / 13)); for (let q = 0; q <= n; q++) { const i = c.i + Math.round((q / n - 0.5) * c.half * 0.8); put('flusslaterne', i, S[i]?.stream ? S[i].stream!.rim * 0.6 + 6 + 2 * h2(i, 3) : 0, 1.1 + 0.3 * h2(i, 5), null, h2(i, 6) * 6, 520); }
+      for (let q = 0; q < 7; q++) { const i = c.i + Math.round((h2(c.i, q + 40) - 0.5) * c.half * 0.85); put('blattteller', i, 1.5 + 6 * h2(i, q + 50), 0.7 + 0.5 * h2(i, q + 60), 0.03, h2(i, q + 70) * 6, 460); }
+    }
+  }
   /** bucket wheels where the river runs, driftwood where it rests, blocks where it falls, and what it has washed up */
   private water(river: River) {
-    const { heightAt } = this.o, stones: Lump[][] = []; let wheel = 0, wreck = 0, no = 0;
+    const { heightAt, td } = this.o, over = overStream(td), stones: Lump[][] = []; let wheel = 0, wreck = 0, no = 0;
     const seat = (m: THREE.Mesh, r: RiverRow, e: number, y: number, yaw: number, far: number) => { const o = r.side * (r.s.hw + e); m.position.set(r.s.x + r.s.rx * o, y, r.s.z + r.s.rz * o); m.rotation.y = yaw; this.stay(m, far); };
     for (const rows of river.reaches) {
       const heapOf: Lump[] = []; rows.forEach((r, k) => {
-        const { s } = r, wide = r.e1 - r.e0, along = Math.atan2(-s.tz, s.tx), d = (q: number) => h2(r.i + r.path * 911, q + r.side); wheel += 4; wreck += 4;
-        if (wheel > 300 && k > 8 && k < rows.length - 8 && Math.abs(r.run) > 1.6 && wide > 22) {
+        const { s } = r, lane = (e: number, size: number) => { const o = r.side * (s.hw + e); return over(s.x + s.rx * o, s.z + s.rz * o, size); } /* (2OC: nothing stands where pods fly over the water) */, wide = r.e1 - r.e0, along = Math.atan2(-s.tz, s.tx), d = (q: number) => h2(r.i + r.path * 911, q + r.side); wheel += 4; wreck += 4;
+        if (wheel > 300 && k > 8 && k < rows.length - 8 && Math.abs(r.run) > 1.6 && wide > 22 && !lane(r.e0 + 8.5, 9)) {
           const m = this.show('schoepfwerk', 1), w = this.show('schoepfrad', 1); if (m && w) { wheel = 0; const flip = r.side > 0 ? Math.PI : 0; seat(m, r, r.e0 + 8.5, r.y - 0.25, along + flip, 1300); w.rotation.order = 'YXZ'; seat(w, r, r.e0 + 8.5, r.y + 6.25, along + flip, 1300); this.wheels.push({ m: w, speed: -Math.sign(r.run) * (flip ? -1 : 1) * Math.min(1.1, 0.16 * Math.abs(r.run) + 0.12) }); }
         }
-        if (wreck > 620 && k > 6 && k < rows.length - 6 && wide > 20) { const m = this.show('uferwrack', 1.15); if (m) { wreck = 0; seat(m, r, r.e0 + 7, r.y - 0.9, along + (d(3) - 0.5) * 1.4, 1100); } }
-        if (d(1) < (Math.abs(r.run) < 2.2 ? 0.085 : 0.03)) { const m = this.show('treibholz', 0.7 + 0.7 * d(2)); if (m) seat(m, r, r.e0 + 4 + (wide - 8) * (d(4) < 0.6 ? 0.12 * d(5) : d(5)), r.y - 0.75, along + (d(6) - 0.5) * 2.4, 700); }
-        if (Math.abs(r.run) > 2.6 || d(7) < 0.16) for (let n = 0; n < (Math.abs(r.run) > 4 ? 2 : 1); n++) { const e = r.e0 + 3 + (wide - 6) * d(8 + n), o = r.side * (s.hw + e), x = s.x + s.rx * o, z = s.z + s.rz * o, big = 0.8 + 2.3 * d(12 + n) ** 2; heapOf.push({ x, y: Math.max(heightAt(x, z), r.y - big * 0.75), z, r: big }); }
+        if (wreck > 620 && k > 6 && k < rows.length - 6 && wide > 20 && !lane(r.e0 + 7, 9)) { const m = this.show('uferwrack', 1.15); if (m) { wreck = 0; seat(m, r, r.e0 + 7, r.y - 0.9, along + (d(3) - 0.5) * 1.4, 1100); } }
+        if (d(1) < (Math.abs(r.run) < 2.2 ? 0.085 : 0.03)) { const e = r.e0 + 4 + (wide - 8) * (d(4) < 0.6 ? 0.12 * d(5) : d(5)), m = lane(e, 5) ? null : this.show('treibholz', 0.7 + 0.7 * d(2)); if (m) seat(m, r, e, r.y - 0.75, along + (d(6) - 0.5) * 2.4, 700); }
+        if (Math.abs(r.run) > 2.6 || d(7) < 0.16) for (let n = 0; n < (Math.abs(r.run) > 4 ? 2 : 1); n++) { const e = r.e0 + 3 + (wide - 6) * d(8 + n), o = r.side * (s.hw + e), x = s.x + s.rx * o, z = s.z + s.rz * o, big = 0.8 + 2.3 * d(12 + n) ** 2; if (!lane(e, big)) heapOf.push({ x, y: Math.max(heightAt(x, z), r.y - big * 0.75), z, r: big }); }
       });
       if (heapOf.length) stones.push(heapOf);
     }

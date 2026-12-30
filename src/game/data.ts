@@ -271,9 +271,9 @@ export const THEMES: Record<string, ThemeDef> = {
   },
   jungle: {
     id: 'jungle', name: 'Baroonda', skyTop: '#4a8ab8', skyHorizon: '#d8eac8', sunColor: '#fff4c8', sunElev: 35, sunAz: 80, clouds: 0.6,
-    fogColor: '#b2bda9', fogDensity: 0.0009, sunIntensity: 3.6, hemiSky: '#e2e9df', hemiGround: '#4b4530', exposure: 0.95,
+    fogColor: '#a4bba0', fogDensity: 0.00092, sunIntensity: 3.5, hemiSky: '#dbe8dc', hemiGround: '#424a2e', exposure: 0.95, // (2OC: moist air between the trees, light thrown back by leaves)
     road: 'mud', wall: 'rock', ground: 'jungle', // (step 2O: limestone, brown soil and clay. The green belongs to what grows on them)
-    palette: { road: ['#4a3a24', '#6a5434', '#8a7048'], wall: ['#3e3c34', '#6e6a5b', '#a39c86'], ground: ['#28241a', '#4d4731', '#756b4b'] },
+    palette: { road: ['#3d2f1e', '#5a472d', '#78613f'], wall: ['#3a3a31', '#686657', '#9b9681'], ground: ['#231f15', '#443e29', '#665d3f'] },
     decor: ['trees', 'rocks', 'wrecks'], ambient: 'spores', terrain: 'jungle', barrierColor: '#ffc27d', // (the light of lanterns, it was poison green)
   },
   aquilaris: {
@@ -375,6 +375,8 @@ export interface TrackDef {
   shortcuts: number[]; // control point index hints
   /** Nebenstrecken: long alternative routes drawn by the designer (2026-12-05) */
   alts?: AltDef[];
+  /** 2OC, 2026-12-30: stretches of the river beside the road that can be flown, with their coves (riverRun.ts) */
+  streams?: StreamDef[];
   obstacles: [number, number, number][]; // from, to, count
   arches: number;
   difficulty: number; // 1..5
@@ -481,6 +483,16 @@ export const TRACKS: TrackDef[] = [
     shortcuts: [],
     obstacles: [[0.12, 0.2, 6], [0.45, 0.52, 6], [0.76, 0.84, 5]],
     arches: 8,
+    // 2OC (2026-12-30, Issue #39): where the river can be flown, and its coves. Stretches of plain road whose edge does not stand high over the water.
+    streams: [
+      { from: 0.1852, to: 0.2086, side: 1, hw: 15, coves: [[0.5, 10, 74]] },
+      { from: 0.2511, to: 0.2750, side: -1, hw: 15, coves: [[0.52, 11, 80]] },
+      { from: 0.3615, to: 0.3988, side: 1, hw: 15, coves: [[0.36, 14, 92], [0.76, 8, 56]] },
+      { from: 0.4280, to: 0.4473, side: 1, hw: 14, coves: [[0.5, 8, 60]] },
+      { from: 0.5770, to: 0.6125, side: 1, hw: 15, coves: [[0.5, 15, 104]] },
+      { from: 0.7928, to: 0.8237, side: 1, hw: 15, coves: [[0.42, 14, 96]] },
+      { from: 0.9352, to: 0.9575, side: 1, hw: 14, coves: [[0.5, 10, 72]] },
+    ],
     alts: [
       // 2OA (2026-12-29, found and flown by tools/ci/gabeln.ts): the aqueduct over the first loop, and behind the cave a fork of three ways: a side gorge and a bridge over the
       // valley beside the road. All 17 m wide to each side (13 before), 11 to 24 % shorter than the road and three to six seconds faster.
@@ -849,4 +861,5 @@ export const DIFFICULTIES = [
   { id: 'normal', name: 'Normal', speed: 0.9, skill: 0.75 },
   { id: 'hard', name: 'Schwer', speed: 0.98, skill: 0.9 },
   { id: 'insane', name: 'Wahnsinn', speed: 1.05, skill: 1.0 },
-];
+];import type { StreamDef } from './riverRun';
+

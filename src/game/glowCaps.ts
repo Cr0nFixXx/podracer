@@ -8,6 +8,7 @@ import { dice } from './buildings';
 import type { Land } from './forestRuins';
 import { DAYLIGHT } from './render/glacier';
 import { macroTexture } from './textures';
+import { overStream } from './riverRun';
 import type { TrackData } from './trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,14 +23,14 @@ export const CAP_EVERY = 15, CAP_OUT: [number, number] = [0.9, 3.4], CAP_LIGHT: 
 /** a cluster is hidden or hangs in the air when its foot is further below or above the edge of the road than this (m) */
 export const CAP_LOW = 0.7, CAP_HIGH = 4.2;
 export function capsOf(td: TrackData, g: Land, seed: number, density = 1, perches: Perch[] = []): Cap[] {
-  const r = dice(seed), out: Cap[] = [], every = CAP_EVERY / density, cells = new Map<string, Perch[]>(), key = (path: number, side: number, m: number) => `${path}/${side}/${Math.floor(m / every)}`;
+  const wet = overStream(td), r = dice(seed), out: Cap[] = [], every = CAP_EVERY / density, cells = new Map<string, Perch[]>(), key = (path: number, side: number, m: number) => `${path}/${side}/${Math.floor(m / every)}`;
   for (const p of perches) { const k = key(p.path, p.side, p.at * 2), l = cells.get(k); if (l) l.push(p); else cells.set(k, [p]); }
   for (const path of td.paths) { const S = path.samples; for (let c = 0; c * every < (S.length - 7) * 2; c++) for (const side of [-1, 1]) {
     const m = (c + r()) * every, i = Math.max(6, Math.min(S.length - 7, Math.round(m / 2))), stones = cells.get(key(path.id, side, m)), stone = stones?.[Math.floor(r() * stones.length)], pick = r(), big = r(), out0 = r(), yaw = r() * 6.283, beat = r(), s = S[stone ? Math.min(S.length - 1, Math.round(stone.at)) : i], kind = Math.sin(i * 0.013 + side + path.id * 2) > 0.45 ? 1 : 0;
     if (s.bridge || s.lake || s.gap || s.roof > 0 || pick < 0.16) continue; const lat = side * (s.hw + CAP_OUT[0] + (CAP_OUT[1] - CAP_OUT[0]) * out0 ** 1.6), edge = s.y + s.ramp - side * s.hw * s.bank;
     // on the stone a little towards the road, its foot sunk into the round of it
     const x = stone ? stone.x - s.rx * side * stone.r * 0.24 : s.x + s.rx * lat, z = stone ? stone.z - s.rz * side * stone.r * 0.24 : s.z + s.rz * lat, y = stone ? stone.y - 0.16 - stone.r * 0.09 : g.heightAt(x, z);
-    if (y - edge < -CAP_LOW || y - edge > CAP_HIGH || (!stone && (g.wet?.(x, z) || g.edgeDist(x, z) < CAP_OUT[0] * 0.7))) continue;
+    if (y - edge < -CAP_LOW || y - edge > CAP_HIGH || wet(x, z, 1) || (!stone && (g.wet?.(x, z) || g.edgeDist(x, z) < CAP_OUT[0] * 0.7))) continue;
     const l = side * (s.hw - 1.1), n = Math.hypot(1, s.bank); out.push({ x, y, z, size: 0.72 + 0.86 * big * big, yaw, kind, beat, on: [s.x + s.rx * l, s.y + s.ramp - l * s.bank, s.z + s.rz * l], up: [(s.rx * s.bank) / n, 1 / n, (s.rz * s.bank) / n] });
   } } return out;
 }

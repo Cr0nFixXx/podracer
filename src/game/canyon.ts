@@ -130,7 +130,8 @@ export class CanyonPlan {
           const cell = Math.floor(s / 270), mid = (cell + 0.22 + 0.56 * h1(cell * 3.7 + seed)) * 270, wide = 13 + 17 * h1(cell * 1.9 + seed), k = Math.max(0, 1 - Math.abs(s - mid) / wide);
           if (!rock && kind !== 'S' && down === 0 && h1(cell * 5.3 + seed * 1.7) < this.style.notch) f += (34 + 46 * h1(cell * 2.3 + seed)) * k * k * (3 - 2 * k);
           if (q.lake) f = Math.max(f, ((sd ? q.lakeR : q.lakeL) ?? 0) + 46);
-          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down; lean[i] = rock ? Math.min(0.56, flank) : flank; high[i] += H * (style.tall ?? 1) / 2;
+          const water = q.stream?.side === side ? q.stream : null; if (water) f = Math.max(f, water.b + water.rim - q.hw + 14); // (2OC: the wall stands behind the river one flies on)
+          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = water ? Math.max(5, down) : q.lake && !down ? 0 : down; lean[i] = rock ? Math.min(0.56, flank) : flank; high[i] += H * (style.tall ?? 1) / 2;
           if (i % 4 === 0) {
             // ground that something else is built on stays open, and the ridge to the next road keeps its own half
             for (let d = 6; d < 150; d += 8) { const x = q.x + q.rx * side * (q.hw + d), z = q.z + q.rz * side * (q.hw + d); if (edgeDist(x, z) < d * 0.74 - 2) { room[i] = d; break; } }

@@ -11,7 +11,7 @@ import { FLORA, growKind, kind, SPREAD } from './species';
 import { Stand } from './stand';
 import { setWash, type Washer } from './wind';
 
-export interface PlantInput { theme: string; td: TrackData; gfx: GfxSettings; field: TerrainField; waterY: number; group: THREE.Group; disposables: { dispose: () => void }[]; /** ground that no tree may close off (2OA): banks, narrows, views */ bare?: (x: number, z: number) => boolean }
+export interface PlantInput { theme: string; td: TrackData; gfx: GfxSettings; field: TerrainField; waterY: number; group: THREE.Group; disposables: { dispose: () => void }[]; /** ground that no tree may close off (2OA): banks, narrows, views */ bare?: (x: number, z: number, /** asked for a plant that may stand alone */ lone?: boolean) => boolean }
 /** what falls when snow comes down: enough of a particle pool to use the one of the game */
 export interface Puffs { alpha: { spawn(p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, s1: number, c0: THREE.Color, c1: THREE.Color, a: number, drag: number, up: number, style?: number): void } }
 
@@ -62,7 +62,7 @@ export class Plants {
     for (const s of SPREAD[theme] ?? []) {
       const r = rand((seed += 7717)), want = Math.round(s.perKm * km * det); let n = 0, tries = 0; while (n < want && tries++ < want * 4) {
         const p = S[Math.floor(r() * S.length)], side = r() < 0.5 ? -1 : 1, d = s.from + (s.to - s.from) * Math.pow(r(), 1.9), cx = p.x + p.rx * side * (p.hw + d) + p.tx * (r() - 0.5) * 14, cz = p.z + p.rz * side * (p.hw + d) + p.tz * (r() - 0.5) * 14, m = 1 + Math.floor(r() * s.cluster * 2);
-        for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7 || (this.o.bare && kind(s.id).height > 1.9 && this.o.bare(x, z))) continue; const dry = g[3], own = hueAt(FLORA[theme].hues, x, z); this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26) * own[0], t * own[1], t * (1.08 - dry * 0.3) * own[2]]); n++;
+        for (let k = 0; k < m && n < want; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * s.radius, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, size = s.scale[0] + (s.scale[1] - s.scale[0]) * Math.pow(r(), 1.6), yaw = r() * 6.283, tall = 0.82 + r() * 0.36, t = 0.86 + r() * 0.26; this.ground(x, z, g); if (g[1] < 0.18 || this.cov.edge < s.from * 0.7 || (this.o.bare && kind(s.id).height > 1.9 && this.o.bare(x, z, !!s.lone && r() < s.lone))) continue; const dry = g[3], own = hueAt(FLORA[theme].hues, x, z); this.plant(s.id, x, g[0] - 0.05 * size, z, yaw, size, tall, [t * (0.92 + dry * 0.26) * own[0], t * own[1], t * (1.08 - dry * 0.3) * own[2]]); n++;
           for (let h = Math.floor(r() * ((s.hang ?? 0) + 0.99)); h > 0; h--) { const b = r() * 6.283, K = kind(s.id), o = K.height * size * (0.09 + r() * 0.14); this.plant('haengeliane', x + Math.cos(b) * o, g[0] + K.height * size * tall * (0.56 + r() * 0.12), z + Math.sin(b) * o, r() * 6.283, 0.75 + r() * 0.75, 0.8 + r() * 0.5, [t, t, t]); } }
       }
     }

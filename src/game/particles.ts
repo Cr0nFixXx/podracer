@@ -539,12 +539,12 @@ export class Particles {
     wind: number, light: number, tint: THREE.Color = C_SPRAY) {
     const speed = Math.hypot(vel.x,vel.z), run = Math.min(1.45,speed/105);
     const impact = Math.min(1, Math.max(0, -vel.y/14));
-    const rate = Math.min(1.6,load*(0.43+0.66*run+0.47*impact)) * this.rateScale*this.amount;
+    const rate = Math.min(2.3,load*(0.38+0.98*run+0.47*impact)) * this.rateScale*this.amount; // (2OC: more of it with speed, less at a crawl)
     if (!(rate > 0)) return;
     const drift = this.windVelocity.value;
     const count = (n: number) => Math.floor(n*rate+Math.random());
     const side = Math.min(1.2, Math.max(0.72,1+(ox*vel.x+oz*vel.z)*0.009));
-    const burst = (2.95 + run*4.1 + 3.12*impact)*side;
+    const burst = (2.7 + run*5.9 + 3.12*impact)*side;
     _c.copy(tint).lerp(C_SPLASH,0.24).multiplyScalar(light);
     _c2.copy(_c).multiplyScalar(0.68);
     _c3.copy(_c).lerp(WHITE,0.22*light);
@@ -572,6 +572,18 @@ export class Particles {
       emit(0.62,0.57,4.21+Math.random()*5.4,1.43+Math.random()*2.64,0.39);
       this.alpha.spawn(_p,_v,1.06+Math.random()*0.68,1.26,4.76+2.86*wind,_c,_c2,0.106,2.97,-0.16,PUFF);
     }
+  }
+
+  /** The wall of water a fast pod throws up on both sides of its track (2OC, Issue #39): torn sheets that rise outwards and fall back in drops, and a haze that hangs
+   *  over the water behind it. `k` = 0 … 1 with the speed, `share` = how much of it this pod shows, (ox, oz) = outwards. */
+  wakePlume(p: THREE.Vector3, vel: THREE.Vector3, ox: number, oz: number, k: number, share: number, light: number, tint: THREE.Color = C_SPRAY) {
+    k = Math.min(1, k); const rate = k * share * this.amount * this.rateScale; if (!(rate > 0)) return;
+    _c.copy(tint).lerp(WHITE, 0.4).multiplyScalar(light); _c2.copy(_c).multiplyScalar(0.8);
+    const count = (n: number) => Math.floor(n * rate + Math.random()), from = (wide: number) => { const back = Math.random() * this.rateScale / 60, out = 0.5 + wide * Math.random(); _p.set(p.x + ox * out - vel.x * back, p.y + 0.08 + Math.random() * 0.3, p.z + oz * out - vel.z * back); };
+    for (let i = count(5.2); i > 0; i--) { const u = Math.random(), go = 0.5 + 0.22 * u; from(1.7); _v.set(vel.x * go + ox * (4.5 + 10 * u * k), 4.6 + (3 + 4.4 * k) * Math.random(), vel.z * go + oz * (4.5 + 10 * u * k)); this.alpha.spawn(_p, _v, 0.7 + 0.5 * Math.random(), 0.42, 2.5 + 3.1 * k + 1.5 * u, _c, _c2, 0.2 + 0.12 * k, 1.5, 10, PUFF); }
+    if (!this.fine) return;
+    for (let i = count(10); i > 0; i--) { const u = Math.random(), go = 0.6 + 0.22 * u, r = 0.06 + 0.13 * Math.random(); from(2.2); _v.set(vel.x * go + ox * (5 + 13 * u * k), 5.5 + (3.5 + 6.5 * k) * Math.random(), vel.z * go + oz * (5 + 13 * u * k)); this.alpha.spawn(_p, _v, 0.55 + 0.55 * Math.random(), r, r * 0.45, _c, _c, 0.86, 0.8, 16, i % 4 ? STREAK : DISC); }
+    for (let i = count(0.85); i > 0; i--) { from(3.4); _v.set(vel.x * 0.3 + ox * 3, 1.4 + 1.6 * Math.random(), vel.z * 0.3 + oz * 3); this.alpha.spawn(_p, _v, 1.7 + 1.1 * Math.random(), 1.7, 7 + 3 * k, _c, _c2, 0.085, 2.4, -0.12, PUFF); }
   }
 
   /** Rooster tail of fine spray thrown up from a wet road – taller and denser with speed. */

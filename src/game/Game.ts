@@ -1235,6 +1235,7 @@ export class Game {
         this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
         this.particles.bowSpray(this.tmpV,p.vel,cyD*sg,-syD*sg,amount,this.sea.wind,this.snowLight,wkCol ?? undefined);
+        if (sp > 45) this.particles.wakePlume(this.tmpV, p.vel, cyD * sg, -syD * sg, (sp - 45) / 80, near * (p.isPlayer ? 1 : 0.6) * Math.min(1, load), this.snowLight, wkCol ?? undefined); // (2OC, Issue #39)
       } else if (wet) this.particles.spray(this.tmpV, this.tmpV2, sp, this.wet * (p.isPlayer ? 1 : 0.85) * near, this.methaneSpray ?? undefined);
       else if (wk !== 'none') {
         const aW = (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder;

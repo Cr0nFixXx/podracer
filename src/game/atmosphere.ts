@@ -10,7 +10,7 @@ const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, uniform, vec2, vec3 } = TSL;
 
 /** Valley-haze strength per theme (0 = none, e.g. space) */
-const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.52, malastare: 0.75, lava: 0.4, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
+const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.36, malastare: 0.75, lava: 0.4, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
 
 /** Brightness of the haze against the sky at the horizon (next chain). */
 export const HAZE_LEVEL = 0.74;

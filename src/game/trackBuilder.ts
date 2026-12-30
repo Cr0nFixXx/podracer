@@ -1,3 +1,4 @@
+import { addStreams, type StreamAt } from './riverRun';
 import * as THREE from 'three';
 import type { TrackDef } from './data';
 import { SURF, SURFACES, THEME_SURFACES } from './surfaces';
@@ -59,6 +60,8 @@ export interface Sample {
   /** flat open basin (lake, frozen lake, rock plateau): level road at `lakeY`, no camber, no rails/kerbs; the liquid / rock sheet reaches
    *  `lakeL` / `lakeR` metres beyond the left / right road edge. `lvl` 0..1 = how far profile and camber are levelled (eases in/out). */
   lake?: boolean; lakeY?: number; lakeL?: number; lakeR?: number; lvl?: number;
+  /** 2OC: a river that can be flown lies beside this sample of the main road (riverRun.ts) */
+  stream?: StreamAt;
   bridge?: boolean; // elevated overpass viaduct crossing over a lower stretch of the track
   underpass?: boolean; // lower stretch passing beneath an elevated track bridge
   vmax: number; // ai reference speed
@@ -115,7 +118,7 @@ export interface Path {
   /** 2026-12-05 – Nebenstrecke (`TrackDef.alts`): a long alternative route drawn by the designer. 'deck' = a gantry on piers that may
    *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky, 'tube' = a glass
    *  tube under the sea (2026-12-08). */
-  alt?: 'deck' | 'mine' | 'gorge' | 'tube';
+  alt?: 'deck' | 'mine' | 'gorge' | 'tube' | /** a piece of a river beside the main road (riverRun.ts) */ 'river';
   /** the side of the main road a Nebenstrecke comes back in from (`side` = the side it leaves on; shortcuts and cave branches use one
    *  side for both ends) */
   sideB?: number;
@@ -1404,6 +1407,8 @@ export function buildTrack(def: TrackDef): TrackData {
     }
     setPieces.push(sp);
   }
+  // 2OC, 2026-12-30: the rivers one can fly on come last, on stretches nothing else stands on – no other place of the course moves by them
+  if (def.streams) addStreams(def.streams, paths, { ds: DS, inset: RAIL_INSET, make: (x, y, z, hw, s) => makeSample(new THREE.Vector3(x, y, z), hw, s), finish: S => finalizeSamples(S, false), fail: why => console.warn(`[track ${def.id}] ${why}`) });
   const obstaclesByPath: Map<number, Obstacle[]>[] = paths.map(() => new Map());
   for (const o of obstacles) {
     const m = obstaclesByPath[o.path]; const b = Math.floor(o.idx / 10);

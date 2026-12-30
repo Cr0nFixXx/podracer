@@ -78,7 +78,9 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'deck', name: 'Stationsdeck', grip: 1, vmax: 1, heat: 1, wake: 'none', tex: { set: 'plate', kind: 'oovoRoad', tile: 10, pal: ['#4c5460', '#78828f', '#a8b2be'], metal: 0.35, rough: 0.62, env: 1.2 } }),
   // --- crystal canyons ---
   S({ id: 'crystal', name: 'Kristallfeld', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: '', glint: 0.8, kind: 'crystal', tile: 14, pal: ['#4a3478', '#7a5ab8', '#b494e8'], emissive: '#c87aff', rough: 0.5, env: 1.3 } }),
+  // (2OC, 2026-12-30: the river beside the road of the Dschungelfluss-Sprint can be flown, see riverRun.ts. The spray cools the engines: that is what it is good for.)
   S({ id: 'mirror', name: 'Spiegelsee', grip: 0.95, vmax: 1, heat: 0.95, flat: true, liquid: 'mirror', wake: 'spray', wakeColor: '#e8dcff' }),
+  S({ id: 'river', name: 'Fluss', grip: 0.95, vmax: 1, heat: 0.8, flat: true, liquid: 'water', wake: 'spray', wakeColor: '#e9f0e8' }),
 ];
 export const SURF: Record<string, number> = Object.fromEntries(SURFACES.map((s, i) => [s.id, i]));
 export const surfaceOf = (i: number | undefined): SurfaceDef => SURFACES[i ?? 0] ?? SURFACES[0];

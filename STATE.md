@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `ec2b52ee582d932d7b4f0ceee5e8440650519aa7`
+**Last Successful Commit:** `97610f856f1f450e8435e3eaee4c001dc9a28fca`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 49
+**Session Number:** 50
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -103,12 +103,13 @@ Part of the Skill: arena-wa-state
    - [x] *2O: Baroonda: Weltsatz*
    - [x] *2OA: Dschungelfluss-Sprint*
    - [x] *2OB: Kronendach-Ring*
+   - [ ] *2OC: Dschungelfluss-Sprint, Issue #39: Buchten, Flug über dem Fluss, Wellen und Gischt nach Tempo, Regenwald*
    - [x] *2P: Aquilaris: Weltsatz*
    - [x] *2PA: Aquilaris-Küstenlauf*
    - [x] *2PB: Hufeisenriff-Sprint*
-   - [ ] *2Q: Oovo IV: Weltsatz*
-   - [ ] *2QA: Oovo-IV-Gefängnis*
-   - [ ] *2QB: Henker-Sprint*
+   - [x] *2Q: Oovo IV: Weltsatz*
+   - [x] *2QA: Oovo-IV-Gefängnis*
+   - [x] *2QB: Henker-Sprint*
    - [ ] *2R: Ilum: Weltsatz*
    - [ ] *2RA: Kristallschlucht-Sprint*
    - [ ] *2RB: Prismen-Ring*
@@ -153,17 +154,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2Q
+**Step:** 2OC
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Sitzung 49 (Agent 9D). **2P, 2PA und 2PB sind abgenommen** (`ec2b52e`, 539 von 539 Modultests). Die Urteile des Auftraggebers zu Ando Prime (#37), Dschungelfluss (#39), Kronendach-Ring und Aquilaris stehen aus.
+Sitzung 50 (Agent 9D). **2Q, 2QA und 2QB sind abgenommen** (`97610f8`, 541 von 541 Modultests). Die Urteile des Auftraggebers zu Kronendach-Ring, Aquilaris und Oovo IV stehen aus.
 
-**2Q, 2QA und 2QB werden zusammen gebaut:** eigener Bausatz mit 32 Teilen (`tools/blender/oovo.py`), Orte nach Plan (`courses/oovo.ts`, der Aufsteller aus `aquilaris.ts` ist jetzt allgemein), Belag aus Sechseck-Sinter und Grubensohle (`render/moonDeck.ts`), Brücken und Ränder (`moonBridges.ts`), offene Gitterröhren statt schwarzer Röhren, Himmel ohne Dunst, Fels statt Blechwänden, eigene Startanlage der Grube. Bahn 48 bis 50 statt 58 bis 62 m, Schwerelosröhren so weit wie bisher, Nebenwege 34 m. Gabelung mit drei Wegen am Gefängnis, mit vier in der Grube. Dazu die Startanlage des Hufeisenriffs aus Sitzung 48, sie lag nur auf der GPU-Sandbox.
+**2OC setzt die Rückmeldung aus Issue #39 um** (die Breite der Piste bleibt): sieben befliegbare Flussläufe, zusammen 2,8 km, mit acht Buchten (`riverRun.ts`, Daten in `data.ts` → `streams`). Das Wasser ist ein eigener Weg (`Path.alt = 'river'`), der den Bahnrand um 3 m überlappt, `physics.ts` ist unverändert. Wellen und Gischt wachsen mit dem Tempo (`waterField.ts`, `particles.ts` → `wakePlume`). Drei neue Pflanzenarten, satteres Grün, weniger Dunst. Drei neue Bauteile aus Blender (`flussboot`, `landesteg`, `blattteller`), bewohnte Buchten (`courses/baroonda.ts` → `covesOf`).
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/gates.txt`). Ist er grün: 2Q, 2QA und 2QB abhaken. [Bericht](docs/verlauf/2026-12-29-oovo.md) und Issue an den Auftraggeber liegen vor. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+**2OC fertigstellen:** Bilder ansehen (`/root/bin/fluss9d.sh <kuerzel>` auf der GPU-Sandbox), Flugbahn auf Hindernisse prüfen (`lu9d.sh 5331 jungle /root/bin/lane9d.js`), Modultests ergänzen, Pflichtlauf, Bericht, Antwort in Issue #39. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -219,6 +220,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/riverRun.ts` (neu), `river.ts`, `trackBuilder.ts`, `data.ts`, `surfaces.ts` (`river`), `canyon.ts`, `terrain.ts`, `world.ts`, `courses/baroonda.ts`: befliegbare Flussläufe und Buchten (2OC).
+- `src/game/waterField.ts`, `particles.ts`, `Game.ts` (ein Aufruf): Wellen, Schaum und Gischt nach Tempo (2OC). `flora/species.ts`, `flora/index.ts`, `atmosphere.ts`, `render/localFog.ts`: Regenwald (2OC).
+- `tools/blender/baroonda.py`, `src/assets/kits/baroonda.json`: drei neue Teile. `tools/harness/game.ts`: Fahrprobe auch auf Flusswegen (2OC).
 - `tools/blender/oovo.py`, `src/assets/kits/oovo.json`, `src/game/courses/oovo.ts`, `moonBridges.ts`, `render/moonDeck.ts` (alle neu), `courses/aquilaris.ts` (`PLANS`, `snug`, `keep`), `courses/index.ts`, `data.ts` (Breiten, Gabelungen, `tunnels.keep`), `trackBuilder.ts`, `detention.ts`, `prison.ts` (Turm aus dem Bausatz), `landmarks.ts`, `props.ts`, `scifi.ts`, `trackDetail.ts`, `forkMarks.ts`, `kits.ts`, `materials.ts`, `groundOptions.ts`, `surfaces.ts`, `terrainMaterial.ts`, `terrainErosion.ts`, `texCore.ts`, `sky.ts`, `render/look.ts`, `world.ts`, `buildings/start.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Oovo IV neu (2Q, 2QA, 2QB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tideBridges.ts`, `render/quayDeck.ts` (alle neu), `data.ts`, `surfaces.ts` (`courseId`), `groundOptions.ts`, `materials.ts`, `scifi.ts` (`oceanWindowMaterial`), `kits.ts`, `world.ts`, `courses/index.ts`, `forkMarks.ts`, `props.ts`, `trackDetail.ts`, `prison.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Aquilaris neu (2P, 2PA, 2PB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `src/game/courses/canopy.ts`, `canyon.ts`, `data.ts`, `courses/baroonda.ts` (`sightLines`): Kalkdom kürzer und frei von den Überführungen, Lichtschacht (2OB, Sitzung 48).
@@ -257,6 +261,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2Q, 2QA, 2QB:** Oovo IV mit beiden Strecken. Beleg: Pflichtprüfungen auf `97610f856f1f450e8435e3eaee4c001dc9a28fca`, [Bericht](docs/verlauf/2026-12-29-oovo.md).
 - **2P, 2PA, 2PB:** Aquilaris mit beiden Strecken. Beleg: Pflichtprüfungen auf `ec2b52ee582d932d7b4f0ceee5e8440650519aa7`, [Bericht](docs/verlauf/2026-12-29-aquilaris.md).
 - **2OB:** Kronendach-Ring. Beleg: Pflichtprüfungen auf `ba13a1cff05d61e8e93c41a4628f1f0b489710c8`, [Bericht](docs/verlauf/2026-12-29-kronendach.md).
 - **2LZC:** Fels und Berge scharf in jeder Entfernung (Issue #37). Beleg: Pflichtprüfungen auf `69cd09564034ab67cbaf94c381bd28136dc3d421`, [Bericht](docs/verlauf/2026-12-29-felsschaerfe.md).
@@ -297,7 +302,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-29T23:19Z | 2Q, 2QA, 2QB | THIS | gates9d.sh auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates.txt`. |
+| 2026-12-30T00:36Z | 2OC | Arbeitsbaum | Rechenprobe: Pods fliegen auf jeden der sieben Flussläufe und zurück, vorwärts und rückwärts | PASS | 21 Flüge, kein Sturz, kein Wandkontakt, größte Stufe 0,72 m, kein Land über der Flugbahn. |
+| 2026-12-29T23:28Z | 2Q, 2QA, 2QB | `97610f856f1f450e8435e3eaee4c001dc9a28fca` | gates9d.sh auf der CPU-Sandbox | PASS | Fünf von fünf, 541 Modultests, 17 Strecken, Netztest. |
 | 2026-12-29T23:18Z | 2Q, 2QA, 2QB | Arbeitsbaum | sechzehn Modultests einzeln (`Oovo IV:`, `detention:`, `prison`, `start areas`, `litter: every`, `materials: no material`) | PASS | Nach dem Verschieben der Wracks in der Grube. |
 | 2026-12-29T23:15Z | 2Q, 2QA, 2QB | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 541 von 541 Modultests, 17 Strecken, Netztest. |
 | 2026-12-29T23:06Z | 2Q, 2QA, 2QB | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | Zwei Modultests: vierter Stollen der Grube ohne Platz, Hochbrücke am Zellenhof. Hof versetzt, Sperrzonen gesetzt. |
@@ -463,7 +469,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2Q, 2QA, 2QB: Zellenhof versetzt, Sperrzonen für Stollen, mehr Wracks in der Grube, Bericht, Regeln, Übergabe.
+- `THIS`: 2OC: befliegbare Flussläufe mit Buchten, Wellen und Gischt nach Tempo, Regenwald (Zwischenstand); 2Q, 2QA, 2QB: Quittung.
+- **`97610f856f1f450e8435e3eaee4c001dc9a28fca`:** 2Q, 2QA, 2QB: Zellenhof versetzt, Sperrzonen für Stollen, mehr Wracks in der Grube, Bericht, Regeln, Übergabe.
 - **`bc5a2f7c96b4e768f0e4bfbad576f098daad9d98`:** 2Q, 2QA, 2QB: Oovo IV neu, Zwischenstand; 2PB: Startanlage des Hufeisenriffs; 2P: Quittung.
 - **`ec2b52ee582d932d7b4f0ceee5e8440650519aa7`:** 2P, 2PA, 2PB: Randklippen und Riffköpfe, Berichte zu Kronendach-Ring und Aquilaris, Regeln, Übergabe.
 - **`b2bc7cd99f23f3215aba34a6cc16177d6d78c08e`:** 2P, 2PA, 2PB: Aquilaris neu, beide Strecken mit eigenem Bausatz, Belag, Brücken, Röhren und Gabelungen; 2OB: Quittung.

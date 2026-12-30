@@ -1,3 +1,4 @@
+import { landView, streamBed } from './riverRun';
 import * as THREE from 'three';
 import type { ThemeDef } from './data';
 import type { GfxSettings } from './settings';
@@ -101,6 +102,7 @@ export const terrainCell = (geoQ: number) => terrainLeaf(geoQ) / 16;
 /** `meshCell` = edge length of the terrain mesh along the track (`terrainCell`): the rock massif behind a canyon wall starts that far
  *  behind the wall, so that no terrain triangle can reach across the wall sheet or the road edge (2026-11-22). */
 export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, eroded = true): TerrainField {
+  td = landView(td); // (a river that can be flown is a bed in this land, not a road on it)
   // Ground-shaping samples skip elevated overpass bridges (`!s.bridge`) so terrain hugs the lower road cleanly beneath every viaduct!
   // `allGrid` still holds bridges too so `roadClear()` keeps trees, rocks & bridge piers completely off both upper & lower roadways.
   const coarse: Sample[] = [], allCoarse: Sample[] = [];
@@ -245,6 +247,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
         splat.b = F > 90 ? sstep(0.52, 0.38, n1) * near * (1 - dune) * (1 - gone) * (1 - fan) : 0;
         splat.c = Math.min(1, sstep(0.55, 0.9, dw) * dune);
       }
+      if (s.stream && (latS >= 0) === (s.stream.side > 0)) h = streamBed(s.stream, Math.abs(latS), h, n2, Math.max(0, Math.min(1, n3 * 1.7 + 0.5)));
       if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
       if (s.lake) {
         const yL = s.lakeY ?? s.y;

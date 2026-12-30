@@ -12,6 +12,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { canyonWalls } from './canyon';
+import { landView } from './riverRun';
 import { River } from './river';
 import { onReef, onTide } from './courses/aquilaris';
 import { Flusstal, onBaroonda, onForest, onRing, openGround, sightLines } from './courses/baroonda';
@@ -179,6 +180,7 @@ export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings, course = ''
 }
 
 export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSettings, progress: (p: number, msg: string) => void): Promise<World> {
+  td = landView(td); // (2OC: no road, no rails and no rock border on a river that can be flown)
   const tStart = performance.now();
   const group = new THREE.Group();
   const rng = mulberry32(1234 + td.N);
@@ -644,7 +646,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       let sv = 0, wv = 0; let prevS = false, prevW = false; let sAcc = 0;
       for (let k = 0; k < idxs.length; k++) {
         const s = S[idxs[k]]; if (k > 0) { const pr = S[idxs[k - 1]]; sAcc += Math.hypot(s.x - pr.x, s.z - pr.z); }
-        const open = side > 0 ? s.openR : s.openL;
+        const open = (side > 0 ? s.openR : s.openL) && s.stream?.side !== side; // (a bank, not a fork: the road keeps its skirt there)
         const ex = s.x + s.rx * side * s.hw, ez = s.z + s.rz * side * s.hw, ey = s.y + s.ramp - side * s.hw * s.bank + 0.16;
         // 3-point sculpted embankment skirt (omitted on open shortcut/cave forks so zero skirt slices across a merge, and on bridges which carry a box girder)
         const okS = !s.gap && !open && !s.bridge && !s.lake; // (basins: the sheet reaches beyond the road edge)
@@ -817,7 +819,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
   if (T === 'canyon' || theme.id === 'desert' || theme.id === 'mesa' || field.canyon) settleLand(td, baseY, field.edgeDist); // (2KZ: now there is land to stand on, before anything else asks where the buildings are)
   { const clear = field.roadClear, own = coursePlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
-  const river = field.canyon && onBaroonda(td) ? new River(td, field.canyon, heightAt) : null; if (river) { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !river.wet(x, z, r); group.add(river.mesh); glossy.push(river.mesh); disposables.push(river); } // (2OA)
+  const river = field.canyon && onBaroonda(td) ? new River(td, field.canyon, heightAt, waterDeck?.look) : null; if (river) { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !river.wet(x, z, r); group.add(river.mesh); glossy.push(river.mesh); disposables.push(river); } // (2OA)
   const trackMs = Math.round(performance.now() - tTrack0);
 
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();

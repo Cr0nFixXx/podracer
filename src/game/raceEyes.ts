@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dice } from './buildings';
+import { overStream } from './riverRun';
 import type { TrackData } from './trackBuilder';
 import type { PodPos } from './wildlife';
 import { wornSkin } from './wornSkin';
@@ -17,7 +18,7 @@ const SEEN = 260, FAST = 74, APART = 220;
 
 export function eyeWays(td: TrackData, heightAt: (x: number, z: number) => number, edgeDist: (x: number, z: number) => number, taken: { x: number; z: number; r: number }[], detail: number, seed: number): EyeWay[] {
   const S = td.main.samples, N = S.length, roll = dice(seed), want = Math.round(Math.min(10, Math.max(4, N / 420)) * Math.min(1, 0.4 + detail * 0.6)), out: EyeWay[] = [];
-  const near = (a: number, b: number) => { const d = Math.abs(a - b); return td.main.closed ? Math.min(d, N - d) : d; };
+  const wet = overStream(td), near = (a: number, b: number) => { const d = Math.abs(a - b); return td.main.closed ? Math.min(d, N - d) : d; };
   for (let t = 0; t < 900 && out.length < want; t++) {
     // (the first one at the start line, where everybody looks)
     const i = t < 40 ? (td.startIdx + 30 + t * 3) % N : Math.floor(roll() * N), side = roll() < 0.5 ? -1 : 1, off = 9 + roll() * 4, up = EYE_UP + 1.5 + roll() * 4;
@@ -25,7 +26,7 @@ export function eyeWays(td: TrackData, heightAt: (x: number, z: number) => numbe
     const pts: P3[] = []; let ok = true, top = -1e9;
     for (let k = -HALF; k <= HALF && ok; k += STEP) {
       const s = S[((i + k) % N + N) % N], x = s.x + s.rx * side * (s.hw + off), z = s.z + s.rz * side * (s.hw + off), g = heightAt(x, z);
-      if (s.roof > 0 || s.gap || s.zeroG || s.bridge || s.underpass || s.ramp > 0 || (side > 0 ? s.hR : s.hL) > 14 || edgeDist(x, z) < EYE_KEEP || taken.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + 2.2) ** 2)) ok = false;
+      if (s.roof > 0 || s.gap || s.zeroG || s.bridge || s.underpass || s.ramp > 0 || (side > 0 ? s.hR : s.hL) > 14 || edgeDist(x, z) < EYE_KEEP || wet(x, z, 4) || taken.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + 2.2) ** 2)) ok = false;
       const y = Math.max(s.y + up, g + EYE_GROUND + 1); if (y > s.y + 24) ok = false; top = Math.max(top, y); pts.push({ x, y, z });
     }
     if (!ok) continue;

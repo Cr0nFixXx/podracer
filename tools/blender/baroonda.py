@@ -14,7 +14,7 @@ from tatooine import Euler, Matrix, PI, V, Work, ngon
 from ando import SIDE, UPX, bogen, flansch, gewoelbe, nieten, put, quer
 
 # Neue Stoffe nur hinten anfuegen: Kalkquader, Moos, Wurzelholz, gebleichtes Holz, Schale, Bronze, Flechtwerk
-T.MATS += [('quader', 0xa39a83, .92, 2, 0), ('quader2', 0x837b67, .93, 2, 0), ('moos', 0x55622d, .97, 6, 0), ('wurzel', 0x5f4b38, .88, 0, 0), ('wurzel2', 0x7c6850, .9, 0, 0), ('bleich', 0xa89a84, .9, 0, 0), ('schale', 0x8f5b38, .55, 0, 0), ('schale2', 0xb98a55, .5, 0, 0), ('bronze', 0x7d6238, .45, 1, 0), ('geflecht', 0xa58a5c, .92, 3, 0)]
+T.MATS += [('quader', 0xa39a83, .92, 2, 0), ('quader2', 0x837b67, .93, 2, 0), ('moos', 0x55622d, .97, 6, 0), ('wurzel', 0x5f4b38, .88, 0, 0), ('wurzel2', 0x7c6850, .9, 0, 0), ('bleich', 0xa89a84, .9, 0, 0), ('schale', 0x8f5b38, .55, 0, 0), ('schale2', 0xb98a55, .5, 0, 0), ('bronze', 0x7d6238, .45, 1, 0), ('geflecht', 0xa58a5c, .92, 3, 0), ('teller', 0x4a7834, .42, 0, 0), ('teller2', 0x7a5a34, .5, 0, 0), ('bluete', 0xf0dadd, .55, 0, 0)]
 T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 
 
@@ -294,8 +294,64 @@ def weiser_jungle():
     lianen(w, stamm[12], stamm[18], 9, 1, 3.6); ampel(w, -7.3, 6.4, 0, 1.3, .9); [ranke(w, [(-5.6, 1.2, 0), (-5.6 + math.cos(a) * 2.8, .8, math.sin(a) * 2.6), (-5.6 + math.cos(a + .2) * 4.6, -2.5, math.sin(a + .2) * 4.2)], .42, .16, 'wurzel', 9, .15) for a in (.4, 1.7, 2.9, 4.1, 5.3)]; return w
 
 
+def flussboot():
+    """Auslegerboot, 9 m: Einbaum mit hochgezogenem Bug, Schwimmer an zwei gebogenen Armen, Dach aus Flechtwerk, Laterne am Bug. Bug +x, Wasserlinie y = 0."""
+    w = Work(1489); R = w.r; secs = []; rand = ([], [])
+    for i in range(17):
+        t = i / 16; x = -4.3 + 8.8 * t; b = .64 * math.sin(PI * min(1, t * .95 + .025)) ** .55 + .03; kiel = -.44 + 2.9 * abs(t - .46) ** 2.6; bord = .4 + 2.6 * abs(t - .42) ** 2.4
+        U = (-1, -.75, -.5, -.25, 0, .25, .5, .75, 1); schale = lambda k, r: [(x, k + (bord - k) * (1 - math.cos(u * PI / 2)), math.sin(u * PI / 2) * r) for u in U]
+        secs.append(schale(kiel, b) + schale(kiel + .1, max(.012, b - .08))[::-1]); rand[0].append((x, bord + .02, -b)); rand[1].append((x, bord + .02, b))
+    w.loft(secs, 'wurzel2', 0, 0); [w.tube(r, .05, 'bleich', 7) for r in rand]
+    for x in (-2.7, -.9, 1.0, 2.6): w.box(.32, .07, 1.12, x, .3, 0, 'bohle', .02)
+    ranke(w, [(-3.3, .2, 2.95), (-1.4, .02, 3.0), (1.2, .02, 3.0), (3.7, .42, 2.95)], .21, .11, 'bleich', 11, 0, .05)
+    for x in (-1.7, 1.6):
+        ranke(w, [(x, .5, -.72), (x + .05, .98, .5), (x, .92, 1.8), (x + .03, .2, 2.95)], .09, .06, 'bleich', 8, 0, .06)
+        for z, y in ((.62, .92), (2.9, .24)): put(w, w.lathe([(.1, -.09), (.13, -.05), (.13, .05), (.1, .09)], 'wurzel', 10), (x, y, z), Euler((PI / 2, 0, 0)).to_matrix().to_4x4())
+    for z in (1.0, 1.5, 2.1): w.rope((-1.7, .98 - .06 * z, z), (1.6, .98 - .06 * z, z), .06, .03, 'wurzel2', 5)
+    for x in (-2.3, .5): [w.tube([(x, .35, s * .52), (x + .04, 1.2, s * .56), (x, 1.98, s * .62)], .045, 'bleich', 7) for s in (-1, 1)]
+    dach = []
+    for j in range(13): a = -1 + j / 6; z = a * 1.02; y = 2.0 + .42 * (1 - a * a); dach.append([(-2.75, y, z), (-.9, y + .05, z), (.95, y, z), (.95, y - .06, z), (-.9, y - .01, z), (-2.75, y - .06, z)])
+    w.loft(dach, 'geflecht', 0, 0); [w.tube([(x, 2.0 + .42 * (1 - a * a) + .06, a * 1.04) for a in (-1 + k / 5 for k in range(11))], .04, 'bleich', 6) for x in (-2.7, -.9, .9)]
+    ranke(w, [(3.7, 1.0, 0), (4.0, 1.9, 0), (4.35, 2.5, 0), (4.85, 2.45, 0)], .07, .035, 'bleich', 8, 0, .05); ampel(w, 4.85, 1.75, 0, .72, .8)
+    for x, z, k in ((-3.3, 0, .9), (1.8, .12, 1.0), (2.1, -.3, .75)): put(w, w.lathe([(0, 0), (.27, 0), (.34, .16), (.33, .34), (.26, .42), (.23, .4), (.29, .3), (.24, .05), (0, .04)], 'geflecht', 16), (x, .02, z), Matrix.Scale(k, 4))
+    w.beam((-1.2, .42, -.34), (3.1, .5, -.52), .06, .06, 'bohle', .01); w.box(.7, .03, .24, 3.4, .52, -.55, 'bohle', .01); return w
+
+
+def landesteg():
+    """Landesteg, 18 m: Bohlen auf krummen Pfaehlen, am Ende eine Plattform mit Koerben und zwei Laternen, ein Netz haengt zum Trocknen. Wasser bei +x, Land bei -x, Wasserlinie y = 0."""
+    w = Work(1493); R = w.r
+    for i in range(27): w.box(.45, .11, 2.4 + R.uniform(-.2, .3), -6.6 + .5 * i, 1.12 + .035 * math.sin(i * .9), R.uniform(-.08, .08), ('bohle', 'bleich', 'wurzel2')[(i * 5) % 3], .02)
+    for i in range(9): w.box(.45, .11, 4.7 + R.uniform(-.2, .2), 6.9 + .5 * i, 1.13 + .03 * math.sin(i * 1.3), R.uniform(-.08, .08), ('bleich', 'bohle', 'wurzel2')[(i * 4) % 3], .02)
+    for z in (-.85, .85): ranke(w, [(-6.9, .96, z), (0, .95, z * 1.05), (6, .98, z), (11.2, .96, z * 1.1)], .13, .11, 'bohle', 8, .02, .05)
+    pf = [(x, s * (1.4 if x < 6.4 else 2.45), 1.7 + R.uniform(0, .75)) for x in (-5.2, -1.6, 2.0, 5.6, 7.2, 11.0) for s in (-1, 1)]
+    for x, z, h in pf: ranke(w, [(x + R.uniform(-.2, .2), -6, z * 1.12), (x, -1.2, z * 1.03), (x + R.uniform(-.06, .06), h, z)], .17, .12, 'bleich', 9, .03, .07); moos(w, x, .06, z, .23, .23, .16)
+    for a, b in zip(pf[0::2], pf[2::2]): w.rope((a[0], a[2] - .1, a[1]), (b[0], b[2] - .1, b[1]), .16, .04, 'wurzel2', 6)
+    for x, z in ((5.6, 1.4), (11.0, -2.45)): ranke(w, [(x, 1.6, z), (x - .1, 2.7, z), (x + .3, 3.5, z), (x + 1.0, 3.45, z)], .1, .05, 'bleich', 9, 0, .05); ampel(w, x + 1.0, 2.7, z, .95, .8)
+    for x, z, k in ((8.0, 1.5, 1.2), (8.9, 1.75, 1.0), (10.2, 1.2, 1.35), (7.6, -1.6, 1.1)): put(w, w.lathe([(0, 0), (.27, 0), (.36, .18), (.34, .4), (.25, .5), (.22, .48), (.29, .34), (.25, .05), (0, .04)], 'geflecht', 18), (x, 1.2, z), Matrix.Scale(k, 4))
+    for x in (7.4, 10.6): ranke(w, [(x, 1.1, -2.2), (x + .05, 2.4, -2.25), (x, 3.3, -2.2)], .08, .05, 'bleich', 8, 0, .05)
+    w.rope((7.4, 3.2, -2.2), (10.6, 3.2, -2.2), .25, .035, 'wurzel2', 6)
+    for k in range(15): x = 7.5 + 3.0 * k / 14; y = 3.18 - .25 * math.sin(PI * k / 14); w.tube([(x, y, -2.2), (x + R.uniform(-.1, .1), y - .8, -2.2 + R.uniform(-.1, .1)), (x + R.uniform(-.15, .15), y - 1.55 - .2 * math.sin(k * 1.7), -2.2 + R.uniform(-.12, .12))], .014, 'wurzel2', 4)
+    for q in range(5): w.tube([(7.5 + 3.0 * k / 8, 3.18 - .25 * math.sin(PI * k / 8) - .3 * (q + .6) + .03 * math.sin(k * 2 + q), -2.2 + .05 * math.sin(k + q * 2)) for k in range(9)], .012, 'wurzel2', 4)
+    w.junk(8.2, 10.8, -.8, .6, 1.2, 4, ('bohle', 'teal', 'bronze'), .5); return w
+
+
+def blattteller():
+    """Schwimmende Blattteller, 11 m: elf runde Blaetter mit hochgestelltem Rand und Kerbe, Rippen, drei offene Blueten und zwei Knospen. Wasserlinie y = 0."""
+    w = Work(1499); R = w.r
+    for k, (x, z, r) in enumerate(((0, 0, 1.75), (3.3, .8, 1.4), (1.3, 3.1, 1.5), (-2.5, 2.3, 1.25), (-3.4, -.8, 1.6), (-.5, -3.2, 1.35), (2.7, -2.4, 1.15), (5.5, -.7, .95), (-5.4, 1.4, .85), (4.4, 3.2, .8), (-3.0, -3.6, .7))):
+        a = k * 1.7; put(w, w.lathe([(0, .05), (r * .45, .042), (r * .9, .055), (r * .985, .12), (r, .25), (r + .035, .27), (r + .05, .12), (r * .96, -.015), (0, -.03)], ('teller', 'teller', 'teller2')[k % 3 if k > 5 else 0], 40, a + .12, a + 2 * PI - .12), (x, 0, z))
+        for j in range(11): b = a + .3 + j * (2 * PI - .6) / 10; w.tube([(x + math.cos(b) * r * .06, .055, z + math.sin(b) * r * .06), (x + math.cos(b) * r * .5, .058, z + math.sin(b) * r * .5), (x + math.cos(b) * r * .95, .07, z + math.sin(b) * r * .95)], [.03, .022, .012], 'teller2', 5)
+    for x, z, k in ((1.95, 1.5, 1.0), (-1.55, .75, .85), (-1.75, -2.35, 1.1)):
+        for ring, (n, out, hoch) in enumerate(((11, .46, .26), (9, .33, .42), (6, .16, .5))):
+            for j in range(n): b = j * 2 * PI / n + ring * .3; c, s = math.cos(b), math.sin(b); w.loft([[(x + (c * o * out - s * v * br) * k, (.1 + hoch * h) * k, z + (s * o * out + c * v * br) * k) for v in (-1, 0, 1)] + [(x + (c * o * out - s * v * br) * k, (.085 + hoch * h) * k, z + (s * o * out + c * v * br) * k) for v in (1, 0, -1)] for o, h, br in ((.12, 0, .03), (.45, .3, .085), (.8, .72, .075), (1, 1, .012))], 'bluete', 0, 0)
+        put(w, w.lathe([(0, .1), (.09, .12), (.11, .22), (.05, .3), (0, .31)], 'schale2', 12), (x, .05, z), Matrix.Scale(k, 4))
+    for x, z in ((4.35, -1.75), (-4.5, .6)): w.tube([(x, -.6, z), (x + .05, .1, z), (x + .08, .42, z)], .035, 'teller2', 6); put(w, w.lathe([(0, 0), (.1, .06), (.12, .2), (.06, .4), (0, .47)], 'bluete', 12), (x + .08, .4, z))
+    return w
+
+
 KIT = {'quellturm': quellturm, 'wurzeltor': wurzeltor, 'quellwaechter': quellwaechter, 'pfahlhaus': pfahlhaus, 'schoepfwerk': schoepfwerk, 'schoepfrad': schoepfrad, 'stufenruine': stufenruine, 'treibholz': treibholz, 'uferwrack': uferwrack,
-       'wurzelbogen': wurzelbogen, 'kalksaeule': kalksaeule, 'tropffeld': tropffeld, 'wurzelvorhang': wurzelvorhang, 'leuchtpilze': leuchtpilze, 'seilmast': seilmast, 'flusslaterne': flusslaterne, 'weiser_jungle': weiser_jungle}
+       'wurzelbogen': wurzelbogen, 'kalksaeule': kalksaeule, 'tropffeld': tropffeld, 'wurzelvorhang': wurzelvorhang, 'leuchtpilze': leuchtpilze, 'seilmast': seilmast, 'flusslaterne': flusslaterne, 'weiser_jungle': weiser_jungle,
+       'flussboot': flussboot, 'landesteg': landesteg, 'blattteller': blattteller}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

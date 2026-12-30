@@ -26,8 +26,10 @@ export const WAVE_DEPTH = 0.3, WAVE_RIM = 0.13, WAVE_RANGE = 0.6;
 export const WAVE_CALM = 3;
 /** Foam thins out fast at first and slowly at the end: it loses FOAM_FAST of itself and FOAM_SLOW of the full amount per second –
  *  a dense white strip for a third of a second behind the engines, patches for a second more, gone after FOAM_LIFE seconds. */
-const FOAM_FAST = 1.4, FOAM_SLOW = 0.06;
+const FOAM_FAST = 1.15, FOAM_SLOW = 0.06; // (2OC: 1.4 before, the track stays longer)
 export const FOAM_LIFE = Math.log(1 + FOAM_FAST / FOAM_SLOW) / FOAM_FAST;
+/** 0 … 1: how hard a pod at this speed (m/s) works the water beyond what its weight does */
+export const surgeOf = (speed: number) => Math.max(0, Math.min(1, (speed - 40) / 85));
 /** foam after `t` seconds of what was `f0` */
 export const foamAfter = (f0: number, t: number) => Math.max(0, (f0 + FOAM_SLOW / FOAM_FAST) * Math.exp(-FOAM_FAST * t) - FOAM_SLOW / FOAM_FAST);
 /** the water is churned white over this share of a dimple's half width · foam on the bow wave, relative to that · the least a cell
@@ -132,14 +134,15 @@ export class WaveField {
    *  does not pump the lake up. Only cells inside the window are touched. Returns the cells changed. */
   press(x0: number, z0: number, x1: number, z1: number, hw: number, k = 1, speed = 0): number {
     if (!(k > 0) || !(hw > 0) || Number.isNaN(this.ox)) return 0;
-    const { n, cell, h, v, foam, bytes } = this, rw = waveRim(hw), reach = hw + rw;
+    const { n, cell, h, v, foam, bytes } = this, rw = waveRim(hw) * (1 + 0.55 * surgeOf(speed)), reach = hw + rw;
     const cx0 = Math.max(this.ox + 1, Math.floor((Math.min(x0, x1) - reach) / cell)), cx1 = Math.min(this.ox + n - 2, Math.floor((Math.max(x0, x1) + reach) / cell));
     const cz0 = Math.max(this.oz + 1, Math.floor((Math.min(z0, z1) - reach) / cell)), cz1 = Math.min(this.oz + n - 2, Math.floor((Math.max(z0, z1) + reach) / cell));
     if (cx0 > cx1 || cz0 > cz1) return 0;
     // (the store holds 32-bit numbers: what is compared with it is rounded the same way, or pressing twice would change it twice)
     const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz;
     const planing = Math.min(1.4, speed / 125);
-    const D = WAVE_DEPTH * k, R = WAVE_RIM * k * (1 + 0.94*planing), kf = Math.fround(k);
+    // (2OC, 2026-12-30, Issue #39: the faster, the higher. Up to 40 m/s as before, at 125 m/s the bow wave stands three times as high as at a crawl)
+    const surge = surgeOf(speed), D = WAVE_DEPTH * k * (1 + 0.45*surge), R = WAVE_RIM * k * (1 + 0.94*planing + 1.15*surge), kf = Math.fround(k);
     const advance = L2 > 1e-7 ? 1 / Math.sqrt(L2) : 0;
     let changed = 0;
     for (let cz = cz0; cz <= cz1; cz++) {
@@ -156,7 +159,7 @@ export class WaveField {
           if (tf > nf) nf = tf;
         } else {
           const bell = 0.5 - 0.5 * Math.cos(2 * Math.PI * (d - hw) / rw), tgt = Math.fround(R * bell);
-          const tf = Math.fround((FOAM_RIM + 0.39*planing) * k * bell * clump(cx, cz));
+          const tf = Math.fround(Math.min(1, (FOAM_RIM + 0.39*planing + 0.34*surge) * k * bell * clump(cx, cz)));
           if (was >= 0 && tgt > nh) nh = tgt;
           if (tf > nf) nf = tf;
         }

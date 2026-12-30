@@ -339,8 +339,11 @@ function driveFrame(game: Game, keys: Set<string>) {
     const spacing = Number.isFinite(lead) && lead > 0 ? Math.max(1, Math.round(Math.min(lead, 500) / 2)) : 22;
     const [, i0, l0, v0, t0, r0, c0, b0] = view.split('_'); const S = G.td.main.samples, N = S.length, lat = +(l0 ?? 0), speed = +(v0 ?? 110), secs = +(t0 ?? 1.6), nRiv = Math.min(3, +(r0 ?? 0)), side = +(c0 ?? 0), pl = G.player;
     const W = (k: number) => S[((k % N) + N) % N];
-    const put = (q: PodState, idx: number, la: number) => { const s = W(idx); q.pos.set(s.x + s.rx * la, s.y + s.ramp + 2.85, s.z + s.rz * la); q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.set(s.tx * speed, 0, s.tz * speed); q.path = 0; q.idx = ((idx % N) + N) % N; q.dead = 0; q.invuln = 0; q.grounded = true; q.inRoof = s.roof > 0; q.upper = false; };
-    const hold = (q: PodState, la: number) => { const s = S[q.idx], al = (q.pos.x - s.x) * s.tx + (q.pos.z - s.z) * s.tz, v = Math.hypot(q.vel.x, q.vel.z); q.pos.x = s.x + s.tx * al + s.rx * la; q.pos.z = s.z + s.tz * al + s.rz * la; q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.x = s.tx * v; q.vel.z = s.tz * v; };
+    const last = new Map<PodState, number>();
+    const put = (q: PodState, idx: number, la: number) => { last.set(q, ((idx % N) + N) % N); const s = W(idx); q.pos.set(s.x + s.rx * la, s.y + s.ramp + 2.85, s.z + s.rz * la); q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.set(s.tx * speed, 0, s.tz * speed); q.path = 0; q.idx = ((idx % N) + N) % N; q.dead = 0; q.invuln = 0; q.grounded = true; q.inRoof = s.roof > 0; q.upper = false; };
+    // (2OC: on a river beside the road the pod is on a road of its own: its line is still measured from the main one)
+    const mainAt = (q: PodState) => { if (!q.path) { last.set(q, q.idx); return q.idx; } const g0 = last.get(q) ?? q.idx; let b = g0, bd = 1e12; for (let k = -30; k <= 60; k++) { const t = W(g0 + k), d = (t.x - q.pos.x) ** 2 + (t.z - q.pos.z) ** 2; if (d < bd) { bd = d; b = ((g0 + k) % N + N) % N; } } last.set(q, b); return b; };
+    const hold = (q: PodState, la: number) => { const s = S[mainAt(q)], al = (q.pos.x - s.x) * s.tx + (q.pos.z - s.z) * s.tz, v = Math.hypot(q.vel.x, q.vel.z); q.pos.x = s.x + s.tx * al + s.rx * la; q.pos.z = s.z + s.tz * al + s.rz * la; q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.x = s.tx * v; q.vel.z = s.tz * v; };
     const start = +i0 - Math.round(secs * speed / 2), riv = G.pods.filter(q => q !== pl).slice(0, nRiv);
     G.td.snow?.snowIn(9); // an untouched field for every view (the trenches of an earlier view would still be there)
     { const g0 = S[G.td.startIdx]; for (const q of G.pods) if (q !== pl && !riv.includes(q)) { q.pos.set(g0.x, g0.y + 2.85, g0.z); q.vel.set(0, 0, 0); q.path = 0; q.idx = G.td.startIdx; } } // rivals of an earlier view: back to the start
@@ -361,7 +364,7 @@ function driveFrame(game: Game, keys: Set<string>) {
     G.updateVisuals(); G.updateLens(1); for (let k = 0; k < 10; k++) G.updateCamera(0.5); // (the lens keeps what the weather and the wake put on it)
     chase = true;
     // a 6th value: instead of the chase camera, a camera that many metres to the right of the pod (negative: left), 14 m ahead of it, looking back at it
-    if (side) { const s = S[pl.idx]; G.camera.position.set(pl.pos.x + s.rx * side + s.tx * 14, pl.pos.y + 1.6, pl.pos.z + s.rz * side + s.tz * 14); G.camera.up.set(0, 1, 0); G.camera.lookAt(pl.pos.x - s.tx * 4, pl.pos.y - 0.6, pl.pos.z - s.tz * 4); G.camera.fov = 62; }
+    if (side) { const s = S[mainAt(pl)]; G.camera.position.set(pl.pos.x + s.rx * side + s.tx * 14, pl.pos.y + 1.6, pl.pos.z + s.rz * side + s.tz * 14); G.camera.up.set(0, 1, 0); G.camera.lookAt(pl.pos.x - s.tx * 4, pl.pos.y - 0.6, pl.pos.z - s.tz * 4); G.camera.fov = 62; }
     (window as unknown as Record<string, unknown>).coverInfo = `probe plough: player at sample ${pl.idx}, ${Math.hypot(pl.vel.x, pl.vel.z).toFixed(0)} m/s, ${(pl.pos.y - pl.groundY).toFixed(2)} m above the ground${pl.zeroG ? ' (zero-G)' : ''}, snow ahead ${(pl.snowDepth ?? 0).toFixed(2)} m, cut ${(pl.snowPack ?? 0).toFixed(2)}, boostSpool=${(pl.boostSpool ?? 0).toFixed(3)}`;
   } else if (view.startsWith('ram_')) { // 2026-11-25: ram_<idx>[_<rams>[_<m/s across>]] – the player rams the Gegner flying beside it, in the REAL
     // game loop: sparks and smoke at the Gegner, the Treffermarke on its hull, the HUD line. Before every ram the two are put side
