@@ -31,7 +31,7 @@ const CLIMATE: Record<string, Climate> = {
   mesa: { allowed: ['clear', 'dust'], calm: ['clear', 1], severe: ['dust', 0.9], auto: ['clear', 1], names: { dust: 'Sandsturm' } },
   ice: { allowed: ['clear', 'snow', 'fog'], calm: ['clear', 1], severe: ['snow', 1], auto: ['snow', 0.34], names: { fog: 'Eisnebel' } },
   lava: { allowed: ['clear', 'fog', 'dust'], calm: ['fog', 0.5], severe: ['dust', 1], auto: ['fog', 0.8], names: { fog: 'Smog', dust: 'Aschesturm mit Vulkanblitzen' } },
-  jungle: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 1], auto: ['fog', 0.5] },
+  jungle: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 1], auto: ['fog', 0.16] }, // (2026-12-30: sun through damp air. At half a fog the river was a white band)
   aquilaris: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['clear', 1], severe: ['storm', 1], auto: ['rain', 0.55], names: { fog: 'Seenebel' } },
   crystal: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 0.8], auto: ['fog', 0.4] },
   // (2026-11-23, user: on Malastare it never rains water – rain and storm are methane: `METHANE` below)

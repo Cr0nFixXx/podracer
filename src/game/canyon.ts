@@ -5,13 +5,13 @@
 // terrain (`terrain.ts`) cuts the coarse shape, `canyonWalls` (cliffFace.ts) lays the face in front of it: talus, benches, joints, overhanging beds.
 // Collision and racing line keep the borders the track builder knows (`wallL` / `wallR`): rock only ever stands behind them.
 import { coursePlaces } from './courses';
-import { hasRiver, River } from './river';
-import { wander } from './roadBank';
+import type { River } from './riverCourse';
+import { wander } from './wander';
 import { bays } from './suites';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 9;
+export const CANYON_REV = 11;
 
 /** High mountains are pushed together, not laid down: their beds are bent into chevrons, they climb and fall by up to forty degrees. Level beds made every
  *  wall of Ando Prime a canyon of the desert in grey (issue #37). `amp`: height of a fold, m · `long`: from one ridge to the next, m · `turn`: across which
@@ -107,7 +107,7 @@ export class CanyonPlan {
   F = 0; D = 0;
 
   constructor(readonly td: TrackData, readonly style: RockStyle, stretches: Stretch[], edgeDist: (x: number, z: number) => number, /** mountains instead of a plateau */ readonly alps?: Alps, /** towers of limestone on it */ readonly karst = false) {
-    const river = (this.river = hasRiver(td.def?.id) ? new River(td) : null);
+    const river = (this.river = td.river ?? null);
     const main = td.main, M = main.samples.length, places = coursePlaces(td);
     const kindAt = (f: number, side: 0 | 1): Kind => { let k: Kind = stretches[0][1 + side as 1 | 2]; for (const q of stretches) if (f >= q[0]) k = q[1 + side as 1 | 2]; return k; };
     for (const path of td.paths) {
@@ -133,8 +133,8 @@ export class CanyonPlan {
         // the narrowest neighbour counts, eased in over forty metres; a built wall keeps the rock at its line
         const tight = room.slice(); for (let i = 0; i < n; i++) for (let k = -10; k <= 10; k += 2) { const j = closed ? (i + k + n) % n : Math.max(0, Math.min(n - 1, i + k)); tight[i] = Math.min(tight[i], room[j] + Math.abs(k) * 1.2); }
         for (let i = 0; i < n; i++) { const q = S[i], rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL, far = tight[i]; foot[i] = Math.exp(rock ? Math.min(foot[i], wish[i] + 0.7) : foot[i]); if (bay && bay[i]) foot[i] = Math.max(foot[i], bay[i] * (0.94 + 0.3 * wander(i / 9, seed + 11))); if (far < 399) { foot[i] = Math.min(foot[i], Math.max(1.4, far * 0.52)); fall[i] *= ss(46, 120, far); } if (q.gap || q.bridge) fall[i] = Math.max(fall[i], 20);
-          // the walls leave the river its bed. Where another road is close it has to be content with less
-          const need = path === main && river ? river.room(i, side) : 0; if (need > 0) { const most = far < 399 ? far * 0.72 : 1e9; if (need > most) river!.squeeze(i, side, most - 13); foot[i] = Math.max(foot[i], Math.min(need, most)); fall[i] = 0; } }
+          // the walls leave the river its bed (riverCourse.ts has asked how close the next road is)
+          const need = path === main && river ? river.room(i, side) : 0; if (need > 0) { foot[i] = Math.max(foot[i], need); fall[i] = 0; } }
         // inside a passage the wall of the gorge runs on behind the rock of the cave, whose bays are up to 6 m deep: at 2 m it came through the pale reef in orange patches
         const roofed = (i: number) => S[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))].roof > 0; for (let i = 0; i < n; i++) if (roofed(i) && roofed(i - 5) && roofed(i + 5)) foot[i] = Math.max(foot[i], 7.5);
         // a wall opens and closes at 45 degrees at most: any faster and its face would stand along the line of sight
@@ -157,6 +157,8 @@ export class CanyonPlan {
 export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist, p.alps, !!p.karst) : null; }
 export const hasCanyon = (id: string | undefined) => !!(id && PLANS[id]);
 export const isAlpine = (id: string | undefined) => !!(id && PLANS[id]?.alps);
+/** courses whose gates, signs, bridges and buildings are a set of their own from Blender (hochland.py, urwald.py) */
+export const ownKit = (id: string | undefined) => isAlpine(id) || !!(id && PLANS[id]?.karst);
 
 /** Where the terrain itself rises behind the foot of a wall: it stands `back` metres behind it (no triangle of the coarse mesh may reach
  *  through the fine face, however deep its scars and hollows are) and is up after `rise` more. */

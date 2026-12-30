@@ -11,6 +11,7 @@ import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
 import { TUNNEL_DECK } from '../physics';
 import { gallery, type Hood } from './gallery';
+import type { Reach } from '../riverCourse';
 import { courseTones } from '../surfaces';
 import { suiteOf } from '../superworks';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
@@ -29,7 +30,7 @@ const DRESS: Record<string, [part: string, every: number, off: number, k: number
 export const onTatooine = (td: TrackData) => COURSES.includes(td.def.id);
 
 export function landOf(td: TrackData): Spot[] {
-  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); const alpine = isAlpine(td.def.id); if (!onTatooine(td) && !alpine) return out;
+  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); const alpine = isAlpine(td.def.id); if (!onTatooine(td) && !alpine && !td.river) return out;
   const all = out, S = td.main.samples, N = S.length, W = (i: number) => S[td.main.closed ? ((Math.round(i) % N) + N) % N : Math.max(0, Math.min(N - 1, Math.round(i)))], roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 4 === 0));
   /** metres to the nearest road edge */
   const gap = (x: number, z: number) => { let d = 1e9; for (const s of roads) d = Math.min(d, Math.hypot(s.x - x, s.z - z) - s.hw); return d; };
@@ -48,17 +49,50 @@ export function landOf(td: TrackData): Spot[] {
   /** the straightest open stretch of `len` samples between two places */
   const straight = (a: number, b: number, len: number) => { let best = -1, least = 1e9; for (let i = Math.round(a * N); i < b * N - len; i += 6) { let bend = 0; for (let j = 0; j <= len; j += 4) { const s = W(i + j); bend = Math.max(bend, calm(s) ? Math.abs(s.curv) * 400 + Math.max(0, s.hw - 40) * 0.1 : 1e6); } if (bend < least) { least = bend; best = i; } } return least < 1e5 ? best : -1; };
   /** a group of parts around a place, the big ones first */
-  const cluster = (f: number, wide: number, side: number, near: number, deep: number, list: [string, number, number, number][], seed: number) => { let n = 0; for (const [part, count, k, r] of list) for (let c = 0; c < count; c++, n++) put(part, f + (h2(n, seed) - 0.5) * wide, side || (n % 2 ? 1 : -1), near + r + deep * h2(n, seed + 3) ** 1.4, k * (0.88 + 0.26 * h2(n, seed + 5)), r * k, { turn: (h2(n, seed + 7) - 0.5) * 1.1 }); };
+  const cluster = (f: number, wide: number, side: number, near: number, deep: number, list: [string, number, number, number][], seed: number) => { let n = 0; for (const [part, count, k, r] of list) for (let c = 0; c < count; c++, n++) put(part, f + (h2(n, seed) - 0.5) * wide, side || (n % 2 ? 1 : -1), near + r + deep * h2(n, seed + 3) ** 1.4, k * (0.88 + 0.26 * h2(n, seed + 5)), r * k, { turn: (h2(n, seed + 7) - 0.5) * 1.1, sink: part.startsWith('pfahlhaus') ? 1.75 * k : part === 'steg' ? 0.95 * k : undefined }); };
 
   /** what the ways of the course are dressed with, by the name of the way (data.ts); the plain ones by what they are */
   const ways = () => { for (const p of td.paths.slice(1)) { const D = DRESS[p.name ?? ''] ?? DRESS[`${td.def.id} ${p.alt ?? 'cut'}`]; if (!D) continue; const n = p.samples.length, suite = suiteOf(p); let c = 0; for (const [part, every, off, k, r, o] of D) for (let i = 66 + Math.round(every * 0.4 * h2(p.id, c + 2)); i < n - 66; i += every, c++) { const s = p.samples[i]; if (s.roof || s.gap || suite.some(q => i > q.from - 8 && i < q.from + 20)) continue; const first = c % 2 ? 1 : -1; for (const side of [first, -first]) { let done = false; for (const more of [0, 7, 15]) { const q = beside(s, side * (s.hw + off + more)); if (gap(q.x, q.z) < r * 0.62 + 2.5 || !free(q.x, q.z, r)) continue; all.push({ part, ...q, yaw: (o?.along ? Math.atan2(s.tx, s.tz) + (side > 0 ? 0 : PI) : Math.atan2(-side * s.rx, -side * s.rz)) + (h2(c, 8) - 0.5) * (o?.along ? 0.12 : 0.7), k: k * (0.94 + 0.14 * h2(c, 5)), r, sink: o?.sink, way: p.id }); done = true; break; } if (done) break; } } } };
+  if (td.river) {
+    // Baroonda (step 2OA, tools/blender/urwald.py): whoever lives here lives from the river. Houses on stilts stand in its coves, their verandas to the
+    // water, a landing stage and a lift net beside them, boats at the bank. What was here before them stands where the valley is wide: stepped buildings of
+    // limestone and spirals round a spring, held together by roots
+    /** at a reach of the river: `u` samples from the middle of a cove, `out` metres behind the end of the flight path, floating at the level of the water */
+    const wet = (r: Reach, j: number, bank: number, part: string, out: number, k: number, free0: number, turn = 0) => {
+      j = Math.round(j); if (j < 3 || j > r.n - 4) return false; const s = S[r.i0 + j], p = beside(s, r.side * (s.hw + bank + out)); if (gap(p.x, p.z) < free0 * 0.6 + 2 || !free(p.x, p.z, free0)) return false;
+      all.push({ part, i: r.i0 + j, ...p, yaw: Math.atan2(-r.side * s.rx, -r.side * s.rz) + turn, k, r: free0, y: r.level[j] - 0.05 }); return true;
+    };
+    td.river.reaches.forEach((r, n) => {
+      for (const [m, c] of r.coves.entries()) {
+        const q = (x: number) => h2(n * 7 + m * 3 + x, 41), b = Math.max(c.bank, r.fly[c.at] + 2.4), at = (du: number, part: string, out: number, k: number, f: number, turn = 0) => wet(r, c.at + du, b, part, out, k, f, turn);
+        at(-10, 'pfahlhaus_a', 16.5, 1.55, 14, (q(1) - 0.5) * 0.5); at(8, q(2) > 0.4 ? 'pfahlhaus_b' : 'pfahlhaus_a', 17 + 4 * q(3), 1.5, 13, (q(4) - 0.5) * 0.8); if (c.deep > 24) at(-1, 'pfahlhaus_b', 30, 1.35, 11, (q(5) - 0.5) * 1.2);
+        at(21, 'hebenetz', 19, 1.45, 8, (q(6) - 0.5) * 0.5); at(-22, 'steg', 10, 1.3, 8, (q(7) - 0.5) * 0.4);
+        // across the road from every village stand the houses of those who keep to the land
+        const f = (r.i0 + c.at) / N; put('pfahlhaus_a', f - 0.004, -r.side, 9, 1.5, 14, { sink: 2.6, turn: (q(21) - 0.5) * 0.5 }); put('pfahlhaus_b', f + 0.0025, -r.side, 11, 1.4, 12, { sink: 2.4, turn: (q(22) - 0.5) * 0.8 }); put('steg', f + 0.006, -r.side, 5, 1.2, 8, { sink: 1.1, along: true }); for (let i = 0; i < 4; i++) at(-16 + 9 * i + 4 * q(8 + i), 'boot', 3.8 + 3 * q(12 + i), 1.25, 3.6, PI / 2 + (q(16 + i) - 0.5) * 0.9);
+      }
+      // (between the coves a boat now and then, tied to the far bank)
+      for (let j = 40 + Math.round(30 * h2(n, 5)); j < r.n - 40; j += 62 + Math.round(40 * h2(j, n))) if (r.width[j] > 22) wet(r, j, r.gap[j] + r.width[j], 'boot', -1.6, 1, 4, PI / 2 + (h2(j, 9) - 0.5) * 0.6);
+    });
+    /** keeps an open view: nothing grows on the line from the road to something worth seeing. The driver comes from behind, so it opens towards him */
+    const glade = (f: number, sd: number, to: number) => { const i = Math.round(f * N); for (const [back, u] of [[0, 0.35], [10, 0.45], [22, 0.3], [36, 0.18], [0, 0.75]] as const) { const s = W(i - back), p = beside(s, sd * (s.hw + 7 + to * u)); all.push({ part: 'lichtung', i: i - back, ...p, yaw: 0, k: 0, r: 11 }); } };
+    for (const [f, sd, off, k, turn] of [[0.139, -1, 20, 1.5, 0.2], [0.154, 1, 22, 1.7, -0.3], [0.173, -1, 24, 1.45, 0.4], [0.512, 1, 18, 1.3, -0.2], [0.733, -1, 16, 1.05, 0.3], [0.928, -1, 16, 1.1, -0.3]] as const) if (put('stufenbau', f, sd, off, k, 15 * k, { turn })) glade(f, sd, 15 * k);
+    // hamlets between the villages, where the wall steps back
+    for (const [f, sd] of [[0.05, -1], [0.095, 1], [0.283, -1], [0.33, 1], [0.452, -1], [0.545, -1], [0.632, 1], [0.683, -1], [0.846, 1], [0.868, -1]] as const) cluster(f, 0.012, sd, 7, 16, [['pfahlhaus_a', 1, 1.5, 14], ['pfahlhaus_b', 2, 1.35, 12], ['steg', 1, 1.1, 8]], f * 1000);
+    for (const [f, sd, off, k] of [[0.03, 1, 16, 0.9], [0.131, 1, 24, 1.1], [0.163, 1, 26, 1.2], [0.181, -1, 22, 1], [0.504, -1, 24, 1.1], [0.518, 1, 20, 0.9], [0.727, -1, 14, 0.85], [0.924, -1, 15, 0.9]] as const) put('wendelstein', f, sd, off, k, 9 * k, { turn: h2(f * 100, 3) * 6 });
+    return out;
+  }
   if (alpine) {
     // Ando Prime: a monastery that heats the pass, way marks in a loose chain from one end to the other, and wherever the mountains step back a
     // place where people live from the ice: shelters, a drill, a sledge that did not make it. The ring keeps to copper and timber, the sprint to wind
     const ring = td.def.id === 'frost', big = ring ? [[0.275, 1, 1.25], [0.545, -1, 1.1], [0.905, 1, 1.45]] : [[0.148, -1, 1.3], [0.49, 1, 1.15], [0.79, -1, 1.45]]; for (const [f, sd, k] of big) put('tempel', f, sd, 58, k, 33 * k, { turn: (h2(f * 100, 3) - 0.5) * 0.5 }) || put('tempel', f + 0.02, -sd, 58, k * 0.85, 28 * k, {});
     for (const [f, w, side, n] of ring ? [[0.05, 0.05, 0, 11], [0.16, 0.035, 0, 21], [0.285, 0.05, 0, 31], [0.42, 0.02, 0, 41], [0.545, 0.05, 0, 51], [0.86, 0.05, 0, 61], [0.965, 0.03, 0, 71]] : [[0.022, 0.03, 0, 12], [0.145, 0.04, 0, 22], [0.315, 0.05, 0, 32], [0.495, 0.05, 0, 42], [0.665, 0.05, 0, 52], [0.785, 0.06, 0, 62], [0.87, 0.03, 0, 72]] as const)
-      cluster(f, w, side, 7, 52, [['kernbohrer', n % 20 > 5 || n > 50 ? 0 : 1, 1.15, 13], ['warte', 2 + (n % 3), 1.05, 11], ['schlitten', 1 + (n % 2), 1.05, 8], ['leinen', 2, 1.15, 9], ['schrein', 2, 1.1, 5]], n);
+      cluster(f, w, side, 7, 52, [['kernbohrer', n % 20 > 5 || n > 50 ? 0 : 1, 1.15, 13], ['warte', 2 + (n % 3), 1.05, 11], ['schlitten', 1 + (n % 2), 1.05, 8], ['leinen', 2, 1.15, 9], ['schrein', 2, 1.1, 5],
+        // (second row, issue #48: what they live from. Water out of the ice, stores off the ground, a fire for whoever the storm has caught)
+        ['vorratshaus', 2 + (n % 2), 1.2, 9], ['kufenlager', 1, 1.1, 12], ['windofen', 1, 1.15, 7], [n % 20 < 10 ? 'spiegelkessel' : 'eisernte', 1, 1.2, 13], ['balancesteine', 1, 1.2, 7]], n);
     for (let n = 0; n < 26; n++) { const f = 0.012 + n * 0.0385 + (h2(n, 13) - 0.5) * 0.016, sd = h2(n, 17) > 0.5 ? 1 : -1; if (n % 3 === 1) put('leinen', f, sd, 5 + 12 * h2(n, 19), 1.1, 8, { along: true, turn: (h2(n, 23) - 0.5) * 0.5 }); else put('schrein', f, sd, 4 + 10 * h2(n, 19), 1 + 0.35 * h2(n, 29), 4.5, {}); }
+    // fences that keep the snow off the road, in pairs along the open stretches, and between the places a store or a shelter by itself
+    for (let n = 0; n < 15; n++) { const f = 0.027 + n * 0.066 + (h2(n, 51) - 0.5) * 0.02, sd = h2(n, 53) > 0.5 ? 1 : -1, out = 15 + 9 * h2(n, 55); for (const d of [0, 0.0042]) put('schneezaun', f + d, sd, out + (d ? 1.5 : 0), 1.15, 13, { along: true, turn: (sd > 0 ? PI : 0) + (h2(n, 57) - 0.5) * 0.16 }); }
+    for (let n = 0; n < 24; n++) { const f = 0.019 + n * 0.0412 + (h2(n, 61) - 0.5) * 0.018, sd = h2(n, 63) > 0.5 ? 1 : -1, q = n % 6; put(['balancesteine', 'vorratshaus', 'balancesteine', 'windofen', 'kufenlager', 'eisernte'][q], f, sd, (q % 2 ? 13 : 7) + 16 * h2(n, 65), 1.1 + 0.25 * h2(n, 67), [7, 10, 7, 8, 13, 14][q], { turn: (h2(n, 69) - 0.5) * 0.9 }); }
     if (!ring) for (let n = 0; n < 22; n++) put('kreisel', 0.03 + n * 0.0435 + (h2(n, 31) - 0.5) * 0.02, n % 2 ? 1 : -1, 16 + 44 * h2(n, 33), 1.25 + 0.6 * h2(n, 35), 6, {});
   } else if (td.def.id === 'boonta') {
     // the freighter came down along the road: stern, ribs of the middle ship over the road, bow
@@ -107,7 +141,7 @@ export function hangers(td: TrackData): Hanger[] {
   return out;
 }
 /** samples of the main road where the courses of the desert have something of their own to look at */
-export const landMarks = (td: TrackData): number[] => [...hangers(td).map(h => h.i), ...landOf(td).filter(s => s.i !== undefined && s.k * (s.r || 20) > (isAlpine(td.def.id) ? 4 : 12)).map(s => s.i!)];
+export const landMarks = (td: TrackData): number[] => [...hangers(td).map(h => h.i), ...landOf(td).filter(s => s.i !== undefined && s.k * (s.r || 20) > (isAlpine(td.def.id) || td.river ? 4 : 12)).map(s => s.i!)];
 /** The arcades of Mos Espa: one bay of 24 m each, from sample `i` to `i + 12`, on one side of the road. */
 const rows = new WeakMap<TrackData, { i: number; side: number }[]>();
 export function arcades(td: TrackData): { i: number; side: number }[] {
@@ -202,7 +236,7 @@ export class Umland {
     for (const s of landOf(td)) {
       const K = kitPart(s.part); if (!K || (s.drop ?? 0) > DEEP) continue; const m = show(K.geometry, s.part), r = Math.max(4, s.r * 0.55), g = s.y ?? s.floor ?? (s.half ? [-0.8, -0.4, 0, 0.4, 0.8].reduce((t, u) => t + heightAt(s.x + Math.sin(s.yaw) * s.half! * u, s.z + Math.cos(s.yaw) * s.half! * u) / 5, 0) : Math.min(heightAt(s.x, s.z), heightAt(s.x + r, s.z), heightAt(s.x - r, s.z), heightAt(s.x, s.z + r), heightAt(s.x, s.z - r)) + 0.3);
       m.position.set(s.x, g - (s.sink ?? 0), s.z); m.rotation.set(s.lean ?? 0, s.yaw, s.roll ?? 0, 'YXZ'); m.scale.setScalar(s.k); if (s.part === 'bug') m.translateZ(-62 * s.k); if (s.part === 'heck') m.translateZ(-34 * s.k);
-      this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * (desert ? 15 : 60)) ** 2 }); // (the walls of the canyon hide the rest, in the mountains one sees far)
+      this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * (desert || td.river ? 15 : 60)) ** 2 }); // (the walls of the canyon hide the rest, in the mountains one sees far)
       if (s.part === 'windsaeule') { const W2 = kitPart('windlaeufer'); if (W2) { const t = show(W2.geometry, 'Windlaeufer'); t.position.copy(m.position); t.scale.copy(m.scale); this.rotors.push({ m: t, speed: 0.85 + 0.9 * h2(s.x, s.z), from: h2(s.z, 3) * 6 }); this.things.push({ m: t, x: s.x, z: s.z, far: 1500 ** 2 }); } }
       if (s.part === 'kreisel') { const W2 = kitPart('kreisellauf'); if (W2) { const t = show(W2.geometry, 'Windkreisel'); t.position.copy(m.position); t.position.y += 8 * s.k; t.scale.copy(m.scale); this.rotors.push({ m: t, speed: (1.5 + 1.4 * h2(s.x, s.z)) * (h2(s.z, 7) > 0.5 ? 1 : -1), from: h2(s.z, 3) * 6 }); this.things.push({ m: t, x: s.x, z: s.z, far: 1700 ** 2 }); } }
       if (s.y !== undefined) continue; m.updateMatrixWorld(true);

@@ -1,0 +1,143 @@
+// ===== Where the river runs (plan step 2OA, 2026-12-30) =====
+// Limestone lets its rivers go under and come up again: every reach here rises out of the foot of a wall, runs beside the road for a while,
+// falls over steps where the road has a hill, narrows to a brook and turns away under the rock. Data only, nothing is drawn here (river.ts does):
+// the track builder reads it too, because a pod may leave the road and fly over the water (user, issue #39). `canyon.ts` keeps the walls
+// away from it, `terrain.ts` digs its bed.
+import type { Path, Sample } from './trackBuilder';
+import { wander } from './wander';
+
+/** from, to: share of the course · side: -1 left, 1 right · width, m · metres from the road edge to the near bank · way: 1 = where the road is level it runs with the race */
+type Run = readonly [from: number, to: number, side: -1 | 1, width: number, gap: number, way: 1 | -1];
+/** The sprint falls from the highland into the delta, and so does the water. It keeps to the low side of the banked bends: on the high side the edge of
+ *  the road itself hid it. A calm reach at the start, falls into the swamp, white water that comes towards the driver on the long climb, slow bends in
+ *  the forest, a last fall and the wide delta at the finish. */
+const RUNS: Record<string, readonly Run[]> = {
+  jungle: [[0, 0.02, -1, 48, 6, 1], [0.022, 0.0745, 1, 46, 3.6, 1], [0.109, 0.1255, 1, 26, 3.6, 1], [0.206, 0.262, 1, 50, 3.6, 1], [0.345, 0.3885, 1, 46, 3.6, 1], [0.402, 0.437, 1, 34, 3.6, -1], [0.571, 0.6, 1, 34, 3.6, 1],
+    [0.7, 0.7255, 1, 42, 3.6, 1], [0.742, 0.7745, 1, 46, 3.6, 1], [0.792, 0.8245, 1, 42, 3.6, 1], [0.883, 0.921, 1, 62, 3.6, 1], [0.936, 0.962, 1, 42, 3.6, -1], [0.968, 0.9995, -1, 64, 3.6, 1]],
+};
+export const hasRiver = (id: string | undefined) => !!(id && RUNS[id]);
+
+/** how far the river draws away from the road where it rises and where it goes under, samples (2 m) */
+const MOUTH = 24;
+/** The water stands this much below the edge of the road, m. The eye of the driver is 5 m above a road that is 60 m wide: at 2.6 m the edge hid all of it, at 1.5 m most (2026-12-30). At half a metre the water begins to show four metres behind the edge. */
+const BELOW = 0.45, STEP = 0.8;
+/** the far bank swings out this fast at the upper end and comes back this slowly at the lower one, metres per metre: whoever flies over the water is led back to
+ *  the road at nine degrees, along a bank he can see */
+const WIDEN = 0.62, LEAD = 0.17;
+const DS = 2;
+/** height of the road edge on a side, camber and all */
+export const edgeOf = (s: Sample, side: number) => s.y + s.ramp - side * s.hw * s.bank;
+const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** one stretch of river along the main road, everything by sample from `i0` on */
+export interface Reach {
+  i0: number; n: number; side: -1 | 1; /** which way it runs: 1 with the race, -1 against it, 0 = it stands */ flow: Float32Array; gap: Float32Array; width: Float32Array; level: Float32Array; /** 0 still … 1 white water */ white: Float32Array; /** 0 under the rock … 1 open */ open: Float32Array;
+  /** metres beside the road edge a pod may fly, 0 = the road ends as it always did */ fly: Float32Array;
+  /** coves behind the far bank: still water where people live. `at` = sample of the reach, `bank` = metres from the road edge to where the flight path ends, `deep` = metres of water behind it */ coves: { at: number; bank: number; deep: number }[];
+}
+/** what a sample of the road knows of the river beside it: enough for the ground under a pod */
+export interface Shore { side: -1 | 1; gap: number; level: number; /** metres beside the road edge that are open to the pods */ fly: number }
+
+/** Height of the water under a pod that has left the road, null = it is not over the river. */
+export function overRiver(s: Sample | undefined, lat: number): number | null { const w = s?.shore; return w && w.fly > 0 && lat * w.side > s!.hw + w.gap - 0.5 ? w.level : null; }
+
+/** a road goes on in the open here and nothing else begins or ends on this side */
+const plain = (s: Sample, side: number) => !(s.roof > 0) && !s.tun && !s.bridge && !s.underpass && !s.gap && !s.zeroG && !s.lake && s.ramp === 0 && !(side > 0 ? s.openR : s.openL);
+
+export class River {
+  readonly reaches: Reach[] = []; private readonly where = new Map<Sample, number>();
+  /** what `ask` found */ gap = 0; width = 0; level = 0; white = 0; open = 0;
+
+  constructor(readonly id: string, readonly road: Path, others: readonly Path[]) {
+    const S = road.samples, N = S.length; for (let i = 0; i < N; i++) this.where.set(S[i], i);
+    /** room beside the road at a sample until the next road begins, m */
+    const room = (i: number, side: number) => {
+      const s = S[i]; let free = 400;
+      const look = (list: readonly Sample[], own: boolean) => { for (let k = 0; k < list.length; k += 3) { if (own && Math.abs(k - i) < 110) continue; const q = list[k], x = q.x - s.x, z = q.z - s.z; if (x * x + z * z > 52000) continue; const across = (x * s.rx + z * s.rz) * side, along = x * s.tx + z * s.tz; if (across > 0 && Math.abs(along) < q.hw + 12) free = Math.min(free, across - s.hw - q.hw - 15); } };
+      look(S, true); for (const p of others) if (p !== road) look(p.samples, false); return free;
+    };
+    for (const [k, [from, to, side, wide, away, way]] of (RUNS[id] ?? []).entries()) {
+      const a0 = Math.round(from * (N - 1)), b0 = Math.round(to * (N - 1)), seed = 17 + k * 29, starts = from < 0.001, ends = to > 0.999;
+      // the longest stretch in it where the road is an open road and nothing else is near
+      let i0 = a0, n = 0; for (let i = a0, first = a0; i <= b0; i++) { const ok = plain(S[i], side) && (i % 4 || room(i, side) > away + 15); if (!ok) first = i + 1; else if (i - first + 1 > n) { i0 = first; n = i - first + 1; } }
+      if (n < 3 * MOUTH) continue;
+      const at = (j: number) => S[Math.max(0, Math.min(N - 1, i0 + j))], f = () => new Float32Array(n), r: Reach = { i0, n, side, flow: f(), gap: f(), width: f(), level: f(), white: f(), open: f(), fly: f(), coves: [] };
+      // ---- height: the edge of the road on its side, long hills only, never above the lowest edge nearby. Water comes up where the road has a crest and runs
+      // off to both sides, in a hollow it goes under: a river that could only fall lay ten metres below the road wherever the road climbs again
+      const y = Float32Array.from({ length: n }, (_, j) => { let sum = 0, low = 1e9; for (let q = -21; q <= 21; q += 3) { const v = edgeOf(at(j + q), side); sum += v; if (q >= -6 && q <= 6) low = Math.min(low, v); } return Math.min(sum / 15, low + 0.55) - BELOW; });
+      // Water does not lie on a slope: it stands in pools and falls from one to the next, a step of `STEP` metres at a time. On a steep hill the pools are short
+      for (let j = 0; j < n; j++) { const q = y[j] / STEP, k = Math.floor(q); r.level[j] = STEP * (k + ss(0.52, 1, q - k)); }
+      for (let j = 0; j < n; j++) { let low = 1e9; for (let q = -4; q <= 4; q++) low = Math.min(low, edgeOf(at(j + q), side)); r.level[j] = Math.min(r.level[j], low - 0.42); }
+      const calm = (v: Float32Array, reach: number, passes: number) => { for (let pass = 0; pass < passes; pass++) { const c = v.slice(); for (let j = 0; j < n; j++) { const m = Math.min(reach, j, n - 1 - j); let sum = 0; for (let q = -m; q <= m; q++) sum += c[j + q]; v[j] = sum / (2 * m + 1); } } };
+      calm(r.level, 2, 2); const slope = (j: number, m: number) => (r.level[Math.min(n - 1, j + m)] - r.level[Math.max(0, j - m)]) / ((Math.min(n - 1, j + m) - Math.max(0, j - m)) * DS);
+      for (let j = 0; j < n; j++) r.flow[j] = Math.max(-1, Math.min(1, way * 0.3 - slope(j, 9) * 90)); calm(r.flow, 6, 2);
+      // ---- plan: the far bank swings out where the river rises and comes back to the road before it leaves it
+      const far = f();
+      for (let j = 0; j < n; j++) {
+        const s = (i0 + j) * DS, end = Math.min(starts ? 1e9 : j, ends ? 1e9 : n - 1 - j), drop = Math.abs(slope(j, 3)); r.open[j] = ss(0, MOUTH, end);
+        r.gap[j] = away * (0.86 + 0.34 * wander(s / 58, seed + 9)); r.white[j] = Math.min(1, Math.max(0, drop - 0.02) * 7);
+        let e = r.gap[j] + wide * (0.8 + 0.44 * wander(s / 82, seed)) * (1 - 0.2 * Math.min(1, drop * 5)); const q = at(j), turn = q.curv * side;
+        if (turn > 0) e = Math.min(e, 0.84 / turn - q.hw); // (inside a bend the rows would cross before they reach the far bank)
+        far[j] = Math.max(r.gap[j] + 7, Math.min(e, j % 4 ? 1e9 : room(i0 + j, side)));
+      }
+      for (let j = 0; j < n; j++) if (j % 4) far[j] = Math.min(far[j], Math.max(far[j - (j % 4)], far[Math.min(n - 1, j - (j % 4) + 4)]));
+      const slow = (v: Float32Array, up: number, back: number) => { for (let j = 1; j < n; j++) v[j] = Math.min(v[j], v[j - 1] + DS * up); for (let j = n - 2; j >= 0; j--) v[j] = Math.min(v[j], v[j + 1] + DS * back); };
+      if (!starts) for (let j = 0; j < Math.min(n, MOUTH); j++) far[j] = r.gap[j] + 8; if (!ends) for (let j = Math.max(0, n - MOUTH); j < n; j++) far[j] = r.gap[j] + 8; slow(far, WIDEN, ends ? 9 : LEAD);
+      calm(far, 5, 3); calm(r.gap, 5, 3); calm(r.white, 2, 2);
+      // ---- where the pods may go: up to the far bank. Not at the start and not at the finish, people stand there
+      for (let j = 0; j < n; j++) { const u = j / (n - 1); r.fly[j] = starts || (ends && u > 0.72) ? 0 : Math.max(0, far[j] - 2.4); }
+      if (!starts) { r.fly[0] = 0; r.fly[n - 1] = 0; slow(r.fly, WIDEN, LEAD); } if (Math.max(...r.fly) < away + 12) r.fly.fill(0);
+      // ---- coves: here and there the water reaches further back than the pods may fly (user, issue #39: more bays)
+      const cove = f(), long = r.fly.reduce((k, v) => k + (v > 20 ? 1 : 0), 0);
+      for (const u of long > 260 ? [0.3, 0.62] : long > 100 ? [0.46] : ends && n > 70 ? [0.5] : []) {
+        const c = Math.round(u * n), half = 34, turn = Math.max(0, at(c).curv * side), most = Math.min(turn > 0 ? 0.86 / turn - at(c).hw : 400, room(i0 + c, side), room(i0 + c - 20, side), room(i0 + c + 20, side)) - far[c] - 3, deep = Math.min(26 + 10 * wander(c / 7, seed + 21), most); if (deep < 14) continue;
+        for (let j = Math.max(0, c - half); j <= Math.min(n - 1, c + half); j++) cove[j] = Math.max(cove[j], deep * ss(0, 0.62, 1 - Math.abs(j - c) / half) * (0.88 + 0.24 * wander(j / 5, seed + 23))); r.coves.push({ at: c, bank: far[c], deep });
+      }
+      calm(cove, 3, 2); for (let j = 0; j < n; j++) far[j] += cove[j];
+      for (let j = 0; j < n; j++) { r.width[j] = far[j] - r.gap[j]; r.gap[j] += (1 - r.open[j]) * 46; } // (at its ends it draws away under the rock)
+      this.reaches.push(r);
+    }
+  }
+
+  /** what every sample of the road has to know. The sides that are open to the pods have no border of their own */
+  mark() {
+    for (const r of this.reaches) for (let j = 0; j < r.n; j++) {
+      const s = this.road.samples[r.i0 + j], fly = r.fly[j]; if (fly < 1.5) continue;
+      s.shore = { side: r.side, gap: r.gap[j], level: r.level[j], fly };
+      if (r.side > 0) { s.wallR = s.hw + fly; s.hR = 0; s.rockR = false; s.openR = true; } else { s.wallL = s.hw + fly; s.hL = 0; s.rockL = false; s.openL = true; }
+    }
+  }
+
+  /** the river beside a sample on the side `lat`, `along` metres further down the road */
+  ask(s: Sample, lat: number, along: number): boolean {
+    const i = this.where.get(s); if (i === undefined) return false; const sd = lat >= 0 ? 1 : -1;
+    for (const r of this.reaches) {
+      if (r.side !== sd) continue; const f = i - r.i0 + Math.max(-6, Math.min(6, along / DS)); if (f < 0 || f > r.n - 1) continue;
+      const a = Math.floor(f), b = Math.min(r.n - 1, a + 1), t = f - a, m = (v: Float32Array) => v[a] + (v[b] - v[a]) * t;
+      this.gap = m(r.gap); this.width = m(r.width); this.level = m(r.level); this.white = m(r.white); this.open = m(r.open); return true;
+    }
+    return false;
+  }
+  /** metres beside the road a wall has to leave free at sample `i` of the main road, 0 = there is no water */
+  room(i: number, side: number): number { for (const r of this.reaches) { const j = i - r.i0; if (r.side === side && j >= 0 && j < r.n) return Math.max(r.open[j] > 0.35 ? (r.gap[j] + r.width[j] + 11) * ss(0.35, 0.8, r.open[j]) : 0, r.fly[j] > 0 ? r.fly[j] + 4 : 0); } return 0; }
+  /** height of the bed or the bank at `e` metres from the road edge, given the ground `h` that would lie there without the river (after `ask`) */
+  dig(e: number, h: number, rough: number): number {
+    const half = this.width / 2, out = Math.abs(e - this.gap - half) - half;
+    if (out < 0) { const u = 1 + out / half; return Math.min(h, this.level - 0.3 - Math.min(3.4, half * 0.17) * (1 - u * u) * (0.8 + 0.4 * rough)); }
+    // the near bank is a flat bar of sand and gravel: it keeps the water in, whatever the land does behind it, and hides nothing. The far one climbs
+    const near = e < this.gap + half; return Math.max(Math.min(h, this.level + 0.18 + out * (near ? 0.07 + 0.05 * rough : 0.4 + 0.5 * rough) + (near ? 0 : 2.4 * rough * Math.min(1, out / 7))), out < 9 ? this.level + (near ? 0.16 : 0.4) * Math.min(1, out / 1.6) : -1e9);
+  }
+  /** something as wide as `r` would stand in the water or on its very edge (after `ask`) */
+  wets(e: number, r: number): boolean { return e > this.gap - 1.5 - r && e < this.gap + this.width + 1.5 + r; }
+
+  /** Stones the water has left lying: in the steps between the pools and along the far bank. Where pods fly they stay lower than a pod floats. Places on the bed, sizes in metres */
+  stones(land: (x: number, z: number) => number, amount: number): { x: number; y: number; z: number; r: number; ox: number; oz: number }[] {
+    const S = this.road.samples, out: { x: number; y: number; z: number; r: number; ox: number; oz: number }[] = [], h = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    this.reaches.forEach((r, k) => { for (let j = 0; j < r.n; j++) {
+      const s = S[r.i0 + j], many = (0.05 + 0.85 * r.white[j]) * amount, open = r.fly[j] > 0; let q = j * 3.1 + k * 977;
+      for (let c = 0; c < 3; c++) { q += 11.7; if (h(q) > many) continue; const bank = h(q + 1) > 0.3 + 0.6 * r.white[j], u = bank ? 1.02 + 0.1 * h(q + 3) : open ? 0.7 + 0.3 * h(q + 3) : 0.08 + 0.84 * h(q + 3), size = Math.min(open && !bank ? 0.9 : 9, 0.45 + 2.9 * h(q + 4) ** 3.2 * (bank ? 0.8 : 1));
+        const e = r.gap[j] + r.width[j] * u; if (e < 5 + size) continue; const x = s.x + s.rx * r.side * (s.hw + e), z = s.z + s.rz * r.side * (s.hw + e); out.push({ x, y: land(x, z), z, r: size, ox: s.rx * r.side, oz: s.rz * r.side }); }
+    } });
+    return out;
+  }
+}

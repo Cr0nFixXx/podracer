@@ -15,6 +15,7 @@
 import type { TrackData } from './trackBuilder';
 import { boostThrust, HOVER, type PodState } from './physics';
 import { podEnvelope } from './podDesigns';
+import { overRiver } from './riverCourse';
 import { splashes, surfaceOf } from './surfaces';
 import { bankPressure, WIND_DIR, type WindForcing } from './seaState';
 
@@ -303,7 +304,7 @@ export class WakeLayer {
       let st = this.last.get(p); if (!st) { st = [{ on: false, x: 0, z: 0 }, { on: false, x: 0, z: 0 }]; this.last.set(p, st); }
       const q = td.paths[p.path]?.samples[p.idx], lift = p.pos.y - p.groundY - HOVER;
       const molten = this.liquid === 'lava';
-      const contact = q && !q.gap && !p.zeroG && !(p.dead > 0) && (molten ? surfaceOf(q.surf).liquid === 'lava' : splashes(surfaceOf(q.surf)));
+      const contact = q && !q.gap && !p.zeroG && !(p.dead > 0) && (molten ? surfaceOf(q.surf).liquid === 'lava' : splashes(surfaceOf(q.surf)) || overRiver(q, p.lat) !== null);
       if (!contact) { st[0].on = st[1].on = false; continue; }
       // In a slide, the two pressure centres rotate with the chassis, not the velocity.
       const pressure = boostThrust(p);

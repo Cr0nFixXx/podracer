@@ -7,6 +7,7 @@ import * as THREE from 'three/webgpu';
 import { bedHeight } from './roadBed';
 import { SURF } from './surfaces';
 import type { Path, Sample } from './trackBuilder';
+import { dice, wander } from './wander';
 
 /** longest tongue on the deck (m) · side of the heap, rise per metre: flat where the land is near, steeper the lower it lies · how far out each of them reaches for the land (m) */
 export const REACH = 6.4, SLOPE = [0.62, 0.8, 1.05] as const, FAR = [12, 16, 25] as const;
@@ -17,10 +18,7 @@ export function banked(s: Sample, side: number): boolean {
     !(side > 0 ? s.rockR : s.rockL);
 }
 
-/** a throw of the dice for a place on the line, 0 … 1, the same in every run */
-const dice = (n: number, seed: number) => { let h = Math.imul(n ^ (seed * 374761393), 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-/** One number 0 … 1 that wanders along the road, smooth. */
-export function wander(x: number, seed: number): number { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return dice(i, seed) * (1 - k) + dice(i + 1, seed) * k; }
+export { wander } from './wander';
 /** How far the ground runs onto the deck, metres inwards from the rim, `along` metres down the road: single tongues, each with its own
  *  place, length and breadth, and bare rim between them. No line parallel to the rim survives the next tongue. */
 export function tongue(along: number, side: number): number {

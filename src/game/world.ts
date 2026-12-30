@@ -11,7 +11,7 @@ import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, use
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
-import { isAlpine } from './canyon';
+import { isAlpine, ownKit } from './canyon';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag, type Walls } from './cliffFace';
 import { riverGeometry, riverMaterial } from './river';
@@ -254,7 +254,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const sim = gfx.surfaceSim ?? 0;
   const sandDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0)) ? buildSandDeck(sim, disposables) : null;
   // … and water is fluid: lakes and sea carry real swell, and the wakes of the pods run off as waves with foam (waterDeck.ts)
-  const waterDeck = sim > 0 && hasLake ? buildWaterDeck(sim, disposables) : null;
+  const waterDeck = sim > 0 && (hasLake || td.river) ? buildWaterDeck(sim, disposables) : null;
   const lavaDeck = sim > 0 && lavaSet && hasMelt ? buildLavaDeck(sim, disposables) : null;
   usedSurf.forEach((i, k) => {
     const so = { ...groundOptions(i, theme, { plx, layers, bump, sim, core, sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined }), ashen: ASHEN.value > 0 };
@@ -369,7 +369,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td)) await Promise.all([loadKit(), loadRocks()]); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(), loadRocks()]); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -850,7 +850,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (crew) { const tick = setInterval(() => progress(0.8 + 0.08 * crew.progress, 'Baue Felswände …'), 200); await crew.walls(td, wallFaces).then(w => { ready = w; }).finally(() => { clearInterval(tick); endWalls(); }); }
   // plan step 2OA: the river beside the road, and the stones it has left lying (river.ts)
   const river = field.canyon?.river; if (river) {
-    const g = riverGeometry(river, geoQ), m = riverMaterial(), water = new THREE.Mesh(g, m); water.name = 'Fluss'; water.receiveShadow = true; group.add(water); glossy.push(water); disposables.push(g, m);
+    const g = riverGeometry(river, geoQ), m = riverMaterial(waterDeck?.look ?? null), water = new THREE.Mesh(g, m); water.name = 'Fluss'; water.receiveShadow = true; group.add(water); glossy.push(water); disposables.push(g, m);
     (ready as Walls | null)?.stones.push(...river.stones(heightAt, Math.min(1, gfx.detail)));
   }
   const perches = cutLand ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces, ready) : addBorderRocks(td, gfx, field.edgeDist, kit);
@@ -970,8 +970,16 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
     if (stories.length) for (const c of decorCells) for (const im of [c.mesh, c.lod]) if (im) { let some = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (free(m.elements[12], m.elements[14])) { im.setMatrixAt(k, none.setPosition(m.elements[12], m.elements[13], m.elements[14])); some = true; } } if (some) im.instanceMatrix.needsUpdate = true; } }
-  // the river (plan step 2OA): nothing grows in it, and on the strip between it and the road only a clump here and there, so that one looks over the water. What hangs goes with its tree
-  if (plants && field.canyon?.river) plants.clear((x, z, id) => { const w = field.riverAt(x, z); if (!w) return false; if (id === 'haengeliane') return w.d < 9 && (w.d < 3 || w.between); return w.d < 1.2 || (w.between && plants.patch(x * 0.021 + 5.3, z * 0.021 - 8.1) < 0.66); }, []);
+  // the river (plan step 2OA): nothing grows in it and nothing but low plants on the bar between it and the road, a pod flies there. What hangs goes with its tree. And nothing
+  // grows on the floor of a passage: the land runs on under the rock at the height of the road, bushes stood along the walls inside
+  if (plants && field.canyon?.river) {
+    const roofed = td.paths.flatMap(p => p.samples.filter((q, i) => i % 3 === 0 && q.roof > 0)), low = new Set(['farnhorst']);
+    const inside = (x: number, z: number) => roofed.some(q => { const dx = x - q.x, dz = z - q.z; return dx * dx + dz * dz < (q.hw + 9) ** 2 && Math.abs(dx * q.tx + dz * q.tz) < 5 && heightAt(x, z) < q.y + q.ramp + q.roof; });
+    // (a tree that grows under a bridge came up through its planks, right in front of the camera)
+    const TALL: Record<string, number> = { himmelsstamm: 80, dachbaum: 42, haengeliane: 40, saeulenbaum: 24, schirmling: 15, wedelstamm: 8 };
+    const pierced = (x: number, z: number, id: string) => { const h = TALL[id] ?? 4, c = h > 20 ? 14 : h > 10 ? 8 : 4; let y = NaN; for (const [a, b] of [[0, 0], [c, 0], [-c, 0], [0, c], [0, -c], [c * 0.7, c * 0.7], [-c * 0.7, -c * 0.7]]) { const top = field.ceil(x + a, z + b); if (top > 1e5) continue; if (Number.isNaN(y)) y = heightAt(x, z); if (y + h > top - 2) return true; } return false; };
+    plants.clear((x, z, id) => { if (inside(x, z) || pierced(x, z, id)) return true; const w = field.riverAt(x, z); if (!w) return false; if (id === 'haengeliane') return w.d < 9 && (w.d < 3 || w.between); return w.d < 1.2 || (w.between && (!low.has(id) || plants.patch(x * 0.021 + 5.3, z * 0.021 - 8.1) < 0.5)); }, []);
+  }
   plants?.clear(storyClearing(td, stories), stories.map(s => ({ x: s.x, z: s.z, r: s.r * 0.85 })));
   if (plants) for (const a of starts) { plants.clear((x, z) => a.covers(x, z, 0), a.glades()); for (const t of a.planted()) plants.plant(t.id, t.x, t.y, t.z, t.yaw, t.size, 1); }
   // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
@@ -1606,8 +1614,10 @@ function buildTunnel(
     rg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
     const out = rg.toNonIndexed(); rg.dispose(); return out;
   };
+  const ownRib = kitPart(`rippe_${td.def.id}`), sheared = new THREE.Matrix4(); // (roots on blocks of limestone instead of a steel hoop, urwald.py)
   for (const { idx, offset } of galleryGuides(theme.id, path)) {
     const s = S[idx];
+    if (ownRib) { const m = new THREE.Mesh(ownRib.geometry, builds.solid); m.name = 'Tunnelrippe'; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.matrix.compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)).multiply(sheared.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).scale(new THREE.Vector3((offset + 0.9) / 34, (s.roof - 0.4) / 26, 1)); group.add(m); continue; }
     ribs.push(arch(s, offset + 0.33, 0.61, s.roof - 0.95));
   }
   const bermFootUp = (s: Sample, lat: number) => {

@@ -28,7 +28,8 @@ import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
 import { gatherHerds, type Herds } from './render/herd';
-import { SURF, WORLD_GRIP, courseTones, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
+import { SURF, SURFACES, WORLD_GRIP, courseTones, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
+import { overRiver } from './riverCourse';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
 import { podCollision, podEnvelope } from './podDesigns';
@@ -1230,7 +1231,7 @@ export class Game {
     // Fresh powder flies up in a bow wave (particles.plough), in a trench only the light dust of the floor is left.
     const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
     const powder = snowOn ? 0.5 + 1.5 * plough : 1;
-    const sfw = surfaceOf(smp?.surf), lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
+    const river = overRiver(smp, p.lat), sfw = river === null ? surfaceOf(smp?.surf) : SURFACES[SURF.water], lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
     const regolith = sfw.id === 'regolith';
     const dustOpacity = p.isPlayer || !this.particles.fine ? 1 : moonWakeFar(dist, regolith, this.profile.gfx.shaderDetail);
     { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
@@ -1255,7 +1256,7 @@ export class Game {
         const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
         const load = bankPressure(sp, p.pos.y - p.groundY - HOVER + heave - rise, boostThrust(p));
         const aeration = wake?.foam ?? 0;
-        this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
+        this.tmpV.y = (river ?? smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
         this.particles.bowSpray(this.tmpV,p.vel,cyD*sg,-syD*sg,amount,this.sea.wind,this.snowLight,wkCol ?? undefined);
       } else if (wet) this.particles.spray(this.tmpV, this.tmpV2, sp, this.wet * (p.isPlayer ? 1 : 0.85) * near, this.methaneSpray ?? undefined);
