@@ -87,7 +87,7 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
     for (const e of b.engines) {
       const o = V(b.pivot, e.off);
       both(e.geo.fan, `${w} fan`, ['position', 'normal'], V(o, undefined, e.geo.fanZ));
-      both(e.geo.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], o);
+      both(e.geo.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta', 'aPetVar'], o);
       for (const f of e.flaps) both(f.geo, `${w} flap`, BUCKET, b.pivot); // (bank space)
       both(e.geo.flameOuter, `${w} flame`, ['position', 'aLiv'], o, false);
       both(e.geo.flameCore, `${w} flame core`, ['position', 'aLiv'], o, false);
@@ -113,7 +113,7 @@ function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT, withMid = fa
       const need = k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : k === 'steel' || k === 'copper' ? [...BUCKET, 'aFinish'] : BUCKET;
       near.add(g, `${w} bank ${b.side} ${k}`, need, b.pivot);
     }
-    if (b.petals) near.add(b.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], b.pivot);
+    if (b.petals) near.add(b.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta', 'aPetVar'], b.pivot);
     for (const r of b.rotors) near.add(r.geo, `${w} rotor`, BUCKET, V(b.pivot, r.pos));
     if (b.flames) near.add(b.flames, `${w} flames`, ['position', 'aLiv', 'color', 'aJet'], b.pivot, false);
   }

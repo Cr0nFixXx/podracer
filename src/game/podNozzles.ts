@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, torus } from './podKit';
 import { podIdForSpec } from './podFlaps';
 import type { EngineSpec, HardPoints } from './podParts';
+import { petalMean, petalSeed, petalVar, type PetalVar } from './podPetals';
 
 export type NozzleStyle =
   | 'fighter'  // F-16/F-110 overlapping turkey-feather iris with folded dorsal spines
@@ -104,6 +105,8 @@ interface PetalBuilder {
   pos: number[];
   pet: number[];  // aPet: outX, outY, swing
   meta: number[]; // aPetMeta: tipFrac, kind (0 outer, 1 seal, 2 dark rib, 3 chrome link, 4 copper/brass), finish, uAcross
+  var: number[];  // aPetVar (3D-1): lag, phase, bias of the petal the vertex belongs to (podPetals.ts); 0, 0, 0 for parts that do not move on their own
+  cur: PetalVar;  // the value `pushV` writes: set before each petal is added, back to zeros afterwards
   idx: number[];
 }
 
@@ -111,6 +114,7 @@ function pushV(b: PetalBuilder, x: number, y: number, z: number, ox: number, oy:
   b.pos.push(x, y, z);
   b.pet.push(ox, oy, swing);
   b.meta.push(tip, kind, finish, u);
+  b.var.push(b.cur[0], b.cur[1], b.cur[2]);
   return b.pos.length / 3 - 1;
 }
 
@@ -325,7 +329,7 @@ export function buildPodNozzle(
   staticPb?: PartBuilder
 ): THREE.BufferGeometry {
   const plan = nozzlePlanForSpec(spec);
-  const b: PetalBuilder = { pos: [], pet: [], meta: [], idx: [] };
+  const b: PetalBuilder = { pos: [], pet: [], meta: [], var: [], cur: [0, 0, 0], idx: [] };
   const hi = seg >= 24, ultra = seg >= 40;
   const lean = !!plan.compact && !ultra;
 
@@ -367,16 +371,23 @@ export function buildPodNozzle(
     const wantLinks = ultra && plan.style !== 'scallop' && plan.style !== 'cage';
     const wantThick = ultra && (!plan.compact || fixedCount);
 
+    // 3D-1: every petal moves on its own (podPetals.ts); its links and ribs belong to it, the seal between two petals follows both (the mean of the two neighbours).
+    const seed = petalSeed(plan.style, plan.finish, np);
+    const pv: PetalVar[] = [];
+    for (let q = 0; q < np; q++) pv.push(petalVar(q, np, seed));
     for (let q = 0; q < np; q++) {
       const a = phase + (q + 0.5) * step;
       const alt = q % 2;
+      b.cur = pv[q];
       addRoundPetal(b, plan.style, plan.finish, a, halfSpan, rH, rT, zH, len, swing, plan.ridge, alt, plan.tier, 0, cols, rows, wantLinks, wantThick);
       if (wantSeals) {
         const aSeal = phase + (q + 1.0) * step;
         const rHs = rH * 0.935, rTs = rT * 0.92;
+        b.cur = petalMean(pv[q], pv[(q + 1) % np]);
         addRoundPetal(b, 'fighter', plan.finish, aSeal, step * 0.34, rHs, rTs, zH, len, swing * 0.92, 0, 0, 0, 1, 1, 1, false, false);
       }
     }
+    b.cur = [0, 0, 0]; // the induction collar of the cage nozzles below is a fixed ring
 
     // Optional exposed copper/glow induction collar ring on `cage` nozzles (animated slightly inside the vanes).
     if (plan.style === 'cage' && hi) {
@@ -423,6 +434,7 @@ export function buildPodNozzle(
   g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
   g.setAttribute('aPet', new THREE.Float32BufferAttribute(b.pet, 3));
   g.setAttribute('aPetMeta', new THREE.Float32BufferAttribute(b.meta, 4));
+  g.setAttribute('aPetVar', new THREE.Float32BufferAttribute(b.var, 3));
   g.setIndex(b.idx);
   g.computeVertexNormals();
   const out = g.toNonIndexed();

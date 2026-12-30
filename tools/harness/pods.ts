@@ -40,6 +40,7 @@ interface ShowOpts { /** `lodView` only (3B-6b): the silhouette of the pod alone
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
+  /** `show` only (3D-1): the throttle 0..1 the pose is settled at (default 1 = the old pose; 0 = a resting engine: petal rate, flutter and spread are exactly 0) · `jump`: after the settle one more frame of 16 ms at throttle 1 (a throttle jump from `throttle`: the nozzle petals still trail the command) */ throttle?: number; jump?: boolean;
   /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][];
   /** player pod (3B-3): the condition after a race, 0..1 (0 = as delivered, nothing is set): Rennstaub 0.8, Ruß 0.7, Schrammen 0.6, Brandspuren 0.5 times this value (`show` only) */ worn?: number;
   /** rival pods (3B-3c): the Rennstaub of the field 0..1, one value for the near, mid and far stage of every rival (default 0 = as delivered; `show` with `rival`, and `lodView`) */ fleetDust?: number;
@@ -64,9 +65,9 @@ function build(idx: number, quality: number, rival: boolean, far = false, o: Sho
 }
 
 /** The model's heat glow and nozzle petals lag their inputs (metal warms up slowly): run the pose long enough to arrive at the asked state. */
-function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0) {
+function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0, throttle = 1) {
   const driver = { steer, roll: 0, shake: 0 };
-  for (let i = 39; i >= 0; i--) p.update(t - i * 0.1, 1, boost, airbrake, hpL, hpR, heat, driver);
+  for (let i = 39; i >= 0; i--) p.update(t - i * 0.1, throttle, boost, airbrake, hpL, hpR, heat, driver);
   lights.begin(); lights.write(p, 1, hpL * 100, hpR * 100); lights.end();
 }
 
@@ -77,7 +78,8 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
   if (o.rival) { podFleetWear.uDust.value = o.fleetDust ?? 0; podFleetWear.uDustCol.value.copy(raceDust(fleetTint)); } // 3B-3c (a hero build resets it to 0 by itself); 3B-4: the colour of the field
   const hpR = o.both ? dmg : 1;
   pod.setParts(o.parts ?? partsDue(damageModel(def.id), dmg * 100, hpR * 100)); // Bruchteile below their step are gone
-  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer);
+  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer, o.throttle ?? 1);
+  if (o.jump) pod.update(1.3 + 0.016, 1, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, { steer: o.steer ?? 0, roll: 0, shake: 0 }); // 3D-1: one frame after a throttle jump
   pod.group.updateMatrixWorld(true);
   for (const [x, y, z, k] of o.marks ?? []) pod.hitMark?.(x, y, z, k);
   if (o.worn && pod.wear) { // 3B-3: a worn pod; the state goes into the uniforms with the next update (run the pose again so the glow and servos stay settled)

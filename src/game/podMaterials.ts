@@ -6,6 +6,7 @@ import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
 import { BELLY, FAR_ALBEDO } from './podDust';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0 } from './podHeat';
+import { PETAL_LAG, PETAL_OPEN_MAX, TAU } from './podPetals';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -835,7 +836,15 @@ export function petalMaterial() {
   const m = new THREE.MeshStandardNodeMaterial({ color: '#58606c', metalness: 0.9, roughness: 0.32, side: THREE.DoubleSide, envMapIntensity: 1.22 });
   const A = attribute('aPet', 'vec3');
   const M = attribute('aPetMeta', 'vec4'); // tipFrac, kind (0 outer, 1 seal, 2 dark casing, 3 chrome link, 4 copper collar), finish, uAcross
-  const open = userDataN('open', 'float');
+  // 3D-1: every petal opens on its own (podPetals.ts, CPU twin `petalOpen`): the common command `open` minus the lag of this petal's actuator times the rate of the command,
+  // plus its share of the flutter (its own phase) and its static offset under load. With rate, flutter and spread all 0 (a resting engine) this is exactly `open`.
+  const PV = attribute('aPetVar', 'vec3'); // lag 0.25..1, phase 0..1, bias -1..1 (0, 0, 0 for parts that do not move on their own)
+  const open = clamp(
+    userDataN('open', 'float')
+      .sub(PV.x.mul(PETAL_LAG).mul(userDataN('petalRate', 'float')))
+      .add(userDataN('petalFlutter', 'float').mul(sin(userDataN('petalPhase', 'float').add(PV.y.mul(TAU)))))
+      .add(userDataN('petalSpread', 'float').mul(PV.z)),
+    -PETAL_OPEN_MAX, PETAL_OPEN_MAX);
   const heat = userDataN('heat', 'float');
   const gimbal = userDataN('gimbal', 'vec2');
   const glowCol = userDataN('glowCol', 'color');

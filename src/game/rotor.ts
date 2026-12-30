@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PartBuilder } from './podKit';
 import type { EngineGeo, EngineSpec } from './podParts';
 import { bankLoad, thrustShift } from './driveLoad';
+import { petalFlutter, petalPhase, petalSpread, stepPetalRate } from './podPetals';
 
 export const SPINNER_LOOKS = ['Werk', 'Spirale', 'Warnring', 'Komet', 'Turbine', 'Eiskern'] as const;
 
@@ -343,11 +344,18 @@ class Outlet {
   load = 1; open = 0.82; pinch = 0; heat = 0; length = 0.24;
   throttle = 0; boost = 0;
   stroke = 0;
+  // 3D-1 (podPetals.ts): what every petal needs to move on its own. All four are exactly 0 for a resting engine (throttle 0, boost 0, no command change).
+  rate = 0; flutter = 0; spread = 0; petalPhase = 0;
+  private prevBase = Number.NaN;
 
   step(dt: number, time: number, throttle: number, boost: number, thermal: number, load: number) {
     this.load = load;
     this.throttle = throttle * load; this.boost = boost * load;
-    this.open = THREE.MathUtils.clamp(nozzleAperture(this.throttle, this.boost) + this.boost * 0.016 * Math.sin(time * 47), -0.86, 0.86);
+    const base = nozzleAperture(this.throttle, this.boost);
+    this.open = THREE.MathUtils.clamp(base + this.boost * 0.016 * Math.sin(time * 47), -0.86, 0.86);
+    this.rate = this.prevBase === this.prevBase ? stepPetalRate(this.rate, base - this.prevBase, dt) : 0; // the first frame has no rate yet
+    this.prevBase = base;
+    this.flutter = petalFlutter(this.boost); this.spread = petalSpread(this.throttle, this.boost); this.petalPhase = petalPhase(time);
     this.pinch = 1 - nozzleExitRatio(this.open);
     this.heat = nozzleHeat(this.throttle, this.boost, thermal);
     this.length = 0.24 + this.throttle * 0.68 + this.boost * 0.64;

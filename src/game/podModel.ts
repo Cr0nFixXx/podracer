@@ -256,7 +256,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       for (const r of bank.rotors) { const rm = new THREE.Mesh(coat(r.geo,A.owned), shaftMat); rm.name = `Rotor-${r.engine}`; rm.rotation.z = r.engine*0.7; rm.position.copy(r.pos); rm.castShadow = false; rm.receiveShadow = true; grp.add(rm); oppRotors.push({ m: rm, spin: r.spin, engine: r.engine, geo: rm.geometry, lost: r.lost && coat(r.lost,A.owned) }); }
       if (bank.petals) {
         const pm = new THREE.Mesh(bank.petals, petalMaterial());
-        pm.userData.open = nozzleAperture(0, 0); pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
+        pm.userData.open = nozzleAperture(0, 0); pm.userData.petalRate = 0; pm.userData.petalFlutter = 0; pm.userData.petalSpread = 0; pm.userData.petalPhase = 0; pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
         grp.add(pm);
         oppPetals.push({ m: pm, side: bank.side, engines: bank.rotors.map(r => r.engine) });
       }
@@ -355,6 +355,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         const p = oppPetals[i], dead = p.engines.length > 0 && p.engines.every(ei => engineOut[ei]);
         const bank = drive.bank(p.side);
         p.m.userData.open = dead ? 0.84 : bank.open;
+        p.m.userData.petalRate = dead ? 0 : bank.rate; p.m.userData.petalFlutter = dead ? 0 : bank.flutter; p.m.userData.petalSpread = dead ? 0 : bank.spread; p.m.userData.petalPhase = bank.petalPhase; // 3D-1: every petal on its own
         p.m.userData.heat = dead ? 0 : bank.heat;
         (p.m.userData.gimbal as THREE.Vector2).set(dead ? 0 : sp.gimbalX, dead ? 0 : sp.gimbalY);
       }
@@ -441,7 +442,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor; fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: fan.geometry, lost: eg.fanLost && coat(eg.fanLost,A.owned) }; // a big open rotor throws a shadow, an enclosed fan does not
       {
         const pm = new THREE.Mesh(eg.petals, petalMaterial());
-        pm.position.copy(off); pm.userData.open = nozzleAperture(0, 0); pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
+        pm.position.copy(off); pm.userData.open = nozzleAperture(0, 0); pm.userData.petalRate = 0; pm.userData.petalFlutter = 0; pm.userData.petalSpread = 0; pm.userData.petalPhase = 0; pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
         pm.castShadow = false; pm.receiveShadow = true; engGrp.add(pm); petals.push({ m: pm, engine: index, side });
       }
       for (const f of egFlaps) { // a flap turns on a hinge group; its geometry stays in bank space, so the hull's Treffermarken land on it where they should
@@ -592,6 +593,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const p = petals[i], out = engineOut[p.engine];
       const bank = drive.bank(p.side);
       p.m.userData.open = out ? 0.84 : bank.open;
+      p.m.userData.petalRate = out ? 0 : bank.rate; p.m.userData.petalFlutter = out ? 0 : bank.flutter; p.m.userData.petalSpread = out ? 0 : bank.spread; p.m.userData.petalPhase = bank.petalPhase; // 3D-1: every petal on its own
       p.m.userData.heat = out ? 0 : bank.heat * (p.side < 0 ? spL : spR);
       (p.m.userData.gimbal as THREE.Vector2).set(out ? 0 : stPose.gimbalX, out ? 0 : stPose.gimbalY);
       (p.m.userData.glowCol as THREE.Color).copy(hc);
