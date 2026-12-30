@@ -24,6 +24,7 @@ import { refineVault } from '../../src/game/iceVaults';
 import { baroondaPlaces, Flusstal, onForest, openGround, standsOf as riverStands } from '../../src/game/courses/baroonda';
 import { giants, Kronenring, ringPlaces, ringStands, ringView } from '../../src/game/courses/canopy';
 import { tornTrunk, trunkBridges, trunkEdges } from '../../src/game/trunkBridges';
+import { Frostreich, onIlum } from '../../src/game/courses/ilum';
 import { Mondgrund, onMoon } from '../../src/game/courses/oovo';
 import { moonBridges, moonEdges } from '../../src/game/moonBridges';
 import { Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
@@ -5633,7 +5634,8 @@ test('methane: on Malastare rain and storm are methane – named so and flagged 
   for (const wx of ['clear', 'fog'] as WeatherKind[]) { const r = resolveEnvironment(THEMES.malastare, 'day', wx); ok(!r.fx.methane && r.fx.rain === 0, `Malastare ${wx}: no rain expected`); }
   ok(resolveEnvironment(THEMES.malastare, 'auto', 'auto').build.methane, 'the standard weather of Malastare should be methane rain');
   for (const wx of ['front', 'clearing', 'changing'] as WeatherKind[]) ok(resolveEnvironment(THEMES.malastare, 'auto', wx).build.methane, `Malastare ${wx}: built without methane`);
-  for (const id of ['jungle', 'aquilaris', 'crystal']) { const r = resolveEnvironment(THEMES[id], 'day', 'storm'); ok(!r.fx.methane && !r.build.methane, `${id}: its rain is methane`); ok(weatherOptionsFor(id).some(o => o[1] === 'Regen'), `${id} lost its rain`); }
+  { const names = weatherOptionsFor('crystal').map(o => o[1]); ok(names.includes('Blizzard') && names.includes('Eisnebel') && !names.includes('Regen') && !names.includes('Gewitter'), `Ilum offers ${names.join()}`); eq(resolveEnvironment(THEMES.crystal, 'day', 'storm').fx.rain, 0, 'a stored thunderstorm rains on Ilum:'); } // (2R: too cold for rain)
+  for (const id of ['jungle', 'aquilaris']) { const r = resolveEnvironment(THEMES[id], 'day', 'storm'); ok(!r.fx.methane && !r.build.methane, `${id}: its rain is methane`); ok(weatherOptionsFor(id).some(o => o[1] === 'Regen'), `${id} lost its rain`); }
 });
 test('methane: the rain is flammable – the boost heats 12 % faster than in clear weather (water rain: 10 % slower); the grip is that of rain', () => {
   for (const d of [0, 0.3, 1]) {
@@ -5720,7 +5722,7 @@ test('alts: every track has two or three Nebenstrecken of at least two different
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
     // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
-    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ || def.id === 'executioner' /* (2QB: a fork of four ways and the old mine) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    ok(alts.length >= 2 && alts.length <= (WIDE_FORKS.includes(def.id) || def.id === 'howler' /* (2LT: two forks, one of them with the old mine) */ || def.id === 'canopy' /* (2OB: a fork of three ways, the root tunnel and the gorge) */ || def.id === 'aquilaris' || def.id === 'reef' /* (2PA, 2PB: a fork of four and one of three ways) */ || def.id === 'executioner' /* (2QB: a fork of four ways and the old mine) */ || def.id === 'crystal' || def.id === 'prism' /* (2RA, 2RB: forks of three ways) */ ? 6 : 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -7426,7 +7428,7 @@ test('stands: only what is near is a mesh, a glade stays empty, snow that fell i
 
 test('start areas: eight of them, every number finite, the road free, the beam where the race expects it', () => {
   const seen = new Set<string>();
-  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'reef' /* (2PB: a start of its own) */, 'oovo', 'pit' /* (2QB: likewise) */, 'crystal']) for (const q of [1, 0.4]) {
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'reef' /* (2PB: a start of its own) */, 'oovo', 'pit' /* (2QB: likewise) */, 'crystal', 'works' /* (2RB: likewise) */]) for (const q of [1, 0.4]) {
     const hw = 16, b = buildStart({ theme, hw, drop: (x, z) => -3 + Math.sin(x * 0.05) * 2.5 + z * 0.01, finish: false, dice: startDice(99), q }), at = `${theme}/${q}`, tris = b.solid.index!.count / 3;
     for (const [n, g] of [['solid', b.solid], ['cloth', b.cloth]] as const) if (g) for (const a of ['position', 'normal', 'uv']) { const v = g.attributes[a].array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${at}: ${n} ${a} has a hole at ${Math.floor(i / g.attributes[a].itemSize)} of ${g.attributes[a].count}, near ${[...(g.attributes.position.array as Float32Array).slice(Math.max(0, i - 6), i)].map(x => x.toFixed(1))}`); }
     ok(tris < (q === 1 ? 620000 : 150000), `${at}: ${tris} triangles`); if (q === 1) seen.add([tris, b.seats.length, b.solid.attributes.position.count].join('/'));
@@ -7435,7 +7437,7 @@ test('start areas: eight of them, every number finite, the road free, the beam w
     ok(low > 15.5, `${at}: something hangs at ${low.toFixed(2)} m over the road`); ok(l < -hw && r > hw, `${at}: the beam reaches from ${l.toFixed(1)} to ${r.toFixed(1)} m`);
     for (const s of b.seats) ok(Math.abs(s.x) > hw + 1.5, `${at}: somebody sits on the road at ${s.x.toFixed(1)}`);
   }
-  eq(seen.size, 10, 'different start areas:');
+  eq(seen.size, 11, 'different start areas:');
 });
 
 test('pieces along the road: every planet its own, every number finite, nothing lower or higher than the race knows', () => {
@@ -7976,6 +7978,15 @@ test('Oovo IV: a fork of three ways over the loops of the prison and one of four
     const td = trackOf(id), alts = td.paths.filter(p => p.alt); eq(alts.length, TRACKS.find(t => t.id === id)!.alts!.length, `${id}: side roads that were built:`); for (const p of alts) { const w = Math.min(...p.samples.slice(30, -30).map(q => q.hw)); ok(w >= 16.5, `${id}: a ${p.alt} of ${w.toFixed(1)} m`); }
     let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= least, `${id}: at most ${ways} ways side by side`);
   }
+});
+test('Ilum: towers, halls and glaciers of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2RA, 2RB)', () => {
+  const kinds = plannedStands({ crystal: [['stimmgabel', 12], ['lauschhalle', 30], ['schneekammer', 20], ['gletscherbruch', 34], ['schieferzahn', 34], ['kristallmal', 6], ['klangtor', 5], ['hallenportal', 2], ['spaltenschiff', 3]], prism: [['prismenwarte', 12], ['linsenhaus', 40], ['spiegelfaecher', 24], ['saeulenwand', 34], ['quarznadel', 34], ['prismentor', 5], ['strahlgang', 7], ['gratruine', 2], ['heliostat', 6]] });
+  ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(onIlum(trackOf('crystal')) && onIlum(trackOf('prism')) && !onIlum(trackOf('frost')) && typeof Frostreich === 'function');
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/ilum.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'firnblock', 'pressruecken', 'wegkristall', 'lauschbogen', 'splitterstock', 'wehenstein', 'sonnenstein', 'lichtrippe', 'weiser_crystal', 'weiser_prism']) ok(parts.includes(n), `${n} is missing in the kit`);
+  const hues = [...Object.values(THEMES.crystal.palette).flat(), THEMES.crystal.fogColor, THEMES.crystal.skyHorizon, THEMES.crystal.barrierColor]; for (const h of hues) { const [r, g, b] = [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)); ok(g >= Math.min(r, b) - 4, `${h} is violet`); }
+});
+test('Ilum: a fork of three ways behind the Kehrenklamm and one over the Splitterklamm, no side road narrower than 34 m (2RA, 2RB)', () => {
+  for (const id of ['crystal', 'prism']) { const td = trackOf(id), alts = td.paths.filter(p => p.alt); ok(alts.length >= 4, `${id} has ${alts.length} side roads`); let most = 0; for (let i = 0; i < td.N; i += 10) most = Math.max(most, alts.filter(p => p.mainFrom < i && p.mainTo > i).length); ok(most >= 2, `${id}: at most ${most + 1} ways side by side`); for (const p of alts) { const w = Math.min(...p.samples.slice(40, -40).map(s => s.hw)); ok(w >= 16.9, `${id} path ${p.id} is ${(w * 2).toFixed(1)} m wide`); } }
 });
 test('Aquilaris: a fork of four ways round the lagoon and one of three over the cape, no side road narrower than 34 m (2PA, 2PB)', () => {
   for (const [id, least] of [['aquilaris', 4], ['reef', 3]] as const) {

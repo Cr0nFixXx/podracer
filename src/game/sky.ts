@@ -140,7 +140,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
     const nebula = mix(vec3(0.026,0.047,0.132),vec3(0.111,0.052,0.095),dust.g);
     col = col.add(field.mul(isPrison ? 1.35 : 1.12).add(nebula.mul(band).mul(isPrison ? 0.16 : 1)).mul(nightMix).mul(isPrison ? smoothstep(-0.02, 0.01, d.y) : smoothstep(0.042,0.257,d.y))); // (without air the stars reach the horizon)
   }
-  if (theme.id === 'ice' && theme.stars !== undefined && !forEnv) {
+  if ((theme.id === 'ice' || theme.id === 'crystal' /* (2R) */) && theme.stars !== undefined && !forEnv) {
     const az = atan(d.z, d.x), t = uniforms.time;
     let glow: N = vec3(0.0);
     // [elevation of the lower edge (sin), how far it waves, waves round the horizon, drift, phase, azimuth of its middle]
@@ -152,7 +152,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
       const part = smoothstep(-0.15, 0.6, sin(az.sub(a0).add(Math.PI / 2))); // (the half of the horizon round its middle)
       glow = glow.add(mix(vec3(0.16, 0.95, 0.5), vec3(0.5, 0.26, 0.9), smoothstep(0.04, 0.36, up)).mul(body).mul(mix(0.4, 1.0, rays.mul(rays))).mul(part));
     }
-    col = col.add(glow.mul(0.55).mul(uniforms.stars).mul(smoothstep(0.05, 0.16, d.y)).mul(ssInv(0.86, 0.7, d.y)));
+    col = col.add(glow.mul(theme.id === 'crystal' ? 0.95 : 0.55).mul(uniforms.stars).mul(smoothstep(0.05, 0.16, d.y)).mul(ssInv(0.86, 0.7, d.y)));
   }
   let covN: N = float(0.0);
   if (!photos && theme.clouds > 0.001) {

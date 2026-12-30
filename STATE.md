@@ -218,19 +218,21 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 ### SITZUNG 51, GLEICHZEITIG: 2R, 2RA, 2RB
 
-**Zwei Sitzungen arbeiten seit 30.12.2026, 00:40 UTC, als Agent 9D auf diesem Branch.** Sitzung 50 macht 2OC (Issue #39). **Sitzung 51 macht Ilum (2R, 2RA, 2RB).** Bitte nicht doppelt anfangen. Vor jedem Push `git fetch` und zusammenführen, nie mit Force. Arbeitsbereiche: Sitzung 50 in `/root/s50`, Sitzung 51 in `/root/s51`.
+**Zwei Sitzungen arbeiten seit 30.12.2026, 00:40 UTC, als Agent 9D auf diesem Branch.** Sitzung 50 macht 2OC (Issue #39), Sitzung 51 Ilum (2R, 2RA, 2RB). Vor jedem Push `git fetch` und zusammenführen, nie mit Force. Arbeitsbereiche: `/root/s50` und `/root/s51`.
 
 **Step:** 2R, 2RA, 2RB
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Kein Lila mehr. Kristallschlucht: die Lauscher, schmale Hallen und Türme wie Stimmgabeln in dunklem Schiefer, Gletscherbruch, Kristall nur als Fuge und seltene Wegmarke. Prismen-Ring: das Lichtwerk, heller Spatstein, Spiegel, dreikantige Prismen, Säulenquarzit. 29 eigene Bauteile (`tools/blender/ilum.py`), Orte (`courses/ilum.ts`), Brücken und Ränder (`ilumBridges.ts`), Belag (`render/ilumDeck.ts`). Wetter: Klar, Blizzard, Eisnebel statt Regen und Gewitter.
+Beide Strecken sind neu: kein Lila mehr, 29 eigene Bauteile, eigene Bahnen, Brücken, Ränder, Tunnel und Startanlagen, Blizzard und Eisnebel statt Regen, Polarlicht. Kristallschlucht mit zwei, Prismen-Ring mit einer Gabelung zu drei Wegen, je fünf Nebenwege, 34 m breit. [Bericht](docs/verlauf/2026-12-30-ilum.md).
 
-**Nächste Aktion:** Bilder ansehen (`/root/bin/s51_rund.sh`), Gabelungen des Prismen-Rings, Modultests, Pflichtlauf, Bericht, Issue an den Auftraggeber.
+**Nächste Aktion:** Pflichtlauf auf dem veröffentlichten Commit abwarten (`/root/gates51.txt` auf der CPU-Sandbox). Grün: 2R, 2RA, 2RB abhaken, Quittung, Issue an den Auftraggeber. Danach **2S, Abnahme Teil 2**, und die offenen Urteile zu Kronendach-Ring, Aquilaris, Oovo IV und Ilum einholen.
 
 ### LAST CHANGES
 
 #### FILES
+
+- `tools/blender/ilum.py`, `src/assets/kits/ilum.json`, `src/game/courses/ilum.ts`, `ilumBridges.ts`, `render/ilumDeck.ts` (alle neu), `courses/aquilaris.ts` (`bare`), `courses/index.ts`, `courses/oovo.ts` (`dressed`), `data.ts` (Thema, Breiten, Gabelungen, Schluchten), `buildings/start.ts` (`lightworks`), `world.ts`, `sky.ts`, `skies.ts`, `environment.ts`, `atmosphere.ts`, `render/localFog.ts`, `surfaces.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `groundCover.ts`, `materials.ts`, `texCore.ts`, `flora/species.ts`, `ambience.ts`, `breakage/shapes.ts`, `forkMarks.ts`, `kits.ts`, `landmarks.ts`, `props.ts`, `trackDetail.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Ilum neu (2R, 2RA, 2RB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 
 - `src/game/riverRun.ts` (neu), `river.ts`, `trackBuilder.ts`, `data.ts`, `surfaces.ts` (`river`), `canyon.ts`, `terrain.ts`, `world.ts`, `courses/baroonda.ts`: befliegbare Flussläufe und Buchten (2OC).
 - `src/game/waterField.ts`, `particles.ts`, `Game.ts` (ein Aufruf): Wellen, Schaum und Gischt nach Tempo (2OC). `flora/species.ts`, `flora/index.ts`, `atmosphere.ts`, `render/localFog.ts`: Regenwald (2OC).
@@ -314,6 +316,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30T01:35Z | 2R, 2RA, 2RB | THIS | `s51_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates51.txt`. |
+| 2026-12-30T01:28Z | 2R, 2RA, 2RB | Arbeitsbaum | Bildproben auf der GPU-Sandbox, Ultra | PASS | Zwölf Blicke je Strecke vorher und nachher, Starts, Wahrzeichen, Blizzard, Nacht, eine Ansicht WebGL2. |
+| 2026-12-30T01:20Z | 2R, 2RA, 2RB | Arbeitsbaum | Modultests einzeln (`Ilum:`, `alts:`, `roads:`, `lanes`, `gates`, `tunnel`, `start`, `methane`, `ambience: Ilum`, `plants:`) | PASS | Zwei neue Tests. Unterwegs rot: ein Weg am See, eine Hochbahn über der Klamm, ein Linsenhaus 10 cm zu nah, alle behoben. |
 | 2026-12-30T01:00Z | 2OC | THIS | `s50_gates.sh` auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates50.txt`. |
 | 2026-12-30T00:59Z | 2OC | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss:`, `alts:`, `water:`, `open sections:`, `prison:`, `story places:`, `Baroonda:`, `Kronendach-Ring:`, `lens:`, `plants:`) | PASS | Fünf neue Tests zum befliegbaren Fluss und zu den Wellen. |
 | 2026-12-30T00:50Z | 2OC | `4b8ad11d57d89d81b9b8b07d2a27f366dd7dec6f` | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | 17 Strecken und Netztest grün, 13 Modultests rot: Flussstücke wurden als Nebenstrecken gezählt, ein Lauf nahm einer Gabelung den Weiser. Lauf gestrichen, Tests unterscheiden jetzt. |
@@ -485,6 +490,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
+- `THIS` (Sitzung 51): 2R, 2RA, 2RB: Ilum fertig gebaut, Bericht, Regeln, Übergabe.
+- **`61d4ef6cca32b2074dd9876bf99cc379a2d8e050`:** 2R, 2RA, 2RB: Ilum neu, Zwischenstand.
 - `THIS`: 2OC: fünf neue Tests, Flugbahn frei von Deko, Palmen am Ufer, klarere Luft, aufgerissenes Kielwasser, Bericht.
 - **`4b8ad11d57d89d81b9b8b07d2a27f366dd7dec6f`:** 2OC: befliegbare Flussläufe mit Buchten, Wellen und Gischt nach Tempo, Regenwald (Zwischenstand); 2Q, 2QA, 2QB: Quittung.
 - **`97610f856f1f450e8435e3eaee4c001dc9a28fca`:** 2Q, 2QA, 2QB: Zellenhof versetzt, Sperrzonen für Stollen, mehr Wracks in der Grube, Bericht, Regeln, Übergabe.

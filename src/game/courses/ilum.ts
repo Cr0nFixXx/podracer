@@ -17,31 +17,32 @@ const towers = (n: number, out: number, small: number, big: number, seed: number
 
 Object.assign(PLANS, {
   crystal: {
-    name: 'Die Lauscher', rib: 'lauschbogen', snug: true, fringe: [['firnblock', 0.52, 0.4, 1.35, 3.9], ['pressruecken', 1, 0.4, 1.15, 4.6]],
+    name: 'Die Lauscher', rib: 'lauschbogen', bare: true, snug: true, fringe: [['firnblock', 0.52, 0.4, 1.35, 3.9], ['pressruecken', 1, 0.4, 1.15, 4.6]],
     tower: 'stimmgabel', house: ['lauschhalle', 'schneekammer', 'lauschhalle', 'expedition'], gate: 'klangtor', lamp: 'wegkristall', towers: towers(20, 27, 0.9, 1.3, 411), gates: [0.047, 0.128, 0.21, 0.292, 0.41, 0.545, 0.655, 0.77, 0.87, 0.945],
     extra: [...row('hallenportal', 6, 36, 10, 0.86, 1.05, 27, 421), ...row('spaltenschiff', 7, 21, 14, 0.9, 1.2, 17, 431)],
-    walls: ['gletscherbruch', 190, 4, 17, 0.6, 1.5, 41], loose: [['schieferzahn', 84, 14, 170, 0.5, 1.75, 11], ['kristallmal', 15, 12, 44, 0.6, 1.15, 10], ['expedition', 14, 10, 26, 0.95, 1.1, 9.5], ['schneekammer', 20, 11, 34, 0.9, 1.25, 10]],
+    walls: ['gletscherbruch', 270, 4, 15, 0.6, 1.6, 41], loose: [['schieferzahn', 84, 14, 170, 0.5, 1.75, 11], ['kristallmal', 15, 12, 44, 0.6, 1.15, 10], ['expedition', 14, 10, 26, 0.95, 1.1, 9.5], ['schneekammer', 20, 11, 34, 0.9, 1.25, 10]],
   },
   prism: {
-    name: 'Das Lichtwerk', rib: 'lichtrippe', snug: true, fringe: [['splitterstock', 0.4, 0.5, 1.4, 3.7], ['wehenstein', 1, 0.4, 1.3, 4.7]],
+    name: 'Das Lichtwerk', rib: 'lichtrippe', bare: true, snug: true, fringe: [['splitterstock', 0.4, 0.5, 1.4, 3.7], ['wehenstein', 1, 0.4, 1.3, 4.7]],
     tower: 'prismenwarte', house: ['linsenhaus', 'spiegelfaecher', 'linsenhaus'], gate: 'prismentor', lamp: 'sonnenstein', towers: towers(20, 27, 0.9, 1.3, 511), gates: [0.032, 0.115, 0.19, 0.285, 0.375, 0.49, 0.605, 0.7, 0.81, 0.925],
     extra: [...row('strahlgang', 14, 19, 12, 0.9, 1.2, 22, 521), ...row('gratruine', 7, 30, 16, 0.85, 1.15, 20, 541)],
-    walls: ['saeulenwand', 150, 4, 16, 0.6, 1.5, 41], loose: [['quarznadel', 88, 12, 150, 0.5, 1.75, 9.6], ['heliostat', 18, 17, 60, 0.9, 1.3, 12.5], ['spiegelfaecher', 18, 13, 44, 0.85, 1.2, 14], ['linsenhaus', 18, 13, 36, 0.9, 1.2, 12]],
+    walls: ['saeulenwand', 180, 4, 16, 0.6, 1.5, 41], loose: [['quarznadel', 88, 12, 150, 0.5, 1.75, 9.6], ['heliostat', 18, 17, 60, 0.9, 1.3, 12.5], ['spiegelfaecher', 18, 13, 44, 0.85, 1.2, 14], ['linsenhaus', 18, 13, 36, 0.9, 1.2, 12]],
   },
 } satisfies Record<string, Plan>);
-Object.assign(REACH, { schieferzahn: 11.4, kristallmal: 10.4, expedition: 8.8, schneekammer: 10.6, quarznadel: 11, heliostat: 11, spiegelfaecher: 9, linsenhaus: 12.4 });
+Object.assign(REACH, { schieferzahn: 11.4, kristallmal: 10.4, expedition: 8.8, schneekammer: 10.6, quarznadel: 11, heliostat: 11, spiegelfaecher: 9, linsenhaus: 11.6 });
 Object.assign(LIFT, { stimmgabel: 8, lauschhalle: 9, schneekammer: 3, gletscherbruch: 11, schieferzahn: 11, kristallmal: 4, expedition: 0.4, hallenportal: 9, spaltenschiff: 3, prismenwarte: 7, spiegelfaecher: 7, linsenhaus: 7, saeulenwand: 11, quarznadel: 9, heliostat: 7, strahlgang: 8, gratruine: 7 });
 Object.assign(FAR, { hallenportal: 3200, schieferzahn: 3000, quarznadel: 2800, strahlgang: 2600, gratruine: 2400, heliostat: 2600, spaltenschiff: 1900, kristallmal: 2000 });
 
 export class Frostreich extends Gezeitenkueste {
-  constructor(o: Input) { super(o); this.caverns(onPrism(o.td) ? 'splitterstock' : 'kristallmal', onPrism(o.td) ? 'quarznadel' : 'firnblock'); this.update(0); }
-  /** Below ground: a few great crystals on the shoulder of the cave, never over the road, and stone between them. */
-  private caverns(rare: string, usual: string) {
+  constructor(o: Input) { super(o); this.caverns(onPrism(o.td)); this.update(0); }
+  /** Below ground: great crystals grow out of the walls of the caves, never over the road, and ice or broken columns lie between them. */
+  private caverns(light: boolean) {
     for (const path of this.o.td.paths) {
-      const P = path.samples; for (let i = 24, n = 0; i < P.length - 24; i += 17, n++) {
-        const s = P[i], sd = n % 2 ? 1 : -1; if (!(s.roof > 0) || s.tun !== 3 || (sd > 0 ? s.openR : s.openL) || ![-12, 12].every(q => P[i + q].roof > 0 && !(sd > 0 ? P[i + q].openR : P[i + q].openL))) continue;
-        const wall = Math.max(s.hw + TUNNEL_SHOULDER, (sd > 0 ? s.wallR : s.wallL) || 0), big = n % 5 === 0, part = big ? rare : usual, k = part === 'kristallmal' ? 0.32 + 0.12 * h2(i, 3) : part === 'quarznadel' ? 0.2 + 0.09 * h2(i, 4) : 0.7 + 0.5 * h2(i, 5), p = beside(s, sd * (wall + (part === 'kristallmal' ? 1.4 : 0.9))), m = this.show(part, k); if (!m) return;
-        m.position.set(p.x, s.y + s.ramp - sd * s.hw * s.bank + 0.1, p.z); m.rotation.y = h2(i, 6) * 6.28; if (part === 'quarznadel') m.scale.y = k * 0.62; this.stay(m, 520);
+      const P = path.samples; for (let i = 24, n = 0; i < P.length - 24; i += 11, n++) {
+        const s = P[i], sd = n % 2 ? 1 : -1; if (!(s.roof > 0) || s.tun !== 3 || ![-10, 0, 10].every(q => P[i + q].roof > 0 && !(sd > 0 ? P[i + q].openR : P[i + q].openL))) continue;
+        const big = n % 3 === 0, part = big ? (light ? 'quarznadel' : 'kristallmal') : light ? 'splitterstock' : 'firnblock', k = part === 'kristallmal' ? 0.42 + 0.26 * h2(i, 3) : part === 'quarznadel' ? 0.3 + 0.16 * h2(i, 4) : 0.8 + 0.7 * h2(i, 5), R = ({ kristallmal: 9, quarznadel: 7.6, splitterstock: 3, firnblock: 3.4 } as Record<string, number>)[part] * k;
+        const wall = Math.max(s.hw + TUNNEL_SHOULDER, (sd > 0 ? s.wallR : s.wallL) || 0), p = beside(s, sd * Math.max(wall + 0.5, s.hw + R + 0.6)), m = this.show(part, k); if (!m) return;
+        m.position.set(p.x, s.y + s.ramp - sd * s.hw * s.bank + 0.1, p.z); m.rotation.y = h2(i, 6) * 6.28; if (part === 'quarznadel') m.scale.y = k * 0.66; this.stay(m, 560);
       }
     }
   }

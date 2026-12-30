@@ -18,7 +18,7 @@ from oovo import achse, haut, hin
 
 # Neue Stoffe nur hinten anfuegen, die Nummern stehen in den fertigen Teilen
 T.MATS += [('klinge', 0x4b4f57, .86, 2, 0), ('klinge2', 0x575c65, .86, 2, 0), ('halle', 0x686e78, .7, 2, 0), ('halle2', 0x5a606a, .7, 2, 0), ('firn', 0xdfe6ec, .84, 6, 0), ('gletscher', 0xacc8d4, .26, 0, 0), ('gletscher2', 0xa3c1cf, .24, 0, 0), ('tiefeis', 0x6f9bb1, .16, 0, 0), ('truebeis', 0xb9cdd6, .4, 0, 0),
-           ('kristall', 0xd3e4ed, .06, 0, 0), ('kristall2', 0xa8c2d4, .07, 0, 0), ('kern', 0x9ccbe8, 1, 4, 0), ('kern2', 0xbab6e2, 1, 4, 0), ('quarz', 0xa5adb3, .4, 2, 0), ('quarz2', 0x949ca3, .42, 2, 0), ('rauchquarz', 0x6b727a, .34, 2, 0), ('spat', 0xc0bcb0, .82, 2, 0), ('spat2', 0xa9a598, .84, 2, 0),
+           ('kristall', 0xd3e4ed, .06, 3, 0), ('kristall2', 0xa8c2d4, .07, 3, 0), ('kern', 0x9ccbe8, 1, 4, 0), ('kern2', 0xbab6e2, 1, 4, 0), ('quarz', 0xa5adb3, .4, 2, 0), ('quarz2', 0x949ca3, .42, 2, 0), ('rauchquarz', 0x6b727a, .34, 2, 0), ('spat', 0xc0bcb0, .82, 2, 0), ('spat2', 0xa9a598, .84, 2, 0),
            ('spiegel', 0xdde5ea, .09, 1, 0), ('fassung', 0x555a60, .46, 1, 0), ('messglas', 0x7c6c54, .42, 1, 0), ('nacht', 0x14171b, .9, 0, 0), ('zelt', 0xc4652f, .86, 3, 0), ('zelt2', 0xd9d0bf, .86, 3, 0), ('lampe', 0xffc27d, 1, 4, 0), ('kiste', 0x5e6b70, .6, 0, 0), ('rumpf', 0x7d837f, .6, 0, 0), ('rumpf2', 0x5d6466, .64, 0, 0), ('leine', 0x9a8f7c, .95, 3, 0)]
 T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 MI = T.MI
@@ -253,7 +253,7 @@ def halter(w, P, r, turn, mat='fassung'): put(w, w.lathe([(r, -.35), (r * 1.22, 
 
 def prismentor():
     """Prismentor: zwei schraege Dreibeine aus Spatstein halten einen dreikantigen Glasbalken ueber die Bahn. Er wirft drei blasse Farbstreifen."""
-    w = Work(6201); R = w.r; Y = 37.5; kristall(w, (-27, Y, 0), (27, Y, 0), 2.6, 'kristall', 3, 7, .2, 9)
+    w = Work(6201); R = w.r; Y = 37.5; kristall(w, (-27, Y, 0), (27, Y, 0), 2.6, 'kristall', 3, 7, .2, 1)
     for s in (-1, 1):
         for a, b in ((43, -7.5), (43, 7.5), (50, 0)): P = zinke(w, (s * a, -12, b), (s * (a + 1), 8, b), (s * 38, 24, b * .5), (s * 27, Y + 1.5, b * .16), 1.9, .8, 1.9, .8, 'spat', 15); block(w, 6.6, 12.8, 6.6, s * a, -12, b, 'spat2', .9, 4); haube(w, s * a, .8, b, 2.8, 2.8, .45)
         halter(w, (s * 26, Y, 0), 2.7, hin((1, 0, 0))); halter(w, (s * 21, Y, 0), 2.6, hin((1, 0, 0)), 'messglas'); w.beam((s * 21, Y + 2, 0), (s * 30, Y + 6.5, 0), .7, .7, 'fassung'); w.beam((s * 30, Y + 6.5, 0), (s * 44, 20, 0), .5, .5, 'fassung'); put(w, w.lathe([(0, 2.0), (1.9, 1.6), (2.4, .2), (2.2, -1.6), (0, -2.0)], 'messglas', 26), (s * 45, 18, 0)); w.beam((s * 41, 6, -6), (s * 41, 6, 6), .5, .8, 'fassung'); fels(w, 6201 + s, 7, 5, 9, (s * 48, -2.4, 0), 5, 12, stoffe=('quarz2', 'rauchquarz')); wehe(w, s * 42, 0, 7, 11, 1.7, s + 5)
@@ -267,7 +267,7 @@ def prismenwarte():
     for k in range(3): a = k * 2 * PI / 3 + .35; c, s = C(a), S(a); u = V((-s, 0, c)); P = zinke(w, (c * 11, -9, s * 11), (c * 11.6, 6, s * 11.6), (c * 5, 11, s * 5), (c * 3.6, 21, s * 3.6), 1.6, 1.0, 1.7, 1.1, 'spat', 13, u); block(w, 5, 9, 5, c * 11, -8, s * 11, 'spat2', .88, 3); haube(w, c * 11, .9, s * 11, 2.0, 2.0, .4); q = bogen((c * 4.2, 25, s * 4.2), (c * 7.4, 30, s * 7.4), (c * 6.6, 38, s * 6.6), (c * 2.9, 42, s * 2.9), 12); w.loft(quer(q, lambda t: .62 - .3 * t, lambda t: .8 - .42 * t, 10, 3, u), 'fassung', 0, .04); [halter(w, q[i], .62, V((0, 1, 0)).rotation_difference((q[i + 1] - q[i - 1]).normalized()).to_matrix().to_4x4(), 'messglas') for i in (3, 7)]
     w.lathe([(3.0, 18.4), (4.6, 19.4), (5.4, 20), (5.4, 24.2), (5.9, 24.6), (5.9, 25.2), (5.0, 25.5), (2.4, 25.8)], None, 48, mats=['spat2', 'spat2', 'spat', 'fassung', 'spat2', 'spat2', 'firn'])
     for k in range(18): a = k / 18 * 2 * PI; w.at(0, 0, 0, 0, a); schlitz(w, 5.36, 20.8, 0, 2.4, .42, .4, 'spat2', 'lampe' if k % 5 == 0 else 'nacht'); w.pop()
-    kristall(w, (0, 25.6, 0), (.3, 47, .2), 3.0, 'kristall', 3, 9, 1.6, 7); w.tube([(0, 28, 0), (.1, 42, 0)], .2, 'kern', 6); w.lathe([(1.4, -8), (1.4, 18.6)], 'spat2', 20); [w.box(2.0, .16, .8, C(k * .42) * 2.3, -1 + k * .62, S(k * .42) * 2.3, 'fassung', .03, ry=-k * .42) for k in range(31)]; wehe(w, 5, 5, 8, 8, 2.0, 7); return w
+    kristall(w, (0, 25.6, 0), (.3, 47, .2), 3.0, 'kristall', 3, 9, 1.6, 2); w.tube([(0, 28, 0), (.1, 42, 0)], .2, 'kern', 6); w.lathe([(1.4, -8), (1.4, 18.6)], 'spat2', 20); [w.box(2.0, .16, .8, C(k * .42) * 2.3, -1 + k * .62, S(k * .42) * 2.3, 'fassung', .03, ry=-k * .42) for k in range(31)]; wehe(w, 5, 5, 8, 8, 2.0, 7); return w
 
 
 def spiegelfaecher():

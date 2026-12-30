@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 30.12. | [Ilum: die Lauscher und das Lichtwerk](2026-12-30-ilum.md) | Vorher und nachher an acht Stellen, 29 Bauteile aus Blender, Gabelungen von Gegnern geflogen, zwei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Oovo IV: Zellenblock 07 und die Grube](2026-12-29-oovo.md) | Vorher und nachher an acht Stellen, 32 Bauteile aus Blender, Gabelungen von Gegnern geflogen, zwei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Aquilaris: Muschelkalk am Küstenlauf, Koralle am Hufeisenriff](2026-12-29-aquilaris.md) | Vorher und nachher an zwölf Stellen, 24 Bauteile aus Blender, Gabelungen von Gegnern geflogen, drei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 29.12. | [Kronendach-Ring: Ein Wald aus gestürzten Riesen](2026-12-29-kronendach.md) | Vorher und nachher an acht Stellen, 14 Bauteile aus Blender, fünf neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |

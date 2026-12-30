@@ -358,7 +358,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   // (2RA, 2RB) The Kristallschlucht is slate below ground too, in the cold light of a few crystals; the tunnels of the Prismen-Ring lead through old ice, its chambers through a crevasse.
   if (onIlum(td) && core) {
-    if (onPrism(td)) { const blue = (level?: number) => { const m = glacierVault({ lamp: new THREE.Color('#fff3e2').multiplyScalar(caveGain * 0.72), level }); m.colorNode = paleIce(m.colorNode!); m.emissiveNode = paleIce(m.emissiveNode!); disposables.push(m); return m; }; caveRock.lit.dispose(); caveRock.lit = blue(); caveRock.built = blue(); caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = blue(0.6); return this.flatMat; }; caveRock.vault = ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#dfeaf2').multiplyScalar(caveGain * 0.9)); disposables.push(caveRock.ice); }
+    if (onPrism(td)) { const blue = (level?: number) => { const m = glacierVault({ lamp: new THREE.Color('#fff3e2').multiplyScalar(caveGain * 0.4), level }); m.colorNode = paleIce(m.colorNode!); m.emissiveNode = paleIce(m.emissiveNode!); disposables.push(m); return m; }; caveRock.lit.dispose(); caveRock.lit = blue(); caveRock.built = blue(); caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = blue(0.6); return this.flatMat; }; caveRock.vault = ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#dfeaf2').multiplyScalar(caveGain * 0.9)); disposables.push(caveRock.ice); }
     else { const slate = (k: number, level?: number) => { const m = caveMaterial(wallTex, { ...caveOpts, emissive: undefined, emissiveIntensity: undefined, strata: undefined, tile: 11, normalScale: 2, envMapIntensity: 0.2, light: { color: new THREE.Color('#dbe6f0').multiplyScalar(caveGain * k), level } }); m.name = 'Lauscherfels'; disposables.push(m); return m; }; caveRock.lit.dispose(); caveRock.lit = slate(0.62); caveRock.built = slate(0.54); caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = slate(0.6, 0.6); return this.flatMat; }; caveRock.vault = ['slate', 'split']; }
   }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
@@ -413,7 +413,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); else if (onTide(td)) await loadKit('aquilaris'); else if (onMoon(td)) await loadKit('oovo'); else if (onIlum(td)) await loadKit('ilum'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
-  const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
+  const chips = roadChips(theme.id, onIlum(td) ? 0 /* (2R: nothing lies loose on packed snow) */ : gfx.detail, bump ? gravelTex.normalMap : null);
   const lids = wallLid(td);
   const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 

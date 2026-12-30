@@ -273,7 +273,26 @@ function camp(k: Works, o: StartInput) {
   flags(k, o, [T1, T2, T3], POLE, 8.6, 1.1, 4.8);
 }
 
-const PLAN: Record<string, (k: Works, o: StartInput, trees: Trees) => void> = { desert, mesa: desert, ice, malastare: refinery, lava: foundry, jungle: canopy, aquilaris: harbour, reef: atoll, oovo: bulkhead, pit: pithead, crystal: camp };
+// ---------------------------------------------------------------- 9 the light works of the Prismen-Ring: pale stone, a bar of glass over the road, mirrors behind it (step 2RB, 2026-12-30)
+function lightworks(k: Works, o: StartInput) {
+  const { hw } = o, px = hw + 4.6, SPAR = stuff(0xc0bcb0, 0.82, 2), SPAR2 = stuff(0xa9a598, 0.84, 2), PANE = stuff(0xd3e4ed, 0.07, 0), MIRROR = stuff(0xdde5ea, 0.09, 1), FRAME = stuff(0x555a60, 0.46, 1), BRASS2 = stuff(0x7c6c54, 0.42, 1), RIME = stuff(0xdfe6ec, 0.84, 6), BLUE = stuff(0x4f6f86, 0.88, 3), PALE = stuff(0xe3d9c6, 0.88, 3), wall: Clad = { tints: [SPAR, SPAR2, SPAR], big: 2.6, things: 0.06 }, X = px - 1.4;
+  // two leaning piers on each side, stones laid dry, snow on every step
+  for (const s of side) for (const z of side) {
+    const g = o.drop(s * (px + 3), z * 5); k.foot(s * (px + 3), z * 5, 6, 5, 0.2, g, SPAR2); const n = 9; for (let i = 0; i < n; i++) { const t = i / (n - 1), x = s * (px + 3.4 - 4.2 * t * t), w = 5.2 - 2.9 * t; k.use(i % 2 ? SPAR2 : SPAR); k.block(x, 0.2 + i * 2.5, z * (5 - 3.4 * t), w, 2.44, 4.2 - 2 * t, 0.09); if (k.fine && i < n - 1) { k.use(RIME); k.block(x + s * w * 0.34, 0.2 + (i + 1) * 2.5, z * (5 - 3.4 * t) + z * 0.6, w * 0.26, 0.12, 3 - 1.6 * t, 0.05); } }
+    k.use(FRAME); k.bar(v3(s * (px - 0.6), 21.6, z * 1.7), v3(s * (px + 6.5), 25.4, z * 3.4), 0.22, 8); k.bar(v3(s * (px + 6.5), 25.4, z * 3.4), v3(s * (px + 9.5), 0.4, z * 6), 0.16, 8);
+  }
+  // the bar itself, three-sided, held by collars; below it three thin strips of the colours it throws
+  k.use(PANE); k.bar(v3(-X, 19.5, 0), v3(X, 19.5, 0), 1.7, 3); for (let i = 0; i <= 8; i++) { const x = -X + i * X / 4; k.use(i % 2 ? FRAME : BRASS2); k.at(x, 19.4, 0); k.box(0.5, 3.6, 3.4, 0.12, 1); k.pop(); } k.use(FRAME); for (const z of side) k.bar(v3(-X, 21.5, z * 1.5), v3(X, 21.5, z * 1.5), 0.16, 8); for (const [z, m] of [[-0.5, ALARM], [0, WARM], [0.5, GO]] as const) { k.use(m); k.bar(v3(-X * 0.92, 17.9, z), v3(X * 0.92, 17.9, z), 0.045, 5); }
+  k.board(0, 19.2, -2.1, 12.4, head(o), PI, FRAME); k.board(0, 23.4, -1.5, 7, rowOf('zeit'), PI, FRAME); k.use(FRAME); for (const s of side) k.bar(v3(s * 2.8, 21.4, -1.3), v3(s * 2.8, 23, -1.4), 0.07); lights(k, o, FRAME, 16.72, -1.7);
+  // fans of mirrors on both sides, some turned away
+  for (const s of side) for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.24, x = s * (hw + 30 - 12 * Math.cos(a)), z = 26 + 12 * Math.sin(a), g = Math.max(o.drop(x, z), -7), h = 9.4 - 0.5 * Math.abs(i - 3); k.use(SPAR2); k.block(x, g - 0.4, z, 1.6, 1.6, 1.6, 0.1); k.use(FRAME); k.bar(v3(x, g + 1, z), v3(x, g + h * 0.7, z), 0.1, 6); k.at(x - s * 0.2, g + 1.4 + h / 2, z, 0, -s * a + (i === 5 ? 0.8 : 0), s * 0.12); k.use(MIRROR); k.box(0.14, h, 1.9, 0.05, 1); k.use(SPAR); k.box(0.3, h * 0.94, 1.5, 0.05, 1); k.pop(); }
+  // stands of cut stone under panes of glass
+  for (const s of side) stand(k, o, s, { step: { ...wall }, seat: BLUE, wall: { ...wall }, foot: SPAR2, rows: 5, len: 52, full: 0.62 }, () => { for (let i = 0; i < 10; i++) { const x = -23.4 + i * 5.2; k.use(PANE); k.at(x, 11.2, 4.4, -0.16, 0, 0); k.box(4.9, 0.12, 11.4, 0.03, 1); k.pop(); k.use(FRAME); k.bar(v3(x + 2.6, 6, 10.4), v3(x + 2.6, 12.2, 10.2), 0.12, 6); k.bar(v3(x + 2.6, 12.2, 10.2), v3(x + 2.6, 10.3, -1.4), 0.09, 6); } });
+  for (const s of side) pit(k, o, s, 0, 4, 14, { ground: SPAR2, boxes: [BRASS2, FRAME, stuff(0x5e6b70, 0.6, 0)], skin: BRASS2, top: FRAME, hose: RUBBER }, (x, y, z, i) => { k.use(SPAR); for (const a of side) for (const b of side) k.block(x + a * 6, y - 0.4, z + b * 5, 0.7, 5.2, 0.7, 0.06); k.use(FRAME); for (const b of side) k.bar(v3(x - 6.2, y + 4.9, z + b * 5), v3(x + 6.2, y + 5.7, z + b * 5), 0.12, 6); k.sail([v3(x - 6.2, y + 4.9, z - 5.1), v3(x - 6.2, y + 4.9, z + 5.1), v3(x + 6.2, y + 5.7, z + 5.1), v3(x + 6.2, y + 5.7, z - 5.1)], 0.35, i % 2 ? BLUE : PALE, 0.6, 9); k.bulbs(v3(x - 5.6, y + 4.4, z - 4.6), v3(x + 5.6, y + 4.4, z + 4.6), 0.4, 6); });
+  flags(k, o, [BLUE, PALE, stuff(0xb98a4a, 0.88, 3)], FRAME, 8.6, 1.1, 4.8);
+}
+
+const PLAN: Record<string, (k: Works, o: StartInput, trees: Trees) => void> = { desert, mesa: desert, ice, malastare: refinery, lava: foundry, jungle: canopy, aquilaris: harbour, reef: atoll, oovo: bulkhead, pit: pithead, crystal: camp, works: lightworks };
 export const LETTERS: Record<string, Lettering> = {
   desert: { ground: [196, 164, 118], ink: [84, 44, 28], lit: [255, 176, 92], stripe: [[196, 104, 60], [226, 210, 176]] }, ice: { ground: [74, 52, 38], ink: [226, 214, 190], lit: [255, 214, 150], stripe: [[160, 66, 48], [226, 216, 196]] },
   malastare: { ground: [46, 48, 34], ink: [214, 198, 110], lit: [206, 240, 120], stripe: [[208, 168, 58], [36, 36, 32]] }, lava: { ground: [40, 36, 34], ink: [214, 120, 60], lit: [255, 120, 50], stripe: [[196, 96, 40], [40, 36, 34]] },
@@ -283,7 +302,7 @@ export const LETTERS: Record<string, Lettering> = {
 LETTERS.mesa = LETTERS.desert;
 
 export function buildStart(o: StartInput): StartBuilt {
-  const k = new Works(o.q, o.dice), trees: Trees = []; (PLAN[o.theme === 'aquilaris' && courseId() === 'reef' ? 'reef' : o.theme === 'oovo' && courseId() === 'executioner' ? 'pit' : o.theme] ?? desert)(k, o, trees); // (2PB: the two courses of the ocean world have nothing in common, not even the start)
+  const k = new Works(o.q, o.dice), trees: Trees = []; (PLAN[o.theme === 'aquilaris' && courseId() === 'reef' ? 'reef' : o.theme === 'oovo' && courseId() === 'executioner' ? 'pit' : o.theme === 'crystal' && courseId() === 'prism' ? 'works' : o.theme] ?? desert)(k, o, trees); // (2PB: the two courses of the ocean world have nothing in common, not even the start)
   return { solid: k.build(), cloth: k.cloth.tris ? k.cloth.build() : null, seats: k.seats, trees };
 }
 

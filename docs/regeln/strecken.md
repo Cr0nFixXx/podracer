@@ -190,6 +190,16 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Fels in Blender in zwei eng verwandten Tönen einfärben.** Die Farbe steht in der JSON-Datei: nur der Ton geändert heißt `--only ""` statt Neubau.
 - **Vor Bildproben auf der GPU-Sandbox `node tools/harness/build.mjs game`.** Sonst zeigt der Prüfstand den alten Stand ohne Meldung.
 
+## Eiswüste auf Ilum (30.12.2026, 2R, 2RA, 2RB)
+
+- **Kein Violett am Boden, im Fels oder in Bauten.** Es gehört nur ins Polarlicht. Ein Modultest (`Ilum:`) prüft die Farben des Themas. Violett kann aus vielen Listen kommen: Thema, `THEME_SURFACES`, `STRATA`, `LAYERS`, Pflanzen (`flora/species.ts`), Lager (`ambience.ts`), Hindernisse (`breakage/shapes.ts`).
+- **Kristall ist selten:** eine Fuge, eine Klinge am Tor, ein Bündel alle paar hundert Meter, Wände der Höhlen. Keine Reihen am Rand.
+- **Zwei Strecken, zwei Bauweisen, kein gemeinsames Teil:** Schiefer und Gletscher an der Kristallschlucht, Spatstein, Spiegel und Quarzit am Prismen-Ring. Plan, `REACH`, `LIFT` und `FAR` in [ilum.ts](../../src/game/courses/ilum.ts). `bare: true` hält gebaute Bögen aus Naturhöhlen heraus.
+- **Loser Boden auf gepresstem Schnee stört:** `aggregate` und `puddles` sind auf Ilum 0, `roadChips` bekommt Dichte 0. Sonst liegen dunkle Ovale auf der Bahn.
+- **Glas, Kristall und Klareis in Blender mit Stoffart 3,** nicht 0. Art 0 ist Lack und bekommt abgeplatzte Stellen.
+- **Keine Klamm und kein Stollen unter einer Hochbahn,** gleich wie hoch sie liegt (`alts:`). Erst die Klamm wählen, dann mit `gabeln.ts keep=…` Hochbahnen suchen, die sie nicht kreuzen.
+- **Eishöhlen bei Nacht ansehen:** `glacierVault` leuchtet selbst, bei langer Belichtung wird die Höhle sonst weiß.
+
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.
