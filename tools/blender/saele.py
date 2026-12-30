@@ -452,7 +452,7 @@ def riffgut(store):
         for i in range(8): w.box(.13, .24, .03, s * 32.7, .4 + i * .5, z + .05, 'red' if i % 2 else 'soot', .004)
         w.box(.05, .5, .8, s * 32.7, 3.2, z, 'plaster', .01)
     for z, x in ((14, 9), (38, -12), (58, 16)):  # Flaschenzug von der Decke, der Haken haengt hoch ueber der Bahn
-        q = rock((x, 14, z), (0, 1, 0)); w.beam(q + V((0, .3, -.6)), q + V((0, .3, .6)), .3, .22, 'iron'); w.box(.42, .55, .34, x, q.y - .7, z, 'ochre', .05); w.tube([(x, q.y - .4, z), (x, 19.4, z)], .035, 'rubber', 6); w.lathe([(0, 0), (.2, .04), (.24, .3), (.12, .5), (0, .52)], 'steel', 12)
+        q = rock((x, 14, z), (0, 1, 0)); w.beam(q + V((0, .3, -.6)), q + V((0, .3, .6)), .3, .22, 'iron'); w.box(.42, .55, .34, x, q.y - .7, z, 'ochre', .05); w.tube([(x, q.y - .4, z), (x, 19.4, z)], .035, 'rubber', 6); w.at(x, 19.22, z); w.lathe([(0, 0), (.2, .04), (.24, .3), (.12, .5), (0, .52)], 'steel', 12); w.pop()
         w.at(x, 19.0, z); w.box(.4, .5, .3, 0, 0, 0, 'red', .05); w.tube([(0, -.25, 0), (0, -.55, 0), (.18, -.8, 0), (.05, -1.02, 0), (-.16, -.92, 0)], .06, 'steel', 8); w.pop()
     return w
 

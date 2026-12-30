@@ -107,7 +107,7 @@ export function hangers(td: TrackData): Hanger[] {
   return out;
 }
 /** samples of the main road where the courses of the desert have something of their own to look at */
-export const landMarks = (td: TrackData): number[] => [...hangers(td).map(h => h.i), ...landOf(td).filter(s => s.i !== undefined && s.k * (s.r || 20) > 12).map(s => s.i!)];
+export const landMarks = (td: TrackData): number[] => [...hangers(td).map(h => h.i), ...landOf(td).filter(s => s.i !== undefined && s.k * (s.r || 20) > (isAlpine(td.def.id) ? 4 : 12)).map(s => s.i!)];
 /** The arcades of Mos Espa: one bay of 24 m each, from sample `i` to `i + 12`, on one side of the road. */
 const rows = new WeakMap<TrackData, { i: number; side: number }[]>();
 export function arcades(td: TrackData): { i: number; side: number }[] {

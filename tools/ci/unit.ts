@@ -7772,11 +7772,11 @@ test('wake: dust takes the light of its place, full by day, dim at night and und
   for (let l = 0; l < 1; l += 0.05) for (const roof of [true, false]) ok(wakeShade(l + 0.05, roof) >= wakeShade(l, roof) && wakeShade(l, roof) > 0.1, `light ${l.toFixed(2)}`);
 });
 
-test('ice world: gondola, avalanche and niche stand on both tracks, each stays rare, and nothing blocks the road', () => {
+test('ice world: avalanche and niche stand on both tracks, each stays rare, no cable car, and nothing blocks the road', () => {
   for (const id of ['frost', 'howler']) {
     const { td, f, taken, marks, sea } = storyWorld(id), sites = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), n = (k: string) => sites.filter(s => s.kind === k).length;
-    for (const k of ['gondola', 'slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
-    for (const s of sites) if (['gondola', 'slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
+    eq(n('gondola'), 0, `${id}, cable cars:`); for (const k of ['slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
+    for (const s of sites) if (['slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
   }
 });
 test('ice: the cups of a cave tile without a seam and every slope is a unit vector', () => {
@@ -7833,10 +7833,10 @@ test('caves: rock and fittings leave the road and the room of the pods free, and
       const cave = caveOf(td, n); linings.add(cave?.rock ?? 'Auskleidung'); if (!cave) return; const R = rockMesh(cave.rock)!, at = new THREE.Vector3(), name = `${id}, ${cave.rock}`; ok(!!R && !!kitPart(cave.fittings), `${name}: a mesh is missing`);
       ok((used.get(cave.rock) ?? id) === id, `${name}: also on ${used.get(cave.rock)}`); used.set(cave.rock, id);
       const { rock, fittings, more } = gallery(cave, S, ra, rb, [], at), road = S.slice(ra, rb + 1); eq([rock.length, fittings.length], [Math.ceil((rb - ra - 2) / (cave.long / 2)), rock.length], `${name}, pieces:`);
-      let bad = 0, low = 1e9, wild = 0; eq(more.length, cave.extra ? rock.length : 0, `${name}, pieces of what grew there:`); for (const [list, step] of [[rock, 21], [fittings, 9], [more, 5]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
+      let bad = 0, low = 1e9, wild = 0; const where: string[] = []; eq(more.length, cave.extra ? rock.length : 0, `${name}, pieces of what grew there:`); for (const [list, step] of [[rock, 21], [fittings, 9], [more, 5]] as const) for (const g of list) { const p = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += step) {
         const v = idx[k] * 3, x = p[v], y = p[v + 1], z = p[v + 2]; if (!Number.isFinite(x + y + z)) { wild++; continue; } let q = road[0], best = 1e12; for (let j = 0; j < road.length; j += 2) { const d = (road[j].x - x) ** 2 + (road[j].z - z) ** 2; if (d < best) { best = d; q = road[j]; } }
-        const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) bad++; } } }
-      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m:`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings, ...more].forEach(g => g.dispose());
+        const lat = (x - q.x) * q.rx + (z - q.z) * q.rz, up = y - (q.y + q.ramp - lat * q.bank); if (Math.abs(lat) < q.hw - 0.4 && up > 0.3) { low = Math.min(low, up); if (up < 8.4) { bad++; if (bad % 25 === 1 && where.length < 6) where.push(`${list === rock ? 'rock' : list === fittings ? 'fittings' : 'more'} ${lat.toFixed(1)} of ${q.hw.toFixed(1)} m, ${up.toFixed(1)} m up`); } } } }
+      eq(wild, 0, `${name}, points without a place:`); eq(bad, 0, `${name}, points over the road below 8.4 m (${where.join(' · ')}):`); ok(low > 8.4, `${name}: lowest thing over the road ${low.toFixed(1)} m`); [...rock, ...fittings, ...more].forEach(g => g.dispose());
     });
     ok(linings.size >= 4, `${id} has ${linings.size} different passages (${[...linings].join(', ')}), until 2026-12-29 most of them were one and the same`);
   }

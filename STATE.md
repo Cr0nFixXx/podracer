@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 51
+**Session Number:** 52
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,6 +127,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2KR
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 52. Letzte Arbeit der unterbrochenen Sitzung 51 lag nur auf der CPU-Sandbox und ist gesichert: keine Seilbahn mehr auf Ando Prime, eigener Platz für die Bauten beider Eisstrecken (`landPlaces`), Flaschenzug im Riffgang von Boonta hängt frei. Offen: `ambience: every` meldet am Frostspalt-Ring nur zwei Aussichten.
 
 Sitzung 51. Arbeit der unterbrochenen Sitzung 50 lag nur auf der CPU-Sandbox und ist gesichert: vier gebackene Hallen für die Haupttunnel von Ando Prime (`firn`, `stufen`, `klemm`, `zapfen` in `berg.py`), feinerer Schnee, Schluchten offener. Die Hallen sind noch nicht im Bausatz.
 
