@@ -162,6 +162,7 @@ W.probeFast = async (i: number, speed: number, frames: number): Promise<ProbeRes
   G.post.tune({ ...G.profile.gfx, blurAmount: 0 }); const still = await draw(G, 1 / 60); G.post.tune(G.profile.gfx);
   // which part of the picture is the pod
   const { width: w, height: h } = fast!.data, cell = Math.max(3, Math.round(h / 90)), rc = new THREE.Raycaster(), solid: THREE.Object3D[] = [], ray = through(G, w, h); rc.camera = G.camera;
+  rc.layers.enable(30); // (meshes a herd draws, render/herd.ts)
   pl.visual.group.traverseVisible((o: Any) => { if (o.isMesh && !o.material?.transparent && !Array.isArray(o.material)) solid.push(o); });
   const grey = (d: ImageData) => { const o = new Float32Array(w * h); for (let k = 0; k < o.length; k++) o[k] = 0.299 * d.data[k * 4] + 0.587 * d.data[k * 4 + 1] + 0.114 * d.data[k * 4 + 2]; return o; }, A = grey(fast!.data), B = grey(still.data);
   const edges = (Y: Float32Array, x0: number, y0: number) => { let s = 0; for (let y = y0; y < y0 + cell; y++) for (let x = x0; x < x0 + cell; x++) { const k = y * w + x; s += Math.hypot(Y[k + 1] - Y[k - 1], Y[k + w] - Y[k - w]); } return s; };

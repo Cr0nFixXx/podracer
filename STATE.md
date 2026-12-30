@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 52
+**Session Number:** 54
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -128,6 +128,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2LR
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 54, Leistung ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), [Issue #44](https://github.com/Cr0nFixXx/podracer/issues/44)). **Der Engpass ist der Prozessor, nicht die Karte:** Boonta schickte je Bild rund 2.700 Objekte an die Karte, jedes kostet 30 µs, zusammen 82 ms (11,7 FPS). Weniger Dreiecke allein halfen kaum. Was stillsteht und dasselbe Material hat, wird jetzt gemeinsam gezeichnet (`render/herd.ts`): 1.870 Teile in 48 Gruppen, Zeichnen 33 bis 35 statt 52 bis 88 ms. Offen: Messung ohne Bremse durch die Karte, die übrigen Strecken, Ladezeit (Wände 106 von 216 s auf einem Kern), Schwebendes nachmessen, Pflichtprüfungen.
 
 Sitzung 53, Leistung ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), Kommentar vom 30.12.2026 01:28 UTC: 10 bis 15 FPS auf der RTX 4090). Ursache gemessen: 48,6 Mio. Dreiecke je Durchgang auf Boonta. Jetzt 9,9 Mio. durch Detailstufen unter einem Bildpunkt (`meshLevels.ts`, `levelBake.ts`), Felsstufen nach sichtbarem Fehler und nur im Blickfeld (`rockKit.ts`). FPS-Anzeige zählt echte Bildzeit (vorher nie unter 20). `npm run build` baut nach Issue #42 einen Ordner mit Assets. Offen: Pflichtprüfungen, Schwebendes nachmessen, Bericht.
 
@@ -268,6 +270,11 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/render/herd.ts` (neu), `Game.ts`: stehende Teile mit gleichem Material gehen als ein Objekt durch Three.js und werden aus ihren eigenen Puffern gezeichnet, Bauteile mit eigener Lage als Instanz. Nur WebGPU (2KR, Issues #33 und #44).
+- `src/game/terrainMaterial.ts` (`userData.byName`): das Material sagt, dass es auf den Namen des Objekts schaut. Ohne das bekamen Wände die Schichten der Hänge (2KR).
+- `src/game/courseView.ts`: Beschnitt am Bildrand nur in voller Auflösung. Stücke in einer Fernstufe wurden dort nicht gezeichnet (2KR).
+- `src/game/roster.ts`: Gegner bekommen keine Einlässe hinter Gittern mehr (Issue #44).
+- `tools/ci/unit.ts`: Felsstufen warten auf den Vereinfacher, fünf statt drei Stufen, Einlässe der Gegner.
 - `src/game/terrain.ts` (`spurs`, `OPEN`), `canyon.ts` (`CANYON_REV` 8): Land neben Hochwegen im Gebirge mit Rinnen und Spornen, Freiraum-Grenze läuft nach außen aus (2LR).
 - `src/game/decks.ts` (`deckGap`), `cliffFace.ts`: Fels und Schutt kennen den Abstand zu Hochwegen (2LR).
 - `src/game/courses/frost.ts` (`slopeWindow`): Bergketten hinter den Galerien statt einer überstrahlten Fläche (2LR).
@@ -579,6 +586,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30T12:44Z | 2KR | Arbeitsbaum | Boonta Ultra, dieselbe Sitzung mit und ohne Gruppen, vier Ansichten (GPU-Sandbox) | PASS | Bildabstand 0,4 bis 0,7 % bei 0,2 % Eigenrauschen. Objekte je Bild 700 bis 924 statt 1.683 bis 2.945. |
+| 2026-12-30T12:27Z | 2KR | `6d4dfda` | gates.sh | FAIL | Nur zwei Modultests, die noch drei Felsstufen erwarteten bzw. nicht auf den Vereinfacher warteten. Beide behoben. |
 | 2026-12-29T20:36Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
 | 2026-12-29T20:35Z | 2KR | `THIS` | ONLY="canyons", "caves:", "scenery" npm run check:unit (CPU-Sandbox) | PASS | Kein Fels auf oder neben einem Hochweg, höchstens 0,48 % verdrehte Höhlenfläche. |
 | 2026-12-29T20:07Z | 2KR | `b4169fac4b2e0a1da4fecd24113110ccccb19646` | gates.sh | FAIL | `caves:`: Höhlenpunkte außerhalb der Haube (behoben). Netztest im Parallellauf nach 90 s abgebrochen, einzeln in 4 s bestanden. |
@@ -882,6 +891,8 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
+- **`THIS`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
+- **`6d4dfda`:** 2KR: Detailstufen unter einem Bildpunkt, echte FPS-Anzeige, Bau als Ordner.
 - **`THIS`:** 2KR, 2LR: Riffgang auf Boonta, Gebirge fuer Ando Prime begonnen (Zwischenstand, Pruefungen offen).
 - **`THIS`:** 2KR: Felsstufen neben Hochwegen, Boden ohne Fell, Schutt ohne Schnittkante, Höhlen in der Haube.
 - **`b4169fac4b2e0a1da4fecd24113110ccccb19646`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).

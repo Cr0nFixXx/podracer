@@ -144,7 +144,7 @@ export class CoursePipeline extends T.StandardDrawingPipeline {
     if (tile && o.matrixWorld.equals(identity)) {
       if (this.outside(tile.bounds)) { this.stats.rejected++; return; }
       const parts = tile.pieces;
-      if (parts.length > 1) {
+      if (parts.length > 1 && (g.drawRange.count === Infinity || (g.drawRange.start === 0 && g.drawRange.count === g.userData.whole))) { // (the strips are ranges of the full mesh: a coarser version for the distance lies elsewhere in the index and was not drawn at all, 2026-12-30)
         let first = 0, last = parts.length - 1;
         while (first <= last && this.outside(parts[first].bounds)) first++;
         if (first > last) { this.stats.rejected++; return; }

@@ -25,6 +25,7 @@ import { Wreckage } from './wreckage';
 import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
+import { gatherHerds, type Herds } from './render/herd';
 import { SURF, WORLD_GRIP, courseTones, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
@@ -161,7 +162,7 @@ export class Game {
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
   private readonly sea = new SeaState();
-  private raceLights?: RaceLights; private hot: HotLand | null = null; private room?: TunnelRoom;
+  private raceLights?: RaceLights; /** what stands still in the land, drawn together (render/herd.ts) */ herds: Herds | null = null; private hot: HotLand | null = null; private room?: TunnelRoom;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   private blurred = false;
   fog!: ReturnType<typeof applyAtmosphere>;
@@ -387,6 +388,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
+    this.herds = gatherHerds(this.world.group, r, () => { this.world.update(0.7, this.camera.position, this.pods); this.world.update(1.9, this.camera.position, this.pods); });
     this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
@@ -1642,6 +1644,7 @@ export class Game {
 
   /** Draws every view into its canvas (single player: the one). */
   render(dt: number): void {
+    this.herds?.step();
     for (const v of this.views) if (v.shown) this.withView(v, () => this.renderView(dt));
     if (this.split) this.renderer.setCanvasTarget(this.views[0].target);
   }
@@ -1844,7 +1847,7 @@ export class Game {
     if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();
-    this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
+    this.herds?.dispose(); this.herds = null; this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose(); this.endBake?.(); this.photos?.dispose();
     this.radiance?.dispose();

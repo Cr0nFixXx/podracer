@@ -234,6 +234,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
   // Bare hillsides of the desert: the beds of the walls go on through them. (Walls, rims and drifts are meshes with a shape of their own.)
   const shaped = /^(canyonWall|landRim|wallDrift)$/, beds = o.drifted && o.calm && !o.near ? hillBeds(wp, nW, (o.strata?.band ?? 8) * 0.52, uniform(1).onObjectUpdate(({ object }: N) => shaped.test(object?.name ?? '') ? 0 : 1)) : null;
+  if (beds) mat.userData.byName = shaped; // (what is drawn together must agree in this, see render/herd.ts)
   if (beds) { nW = beds.face; sp = vec4(sp.x, sp.y, sp.z, sp.w.mul(mix(float(1), beds.riser, beds.seen))); }
   const uvG = G.uv.mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, G.uv.mul(0.0931)).r.mul(0.6).add(texture(m, G.uv.mul(0.0217).add(0.37)).g.mul(0.4));

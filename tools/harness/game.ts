@@ -1,3 +1,4 @@
+import { ASIDE } from '../../src/game/render/herd';
 import './proben';
 import './rand'; // acceptance probes (`npm run proben`)
 import * as THREE from 'three';
@@ -57,7 +58,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 // "Which mesh is that?" – the first visible mesh under a point of the picture (x, y: 0 … 1 from the top left). Used by `pdbg.mjs pick:`.
 (window as unknown as Record<string, unknown>).pick = (nx: number, ny: number) => {
   const G = (window as unknown as { __podracer: { scene: THREE.Scene; camera: THREE.Camera } }).__podracer;
-  const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx * 2 - 1, 1 - ny * 2), G.camera);
+  const rc = new THREE.Raycaster(); rc.layers.enable(ASIDE); rc.setFromCamera(new THREE.Vector2(nx * 2 - 1, 1 - ny * 2), G.camera);
   const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   const h = rc.intersectObjects(G.scene.children, true).find(q => shown(q.object) && (q.object as THREE.Mesh).isMesh);
   if (!h) return 'nothing';
@@ -78,6 +79,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 // how far their feet are above (+) or below (−) the first solid surface there, and what that surface is. (plan step 2J)
 (window as unknown as Record<string, unknown>).standing = (names: string[], most = 14) => {
   const G = g!, rc = new THREE.Raycaster(), m = new THREE.Matrix4(), down = new THREE.Vector3(0, -1, 0), out: Record<string, { n: number; high: number; deep: number; bad: string[] }> = {};
+  rc.layers.enable(ASIDE); // (meshes a herd draws)
   const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   for (const name of names) {
     let im: THREE.InstancedMesh | null = null; G.scene.traverse(o => { if (!im && (o as THREE.InstancedMesh).isInstancedMesh && o.name === name) im = o as THREE.InstancedMesh; }); if (!im) continue;
@@ -98,7 +100,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 // `only` = material names to test, '+'-separated ('' = everything except the road, liquids, sky and effects – slow: three's raycast
 // walks every triangle of every mesh whose bounding sphere the ray touches). `scanRoad(0)` lists the material names of the scene.
 (window as unknown as Record<string, unknown>).scanRoad = (step = 4, margin = 2.5, only = 'cliff+cliffBlend+rock+terrain+tunnelWall+caveRock+caveRockFlat', heights = [1.5, 4]) => {
-  const G = g!; const rc = new THREE.Raycaster();
+  const G = g!; const rc = new THREE.Raycaster(); rc.layers.enable(ASIDE);
   const shown = (o: THREE.Object3D | null) => { for (let a = o; a; a = a.parent) if (!a.visible) return false; return true; };
   const matOf = (m: THREE.Mesh) => (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material & { alphaTestNode?: unknown };
   const tris = (m: THREE.Mesh) => ((m.geometry.index?.count ?? m.geometry.attributes.position?.count ?? 0) / 3) * ((m as unknown as THREE.InstancedMesh).count ?? 1);

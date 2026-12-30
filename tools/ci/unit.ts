@@ -117,7 +117,7 @@ import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SN
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
-import { RockField, rockForms, type RockSpot, ribForms } from '../../src/game/rockKit';
+import { RockField, rockForms, type RockSpot, ribForms, simplifierReady } from '../../src/game/rockKit';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
@@ -126,7 +126,7 @@ import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
-import { pickRivals, rivalKit } from '../../src/game/roster';
+import { BARRED_INTAKES, pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
@@ -174,6 +174,7 @@ import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
+await simplifierReady; // (the far versions of rocks are made while a shape is built)
 // SHARD=k/n runs every n-th test only, for tools/ci/parallel.mjs
 const [PART, PARTS] = (process.env.SHARD ?? '0/1').split('/').map(Number); let dealt = 0;
 const mine = () => dealt % PARTS === PART;
@@ -735,7 +736,7 @@ test('kit paint: choice and colour survive saving – 0 … 3 and a hex colour; 
   eq(sanitizeCustom({ partColor: 'red' as never }, base).partColor, undefined, 'a colour that is no hex colour:');
   ok(KIT_SLOTS.some(sl => sl.key === 'paint' && sl.choices.length === 4), 'the hangar lists no paint choice for the parts');
 });
-test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', () => {
+test('kit: Gegner draw every choice from a stable seed for every slot, but no intake behind bars', () => {
   eq(rivalKit(42), rivalKit(42));
   for (const slot of ['fins', 'intake', 'nozzle', 'canopy'] as const) {
     const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length, seen = new Set<number>();
@@ -743,7 +744,7 @@ test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', ()
       const v = rivalKit(s)[slot];
       ok(Number.isInteger(v) && v >= 0 && v < count, `seed ${s}: ${v}`); seen.add(v);
     }
-    eq(seen.size, count, `${slot}: values ever drawn`);
+    const barred = slot === 'intake' ? BARRED_INTAKES : []; ok(barred.every(i => !seen.has(i)), `${slot}: a barred one was drawn`); eq(seen.size, count - barred.length, `${slot}: values ever drawn`);
   }
 });
 test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
@@ -7926,7 +7927,7 @@ test('ways: every arm of the desert is a place of its own, no piece belongs to t
     pads.forEach((q, n) => { const i = padSpots(td)[n], P = q.geometry.attributes.position; let top = 0, mast = 0; for (let k = 0; k < P.count; k++) { const x = P.getX(k) + q.x, y = P.getY(k) + q.y, z = P.getZ(k) + q.z; let s = S[i], d = 1e9; for (let j = i - 4; j <= i + 4; j++) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; s = S[j]; } } const lat = (x - s.x) * s.rx + (z - s.z) * s.rz, up = y - s.y - s.ramp + lat * s.bank; if (Math.abs(lat) < s.hw) top = Math.max(top, up); else mast = Math.max(mast, up); } ok(top > 0.4 && top < 0.95, `${id}: pad ${n} rises ${top.toFixed(2)} m above the road`); ok(mast > 4, `${id}: pad ${n} has no masts`); q.geometry.dispose(); }); }
 });
 test('outcrops: ribs of rock lie on steep land beside the road, never on it, and only on slopes that see it', () => {
-  eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 3, 'levels:'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2], `triangles ${n.join(' / ')}`); }
+  eq(ribForms().length, RIBS, 'ribs:'); for (const f of ribForms()) { eq(f.levels.length, 5, 'levels (three from Blender, two for the far distance):'); const n = f.levels.map(g => g.index!.count / 3); ok(n[0] > 2.5 * n[1] && n[1] > 2.5 * n[2] && n[2] >= n[3] && n[3] >= n[4], `triangles ${n.join(' / ')}`); }
   for (const id of ['boonta', 'mosespa', 'dunepass']) {
     const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), spots = outcropSpots(td, { height: f.heightAt, edgeDist: f.edgeDist, busy: () => false }), p = new THREE.Vector3(), a = new THREE.Vector3(); ok(spots.length > 8, `${id}: ${spots.length} ribs`); let near = 1e9;
     for (const s of spots) { p.setFromMatrixPosition(s.matrix); ok(Math.abs(p.y - f.heightAt(p.x, p.z)) < s.size * 0.35, `${id}: a rib floats`); for (const u of [-1.9, -1, 0, 1, 1.9]) for (const w of [-1.4, 0, 1.2]) { a.set(w, 0, u).applyMatrix4(s.matrix); near = Math.min(near, f.edgeDist(a.x, a.z)); } }
