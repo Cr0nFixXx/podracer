@@ -123,6 +123,7 @@ Part of the Skill: arena-wa-state
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
    - [ ] *4C: Shader und Ladezeit*
+   - [ ] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -158,9 +159,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4BB
+**Step:** 4CA
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS` (4BB davor ist `VERIFIED`)
+
+**4CA:** `render/everyKind.ts` zeigt beim Aufwärmen von jeder Art ein Objekt. Längstes Bild am Dschungelfluss 446 → 135 ms (Prüfseite, 600 Bilder im Flug). Modultests, alle Strecken, `build:web` und `check:net` sind auf dem Arbeitsbaum grün, der Pflichtlauf auf dem veröffentlichten Commit fehlt noch.
 
 Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebGL2) ist beantwortet, dort wird auf ein „Go“ gewartet. Plan 4B, Punkte 1 und 3.
 
@@ -174,7 +177,8 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **4C, Punkt 4:** Ruckler in der Fahrt. Ursache gemessen (`tools/harness/ruck.js`): Three.js schreibt den Shadertext eines Objekts beim ersten Zeichnen, bis 47 Objekte und 369 ms in einem Bild. Abhilfe: von jeder Art (Material, Eckpunktdaten, Instanzen) ein Objekt schon beim Aufwärmen zeichnen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
+3. **4CA abschließen, zuerst:** `s54_gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit mit Spielcode, `ruck.js` ohne Nebenlast auf Boonta-Kessel und Dschungelfluss, Ladezeit vorher gegen nachher. Übrig sind Bilder bis 135 ms.
+4. **4C, Punkt 4, Hintergrund:** Ruckler in der Fahrt. Ursache gemessen (`tools/harness/ruck.js`): Three.js schreibt den Shadertext eines Objekts beim ersten Zeichnen, bis 47 Objekte und 369 ms in einem Bild. Abhilfe: von jeder Art (Material, Eckpunktdaten, Instanzen) ein Objekt schon beim Aufwärmen zeichnen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -232,6 +236,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/everyKind.ts` (neu), `Game.ts` (zwei Aufrufe), `tools/ci/unit.ts`: Shadertexte vor dem Start (4CA).
 - `src/game/render/behind.ts`, `render/pieces.ts` (neu), `render/cascades.ts`, `render/pipeline.ts`, `sight.ts`, `rockKit.ts`, `flora/stand.ts`, `sunShadow.ts`, `world.ts`, `Game.ts` (zwei Aufrufe): Verdeckung, eigene Schattenkarte, ferner Schattenspeicher, große Netze in Abschnitten (4BB).
 - `tools/ci/unit.ts`: vier neue Tests, `sight:` erweitert. `tools/harness/spaet.js`, `verdeckt.js` (neu): Proben zur Verdeckung (4BB).
 - `src/game/sight.ts`, `render/shared.ts`, `render/quickDraw.ts`, `frameMeter.ts` (neu), `rockKit.ts`, `flora/stand.ts`, `flora/index.ts`, `render/cascades.ts`, `render/mirror.ts`, `world.ts`, `Game.ts`: Bildrate ohne sichtbare Verluste (4BA).
@@ -324,6 +329,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| ausstehend | 4CA | `THIS` | `s54_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T16:16Z | 4CA | Arbeitsbaum | `parallel.mjs`, `build:web`, `check:net` auf der CPU-Sandbox, `npm run build` lokal | PASS | 558 Modultests, alle Strecken, Netztest. |
+| 2026-12-30T16:16Z | 4CA | Arbeitsbaum | `ruck.js` am Dschungelfluss, 600 Bilder im Flug, neben laufender Prüfung | PASS | Längstes Bild 446 → 135 ms. Boonta-Kessel nicht gemessen. |
 | 2026-12-30T15:58Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | Probe im Flug (`spaet.js`): kommt Verdecktes zu spät zurück? Boonta-Kessel und Dschungelfluss, je 420 Bilder bei 60 und 200 bei 20 Bildern/s | PASS | 0, 1, 0 und 1 Bild mit einem zu späten Objekt, jeweils ein Bild lang. |
 | 2026-12-30T15:55Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | Messlauf Ultra 1920 x 1080, 15 s, gegen `61a921a`, direkt nacheinander | PASS | Boonta-Kessel 65,0 → 62,3 ms, Dschungelfluss 88,2 → 77,8 ms, gleicher Zielpunkt, keine Meldungen. 1-%-Wert 7,1 → 6,1 und 6,8 → 5,9. |
 | 2026-12-30T15:43Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | `s54_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 557 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -523,7 +531,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4C: Ursache der Ruckler gemessen, Bericht berichtigt. Kein Spielcode.
+- `THIS`: 4CA: von jeder Art ein Objekt schon beim Aufwärmen zeichnen, gegen Ruckler in der Fahrt.
+- **`aeb24217c337d90fe262745acedf6f9233fccef8`:** 4C: Ursache der Ruckler gemessen, Bericht berichtigt. Kein Spielcode.
 - **`8480255d8eceead26c1f5d9b7f08030c895e8293`:** 4BB: Quittung mit Messwerten, Bericht, Regeln, Proben im Repo. Kein Spielcode.
 - **`e281a054d967558a39851df328d33ac3dc979403`:** 4BB: kleine Schattenkarte um die Mitte des gezeichneten Racers, Test dazu.
 - `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8`: 4BB: verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferner Schattenspeicher, große Netze in Abschnitten.

@@ -128,6 +128,7 @@ import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Fa
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
 import { CAST_FAR, CAST_NEAR, CAST_POD, OWN_POD, Sight, UNSEEN } from '../../src/game/sight';
 import { Behind } from '../../src/game/render/behind';
+import { showEveryKind } from '../../src/game/render/everyKind';
 import { CUT_FROM, cutByCell, cutLarge, FILL } from '../../src/game/render/pieces';
 import { FrameMeter } from '../../src/game/frameMeter';
 import { uniform } from '../../src/game/render/shared';
@@ -2067,6 +2068,13 @@ test('own shadow: the small map holds the pod alone, reaches round all of it, an
   // the model reaches 17 m ahead and 1 m back of the point the physics steer: its shadow has to lie whole in the map, where the box does not fade yet
   const fly = () => { for (let f = 0; f < 40; f++) { pod.position.addScaledVector(p.set(0.6, 0, 0.8), 2.5); pod.rotation.y = 0.64 + f * 0.05; sun.target.position.copy(pod.position); sun.position.copy(pod.position).addScaledVector(d, 900); rig.update(pod.position, right, up, p.set(0.6, 0, 0.8)); for (const m of [bow, stern]) for (const x of [-0.5, 0.5]) { const q = m.geometry.parameters.width; m.updateWorldMatrix(true, false); const v = new THREE.Vector3(x * q, x * q, x * q).applyMatrix4(m.matrixWorld).applyMatrix4(rig.rings[0].matrix); ok(Math.max(Math.abs(v.x), Math.abs(v.y)) < 0.86, `step ${f}: a part at ${Math.max(Math.abs(v.x), Math.abs(v.y)).toFixed(2)} of the box`); } } };
   rig.own = pod; ok(rig.rings[0].half > 10 && rig.rings[0].half < 13, `box of ${rig.rings[0].half.toFixed(1)} m round 19 m of pod`); fly(); bow.position.z = 3; rig.own = null; rig.own = pod; eq(rig.rings[0].half, SUN_BOX[0], 'a short pod:'); fly(); rig.dispose();
+});
+test('warm-up: one object of every kind is shown wherever it stands, and afterwards everything is as it was', () => {
+  const root = new THREE.Group(), away = new THREE.Group(), a = new THREE.MeshBasicMaterial(), b = new THREE.MeshBasicMaterial(), box = new THREE.BoxGeometry(), bare = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)), add = (g: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D, set: (q: THREE.Mesh) => void = () => {}) => { const q = new THREE.Mesh(g, m); q.receiveShadow = true; set(q); to.add(q); return q; };
+  const near = add(box, a, root), twin = add(box, a, root, q => { q.visible = false; }), far = add(box, b, away), plain = add(bare, a, away), many = new THREE.InstancedMesh(box, a, 3); many.visible = false; many.receiveShadow = true; away.add(many); away.visible = false; root.add(away);
+  const all = [near, twin, far, plain, many, away], state = () => all.map(o => [o.visible, o.frustumCulled, o.castShadow].join()), was = state(), back = showEveryKind(root);
+  ok(!near.frustumCulled && near.visible && !near.castShadow, 'the first of its kind'); ok(!twin.visible && twin.frustumCulled, 'its twin needs nothing'); for (const m of [far, plain, many]) ok(m.visible && !m.frustumCulled && m.castShadow, 'a kind of its own, out of sight until now'); ok(away.visible, 'the group it stands in');
+  back(); eq(state(), was, 'left behind:');
 });
 test('far shadows: the kept box stands for a while, moves in whole texels and covers every place that shows them', () => {
   const sun = new THREE.DirectionalLight(), scene = new THREE.Scene(), d = new THREE.Vector3(0.5, 0.42, 0.3).normalize(), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(), up = new THREE.Vector3().crossVectors(d, right).normalize(), rig = setupPodCascades(sun, scene, 3, true, 1, null, true);

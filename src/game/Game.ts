@@ -34,6 +34,7 @@ import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap 
 import { podCollision, podEnvelope } from './podDesigns';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
+import { showEveryKind } from './render/everyKind';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
 import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
@@ -390,14 +391,14 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
-    const restoreLakes = warmLakeSurfaces(this.world);
+    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = showEveryKind(this.world.group);
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
         v.post.mirror?.warmup(v.camera, this.pods);
         await v.post.warmup(r);
       }
-    } finally { restoreLakes(); }
+    } finally { restoreLakes(); restoreKinds(); }
     r.setCanvasTarget(this.views[0].target);
     this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();

@@ -65,7 +65,7 @@ Ohne angehaltene Shaderzeit weicht der Dschungelfluss viel stärker ab, weil Wol
 ## Offen
 
 1. **In Bewegung nur gemessen, nicht mit dem Auge gesehen,** und nur auf zwei von 17 Strecken.
-2. **Ruckler während der Fahrt** durch Shadertexte, die erst beim ersten Zeichnen entstehen (4C, Punkt 4). Das ist der nächste Schritt.
+2. **Ruckler während der Fahrt** durch Shadertexte, die erst beim ersten Zeichnen entstehen (4C, Punkt 4). Begonnen in 4CA ([everyKind.ts](../../src/game/render/everyKind.ts)): Von jeder Art wird schon beim Aufwärmen ein Objekt gezeichnet. Das längste Bild am Dschungelfluss sinkt damit von 446 auf 135 ms, gemessen neben laufender Prüfung. Was das an Ladezeit kostet, ist nicht gemessen.
 3. **Die 120-m-Schattenkarte** kostet am Dschungelfluss weiter rund 15 ms, die Kronen decken sie mehrfach zu.
 4. **Pflanzen und Felsfelder** nimmt die Verdeckungsprüfung nicht mit, sie sind ein Objekt je Art.
 5. Ferne Bauten zusammenfassen und weiche Detailwechsel (4B, Punkte 2 und 4).
