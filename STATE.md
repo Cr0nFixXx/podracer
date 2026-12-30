@@ -157,9 +157,9 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4BA
+**Step:** 2S
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
 
 Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist die Bildrate, weil der Auftraggeber in Issue #33 Ultra und Extrem auf der RTX 4090 als unspielbar meldet (an 9E gerichtet, dieselbe Engine).
 
@@ -171,7 +171,8 @@ Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist
 
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen.
+3. **2S abschließen:** WebGL2-Bilder von `mosespa`, `howler`, `canopy`, `oovo` ansehen (`/root/bin/s53/gl.sh` auf der GPU-Sandbox, Bogen `/root/out/runden/gl.jpg`). Runden auf WebGPU und Speicherbudget sind erledigt.
+4. **4B weiter:** Verdeckungsprüfung auf der Karte, danach Zwischenspeicher für die ferne Schattenkarte, Extrem messen.
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -318,7 +319,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T04:34Z | 4BA | `THIS` | Modultest `uniforms: a value`, Typprüfung; sonst nur Dokumente | PASS | Neuer Wächtertest. |
+| 2026-12-30T04:40Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | je Planet eine ganze Runde mit dem Autopiloten auf WebGPU, Stufe Hoch (`runden3.sh`) | PASS | Acht von acht, kein Absturz, keine Meldung, [Bilder](docs/verlauf/2026-12-30-abnahme-teil2.md). |
+| 2026-12-30T04:42Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | WebGL2, 12 s: `mosespa`, `howler`, `canopy`, `oovo` | PASS | Keine Fehler. Das Ergebnisfenster verdeckte die Szene, Bilder über `gl.sh`. |
+| 2026-12-30T04:34Z | 4BA | `344a9524bf4df9eee92a1860b71904b9af57fe72` | Modultest `uniforms: a value`, Typprüfung; sonst nur Dokumente | PASS | Neuer Wächtertest. |
 | 2026-12-30T04:32Z | 4BA | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | Messlauf Ultra 1920 x 1080 auf der GPU-Sandbox gegen `5f6be6b` | PASS | Boonta-Kessel 168,8 → 65,0 ms, Dschungelfluss 176,6 → 94,2 ms, keine Meldungen. |
 | 2026-12-30T04:27Z | 4BA | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | `s53_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 552 Modultests, 17 Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T04:16Z | 4BA | Arbeitsbaum | Modultests einzeln (`graphics:`, `visibility:`, `settings:`, `profile:`, `bench:`, `sight:`, `frame meter`) | PASS | 25 Tests. |
@@ -508,7 +511,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4BA: Wächtertest für gemeinsame Werte, Messwerte im Bericht, Speicherbudget.
+- `THIS`: 2S: ganze Runde je Planet, Abnahmebericht. Nur Dokumente.
+- **`344a9524bf4df9eee92a1860b71904b9af57fe72`:** 4BA: Wächtertest für gemeinsame Werte, Messwerte im Bericht, Speicherbudget.
 - **`1e84b745b1e8a40cc391991b8c678c1268f3ff61`:** 4BA: Ultra und Extrem nativ statt 150 %, halbe Strahlen auf trockenem Land, größere Bodenblöcke, Rundenzeiten im Messbericht, Bericht und Regeln.
 - **`e46a45fb581bc0eb4239317e678482e5f3b49f29`:** 4BA: Felsen und Pflanzen je Durchgang ausgesiebt, gemeinsame Puffer, kurzer Zeichenweg, FPS-Anzeige.
 - **`5f6be6bf5ce93402fcdd977c8554a4426f234ced`:** Issue #42: Einzeldatei-Bau aus den Pflichtprüfungen genommen. Nur Dokumente.
