@@ -4,6 +4,8 @@
 
 Anlass: „Berge, Felsen und Hänge neben der Strecke sitzen immer noch nicht korrekt auf dem Boden.“
 
+![Mos-Espa-Arena bei 64, 46 und 16 %, links vorher, rechts jetzt](2026-12-30-felswaende-ohne-luecke/vorher_nachher.jpg)
+
 ## Was falsch war
 
 1. **Bergnasen standen nackt da.** Wo ein Berg schmal ausläuft, endeten zwei Wände links und rechts davon. Ihre letzten 30 m verwittern absichtlich und decken nichts ab. Dazwischen stand das grobe Geländenetz, bis 90 m hoch und wie mit dem Lineal gezogen (Mos-Espa-Arena bei 64 %).

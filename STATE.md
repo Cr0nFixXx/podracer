@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `028ca4995687c0ba183c4b2eb4e0167f144b40de`
+**Last Successful Commit:** `b67acfd769a022837e57bd162132b6407297b2a0`
 
 **Remote:** `origin`
 
@@ -127,7 +127,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2LR
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 Sitzung 57, Gipfel für Ando Prime. Die letzte Arbeit der unterbrochenen Sitzung 56 (Bergsporne in `cliffFace.ts`) lag nur in `/root/w55` auf beiden Render-Sandboxes und ist gesichert. Dazu neu: Schnee in Rinnen auf allen Wänden ab rund 55 m über der Strecke. Ein 190 m hoher Gipfel bei 24 bis 26 % des Frostspalt-Rings sah vorher aus wie ein glatter Kühlturm.
 
@@ -517,9 +517,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T18:03Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-30T18:00Z | 2LR | `THIS` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
-| 2026-12-30T17:58Z | 2LR | `THIS` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
+| 2026-12-30T18:10Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T18:00Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
+| 2026-12-30T17:58Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
 | 2026-12-30T17:52Z | 2LR | Arbeitsbaum | ONLY= canyons (CPU-Sandbox) | FAIL | Frostspalt-Ring: Ein Wandende tauchte 38 m in den Hang und kam auf Weg 2 bei 19 % heraus, 14 m hoch. Behoben (`hind`). |
 | 2026-12-30T16:52Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
 | 2026-12-30T16:44Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | Rundblick Boonta, 12 Ansichten, und Arena bei 64, 46, 16 % (GPU-Sandbox, Ultra) | PASS | Keine gerade Schnittkante, keine glatte Scheibe, jede Wand sitzt auf dem Boden. 0 Meldungen. |
@@ -838,7 +838,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
+- **`THIS`:** 2LR: Quittung, Belegbilder zu Ando Prime und zu den Felswänden der Wüste.
+- **`b67acfd769a022837e57bd162132b6407297b2a0`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
 - **`028ca4995687c0ba183c4b2eb4e0167f144b40de`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).
 - **`77dd2dbec350ef6ac61cb64a6ed1f145a947d44b`:** 2KR: Arbeit der unterbrochenen Sitzung 55 gesichert.
 - **`4dd696d070f85913e9f6f6bbb624692efaffa30e`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
