@@ -214,3 +214,10 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 ## Umlaufende Texturen im Shader (29.12.2026, 2KZG)
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.
+
+## Offenes Land neben der Strecke (30.12.2026, 2OD)
+
+1. **`TrackDef.free` sagt, wo eine Seite offen ist**, `measureLand` misst im Spiel, wie weit. Neue Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, nie von Hand schätzen.
+2. Offene Seiten tragen `freeL`/`freeR` und haben keinen Fels, keine Schiene und keine Mauer. Wer etwas an den Rand baut, fragt diese beiden Merkmale zusammen mit `openL`/`openR` ab.
+3. Auf offenes Land kommt nichts, was einen Racer aufhält, außer auf den Inseln von `openGrove`. `field.roadClear` weist solche Stellen von selbst ab. Vorher standen dort 35 Hindernisse je Kilometer.
+4. Jeder Bau steht entweder in `coursePlaces` (das Land endet davor) oder in `courseSolids` (man fliegt darum herum). Ein Modultest wacht darüber.

@@ -11,6 +11,7 @@ import { setHqEnabled } from '../../src/game/pbrTex';
 import { setLandWorkerFactory } from '../../src/game/landWork';
 import { setTextureWorkerFactory } from '../../src/game/textures';
 import { stepPod, type PodState } from '../../src/game/physics';
+import { frameAt } from '../../src/game/trackBuilder';
 import { makeBoostAlarm } from '../../src/game/audio';
 import { pauseExitProbe, soundProbe } from './audioProbe';
 import { fieldFrame, prepareField } from './field';
@@ -328,9 +329,9 @@ function driveFrame(game: Game, keys: Set<string>) {
     else { G.camera.position.set(x0 + s.rx * side * 15 + s.tx * 9, pl.pos.y - 2.5, z0 + s.rz * side * 15 + s.tz * 9); G.camera.lookAt(x0 + s.tx * 4, pl.pos.y + 2.5, z0 + s.tz * 4); }
   } else if (view.startsWith('chase_')) { // the player's own view: chase_<idx>[_<lat>[_<speed m/s>]] – the pod on the main road at that sample, the real chase camera, field of view and head lamp (2026-11-23: "how far can I see at night in a storm?")
     const [, i0, l0, v0] = view.split('_'); const S = G.td.main.samples, idx = (+i0) % S.length, s = S[idx], lat = +(l0 ?? 0), speed = +(v0 ?? 100), pl = G.player;
-    const x0 = s.x + s.rx * lat, z0 = s.z + s.rz * lat;
-    pl.pos.set(x0, s.y + s.ramp + 2.85, z0); pl.yaw = Math.atan2(s.tx, s.tz); pl.path = 0; pl.idx = idx; pl.dead = 0; pl.invuln = 99; pl.grounded = true; pl.inRoof = s.roof > 0; pl.upper = false;
-    for (let k = 0; k < 40; k++) { pl.pos.x = x0; pl.pos.z = z0; pl.vel.set(s.tx * speed, 0, s.tz * speed); pl.yaw = Math.atan2(s.tx, s.tz); stepPod(pl, G.td, 1 / 60, G.clock + k / 60, 1, false); }
+    const x0 = s.x + s.rx * lat, z0 = s.z + s.rz * lat, course = (G as unknown as { open?: typeof G.td }).open ?? G.td; // (2OD: beside the road the pod stands on the land)
+    pl.pos.set(x0, frameAt(course.main, idx, x0, z0).groundY + 2.85, z0); pl.yaw = Math.atan2(s.tx, s.tz); pl.path = 0; pl.idx = idx; pl.dead = 0; pl.invuln = 99; pl.grounded = true; pl.inRoof = s.roof > 0; pl.upper = false;
+    for (let k = 0; k < 40; k++) { pl.pos.x = x0; pl.pos.z = z0; pl.vel.set(s.tx * speed, 0, s.tz * speed); pl.yaw = Math.atan2(s.tx, s.tz); stepPod(pl, course, 1 / 60, G.clock + k / 60, 1, false); }
     pl.pos.x = x0; pl.pos.z = z0; pl.invuln = 0; G.lensWet = 0; G.updateVisuals(); G.updateLens(1); for (let k = 0; k < 10; k++) G.updateCamera(0.5); // (updateLens: spray of the pod's own wake has settled on the lens)
     chase = true;
     // three seconds of weather around that camera (rain streaks, snow, gust banks need time to fill the air)

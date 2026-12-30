@@ -377,6 +377,8 @@ export interface TrackDef {
   alts?: AltDef[];
   /** 2OC, 2026-12-30: stretches of the river beside the road that can be flown, with their coves (riverRun.ts) */
   streams?: StreamDef[];
+  /** 2OD: stretches whose land beside the road can be flown (openLand.ts), found with tools/ci/seitenland.ts */
+  free?: FreeDef[];
   obstacles: [number, number, number][]; // from, to, count
   arches: number;
   difficulty: number; // 1..5
@@ -494,6 +496,12 @@ export const TRACKS: TrackDef[] = [
       { from: 0.5717, to: 0.6254, side: 1, hw: 15, coves: [[0.43, 15, 104], [0.82, 9, 62]] },
       { from: 0.7928, to: 0.8237, side: 1, hw: 15, coves: [[0.42, 14, 96]] },
       { from: 0.9352, to: 0.9575, side: 1, hw: 14, coves: [[0.5, 10, 72]] },
+    ],
+    // 2OD (2026-12-30, Issue #39): where the land beside the road can be flown, left and right. Found with `node tools/ci/out/seitenland.mjs jungle liste`; how far out is
+    // measured in the game against the land that is drawn (openLand.ts).
+    free: [
+      [0.0196, 0.0271, -1], [0.1203, 0.1923, -1], [0.2037, 0.2457, -1], [0.2532, 0.2741, -1], [0.3605, 0.4020, -1], [0.4162, 0.4392, -1], [0.5229, 0.5293, -1], [0.5313, 0.5427, -1], [0.5441, 0.5655, -1], [0.5736, 0.6083, -1], [0.6203, 0.6272, -1], [0.6364, 0.6428, -1], [0.6609, 0.6712, -1], [0.6887, 0.7273, -1], [0.7287, 0.7368, -1], [0.7766, 0.7891, -1], [0.7910, 0.8230, -1], [0.8266, 0.8336, -1], [0.8544, 0.8614, -1], [0.8639, 0.8775, -1], [0.8789, 0.8914, -1], [0.8928, 0.9081, -1], [0.9106, 0.9253, -1], [0.9267, 0.9326, -1], [0.9356, 0.9593, -1], [0.9607, 0.9704, -1],
+      [0.0196, 0.0271, 1], [0.0285, 0.0355, 1], [0.1214, 0.1728, 1], [0.1792, 0.1923, 1], [0.1959, 0.2023, 1], [0.2221, 0.2390, 1], [0.2404, 0.2474, 1], [0.2532, 0.2741, 1], [0.3605, 0.3970, 1], [0.3984, 0.4048, 1], [0.4278, 0.4476, 1], [0.5207, 0.5282, 1], [0.5441, 0.5505, 1], [0.5669, 0.6250, 1], [0.6331, 0.6428, 1], [0.6609, 0.6862, 1], [0.7004, 0.7140, 1], [0.7159, 0.7273, 1], [0.7771, 0.8236, 1], [0.8266, 0.8336, 1], [0.9267, 0.9326, 1], [0.9362, 0.9593, 1], [0.9607, 0.9704, 1],
     ],
     alts: [
       // 2OA (2026-12-29, found and flown by tools/ci/gabeln.ts): the aqueduct over the first loop, and behind the cave a fork of three ways: a side gorge and a bridge over the
@@ -872,4 +880,5 @@ export const DIFFICULTIES = [
   { id: 'normal', name: 'Normal', speed: 0.9, skill: 0.75 },
   { id: 'hard', name: 'Schwer', speed: 0.98, skill: 0.9 },
   { id: 'insane', name: 'Wahnsinn', speed: 1.05, skill: 1.0 },
-];import type { StreamDef } from './riverRun';
+];import type { FreeDef } from './openLand';
+import type { StreamDef } from './riverRun';

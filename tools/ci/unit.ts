@@ -2,6 +2,7 @@ import { CANYON_REV, canyonWalls, scree } from '../../src/game/canyon';
 import { Strata } from '../../src/game/strata';
 import { drawnTops, forkPlaces } from '../../src/game/forkMarks';
 import { bareSlopes } from './nackt';
+import { APRON_MIN, apronRise, edgeTop, groundUnder, guide, measureLand, openGrove, openView, riverProbe, type Apron } from '../../src/game/openLand';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
 import { hueAt } from '../../src/game/flora';
@@ -131,12 +132,12 @@ import { Behind } from '../../src/game/render/behind';
 import { showEveryKind } from '../../src/game/render/everyKind';
 import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
-import { courseLand } from '../../src/game/courses';
+import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
 import { rims } from '../../src/game/landSeal';
 import { CUT_FROM, cutByCell, cutLarge, FILL } from '../../src/game/render/pieces';
 import { FrameMeter } from '../../src/game/frameMeter';
 import { uniform } from '../../src/game/render/shared';
-import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
+import { surfaceOf, LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -8000,6 +8001,61 @@ test('Dschungelfluss: what stands on land keeps clear of every road, houses stan
 test('Dschungelfluss: a fork of three ways, its side roads are as wide as those of the desert (2OA)', () => {
   const td = trackOf('jungle'), alts = td.paths.filter(p => p.alt && p.alt !== 'river'); ok(alts.length >= 3, `${alts.length} side roads`); for (const p of alts) ok(Math.min(...p.samples.slice(30, -30).map(q => q.hw)) >= 16.5, `a ${p.alt} of ${Math.min(...p.samples.slice(30, -30).map(q => q.hw)).toFixed(1)} m`);
   let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= 3, `at most ${ways} ways side by side`);
+});
+// ---- the land beside the road can be flown (step 2OD, 2026-12-30, Issue #39) ----
+let openMemo: { td: TrackData; f: TerrainField; aprons: [Apron, Apron]; view: TrackData } | null = null;
+const openJungle = () => (openMemo ??= (() => { const { td, f, rows } = riverLand(), places = coursePlaces(td), aprons = measureLand(td, { height: f.heightAt, water: riverProbe(rows, td.main.samples), blocked: (x, z) => places.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + 2) ** 2) }); return { td, f, aprons, view: openView(td, aprons) }; })());
+/** One pod with its hands on the stick: keeps `want(sample)` metres from the centreline at full throttle. Returns what happened. */
+function flyBeside(view: TrackData, i0: number, i1: number, want: (i: number) => number, o: { guided?: boolean; from?: number; lean?: number } = {}) {
+  const S = view.main.samples, s0 = S[i0], lat0 = o.from ?? 0, p = racer(PODS[0], view, i0, lat0, frameAt(view.main, i0, s0.x + s0.rx * lat0, s0.z + s0.rz * lat0).groundY + 2.85); p.isPlayer = true; p.inRoof = false; p.grounded = true; p.invuln = 0; p.yaw = Math.atan2(s0.tx, s0.tz); p.vel.x = s0.tx * 90; p.vel.z = s0.tz * 90; p.input.throttle = 1;
+  const top = podParams(p).vmax0; let t = 0, idle = 0, longest = 0, far = 0, land = 0, step = 0, led = 0, way = 0; const bad: string[] = [];
+  for (let f = 0; f < 60 * 60; f++) {
+    const s = S[p.idx], lat = (p.pos.x - s.x) * s.rx + (p.pos.z - s.z) * s.rz; if (p.path === 0 && p.idx >= i1) return { t, far, land, longest, step, led, way, bad, lat, dead: p.dead, idx: p.idx };
+    const main = p.path === 0 ? p.idx : Math.round(view.paths[p.path].mainFrom + (view.paths[p.path].mainTo - view.paths[p.path].mainFrom) * p.idx / (view.paths[p.path].samples.length - 1)), q = S[main], own = (p.pos.x - q.x) * q.rx + (p.pos.z - q.z) * q.rz, ahead = S[Math.min(S.length - 1, main + 14)];
+    const h = Math.atan2(ahead.tx, ahead.tz) - Math.max(-1, Math.min(1, (want(main) - own) / 40)) * (o.lean ?? 0.4); let e = h - p.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); p.input.steer = Math.max(-1, Math.min(1, -e * 3.2));
+    for (let k = 0; k < 2; k++) { t += 1 / 120; const y = p.groundY, was = p.path; stepPod(p, view, 1 / 120, t, 1, false); way += Math.hypot(p.vel.x, p.vel.z) / 120; if (o.guided !== false) led = Math.max(led, guide(p, view, 1 / 120, top)); if (was === p.path) step = Math.max(step, Math.abs(p.groundY - y)); for (const ev of p.events) if (ev.type === 'fall' || ev.type === 'explode' || (ev.type === 'wall' && Math.abs(own) > q.hw + 1) /* (at the edge of the road itself a wall is what it always was) */) bad.push(`${ev.type} (${ev.strength.toFixed(0)}) at ${main}, ${own.toFixed(0)} m beside`); p.events.length = 0; }
+    const out = Math.abs(own) - q.hw; far = Math.max(far, out); if (out > 3) land++; idle = p.grounded ? 0 : idle + 1; longest = Math.max(longest, idle); if (p.dead > 0) { bad.push(`dead at ${main}, ${own.toFixed(0)} m beside`); return { t, far, land, longest, step, led, way, bad, lat: own, dead: p.dead, idx: main }; }
+  }
+  bad.push('never arrived'); return { t, far, land, longest, step, led, way, bad, lat: 0, dead: 0, idx: -1 };
+}
+test('Dschungelfluss: the land beside the road is open – wherever the plan says so one gets out, on two fifths of both sides, and it is the land one sees (2OD)', () => {
+  const { td, f, aprons } = openJungle(), S = td.main.samples, def = td.def; ok(def.free!.length >= 40, `${def.free!.length} stretches`);
+  for (const [a, b, side] of def.free!) { let top = 0; for (let i = Math.round(a * td.N); i <= Math.min(td.N - 1, Math.round(b * td.N)); i++) top = Math.max(top, aprons[side > 0 ? 1 : 0].reach[i]); ok(top >= APRON_MIN, `free ${a} … ${b} ${side > 0 ? 'right' : 'left'}: only ${top.toFixed(0)} m`); }
+  // no building stands where one flies: the land ends before it, or it is solid
+  const solid = courseSolids(td), ends = coursePlaces(td); for (const s of riverStands(td)) ok([...solid, ...ends].some(p => Math.hypot(p.x - s.x, p.z - s.z) < 2), `${s.part} at ${s.i} can be flown through`);
+  aprons.forEach((A, k) => { const side = k ? 1 : -1, open = A.reach.filter(v => v > 0).length / td.N, wide = A.reach.filter(v => v >= 20).length / td.N; ok(open > 0.36 && wide > 0.24, `${k ? 'right' : 'left'}: open ${(open * 100).toFixed(0)} %, twenty metres and more ${(wide * 100).toFixed(0)} %`); let off = 0, n = 0; for (let i = 0; i < td.N; i += 12) { const s = S[i]; if (A.reach[i] < 12) continue; ok(!(side > 0 ? s.rockR : s.rockL) && !((side > 0 ? s.hR : s.hL) > 0), `a border stands in open land at ${i}`); ok(!s.roof && !s.gap && !s.bridge && !s.underpass, `open beside a building at ${i}`); for (let d = 4; d < A.reach[i] - 3; d += 4) { const x = s.x + s.rx * side * (s.hw + d), z = s.z + s.rz * side * (s.hw + d), y = edgeTop(s, side) + apronRise(A, i, d); n++; if (f.heightAt(x, z) > y + 1.2) off++; } } ok(off / n < 0.01, `${off} of ${n} places: the land stands higher than the pod is told`); });
+});
+test('Dschungelfluss: a person flies out as far as the land goes and is led back – no fall, no wall, no lost ground, on every open stretch (2OD)', () => {
+  const { td, view, aprons } = openJungle(), said: string[] = [], knocks: string[] = []; let tries = 0, land = 0, hard = 0;
+  for (const [a, b, side] of td.def.free!) {
+    const i0 = Math.max(4, Math.round(a * td.N) - 60), i1 = Math.min(td.N - 6, Math.round(b * td.N) + 70); let s = i0; while (s < i1 && (td.main.samples[s].gap || td.main.samples[s].roof)) s++;
+    // (out as soon as there is somewhere to go, and hard against the end of it)
+    const mid = (Math.round(a * td.N) + Math.round(b * td.N)) / 2, A = aprons[side > 0 ? 1 : 0].reach, r = flyBeside(view, s, i1, i => (i > mid + (i1 - mid) * 0.55 || !(A[Math.min(td.N - 1, i + 12)] > 8) ? 0 : side * 300)); tries++; land += r.land;
+    for (const w of r.bad) { if (w.startsWith('wall')) { hard++; knocks.push(`${a} ${side > 0 ? 'right' : 'left'}: ${w}`); } else said.push(`${a} ${side > 0 ? 'right' : 'left'}: ${w}`); } if (r.longest > 180) said.push(`${a} ${side > 0 ? 'right' : 'left'}: ${r.longest} pictures in the air`); if (r.step > 1.6) said.push(`${a} ${side > 0 ? 'right' : 'left'}: a step of ${r.step.toFixed(1)} m`);
+  }
+  ok(!said.length, `${said.length} of ${tries}: ${said.slice(0, 6).join(' | ')}`); ok(land > tries * 25, `${land} pictures over land in ${tries} flights`); ok(hard <= tries * 0.06, `${hard} knocks against the end of the land in ${tries} flights: ${knocks.slice(0, 8).join(' | ')}`); ok(Math.max(...aprons.flatMap(q => [...q.reach])) > 80, 'nowhere wide');
+});
+test('Dschungelfluss: rivals keep their road – the track they fly has the walls it had, only the view of a person is open (2OD)', () => {
+  const { td, view } = openJungle(), plain = buildTrack({ ...td.def, free: undefined }); eq(view.main.samples.length, td.main.samples.length, 'samples:'); let open = 0;
+  td.main.samples.forEach((s, i) => { const q = plain.main.samples[i], v = view.main.samples[i]; ok(s.wallL === q.wallL && s.wallR === q.wallR && s.hw === q.hw && s.y === q.y && s.vmax === q.vmax, `the track of the rivals has changed at ${i}`); if (v.wallL > s.wallL + 5 || v.wallR > s.wallR + 5) open++; }); ok(open > td.N * 0.45, `${open} open samples`); eq(td.obstacles.length, plain.obstacles.length, 'obstacles:'); ok(!td.main.apron && !!view.main.apron, 'the ground beside the road belongs to the view alone');
+});
+test('Dschungelfluss: over land nobody is faster than on the inside edge of the road (2OD)', () => {
+  const { td, view, aprons } = openJungle(), S = td.main.samples, slow: string[] = []; let n = 0;
+  for (let i = 60; i < td.N - 260; i += 40) {
+    let bend = 0; for (let k = 0; k < 120; k += 6) bend += S[i + k].curv / 20; if (Math.abs(bend) < 0.0022) continue; const side = bend > 0 ? 1 : -1, A = aprons[side > 0 ? 1 : 0]; let room = 99; for (let k = 10; k < 110; k++) room = Math.min(room, A.reach[i + k]); if (room < 16) continue;
+    const go = (d: number) => flyBeside(view, i, i + 120, j => side * (S[j].hw + d), { from: side * (S[i].hw - 6), lean: 0.5 }), edge = go(-6), land = go(Math.min(40, room - 6)); if (edge.bad.length || land.bad.length) continue; n++; if (land.t < edge.t * 0.975) slow.push(`${i}: ${edge.t.toFixed(2)} s on the road, ${land.t.toFixed(2)} s over land (R ${(1 / Math.abs(bend)).toFixed(0)} m, ${land.far.toFixed(0)} m out, ${(land.way / land.t).toFixed(0)} against ${(edge.way / edge.t).toFixed(0)} m/s)`);
+  }
+  ok(n >= 2, `only ${n} bends to compare`); ok(!slow.length, `${slow.length} of ${n}: ${slow.slice(0, 5).join(' | ')}`);
+});
+test('Dschungelfluss: open land is no slalom – between a few islands of forest nothing stands that would stop a pod, and trees and houses that do stand there are solid (2OD)', () => {
+  const { td, aprons } = openJungle(), S = td.main.samples, { inside, grove } = openGrove(td, aprons); let land = 0, wood = 0;
+  for (let i = 0; i < td.N; i += 6) for (const k of [0, 1]) for (let d = 4; d < aprons[k].reach[i]; d += 6) { const s = S[i], o = (k ? 1 : -1) * (s.hw + d), x = s.x + s.rx * o, z = s.z + s.rz * o; ok(inside(x, z), `${d} m beside sample ${i} is open and not on the map`); land++; if (grove(x, z)) wood++; } ok(wood / land > 0.02 && wood / land < 0.14, `${(wood / land * 100).toFixed(1)} % of the land under trees`);
+  // a trunk in the way stops a pod of a person, and nobody else knows of it
+  let at = -1; for (let i = 200; i < td.N - 200 && at < 0; i++) if (aprons[0].reach[i] > 40 && aprons[0].reach[i + 60] > 40) at = i; const s = S[at + 40], o = -(s.hw + 18), tree = { x: s.x + s.rx * o, y: s.y, z: s.z + s.rz * o, r: 1.2 }, view = openView(td, aprons, [tree]); eq([...Array(3)].flatMap((_, k) => view.obstaclesByPath[0].get(Math.floor((at + 40) / 10) + k - 1) ?? []).filter(q => q.kind === 4 && q.x === tree.x).length, 1, 'the tree in the view:'); ok(![...td.obstaclesByPath[0].values()].flat().some(q => q.x === tree.x), 'the rivals would dodge a tree beside the road');
+  const p = racer(PODS[0], view, at, -(S[at].hw + 18), 0); p.isPlayer = true; p.inRoof = false; p.invuln = 0; p.pos.y = frameAt(view.main, at, p.pos.x, p.pos.z).groundY + 2.85; p.grounded = true; const dx = tree.x - p.pos.x, dz = tree.z - p.pos.z, l = Math.hypot(dx, dz); p.yaw = Math.atan2(dx, dz); p.vel.x = dx / l * 60; p.vel.z = dz / l * 60; let slow = 99; for (let k = 0; k < 220; k++) { p.input.throttle = 0; stepPod(p, view, 1 / 120, k / 120, 1, false); slow = Math.min(slow, Math.hypot(p.vel.x, p.vel.z)); } ok(slow < 45, `a pod flew through a tree (${slow.toFixed(0)} m/s)`);
+});
+test('Dschungelfluss: beside the road over water it is the river that answers – spray, waves and sound (2OD)', () => {
+  const { td, view, aprons } = openJungle(), S = td.main.samples; let wet = 0, dry = 0; for (let i = 0; i < td.N; i += 10) for (const k of [0, 1]) { const r = aprons[k].reach[i]; for (const d of [0, 6, 14, 26]) { if (d > r) continue; const q = groundUnder(view, { path: 0, idx: i, lat: (k ? 1 : -1) * (S[i].hw + d) })!; if (surfaceOf(q.surf).id === 'river' && q !== view.main.samples[i]) wet++; else dry++; } } ok(wet > 300 && dry > 300, `${wet} places on water, ${dry} on land`); eq(groundUnder(td, { path: 0, idx: 900, lat: 60 }), S[900], 'without open land:');
 });
 // ---- the river can be flown (step 2OC, 2026-12-30, Issue #39) ----
 test('Dschungelfluss: the river can be flown – six stretches with coves, more than two kilometres and a half, no other place of the course has moved (2OC)', () => {

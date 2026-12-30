@@ -32,7 +32,7 @@ export const deckFloors = (td: TrackData): { bridge: Floor; tunnel: Floor } | un
 
 // ---------------------------------------------------------------- the edge
 /** Where the other worlds have a rail beside the road. `trackDetail.ts` asks the same question. */
-export const railed = (s: Sample, side: number) => !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR : s.openL) && !s.gap && !s.zeroG && !s.lake;
+export const railed = (s: Sample, side: number) => !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR || s.freeR : s.openL || s.freeL) && !s.gap && !s.zeroG && !s.lake;
 
 export interface EdgeInput { td: TrackData; /** height of the land */ heightAt: (x: number, z: number) => number; geometry: number }
 

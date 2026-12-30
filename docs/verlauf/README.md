@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 30.12. | [Dschungelfluss-Sprint: freies Fliegen neben der Strecke](2026-12-30-freies-land.md) | Sechs neue Modultests, davon einer mit 49 Ausflügen über Land, Bilder auf WebGPU, Pflichtlauf. Von keinem Menschen geflogen, Urteil des Auftraggebers offen |
 | 30.12. | [Ladezeit: der Fels entsteht nebenher](2026-12-30-ladezeit.md) | Ladezeit und Ruckler vorher und nachher auf der GPU-Sandbox, Land und Texturen bitgleich, vier neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 30.12. | [Bildrate: was hinter einer Wand steht, wird nicht gezeichnet](2026-12-30-verdeckung.md) | Messlauf vorher und nachher, Bilder alt gegen neu bei gleicher Shaderzeit, Probe im Flug, vier neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 30.12. | [Bildrate: nur noch zeichnen, was man sieht](2026-12-30-bildrate.md) | Messlauf vorher und nachher auf der GPU-Sandbox, Bilder alt gegen neu, drei Modultests. Auf der RTX 4090 nicht gemessen |

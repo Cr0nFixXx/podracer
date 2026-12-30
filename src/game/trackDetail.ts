@@ -179,7 +179,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   for (const path of td.paths) {
     const P = path.samples, n = P.length;
     for (const side of [-1, 1]) {
-      const ok = (s: Sample) => !(ownEdge && !s.lake) && !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR : s.openL) && !s.gap && !s.zeroG;
+      const ok = (s: Sample) => !(ownEdge && !s.lake) && !((side > 0 ? s.hR : s.hL) > 0) && !(side > 0 ? s.openR || s.freeR : s.openL || s.freeL) && !s.gap && !s.zeroG;
       let prev = false, prevRail = false, along = 0, postCount = 0;
       for (let i = 0; i < n; i += 2) {
         const s = P[i]; const on = ok(s); if (i > 0) along += 4;
@@ -209,7 +209,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
           }
         }
         prev = on; prevRail = rail;
-        if (path.id === 0 && i % 6 === 0 && !s.gap && s.ramp === 0 && !s.lake && !(side > 0 ? s.openR : s.openL) && !(side > 0 ? s.rockR : s.rockL)) { // (no studs along a natural rock border)
+        if (path.id === 0 && i % 6 === 0 && !s.gap && s.ramp === 0 && !s.lake && !(side > 0 ? s.openR || s.freeR : s.openL || s.freeL) && !(side > 0 ? s.rockR : s.rockL)) { // (no studs along a natural rock border)
           const lat = side * (s.hw - 0.72);
           (side > 0 ? studsA : studsB).push(M(s.x + s.rx * lat, surf(s, lat) + 0.015 + dOff, s.z + s.rz * lat, roadQ(i, lat)));
         }
@@ -294,7 +294,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
       for (const side of [-1, 1]) {
         let prev = false;
         for (let i = 0; i < n; i += 2) {
-          const s = P[i]; const on = !s.gap && s.ramp === 0 && !(side > 0 ? s.openR : s.openL) && !s.zeroG && !s.lake && !(soft && (soft.same.includes(s.surf) || banked(s, side)));
+          const s = P[i]; const on = !s.gap && s.ramp === 0 && !(side > 0 ? s.openR || s.freeR : s.openL || s.freeL) && !s.zeroG && !s.lake && !(soft && (soft.same.includes(s.surf) || banked(s, side)));
           if (on) {
             const wall = Math.min(side > 0 ? s.wallR : s.wallL, s.hw + 0.4);
             // strength of the drift: slow swell along the track (soft drifts: no jump from one block of samples to the next)
@@ -332,7 +332,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     let i = 0;
     while (i < N) {
       const c0 = S[i].curv;
-      if (Math.abs(c0) < 1 / 230 || S[i].gap || S[i].ramp > 0 || S[i].lake || S[i].rockL || S[i].rockR) { i++; continue; } // (no kerbs on lakes / plateaus, none on natural ground with rock borders)
+      if (Math.abs(c0) < 1 / 230 || S[i].gap || S[i].ramp > 0 || S[i].lake || S[i].rockL || S[i].rockR || S[i].freeL || S[i].freeR) { i++; continue; } // (no kerbs on lakes / plateaus, none on natural ground with rock borders)
       const side = c0 > 0 ? 1 : -1; let j = i;
       while (j < N && Math.abs(S[j].curv) > 1 / 300 && Math.sign(S[j].curv) === side && !S[j].gap && S[j].ramp === 0 && !S[j].lake) j++;
       if (j - i >= 12) {

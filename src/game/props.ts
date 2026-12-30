@@ -45,7 +45,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   const cyanGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color('#42dcff').multiplyScalar(1.25) });
   disp.push(metal, darkMetal, cyanGlow);
   const floatWorld = theme.terrain === 'prison' || theme.terrain === 'ocean';
-  const sideOK = (s: Sample, side: number) => !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake && !(s.roof > 0) && !(side > 0 ? s.openR : s.openL) && !((side > 0 ? s.hR : s.hL) > 0);
+  const sideOK = (s: Sample, side: number) => !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake && !(s.roof > 0) && !(side > 0 ? s.openR || s.freeR : s.openL || s.freeL) && !((side > 0 ? s.hR : s.hL) > 0);
   // Ground elevation for roadside posts: sinks into true terrain on land worlds, or seats into road-edge bracket on prison/ocean
   const postBaseY = (s: Sample, side: number, x: number, z: number) => {
     const ey = s.y - side * s.hw * s.bank;

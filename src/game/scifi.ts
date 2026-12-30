@@ -64,7 +64,7 @@ export function addSciFi(td: TrackData, theme: ThemeDef, group: THREE.Group, dis
   if (!sci) return;
 
   // ---------- 2. holographic panels on grounded/cantilevered masts + 3. bracket-mounted beacons + 4. energy conduits ----------
-  const sideFree = (s: Sample, sd: number) => !s.lake && (sd > 0 ? s.hR : s.hL) === 0 && !(sd > 0 ? s.openR : s.openL) && !s.gap && !(s.roof > 0) && !s.zeroG && !s.bridge && !s.underpass;
+  const sideFree = (s: Sample, sd: number) => !s.lake && (sd > 0 ? s.hR : s.hL) === 0 && !(sd > 0 ? s.openR || s.freeR : s.openL || s.freeL) && !s.gap && !(s.roof > 0) && !s.zeroG && !s.bridge && !s.underpass;
   const panels: THREE.BufferGeometry[] = [], solids: THREE.BufferGeometry[] = [], glows: THREE.BufferGeometry[] = [];
   const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), qRd = new THREE.Quaternion();
   let n = 0;

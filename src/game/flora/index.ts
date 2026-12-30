@@ -70,6 +70,8 @@ export class Plants {
   }
   /** a glade: nothing grows where something was built. Before `finish` */
   clear(free: (x: number, z: number, y: number) => boolean, places: { x: number; z: number; r: number }[]) { for (const l of this.stands.values()) for (const s of l) for (const p of s.plants) if (free(p.x, p.z, p.y)) p.scale = 0; this.glades.push(...places); }
+  /** what a pod can fly against: the trunks of everything that stands higher than a person (2OD) */
+  trunks(): { x: number; y: number; z: number; r: number }[] { const out: { x: number; y: number; z: number; r: number }[] = []; for (const [id, l] of this.stands) { const w = kind(id).wood; if (!w || w.h < 5) continue; for (const s of l) for (const p of s.plants) if (p.scale > 0 && w.r * p.scale > 0.5 /* (a pod pushes thinner ones aside) */) out.push({ x: p.x, y: p.y, z: p.z, r: w.r * p.scale * 1.05 }); } return out; }
   finish() { for (const l of this.stands.values()) for (const s of l) { s.finish(); this.group.add(s.group); } }
   /** the pictures for the distance, once, with the renderer of the game */
   bake(renderer: THREE.WebGPURenderer) { for (const l of this.stands.values()) for (const s of l) s.bake(renderer); }

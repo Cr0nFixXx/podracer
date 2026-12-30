@@ -25,6 +25,7 @@ import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
+import { groundUnder, guide, openView } from './openLand';
 import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
@@ -127,6 +128,8 @@ export class Game {
   container: HTMLDivElement; profile: Profile; cb: Callbacks;
   renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene();
   world!: World; td!: TrackData; particles!: Particles;
+  /** 2OD: the track as pods flown by people meet it, with the open land beside the road (openLand.ts). The same as `td` where a course has none */
+  private open!: TrackData;
   /** 2026-12-12 (splitscreen): who flies and how the window is shared (session.ts); one view per human (playerView.ts). `cur` is the
    *  view being worked on – the fields below (`player`, `camera`, `post`, `camMode` …) read and write it. Outside the per-view loops
    *  it is view 1: the test harness (`__podracer.player`, `.camera`, `.post`) sees the game as before. */
@@ -326,7 +329,7 @@ export class Game {
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
-    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.world.plants?.bake(this.renderer);
+    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.open = openView(this.td, this.world.open?.aprons ?? null, this.world.open?.solids); this.world.plants?.bake(this.renderer);
     photos?.paintSkyline(this.world.group, theme.fogColor);
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -681,7 +684,7 @@ export class Game {
     // physics substeps
     this.acc += dt; const h = 1 / 120; let steps = 0;
     while (this.acc >= h && steps < 6) {
-      for (const p of this.pods) if (!p.remote) stepPod(p, this.td, h, this.raceTime, this.gripMul, frozen, this.heatMul);
+      for (const p of this.pods) if (!p.remote) { const own = p.isPlayer; stepPod(p, own ? this.open : this.td, h, this.raceTime, this.gripMul, frozen, this.heatMul); if (own) guide(p, this.open, h, podParams(p).vmax0); } // (2OD: only people fly beside the road)
       this.podCollisions();
       this.acc -= h; steps++;
     }
@@ -810,9 +813,9 @@ export class Game {
     const water = this.world.water;
     if (water) {
       water.follow(this.camera);
-      if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.td);
+      if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.open);
       // Outside a wet basin there is no need to solve rain on an invisible window.
-      const p = this.player, sample = this.td.paths[p.path]?.samples[p.idx];
+      const p = this.player, sample = groundUnder(this.open, p);
       const wet = sample?.lake && !sample.roof && splashes(surfaceOf(sample.surf));
       water.settle(dt, wet ? this.sea : undefined);
     }
@@ -1089,7 +1092,7 @@ export class Game {
           if (p.isPlayer || dist < 130) this.audio.cues?.impact('break', 18 + 9 * e.strength, this.soundPan(e.x, e.z), p.isPlayer ? 0 : dist);
         } else if (e.type === 'land') {
           if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8);
-          if (p.isPlayer) this.audio.cues?.impact('land', e.strength, 0, 0, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id);
+          if (p.isPlayer) this.audio.cues?.impact('land', e.strength, 0, 0, surfaceOf(groundUnder(this.open, p)?.surf).id);
         } else if (e.type === 'explode') {
           if (!p.remote) this.tell(this.world.breakage.blast(e.x, e.y, e.z, 15, 24, this.raceTime * 1000, this.net?.slot ?? 0));
           if (dist < 480) { // the pod flies apart in its own colours
@@ -1183,7 +1186,7 @@ export class Game {
       // Keep the fluid field continuous. Thin only the distant airborne layer.
       if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);
       // Slide plume: the rear steps out and throws ground material (or spray) sideways + a few skid sparks
-      if (p.sliding && !surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).liquid && (p.isPlayer || (dist > 24 && dist < 120))) {
+      if (p.sliding && !surfaceOf(groundUnder(this.open, p)?.surf).liquid && (p.isPlayer || (dist > 24 && dist < 120))) {
         this.particles.dust(this.tmpV.set(p.pos.x - Math.sin(p.yaw) * 3, p.groundY + 0.2, p.pos.z - Math.cos(p.yaw) * 3), p.vel, this.dustCol, 2, p.isPlayer ? 1.6 : 0.6);
         if (p.isPlayer && this.particles.chance(0.45)) this.particles.sparks(this.tmpV.set(p.pos.x, p.groundY + 0.3, p.pos.z), UP, p.vel, 2);
       }
@@ -1204,7 +1207,7 @@ export class Game {
    *  right of the cockpit and are actually visible; rivals closer than 24 m ahead of the camera keep only a hint. */
   private podWake(p: PodState, dist: number, sp: number) {
     if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2)) return;
-    const smp = this.td.paths[p.path].samples[p.idx];
+    const smp = groundUnder(this.open, p)!;
     const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(smp && smp.roof > 0 && !p.upper); // dry inside tunnels
     const envP = podEnvelope(p.def), cyD = Math.cos(p.yaw), syD = Math.sin(p.yaw);
     const near = !p.isPlayer && dist < 24 ? 0.3 : 1, aD = (p.isPlayer ? 0.42 : 0.36) * near * this.dustAmt;
@@ -1513,7 +1516,7 @@ export class Game {
 
   /** HUD hint for the ground under the player */
   private surfaceHud(): { surface: string; surfaceFx: string } {
-    const p = this.player, sf = surfaceOf(this.td.paths[p.path]?.samples[p.idx]?.surf);
+    const p = this.player, sf = surfaceOf(groundUnder(this.open, p)?.surf);
     // (2026-11-23: the surfaces differ clearly now – ice "sehr glatt", mud brakes AND slips. The line is 224 px wide: with a long
     //  surface name – „Dünen · tiefer Sand" – only one word fits behind it.)
     const fx = sf.heat >= 3 ? 'Boost nur ganz kurz' : sf.slip ? 'sehr glatt' : sf.heat >= 1.25 ? 'Triebwerke heizen auf' : sf.vmax <= 0.92 && sf.grip <= 0.82 ? 'bremst · rutschig' : sf.vmax <= 0.95 ? 'bremst' : sf.grip <= 0.8 ? 'wenig Haftung' : sf.grip < 0.95 ? 'rutschig' : '';

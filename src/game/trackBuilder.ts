@@ -1,3 +1,4 @@
+import { apronRise, freeSides, type Apron } from './openLand';
 import { addStreams, type StreamAt } from './riverRun';
 import * as THREE from 'three';
 import type { TrackDef } from './data';
@@ -62,6 +63,8 @@ export interface Sample {
   lake?: boolean; lakeY?: number; lakeL?: number; lakeR?: number; lvl?: number;
   /** 2OC: a river that can be flown lies beside this sample of the main road (riverRun.ts) */
   stream?: StreamAt;
+  /** 2OD: the land on this side can be flown (openLand.ts): no rock border, no rail, the road runs out into it */
+  freeL?: boolean; freeR?: boolean;
   bridge?: boolean; // elevated overpass viaduct crossing over a lower stretch of the track
   underpass?: boolean; // lower stretch passing beneath an elevated track bridge
   vmax: number; // ai reference speed
@@ -107,6 +110,8 @@ export interface ZgRock {
 export interface Hazard { idx: number; lat: number; r: number; x: number; y: number; z: number; period: number; phase: number; duty: number; state: number; }
 
 export interface Path {
+  /** 2OD: open land beside the road, left and right. Only in the view of the track that pods flown by people use (`openView`) */
+  apron?: [Apron, Apron];
   id: number;
   samples: Sample[];
   closed: boolean;
@@ -1408,6 +1413,7 @@ export function buildTrack(def: TrackDef): TrackData {
     setPieces.push(sp);
   }
   // 2OC, 2026-12-30: the rivers one can fly on come last, on stretches nothing else stands on – no other place of the course moves by them
+  if (def.free) freeSides(def.free, samples);
   if (def.streams) addStreams(def.streams, paths, { ds: DS, inset: RAIL_INSET, make: (x, y, z, hw, s) => makeSample(new THREE.Vector3(x, y, z), hw, s), finish: S => finalizeSamples(S, false), fail: why => console.warn(`[track ${def.id}] ${why}`) });
   const obstaclesByPath: Map<number, Obstacle[]>[] = paths.map(() => new Map());
   for (const o of obstacles) {
@@ -1510,7 +1516,10 @@ export function frameAt(path: Path, idx: number, x: number, z: number): Frame {
   const e = hw > 0.1 ? Math.abs(clampedLat) / hw : 0;
   // Exact rendered road-surface elevation including camber crown, curb edge lip & displacement allowance
   const crown = (1 - e * e) * 0.2 + (e > 0.88 ? ((e - 0.88) / 0.12) * 0.18 : 0) + 0.08;
-  return { idx, lat, along, groundY: y + ramp - clampedLat * bank + crown, gap: s.gap, zeroG: s.zeroG, hw, wallL: s.wallL + (s2.wallL - s.wallL) * f, wallR: s.wallR + (s2.wallR - s.wallR) * f, s };
+  // 2OD: beyond the edge the road's ground goes over into the land. Within a river that can be flown the edge stays where it is: the physics changes to the water's road there.
+  const land = path.apron?.[lat < 0 ? 0 : 1], out = Math.abs(lat) - hw; let wide = hw, rise = 0;
+  if (land && out > 0 && land.reach[idx] > 0) { const w = s.stream; rise = apronRise(land, idx + Math.max(-1, Math.min(1, along / DS)), out); wide = w && w.side === (lat < 0 ? -1 : 1) && w.a + out < w.b - 0.6 ? Math.max(hw, Math.abs(lat)) : hw + land.reach[idx]; }
+  return { idx, lat, along, groundY: y + ramp - clampedLat * bank + crown + rise, gap: s.gap, zeroG: s.zeroG, hw: wide, wallL: s.wallL + (s2.wallL - s.wallL) * f, wallR: s.wallR + (s2.wallR - s.wallR) * f, s };
 }
 
 /** Seed at 150–200 m intervals. The rounded return bends stay at least 80 m

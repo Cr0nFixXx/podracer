@@ -12,6 +12,7 @@
 // What the field does not know: where the water ends. Waves run on under the shore – they are only drawn on water.
 //
 // Pure data, no three.js: the node checks use it (tools/ci/unit.ts, "water: …").
+import { groundUnder } from './openLand';
 import type { TrackData } from './trackBuilder';
 import { boostThrust, HOVER, type PodState } from './physics';
 import { podEnvelope } from './podDesigns';
@@ -304,7 +305,7 @@ export class WakeLayer {
     let n = 0;
     for (const p of pods) {
       let st = this.last.get(p); if (!st) { st = [{ on: false, x: 0, z: 0 }, { on: false, x: 0, z: 0 }]; this.last.set(p, st); }
-      const q = td.paths[p.path]?.samples[p.idx], lift = p.pos.y - p.groundY - HOVER;
+      const q = groundUnder(td, p), lift = p.pos.y - p.groundY - HOVER;
       const molten = this.liquid === 'lava';
       const contact = q && !q.gap && !p.zeroG && !(p.dead > 0) && (molten ? surfaceOf(q.surf).liquid === 'lava' : splashes(surfaceOf(q.surf)));
       if (!contact) { st[0].on = st[1].on = false; continue; }

@@ -16,6 +16,12 @@ Stand 23.12.2026. [Simulation](../../src/game/physics.ts) · [Rennablauf](../../
 4. Bei Überkopfbauten nur Ecken unter dem Bauwerk für Ober- und Unterkante verwenden. Bei Bögen folgt die seitliche Höhe derzeit der gepolsterten Ellipse an der Pod-Mitte. Nach der Korrektur die Pose nicht aus einem veralteten Punktsatz lesen.
 5. Rampen geben Geschwindigkeit mit, der Flug hängt von Tempo und Fluglage ab. Die Klippenregel gilt an der Gegenseite weiter Lücken, nicht bei jedem Abwurf. Eine normale Landung ist kein Absturz. In Zero-G führt eine Feder zur Röhrenachse. Kollisionsort und KI-Vorhalt für wandernde Asteroiden aus derselben Rennzeit berechnen.
 
+## Neben der Strecke (30.12.2026, 2OD)
+
+- **Zwei Sichten auf dieselbe Strecke:** Menschen fliegen in `Game.open` (`openView`), Gegner in `Game.td`. Beide haben dieselben Stützstellen, nur Wände, Boden und Hindernisse neben der Piste unterscheiden sich. `aiInputs` nie die offene Sicht geben, sonst weichen Gegner ins Land aus.
+- `frameAt` liefert neben der Fahrbahn die Höhe des Landes, sobald der Weg eine `apron` hat. Nach jedem Schritt folgt für Menschen `guide`: Es lenkt vor dem Ende des Landes zurück und bremst.
+- Was der Racer unter sich hat (Gischt, Ton, Wellen, HUD), kommt aus `groundUnder(this.open, p)`, nicht aus `samples[p.idx]`.
+
 ## Fahrzustände
 
 | Zustand | Vertrag |
