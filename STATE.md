@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `97610f856f1f450e8435e3eaee4c001dc9a28fca`
+**Last Successful Commit:** `fe7ad67c92c6693e622c31ad4699451b47277239`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 50
+**Session Number:** 52
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -103,7 +103,7 @@ Part of the Skill: arena-wa-state
    - [x] *2O: Baroonda: Weltsatz*
    - [x] *2OA: Dschungelfluss-Sprint*
    - [x] *2OB: Kronendach-Ring*
-   - [ ] *2OC: Dschungelfluss-Sprint, Issue #39: Buchten, Flug über dem Fluss, Wellen und Gischt nach Tempo, Regenwald*
+   - [x] *2OC: Dschungelfluss-Sprint, Issue #39: Buchten, Flug über dem Fluss, Wellen und Gischt nach Tempo, Regenwald*
    - [x] *2P: Aquilaris: Weltsatz*
    - [x] *2PA: Aquilaris-Küstenlauf*
    - [x] *2PB: Hufeisenriff-Sprint*
@@ -113,6 +113,8 @@ Part of the Skill: arena-wa-state
    - [ ] *2R: Ilum: Weltsatz*
    - [ ] *2RA: Kristallschlucht-Sprint*
    - [ ] *2RB: Prismen-Ring*
+   - [ ] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
+   - [ ] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [ ] *2S: Abnahme Teil 2*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
@@ -154,17 +156,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OC
+**Step:** 2R, 2RA, 2RB
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 50 (Agent 9D). **2Q, 2QA und 2QB sind abgenommen** (`97610f8`, 541 von 541 Modultests). Die Urteile des Auftraggebers zu Kronendach-Ring, Aquilaris und Oovo IV stehen aus.
+Sitzung 52 (Agent 9D), allein auf diesem Branch. **2OC ist abgenommen** (`fe7ad67`, fünf von fünf, 545 Modultests). **Ilum war im Pflichtlauf rot** (`8fb78b5`), drei Ursachen, alle behoben:
 
-**2OC setzt die Rückmeldung aus Issue #39 um** (die Breite der Piste bleibt): sechs befliegbare Flussläufe, zusammen 2,7 km, mit acht Buchten (`riverRun.ts`, Daten in `data.ts` → `streams`). Das Wasser ist ein eigener Weg (`Path.alt = 'river'`), der den Bahnrand um 3 m überlappt, `physics.ts` ist unverändert. Wellen und Gischt wachsen mit dem Tempo (`waterField.ts`, `particles.ts` → `wakePlume`). Drei neue Pflanzenarten, satteres Grün, weniger Dunst. Drei neue Bauteile aus Blender (`flussboot`, `landesteg`, `blattteller`), bewohnte Buchten (`courses/baroonda.ts` → `covesOf`).
+1. **Sprünge:** Die Mündung zweier neuer Hochbahnen ragte in den Anstieg vor dem Sprung. Der Anstieg beginnt jetzt dahinter (196 statt 250 m, 156 statt 260 m).
+2. **Lampenleine** über 39 m an einer Außenkurve. Lücken über 33 m bleiben offen (`ambience.ts`).
+3. **Einzeldatei-Bau:** Speichermangel durch 31 MB Bausätze. Sie laufen jetzt am Bündler vorbei (`tools/build.mjs`).
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/gates50.txt` auf der CPU-Sandbox). Ist er grün: 2OC abhaken, Antwort in Issue #39 liegt vor. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/gates52.txt` auf der CPU-Sandbox). Ist er grün: 2R, 2RA und 2RB abhaken. Danach **2MR und 2NR**: Malastare und Mustafar in derselben Art neu, sie sind die letzten Welten ohne eigenen Bausatz. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -216,22 +220,11 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 ```
 
 
-### SITZUNG 51, GLEICHZEITIG: 2R, 2RA, 2RB
-
-**Zwei Sitzungen arbeiten seit 30.12.2026, 00:40 UTC, als Agent 9D auf diesem Branch.** Sitzung 50 macht 2OC (Issue #39), Sitzung 51 Ilum (2R, 2RA, 2RB). Vor jedem Push `git fetch` und zusammenführen, nie mit Force. Arbeitsbereiche: `/root/s50` und `/root/s51`.
-
-**Step:** 2R, 2RA, 2RB
-
-**Status:** `PENDING_CHECKS`
-
-Beide Strecken sind neu: kein Lila mehr, 29 eigene Bauteile, eigene Bahnen, Brücken, Ränder, Tunnel und Startanlagen, Blizzard und Eisnebel statt Regen, Polarlicht. Kristallschlucht mit zwei, Prismen-Ring mit einer Gabelung zu drei Wegen, je fünf Nebenwege, 34 m breit. [Bericht](docs/verlauf/2026-12-30-ilum.md).
-
-**Nächste Aktion:** Pflichtlauf auf dem veröffentlichten Commit abwarten (`/root/gates51.txt` auf der CPU-Sandbox). Grün: 2R, 2RA, 2RB abhaken, Quittung, Issue an den Auftraggeber. Danach **2S, Abnahme Teil 2**, und die offenen Urteile zu Kronendach-Ring, Aquilaris, Oovo IV und Ilum einholen.
-
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/build.mjs`: Bausätze am Bündler vorbei. `src/game/data.ts`: kürzerer Anlauf an zwei Sprüngen auf Ilum. `src/game/ambience.ts`: keine Lampenleine über 33 m (2R, Sitzung 52).
 - `tools/blender/ilum.py`, `src/assets/kits/ilum.json`, `src/game/courses/ilum.ts`, `ilumBridges.ts`, `render/ilumDeck.ts` (alle neu), `courses/aquilaris.ts` (`bare`), `courses/index.ts`, `courses/oovo.ts` (`dressed`), `data.ts` (Thema, Breiten, Gabelungen, Schluchten), `buildings/start.ts` (`lightworks`), `world.ts`, `sky.ts`, `skies.ts`, `environment.ts`, `atmosphere.ts`, `render/localFog.ts`, `surfaces.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `groundCover.ts`, `materials.ts`, `texCore.ts`, `flora/species.ts`, `ambience.ts`, `breakage/shapes.ts`, `forkMarks.ts`, `kits.ts`, `landmarks.ts`, `props.ts`, `trackDetail.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Ilum neu (2R, 2RA, 2RB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 
 - `src/game/riverRun.ts` (neu), `river.ts`, `trackBuilder.ts`, `data.ts`, `surfaces.ts` (`river`), `canyon.ts`, `terrain.ts`, `world.ts`, `courses/baroonda.ts`: befliegbare Flussläufe und Buchten (2OC).
@@ -316,10 +309,12 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T01:35Z | 2R, 2RA, 2RB | THIS | `s51_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates51.txt`. |
+| 2026-12-30T01:50Z | 2R, 2RA, 2RB | THIS | `s52_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates52.txt`. |
+| 2026-12-30T01:46Z | 2R, 2RA, 2RB | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB), dazu Modultests einzeln (`drops:`, `ambience: every track`, `alts:`, `Ilum:`, `roads:`, `jumps`) | PASS | Bau in 24 s im ersten Lauf, sieben Bausätze byteweise gleich. |
+| 2026-12-30T01:39Z | 2R, 2RA, 2RB | `8fb78b52e0b7a52d61acad91e1b41435a5f9d661` | `s51_gates.sh` auf der CPU-Sandbox | FAIL | Zwei Modultests (`ambience: every track`, `drops:`), `npm run build` ohne Speicher. |
 | 2026-12-30T01:28Z | 2R, 2RA, 2RB | Arbeitsbaum | Bildproben auf der GPU-Sandbox, Ultra | PASS | Zwölf Blicke je Strecke vorher und nachher, Starts, Wahrzeichen, Blizzard, Nacht, eine Ansicht WebGL2. |
 | 2026-12-30T01:20Z | 2R, 2RA, 2RB | Arbeitsbaum | Modultests einzeln (`Ilum:`, `alts:`, `roads:`, `lanes`, `gates`, `tunnel`, `start`, `methane`, `ambience: Ilum`, `plants:`) | PASS | Zwei neue Tests. Unterwegs rot: ein Weg am See, eine Hochbahn über der Klamm, ein Linsenhaus 10 cm zu nah, alle behoben. |
-| 2026-12-30T01:00Z | 2OC | THIS | `s50_gates.sh` auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates50.txt`. |
+| 2026-12-30T01:09Z | 2OC | `fe7ad67c92c6693e622c31ad4699451b47277239` | `s50_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 545 Modultests, 17 Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T00:59Z | 2OC | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss:`, `alts:`, `water:`, `open sections:`, `prison:`, `story places:`, `Baroonda:`, `Kronendach-Ring:`, `lens:`, `plants:`) | PASS | Fünf neue Tests zum befliegbaren Fluss und zu den Wellen. |
 | 2026-12-30T00:50Z | 2OC | `4b8ad11d57d89d81b9b8b07d2a27f366dd7dec6f` | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | 17 Strecken und Netztest grün, 13 Modultests rot: Flussstücke wurden als Nebenstrecken gezählt, ein Lauf nahm einer Gabelung den Weiser. Lauf gestrichen, Tests unterscheiden jetzt. |
 | 2026-12-30T00:36Z | 2OC | Arbeitsbaum | Rechenprobe: Pods fliegen auf jeden der sieben Flussläufe und zurück, vorwärts und rückwärts | PASS | 21 Flüge, kein Sturz, kein Wandkontakt, größte Stufe 0,72 m, kein Land über der Flugbahn. |
@@ -465,7 +460,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
-- **Zwei Sitzungen als 9D (30.12.2026):** Eine zweite Sitzung arbeitete ab etwa 00:26 UTC in `/root/w9d` ebenfalls an Issue #39 (`riverBay.ts`). Sitzung 50 ist nach `/root/s50` umgezogen (Skripte `/root/bin/s50_*.sh`, Ports ab 5351, Pflichtlauf `/root/gate50`). Nächste Aktion: Der Auftraggeber entscheidet, welche Fassung gilt. Vor jedem Push `git fetch` und zusammenführen, nie mit Force.
+- **Erledigt: zwei Sitzungen als 9D (30.12.2026):** Seit 01:40 UTC arbeitet nur noch Sitzung 52. Eine zweite Sitzung arbeitete ab etwa 00:26 UTC in `/root/w9d` ebenfalls an Issue #39 (`riverBay.ts`). Sitzung 50 ist nach `/root/s50` umgezogen (Skripte `/root/bin/s50_*.sh`, Ports ab 5351, Pflichtlauf `/root/gate50`). Nächste Aktion: Der Auftraggeber entscheidet, welche Fassung gilt. Vor jedem Push `git fetch` und zusammenführen, nie mit Force.
 - **Oovo IV, noch offen (29.12.2026):** Keine Schattenseite und kein Sonnensturm, die Tageszeit auf dem Mond ist fest. WebGL2 und Splitscreen nicht angesehen, Startanlage des Hufeisenriffs nicht im Bild geprüft. Nächste Aktion: `w9d.sh rs 5301 reef start` auf der GPU-Sandbox.
 - **Aquilaris, noch offen (29.12.2026):** Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
 - **Guard blockiert (29.12.2026):** `checkpoint.py staged` meldet „Restore the template headings in order“, weil der Auftraggeber eigene Überschriften in `STATE.md` ergänzt hat. Die Punkte des Guards von Hand prüfen.
@@ -490,9 +485,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS` (Sitzung 51): 2R, 2RA, 2RB: Ilum fertig gebaut, Bericht, Regeln, Übergabe.
+- `THIS`: 2R, 2RA, 2RB: Sprünge und Lampenleinen auf Ilum, Einzeldatei-Bau ohne Speichermangel; 2OC: Quittung.
+- **`8fb78b52e0b7a52d61acad91e1b41435a5f9d661`** (Sitzung 51): 2R, 2RA, 2RB: Ilum fertig gebaut, Bericht, Regeln, Übergabe.
 - **`61d4ef6cca32b2074dd9876bf99cc379a2d8e050`:** 2R, 2RA, 2RB: Ilum neu, Zwischenstand.
-- `THIS`: 2OC: fünf neue Tests, Flugbahn frei von Deko, Palmen am Ufer, klarere Luft, aufgerissenes Kielwasser, Bericht.
+- **`fe7ad67c92c6693e622c31ad4699451b47277239`:** 2OC: fünf neue Tests, Flugbahn frei von Deko, Palmen am Ufer, klarere Luft, aufgerissenes Kielwasser, Bericht.
 - **`4b8ad11d57d89d81b9b8b07d2a27f366dd7dec6f`:** 2OC: befliegbare Flussläufe mit Buchten, Wellen und Gischt nach Tempo, Regenwald (Zwischenstand); 2Q, 2QA, 2QB: Quittung.
 - **`97610f856f1f450e8435e3eaee4c001dc9a28fca`:** 2Q, 2QA, 2QB: Zellenhof versetzt, Sperrzonen für Stollen, mehr Wracks in der Grube, Bericht, Regeln, Übergabe.
 - **`bc5a2f7c96b4e768f0e4bfbad576f098daad9d98`:** 2Q, 2QA, 2QB: Oovo IV neu, Zwischenstand; 2PB: Startanlage des Hufeisenriffs; 2P: Quittung.

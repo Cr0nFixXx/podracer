@@ -181,6 +181,8 @@ export type AmbSiteKind = 'camp' | 'lookout';
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
+/** the longest string of lamps between two masts (m) */
+const STRING_MAX = 33;
 export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom' | 'sail' | 'buoy' | 'beacon' | 'rig' | 'cabin' | 'ore' | 'stele' | 'stack' | 'tank' | 'valve' | 'vent' | 'wisp';
 /** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
  *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
@@ -387,7 +389,8 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     for (let n = 1, last = masts[0]; n < masts.length; n++) { const m = masts[n]; if (!m) continue; if (last && Math.hypot(m.x - last.x, m.z - last.z) < MAST_GAP) { masts[n] = null; no('lookout mast: too near to the next'); } else last = m; }
     if (masts.filter(m => m).length < 3) return no('lookout: masts');
     const items: (AmbItem & { lod: number })[] = [];
-    masts.forEach((m, n) => { if (!m) return; items.push(m); const o = masts[n + 1]; if (o) items.push(string(m, o, R(1.6, 2.4), tint + n)); });
+    // (on the outside of a bend the row opens up: a gap wider than a string can span stays open)
+    masts.forEach((m, n) => { if (!m) return; items.push(m); const o = masts[n + 1]; if (!o) return; const line = string(m, o, R(1.6, 2.4), tint + n); if (Math.hypot(line.x2 - line.x, line.y2 - line.y, line.z2 - line.z) < STRING_MAX) items.push(line); });
     const f1 = put('fire', (rnd() < 0.5 ? -14 : 14) + R(-1, 1), R(1.9, 2.3), 6.5, 0), f2 = put('fire', R(-1.5, 1.5), R(1.8, 2.1), 6.0, 0, 1);
     if (f1) items.push(f1); if (f2) items.push(f2);
     const site: AmbSite = { kind: 'lookout', path: pathNo, i, side, x, y, z, r: LOOK_R, yaw, top: Math.max(...items.filter(q => q.kind === 'mast').map(m => m.y + m.h)) - y + 1 };
