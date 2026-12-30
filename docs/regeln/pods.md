@@ -1,6 +1,6 @@
 # Racer: Aufbau, Teile und Schaden
 
-Stand 28.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
+Stand 30.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
 
 ## Einen Racer ergänzen
 
@@ -72,7 +72,7 @@ Der Strahl beginnt an der Lippe der Düse, nie an der Flamme dahinter. `markOutl
 
 ### Triebwerk mit eigener Bauart (29.12.2026, 3ZC)
 
-Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block A: Cinder, Aurora, Gabbro, Ironclad. Form in [bauart.py](../../src/assets/pods/blender/bauart.py) und [block_a.py](../../src/assets/pods/blender/block_a.py), Kleintechnik in [bausatz.py](../../src/assets/pods/blender/bausatz.py), Klappen des Widders und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
+Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block A: Cinder, Aurora, Gabbro, Ironclad. Form in [bauart.py](../../src/assets/pods/blender/bauart.py), [block_a.py](../../src/assets/pods/blender/block_a.py) und [gabbro.py](../../src/assets/pods/blender/gabbro.py), Kleintechnik in [bausatz.py](../../src/assets/pods/blender/bausatz.py), Klappen des Widders und Backliste in [triebwerk.py](../../src/assets/pods/blender/triebwerk.py), Montage in [podCells3.ts](../../src/game/podCells3.ts), gemeinsame Werkzeuge in `werkbank.py`. [ADR 0032](../adr/0032-engines-with-an-architecture-of-their-own.md)
 
 0. **Form aus der Aufgabe, nie aus dem Namen.** Ein Kestrel bekommt keinen Schnabel und ein Widder keine Hörner: Der erste Entwurf wurde deshalb als Karikatur abgelehnt (Issue 32). **Pods fliegen mit Turbinen:** keine Zylinder, Krümmer, Kipphebel oder Turbolader (Issue 32, 29.12.). Zuerst festlegen, welche Turbine es ist (Zweiwellen-, Radial-, Strahl-, lange Axialturbine), dann ihre echten Teile bauen: Flansche mit Schrauben, Rohrschellen, Nieten, Leitungen mit Anfang und Ende. Lack höchstens auf einem Drittel der Fläche. Jeder Entwurf ist ein eigener.
 1. **Raum:** Triebwerk mit z nach vorn und Ursprung auf der Achse. Klappe mit Ursprung auf dem Scharnier, x am Scharnier entlang, y vom Triebwerk weg, sie liegt in z < 0. Ruder mit x am Pfosten entlang nach außen.
@@ -86,13 +86,23 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
    - **Alles, was sich windet, mit einer Steigung** (`PITCH` in `bauart.py`): Kreuzende Leitungen und Bleche wirken wie Unordnung.
 8. **Kabelöse** (`towLug`) immer auf dem Gehäuse, nie auf einer Finne. Oben bleibt dafür frei, die Finnen stehen schräg.
 9. **Räder** auf einer Welle sind ein Mesh (`wheels`), sie drehen in dieselbe Richtung. Wo jedes sitzt, steht in `userData.wheels`: Ohne diese Angabe spannt der Bewegungsschleier einen hellen Kegel über den ganzen Motor. Liegt ein Rad quer, `fanTurn` und `fanY` setzen.
-10. **Größe:** `triebwerk.json` steckt in der Einzeldatei. Mit 1,62 MB läuft `npm run build`, mit 1,88 MB scheiterte er am 29.12. unter Node 20 am Speicher. Vor jedem Commit unter Node 20 bauen.
+10. **Größe:** Einzeldatei-Builds entfallen vorerst (Issue 42), geprüft wird `npm run build:web`. Früher galt: `triebwerk.json` steckt in der Einzeldatei. Mit 1,62 MB läuft `npm run build`, mit 1,88 MB scheiterte er am 29.12. unter Node 20 am Speicher. Vor jedem Commit unter Node 20 bauen.
 11. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
 12. **Offene Technik ist Pflicht** (Issue 32, 29.12.): Jeder Racer hat ein Teil `<name>_technik` aus dem Bausatz (`loom`, `hose`, `board`, `louvre`, `grid`, `comb`, `cooler`, `valve`, `junction`). Jedes Stück hat einen Grund: Kabel laufen von Kasten zu Kasten, Gitter liegen über Heißem. An den Klappen vorbei planen, Leitungen auf „Hoch“ dünn lassen.
-13. **Front:** kein Rohrkäfig, kein Drahtkorb, keine blanken Rahmen. Der Spinner bleibt unter 40 % des Fans (Test). Scheinwerfer sind flache Leisten (`lampPlans` in `lights.ts`), höchstens 10 cm hoch.
+13. **Front:** Nichts steht vor dem Einlass (Issue 32, 30.12.): keine Speichen, Leitschaufeln, Visiere, Ringe oder Halterungen vor dem ersten Laufrad, das prüft der Test `Einlässe:`. Leitschaufeln stehen hinter dem Fan. Ein Kegel sitzt auf der Nabe, nie auf Streben. Kein Rohrkäfig, kein Drahtkorb, keine blanken Rahmen. Der Spinner bleibt unter 40 % des Fans (Test). Scheinwerfer sind flache Leisten (`lampPlans` in `lights.ts`), höchstens 10 cm hoch.
 14. **Klappen vergrößern** mit `grown(teil, breite, länge)` in `triebwerk.py`, danach Breite, Länge und Stangenauge in `podCells3.ts` anpassen. Grenzen setzen die Tests `Zellen:` (Pod-Mitte, feste Teile) und `Anbauteile:` (tiefere Ruder schieben das Düsen-Zubehör in die Klappen).
 15. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, in Platten abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
 16. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
+
+### Looks, Bleche und Klappen zum Tauschen (30.12.2026, 3ZH)
+
+Aufbau in [podTrim.ts](../../src/game/podTrim.ts), Auswahl in `trimChoices` ([styleChoices.ts](../../src/game/styleChoices.ts)), Entscheidung in [ADR 0033](../adr/0033-variants-travel-with-the-racer-id.md).
+
+1. **Neue Varianten anhängen, nie umsortieren.** Speicherstand und Netz schicken die Nummer.
+2. **IDs mit Schlüssel** (`brute~01200`) nur an Funktionen geben, die einen Bauplan lesen (`cellOf`, `marksOf`, `assembleBankFlaps`). Für Tabellen je Racer (`TIGHT`, `POD_NOZZLES`, `lampPlans`) die reine ID benutzen (`splitTrim`).
+3. **Umbau eines Racers:** seinen alten Bauplan samt gelöschter Helfer nach [podClassics.ts](../../src/game/podClassics.ts) legen und die ID in `CLASSIC_LOOKS` eintragen. Verlangt sind noch Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX.
+4. **Bleche** gehören zu Bug, Rumpf oder Heck nach der Lage zu den Bremsklappen. Damit ein Mantel sich abnehmen lässt, darf er nicht rundum geschlossen sein, und darunter braucht es einen dunklen Träger.
+5. **Klappen** in [klappen.py](../../src/assets/pods/blender/klappen.py) flach bauen, 0,90 m breit und 1,80 m lang, ohne Kreise, die beim Strecken auffallen. Der Querbalken bei 45 % der Länge nimmt die Stangen aller Racer auf.
 
 ## Cockpit, Teile und Auswahl
 
@@ -224,6 +234,12 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 5. Dampf ohne Schaden: `valves` im Layout, geworfen von `blowOff` in [render/heat.ts](../../src/game/render/heat.ts). `wounds` läuft erst unter 76 % Zustand. Ein Ventil nie in einen Abgasstrahl setzen, dort sieht man den Dampf nicht.
 
 **Polierte Flächen:** `pb.alloy = ALLOY.polished`, danach zurück auf `ALLOY.own`. Ohne sie zeigt Chrom auf „Ultra“ Oxidflecken und wirkt wie Elfenbein.
+
+## Leistung der Pods
+
+- **Zeichenaufrufe zählen, nicht Dreiecke** (gemessen 30.12.2026, „Ultra“): eigener Pod rund 170 je Bild, sieben Gegner rund 370, in sechs bis sieben Durchgängen.
+- **Vor dem Start muss jede Stufe jedes Gegners durch jeden Durchgang.** Was `setDistance(…, true)` nicht erfasst, baut Three.js erst im Rennen, 1,6 ms je Netz und Durchgang. Neue Netze an `body` hängen, dann sind sie dabei.
+- **Beim Messen im Harness** läuft die Spielschleife mit: Zwischen zwei eigenen Bildern zählt sonst ein fremdes mit.
 
 ## Audit und Grenzen
 

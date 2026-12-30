@@ -62,7 +62,7 @@ Von Teil 2 bekommst du fertig: `COAT` in `render/coat.ts` (Staub, Farbe, Reif, N
 ## Prüfungen
 
 ```sh
-bash tools/harness/gates.sh <commit>          # alle fünf Pflichtprüfungen im eigenen Arbeitsbaum, rund 10 min
+bash tools/harness/gates.sh <commit>          # alle fünf Pflichtprüfungen im eigenen Arbeitsbaum, rund 10 min (Einzeldatei-Build entfällt, Issue 42)
 POD=cinder npm run check:pods                 # ein Racer: Dreiecke, Hülle, Kollisionsform
 ONLY='pods:' npm run check:unit
 ```
