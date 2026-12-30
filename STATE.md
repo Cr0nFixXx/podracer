@@ -162,9 +162,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OD
+**Step:** 2SA (mit 2OD in derselben Prüfung)
 
 **Status:** `PENDING_CHECKS`
+
+**2SA:** Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint haben je eine eigene Startanlage (`buildings/start.ts`). [Bericht](docs/verlauf/2026-12-30-startanlagen.md)
 
 **2OD:** Sitzung 56 (Agent 9D), Issue #39. Neben der Piste des Dschungelfluss-Sprints ist das Land an 49 Stücken frei befliegbar, bis 92 m weit, Wasser eingeschlossen. Gemessen wird am gezeichneten Land (`openLand.ts`), die Grenze steht dort, wo etwas steht. Vor dem Ende lenkt `guide` zurück. Nur Menschen fliegen in dieser Sicht, die Gegner behalten die alte Strecke, `physics.ts` ist unverändert. Große Bäume und Felsen stehen auf offenem Land nur noch in Inseln (vorher 35 Hindernisse je Kilometer, jetzt 2). [Bericht](docs/verlauf/2026-12-30-freies-land.md)
 
@@ -182,7 +184,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 1. **2OD:** Pflichtprüfung des letzten Commits auf der CPU-Sandbox (`s56_gates.sh <SHA>`), dann Quittung und Nachricht in #39. Danach auf das Urteil warten. Bei „Go“ die übrigen Strecken (`TODO.md`).
 2. **Urteil des Auftraggebers** zu #43 abwarten. #45 hat er am 30.12. geschlossen, dort nichts mehr anfragen.
-3. **2SA, danach:** Vier Strecken haben noch die Startanlage ihrer Nachbarstrecke: Heulerschlucht-Sprint (wie Frostspalt-Ring), Kronendach-Ring (wie Dschungelfluss-Sprint), Methan-Derby (wie Malastare-100-Sprint), Aschefall-Sprint (wie Magma-Inferno). Das widerspricht der Vorgabe „keine gleichen Bausteine“. Ort: `PLAN` in `src/game/buildings/start.ts`, Vorbild `reef`, `pit`, `works`. Der Balken über der Piste bleibt zwischen 15,8 und 21,3 m.
+3. **2SA:** gebaut, dieselbe Prüfung wie 2OD.
 4. **4C, Punkte 1 bis 3:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
@@ -241,6 +243,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/buildings/start.ts` (vier Anlagen, `OWN`), `tools/ci/unit.ts`: eigene Startanlagen (2SA).
 - `src/game/openLand.ts`, `tools/ci/seitenland.ts` (neu), `trackBuilder.ts` (`apron`, `freeL`/`freeR`), `data.ts` (`free`), `world.ts`, `courses/index.ts` (`courseSolids`), `flora/index.ts` (`trunks`), `waterField.ts`, `Game.ts` (Aufrufe), Randbauten (`desertDeck.ts`, `trackDetail.ts`, `scifi.ts`, `props.ts`, `mechProps.ts`), `unit.ts` (sechs Tests), `tools/harness/game.ts`: freies Land neben der Strecke (2OD).
 - `src/game/landWork.ts`, `landWorker.ts`, `lattice.ts` (neu), `landSeal.ts`, `terrain.ts`, `canyon.ts`, `landRim.ts`, `world.ts`, `textures.ts`, `texCore.ts`, `texWorker.ts`, `main.tsx`, `render/everyKind.ts`, `Game.ts` (zwei Aufrufe): Ladezeit (4CB).
 - `tools/ci/gleich.ts`, `tools/harness/ladeprofil.mjs` (neu), `unit.ts` (vier Tests), `tools/harness/build.mjs`, `game.ts`: Vergleich alt gegen neu, `?landcheck` (4CB).
@@ -339,9 +342,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30 | 2OD | `THIS` | `s56_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30 | 2OD, 2SA | `THIS` | `s56_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T22:58Z | 2SA | Arbeitsbaum | Bilder auf der GPU-Sandbox, Ultra, vier Strecken alt und neu, Modultest `start areas` | PASS | 15 verschiedene Anlagen, Balken und freie Fahrbahn wie verlangt. |
+| 2026-12-30T22:48Z | 2OD | `438a456cfd15f08a6c413a16c4a5bbfe952b4f12` | `s56_gates.sh` auf der CPU-Sandbox | FAIL | Zwei alte Tests zu Felsrändern (`open sections`) kannten offenes Land nicht. Rennsimulation, Typen, Netz und beide Bauten grün. Tests angepasst. |
 | 2026-12-30T22:44Z | 2OD | Arbeitsbaum | Modultests `Dschungelfluss`, 15 Stück, lokal | PASS | Darunter 49 Ausflüge über Land ohne Sturz, 15 Kurven ohne Vorteil durch Abkürzen. |
-| 2026-12-30T22:38Z | 2OD | Arbeitsbaum | Bilder auf der GPU-Sandbox, Ultra, 20 Stellen alt und neu | PASS | Land, Ufer, Sumpf und Pfahlhäuser stimmen mit der Physik überein. Ladezeit 53,7 s gegen 53,8 s vor den Bauminseln. |
+| 2026-12-30T22:38Z | 2OD | Arbeitsbaum | Bilder auf der GPU-Sandbox, Ultra, 20 Stellen alt und neu | PASS | Land, Ufer, Sumpf und Pfahlhäuser stimmen mit der Physik überein. Ladezeit 56,1 s gegen 53,8 s. |
 | 2026-12-30T21:44Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | Messlauf im fertigen Spiel, Ultra 1080p, 15 s, gegen `aeb2421` | PASS | Längstes Bild 300 → 117 ms (Boonta-Kessel) und 267 → 117 ms (Dschungelfluss). 1-%-Wert 6,6 → 9,5 und 7,1 → 9,8. Mittel gleich (15,7 → 15,3 und 12,9 → 13,0). Keine Pipeline in der Fahrt, vorher je 14. |
 | 2026-12-30T21:33Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | `s55_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 562 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T21:28Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | `npm run build` lokal (2 GB) | PASS | `dist/index.html` und `dist/landWorker-*.js`, 34 s. |
@@ -555,7 +560,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OD: Land, Ufer und Sumpf neben dem Dschungelfluss-Sprint frei befliegbar.
+- `THIS`: 2SA: vier eigene Startanlagen. 2OD: zwei alte Tests kennen offenes Land.
+- `438a456cfd15f08a6c413a16c4a5bbfe952b4f12`: 2OD: Land, Ufer und Sumpf neben dem Dschungelfluss-Sprint frei befliegbar.
 - `f387e7283d6d1e215a7c1daf971b268f7a39b0ac`: 2OD angelegt (Rückmeldung in #39). Nur Dokumente.
 - `b0bdf08fc22dcc926ec40a8e6e186dafb22b9c0c`: 4CB: Messlauf im fertigen Spiel. Nur Dokumente.
 - `84f2416ecd168bbd7a0bba16e4dd0ba1c8ffab11`: 4CB: Quittung, 2SA angelegt. Nur Dokumente.

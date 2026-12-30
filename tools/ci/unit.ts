@@ -3118,7 +3118,7 @@ function borderCount(td: TrackData): [number, number, number] {
   for (const s of td.main.samples) {
     if (s.lake || s.roof > 0 || s.bridge || s.underpass || s.zeroG || s.gap || s.ramp !== 0) continue;
     for (const right of [false, true]) {
-      if (right ? s.openR : s.openL) continue;
+      if (right ? s.openR || s.freeR : s.openL || s.freeL) continue; // (2OD: beside open land there is neither)
       const h = right ? s.hR : s.hL, flagged = !!(right ? s.rockR : s.rockL);
       if (s.surf > 0 && SURFACES[s.surf].id !== 'deck') { if (h > 0) rock++; else rail++; } else if (flagged) deckRock++;
     }
@@ -3451,7 +3451,7 @@ test('open sections: a bay keeps its distance – from decks, basins, tunnels, f
     for (let i = 0; i < n; i++) {
       const q = S[i], b = q.bay ?? 0; if (b <= 0) continue;
       // nothing but rock borders on both sides within 8 samples (the rock row eases down to a kerb over these)
-      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !((o.rockL || o.stream?.side === -1) && (o.rockR || o.stream?.side === 1)) /* (2OC: or the bank of a river that can be flown) */) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
+      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !((o.rockL || o.freeL || o.stream?.side === -1) && (o.rockR || o.freeR || o.stream?.side === 1)) /* (2OC, 2OD: or the bank of a river, or land, that can be flown) */) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
       // the border turns gently: at most 0.3 m per sample (15 %)
       const nx = at(i + 1); if (nx && Math.abs((nx.bay ?? 0) - b) > 0.31) note(`${def.id} ${i}: bay changes by ${Math.abs((nx.bay ?? 0) - b).toFixed(2)} m per sample`);
       // no bay in a tight bend
@@ -7555,7 +7555,7 @@ test('stands: only what is near is a mesh, a glade stays empty, snow that fell i
 
 test('start areas: eight of them, every number finite, the road free, the beam where the race expects it', () => {
   const seen = new Set<string>();
-  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'reef' /* (2PB: a start of its own) */, 'oovo', 'pit' /* (2QB: likewise) */, 'crystal', 'works' /* (2RB: likewise) */]) for (const q of [1, 0.4]) {
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'reef' /* (2PB: a start of its own) */, 'oovo', 'pit' /* (2QB: likewise) */, 'crystal', 'works' /* (2RB: likewise) */, 'howl', 'ring', 'bells', 'gauge' /* (2SA: likewise) */]) for (const q of [1, 0.4]) {
     const hw = 16, b = buildStart({ theme, hw, drop: (x, z) => -3 + Math.sin(x * 0.05) * 2.5 + z * 0.01, finish: false, dice: startDice(99), q }), at = `${theme}/${q}`, tris = b.solid.index!.count / 3;
     for (const [n, g] of [['solid', b.solid], ['cloth', b.cloth]] as const) if (g) for (const a of ['position', 'normal', 'uv']) { const v = g.attributes[a].array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${at}: ${n} ${a} has a hole at ${Math.floor(i / g.attributes[a].itemSize)} of ${g.attributes[a].count}, near ${[...(g.attributes.position.array as Float32Array).slice(Math.max(0, i - 6), i)].map(x => x.toFixed(1))}`); }
     ok(tris < (q === 1 ? 620000 : 150000), `${at}: ${tris} triangles`); if (q === 1) seen.add([tris, b.seats.length, b.solid.attributes.position.count].join('/'));
@@ -7564,7 +7564,7 @@ test('start areas: eight of them, every number finite, the road free, the beam w
     ok(low > 15.5, `${at}: something hangs at ${low.toFixed(2)} m over the road`); ok(l < -hw && r > hw, `${at}: the beam reaches from ${l.toFixed(1)} to ${r.toFixed(1)} m`);
     for (const s of b.seats) ok(Math.abs(s.x) > hw + 1.5, `${at}: somebody sits on the road at ${s.x.toFixed(1)}`);
   }
-  eq(seen.size, 11, 'different start areas:');
+  eq(seen.size, 15, 'different start areas:');
 });
 
 test('pieces along the road: every planet its own, every number finite, nothing lower or higher than the race knows', () => {

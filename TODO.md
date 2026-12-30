@@ -28,7 +28,6 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Tunnelfreigang:** Für den Messerflug dicht an der Wand eine Lösung finden, die den Bodenschutz nicht aushebelt. Rippen, Portalrahmen und das sichtbare Felsprofil gegen die analytische Schale abgrenzen. [Gewölbe und Bodenschutz](docs/regeln/physik-steuerung.md)
 - [ ] **Bögen:** Die gepolsterte Bogenhöhe an der Pod-Mitte durch eine seitliche Abfrage je relevanter Hüllenecke ersetzen, falls sich dabei die tatsächlichen Bogenprofile konsistent nachbilden lassen. [Kontaktmodell](src/game/physics.ts)
 - [ ] **Freies Land auf den übrigen 16 Strecken:** erst nach dem Go zu Issue #39. Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, in `TrackDef.free` eintragen, Bauten der Strecke in `courseSolids` oder `coursePlaces` prüfen.
-- [ ] **Startanlagen (2SA):** Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint teilen sich die Startanlage mit der anderen Strecke ihres Planeten. Eigene Entwürfe in `src/game/buildings/start.ts`.
 - [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen und die gestreckte Textur an der Abwurfkante des Kronendach-Rings am aktuellen Netz eingrenzen. Bei Bestätigung die Deckfläche schließen bzw. die UVs korrigieren. [Streckenmesh](src/game/trackMesh.ts)
 
 ## Mehrspieler und Betrieb
