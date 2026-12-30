@@ -94,6 +94,20 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 15. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, in Platten abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
 16. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
 
+### Nackter Unterbau und Karosserie (30.12.2026, 3ZJ)
+
+Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywork.md)). Vorbild: [block_b.py](../../src/assets/pods/blender/block_b.py).
+
+1. **Außenform zuerst:** `Skin` (rund, glatt) oder `Facets` (flach zwischen Graten) in [karosserie.py](../../src/assets/pods/blender/karosserie.py). Bleche und Klappen werden aus ihr geschnitten und schließen deshalb bündig.
+2. **Unterbau:** `<name>_kern` und `<name>_technik`. Er endet mindestens 35 mm unter der Außenform und sieht ohne ein Blech fertig aus. `<name>_technik` braucht auf „Hoch“ über 3.000 Dreiecke.
+3. **Bleche:** `sheet(…)`, je Triebwerk sieben bis neun. Im Bauplan `b.sheet('<teil>', hold)`, `hold` = Festigkeit der Schrauben (1 = normal, lange Kanten an der Flanke eher 1,4).
+4. **Klappen:** `hinged(…)` rechnet die Klappe in ihr Scharnier um und schreibt dessen Ort als `HINGE` ins Protokoll. Den Wert in den Bauplan übernehmen. Jede Klappe braucht ein lackiertes Teil (`hull`), reiner Stahl gilt nicht als Klappe.
+5. **Aufschriften** nennen ihr Blech: `on: [rechts, links]`. Verjüngt sich der Rumpf, muss `n` mitkippen.
+6. **Ruder nie an die Düse:** Die letzten 30 cm vor der Düsenebene gehören den Teilen des Spielers. Sonst weichen sie nach hinten aus und stehen in den Düsenklappen.
+
+- **Ab wann ein Blech geht:** `GIVE` in [podShell.ts](../../src/game/podShell.ts). Neu messen, wenn sich `softBody.ts` ändert.
+- **Bilder mit Treffer:** `look(…, { hit: ['side', 34, 8] })` in der Prüfseite. `health` allein verformt nichts, dann fällt auch kein Blech.
+
 ### Looks, Bleche und Klappen zum Tauschen (30.12.2026, 3ZH)
 
 Aufbau in [podTrim.ts](../../src/game/podTrim.ts), Auswahl in `trimChoices` ([styleChoices.ts](../../src/game/styleChoices.ts)), Entscheidung in [ADR 0033](../adr/0033-variants-travel-with-the-racer-id.md).

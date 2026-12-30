@@ -95,6 +95,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 - **Sitzung 26, 3ZJ, Karosserie:** neu `karosserie.py` (Bleche mit Dicke, umgekantetem Rand und Nieten, aus einer glatten oder kantigen Außenform geschnitten), `block_b.py` (62 Teile) und `podShell.ts`. Ein Blech hängt am Käfig unter ihm (`softBody.ts`). Gibt der um mehr als 20 % seiner größten Tiefe nach, reißt es ab und fliegt als eigenes Bruchstück. Beim Knall folgt der Rest, das Wrack ist nackt. Der Schaden im Rennen ändert sich dadurch nicht.
 - **Sitzung 26, 3ZJ, vier Looks:** Boreas kantig (zwölf Kühler zwischen zwei Spanten), Stiletto Tarnkappe (Nadeltriebwerk, gezackte Fugen, untere Klappen öffnen gegen den Wind), Starling glatt (zehn gebogene Brennkammern, Federn), Cicada schrottig (zwei halbe Triebwerke, geflickt). Boreas, Stiletto und Starling behalten ihren alten Entwurf als Look „Klassik“, der alte Cicada ist gelöscht (nicht auf der Liste des Auftraggebers).
+- **Sitzung 26, FAIL von `bb8952b`:** Stellzylinder des Stiletto ergänzt (`jacks`), die vier Lüfterkästen auf mindestens 1,06 m verlängert.
 - **Sitzung 26, 3ZJ, Hangar:** „Abgenommen“ entfernt an diesen vier die Bleche wirklich, der Unterbau ist auch dann fertig.
 - **Sitzung 26, 3ZG, geklärt:** Zwei Paare, gleicher Zielpunkt, `paar26.sh`: neu 119,5 und 108,9 ms, alt 116,5 und 104,7 ms je Bild. Die 153 und 170 ms vom 30.12. 04:20 kamen von fremder Last. Die Karte ist mit anderen Agenten geteilt, ohne eigenen Lauf waren 11 bis 14 von 16 GB belegt.
 - **Sitzung 26, 3ZI:** Merge von `b67acfd` (Agent 9E), drei Konflikte (`Game.ts`, `settings.ts`, `unit.ts`), überall beide Seiten behalten.
@@ -232,7 +233,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 30.12. 23:20 | 3ZJ | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | |
+| 30.12. 23:58 | 3ZJ | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | |
+| 30.12. 23:51 | 3ZJ | `bb8952b` | Bildproben WebGPU und WebGL2, mit und ohne Karosserie, Klappen, Treffer, Absturz (`bericht_b.sh`, GPU-Maschine) | PASS | 24 Bilder, 0 Meldungen, alle vier Wracks in Ordnung |
+| 30.12. 23:52 | 3ZJ | `bb8952b` | `gates.sh` ohne Einzeldatei-Build, CPU-Maschine | FAIL | nur `refit` und `rival finish`: dem Stiletto fehlten die Stellzylinder der Düse, dazu Lüfterkästen unter 1,06 m. Strecken, Netz und Builds grün |
 | 30.12. 22:49 | 3ZG | `51a0033` gegen `5caac55` | Ganze Fahrt, „Ultra“, zwei Paare, `paar26.sh` (wartet auf freie Karte) | PASS | neu 119,5 und 108,9 ms, alt 116,5 und 104,7 ms, gleicher Zielpunkt 1764,8 / -19,9 / 1556,9 |
 | 30.12. 22:41 | 3ZI | `e9af458` | `gates.sh` ohne Einzeldatei-Build, CPU-Maschine | PASS | alle vier, 600 Modultests, alle Strecken, 676 s |
 | 30.12. 04:06 | 3ZG | `51a0033` | `wer26.js` wiederholt, „Ultra“ (GPU-Maschine) | PASS | Gegner: Nachbauen im Rennen 36,5 auf 0,5 ms, Zeichnen 71,7 auf 28,8 ms je Messschritt |

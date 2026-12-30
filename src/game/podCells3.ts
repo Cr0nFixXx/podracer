@@ -286,7 +286,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [{ ...onFacet('name', flat(3.10, 3.88), 0.60, 0.018), on: cheek }, { ...onFacet('emblem', flat(-2.96, -2.22), 0.32, 0.018), on: stern }, { ...onFacet('volt', flat(-2.10, -1.76), 0.22, 0.016), on: stern }], build: b => {
       b.body('boreas_kern'); b.body('boreas_technik'); guides(b, [[3.66, 32, 0.46, 0.79]], [0.13, 0.16], [-0.20, -0.46], ALLOY.titan);
       for (const [n, hold] of [['stirn', 1], ['wange1', 0.85], ['wange2', 0.85], ['kinn', 0.95], ['ruecken', 1.25], ['kiel', 1.2], ['heck1', 1], ['heck2', 1]] as const) b.sheet(`boreas_${n}`, hold);
-      for (const s of SIDES) vent(b, s, M4.trs(s * 0.60, -0.735, -0.52, 0, 0, -s * 0.89), 0.30, 1.0);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.60, -0.735, -0.52, 0, 0, -s * 0.89), 0.30, 1.08);
       b.probe(0.3, 3.9, 0.3); jacks(b, 0.79, -4.34, 9); electrode(b, 1.2, 0.2, -2.17, 0.62); const lug = towLug(b, 0.93, -2.30, 0.9), fanZ = 3.88; // (on the frame in front of the burner)
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 22, r0: 0.20, r1: 0.786, chord: [0.24, 0.30], tw: [0.46, 1.06] }, ...stages([[3.47, 30, 0.56, 0.786]], [0.14, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 0.9, openRotor: true,
         spinner: lathe(prof([[0.198, 3.74, 1], [0.201, 3.94], [0.176, 4.07], [0.122, 4.20], [0.058, 4.31], [0, 4.355]]), b.q >= 3 ? 36 : 12, 0), binder: V(1.18, 0.2, -2.17), frontZ: 4.53, ...lug, throat: 0.72,
@@ -306,8 +306,8 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     return { skin, flaps, core: 0.40, paint: { front: null, rear: null }, plates: [{ ...onFacet('name', upper(2.34, 3.20, [0.660, 0.578, 0.562, 0.612]), 0.52, 0.014), on: ['stiletto_nase', 'stiletto_nase'] }, { mark: 'emblem', p: [0, 0.508, 2.50], n: [0, 1, 0.02], up: [0, 0, 1], w: 0.24, on: ['stiletto_nase', 'stiletto_nase'] }, { ...onFacet('intake', upper(3.34, 3.66, [0.603, 0.559, 0.545, 0.565]), 0.20, 0.010), on: ['stiletto_nase', 'stiletto_nase'] }], build: b => {
       b.body('stiletto_kern'); b.body('stiletto_technik'); guides(b, [[3.46, 22, 0.20, 0.355]], [0.08, 0.10], [-0.20, -0.44], ALLOY.titan);
       for (const [n, hold] of [['nase', 0.95], ['kinn', 0.9], ['ruecken', 1.2], ['kiel', 1.15], ['flanke1', 1.4], ['flanke2', 1.4], ['heck', 1], ['heckboden', 0.95]] as const) b.sheet(`stiletto_${n}`, hold);
-      for (const s of SIDES) vent(b, s, M4.trs(s * 0.235, -0.452, -2.62, 0, 0, -s * 1.10), 0.20, 0.70);
-      b.probe(0.3, 3.3, 0.3); electrode(b, 0.8, 0.12, 0.3, 0.5, 4); const lug = towLug(b, 0.452, -2.5, 0.62), fanZ = 3.60;
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.235, -0.452, -2.62, 0, 0, -s * 1.10), 0.20, 1.08);
+      b.probe(0.3, 3.3, 0.3); jacks(b, 0.415, -3.88, 5); electrode(b, 0.8, 0.12, 0.3, 0.5, 4); const lug = towLug(b, 0.452, -2.5, 0.62), fanZ = 3.60;
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 18, r0: 0.095, r1: 0.354, chord: [0.13, 0.17], tw: [0.50, 1.06] }, ...stages([[3.35, 24, 0.24, 0.354]], [0.09, 0.10])]), fanZ, fanMat: 'steel', fanSpin: 1.2, openRotor: true,
         spinner: lathe(prof([[0.094, 3.46, 1], [0.096, 3.62], [0.074, 3.84], [0.044, 4.06], [0.028, 4.2], [0.020, 5], [0, 6.08]]), b.q >= 3 ? 24 : 8, 0), binder: V(0.78, 0.12, 0.3), frontZ: 3.97, ...lug, throat: 0.385,
         hard: kitPoints(E(8, 0.62), { open: 0.48, throat: 0.385, tip: 0.56, mouth: 0.45, mouthZ: 3.92, ri: 0.355, spike: 6.08, zA: -3.1, zB: -2.05, r: 0.50, spineA: 1.9, spineB: 2.9, spineY: 0.50, tailZ: -2.85, tailY: 0.45, side: 0.682, bottom: 0.794 }) };
@@ -325,7 +325,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 90, 3.55, 0.52, 0.681, 0.09, ['starling_bug1', 'starling_bug2']), on('emblem', 90, -2.72, 0.26, 0.678, -0.062, ['starling_heck1', 'starling_heck2']), on('intake', 150, 3.42, 0.26, 0.703, 0.085, ['starling_bug1', 'starling_bug2'])], build: b => {
       b.body('starling_kern'); b.body('starling_technik'); guides(b, [[3.53, 26, 0.32, 0.488]], [0.10, 0.12], [-0.20, -0.44], ALLOY.titan);
       for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['ruecken', 1.15], ['bauch', 1.1], ['heck1', 0.95], ['heck2', 0.95], ['kragen', 1.2]] as const) b.sheet(`starling_${n}`, hold);
-      for (const s of SIDES) vent(b, s, M4.trs(s * 0.452, -0.512, -2.72, 0, 0, -s * 0.85), 0.24, 0.80);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.452, -0.512, -2.72, 0, 0, -s * 0.85), 0.24, 1.08);
       b.probe(0.5, 3.7, 0.3); jacks(b, 0.52, -4.10, 6); electrode(b, 0.98, 0.14, -2.62, 0.5, 4); const lug = towLug(b, 0.70, -2.05, 0.62), fanZ = 3.68;
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 22, r0: 0.125, r1: 0.488, chord: [0.16, 0.21], tw: [0.50, 1.08] }, ...stages([[3.41, 28, 0.36, 0.488]], [0.10, 0.12])]), fanZ, fanMat: 'steel', fanSpin: 1.05, openRotor: true,
         spinner: lathe(prof([[0.124, 3.54, 1], [0.127, 3.72], [0.112, 3.88], [0.078, 4.04], [0.036, 4.16], [0, 4.20]]), b.q >= 3 ? 30 : 10, 0), binder: V(0.96, 0.14, -2.62), frontZ: 4.19, ...lug, throat: 0.46,
@@ -347,7 +347,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       for (const [n, hold] of [['bug', 0.8], ['bugflicken', 0.65], ['bugblech', 0.7], ['bauch', 0.9], ['heck', 0.75], ['heckflicken', 0.65], ['ring', 1.1]] as const) b.sheet(`cicada_${n}`, hold); // (half of the rivets are missing)
       for (const s of SIDES) {
         b.pb.brk(pm('blade', s), () => { b.put('hull', wing([[0, 0.55, 1.5, 0.075], [0.3, 0.6, 1.75, 0.055], [0.62, 0.3, 1.6, 0.036], [0.86, -0.25, 1.05, 0.024], [0.98, -0.72, 0.42, 0.016]], b.q >= 3 ? 16 : 4, b.q >= 3 ? 9 : 3, { mode: 3 }), M4.trs(s * 0.7, 0.02, 0.5, 0, 0, s * 0.06, s, 1, 1)); if (b.q >= 3) for (let i = 0; i < 4; i++) b.put('steel', pipeOn([V(s * 0.72, 0.075, 0.9 - i * 0.34), V(s * (1.1 + i * 0.03), 0.075, 0.6 - i * 0.36), V(s * (1.5 - i * 0.06), 0.07, -0.05 - i * 0.24)], 0.011, 6)); });
-        vent(b, s, M4.trs(s * 0.752, -0.188, 2.05, 0, 0, -s * 0.245), 0.24, 0.62); // (it goes with the feelers of the bow)
+        vent(b, s, M4.trs(s * 0.752, -0.188, 2.05, 0, 0, -s * 0.245), 0.24, 1.06); // (it goes with the feelers of the bow)
       }
       b.probe(0.9, 2.5, 0.3); jacks(b, 0.50, -2.90, 5); electrode(b, 1.0, 0.16, 0.72, 0.5, 4); const lug = towLug(b, 0.69, -2.12, 0.62), fanZ = 2.60;
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 19, r0: 0.16, r1: 0.584, chord: [0.20, 0.24], tw: [0.50, 1.06] }, ...stages([[2.36, 26, 0.42, 0.584]], [0.10, 0.12])]), fanZ, fanMat: 'steel', fanSpin: 1.0, openRotor: true,
