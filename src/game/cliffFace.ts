@@ -68,6 +68,24 @@ interface Stand {
 /** three points of a list weighed 1 2 1, the ends stay */
 function smooth(a: Float32Array | Float64Array, n: number) { let p = a[0]; for (let r = 1; r < n - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
 
+/** Does the rock really go on beyond an end that says so? A face of the land claims it as soon as its contour runs into ground another face has taken.
+ *  But that one may stand at another height, or turn away behind the corner: then a wall ended like cut with a knife, 100 m high against the sky
+ *  (Mos-Espa-Arena at 64 %, issue #33; twelve such places on that course alone). An end without a neighbour AHEAD of it that is about as high gets the
+ *  weathered end of any other wall. */
+function mendJoins(stands: Stand[]) {
+  const CELL = 40, at = new Map<number, number[]>(), key = (i: number, j: number) => i * 65536 + j;
+  stands.forEach((w, k) => { for (let r = 0; r < w.L; r++) { const q = key(Math.floor(w.X[r] / CELL), Math.floor(w.Z[r] / CELL)), l = at.get(q); if (l) l.push(k, r); else at.set(q, [k, r]); } });
+  stands.forEach((w, k) => { for (const e of [0, 1] as const) {
+    if (!w.join[e] || w.loop) continue; const r = e ? w.L - 1 : 0, q = e ? Math.max(0, w.L - 5) : Math.min(w.L - 1, 4), H = w.y1[r] - w.y0[r], x = w.X[r], z = w.Z[r], l = Math.hypot(x - w.X[q], z - w.Z[q]) || 1, tx = (x - w.X[q]) / l, tz = (z - w.Z[q]) / l; if (H < 14) continue;
+    let on = false; const i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL);
+    for (let i = i0 - 1; i <= i0 + 1 && !on; i++) for (let j = j0 - 1; j <= j0 + 1 && !on; j++) { const list = at.get(key(i, j)); if (!list) continue; for (let n = 0; n < list.length; n += 2) {
+      const v = stands[list[n]], s = list[n + 1]; if (list[n] === k) continue; const dx = v.X[s] - x, dz = v.Z[s] - z, ahead = dx * tx + dz * tz; if (ahead < 3 || ahead > 26 || v.OX[s] * w.OX[r] + v.OZ[s] * w.OZ[r] < 0.35) continue; // (the back of the same ridge stands there too, but it looks the other way and is not drawn from here)
+      const deep = dx * w.OX[r] + dz * w.OZ[r]; if (Math.abs(deep) < 9 && /* (20 m further back in the mountain it leaves a step as high as the wall) */ v.y1[s] > w.y1[r] - Math.max(5, H * 0.16) && /* (beside a lower one the upper part of the edge stands free) */ Math.min(v.y1[s], w.y1[r]) - Math.max(v.y0[s], w.y0[r]) > H * 0.55) { on = true; break; }
+    } }
+    if (!on) w.join[e] = false;
+  } });
+}
+
 interface LooseInput { td: TrackData; land: (x: number, z: number) => number; ceil: (x: number, z: number) => number; edgeDist: (x: number, z: number) => number; cell: number; back: number; seed: number; stands: Stand[]; /** metres between two cross-sections */ pace: number; /** land from this slope on is rock */ steep: number }
 /** Steep land that no wall covers: round the end of a wall, between two roads, behind a basin. It was the bare coarse terrain, a smooth ramp
  *  with a stretched texture. The contour half way up is followed, and a wall of the usual kind is set in front of it. */
@@ -184,7 +202,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         free: Float32Array.from(run, (_, r) => b[r] - of(r).hw), BK: new Float32Array(L).fill(back), RI: new Float32Array(L).fill(9), lid: Float32Array.from(run, r => ends[r]), hard: pick(hard), other: pick(other), under: pick(under), at: Int32Array.from(run, r => r * step), S, gorge: path.id === 0 || path.alt === 'gorge', side, sd, seed, loop: !!path.closed && L === R, join: [false, false] });
     }
   }
-  looseFaces({ td, land, ceil, edgeDist, cell, back, seed: st.seed * 3 + 977, stands, pace: geometry >= 2 ? 2 : 5, steep: plan.alps ? 1.3 : 0.8 }); // (snow holds on a mountain where sand has long slid off: only what is steeper is a wall)
+  looseFaces({ td, land, ceil, edgeDist, cell, back, seed: st.seed * 3 + 977, stands, pace: geometry >= 2 ? 2 : 5, steep: plan.alps ? 1.3 : 0.8 }); mendJoins(stands); // (snow holds on a mountain where sand has long slid off: only what is steeper is a wall)
   // `free` knew the roads on the ground alone: the rubble of a wall 193 m high ran a hundred metres out, right across a raised way (2026-12-30).
   const gap = deckGap(td); for (const w of stands) for (let r = 0; r < w.L; r++) w.free[r] = Math.min(w.free[r], Math.max(3, gap(w.X[r], w.Z[r], w.y0[r] - 6, w.y0[r] + 60)));
   const marks: Walls['marks'] = [], mine = deal ? dealWalls(stands.map(w => { let v = 0; for (let r = 0; r < w.L; r++) v += (Ct + Cl + Math.max(0, w.y1[r] - w.y0[r] + 8) / st.bed * K0) * (w.under[r] ? 1.6 : 1) / spacing(w.free[r], w.hard[r] === 1); return v; }), deal[1]) : null;
