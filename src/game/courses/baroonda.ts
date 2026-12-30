@@ -99,7 +99,7 @@ export function openGround(td: TrackData, plan: CanyonPlan, river: River | null,
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of grid.get((a + i) * 65536 + b + j) ?? []) { const e = Math.hypot(q.s.x - x, q.s.z - z) - q.s.hw; if (e < d) { d = e; best = q; } }
     if (!best || d > 74) return false; const lat = (x - best.s.x) * best.s.rx + (z - best.s.z) * best.s.rz, side = lat >= 0 ? 1 : -1, w = plan.place(best.s), fall = w ? plan.fall[w[0]][side > 0 ? 1 : 0][w[1]] : 0, foot = plan.footAt(best.s, side);
     if (best.s.stream && best.s.stream.side === side && Math.abs(lat) > best.s.stream.b + best.s.stream.rim + 5) return valueNoise((x * 0.8 + z * 0.6) / 31 + 4.1, (z * 0.8 - x * 0.6) / 31 + 9.7) < 0.3; // (2OC: the forest closes in on the far shore)
-    if (lone) return (best.s.stream && best.s.stream.side === side) || d < 4.5 || d > foot + 3 || valueNoise((x * 0.8 - z * 0.6) / 24 + 2.9, (z * 0.8 + x * 0.6) / 24 + 5.3) < 0.44;
+    if (lone) { const w = best.s.stream?.side === side ? best.s.stream : null; if (w) return Math.abs(lat) < w.b + w.rim + 3; return d < 4.5 || d > foot + 3 || valueNoise((x * 0.8 - z * 0.6) / 24 + 2.9, (z * 0.8 + x * 0.6) / 24 + 5.3) < 0.38; }
     if (fall > 1.5) return d < foot + 3; if (foot < 7) return d < 9; if (d < 5) return true;
     // groups of trees, some sixty metres long, on a third of the way; behind them, before the wall, single ones
     return valueNoise((x * 0.8 + z * 0.6) / 46 + 7.3, (z * 0.8 - x * 0.6) / 46 - 3.1) < (d < 30 ? o.open[0] : o.open[1]);

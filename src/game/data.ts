@@ -485,11 +485,10 @@ export const TRACKS: TrackDef[] = [
     arches: 8,
     // 2OC (2026-12-30, Issue #39): where the river can be flown, and its coves. Stretches of plain road whose edge does not stand high over the water.
     streams: [
-      { from: 0.1852, to: 0.2086, side: 1, hw: 15, coves: [[0.5, 10, 74]] },
       { from: 0.2511, to: 0.2750, side: -1, hw: 15, coves: [[0.52, 11, 80]] },
       { from: 0.3615, to: 0.3988, side: 1, hw: 15, coves: [[0.36, 14, 92], [0.76, 8, 56]] },
       { from: 0.4280, to: 0.4473, side: 1, hw: 14, coves: [[0.5, 8, 60]] },
-      { from: 0.5770, to: 0.6125, side: 1, hw: 15, coves: [[0.5, 15, 104]] },
+      { from: 0.5717, to: 0.6254, side: 1, hw: 15, coves: [[0.43, 15, 104], [0.82, 9, 62]] },
       { from: 0.7928, to: 0.8237, side: 1, hw: 15, coves: [[0.42, 14, 96]] },
       { from: 0.9352, to: 0.9575, side: 1, hw: 14, coves: [[0.5, 10, 72]] },
     ],
@@ -862,4 +861,3 @@ export const DIFFICULTIES = [
   { id: 'hard', name: 'Schwer', speed: 0.98, skill: 0.9 },
   { id: 'insane', name: 'Wahnsinn', speed: 1.05, skill: 1.0 },
 ];import type { StreamDef } from './riverRun';
-

@@ -996,7 +996,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // tv cams
   const tvCams: THREE.Vector3[] = [];
   const S = td.main.samples;
-  for (let i = 0; i < S.length; i += 110) { const s = S[i]; const side = (i / 110) % 2 ? 1 : -1; tvCams.push(new THREE.Vector3(s.x + s.rx * side * (s.hw + 6), s.y + 7 + (s.canyon ? 6 : 0), s.z + s.rz * side * (s.hw + 6))); }
+  for (let i = 0; i < S.length; i += 110) { const s = S[i], own = (i / 110) % 2 ? 1 : -1, side = s.stream?.side === own ? -own : own; /* (2OC: no mast where a pod turns onto the river) */ tvCams.push(new THREE.Vector3(s.x + s.rx * side * (s.hw + 6), s.y + 7 + (s.canyon ? 6 : 0), s.z + s.rz * side * (s.hw + 6))); }
 
   // (drifts: the loose ground of the world – sand, snow – blown against the borders; none on passages that are that ground themselves)
   let ruins: ReturnType<typeof addStoryPlaces> | null = null;

@@ -156,15 +156,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2OC
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
 Sitzung 50 (Agent 9D). **2Q, 2QA und 2QB sind abgenommen** (`97610f8`, 541 von 541 Modultests). Die Urteile des Auftraggebers zu Kronendach-Ring, Aquilaris und Oovo IV stehen aus.
 
-**2OC setzt die Rückmeldung aus Issue #39 um** (die Breite der Piste bleibt): sieben befliegbare Flussläufe, zusammen 2,8 km, mit acht Buchten (`riverRun.ts`, Daten in `data.ts` → `streams`). Das Wasser ist ein eigener Weg (`Path.alt = 'river'`), der den Bahnrand um 3 m überlappt, `physics.ts` ist unverändert. Wellen und Gischt wachsen mit dem Tempo (`waterField.ts`, `particles.ts` → `wakePlume`). Drei neue Pflanzenarten, satteres Grün, weniger Dunst. Drei neue Bauteile aus Blender (`flussboot`, `landesteg`, `blattteller`), bewohnte Buchten (`courses/baroonda.ts` → `covesOf`).
+**2OC setzt die Rückmeldung aus Issue #39 um** (die Breite der Piste bleibt): sechs befliegbare Flussläufe, zusammen 2,7 km, mit acht Buchten (`riverRun.ts`, Daten in `data.ts` → `streams`). Das Wasser ist ein eigener Weg (`Path.alt = 'river'`), der den Bahnrand um 3 m überlappt, `physics.ts` ist unverändert. Wellen und Gischt wachsen mit dem Tempo (`waterField.ts`, `particles.ts` → `wakePlume`). Drei neue Pflanzenarten, satteres Grün, weniger Dunst. Drei neue Bauteile aus Blender (`flussboot`, `landesteg`, `blattteller`), bewohnte Buchten (`courses/baroonda.ts` → `covesOf`).
 
 ### NEXT STEP
 
-**2OC fertigstellen:** Bilder ansehen (`/root/bin/fluss9d.sh <kuerzel>` auf der GPU-Sandbox), Flugbahn auf Hindernisse prüfen (`lu9d.sh 5331 jungle /root/bin/lane9d.js`), Modultests ergänzen, Pflichtlauf, Bericht, Antwort in Issue #39. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+**Pflichtlauf für den letzten Commit abwarten** (`/root/gates50.txt` auf der CPU-Sandbox). Ist er grün: 2OC abhaken, Antwort in Issue #39 liegt vor. Dann **2R, Ilum: Weltsatz**. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -302,6 +302,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30T01:00Z | 2OC | THIS | `s50_gates.sh` auf der CPU-Sandbox | PENDING | Ergebnis in `/root/gates50.txt`. |
+| 2026-12-30T00:59Z | 2OC | Arbeitsbaum | betroffene Modultests einzeln (`Dschungelfluss:`, `alts:`, `water:`, `open sections:`, `prison:`, `story places:`, `Baroonda:`, `Kronendach-Ring:`, `lens:`, `plants:`) | PASS | Fünf neue Tests zum befliegbaren Fluss und zu den Wellen. |
+| 2026-12-30T00:50Z | 2OC | `4b8ad11d57d89d81b9b8b07d2a27f366dd7dec6f` | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | 17 Strecken und Netztest grün, 13 Modultests rot: Flussstücke wurden als Nebenstrecken gezählt, ein Lauf nahm einer Gabelung den Weiser. Lauf gestrichen, Tests unterscheiden jetzt. |
 | 2026-12-30T00:36Z | 2OC | Arbeitsbaum | Rechenprobe: Pods fliegen auf jeden der sieben Flussläufe und zurück, vorwärts und rückwärts | PASS | 21 Flüge, kein Sturz, kein Wandkontakt, größte Stufe 0,72 m, kein Land über der Flugbahn. |
 | 2026-12-29T23:28Z | 2Q, 2QA, 2QB | `97610f856f1f450e8435e3eaee4c001dc9a28fca` | gates9d.sh auf der CPU-Sandbox | PASS | Fünf von fünf, 541 Modultests, 17 Strecken, Netztest. |
 | 2026-12-29T23:18Z | 2Q, 2QA, 2QB | Arbeitsbaum | sechzehn Modultests einzeln (`Oovo IV:`, `detention:`, `prison`, `start areas`, `litter: every`, `materials: no material`) | PASS | Nach dem Verschieben der Wracks in der Grube. |
@@ -445,6 +448,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## PROBLEMS/LIMITS
 
+- **Zwei Sitzungen als 9D (30.12.2026):** Eine zweite Sitzung arbeitete ab etwa 00:26 UTC in `/root/w9d` ebenfalls an Issue #39 (`riverBay.ts`). Sitzung 50 ist nach `/root/s50` umgezogen (Skripte `/root/bin/s50_*.sh`, Ports ab 5351, Pflichtlauf `/root/gate50`). Nächste Aktion: Der Auftraggeber entscheidet, welche Fassung gilt. Vor jedem Push `git fetch` und zusammenführen, nie mit Force.
 - **Oovo IV, noch offen (29.12.2026):** Keine Schattenseite und kein Sonnensturm, die Tageszeit auf dem Mond ist fest. WebGL2 und Splitscreen nicht angesehen, Startanlage des Hufeisenriffs nicht im Bild geprüft. Nächste Aktion: `w9d.sh rs 5301 reef start` auf der GPU-Sandbox.
 - **Aquilaris, noch offen (29.12.2026):** Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
 - **Guard blockiert (29.12.2026):** `checkpoint.py staged` meldet „Restore the template headings in order“, weil der Auftraggeber eigene Überschriften in `STATE.md` ergänzt hat. Die Punkte des Guards von Hand prüfen.
@@ -469,7 +473,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OC: befliegbare Flussläufe mit Buchten, Wellen und Gischt nach Tempo, Regenwald (Zwischenstand); 2Q, 2QA, 2QB: Quittung.
+- `THIS`: 2OC: fünf neue Tests, Flugbahn frei von Deko, Palmen am Ufer, klarere Luft, aufgerissenes Kielwasser, Bericht.
+- **`4b8ad11d57d89d81b9b8b07d2a27f366dd7dec6f`:** 2OC: befliegbare Flussläufe mit Buchten, Wellen und Gischt nach Tempo, Regenwald (Zwischenstand); 2Q, 2QA, 2QB: Quittung.
 - **`97610f856f1f450e8435e3eaee4c001dc9a28fca`:** 2Q, 2QA, 2QB: Zellenhof versetzt, Sperrzonen für Stollen, mehr Wracks in der Grube, Bericht, Regeln, Übergabe.
 - **`bc5a2f7c96b4e768f0e4bfbad576f098daad9d98`:** 2Q, 2QA, 2QB: Oovo IV neu, Zwischenstand; 2PB: Startanlage des Hufeisenriffs; 2P: Quittung.
 - **`ec2b52ee582d932d7b4f0ceee5e8440650519aa7`:** 2P, 2PA, 2PB: Randklippen und Riffköpfe, Berichte zu Kronendach-Ring und Aquilaris, Regeln, Übergabe.

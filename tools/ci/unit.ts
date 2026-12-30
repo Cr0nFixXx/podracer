@@ -29,6 +29,7 @@ import { moonBridges, moonEdges } from '../../src/game/moonBridges';
 import { Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
 import { tideBridges, tideEdges } from '../../src/game/tideBridges';
 import { River, riverRows } from '../../src/game/river';
+import { landView, overStream, roadEdge } from '../../src/game/riverRun';
 import { riverBridges, riverEdges, wedgeStones } from '../../src/game/riverBridges';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
@@ -160,7 +161,7 @@ import { bankPressure, SeaState } from '../../src/game/seaState';
 import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { buildWaterDeck, liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
-import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
+import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, surgeOf, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle, wakeShade } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
@@ -3322,7 +3323,7 @@ test('open sections: a bay keeps its distance – from decks, basins, tunnels, f
     for (let i = 0; i < n; i++) {
       const q = S[i], b = q.bay ?? 0; if (b <= 0) continue;
       // nothing but rock borders on both sides within 8 samples (the rock row eases down to a kerb over these)
-      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !(o.rockL && o.rockR)) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
+      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !((o.rockL || o.stream?.side === -1) && (o.rockR || o.stream?.side === 1)) /* (2OC: or the bank of a river that can be flown) */) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
       // the border turns gently: at most 0.3 m per sample (15 %)
       const nx = at(i + 1); if (nx && Math.abs((nx.bay ?? 0) - b) > 0.31) note(`${def.id} ${i}: bay changes by ${Math.abs((nx.bay ?? 0) - b).toFixed(2)} m per sample`);
       // no bay in a tight bend
@@ -3335,7 +3336,7 @@ test('open sections: a bay keeps its distance – from decks, basins, tunnels, f
     for (let i = 0; i < n; i += 4) {
       const q = S[i]; if ((q.bay ?? 0) <= 0.5) continue;
       const same = baySameStretch(q.hw - q.bay!);
-      for (const pa of td.paths) for (let j = 0; j < pa.samples.length; j += 2) {
+      for (const pa of landView(td).paths) for (let j = 0; j < pa.samples.length; j += 2) {
         const o = pa.samples[j];
         if (pa === td.main) { const d = Math.abs(i - j); if ((closed ? Math.min(d, n - d) : d) < same && q.tx * o.tx + q.tz * o.tz > 0.5) continue; }
         const gap = Math.hypot(q.x - o.x, q.z - o.z) - q.hw - o.hw;
@@ -3910,7 +3911,7 @@ test('lens: the visor has scattered, filtered beads and wet trails rather than a
 });
 test('lens: every lake but lava (and the frozen lake) throws drops at the lens; solid ground never does', () => {
   const wet = SURFACES.filter(splashes).map(s => s.id).sort();
-  eq(wet.join(','), ['methane', 'mirror', 'swamp', 'water'].sort().join(','), 'surfaces that splash –');
+  eq(wet.join(','), ['methane', 'mirror', 'river', 'swamp', 'water'].sort().join(','), 'surfaces that splash –');
 });
 test('lens: the player\'s own wake over a lake wets the lens at racing speed, not when standing; a dry road never does', () => {
   ok(lensSpray(true, 0, 100, null) >= 0.45, `over a lake at 100 m/s: ${lensSpray(true, 0, 100, null)}`);
@@ -4366,19 +4367,19 @@ test('water: a pod close over a lake presses the water under both engine banks �
   ok(n >= 2 * 34, `${n} stretches pressed on 60 m at 100 m/s and 60 frames/s (two engine banks)`);
   for (const e of [env.engL, env.engR]) {
     const x = mid.x + mid.rx * e.x, z = mid.z + mid.rz * e.x;
-    ok(Math.abs(f.at(x, z) + WAVE_DEPTH) < 0.02 && f.foamAt(x, z) > 0.45, `under the ${e.x < 0 ? 'left' : 'right'} engine bank: ${f.at(x, z).toFixed(3)} m, foam ${f.foamAt(x, z).toFixed(2)}`);
+    ok(Math.abs(f.at(x, z) + WAVE_DEPTH * (1 + 0.45 * surgeOf(100))) < 0.02 && f.foamAt(x, z) > 0.45, /* (2OC: deeper with speed) */ `under the ${e.x < 0 ? 'left' : 'right'} engine bank: ${f.at(x, z).toFixed(3)} m, foam ${f.foamAt(x, z).toFixed(2)}`);
   }
-  const [lo] = waveSpan(f); ok(lo >= -WAVE_DEPTH - 1e-6, `deepest point ${lo.toFixed(3)} m`);
+  const [lo] = waveSpan(f); ok(lo >= -WAVE_DEPTH * 1.45 - 1e-6, `deepest point ${lo.toFixed(3)} m`);
   // one metre higher: a shallower dimple; nine metres higher, a wreck, a road: nothing
   const g = field(); flyWake(new WakeLayer(), g, td, 'aurora', i0, 60, 1.4);
   const dip = g.at(mid.x + mid.rx * env.engL.x, mid.z + mid.rz * env.engL.x);
-  ok(dip < -0.2 * WAVE_DEPTH && dip > -0.8 * WAVE_DEPTH, `1.4 m above the hover height the dimple is ${dip.toFixed(3)} m deep`);
+  ok(dip < -0.2 * WAVE_DEPTH && dip > -WAVE_DEPTH, `1.4 m above the hover height the dimple is ${dip.toFixed(3)} m deep`);
   const high = field(), wreck = field();
   eq([flyWake(new WakeLayer(), high, td, 'aurora', i0, 60, 9), flyWake(new WakeLayer(), wreck, td, 'aurora', i0, 60, 0, 1), high.active, wreck.active], [0, 0, false, false], 'stretches pressed [nine metres up, as a wreck], water moving [up, wreck]:');
   const bo = trackOf('boonta'), j0 = surfStretch(bo, SURF.rock) + 5, r = new WaveField(512, 0.25); r.moveTo(bo.main.samples[j0 + 20].x, bo.main.samples[j0 + 20].z);
   eq([flyWake(new WakeLayer(), r, bo, 'aurora', j0, 60), r.active], [0, false], 'over rock [stretches pressed, water moving]:');
   // every lake but lava
-  eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
+  eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'river', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
 test('water: a rival 200 metres ahead drives a travelling wake beyond the near grid', () => {
@@ -5452,7 +5453,7 @@ test('cave: a track with its own cave (TrackDef.cave) gets it near the wanted pl
 test('tunnels: a long tunnel (TrackDef.tunnels.long) does not end within 90 samples before the fork of a Nebenstrecke – the mouth is seen coming, and its chevron board has a place under the open sky', () => {
   let n = 0;
   for (const def of TRACKS.filter(t => t.tunnels?.long?.length)) {
-    const td = trackOf(def.id), S = td.main.samples, N = S.length, forks = td.paths.filter(p => p.alt).map(p => p.mainFrom);
+    const td = trackOf(def.id), S = td.main.samples, N = S.length, forks = td.paths.filter(p => p.alt && p.alt !== 'river').map(p => p.mainFrom);
     for (let i = 0; i < N; i++) {
       if (!(S[i].roof > 0 && S[i].tun === 1) || (i > 0 && S[i - 1].roof > 0 && S[i - 1].tun === 1)) continue;
       let e = i; while (e + 1 < N && S[e + 1].roof > 0 && S[e + 1].tun === 1) e++;
@@ -5476,7 +5477,7 @@ test('tunnels: a long tunnel with a wanted place (TrackDef.tunnels.at – the la
   let done = false;
   for (const def of TRACKS.filter(t => t.tunnels && t.type === 'circuit')) {
     console.warn = () => {}; const base = buildTrack({ ...def, tunnels: { n: def.tunnels!.n, long: [WANT] } }), S = base.main.samples, N = S.length; console.warn = quiet;
-    const forks = base.paths.filter(p => p.alt).map(p => p.mainFrom);
+    const forks = base.paths.filter(p => p.alt && p.alt !== 'river').map(p => p.mainFrom);
     let at = -1;
     for (let i = 400; i < N - len - 400 && at < 0; i += 10) {
       if (forks.some(f => f - (i + len) >= -20 && f - (i + len) < 120)) continue;
@@ -5701,7 +5702,7 @@ test('bridges: a canyon wall comes down before a bridge begins and rises again b
 
 // ===== Nebenstrecken (2026-12-05) – long alternative routes drawn by the designer (`TrackDef.alts`): a gantry on piers, a gallery in the rock =====
 const ALT_TRACKS = TRACKS; // (every track has its Nebenstrecken)
-const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt);
+const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt && p.alt !== 'river'); // (2OC: a river beside the road is no Nebenstrecke, see the checks `Dschungelfluss: the river can be flown`)
 const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1, ...o }) as NonNullable<PodState['ai']>;
 
 // 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge, sea tube) – since 2026-12-11 every track has its two.
@@ -6038,7 +6039,7 @@ test('prison: every fork of a Nebenstrecke is lit, on every world – a chevron 
   for (const def of ALT_TRACKS) {
     if (THEMES[def.theme].terrain !== 'prison') eq(prisonOf(def.id).towers.length, 0, `${def.id}: guard towers off the prison moon –`);
     const td = trackOf(def.id), S = td.main.samples, sp = prisonOf(def.id);
-    for (const p of td.paths.filter(q => q.alt)) {
+    for (const p of td.paths.filter(q => q.alt && q.alt !== 'river')) {
       const ia = p.mainFrom + 12, what = `${def.id} path ${p.id}:`, B = sp.boards.filter(b => b.path === p.id), F = sp.floods.filter(f => f.path === p.id);
       eq(B.length, 1, `${what} chevron boards –`);
       const b = B[0], s = S[b.i], lat = ((b.x - s.x) * s.rx + (b.z - s.z) * s.rz) * p.side;
@@ -6061,7 +6062,7 @@ test('prison: every fork of a Nebenstrecke is lit, on every world – a chevron 
         ok(f.y + f.top >= f.ay + 12 && Math.hypot(f.x - f.ax, f.z - f.az) <= 70, `${what} a lamp hangs ${(f.y + f.top - f.ay).toFixed(0)} m above its spot, ${Math.hypot(f.x - f.ax, f.z - f.az).toFixed(0)} m away`);
       }
     }
-    eq(sp.boards.length, td.paths.filter(q => q.alt).length, `${def.id}: boards for something that is no Nebenstrecke –`);
+    eq(sp.boards.length, td.paths.filter(q => q.alt && q.alt !== 'river').length, `${def.id}: boards for something that is no Nebenstrecke –`);
   }
 });
 test('prison: towers, lamps and lights of a track are built as ten draw calls and fewer than 45 000 triangles, and every light is moved without a broken matrix', () => {
@@ -7757,7 +7758,7 @@ test('Baroonda: ruins of all four kinds stand clear of every road, and fungi lig
     const old = new ForestRuins(sites, input.skins, 0.32, 9307), v = new THREE.Vector3(); let kinds = 0; old.group.traverse(o => { if (o.name !== 'Ruine') return; kinds++; const a = (o as THREE.InstancedMesh).geometry.attributes.position; let wide = 0, high = 0; for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a as never, k); ok(Number.isFinite(v.x + v.y + v.z), 'a point is not a number'); if (v.y > 0.6) { wide = Math.max(wide, Math.hypot(v.x, v.z)); high = Math.max(high, v.y); } } ok(wide <= RUIN_ROOM + 1.5, `a ruin reaches ${wide.toFixed(1)} m, it has ${RUIN_ROOM}`); ok(high > 8, `a ruin is ${high.toFixed(1)} m high`); }); eq(kinds, 4, 'meshes:'); old.dispose();
     // the fungi: on the stones of the row (before, they stood in the hollow behind it, 1.5 … 4 m under the road, and nobody saw one)
     const perches = borderRocks(td).filter(r => !r.back).map(r => { const S = td.paths[r.path].samples, q = S[Math.min(S.length - 1, Math.round(r.at))]; return { path: r.path, at: r.at, side: r.side, x: r.x, y: q.y + q.ramp - r.side * q.hw * q.bank + r.top, z: r.z, r: r.r }; }), caps = capsOf(td, land, 9411 + td.N, 1, perches); ok(perches.length > 400, `${id}: ${perches.length} stones`); ok(caps.length > 250, `${id}: ${caps.length} clusters`); eq([...new Set(caps.map(c => c.kind))].sort(), [0, 1], `${id}: colours:`);
-    let sides = 0; for (const [i, c] of caps.entries()) { let b: Sample | null = null, lat = 0, d = 1e18; for (const path of td.paths) for (const q of path.samples) { const e = (q.x - c.on[0]) ** 2 + (q.z - c.on[2]) ** 2, l = (c.on[0] - q.x) * q.rx + (c.on[2] - q.z) * q.rz; if (e < d && Math.abs(l) < q.hw && e - l * l < 9) { d = e; b = q; lat = l; } } if (!b) { ok(false, `${id}: light ${i} lies beside every road`); continue; } const edge = b.y + b.ramp - Math.sign(lat) * b.hw * b.bank; ok(c.y - edge >= -CAP_LOW - 0.6 && c.y - edge <= CAP_HIGH + 0.6, `${id}: cluster ${i} stands ${(c.y - edge).toFixed(1)} m above the edge of the road`); ok(!b.bridge && !b.lake && !(b.roof > 0), `${id}: cluster ${i} on a bridge, a lake or in a tunnel`); sides += Math.sign(lat); near1(Math.hypot(...c.up), `${id}: light ${i} lies askew`); }
+    let sides = 0; for (const [i, c] of caps.entries()) { let b: Sample | null = null, lat = 0, d = 1e18; for (const path of landView(td).paths) for (const q of path.samples) { const e = (q.x - c.on[0]) ** 2 + (q.z - c.on[2]) ** 2, l = (c.on[0] - q.x) * q.rx + (c.on[2] - q.z) * q.rz; if (e < d && Math.abs(l) < q.hw && e - l * l < 9) { d = e; b = q; lat = l; } } if (!b) { ok(false, `${id}: light ${i} lies beside every road`); continue; } const edge = b.y + b.ramp - Math.sign(lat) * b.hw * b.bank; ok(c.y - edge >= -CAP_LOW - 0.6 && c.y - edge <= CAP_HIGH + 0.6, `${id}: cluster ${i} stands ${(c.y - edge).toFixed(1)} m above the edge of the road`); ok(!b.bridge && !b.lake && !(b.roof > 0), `${id}: cluster ${i} on a bridge, a lake or in a tunnel`); sides += Math.sign(lat); near1(Math.hypot(...c.up), `${id}: light ${i} lies askew`); }
     ok(Math.abs(sides) < caps.length * 0.3, `${id}: ${sides} more clusters on one side`);
   }
   function near1(x: number, msg: string) { ok(Math.abs(x - 1) < 1e-6, msg); }
@@ -7852,11 +7853,11 @@ const riverLand = () => { const td = trackOf('jungle'), f = makeTerrainField(td,
 test('Dschungelfluss: the river lies beside the road, never on one, below its edge and between banks of land, for five kilometres and more (2OA)', () => {
   const { td, f, rows } = riverLand(); let long = 0, white = 0, calm = 0;
   for (const r of rows) { long += r[r.length - 1].arc; r.forEach((q, k) => {
-    const { s, side } = q, at = (e: number) => [s.x + s.rx * side * (s.hw + e), s.z + s.rz * side * (s.hw + e)] as const, edge = s.y + s.ramp - Math.abs(s.bank) * s.hw; if (Math.abs(q.run) > 4) white++; if (Math.abs(q.run) < 2) calm++;
+    const { s, side } = q, at = (e: number) => [s.x + s.rx * side * (s.hw + e), s.z + s.rz * side * (s.hw + e)] as const, edge = roadEdge(s, side) /* (2OC: the edge on its own side, not the lower one of the two) */; if (Math.abs(q.run) > 4) white++; if (Math.abs(q.run) < 2) calm++;
     ok(q.e0 >= 1.5 && q.e1 > q.e0 + 8, `path ${q.path} at ${q.i}: from ${q.e0.toFixed(1)} to ${q.e1.toFixed(1)} m`); ok(q.y < edge - 1.1, `path ${q.path} at ${q.i}: water ${(edge - q.y).toFixed(2)} m under the edge of the road`);
     ok(!s.roof && !s.bridge && !s.gap && !s.lake, `path ${q.path} at ${q.i}: a river in a tunnel, on a bridge or in a lake`);
     // no other road runs through it: where one comes near the water lies under it
-    if (k % 6 === 0) for (const e of [q.e0, (q.e0 + q.e1) / 2, q.e1]) { const [x, z] = at(e); for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 4) { const o = p.samples[i]; if (Math.abs(o.x - x) < 40 && Math.abs(o.z - z) < 40 && Math.hypot(o.x - x, o.z - z) < o.hw - 1) ok(o.y + o.ramp - Math.abs(o.bank) * o.hw > q.y + 0.6, `path ${q.path} at ${q.i}: water on path ${p.id} at ${i}`); } }
+    if (k % 6 === 0) for (const e of [q.e0, (q.e0 + q.e1) / 2, q.e1]) { const [x, z] = at(e); for (const p of landView(td).paths) for (let i = 0; i < p.samples.length; i += 4) { const o = p.samples[i]; if (Math.abs(o.x - x) < 40 && Math.abs(o.z - z) < 40 && Math.hypot(o.x - x, o.z - z) < o.hw - 1) ok(o.y + o.ramp - Math.abs(o.bank) * o.hw > q.y + 0.6, `path ${q.path} at ${q.i}: water on path ${p.id} at ${i}`); } }
   }); }
   console.log(`   ${rows.length} reaches, ${long.toFixed(0)} m of river, ${white} rows of white water, ${calm} calm`); ok(long > 5000, `only ${long.toFixed(0)} m`); ok(white > 100 && calm > 100, 'rapids and calm water'); void f;
 });
@@ -7869,8 +7870,39 @@ test('Dschungelfluss: what stands on land keeps clear of every road, houses stan
   let open = 0, n = 0; for (let i = 60; i < S.length - 60; i += 40) for (const sd of [-1, 1]) for (const e of [12, 24]) { const s = S[i], x = s.x + s.rx * sd * (s.hw + e), z = s.z + s.rz * sd * (s.hw + e); n++; if (bare(x, z)) open++; } console.log(`   ${Math.round(open / n * 100)} % of the ground beside the road is open`); ok(open / n > 0.6, `the road runs between hedges again: ${Math.round(open / n * 100)} % open`); river.dispose();
 });
 test('Dschungelfluss: a fork of three ways, its side roads are as wide as those of the desert (2OA)', () => {
-  const td = trackOf('jungle'), alts = td.paths.filter(p => p.alt); ok(alts.length >= 3, `${alts.length} side roads`); for (const p of alts) ok(Math.min(...p.samples.slice(30, -30).map(q => q.hw)) >= 16.5, `a ${p.alt} of ${Math.min(...p.samples.slice(30, -30).map(q => q.hw)).toFixed(1)} m`);
+  const td = trackOf('jungle'), alts = td.paths.filter(p => p.alt && p.alt !== 'river'); ok(alts.length >= 3, `${alts.length} side roads`); for (const p of alts) ok(Math.min(...p.samples.slice(30, -30).map(q => q.hw)) >= 16.5, `a ${p.alt} of ${Math.min(...p.samples.slice(30, -30).map(q => q.hw)).toFixed(1)} m`);
   let ways = 0; for (let i = 0; i < td.N; i += 5) ways = Math.max(ways, 1 + alts.filter(p => i > p.mainFrom + 20 && i < p.mainTo - 20).length); ok(ways >= 3, `at most ${ways} ways side by side`);
+});
+// ---- the river can be flown (step 2OC, 2026-12-30, Issue #39) ----
+test('Dschungelfluss: the river can be flown – six stretches with coves, more than two kilometres and a half, no other place of the course has moved (2OC)', () => {
+  const def = TRACKS.find(t => t.id === 'jungle')!, td = trackOf('jungle'), plain = buildTrack({ ...def, streams: undefined }), runs = td.paths.filter(p => p.alt === 'river'); let far = 0; for (const p of runs) far += p.length;
+  ok(def.streams!.length >= 6 && def.streams!.reduce((n, d) => n + (d.coves?.length ?? 0), 0) >= 8, 'stretches and coves'); ok(far > 2500, `${far.toFixed(0)} m of water to fly on`); eq(td.paths.length - runs.length, plain.paths.length, 'the other roads:');
+  // everything else is where it was without the rivers: roads, obstacles, set pieces, tunnels
+  plain.main.samples.forEach((q, i) => { const s = td.main.samples[i]; ok(q.x === s.x && q.y === s.y && q.z === s.z && q.hw === s.hw && q.roof === s.roof, `the road has moved at ${i}`); }); eq(td.obstacles.length, plain.obstacles.length, 'obstacles:'); eq(td.setPieces.map(p => p.idx), plain.setPieces.map(p => p.idx), 'set pieces:');
+  // each stretch of the plan is built, and a place on it is wide: twelve metres to a side at its ends, thirty and more across a cove
+  for (const d of def.streams!) { const i0 = Math.round(d.from * td.N), i1 = Math.round(d.to * td.N), own = runs.filter(p => p.mainFrom >= i0 && p.mainTo <= i1 && p.side === d.side); ok(own.length > 0, `river ${d.from} is missing`); ok(Math.max(...own.flatMap(p => p.samples.map(q => q.hw))) > (d.hw ?? 15) + 6, `river ${d.from} has no cove`); }
+});
+test('Dschungelfluss: from the road one slides onto the river and back anywhere, forwards and backwards, without a fall, a wall or a step of a metre (2OC)', () => {
+  const def = TRACKS.find(t => t.id === 'jungle')!, td = trackOf('jungle'), S = td.main.samples, N = S.length;
+  for (const d of def.streams!) for (const back of [false, true]) {
+    const a = Math.round(d.from * N), b = Math.round(d.to * N), i0 = back ? b + 12 : a - 20, dir = back ? -1 : 1, s0 = S[i0], p = racer(PODS[0], td, i0, 0, s0.y + s0.ramp + 2.85); p.inRoof = false; p.grounded = true; p.invuln = 0; p.yaw = Math.atan2(s0.tx * dir, s0.tz * dir); p.input.throttle = 1; let g = i0, on = 0, turns = 0, was = false, step = 0, idle = 0, t = 0;
+    for (let f = 0; f < 60 * 14; f++) {
+      let bd = 1e12; const g0 = g; for (let k = -30; k <= 30; k++) { const q = S[g0 + k]; if (!q) continue; const e = (q.x - p.pos.x) ** 2 + (q.z - p.pos.z) ** 2; if (e < bd) { bd = e; g = g0 + k; } } if (back ? g < a - 14 : g > b + 14) break;
+      const q = S[g], lat = ((p.pos.x - q.x) * q.rx + (p.pos.z - q.z) * q.rz) * d.side, u = (back ? b - g : g - a) / (b - a), want = u > 0.22 && u < 0.72 && q.stream ? (q.stream.a + q.stream.b) / 2 : 0, h = Math.atan2(q.tx * dir, q.tz * dir) - Math.max(-0.35, Math.min(0.35, (want - lat) * 0.03)) * d.side * dir;
+      p.yaw = h; p.vel.x = Math.sin(h) * 80; p.vel.z = Math.cos(h) * 80; for (let k = 0; k < 2; k++) { t += 1 / 120; const y = p.groundY; stepPod(p, td, 1 / 120, t, 1, false); step = Math.max(step, Math.abs(p.groundY - y)); for (const e of p.events) ok(e.type !== 'fall' && e.type !== 'wall', `river ${d.from}${back ? ' backwards' : ''}: ${e.type} at sample ${g}`); p.events.length = 0; }
+      const wet = td.paths[p.path].alt === 'river'; if (wet) on++; if (wet !== was) { turns++; was = wet; } idle = p.grounded ? 0 : idle + 1; ok(idle < 45 && !(p.dead > 0), `river ${d.from}: the pod lost the ground at sample ${g}`);
+    }
+    ok(on > 30, `river ${d.from}${back ? ' backwards' : ''}: ${on} pictures on the water`); eq(turns, 2, `river ${d.from}: onto the water and off it again, once each:`); ok(step < 1, `river ${d.from}: a step of ${step.toFixed(2)} m`);
+  }
+});
+test('Dschungelfluss: over the river nothing is in the way – no land, no tree, nothing built, and under the pod there is water (2OC)', () => {
+  const { td, f, rows } = riverLand(), over = overStream(td), river = new River(td, f.canyon!, f.heightAt), bare = openGround(td, f.canyon!, river); let wet = 0, n = 0;
+  for (const p of td.paths) if (p.alt === 'river') p.samples.forEach((s, i) => { for (const u of [-0.85, -0.4, 0, 0.4, 0.85]) { const lat = u * s.hw; if (lat > s.wallR || -lat > s.wallL) continue; /* (behind the border of the road: no pod gets there) */ const x = s.x + s.rx * lat, z = s.z + s.rz * lat, y = f.heightAt(x, z); ok(y < s.y - lat * s.bank + 1.3 /* (a pod hovers 2.85 m up) */, `path ${p.id} at ${i}: land ${(y - s.y + lat * s.bank).toFixed(1)} m over the way`); if (i > 45 && i < p.samples.length - 45) ok(bare(x, z) && bare(x, z, true), `path ${p.id} at ${i}: a plant may stand there`); if (u === 0) { n++; if (y < s.lakeY! - 0.3) wet++; } } });
+  ok(wet / n > 0.6, `${Math.round(wet / n * 100)} % of the way lie over water`); for (const s of riverStands(td)) ok(!over(s.x, s.z, 4), `${s.part} at ${s.i} stands in the way`); ok(rows.length > 10, 'reaches'); river.dispose();
+});
+test('water: the faster a pod, the higher the wave and the wider the foam it leaves (2OC, Issue #39)', () => {
+  const wave = (speed: number) => { const f = new WaveField(128, 0.5); f.moveTo(0, 0); f.press(0, -8, 0, 8, 1.6, 1, speed); let top = 0, deep = 0, foam = 0; for (let x = -8; x <= 8; x += 0.5) { top = Math.max(top, f.at(x, 0)); deep = Math.min(deep, f.at(x, 0)); foam += f.foamAt(x, 0); } return { top, deep, foam }; };
+  const slow = wave(20), mid = wave(80), fast = wave(125); ok(mid.top > slow.top * 1.3 && fast.top > mid.top * 1.2 && fast.top > slow.top * 2, `bow wave ${slow.top.toFixed(2)} / ${mid.top.toFixed(2)} / ${fast.top.toFixed(2)} m at 20 / 80 / 125 m/s`); ok(fast.deep < slow.deep * 1.3, `trough ${slow.deep.toFixed(2)} / ${fast.deep.toFixed(2)} m`); ok(fast.foam > slow.foam * 1.3, `foam ${slow.foam.toFixed(1)} / ${fast.foam.toFixed(1)}`);
 });
 test('Dschungelfluss: its bridges are arches of stone, nothing of them stands over a deck or in a road below (2OA)', () => {
   const { td, f } = riverLand(), clear = (x: number, z: number, y: number, r: number) => !td.paths.some(p => p.samples.some(q => q.y < y - 6 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 6.5)), bridges = riverBridges({ td, heightAt: f.heightAt, clearLower: clear, geometry: 3 }).solid, edges = riverEdges({ td, geometry: 3 }).solid, parts = [...bridges, ...edges]; ok(bridges.length > 4 && edges.length > 4, `${bridges.length} parts of bridges, ${edges.length} of walls`); let tris = 0, bad = 0;

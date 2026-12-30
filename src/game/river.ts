@@ -33,7 +33,7 @@ export function riverRows(td: TrackData, plan: CanyonPlan, land: (x: number, z: 
       if (from >= 0 && far === bend && far - from > b - a) { a = from; b = far; shut = true; } // (the inside of a bend: the sheet would fold there)
       if (!shut || b - a < 8) { if (rows.length && i - rows[rows.length - 1].i < 10) continue; close(); continue; }
       if (rows.length) arc += Math.hypot(s.x - rows[rows.length - 1].s.x, s.z - rows[rows.length - 1].s.z);
-      const k0 = Math.max(0, i - 14), k1 = Math.min(n - 1, i + 14), drop = (lie[k0] - lie[k1]) / Math.max(1, (k1 - k0) * 2), run = Math.max(-1, Math.min(1, drop / 0.008)) * Math.min(6.4, 1.1 + Math.abs(drop) * 78);
+      const k0 = Math.max(0, i - 14), k1 = Math.min(n - 1, i + 14), drop = (lie[k0] - lie[k1]) / Math.max(1, (k1 - k0) * 2), run = Math.max(-1, Math.min(1, drop / 0.008)) * Math.min(6.4, 1.1 + Math.abs(drop) * 78) * (s.stream?.side === side ? 1 - 0.45 * s.stream.k : 1); // (2OC: where pods fly it runs calmer, their own track is to be seen in it)
       rows.push({ path: path.id, i, side, s, e0: a, e1: b, y, run, arc });
     }
     close();
@@ -51,8 +51,8 @@ function riverSkin(wake?: WaveLook): THREE.Material {
   const froth = (p: unknown, seed: number) => { const o = here(p, seed); return texture(big, o.mul(vec2(1 / 17, 1 / 41))).r.mul(0.5).add(texture(big, o.mul(vec2(1 / 4.7, 1 / 9.3)).add(0.21)).g.mul(0.32)).add(texture(tile, o.mul(vec2(1 / 2.1, 1 / 2.9))).r.mul(0.18)); };
   const slope = mix(waves(p0, 0), waves(p1, 13.7), swap).mul(mix(0.3, 0.86, fast)), f = mix(froth(p0, 0), froth(p1, 13.7), swap), edge = oneMinus(smoothstep(0.12, 1.15, depth));
   // what the pods have pressed into it: a bow wave that runs off to both banks, torn foam behind them, a pale trough where the air is still in the water
-  const track = wake?.ripple(positionWorld.xz, length(positionView)), torn = track ? clamp(track.foam.mul(1.35), 0, 1).mul(f.mul(0.9).add(0.42)) : float(0);
-  const white = max(max(smoothstep(mix(0.74, 0.47, fast), mix(0.9, 0.63, fast), f).mul(mix(0.18, 0.95, fast)), edge.mul(smoothstep(0.42, 0.62, f)).mul(0.62)), clamp(torn, 0, 0.96));
+  const track = wake?.ripple(positionWorld.xz, length(positionView)), torn = track ? smoothstep(0.34, 0.92, track.foam.mul(1.12).add(f.sub(0.52).mul(1.5))) : float(0);
+  const white = max(max(smoothstep(mix(0.74, 0.47, fast), mix(0.9, 0.63, fast), f).mul(mix(0.18, 0.95, fast)), edge.mul(smoothstep(0.42, 0.62, f)).mul(0.62)), torn.mul(0.9));
   const lean = vec2(slope.x.mul(d.z).add(slope.y.mul(d.x)), slope.x.mul(d.w).add(slope.y.mul(d.y))), tilt = track ? lean.add(track.grad.mul(1.5)) : lean, n = normalize(vec3(tilt.x.negate(), 1, tilt.y.negate())); m.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
   const body = mix(color('#6c7450'), color('#1b3a2e'), smoothstep(0.15, 3.1, depth)).mul(f.mul(0.5).add(0.74)).mul(track ? clamp(track.h.mul(1.6).add(1), 0.7, 1.7) : float(1)); m.colorNode = mix(body, vec3(0.74, 0.79, 0.74), white); m.roughnessNode = mix(mix(float(0.07), float(0.2), fast), float(0.62), white); m.metalnessNode = float(0); return m;
 }

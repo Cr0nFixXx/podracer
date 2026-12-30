@@ -147,6 +147,7 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
 
   // ---- the forks of the Nebenstrecken ----
   for (const p of td.paths) {
+    if (p.alt === 'river') continue; // (2OC: no fork, the road lies open to the river there)
     if (!p.alt) continue;
     const ia = p.mainFrom + 12, P = p.samples, sd = p.side;
     // the chevron board: 200 m before the fork if there is room, else a little nearer or further. Not on the outside of a corner
