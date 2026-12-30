@@ -22,7 +22,7 @@ export interface BenchResult {
   /** ms per picture on the main thread */ cpu: Record<string, Stat>;
   /** ms per picture on the GPU; null when the browser hands out no time stamps */ gpu: Record<string, Stat> | null;
   memory: { heapMB: number | null; textures: number; geometries: number }; pipelines: { total: number; late: number };
-  /** where the player's pod was at the end: two runs of the same build come within a few metres */ end: [number, number, number];
+  /** where the player's pod was at the end: two runs of the same build come within a few metres */ end: [number, number, number]; /** whole laps flown, seconds each */ laps?: number[];
   gfx: GfxSettings; browser: string;
 }
 
@@ -58,7 +58,7 @@ export function benchText(r: BenchResult): string {
     `Bilder/s   Mittel ${de(r.fps.mean, 1)} · 1-%-Wert ${de(r.fps.low1, 1)}`, `Bildzeit   Mittel ${de(r.frame.mean)} ms · längstes Bild ${de(r.frame.max, 1)} ms`,
     `CPU in ms  ${list(r.cpu)}`, `GPU in ms  ${r.gpu ? list(r.gpu) : 'keine Zeitstempel in diesem Browser'}`,
     `Speicher   ${r.memory.heapMB === null ? '' : `JS ${r.memory.heapMB} MB · `}${r.memory.textures} Texturen · ${r.memory.geometries} Geometrien`,
-    `Pipelines  ${r.pipelines.total}, davon ${r.pipelines.late} während der Fahrt gebaut`, `Zielpunkt  ${r.end.map(v => de(v, 1)).join(' / ')} m (zum Abgleich zweier Läufe)`].join('\n');
+    `Pipelines  ${r.pipelines.total}, davon ${r.pipelines.late} während der Fahrt gebaut`, `Zielpunkt  ${r.end.map(v => de(v, 1)).join(' / ')} m (zum Abgleich zweier Läufe)`, `Runden     ${r.laps?.length ? r.laps.map(v => `${de(v, 1)} s`).join(' · ') : 'keine ganze'}`].join('\n');
 }
 
 export class Bench {
@@ -127,7 +127,7 @@ export class Bench {
       track: g.td.def.id, date: new Date().toISOString().slice(0, 16).replace('T', ' '), engine: g.profile.gfx.engine ?? 'classic', backend: g.backend, width: size.x, height: size.y, preset: g.profile.gfx.preset, seconds: this.seconds, frames: this.frames,
       fps: { mean: 1000 / Math.max(frame.mean, 1e-3), low1: 1000 / Math.max(frame.worst1, 1e-3) }, frame, cpu: all(this.cpu), gpu: null as Record<string, Stat> | null,
       memory: { heapMB: heap ? Math.round(heap / 1048576) : null, textures: info.textures, geometries: info.geometries }, pipelines: { total, late: total - this.pipes },
-      end: g.player.pos.toArray().map(v => Math.round(v * 10) / 10) as [number, number, number], gfx: g.profile.gfx, browser: navigator.userAgent,
+      end: g.player.pos.toArray().map(v => Math.round(v * 10) / 10) as [number, number, number], laps: [...g.player.lapTimes], gfx: g.profile.gfx, browser: navigator.userAgent,
     };
     g.paused = true;
     await new Promise(res => setTimeout(res, 300)); // (the last time stamps are still on their way)

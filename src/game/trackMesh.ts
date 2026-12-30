@@ -49,6 +49,9 @@ export const GROUND_ORDER = { BODY: -3, OVER: -2, FORK: -1 } as const;
 
 const CELL = 580;
 const MAX_VERTS = 60000;
+/** Ground that throws no shadow goes only into the two passes of the picture. There a draw costs the processor more than the triangles beside
+ *  the picture cost the card: larger cells, a third of the draws (plan step 4B, 30.12.2026). What throws shadows keeps the small ones. */
+const WIDE = 1160, MAX_WIDE = 180000;
 
 interface Piece { bounds: THREE.Box3; start: number; end: number; vertex: number }
 interface Tile { bounds: THREE.Box3; pieces: Piece[]; range: THREE.GeometryGroup }
@@ -106,13 +109,13 @@ export class StaticBatcher {
         continue;
       }
       // Group compatible geometries into ~580 m spatial cells (larger 1700 m far-terrain cells grouped into 1740 m supercells)
-      const cells = new Map<string, THREE.BufferGeometry[]>();
+      const cells = new Map<string, THREE.BufferGeometry[]>(), side = grp.cast ? CELL : WIDE, most = grp.cast ? MAX_VERTS : MAX_WIDE;
       for (const it of grp.items) {
         if (it.m) it.g.applyMatrix4(it.m);
         if (!it.g.boundingSphere) it.g.computeBoundingSphere();
         const sp = it.g.boundingSphere!;
         cTmp.copy(sp.center);
-        const step = sp.radius > 450 ? CELL * 3 : CELL;
+        const step = sp.radius > 450 ? CELL * 3 : side;
         const k = `${sig(it.g)}|${step}|${Math.floor(cTmp.x / step)},${Math.floor(cTmp.z / step)}`;
         let list = cells.get(k); if (!list) { list = []; cells.set(k, list); }
         list.push(it.g);
@@ -127,7 +130,7 @@ export class StaticBatcher {
         let cur: THREE.BufferGeometry[] = [], vSum = 0;
         for (const g of list) {
           const vc = g.attributes.position.count;
-          if (cur.length > 0 && vSum + vc > MAX_VERTS) { flush(cur); cur = []; vSum = 0; }
+          if (cur.length > 0 && vSum + vc > most) { flush(cur); cur = []; vSum = 0; }
           cur.push(g); vSum += vc;
         }
         if (cur.length) flush(cur);

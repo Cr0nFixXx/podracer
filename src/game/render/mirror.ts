@@ -30,12 +30,12 @@ const REACH = 90, FAR = [70, 130] as const;
 
 export const mirrorLevel = (g: Pick<GfxSettings, 'reflQuality' | 'shaderDetail'>) => Math.max(0, Math.min(2, Math.round(g.reflQuality ?? g.shaderDetail ?? 1)));
 
-export interface MirrorOptions { camera: THREE.PerspectiveCamera; pre: Prepass; /** the lit pass: its last picture is what the rays find */ lit: N; gfx: GfxSettings; own<T extends { dispose?: () => void }>(d: T): T }
+export interface MirrorOptions { camera: THREE.PerspectiveCamera; pre: Prepass; /** the lit pass: its last picture is what the rays find */ lit: N; gfx: GfxSettings; /** a world of ice and snow */ ice: boolean; /** how wet the land is, 0 … 1 */ wet: () => number; own<T extends { dispose?: () => void }>(d: T): T }
 
 export class Mirror {
   /** the light of the reflections, coverage in alpha */ readonly layer: Layer;
 
-  constructor({ camera, pre, lit, gfx, own }: MirrorOptions) {
+  constructor({ camera, pre, lit, gfx, own, ice, wet }: MirrorOptions) {
     const q = LEVELS[mirrorLevel(gfx)], smooth = (r: N) => oneMinus(smoothstep(FADE[0], FADE[1], r));
     // How much of the picture a reflection could change at all: strength of the surface towards the eye (Schlick, duller with roughness) times
     // the fade. Dry stone seen from above gives back less than a hundredth, and that hundredth cost 15 ms of rays on the Boonta-Kessel.
@@ -55,6 +55,9 @@ export class Mirror {
     })(), THREE.HalfFloatType));
     // (the material asks with its own roughness once more: glass and lacquer that are not in the pre-pass must not mirror what lies behind them)
     lit.contextNode = builtinIndirectSpecularContext(Fn(() => vec4(this.layer.at(screenUV)).mul(float(smooth(roughness))))(), lit.contextNode ?? null);
-    const draw = lit.updateBefore.bind(lit); lit.updateBefore = (frame: N) => { this.layer.draw(frame.renderer); return draw(frame); };
+    // Half the rays while the land is dry: what mirrors then is dull and its picture is blurred anyway (42.7 dB against 43.3 dB between two
+    // pictures of the same moment). Rain and ice have real mirrors and keep every ray.
+    const full = rays.resolutionScale as number;
+    const draw = lit.updateBefore.bind(lit); lit.updateBefore = (frame: N) => { rays.resolutionScale = ice || wet() > 0.12 ? full : Math.max(0.25, full * 0.5); this.layer.draw(frame.renderer); return draw(frame); };
   }
 }

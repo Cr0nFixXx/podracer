@@ -74,6 +74,15 @@ Three.js r188, Renderer und Node-Materialien aus `three/webgpu`, Shaderbausteine
 
 `sectorView` gruppiert räumlich zusammengehörende Inhalte. [CoursePipeline und RidgeMask](../../src/game/courseView.ts) begrenzen Indexbereiche nur im passenden Kameradurchlauf. Spiegel, Schatten und bewegte Objekte brauchen ihre eigene Sicht. Im Zweifel zeichnen. Bei Vergleichen Auflösung, Stufe, Kamera, Feld und Aufwärmzustand gleich halten. [Pod-Grenzen](pods.md) · [Ultra-Ziel](../adr/0002-ultra-targets-a-gaming-pc.md)
 
+### Was ein Bild kosten darf (30.12.2026, 4BA)
+
+1. **Globale Werte aus [shared.ts](../../src/game/render/shared.ts):** `uniform` und `uniformArray` nie direkt aus `three/tsl` nehmen, sonst liegt der Wert im Puffer jedes Objekts. Ein Wert je Objekt kommt über `onObjectUpdate`, nie über `onBeforeRender`.
+2. **Felder mit `frustumCulled = false` brauchen drei Listen:** Bild, nahe Schatten, ferne Schatten ([sight.ts](../../src/game/sight.ts)). Eine einzige Liste geht vollständig in alle Schattenkarten. Muster: `RockField.sift`, `Stand.sift`. Aufgerufen wird `world.look` direkt vor dem Zeichnen, je Ansicht.
+3. **Nur Schatten:** Ebenen `CAST_NEAR` und `CAST_FAR`. Eine neue Schattenlampe bekommt `CAST_NEAR` über `shadowLamps` von selbst.
+4. **[quickDraw.ts](../../src/game/render/quickDraw.ts) hängt an Three.js r188** und schaltet sich bei jeder anderen Revision ab. Beim Aktualisieren `_renderObjectDirect` neu vergleichen. Zum Gegenprüfen `__LONG_DRAW = true` setzen: Das Bild muss gleich bleiben.
+5. **Zeit im Prüfstand messen:** je Bild auf `requestAnimationFrame` warten. Schneller hintereinander zeichnet Three.js den Durchgang nicht noch einmal, die Zahl sieht dann viel zu gut aus. Maßgeblich ist der Messlauf (`tools/harness/runde.mjs`).
+6. **Bilder alt gegen neu vergleichen:** Neue Objekte verschieben die Zufallsfolge, am Start stehen dann andere Gegner. Ansichten `chase_…` und `kurve` nehmen.
+
 ## Stufen und Regler
 
 Werte aus [PRESETS](../../src/game/settings.ts). Neue Profile starten mit **Hoch**.

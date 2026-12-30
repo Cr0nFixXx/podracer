@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `d60d91cac901b8a1088ad7b24999baf6105415c9`
+**Last Successful Commit:** `e46a45fb581bc0eb4239317e678482e5f3b49f29`
 
 **Remote:** `origin`
 
@@ -165,7 +165,7 @@ Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist
 
 **Befund:** Ultra zeichnete am Boonta-Kessel im Flug 104 Mio. Dreiecke je Bild, 78 Mio. davon Felsen, die weder im Bild noch im jeweiligen Schattenkasten lagen. Die FPS-Anzeige zählte die auf 0,05 s gekappte Zeit und konnte nie unter 20 fallen.
 
-**Geändert:** eigene Listen je Durchgang für Felsen und Pflanzen (`sight.ts`), globale Werte im gemeinsamen Puffer (`render/shared.ts`), kurzer Zeichenweg für Ruhendes (`render/quickDraw.ts`), Strahlenmaske der Spiegelungen, `frameMeter.ts`.
+**Geändert:** eigene Listen je Durchgang für Felsen und Pflanzen (`sight.ts`), globale Werte im gemeinsamen Puffer (`render/shared.ts`), kurzer Zeichenweg für Ruhendes (`render/quickDraw.ts`), Strahlenmaske der Spiegelungen, `frameMeter.ts`. Ultra und Extrem rechnen nativ statt mit 150 %. [Bericht](docs/verlauf/2026-12-30-bildrate.md)
 
 ### NEXT STEP
 
@@ -318,7 +318,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30 | 4BA | `THIS` | `s53_gates.sh` auf der CPU-Sandbox (check, harness:build, build:web, check:net) | PENDING | |
+| 2026-12-30 | 4BA | `THIS` | `s53_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T04:16Z | 4BA | Arbeitsbaum | Modultests einzeln (`graphics:`, `visibility:`, `settings:`, `profile:`, `bench:`, `sight:`, `frame meter`) | PASS | 25 Tests. |
+| 2026-12-30T04:12Z | 4BA | `e46a45fb581bc0eb4239317e678482e5f3b49f29` | `s53_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 552 Modultests, 17 Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T04:00Z | 4BA | Arbeitsbaum | Messlauf Ultra 1920 x 1080, 15 s, GPU-Sandbox, `5f6be6b` gegen Arbeitsbaum ohne `quickDraw` | PASS | Boonta-Kessel 168,8 → 108,6 ms je Bild, gleicher Zielpunkt. |
 | 2026-12-30T03:50Z | 4BA | Arbeitsbaum | Bilder alt gegen neu, fünf Ansichten, Ultra | PASS | 39 bis 45 dB. Am Start 23 dB, weil andere Gegner gelost werden, Landschaft deckungsgleich. |
 | 2026-12-30T03:05Z | 2MR, 2NR, 2S | `d60d91cac901b8a1088ad7b24999baf6105415c9` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 550 Modultests, 17 Strecken, Netztest, Einzeldatei 72 MB im ersten Lauf, 0 geänderte Dateien. |
@@ -502,7 +504,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4BA: Felsen und Pflanzen je Durchgang ausgesiebt, gemeinsame Puffer, kurzer Zeichenweg, FPS-Anzeige.
+- `THIS`: 4BA: Ultra und Extrem nativ statt 150 %, halbe Strahlen auf trockenem Land, größere Bodenblöcke, Rundenzeiten im Messbericht, Bericht und Regeln.
+- **`e46a45fb581bc0eb4239317e678482e5f3b49f29`:** 4BA: Felsen und Pflanzen je Durchgang ausgesiebt, gemeinsame Puffer, kurzer Zeichenweg, FPS-Anzeige.
 - **`5f6be6bf5ce93402fcdd977c8554a4426f234ced`:** Issue #42: Einzeldatei-Bau aus den Pflichtprüfungen genommen. Nur Dokumente.
 - **`04d06916f2a3bd9f071702c2ad6c3e8348f8e5a5`:** 2S: Quittung, Bogen mit allen 17 Strecken, Eigennamen in `CONTEXT.md`. Nur Dokumente.
 - **`d60d91cac901b8a1088ad7b24999baf6105415c9`:** 2S: Kontaktbogen aller Strecken; 2MR, 2NR: sechs Bauteile nachgebessert, Quittung.

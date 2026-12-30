@@ -19,6 +19,7 @@ import { Prepass } from './prepass';
 import { Mirror } from './mirror';
 import { composeReflections } from './reflections';
 import { Grounding } from './shadows';
+import { WEATHER } from './surface';
 import { Air } from './volumetrics';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,7 +60,7 @@ export class NextPost implements PostChain {
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
-    if (pre && gfx.ssr) new Mirror({ camera, pre, lit, gfx, own }); // (after the grounding, whose context it extends)
+    if (pre && gfx.ssr) new Mirror({ camera, pre, lit, gfx, own, ice: !!env.ice, wet: () => WEATHER.wet.value }); // (after the grounding, whose context it extends)
     if (pre && gfx.ssr && env.lakes) {
       if (gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
       col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own, rays: false });
