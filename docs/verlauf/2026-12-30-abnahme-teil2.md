@@ -9,7 +9,7 @@
 | Alle 17 Strecken mit je vier Ansichten | erledigt, Bogen oben |
 | `npm run check` | grün auf `1e84b74`: 552 Modultests, 17 Strecken, Pods, Netztest |
 | Ganze Runde je Planet auf WebGPU | erledigt auf `1e84b74`, acht von acht, siehe unten |
-| Je Planet eine Strecke auf WebGL2 | Mos-Espa-Arena, Heulerschlucht, Kronendach-Ring und Oovo-IV-Gefängnis laufen je 12 s ohne Fehler, Bilder davon noch nicht angesehen. Ilum, Aquilaris, Malastare-100 und Aschefall-Sprint sind bereits gesehen |
+| Je Planet eine Strecke auf WebGL2 | erledigt: Mos-Espa-Arena, Heulerschlucht, Kronendach-Ring und Oovo-IV-Gefängnis, je 12 s ohne Fehler und je drei Bilder. Ilum, Aquilaris, Malastare-100 und Aschefall-Sprint waren schon gesehen |
 | Speicherbudget aus 1I | gemessen, **überschritten**: Arbeitskopie 116 MB statt 50, `.git` bei einem einzigen Commit 97 MB statt 65. 45 MB davon sind Bausätze aus Blender. Der Auftraggeber hat Dateigrößen ausdrücklich freigegeben (28.12.2026). Folge: `.git` übersteht keinen Neustart der Agenten-Sandbox, nach jedem Schritt pushen |
 | Regeln, Begriffe, Verlauf | erledigt |
 
@@ -33,3 +33,9 @@ Autopilot, Stufe Hoch, 960 x 540, Tag, klares Wetter, vier Simulationsschritte j
 | Aschefall-Sprint | 102,3 s | Kristallschlucht-Sprint | 128,2 s |
 
 Nicht geflogen: Nacht, Sturm und die Nebenstrecken.
+
+## WebGL2
+
+![Mos-Espa-Arena, Heulerschlucht, Kronendach-Ring, Oovo-IV-Gefängnis, Stufe Hoch](2026-12-30-abnahme-teil2/webgl2.jpg)
+
+Der helle Keil auf dem Schnee der Heulerschlucht (zweite Reihe, Mitte) ist Sonne zwischen zwei Bergschatten. Der Stand vor der Beschleunigung (`5f6be6b`) zeigt an dieser Stelle dasselbe Bild: 53 dB auf WebGL2, 49,5 dB auf WebGPU.

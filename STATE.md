@@ -115,7 +115,7 @@ Part of the Skill: arena-wa-state
    - [x] *2RB: Prismen-Ring*
    - [x] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
-   - [ ] *2S: Abnahme Teil 2*
+   - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
    - [x] *4A: Messstand*
@@ -159,7 +159,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2S
 
-**Status:** `IN_PROGRESS`
+**Status:** `VERIFIED`
 
 Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist die Bildrate, weil der Auftraggeber in Issue #33 Ultra und Extrem auf der RTX 4090 als unspielbar meldet (an 9E gerichtet, dieselbe Engine).
 
@@ -171,8 +171,7 @@ Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist
 
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **2S abschließen:** WebGL2-Bilder von `mosespa`, `howler`, `canopy`, `oovo` ansehen (`/root/bin/s53/gl.sh` auf der GPU-Sandbox, Bogen `/root/out/runden/gl.jpg`). Runden auf WebGPU und Speicherbudget sind erledigt.
-4. **4B weiter:** Verdeckungsprüfung auf der Karte, danach Zwischenspeicher für die ferne Schattenkarte, Extrem messen.
+3. **4B weiter:** Verdeckungsprüfung auf der Karte, danach Zwischenspeicher für die ferne Schattenkarte, Extrem messen.
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -320,7 +319,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 2026-12-30T04:40Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | je Planet eine ganze Runde mit dem Autopiloten auf WebGPU, Stufe Hoch (`runden3.sh`) | PASS | Acht von acht, kein Absturz, keine Meldung, [Bilder](docs/verlauf/2026-12-30-abnahme-teil2.md). |
-| 2026-12-30T04:42Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | WebGL2, 12 s: `mosespa`, `howler`, `canopy`, `oovo` | PASS | Keine Fehler. Das Ergebnisfenster verdeckte die Szene, Bilder über `gl.sh`. |
+| 2026-12-30T04:42Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | WebGL2, 12 s: `mosespa`, `howler`, `canopy`, `oovo` | PASS | Keine Fehler. Bilder über `gl.sh` angesehen, Heulerschlucht gegen `5f6be6b` verglichen: 53 dB. |
 | 2026-12-30T04:34Z | 4BA | `344a9524bf4df9eee92a1860b71904b9af57fe72` | Modultest `uniforms: a value`, Typprüfung; sonst nur Dokumente | PASS | Neuer Wächtertest. |
 | 2026-12-30T04:32Z | 4BA | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | Messlauf Ultra 1920 x 1080 auf der GPU-Sandbox gegen `5f6be6b` | PASS | Boonta-Kessel 168,8 → 65,0 ms, Dschungelfluss 176,6 → 94,2 ms, keine Meldungen. |
 | 2026-12-30T04:27Z | 4BA | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | `s53_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 552 Modultests, 17 Strecken, Netztest, 0 geänderte Dateien. |
@@ -511,7 +510,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2S: ganze Runde je Planet, Abnahmebericht. Nur Dokumente.
+- `THIS`: 2S: Abnahme abgeschlossen, WebGL2-Bilder. Nur Dokumente.
+- **`f9f32f7f6f5ab308f69de312040dac6032afe788`:** 2S: ganze Runde je Planet, Abnahmebericht. Nur Dokumente.
 - **`344a9524bf4df9eee92a1860b71904b9af57fe72`:** 4BA: Wächtertest für gemeinsame Werte, Messwerte im Bericht, Speicherbudget.
 - **`1e84b745b1e8a40cc391991b8c678c1268f3ff61`:** 4BA: Ultra und Extrem nativ statt 150 %, halbe Strahlen auf trockenem Land, größere Bodenblöcke, Rundenzeiten im Messbericht, Bericht und Regeln.
 - **`e46a45fb581bc0eb4239317e678482e5f3b49f29`:** 4BA: Felsen und Pflanzen je Durchgang ausgesiebt, gemeinsame Puffer, kurzer Zeichenweg, FPS-Anzeige.
