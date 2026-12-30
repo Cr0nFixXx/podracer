@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Deko, die man sieht, glatte Grate, befahrbare Lichtungen](2026-12-31-deko-grate-lichtungen.md) | Vergleich am Frostspalt-Ring, 14 km Dschungelfluss-Sprint mit offenen Seiten, Modultest `glades` |
 | 30.12. | [Felswände ohne Lücke](2026-12-30-felswaende-ohne-luecke.md) | Nackte Bergnasen, glatte Scheiben und doppelte Wände auf fünf Strecken, vorher und nachher |
 | 30.12. | [Leistung und Ladezeit](2026-12-30-leistung-und-ladezeit.md) | Bildzeiten in vier Auflösungen, Ladezeit je Schritt, Prüfsummen alt gegen neu |
 | 30.12. | [Ando Prime neu: Hochgebirge statt Schlucht](2026-12-30-ando-prime-hochgebirge.md) | Vorher und nachher an acht Stellen, Antwort auf Issue #37, Modultest `canyons` auf fünf Strecken. Urteil des Auftraggebers offen |

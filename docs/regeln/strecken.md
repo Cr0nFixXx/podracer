@@ -77,6 +77,14 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
 - **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
 
+## Offenes Land neben der Straße
+
+- **Fluss und Lichtung** ([riverCourse.ts](../../src/game/riverCourse.ts)): Dort endet die Fahrt nicht am Straßenrand, sondern am anderen Ufer oder kurz vor dem Felsfuß. `Sample.shore` ist der Fluss, `Sample.glade` trockenes Land, `opened()` fragt beide.
+- Der Plan der Schlucht ([cuts.ts](../../src/game/cuts.ts)) entscheidet: Tal, Becken, Terrassen sind offen, Schluchten und Abgründe nicht.
+- Wer an einer Strecke mit Fluss etwas baut, trägt die Stelle in `LIVED` ein. Der Test `glades:` meldet Bauten in einer Lichtung.
+- Unter der Fahrbahn darf sich das Gelände nie nach der Kante richten: In geneigten Kurven kommt es sonst in der Mitte heraus.
+- **Blicklinie:** Im Gebirge und im Dschungel steigt der Boden bis 20 m neben der Straße höchstens 0,6 m über die Kante, dahinter 11 cm je Meter. Sonst verschwinden Bauten hinter Wellen.
+
 ## Oberfläche und Rand
 
 | Bereich | Gemeinsamer Vertrag |

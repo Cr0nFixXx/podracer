@@ -1,4 +1,5 @@
-import { hasRiver } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
+import { landOf as riverLand } from '../../src/game/courses/tatooine';
+import { hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
 import { edgeOf, riverGeometry } from '../../src/game/river';
 import { overRiver } from '../../src/game/riverCourse';
 import { decksOf } from '../../src/game/decks';
@@ -3297,6 +3298,26 @@ test('open sections: the road opens into bays – a good part of the length betw
   ok(wide >= 0.3 * both, `only ${wide} of ${both} samples between two rock borders are more than 2 m wider per side (${lines.join(' · ')})`);
   ok(tracksWithBay >= 11, `only ${tracksWithBay} of ${TRACKS.length} tracks have a bay of 5 m or more (${lines.join(' · ')})`);
 });
+test('glades: where the valley is wide the pods may leave the road – on ground that is there, with nothing standing on it, and they are led back gently', () => {
+  for (const def of TRACKS.filter(t => hasRiver(t.id))) {
+    const td = trackOf(def.id), S = td.main.samples, n = S.length, R = td.river!; ok(R.glades.length >= 8, `${def.id}: only ${R.glades.length} glades`);
+    let metres = 0; for (const r of R.glades) {
+      metres += r.n * 2; const far = Math.max(...r.fly); ok(far > 10 && far < 90, `${def.id}: a glade of ${far.toFixed(0)} m at sample ${r.i0}`); ok(r.fly[0] === 0 && r.fly[r.n - 1] === 0, `${def.id} ${r.i0}: the border jumps at an end`);
+      for (let j = 1; j < r.n; j++) { const d = (r.fly[j] - r.fly[j - 1]) / 2; ok(d < 0.63 && d > -0.31, `${def.id} ${r.i0 + j}: the border turns by ${d.toFixed(2)} m per metre`); }
+      // the ground a pod floats over has no step: from the road out to the rim and along it, and it lies on the land that is drawn
+      for (let j = 6; j < r.n - 6; j += 5) { const s = S[r.i0 + j]; let last = NaN; for (let e = -4; e < r.fly[j] - 1; e += 0.5) { const lat = r.side * (s.hw + e), f = frameAt(td.main, r.i0 + j, s.x + s.rx * lat, s.z + s.rz * lat); if (e > -4) ok(Math.abs(f.groundY - last) < 0.2, `${def.id} ${r.i0 + j}: a step of ${Math.abs(f.groundY - last).toFixed(2)} m ${e} m beside the road`); last = f.groundY; } }
+    }
+    // the land that is drawn: never through the road, and under a pod that has left it where the physics says it is
+    const land = makeTerrainField(td, THEMES[def.theme], 7).heightAt; let high = 0, where = '', off = 0;
+    for (const r of R.glades) for (let j = 2; j < r.n; j += 4) { const s = S[r.i0 + j];
+      for (let e = -2 * s.hw; e < r.fly[j] - 4; e += 1.5) { const lat = r.side * (s.hw + e), x = s.x + s.rx * lat, z = s.z + s.rz * lat, d = land(x, z) - frameAt(td.main, r.i0 + j, x, z).groundY; if (e < -0.5 && d > high) { high = d; where = `${r.i0 + j}, ${e.toFixed(0)} m beside the edge`; } if (e > 6) off = Math.max(off, Math.abs(d)); } }
+    ok(high < 0.02, `${def.id}: the land stands ${high.toFixed(2)} m above the road at ${where}`); ok(off < 0.6, `${def.id}: the drawn ground of a glade is ${off.toFixed(2)} m away from the one the pods fly over`);
+    ok(metres > 2600, `${def.id}: ${metres} m of glades`);
+    for (const p of riverLand(td)) { if (!(p.r > 0) || p.part === 'lichtung' || p.i === undefined) continue; const q = S[p.i], lat = (p.x - q.x) * q.rx + (p.z - q.z) * q.rz, g = q.glade; ok(!g || g.side * lat < 0 || Math.abs(lat) - q.hw - p.r >= g.fly, `${def.id} ${p.i}: ${p.part} stands in a glade`); }
+    void n;
+  }
+});
+
 test('open sections: a bay keeps its distance – from decks, basins, tunnels, forks and walls, from tight and banked bends and from every other piece of road', () => {
   const bad: string[] = [], note = (m: string) => { if (bad.length < 5) bad.push(m); };
   for (const def of TRACKS) {
@@ -3306,7 +3327,7 @@ test('open sections: a bay keeps its distance – from decks, basins, tunnels, f
       const q = S[i], b = q.bay ?? 0; if (b <= 0) continue;
       // nothing but rock borders on both sides within 8 samples (the rock row eases down to a kerb over these)
       // (the open bank of a river counts as one: the rock row gave way to it on purpose, riverCourse.ts)
-      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !((o.rockL || o.shore?.side === -1) && (o.rockR || o.shore?.side === 1))) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
+      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !((o.rockL || opened(o, -1)) && (o.rockR || opened(o, 1)))) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
       // the border turns gently: at most 0.3 m per sample (15 %)
       const nx = at(i + 1); if (nx && Math.abs((nx.bay ?? 0) - b) > 0.31) note(`${def.id} ${i}: bay changes by ${Math.abs((nx.bay ?? 0) - b).toFixed(2)} m per sample`);
       // no bay in a tight bend
@@ -7088,7 +7109,7 @@ test('erosion: water runs downhill and gathers, every world has mountains of its
     const river = EROSION[theme.id].lift === 'isles' ? 60 : 150; // (an island has brooks)
     for (let k = 0; k < e.flow.length; k += 5) if (e.free[k] > 0.999 && e.delta[k] > 8) (e.flow[k] > river ? wet : e.flow[k] < 20 ? dry : []).push(e.sky[k]);
     const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
-    if (EROSION[theme.id].cut > 0) { ok(wet.length > (river < 100 ? 15 : 60), `${id}: only ${wet.length} points with a river`); ok(mean(wet) < mean(dry) - 4, `${id}: rivers lie at ${mean(wet).toFixed(0)}, dry land at ${mean(dry).toFixed(0)} – valleys have to be lower than ridges`); }
+    if (EROSION[theme.id].cut > 0) { ok(wet.length > (river < 100 ? 15 : hasRiver(id) ? 25 /* (limestone: the water goes under) */ : 60), `${id}: only ${wet.length} points with a river`); ok(mean(wet) < mean(dry) - 4, `${id}: rivers lie at ${mean(wet).toFixed(0)}, dry land at ${mean(dry).toFixed(0)} – valleys have to be lower than ridges`); }
     const h = [...e.delta].filter(v => v > 3).sort((a, b) => a - b), at = (q: number) => h[Math.floor(q * (h.length - 1))]; shape.set(id, [h.length / e.delta.length, at(0.5) / at(0.98), at(0.98) / 100]);
   }
   // (share of mountains, how full their shape is, how high they are: no two worlds alike)

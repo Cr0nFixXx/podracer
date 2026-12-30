@@ -167,9 +167,9 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   /** in the face of a wall or on the slope into an abyss nothing can stand */
   const onWall = (x: number, z: number, r: number) => {
     if (!canyon) return false; near2(x, z); const s = c0 as Sample | null; if (!s || !canyon.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return false;
-    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q) || (!!canyon.river && canyon.river.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz) && canyon.river.wets(e, r)); // (nor in the river)
+    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q) || (!!canyon.river && canyon.river.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz) && canyon.river.keeps(e, r)); // (nor in the river, nor where the pods fly beside the road)
   };
-  const riverAt = (x: number, z: number) => { const v = canyon?.river; if (!v) return null; near2(x, z); const s = c0 as Sample | null; if (!s || !v.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return null; const e = cd0 - s.hw; return { d: Math.max(v.gap - e, e - v.gap - v.width), between: e < v.gap + v.width / 2 }; };
+  const riverAt = (x: number, z: number) => { const v = canyon?.river; if (!v) return null; near2(x, z); const s = c0 as Sample | null; if (!s || !v.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return null; const e = cd0 - s.hw; return v.dry ? { d: v.fly > 1.5 ? e - v.fly : 99, between: false } : { d: Math.max(v.gap - e, e - v.gap - v.width), between: e < v.gap + v.width / 2 }; };
   const roadClear = (x: number, z: number, r: number, margin = 3) => {
     if (onWall(x, z, r)) return false;
     const cx = Math.floor(x / cell), cz = Math.floor(z / cell); const reach = Math.ceil((r + margin + 40) / cell) + 1;
@@ -262,6 +262,9 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       // floor of a wide canyon: drifts of sand, a dry watercourse
       const dune = F > 44 ? sstep(0.42, 0.62, n1) * sstep(18, 60, out) * sstep(4, 34, F - e) : 0, dw = dune > 0 ? duneWave(x * 0.0085 + z * 0.0032 + n2 * 1.45) : 0, wadi = F > 20 ? (1 - sstep(0, 0.045, Math.abs(fbm(x * 0.0052 + 4.3, z * 0.0052 - 1.9, 3) - 0.5))) * near * (1 - dune) : 0;
       fl += (dw - 0.25) * 7.5 * dune - wadi * 2.6;
+      // In the mountains and in the forest people live beside the road, and half of their houses stood behind a wave of the ground four metres high: the
+      // tracks looked empty (user, issue #48). What a driver looks across from his seat stays below that line, a wave is only hinted at there
+      if (alps || canyon.karst) { const line = s.y + s.ramp - Math.max(-s.hw, Math.min(s.hw, latS)) * s.bank + 0.6 + Math.max(0, out - 20) * 0.11, over = fl - line; if (over > 0) fl = line + over * 0.16; }
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
@@ -274,6 +277,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
         splat.b = F > 90 ? sstep(0.52, 0.38, n1) * near * (1 - dune) * (1 - gone) * (1 - fan) : 0;
         splat.c = Math.min(1, sstep(0.55, 0.9, dw) * dune);
         if (wet && river!.wets(e, 4)) { splat.g = 1; splat.b = splat.c = 0; } // (gravel under the water and along it)
+        else if (wet && river!.dry && river!.fly > 1.5) { const g = sstep(1.5, 9, e) * (1 - sstep(river!.fly, river!.fly + 9, e)); splat.b = Math.max(splat.b, g * (0.3 + 0.6 * sstep(0.35, 0.62, n2))); splat.g *= 1 - 0.7 * g; } // (moss on a glade, bare earth where the pods come through)
       }
       if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
       if (s.lake) {
