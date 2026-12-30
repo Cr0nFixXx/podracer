@@ -91,10 +91,13 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
     sh.bias = -(0.004 + 0.6 * t) / r.range; sh.normalBias = 0.006 + 1.5 * t;
   });
   size();
-  /** its map reaches round the whole pod, however long it is: outside of it no other box shows its shadow */
+  /** The map lies round the middle of the pod as it is drawn and reaches round all of it: outside of it no other box shows its shadow.
+   *  (the point the physics steer lies up to 13 m from the middle of the model: parts of the shadow were missing) */
+  const middle = new THREE.Vector3();
   const fit = () => {
-    const r = rings[0], cam = r.light.shadow.camera as THREE.OrthographicCamera, mid = new THREE.Vector3(), s = new THREE.Sphere(); let far = 0; if (!own) return; own.updateWorldMatrix(true, true); mid.setFromMatrixPosition(own.matrixWorld);
-    for (const m of podParts()) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); s.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld); if (Number.isFinite(s.radius)) far = Math.max(far, s.center.distanceTo(mid) + s.radius); }
+    const r = rings[0], cam = r.light.shadow.camera as THREE.OrthographicCamera, balls: THREE.Sphere[] = [], room = new THREE.Box3(), ball = new THREE.Box3(), into = new THREE.Matrix4(), local = new THREE.Matrix4(); let far = 0; if (!own) return; own.updateWorldMatrix(true, true); into.copy(own.matrixWorld).invert();
+    for (const m of podParts()) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere!.clone().applyMatrix4(local.multiplyMatrices(into, m.matrixWorld)); if (Number.isFinite(s.radius)) { balls.push(s); room.union(s.getBoundingBox(ball)); } }
+    if (!balls.length) return; room.getCenter(middle); for (const s of balls) far = Math.max(far, s.center.distanceTo(middle) + s.radius);
     const half = Math.max(RING[0], Math.min(16, far / EDGE[0])); if (Math.abs(half - r.half) < 0.05) return; r.half = half; cam.left = cam.bottom = -half; cam.right = cam.top = half; cam.updateProjectionMatrix(); size();
   };
 
@@ -174,7 +177,8 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
           return;
         }
         if (i === 2 && !jumped && (state.frame & 1)) return;
-        at.copy(centre).addScaledVector(ahead, LEAD[i]); settle(r, right, up, dir);
+        if (i === 0 && own?.parent) { own.updateWorldMatrix(true, false); at.copy(middle).applyMatrix4(own.matrixWorld); } else at.copy(centre).addScaledVector(ahead, LEAD[i]);
+        settle(r, right, up, dir);
       });
       if (twin && second && twin.light.intensity > 0.02) { // (below the horizon it throws nothing: the last map stays, nobody sees it)
         tr.set(twin.dir.z, 0, -twin.dir.x); if (tr.lengthSq() < 1e-6) tr.set(1, 0, 0); tr.normalize(); tu.crossVectors(twin.dir, tr).normalize();

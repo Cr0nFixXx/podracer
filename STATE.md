@@ -324,6 +324,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 |---|---|---|---|---|---|
 | ausstehend | 4BB | `THIS` | `s54_gates.sh` auf der CPU-Sandbox (check, harness:build, build:web, check:net) | PENDING | |
 | ausstehend | 4BB | `THIS` | Bilder alt gegen neu und Messlauf Ultra 1920 x 1080 gegen `61a921a` auf der GPU-Sandbox | PENDING | |
+| 2026-12-30T15:47Z | 4BB | `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8` | Bilder alt gegen neu, fünf Ansichten, Ultra (GPU-Sandbox) | FAIL | Am Start des Boonta-Kessels fehlte ein Teil des Racer-Schattens: Die kleine Karte lag um den Physikpunkt, das Modell reicht bis 21,5 m davon weg. Karte liegt jetzt um die Mitte des Modells. |
+| 2026-12-30T15:45Z | 4BB | `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8` | `s54_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 557 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T04:40Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | je Planet eine ganze Runde mit dem Autopiloten auf WebGPU, Stufe Hoch (`runden3.sh`) | PASS | Acht von acht, kein Absturz, keine Meldung, [Bilder](docs/verlauf/2026-12-30-abnahme-teil2.md). |
 | 2026-12-30T04:42Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | WebGL2, 12 s: `mosespa`, `howler`, `canopy`, `oovo` | PASS | Keine Fehler. Bilder über `gl.sh` angesehen, Heulerschlucht gegen `5f6be6b` verglichen: 53 dB. |
 | 2026-12-30T04:34Z | 4BA | `344a9524bf4df9eee92a1860b71904b9af57fe72` | Modultest `uniforms: a value`, Typprüfung; sonst nur Dokumente | PASS | Neuer Wächtertest. |
@@ -516,7 +518,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4BB: verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferner Schattenspeicher, große Netze in Abschnitten.
+- `THIS`: 4BB: kleine Schattenkarte um die Mitte des gezeichneten Racers, Test dazu.
+- `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8`: 4BB: verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferner Schattenspeicher, große Netze in Abschnitten.
 - **`61a921a58e436c74a893dac6ff3781bb9b1d5712`:** 2S: Abnahme abgeschlossen, WebGL2-Bilder. Nur Dokumente.
 - **`f9f32f7f6f5ab308f69de312040dac6032afe788`:** 2S: ganze Runde je Planet, Abnahmebericht. Nur Dokumente.
 - **`344a9524bf4df9eee92a1860b71904b9af57fe72`:** 4BA: Wächtertest für gemeinsame Werte, Messwerte im Bericht, Speicherbudget.
