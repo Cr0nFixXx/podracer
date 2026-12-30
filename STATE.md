@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`
+**Last Successful Commit:** `028ca4995687c0ba183c4b2eb4e0167f144b40de`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 56
+**Session Number:** 57
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,6 +129,8 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
+Sitzung 57, Gipfel für Ando Prime. Die letzte Arbeit der unterbrochenen Sitzung 56 (Bergsporne in `cliffFace.ts`) lag nur in `/root/w55` auf beiden Render-Sandboxes und ist gesichert. Dazu neu: Schnee in Rinnen auf allen Wänden ab rund 55 m über der Strecke. Ein 190 m hoher Gipfel bei 24 bis 26 % des Frostspalt-Rings sah vorher aus wie ein glatter Kühlturm.
+
 Sitzung 56, Felswände ohne Lücke ([Bericht](docs/verlauf/2026-12-30-felswaende-ohne-luecke.md), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Die letzte Arbeit der unterbrochenen Sitzung 55 (`mendJoins`) lag nur auf den Render-Sandboxes in `/root/w55` und ist gesichert (`77dd2db`). Danach behoben: nackte Bergnasen (Arena bei 64 %), glatte Scheiben unter Hochwegen (Arena bei 46 %), doppelt gebaute Wände.
 
 Sitzung 55, Leistung und Ladezeit ([Bericht](docs/verlauf/2026-12-30-leistung-und-ladezeit.md)). Letzte Arbeit der unterbrochenen Sitzung 54 lag nur auf der GPU-Sandbox und ist gesichert: gemeinsame große Puffer je Herde (`render/herd.ts`). Neu: Felswände entstehen in Workern (`wallCrew.ts`), Höhenabfragen viermal so schnell (`terrain.ts`), kleine Steine mit fünf exakten Proben verankert, Ultra und Extrem in nativer Auflösung. Boonta lädt in 124 statt 214 s, Dünenpass in 109 statt 187 s. Schwebendes auf Boonta und Dünenpass nachgesehen, nichts gefunden. Issues #44 und #46 beantwortet.
@@ -189,6 +191,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/cliffFace.ts`: Berge schicken Sporne ins Tal, so weit der Boden frei ist (`reach0`, `lead`). Wandenden tauchen nur bis vor die nächste Straße in den Hang (`hind`). Schutt liegt vor dem Fuß eines Sporns (2LR).
+- `src/game/terrainMaterial.ts`: zweite Schneelage auf Ando Prime, ab 55 m über der mittleren Streckenhöhe, in senkrechten Rinnen (2LR).
 - `src/game/cliffFace.ts`: Hänge werden an den Wänden selbst abgefragt (`covered`), Fels läuft um Bergnasen (`follow`) und wird dort so hoch wie der Grat, Reihen einer Wand stimmen sich vor dem Bau ab (`bones`), kein Fels über einer Straße (2KR, #33).
 - `docs/verlauf/archiv/2026-12-30-anweisungen-vor-den-issues.md`: frühere Anweisungen aus der `STATE.md`, seit dem 29.12.2026 gelten Issues.
 - `src/game/world.ts` (`closeBy`): 34.000 kleine Steine auf Boonta fragen fünf statt bis zu 196 exakte Höhen ab (2KR).
@@ -513,9 +517,13 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T16:46Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-30T16:44Z | 2KR | `THIS` | Rundblick Boonta, 12 Ansichten, und Arena bei 64, 46, 16 % (GPU-Sandbox, Ultra) | PASS | Keine gerade Schnittkante, keine glatte Scheibe, jede Wand sitzt auf dem Boden. 0 Meldungen. |
-| 2026-12-30T16:42Z | 2KR | `THIS` | ONLY= canyons, walls:, outcrops, scenery, caves:, rock kit, ways:, anchor, decks (CPU-Sandbox) | PASS | Kein Fels auf oder über einer Straße. |
+| 2026-12-30T18:03Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T18:00Z | 2LR | `THIS` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
+| 2026-12-30T17:58Z | 2LR | `THIS` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
+| 2026-12-30T17:52Z | 2LR | Arbeitsbaum | ONLY= canyons (CPU-Sandbox) | FAIL | Frostspalt-Ring: Ein Wandende tauchte 38 m in den Hang und kam auf Weg 2 bei 19 % heraus, 14 m hoch. Behoben (`hind`). |
+| 2026-12-30T16:52Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T16:44Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | Rundblick Boonta, 12 Ansichten, und Arena bei 64, 46, 16 % (GPU-Sandbox, Ultra) | PASS | Keine gerade Schnittkante, keine glatte Scheibe, jede Wand sitzt auf dem Boden. 0 Meldungen. |
+| 2026-12-30T16:42Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | ONLY= canyons, walls:, outcrops, scenery, caves:, rock kit, ways:, anchor, decks (CPU-Sandbox) | PASS | Kein Fels auf oder über einer Straße. |
 | 2026-12-30T15:31Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
 | 2026-12-30T15:24Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | Sichtkontrolle auf Schwebendes, Boonta und Dünenpass, je 12 Blicke zur Wand (GPU-Sandbox) | PASS | Fels sitzt überall auf dem Boden, 0 Meldungen. |
 | 2026-12-30T15:20Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | Ladezeit auf Ultra (GPU-Sandbox, während der Pflichtprüfungen) | PASS | Boonta 124 s (vorher 214), Dünenpass 109 s (vorher 187). |
@@ -830,7 +838,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).
+- **`THIS`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
+- **`028ca4995687c0ba183c4b2eb4e0167f144b40de`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).
 - **`77dd2dbec350ef6ac61cb64a6ed1f145a947d44b`:** 2KR: Arbeit der unterbrochenen Sitzung 55 gesichert.
 - **`4dd696d070f85913e9f6f6bbb624692efaffa30e`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
 - **`e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
