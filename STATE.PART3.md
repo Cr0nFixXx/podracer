@@ -222,6 +222,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 30.12. 04:06 | 3ZG | `51a0033` | `wer26.js` wiederholt, „Ultra“ (GPU-Maschine) | PASS | Gegner: Nachbauen im Rennen 36,5 auf 0,5 ms, Zeichnen 71,7 auf 28,8 ms je Messschritt |
+| 30.12. 04:02 | 3ZG | `51a0033` | Ganze Fahrt gegen `5caac55`, „Ultra“, Web-Build, erstes Paar (`reihe25.sh`) | UNKLAR | neu 152,9 ms, alt 112,4 ms je Bild, gleicher Zielpunkt. Zweites Paar läuft (`paar25.sh`, `/root/reihe25.txt`) |
 | 30.12. 03:55 | 3ZF, 3ZH, 3ZG | `51a0033` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PASS | alle vier, 598 Modultests, alle Strecken, 458 s |
 | 30.12. 03:44 | 3ZH | `51a0033` | Hangar im Web-Build durchgeklickt (`hangar25.mjs`, GPU-Maschine) | PASS | acht Steckplätze, Aurora neun; Auswahl gespeichert, „Alles Werk“ setzt zurück, keine Meldung |
 | 30.12. 03:36 | 3ZF | `4457f0a` | Modultest „Einlässe“ | FAIL | Haltering und vier Arme standen noch im Maul der Helix, `gates.sh` abgebrochen |
@@ -334,7 +336,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `51a0033`, Bericht, ADR 0033, Regeln, neun Werksbilder
+- `THIS` 3ZG: Beleg für das Aufwärmen der Gegner, erstes Vergleichspaar
+- `35e1ab0` Quittung für `51a0033`, Bericht, ADR 0033, Regeln, neun Werksbilder
 - `51a0033` 3ZF: Haltering und Arme aus dem Maul der Helix entfernt, Luftkanal ergänzt, FAIL von `4457f0a` festgehalten
 - `4457f0a` 3ZH: Bleche, Klappen und Looks zum Tauschen. 3ZG: Gegner vollständig aufgewärmt. 3ZF: übrige Einlässe frei, FAIL von `26b6e2b` festgehalten
 - `26b6e2b` 3ZF: Gabbro neu, freie Einlässe, neue Finne

@@ -79,7 +79,21 @@ Der Prozessor bremst, nicht die Karte allein: Zeichnen kostet ihn rund 105 ms je
 1. **Ruckler beim Näherkommen eines Gegners.** Vor dem Start wurden nur die Gegner vorbereitet, die gerade im Bild waren. Alle anderen Modelle entstanden erst im Rennen, 1,6 ms je Netz und Durchgang. Jetzt durchlaufen alle Stufen aller Gegner vorher jeden Durchgang.
 2. **Ab 100 m** zeigt ein Gegner immer sein einfaches Modell, 3 statt 27 Zeichenaufrufe je Durchgang. Vorher galt auf „Ultra“ 180 m.
 
-**Vergleich im selben Rennen:** VERGLEICH
+**Beleg für Punkt 1** (dasselbe Skript, dieselbe Stelle, „Ultra“, je Messschritt mit rund zwei Bildern):
+
+| Prozessorzeit der sieben Gegner | Vorher (`26b6e2b`) | Nachher (`51a0033`) |
+|---|---|---|
+| Modelle im Rennen nachbauen | 36,5 ms | 0,5 ms |
+| Zeichnen insgesamt | 71,7 ms | 28,8 ms |
+
+**Ganze Fahrt** (20 s Boonta, „Ultra“, alt `5caac55`, neu `51a0033`, gleicher Zielpunkt):
+
+| Lauf | Mittel je Bild | Längstes Bild | Zeichnen (Prozessor) | Karte |
+|---|---|---|---|---|
+| neu, 03:50 | 152,9 ms | 617 ms | 84,9 ms | 151 ms |
+| alt, 03:56 | 112,4 ms | 467 ms | 80,2 ms | 110 ms |
+
+*Zweites Paar läuft noch.*
 
 **Gehört Teil 2** und ist dort gemeldet: Rund 120 Instanzmatrizen mit zusammen rund 6,5 MB werden je Bild neu hochgeladen, und die Landschaft stellt fünf von sechs Zeichenaufrufen.
 
