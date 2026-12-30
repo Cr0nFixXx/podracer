@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 59
+**Session Number:** 61
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,6 +129,8 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
+Sitzung 61. Die Arbeit der unterbrochenen Sitzung 60 lag nur in `/root/w60` auf beiden Render-Sandboxes und ist gesichert (`108f3bc`): sieben neue Bauteile für Ando Prime (Vorratshaus, Kufenlager, Windofen, Spiegelkessel, Eissäge, Balancesteine, Schneezaun) und der Fluss am Dschungelfluss-Sprint als eigener Lauf. Neu: Ein Kamm aus gleichmäßigen Zacken auf Berggraten (Frostspalt-Ring bei 86 %) kam vom Geländenetz, nicht von der Wand. Jede Zelle war gleich geteilt, ein schräger Grat bekam zwischen je zwei Eckpunkten eine Kerbe. Steile Zellen werden jetzt entlang des Grats geteilt (`rimCell`), das gilt auf allen Strecken. Dünn besetzte Abschnitte von Ando Prime haben vier weitere Orte (221 und 228 Bauten).
+
 Sitzung 59, Rückmeldungen des Auftraggebers vom 30.12.2026 ([Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). **Halb durchsichtige Felsen:** kein Optimierungsversuch, die Wände wurden falsch gebaut. Nachgestellt am Frostspalt-Ring bei 47 %. Ursache: Fels neben einem Brückendeck wird niedrig gehalten, auch neben der eigenen Straße. Reihen ohne Platz zogen die Schichten ihrer Nachbarn bis zu 40 m nach hinten, dazwischen standen Splitter. Dazu zwei Sprünge an Wandenden und an Hängen, die längs der Wand steigen. **Weißer Schimmer vor dem Pod:** die Luftspiegelung aus 2K, entfernt. Zerrissene Fläche näher als 150 m an einer Straße: Boonta 379.400 auf 54.680 m², Arena 210.007 auf 66.534 m², Dünenpass 146.373 auf 30.877 m². Offen: neue Deko für Ando Prime, Arbeit der unterbrochenen Sitzung 58 (2OA) aus `/root/w58` der Render-Sandboxes übernehmen, Pflichtprüfungen.
 
 Sitzung 57, Gipfel für Ando Prime. Die letzte Arbeit der unterbrochenen Sitzung 56 (Bergsporne in `cliffFace.ts`) lag nur in `/root/w55` auf beiden Render-Sandboxes und ist gesichert. Dazu neu: Schnee in Rinnen auf allen Wänden ab rund 55 m über der Strecke. Ein 190 m hoher Gipfel bei 24 bis 26 % des Frostspalt-Rings sah vorher aus wie ein glatter Kühlturm.
@@ -193,6 +195,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/nearRelief.ts` (`rimCell`, `share`), `terrain.ts`, `nearGround.ts`: steile Zellen des Geländes werden entlang ihres Grats geteilt, gleich in Netz, Höhenabfrage und Nahboden-Shader (2LR, 2KR).
+- `src/game/courses/tatooine.ts`: vier weitere Orte auf Ando Prime (2LR, #48).
+- `src/game/riverCourse.ts`, `river.ts`, `wander.ts`, `tools/blender/urwald.py`: Flusslauf als Daten, die auch die Fahrphysik kennt, Bauteile für den Dschungelfluss-Sprint (2OA, Zwischenstand).
+- `tools/ci/unit.ts`: Test für Grate, Schwellen für Hütten, Aussichten und Pilze an Strecken mit Fluss.
 - `src/game/cliffFace.ts`: Oberkante sinkt zu einer beschnittenen Reihe hin ab, statt die Schichten der Nachbarn zurückzuziehen. Hangprofil zwischen zwei Messlinien überblendet, Wandenden tauchen ohne Sprung in den Hang, `lead` und `hind` geglättet (2LR, 2KR).
 - `tools/ci/shards.ts`, `unit.ts`: zählt Splitter je Strecke, Test in `npm run check` (Grenze 12 von 1000 m²).
 - `src/game/render/hotLand.ts`, `atmosphere.ts`: Luftspiegelung entfernt (2K).
@@ -522,6 +528,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30T23:22Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T23:20Z | 2LR | Arbeitsbaum | Heulerschlucht 12 Ansichten, Ultra (GPU-Sandbox) | PASS | Fels überall geschlossen, kein Zackenkamm, 0 Meldungen. |
+| 2026-12-30T23:19Z | 2LR | Arbeitsbaum | ONLY= terrain, near ground, walls:, every track of a world with a kit, Baroonda (CPU-Sandbox) | PASS | 53 Tests. |
 | 2026-12-30T18:10Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
 | 2026-12-30T18:00Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
 | 2026-12-30T17:58Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
@@ -843,6 +852,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
+- **`THIS`:** 2LR: Berggrate ohne Zackenkamm, mehr Orte auf Ando Prime.
+- **`108f3bcee6bc22811d13dbe56fcec728d8f5b660`:** 2OA: Arbeit der unterbrochenen Sitzung 60 gesichert.
 - **`THIS`:** 2LR: Felswände ohne Splitter, Luftspiegelung entfernt (Issues #48 und #33).
 - **`THIS`:** 2LR: Quittung, Belegbilder zu Ando Prime und zu den Felswänden der Wüste.
 - **`b67acfd769a022837e57bd162132b6407297b2a0`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.

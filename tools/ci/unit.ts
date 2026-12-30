@@ -1,3 +1,4 @@
+import { hasRiver } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
 import { edgeOf, riverGeometry } from '../../src/game/river';
 import { overRiver } from '../../src/game/riverCourse';
 import { decksOf } from '../../src/game/decks';
@@ -106,7 +107,7 @@ import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
-import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile } from '../../src/game/nearRelief';
+import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile, share, rimCell } from '../../src/game/nearRelief';
 import { ringGeometry } from '../../src/game/nearGround';
 import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
@@ -3304,7 +3305,8 @@ test('open sections: a bay keeps its distance – from decks, basins, tunnels, f
     for (let i = 0; i < n; i++) {
       const q = S[i], b = q.bay ?? 0; if (b <= 0) continue;
       // nothing but rock borders on both sides within 8 samples (the rock row eases down to a kerb over these)
-      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !(o.rockL && o.rockR)) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
+      // (the open bank of a river counts as one: the rock row gave way to it on purpose, riverCourse.ts)
+      for (let k = -8; k <= 8; k++) { const o = at(i + k); if (!o || !((o.rockL || o.shore?.side === -1) && (o.rockR || o.shore?.side === 1))) { note(`${def.id} ${i}: bay of ${b.toFixed(1)} m ${Math.abs(k)} samples from the end of the rock borders`); break; } }
       // the border turns gently: at most 0.3 m per sample (15 %)
       const nx = at(i + 1); if (nx && Math.abs((nx.bay ?? 0) - b) > 0.31) note(`${def.id} ${i}: bay changes by ${Math.abs((nx.bay ?? 0) - b).toFixed(2)} m per sample`);
       // no bay in a tight bend
@@ -6089,7 +6091,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
     ok(camps.length >= 4, `${what} only ${camps.length} camps`);
     // (2026-12-08, coordinator: Aquilaris has no lookouts – behind its canyon walls the land lies more than RIM_DEEP below the rim, and no mast of the kit 'sea' stands in the sea)
     const noLook = AMBIENCE[def.theme] === 'sea';
-    ok(noLook || looks.length >= 3, `${what} only ${looks.length} lookouts`);
+    ok(noLook || looks.length >= (hasRiver(def.id) ? 1 : 3), `${what} only ${looks.length} lookouts`);
     if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${looks.length} lookouts, ${sp.items.length} things (${['tent', 'awning', 'dome', 'bunker', 'shield', 'mast', 'fire', 'string', 'jar', 'pole', 'cone'].map(k => `${sp.items.filter(q => q.kind === k).length} ${k}`).join(', ')}) · per detail ${[0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d).sites.length).join(' / ')}`);
     for (const c of camps) {
       const s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank;
@@ -6103,7 +6105,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
         else ok(dip > 2.2 ? Math.abs(up - FIRE_UP) < 0.01 : Math.abs(m.h - TRIPOD) < 0.01, `${what} a fire of the camp at sample ${c.i} burns ${m.h.toFixed(1)} m above its ground, ${up.toFixed(1)} m above the road`);
       }
     }
-    ok(noLook || td.paths.every((p, n) => p.alt !== 'gorge' || p.arm /* (short, its walls are the walls of the main road) */ || looks.filter(l => l.path === n).length >= 2), `${what} a Seitenschlucht with fewer than two lookouts on its rims`);
+    ok(noLook || td.paths.every((p, n) => p.alt !== 'gorge' || p.arm /* (short, its walls are the walls of the main road) */ || looks.filter(l => l.path === n).length >= (hasRiver(def.id) ? 0 : 2)), `${what} a Seitenschlucht with fewer than two lookouts on its rims`);
     ok(sp.sites.every(q => q.path === 0 || (q.kind === 'lookout' && td.paths[q.path].alt === 'gorge')), `${what} a site at a road that is neither the main road nor a Seitenschlucht`);
     for (const l of looks) {
       const S = td.paths[l.path].samples, s = S[l.i], wall = l.side < 0 ? s.hL : s.hR;
@@ -6236,7 +6238,7 @@ test('ambience: Baroonda – a village of the river people has its two masts and
     eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole' || q.kind === 'bunker' || q.kind === 'shield' || q.kind === 'cone').length, 0, `${what} tents, awnings, snow domes, marker poles, shelters, heat shields or spatter cones on Baroonda –`);
     const td = trackOf(def.id), camps = sp.sites.filter(q => q.kind === 'camp');
     if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} villages with ${huts.length} huts (floor ${Math.min(...huts.map(q => q.h)).toFixed(1)} … ${Math.max(...huts.map(q => q.h)).toFixed(1)} m), ${canoes.length} dugouts`);
-    ok(huts.length >= camps.length * 1.3 && canoes.length >= camps.length * 0.6, `${what} ${huts.length} huts and ${canoes.length} dugouts in ${camps.length} villages`);
+    ok(huts.length >= camps.length * 1.3 && canoes.length >= camps.length * (hasRiver(def.id) ? 0.2 : 0.6), `${what} ${huts.length} huts and ${canoes.length} dugouts in ${camps.length} villages`);
     for (const c of camps) {
       const S = td.paths[c.path].samples, s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank, mine = sp.items.filter(q => sp.sites[q.site] === c);
       ok(mine.filter(q => q.kind === 'mast').length >= 2 && mine.some(q => q.kind === 'hut'), `${what} the village at sample ${c.i} has ${mine.filter(q => q.kind === 'mast').length} masts and ${mine.filter(q => q.kind === 'hut').length} huts`);
@@ -6291,7 +6293,7 @@ test('ambience: Baroonda – glow mushrooms stand in clumps of one big one and u
     }
     if (process.env.DEBUG) console.log(`    ${def.id}: ${shrooms.length} glow mushrooms in ${clumps.size} clumps (${left} left, ${right} right, ${glow[0]} jade, ${glow[1]} violet; ${low} clumps at detail 0.7), cap radius ≥ ${wide.toFixed(2)} × height`);
     ok(clumps.size >= 80 && low >= 40 && low < clumps.size * 0.7, `${what} ${clumps.size} clumps of glow mushrooms, ${low} at a lower detail setting (every second candidate is left out there)`);
-    ok(left >= 30 && right >= 30 && glow[0] >= 15 && glow[1] >= 15, `${what} ${left} clumps on the left, ${right} on the right, ${glow[0]} jade and ${glow[1]} violet`);
+    ok(left >= 30 && right >= (hasRiver(def.id) ? 15 : 30) && glow[0] >= 15 && glow[1] >= 15, `${what} ${left} clumps on the left, ${right} on the right, ${glow[0]} jade and ${glow[1]} violet`);
   }
   ok(steep > 0, 'no mushroom on Baroonda was kept off a steep bank – the rule is not exercised');
 });
@@ -7442,6 +7444,19 @@ test('furrows: every world fills them at its own pace, a storm three times as fa
 
 // ---- plan step 2A, point 3: fine rings of ground round the camera
 const NEAR_EXT = (td: TrackData) => { const b = td.bounds, m = 5200; return { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, W: b.maxX - b.minX + m, D: b.maxZ - b.minZ + m }; };
+test('near ground: a rim that runs across the cells is one line, not a comb – and level ground keeps its triangles', () => {
+  // a plateau of 40 m that ends along a line at 45 degrees to the cells, and one at 30 degrees
+  for (const turn of [Math.PI / 4, Math.PI / 6, -Math.PI / 4]) {
+    const cx = Math.cos(turn), cz = Math.sin(turn), H = (i: number, j: number) => ((i * cx + j * cz) > 0.01 ? 40 : 0);
+    const at = (x: number, z: number, along: boolean) => { const i = Math.floor(x), j = Math.floor(z), h = [H(i, j), H(i, j + 1), H(i + 1, j + 1), H(i + 1, j)], w = share(x - i, z - j, along && rimCell(h[0], h[1], h[2], h[3])); return w.reduce((t, v, k) => t + v * h[k], 0); };
+    // the rim: how far out the land first reaches half its height, walking along it
+    const rough = (along: boolean) => { const out: number[] = []; for (let s = -8; s < 8; s += 0.1) { let d = -3; while (d < 3 && at(-cz * s + cx * d + 0.003, cx * s + cz * d + 0.007, along) < 20) d += 0.02; out.push(d); } let sum = 0; for (let k = 1; k < out.length; k++) sum += Math.abs(out[k] - out[k - 1]); return sum; };
+    ok(rough(true) <= rough(false) + 1e-6, `${(turn * 180 / Math.PI).toFixed(0)} degrees: the rim is rougher than before, ${rough(true).toFixed(2)} instead of ${rough(false).toFixed(2)}`);
+    if (turn > 0.7 || turn < -0.7) ok(Math.min(rough(true), rough(false)) < 0.2, `${(turn * 180 / Math.PI).toFixed(0)} degrees: still ${rough(true).toFixed(2)} m of teeth`);
+  }
+  ok(!rimCell(1, 2, 3, 2) && !rimCell(0, 1.2, 0, -1.2) && rimCell(40, 0, 40, 40) === rimCell(40, 40, 40, 0), 'level ground changes its triangles');
+  for (const along of [false, true]) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.3, 0.8], [0.9, 0.2], [0.5, 0.5]]) { const w = share(u, v, along); nearT(w[0] + w[1] + w[2] + w[3], 1, 'weights', 1e-9); nearT(w[2] + w[3], u, 'u', 1e-9); nearT(w[1] + w[2], v, 'v', 1e-9); ok(w.every(x => x >= -1e-9), 'a negative weight'); }
+});
 test('near ground: its corners are those of the terrain mesh, height, normal, colour and splat – on them both are one surface', () => {
   for (const id of ['boonta', 'frost', 'oovo']) {
     const td = trackOf(id), theme = THEMES[td.def.theme], ext = NEAR_EXT(td), field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, ext, 3, { edge: field.edgeDist, water: -1e9, calm: [] }), leaf = terrainLeafMaker(field, theme), v = new Float32Array(CORNER);

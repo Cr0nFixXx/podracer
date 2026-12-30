@@ -78,8 +78,15 @@ export function bears(x: number, z: number, y: number, steep: number, basin: num
   return k * (0.82 + 0.32 * Math.sin(x * 0.031 + 1.3 * Math.sin(z * 0.017)) * Math.sin(z * 0.027 + 1.1 * Math.sin(x * 0.019)));
 }
 
-/** Weights of the four corners a (i, j) · b (i, j+1) · c (i+1, j+1) · d (i+1, j) at u, v inside a cell: the triangles a-b-d and b-c-d of the mesh. */
-export const share = (u: number, v: number): [number, number, number, number] => (u + v <= 1 ? [1 - u - v, v, 0, u] : [0, 1 - u, u + v - 1, 1 - v]);
+/** metres of height one diagonal of a cell has to be better by before the cell is split along it */
+export const RIDGE = 2.5;
+/** Is a cell split from a to c instead of from b to d? Every cell had the same diagonal: where the rim of a mountain ran across it there was a notch
+ *  between every two corners, a comb of teeth along the whole ridge (Frostspalt-Ring at 86 %, 2026-12-30). A steep cell is split along its rim now,
+ *  level ground stays as it was. The mesh, the height function and the fine rings round the camera all ask this. */
+export const rimCell = (a: number, b: number, c: number, d: number): boolean => Math.abs(a - c) + RIDGE < Math.abs(b - d) || Math.min(a, c) > Math.max(b, d) + RIDGE;
+/** Weights of the four corners a (i, j) · b (i, j+1) · c (i+1, j+1) · d (i+1, j) at u, v inside a cell: the triangles a-b-d and b-c-d of the mesh,
+ *  or a-b-c and a-c-d where the cell is `rimCell`. */
+export const share = (u: number, v: number, along = false): [number, number, number, number] => (along ? (v >= u ? [1 - v, v - u, u, 0] : [1 - u, 0, v, u - v]) : u + v <= 1 ? [1 - u - v, v, 0, u] : [0, 1 - u, u + v - 1, 1 - v]);
 
 /** Bilinear height of the relief at a point of the world, 0 where the tile is not there. */
 export function tileHeight(h: Float32Array, x: number, z: number): number {
@@ -94,8 +101,8 @@ export const NEVER = 84;
 export function groundWithRelief(corners: Corners, tile: Float32Array, quick?: { base: (x: number, z: number) => number; edge: (x: number, z: number) => number }): (x: number, z: number) => number {
   return (x, z) => {
     if (quick) { const e = quick.edge(x, z); if (e <= CLEAR[0] || e >= NEVER) return quick.base(x, z); }
-    const fi = (x - corners.x0) / corners.c, fj = (z - corners.z0) / corners.c, i = Math.floor(fi), j = Math.floor(fj), w = share(fi - i, fj - j);
-    const f = [corners.foot(i, j), corners.foot(i, j + 1), corners.foot(i + 1, j + 1), corners.foot(i + 1, j)];
+    const fi = (x - corners.x0) / corners.c, fj = (z - corners.z0) / corners.c, i = Math.floor(fi), j = Math.floor(fj);
+    const f = [corners.foot(i, j), corners.foot(i, j + 1), corners.foot(i + 1, j + 1), corners.foot(i + 1, j)], w = share(fi - i, fj - j, rimCell(f[0][0], f[1][0], f[2][0], f[3][0]));
     let y = 0, k = 0; for (let q = 0; q < 4; q++) { y += w[q] * f[q][0]; k += w[q] * f[q][1]; }
     return k > 0 ? y + k * tileHeight(tile, x, z) : y;
   };
