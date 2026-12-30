@@ -45,6 +45,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { isAlpine } from './canyon';
 import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
@@ -91,6 +92,9 @@ export const RIM_MAST: [number, number] = [12, 14.5];
 /** how much larger a pennant is on a canyon rim than in a camp */
 const RIM_FLAG = 1.5;
 const LOOK_R = 24, MAST_GAP = 9;
+/** In the mountains of Ando Prime (`Alps` in canyon.ts) there is no rim: beside the road a slope climbs. A lookout stands on that slope, at
+ *  the first place between SHELF[0] and SHELF[1] metres from the road edge that lies `low` … SHELF_TOP metres above the road. */
+const SHELF: [number, number] = [12, 56], SHELF_LOW = 9, SHELF_TOP = 38;
 /** Nothing of a site stands nearer to a road edge than this (m). */
 export const AMB_CLEAR = 9;
 const GAP_CAP = 16;
@@ -360,23 +364,35 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     return false;
   };
 
+  const alpine = isAlpine(td.def.id);
+  /** metres from the middle of the road to the place of a lookout on a mountain side, 0 = none there */
+  const shelf = (q: Sample, side: number, low: number): number => {
+    for (let b = SHELF[0]; b <= SHELF[1]; b += 2) {
+      const l = q.hw + 0.6 + b, x = q.x + q.rx * side * l, z = q.z + q.rz * side * l, y = heightAt(x, z), up = y - (q.y - side * q.hw * q.bank);
+      if (up > SHELF_TOP) return 0; if (up >= low && y - ground(x, z, 0.8) <= 1.6) return l;
+    }
+    return 0;
+  };
   const lookout = (i: number, side: number, k: number): boolean => {
     // the wall under it: high enough all along the row of masts, no gap in it, no roof over the road (nobody would look up)
     let H = 0;
     for (let d = -13; d <= 13; d++) { const q = W(i + d), h = side < 0 ? q.hL : q.hR; if (!openRoad(q) || h < LOOK_WALL * 0.7 || (side < 0 ? q.rockL : q.rockR) || (q.tun ?? 0) > 0) return h >= LOOK_WALL * 0.7 ? no('lookout: roof, gap or rocks') : false; if (h > H) H = h; }
     const s = W(i); if ((side < 0 ? s.hL : s.hR) < LOOK_WALL) return false;
-    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(28, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the rim stands a good 25 m behind the road edge) */ : RIM_LEAN * H + RIM_BACK, l = s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(28, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the rim stands a good 25 m behind the road edge) */ : RIM_LEAN * H + RIM_BACK, low = Math.max(SHELF_LOW, H * 0.7 - 7), l = alpine ? shelf(s, side, low) : s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    if (!l) return no('lookout: no shelf on the mountain side');
     if (roadGap(x, z) < GAP_CAP - 0.01) return no('lookout: a road');
     if (!roomAt(x, z, LOOK_R)) return no('lookout: taken');
     const rnd = mulberry32((seed ^ Math.imul(k + 29, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();
     const y = heightAt(x, z), tint = Math.floor(R(0, 4));
     // a place on the rim: `a` metres along the road on the line of the masts; null where the land is not the top of the wall there
     const put = (kind: AmbItemKind, a: number, w: number, h: number, t: number, lod = 0) => {
-      const j = i + Math.round(a / DS), q = W(j), hq = side < 0 ? q.hL : q.hR, qx = q.rx * side, qz = q.rz * side, lq = q.hw + 0.6 + behind;
+      const j = i + Math.round(a / DS), q = W(j), hq = side < 0 ? q.hL : q.hR, qx = q.rx * side, qz = q.rz * side, lq = alpine ? shelf(q, side, low) : q.hw + 0.6 + behind;
+      if (!lq) { no('lookout mast: no shelf on the mountain side'); return null; }
       const px = q.x + qx * lq, pz = q.z + qz * lq, rim = q.y - side * q.hw * q.bank + hq - 1;
       if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
       const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
       if (py < sea) { no('lookout mast: in the sea'); return null; }
+      if (alpine) return item(kind, px, py, pz, yaw, w, h, t, lod); // (its foot is in sight, it needs no length below a rim)
       if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (td.def.planet === 'Tatooine' ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };
