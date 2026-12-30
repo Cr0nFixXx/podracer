@@ -16,7 +16,7 @@ import { carve, ridgeWall } from '../rockField';
 import { rockGeometryOf } from '../rockKit';
 import { macroTexture, waterDetailTexture } from '../textures';
 import { tunnelArc, TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
-import { beside, CourseSet, h2, PI, reach, RUST, v3, type FaceOf, type Input, type Place } from './shared';
+import { beside, CourseSet, h2, PI, reach, RUST, v3, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -227,16 +227,6 @@ export function iceBridge(left: number, right: number, wide: number, thick: numb
   for (let n = 0; n < (fine ? 22 : 9); n++) { const t = 0.12 + 0.76 * h2(n, seed + 3), e = Math.abs(2 * t - 1), l = 0.6 + 1.8 * h2(n, seed + 4) ** 2, c = new THREE.ConeGeometry(0.1 + l * 0.07, l, 6, 2).rotateX(PI).translate(-left + L * t, -thick * (0.36 + 1.05 * e ** 2.2) - l * 0.42, Math.sin(t * 3.1 + seed) * 1.1 + (h2(n, seed + 5) - 0.5) * wide * 0.5), k = c.toNonIndexed(); k.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(k.attributes.position.count * 3).fill(0.72), 3)); parts.push(k); c.dispose(); }
   const all = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); return all;
 }
-/** light deep in the ice: strongest at the foot of the wall, it breathes with the ice, not with time */
-export function deepLightSkin(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), u = uv(), mac = macroTexture(); m.name = 'Tiefenlicht';
-  const a = texture(mac, vec2(u.x.mul(1 / 61), u.y.mul(0.13))).r, b = texture(mac, vec2(u.x.mul(1 / 13), u.y.mul(0.5))).g, seam = smoothstep(0.76, 0.93, texture(mac, vec2(u.x.mul(1 / 9), u.y.mul(0.35))).b); m.colorNode = vec4(mix(vec3(0.01, 0.16, 0.42), vec3(0.06, 0.52, 0.74), seam.mul(0.7).add(b.mul(0.3))).mul(pow(oneMinus(u.y), 1.6)).mul(smoothstep(0.28, 0.72, a).mul(0.85).add(0.2)).mul(b.mul(0.7).add(0.5)).mul(1.25), 1); return m;
-}
-/** On the very corners of the drawn wall, a hand's width before it: anything coarser cuts through its crags. */
-function deepLight(S: Sample[], from: number, to: number, side: number, faceOf: FaceOf): THREE.BufferGeometry | null {
-  const pos: number[] = [], uvs: number[] = [], idx: number[] = []; let last = -99, row = 0, J = 0; for (let i = from; i <= to; i++) { const s = S[i], f = faceOf(s, side); if (!f || (side > 0 ? s.hR : s.hL) < 9) continue; J = Math.ceil(f.length * 0.3); for (let j = 0; j < J; j++) { const lat = side * (s.hw + f[j * 2] - 0.14), y = f[j * 2 + 1]; pos.push(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + y, s.z + s.rz * lat); uvs.push(i * 2, Math.max(0, Math.min(1, y / 12))); } if (i - last < 7) for (let j = 0; j + 1 < J; j++) { const a = (row - 1) * J + j, b = a + J; idx.push(a, b, a + 1, a + 1, b, b + 1); } last = i; row++; }
-  if (!idx.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
 
 // ---------------------------------------------------------------- put up
 export class Frostspalt extends CourseSet {
@@ -265,8 +255,8 @@ export class Frostspalt extends CourseSet {
     }
     // 4. the crevasse: bridges from rim to rim, light in its walls
     const gorge = td.paths.find(p => p.alt === 'gorge'); if (gorge) {
-      const skin = this.keep(glacierSkin()), G = gorge.samples; bridgesOf(td).forEach(({ s, i }, n) => { const { y, thick } = bridgeOf(s, i), l = o.faceOf(s, -1), r = o.faceOf(s, 1); if (!l || !r) return; const wide = 7 + 7 * h2(i, 2), f = this.frame(s, 0, 0, y); f.rotation.y += (h2(i, 3) - 0.5) * 0.5; this.solid(iceBridge(s.hw + reach(r, y) + 4.5, s.hw + reach(l, y) + 4.5, wide, thick, 900 + n, fine), skin, f, 'Eisbrücke'); });
-      const glow = this.keep(deepLightSkin()); for (const sd of [-1, 1]) { const g = deepLight(G, 60, G.length - 60, sd, o.faceOf); if (g) plain(g, glow, 'Tiefenlicht'); }
+      const skin = this.keep(glacierSkin()); bridgesOf(td).forEach(({ s, i }, n) => { const { y, thick } = bridgeOf(s, i), l = o.faceOf(s, -1), r = o.faceOf(s, 1); if (!l || !r) return; const wide = 7 + 7 * h2(i, 2), f = this.frame(s, 0, 0, y); f.rotation.y += (h2(i, 3) - 0.5) * 0.5; this.solid(iceBridge(s.hw + reach(r, y) + 4.5, s.hw + reach(l, y) + 4.5, wide, thick, 900 + n, fine), skin, f, 'Eisbrücke'); });
+      // (the light in its walls is gone since 2026-12-30: laid on the corners of the drawn wall it read as sheets of blue glass, a frozen waterfall that was none)
     }
   }
 }

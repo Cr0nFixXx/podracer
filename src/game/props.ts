@@ -1,6 +1,7 @@
 import { Hoods, type Hood } from './glowCaps';
 import { ownPads } from './superworks';
 import * as THREE from 'three/webgpu';
+import { kitPart } from './kits';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildHoop } from './buildings/pieces';
 import { strokeText } from './buildings/signs';
@@ -89,7 +90,10 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     };
     const amber = panelMaterial(false);
     const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
+    // (2026-12-30: Ando Prime has boards of its own, blades with a glowing edge. This black panel with running arrows stood on every world)
+    const sign = builds ? kitPart(`kurve_${td.def.id}`) : undefined, signs: THREE.Matrix4[] = [];
     for (const { path, idx, x, y, z, yaw, turn, side } of dry ? [] : turnGuides(td, clear)) {
+      if (sign && turn !== 0) { signs.push(mtx(x, y, z, turn > 0 ? yaw : yaw + Math.PI)); continue; }
       const s = td.paths[path].samples[idx];
       const sn = Math.sin(yaw), cs = Math.cos(yaw);
       boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
@@ -104,6 +108,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       }
       if (floatWorld && !s.lake) backs.push(mtx(x-s.rx*side*5.3,s.y-side*s.hw*s.bank-1.17,z-s.rz*side*5.3,yawOf(s),19.5,0.61,9.6));
     }
+    if (sign && signs.length) { const m = new THREE.InstancedMesh(sign.geometry, builds!.solid, signs.length); signs.forEach((q, i) => m.setMatrixAt(i, q)); m.name = 'Kurventafel'; m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m); disp.push(m); }
     const portal: THREE.Matrix4[] = [];
     for (const path of td.paths) for (const { idx, offset, board } of galleryGuides(theme.id, path)) {
       const s = path.samples[idx], yaw = Math.atan2(s.tx, s.tz);
@@ -324,7 +329,9 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       (td.overheads ??= []).push({ idx: i, y0: 0, y1: 0, half: 1.3, arch: { R, sy: 0.82 } });
       // (2026-12-26, plan step 2G: the stones of the planet instead of one black tube with neon on all eight)
       const edge = (sd: number) => sd * s.hw * s.bank, ground = (sd: number) => { const wSide = -sd, fx = s.x + s.rx * wSide * R, fz = s.z + s.rz * wSide * R; return floatWorld ? Math.min(-3.8, edge(sd) - 2.6) : Math.max(-32, Math.min(edge(sd) - 0.8, heightAt(fx, fz) - s.y)); };
-      if (!builds) continue; const p = buildHoop({ theme: theme.id, R, rise: 0.82, ground: [ground(1), ground(-1)], deck: floatWorld ? [edge(1), edge(-1)] : undefined, dice: dice(980 + i), q: pieceQuality(gfx.geometry) });
+      if (!builds) continue; const own = kitPart(`joch_${td.def.id}`); // (30 m to each side in the kit, the same ellipse the physics knows)
+      if (own) { const m = new THREE.Mesh(own.geometry, builds.solid); m.name = 'Joch'; m.position.set(s.x, s.y, s.z); m.rotation.y = yawOf(s); m.scale.setScalar(R / 30); m.castShadow = m.receiveShadow = true; group.add(m); continue; }
+      const p = buildHoop({ theme: theme.id, R, rise: 0.82, ground: [ground(1), ground(-1)], deck: floatWorld ? [edge(1), edge(-1)] : undefined, dice: dice(980 + i), q: pieceQuality(gfx.geometry) });
       for (const [g2, mat] of [[p.solid, builds.solid], [p.cloth, builds.cloth]] as const) if (g2) { const mesh = new THREE.Mesh(g2, mat); mesh.name = 'Streckenbogen'; mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = yawOf(s); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); disp.push(g2); }
     }
   }

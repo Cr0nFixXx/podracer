@@ -195,7 +195,8 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
       // the rim: broader pillars, each broken off at a height of its own
       const rim = new Joints(a0, a1, st.joint * 1.5, seed + 911, least), crown = new Float32Array(rim.n);
       for (let k = 0, r = 0; k < rim.n; k++) { const mid = (rim.at[k] + rim.at[k + 1]) / 2; while (r < L - 1 && arcs[r + 1] < mid) r++; const H = y1[r] - y0[r], g = h1(k * 6.1 + seed * 0.7), e = Math.min(join[0] ? 1e3 : mid - a0, join[1] ? 1e3 : a1 - mid); const sag = H * 0.3 * ss(0.5, 0.82, valueNoise(mid / 88, seed * 0.71 + 4)), gate = h1(k * 11.7 + seed * 1.3) > 0.93 ? H * (0.22 + 0.2 * g) : 0; // (the skyline: wide saddles, and here and there a gap where a whole pillar is gone)
-        crown[k] = y1[r] - (g > 0.8 ? -1.2 - 2.6 * h1(k * 3.3 + seed) : H * 0.2 * (g / 0.8) ** 2.4 + sag + gate) * Math.min(1, H / 30) - H * 0.42 * (1 - ss(-4, 34, e)) * (0.4 + 0.6 * h1(k * 8.9 + seed)); }
+        // (in the high mountains the slope goes on behind the band of rock: pillars that stood free on its edge made a battlement of it, the outline of a mesa)
+        crown[k] = y1[r] - (plan.alps ? 0.4 + 2.4 * g * g : g > 0.8 ? -1.2 - 2.6 * h1(k * 3.3 + seed) : H * 0.2 * (g / 0.8) ** 2.4 + sag + gate) * Math.min(1, H / 30) - H * 0.42 * (1 - ss(-4, 34, e)) * (0.4 + 0.6 * h1(k * 8.9 + seed)); }
 
       // Where a wall ends the land behind it is one smooth ramp. Fallen pillars lie in front of that place, the largest as high as a house.
       for (const r of [0, L - 1]) { const H = y1[r] - y0[r], dir = r ? 1 : -1, r1 = r ? r - 1 : 1, tl = Math.hypot(X[r] - X[r1], Z[r] - Z[r1]) || 1, tx = (X[r] - X[r1]) / tl, tz = (Z[r] - Z[r1]) / tl; void dir; if (wall.loop) break; if (H < 14 || join[r ? 1 : 0]) continue;

@@ -641,17 +641,17 @@ export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: Gf
  *  `SkyPhotos.paintSkyline` gives it its colours. */
 export function addFarLand(theme: ThemeDef, group: THREE.Group, disp: { dispose: () => void }[], floorY: number, ext: Extent): boolean {
   const near = EROSION[theme.id]; if (!near || near.lift === 'rims') return false;
-  const OUT = 2700, W = ext.W + 2 * OUT, D = ext.D + 2 * OUT, cell = Math.max(W, D) / 256, nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = ext.cx - W / 2, z0 = ext.cz - D / 2, n = nx * nz, isles = near.lift === 'isles', rise = near.rise * (isles ? 1.6 : near.lift === 'chain' ? 1.35 : 1.9);
+  const OUT = 2700, W = ext.W + 2 * OUT, D = ext.D + 2 * OUT, cell = Math.max(W, D) / 256, nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = ext.cx - W / 2, z0 = ext.cz - D / 2, n = nx * nz, isles = near.lift === 'isles', alps = theme.id === 'ice', rise = near.rise * (isles ? 1.6 : alps ? 2.35 : near.lift === 'chain' ? 1.35 : 1.9); // (Ando Prime lies in the highest mountains of its sector: peaks of eleven hundred metres over the road)
   const beyond = (x: number, z: number) => Math.max(Math.abs(x - ext.cx) - ext.W / 2, Math.abs(z - ext.cz) - ext.D / 2), ranges = new Float32Array(n);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * cell, z = z0 + j * cell; ranges[j * nx + i] = sstep(-120, 900, beyond(x, z) + noiseLayers(x / 1100, z / 1100, 83, 2) * 420); }
   const m = erode({ base: new Float32Array(n), free: new Float32Array(n).fill(1), ranges, nx, nz, cell, x0, z0, style: { ...near, rise, size: near.size * 1.8, bands: [0, 0, 0], settle: 0.1, round: 0.05 }, plan: [[2, 58], [1, 14]] });
-  const A = 1600, R = 32, pos = new Float32Array((A + 1) * (R + 1) * 3), info = new Float32Array((A + 1) * (R + 1) * 2), idx: number[] = [], up = new Float32Array((A + 1) * (R + 1)), step = near.bands[0] * 1.9;
-  const crag = (x: number, z: number) => { let v = 0, a = 1, f = 1 / 560, w = 1; for (let o = 0; o < 4; o++) { const q = 1 - Math.min(1, Math.abs(noiseLayers(x * f, z * f, 120 + o, 1)) * 1.9); v += q * q * a * w; w = 0.35 + 0.65 * q; a *= 0.52; f *= 2.17; } return v / 1.9; };
+  const A = alps ? 2400 : 1600, R = alps ? 52 : 32, pos = new Float32Array((A + 1) * (R + 1) * 3), info = new Float32Array((A + 1) * (R + 1) * 2), idx: number[] = [], up = new Float32Array((A + 1) * (R + 1)), step = near.bands[0] * 1.9;
+  const crag = (x: number, z: number) => { let v = 0, a = 1, f = alps ? 1 / 980 : 1 / 560, w = 1; for (let o = 0; o < (alps ? 6 : 4); o++) { const q = 1 - Math.min(1, Math.abs(noiseLayers(x * f, z * f, 120 + o, 1)) * 1.9); v += q * q * a * w; w = 0.35 + 0.65 * q; a *= 0.52; f *= 2.17; } return v / 1.9; };
   for (let i = 0; i <= A; i++) {
     const t = (i % A) / A * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), edge = Math.min(ext.W / 2 / Math.max(1e-6, Math.abs(c)), ext.D / 2 / Math.max(1e-6, Math.abs(s)));
     for (let j = 0; j <= R; j++) {
       const k = i * (R + 1) + j, d = edge - 70 + 2700 * (j / R) ** 1.2, x = ext.cx + c * d, z = ext.cz + s * d; let h = Math.max(0, m.at(x, z));
-      const share = Math.min(1, h / (rise * 0.4)); h += (crag(x, z) - 0.42) * share * rise * (near.lift === 'cones' ? 0.2 : 0.42);
+      const share = Math.min(1, h / (rise * 0.4)); h += (crag(x, z) - 0.42) * share * rise * (near.lift === 'cones' ? 0.2 : alps ? 0.68 : 0.42);
       if (step) { const q = h / step, f = q - Math.floor(q); h = (Math.floor(q) + sstep(0.42, 0.68, f) * 0.86 + f * 0.14) * step; } // layers of hard rock: walls and ledges
       up[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = floorY + h - (j ? 0 : 40); pos[k * 3 + 2] = z; info[k * 2] = m.read(m.sky, x, z); info[k * 2 + 1] = share;
       if (i && j) { const p = k - R - 1; if (isles && Math.max(h, up[k - 1], up[p], up[p - 1]) < 5) continue; idx.push(p - 1, k - 1, p, k - 1, k, p); } // (between islands lies the open sea)

@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { hazeLevel } from '../atmosphere';
 import { SKIES, SKY_CROP, type SkyName, type SkyPart } from '../skies';
+import { macroTexture } from '../textures';
 import { TO_SUN } from './surface';
 import amber from '../../assets/sky/amber.webp';
 import ash_day from '../../assets/sky/ash_day.webp';
@@ -156,8 +157,10 @@ export class SkyPhotos {
       const far = o as THREE.Mesh; if (far.name !== 'farland') return;
       // Real mountains (terrain.ts, `addFarLand`): ground in the light of the sun, valleys darker than ridges, and with every kilometre more air.
       const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }), snow = !!far.userData.snow, to = positionWorld.sub(cameraPosition), away = length(to), n = normalize(normalWorldGeometry), sky = attribute('aLand', 'vec2'), sun = max(dot(n, TO_SUN), 0); m.name = 'Fernland';
-      const steep = smoothstep(snow ? 0.62 : 0.5, snow ? 0.8 : 0.88, n.y).oneMinus(), body = vec3(this.ground).mul(mix(float(snow ? 1.7 : 1), float(snow ? 0.55 : 0.66), steep)).mul(sun.mul(1.3).add(0.32)).mul(clamp(sky.x.mul(1.9).add(0.05), 0.35, 1.35)); // (snow does not hold on a wall)
-      m.colorNode = mix(body, this.haze(to.div(away)).mul(this.level), max(clamp(exp(away.mul(-1 / 7600)).oneMinus(), 0.25, 0.85), this.thick)); far.material = m; this.painted.push(m);
+      // (snow: broken along ledges and gullies, a slope read from the mesh alone gave soft grey spots instead of a mountain)
+      const at = vec2(positionWorld.x.add(positionWorld.z.mul(0.71)).mul(1 / 540), positionWorld.y.mul(1 / 170)), grain = snow ? texture(macroTexture(), at).r.mul(0.55).add(texture(macroTexture(), at.mul(3.9)).g.mul(0.45)).sub(0.5) : float(0);
+      const steep = smoothstep(snow ? 0.6 : 0.5, snow ? 0.74 : 0.88, n.y.add(grain.mul(0.5))).oneMinus(), body = vec3(this.ground).mul(mix(float(snow ? 1.75 : 1), grain.mul(0.5).add(snow ? 0.34 : 0.66), steep)).mul(sun.mul(1.3).add(0.32)).mul(clamp(sky.x.mul(1.9).add(0.05), 0.35, 1.35)); // (snow does not hold on a wall)
+      m.colorNode = mix(body, this.haze(to.div(away)).mul(this.level), max(clamp(exp(away.mul(snow ? -1 / 12500 : -1 / 7600)).oneMinus(), 0.25, 0.85), this.thick)); far.material = m; this.painted.push(m);
     });
     world.traverse(o => {
       const mesh = o as THREE.Mesh; if (mesh.name !== 'skyline') return; const li = mesh.userData.layer as number, m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); m.name = 'Fernkulisse';

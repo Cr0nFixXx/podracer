@@ -1,7 +1,8 @@
-// ===== Bridges and jump lips of the desert, one way of building per course (2026-12-29, issue #33) =====
+// ===== Bridges and jump lips, one way of building per course (2026-12-29, issue #33; Ando Prime 2026-12-30) =====
 // They were the same grey girder with a strip of asphalt everywhere. Now each course builds with what it has: the Boonta-Kessel with the keel and
 // the plates of the freighter, the Arena with the limestone of its aqueduct, the Dünenpass with a bow of blades the storm can blow through.
-// The fields are modelled in Blender (tools/blender/tatooine.py, `bruecke_*`, `pfeiler_*`): 24 m long, 17 m half width, the road at y = 0. Here
+// In the high mountains the Frostspalt-Ring stacks beams that reach out over each other, the Heulerschlucht hangs its road into a harp of strings.
+// The fields are modelled in Blender (tools/blender/tatooine.py and hochland.py, `bruecke_*`, `pfeiler_*`): 24 m long, 17 m half width, the road at y = 0. Here
 // they are bent along the road and brought to its width: what lies further out than `CORE` keeps its size, the middle is stretched.
 import * as THREE from 'three';
 import { masonry, plinth, type Ground } from './anchor';
@@ -12,7 +13,8 @@ import { DS, type Path, type Sample, type TrackData } from './trackBuilder';
 export { FIELD };
 const CORE = 14, HALF = 17, LIFT = 0.17;
 /** how deep a field reaches below the road and where its pier begins, metres */
-const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 } };
+const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 },
+  frost: { deep: 3.1, pier: -3, every: 12 }, howler: { deep: 5.2, pier: -1.5, every: 12 } };
 export const bridgeKit = (course: string): boolean => !!DEPTH[course] && !!kitPart(`bruecke_${course}`) && !!kitPart(`pfeiler_${course}`);
 
 /** How far the plain road surface sinks at each sample of a path, metres (0 = it stays). The slabs and plates of a bridge are modelled in Blender,

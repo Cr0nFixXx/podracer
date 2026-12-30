@@ -29,7 +29,7 @@ const DRESS: Record<string, [part: string, every: number, off: number, k: number
 export const onTatooine = (td: TrackData) => COURSES.includes(td.def.id);
 
 export function landOf(td: TrackData): Spot[] {
-  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!onTatooine(td)) return out;
+  let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); const alpine = isAlpine(td.def.id); if (!onTatooine(td) && !alpine) return out;
   const all = out, S = td.main.samples, N = S.length, W = (i: number) => S[td.main.closed ? ((Math.round(i) % N) + N) % N : Math.max(0, Math.min(N - 1, Math.round(i)))], roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 4 === 0));
   /** metres to the nearest road edge */
   const gap = (x: number, z: number) => { let d = 1e9; for (const s of roads) d = Math.min(d, Math.hypot(s.x - x, s.z - z) - s.hw); return d; };
@@ -52,7 +52,15 @@ export function landOf(td: TrackData): Spot[] {
 
   /** what the ways of the course are dressed with, by the name of the way (data.ts); the plain ones by what they are */
   const ways = () => { for (const p of td.paths.slice(1)) { const D = DRESS[p.name ?? ''] ?? DRESS[`${td.def.id} ${p.alt ?? 'cut'}`]; if (!D) continue; const n = p.samples.length, suite = suiteOf(p); let c = 0; for (const [part, every, off, k, r, o] of D) for (let i = 66 + Math.round(every * 0.4 * h2(p.id, c + 2)); i < n - 66; i += every, c++) { const s = p.samples[i]; if (s.roof || s.gap || suite.some(q => i > q.from - 8 && i < q.from + 20)) continue; const first = c % 2 ? 1 : -1; for (const side of [first, -first]) { let done = false; for (const more of [0, 7, 15]) { const q = beside(s, side * (s.hw + off + more)); if (gap(q.x, q.z) < r * 0.62 + 2.5 || !free(q.x, q.z, r)) continue; all.push({ part, ...q, yaw: (o?.along ? Math.atan2(s.tx, s.tz) + (side > 0 ? 0 : PI) : Math.atan2(-side * s.rx, -side * s.rz)) + (h2(c, 8) - 0.5) * (o?.along ? 0.12 : 0.7), k: k * (0.94 + 0.14 * h2(c, 5)), r, sink: o?.sink, way: p.id }); done = true; break; } if (done) break; } } } };
-  if (td.def.id === 'boonta') {
+  if (alpine) {
+    // Ando Prime: a monastery that heats the pass, way marks in a loose chain from one end to the other, and wherever the mountains step back a
+    // place where people live from the ice: shelters, a drill, a sledge that did not make it. The ring keeps to copper and timber, the sprint to wind
+    const ring = td.def.id === 'frost', big = ring ? [[0.275, 1, 1.25], [0.545, -1, 1.1], [0.905, 1, 1.45]] : [[0.148, -1, 1.3], [0.49, 1, 1.15], [0.79, -1, 1.45]]; for (const [f, sd, k] of big) put('tempel', f, sd, 58, k, 33 * k, { turn: (h2(f * 100, 3) - 0.5) * 0.5 }) || put('tempel', f + 0.02, -sd, 58, k * 0.85, 28 * k, {});
+    for (const [f, w, side, n] of ring ? [[0.05, 0.05, 0, 11], [0.16, 0.035, 0, 21], [0.285, 0.05, 0, 31], [0.42, 0.02, 0, 41], [0.545, 0.05, 0, 51], [0.86, 0.05, 0, 61], [0.965, 0.03, 0, 71]] : [[0.022, 0.03, 0, 12], [0.145, 0.04, 0, 22], [0.315, 0.05, 0, 32], [0.495, 0.05, 0, 42], [0.665, 0.05, 0, 52], [0.785, 0.06, 0, 62], [0.87, 0.03, 0, 72]] as const)
+      cluster(f, w, side, 7, 52, [['kernbohrer', n % 20 > 5 || n > 50 ? 0 : 1, 1.15, 13], ['warte', 2 + (n % 3), 1.05, 11], ['schlitten', 1 + (n % 2), 1.05, 8], ['leinen', 2, 1.15, 9], ['schrein', 2, 1.1, 5]], n);
+    for (let n = 0; n < 26; n++) { const f = 0.012 + n * 0.0385 + (h2(n, 13) - 0.5) * 0.016, sd = h2(n, 17) > 0.5 ? 1 : -1; if (n % 3 === 1) put('leinen', f, sd, 5 + 12 * h2(n, 19), 1.1, 8, { along: true, turn: (h2(n, 23) - 0.5) * 0.5 }); else put('schrein', f, sd, 4 + 10 * h2(n, 19), 1 + 0.35 * h2(n, 29), 4.5, {}); }
+    if (!ring) for (let n = 0; n < 22; n++) put('kreisel', 0.03 + n * 0.0435 + (h2(n, 31) - 0.5) * 0.02, n % 2 ? 1 : -1, 16 + 44 * h2(n, 33), 1.25 + 0.6 * h2(n, 35), 6, {});
+  } else if (td.def.id === 'boonta') {
     // the freighter came down along the road: stern, ribs of the middle ship over the road, bow
     const LEN = 168, i0 = Math.max(straight(0.7, 0.81, LEN), 0) || straight(0.44, 0.56, LEN);
     if (i0 > 0) {
@@ -188,22 +196,23 @@ export class Umland {
   /** roofed stretches that bring their own lamps */ readonly galleries: { S: Sample[]; a: number; b: number }[] = [];
   readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly rotors: { m: THREE.Object3D; speed: number; from: number }[] = [];
   constructor(o: Input, skylights: (ra: number, rb: number) => { i: number; lat: number; along: number; across: number }[]) {
-    const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; if (!onTatooine(td)) { this.halls(o); return; }
+    const { td, heightAt, edgeDist } = o, S = td.main.samples, N = S.length, G = this.group, solid = o.skins.solid; G.name = 'Umland'; const desert = onTatooine(td); if (!desert) this.halls(o);
     const show = (g: THREE.BufferGeometry, name: string) => { const m = new THREE.Mesh(g, solid); m.name = name; m.castShadow = m.receiveShadow = true; G.add(m); return m; };
-    const stones = masonry(), sheets: NonNullable<ReturnType<typeof apron>>[] = [], tone = (courseTones(td.def.id)?.wall ?? ['', '#b89a70'])[1], rgb = [1, 3, 5].map(k => Math.round(Math.pow(parseInt(tone.slice(k, k + 2), 16) / 255, 1.1) * 235)) as [number, number, number];
+    const stones = masonry(), sheets: NonNullable<ReturnType<typeof apron>>[] = [], tone = (courseTones(td.def.id)?.wall ?? ['', desert ? '#b89a70' : '#8b857c'])[1], rgb = [1, 3, 5].map(k => Math.round(Math.pow(parseInt(tone.slice(k, k + 2), 16) / 255, 1.1) * 235)) as [number, number, number];
     for (const s of landOf(td)) {
       const K = kitPart(s.part); if (!K || (s.drop ?? 0) > DEEP) continue; const m = show(K.geometry, s.part), r = Math.max(4, s.r * 0.55), g = s.y ?? s.floor ?? (s.half ? [-0.8, -0.4, 0, 0.4, 0.8].reduce((t, u) => t + heightAt(s.x + Math.sin(s.yaw) * s.half! * u, s.z + Math.cos(s.yaw) * s.half! * u) / 5, 0) : Math.min(heightAt(s.x, s.z), heightAt(s.x + r, s.z), heightAt(s.x - r, s.z), heightAt(s.x, s.z + r), heightAt(s.x, s.z - r)) + 0.3);
       m.position.set(s.x, g - (s.sink ?? 0), s.z); m.rotation.set(s.lean ?? 0, s.yaw, s.roll ?? 0, 'YXZ'); m.scale.setScalar(s.k); if (s.part === 'bug') m.translateZ(-62 * s.k); if (s.part === 'heck') m.translateZ(-34 * s.k);
-      this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * 15) ** 2 }); // (the walls of the canyon hide the rest)
+      this.things.push({ m, x: s.x, z: s.z, far: (430 + Math.max(K.size.x, K.size.y, K.size.z) * s.k * (desert ? 15 : 60)) ** 2 }); // (the walls of the canyon hide the rest, in the mountains one sees far)
       if (s.part === 'windsaeule') { const W2 = kitPart('windlaeufer'); if (W2) { const t = show(W2.geometry, 'Windlaeufer'); t.position.copy(m.position); t.scale.copy(m.scale); this.rotors.push({ m: t, speed: 0.85 + 0.9 * h2(s.x, s.z), from: h2(s.z, 3) * 6 }); this.things.push({ m: t, x: s.x, z: s.z, far: 1500 ** 2 }); } }
+      if (s.part === 'kreisel') { const W2 = kitPart('kreisellauf'); if (W2) { const t = show(W2.geometry, 'Windkreisel'); t.position.copy(m.position); t.position.y += 8 * s.k; t.scale.copy(m.scale); this.rotors.push({ m: t, speed: (1.5 + 1.4 * h2(s.x, s.z)) * (h2(s.z, 7) > 0.5 ? 1 : -1), from: h2(s.z, 3) * 6 }); this.things.push({ m: t, x: s.x, z: s.z, far: 1700 ** 2 }); } }
       if (s.y !== undefined) continue; m.updateMatrixWorld(true);
       // what the ground leaves open under it is walled up, and sand lies against every foot (anchor.ts)
-      const F = footOf(K.geometry), wreck = !!s.half, thin = s.part === 'nebelharfe' || s.part === 'pylon' || s.part === 'windsaeule' || s.part === 'derrick', floor = g - (s.sink ?? 0), seed = s.x * 0.37 + s.z * 0.11; if (!wreck && (s.drop ?? 0) > 0.5) plinth(stones, outline(F, m.matrixWorld, thin ? 0.7 : 1.1), floor + 0.12, heightAt, { tone: rgb }, seed);
+      const F = footOf(K.geometry), wreck = !!s.half, thin = s.part === 'nebelharfe' || s.part === 'pylon' || s.part === 'windsaeule' || s.part === 'derrick' || s.part === 'schrein' || s.part === 'leinen' || s.part === 'kreisel', floor = g - (s.sink ?? 0), seed = s.x * 0.37 + s.z * 0.11; if (!wreck && (s.drop ?? 0) > 0.5) plinth(stones, outline(F, m.matrixWorld, thin ? 0.7 : 1.1), floor + 0.12, heightAt, { tone: rgb }, seed);
       const wide = wreck ? 9 : thin ? 3.4 : 5.5, h = outline(F, m.matrixWorld, wreck ? 0.2 : (s.drop ?? 0) > 0.5 ? 1.5 : 0.5, wreck ? 4 : 2.2); if (h.some(([x, z]) => edgeDist(x, z) < wide * 1.5 + 1)) continue;
       const a = apron(h, (x, z) => Math.min(floor + 0.2, heightAt(x, z) + (wreck ? 2.6 : 0.7)), heightAt, wreck ? 1.7 : 0.75, wide, seed); if (a) sheets.push(a);
     }
     const flipped = new Map<string, THREE.BufferGeometry>(), turn = (part: string, g: THREE.BufferGeometry) => { let f = flipped.get(part); if (!f) { flipped.set(part, (f = this.keep(g.clone()))); const P = f.attributes.position as THREE.BufferAttribute, Q = f.attributes.normal as THREE.BufferAttribute, I = f.index!; for (let v = 0; v < P.count; v++) { P.setZ(v, 24 - P.getZ(v)); Q.setZ(v, -Q.getZ(v)); } for (let t = 0; t < I.count; t += 3) { const x = I.getX(t + 1); I.setX(t + 1, I.getX(t + 2)); I.setX(t + 2, x); } f.computeBoundingSphere(); f.computeBoundingBox(); } return f; };
-    for (const { i, side, part, back, turned } of lanes(td)) {
+    for (const { i, side, part, back, turned } of desert ? lanes(td) : []) {
       const K = kitPart(part); if (!K) break; const a = S[i], b = S[(i + 12) % N], edge = (s: Sample) => { const p = beside(s, side * (s.hw + 0.9 + back)); return new THREE.Vector3(p.x, s.y + s.ramp - side * s.hw * s.bank - 0.15, p.z); }, from = side > 0 ? edge(b) : edge(a), d = (side > 0 ? edge(a) : edge(b)).sub(from), flat = Math.hypot(d.x, d.z);
       const m = show(turned ? turn(part, K.geometry) : K.geometry, 'Gasse'); m.position.copy(from); m.rotation.set(-Math.atan2(d.y, flat), Math.atan2(d.x, d.z), 0, 'YXZ'); m.scale.z = Math.hypot(flat, d.y) / 24 + 0.004; this.things.push({ m, x: from.x, z: from.z, far: 1700 ** 2 });
       // (2026-12-29: behind the rows the land falls away, their backs hung up to 14 m in the air. The rock they stand on is walled up like that of every house)
@@ -212,6 +221,7 @@ export class Umland {
     if (stones.idx.length) show(this.keep(kitGeometry({ pos: new Float32Array(stones.pos), nor: new Float32Array(stones.nor), uv: new Float32Array(stones.uv), tint: new Uint8Array(stones.tint), mask: new Uint8Array(stones.mask), idx: new Uint32Array(stones.idx) })), 'Grundmauern');
     const sheet = o.land ? landSheet(sheets) : null; if (sheet) { const m = new THREE.Mesh(this.keep(sheet), o.land!); m.name = 'Anwehung'; m.receiveShadow = true; G.add(m);
     }
+    if (!desert) return; // (the rest is built for the desert)
     // One landmark per course that hangs between the walls of its narrowest canyon and is found nowhere else (`hangers`).
     const wall = overRoad(o.faceOf), seen2 = (m: THREE.Object3D, s: Sample, far: number) => this.things.push({ m, x: s.x, z: s.z, far: far ** 2 });
     /** where the walls stand `y` metres above the road, left and right of its middle */

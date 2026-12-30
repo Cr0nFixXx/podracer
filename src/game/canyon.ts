@@ -10,7 +10,7 @@ import { bays } from './suites';
 import type { Sample, TrackData } from './trackBuilder';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 5;
+export const CANYON_REV = 6;
 
 /** High mountains are pushed together, not laid down: their beds are bent into chevrons, they climb and fall by up to forty degrees. Level beds made every
  *  wall of Ando Prime a canyon of the desert in grey (issue #37). `amp`: height of a fold, m · `long`: from one ridge to the next, m · `turn`: across which
@@ -64,12 +64,12 @@ const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alp
     [0, 'O', 'O'], [0.045, 'D', 'T'], [0.088, 'S', 'S'], [0.136, 'D', 'G'], [0.19, 'G', 'V'], [0.238, 'S', 'S'], [0.306, 'T', 'D'], [0.35, 'V', 'V'], [0.4, 'D', 'T'], [0.43, 'V', 'G'], [0.478, 'S', 'S'], [0.556, 'G', 'D'], [0.608, 'S', 'S'],
     [0.711, 'T', 'V'], [0.74, 'D', 'T'], [0.773, 'S', 'G'], [0.816, 'V', 'B'], [0.85, 'B', 'B'], [0.93, 'A', 'A']] },
   // round the summit of a glacier mountain: out of the terrace of the start, along a drop, through two clefts, over the lake and back
-  frost: { alps: { peak: 360, spur: 130, width: 980, run: 215 }, style: { bed: 2.6, bench: 3.1, talus: 0.36, flute: 1.0, relief: 0.8, notch: 0.65, joint: 7.5, seed: 131 }, stretches: [
+  frost: { alps: { peak: 640, spur: 200, width: 1180, run: 225 }, style: { bed: 2.6, bench: 3.1, talus: 0.36, flute: 1.0, relief: 0.8, notch: 0.65, joint: 7.5, seed: 131 }, stretches: [
     [0, 'A', 'A'], [0.02, 'V', 'D'], [0.05, 'S', 'S'], [0.072, 'G', 'T'], [0.095, 'S', 'G'], [0.122, 'B', 'V'], [0.16, 'V', 'B'], [0.182, 'G', 'G'], [0.194, 'S', 'S'], [0.22, 'T', 'D'], [0.258, 'V', 'T'], [0.284, 'D', 'D'], [0.318, 'D', 'T'],
     [0.344, 'S', 'V'], [0.38, 'D', 'D'], [0.4, 'G', 'G'], [0.438, 'V', 'G'], [0.49, 'B', 'B'], [0.566, 'T', 'G'], [0.602, 'G', 'S'], [0.644, 'S', 'G'], [0.69, 'V', 'D'], [0.74, 'G', 'V'], [0.774, 'S', 'S'], [0.808, 'G', 'T'], [0.835, 'D', 'V'], [0.87, 'T', 'D'],
     [0.9, 'V', 'T'], [0.95, 'A', 'A']] },
   // from the high lake down the gorge the storm has made, teeth of slate on both sides, to the pass over the clouds
-  howler: { alps: { peak: 420, spur: 175, width: 760, run: 180 }, style: { bed: 3.9, bench: 2.2, talus: 0.28, flute: 1.9, relief: 0.7, notch: 0.5, joint: 10.5, seed: 173 }, stretches: [
+  howler: { alps: { peak: 720, spur: 235, width: 940, run: 185 }, style: { bed: 3.9, bench: 2.2, talus: 0.28, flute: 1.9, relief: 0.7, notch: 0.5, joint: 10.5, seed: 173 }, stretches: [
     [0, 'A', 'A'], [0.02, 'T', 'V'], [0.039, 'B', 'B'], [0.111, 'V', 'T'], [0.15, 'D', 'D'], [0.18, 'S', 'G'], [0.205, 'S', 'S'], [0.23, 'D', 'D'], [0.248, 'G', 'S'], [0.27, 'T', 'G'], [0.278, 'S', 'S'], [0.308, 'D', 'T'], [0.342, 'D', 'D'], [0.362, 'S', 'S'],
     [0.392, 'G', 'T'], [0.423, 'S', 'G'], [0.44, 'T', 'D'], [0.453, 'S', 'S'], [0.471, 'D', 'G'], [0.492, 'S', 'S'], [0.515, 'V', 'D'], [0.55, 'S', 'S'], [0.583, 'S', 'G'], [0.604, 'G', 'S'], [0.62, 'D', 'V'], [0.67, 'D', 'D'], [0.71, 'T', 'V'], [0.742, 'B', 'V'],
     [0.78, 'V', 'B'], [0.804, 'V', 'T'], [0.84, 'G', 'D'], [0.88, 'G', 'G'], [0.908, 'S', 'S'], [0.944, 'T', 'V'], [0.97, 'A', 'A']] },

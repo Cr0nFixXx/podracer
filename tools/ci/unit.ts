@@ -7693,8 +7693,8 @@ test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no 
   // (the light of the druses lies on the road: flat, and never higher than half a metre)
   const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
   for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
-  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
-  let cabins = 0, druses = 0; own.group.traverse(o => { if (o.name === 'Seilbahnkabine') cabins += (o as THREE.InstancedMesh).count; if (o.name === 'Honigkristall') druses++; }); ok(cabins >= 16, `${cabins} cabins`); eq(druses, DRUSES.length, 'druses:');
+  clearOfRoads(td, own.group, ['Heulzahn', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  let cabins = 0, druses = 0; own.group.traverse(o => { if (/kabine/i.test(o.name)) cabins++; if (o.name === 'Honigkristall') druses++; }); eq(cabins, 0, 'cabins on the rope (a cable car does not belong here, decision of the client):'); eq(druses, DRUSES.length, 'druses:');
   own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
 });
 test('Heulerschlucht: fangs stand where the wind crosses the road, masts carry the ropes over the deck', () => {
@@ -7740,7 +7740,7 @@ test('Frostspalt-Ring: nothing of its scenery reaches into the road or the creva
   const { td, input } = courseInput('frost'), own = new Frostspalt(input), gorge = td.paths.filter(p => p.alt === 'gorge'); eq(gorge.length, 1, 'side gorges:');
   // (light and water: they may cross the road)
   const loose: THREE.Object3D[] = []; own.group.traverse(o => { if (['Tropfen', 'Lichtkegel', 'Dünneis', 'Schmelzwasser'].includes(o.name)) loose.push(o); }); ok(loose.length >= 9, `${loose.length} meshes of light and water`); loose.forEach(o => o.removeFromParent());
-  clearOfRoads(td, own.group, ['Kloster', 'Klangplatten', 'Klosterfels', 'Lawinengalerie', 'Hangfenster', 'Zurückgelassenes', 'Klareis', 'Eisbrücke', 'Tiefenlicht'], gorge); let bridges = 0, galleries = 0; own.group.traverse(o => { if (o.name === 'Eisbrücke') bridges++; if (o.name === 'Lawinengalerie') galleries++; });
+  clearOfRoads(td, own.group, ['Kloster', 'Klangplatten', 'Klosterfels', 'Lawinengalerie', 'Hangfenster', 'Zurückgelassenes', 'Klareis', 'Eisbrücke'], gorge); let bridges = 0, galleries = 0; own.group.traverse(o => { if (o.name === 'Eisbrücke') bridges++; if (o.name === 'Lawinengalerie') galleries++; });
   eq(galleries, 3, 'galleries:'); ok(bridges >= 6, `${bridges} bridges`); for (const { s, i } of bridgesOf(td)) { const b = bridgeOf(s, i); ok(b.y <= Math.min(s.hL, s.hR) + 0.7, `bridge ${i} hangs ${b.y.toFixed(1)} m high, the rim is at ${Math.min(s.hL, s.hR).toFixed(1)} m`); } own.dispose();
 });
 test('Frostspalt-Ring: the cloister looks at the grid, stands far from every road and in sight of it', () => {

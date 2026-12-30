@@ -13,14 +13,14 @@ import { stuff } from '../buildings/kit';
 import { ALARM, DARK, GAP, IRON, STEEL, WARM, Works } from '../buildings/parts';
 import { done, masonry, type Piece } from '../buildings/pieces';
 import { WX, WZ } from '../duneSand';
-import { DAYLIGHT, glacierSkin } from '../render/glacier';
+import { DAYLIGHT } from '../render/glacier';
 import { TO_SUN } from '../render/surface';
 import { carve, fangRock, ridgeWall } from '../rockField';
 import { rockGeometryOf } from '../rockKit';
 import type { TerrainField } from '../terrain';
 import { macroTexture } from '../textures';
 import { tunnelArc, TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
-import { beside, CourseSet, h2, PI, reach, RUST, v3, type FaceOf, type Input, type Place } from './shared';
+import { beside, CourseSet, h2, PI, RUST, v3, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -89,19 +89,6 @@ function sweep(S: Sample[], mid: number): THREE.BufferGeometry {
   for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const a = i * (B + 1) + j, b = a + B + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-// ---------------------------------------------------------------- tongues of ice in the gorges
-/** Ice that hangs from the rim of a gorge down its wall, on the drawn wall itself. Its lip is 8.5 m over the road, it never reaches past the road's edge. */
-function tongue(S: Sample[], mid: number, side: number, faceOf: FaceOf, wide: number, deep: number, seed: number, fine: boolean): THREE.BufferGeometry | null {
-  const face = (i: number) => { for (let k = 0; k <= 5; k++) for (const j of k ? [i + k, i - k] : [i]) { const s = S[j], f = s && faceOf(s, side); if (f && f.length > 5) return f; } return undefined; }, home = face(mid); if (!home) return null; const rim = home[home.length - 1] - 0.8; if (rim < 15) return null;
-  const A = fine ? 30 : 16, B = fine ? 22 : 12, pos: number[] = [], uvs: number[] = [], col: number[] = [], idx: number[] = [], tips: number[][] = [], put = (u: number, y: number, d: number) => { const z = (u - 0.5) * wide, i = Math.max(0, Math.min(S.length - 1, mid + Math.round(z / 2))), s = S[i], f = face(i) ?? home, out = reach(f, y), lat = side * (s.hw + Math.max(0.7, out - d)); return [s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + y, s.z + s.rz * lat]; };
-  for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) {
-    const u = i / A, v = j / B, e = Math.abs(2 * u - 1), low = 8.6 + (rim - 9) * (0.18 * h2(Math.floor(i / 2), seed) + 0.55 * e ** 2.4), y = low + (rim - low) * v, fold = 0.5 + 0.5 * Math.sin(u * wide * 1.15 + seed + 1.3 * Math.sin(u * 9)), d = deep * (1 - e ** 2.6) ** 0.7 * (0.3 + 0.7 * Math.sin(PI * Math.min(1, (1 - v) * 0.72 + 0.1))) * (0.72 + 0.28 * fold + 0.1 * h2(i + seed, j)) * smooth(-0.02, 0.09, v) - 0.25; pos.push(...put(u, y, d)); uvs.push((u * wide) / 4, y / 4); const g = 0.6 + 0.4 * fold; col.push(g, g, g); if (j === 1 && i > 1 && i < A - 1 && (fine || i % 2)) tips.push([u, y, d]);
-  }
-  for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const p = j * (A + 1) + i, a = [p, p + 1, p + A + 1], b = [p + 1, p + A + 2, p + A + 1]; for (const t of [a, b]) idx.push(...(side > 0 ? t : [t[0], t[2], t[1]])); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const parts = [g.toNonIndexed()]; g.dispose();
-  tips.forEach(([u, y, d], n) => { const l = Math.min(0.7 + 2.6 * h2(n, seed + 2) ** 1.6, y - 8.2); if (l < 0.3) return; const p = put(u, y + 0.25, d * 0.7), k = new THREE.ConeGeometry(0.12 + l * 0.08, l, 6, 2).rotateX(PI).translate(p[0], p[1] - l * 0.45, p[2]), q = k.toNonIndexed(); q.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 3).fill(0.9), 3)); k.dispose(); parts.push(q); });
-  const all = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); return all;
-}
 
 // ---------------------------------------------------------------- the ropeway along the high road
 export interface Mast { i: number; s: Sample; x: number; z: number; ground: number; /** height of the ropes in the world */ top: number; yaw: number; end: boolean }
@@ -337,7 +324,7 @@ export class Heulerschlucht extends CourseSet {
       const rock = mergeGeometries(parts); parts.forEach(p => p.dispose()); if (rock) this.solid(rock, o.carved, this.group, 'Heulzahn'); if (sheet.idx.length) plain(sheetGeometry(sheet), banner, 'Schneefahne'); plain(sweep(S, i), broom, 'Schneefegen', 3); this.wind.push(v3(S[i].x, S[i].y, S[i].z));
     }); stones.forEach(g => g.dispose());
     // 2. ice hanging in the gorges of the two ice falls
-    const ice = this.keep(glacierSkin()); td.setPieces.filter(p => p.type === 'icefall').forEach((p, n) => { for (const sd of [-1, 1]) for (let k = 0; k < 9; k++) { const i = p.idx - 108 + k * 25 + Math.round(9 * h2(k, n + sd)); if (Math.abs(i - p.idx) < 9 || !S[i] || S[i].roof > 0 || S[i].gap) continue; const g = tongue(S, i, sd, o.faceOf, 13 + 12 * h2(k, 3 + sd), 4.6 + 4 * h2(k, 5 + n), n * 40 + k + sd, fine); if (g) this.solid(g, ice, this.group, 'Eiszunge'); } });
+    // (tongues of ice hung from the walls of both gorges until 2026-12-30. The walls are carved finer now, the tongues floated before them)
     // 3. the ropeway: masts, ropes, cabins
     const { list: masts } = mastsOf(td, heightAt), spans: Span[][] = []; masts.forEach((m, n) => {
       const f = new THREE.Group(); f.position.set(m.x, m.ground, m.z); f.rotation.y = m.yaw; this.group.add(f); const c = Math.cos(m.yaw), s = Math.sin(m.yaw), w = v3(WX * c - WZ * s, 0, WX * s + WZ * c); this.put(mast(m.top - m.ground, w, m.end, 900 + n, q), f, 'Seilbahnmast');

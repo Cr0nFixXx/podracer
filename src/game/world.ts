@@ -15,7 +15,7 @@ import { isAlpine } from './canyon';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag } from './cliffFace';
 import { decksOf } from './decks';
-import { loadKit } from './kits';
+import { kitPart, loadKit } from './kits';
 import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
@@ -852,7 +852,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // 2026-12-29 (issue #33): on a slope the valley side of a rock hung in the air. It grows down now until its whole foot is buried, a place where
   // the land breaks away stays empty, and the houses look for level ground before anything asks where they are (anchor.ts).
   const deepest = (x: number, z: number) => Math.min(heightAt(x, z), baseY(x, z)), rooted = (forms: RockForm[], spots: RockSpot[], most: number) => spots.flatMap(s => { const m = root(s.matrix, forms[s.form].levels[0], deepest, 0.6 + s.size * 0.03, most); return m ? [m === s.matrix ? s : { ...s, matrix: m }] : []; });
-  if (dry) { settleLand(td, (x, z) => heightAt(x, z), field.edgeDist); for (const [f, most] of [['tower', 1.6], ['table', 2.6], ['shelf', 1.9], ['stone', 1.35]] as const) if (kit.spots[f].length) kit.spots[f] = rooted(rockForms(theme.id, f, geoQ), kit.spots[f], most); }
+  if (dry || field.canyon?.alps) settleLand(td, (x, z) => heightAt(x, z), field.edgeDist);
+  if (dry) { for (const [f, most] of [['tower', 1.6], ['table', 2.6], ['shelf', 1.9], ['stone', 1.35]] as const) if (kit.spots[f].length) kit.spots[f] = rooted(rockForms(theme.id, f, geoQ), kit.spots[f], most); }
   const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
@@ -1828,7 +1829,7 @@ function buildTunnel(
       for (let a = 0; a < segA; a++) { const k = r0 + a * 2; b.ind.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
       // In the desert this head wall is rock that broke off where the road was cut into it, not a flat trapeze: beds, joints and blocks, up to
       // four metres deep, thin at the frame and at the outline. On a tunnel with a road on top nothing stands higher than that road.
-      if (!sea && (theme.id === 'desert' || theme.id === 'mesa')) {
+      if (!sea && (theme.id === 'desert' || theme.id === 'mesa' || theme.id === 'ice')) {
         const fine = geoQ >= 3 ? 7 : geoQ === 2 ? 4 : 2, A = segA * fine, T = geoQ >= 3 ? 26 : geoQ === 2 ? 14 : 7, out = e === ra ? -1 : 1, seed = e * 0.37 + path.id * 11, q0 = b.pos.length / 3, high = s.y + s.ramp;
         for (let i = 0; i <= A; i++) {
           const g = i / fine, i0 = Math.min(segA - 1, Math.floor(g)), w = g - i0, ax = TUN_ARC[i0][0] * (1 - w) + TUN_ARC[i0 + 1][0] * w, ay = TUN_ARC[i0][1] * (1 - w) + TUN_ARC[i0 + 1][1] * w, ix = ax * (Wd + 0.7), iy = ay * (H + 0.7) + (i === 0 || i === A ? -2.2 : 1.5 * Math.min(1, ay * 6));
@@ -1844,8 +1845,9 @@ function buildTunnel(
   }
 
   // the frames round the mouths, in the language of the planet (buildings/pieces.ts); tunnels of one size share their stones
-  { const made = new Map<string, THREE.Mesh[]>(), turn = new THREE.Matrix4(), bank = new THREE.Matrix4();
+  { const made = new Map<string, THREE.Mesh[]>(), turn = new THREE.Matrix4(), bank = new THREE.Matrix4(), own = kitPart(`portal_${td.def.id}`); // (Ando Prime: a collar of its own per course, hochland.py)
     for (const { s, R, H } of mouths) {
+      if (own) { bank.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); const m = new THREE.Mesh(own.geometry, builds.solid); m.name = 'Tunnelportal'; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.matrix.compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)).multiply(bank).scale(new THREE.Vector3(R / 34, H / 26, 1)); group.add(m); continue; }
       const key = `${R.toFixed(1)}|${H.toFixed(1)}`; let set = made.get(key);
       if (!set) { const p = buildMouth({ theme: theme.id, at: t => { const [ax, ay] = tunnelArc(Math.PI * t); return [ax * R, ay * H]; }, foot: -3.8, dice: dice(960 + mouths.length), q: pieceQuality(geoQ) }); set = [new THREE.Mesh(p.solid, builds.solid)]; disp.push(p.solid); if (p.cloth) { set.push(new THREE.Mesh(p.cloth, builds.cloth)); disp.push(p.cloth); } made.set(key, set); }
       bank.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); turn.compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)).multiply(bank);

@@ -431,7 +431,7 @@ def riffgut(store):
             for x in (x0, x1): w.tube([(x, h - .16, zs[0] - .3), (x, h - .16, zs[-1] + .3)], .045, 'steel', 8)
             w.tube([(x0, h + 1.0, zs[0] - .3), (x0, h + 1.0, zs[-1] + .3)], .035, 'ochre', 8)
             for j in range(3): w.box(.38, .06, zs[-1] - zs[0] + .5 + R.uniform(-.3, .1), x0 + s * (.2 + .42 * j), h, z + R.uniform(-.1, .1), ('cloth2', 'clay')[(j + n) % 2], .012)
-            if n % 2: w.lathe([(0, 0), (.16, 0), (.2, .34), (.17, .34), (.13, .04), (0, .04)], 'hull2', 14).location.x += 0
+            if n % 2: w.at(x0 + s * .7, h + .03, zs[1] + .35); w.lathe([(0, 0), (.16, 0), (.2, .34), (.17, .34), (.13, .04), (0, .04)], 'hull2', 14); w.pop()  # (stand ohne Ort mitten auf der Bahn)
         w.tube([(x0, .1, zs[0]), (x0, level[1], zs[1])], .04, 'steel', 7); w.tube([(x0, .1, zs[-1]), (x0, level[1], zs[2])], .04, 'steel', 7)
         for i in range(int((level[1] - .3) / .3)): w.tube([(x0 - s * .1, .4 + i * .3, zs[1] + .75), (x0 - s * .1, .4 + i * .3, zs[1] + 1.2)], .02, 'iron', 6)
         for d in (.72, 1.23): w.tube([(x0 - s * .1, .1, zs[1] + d), (x0 - s * .1, level[1] + .9, zs[1] + d)], .03, 'iron', 7)
