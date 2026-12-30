@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 57
+**Session Number:** 59
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,7 +127,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2LR
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+Sitzung 59, Rückmeldungen des Auftraggebers vom 30.12.2026 ([Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). **Halb durchsichtige Felsen:** kein Optimierungsversuch, die Wände wurden falsch gebaut. Nachgestellt am Frostspalt-Ring bei 47 %. Ursache: Fels neben einem Brückendeck wird niedrig gehalten, auch neben der eigenen Straße. Reihen ohne Platz zogen die Schichten ihrer Nachbarn bis zu 40 m nach hinten, dazwischen standen Splitter. Dazu zwei Sprünge an Wandenden und an Hängen, die längs der Wand steigen. **Weißer Schimmer vor dem Pod:** die Luftspiegelung aus 2K, entfernt. Zerrissene Fläche näher als 150 m an einer Straße: Boonta 379.400 auf 54.680 m², Arena 210.007 auf 66.534 m², Dünenpass 146.373 auf 30.877 m². Offen: neue Deko für Ando Prime, Arbeit der unterbrochenen Sitzung 58 (2OA) aus `/root/w58` der Render-Sandboxes übernehmen, Pflichtprüfungen.
 
 Sitzung 57, Gipfel für Ando Prime. Die letzte Arbeit der unterbrochenen Sitzung 56 (Bergsporne in `cliffFace.ts`) lag nur in `/root/w55` auf beiden Render-Sandboxes und ist gesichert. Dazu neu: Schnee in Rinnen auf allen Wänden ab rund 55 m über der Strecke. Ein 190 m hoher Gipfel bei 24 bis 26 % des Frostspalt-Rings sah vorher aus wie ein glatter Kühlturm.
 
@@ -191,6 +193,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/cliffFace.ts`: Oberkante sinkt zu einer beschnittenen Reihe hin ab, statt die Schichten der Nachbarn zurückzuziehen. Hangprofil zwischen zwei Messlinien überblendet, Wandenden tauchen ohne Sprung in den Hang, `lead` und `hind` geglättet (2LR, 2KR).
+- `tools/ci/shards.ts`, `unit.ts`: zählt Splitter je Strecke, Test in `npm run check` (Grenze 12 von 1000 m²).
+- `src/game/render/hotLand.ts`, `atmosphere.ts`: Luftspiegelung entfernt (2K).
 - `src/game/cliffFace.ts`: Berge schicken Sporne ins Tal, so weit der Boden frei ist (`reach0`, `lead`). Wandenden tauchen nur bis vor die nächste Straße in den Hang (`hind`). Schutt liegt vor dem Fuß eines Sporns (2LR).
 - `src/game/terrainMaterial.ts`: zweite Schneelage auf Ando Prime, ab 55 m über der mittleren Streckenhöhe, in senkrechten Rinnen (2LR).
 - `src/game/cliffFace.ts`: Hänge werden an den Wänden selbst abgefragt (`covered`), Fels läuft um Bergnasen (`follow`) und wird dort so hoch wie der Grat, Reihen einer Wand stimmen sich vor dem Bau ab (`bones`), kein Fels über einer Straße (2KR, #33).
@@ -838,6 +843,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
+- **`THIS`:** 2LR: Felswände ohne Splitter, Luftspiegelung entfernt (Issues #48 und #33).
 - **`THIS`:** 2LR: Quittung, Belegbilder zu Ando Prime und zu den Felswänden der Wüste.
 - **`b67acfd769a022837e57bd162132b6407297b2a0`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
 - **`028ca4995687c0ba183c4b2eb4e0167f144b40de`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).

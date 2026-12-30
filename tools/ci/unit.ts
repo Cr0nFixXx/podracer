@@ -10,7 +10,7 @@ import { gallery } from '../../src/game/courses/gallery';
 import { outcropSpots } from '../../src/game/outcrops';
 import { buildSoffit } from '../../src/game/buildings/pieces';
 import { REACH_IN, TALLEST, wallDrifts } from '../../src/game/wallDrifts';
-import { canyonWalls, dealWalls } from '../../src/game/cliffFace';
+import { canyonWalls, dealWalls, WALL_GRID } from '../../src/game/cliffFace';
 import { joinWalls } from '../../src/game/wallCrew';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
@@ -75,6 +75,7 @@ import { roomAt, SHOULDER } from '../../src/game/render/room';
 import { liquidVents, VENT_OFF, ventForce } from '../../src/game/liquidVents';
 import { podTests } from './unitPods';
 import { LIMIT, shaderLimits } from './shaderlimits';
+import { shardsOf } from './shards';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
@@ -7147,6 +7148,18 @@ test('walls: built in shares by several workers they come out the same to the la
   const load = three.map(t => t.w.parts.reduce((s, p) => s + p.index!.count, 0)); ok(Math.max(...load) < 1.6 * Math.min(...load), `shares of ${load.join(', ')} corners`);
 });
 
+test('walls: no splinters between two cross-sections of a wall, one never looks past the rock into the open', () => {
+  // (issues #33 and #48. In full detail, a tenth of the walls of two courses: 38 and 20 of 1000 m² were drawn out into splinters before 2026-12-30, 8 since. The whole course: tools/ci/shards.ts)
+  for (const id of ['boonta', 'mosespa']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), { parts } = canyonWalls({ td, plan: f.canyon!, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 3, detail: 1, deal: [4, 10] }); let wall = 0, torn = 0;
+    for (const g of parts) {
+      const p = g.attributes.position.array as Float32Array, ix = g.index!.array; for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; wall += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; }
+      for (const q of shardsOf(g, f.heightAt, WALL_GRID[3])) if (f.edgeDist(q.x, q.z) < 150) torn += q.area; g.dispose();
+    }
+    ok(wall > 3e5, `${id}: ${wall.toFixed(0)} m² of wall counted`); ok(torn / wall < 0.012, `${id}: ${(1000 * torn / wall).toFixed(1)} of 1000 m² of rock are splinters`);
+  }
+});
+
 test('canyons: the courses of the desert and of the high mountains run between walls, no rock and no ground stands on a road', () => {
   // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
   const tones = new Set<string>();
@@ -7518,12 +7531,12 @@ test('two suns: the companion stands 9 degrees beside the sun at any hour, sets 
   const scene = new GPU3.Scene(), hot = new HotLand(scene, true), colour = new GPU3.Color(1, 0.9, 0.7), sky = new GPU3.Color(0.6, 0.7, 1), d = new GPU3.Vector3(), out = new GPU3.Vector3();
   const at = (elev: number, az = 40) => { const e = elev * Math.PI / 180, a = az * Math.PI / 180; return d.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)).clone(); };
   for (const elev of [1, 6, 18, 40, 70, 89.9]) for (const az of [0, 40, 170, 300]) { nearT(companion(at(elev, az), out).angleTo(at(elev, az)) * 180 / Math.PI, 9, `angle at ${elev} / ${az} degrees`, 1e-3); ok(out.y < Math.sin((elev + 0.2) * Math.PI / 180), 'it stands no higher than the sun'); }
-  const day = hot.set({ dir: at(28), colour, power: 4, dark: 0, storm: 0, sky }); nearT(hot.light.intensity / 4, 0.35, 'share of the light at noon', 1e-6); ok(day < 1 && day > 0.8, `the main sun keeps ${day}`); ok(HOT.mirage.value > 0.99 && HOT.columns.value > 0.99, 'noon: mirage and columns of dust');
+  const day = hot.set({ dir: at(28), colour, power: 4, dark: 0, storm: 0, sky }); nearT(hot.light.intensity / 4, 0.35, 'share of the light at noon', 1e-6); ok(day < 1 && day > 0.8, `the main sun keeps ${day}`); ok(HOT.columns.value > 0.99, 'noon: columns of dust');
   ok(hot.light.color.r > hot.light.color.g && hot.light.color.g > hot.light.color.b, 'its light is redder');
-  eq(hot.set({ dir: at(2), colour, power: 4, dark: 0, storm: 0, sky }) > 0.99, true, 'the sun alone is up:'); ok(hot.light.intensity < 0.02, `below the horizon it gives ${hot.light.intensity}`); ok(HOT.mirage.value === 0, 'no mirage in the evening');
+  eq(hot.set({ dir: at(2), colour, power: 4, dark: 0, storm: 0, sky }) > 0.99, true, 'the sun alone is up:'); ok(hot.light.intensity < 0.02, `below the horizon it gives ${hot.light.intensity}`);
   hot.set({ dir: at(35), colour, power: 4, dark: 1, storm: 0, sky }); ok(hot.light.intensity === 0 && HOT.columns.value === 0, 'the moon has no companion');
-  hot.set({ dir: at(35), colour, power: 4, dark: 0, storm: 1, sky }); ok(hot.light.intensity < 0.4 && HOT.mirage.value < 0.16, 'a sandstorm hides it');
-  hot.dispose(); eq([HOT.mirage.value, HOT.columns.value, HOT.disc.value.r, scene.children.length], [0, 0, 0, 0], 'the next world finds nothing of it:');
+  hot.set({ dir: at(35), colour, power: 4, dark: 0, storm: 1, sky }); ok(hot.light.intensity < 0.4, 'a sandstorm hides it');
+  hot.dispose(); eq([HOT.columns.value, HOT.disc.value.r, scene.children.length], [0, 0, 0], 'the next world finds nothing of it:');
 });
 
 test('two suns: the second shadow is one more layer of the shadow texture, near the pod only', () => {
