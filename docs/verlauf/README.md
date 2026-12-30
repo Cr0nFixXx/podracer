@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 30.12. | [Ando Prime neu: Hochgebirge statt Schlucht](2026-12-30-ando-prime-hochgebirge.md) | Vorher und nachher an acht Stellen, Antwort auf Issue #37, Modultest `canyons` auf fünf Strecken. Urteil des Auftraggebers offen |
 | 29.12. | [Tatooine, achte Runde: Nachkontrolle und Straßenrand](2026-12-29-tatooine-runde8.md) | Vorher und nachher, eigene Weiser, Masten und Ränder je Strecke, Modultest `wayside`. Urteil des Auftraggebers offen |
 | 29.12. | [Tatooine, siebte Runde: Wege mit eigenem Gesicht](2026-12-29-tatooine-runde7.md) | Antwort auf Issue #33: 19 Wege mit eigenen Bauten, vorher und nachher, Messung der Fahrbahnen. Urteil des Auftraggebers offen |
 | 29.12. | [Tatooine, fünfte Runde: Fels aus Blender](2026-12-29-tatooine-fels.md) | Zwei Höhlen, Felsnadeln, Felsrippen, vorher und nachher, zwei Modultests. Go des Auftraggebers offen |

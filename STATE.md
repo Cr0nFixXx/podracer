@@ -70,7 +70,8 @@ Part of the Skill: arena-wa-state
    - [x] *2N: Mustafar: Weltsatz*
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
-   - [ ] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Vorgabe vom 28.12.2026, danach auf das Go des Auftraggebers warten)*
+   - [x] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Issue #33 vom Auftraggeber am 29.12.2026 geschlossen)*
+   - [ ] *2LR: Ando Prime neu: Hochgebirge, eigene Bausätze je Strecke (Rückmeldungen aus Issue #37)*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
@@ -124,11 +125,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KR
+**Step:** 2LR
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 52. Letzte Arbeit der unterbrochenen Sitzung 51 lag nur auf der CPU-Sandbox und ist gesichert: keine Seilbahn mehr auf Ando Prime, eigener Platz für die Bauten beider Eisstrecken (`landPlaces`), Flaschenzug im Riffgang von Boonta hängt frei. Offen: `ambience: every` meldet am Frostspalt-Ring nur zwei Aussichten.
+Sitzung 52. Letzte Arbeit der unterbrochenen Sitzung 51 lag nur auf der CPU-Sandbox und ist gesichert: keine Seilbahn mehr auf Ando Prime, eigener Platz für die Bauten beider Eisstrecken (`landPlaces`), Flaschenzug im Riffgang von Boonta hängt frei. Danach behoben: Aussichten stehen auf dem Berghang (12 und 6 statt 2 und 3), Galeriefenster zeigen Berge statt Weiß, Land neben Hochwegen hat Rinnen und Sporne statt einer Ebene, Fels endet nicht mehr an einer 193 m hohen Schnittkante, Schutt läuft nicht mehr über den Hochweg. [Bericht](docs/verlauf/2026-12-30-ando-prime-hochgebirge.md).
 
 Sitzung 51. Arbeit der unterbrochenen Sitzung 50 lag nur auf der CPU-Sandbox und ist gesichert: vier gebackene Hallen für die Haupttunnel von Ando Prime (`firn`, `stufen`, `klemm`, `zapfen` in `berg.py`), feinerer Schnee, Schluchten offener. Die Hallen sind noch nicht im Bausatz.
 
@@ -164,7 +165,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**Runde 9 abschließen:** `bash tools/harness/gates.sh <commit>` auf der CPU-Sandbox, Bericht `docs/verlauf/2026-12-29-tatooine-runde9.md`, Kommentar in Issue #33 und ein Issue mit `VON: Agent 9E`, `AN: User` für das Urteil. Danach auf das Go warten: Bei Zustimmung die übrigen Welten in derselben Art, beginnend mit Ando Prime (Rückmeldungen in #37 mitlesen), dann 2OA.
+**2LR abschließen:** `bash tools/harness/gates.sh <commit>` auf der CPU-Sandbox, danach Issue mit `VON: Agent 9E`, `AN: User` für das Urteil zu Ando Prime. Dann 2OA (Dschungelfluss-Sprint) in derselben Art. Rückmeldungen des Auftraggebers dazu stehen in #39 (Breite behalten, Buchten, Fliegen neben der Strecke und über Flüsse, Wellen und Gischt nach Tempo, mehr Regenwald).
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -265,6 +266,11 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 #### FILES
 
+- `src/game/terrain.ts` (`spurs`, `OPEN`), `canyon.ts` (`CANYON_REV` 8): Land neben Hochwegen im Gebirge mit Rinnen und Spornen, Freiraum-Grenze läuft nach außen aus (2LR).
+- `src/game/decks.ts` (`deckGap`), `cliffFace.ts`: Fels und Schutt kennen den Abstand zu Hochwegen (2LR).
+- `src/game/courses/frost.ts` (`slopeWindow`): Bergketten hinter den Galerien statt einer überstrahlten Fläche (2LR).
+- `src/game/ambience.ts` (`SHELF`): Aussichten auf dem Berghang (2LR).
+- `tools/ci/unit.ts`: `canyons` prüft fünf statt drei Strecken und geht lange Dreiecke ab (2LR).
 - `src/game/canyon.ts` (`ALPINE`, `Alps`, Pläne `frost` und `howler`, `CANYON_REV` 4), `terrain.ts` (`mountain`), `world.ts` (`cutLand`): Gebirge für Ando Prime (2LR).
 - `tools/blender/saele.py`, `tatooine.py`, `src/assets/kits/*.json`, `src/game/rockParts.ts`, `courses/tatooine.ts`, `world.ts` (`CAVE_LOOK.riff`): Riffgang im vierten Haupttunnel von Boonta (2KR).
 - `src/game/canyon.ts`: Schluchtwand rückt im Inneren von Tunneln hinter den Fels der Höhle (2KR).

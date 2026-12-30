@@ -7124,21 +7124,25 @@ const storyWorld = (id: string) => {
   const sea = T === 'ocean' ? td.seaY ?? f.avgY - 26 : T === 'jungle' || td.def.theme === 'ice' ? Math.min(f.avgY - 12, td.bounds.minY - 12) : -1e9;
   return { td, f, taken, camps, sea, marks: eyeCatchers(td, camps, towers) };
 };
-test('canyons: the three courses of the desert run between walls, no rock and no ground stands on a road', () => {
+test('canyons: the courses of the desert and of the high mountains run between walls, no rock and no ground stands on a road', () => {
   // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
   const tones = new Set<string>();
-  for (const id of ['boonta', 'mosespa', 'dunepass']) {
-    const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon; ok(!!plan, `${id} has no plan`); if (!plan) continue;
+  for (const id of ['boonta', 'mosespa', 'dunepass', 'frost', 'howler']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), plan = f.canyon, alps = !!plan?.alps; ok(!!plan, `${id} has no plan`); if (!plan) continue;
     const { parts, stones } = canyonWalls({ td, plan, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 }); ok(parts.length > 20, `${id}: ${parts.length} walls`); let on = 0, bad = 0, most = 0;
     // (beside a deck the rock rises in steps over the land. The first six metres stay free, whatever it does)
     const deck = decksOf(td); let inWay = 0, steps = 0; for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { const c = f.ceil(p[i], p[i + 2]); if (!(c < 1e6)) continue; if (deck(p[i], p[i + 2], p[i + 1] - 0.4, p[i + 1], 0, 6)) inWay++; else if (p[i + 1] > f.heightAt(p[i], p[i + 2]) + 2.5 && p[i + 1] > c) steps++; } }
-    eq(inWay, 0, `${id}, points of rock on a deck or beside it:`); ok(steps > 200, `${id}: only ${steps} points stand over the land beside the decks`);
+    eq(inWay, 0, `${id}, points of rock on a deck or beside it:`); ok(alps || steps > 200, `${id}: only ${steps} points stand over the land beside the decks`);
+    // (the corners alone say little: one triangle of 117 m stood across the raised way of the Frostspalt-Ring, all its corners beside it. So every long one is walked along)
+    let over = 0, tall = 0; for (const g of parts) { const p = g.getAttribute('position').array as Float32Array, ix = g.index!.array; for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, l = Math.max(Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]), Math.hypot(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]), Math.hypot(p[c] - p[b], p[c + 1] - p[b + 1], p[c + 2] - p[b + 2])); if (l < 9 || !(f.ceil(p[a], p[a + 2]) < 1e6 || f.ceil(p[b], p[b + 2]) < 1e6 || f.ceil(p[c], p[c + 2]) < 1e6)) continue; tall = Math.max(tall, l);
+      const m = Math.ceil(l / 3); let hit = false; for (let u = 0; u <= m && !hit; u++) for (let v = 0; v <= m - u && !hit; v++) { const s = u / m, r = v / m, y = p[a + 1] + (p[b + 1] - p[a + 1]) * s + (p[c + 1] - p[a + 1]) * r; hit = deck(p[a] + (p[b] - p[a]) * s + (p[c] - p[a]) * r, p[a + 2] + (p[b + 2] - p[a + 2]) * s + (p[c + 2] - p[a + 2]) * r, y - 0.2, y, 0, 0.5); } if (hit) over++; } }
+    eq(over, 0, `${id}, triangles of the walls across a raised way (longest beside one ${tall.toFixed(0)} m):`);
     for (const g of parts) { const p = g.getAttribute('position').array as Float32Array; for (let i = 0; i < p.length; i += 3) { if (!Number.isFinite(p[i] + p[i + 1] + p[i + 2])) { bad++; continue; } if (i % 9 === 0 && f.edgeDist(p[i], p[i + 2]) < -0.6) { const { s } = f.nearest(p[i], p[i + 2]), over = p[i + 1] - s.y - s.ramp; if (over > 0.6 && over < 14) { on++; most = Math.max(most, over); } } } }
     eq(bad, 0, `${id}, points without a place:`); ok(on === 0, `${id}: ${on} points of the walls stand on a road, up to ${most.toFixed(1)} m high`); ok(stones.every(q => f.edgeDist(q.x, q.z) > q.r), `${id}: a block lies on the road`);
     let up = 0, walls = 0, seen = 0; for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 5) { const q = path.samples[i]; if (q.bridge || q.gap) continue; for (const l of [-0.9, 0, 0.9]) if (f.heightAt(q.x + q.rx * l * q.hw, q.z + q.rz * l * q.hw) > q.y + q.ramp - l * q.hw * q.bank) up++; if (path !== td.main) continue; seen++; let high = 0; for (const sd of [-1, 1]) for (const d of [20, 45, 80, 130]) high = Math.max(high, f.heightAt(q.x + q.rx * sd * (q.hw + d), q.z + q.rz * sd * (q.hw + d)) - q.y); if (high > 18) walls++; }
     eq(up, 0, `${id}, points of the ground above the road:`); ok(walls > seen * 0.6, `${id}: walls beside ${walls} of ${seen} places`); tones.add(JSON.stringify(useCourseTones(id) ?? theme.palette)); parts.forEach(g => g.dispose());
   }
-  useCourseTones(''); eq(tones.size, 3, 'courses with rock of their own colour:');
+  useCourseTones(''); eq(tones.size, 4, 'courses with rock of their own colour (both of the ice share one):');
 });
 
 test('elevated road from below: the truss hangs under the deck, a tube is a metre long, an arch reaches from side to side', () => {

@@ -9,6 +9,7 @@ import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packEros
 import { readBytes, texPut, textureFingerprint } from './texStore';
 import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
 import { CANYON_REV, WALL_RISE, canyonPlan, wallBack, type CanyonPlan } from './canyon';
+import { valueNoise } from './landRim';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -407,12 +408,17 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   }
   const BRIDGE_CLEAR = 1.5, bridgeSide = 2 + meshCell * 1.5;
   const underBridges = (x: number, z: number, h: number) => Math.min(h, ceil(x, z));
+  // (2026-12-30) In the mountains of Ando Prime nothing stands in front of that plane: a ruled ramp of fifty degrees filled half the view from the raised way.
+  // There the land falls back behind it in gullies and comes forward in spurs. Never above the plane, the room beside the deck stays as it was.
+  // Further out the plane bends upwards until it limits nothing any more (`OPEN`). It used to end at 80 m from one point to the next: a wall of rock stood
+  // 0 m high on one side of that line and 193 m on the other, cut off as with a knife (Frostspalt-Ring, raised way at 88 %).
+  const OPEN = 34, high = !!canyon?.alps, spurs = (x: number, z: number) => 0.3 + 0.9 * sstep(0.24, 0.76, 0.56 * valueNoise(x / 47 + 3.1, z / 47 - 8.7) + 0.29 * valueNoise(x / 19 - 5.3, z / 19 + 2.9) + 0.15 * valueNoise(x / 8.3 + 1.7, z / 8.3));
   const ceil = (x: number, z: number, most = 0) => {
     const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
-    let low = Infinity;
+    let low = Infinity; const climb = high ? spurs(x, z) : 1.2;
     for (const q of arr) {
       const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80) continue;
-      const out = Math.max(0, e - bridgeSide), c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + out * 1.2 + (most ? Math.min(most, out * 0.6) : 0); // (every deck asks for itself: where two cross the lower one alone would let rock through the upper)
+      const out = Math.max(0, e - bridgeSide), c = q.y + q.ramp - Math.abs(q.bank) * q.hw - BRIDGE_CLEAR + out * climb + (high && out > OPEN ? 0.16 * (out - OPEN) ** 2 : 0) + (most ? Math.min(most, out * 0.6) : 0); // (every deck asks for itself: where two cross the lower one alone would let rock through the upper)
       if (c < low) low = c;
     }
     return low;

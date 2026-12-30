@@ -4,14 +4,15 @@
 // Dazu nur ASCII im Skript (`ü` wird `\xFC`): Ein einziges Zeichen ausserhalb von Latin-1, etwa ein deutsches Anfuehrungszeichen, und Node legt
 // jede Kopie der 34 MB doppelt so breit ab. Wer mehr Speicher hat, bekommt auch mehr: An der festen Grenze von 1.100 MB brach ein Bau ab.
 import { spawnSync } from 'node:child_process';
-import { closeSync, openSync, readFileSync, statSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, statSync, writeSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 // Die Bausaetze aus Blender (29.12.2026, zusammen 27 MB) laufen nicht mehr durch den Buendler: Jeder seiner Schritte haelt eine Kopie, damit brach
 // der Bau wieder ab. Sie kommen nach dem Bau als eigene Datenbloecke ans Ende der Datei. Das Spiel startet erst, wenn die ganze Seite gelesen
 // ist (`type=module`), die Bloecke sind dann da. Web-Bau, Pruefseite und Tests laden die JSON-Dateien wie bisher.
-const KITS = ['fels', 'tatooine'], KIT_DIR = new URL('../src/assets/kits/', import.meta.url);
+// (`triebwerk` gehoert Teil 3 und kommt erst mit dessen Merge: Was noch nicht da ist, wird uebersprungen. Issue #41)
+const KIT_DIR = new URL('../src/assets/kits/', import.meta.url), KITS = ['fels', 'tatooine', 'triebwerk'].filter(k => existsSync(new URL(`${k}.json`, KIT_DIR)));
 const beside = {
   name: 'bausaetze-daneben', enforce: 'pre',
   resolveId: id => { const m = /kits\/(\w+)\.json$/.exec(id); return m && KITS.includes(m[1]) ? `\0bausatz-${m[1]}` : null; },
