@@ -16,7 +16,7 @@ Messlauf in voller Fahrt, Ultra, 1920 x 1080, 15 s, vorher und nachher direkt na
 
 **Der Gewinn ist kleiner, als die Zwischenwerte im Stand versprachen.** Auf dieser Karte bremst in 1080p das Schattieren der Bildpunkte, nicht mehr die Menge an Dreiecken. Auf einer schnellen Karte zählt eher die Prozessorzeit, dort sind es 20 und 8 % weniger. Auf der RTX 4090 ist nichts gemessen.
 
-**Die Ruckler sind nicht besser geworden.** 14 bis 16 Pipelines entstehen weiter erst während der Fahrt (4C).
+**Die Ruckler sind nicht besser geworden, ihre Ursache ist jetzt gemessen** ([ruck.js](../../tools/harness/ruck.js), 600 Bilder im Flug): Three.js schreibt den Shadertext eines Objekts erst, wenn es zum ersten Mal gezeichnet wird. Am Dschungelfluss kamen 47 Objekte in einem Bild dazu, das kostete 369 von 446 ms, am Boonta-Kessel zwei Objekte 74 von 112 ms. Neu gebaute Pipelines sind es kaum, in der Prüfseite 0 und 4. Die Verdeckungsprüfung kostet 0,5 ms je Bild, eine neu gezeichnete ferne Karte rund 5 ms in jedem zehnten Bild.
 
 An einer festen Stelle (720p, `chase_2400`): Aufrufe 1.112 → 883 und 1.948 → 1.453, Dreiecke 38,6 → 25,1 Mio. und 65,3 → 36,6 Mio. Das Ziel aus dem Plan, höchstens 1.500 Aufrufe auf Ultra, ist auf beiden Strecken erreicht. **Extrem** kostet an derselben Stelle so viel wie Ultra (46,9 gegen 47,9 ms, gemessen vor diesem Umbau).
 
@@ -65,7 +65,7 @@ Ohne angehaltene Shaderzeit weicht der Dschungelfluss viel stärker ab, weil Wol
 ## Offen
 
 1. **In Bewegung nur gemessen, nicht mit dem Auge gesehen,** und nur auf zwei von 17 Strecken.
-2. **Ruckler während der Fahrt** durch nachträglich gebaute Pipelines (4C, Punkt 4). Das ist der nächste Schritt.
+2. **Ruckler während der Fahrt** durch Shadertexte, die erst beim ersten Zeichnen entstehen (4C, Punkt 4). Das ist der nächste Schritt.
 3. **Die 120-m-Schattenkarte** kostet am Dschungelfluss weiter rund 15 ms, die Kronen decken sie mehrfach zu.
 4. **Pflanzen und Felsfelder** nimmt die Verdeckungsprüfung nicht mit, sie sind ein Objekt je Art.
 5. Ferne Bauten zusammenfassen und weiche Detailwechsel (4B, Punkte 2 und 4).

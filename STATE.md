@@ -174,7 +174,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **4C, Punkt 4:** Ruckler in der Fahrt. Protokollieren, welche 14 bis 16 Pipelines am Boonta-Kessel und am Dschungelfluss erst während der Fahrt entstehen, dann vor dem Start bauen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
+3. **4C, Punkt 4:** Ruckler in der Fahrt. Ursache gemessen (`tools/harness/ruck.js`): Three.js schreibt den Shadertext eines Objekts beim ersten Zeichnen, bis 47 Objekte und 369 ms in einem Bild. Abhilfe: von jeder Art (Material, Eckpunktdaten, Instanzen) ein Objekt schon beim Aufwärmen zeichnen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -523,7 +523,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4BB: Quittung mit Messwerten, Bericht, Regeln, Proben im Repo. Kein Spielcode.
+- `THIS`: 4C: Ursache der Ruckler gemessen, Bericht berichtigt. Kein Spielcode.
+- **`8480255d8eceead26c1f5d9b7f08030c895e8293`:** 4BB: Quittung mit Messwerten, Bericht, Regeln, Proben im Repo. Kein Spielcode.
 - **`e281a054d967558a39851df328d33ac3dc979403`:** 4BB: kleine Schattenkarte um die Mitte des gezeichneten Racers, Test dazu.
 - `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8`: 4BB: verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferner Schattenspeicher, große Netze in Abschnitten.
 - **`61a921a58e436c74a893dac6ff3781bb9b1d5712`:** 2S: Abnahme abgeschlossen, WebGL2-Bilder. Nur Dokumente.
