@@ -34,6 +34,10 @@ Beim Knall fliegen alle übrigen ab, mit dem Tempo des Pods, rußig und mit blan
 
 ![Klappen](2026-12-30-karosserie/klappen.jpg)
 
+## Im Rennen, Boonta, volle Bremse
+
+![Rennen](2026-12-30-karosserie/rennen.jpg)
+
 ## WebGPU und WebGL2, jeweils nebeneinander
 
 ![Schnittstellen](2026-12-30-karosserie/webgl.jpg)
@@ -43,7 +47,7 @@ Beim Knall fliegen alle übrigen ab, mit dem Tempo des Pods, rußig und mit blan
 | Pod | „Hoch“ (Grenze 92.000) | „Ultra“ (Grenze 600.000) | Zeichenaufrufe |
 |---|---:|---:|---:|
 | Boreas | 74.890 | 453.680 | 56 |
-| Stiletto | 59.842 | 344.654 | 55 |
+| Stiletto | 60.202 | 346.694 | 55 |
 | Starling | 69.474 | 426.280 | 61 |
 | Cicada | 58.404 | 347.724 | 56 |
 
