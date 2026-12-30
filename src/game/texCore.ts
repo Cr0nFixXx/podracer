@@ -481,7 +481,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   }
   const out: TexBytes = { map, nrm, rh };
   if (E) {
-    const ec = hexToRgb(emissiveColor || (kind === 'cityRoad' ? '#ff3ad0' : kind === 'crystal' ? '#c87aff' : kind === 'oovoRoad' ? '#ffcf9a' : kind === 'oovoWall' ? '#ffcf9a' : '#ff5a10'));
+    const ec = hexToRgb(emissiveColor || (kind === 'cityRoad' ? '#ff3ad0' : kind === 'crystal' ? '#8fb4c8' : kind === 'oovoRoad' ? '#ffcf9a' : kind === 'oovoWall' ? '#ffcf9a' : '#ff5a10'));
     const em = new Uint8Array(size * size * 4);
     for (let i = 0; i < size * size; i++) {
       const ev = E[i], hot = Math.max(0, ev - 0.65) * 0.9; // warm incandescent core boost without blowout

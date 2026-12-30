@@ -33,7 +33,7 @@ const CLIMATE: Record<string, Climate> = {
   lava: { allowed: ['clear', 'fog', 'dust'], calm: ['fog', 0.5], severe: ['dust', 1], auto: ['fog', 0.8], names: { fog: 'Smog', dust: 'Aschesturm mit Vulkanblitzen' } },
   jungle: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 1], auto: ['fog', 0.5] },
   aquilaris: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['clear', 1], severe: ['storm', 1], auto: ['rain', 0.55], names: { fog: 'Seenebel' } },
-  crystal: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 0.8], auto: ['fog', 0.4] },
+  crystal: { allowed: ['clear', 'snow', 'fog'], calm: ['clear', 1], severe: ['snow', 1], auto: ['snow', 0.42], names: { fog: 'Eisnebel', snow: 'Blizzard' } } /* (2R: it is far too cold for rain) */,
   // (2026-11-23, user: on Malastare it never rains water – rain and storm are methane: `METHANE` below)
   malastare: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['rain', 0.3], severe: ['storm', 1], auto: ['storm', 0.55], names: { rain: 'Methanregen', storm: 'Methangewitter', fog: 'Methannebel' } },
 };
@@ -108,7 +108,7 @@ const lumL = (c: RGB) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(
 // 2026-11-22 – climate and weather change the boost (user decision: only the engine heat, ±10–25 %, for the Gegner too).
 // factor = climate of the world × time of day × weather, clamped to 0.75 … 1.25. Heating is multiplied by it, cooling divided (physics.ts).
 // The ground adds its own factor on top (surfaces.ts: lava lake 1.6, snow 0.9 …) – the climate values here are kept moderate for that reason.
-const HEAT_CLIMATE: Record<string, number> = { ice: 0.94, desert: 1.06, mesa: 1.06, lava: 1.06, jungle: 1.03, malastare: 1.03, aquilaris: 0.97 };
+const HEAT_CLIMATE: Record<string, number> = { ice: 0.94, crystal: 0.94, desert: 1.06, mesa: 1.06, lava: 1.06, jungle: 1.03, malastare: 1.03, aquilaris: 0.97 };
 const HEAT_HOT_DAY = new Set(['desert', 'mesa', 'lava', 'jungle', 'malastare']); // the sun adds 5 % there; every night takes 8 % off
 const HEAT_WX: Record<Wx, number> = { clear: 1, rain: 0.9, storm: 0.84, snow: 0.84, fog: 0.96, dust: 1.18 };
 /** `k` = strength of the weather 0..1, `dark` = how dark the sky is 0..1 (night, and partly a storm sky). */

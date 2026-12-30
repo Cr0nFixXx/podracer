@@ -134,8 +134,8 @@ const SETS: Record<string, CoverType[]> = {
     { geo: 'ember', perKm: 155, bias: 2.1, dMin: 3, dMax: 265, view: 330, scale: [0.4, 1.35], cols: W, slope: 0.8, cluster: 3, clusterR: 6, sink: 0.25, glow: 'ember' },
   ],
   crystal: [
-    { geo: 'crystal', perKm: 280, bias: 2.1, dMin: 2, dMax: 310, view: 350, scale: [0.6, 2.45], cols: W, slope: 0.6, cluster: 3, clusterR: 6, rough: 0.09, glow: 'crystal' },
-    { geo: 'stoneViolet', perKm: 320, bias: 2.1, dMin: 2, dMax: 420, view: 380, scale: [0.3, 1.2], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
+    { geo: 'iceShard', perKm: 110, bias: 2.1, dMin: 3, dMax: 260, view: 300, scale: [0.5, 1.7], cols: W, slope: 0.6, cluster: 3, clusterR: 6, rough: 0.12 } /* (2R: splinters of ice, no beds of glowing crystal) */,
+    { geo: 'stoneGrey', perKm: 190, bias: 2.1, dMin: 2, dMax: 420, view: 380, scale: [0.3, 1.2], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
   ],
   aquilaris: [
     { geo: 'stoneGrey', perKm: 280, bias: 2.1, dMin: 2, dMax: 400, view: 360, scale: [0.3, 1.25], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },

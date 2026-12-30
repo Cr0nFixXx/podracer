@@ -632,9 +632,8 @@ const LOOKS: Record<AmbKit, Look> = {
   // Aquilaris: sailcloth white, turquoise, coral, navy and sand, masts painted white on a foot of grey concrete, lamps in cold
   // white, turquoise, coral and warm white
   sea: { cloth: [[0.86, 0.86, 0.82], [0.06, 0.5, 0.55], [0.86, 0.3, 0.2], [0.08, 0.16, 0.36], [0.8, 0.7, 0.5]], mast: [0.7, 0.72, 0.72], foot: [0.3, 0.32, 0.34], bulbs: [[1.7, 1.95, 2.1], [0.4, 1.7, 1.9], [2.1, 0.75, 0.5], [2.1, 1.5, 0.7]] },
-  // Ilum: the gear of prospectors in lime, white, teal, copper and graphite – lime is the one colour this violet world
-  // does not have –, masts of pale steel on a dark foot, lamps in lime white, ice blue, warm white and magenta
-  crystal: { cloth: [[0.5, 0.74, 0.12], [0.84, 0.84, 0.88], [0.05, 0.42, 0.46], [0.72, 0.36, 0.12], [0.14, 0.14, 0.18]], mast: [0.52, 0.54, 0.6], foot: [0.18, 0.17, 0.22], bulbs: [[1.6, 2.1, 0.9], [0.5, 1.7, 2.1], [2.1, 1.6, 0.9], [2.0, 0.6, 1.6]] },
+  // Ilum: the gear of expeditions in signal orange, ivory, slate blue, copper and graphite, masts of pale steel on a dark foot, lamps warm white, ice blue and amber (2R)
+  crystal: { cloth: [[0.74, 0.26, 0.06], [0.84, 0.82, 0.76], [0.2, 0.28, 0.35], [0.6, 0.32, 0.14], [0.14, 0.15, 0.17]], mast: [0.52, 0.55, 0.58], foot: [0.17, 0.18, 0.2], bulbs: [[2.1, 1.6, 0.95], [0.8, 1.7, 2.1], [2.1, 1.75, 1.2], [2.1, 1.2, 0.5]] },
   // Malastare: the gear of the methane workers in rust orange, hazard lime, cream, petrol and soot, masts of weathered steel on a
   // foot of concrete, lamps in amber, lime white, orange and sea green
   refinery: { cloth: [[0.74, 0.36, 0.09], [0.56, 0.76, 0.13], [0.82, 0.78, 0.62], [0.08, 0.32, 0.36], [0.15, 0.14, 0.13]], mast: [0.4, 0.4, 0.36], foot: [0.3, 0.3, 0.28], bulbs: [[2.1, 1.45, 0.55], [1.5, 2.1, 0.8], [2.1, 0.85, 0.35], [0.5, 1.9, 1.45]] },
@@ -668,7 +667,7 @@ const BOAT: RGB = [0.82, 0.84, 0.84];
  *  they shine by day as well, so the brightest face is no brighter than a wall in the sun – · the glow round a way crystal · a
  *  glint · the socket of a way crystal and its claws · a living capsule: its shell, the light in its doorway, the lamp over it ·
  *  the lamp on a drill rig · a crate of raw crystal. Nothing above 2.1. */
-const GEM: RGB[] = [[0.4, 0.1, 0.82], [0.09, 0.44, 0.9]], GEM_GLOW: RGB[] = [[1.45, 0.55, 2.0], [0.4, 1.35, 2.0]], GLINT: RGB[] = [[1.8, 1.4, 2.1], [1.3, 1.95, 2.1]];
+const GEM: RGB[] = [[0.46, 0.6, 0.7], [0.3, 0.5, 0.63]], GEM_GLOW: RGB[] = [[1.5, 1.45, 1.3], [0.75, 1.45, 1.8]], GLINT: RGB[] = [[2.0, 1.9, 1.7], [1.3, 1.95, 2.1]]; // (2R: clear and pale blue, no violet)
 const SOCKET: RGB = [0.11, 0.1, 0.14], CLAW: RGB = [0.3, 0.3, 0.36], SHELL: RGB = [0.76, 0.76, 0.82], CABIN_GLOW: RGB = [1.3, 0.85, 0.4], CABIN_LAMP: RGB = [2.0, 1.45, 0.75], RIG_LAMP: RGB = [2.1, 0.42, 0.22], CRATE: RGB = [0.17, 0.2, 0.22];
 /** a pipe of rusty steel · the shell of a ball tank and the lamp on it · the face of a pressure light (green, amber: drawn unlit, so
  *  no brighter than a wall in the sun) and its lamp · a flame of methane: at its rim, in its core – and the glow round it.

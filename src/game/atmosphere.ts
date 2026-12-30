@@ -23,7 +23,7 @@ export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 
 const AEROSOL: Record<string, [number, number, number]> = {
   desert: [1.19,0.94,0.75], mesa: [1.28,0.89,0.68], ice: [0.84,1.04,1.2],
   jungle: [1.0,1.05,0.9], aquilaris: [0.74,1.07,1.24], malastare: [1.13,1.18,0.64],
-  lava: [0.97,0.93,0.89], crystal: [1.12,0.84,1.35],
+  lava: [0.97,0.93,0.89], crystal: [0.88,1.02,1.15],
 };
 
 /**

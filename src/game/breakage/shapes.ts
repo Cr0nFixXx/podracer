@@ -18,7 +18,7 @@ const PALETTES: Record<string, Palette> = {
   desert: { paint: ['#a86f3a', '#5f7480', '#8d8064'], frame: '#4b4640', wood: '#8a6a48', cloth: '#b8a27c', load: '#7f3f2a', stone: '#a5714a', ice: '#9fc4dc' },
   mesa: { paint: ['#9c5a36', '#56707c', '#86795c'], frame: '#47413b', wood: '#7e5b3e', cloth: '#ad8f69', load: '#74382a', stone: '#9b5d3e', ice: '#9fc4dc' },
   ice: { paint: ['#b4552c', '#4f6b7d', '#a9a294'], frame: '#3f474e', wood: '#76624c', cloth: '#a89f8c', load: '#7c4430', stone: '#76828e', ice: '#a9d4ec' },
-  crystal: { paint: ['#a9502f', '#5a6680', '#9d968c'], frame: '#40454f', wood: '#6f5d4b', cloth: '#9c96a4', load: '#6b4660', stone: '#848fa0', ice: '#8f7df0' },
+  crystal: { paint: ['#a9502f', '#5a6680', '#9d968c'], frame: '#40454f', wood: '#6f5d4b', cloth: '#9c96a4', load: '#46606b', stone: '#848fa0', ice: '#a9cbdc' },
   lava: { paint: ['#8b5230', '#4d5357', '#77695a'], frame: '#33302e', wood: '#54453a', cloth: '#71655a', load: '#6d3222', stone: '#3f3936', ice: '#8fa8b8' },
   malastare: { paint: ['#7d8a42', '#6b5a3a', '#5c6660'], frame: '#3f4238', wood: '#6f5b3f', cloth: '#8b8460', load: '#8a7a34', stone: '#6d6c59', ice: '#a5c8b0' },
   jungle: { paint: ['#6d7b4c', '#7b5d3b', '#566660'], frame: '#3d4037', wood: '#76573a', cloth: '#8d855f', load: '#7a4a2c', stone: '#63604f', ice: '#a5c8b0' },

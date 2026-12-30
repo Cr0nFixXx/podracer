@@ -527,7 +527,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     const hoods: Hood[] = []; scatterFar(70, 15, 300, 11, (x, y, z) => { const k = 1.5 + rng() * 3; hoods.push({ x, y, z, size: 0.66 + (k - 1.5) * 0.38, yaw: rng() * 6 }); });
     const tall = new Hoods(hoods, gfx.geometry >= 2); group.add(tall.group); disp.push(tall);
   }
-  if (theme.id === 'crystal') {
+  if (theme.id === 'crystal' && !dressed(td)) { // (2R: no shards hang in the air any more)
     const fl: { x: number; y: number; z: number; s: number; ph: number }[] = [];
     scatterFar(42, 6, 125, 4, (x, _y, z, s) => fl.push({ x, y: s.y + 10 + rng() * 25, z, s: 1.5 + rng() * 3, ph: rng() * 6 }));
     const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.58, 1.7, 0.58);

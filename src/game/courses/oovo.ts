@@ -10,11 +10,12 @@ import * as THREE from 'three/webgpu';
 import { insideDetention } from '../detention';
 import type { TrackData } from '../trackBuilder';
 import { FAR, Gezeitenkueste, LIFT, onTide, PLANS, REACH, type Plan } from './aquilaris';
+import { onIlum } from './ilum';
 import { h2, v3, type Input } from './shared';
 
 export const onMoon = (td: TrackData) => td.def?.id === 'oovo' || td.def?.id === 'executioner', onPit = (td: TrackData) => td.def?.id === 'executioner';
 /** courses whose gates, signs, edges and lamps are all their own: nothing of the common decor stands there */
-export const dressed = (td: TrackData) => onTide(td) || onMoon(td);
+export const dressed = (td: TrackData) => onTide(td) || onMoon(td) || onIlum(td);
 
 type Extra = Plan['extra'][number];
 /** `n` places of one part, evenly along the course and shaken a little */

@@ -331,7 +331,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); rep(3, () => B.butte(M.rock)); B.obelisks(); }
   else if (id === 'lava') { rep(3, B.volcano); rep(3, () => B.butte(M.rock)); }
   else if (id === 'jungle') { rep(5, B.giantTree); rep(2, B.ruin); B.arch(M.rock); }
-  else if (id === 'crystal') { rep(5, B.crystalSpire); rep(2, () => B.arch(M.rock)); }
+  else if (id === 'crystal') { rep(dressed(td) ? 0 : 5, B.crystalSpire); rep(dressed(td) ? 0 : 2, () => B.arch(M.rock)); /* (2R: crystal is rare and has shapes of its own) */ }
   else if (prison) rep(dressed(td) ? 0 : 5, B.prisonTower); // (2Q: both courses of the moon have towers and wrecks of their own)
   else if (ocean) { rep(3, B.rig); B.arch(M.rock); rep(2, B.lighthouse); }
 

@@ -20,7 +20,10 @@ import { giants, Kronenring, ringStands, ringView } from './courses/canopy';
 import { logVault } from './render/heartwood';
 import { barkSkin, trunkBridges, trunkEdges } from './trunkBridges';
 import { tideBridges, tideEdges } from './tideBridges';
+import { onIlum, onPrism } from './courses/ilum';
 import { dressed, onMoon, onPit } from './courses/oovo';
+import { ilumBridges, ilumEdges } from './ilumBridges';
+import { paleIce } from './render/ilumDeck';
 import { moonBridges, moonEdges } from './moonBridges';
 import { latticeSkin } from './render/moonDeck';
 import { riverBridges, riverEdges } from './riverBridges';
@@ -160,10 +163,10 @@ const yield_ = () => new Promise(r => setTimeout(r, 0));
 /** The large texture sets a world needs – exported so Game can start synthesising them before the renderer is even initialised. */
 /** Session 20: which real photo set (pbrTex.ts) replaces a procedural texture – graded to the palette of the world. */
 /** Worlds whose rock keeps its joints at every distance (render/crag.ts, 2LZC), and how deep its relief reads */
-const CRAGGY: Record<string, number> = { ice: 1.25, jungle: 1.1 };
+const CRAGGY: Record<string, number> = { ice: 1.25, jungle: 1.1, crystal: 1.2 };
 const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', snow: 'cliff' };
-const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
-const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
+const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'snow' };
+const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith', crystal: 'ice' };
 const OOVO_GROUND = ['#504e4b', '#77746f', '#a29e97'], PIT_GROUND = ['#443f3a', '#686058', '#91877b']; // (2Q: grey as the moon is, without the blue; the pit is darker and browner)
 export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings, course = ''): TexSpec[] {
   const P = useCourseTones(course) ?? theme.palette, texRes = gfx.texRes, TL = layersFor(theme.id), lres = Math.min(1024, texRes);
@@ -228,16 +231,16 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const bump = gfx.bumpMapping ?? true; const disp = (gfx.tessellation ?? 0) > 0 ? ((gfx.tessellation ?? 0) >= 2 ? 0.4 : 0.22) : 0;
   const roadDispOff = Math.min(0.08, disp * 0.22); // exact max offset of edge-locked road micro-relief
   const hwAvg = td.main.samples.reduce((acc, q) => acc + q.hw, 0) / td.N;
-  const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
+  const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' || theme.id === 'crystal' ? 0.66 : 0.86 } : undefined;
   const core = gfx.engine === 'next' && surfaceCore();
   ASHEN.value = core && fallsAsh(td.def.id) ? 1 : 0; // (ash on road, land and rock of the Aschefall-Sprint, plan step 2NB)
   const roadOpts: SurfaceOpts = {
-    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : onTide(td) ? (onReef(td) ? 'reef' : 'quay') : onMoon(td) ? (onPit(td) ? 'pit' : 'sinter') : undefined,
+    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : theme.id === 'jungle' ? 'forest' : onTide(td) ? (onReef(td) ? 'reef' : 'quay') : onMoon(td) ? (onPit(td) ? 'pit' : 'sinter') : onIlum(td) ? (onPrism(td) ? 'quarz' : 'harsch') : undefined,
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
-    aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
+    aggregate: theme.road === 'mud' ? 0.91 : onIlum(td) ? 0 /* (2R: no pebbles on packed snow) */ : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
-    puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
+    puddles: theme.ambient === 'rain' ? 0.38 : onIlum(td) ? 0 : 0.24, rain: theme.ambient === 'rain',
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
     micro: 0.92, microScale: [(2 * hwAvg) / 1.7, Math.max(24, hwAvg * 1.4) / 1.7],
     glacier: theme.road === 'ice' && core ? GLACIER.road : undefined,
@@ -288,8 +291,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: core && theme.id === 'jungle' ? undefined : wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
-    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#ffcf9a' : '#ff5a10',
-    emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.4 : 1.35,
+    emissive: theme.id === 'oovo' ? '#ffcf9a' : '#ff5a10',
+    emissiveIntensity: theme.id === 'crystal' ? 0 : theme.id === 'oovo' ? 0.4 : 1.35,
   };
   const wallMat = surfaceMaterial(wallTex, wallOpts);
   let wallBlend: THREE.Material | null = null; // the rock of the walls, alpha-blended by `aFade`: the outer half of a wall cap that runs out onto the land behind it
@@ -353,6 +356,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const pit = onPit(td), moon = (k: number, level?: number) => { const m = caveMaterial(rockTex, { ...caveOpts, emissive: undefined, emissiveIntensity: undefined, strata: undefined, tile: pit ? 10.5 : 13, normalScale: 2, envMapIntensity: 0.16, light: { color: new THREE.Color(pit ? '#d9cbbf' : '#eef0f4').multiplyScalar(caveGain * k), level } }); m.name = pit ? 'Grubenfels' : 'Mondfels'; disposables.push(m); return m; };
     caveRock.lit = moon(pit ? 0.46 : 0.46); caveRock.built = moon(pit ? 0.4 : 0.4); caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = moon(0.46, 0.6); return this.flatMat; }; caveRock.vault = pit ? ['slate', 'split'] : ['karst', 'hewn']; if (pit) caveRock.tired = true;
   }
+  // (2RA, 2RB) The Kristallschlucht is slate below ground too, in the cold light of a few crystals; the tunnels of the Prismen-Ring lead through old ice, its chambers through a crevasse.
+  if (onIlum(td) && core) {
+    if (onPrism(td)) { const blue = (level?: number) => { const m = glacierVault({ lamp: new THREE.Color('#fff3e2').multiplyScalar(caveGain * 0.72), level }); m.colorNode = paleIce(m.colorNode!); m.emissiveNode = paleIce(m.emissiveNode!); disposables.push(m); return m; }; caveRock.lit.dispose(); caveRock.lit = blue(); caveRock.built = blue(); caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = blue(0.6); return this.flatMat; }; caveRock.vault = ['glacier', 'hewn']; caveRock.ice = hangingIce(new THREE.Color('#dfeaf2').multiplyScalar(caveGain * 0.9)); disposables.push(caveRock.ice); }
+    else { const slate = (k: number, level?: number) => { const m = caveMaterial(wallTex, { ...caveOpts, emissive: undefined, emissiveIntensity: undefined, strata: undefined, tile: 11, normalScale: 2, envMapIntensity: 0.2, light: { color: new THREE.Color('#dbe6f0').multiplyScalar(caveGain * k), level } }); m.name = 'Lauscherfels'; disposables.push(m); return m; }; caveRock.lit.dispose(); caveRock.lit = slate(0.62); caveRock.built = slate(0.54); caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = slate(0.6, 0.6); return this.flatMat; }; caveRock.vault = ['slate', 'split']; }
+  }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -386,7 +394,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
   const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
   const groundLook: Parameters<typeof terrainMaterial>[0] = {
-    crag: core && CRAGGY[theme.id] && (gfx.shaderDetail ?? 1) >= 1 ? CRAGGY[theme.id] : undefined, finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', cold: core && theme.id === 'ice' && field.canyon ? 'alp' : undefined, land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    crag: core && CRAGGY[theme.id] && (gfx.shaderDetail ?? 1) >= 1 ? CRAGGY[theme.id] : undefined, finest: core && (theme.id === 'desert' || theme.id === 'mesa') && (gfx.shaderDetail ?? 1) >= 2, oily: core && theme.id === 'malastare', wooded: core && theme.id === 'jungle', cold: core && (theme.id === 'ice' && field.canyon || theme.id === 'crystal') ? 'alp' : undefined, land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -402,7 +410,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); else if (onTide(td)) await loadKit('aquilaris'); else if (onMoon(td)) await loadKit('oovo'); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0) await loadKit(); else if (onAndo(td)) await loadKit('ando'); else if (onBaroonda(td)) await loadKit('baroonda'); else if (onRing(td)) await loadKit('canopy'); else if (onTide(td)) await loadKit('aquilaris'); else if (onMoon(td)) await loadKit('oovo'); else if (onIlum(td)) await loadKit('ilum'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -894,8 +902,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
     macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
-    emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
-    emissiveIntensity: theme.id === 'lava' ? 0.8 : theme.id === 'crystal' ? 0.5 : 0,
+    emissive: '#ff5a10',
+    emissiveIntensity: theme.id === 'lava' ? 0.8 : 0,
   });
   disposables.push(landRock);
   const smokes: SmokeSrc[] = [];
@@ -1211,6 +1219,10 @@ function buildBridges(
   }
   if (onMoon(td)) { // (2QA, 2QB: girders of six-sided frames, or the trusses of old cranes, and a kerb or rubble where a rail of steel ran)
     const parts = [...moonBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...moonEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Mondbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    return [];
+  }
+  if (onIlum(td)) { // (2RA, 2RB: slabs of slate over standing blades, or three chords of pale stone with glass between them, and a border of the same where a rail of steel ran)
+    const parts = [...ilumBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...ilumEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Klangbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onAndo(td)) { // (2LU: the ice courses build with ice and copper, with slate and sails; the rails of the road stay)
@@ -2059,7 +2071,7 @@ function scatterDecor(
     formation: 'rock', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], metres: 5.2, core: gfx.engine === 'next' && surfaceCore(), normalScale: 1.55,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
-    emissiveIntensity: theme.id === 'lava' ? 1.35 : theme.id === 'crystal' ? 0.6 : 0,
+    emissiveIntensity: theme.id === 'lava' ? 1.35 : 0,
   });
   disp.push(rockMat);
   const decorCells: DecorCell[] = [];
