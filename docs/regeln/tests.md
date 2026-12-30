@@ -120,6 +120,19 @@ LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw node tools/harness/rand.mjs --out /root/out/r
 
 Schreibt `rand.json` und je Strecke einen Bogen mit zehn Stellen. Exit 1, sobald eine Stelle über 6 m liegt.
 
+## Nur schneller, nicht anders
+
+Seit 30.12.2026. Für Umbauten, die nur Tempo bringen sollen:
+
+```sh
+npx esbuild tools/ci/gleich.ts --bundle --platform=node --format=esm --outfile=/tmp/gleich.mjs --log-level=error
+node /tmp/gleich.mjs boonta jungle      # mit altem und neuem Stand: gleiche Prüfsummen = gleiches Land, Zeiten je Abschnitt
+```
+
+- In der Prüfseite vergleicht `?landcheck` den Worker mit dem Hauptthread, eine Zeile je Strecke („gleich“ oder „ANDERS“).
+- [ladeprofil.mjs](../../tools/harness/ladeprofil.mjs) zeigt, welche Funktion beim Laden wie lange rechnet, [ruck.js](../../tools/harness/ruck.js) die langsamen Bilder im Flug.
+- **Modultests laufen synchron.** Ein `async`-Test meldet nie einen Fehler.
+
 ## Texturgrenze
 
 WebGPU erlaubt 16 Texturen und 16 Sampler je Shader-Stufe und zeichnet ein Material darüber **nicht**, ohne Hinweis im Spiel. [shaderlimits.ts](../../tools/ci/shaderlimits.ts) zählt jede Welt mit Ultra, SSGI und beiden Schattenlampen und ist der letzte Test in `npm run check`. Einzeln, mit Liste der Bindungen:

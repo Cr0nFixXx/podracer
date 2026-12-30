@@ -94,7 +94,7 @@ import { sectorView } from '../../src/game/sectorView';
 import { CoursePipeline, RidgeMask } from '../../src/game/courseView';
 import { StaticBatcher } from '../../src/game/trackMesh';
 import { DustFront } from '../../src/game/dustFront';
-import { computeTexture } from '../../src/game/texCore';
+import { computeTexture, finishTexture, joinRows, textureRows } from '../../src/game/texCore';
 import { packedPhotoKey, photoJob, photoSize, registerHq, registerPbr } from '../../src/game/pbrTex';
 import { packPhoto } from '../../src/game/photoPack';
 import { photoDetailSuffix } from '../../src/game/photoTex';
@@ -2079,6 +2079,10 @@ test('warm-up: one object of every kind is shown wherever it stands, and afterwa
   const all = [near, twin, far, plain, many, away], state = () => all.map(o => [o.visible, o.frustumCulled, o.castShadow].join()), was = state(), back = showEveryKind(root);
   ok(!near.frustumCulled && near.visible && !near.castShadow, 'the first of its kind'); ok(!twin.visible && twin.frustumCulled, 'its twin needs nothing'); for (const m of [far, plain, many]) ok(m.visible && !m.frustumCulled && m.castShadow, 'a kind of its own, out of sight until now'); ok(away.visible, 'the group it stands in');
   back(); eq(state(), was, 'left behind:'); const every = showEveryKind(root, true); ok([near, twin, far, plain, many].every(m => m.visible && !m.frustumCulled), 'all of them, for the Gegner'); every(); eq(state(), was, 'left behind after all of them:');
+});
+test('textures: rows worked out in bands and put together are the texture that one worker makes, byte for byte', () => {
+  const pal = ['#8a6a48', '#b08a5c', '#d8b888', '#efe0c4'], raw = (b: { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }) => [b.map, b.nrm, b.rh, b.em ?? new Uint8Array(0)].map(a => Buffer.from(a).toString('base64'));
+  for (const kind of ['road', 'mud', 'ice', 'lavaRoad', 'cityRoad', 'oovoRoad', 'sand', 'crystal', 'metal'] as const) for (const n of [2, 5]) { const cut = Array.from({ length: n }, (_, k) => textureRows(kind, pal, 64, 11, undefined, false, Math.round(64 * k / n), Math.round(64 * (k + 1) / n))); eq(raw(finishTexture(kind, 64, 11, undefined, joinRows(cut))), raw(computeTexture(kind, pal, 64, 11)), `${kind} in ${n} bands:`); }
 });
 test('land: the number at a lattice point is the one the formula gives, bit by bit, also for places that share a drawer', () => {
   const plain = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }, R = mulberry32(77); let n = 0;

@@ -3,7 +3,7 @@ import type { TexKind } from './data';
 import { capillaryTile, crustTile } from './liquidDetail';
 import { gritTile } from './roadBed';
 import { impactSection, stampImpacts } from './impacts';
-import { TileNoise, aeolianWave, frayed, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
+import { TileNoise, aeolianWave, frayed, blur, clamp01, computeTexture, finishTexture, joinRows, sstep, textureRows, type TexBytes, type TexRows } from './texCore';
 import { readTiles, SURFACE_SIZE, texGet, texPut, textureFingerprint } from './texStore';
 import { applyPhotoDetail, photoDetailSuffix, photosReady } from './photoTex';
 import { BASE_SIZE, hasPbr, hqReady, packedPhotoKey, pbrBytes, photoJob, photoSize } from './pbrTex';
@@ -111,7 +111,7 @@ export function setTextureCacheEnabled(on: boolean) { storeOn = on; }
 /** The cache key carries a hash of the synthesis code itself – any change to texCore.ts invalidates old entries automatically. */
 let codeHash = '';
 function storeKey(k: string) {
-  codeHash ||= textureFingerprint(computeTexture.toString(), TileNoise.toString(), blur.toString(), aeolianWave.toString(), frayed.toString());
+  codeHash ||= textureFingerprint(textureRows.toString(), finishTexture.toString(), TileNoise.toString(), blur.toString(), aeolianWave.toString(), frayed.toString());
   return codeHash + '|' + k;
 }
 
@@ -125,6 +125,19 @@ export function generateTextures(specs: TexSpec[], aniso: number): Promise<TexSe
   if (!p) { p = runTextures(specs, aniso).finally(() => inflight.delete(id)); inflight.set(id, p); }
   return p;
 }
+/** A large texture that is worked out, not photographed: its rows are shared out between `n` workers, one of them finishes it. null: that did not work. */
+async function inBands(sp: TexSpec, n: number): Promise<TexBytes | null> {
+  const ws: Worker[] = [], base = { id: 0, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive, natural: sp.natural }, t0 = performance.now();
+  const ask = <T>(w: Worker, job: object, hand: Transferable[] = []) => new Promise<T>((ok, no) => { w.onmessage = e => ok(e.data as T); w.onerror = no; w.postMessage(job, hand); });
+  try {
+    for (let k = 0; k < n; k++) ws.push(workerFactory!());
+    const rows = await Promise.all(ws.map((w, k) => ask<{ rows: TexRows }>(w, { ...base, band: [Math.round(sp.size * k / n), Math.round(sp.size * (k + 1) / n)] }))), whole = joinRows(rows.map(r => r.rows));
+    const { map, nrm, rh, em } = await ask<TexBytes>(ws[0], { ...base, whole }, [whole.H.buffer, whole.R.buffer, whole.C.buffer, ...(whole.E ? [whole.E.buffer] : [])] as ArrayBuffer[]);
+    textureStats.jobMs.push(Math.round(performance.now() - t0)); return em ? { map, nrm, rh, em } : { map, nrm, rh };
+  } catch { return null; } finally { ws.forEach(w => w.terminate()); }
+}
+const BAND_FROM = 2048;
+
 async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   await photosReady(); // the successfully loaded detail layers determine the final keys
   if (specs.some(s => s.size > BASE_SIZE && hasPbr(s.photo))) await hqReady(); // (nobody asks for the HQ class at lower settings)
@@ -164,8 +177,10 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
     if (!hasPbr(specs[i].photo)) fresh.push([diskKey(i), bytes]);
   };
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 1;
+  const large = workerFactory && typeof Worker !== 'undefined' && cores > 3 ? todo.filter(i => specs[i].size >= BAND_FROM && !hasPbr(specs[i].photo)) : [], bands = large.map(i => inBands(specs[i], Math.min(6, cores - 2)).then(b => { if (b) generated(i, b); }));
+  for (const i of large) todo.splice(todo.indexOf(i), 1);
   const n = workerFactory && typeof Worker !== 'undefined' ? Math.min(todo.length, Math.min(6, Math.max(2, cores - 1))) : 0; // the main thread mostly waits → 2 workers even on dual-core
-  if (n) { // (one alone is worth a worker too: the road of the Boonta-Kessel in 2K held up the page for ten seconds, 4C)
+  if (n) { // (one alone is worth a worker too, the page has other things to do)
     try {
       await new Promise<void>((resolve, reject) => {
         let next = 0, done = 0; const ws: Worker[] = [];
@@ -188,6 +203,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
       textureStats.workers = n;
     } catch { /* worker blocked (CSP, old browser) → synchronous fallback below */ }
   }
+  await Promise.all(bands); todo.push(...large);
   for (const i of todo) {
     if (cache.has(keys[i])) continue;
     if (hasPbr(specs[i].photo) && await onThisThread(i)) continue;

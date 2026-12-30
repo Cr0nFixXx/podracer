@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `829e9bc345a84b606916ad5bd25a9ad82348cf0f`
+**Last Successful Commit:** `25655ded6192f280aae681ee28cdee00a4081915`
 
 **Remote:** `origin`
 
@@ -237,8 +237,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/landWork.ts`, `landWorker.ts`, `lattice.ts` (neu), `landSeal.ts`, `terrain.ts`, `canyon.ts`, `landRim.ts`, `world.ts`, `textures.ts`, `main.tsx`, `Game.ts` (zwei Aufrufe): Ladezeit (4CB).
-- `tools/ci/gleich.ts` (neu), `unit.ts` (drei Tests), `tools/harness/build.mjs`, `game.ts`: Vergleich alt gegen neu, `?landcheck` (4CB).
+- `src/game/landWork.ts`, `landWorker.ts`, `lattice.ts` (neu), `landSeal.ts`, `terrain.ts`, `canyon.ts`, `landRim.ts`, `world.ts`, `textures.ts`, `texCore.ts`, `texWorker.ts`, `main.tsx`, `render/everyKind.ts`, `Game.ts` (zwei Aufrufe): Ladezeit (4CB).
+- `tools/ci/gleich.ts`, `tools/harness/ladeprofil.mjs` (neu), `unit.ts` (vier Tests), `tools/harness/build.mjs`, `game.ts`: Vergleich alt gegen neu, `?landcheck` (4CB).
 - `src/game/render/everyKind.ts` (neu), `Game.ts` (zwei Aufrufe), `tools/ci/unit.ts`: Shadertexte vor dem Start (4CA).
 - `src/game/render/behind.ts`, `render/pieces.ts` (neu), `render/cascades.ts`, `render/pipeline.ts`, `sight.ts`, `rockKit.ts`, `flora/stand.ts`, `sunShadow.ts`, `world.ts`, `Game.ts` (zwei Aufrufe): Verdeckung, eigene Schattenkarte, ferner Schattenspeicher, große Netze in Abschnitten (4BB).
 - `tools/ci/unit.ts`: vier neue Tests, `sight:` erweitert. `tools/harness/spaet.js`, `verdeckt.js` (neu): Proben zur Verdeckung (4BB).
@@ -334,6 +334,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | ausstehend | 4CB | `THIS` | `s55_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T21:25Z | 4CB | Arbeitsbaum | Ladezeit mit verteilten Texturen, Ultra, ohne Nebenlast | PASS | Boonta-Kessel 44,5 s, Dschungelfluss 54,7 s. Texturen Byte für Byte gleich. |
+| 2026-12-30T21:23Z | 4CB | `25655ded6192f280aae681ee28cdee00a4081915` | `s55_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 561 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T21:14Z | 4CB | Arbeitsbaum | `ruck.js`, je 600 Bilder im Flug, Ultra, ohne Nebenlast | PASS | Boonta-Kessel: 0 langsame Bilder, längstes 54 ms (vorher 140). Dschungelfluss: 2, längstes 88 ms (vorher 133). Ladezeit unverändert 50,0 und 61,1 s. |
 | 2026-12-30T21:09Z | 4CB | Arbeitsbaum | Startbild Boonta-Kessel alt gegen neu | PASS | Unterschiede nur bei Gegnern, Schatten, Lichtflecken. |
 | 2026-12-30T21:01Z | 4CB | Arbeitsbaum | `?landcheck` im Browser, Ultra, alle sieben Strecken mit Schluchtplan | PASS | Worker und Seite bitgleich: Netze, Steine, Wandprofile. |
@@ -542,7 +544,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CB: alle Teile der Gegner beim Aufwärmen, Bericht.
+- `THIS`: 4CB: große Texturen auf mehrere Worker verteilt, Regeln, Übergabe.
+- **`25655ded6192f280aae681ee28cdee00a4081915`:** 4CB: alle Teile der Gegner beim Aufwärmen, Bericht.
 - `9e6df53784206487b5d32f94c04a9fc4b7969202`: 4CB: Fels neben der Strecke im Worker, Rauschen gemerkt, einzelne Textur im Worker. 4CA: Gegner mit aufwärmen.
 - **`829e9bc345a84b606916ad5bd25a9ad82348cf0f`:** 4CA: von jeder Art ein Objekt schon beim Aufwärmen zeichnen, gegen Ruckler in der Fahrt.
 - **`aeb24217c337d90fe262745acedf6f9233fccef8`:** 4C: Ursache der Ruckler gemessen, Bericht berichtigt. Kein Spielcode.

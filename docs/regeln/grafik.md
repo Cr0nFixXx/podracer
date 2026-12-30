@@ -110,3 +110,11 @@ Neu aufgebaut wird das Rennen bei Renderer, Texturauflösung, Geometrie, Detaild
 - **Fels nie in fester Größe auf Berge legen.** Ab etwa 40 m bleibt nur der Mittelwert des Fotos. [crag.ts](../../src/game/render/crag.ts) lässt das Bild mit der Entfernung wachsen, die Welten stehen in `CRAGGY` (`world.ts`).
 - **Mit Gradienten lesen** (`.grad`): Die Größe springt von Pixel zu Pixel, sonst entstehen Nähte an den Oktavgrenzen.
 - **Schnee und Moos nach dem Relief setzen** (`crag().up`, `h`), nicht nach Rauschen. Rauschflecken lesen sich aus der Ferne als Unschärfe.
+
+## Laden (30.12.2026, 4CB)
+
+- **Was nur von der Strecke abhängt, gehört in den Worker** ([landWork.ts](../../src/game/landWork.ts)): Er baut Strecke und Land aus dem Namen nach. Das Modul darf weder Bausätze noch Bilder importieren, sonst wächst der Worker von 2 auf 70 MB.
+- **Der Auftrag muss zur Bestellung passen.** `orderLand` in `Game.ts` und `addLandRim` in `world.ts` bilden denselben Schlüssel (Strecke, Geometrie, Details, Weite, eigenes Wandmaterial). Weicht er ab, baut die Seite den Fels noch einmal selbst, ohne Meldung. Prüfen: `landMs` in der Ladezeile muss größer als −1 sein.
+- **Ganzzahliges Rauschen über `lattice()`** ([lattice.ts](../../src/game/lattice.ts)), nie wieder `Math.sin` je Gitterpunkt.
+- **Neue Texturarten zeilenweise unabhängig halten:** `textureRows` rechnet jede Zeile für sich, große Texturen teilen sich mehrere Worker. Was Nachbarpunkte braucht, gehört in `finishTexture`.
+- **Gegner beim Aufwärmen mit allen Teilen zeigen** ([everyKind.ts](../../src/game/render/everyKind.ts)), alles andere mit einem Objekt je Art.

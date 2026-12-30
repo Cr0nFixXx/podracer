@@ -113,16 +113,18 @@ export const frayed = (N: TileNoise, u: number, v: number) => Math.max(0.2, 2.5 
 export interface TexBytes { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }
 
 /** RGBA byte maps of one texture set: map (sRGB albedo + height), nrm (normal + roughness), rh (height/roughness/cavity), em (emissive). */
-export function computeTexture(kind: TexKind, palette: string[], size: number, seed: number, emissiveColor?: string, natural = false): TexBytes {
+/** Raw fields of some rows of a texture: height, roughness, colour (linear), glow. */
+export interface TexRows { H: Float32Array; R: Float32Array; C: Float32Array; E: Float32Array | null }
+const glows = (kind: TexKind, emissiveColor?: string) => !!emissiveColor || kind === 'basalt' || kind === 'lavaRoad' || kind === 'cityRoad' || kind === 'crystal' || kind === 'oovoRoad' || kind === 'oovoWall';
+const roadLike = (kind: TexKind) => kind === 'road' || kind === 'mud' || kind === 'lavaRoad' || kind === 'ice' || kind === 'cityRoad' || kind === 'oovoRoad';
+
+/** The rows `from` … `to` (not included). No row asks for another one, so several workers can share a large texture (4CB, 30.12.2026: the road in 2K took ten seconds). */
+export function textureRows(kind: TexKind, palette: string[], size: number, seed: number, emissiveColor?: string, natural = false, from = 0, to = size): TexRows {
   const N = new TileNoise(seed);
   const cols = palette.map(hexToRgb);
-  const H = new Float32Array(size * size);
-  const R = new Float32Array(size * size);
-  const C = new Float32Array(size * size * 3);
-  const hasE = !!emissiveColor || kind === 'basalt' || kind === 'lavaRoad' || kind === 'cityRoad' || kind === 'crystal' || kind === 'oovoRoad' || kind === 'oovoWall';
-  const E = hasE ? new Float32Array(size * size) : null;
+  const count = size * (to - from), H = new Float32Array(count), R = new Float32Array(count), C = new Float32Array(count * 3);
+  const E = glows(kind, emissiveColor) ? new Float32Array(count) : null;
   const w: number[] = [0, 0, 0, 0], w2: number[] = [0, 0, 0, 0], w3: number[] = [0, 0, 0, 0]; const col = [0, 0, 0];
-  const isRoad = kind === 'road' || kind === 'mud' || kind === 'lavaRoad' || kind === 'ice' || kind === 'cityRoad' || kind === 'oovoRoad';
   const gPer = Math.max(32, size >> 1), fPer = Math.max(16, size >> 2);
   // Longitudinal bays of unequal width. Each has its own integer number of
   // plates and offset so the material wraps without shared transverse seams.
@@ -132,10 +134,10 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
     const col = Math.floor(at);
     return { col, across: at - col, count: 2 + Math.floor(4*N.h(col, 21)), start: N.h(col, 38) };
   }) : [];
-  for (let y = 0; y < size; y++) {
+  for (let y = from; y < to; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
-      const u = x / size; const i = y * size + x;
+      const u = x / size; const i = (y - from) * size + x;
       let h = 0, r = 0.8, t = 0, e = 0; let direct: number[] | null = null;
       const grain = N.noise(u * gPer, v * gPer, gPer);
       const fine = N.noise(u * fPer, v * fPer, fPer);
@@ -450,6 +452,18 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
       if (E) E[i] = clamp01(e);
     }
   }
+  return { H, R, C, E };
+}
+
+/** Bands of rows, from the first to the last, as one. */
+export function joinRows(bands: TexRows[]): TexRows {
+  const all = (k: 'H' | 'R' | 'C' | 'E') => { const l = bands.map(b => b[k]!), out = new Float32Array(l.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of l) { out.set(a, at); at += a.length; } return out; };
+  return bands.length === 1 ? bands[0] : { H: all('H'), R: all('R'), C: all('C'), E: bands[0].E ? all('E') : null };
+}
+
+/** Relief, cavities and packing: this needs the whole picture. */
+export function finishTexture(kind: TexKind, size: number, seed: number, emissiveColor: string | undefined, { H, R, C, E }: TexRows): TexBytes {
+  const N = new TileNoise(seed), isRoad = roadLike(kind);
   // Dual-scale cavity AO + crisp dual-scale Sobel normal map (macro form + crisp micro grain)
   const rad = Math.max(2, Math.round(size / 112));
   const Hb = blur(blur(H, size, rad), size, rad);
@@ -495,4 +509,6 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   return out;
 }
 
-
+export function computeTexture(kind: TexKind, palette: string[], size: number, seed: number, emissiveColor?: string, natural = false): TexBytes {
+  return finishTexture(kind, size, seed, emissiveColor, textureRows(kind, palette, size, seed, emissiveColor, natural));
+}
