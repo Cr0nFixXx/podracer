@@ -346,10 +346,10 @@ def arkade():
     for i in range(6):
         z0 = -35 + 11.7 * i; z1 = z0 + 11.7; zm = (z0 + z1) / 2; senk = (0, .3, .1, 1.2, .4, 1.6)[i]
         if i != 3:
-            n = 18; [w.loft([[(x, y, z) for x, (y, z) in ((-2.3, a), (2.3, a), (2.3, b), (-2.3, b))] for a, b in (((S(t) * 4.6 - 1.8 - senk, zm + C(t) * 4.6), (S(t) * (6.0 + e) - 1.8 - senk, zm + C(t) * (6.0 + e))) for t in (PI * (k + .04) / n, PI * (k + .96) / n))], ('tuffhell', 'tuff', 'tuff')[k % 3], 0, .08) for k in range(n) for e in ((.25 if k % 2 else 0),)]
-            w.box(5.4, 1.1, 11.4, 0, 5.2 - senk, zm, 'tuff2', .14, rx=R.uniform(-.02, .02)); [w.box(.7, 1.0, 11.2, q * 2.2, 6.1 - senk, zm, 'tuff', .1) for q in (-1, 1)]; w.box(3.4, .5, 11.2, 0, 5.9 - senk, zm, 'asche', .1)
-        stock(w, -9, 5.2, 2.6, 10.5 - senk, 0, z0, 0, 800 + i, False, 0)
-    [w.at(R.uniform(-5, 6), R.uniform(.2, 1.4), 5.8 + R.uniform(-5, 5), R.uniform(-.6, .6), R.uniform(0, 3), R.uniform(-.6, .6)) and w.box(R.uniform(1.2, 2.6), R.uniform(.9, 1.5), R.uniform(1.6, 3), 0, 0, 0, R.choice(('tuff', 'tuffhell')), .14) and w.pop() for _ in range(9)]; [ascheschutt(w, q * 5.4, -30 + i * 12, 6.5, 8.4, 2.0 + 1.5 * R.random(), i + q) for i in range(6) for q in (-1, 1)]; return w
+            n = 18; [w.loft([[(x, y, z) for x, (y, z) in ((-2.3, a), (2.3, a), (2.3, b), (-2.3, b))] for a, b in (((S(t) * 4.6 + 1.0 - senk, zm + C(t) * 4.6), (S(t) * (6.0 + e) + 1.0 - senk, zm + C(t) * (6.0 + e))) for t in (PI * (k + .04) / n, PI * (k + .96) / n))], ('tuffhell', 'tuff', 'tuff')[k % 3], 0, .08) for k in range(n) for e in ((.25 if k % 2 else 0),)]
+            w.box(5.4, 1.1, 11.4, 0, 8.0 - senk, zm, 'tuff2', .14, rx=R.uniform(-.02, .02)); [w.box(.7, 1.0, 11.2, q * 2.2, 8.9 - senk, zm, 'tuff', .1) for q in (-1, 1)]; w.box(3.4, .5, 11.2, 0, 8.7 - senk, zm, 'asche', .1)
+        stock(w, -9, 5.2, 2.6, 12.6 - senk, 0, z0, 0, 800 + i, False, 0)
+    [w.at(R.uniform(-5, 6), R.uniform(.2, 1.4), 5.8 + R.uniform(-5, 5), R.uniform(-.6, .6), R.uniform(0, 3), R.uniform(-.6, .6)) and w.box(R.uniform(1.2, 2.6), R.uniform(.9, 1.5), R.uniform(1.6, 3), 0, 0, 0, R.choice(('tuff', 'tuffhell')), .14) and w.pop() for _ in range(9)]; [ascheschutt(w, q * 5.4, -30 + i * 12, 6.0, 5.2, 1.5 + 1.4 * R.random(), i + q) for i in range(6) for q in (-1, 1)]; return w
 
 
 def bombenkrater():

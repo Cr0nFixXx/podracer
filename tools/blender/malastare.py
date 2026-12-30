@@ -29,9 +29,9 @@ n3 = lambda x, y=0., z=0.: noise.noise(V((x, y, z)))
 
 
 # ---------------------------------------------------------------- Werkzeuge, auch fuer mustafar.py
-def farbe(ob, f):
-    """Stoff je Flaeche aus Ort und Richtung. Der Ort wird etwas verwackelt, sonst enden die Farben in geraden Kanten."""
-    for p in ob.data.polygons: c = p.center; j = V((n3(c.x * 2.9, c.y * 2.9, c.z * 2.9), n3(c.y * 3.1, c.z * 3.1, c.x * 3.1 + 7), n3(c.z * 2.7, c.x * 2.7, c.y * 2.7 + 3))); p.material_index = MI[f(c + j * 1.1, p.normal)]
+def farbe(ob, f, weit=1.1):
+    """Stoff je Flaeche aus Ort und Richtung. Der Ort wird bis `weit` Meter verwackelt, sonst enden die Farben in geraden Kanten."""
+    for p in ob.data.polygons: c = p.center; j = V((n3(c.x * 2.9, c.y * 2.9, c.z * 2.9), n3(c.y * 3.1, c.z * 3.1, c.x * 3.1 + 7), n3(c.z * 2.7, c.x * 2.7, c.y * 2.7 + 3))); p.material_index = MI[f(c + j * weit, p.normal)]
     return ob
 
 
@@ -257,7 +257,7 @@ def glocke(w, x, z, r, h, seed, tuer=True, licht=3, schlot=True):
     """Lehmglocke: in Ringen aufgezogen, unten dick, oben ein Rauchloch. Tuer als kurzer Gang nach +x."""
     R = random.Random(seed); N = 26; prof = [(r * (1.16 if i == 0 else 1) * (1 - (i / N) ** 2.6) ** .5 + .5 * (i == N), h * i / N) for i in range(N)] + [(r * .12, h * .985)]; prof = [(r * 1.2, -5), (r * 1.18, -.1)] + prof
     def m(a, i): return 1 + .014 * (1 if i % 2 else -1) + .03 * n3(C(a) * 1.4 + seed, S(a) * 1.4, i * .1) + .01 * n3(C(a) * 6, S(a) * 6, i * .8 + seed)
-    ob = w.lathe(prof, 'tonerde', 72, mod=m); farbe(ob, lambda c, n: 'salz2' if c.y < .7 + .5 * n3(c.x * .6, c.z * .6, seed) else 'tonhell' if n3(c.x * .3, c.y * .9, c.z * .3) > .16 else 'tonerde2' if n3(c.x * .5, c.y * 1.4, c.z * .5 + 9) > .28 else 'tonerde'); ob.matrix_world = w.m[-1] @ Matrix.Translation((x, 0, z))
+    ob = w.lathe(prof, 'tonerde', 72, mod=m); farbe(ob, lambda c, n: 'salz2' if c.y < .7 + .5 * n3(c.x * .6, c.z * .6, seed) else 'tonerde2' if n3(c.x * .06, c.y * 1.15, c.z * .06 + seed) > .2 else 'tonerde', .35); ob.matrix_world = w.m[-1] @ Matrix.Translation((x, 0, z))
     if tuer:
         bo = [(C(a) * 1.3, 1.5 + S(a) * 1.5) for a in (k / 14 * PI for k in range(15))] + [(-1.3, -.6), (1.3, -.6)]; w.loft([[(x + q, y * k, z + b * k) for b, y in bo] for q, k in ((r * .72, 1.18), (r * 1.18, 1.2), (r * 1.24, 1.12))], 'tonhell', 0, .06); w.loft([[(x + q, y * .82, z + b * .82) for b, y in bo] for q in (r * 1.1, r * 1.255)], 'dunkel', 0, 0); haut(w, lambda u, v: (x + r * 1.28 + .12 * S(v * 9), 2.6 - 2.5 * u, z - 1.0 + 1.1 * v), 8, 10, 'haut2', .04)
     for k in range(licht): a = (-1.0, 1.05, 2.2, -2.3)[k]; y = h * (.42 + .1 * (k % 2)); rr = r * (1 - (y / h) ** 2.6) ** .5; d = V((C(a), .22, S(a))).normalized(); put(w, w.lathe([(0, 0), (.42, 0), (.42, .1)], 'gaslicht', 16), (x + C(a) * rr * .985, y, z + S(a) * rr * .985), hin(d)); put(w, w.lathe([(.42, -.2), (.72, -.2), (.7, .22), (.42, .26)], 'tonhell', 18), (x + C(a) * rr * .985, y, z + S(a) * rr * .985), hin(d))
@@ -319,7 +319,7 @@ def schlammkegel():
     """Schlammkegel, 13 m: Gas drueckt nassen Schlamm nach oben, er laeuft in Zungen ab. Im Krater steht er noch."""
     w = Work(7211); N = 34; prof = [(16 * (1 - i / N) ** 1.25 + 2.3, -6 + 18.4 * i / N) for i in range(N + 1)] + [(1.9, 12.8), (1.5, 12.2), (1.4, 11.6)]
     def m(a, i): t = min(1, i / N); return 1 + (1 - t) * (.2 * max(0, n3(C(a) * 2.1, S(a) * 2.1, i * .05)) + .09 * abs(S(a * 7 + 2.5 * n3(C(a) * 2, S(a) * 2, i * .08)))) + .02 * S(i * 1.9 + 6 * n3(C(a) * 1.5, S(a) * 1.5)) * (t < .97) + .03 * n3(C(a) * 6, S(a) * 6, i * .3)
-    farbe(w.lathe(prof, 'tonerde', 150, mod=m), lambda c, n: 'schlamm' if n3(c.x * .3, c.y * .1, c.z * .3) > .2 or c.y > 11.4 else 'salz2' if c.y < .8 + n3(c.x * .4, 0, c.z * .4) else 'tonhell' if n3(c.x * .2, c.y * .5, c.z * .2 + 4) > .1 else 'tonerde'); w.lathe([(0, 12.0), (.6, 12.1), (1.7, 11.9)], 'schlamm', 30); w.lathe([(0, 12.5), (.4, 12.4), (.62, 12.05)], 'schlamm', 18).matrix_world = Matrix.Translation((.3, 0, -.4)); [brocken(w, 7212 + i, 1.5, 1.1, 1.6, (C(a) * 14, -.2, S(a) * 14), 4, 7, (.1, 1, 0), .4, ('tonerde2', 'tonerde'), 'salz2', .5, .6) for i, a in enumerate((.2, 2.3, 3.7, 5.3))]; return w
+    farbe(w.lathe(prof, 'tonerde', 150, mod=m), lambda c, n: 'schlamm' if n3(C(math.atan2(c.z, c.x)) * 2.6, S(math.atan2(c.z, c.x)) * 2.6, 5) > .16 + .02 * max(0, 9 - c.y) or c.y > 11.4 else 'salz2' if c.y < .8 + n3(c.x * .4, 0, c.z * .4) else 'tonerde2' if n3(c.x * .2, c.y * .9, c.z * .2 + 4) > .2 else 'tonerde', .5); w.lathe([(0, 12.0), (.6, 12.1), (1.7, 11.9)], 'schlamm', 30); w.lathe([(0, 12.5), (.4, 12.4), (.62, 12.05)], 'schlamm', 18).matrix_world = Matrix.Translation((.3, 0, -.4)); [brocken(w, 7212 + i, 1.5, 1.1, 1.6, (C(a) * 14, -.2, S(a) * 14), 4, 7, (.1, 1, 0), .4, ('tonerde2', 'tonerde'), 'salz2', .5, .6) for i, a in enumerate((.2, 2.3, 3.7, 5.3))]; return w
 
 
 def gipskamm():
@@ -343,7 +343,7 @@ def septarie():
     for i, (x, y, z, r) in enumerate(((-.6, .8, -1.2, 2.0), (.9, .5, 1.5, 1.45), (-1.6, .3, 2.2, 1.0), (1.8, .2, -1.4, .8), (.6, .1, 3.2, .6))):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5 if r > 1 else 4, radius=1); o = V((i * 7.1, 3, i * 2.7)); ader = {}
         for v in bm.verts: p = v.co.normalized(); d = noise.voronoi(p * 1.9 + o)[0]; e = d[1] - d[0]; v.co = V((p.x, p.y * .82, p.z)) * r * (1 + .05 * n3(p.x * 2 + i, p.y * 2, p.z * 2) - .05 * max(0, 1 - e * 9)) + V((x, y, z))
-        ob = w.add(bm, 'tonerde', 0); farbe(ob, lambda c, n, o=o, x=x, y=y, z=z: (lambda d: 'salz' if d[1] - d[0] < .075 else 'tonerde2' if n3(c.x, c.y, c.z) > .1 else 'tonerde')(noise.voronoi(V((c.x - x, (c.y - y) / .82, c.z - z)).normalized() * 1.9 + o)[0]))
+        ob = w.add(bm, 'tonerde', 0); farbe(ob, lambda c, n, o=o, x=x, y=y, z=z: (lambda d: 'salz' if d[1] - d[0] < .075 else 'tonerde2' if n3(c.x, c.y, c.z) > .1 else 'tonerde')(noise.voronoi(V((c.x - x, (c.y - y) / .82, c.z - z)).normalized() * 1.9 + o)[0]), .06)
     haufen(w, 0, .4, 3.4, 4.2, .6, 'salz2', 6, 18, 1.6); return w
 
 

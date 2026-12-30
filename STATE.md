@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `f4ba95029134cc0bd9c2d9432aa7356d153abceb`
+**Last Successful Commit:** `59adcdf1eb23203927f95c476f8c60624fecba72`
 
 **Remote:** `origin`
 
@@ -113,8 +113,8 @@ Part of the Skill: arena-wa-state
    - [x] *2R: Ilum: Weltsatz*
    - [x] *2RA: Kristallschlucht-Sprint*
    - [x] *2RB: Prismen-Ring*
-   - [ ] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
-   - [ ] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
+   - [x] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
+   - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [ ] *2S: Abnahme Teil 2*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
@@ -156,15 +156,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MR, 2NR
+**Step:** 2S
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Sitzung 52 (Agent 9D). **Ilum ist abgenommen** (`f4ba950`, fünf von fünf, 547 Modultests). **Malastare und Mustafar sind neu gebaut:** 56 eigene Bauteile, je Strecke eigener Plan, eigene Brücken, Ränder, Tunnelrippen, Lampen und Weiser, Salzboden am Derby. Magma-Inferno hat eine Gabelung mit drei Wegen, der Aschefall-Sprint zwei neue Nebenwege. Für Malastare fand die Suche keinen weiteren fliegbaren Weg. [Bericht](docs/verlauf/2026-12-30-malastare-mustafar.md).
+Sitzung 52 (Agent 9D). **Ilum, Malastare und Mustafar sind abgenommen** (`f4ba950`, `59adcdf`), damit sind alle 17 Strecken neu gebaut. Aus 2S liegt der Kontaktbogen mit vier Ansichten je Strecke vor, [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). Der letzte Commit bessert sechs Bauteile nach (Lehmglocken, Knollen, Schlammkegel, Arkade).
 
 ### NEXT STEP
 
-**Pflichtlauf für den letzten Commit abwarten** (`/root/gates52.txt` auf der CPU-Sandbox). Ist er grün: 2MR und 2NR abhaken, Urteil des Auftraggebers per Issue einholen (Kronendach-Ring, Aquilaris, Oovo IV, Ilum, Malastare, Mustafar). Danach **2S, Abnahme Teil 2**, zuerst der Kontaktbogen mit vier Ansichten je Strecke. **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
+1. **Pflichtlauf für den letzten Commit** abwarten (`/root/gates52.txt` auf der CPU-Sandbox).
+2. **Urteil des Auftraggebers** in den Issues lesen und umsetzen, das geht vor.
+3. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen, `CONTEXT.md` um neue Eigennamen ergänzen.
+
+**Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
 **Die Sandboxes erreichen `github.com` seit dem Abend des 29.12. wieder:** dort `git fetch origin arena-dev-Part2-A_CLAUDE_9D` im Klon `/root/w9d`, `gates9d.sh` holt den Commit dann von dort. Klappt das nicht, ein Git-Bundle über SSH übertragen. SSH ohne ControlMaster und mit `ServerAliveInterval` benutzen, eine geteilte Verbindung blieb am 29.12. hängen.
 
@@ -306,7 +310,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T02:48Z | 2MR, 2NR | THIS | `s52_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates52.txt`. |
+| 2026-12-30T03:00Z | 2MR, 2NR, 2S | THIS | `s52_gates.sh` auf der CPU-Sandbox: `parallel.mjs`, `harness:build`, `build:web`, `check:net`, `build` | PENDING | Ergebnis in `/root/gates52.txt`. |
+| 2026-12-30T02:55Z | 2S | Arbeitsbaum | Kontaktbogen: 17 Strecken mit je vier Blicken in Ultra auf der GPU-Sandbox | PASS | [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). |
+| 2026-12-30T02:45Z | 2MR, 2NR | `59adcdf1eb23203927f95c476f8c60624fecba72` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 550 Modultests, 17 Strecken, Netztest, Einzeldatei 73 MB im ersten Lauf, 0 geänderte Dateien. |
 | 2026-12-30T02:45Z | 2MR, 2NR | Arbeitsbaum | Modultests einzeln (`Malastare:`, `Mustafar:`, `bridges:`, `prison`, `alts:`, `ambience: Mustafar`, `plants:`, `Aschefall`, `Magma`, `Methan`, `litter: every`, `cave:`, `drops:`), Bildbögen Ultra, Nacht, WebGL2 | PASS | Drei neue Tests. |
 | 2026-12-30T02:27Z | 2MR, 2NR | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | FAIL | 17 Strecken, Pods und Netztest grün. Zwei Modultests: ein Lichtmast an der neuen Dreiergabelung ohne Platz (behoben), weniger Spratzkegel rechts am Aschefall-Sprint, weil dort zwei Wege abgehen (Erwartung angepasst). |
 | 2026-12-30T01:56Z | 2R, 2RA, 2RB | `f4ba95029134cc0bd9c2d9432aa7356d153abceb` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 547 Modultests, 17 Strecken, Netztest, Einzeldatei 58 MB im ersten Lauf, 0 geänderte Dateien. |
@@ -485,7 +491,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2MR, 2NR: Malastare und Mustafar neu, Bericht, Regeln, Übergabe; 2R: Quittung.
+- `THIS`: 2S: Kontaktbogen aller Strecken; 2MR, 2NR: sechs Bauteile nachgebessert, Quittung.
+- **`59adcdf1eb23203927f95c476f8c60624fecba72`:** 2MR, 2NR: Malastare und Mustafar neu, Bericht, Regeln, Übergabe; 2R: Quittung.
 - **`f4ba95029134cc0bd9c2d9432aa7356d153abceb`:** 2R, 2RA, 2RB: Sprünge und Lampenleinen auf Ilum, Einzeldatei-Bau ohne Speichermangel; 2OC: Quittung.
 - **`8fb78b52e0b7a52d61acad91e1b41435a5f9d661`** (Sitzung 51): 2R, 2RA, 2RB: Ilum fertig gebaut, Bericht, Regeln, Übergabe.
 - **`61d4ef6cca32b2074dd9876bf99cc379a2d8e050`:** 2R, 2RA, 2RB: Ilum neu, Zwischenstand.
