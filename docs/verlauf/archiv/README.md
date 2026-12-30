@@ -48,3 +48,5 @@ Die 28 älteren Dezember-Einträge sind nach Datum gruppiert. Die Berichte vom 2
 | 19. | [13: Wetterverlauf](2026-11-19-session-13.md), [12: Tasten und HUD](2026-11-19-session-12.md), [11: Atmosphäre](2026-11-19-session-11.md), [10: Physik und CI](2026-11-19-session-10.md) |
 | 18. | [9: Landschaft und Sicht](2026-11-18-session-09.md) |
 | 17. | [8: Start und Grafik](2026-11-17-session-08.md) |
+
+Dazu: [Anweisungen vor der Umstellung auf Issues](2026-12-30-anweisungen-vor-den-issues.md) (30.12.2026).

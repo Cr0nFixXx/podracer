@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 30.12. | [Felswände ohne Lücke](2026-12-30-felswaende-ohne-luecke.md) | Nackte Bergnasen, glatte Scheiben und doppelte Wände auf fünf Strecken, vorher und nachher |
 | 30.12. | [Leistung und Ladezeit](2026-12-30-leistung-und-ladezeit.md) | Bildzeiten in vier Auflösungen, Ladezeit je Schritt, Prüfsummen alt gegen neu |
 | 30.12. | [Ando Prime neu: Hochgebirge statt Schlucht](2026-12-30-ando-prime-hochgebirge.md) | Vorher und nachher an acht Stellen, Antwort auf Issue #37, Modultest `canyons` auf fünf Strecken. Urteil des Auftraggebers offen |
 | 29.12. | [Tatooine, neunte Runde: Jeder Tunnel ist anders](2026-12-29-tatooine-runde9.md) | Sechs Hallen und fünf Höhlen aus Blender, vorher und nachher an fünf Stellen. Urteil des Auftraggebers offen |

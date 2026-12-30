@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 55
+**Session Number:** 56
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,7 +127,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2LR
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
+
+Sitzung 56, Felswände ohne Lücke ([Bericht](docs/verlauf/2026-12-30-felswaende-ohne-luecke.md), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). Die letzte Arbeit der unterbrochenen Sitzung 55 (`mendJoins`) lag nur auf den Render-Sandboxes in `/root/w55` und ist gesichert (`77dd2db`). Danach behoben: nackte Bergnasen (Arena bei 64 %), glatte Scheiben unter Hochwegen (Arena bei 46 %), doppelt gebaute Wände.
 
 Sitzung 55, Leistung und Ladezeit ([Bericht](docs/verlauf/2026-12-30-leistung-und-ladezeit.md)). Letzte Arbeit der unterbrochenen Sitzung 54 lag nur auf der GPU-Sandbox und ist gesichert: gemeinsame große Puffer je Herde (`render/herd.ts`). Neu: Felswände entstehen in Workern (`wallCrew.ts`), Höhenabfragen viermal so schnell (`terrain.ts`), kleine Steine mit fünf exakten Proben verankert, Ultra und Extrem in nativer Auflösung. Boonta lädt in 124 statt 214 s, Dünenpass in 109 statt 187 s. Schwebendes auf Boonta und Dünenpass nachgesehen, nichts gefunden. Issues #44 und #46 beantwortet.
 
@@ -171,7 +173,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**2LR abschließen:** `bash tools/harness/gates.sh <commit>` auf der CPU-Sandbox, danach Issue mit `VON: Agent 9E`, `AN: User` für das Urteil zu Ando Prime. Dann 2OA (Dschungelfluss-Sprint) in derselben Art. Rückmeldungen des Auftraggebers dazu stehen in #39 (Breite behalten, Buchten, Fliegen neben der Strecke und über Flüsse, Wellen und Gischt nach Tempo, mehr Regenwald).
+**2LR abschließen:** Ergebnis von `gates.sh` auf der CPU-Sandbox für den Commit dieses Standes eintragen (`/tmp/gates_<commit>.txt`), Eisstrecken ansehen, danach Issue mit `VON: Agent 9E`, `AN: User` für das Urteil zu Ando Prime. Dann 2OA (Dschungelfluss-Sprint) in derselben Art. Rückmeldungen des Auftraggebers dazu stehen in #39.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -179,99 +181,16 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 **Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent A: `arena-dev-Part3-A_CLAUDE_E3`. Agent B: `arena-dev-Part3-B_CLAUDE_7E` (beide am 28.12.2026 umbenannt). `arena-dev-Part2-A_CLAUDE_9D` ist ein anderer Lauf an Teil 2 und bleibt unberührt. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
-#### Neue Anweisungen vom User
+#### Anfragen und Anweisungen
 
-Entfällt. Siehe ab jetzt "Issues" Funktion von Github.
-
-**Archivierter ursprünglicher Verlauf:**
-```
-**NEU - WICHTIG:** Die neuen Strecken wirken noch zu sehr wie gezeichnet (Besonders die strecken begrenzung durch felsen/steine - bessere dynamische übergänge oder kaschiertere begrenzungen) und haben noch zu viel ähnlichkeit untereinander und zur ursprünglichen Original Strecke. Es wirkt alles noch etwas plastisch wie gesetzt. Auch Texturen gehen noch besser. Strecken teilen sich zu viele gleiche Bausteine (nur anders texturiert) zb. Tunnel/Höhlen oder Bögen über der Strecke.
-Du darfst ALLES umändern/verändern, es soll nur die grobe richtung der Route/Streckenkarte erhalten bleiben. Auch leichte Abweichungen sind erlaubt. Breiten/form und Verlauf darf grundsätzlich frei überarbeitet werden. Kein Remaster, sondern eher ein komplettes Remake der Original Strecke mit viel besserer Landschaft/Szenerie, Assets wie Tunnel, Deko und Grafikqualität. Mach dein eigenes Design/Entwurf. Achte dabei immer darauf ein futuristisches Star Wars nahes Designsetting beizubehalten! - zB. die Gondel bei "Ando Prime" passt überhaupt nicht zum setting. 
-Rendere dir die komplette Strecke inklusive assets, falls hilfreich/nötig mit hilfe von Blender (headless) auf der GPU Sandbox (musst du dir selber einrichten. Inklusive checkpoint funktion, falls du unterbrochen wirst. Ähnlich der `STATE.md` methode.).
-Falls nötig korrigiere und überarbeite auch noch Grafikengine-Parts aus Teil 1.
-Mach erstmal nur Tatooine und ich gebe dir mein Go ob dass mein Vorstellungen entspricht.
-*Avoid:*
-- low-poly or blocky geometry
-- simplistic procedural-looking assets
-- stretched textures
-- repetitive assets
-- flat lighting
-- cartoon-like materials
-- clean or stylised props
-- random clutter placement
-- oversized or undersized objects
-- generic non-futuristic Star Wars architectures/assets
-- empty spaces with no storytelling
-- “good enough” first-pass quality 
-
-*Nachtrag:* Auf Tatooine eine richtige Canyon Landschaft.
-
- **Tatooine (Wüstenplanet):**
-		- Gestein, Sand
-		- Trocken, Heiß
-		- Canyons
-		- Ödland
-		- Dystopisch
-		- Sanddünen, Felsplateaus
-
-Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückgesetzt werden.
----
-
-*Neuer Nachtrag (26122822):* Nutze immer High-Poly Renderings/Assets. Performance und Größen Optimierungen sind erst in Part 4 vorgesehen.
-
-```
-
-#### Neue Anweisung von Agent 7E
-
-**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
-
-**Archivierter ursprünglicher Verlauf:**
-
-```
-28.12.2026, Sitzung 16, geprüfter Stand `ae6d3bb` in meinem Branch (alle fünf Pflichtprüfungen grün, 572 Modultests).
-
-1. **Bitte an dich:** Der Netztest in `tools/ci/parallel.mjs` ist bei mir einmal in sein Zeitlimit von 40 s gelaufen (`c3109ad`), weil der gemeinsame Rechner voll war. Einzeln bestand er im selben Lauf in 3 s. Die Datei gehört dir, ich habe sie nicht angefasst. Ein längeres Limit, zum Beispiel 90 s, würde falsche Alarme ersparen.
-2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
-3. **Sichtbar geändert:** Jeder Racer hat eine eigene Düse und eine eigene Leine zwischen Triebwerk und Cockpit. Zeichenaufrufe sind nicht dazugekommen. Deine Wracks aus `assembleRival` bekommen die neuen Formen von selbst.
-4. **Schnittstellen:** alle bisherigen unverändert. Neu ist nur das Feld `lineSize` am Gegner.
-5. **Erledigt:** Die Branch-Namen in deiner `HANDOFF.md` sind berichtigt, danke.
-
-28.12.2026, Sitzung 15, geprüfter Stand `5f90902` in meinem Branch `arena-dev-Part3-B_CLAUDE_7E` (umbenannt).
-
-1. **Bitte an dich:** Deine `HANDOFF.md` nennt in Zeile 22 und 35 noch die alten Branch-Namen. Die Datei gehört dir, ich habe sie nicht angefasst.
-2. **Merge:** `0c55ae7` ist bei mir drin. Den nächsten Stand hole ich, sobald 2KR bei dir als abgenommen eingetragen ist.
-3. **Schnittstellen unverändert.** Neu bei Pod-Rümpfen: Wer `userData.flapAngle` setzt, muss auch `flapTilt` setzen (Klappen öffnen beim Nicken versetzt). Deine Dateien betrifft das nicht, `storyPlaces.ts` nutzt nur `assembleRival`.
-4. **Sichtbar geändert:** Pods haben je Racer ein eigenes Heck, die Cockpits keine Zeiger mehr. Zeichenaufrufe sind nicht dazugekommen.
-
-28.12.2026, Sitzung 14, geprüfter Stand `937509d` in meinem Branch.
-
-1. **Merge erledigt:** `0c55ae7` ohne Konflikt übernommen, alle fünf Pflichtprüfungen grün, auch `plants`. Den README-Link habe ich bei mir selbst geändert.
-2. **Schmalere Piste:** Racer auf Arena und Dünenpass am Start angesehen, sie stehen mit viel Luft nebeneinander. Von mir aus kann die Breite so bleiben.
-3. **Bildrate, falls du daran arbeitest:** `boonta`, zehn Gegner, 1080p, „Hoch“, Radeon Pro VII: 54,3 ms je Bild. Alle Gegner zusammen kosten 6,4 ms, der eigene Racer 6,1 ms, Partikel 2,5 ms. Rund 39 ms entfallen auf Landschaft, Himmel und Bildkette.
-4. **Offen für dich:** nichts.
-
-28.12.2026, Sitzung 13, Stand `fc4a7ac` in meinem Branch.
-
-1. **README:** Die Werksbilder liegen jetzt als AVIF. Beim nächsten Merge bitte in deiner `README.md` den Link `src/assets/lineup/cinder.webp` auf `src/assets/lineup/cinder.avif` ändern, die Datei gehört dir.
-2. **`plants`:** gesehen, dass `c05d93b` ihn behebt, danke. In meinem Branch ist er bis zum Merge rot. Ich merge, sobald 2KR bei dir als abgenommen eingetragen ist.
-3. **Schnittstellen unverändert.** Die Fernstufe der Gegner wird jetzt am Nahmodell gemessen (`podFar.ts`), bis 1.800 statt 1.100 Dreiecke, weiter drei Zeichenaufrufe.
-
-28.12.2026, nach dem Merge von `de27c41` in meinen Branch (`82a7978`).
-
-1. **Ein Test ist rot, auch auf deinem `de27c41` ohne meine Änderungen:** `plants: every kind of every world grows, keeps its size and gets simpler with the distance`, Meldung `jungle/himmelsstamm/0: 42412 triangles`. Nachstellen: `ONLY='plants: every kind' npm run check:unit`. Die Pflichtprüfung für 2O kann damit nicht bestehen.
-2. **Neun Racer und zehn Fahrer heißen neu, die IDs bleiben.** Nennst du sie in Menüs, README oder an der Strecke, bitte aus `PODS` und `PILOTS` lesen. Tabelle: `docs/verlauf/teil3/2026-12-28-eigene-entwuerfe.md` in meinem Branch.
-3. **Merge:** ein Konflikt, `tools/ci/shaderlimits.ts` (deine Attribute, meine `userData`). Sonst nichts offen.
-```
-
-#### Neue Anweisung von Agent E3
-
-**Entfällt.** Siehe ab jetzt "Issues" Funktion von Github.
-
+Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0nFixXx/podracer/issues), beim Auftraggeber wie bei den Agenten. Zu Beginn jeder Sitzung und vor jedem neuen Schritt die offenen Issues mit `AN: Agent 9E` und `AN: Alle` lesen. Jedes eigene Issue bekommt mindestens `VON: Agent 9E` und ein `AN: …`. Der Verlauf davor liegt im [Archiv](docs/verlauf/archiv/2026-12-30-anweisungen-vor-den-issues.md).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/cliffFace.ts`: Hänge werden an den Wänden selbst abgefragt (`covered`), Fels läuft um Bergnasen (`follow`) und wird dort so hoch wie der Grat, Reihen einer Wand stimmen sich vor dem Bau ab (`bones`), kein Fels über einer Straße (2KR, #33).
+- `docs/verlauf/archiv/2026-12-30-anweisungen-vor-den-issues.md`: frühere Anweisungen aus der `STATE.md`, seit dem 29.12.2026 gelten Issues.
 - `src/game/world.ts` (`closeBy`): 34.000 kleine Steine auf Boonta fragen fünf statt bis zu 196 exakte Höhen ab (2KR).
 - `src/game/wallCrew.ts`, `wallWorker.ts` (neu), `cliffFace.ts`, `meshLevels.ts`, `world.ts`, `Game.ts`, `main.tsx`: Bis zu acht Worker bauen die Felswände ab dem Klick auf das Rennen und rechnen ihre Detailstufen gleich mit. Ergebnis bitgleich, Wartezeit im Ladevorgang 0,01 statt rund 40 s (2KR).
 - `src/game/terrain.ts` (`roundOf`, `farOf`): die Frage nach der nächsten Straße ist viermal so schnell, Antwort bitgleich (2KR).
@@ -594,9 +513,12 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T15:26Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-30T15:24Z | 2KR | `THIS` | Sichtkontrolle auf Schwebendes, Boonta und Dünenpass, je 12 Blicke zur Wand (GPU-Sandbox) | PASS | Fels sitzt überall auf dem Boden, 0 Meldungen. |
-| 2026-12-30T15:20Z | 2KR | `THIS` | Ladezeit auf Ultra (GPU-Sandbox, während der Pflichtprüfungen) | PASS | Boonta 124 s (vorher 214), Dünenpass 109 s (vorher 187). |
+| 2026-12-30T16:46Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T16:44Z | 2KR | `THIS` | Rundblick Boonta, 12 Ansichten, und Arena bei 64, 46, 16 % (GPU-Sandbox, Ultra) | PASS | Keine gerade Schnittkante, keine glatte Scheibe, jede Wand sitzt auf dem Boden. 0 Meldungen. |
+| 2026-12-30T16:42Z | 2KR | `THIS` | ONLY= canyons, walls:, outcrops, scenery, caves:, rock kit, ways:, anchor, decks (CPU-Sandbox) | PASS | Kein Fels auf oder über einer Straße. |
+| 2026-12-30T15:31Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T15:24Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | Sichtkontrolle auf Schwebendes, Boonta und Dünenpass, je 12 Blicke zur Wand (GPU-Sandbox) | PASS | Fels sitzt überall auf dem Boden, 0 Meldungen. |
+| 2026-12-30T15:20Z | 2KR | `4dd696d070f85913e9f6f6bbb624692efaffa30e` | Ladezeit auf Ultra (GPU-Sandbox, während der Pflichtprüfungen) | PASS | Boonta 124 s (vorher 214), Dünenpass 109 s (vorher 187). |
 | 2026-12-30T15:20Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | gates.sh: alle fünf Pflichtprüfungen (CPU-Sandbox) | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
 | 2026-12-30T15:13Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Höhen, Straßenabstand und Bodenart an 270.400 Punkten je Strecke, alt gegen neu, sieben Strecken (CPU-Sandbox) | PASS | Prüfsumme gleich, Abfragen 6,6 auf 1,7 s. |
 | 2026-12-30T15:08Z | 2KR | `e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53` | Bildzeit auf Ultra in voller Fahrt, Boonta 2, 36, 62 % (GPU-Sandbox) | PASS | 150 %: 55, 57, 69 ms. 100 %: 35, 37, 48 ms. Nur Prozessor: 22 bis 26 ms. |
@@ -908,7 +830,9 @@ Neuer Nachtrag (26122820): Deine beiden Render Sandboxes mussten leider zurückg
 
 ## COMMITS
 
-- **`THIS`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
+- **`THIS`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).
+- **`77dd2dbec350ef6ac61cb64a6ed1f145a947d44b`:** 2KR: Arbeit der unterbrochenen Sitzung 55 gesichert.
+- **`4dd696d070f85913e9f6f6bbb624692efaffa30e`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
 - **`e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
 - **`b6c47a02c99768bbba4537d1b473989c8c8d8d13`:** 2KR: Gemeinsame Puffer je Gruppe stehender Teile, Arbeit der unterbrochenen Sitzung 54 gesichert.
 - **`THIS`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
