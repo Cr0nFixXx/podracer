@@ -252,6 +252,29 @@ win.chase1 = async (idx: number, quality = 3, o: ShowOpts = {}, fov = 75) => {
 /** 3D-2b-2: what the last `attachJet` built, as JSON (exit point, axis, the spec in metres, the source distance, the nominal radius, the style, whether the volume is drawn and its scale) or 'none'. */
 win.jetState = () => !jetLast || !jetVol ? 'none' : JSON.stringify({ style: jetLast.style, exit: jetLast.exit.toArray().map(v => +v.toFixed(3)), axis: jetLast.axis.toArray().map(v => +v.toFixed(3)), start: +jetLast.start.toFixed(3), radius: +jetLast.radius.toFixed(3), spec: Object.fromEntries(Object.entries(jetLast.spec).map(([k, v]) => [k, +(v as number).toFixed(3)])), visible: jetVol.mesh.visible, scale: jetVol.mesh.scale.toArray().map(v => +v.toFixed(3)), inScene: jetVol.mesh.parent === scene, flamesHidden: jetFlames.map(m => !m.visible) });
 
+/** 3D-2b-3-0 (measurement, no game code): where the pilot's eye (the cockpit camera, same frame as `seatCamera` in the game: `cockpitFrame ?? body`) lies against the plume of every engine of racer `idx`.
+ *  Per engine: the plume at thrust 1 (`run`) and at boost: `length` and the widest radius `rMax` from `jetSpec` (nominal nozzle radius and pinch as in `attachJet`), the eye's distance `along` the plume axis from the exit plane
+ *  (positive = the plume runs towards the eye) and `lateral` from the axis; `margin` = the largest of (lateral - rMax), (along - length), (-along): below 0 the eye is inside the hull cylinder of the plume. Returns JSON. */
+win.jetEye = async (idx: number) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); } detachJet();
+  const def = PODS[idx]; pod = build(idx, 3, false, false, {}); scene.add(pod.group); pod.group.updateMatrixWorld(true);
+  const eye = (pod.cockpitFrame ?? pod.body).localToWorld(pod.eye.clone());
+  const flames: THREE.Mesh[] = [];
+  pod.group.traverse(m => { const mm = m as THREE.Mesh; const u = (mm.material as { userData?: { u?: { uPhase?: unknown } } } | undefined)?.userData?.u; if (mm.isMesh && u?.uPhase) flames.push(mm); });
+  const wp = (m: THREE.Mesh) => m.getWorldPosition(new THREE.Vector3());
+  const lay = podLayout(def), engines: unknown[] = [];
+  for (let i = 0; i < pod.exhaustLocal.length; i++) {
+    const exit = new THREE.Vector3(), axis = new THREE.Vector3(); pod.exhaustWorld(i, 1.3, exit, axis, 0);
+    const near = flames.slice().sort((a, b) => wp(a).distanceTo(exit) - wp(b).distanceTo(exit)), first = near[0];
+    const g = first.geometry; g.computeBoundingBox(); const radius = Math.max(g.boundingBox!.max.x, g.boundingBox!.max.y);
+    const pinch = pod.drive.bank(exit.x < 0 ? -1 : 1).pinch, style = lay.engines[i].spec.style;
+    const v = eye.clone().sub(exit), along = v.dot(axis), lateral = v.clone().addScaledVector(axis, -along).length();
+    const at = (boost: number) => { const sp = jetSpec(style, radius, 1, boost, pinch); return { length: +sp.length.toFixed(2), rMax: +sp.rMax.toFixed(2), margin: +Math.max(lateral - sp.rMax, along - sp.length, -along).toFixed(2) }; };
+    engines.push({ i, style, radius: +radius.toFixed(3), along: +along.toFixed(2), lateral: +lateral.toFixed(2), run: at(0), boost: at(1) });
+  }
+  return JSON.stringify({ id: def.id, idx, engines });
+};
+
 /** 3D-2b-2 (measurement): frame time of the game's chase camera at 1280 x 720 with the old flame, with the raymarched jet and with neither, `n` frames each (the GPU is waited for after the last one, so
  *  the figure is the cost of a frame, not of the submission). Returns a JSON string: `{ backend, n, oldMs, jetMs, noneMs, steps, length }`. */
 win.jetTime = async (idx: number, n = 90, o: ShowOpts = {}, close = false) => {
