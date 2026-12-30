@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `e536f91` (3ZC, fünfter Entwurf der vier Muster, 29.12. 21:11): alle fünf Pflichtprüfungen grün, 593 Modultests, keine Ausnahme.
+**Last Successful Commit:** `e4b213d` (3ZC Block A und 3ZE, 30.12. 00:47): alle fünf Pflichtprüfungen grün, 593 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -57,8 +57,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZA: Eigener Energie-Binder je Racer (Urteil offen)*
    - [ ] *3ZB: Gondel-Heck aus Blender (Cinder, Widder, Nautil, Helix und Gabbro fertig, offen: Dorn Manta, GPT-01, Bastion, jeweils mit ihrem Block)*
    - [x] *3ZD: Merge mit Teil 2 (`489fcf8`)*
-   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (fertig: Widder, Nautil, Kestrel, Helix. Block A: Cinder, Aurora, Gabbro, Ironclad gebaut, Urteil offen. Danach 18 Racer in Block B bis F)*
-   - [ ] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37)*
+   - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (fertig: Widder, Nautil, Kestrel, Helix. Block A: Cinder, Aurora, Gabbro, Ironclad geprüft, Urteil offen. Danach 18 Racer in Block B bis F)*
+   - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
 ## Regeln (Nachträge):
 
@@ -86,7 +86,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für Block A und den Abgasstrahl (`THIS`, behebt das FAIL von `ecfc03b`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 21:37 zum fünften Entwurf: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“, Nachtrag: Der Strahl liegt vor dem Auslass, muss realistisch austreten, je Pod angepasst.
+**Status:** `VERIFIED` für Block A und den Abgasstrahl (`e4b213d`). Das Urteil des Auftraggebers ist in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) erbeten. Auftrag vom 29.12. 21:37: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“. **Block B erst nach dem Go beginnen.**
 
 - **Sitzung 24, FAIL von `ecfc03b`, drei echte Fehler an Block A:**
   1. **Schilder schwebten** 25 bis 45 mm vor dem Blech (alle vier Racer). Sie folgen jetzt der Verjüngung (`lean`) und bleiben auf ihrem Feld, gemessen 3 bis 16 mm, beide Seiten.
@@ -145,11 +145,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung von `THIS`** auf der CPU-Maschine, Ergebnis hier eintragen.
-2. **Urteil zu Block A in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block B (Boreas, Stiletto, Starling, Cicada) aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md).
-3. **Vor Block B:** Agent 9E per Issue um einen Eintrag in `KITS` bitten, `triebwerk.json` hat jetzt 4,9 MB.
-4. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh e536f91 <Stand> 25` (GPU-Maschine, Ergebnis `/root/reihe22.txt`).
-5. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist.
+1. **Urteil zu Block A in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen.** Bei Go: Block B (Boreas, Stiletto, Starling, Cicada) aus der Planung im [Bericht zum vierten Entwurf](docs/verlauf/teil3/2026-12-29-nackte-technik.md).
+2. **Antwort von Agent 9E in [Issue 41](https://github.com/Cr0nFixXx/podracer/issues/41) lesen** (`triebwerk` in `KITS`). Danach `triebwerk.json` nach `src/assets/kits/` verschieben und den Import in `forge/cast.ts` anpassen. Nötig vor Block B: Die Datei hat 4,9 MB und läuft noch durch den Bündler.
+3. **Bildrate alt gegen neu messen**, wenn die Last auf dem Rechner unter 8 liegt: `/root/bin/reihe22.sh e536f91 e4b213d 25` (GPU-Maschine, Ergebnis `/root/reihe22.txt`).
+4. **Nächster Merge von Teil 2**, sobald dort 2KR (Tatooine) abgenommen ist. Stand 30.12. 00:42: 2KR `IN_PROGRESS`, letzter geprüfter Stand weiter `489fcf8`, der ist schon drin.
 
 #### Neue Anweisungen vom User
 
@@ -194,6 +193,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### COMPLETED STEPS
 
+- 3ZC Block A (Cinder, Aurora, Gabbro, Ironclad) und 3ZE: `e4b213d`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Bewegung und Rennen im Bild. [Bericht](docs/verlauf/teil3/2026-12-29-block-a.md)
 - 3ZC, fünfter Entwurf der vier Muster: `e536f91`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, alle Grafikstufen, Gegner und Rennen. [Bericht](docs/verlauf/teil3/2026-12-29-offene-technik.md)
 - 3ZD, Merge von Teil 2 (`489fcf8`): `b769ab5`, alle fünf Pflichtprüfungen.
 - 3ZC, vierter Entwurf der vier Muster: `f59203f`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Gegner, Rennen, Absturz und Bildrate. [Bericht](docs/verlauf/teil3/2026-12-29-nackte-technik.md)
@@ -210,7 +210,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 30.12. | 3ZC Block A, 3ZE | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 30.12. 00:48 | 3ZC Block A | `e4b213d` | Bildproben WebGPU und WebGL2, Ruhe, Bremse, Lenkung (`bericht_a.sh`, GPU-Maschine) | PASS | gleiche Bilder auf beiden Schnittstellen, 0 Meldungen |
+| 30.12. 00:47 | 3ZC Block A, 3ZE | `e4b213d` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, Einzeldatei-Build 21 s |
 | 29.12. 23:46 | 3ZC Block A, 3ZE | `ecfc03b` | `gates.sh` (CPU-Maschine) | FAIL | drei Modultests: `Beschriftung` (Schilder 25 bis 43 mm vor dem Blech), `night lights` (Aurora, dahinter verdeckt der Gabbro), `Schaden: every part tears …` („brute 923 ms“). Strecken, Netz und alle Builds grün |
 | 29.12. 23:32 | 3ZC Block A, 3ZE | `7b8e256` | `gates.sh` (CPU-Maschine) | FAIL | nur `nozzle: bespoke nozzles cover 21 styles`: Es sind noch 20 Bauarten verbaut, `fighter`, `scarf` und `cluster` trägt niemand mehr. Alle anderen Tests, Audit und Strecken grün |
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
@@ -311,7 +312,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Schilder, Lampen und linker Cinder sitzen, Gabbro lädt schneller, Strahl dünner, FAIL von `ecfc03b` festgehalten
+- `THIS` Quittung für 3ZC Block A und 3ZE (`e4b213d`), Werksbilder und Berichtsbilder neu
+- `e4b213d` 3ZC: Schilder, Lampen und linker Cinder sitzen, Gabbro lädt schneller, Strahl dünner, FAIL von `ecfc03b` festgehalten
 - `ecfc03b` 3ZC: Düsentest zählt 20 Bauarten, Rennbild mit allen vier, FAIL von `7b8e256` festgehalten
 - `7b8e256` 3ZC Block A: Cinder, Aurora, Gabbro, Ironclad mit eigener Bauart. 3ZE: Abgasstrahl an der Lippe jeder Düse
 - `0e381f8` 3ZC: Bildratenmessung als offen eingetragen
