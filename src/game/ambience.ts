@@ -49,12 +49,13 @@ import { onForest, onRing, type Home } from './courses/baroonda';
 import { kitPart } from './kits';
 import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
+import { uniform } from './render/shared';
 /** worlds whose courses run through canyons of their own (`canyon.ts`) */
 const CUT = ['Tatooine', 'Ando Prime'];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
+const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uv, varying, vec3 } = TSL;
 
 export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea' | 'crystal' | 'refinery';
 /** Which world has what. A theme that is not listed gets nothing from this file. */

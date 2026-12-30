@@ -11,10 +11,11 @@ import { crowdSkin } from '../buildings/skin';
 import { person } from '../buildings/start';
 import type { River } from '../river';
 import type { Sample, TrackData } from '../trackBuilder';
+import { uniform } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, max, mix, oneMinus, pow, sin, smoothstep, time, uniform, uv, vec3, vec4 } = TSL;
+const { abs, max, mix, oneMinus, pow, sin, smoothstep, time, uv, vec3, vec4 } = TSL;
 
 export const PI = Math.PI, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h2 = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const WOOD = stuff(0x6b4b33, 0.86, 2), WOOD2 = stuff(0x7d6047, 0.88, 2), CLAY = stuff(0xa98a68, 0.93, 6), PLASTER = stuff(0xc6ae8b, 0.92, 6), RUST = stuff(0x7d5540, 0.74, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xb48d54, 0.62, 0), TEAL = stuff(0x5b7f79, 0.62, 0), CLOTH = stuff(0x9a7a58, 0.9, 3), JAR = stuff(0x9c6f50, 0.82, 2);

@@ -5,10 +5,11 @@ import { DAYLIGHT } from './render/glacier';
 import type { TerrainField } from './terrain';
 import { macroTexture } from './textures';
 import type { TrackData } from './trackBuilder';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraPosition, clamp, color, cos, length, mix, normalize, oneMinus, positionLocal, pow, sin, smoothstep, texture, time, uniform, vec2, vec3 } = TSL;
+const { abs, attribute, cameraPosition, clamp, color, cos, length, mix, normalize, oneMinus, positionLocal, pow, sin, smoothstep, texture, time, vec2, vec3 } = TSL;
 
 /**
  * Particle-free smoke columns: camera-facing (cylindrical) strips with scrolling noise, wind bend and haze (scene fog).

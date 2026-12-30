@@ -7,10 +7,11 @@ import * as TSLmod from 'three/tsl';
 import { macroTexture } from './textures';
 import { mulberry32 } from './trackBuilder';
 import { HOT } from './render/hotLand';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, cos, dot, float, mix, normalView, oneMinus, positionGeometry, positionViewDirection, pow, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { abs, clamp, cos, dot, float, mix, normalView, oneMinus, positionGeometry, positionViewDirection, pow, sin, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

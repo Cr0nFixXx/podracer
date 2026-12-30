@@ -14,11 +14,12 @@ import { bedHeight } from './roadBed';
 import { podEnvelope } from './podDesigns';
 import { boostThrust, HOVER, type PodState } from './physics';
 import { macroTexture } from './textures';
+import { uniform } from './render/shared';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { length, positionView, abs, attribute, float, oneMinus, positionLocal, smoothstep, step, texture, uniform, varying, vec3 } = TSL;
+const { length, positionView, abs, attribute, float, oneMinus, positionLocal, smoothstep, step, texture, varying, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

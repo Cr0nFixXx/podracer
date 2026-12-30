@@ -9,10 +9,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { Path } from '../trackBuilder';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, abs, clamp, dot, exp, float, fract, max, min, mix, oneMinus, pmremTexture, positionWorld, renderGroup, select, sign, smoothstep, sqrt, uniform, vec2, vec3 } = TSL;
+const { Fn, If, abs, clamp, dot, exp, float, fract, max, min, mix, oneMinus, pmremTexture, positionWorld, renderGroup, select, sign, smoothstep, sqrt, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

@@ -10,11 +10,12 @@ import { WakeLayer, WaveField, WAVE_RANGE, WAVE_SNAP, waveGrid } from './waterFi
 import type { PodState } from './physics';
 import type { TrackData } from './trackBuilder';
 import type { WindForcing } from './seaState';
+import { uniform } from './render/shared';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, float, max, oneMinus, smoothstep, texture, uniform, vec2 } = TSL;
+const { abs, float, max, oneMinus, smoothstep, texture, vec2 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

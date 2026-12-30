@@ -7,6 +7,7 @@
 // world, however many stones lie in it.
 import * as THREE from 'three';
 import { carve, FAMILY_SIZE, rockOf, type Carved, type Family } from './rockField';
+import { CAST_FAR, CAST_NEAR, type Sight } from './sight';
 import { newTextureWorker } from './textures';
 
 export interface RockForm {
@@ -71,49 +72,89 @@ export interface RockSpot {
 interface Bin { mesh: THREE.InstancedMesh; seat: THREE.InstancedBufferAttribute; list: number[] }
 export interface FieldOptions { name: string; /** beyond this distance per metre of size a rock is not drawn at all */ gone?: number; /** never drawn beyond this, metres */ view?: number; family: Family; quality: number }
 
-export class RockField {
-  readonly meshes: THREE.InstancedMesh[] = [];
-  private readonly bins: Bin[][] = []; private readonly at0: Int8Array; private readonly slot: Int32Array; private readonly at: Float32Array; private readonly ends: number[]; private readonly eye = new THREE.Vector3(1e9, 0, 0); private lod = 0; private reach = 0;
-  private readonly tmp = new THREE.Matrix4();
-
-  constructor(private readonly forms: RockForm[], private readonly spots: RockSpot[], mat: THREE.Material, group: THREE.Object3D, private readonly o: FieldOptions) {
-    const n = spots.length, { near, next } = CELLS[o.family], cell = near[level(o.quality)];
-    this.at0 = new Int8Array(n).fill(-1); this.slot = new Int32Array(n); this.at = new Float32Array(n * 4); const count = new Int32Array(forms.length);
-    // (level k is drawn until the cells of level k + 1 are fine enough)
-    this.ends = next.map(k => cell * k / FINE);
-    spots.forEach((s, i) => { const e = s.matrix.elements; this.at.set([e[12], e[13] + s.size * forms[s.form].top * 0.4, e[14], s.size], i * 4); count[s.form]++; });
+/** One set of instanced objects, one per shape and level, and which rock sits in which of them. */
+class RockSet {
+  readonly bins: Bin[][] = []; readonly meshes: THREE.InstancedMesh[] = []; private readonly at: Int8Array; private readonly slot: Int32Array;
+  constructor(forms: RockForm[], private readonly spots: RockSpot[], count: Int32Array, mat: THREE.Material, group: THREE.Object3D, name: string, layer: number, private readonly levels: (l: number) => boolean) {
+    this.at = new Int8Array(spots.length).fill(-1); this.slot = new Int32Array(spots.length);
     forms.forEach((f, k) => this.bins.push(!count[k] ? [] : f.levels.map((g, l) => {
-      // (its own shell round the shared arrays: the seats belong to this field)
+      // (its own shell round the shared arrays: the seats belong to this set)
       const shell = new THREE.BufferGeometry(); for (const [key, a] of Object.entries(g.attributes)) shell.setAttribute(key, a as THREE.BufferAttribute); shell.setIndex(g.index); shell.boundingSphere = g.boundingSphere; shell.name = g.name;
-      const seat = new THREE.InstancedBufferAttribute(new Float32Array(count[k] * 4), 4); shell.setAttribute('aSeat', seat);
-      const mesh = new THREE.InstancedMesh(shell, mat, count[k]); mesh.name = o.name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.userData.level = l; group.add(mesh); this.meshes.push(mesh); return { mesh, seat, list: [] };
+      const n = levels(l) ? count[k] : 1, seat = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); shell.setAttribute('aSeat', seat);
+      const mesh = new THREE.InstancedMesh(shell, mat, n); mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.receiveShadow = !layer; mesh.castShadow = !!layer; mesh.userData.level = l;
+      if (layer) mesh.layers.set(layer); if (levels(l)) { group.add(mesh); this.meshes.push(mesh); } return { mesh, seat, list: [] };
     })));
   }
-
+  /** the rock is drawn in this level from now on, -1 = not at all */
+  move(i: number, l: number) {
+    if (l >= 0 && !this.levels(l)) l = -1; const was = this.at[i]; if (l === was) return; if (was >= 0) this.take(i); if (l >= 0) this.put(i, l);
+  }
   private put(i: number, l: number) {
-    const s = this.spots[i], b = this.bins[s.form][l], k = b.list.length; b.list.push(i); this.slot[i] = k; this.at0[i] = l; b.mesh.setMatrixAt(k, s.matrix); if (s.seat) b.seat.setXYZW(k, ...s.seat); this.touch(b, k);
+    const s = this.spots[i], b = this.bins[s.form][l], k = b.list.length; b.list.push(i); this.slot[i] = k; this.at[i] = l; b.mesh.setMatrixAt(k, s.matrix); if (s.seat) b.seat.setXYZW(k, ...s.seat); this.touch(b, k);
   }
   private take(i: number) {
-    const s = this.spots[i], b = this.bins[s.form][this.at0[i]], k = this.slot[i], last = b.list.pop()!; this.at0[i] = -1; b.mesh.count = b.list.length;
+    const s = this.spots[i], b = this.bins[s.form][this.at[i]], k = this.slot[i], last = b.list.pop()!; this.at[i] = -1; b.mesh.count = b.list.length;
     if (last !== i) { b.list[k] = last; this.slot[last] = k; const q = this.spots[last]; b.mesh.setMatrixAt(k, q.matrix); if (q.seat) b.seat.setXYZW(k, ...q.seat); this.touch(b, k); }
     if (!b.list.length) b.mesh.visible = false;
   }
-  private touch(b: Bin, k: number) { b.mesh.instanceMatrix.addUpdateRange(k * 16, 16); b.mesh.instanceMatrix.needsUpdate = true; b.seat.addUpdateRange(k * 4, 4); b.seat.needsUpdate = true; b.mesh.count = b.list.length; b.mesh.visible = true; }
+  private touch(b: Bin, k: number) {
+    // (an object nobody draws never uploads: its ranges are put together before they pile up)
+    const full = b.mesh.instanceMatrix.updateRanges.length > 40, n = b.list.length; b.mesh.count = n; b.mesh.visible = true;
+    for (const [a, w] of [[b.mesh.instanceMatrix, 16], [b.seat, 4]] as const) { if (full) { a.clearUpdateRanges(); a.addUpdateRange(0, n * w); } else a.addUpdateRange(k * w, w); a.needsUpdate = true; }
+  }
+  clear() { for (let i = 0; i < this.spots.length; i++) this.move(i, -1); }
+  dispose() { for (const m of this.meshes) m.removeFromParent(); for (const b of this.bins) for (const q of b) { q.mesh.dispose(); q.mesh.geometry.dispose(); } }
+}
+
+export class RockField {
+  private readonly at0: Int8Array; private readonly at: Float32Array; private readonly ball: Float32Array; private readonly ends: number[]; private readonly eye = new THREE.Vector3(1e9, 0, 0); private lod = 0; private reach = 0;
+  /** what the camera sees, what throws near the pod, what throws into the far box (sight.ts) */ private readonly view: RockSet; private near: RockSet | null = null; private far: RockSet | null = null;
+  private readonly tmp = new THREE.Matrix4(); private sight: Sight | null = null; private readonly make: (layer: number) => RockSet;
+
+  constructor(private readonly forms: RockForm[], private readonly spots: RockSpot[], mat: THREE.Material, group: THREE.Object3D, private readonly o: FieldOptions) {
+    const n = spots.length, { near, next } = CELLS[o.family], cell = near[level(o.quality)];
+    this.at0 = new Int8Array(n).fill(-1); this.at = new Float32Array(n * 4); this.ball = new Float32Array(n * 4); const count = new Int32Array(forms.length), c = new THREE.Vector3();
+    // (level k is drawn until the cells of level k + 1 are fine enough)
+    this.ends = next.map(k => cell * k / FINE);
+    spots.forEach((s, i) => {
+      const e = s.matrix.elements, g = forms[s.form].levels[0]; this.at.set([e[12], e[13] + s.size * forms[s.form].top * 0.4, e[14], s.size], i * 4); count[s.form]++;
+      if (!g.boundingSphere) g.computeBoundingSphere(); c.copy(g.boundingSphere!.center).applyMatrix4(s.matrix); this.ball.set([c.x, c.y, c.z, g.boundingSphere!.radius * s.matrix.getMaxScaleOnAxis() * 1.03], i * 4);
+    });
+    this.make = layer => new RockSet(forms, spots, count, mat, group, o.name, layer, layer ? l => this.throws(l) : () => true); this.view = this.make(0);
+  }
+  /** a level that throws shadows */ private throws(l: number) { return l === 0 || (l < 3 && this.o.family !== 'table'); }
+  /** near enough to be drawn at all (for the test) */ shownAt(i: number) { return this.at0[i] >= 0; }
+  /** this rock throws a shadow at the distance it stands at (for the test) */ throwsAt(i: number) { return this.at0[i] >= 0 && this.throws(this.at0[i]); }
+  /** the objects of the picture */ get meshes() { return this.view.meshes; }
+  /** the objects that only throw shadows */ get casters() { return [...this.near?.meshes ?? [], ...this.far?.meshes ?? []]; }
 
   /** `lod2` = square of the setting "LOD-Distanz", `shadows` = how far away scenery throws shadows, metres */
   update(eye: THREE.Vector3, lod2: number, shadows: number) {
     if (lod2 === this.lod && shadows === this.reach && eye.distanceToSquared(this.eye) < 9) return;
-    const jump = lod2 !== this.lod || eye.distanceToSquared(this.eye) > 1e4; this.eye.copy(eye); this.lod = lod2;
+    const jump = lod2 !== this.lod || eye.distanceToSquared(this.eye) > 1e4; this.eye.copy(eye); this.lod = lod2; this.reach = shadows;
     const f = Math.sqrt(lod2), { ends, at, at0, o } = this, view = o.view ?? 1e9, gone = o.gone ?? 1e9;
     for (let i = 0, n = this.spots.length; i < n; i++) {
       const dx = at[i * 4] - eye.x, dy = at[i * 4 + 1] - eye.y, dz = at[i * 4 + 2] - eye.z, size = at[i * 4 + 3], d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - size), was = at0[i], k = d / (size * f); let l = -1;
       if (d < view * (was < 0 ? 0.97 : 1) && k < gone * (was < 0 ? 0.97 : 1)) { l = 0; while (l < ends.length && k > ends[l]) l++; if (!jump && was >= 0 && l === was - 1 && k > ends[l] * 0.92) l = was; } // (it comes back a little nearer than it left: no flicker at the border)
-      if (l === was) continue; if (was >= 0) this.take(i); if (l >= 0) this.put(i, l);
+      if (l === was) continue; at0[i] = l; this.place(i);
     }
-    if (shadows !== this.reach || jump) { this.reach = shadows; for (const b of this.bins) b.forEach((q, l) => { q.mesh.castShadow = l === 0 || (l < 3 && o.family !== 'table'); }); }
   }
-  /** how many rocks are in which level */ counts() { return this.bins.reduce((s, b) => { b.forEach((q, l) => { s[l] = (s[l] ?? 0) + q.list.length; }); return s; }, [] as number[]); }
+  /** Right before a view is drawn: leaves out what neither the picture nor a shadow of it needs. */
+  sift(sight: Sight) {
+    const split = sight.boxed, first = !this.sight; this.sight = sight;
+    if (split && !this.near) { this.near = this.make(CAST_NEAR); this.far = this.make(CAST_FAR); }
+    if (first || split === this.view.meshes[0]?.castShadow) for (const m of this.view.meshes) m.castShadow = !split && this.throws(m.userData.level as number);
+    if (!split) { this.near?.clear(); this.far?.clear(); }
+    for (let i = 0, n = this.spots.length; i < n; i++) this.place(i);
+  }
+  private place(i: number) {
+    const l = this.at0[i], s = this.sight, b = this.ball, x = b[i * 4], y = b[i * 4 + 1], z = b[i * 4 + 2], r = b[i * 4 + 3];
+    // (without boxes of their own the shadows come from the objects of the picture, and then all of them have to stay)
+    this.view.move(i, l >= 0 && (!s?.boxed || s.sees(x, z, r)) ? l : -1); if (!s?.boxed || !this.near || !this.far) return;
+    this.near.move(i, l >= 0 && s.throwsNear(x, y, z, r) ? l : -1); this.far.move(i, l >= 0 && s.throwsFar(x, y, z, r) ? l : -1);
+  }
+  /** how many rocks are in which level */ counts() { return this.view.bins.reduce((s, b) => { b.forEach((q, l) => { s[l] = (s[l] ?? 0) + q.list.length; }); return s; }, [] as number[]); }
   get total() { return this.spots.length; }
   matrixOf(i: number) { return this.tmp.copy(this.spots[i].matrix); }
-  dispose() { for (const m of this.meshes) { m.removeFromParent(); m.dispose(); m.geometry.dispose(); } for (const f of this.forms) for (const g of f.levels) g.dispose(); }
+  dispose() { for (const q of [this.view, this.near, this.far]) q?.dispose(); for (const f of this.forms) for (const g of f.levels) g.dispose(); }
 }

@@ -12,10 +12,11 @@ import type { ShadowMapRef } from '../sunShadow';
 import type { SunShafts } from '../sunShafts';
 import { macroTexture } from '../textures';
 import { makeFogBodies, makeStormFront, type FogBodies, type StormFront } from './localFog';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, Loop, abs, atan, clamp, dot, exp, float, getViewPosition, interleavedGradientNoise, length, max, min, mix, oneMinus, pow, rtt, screenCoordinate, screenUV, smoothstep, sqrt, step, texture, textureSize, uniform, vec2, vec3, vec4 } = TSL;
+const { Fn, If, Loop, abs, atan, clamp, dot, exp, float, getViewPosition, interleavedGradientNoise, length, max, min, mix, oneMinus, pow, rtt, screenCoordinate, screenUV, smoothstep, sqrt, step, texture, textureSize, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

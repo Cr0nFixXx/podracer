@@ -4,10 +4,11 @@
 // second. Its own texture, because the light meter of the air (volumetrics.ts) reacts eight times faster.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, clamp, dot, exp2, float, ivec2, log2, max, mix, textureLoad, uniform, vec2, vec3, vec4 } = TSL;
+const { Fn, clamp, dot, exp2, float, ivec2, log2, max, mix, textureLoad, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

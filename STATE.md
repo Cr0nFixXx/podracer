@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 52
+**Session Number:** 53
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -120,6 +120,7 @@ Part of the Skill: arena-wa-state
 4. [ ] *Teil 4: Optimierung und HUD*
    - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
+   - [ ] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [ ] *4C: Shader und Ladezeit*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
@@ -156,17 +157,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2S
+**Step:** 4BA
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 52 (Agent 9D). **Ilum, Malastare und Mustafar sind abgenommen** (`f4ba950`, `59adcdf`), damit sind alle 17 Strecken neu gebaut. Aus 2S liegt der Kontaktbogen mit vier Ansichten je Strecke vor, [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). Sechs Bauteile sind danach nachgebessert (`d60d91c`, fünf von fünf). Offene Fragen an den Auftraggeber: Issue #39 (Dschungelfluss) und Issue #43 (elf Strecken).
+Sitzung 53 (Agent 9D). Zu #39 und #43 liegt noch kein Urteil vor. Vorgezogen ist die Bildrate, weil der Auftraggeber in Issue #33 Ultra und Extrem auf der RTX 4090 als unspielbar meldet (an 9E gerichtet, dieselbe Engine).
+
+**Befund:** Ultra zeichnete am Boonta-Kessel im Flug 104 Mio. Dreiecke je Bild, 78 Mio. davon Felsen, die weder im Bild noch im jeweiligen Schattenkasten lagen. Die FPS-Anzeige zählte die auf 0,05 s gekappte Zeit und konnte nie unter 20 fallen.
+
+**Geändert:** eigene Listen je Durchgang für Felsen und Pflanzen (`sight.ts`), globale Werte im gemeinsamen Puffer (`render/shared.ts`), kurzer Zeichenweg für Ruhendes (`render/quickDraw.ts`), Strahlenmaske der Spiegelungen, `frameMeter.ts`.
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-2. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen.
-3. Danach Teil 4, zuerst 4B.
+1. **4BA prüfen:** `s53_gates.sh <SHA>` auf der CPU-Sandbox, Messlauf alt gegen neu auf der GPU-Sandbox (`/root/bin/s53/vergleich.sh`).
+2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
+3. **2S weiter:** je Planet eine ganze Runde auf WebGPU, je Planet eine Strecke auf WebGL2, Speicherbudget aus 1I nachmessen.
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -224,6 +229,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/sight.ts`, `render/shared.ts`, `render/quickDraw.ts`, `frameMeter.ts` (neu), `rockKit.ts`, `flora/stand.ts`, `flora/index.ts`, `render/cascades.ts`, `render/mirror.ts`, `world.ts`, `Game.ts`: Bildrate ohne sichtbare Verluste (4BA).
+- 46 Dateien unter `src/game/`: `uniform` kommt aus `render/shared.ts` statt aus `three/tsl` (4BA).
+- `tools/harness/runde.mjs`: Messlauf aus dem Mehrdatei-Bau (`build/`). `tools/ci/unit.ts`: zwei Tests (4BA).
 - `tools/blender/malastare.py`, `mustafar.py`, `src/assets/kits/malastare.json`, `mustafar.json`, `src/game/courses/malastare.ts`, `mustafar.ts`, `emberBridges.ts`, `render/saltDeck.ts` (alle neu), `courses/aquilaris.ts` (`avoid`), `courses/oovo.ts` (`dressed`), `courses/index.ts` (`planned`), `courses/ashfall.ts` (Abstand der Lichtlöcher), `data.ts` (Nebenwege, Deko), `flora/species.ts`, `flora/index.ts`, `flora/climb.ts`, `forkMarks.ts`, `kits.ts`, `landmarks.ts`, `materials.ts`, `prison.ts` (Lichtmast), `surfaces.ts`, `world.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Malastare und Mustafar neu (2MR, 2NR). Die Breiten der Nebenwege weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
 - `tools/build.mjs`: Bausätze am Bündler vorbei. `src/game/data.ts`: kürzerer Anlauf an zwei Sprüngen auf Ilum. `src/game/ambience.ts`: keine Lampenleine über 33 m (2R, Sitzung 52).
 - `tools/blender/ilum.py`, `src/assets/kits/ilum.json`, `src/game/courses/ilum.ts`, `ilumBridges.ts`, `render/ilumDeck.ts` (alle neu), `courses/aquilaris.ts` (`bare`), `courses/index.ts`, `courses/oovo.ts` (`dressed`), `data.ts` (Thema, Breiten, Gabelungen, Schluchten), `buildings/start.ts` (`lightworks`), `world.ts`, `sky.ts`, `skies.ts`, `environment.ts`, `atmosphere.ts`, `render/localFog.ts`, `surfaces.ts`, `terrainMaterial.ts`, `groundOptions.ts`, `groundCover.ts`, `materials.ts`, `texCore.ts`, `flora/species.ts`, `ambience.ts`, `breakage/shapes.ts`, `forkMarks.ts`, `kits.ts`, `landmarks.ts`, `props.ts`, `trackDetail.ts`, `tools/ci/unit.ts`, `shaderlimits.ts`: Ilum neu (2R, 2RA, 2RB). Die Breiten beider Strecken weichen seitdem von den Vergleichswerten in PLAN.PART2 ab.
@@ -310,6 +318,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30 | 4BA | `THIS` | `s53_gates.sh` auf der CPU-Sandbox (check, harness:build, build:web, check:net) | PENDING | |
+| 2026-12-30T04:00Z | 4BA | Arbeitsbaum | Messlauf Ultra 1920 x 1080, 15 s, GPU-Sandbox, `5f6be6b` gegen Arbeitsbaum ohne `quickDraw` | PASS | Boonta-Kessel 168,8 → 108,6 ms je Bild, gleicher Zielpunkt. |
+| 2026-12-30T03:50Z | 4BA | Arbeitsbaum | Bilder alt gegen neu, fünf Ansichten, Ultra | PASS | 39 bis 45 dB. Am Start 23 dB, weil andere Gegner gelost werden, Landschaft deckungsgleich. |
 | 2026-12-30T03:05Z | 2MR, 2NR, 2S | `d60d91cac901b8a1088ad7b24999baf6105415c9` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 550 Modultests, 17 Strecken, Netztest, Einzeldatei 72 MB im ersten Lauf, 0 geänderte Dateien. |
 | 2026-12-30T02:55Z | 2S | Arbeitsbaum | Kontaktbogen: 17 Strecken mit je vier Blicken in Ultra auf der GPU-Sandbox | PASS | [Abnahme Teil 2](docs/verlauf/2026-12-30-abnahme-teil2.md). |
 | 2026-12-30T02:45Z | 2MR, 2NR | `59adcdf1eb23203927f95c476f8c60624fecba72` | `s52_gates.sh` auf der CPU-Sandbox | PASS | Fünf von fünf, 550 Modultests, 17 Strecken, Netztest, Einzeldatei 73 MB im ersten Lauf, 0 geänderte Dateien. |
@@ -491,7 +502,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: Issue #42: Einzeldatei-Bau aus den Pflichtprüfungen genommen. Nur Dokumente.
+- `THIS`: 4BA: Felsen und Pflanzen je Durchgang ausgesiebt, gemeinsame Puffer, kurzer Zeichenweg, FPS-Anzeige.
+- **`5f6be6bf5ce93402fcdd977c8554a4426f234ced`:** Issue #42: Einzeldatei-Bau aus den Pflichtprüfungen genommen. Nur Dokumente.
 - **`04d06916f2a3bd9f071702c2ad6c3e8348f8e5a5`:** 2S: Quittung, Bogen mit allen 17 Strecken, Eigennamen in `CONTEXT.md`. Nur Dokumente.
 - **`d60d91cac901b8a1088ad7b24999baf6105415c9`:** 2S: Kontaktbogen aller Strecken; 2MR, 2NR: sechs Bauteile nachgebessert, Quittung.
 - **`59adcdf1eb23203927f95c476f8c60624fecba72`:** 2MR, 2NR: Malastare und Mustafar neu, Bericht, Regeln, Übergabe; 2R: Quittung.

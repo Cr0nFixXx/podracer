@@ -10,6 +10,7 @@ import { rand } from './plant';
 import { coverOf, FLORA, growKind, kind, spreadOf } from './species';
 import { Stand } from './stand';
 import { setWash, type Washer } from './wind';
+import type { Sight } from '../sight';
 
 export interface PlantInput { theme: string; td: TrackData; gfx: GfxSettings; field: TerrainField; waterY: number; group: THREE.Group; disposables: { dispose: () => void }[]; /** ground that no tree may close off (2OA): banks, narrows, views */ bare?: (x: number, z: number, /** asked for a plant that may stand alone */ lone?: boolean) => boolean }
 /** what falls when snow comes down: enough of a particle pool to use the one of the game */
@@ -85,6 +86,8 @@ export class Plants {
   }
   /** for the view that is drawn next */
   update(eye: THREE.Vector3) { for (const l of this.stands.values()) for (const s of l) s.update(eye); this.meadow?.update(eye); }
+  /** right before that view is drawn: plants nobody can see stay out (sight.ts) */
+  sift(sight: Sight) { for (const l of this.stands.values()) for (const s of l) s.sift(sight); }
   /** plants in the picture of a camera */
   census(camera: THREE.Camera) { const m = this.meadow?.census(camera) ?? {}, f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem), p = new THREE.Vector3(), eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld); for (const l of this.stands.values()) for (const s of l) { let n = 0; for (const q of s.plants) if (q.scale > 0) { p.set(q.x, q.y + 1, q.z); if (p.distanceTo(eye) < s.spec.reach[2] && f.containsPoint(p)) n++; } m[s.spec.name] = (m[s.spec.name] ?? 0) + n; } return m; }
   get total() { let n = 0; for (const l of this.stands.values()) for (const s of l) n += s.plants.length; return n; }

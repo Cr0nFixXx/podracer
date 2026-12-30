@@ -6,10 +6,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ShadowMapRef } from '../sunShadow';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, abs, dot, float, max, mix, oneMinus, pow, smoothstep, texture, uniform, vec2, vec3, vec4 } = TSL;
+const { Fn, If, abs, dot, float, max, mix, oneMinus, pow, smoothstep, texture, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

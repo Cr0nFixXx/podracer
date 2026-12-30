@@ -13,10 +13,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { CSMShadowNode } from 'three/examples/jsm/csm/CSMShadowNode.js';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, dot, float, max, mix, positionWorld, shadow, smoothstep, uniform } = TSL;
+const { abs, dot, float, max, mix, positionWorld, shadow, smoothstep } = TSL;
 
 /** Distance of the shadow light up-sun of its target (single map) / of a cascade's box (CSM `lightMargin`), metres. */
 export const SH_BACK = 2000;

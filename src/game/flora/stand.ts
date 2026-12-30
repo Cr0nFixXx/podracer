@@ -6,13 +6,15 @@ import * as TSLmod from 'three/tsl';
 import { ImpostorAtlas } from 'three/examples/jsm/utils/ImpostorAtlas.js';
 import type { LeafAtlas } from './leafAtlas';
 import { bakeMaterial, LeafMaterial, pattern, plantState, type PlantState } from './material';
+import { CAST_FAR, CAST_NEAR, type Sight } from '../sight';
 import { gustAt, WIND } from './wind';
+import { uniform, uniformArray } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   Break, Fn, If, Loop, abs, atan, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, dFdx, dFdy, dot, float, floor, fract, int, length, max, mix, mod, normalize, positionGeometry, positionWorld,
-  round, select, sin, smoothstep, step, texture, uniform, uniformArray, varyingProperty, vec2, vec3, vec4,
+  round, select, sin, smoothstep, step, texture, varyingProperty, vec2, vec3, vec4,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -30,9 +32,12 @@ const instanced = (base: THREE.BufferGeometry, n: number) => {
 };
 const card = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(12).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 
+/** one instanced object and the plants in it */ interface Part { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; ids: number[] }
+interface Stage extends Part { state: PlantState; from: number; to: number; /** the plants at this distance, all round the camera */ all: number[]; /** what only throws shadows (sight.ts) */ near: Part | null; far: Part | null }
+
 export class Stand {
   readonly plants: Plant[] = []; readonly group = new THREE.Group(); private a!: Float32Array; private b!: Float32Array; private c!: Uint8Array; private readonly grid = new Map<number, number[]>();
-  private readonly stages: { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; state: PlantState; from: number; to: number }[] = []; private far: { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; window: THREE.Vector4 } | null = null; private atlas: ImpostorAtlas | null = null;
+  private readonly stages: Stage[] = []; private sight: Sight | null = null; private ball = 1; private readonly holder = new THREE.Group(); private far: { mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; window: THREE.Vector4 } | null = null; private atlas: ImpostorAtlas | null = null;
   private readonly last = new THREE.Vector3(1e9, 0, 0); private reachOf = 1; private tallest = 1; private bias = 1; private readonly dirty = new Set<number>();
   constructor(readonly spec: StandSpec, private readonly leaves: LeafAtlas, private readonly mat: LeafMaterial) { this.group.name = `Bestand ${spec.name}`; }
 
@@ -41,7 +46,7 @@ export class Stand {
     const { plants, spec } = this, n = plants.length; if (!n) return; this.a = new Float32Array(n * 4); this.b = new Float32Array(n * 4); this.c = new Uint8Array(n * 4);
     plants.forEach((p, i) => { this.write(i, p); const key = this.key(p.x, p.z), list = this.grid.get(key); if (list) list.push(i); else this.grid.set(key, [i]); this.tallest = Math.max(this.tallest, p.scale); });
     for (const [geo, from, to] of [[spec.near, 0, spec.reach[0]], [spec.mid, spec.reach[0], spec.reach[1]]] as const) {
-      const g = instanced(geo, Math.min(n, 1400)), m = new THREE.Mesh(g, this.mat), state = plantState(spec.height, spec.sway, spec.pace, spec.soft); m.name = `${spec.name} ${from ? 'mittel' : 'nah'}`; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = spec.shadow; m.userData.state = state; m.visible = false; this.group.add(m); this.stages.push({ mesh: m, geo: g, state, from, to });
+      const g = instanced(geo, Math.min(n, 1400)), m = new THREE.Mesh(g, this.mat), state = plantState(spec.height, spec.sway, spec.pace, spec.soft); m.name = `${spec.name} ${from ? 'mittel' : 'nah'}`; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = spec.shadow; m.userData.state = state; m.visible = false; this.group.add(m); this.stages.push({ mesh: m, geo: g, state, from, to, ids: [], all: [], near: null, far: null });
     }
     this.setReach(1);
   }
@@ -72,16 +77,40 @@ export class Stand {
     if (last.distanceToSquared(eye) < STEP * STEP && !this.dirty.size) return; last.copy(eye); this.dirty.clear();
     const R = this.reachOf + STEP * 2, found: number[] = []; for (let gx = Math.floor((eye.x - R) / CELL); gx <= Math.floor((eye.x + R) / CELL); gx++) for (let gz = Math.floor((eye.z - R) / CELL); gz <= Math.floor((eye.z + R) / CELL); gz++) { const l = this.grid.get(gx * 100003 + gz); if (l) for (const i of l) if (plants[i].scale > 0) found.push(i); }
     for (const s of this.stages) {
-      const lo = Math.max(0, s.from * this.bias * (1 - BAND) - STEP * 1.5), hi = s.to * this.bias + STEP * 1.5, A = s.geo.attributes.iA, B = s.geo.attributes.iB, C = s.geo.attributes.iC, cap = A.count; let n = 0;
-      for (const i of found) { if (n >= cap) break; const p = plants[i], d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z); if (d < lo || d > hi) continue; (A.array as Float32Array).set(this.a.subarray(i * 4, i * 4 + 4), n * 4); (B.array as Float32Array).set(this.b.subarray(i * 4, i * 4 + 4), n * 4); (C.array as Uint8Array).set(this.c.subarray(i * 4, i * 4 + 4), n * 4); n++; }
-      s.geo.instanceCount = n; s.mesh.visible = n > 0; if (n) for (const t of [A, B, C] as THREE.InstancedBufferAttribute[]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * 4); t.needsUpdate = true; }
+      const lo = Math.max(0, s.from * this.bias * (1 - BAND) - STEP * 1.5), hi = s.to * this.bias + STEP * 1.5, cap = s.geo.attributes.iA.count; s.all = [];
+      for (const i of found) { if (s.all.length >= cap) break; const p = plants[i], d = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z); if (d >= lo && d <= hi) s.all.push(i); }
     }
+    this.spread(true);
+  }
+  /** Right before a view is drawn: a plant behind the camera or outside a shadow box is not drawn there. */
+  sift(sight: Sight) {
+    const split = sight.boxed; this.sight = sight; if (!this.stages.length) return;
+    if (split && this.spec.shadow && !this.stages[0].near) {
+      this.ball = this.reachOfBall();
+      const twin = (s: Stage, layer: number): Part => { const geo = instanced(s === this.stages[0] ? this.spec.near : this.spec.mid, s.geo.attributes.iA.count), mesh = new THREE.Mesh(geo, this.mat); mesh.name = s.mesh.name; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; mesh.layers.set(layer); mesh.userData.state = s.state; this.holder.add(mesh); return { mesh, geo, ids: [] }; };
+      for (const s of this.stages) { s.near = twin(s, CAST_NEAR); s.far = twin(s, CAST_FAR); } this.group.add(this.holder);
+    }
+    if (!this.spec.shadow && this.ball === 1) this.ball = this.reachOfBall();
+    this.holder.visible = split; for (const s of this.stages) s.mesh.castShadow = this.spec.shadow && !split; this.spread(false);
+  }
+  private reachOfBall() { let r = 1; for (const g of [this.spec.near, this.spec.mid]) { if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere!; r = Math.max(r, b.radius + b.center.length()); } return r + this.spec.sway + 1; }
+  private spread(fresh: boolean) {
+    const s = this.sight, q = this.plants, r = (i: number) => this.ball * q[i].scale * Math.max(1, q[i].tall);
+    for (const g of this.stages) {
+      this.fill(g, s?.boxed ? g.all.filter(i => s.sees(q[i].x, q[i].z, r(i))) : g.all, fresh); if (!s?.boxed || !g.near || !g.far) continue;
+      this.fill(g.near, g.all.filter(i => s.throwsNear(q[i].x, q[i].y, q[i].z, r(i))), fresh); this.fill(g.far, g.all.filter(i => s.throwsFar(q[i].x, q[i].y, q[i].z, r(i))), fresh);
+    }
+  }
+  private fill(part: Part, ids: number[], fresh: boolean) {
+    const was = part.ids; if (!fresh && was.length === ids.length && ids.every((v, k) => v === was[k])) return; part.ids = ids; const { iA: A, iB: B, iC: C } = part.geo.attributes; let n = 0;
+    for (const i of ids) { (A.array as Float32Array).set(this.a.subarray(i * 4, i * 4 + 4), n * 4); (B.array as Float32Array).set(this.b.subarray(i * 4, i * 4 + 4), n * 4); (C.array as Uint8Array).set(this.c.subarray(i * 4, i * 4 + 4), n * 4); n++; }
+    part.geo.instanceCount = n; part.mesh.visible = n > 0; if (n) for (const t of [A, B, C] as THREE.InstancedBufferAttribute[]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * 4); t.needsUpdate = true; }
   }
   /** plants with snow on them within `r` metres; `shed` takes a share of it down */
   around(x: number, z: number, r: number, visit: (p: Plant, i: number) => void) { for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gz = Math.floor((z - r) / CELL); gz <= Math.floor((z + r) / CELL); gz++) for (const i of this.grid.get(gx * 100003 + gz) ?? []) { const p = this.plants[i]; if (p.scale > 0 && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r) visit(p, i); } }
   shed(i: number, left: number) { const p = this.plants[i]; p.snow = Math.min(p.snow, left); this.c[i * 4 + 3] = p.snow * 255; this.dirty.add(i); }
   get triangles() { return this.stages.reduce((t, s) => t + (s.geo.index!.count / 3) * s.geo.instanceCount, 0) + (this.far ? this.far.geo.instanceCount * 2 : 0); }
-  dispose() { this.spec.near.dispose(); this.spec.mid.dispose(); for (const s of this.stages) s.geo.dispose(); if (this.far) { this.far.geo.dispose(); (this.far.mesh.material as THREE.Material).dispose(); } (this.atlas as N)?.dispose?.(); }
+  dispose() { this.spec.near.dispose(); this.spec.mid.dispose(); for (const s of this.stages) for (const p of [s, s.near, s.far]) p?.geo.dispose(); if (this.far) { this.far.geo.dispose(); (this.far.mesh.material as THREE.Material).dispose(); } (this.atlas as N)?.dispose?.(); }
 }
 
 /** A card that turns to the eye and mixes the two views beside it, each shifted by the depth it holds: the crown keeps its volume. */

@@ -5,12 +5,13 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mirrorSurface } from './reflections';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   Fn, cameraViewMatrix, metalness, modelViewMatrix, mrt, normalView, packNormalToOctahedral, pass, perspectiveDepthToViewZ, positionLocal, positionWorld,
-  roughness, sample, unpackOctahedralToNormal, uniform, vec4, velocity, velocityViewZ,
+  roughness, sample, unpackOctahedralToNormal, vec4, velocity, velocityViewZ,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;

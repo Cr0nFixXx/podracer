@@ -8,10 +8,11 @@ import * as TSLmod from 'three/tsl';
 import { meltLight, RAFT, raftAt } from '../lavaCrust';
 import { WX, WZ } from '../duneSand';
 import { macroTexture } from '../textures';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorldGeometry, oneMinus, positionWorld, select, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3 } = TSL;
+const { abs, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorldGeometry, oneMinus, positionWorld, select, sin, smoothstep, step, texture, time, uv, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

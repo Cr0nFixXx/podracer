@@ -7,10 +7,11 @@ import * as TSLmod from 'three/tsl';
 import { WX, WZ } from '../duneSand';
 import { macroTexture } from '../textures';
 import { DAYLIGHT } from './glacier';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, exp, float, fract, max, mix, modelWorldMatrix, normalMap, oneMinus, positionWorld, pow, sin, smoothstep, sqrt, texture, time, uniform, uv, varying, vec2, vec3, vec4 } = TSL;
+const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, exp, float, fract, max, mix, modelWorldMatrix, normalMap, oneMinus, positionWorld, pow, sin, smoothstep, sqrt, texture, time, uv, varying, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type V = THREE.Vector3;

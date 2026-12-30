@@ -9,11 +9,12 @@ import * as TSLmod from 'three/tsl';
 import { SandField, SAND_DEPTH, SAND_RANGE, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid } from './sandField';
 import { TO_SUN } from './render/surface';
 import type { TrackLayer } from './groundTracks';
+import { uniform } from './render/shared';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Break, Fn, If, Loop, abs, cameraPosition, clamp, float, max, min, mix, normalize, oneMinus, positionWorld, select, smoothstep, texture, uniform, vec2 } = TSL;
+const { Break, Fn, If, Loop, abs, cameraPosition, clamp, float, max, min, mix, normalize, oneMinus, positionWorld, select, smoothstep, texture, vec2 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

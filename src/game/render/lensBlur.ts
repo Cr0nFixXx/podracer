@@ -3,10 +3,11 @@
 // moves in the picture, stays sharp. Depth: a disc of 24 looks, only while a camera asks for it (TV, orbit, intro). Both are skipped by
 // the shader while their strength is 0.
 import * as TSLmod from 'three/tsl';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, abs, clamp, cos, float, interleavedGradientNoise, length, max, min, mix, screenCoordinate, screenUV, sin, smoothstep, step, uniform, vec2, vec4 } = TSL;
+const { Fn, If, abs, clamp, cos, float, interleavedGradientNoise, length, max, min, mix, screenCoordinate, screenUV, sin, smoothstep, step, vec2, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

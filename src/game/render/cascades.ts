@@ -10,12 +10,14 @@
 // what throws the shadow; that distance is felt with comparison lookups alone, so WebGL2 draws the same picture.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { CAST_FAR, CAST_NEAR, type ShadowBox } from '../sight';
 import { TUNE } from './tuning';
 import { SH_BACK, type ShadowMapRef, type SunShadow } from '../sunShadow';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, abs, cos, float, interleavedGradientNoise, max, mix, positionWorld, reference, screenCoordinate, shadow, sin, smoothstep, texture, uniform, vec2, vec4 } = TSL;
+const { Fn, If, abs, cos, float, interleavedGradientNoise, max, mix, positionWorld, reference, screenCoordinate, shadow, sin, smoothstep, texture, vec2, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -39,7 +41,7 @@ class BoxLight extends THREE.Object3D { target = new THREE.Object3D(); shadow!: 
 export interface Twin { light: THREE.DirectionalLight; /** towards it */ dir: THREE.Vector3 }
 export const TWIN_HALF = 32;
 
-export interface PodCascades extends SunShadow { readonly rings: readonly { readonly half: number; readonly light: BoxLight; readonly matrix: THREE.Matrix4 }[] }
+export interface PodCascades extends SunShadow { readonly rings: readonly { readonly half: number; readonly light: BoxLight; readonly matrix: THREE.Matrix4 }[]; /** every box that needs casters, the one of the second sun too (sight.ts) */ readonly boxes: readonly ShadowBox[] }
 
 /** `reach` 0.6 … 1.4 scales the far box: shadows further out, each of its texels covers more ground then */
 export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Object3D, quality: number, temporal = true, reach = 1, twin: Twin | null = null): PodCascades {
@@ -59,7 +61,7 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
   const makeBox = (half: number, i: number) => {
     const light = new BoxLight(), sh = (light.shadow = sun.shadow.clone()); light.name = `Sonne ${half} m`;
     const cam = sh.camera as THREE.OrthographicCamera; cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
-    const far = SH_BACK + half * 2 + 400, range = far - 20; cam.near = 20; cam.far = far; cam.updateProjectionMatrix();
+    const far = SH_BACK + half * 2 + 400, range = far - 20; cam.near = 20; cam.far = far; cam.updateProjectionMatrix(); cam.layers.enable(half > 200 ? CAST_FAR : CAST_NEAR);
     const texel = uniform(0.01), box = uniform(new THREE.Matrix4());
     sh.autoUpdate = false; sh.needsUpdate = true;
     (sh as unknown as { filterNode: unknown }).filterNode = softEdge(range, texel, i, temporal, tick);
@@ -101,7 +103,7 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
   };
 
   return {
-    csm: null, rings, texel: 0, ahead: 0, boxed: true,
+    csm: null, rings, boxes: every.map(r => ({ half: r.half, matrix: r.matrix, far: r.half > 200 })), texel: 0, ahead: 0, boxed: true,
     get reach() { return state.q ? DECOR_REACH * reach : 150; },
     setQuality(q: number) { state.q = Math.max(0, Math.min(3, q)); size(); last.set(1e9, 0, 0); },
     /** `centre` = the pod, `right` and `up` = the axes of the light's plane, `along` = where the pod flies */

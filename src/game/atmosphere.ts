@@ -4,10 +4,11 @@ import type { ThemeDef } from './data';
 import { macroTexture } from './textures';
 import type { SkyPhotos } from './render/skyPhotos';
 import { isHot, mirage } from './render/hotLand';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, uniform, vec2, vec3 } = TSL;
+const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, vec2, vec3 } = TSL;
 
 /** Valley-haze strength per theme (0 = none, e.g. space) */
 const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.2, malastare: 0.75, lava: 0.4, crystal: 0.5, aquilaris: 0.45, oovo: 0 };

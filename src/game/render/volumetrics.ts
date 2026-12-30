@@ -9,10 +9,11 @@ import { adaptLight } from '../portalLight';
 import { makeSunShafts, type SunShafts } from '../sunShafts';
 import type { Grade } from './grade';
 import { makeAirVolume, type AirVolume } from './airVolume';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, float, ivec2, mix, step, textureLoad, uniform, vec2, vec4 } = TSL;
+const { Fn, If, float, ivec2, mix, step, textureLoad, vec2, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

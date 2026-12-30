@@ -14,12 +14,13 @@ import type { GfxSettings } from '../settings';
 import { OCC_STEPS, SUN_ROOM, SUN_STEPS } from './groundPack';
 import { Layer } from './layer';
 import type { Prepass } from './prepass';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   Break, Fn, If, Loop, abs, builtinAOContext, builtinIndirectDiffuseContext, builtinShadowContext, clamp, dot, exp, float, floor, fract, getScreenPosition, getViewPosition,
-  interleavedGradientNoise, max, min, mix, normalize, rtt, screenCoordinate, screenUV, smoothstep, uniform, uv, vec2, vec3, vec4,
+  interleavedGradientNoise, max, min, mix, normalize, rtt, screenCoordinate, screenUV, smoothstep, uv, vec2, vec3, vec4,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;

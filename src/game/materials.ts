@@ -9,7 +9,7 @@ export { WEATHER };
 const {
   Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
-  oneMinus, select, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
+  oneMinus, select, smoothstep, texture, uv, vec2, vec3, vertexColor, min,
 } = TSL;
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
@@ -27,6 +27,7 @@ import type { SandLook } from './sandDeck';
 import { deposits, patches, settleEdge } from './groundSampling';
 import { TUNE } from './render/tuning';
 import { calmGloss, poolWaves, RELIEF_REACH, runoff, RUNOFF_TINT, selfShadow, soaked, TO_SUN, WEATHER } from './render/surface';
+import { uniform } from './render/shared';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):

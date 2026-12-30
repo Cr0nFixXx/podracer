@@ -14,10 +14,11 @@ import { GROUND_ORDER, type StaticBatcher } from './trackMesh';
 import { banked, wander } from './roadBank';
 import { insideDetention } from './detention';
 import { hasDesertBridges } from './desertBridges';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { fwidth, abs, clamp, color, float, length, max, mix, oneMinus, positionView, positionWorld, sin, smoothstep, time, uniform, uv } = TSL;
+const { fwidth, abs, clamp, color, float, length, max, mix, oneMinus, positionView, positionWorld, sin, smoothstep, time, uv } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));

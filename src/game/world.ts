@@ -84,6 +84,7 @@ import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS,
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
+import { lampsOn, shadowLamps, Sight, type ShadowBox } from './sight';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { ForestRuins, RUIN_ROOM, ruinSites } from './forestRuins';
 import { capsOf, GlowCaps, type Perch } from './glowCaps';
@@ -131,6 +132,7 @@ export interface World {
   update: (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => void;
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
   view: (cam: THREE.Vector3) => void;
+  /** right before a view is drawn: leaves out rocks and plants that neither the picture nor its shadows need */ look: (camera: THREE.PerspectiveCamera, scene: THREE.Object3D, boxes: readonly ShadowBox[] | null) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
   nearAudio: (pos: THREE.Vector3, out: LifeAudio, right?: THREE.Vector3) => void;
   /** how hard the ground trembles, 0 … 1 (Magma-Inferno, plan step 2NA) */ quake: () => number;
@@ -1073,6 +1075,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     for (const f of rockFields) f.update(cam, lodB2, shReach);
     breakage.show(cam);
   };
+  /** Right before a view is drawn: rocks and plants that neither the picture nor its shadows need stay out (sight.ts, plan step 4B). */
+  const sight = new Sight(); let lampList: THREE.Light[] = [], lampAge = 0;
+  const look = (camera: THREE.PerspectiveCamera, scene: THREE.Object3D, boxes: readonly ShadowBox[] | null) => {
+    if (lampAge-- <= 0) { lampList = shadowLamps(scene); lampAge = 180; }
+    if (!sight.set(camera, boxes, lampsOn(lampList))) return;
+    for (const f of rockFields) f.sift(sight);
+    plants?.sift(sight);
+  };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
     smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); foundry?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); if (cam) umland?.update(cam); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
@@ -1081,7 +1091,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
   return {
     breakage, setLodBias, setShadowReach, plants,
-    group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
+    group, heightAt, update, view, look, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); ambienceLight = k; }, strike: (k: number) => works?.strike(k),

@@ -16,10 +16,11 @@ import { rockGeometryOf } from '../rockKit';
 import { macroTexture } from '../textures';
 import { beside, CLAY, CLOTH, h2, heap, JAR, LEFT, OCHRE, overRoad, PLASTER, reach, RIGHT, room, RUST, TEAL, TIN, v3, WOOD, WOOD2, type FaceOf, type Input, type Lump, type Place } from './shared';
 import { TUNNEL_SHOULDER, tunnelArc, tunnelCeiling, type Sample, type TrackData } from '../trackBuilder';
+import { uniform } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, dot, float, length, normalView, oneMinus, positionLocal, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { abs, clamp, dot, float, length, normalView, oneMinus, positionLocal, positionViewDirection, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const PI = Math.PI;

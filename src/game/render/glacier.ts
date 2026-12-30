@@ -6,10 +6,11 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { WX, WZ } from '../duneSand';
 import { detailNormalTexture, macroTexture } from '../textures';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, min, mix, normalize, normalMap, normalView, normalWorldGeometry, oneMinus, positionView, positionWorld, pow, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor } = TSL;
+const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, min, mix, normalize, normalMap, normalView, normalWorldGeometry, oneMinus, positionView, positionWorld, pow, select, sin, smoothstep, sqrt, step, texture, uv, vec2, vec3, vec4, vertexColor } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type RGB = [number, number, number];

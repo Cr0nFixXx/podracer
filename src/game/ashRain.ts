@@ -8,10 +8,11 @@ import { dice } from './buildings';
 import { WX, WZ } from './duneSand';
 import { DAYLIGHT } from './render/glacier';
 import { macroTexture } from './textures';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { attribute, cameraPosition, float, fract, mix, oneMinus, smoothstep, texture, time, uniform, uv, varying, vec2, vec3, vec4 } = TSL;
+const { attribute, cameraPosition, float, fract, mix, oneMinus, smoothstep, texture, time, uv, varying, vec2, vec3, vec4 } = TSL;
 
 /** the course on which it falls in every weather */
 export const fallsAsh = (course: string): boolean => course === 'ashfall';

@@ -5,10 +5,11 @@
 // DIFFERENCE to the formula is kept (`drift`), so a particle nobody touches flies exactly as before, and without compute (WebGL2) all do.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { uniform, uniformArray } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, Loop, clamp, dot, exp, float, instanceIndex, instancedArray, length, max, smoothstep, storage, uniform, uniformArray, vec3, vec4 } = TSL;
+const { Fn, If, Loop, clamp, dot, exp, float, instanceIndex, instancedArray, length, max, smoothstep, storage, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

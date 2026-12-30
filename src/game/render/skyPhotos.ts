@@ -32,6 +32,7 @@ import snow_dusk from '../../assets/sky/snow_dusk.webp';
 import soil from '../../assets/sky/soil.webp';
 import sulphur from '../../assets/sky/sulphur.webp';
 import violet from '../../assets/sky/violet.webp';
+import { uniform } from './shared';
 
 const URLS: Record<SkyName, string> = {
   amber, ash_day, ash_dusk, cumulus, dry_dawn, dry_day, dry_dusk, frost_dawn, frost_dusk, gold, haze, mist, murk, night_ash, night_blue, night_clear, night_moon, night_rise,
@@ -39,7 +40,7 @@ const URLS: Record<SkyName, string> = {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { asin, atan, attribute, cameraPosition, clamp, dot, exp, float, length, max, mix, normalWorldGeometry, normalize, positionWorld, smoothstep, texture, uniform, vec2, vec3 } = TSL;
+const { asin, atan, attribute, cameraPosition, clamp, dot, exp, float, length, max, mix, normalWorldGeometry, normalize, positionWorld, smoothstep, texture, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

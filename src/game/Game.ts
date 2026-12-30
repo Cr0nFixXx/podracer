@@ -1,4 +1,7 @@
 import * as THREE from 'three/webgpu';
+import { FrameMeter } from './frameMeter';
+import { quickDraw } from './render/quickDraw';
+import type { ShadowBox } from './sight';
 import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvSnap, type EnvTimeline } from './environment';
 import type { ThemeDef } from './data';
 import { WEATHER } from './materials';
@@ -192,7 +195,7 @@ export class Game {
   flight: IntroFlight | null = null; flightDist = 0; private flightPose: FlightPose = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, roll: 0 }; private flightRoll = 0; private flightSpeed = 0;
   countdown = 4; raceTime = 0; clock = 0; acc = 0; lastT = 0;
   /** the test run (bench.ts): it drives the clock, an autopilot flies the player's pod */ bench: Bench | null = null;
-  hudTimer = 0; mapTimer = 0; fps = 60; fpsAcc = 0; fpsCount = 0;
+  hudTimer = 0; mapTimer = 0; fps = 60; private readonly meter = new FrameMeter();
   finishShown = false; postTimer = 0;
   gripMul = 1; /** engine-heat factor of climate and weather (EnvFx.heat) */ heatMul = 1; private snowAcc = 0; lastBeep = 99;
   raf = 0; ro: ResizeObserver | null = null;
@@ -400,7 +403,7 @@ export class Game {
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
-    r.drawingPipeline = new CoursePipeline(this.views.map(v => v.camera), this.world.group);
+    r.drawingPipeline = new CoursePipeline(this.views.map(v => v.camera), this.world.group); quickDraw(r); // (what stands still is only drawn, render/quickDraw.ts)
 
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur); window.addEventListener('focus', this.onFocus);
@@ -634,10 +637,9 @@ export class Game {
     this.raf = requestAnimationFrame(this.loop);
     if (this.bench) { if (!this.paused) this.bench.frame(this, now); return; } // (the test run keeps the clock itself)
     if (this.paused && !this.net) return; // (online the race goes on under the pause menu – the others are still flying)
-    let dt = (now - this.lastT) / 1000; this.lastT = now;
-    dt = Math.min(dt, 0.05);
-    this.fpsAcc += dt; this.fpsCount++;
-    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsCount / this.fpsAcc); this.fpsAcc = 0; this.fpsCount = 0; }
+    const gap = (now - this.lastT) / 1000; this.lastT = now;
+    this.fps = this.meter.tick(gap); // (the real time, not the one the simulation is allowed to see)
+    const dt = Math.min(gap, 0.05);
     this.update(dt);
     this.render(dt);
   };
@@ -1719,6 +1721,7 @@ export class Game {
       hz.strength.value += ((anyHaze ? this.profile.gfx.heatHaze ?? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);
+    this.world.look(this.camera, this.scene, (this.sunShadow as { boxes?: readonly ShadowBox[] }).boxes ?? null); // (what nobody can see stays out, sight.ts)
     post.render(dt);
   }
 

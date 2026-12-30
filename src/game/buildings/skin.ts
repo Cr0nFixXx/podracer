@@ -7,10 +7,11 @@ import { calmGloss } from '../render/surface';
 import { LeafMaterial } from '../flora/material';
 import { gustAt, WIND } from '../flora/wind';
 import { detailNormalTexture, macroTexture } from '../textures';
+import { uniform } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { length, Fn, abs, attribute, clamp, float, floor, fract, fwidth, max, mix, normalLocal, normalMap, normalWorldGeometry, normalize, oneMinus, positionLocal, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { length, Fn, abs, attribute, clamp, float, floor, fract, fwidth, max, mix, normalLocal, normalMap, normalWorldGeometry, normalize, oneMinus, positionLocal, positionWorld, sin, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

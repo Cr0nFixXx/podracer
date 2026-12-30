@@ -18,10 +18,11 @@ import { boulderState, gateDrop, rotorAngle, type Sample, type SetPiece, type Tr
 import { vaultAt } from './howler';
 import { pathOf, pieceOf } from './pipeworks';
 import { beside, CourseSet, h2, overRoad, PI, v3, type FaceOf, type Input, type Place } from './shared';
+import { uniform } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, exp, float, fract, max, mix, oneMinus, positionLocal, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { abs, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, exp, float, fract, max, mix, oneMinus, positionLocal, positionWorld, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSL;
 type V = THREE.Vector3;
 const FIRED = stuff(0x928b82, 0.7, 0), FADED = stuff(0x7d766e, 0.74, 0), SCORCH = stuff(0x57514b, 0.8, 0), PLATE = stuff(0x5c5650, 0.6, 1), STONE = stuff(0x413e3b, 0.92, 2);
 

@@ -10,10 +10,11 @@ import * as TSLmod from 'three/tsl';
 import type { Sample, TrackData } from '../trackBuilder';
 import { SURFACES } from '../surfaces';
 import { macroTexture } from '../textures';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, Loop, clamp, dot, exp, float, interleavedGradientNoise, max, min, mix, oneMinus, pow, rtt, screenCoordinate, screenUV, smoothstep, sqrt, tanh, texture, textureSize, uniform, vec2, vec3, vec4 } = TSL;
+const { Fn, If, Loop, clamp, dot, exp, float, interleavedGradientNoise, max, min, mix, oneMinus, pow, rtt, screenCoordinate, screenUV, smoothstep, sqrt, tanh, texture, textureSize, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type RGB = [number, number, number];

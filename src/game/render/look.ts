@@ -4,10 +4,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { GfxSettings } from '../settings';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, clamp, dot, exp2, interleavedGradientNoise, max, mix, renderOutput, screenCoordinate, uniform, vec3, vec4 } = TSL;
+const { Fn, clamp, dot, exp2, interleavedGradientNoise, max, mix, renderOutput, screenCoordinate, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

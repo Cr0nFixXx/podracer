@@ -8,10 +8,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { CornerWindow, FADE, reliefTile, RING_CELL, RING_HALF, TILE, TILE_N, WRAP_HALF, type Corners } from './nearRelief';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, abs, float, floor, fract, ivec2, max, mod, normalize, oneMinus, positionGeometry, positionWorld, sign, smoothstep, sqrt, step, texture, textureLoad, uniform, varyingProperty, vec2, vec3 } = TSL;
+const { Fn, abs, float, floor, fract, ivec2, max, mod, normalize, oneMinus, positionGeometry, positionWorld, sign, smoothstep, sqrt, step, texture, textureLoad, varyingProperty, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

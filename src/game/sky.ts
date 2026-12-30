@@ -5,10 +5,11 @@ import { SKY_GRADE } from './radiance';
 import { cloudAtlas, macroTexture } from './textures';
 import type { SkyPhotos } from './render/skyPhotos';
 import { companionDisc, isHot } from './render/hotLand';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { asin, atan, cameraProjectionMatrix, cross, dot, exp, float, max, mix, modelViewMatrix, normalize, oneMinus, positionLocal, pow, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSL;
+const { asin, atan, cameraProjectionMatrix, cross, dot, exp, float, max, mix, modelViewMatrix, normalize, oneMinus, positionLocal, pow, sin, smoothstep, step, texture, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));

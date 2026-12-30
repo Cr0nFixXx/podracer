@@ -126,6 +126,8 @@ import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/bord
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
+import { CAST_FAR, CAST_NEAR, Sight } from '../../src/game/sight';
+import { FrameMeter } from '../../src/game/frameMeter';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
@@ -2001,6 +2003,31 @@ test('rock kit: every rock is drawn once, in the level its distance asks for, ho
     ok(field.meshes.every(m => m.visible === m.count > 0), 'an empty object is drawn'); ok(field.meshes.length <= 32, `${field.meshes.length} objects`);
   }
   ok(seen.size >= 3, `levels used: ${[...seen].join()}`); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
+});
+test('sight: the picture and every shadow box find each rock they need, and leave out the rest', () => {
+  const forms = rockForms('desert', 'stone', 1), rnd = seeded(31), spots: RockSpot[] = Array.from({ length: 700 }, (_, i) => { const size = 0.6 + rnd() * 9; return { form: i % forms.length, size, seat: [i, 0, 0, 1], matrix: new THREE.Matrix4().makeScale(size, size, size).setPosition(rnd() * 1600 - 800, rnd() * 40, rnd() * 1600 - 800) }; });
+  const group = new THREE.Group(), field = new RockField(forms, spots, new THREE.MeshBasicMaterial(), group, { name: 'stones', family: 'stone', quality: 1, gone: 900, view: 3000 }), camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.8, 9500), sight = new Sight();
+  const box = (half: number, far: boolean, at: THREE.Vector3, sun: THREE.Vector3) => { const r = new THREE.Vector3(sun.z, 0, -sun.x).normalize(), u = new THREE.Vector3().crossVectors(sun, r).normalize(); return { half, far, matrix: new THREE.Matrix4().makeScale(1 / half, 1 / half, 1).multiply(new THREE.Matrix4().makeBasis(r, u, sun).setPosition(at).invert()) }; };
+  const inSet = (list: THREE.InstancedMesh[]) => { const out = new Set<number>(); for (const m of list) for (let k = 0; k < m.count; k++) { const i = (m.geometry.getAttribute('aSeat').array as Float32Array)[k * 4]; ok(!out.has(i), `rock ${i} twice in one set`); out.add(i); } return out; };
+  const frustum = new THREE.Frustum(), ball = new THREE.Sphere(); let dropped = 0, checks = 0;
+  for (let step = 0; step < 40; step++) {
+    camera.position.set(rnd() * 900 - 450, 6 + rnd() * 20, rnd() * 900 - 450); camera.rotation.set((rnd() - 0.5) * 0.5, rnd() * 6.283, (rnd() - 0.5) * 0.5, 'YXZ'); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+    const sun = new THREE.Vector3(rnd() - 0.5, 0.25 + rnd(), rnd() - 0.5).normalize(), boxes = [box(9, false, camera.position, sun), box(60, false, camera.position, sun), box(700, true, camera.position, sun)];
+    field.update(camera.position, 1, 400); sight.set(camera, boxes, [{ x: camera.position.x + 90, y: 5, z: camera.position.z, r: 14 }]); field.sift(sight);
+    const seen = inSet(field.meshes), near = inSet(field.casters.filter(m => m.layers.mask === 1 << CAST_NEAR)), far = inSet(field.casters.filter(m => m.layers.mask === 1 << CAST_FAR)); ok(near.size + far.size > 0, 'nothing throws a shadow');
+    frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
+    spots.forEach((s, i) => {
+      const g = forms[s.form].levels[0]; ball.copy(g.boundingSphere!).applyMatrix4(s.matrix); const q = ball.center.clone(); checks++;
+      if (!field.shownAt(i)) return; if (frustum.intersectsSphere(ball)) ok(seen.has(i), `rock ${i} is in the picture and not drawn (step ${step})`); else if (!seen.has(i)) dropped++;
+      for (const b of boxes) { const p = q.clone().applyMatrix4(b.matrix); if (Math.abs(p.x) * b.half < b.half + ball.radius && Math.abs(p.y) * b.half < b.half + ball.radius && field.throwsAt(i)) ok((b.far ? far : near).has(i), `rock ${i} throws into the box of ${b.half} m and is missing (step ${step})`); }
+    });
+    ok(field.meshes.every(m => !m.castShadow), 'the objects of the picture throw shadows as well');
+  }
+  ok(dropped > checks * 0.4, `only ${dropped} of ${checks} left out`); sight.set(camera, null); field.sift(sight); eq(field.casters.reduce((a, m) => a + m.count, 0), 0, 'casters without boxes:'); ok(field.meshes.some(m => m.castShadow), 'without boxes the objects of the picture have to throw'); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
+});
+test('frame meter: a slow picture is shown as slow, and a pause in the background is none', () => {
+  const m = new FrameMeter(); for (let i = 0; i < 12; i++) m.tick(0.1); eq(m.fps, 10, 'ten pictures a second:'); for (let i = 0; i < 30; i++) m.tick(0.25); eq(m.fps, 4, 'four pictures a second:');
+  m.tick(30); eq(m.fps, 4, 'after half a minute in the background:'); for (let i = 0; i < 200; i++) m.tick(1 / 120); ok(Math.abs(m.fps - 120) <= 1, `120 pictures a second shown as ${m.fps}`);
 });
 test('groves: giant trees have layered crowns inside their reserved footprint without moving the ruins', () => {
   for (const height of [132, 161, 194]) {

@@ -3,10 +3,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { TUNE } from './tuning';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Break, Fn, If, Loop, abs, cameraPosition, clamp, cos, dFdx, dFdy, dot, float, length, max, min, mix, normalWorldGeometry, normalize, oneMinus, positionWorld, smoothstep, sqrt, texture, time, uniform, vec2, vec3 } = TSL;
+const { Break, Fn, If, Loop, abs, cameraPosition, clamp, cos, dFdx, dFdy, dot, float, length, max, min, mix, normalWorldGeometry, normalize, oneMinus, positionWorld, smoothstep, sqrt, texture, time, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

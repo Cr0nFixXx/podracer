@@ -4,10 +4,11 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { EnvFx } from './environment';
 import type { Particles } from './particles';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, mix, oneMinus, pow, uniform, uv, vec3 } = TSL;
+const { abs, attribute, mix, oneMinus, pow, uv, vec3 } = TSL;
 
 // 64 main stepped-leader segments + 5 × 14 primary forks + 7 × 7 hairline twigs = 183 segments (core + soft corona ribbon each)
 const MAIN_DEPTH = 6; // 2^6 = 64 segments

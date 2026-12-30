@@ -3,10 +3,11 @@
 // back. The materials read the uniforms, the game only sets them once per picture.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { uniform, uniformArray } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, clamp, dot, exp, float, length, max, mix, sin, smoothstep, uniform, uniformArray, vec2, vec3 } = TSL;
+const { Fn, clamp, dot, exp, float, length, max, mix, sin, smoothstep, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

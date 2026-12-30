@@ -31,10 +31,11 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { CSM_FAR, CSM_SPLIT, type ShadowMapRef } from './sunShadow';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, Loop, abs, clamp, dot, exp, float, getViewPosition, interleavedGradientNoise, length, log, log2, luminance, max, min, oneMinus, pow, rtt, screenCoordinate, screenUV, smoothstep, step, texture, textureSize, uniform, vec2, vec4 } = TSL;
+const { Fn, If, Loop, abs, clamp, dot, exp, float, getViewPosition, interleavedGradientNoise, length, log, log2, luminance, max, min, oneMinus, pow, rtt, screenCoordinate, screenUV, smoothstep, step, texture, textureSize, vec2, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 

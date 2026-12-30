@@ -11,10 +11,11 @@ import { ALARM, DARK, GAP, IRON, Works } from './buildings/parts';
 import { done, type Piece } from './buildings/pieces';
 import { billetSkin } from './foundryLand';
 import { plumeSkin, spoutGeometry, type Spout } from './render/plumes';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { attribute, cameraProjectionMatrix, cameraViewMatrix, exp, max, oneMinus, smoothstep, uniform, uv, vec3, vec4 } = TSL;
+const { attribute, cameraProjectionMatrix, cameraViewMatrix, exp, max, oneMinus, smoothstep, uv, vec3, vec4 } = TSL;
 type V = THREE.Vector3;
 const PI = Math.PI, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const FIRED = stuff(0x8d867d, 0.72, 0), FADED = stuff(0x766f68, 0.76, 0), SCORCH = stuff(0x4d4844, 0.82, 0), STONE = stuff(0x3f3c39, 0.92, 2), PLATE = stuff(0x5a544f, 0.6, 1);

@@ -12,10 +12,11 @@ import { meltLight } from './lavaCrust';
 import type { Ground, Plant } from './refineryLand';
 import { macroTexture } from './textures';
 import type { TrackData } from './trackBuilder';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, exp, float, max, mix, oneMinus, positionWorld, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, exp, float, max, mix, oneMinus, positionWorld, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSL;
 type V = THREE.Vector3;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 

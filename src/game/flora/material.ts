@@ -5,12 +5,13 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { LeafAtlas } from './leafAtlas';
 import { gustAt, washAt, WIND } from './wind';
+import { uniform } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   Fn, If, abs, attribute, cameraViewMatrix, clamp, dFdx, dFdy, dot, float, interleavedGradientNoise, length, mix, normalGeometry, normalView, normalize, positionGeometry, positionViewDirection, positionWorld,
-  screenCoordinate, sin, smoothstep, step, texture, uniform, uv, varyingProperty, vec2, vec3, vec4,
+  screenCoordinate, sin, smoothstep, step, texture, uv, varyingProperty, vec2, vec3, vec4,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;

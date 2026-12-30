@@ -18,13 +18,14 @@ import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
 import { brook, STREAMS } from './streams';
 import { duneLayer, type DuneMap } from './duneSand';
 import { WIND_DIR, type SeaState } from './seaState';
+import { uniform } from './render/shared';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, int, length, max, min, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
-  positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
+  positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uv, vec2, vec3, vec4, vertexColor,
 Fn, exp,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

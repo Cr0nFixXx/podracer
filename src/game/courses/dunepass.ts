@@ -19,10 +19,11 @@ import { SURF, surfacePalette, SURFACES } from '../surfaces';
 import { macroTexture } from '../textures';
 import type { TrackData } from '../trackBuilder';
 import { beside, CLAY, CLOTH, CourseSet, flameGeometry, flameSkin, h2, heap, JAR, loam, OCHRE, PI, PLASTER, RUST, TEAL, v3, WOOD, WOOD2, type Input, type Lump, type Place } from './shared';
+import { uniform } from '../render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, dot, normalView, oneMinus, positionViewDirection, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { abs, clamp, dot, normalView, oneMinus, positionViewDirection, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

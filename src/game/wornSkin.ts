@@ -5,10 +5,11 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { COAT } from './render/coat';
 import { macroTexture } from './textures';
+import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, bumpMap, clamp, float, min, mix, normalGeometry, oneMinus, positionGeometry, smoothstep, texture, uniform, vec2, vec3, vec4 } = TSL;
+const { abs, attribute, bumpMap, clamp, float, min, mix, normalGeometry, oneMinus, positionGeometry, smoothstep, texture, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 type Lit = THREE.MeshStandardNodeMaterial;

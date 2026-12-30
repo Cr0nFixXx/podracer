@@ -5,10 +5,11 @@
 // (dustDevils.ts). Game.ts calls `set` once per change of the weather or the hour.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { cameraPosition, clamp, dot, exp, float, fwidth, length, max, min, mix, oneMinus, positionWorld, sin, smoothstep, time, uniform, vec3 } = TSL;
+const { cameraPosition, clamp, dot, exp, float, fwidth, length, max, min, mix, oneMinus, positionWorld, sin, smoothstep, time, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
