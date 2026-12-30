@@ -2,7 +2,7 @@
 
 **Nächste Aktion:** Schritt 4A schon während Teil 1 einbauen, sobald 1B steht. Ohne Messstand lässt sich kein Budget prüfen.
 
-**Stand:** 4A geliefert. 4B begonnen mit **4BA** (Bildrate ohne sichtbare Verluste, Issue #33), [Bericht](docs/verlauf/2026-12-30-bildrate.md). Offen in 4B: Verdeckungsprüfung auf der Karte, Fernbauten zusammenfassen, Zwischenspeicher für die Schatten der ruhenden Welt. Zeitklassen S/M/L/XL: siehe [Teil 1](PLAN.PART1.md).
+**Stand:** 4A geliefert. 4B begonnen mit **4BA** (Bildrate ohne sichtbare Verluste, Issue #33), [Bericht](docs/verlauf/2026-12-30-bildrate.md), und **4BB** (Verdeckungsprüfung auf der Karte, eigene Schattenkarte für den Racer, Zwischenspeicher für die fernen Schatten), [Bericht](docs/verlauf/2026-12-30-verdeckung.md). Offen in 4B: Fernbauten zusammenfassen, weiche Detailwechsel, die 120-m-Schattenkarte unter Baumkronen. Zeitklassen S/M/L/XL: siehe [Teil 1](PLAN.PART1.md).
 
 ## Zielwerte
 

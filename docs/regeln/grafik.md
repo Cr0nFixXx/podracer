@@ -74,14 +74,18 @@ Three.js r188, Renderer und Node-Materialien aus `three/webgpu`, Shaderbausteine
 
 `sectorView` gruppiert räumlich zusammengehörende Inhalte. [CoursePipeline und RidgeMask](../../src/game/courseView.ts) begrenzen Indexbereiche nur im passenden Kameradurchlauf. Spiegel, Schatten und bewegte Objekte brauchen ihre eigene Sicht. Im Zweifel zeichnen. Bei Vergleichen Auflösung, Stufe, Kamera, Feld und Aufwärmzustand gleich halten. [Pod-Grenzen](pods.md) · [Ultra-Ziel](../adr/0002-ultra-targets-a-gaming-pc.md)
 
-### Was ein Bild kosten darf (30.12.2026, 4BA)
+### Was ein Bild kosten darf (30.12.2026, 4BA und 4BB)
 
 1. **Globale Werte aus [shared.ts](../../src/game/render/shared.ts):** `uniform` und `uniformArray` nie direkt aus `three/tsl` nehmen, sonst liegt der Wert im Puffer jedes Objekts. Ein Wert je Objekt kommt über `onObjectUpdate`, nie über `onBeforeRender`.
 2. **Felder mit `frustumCulled = false` brauchen drei Listen:** Bild, nahe Schatten, ferne Schatten ([sight.ts](../../src/game/sight.ts)). Eine einzige Liste geht vollständig in alle Schattenkarten. Muster: `RockField.sift`, `Stand.sift`. Aufgerufen wird `world.look` direkt vor dem Zeichnen, je Ansicht.
-3. **Nur Schatten:** Ebenen `CAST_NEAR` und `CAST_FAR`. Eine neue Schattenlampe bekommt `CAST_NEAR` über `shadowLamps` von selbst.
+3. **Nur Schatten:** Ebenen `CAST_NEAR`, `CAST_FAR` und für Lampen `CAST_POD`. Eine neue Schattenlampe bekommt ihre Ebenen über `shadowLamps` von selbst.
 4. **[quickDraw.ts](../../src/game/render/quickDraw.ts) hängt an Three.js r188** und schaltet sich bei jeder anderen Revision ab. Beim Aktualisieren `_renderObjectDirect` neu vergleichen. Zum Gegenprüfen `__LONG_DRAW = true` setzen: Das Bild muss gleich bleiben.
 5. **Zeit im Prüfstand messen:** je Bild auf `requestAnimationFrame` warten. Schneller hintereinander zeichnet Three.js den Durchgang nicht noch einmal, die Zahl sieht dann viel zu gut aus. Maßgeblich ist der Messlauf (`tools/harness/runde.mjs`).
-6. **Bilder alt gegen neu vergleichen:** Neue Objekte verschieben die Zufallsfolge, am Start stehen dann andere Gegner. Ansichten `chase_…` und `kurve` nehmen.
+6. **Bilder alt gegen neu vergleichen:** Neue Objekte verschieben die Zufallsfolge, am Start stehen dann andere Gegner. Ansichten `chase_…` und `kurve` nehmen. Wolkenschatten hängen an der Shaderzeit: für einen genauen Vergleich `nodeFrame.time` festhalten.
+7. **Verdecktes liegt auf der Ebene `UNSEEN`** ([behind.ts](../../src/game/render/behind.ts)). Jede neue Schattenkamera muss sie einschalten, sonst verlieren verdeckte Bauten ihren Schatten. Wer seine Eckpunkte im Shader aus den eigenen Grenzen hinausbewegt, setzt `frustumCulled = false`.
+8. **Die kleine Schattenkarte enthält nur den eigenen Racer**, in der 120-m-Karte fehlt er. `sunShadow.own` muss auf das gezeichnete Modell zeigen.
+9. **Schatten in der Prüfseite abschalten:** vor jedem Bild `sunShadow.update` aufrufen, sonst bleibt die alte Karte stehen und die Probe zeigt nichts.
+10. **Ein Netz über die ganze Strecke** mit mehr als 260.000 Dreiecken zerlegt [pieces.ts](../../src/game/render/pieces.ts) beim Weltbau. Wird es zur Laufzeit ein- und ausgeschaltet, gilt das nur für das erste Stück.
 
 ## Stufen und Regler
 

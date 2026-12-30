@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `1e84b745b1e8a40cc391991b8c678c1268f3ff61`
+**Last Successful Commit:** `e281a054d967558a39851df328d33ac3dc979403`
 
 **Remote:** `origin`
 
@@ -121,7 +121,7 @@ Part of the Skill: arena-wa-state
    - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
-   - [ ] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
+   - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
    - [ ] *4C: Shader und Ladezeit*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
@@ -160,20 +160,21 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4BB
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebGL2) ist beantwortet. Plan 4B, Punkte 1 und 3.
+Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebGL2) ist beantwortet, dort wird auf ein „Go“ gewartet. Plan 4B, Punkte 1 und 3.
 
 **Befund:** Hinter Wänden wurde mitgezeichnet: 247 von 458 Aufrufen am Boonta-Kessel, 318 von 592 am Dschungelfluss. Am Fluss kosteten allein die beiden kleinen Schattenkarten 34 von 96 ms, weil Baumkronen die 18 m breite Karte des Racers dutzendfach überdeckten. Die ferne Schattenkarte wurde jedes zweite Bild vollständig neu gezeichnet.
 
 **Geändert:** Verdeckungsprüfung auf der Karte (`render/behind.ts`, nur WebGPU), kleine Schattenkarte nur noch mit dem eigenen Racer, ferne Karte bleibt 48 m lang stehen und Bewegtes kommt darüber (`render/cascades.ts`), eigene Liste für Lampen (`sight.ts`), große Netze in Abschnitten (`render/pieces.ts`).
 
+**Ergebnis im Flug, Ultra 1080p:** Boonta-Kessel 65,0 → 62,3 ms, Dschungelfluss 88,2 → 77,8 ms. Ruckler unverändert. [Bericht](docs/verlauf/2026-12-30-verdeckung.md)
+
 ### NEXT STEP
 
-0. **4BB prüfen:** Pflichtprüfungen auf dem veröffentlichten Commit, Messlauf Ultra 1920 x 1080 gegen `61a921a`, dann Bericht und Regeln.
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **4B weiter:** Verdeckungsprüfung auf der Karte, danach Zwischenspeicher für die ferne Schattenkarte, Extrem messen.
+3. **4C, Punkt 4:** Ruckler in der Fahrt. Protokollieren, welche 14 bis 16 Pipelines am Boonta-Kessel und am Dschungelfluss erst während der Fahrt entstehen, dann vor dem Start bauen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -232,7 +233,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 #### FILES
 
 - `src/game/render/behind.ts`, `render/pieces.ts` (neu), `render/cascades.ts`, `render/pipeline.ts`, `sight.ts`, `rockKit.ts`, `flora/stand.ts`, `sunShadow.ts`, `world.ts`, `Game.ts` (zwei Aufrufe): Verdeckung, eigene Schattenkarte, ferner Schattenspeicher, große Netze in Abschnitten (4BB).
-- `tools/ci/unit.ts`: vier neue Tests, `sight:` erweitert (4BB).
+- `tools/ci/unit.ts`: vier neue Tests, `sight:` erweitert. `tools/harness/spaet.js`, `verdeckt.js` (neu): Proben zur Verdeckung (4BB).
 - `src/game/sight.ts`, `render/shared.ts`, `render/quickDraw.ts`, `frameMeter.ts` (neu), `rockKit.ts`, `flora/stand.ts`, `flora/index.ts`, `render/cascades.ts`, `render/mirror.ts`, `world.ts`, `Game.ts`: Bildrate ohne sichtbare Verluste (4BA).
 - 46 Dateien unter `src/game/`: `uniform` kommt aus `render/shared.ts` statt aus `three/tsl` (4BA).
 - `tools/harness/runde.mjs`: Messlauf aus dem Mehrdatei-Bau (`build/`). `tools/ci/unit.ts`: zwei Tests (4BA).
@@ -281,6 +282,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4BB:** Verdeckung und Schatten. Beleg: Pflichtprüfungen auf `e281a054d967558a39851df328d33ac3dc979403`, [Bericht](docs/verlauf/2026-12-30-verdeckung.md).
 - **2Q, 2QA, 2QB:** Oovo IV mit beiden Strecken. Beleg: Pflichtprüfungen auf `97610f856f1f450e8435e3eaee4c001dc9a28fca`, [Bericht](docs/verlauf/2026-12-29-oovo.md).
 - **2P, 2PA, 2PB:** Aquilaris mit beiden Strecken. Beleg: Pflichtprüfungen auf `ec2b52ee582d932d7b4f0ceee5e8440650519aa7`, [Bericht](docs/verlauf/2026-12-29-aquilaris.md).
 - **2OB:** Kronendach-Ring. Beleg: Pflichtprüfungen auf `ba13a1cff05d61e8e93c41a4628f1f0b489710c8`, [Bericht](docs/verlauf/2026-12-29-kronendach.md).
@@ -322,8 +324,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| ausstehend | 4BB | `THIS` | `s54_gates.sh` auf der CPU-Sandbox (check, harness:build, build:web, check:net) | PENDING | |
-| ausstehend | 4BB | `THIS` | Bilder alt gegen neu und Messlauf Ultra 1920 x 1080 gegen `61a921a` auf der GPU-Sandbox | PENDING | |
+| 2026-12-30T15:58Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | Probe im Flug (`spaet.js`): kommt Verdecktes zu spät zurück? Boonta-Kessel und Dschungelfluss, je 420 Bilder bei 60 und 200 bei 20 Bildern/s | PASS | 0, 1, 0 und 1 Bild mit einem zu späten Objekt, jeweils ein Bild lang. |
+| 2026-12-30T15:55Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | Messlauf Ultra 1920 x 1080, 15 s, gegen `61a921a`, direkt nacheinander | PASS | Boonta-Kessel 65,0 → 62,3 ms, Dschungelfluss 88,2 → 77,8 ms, gleicher Zielpunkt, keine Meldungen. 1-%-Wert 7,1 → 6,1 und 6,8 → 5,9. |
+| 2026-12-30T15:43Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | `s54_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 557 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-30T15:42Z | 4BB | `e281a054d967558a39851df328d33ac3dc979403` | Bilder alt gegen neu, Ultra: Boonta-Kessel drei Ansichten, Dschungelfluss vier bei gleicher Shaderzeit | PASS | 36 bis 54 dB, höchstens 1,06 % der Punkte über 8 Stufen. |
+| 2026-12-30T15:40Z | 4BB | Arbeitsbaum | `npm run build` (nur für die Vorschau-Umgebung, keine Pflichtprüfung) | PASS | Eine Datei mit 77 MB, 25 s. |
 | 2026-12-30T15:47Z | 4BB | `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8` | Bilder alt gegen neu, fünf Ansichten, Ultra (GPU-Sandbox) | FAIL | Am Start des Boonta-Kessels fehlte ein Teil des Racer-Schattens: Die kleine Karte lag um den Physikpunkt, das Modell reicht bis 21,5 m davon weg. Karte liegt jetzt um die Mitte des Modells. |
 | 2026-12-30T15:45Z | 4BB | `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8` | `s54_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 557 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T04:40Z | 2S | `1e84b745b1e8a40cc391991b8c678c1268f3ff61` | je Planet eine ganze Runde mit dem Autopiloten auf WebGPU, Stufe Hoch (`runden3.sh`) | PASS | Acht von acht, kein Absturz, keine Meldung, [Bilder](docs/verlauf/2026-12-30-abnahme-teil2.md). |
@@ -518,7 +523,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4BB: kleine Schattenkarte um die Mitte des gezeichneten Racers, Test dazu.
+- `THIS`: 4BB: Quittung mit Messwerten, Bericht, Regeln, Proben im Repo. Kein Spielcode.
+- **`e281a054d967558a39851df328d33ac3dc979403`:** 4BB: kleine Schattenkarte um die Mitte des gezeichneten Racers, Test dazu.
 - `d37d5ef9e96ea4cc91ab1afce1a0c612461f7fb8`: 4BB: verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferner Schattenspeicher, große Netze in Abschnitten.
 - **`61a921a58e436c74a893dac6ff3781bb9b1d5712`:** 2S: Abnahme abgeschlossen, WebGL2-Bilder. Nur Dokumente.
 - **`f9f32f7f6f5ab308f69de312040dac6032afe788`:** 2S: ganze Runde je Planet, Abnahmebericht. Nur Dokumente.

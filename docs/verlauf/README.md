@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 30.12. | [Bildrate: was hinter einer Wand steht, wird nicht gezeichnet](2026-12-30-verdeckung.md) | Messlauf vorher und nachher, Bilder alt gegen neu bei gleicher Shaderzeit, Probe im Flug, vier neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 30.12. | [Bildrate: nur noch zeichnen, was man sieht](2026-12-30-bildrate.md) | Messlauf vorher und nachher auf der GPU-Sandbox, Bilder alt gegen neu, drei Modultests. Auf der RTX 4090 nicht gemessen |
 | 30.12. | [Abnahme Teil 2](2026-12-30-abnahme-teil2.md) | Je Planet eine ganze Runde auf WebGPU und eine Strecke auf WebGL2, Kontaktbogen aller 17 Strecken, Flussläufe des Dschungelfluss-Sprints |
 | 30.12. | [Malastare und Mustafar: vier Strecken, vier Handschriften](2026-12-30-malastare-mustafar.md) | Vorher und nachher an gleicher Stelle, 56 Bauteile aus Blender, Gabelungen von Gegnern geflogen, drei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
