@@ -49,16 +49,16 @@ class Hull {
   private readonly cells = new Map<number, number[]>(); private readonly tris: number[] = []; private readonly nors: number[] = [];
   private readonly T = new THREE.Triangle(); private readonly q = V();
   constructor(buckets: Buckets, cut: Map<string, [number, number][]>, private readonly box: THREE.Box3) {
-    const { min: lo, max: hi } = box, C = Hull.C, dim = [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z].map(d => Math.ceil(d / C));
+    const { min: lo, max: hi } = box, C = Hull.C, dim = [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z].map(d => Math.ceil(d / C)), L = [lo.x, lo.y, lo.z], H = [hi.x - lo.x, hi.y - lo.y, hi.z - lo.z], from = [0, 0, 0], to = [0, 0, 0];
     for (const [key, g] of buckets) {
       if (NOT_SHEET.has(key) || !g.index) continue; const ix = g.index.array, P = restPositions(g), N = g.attributes.normal?.array, gone = cut.get(key) ?? []; let r = 0;
       for (let i = 0; i < ix.length; i += 3) {
         while (r < gone.length && i >= gone[r][1]) r++;
         if (r < gone.length && i >= gone[r][0]) { i = gone[r][1] - 3; continue; }
-        const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, from = [0, 0, 0], to = [0, 0, 0]; let out = false;
+        const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; let out = false;
         for (let k = 0; k < 3; k++) {
-          const l = lo.getComponent(k), s = min(P[a + k], P[b + k], P[c + k]) - l, e = max(P[a + k], P[b + k], P[c + k]) - l;
-          if (e < 0 || s > hi.getComponent(k) - l) { out = true; break; } from[k] = max(0, Math.floor(s / C)); to[k] = min(dim[k], Math.floor(e / C));
+          const l = L[k], s = min(P[a + k], P[b + k], P[c + k]) - l, e = max(P[a + k], P[b + k], P[c + k]) - l;
+          if (e < 0 || s > H[k]) { out = true; break; } from[k] = max(0, Math.floor(s / C)); to[k] = min(dim[k], Math.floor(e / C));
         }
         if (out) continue; const id = this.tris.length; this.tris.push(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]); if (N) this.nors.push(N[a], N[a + 1], N[a + 2], N[b], N[b + 1], N[b + 2], N[c], N[c + 1], N[c + 2]);
         for (let z = from[2]; z <= to[2]; z++) for (let y = from[1]; y <= to[1]; y++) for (let x = from[0]; x <= to[0]; x++) { const k = x + y * 256 + z * 65536, l = this.cells.get(k); if (l) l.push(id); else this.cells.set(k, [id]); }
@@ -78,9 +78,16 @@ class Hull {
   }
   /** the skin below a part, cut into small triangles: those whose middle lies in a covered cell and that look away from `mid` */
   scar(under: Set<number>, mid: THREE.Vector3, most: number) {
+    // Only triangles near a covered cell are cut up. The cutter head of the Gabbro is so dense that cutting all of them cost half a second while the race loaded.
+    const near = new Set<number>(); for (const k of under) near.add(((k % 1024) >> 2) + ((Math.floor(k / 1024) % 1024) >> 2) * 256 + (Math.floor(k / 1048576) >> 2) * 65536);
+    const slot = (v: number) => (Math.round(v * 14) + 512) >> 2, covers = (a: number[], b: number[], c: number[]) => {
+      const x1 = slot(max(a[0], b[0], c[0])), y0 = slot(min(a[1], b[1], c[1])), y1 = slot(max(a[1], b[1], c[1])), z0 = slot(min(a[2], b[2], c[2])), z1 = slot(max(a[2], b[2], c[2]));
+      for (let x = slot(min(a[0], b[0], c[0])); x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) if (near.has(x + y * 256 + z * 65536)) return true;
+      return false;
+    };
     const out: number[] = [], t = this.tris, m = this.nors, e = max(0.075, min(0.22, Math.sqrt(under.size * 0.0051 * 3.3 / max(40, most))));
     const cut = (a: number[], b: number[], c: number[], deep: number) => {
-      if (out.length >= most * 18) return; const l = [a, b, c].map((p, i) => { const q = [b, c, a][i]; return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }), k = l.indexOf(max(...l));
+      if (out.length >= most * 18 || !covers(a, b, c)) return; const l = [a, b, c].map((p, i) => { const q = [b, c, a][i]; return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }), k = l.indexOf(max(...l));
       if (l[k] > e && deep < 14) { const [p, q, r] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b], h = p.map((v, i) => (v + q[i]) / 2); cut(p, h, r, deep + 1); cut(h, q, r, deep + 1); return; }
       if (under.has(cell((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3))) out.push(...a, ...b, ...c);
     };

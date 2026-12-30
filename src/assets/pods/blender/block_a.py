@@ -71,7 +71,8 @@ def cinder_motor():
     for i in range(5):
         a = 18 + 72 * i
         shell(a - 33, a + 33, 1.292, 2.58, 3.05, 'hull' if i % 2 == 0 else 'hull2', 0.045, 1.286, 0.15)
-        shell(a - 21, a + 21, 1.314, 2.66, 2.94, 'hull2' if i % 2 == 0 else 'hull', 0.016, 1.310, 0)
+        shell(a - 31, a + 31, 1.314, 2.66, 2.94,   # (wide enough for the signs of both engines: they share this body, the signs are mirrored)
+              'hull2' if i % 2 == 0 else 'hull', 0.016, 1.310, 0)
         put(box(0.100, 0.085, 0.50, S_(a + 36) @ T(0, 1.262, 2.80), (0.7, 0.94)), 'steel', 'graphite', 0.010 if Q else 0)
         for z in (2.64, 2.80, 2.96) if Q else ():
             bolt(S_(a + 36) @ T(0, 1.304, z) @ TOY, 0.017, 0.013, 'chrome', 'polished')
@@ -105,7 +106,7 @@ def cinder_motor():
         ring(r - 0.03, r + 0.022, (z0 + z1) / 2 - 0.012, (z0 + z1) / 2 + 0.012, 'copper' if k == 1 else 'steel', 'own' if k == 1 else 'titan', c, 0.003)
     # hinge frame of the shields, it closes the view as well
     put(lathe([(0.30, 0.02), (1.165, 0.02), (1.205, 0.07), (1.205, 0.24), (1.165, 0.29), (0.30, 0.29)], c, None, True), 'steel', 'graphite', 0.007 if Q else 0)
-    for a in C_FLAPS:
+    for a in C_FLAPS + (270,):   # (270: the outer shield of the left engine, flaps are mirrored, this body is not)
         for d in (-17, 0, 17):
             put(box(0.085, 0.080, 0.120, S_(a + d) @ T(0, 1.190, 0.290)), 'steel', 'titan', 0.007 if Q else 0)
     # burner and turbine lie bare

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 23
+**Session Number:** 24
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -86,7 +86,15 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZC
 
-**Status:** `PENDING_CHECKS` für Block A und den neuen Abgasstrahl (`THIS`, behebt das FAIL von `7b8e256`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 21:37 zum fünften Entwurf: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“, Nachtrag: Der Strahl liegt vor dem Auslass, muss realistisch austreten, je Pod angepasst.
+**Status:** `PENDING_CHECKS` für Block A und den Abgasstrahl (`THIS`, behebt das FAIL von `ecfc03b`). Auftrag: [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32), Urteil vom 29.12. 21:37 zum fünften Entwurf: „gut. mach mit den nächsten 4 Pods weiter und warte auf mein Go“, Nachtrag: Der Strahl liegt vor dem Auslass, muss realistisch austreten, je Pod angepasst.
+
+- **Sitzung 24, FAIL von `ecfc03b`, drei echte Fehler an Block A:**
+  1. **Schilder schwebten** 25 bis 45 mm vor dem Blech (alle vier Racer). Sie folgen jetzt der Verjüngung (`lean`) und bleiben auf ihrem Feld, gemessen 3 bis 16 mm, beide Seiten.
+  2. **Lampen:** Die des Gabbro stand 34 cm über dem Blech (Platz des alten Entwurfs), jetzt flache Leiste auf dem Kragen. Die des Aurora sitzt am Einlasskragen statt 46 cm dahinter.
+  3. **Ladezeit Gabbro:** Nahtsuche 1.116 auf 397 ms. `scar` in `podWounds.ts` zerteilt nur noch Dreiecke, die unter dem Teil liegen können. Prüfsummen aller 26 Racer in zwei Stufen vorher und nachher gleich.
+- **Sitzung 24, Cinder links:** Beide Triebwerke teilen sich den Körper aus Blender, gespiegelt werden nur Klappen und Schilder. Links fehlten deshalb die Schilderbleche und der Scharnierbock des größten Schilds. `cinder_motor` neu gebacken, nur dieses Teil in `triebwerk.json` geändert.
+- **Sitzung 24, 3ZE, Strahl dünner:** Das äußere Gas leuchtet am Rand stärker als innen und reißt mit dem Abstand auf. Vor dunklem Boden wirkte es wie ein fester Körper.
+- **Sitzung 24, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 77 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 23, 3ZC, Block A:** Cinder (Druckgehäuse in vier Stufen, Brenner im Fachwerk, fünf Schilde öffnen gegen den Wind), Aurora (schlanker Kern im halben Luftkanal, vier Klingen), Gabbro (Getriebeblock, acht Schubzylinder, sechs Düsen), Ironclad (zwei Druckkessel an acht Zugankern, zwei Düsen übereinander). Neu `block_a.py` mit 23 Teilen, darunter das Gondelheck des Gabbro (Seilwinde). Die vier alten Entwürfe sind gelöscht. [Bericht](docs/verlauf/teil3/2026-12-29-block-a.md)
 - **Sitzung 23, 3ZE, Abgasstrahl:** `march` rechnet in Metern ab der gemessenen Lippe, das Netz wird nicht mehr skaliert (`reach`, `open` in `userData`). Eigenschaften je Racer in neu `podJets.ts`. Auf „Hoch“ jetzt auch ein Lichtvolumen statt zweier Kegel. Die Kegel der fernen Gegner beginnen ebenfalls an der Lippe.
@@ -170,6 +178,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 24, Fehler an Block A:** `podCells3.ts` (Schilder), `lights.ts` (Aurora, Gabbro), `podWounds.ts` (`near`, `covers`), `render/exhaust.ts` (`torn`, `skin`), `block_a.py`, `triebwerk.json` (nur `cinder_motor`), `pods-baseline.json` (nur Cinder), Bericht, Regeln.
 - **Sitzung 23, 3ZC Block A und 3ZE:** neu `block_a.py`, `podJets.ts`, Bericht mit fünf Bildern. `triebwerk.py`, `triebwerk.json`, `gondel.py` und `gondel.json` (drei Teile gelöscht), `podCells3.ts` (vier Bauarten), `podCells.ts` und `podCellShop.ts` (alte Entwürfe gelöscht), `render/exhaust.ts` (neu geschrieben), `podEngineKit.ts` (`markOutlet`), `podMaterials.ts`, `podModel.ts`, `podNozzles.ts`, `podNozzleForms.ts`, `podCockpits.ts`, `lights.ts` (`lampSeats`), `data.ts` (vier Beschreibungen), `unitPods.ts`, `unit.ts`, `shaderlimits.ts`, Messdateien, vier Werksbilder, Regeln, ADR 0032.
 - **Sitzung 22, 3ZC, fünfter Entwurf:** neu `bausatz.py` und Bericht mit sechs Bildern. `bauart.py` (vier `*_technik`, `widder_ramme`, Einläufe), `triebwerk.py` (`grown`, Backliste), `triebwerk.json`, `podCells3.ts`, `podEngineKit.ts` (`markOutlet`), `podParts.ts`, `render/exhaust.ts` (`Port`, `portIn`), `lights.ts` (vier Lampen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`, `tools/ci/pods.ts` (zwei Budgets), `unitPods.ts` (zwei Tests), vier Werksbilder, Regeln, ADR 0032.
 - **Sitzung 21, 3ZC, vierter Entwurf:** `bauart.py`, `triebwerk.py`, `triebwerk.json` (neu `widder_brenner`, `nautil_rohr`), `podCells3.ts`, `podCellShop.ts` (`body` tauscht Legierungen), `podNozzleForms.ts` (`battery`, `organ`), `podNozzles.ts`, `podEngineKit.ts` (`splitFlame`), `podParts.ts`, `podAssembly.ts`, `podModel.ts`, `render/exhaust.ts` (`JetSize`, mehrere Strahlen in einer Hülle), `data.ts` (vier Beschreibungen), `podHulls.json`, `pods-baseline.json`, `unitPods.ts` (drei Tests angepasst), Regeln, ADR 0032, Bericht.
@@ -201,7 +210,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 29.12. 23:38 | 3ZC Block A, 3ZE | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | nur die Erwartung im Düsentest geändert |
+| 30.12. | 3ZC Block A, 3ZE | `THIS` | `gates.sh` (CPU-Maschine) | PENDING | |
+| 29.12. 23:46 | 3ZC Block A, 3ZE | `ecfc03b` | `gates.sh` (CPU-Maschine) | FAIL | drei Modultests: `Beschriftung` (Schilder 25 bis 43 mm vor dem Blech), `night lights` (Aurora, dahinter verdeckt der Gabbro), `Schaden: every part tears …` („brute 923 ms“). Strecken, Netz und alle Builds grün |
 | 29.12. 23:32 | 3ZC Block A, 3ZE | `7b8e256` | `gates.sh` (CPU-Maschine) | FAIL | nur `nozzle: bespoke nozzles cover 21 styles`: Es sind noch 20 Bauarten verbaut, `fighter`, `scarf` und `cluster` trägt niemand mehr. Alle anderen Tests, Audit und Strecken grün |
 | 29.12. 19:49 | 3ZC, 4. Entwurf | `e1e84e8` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 589 Modultests, Einzeldatei-Build 23 s |
 | 29.12. 21:11 | 3ZC, 5. Entwurf | `e536f91` | `gates.sh` (CPU-Maschine) | PASS | alle fünf, 593 Modultests, 26 Racer im Audit |
@@ -286,6 +296,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Bildrate mit zehn Gegnern** (Aufteilung der Kosten siehe CURRENT STEP, die Gegner sind es nicht)**:** 19 bis 20 Bilder/s auf WebGPU und rund 14 auf WebGL2 (Radeon Pro VII, 1080p, „Hoch“). Zeichnen kostet dort 46 bis 68 ms auf dem Prozessor, die Karte braucht 42 bis 57 ms. Mit sieben Gegnern sind es rund 22 Bilder/s, vor und nach Sitzung 13 gleich.
 - **`/tmp/sync.sh`-Falle (29.12.):** Wer geänderte Dateien gesammelt auf die CPU-Maschine legt, überschreibt dort frische Messdateien mit alten. Nach jedem `miss_p.sh` sofort beide zurückholen (Grund für das FAIL von `cf2c32a`).
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
+- **Vor der Pflichtprüfung auch `Beschriftung`, `night lights` und `Schaden: every part` fahren**, sobald ein Racer eine neue Bauart bekommt (Grund für das FAIL von `ecfc03b`). Ein Test bricht beim ersten Racer ab und verdeckt die folgenden.
 - **Vor der Pflichtprüfung die Gruppe `nozzle` fahren**, sobald ein Racer eine andere Düse bekommt: Der Test zählt die verbauten Bauarten (Grund für das FAIL von `7b8e256`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
@@ -300,7 +311,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZC: Düsentest zählt 20 Bauarten, Rennbild mit allen vier, FAIL von `7b8e256` festgehalten
+- `THIS` 3ZC: Schilder, Lampen und linker Cinder sitzen, Gabbro lädt schneller, Strahl dünner, FAIL von `ecfc03b` festgehalten
+- `ecfc03b` 3ZC: Düsentest zählt 20 Bauarten, Rennbild mit allen vier, FAIL von `7b8e256` festgehalten
 - `7b8e256` 3ZC Block A: Cinder, Aurora, Gabbro, Ironclad mit eigener Bauart. 3ZE: Abgasstrahl an der Lippe jeder Düse
 - `0e381f8` 3ZC: Bildratenmessung als offen eingetragen
 - `630f8b2` Quittung für 3ZC, fünfter Entwurf (`e536f91`)

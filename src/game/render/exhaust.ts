@@ -90,7 +90,10 @@ function march(eye: N, hit: N, R: N, L: N, port: N, steps: number, u: Drive, s: 
     if (s.folds) edge = edge.sub(oneMinus(cos(atan(v.y, v.x).mul(s.folds))).mul(0.5 * (s.deep ?? 0)).mul(exp(z.mul(-5))));
     const q = span(f, R).add(eddy.mul(z.mul(0.55).add(0.02))).max(0).toVar(), far = d.max(0).div(R.y).toVar(), soft = max(z.mul(0.85), far.mul(0.075)).add(0.045).toVar(), E = edge.toVar(); // (a slim jet frays as fast as a wide one, counted in its own radii)
     const pit = s.hollow.mul(oneMinus(smoothstep(0, 0.42, z))).toVar(), solid = mix(float(1), smoothstep(pit.sub(0.14), pit.add(0.10), q), step(0.02, pit)).toVar();
-    const body = oneMinus(smoothstep(E.sub(soft), E.add(soft.mul(0.35)), q)).mul(exp(z.mul(-2.1))).mul(eddy.mul(0.55).add(0.78).max(0.04)).mul(solid);
+    const torn = smoothstep(0.5, 7, far).toVar(); // (0 at the lip, 1 some radii behind it)
+    // the gas burns where it meets the air: its skin shines, the inside is thin. Evenly filled it looked like a solid, orange body in front of dark ground
+    const skin = smoothstep(0.30, 0.95, q.div(E.max(0.1))).mul(0.42).add(0.58);
+    const body = oneMinus(smoothstep(E.sub(soft), E.add(soft.mul(0.35)), q)).mul(exp(z.mul(-2.1))).mul(eddy.mul(mix(float(0.45), float(0.95), torn)).add(mix(float(0.80), float(0.66), torn)).max(0.03)).mul(skin).mul(solid);
     const off = q.sub(E).add(0.05).div(z.mul(0.5).add(0.055)).toVar(), rim = exp(off.mul(off).mul(-2.5)).mul(exp(z.mul(-9))); // (squared by hand: `pow` of a negative number is no number on a GPU and put the whole jet out)
     // white fire: a cone that stands on the outlet and closes behind it, longer under thrust
     const tip = mix(float(1.5), float(3.5), pinch).mul(s.hot), rc = oneMinus(far.div(tip)).mul(0.86);
@@ -100,7 +103,7 @@ function march(eye: N, hit: N, R: N, L: N, port: N, steps: number, u: Drive, s: 
     const beat = cos(z.mul(s.cells).mul(6.28318 / 0.64).add(u.phase.y.mul(0.12))).mul(0.5).add(0.5);
     const shock = pow(beat, 1.25).mul(0.75).add(0.25).mul(exp(q.div(beat.mul(0.24).add(0.13)).pow(2).mul(-2.2))).mul(exp(z.mul(-3.4))).mul(smoothstep(0.12, 0.62, pinch)).mul(smoothstep(0.02, 0.12, z)).mul(solid);
     const cool = mix(u.colour, vec3(1, 0.36, 0.11), smoothstep(0.25, 1.0, z).mul(0.45)), white = mix(u.colour, vec3(1, 0.94, 0.86), 0.62);
-    const gas = cool.mul(body.mul(oneMinus(smoothstep(1.5, 9, far)).mul(0.42).add(0.40)).add(rim.mul(0.5))).add(white.mul(core).mul(mix(float(0.62), float(0.95), pinch)).mul(s.hot)).add(vec3(1, 0.93, 0.84).mul(shock).mul(1.9).mul(s.hot));
+    const gas = cool.mul(body.mul(oneMinus(smoothstep(1.5, 9, far)).mul(0.30).add(0.42)).add(rim.mul(0.5))).add(white.mul(core).mul(mix(float(0.62), float(0.95), pinch)).mul(s.hot)).add(vec3(1, 0.93, 0.84).mul(shock).mul(1.9).mul(s.hot));
     light.addAssign(gas.mul(oneMinus(smoothstep(0.78, LONG * 0.98, z))).mul(mix(open.mul(mix(float(0.42), float(0.16), smoothstep(0.35, 0.9, q))), float(1), smoothstep(-0.05, 0.03, d))).mul(dt.div(R.y))); // (inside it burns in the middle and leaves the lining and the flame holders to be seen)
   });
   // looking straight into the jet the way through it is long: let it saturate, not burn out

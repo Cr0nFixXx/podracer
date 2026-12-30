@@ -193,8 +193,8 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('cinder_lenk', s * 90 * D, [s * 1.055, 0, -1.60], 0.62, 0.84, 0.92, { drive: 'lenk', bar: 0.02, struts: [[[s * 0.96, 0, -1.74], [0, -0.06, -0.42]]] })),
       ...SIDES.map(s => rudder('cinder_ruder', s * 37 * D, at(s * 37, 0, 0.985, -2.50), 0.40, 0.74, 0.54)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: [sin(a * D) * r, cos(a * D) * r, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: r });
-    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [on('name', 80, 2.80, 0.30, 1.318), on('emblem', 101, 2.80, 0.24, 1.318), on('intake', 27, 2.80, 0.27, 1.318), on('volt', -44, 2.80, 0.24, 1.318)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: [sin(a * D) * r, cos(a * D) * r, z], n: [sin(a * D), cos(a * D), 0.015], up: [-cos(a * D), sin(a * D), 0], w, bend: r }); // (the raised band is 29 cm wide)
+    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [on('name', 80, 2.80, 0.26, 1.309), on('emblem', 102, 2.80, 0.24, 1.309), on('intake', 27, 2.80, 0.26, 1.311), on('volt', -44, 2.80, 0.24, 1.309)], build: b => {
       b.body('cinder_motor'); b.body('cinder_technik');
       guides(b, [[2.68, 38, 0.30, 1.04]], [0.13, 0.16], [-0.20, -0.44], ALLOY.titan);
       for (const s of SIDES) {
@@ -216,8 +216,8 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('aurora_lenk', s * 90 * D, [s * 1.115, 0, -2.42], 0.50, 0.90, 0.94, { drive: 'lenk', bar: 0.018, struts: [[[s * 1.05, 0, -2.56], [0, -0.055, -0.44]]] })),
       ...SIDES.map(s => rudder('aurora_ruder', s * 34 * D, at(s * 34, 1.0, -3.71), 0.34, 0.97, 0.52)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: at(a, r, z), n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: r });
-    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 66, 2.86, 0.50, 1.112), on('emblem', 66, 3.68, 0.30, 1.077), on('intake', 28, 3.70, 0.32, 1.076), on('volt', -62, 2.86, 0.27, 1.112)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number): Plate => ({ mark, p: at(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r }); // (`lean`: the nacelle narrows towards its mouth, a sign has to follow)
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 66, 2.86, 0.50, 1.102, 0.033), on('emblem', 66, 3.68, 0.30, 1.066, 0.056), on('intake', 28, 3.70, 0.32, 1.064, 0.056), on('volt', -62, 2.86, 0.27, 1.102, 0.033)], build: b => {
       b.body('aurora_motor'); b.body('aurora_technik');
       guides(b, [[3.06, 30, 0.42, 0.912]], [0.16, 0.20], [-0.22, -0.46], ALLOY.titan);
       for (const s of SIDES) vent(b, s, M4.trs(s * 0.74, -0.78, -2.92, 0, 0, -s * 0.80), 0.38, 1.04);
@@ -237,7 +237,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => rudder('gabbro_ruder', s * 45 * D, at(s * 45, 0, 1.21, -2.93), 0.42, 0.61, 0.50)),
     ];
     const face = (mark: Plate['mark'], a: number, z: number, w: number, r: number, x = 0): Plate => ({ mark, p: at(a, x, r, z), n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w });
-    return { skin, flaps, core: 1.08, paint: { front: null, rear: null }, plates: [face('name', 90, 3.03, 0.62, 1.427), face('emblem', 135, 3.03, 0.27, 1.457), face('intake', 45, 3.03, 0.30, 1.457), face('volt', -45, 3.03, 0.28, 1.457)], build: b => {
+    return { skin, flaps, core: 1.08, paint: { front: null, rear: null }, plates: [face('name', 90, 3.03, 0.50, 1.423), face('emblem', 135, 3.03, 0.25, 1.454), face('intake', 45, 3.03, 0.24, 1.454), face('volt', -45, 3.03, 0.25, 1.454)], build: b => {
       b.body('gabbro_motor'); b.body('gabbro_technik'); b.pb.brk('petals', () => b.body('gabbro_kopf'));
       guides(b, [[2.86, 26, 0.42, 1.20]], [0.17, 0.20], [-0.16, -0.36], ALLOY.iron);
       b.pb.brk('slats', () => { for (const s of SIDES) b.put('steel', rbox(0.05, 0.10, 0.86, 0.012), M4.t(s * 0.33, 1.265, -3.34), ALLOY.graphite); for (let i = 0, n = b.q >= 3 ? 8 : 5; i < n; i++) b.put(i % 3 === 1 ? 'hull' : 'steel', rbox(0.62, 0.022, 0.12, 0.006), M4.trs(0, 1.270, -3.70 + i * 0.72 / (n - 1), 0.62), ALLOY.graphite); });
@@ -257,8 +257,8 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('ironclad_lenk', s * 90 * D, [s * 0.86, 0, -1.25], 0.58, 0.70, 0.86, { drive: 'lenk', bar: 0.022, struts: [[[s * 0.76, 0, -1.38], [0, -0.08, -0.36]]] })),
       ...SIDES.map(s => rudder('ironclad_ruder', s * 38 * D, at(s * 38, 0, 0.915, -1.93), 0.38, 0.53, 0.50)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: r });
-    return { skin, flaps, core: 0.98, paint: { front: null, rear: null }, plates: [on('name', 60, 2.02, 0.44, 1.192), on('emblem', 120, 1.94, 0.32, 1.202), on('intake', 0, 2.10, 0.34, 1.189), on('volt', -60, 2.02, 0.28, 1.192)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean = 0.036): Plate => ({ mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r }); // (`lean`: the armour narrows towards the mouth)
+    return { skin, flaps, core: 0.98, paint: { front: null, rear: null }, plates: [on('name', 60, 2.02, 0.44, 1.184), on('emblem', 120, 1.94, 0.32, 1.194, 0.023), on('intake', 0, 2.10, 0.34, 1.183), on('volt', -60, 2.02, 0.28, 1.184)], build: b => {
       b.body('ironclad_motor'); b.body('ironclad_technik');
       guides(b, [[1.82, 22, 0.32, 0.93]], [0.13, 0.15], [-0.18, -0.38], ALLOY.iron);
       for (const s of SIDES) vent(b, s, M4.trs(s * 0.80, -0.80, -0.42, 0, 0, -s * PI / 4), 0.42, 1.00);
