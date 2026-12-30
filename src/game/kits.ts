@@ -3,6 +3,7 @@
 // all the weathering of `buildingSkin` needs. Pictures are laid on in metres, by the direction a face looks.
 import * as THREE from 'three/webgpu';
 import file from '../assets/kits/tatooine.json';
+import { kitData } from './kitFile';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
@@ -33,6 +34,6 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
   g.setAttribute('tint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('mask', new THREE.BufferAttribute(o.mask, 4, true)); g.setIndex(new THREE.BufferAttribute(o.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
 /** unpacks every part once; they stay for the next race */
-export function loadKit(): Promise<void> { const f = file as unknown as File; return job ??= Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); })).then(() => undefined); }
+export function loadKit(): Promise<void> { return job ??= kitData<File>(file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); }))).then(() => undefined, e => { job = null; throw e; }); }
 export const kitReady = () => parts.size > 0;
 export const kitPart = (name: string): KitPart | undefined => parts.get(name);

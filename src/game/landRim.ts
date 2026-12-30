@@ -14,7 +14,11 @@ export interface Rim { parts: THREE.BufferGeometry[]; stones: RimStone[]; perche
 export interface RimInput { /** high mountains: banks of snow instead of broken slabs */ snowy?: boolean; td: TrackData; /** height of the drawn land */ land: (x: number, z: number) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; geometry: number; /** 0 … 1.6, amount of loose stones */ detail: number; /** something else stands on this side of the road */ skip?: (s: Sample, side: number) => boolean }
 
 const h1 = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const at2 = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+const dice2 = (i: number, j: number) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+// (the lattice of the noise is asked for the same few points again and again, a sine each time: 23 of the 141 seconds of the walls. What was worked out last
+//  stays in a table with one place per slot; a point that finds another one there works itself out again.)
+const SLOTS = 1 << 16, slotI = new Int32Array(SLOTS).fill(0x7fffffff), slotJ = new Int32Array(SLOTS), slotV = new Float64Array(SLOTS);
+const at2 = (i: number, j: number) => { const k = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & (SLOTS - 1); if (slotI[k] === i && slotJ[k] === j) return slotV[k]; const v = dice2(i, j); if (Math.abs(i) < 2e9 && Math.abs(j) < 2e9) { slotI[k] = i; slotJ[k] = j; slotV[k] = v; } return v; };
 export function valueNoise(x: number, y: number) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = at2(i, j), b = at2(i + 1, j), c = at2(i, j + 1), d = at2(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
 const layers = (x: number, y: number, o = 4) => { let s = 0, a = 0.5, f = 1, w = 0; for (let k = 0; k < o; k++) { s += valueNoise(x * f + k * 19.7, y * f - k * 7.3) * a; w += a; a *= 0.5; f *= 2.07; } return s / w; };
 const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

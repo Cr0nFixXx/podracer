@@ -63,6 +63,7 @@ export interface TerrainField {
   /** how this course is cut into the land (desert world only, `canyon.ts`) */
   canyon: CanyonPlan | null;
   /** highest ground a bridge allows here */
+  /** the same as `ceil`, asked the long way: only for the test */ ceilSlow: (x: number, z: number, most?: number) => number;
   ceil: (x: number, z: number, /** rock that is only looked at may rise this far over the plane, 0.6 m per metre beyond the strip beside a deck that stays free */ most?: number) => number;
 }
 export interface Extent { cx: number; cz: number; W: number; D: number }
@@ -413,8 +414,22 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   // Further out the plane bends upwards until it limits nothing any more (`OPEN`). It used to end at 80 m from one point to the next: a wall of rock stood
   // 0 m high on one side of that line and 193 m on the other, cut off as with a knife (Frostspalt-Ring, raised way at 88 %).
   const OPEN = 34, high = !!canyon?.alps, spurs = (x: number, z: number) => 0.3 + 0.9 * sstep(0.24, 0.76, 0.56 * valueNoise(x / 47 + 3.1, z / 47 - 8.7) + 0.29 * valueNoise(x / 19 - 5.3, z / 19 + 2.9) + 0.15 * valueNoise(x / 8.3 + 1.7, z / 8.3));
+  // The walls of a canyon ask this for each of their ten million corners, and each time every piece of deck within 80 m was measured: 64 of the 141 seconds
+  // the Boonta-Kessel took to build its walls (2026-12-30). A square of `FELD` metres now keeps the pieces that can be the lowest anywhere in it. A piece
+  // is left out only if another one is lower at every point of the square: the answer is the same to the last digit (`ceilSlow` for the test).
+  const FELD = cell / Math.max(1, Math.round(cell / 6)) /* (a whole number of squares in a bin: a point asks the same bin as before) */, HALF = FELD * Math.SQRT1_2 + 1e-6, felder = new Map<number, Sample[] | null>(), LEAST = high ? 0.3 : 1.2;
+  const lowest = (cx: number, cz: number): Sample[] | null => {
+    const x = (cx + 0.5) * FELD, z = (cz + 0.5) * FELD, near = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!near) return null;
+    const all = near.map(q => { const e = Math.hypot(q.x - x, q.z - z) - q.hw; return { q, e, out: Math.max(0, e - bridgeSide), base: q.y + q.ramp - Math.abs(q.bank) * q.hw }; }).filter(p => p.e - HALF <= 80); if (!all.length) return null;
+    let best: (typeof all)[number] | undefined; for (const p of all) if (p.e + HALF <= 80 && (!best || p.base + p.out * LEAST < best.base + best.out * LEAST)) best = p;
+    return all.filter(p => { if (!best || p === best) return true; const d = p.out - best.out - 2 * HALF; return !(d >= 0 && p.base - best.base + LEAST * d > 0); }).map(p => p.q);
+  };
   const ceil = (x: number, z: number, most = 0) => {
-    const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); if (!arr) return Infinity;
+    if (!bridgeBins.size) return Infinity; const cx = Math.floor(x / FELD), cz = Math.floor(z / FELD), k = cx * 1048576 + cz; let list = felder.get(k); if (list === undefined) felder.set(k, list = lowest(cx, cz));
+    return list ? under(list, x, z, most) : Infinity;
+  };
+  const ceilSlow = (x: number, z: number, most = 0) => { const arr = bridgeBins.get(key(Math.floor(x / cell), Math.floor(z / cell))); return arr ? under(arr, x, z, most) : Infinity; };
+  const under = (arr: Sample[], x: number, z: number, most: number) => {
     let low = Infinity; const climb = high ? spurs(x, z) : 1.2;
     for (const q of arr) {
       const e = Math.hypot(q.x - x, q.z - z) - q.hw; if (e > 80) continue;
@@ -451,7 +466,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const e = ero as Eroded | null; if (!e) return null; const i = Math.round((x - e.x0) / e.cell), j = Math.round((z - e.z0) / e.cell); if (i < 2 || j < 2 || i > e.nx - 3 || j > e.nz - 3 || e.free[j * e.nx + i] < 0.999) return null;
     const k = ((j >> 1) + 1) * e.mx + (i >> 1) + 1; splat.g = e.ground[k * 3] / 255; splat.b = e.ground[k * 3 + 1] / 255; splat.c = e.ground[k * 3 + 2] / 255; moisten(e, x, z); return e.high(x, z);
   };
-  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil };
+  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil, ceilSlow };
 }
 
 /** How far beyond the track the land is eroded, metres, and how wide its difference fades out towards that border. */

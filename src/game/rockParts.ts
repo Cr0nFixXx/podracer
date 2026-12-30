@@ -2,10 +2,11 @@
 // Meshes taken from a volume of beds and joints: the gallery under the Arena and the spires of the desert. Every corner knows how much sky it
 // sees, the gallery also how much light its lamps throw on it, shadows included.
 import file from '../assets/kits/fels.json';
+import { kitData } from './kitFile';
 
 export interface RockMesh { pos: Float32Array; nor: Float32Array; /** light of the lamps 0 … 1 */ lit: Float32Array; /** 1 = open, 0 = deep in a crack */ open: Float32Array; idx: Uint32Array }
 type File = { parts: Record<string, string> };
-const F = file as unknown as File, meshes = new Map<string, RockMesh>(); let job: Promise<void> | null = null;
+const meshes = new Map<string, RockMesh>(); let job: Promise<void> | null = null;
 
 async function unpack(text: string): Promise<RockMesh> {
   const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -44,7 +45,7 @@ export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, hi
 export const ARCH_R = 32;
 export const rockArch = (course: string): RockMesh[] | undefined => levels(`bogen_${course}`, 5);
 export const SPIRES = 8, SPIRE_LEVELS = 4;
-export function loadRocks(): Promise<void> { return job ??= Promise.all(Object.entries(F.parts).map(async ([n, t]) => { meshes.set(n, await unpack(t)); })).then(() => undefined); }
+export function loadRocks(): Promise<void> { return job ??= kitData<File>(file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { meshes.set(n, await unpack(t)); }))).then(() => undefined, e => { job = null; throw e; }); }
 export const rockMesh = (name: string): RockMesh | undefined => meshes.get(name);
 /** a spire in its levels, near to far; `undefined` until `loadRocks` is through */
 function levels(name: string, n: number): RockMesh[] | undefined { const out = Array.from({ length: n }, (_, k) => meshes.get(`${name}.${k}`)); return out.every(Boolean) ? out as RockMesh[] : undefined; }

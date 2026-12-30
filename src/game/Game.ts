@@ -83,7 +83,7 @@ export interface HudState {
   hpL: number; hpR: number; heat: number; boosting: boolean; boostFault: boolean; overheat: boolean; repairing: boolean; airbrake: boolean;
   /** 2026-11-23: the intro flight is showing (RaceView then shows the track's card and „Rennen starten" instead of the HUD); length of the main path */
   intro: boolean; trackKm: number;
-  wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; rearView: boolean; fps: number; backend: string; standings: Standing[]; dead: boolean;
+  wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; rearView: boolean; fps: number; /** pictures per second at the pace of the slowest one */ fpsLow: number; backend: string; standings: Standing[]; dead: boolean;
   /** 2026-11-25: the Gegner the player hit a moment ago and its weaker engine in percent (0 = destroyed) – null when there is none */
   ram: { name: string; hp: number } | null;
   finished: boolean;
@@ -193,7 +193,7 @@ export class Game {
   flight: IntroFlight | null = null; flightDist = 0; private flightPose: FlightPose = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, roll: 0 }; private flightRoll = 0; private flightSpeed = 0;
   countdown = 4; raceTime = 0; clock = 0; acc = 0; lastT = 0;
   /** the test run (bench.ts): it drives the clock, an autopilot flies the player's pod */ bench: Bench | null = null;
-  hudTimer = 0; mapTimer = 0; fps = 60; fpsAcc = 0; fpsCount = 0;
+  hudTimer = 0; mapTimer = 0; fps = 60; fpsLow = 60; fpsAcc = 0; fpsCount = 0; fpsLong = 0;
   finishShown = false; postTimer = 0;
   gripMul = 1; /** engine-heat factor of climate and weather (EnvFx.heat) */ heatMul = 1; private snowAcc = 0; lastBeep = 99;
   raf = 0; ro: ResizeObserver | null = null;
@@ -320,7 +320,7 @@ export class Game {
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
-    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.world.plants?.bake(this.renderer);
+    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.tellPixel(); this.world.plants?.bake(this.renderer);
     photos?.paintSkyline(this.world.group, theme.fogColor);
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -431,7 +431,17 @@ export class Game {
       r.setCanvasTarget(v.target); r.setPixelRatio(pr); r.setSize(rc.w, rc.h, false); // (while it is the current target: the backend drops its old buffers)
       v.camera.aspect = rc.w / rc.h; v.camera.updateProjectionMatrix();
     });
+    this.tellPixel();
     r.setCanvasTarget(this.views[0].target);
+  }
+
+  /** the world may leave out what is smaller than a pixel of this picture (meshLevels.ts) */
+  private tellPixel() { const v = this.views[0]; this.world?.setPixel(2 * Math.tan((this.profile.gfx.fov || v.camera.fov) * Math.PI / 360) / Math.max(1, v.rect.h * this.renderer.getPixelRatio())); }
+
+  /** where a camera looks, seen from above, with room for what turns and shakes until the next picture; steeply up or down it is all round */
+  lookOf(c: THREE.PerspectiveCamera) {
+    const e = c.matrixWorld.elements, x = -e[8], z = -e[10], l = Math.hypot(x, z), up = Math.abs(e[9]), v = c.fov * Math.PI / 360; if (up > 0.5 || l < 0.1) return undefined;
+    return { x: x / l, z: z / l, half: Math.atan(Math.tan(v) * c.aspect / Math.max(0.35, Math.cos(v) * l - Math.sin(v) * up)) + 0.16 };
   }
 
   private computePixelRatio(w: number, h: number) {
@@ -630,15 +640,22 @@ export class Game {
     inp.steer = steer; inp.throttle = throttle; inp.brake = brake; inp.boost = boost; inp.airbrake = airbrake; inp.repair = repair; inp.pitch = pitch; inp.roll = roll;
   }
 
+  /** The real time of a picture, before the race limits its own step to 50 ms: counted after that, the display could never fall below 20 (2026-12-30,
+   *  issue #33). `fpsLow` = what the slowest picture of the last second would make, that is what stutters. A gap of over a second was a pause. */
+  countFrame(dt: number) {
+    if (dt > 1) { this.fpsAcc = this.fpsCount = this.fpsLong = 0; return; }
+    this.fpsAcc += dt; this.fpsCount++; this.fpsLong = Math.max(this.fpsLong, dt);
+    if (this.fpsAcc < 1) return;
+    this.fps = Math.round(this.fpsCount / this.fpsAcc); this.fpsLow = Math.round(1 / this.fpsLong); this.fpsAcc = this.fpsCount = this.fpsLong = 0;
+  }
+
   loop = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
     if (this.bench) { if (!this.paused) this.bench.frame(this, now); return; } // (the test run keeps the clock itself)
     if (this.paused && !this.net) return; // (online the race goes on under the pause menu – the others are still flying)
     let dt = (now - this.lastT) / 1000; this.lastT = now;
-    dt = Math.min(dt, 0.05);
-    this.fpsAcc += dt; this.fpsCount++;
-    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsCount / this.fpsAcc); this.fpsAcc = 0; this.fpsCount = 0; }
+    this.countFrame(dt); dt = Math.min(dt, 0.05);
     this.update(dt);
     this.render(dt);
   };
@@ -781,7 +798,7 @@ export class Game {
     }
     this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null, this.sea.wind);
     STARTLIGHT.value = this.state === 'race' || this.state === 'post' ? 1 : 0; // (red until the race is on)
-    this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
+    this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods, this.lookOf(this.camera));
     this.sky.uniforms.time.value = this.clock;
     { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame
       const wv = this.views[this.split ? this.frameNo++ % this.views.length : 0];
@@ -1637,7 +1654,7 @@ export class Game {
       r.setCanvasTarget(view.target);
       this.sky.mesh.position.copy(this.camera.position);
       const sa = view.shadowAt; this.placeShadow(sa[0], sa[1], sa[2], sa[3], sa[4]);
-      this.world.view(this.camera.position);
+      this.world.view(this.camera.position, this.lookOf(this.camera));
       this.particles.setView(this.camera.position, view.ambVel); this.particles.setAmbientFade(1 - view.cover);
       for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.inCockpit && this.state !== 'intro');
     }
@@ -1747,7 +1764,7 @@ export class Game {
       heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
       message: this.messageT > 0 && !(rearView && this.message === CAMERA_NAMES[this.camMode]) ? this.message : '',
-      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
+      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, fpsLow: this.fpsLow, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
       who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,

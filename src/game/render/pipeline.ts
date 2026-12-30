@@ -40,7 +40,7 @@ const testView = () => (globalThis as { __POST_VIEW?: string }).__POST_VIEW;
 export const needsPrepass = (g: GfxSettings): boolean => g.aa === 'smaa' || g.ao || g.ssr || (g.shadows > 0 && (g.contactShadows ?? true));
 
 export class NextPost implements PostChain {
-  private readonly sharp: { value: number } = uniform(0.55); readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; /** null on a lean level, see `needsPrepass` */ readonly pre: Prepass | null;
+  private readonly sharp: { value: number } = uniform(0.55); private readonly rays: Mirror | null; readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; /** null on a lean level, see `needsPrepass` */ readonly pre: Prepass | null;
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
   private readonly scenePass: N; private readonly ground: Grounding | null = null; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
@@ -60,7 +60,7 @@ export class NextPost implements PostChain {
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
-    if (pre && gfx.ssr) new Mirror({ camera, pre, lit, gfx, own }); // (after the grounding, whose context it extends)
+    this.rays = pre && gfx.ssr ? new Mirror({ camera, pre, lit, gfx, own }) : null; // (after the grounding, whose context it extends)
     if (pre && gfx.ssr && env.lakes) {
       if (gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
       col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own, rays: false });
@@ -103,7 +103,7 @@ export class NextPost implements PostChain {
   render(dt = 1 / 60) {
     this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) this.cut(); this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
     this.blur.begin(dt, this.blurOn ? this.blurAmount : 0, this.camera.aspect, cut);
-    this.ground?.begin(this.renderer.getDrawingBufferSize(this.size).y);
+    { const h = this.renderer.getDrawingBufferSize(this.size).y; this.ground?.begin(h); this.rays?.begin(h); }
     this.air.begin(dt); this.exposure.begin(dt, this.night); onePicture(this.scene, () => this.pipeline.render()); this.exposure.end(); this.air.end();
   }
   stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [...(this.pre ? [['Vorpass', this.pre.pass] as [string, N]] : []), ['Hauptbild', this.scenePass]]; }

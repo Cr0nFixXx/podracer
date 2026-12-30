@@ -6,6 +6,7 @@
 //   node tools/harness/live.mjs eval  "return __podracer.gfx.engine"        any code in the page, `g` is the running game
 //   node tools/harness/live.mjs again /tmp/b.jpg "g.scene.fog = null"       change something in the running scene, draw it again and take a picture
 //   node tools/harness/live.mjs snap  /tmp/c.jpg                            the picture as it stands, without drawing again (after an `eval` that drives)
+//   node tools/harness/live.mjs profil "for (let i = 0; i < 60; i++) { g.update(1/60); g.render(1/60); await 0; }"     which function takes the time
 //   node tools/harness/live.mjs log                                         messages of the page since the last call
 //   node tools/harness/live.mjs limits "ultra&engine=next&tod=night" [tracks]  textures per shader stage in every world, needs `start … dry`
 //   node tools/harness/live.mjs cpu 60                                      where the processor spends a picture, by function (own time, and with what it calls)
@@ -58,6 +59,16 @@ if (cmd !== 'start') {
     again: async ([file, code]) => { const r = code ? await run(code) : undefined; if (!last) throw new Error('erst ein Bild mit shot'); await p.evaluate(([n, v, k]) => (k ? window.refShot(n, v) : window.track(n, v)), [...last, ['start', 'tempo', 'kurve', 'landschaft'].includes(last[1])]); await save(file); return r === undefined ? 'ok' : JSON.stringify(r); },
     snap: async ([file]) => { await save(path.resolve(file)); return 'ok'; },
     eval: async ([code]) => JSON.stringify(await run(code), null, 1) ?? 'undefined',
+    // where does the main thread spend its time while `code` runs? Own time and time with everything called from there, in per cent.
+    profil: async ([code, file]) => {
+      const c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }); await c.send('Profiler.start');
+      const r = await run(code), { profile } = await c.send('Profiler.stop'); await c.detach(); if (file) fs.writeFileSync(path.resolve(file), JSON.stringify(profile));
+      const by = new Map(profile.nodes.map(n => [n.id, n])), own = new Map(), sum = new Map(), up = new Map(), step = profile.timeDeltas; for (const n of profile.nodes) for (const k of n.children ?? []) up.set(k, n.id);
+      const name = n => `${n.callFrame.functionName || '(ohne Namen)'} :${n.callFrame.lineNumber + 1}`; let all = 0;
+      profile.samples.forEach((id, i) => { const d = Math.max(0, step[i] ?? 0), seen = new Set(); if (by.get(id).callFrame.functionName === '(idle)') return; all += d; own.set(name(by.get(id)), (own.get(name(by.get(id))) ?? 0) + d); for (let k = id; k !== undefined; k = up.get(k)) { const q = name(by.get(k)); if (!seen.has(q)) { seen.add(q); sum.set(q, (sum.get(q) ?? 0) + d); } } });
+      const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${(v / all * 100).toFixed(1).padStart(6)} %  ${k}`).join('\n');
+      return `${r === undefined ? '' : JSON.stringify(r) + '\n'}-- eigene Zeit (${(all / 1000).toFixed(0)} ms gesamt)\n${top(own, 26)}\n-- mit allem, was von dort aufgerufen wird\n${top(sum, 46)}`;
+    },
     limits: async ([query, list], say) => {
       const all = await p.evaluate(() => window.trackIds()), ids = list ? list.split(',').filter(t => all.includes(t)) : all; let bad = 0;
       for (const id of ids) {

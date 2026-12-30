@@ -309,6 +309,9 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         const nor = new Float32Array(G * P * 3), index = new Uint32Array((M - 1) * (P - 1) * 6); let ni = 0;
         const tri = (p: number, q: number, s: number) => {
           const px = pos[p * 3], py = pos[p * 3 + 1], pz = pos[p * 3 + 2], ax = pos[q * 3] - px, ay = pos[q * 3 + 1] - py, az = pos[q * 3 + 2] - pz, bx = pos[s * 3] - px, by = pos[s * 3 + 1] - py, bz = pos[s * 3 + 2] - pz, nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (l < 1e-6) return false;
+          // (in the high mountains the foot of a wall may lie 200 m lower one step on: the strip between the two hung there like a curtain, white and as thin as paper.
+          //  The slope itself is behind it, so nothing is missing without it)
+          if (plan.alps) { const y0 = Math.min(py, py + ay, py + by), up = Math.max(py, py + ay, py + by) - y0; if (up > 25 && Math.max(0, ax, bx) - Math.min(0, ax, bx) + Math.max(0, az, bz) - Math.min(0, az, bz) < up * 0.5) return false; }
           const sl = Math.min(1, 1 - ny / l); for (const v of [p, q, s]) { nor[v * 3] += nx; nor[v * 3 + 1] += ny; nor[v * 3 + 2] += nz; if (sl > spl[v * 4 + 3]) spl[v * 4 + 3] = sl; } return true;
         };
         for (let g = 0; g + 1 < G; g++) for (let j = 0; j + 1 < P; j++) { const p = g * P + j, q = p + 1, s = p + P, v = s + 1, own = g > 0 && g < G - 2; if (side > 0) { if (tri(p, q, s) && own) { index[ni++] = p - P; index[ni++] = q - P; index[ni++] = s - P; } if (tri(q, v, s) && own) { index[ni++] = q - P; index[ni++] = v - P; index[ni++] = s - P; } } else { if (tri(p, s, q) && own) { index[ni++] = p - P; index[ni++] = s - P; index[ni++] = q - P; } if (tri(q, s, v) && own) { index[ni++] = q - P; index[ni++] = s - P; index[ni++] = v - P; } } }

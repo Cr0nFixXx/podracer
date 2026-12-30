@@ -24,7 +24,8 @@ import { builtUp, deepRuns, hasHalls, landPlaces, onTatooine, settleLand, SKIN, 
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
-import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot, modelled, ribForms } from './rockKit';
+import { MeshLevels } from './meshLevels';
+import { type Look, prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot, modelled, ribForms } from './rockKit';
 import { outcropSpots } from './outcrops';
 import { bankGeometry, wander } from './roadBank';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
@@ -99,7 +100,7 @@ function fbm(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let 
 export function ridged(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); s += n * n * a; a *= 0.5; f *= 2.03; } return s; }
 export const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
+export interface WorldTimings { /** coarser versions of the heavy meshes (meshLevels.ts) */ levelsMs?: number; texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
 
 export interface World {
   /** what grows (flora/); null on the moon */ plants: Plants | null;
@@ -109,9 +110,10 @@ export interface World {
   group: THREE.Group;
   heightAt: (x: number, z: number) => number;
   /** how closely the walls of a canyon stand round a place of a course, 0 … 1 (only the desert has any) */ gorge?: (path: number, idx: number) => number;
-  update: (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => void;
+  update: (t: number, cam?: THREE.Vector3, pods?: PodPos[], look?: Look) => void;
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
-  view: (cam: THREE.Vector3) => void;
+  view: (cam: THREE.Vector3, look?: Look) => void;
+  /** what a pixel of the picture covers (radians): decides how coarse a distant mesh may be drawn */ setPixel: (angle: number) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
   nearAudio: (pos: THREE.Vector3, out: LifeAudio, right?: THREE.Vector3) => void;
   /** how hard the ground trembles, 0 … 1 (Magma-Inferno, plan step 2NA) */ quake: () => number;
@@ -1048,6 +1050,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     coverCount: cover.count, lifeCount: life.count,
   };
 
+  progress(0.93, 'Berechne Detailstufen …'); await yield_();
+  const levels = await MeshLevels.build(group, p => progress(0.93 + 0.02 * p, 'Berechne Detailstufen …')); timings.levelsMs = levels.stats.ms; group.userData.levels = levels;
   progress(0.95, 'Kompiliere Shader …'); await yield_();
   let lodB2 = (gfx.lodBias ?? 1) ** 2; // graphics setting "LOD-Distanz" (live)
   const setLodBias = (v: number) => { lodB2 = v * v; plants?.setReach(v); };
@@ -1062,25 +1066,26 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const updateScenery = sectorView(decorCells);
   /** what depends on the camera: the planet in the sky, ground cover, decor LOD and who throws shadows (splitscreen: called for
    *  every view right before it is drawn) */
-  const view = (cam: THREE.Vector3) => {
+  const view = (cam: THREE.Vector3, look?: Look) => {
     if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
     near?.follow(cam, field.distToTrack(cam.x, cam.z) < 45 && cam.y - baseY(cam.x, cam.z) < 70);
     cover.update(cam); plants?.update(cam); for (const a of starts) a.update(cam);
     updateScenery(cam, lodB2, shReach);
-    for (const f of rockFields) f.update(cam, lodB2, shReach);
+    for (const f of rockFields) f.update(cam, lodB2, shReach, look, levels.pixel);
+    levels.update(cam, Math.sqrt(lodB2));
     breakage.show(cam);
   };
-  const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
+  const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[], look?: Look) => {
     smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); foundry?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); if (cam) umland?.update(cam); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
-    if (cam) view(cam);
+    if (cam) view(cam, look);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   const cut = field.canyon, gorge = cut ? (path: number, idx: number) => { const f = cut.foot[path], S = td.paths[path]?.samples; if (!f || !S) return 0; const i = Math.max(0, Math.min(S.length - 1, idx)), near = (d: number) => 1 - Math.max(0, Math.min(1, (d - 6) / 74)); return 0.34 + (S[i].bridge ? 0 : 0.33 * (near(f[0][i]) + near(f[1][i]))); } : undefined; // (sunlit sand and dust in the air: out in the open a third is left)
   return {
     gorge,
     breakage, setLodBias, setShadowReach, plants,
-    group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
+    group, heightAt, update, view, setPixel: (a: number) => { levels.pixel = a; }, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); ambienceLight = k; }, strike: (k: number) => works?.strike(k),

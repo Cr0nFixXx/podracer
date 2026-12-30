@@ -7124,6 +7124,15 @@ const storyWorld = (id: string) => {
   const sea = T === 'ocean' ? td.seaY ?? f.avgY - 26 : T === 'jungle' || td.def.theme === 'ice' ? Math.min(f.avgY - 12, td.bounds.minY - 12) : -1e9;
   return { td, f, taken, camps, sea, marks: eyeCatchers(td, camps, towers) };
 };
+test('ceiling under raised ways: the quick answer is the slow one to the last digit', () => {
+  // (the walls ask it ten million times; `ceil` keeps only the pieces of deck that can be the lowest in a square of six metres)
+  for (const id of ['boonta', 'frost']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false); let asked = 0, under = 0;
+    for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 9) { const s = p.samples[i]; for (let k = 0; k < 14; k++) { const a = k * 2.399 + i, r = 3 + 13 * k + (i % 7), x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; for (const most of [0, 7, 9.5]) { const q = f.ceil(x, z, most), w = f.ceilSlow(x, z, most); asked++; if (w < Infinity) under++; if (q !== w) throw new Error(`${id} at ${x.toFixed(2)} / ${z.toFixed(2)}, ${most}: ${q} instead of ${w}`); } } }
+    ok(asked > 20000 && under > 1500, `${id}: ${asked} questions, ${under} of them near a deck`);
+  }
+});
+
 test('canyons: the courses of the desert and of the high mountains run between walls, no rock and no ground stands on a road', () => {
   // (step 2KR. `canyonWalls` is look only: whatever it builds has to stay behind the border the physics knows)
   const tones = new Set<string>();

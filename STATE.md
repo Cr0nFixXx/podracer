@@ -127,7 +127,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2LR
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
+
+Sitzung 53, Leistung ([Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33), Kommentar vom 30.12.2026 01:28 UTC: 10 bis 15 FPS auf der RTX 4090). Ursache gemessen: 48,6 Mio. Dreiecke je Durchgang auf Boonta. Jetzt 9,9 Mio. durch Detailstufen unter einem Bildpunkt (`meshLevels.ts`, `levelBake.ts`), Felsstufen nach sichtbarem Fehler und nur im Blickfeld (`rockKit.ts`). FPS-Anzeige zählt echte Bildzeit (vorher nie unter 20). `npm run build` baut nach Issue #42 einen Ordner mit Assets. Offen: Pflichtprüfungen, Schwebendes nachmessen, Bericht.
 
 Sitzung 52. Letzte Arbeit der unterbrochenen Sitzung 51 lag nur auf der CPU-Sandbox und ist gesichert: keine Seilbahn mehr auf Ando Prime, eigener Platz für die Bauten beider Eisstrecken (`landPlaces`), Flaschenzug im Riffgang von Boonta hängt frei. Danach behoben: Aussichten stehen auf dem Berghang (12 und 6 statt 2 und 3), Galeriefenster zeigen Berge statt Weiß, Land neben Hochwegen hat Rinnen und Sporne statt einer Ebene, Fels endet nicht mehr an einer 193 m hohen Schnittkante, Schutt läuft nicht mehr über den Hochweg. [Bericht](docs/verlauf/2026-12-30-ando-prime-hochgebirge.md).
 
