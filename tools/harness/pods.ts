@@ -15,6 +15,7 @@ import { damageModel, partsDue } from '../../src/game/podDamage';
 import { makeSky } from '../../src/game/sky';
 import { seatCamera } from '../../src/game/playerView';
 import { Chassis } from '../../src/game/softBody';
+import { Wreckage } from '../../src/game/wreckage';
 import { CrashShow } from '../../src/game/crashShow';
 import { Particles } from '../../src/game/particles';
 import { buildTrack, type Path } from '../../src/game/trackBuilder';
@@ -39,7 +40,7 @@ const cam = new THREE.PerspectiveCamera(40, (W / 2) / (H / 2), 0.1, 3000);
 const win = window as unknown as Record<string, unknown>;
 let pod: PodVisual | null = null;
 
-interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
+interface ShowOpts { /** a blow that bends the frame (softBody.ts): zone, force on the left and on the right side, 0 to 46. Sheets of the bodywork come off */ hit?: ['side' | 'front' | 'top' | 'belly', number, number]; rival?: boolean; save?: string; boost?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number; /** the nose has just dropped by so many rad (negative: risen): upper and lower flaps part */ nod?: number;
@@ -96,11 +97,13 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
 win.look = async (idx: number, quality: number, from: [number, number, number], to: [number, number, number], o: ShowOpts & { fov?: number; health?: number } = {}) => {
   if (pod) { scene.remove(pod.group); pod.dispose(); }
   const hp = o.health ?? 1; pod = build(idx, quality, !!o.rival, !!o.far, o); scene.add(pod.group); pod.setParts(o.parts ?? partsDue(damageModel(PODS[idx].id), hp * 100, hp * 100));
-  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0, hp, hp, o.heat ?? 0.03, o.steer, o.nod); pod.group.updateMatrixWorld(true);
+  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0, hp, hp, o.heat ?? 0.03, o.steer, o.nod);
+  if (o.hit) { const [zone, a, b] = o.hit, structure = new Chassis(PODS[idx]); structure.strike(a && b ? 0 : a ? -1 : 1, zone, a, b); for (let i = 0; i < 90; i++) { structure.advance(1 / 60, false); if (i % 3 === 0 || i > 86) pod.update(1.3, 1, 0, o.airbrake ?? 0, hp, hp, o.heat ?? 0.03, { steer: 0, roll: 0, shake: 0, structure }); } }
+  pod.group.updateMatrixWorld(true);
   cam.fov = o.fov ?? 34; cam.near = 0.1; cam.aspect = W / H; cam.updateProjectionMatrix(); r.setScissorTest(false); r.setViewport(0, 0, W, H);
   cam.position.copy(pod.body.localToWorld(new THREE.Vector3(...from))); cam.lookAt(pod.body.localToWorld(new THREE.Vector3(...to))); sky.mesh.position.copy(cam.position);
   for (let i = 0; i < 2; i++) r.render(scene, cam);
-  const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${PODS[idx].id} q${quality} calls=${r.info.render.drawCalls} tris=${r.info.render.triangles}${saved}`;
+  const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${PODS[idx].id} q${quality}${pod.sheets ? ` Bleche ab ${pod.sheets.shell.lost.size}/${pod.sheets.shell.sheets.length}` : ''} calls=${r.info.render.drawCalls} tris=${r.info.render.triangles}${saved}`;
 };
 
 /** Every place where a Bruchteil of this racer sat, close up (up to six cells). `held: true` = the parts came loose and were patched up: clamps.
@@ -177,13 +180,13 @@ win.crash = async (idx: number, from: 'front' | 'left' | 'right', o: ShowOpts = 
   const p = build(idx, o.quality ?? 3, !!o.rival, false, o), side = from === 'left' ? -1 : from === 'right' ? 1 : 0, yaw = Math.atan2(s.tx, s.tz), bad: string[] = [], parts = (1 << damageModel(def.id).parts.length) - 1;
   const frame = new Chassis(def); if (side) frame.strike(side, 'side', 46, 0); else { frame.strike(-1, 'front', 0, 40); frame.strike(1, 'front', 0, 30); } for (let i = 0; i < 12; i++) frame.advance(1 / 120, false);
   p.group.position.set(s.x, 2.1, s.z); p.group.rotation.set(0, yaw, 0); p.setParts(parts); scene.add(p.group); for (let i = 0; i < 20; i++) p.update(1.3 + i * 0.05, 1, 0, 0, side < 0 ? 0 : 0.3, side > 0 ? 0 : 0.3, 0.6, { steer: 0, roll: 0, shake: 0, structure: o.rival ? undefined : frame }); p.group.updateMatrixWorld(true);
-  const me = { def, isPlayer: !o.rival, pos: p.group.position.clone(), vel: new THREE.Vector3(s.tx * 118 - s.rx * side * 24, 0, s.tz * 118 - s.rz * side * 24), yaw, hpL: side < 0 ? 0 : side ? 40 : 0, hpR: side > 0 ? 0 : 40, dead: 0, groundY: 0, idx: at } as unknown as PodState;
+  const me = { def, isPlayer: !o.rival, pos: p.group.position.clone(), vel: new THREE.Vector3(s.tx * 118 - s.rx * side * 24, 0, s.tz * 118 - s.rz * side * 24), yaw, hpL: side < 0 ? 0 : side ? 40 : 0, hpR: side > 0 ? 0 : 40, dead: 0, groundY: 0, idx: at, pitch: 0, roll: 0 } as unknown as PodState;
   const show = new CrashShow(2), fx = new Particles(1, 0, 1), eye = new THREE.Vector3(), dust = new THREE.Color('#b89470'); fx.setScale(H / 2); fx.setLight(sun.position.clone().normalize(), 1); scene.add(show.group, fx.group);
   const wrecks = (show as unknown as { wrecks: { pieces: { body: { p: THREE.Vector3; q: THREE.Quaternion; half: THREE.Vector3; v: THREE.Vector3; resting: boolean }; look: { side: number; group: THREE.Group } }[] }[] }).wrecks, aim = new THREE.Vector3(), sun0 = sun.position.clone(), floor0 = floor.position.clone();
-  show.track(me); me.vel.set(0, 0, 0); (me as { dead: number }).dead = 2.6; show.explode(me, p.wreck, path); const times = [0.07, 0.3, 0.75, 1.5, 3, 6]; let t = 0, cell = 0, deep = 0;
+  show.track(me); const scrap = new Wreckage(); scene.add(scrap.group); p.sheets?.shell.burst(); for (const id of p.sheets?.shell.shed() ?? []) scrap.emit(me, p.body.position.z, path, p.sheets!.piece(id, me, 0), show.speedOf(me)); me.vel.set(0, 0, 0); (me as { dead: number }).dead = 2.6; show.explode(me, p.wreck, path); const times = [0.07, 0.3, 0.75, 1.5, 3, 6]; let t = 0, cell = 0, deep = 0;
   cam.fov = 38; cam.near = 0.1; cam.aspect = (W / 3) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
   while (cell < 6) {
-    show.update(1 / 60, () => 0, fx, dust, [eye]); fx.setFrameDt(1 / 60); fx.update(1 / 60, eye, t); t += 1 / 60; if (!show.holds(me)) p.group.visible = false; const q = wrecks[0]?.pieces ?? [];
+    show.update(1 / 60, () => 0, fx, dust, [eye]); scrap.update(1 / 60, () => 0); fx.setFrameDt(1 / 60); fx.update(1 / 60, eye, t); t += 1 / 60; if (!show.holds(me)) p.group.visible = false; const q = wrecks[0]?.pieces ?? [];
     aim.set(0, 0, 0); for (const x of q) aim.add(x.body.p); if (q.length) aim.divideScalar(q.length); else aim.copy(p.group.position); aim.y = 0.9;
     for (const x of q) { const m = new THREE.Matrix4().makeRotationFromQuaternion(x.body.q).elements, h = x.body.half, e = x.look.side ? 0.707 : 1, low = x.body.p.y - Math.abs(m[1]) * h.x * e - Math.abs(m[5]) * h.y * e - Math.abs(m[9]) * h.z; if (t > 0.5) deep = Math.min(deep, low); if (![x.body.p.x, x.body.p.y, x.body.p.z, x.body.q.w].every(Number.isFinite)) bad.push(`Teil ${x.look.side}: keine Zahl`); }
     const far = 13 + (side ? 11 : 24) * Math.min(1, t / 1.4), out = side || 0.55, fwd = side ? 0.35 : 1; eye.set(aim.x + (s.rx * out + s.tx * fwd) * far, 5.2, aim.z + (s.rz * out + s.tz * fwd) * far);
@@ -192,7 +195,7 @@ win.crash = async (idx: number, from: 'front' | 'left' | 'right', o: ShowOpts = 
   }
   const q = wrecks[0].pieces, sides = q.map(x => x.look.side); for (const x of [-1, 0, 1]) if (!sides.includes(x)) bad.push(`Teil ${x} fehlt`); if (deep < -0.55) bad.push(`${(-deep).toFixed(2)} m im Boden`);
   const way = Math.max(...q.map(x => x.body.p.distanceTo(p.group.position))), quick = Math.max(...q.map(x => x.body.v.length())); if (way > 190) bad.push(`${way.toFixed(0)} m weit geflogen`); if (q.some(x => !x.body.resting) && quick > 0.6) bad.push(`nach 6 s noch ${quick.toFixed(1)} m/s`);
-  const saved = await saveFrame(o.save); show.dispose(); scene.remove(p.group, fx.group); p.dispose(); fx.dispose(); Math.random = dice; floor.position.copy(floor0); sun.position.copy(sun0); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); r.setScissorTest(false); cam.fov = 40;
+  const saved = await saveFrame(o.save); scene.remove(scrap.group); scrap.dispose(); show.dispose(); scene.remove(p.group, fx.group); p.dispose(); fx.dispose(); Math.random = dice; floor.position.copy(floor0); sun.position.copy(sun0); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld(); r.setScissorTest(false); cam.fov = 40;
   return `${BACKEND} ${def.id} ${from}: ${q.length} Teile, ${way.toFixed(0)} m, tiefster Punkt ${deep.toFixed(2)} m, ${bad.length ? 'FEHLER ' + [...new Set(bad)].join(', ') : 'in Ordnung'}${saved}`;
 };
 

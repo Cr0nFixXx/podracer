@@ -7,7 +7,8 @@ import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
 import { LAMP_VERTS } from './podCockpits';
 import { restAs, softSkin } from './softSkin';
-import { fragmentSource } from './wreckage';
+import { fragmentSource, pieceSource } from './wreckage';
+import { readSheet, Shell } from './podShell';
 import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
 import { DriveRig, FlapServos, nozzleAperture, RotorClock, shaftAdvance, spinnerMap, spinnerUVs, SteerRig, type SteerPose } from './rotor';
@@ -22,7 +23,7 @@ import { HoverPads, stillAir, type Air, type Flyer } from './podHover';
 import { podLayout, type PodLayout } from './podLayouts';
 import { LooseParts } from './podLoose';
 import { Scars, type Where } from './podWounds';
-import { marksOf, outwards } from './podMarks';
+import { marksOf, outwards, type SignRun } from './podMarks';
 import { trimKey, withTrim, type Trim } from './podTrim';
 import { markMaterial } from './podMarkArt';
 import { MASK } from './forge';
@@ -187,6 +188,8 @@ export interface PodVisual {
   /** the place where Bruchteil `i` sat, in body space (debris and sparks start there; to the world with `bodyToWorld` of the physics pose) */
   partBody: (i: number, out: THREE.Vector3) => THREE.Vector3;
   fragments: ReturnType<typeof fragmentSource>;
+  /** sheets of the bodywork that can come off (podShell.ts), only on the racers that have one */
+  sheets?: Bodywork;
   /** hero pod: leaves a Treffermarke (burn + bare metal) on the hull nearest to a hit. The point is given in BODY space
    *  (`worldToBody` of the physics pose – never through this model's matrices, they lag one frame); `strength` = impact speed */
   hitMark?: (x: number, y: number, z: number, strength: number) => void;
@@ -231,6 +234,15 @@ class Hider {
     const idx = this.mesh.geometry.index!, n = visibleIndices(this.full, this.ranges, this.hidden, idx.array as Uint16Array | Uint32Array);
     idx.needsUpdate = true; this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0;
   }
+}
+/** The bodywork of one model: which sheets are still there, and one of them as a piece of wreckage. */
+export interface Bodywork { shell: Shell; piece: (id: string, p: Parameters<ReturnType<typeof fragmentSource>>[1], clock: number) => THREE.BufferGeometry[] }
+function bodywork(A: Parameters<typeof pieceSource>[0], paint: string[], hiders: Hider[], signs: { g: THREE.BufferGeometry; full: ArrayLike<number>; runs: SignRun[] }[] = []): Bodywork | undefined {
+  const shell = new Shell(A.breaks, (ids, gone) => {
+    const dirty = new Set<Hider>(); for (const id of ids) for (const h of hiders) if (h.set(id, gone)) dirty.add(h); for (const h of dirty) h.apply();
+    for (const { g, full, runs } of signs) for (const id of ids) { const { name, engine } = readSheet(id); for (const r of runs) if (r.sheet === name && r.engine === engine) { const ix = g.index!; for (let i = r.start; i < r.start + r.count; i++) ix.setX(i, full[gone ? r.start : i]); ix.needsUpdate = true; } }
+  });
+  if (!shell.sheets.length) return undefined; const ids = shell.sheets.map(s => s.id), cut = pieceSource(A, ids, paint); return { shell, piece: (id, p, clock) => cut(ids.indexOf(id), p, clock) };
 }
 /** the runs of all Bruchteile that lie in bucket `key` of `where` */
 function rangesIn(breaks: Map<string, BreakShow>, where: 'cockpit' | number, key: string) {
@@ -419,7 +431,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const sp = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boost, driver?.input?.brake ?? 0, airbrake, left, right, driver?.slideK ?? 0, 0.78);
       if (detail.visible) {
         float(t, driver, throttle, boost, dmgL, dmgR, left, right); applyOppBanks();
-        if (nearGrp.visible) { battle(t, dtR, dmgL * 100, dmgR * 100, driver); animate(t, throttle, boost, airbrake, driver, wake.cheer); }
+        if (nearGrp.visible) { battle(t, dtR, dmgL * 100, dmgR * 100, driver); animate(t, throttle, boost, airbrake, driver, wake.cheer); work?.shell.step(driver?.structure, dmgL, dmgR); }
         if (midGrp.visible) animateMid?.(t, throttle, boost, airbrake, driver, wake.cheer);
         for (const { m, where } of sootMeshes) {
           if (where !== 'cockpit') { m.userData.flapAngle = servos.angle(A.banks[where].side) * (1 + buzz(A.layout, t, where)); m.userData.flapTilt = servos.tilt; m.userData.flapSteer = servos.steer(A.banks[where].side); m.userData.flapVane = servos.vanes; m.userData.flapRun = servos.run(A.banks[where].side); }
@@ -483,8 +495,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         : metals.has(m.material as THREE.Material) || m.material === shaftMat ? { mat: m.material as THREE.Material, data: { glow: 1 } } : oppPetals.some(p => p.m === m) ? { mat: m.material as THREE.Material, data: { ...m.userData, heat: 1, glow: 1 } } : null));
       empty(false); return out;
     };
-    const exhaustWorld = bindExhaust(A, body, engines, detail, drive.aim);
-    return { wreck, wake: w => { wake = w; }, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    const exhaustWorld = bindExhaust(A, body, engines, detail, drive.aim), work = bodywork(A, colors, hiders);
+    return { sheets: work, wreck, wake: w => { wake = w; }, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -547,7 +559,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   const heroPivots: THREE.Vector3[] = [];
   /** per bank: the geometry drawn with the hull material (Treffermarken are put on its skin) */
-  const skins: (THREE.BufferGeometry | undefined)[] = [];
+  const skins: (THREE.BufferGeometry | undefined)[] = [], signs: { g: THREE.BufferGeometry; full: ArrayLike<number>; runs: SignRun[] }[] = []; // (signs on sheets that can come off)
   const marks = seg >= 28 ? markMaterial({ ...def, colors: [colors[0], colors[1], colors[2]] }, texSize >= 1024) : null; if (marks) own.push(marks);
   A.banks.forEach((bank, bi) => {
     const side = bank.side;
@@ -555,8 +567,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const engGrp = new THREE.Group(); engGrp.position.copy(bank.pivot); body.add(engGrp); engines.push(engGrp);
     const hull = side < 0 ? hullL : hullR;
     /** emblem, name and warnings of these engines: one mesh, it bends with the skin after a hit */
-    const letter = (list: { off: THREE.Vector3; geo: typeof bank.engines[number]['geo'] }[]) => {
-      const g = marks && marksOf(withTrim(def.id, kit.trim), list.map(e => ({ off: e.off, geo: e.geo, out: outwards(bank.pivot.x + e.off.x) })), seg >= 56); if (!g || !marks) return;
+    const letter = (list: { off: THREE.Vector3; geo: typeof bank.engines[number]['geo']; index?: number }[]) => {
+      const g = marks && marksOf(withTrim(def.id, kit.trim), list.map(e => ({ off: e.off, geo: e.geo, out: outwards(bank.pivot.x + e.off.x), index: e.index })), seg >= 56); if (!g || !marks) return; if (g.userData.signs?.length) signs.push({ g, full: Array.from(g.index!.array), runs: g.userData.signs as SignRun[] });
       const m = new THREE.Mesh(g, marks); m.name = 'Beschriftung'; m.renderOrder = 1; m.castShadow = false; m.receiveShadow = true; engGrp.add(m); A.owned.push(g); animate.bend(bi, g);
     };
     for (const { index, off, geo: eg, flaps: egFlaps } of bank.engines) {
@@ -692,7 +704,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
     podSharedTime.value = t; airbrake = Math.max(airbrake, wake.flap);
-    animate(t, throttle, boost, airbrake, driver, wake.cheer);
+    animate(t, throttle, boost, airbrake, driver, wake.cheer); work?.shell.step(driver?.structure, dmgL, dmgR);
     const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost, driver?.pitch ?? 0);
     thrK += (Math.max(0, throttle) - thrK) * Math.min(1, dtF * (throttle > thrK ? 7 : 4.5));
     boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4.5));
@@ -835,6 +847,6 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     });
     for (const h of hiders) if (h.set(PILOT, false)) h.apply(); setCockpitView(was); return out;
   };
-  const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { wreck, wake: w => { wake = w; }, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors, scars?.fray), sewSeams: () => { scars?.all(); burnt.ready([...A.banks.map(b => b.buckets), A.cockpit].flatMap(b => b.get('hull') ?? [])); }, hitMark, clearMarks, dispose };
+  const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim), work = bodywork(A, colors, hiders, signs);
+  return { sheets: work, wreck, wake: w => { wake = w; }, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors, scars?.fray), sewSeams: () => { scars?.all(); burnt.ready([...A.banks.map(b => b.buckets), A.cockpit].flatMap(b => b.get('hull') ?? [])); }, hitMark, clearMarks, dispose };
 }

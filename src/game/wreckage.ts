@@ -9,12 +9,17 @@ import type { HeroAssembly, RivalAssembly } from './podAssembly';
 
 const metal: Record<string, number> = { dark: 0x232936, carbon: 0x36373b, copper: 0xcc7941, chrome: 0xc3ccd3, steel: 0x686d78 };
 export const MAX_WRECKAGE = 96;
+const BARE = new THREE.Color(0x8d9096);
 
 /** Copy just the original index runs before Hider compacts a damaged mesh.
  * Position data is sampled later, at separation, including the actual dent. */
 export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, paint: string[], /** tears the seam of a piece (podWounds.ts) */ fray?: (part: number, where: 'cockpit' | number, q: THREE.Vector3) => void) {
-  const source = damageModel(id).parts.map(part => {
-    const ranges = model.breaks.get(part.id)?.ranges ?? [];
+  return pieceSource(model, damageModel(id).parts.map(p => p.id), paint, fray);
+}
+/** The same for any breakable parts of an assembly, by their ids: the sheets of the bodywork as well (podShell.ts). */
+export function pieceSource(model: HeroAssembly | RivalAssembly, ids: string[], paint: string[], fray?: (part: number, where: 'cockpit' | number, q: THREE.Vector3) => void) {
+  const source = ids.map(part => {
+    const ranges = model.breaks.get(part)?.ranges ?? [];
     return ranges.flatMap(({ key, finish, where, start, count }) => {
       if (key === 'glow' || key === 'glass') return [];
       const bank = where === 'cockpit' ? null : model.banks[where];
@@ -42,6 +47,10 @@ export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, 
           } else if (!bank && p.isPlayer) q.applyEuler(sway);
           q.add(off); pos.push(q.x, q.y, q.z);
           rgb.set(key === 'hull' ? paint[g.attributes.aLiv?.getZ(i) > 2.5 ? 1 : 0] : metal[key] ?? 0x626a70);
+          if (key === 'hull') { // what tears off is no longer clean: bare at its edges and along the grooves (`aMask.x`, see softSkin.ts), sooty in patches
+            const w = g.attributes.aMask ? g.attributes.aMask.getX(i) : 0, line = Math.sin(q.x * 61 + q.y * 47) * Math.sin(q.x * 23 - q.y * 31 + 1.7), soot = 0.5 + 0.5 * Math.sin(q.x * 3.1 + 1.3 * Math.sin(q.z * 2.3)) * Math.sin(q.z * 1.9 + q.y * 2.7);
+            rgb.lerp(BARE, Math.min(1, Math.max(0, w * 0.9 + (line > 0.55 ? 0.5 : 0) - 0.12))).multiplyScalar(1 - 0.62 * soot * soot);
+          }
           rgb.multiplyScalar(0.81); tint.push(rgb.r, rgb.g, rgb.b);
         }
         faces.push(slot);
@@ -82,7 +91,8 @@ export class Wreckage {
   warm(on: boolean) { this.seedMesh.visible = on; }
   get resting() { return this.flights.reduce((n, a) => n + Number(a.sleeping), 0); }
 
-  emit(p: PodState, bodyZ: number, path: Path, pieces: THREE.BufferGeometry[]) {
+  /** `speed` = how fast the pod was: when it blows up the physics has already stopped it */
+  emit(p: PodState, bodyZ: number, path: Path, pieces: THREE.BufferGeometry[], speed: THREE.Vector3 = p.vel) {
     for (const geo of pieces) {
       if (this.flights.length >= MAX_WRECKAGE) this.remove(Math.max(0, this.flights.findIndex(f => f.sleeping)));
       const mesh = new THREE.Mesh(geo, this.metal);
@@ -94,7 +104,7 @@ export class Wreckage {
       mesh.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ');
       const kick = 3 + Math.random()*7;
       const velocity = new THREE.Vector3(dir*kick, 4+Math.random()*5, -4-Math.random()*6)
-        .applyQuaternion(mesh.quaternion).addScaledVector(p.vel, 0.46);
+        .applyQuaternion(mesh.quaternion).addScaledVector(speed, 0.46);
       const spin = new THREE.Vector3(0.36+Math.random(), 0.4-Math.random(), dir*0.68).normalize();
       this.flights.push({ mesh, velocity, spin, radius: geo.boundingSphere!.radius, path, idx: p.idx, age: 0, sleeping: false });
       this.group.add(mesh);

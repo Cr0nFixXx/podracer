@@ -11,4 +11,4 @@ export const trimChoices = { skin: ['Neu', 'Klassik'], nose: SHEETS, mid: SHEETS
 export type TrimSlot = keyof typeof trimChoices;
 export const TRIM_LABELS: Record<TrimSlot, string> = { skin: 'Look', nose: 'Bug', mid: 'Rumpf', stern: 'Heck', flaps: 'Klappen' };
 /** Racers with an older design to choose (podClassics.ts). */
-export const CLASSIC_LOOKS: readonly string[] = ['aurora'];
+export const CLASSIC_LOOKS: readonly string[] = ['aurora', 'mavik', 'aldo', 'elana'];

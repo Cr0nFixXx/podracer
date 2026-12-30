@@ -1120,7 +1120,7 @@ export class Game {
             damageModel(p.def.id).parts.forEach((_, index) => {
               if (!((p.parts ?? 0) & (1 << index))) this.crash.later(() => this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(index, p, this.clock)));
             });
-            v.setParts((1 << damageModel(p.def.id).parts.length) - 1); this.crash.explode(p, v.wreck, this.td.paths[p.path]);
+            v.setParts((1 << damageModel(p.def.id).parts.length) - 1); v.sheets?.shell.burst(); this.crash.explode(p, v.wreck, this.td.paths[p.path]);
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
           if (p.isPlayer) { this.audio.cues?.boom(); this.flash = 0.12; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); }
@@ -1147,12 +1147,19 @@ export class Game {
       }
   }
 
+  /** Sheets of the bodywork that have come off fly away as what they are, three to a picture (podShell.ts). */
+  private shed(p: PodState, near: boolean) {
+    const v = p.visual, s = v?.sheets, ids = s?.shell.shed(); if (!v || !s || !ids?.length || !near) return;
+    const speed = this.crash.speedOf(p).clone(); for (let i = 0; i < ids.length; i += 3) this.crash.later(() => this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], ids.slice(i, i + 3).flatMap(id => s.piece(id, p, this.clock)), speed));
+    this.particles.sparks(this.tmpV.set(p.pos.x, p.pos.y, p.pos.z), UP, p.vel, 8 + ids.length);
+  }
+
   private overload = new Overload();
   /** The model of a pod placed for this frame, and what it throws (exhaust, wakes, smoke, slide plume). */
   private podLook(p: PodState, dist: number, dt: number) {
       const v = p.visual!;
       const alive = p.dead <= 0 && !(p.invuln > 0 && Math.floor(this.clock * 12) % 2 === 0);
-      v.group.visible = (alive || this.crash.holds(p)) && (p.isPlayer || dist < 520); if (p.dead <= 0) this.crash.track(p);
+      v.group.visible = (alive || this.crash.holds(p)) && (p.isPlayer || dist < 520); if (p.dead <= 0) this.crash.track(p); this.shed(p, p.isPlayer || dist < 240);
       if (!v.group.visible || p.dead > 0) return;
       if (!p.isPlayer) v.setDistance(dist);
       v.group.position.copy(p.pos);

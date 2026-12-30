@@ -7,6 +7,7 @@ import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey, type Pa
 import type { EngineGeo, EngineSpec, HardPoints } from './podParts';
 import type { Plate } from './podMarks';
 import { bones, cutSheets, looseScrews, type Sheets } from './podTrim';
+import { sheetId } from './podShell';
 
 const { sin, cos, abs, max, min, round } = Math;
 export const PI = Math.PI, TAU = 2 * PI, HALF = PI / 2, D = PI / 180, GAP = 0.005;
@@ -44,6 +45,13 @@ export class Bau {
     const S = this.pb.breaking ? undefined : this.sheets, all = this.pieces(name); if (S) all.sort((a, b) => +b.key.startsWith('hull') - +a.key.startsWith('hull')); // (the sheets first: their screws go with them)
     for (const c of all) { if (S && !c.key.startsWith('hull')) { const g = looseScrews(c.geo, m, S); if (!g) continue; c.geo = g; }
       this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, temper?.[c.alloy] ?? c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
+  }
+  /** Forged sheet of the bodywork: a part of its own that is scratched, buckled and torn off (podShell.ts). `hold` = share of the usual strength of its bolts.
+   *  The player may take it off or have it bare (podTrim.ts); the engine behind it is finished without it. */
+  sheet(name: string, hold = 1) {
+    const all = this.pieces(name); if (!all.length) return; let lo = Infinity, hi = -Infinity; for (const c of all) { if (!c.geo.boundingBox) c.geo.computeBoundingBox(); lo = min(lo, c.geo.boundingBox!.min.z); hi = max(hi, c.geo.boundingBox!.max.z); }
+    const v = this.sheets?.at((lo + hi) / 2) ?? 0; if (v === 1) return;
+    this.pb.brk(sheetId(name, hold), () => { for (const c of all) { const paint = c.key.startsWith('hull'); this.put(paint && v === 2 ? 'steel' : paint && v === 3 ? 'carbon' : c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, undefined, paint && v === 2 ? ALLOY.titan : c.alloy, c.key === 'hull2' && v < 2 ? [0, 0, 3] : undefined); } });
   }
   /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
   cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }

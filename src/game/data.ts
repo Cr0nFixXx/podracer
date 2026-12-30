@@ -99,17 +99,17 @@ export const PODS: PodDef[] = [
     colors: ['#22262c', '#c9a257', '#ffd08a'],
   },
   {
-    id: 'mavik', name: 'Stiletto N-2', pilotId: 'mav', desc: 'Nadelschlanke Triebwerke für maximale Wendigkeit.',
+    id: 'mavik', name: 'Stiletto N-2', pilotId: 'mav', desc: 'Nadeltriebwerk unter wenigen flachen Facetten mit gezackten Fugen. Für maximale Wendigkeit.',
     stats: { topSpeed: 0.6, accel: 0.7, turn: 0.95, traction: 0.85, airbrake: 0.85, cooling: 0.65, repair: 0.6 },
     colors: ['#c2263f', '#efe9e1', '#ff5a7a'],
   },
   {
-    id: 'rattis', name: 'Cicada C-5', pilotId: 'rat', desc: 'Klein, leicht und agil. Die Flügeldecken surren, sobald sie im Wind stehen.',
+    id: 'rattis', name: 'Cicada C-5', pilotId: 'rat', desc: 'Zwei halbe Triebwerke, zusammengeschweißt und geflickt. Klein, leicht und agil. Die Flügeldecken surren im Wind.',
     stats: { topSpeed: 0.65, accel: 0.85, turn: 0.85, traction: 0.9, airbrake: 0.75, cooling: 0.6, repair: 0.55 },
     colors: ['#8a3ad6', '#20212a', '#c48bff'],
   },
   {
-    id: 'aldo', name: 'Boreas B-8', pilotId: 'ald', desc: 'Kühlschleifen vom Bug bis zur Düse. Hält den Boost länger als alle anderen.',
+    id: 'aldo', name: 'Boreas B-8', pilotId: 'ald', desc: 'Zwölf Kühler zwischen zwei Spanten, darum kantige Platten. Hält den Boost länger als alle anderen.',
     stats: { topSpeed: 0.75, accel: 0.65, turn: 0.6, traction: 0.7, airbrake: 0.6, cooling: 0.95, repair: 0.75 },
     colors: ['#2a8fb5', '#c7c2b8', '#7fe8ff'],
   },
@@ -119,7 +119,7 @@ export const PODS: PodDef[] = [
     colors: ['#7a4a2a', '#b5b5b5', '#ff8c3a'],
   },
   {
-    id: 'elana', name: 'Starling F-2', pilotId: 'ela', desc: 'Elegant und präzise, mit der stärksten Luftbremse im Feld.',
+    id: 'elana', name: 'Starling F-2', pilotId: 'ela', desc: 'Glatte Schalen um einen Brenner mit zehn gebogenen Kammern. Präzise, mit der stärksten Luftbremse im Feld.',
     stats: { topSpeed: 0.72, accel: 0.72, turn: 0.8, traction: 0.75, airbrake: 0.95, cooling: 0.6, repair: 0.6 },
     colors: ['#e6e6ee', '#d63aa8', '#ff7ae0'],
   },

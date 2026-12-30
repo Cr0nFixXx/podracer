@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41), `gates.sh` ohne Einzeldatei-Build grün, 600 Modultests. Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -59,9 +59,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZD: Merge mit Teil 2 (`489fcf8`)*
    - [ ] *3ZC: Eigene Bauart je Racer, Issue 32 (fertig: Widder, Nautil, Kestrel, Helix. Block A: Cinder, Aurora, Gabbro, Ironclad geprüft, Urteil offen. Danach 18 Racer in Block B bis F)*
    - [x] *3ZF: Gabbro neu (rund, offener Einlauf, neue Finne), keine Streben mehr vor den Einlässen (Issue 32, 30.12. 02:16, Urteil offen)*
-   - [ ] *3ZG: Leistung der Pods auf Ultra und Extrem (Issue 32, 30.12. 02:06)*
+   - [x] *3ZG: Leistung der Pods auf Ultra und Extrem (Issue 32, 30.12. 02:06; der gemeldete Rückstand kam von fremder Last auf der geteilten Karte, übrig sind 3 bis 4 %)*
    - [x] *3ZH: Looks, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30, Urteil offen; Looks für Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX folgen mit ihrem Umbau)*
-   - [ ] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
+   - [x] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -89,11 +89,15 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZI
+**Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS`. Merge von `b67acfd` (Agent 9E), drei Konflikte (`Game.ts`, `settings.ts`, `unit.ts`), überall beide Seiten behalten. Danach 3ZG (Messung läuft) und 3ZJ (neuer Auftrag vom 30.12. 22:23 in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32): Pods von innen nackt aufbauen, geschmiedete Karosserie darum, je Pod ein eigener Karosserie-Look). Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS`. 3ZI und 3ZG sind `VERIFIED`. 3ZJ setzt den Auftrag vom 30.12. 22:23 ([Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32)) an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
-- **Sitzung 26, 3ZG, Verdacht:** Die Karte der GPU-Maschine ist mit anderen Agenten geteilt. Ohne einen eigenen Lauf waren 11,6 von 16 GB Speicher belegt. Die Läufe vom 30.12. 04:20 sind damit kein Beleg für eine Verlangsamung. Neue Messung mit `paar26.sh`, das vor jedem Lauf auf eine freie Karte wartet.
+- **Sitzung 26, 3ZJ, Karosserie:** neu `karosserie.py` (Bleche mit Dicke, umgekantetem Rand und Nieten, aus einer glatten oder kantigen Außenform geschnitten), `block_b.py` (62 Teile) und `podShell.ts`. Ein Blech hängt am Käfig unter ihm (`softBody.ts`). Gibt der um mehr als 20 % seiner größten Tiefe nach, reißt es ab und fliegt als eigenes Bruchstück. Beim Knall folgt der Rest, das Wrack ist nackt. Der Schaden im Rennen ändert sich dadurch nicht.
+- **Sitzung 26, 3ZJ, vier Looks:** Boreas kantig (zwölf Kühler zwischen zwei Spanten), Stiletto Tarnkappe (Nadeltriebwerk, gezackte Fugen, untere Klappen öffnen gegen den Wind), Starling glatt (zehn gebogene Brennkammern, Federn), Cicada schrottig (zwei halbe Triebwerke, geflickt). Boreas, Stiletto und Starling behalten ihren alten Entwurf als Look „Klassik“, der alte Cicada ist gelöscht (nicht auf der Liste des Auftraggebers).
+- **Sitzung 26, 3ZJ, Hangar:** „Abgenommen“ entfernt an diesen vier die Bleche wirklich, der Unterbau ist auch dann fertig.
+- **Sitzung 26, 3ZG, geklärt:** Zwei Paare, gleicher Zielpunkt, `paar26.sh`: neu 119,5 und 108,9 ms, alt 116,5 und 104,7 ms je Bild. Die 153 und 170 ms vom 30.12. 04:20 kamen von fremder Last. Die Karte ist mit anderen Agenten geteilt, ohne eigenen Lauf waren 11 bis 14 von 16 GB belegt.
+- **Sitzung 26, 3ZI:** Merge von `b67acfd` (Agent 9E), drei Konflikte (`Game.ts`, `settings.ts`, `unit.ts`), überall beide Seiten behalten.
 - **Sitzung 26, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren unverändert auf `01cf535`. Beides vom Remote geholt.
 
 - **Sitzung 25, 3ZF, Gabbro neu:** neu `gabbro.py`. Runder, verjüngter Rumpf statt Achteck (größter Radius 1,33 statt 1,54 m), Einlauf offen bis zur Wand, zwölf Schneidrollen außen auf der Schulter der Lippe, zwei Blechmäntel mit gezackter Teilung, dahinter Zahnkränze, Rippenblock und acht schlanke Zylinder. Beide Triebwerke tragen dieselbe gepfeilte Rückenfinne mit Ruder (vorher zwei Platten verschiedener Höhe mit Löchern).
@@ -160,8 +164,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZI:** `gates.sh` für den Merge abwarten. **3ZG:** Ergebnis von `/root/paar26.txt` (GPU-Maschine) lesen.
-1. **3ZJ:** System für die Karosserie (`podShell.ts`), dann Boreas (kantig), Stiletto (Tarnkappe), Starling (glatt), Cicada (schrottig).
+1. **3ZJ:** `gates.sh` für diesen Stand abwarten, Rennbilder prüfen, Bericht und Quittung.
 2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen:** Gabbro, Einläufe, Varianten. Bei Go: Block B (Boreas, Stiletto, Starling, Cicada). Vor dem Umbau den heutigen Bauplan von Boreas, Stiletto und Starling nach `podClassics.ts` legen, ID in `CLASSIC_LOOKS` eintragen.
 3. **Antwort von Agent 9E** zu den Messwerten der Landschaft und zu `roster.ts` lesen.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand abgenommen ist.
@@ -193,6 +196,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 26, 3ZJ:** neu `podShell.ts`, `karosserie.py`, `block_b.py`. `triebwerk.py`, `triebwerk.json` (62 neue Teile), `podCells3.ts` (vier Baupläne), `podCells.ts` und `podClassics.ts` (drei Entwürfe umgezogen, einer gelöscht), `podCellShop.ts` (`sheet`), `podAssembly.ts`, `podModel.ts` (`Bodywork`), `podMarks.ts` (Schild geht mit seinem Blech), `wreckage.ts` (`pieceSource`, Ruß und blanke Kanten), `crashShow.ts` (`speedOf`), `podMaterials.ts` (Riefen), `Game.ts` (zwei Aufrufe, `shed`), `podNozzles.ts`, `podJets.ts`, `data.ts` (vier Beschreibungen), `styleChoices.ts`, `tools/harness/pods.ts` (`hit`), Messdateien, `unitPods.ts` (drei Tests `Karosserie:`), `unit.ts`.
 - **Sitzung 25, 3ZH und 3ZG:** neu `podTrim.ts`, `podClassics.ts`, `klappen.py`. `podCells.ts`, `podCellShop.ts` (`sheets`, `bare`), `podParts.ts`, `podFlaps.ts`, `podKitParts.ts`, `podAssembly.ts`, `podModel.ts`, `podNozzles.ts`, `forge/cell.ts` (`cast` mit drei Maßen, `curl`), `styleChoices.ts`, `settings.ts`, `showroom.ts`, `StyleParts.tsx`, `screens.tsx`, `unitPods.ts` (fünf Tests).
 - **Sitzung 25, 3ZF:** neu `gabbro.py`. `block_a.py` (alter Gabbro, Leitschaufeln des Cinder, Visier des Ironclad gelöscht), `bauart.py` (Profile des Widders), `triebwerk.py`, `triebwerk.json` (acht Teile), `podCells3.ts` (`brute`), `podCells2.ts` (Bastion), `podLayouts.ts` (Finnen, Kufe), `lights.ts`, `podDamage.ts` (drei Namen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`.
 - **Sitzung 24, Fehler an Block A:** `podCells3.ts` (Schilder), `lights.ts` (Aurora, Gabbro), `podWounds.ts` (`near`, `covers`), `render/exhaust.ts` (`torn`, `skin`), `block_a.py`, `triebwerk.json` (nur `cinder_motor`), `pods-baseline.json` (nur Cinder), Bericht, Regeln.
@@ -228,6 +232,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 30.12. 23:20 | 3ZJ | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | |
+| 30.12. 22:49 | 3ZG | `51a0033` gegen `5caac55` | Ganze Fahrt, „Ultra“, zwei Paare, `paar26.sh` (wartet auf freie Karte) | PASS | neu 119,5 und 108,9 ms, alt 116,5 und 104,7 ms, gleicher Zielpunkt 1764,8 / -19,9 / 1556,9 |
+| 30.12. 22:41 | 3ZI | `e9af458` | `gates.sh` ohne Einzeldatei-Build, CPU-Maschine | PASS | alle vier, 600 Modultests, alle Strecken, 676 s |
 | 30.12. 04:06 | 3ZG | `51a0033` | `wer26.js` wiederholt, „Ultra“ (GPU-Maschine) | PASS | Gegner: Nachbauen im Rennen 36,5 auf 0,5 ms, Zeichnen 71,7 auf 28,8 ms je Messschritt |
 | 30.12. 04:20 | 3ZG | `51a0033` | Ganze Fahrt gegen `5caac55`, „Ultra“, Web-Build, zwei Paare (`reihe25.sh`, `paar25.sh`) | FAIL | neu 152,9 und 170,0 ms je Bild, alt 112,4 und nicht fertig, gleicher Zielpunkt. Zeichnen auf dem Prozessor fast gleich, Karte neu 151 und 164, alt 110 ms |
 | 30.12. 03:55 | 3ZF, 3ZH, 3ZG | `51a0033` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PASS | alle vier, 598 Modultests, alle Strecken, 458 s |

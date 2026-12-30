@@ -15,6 +15,7 @@ import { withTrim } from './podTrim';
 import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
+import { isSheet, mounted } from './podShell';
 import { damageModel, type DamageModel } from './podDamage';
 import { flapSweep } from './podKeepOut';
 import { MARK, ensureMask, forge, PAINT, setAlloy } from './forge';
@@ -294,7 +295,8 @@ class Breaks {
 }
 /** Which Bruchteil a break part of an engine builder is on the bank of `side` (undefined = plain geometry there): flank parts
  *  ('…-' / '…+') count only on the pod's outer flank; the id gets the side's suffix. */
-function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, model: DamageModel) {
+function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, model: DamageModel, /** a sheet of the bodywork belongs to one engine (podShell.ts) */ engine = -1) {
+  if (isSheet(bpId)) return engine < 0 ? undefined : mounted(bpId, engine);
   const flank = bpId.endsWith('-') ? -1 : bpId.endsWith('+') ? 1 : 0;
   if (flank && flank !== side) return undefined;
   // The outer vent assembly shears off with the bank's second damage stage.
@@ -603,7 +605,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
-        const id = engineBreakId(bp.id, side, wanted, model);
+        const id = engineBreakId(bp.id, side, wanted, model, index);
         for (const [k, g] of bp.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, id); }
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
@@ -740,7 +742,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
-        const id = engineBreakId(bp.id, side, wanted, model);
+        const id = engineBreakId(bp.id, side, wanted, model, index);
         for (const [k, g] of bp.parts) pushC(T, k, g, emM, id);
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }

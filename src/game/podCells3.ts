@@ -6,9 +6,11 @@
 //   electronics on all four (`*_technik`, bausatz.py), slim spinners, new mouths, larger flaps.)
 // Block A (29.12.2026, block_a.py): Cinder: stepped pressure case, bare burner in a truss · Aurora: slim core in half a duct · Gabbro: open mouth with cutters on
 //   its lip, gears and a ribbed block · Ironclad: cast vessels held by tie rods.
+// Block B (30.12.2026, block_b.py and karosserie.py): a bare engine, finished without a sheet, and forged bodywork bolted round it (`Bau.sheet`, podShell.ts).
+//   Boreas: twelve coolers, angular plates · Stiletto: needle jet, stealth facets · Starling: ten bent cans, smooth shells · Cicada: two halves, patched.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
-import { ALLOY, Cell, vane, type Klappe } from './forge';
+import { ALLOY, Cell, pipeOn, vane, wing, type Klappe } from './forge';
 import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, torus, tube } from './podKit';
 import { Bau, D, HALF, PI, SIDES, V, electrode, fanOf, inner, kitPoints, towLug, type CellPlan } from './podCellShop';
 import type { Plate } from './podMarks';
@@ -18,6 +20,7 @@ import type { EngineSpec } from './podParts';
 const { sin, cos } = Math;
 const E = (L: number, R: number) => ({ L, R } as EngineSpec);
 const pm = (id: string, s: number) => id + (s < 0 ? '-' : '+');
+/** part of the right (…1) or of the left flank (…2), see `both` in block_b.py */ const num = (id: string, s: number) => id + (s > 0 ? 1 : 2);
 type P3 = [number, number, number];
 
 /** A flap from Blender: hinge in engine space of the right bank, angle from the top, size for the area rule and the damage model. */
@@ -25,6 +28,7 @@ const leaf = (cast: Klappe['cast'], at: number, p: P3, w: number, l: number, gai
 /** Rudder on a post that points away from the axis at `at`; `lie` = its hinge line lies across, it steers the roll. */
 const rudder = (cast: Klappe['cast'], at: number, p: P3, w: number, l: number, gain: number): Klappe => leaf(cast, at - HALF + 1e-6, p, w, l, gain, { drive: 'ruder', dir: 1 });
 
+/** place round the axis: degrees from the top, radius, station */ const polar = (a: number, r: number, z: number): P3 => [sin(a * D) * r, cos(a * D) * r, z];
 const UP: P3 = [0, 1, 0];
 /** Sign on a facet given by its corners a, b (behind: lower, upper) and c, d (in front: upper, lower), as triebwerk.py lays it. */
 function onFacet(mark: Plate['mark'], [a, b, c, d]: P3[], w: number, stand = 0.016): Plate {
@@ -267,6 +271,88 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 18, r0: 0.22, r1: 0.92, chord: [0.27, 0.34], tw: [0.46, 1.0] }, ...stages([[1.66, 24, 0.52, 0.92]], [0.14, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 1.0, openRotor: true,
         spinner: lathe(prof([[0.22, 1.90, 1], [0.223, 2.08], [0.192, 2.21], [0.116, 2.33], [0, 2.385]]), b.q >= 3 ? 30 : 12, 0), binder: V(1.38, 0.0, -1.03), frontZ: 2.6, ...lug, throat: 0.86,
         hard: kitPoints(E(5, 1.25), { open: 0.965, throat: 0.86, tip: 0.44, mouth: 1.16, mouthZ: 2.40, ri: 0.95, spike: 2.42, zA: -1.84, zB: -1.15, r: 1.08, spineA: 1.45, spineB: 2.2, spineY: 1.20, tailZ: -1.7, tailY: 1.0, side: 1.375, bottom: 1.30 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Boreas B-8: angular. Twelve coolers in a belt between two frames, plates with sharp ridges round them. Two flaps on every flank, bent along their ridge
+  aldo: () => {
+    const skin = new Cell([[-4.5, 0.80, 0.80, 2], [-3.3, 0.93, 0.90, 2], [-2, 1.03, 0.98, 2.05], [0.3, 1.06, 1.0, 2.1], [2.3, 1.05, 0.995, 2.1], [3.5, 1.0, 0.95, 2.05], [4.36, 0.93, 0.90, 2], [4.5, 0.92, 0.90, 2]]);
+    const R = [[-3.3, 0.95, 0.92], [-2, 1.05, 1.0], [2.3, 1.07, 1.02], [3.5, 1.02, 0.98], [4.36, 0.95, 0.92]], flat = (z0: number, z1: number): P3[] => { const at = (z: number) => { const i = Math.max(0, R.findIndex(r => r[0] >= z) - 1), t = (z - R[i][0]) / (R[i + 1][0] - R[i][0]); return [1, 2].map(k => R[i][k] + (R[i + 1][k] - R[i][k]) * t); }, a = at(z0), b = at(z1); return [polar(112, a[1], z0), polar(72, a[0], z0), polar(72, b[0], z1), polar(112, b[1], z1)]; }; // (the upright facet of the flank, as in `BOREAS`)
+    const flaps: Klappe[] = [
+      ...SIDES.flatMap(s => ([['boreas_klappe', 72, 1.056, 0.66, 2.42, 0, -1.06], ['boreas_unterklappe', 112, 1.006, 0.62, 2.20, 0.15, -1.0]] as const).map(([c, a, r, w, l, lag, eye]) => leaf(num(c, s), s * a * D, polar(s * a, r, 2.30), w, l, s > 0 ? 0.92 : 0.40, { lag, bar: 0.026, struts: [[polar(s * a, 0.81, 0.36), [0, -0.100, eye]]] }))),
+      ...SIDES.map(s => leaf(num('boreas_lenk', s), s * 92 * D, polar(s * 92, 0.864, -3.32), 0.60, 0.84, 0.90, { drive: 'lenk', bar: 0.02, struts: [[polar(s * 92, 0.80, -3.46), [0, -0.080, -0.42]]] })),
+      ...SIDES.map((s): Klappe => ({ ...rudder('boreas_ruder', s * 150 * D, polar(s * 150, 0.84, -3.70), 0.40, 0.50, 0.54), dir: -1 })), // (below, clear of the parts of the nozzle)
+    ];
+    const cheek: [string, string] = ['boreas_wange1', 'boreas_wange2'], stern: [string, string] = ['boreas_heck1', 'boreas_heck2'];
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [{ ...onFacet('name', flat(3.10, 3.88), 0.60, 0.018), on: cheek }, { ...onFacet('emblem', flat(-2.96, -2.22), 0.32, 0.018), on: stern }, { ...onFacet('volt', flat(-2.10, -1.76), 0.22, 0.016), on: stern }], build: b => {
+      b.body('boreas_kern'); b.body('boreas_technik'); guides(b, [[3.66, 32, 0.46, 0.79]], [0.13, 0.16], [-0.20, -0.46], ALLOY.titan);
+      for (const [n, hold] of [['stirn', 1], ['wange1', 0.85], ['wange2', 0.85], ['kinn', 0.95], ['ruecken', 1.25], ['kiel', 1.2], ['heck1', 1], ['heck2', 1]] as const) b.sheet(`boreas_${n}`, hold);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.60, -0.735, -0.52, 0, 0, -s * 0.89), 0.30, 1.0);
+      b.probe(0.3, 3.9, 0.3); jacks(b, 0.79, -4.34, 9); electrode(b, 1.2, 0.2, -2.17, 0.62); const lug = towLug(b, 0.93, -2.30, 0.9), fanZ = 3.88; // (on the frame in front of the burner)
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 22, r0: 0.20, r1: 0.786, chord: [0.24, 0.30], tw: [0.46, 1.06] }, ...stages([[3.47, 30, 0.56, 0.786]], [0.14, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 0.9, openRotor: true,
+        spinner: lathe(prof([[0.198, 3.74, 1], [0.201, 3.94], [0.176, 4.07], [0.122, 4.20], [0.058, 4.31], [0, 4.355]]), b.q >= 3 ? 36 : 12, 0), binder: V(1.18, 0.2, -2.17), frontZ: 4.53, ...lug, throat: 0.72,
+        hard: kitPoints(E(9, 1.0), { open: 0.97, throat: 0.72, tip: 0.76, mouth: 0.93, mouthZ: 4.42, ri: 0.79, spike: 4.36, zA: -3.05, zB: -1.86, r: 0.99, spineA: 2.2, spineB: 3.9, spineY: 0.93, tailZ: -2.6, tailY: 0.93, side: 1.1, bottom: 1.22 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Stiletto N-2: stealth. A needle jet in four beams under few flat facets, a sharp chine on both flanks, every joint toothed
+  mavik: () => {
+    const skin = new Cell([[-4, 0.44, 0.44, 2], [-3.3, 0.52, 0.44, 2.2], [-1.8, 0.60, 0.48, 2.2], [0.4, 0.655, 0.51, 2.2], [2.2, 0.645, 0.50, 2.2], [3.2, 0.60, 0.485, 2.2], [3.84, 0.54, 0.465, 2.1], [4, 0.44, 0.44, 2]]);
+    const upper = (z0: number, z1: number, r: [number, number, number, number]): P3[] => [polar(90, r[0], z0), polar(30, r[1], z0), polar(30, r[2], z1), polar(90, r[3], z1)];
+    const flaps: Klappe[] = [
+      ...SIDES.map((s): Klappe => ({ ...leaf(num('stiletto_unterklappe', s), s * 150 * D, polar(s * 150, 0.537, -1.06), 0.46, 2.64, s > 0 ? 0.70 : 0.44, { lag: 0.1, bar: 0.02, struts: [[polar(s * 150, 0.40, -0.40), [0, -0.072, 0.92]]] }), dir: 1, z0: -1.06, z1: 1.58 })), // (hinged behind: a scoop against the wind)
+      ...SIDES.map(s => leaf(num('stiletto_klappe', s), s * 30 * D, polar(s * 30, 0.569, 1.60), 0.46, 2.64, s > 0 ? 0.74 : 0.46, { bar: 0.02, struts: [[polar(s * 30, 0.40, 0.10), [0, -0.072, -0.92]]] })),
+      ...SIDES.map(s => leaf(num('stiletto_lenk', s), s * 90 * D, polar(s * 90, 0.597, -1.94), 0.44, 1.0, 0.86, { drive: 'lenk', bar: 0.016, struts: [[polar(s * 90, 0.46, -2.02), [0, -0.062, -0.44]]] })),
+      ...SIDES.map(s => rudder('stiletto_ruder', s * 40 * D, polar(s * 40, 0.46, -3.30), 0.32, 0.40, 0.5)), // (any further aft and it swings where the parts of the nozzle sit)
+    ];
+    return { skin, flaps, core: 0.40, paint: { front: null, rear: null }, plates: [{ ...onFacet('name', upper(2.34, 3.20, [0.660, 0.578, 0.562, 0.612]), 0.52, 0.014), on: ['stiletto_nase', 'stiletto_nase'] }, { mark: 'emblem', p: [0, 0.508, 2.50], n: [0, 1, 0.02], up: [0, 0, 1], w: 0.24, on: ['stiletto_nase', 'stiletto_nase'] }, { ...onFacet('intake', upper(3.34, 3.66, [0.603, 0.559, 0.545, 0.565]), 0.20, 0.010), on: ['stiletto_nase', 'stiletto_nase'] }], build: b => {
+      b.body('stiletto_kern'); b.body('stiletto_technik'); guides(b, [[3.46, 22, 0.20, 0.355]], [0.08, 0.10], [-0.20, -0.44], ALLOY.titan);
+      for (const [n, hold] of [['nase', 0.95], ['kinn', 0.9], ['ruecken', 1.2], ['kiel', 1.15], ['flanke1', 1.4], ['flanke2', 1.4], ['heck', 1], ['heckboden', 0.95]] as const) b.sheet(`stiletto_${n}`, hold);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.235, -0.452, -2.62, 0, 0, -s * 1.10), 0.20, 0.70);
+      b.probe(0.3, 3.3, 0.3); electrode(b, 0.8, 0.12, 0.3, 0.5, 4); const lug = towLug(b, 0.452, -2.5, 0.62), fanZ = 3.60;
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 18, r0: 0.095, r1: 0.354, chord: [0.13, 0.17], tw: [0.50, 1.06] }, ...stages([[3.35, 24, 0.24, 0.354]], [0.09, 0.10])]), fanZ, fanMat: 'steel', fanSpin: 1.2, openRotor: true,
+        spinner: lathe(prof([[0.094, 3.46, 1], [0.096, 3.62], [0.074, 3.84], [0.044, 4.06], [0.028, 4.2], [0.020, 5], [0, 6.08]]), b.q >= 3 ? 24 : 8, 0), binder: V(0.78, 0.12, 0.3), frontZ: 3.97, ...lug, throat: 0.385,
+        hard: kitPoints(E(8, 0.62), { open: 0.48, throat: 0.385, tip: 0.56, mouth: 0.45, mouthZ: 3.92, ri: 0.355, spike: 6.08, zA: -3.1, zB: -2.05, r: 0.50, spineA: 1.9, spineB: 2.9, spineY: 0.50, tailZ: -2.85, tailY: 0.45, side: 0.682, bottom: 0.794 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Starling F-2: smooth. A burner that turns the air round in ten bent cans, long shells with swinging joints, three pointed feathers on every flank
+  elana: () => {
+    const skin = new Cell([[-4.25, 0.56, 0.56, 2], [-3.4, 0.62, 0.62, 2], [-1.8, 0.724, 0.72, 2], [0, 0.785, 0.776, 2.05], [1.6, 0.79, 0.786, 2.1], [3, 0.724, 0.732, 2.15], [4.02, 0.622, 0.646, 2.2], [4.25, 0.60, 0.60, 2]]);
+    const flaps: Klappe[] = [
+      ...SIDES.flatMap(s => ([[50, 0], [90, 0.1], [130, 0.2]] as const).map(([a, lag]) => leaf('starling_feder', s * a * D, polar(s * a, 0.775, 1.42), 0.47, 2.82, s > 0 ? 0.88 : 0.34, { lag, bar: 0.018, struts: [[polar(s * a, 0.70, -0.40), [0, -0.074, -1.02]]] }))),
+      ...SIDES.map(s => leaf('starling_lenk', s * 90 * D, polar(s * 90, 0.701, 3.12), 0.42, 0.86, 0.72, { drive: 'lenk' })),
+      ...SIDES.map((s): Klappe => ({ ...rudder('starling_ruder', s * 150 * D, polar(s * 150, 0.60, -3.46), 0.34, 0.44, 0.5), dir: -1 })),
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number, sheets: [string, string]): Plate => ({ mark, p: polar(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: sheets });
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 90, 3.55, 0.52, 0.681, 0.09, ['starling_bug1', 'starling_bug2']), on('emblem', 90, -2.72, 0.26, 0.678, -0.062, ['starling_heck1', 'starling_heck2']), on('intake', 150, 3.42, 0.26, 0.703, 0.085, ['starling_bug1', 'starling_bug2'])], build: b => {
+      b.body('starling_kern'); b.body('starling_technik'); guides(b, [[3.53, 26, 0.32, 0.488]], [0.10, 0.12], [-0.20, -0.44], ALLOY.titan);
+      for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['ruecken', 1.15], ['bauch', 1.1], ['heck1', 0.95], ['heck2', 0.95], ['kragen', 1.2]] as const) b.sheet(`starling_${n}`, hold);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.452, -0.512, -2.72, 0, 0, -s * 0.85), 0.24, 0.80);
+      b.probe(0.5, 3.7, 0.3); jacks(b, 0.52, -4.10, 6); electrode(b, 0.98, 0.14, -2.62, 0.5, 4); const lug = towLug(b, 0.70, -2.05, 0.62), fanZ = 3.68;
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 22, r0: 0.125, r1: 0.488, chord: [0.16, 0.21], tw: [0.50, 1.08] }, ...stages([[3.41, 28, 0.36, 0.488]], [0.10, 0.12])]), fanZ, fanMat: 'steel', fanSpin: 1.05, openRotor: true,
+        spinner: lathe(prof([[0.124, 3.54, 1], [0.127, 3.72], [0.112, 3.88], [0.078, 4.04], [0.036, 4.16], [0, 4.20]]), b.q >= 3 ? 30 : 10, 0), binder: V(0.96, 0.14, -2.62), frontZ: 4.19, ...lug, throat: 0.46,
+        hard: kitPoints(E(8.5, 0.78), { open: 0.57, throat: 0.46, tip: 0.54, mouth: 0.60, mouthZ: 4.12, ri: 0.49, spike: 4.20, zA: -3.5, zB: -1.86, r: 0.66, spineA: 1.95, spineB: 3.3, spineY: 0.76, tailZ: -2.25, tailY: 0.70, side: 0.858, bottom: 0.974 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Cicada C-5: scrap. The front half of a large engine welded to the hot end of a small one, five cans of five makers, sheets of everything that was at hand
+  rattis: () => {
+    const skin = new Cell([[-3, 0.56, 0.545, 2], [-2.3, 0.684, 0.665, 2], [-1.3, 0.822, 0.812, 2], [-0.2, 0.85, 0.86, 2], [0.9, 0.77, 0.79, 2], [1.55, 0.704, 0.722, 2], [2.2, 0.73, 0.746, 2.1], [2.8, 0.72, 0.736, 2.2], [3, 0.70, 0.70, 2]]);
+    const flaps: Klappe[] = [
+      ...SIDES.map(s => leaf(num('cicada_decke', s), s * 39 * D, polar(s * 39, 0.760, 0.98), 0.90, 2.40, s > 0 ? 0.80 : 0.40, { bar: 0.024, struts: [[polar(s * 39, 0.70, -0.46), [0, -0.092, -0.98]]] })),
+      ...SIDES.map(s => leaf(num('cicada_unterdecke', s), s * 143.5 * D, polar(s * 143.5, 0.746, 1.10), 0.62, 2.30, s > 0 ? 0.72 : 0.38, { lag: 0.2, bar: 0.02, struts: [[polar(s * 143.5, 0.70, -0.46), [0, -0.086, -0.86]]] })),
+      ...SIDES.map(s => leaf(num('cicada_lenk', s), s * 97 * D, polar(s * 97, 0.838, -0.62), 0.50, 0.80, 0.94, { drive: 'lenk', bar: 0.018, struts: [[polar(s * 97, 0.70, -0.90), [0, -0.070, -0.40]]] })),
+      ...([[140, 1], [-146, 0.8]] as const).map(([a, k]): Klappe => ({ ...rudder(['cicada_ruder', k], a * D, polar(a, 0.68, -2.20), 0.34 * k, 0.46 * k, 0.46), dir: -1 })), // (no two of a size, below: on top and further aft stand the parts the player adds)
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number, sheets: [string, string]): Plate => ({ mark, p: polar(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: sheets });
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 62, 1.72, 0.42, 0.7252, -0.048, ['cicada_bug', 'cicada_bugblech']), on('emblem', 65, -2.08, 0.27, 0.724, -0.14, ['cicada_heck', 'cicada_heck']), on('intake', 74, 2.36, 0.16, 0.742, 0, ['cicada_bug', 'cicada_bugblech'])], build: b => {
+      b.body('cicada_kern'); b.body('cicada_technik'); guides(b, [[2.475, 24, 0.36, 0.585]], [0.09, 0.11], [-0.20, -0.42], ALLOY.iron);
+      for (const [n, hold] of [['bug', 0.8], ['bugflicken', 0.65], ['bugblech', 0.7], ['bauch', 0.9], ['heck', 0.75], ['heckflicken', 0.65], ['ring', 1.1]] as const) b.sheet(`cicada_${n}`, hold); // (half of the rivets are missing)
+      for (const s of SIDES) {
+        b.pb.brk(pm('blade', s), () => { b.put('hull', wing([[0, 0.55, 1.5, 0.075], [0.3, 0.6, 1.75, 0.055], [0.62, 0.3, 1.6, 0.036], [0.86, -0.25, 1.05, 0.024], [0.98, -0.72, 0.42, 0.016]], b.q >= 3 ? 16 : 4, b.q >= 3 ? 9 : 3, { mode: 3 }), M4.trs(s * 0.7, 0.02, 0.5, 0, 0, s * 0.06, s, 1, 1)); if (b.q >= 3) for (let i = 0; i < 4; i++) b.put('steel', pipeOn([V(s * 0.72, 0.075, 0.9 - i * 0.34), V(s * (1.1 + i * 0.03), 0.075, 0.6 - i * 0.36), V(s * (1.5 - i * 0.06), 0.07, -0.05 - i * 0.24)], 0.011, 6)); });
+        vent(b, s, M4.trs(s * 0.752, -0.188, 2.05, 0, 0, -s * 0.245), 0.24, 0.62); // (it goes with the feelers of the bow)
+      }
+      b.probe(0.9, 2.5, 0.3); jacks(b, 0.50, -2.90, 5); electrode(b, 1.0, 0.16, 0.72, 0.5, 4); const lug = towLug(b, 0.69, -2.12, 0.62), fanZ = 2.60;
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 19, r0: 0.16, r1: 0.584, chord: [0.20, 0.24], tw: [0.50, 1.06] }, ...stages([[2.36, 26, 0.42, 0.584]], [0.10, 0.12])]), fanZ, fanMat: 'steel', fanSpin: 1.0, openRotor: true,
+        spinner: lathe(prof([[0.158, 2.46, 1], [0.161, 2.64], [0.140, 2.74], [0.094, 2.83], [0.040, 2.88], [0, 2.895]]), b.q >= 3 ? 28 : 9, 0), binder: V(0.98, 0.16, 0.72), frontZ: 2.93, ...lug, throat: 0.44,
+        hard: kitPoints(E(6, 0.85), { open: 0.67, throat: 0.44, tip: 0.47, mouth: 0.70, mouthZ: 2.86, ri: 0.59, spike: 2.90, zA: -2.5, zB: -1.6, r: 0.72, spineA: 1.4, spineB: 2.6, spineY: 0.73, tailZ: -2.25, tailY: 0.69, side: 1.785, bottom: 1.052 }) };
     } };
   },
 };

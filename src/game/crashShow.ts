@@ -63,6 +63,7 @@ export class CrashShow {
   /** Remembers how fast a pod flies: the physics stops it in the very step in which it blows up. */
   track(p: PodState) { let v = this.speed.get(p); if (!v) this.speed.set(p, v = new THREE.Vector3()); if (p.vel.lengthSq() > 1 || v.lengthSq() < 4) v.copy(p.vel); }
 
+  /** how fast it flew before the blow */ speedOf(p: PodState) { return this.speed.get(p) ?? p.vel; }
   /** Work that may wait for one of the next pictures (one piece each): all at once it stops the game for a tenth of a second. */
   later(job: () => void) { this.jobs.push(job); }
   /** The pod still stands in the picture while its wreck is built, three pictures long. It looks like the shock of the blow. */

@@ -23,7 +23,8 @@ export interface Placed { mark: Mark; phi: number; z: number; w: number; h: numb
 type P3 = [number, number, number];
 /** Sign on an engine without a painted skin (podCells3.ts): place, the way it faces, the way up, width. `bend` = radius of the body it lies on.
  *  Given for the outer flank of the right engine, mirrored for the left one. */
-export interface Plate { mark: Mark; p: P3; n: P3; up: P3; w: number; bend?: number }
+export interface Plate { mark: Mark; p: P3; n: P3; up: P3; w: number; bend?: number; /** sheet of the bodywork it is painted on, right and left flank: it goes with it (podShell.ts) */ on?: [string, string] }
+/** run of a sign in the mesh of all markings of a bank */ export interface SignRun { sheet: string; engine: number; start: number; count: number }
 /** Patches of the signs of one engine at `off`. */
 export function platePatches(list: Plate[], out: -1 | 1, off: THREE.Vector3, fine: boolean, lift = 0.006) {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], V = (q: P3) => new THREE.Vector3(out * q[0], q[1], q[2]), p = new THREE.Vector3(), n = new THREE.Vector3();
@@ -102,13 +103,14 @@ export function markPatches(C: Cell, list: Placed[], off: THREE.Vector3, fine: b
   return { pos, nor, uv, idx };
 }
 
-export interface MarkedEngine { off: THREE.Vector3; geo: EngineGeo; out: -1 | 1 }
+export interface MarkedEngine { off: THREE.Vector3; geo: EngineGeo; out: -1 | 1; index?: number }
 /** One mesh with the markings of these engines (bank space), or null for a racer without a cell. */
 export function marksOf(id: string, engines: MarkedEngine[], fine: boolean): THREE.BufferGeometry | null {
-  const C = markSkin(id), signs = cellOf(id)?.plates; if (!C) return null; const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
-  for (const e of engines) { const q = signs ? platePatches(signs, e.out, e.off, fine) : markPatches(C, placeMarks(id, e.geo, e.out), e.off, fine, e.geo.relief), b = pos.length / 3; pos.push(...q.pos); nor.push(...q.nor); uv.push(...q.uv); for (const i of q.idx) idx.push(i + b); }
+  const C = markSkin(id), signs = cellOf(id)?.plates; if (!C) return null; const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], runs: SignRun[] = [];
+  for (const e of engines) { if (signs?.some(m => m.on)) { let n = idx.length; for (const m of signs) { const c = platePatches([m], e.out, e.off, fine).idx.length; if (m.on) runs.push({ sheet: m.on[e.out > 0 ? 0 : 1], engine: e.index ?? 0, start: n, count: c }); n += c; } }
+    const q = signs ? platePatches(signs, e.out, e.off, fine) : markPatches(C, placeMarks(id, e.geo, e.out), e.off, fine, e.geo.relief), b = pos.length / 3; pos.push(...q.pos); nor.push(...q.nor); uv.push(...q.uv); for (const i of q.idx) idx.push(i + b); }
   if (!idx.length) return null; const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); g.userData.signs = runs; return g;
 }
 /** Where the outer flank of an engine points: away from the middle of the pod. */
 export const outwards = (x: number): -1 | 1 => (x < 0 ? -1 : 1);

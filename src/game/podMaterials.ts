@@ -95,7 +95,9 @@ function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N
   // of the part instead of the map: the map carries the joints of the drawn panels and turned every flake into a brick
   const at3 = TSL.positionGeometry.mul(vec3(1, 1, 0.62)), n1 = TSL.mx_noise_float(at3.mul(2.3)), n2 = TSL.mx_noise_float(at3.mul(7.1).add(3.7)), n3 = TSL.mx_noise_float(at3.mul(23.0).add(9.1));
   const flake = n1.mul(0.40).add(n2.mul(0.36)).add(n3.mul(0.27)).add(grain.mul(0.03)).add(rim.mul(0.34)).add(o.wear.mul(0.4)).sub(pit.mul(0.10));
-  const primer = mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), bare = mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work);
+  // scratches: where a sheet has given way (softSkin.ts raises `rim` there) the grooves run down to the metal, drawn out along the way of the blow
+  const line = texture(tex.mask, vec2(TSL.positionGeometry.x.add(TSL.positionGeometry.y.mul(0.71)).mul(2.3), TSL.positionGeometry.z.mul(0.042).add(0.37))).a, scored = smoothstep(0.86, 0.94, line.mul(0.52).add(rim.mul(0.74))).mul(work).mul(step(0.45, rim));
+  const primer = max(mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), scored), bare = max(mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work), scored);
   const dirt = clamp(mask.a.mul(o.grime).mul(own(0.16).mul(0.75)).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(own(0.55).mul(0.24))).add(smoothstep(0.2, 0.6, streak).mul(own(0.2).mul(0.34))).add(rim.mul(0.1)), 0.0, 1.0);
   const soot = smoothstep(0.4, 1.1, hot.add(cloud.a.sub(0.35).mul(0.55))).mul(0.78);
   // enamel: uneven in tone, bleached where the sun stands on it

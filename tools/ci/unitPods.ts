@@ -15,7 +15,7 @@ import { findRoom, flapSweep } from '../../src/game/podKeepOut';
 import { assembleBankFlaps } from '../../src/game/podFlaps';
 import { cellOf, flapHinge } from '../../src/game/podCells';
 import { FRAMES } from '../../src/game/podCells3';
-import { markPatches, markSkin, placeMarks, platePatches } from '../../src/game/podMarks';
+import { markPatches, markSkin, marksOf, placeMarks, platePatches } from '../../src/game/podMarks';
 import { MARK, flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
 import { SHROUDS } from '../../src/game/podCellShop';
@@ -30,6 +30,8 @@ import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
 import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
+import { isSheet, readSheet, Shell } from '../../src/game/podShell';
+import { pieceSource } from '../../src/game/wreckage';
 import { frayer, seams, woundGeometry, Wounds } from '../../src/game/podWounds';
 import { flatBed, launch, restingLane, Tumbler, WRECK_SPEED } from '../../src/game/crash';
 import { blazeMaterial, blazePower, FIRE_LIFE, waveMaterial } from '../../src/game/crashBlast';
@@ -706,7 +708,7 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const p of PODS) for (const em of podLayout(p).engines) {
       const signs = cellOf(p.id)!.plates;
       if (signs) { // no painted skin: signs at fixed places, each has to lie on paint and nothing may stand in front of it
-        const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, ray = new THREE.Raycaster(), all = [...g.parts].map(([k, q]) => { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.name = k; return m; });
+        const g = engineGeo(em.spec, 40), side = em.x < 0 ? -1 : 1, ray = new THREE.Raycaster(), all = [...g.parts, ...g.breakParts.filter(b => isSheet(b.id)).flatMap(b => [...b.parts])].map(([k, q]) => { const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.name = k; return m; });
         if (!signs.some(m => m.mark === 'name') || !signs.some(m => m.mark === 'emblem') || signs.length < 3) few.push(`${p.id}: ${signs.map(m => m.mark)}`);
         for (const m of signs) { const q = platePatches([m], side, new THREE.Vector3(), false), n = q.pos.length / 3; ok(q.uv[2 * (n > 20 ? 4 : 4)] > q.uv[0], `${p.id}: ${m.mark} runs backwards`);
           for (let i = 0; i < n; i++) { const N = new THREE.Vector3().fromArray(q.nor, i * 3), P = new THREE.Vector3().fromArray(q.pos, i * 3); ray.set(P.clone().addScaledVector(N, 0.05), N.negate()); ray.far = 0.12; const hit = ray.intersectObjects(all, false)[0]; if (!hit || hit.object.name !== 'hull' || hit.distance < 0.044 || hit.distance > 0.075) { few.push(`${p.id}: ${m.mark} ${hit ? `${((hit.distance - 0.05) * 1000).toFixed(0)} mm over ${hit.object.name}` : 'hangs in the air'}`); break; } } }
@@ -792,6 +794,7 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
   });
   // ------------------------------------------------------------------ engines with an architecture of their own (podCells3.ts, plan step 3ZC)
+  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada' };
   const OWN = Object.keys(FRAMES);
   test('Eigene Bauart: every racer of it has flaps that brake, flaps that steer or rudders, all from Blender, no two share one', () => {
     ok(OWN.length >= 4, `${OWN.length} racers`); const seen = new Map<string, string>();
@@ -842,12 +845,13 @@ export function podTests({ test, ok, eq }: Bench) {
       eq(paintOf(eg.parts.get('hull')), [want], `${id}, body:`); for (const b of eg.breakParts) if (b.parts.get('hull')) eq(paintOf(b.parts.get('hull')), [want], `${id}, ${b.id}:`); }
   });
   // Issue 32, 2026-12-29: „mittig noch zu offen“ (second draft), „im Inneren nur aus Rädern“ (third). Bare machinery in front of a closed core, and wheels are the exception
-  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3] };
+  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3], aldo: [-2.1, 3.1], mavik: [-1.2, 3.1], elana: [-0.4, 1.7], rattis: [-0.3, 2.1] };
+  /** half height of the view that has to be closed, for a slim engine (default 0.62 m) */ const SLIM: Record<string, number> = { mavik: 0.40, elana: 0.57, rattis: 0.57 };
   test('Eigene Bauart: the middle of an engine is a closed machine, hardly any line of sight goes through it and one open row of blades is enough', () => {
     const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     for (const id of OWN) {
       const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 28), all = [...g.parts.values(), g.spinner].map(q => new THREE.Mesh(q, M)), fan = new THREE.Mesh(g.fan, M); fan.position.set(0, g.fanY ?? 0, g.fanZ); fan.updateMatrixWorld(); all.push(fan);
-      const w = g.fan.userData.wheels as [number, number, number, number][], r = 0.62; ok(MIDDLE[id], `${id}: say here where its middle lies`); const [z0, z1] = MIDDLE[id]; let free = 0;
+      const w = g.fan.userData.wheels as [number, number, number, number][], r = SLIM[id] ?? 0.62; ok(MIDDLE[id], `${id}: say here where its middle lies`); const [z0, z1] = MIDDLE[id]; let free = 0;
       ok(w.length <= 3, `${id}: ${w.length} wheels, an engine is more than that`);
       for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) { ray.set(new THREE.Vector3(3, (j - 4) / 4 * r * 0.92, z0 + (z1 - z0) * (i + 0.5) / 26), new THREE.Vector3(-1, 0, 0)); if (!ray.intersectObjects(all, false).length) free++; }
       ok(free / 234 < 0.15, `${id}: ${(free / 2.34).toFixed(0)} % of the view goes through`);
@@ -879,7 +883,7 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   // Issue 32, 2026-12-29, fifth draft: „noch viel mehr Details: offene Kabel, Schläuche, Lamellen, Lüftungsgitter und Elektronik“, „die Spinner sind noch etwas zu groß/dick“
   test('Eigene Bauart: open wiring, hoses, lamellae and electronics lie on every engine, its spinner is slim', () => {
-    const KIT: Record<string, string> = { odo: 'widder', brute: 'gabbro', teemo: 'ironclad' };
+    const KIT: Record<string, string> = { odo: 'widder', brute: 'gabbro', teemo: 'ironclad', ...BODIES };
     for (const id of OWN) {
       const name = `${KIT[id] ?? id}_technik`; ok(hasCast(name), `${id}: no ${name}`); const count = (step: 0 | 1 | 3) => cast(name, step).reduce((n, c) => n + c.geo.index!.count / 3, 0);
       const share = podLayout(PODS.find(p => p.id === id)!).engines.length > 2 ? 0.6 : 1; ok(count(1) > 20000 * share && count(0) > 3000 * share && count(3) < 700, `${id}: ${count(0)} triangles on Hoch, ${count(1)} on Ultra, ${count(3)} on a far Gegner`); const keys = new Set(cast(name, 1).map(c => c.key)); for (const k of ['steel', 'copper', 'dark', 'glow']) ok(keys.has(k), `${id}: nothing of ${k}`); // (glow: the signal lamps of the electronics)
@@ -961,7 +965,42 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   test('Varianten: the older looks are there, differ from the new ones and keep hinge room, name and hard points', () => {
     eq(Object.keys(CLASSICS).sort(), [...CLASSIC_LOOKS].sort(), 'looks:');
-    for (const id of CLASSIC_LOOKS) { const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, a = engineGeo(spec, 28), b = engineGeo({ ...spec, trim: '10000' }, 28); ok(a.parts.get('hull')!.index!.count !== b.parts.get('hull')!.index!.count, `${id}: same hull in both looks`); ok(Math.abs(b.hard.mouth.z - a.hard.mouth.z) < 0.5 && b.breakParts.length > 0, `${id}: ${b.breakParts.map(q => q.id)}`); ok(b === engineGeo({ ...spec, trim: '10000' }, 28), `${id}: built twice`); }
+    for (const id of CLASSIC_LOOKS) { const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, a = engineGeo(spec, 28), b = engineGeo({ ...spec, trim: '10000' }, 28); ok((a.parts.get('hull')?.index!.count ?? 0) !== b.parts.get('hull')!.index!.count, `${id}: same hull in both looks`); ok(Math.abs(b.hard.mouth.z - a.hard.mouth.z) < 0.5 && b.breakParts.length > 0, `${id}: ${b.breakParts.map(q => q.id)}`); ok(b === engineGeo({ ...spec, trim: '10000' }, 28), `${id}: built twice`); }
+  });
+  // Issue 32, 2026-12-30: „Bau ab jetzt alle Pods von Grund her nackt und umbaue sie mit echten geometrisch geschmiedeten Karosserieteilen“
+  test('Karosserie: the engine is finished without a sheet, seven to nine sheets on each, all of them lie on its skin', () => {
+    const v = new THREE.Vector3();
+    for (const id of Object.keys(BODIES)) {
+      const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, C = cellOf(id)!.skin;
+      for (const seg of [12, 28, 40]) {
+        const g = engineGeo(spec, seg), sheets = g.breakParts.filter(b => isSheet(b.id)); ok(sheets.length >= 7 && sheets.length <= 9, `${id}/${seg}: ${sheets.length} sheets`); eq(new Set(sheets.map(b => b.id)).size, sheets.length, `${id}/${seg}, names:`);
+        for (const b of sheets) { let far = 0, n = 0; for (const [, q] of b.parts) for (let i = 0; i < q.attributes.position.count; i += 3) { v.fromBufferAttribute(q.attributes.position, i); far = Math.max(far, Math.abs(Math.hypot(v.x, v.y) - C.r(Math.atan2(v.x, v.y), v.z))); n++; } ok(n > 8 && far < 0.17, `${id}/${seg} ${b.id}: ${far.toFixed(3)} m off the skin`); }
+        if (seg < 28) continue; // bare: from the lip to the nozzle there is machinery at every station
+        const slices = new Set<number>(); for (const [, q] of g.parts) { const I = q.index!, z = (k: number) => q.attributes.position.getZ(I.getX(k)); for (let i = 0; i < I.count; i += 3) for (let k = Math.floor(Math.min(z(i), z(i + 1), z(i + 2)) * 4); k <= Math.floor(Math.max(z(i), z(i + 1), z(i + 2)) * 4); k++) slices.add(k); } for (let z = Math.ceil(-spec.L * 2 + 1); z < spec.L * 2 - 1; z++) ok(slices.has(z), `${id}/${seg}: nothing at ${z / 4} m`);
+      }
+    }
+  });
+  test('Karosserie: a knock leaves every sheet on, a hard blow tears some off the side it hit, the blast takes the rest, a new racer has them all', () => {
+    for (const id of Object.keys(BODIES)) {
+      const def = PODS.find(p => p.id === id)!, a = assembleHero(def, segFor(2, false), PILOTS.find(p => p.id === def.pilotId)!.head), off = new Set<string>(), shell = new Shell(a.breaks, (ids, gone) => ids.forEach(i => (gone ? off.add(i) : off.delete(i)))), all = shell.sheets.length;
+      const blow = (force: number, zone: 'side' | 'front' = 'side') => { const c = new Chassis(def); c.strike(1, zone, 0, force); for (let i = 0; i < 90; i++) { c.advance(1 / 60, false); shell.step(c); } return c; }; // (it looks at every picture, as in the race)
+      ok(all >= 14 && shell.sheets.filter(s => s.cage === 0).length === all / 2, `${id}: ${all} sheets`); shell.step(undefined); blow(3); eq(off.size, 0, `${id}, after a knock:`); eq(shell.shed(), [], `${id}:`);
+      const hard = blow(34); ok(off.size > 0 && off.size < all / 2, `${id}: ${off.size} of ${all} sheets gone after a hard blow`); ok([...off].every(i => shell.sheets.find(s => s.id === i)!.cage === 1), `${id}: the far side lost a sheet`);
+      eq(shell.shed().sort(), [...off].sort(), `${id}, told once:`); eq(shell.shed(), [], `${id}, told twice:`); const n = off.size; shell.step(hard); eq(off.size, n, `${id}, without a new hit:`);
+      shell.burst(); eq(off.size, all, `${id}, after the blast:`); eq(shell.shed().length, all - n, `${id}, sheets in the air:`); shell.step(undefined); eq(off.size, 0, `${id}, new racer:`); ok(shell.whole === 1, id); a.owned.forEach(g => g.dispose());
+    }
+  });
+  test('Karosserie: a sheet flies as what it was, a sign goes with the sheet it is painted on, and the player can leave them all in the hangar', () => {
+    for (const id of Object.keys(BODIES)) {
+      const def = PODS.find(p => p.id === id)!, head = PILOTS.find(p => p.id === def.pilotId)!.head;
+      for (const rival of [false, true]) {
+        const a = rival ? assembleRival(def, segFor(2, true), head, def.colors) : assembleHero(def, segFor(2, false), head), ids = [...a.breaks.keys()].filter(isSheet), cut = pieceSource(a, ids, def.colors);
+        ids.forEach((q, i) => { const want = a.breaks.get(q)!.ranges.filter(r => r.key !== 'glow' && r.key !== 'glass').reduce((n, r) => n + r.count, 0), got = cut(i, { ckX: 0, ckY: 0, ckZ: 0, engYL: 0, engYR: 0 } as never, 0).reduce((n, g) => n + g.index!.count, 0); ok(got > want * 0.7 && got <= want, `${id} ${q}: ${got} of ${want} corners fly`); }); a.owned.forEach(g => g.dispose());
+      }
+      const spec = podLayout(def).engines[0].spec, names = new Set(engineGeo(spec, 40).breakParts.filter(b => isSheet(b.id)).map(b => readSheet(b.id).name)), signs = cellOf(id)!.plates!; ok(signs.length >= 2 && signs.every(m => m.on?.every(n => names.has(n))), `${id}: a sign on no sheet`);
+      const marks = marksOf(id, [{ off: new THREE.Vector3(), geo: engineGeo(spec, 40), out: 1, index: 0 }, { off: new THREE.Vector3(), geo: engineGeo(spec, 40), out: -1, index: 1 }], true)!, runs = marks.userData.signs as { start: number; count: number; engine: number }[]; eq(runs.reduce((n, r) => n + r.count, 0), marks.index!.count, `${id}, signs:`); eq([...new Set(runs.map(r => r.engine))], [0, 1], `${id}, engines:`);
+      eq(engineGeo({ ...spec, trim: '01110' }, 28).breakParts.filter(b => isSheet(b.id)).length, 0, `${id}, all sheets taken off:`);
+    }
   });
   test('Einlässe: no bars and no grille in front of the turbine of any racer', () => {
     const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), c = new THREE.Vector3();

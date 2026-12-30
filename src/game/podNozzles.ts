@@ -41,7 +41,7 @@ export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** Nozzle of an older look (podClassics.ts). */
-const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 } };
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
@@ -52,11 +52,11 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   brute:   { style: 'battery', finish: 3, n: 6 },         // six pipes, six exhausts
   gasvaro: { style: 'lobes',   finish: 0, n: 6 },         // Sextant: six engines, six lobes
   bomquad: { style: 'horn',    finish: 5 },               // brass quartet
-  mavik:   { style: 'plug',    finish: 2 },               // a needle in front, a needle behind
-  rattis:  { style: 'claw',    finish: 4, n: 4 },         // four legs of the cicada
-  aldo:    { style: 'grille',  finish: 3, n: 7 },         // slats like its radiator
+  mavik:   { style: 'teeth',   finish: 1, n: 9 },         // few broad flaps with teeth, like the joints of its sheets
+  rattis:  { style: 'jet',     finish: 4, n: 9 },         // nine flaps off a larger engine
+  aldo:    { style: 'jet',     finish: 3, n: 18 },        // heavy flaps on rods, burnt
   teemo:   { style: 'battery', finish: 3, n: 2 },         // two barrels on top of each other
-  elana:   { style: 'split',   finish: 2 },               // the forked tail of the bird
+  elana:   { style: 'ejector', finish: 2, n: 14 },        // smooth outside, a second nozzle within
   odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts
   cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
   halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one

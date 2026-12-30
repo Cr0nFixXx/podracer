@@ -20,11 +20,11 @@ export const JETS: Record<string, JetLook> = {
   brute:   jet(0.50, 3, { rag: 0.95, long: 1.1, hot: 0.55 }),                         // six pipes, a flame behind each
   gasvaro: jet(0.60, 4, { rag: 0.8, folds: 6, deep: 0.20 }),                        // the mixer folds it into six lobes
   bomquad: jet(1.05, 2, { rag: 0.9, long: 0.85, hot: 0.85 }),                       // a horn lets it spread at once
-  mavik:   jet(0.24, 7, { rag: 0.4, hollow: 0.50, long: 1.3 }),                     // slides down its spike, closes behind the tip
-  rattis:  jet(0.50, 5, { rag: 0.75, folds: 4, deep: 0.12 }),
-  aldo:    jet(0.80, 2, { rag: 1.1, long: 0.8, hot: 0.8 }),                         // cut up by the slats
+  mavik:   jet(0.24, 7, { rag: 0.35, long: 1.3 }),                                   // a lance
+  rattis:  jet(0.62, 3, { rag: 1.25, long: 0.9, hot: 0.8 }),                         // coughs and spits
+  aldo:    jet(0.46, 4, { rag: 0.7, long: 1.05, hot: 0.85 }),                        // cooled, even, broad
   teemo:   jet(0.62, 2, { rag: 1.2, long: 1.05, hot: 0.7 }),                        // two sooty flames, one above the other
-  elana:   jet(0.38, 5, { rag: 0.5, folds: 2, deep: 0.26 }),
+  elana:   jet(0.32, 6, { rag: 0.4, long: 1.1 }),
   odo:     jet(0.55, 4, { rag: 0.9 }),
   cyclone: jet(0.75, 3, { rag: 0.9, twist: 2.4 }),
   halo:    jet(0.34, 6, { rag: 0.4 }),
