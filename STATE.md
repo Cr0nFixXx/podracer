@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `25655ded6192f280aae681ee28cdee00a4081915`
+**Last Successful Commit:** `378842771c86927f010945f2711a2af597b865e6`
 
 **Remote:** `origin`
 
@@ -115,6 +115,7 @@ Part of the Skill: arena-wa-state
    - [x] *2RB: Prismen-Ring*
    - [x] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
+   - [ ] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
@@ -124,7 +125,7 @@ Part of the Skill: arena-wa-state
    - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
    - [ ] *4C: Shader und Ladezeit*
    - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
-   - [ ] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
+   - [x] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -162,7 +163,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4CB
 
-**Status:** `PENDING_CHECKS` (4CA davor ist `VERIFIED`)
+**Status:** `VERIFIED` auf `378842771c86927f010945f2711a2af597b865e6`
 
 **4CB:** Sitzung 55 (Agent 9D). Das Laden lief fast nur auf dem Hauptthread. Gemessen am Boonta-Kessel: 36 s für Wände, Rand und Felsfuß, 15 s in `Math.sin` für das Rauschen, 10 s für eine einzelne Straßentextur. Jetzt baut ein Worker den Fels neben der Strecke (`landWork.ts`, `landWorker.ts`), während die Seite alles andere macht. Das Rauschen merkt sich seine Gitterpunkte (`lattice.ts`), offene Kanten und Brücken werden über Zahlenlisten gesucht (`landSeal.ts`, `terrain.ts`). Das Ergebnis ist bitgleich mit vorher. **Ohne Worker** (alter Browser, Einzeldatei) rechnet die Seite wie bisher selbst.
 
@@ -178,8 +179,8 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 1. **Messwert von der RTX 4090** abwarten (Issue an den Auftraggeber, `?bench=boonta`).
 2. **Urteil des Auftraggebers** in Issue #39 und #43 lesen und umsetzen, das geht vor.
-3. **4CB abschließen, zuerst:** `s55_gates.sh <SHA>` auf der CPU-Sandbox, dann Quittung. Danach die Prozessorzeit je Bild senken (4BC), sie begrenzt auf einer schnellen Karte die Bildrate.
-4. **4C, Punkt 4, Hintergrund:** Ruckler in der Fahrt. Ursache gemessen (`tools/harness/ruck.js`): Three.js schreibt den Shadertext eines Objekts beim ersten Zeichnen, bis 47 Objekte und 369 ms in einem Bild. Abhilfe: von jeder Art (Material, Eckpunktdaten, Instanzen) ein Objekt schon beim Aufwärmen zeichnen. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
+3. **2SA, als Nächstes:** Vier Strecken haben noch die Startanlage ihrer Nachbarstrecke: Heulerschlucht-Sprint (wie Frostspalt-Ring), Kronendach-Ring (wie Dschungelfluss-Sprint), Methan-Derby (wie Malastare-100-Sprint), Aschefall-Sprint (wie Magma-Inferno). Das widerspricht der Vorgabe „keine gleichen Bausteine“. Ort: `PLAN` in `src/game/buildings/start.ts`, Vorbild `reef`, `pit`, `works`. Der Balken über der Piste bleibt zwischen 15,8 und 21,3 m.
+4. **4C, Punkte 1 bis 3:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -290,6 +291,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4CB:** Ladezeit rund halbiert, Ruckler in der Fahrt. Beleg: Pflichtprüfungen auf `378842771c86927f010945f2711a2af597b865e6`, [Bericht](docs/verlauf/2026-12-30-ladezeit.md).
 - **4CA:** Shadertexte vor dem Start. Beleg: Pflichtprüfungen auf `829e9bc345a84b606916ad5bd25a9ad82348cf0f`, [Bericht](docs/verlauf/2026-12-30-verdeckung.md).
 - **4BB:** Verdeckung und Schatten. Beleg: Pflichtprüfungen auf `e281a054d967558a39851df328d33ac3dc979403`, [Bericht](docs/verlauf/2026-12-30-verdeckung.md).
 - **2Q, 2QA, 2QB:** Oovo IV mit beiden Strecken. Beleg: Pflichtprüfungen auf `97610f856f1f450e8435e3eaee4c001dc9a28fca`, [Bericht](docs/verlauf/2026-12-29-oovo.md).
@@ -333,7 +335,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| ausstehend | 4CB | `THIS` | `s55_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T21:33Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | `s55_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 562 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-30T21:28Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | `npm run build` lokal (2 GB) | PASS | `dist/index.html` und `dist/landWorker-*.js`, 34 s. |
 | 2026-12-30T21:25Z | 4CB | Arbeitsbaum | Ladezeit mit verteilten Texturen, Ultra, ohne Nebenlast | PASS | Boonta-Kessel 44,5 s, Dschungelfluss 54,7 s. Texturen Byte für Byte gleich. |
 | 2026-12-30T21:23Z | 4CB | `25655ded6192f280aae681ee28cdee00a4081915` | `s55_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 561 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T21:14Z | 4CB | Arbeitsbaum | `ruck.js`, je 600 Bilder im Flug, Ultra, ohne Nebenlast | PASS | Boonta-Kessel: 0 langsame Bilder, längstes 54 ms (vorher 140). Dschungelfluss: 2, längstes 88 ms (vorher 133). Ladezeit unverändert 50,0 und 61,1 s. |
@@ -544,7 +547,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CB: große Texturen auf mehrere Worker verteilt, Regeln, Übergabe.
+- `THIS`: 4CB: Quittung, 2SA angelegt. Nur Dokumente.
+- **`378842771c86927f010945f2711a2af597b865e6`:** 4CB: große Texturen auf mehrere Worker verteilt, Regeln, Übergabe.
 - **`25655ded6192f280aae681ee28cdee00a4081915`:** 4CB: alle Teile der Gegner beim Aufwärmen, Bericht.
 - `9e6df53784206487b5d32f94c04a9fc4b7969202`: 4CB: Fels neben der Strecke im Worker, Rauschen gemerkt, einzelne Textur im Worker. 4CA: Gegner mit aufwärmen.
 - **`829e9bc345a84b606916ad5bd25a9ad82348cf0f`:** 4CA: von jeder Art ein Objekt schon beim Aufwärmen zeichnen, gegen Ruckler in der Fahrt.

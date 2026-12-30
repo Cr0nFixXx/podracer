@@ -27,6 +27,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Hüllenaudit:** Den Vergleich mit der gemessenen Hülle um die vereinfachten Gegner-Cockpits und die ausgeschwenkten Bremsklappen erweitern. [Pod-Audit](tools/ci/pods.ts)
 - [ ] **Tunnelfreigang:** Für den Messerflug dicht an der Wand eine Lösung finden, die den Bodenschutz nicht aushebelt. Rippen, Portalrahmen und das sichtbare Felsprofil gegen die analytische Schale abgrenzen. [Gewölbe und Bodenschutz](docs/regeln/physik-steuerung.md)
 - [ ] **Bögen:** Die gepolsterte Bogenhöhe an der Pod-Mitte durch eine seitliche Abfrage je relevanter Hüllenecke ersetzen, falls sich dabei die tatsächlichen Bogenprofile konsistent nachbilden lassen. [Kontaktmodell](src/game/physics.ts)
+- [ ] **Startanlagen (2SA):** Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint teilen sich die Startanlage mit der anderen Strecke ihres Planeten. Eigene Entwürfe in `src/game/buildings/start.ts`.
 - [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen und die gestreckte Textur an der Abwurfkante des Kronendach-Rings am aktuellen Netz eingrenzen. Bei Bestätigung die Deckfläche schließen bzw. die UVs korrigieren. [Streckenmesh](src/game/trackMesh.ts)
 
 ## Mehrspieler und Betrieb
