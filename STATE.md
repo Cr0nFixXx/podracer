@@ -335,6 +335,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-30T21:44Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | Messlauf im fertigen Spiel, Ultra 1080p, 15 s, gegen `aeb2421` | PASS | Längstes Bild 300 → 117 ms (Boonta-Kessel) und 267 → 117 ms (Dschungelfluss). 1-%-Wert 6,6 → 9,5 und 7,1 → 9,8. Mittel gleich (15,7 → 15,3 und 12,9 → 13,0). Keine Pipeline in der Fahrt, vorher je 14. |
 | 2026-12-30T21:33Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | `s55_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 562 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-30T21:28Z | 4CB | `378842771c86927f010945f2711a2af597b865e6` | `npm run build` lokal (2 GB) | PASS | `dist/index.html` und `dist/landWorker-*.js`, 34 s. |
 | 2026-12-30T21:25Z | 4CB | Arbeitsbaum | Ladezeit mit verteilten Texturen, Ultra, ohne Nebenlast | PASS | Boonta-Kessel 44,5 s, Dschungelfluss 54,7 s. Texturen Byte für Byte gleich. |
@@ -547,7 +548,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CB: Quittung, 2SA angelegt. Nur Dokumente.
+- `THIS`: 4CB: Messlauf im fertigen Spiel. Nur Dokumente.
+- `84f2416ecd168bbd7a0bba16e4dd0ba1c8ffab11`: 4CB: Quittung, 2SA angelegt. Nur Dokumente.
 - **`378842771c86927f010945f2711a2af597b865e6`:** 4CB: große Texturen auf mehrere Worker verteilt, Regeln, Übergabe.
 - **`25655ded6192f280aae681ee28cdee00a4081915`:** 4CB: alle Teile der Gegner beim Aufwärmen, Bericht.
 - `9e6df53784206487b5d32f94c04a9fc4b7969202`: 4CB: Fels neben der Strecke im Worker, Rauschen gemerkt, einzelne Textur im Worker. 4CA: Gegner mit aufwärmen.
