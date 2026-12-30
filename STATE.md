@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `378842771c86927f010945f2711a2af597b865e6`
+**Last Successful Commit:** `28a01c9740faa40b1f3afff1d6dac4db147cbbe7`
 
 **Remote:** `origin`
 
@@ -115,8 +115,8 @@ Part of the Skill: arena-wa-state
    - [x] *2RB: Prismen-Ring*
    - [x] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
-   - [ ] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
-   - [ ] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
+   - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
+   - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
@@ -164,7 +164,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2SA (mit 2OD in derselben Prüfung)
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED` auf `28a01c9740faa40b1f3afff1d6dac4db147cbbe7`
 
 **2SA:** Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint haben je eine eigene Startanlage (`buildings/start.ts`). [Bericht](docs/verlauf/2026-12-30-startanlagen.md)
 
@@ -182,9 +182,9 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-1. **2OD:** Pflichtprüfung des letzten Commits auf der CPU-Sandbox (`s56_gates.sh <SHA>`), dann Quittung und Nachricht in #39. Danach auf das Urteil warten. Bei „Go“ die übrigen Strecken (`TODO.md`).
-2. **Urteil des Auftraggebers** zu #43 abwarten. #45 hat er am 30.12. geschlossen, dort nichts mehr anfragen.
-3. **2SA:** gebaut, dieselbe Prüfung wie 2OD.
+1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
+2. **Bis dahin 4C:** siehe nächster Punkt.
+3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **4C, Punkte 1 bis 3:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
@@ -342,7 +342,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30 | 2OD, 2SA | `THIS` | `s56_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-30T23:08Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | `s56_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 568 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-30T23:02Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | `npm run build` lokal (2 GB) | PASS | `dist/index.html` und `dist/landWorker-*.js`, 32 s. |
 | 2026-12-30T22:58Z | 2SA | Arbeitsbaum | Bilder auf der GPU-Sandbox, Ultra, vier Strecken alt und neu, Modultest `start areas` | PASS | 15 verschiedene Anlagen, Balken und freie Fahrbahn wie verlangt. |
 | 2026-12-30T22:48Z | 2OD | `438a456cfd15f08a6c413a16c4a5bbfe952b4f12` | `s56_gates.sh` auf der CPU-Sandbox | FAIL | Zwei alte Tests zu Felsrändern (`open sections`) kannten offenes Land nicht. Rennsimulation, Typen, Netz und beide Bauten grün. Tests angepasst. |
 | 2026-12-30T22:44Z | 2OD | Arbeitsbaum | Modultests `Dschungelfluss`, 15 Stück, lokal | PASS | Darunter 49 Ausflüge über Land ohne Sturz, 15 Kurven ohne Vorteil durch Abkürzen. |
@@ -560,7 +561,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2SA: vier eigene Startanlagen. 2OD: zwei alte Tests kennen offenes Land.
+- `THIS`: 2OD, 2SA: Quittung. Nur Dokumente.
+- **`28a01c9740faa40b1f3afff1d6dac4db147cbbe7`:** 2SA: vier eigene Startanlagen. 2OD: zwei alte Tests kennen offenes Land.
 - `438a456cfd15f08a6c413a16c4a5bbfe952b4f12`: 2OD: Land, Ufer und Sumpf neben dem Dschungelfluss-Sprint frei befliegbar.
 - `f387e7283d6d1e215a7c1daf971b268f7a39b0ac`: 2OD angelegt (Rückmeldung in #39). Nur Dokumente.
 - `b0bdf08fc22dcc926ec40a8e6e186dafb22b9c0c`: 4CB: Messlauf im fertigen Spiel. Nur Dokumente.
