@@ -5,13 +5,14 @@
 // here stands on a road, the ribs of the freighter have their feet beside it.
 import { kindAt } from '../cuts';
 import { linesOf, SEEN, sightOf, type Thing } from './sight';
-import { isAlpine } from '../canyon';
+import { ownKit, isAlpine } from '../canyon';
 import * as THREE from 'three/webgpu';
 import { apron, footOf, landSheet, levelGround, masonry, outline, plinth } from '../anchor';
 import { kitGeometry, kitPart } from '../kits';
 import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
 import { TUNNEL_DECK } from '../physics';
+import { addDoline, dolineOf } from './doline';
 import { gallery, type Hood } from './gallery';
 import { opened, type Reach } from '../riverCourse';
 import { courseTones } from '../surfaces';
@@ -289,12 +290,17 @@ export function covered(S: Sample[]): [number, number][] { const out: [number, n
  *  same lining. The two linings are kept for one passage each: the storm walls of the pass, the reliefs of the city. */
 const MAIN_CAVES: Record<string, (Cave | null)[]> = { mosespa: [CAVES.kachel, CAVES.saeulen, CAVES.gang, null], dunepass: [CAVES.orgel, CAVES.spalt, CAVES.kristall, null],
   // (Ando Prime, 2026-12-29: the third passage of the ring is the avalanche gallery of frost.ts. Mirrored and turned the pieces of one hall never read the same)
-  frost: [CAVES.firn, CAVES.stufen, null, CAVES.firn, CAVES.zapfen], howler: [CAVES.klemm, CAVES.zapfen, CAVES.klemm, CAVES.firn, CAVES.zapfen] };
+  frost: [CAVES.firn, CAVES.stufen, null, CAVES.firn, CAVES.zapfen], howler: [CAVES.klemm, CAVES.zapfen, CAVES.klemm, CAVES.firn, CAVES.zapfen],
+  // (Baroonda, 2026-12-31: roots, a flood tube, roots, a flood tube, and the great cave with its sinkhole)
+  canopy: [CAVES.wurzel, CAVES.spuel, CAVES.wurzel, CAVES.spuel, CAVES.dom] };
+/** the tubes that leave the great cave and come back to it: the water made them */
+const BRANCH: Record<string, Cave> = { canopy: CAVES.spuel };
 /** worlds beside the desert whose passages are halls from Blender */
-export const hasHalls = (td: TrackData) => isAlpine(td.def.id) && !!MAIN_CAVES[td.def.id];
+export const hasHalls = (td: TrackData) => ownKit(td.def.id) && !!MAIN_CAVES[td.def.id];
 export const caveOf = (td: TrackData, n: number): Cave | null => MAIN_CAVES[td.def.id] ? MAIN_CAVES[td.def.id][n] ?? null : td.def.id === 'boonta' ? [null, CAVES.klamm, CAVES.zisterne, CAVES.riff, CAVES.salz][n] ?? null : null;
 /** where the plain tube has to stay away, because the bays of the cave are deeper; it stays at both mouths */
-export function deepRuns(td: TrackData, path: { id: number; name?: string; samples: Sample[] } = td.main): [number, number][] {
+export function deepRuns(td: TrackData, path: { id: number; name?: string; samples: Sample[]; isCave?: boolean } = td.main): [number, number][] {
+  if (path.id && path.isCave && hasHalls(td)) { const C = BRANCH[td.def.id]; return C && rockMesh(C.rock) ? [[-1, path.samples.length]] : []; }
   if (path.id) { const C = onTatooine(td) ? sideCaveOf(path) : null; return C && rockMesh(C.rock) ? covered(path.samples).map(([a, b]) => [a + 4, b - 4]) : []; }
   return (onTatooine(td) || hasHalls(td)) && rockMesh('zisterne') ? roofs(td.main.samples, hasHalls(td)).map(([a, b], n) => [a + 4, b - 4, caveOf(td, n)?.deep ? 1 : 0] as const).filter(r => r[2]).map(([a, b]) => [a, b]) : []; }
 
@@ -367,9 +373,16 @@ export class Umland {
     const { td } = o, S = td.main.samples; if (!hasHalls(td)) return;
     roofs(S, true).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock); if (!cave || !look || !rockMesh(cave.rock) || rb - ra < 8) return;
-      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), g = gallery(cave, S, ra, rb, [], at); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
-      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
+      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), pit = dolineOf(td), open = pit && pit.i > ra && pit.i < rb ? [{ i: pit.i, lat: pit.lat, along: pit.r / 2, across: pit.r }] : [], twigs = S[ra].tun === 3 && !!BRANCH[td.def.id] && td.paths.some(p => p.isCave), g = gallery(cave, S, ra, rb, open, at, undefined, twigs && o.inCave ? (x, y, z, m) => o.inCave!(td.main, x, y, z, m) : undefined); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
+      // (rock that a hole lets the sun into has to throw a shadow: the vault that did it is gone there)
+      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = open.length > 0 || name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
     });
+    // the tubes beside the great cave, each cut open where it runs into it
+    const C = BRANCH[td.def.id], look = C && o.caves?.(C.rock); if (C && look && rockMesh(C.rock) && o.inCave) for (const p of td.paths) if (p.isCave) {
+      const W = p.samples, at = new THREE.Vector3(W[0].x, W[0].y, W[0].z), holder = new THREE.Group(), g = gallery(C, W, 0, W.length - 1, [], at, undefined, (x, y, z, m) => o.inCave!(p, x, y, z, m)); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S: W, a: 0, b: W.length - 1 });
+      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
+    }
+    addDoline(o, this.group, d => this.keep(d));
   }
   update(eye: THREE.Vector3) { const now = performance.now() / 1000; for (const r of this.rotors) r.m.rotation.y = r.from + now * r.speed; for (const t of this.things) t.m.visible = (t.x - eye.x) ** 2 + (t.z - eye.z) ** 2 < t.far; }
   private keep<T extends { dispose(): void }>(d: T) { this.gone.push(d); return d; }

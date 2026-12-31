@@ -913,13 +913,13 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       // around the big one.
       const r = it.w, h = it.h, g = it.tint & 1, big = it.tint >= 2, capH = r * 0.62, yc = h - capH, r0 = 0.1 * r + 0.1, r1 = 0.17 * r + 0.16;
       const M = at(B, 0, 0, 0, 0, (0.05 + 0.09 * rnd01(seed, 40000 + Math.floor(it.x * 3.1 + it.z * 7.3))) * Math.min(1, 9 / h));
-      const ns = big ? 30 : 22, nst = big ? 12 : 9; // (sides of cap and stem. Until 2026-12-31 the caps had seven sides and shone violet by day: flat pink signs at the edge of the forest)
+      const fine = detail >= 0.85, ns = fine ? (big ? 24 : 16) : big ? 12 : 9, nst = fine ? (big ? 12 : 8) : 5; // (sides of cap and stem. Until 2026-12-31 the caps had seven sides and shone violet by day: flat pink signs at the edge of the forest)
       part(solids, new THREE.CylinderGeometry(r0, r1, yc + 1.4, nst, 1, true), STEM, at(M, 0, (yc - 1.4) / 2, 0));
       if (big) part(solids, new THREE.CylinderGeometry(r0 * 1.15, r0 * 2.4, 0.45, 5, 1, true), VEIL, at(M, 0, yc - r * 0.55, 0));
       // the rim is rolled in and uneven, it hangs a little on one side; the gills run from it to the stem in a shallow bowl
       const turn = 6.283 * rnd01(seed, 44000 + Math.floor(it.x * 1.7 - it.z * 2.9)), round = (line: [number, number][]) => { const geo = new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x * r, y * r)), ns), p = geo.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), d = Math.hypot(x, z) / r, a = Math.atan2(z, x), w = 1 + d * (0.045 * Math.sin(3 * a + turn) + 0.022 * Math.sin(8 * a - turn)); p.setXYZ(k, x * w, p.getY(k) - r * 0.075 * d ** 4 * (1 + Math.sin(2 * a + turn)), z * w); } geo.computeVertexNormals(); return geo; };
-      part(solids, round([[0.001, 0.62], [0.2, 0.612], [0.42, 0.565], [0.63, 0.465], [0.8, 0.33], [0.92, 0.17], [0.985, 0.045], [1, -0.02], [0.975, -0.06], [0.92, -0.06], [0.87, -0.03]]), CAP[g], at(M, 0, yc, 0));
-      part(glows, round([[0.87, -0.03], [0.66, -0.075], [0.42, -0.125], [r0 * 1.12 / r, -0.2]]), GILL[g], at(M, 0, yc, 0));
+      part(solids, round(fine ? [[0.001, 0.62], [0.24, 0.608], [0.5, 0.54], [0.72, 0.405], [0.88, 0.23], [0.975, 0.07], [1, -0.02], [0.96, -0.06], [0.87, -0.03]] : [[0.001, 0.62], [0.45, 0.555], [0.8, 0.33], [0.985, 0.045], [0.96, -0.06], [0.87, -0.03]]), CAP[g], at(M, 0, yc, 0));
+      part(glows, round(fine ? [[0.87, -0.03], [0.6, -0.09], [r0 * 1.12 / r, -0.2]] : [[0.87, -0.03], [r0 * 1.12 / r, -0.2]]), GILL[g], at(M, 0, yc, 0));
       const lp = new THREE.Vector3(0, yc - r * 0.3, 0).applyMatrix4(M);
       lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: r * 3, col: SHROOM_GLOW[g], fire: -2 });
       if (big) for (let k = 0, ns = detail >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6); k < ns; k++) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { TrackDef } from './data';
-import { hasRiver, River, type Shore } from './riverCourse';
+import { gladeOn, hasRiver, River, type Shore } from './riverCourse';
 import { SURF, SURFACES, THEME_SURFACES } from './surfaces';
 
 export const DS = 2; // sample spacing in meters
@@ -63,7 +63,7 @@ export interface Sample {
   bridge?: boolean; // elevated overpass viaduct crossing over a lower stretch of the track
   underpass?: boolean; // lower stretch passing beneath an elevated track bridge
   /** 2026-12-30: the river beside the road, where a pod may leave the road and fly over it (riverCourse.ts) */
-  shore?: Shore; /** the same on dry land: a glade out to the foot of the rock */ glade?: Shore;
+  shore?: Shore; /** the same on dry land: a glade out to the foot of the rock */ glade?: Shore; /** … and the one across the road, where both sides are open */ gladeToo?: Shore;
   vmax: number; // ai reference speed
   s: number;
 }
@@ -1496,7 +1496,7 @@ export function buildTrack(def: TrackDef): TrackData {
   }
   for (const o of obstacles) if (o.kind === 2 || (o.kind === 0 && o.r < 2.9)) o.breakable = true; // crates + small rocks
   // (last: whatever stands beside the road has been put there with its borders as they were)
-  const river = hasRiver(def.id) ? new River(def.id, main, paths) : undefined; river?.mark();
+  const river = hasRiver(def.id) ? new River(def.id, main, paths, drops.map(d => [d.idx - d.rise - 8, d.idx + Math.round(DROP_LAND / DS) + 8] as const)) : undefined; river?.mark();
   return { def, paths, main, N, startIdx, finishIdx, river, obstacles, obstaclesByPath, hazards, setPieces, arches, bounds, overheads: [], seaY, crossings, drops, zgRocks: buildZgRocks(def, main) };
 }
 
@@ -1580,7 +1580,7 @@ export function frameAt(path: Path, idx: number, x: number, z: number): Frame {
   // Exact rendered road-surface elevation including camber crown, curb edge lip & displacement allowance
   const crown = (1 - e * e) * 0.2 + (e > 0.88 ? ((e - 0.88) / 0.12) * 0.18 : 0) + 0.08;
   // Beside a river the road has no border: the ground goes down over the bar of gravel and on as the water (2026-12-30). `hw` is what carries a pod on this side
-  const A = lat * (s.shore?.side ?? 0) > 0 ? s.shore : lat * (s.glade?.side ?? 0) > 0 ? s.glade : undefined, B = A === s.glade ? s2.glade : s2.shore; if (A && A.fly > 0) {
+  const wet = lat * (s.shore?.side ?? 0) > 0, A = wet ? s.shore : gladeOn(s, lat), B = wet ? s2.shore : gladeOn(s2, lat); if (A && A.fly > 0) {
     const v = (a: number, b: number | undefined) => (b === undefined || B!.side !== A.side ? a : a + (b - a) * f), out = Math.abs(lat) - hw, fly = v(A.fly, B?.fly), bar = Math.max(5.6, v(A.gap, B?.gap)), t = Math.max(0, Math.min(1, out / bar)), edge = y + ramp - A.side * hw * bank + 0.26;
     return { idx, lat, along, groundY: out > 0 ? edge + (v(A.level, B?.level) + 0.12 - edge) * t * t * (3 - 2 * t) : y + ramp - clampedLat * bank + crown, gap: s.gap, zeroG: s.zeroG, hw: hw + fly, wallL: s.wallL + (s2.wallL - s.wallL) * f, wallR: s.wallR + (s2.wallR - s.wallR) * f, s };
   }

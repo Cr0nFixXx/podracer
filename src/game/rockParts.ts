@@ -2,6 +2,7 @@
 // Meshes taken from a volume of beds and joints: the gallery under the Arena and the spires of the desert. Every corner knows how much sky it
 // sees, the gallery also how much light its lamps throw on it, shadows included.
 import file from '../assets/kits/fels.json';
+import lime from '../assets/kits/kalk.json';
 import { kitData } from './kitFile';
 
 export interface RockMesh { pos: Float32Array; nor: Float32Array; /** light of the lamps 0 … 1 */ lit: Float32Array; /** 1 = open, 0 = deep in a crack */ open: Float32Array; idx: Uint32Array }
@@ -29,7 +30,9 @@ async function unpack(text: string): Promise<RockMesh> {
  *  The main road of the pass and of the Arena (tools/blender/saele.py): `spalt` = a fault tore the mountain open, `kristall` = gypsum grew in its
  *  hollows, `orgel` = basalt that cooled in columns · `saeulen` = a hall on pillars, `kachel` = the vaulted way into the market.
  *  Ando Prime (tools/blender/berg.py): `firn` = washed out of a glacier by meltwater, `stufen` = a hall of slate whose ceiling climbs in steps ·
- *  `klemm` = a rift with boulders wedged in it, `zapfen` = a hall between pillars of ice. */
+ *  `klemm` = a rift with boulders wedged in it, `zapfen` = a hall between pillars of ice.
+ *  Baroonda (tools/blender/kalk.py): `dom` = dripstone grown together in a cavern, `wurzel` = the forest above came through the joints ·
+ *  `spuel` = a tube the rains fill to the roof. */
 export interface Cave { rock: string; fittings: string; wide: number; high: number; long: number; deep?: boolean; turns?: number; side?: boolean; /** a second mesh with a look of its own: what grew on that rock */ extra?: string }
 export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, high: 27, long: 72 }, klamm: { rock: 'klamm', fittings: 'lager', wide: 34.5, high: 27, long: 72 },
   zisterne: { rock: 'zisterne', fittings: 'wasserhaus', wide: 34.5, high: 27, long: 72, deep: true }, salz: { rock: 'salz', fittings: 'salzwerk', wide: 34.5, high: 27, long: 72, deep: true },
@@ -40,12 +43,20 @@ export const CAVES = { gang: { rock: 'gang', fittings: 'stollen', wide: 20.4, hi
   orgel: { rock: 'orgel', fittings: 'pflasterwerk', wide: 23.5, high: 26, long: 72, deep: true, turns: 3 }, saeulen: { rock: 'saeulen', fittings: 'saalgut', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 },
   kachel: { rock: 'kachel', fittings: 'kachelwerk', wide: 20.4, high: 27, long: 72, deep: true, turns: 3 }, riff: { rock: 'riff', fittings: 'riffgut', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 },
   firn: { rock: 'firn', fittings: 'firnlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 }, stufen: { rock: 'stufen', fittings: 'stufenlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 },
-  klemm: { rock: 'klemm', fittings: 'klemmlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 }, zapfen: { rock: 'zapfen', fittings: 'zapfenlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 } } satisfies Record<string, Cave>;
+  klemm: { rock: 'klemm', fittings: 'klemmlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 }, zapfen: { rock: 'zapfen', fittings: 'zapfenlicht', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 },
+  dom: { rock: 'dom', fittings: 'domgut', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 }, wurzel: { rock: 'wurzel', fittings: 'wurzelgut', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 },
+  spuel: { rock: 'spuel', fittings: 'spuelgut', wide: 34.5, high: 27, long: 72, deep: true, turns: 3 } } satisfies Record<string, Cave>;
 /** The rock arch over the road of one course in its five pieces (0 and 4 the sides, 1 … 3 the crown that comes down), built with a radius of `ARCH_R` m. */
 export const ARCH_R = 32;
 export const rockArch = (course: string): RockMesh[] | undefined => levels(`bogen_${course}`, 5);
 export const SPIRES = 8, SPIRE_LEVELS = 4;
-export function loadRocks(): Promise<void> { return job ??= kitData<File>(file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { meshes.set(n, await unpack(t)); }))).then(() => undefined, e => { job = null; throw e; }); }
+const take = (from: unknown) => kitData<File>(from).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { meshes.set(n, await unpack(t)); }))).then(() => undefined);
+/** The limestone of Baroonda has a file of its own, only its courses fetch it (as in kits.ts). */
+const LIME = ['canopy']; let limeJob: Promise<void> | null = null;
+export function loadRocks(course?: string): Promise<void> {
+  job ??= take(file).catch(e => { job = null; throw e; }); if (!course || !LIME.includes(course)) return job;
+  limeJob ??= take(lime).catch(e => { limeJob = null; throw e; }); return Promise.all([job, limeJob]).then(() => undefined);
+}
 export const rockMesh = (name: string): RockMesh | undefined => meshes.get(name);
 /** a spire in its levels, near to far; `undefined` until `loadRocks` is through */
 function levels(name: string, n: number): RockMesh[] | undefined { const out = Array.from({ length: n }, (_, k) => meshes.get(`${name}.${k}`)); return out.every(Boolean) ? out as RockMesh[] : undefined; }

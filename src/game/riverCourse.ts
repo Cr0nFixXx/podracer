@@ -47,7 +47,9 @@ export interface Shore { side: -1 | 1; gap: number; level: number; /** metres be
 export function overRiver(s: Sample | undefined, lat: number): number | null { const w = s?.shore; return w && w.fly > 0 && lat * w.side > s!.hw + w.gap - 0.5 ? w.level : null; }
 
 /** a side of the road without a border of its own: a river or a glade */
-export const opened = (s: Sample, side: number): boolean => s.shore?.side === side || s.glade?.side === side;
+export const opened = (s: Sample, side: number): boolean => s.shore?.side === side || !!gladeOn(s, side);
+/** the glade on the side `lat` points to. Both sides of a road can be open at once: with room for one only, the second took the ground away from the first (2026-12-31) */
+export const gladeOn = (s: Sample, lat: number): Shore | undefined => (lat * (s.glade?.side ?? 0) > 0 ? s.glade : lat * (s.gladeToo?.side ?? 0) > 0 ? s.gladeToo : undefined);
 
 /** a road goes on in the open here and nothing else begins or ends on this side */
 const plain = (s: Sample, side: number) => !(s.roof > 0) && !s.tun && !s.bridge && !s.underpass && !s.gap && !s.zeroG && !s.lake && s.ramp === 0 && !(side > 0 ? s.openR : s.openL);
@@ -70,7 +72,7 @@ export class River {
   readonly reaches: Reach[] = []; /** open land beside the road without water */ readonly glades: Reach[] = []; /** what `ask` found is a glade */ dry = false; /** metres beside the road that are open there */ fly = 0; private readonly where = new Map<Sample, number>();
   /** what `ask` found */ gap = 0; width = 0; level = 0; white = 0; open = 0;
 
-  constructor(readonly id: string, readonly road: Path, others: readonly Path[]) {
+  constructor(readonly id: string, readonly road: Path, others: readonly Path[], /** the climb, the edge and the landing of every Abwurf: the road keeps its borders there */ shut: readonly (readonly [number, number])[] = []) {
     const S = road.samples, N = S.length; for (let i = 0; i < N; i++) this.where.set(S[i], i);
     /** room beside the road at a sample until the next road begins, m */
     const room = (i: number, side: number) => {
@@ -81,7 +83,7 @@ export class River {
     for (const [k, [from, to, side, wide, away, way]] of (RUNS[id] ?? []).entries()) {
       const a0 = Math.round(from * (N - 1)), b0 = Math.round(to * (N - 1)), seed = 17 + k * 29, starts = from < 0.001, ends = to > 0.999;
       // the longest stretch in it where the road is an open road and nothing else is near
-      let i0 = a0, n = 0; for (let i = a0, first = a0; i <= b0; i++) { const ok = plain(S[i], side) && (i % 4 || room(i, side) > away + 15); if (!ok) first = i + 1; else if (i - first + 1 > n) { i0 = first; n = i - first + 1; } }
+      let i0 = a0, n = 0; for (let i = a0, first = a0; i <= b0; i++) { const ok = plain(S[i], side) && !shut.some(([a, b]) => i > a && i < b) && (i % 4 || room(i, side) > away + 15); if (!ok) first = i + 1; else if (i - first + 1 > n) { i0 = first; n = i - first + 1; } }
       if (n < 3 * MOUTH) continue;
       const at = (j: number) => S[Math.max(0, Math.min(N - 1, i0 + j))], f = () => new Float32Array(n), r: Reach = { i0, n, side, flow: f(), gap: f(), width: f(), level: f(), white: f(), open: f(), fly: f(), coves: [] };
       // ---- height: the edge of the road on its side, long hills only, never above the lowest edge nearby. Water comes up where the road has a crest and runs
@@ -127,7 +129,7 @@ export class River {
     for (const side of [-1, 1] as const) {
       const most = new Float32Array(N);
       for (let i = Math.round(N * 0.022); i < N * 0.955; i++) {
-        const want = GLADE[kindAt(id, i / N, side > 0 ? 1 : 0) ?? 'S'] ?? 0; if (!want || junction(i) || !plain(S[i], side) || lived.some(([at, sd, half]) => sd === side && Math.abs(i - at) < half) || this.reaches.some(r => r.side === side && i > r.i0 - 14 && i < r.i0 + r.n + 14)) continue;
+        const want = GLADE[kindAt(id, i / N, side > 0 ? 1 : 0) ?? 'S'] ?? 0; if (!want || junction(i) || shut.some(([a, b]) => i > a && i < b) || !plain(S[i], side) || lived.some(([at, sd, half]) => sd === side && Math.abs(i - at) < half) || this.reaches.some(r => r.side === side && i > r.i0 - 14 && i < r.i0 + r.n + 14)) continue;
         const turn = S[i].curv * side; let e = want * (0.72 + 0.5 * wander(i / 44, 311 + side * 7)); if (turn > 0) e = Math.min(e, 0.8 / turn - S[i].hw); most[i] = i % 4 ? e : Math.min(e, room(i, side) - 6);
       }
       for (let i = 0; i < N; i++) if (i % 4) most[i] = Math.min(most[i], most[i - (i % 4)], most[Math.min(N - 1, i - (i % 4) + 4)]);
@@ -146,7 +148,7 @@ export class River {
   mark() {
     for (const list of [this.reaches, this.glades]) for (const r of list) for (let j = 0; j < r.n; j++) {
       const s = this.road.samples[r.i0 + j], fly = r.fly[j]; if (fly < 1.5) continue; const open: Shore = { side: r.side, gap: r.gap[j], level: r.level[j], fly };
-      if (list === this.glades) s.glade = open; else s.shore = open;
+      if (list !== this.glades) s.shore = open; else if (s.glade) s.gladeToo = open; else s.glade = open;
       if (r.side > 0) { s.wallR = s.hw + fly; s.hR = 0; s.rockR = false; s.openR = true; } else { s.wallL = s.hw + fly; s.hL = 0; s.rockL = false; s.openL = true; }
     }
   }

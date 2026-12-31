@@ -22,6 +22,7 @@ import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { chargePads, superworks } from './superworks';
+import { dolineOf, overHole } from './courses/doline';
 import { builtUp, deepRuns, hasHalls, landOf, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
@@ -369,7 +370,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks()]); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks(td.def.id)]); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -900,6 +901,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     firn: { lamp: '#e6f3ff', k: 1.15, gloss: 0.42, tile: 9, calm: 0.9, laminae: { size: 0.4, amount: 0.25 }, normalScale: 0.3, detail: 0.5, macro: 0.2, strata: { band: 1.6, amount: 1, c: [[3.9, 5.0, 5.9], [3.1, 4.3, 5.3], [4.4, 5.4, 6.2], [2.5, 3.8, 5.0]] } },
     stufen: { lamp: '#ffc48a', k: 1.5, tile: 5.2, calm: 0.35, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 7, amount: 0.4, c: [[1.5, 1.42, 1.32], [1.3, 1.24, 1.18], [1.62, 1.54, 1.42], [1.2, 1.12, 1.06]] } },
     klemm: { lamp: '#fff0da', k: 1.45, tile: 6.4, normalScale: 1.25, detail: 0.9, macro: 0.4, strata: { band: 3.1, amount: 0.8, c: [[1.4, 1.42, 1.48], [1.05, 1.08, 1.14], [1.25, 1.24, 1.24], [0.86, 0.88, 0.94]] } },
+    // Baroonda: sinter pale as bone and wet · grey limestone, brown where the roots drip · rock the flood has polished, with a breath of green
+    dom: { lamp: '#ffd9a0', k: 1.35, gloss: 0.46, tile: 6.2, calm: 0.74, laminae: { size: 0.34, amount: 0.22 }, normalScale: 0.7, detail: 0.8, macro: 0.3, strata: { band: 4.3, amount: 0.85, c: [[2.3, 2.16, 1.86], [1.9, 1.74, 1.42], [2.55, 2.42, 2.14], [1.6, 1.46, 1.2]] } },
+    wurzel: { lamp: '#ffcf96', k: 1.45, gloss: 0.7, tile: 5.8, calm: 0.4, normalScale: 1.05, detail: 0.9, macro: 0.36, strata: { band: 2.6, amount: 0.8, c: [[1.62, 1.54, 1.36], [1.24, 1.14, 0.94], [1.76, 1.68, 1.5], [1.0, 0.9, 0.72]] } },
+    spuel: { lamp: '#f2e6c4', k: 1.35, gloss: 0.38, tile: 6.8, calm: 0.7, laminae: { size: 0.26, amount: 0.34 }, normalScale: 0.75, detail: 0.8, macro: 0.3, strata: { band: 1.7, amount: 0.9, c: [[1.5, 1.6, 1.5], [1.14, 1.26, 1.18], [1.72, 1.78, 1.64], [0.94, 1.06, 1.0]] } },
     zapfen: { lamp: '#fff2dc', k: 1.2, gloss: 0.36, tile: 8, calm: 0.92, normalScale: 0.24, detail: 0.4, macro: 0.16, strata: { band: 6.2, amount: 1, c: [[3.0, 4.4, 5.5], [2.6, 4.0, 5.2], [3.4, 4.7, 5.7], [2.2, 3.5, 4.8]] } },
     // the side ways: bored rock is one piece, its picture steps back behind the grooves · the ore stains its walls dark · the wind left thin bands ·
     // sawn stone is pale and even · the hewn vault was limewashed once
@@ -920,7 +925,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !cutLand || builtWall) return m; const { lamp, k, gloss = 1, ...look } = L;
     m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; (m as THREE.MeshStandardMaterial).roughness = gloss; caveLooks.set(rock, m); disposables.push(m); return m;
   };
-  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  const tubes = td.paths.map(path => ({ path, L: path.samples.filter(q => q.roof > 0 && q.tun === 3) })).filter(t => t.L.length);
+  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, inCave: (path, x, y, z, m) => tubes.some(t => t.path !== path && insideCave(t.L, x, y, z, m)), sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
   if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(({ S, a, b }) => { for (let i = a; i <= b; i += 2) { const q = S[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
@@ -1684,7 +1690,8 @@ function buildTunnel(
     // In the desert both flanks of a tunnel are rock that weathers in beds, `cragFlanks` below. They were ONE slope of forty metres each with a picture
     // of stone drawn over it: from the side ways that pass beside a tunnel it filled half the view (found 2026-12-29).
     // A side way with a cave of its own gets a closed skin of rock where the plain tube was: beside another road the hood is so narrow that one sees it.
-    const skinned = path.id !== 0 && bays.length > 0; let pSkin = -1;
+    const skinned = path.id !== 0 && !path.isCave && bays.length > 0; let pSkin = -1;
+    const pit = cave && path.id === 0 && bays.length ? dolineOf(td) : null, PIT = 24, PITS = 34; let pWide = -1; // (the roof of the great cave has come down there, courses/doline.ts)
     const cragged = (!cave || skinned) && !sea && !mineRun && earthy && (theme.id === 'desert' || theme.id === 'mesa') && (hasDeck || underP);
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
@@ -1755,8 +1762,7 @@ function buildTunnel(
           }
           return r0;
         };
-        pFloorL = addSideFloor(-1, s.openL, pFloorL);
-        pFloorR = addSideFloor(1, s.openR, pFloorR);
+        if (!bays.length) { pFloorL = addSideFloor(-1, s.openL, pFloorL); pFloorR = addSideFloor(1, s.openR, pFloorR); } // (a cave from Blender brings its own foot, and nobody lays strings of light in it)
         const addVein = (sd: number, open: boolean, prev: number) => {
           if (open) return -1;
           const rv = veinB.pos.length / 3, vl = sd * (s.hw + 0.75 + Math.sin(i * 0.17 + sd) * 0.3);
@@ -1764,7 +1770,7 @@ function buildTunnel(
           if (prev >= 0) veinB.ind.push(prev, prev + 1, rv, prev + 1, rv + 1, rv);
           return rv;
         };
-        pVeinL = addVein(-1, s.openL, pVeinL); pVeinR = addVein(1, s.openR, pVeinR);
+        if (!bays.length) { pVeinL = addVein(-1, s.openL, pVeinL); pVeinR = addVein(1, s.openR, pVeinR); }
       }
 
       if (sea) { // heavy marine steel caisson around underwater tunnel
@@ -1792,7 +1798,11 @@ function buildTunnel(
         const dw = Math.max(s.hw + 1.5, Wd - 1.5), fw = dw + 12 + D * 0.5, r = deck.pos.length / 3;
         // (in the desert the top of a tunnel is the hill itself, not a strip of the old road: a grid of dark plates lay on the rock there)
         put(deck, s, -dw, D, earthy ? s.s / 18 : 0, earthy ? -dw / 18 : vAcc); put(deck, s, dw, D, earthy ? s.s / 18 : 1, earthy ? dw / 18 : vAcc);
-        if (pDeck >= 0) strip(deck, pDeck, r, 1); pDeck = r;
+        if (pDeck >= 0 && !(pit && before >= pit.i - PIT && i <= pit.i + PIT)) strip(deck, pDeck, r, 1); pDeck = r;
+        if (pit && Math.abs(i - pit.i) <= PIT) {
+          const w = deck.pos.length / 3; for (let c = 0; c <= PITS; c++) { const lat = dw * (2 * c / PITS - 1); put(deck, s, lat, D, earthy ? s.s / 18 : c / PITS, earthy ? lat / 18 : vAcc); }
+          if (pWide >= 0) for (let c = 0; c < PITS; c++) if (!overHole(pit, (before + i) / 2, dw * ((2 * c + 1) / PITS - 1))) deck.ind.push(pWide + c, pWide + c + 1, w + c, pWide + c + 1, w + c + 1, w + c); pWide = w;
+        }
         const rb2 = bm.pos.length / 3, NB = cave ? BERM_N : 1;
         for (const sd of [-1, 1]) {
           const to = flank(s, i, sd, dw, fw), yF = bermFootUp(s, sd * to);

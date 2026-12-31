@@ -1,6 +1,6 @@
 import { SEEN, sightOf } from '../../src/game/courses/sight';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
-import { hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
+import { gladeOn, hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
 import { edgeOf, riverGeometry } from '../../src/game/river';
 import { overRiver } from '../../src/game/riverCourse';
 import { decksOf } from '../../src/game/decks';
@@ -3314,7 +3314,9 @@ test('glades: where the valley is wide the pods may leave the road – on ground
       for (let e = -2 * s.hw; e < r.fly[j] - 4; e += 1.5) { const lat = r.side * (s.hw + e), x = s.x + s.rx * lat, z = s.z + s.rz * lat, d = land(x, z) - frameAt(td.main, r.i0 + j, x, z).groundY; if (e < -0.5 && d > high) { high = d; where = `${r.i0 + j}, ${e.toFixed(0)} m beside the edge`; } if (e > 6) off = Math.max(off, Math.abs(d)); } }
     ok(high < 0.02, `${def.id}: the land stands ${high.toFixed(2)} m above the road at ${where}`); ok(off < 0.6, `${def.id}: the drawn ground of a glade is ${off.toFixed(2)} m away from the one the pods fly over`);
     ok(metres > 2600, `${def.id}: ${metres} m of glades`);
-    for (const p of riverLand(td)) { if (!(p.r > 0) || p.part === 'lichtung' || p.i === undefined) continue; const q = S[p.i], lat = (p.x - q.x) * q.rx + (p.z - q.z) * q.rz, g = q.glade; ok(!g || g.side * lat < 0 || Math.abs(lat) - q.hw - p.r >= g.fly, `${def.id} ${p.i}: ${p.part} stands in a glade`); }
+    // an open side has ground of its own, also where the other side is open too
+    S.forEach((q, i) => { for (const sd of [-1, 1]) { const w = sd > 0 ? q.wallR : q.wallL, r = R.glades.find(r => r.side === sd && i >= r.i0 && i < r.i0 + r.n && r.fly[i - r.i0] >= 1.5); if (r) ok(gladeOn(q, sd)?.fly === r.fly[i - r.i0] && Math.abs(w - q.hw - r.fly[i - r.i0]) < 0.01, `${def.id} ${i}: open on side ${sd}, but the ground there is unknown`); } });
+    for (const p of riverLand(td)) { if (!(p.r > 0) || p.part === 'lichtung' || p.i === undefined) continue; const q = S[p.i], lat = (p.x - q.x) * q.rx + (p.z - q.z) * q.rz, g = gladeOn(q, lat); ok(!g || Math.abs(lat) - q.hw - p.r >= g.fly, `${def.id} ${p.i}: ${p.part} stands in a glade`); }
     void n;
   }
 });
@@ -6545,7 +6547,8 @@ test('ambience: the camps of a track are built as at most eight draw calls and f
     const amb = addAmbience(td, group as never, disp, prisonGround(def.id), d, 5381 + td.N);
     eq(JSON.stringify(amb.spots), JSON.stringify(ambOf(def.id, d)), `${what} it builds something else than ambienceSpots says:`);
     ok(amb.stats.meshes >= 5 && amb.stats.meshes <= 8 && group.children.length === amb.stats.meshes, `${what} ${amb.stats.meshes} draw calls counted, ${group.children.length} objects in the group`);
-    ok(amb.stats.tris > 2000 && amb.stats.tris < 60000, `${what} ${Math.round(amb.stats.tris)} triangles`);
+    // (at full detail the caps of the mushrooms are round since 2026-12-31: the client wants high detail there, the low step keeps the old limit)
+    ok(amb.stats.tris > 2000 && amb.stats.tris < (d > 1 && AMBIENCE[def.theme] === 'jungle' ? 190000 : 60000), `${what} ${Math.round(amb.stats.tris)} triangles`);
     ok(disp.length >= amb.stats.meshes, `${what} only ${disp.length} things to dispose of`);
     if (process.env.DEBUG) console.log(`    ${what} ${amb.stats.meshes} draw calls, ${Math.round(amb.stats.tris)} triangles – ${group.children.map(o => `${o.name}${(o as unknown as { count?: number }).count ? ' × ' + (o as unknown as { count: number }).count : ''}`).join(', ')}`);
     const names = group.children.map(o => o.name);
