@@ -3,7 +3,6 @@ import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import { macroTexture } from './textures';
 import type { SkyPhotos } from './render/skyPhotos';
-import { isHot, mirage } from './render/hotLand';
 import { uniform } from './render/shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,7 +49,7 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   const far = air ? mix(fogCol, air.haze(rd), 0.82).mul(hazeLevel(theme.id)) : vec3(fogCol);
   let haze = far;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let factor: any = fd, fh: any = null, patches: any = null;
+  let factor: any = fd, fh: any = null;
   const hOn = uniform(quality > 0 ? 1 : 0), bankOn = uniform(quality >= 2 ? 1 : 0);
   if (hStr > 0) {
     const a = vf.mul(2.0).add(1.0).mul(0.00145 * hStr), b = 0.022;
@@ -68,7 +67,7 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
     const pA = cameraPosition.xz.add(toFrag.xz.mul(0.5)), pB = cameraPosition.xz.add(toFrag.xz.mul(0.86));
     const low = texture(m, pA.mul(0.0011).add(drift)).level(0);
     const high = texture(m, pB.mul(0.0027).sub(drift.mul(1.7))).level(0);
-    const n = low.r.mul(0.62).add(high.g.mul(0.38)); patches = low.g.mul(0.6).add(high.r.mul(0.4));
+    const n = low.r.mul(0.62).add(high.g.mul(0.38));
     // Soften fog-bank contrast slightly at close range so banks never read as a sharp overhead curtain on steep descents
     const bankFade = smoothstep(25.0, 180.0, dist);
     const bank = mix(1.0, clamp(n.sub(0.5).mul(vf.mul(0.48).add(0.3).mul(2.0)).mul(bankFade).add(1.0), 0.32, 1.95), bankOn);
@@ -96,8 +95,6 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   const reflected = mix(fogCol.mul(0.22), vec3(0.118,0.141,0.17), 0.55);
   const weight = factor.add(dust.mul(oneMinus(factor)));
   const tint = mix(outdoor, reflected, dust.div(max(weight, 0.0001)));
-  // Tatooine: hot level ground far ahead mirrors the air above the horizon (plan step 2K). It rides on the haze, so every ground has it.
-  const mirror = air && patches && isHot(theme.id) ? mirage(air.haze(rd), patches) : null, all = mirror ? weight.add(mirror.lake.mul(oneMinus(weight))) : weight;
-  (scene as unknown as { fogNode: unknown }).fogNode = fog(mirror ? mix(tint, mirror.colour, mirror.lake) : tint, all);
+  (scene as unknown as { fogNode: unknown }).fogNode = fog(tint, weight);
   return { color: fogCol, sunColor: sunCol, density: dens, volFog: vf, sunDir: sd, hOn, bankOn, shelter } as { shelter: { value: number }; hOn: { value: number }; bankOn: { value: number }; color: { value: THREE.Color }; sunColor: { value: THREE.Color }; density: { value: number }; volFog: { value: number }; sunDir: { value: THREE.Vector3 } };
 }

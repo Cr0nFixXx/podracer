@@ -135,7 +135,7 @@ import { shareText } from '../../src/game/render/shareText';
 import { compilePass } from '../../src/game/render/chain';
 import { loadBar } from '../../src/game/loadShare';
 import { clearWreckage, keepCourse } from '../../src/game/again';
-import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces, groundBuffers, groundOrder, groundSum, groundWork } from '../../src/game/landWork';
+import { buffersOf, hasRim, helperOrder, landCrew, landExtent, landFirst, landOrder, rimSum, rimWork, wallBuffers, wallOrder, setLandWorkerFactory, orderLand, unpackRim, type Faces, groundBuffers, groundOrder, groundSum, groundWork } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
 import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
 import { rims } from '../../src/game/landSeal';
@@ -2158,10 +2158,23 @@ test('land: what the worker sends back is the rock the page would make itself, a
   const o = { track: 'dunepass', geometry: 1, detail: 0.6, drawDistance: 1, apart: false }, def = TRACKS.find(t => t.id === o.track)!, td = landView(buildTrack(def)), field = courseLand(td, makeTerrainField(td, THEMES[def.theme], terrainCell(1))), land = terrainMeshHeight(field, landExtent(td, 1), 1), own: Faces = new Map(), here = rimWork(td, field, land, o, own), want = rimSum(here, own);
   // (as it comes through the post of the browser: handed over, so the worker is left with empty lists)
   const made = landOrder(o), first = made.parts[0].a[0][1], sent = structuredClone(made, { transfer: buffersOf(made) }), faces: Faces = new Map(); eq(first.length, 0, 'handed over, not copied:'); ok(own.size > 300 && here.parts.length > 20, `${here.parts.length} meshes, ${own.size} profiles`); eq(rimSum(unpackRim(sent, td, faces), faces), want, 'worker against page:');
-  const G = globalThis as { Worker?: unknown }, was = G.Worker; let asked = 0, ended = 0;
-  class Mute { onmessage = null; onerror = null; terminate() { ended++; } postMessage() { asked++; } }
-  try { G.Worker = Mute; setLandWorkerFactory(() => new Mute() as unknown as Worker); orderLand(o); orderLand({ ...o }); eq(asked, 1, 'orders for one land:'); orderLand({ ...o, track: 'boonta' }); eq([asked, ended], [2, 1], 'another land ends the first:'); orderLand({ ...o, track: 'reef' }); eq([asked, ended], [2, 2], 'a course without a rim:'); } finally { setLandWorkerFactory(null); G.Worker = was; }
+  const G = globalThis as { Worker?: unknown }, was = G.Worker, n = landCrew(); let ended = 0; const told: { what?: string; lost?: number }[] = [], crew: Mute[] = [];
+  class Mute { onmessage = null; onerror: ((e: object) => void) | null = null; constructor() { crew.push(this); } terminate() { ended++; } postMessage(m: object) { told.push(m); } }
+  try {
+    G.Worker = Mute; setLandWorkerFactory(() => new Mute() as unknown as Worker); orderLand(o); orderLand({ ...o }); eq([told.length, told.filter(m => m.what === 'walls').length], [n, n - 1], 'orders for one land, and how many of them for helpers:');
+    if (n > 1) { crew[1].onerror!({}); eq(told[n], { lost: 1 }, 'a helper that cannot start is reported to the one that collects:'); told.length = n; }
+    orderLand({ ...o, track: 'boonta' }); eq([told.length, ended], [2 * n, n], 'another land ends the first:'); orderLand({ ...o, track: 'reef' }); eq([told.length, ended], [2 * n, 2 * n], 'a course without a rim:');
+  } finally { setLandWorkerFactory(null); G.Worker = was; }
   eq(TRACKS.filter(t => hasRim(t.id)).map(t => t.id).sort(), ['boonta', 'canopy', 'dunepass', 'frost', 'howler', 'jungle', 'mosespa'], 'courses with a rim:');
+});
+test('land: walls dealt out to several workers come back as the ones a single worker builds, also when a helper fails', () => {
+  for (const [track, n] of [['dunepass', 3], ['howler', 2], ['jungle', 4]] as const) {
+    const o = { track, geometry: 1, detail: 1, drawDistance: 1, apart: track === 'howler' }, td = landView(buildTrack(TRACKS.find(t => t.id === track)!)), sum = (r: ReturnType<typeof landOrder>) => { const f: Faces = new Map(); return rimSum(unpackRim(r, td, f), f); }, want = sum(landOrder(o));
+    const send = (k: number) => { const w = wallOrder(helperOrder(o, k, n)); return structuredClone(w, { transfer: wallBuffers(w) }); }, shares = Array.from({ length: n - 1 }, (_, k) => send(k + 1)), rows = shares.map(w => w.parts.reduce((s, m) => s + m.a[0][1].length, 0));
+    ok(Math.min(...rows) > 0.6 * Math.max(...rows), `${track}: shares of ${rows.join(', ')} numbers`); eq(sum(landFirst(o, n)(shares)), want, `${track}, ${n} workers against one:`);
+    if (track === 'dunepass') eq(sum(landFirst(o, n)([null, send(2)])), want, 'one helper lost:');
+  }
+  eq([2, 4, 8, 10, 16, 32].map(c => landCrew(c)), [1, 1, 2, 3, 4, 4], 'workers for so many cores:');
 });
 test('land: the squares a worker sends back are the ones the page would make itself, on courses with and without canyons', () => {
   for (const track of ['magma', 'reef', 'boonta']) {
@@ -7814,12 +7827,12 @@ test('two suns: the companion stands 9 degrees beside the sun at any hour, sets 
   const scene = new GPU3.Scene(), hot = new HotLand(scene, true), colour = new GPU3.Color(1, 0.9, 0.7), sky = new GPU3.Color(0.6, 0.7, 1), d = new GPU3.Vector3(), out = new GPU3.Vector3();
   const at = (elev: number, az = 40) => { const e = elev * Math.PI / 180, a = az * Math.PI / 180; return d.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)).clone(); };
   for (const elev of [1, 6, 18, 40, 70, 89.9]) for (const az of [0, 40, 170, 300]) { nearT(companion(at(elev, az), out).angleTo(at(elev, az)) * 180 / Math.PI, 9, `angle at ${elev} / ${az} degrees`, 1e-3); ok(out.y < Math.sin((elev + 0.2) * Math.PI / 180), 'it stands no higher than the sun'); }
-  const day = hot.set({ dir: at(28), colour, power: 4, dark: 0, storm: 0, sky }); nearT(hot.light.intensity / 4, 0.35, 'share of the light at noon', 1e-6); ok(day < 1 && day > 0.8, `the main sun keeps ${day}`); ok(HOT.mirage.value > 0.99 && HOT.columns.value > 0.99, 'noon: mirage and columns of dust');
+  const day = hot.set({ dir: at(28), colour, power: 4, dark: 0, storm: 0, sky }); nearT(hot.light.intensity / 4, 0.35, 'share of the light at noon', 1e-6); ok(day < 1 && day > 0.8, `the main sun keeps ${day}`); ok(HOT.columns.value > 0.99, 'noon: columns of dust');
   ok(hot.light.color.r > hot.light.color.g && hot.light.color.g > hot.light.color.b, 'its light is redder');
-  eq(hot.set({ dir: at(2), colour, power: 4, dark: 0, storm: 0, sky }) > 0.99, true, 'the sun alone is up:'); ok(hot.light.intensity < 0.02, `below the horizon it gives ${hot.light.intensity}`); ok(HOT.mirage.value === 0, 'no mirage in the evening');
+  eq(hot.set({ dir: at(2), colour, power: 4, dark: 0, storm: 0, sky }) > 0.99, true, 'the sun alone is up:'); ok(hot.light.intensity < 0.02, `below the horizon it gives ${hot.light.intensity}`);
   hot.set({ dir: at(35), colour, power: 4, dark: 1, storm: 0, sky }); ok(hot.light.intensity === 0 && HOT.columns.value === 0, 'the moon has no companion');
-  hot.set({ dir: at(35), colour, power: 4, dark: 0, storm: 1, sky }); ok(hot.light.intensity < 0.4 && HOT.mirage.value < 0.16, 'a sandstorm hides it');
-  hot.dispose(); eq([HOT.mirage.value, HOT.columns.value, HOT.disc.value.r, scene.children.length], [0, 0, 0, 0], 'the next world finds nothing of it:');
+  hot.set({ dir: at(35), colour, power: 4, dark: 0, storm: 1, sky }); ok(hot.light.intensity < 0.4, 'a sandstorm hides it');
+  hot.dispose(); eq([HOT.columns.value, HOT.disc.value.r, scene.children.length], [0, 0, 0], 'the next world finds nothing of it:');
 });
 
 test('two suns: the second shadow is one more layer of the shadow texture, near the pod only', () => {

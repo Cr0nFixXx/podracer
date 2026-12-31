@@ -179,17 +179,31 @@ export const wallBack = (cell: number) => cell * 1.5 + 1.5;
  *  splinters of terrain stuck out of the faces wherever a bench leaned back. Now there is a cell between them, and the lid of the wall bridges it.) */
 export const landBack = (cell: number) => cell * 2.6 + 1.5;
 
-export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge; `own`: decks that do not count */ ceil: (x: number, z: number, own?: (q: Sample) => boolean) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place */ road?: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]>; /** is told why a place gets no wall (`tools/ci/nackt.ts`) */ skipped?: (path: number, sample: number, side: number, why: string) => void }
+/** points per part of a cross-section, by the setting "Geometrie": talus, wall, bench, wall, bench, wall, lid */
+const profile = (geometry: number) => geometry >= 3 ? [16, 18, 5, 17, 5, 13, 11] : geometry === 2 ? [9, 12, 3, 11, 3, 8, 7] : [3, 5, 2, 5, 2, 4, 3];
+/** the grid of a finished wall, for the tools: points of rubble at the foot, points of the lid, points per row */
+export const WALL_GRID = (geometry: number) => { const c = profile(geometry); return { foot: c[0], lid: c[6], all: c.reduce((a, b) => a + b, 0) }; };
+
+/** 4CF: several workers build the walls of one course. Every stretch of wall has a number, a share builds only its own ones, `joinWalls` in landWork.ts puts them back in order. */
+export interface WallShare { of: number; n: number; /** work the first share has besides, in rows of wall */ first?: number }
+/** what a share has built: per stretch its number and where its meshes and stones begin; the profiles as [stretch, path, sample, side, face] */
+export interface WallMarks { runs: [run: number, part: number, stone: number][]; profiles: [run: number, path: number, sample: number, side: 0 | 1, face: Float32Array][] }
+/** Which share builds which stretch: the longest first, each to the one that has least to do. The same for everybody who asks. */
+export function dealWalls(cost: number[], { n, first = 0 }: Pick<WallShare, 'n' | 'first'>): number[] {
+  const load = Array.from({ length: n }, (_, i) => i ? 0 : first), out = new Array<number>(cost.length).fill(0);
+  for (const i of cost.map((_, k) => k).sort((a, b) => cost[b] - cost[a] || a - b)) { let k = 0; for (let j = 1; j < n; j++) if (load[j] < load[k]) k = j; load[k] += cost[i]; out[i] = k; } return out;
+}
+
+export interface WallInput { td: TrackData; plan: CanyonPlan; /** height of the drawn land */ land: (x: number, z: number) => number; /** highest ground allowed under a bridge; `own`: decks that do not count */ ceil: (x: number, z: number, own?: (q: Sample) => boolean) => number; /** metres to the nearest road edge */ edgeDist: (x: number, z: number) => number; /** height of the road surface at a place */ road?: (x: number, z: number) => number; cell: number; geometry: number; detail: number; /** gets the profile of every wall that stands at the road: metres beyond the edge, height, from foot to rim */ faces?: Map<Sample, (Float32Array | undefined)[]>; /** is told why a place gets no wall (`tools/ci/nackt.ts`) */ skipped?: (path: number, sample: number, side: number, why: string) => void; /** only the stretches of one worker (4CF) */ share?: WallShare }
 
 /** The faces of the canyons as fine meshes in the material of the land, and the blocks that have come down from them. */
-export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geometry, detail, faces, skipped }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[] } {
-  const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], st = plan.style, back = wallBack(cell), rise = landBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
-  /** points per part of the profile: talus, wall, bench, wall, bench, wall, lid */
+export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geometry, detail, faces, skipped, share }: WallInput): { parts: THREE.BufferGeometry[]; stones: RimStone[]; marks: WallMarks } {
+  const parts: THREE.BufferGeometry[] = [], stones: RimStone[] = [], marks: WallMarks = { runs: [], profiles: [] }, st = plan.style, back = wallBack(cell), rise = landBack(cell), step = geometry >= 3 ? 1 : geometry === 2 ? 2 : 3;
   /** feet of the walls that stand, by place: where two roads run side by side out of a fork each of them had its own wall on the same side, a metre
    *  or two apart, and their relief stuck through each other as long thin splinters (2KZA). Of two that look the same way the first one stands. */
   const feet = new Map<string, { x: number; z: number; y: number; ox: number; oz: number; p: number }[]>(), slot = (x: number, z: number) => `${Math.floor(x / 9)},${Math.floor(z / 9)}`;
   const twin = (x: number, z: number, y: number, ox: number, oz: number, p: number) => { const a = Math.floor(x / 9), b = Math.floor(z / 9); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const f of feet.get(`${a + i},${b + j}`) ?? []) if (f.p !== p && Math.abs(f.y - y) < 16 && ox * f.ox + oz * f.oz > 0.35 && Math.abs((x - f.x) * f.ox + (z - f.z) * f.oz) < 6.5 && Math.hypot(x - f.x, z - f.z) < 9) return true; return false; };
-  const C = geometry >= 3 ? [16, 18, 5, 17, 5, 13, 11] : geometry === 2 ? [9, 12, 3, 11, 3, 8, 7] : [3, 5, 2, 5, 2, 4, 3], P = C.reduce((a, b) => a + b, 0), strata = new Strata(st.bed, st.seed), /* a low wall beside the road shows one or two beds of the canyon and no more: three smooth steps, cast in a mould. It breaks along thinner ones (2KZD) */ thin = new Strata(Math.max(0.95, st.bed * 0.36), st.seed + 5);
+  const C = profile(geometry), P = C.reduce((a, b) => a + b, 0), strata = new Strata(st.bed, st.seed), /* a low wall beside the road shows one or two beds of the canyon and no more: three smooth steps, cast in a mould. It breaks along thinner ones (2KZD) */ thin = new Strata(Math.max(0.95, st.bed * 0.36), st.seed + 5);
   const jobs: { path: TrackData['paths'][number]; side: -1 | 1; ok: Uint8Array; hard: Uint8Array; B: Float32Array; Y0: Float32Array; Y1: Float32Array; /** places where the rock stands behind a built wall */ behind?: Uint8Array; /** metres back to the rock behind a built wall: its top is a terrace that ends there */ terrace?: Float32Array; /** it runs round the tip of a ridge, along no road */ nose?: boolean }[] = [];
   for (const path of td.paths) for (const side of [-1, 1] as const) {
     const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, F = plan.foot[path.id][sd], R = Math.floor((n - 1) / step) + 1;
@@ -251,11 +265,16 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
     } }
   /** does another wall stand at a place? */
   const joins = (x: number, z: number, y: number, p: number) => { const a = Math.floor(x / 9), b = Math.floor(z / 9); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const f of feet.get(`${a + i},${b + j}`) ?? []) if (f.p !== p && Math.abs(f.y - y) < 20 && Math.hypot(x - f.x, z - f.z) < 21) return true; return false; };
-  for (const { path, side, ok, hard, B, Y0, Y1, terrace, behind, nose } of jobs) {
+  const stretches = jobs.map(({ path, ok }) => {
+    const R = ok.length, at0 = path.closed ? Math.max(0, ok.findIndex(v => !v)) : 0, runs: number[][] = []; let cur: number[] | null = null;
+    for (let k = 0; k < R; k++) { const r = (at0 + k) % R; if (ok[r]) { if (!cur) runs.push(cur = []); cur.push(r); } else cur = null; } return runs;
+  });
+  // (rows of a stretch, roughly as `sub` below will have them: only for a fair deal, the rock does not depend on it)
+  const mine = share && share.n > 1 ? dealWalls(jobs.flatMap(({ path, side, B, nose }, j) => stretches[j].map(run => { let near = 1e9, len = 0; const F = nose ? null : plan.foot[path.id][side > 0 ? 1 : 0]; for (let r = 0; r < run.length; r++) { near = Math.min(near, F ? F[run[r] * step] : 10); if (r) { const p = path.samples[run[r - 1] * step], q = path.samples[run[r] * step]; len += Math.min(14 * step, Math.hypot(q.x + q.rx * side * B[run[r]] - p.x - p.rx * side * B[run[r - 1]], q.z + q.rz * side * B[run[r]] - p.z - p.rz * side * B[run[r - 1]])); } } return geometry < 3 ? run.length : Math.max(run.length, len / (near < 75 ? 1.1 : 1.8)); })), share) : null; let nr = -1;
+  for (const [job, { path, side, ok, hard, B, Y0, Y1, terrace, behind, nose }] of jobs.entries()) {
     const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, F = nose ? null : plan.foot[path.id][sd], seed = st.seed * 3 + path.id * 41 + sd * 17, R = ok.length;
-    const at0 = path.closed ? Math.max(0, ok.findIndex(v => !v)) : 0, runs: number[][] = []; let cur: number[] | null = null;
-    for (let k = 0; k < R; k++) { const r = (at0 + k) % R; if (ok[r]) { if (!cur) runs.push(cur = []); cur.push(r); } else cur = null; }
-    for (const run of runs) {
+    for (const run of stretches[job]) {
+      nr++; if (mine && mine[nr] !== share!.of) continue; marks.runs.push([nr, parts.length, stones.length]);
       const L = run.length; if (L * step < 9) { run.forEach(r => skipped?.(path.id, r * step, side, 'short')); continue; } const b = Float32Array.from(run, r => B[r]), y0 = Float32Array.from(run, r => Y0[r]), y1 = Float32Array.from(run, r => Y1[r]);
       for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) { let p = a[0]; for (let r = 1; r < L - 1; r++) { const v = a[r]; a[r] = (p + 2 * v + a[r + 1]) / 4; p = v; } }
       // (2KZA: where a bridge passes close by, the wall as a whole sinks to a saddle below it. Each point for itself used to be pressed under the deck and
@@ -349,7 +368,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
         }
         if (whole && faces && (rock || behind?.[run[r]]) && H > 14 && /* (what hangs from the walls asks for this, the mills of the pass for one) */ (path.id === 0 || path.alt === 'gorge')) {
           const f = new Float32Array((lid0 - C[0]) * 2); for (let k = C[0]; k < lid0; k++) { const e = (r2 * P + k) * 3, i = (k - C[0]) * 2; f[i] = (pos[e] - q.x) * ox + (pos[e + 2] - q.z) * oz - q.hw; f[i + 1] = pos[e + 1]; }
-          for (let k = 0; k < step; k++) { const s = S[run[r] * step + k]; if (!s) break; const both = faces.get(s) ?? [undefined, undefined]; both[sd] = f; faces.set(s, both); }
+          for (let k = 0; k < step; k++) { const s = S[run[r] * step + k]; if (!s) break; marks.profiles.push([nr, path.id, run[r] * step + k, sd, f]); const both = faces.get(s) ?? [undefined, undefined]; both[sd] = f; faces.set(s, both); }
         }
         // (2KZD: saddles beside bridges and the spurs at the end of a wall were bare ramps. Blocks lie on them now, as thick as the slope is steep.)
         if (bare.length > 3 && r % Math.max(1, Math.round(2 / step)) === 0) for (let c = 0; c < 2 + Math.round(detail); c++) {
@@ -378,5 +397,5 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, road, cell, geomet
       }
     }
   }
-  return { parts, stones };
+  return { parts, stones, marks };
 }

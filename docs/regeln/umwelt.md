@@ -34,7 +34,7 @@ Stand 26.12.2026, neu gefasst mit Schritt 1P. [Grafikkette](grafik.md) · [Fahrp
 
 ## Zwei Sonnen (2K, nur `desert` und `mesa`)
 
-- Alles, was nur diese Welten haben, speist [hotLand.ts](../../src/game/render/hotLand.ts): Nebensonne, Scheibe am Himmel, Luftspiegelung, Licht auf den Staubteufeln. `isHot(theme)` fragt die Welt ab, `HOT` ist auf allen anderen null.
+- Alles, was nur diese Welten haben, speist [hotLand.ts](../../src/game/render/hotLand.ts): Nebensonne, Scheibe am Himmel, Licht auf den Staubteufeln. **Keine Luftspiegelung am Boden** (31.12.2026, Issue #33): Aus dem Racer sah sie aus wie ein weißer Schimmer, den man vor sich herschiebt. `isHot(theme)` fragt die Welt ab, `HOT` ist auf allen anderen null.
 - Der zweite Schatten ist die **vierte Lage** der Sonnenschatten-Textur. Weitere Schatten ebenso anlegen, nie als eigene Karte.
 - Farben auf Tatooine: linearer Albedo nach [PLAN.WORLDS.md](../../PLAN.WORLDS.md). `STRATA` multipliziert auf die Felsfarbe, beide zusammen ergeben den Zielwert. Kein sattes Orange.
 - [Staubteufel](../../src/game/dustDevils.ts) halten 55 m Abstand zu jeder Fahrbahn, ein Test prüft es.
