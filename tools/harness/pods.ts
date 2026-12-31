@@ -45,7 +45,8 @@ interface ShowOpts { /** a blow that bends the frame (softBody.ts): zone, force 
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number; /** the nose has just dropped by so many rad (negative: risen): upper and lower flaps part */ nod?: number;
   /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][];
-  /** something slid along the pod (podScuffs.ts): place along the flight, direction away from it (right, forward), speed towards it */ rub?: [number, number, number, number][] }
+  /** something slid along the pod (podScuffs.ts): place along the flight, direction away from it (right, forward), speed towards it */ rub?: [number, number, number, number][];
+  /** every sheet of the bodywork is off: the bare engine, as after a crash */ bare?: boolean }
 /** Must run in the same task as the last render call: the canvas keeps its picture only until the frame is presented. */
 async function saveFrame(name?: string) {
   if (!name) return '';
@@ -63,7 +64,7 @@ function build(idx: number, quality: number, rival: boolean, far = false, o: Sho
 }
 
 /** what slid along the pod (`rub`) */
-function touch(p: PodVisual, o: ShowOpts) { for (const [z, nx, nz, strength] of o.rub ?? []) p.scrape?.({ pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0 } as never, { x: 0, y: 0, z: z + p.body.position.z, nx, nz, strength }); }
+function touch(p: PodVisual, o: ShowOpts) { if (o.bare) p.sheets?.shell.burst(); for (const [z, nx, nz, strength] of o.rub ?? []) p.scrape?.({ pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0 } as never, { x: 0, y: 0, z: z + p.body.position.z, nx, nz, strength }); }
 /** The model's heat glow and nozzle petals lag their inputs (metal warms up slowly): run the pose long enough to arrive at the asked state. */
 function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0, nod = 0) {
   const driver = { steer, roll: 0, shake: 0, pitch: 0 };

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS, type PodDef } from '../../src/game/data';
 import { assembleHero } from '../../src/game/podAssembly';
 
-export interface Loose { where: string; keys: string; tris: number; /** longest side (m) */ size: number; /** air to the next part (m), at most REACH */ gap: number; at: THREE.Vector3 }
+export interface Loose { where: string; keys: string; tris: number; /** longest side (m) */ size: number; /** air to the next part (m), at most REACH */ gap: number; at: THREE.Vector3; /** where the air is narrowest: on the part, on its neighbour */ from: THREE.Vector3; to: THREE.Vector3 }
 const CELL = 0.012, FAR = 21, W = 4001;
 interface Piece { g: THREE.BufferGeometry; off: THREE.Vector3; key: string }
 
@@ -40,16 +40,16 @@ function search(where: string, list: Piece[], min: number): Loose[] {
   const out: Loose[] = [], s = new THREE.Vector3(), main = [...parts].reduce((a, b) => (b[1].length > a[1].length ? b : a))[0];
   for (const [r, l] of parts) {
     const box = new THREE.Box3(); for (const v of l) box.expandByPoint(q.fromArray(pos, v * 3)); box.getSize(s); const size = Math.max(s.x, s.y, s.z); if (r === main || size < min) continue;
-    let near = FAR; const stride = Math.max(1, Math.floor(l.length / 160));
+    let near = FAR; const from = new THREE.Vector3(), to = new THREE.Vector3(), stride = Math.max(1, Math.floor(l.length / 160));
     for (let i = 0; i < l.length; i += stride) {
       q.fromArray(pos, l[i] * 3); const x = of(q.x), y = of(q.y), z = of(q.z);
       for (let R = 2; R < near; R++) {
         let hit = false;
-        for (let dx = -R; dx <= R && !hit; dx++) for (let dy = -R; dy <= R && !hit; dy++) for (let dz = -R, step = Math.abs(dx) === R || Math.abs(dy) === R ? 1 : 2 * R; dz <= R; dz += step) { const m = grid.get(cell(x + dx, y + dy, z + dz)); if (m !== undefined && root(up, m) !== r) { hit = true; break; } }
+        for (let dx = -R; dx <= R && !hit; dx++) for (let dy = -R; dy <= R && !hit; dy++) for (let dz = -R, step = Math.abs(dx) === R || Math.abs(dy) === R ? 1 : 2 * R; dz <= R; dz += step) { const m = grid.get(cell(x + dx, y + dy, z + dz)); if (m !== undefined && root(up, m) !== r) { hit = true; from.copy(q); to.set(x + dx + 0.5, y + dy + 0.5, z + dz + 0.5).multiplyScalar(CELL); break; } }
         if (hit) { near = R; break; }
       }
     }
-    out.push({ where, keys: [...new Set(l.map(v => list[owner[v]].key))].join('+'), tris: l.length / 3, size, gap: near * CELL, at: box.getCenter(new THREE.Vector3()) });
+    out.push({ where, keys: [...new Set(l.map(v => list[owner[v]].key))].join('+'), tris: l.length / 3, size, gap: near * CELL, at: box.getCenter(new THREE.Vector3()), from, to });
   }
   return out;
 }
@@ -60,11 +60,14 @@ export function looseParts(def: PodDef, seg: number, min = 0.35): Loose[] {
   const bank: Piece[] = [...b.buckets].filter(solid).map(([key, g]) => ({ g, off: b.pivot, key }));
   if (b.flapHardware) bank.push({ g: b.flapHardware, off: b.pivot, key: 'hinges' }); if (b.rams) bank.push({ g: b.rams, off: b.pivot, key: 'rams' });
   for (const e of b.engines) { const at = b.pivot.clone().add(e.off); bank.push({ g: e.geo.fan, off: at.clone().setZ(at.z + e.geo.fanZ), key: 'fan' }, { g: e.geo.petals, off: at, key: 'nozzle' }); for (const f of e.flaps) bank.push({ g: f.geo, off: b.pivot, key: 'flap' }); }
-  // (the rim of a canopy holds on to glass, the core of a nozzle sits in the fire, flaps and their hinges move)
-  return [...search('cockpit', [...a.cockpit].filter(solid).map(([key, g]) => ({ g, off: none, key })), min).filter(l => l.keys !== 'chrome'), ...search('engine', bank, min).filter(l => !/^(nozzle|flap|hinges)$/.test(l.keys))];
+  // (the rim of a canopy holds on to glass, the core of a nozzle sits in the fire, flaps with their hinges and rams move, a wheel needs its clearance)
+  return [...search('cockpit', [...a.cockpit].filter(solid).map(([key, g]) => ({ g, off: none, key })), min).filter(l => l.keys !== 'chrome'), ...search('engine', bank, min).filter(l => !/^((nozzle|flap|hinges|rams|fan)(\+|$))+$/.test(l.keys))];
 }
 
 if (process.env.POD && process.argv[1]?.includes('podsLoose')) {
   await import('../../src/game/forge/castData');
-  for (const l of looseParts(PODS.find(p => p.id === process.env.POD)!, +(process.env.SEG ?? 28), +(process.env.MIN ?? 0.35)).sort((x, y) => y.size * y.gap - x.size * x.gap)) console.log(`${process.env.POD!.padEnd(9)} ${l.where.padEnd(8)} ${(l.gap * 100).toFixed(1).padStart(5)} cm air  ${(l.size * 100).toFixed(0).padStart(4)} cm long  ${l.keys.slice(0, 46).padEnd(46)} ${String(l.tris).padStart(5)} tris  at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`);
+  // POLAR=1: the same places in the frame of the engine they belong to (degrees from the top towards the outside, radius, station), as the Blender files name them
+  const def = PODS.find(p => p.id === process.env.POD)!, b = assembleHero(def, 14, PILOTS.find(p => p.id === def.pilotId)!.head).banks[0], axes = b.engines.map(e => b.pivot.clone().add(e.off));
+  const polar = (v: THREE.Vector3) => { const o = axes.reduce((x, y) => (Math.hypot(v.x - y.x, v.y - y.y) < Math.hypot(v.x - x.x, v.y - x.y) ? y : x)), x = v.x - o.x, y = v.y - o.y; return `${(Math.atan2(x, y) * 180 / Math.PI).toFixed(0).padStart(4)}° r ${Math.hypot(x, y).toFixed(3)} z ${(v.z - o.z).toFixed(2).padStart(5)}`; };
+  for (const l of looseParts(PODS.find(p => p.id === process.env.POD)!, +(process.env.SEG ?? 28), +(process.env.MIN ?? 0.35)).sort((x, y) => y.size * y.gap - x.size * x.gap)) console.log(`${process.env.POD!.padEnd(9)} ${l.where.padEnd(8)} ${(l.gap * 100).toFixed(1).padStart(5)} cm air  ${(l.size * 100).toFixed(0).padStart(4)} cm long  ${l.keys.slice(0, 46).padEnd(46)} ${String(l.tris).padStart(5)} tris  ${process.env.POLAR && l.where === 'engine' ? `middle ${polar(l.at)} | air from ${polar(l.from)} to ${polar(l.to)}` : `at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`}`);
 }

@@ -143,7 +143,8 @@ def cooler(w, h, l, n, m, key='copper', alloy='burnt', pipes=2):
     if COARSE:
         put(box(w, h, l, m @ T(0, h / 2, 0)), key, alloy)
         return
-    k = by(max(4, n // 3), n, n)
+    k = by(max(4, n // 3) - 1, n - 1, n - 1)   # one plate less pays for the tray
+    put(box(w * 0.72, 0.022, l, m @ T(0, 0.007, 0)), 'steel', 'graphite')   # the plates stand in it (they hung free, one by one, until 3ZW)
     for i in range(k):
         put(box(w, h, by(0.014, 0.0045, 0.004), m @ T(0, h / 2 + 0.010, ((i + 0.5) / k - 0.5) * l)), key, alloy if i % 6 else 'own')
     for s in SIDES:
@@ -153,6 +154,29 @@ def cooler(w, h, l, n, m, key='copper', alloy='burnt', pipes=2):
         for s in SIDES:
             y, z = h / 2 + 0.010, s * (l / 2 + 0.012)
             put(tube([m @ Vector((x - d, y, z)), m @ Vector((x - d, y, z + s * 0.045)), m @ Vector((x + d, y, z + s * 0.045)), m @ Vector((x + d, y, z))], min(0.011, h * 0.18), None, 7, 0.02), 'steel', 'titan')
+
+
+# ---------------------------------------------------------------- what holds it (plan step 3ZW): the core is slimmer than the circle the boxes stand on
+def stand(m, h, spots, w=0.034):
+    """feet under a box, from its underside (y = 0 of `m`) `h` metres down to what carries it, `spots` = (x, z)"""
+    if not COARSE:
+        for x, z in spots:
+            put(box(w, h + 0.012, w * 0.8, m @ T(x, 0.006 - h / 2, z)), 'steel', 'graphite', 0.003 if Q else 0)
+
+
+def saddle(m, h, w, spots, leg=0.0):
+    """beams across two cans, `h` metres under the box. `leg` = width of the web between beam and box"""
+    if not COARSE:
+        for z in spots:
+            put(box(w, 0.030, 0.040, m @ T(0, -h, z)), 'steel', 'graphite', 0.004 if Q else 0)
+            if leg:
+                put(box(leg, h + 0.010, 0.024, m @ T(0, 0.005 - h / 2, z), (1, 1)), 'steel', 'graphite', 0.003 if Q else 0)
+
+
+def clip(a, r0, r1, z, w=0.024):
+    """bracket that holds a line at radius `r1` on what lies under it at `r0`"""
+    if not COARSE:
+        put(box(w, r1 - r0, 0.020, S_(a) @ T(0, (r0 + r1) / 2, z)), 'steel', 'graphite', 0.003 if Q else 0)
 
 
 # ---------------------------------------------------------------- electronics

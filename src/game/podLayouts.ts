@@ -242,7 +242,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
           // Session 20: three tail feathers fanned around each nozzle and a slim winglet like the cockpit's
-          for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.95, 0], [0.1, 0.42], [-0.3, 0.4]], 0.03), M4.trs(sd * 2 + Math.sin(a) * 0.62, Math.cos(a) * 0.62, -0.9, 0, 0, -a), SEC);
+          for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.95, 0], [0.1, 0.42], [-0.3, 0.4]], 0.03), M4.trs(sd * 2 + Math.sin(a) * 0.588, Math.cos(a) * 0.588, -0.9, 0, 0, -a), SEC); // (3ZW: on the jet pipe, 0.62 left air under them)
           const w = foil([[0, 0], [0.5, 0.42], [0.54, 0.66], [0.34, 0.62], [0, 0.32]], 0.03, 0.01); w.rotateX(-Math.PI / 2);
           const m = M4.trs(sd * 2.7, 0, 5.75, 0, 0, sd * 0.1); // (in front of the primaries)
           if (sd < 0) m.multiply(M4.mirrorX());

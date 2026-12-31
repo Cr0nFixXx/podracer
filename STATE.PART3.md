@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 32
+**Session Number:** 33
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -76,6 +76,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZT: Merge mit Teil 2 (`7a0b78a`)*
    - [x] *3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora*
    - [x] *3ZV: Frei schwebende Anbauten an Stiletto, Gabbro, Cicada und Boreas*
+   - [ ] *3ZW: Halter für alles, was in den offenen Triebwerken schwebte (alle zwölf umgebauten Racer)*
 
 ## Regeln (Nachträge):
 
@@ -101,9 +102,13 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZV
+**Step:** 3ZW
 
-**Status:** `VERIFIED` für `6f5b0d1` (3ZV, frei schwebende Anbauten) und `c870e66` (3ZU, Tragwerk auf „Hoch“) und `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS`. Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+
+- **Sitzung 33, 3ZW, Halter:** In den offenen Triebwerken schwebten 265 kleine Teile auf „Hoch“ und 133 auf „Ultra“ (ab 20 cm Länge), jetzt 33 und 14. Ab 3,5 cm Luft: 155 und 69, jetzt 4 und 0. Kühler mit Bodenwanne, Füße, Träger und Klammern in `bausatz.py` (`stand`, `saddle`, `clip`), die Elektroden des Energie-Binders stehen auf dem Kern statt seitlich an einem Blech. [Bericht](docs/verlauf/teil3/2026-12-31-halter.md).
+- **Sitzung 33, dabei gefunden:** Die Elektrode des Starling schwebte über seinem Emblem, der neue Fuß durchstieß es. Emblem versetzt. Der Test `Anbauten:` greift jetzt ab 20 cm statt ab 1 m, Gegenprobe am alten Stand rot.
+- **Sitzung 33, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Kein neues Urteil in Issue 53, kein geprüfter Stand von Teil 2 nach `7a0b78a`.
 
 - **Sitzung 32, 3ZV, frei schwebende Anbauten:** Neue Suche `tools/ci/podsLoose.ts` zerlegt einen Racer in zusammenhängende Teile und nennt alles, was nichts berührt. An den zwölf umgebauten Racern hingen vier große Teile frei, auf „Hoch“ und „Ultra“: Kiel des Stiletto (10 cm Luft), Kufe des Gabbro (5 cm), Fühler des Cicada (9 cm), Kühlflügel des Boreas (9 bis 12 cm). Die Triebwerke waren beim Umbau schmaler geworden, die Anbauten nicht. Behoben in `podLayouts.ts` und `podWings.ts`, neuer Test `Anbauten:`, Gegenprobe mit den alten Maßen rot.
 - **Sitzung 32, 3ZU, Tragwerk unter den Gondeln auch auf „Hoch“:** Dort hing noch die leuchtende Platte aus 24 Dreiecken. Jetzt tragen 23 Racer das offene Schwebewerk aus `leitwerk.py`, auch als nahe Gegner auf „Ultra“. Der Gabbro (360 Dreiecke frei) und der Sextant auf „Ultra“ bekommen dieselbe Bauart aus einfachen Körpern (`leanCarrier`, rund 300 Dreiecke). Quartett, Ironclad und Voltspire haben ein eigenes Schwebewerk. Kein Zeichenaufruf mehr, keine Hülle verändert.
@@ -225,7 +230,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **Kleinere Lücken** in den offenen Triebwerken schließen, solange das Urteil fehlt: Leitungskanäle an Helix und Nautil (3,6 cm Luft), Technikträger an Stiletto und Boreas (5 bis 6 cm). Liste mit `tools/ci/podsLoose.ts`.
+2. **3ZW abschließen:** `gates.sh` für den Commit, danach Rennbild und Quittung.
 3. **Bildrate auf „Ultra“** für 3ZQ bis 3ZU messen (`paar27.sh f281349 <neu> "neu alt neu alt" ultra`), nur wenn weniger als 8 GB der Karte fremd belegt sind.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `7a0b78a` geprüft ist.
 
@@ -256,6 +261,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 33, 3ZW:** `bausatz.py` (`cooler`, `stand`, `saddle`, `clip`), `bauart.py`, `block_a.py`, `block_b.py`, `triebwerk.json` (24 Teile neu gebacken), `podCellShop.ts` (`electrode`, `probe`), `podCells3.ts`, `podLayouts.ts` (Starling), `podHulls.json` und `pods-baseline.json` (elf Racer), `podsLoose.ts` (`POLAR`), `unitPods.ts` (ein Test), `tools/harness/pods.ts` (`bare`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 32, 3ZV:** neu `tools/ci/podsLoose.ts`. `podLayouts.ts` (drei Racer), `podWings.ts` (`feeler`), `podHulls.json` und `pods-baseline.json` (nur diese vier), `unitPods.ts` (ein Test).
 - **Sitzung 32, 3ZU:** `podCockpits.ts` (`belly`, `leanCarrier`, `Strut`), `podKit.ts` (`underside`), `unitPods.ts` (ein Test), `pods-baseline.json` (23 Racer auf „Hoch“, Sextant auf „Ultra“ und als Gegner auf „Extrem“).
 - **Sitzung 32, 3ZT:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
@@ -308,6 +314,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. 22:05 | 3ZW | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 31.12. 21:59 | 3ZW | Arbeitsstand | Audit der zwölf Racer (`miss_p.sh`), Gruppen `Anbauten`, `Anbauteile`, `Bruchteil`, `Zellen`, `Beschriftung`, `night lights`, `Schaden: every part`, `Einl`, `Eigene Bauart`, `Blender`, `nozzle`, `Schwebewerk`, `Leitwerk` | PASS | alle grün, `Beschriftung` erst nach dem Versetzen des Emblems am Starling. Gabbro 91.940, Widder 91.946 von 92.000 |
 | 31.12. 21:24 | 3ZT bis 3ZV | `6f5b0d1` | Rundenfahrt `boonta`, „Niedrig“, WebGPU (`STUFE=low rundefahrt.sh boonta`) | PASS | 1255 Bilder, 58,3 Bilder/s, keine Meldungen |
 | 31.12. 21:20 | 3ZT bis 3ZV | `6f5b0d1` | dieselbe Fahrt auf „Hoch“ | BLOCKED | nach 400 s kein Ergebnis, 15,2 von 16 GB der Karte fremd belegt |
 | 31.12. 21:13 | 3ZT bis 3ZV | `6f5b0d1` | Rundenfahrt mit `runde.mjs`, GPU-Maschine | BLOCKED | kein Ergebnis: Das Skript liefert nur `index.html` aus, der Bau besteht aus vielen Dateien. Ersatz ist `rundefahrt.sh` (GPU-Maschine) |
@@ -496,7 +504,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Rundenfahrt eingetragen
+- `THIS` 3ZW: Halter in den offenen Triebwerken
+- `fe54c68` Rundenfahrt eingetragen
 - `e7540d1` Quittung für `6f5b0d1`, Bericht
 - `6f5b0d1` 3ZV: Kiel, Kufe, Fühler und Kühlflügel hängen nicht mehr frei
 - `1c93811` Quittung für `c870e66`, Bericht

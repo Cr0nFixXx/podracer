@@ -83,7 +83,7 @@ export class Bau {
   /** grab handle along the engine */
   grip(at: number, z: number, l = 0.24) { this.block(at, 0.03, z - l / 2, z + l / 2); if (this.q < 3) return; const p = (dz: number, y: number) => V(0, y, dz).applyMatrix4(this.C.frame(at, z)); this.put('steel', pipeOn([p(-l / 2, 0), p(-l / 2, 0.035), p(-l * 0.36, 0.052), p(l * 0.36, 0.052), p(l / 2, 0.035), p(l / 2, 0)], 0.009, 7)); }
   /** air data probe and a position lamp */
-  probe(at: number, z: number, l = 0.34) { this.block(at, 0.03, z - 0.16, z + 0.2); if (this.q < 2) return; const m = this.C.frame(at, z); this.put('dark', cyl(0.012, 0.024, 0.1, 8), m.clone().multiply(M4.t(0, 0.05, 0))); this.put('chrome', cyl(0.007, 0.011, l, 7).rotateX(HALF), m.clone().multiply(M4.t(0, 0.1, l * 0.42)), ALLOY.polished); this.put('glow', sphere(0.016, 7, 5), this.C.frame(at + 0.2, z, 0.01)); }
+  probe(at: number, z: number, l = 0.34, /** how far the sheet lies below the old round skin (m) */ sink = 0) { this.block(at, 0.03, z - 0.16, z + 0.2); if (this.q < 2) return; const m = this.C.frame(at, z, -sink); this.put('dark', cyl(0.012, 0.024, 0.1, 8), m.clone().multiply(M4.t(0, 0.05, 0))); this.put('chrome', cyl(0.007, 0.011, l, 7).rotateX(HALF), m.clone().multiply(M4.t(0, 0.1, l * 0.42)), ALLOY.polished); this.put('glow', sphere(0.016, 7, 5), this.C.frame(at + 0.2, z, 0.01)); }
   pipe(k: MatKey, pts: [number, number, number][], rad: number, o: { clips?: number; ends?: boolean; bend?: number; alloy?: number; ribs?: number } = {}) {
     for (let i = 1; i < pts.length; i++) { const [a0, r0, z0] = pts[i - 1], [a1, r1, z1] = pts[i]; if (max(r0, r1) > this.C.r(a0, (z0 + z1) / 2) - 0.04) this.block((a0 + a1) / 2, abs(a1 - a0) / 2 + rad / r0, z0, z1); }
     if (!this.q) return; const path = pipePath(pts, o.bend ?? rad * 4.5); this.put(k, pipeOn(path, rad, this.q >= 4 ? 12 : this.q === 3 ? 8 : 5, o.ribs && this.q >= 3 ? { ribs: o.ribs } : {}), undefined, o.alloy); if (this.q < 3) return;
@@ -112,10 +112,12 @@ export function towLug(b: Bau, y: number, z: number, s = 1) {
   return { pylon: V(0, py, z - 0.262), top: py + 0.1 };
 }
 /** Electrode of the energy binder: insulator stack, windings, three claws round the glowing head. Points sideways, tip at `x`. */
-export function electrode(b: Bau, x: number, y: number, z: number, s: number, discs = 5) {
+export function electrode(b: Bau, x: number, y: number, z: number, s: number, discs = 5, /** air between its base and the core (m), measured on the finished engine */ foot = 0) {
   for (const d of SIDES) b.block(d * Math.atan2(x, y), 0.16 * s / x, z - 0.15 * s, z + 0.15 * s);
   for (const d of SIDES) {
     const l = 0.44 * s, m = M4.t(d * (x - l), y, z).multiply(M4.trs(0, 0, 0, 0, d * HALF)), u = l / 0.44;
+    // (3ZW) its mount: a block for a short way, two splayed struts for a long one. Without it the coupling hung in the air once the sheets had flown off
+    if (foot > 0.12) for (const k of SIDES) b.put('steel', pipeOn([V(k * 0.05 * s, 0, -0.005), V(k * 0.13 * s, 0, -0.015 - foot)], 0.02 + 0.012 * s, b.q >= 3 ? 10 : 6), m, ALLOY.graphite); else if (foot) b.put('steel', b.q >= 3 ? rbox(0.17 * s, 0.15 * s, foot + 0.02, 0.01) : new THREE.BoxGeometry(0.17 * s, 0.15 * s, foot + 0.02), m.clone().multiply(M4.t(0, 0, -0.005 - foot / 2)), ALLOY.graphite);
     b.put('dark', rbox(0.26 * s, 0.24 * s, 0.07, 0.014), m.clone().multiply(M4.t(0, 0, 0.02))); const p: [number, number, (0 | 1)?][] = [[0.07 * u, 0.05]];
     for (let i = 0; i < discs; i++) { const t = 0.06 * u + i * 0.034 * u; p.push([0.1 * u, t], [0.1 * u, t + 0.012 * u], [0.066 * u, t + 0.02 * u]); } b.turn('chrome', m, [...p, [0.05 * u, 0.06 * u + discs * 0.034 * u], [0, 0.065 * u + discs * 0.034 * u]], 18, ALLOY.polished);
     const e = 0.07 * u + discs * 0.034 * u; if (b.q >= 2) for (let i = 0; i < 4; i++) b.put('copper', torus(0.074 * u, 0.0095 * u, 5, 16), m.clone().multiply(M4.t(0, 0, e + i * 0.019 * u)));

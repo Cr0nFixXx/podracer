@@ -1217,10 +1217,11 @@ export function podTests({ test, ok, eq }: Bench) {
       }
     }
   });
-  test('Anbauten: nothing long hangs free beside the engines of a racer with an architecture of its own', () => {
+  test('Anbauten: nothing hangs free in or beside the engines of a racer with an architecture of its own', () => {
     // (plan step 3ZV) the keel of the Stiletto, the skid of the Gabbro, the feelers of the Cicada and the vanes of the Boreas hung 5 to 12 cm off
     // the engine: it had become slimmer, they had not. tools/ci/podsLoose.ts lists every loose part of a racer.
-    for (const def of PODS) { if (!(def.id in FRAMES)) continue; const loose = looseParts(def, 28, 1).filter(l => l.where === 'engine' && l.gap >= 0.04); ok(!loose.length, `${def.id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
+    // (3ZW) so did 250 small ones inside: boxes and looms without a mount, cooler plates without a tray, the couplings of the energy binder.
+    for (const def of PODS) { if (!(def.id in FRAMES)) continue; const loose = looseParts(def, 28, 0.2).filter(l => l.where === 'engine' && l.gap >= 0.04); ok(!loose.length, `${def.id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
   });
   test('Leitwerk: the tails from Blender keep the outline of the plain ones and taper to a thin edge', () => {
     for (const [name, z, y] of [['starling_finne', [0, 1.25], [0, 1.18]], ['stiletto_finne', [0, 0.95], [0, 0.98]]] as const) {

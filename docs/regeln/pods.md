@@ -113,6 +113,8 @@ npx esbuild tools/ci/podsLoose.ts --bundle --platform=node --format=esm --outfil
 POD=mavik SEG=28 node tools/ci/out/podsLoose.mjs
 ```
 
+`POLAR=1` nennt Winkel, Radius und Station im Triebwerk, so wie die Blender-Dateien sie schreiben. **Kein Kasten, Kühler oder Kabelbaum ohne Halter:** `stand` (Füße), `saddle` (Träger über zwei Rohre) und `clip` (Klammer) stehen in `bausatz.py`, die Elektrode bekommt ihren Fuß über `foot`. In der Prüfhalle zeigt `look(…, { bare: true })` das Triebwerk ohne Bleche.
+
 - Bis etwa 2 cm Luft gelten als Berührung. Glasrahmen, Düsenkerne und Klappen meldet die Suche nicht, Köpfe und Sitze können auftauchen.
 - Der Test `Anbauten:` hält alle Racer mit eigener Bauart frei von losen Teilen ab 1 m Länge.
 
