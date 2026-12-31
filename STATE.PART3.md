@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -66,7 +66,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZL: Merge mit Teil 2 (`8444465`, letzter geprüfter Stand von Agent 9E)*
    - [x] *3ZM: Abreißbare Bleche an den vier Mustern Widder, Nautil, Kestrel und Helix (Issue 32, 30.12. 22:23), Form unverändert*
    - [x] *3ZN: Abreißbare Bleche an Block A: Cinder, Aurora, Gabbro und Ironclad, Form unverändert*
-   - [ ] *3ZP: Hangar baut nach jeder Änderung neu, Klappen zum Tauschen passen zu jedem Pod (Issue 32, 31.12. 13:41)*
+   - [x] *3ZP: Hangar baut nach jeder Änderung neu, Klappen zum Tauschen passen zu jedem Pod (Issue 32, 31.12. 13:41)*
    - [x] *3ZO: Kufen, Träger und Schürzen aus Blender (Widder, Ironclad, Gabbro), Einlauf des Ironclad frei, neuer Test (Issue 32)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
@@ -97,7 +97,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZP
 
-**Status:** `PENDING_CHECKS` für 3ZP, 3ZO ist `VERIFIED` (`a6781df`). Das Urteil des Auftraggebers zur Karosserie steht noch aus, seine Fehlermeldung vom 31.12. 13:41 (Issue 32) ist mit 3ZP umgesetzt.
+**Status:** `VERIFIED` für `f281349` (3ZP) und `a6781df` (3ZO). Das Urteil des Auftraggebers zur Karosserie steht noch aus, seine Fehlermeldung vom 31.12. 13:41 (Issue 32) ist mit 3ZP umgesetzt.
 
 - **Sitzung 30, 3ZP, Hangar:** Der Schlüssel der Vorschau (`PodPreview.tsx`) kannte Look, Bug, Rumpf, Heck und Klappen nicht. Jetzt `lookKey` in `podKitParts.ts`. Im gebauten Spiel geprüft: alt 6 von 6 Änderungen hängen geblieben, neu 0 von 6 (`/root/bin/hangar30.mjs`, GPU-Maschine).
 - **Sitzung 30, 3ZP, Klappen:** neu `forge/drape.ts`. Eine getauschte Klappe übernimmt Umriss, Länge und Wölbung der Werksklappe, vorher ein Rechteck mit veralteten Maßen. Dazu `specFlapCache` in `podFlaps.ts` (unterschied die Varianten nicht). [Bericht](docs/verlauf/teil3/2026-12-31-klappen.md).
@@ -201,10 +201,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **`gates.sh` für 3ZP** auf dem veröffentlichten Stand (`pflicht25.sh`, CPU-Maschine, rund 12 min, Ergebnis `/tmp/gates_<SHA>.txt`). Danach Quittung und Kommentar in Issue 32.
-2. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-3. **Bildrate auf „Ultra“** messen (`paar26.sh "neu alt neu alt" ultra`), sobald auf der Karte mindestens 6 GB frei sind.
-4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51). Am 31.12. 13:24 stand dort `1c607c7`, noch `IN_PROGRESS`.
+1. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
+2. **Bildrate auf „Ultra“** messen (`paar26.sh "neu alt neu alt" ultra`), sobald auf der Karte mindestens 6 GB frei sind.
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51). Am 31.12. 13:24 stand dort `1c607c7`, noch `IN_PROGRESS`.
 
 #### Neue Anweisungen vom User
 
@@ -279,7 +278,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 14:44 | 3ZP | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 14:54 | 3ZP | `f281349` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 619 von 619 Modultests, alle Strecken, Netz, Typen, Audit und Builds grün |
 | 31.12. 14:41 | 3ZP | Arbeitsstand | alle 26 Racer mit drei Klappenvarianten im Bild (WebGPU), vier davon auf WebGL2 | PASS | keine Meldung |
 | 31.12. 14:33 | 3ZP | Arbeitsstand | Hangar im gebauten Spiel, sechs Änderungen ohne „Werk“ (`hangar30.mjs`) | PASS | neu 0 von 6 hängen geblieben, `ec6f836` 6 von 6, keine Meldung |
 | 31.12. 14:20 | 3ZO | `a6781df` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 617 von 617 Modultests, alle Strecken, Netz, Typen, Audit und Builds grün, 12 min |
@@ -443,7 +442,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZP: Klappen zum Tauschen passen zu jedem Pod, Hangar baut nach jeder Änderung neu
+- THIS 3ZP: Quittung für `f281349`
+- `f281349` 3ZP: Klappen zum Tauschen passen zu jedem Pod, Hangar baut nach jeder Änderung neu
 - `a6781df` 3ZO: Kufen, Träger und Schürzen aus Blender, Einlauf des Ironclad frei
 - `c24e547` 3ZM, 3ZN: Quittung für `ec6f836`, Rennbild
 - `ec6f836` 3ZN: Test `Anbauteile` kennt Bleche, die im Gitterträger liegen (Helix)
