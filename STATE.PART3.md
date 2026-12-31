@@ -181,10 +181,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Bildrate:** Messung `94043d3` gegen `f4e2af2` am 31.12. 06:01 gestartet (GPU-Maschine, `/root/paar26.txt`, fertig bei PAAR FERTIG), hier eintragen.
-2. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX, dazu die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten.
-3. **Pflichtprüfung am Stück** beim nächsten Commit: `pflicht25.sh` nimmt jetzt `PARTS=5`.
-4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `5ef6ebd` geprüft ist.
+1. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX, dazu die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten.
+2. **Pflichtprüfung am Stück** beim nächsten Commit: `pflicht25.sh` nimmt jetzt `PARTS=5`.
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `5ef6ebd` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -254,6 +253,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. 06:11 | 3ZJ, 3ZK | `f4e2af2` gegen `94043d3` | Ganze Fahrt, „Ultra“, Web-Bau, `paar27.sh` (GPU-Maschine) | PASS | neu 44,5 und 44,5 ms, alt 45,1 ms je Bild, gleicher Zielpunkt 1762,7 / -20,5 / 1547,1, keine Meldung. Der letzte alte Lauf war beim Eintragen noch offen |
 | 31.12. 05:59 | 3ZJ, 3ZK | `f4e2af2` | `parallel.mjs` mit voller Ausgabe (`par28.sh`, CPU: Teil 1 bis 4, Strecken, Netz, Typen, Audit) und Teil 5 bis 8 (`teil28.sh`, GPU-Maschine) | PASS | 308 + 306 = 614 von 614 Modultests, keine FAIL-Zeile, alle Strecken, Netz |
 | 31.12. 05:45 | 3ZJ, 3ZK | `f4e2af2` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test genannt, ein Testprozess unvollständig. Beide Builds, Netz und Strecken grün. Vermutlich Speicher: im Wiederholungslauf 2,2 GB je Prozess, 339 MB frei |
 | 31.12. 05:30 | 3ZK | `f4e2af2` | Web-Bau im Hangar, Teile getauscht (`hangar25.mjs`, GPU-Maschine) | PASS | Triebwerke laden nach, 0 Meldungen |
@@ -397,7 +397,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ, 3ZK: Prüfergebnisse von `f4e2af2`
+- THIS 3ZJ, 3ZK: Bildrate nach dem Merge, Abschluss Sitzung 28
+- `43335b1` 3ZJ, 3ZK: Prüfergebnisse von `f4e2af2`
 - `f4e2af2` 3ZJ: Testvorlage mit Blickrichtung, kein Rußfleck mehr bei leichtem Streifer an Schmiedelack
 - `c3c7652` 3ZJ: Kratzer an der Gondel, scharfe Riefen, Kontaktpunkt beim Rammen
 - `79d8024` 3ZK: Merge von Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei
