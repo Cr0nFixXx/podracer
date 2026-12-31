@@ -31,7 +31,7 @@ import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
 import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
 import { flapId, flapOf, isSheet, readSheet, Shell } from '../../src/game/podShell';
-import { flankOf, RUBS, Scuffs, SOFT, Stripes } from '../../src/game/podScuffs';
+import { flankOf, RUBS, Scuffs, SOFT, Stripes, Tub } from '../../src/game/podScuffs';
 import { flapPiece, pieceSource } from '../../src/game/wreckage';
 import { frayer, seams, woundGeometry, Wounds } from '../../src/game/podWounds';
 import { flatBed, launch, restingLane, Tumbler, WRECK_SPEED } from '../../src/game/crash';
@@ -52,7 +52,9 @@ import { JETS, jetLook } from '../../src/game/podJets';
 import { floorLight } from '../../src/game/podBinderLight';
 import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
 import { HeatColumns } from '../../src/game/podHaze';
-import type { PodState } from '../../src/game/physics';
+import { touchPoint, worldToBody, type PodState } from '../../src/game/physics';
+import { podEnvelope } from '../../src/game/podDesigns';
+import type { PodDef } from '../../src/game/data';
 import { feedAir, HOVER_LIMIT, HoverPads, setHoverLife, stillAir, unevenness, type Air, type Flyer } from '../../src/game/podHover';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { splitTrim, trimKey, withTrim } from '../../src/game/podTrim';
@@ -1022,6 +1024,38 @@ export function podTests({ test, ok, eq }: Bench) {
       const worn = wear(), skin = softSkin(a), frame = new Chassis(def); frame.strike(1, 'side', 0, 20); for (let i = 0; i < 40; i++) { frame.advance(1 / 60, false); skin(frame); } ok(wear().every((l, b) => l.every((w, k) => w.every((v, i) => v >= worn[b][k][i]))), `${who}: the dent wiped the scrape away`);
       skin(undefined); eq(wear().map(l => l.map(w => w.reduce((n, v) => n + v, 0))), worn.map(l => l.map(w => w.reduce((n, v) => n + v, 0))), `${who}, mended:`); s.clear(); ok(wear().every((l, b) => l.every((w, k) => w.every((v, i) => v === clean[b][k][i]))), `${who}: the new racer is scraped`); a.owned.forEach(g => g.dispose());
     }
+  });
+  // the gondola (31.12.2026): the physics reports a contact of its own for it, in its middle (`podCollision`), and nothing was drawn there
+  test('Karosserie: a rail that touches the gondola scrapes that flank of it, on every racer with forged paint, and not the engines', () => {
+    let many = 0; const slots = Array.from({ length: RUBS }, () => new THREE.Vector4());
+    for (const def of PODS) {
+      const a = assembleHero(def, segFor(2, false), PILOTS.find(p => p.id === def.pilotId)!.head), g = a.cockpit.get('hull'), ck = a.layout.cockpit, tub = new Tub(g, slots, ck.hw); ok(slots.every(v => v.y > 0 && v.w === 0), `${def.id}: a stripe without length or wear at the start`);
+      if (!tub.painted) { ok(!tub.rub(ck.z, 1, 5), `${def.id}: no forged paint, yet scraped`); a.owned.forEach(q => q.dispose()); continue; } many++;
+      const eng = a.layout.engines[0]; ok(!tub.rub(eng.z, 1, 8) && slots.every(v => !v.w), `${def.id}: a contact at the engines marks the gondola`); ok(tub.rub(ck.z, 1, 5), `${def.id}: a soft touch leaves nothing`);
+      const on = slots.filter(v => v.w), [s] = on; ok(on.length === 1 && s.w > 0.6 && s.z > ck.hw * 0.35 && s.z <= ck.hw * 1.15 + 1e-6, `${def.id}: ${on.map(v => v.toArray().map(n => n.toFixed(2)))}`);
+      // the rule of the shader (podMaterials.ts, `reach`), read at the corners: something of the flank has to show grooves
+      const p = g!.attributes.position, n = g!.attributes.normal; let seen = 0; for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) - s.x) < s.y * 0.8 && p.getX(i) > 0 && (n.getX(i) > 0.8 || (p.getX(i) > s.z - 0.1 && n.getX(i) > 0.25))) seen++; ok(seen >= 6, `${def.id}: ${seen} corners of the gondola are in the stripe`);
+      ok(tub.rub(ck.z, -1, 14) && slots.filter(v => v.w < 0).length === 1, `${def.id}: the left flank`); tub.clear(); ok(slots.every(v => !v.w), `${def.id}: the new racer is scraped`); a.owned.forEach(q => q.dispose());
+    }
+    ok(many >= 12, `${many} gondolas have forged paint`);
+  });
+  test('Karosserie: the gondola of a Gegner is scraped on the flank that was touched and nowhere else', () => {
+    for (const id of Object.keys(BODIES)) {
+      const def = PODS.find(p => p.id === id)!, a = assembleRival(def, segFor(2, true), PILOTS.find(p => p.id === def.pilotId)!.head, def.colors), s = new Scuffs([...a.banks, { pivot: new THREE.Vector3(), side: 0, buckets: a.cockpit }]), g = a.cockpit.get('hull')!, ck = a.layout.cockpit;
+      const wear = (q: THREE.BufferGeometry) => Uint8Array.from({ length: q.attributes.position.count }, (_, i) => (q.attributes.aMask.array as Uint8Array)[i * 4]), clean = wear(g), banks = () => a.banks.map(b => wear(b.buckets.get('hull')!).join()), before = banks();
+      ok(s.rub(ck.z, 1, 0, 6), `${id}: nothing came off`); const now = wear(g); let left = 0, right = 0; now.forEach((w, i) => { if (w !== clean[i]) { if (g.attributes.position.getX(i) < 0) left++; else right++; } });
+      ok(left >= 1 && !right, `${id}: ${left} corners on the left, ${right} on the right`); let top = 0, inner = 9; const at = (i: number) => -g.attributes.position.getX(i); now.forEach((_, i) => { if (Math.abs(g.attributes.position.getZ(i) - ck.z) < 1.2) top = Math.max(top, at(i)); }); now.forEach((w, i) => { if (w !== clean[i]) inner = Math.min(inner, at(i)); }); ok(inner > 0.05, `${id}: a rail reached ${inner.toFixed(2)} m from the middle (it stands out ${top.toFixed(2)})`); eq(banks(), before, `${id}, engines:`); s.clear(); ok(wear(g).every((w, i) => w === clean[i]), `${id}: the new racer is scraped`); a.owned.forEach(q => q.dispose());
+    }
+  });
+  test('Karosserie: two pods that rub touch with their engines, side by side, one ahead or the other way round, and head-on at the nose of neither', () => {
+    // found 31.12.2026: the contact lay in the middle of the pod, in front of the gondola, and 18 of 26 racers kept their paint when they were rammed
+    const pose = (def: PodDef, x: number, z: number, yaw = 0) => ({ def, pos: new THREE.Vector3(x, 0, z), yaw, pitch: 0, roll: 0 }), v = new THREE.Vector3();
+    for (const def of PODS) for (const other of [def, PODS[0], PODS[25]]) for (const [z, yaw] of [[0, 0], [2.5, 0], [-2.5, 0.2], [1, Math.PI]]) {
+      const p = pose(def, 0, 0), o = pose(other, -3, z, yaw), l = Math.hypot(3, z), r = 1.5, at = touchPoint(p, o, -3 / l, z / l, r), body = podEnvelope(def).bodyZ; worldToBody(p, body, v.set(at.x, 0, at.z));
+      const L = podLayout(def), from = Math.min(...L.engines.map(e => e.z - e.spec.L / 2)), to = Math.max(...L.engines.map(e => e.z + e.spec.L / 2)); ok(v.z > from && v.z < to, `${def.id} against ${other.id}, ${z} m ahead: contact at ${v.z.toFixed(2)}, engines from ${from.toFixed(2)} to ${to.toFixed(2)}`); ok(near(v.x, -r, 1e-6), `${def.id}: the flank`);
+    }
+    const h = touchPoint(pose(PODS[0], 0, 0), pose(PODS[1], 0, 9, Math.PI), 0, 1, 2); eq([h.x, h.z], [0, 2], 'head-on:');
+    const t = touchPoint(pose(PODS[0], 5, 7, 1.1), pose(PODS[0], 5 + 3 * Math.cos(1.1), 7 - 3 * Math.sin(1.1), 1.1), Math.cos(1.1), -Math.sin(1.1), 1.5); worldToBody(pose(PODS[0], 5, 7, 1.1), 0, v.set(t.x, 0, t.z)); ok(near(v.x, 1.5, 1e-6) && v.z > 0, `turned: ${v.toArray()}`);
   });
   test('Karosserie: every flap flies on its own when the pod blows up, also from heat alone, and is back on the next racer', () => {
     const def = PODS.find(p => p.id === 'aldo')!, a = assembleHero(def, segFor(2, false), PILOTS.find(p => p.id === def.pilotId)!.head), leaves = a.banks.flatMap(b => b.engines.flatMap(e => e.flaps.map(f => ({ f, b })))), off = new Set<string>(), shell = new Shell(a.breaks, (ids, gone) => ids.forEach(i => (gone ? off.add(i) : off.delete(i)))), full = new Shell(a.breaks, (ids, gone) => ids.forEach(i => (gone ? off.add(i) : off.delete(i))), leaves.map((_, k) => flapId(k)));

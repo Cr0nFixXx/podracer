@@ -9,7 +9,7 @@ import { LAMP_VERTS } from './podCockpits';
 import { restAs, softSkin } from './softSkin';
 import { flapPiece, fragmentSource, pieceSource } from './wreckage';
 import { flapId, flapOf, readSheet, Shell } from './podShell';
-import { flankOf, Scuffs, SOFT, Stripes } from './podScuffs';
+import { flankOf, Scuffs, SOFT, Stripes, Tub } from './podScuffs';
 import { cellOf } from './podCells';
 import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
@@ -508,7 +508,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         : metals.has(m.material as THREE.Material) || m.material === shaftMat ? { mat: m.material as THREE.Material, data: { glow: 1 } } : oppPetals.some(p => p.m === m) ? { mat: m.material as THREE.Material, data: { ...m.userData, heat: 1, glow: 1 } } : null));
       empty(false); return out;
     };
-    const exhaustWorld = bindExhaust(A, body, engines, detail, drive.aim), work = bodywork(A, colors, hiders), scuffs = new Scuffs(A.banks);
+    const exhaustWorld = bindExhaust(A, body, engines, detail, drive.aim), work = bodywork(A, colors, hiders), scuffs = new Scuffs([...A.banks, { pivot: new THREE.Vector3(), side: 0, buckets: A.cockpit }]);
     return { scrape: scraper((z, nx, nz, speed) => scuffs.rub(z, nx, nz, speed), body), clearMarks: () => scuffs.clear(), sheets: work, wreck, wake: w => { wake = w; }, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
@@ -835,6 +835,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     hv.set(bx, by, bz); // body space (engines at rest – near enough for a mark)
     const side = Math.abs(hv.x) < 0.4;   // a hit without a side (ceiling, landing, portal lip): the mark goes on top of an engine
     if (!side && hv.z < ck.z + ck.len * 0.5 + 0.5 && Math.abs(hv.x) < ck.hw + 1.4) { // on the cockpit: pulled onto its skin
+      if (strength < SOFT && tub.painted) return; // (a soft touch scrapes it as well)
       mark(2, Math.max(-ck.hw, Math.min(ck.hw, hv.x)), ck.y + Math.max(-0.5, Math.min(0.4, hv.y - ck.y)) * ck.hw, Math.max(ck.z - ck.len * 0.5, Math.min(ck.z + ck.len * 0.5, hv.z)), k);
       return;
     }
@@ -850,7 +851,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     else mark(bank.side < 0 ? 0 : 1, best.off.x + dx * R, best.off.y + dy * R, best.off.z + z, k); // (no skin drawn: on the barrel)
   };
   const skinOf = cellOf(def.id)?.skin, stripes = A.banks.map(b => { const from = Math.min(...b.engines.map(e => e.off.z - e.geo.L / 2)), to = Math.max(...b.engines.map(e => e.off.z + e.geo.L / 2)); return { b, s: new Stripes(((b.side < 0 ? hullL : hullR).userData.u as HullU).uRubs.map(u => u.value), b.side < 0 ? -1 : 1, from, to, skinOf && (z => Math.max(...b.engines.map(e => e.off.x * Math.sign(b.side) + skinOf.r(Math.sign(b.side) * Math.PI / 2, z - e.off.z))))) }; });
-  const scrape = scraper((z, nx, nz, speed) => { const side = flankOf(nx, nz); for (const { b, s } of stripes) if (b.side * side > 0) s.rub(z - b.pivot.z, speed); }, body), clearMarks = () => { for (const q of stripes) q.s.clear(); for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
+  const tub = new Tub(A.cockpit.get('hull'), (hullC.userData.u as HullU).uRubs.map(u => u.value), A.layout.cockpit.hw);
+  const scrape = scraper((z, nx, nz, speed) => { const side = flankOf(nx, nz); if (tub.rub(z, side, speed)) return; for (const { b, s } of stripes) if (b.side * side > 0) s.rub(z - b.pivot.z, speed); }, body), clearMarks = () => { tub.clear(); for (const q of stripes) q.s.clear(); for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { loose?.dispose(); own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const burnt = burntHull(colors[0], colors[1], liv);
   const wreck = (side: -1 | 0 | 1) => {

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `f39aeec` (3ZJ, Kratzer ohne Delle und Klappenflug, 31.12. 03:11), `gates.sh` ohne Einzeldatei-Build grün, 606 Modultests. Davor `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `94043d3` (3ZJ, Stil-Teile auf Blechen, 31.12. 04:51), `gates.sh` ohne Einzeldatei-Build grün, 607 Modultests. Davor `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 27
+**Session Number:** 28
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -62,6 +62,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZG: Leistung der Pods auf Ultra und Extrem (Issue 32, 30.12. 02:06; der gemeldete Rückstand kam von fremder Last auf der geteilten Karte, übrig sind 3 bis 4 %)*
    - [x] *3ZH: Looks, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30, Urteil offen; Looks für Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX folgen mit ihrem Umbau)*
    - [x] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
+   - [ ] *3ZK: Merge mit Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei, Bau mit 2 GB (Issue 49)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -91,7 +92,14 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS` für `94043d3` (Stil-Teile auf Blechen): 607 Modultests, Strecken und Builds grün, nur die Netzprüfung lief im parallelen Lauf in ihre Grenze von 90 s. `d5126dc` und `f39aeec` sind vollständig geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS` für THIS (3ZJ Kratzer an der Gondel, 3ZK Merge mit Teil 2 und Bau mit 2 GB). `94043d3` ist vollständig geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Das Urteil des Auftraggebers dazu steht aus. Einzeldatei-Builds entfallen vorerst (Issue 42).
+
+- **Sitzung 28, 3ZJ, Kratzer an der Gondel:** Die Physik meldet Berührungen der Gondel mit eigenem Kreis, gezeichnet wurde dort nichts. Neu `Tub` und `outline` in `podScuffs.ts`: zwei Streifen je Flanke, gelegt an die breiteste Stelle des Netzes. Gegner zählen die Gondel als weitere Flanke (`side` 0). Wirkt an den zwölf Racern mit Schmiedelack, die übrigen 14 bekommen ihn mit ihrem Umbau. Kein Rußfleck mehr bei leichtem Streifer an der Gondel.
+- **Sitzung 28, 3ZJ, Riefen neu gezeichnet** (`grooves` in `podMaterials.ts`), an Gondel und Triebwerk: waagerecht, scharf, blankes Metall mit dunklem Rand. Vorher schräge Texturkoordinate, an gewölbten Blechen wurden daraus braune Flecken. Beide Seiten im [Bericht](docs/verlauf/teil3/2026-12-31-gondel.md).
+- **Sitzung 28, Fehler gefunden:** Beim Kontakt Pod gegen Pod lag der gemeldete Punkt in Pod-Mitte, in der Lücke vor der Gondel. An 18 von 26 Racern bekam der Spieler beim Rammen keinen Kratzer. `touchPoint` in `physics.ts` legt ihn auf die Triebwerke. Schaden und Fahrverhalten unverändert.
+- **Sitzung 28, 3ZK:** Merge von Teil 2 (`5ef6ebd`, dort alle Pflichtprüfungen grün), ohne Konflikt. `triebwerk.json` liegt jetzt in `src/assets/kits/`, `forge/castData.ts` meldet die Daten an, `loadCasts()` wird in `Game.ts` und `showroom.ts` abgewartet. `npm run build` läuft hier mit 1.982 MB in 25 s, der Fels-Worker hat 1,1 statt 9,6 MB (Issue 49).
+- **Sitzung 28, Bildrate nach dem Merge vom 30.12.:** `94043d3` 41,2 und 42,3 ms, `e9af458` 42,7 und 40,6 ms je Bild, ganze Fahrt auf „Ultra“. Kein messbarer Unterschied.
+- **Sitzung 28, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren 119 Commits alt und unverändert. Beides vom Remote geholt.
 
 - **Sitzung 27, 3ZJ, Stil-Teile auf Blechen:** `bankSkins` fragte nach dem Blech, ohne das Triebwerk zu nennen, und bekam „gehört zum Rumpf“. Jetzt geht ein Teil mit dem Blech, das am meisten von ihm trägt, auch bei Gegnern, samt Lampen, und fliegt als eigenes Stück mit.
 - **Sitzung 27, 3ZJ, Kratzer ohne Delle:** neu `podScuffs.ts`. Die Physik meldet einen Streifer ab 4 m/s, Schaden gibt es erst ab 9. Dazwischen passierte am Blech nichts. Jetzt zieht der Shader Riefen über alles Lackierte, das nach außen zeigt, und über die breiteste Kante kantiger Pods (vier Streifen je Seite, `uRubs`). Gegner heben die Verschleißmaske ihrer Ecken an. Im Rennen geprüft: Bande mit 5,1 m/s, Zustand 100/100, keine Delle, kein Ruß, ein Streifen.
@@ -172,10 +180,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZJ:** `pflicht25.sh` für `94043d3` allein wiederholen (CPU-Maschine, dabei keine Last auf der GPU-Maschine). Danach das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen, der Kommentar dort ist nachgeführt.
-2. **Bildrate nach dem Merge:** Lauf am 31.12. 03:23 gestartet (GPU-Maschine, `bash /root/bin/paar27.sh e9af458 94043d3 "neu alt neu alt" ultra`). Ergebnis in `/root/paar26.txt`, fertig bei PAAR FERTIG, hier eintragen. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
-3. **Offen an der Karosserie:** Kratzer auch auf der Gondel. Die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten, sobald das Urteil da ist.
-4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `b67acfd` abgenommen ist.
+1. **3ZJ und 3ZK:** Pflichtprüfung von THIS auswerten (`pflicht25.sh`, CPU-Maschine), danach Issue 49 schließen.
+2. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX, dazu die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten.
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `5ef6ebd` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -204,6 +211,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 28, 3ZJ:** `podScuffs.ts` (`outline`, `Tub`, `RUB_DEPTH`), `podMaterials.ts` (`grooves`), `podModel.ts` (vier Zeilen), `physics.ts` (`touchPoint`), `Game.ts` (ein Aufruf), `unitPods.ts` (drei Tests), Bericht `2026-12-31-gondel.md` mit zwei Bildern, `docs/regeln/pods.md`.
+- **Sitzung 28, 3ZK:** neu `forge/castData.ts`. `forge/cast.ts` (nur noch Entpacker), `podAssembly.ts` (ein Import), `Game.ts` und `showroom.ts` (`loadCasts`), `triebwerk.json` nach `src/assets/kits/`, `triebwerk.py` (Pfad im Aufruf).
 - **Sitzung 27, 3ZJ, Stil-Teile:** `podAssembly.ts` (`index` in den Steckplätzen, `kitHome`, `addKit`), `unitPods.ts` (ein Test neu, einer kennt Bleche), Bericht, Regeln, `stilteile.jpg`.
 - **Sitzung 27, 3ZJ, Kratzer und Klappenflug:** neu `podScuffs.ts`, Bericht `2026-12-31-kratzer.md` mit drei Bildern. `softSkin.ts` (`baseWear`), `podMaterials.ts` (`uRubs`, `rubbed`), `podShell.ts` (`flapId`, `flapOf`, Neustart nach Hitze), `wreckage.ts` (`dye`, `flapPiece`), `podModel.ts` (`scrape`, `clearMarks` auch für Gegner, `bodywork` mit Klappen), `Game.ts` (zwei Aufrufe), `tools/harness/pods.ts` (`rub`), `unitPods.ts` (drei Tests), `docs/regeln/pods.md`.
 - **Sitzung 27, 3ZJ:** `podNozzles.ts` (zwei Racer), `unit.ts` (19 Bauarten), `podHulls.json` und `pods-baseline.json` (nur `aldo` und `rattis`).
@@ -243,6 +252,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. 05:09 | 3ZJ, 3ZK | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 05:07 | 3ZJ | THIS | Gondel an der Bande und Pod gegen Pod im echten Rennen, `boonta`, Aurora (neu `/root/bin/gondel.sh`, GPU-Maschine) | PASS | Bande 5,0 m/s: 100/100, ein Streifen an der Gondel. Rammen 7,2 m/s: ein Streifen am Triebwerk, Gegner verliert Lack |
+| 31.12. 05:04 | 3ZJ | THIS | Bildproben Gondel (sechs Racer) und Triebwerk (sechs Racer), WebGPU, dazu WebGL2 und Gegner (GPU-Maschine) | PASS | 26 Bilder, keine Meldung |
+| 31.12. 05:00 | 3ZJ | THIS | Tests `Karosserie`, Gegenprobe mit altem Kontaktpunkt rot | PASS | 9 Prüfungen, 3 davon neu |
+| 31.12. 04:50 | 3ZK | THIS | `npm run build` auf einem Rechner mit 1.982 MB | PASS | 25 s, 230 Dateien |
+| 31.12. 04:51 | 3ZJ | `94043d3` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PASS | alle vier, 607 Modultests, alle Strecken, Netz, 619 s |
 | 31.12. 03:26 | 3ZJ | `94043d3` | `node tools/ci/net.mjs` dreimal einzeln, CPU-Maschine | PASS | 3 von 3 bestanden |
 | 31.12. 03:23 | 3ZJ | `94043d3` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | nur `net: timed out after 90 s` im parallelen Lauf. 607 Modultests, alle Strecken, Builds grün, `check:net` im selben Lauf einzeln grün |
 | 31.12. 03:12 | 3ZJ | `94043d3` | Stil-Teile vor und nach einem harten Treffer, Spieler und Gegner, WebGPU und WebGL2 (GPU-Maschine) | PASS | 6 Bilder, kein schwebendes Teil, keine Meldung |
@@ -353,7 +368,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
-- **`npm run build` bricht bei 2 GB Arbeitsspeicher ab** (Agenten-Sandbox), auch mit 1.250 bis 1.500 MB für Node. Auf den Prüfmaschinen läuft der Bau. Gemeldet als [Issue 49](https://github.com/Cr0nFixXx/podracer/issues/49).
+- **Erledigt (3ZK): `npm run build` brach bei 2 GB Arbeitsspeicher ab.** Lösung von Agent 9E, dazu eigene Datei für `triebwerk.json`. Falle: Importiert `cast.ts` wieder Daten, bricht der Bau mit „Der Worker benutzt jetzt einen Bausatz“ ab.
 - **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
 - **`reihe22.sh` bricht nach 200 s ab**, ein Lauf braucht 220 bis 240 s. Nach dem Bau `reihe24.sh` nehmen (Limit 430 s). Das war der Grund für „kein Ergebnis“ in Sitzung 22, nicht die Last.
 - **Der Messlauf fährt immer den Aurora:** `bench.ts` setzt `PODS[0]`, egal was im Profil steht. `reihe13.sh` sagt über andere Racer deshalb nichts aus. Dafür gibt es `/root/bin/reihe17.sh <index>` (GPU-Maschine), es stellt den Racer nur in den Messkopien um.
@@ -375,7 +390,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ: Ergebnis der Pflichtprüfung von `94043d3`, nächste Schritte
+- THIS 3ZJ: Kratzer an der Gondel, scharfe Riefen, Kontaktpunkt beim Rammen
+- `79d8024` 3ZK: Merge von Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei
+- `a877874` 3ZJ: Ergebnis der Pflichtprüfung von `94043d3`, nächste Schritte
 - `94043d3` 3ZJ: Stil-Teile reißen mit ihrem Blech ab
 - `f39aeec` 3ZJ: Kratzer ohne Delle, Klappen fliegen beim Knall einzeln, Bleche kommen nach einem Hitzetod zurück
 - `d5126dc` 3ZJ: eigene Düsen für Boreas und Cicada, Sitzung 27

@@ -4,7 +4,7 @@ import { COAT, coated } from './render/coat';
 import { macroTexture } from './textures';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish, type HullTex } from './podTextures';
 import type { MatKey } from './podKit';
-import { RUBS } from './podScuffs';
+import { RUBS, RUB_DEPTH } from './podScuffs';
 import type { styleChoices } from './styleChoices';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -81,6 +81,16 @@ export interface HullU {
 /** hit marks a hull material remembers (ring buffer, the oldest one is overwritten) */
 export const HIT_MARKS = 4;
 
+/** Fresh grooves of a rail (podScuffs.ts). The pod slides past it, so they run level along the flight on whatever shape, each begins and ends somewhere else, and
+ *  the harder the rub the closer they lie. `edge` = down to the primer, `metal` = bright steel. Noise in the space of the part: the mask map is far too coarse, on
+ *  a curved sheet it bent the grooves and smeared them into brown patches (31.12.2026). Far away the finest ones fade out instead of flickering. */
+function grooves(press: N) {
+  const y = TSL.positionGeometry.y, z = TSL.positionGeometry.z, px = fwidth(y), fade = (f: number) => oneMinus(smoothstep(0.3, 1.0, px.mul(f)));
+  const n = TSL.mx_noise_float(vec2(y.mul(31), z.mul(0.5).add(3.1))).mul(0.6).mul(fade(31).mul(0.6).add(0.4)).add(TSL.mx_noise_float(vec2(y.mul(118).add(9.7), z.mul(1.3))).mul(0.46).mul(fade(118)));
+  const at = mix(float(0.40), float(-0.12), smoothstep(0.52, 0.97, press)), soft = px.mul(24).add(0.035), on = smoothstep(0.3, 0.42, press);
+  return { edge: smoothstep(at.sub(soft).sub(0.05), at.sub(0.03), n).mul(on), metal: smoothstep(at, at.add(soft), n).mul(on) };
+}
+
 /** Layers of a painted hull (plan step 3B), the same for the player and for Gegner: enamel, primer, bare metal, dirt, soot. `aMask` marks the
  *  real edges, hollows and hot ends of the geometry; the atlas adds only what is too small to be modelled. */
 function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N; metal: N; /** scraped along something here, 0 … 0.93 */ rubbed?: N }) {
@@ -97,8 +107,8 @@ function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N
   const at3 = TSL.positionGeometry.mul(vec3(1, 1, 0.62)), n1 = TSL.mx_noise_float(at3.mul(2.3)), n2 = TSL.mx_noise_float(at3.mul(7.1).add(3.7)), n3 = TSL.mx_noise_float(at3.mul(23.0).add(9.1));
   const flake = n1.mul(0.40).add(n2.mul(0.36)).add(n3.mul(0.27)).add(grain.mul(0.03)).add(rim.mul(0.34)).add(o.wear.mul(0.4)).sub(pit.mul(0.10));
   // scratches: where a sheet has given way (softSkin.ts raises `rim` there) the grooves run down to the metal, drawn out along the way of the blow
-  const line = texture(tex.mask, vec2(TSL.positionGeometry.x.add(TSL.positionGeometry.y.mul(0.71)).mul(2.3), TSL.positionGeometry.z.mul(0.042).add(0.37))).a, gone = o.rubbed ? max(rim, o.rubbed) : rim, scored = smoothstep(0.86, 0.94, line.mul(0.52).add(gone.mul(0.74))).mul(work).mul(step(0.45, gone));
-  const primer = max(mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), scored), bare = max(mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work), scored);
+  const line = texture(tex.mask, vec2(TSL.positionGeometry.x.add(TSL.positionGeometry.y.mul(0.71)).mul(2.3), TSL.positionGeometry.z.mul(0.042).add(0.37))).a, scored = smoothstep(0.86, 0.94, line.mul(0.52).add(rim.mul(0.74))).mul(work).mul(step(0.45, rim)), rail = o.rubbed ? grooves(o.rubbed.mul(work)) : null;
+  const primer = max(mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), rail ? max(scored, rail.edge) : scored), bare = max(mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work), scored);
   const dirt = clamp(mask.a.mul(o.grime).mul(own(0.16).mul(0.75)).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(own(0.55).mul(0.24))).add(smoothstep(0.2, 0.6, streak).mul(own(0.2).mul(0.34))).add(rim.mul(0.1)), 0.0, 1.0);
   const soot = smoothstep(0.4, 1.1, hot.add(cloud.a.sub(0.35).mul(0.55))).mul(0.78);
   // enamel: uneven in tone, bleached where the sun stands on it
@@ -109,8 +119,9 @@ function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N
   c = mix(c, mix(vec3(0.115, 0.108, 0.1), vec3(0.27, 0.255, 0.235), grain.mul(0.4).add(0.5)).mul(mix(vec3(1), vec3(1.0, 0.66, 0.46), work)), primer);
   c = mix(c, mix(vec3(0.57, 0.575, 0.58), mix(vec3(0.20, 0.175, 0.155), vec3(0.37, 0.36, 0.345), n3.mul(0.7).add(n2.mul(0.5)).add(0.5).clamp(0, 1)), work), bare);
   c = c.mul(mix(vec3(1), vec3(0.36, 0.31, 0.26), clamp(dirt.mul(mix(float(0.86), float(1.05), work)), 0.0, 1.0))); c = mix(c, vec3(0.03, 0.027, 0.025), soot);
-  const rough = mix(mix(o.rough.mul(mix(mask.g.mul(0.55).add(0.7), mask.g.mul(0.14).add(0.66), even)), float(0.6), primer).add(work.mul(oneMinus(primer)).mul(0.22)), float(0.33).add(grain.mul(0.06)).add(work.mul(0.16)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35));
-  const metal = mix(mix(o.metal, float(0.05), primer), float(0.95), bare).mul(oneMinus(dirt.mul(0.35))).mul(oneMinus(soot.mul(0.8)));
+  if (rail) c = mix(c, vec3(0.60, 0.605, 0.61).mul(n3.mul(0.16).add(0.94)), rail.metal); // (nothing has had time to rust or to settle there)
+  const worn = rail ? rail.metal : float(0), rough = mix(mix(mix(o.rough.mul(mix(mask.g.mul(0.55).add(0.7), mask.g.mul(0.14).add(0.66), even)), float(0.6), primer).add(work.mul(oneMinus(primer)).mul(0.22)), float(0.33).add(grain.mul(0.06)).add(work.mul(0.16)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35)), float(0.34), worn);
+  const metal = mix(mix(mix(o.metal, float(0.05), primer), float(0.95), bare).mul(oneMinus(dirt.mul(0.35))).mul(oneMinus(soot.mul(0.8))), float(0.95), worn);
   return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)).mul(oneMinus(work.mul(0.92))), ao: mix(mask.r, float(1), even.mul(0.85)).mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief, /** 1 = drawn relief and lamps, 0 = smooth */ drawn: rough0 };
 }
 
@@ -154,10 +165,10 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
 
   // (paint mode 4: the own colour of the add-on parts, 2026-11-25)
   // scrapes: a rail stands upright, so it only reaches what faces outward, on the middle of a round barrel and all over a flat flank, and the edge an
-  // angular body stands out with (`h.z`)
+  // angular body stands out with (`h.z`). What lies further in than `RUB_DEPTH` it never meets: a fin on the middle of the gondola keeps its paint
   let rubbed: N = float(0); const flank = attribute('normal', 'vec3').x;
   for (const h of u.uRubs) {
-    const out = positionLocal.x.mul(sign(h.w)), faces = flank.mul(sign(h.w)), reach = max(smoothstep(0.74, 0.95, faces), smoothstep(h.z.sub(0.15), h.z.sub(0.05), out).mul(smoothstep(0.12, 0.35, faces)));
+    const out = positionLocal.x.mul(sign(h.w)), faces = flank.mul(sign(h.w)), reach = max(smoothstep(0.74, 0.95, faces).mul(max(step(50.0, h.z), smoothstep(h.z.sub(RUB_DEPTH), h.z.sub(RUB_DEPTH - 0.12), out))), smoothstep(h.z.sub(0.15), h.z.sub(0.05), out).mul(smoothstep(0.12, 0.35, faces)));
     rubbed = max(rubbed, abs(h.w).mul(oneMinus(smoothstep(0.55, 1.0, abs(positionLocal.z.sub(h.x)).div(h.y)))).mul(reach).mul(step(0.0, out)));
   }
   const P = enamel(tex, tuv, mix(mix(materialColor, u.uPaint2, livM), u.uPaint3, step(3.5, L.z)), { wear: u.uWear, grime: u.uGrime, rough: materialRoughness, metal: materialMetalness, rubbed });

@@ -1417,6 +1417,15 @@ function dtChance(skill: number) { return 0.004 + skill * 0.01; }
  *  RAM_MAX 16: the rammed pod loses at most 24 (it was 22 for each of the two before). With 24 a pod standing still – stuck at a
  *  rock, parked behind the finish line – lost 36–43 per pod that ran into it and was gone after two of them (sim: 4 → 6 deaths). */
 export const RAM_FREE = 5, RAM_RATE = 1, RAM_MAX = 16, RAM_SHARE = 0.75;
+/** Where the flanks of two pods touch, in the world: the middle of the stretch along the flight in which both have engines. The collision knows circles round the
+ *  middle of a pod only, and that is the gap in front of the gondola: nothing painted is there (podScuffs.ts). Head-on it stays the point between them.
+ *  `nx nz` = from `p` to `o`, `r` = how far out the hull of `p` is. For the picture and the sound, the race takes nothing from it. */
+export function touchPoint(p: Pose & { def: PodDef }, o: Pose & { def: PodDef }, nx: number, nz: number, r: number) {
+  const s = Math.sin(p.yaw), c = Math.cos(p.yaw), right = nx * c - nz * s; if (Math.abs(right) < 0.35) return { x: p.pos.x + nx * r, z: p.pos.z + nz * r };
+  const span = (d: PodDef) => { let lo = Infinity, hi = -Infinity; for (const k of podCollision(d).circles) if (k.side) { lo = Math.min(lo, k.z); hi = Math.max(hi, k.z); } return [lo, hi]; }, [a0, a1] = span(p.def), [q0, q1] = span(o.def);
+  const off = (o.pos.x - p.pos.x) * s + (o.pos.z - p.pos.z) * c, same = Math.cos(o.yaw - p.yaw) >= 0, b0 = off + (same ? q0 : -q1), b1 = off + (same ? q1 : -q0);
+  const z = Math.min(a1, Math.max(a0, (Math.max(a0, b0) + Math.min(a1, b1)) / 2)), x = Math.sign(right) * r; return { x: p.pos.x + x * c + z * s, z: p.pos.z - x * s + z * c };
+}
 /** `td`: the track – without it nobody is the rammer (both pods pay the same). */
 export function collidePods(ps: PodState[], time: number, td?: TrackData) {
   for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
@@ -1464,8 +1473,8 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
         const lostA = ma ? hpA - a.hpL - a.hpR : dmg * fA, lostB = mb ? hpB - b.hpL - b.hpR : dmg * fB;
         // one event per contact (sparks, sound, Treffermarke) – it goes to the player when the player is one of the two. It names
         // the other pod and the hull that pod lost: the game shows the player what the hit did to it. Two humans (splitscreen): both.
-        if (mb && (b.isPlayer || !ma)) b.events.push({ type: 'pod', strength: -rv, x: b.pos.x - nx * rb, y: b.pos.y, z: b.pos.z - nz * rb, nx, nz, pod: a, dealt: lostA });
-        if (ma && (a.isPlayer || !b.isPlayer || !mb)) a.events.push({ type: 'pod', strength: -rv, x: a.pos.x + nx * ra, y: a.pos.y, z: a.pos.z + nz * ra, nx: -nx, nz: -nz, pod: b, dealt: lostB });
+        if (mb && (b.isPlayer || !ma)) b.events.push({ type: 'pod', strength: -rv, y: b.pos.y, ...touchPoint(b, a, -nx, -nz, rb), nx, nz, pod: a, dealt: lostA });
+        if (ma && (a.isPlayer || !b.isPlayer || !mb)) a.events.push({ type: 'pod', strength: -rv, y: a.pos.y, ...touchPoint(a, b, nx, nz, ra), nx: -nx, nz: -nz, pod: b, dealt: lostB });
       }
     }
   }

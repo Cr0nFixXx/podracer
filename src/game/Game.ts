@@ -64,7 +64,7 @@ import type { Bench } from './bench';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { closingSpeed, driveVoice, panAt, passPan } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
-import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
+import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods, touchPoint } from './physics';
 import { loadCasts } from './forge/castData';
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere, valleyHaze } from './atmosphere';
@@ -1105,7 +1105,7 @@ export class Game {
           // 2026-11-25 (user: "Gegner nehmen keinen Schaden wenn ich sie ramme"): the player hit a Gegner and it lost hull – the hit
           // shows ON the Gegner (sparks and a dark puff at its flank, a Treffermarke on its hull) and the HUD names it and its engines
           if (p.isPlayer && e.type === 'pod' && e.pod && (e.dealt ?? 0) > 0) {
-            const o = e.pod, ov = o.visual, rO = podCollision(o.def).halfW * 0.8, wx = o.pos.x + e.nx * rO, wz = o.pos.z + e.nz * rO;
+            const o = e.pod, ov = o.visual, { x: wx, z: wz } = touchPoint(o, p, e.nx, e.nz, podCollision(o.def).halfW * 0.8);
             this.ramPod = o; this.ramT = 3.5;
             this.particles.sparks(this.tmpV.set(wx, o.pos.y, wz), this.tmpV2.set(-e.nx, 0.5, -e.nz), o.vel, 6 + e.dealt! * 0.8);
             if (e.dealt! > 3) this.particles.ramPuff(this.tmpV.set(wx, o.pos.y, wz), o.vel, Math.min(1, e.dealt! / 22));
