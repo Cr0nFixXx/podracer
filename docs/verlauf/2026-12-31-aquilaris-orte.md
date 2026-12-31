@@ -27,4 +27,5 @@ Alle zwölf Orte aus der Nähe angesehen (GPU-Sandbox, Ultra, WebGPU, Tag), Modu
 ## Offen
 
 1. Die Physik kennt die Orte nicht, sie stehen außerhalb der Streckengrenze.
-2. Sturm, Nacht und WebGL2 nicht angesehen. Ladezeit und Bildrate nicht neu gemessen.
+2. Sturm, Nacht und WebGL2 nicht angesehen.
+3. **Bildrate:** Hufeisenriff-Sprint 58,9 → 60,3 ms je Bild, längstes Einzelbild 100 → 100 ms (Ultra, 1920 x 1080, GPU-Sandbox, je ein Lauf, alt `1184966` gegen neu). Küstenlauf und Ladezeit sind nicht gemessen.

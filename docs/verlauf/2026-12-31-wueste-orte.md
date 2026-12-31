@@ -36,4 +36,5 @@ Alle 13 Orte aus der Nähe angesehen (GPU-Sandbox, Ultra, WebGPU, Tag). Neuer Mo
 
 1. Das Tonwerk bei 38 % der Arena steht im Schatten weit weg und ist nur schwach zu sehen.
 2. Die Physik kennt die Orte nicht, sie stehen außerhalb der Streckengrenze.
-3. Sandsturm, Nacht und WebGL2 nicht angesehen. Ladezeit und Bildrate nicht neu gemessen.
+3. Sandsturm, Nacht und WebGL2 nicht angesehen.
+4. **Bildrate:** Dünenpass-Sprint 57,9 → 57,8 ms je Bild, längstes Einzelbild 100 → 117 ms (Ultra, 1920 x 1080, GPU-Sandbox, je ein Lauf, alt `1184966` gegen neu). Die beiden anderen Strecken und die Ladezeit sind nicht gemessen.

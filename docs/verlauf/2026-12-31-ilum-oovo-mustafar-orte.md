@@ -41,5 +41,5 @@ Alle 36 Orte aus der Anfahrt und aus der Nähe angesehen (GPU-Sandbox, Ultra, We
 ## Offen
 
 1. Die Physik kennt die Orte nicht, sie stehen außerhalb der Streckengrenze.
-2. Wächst mit den Bausätzen: Ladezeit und Bildrate sind nach diesem Schritt nicht neu gemessen.
+2. **Bildrate:** Magma-Inferno 50,2 → 49,2 ms je Bild, längstes Einzelbild 83 → 133 ms (Ultra, 1920 x 1080, GPU-Sandbox, je ein Lauf, alt `1184966` gegen neu). Die anderen fünf Strecken und die Ladezeit sind nicht gemessen.
 3. Keine ganze Runde in Bewegung gesehen.

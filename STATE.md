@@ -391,6 +391,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T05:24Z | 2NS, 2PC, 2KZI | `8716492bf5ab0abaf29aabda4fb035b9ea4a317e` | Messlauf Ultra 1080p gegen `1184966` im Wechsel, je 15 s, GPU-Sandbox | PASS | Magma-Inferno 50,2 → 49,2 ms, Hufeisenriff 58,9 → 60,3 ms, Dünenpass 57,9 → 57,8 ms je Bild. Je ein Lauf, Ladezeit nicht gemessen. |
 | 2026-12-31T05:11Z | 2KZI, 2PC | `8716492bf5ab0abaf29aabda4fb035b9ea4a317e` | `s59_gates.sh` auf der CPU-Sandbox, ohne Last daneben | PASS | Vier von vier, 576 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T05:03Z | 2KZI | Arbeitsbaum | Alle 13 Orte aus der Nähe (GPU-Sandbox, Ultra, Tag), 24 Modultests zur Wüste, ein neuer, Typprüfung | PASS | Keiner in einer Fahrbahn, alle zu sehen, alte Bauteile unverändert. |
 | 2026-12-31T04:54Z | 2PC | `b1ddbbed05e7a9232a9f076fee79de1a756982be` | `s59_gates.sh` auf der CPU-Sandbox | FAIL | 575 Modultests und alle Strecken grün, `net` im Parallellauf nach 40 s abgebrochen (Blender lief auf demselben Rechner), einzeln danach grün. Wird mit dem nächsten Commit wiederholt. |
@@ -639,7 +640,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2KZI, 2PC: Quittung. Nur Dokumente.
+- `THIS`: Bildrate nach 2RC bis 2KZI gemessen. Nur Dokumente.
+- `4ce34f8a96b5a22d02f050b0767023a89a96c71d`: 2KZI, 2PC: Quittung. Nur Dokumente.
 - **`8716492bf5ab0abaf29aabda4fb035b9ea4a317e`:** 2KZI: sechs Erzählorte an den Wüstenstrecken.
 - `b1ddbbed05e7a9232a9f076fee79de1a756982be`: 2PC: vier Erzählorte auf Aquilaris; 2RC, 2QD, 2NS: Quittung. Netztest im Pflichtlauf unter Last abgebrochen.
 - **`b04cbac823124f22d78a0b63cbe5246a09cb1ba8`:** 2RC, 2QD, 2NS: zwölf Erzählorte auf Ilum, Oovo IV und Mustafar.
