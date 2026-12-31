@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS`. 3ZI und 3ZG sind `VERIFIED`. 3ZJ setzt den Auftrag vom 30.12. 22:23 ([Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32)) an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS` (`bdf555a`), die Pflichtprüfung lief bei Sitzungsende noch. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 26, 3ZJ, Karosserie:** neu `karosserie.py` (Bleche mit Dicke, umgekantetem Rand und Nieten, aus einer glatten oder kantigen Außenform geschnitten), `block_b.py` (62 Teile) und `podShell.ts`. Ein Blech hängt am Käfig unter ihm (`softBody.ts`). Gibt der um mehr als 20 % seiner größten Tiefe nach, reißt es ab und fliegt als eigenes Bruchstück. Beim Knall folgt der Rest, das Wrack ist nackt. Der Schaden im Rennen ändert sich dadurch nicht.
 - **Sitzung 26, 3ZJ, vier Looks:** Boreas kantig (zwölf Kühler zwischen zwei Spanten), Stiletto Tarnkappe (Nadeltriebwerk, gezackte Fugen, untere Klappen öffnen gegen den Wind), Starling glatt (zehn gebogene Brennkammern, Federn), Cicada schrottig (zwei halbe Triebwerke, geflickt). Boreas, Stiletto und Starling behalten ihren alten Entwurf als Look „Klassik“, der alte Cicada ist gelöscht (nicht auf der Liste des Auftraggebers).
@@ -165,10 +165,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZJ:** `gates.sh` für diesen Stand abwarten, Rennbilder prüfen, Bericht und Quittung.
-2. **Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen:** Gabbro, Einläufe, Varianten. Bei Go: Block B (Boreas, Stiletto, Starling, Cicada). Vor dem Umbau den heutigen Bauplan von Boreas, Stiletto und Starling nach `podClassics.ts` legen, ID in `CLASSIC_LOOKS` eintragen.
-3. **Antwort von Agent 9E** zu den Messwerten der Landschaft und zu `roster.ts` lesen.
-4. **Nächster Merge von Teil 2**, sobald dort ein Stand abgenommen ist.
+1. **3ZJ:** Ergebnis der Pflichtprüfung für `bdf555a` lesen und hier eintragen, auch im Kommentar in Issue 32.
+2. **Bildrate nach dem Merge messen:** `paar26.sh` mit `e9af458` gegen `bdf555a`. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
+3. **Offen an der Karosserie:** Kratzer ohne Delle, Klappen beim Knall einzeln abwerfen, Stil-Teile mit ihrem Blech mitnehmen (`bankSkins` in `podAssembly.ts` kennt die Bleche noch nicht).
+4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `b67acfd` abgenommen ist.
 
 #### Neue Anweisungen vom User
 
@@ -233,7 +233,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 30.12. 23:58 | 3ZJ | `THIS` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | |
+| 31.12. 00:08 | 3ZJ | `bdf555a` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | läuft noch, Ergebnis in `/tmp/gates_bdf555a….txt` der CPU-Maschine |
+| 30.12. 23:57 | 3ZJ | `bb8952b` | Boreas und Starling im Rennen, `boonta`, volle Luftbremse (`serie.sh`, GPU-Maschine) | PASS | vier Bilder, keine Meldung |
 | 30.12. 23:51 | 3ZJ | `bb8952b` | Bildproben WebGPU und WebGL2, mit und ohne Karosserie, Klappen, Treffer, Absturz (`bericht_b.sh`, GPU-Maschine) | PASS | 24 Bilder, 0 Meldungen, alle vier Wracks in Ordnung |
 | 30.12. 23:52 | 3ZJ | `bb8952b` | `gates.sh` ohne Einzeldatei-Build, CPU-Maschine | FAIL | nur `refit` und `rival finish`: dem Stiletto fehlten die Stellzylinder der Düse, dazu Lüfterkästen unter 1,06 m. Strecken, Netz und Builds grün |
 | 30.12. 22:49 | 3ZG | `51a0033` gegen `5caac55` | Ganze Fahrt, „Ultra“, zwei Paare, `paar26.sh` (wartet auf freie Karte) | PASS | neu 119,5 und 108,9 ms, alt 116,5 und 104,7 ms, gleicher Zielpunkt 1764,8 / -19,9 / 1556,9 |
@@ -352,6 +353,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
+- `3afd279` 3ZJ: Rennbilder im Bericht
+- `bdf555a` 3ZJ: Stellzylinder am Stiletto, längere Lüfterkästen, Bericht, ADR 0034, Regeln
+- `bb8952b` 3ZJ: Block B von innen nackt gebaut, geschmiedete Karosserie (Pflichtprüfung FAIL, zwei Modultests)
+- `e9af458` 3ZI: Merge von Teil 2 (`b67acfd`)
 - `THIS` 3ZG: zweites Vergleichspaar, Verlangsamung als offener Fehler festgehalten
 - `5d6bb02` 3ZG: Beleg für das Aufwärmen der Gegner, erstes Vergleichspaar
 - `35e1ab0` Quittung für `51a0033`, Bericht, ADR 0033, Regeln, neun Werksbilder
