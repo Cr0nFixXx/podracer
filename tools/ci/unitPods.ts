@@ -1192,6 +1192,30 @@ export function podTests({ test, ok, eq }: Bench) {
   });
 
   // 31.12.2026: tails of the gondolas were outlines pulled to one thickness. They are built parts now and must keep the outline the hull was measured with
+  test('Schwebewerk: on „Hoch“ and „Ultra“ every gondola with a carrier shows coils between four corners, strutted to its hull', () => {
+    // (plan step 3ZU) up to 31.12.2026 a bare plate hung there on „Hoch“, and on „Ultra“ the rear struts of the Aurora ran 70 cm up through its gondola.
+    // Three racers have a lift unit of their own.
+    const own = new Set(['bomquad', 'teemo', 'volt']), span = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!; };
+    for (const [seg, detail] of [[28, 1], [40, 2]] as const) for (const def of PODS) {
+      if (own.has(def.id)) continue; const c = cockpitGeo(podLayout(def), seg, PILOTS.find(p => p.id === def.pilotId)!.head, detail), glow = c.parts.get('glow'), steel = c.parts.get('steel');
+      ok(!!glow && !!steel, `${def.id}: a carrier without light or steel`); if (!glow || !steel) continue;
+      const floor = span(glow).min.y, g = glow.attributes.position, p = steel.attributes.position; let z0 = Infinity, z1 = -Infinity, wide = 0;
+      for (let i = 0; i < g.count; i++) if (g.getY(i) < floor + 0.03) { z0 = Math.min(z0, g.getZ(i)); z1 = Math.max(z1, g.getZ(i)); wide = Math.max(wide, Math.abs(g.getX(i))); }
+      const mid = (z0 + z1) / 2; let corners = 0;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        let feet = 0; for (let i = 0; i < p.count; i++) { const z = (p.getZ(i) - mid) * sz; if (p.getX(i) * sx > wide * 0.8 && z > (z1 - z0) * 0.4 && z < (z1 - z0) * 0.5 + 0.3 && p.getY(i) < floor + 0.12) feet++; } // steel beside the coils
+        if (feet >= 8) corners++;
+      }
+      ok(corners === 4, `${def.id}/${seg}: ${corners} of 4 corners`); ok(c.struts.length === 4 && c.struts.every(t => t.long >= 0.05 && t.long < 0.35), `${def.id}/${seg}: struts ${c.struts.map(t => t.long.toFixed(2)).join(' ')} m`);
+      // each runs up through the skin of the hull, or touches it where nothing lies right above
+      const hull = c.parts.get('hull')!, P = hull.attributes.position, I = hull.index, at = (i: number) => (I ? I.getX(i) : i), T = new THREE.Triangle(), q = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      for (const t of c.struts) {
+        const ray = new THREE.Ray(t.end.clone().setY(t.end.y - t.long - 0.06), up); let through = false, near = Infinity;
+        for (let i = 0; i < (I ? I.count : P.count); i += 3) { T.a.fromBufferAttribute(P, at(i)); T.b.fromBufferAttribute(P, at(i + 1)); T.c.fromBufferAttribute(P, at(i + 2)); if (ray.intersectTriangle(T.a, T.b, T.c, false, q) && q.y < t.end.y + 0.005) through = true; T.closestPointToPoint(t.end, q); near = Math.min(near, q.distanceTo(t.end)); }
+        ok(through || near < 0.055, `${def.id}/${seg}: a strut ends ${(near * 100).toFixed(1)} cm beside the hull`);
+      }
+    }
+  });
   test('Leitwerk: the tails from Blender keep the outline of the plain ones and taper to a thin edge', () => {
     for (const [name, z, y] of [['starling_finne', [0, 1.25], [0, 1.18]], ['stiletto_finne', [0, 0.95], [0, 0.98]]] as const) {
       const b = new THREE.Box3(); for (const q of cast(name, 1)) { q.geo.computeBoundingBox(); b.union(q.geo.boundingBox!); }

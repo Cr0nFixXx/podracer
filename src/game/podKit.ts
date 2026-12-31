@@ -82,14 +82,20 @@ export class PartBuilder {
     list.push(geo);
     return this;
   }
-  /** Height of what looks down at the corner nearest to a place, among the parts added so far. Struts from below are set to length with it. */
-  underside(key: MatKey, x: number, z: number) {
-    let near = Infinity, y: number | undefined;
+  /** Height of the skin right above a place, among the parts added so far, between `low` and `top`. Where nothing lies above it: the height of the
+   *  nearest corner that looks down. Struts from below are set to length with it. */
+  underside(key: MatKey, x: number, z: number, low = -Infinity, top = Infinity) {
+    let near = Infinity, corner: number | undefined, skin = Infinity;
     for (const g of this.buckets.get(key) ?? []) {
-      const p = g.attributes.position, n = g.attributes.normal;
-      for (let i = 0; i < p.count; i++) { if (n.getY(i) > -0.15) continue; const d = (p.getX(i) - x) ** 2 + (p.getZ(i) - z) ** 2; if (d < near) { near = d; y = p.getY(i); } }
+      const p = g.attributes.position, n = g.attributes.normal, ix = g.index, at = (i: number) => (ix ? ix.getX(i) : i);
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (n.getY(i) > -0.15 || y < low || y > top) continue; const d = (p.getX(i) - x) ** 2 + (p.getZ(i) - z) ** 2; if (d < near) { near = d; corner = y; } }
+      for (let i = 0, e = ix ? ix.count : p.count; i < e; i += 3) {
+        const a = at(i), b = at(i + 1), c = at(i + 2), ax = p.getX(a) - x, az = p.getZ(a) - z, bx = p.getX(b) - x, bz = p.getZ(b) - z, cx = p.getX(c) - x, cz = p.getZ(c) - z;
+        const u = bx * cz - cx * bz, v = cx * az - ax * cz, w = ax * bz - bx * az, sum = u + v + w; if (Math.abs(sum) < 1e-9 || Math.min(u / sum, v / sum, w / sum) < 0) continue;
+        const y = (u * p.getY(a) + v * p.getY(b) + w * p.getY(c)) / sum; if (y >= low && y <= top && y < skin) skin = y;
+      }
     }
-    return y;
+    return skin < Infinity ? skin : corner;
   }
   build() {
     const out = new Map<MatKey, THREE.BufferGeometry>();

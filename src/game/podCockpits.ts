@@ -28,6 +28,8 @@ export interface CockpitInfo {
 }
 export interface ArmRig { shoulder: THREE.Vector3; elbow: THREE.Vector3; hand: THREE.Vector3; pivot?: THREE.Vector3 }
 export interface PilotRig { hip: THREE.Vector3; neck: THREE.Vector3; arms: ArmRig[]; yoke?: THREE.Vector3 }
+/** A strut of the lift unit: its length (m) and where its upper end sits, which has to be in the hull. */
+export interface Strut { long: number; end: THREE.Vector3 }
 export interface CockpitGeo {
   rig: PilotRig;
   /** everything except the pilot's body */ parts: Map<string, THREE.BufferGeometry>;
@@ -37,6 +39,7 @@ export interface CockpitGeo {
   /** live instruments of the player's cockpit (gauges.ts), null where a design still has the plain dashboard */ gauges: THREE.BufferGeometry | null;
   /** Bruchteile of this cockpit (own geometry sets; the assembly decides whether they are separate meshes) */
   breakParts: BreakPart[];
+  /** the struts between the lift unit and the hull, empty when the gondola has no carrier (`belly`) */ struts: Strut[];
   info: CockpitInfo;
 }
 /** vertices per lamp disc in `CockpitGeo.lamps` */
@@ -56,7 +59,7 @@ interface Kit {
   rig?: PilotRig;
   pb: PartBuilder; pp: PartBuilder; hw: number; len: number; s: number; seg: number; d: CockpitDetail; head: PilotHead;
   /** fine parts only on full / ultra builds */ hi: boolean; ultra: boolean; /** what the triangle budget leaves for the outside: 0 everything · 1 no fasteners, no ribs · 2 the plain shell */ thrift: 0 | 1 | 2;
-  lampAt: THREE.Vector3[]; lampN: THREE.Vector3; breaks: BreakPart[]; sheet: GaugeSheet | null; /** radius of the live lamps */ lampR: number;
+  lampAt: THREE.Vector3[]; lampN: THREE.Vector3; breaks: BreakPart[]; sheet: GaugeSheet | null; /** radius of the live lamps */ lampR: number; /** see CockpitGeo.struts */ struts: Strut[];
 }
 interface Tub { secs: Section[]; zA: number; zB: number; wMax: number; hBm: number; rimY: number; floorY: number; hip: THREE.Vector3; iB: number }
 interface Pilot { head: THREE.Vector3; eye: THREE.Vector3; hands: THREE.Vector3[] }
@@ -376,9 +379,30 @@ function tubAnchors(k: Kit, T: Tub) {
   const fr = T.secs[Math.min(T.secs.length - 1, T.iB + 2)];
   return anchors(k, [V(-fr.w * 0.45, fr.hT * 0.75 + 0.06, fr.z), V(fr.w * 0.45, fr.hT * 0.75 + 0.06, fr.z)]);
 }
-/** Belly repulsor plate with glow strip. */
+/** How far above the carrier its struts look for the hull (m). Without a limit the rear ones of the Aurora found the underside of a wing and ran 70 cm up through the gondola. */
+const NEAR = 0.45;
+/** The carrier of `belly` out of plain shapes: the same rails, corners, struts and coils for about 300 triangles instead of 3000. */
+function leanCarrier(k: Kit, w: number, l: number, y: number, z: number) {
+  const coils = l > w * 1.5 ? 3 : 2, r = Math.min(w * 0.4, l / coils * 0.44), rail = w / 2 - 0.028, end = l / 2 - 0.046;
+  for (let i = 0; i < coils; i++) {
+    const m = M4.trs(0, y, z + (i - (coils - 1) / 2) * (l - 0.1) / coils, HALF, 0, 0); // (its +z looks down)
+    k.pb.add('dark', lathe(prof([[r * 0.8, -0.034], [r, -0.012, 1], [r, 0.03, 1], [0, 0.018]]), 12, 0), m); k.pb.add('glow', lathe(prof([[r * 0.88, 0.034], [r * 0.7, 0.034]]), 12, 0), m);
+  }
+  for (const s of [-1, 1]) {
+    k.pb.add('dark', rbox(0.046, 0.06, end * 2, 0.012), M4.t(s * rail, y, z));
+    for (const e of [-1, 1]) {
+      const hull = k.pb.underside('hull', s * (rail - 0.03), z + e * end, y, y + NEAR) ?? y + 0.2, tall = Math.min(0.7, Math.max(0.05, hull + 0.02 - y)); k.struts.push({ long: tall, end: V(s * (rail - 0.006), y + tall, z + e * (end - 0.006)) });
+      k.pb.add('steel', rbox(0.066, 0.072, 0.1, 0.012), M4.t(s * rail, y - 0.004, z + e * end)); k.pb.add('steel', cyl(0.014, 0.018, tall, 5, true), M4.t(s * (rail - 0.006), y + tall / 2, z + e * (end - 0.006)));
+    }
+  }
+  for (const e of [-1, 1]) k.pb.add('steel', cyl(0.016, 0.016, rail * 2, 5, true).rotateZ(HALF), M4.t(0, y - 0.002, z + e * end));
+}
+/** Racers without the triangles for the modelled carrier on „Hoch“ (tools/ci/pods.ts: 92.000 for the player). */
+const LEAN = new Set(['brute']);
+/** Belly repulsor: an open carrier with lifting coils. Small builds (Gegner below „Ultra“) keep a plate with a glow strip. */
 function belly(k: Kit, w: number, l: number, y: number, z: number) {
-  const step = forgeLevel() && k.thrift < 2 ? castStep(k) : null;
+  const step = castStep(k);
+  if (step !== null && (k.thrift === 2 || (!forgeLevel() && LEAN.has(k.id)))) { leanCarrier(k, w, l, y, z); return; }
   if (step !== null) { // (plan step 3ZR, leitwerk.py) an open carrier: rails link by link, coils in their pans, corners strutted to the hull
     // three racers stand close to their limit on „Ultra“ once every part of the player is fitted (tools/ci/pods.ts): plainer coils and rails for them
     const tight = forgeLevel() === 1 && (k.id === 'aurora' || k.id === 'brute' || k.id === 'odo'), plain: CastStep = tight ? 0 : step;
@@ -387,22 +411,15 @@ function belly(k: Kit, w: number, l: number, y: number, z: number) {
     for (const s of [-1, 1]) {
       for (let i = 0; i < links; i++) add('hub_glied', M4.trs(s * rail, y, z + (i - (links - 1) / 2) * long, 0, 0, 0, s, 1, long / 0.3), plain);
       for (const e of [-1, 1]) {
-        const foot = y + 0.058, hull = k.pb.underside('hull', s * (rail - 0.03), z + e * end) ?? y + 0.2, tall = Math.min(0.7, Math.max(0.05, hull + 0.05 - foot));
+        const foot = y + 0.058, hull = k.pb.underside('hull', s * (rail - 0.03), z + e * end, y, y + NEAR) ?? y + 0.2, tall = Math.min(0.7, Math.max(0.05, hull + 0.05 - foot)); k.struts.push({ long: tall, end: V(s * (rail - 0.031), foot + tall, z + e * (end - 0.006)) });
         add('hub_ecke', M4.trs(s * rail, y, z + e * end, 0, 0, 0, s, 1, e)); add('hub_strebe', M4.trs(s * (rail - 0.006), foot, z + e * (end - 0.006), 0, 0, 0, s, tall, e), plain);
       }
     }
-    for (let i = 0; i <= coils; i++) { const at = i === 0 ? -end : i === coils ? end : (i - coils / 2) * (l - 0.1) / coils; k.pb.add('steel', cyl(0.016, 0.016, rail * 2 - 0.03, forgeLevel() === 2 ? 16 : tight ? 6 : 10).rotateZ(HALF), M4.t(0, y - 0.002, z + at)); }
+    for (let i = 0; i <= coils; i++) { const at = i === 0 ? -end : i === coils ? end : (i - coils / 2) * (l - 0.1) / coils; k.pb.add('steel', cyl(0.016, 0.016, rail * 2 - 0.03, forgeLevel() === 2 ? 16 : tight || !forgeLevel() ? 6 : 10).rotateZ(HALF), M4.t(0, y - 0.002, z + at)); }
     return;
   }
   k.pb.add('dark', rbox(w, 0.07, l, 0.03), M4.t(0, y, z));
-  if (forgeLevel() && k.thrift < 2) { // lifting coils in their pans: copper windings round a light, as deep as the plain strip was
-    const full = forgeLevel() === 2, n = l > w * 1.5 ? 3 : 2, r = Math.min(w * 0.4, l / n * 0.44), fine = full ? 40 : 20;
-    for (let i = 0; i < n; i++) {
-      const m = M4.trs(0, y - 0.03, z + (i - (n - 1) / 2) * l / n, HALF, 0, 0); k.pb.add('steel', lathe(prof([[r * 1.02, 0], [r * 1.02, 0.02, 1], [r * 0.95, 0.026, 1], [r * 0.9, 0.006, 1], [0, 0.006]]), fine, 0), m);
-      for (let j = 0; j < (full ? 4 : 3); j++) k.pb.add('copper', torus(r * (full ? 0.34 + j * 0.13 : 0.36 + j * 0.17), r * (full ? 0.052 : 0.068), full ? 6 : 5, fine), m.clone().multiply(M4.t(0, 0, 0.01))); k.pb.add('glow', torus(r * 0.87, 0.009, full ? 5 : 4, fine), m.clone().multiply(M4.t(0, 0, 0.018))); k.pb.add('chrome', cyl(r * 0.16, r * 0.2, 0.02, 14).rotateX(HALF), m.clone().multiply(M4.t(0, 0, 0.014)));
-    }
-  } else k.pb.add('glow', rbox(w * 0.64, 0.025, l * 0.84, 0.01), M4.t(0, y - 0.045, z));
-  if (k.ultra) for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) k.pb.add('chrome', cyl(0.022, 0.022, 0.016, 6), M4.t(sx * w * 0.42, y - 0.04, z + (i - 1.5) * l * 0.26)); // Ultra: emitter studs
+  k.pb.add('glow', rbox(w * 0.64, 0.025, l * 0.84, 0.01), M4.t(0, y - 0.045, z));
 }
 /** Thin swept plate (fin / winglet): polygon in the YZ plane (points [z, y]), `t` thick, painted in the secondary colour. */
 function fin(pts: [number, number][], t: number) { const g = foil(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-HALF); return g; }
@@ -1415,12 +1432,12 @@ function makeCockpit(L: PodLayout, seg: number, head: PilotHead, detail: Cockpit
   const c = L.cockpit, id = c.design ?? '';
   const design = DESIGNS[id];
   if (!design) throw new Error(`No cockpit design "${id}" – add it to DESIGNS in src/game/podCockpits.ts and name it in the pod's layout`);
-  const k: Kit = { id, eye: V(0, 0.55, 0), wall: 0, pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, thrift: forgeLevel() !== 1 ? 0 : L.engines.length > 4 ? 2 : L.engines.length > 2 ? 1 : 0, lampAt: [], lampN: V(0, 1, 0), breaks: [], sheet: detail >= 1 ? new GaugeSheet() : null, lampR: 0.024 };
+  const k: Kit = { id, eye: V(0, 0.55, 0), wall: 0, pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, thrift: forgeLevel() !== 1 ? 0 : L.engines.length > 4 ? 2 : L.engines.length > 2 ? 1 : 0, lampAt: [], lampN: V(0, 1, 0), breaks: [], sheet: detail >= 1 ? new GaugeSheet() : null, lampR: 0.024, struts: [] };
   const info = design(k);
   if (k.hi) cableWinches(k.pb, info.anchors, k.ultra);
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
   if (!k.rig) throw new Error(`Missing pilot in ${id}`);
-  const out: CockpitGeo = { rig: k.rig, parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN, k.lampR), lampCount: 3, gauges: k.sheet?.shown.size ? k.sheet.build() : null, breakParts: k.breaks, info };
+  const out: CockpitGeo = { rig: k.rig, parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN, k.lampR), lampCount: 3, gauges: k.sheet?.shown.size ? k.sheet.build() : null, breakParts: k.breaks, struts: k.struts, info };
   return out;
 }
 /** ids of all cockpit designs (tests, tools) */

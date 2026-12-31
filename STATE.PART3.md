@@ -100,10 +100,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZT
+**Step:** 3ZU
 
-**Status:** `VERIFIED` für `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZU, Tragwerk auf „Hoch“). `VERIFIED` für `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
+- **Sitzung 32, 3ZU, Tragwerk unter den Gondeln auch auf „Hoch“:** Dort hing noch die leuchtende Platte aus 24 Dreiecken. Jetzt tragen 23 Racer das offene Schwebewerk aus `leitwerk.py`, auch als nahe Gegner auf „Ultra“. Der Gabbro (360 Dreiecke frei) und der Sextant auf „Ultra“ bekommen dieselbe Bauart aus einfachen Körpern (`leanCarrier`, rund 300 Dreiecke). Quartett, Ironclad und Voltspire haben ein eigenes Schwebewerk. Kein Zeichenaufruf mehr, keine Hülle verändert.
+- **Sitzung 32, 3ZU, Fehler aus 3ZR gefunden:** Die hinteren Streben des Aurora liefen auf „Hoch“ und „Ultra“ 70 cm hoch durch die Gondel, weil die Suche nach dem Rumpf einen Flügel fand. `underside` misst jetzt die Haut genau über der Strebe und nur bis 45 cm darüber. Neuer Test `Schwebewerk:`, Gegenproben (alte Suche, alte Platte) rot.
 - **Sitzung 32, 3ZT, Merge von Teil 2 (`7a0b78a`):** ohne Konflikt, keine Pod-Datei berührt. Dort am 31.12. 15:05 mit allen fünf Pflichtprüfungen bestanden. Bringt Druckmodule auf Ando Prime, die schwimmende Stadt auf Aquilaris, den Bericht zum Kronendach-Ring und die Speicherlösung aus Issue 51 (`tools/ci/parallel.mjs` wählt die Zahl der Prozesse nach freiem Speicher und wiederholt abgebrochene einzeln). Nicht übernommen: `424c4d4` und `75b2a82`, dort noch ungeprüft.
 - **Sitzung 32, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535` (nur Dateirechte). Beides vom Remote geholt. Auf beiden Maschinen lag nichts Ungesichertes. Branch-Namen in den Dokumenten sind aktuell, die alten stehen nur noch als Herkunftsvermerk.
 
@@ -252,6 +254,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 32, 3ZU:** `podCockpits.ts` (`belly`, `leanCarrier`, `Strut`), `podKit.ts` (`underside`), `unitPods.ts` (ein Test), `pods-baseline.json` (23 Racer auf „Hoch“, Sextant auf „Ultra“ und als Gegner auf „Extrem“).
 - **Sitzung 32, 3ZT:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 31, 3ZS:** `leitwerk.py` (fünf Teile), `triebwerk.json`, `podCockpits.ts` (Kestrel, Nautil, Helix), `pods-baseline.json` (drei Racer), `unitPods.ts` (Test `Leitwerk:` erweitert), Bericht.
 - **Sitzung 31, 3ZR:** neu `leitwerk.py`. `triebwerk.py` (Backliste), `triebwerk.json` (acht Teile), `podCockpits.ts` (`belly`, `seat`, Leitwerke), `podKit.ts` (`underside`), `podHulls.json` (drei Racer, höchstens 9 cm am Cockpit), `pods-baseline.json`, `unitPods.ts` (zwei Tests), `docs/regeln/pods.md`, Bericht `2026-12-31-leitwerk.md`.
@@ -302,6 +305,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| ausstehend | 3ZU | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 31.12. 20:24 | 3ZU | Arbeitsstand | Audit aller 26 (`miss_p.sh`), Gruppen `Schwebewerk`, `Leitwerk`, `Blender`, `Gondel`, `Zellen` | PASS | 26 von 26 „ok“, Gabbro auf „Hoch“ 91.940 von 92.000, Sextant auf „Ultra“ 505.392 von 520.000 |
 | 31.12. 20:09 | 3ZT | `0dbb275` | `gates.sh` am Stück (vier Testprozesse, Zahl selbst gewählt), CPU-Maschine | PASS | 622 von 622 Modultests, alle Strecken, Netz (HTTP 200) und Builds grün |
 | 31.12. 19:56 | 3ZQ bis 3ZS | `f281349`, `a1c336b` | `paar27.sh … ultra`, GPU-Maschine | BLOCKED | abgebrochen: 15,2 von 16 GB der Karte fremd belegt, der Lauf tauschte nur noch Speicher |
 | 31.12. 16:41 | 3ZR, 3ZS | `a1c336b` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 622 von 622 Modultests, alle Strecken, Netz und Builds grün |
@@ -480,7 +485,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `0dbb275`
+- `THIS` 3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora
+- `32215ca` Quittung für `0dbb275`
 - `0dbb275` 3ZT: Merge von Teil 2 (`7a0b78a`), Sitzung 32
 - `e52840b` Quittung für `a1c336b`
 - `a1c336b` 3ZS: abgenutzte Kanten am Schwebewerk, umgeklappte Dreiecke an der Finne der Helix behoben
