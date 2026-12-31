@@ -1,3 +1,5 @@
+import { berthsOf } from '../../src/game/courses/tide';
+import { reefHood, shaftFor } from '../../src/game/courses/tidePiers';
 import { cutClean, insideCave } from '../../src/game/caveCut';
 import { SEEN, sightOf } from '../../src/game/courses/sight';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
@@ -8110,6 +8112,30 @@ test('caves: where a side passage leaves the great hall its road is free, and th
     });
   }
   ok(halls >= 2, `${halls} great halls looked at`);
+});
+await loadKit('aquilaris');
+test('Aquilaris: quarters on pillars stand level with the road, clear of every way and of each other, and their shafts reach the ground', () => {
+  // (the town only floated until 2026-12-31: the road runs 10 to 50 m above the water, a driver saw a few masts)
+  for (const id of ['aquilaris', 'reef']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), all = berthsOf(td, f.heightAt, f.edgeDist), up = all.filter(b => b.up), S = td.main.samples, sea = td.seaY!; ok(up.length > 70, `${id}: ${up.length} houses on pillars`);
+    let level = 0; for (const b of up) {
+      const { R, foot } = b.up!, name = `${id}, ${b.part} at ${b.x.toFixed(0)}/${b.z.toFixed(0)}`; ok(f.edgeDist(b.x, b.z) >= R + 6.5, `${name}: ${(f.edgeDist(b.x, b.z) - R).toFixed(1)} m from a road`); ok(b.r >= R, `${name}: takes less room than its deck`);
+      for (let a = 0; a < 8; a++) { const g = f.heightAt(b.x + R * Math.cos(a * 0.785), b.z + R * Math.sin(a * 0.785)); ok(g < b.y - 0.4, `${name}: land ${(g - b.y).toFixed(1)} m over its deck`); }
+      ok(b.y - R * 1.2 - shaftFor(b.y - R * 1.2 - foot) <= Math.max(foot, sea - 40), `${name}: the shaft hangs in the air`);
+      let best = 1e12, y = 0; for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; y = S[i].y + S[i].ramp; } } if (Math.abs(b.y - y) < 9) level++;
+    }
+    ok(level > up.length * 0.75, `${id}: only ${level} of ${up.length} decks are level with the road`);
+    all.forEach((a, i) => all.forEach((b, j) => { if (j > i && a.part.slice(0, 6) !== 'kuppel' && b.part.slice(0, 6) !== 'kuppel') ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r - 0.01, `${id}: ${a.part} and ${b.part} stand in each other`); }));
+    const things = all.map(b => { const K = kitPart(b.part)!; return { x: b.x, z: b.z, y: b.y, high: K.size.y * b.k, wide: 2 * Math.max(K.size.x, K.size.z) * b.k, part: b.part }; }); let open = 0, seen = 0;
+    for (let i = 0; i < S.length; i += 12) { if (S[i].roof > 0 || S[i].gap) continue; open++; if (sightOf(td.main, i, things, f.heightAt).best >= SEEN) seen++; } ok(seen > open * 0.8, `${id}: something of the town in view on ${(100 * seen / open).toFixed(0)} % of the open road`);
+  }
+});
+test('Aquilaris: the reef over a mouth of the sea tube leaves the mouth open, hides the box of the tube, and stays off other roads', () => {
+  for (const id of ['aquilaris', 'reef']) {
+    const td = trackOf(id), S = td.main.samples; let e = 0; while (!(S[e].roof > 0 && S[e].tun === 2)) e++; const s = S[e], g = reefHood(S, e, 1, td.seaY!, new THREE.Vector3(), false, (_s, _side, lat) => lat), P = g.attributes.position.array as Float32Array; let wild = 0, inside = 0, top = -1e9;
+    for (let v = 0; v < P.length; v += 3) { const dx = P[v] - s.x, dz = P[v + 2] - s.z, lat = dx * s.rx + dz * s.rz, along = dx * s.tx + dz * s.tz, high = P[v + 1] - s.y - s.ramp; if (!Number.isFinite(lat + along + high)) wild++; if (Math.abs(along) < 8) { top = Math.max(top, high); if (Math.abs(lat) < s.hw + 1 && high > 0.5 && high < s.roof * 0.7) inside++; } }
+    eq([wild, inside], [0, 0], `${id}, corners without a place and corners in the mouth:`); ok(top > s.roof + 4, `${id}: the rock ends ${top.toFixed(1)} m up, the roof is at ${s.roof.toFixed(1)}`); g.dispose();
+  }
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

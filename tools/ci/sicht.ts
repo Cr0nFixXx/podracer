@@ -12,12 +12,13 @@ import { makeTerrainField } from '../../src/game/terrain';
 import { landOf, settleLand } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
 import { sightOf, SEEN } from '../../src/game/courses/sight';
+import { berthsOf, onTide } from '../../src/game/courses/tide';
 
-await loadKit();
+await loadKit(); await loadKit('aquilaris'); // (OHNE=1: the floating town of Aquilaris without its quarters on pillars)
 for (const id of process.argv.slice(2).length ? process.argv.slice(2) : ['frost', 'howler']) {
   const td = buildTrack(TRACKS.find(t => t.id === id)!), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), S = td.main.samples, N = S.length;
   settleLand(td, f.heightAt, f.edgeDist);
-  const things = landOf(td).flatMap(s => { const K = kitPart(s.part); return K ? [{ x: s.x, z: s.z, y: s.y ?? s.floor ?? f.heightAt(s.x, s.z), high: K.size.y * s.k, wide: 2 * Math.max(K.size.x, K.size.z) * s.k, part: s.part }] : []; });
+  const things = onTide(td) ? berthsOf(td, f.heightAt, f.edgeDist).filter(b => !process.env.OHNE || !b.up).map(b => { const K = kitPart(b.part)!; return { x: b.x, z: b.z, y: b.y, high: K.size.y * b.k, wide: 2 * Math.max(K.size.x, K.size.z) * b.k, part: b.part }; }) : landOf(td).flatMap(s => { const K = kitPart(s.part); return K ? [{ x: s.x, z: s.z, y: s.y ?? s.floor ?? f.heightAt(s.x, s.z), high: K.size.y * s.k, wide: 2 * Math.max(K.size.x, K.size.z) * s.k, part: s.part }] : []; });
   let open = 0, seen = 0, bare = 0; const gaps: [number, number][] = [], used = new Map<string, number>();
   for (let i = 0; i < N; i += 8) {
     const s = S[i]; if (s.roof > 0 || s.gap || s.zeroG) { if (bare) gaps.push([i - bare * 8, bare * 16]); bare = 0; continue; } open++;
