@@ -5723,7 +5723,8 @@ test('tunnels: a long tunnel with a wanted place (TrackDef.tunnels.at – the la
   const WANT = 400, len = WANT / DS, quiet = console.warn;
   const plain = (q: Sample) => !(q.roof > 0 || q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.openL || q.openR || q.link >= 0 || q.land || q.lake || q.hw > 34);
   let done = false;
-  for (const def of TRACKS.filter(t => t.tunnels && t.type === 'circuit')) {
+  for (const full of TRACKS.filter(t => t.tunnels && t.type === 'circuit')) {
+    const def: TrackDef = { ...full, alts: full.alts?.slice(0, 3) }; // (2MV: its new fork took the last free stretch of the Methan-Derby. What is asked here is where a tunnel goes)
     console.warn = () => {}; const base = buildTrack({ ...def, tunnels: { n: def.tunnels!.n, long: [WANT] } }), S = base.main.samples, N = S.length; console.warn = quiet;
     const forks = base.paths.filter(p => p.alt && p.alt !== 'river').map(p => p.mainFrom);
     let at = -1;

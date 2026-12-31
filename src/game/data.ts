@@ -439,10 +439,12 @@ export const TRACKS: TrackDef[] = [
     // Two ramps only (2026-12-08): a third one late in the lap landed on the last straight, 500 m before the grid. Between its level
     // stretch and the level stretch of the grid the rolling hills cut a hollow 17 m deep, and a boosted pod flew 255 m into it.
     id: 'magma', name: 'Magma-Inferno', planet: 'Mustafar', theme: 'lava', type: 'circuit', difficulty: 4, setPieces: { arch: [0.16], boulder: [0.5], gate: [0.44], rotor: [0.36] },
-    desc: 'Fast fünfzehn Kilometer Glut: Lavasee, Basaltklamm mit drei Brücken, Aschefeld und ein verzweigtes Höhlensystem mit fünf Kammern – dazu die Lavaröhre unter dem Seeufer und die Hochbahn über die Klamm als Nebenstrecken.',
+    desc: 'Fast fünfzehn Kilometer Glut: Lavasee, Basaltklamm mit drei Brücken, Aschefeld und ein verzweigtes Höhlensystem mit fünf Kammern – dazu die Lavaröhre unter dem Seeufer und die Hochbahn über die Klamm als Nebenstrecken. Unter der Hochbahn warten ein Weitsprung und gleich dahinter ein Abwurf.',
     pts: [[0,0,0,32],[4.5,0,-2,30],[7.5,-1.5,-6,26],[9.5,-4.5,-10,26],[12.5,-7,-12,26],[17.1,-6.6,-12,26],[19.2,-4,-11,26],[19.5,-0.8,-10,26],[18,2,-10,26],[15,3.4,-12,26],[11.6,3.2,-13,24],[8.2,3.4,-13,24],[5.2,3.3,-13,24],[4.6,6,-12,24],[6,9,-4,26],[8.5,11.2,6,26],[11,12,12,26],[15.6,12.4,14,26],[18,10.6,18,26],[18.4,7.6,20,26],[16.8,5.6,20,26],[14.6,3.6,21,26],[12.4,1.8,21,26],[10,1.2,22,26],[8,2.2,22,26],[5.9,4.6,21,26],[3.2,5.8,20,26],[0,6.6,16,26],[-3.2,6.6,12,26],[-6,5.4,8,26],[-7.6,3,4,26],[-7.4,0.4,2,26],[-5,-0.4,0,28],[-2.5,0,0,30]],
     canyons: [[0.05, 0.1], [0.3, 0.46], [0.62, 0.66], [0.86, 0.92]],
-    ramps: [{ at: 0.2, len: 36, h: 2.6, gap: 44 }, { at: 0.6, len: 36, h: 2.6, gap: 44 }],
+    ramps: [{ at: 0.2, len: 36, h: 2.6, gap: 44 }, { at: 0.6, len: 36, h: 2.6, gap: 44 }, { at: 0.7, len: 56, h: 6, gap: 114 }],
+    // (2NV, 2026-12-31: the long level stretch beside the high road was the dullest of the course. A Weitsprung now, and 300 m behind its landing the road falls away)
+    drops: [{ at: 0.715, h: 13, rise: 200 }],
     shortcuts: [7],
     obstacles: [[0.44, 0.52, 9], [0.82, 0.9, 5]],
     arches: 7,
@@ -671,7 +673,7 @@ export const TRACKS: TrackDef[] = [
     desc: '116 Höhenmeter bergab mit drei Kreuzungen: Eissee, vereiste Klammen, verzweigte Eishöhle und ein Pulverschneefeld im Kessel. Zwei Gabelungen mit je drei Wegen: Brücken links und rechts der Bahn, später eine Schieferschlucht und der Kristallstollen.',
     pts: [[0,0,60,34],[5,0.5,54,30],[8.5,2.5,48,26],[10,6,42,26],[9,9.5,36,26],[6,11.5,30,26],[2.5,11.5,26,26],[0,13.5,22,26],[-0.5,16.5,16,26],[1.5,19,10,26],[5,19.8,6,26],[8.5,18.5,2,26],[10.5,15.5,0,26],[9,12.3,-2,26],[7.2,9.2,-4,26],[5,7,-8,26],[1.5,7.2,-14,26],[-0.8,8.6,-18,26],[-0.8,11,-22,26],[2.2,13.8,-28,26],[3.8,16.3,-31,26],[5.8,17.4,-33,26],[6,21,-36,26],[6.3,24,-38,26],[7.6,26.6,-40,26],[9.6,27.9,-42,26],[14.2,28.2,-44,26],[16.6,27,-46,26],[17.9,24.4,-48,26],[18,21.4,-50,26],[17.4,18.6,-52,28],[18.2,15.6,-54,30],[20.5,13.5,-56,34]],
     canyons: [[0.08, 0.11], [0.19, 0.27], [0.36, 0.36], [0.55, 0.62], [0.9, 0.96]], // (the empty one keeps the dice of the others · 2LW: shorter defiles, high mountains between them)
-    ramps: [{ at: 0.27, len: 36, h: 2.6, gap: 44 }, { at: 0.955, len: 36, h: 2.6, gap: 48 }],
+    ramps: [{ at: 0.27, len: 36, h: 2.6, gap: 44 }, { at: 0.955, len: 36, h: 2.6, gap: 48 }, { at: 0.8, len: 56, h: 6, gap: 114 }], // (2NV: the last one, over a crevasse, on the long descent between the mine and the gorge)
     shortcuts: [],
     obstacles: [[0.15, 0.25, 6], [0.45, 0.55, 6], [0.75, 0.85, 5]],
     arches: 10,

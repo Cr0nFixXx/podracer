@@ -134,6 +134,7 @@ Part of the Skill: arena-wa-state
    - [x] *2MU: Malastare-100-Sprint: Tor und Haube ohne Flickenteppich*
    - [x] *2NU: Magma-Inferno: Hochbahn und Galerie ohne Stoß und ohne Wandkontakt an der Gabelung*
    - [ ] *2MV: Malastare, beide Strecken: je eine Gabelung mit drei Wegen, drei neue Hochbahnen mit eigenem Gesicht*
+   - [ ] *2NV: Magma-Inferno und Heulerschlucht: Weitsprung über 114 m, auf Magma-Inferno dazu ein Abwurf*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -187,11 +188,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MV
+**Step:** 2NV
 
 **Status:** `PENDING_CHECKS`
 
-**2MV:** Sitzung 63 (Agent 9D). Der Auftraggeber wünscht Gabelungen mit drei und mehr gleichwertigen Wegen, Malastare hatte als einzige Welt keine. Zwei frühere Suchläufe fanden nichts, weil `gabeln.ts` bei jedem Versuch auch die vorhandenen Nebenwege nach strengeren Regeln prüfte und deshalb jeden Weg verwarf. Behoben, dazu `bei`, `nah`, `wild`, `je`, `ziel`, `hug`, `plus` und die Liste der Ausschlussgründe. Methan-Derby: dritter Weg an der Nordklamm (Pfad 4, 3.158 statt 3.680 m, 4,3 s schneller). Malastare-100-Sprint: neue Gabelung vor dem Ziel (Pfad 4: 1,8 s, Pfad 5: 5,3 s schneller). Jede der drei Hochbahnen hat eigene Bauten aus Blender (`courses/byways.ts`): Gasblasen an Winden, Destillierkolonnen, tropfende Laugenleitung mit Sinter. Der Malastare-100 hat dadurch drei statt vier Standardtunnel.
+**2NV:** Sitzung 63 (Agent 9D). Offener Punkt aus dem Schluchtenauftrag (`TODO.md`). Magma-Inferno: Weitsprung bei 69 % der Runde, 310 m hinter der Lücke ein Abwurf. Heulerschlucht: Weitsprung bei 78 %. 20 Varianten gebaut und geflogen. Alle acht Nebenwege und alle Tunnel bleiben. [Bericht](docs/verlauf/2026-12-31-weitspruenge.md)
+
+**2MV:** Sitzung 63 (Agent 9D). Erster Pflichtlauf auf `9736ba0` rot: Der Test `tunnels: a long tunnel with a wanted place` baut zur Probe einen Tunnel auf freie Bahn, die neue Gabelung am Methan-Derby belegt das letzte freie Stück. Der Test baut jetzt mit den ersten drei Nebenwegen, die Prüfung selbst ist gleich. Der Auftraggeber wünscht Gabelungen mit drei und mehr gleichwertigen Wegen, Malastare hatte als einzige Welt keine. Zwei frühere Suchläufe fanden nichts, weil `gabeln.ts` bei jedem Versuch auch die vorhandenen Nebenwege nach strengeren Regeln prüfte und deshalb jeden Weg verwarf. Behoben, dazu `bei`, `nah`, `wild`, `je`, `ziel`, `hug`, `plus` und die Liste der Ausschlussgründe. Methan-Derby: dritter Weg an der Nordklamm (Pfad 4, 3.158 statt 3.680 m, 4,3 s schneller). Malastare-100-Sprint: neue Gabelung vor dem Ziel (Pfad 4: 1,8 s, Pfad 5: 5,3 s schneller). Jede der drei Hochbahnen hat eigene Bauten aus Blender (`courses/byways.ts`): Gasblasen an Winden, Destillierkolonnen, tropfende Laugenleitung mit Sinter. Der Malastare-100 hat dadurch drei statt vier Standardtunnel.
 
 **2NU:** Sitzung 62 (Agent 9D). An der Hochbahn von Magma-Inferno sprang der Racer beim Wechsel in die Höhe (73 m/s in einem Bild), an der Galerie berührten Gegner die Wand. Neu: `hug` in `TrackDef.alts`, die Galerie mit neuer Ausfahrt. Die Ausnahmelisten der Tests sind leer. [Bericht](docs/verlauf/2026-12-31-magma-gabelungen.md)
 
@@ -245,7 +248,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-0. **2MV abnehmen:** `s63_gates.sh <SHA>` auf der CPU-Sandbox, dann Bericht, Quittung, Nachtrag in Issue #43.
+0. **2MV und 2NV abnehmen:** `s63_gates.sh <SHA>` auf der CPU-Sandbox, dann Bericht, Quittung, Nachtrag in Issue #43.
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -307,6 +310,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/data.ts` (`ramps`, `drops`, Text von `magma`; `ramps` von `howler`), `tools/ci/unit.ts` (Aufbau eines Tests), `TODO.md`, `docs/regeln/strecken.md`: 2NV.
 - `src/game/courses/byways.ts` (neu), `malastare.ts`, `src/game/data.ts` (drei Nebenwege, `tunnels` und Texte von `malastare` und `methane`), `tools/blender/malastare.py` (sechs Teile), `src/assets/kits/malastare.json`, `tools/ci/gabeln.ts`, `tools/ci/unit.ts` (ein neuer Test, vier angepasst): 2MV.
 - `src/game/trackBuilder.ts` (`hug`), `data.ts` (`AltDef.hug`, zwei Nebenwege von `magma`), `tools/ci/unit.ts` (Ausnahmelisten leer): 2NU.
 - `src/game/render/quickDraw.ts` (`refresh`), `render/pieces.ts` (`gather`, `gatherCopies`), `world.ts` (Brücken), `courses/canopy.ts` (Laternen), `tools/harness/sprung.js` (neu), `tools/ci/unit.ts` (zwei neue Tests): 4BD.
@@ -434,8 +438,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| | 2MV | `THIS` | `s63_gates.sh` auf der CPU-Sandbox | PENDING | |
-| 2026-12-31T21:58Z | 2MV | Arbeitsbaum | 28 gezielte Modultests (Malastare, Methan-Derby, Nebenwege, Tunnel), alle neun Nebenwege beider Strecken von einem Gegner geflogen, acht Querungen gemessen, 28 Blicke auf der GPU-Sandbox (Ultra, Tag und Nacht), Typprüfung | PASS | Kein Wandkontakt, keine Havarie, mindestens 32,8 m Luft an jeder Querung. Erster Stand: `cave:` rot, der vierte Standardtunnel passt nicht mehr, `n: 3`. |
+| | 2MV, 2NV | `THIS` | `s63_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T22:12Z | 2NV | Arbeitsbaum | 20 Varianten gebaut und geflogen, 20 gezielte Modultests (Sprünge, Abwürfe, Tunnel, Nebenwege, Mustafar, Heulerschlucht), neun Blicke auf der GPU-Sandbox (Ultra, Tag), Typprüfung | PASS | Acht Nebenwege 2,7 bis 4,5 s schneller, kein Wandkontakt, Tunnel unverändert. |
+| 2026-12-31T22:06Z | 2MV | `9736ba0a013adde09d7fbbfa28383c00b33c213f` | `s63_gates.sh` auf der CPU-Sandbox | FAIL | Strecken, Pods, Netztest und beide Builds grün, 1 von 584 Modultests rot: `tunnels: a long tunnel with a wanted place`, „no track with 520 m of plain road“. Ursache im Aufbau des Tests, siehe 2MV. |
+| 2026-12-31T21:58Z | 2MV | Arbeitsbaum | 28 gezielte Modultests (Malastare, Methan-Derby, Nebenwege, Tunnel), alle neun Nebenwege beider Strecken von einem Gegner geflogen, acht Querungen gemessen, 25 Blicke auf der GPU-Sandbox (Ultra, Tag und Nacht), Typprüfung | PASS | Kein Wandkontakt, keine Havarie, mindestens 32,8 m Luft an jeder Querung. Erster Stand: `cave:` rot, der vierte Standardtunnel passt nicht mehr, `n: 3`. |
 | 2026-12-31T17:39Z | 2NU | `27a3470d290d328e00034c3b386a330c7e44f1f1` | `s62_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 583 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T17:30Z | 2NU | Arbeitsbaum | 48 gezielte Modultests zu Nebenwegen, Gabelungen, Tunneln und Mustafar, je drei Blicke vorher und nachher (GPU-Sandbox, Ultra, Tag), Typprüfung | PASS | Stoß 73,0 → 6,9 m/s, Einfahrt 70 → 97 %, keine Wandberührung. |
 | 2026-12-31T17:27Z | 4BD | `bc9e7b826d5dfac377fa99d1eb36b17a0eed7707` | `s62_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 583 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -701,7 +707,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2MV: Gabelungen mit drei Wegen auf beiden Strecken von Malastare.
+- **`THIS`:** 2NV: Weitsprung auf Magma-Inferno und in der Heulerschlucht; 2MV: Aufbau eines Tests, Bericht, Regeln.
+- **`9736ba0a013adde09d7fbbfa28383c00b33c213f`:** 2MV: Gabelungen mit drei Wegen auf beiden Strecken von Malastare. Ein Modultest rot.
 - `26d9a56c40f3757014dcc2db58178079514d90cf`: 2NU: Quittung. Nur Dokumente.
 - **`27a3470d290d328e00034c3b386a330c7e44f1f1`:** 2NU: zwei Gabelungen von Magma-Inferno; 4BD: Quittung.
 - **`bc9e7b826d5dfac377fa99d1eb36b17a0eed7707`:** 4BD: gemeinsame Werte nur einmal je Durchgang, Brückenteile und Laternen zusammengefasst; 2PD, 2MU: Quittung.
