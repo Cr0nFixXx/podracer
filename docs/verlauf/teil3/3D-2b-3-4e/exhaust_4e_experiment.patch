@@ -1,0 +1,37 @@
+diff --git a/src/game/render/exhaust.ts b/src/game/render/exhaust.ts
+index bd06287..fdfa80a 100644
+--- a/src/game/render/exhaust.ts
++++ b/src/game/render/exhaust.ts
+@@ -95,18 +95,20 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean;
+         const t = tEnter.add(float(i).add(jit).mul(dt)), p = ro.add(rd.mul(t)), rel = p.sub(u.origin);
+         const z = dot(rel, u.axis), zv = max(z.add(u.start), 0), radial = rel.sub(u.axis.mul(z)), r = length(radial);
+         const s = min(zv.div(u.length), 1), rz = radius(zv);
+-        // turbulence: noise carried along the plume, silent at the exit, growing with the length
+-        const n = mx_noise_float(vec3(dot(rel, u.ex).mul(1.7), dot(rel, u.ey).mul(1.7), zv.mul(1.1).sub(u.clock.mul(7.5)))), tb = u.turb.mul(pow(s, 0.7));
+-        const q = r.div(rz.mul(float(1).add(tb.mul(0.22).mul(n)))), shape = endF(zv).mul(edge(r));
+-        const mantle = exp(q.mul(q).mul(-S.mantleQ)).mul(pow(max(float(1).sub(s), 0), S.mantleFade)).mul(shape).mul(max(float(1).add(tb.mul(0.9).mul(n)), 0));
+-        const q0 = r.div(rz), cc = zv.div(u.coreLen);
+-        const core = exp(q0.mul(q0).mul(-S.coreQ)).mul(exp(cc.mul(cc).negate())).mul(shape);
+-        const wave = float(0.5).add(float(0.5).mul(cos(zv.mul(TAU).div(u.pitch))));
+-        const cell = pow(wave, S.cellPow).mul(exp(q0.mul(q0).mul(-S.cellQ))).mul(exp(zv.negate().div(u.pitch.mul(u.cells).mul(S.cellDecay))))
+-          .mul(smoothstep(u.pitch.mul(S.cellIn0), u.pitch.mul(S.cellIn1), zv)).mul(u.cellAmp).mul(shape);
+-        const emit = mantleCol.mul(mantle.mul(2.4)).add(coreCol.mul(core.mul(5.0))).add(cellCol.mul(cell.mul(6.0)));
+-        acc.addAssign(emit.mul(through).mul(dt));
+-        through.mulAssign(exp(mantle.mul(1.4).add(core).mul(dt).mul(-0.9)));
++        If(r.lessThan(rz.mul(2.4)), () => { // EXPERIMENT 4e: no density beyond 2.4 plume radii (mantle <= 6e-6)
++          // turbulence: noise carried along the plume, silent at the exit, growing with the length
++          const n = mx_noise_float(vec3(dot(rel, u.ex).mul(1.7), dot(rel, u.ey).mul(1.7), zv.mul(1.1).sub(u.clock.mul(7.5)))), tb = u.turb.mul(pow(s, 0.7));
++          const q = r.div(rz.mul(float(1).add(tb.mul(0.22).mul(n)))), shape = endF(zv).mul(edge(r));
++          const mantle = exp(q.mul(q).mul(-S.mantleQ)).mul(pow(max(float(1).sub(s), 0), S.mantleFade)).mul(shape).mul(max(float(1).add(tb.mul(0.9).mul(n)), 0));
++          const q0 = r.div(rz), cc = zv.div(u.coreLen);
++          const core = exp(q0.mul(q0).mul(-S.coreQ)).mul(exp(cc.mul(cc).negate())).mul(shape);
++          const wave = float(0.5).add(float(0.5).mul(cos(zv.mul(TAU).div(u.pitch))));
++          const cell = pow(wave, S.cellPow).mul(exp(q0.mul(q0).mul(-S.cellQ))).mul(exp(zv.negate().div(u.pitch.mul(u.cells).mul(S.cellDecay))))
++            .mul(smoothstep(u.pitch.mul(S.cellIn0), u.pitch.mul(S.cellIn1), zv)).mul(u.cellAmp).mul(shape);
++          const emit = mantleCol.mul(mantle.mul(2.4)).add(coreCol.mul(core.mul(5.0))).add(cellCol.mul(cell.mul(6.0)));
++          acc.addAssign(emit.mul(through).mul(dt));
++          through.mulAssign(exp(mantle.mul(1.4).add(core).mul(dt).mul(-0.9)));
++        });
+       });
+     });
+     return vec4(acc.mul(u.gain), 1);
