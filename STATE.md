@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `433e7281b580ac7c6ee1adf3c78ddc435bcda04b`
+**Last Successful Commit:** `e4a26cec9e3003e591b298c56ce879334cbb4e75`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 60
+**Session Number:** 61
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -126,7 +126,9 @@ Part of the Skill: arena-wa-state
    - [x] *2KZI: Wüste, alle drei Strecken: sechs Erzählorte aus Blender*
    - [x] *2LZD: Ando Prime, beide Strecken: vier Erzählorte aus Blender*
    - [x] *2OE: Baroonda, beide Strecken: vier Erzählorte aus Blender*
-   - [ ] *2OF: neue Orte auf Ando Prime und Baroonda mit mehr Technik (Rückmeldung in Issue #48: Holzhäuser passen nicht)*
+   - [x] *2OF: neue Orte auf Ando Prime und Baroonda mit mehr Technik (Rückmeldung in Issue #48: Holzhäuser passen nicht)*
+   - [ ] *2LZE: Ando Prime ohne Holz: Stollen, Galerien, Förderturm, Harfe, Schutzstation, Brückenträger aus Stahl, Horn und Druckhülle (Rückmeldung in Issue #48)*
+   - [ ] *2OG: Dschungelfluss-Sprint und Kronendach-Ring: Fahrbahn bei Nacht lesbar*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -136,7 +138,7 @@ Part of the Skill: arena-wa-state
    - [ ] *4B: Geometrie und Sichtbarkeit*
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
-   - [ ] *4BC: Löcher in Bergen: zerschnittene Netze behielten die alte Streifenliste*
+   - [x] *4BC: Löcher in Bergen: zerschnittene Netze behielten die alte Streifenliste*
    - [ ] *4C: Shader und Ladezeit*
    - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
    - [x] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
@@ -179,9 +181,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OF
+**Step:** 2LZE
 
 **Status:** `PENDING_CHECKS`
+
+**2LZE:** Sitzung 61 (Agent 9D). Auf den beiden Eisstrecken standen noch eine Blockhütte, ein Förderturm und eine Windharfe aus Balken, der Stollen war mit Baumstämmen abgestützt, Galerien und Brücken hatten Holzträger. Das widersprach der Rückmeldung in #48. Jetzt Hydraulikstempel, geschraubte Stahlbögen, Stahlfachwerk, Horn und eine Druckhülle auf Kufen, alles eigene Entwürfe in `courses/iceTech.ts`. Standorte wie zuvor, nur die Schutzstation steht 8 m weiter von der Bahn, weil die Hütte im Boxengebäude steckte.
 
 **4BC:** Bergflanken fehlten je nach Blickrichtung, man sah den Himmel durch (Issues #33, #48). Ursache war das Zerschneiden großer Netze aus 4BB, der erste Abschnitt behielt die alte Streifenliste aus `courseView.ts`. Behoben, Test dazu. [Bericht](docs/verlauf/2026-12-31-loecher-im-berg.md)
 
@@ -226,7 +230,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Zuerst Pflichtlauf** `/root/bin/s60_gates.sh <SHA>` auf der CPU-Sandbox. Danach die neuen Orte aller Welten (2RC bis 2OE) bei Nacht, im Sturm und auf WebGL2 ansehen, dann die Bildrate alt gegen neu messen, dann der Rest von 4B.
+2. **Zuerst Pflichtlauf** `/root/bin/s61_gates.sh <SHA>` auf der CPU-Sandbox. Danach die neuen Orte aller Welten im Sturm und auf WebGL2 ansehen (Nacht ist erledigt), dann 2OG, dann die Bildrate alt gegen neu messen, dann der Rest von 4B.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
@@ -286,6 +290,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/courses/iceTech.ts` (neu), `howler.ts` (`minework`, `windingTower`, `windHarp`, `spotsOf`), `frost.ts` (`gallery`, Kloster), `src/game/buildings/pieces.ts` (Bauart der Eiswelt), `tools/ci/unit.ts` (zwei Netznamen): Stahl, Horn und Druckhülle statt Holz (2LZE).
 - `src/game/trackMesh.ts` (`cut`), `render/pieces.ts`, `courseView.ts`, `tools/ci/unit.ts` (ein neuer Test): Löcher in Bergen (4BC).
 - `tools/blender/ando.py`, `baroonda.py`, `canopy.py`, `src/assets/kits/ando.json`, `baroonda.json`, `canopy.json`, `src/game/courses/ando.ts` (`STORIES`, `isStory`, `storyFloor`), `baroonda.ts`, `canopy.ts`, `tools/ci/plaetze.ts` (neu), `unit.ts` (zwei neue Tests): Erzählorte auf Ando Prime und Baroonda (2LZD, 2OE).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/courses/tatooine.ts` (`landOf`, `settleLand`), `tools/ci/unit.ts` (ein neuer Test): Erzählorte der Wüste (2KZI).
@@ -353,6 +358,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4BC, 2OF:** Löcher in Bergen geschlossen, neue Orte auf Ando Prime und Baroonda mit mehr Technik. Beleg: Pflichtprüfungen auf `e4a26cec9e3003e591b298c56ce879334cbb4e75`, Berichte [Löcher](docs/verlauf/2026-12-31-loecher-im-berg.md) und [Orte](docs/verlauf/2026-12-31-ando-baroonda-orte.md).
 - **2LZD, 2OE:** acht Erzählorte auf Ando Prime und Baroonda. Beleg: Pflichtprüfungen auf `433e7281b580ac7c6ee1adf3c78ddc435bcda04b`, [Bericht](docs/verlauf/2026-12-31-ando-baroonda-orte.md).
 - **2PC, 2KZI:** vier Erzählorte auf Aquilaris, sechs an den Wüstenstrecken. Beleg: Pflichtprüfungen auf `8716492bf5ab0abaf29aabda4fb035b9ea4a317e`, Berichte [Aquilaris](docs/verlauf/2026-12-31-aquilaris-orte.md) und [Wüste](docs/verlauf/2026-12-31-wueste-orte.md).
 - **2RC, 2QD, 2NS:** zwölf Erzählorte auf Ilum, Oovo IV und Mustafar. Beleg: Pflichtprüfungen auf `b04cbac823124f22d78a0b63cbe5246a09cb1ba8`, [Bericht](docs/verlauf/2026-12-31-ilum-oovo-mustafar-orte.md).
@@ -404,7 +410,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T06:45Z | 4BC, 2OF | `THIS` | `s60_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T14:35Z | 2LZE | `THIS` | `s61_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T14:30Z | 2LZE | Arbeitsbaum | Zwölf Blicke vorher und nachher, acht aus der Nähe (GPU-Sandbox, Ultra, Tag), 17 gezielte Modultests, Typprüfung | PASS | Kein Holz mehr zu sehen. Unterwegs behoben: Stempel standen kopfüber im Boden (`turn` wächst entlang −z), Galeriebögen ragten 0,3 m über die Bahnkante. |
+| 2026-12-31T14:22Z | 2MT bis 2OF | `e4a26cec9e3003e591b298c56ce879334cbb4e75` | Je zwei neue Orte auf 15 Strecken bei Nacht (GPU-Sandbox, Ultra) | PASS | Alle zu erkennen. Auffällig: Fahrbahn auf beiden Waldstrecken schwarz, daraus wird 2OG. |
+| 2026-12-31T06:55Z | 4BC, 2OF | `e4a26cec9e3003e591b298c56ce879334cbb4e75` | `s60_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 579 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T06:45Z | 4BC | Arbeitsbaum | Modultest `view: a land that was cut` ohne und mit Korrektur, je 22 Blicke zur Seite auf `howler` und `frost` vorher und nachher | PASS | Ohne 1.184 fehlende Ecken, mit 0. Das Loch bei 2240 ist zu. |
 | 2026-12-31T06:15Z | 2LZD, 2OE | `433e7281b580ac7c6ee1adf3c78ddc435bcda04b` | `s60_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 578 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T06:15Z | 2LZD, 2OE | Arbeitsbaum | Alle 24 Orte aus Nähe und Anfahrt (GPU-Sandbox, Ultra, Tag), 35 gezielte Modultests, Typprüfung, alte Bauteile und Stoffe gegen `c43670c` | PASS | Alle zu sehen, keiner in einer Fahrbahn, alte Teile unverändert. |
@@ -657,7 +666,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OF: neue Orte mit mehr Technik; davor im selben Push 4BC: Löcher in Bergen behoben.
+- `THIS`: 2LZE: Ando Prime ohne Holz; 4BC, 2OF: Quittung.
+- **`e4a26cec9e3003e591b298c56ce879334cbb4e75`:** 2OF: neue Orte mit mehr Technik; davor im selben Push 4BC: Löcher in Bergen behoben.
 - **`433e7281b580ac7c6ee1adf3c78ddc435bcda04b`:** 2LZD, 2OE: acht Erzählorte auf Ando Prime und Baroonda, Test gegen falsche Stoffnummern.
 - `c43670c707afbfc071d1a6f0613fa360366fe504`: Bildrate nach 2RC bis 2KZI gemessen. Nur Dokumente.
 - `4ce34f8a96b5a22d02f050b0767023a89a96c71d`: 2KZI, 2PC: Quittung. Nur Dokumente.

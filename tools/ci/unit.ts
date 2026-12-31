@@ -8052,7 +8052,7 @@ test('Heulerschlucht: fangs, mine and pass keep off every road, and no shape is 
   // (the light of the druses lies on the road: flat, and never higher than half a metre)
   const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
   for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
-  clearOfRoads(td, own.group, ['Heulzahn', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  clearOfRoads(td, own.group, ['Heulzahn', 'Stollenausbau', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzstation', 'Windharfe', 'Förderturm', 'Randstangen'], side);
   let druses = 0; own.group.traverse(o => { if (o.name === 'Honigkristall') druses++; }); eq(druses, DRUSES.length, 'druses:');
   // (no tongues of ice: they read as waterfalls beside the road, taken out on the user's request in Issue #37)
   own.group.traverse(o => ok(!/Eiszunge|Eisfall/.test(o.name), `${o.name} stands beside the road again`));
