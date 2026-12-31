@@ -7,6 +7,7 @@
 // Built with 4 x 4 stand-in textures (`podTextureStub`): node has no canvas, and a count does not need the picture. The switch is always put back.
 import * as THREE from 'three/webgpu';
 import { podTextureStub } from './podTextures';
+import { makeJetVolume } from './render/exhaust'; // 3D-2b-3-3c-1: the raymarched jet is a pod material too (own shader, reads the scene depth with `depth`)
 import {
   binderMaterial, cableFlexMaterial, canopyGlass, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, petalMaterial,
   sharedOpponentBinderMaterial, sharedOpponentFarHullMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial, sharedPodMaterials, skinMaterial, suitMaterial,
@@ -37,6 +38,11 @@ export function podMaterialList(): [string, THREE.Material, Record<string, unkno
     add('Flamme', flameMaterial(plasma, false));
     add('Flammenkern', flameMaterial(plasma, true));
     add('Binder', binderMaterial(plasma));
+    // the raymarched exhaust jet (3D-2b-3-3c-1), both compile-time variants: `podJets` 1 (hull wall decides) and 2 (the march ends at the scene depth: one more texture and sampler)
+    for (const [name, depth] of [['Strahl', false], ['Strahl Tiefe', true]] as const) {
+      const vol = makeJetVolume(undefined, { depth });
+      add(name, vol.mesh.material as THREE.Material);
+    }
     add('Kanzel', canopyGlass(0));
     add('Anzug', suitMaterial('#33414f'));
     add('Haut', skinMaterial('#b8805f'));

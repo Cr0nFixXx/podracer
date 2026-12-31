@@ -12,6 +12,7 @@ import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
 import { JET_CAP, JET_SHAPE, JET_STYLE, jetBeyondSkip, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSkipped, jetSpec, jetSteps, newJetDamage, newJetSpec, type JetSpec } from '../../src/game/podJet';
 import type { EngineStyle } from '../../src/game/data';
+import { PRESETS, defaultGfx, sanitizeGfx, GFX_REV } from '../../src/game/settings';
 import type { Bench } from './unitPods';
 
 const STYLES = 'turbine long split heavy needle quad ring blade rotor hoop slab cage sunburst talon compressor scythe stack cryofan triad gyre vortex carapace induction axial'.split(' ') as EngineStyle[];
@@ -344,13 +345,15 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(/jetSpec\([^;]*i\.spec\);\s*jetDamaged\(i\.spec, pod\.jetDamage\.length\[j\.side < 0 \? 0 : 1\], pod\.jetDamage\.glow\[j\.side < 0 \? 0 : 1\]\);\s*j\.vol\.set\(/.test(jx), 'after jetSpec and before the volume takes the spec: this side\'s length share and glow share (index 0 = left like the writer, `side < 0`)');
     ok(!/jetDamage\.(length|glow)\[[^\]]*\]\s*=[^=]/.test(jx), 'the module only reads the damage look, pod.update owns it');
   });
-  test('pods: 3D-2b-3-4a the jets switch: `podJets` is off in every level (no preset line carries it), Game.ts only calls (create after buildPodModel, update after pod.update, hide with the group, show once at warm-up, dispose), a hidden group hides the volumes, the harness takes jets=', () => {
+  test('pods: 3D-2b-3-4a the jets switch: `podJets` is one number per level (low 0, medium 1, high / ultra / extreme 2; 3D-2b-3-3c-1 switched it on), the sanitizer always writes it with the level as fallback, Game.ts only calls (create after buildPodModel, update after pod.update, hide with the group, show once at warm-up, dispose), a hidden group hides the volumes, the harness takes jets=', () => {
     const jx = strip(readFileSync('src/game/podJets.ts', 'utf8'));
     ok(/update\(clock: number, throttle: number, boost: number, shown = true\) \{\s*if \(!this\.enabled\) return;\s*if \(!shown\) \{ for \(const j of this\.jets\) j\.vol\.mesh\.visible = false; return; \}/.test(jx), 'PodJets.update: `shown` defaults to true, false hides every volume and returns before anything is placed (the cones and nets are the hidden group\'s business)');
     const st = strip(readFileSync('src/game/settings.ts', 'utf8'));
     ok(/podJets\?: number;/.test(st), 'GfxSettings declares the optional field');
-    ok(/\.\.\.\(o\.podJets === undefined \? \{\} : \{ podJets: clampInt\(o\.podJets, 0, 2, 0\) \}\),/.test(st), 'the sanitizer clamps it to 0 ... 2 and adds the key only when it is set (the profile test compares the key sets of the preset and the loaded profile)');
-    ok(!/podJets:/.test(st.replace(/\{ podJets: clampInt\(o\.podJets, 0, 2, 0\) \}/, '')), 'no preset line and not defaultGfx carries it: nothing changes in any level until 3D-2b-3-3c has measured and switched it on');
+    ok(/podJets: clampInt\(o\.podJets, 0, 2, \(PRESETS as Record<string, \{ podJets\?: number \} \| undefined>\)\[String\(o\.preset\)\]\?\.podJets \?\? d\.podJets \?\? 0\),/.test(st) && !/\.\.\.\(o\.podJets === undefined/.test(st), 'the sanitizer clamps it to 0 ... 2, always writes the key, and a profile without it takes the value of its level (pattern of surfaceSim; the profile test compares the key sets of the preset and the loaded profile)');
+    eq((Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map(k => [k, PRESETS[k].podJets]), [['low', 0], ['medium', 1], ['high', 2], ['ultra', 2], ['extreme', 2]], 'every level carries its number (the old flames on low, the jet without depth on medium, with the scene depth from high on):');
+    ok((st.match(/podJets: \d, /g) ?? []).length === 5, 'exactly the five preset lines carry the number (one per level)');
+    eq(GFX_REV, 6, 'GFX_REV is unchanged: the fallback over the level needs no revision (only whoever merges raises it)');
     const gm = strip(readFileSync('src/game/Game.ts', 'utf8'));
     ok(/import \{ PodJets \} from '\.\/podJets';/.test(gm), 'Game.ts imports the module');
     ok(/private jets = new Map<ReturnType<typeof buildPodModel>, PodJets>\(\);/.test(gm), 'one PodJets per model, keyed by the visual');
@@ -362,6 +365,18 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok((gm.match(/this\.jets\./g) ?? []).length === 6 && (gm.match(/new PodJets\(/g) ?? []).length === 1, 'Game.ts only calls: six uses of the map (set, two get, two values, clear), one constructor call, no logic');
     const hz = strip(readFileSync('tools/harness/game.ts', 'utf8'));
     ok(/\['jets', 'podJets'\]/.test(hz), 'the harness page takes jets=0|1|2 next to the other numeric settings (needs preset=)');
+  });
+
+  test('pods: 3D-2b-3-3c-1 podJets over the levels: a profile saved before the field takes the value of its level, a chosen value stays, 0 ... 2 clamped, garbage takes the level, the key is always there', () => {
+    const d = defaultGfx(), san = (o: object) => sanitizeGfx(o as never, d).podJets;
+    eq(d.podJets, 2, 'the default profile is the level Hoch:');
+    eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(k => san({ preset: k })), [0, 1, 2, 2, 2], 'saved before the field (no key): the value of the level:');
+    eq([san({ preset: 'ultra', podJets: 0 }), san({ preset: 'low', podJets: 1 }), san({ preset: 'low', podJets: 2 }), san({ preset: 'high', podJets: 1 })], [0, 1, 2, 1], 'a chosen value stays, in any level:');
+    eq([san({ preset: 'high', podJets: 7 }), san({ preset: 'high', podJets: -3 }), san({ preset: 'medium', podJets: 'x' }), san({ preset: 'low', podJets: NaN }), san({ preset: 'high', podJets: 1.6 })], [2, 0, 1, 0, 2], 'clamped to 0 ... 2, rounded, garbage and NaN take the level:');
+    eq([san({ preset: 'custom' }), san({}), san(null as never), san({ preset: 'nonsense' })], [2, 2, 2, 2], 'custom, empty, null and an unknown level fall back to the default:');
+    ok(Object.keys(sanitizeGfx({ preset: 'low' } as never, d)).includes('podJets'), 'the key is always in the loaded profile (the profile test compares the key sets)');
+    const keys = (o: object) => Object.keys(o).sort().join(',');
+    eq(keys(sanitizeGfx({ ...PRESETS.medium, preset: 'medium' } as never, d)), keys(d), 'the loaded profile has exactly the keys of the default profile:');
   });
 
   // ---- 3D-2b-3-4d: the step count follows the piece of ray (the +2.06 ms of the hero's hulls in the cockpit, 3D-2b-3-4c) ----
