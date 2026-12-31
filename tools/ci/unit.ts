@@ -142,8 +142,9 @@ import { buffersOf, hasRim, helperOrder, landCrew, landExtent, landFirst, landOr
 import { lattice } from '../../src/game/lattice';
 import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
 import { rims } from '../../src/game/landSeal';
-import { CUT_FROM, cutByCell, cutLarge, FILL } from '../../src/game/render/pieces';
+import { CUT_FROM, cutByCell, cutLarge, FILL, gather, GATHER, gatherCopies } from '../../src/game/render/pieces';
 import { FrameMeter } from '../../src/game/frameMeter';
+import { quickDraw } from '../../src/game/render/quickDraw';
 import { uniform } from '../../src/game/render/shared';
 import { surfaceOf, LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes, useCourseTones } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
@@ -2203,6 +2204,42 @@ test('uniforms: a value all objects share lives in the buffer of the pass, not i
   walk('src/game'); eq(bad, [], 'take uniform from render/shared.ts in:');
   const u = uniform(1) as { groupNode: { name: string }; onObjectUpdate(f: () => number): unknown }; eq(u.groupNode.name, 'render', 'shared value:'); u.onObjectUpdate(() => 2); eq(u.groupNode.name, 'object', 'value of its own:');
   eq(THREE.REVISION, '188', 'three.js has changed: compare Renderer._renderObjectDirect with src/game/render/quickDraw.ts, revision');
+});
+test('quick draw: the first resting object of a shader asks only for what nobody has asked for in this pass', () => {
+  // a renderer of three.js reduced to what render/quickDraw.ts touches: two shaders share one node, every call is written down
+  type Knot = { name: string; run?: () => void }; const log: string[] = [], frame = { renderId: 1, frameId: 1, updateNode: (n: Knot) => { log.push(n.name); }, updateBeforeNode: (n: Knot) => { log.push(n.name); n.run?.(); } };
+  const knot = (name: string): Knot => ({ name }), eye = knot('camera'), stateA = { updateBeforeNodes: [knot('shadow')], updateNodes: [eye, knot('a')], updateAfterNodes: [] }, stateB = { updateBeforeNodes: [], updateNodes: [eye, knot('b')], updateAfterNodes: [] };
+  const own = { groupNode: { shared: false } }, things = new Map<object, object>(); let value = 0;
+  class Fake {
+    _currentRenderBundle = null; _currentRenderContext = {}; info = { calls: 1 }; drawn = 0;
+    _objects = { get: (o: object) => things.get(o)! }; _geometries = { updateForRender: () => undefined }; _pipelines = { updateForRender: () => undefined, isReady: () => true };
+    _nodes = { nodeFrame: frame, getNodeFrameForRender: () => frame, needsRefresh: () => 'FULL', updateBefore: () => undefined, updateAfter: () => undefined, updateForRender: () => { log.push('lang'); } };
+    _bindings = { updateForRender: () => { if (value) { value = 0; this.backend.updateBinding(own); } }, updateSharedForRender: () => { log.push('puffer'); } };
+    backend = { updateBinding: (_b: unknown): void => undefined, draw: () => { this.drawn++; } };
+    _renderObjectDirect(..._a: unknown[]) { log.push('three'); }
+  }
+  const r = new Fake(); quickDraw(r as unknown as Parameters<typeof quickDraw>[0]);
+  const thing = (state: object, map: { version: number }) => { const o = new THREE.Mesh(), b = { isSampledTexture: true, textureNode: { value: map }, texture: map, version: map.version }; things.set(o, { getNodeBuilderState: () => state, getBindings: () => [{ bindings: [b] }], getAttributes: () => [] }); return { o, b }; };
+  const a = thing(stateA, { version: 1 }), b = thing(stateB, { version: 1 }), scene = { environmentIntensity: 1 }, draw = (o: THREE.Object3D) => { log.length = 0; r._renderObjectDirect(o, null, scene, null, null, null, null, null); return log.join(' '); };
+  const pass = () => { frame.renderId++; frame.frameId++; r.info.calls++; while ([a.o.id, b.o.id].some(i => (frame.frameId + i) % 8 === 0)) frame.frameId++; };
+  for (let i = 0; i < 3; i++) { pass(); eq([draw(a.o), draw(b.o)], ['lang', 'lang'], `check ${i + 1}:`); }
+  pass(); eq(draw(a.o), 'shadow camera a puffer', 'first of its shader:'); eq(draw(a.o), '', 'second time in the pass:'); eq(draw(b.o), 'b puffer', 'another shader, the camera is known already:');
+  // a shadow map is drawn inside the pass and leaves its camera behind
+  pass(); stateA.updateBeforeNodes[0].run = () => { r.info.calls++; }; eq(draw(b.o), 'camera b puffer', 'before the pass inside:'); eq(draw(a.o), 'shadow camera a puffer', 'after it the camera is asked for again:'); stateA.updateBeforeNodes[0].run = undefined;
+  pass(); a.b.textureNode.value = { version: 1 }; eq(draw(a.o), 'lang', 'another texture:'); a.b.texture = a.b.textureNode.value; pass(); a.b.texture.version = 2; eq(draw(a.o), 'lang', 'the same texture with a new picture:'); a.b.version = 2; pass(); eq(draw(a.o), 'shadow camera a puffer', 'at rest again:');
+  // a value of its own that changes while it stands still is found by the full check, from then on it is never late
+  pass(); value = 1; while ((frame.frameId + a.o.id) % 8) frame.frameId++; eq(draw(a.o), 'lang', 'eighth picture:'); pass(); eq(draw(a.o), 'lang', 'restless and first:'); eq(draw(a.o), '', 'restless, but not the first:');
+  pass(); draw(b.o); a.o.position.x = 1; a.o.updateMatrixWorld(); eq(draw(b.o), '', 'the other one still rests:'); eq(draw(a.o), 'lang', 'moved:');
+  const quad = Object.assign(new THREE.Mesh(), { isQuadMesh: true }); eq(draw(quad), 'three', 'a picture over the whole screen:'); ok(r.drawn > 12, 'nothing drawn');
+});
+test('pieces: parts of a bridge that stand side by side become one mesh, no triangle is lost and the dice of the race stay the same', () => {
+  const box = (x: number, z: number, uv = true) => { const g = new THREE.BoxGeometry(2, 3, 4).translate(x, 5, z); g.clearGroups(); if (!uv) g.deleteAttribute('uv'); return g; }, make = () => { const list: THREE.BufferGeometry[] = []; for (let i = 0; i < 60; i++) list.push(box(i * 9, (i % 3) * 2), box(i * 9, 40, false)); const none = box(0, 0); none.setIndex([]); list.push(none); return list; };
+  const corners = (list: THREE.BufferGeometry[]) => list.flatMap(g => Array.from(g.index!.array, i => ['X', 'Y', 'Z'].map(k => (g.attributes.position as unknown as Record<string, (i: number) => number>)[`get${k}`](i).toFixed(3)).join())).sort();
+  const parts = make(), before = corners(parts), old = Math.random; let throws = 0; Math.random = () => { throws++; return 0.5; }; let one: THREE.BufferGeometry[]; try { one = gather(parts); one.forEach(() => new THREE.Object3D()); } finally { Math.random = old; }
+  let plain = 0; Math.random = () => { plain++; return 0.5; }; try { parts.forEach(() => new THREE.Object3D()); } finally { Math.random = old; }
+  eq(corners(one).length, before.length, 'corners:'); eq(corners(one).join('|') === before.join('|'), true, 'same corners:'); eq(throws, plain, 'dice thrown:'); ok(one.length <= 10, `${one.length} meshes of 120 parts`);
+  const at = Array.from({ length: 30 }, (_, i) => new THREE.Matrix4().makeRotationY(i).setPosition(i * 7, 1, -3)), lamp = new THREE.CylinderGeometry(0.2, 0.3, 2, 8), rows = gatherCopies(lamp, at, 90); eq(corners(rows).join('|') === corners(at.map(m => lamp.clone().applyMatrix4(m))).join('|'), true, 'copies stand where they belong:'); ok(rows.length <= 4, `${rows.length} meshes of 30 copies`);
+  for (const g of one) { const s = g.boundingBox!.getSize(new THREE.Vector3()); ok(Math.max(s.x, s.z) <= GATHER + 5, `a piece of ${Math.max(s.x, s.z).toFixed(0)} m`); } ok(gather(make(), GATHER, 40).every(g => g.index!.count / 3 <= 40), 'more triangles than allowed');
 });
 test('frame meter: a slow picture is shown as slow, and a pause in the background is none', () => {
   const m = new FrameMeter(); for (let i = 0; i < 12; i++) m.tick(0.1); eq(m.fps, 10, 'ten pictures a second:'); for (let i = 0; i < 30; i++) m.tick(0.25); eq(m.fps, 4, 'four pictures a second:');

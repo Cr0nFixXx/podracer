@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `c93ac0ed34e8685decc370b5cac0471f8676be0d`
+**Last Successful Commit:** `aceab35569bbc63ccbdd00606181bd87d1edf4ce`
 
 **Remote:** `origin`
 
@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 61
+**Session Number:** 62
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -130,8 +130,8 @@ Part of the Skill: arena-wa-state
    - [x] *2LZE: Ando Prime ohne Holz: Stollen, Galerien, Förderturm, Harfe, Schutzstation, Brückenträger aus Stahl, Horn und Druckhülle (Rückmeldung in Issue #48)*
    - [x] *2OG: Dschungelfluss-Sprint und Kronendach-Ring: Fahrbahn bei Nacht lesbar*
    - [x] *2NT: Aschefall-Sprint: Aschehauben statt Giebeldächer, Glasbogen mit echter Geometrie, Bandwerk ohne Schachbrett*
-   - [ ] *2PD: Aquilaris: Tunnel in einem Riffrücken statt im Stahlkasten*
-   - [ ] *2MU: Malastare-100-Sprint: Tor und Haube ohne Flickenteppich*
+   - [x] *2PD: Aquilaris: Tunnel in einem Riffrücken statt im Stahlkasten*
+   - [x] *2MU: Malastare-100-Sprint: Tor und Haube ohne Flickenteppich*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -142,6 +142,7 @@ Part of the Skill: arena-wa-state
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
    - [x] *4BC: Löcher in Bergen: zerschnittene Netze behielten die alte Streifenliste*
+   - [ ] *4BD: Sprünge beim Wechsel der Detailstufe messen und beseitigen (4B, Punkt 4)*
    - [ ] *4C: Shader und Ladezeit*
    - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
    - [x] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
@@ -184,11 +185,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MU
+**Step:** 4BD
 
 **Status:** `PENDING_CHECKS`
 
-**2PD und 2MU:** Sitzung 61 (Agent 9D). Rundfahrt über alle 17 Strecken (68 Blicke, Ultra): keine Löcher, nichts schwebt. Zwei Mängel gefunden und behoben: Der Tunnel des Hufeisenriff-Sprints lag in einem nackten Stahlkasten auf dem Strand, Tor und Haube des Malastare-100-Sprints sahen aus wie Flickwerk. [Bericht](docs/verlauf/2026-12-31-ohne-holz.md)
+**4BD:** Sitzung 62 (Agent 9D). Die drei offenen Punkte aus 4B zuerst gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Der Engpass ist der Prozessor. Gemeinsame Werte werden jetzt nur einmal je Durchgang aufgefrischt (`quickDraw.ts`), das spart am Dschungelfluss 7 % und am Boonta-Kessel 4 % Prozessorzeit je Bild. Brückenteile und Laternen sind zusammengefasst (`pieces.ts`). Alle 17 Strecken ohne Meldung der Karte. Ziel 1.500 Aufrufe je Bild: 13 von 17 erreicht. [Bericht](docs/verlauf/2026-12-31-zeichenweg.md)
+
+**2PD und 2MU:** abgenommen auf `aceab35`. Sitzung 61 (Agent 9D). Rundfahrt über alle 17 Strecken (68 Blicke, Ultra): keine Löcher, nichts schwebt. Zwei Mängel gefunden und behoben: Der Tunnel des Hufeisenriff-Sprints lag in einem nackten Stahlkasten auf dem Strand, Tor und Haube des Malastare-100-Sprints sahen aus wie Flickwerk. [Bericht](docs/verlauf/2026-12-31-ohne-holz.md)
 
 **2OG und 2NT:** Sitzung 61 (Agent 9D). Durchsicht der neuen Orte bei Nacht, im Sturm und auf WebGL2 (90 Blicke): keine Fehler an den Orten, aber zwei andere Mängel. Auf beiden Waldstrecken war die Fahrbahn bei Nacht schwarz, sie hat jetzt eigenes Fülllicht. Auf dem Aschefall-Sprint standen Häuser mit Giebeldach, ein Glasbogen aus 3,5 m langen Kanten und eine Fassade wie ein Schachbrett, alle drei sind neu. [Bericht](docs/verlauf/2026-12-31-ohne-holz.md)
 
@@ -297,6 +300,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/quickDraw.ts` (`refresh`), `render/pieces.ts` (`gather`, `gatherCopies`), `world.ts` (Brücken), `courses/canopy.ts` (Laternen), `tools/harness/sprung.js` (neu), `tools/ci/unit.ts` (zwei neue Tests): 4BD.
 - `src/game/world.ts` (`reefFlank`, `reef` in `buildTunnel`), `src/game/buildings/pieces.ts` (`plates`), `src/game/courses/pipeworks.ts` (`LINING`): 2PD und 2MU.
 - `src/game/environment.ts` (Nacht der Welt `jungle`, `own`), `src/game/render/obsidian.ts` (`scar`, `glassArch`), `src/game/beltWorks.ts` (`tiled`), `tools/blender/mustafar.py` (`dach`), `src/assets/kits/mustafar.json` (sieben Teile, ein Stoff), `tools/ci/unit.ts` (zwei neue Tests), `docs/regeln/strecken.md`, `umwelt.md`, `docs/verlauf/2026-12-31-ohne-holz.md`: 2OG und 2NT.
 - `src/game/courses/iceTech.ts` (neu), `howler.ts` (`minework`, `windingTower`, `windHarp`, `spotsOf`), `frost.ts` (`gallery`, Kloster), `src/game/buildings/pieces.ts` (Bauart der Eiswelt), `tools/ci/unit.ts` (zwei Netznamen): Stahl, Horn und Druckhülle statt Holz (2LZE).
@@ -421,7 +425,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T15:08Z | 2PD, 2MU | `THIS` | `s61_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T17:20Z | 4BD | `THIS` | `s62_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T17:15Z | 4BD | Arbeitsbaum | Alle 17 Strecken in Ultra an je drei Stellen: Meldungen, Bild gegen den langen Weg, Aufrufe (GPU-Sandbox), zwei Strecken auf WebGL2, gezielte Modultests, Typprüfung | PASS | 0 Meldungen, Unterschied überall unter dem Rauschen. Erster Stand verworfen: Die Kantenglättung tauscht Texturen, 2.000 Meldungen. |
+| 2026-12-31T16:27Z | 2PD, 2MU | `aceab35569bbc63ccbdd00606181bd87d1edf4ce` | `s62_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 581 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T15:06Z | 2PD, 2MU | Arbeitsbaum | Rundfahrt mit 68 Blicken, danach acht Blicke auf Riff, Küstenlauf und Tor (GPU-Sandbox, Ultra), 44 gezielte Modultests, Typprüfung | PASS | Portal ist eine Felsnase, Flanke ohne gestreckte Textur, Tor in einem Ton. |
 | 2026-12-31T15:05Z | 2OG, 2NT | `c93ac0ed34e8685decc370b5cac0471f8676be0d` | `s61_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 581 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T14:49Z | 2OG, 2NT | Arbeitsbaum | Acht Blicke der Verfolgerkamera bei Nacht und sechs auf dem Aschefall-Sprint, vorher und nachher (GPU-Sandbox, Ultra), rund 20 gezielte Modultests, zwei neue, 25 Bauteile gegen `HEAD` | PASS | Fahrbahn überall zu lesen, alte Teile unverändert. |
@@ -682,7 +688,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2PD: Riffrücken über den Meerestunneln; 2MU: Platten auf Malastare in einem Ton; 2OG, 2NT: Quittung.
+- `THIS`: 4BD: gemeinsame Werte nur einmal je Durchgang, Brückenteile und Laternen zusammengefasst; 2PD, 2MU: Quittung.
+- **`aceab35569bbc63ccbdd00606181bd87d1edf4ce`:** 2PD: Riffrücken über den Meerestunneln; 2MU: Platten auf Malastare in einem Ton; 2OG, 2NT: Quittung.
 - **`c93ac0ed34e8685decc370b5cac0471f8676be0d`:** 2OG: Waldstrecken bei Nacht lesbar; 2NT: Aschefall-Sprint nachgebessert; 2LZE: Quittung.
 - **`89857014fc2b7b03b27efac3b8b8c83d58543328`:** 2LZE: Ando Prime ohne Holz; 4BC, 2OF: Quittung.
 - **`e4a26cec9e3003e591b298c56ce879334cbb4e75`:** 2OF: neue Orte mit mehr Technik; davor im selben Push 4BC: Löcher in Bergen behoben.

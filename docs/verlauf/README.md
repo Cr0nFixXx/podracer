@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Zeichenweg: gemeinsame Werte nur einmal, Brücken aus einem Stück](2026-12-31-zeichenweg.md) | Prozessorzeit alt gegen neu im Wechsel auf zwei Strecken, alle 17 Strecken auf Meldungen, Bild und Aufrufe geprüft, zwei neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Ohne Holz, mit Licht: Ando Prime, Baroonda bei Nacht, Aschefall-Sprint, Hufeisenriff](2026-12-31-ohne-holz.md) | Neue Orte aller Welten bei Nacht, im Sturm und auf WebGL2 angesehen (90 Blicke), Umbauten vorher und nachher, zwei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 31.12. | [Löcher im Berg: ganze Bergflanken fehlten](2026-12-31-loecher-im-berg.md) | Modultest erst rot, dann grün, 44 Blicke zur Seite auf beiden Strecken von Ando Prime vorher und nachher, Pflichtlauf. Übrige Strecken nicht einzeln verglichen |
 | 31.12. | [Ando Prime und Baroonda: acht neue Erzählorte](2026-12-31-ando-baroonda-orte.md) | 24 Orte aus der Nähe und aus der Anfahrt auf WebGPU angesehen, zwei neue Modultests, 35 gezielte, Pflichtlauf. Bildrate nicht gemessen |

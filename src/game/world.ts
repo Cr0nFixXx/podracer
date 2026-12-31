@@ -83,7 +83,7 @@ import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS,
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
-import { cutLarge } from './render/pieces';
+import { cutLarge, gather } from './render/pieces';
 import { lampsOn, shadowLamps, Sight, type ShadowBox } from './sight';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { ForestRuins, RUIN_ROOM, ruinSites } from './forestRuins';
@@ -1239,39 +1239,39 @@ function buildBridges(
     return true;
   };
   if (onBaroonda(td)) { // (2OA: arches of cut stone, and walls of dry stone where other worlds have rails of steel)
-    const parts = [...riverBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...riverEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Flussbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    const parts = [...riverBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...riverEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const cut of gather(parts.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, builds.solid); me.name = 'Flussbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onRing(td)) { // (2OB: whole trunks bound with copper, felled stems along the road)
     const a = trunkBridges({ td, heightAt, clearLower, geometry: geoQ }), b = trunkEdges({ td, geometry: geoQ }), bark = barkSkin(true), lanes = lanesOf(td); disp.push(bark);
-    for (const [parts, mat] of [[[...a.solid, ...b.solid], builds.solid], [[...a.stone, ...b.stone], bark]] as const) for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, mat); me.name = 'Stammbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    for (const [parts, mat] of [[[...a.solid, ...b.solid], builds.solid], [[...a.stone, ...b.stone], bark]] as const) for (const cut of gather(parts.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, mat); me.name = 'Stammbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onTide(td)) { // (2PA, 2PB: vaults of shell lime or trunks of coral, and a border of the same where a rail of steel ran)
-    const parts = [...tideBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...tideEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Gezeitenbau'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    const parts = [...tideBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...tideEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const cut of gather(parts.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, builds.solid); me.name = 'Gezeitenbau'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onMoon(td)) { // (2QA, 2QB: girders of six-sided frames, or the trusses of old cranes, and a kerb or rubble where a rail of steel ran)
-    const parts = [...moonBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...moonEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Mondbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    const parts = [...moonBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...moonEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const cut of gather(parts.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, builds.solid); me.name = 'Mondbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (hasEmberBridges(td)) { // (2MR, 2NR: pipes in ring frames, hoops with skins, segments of ceramic, arches of tuff, and a border of the same where a rail of steel ran)
-    const parts = [...emberBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...emberEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Glutbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    const parts = [...emberBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...emberEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const cut of gather(parts.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, builds.solid); me.name = 'Glutbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onIlum(td)) { // (2RA, 2RB: slabs of slate over standing blades, or three chords of pale stone with glass between them, and a border of the same where a rail of steel ran)
-    const parts = [...ilumBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...ilumEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const g of parts) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, builds.solid); me.name = 'Klangbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    const parts = [...ilumBridges({ td, heightAt, clearLower, geometry: geoQ }).solid, ...ilumEdges({ td, geometry: geoQ }).solid], lanes = lanesOf(td); for (const cut of gather(parts.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, builds.solid); me.name = 'Klangbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (onAndo(td)) { // (2LU: the ice courses build with ice and copper, with slate and sails; the rails of the road stay)
     const parts = iceBridges({ td, heightAt, clearLower, geometry: geoQ }), ice = glacierSkin(), lanes = lanesOf(td); disp.push(ice);
-    for (const [list, mat] of [[parts.solid, builds.solid], [parts.stone, ice]] as const) for (const g of list) { const cut = cutBuilt(g, lanes), me = new THREE.Mesh(cut, mat); me.name = 'Eisbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
+    for (const [list, mat] of [[parts.solid, builds.solid], [parts.stone, ice]] as const) for (const cut of gather(list.map(g => cutBuilt(g, lanes)))) { const me = new THREE.Mesh(cut, mat); me.name = 'Eisbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(cut); }
     return [];
   }
   if (hasDesertBridges(td)) { // (2KU: the three courses of the desert build their own, no steel box and no strips of light)
     const parts = desertBridges({ td, heightAt, clearLower, geometry: geoQ }), mats: [THREE.BufferGeometry[], THREE.Material][] = [[parts.solid, builds.solid], [parts.stone, stone]];
     const lanes = lanesOf(td); // (2KZA: where a bridge joins another road its ribs and plates lay across that road)
-    for (const [list, mat] of mats) for (const g of list) { const me = new THREE.Mesh(cutBuilt(g, lanes), mat); me.name = 'Wüstenbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
+    for (const [list, mat] of mats) for (const g of gather(list.map(q => cutBuilt(q, lanes)))) { const me = new THREE.Mesh(g, mat); me.name = 'Wüstenbrücke'; me.castShadow = me.receiveShadow = true; group.add(me); disp.push(g); }
     // (2KW: the edges of the road, one mesh per 300 m and material)
     const edges = desertEdges({ td, heightAt, geometry: geoQ });
     for (const [list, mat] of [[edges.solid, builds.solid], [edges.stone, stone]] as const) {

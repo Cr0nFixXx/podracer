@@ -12,6 +12,7 @@ import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../
 import { isStory, storyFloor } from './ando';
 import { onRing, type Home, type Stand } from './baroonda';
 import { beside, CourseSet, h2, v3, type Input, type Place } from './shared';
+import { gatherCopies } from '../render/pieces';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const { abs, dot, float, fract, length, mix, normalize, normalView, oneMinus, positionViewDirection, pow, smoothstep, texture, time, uv, vec2, vec3, vec4 } = TSLmod as any;
@@ -121,9 +122,11 @@ export class Kronenring extends CourseSet {
   /** lamps from the road to the door of a tower, and a loose row of them along the road before it */
   private path(t: Stand, edgeDist: Input['edgeDist'], heightAt: Input['heightAt']) {
     const S = this.o.td.main.samples, N = S.length, s = S[t.i], door = v3(18 * t.k, 0, 0).applyAxisAngle(v3(0, 1, 0), t.yaw).add(v3(t.x, 0, t.z)), gate = beside(s, t.side * (s.hw + 7)), dx = door.x - gate.x, dz = door.z - gate.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, n = Math.floor(L / 7);
-    const lamp = (x: number, z: number, yaw: number, k: number) => { if (edgeDist(x, z) < 3.6) return; const m = this.show('harzlaterne', k); if (!m) return; m.position.set(x, heightAt(x, z) - 0.15, z); m.rotation.y = yaw; this.stay(m, 560); };
+    const K = kitPart('harzlaterne'), lamps: THREE.Matrix4[] = [], up = v3(0, 1, 0), lamp = (x: number, z: number, yaw: number, k: number) => { if (K && edgeDist(x, z) >= 3.6) lamps.push(new THREE.Matrix4().compose(v3(x, heightAt(x, z) - 0.15, z), new THREE.Quaternion().setFromAxisAngle(up, yaw), v3(k, k, k))); };
     for (let i = 0; i <= n; i++) for (const w of [1, -1]) { const q = i / Math.max(1, n), bend = 4 * Math.sin(q * Math.PI * 1.3 + t.i); lamp(gate.x + dx * q - uz * (w * 2.9 + bend), gate.z + dz * q + ux * (w * 2.9 + bend), h2(i, t.i + w) * 6, 1.05 + 0.3 * h2(i, w + 3)); }
     for (let j = -7; j <= 7; j++) for (const sd of [1, -1]) { const q = S[(t.i + j * 9 + (sd > 0 ? 4 : 0) + N) % N]; if (q.gap || q.roof || q.bridge || q.lake || q.openL || q.openR || q.underpass) continue; const p = beside(q, sd * (q.hw + 4.4 + 1.6 * h2(j + t.i, sd + 9))); lamp(p.x, p.z, facing(q, sd), 1.25 + 0.3 * h2(j, sd + 15)); }
+    // (4BD: one mesh per stretch instead of one per lamp, 96 of the 1,960 draws of a picture)
+    if (K) for (const g of gatherCopies(K.geometry, lamps, 90)) { const m = this.solid(g, this.o.skins.solid, this.group, 'harzlaterne'), b = g.boundingSphere!; this.things.push({ m, x: b.center.x, z: b.center.z, far: (560 + b.radius) ** 2 }); }
   }
   /** Copper ribs in the tunnels, which lead through trunks that lie under the hill; in the cave the roof has fallen in twice: daylight and rain come down there. */
   private underground() {

@@ -4,6 +4,7 @@
 // into cells. Every piece keeps the vertices of the whole (same buffers on the card, not a vertex more) and has an index and bounds of its
 // own, so three.js, the shadow boxes and render/behind.ts can leave out what nobody needs. The picture stays the same to the last triangle.
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { trackTiles } from '../trackMesh';
 
 /** From this many triangles and this extent (m) on a mesh is cut, into cells of at least this size (m). A piece holds this many triangles on
@@ -44,4 +45,30 @@ function cut(root: THREE.Object3D): THREE.BufferGeometry[] {
     parts.forEach((g, i) => { if (!i) { m.geometry = g; return; } const q = m.clone(false); q.geometry = g; m.parent!.add(q); });
   }
   return made;
+}
+
+/** Parts that stand side by side become one mesh per stretch of this length (m), up to this many triangles. */
+export const GATHER = 140, GATHER_MOST = 90_000;
+const trianglesOf = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const kindOf = (g: THREE.BufferGeometry) => Object.keys(g.attributes).sort().map(k => { const a = g.attributes[k]; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.array.constructor.name}`; }).join() + (g.index ? '|i' : '');
+/** The opposite of `cutByCell` (4BD, 31.12.2026): a bridge was some fifty meshes of one material, each of them two draws per picture, 279 on
+ *  the bridges of the moon alone. Neighbours with the same vertex data are put together; they stay short enough for render/behind.ts to leave
+ *  out what a wall hides. Takes the parts over: use only what comes back, and only for what never moves. The dice of the race stay as they were:
+ *  every mesh that is no longer made would have thrown them for its name. */
+export function gather(parts: THREE.BufferGeometry[], cell = GATHER, most = GATHER_MOST): THREE.BufferGeometry[] { return together(() => parts, parts.length, cell, most); }
+/** The same for copies of one small part (lamps along a path): one mesh per stretch, `at` = where each copy stands. */
+export function gatherCopies(part: THREE.BufferGeometry, at: THREE.Matrix4[], cell = GATHER, most = GATHER_MOST): THREE.BufferGeometry[] { return together(() => at.map(m => part.clone().applyMatrix4(m)), at.length, cell, most); }
+function together(take: () => THREE.BufferGeometry[], count: number, cell: number, most: number): THREE.BufferGeometry[] {
+  const dice = Math.random; let seed = 20261231; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const out: THREE.BufferGeometry[] = [];
+  try {
+    const parts = take();
+    const open = new Map<string, { list: THREE.BufferGeometry[]; n: number }>(), all: THREE.BufferGeometry[][] = [], c = new THREE.Vector3();
+    for (const g of parts) {
+      const n = trianglesOf(g); if (!n) { g.dispose(); continue; } if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox!.getCenter(c);
+      const key = `${kindOf(g)}|${Math.floor(c.x / cell)}|${Math.floor(c.z / cell)}`; let q = open.get(key); if (!q || q.n + n > most) { q = { list: [], n: 0 }; open.set(key, q); all.push(q.list); } q.list.push(g); q.n += n;
+    }
+    for (const list of all) { const one = list.length > 1 ? mergeGeometries(list) : null; if (!one) { out.push(...list); continue; } one.name = list[0].name; one.computeBoundingBox(); one.computeBoundingSphere(); for (const g of list) g.dispose(); out.push(one); }
+  } finally { Math.random = dice; }
+  for (let i = out.length; i < count; i++) THREE.MathUtils.generateUUID(); return out;
 }
