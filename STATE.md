@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `27a3470d290d328e00034c3b386a330c7e44f1f1`
+**Last Successful Commit:** `a67ece165128ed14a05fe5302c7164fee544866f`
 
 **Remote:** `origin`
 
@@ -133,8 +133,8 @@ Part of the Skill: arena-wa-state
    - [x] *2PD: Aquilaris: Tunnel in einem Riffrücken statt im Stahlkasten*
    - [x] *2MU: Malastare-100-Sprint: Tor und Haube ohne Flickenteppich*
    - [x] *2NU: Magma-Inferno: Hochbahn und Galerie ohne Stoß und ohne Wandkontakt an der Gabelung*
-   - [ ] *2MV: Malastare, beide Strecken: je eine Gabelung mit drei Wegen, drei neue Hochbahnen mit eigenem Gesicht*
-   - [ ] *2NV: Magma-Inferno: Weitsprung über 114 m und Abwurf auf der langen Geraden unter der Hochbahn*
+   - [x] *2MV: Malastare, beide Strecken: je eine Gabelung mit drei Wegen, drei neue Hochbahnen mit eigenem Gesicht*
+   - [x] *2NV: Magma-Inferno: Weitsprung über 114 m und Abwurf auf der langen Geraden unter der Hochbahn*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -190,7 +190,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2NV
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2NV:** Sitzung 63 (Agent 9D). Offener Punkt aus dem Schluchtenauftrag (`TODO.md`). Magma-Inferno: Weitsprung bei 69 % der Runde, 310 m hinter der Lücke ein Abwurf. Alle vier Nebenwege und alle Tunnel bleiben. Der Weitsprung in der Heulerschlucht ist zurückgenommen: Pflichtlauf auf `3e1c925` rot, er halbierte das Pulverschneefeld. [Bericht](docs/verlauf/2026-12-31-weitspruenge.md)
 
@@ -248,7 +248,6 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-0. **2MV und 2NV abnehmen:** `s63_gates.sh <SHA>` auf der CPU-Sandbox, dann Bericht, Quittung, Nachtrag in Issue #43.
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -384,6 +383,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2MV, 2NV:** Gabelungen mit drei Wegen auf beiden Strecken von Malastare, Weitsprung und Abwurf auf Magma-Inferno. Beleg: Pflichtprüfungen auf `a67ece165128ed14a05fe5302c7164fee544866f`, Berichte [Gabelungen](docs/verlauf/2026-12-31-malastare-gabelungen.md) und [Weitsprung](docs/verlauf/2026-12-31-weitspruenge.md).
 - **2OG, 2NT:** Waldnacht lesbar, Aschefall-Sprint nachgebessert. Beleg: Pflichtprüfungen auf `c93ac0ed34e8685decc370b5cac0471f8676be0d`, [Bericht](docs/verlauf/2026-12-31-ohne-holz.md).
 - **2LZE:** Ando Prime ohne Holz. Beleg: Pflichtprüfungen auf `89857014fc2b7b03b27efac3b8b8c83d58543328`, [Bericht](docs/verlauf/2026-12-31-ohne-holz.md).
 - **4BC, 2OF:** Löcher in Bergen geschlossen, neue Orte auf Ando Prime und Baroonda mit mehr Technik. Beleg: Pflichtprüfungen auf `e4a26cec9e3003e591b298c56ce879334cbb4e75`, Berichte [Löcher](docs/verlauf/2026-12-31-loecher-im-berg.md) und [Orte](docs/verlauf/2026-12-31-ando-baroonda-orte.md).
@@ -438,7 +438,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| | 2MV, 2NV | `THIS` | `s63_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T22:42Z | 2MV | Arbeitsbaum | Bildzeit auf den neuen Bahnen mit und ohne ihre Bauten im Wechsel, Nacht, Sturm und WebGL2 in Stichproben (GPU-Sandbox, Ultra) | PASS | Ballonallee 45,7 → 48,9 ms, Laugenleitung 49,2 → 50,8, Kolonnen 50,7 → 51,2. Erste Messung verworfen: Die Kamera stand am Start. |
+| 2026-12-31T22:41Z | 2MV, 2NV | `a67ece165128ed14a05fe5302c7164fee544866f` | `s63_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 584 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T22:27Z | 2MV, 2NV | `3e1c925f6c737cbd71371a05e139bacfd65a83e3` | `s63_gates.sh` auf der CPU-Sandbox | FAIL | Strecken, Pods, Netztest und beide Builds grün, der Tunneltest aus 2MV auch. 1 von 584 rot: `snow: fresh powder holds a pod`, 0,908 statt 0,85 bis 0,90. Ursache: Der Weitsprung der Heulerschlucht lag im Pulverschneefeld (924 → 490 m). Zurückgenommen. |
 | 2026-12-31T22:12Z | 2NV | Arbeitsbaum | 20 Varianten gebaut und geflogen, 20 gezielte Modultests (Sprünge, Abwürfe, Tunnel, Nebenwege, Mustafar, Heulerschlucht), neun Blicke auf der GPU-Sandbox (Ultra, Tag), Typprüfung | PASS | Acht Nebenwege 2,7 bis 4,5 s schneller, kein Wandkontakt, Tunnel unverändert. |
 | 2026-12-31T22:06Z | 2MV | `9736ba0a013adde09d7fbbfa28383c00b33c213f` | `s63_gates.sh` auf der CPU-Sandbox | FAIL | Strecken, Pods, Netztest und beide Builds grün, 1 von 584 Modultests rot: `tunnels: a long tunnel with a wanted place`, „no track with 520 m of plain road“. Ursache im Aufbau des Tests, siehe 2MV. |
@@ -708,7 +709,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2NV: Weitsprung der Heulerschlucht zurückgenommen, Berichte berichtigt.
+- `THIS`: 2MV, 2NV: Quittung. Nur Dokumente.
+- **`a67ece165128ed14a05fe5302c7164fee544866f`:** 2NV: Weitsprung der Heulerschlucht zurückgenommen, Berichte berichtigt.
 - **`3e1c925f6c737cbd71371a05e139bacfd65a83e3`:** 2NV: Weitsprung auf Magma-Inferno und in der Heulerschlucht; 2MV: Aufbau eines Tests, Bericht, Regeln. Ein Modultest rot.
 - **`9736ba0a013adde09d7fbbfa28383c00b33c213f`:** 2MV: Gabelungen mit drei Wegen auf beiden Strecken von Malastare. Ein Modultest rot.
 - `26d9a56c40f3757014dcc2db58178079514d90cf`: 2NU: Quittung. Nur Dokumente.

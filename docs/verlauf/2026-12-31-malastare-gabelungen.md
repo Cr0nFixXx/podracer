@@ -34,8 +34,20 @@ Fern stehende Blasen (ab 430 m) zeichnet eine einfache Fernstufe mit 898 statt 2
 
 Der Malastare-100 hat drei statt vier Standardtunnel. Der vierte stand dort, wo jetzt der innere Weg einmündet.
 
+## Rechenzeit
+
+GPU-Sandbox (Radeon Pro VII), Ultra, 1920 x 1080, Kamera steht fest auf der neuen Bahn, Bauten im Wechsel ein und aus.
+
+| Stelle | ohne Bauten | mit Bauten |
+|---|---:|---:|
+| Methan-Derby, Ballonallee | 45,7 ms | 48,9 ms (+7 %) |
+| Malastare-100, Laugenleitung | 49,2 ms | 50,8 ms (+3 %) |
+| Malastare-100, Destillierkolonnen | 50,7 ms | 51,2 ms (+1 %) |
+
+Der Messlauf ab dem Start (15 s, alt gegen neu) erreicht die neuen Bahnen nicht: Methan-Derby 57,8 → 54,1 ms, Malastare-100 70,9 → 73,0 ms.
+
 ## Offen
 
 - Von keinem Menschen geflogen.
-- WebGL2, Splitscreen und Methansturm nicht angesehen.
-- Bildrate siehe [STATE.md](../../STATE.md), Abschnitt CHECKS.
+- Nacht, Methansturm und WebGL2 nur in Stichproben angesehen, Splitscreen nicht.
+- Auf der RTX 4090 nicht gemessen.

@@ -7,7 +7,7 @@
 | Datum | Änderung | Nachweis |
 |---|---|---|
 | 31.12. | [Magma-Inferno: Weitsprung und Abwurf](2026-12-31-weitspruenge.md) | Zehn Varianten gebaut und geflogen, gezielte Modultests, fünf Blicke auf WebGPU, Pflichtlauf. Der Sprung in der Heulerschlucht ist zurückgenommen. Von keinem Menschen geflogen |
-| 31.12. | [Malastare: Gabelungen mit drei Wegen](2026-12-31-malastare-gabelungen.md) | Alle neun Nebenwege von einem Gegner geflogen, acht Querungen gemessen, 25 Blicke bei Tag und Nacht auf WebGPU, ein neuer Modultest, Messlauf alt gegen neu, Pflichtlauf. WebGL2 nicht angesehen |
+| 31.12. | [Malastare: Gabelungen mit drei Wegen](2026-12-31-malastare-gabelungen.md) | Alle neun Nebenwege von einem Gegner geflogen, acht Querungen gemessen, 25 Blicke bei Tag und Nacht auf WebGPU, ein neuer Modultest, Bildzeit vor Ort mit und ohne Bauten, Pflichtlauf. Sturm und WebGL2 in Stichproben |
 | 31.12. | [Magma-Inferno: zwei Gabelungen ohne Stoß](2026-12-31-magma-gabelungen.md) | Beide Wege vorher und nachher von einem Gegner geflogen, je drei Bilder, 48 gezielte Modultests, Pflichtlauf. Von keinem Menschen geflogen |
 | 31.12. | [Zeichenweg: gemeinsame Werte nur einmal, Brücken aus einem Stück](2026-12-31-zeichenweg.md) | Prozessorzeit alt gegen neu im Wechsel auf zwei Strecken, alle 17 Strecken auf Meldungen, Bild und Aufrufe geprüft, zwei neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Ohne Holz, mit Licht: Ando Prime, Baroonda bei Nacht, Aschefall-Sprint, Hufeisenriff](2026-12-31-ohne-holz.md) | Neue Orte aller Welten bei Nacht, im Sturm und auf WebGL2 angesehen (90 Blicke), Umbauten vorher und nachher, zwei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
