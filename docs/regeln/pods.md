@@ -98,6 +98,8 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 
 - Finnen und Schwingen entstehen in [leitwerk.py](../../src/assets/pods/blender/leitwerk.py): `plan` nimmt den Umriss, `bay` baut daraus Felder mit Profil. **Der Umriss aus `podCockpits.ts` bleibt**, daran hängt die gemessene Hülle (Test `Leitwerk:`).
 - `belly` setzt das Schwebewerk aus vier Bausteinen zusammen. Es steht nie frei: Die Streben messen den Rumpf mit `PartBuilder.underside`.
+- **Ab „Hoch“ trägt jede Gondel das offene Tragwerk** (31.12.2026, 3ZU), nur Gegner unter „Ultra“ behalten die Platte. Wer keine Dreiecke frei hat, kommt in `LEAN` und bekommt dieselbe Bauart aus einfachen Körpern (`leanCarrier`, rund 300 Dreiecke).
+- **`underside` immer mit unterer und oberer Grenze aufrufen.** Ohne Grenze findet sie Flügel und Finnen statt des Rumpfs. Neue Streben in `Kit.struts` eintragen, dann prüft der Test `Schwebewerk:`, ob sie im Rumpf enden.
 - Liegende Sitze unter geschlossener Kanzel mit `low` bauen, sonst steht die Kopfstütze im Freien.
 - **Jede Gondel auch von hinten und unten ansehen**, das ist der Blick der Verfolgerkamera.
 - **Neue Blender-Teile vor der Pflichtprüfung mit der Gruppe `Blender` testen** (30 s): ab „Ultra“ mindestens 2 % abgenutzte Ecken, also irgendwo eine Fase, und unter 1 % umgeklappte Dreiecke. Fase und Bohrung am selben dünnen Feld vertragen sich nicht.
