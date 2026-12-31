@@ -34,6 +34,7 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 3. Hindernisse über die Route verteilen, Seiten wechseln, Landungen und Einfahrten frei lassen. Nicht die Hauptstrecke mit Rotoren oder Toren künstlich verlangsamen, um einen Zeitgewinn zu erzeugen. Eine neue Route zusammen mit allen bestehenden planen und erneut messen.
 4. Warnungen des Builders auswerten: Ungültige Routen kann er auslassen. Anzahl, Art, Untergrund, Mündungen und Deckfreiheit an `td.paths` bestätigen. Karte, Gegnerfahrt und [Einfahrtsprüfung](tests.md) ergänzen einander.
 5. Den Zeitgewinn mit `routes.ts` vergleichen. Entwurfsziel: 2 bis 5 Sekunden. Der feste CI-Vergleich verlangt **mehr als 1 und weniger als 6 Sekunden**, über fünf Sekunden tatsächliche Fahrt auf der Nebenstrecke und keine Havarie. Die Einfahrt soll ohne Wandkontakt mindestens 85 % des Tempos halten, die Änderung der Vertikalgeschwindigkeit an den Übergängen höchstens 15 m/s betragen. Die [verbliebenen Ausnahmen](../../TODO.md) sind keine gelockerten Grenzen für neue Kurse.
+6. **Gabelung im Gefälle** (31.12.2026): Fällt oder steigt die Hauptstrecke an der Ausfahrt mit mehr als rund 8 %, `hug: true` setzen. Der Nebenweg hält dann die Höhe der Hauptstrecke, bis sich die Fahrbahnen getrennt haben. Der Test `alts: a rival sent` misst Stoß, Tempo und Wandkontakt.
 
 **Gabelungen mit drei und vier Wegen** (28.12.2026, Vorgabe des Auftraggebers: gleichwertige Wege):
 

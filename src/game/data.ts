@@ -332,7 +332,8 @@ export type CP = [number, number, number, number];
  *  in the rock on natural ground, may not cross anything · 'gorge' = a side canyon under the open sky, between rock walls on natural
  *  ground, may not cross anything either · 'tube' (2026-12-08, only on a world with a sea) = a glass tube under the sea: the builder
  *  dives it by itself (the heights `y` are ignored), it may not come near another road. `hw` = half width in metres (default 14). */
-export interface AltDef { pts: [number, number, number][]; kind: 'deck' | 'mine' | 'gorge' | 'tube'; hw?: number }
+export interface AltDef {
+  /** the route keeps the height of the main road until the two have parted – for a fork on a steep stretch */ hug?: boolean; pts: [number, number, number][]; kind: 'deck' | 'mine' | 'gorge' | 'tube'; hw?: number }
 export interface TrackDef {
   id: string;
   name: string;
@@ -447,8 +448,9 @@ export const TRACKS: TrackDef[] = [
     arches: 7,
     hazards: [[0.1, 0.9, 10]],
     alts: [
-      { kind: 'mine', hw: 17, pts: [[7.854,-1.64,0],[8.78,-1.6,10],[9.87,-2.04,5.5],[10.97,-2.48,0.5],[12.12,-2.7,-4.5],[13.29,-2.83,-9.5],[14.43,-3.13,-12.5],[15.42,-3.76,-15],[16.27,-4.58,-16.5],[17.2,-5.3,-18],[18.34,-5.31,-20.5],[19.118,-4.84,0]] },
-      { kind: 'deck', hw: 17, pts: [[16.034,4.758,0],[15.11,4.7,24.5],[13.9,4.74,25.5],[12.7,4.86,27.5],[11.5,5,30],[10.3,5.16,32.5],[9.1,5.33,34.5],[7.9,5.51,35],[6.71,5.7,35],[5.51,5.89,43],[4.88,6,51],[4.32,6.09,57],[3.77,6.18,57],[3.12,6.29,56.5],[1.93,6.49,47.5],[0.74,6.69,32],[-0.205,6.728,0]] },
+      // (31.12.2026: a gentler way in, a rival keeps 97 % of its speed instead of 70 and no longer touches the wedge)
+      { kind: 'mine', hw: 17, pts: [[8.052,-1.626,0],[8.796,-1.643,10],[9.859,-1.905,5.5],[10.97,-2.48,0.5],[12.12,-2.7,-4.5],[13.29,-2.83,-9.5],[14.43,-3.13,-12.5],[15.42,-3.76,-15],[16.27,-4.58,-16.5],[17.2,-5.3,-18],[18.34,-5.31,-20.5],[19.118,-4.84,0]] },
+      { kind: 'deck', hw: 17, hug: true, pts: [[16.034,4.758,0],[15.11,4.7,24.5],[13.9,4.74,25.5],[12.7,4.86,27.5],[11.5,5,30],[10.3,5.16,32.5],[9.1,5.33,34.5],[7.9,5.51,35],[6.71,5.7,35],[5.51,5.89,43],[4.88,6,51],[4.32,6.09,57],[3.77,6.18,57],[3.12,6.29,56.5],[1.93,6.49,47.5],[0.74,6.69,32],[-0.205,6.728,0]] },
       // (2NR: with the next one three ways side by side, both flown by a rival. Found with tools/ci/gabeln.ts)
       { kind: 'gorge', hw: 17, pts: [[18.842,-3.07,0],[17.79,-2.32,-22.1],[17.04,-2.08,-22.2],[16.15,-1.96,-22.3],[15.15,-1.92,-22.3],[14.07,-1.93,-22.2],[12.97,-1.91,-22],[11.86,-1.83,-21.6],[10.79,-1.66,-21.2],[9.79,-1.36,-20.6],[8.87,-0.94,-19.9],[8.05,-0.4,-19],[7.32,0.21,-18],[6.69,0.86,-16.9],[6.15,1.5,-15.8],[5.71,2.09,-14.5],[5.37,2.59,-13.2],[4.957,3.587,0]] },
       { kind: 'deck', hw: 17, pts: [[19.335,-1.161,0],[20.15,-0.28,-20.3],[20.27,0.32,-8.4],[20.2,0.98,3.5],[19.95,1.68,15.4],[19.54,2.4,27.2],[18.96,3.11,39.1],[18.23,3.78,51],[17.36,4.38,62.9],[16.35,4.91,70.3],[15.24,5.35,61.2],[14.04,5.68,49.3],[12.79,5.94,37.5],[11.51,6.13,25.6],[10.27,6.28,13.7],[9.09,6.42,1.8],[8.04,6.59,-10.1],[7.15,6.82,-15.6],[6.48,7.15,-16.4],[6.06,7.6,-17.3],[5.877,8.755,0]] },

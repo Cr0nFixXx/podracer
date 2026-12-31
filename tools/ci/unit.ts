@@ -6110,11 +6110,11 @@ test('alts: a sea tube on a world without a sea is left out with a warning – t
 // 2026-12-11: a rival sent onto a Nebenstrecke enters it without touching the wedge: from 60 samples before the fork to 80 samples into the
 // branch it keeps 85 % of its speed and touches no wall (physics.ts, aiInputs: it aims at the branch once that lies further out than the
 // road edge). `ENTRY_TODO` names the known exceptions (track:path) – the check fails when one of them enters cleanly, so the list cannot rot.
-const ENTRY_TODO: string[] = ['magma:2']; // magma gallery: 69 %, one wall contact (pod 0, 2026-12-11) – TODO.md
+const ENTRY_TODO: string[] = []; // (the gallery of Magma-Inferno enters cleanly since 31.12.2026)
 const ENTRY_KEEP = 0.85;
 // 2026-12-08: a fork or a merge of a Nebenstrecke must not kick a pod up or down. `KICK_TODO` names the known exceptions (track:path) –
 // the check fails when one of them no longer kicks, so the list cannot rot.
-const KICK_TODO = ['magma:3']; // fork on a 14 % descent: the gantry lies 2.3 m above the road where pods change over – TODO.md
+const KICK_TODO: string[] = []; // (Magma-Inferno, a fork on a 14 % descent: `hug` in data.ts since 31.12.2026)
 const KICK_MAX = 15;
 test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main road again without a crash – 1 to 6 s faster than on the main road; around the fork and the merge its vertical speed changes by no more than 15 m/s from one frame to the next; it enters without touching the wedge (85 % of its speed, no wall)', () => {
   const kicks: string[] = [], entries: string[] = [], seen = new Set<string>();

@@ -843,6 +843,16 @@ export function buildTrack(def: TrackDef): TrackData {
       for (let i = 0; i < n2; i++) { const w = i <= pa || i >= pb ? 0 : Math.min(1, (i - pa) / ea, (pb - i) / eb); d[i] = (floorY - base(i)) * (0.5 - 0.5 * Math.cos(Math.PI * w)); }
     }
     for (let i = 0; i < n2; i++) ss[i].y = base(i) + d[i];
+    // `hug` (31.12.2026): where the main road falls or climbs steeply at the fork, the straight line above leaves it at once – the gantry of
+    // Magma-Inferno lay 2.3 m above the road where pods change over, and every pod was thrown up. Until the two roads have parted the route
+    // keeps the height of the main road beside it, then it swings over to its own profile without a kink and no steeper than ALT_GRADE.
+    if (ad.hug) for (const end of [0, 1]) {
+      const at = (i: number) => (end ? n2 - 1 - i : i), c = end ? ib : ia, road = (i: number) => { let b = Wm(c), m = 1e18; for (let k = -90; k <= 90; k++) { const q = Wm(c + k), e = (q.x - ss[at(i)].x) ** 2 + (q.z - ss[at(i)].z) ** 2; if (e < m) { m = e; b = q; } } const lat = Math.max(-b.hw, Math.min(b.hw, (ss[at(i)].x - b.x) * b.rx + (ss[at(i)].z - b.z) * b.rz)); return b.y - lat * b.bank + 0.05; };
+      let part = 12; while (part < 110 && gapTo(at(part), c) < 1) part++;
+      const y = Array.from({ length: part + 1 }, (_, i) => road(i)); for (let i = 0; i <= part; i++) ss[at(i)].y = y[i];
+      let slope = Math.max(-ALT_GRADE, Math.min(ALT_GRADE, (y[part] - y[part - 8]) / (8 * DS))) * DS, h = y[part];
+      for (let i = part + 1; i < n2 / 2; i++) { const want = ss[at(i)].y, next = ss[at(i + 1)].y - want, gap = want - h, aim = Math.max(-ALT_GRADE * DS, Math.min(ALT_GRADE * DS, next + gap / 24)); slope += Math.max(-0.0016 * DS, Math.min(0.0016 * DS, aim - slope)); h += slope; ss[at(i)].y = h; if (Math.abs(ss[at(i)].y - want) < 0.05 && Math.abs(slope - next) < 0.004) break; }
+    }
     finalizeSamples(ss, false);
     // what the route comes near: every other road – apart from the main road round its own fork and merge
     let bad = '';
