@@ -69,6 +69,9 @@ export class Pile {
     this.n = 0; this.awake = 0; this.next = 0;
   }
 
+  /** the next race: nothing has happened yet */
+  again() { this.blow = null; this.waves.length = 0; this.whole(); }
+
   /** It is hit. False when an earlier blow is known already: on two machines the same crate can be hit at once, the first hit counts. */
   hit(b: Blow): boolean {
     const a = this.blow; if (a && (a.t < b.t || (a.t === b.t && a.by <= b.by))) return false;

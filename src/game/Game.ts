@@ -40,6 +40,7 @@ import { shareText } from './render/shareText';
 import { surfaceCore } from './render/surface';
 import { orderLand, wallsApart } from './landWork';
 import { PODS_AT, warmShare, worldShare } from './loadShare';
+import { keepCourse } from './again';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
 import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
@@ -131,7 +132,7 @@ export class Game {
   renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene();
   world!: World; td!: TrackData; particles!: Particles;
   /** 2OD: the track as pods flown by people meet it, with the open land beside the road (openLand.ts). The same as `td` where a course has none */
-  private open!: TrackData;
+  private open!: TrackData; /** 4CD: puts the course back as it was before the first race (again.ts) */ private whole: (() => void) | null = null;
   /** 2026-12-12 (splitscreen): who flies and how the window is shared (session.ts); one view per human (playerView.ts). `cur` is the
    *  view being worked on – the fields below (`player`, `camera`, `post`, `camMode` …) read and write it. Outside the per-view loops
    *  it is view 1: the test harness (`__podracer.player`, `.camera`, `.post`) sees the game as before. */
@@ -413,6 +414,7 @@ export class Game {
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
     r.drawingPipeline = new CoursePipeline(this.views.map(v => v.camera), this.world.group); quickDraw(r); // (what stands still is only drawn, render/quickDraw.ts)
+    this.whole = keepCourse(this.td, this.open);
 
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur); window.addEventListener('focus', this.onFocus);
@@ -429,6 +431,29 @@ export class Game {
       this.lastT = t0;
       this.raf = requestAnimationFrame(this.loop);
     });
+  }
+
+  /** 4CD (31.12.2026): the next race on the same course, nothing of it is loaded again (again.ts). False: it has to be loaded as before (online, the test run, or something went wrong). */
+  async again(): Promise<boolean> {
+    if (this.net || this.bench || this.disposed || !this.whole || this.state === 'loading') return false;
+    const t0 = performance.now(), r = this.renderer, n = this.views.length, rest = () => new Promise<void>(res => setTimeout(res, 0)); cancelAnimationFrame(this.raf); this.running = false; this.state = 'loading';
+    try {
+      this.cb.onLoading(0.04, 'Richte die Strecke her …'); await rest();
+      for (const p of this.pods) if (p.visual) { this.scene.remove(p.visual.group); p.visual.dispose(); }
+      this.pods = []; this.humanOf.clear(); this.keys.clear(); this.wreckage.clear(); this.debris.clear(); this.scrap.clear(); this.particles.clear(); this.tracks?.layer.clear(); this.shieldAmt.fill(0);
+      this.whole(); this.world.restart();
+      this.raceTime = this.acc = this.snowAcc = this.postTimer = this.wet = this.wetTarget = this.sevPrev = this.darkPrev = 0; this.countdown = 4; this.lastBeep = 99; this.finishShown = this.paused = this.envInit = false; this.pauseNote = '';
+      this.cb.onLoading(0.12, 'Montiere Podracer …'); await rest(); this.createPods();
+      for (const v of this.views) this.withView(v, () => { v.again(); v.audio.dispose(); this.audio = new AudioFX(this.profile.volume, v.pod.def, this.split ? (v.index ? 1 : -1) : 0); this.post.cut(); this.updateLens(0); });
+      this.applyEnv(0, true); for (const v of this.views) this.withView(v, () => this.updateCamera(0.016));
+      this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods); this.updateVisuals(0.016); this.updateLights();
+      for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true);
+      const undo = this.pods.flatMap(p => !p.isPlayer && p.visual ? [showEveryKind(p.visual.group, true)] : []);
+      try { for (const v of this.views) { r.setCanvasTarget(v.target); v.post.mirror?.warmup(v.camera, this.pods); await v.post.warmup(r, d => this.cb.onLoading(0.3 + 0.7 * (this.views.indexOf(v) + d) / n, 'Wärme Grafik-Pipeline auf …')); } } finally { undo.forEach(f => f()); }
+      r.setCanvasTarget(this.views[0].target); for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
+      if (this.disposed) return true; this.particles.clear(); this.state = 'countdown'; this.running = true; this.cb.onReady(); console.info(`[again] ${Math.round(performance.now() - t0)} ms`);
+      requestAnimationFrame(t => { if (this.disposed) return; this.lastT = t; this.raf = requestAnimationFrame(this.loop); }); return true;
+    } catch (e) { console.warn('[again]', e); return this.disposed; }
   }
 
   /** Places the canvases of the views in the window (session.ts → viewRects) and sizes them. The pixel budget of `computePixelRatio`

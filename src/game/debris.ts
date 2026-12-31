@@ -48,5 +48,7 @@ export class DebrisPool {
     this.mesh.instanceMatrix.needsUpdate = true;
     if (!alive) { this.active = 0; this.mesh.visible = false; }
   }
+  /** the next race: nothing flies */
+  clear() { this.life.fill(0); this.m.makeScale(0, 0, 0); for (let i = 0; i < N; i++) this.mesh.setMatrixAt(i, this.m); this.mesh.instanceMatrix.needsUpdate = true; this.active = 0; this.mesh.visible = false; }
   dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

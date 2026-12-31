@@ -76,6 +76,11 @@ export class PlayerView {
     this.index = index; this.human = human; this.padmap = normalizePad(human.pad); this.camMode = camMode;
     this.dust = new DustFront(8421 + index);
   }
+  /** The next race on the same course: what this human saw and held in the last one is over. The camera, the chain and the canvas stay. */
+  again() {
+    this.camInit = this.camSet = this.stuckShown = this.rearView = false; this.cameraCut = true; this.camYaw = this.camY = this.flash = this.messageT = this.ramT = this.lensWet = this.lensSplashIn = this.cover = this.shelter = this.stuckT = this.prevRoll = this.flybyT = this.lapsShown = 0;
+    this.tvIdx = -1; this.message = ''; this.ramPod = null; this.prevCamBtn = this.prevResetBtn = this.prevStartBtn = true; /* (the button that asked for the race is still held) */ this.feel.reset(); this.ambVel.set(0, 0, 0);
+  }
   showMsg(m: string, t = 2) { this.message = m; this.messageT = t; }
   get inCockpit() { return !this.rearView && this.camMode === 2; }
 

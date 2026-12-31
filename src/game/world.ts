@@ -139,6 +139,7 @@ export interface World {
   /** how hard the ground trembles, 0 … 1 (Magma-Inferno, plan step 2NA) */ quake: () => number;
   /** a flash of lightning, 0 … 1 (Malastare: gas catches fire) */ strike: (flash: number) => void;
   /** how loud the wind howls in the rock beside a place, 0 … 1 */ howl: (pos: { x: number; z: number }) => number;
+  /** the next race on the same course: what broke stands, arches are whole, no rail is missing (again.ts) */ restart: () => void;
   cascades: CascadeSpot[];
   timings: WorldTimings;
   tvCams: THREE.Vector3[];
@@ -1109,7 +1110,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   return {
     open, breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, look, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
-    rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
+    rocks: rockFields, tvCams, glossy, emitters: props.emitters, restart: () => { breakage.restart(); setPieces.restart(); detail.raiseRails(); }, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); ambienceLight = k; }, strike: (k: number) => works?.strike(k),
     dispose: () => disposables.forEach(d => d.dispose()),

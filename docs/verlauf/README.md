@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Neustart in drei Sekunden statt vierzig](2026-12-31-neustart.md) | Welt vor dem Rennen gegen Welt nach Schaden und Neustart, je Netz, auf sieben Strecken, Modultest über alle 17, Knopf im fertigen Spiel, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Aufwärmen in Häppchen, ehrlicher Ladebalken](2026-12-31-aufwaermen.md) | Laden alt gegen neu im Wechsel, Balken gegen echte Zeit, Bild alt gegen neu auf WebGPU und WebGL2, drei neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 30.12. | [Vier eigene Startanlagen](2026-12-30-startanlagen.md) | Vorher und nachher an gleicher Stelle, Modultest für alle 15 Anlagen, Pflichtlauf. Tag und Nacht auf WebGPU gesehen |
 | 30.12. | [Dschungelfluss-Sprint: freies Fliegen neben der Strecke](2026-12-30-freies-land.md) | Sechs neue Modultests, davon einer mit 49 Ausflügen über Land, Bilder auf WebGPU, Pflichtlauf. Von keinem Menschen geflogen, Urteil des Auftraggebers offen |

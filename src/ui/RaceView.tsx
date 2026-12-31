@@ -67,7 +67,12 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
 
   useEffect(() => { const g = gameRef.current; if (g) g.views.forEach((v, i) => { v.minimap = mapEls.current[i] ?? null; }); });
 
-  const restart = () => { setShowGfx(false); setResults(null); setHuds([]); setPaused(false); setLoading({ p: 0, msg: 'Starte neu …' }); setRunId(x => x + 1); };
+  // 4CD (31.12.2026): the course stays loaded, only the race begins anew. Changed graphics, the test run and online races load it as before.
+  const restart = () => {
+    setShowGfx(false); setResults(null); setHuds([]); setPaused(false); setLoading({ p: 0, msg: 'Starte neu …' });
+    const g = gameRef.current, load = () => setRunId(x => x + 1); if (!g || needRestart || bench || net) { load(); return; }
+    void g.again().then(ok => { if (!ok && gameRef.current === g) load(); });
+  };
   const theme = THEMES[track.theme];
   const h = hud;
   const km = normalizeKeys(profile.keys); const kl = (a: Action) => keysLabel(km[a]);

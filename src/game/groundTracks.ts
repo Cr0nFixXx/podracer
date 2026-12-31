@@ -77,6 +77,9 @@ export class TrackLayer {
   private laid = new Map<number, number>();
   constructor(cap = 40000) { this.cap = cap; this.pos = new Float32Array(cap * 12); this.info = new Float32Array(cap * 16); this.pressure = new Float32Array(cap).fill(1); }
 
+  /** the next race: loose ground without a track. A quad that lives for 0 s has run out, the mesh folds it away */
+  clear() { this.info.fill(0); this.pressure.fill(1); this.head = this.count = 0; this.laid.clear(); this.lanes = new WeakMap(); this.dirtyStart = 0; this.dirty = this.cap; }
+
   /** May a stripe be laid at this cell now? Not while a stripe lies there or in a neighbouring cell across the road that is younger
    *  than three quarters of its life (in moon dust: ever). Marks the cell when the answer is yes. */
   private claim(path: number, idx: number, lat: number, time: number, life: number): boolean {

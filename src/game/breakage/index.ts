@@ -189,6 +189,12 @@ export class Breakage {
     }
   }
 
+  /** The next race on the same course (again.ts): everything stands again. The obstacles themselves are put back by `keepCourse`. */
+  restart() {
+    for (const t of this.rails.splice(0)) { this.things.splice(this.things.indexOf(t), 1); this.byId.delete(t.id); this.cells.fill(0, t.row * WIDE * 4, (t.row + 1) * WIDE * 4); }
+    for (const t of this.things) { if (!t.pile.blow) continue; t.pile.again(); t.seen = false; this.write(t); this.cells[(t.row * WIDE + WIDE - 1) * 4] = -1; }
+    this.waves.length = 0; this.fresh.length = 0; this.told.clear(); this.wind.clear(); this.now = 0; this.seenAt.set(1e9, 0, 0); this.state.needsUpdate = true;
+  }
   /** Which things are near enough to be drawn; called for every camera of a picture (splitscreen) with `first` for the first. */
   show(eye: THREE.Vector3) {
     if (this.seenAt.distanceToSquared(eye) < 100 && !this.always) return; this.seenAt.copy(eye);

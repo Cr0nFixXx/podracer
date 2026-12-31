@@ -31,5 +31,7 @@ export class IceShards {
     this.bits.forEach((b, i) => { const k = b.size * Math.min(1, b.life / 0.7); this.mesh.setMatrixAt(i, this.m.compose(this.p.set(b.x, b.y, b.z), this.q.setFromEuler(this.e.set(b.turn, b.turn * 0.7, b.turn * 0.3)), this.s.set(k, k * 0.7, k * 1.2))); });
     this.mesh.count = this.bits.length; this.mesh.visible = this.bits.length > 0; this.mesh.instanceMatrix.needsUpdate = true;
   }
+  /** the next race: no splinter lies about */
+  clear() { this.bits.length = 0; this.mesh.count = 0; this.mesh.visible = false; }
   dispose() { this.geo.dispose(); this.mesh.dispose(); this.mesh.removeFromParent(); }
 }

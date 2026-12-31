@@ -88,9 +88,9 @@ export function boulderShape(r: number): THREE.BufferGeometry {
 
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
     heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin) {
-  const S = td.main.samples, N = S.length; const fns: Fn[] = [];
+  const S = td.main.samples, N = S.length; const fns: Fn[] = [], whole: (() => void)[] = []; // (`whole`: puts back what came down, for the next race)
   let waits = false; // online, on a guest: arches come down when the host says so
-  if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
+  if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [], restart: () => { /* nothing can fall */ } };
   // Reuse the six silhouettes and one material. A separate bound per rock
   // keeps a second tube kilometres away out of camera and shadow passes.
   if (td.zgRocks.length) {
@@ -351,6 +351,8 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const falling = [3, 4, 5].map(k => pieces[k]);
       const shards = iceBridge ? new IceShards(iceMat) : splitMat ? new IceShards(splitMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
       const fades: { o: Obstacle; m: THREE.Mesh; t: number; done: boolean }[] = [];
+      const home = falling.map(m => ({ to: m.parent!, p: m.position.clone(), q: m.quaternion.clone(), s: m.scale.clone() }));
+      whole.push(() => { falling.forEach((m, i) => { const h = home[i]; h.to.add(m); m.position.copy(h.p); m.quaternion.copy(h.q); m.scale.copy(h.s); m.visible = true; m.updateMatrix(); }); strain = crumbs = 0; fades.length = 0; shards?.clear(); for (const m of pieces) if ('strain' in m.userData) m.userData.strain = 0; });
       fns.push((_t, rt, pods, dt, frozen, fx) => {
         if (shards) { // (looks only: the ice says that it will give way, see iceBreak.ts)
           const to = sp.state > 0 ? 1 : frozen || rt < 1 ? 0 : strainOf(sp.idx, pods, N, !!td.main.closed); strain = to > strain ? Math.min(to, strain + dt * 0.9) : Math.max(to, strain - dt * 0.25); for (const m of pieces) m.userData.strain = strain;
@@ -402,5 +404,5 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       });
     }
   }
-  return { update: (t: number, rt: number, pods: PodState[], dt: number, frozen: boolean, wait = false) => { waits = wait; const fx: SetPieceFx[] = []; for (const f of fns) f(t, rt, pods, dt, frozen, fx); return fx; } };
+  return { update: (t: number, rt: number, pods: PodState[], dt: number, frozen: boolean, wait = false) => { waits = wait; const fx: SetPieceFx[] = []; for (const f of fns) f(t, rt, pods, dt, frozen, fx); return fx; }, restart: () => { for (const f of whole) f(); } };
 }

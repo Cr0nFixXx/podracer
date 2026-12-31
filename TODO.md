@@ -35,7 +35,6 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Stockender Host:** Die Gegner-Simulation gegen längere Renderpausen des Hosts absichern. `SnapBuffer` extrapoliert maximal 250 ms. [Netzmodell](docs/adr/0004-splitscreen-und-online.md)
 - [ ] **Splitscreen:** Doppelte Zeichenarbeit pro Ansicht reduzieren. Für Kaskaden und dynamische Oberflächen ist eine getrennte Zustandsverwaltung nötig, bevor die Sperren in `Game.splitGfx` entfallen können.
 - [ ] **Webbetrieb:** Für öffentliches Hosting die Bereitstellung des statischen Builds und eines TLS-gesicherten WebSocket-Endpunkts festlegen. [Relay](server/relay.mjs)
-- [ ] **Neustart lädt alles neu:** 41 s auf der Sandbox, der erste Start 48 s. Schritt 4CD. [Bericht](docs/verlauf/2026-12-31-aufwaermen.md)
 - [ ] **Ladezeit:** Seit 4CB rund halbiert, das Ziel (unter 12 s auf dem Zielrechner) ist nicht nachgemessen. Größte Posten danach: Shadertexte schreiben (7 bis 10 s auf der Sandbox), Racer bauen (4 s), Gelände (5 s). [Bericht](docs/verlauf/2026-12-30-ladezeit.md)
 
 ## Optionen ohne Umsetzungsbeschluss

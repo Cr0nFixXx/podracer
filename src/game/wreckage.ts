@@ -150,6 +150,8 @@ export class Wreckage {
     const [{ mesh }] = this.flights.splice(index, 1);
     mesh.removeFromParent(); mesh.geometry.dispose();
   }
+  /** the next race: no part of the last one lies about */
+  clear() { while (this.flights.length) this.remove(this.flights.length - 1); }
   dispose() {
     while (this.flights.length) this.remove(this.flights.length-1);
     this.seedMesh.geometry.dispose(); this.metal.dispose(); this.group.clear();

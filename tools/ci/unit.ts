@@ -50,7 +50,8 @@ import { figure, KEEP, Onlookers, onlookerSpots } from '../../src/game/onlookers
 import { EYE_GROUND, EYE_KEEP, EYE_UP, eyeWays, RaceEyes } from '../../src/game/raceEyes';
 import { buildLife, LIFE } from '../../src/game/wildlife';
 import { blattgleiter, dromak, dunstfalter, firnhorn, glaslaeufer, glutfloh, kuestensegler, lastgleiter, moosruecken, reifmotte, roehrenkrabbe, schneelerche, segelrochen, thermiksegler, walzenmuehle } from '../../src/game/fauna';
-import { plan as breakPlan, railId, railOf } from '../../src/game/breakage';
+import { Breakage, plan as breakPlan, railId, railOf } from '../../src/game/breakage';
+import { DebrisPool } from '../../src/game/debris';
 import { breakShape } from '../../src/game/breakage/shapes';
 import { Pile, RESTING, Road, ROW } from '../../src/game/breakage/motion';
 import { trackEvent } from '../../src/net/protocol';
@@ -133,6 +134,7 @@ import { showEveryKind } from '../../src/game/render/everyKind';
 import { shareText } from '../../src/game/render/shareText';
 import { compilePass } from '../../src/game/render/chain';
 import { PODS_AT, warmShare, worldShare } from '../../src/game/loadShare';
+import { keepCourse } from '../../src/game/again';
 import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
 import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
@@ -2115,6 +2117,26 @@ test('warm-up: a pass is compiled for what it draws, says how far it is and leav
     G.document = Object.create(page); const r = new R(), pass = { transparent: false, opaque: true, compileAsync: async (q: R) => q.compileAsync(null, null, null) };
     void compilePass(r as unknown as GPU3.WebGPURenderer, pass as never, d => told.push(d)); eq(log, [[false, true, true]], 'the pre-pass wants no glass, and nobody waits for a picture:'); eq(told, [0.25, 1], 'progress:'); eq([r.transparent, r.opaque, Object.keys(r).includes('compileAsync')], [true, true, false], 'the renderer:');
   } finally { if (had) G.document = was; else delete G.document; }
+});
+test('next race: whatever broke, fell or was ploughed up on any course is as it was at the start, as often as one likes', () => {
+  const stone = { map: new THREE.Texture(), normalMap: new THREE.Texture(), rhMap: new THREE.Texture() } as unknown as TexSet; let things = 0, arches = 0, torn = 0, trails = 0;
+  for (const def of TRACKS) {
+    const td = buildTrack(def), snow = new SnowField(td); if (snow.runs.length) td.snow = snow; const back = keepCourse(td), br = new Breakage(td, THEMES[def.theme], stone, 1), cells = (br as unknown as { cells: Float32Array }).cells, whole = cells.slice(), all = br.things.length;
+    const state = () => JSON.stringify([td.obstacles, td.obstaclesByPath.map(m => [...m].map(([k, l]) => [k, l.map(o => td.obstacles.indexOf(o))])), td.setPieces, td.snow?.runs.map(r => [Buffer.from(r.data).toString('base64'), Buffer.from(r.bank.buffer as ArrayBuffer).toString('base64'), r.active.size])]), was = state();
+    for (const round of [0, 1]) {
+      for (const t of [...br.things]) if (br.take({ k: 'brk', o: t.id, t: 500 + round, v: [14, 1, 11], n: [0, 1] }, 0)) things++;
+      for (let i = 30; i < td.N && br.things.length < all + 5; i += 90) { const q = td.main.samples[i]; if (br.rail({ remote: false, grounded: true, path: 0, idx: i, lat: q.hw, vel: new THREE.Vector3(5, 0, 5) } as never, 60, 900, 0)) torn++; }
+      br.step(4000, 0.1, [], 0); for (const sp of td.setPieces) if (sp.type === 'arch' || sp.type === 'icefall') { arches++; sp.state = 2; sp.cue = 3; sp.rocks.push({ x: 1, y: 2, z: 3, vx: 0, vy: 0, vz: 0, r: 2, landed: true, hits: 1 }); const o = { path: 0, idx: sp.idx, lat: 0, r: 2.8, kind: 0, x: sp.x, y: sp.y, z: sp.z }, bk = Math.floor(sp.idx / 10), m = td.obstaclesByPath[0]; td.obstacles.push(o); if (!m.has(bk)) m.set(bk, []); m.get(bk)!.push(o); }
+      for (const r of td.snow?.runs ?? []) { trails++; r.data.fill(200, 0, 50); r.bank.fill(0.4, 0, 50); r.active.add(3 as never); } if (all || td.setPieces.some(sp => sp.state === 2)) ok(state() !== was, `${def.id}: the race left no trace, the test proves nothing`);
+      back(); br.restart(); eq(state(), was, `${def.id}, race ${round + 1}, the course:`); eq(br.things.length, all, `${def.id}: things that can break:`); let bad = 0; for (let i = 0; i < whole.length; i++) if (!Object.is(cells[i] + 0, whole[i] + 0)) bad++; eq(bad, 0, `${def.id}, race ${round + 1}, numbers of the pieces that differ:`); ok(br.things.every(t => !t.pile.blow && !t.pile.awake), `${def.id}: a pile still moves`);
+    }
+    br.dispose();
+  }
+  ok(things > 300 && arches >= 4 && torn > 20, `${things} things broken, ${arches} arches, ${torn} rails, ${trails} snow fields`);
+});
+test('next race: tracks, flying chunks and lost parts of the last one are gone, and a ring that was full takes new tracks', () => {
+  const layer = new TrackLayer(64), run = () => { (layer as unknown as { mark(k: number): void }).mark(5); layer.info.fill(3); layer.pressure.fill(0.2); layer.head = 9; layer.count = 64; }; run(); layer.clear(); ok(layer.info.every(v => v === 0) && layer.pressure.every(v => v === 1) && layer.head === 0 && layer.count === 0, 'the ring is not empty'); eq([layer.dirtyStart, layer.dirty], [0, 64], 'everything goes to the card:');
+  const pool = new DebrisPool(); pool.spawn(0, 1, 0, 0, new THREE.Vector3(3, 0, 0), new THREE.Color(1, 1, 1), 2, 12); pool.update(0.05); ok(pool.mesh.visible, 'chunks fly'); pool.clear(); ok(!pool.mesh.visible, 'nothing flies'); const m = new THREE.Matrix4(); for (let i = 0; i < 12; i++) { pool.mesh.getMatrixAt(i, m); eq(m.elements[0], 0, `chunk ${i}:`); }
 });
 test('textures: rows worked out in bands and put together are the texture that one worker makes, byte for byte', () => {
   const pal = ['#8a6a48', '#b08a5c', '#d8b888', '#efe0c4'], raw = (b: { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }) => [b.map, b.nrm, b.rh, b.em ?? new Uint8Array(0)].map(a => Buffer.from(a).toString('base64'));
