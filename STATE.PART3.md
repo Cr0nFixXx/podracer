@@ -98,7 +98,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 **Status:** `PENDING_CHECKS`. Die vier Muster und Block A haben 9 bis 11 einzelne Bleche je Triebwerk, zusammen mit Block B also zwölf Racer. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
 
 - **Sitzung 29, 3ZN:** 41 Bleche an Block A, Technik darunter in `muster.py`. Zuerst zu üppig (Gabbro 638.194, Aurora 615.314 Dreiecke auf Ultra mit Anbauteilen), dann gekürzt: Kabelbäume und Schläuche sind am teuersten, Rohre kosten ein Viertel. Für Gegner in der Ferne (`COARSE`) entfällt die Technik ganz. [Bericht](docs/verlauf/teil3/2026-12-31-bleche-block-a.md).
-- **Sitzung 29, FAIL von `951c43f`:** eine Fase von 4 mm auf einem 6 mm dicken Blech klappte um (`Zellen`), und `Eigene Bauart` maß die Breite unter der Schleppöse ohne die Bleche. Beides behoben. Jede Schleppöse hat jetzt einen Fuß am Triebwerk, falls das Blech darunter abreißt.
+- **Sitzung 29, FAIL von `951c43f` und `2368a1a`:** eine Fase von 4 mm auf einem 6 mm dicken Blech klappte um (`Zellen`, behoben). `Anbauteile` verlangte an jedem Racer Teile, die auf einem Blech stehen. An der Helix liegen die Bleche im Gitterträger, dort steht jedes Teil auf dem Träger. Der Test hält das jetzt für sie fest. Vor dem Commit von Block A außerdem behoben: `Eigene Bauart` maß die Breite unter der Schleppöse ohne die Bleche. Jede Schleppöse hat jetzt einen Fuß am Triebwerk, falls das Blech darunter abreißt.
 - **Sitzung 29, 3ZM:** Der Auftrag vom 30.12. gilt für alle Pods, das Urteil zu Block B fehlt noch. Deshalb nur Racer umgerüstet, deren Form der Auftraggeber schon mit „gut“ abgenommen hat, und die Form nicht verändert. Neu `blech` und `allein` in `werkbank.py`, `muster.py` (Technik unter dem Widder-Kragen, unter Nase und Schulter des Kestrel), 41 Bleche. Schilder hängen an ihrem Blech. Schulterplatten des Kestrel mit doppelter Festigkeit, sonst riss ein Frontaltreffer 16 von 18 Blechen ab. [Bericht](docs/verlauf/teil3/2026-12-31-bleche-muster.md).
 - **Sitzung 29, 3ZL:** Teil 2 bringt den dampfenden Wald und die auffliegenden Schwärme (`localFog.ts`, `wildlife.ts`, zwei Stellen in `Game.ts`). Keine Datei aus Teil 3 betroffen. Der neuere Stand `1c607c7` ist dort noch Zwischenstand und bleibt draußen, seine Speicherlösung für die Pflichtprüfung (Issue 51) kommt mit dem nächsten Merge.
 - **Sitzung 29, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Beides vom Remote geholt.
@@ -267,9 +267,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 31.12. | 3ZM, 3ZN | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 07:43 | 3ZM, 3ZN | `2368a1a` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | nur `Anbauteile: on the bodywork they go with the sheet below them` (Helix: 0 von 56 Teilen auf einem Blech). Audit, Strecken, Netz und Builds grün |
 | 31.12. 07:33 | 3ZM, 3ZN | Arbeitsstand | Audit der acht Racer (`miss_p.sh`), Tests `Zellen`, `Karosserie`, `Bruchteile`, `Eigene Bauart`, `Beschriftung`, `Schaden`, `night lights`, `Blender` | PASS | alle grün, Kollisionshüllen unverändert |
 | 31.12. 07:21 | 3ZN | Arbeitsstand | Block A alt, neu, nackt und nach Absturz (`bogen.sh`), WebGPU, GPU-Maschine | PASS | 16 Bilder, keine Meldung. WebGL2 für Block A noch offen |
-| 31.12. 07:08 | 3ZM | `951c43f` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | `Zellen: every surface is wound the way its normals point` (Kestrel, ein Dreieck von 214) und ein weiterer, den die Kurzausgabe nicht nannte. Strecken, Netz und Builds grün |
+| 31.12. 07:08 | 3ZM | `951c43f` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | `Zellen: every surface is wound the way its normals point` (Kestrel, ein Dreieck von 214) und ein zweiter, den die Kurzausgabe nicht nannte. Nach dem Lauf von `2368a1a` war das `Anbauteile`. Strecken, Netz und Builds grün |
 | 31.12. 06:52 | 3ZM | Arbeitsstand | Tests `Karosserie`, `Beschriftung`, `night lights`, `Schaden: every part`, `nozzle`, `Eigene Bauart`, `Blender`, `Abgasstrahl`, `Einl`, `flap`, `drive`, Audit der vier Racer (`miss_p.sh`) | PASS | alle grün, Hüllen unverändert, Widder 538.120 Dreiecke auf Ultra |
 | 31.12. 06:51 | 3ZM | Arbeitsstand | Vier Racer mit Blechen, nackt, Treffer, Absturz (`bogen.sh`), WebGPU und WebGL2, GPU-Maschine | PASS | 24 Bilder, keine Meldung, beide Schnittstellen gleich |
 | 31.12. 06:39 | 3ZL | `620f642` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL, dann PASS | 616 von 616 Modultests, Strecken, Typen, Audit und Builds grün. `net` lief im Parallellauf in die Grenze von 90 s, einzeln direkt danach in 4 s grün |
@@ -404,7 +405,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Vor der Pflichtprüfung die Gruppe `nozzle` fahren**, sobald ein Racer eine andere Düse bekommt: Der Test zählt die verbauten Bauarten (Grund für das FAIL von `7b8e256`).
 - **Vor der Pflichtprüfung auch `pod contact` fahren**, sobald sich an Kontakten in `physics.ts` etwas ändert (Grund für das FAIL von `c3c7652`).
 - **Pflichtprüfung braucht seit `5ef6ebd` mehr Speicher:** bis zu 2,2 GB je Testprozess (neue Bausätze), acht passen nicht in 16 GB. `pflicht25.sh` startet deshalb fünf. `gates.sh` nennt in diesem Fall keinen Test. Gemeldet an Agent 9E.
-- **Vor der Pflichtprüfung auch `Zellen` und `Bruchteile` fahren**, sobald Teile aus dem Rumpf in eigene Stücke wandern (Grund für das FAIL von `951c43f`): In einem kleinen Stück fällt ein einzelnes umgeklapptes Dreieck auf. Blechdicke immer über der doppelten Fase. `wind.ts` nennt den Ort.
+- **Vor der Pflichtprüfung auch `Zellen`, `Bruchteile` und `Anbauteile` fahren**, sobald Teile aus dem Rumpf in eigene Stücke wandern (Grund für das FAIL von `951c43f`): In einem kleinen Stück fällt ein einzelnes umgeklapptes Dreieck auf. Blechdicke immer über der doppelten Fase. `wind.ts` nennt den Ort.
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
@@ -418,7 +419,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZN: abreißbare Bleche an Cinder, Aurora, Gabbro und Ironclad, Korrekturen zu 3ZM
+- THIS 3ZN: Test `Anbauteile` kennt Bleche, die im Gitterträger liegen (Helix)
+- `2368a1a` 3ZN: abreißbare Bleche an Cinder, Aurora, Gabbro und Ironclad, Korrekturen zu 3ZM (Pflichtprüfung nicht bestanden)
 - `951c43f` 3ZM: abreißbare Bleche an Widder, Nautil, Kestrel und Helix (Pflichtprüfung nicht bestanden)
 - `620f642` 3ZL: Merge von Teil 2 (`8444465`)
 - `3bd0123` 3ZJ, 3ZK: Bildrate nach dem Merge, Abschluss Sitzung 28

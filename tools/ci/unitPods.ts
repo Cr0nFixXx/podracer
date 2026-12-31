@@ -1073,9 +1073,9 @@ export function podTests({ test, ok, eq }: Bench) {
     } a.owned.forEach(g => g.dispose());
   });
   test('Anbauteile: on the bodywork they go with the sheet below them, on the player pod and on a Gegner, and fly with it', () => {
-    const kit = { fins: 3, intake: 5, nozzle: 4, tune: FULL };
+    const kit = { fins: 3, intake: 5, nozzle: 4, tune: FULL }, INSIDE = 'helix'; // (its sheets lie inside the girder, every part stands on the girder and stays)
     for (const id of Object.keys(BODIES)) {
-      const p = PODS.find(q => q.id === id)!, rows = kitFooting(p, 28, headOf(p), [kit]), on = rows.filter(r => r.feet.filter(f => f && isSheet(f)).length * 2 > r.feet.length), L = podLayout(p).engines; ok(on.length >= 2, `${id}: ${on.length} of ${rows.length} parts stand on a sheet`);
+      const p = PODS.find(q => q.id === id)!, rows = kitFooting(p, 28, headOf(p), [kit]), on = rows.filter(r => r.feet.filter(f => f && isSheet(f)).length * 2 > r.feet.length), L = podLayout(p).engines; if (id === INSIDE) { eq(on.length, 0, `${id}, parts on a sheet:`); ok(rows.every(r => !r.home || !isSheet(r.home)), `${id}: a part leaves with a sheet it does not stand on`); continue; } ok(on.length >= 2, `${id}: ${on.length} of ${rows.length} parts stand on a sheet`);
       for (const r of on) { ok(!!r.home && isSheet(r.home), `${id}: a part on a sheet leaves with „${r.home}“`); ok(Math.sign(L[readSheet(r.home!).engine].x) === r.side, `${id}: ${r.home} is a sheet of the other bank`); }
       for (const rival of [false, true]) {
         const make = (k?: typeof kit) => (rival ? assembleRival(p, 28, headOf(p), p.colors, undefined, k) : assembleHero(p, 28, headOf(p), k)), a = make(kit), bare = make(), who = `${id}${rival ? ', Gegner' : ''}`, laden = [...a.breaks].filter(([q, x]) => isSheet(q) && x.ranges.some(r => r.kit)); ok(laden.length >= 1, `${who}: no sheet carries a part`);
