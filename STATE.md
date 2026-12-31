@@ -123,6 +123,7 @@ Part of the Skill: arena-wa-state
    - [x] *2QD: Oovo IV, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
    - [x] *2NS: Mustafar, beide Strecken: vier Erzählorte aus Blender auf eigenen Sockeln*
    - [ ] *2PC: Aquilaris, beide Strecken: vier Erzählorte aus Blender an Ufer und Wasser*
+   - [ ] *2KZI: Wüste, alle drei Strecken: sechs Erzählorte aus Blender*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -174,9 +175,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2PC
+**Step:** 2KZI
 
 **Status:** `PENDING_CHECKS`
+
+**2KZI:** Sechs neue Bauteile aus Blender an 13 Stellen der drei Wüstenstrecken, bis auf den Sandzug auf eigenen Felstischen. [Bericht](docs/verlauf/2026-12-31-wueste-orte.md)
 
 **2PC:** Vier neue Bauteile aus Blender an zwölf Orten auf Aquilaris: Schneckenhof, Bergefloß, Korallenschule, Tauchboot. [Bericht](docs/verlauf/2026-12-31-aquilaris-orte.md)
 
@@ -273,6 +276,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/courses/tatooine.ts` (`landOf`, `settleLand`), `tools/ci/unit.ts` (ein neuer Test): Erzählorte der Wüste (2KZI).
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tools/ci/unit.ts` (ein Test erweitert): Erzählorte auf Aquilaris (2PC).
 - `tools/blender/ilum.py`, `oovo.py`, `mustafar.py`, `src/assets/kits/ilum.json`, `oovo.json`, `mustafar.json`, `src/game/courses/ilum.ts`, `oovo.ts`, `mustafar.ts`, `tools/ci/eben.ts` (`tief=`), `unit.ts` (drei Tests erweitert): Erzählorte (2RC, 2QD, 2NS).
 - `tools/blender/malastare.py`, `src/assets/kits/malastare.json`, `src/game/courses/malastare.ts`, `tools/ci/eben.ts` (neu): Erzählorte auf Malastare (2MT).
@@ -386,7 +390,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T04:45Z | 2PC | `THIS` | `s59_gates.sh` auf der CPU-Sandbox | PENDING | läuft nach dem Push |
+| 2026-12-31T05:03Z | 2KZI, 2PC | `THIS` | `s59_gates.sh` auf der CPU-Sandbox, ohne Last daneben | PENDING | läuft nach dem Push, deckt 2PC mit ab |
+| 2026-12-31T05:03Z | 2KZI | Arbeitsbaum | Alle 13 Orte aus der Nähe (GPU-Sandbox, Ultra, Tag), 24 Modultests zur Wüste, ein neuer, Typprüfung | PASS | Keiner in einer Fahrbahn, alle zu sehen, alte Bauteile unverändert. |
+| 2026-12-31T04:54Z | 2PC | `b1ddbbed05e7a9232a9f076fee79de1a756982be` | `s59_gates.sh` auf der CPU-Sandbox | FAIL | 575 Modultests und alle Strecken grün, `net` im Parallellauf nach 40 s abgebrochen (Blender lief auf demselben Rechner), einzeln danach grün. Wird mit dem nächsten Commit wiederholt. |
 | 2026-12-31T04:45Z | 2PC | Arbeitsbaum | Alle zwölf Orte aus der Nähe (GPU-Sandbox, Ultra, Tag), Modultests `Aquilaris: towers`, `Aquilaris: a fork`, `Aquilaris, Oovo IV` | PASS | Keiner in einer Fahrbahn, Flöße schwimmen, alte Bauteile unverändert. |
 | 2026-12-31T04:41Z | 2RC, 2QD, 2NS | `b04cbac823124f22d78a0b63cbe5246a09cb1ba8` | `s59_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T04:32Z | 2RC, 2QD, 2NS | Arbeitsbaum | Alle 36 Orte aus Anfahrt und Nähe (GPU-Sandbox, Ultra, Tag), Modultests `Ilum: towers`, `Oovo IV: cell towers`, `Mustafar: casting towers`, Typprüfung, alte Bauteile und Stoffe gegen den letzten Commit | PASS | Alle Orte gesetzt, keiner in einer Fahrbahn, alte Teile unverändert. |
@@ -632,7 +638,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2PC: vier Erzählorte auf Aquilaris; 2RC, 2QD, 2NS: Quittung.
+- `THIS`: 2KZI: sechs Erzählorte an den Wüstenstrecken.
+- `b1ddbbed05e7a9232a9f076fee79de1a756982be`: 2PC: vier Erzählorte auf Aquilaris; 2RC, 2QD, 2NS: Quittung. Netztest im Pflichtlauf unter Last abgebrochen.
 - **`b04cbac823124f22d78a0b63cbe5246a09cb1ba8`:** 2RC, 2QD, 2NS: zwölf Erzählorte auf Ilum, Oovo IV und Mustafar.
 - `1184966d53624431355746136b7eae660c023db3`: 2MT: Quittung. Nur Dokumente.
 - **`7221a27b64b495fcb5c0887da645f1f3691f93ed`:** 2MT: vier Erzählorte auf Malastare; 2MS, 2QC: Quittung.

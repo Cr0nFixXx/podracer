@@ -48,6 +48,9 @@ export function landOf(td: TrackData): Spot[] {
     }
     cluster(0.075, 0.045, 0, 5, 46, [['glocke', 3, 1.1, 11], ['schrott', 9, 1.1, 14], ['kuppel_a', 2, 1, 16]], 21); cluster(0.33, 0.05, 0, 5, 70, [['nebelharfe', 20, 1.6, 5], ['kuppel_a', 3, 1.05, 16]], 31);
     cluster(0.475, 0.03, -1, 8, 50, [['kuppel_b', 1, 1.1, 27], ['kuppel_a', 3, 1, 16], ['nebelharfe', 5, 1.4, 5]], 41); cluster(0.955, 0.045, 0, 8, 70, [['block_b', 1, 0.8, 34], ['turm', 2, 1.15, 16], ['klipper', 3, 1.25, 20], ['kuppel_b', 2, 1.1, 27], ['kuppel_a', 9, 1.05, 16], ['nebelharfe', 9, 1.4, 5]], 51); cluster(0.6, 0.03, 0, 6, 60, [['nebelharfe', 8, 1.5, 5], ['schrott', 3, 1, 14], ['kuppel_a', 2, 1, 16]], 57);
+    // (2KZI: two places that tell a story, where nothing stood and where one sees them from the road (looked at one by one, what a wall hid was left out). They come last, so that everything before them stays where it was. `sink: -3`: they
+    // stand on a table of rock of their own, or the ledges of the canyon would hide them)
+    for (const [n, f, sd, k] of [['tiefbrunnen', 0.0642, 1, 1.2], ['zerlegeplatz', 0.4983, 1, 1.25], ['tiefbrunnen', 0.5073, -1, 1.25], ['zerlegeplatz', 0.91, -1, 1.2]] as const) put(n, f, sd, 8, k, 17 * k, { sink: -3 });
   } else if (td.def.id === 'mosespa') {
     // the town comes right up to the road: arcades along the edge (`arcades`), courtyard houses behind them, landing towers over the roofs
     for (const [f, w, n, seed] of [[0.945, 0.075, 15, 61], [0.045, 0.055, 10, 71]] as const) cluster(f, w, 0, 16, 46, [['block_a', (n >> 1) + 2, 0.95, 24], ['block_b', ((n + 1) >> 1) + 2, 0.95, 24], ['turm', 3, 1.45, 14], ['kuppel_b', 2, 1.35, 26], ['kuppel_a', 8, 1.15, 16], ['nebelharfe', 6, 1.6, 5]], seed);
@@ -55,9 +58,11 @@ export function landOf(td: TrackData): Spot[] {
     cluster(0.1515, 0.014, 1, 7, 34, [['turm', 1, 1.25, 15], ['kuppel_a', 2, 0.95, 15], ['nebelharfe', 4, 1.35, 5]], 83); // (a landing place in a bay of the ledge)
     cluster(0.84, 0.05, 0, 9, 60, [['klipper', 6, 1.35, 21], ['turm', 2, 1.3, 15], ['kuppel_a', 4, 1, 16], ['nebelharfe', 6, 1.5, 5]], 81); cluster(0.255, 0.035, 0, 8, 50, [['block_b', 1, 0.8, 33], ['kuppel_b', 1, 1.1, 27], ['kuppel_a', 6, 1.05, 16], ['nebelharfe', 8, 1.5, 5]], 91);
     cluster(0.415, 0.035, 0, 8, 50, [['block_a', 1, 0.8, 33], ['kuppel_a', 6, 1.1, 16], ['klipper', 2, 1.3, 21], ['nebelharfe', 9, 1.5, 5]], 101); cluster(0.755, 0.035, 0, 8, 56, [['block_b', 2, 0.85, 33], ['turm', 1, 1.2, 15], ['kuppel_a', 6, 1.05, 16], ['nebelharfe', 6, 1.5, 5]], 111);
+    for (const [n, f, sd, k] of [['tonwerk', 0.2266, -1, 1.2], ['windorgel', 0.369, 1, 1.2], ['tonwerk', 0.385, -1, 1.25]] as const) put(n, f, sd, 8, k, 16 * k, { sink: -3 }); // (2KZI)
   } else {
     for (let n = 0; n < 17; n++) { const f = 0.035 + n * 0.0575 + (h2(n, 3) - 0.5) * 0.02, sd = n % 2 ? 1 : -1; put('pylon', f, sd, 27 + 30 * h2(n, 5), 0.95 + 0.4 * h2(n, 7), 19, { along: true, turn: (sd > 0 ? 0 : PI) + (h2(n, 9) - 0.5) * 0.5, ...(n % 5 === 3 ? { lean: 0.16, roll: 0.12, sink: 9 } : {}) }); }
     lay('pflug', Math.round(0.255 * N), -1, 44, 1.5, 50, 24, 0.4, { sink: 3.5, roll: 0.06 }); lay('pflug', Math.round(0.67 * N), 1, 48, 1.5, 50, 24, -0.5, { sink: 5, lean: -0.07 }); cluster(0.67, 0.035, -1, 8, 50, [['kuppel_a', 5, 1.05, 16], ['nebelharfe', 7, 1.5, 5], ['turm', 1, 1.05, 20]], 121); cluster(0.26, 0.03, 0, 6, 50, [['schrott', 5, 1, 14]], 131); cluster(0.45, 0.03, 0, 8, 60, [['kuppel_a', 3, 1, 16], ['nebelharfe', 6, 1.5, 5]], 137); cluster(0.93, 0.03, 0, 9, 50, [['klipper', 2, 1.3, 21], ['kuppel_a', 4, 1, 16]], 141);
+    for (const [n, f, sd, k] of [['sturmbunker', 0.2052, -1, 1.2], ['sandzug', 0.1758, 1, 1.25], ['sandzug', 0.3795, 1, 1.3], ['sturmbunker', 0.335, -1, 1.2], ['sandzug', 0.9056, -1, 1.25], ['sturmbunker', 0.872, -1, 1.2]] as const) put(n, f, sd, 7, k, 17 * k, n === 'sandzug' ? {} : { sink: -3 }); // (2KZI; the train got stuck in the sand, it has no table)
   }
   return out;
 }
@@ -68,7 +73,7 @@ export function settleLand(td: TrackData, land: (x: number, z: number) => number
   const all = landOf(td); let moved = 0, gone = 0;
   for (const s of all) {
     if (s.y !== undefined || s.r <= 0 || s.base !== undefined) continue; const K = kitPart(s.part); if (!K) continue; if (!K.geometry.boundingBox) K.geometry.computeBoundingBox();
-    const b = K.geometry.boundingBox!, dz = s.part === 'bug' ? -62 : s.part === 'heck' ? -34 : 0, x0 = b.min.x * s.k * 0.94, x1 = b.max.x * s.k * 0.94, z0 = (b.min.z + dz) * s.k * 0.96, z1 = (b.max.z + dz) * s.k * 0.96, wide = Math.max(x1 - x0, z1 - z0), deep = /^(block|kuppel|turm|zeile|hof)/.test(s.part) ? Math.max(0, -b.min.y * s.k - 0.35) : 0 /* (masts, sails and wrecks have pegs in the ground, not a foundation) */, limit = deep + (s.half ? 8 : 0.6 + wide * 0.03);
+    const b = K.geometry.boundingBox!, dz = s.part === 'bug' ? -62 : s.part === 'heck' ? -34 : 0, x0 = b.min.x * s.k * 0.94, x1 = b.max.x * s.k * 0.94, z0 = (b.min.z + dz) * s.k * 0.96, z1 = (b.max.z + dz) * s.k * 0.96, wide = Math.max(x1 - x0, z1 - z0), deep = /^(block|kuppel|turm|zeile|hof|zerlegeplatz|tiefbrunnen|tonwerk|windorgel|sturmbunker)/.test(s.part) ? Math.max(0, -b.min.y * s.k - 0.35 + Math.min(0, s.sink ?? 0)) : 0 /* (masts, sails and wrecks have pegs in the ground, not a foundation) */, limit = deep + (s.half ? 8 : 0.6 + wide * 0.03);
     const ask = (x: number, z: number, yaw: number) => { const c = Math.cos(yaw), q = Math.sin(yaw), G = s.half ? 8 : 5; let lo = 1e9, hi = -1e9, near = 1e9; for (let i = 0; i <= G; i++) for (let j = 0; j <= 4; j++) { const w = z0 + (z1 - z0) * i / G, u = x0 + (x1 - x0) * j / 4, X = x + u * c + w * q, Z = z - u * q + w * c, y = land(X, Z); if (y < lo) lo = y; if (y > hi) hi = y; if (i % G === 0 || j % 4 === 0) near = Math.min(near, edgeDist(X, Z)); } return { lo, hi, near }; };
     let best: { x: number; z: number; yaw: number; lo: number; hi: number; bad: number } | undefined;
     search: for (const d of [0, 6, 12, 18, 25, 34, 44, 56, 70, 88, 110]) for (let k = 0; k < (d ? 12 : 1); k++) for (const turn of s.half ? [0, 0.3, -0.3, 0.6, -0.6, 1, -1] : [0]) {
