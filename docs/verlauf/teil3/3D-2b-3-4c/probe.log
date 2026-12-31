@@ -1,0 +1,82 @@
+HEAD 64b988d 13:33:08
+a load=28902ms {"texMs":3188,"trackMs":1643,"terrainMs":6647,"seaMs":0,"coverMs":1002,"rockWaitMs":0,"rocksMs":2392,"totalMs":19885,"coverCount":50368,"lifeCount":59} {"init":253,"world":20415,"pods":1180}  WebGPU boonta/a calls=0 tris=0
+[35.9 s, 2 Meldungen]
+## jets=2 cockpit
+"cam=2 rear=false held=false v=97.7 thr=1 jets=8 sichtbar=6"
+[0.7 s, 2 Meldungen]
+"R0 sichtbar=false drin=false Bildanteil=0.9% Skala=0.45x0.45x14.39 Abstand=24.0m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.6% Skala=0.45x0.45x14.39 Abstand=27.0m culled=false
+R0 sichtbar=true drin=false Bildanteil=0.2% Skala=0.89x0.89x8.86 Abstand=28.2m culled=false
+R1 sichtbar=true drin=false Bildanteil=0.1% Skala=0.89x0.89x8.86 Abstand=27.7m culled=false
+R2 sichtbar=true drin=false Bildanteil=0.1% Skala=0.89x0.89x8.86 Abstand=28.0m culled=false
+R3 sichtbar=true drin=false Bildanteil=0.1% Skala=0.89x0.89x8.86 Abstand=27.5m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.2% Skala=0.95x0.95x7.04 Abstand=32.2m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.5% Skala=0.95x0.95x7.04 Abstand=27.9m culled=false
+R0 sichtbar=true drin=false Bildanteil=1.3% Skala=1.17x1.17x8.19 Abstand=17.9m culled=false
+R1 sichtbar=true drin=false Bildanteil=0.2% Skala=1.17x1.17x8.19 Abstand=24.0m culled=false
+H0 sichtbar=true drin=false Bildanteil=16.4% Skala=1.40x1.40x10.59 Abstand=6.2m culled=false
+H1 sichtbar=true drin=false Bildanteil=16.3% Skala=1.40x1.40x10.59 Abstand=6.2m culled=false
+R0 sichtbar=true drin=false Bildanteil=0.0% Skala=1.98x1.98x13.20 Abstand=30.3m culled=false
+R1 sichtbar=true drin=false Bildanteil=0.0% Skala=1.98x1.98x13.20 Abstand=25.1m culled=false
+R0 sichtbar=true drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=47.4m culled=false
+R1 sichtbar=true drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=49.5m culled=false
+R2 sichtbar=true drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=41.9m culled=false
+R3 sichtbar=true drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=44.2m culled=false
+R0 sichtbar=true drin=false Bildanteil=0.0% Skala=0.78x0.78x6.63 Abstand=18.3m culled=false
+R1 sichtbar=true drin=false Bildanteil=0.0% Skala=0.78x0.78x6.63 Abstand=17.3m culled=false"
+[0.0 s, 2 Meldungen]
+## jets=2 chase
+"cam=0 rear=false held=false v=79.3 thr=1 jets=8 sichtbar=3"
+[0.7 s, 2 Meldungen]
+"R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.45x0.45x14.39 Abstand=294.9m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.45x0.45x14.39 Abstand=295.0m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.90x0.90x8.86 Abstand=162.8m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.89x0.89x8.86 Abstand=162.1m culled=false
+R2 sichtbar=false drin=false Bildanteil=0.0% Skala=0.90x0.90x8.86 Abstand=162.9m culled=false
+R3 sichtbar=false drin=false Bildanteil=0.0% Skala=0.89x0.89x8.86 Abstand=162.3m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.95x0.95x7.04 Abstand=297.6m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.95x0.95x7.04 Abstand=297.0m culled=false
+R0 sichtbar=true drin=false Bildanteil=0.5% Skala=1.18x1.18x8.19 Abstand=30.2m culled=false
+R1 sichtbar=true drin=false Bildanteil=1.0% Skala=1.18x1.18x8.19 Abstand=27.5m culled=false
+H0 sichtbar=true drin=false Bildanteil=5.3% Skala=1.40x1.40x10.59 Abstand=14.1m culled=false
+H1 sichtbar=true drin=false Bildanteil=5.1% Skala=1.40x1.40x10.59 Abstand=14.1m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=1.96x1.96x15.93 Abstand=58.9m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=1.86x1.86x15.93 Abstand=54.1m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=346.1m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=346.3m culled=false
+R2 sichtbar=false drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=340.0m culled=false
+R3 sichtbar=false drin=false Bildanteil=0.0% Skala=1.90x1.90x13.22 Abstand=340.3m culled=false
+R0 sichtbar=true drin=false Bildanteil=0.5% Skala=0.75x0.75x11.47 Abstand=42.5m culled=false
+R1 sichtbar=true drin=false Bildanteil=0.7% Skala=0.73x0.73x11.47 Abstand=38.3m culled=false"
+[0.0 s, 2 Meldungen]
+## jets=2 rear
+"cam=2 rear=true held=false v=58.7 thr=1 jets=8 sichtbar=1"
+[0.6 s, 2 Meldungen]
+"R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.45x0.45x14.39 Abstand=521.1m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.45x0.45x14.39 Abstand=521.7m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.90x0.90x8.86 Abstand=385.9m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.89x0.89x8.86 Abstand=386.4m culled=false
+R2 sichtbar=false drin=false Bildanteil=0.0% Skala=0.90x0.90x8.86 Abstand=386.0m culled=false
+R3 sichtbar=false drin=false Bildanteil=0.0% Skala=0.89x0.89x8.86 Abstand=386.6m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.95x0.95x7.04 Abstand=516.3m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.95x0.95x7.04 Abstand=516.7m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=1.16x1.16x8.19 Abstand=176.4m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=1.21x1.21x8.19 Abstand=174.6m culled=false
+H0 sichtbar=true drin=false Bildanteil=2.2% Skala=1.40x1.40x10.59 Abstand=20.3m culled=false
+H1 sichtbar=true drin=false Bildanteil=1.9% Skala=1.40x1.40x10.59 Abstand=20.1m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=1.96x1.96x15.93 Abstand=258.8m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=1.86x1.86x15.93 Abstand=258.4m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.2% Skala=1.81x1.81x16.18 Abstand=162.8m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.2% Skala=1.80x1.80x16.18 Abstand=161.0m culled=false
+R2 sichtbar=false drin=false Bildanteil=0.2% Skala=1.81x1.81x16.18 Abstand=157.4m culled=false
+R3 sichtbar=false drin=false Bildanteil=0.0% Skala=1.80x1.80x16.18 Abstand=155.5m culled=false
+R0 sichtbar=false drin=false Bildanteil=0.0% Skala=0.75x0.75x11.47 Abstand=180.5m culled=false
+R1 sichtbar=false drin=false Bildanteil=0.0% Skala=0.73x0.73x11.47 Abstand=180.5m culled=false"
+[0.0 s, 2 Meldungen]
+## Reset-Test (Cockpit)
+"cam=2 rear=false held=false v=60.7 thr=1 jets=8 sichtbar=1"
+[0.5 s, 2 Meldungen]
+"Start: sichtbar=2 paused=false | versteckt, nicht pausiert (sofort): 0 | nach 400 ms Spielschleife: 2 | versteckt, pausiert, nach 400 ms und g.render: 0"
+[1.1 s, 2 Meldungen]
+beendet
+FERTIG 13:33:50
