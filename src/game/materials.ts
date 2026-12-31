@@ -33,6 +33,7 @@ import { calmGloss, poolWaves, RELIEF_REACH, runoff, RUNOFF_TINT, selfShadow, so
  * ---------------------------------------------------------------------------------------------- */
 
 export interface SurfaceOpts {
+  /** 0 … 1: how wet the sea keeps this ground in clear weather, in stretches some 60 m wide */ tide?: number;
   /** Only unbuilt surfaces can rotate. Deck rails, lights and painted lanes stay continuous. */
   formation?: 'sediment' | 'rock' | 'ice' | 'deck';
   repeat?: [number, number];
@@ -239,7 +240,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const sampleH = baseSample.a;
 
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
-  const wpos = sunk ? positionWorld.xz.add(sunk).toVar() : positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
+  const wpos = sunk ? positionWorld.xz.add(sunk).toVar() : positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0;
+  // (a beach between two tides is wet in broad stretches whatever the weather, and pools are left in its hollows)
+  const wetU: N = o.tide ? max(WEATHER.wet as unknown as N, smoothstep(0.4, 0.6, texture(macro, wpos.mul(1 / 115).add(0.61)).r).mul(o.tide)) : WEATHER.wet;
   // the sun reaches a ground through its own relief and out of the shadow of a furrow's rim (sandDeck.ts)
   const trench: N = o.sand?.shade && core ? o.sand.shade(wpos, dist, cut) : null;
   if (shaded || trench) mat.receivedShadowNode = ((light: N) => { let l = light; if (shaded) l = l.mul(looked.z); if (trench) l = l.mul(trench); return l; }) as N;

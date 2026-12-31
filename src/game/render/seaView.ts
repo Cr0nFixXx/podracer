@@ -79,10 +79,10 @@ export function seaView(seaY: number): THREE.MeshBasicNodeMaterial {
   /** metres along the ray from the pane to the plane `d` metres beside the tube */
   const reach = (d: number): N => half.add(d).sub(way.z.mul(side)).div(max(abs(across), 0.035));
   m.colorNode = Fn(() => {
-    const night = oneMinus(clamp(DAYLIGHT, 0, 1)).toVar(), day = mix(float(1), float(0.045), night).toVar(), top = float(seaY).sub(way.w).toVar(), va = dot(V, along).toVar(), vy = V.y.toVar();
+    const night = smoothstep(0, 0.74, oneMinus(clamp(DAYLIGHT, 0, 1))).toVar(), day = mix(float(1), float(0.032), night).toVar(), top = float(seaY).sub(way.w).toVar(), va = dot(V, along).toVar(), vy = V.y.toVar();
     const left = (t: N): N => exp(vec3(...DIM).mul(t.negate())), deep = clamp(top.sub(y0).div(46), 0, 1).toVar();
     // open water: light from above, night from below
-    const water = mix(mix(vec3(0.014, 0.17, 0.235), vec3(0.003, 0.038, 0.088), smoothstep(-0.35, 0.5, vy.negate().add(deep.mul(0.45)))), vec3(0.055, 0.42, 0.46), smoothstep(0.12, 0.95, vy).mul(oneMinus(deep.mul(0.6)))).mul(day).toVar(), col = vec3(water).toVar(), end = float(260).toVar();
+    const water = mix(mix(vec3(0.014, 0.17, 0.235), vec3(0.003, 0.038, 0.088), smoothstep(-0.35, 0.5, vy.negate().add(deep.mul(0.45)))), vec3(0.055, 0.42, 0.46), smoothstep(0.12, 0.95, vy).mul(oneMinus(deep.mul(0.6)))).mul(day).mul(mix(vec3(1), vec3(0.6, 0.78, 1.5), night)).toVar(), col = vec3(water).toVar(), end = float(260).toVar();
     If(vy.lessThan(-0.012), () => { // the bed: rippled sand, rocks, and the net of light
       const t = float(BED).sub(y0).div(vy).toVar(); If(t.greaterThan(0).and(t.lessThan(240)), () => {
         const p = vec2(s0.add(va.mul(t)), way.z.add(across.mul(t))).toVar(), n = texture(macroTexture(), p.mul(0.019)).toVar(), ripple = sin(p.x.mul(2.3).add(n.r.mul(16)).add(p.y.mul(0.8))).mul(0.5).add(0.5), stone = smoothstep(0.55, 0.62, n.g), sand = mix(vec3(0.36, 0.35, 0.28).mul(ripple.mul(0.24).add(0.8)), vec3(0.09, 0.11, 0.08), stone);
