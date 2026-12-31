@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `d5126dc` (3ZJ, eigene Düsen für Boreas und Cicada, 31.12. 02:45), `gates.sh` ohne Einzeldatei-Build grün, 603 Modultests. Davor `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `f39aeec` (3ZJ, Kratzer ohne Delle und Klappenflug, 31.12. 03:11), `gates.sh` ohne Einzeldatei-Build grün, 606 Modultests. Davor `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -91,8 +91,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS` für den zweiten Teil der Sitzung 27 (Kratzer, Klappenflug). `d5126dc` ist geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS` für den dritten Teil der Sitzung 27 (Stil-Teile auf Blechen). `d5126dc` und `f39aeec` sind geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
+- **Sitzung 27, 3ZJ, Stil-Teile auf Blechen:** `bankSkins` fragte nach dem Blech, ohne das Triebwerk zu nennen, und bekam „gehört zum Rumpf“. Jetzt geht ein Teil mit dem Blech, das am meisten von ihm trägt, auch bei Gegnern, samt Lampen, und fliegt als eigenes Stück mit.
 - **Sitzung 27, 3ZJ, Kratzer ohne Delle:** neu `podScuffs.ts`. Die Physik meldet einen Streifer ab 4 m/s, Schaden gibt es erst ab 9. Dazwischen passierte am Blech nichts. Jetzt zieht der Shader Riefen über alles Lackierte, das nach außen zeigt, und über die breiteste Kante kantiger Pods (vier Streifen je Seite, `uRubs`). Gegner heben die Verschleißmaske ihrer Ecken an. Im Rennen geprüft: Bande mit 5,1 m/s, Zustand 100/100, keine Delle, kein Ruß, ein Streifen.
 - **Sitzung 27, 3ZJ, Klappen beim Knall:** Jede Klappe des Spielers fliegt einzeln, in der Stellung, in der sie gerade stand, an allen 26 Racern (`flapPiece`, `flapId`).
 - **Sitzung 27, Fehler gefunden:** Nach einer Explosion nur durch Hitze fehlten die Bleche auch nach dem Neustart, weil `Shell` ihn am verformten Rahmen erkannte. Jetzt zählt auch der wieder volle Zustand. Im Rennen geprüft: 34 Teile ab, danach fehlt keins.
@@ -173,7 +174,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 1. **3ZJ:** `pflicht25.sh` für diesen Stand (CPU-Maschine), Ergebnis hier eintragen, dann den [Kommentar in Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) nachführen und dort das Urteil lesen.
 2. **Bildrate nach dem Merge messen:** `paar26.sh` mit `e9af458` gegen `bdf555a`. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
-3. **Offen an der Karosserie:** Stil-Teile mit ihrem Blech mitnehmen (`bankSkins` in `podAssembly.ts` kennt die Bleche noch nicht), Kratzer auch auf der Gondel.
+3. **Offen an der Karosserie:** Kratzer auch auf der Gondel. Die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten, sobald das Urteil da ist.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `b67acfd` abgenommen ist.
 
 #### Neue Anweisungen vom User
@@ -203,6 +204,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 27, 3ZJ, Stil-Teile:** `podAssembly.ts` (`index` in den Steckplätzen, `kitHome`, `addKit`), `unitPods.ts` (ein Test neu, einer kennt Bleche), Bericht, Regeln, `stilteile.jpg`.
 - **Sitzung 27, 3ZJ, Kratzer und Klappenflug:** neu `podScuffs.ts`, Bericht `2026-12-31-kratzer.md` mit drei Bildern. `softSkin.ts` (`baseWear`), `podMaterials.ts` (`uRubs`, `rubbed`), `podShell.ts` (`flapId`, `flapOf`, Neustart nach Hitze), `wreckage.ts` (`dye`, `flapPiece`), `podModel.ts` (`scrape`, `clearMarks` auch für Gegner, `bodywork` mit Klappen), `Game.ts` (zwei Aufrufe), `tools/harness/pods.ts` (`rub`), `unitPods.ts` (drei Tests), `docs/regeln/pods.md`.
 - **Sitzung 27, 3ZJ:** `podNozzles.ts` (zwei Racer), `unit.ts` (19 Bauarten), `podHulls.json` und `pods-baseline.json` (nur `aldo` und `rattis`).
 - **Sitzung 26, 3ZJ:** neu `podShell.ts`, `karosserie.py`, `block_b.py`. `triebwerk.py`, `triebwerk.json` (62 neue Teile), `podCells3.ts` (vier Baupläne), `podCells.ts` und `podClassics.ts` (drei Entwürfe umgezogen, einer gelöscht), `podCellShop.ts` (`sheet`), `podAssembly.ts`, `podModel.ts` (`Bodywork`), `podMarks.ts` (Schild geht mit seinem Blech), `wreckage.ts` (`pieceSource`, Ruß und blanke Kanten), `crashShow.ts` (`speedOf`), `podMaterials.ts` (Riefen), `Game.ts` (zwei Aufrufe, `shed`), `podNozzles.ts`, `podJets.ts`, `data.ts` (vier Beschreibungen), `styleChoices.ts`, `tools/harness/pods.ts` (`hit`), Messdateien, `unitPods.ts` (drei Tests `Karosserie:`), `unit.ts`.
@@ -242,9 +244,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 31.12. | 3ZJ | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
-| 31.12. 02:58 | 3ZJ | THIS (vor dem Commit) | Streifer und Hitzetod im echten Rennen, `boonta`, Starling (neu `/root/bin/streif.sh`, GPU-Maschine) | PASS | Bande 5,1 m/s: 100/100, 1 Streifen, 0 Rußflecken. Knall: 34 von 34 Teilen ab, 71 Stücke, danach 0 fehlend |
-| 31.12. 02:54 | 3ZJ | THIS (vor dem Commit) | Bildproben Kratzer an allen vier Racern (WebGPU und WebGL2), Gegner, Klappenflug (GPU-Maschine) | PASS | 21 Bilder, keine Meldung |
-| 31.12. 02:56 | 3ZJ | THIS (vor dem Commit) | Tests `Karosserie` | PASS | 6 Prüfungen, 3 davon neu |
+| 31.12. 03:12 | 3ZJ | THIS (vor dem Commit) | Stil-Teile vor und nach einem harten Treffer, Spieler und Gegner, WebGPU und WebGL2 (GPU-Maschine) | PASS | 6 Bilder, kein schwebendes Teil, keine Meldung |
+| 31.12. 03:07 | 3ZJ | THIS (vor dem Commit) | Tests `Anbauteile: on the bodywork`, `they stand`, `a lost` | PASS | 3 Prüfungen, 1 davon neu |
+| 31.12. 03:11 | 3ZJ | `f39aeec` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PASS | alle vier, 606 Modultests, alle Strecken, Netz, 629 s |
+| 31.12. 02:58 | 3ZJ | `f39aeec` | Streifer und Hitzetod im echten Rennen, `boonta`, Starling (neu `/root/bin/streif.sh`, GPU-Maschine) | PASS | Bande 5,1 m/s: 100/100, 1 Streifen, 0 Rußflecken. Knall: 34 von 34 Teilen ab, 71 Stücke, danach 0 fehlend |
+| 31.12. 02:54 | 3ZJ | `f39aeec` | Bildproben Kratzer an allen vier Racern (WebGPU und WebGL2), Gegner, Klappenflug (GPU-Maschine) | PASS | 21 Bilder, keine Meldung |
+| 31.12. 02:56 | 3ZJ | `f39aeec` | Tests `Karosserie` | PASS | 6 Prüfungen, 3 davon neu |
 | 31.12. 02:45 | 3ZJ | `d5126dc` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PASS | alle vier, 603 Modultests, alle Strecken, Netz, 645 s |
 | 31.12. 02:32 | 3ZJ | `d5126dc` | 13 Testgruppen: Düsen, Klappen, Strahl, Anbauteile, Schaden, Bauart, Lichter, Karosserie (`schnell.sh`) | PASS | 84 Prüfungen |
 | 31.12. 02:29 | 3ZJ | `d5126dc` | Bildproben Boreas und Cicada von hinten, kalt und mit vollem Schub (GPU-Maschine, WebGPU) | PASS | Strahl beginnt an der Lippe, keine Meldung |
@@ -368,7 +373,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ: Kratzer ohne Delle, Klappen fliegen beim Knall einzeln, Bleche kommen nach einem Hitzetod zurück
+- THIS 3ZJ: Stil-Teile reißen mit ihrem Blech ab
+- `f39aeec` 3ZJ: Kratzer ohne Delle, Klappen fliegen beim Knall einzeln, Bleche kommen nach einem Hitzetod zurück
 - `d5126dc` 3ZJ: eigene Düsen für Boreas und Cicada, Sitzung 27
 - `3afd279` 3ZJ: Rennbilder im Bericht
 - `bdf555a` 3ZJ: Stellzylinder am Stiletto, längere Lüfterkästen, Bericht, ADR 0034, Regeln

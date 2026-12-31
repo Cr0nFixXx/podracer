@@ -109,6 +109,7 @@ Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywo
 - **Bilder mit Treffer:** `look(…, { hit: ['side', 34, 8] })` in der Prüfseite. `health` allein verformt nichts, dann fällt auch kein Blech.
 - **Kratzer ohne Delle (31.12.2026):** [podScuffs.ts](../../src/game/podScuffs.ts). Beim Spieler vier Streifen je Triebwerksseite als Uniform (`uRubs`), der Shader zeichnet sie auf alles Lackierte (`ALLOY.polished`), das nach außen zeigt, und auf die breiteste Kante (`skin.r` bei 90°). Neue Racer bekommen sie von selbst, sobald ihr Bauplan `skin` hat. Gegner heben die Verschleißmaske ihrer Ecken an. Unter `SOFT` (9 m/s) gibt es an Racern mit Blechen keinen Rußfleck mehr, dieser Wert gehört zu `vt - 9` in `physics.ts`.
 - **Bilder mit Streifer:** `look(…, { rub: [[z, -1, 0, 8]] })`, z = Stelle in Fahrtrichtung, -1 = Bande rechts, 8 = m/s. Mehrere Einträge sind mehrere Berührungen.
+- **Stil-Teile auf Blechen (31.12.2026):** `kitHome` nennt das Blech, auf dem die meisten Füße stehen, `bankSkins` braucht dafür die Nummer des Triebwerks (`index`). Ihre Dreiecke liegen im selben Bruchstück wie das Blech, Ausblenden und Abflug folgen von selbst.
 - **Klappen beim Knall:** Der Spieler-Pod gibt sie der `Shell` als `flapId(k)` mit, sie gehen nur bei `burst()`. Eine neue Klappenart braucht dafür nichts.
 
 ### Looks, Bleche und Klappen zum Tauschen (30.12.2026, 3ZH)

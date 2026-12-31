@@ -629,8 +629,8 @@ export function podTests({ test, ok, eq }: Bench) {
       const model = damageModel(p.id), rows = kitFooting(p, 28, headOf(p), [{ ...NO_KIT, tune: FULL }, { fins: 3, intake: 5, nozzle: 4, tune: NO_KIT.tune }]);
       for (const r of rows) {
         all++; if (r.feet.every(f => f === null)) floating++; if (!r.home) continue; gone++;
-        ok(model.parts.some(q => q.id === r.home && (!q.side || q.side === r.side)), `${p.id}: a part on side ${r.side} breaks off with „${r.home}“`);
-        ok(r.feet.filter(f => f === r.home).length * 2 > r.feet.length || r.set.flank === r.side, `${p.id}: an inner part leaves with „${r.home}“ without standing on it`);
+        ok(isSheet(r.home) || model.parts.some(q => q.id === r.home && (!q.side || q.side === r.side)), `${p.id}: a part on side ${r.side} breaks off with „${r.home}“`); // (or with a sheet of the bodywork: next test)
+        ok(r.feet.filter(f => f === r.home || (f && isSheet(f) && isSheet(r.home!))).length * 2 > r.feet.length || r.set.flank === r.side, `${p.id}: an inner part leaves with „${r.home}“ without standing on it`);
       }
       ok(rows.some(r => r.side < 0 && r.home) && rows.some(r => r.side > 0 && r.home), `${p.id}: no add-on part of one bank ever breaks off`);
     }
@@ -1033,6 +1033,21 @@ export function podTests({ test, ok, eq }: Bench) {
       const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), 0.7 * f.sign), g = flapPiece(f.geo, f.hinge, turn, b.pivot, def.colors), at = f.hinge.clone().add(b.pivot), v = new THREE.Vector3(), w = new THREE.Vector3(); eq(g.attributes.position.count, f.geo.attributes.position.count, 'corners:');
       for (let i = 0; i < g.attributes.position.count; i += 7) ok(Math.abs(v.fromBufferAttribute(g.attributes.position, i).distanceTo(at) - w.fromBufferAttribute(f.geo.attributes.position, i).distanceTo(f.hinge)) < 1e-4, 'a flap changed its shape'); g.dispose();
     } a.owned.forEach(g => g.dispose());
+  });
+  test('Anbauteile: on the bodywork they go with the sheet below them, on the player pod and on a Gegner, and fly with it', () => {
+    const kit = { fins: 3, intake: 5, nozzle: 4, tune: FULL };
+    for (const id of Object.keys(BODIES)) {
+      const p = PODS.find(q => q.id === id)!, rows = kitFooting(p, 28, headOf(p), [kit]), on = rows.filter(r => r.feet.filter(f => f && isSheet(f)).length * 2 > r.feet.length), L = podLayout(p).engines; ok(on.length >= 2, `${id}: ${on.length} of ${rows.length} parts stand on a sheet`);
+      for (const r of on) { ok(!!r.home && isSheet(r.home), `${id}: a part on a sheet leaves with „${r.home}“`); ok(Math.sign(L[readSheet(r.home!).engine].x) === r.side, `${id}: ${r.home} is a sheet of the other bank`); }
+      for (const rival of [false, true]) {
+        const make = (k?: typeof kit) => (rival ? assembleRival(p, 28, headOf(p), p.colors, undefined, k) : assembleHero(p, 28, headOf(p), k)), a = make(kit), bare = make(), who = `${id}${rival ? ', Gegner' : ''}`, laden = [...a.breaks].filter(([q, x]) => isSheet(q) && x.ranges.some(r => r.kit)); ok(laden.length >= 1, `${who}: no sheet carries a part`);
+        for (const [q, x] of laden) {
+          const bank = a.banks.findIndex(b => b.side === Math.sign(L[readSheet(q).engine].x)); ok(x.ranges.every(r => r.where === bank), `${who}: a part of ${q} sits on the other bank`);
+          const corners = (m: typeof a) => pieceSource(m, [q], p.colors)(0, { ckX: 0, ckY: 0, ckZ: 0, engYL: 0, engYR: 0 } as never, 0).reduce((n, g) => n + g.index!.count, 0); ok(corners(a) > corners(bare), `${who}: ${q} flies off and leaves its part behind`);
+        }
+        for (const m of [a, bare]) m.owned.forEach(g => g.dispose());
+      }
+    }
   });
   test('Einlässe: no bars and no grille in front of the turbine of any racer', () => {
     const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), c = new THREE.Vector3();
