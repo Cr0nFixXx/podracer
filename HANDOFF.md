@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2O sind geliefert. Tatooine ist als Remake fertig (2KR, Issue #33 geschlossen, letzter [Bericht](docs/verlauf/2026-12-29-tatooine-runde8.md)). **Ando Prime ist in derselben Art neu gebaut (2LR), [Bericht](docs/verlauf/2026-12-30-ando-prime-hochgebirge.md), das Urteil des Auftraggebers steht aus.** Danach 2OA und die übrigen Welten. Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2OB sind gebaut. Tatooine (2KR, [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)), Ando Prime (2LR, [Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48)) und der Kronendach-Ring (2OB, [Issue #50](https://github.com/Cr0nFixXx/podracer/issues/50), [Bericht](docs/verlauf/2026-12-31-kronendach-ring.md)) warten auf das Urteil des Auftraggebers. **Aktuell: 2P, Aquilaris.** Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|

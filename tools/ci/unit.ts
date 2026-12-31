@@ -1925,7 +1925,7 @@ test('night sky: sparse subpixel stars, continuous mip filtering and a bounded s
 });
 test('night materials: industrial plates have staggered joints, not a square grid of recesses', () => {
   const size = 256;
-  for (const kind of ['oovoRoad','cityRoad','metal'] as const) {
+  for (const kind of ['oovoRoad','cityRoad','ponton','metal'] as const) {
     const { rh } = computeTexture(kind, THEMES.oovo.palette.road, size, 11);
     // A continuous row of deep grooves gives a black line every 1/8 tile.
     for (let row = 0; row < size; row++) {

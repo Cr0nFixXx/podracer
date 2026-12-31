@@ -212,7 +212,7 @@ export const PODS: PodDef[] = [
 ];
 
 // ===================== THEMES =====================
-export type TexKind = 'sand' | 'rock' | 'road' | 'snow' | 'ice' | 'jungle' | 'basalt' | 'metal' | 'crystal' | 'lavaRoad' | 'cityRoad' | 'mud' | 'oovoRoad' | 'oovoWall' | 'gravel' | 'cracked';
+export type TexKind = 'sand' | 'rock' | 'road' | 'snow' | 'ice' | 'jungle' | 'basalt' | 'metal' | 'crystal' | 'lavaRoad' | 'cityRoad' | 'ponton' | 'mud' | 'oovoRoad' | 'oovoWall' | 'gravel' | 'cracked';
 export type DecorKind = 'rocks' | 'spires' | 'mesas' | 'bare' | 'iceSpikes' | 'pines' | 'trees' | 'ferns' | 'lavaRocks' | 'crystals' | 'wrecks' | 'flyers' | 'pylons' | 'asteroids' | 'cells' | 'satellites' | 'antennas' | 'debris';
 
 export interface ThemeDef {
@@ -279,8 +279,8 @@ export const THEMES: Record<string, ThemeDef> = {
   aquilaris: {
     id: 'aquilaris', name: 'Wasserwelt', skyTop: '#4aa0d8', skyHorizon: '#d8f0ff', sunColor: '#fff6e0', sunElev: 32, sunAz: 60, clouds: 0.45,
     fogColor: '#b8d8ec', fogDensity: 0.0005, sunIntensity: 3.6, hemiSky: '#c8e8ff', hemiGround: '#3a6a5a', exposure: 1.0,
-    road: 'cityRoad', wall: 'metal', ground: 'sand',
-    palette: { road: ['#2a3848', '#3a4a5c', '#5a6a7c'], wall: ['#3a4a5a', '#5a6a7a', '#8aa0b0'], ground: ['#c8b898', '#e0d0b0', '#f0e4c8'] },
+    road: 'ponton', wall: 'rock', ground: 'sand', // (step 2P: no highway on the sea. Floats of shell lime, coupled and staggered)
+    palette: { road: ['#6d7674', '#c6c7bb', '#f6f2e4'], wall: ['#97927f', '#cfcab6', '#f3efe0'], ground: ['#c8b898', '#e0d0b0', '#f0e4c8'] },
     decor: ['rocks', 'wrecks', 'flyers', 'pylons'], ambient: 'rain', terrain: 'ocean', barrierColor: '#3ad8ff',
   },
   oovo: {

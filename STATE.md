@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `5ef6ebd2a92ddae9e45019cd1ae293928d56624c`
+**Last Successful Commit:** `844446530a918608a9eaa1490c9104437e1cc054`
 
 **Remote:** `origin`
 
@@ -125,9 +125,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OB
+**Step:** 2P
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 65, zweiter Teil: **2OB ist gebaut und geprüft**, das Urteil des Auftraggebers ist mit [Issue #50](https://github.com/Cr0nFixXx/podracer/issues/50) angefragt, [Bericht](docs/verlauf/2026-12-31-kronendach-ring.md). **2P (Aquilaris) begonnen:** Fahrbahn aus Pontons (`ponton` in `texCore.ts`: Muschelkalk, Gummifugen, Stahlrahmen, Luken, Holzfender) statt der dunklen Plattenstraße, Kreidefels statt Metallwänden (`wall: 'rock'` in `data.ts`). Gilt für beide Strecken des Planeten. Noch offen: schwimmende Stadt, Bausatz aus Blender, Seeröhre aus Glas, Tunnelportale (bei 50 % noch eine graue Blechtafel), Klippenplan in `cuts.ts` mit eigener Tabelle für ein Meer.
 
 Sitzung 65. Die Arbeit der unterbrochenen Sitzung 64 lag nur in `/root/w65` auf beiden Render-Sandboxes und ist gesichert (`6b6bb60`): drei Hallen aus Blender für die Tunnel des Kronendach-Rings (`tools/blender/kalk.py`: Tropfsteindom, Wurzelstollen, Spülgänge), eigener Bausatz `kalk.json`, Einsturztrichter mit Lichtsäule und Regenvorhang (`courses/doline.ts`), Durchbrüche, wo zwei Höhlen zusammenlaufen (`gallery.ts`). Alles eigene Entwürfe. Neu: 336 m ohne einen Bau bei 88,6 bis 90,7 % des Rings geschlossen, der Lückenfüller mied jede Unterführung (`fillSight`). **Issue #49 (Agent 7E), `npm run build` bei 2 GB:** nachgestellt und behoben, drei Ursachen in `tools/kitAssets.mjs`. Nach dem Regen dampft der Wald (`steamOf`, `steam` in `render/localFog.ts`, hängt an der Nässe der Strecke), im Dschungel sitzen zehn Schwärme an der Straße und steigen 300 m vor den Racern auf (`sit`, `shy` in `wildlife.ts`). Rückmeldungen des Auftraggebers in #48 und #33 beantwortet. Gearbeitet wird in `/root/w66` auf beiden Render-Sandboxes.
 
@@ -185,7 +187,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-`gates.sh` für den Commit dieses Standes auf der CPU-Sandbox, Ergebnis eintragen. Danach 2OB fertig machen: Höhle des Rings als Kalksteindom mit Einsturztrichter (Plan 2OB), Bilder aus Fahrersicht durchsehen, Urteil des Auftraggebers per Issue einholen. Dann 2P (Aquilaris).
+`gates.sh` für den Commit dieses Standes, Ergebnis eintragen. Danach 2P fortsetzen: Bausatz der schwimmenden Stadt aus Blender in einer eigenen Datei (`src/assets/kits/`, in `kits.ts` unter `FILES` eintragen, wie `baumleute.json`), Orte auf dem Wasser neben der Strecke, Tunnelportale aus Kalk. Alles eigene Entwürfe. Antworten in den Issues #48, #50, #33 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -201,6 +203,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/texCore.ts` (`ponton`), `src/game/data.ts` (Thema `aquilaris`), `Game.ts` (Staub), `tools/ci/unit.ts`: Fahrbahn aus Pontons, Kreidefels (2P).
+- `docs/verlauf/2026-12-31-kronendach-ring.md`: Bericht zu 2OB mit Belegbildern.
 - `src/game/render/localFog.ts`, `Game.ts` (`feedMist`), `src/game/wildlife.ts`, `tools/ci/unit.ts`: Dampf nach dem Regen, Schwärme am Straßenrand (2OB).
 - `tools/kitAssets.mjs`, `vite.web.config.ts`: Bausätze werden kopiert statt durch den Bündler geschickt, der Fels-Worker kommt aus esbuild, von `lucide-react` werden nur die benutzten Symbole gelesen (#49).
 - `src/game/courses/tatooine.ts` (`fillSight`): zweite Runde setzt auch neben Unterführungen etwas hin (2OB).
@@ -552,7 +556,11 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T04:36Z | 2OB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T04:58Z | 2P | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T04:55Z | 2P | Arbeitsbaum | Aquilaris-Küstenlauf, 12 Ansichten, Ultra (GPU-Sandbox) | PASS | 0 Fehlermeldungen. Pontons, Kreidefels, türkise Seeröhre. |
+| 2026-12-31T04:55Z | 2P | Arbeitsbaum | ONLY= night materials, textures, materials: no material, surfaces, photo, Aquilaris, ocean, tunnel (CPU-Sandbox) | PASS | 33 Tests. |
+| 2026-12-31T04:44Z | 2OB | `844446530a918608a9eaa1490c9104437e1cc054` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 515 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-31T04:36Z | 2OB | `844446530a918608a9eaa1490c9104437e1cc054` | Kronendach-Ring, Wetter „Aufklarend“, vier Stellen trocken und kurz nach dem Regen (GPU-Sandbox) | PASS | Dampf steigt neben der Straße auf, Fahrbahn frei, 0 Meldungen. |
 | 2026-12-31T04:33Z | 2OB | Arbeitsbaum | ONLY= life:, mist:, local fog, storm front, weather (CPU-Sandbox) | PASS | 17 Tests, zwei neue: Dampf nach dem Regen, Schwärme steigen vor dem Feld auf. |
 | 2026-12-31T04:20Z | 2OB | `5ef6ebd2a92ddae9e45019cd1ae293928d56624c` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 513 Modultests, 17 Strecken, Relay HTTP 200, beide Builds in 15 s. |
 | 2026-12-31T04:14Z | 2OB | `5ef6ebd2a92ddae9e45019cd1ae293928d56624c` | Kronendach-Ring, 16 Ansichten aus Fahrersicht, Ultra (GPU-Sandbox) | PASS | 0 Fehlermeldungen. Dom mit Regenvorhang bei 77 %, Wurzelstollen bei 58 %. |
@@ -899,7 +907,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OB: Der Wald dampft nach dem Regen, Schwärme steigen vor dem Feld auf.
+- **`THIS`:** 2P: Aquilaris faehrt auf Pontons, Kreidefels statt Metallwaenden (Zwischenstand).
+- **`8cce3af2a1201737304130020c790b133be7fe8f`:** 2OB: Bericht und Belegbilder.
+- **`844446530a918608a9eaa1490c9104437e1cc054`:** 2OB: Der Wald dampft nach dem Regen, Schwärme steigen vor dem Feld auf.
 - **`5ef6ebd2a92ddae9e45019cd1ae293928d56624c`:** 2OB: Kein leerer Abschnitt mehr am Kronendach-Ring, Bau mit 2 GB Speicher (Issue #49).
 - **`6b6bb6011753acd20d3584a3bdb90089f8f04c20`:** 2OB: Arbeit der unterbrochenen Sitzung 64 gesichert.
 - **`THIS`:** 2OB: Kronendach-Ring als Kalkgebirge mit Bausatz der Baumleute, freie Sicht zu den Häusern, Arbeit der unterbrochenen Sitzung 62 gesichert (Zwischenstand)

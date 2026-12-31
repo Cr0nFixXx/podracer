@@ -122,7 +122,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   const hasE = !!emissiveColor || kind === 'basalt' || kind === 'lavaRoad' || kind === 'cityRoad' || kind === 'crystal' || kind === 'oovoRoad' || kind === 'oovoWall';
   const E = hasE ? new Float32Array(size * size) : null;
   const w: number[] = [0, 0, 0, 0], w2: number[] = [0, 0, 0, 0], w3: number[] = [0, 0, 0, 0]; const col = [0, 0, 0];
-  const isRoad = kind === 'road' || kind === 'mud' || kind === 'lavaRoad' || kind === 'ice' || kind === 'cityRoad' || kind === 'oovoRoad';
+  const isRoad = kind === 'road' || kind === 'mud' || kind === 'lavaRoad' || kind === 'ice' || kind === 'cityRoad' || kind === 'ponton' || kind === 'oovoRoad';
   const gPer = Math.max(32, size >> 1), fPer = Math.max(16, size >> 2);
   // Longitudinal bays of unequal width. Each has its own integer number of
   // plates and offset so the material wraps without shared transverse seams.
@@ -244,7 +244,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
           e = lamp * 0.57 + bounce;
           break;
         }
-        case 'road': case 'mud': case 'lavaRoad': case 'cityRoad': case 'ice': {
+        case 'road': case 'mud': case 'lavaRoad': case 'cityRoad': case 'ponton': case 'ice': {
           const edge = Math.min(u, 1 - u);
           const f = N.fbm(u, v, 3, 6);
           const streak = N.noise2(u, v, 160, 4) * 0.55 + N.noise2(u, v, 320, 8) * 0.45;
@@ -300,6 +300,31 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             t = 0.28 + f * 0.28 + pid * 0.16 - racing * 0.16 + streak * 0.1 - drain * 0.3;
             r = 0.4 + f * 0.22 - racing * 0.15 + drain * 0.35;
           }
+          if (kind === 'ponton') {
+            // Floats of shell lime, some 19 x 20 m, three side by side and staggered: rubber bellows in the joints, a steel frame with bolts, a hatch in each
+            // deck. Weed grows out of the wet joints, salt dries in the middle, the pods have worn the ribs away on their line. (One tile = 56 x 40 m.)
+            const WIDE = 56 / 3, LONG = 20, c3 = u * 3, row = Math.min(2, Math.floor(c3)), along = v * 2 + [0, 0.5, 0.22][row], no = Math.floor(along) % 2, x0 = (c3 - row) * WIDE, y0 = (along % 1) * LONG;
+            const dx = Math.min(x0, WIDE - x0), dy = Math.min(y0, LONG - y0), d = Math.min(dx, dy), id = N.h(row * 7 + no, 61), wavy = d + (N.fbm(u, v, 24, 2) - 0.5) * 0.16;
+            const shell = 1 - sstep(0.1, 0.34, w[0]), worn = Math.min(1, racing * 1.15), salt = sstep(0.5, 0.72, N.fbm(u + 0.37, v + 0.11, 7, 4)), rib = 0.5 + 0.5 * Math.cos(v * 2 * Math.PI * 88);
+            const inner = sstep(1.5, 1.9, d), ribs = inner * rib * (1 - worn) * (0.75 + 0.25 * f), pores = Math.max(0, fine - 0.72) * 2.4;
+            h = 0.56 + f * 0.045 + ribs * 0.085 + shell * 0.035 - pores * 0.09 + grain * 0.02 - microCrack * 0.1;
+            t = 0.55 + (id - 0.5) * 0.17 + f * 0.17 + salt * 0.2 + shell * (w[2] - 0.35) * 0.3 - worn * 0.2 - pores * 0.16 - (1 - rib) * inner * 0.05 - microCrack * 0.2;
+            r = 0.78 - worn * 0.16 + salt * 0.1;
+            // the hatch: a lid with a ring, off the middle of the float
+            const hx = x0 - WIDE * (0.3 + 0.4 * N.h(row + no * 3, 71)), hy = y0 - LONG * (0.3 + 0.4 * N.h(row + no * 3, 83)), hd = Math.hypot(hx, hy);
+            if (hd < 1.05) { const ring = hd > 0.82 && hd < 0.95 ? 1 : 0, star = hd < 0.72 ? 0.5 + 0.5 * Math.cos(Math.atan2(hy, hx) * 8) * sstep(0.12, 0.4, hd) : 0, m = 0.33 + f * 0.13 + star * 0.07; h = 0.6 - ring * 0.3 + star * 0.04; r = 0.5; direct = ring ? [0.07, 0.076, 0.074] : [m * 1.05, m, m * 0.92]; }
+            // weed, thick at the joint and thinning out over two metres
+            const weed = sstep(2.6, 0.5, wavy + (N.fbm(u + 0.2, v + 0.6, 14, 3) - 0.42) * 4.4) * (1 - worn * 0.6);
+            if (!direct && weed > 0.05) { ramp(cols, clamp01(t), col); const q = weed * (0.55 + 0.35 * fine); direct = [col[0] * (1 - q) + 0.2 * q, col[1] * (1 - q) + 0.25 * q, col[2] * (1 - q) + 0.14 * q]; h += weed * 0.03 * fine; r += weed * 0.08; }
+            if (d < 0.92) {
+              // frame: galvanised angle iron, bolts every 1.25 m, rust runs from some of them
+              const s = dx < dy ? y0 : x0, k = Math.round(s / 1.25), bx = s - k * 1.25, by = d - 0.62, bolt = Math.hypot(bx, by), rust = N.h(k + row * 17 + no * 5, dx < dy ? 91 : 97) > 0.78 ? sstep(0.7, 0.08, Math.hypot(bx * 0.55, by * 1.3)) * (0.25 + 0.6 * f) : sstep(0.6, 0.85, N.fbm(u + 0.5, v + 0.3, 20, 3)) * 0.5, m = 0.47 + f * 0.17 + fine * 0.05;
+              h = 0.66 + (bolt < 0.115 ? 0.12 : 0); r = 0.46 + f * 0.2 + rust * 0.3; direct = [m * (1 - rust) + 0.4 * rust, m * 1.01 * (1 - rust) + 0.24 * rust, m * 0.99 * (1 - rust) + 0.13 * rust];
+            }
+            if (d < 0.27) { const fold = 0.5 + 0.5 * Math.cos((dx < dy ? y0 : x0) * 2 * Math.PI / 0.42); h = 0.2 + fold * 0.12; r = 0.3 + fold * 0.14; const b = 0.07 + fold * 0.05; direct = [b, b * 1.06, b * 1.05]; }
+            // fenders of old timber along both sides
+            if (edge < 0.021) { const plank = (v * 40 / 2.5) % 1, cut = Math.min(plank, 1 - plank) < 0.018, wood = 0.5 + 0.5 * Math.sin(edge * 1900 + N.fbm(u, v, 9, 3) * 9), g2 = 0.3 + wood * 0.1 + f * 0.09; h = cut ? 0.3 : 0.74 + wood * 0.05; r = 0.85; direct = cut ? [0.07, 0.065, 0.055] : [g2 * 1.15, g2 * 0.95, g2 * 0.72]; }
+          }
           if (kind === 'road') {
             // Compacted circuit surface: windblown sand shoulder, repaired slab patches, tar seams, expansion joints
             N.worley(u, v, 5, w2);
@@ -328,7 +353,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
           }
 
           // A missing photo on a natural section must never fall back to a painted road.
-          if (natural) break;
+          if (natural || kind === 'ponton') break; // (floats end in their fenders, not in a shoulder)
           // Shoulder grime + sculpted serrated kerb stones out of the road's own material (no painted line or stripe since 2026-12-26)
           const dirt = sstep(0.13, 0.04, edge);
           t -= dirt * 0.14; r += dirt * 0.07;
@@ -455,7 +480,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   const Hb = blur(blur(H, size, rad), size, rad);
   const Hb2 = blur(H, size, Math.max(1, rad >> 2));
   const map = new Uint8Array(size * size * 4), nrm = new Uint8Array(size * size * 4), rh = new Uint8Array(size * size * 4);
-  const strength = kind === 'metal' || kind === 'cityRoad' || kind === 'oovoRoad' ? 6.4 : kind === 'rock' || kind === 'basalt' || kind === 'cracked' ? 6.0 : isRoad ? 4.6 : 5.5;
+  const strength = kind === 'ponton' ? 5.4 : kind === 'metal' || kind === 'cityRoad' || kind === 'oovoRoad' ? 6.4 : kind === 'rock' || kind === 'basalt' || kind === 'cracked' ? 6.0 : isRoad ? 4.6 : 5.5;
   const sc = strength * size / 512;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const i = y * size + x;
