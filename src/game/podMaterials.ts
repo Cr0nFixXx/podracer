@@ -4,6 +4,7 @@ import { COAT, coated } from './render/coat';
 import { macroTexture } from './textures';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish, type HullTex } from './podTextures';
 import type { MatKey } from './podKit';
+import { RUBS } from './podScuffs';
 import type { styleChoices } from './styleChoices';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -11,8 +12,7 @@ const TSL = TSLmod as any;
 const {
   userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, frontFacing, fwidth, inverseSqrt, length,
   cameraProjectionMatrix, materialColor, materialMetalness, materialRoughness, max, min, mix, modelViewMatrix, viewportSize,
-  normalView, normalViewGeometry, normalWorldGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
-} = TSL;
+  normalView, normalViewGeometry, normalWorldGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor, sign } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
@@ -75,6 +75,7 @@ export interface HullU {
   uPaint2: { value: THREE.Color }; /** the own colour of the add-on parts (paint mode 4) */ uPaint3: { value: THREE.Color }; uGlowCol: { value: THREE.Color }; uWear: { value: number }; uScorch: { value: number }; uHeat: { value: number }; uGrime: { value: number }; uLivery: { value: number };
   /** Treffermarken: the last HIT_MARKS hits on this hull – xyz = where (mesh-local), w = strength 0..1 (0 = none) */
   uHits: { value: THREE.Vector4 }[];
+  /** where something slid along this bank (podScuffs.ts, `Stripes`) */ uRubs: { value: THREE.Vector4 }[];
   /** light of the energy binder on the paint: xyz = its end on this bank (mesh-local), w = strength (0 = none), and its colour */ uArc: { value: THREE.Vector4 }; uArcCol: { value: THREE.Color };
 }
 /** hit marks a hull material remembers (ring buffer, the oldest one is overwritten) */
@@ -82,7 +83,7 @@ export const HIT_MARKS = 4;
 
 /** Layers of a painted hull (plan step 3B), the same for the player and for Gegner: enamel, primer, bare metal, dirt, soot. `aMask` marks the
  *  real edges, hollows and hot ends of the geometry; the atlas adds only what is too small to be modelled. */
-function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N; metal: N }) {
+function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N; metal: N; /** scraped along something here, 0 … 0.93 */ rubbed?: N }) {
   const G = attribute('aMask', 'vec4'), rim = G.x, pit = G.y, hot = G.z;
   /** 1 on the remade cells (`ALLOY.polished` on a painted part): their joints and hatches are real, so the paint is smooth and draws none of its own */
   const work = step(0.4, G.w).mul(step(G.w, 0.6)), even = max(step(0.6, G.w), work), rough0 = oneMinus(even), own = (k: number) => mix(float(1), float(k), even);
@@ -96,7 +97,7 @@ function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N
   const at3 = TSL.positionGeometry.mul(vec3(1, 1, 0.62)), n1 = TSL.mx_noise_float(at3.mul(2.3)), n2 = TSL.mx_noise_float(at3.mul(7.1).add(3.7)), n3 = TSL.mx_noise_float(at3.mul(23.0).add(9.1));
   const flake = n1.mul(0.40).add(n2.mul(0.36)).add(n3.mul(0.27)).add(grain.mul(0.03)).add(rim.mul(0.34)).add(o.wear.mul(0.4)).sub(pit.mul(0.10));
   // scratches: where a sheet has given way (softSkin.ts raises `rim` there) the grooves run down to the metal, drawn out along the way of the blow
-  const line = texture(tex.mask, vec2(TSL.positionGeometry.x.add(TSL.positionGeometry.y.mul(0.71)).mul(2.3), TSL.positionGeometry.z.mul(0.042).add(0.37))).a, scored = smoothstep(0.86, 0.94, line.mul(0.52).add(rim.mul(0.74))).mul(work).mul(step(0.45, rim));
+  const line = texture(tex.mask, vec2(TSL.positionGeometry.x.add(TSL.positionGeometry.y.mul(0.71)).mul(2.3), TSL.positionGeometry.z.mul(0.042).add(0.37))).a, gone = o.rubbed ? max(rim, o.rubbed) : rim, scored = smoothstep(0.86, 0.94, line.mul(0.52).add(gone.mul(0.74))).mul(work).mul(step(0.45, gone));
   const primer = max(mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), scored), bare = max(mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work), scored);
   const dirt = clamp(mask.a.mul(o.grime).mul(own(0.16).mul(0.75)).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(own(0.55).mul(0.24))).add(smoothstep(0.2, 0.6, streak).mul(own(0.2).mul(0.34))).add(rim.mul(0.1)), 0.0, 1.0);
   const soot = smoothstep(0.4, 1.1, hot.add(cloud.a.sub(0.35).mul(0.55))).mul(0.78);
@@ -125,7 +126,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const u = {
     uPaint2: uniform(new THREE.Color(c2)), uPaint3: uniform(new THREE.Color(partColor)), uGlowCol: uniform(new THREE.Color(glow)), uWear: uniform(0.28),
     uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.75), uLivery: uniform(livery),
-    uHits: Array.from({ length: HIT_MARKS }, () => uniform(new THREE.Vector4(0, 0, 0, 0))),
+    uHits: Array.from({ length: HIT_MARKS }, () => uniform(new THREE.Vector4(0, 0, 0, 0))), uRubs: Array.from({ length: RUBS }, () => uniform(new THREE.Vector4(0, 1, 0, 0))),
     uArc: uniform(new THREE.Vector4(0, 0, 0, 0)), uArcCol: uniform(new THREE.Color(1, 1, 1)),
   };
   mat.userData.u = u;
@@ -152,7 +153,14 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const livM = clamp(select(L.z.lessThan(0.5), float(0), select(L.z.greaterThan(2.5), float(1), select(L.z.lessThan(1.5), eng, ck))), 0.0, 1.0);
 
   // (paint mode 4: the own colour of the add-on parts, 2026-11-25)
-  const P = enamel(tex, tuv, mix(mix(materialColor, u.uPaint2, livM), u.uPaint3, step(3.5, L.z)), { wear: u.uWear, grime: u.uGrime, rough: materialRoughness, metal: materialMetalness });
+  // scrapes: a rail stands upright, so it only reaches what faces outward, on the middle of a round barrel and all over a flat flank, and the edge an
+  // angular body stands out with (`h.z`)
+  let rubbed: N = float(0); const flank = attribute('normal', 'vec3').x;
+  for (const h of u.uRubs) {
+    const out = positionLocal.x.mul(sign(h.w)), faces = flank.mul(sign(h.w)), reach = max(smoothstep(0.74, 0.95, faces), smoothstep(h.z.sub(0.15), h.z.sub(0.05), out).mul(smoothstep(0.12, 0.35, faces)));
+    rubbed = max(rubbed, abs(h.w).mul(oneMinus(smoothstep(0.55, 1.0, abs(positionLocal.z.sub(h.x)).div(h.y)))).mul(reach).mul(step(0.0, out)));
+  }
+  const P = enamel(tex, tuv, mix(mix(materialColor, u.uPaint2, livM), u.uPaint3, step(3.5, L.z)), { wear: u.uWear, grime: u.uGrime, rough: materialRoughness, metal: materialMetalness, rubbed });
   const hMask = P.mask, hDec = P.dec;
   const hScorch0 = clamp(u.uScorch.mul(ssInv(0.72, 0.0, a)).mul(hMask.a.mul(0.7).add(0.55)), 0.0, 0.95);
   // Session 20 – Treffermarken (no real dents): where a hit landed the paint is burnt in a sooty patch with a ragged edge, scraped to

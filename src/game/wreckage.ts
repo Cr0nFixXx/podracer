@@ -16,6 +16,22 @@ const BARE = new THREE.Color(0x8d9096);
 export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, paint: string[], /** tears the seam of a piece (podWounds.ts) */ fray?: (part: number, where: 'cockpit' | number, q: THREE.Vector3) => void) {
   return pieceSource(model, damageModel(id).parts.map(p => p.id), paint, fray);
 }
+/** colour of one corner of a torn-off piece, `q` = where it was on the pod */
+function dye(rgb: THREE.Color, g: THREE.BufferGeometry, i: number, key: string, paint: string[], q: THREE.Vector3) {
+  rgb.set(key === 'hull' ? paint[g.attributes.aLiv?.getZ(i) > 2.5 ? 1 : 0] : metal[key] ?? 0x626a70);
+  if (key === 'hull') { // what tears off is no longer clean: bare at its edges and along the grooves (`aMask.x`, see softSkin.ts), sooty in patches
+    const w = g.attributes.aMask ? g.attributes.aMask.getX(i) : 0, line = Math.sin(q.x * 61 + q.y * 47) * Math.sin(q.x * 23 - q.y * 31 + 1.7), soot = 0.5 + 0.5 * Math.sin(q.x * 3.1 + 1.3 * Math.sin(q.z * 2.3)) * Math.sin(q.z * 1.9 + q.y * 2.7);
+    rgb.lerp(BARE, Math.min(1, Math.max(0, w * 0.9 + (line > 0.55 ? 0.5 : 0) - 0.12))).multiplyScalar(1 - 0.62 * soot * soot);
+  }
+  return rgb.multiplyScalar(0.81);
+}
+/** A flap as a piece of its own, the way it stands in the moment it is torn off its hinge. `geo` lies in the space of its bank, `off` = where that bank is. */
+export function flapPiece(geo: THREE.BufferGeometry, hinge: THREE.Vector3, turn: THREE.Quaternion, off: THREE.Vector3, paint: string[]) {
+  const P = geo.attributes.position, pos = new Float32Array(P.count * 3), tint = new Float32Array(P.count * 3), q = new THREE.Vector3(), rgb = new THREE.Color(), piece = new THREE.BufferGeometry();
+  for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).sub(hinge).applyQuaternion(turn).add(hinge).add(off).toArray(pos, i * 3); dye(rgb, geo, i, 'hull', paint, q).toArray(tint, i * 3); }
+  piece.setAttribute('position', new THREE.BufferAttribute(pos, 3)); piece.setAttribute('color', new THREE.BufferAttribute(tint, 3)); if (geo.index) piece.setIndex(geo.index.clone());
+  piece.computeVertexNormals(); piece.computeBoundingBox(); return piece;
+}
 /** The same for any breakable parts of an assembly, by their ids: the sheets of the bodywork as well (podShell.ts). */
 export function pieceSource(model: HeroAssembly | RivalAssembly, ids: string[], paint: string[], fray?: (part: number, where: 'cockpit' | number, q: THREE.Vector3) => void) {
   const source = ids.map(part => {
@@ -46,12 +62,7 @@ export function pieceSource(model: HeroAssembly | RivalAssembly, ids: string[], 
             (g.userData.suspension as number[]).forEach((e, k) => { q.y += g.morphAttributes.position![k].getY(i) * model.ride!.at(e, clock); });
           } else if (!bank && p.isPlayer) q.applyEuler(sway);
           q.add(off); pos.push(q.x, q.y, q.z);
-          rgb.set(key === 'hull' ? paint[g.attributes.aLiv?.getZ(i) > 2.5 ? 1 : 0] : metal[key] ?? 0x626a70);
-          if (key === 'hull') { // what tears off is no longer clean: bare at its edges and along the grooves (`aMask.x`, see softSkin.ts), sooty in patches
-            const w = g.attributes.aMask ? g.attributes.aMask.getX(i) : 0, line = Math.sin(q.x * 61 + q.y * 47) * Math.sin(q.x * 23 - q.y * 31 + 1.7), soot = 0.5 + 0.5 * Math.sin(q.x * 3.1 + 1.3 * Math.sin(q.z * 2.3)) * Math.sin(q.z * 1.9 + q.y * 2.7);
-            rgb.lerp(BARE, Math.min(1, Math.max(0, w * 0.9 + (line > 0.55 ? 0.5 : 0) - 0.12))).multiplyScalar(1 - 0.62 * soot * soot);
-          }
-          rgb.multiplyScalar(0.81); tint.push(rgb.r, rgb.g, rgb.b);
+          dye(rgb, g, i, key, paint, q); tint.push(rgb.r, rgb.g, rgb.b);
         }
         faces.push(slot);
       }

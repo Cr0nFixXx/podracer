@@ -1098,6 +1098,7 @@ export class Game {
           if (p.isPlayer && e.strength > 5 && v.hitMark) { // Treffermarke where the hit landed (this step's pose: the model still stands where it was last frame)
             worldToBody(p, v.body.position.z, this.tmpV2.set(e.x, e.y, e.z)); v.hitMark(this.tmpV2.x, this.tmpV2.y, this.tmpV2.z, e.strength);
           }
+          if (p.isPlayer || dist < 40) v.scrape?.(p, e); // paint that stays on the rail (podScuffs.ts)
           // 2026-11-25 (user: "Gegner nehmen keinen Schaden wenn ich sie ramme"): the player hit a Gegner and it lost hull – the hit
           // shows ON the Gegner (sparks and a dark puff at its flank, a Treffermarke on its hull) and the HUD names it and its engines
           if (p.isPlayer && e.type === 'pod' && e.pod && (e.dealt ?? 0) > 0) {
@@ -1106,6 +1107,7 @@ export class Game {
             this.particles.sparks(this.tmpV.set(wx, o.pos.y, wz), this.tmpV2.set(-e.nx, 0.5, -e.nz), o.vel, 6 + e.dealt! * 0.8);
             if (e.dealt! > 3) this.particles.ramPuff(this.tmpV.set(wx, o.pos.y, wz), o.vel, Math.min(1, e.dealt! / 22));
             if (ov?.hitMark) { worldToBody(o, ov.body.position.z, this.tmpV2.set(wx, o.pos.y, wz)); ov.hitMark(this.tmpV2.x, this.tmpV2.y, this.tmpV2.z, e.strength); }
+            ov?.scrape?.(o, { x: wx, y: o.pos.y, z: wz, nx: -e.nx, nz: -e.nz, strength: e.strength });
           }
         } else if (e.type === 'break') {
           if (e.ref) this.tell([this.world.breakage.broke(e.ref, p.vel, e.nx, e.nz, this.raceTime * 1000, this.net?.slot ?? 0)]);

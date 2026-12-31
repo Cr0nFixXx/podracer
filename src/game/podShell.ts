@@ -10,6 +10,10 @@ import { RINGS, SPOKES, type Chassis, type CrushCage } from './softBody';
 export const isSheet = (id: string) => id.charCodeAt(0) === 35;
 export const sheetId = (name: string, hold: number) => `#${name}:${hold}`;
 export const mounted = (id: string, engine: number) => `${id}@${engine}`;
+/** Id of a flap of the player's pod among the pieces that fly: no sheet, it stays on its hinge until the pod blows up. */
+export const flapId = (k: number) => `~${k}`;
+/** number of the flap, or -1 for a sheet */
+export const flapOf = (id: string) => (id.charCodeAt(0) === 126 ? Number(id.slice(1)) : -1);
 /** name of the part, share of the usual strength of its bolts, engine it sits on */
 export function readSheet(id: string) { const [head, engine] = id.slice(1).split('@'), i = head.lastIndexOf(':'); return { name: head.slice(0, i), hold: Number(head.slice(i + 1)), engine: Number(engine) }; }
 
@@ -34,15 +38,17 @@ export interface Sheet { id: string; /** which cage carries it: 0 left bank, 1 r
 
 /** The sheets of one racer and which of them are still there. */
 export class Shell {
-  readonly sheets: Sheet[] = []; private readonly off = new Set<string>(); private frame?: Chassis; private seen = -1; private fresh: string[] = [];
+  readonly sheets: Sheet[] = []; private readonly off = new Set<string>(); private frame?: Chassis; private seen = -1; private fresh: string[] = []; private blown = false;
   /** `show` takes a sheet out of the picture or puts it back */
-  constructor(breaks: Map<string, BreakShow>, private readonly show: (ids: string[], gone: boolean) => void) {
+  constructor(breaks: Map<string, BreakShow>, private readonly show: (ids: string[], gone: boolean) => void, /** ids of its flaps */ private readonly flaps: readonly string[] = []) {
     for (const [id, b] of breaks) if (isSheet(id)) this.sheets.push({ id, cage: b.center.x < 0 ? 0 : 1, at: b.center, hold: readSheet(id).hold });
   }
   get lost(): ReadonlySet<string> { return this.off; }
   /** Looks after the cages. Only after a hit there is anything to do. `left`, `right` = state of the two sides, 0 … 1 */
   step(c?: Chassis, left = 1, right = 1) {
-    if (!this.sheets.length) return;
+    if (!this.sheets.length && !this.flaps.length) return;
+    // the next racer stands on the road. (A pod that burst from heat alone never had a frame: nothing below would notice, and it would drive on naked)
+    if (this.blown && min(left, right) > 0.02) this.reset();
     if (c !== this.frame) { this.frame = c; this.seen = -1; if (this.off.size) this.reset(); } // (a new racer after the wreck: `physics` hands out a new frame with the first hit)
     if (!c) return; const v = c.cages[0].version + c.cages[1].version; if (v === this.seen) return; this.seen = v;
     const now: string[] = [];
@@ -54,12 +60,12 @@ export class Shell {
   }
   private drop(ids: string[]) { if (!ids.length) return; for (const id of ids) this.off.add(id); this.show(ids, true); this.fresh.push(...ids); }
   /** the pod blows up: everything that still hangs on it, the crushed side first */
-  burst() { const c = this.frame, load = (s: Sheet) => (c ? dentAt(c.cages[s.cage], s.at.x, s.at.y, s.at.z) / s.hold : 0); this.drop(this.sheets.filter(s => !this.off.has(s.id)).map(s => [load(s), s.id] as const).sort((a, b) => b[0] - a[0]).map(([, id]) => id)); }
+  burst() { this.blown = true; const c = this.frame, load = (s: Sheet) => (c ? dentAt(c.cages[s.cage], s.at.x, s.at.y, s.at.z) / s.hold : 0); this.drop([...this.sheets.filter(s => !this.off.has(s.id)).map(s => [load(s), s.id] as const).sort((a, b) => b[0] - a[0]).map(([, id]) => id), ...this.flaps.filter(id => !this.off.has(id))]); }
   /** sheets that went since the last call */
   shed() { const f = this.fresh; if (f.length) this.fresh = []; return f; }
   /** all sheets are back */
-  reset() { const ids = [...this.off]; this.off.clear(); this.fresh = []; if (ids.length) this.show(ids, false); }
-  /** how much of the bodywork is left, 0 … 1 */ get whole() { return this.sheets.length ? 1 - this.off.size / this.sheets.length : 1; }
+  reset() { const ids = [...this.off]; this.off.clear(); this.fresh = []; this.blown = false; if (ids.length) this.show(ids, false); }
+  /** how much of the bodywork is left, 0 … 1 */ get whole() { return this.sheets.length ? 1 - this.sheets.filter(s => this.off.has(s.id)).length / this.sheets.length : 1; }
 }
 
 /** furthest a place of a sheet is from its middle, for the checks */

@@ -30,8 +30,9 @@ import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
 import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
-import { isSheet, readSheet, Shell } from '../../src/game/podShell';
-import { pieceSource } from '../../src/game/wreckage';
+import { flapId, flapOf, isSheet, readSheet, Shell } from '../../src/game/podShell';
+import { flankOf, RUBS, Scuffs, SOFT, Stripes } from '../../src/game/podScuffs';
+import { flapPiece, pieceSource } from '../../src/game/wreckage';
 import { frayer, seams, woundGeometry, Wounds } from '../../src/game/podWounds';
 import { flatBed, launch, restingLane, Tumbler, WRECK_SPEED } from '../../src/game/crash';
 import { blazeMaterial, blazePower, FIRE_LIFE, waveMaterial } from '../../src/game/crashBlast';
@@ -1001,6 +1002,37 @@ export function podTests({ test, ok, eq }: Bench) {
       const marks = marksOf(id, [{ off: new THREE.Vector3(), geo: engineGeo(spec, 40), out: 1, index: 0 }, { off: new THREE.Vector3(), geo: engineGeo(spec, 40), out: -1, index: 1 }], true)!, runs = marks.userData.signs as { start: number; count: number; engine: number }[]; eq(runs.reduce((n, r) => n + r.count, 0), marks.index!.count, `${id}, signs:`); eq([...new Set(runs.map(r => r.engine))], [0, 1], `${id}, engines:`);
       eq(engineGeo({ ...spec, trim: '01110' }, 28).breakParts.filter(b => isSheet(b.id)).length, 0, `${id}, all sheets taken off:`);
     }
+  });
+  test('Karosserie: something slid along the pod, the player keeps a stripe there, longer and deeper the more often it rubs, and never more than he can remember', () => {
+    eq([[-1, 0], [1, 0], [-0.8, 0.5], [0.1, -1], [0, 0]].map(([x, z]) => flankOf(x, z)), [1, -1, 1, 0, 0], 'side:'); const slots = Array.from({ length: RUBS }, () => new THREE.Vector4()), s = new Stripes(slots, -1, -3, 3), on = () => slots.filter(v => v.w !== 0);
+    ok(slots.every(v => v.y > 0), 'a stripe of length 0 divides by it'); ok(!s.rub(-6, 5) && !on().length, 'a contact behind the engines marks them'); ok(s.rub(1, 4.2), 'a soft touch leaves nothing'); const [one] = on(), soft = -one.w; ok(on().length === 1 && one.x === 1 && soft > 0.64 && soft < 0.78, `${one.toArray()}`); // (the shader draws its first grooves at about 0.55)
+    const l = one.y; s.rub(1.6, SOFT - 0.5); ok(on().length === 1 && -one.w > soft && one.y > l && one.x > 1, 'the same place twice makes a second stripe'); for (let i = 0; i < 200; i++) s.rub(1 + (i % 5) * 0.3, 18); ok(on().length === 1 && -one.w <= 0.931 && one.y < 3.4, `rubbed down to ${one.toArray().map(v => v.toFixed(2))}`);
+    s.clear(); eq(on().length, 0, 'fresh paint:'); const long = new Stripes(slots, 1, -9, 9); for (const z of [-8, -4, 0, 4, 8]) long.rub(z, z === 0 ? 3 : 8); eq(on().length, RUBS, 'stripes:'); ok(on().every(v => v.w > 0) && !on().some(v => v.x === 0) && on().some(v => v.x === 8), 'the faintest one has to go');
+  });
+  test('Karosserie: a soft scrape takes the paint off the flank of a Gegner and leaves no dent, a dent keeps it, a new racer is clean', () => {
+    for (const id of Object.keys(BODIES)) {
+      const def = PODS.find(p => p.id === id)!, head = PILOTS.find(p => p.id === def.pilotId)!.head, a = assembleRival(def, segFor(2, true), head, def.colors), s = new Scuffs(a.banks), who = `${id}, Gegner`;
+      const all = a.banks.map(b => [b.buckets.get('hull')!]), wear = () => all.map(l => l.map(g => Uint8Array.from({ length: g.attributes.position.count }, (_, i) => (g.attributes.aMask.array as Uint8Array)[i * 4]))), places = () => all.map(l => l.map(g => Float32Array.from(g.attributes.position.array)));
+      const clean = wear(), rest = places(), R = a.banks.findIndex(b => b.side > 0), z = a.banks[R].pivot.z, P = (k: number) => all[R][k].attributes.position;
+      ok(s.rub(z, -1, 0, 5), `${who}: nothing came off`); const once = wear(); let grooves = 0, far = -9, near = 9, len0 = 9, len1 = -9;
+      all[R].forEach((_, k) => once[R][k].forEach((w, i) => { if (w === clean[R][k][i]) return; const x = P(k).getX(i), zi = P(k).getZ(i); far = Math.max(far, x); near = Math.min(near, x); len0 = Math.min(len0, zi); len1 = Math.max(len1, zi); if (w > 0.45 * 255) grooves++; }));
+      ok(grooves >= 2, `${who}: ${grooves} corners show grooves`); // (big sheets, few corners) ok(near > 0 && far > 0.3, `${who}: scraped from ${near.toFixed(2)} to ${far.toFixed(2)} m, that is not the outer flank`); ok(len1 - len0 > 0.3 && len1 - len0 < 2.4 && len0 > -1.3 && len1 < 1.3, `${who}: from ${len0.toFixed(2)} to ${len1.toFixed(2)} m along the flight`);
+      ok(once.every((l, b) => b === R || l.every((w, k) => w.every((v, i) => v === clean[b][k][i]))), `${who}: the far side was scraped as well`); ok(places().every((l, b) => l.every((p, k) => p.every((v, i) => v === rest[b][k][i]))), `${who}: a scrape bent the sheet`);
+      ok(!s.rub(z, 0.1, -1, 8), `${who}: a blow from ahead scraped the flank`); for (let i = 0; i < 60; i++) s.rub(z, -1, 0, 8); ok(wear().every((l, b) => l.every((w, k) => w.every((v, i) => v <= Math.max(clean[b][k][i], 0.605 * 255)))), `${who}: rubbed down to nothing`);
+      const worn = wear(), skin = softSkin(a), frame = new Chassis(def); frame.strike(1, 'side', 0, 20); for (let i = 0; i < 40; i++) { frame.advance(1 / 60, false); skin(frame); } ok(wear().every((l, b) => l.every((w, k) => w.every((v, i) => v >= worn[b][k][i]))), `${who}: the dent wiped the scrape away`);
+      skin(undefined); eq(wear().map(l => l.map(w => w.reduce((n, v) => n + v, 0))), worn.map(l => l.map(w => w.reduce((n, v) => n + v, 0))), `${who}, mended:`); s.clear(); ok(wear().every((l, b) => l.every((w, k) => w.every((v, i) => v === clean[b][k][i]))), `${who}: the new racer is scraped`); a.owned.forEach(g => g.dispose());
+    }
+  });
+  test('Karosserie: every flap flies on its own when the pod blows up, also from heat alone, and is back on the next racer', () => {
+    const def = PODS.find(p => p.id === 'aldo')!, a = assembleHero(def, segFor(2, false), PILOTS.find(p => p.id === def.pilotId)!.head), leaves = a.banks.flatMap(b => b.engines.flatMap(e => e.flaps.map(f => ({ f, b })))), off = new Set<string>(), shell = new Shell(a.breaks, (ids, gone) => ids.forEach(i => (gone ? off.add(i) : off.delete(i)))), full = new Shell(a.breaks, (ids, gone) => ids.forEach(i => (gone ? off.add(i) : off.delete(i))), leaves.map((_, k) => flapId(k)));
+    ok(leaves.length >= 6, `${leaves.length} flaps`); eq(leaves.map((_, k) => flapOf(flapId(k))), leaves.map((_, k) => k), 'numbers:'); ok(shell.sheets.every(s => flapOf(s.id) === -1), 'a sheet is taken for a flap');
+    const c = new Chassis(def); c.strike(1, 'side', 0, 40); for (let i = 0; i < 60; i++) { c.advance(1 / 60, false); full.step(c); } ok([...off].every(isSheet), 'a blow tears off a flap'); full.reset();
+    // from heat alone there is no frame: the sheets have to come back all the same
+    full.step(undefined, 1, 1); full.burst(); eq(off.size, full.sheets.length + leaves.length, 'in the air:'); ok(full.whole === 0, 'bodywork left'); full.step(undefined, 0, 0.6); eq(off.size, full.sheets.length + leaves.length, 'while it burns:'); full.step(undefined, 1, 1); eq(off.size, 0, 'on the next racer:'); ok(full.whole === 1, 'whole');
+    for (const { f, b } of leaves) { // open by a third of a turn: the piece starts at its hinge, no corner is lost and none changes its distance to the hinge
+      const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), 0.7 * f.sign), g = flapPiece(f.geo, f.hinge, turn, b.pivot, def.colors), at = f.hinge.clone().add(b.pivot), v = new THREE.Vector3(), w = new THREE.Vector3(); eq(g.attributes.position.count, f.geo.attributes.position.count, 'corners:');
+      for (let i = 0; i < g.attributes.position.count; i += 7) ok(Math.abs(v.fromBufferAttribute(g.attributes.position, i).distanceTo(at) - w.fromBufferAttribute(f.geo.attributes.position, i).distanceTo(f.hinge)) < 1e-4, 'a flap changed its shape'); g.dispose();
+    } a.owned.forEach(g => g.dispose());
   });
   test('Einlässe: no bars and no grille in front of the turbine of any racer', () => {
     const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), c = new THREE.Vector3();

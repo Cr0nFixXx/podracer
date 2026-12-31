@@ -14,6 +14,13 @@ export const restPositions = (g: THREE.BufferGeometry) => factory.get(g) ?? (g.a
 /** `view` shares the corners of `g`: it shares what they were as well */
 export const restAs = (view: THREE.BufferGeometry, g: THREE.BufferGeometry) => { const r = factory.get(g); if (r) factory.set(view, r); };
 
+const wear = new WeakMap<THREE.BufferGeometry, Uint8Array>();
+/** Wear of every corner without any dent (`aMask.x`, 0 … 255): as it left the works, and what has been scraped off since (podScuffs.ts). */
+export function baseWear(g: THREE.BufferGeometry) {
+  const m = g.getAttribute('aMask') as THREE.BufferAttribute | undefined; let w = wear.get(g); if (w || !m) return w;
+  w = new Uint8Array(m.count); for (let i = 0; i < m.count; i++) w[i] = (m.array as Uint8Array)[i*4]; wear.set(g, w); return w;
+}
+
 /** Interpolate four adjacent lattice nodes on each panel. Each build owns
  * its buckets, so a hit never edits the cached factory geometry of a rival. */
 function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3, ownNormals = false) {
@@ -57,7 +64,7 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3, 
     normals.needsUpdate = true;
   };
   // wear mask of the forge (`aMask.x`): where the skin is folded the paint springs off
-  const mask8 = g.getAttribute('aMask') as THREE.BufferAttribute | undefined, worn = mask8 && new Uint8Array(attr.count); if (mask8 && worn) for (let i = 0; i < attr.count; i++) worn[i] = (mask8.array as Uint8Array)[i*4];
+  const mask8 = g.getAttribute('aMask') as THREE.BufferAttribute | undefined, worn = baseWear(g);
   return (c?: CrushCage) => {
     const p = attr.array;
     if (!c) { p.set(rest); if (mask8 && worn) { for (let i = 0; i < attr.count; i++) (mask8.array as Uint8Array)[i*4] = worn[i]; mask8.needsUpdate = true; } }
