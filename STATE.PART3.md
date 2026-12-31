@@ -308,6 +308,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. 21:24 | 3ZT bis 3ZV | `6f5b0d1` | Rundenfahrt `boonta`, „Niedrig“, WebGPU (`STUFE=low rundefahrt.sh boonta`) | PASS | 1255 Bilder, 58,3 Bilder/s, keine Meldungen |
+| 31.12. 21:20 | 3ZT bis 3ZV | `6f5b0d1` | dieselbe Fahrt auf „Hoch“ | BLOCKED | nach 400 s kein Ergebnis, 15,2 von 16 GB der Karte fremd belegt |
 | 31.12. 21:13 | 3ZT bis 3ZV | `6f5b0d1` | Rundenfahrt mit `runde.mjs`, GPU-Maschine | BLOCKED | kein Ergebnis: Das Skript liefert nur `index.html` aus, der Bau besteht aus vielen Dateien. Ersatz ist `rundefahrt.sh` (GPU-Maschine) |
 | 31.12. 21:05 | 3ZV | `6f5b0d1` | `gates.sh` am Stück, CPU-Maschine | PASS | 624 von 624 Modultests, alle Strecken, Netz und Builds grün |
 | 31.12. 20:50 | 3ZV | Arbeitsstand | Audit der vier Racer (`miss_p.sh`), Gruppen `Anbauten`, `Anbauteile`, `Bruchteil`, `Zellen`, `Beschriftung`, `night lights`, `Schaden: every part`, `Einl`, `Eigene Bauart` | PASS | alle grün, Gabbro auf „Hoch“ 91.940 von 92.000, auf „Ultra“ 599.674 von 600.000 |
@@ -467,7 +469,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
-- **`tools/harness/runde.mjs` kennt nur den alten Einzeldatei-Bau** und läuft sonst ins Zeitlimit (Meldung „MIME type of text/html“). Rundenfahrt bis dahin mit `/root/bin/rundefahrt.sh <strecke> …` auf der GPU-Maschine.
+- **`tools/harness/runde.mjs` kennt nur den alten Einzeldatei-Bau** und läuft sonst ins Zeitlimit (Meldung „MIME type of text/html“). Gemeldet an Agent 9E (Issue 55). Rundenfahrt bis dahin mit `/root/bin/rundefahrt.sh <strecke> …` auf der GPU-Maschine, `STUFE=low` davor bei voller Karte. **Offen:** Rundenfahrt auf „Hoch“ und auf `reef` (schwimmende Stadt aus dem Merge).
 - **Gabbro ohne Reserve:** 60 Dreiecke frei auf „Hoch“, 326 auf „Ultra“ mit Anbauteilen. Neue Teile dort nur im Tausch.
 - **Erledigt (3ZK): `npm run build` brach bei 2 GB Arbeitsspeicher ab.** Lösung von Agent 9E, dazu eigene Datei für `triebwerk.json`. Falle: Importiert `cast.ts` wieder Daten, bricht der Bau mit „Der Worker benutzt jetzt einen Bausatz“ ab.
 - **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
@@ -494,7 +496,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `6f5b0d1`, Bericht
+- `THIS` Rundenfahrt eingetragen
+- `e7540d1` Quittung für `6f5b0d1`, Bericht
 - `6f5b0d1` 3ZV: Kiel, Kufe, Fühler und Kühlflügel hängen nicht mehr frei
 - `1c93811` Quittung für `c870e66`, Bericht
 - `c870e66` 3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora
