@@ -1,0 +1,108 @@
+HEAD 64b988d 13:49:06
+##### j2_hero0b jets=2 13:49:06
+== boonta/start · engine=next&preset=high&jets=2 · 40 Bilder
+Gesamt    0,08 ms · 24.08 Mio. Dreiecke · 1480 Aufrufe
+   6,45 ms  Hauptbild ×4                           1280x720
+   3,21 ms  SSR / Trace ×4                         1280x720
+   3,08 ms  Vorpass ×4                             1280x720
+   1,38 ms  Shadow Map / Sonne 60 m ×4             3072x3072
+   1,14 ms  Shadow Map / Sonne 9 m ×4              3072x3072
+   0,68 ms  RTT ×12                                1280x720
+   0,37 ms  RTT ×8                                 640x360
+   0,23 ms  TRAA ×4                                1280x720
+   0,18 ms  Render Pipeline ×6                     Bildschirm
+   0,15 ms  Bloom / High Pass ×4                   640x360
+   0,09 ms  Erdung ×4                              1280x720
+   0,06 ms  SSR / Blur / Mip 1 ×4                  1280x720
+   0,06 ms  Sharpen ×7                             1280x720
+   0,05 ms  SSR / Blur / Mip 2 ×4                  1280x720
+   0,04 ms  SSR / Blur / Mip 3 ×4                  1280x720
+   0,04 ms  SSR / Blur / Mip 4 ×4                  1280x720
+   0,03 ms  Spiegelung ×4                          1280x720
+   0,03 ms  Bloom / Blur / Mip 0 / Horizontal ×4   640x360
+   0,03 ms  Bloom / Blur / Mip 0 / Vertical ×4     640x360
+   0,03 ms  Bloom / Composite ×4                   640x360
+   0,03 ms  RTT ×8                                 1x1
+   0,03 ms  SSR / Blur / Mip 0 ×4                  1280x720
+ -17,40 ms  zwischen den Durchgängen
+##### j1_all0b jets=1 13:49:54
+== boonta/start · engine=next&preset=high&jets=1 · 40 Bilder
+Gesamt    0,08 ms · 20.33 Mio. Dreiecke · 1350 Aufrufe
+   6,50 ms  Hauptbild ×4                           1280x720
+   2,87 ms  Vorpass ×4                             1280x720
+   2,78 ms  SSR / Trace ×4                         1280x720
+   1,32 ms  Shadow Map / Sonne 700 m ×2            3072x3072
+   1,07 ms  Shadow Map / Sonne 60 m ×4             3072x3072
+   0,97 ms  Shadow Map / Sonne 9 m ×4              3072x3072
+   0,69 ms  RTT ×12                                1280x720
+   0,37 ms  RTT ×8                                 640x360
+   0,23 ms  TRAA ×4                                1280x720
+   0,17 ms  Render Pipeline ×6                     Bildschirm
+   0,14 ms  Bloom / High Pass ×4                   640x360
+   0,08 ms  Erdung ×4                              1280x720
+   0,06 ms  SSR / Blur / Mip 1 ×4                  1280x720
+   0,06 ms  Sharpen ×7                             1280x720
+   0,05 ms  SSR / Blur / Mip 2 ×4                  1280x720
+   0,04 ms  SSR / Blur / Mip 3 ×4                  1280x720
+   0,04 ms  SSR / Blur / Mip 4 ×4                  1280x720
+   0,03 ms  Bloom / Blur / Mip 0 / Horizontal ×4   640x360
+   0,03 ms  Bloom / Blur / Mip 0 / Vertical ×4     640x360
+   0,03 ms  Spiegelung ×4                          1280x720
+   0,03 ms  Bloom / Composite ×4                   640x360
+   0,03 ms  RTT ×8                                 1x1
+   0,03 ms  SSR / Blur / Mip 0 ×4                  1280x720
+ -17,62 ms  zwischen den Durchgängen
+##### j1_base2 jets=1 13:50:43
+== boonta/start · engine=next&preset=high&jets=1 · 40 Bilder
+Gesamt    0,08 ms · 24.37 Mio. Dreiecke · 1473 Aufrufe
+   7,20 ms  Hauptbild ×4                           1280x720
+   4,84 ms  SSR / Trace ×4                         1280x720
+   4,58 ms  Vorpass ×4                             1280x720
+   1,43 ms  Shadow Map / Sonne 60 m ×4             3072x3072
+   1,15 ms  Shadow Map / Sonne 9 m ×4              3072x3072
+   0,70 ms  RTT ×12                                1280x720
+   0,63 ms  RTT ×8                                 640x360
+   0,23 ms  TRAA ×4                                1280x720
+   0,17 ms  Render Pipeline ×6                     Bildschirm
+   0,17 ms  Bloom / High Pass ×4                   640x360
+   0,15 ms  Erdung ×4                              1280x720
+   0,11 ms  SSR / Blur / Mip 1 ×4                  1280x720
+   0,09 ms  SSR / Blur / Mip 2 ×4                  1280x720
+   0,07 ms  SSR / Blur / Mip 3 ×4                  1280x720
+   0,07 ms  SSR / Blur / Mip 4 ×4                  1280x720
+   0,05 ms  Sharpen ×7                             1280x720
+   0,05 ms  Spiegelung ×4                          1280x720
+   0,04 ms  SSR / Blur / Mip 0 ×4                  1280x720
+   0,03 ms  Bloom / Blur / Mip 0 / Vertical ×4     640x360
+   0,03 ms  Bloom / Blur / Mip 0 / Horizontal ×4   640x360
+   0,03 ms  Bloom / Composite ×4                   640x360
+   0,02 ms  RTT ×8                                 1x1
+ -21,86 ms  zwischen den Durchgängen
+##### j2_riv0b jets=2 13:51:33
+== boonta/start · engine=next&preset=high&jets=2 · 40 Bilder
+Gesamt    0,07 ms · 20.52 Mio. Dreiecke · 1338 Aufrufe
+   8,67 ms  Hauptbild ×4                           1280x720
+   3,49 ms  Vorpass ×4                             1280x720
+   3,14 ms  SSR / Trace ×4                         1280x720
+   1,12 ms  Shadow Map / Sonne 700 m ×2            3072x3072
+   0,97 ms  Shadow Map / Sonne 60 m ×4             3072x3072
+   0,89 ms  Shadow Map / Sonne 9 m ×4              3072x3072
+   0,70 ms  RTT ×12                                1280x720
+   0,46 ms  RTT ×8                                 640x360
+   0,23 ms  TRAA ×4                                1280x720
+   0,17 ms  Render Pipeline ×6                     Bildschirm
+   0,16 ms  Bloom / High Pass ×4                   640x360
+   0,10 ms  Erdung ×4                              1280x720
+   0,07 ms  SSR / Blur / Mip 1 ×4                  1280x720
+   0,06 ms  SSR / Blur / Mip 2 ×4                  1280x720
+   0,05 ms  Sharpen ×7                             1280x720
+   0,05 ms  SSR / Blur / Mip 3 ×4                  1280x720
+   0,04 ms  SSR / Blur / Mip 4 ×4                  1280x720
+   0,03 ms  Spiegelung ×4                          1280x720
+   0,03 ms  Bloom / Blur / Mip 0 / Vertical ×4     640x360
+   0,03 ms  Bloom / Blur / Mip 0 / Horizontal ×4   640x360
+   0,03 ms  Bloom / Composite ×4                   640x360
+   0,03 ms  SSR / Blur / Mip 0 ×4                  1280x720
+   0,03 ms  RTT ×8                                 1x1
+ -20,54 ms  zwischen den Durchgängen
+FERTIG 13:52:23

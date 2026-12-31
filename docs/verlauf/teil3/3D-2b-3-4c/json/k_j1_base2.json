@@ -1,0 +1,1148 @@
+{
+ "gesamt": 0.08224,
+ "ablauf": [
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "von": 0,
+   "bis": 0.08512
+  },
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "von": 0.18608,
+   "bis": 0.20128
+  },
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "von": 33.50656,
+   "bis": 33.592
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": 33.18064,
+   "bis": 33.37504
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": 32.82944,
+   "bis": 33.0616
+  },
+  {
+   "name": "Vorpass",
+   "px": "1280x720",
+   "von": 3.66688,
+   "bis": 6.11888
+  },
+  {
+   "name": "Shadow Map / Sonne 60 m",
+   "px": "3072x3072",
+   "von": 0.25792,
+   "bis": 1.72112
+  },
+  {
+   "name": "Shadow Map / Sonne 9 m",
+   "px": "3072x3072",
+   "von": 1.7608,
+   "bis": 2.92368
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": 31.33856,
+   "bis": 31.65168
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": 6.14688,
+   "bis": 6.44112
+  },
+  {
+   "name": "Spiegelung",
+   "px": "1280x720",
+   "von": 9.19968,
+   "bis": 9.2312
+  },
+  {
+   "name": "SSR / Trace",
+   "px": "1280x720",
+   "von": 6.47024,
+   "bis": 8.86912
+  },
+  {
+   "name": "SSR / Blur / Mip 0",
+   "px": "1280x720",
+   "von": 8.89376,
+   "bis": 8.92096
+  },
+  {
+   "name": "SSR / Blur / Mip 1",
+   "px": "1280x720",
+   "von": 8.93888,
+   "bis": 8.99632
+  },
+  {
+   "name": "SSR / Blur / Mip 2",
+   "px": "1280x720",
+   "von": 9.01424,
+   "bis": 9.06384
+  },
+  {
+   "name": "SSR / Blur / Mip 3",
+   "px": "1280x720",
+   "von": 9.08176,
+   "bis": 9.1168
+  },
+  {
+   "name": "SSR / Blur / Mip 4",
+   "px": "1280x720",
+   "von": 9.14976,
+   "bis": 9.1848
+  },
+  {
+   "name": "Erdung",
+   "px": "1280x720",
+   "von": 9.25216,
+   "bis": 9.33248
+  },
+  {
+   "name": "Hauptbild",
+   "px": "1280x720",
+   "von": 24.25136,
+   "bis": 31.21808
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": 31.25376,
+   "bis": 31.27872
+  },
+  {
+   "name": "TRAA",
+   "px": "1280x720",
+   "von": 31.68912,
+   "bis": 31.92432
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": 32.00704,
+   "bis": 32.01984
+  },
+  {
+   "name": "Bloom / High Pass",
+   "px": "640x360",
+   "von": 32.05888,
+   "bis": 32.2648
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Horizontal",
+   "px": "640x360",
+   "von": 32.29552,
+   "bis": 32.328
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Vertical",
+   "px": "640x360",
+   "von": 32.36016,
+   "bis": 32.392
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Horizontal",
+   "px": "320x180",
+   "von": 32.42432,
+   "bis": 32.44128
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Vertical",
+   "px": "320x180",
+   "von": 32.472,
+   "bis": 32.4864
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Horizontal",
+   "px": "160x90",
+   "von": 32.51776,
+   "bis": 32.52912
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Vertical",
+   "px": "160x90",
+   "von": 32.55904,
+   "bis": 32.56928
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Horizontal",
+   "px": "80x45",
+   "von": 32.60032,
+   "bis": 32.61024
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Vertical",
+   "px": "80x45",
+   "von": 32.64032,
+   "bis": 32.64992
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Horizontal",
+   "px": "40x22",
+   "von": 32.67952,
+   "bis": 32.69072
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Vertical",
+   "px": "40x22",
+   "von": 32.7208,
+   "bis": 32.7312
+  },
+  {
+   "name": "Bloom / Composite",
+   "px": "640x360",
+   "von": 32.76128,
+   "bis": 32.79264
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": 33.10096,
+   "bis": 33.11472
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": 33.40832,
+   "bis": 33.468
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Vorpass",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 700 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 60 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 9 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Spiegelung",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Trace",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 0",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 1",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 2",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 3",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 4",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Erdung",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Hauptbild",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "TRAA",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / High Pass",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Horizontal",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Vertical",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Horizontal",
+   "px": "320x180",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Vertical",
+   "px": "320x180",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Horizontal",
+   "px": "160x90",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Vertical",
+   "px": "160x90",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Horizontal",
+   "px": "80x45",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Vertical",
+   "px": "80x45",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Horizontal",
+   "px": "40x22",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Vertical",
+   "px": "40x22",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Composite",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Vorpass",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 60 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 9 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Spiegelung",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Trace",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 0",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 1",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 2",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 3",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 4",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Erdung",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Hauptbild",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "TRAA",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / High Pass",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Horizontal",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Vertical",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Horizontal",
+   "px": "320x180",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Vertical",
+   "px": "320x180",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Horizontal",
+   "px": "160x90",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Vertical",
+   "px": "160x90",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Horizontal",
+   "px": "80x45",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Vertical",
+   "px": "80x45",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Horizontal",
+   "px": "40x22",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Vertical",
+   "px": "40x22",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Composite",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Vorpass",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 700 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 60 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Shadow Map / Sonne 9 m",
+   "px": "3072x3072",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Spiegelung",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Trace",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 0",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 1",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 2",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 3",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "SSR / Blur / Mip 4",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Erdung",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Hauptbild",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "TRAA",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / High Pass",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Horizontal",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Vertical",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Horizontal",
+   "px": "320x180",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Vertical",
+   "px": "320x180",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Horizontal",
+   "px": "160x90",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Vertical",
+   "px": "160x90",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Horizontal",
+   "px": "80x45",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Vertical",
+   "px": "80x45",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Horizontal",
+   "px": "40x22",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Vertical",
+   "px": "40x22",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Bloom / Composite",
+   "px": "640x360",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "von": null,
+   "bis": null
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "von": null,
+   "bis": null
+  }
+ ],
+ "paesse": [
+  {
+   "name": "Render Pipeline",
+   "px": "Bildschirm",
+   "n": 6,
+   "ms": 0.1736,
+   "bilder": 40
+  },
+  {
+   "name": "RTT",
+   "px": "1280x720",
+   "n": 12,
+   "ms": 0.7032,
+   "bilder": 40
+  },
+  {
+   "name": "Vorpass",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 4.57904,
+   "bilder": 40
+  },
+  {
+   "name": "Shadow Map / Sonne 60 m",
+   "px": "3072x3072",
+   "n": 4,
+   "ms": 1.4328,
+   "bilder": 40
+  },
+  {
+   "name": "Shadow Map / Sonne 9 m",
+   "px": "3072x3072",
+   "n": 4,
+   "ms": 1.14976,
+   "bilder": 40
+  },
+  {
+   "name": "RTT",
+   "px": "640x360",
+   "n": 8,
+   "ms": 0.63184,
+   "bilder": 40
+  },
+  {
+   "name": "Spiegelung",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.04752,
+   "bilder": 40
+  },
+  {
+   "name": "SSR / Trace",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 4.83776,
+   "bilder": 40
+  },
+  {
+   "name": "SSR / Blur / Mip 0",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.04416,
+   "bilder": 40
+  },
+  {
+   "name": "SSR / Blur / Mip 1",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.11152,
+   "bilder": 40
+  },
+  {
+   "name": "SSR / Blur / Mip 2",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.09408,
+   "bilder": 40
+  },
+  {
+   "name": "SSR / Blur / Mip 3",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.06816,
+   "bilder": 40
+  },
+  {
+   "name": "SSR / Blur / Mip 4",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.06624,
+   "bilder": 40
+  },
+  {
+   "name": "Erdung",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.148,
+   "bilder": 40
+  },
+  {
+   "name": "Hauptbild",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 7.19648,
+   "bilder": 40
+  },
+  {
+   "name": "TRAA",
+   "px": "1280x720",
+   "n": 4,
+   "ms": 0.22992,
+   "bilder": 40
+  },
+  {
+   "name": "RTT",
+   "px": "1x1",
+   "n": 8,
+   "ms": 0.02432,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / High Pass",
+   "px": "640x360",
+   "n": 4,
+   "ms": 0.16832,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Horizontal",
+   "px": "640x360",
+   "n": 4,
+   "ms": 0.03168,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 0 / Vertical",
+   "px": "640x360",
+   "n": 4,
+   "ms": 0.03184,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Horizontal",
+   "px": "320x180",
+   "n": 4,
+   "ms": 0.01696,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 1 / Vertical",
+   "px": "320x180",
+   "n": 4,
+   "ms": 0.01424,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Horizontal",
+   "px": "160x90",
+   "n": 4,
+   "ms": 0.01136,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 2 / Vertical",
+   "px": "160x90",
+   "n": 4,
+   "ms": 0.00976,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Horizontal",
+   "px": "80x45",
+   "n": 4,
+   "ms": 0.00944,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 3 / Vertical",
+   "px": "80x45",
+   "n": 4,
+   "ms": 0.00928,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Horizontal",
+   "px": "40x22",
+   "n": 4,
+   "ms": 0.01104,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Blur / Mip 4 / Vertical",
+   "px": "40x22",
+   "n": 4,
+   "ms": 0.01008,
+   "bilder": 40
+  },
+  {
+   "name": "Bloom / Composite",
+   "px": "640x360",
+   "n": 4,
+   "ms": 0.03104,
+   "bilder": 40
+  },
+  {
+   "name": "Sharpen",
+   "px": "1280x720",
+   "n": 7,
+   "ms": 0.052,
+   "bilder": 40
+  },
+  {
+   "name": "Shadow Map / Sonne 700 m",
+   "px": "3072x3072",
+   "n": 2,
+   "ms": 0,
+   "bilder": 40
+  }
+ ],
+ "tris": 24371860,
+ "calls": 1473,
+ "einstellungen": {
+  "preset": "high",
+  "backend": "auto",
+  "engine": "next",
+  "batching": true,
+  "fov": 75,
+  "showFps": true,
+  "bloomStrength": 0.5,
+  "tone": "agx",
+  "brightness": 0,
+  "contrast": 1,
+  "saturation": 1,
+  "camShake": 1,
+  "camTilt": 1,
+  "blurAmount": 1,
+  "depthOfField": true,
+  "sharpness": 0.72,
+  "shadowSoft": 1,
+  "reliefDepth": 1,
+  "weathering": 1,
+  "puddles": 1,
+  "haze": 1,
+  "shafts": 1,
+  "mist": 1,
+  "heatHaze": 1,
+  "lensDrops": true,
+  "rev": 6,
+  "podGeoExtra": 0,
+  "renderScale": 1,
+  "reflQuality": 1,
+  "shadows": 2,
+  "texRes": 1024,
+  "parallax": true,
+  "ao": false,
+  "contactShadows": true,
+  "ssgi": false,
+  "bloom": true,
+  "godRays": true,
+  "ssr": true,
+  "motionBlur": true,
+  "cinematic": true,
+  "particles": 1,
+  "detail": 1,
+  "geometry": 2,
+  "aa": "smaa",
+  "drawDistance": 1,
+  "anisotropy": 8,
+  "shaderDetail": 1,
+  "bumpMapping": true,
+  "tessellation": 1,
+  "csm": false,
+  "lensFx": true,
+  "lodBias": 1,
+  "podDetail": 1,
+  "weatherFx": 2,
+  "volumetrics": 2,
+  "reflRes": 1,
+  "surfaceSim": 1,
+  "airSteps": 22,
+  "shadowReach": 1,
+  "cloudShadows": true,
+  "hqTextures": true,
+  "podJets": 1
+ }
+}

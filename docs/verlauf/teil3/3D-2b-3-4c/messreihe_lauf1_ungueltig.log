@@ -1,0 +1,104 @@
+HEAD 64b988d 13:33:50
+##### j0_base jets=0 13:33:50
+== boonta/start · engine=next&preset=high&jets=0 · 40 Bilder
+Gesamt    0,08 ms · 20.34 Mio. Dreiecke · 1332 Aufrufe
+   6,71 ms  Hauptbild ×4                           1280x720
+   3,15 ms  Vorpass ×4                             1280x720
+   3,15 ms  SSR / Trace ×4                         1280x720
+   1,28 ms  Shadow Map / Sonne 700 m ×2            3072x3072
+   1,07 ms  Shadow Map / Sonne 60 m ×4             3072x3072
+   0,96 ms  Shadow Map / Sonne 9 m ×4              3072x3072
+   0,67 ms  RTT ×12                                1280x720
+   0,47 ms  RTT ×8                                 640x360
+   0,23 ms  TRAA ×4                                1280x720
+   0,17 ms  Render Pipeline ×6                     Bildschirm
+   0,12 ms  Bloom / High Pass ×4                   640x360
+   0,09 ms  Erdung ×4                              1280x720
+   0,07 ms  SSR / Blur / Mip 1 ×4                  1280x720
+   0,06 ms  SSR / Blur / Mip 2 ×4                  1280x720
+   0,05 ms  Sharpen ×7                             1280x720
+   0,04 ms  SSR / Blur / Mip 3 ×4                  1280x720
+   0,04 ms  SSR / Blur / Mip 4 ×4                  1280x720
+   0,03 ms  Spiegelung ×4                          1280x720
+   0,03 ms  Bloom / Blur / Mip 0 / Horizontal ×4   640x360
+   0,03 ms  Bloom / Blur / Mip 0 / Vertical ×4     640x360
+   0,03 ms  SSR / Blur / Mip 0 ×4                  1280x720
+   0,03 ms  Bloom / Composite ×4                   640x360
+   0,03 ms  RTT ×8                                 1x1
+ -18,56 ms  zwischen den Durchgängen
+##### j2_base jets=2 13:34:38
+== boonta/start · engine=next&preset=high&jets=2 · 40 Bilder
+Gesamt    0,07 ms · 20.51 Mio. Dreiecke · 1332 Aufrufe
+   8,39 ms  Hauptbild ×4                           1280x720
+   4,30 ms  SSR / Trace ×4                         1280x720
+   4,05 ms  Vorpass ×4                             1280x720
+   1,19 ms  Shadow Map / Sonne 700 m ×2            3072x3072
+   1,00 ms  Shadow Map / Sonne 60 m ×4             3072x3072
+   0,93 ms  Shadow Map / Sonne 9 m ×4              3072x3072
+   0,67 ms  RTT ×12                                1280x720
+   0,54 ms  RTT ×8                                 640x360
+   0,22 ms  TRAA ×4                                1280x720
+   0,17 ms  Render Pipeline ×6                     Bildschirm
+   0,16 ms  Bloom / High Pass ×4                   640x360
+   0,11 ms  Erdung ×4                              1280x720
+   0,08 ms  SSR / Blur / Mip 1 ×4                  1280x720
+   0,07 ms  SSR / Blur / Mip 2 ×4                  1280x720
+   0,05 ms  SSR / Blur / Mip 3 ×4                  1280x720
+   0,05 ms  Sharpen ×7                             1280x720
+   0,05 ms  SSR / Blur / Mip 4 ×4                  1280x720
+   0,04 ms  Spiegelung ×4                          1280x720
+   0,03 ms  SSR / Blur / Mip 0 ×4                  1280x720
+   0,03 ms  Bloom / Blur / Mip 0 / Horizontal ×4   640x360
+   0,03 ms  Bloom / Composite ×4                   640x360
+   0,03 ms  Bloom / Blur / Mip 0 / Vertical ×4     640x360
+   0,03 ms  RTT ×8                                 1x1
+ -22,24 ms  zwischen den Durchgängen
+##### j2_hidden jets=2 13:35:27
+FEHLER FEHLER page.evaluate: SyntaxError: Unexpected token 'const'
+    at new Function (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:6)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+Command failed: node /root/podracer/tools/harness/live.mjs eval g.paused = false; g.keys = new Set([g.keymap.thrust[0]]); g.state = 'race'; g.countdown = 0;
+for (let i = 0; i < 150; i++) g.update(1 / 60);
+g.camMode = 2; if (false) g.keys.add(g.keymap.rear[0]); g.update(1 / 60);
+if (false) for (const p of g.pods) if (!p.isPlayer) { p.visual.group.visible = false; const j = g.jets.get(p.visual); if (j) j.update(g.clock, 0, 0, false); }
+g.render(1 / 60); await new Promise(r => setTimeout(r, 200));
+for (const [v, pj] of g.jets) { const hero = v === g.player.visual; if ('alle' === 'held' const on = const on =  !hero) continue; if ('alle' === 'gegner' const on = const on =  hero) continue; pj.update = () => {}; for (const x of pj.jets) { const m = x.vol.mesh; m.visible = false; } } g.render(1 / 60); await new Promise(r => setTimeout(r, 150)); const on = [...g.jets.values()].filter(j => j.jets
+##### j2_all0 jets=2 13:36:09
+FEHLER FEHLER page.evaluate: SyntaxError: Unexpected token 'const'
+    at new Function (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:6)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+Command failed: node /root/podracer/tools/harness/live.mjs eval g.paused = false; g.keys = new Set([g.keymap.thrust[0]]); g.state = 'race'; g.countdown = 0;
+for (let i = 0; i < 150; i++) g.update(1 / 60);
+g.camMode = 2; if (false) g.keys.add(g.keymap.rear[0]); g.update(1 / 60);
+if (false) for (const p of g.pods) if (!p.isPlayer) { p.visual.group.visible = false; const j = g.jets.get(p.visual); if (j) j.update(g.clock, 0, 0, false); }
+g.render(1 / 60); await new Promise(r => setTimeout(r, 200));
+for (const [v, pj] of g.jets) { const hero = v === g.player.visual; if ('alle' === 'held' const on = const on =  !hero) continue; if ('alle' === 'gegner' const on = const on =  hero) continue; pj.update = () => {}; for (const x of pj.jets) { const m = x.vol.mesh; m.scale.set(1e-5, 1e-5, 1e-5); m.updateMatrixWorld(true); } } g.render(1 / 60); await new Promise(r => setTimeout(r, 150)); const on = [
+##### j2_hero0 jets=2 13:36:49
+FEHLER FEHLER page.evaluate: SyntaxError: Unexpected token 'const'
+    at new Function (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:6)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+Command failed: node /root/podracer/tools/harness/live.mjs eval g.paused = false; g.keys = new Set([g.keymap.thrust[0]]); g.state = 'race'; g.countdown = 0;
+for (let i = 0; i < 150; i++) g.update(1 / 60);
+g.camMode = 2; if (false) g.keys.add(g.keymap.rear[0]); g.update(1 / 60);
+if (false) for (const p of g.pods) if (!p.isPlayer) { p.visual.group.visible = false; const j = g.jets.get(p.visual); if (j) j.update(g.clock, 0, 0, false); }
+g.render(1 / 60); await new Promise(r => setTimeout(r, 200));
+for (const [v, pj] of g.jets) { const hero = v === g.player.visual; if ('held' === 'held' const on = const on =  !hero) continue; if ('held' === 'gegner' const on = const on =  hero) continue; pj.update = () => {}; for (const x of pj.jets) { const m = x.vol.mesh; m.scale.set(1e-5, 1e-5, 1e-5); m.updateMatrixWorld(true); } } g.render(1 / 60); await new Promise(r => setTimeout(r, 150)); const on = [
+##### j2_riv0 jets=2 13:37:30
+FEHLER FEHLER page.evaluate: SyntaxError: Unexpected token 'const'
+    at new Function (<anonymous>)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:6)
+    at UtilityScript.evaluate (<anonymous>:379:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+Command failed: node /root/podracer/tools/harness/live.mjs eval g.paused = false; g.keys = new Set([g.keymap.thrust[0]]); g.state = 'race'; g.countdown = 0;
+for (let i = 0; i < 150; i++) g.update(1 / 60);
+g.camMode = 2; if (false) g.keys.add(g.keymap.rear[0]); g.update(1 / 60);
+if (false) for (const p of g.pods) if (!p.isPlayer) { p.visual.group.visible = false; const j = g.jets.get(p.visual); if (j) j.update(g.clock, 0, 0, false); }
+g.render(1 / 60); await new Promise(r => setTimeout(r, 200));
+for (const [v, pj] of g.jets) { const hero = v === g.player.visual; if ('gegner' === 'held' const on = const on =  !hero) continue; if ('gegner' === 'gegner' const on = const on =  hero) continue; pj.update = () => {}; for (const x of pj.jets) { const m = x.vol.mesh; m.scale.set(1e-5, 1e-5, 1e-5); m.updateMatrixWorld(true); } } g.render(1 / 60); await new Promise(r => setTimeout(r, 150)); const on
+##### j1_base jets=1 13:38:12
