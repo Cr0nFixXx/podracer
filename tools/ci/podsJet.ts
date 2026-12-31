@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
-import { JET_CAP, JET_SHAPE, JET_STYLE, jetCells, jetCore, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, type JetSpec } from '../../src/game/podJet';
+import { JET_CAP, JET_SHAPE, JET_STYLE, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, newJetDamage, type JetSpec } from '../../src/game/podJet';
 import type { EngineStyle } from '../../src/game/data';
 import type { Bench } from './unitPods';
 
@@ -297,5 +297,51 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(!/import \{[^}]*makeJetVolume/.test(h), 'the harness does not import the volume factory any more');
     const g = strip(readFileSync('src/game/Game.ts', 'utf8'));
     ok(!/podJets|PodJets/.test(g), 'the game does not know the module yet (switched on in 3D-2b-3-3c)');
+  });
+
+  // ---- 3D-2b-3-3b-2: the damage look of the jets (the old flames sputter and weaken; the jets must do the same before they are switched on) ----
+  test('pods: 3D-2b-3-3b-2 jetDamaged: 1 and 1 leave the spec untouched, length and core scale with the length share, the gain with the glow share, widths stay, out of range clamps, NaN counts as 1', () => {
+    const WIDTHS = ['r0', 'rMax', 'pitch', 'cells', 'cellAmp', 'barrel', 'turb', 'tint', 'bound'] as const;
+    for (const s of STYLES) for (const [thr, bst, pn] of STATES) {
+      const base = jetSpec(s, 0.55, thr, bst, pn), ref = { ...base };
+      const same = jetDamaged(jetSpec(s, 0.55, thr, bst, pn), 1, 1);
+      eq({ ...same }, ref, `${s} ${thr}/${bst}/${pn}: 1 and 1 change nothing, bit for bit`);
+      const d = jetDamaged(jetSpec(s, 0.55, thr, bst, pn), 0.5, 0.25); // 0.5 and 0.25 are exact in binary: the products are exact
+      ok(d.length === ref.length * 0.5 && d.coreLen === ref.coreLen * 0.5, `${s}: length and core halve together (${d.length} of ${ref.length}, core ${d.coreLen} of ${ref.coreLen})`);
+      ok(d.gain === ref.gain * 0.25, `${s}: the gain follows the glow share, not the length share (${d.gain} of ${ref.gain})`);
+      for (const k of WIDTHS) ok(d[k] === ref[k], `${s}: ${k} stays (the old cone scaled only along its axis)`);
+      ok(d.coreLen <= 0.9 * d.length + 1e-12, `${s}: the core stays inside the plume (3D-2b-1 keeps it under 90 % of the length)`);
+    }
+    const a = jetSpec('turbine', 0.5, 1, 0, 0.2), L = a.length, G = a.gain;
+    const o = jetDamaged({ ...a }, 7, -3); // above 1 counts as 1, below 0 as 0
+    ok(o.length === L && o.gain === 0, `out of range clamps (length share 7 -> 1, glow share -3 -> 0): ${o.length} of ${L}, gain ${o.gain}`);
+    const n = jetDamaged({ ...a }, NaN, Infinity), m = jetDamaged({ ...a }, -Infinity, NaN);
+    ok(n.length === L && n.gain === G && m.length === L && m.gain === G, 'NaN and infinity count as 1: a broken damage value must not make the jet disappear (unlike jetSpec, where they count as 0)');
+    const sp = jetSpec('turbine', 0.5, 1, 0, 0.2);
+    ok(jetDamaged(sp, 0.3, 0.3) === sp, 'it works in place and returns the spec it was given');
+    // a plume that sputters down to 0.35 of its length is shorter than the old start at rest and then draws nothing; at 1 it is drawn
+    ok(jetHull(jetDamaged(jetSpec('turbine', 0.5, 0, 0, 0), 0.35, 1), 1.2).visible === false && jetHull(jetSpec('turbine', 0.5, 0, 0, 0), 1.2).visible === true, 'a sputtering plume at rest can fall short of the exit plane (hidden), the undamaged one is drawn');
+    // more damage never makes it longer or brighter
+    let pl = Infinity, pg = Infinity;
+    for (const k of [1, 0.8, 0.55, 0.35, 0.1, 0]) { const q = jetDamaged(jetSpec('turbine', 0.5, 1, 0, 0.2), k, k); ok(q.length <= pl && q.gain <= pg, `monotone at ${k}`); pl = q.length; pg = q.gain; }
+    const d1 = newJetDamage(), d2 = newJetDamage();
+    eq(d1, { length: [1, 1], glow: [1, 1] }, 'undamaged is 1 on both sides');
+    d1.length[0] = 0.4; d1.glow[1] = 0.2;
+    eq(d2, { length: [1, 1], glow: [1, 1] }, 'every pod gets its own arrays (no shared state between pods)');
+  });
+
+  test('pods: 3D-2b-3-3b-2 the damage look is wired: pod.update writes the factors of the old flames per side (hero sp, rival sputter and weakening), podJets.ts applies them after jetSpec', () => {
+    const pm = strip(readFileSync('src/game/podModel.ts', 'utf8'));
+    ok(/import \{ newJetDamage, type JetDamage \} from '\.\/podJet';/.test(pm), 'podModel.ts takes the type and the factory from the pure module');
+    ok(/nearStage: \(\) => boolean;\s*jetDamage: JetDamage;/.test(pm), 'PodVisual declares the field right after nearStage');
+    ok((pm.match(/const jetDamage = newJetDamage\(\);/g) ?? []).length === 2, 'hero and rival builder each own one (no shared state)');
+    ok((pm.match(/return \{ group, body, engines, drive, lamps, jetDamage, smoke:/g) ?? []).length === 2, 'both builders return it (at the start of the return: the older guards pin its end and the middle)');
+    ok(/const spR = [^;]+;\s*jetDamage\.length\[0\] = jetDamage\.glow\[0\] = spL; jetDamage\.length\[1\] = jetDamage\.glow\[1\] = spR;/.test(pm), 'hero: both numbers per side are exactly the cone scale `sp` (spL, spR), written in the same frame');
+    ok(/const weak = hp < 0\.35 \? 0\.55 \+ 0\.45 \* hp \/ 0\.35 : 1;/.test(pm) && /m\.userData\.power = \(0\.48 \+ 0\.38 \* bank\.throttle \+ 0\.34 \* bank\.boost\) \* weak \* sputter;/.test(pm) && /m\.userData\.reach = bank\.length \* sputter;/.test(pm), 'rival: the nets keep their formulas (power = throttle part x weakening x sputter, reach = length x sputter), the weakening is named once');
+    ok(/jetDamage\.length\[side < 0 \? 0 : 1\] = sputter; jetDamage\.glow\[side < 0 \? 0 : 1\] = weak \* sputter;/.test(pm), 'rival: length share = sputter, glow share = weakening x sputter, per side, without throttle and boost (the jet has its own)');
+    const jx = strip(readFileSync('src/game/podJets.ts', 'utf8'));
+    ok(/import \{ jetDamaged, jetSpec, newJetSpec, type JetSpec \} from '\.\/podJet';/.test(jx), 'podJets.ts imports the pure function');
+    ok(/jetSpec\([^;]*i\.spec\);\s*jetDamaged\(i\.spec, pod\.jetDamage\.length\[j\.side < 0 \? 0 : 1\], pod\.jetDamage\.glow\[j\.side < 0 \? 0 : 1\]\);\s*j\.vol\.set\(/.test(jx), 'after jetSpec and before the volume takes the spec: this side\'s length share and glow share (index 0 = left like the writer, `side < 0`)');
+    ok(!/jetDamage\.(length|glow)\[[^\]]*\]\s*=[^=]/.test(jx), 'the module only reads the damage look, pod.update owns it');
   });
 }

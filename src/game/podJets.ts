@@ -12,11 +12,13 @@
 //    gets its own jet.
 //  - `depth`: the march ends at the depth of the opaque scene (3D-2b-3-2). All volumes of one pod share ONE depth node: every node instance copies the framebuffer once per render(), so one node means one copy for every engine of the pod.
 //    (What that copy costs in the game is measured in 3D-2b-3-4, first in the cockpit camera.)
-//  - Not yet: the damage look (the hero's cones flicker and weaken with `sp`, a rival's nets with `power`, `reach`, `sputter`): the jet burns the same in every state (3D-2b-3-3b-2, required before it is switched on).
+//  - The damage look (3D-2b-3-3b-2): the old flames flicker and weaken below 15 % / 35 % health (the hero's cones with `sp`, a rival's nets with `power`, `reach`, `sputter`). `pod.update` writes the same factors per engine side
+//    into `pod.jetDamage` (hero and rival one way); after `jetSpec` this module applies them with `jetDamaged` (the plume gets shorter, its core with it, and dimmer). Undamaged = 1 and 1 = the spec untouched, bit for bit.
+//    Read AFTER `pod.update`, like the visibility of the cones. A rival writes them in the near stage only (the jets are shown there only).
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { makeJetVolume, type JetVolume } from './render/exhaust';
-import { jetSpec, newJetSpec, type JetSpec } from './podJet';
+import { jetDamaged, jetSpec, newJetSpec, type JetSpec } from './podJet';
 import { podLayout } from './podLayouts';
 import type { PodDef } from './data';
 import type { PodVisual } from './podModel';
@@ -91,6 +93,7 @@ export class PodJets {
       const i = j.info;
       pod.exhaustWorld(j.engine, clock, i.exit, i.axis, 0); // the same point and axis the particles and the nozzle light use (3D-2a)
       jetSpec(i.style as Parameters<typeof jetSpec>[0], i.radius, throttle, boost, pod.drive.bank(j.side).pinch, i.spec);
+      jetDamaged(i.spec, pod.jetDamage.length[j.side < 0 ? 0 : 1], pod.jetDamage.glow[j.side < 0 ? 0 : 1]); // 3D-2b-3-3b-2: the damage look of this engine side (shorter and weaker, sputtering), written by pod.update
       j.vol.set(i.exit, i.axis, i.spec, i.start, this.color, Math.min(1, 0.35 * throttle + 0.65 * boost), clock);
     }
   }

@@ -18,6 +18,7 @@ import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
 import { flapConfigFor } from './podFlaps';
 import { RingSegServo, ringSegIndex } from './podRingServo';
+import { newJetDamage, type JetDamage } from './podJet';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podFleetWear, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFarHullMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -120,6 +121,8 @@ export interface PodVisual {
   plumes: THREE.Mesh[];
   /** 3D-2b-3-3b-1: the near stage is shown (the jets stand on the scene root and do not inherit the visibility of the near group); the hero: always */
   nearStage: () => boolean;
+  /** 3D-2b-3-3b-2: the damage look of the two engine sides for the raymarched jets (index 0 = left, 1 = right), written by `update` with the values of the old flames: the hero's `sp`, a rival's sputter and weakening (near stage only); 1 = undamaged. Read by podJets.ts. */
+  jetDamage: JetDamage;
   /** the place where Bruchteil `i` sat, in body space (debris and sparks start there; to the world with `bodyToWorld` of the physics pose) */
   partBody: (i: number, out: THREE.Vector3) => THREE.Vector3;
   fragments: ReturnType<typeof fragmentSource>;
@@ -239,6 +242,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const hiders: Hider[] = []; // meshes that carry Bruchteile
     const sootMeshes: { m: THREE.Mesh; where: 'cockpit' | number }[] = []; // hull meshes: soot per mesh (userData.scorch)
     const plumes: { m: THREE.Mesh; side: number }[] = [];                  // one merged plume mesh per engine side (userData.power)
+    const jetDamage = newJetDamage();                                        // 3D-2b-3-3b-2: what the damage look of the nets is, for the raymarched jets (written below, near stage)
     const addBuckets = (buckets: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, where: 'cockpit' | number) => {
       for (const [k, mg] of buckets) {
         const mat = mg.hasAttribute('aFinish') ? (k === 'steel' ? shared.castAlloy : shared.trimAlloy)
@@ -357,9 +361,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         for (let i = 0; i < plumes.length; i++) {
           const { side, m } = plumes[i], bank = drive.bank(side), hp = side < 0 ? dmgL : dmgR;
           const sputter = hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1;
-          m.userData.power = (0.48 + 0.38 * bank.throttle + 0.34 * bank.boost) * (hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1) * sputter;
+          const weak = hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1;
+          m.userData.power = (0.48 + 0.38 * bank.throttle + 0.34 * bank.boost) * weak * sputter;
           m.userData.pinch = bank.pinch;
           m.userData.reach = bank.length * sputter;
+          jetDamage.length[side < 0 ? 0 : 1] = sputter; jetDamage.glow[side < 0 ? 0 : 1] = weak * sputter; // 3D-2b-3-3b-2: the same two factors, without throttle and boost (the jet has its own)
         }
       }
       for (let i = 0; i < oppPetals.length; i++) {
@@ -382,7 +388,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
     const exhaustWorld = bindExhaust(A, body, engines, nearGrp, drive.aim);
-    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [], exhaustJet: A.exhaustJet, plumes: plumes.map(p => p.m), nearStage: () => nearGrp.visible, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { group, body, engines, drive, lamps, jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [], exhaustJet: A.exhaustJet, plumes: plumes.map(p => p.m), nearStage: () => nearGrp.visible, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -553,6 +559,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const wear = newWear(), look = wearLook(wear);
   const dustTint = new THREE.Color(); // 3B-4: the colour of the dust now (the world's, the storm's), written in `update`
   const qFlap = new THREE.Quaternion(), qDroop = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
+  const jetDamage = newJetDamage(); // 3D-2b-3-3b-2: the damage look of both sides for the raymarched jets (written in `update` from spL and spR)
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, bank: DriveRig['left'], sputter: number) => {
     const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc);
@@ -579,6 +586,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     actuate(Math.max(airbrake, driver?.input?.brake ?? 0));
     const spL = dmgL < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 41)) : 1;
     const spR = dmgR < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 47 + 1)) : 1;
+    jetDamage.length[0] = jetDamage.glow[0] = spL; jetDamage.length[1] = jetDamage.glow[1] = spR; // 3D-2b-3-3b-2: the jets burn as weak and as short as the cones below
     // Match exhaust plume width tightly to the contracted nozzle exit; stretch sharply into a focused supersonic lance on boost.
     for (let i = 0; i < flames.length; i++) {
       const f = flames[i]; const sp = f.side < 0 ? spL : spR;
@@ -692,5 +700,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet: A.exhaustJet, plumes: [], nearStage: () => true, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
+  return { group, body, engines, drive, lamps, jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet: A.exhaustJet, plumes: [], nearStage: () => true, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
 }

@@ -105,6 +105,26 @@ export function jetSpec(style: EngineStyle, radius: number, throttle: number, bo
   return out;
 }
 
+/**
+ * 3D-2b-3-3b-2: the damage look of the two engine sides, one number per side (index 0 = left, 1 = right). `PodVisual.update` writes them with the very values the old flames use, podJets.ts reads them.
+ * `length`: the share of the plume that burns (the sputter below 15 % health: the hero's cone scale `sp`, a rival's `reach / bank.length`). `glow`: the share of the brightness (the hero's `sp`; a rival's `power`
+ * without its throttle and boost part: the weakening below 35 % health times the sputter). 1 and 1 is an undamaged engine.
+ */
+export interface JetDamage { length: [number, number]; glow: [number, number] }
+export const newJetDamage = (): JetDamage => ({ length: [1, 1], glow: [1, 1] });
+
+/**
+ * Applies the damage look to a spec: the plume gets shorter (its core with it) and the gain weaker, the widths stay (the old cone scaled only along its axis). 1 and 1 return `sp` untouched, bit for bit.
+ * Out of range counts as clamped to 0 ... 1. NaN and infinity count as 1, NOT as 0 like the inputs of `jetSpec`: a broken damage value must not make the jet disappear.
+ */
+export function jetDamaged(sp: JetSpec, length: number, glow: number): JetSpec {
+  const share = (x: number) => (Number.isFinite(x) ? Math.min(Math.max(x, 0), 1) : 1);
+  const k = share(length), g = share(glow);
+  if (k === 1 && g === 1) return sp;
+  sp.length *= k; sp.coreLen *= k; sp.gain *= g;
+  return sp;
+}
+
 /** The part of the volume that is drawn: from the exit plane (`z` = `start`) to the end of the plume. `radius` is the hull cylinder. At rest the plume can be shorter than `start`: then nothing is drawn. */
 export function jetHull(sp: JetSpec, start: number): { z0: number; z1: number; radius: number; visible: boolean } {
   const z0 = clamp(start, 0, 10);
