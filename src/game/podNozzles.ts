@@ -53,8 +53,8 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   gasvaro: { style: 'lobes',   finish: 0, n: 6 },         // Sextant: six engines, six lobes
   bomquad: { style: 'horn',    finish: 5 },               // brass quartet
   mavik:   { style: 'teeth',   finish: 1, n: 9 },         // few broad flaps with teeth, like the joints of its sheets
-  rattis:  { style: 'jet',     finish: 4, n: 9 },         // nine flaps off a larger engine
-  aldo:    { style: 'jet',     finish: 3, n: 18 },        // heavy flaps on rods, burnt
+  rattis:  { style: 'organ',   finish: 4, n: 3 },         // its own narrow one and three pipes off other wrecks, bolted to the same bulkhead
+  aldo:    { style: 'lance',   finish: 3, n: 28 },        // long narrow flaps behind a ring of plates, burnt
   teemo:   { style: 'battery', finish: 3, n: 2 },         // two barrels on top of each other
   elana:   { style: 'ejector', finish: 2, n: 14 },        // smooth outside, a second nozzle within
   odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 26
+**Session Number:** 27
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -91,7 +91,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `FAILED` (`bdf555a`), nur am Test `Düsen`: Cicada und Boreas tragen dieselbe Bauart `jet` wie der Cinder. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS`. Der rote Test `Düsen` von `bdf555a` ist behoben: Boreas und Cicada haben eine eigene Düse. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+
+- **Sitzung 27, 3ZJ, Düsen:** Boreas trägt jetzt `lance` (28 lange, schmale Klappen hinter einem Plattenring), Cicada `organ` n 3 (eigene enge Klappendüse, dazu drei Rohre fremder Triebwerke am selben Schott). Abstand zum ähnlichsten Racer 0,93 und 0,59, verlangt sind 0,4. Alle vier Racer von Block B haben damit verschiedene Bauarten. **Verworfen:** `cluster` für den Cicada (vier Glocken). Der Test `Eigene Bauart` verlangt Klappen wie an Kampfjets, das ist ein Wunsch des Auftraggebers.
+- **Sitzung 27, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren unverändert auf `01cf535`. Beides vom Remote geholt.
 
 - **Sitzung 26, 3ZJ, Karosserie:** neu `karosserie.py` (Bleche mit Dicke, umgekantetem Rand und Nieten, aus einer glatten oder kantigen Außenform geschnitten), `block_b.py` (62 Teile) und `podShell.ts`. Ein Blech hängt am Käfig unter ihm (`softBody.ts`). Gibt der um mehr als 20 % seiner größten Tiefe nach, reißt es ab und fliegt als eigenes Bruchstück. Beim Knall folgt der Rest, das Wrack ist nackt. Der Schaden im Rennen ändert sich dadurch nicht.
 - **Sitzung 26, 3ZJ, vier Looks:** Boreas kantig (zwölf Kühler zwischen zwei Spanten), Stiletto Tarnkappe (Nadeltriebwerk, gezackte Fugen, untere Klappen öffnen gegen den Wind), Starling glatt (zehn gebogene Brennkammern, Federn), Cicada schrottig (zwei halbe Triebwerke, geflickt). Boreas, Stiletto und Starling behalten ihren alten Entwurf als Look „Klassik“, der alte Cicada ist gelöscht (nicht auf der Liste des Auftraggebers).
@@ -165,7 +168,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZJ:** Cicada **und** Boreas in `podNozzles.ts` je eine andere Bauart geben (frei: `lance`, `cluster`, `scarf`; dann die Zahl 18 im Test `nozzle: bespoke nozzles cover …` in `unit.ts` anpassen). Schon geprüft und zu ähnlich: Cicada `teeth` n 11 (Kestrel). Danach `miss_p.sh aldo rattis`, `pflicht25.sh`, Ergebnis hier und im [Kommentar in Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) eintragen, dort das Urteil lesen.
+1. **3ZJ:** `pflicht25.sh` für diesen Stand (CPU-Maschine), Ergebnis hier und im [Kommentar in Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) eintragen, dort das Urteil lesen.
 2. **Bildrate nach dem Merge messen:** `paar26.sh` mit `e9af458` gegen `bdf555a`. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
 3. **Offen an der Karosserie:** Kratzer ohne Delle, Klappen beim Knall einzeln abwerfen, Stil-Teile mit ihrem Blech mitnehmen (`bankSkins` in `podAssembly.ts` kennt die Bleche noch nicht).
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `b67acfd` abgenommen ist.
@@ -197,6 +200,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 27, 3ZJ:** `podNozzles.ts` (zwei Racer), `unit.ts` (19 Bauarten), `podHulls.json` und `pods-baseline.json` (nur `aldo` und `rattis`).
 - **Sitzung 26, 3ZJ:** neu `podShell.ts`, `karosserie.py`, `block_b.py`. `triebwerk.py`, `triebwerk.json` (62 neue Teile), `podCells3.ts` (vier Baupläne), `podCells.ts` und `podClassics.ts` (drei Entwürfe umgezogen, einer gelöscht), `podCellShop.ts` (`sheet`), `podAssembly.ts`, `podModel.ts` (`Bodywork`), `podMarks.ts` (Schild geht mit seinem Blech), `wreckage.ts` (`pieceSource`, Ruß und blanke Kanten), `crashShow.ts` (`speedOf`), `podMaterials.ts` (Riefen), `Game.ts` (zwei Aufrufe, `shed`), `podNozzles.ts`, `podJets.ts`, `data.ts` (vier Beschreibungen), `styleChoices.ts`, `tools/harness/pods.ts` (`hit`), Messdateien, `unitPods.ts` (drei Tests `Karosserie:`), `unit.ts`.
 - **Sitzung 25, 3ZH und 3ZG:** neu `podTrim.ts`, `podClassics.ts`, `klappen.py`. `podCells.ts`, `podCellShop.ts` (`sheets`, `bare`), `podParts.ts`, `podFlaps.ts`, `podKitParts.ts`, `podAssembly.ts`, `podModel.ts`, `podNozzles.ts`, `forge/cell.ts` (`cast` mit drei Maßen, `curl`), `styleChoices.ts`, `settings.ts`, `showroom.ts`, `StyleParts.tsx`, `screens.tsx`, `unitPods.ts` (fünf Tests).
 - **Sitzung 25, 3ZF:** neu `gabbro.py`. `block_a.py` (alter Gabbro, Leitschaufeln des Cinder, Visier des Ironclad gelöscht), `bauart.py` (Profile des Widders), `triebwerk.py`, `triebwerk.json` (acht Teile), `podCells3.ts` (`brute`), `podCells2.ts` (Bastion), `podLayouts.ts` (Finnen, Kufe), `lights.ts`, `podDamage.ts` (drei Namen), `data.ts` (eine Beschreibung), `podHulls.json`, `pods-baseline.json`.
@@ -233,6 +237,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. | 3ZJ | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 02:32 | 3ZJ | THIS (vor dem Commit) | 13 Testgruppen: Düsen, Klappen, Strahl, Anbauteile, Schaden, Bauart, Lichter, Karosserie (`schnell.sh`) | PASS | 84 Prüfungen |
+| 31.12. 02:29 | 3ZJ | THIS (vor dem Commit) | Bildproben Boreas und Cicada von hinten, kalt und mit vollem Schub (GPU-Maschine, WebGPU) | PASS | Strahl beginnt an der Lippe, keine Meldung |
 | 31.12. 00:07 | 3ZJ | `bdf555a` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | FAIL | nur `Düsen: no two racers wear the same one`: Cinder und Cicada (0,14), dahinter Cinder und Boreas (0,31). Strecken und Netz grün |
 | 30.12. 23:57 | 3ZJ | `bb8952b` | Boreas und Starling im Rennen, `boonta`, volle Luftbremse (`serie.sh`, GPU-Maschine) | PASS | vier Bilder, keine Meldung |
 | 30.12. 23:51 | 3ZJ | `bb8952b` | Bildproben WebGPU und WebGL2, mit und ohne Karosserie, Klappen, Treffer, Absturz (`bericht_b.sh`, GPU-Maschine) | PASS | 24 Bilder, 0 Meldungen, alle vier Wracks in Ordnung |
@@ -353,6 +360,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
+- THIS 3ZJ: eigene Düsen für Boreas und Cicada, Sitzung 27
 - `3afd279` 3ZJ: Rennbilder im Bericht
 - `bdf555a` 3ZJ: Stellzylinder am Stiletto, längere Lüfterkästen, Bericht, ADR 0034, Regeln
 - `bb8952b` 3ZJ: Block B von innen nackt gebaut, geschmiedete Karosserie (Pflichtprüfung FAIL, zwei Modultests)
