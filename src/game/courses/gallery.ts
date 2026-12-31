@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import { kitGeometry, kitPart } from '../kits';
 import { trimCut } from '../caveCut';
+import { pushOut, through, zoneIn, type Divide } from '../caveWall';
 import { rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, type Sample } from '../trackBuilder';
 
@@ -76,16 +77,16 @@ function whole(before: Uint32Array, after: Uint32Array, of: Int32Array, pos: Arr
   for (const [idx, m] of [[before, was], [after, is]] as const) for (let t = 0; t + 2 < idx.length; t += 3) { const p = of[idx[t]]; m.set(p, (m.get(p) ?? 0) + 1); if (m === was) for (let e = 0; e < 3; e++) { const z = pos[idx[t + e] * 3 + 2]; lo.set(p, Math.min(lo.get(p) ?? 1e9, z)); hi.set(p, Math.max(hi.get(p) ?? -1e9, z)); } }
   const out: number[] = []; for (let t = 0; t + 2 < after.length; t += 3) { const p = of[after[t]]; if ((is.get(p) ?? 0) < 0.92 * (was.get(p) ?? 0) && hi.get(p)! - lo.get(p)! < 12) continue; out.push(after[t], after[t + 1], after[t + 2]); } return new Uint32Array(out);
 }
-export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood, /** is a point (world) inside a passage that joins this one? The rock gives way there, `m` metres of it stay as a lip */ joins?: (x: number, y: number, z: number, m: number) => boolean): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[]; more: THREE.BufferGeometry[] } {
+export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood, /** is a point (world) inside a passage that joins this one? The rock gives way there, `m` metres of it stay as a lip */ joins?: (x: number, y: number, z: number, m: number) => boolean, /** walls between this hall and the passages beside it, caveWall.ts */ walls: Divide[] = []): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[]; more: THREE.BufferGeometry[] } {
   const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = [], more: THREE.BufferGeometry[] = [], X = C.extra ? rockMesh(C.extra) : undefined; if (!R) return { rock, fittings, more };
   const away = (from: number) => (C.side && hood && hood.room(-1, from, from + C.long / 2) > hood.room(1, from, from + C.long / 2) ? 2 : 0);
-  const gap = (P: Float32Array, m: number) => { if (!joins) return undefined; const seen = new Uint8Array(P.length / 3); return (v: number) => { if (!seen[v]) seen[v] = joins(P[v * 3] + at.x, P[v * 3 + 1] + at.y, P[v * 3 + 2] + at.z, m) ? 2 : 1; return seen[v] === 2; }; };
+  const gap = (P: Float32Array, m: number, loose = false) => { if (!joins) return undefined; const seen = new Uint8Array(P.length / 3); return (v: number) => { if (!seen[v]) { const x = P[v * 3] + at.x, y = P[v * 3 + 1] + at.y, z = P[v * 3 + 2] + at.z, zone = walls.length ? zoneIn(walls, x, z)?.zone : undefined; seen[v] = (zone === 'wall' ? loose && through(walls, x, z) : zone === 'hall' ? loose && joins(x, y, z, m) : joins(x, y, z, zone ? Math.min(m, 0.4) : m)) ? 2 : 1; } return seen[v] === 2; }; };
   for (let from = ra, k = 0; from < rb - 2; from += C.long / 2, k++) {
     const turn = turnOf(C, k) | away(from);
-    for (const [M, list] of [[R, rock], [X, more]] as const) { if (!M) continue; const b = bend(C, S, rb, from, M.pos, M.nor, at, turn, hood), g = new THREE.BufferGeometry();
+    for (const [M, list] of [[R, rock], [X, more]] as const) { if (!M) continue; const b = bend(C, S, rb, from, M.pos, M.nor, at, turn, hood), g = new THREE.BufferGeometry(); if (walls.length) pushOut(walls, b.P, at);
       g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(M.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(M.open, 1));
       { const lost = gap(b.P, 1.6), left = keep(C, M.idx, b.along, b.side, M.pos, rb - 0.2, holes, turn, lost); const clean = lost && trimCut(left, b.P, lost, 1.3); g.setIndex(new THREE.BufferAttribute(clean ? new Uint32Array(clean) : left, 1)); } g.computeBoundingSphere(); list.push(g); }
-    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn, hood), cut = (lost?: (v: number) => boolean) => keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn, lost, joins ? 0.3 : 0.55), idx = joins ? whole(cut(), cut(gap(f.P, -1.2)), partsOf(K.idx, K.pos), K.pos) : cut(); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx })); }
+    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn, hood), cut = (lost?: (v: number) => boolean) => keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn, lost, joins ? 0.3 : 0.55), idx = joins ? whole(cut(), cut(gap(f.P, -1.2, true)), partsOf(K.idx, K.pos), K.pos) : cut(); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx })); }
   }
   return { rock, fittings, more };
 }

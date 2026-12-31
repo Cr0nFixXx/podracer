@@ -14,7 +14,12 @@ const parts = new Map<string, KitPart>();
  *  A new world gets a file of its own, the big one is not written any more. */
 const TIDE = ['aquilaris', 'reef'], FILES: { file: unknown; for?: readonly string[]; /** courses that have everything in a file of their own */ not?: readonly string[] }[] = [{ file, not: TIDE }, { file: treeFolk, for: ['canopy'] }, { file: tideFolk, for: TIDE }], jobs = new Map<number, Promise<void>>();
 
-async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
+/** Frostspalt-Ring: what looked like brick and weathered timber from the road is a painted shell now, like the hulls of polarParts.ts (issue #48). Number of a
+ *  material in the file -> the one used instead. Done here: the file has 47 MB, and git keeps every version of it as a whole. */
+const SHELL = { 27: 48, 12: 47 }, SHELL_IRON = { ...SHELL, 8: 5 };
+export const REPAINT: Record<string, Record<number, number>> = { portal_frost: SHELL, tor_frost: SHELL, joch_frost: SHELL, weiser_frost: SHELL, kurve_frost: SHELL, mast_frost: SHELL_IRON, pfeiler_frost: SHELL_IRON, bruecke_frost: SHELL_IRON };
+
+async function unpack(text: string, mats: File['mats'], swap?: Record<number, number>): Promise<KitPart> {
   const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const [n, m] = new Uint32Array(raw, 0, 2), box = new Float32Array(raw, 8, 6), P = new Uint16Array(raw, 32, n * 3), N = new Int8Array(raw, 32 + n * 6, n * 3), K = new Uint8Array(raw, 32 + n * 9, n * 3), at = 32 + n * 12, from = at + (4 - at % 4) % 4, I = n > 65535 ? new Uint32Array(raw, from, m) : new Uint16Array(raw, from, m);
   const paint = mats.map(([c, r, k, ch]) => { const v = parseInt(c, 16); return { c: [v >> 16, (v >> 8) & 255, v & 255].map(q => Math.round(Math.pow(q / 255, 1.1) * 255)), r: Math.round(r * 255), k, ch }; });
@@ -25,7 +30,7 @@ async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
     for (let q = 0; q < 3; q++) {
       const i = I[t + q], key = i * 3 + ax; let v = seen.get(key);
       if (v === undefined) {
-        v = pos.length / 3; seen.set(key, v); const x = p(i, 0), y = p(i, 1), z = p(i, 2), s = paint[K[i * 3]]; pos.push(x, y, z); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); uv.push(ax === 0 ? z : x, ax === 1 ? z : y);
+        v = pos.length / 3; seen.set(key, v); const x = p(i, 0), y = p(i, 1), z = p(i, 2), s = paint[swap?.[K[i * 3]] ?? K[i * 3]]; pos.push(x, y, z); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); uv.push(ax === 0 ? z : x, ax === 1 ? z : y);
         tint.push(s.c[0], s.c[1], s.c[2], s.r); mask.push(s.k === 4 ? Math.round(s.ch / 4 * 255) : K[i * 3 + 1], K[i * 3 + 2], 0, Math.round(s.k / 8 * 255));
       }
       idx[t + q] = v;
@@ -42,7 +47,7 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
 export function loadKit(course?: string): Promise<void> {
   return Promise.all(FILES.map((q, i) => {
     if (course && ((q.for && !q.for.includes(course)) || q.not?.includes(course))) return undefined; let job = jobs.get(i);
-    if (!job) jobs.set(i, job = kitData<File>(q.file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); }))).then(() => undefined, e => { jobs.delete(i); throw e; }));
+    if (!job) jobs.set(i, job = kitData<File>(q.file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats, REPAINT[n])); }))).then(() => undefined, e => { jobs.delete(i); throw e; }));
     return job;
   })).then(() => undefined);
 }

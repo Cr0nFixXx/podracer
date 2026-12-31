@@ -14,6 +14,7 @@ import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../
 import { TUNNEL_DECK } from '../physics';
 import { addDoline, dolineOf } from './doline';
 import { gallery, type Hood, roomOf } from './gallery';
+import { dividesOf } from '../caveWall';
 import { opened, type Reach } from '../riverCourse';
 import { courseTones } from '../surfaces';
 import { suiteOf } from '../superworks';
@@ -382,7 +383,7 @@ export class Umland {
     const { td } = o, S = td.main.samples; if (!hasHalls(td)) return;
     roofs(S, true).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock); if (!cave || !look || !rockMesh(cave.rock) || rb - ra < 8) return;
-      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), pit = dolineOf(td), open = pit && pit.i > ra && pit.i < rb ? [{ i: pit.i, lat: pit.lat, along: pit.r / 2, across: pit.r }] : [], twigs = hallOpens(td, ra), g = gallery(cave, S, ra, rb, open, at, undefined, twigs && o.inCave ? (x, y, z, m) => o.inCave!(td.main, x, y, z, m) : undefined); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
+      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), pit = dolineOf(td), open = pit && pit.i > ra && pit.i < rb ? [{ i: pit.i, lat: pit.lat, along: pit.r / 2, across: pit.r }] : [], twigs = hallOpens(td, ra), g = gallery(cave, S, ra, rb, open, at, undefined, twigs && o.inCave ? (x, y, z, m) => o.inCave!(td.main, x, y, z, m) : undefined, twigs ? dividesOf(td) : []); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
       // (rock that a hole lets the sun into has to throw a shadow: the vault that did it is gone there)
       for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = open.length > 0 || name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
     });

@@ -23,6 +23,8 @@ const LONE: [string, number][] = [['kutter_a', 1.3], ['boje', 1.7], ['netzmast',
 const TURNS: Record<string, [string, number, 'x' | 'y', number]> = { segelturm: ['segellauf', 0.045, 'y', 0], gezeitenrad: ['gezeitenlauf', 0.03, 'x', 8.5] };
 const COMPASS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const;
 
+/** where the land under a deck is looked at: its rim all round, and halfway in. (Nine points missed a rib of rock between two of them.) */
+const RIM = [[0, 0], ...Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * 2 * Math.PI, k = i % 3 ? 1.04 : 0.55; return [k * Math.cos(a), k * Math.sin(a)]; }), ...Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * 2 * Math.PI), Math.sin((i / 8) * 2 * Math.PI)])] as [number, number][];
 /** what stands on the pillars beside the road: part, size */
 const HIGH: [string, number][] = [['schalenhaus_a', 1.05], ['schalenhaus_b', 1.05], ['windorgel', 1.25], ['turmschnecke', 0.72], ['regenschale', 1], ['schalenhaus_b', 0.9], ['netzlift', 1.05], ['fischmarkt', 0.95], ['schalenhaus_a', 0.88], ['segelturm', 0.62], ['hafenkran', 0.8]];
 
@@ -33,7 +35,7 @@ function highQuarters(td: TrackData, heightAt: Input['heightAt'], edgeDist: Inpu
   const free = (x: number, z: number, r: number) => out.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + r + 1.5) ** 2);
   const stand = (part: string, k: number, x: number, z: number, y: number, yaw: number, seed: number, quarter: number): Berth | null => {
     const r = sizeOf(part) * k; if (!r) return null; const R = deckFor(r * 0.92); if (edgeDist(x, z) < R + 6.5 || !free(x, z, R + 1)) return null;
-    const g = COMPASS.map(([a, b]) => heightAt(x + a * R, z + b * R)), land = Math.max(...g) + 0.9; if (land > y + 6) return null; y = Math.max(y, land); if (y - sea < 5) return null;
+    const g = RIM.map(([a, b]) => heightAt(x + a * R, z + b * R)), land = Math.max(...g) + 0.9; if (land > y + 6) return null; y = Math.max(y, land); if (y - sea < 5) return null;
     const b: Berth = { part, x, z, y, yaw, k, r: R + 1, afloat: false, seed, up: { R, foot: Math.max(sea - 6, Math.min(...g)) - 1.5, quarter } }; out.push(b); return b;
   };
   let n = 0, q = 0; for (let i = 24; i < N - 24; i += 40 + Math.round(22 * h2(q, 83)), q++) {
