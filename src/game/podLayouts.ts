@@ -114,7 +114,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         // the same swept fin on the back of both engines, a skid under the belly (Blender, gabbro.py)
         for (const [id, sd] of [['fin', -1], ['stub', 1]] as const) pb.brk(id, () => { for (const c of cast('gabbro_finne', (hi ? forgeLevel() : 3) as CastStep)) { pb.alloy = c.alloy; pb.add(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, M4.t(sd * 2.4, 1.268, 2 + 1.98), c.key === 'hull2' ? [0, 0, 3] : undefined); } pb.alloy = ALLOY.own; });
         for (const sd of SIDES) {
-          forged(pb, 'gabbro_kufe', hi, M4.t(sd * 2.4, 0, 0));
+          forged(pb, 'gabbro_kufe', hi, M4.t(sd * 2.4, 0.06, 0)); // (3ZV: 6 cm up, its saddles rest on the belly)
         }
       },
     };
@@ -170,7 +170,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
           pb.brk('canard' + LR(sd), () => { for (const a of [1.2, -1.2]) springCanard(pb, M4.trs(sd * 1.7 + Math.sin(a) * 0.572, Math.cos(a) * 0.572, 4.6, 0, 0, -a), -Math.sign(a), hi); }); // Bruchteil
           pb.add('chrome', tube([V(sd * 2.34, 0.06, 4.6), V(sd * 2.36, 0.06, 8.2)], 0.018, 2, 5));
           pb.add('dark', cyl(0.04, 0.04, 0.2, 6), M4.trs(sd * 2.3, 0.06, 4.7, 0, 0, Math.PI / 2));
-          pb.add('hull', plate([[0, 0], [1.7, 0], [1.3, -0.16], [0.2, -0.16]], 0.03), M4.t(sd * 1.7, -0.6, 0.6), SEC);
+          pb.add('hull', plate([[0, 0.14], [1.7, 0.14], [1.7, 0], [1.3, -0.16], [0.2, -0.16], [0, 0]], 0.03), M4.t(sd * 1.7, -0.6, 0.6), SEC); // (3ZV: its root runs into the skin, the slim engine had left it 10 cm behind)
           if (hi) pb.add('glow', sphere(0.03, 6, 4), M4.t(sd * 2.36, 0.06, 8.24));
         }
       },
@@ -210,6 +210,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             const m = M4.trs(x + a * 0.72, 0.72, -0.9, 0, 0, a * -0.75); pb.alloy = ALLOY.burnt; upright(pb, 'steel', m, [[0, 1.42, 1.42, 0.09], [0.28, 1.2, 1.12, 0.06], [0.52, 0.92, 0.8, 0.03]]); pb.alloy = ALLOY.own;
             for (let i = 0; i < (forgeLevel() ? 8 : 3); i++) { const z = 0.2 + i * (forgeLevel() ? 0.135 : 0.38); pb.add('steel', rbox(0.085, 0.36, 0.012, 0.003), m.clone().multiply(M4.t(0, 0.22, z))); }
             pb.add('copper', cyl(0.028, 0.028, 1.34, hi ? 8 : 5).rotateX(Math.PI / 2), m.clone().multiply(M4.t(0, 0.025, 0.69)));
+            for (const z of [1.12, 1.34]) pb.add('steel', rbox(0.05, 0.18, 0.09, 0.01), m.clone().multiply(M4.t(0, -0.06, z))); // (3ZV: two feet down to the casing, clear of the nozzle)
           } });
           if (hi) pb.add('glow', rbox(0.03, 0.03, 1.8, 0.008), M4.t(x, -1.18, 3.2));
         }

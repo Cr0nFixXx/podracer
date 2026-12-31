@@ -11,7 +11,7 @@ const { PI, max, sign } = Math;
 
 /** Feeler of the Cicada: three links with knuckles, a faceted sensor head with a lens at the end. `a` = side it leans to. */
 export function feeler(pb: PartBuilder, x: number, a: number, hi: boolean) {
-  const P = [[0.2, 0.84, 4.55], [0.36, 1.2, 5.0], [0.5, 1.36, 5.55], [0.56, 1.4, 6.05]].map(([u, y, z]) => new THREE.Vector3(x + a * u, y, z)), Y = new THREE.Vector3(0, 1, 0);
+  const P = [[0.2, 0.735, 4.55], [0.36, 1.2, 5.0], [0.5, 1.36, 5.55], [0.56, 1.4, 6.05]].map(([u, y, z]) => new THREE.Vector3(x + a * u, y, z)), Y = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < 3; i++) { const d = P[i + 1].clone().sub(P[i]), l = d.length(); pb.add(i === 1 ? 'steel' : 'dark', cyl(0.019 - i * 0.004, 0.024 - i * 0.004, l, hi ? 7 : 4), new THREE.Matrix4().compose(P[i].clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(Y, d.normalize()), new THREE.Vector3(1, 1, 1))); }
   if (hi) for (const i of [1, 2]) pb.add('chrome', cyl(0.03 - i * 0.004, 0.03 - i * 0.004, 0.06, 7).rotateZ(PI / 2), M4.t(P[i].x, P[i].y, P[i].z));
   const head = lathe(prof([[0.012, -0.1, 1], [0.05, -0.04, 1], [0.054, 0.03, 1], [0.036, 0.06, 1]]), 6, 3).toNonIndexed(); head.computeVertexNormals(); pb.add('hull', head, M4.t(P[3].x, P[3].y, P[3].z + 0.08));

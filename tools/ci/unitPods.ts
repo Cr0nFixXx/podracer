@@ -29,6 +29,7 @@ import { BINDERS } from '../../src/game/podBinder';
 import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
+import { looseParts } from './podsLoose';
 import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
@@ -1215,6 +1216,11 @@ export function podTests({ test, ok, eq }: Bench) {
         ok(through || near < 0.055, `${def.id}/${seg}: a strut ends ${(near * 100).toFixed(1)} cm beside the hull`);
       }
     }
+  });
+  test('Anbauten: nothing long hangs free beside the engines of a racer with an architecture of its own', () => {
+    // (plan step 3ZV) the keel of the Stiletto, the skid of the Gabbro, the feelers of the Cicada and the vanes of the Boreas hung 5 to 12 cm off
+    // the engine: it had become slimmer, they had not. tools/ci/podsLoose.ts lists every loose part of a racer.
+    for (const def of PODS) { if (!(def.id in FRAMES)) continue; const loose = looseParts(def, 28, 1).filter(l => l.where === 'engine' && l.gap >= 0.04); ok(!loose.length, `${def.id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
   });
   test('Leitwerk: the tails from Blender keep the outline of the plain ones and taper to a thin edge', () => {
     for (const [name, z, y] of [['starling_finne', [0, 1.25], [0, 1.18]], ['stiletto_finne', [0, 0.95], [0, 0.98]]] as const) {

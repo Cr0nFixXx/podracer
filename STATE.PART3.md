@@ -101,10 +101,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZU
+**Step:** 3ZV
 
-**Status:** `VERIFIED` für `c870e66` (3ZU, Tragwerk auf „Hoch“) und `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZV, frei schwebende Anbauten). `VERIFIED` für `c870e66` (3ZU, Tragwerk auf „Hoch“) und `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
+- **Sitzung 32, 3ZV, frei schwebende Anbauten:** Neue Suche `tools/ci/podsLoose.ts` zerlegt einen Racer in zusammenhängende Teile und nennt alles, was nichts berührt. An den zwölf umgebauten Racern hingen vier große Teile frei, auf „Hoch“ und „Ultra“: Kiel des Stiletto (10 cm Luft), Kufe des Gabbro (5 cm), Fühler des Cicada (9 cm), Kühlflügel des Boreas (9 bis 12 cm). Die Triebwerke waren beim Umbau schmaler geworden, die Anbauten nicht. Behoben in `podLayouts.ts` und `podWings.ts`, neuer Test `Anbauten:`, Gegenprobe mit den alten Maßen rot.
 - **Sitzung 32, 3ZU, Tragwerk unter den Gondeln auch auf „Hoch“:** Dort hing noch die leuchtende Platte aus 24 Dreiecken. Jetzt tragen 23 Racer das offene Schwebewerk aus `leitwerk.py`, auch als nahe Gegner auf „Ultra“. Der Gabbro (360 Dreiecke frei) und der Sextant auf „Ultra“ bekommen dieselbe Bauart aus einfachen Körpern (`leanCarrier`, rund 300 Dreiecke). Quartett, Ironclad und Voltspire haben ein eigenes Schwebewerk. Kein Zeichenaufruf mehr, keine Hülle verändert.
 - **Sitzung 32, 3ZU, Fehler aus 3ZR gefunden:** Die hinteren Streben des Aurora liefen auf „Hoch“ und „Ultra“ 70 cm hoch durch die Gondel, weil die Suche nach dem Rumpf einen Flügel fand. `underside` misst jetzt die Haut genau über der Strebe und nur bis 45 cm darüber. Neuer Test `Schwebewerk:`, Gegenproben (alte Suche, alte Platte) rot.
 - **Sitzung 32, 3ZT, Merge von Teil 2 (`7a0b78a`):** ohne Konflikt, keine Pod-Datei berührt. Dort am 31.12. 15:05 mit allen fünf Pflichtprüfungen bestanden. Bringt Druckmodule auf Ando Prime, die schwimmende Stadt auf Aquilaris, den Bericht zum Kronendach-Ring und die Speicherlösung aus Issue 51 (`tools/ci/parallel.mjs` wählt die Zahl der Prozesse nach freiem Speicher und wiederholt abgebrochene einzeln). Nicht übernommen: `424c4d4` und `75b2a82`, dort noch ungeprüft.
@@ -255,6 +256,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 32, 3ZV:** neu `tools/ci/podsLoose.ts`. `podLayouts.ts` (drei Racer), `podWings.ts` (`feeler`), `podHulls.json` und `pods-baseline.json` (nur diese vier), `unitPods.ts` (ein Test).
 - **Sitzung 32, 3ZU:** `podCockpits.ts` (`belly`, `leanCarrier`, `Strut`), `podKit.ts` (`underside`), `unitPods.ts` (ein Test), `pods-baseline.json` (23 Racer auf „Hoch“, Sextant auf „Ultra“ und als Gegner auf „Extrem“).
 - **Sitzung 32, 3ZT:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 31, 3ZS:** `leitwerk.py` (fünf Teile), `triebwerk.json`, `podCockpits.ts` (Kestrel, Nautil, Helix), `pods-baseline.json` (drei Racer), `unitPods.ts` (Test `Leitwerk:` erweitert), Bericht.
@@ -306,6 +308,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| ausstehend | 3ZV | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 31.12. 20:50 | 3ZV | Arbeitsstand | Audit der vier Racer (`miss_p.sh`), Gruppen `Anbauten`, `Anbauteile`, `Bruchteil`, `Zellen`, `Beschriftung`, `night lights`, `Schaden: every part`, `Einl`, `Eigene Bauart` | PASS | alle grün, Gabbro auf „Hoch“ 91.940 von 92.000, auf „Ultra“ 599.674 von 600.000 |
 | 31.12. 20:46 | 3ZU | `c870e66` | `gates.sh` am Stück, CPU-Maschine | PASS | 623 von 623 Modultests, alle Strecken, Netz und Builds grün |
 | 31.12. 20:33 | 3ZU | `c870e66` | Rennen auf `boonta`, Aurora, Gabbro, Khepra, volle Luftbremse, WebGPU (`serie.sh`), Prüfhalle WebGPU und WebGL2 | PASS | sechs Rennbilder und zwölf Ansichten, 0 Meldungen |
 | 31.12. 20:24 | 3ZU | Arbeitsstand | Audit aller 26 (`miss_p.sh`), Gruppen `Schwebewerk`, `Leitwerk`, `Blender`, `Gondel`, `Zellen` | PASS | 26 von 26 „ok“, Gabbro auf „Hoch“ 91.940 von 92.000, Sextant auf „Ultra“ 505.392 von 520.000 |
@@ -487,7 +491,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `c870e66`, Bericht
+- `THIS` 3ZV: Kiel, Kufe, Fühler und Kühlflügel hängen nicht mehr frei
+- `1c93811` Quittung für `c870e66`, Bericht
 - `c870e66` 3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora
 - `32215ca` Quittung für `0dbb275`
 - `0dbb275` 3ZT: Merge von Teil 2 (`7a0b78a`), Sitzung 32
