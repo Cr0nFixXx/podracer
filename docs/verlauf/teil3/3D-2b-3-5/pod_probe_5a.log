@@ -1,0 +1,26 @@
+HEAD aa69a35 21:24:03
+##### j0 (engine=next&preset=ultra&jets=0) 21:24:05
+a load=53537ms {"texMs":13488,"trackMs":2346,"terrainMs":11429,"seaMs":0,"coverMs":1236,"rockWaitMs":0,"rocksMs":4430,"totalMs":40440,"coverCount":57924,"lifeCount":95} {"init":264,"world":41063,"pods":4356}  WebGPU boonta/a calls=0 tris=0
+[60.7 s, 2 Meldungen]
+"{\"profPod\":\"aurora\",\"defId\":\"aurora\",\"defName\":\"Aurora XR-7\",\"keys\":[\"id\",\"isPlayer\",\"def\",\"pilot\",\"stats\",\"name\",\"color\",\"pos\",\"vel\",\"yaw\",\"yawRate\",\"steer\",\"path\",\"idx\",\"lat\",\"grounded\",\"zeroG\",\"air\",\"groundY\",\"prevGroundY\",\"engYL\",\"engYR\",\"engVL\",\"engVR\",\"engPL\",\"engPR\",\"input\",\"hpL\",\"hpR\",\"heat\",\"boosting\",\"overheat\",\"repairing\",\"airbraking\",\"lap\",\"passedMid\",\"rel\",\"prog\",\"finished\",\"finishTime\"],\"tod\":\"auto\",\"wx\":\"auto\",\"preset\":\"ultra\",\"jets\":0,\"humans\":1}"
+[0.0 s, 2 Meldungen]
+beendet
+##### j2 (engine=next&preset=ultra&jets=2) 21:25:12
+a load=52836ms {"texMs":13903,"trackMs":2385,"terrainMs":11351,"seaMs":0,"coverMs":1189,"rockWaitMs":0,"rocksMs":4524,"totalMs":39658,"coverCount":57924,"lifeCount":95} {"init":252,"world":40207,"pods":4075}  WebGPU boonta/a calls=0 tris=0
+[60.1 s, 2 Meldungen]
+"{\"profPod\":\"aurora\",\"defId\":\"aurora\",\"defName\":\"Aurora XR-7\",\"keys\":[\"id\",\"isPlayer\",\"def\",\"pilot\",\"stats\",\"name\",\"color\",\"pos\",\"vel\",\"yaw\",\"yawRate\",\"steer\",\"path\",\"idx\",\"lat\",\"grounded\",\"zeroG\",\"air\",\"groundY\",\"prevGroundY\",\"engYL\",\"engYR\",\"engVL\",\"engVR\",\"engPL\",\"engPR\",\"input\",\"hpL\",\"hpR\",\"heat\",\"boosting\",\"overheat\",\"repairing\",\"airbraking\",\"lap\",\"passedMid\",\"rel\",\"prog\",\"finished\",\"finishTime\"],\"tod\":\"auto\",\"wx\":\"auto\",\"preset\":\"ultra\",\"jets\":2,\"humans\":1}"
+[0.0 s, 2 Meldungen]
+beendet
+##### j0b (engine=next&preset=ultra&jets=0) 21:26:17
+a load=54676ms {"texMs":13572,"trackMs":2306,"terrainMs":11736,"seaMs":0,"coverMs":1211,"rockWaitMs":0,"rocksMs":4440,"totalMs":40563,"coverCount":57924,"lifeCount":95} {"init":278,"world":41143,"pods":4273}  WebGPU boonta/a calls=0 tris=0
+[61.9 s, 2 Meldungen]
+"{\"profPod\":\"aurora\",\"defId\":\"aurora\",\"defName\":\"Aurora XR-7\",\"keys\":[\"id\",\"isPlayer\",\"def\",\"pilot\",\"stats\",\"name\",\"color\",\"pos\",\"vel\",\"yaw\",\"yawRate\",\"steer\",\"path\",\"idx\",\"lat\",\"grounded\",\"zeroG\",\"air\",\"groundY\",\"prevGroundY\",\"engYL\",\"engYR\",\"engVL\",\"engVR\",\"engPL\",\"engPR\",\"input\",\"hpL\",\"hpR\",\"heat\",\"boosting\",\"overheat\",\"repairing\",\"airbraking\",\"lap\",\"passedMid\",\"rel\",\"prog\",\"finished\",\"finishTime\"],\"tod\":\"auto\",\"wx\":\"auto\",\"preset\":\"ultra\",\"jets\":0,\"humans\":1}"
+[0.0 s, 2 Meldungen]
+beendet
+##### j2pod (engine=next&preset=ultra&jets=2&pod=cinder) 21:27:24
+a load=54547ms {"texMs":13470,"trackMs":2365,"terrainMs":11462,"seaMs":0,"coverMs":1234,"rockWaitMs":0,"rocksMs":4519,"totalMs":40727,"coverCount":57924,"lifeCount":95} {"init":384,"world":41326,"pods":4208}  WebGPU boonta/a calls=0 tris=0
+[62.0 s, 2 Meldungen]
+"{\"profPod\":\"cinder\",\"defId\":\"cinder\",\"defName\":\"Cinder CX-32\",\"keys\":[\"id\",\"isPlayer\",\"def\",\"pilot\",\"stats\",\"name\",\"color\",\"pos\",\"vel\",\"yaw\",\"yawRate\",\"steer\",\"path\",\"idx\",\"lat\",\"grounded\",\"zeroG\",\"air\",\"groundY\",\"prevGroundY\",\"engYL\",\"engYR\",\"engVL\",\"engVR\",\"engPL\",\"engPR\",\"input\",\"hpL\",\"hpR\",\"heat\",\"boosting\",\"overheat\",\"repairing\",\"airbraking\",\"lap\",\"passedMid\",\"rel\",\"prog\",\"finished\",\"finishTime\"],\"tod\":\"auto\",\"wx\":\"auto\",\"preset\":\"ultra\",\"jets\":2,\"humans\":1}"
+[0.0 s, 2 Meldungen]
+beendet
+FERTIG 21:28:29

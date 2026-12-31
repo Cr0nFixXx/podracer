@@ -1,0 +1,156 @@
+HEAD aa69a35 21:30:46
+##### medium (engine=next&preset=medium) 21:30:48
+a load=26687ms {"texMs":3215,"trackMs":1715,"terrainMs":7789,"seaMs":0,"coverMs":720,"rockWaitMs":0,"rocksMs":1910,"totalMs":20531,"coverCount":35257,"lifeCount":44} {"init":272,"world":21069,"pods":1217}  WebGPU boonta/a calls=0 tris=0
+[32.8 s, 2 Meldungen]
+"EBENE podJets=1 preset=medium aa=fxaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren v=92.2 jets=8 podJets=1"
+[0.3 s, 2 Meldungen]
+## medium chase
+"AN cam=0 rear=false sichtbar=5 v=92.56"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=false sichtbar=0 v=92.56"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## medium cockpit
+"AN cam=2 rear=false sichtbar=6 v=92.95"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 rear=false sichtbar=0 v=92.95"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## medium rear
+"AN cam=0 rear=true sichtbar=7 v=93.34"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=true sichtbar=0 v=93.34"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 272 ms · world 21069 ms (textures 3215 ms, 8 photos, 0 from cache, 4 workers, jobs 314/363/376/452 ms) · pods 1217 ms
+info: [post] next: 150 Pipelines nach dem Aufwärmen (150 neu, 4104 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### high (engine=next&preset=high) 21:31:30
+a load=53774ms {"texMs":13567,"trackMs":2347,"terrainMs":11382,"seaMs":0,"coverMs":1271,"rockWaitMs":0,"rocksMs":4485,"totalMs":40622,"coverCount":57924,"lifeCount":95} {"init":249,"world":41191,"pods":4253}  WebGPU boonta/a calls=0 tris=0
+[61.0 s, 2 Meldungen]
+a load=29897ms {"texMs":3238,"trackMs":1681,"terrainMs":6736,"seaMs":0,"coverMs":1034,"rockWaitMs":0,"rocksMs":2301,"totalMs":20158,"coverCount":50368,"lifeCount":59} {"init":269,"world":20687,"pods":1289}  WebGPU boonta/a calls=0 tris=0
+[37.1 s, 2 Meldungen]
+"EBENE podJets=2 preset=high aa=smaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren v=92.2 jets=8 podJets=2"
+[0.3 s, 2 Meldungen]
+## high chase
+"AN cam=0 rear=false sichtbar=6 v=92.56"
+[0.5 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=false sichtbar=0 v=92.56"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## high cockpit
+"AN cam=2 rear=false sichtbar=8 v=92.95"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 rear=false sichtbar=0 v=92.95"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## high rear
+"AN cam=0 rear=true sichtbar=7 v=93.34"
+[0.5 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=true sichtbar=0 v=93.34"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 269 ms · world 20687 ms (textures 3238 ms, 8 photos, 0 from cache, 4 workers, jobs 224/274/294/242 ms) · pods 1289 ms
+info: [post] next: 247 Pipelines nach dem Aufwärmen (247 neu, 7624 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### ultra (engine=next&preset=ultra) 21:32:17
+a load=53623ms {"texMs":13583,"trackMs":2297,"terrainMs":11447,"seaMs":0,"coverMs":1185,"rockWaitMs":0,"rocksMs":4428,"totalMs":40158,"coverCount":57924,"lifeCount":95} {"init":281,"world":40753,"pods":4236}  WebGPU boonta/a calls=0 tris=0
+[62.6 s, 2 Meldungen]
+"EBENE podJets=2 preset=ultra aa=smaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren v=94.3 jets=8 podJets=2"
+[0.9 s, 2 Meldungen]
+## ultra chase
+"AN cam=0 rear=false sichtbar=8 v=94.68"
+[0.6 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=false sichtbar=0 v=94.68"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## ultra cockpit
+"AN cam=2 rear=false sichtbar=8 v=95.02"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 rear=false sichtbar=0 v=95.02"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## ultra rear
+"AN cam=0 rear=true sichtbar=8 v=95.35"
+[0.6 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=true sichtbar=0 v=95.35"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 281 ms · world 40753 ms (textures 13583 ms, 8 photos, 0 from cache, 4 workers, jobs 708/722/856/888 ms) · pods 4236 ms
+info: [post] next: 234 Pipelines nach dem Aufwärmen (234 neu, 8322 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### extreme (engine=next&preset=extreme) 21:33:30
+a load=55073ms {"texMs":13495,"trackMs":2380,"terrainMs":11936,"seaMs":0,"coverMs":1210,"rockWaitMs":0,"rocksMs":4681,"totalMs":40989,"coverCount":57924,"lifeCount":95} {"init":259,"world":41536,"pods":4412}  WebGPU boonta/a calls=0 tris=0
+[64.7 s, 2 Meldungen]
+"EBENE podJets=2 preset=extreme aa=smaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren v=94.3 jets=8 podJets=2"
+[0.9 s, 2 Meldungen]
+## extreme chase
+"AN cam=0 rear=false sichtbar=8 v=94.68"
+[0.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=false sichtbar=0 v=94.68"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## extreme cockpit
+"AN cam=2 rear=false sichtbar=8 v=95.02"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 rear=false sichtbar=0 v=95.02"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## extreme rear
+"AN cam=0 rear=true sichtbar=8 v=95.35"
+[0.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 rear=true sichtbar=0 v=95.35"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 259 ms · world 41536 ms (textures 13495 ms, 8 photos, 0 from cache, 4 workers, jobs 752/752/775/809 ms) · pods 4412 ms
+info: [post] next: 235 Pipelines nach dem Aufwärmen (235 neu, 8835 ms)
+[0.0 s, 0 Meldungen]
+beendet
+FERTIG 21:34:43

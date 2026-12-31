@@ -11,3 +11,16 @@ Kein Spielcode. Gemessen am 31.12.2026 auf dem GPU-Rechner (Radeon Pro VII, WebG
 | `ausbrennen_karte_paar.py` | Karte zur Paarprobe, Bild `../img/3D-2b-3-5a-paar-ultra-karte.jpg`; Fall Schaden: `../img/3D-2b-3-5b-schaden-verfolger-cockpit.jpg` |
 
 **Ein erster Lauf von `jets_5a.sh` war ungültig** (der Schritt `live.mjs shot boonta start` fehlte, das Spiel war nicht geladen, `g` war `undefined`, die sechs Bilder waren leere 6-kB-Dateien); er wurde nicht ausgewertet, das Skript ergänzt und neu gefahren. Das Log hier gehört zum gültigen Lauf.
+
+## 3D-2b-3-5a: das echte Paar (Sitzung 27, dreiunddreißigste Fortsetzung)
+
+Ergebnis und Begründung: [3D-2b](../3D-2b.md), Abschnitt 3D-2b-3-5a. Der Spielerpod ist je Start derselbe (Aurora), die Abweichung der Paarprobe kam von `g.paused = false` (Echtzeitschleife).
+
+| Datei | Inhalt |
+|---|---|
+| `pod_probe_5a.sh`, `pod_probe_5a.log` | welcher Pod ist der Spielerpod je Start (4 Starts, `pod=cinder` zur Gegenprobe) |
+| `jets_5a2.sh`, `bildprobe_5a2.log` | **das gültige Paar**: ein Start je Stufe (`medium`, `high`, `ultra`, `extreme`), pausiert, Strahl an (`setEnabled(true)`) gegen aus (`setEnabled(false)`), Verfolger, Cockpit, Rückblick; auf dem GPU-Rechner `bash /root/jets_5a2.sh` |
+| `ausbrennen_paar2.py`, `ausbrennen_paar2.txt` | Auswertung: Zusatz durch den Strahl, geänderte Pixel, Exit 1 bei Zusatz über 0,5 oder fehlender Hälfte oder identischem Paar; Aufruf `python3 ausbrennen_paar2.py <Ordner mit Bildern> [Ordner für Differenzkarten]` |
+| `steps_5b_time.sh` | Messreihe der Bildzeit im Verfolger (3D-2b-3-5b), Kopie von `../3D-2b-3-4e/steps_4e_time.sh` mit Kamera 0 |
+
+Die Bilder (rund 20 Stück je Lauf) bleiben auf dem GPU-Rechner (`/root/out/jets5a2/`); im Repo liegen zwei Montagen unter `../img/3D-2b-3-5a-paar-ultra-*-an-aus-diff.jpg`.
