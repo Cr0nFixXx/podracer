@@ -69,6 +69,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZP: Hangar baut nach jeder Änderung neu, Klappen zum Tauschen passen zu jedem Pod (Issue 32, 31.12. 13:41)*
    - [x] *3ZQ: Lack altert an Kanten und Anströmseite statt in runden Flecken (alle zwölf umgebauten Racer)*
    - [ ] *3ZR: Leitwerke von Starling und Stiletto und Schwebewerk aller Gondeln aus Blender, Sitz des Stiletto in der Kanzel*
+   - [ ] *3ZS: Leitwerke von Kestrel, Nautil und Helix aus Blender*
    - [x] *3ZO: Kufen, Träger und Schürzen aus Blender (Widder, Ironclad, Gabbro), Einlauf des Ironclad frei, neuer Test (Issue 32)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
@@ -97,9 +98,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZR
+**Step:** 3ZS
 
-**Status:** `PENDING_CHECKS` für 3ZR (`THIS`). `VERIFIED`: `71d9937` (3ZQ). Das Urteil des Auftraggebers zur Karosserie (Issue 32) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für 3ZR und 3ZS (`THIS`). `VERIFIED`: `71d9937` (3ZQ). Das Urteil des Auftraggebers zur Karosserie (Issue 32) steht noch aus, Block C ist deshalb nicht begonnen.
+
+- **Sitzung 31, 3ZS:** Segel des Kestrel, Schwimmer, Finnen und Querflügel des Nautil, Finnen der Helix aus Blender (`leitwerk.py`), Umriss und Hülle unverändert. Derselbe [Bericht](docs/verlauf/teil3/2026-12-31-leitwerk.md), zweiter Teil.
+- **Sitzung 31, FAIL von `a3e0974`:** kein Test genannt, Strecken, Netz und Builds grün. Ein Testprozess lief nicht zu Ende. Wahrscheinlich Speicher: Parallel liefen auf derselben Maschine das Audit und acht Testgruppen. `oom_kill` in `/sys/fs/cgroup/memory.events` steht auf 5, aber seit dem Start der Maschine, für diesen Lauf ist es nicht belegt. Der Lauf zu 3ZS läuft allein, Zählerstand davor 5.
 
 - **Sitzung 31, 3ZR, Gondeln von hinten:** Neu `leitwerk.py`: Finne, Schwingen und Bremsfedern des Starling, Finne des Stiletto (Umriss gleich), Schwebewerk für alle Gondeln statt eines freien Bretts (`belly`). Behoben: Kopfstütze des Stiletto stand außerhalb der Kanzel. [Bericht](docs/verlauf/teil3/2026-12-31-leitwerk.md).
 - **Sitzung 31, Dreiecke:** erste Fassung bis zu 8.890 über der Grenze von „Ultra“ (Aurora, Gabbro, Widder). Teile um ein Drittel gekürzt, diese drei mit einfacheren Spulen, Grenze unverändert.
@@ -211,7 +215,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung für 3ZR** (`pflicht25.sh`, CPU-Maschine), Ergebnis hier eintragen. Danach frei von jedem „Go“: Finnen von Helix, Nautil und Kestrel nach demselben Muster (`leitwerk.py`).
+1. **Pflichtprüfung für 3ZR und 3ZS** (`pflicht25.sh`, CPU-Maschine, nichts daneben starten), Ergebnis hier eintragen.
 2. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
 3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51). Am 31.12. 14:56 stand dort `7a0b78a`, noch `IN_PROGRESS`.
 
@@ -242,6 +246,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 31, 3ZS:** `leitwerk.py` (fünf Teile), `triebwerk.json`, `podCockpits.ts` (Kestrel, Nautil, Helix), `pods-baseline.json` (drei Racer), `unitPods.ts` (Test `Leitwerk:` erweitert), Bericht.
 - **Sitzung 31, 3ZR:** neu `leitwerk.py`. `triebwerk.py` (Backliste), `triebwerk.json` (acht Teile), `podCockpits.ts` (`belly`, `seat`, Leitwerke), `podKit.ts` (`underside`), `podHulls.json` (drei Racer, höchstens 9 cm am Cockpit), `pods-baseline.json`, `unitPods.ts` (zwei Tests), `docs/regeln/pods.md`, Bericht `2026-12-31-leitwerk.md`.
 - **Sitzung 31, 3ZQ:** `podMaterials.ts` (`enamel`, `chipped`), `forge/cast.ts` (`spreadWear`), `unitPods.ts` (ein Test), `docs/regeln/pods.md` (Punkt 15), Bericht `2026-12-31-lack.md`.
 - **Sitzung 30, 3ZP:** neu `forge/drape.ts`, Bericht `2026-12-31-klappen.md` mit Bild. `forge/cell.ts` (`fit`), `podTrim.ts` (`swap`), `podFlaps.ts` (Zwischenspeicher), `podKitParts.ts` (`lookKey`), `PodPreview.tsx`, `unitPods.ts` (zwei Tests), `docs/regeln/pods.md`.
@@ -290,7 +295,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 15:55 | 3ZR | `THIS` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 16:09 | 3ZR, 3ZS | `THIS` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine, ohne Nebenlast von mir | PENDING | |
+| 31.12. 16:07 | 3ZR | `a3e0974` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test genannt, ein Prozess lief nicht zu Ende, siehe CURRENT STEP. Strecken, Netz und Builds grün |
+| 31.12. 16:05 | 3ZS | Arbeitsstand | acht Testgruppen, Audit von drei Racern, Bilder auf WebGPU, zwei auf WebGL2, Schaden und Gegner | PASS | Hüllen unverändert, keine Meldung |
 | 31.12. 15:54 | 3ZR | Arbeitsstand | 16 Testgruppen und zwei neue Tests (`schnell.sh`), Audit aller 26 (`miss_p.sh`) | PASS | 26 von 26 in den Grenzen. Erste Fassung FAIL: Aurora, Gabbro, Widder über 600.000 Dreiecken |
 | 31.12. 15:52 | 3ZR | Arbeitsstand | alle 26 Gondeln von unten, zwölf von hinten, Schaden, Gegner, „Hoch“ auf WebGPU, zwei auf WebGL2 | PASS | keine Meldung |
 | 31.12. 15:44 | 3ZQ | `71d9937` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 620 von 620 Modultests, alle Strecken, Netz und Builds grün |
@@ -461,7 +468,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZR: Leitwerke und Schwebewerk der Gondeln aus Blender, Quittung für `71d9937`
+- THIS 3ZS: Leitwerke von Kestrel, Nautil und Helix aus Blender
+- `a3e0974` 3ZR: Leitwerke und Schwebewerk der Gondeln aus Blender, Quittung für `71d9937` (Pflichtprüfung nicht zu Ende gelaufen)
 - `71d9937` 3ZQ: Lack altert an Kanten und Anströmseite
 - `40dddcd` 3ZP: Quittung für `f281349`
 - `f281349` 3ZP: Klappen zum Tauschen passen zu jedem Pod, Hangar baut nach jeder Änderung neu

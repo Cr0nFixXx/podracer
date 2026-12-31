@@ -873,6 +873,7 @@ const kestrel: Design = k => {
     pb.add('dark', fin([[-2, 0.007], [-1.286, 0.568], [-0.157, 0.215], [0.192, 0], [-0.54, -0.167]], 0.204), side(0.864, 0, 0));
     part(k, s < 0 ? 'sailL' : 'sailR', V(sx, 0.721, -1.62), g => {
       const root = side(0.829, 0.1, 0, 0.372);
+      const step = castStep(k); if (step !== null) { castIn(g, 'kestrel_segel', step, s < 0 ? root.multiply(M4.mirrorX()) : root); return; } // (plan step 3ZS: leitwerk.py, same outline)
       g.add('hull', fin([[-2.531, 1.293], [-1.965, 1.251], [-0.346, 0.104], [-0.675, 0.028], [-1.95, 0.092]], 0.095), root);
       g.add('hull', fin([[-2.328, 0.993], [-1.62, 1.017], [-1.32, 0.795], [-2.223, 0.785]], 0.132), root, SEC);
       g.add('steel', fin([[-2.567, 1.343], [-1.951, 1.282], [-1.821, 1.18], [-2.482, 1.184]], 0.133), root);
@@ -1158,6 +1159,7 @@ const nautil: Design = k => {
       V(x(1.332),0.182+dz,0.081),V(x(1.177),0.441+dz,-0.634),V(x(0.815),0.261,-1.307)],0.049,hi?24:10,6));
     part(k,side < 0 ? 'floatL' : 'floatR',V(x(1.41),-0.167,-0.245),g => {
       const sail = M4.trs(x(1.412),-0.139,0,0,-side*0.082,-side*0.323);
+      const step = castStep(k); if (step !== null) { castIn(g, 'nautil_schwimmer', step, side < 0 ? sail.multiply(M4.mirrorX()) : sail); return; } // (plan step 3ZS: leitwerk.py, same outline)
       g.add('hull',fin([[-1.731,-0.22],[-1.282,0.392],[-0.483,0.262],[1.392,0.053],[0.873,-0.172]],0.129),sail);
       g.add('hull',fin([[-1.638,-0.154],[-1.245,0.371],[-0.981,0.293],[-1.284,-0.148]],0.161),sail,SEC);
       g.add('steel',rbox(0.124,0.079,2.423,0.009),sail.clone().multiply(M4.t(0,-0.174,-0.361)));
@@ -1169,6 +1171,7 @@ const nautil: Design = k => {
     pb.add('glow',rbox(0.356,0.043,0.055), M4.t(x(0.258),0.038,-1.83));
   }
   part(k,'vane',V(0,0.748,-1.41),g => {
+    const step = castStep(k); if (step !== null) { for (const s of [-1,1]) castIn(g, 'nautil_finne', step, M4.trs(s*0.28,0,0,0,0,-s*0.48)); castIn(g, 'nautil_steg', step, M4.trs(0,0.883,-1.665,-0.109)); return; }
     for (const s of [-1,1]) {
       const root = M4.trs(s*0.28,0,0,0,0,-s*0.48);
       g.add('hull',fin([[-1.952,1.174],[-1.719,1.239],[-0.961,0.339],[-1.384,0.208]],0.112),root);
@@ -1294,7 +1297,8 @@ const helix: Design = k => {
     pb.add('hull',plane([[0.29,0.963],[0.855,1.167],[1.173,0.602],[1.98,-2.122],[1.461,-1.889],[0.502,-0.482]],0.212),mirror);
     pb.add('hull',plane([[1.067,0.662],[1.224,0.498],[2.044,-2.209],[1.826,-2.053]],0.29),mirror,SEC);
     pb.add('steel',rbox(0.29,0.299,1.207,0.043),M4.trs(s*0.833,0.013,0.714,0,-0.068*s));
-    pb.add('hull',fin([[-1.08,-0.012],[-1.976,0.813],[-2.207,0.966],[-1.969,0.064]],0.144),M4.trs(s*1.64,0,0,0,-0.084*s,0.382*s));
+    const keel = M4.trs(s*1.64,0,0,0,-0.084*s,0.382*s); if (step !== null) castIn(pb, 'helix_finne', step, s < 0 ? keel.multiply(M4.mirrorX()) : keel); // (plan step 3ZS: leitwerk.py, same outline)
+    else pb.add('hull',fin([[-1.08,-0.012],[-1.976,0.813],[-2.207,0.966],[-1.969,0.064]],0.144),keel);
     part(k,s<0?'prongL':'prongR',V(0.98*s,-0.072,1.842),g=>{
       const m=M4.trs(0.812*s,-0.052,0.822,0.091,0.188*s);
       g.add('hull',loft([[-0.44,0.17,0.096],[0.104,0.229,0.171],[0.442,0.205,0.144],[1.318,0.134,0.116],[2.13,0.022,0.032]]

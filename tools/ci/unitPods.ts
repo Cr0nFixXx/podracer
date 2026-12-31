@@ -1199,6 +1199,11 @@ export function podTests({ test, ok, eq }: Bench) {
       const skin = cast(name, 1).filter(q => q.key === 'hull' || q.key === 'hull2'), wide = (lo: number, hi: number) => Math.max(...skin.flatMap(q => { const p = q.geo.attributes.position, r: number[] = [0]; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.2 && p.getY(i) < 0.5 && p.getZ(i) >= lo && p.getZ(i) < hi) r.push(Math.abs(p.getX(i))); return r; }));
       const rear = wide(z[0] - 0.05, z[0] + 0.06), mid = wide(z[1] * 0.4, z[1] * 0.8); ok(mid > 0.025 && rear < mid * 0.55, `${name}: ${(mid * 2000).toFixed(0)} mm thick in the middle, ${(rear * 2000).toFixed(0)} mm at the trailing edge`);
     }
+    // (3ZS) the other tails stand further aft: corners of the outline they had in podCockpits.ts
+    for (const [name, z, y] of [['kestrel_segel', [-2.567, -0.346], [0.02, 1.343]], ['nautil_schwimmer', [-1.731, 1.392], [-0.251, 0.392]], ['nautil_finne', [-1.952, -0.961], [0.2, 1.239]], ['helix_finne', [-2.207, -1.08], [-0.02, 0.966]]] as const) {
+      const b = new THREE.Box3(); for (const q of cast(name, 1)) { q.geo.computeBoundingBox(); b.union(q.geo.boundingBox!); }
+      ok(b.min.z > z[0] - 0.05 && b.max.z < z[1] + 0.02 && b.min.y > y[0] - 0.02 && b.max.y < y[1] + 0.02 && b.max.y > y[1] - 0.06, `${name}: z ${b.min.z.toFixed(2)} … ${b.max.z.toFixed(2)}, y ${b.min.y.toFixed(2)} … ${b.max.y.toFixed(2)}`);
+    }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

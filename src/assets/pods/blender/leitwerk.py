@@ -4,6 +4,9 @@
 #
 #   Starling F-2   smooth     aerofoil section, rudder in two halves with a horn and a trim tab, winglets with ailerons, brake feathers with ribs
 #   Stiletto N-2   stealth    flat facets, toothed joint, the upper half turns as a whole on one pivot
+#   Kestrel VX-9   armour     flat facets, bolted plates on the bays, a hardened tip, the servo in the open
+#   Nautil IX      duct       a float with a round section, skate below, flanges on its two axles; fins with a crossbar as a wing
+#   Helix Q-7      lattice    nose, spar and ribs stand open, bored skins sit deeper between them
 #   all gondolas              lift unit below the hull (hub_*)
 #
 # A fin stands in the plane x = 0: y along the span, z forward. Runs in the namespace of triebwerk.py, after karosserie.py.
@@ -31,8 +34,9 @@ def section(c):
     return 5 * (0.2969 * math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.0985 * c ** 4)
 
 
-def bay(F, H, u0, u1, c0, c1, nu, nc, m=None):
-    """closed body between two places of the span and two of the chord. `c0` and `c1` may be functions of the span (toothed joints)"""
+def bay(F, H, u0, u1, c0, c1, nu, nc, m=None, via=()):
+    """closed body between two places of the span and two of the chord. `c0` and `c1` may be functions of the span (toothed joints), `via` = places of
+    the chord that need a corner (a ridge)"""
     f0, f1 = [q if callable(q) else (lambda u, q=q: q) for q in (c0, c1)]
     nose = not callable(c0) and c0 <= 0
     v, f = [], []
@@ -40,6 +44,7 @@ def bay(F, H, u0, u1, c0, c1, nu, nc, m=None):
         u = u0 + (u1 - u0) * j / nu
         a, b = f0(u), f1(u)
         row = [a + (b - a) * ((1 - cos(i / nc * HALF)) if nose else i / nc) for i in range(nc + 1)]
+        row = sorted(row + [q for q in via if a + 0.01 < q < b - 0.01])
         ring_ = [(c, 1) for c in reversed(row)] + [(c, -1) for c in (row[1:] if nose else row)]
         for c, s in ring_:
             z, y = F(u, c)
@@ -316,3 +321,150 @@ def hub_strebe():
     put(raw(v, f + [list(range(n))[::-1], list(range(2 * n, 3 * n))]), 'steel', 'graphite')
     if Q:
         put(tube([(0.0, 0.06, -0.036), (-0.006, 0.5, -0.040), (-0.025, 1.0, -0.040)], 0.0075, n=by(5, 5, 12), bend=0.05), 'copper')
+
+
+# ================================================================ Kestrel VX-9
+@tail
+def kestrel_segel():
+    """Sail of the gondola: facets with their ridge at a third of the chord, bays with armour plates screwed on, a dark band, a tip of hardened steel. The
+    servo stands on the outer flank (+x), louvres on the inner one."""
+    F = plan([(0, -0.346, 0.104), (1, -1.965, 1.251)], [(0, -1.950, 0.092), (1, -2.531, 1.293)])
+    G = 0.34
+    H = lambda u, c: (0.059 - 0.030 * u) * (c / G if c < G else (1 - c) / (1 - G)) + 0.0022
+    e = 0.004 if Q else 0
+    put(bay(F, H, 0.015, 0.900, 0, 0.040, by(1, 2, 4), 2), 'steel', 'titan')
+    for u0, u1, key in ((0.0, 0.235, 'hull'), (0.242, 0.505, 'hull'), (0.512, 0.598, 'hull'), (0.605, 0.800, 'hull2'), (0.807, 0.900, 'hull')):
+        put(bay(F, H, u0, u1, 0.045, 0.715, 1, 1, via=(G,)), key, bev=e)
+    for u0, u1, key in ((0.050, 0.500, 'hull'), (0.510, 0.600, 'hull'), (0.605, 0.800, 'hull2'), (0.807, 0.900, 'hull')):
+        put(bay(F, H, u0, u1, 0.738, 1.0, 1, 1), key, bev=0.003 if Q else 0)
+    put(bay(F, lambda u, c: H(u, c) + 0.0035, 0.907, 1.0, 0.0, 1.0, 1, by(2, 3, 4), via=(G,)), 'steel', 'polished', 0.003 if Q else 0)
+    hinges(F, 0.7265, (0.12, 0.36, 0.58, 0.76), 0.0115)
+    # armour plates: bodies a little thicker than the fin, so that both flanks carry one
+    up = lambda u, c: H(u, c) + 0.0070
+    for u0, u1, c0, c1 in ((0.040, 0.205, 0.085, 0.310), (0.275, 0.470, 0.090, 0.310), (0.275, 0.470, 0.370, 0.680)):
+        put(bay(F, up, u0, u1, c0, c1, 1, 1), 'hull', bev=0.003 if Q else 0)
+        for s in SIDES if Q else ():
+            for u in (u0 + 0.022, u1 - 0.022):
+                for c in (c0 + 0.028, c1 - 0.028):
+                    bolt(flank(F, up, s, u, c) @ R('X', -HALF), 0.0092, key='chrome', alloy='polished')
+    rows(F, H, (0.018, 0.218, 0.262, 0.488, 0.622, 0.784, 0.823, 0.885), 0.09, 0.69, by(2, 9, 14), 0.0056)
+    louvre(0.150, 0.330, 7, flank(F, H, -1, 0.120, 0.530, -0.010), 'steel', 'titan', 38)
+    a, b = flank(F, H, 1, 0.115, 0.575, 0.030).translation, flank(F, H, 1, 0.115, 0.800, 0.038).translation
+    unit(0.080, 0.052, 0.170, flank(F, H, 1, 0.115, 0.520, 0.020), 4)
+    if Q:
+        ram(a, b, 0.0120, 0.5)
+        put(box(0.016, 0.075, 0.032, T(b.x - 0.028, b.y, b.z)), 'steel', 'polished', 0.003)
+        put(tube([flank(F, H, 1, 0.030, 0.42, 0.014).translation, flank(F, H, 1, 0.080, 0.44, 0.026).translation, flank(F, H, 1, 0.112, 0.475, 0.032).translation], 0.0075, bend=0.03), 'copper')
+    put(box(0.034, 0.040, 0.150, T(0, 1.286, -2.455), (0.7, 0.9)), 'dark', 'graphite', 0.005 if Q else 0)
+    put(box(0.020, 0.018, 0.100, T(0, 1.312, -2.460)), 'glow')
+    put(box(0.026, 0.028, 0.012, T(0, 1.286, -2.534)), 'glow')
+    for s in SIDES:
+        put(prism([(0.420, 0.070), (0.560, 0.196), (0.720, 0.232), (1.720, 0.232), (1.860, 0.190), (1.950, 0.070)], -0.008, 0.008, T(s * 0.0680, 0, 0) @ R('Y', HALF)), 'dark', 'graphite', 0.004 if Q else 0)
+        for z in by((), (-0.76, -0.98, -1.20, -1.42, -1.64), (-0.74, -0.92, -1.10, -1.28, -1.46, -1.64)):
+            bolt(T(s * 0.0762, 0.196, z) @ R('Y', s * HALF), 0.0120, key='chrome', alloy='polished')
+    wicks(F, (0.62, 0.74, 0.86))
+
+
+# ================================================================ Nautil IX
+@tail
+def nautil_schwimmer():
+    """Float beside the gondola: round in section, pointed at both ends, a skate below it, flanges where the two axles come through (z 0.476 and -0.872), its
+    stern is a trim flap. Here the span runs along z and the chord from the keel to the crest; outer flank at +x."""
+    F = plan([(0, 1.392, 0.053), (0.166, 0.873, -0.172), (1, -1.731, -0.220)], [(0, 1.392, 0.053), (0.600, -0.483, 0.262), (0.856, -1.282, 0.392), (1, -1.731, -0.220)])
+    W = lambda u: 0.010 + 0.070 * min(1, u / 0.30) ** 0.7 * (1 if u < 0.80 else max(0.22, 1 - (u - 0.80) / 0.25))
+    H = lambda u, c: W(u) * max(0.0, 1 - (2 * c - 1) ** 2) ** 0.62
+    nc = by(4, 8, 14)
+    e = 0.004 if Q else 0
+    put(bay(F, H, 0.0, 0.160, 0.0, 1.0, by(2, 4, 8), nc), 'steel', 'anodised')
+    for u0, u1, key in ((0.166, 0.380, 'hull'), (0.385, 0.600, 'hull'), (0.605, 0.728, 'hull'), (0.733, 0.856, 'hull2')):
+        put(bay(F, H, u0, u1, 0.13, 1.0, by(1, 3, 6), nc), key, bev=e)
+    put(bay(F, lambda u, c: H(u, c) * 1.03 + 0.002, 0.166, 0.975, 0.0, 0.122, by(2, 6, 12), by(2, 3, 5)), 'dark', 'graphite')
+    put(bay(F, H, 0.868, 0.990, 0.13, 0.97, by(1, 3, 6), nc), 'hull', bev=0.003 if Q else 0)
+    a, b = spot3(F, 0.862, 0.14), spot3(F, 0.862, 0.93)
+    put(rod(0.0110, (b - a).length, at((a + b) / 2, b - a), by(6, 10, 18)), 'steel', 'polished')
+    for t in (0.15, 0.5, 0.85) if Q else ():
+        put(rod(0.0185, 0.060, at(a + (b - a) * t, b - a), by(6, 12, 20)), 'dark', 'graphite', 0.003)
+    rows(F, H, (0.186, 0.364, 0.402, 0.584, 0.622, 0.712, 0.749, 0.841), 0.24, 0.90, by(2, 5, 8), 0.0058)
+    # skate with its clamps and two lines of light
+    put(box(0.050, 0.046, 2.360, T(0, -0.184, -0.361), (0.72, 0.99)), 'steel', 'graphite', 0.007 if Q else 0)
+    put(box(0.032, 0.013, 2.300, T(0, -0.2135, -0.361)), 'steel', 'polished', 0.003 if Q else 0)
+    for i in range(by(3, 7, 7)):
+        z = 0.72 - i * 2.16 / by(2, 6, 6)
+        put(box(0.092, 0.036, 0.056, T(0, -0.166, z)), 'dark', 'graphite', 0.005 if Q else 0)
+        for s in SIDES if Q else ():
+            bolt(T(s * 0.0465, -0.166, z) @ R('Y', s * HALF), 0.0092, key='chrome', alloy='polished')
+    for s in SIDES:
+        put(box(0.010, 0.013, 0.880, T(s * 0.0330, -0.1905, -0.840)), 'glow')
+    # flanges of the axles
+    for z in (0.476, -0.872):
+        for s in SIDES:
+            m = T(0, -0.008, z) @ R('Y', s * HALF)
+            put(lathe([(0, 0.040), (0.150, 0.040), (0.150, 0.094), (0.118, 0.100), (0.104, 0.112), (0, 0.112)] if s > 0 else [(0.136, 0.040), (0.166, 0.040), (0.166, 0.092), (0.136, 0.092)], by(10, 26, 44), m, s < 0), 'steel', 'titan', 0.003 if Q else 0)
+            for i in range(by(0, 8, 10)):
+                q = i / by(1, 8, 10) * TAU
+                bolt(m @ T(cos(q) * (0.132 if s > 0 else 0.151), sin(q) * (0.132 if s > 0 else 0.151), 0.096 if s > 0 else 0.092), 0.0085, key='chrome', alloy='polished')
+        put(lathe([(0, 0.110), (0.050, 0.110), (0.042, 0.128), (0, 0.130)], by(6, 14, 26), T(0, -0.008, z) @ R('Y', HALF)), 'dark', 'graphite')
+    louvre(0.130, 0.300, 7, flank(F, H, 1, 0.500, 0.52, -0.012), 'steel', 'titan', 38)
+    M = flank(F, H, 1, 0.268, 0.56, 0.001)
+    put(box(0.110, 0.009, 0.170, M), 'hull2', bev=0.003 if Q else 0)
+    for x in SIDES if Q else ():
+        for z in SIDES:
+            bolt(M @ T(x * 0.040, 0.0045, z * 0.068) @ R('X', -HALF), 0.0066, key='chrome', alloy='polished')
+
+
+@tail
+def nautil_finne():
+    """Fin of the gondola: aerofoil with a steel nose, two bays and a pale tip, rudder on three bearings."""
+    F = plan([(0, -0.961, 0.339), (1, -1.719, 1.239)], [(0, -1.384, 0.208), (1, -1.952, 1.174)])
+    H = lambda u, c: section(c) * (0.118 - 0.046 * u)
+    nc = by(3, 7, 12)
+    put(bay(F, H, 0.0, 0.985, 0, 0.075, by(2, 4, 8), by(2, 3, 6)), 'steel', 'anodised')
+    for u0, u1, key in ((0.0, 0.355, 'hull'), (0.363, 0.700, 'hull'), (0.708, 0.985, 'hull2')):
+        put(bay(F, H, u0, u1, 0.082, 0.655 if key == 'hull' else 1.0, by(1, 2, 4), nc), key, bev=0.0035 if Q else 0)
+    put(bay(F, H, 0.0, 0.110, 0.670, 1.0, 1, by(2, 3, 5)), 'hull', bev=0.003 if Q else 0)
+    put(bay(F, H, 0.120, 0.698, 0.690, 1.0, by(1, 2, 4), by(2, 3, 5)), 'hull2', bev=0.003 if Q else 0)
+    put(bay(F, lambda u, c: H(u, c) * 0.8, 0.984, 1.0, 0.02, 0.98, 1, nc), 'dark', 'graphite', 0.002 if Q else 0)
+    hinges(F, 0.6725, (0.20, 0.42, 0.62), 0.0095)
+    rows(F, H, (0.022, 0.334, 0.384, 0.680, 0.730, 0.960), 0.13, 0.62, by(2, 6, 9), 0.0050)
+    wicks(F, (0.76, 0.92))
+
+
+@tail
+def nautil_steg():
+    """Crossbar between the two fins: a small wing with clamps at its ends and a slit of light at its rear edge."""
+    put(slat(-0.735, 0.735, 0.340, T(), 0.135, 0.03), 'steel', 'titan')
+    for x in (-0.700, -0.245, 0.245, 0.700):
+        put(slat(x - 0.026, x + 0.026, 0.356, T(0, 0, 0.004), 0.190, 0.03), 'dark', 'graphite')
+        for z in (0.060, -0.030) if Q else ():
+            bolt(T(x, 0.0365 - (0.030 - z) * 0.03, z) @ R('X', -HALF), 0.0085, key='chrome', alloy='polished')
+    put(box(0.300, 0.010, 0.012, T(0, 0.004, -0.168)), 'glow')
+
+
+# ================================================================ Helix Q-7
+@tail
+def helix_finne():
+    """Fin on the outrigger: nose, spar and four ribs stand open, bored skins sit deeper between them, the rudder hangs behind the spar."""
+    F = plan([(0, -1.080, -0.012), (1, -1.976, 0.813)], [(0, -1.969, 0.064), (1, -2.207, 0.966)])
+    H = lambda u, c: section(c * 0.92 + 0.06) * (0.128 - 0.066 * u)
+    nc = by(2, 5, 9)
+    beam = lambda u, c: H(u, c) + 0.004
+    put(bay(F, beam, 0.0, 0.990, 0, 0.085, by(2, 4, 8), by(2, 3, 6)), 'steel', 'graphite')
+    put(bay(F, beam, 0.0, 0.990, 0.640, 0.712, by(1, 3, 6), 1), 'steel', 'graphite', 0.003 if Q else 0)
+    for u0, u1 in ((0.0, 0.040), (0.322, 0.362), (0.622, 0.660), (0.940, 0.990)):
+        put(bay(F, beam, u0, u1, 0.090, 0.636, 1, nc), 'dark', 'graphite', 0.003 if Q else 0)
+    bores = {0: ((0.12, 0.24), (0.12, 0.40), (0.12, 0.55), (0.25, 0.24), (0.25, 0.40), (0.25, 0.55)), 1: ((0.43, 0.24), (0.43, 0.40), (0.43, 0.55), (0.555, 0.40)), 2: ((0.74, 0.30), (0.74, 0.50), (0.86, 0.40))}
+    for k, (u0, u1, r) in enumerate(((0.046, 0.316, 0.036), (0.368, 0.616, 0.032), (0.666, 0.934, 0.024))):
+        cut = [rod(r, 0.4, T(0, F(u, c)[1], F(u, c)[0]) @ TOX, by(6, 12, 22)) for u, c in bores[k]] if Q else ()
+        put(bay(F, lambda u, c: H(u, c) * 0.80, u0, u1, 0.092, 0.634, 1, nc), 'hull', bev=0.003 if Q else 0, cut=cut)
+    # what the bores show
+    put(bay(F, lambda u, c: H(u, c) * 0.34, 0.02, 0.96, 0.09, 0.64, 1, nc), 'dark', 'graphite')
+    for u0, u1, key in ((0.060, 0.470, 'hull'), (0.480, 0.900, 'hull2')):
+        put(bay(F, H, u0, u1, 0.742, 1.0, by(1, 2, 4), by(1, 3, 5)), key, bev=0.003 if Q else 0)
+    hinges(F, 0.7270, (0.14, 0.40, 0.56, 0.82), 0.0090)
+    rows(F, beam, (0.020, 0.342, 0.641, 0.965), 0.13, 0.60, by(2, 6, 9), 0.0052)
+    if Q:   # cable along the spar
+        put(tube([flank(F, beam, 1, u, 0.675, 0.006).translation for u in (0.03, 0.35, 0.65, 0.93)], 0.0065, bend=0.05), 'copper')
+    z, y = F(1.0, 0.55)
+    put(box(0.020, 0.022, 0.120, T(0, y + 0.004, z)), 'dark', 'graphite', 0.003 if Q else 0)
+    put(box(0.012, 0.010, 0.080, T(0, y + 0.019, z)), 'glow')
+    wicks(F, (0.62, 0.78))
