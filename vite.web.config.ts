@@ -8,13 +8,13 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 // @ts-expect-error plain JavaScript, shared with tools/build.mjs
-import { kitAssets } from "./tools/kitAssets.mjs";
+import { iconFiles, kitAssets, workerFiles } from "./tools/kitAssets.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   base: "./", // relative addresses: the folder works at a domain root and in any sub-folder (GitHub Pages project page)
-  plugins: [kitAssets(), react(), tailwindcss()],
+  plugins: [kitAssets(), workerFiles(), iconFiles(), react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   build: {
     outDir: "build", // (a folder name the sandbox does not count towards its storage limit; git ignores it)

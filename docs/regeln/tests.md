@@ -18,7 +18,7 @@ npm run build
 | `npm run harness:build` | Fünf HTML-Prüfseiten mit Skripten sowie `texWorker.js` in `tools/harness/out/`. Das Bauen allein führt keine Browserprobe aus. |
 | `npm run build:web` | Web-Build in `build/`, mit `npm run preview:web` oder `npm run server` ausliefern. |
 | `npm run check:net` | Temporärer Relay, drei Verbindungen, Beitritt, Nachrichten, Uhr, Raumsperre, Verlassen und HTTP. Erlaubt HTTP 404 ohne Web-Build. **Nach** `build:web` im Ergebnis ausdrücklich HTTP 200 verlangen. |
-| `npm run build` | Offline-Datei `dist/index.html`. Auf einer kleinen Maschine bei Bedarf `GOMAXPROCS=2 npm run build`. |
+| `npm run build` | Ordner `dist/` mit eigenen Assets (Issue #42), starten mit `npm run preview`. Braucht rund 900 MB in Node, läuft also auch mit 2 GB. |
 
 Die [GitHub-Action](../../.github/workflows/check.yml) läuft bei Pushes auf `dev`, PRs nach `main` und manuellem Start. Sie prüft `check` und beide Produktionsbuilds. Der optionale WebGPU-Job läuft nur bei manueller Auswahl und darf fehlschlagen. Ein Push auf einen Sitzungsbranch löst nicht automatisch die vollständige Abnahme aus.
 
@@ -81,6 +81,8 @@ SHARD=0/8 npm run check:unit          # nur ein Achtel der Modultests
 Jeder Teil braucht bis zu 1,2 GB. Unter 6 GB Speicher weiter `npm run check` nehmen. `gates.sh` wählt selbst.
 
 ## Speicher der Skripte
+
+Seit 31.12.2026 (Issue #49) hält [kitAssets.mjs](../../tools/kitAssets.mjs) die drei großen Brocken aus dem Bündler heraus: Bausätze werden nur kopiert, ein Worker mit eigener Datei kommt aus esbuild, von `lucide-react` werden nur die benutzten Symbole gelesen. Bricht der Bau wieder ab, zuerst dort nachsehen: Ein neuer großer Import oder ein neuer `?worker` ist wahrscheinlicher als zu wenig Speicher.
 
 `.npmrc` gibt Node einen Kurzzeitspeicher von 1 MB, sonst beendet eine Maschine mit 2 GB `npm run build` (Spitze 1,26 statt 1,32 GB, mit 4 MB brach einer von zwei Läufen ab). Simulationen werden damit etwa halb so schnell. Für den großen Check deshalb überschreiben:
 

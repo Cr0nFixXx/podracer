@@ -185,10 +185,11 @@ function fillSight(td: TrackData, L: Spot[], heightAt: (x: number, z: number) =>
   for (let i = road.closed ? 0 : 12, n = 0; i < N - (road.closed ? 0 : 40); i += 9) {
     const s = W(i); if (s.roof > 0 || s.gap || s.zeroG || sightOf(road, i, things, heightAt).best >= FULL) continue;
     let best: Spot | null = null, top = SEEN * 1.1;
-    for (let q = 0; q < 4 && !best; q++) {
-      const [part, k0, r0] = offers[(n + q) % offers.length], K = kitPart(part); if (!K) continue; const k = k0 * (0.92 + 0.22 * h2(n, q + 3)), r = r0 * k;
+    // (second round: beside an underpass too. `under` keeps clear of the deck itself; the ring had 336 m with nothing to see where its road runs below a way, 2026-12-31)
+    for (let q = 0; q < 8 && !best; q++) {
+      const late = q > 3, [part, k0, r0] = offers[(n + q) % offers.length], K = kitPart(part); if (!K) continue; const k = k0 * (0.92 + 0.22 * h2(n, q + 3)), r = r0 * k;
       for (const ahead of [26, 36, 48, 62]) for (const side of h2(n, 11) > 0.5 ? [-1, 1] : [1, -1]) for (const off of [3.5, 9, 17, 27]) {
-        const j = i + ahead, e = W(j); if (e.roof > 0 || e.gap || e.zeroG || e.lake || e.bridge || e.underpass || e.ramp !== 0 || [-9, 0, 9].some(u => opened(W(j + u), side)) || (!road.closed && j > N - 24)) continue;
+        const j = i + ahead, e = W(j); if (e.roof > 0 || e.gap || e.zeroG || e.lake || e.bridge || (e.underpass && !late) || e.ramp !== 0 || [-9, 0, 9].some(u => opened(W(j + u), side)) || (!road.closed && j > N - 24)) continue;
         const p = beside(e, side * (e.hw + off + r)); if (edgeDist(p.x, p.z) < r + 3 || under(p.x, p.z, r * 0.7 + 2.5) || L.some(o => Math.hypot(o.x - p.x, o.z - p.z) < (o.r + r) * 0.92)) continue;
         const spot: Spot = { part, i: ((j % N) + N) % N, x: p.x, z: p.z, yaw: Math.atan2(-side * e.rx, -side * e.rz) + (h2(n, 31) - 0.5) * 0.7, k, r }; if (linesOf(road, i, thing(spot)[0], heightAt) < top) continue;
         const g = levelGround(footOf(K.geometry), spot, heightAt, () => false); if (g.drop > 4.5) continue; spot.floor = g.y; spot.drop = g.drop;

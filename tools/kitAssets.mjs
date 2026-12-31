@@ -1,22 +1,94 @@
-// Vite-Erweiterung: ein Bausatz aus Blender (`src/assets/kits/*.json`) wird im Web-Bau eine eigene Datei statt ein Teil des Skripts. Der Import liefert
-// dann ihre Adresse, `kitData` in src/game/kitFile.ts laedt sie. Gilt fuer jeden Bausatz, auch fuer kuenftige (`triebwerk` aus Teil 3).
-import { readFileSync } from 'node:fs';
+// Vite-Erweiterungen fuer die Bauten mit vielen Dateien (`npm run build`, `npm run build:web`). Alle drei halten den Bau klein genug fuer eine Maschine mit
+// 2 GB (Issue #49, 31.12.2026): Der Speicher von Node lief beim Einlesen voll, bei 986 von 1.080 MB.
+//
+// `kitAssets`: ein Bausatz aus Blender (`src/assets/kits/*.json`) wird eine eigene Datei statt ein Teil des Skripts. Der Import liefert dann ihre
+// Adresse, `kitData` in src/game/kitFile.ts laedt sie. Gilt fuer jeden Bausatz, auch fuer kuenftige (`triebwerk` aus Teil 3). Die Daten laufen NICHT
+// durch den Buendler: Er bekommt einen Platzhalter mit dem fertigen Namen, am Ende wird die Datei kopiert. Vorher lagen 110 MB Text bis zum Schluss im
+// Speicher, dazu bei jeder Datei das Mehrfache fuer `JSON.parse`.
+// `workerFiles`: ein Worker mit eigener Datei (`import W from './x?worker'`) wird von esbuild gebuendelt. Vite macht daraus einen zweiten vollstaendigen Bau
+// neben dem ersten: Der Fels-Worker traegt ganz Three.js, das waren 850 MB auf einen Schlag. Eingebettete (`?worker&inline`) sind klein und bleiben bei Vite.
+// `iconFiles`: aus `import { X } from 'lucide-react'` wird der Import der einen Datei. Das Paket fuehrt rund 2.000 Symbole, wir benutzen 15.
+import { createHash } from 'node:crypto';
+import { closeSync, copyFileSync, openSync, readFileSync, readSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { build } from 'esbuild';
+
+/** Liest die Datei in Stuecken: Kennung fuer den Namen und eine Probe, ob sie vollstaendig ist (bricht hier ab, nicht erst im Spiel). */
+function weigh(file) {
+  const fd = openSync(file, 'r'), piece = Buffer.allocUnsafe(1 << 20), hash = createHash('sha256'); let depth = 0, text = false, skip = false, ends = 0, size = 0;
+  try {
+    for (let n; (n = readSync(fd, piece, 0, piece.length, null)) > 0;) {
+      hash.update(piece.subarray(0, n)); size += n;
+      for (let i = 0; i < n; i++) {
+        const c = piece[i];
+        if (text) { if (skip) skip = false; else if (c === 92) skip = true; else if (c === 34) text = false; continue; }
+        if (c === 34) text = true; else if (c === 123 || c === 91) depth++; else if (c === 125 || c === 93) { if (--depth === 0) ends++; if (depth < 0) throw new Error(`${file}: Klammer zu viel`); }
+      }
+    }
+  } finally { closeSync(fd); }
+  if (!size || text || depth || ends !== 1) throw new Error(`${file}: kein vollstaendiges JSON (${size} Bytes, Tiefe ${depth})`);
+  return hash.digest('hex').slice(0, 10);
+}
 
 const MARK = '\0bausatz:';
 export function kitAssets() {
-  let serve = false;
+  let serve = false; const kits = new Map(); // Name im Bau -> Quelldatei
   return {
     name: 'bausaetze-als-dateien', enforce: 'pre',
     configResolved(c) { serve = c.command === 'serve'; },
+    buildStart() { kits.clear(); },
     async resolveId(source, importer) {
       if (serve || !/[\\/]kits[\\/][\w-]+\.json$/.test(source)) return null;
       const r = await this.resolve(source, importer, { skipSelf: true }); return r && MARK + r.id.replace(/\.json$/, ''); // (ohne Endung: Vites JSON-Schritt laesst sie dann in Ruhe)
     },
     load(id) {
       if (!id.startsWith(MARK)) return null;
-      const file = `${id.slice(MARK.length)}.json`, text = readFileSync(file, 'utf8'); JSON.parse(text); // (bricht hier ab, wenn die Datei beschaedigt ist, nicht erst im Spiel)
-      const ref = this.emitFile({ type: 'asset', name: file.split(/[\\/]/).pop(), source: text });
-      return { code: `export default import.meta.ROLLUP_FILE_URL_${ref};`, map: null };
+      const file = `${id.slice(MARK.length)}.json`, fileName = `assets/${path.basename(file, '.json')}-${weigh(file)}.json`; kits.set(fileName, file);
+      return { code: `export default import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', fileName, source: '{}' })};`, map: null };
+    },
+    writeBundle(o) { for (const [name, file] of kits) copyFileSync(file, path.join(o.dir, name)); },
+  };
+}
+
+const HELPER = '\0worker:', NO_KIT = 'BAUSATZ_IM_WORKER';
+// (Der Fels-Worker importiert Dateien, die die Bausaetze importieren, benutzt sie aber nicht. esbuild laese dafuer 110 MB ein und wuerfe sie wieder weg)
+const withoutKits = { name: 'ohne-bausaetze', setup(b) { b.onLoad({ filter: /[\\/]kits[\\/][\w-]+\.json$/ }, () => ({ contents: `export default '${NO_KIT}';`, loader: 'js' })); } };
+export function workerFiles() {
+  let conf = null;
+  return {
+    name: 'worker-als-dateien', enforce: 'pre', apply: 'build',
+    configResolved(c) { conf = c; },
+    async resolveId(source, importer) { if (!/\?worker$/.test(source)) return null; const r = await this.resolve(source.replace(/\?worker$/, ''), importer, { skipSelf: true }); return r && HELPER + r.id; },
+    async load(id) {
+      if (!id.startsWith(HELPER)) return null; const file = id.slice(HELPER.length), env = conf.env ?? {};
+      // (dieselben Ziele wie Vite. Ein Bild oder Bausatz in einem Worker hat hier keinen Weg und bricht den Bau ab, statt still zu fehlen)
+      const r = await build({ entryPoints: [file], bundle: true, write: false, format: 'iife', platform: 'browser', minify: true, legalComments: 'none', charset: 'utf8', logLevel: 'warning', plugins: [withoutKits], target: conf.build.target || undefined, alias: { '@': path.join(conf.root, 'src') }, define: { 'import.meta.env.DEV': 'false', 'import.meta.env.PROD': 'true', 'import.meta.env.MODE': JSON.stringify(conf.mode), 'import.meta.env.BASE_URL': JSON.stringify(env.BASE_URL ?? conf.base) } });
+      if (r.outputFiles[0].text.includes(NO_KIT)) this.error(`${file}: Der Worker benutzt jetzt einen Bausatz. Dafuer fehlt ihm der Weg zur Datei, siehe workerFiles in tools/kitAssets.mjs`);
+      const ref = this.emitFile({ type: 'asset', name: `${path.basename(file).replace(/\.\w+$/, '')}.js`, source: r.outputFiles[0].contents });
+      return { code: `export default function WorkerWrapper(options) { return new Worker(import.meta.ROLLUP_FILE_URL_${ref}, { name: options?.name }); }`, map: null };
+    },
+  };
+}
+
+export function iconFiles() {
+  let from = null; // Name -> Datei, aus dem Verzeichnis des Pakets selbst: Schreibweise und Zweitnamen lassen sich nicht erraten
+  const table = () => {
+    if (from) return from; from = new Map();
+    const pkg = createRequire(import.meta.url).resolve('lucide-react/package.json'), dir = path.dirname(pkg), main = JSON.parse(readFileSync(pkg, 'utf8')).module, base = path.posix.dirname(main);
+    for (const [, names, file] of readFileSync(path.join(dir, main), 'utf8').matchAll(/export\s*\{([^}]*)\}\s*from\s*['"]\.\/(icons\/[^'"]+)['"]/g)) for (const n of names.split(',')) { const m = /default\s+as\s+(\w+)/.exec(n); if (m) from.set(m[1], path.posix.join('lucide-react', base, file)); }
+    return from;
+  };
+  return {
+    name: 'einzelne-symbole', enforce: 'pre', apply: 'build',
+    transform(code, id) {
+      if (id.includes('node_modules') || !code.includes('lucide-react')) return null;
+      const out = code.replace(/import\s*\{([^}]*)\}\s*from\s*(['"])lucide-react\2;?/g, (whole, list) => {
+        const files = [], rest = [];
+        for (const one of list.split(',').map(t => t.trim()).filter(Boolean)) { const [, type, name, as] = /^(type\s+)?(\w+)(?:\s+as\s+(\w+))?$/.exec(one) ?? [], file = !type && table().get(name); if (file) files.push(`import ${as ?? name} from '${file}';`); else rest.push(one); }
+        return files.length ? files.join(' ') + (rest.length ? ` import { ${rest.join(', ')} } from 'lucide-react';` : '') : whole; // (was keine eigene Datei hat, bleibt wie es war)
+      });
+      return out === code ? null : { code: out, map: null };
     },
   };
 }
