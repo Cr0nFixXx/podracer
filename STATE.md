@@ -249,7 +249,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/again.ts` (neu), `Game.ts` (`again`), `playerView.ts`, `world.ts` (`restart`), `breakage/index.ts`, `breakage/motion.ts`, `setPieces.ts`, `iceBreak.ts`, `trackDetail.ts`, `groundTracks.ts`, `debris.ts`, `wreckage.ts`, `src/ui/RaceView.tsx`, `tools/ci/unit.ts` (zwei Tests), `tools/harness/neustart.mjs` (neu): Neustart ohne neues Laden (4CD).
+- `src/game/again.ts` (neu), `Game.ts` (`again`), `playerView.ts`, `world.ts` (`restart`), `breakage/index.ts`, `breakage/motion.ts`, `setPieces.ts`, `iceBreak.ts`, `trackDetail.ts`, `groundTracks.ts`, `debris.ts`, `src/ui/RaceView.tsx`, `tools/ci/unit.ts` (zwei Tests), `tools/harness/neustart.mjs` (neu): Neustart ohne neues Laden (4CD).
 - `src/game/render/shareText.ts`, `loadShare.ts` (neu), `render/chain.ts`, `render/pipeline.ts`, `render/prepass.ts`, `post.ts`, `textures.ts`, `world.ts`, `Game.ts` (Aufrufe), `src/ui/RaceView.tsx` (Balken), `tools/ci/unit.ts` (drei Tests), `tools/harness/game.ts` (`loadSteps`), `ladeprofil.mjs` (Leerlauf): Aufwärmen und Ladebalken (4CC).
 - `src/game/buildings/start.ts` (vier Anlagen, `OWN`), `tools/ci/unit.ts`: eigene Startanlagen (2SA).
 - `src/game/openLand.ts`, `tools/ci/seitenland.ts` (neu), `trackBuilder.ts` (`apron`, `freeL`/`freeR`), `data.ts` (`free`), `world.ts`, `courses/index.ts` (`courseSolids`), `flora/index.ts` (`trunks`), `waterField.ts`, `Game.ts` (Aufrufe), Randbauten (`desertDeck.ts`, `trackDetail.ts`, `scifi.ts`, `props.ts`, `mechProps.ts`), `unit.ts` (sechs Tests), `tools/harness/game.ts`: freies Land neben der Strecke (2OD).
@@ -577,7 +577,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CD: Neustart ohne neues Laden; 4CC: Quittung.
+- `THIS`: 4CD: `wreckage.ts` (Teil 3) wieder unverändert, Aufräumen der Trümmer in `again.ts`.
+- `b55c60c0a100ee45c6e6114acb3397542e004218`: 4CD: Neustart ohne neues Laden; 4CC: Quittung. Änderte versehentlich `wreckage.ts` (Teil 3).
 - **`56a38158135523878a1f63dbdb088b64e0470993`:** 4CC: Aufwärmen in Häppchen, geteilte Shadertexte, ehrlicher Ladebalken.
 - `0ce85dc8e79f0b7131c9476652fbe19b770c672a`: Issue #42: Einzeldatei-Bau aus `tools/harness/gates.sh` genommen. Kein Spielcode.
 - `8bd0b15f1b8b264f639912d27a4495eacbb36472`: 2OD, 2SA: Messlauf, Nacht und WebGL2. Nur Dokumente.

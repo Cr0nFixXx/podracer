@@ -4,6 +4,10 @@
 // Everything else goes by the clock and simply runs on. Here the data of the course is remembered before the first start; the parts that are
 // drawn put themselves back (`World.restart`). The clock of the world is not turned back, so no animal and no machine sees a jump in time.
 import type { Obstacle, SetPiece, TrackData } from './trackBuilder';
+import type { Wreckage } from './wreckage';
+
+/** Takes the parts the pods of the last race have lost off the course. `wreckage.ts` belongs to Teil 3 and stays as it is: it can already take away one part at a time. */
+export function clearWreckage(w: Wreckage): void { const own = w as unknown as { flights: unknown[]; remove(index: number): void }; while (own.flights.length) own.remove(own.flights.length - 1); }
 
 /** Remembers what a race changes in the data of a course. The function it returns puts it back, as often as it is asked. */
 export function keepCourse(...tracks: TrackData[]): () => void {

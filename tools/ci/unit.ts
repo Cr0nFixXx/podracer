@@ -134,7 +134,7 @@ import { showEveryKind } from '../../src/game/render/everyKind';
 import { shareText } from '../../src/game/render/shareText';
 import { compilePass } from '../../src/game/render/chain';
 import { PODS_AT, warmShare, worldShare } from '../../src/game/loadShare';
-import { keepCourse } from '../../src/game/again';
+import { clearWreckage, keepCourse } from '../../src/game/again';
 import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
 import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
@@ -2137,6 +2137,8 @@ test('next race: whatever broke, fell or was ploughed up on any course is as it 
 test('next race: tracks, flying chunks and lost parts of the last one are gone, and a ring that was full takes new tracks', () => {
   const layer = new TrackLayer(64), run = () => { (layer as unknown as { mark(k: number): void }).mark(5); layer.info.fill(3); layer.pressure.fill(0.2); layer.head = 9; layer.count = 64; }; run(); layer.clear(); ok(layer.info.every(v => v === 0) && layer.pressure.every(v => v === 1) && layer.head === 0 && layer.count === 0, 'the ring is not empty'); eq([layer.dirtyStart, layer.dirty], [0, 64], 'everything goes to the card:');
   const pool = new DebrisPool(); pool.spawn(0, 1, 0, 0, new THREE.Vector3(3, 0, 0), new THREE.Color(1, 1, 1), 2, 12); pool.update(0.05); ok(pool.mesh.visible, 'chunks fly'); pool.clear(); ok(!pool.mesh.visible, 'nothing flies'); const m = new THREE.Matrix4(); for (let i = 0; i < 12; i++) { pool.mesh.getMatrixAt(i, m); eq(m.elements[0], 0, `chunk ${i}:`); }
+  // (lost parts: `wreckage.ts` is another agent's file, so its private list is asked here by name. Whoever renames it hears about it)
+  const lost = new Wreckage(), seeds = lost.group.children.length, pod = { pos: new THREE.Vector3(0, 9, 0), vel: new THREE.Vector3(4, 0, 0), yaw: 0, pitch: 0, roll: 0, path: 0, idx: 40 }; lost.emit(pod as never, 0, trackOf('boonta').main, [new THREE.BoxGeometry(1, 1, 1), new THREE.BoxGeometry(2, 1, 1)]); eq(lost.group.children.length, seeds + 2, 'parts on the course:'); clearWreckage(lost); eq(lost.group.children.length, seeds, 'parts left:'); lost.dispose();
 });
 test('textures: rows worked out in bands and put together are the texture that one worker makes, byte for byte', () => {
   const pal = ['#8a6a48', '#b08a5c', '#d8b888', '#efe0c4'], raw = (b: { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }) => [b.map, b.nrm, b.rh, b.em ?? new Uint8Array(0)].map(a => Buffer.from(a).toString('base64'));

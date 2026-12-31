@@ -40,7 +40,7 @@ import { shareText } from './render/shareText';
 import { surfaceCore } from './render/surface';
 import { orderLand, wallsApart } from './landWork';
 import { PODS_AT, warmShare, worldShare } from './loadShare';
-import { keepCourse } from './again';
+import { clearWreckage, keepCourse } from './again';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
 import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
@@ -440,7 +440,7 @@ export class Game {
     try {
       this.cb.onLoading(0.04, 'Richte die Strecke her …'); await rest();
       for (const p of this.pods) if (p.visual) { this.scene.remove(p.visual.group); p.visual.dispose(); }
-      this.pods = []; this.humanOf.clear(); this.keys.clear(); this.wreckage.clear(); this.debris.clear(); this.scrap.clear(); this.particles.clear(); this.tracks?.layer.clear(); this.shieldAmt.fill(0);
+      this.pods = []; this.humanOf.clear(); this.keys.clear(); clearWreckage(this.wreckage); this.debris.clear(); this.scrap.clear(); this.particles.clear(); this.tracks?.layer.clear(); this.shieldAmt.fill(0);
       this.whole(); this.world.restart();
       this.raceTime = this.acc = this.snowAcc = this.postTimer = this.wet = this.wetTarget = this.sevPrev = this.darkPrev = 0; this.countdown = 4; this.lastBeep = 99; this.finishShown = this.paused = this.envInit = false; this.pauseNote = '';
       this.cb.onLoading(0.12, 'Montiere Podracer …'); await rest(); this.createPods();
