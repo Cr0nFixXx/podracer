@@ -1,0 +1,15 @@
+Bildzeit des Strahls im Verfolger, WebGPU, Radeon Pro VII (Hauptbild, Median je Bild ueber 40 Bilder), Rauschband 0,13 ms
+Stufe  Lauf    jets   Hauptbild    xN Aufloesung
+high   j0_a    0        7.95 ms     4   1280x720
+high   j2_a    2        8.84 ms     4   1280x720
+high   j2_b    2        8.76 ms     4   1280x720
+high   j0_b    0        8.16 ms     4   1280x720
+ultra  j0_a    0       12.56 ms     2  1920x1080
+ultra  j2_a    2       12.23 ms     4  1920x1080
+ultra  j2_b    2       12.83 ms     4  1920x1080
+ultra  j0_b    0       12.90 ms     4  1920x1080
+
+high   alle Laeufe          jets=0 8.055 ms (n=2, Streuung 0.21)   jets=2 8.800 ms (n=2, Streuung 0.08)   Zusatz +0.745 ms (Budget hoechstens +0,9)
+high   nur gleiche xN (4)   jets=0 8.055 ms (n=2, Streuung 0.21)   jets=2 8.800 ms (n=2, Streuung 0.08)   Zusatz +0.745 ms (Budget hoechstens +0,9)
+ultra  alle Laeufe          jets=0 12.730 ms (n=2, Streuung 0.34)   jets=2 12.530 ms (n=2, Streuung 0.60)   Zusatz -0.200 ms (Budget hoechstens +0,9)
+ultra  nur gleiche xN (4)   jets=0 12.900 ms (n=1, Streuung 0.00)   jets=2 12.530 ms (n=2, Streuung 0.60)   Zusatz -0.370 ms (Budget hoechstens +0,9)
