@@ -851,6 +851,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] =
 
 
 import urwald; urwald.bind(globals()); KIT.update(urwald.ALLES)  # Dschungelfluss-Sprint (2OA)
+import kronen; kronen.bind(urwald); KIT.update(kronen.ALLES)  # Kronendach-Ring (2OB)
 
 
 def finish(name, w):

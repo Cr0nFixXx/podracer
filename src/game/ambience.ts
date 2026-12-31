@@ -642,7 +642,7 @@ const LOOKS: Record<AmbKit, Look> = {
   lava: { cloth: [[0.72, 0.73, 0.71], [0.86, 0.68, 0.08], [0.1, 0.1, 0.11], [0.72, 0.1, 0.06], [0.84, 0.84, 0.82]], mast: [0.2, 0.2, 0.22], foot: [0.12, 0.11, 0.11], bulbs: [[1.6, 1.9, 2.1], [0.5, 1.45, 2.1], [2.0, 1.75, 0.8], [0.55, 1.9, 1.1]] },
   // Baroonda: cloth in saffron, crimson, turquoise, ivory and violet, bamboo on a foot of dark wood, lanterns in amber, pink,
   // jade and warm white
-  jungle: { cloth: [[0.9, 0.55, 0.1], [0.62, 0.08, 0.12], [0.08, 0.5, 0.52], [0.85, 0.8, 0.66], [0.4, 0.16, 0.5]], mast: [0.55, 0.5, 0.25], foot: [0.2, 0.14, 0.09], bulbs: [[2.1, 1.3, 0.5], [2.0, 0.6, 0.75], [0.6, 1.9, 0.9], [2.1, 1.75, 0.9]] },
+  jungle: { cloth: [[0.9, 0.55, 0.1], [0.62, 0.08, 0.12], [0.08, 0.5, 0.52], [0.85, 0.8, 0.66], [0.42, 0.2, 0.09]], mast: [0.55, 0.5, 0.25], foot: [0.2, 0.14, 0.09], bulbs: [[2.1, 1.3, 0.5], [2.0, 0.6, 0.75], [0.6, 1.9, 0.9], [2.1, 1.75, 0.9]] },
   // Aquilaris: sailcloth white, turquoise, coral, navy and sand, masts painted white on a foot of grey concrete, lamps in cold
   // white, turquoise, coral and warm white
   sea: { cloth: [[0.86, 0.86, 0.82], [0.06, 0.5, 0.55], [0.86, 0.3, 0.2], [0.08, 0.16, 0.36], [0.8, 0.7, 0.5]], mast: [0.7, 0.72, 0.72], foot: [0.3, 0.32, 0.34], bulbs: [[1.7, 1.95, 2.1], [0.4, 1.7, 1.9], [2.1, 0.75, 0.5], [2.1, 1.5, 0.7]] },
@@ -673,7 +673,7 @@ const SPARK_HOT: RGB = [2.1, 1.45, 0.55], SPARK_MID: RGB = [2.0, 0.62, 0.12], SP
 const STILT: RGB = [0.2, 0.14, 0.09], PLANK: RGB = [0.36, 0.27, 0.16], CANE: RGB = [0.52, 0.42, 0.23], THATCH: RGB = [0.4, 0.33, 0.15], THATCH_TOP: RGB = [0.27, 0.22, 0.1];
 const HUT_GLOW: RGB = [1.3, 0.72, 0.26], HUT_LAMP: RGB = [2.0, 1.3, 0.6], HULL: RGB = [0.24, 0.16, 0.09], BASKET: RGB = [0.56, 0.44, 0.24];
 const STEM: RGB = [0.62, 0.56, 0.42], VEIL: RGB = [0.72, 0.68, 0.55], CAP: RGB[] = [[0.2, 0.128, 0.07], [0.165, 0.1, 0.072]];
-const GILL: RGB[] = [[0.25, 1.15, 0.8], [0.95, 0.4, 1.25]], SHROOM_GLOW: RGB[] = [[0.17, 0.82, 0.55], [0.62, 0.25, 0.86]], SPORE: RGB[] = [[0.6, 2.0, 1.3], [1.6, 0.75, 2.0]];
+const GILL: RGB[] = [[0.25, 1.15, 0.8], [0.62, 0.36, 1.1]], SHROOM_GLOW: RGB[] = [[0.17, 0.82, 0.55], [0.62, 0.25, 0.86]], SPORE: RGB[] = [[0.6, 2.0, 1.3], [1.6, 0.75, 2.0]];
 /** a beacon and a sea mark: their white paint, their concrete, the two colours of a fairway (left of the road red, right of it
  *  green) and the lamps in them · the hull of a boat of the coast guard. Nothing above 2.1. */
 const MARK_WHITE: RGB = [0.84, 0.85, 0.84], MARK_FOOT: RGB = [0.34, 0.35, 0.36], MARK: RGB[] = [[0.72, 0.1, 0.08], [0.06, 0.46, 0.2]], MARK_LAMPS: RGB[] = [[2.1, 0.36, 0.26], [0.3, 2.0, 0.75]];
@@ -913,11 +913,13 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       // around the big one.
       const r = it.w, h = it.h, g = it.tint & 1, big = it.tint >= 2, capH = r * 0.62, yc = h - capH, r0 = 0.1 * r + 0.1, r1 = 0.17 * r + 0.16;
       const M = at(B, 0, 0, 0, 0, (0.05 + 0.09 * rnd01(seed, 40000 + Math.floor(it.x * 3.1 + it.z * 7.3))) * Math.min(1, 9 / h));
-      const ns = big ? 7 : 6, nst = big ? 5 : 4; // (sides of cap and stem: the small ones of a clump are built lighter)
+      const ns = big ? 30 : 22, nst = big ? 12 : 9; // (sides of cap and stem. Until 2026-12-31 the caps had seven sides and shone violet by day: flat pink signs at the edge of the forest)
       part(solids, new THREE.CylinderGeometry(r0, r1, yc + 1.4, nst, 1, true), STEM, at(M, 0, (yc - 1.4) / 2, 0));
       if (big) part(solids, new THREE.CylinderGeometry(r0 * 1.15, r0 * 2.4, 0.45, 5, 1, true), VEIL, at(M, 0, yc - r * 0.55, 0));
-      part(solids, new THREE.SphereGeometry(r, ns, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, capH / r, 1), CAP[g], at(M, 0, yc, 0));
-      part(glows, new THREE.CylinderGeometry(r * 0.985, r0 * 1.1, r * 0.2, ns, 1, true), GILL[g], at(M, 0, yc - r * 0.1, 0));
+      // the rim is rolled in and uneven, it hangs a little on one side; the gills run from it to the stem in a shallow bowl
+      const turn = 6.283 * rnd01(seed, 44000 + Math.floor(it.x * 1.7 - it.z * 2.9)), round = (line: [number, number][]) => { const geo = new THREE.LatheGeometry(line.map(([x, y]) => new THREE.Vector2(x * r, y * r)), ns), p = geo.attributes.position; for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k), d = Math.hypot(x, z) / r, a = Math.atan2(z, x), w = 1 + d * (0.045 * Math.sin(3 * a + turn) + 0.022 * Math.sin(8 * a - turn)); p.setXYZ(k, x * w, p.getY(k) - r * 0.075 * d ** 4 * (1 + Math.sin(2 * a + turn)), z * w); } geo.computeVertexNormals(); return geo; };
+      part(solids, round([[0.001, 0.62], [0.2, 0.612], [0.42, 0.565], [0.63, 0.465], [0.8, 0.33], [0.92, 0.17], [0.985, 0.045], [1, -0.02], [0.975, -0.06], [0.92, -0.06], [0.87, -0.03]]), CAP[g], at(M, 0, yc, 0));
+      part(glows, round([[0.87, -0.03], [0.66, -0.075], [0.42, -0.125], [r0 * 1.12 / r, -0.2]]), GILL[g], at(M, 0, yc, 0));
       const lp = new THREE.Vector3(0, yc - r * 0.3, 0).applyMatrix4(M);
       lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: r * 3, col: SHROOM_GLOW[g], fire: -2 });
       if (big) for (let k = 0, ns = detail >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6); k < ns; k++) {
@@ -1112,7 +1114,8 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     }
   }
 
-  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.04, side: THREE.DoubleSide }), glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.04, side: THREE.DoubleSide }), glowMat: THREE.Material = kit === 'jungle' ? new THREE.MeshBasicNodeMaterial() : new THREE.MeshBasicMaterial({ vertexColors: true });
+  if (kit === 'jungle') (glowMat as THREE.MeshBasicNodeMaterial).colorNode = TSL.vertexColor().rgb.mul(mix(0.24, 1, night)); // (gills and doorways: by day they are only a little brighter than what is round them)
   disp.push(bodyMat, glowMat);
   for (const [name, list, mat] of [['ambience:body', solids, bodyMat], ['ambience:glow', glows, glowMat]] as const) {
     if (!list.length) continue;

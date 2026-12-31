@@ -12,9 +12,11 @@ import { DS, type Path, type Sample, type TrackData } from './trackBuilder';
 
 export { FIELD };
 const CORE = 14, HALF = 17, LIFT = 0.17;
+/** Where it rains every day moss covers whatever looks at the sky. Not the planks the pods fly over: a deck was one green area (2026-12-31) */
+const WORN = new Set(['jungle', 'canopy']);
 /** how deep a field reaches below the road and where its pier begins, metres */
 const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 },
-  frost: { deep: 3.1, pier: -3, every: 12 }, howler: { deep: 5.2, pier: -1.5, every: 12 }, jungle: { deep: 4.9, pier: -1.2, every: 12 } };
+  frost: { deep: 3.1, pier: -3, every: 12 }, howler: { deep: 5.2, pier: -1.5, every: 12 }, jungle: { deep: 4.9, pier: -1.2, every: 12 }, canopy: { deep: 4, pier: -1.3, every: 12 } };
 export const bridgeKit = (course: string): boolean => !!DEPTH[course] && !!kitPart(`bruecke_${course}`) && !!kitPart(`pfeiler_${course}`);
 
 /** How far the plain road surface sinks at each sample of a path, metres (0 = it stays). The slabs and plates of a bridge are modelled in Blender,
@@ -32,7 +34,8 @@ export function deckSink(td: TrackData, path: Path): Float32Array | null {
 export interface Works { /** pieces with the middle of what they show */ parts: { geometry: THREE.BufferGeometry; x: number; y: number; z: number }[]; /** masonry of the abutments */ stones: THREE.BufferGeometry | null }
 
 /** `slim` squeezes what hangs below the road, so that a crossing keeps its air. Vertices behind `to` are drawn onto the end. */
-export function bend(K: KitPart, S: Sample[], from: number, to: number, at: THREE.Vector3, slim: number): THREE.BufferGeometry | null {
+export function bend(K: KitPart, S: Sample[], from: number, to: number, at: THREE.Vector3, slim: number, worn = false): THREE.BufferGeometry | null {
+  const mask = worn ? K.mask.slice() : K.mask; if (worn) for (let v = 0; v < mask.length / 4; v++) { const y = K.pos[v * 3 + 1], x = Math.abs(K.pos[v * 3]); if (y > -0.5 && y < 0.35 && x < HALF - 0.4) mask[v * 4 + 2] = Math.round(255 * Math.min(1, (HALF - 0.4 - x) / 3)); }
   const n = K.pos.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), far = new Uint8Array(n), last = S.length - 1;
   for (let v = 0; v < n; v++) {
     const X = K.pos[v * 3], Y = K.pos[v * 3 + 1], raw = from + K.pos[v * 3 + 2] / DS, f = Math.min(to, Math.max(0, raw)); if (raw > to + 0.4) far[v] = 1;
@@ -42,7 +45,7 @@ export function bend(K: KitPart, S: Sample[], from: number, to: number, at: THRE
     const a = K.nor[v * 3], b = K.nor[v * 3 + 1], c = K.nor[v * 3 + 2]; nor[v * 3] = -rx * a + A.tx * c; nor[v * 3 + 1] = b; nor[v * 3 + 2] = -rz * a + A.tz * c;
   }
   const idx: number[] = []; for (let t = 0; t < K.idx.length; t += 3) { const [a, b, c] = [K.idx[t], K.idx[t + 1], K.idx[t + 2]]; if (far[a] && far[b] && far[c]) continue; idx.push(a, b, c); }
-  return idx.length ? kitGeometry({ pos, nor, uv: K.uv, tint: K.tint, mask: K.mask, idx: new Uint32Array(idx) }) : null;
+  return idx.length ? kitGeometry({ pos, nor, uv: K.uv, tint: K.tint, mask, idx: new Uint32Array(idx) }) : null;
 }
 
 /** Every bridge of a course and the ground on both sides of its jumps. `ground` = the drawn land. */
@@ -58,7 +61,7 @@ export function bridgeworks(td: TrackData, ground: Ground, tone: [number, number
     for (let from = a; from < b - 1; from += FIELD) {
       const s = S[Math.min(S.length - 1, from + 6)], at = new THREE.Vector3(s.x, s.y, s.z); let air = 1e9;
       for (const { q, p } of lower) if (p !== path || Math.abs(q.s / DS - from) > 60) { const d = Math.hypot(q.x - s.x, q.z - s.z); if (d < q.hw + s.hw + 14 && q.y < s.y - 5) air = Math.min(air, s.y - q.y - Math.max(q.roof || 0, 11) - 1.4); }
-      const g = bend(deck, S, from, Math.min(b, from + FIELD), at, Math.max(0.22, Math.min(1, air / D.deep))); if (g) parts.push({ geometry: g, x: at.x, y: at.y, z: at.z });
+      const g = bend(deck, S, from, Math.min(b, from + FIELD), at, Math.max(0.22, Math.min(1, air / D.deep)), WORN.has(id)); if (g) parts.push({ geometry: g, x: at.x, y: at.y, z: at.z });
     }
     if (piers) for (let i = a + D.every; i < b - 5; i += D.every) {
       const s = S[i], y = s.y + s.ramp + D.pier, k = s.hw / HALF, legs = [-0.86, 0, 0.86].map(u => [s.x + s.rx * u * s.hw, s.z + s.rz * u * s.hw] as const); if (!legs.every(([x, z]) => clear(x, z, s.y, 2.6, path, i))) continue;

@@ -22,7 +22,7 @@ import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { chargePads, superworks } from './superworks';
-import { builtUp, deepRuns, hasHalls, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
+import { builtUp, deepRuns, hasHalls, landOf, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -369,7 +369,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(), loadRocks()]); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks()]); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -979,6 +979,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const TALL: Record<string, number> = { himmelsstamm: 80, dachbaum: 42, haengeliane: 40, saeulenbaum: 24, schirmling: 15, wedelstamm: 8 };
     const pierced = (x: number, z: number, id: string) => { const h = TALL[id] ?? 4, c = h > 20 ? 14 : h > 10 ? 8 : 4; let y = NaN; for (const [a, b] of [[0, 0], [c, 0], [-c, 0], [0, c], [0, -c], [c * 0.7, c * 0.7], [-c * 0.7, -c * 0.7]]) { const top = field.ceil(x + a, z + b); if (top > 1e5) continue; if (Number.isNaN(y)) y = heightAt(x, z); if (y + h > top - 2) return true; } return false; };
     plants.clear((x, z, id) => { if (inside(x, z) || pierced(x, z, id)) return true; const w = field.riverAt(x, z); if (!w) return false; if (id === 'haengeliane') return w.d < 9 && (w.d < 3 || w.between); return w.d < 1.2 || (w.between && (!low.has(id) || plants.patch(x * 0.021 + 5.3, z * 0.021 - 8.1) < 0.5)); }, []);
+    // Nor in front of a house, a head, a walkway: `clearings` in courses/tatooine.ts says where. The forest had asked for the river, for roofs and for the
+    // stories only, so the villages of Baroonda stood behind trees and some trees inside the houses. A crown reaches further than its stem
+    const CROWN: Record<string, number> = { himmelsstamm: 8, dachbaum: 7, haengeliane: 7, saeulenbaum: 4.5, schirmling: 4, wedelstamm: 2.5 }, CELL = 24, cells = new Map<string, { x: number; z: number; r: number; view: boolean }[]>();
+    for (const q of landOf(td)) if (q.r > 0) { const m = q.r + 8, c = { x: q.x, z: q.z, r: q.r, view: q.part === 'lichtung' }; for (let a = Math.floor((q.x - m) / CELL); a <= Math.floor((q.x + m) / CELL); a++) for (let b = Math.floor((q.z - m) / CELL); b <= Math.floor((q.z + m) / CELL); b++) { const k = `${a},${b}`, l = cells.get(k); if (l) l.push(c); else cells.set(k, [c]); } }
+    plants.clear((x, z, id) => (cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some(c => (!c.view || id in CROWN) && (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r * (c.view ? 1 : 0.85) + (CROWN[id] ?? 0)) ** 2), []);
   }
   plants?.clear(storyClearing(td, stories), stories.map(s => ({ x: s.x, z: s.z, r: s.r * 0.85 })));
   if (plants) for (const a of starts) { plants.clear((x, z) => a.covers(x, z, 0), a.glades()); for (const t of a.planted()) plants.plant(t.id, t.x, t.y, t.z, t.yaw, t.size, 1); }

@@ -63,6 +63,12 @@ export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alp
     [0, 'A', 'A'], [0.02, 'T', 'V'], [0.043, 'G', 'G'], [0.082, 'T', 'G'], [0.107, 'G', 'V'], [0.126, 'B', 'B'], [0.187, 'G', 'T'], [0.205, 'G', 'V'], [0.262, 'T', 'G'], [0.3, 'G', 'G'], [0.343, 'T', 'V'], [0.389, 'G', 'T'], [0.4, 'S', 'V'], [0.438, 'G', 'G'],
     [0.48, 'T', 'T'], [0.497, 'D', 'D'], [0.525, 'T', 'G'], [0.569, 'G', 'V'], [0.6, 'G', 'G'], [0.66, 'T', 'G'], [0.7, 'G', 'V'], [0.726, 'V', 'G'], [0.741, 'S', 'V'], [0.775, 'T', 'G'], [0.791, 'G', 'V'], [0.825, 'G', 'G'], [0.862, 'T', 'S'], [0.882, 'G', 'V'],
     [0.922, 'V', 'T'], [0.935, 'T', 'V'], [0.964, 'A', 'A']] },
+  // twice through the middle of the forest (step 2OB): out of the clearing into the swamp, past the stone head, over and under its own way. Where it
+  // climbs it breaks out of the forest and looks across it from its bridges, where it falls the walls close in. Pillars stand close, the beds are thin
+  canopy: { karst: true, style: { bed: 3.3, bench: 1.0, talus: 0.16, flute: 2.1, relief: 1.35, notch: 0.7, joint: 6.2, seed: 241 }, stretches: [
+    [0, 'A', 'A'], [0.022, 'T', 'V'], [0.045, 'B', 'B'], [0.099, 'G', 'G'], [0.1265, 'D', 'D'], [0.143, 'V', 'T'], [0.17, 'G', 'V'], [0.191, 'D', 'D'], [0.2075, 'G', 'T'], [0.222, 'T', 'B'], [0.2535, 'D', 'D'], [0.286, 'G', 'V'], [0.3065, 'T', 'G'],
+    [0.32, 'V', 'T'], [0.352, 'T', 'V'], [0.369, 'V', 'G'], [0.398, 'T', 'T'], [0.405, 'G', 'V'], [0.423, 'T', 'G'], [0.441, 'G', 'S'], [0.461, 'S', 'T'], [0.478, 'D', 'D'], [0.496, 'V', 'G'], [0.5395, 'S', 'S'], [0.6, 'G', 'T'], [0.625, 'T', 'V'],
+    [0.65, 'G', 'B'], [0.697, 'T', 'G'], [0.728, 'G', 'G'], [0.805, 'G', 'V'], [0.832, 'T', 'V'], [0.857, 'S', 'D'], [0.879, 'V', 'G'], [0.905, 'T', 'T'], [0.9215, 'G', 'V'], [0.9395, 'S', 'S'], [0.969, 'G', 'G'], [0.985, 'A', 'A']] },
 };
 
 /** what lies on a side (0 left, 1 right) of the main road at a share of the course, undefined = the course has no plan */

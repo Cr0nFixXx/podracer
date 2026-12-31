@@ -10,7 +10,7 @@ import type { WaveLook } from './waterDeck';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, cameraPosition, color, float, fract, interleavedGradientNoise, length, mix, normalize, oneMinus, positionLocal, positionView, positionWorld, screenCoordinate, smoothstep, texture, time, transformNormalToView, uv, vec2, vec3 } = TSL;
+const { pow, max, abs, attribute, cameraPosition, color, float, fract, interleavedGradientNoise, length, mix, normalize, oneMinus, positionLocal, positionView, positionWorld, screenCoordinate, smoothstep, texture, time, transformNormalToView, uv, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -47,7 +47,8 @@ export function riverMaterial(waves: WaveLook | null = null, look: { deep: strin
   // (what the pods have pressed into it: slope, height and foam of the wave field)
   const wake = waves ? waves.ripple(positionWorld.xz, dist) : null; if (waves) mat.positionNode = positionLocal.add(vec3(0, waves.lift(positionLocal.xz, length(positionLocal.sub(cameraPosition))), 0));
   const lap = oneMinus(smoothstep(0.02, 0.11, bank)); // (a thin line of froth at the banks)
-  const foam = smoothstep(0.62, 0.9, churn.b.mul(0.5).add(churn.g.mul(0.3)).add(white.mul(0.66)).add(lap.mul(0.24)).add(wake ? wake.foam.mul(0.9) : float(0))).mul(0.92).toVar();
+  // (rapids are streaks with dark water between them, only a fall is white all over: a reach of 50 m width used to look like a field of snow)
+  const foam = smoothstep(0.62, 0.9, churn.b.mul(0.5).add(churn.g.mul(0.3)).add(white.mul(0.32)).add(pow(max(white, 1e-4), 5).mul(0.34)).add(lap.mul(0.24)).add(wake ? wake.foam.mul(0.9) : float(0))).mul(0.92).toVar();
   mat.colorNode = mix(mix(color(look.shallow), color(look.deep), smoothstep(0.04, 0.62, deep)).mul(churn.r.mul(0.34).add(0.8)), color(look.foam).mul(churn.g.mul(0.24).add(0.76)), foam);
   mat.roughnessNode = mix(mix(float(0.1), float(0.045), near), float(0.62), foam);
   const tilt = fine.mul(near.mul(0.17).add(0.03)).add(broad.mul(0.16)).mul(white.mul(2.3).add(0.62)), across = vec2(way.y.negate(), way.x), still = across.mul(tilt.x).add(way.mul(tilt.y)), lean = wake ? still.add(wake.grad.mul(1.35)) : still;

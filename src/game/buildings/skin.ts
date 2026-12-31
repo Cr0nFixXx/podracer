@@ -49,7 +49,7 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   const drip = smoothstep(0.44, 0.78, run.b.mul(0.62).add(run.r.mul(0.42))).mul(wall).mul(w.streak).mul(plain).mul(mix(float(1), b.g.mul(0.42), plaster));
   col = mix(col, col.mul(vec3(...w.run)), drip);
   col = col.mul(oneMinus(mask.y.mul(0.6)));
-  const lie = smoothstep(0.4, 0.88, up.add(b.r.sub(0.5).mul(0.6)).add(mask.y.mul(0.3))).mul(w.cover).mul(plain);
+  const lie = smoothstep(0.4, 0.88, up.add(b.r.sub(0.5).mul(0.6)).add(mask.y.mul(0.3))).mul(w.cover).mul(plain).mul(oneMinus(mask.z.mul(0.86))); // (`mask.z`: driven over every lap, nothing settles there. Set in bridgework.ts)
   col = mix(col, vec3(...w.on).mul(b.g.mul(0.4).add(0.8)), lie);
   const pic = texture(atlas, p); col = mix(col, pic.rgb.mul(a.g.mul(0.35).add(0.72)), sign);
   col = mix(col, vec3(0.02), light); // (a lamp shines, it is not painted white: red turned pink in the sun)

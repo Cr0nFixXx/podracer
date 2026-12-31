@@ -13,7 +13,7 @@ import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
 import { TUNNEL_DECK } from '../physics';
 import { gallery, type Hood } from './gallery';
-import type { Reach } from '../riverCourse';
+import { opened, type Reach } from '../riverCourse';
 import { courseTones } from '../surfaces';
 import { suiteOf } from '../superworks';
 import { beside, h2, LEFT, overRoad, PI, reach, RIGHT, type Input, type Place } from './shared';
@@ -28,7 +28,15 @@ const DRESS: Record<string, [part: string, every: number, off: number, k: number
   Kielsteg: [['bergung', 90, 12, 1.2, 13], ['rumpfstueck', 70, 11, 1, 14]], Plattenweg: [['rohrwerk', 80, 11, 1.15, 13], ['glocke', 120, 10, 1, 11]], Tankweg: [['rohrwerk', 62, 10, 1.2, 13], ['windsaeule', 130, 12, 1.9, 7]],
   'mosespa cut': [['bottiche', 78, 7, 0.85, 9], ['nebelharfe', 40, 4, 1.2, 5]], 'mosespa deck': [['windsaeule', 88, 12, 2.0, 7], ['kuppel_a', 190, 16, 1, 16]], Steinbruch: [['derrick', 84, 9, 1.05, 9], ['quader', 46, 6, 1, 10]], Aquädukt: [['nebelharfe', 34, 9, 1.8, 6], ['wehr', 150, 14, 1.1, 12]], Gerberschlucht: [['bottiche', 58, 7, 1, 10], ['quader', 190, 7, 0.8, 9]],
   'dunepass gorge': [['sandzaun', 62, 6, 1, 12, { along: true }], ['rohrwerk', 260, 9, 1, 12]], Rostklamm: [['rohrwerk', 58, 8, 1.15, 13], ['schrott', 96, 8, 1, 13]], Sturmsteg: [['windsaeule', 52, 12, 2.2, 7], ['quader', 180, 12, 1, 10]], Dünenkehle: [['sandzaun', 44, 6, 1.05, 12, { along: true }], ['bergung', 240, 9, 0.9, 11]], Windbrücke: [['windsaeule', 38, 12, 2.4, 7], ['rohrwerk', 210, 14, 1.1, 13]],
+  'canopy deck': [['baumhaus_a', 118, 13, 1.7, 13], ['hochsteg', 176, 12, 1.5, 17, { along: true }]], 'canopy gorge': [['samenturm', 124, 7, 1.15, 7], ['harzpresse', 96, 6, 1.3, 6.5]],
 };
+/** The Kronendach-Ring (step 2OB): share of the course, side of the road. Hamlets of tree houses, walkways between two crowns, and the stone heads with metres from
+ *  the edge, size and turn. `LIVED` in riverCourse.ts keeps the open land away from all of them, the unit check `glades:` holds the two together. */
+const HAMLETS = [[0.0305, -1], [0.157, 1], [0.18, -1], [0.229, -1], [0.2465, 1], [0.296, -1], [0.337, 1], [0.361, -1], [0.385, 1], [0.4135, -1], [0.432, -1], [0.4725, 1], [0.513, 1], [0.53, 1], [0.641, -1], [0.668, -1], [0.712, -1], [0.817, -1], [0.8455, -1], [0.93, -1]] as const;
+const WALKWAYS = [[0.1645, 1], [0.3645, -1], [0.468, 1], [0.7165, -1], [0.881, -1]] as const;
+const HEADS = [[0.2365, 1, 17, 1.75, -0.35], [0.15, -1, 18, 1.3, 0.3], [0.6325, 1, 15, 1.2, -0.3], [0.8865, -1, 13, 1.1, 0.3]] as const;
+/** what is worth a gap in the forest */
+const SHOWN = new Set(['baumhaus_a', 'waldkopf', 'hochsteg', 'pfahlhaus_a', 'stufenbau', 'wendelstein']);
 export const onTatooine = (td: TrackData) => COURSES.includes(td.def.id);
 
 export function landOf(td: TrackData): Spot[] {
@@ -67,6 +75,32 @@ export function landOf(td: TrackData): Spot[] {
       j = Math.round(j); if (j < 3 || j > r.n - 4) return false; const s = S[r.i0 + j], p = beside(s, r.side * (s.hw + bank + out)); if (gap(p.x, p.z) < free0 * 0.6 + 2 || !free(p.x, p.z, free0)) return false;
       all.push({ part, i: r.i0 + j, ...p, yaw: Math.atan2(-r.side * s.rx, -r.side * s.rz) + turn, k, r: free0, y: r.level[j] - 0.05 }); return true;
     };
+    /** keeps an open view: nothing grows on the line from the road to something worth seeing. The driver comes from behind, so it opens towards him */
+    const glade = (f: number, sd: number, to: number) => { const i = Math.round(f * N); for (const [back, u] of [[0, 0.35], [10, 0.45], [22, 0.3], [36, 0.18], [0, 0.75]] as const) { const s = W(i - back), p = beside(s, sd * (s.hw + 7 + to * u)); all.push({ part: 'lichtung', i: i - back, ...p, yaw: 0, k: 0, r: 11 }); } };
+    /** Nothing grows on the line from the road to a house either. The forest stands so close that every village was hidden until the pod was past it: three
+     *  drivers, 50 to 125 m before it, look straight at it */
+    const clearings = () => { const cut: Spot[] = []; for (const t of all.slice()) { if (t.i === undefined || t.y !== undefined || !SHOWN.has(t.part)) continue; for (const back of [25, 44, 62]) {
+      const e = W(t.i - back), dx = t.x - e.x, dz = t.z - e.z, far = Math.hypot(dx, dz); for (let d = far - t.r * 0.8; d > 14; d -= 10) { const x = e.x + dx * d / far, z = e.z + dz * d / far; if (gap(x, z) < 2) break; if (cut.every(o => Math.hypot(o.x - x, o.z - z) > 6)) cut.push({ part: 'lichtung', i: t.i - back, x, z, yaw: 0, k: 0, r: 8.5 }); } } } all.push(...cut); };
+    if (td.def.id === 'canopy') {
+      // The ring (step 2OB, tools/blender/kronen.py): who lives here lives in the trees and from them. Round houses on cut stems, walkways of tree discs
+      // between two crowns, racks where seeds dry over glowing resin, a press for it. In the coves the houses stand in the water on their own roots. The
+      // heads of those who were here before look at the road where the valley opens. Nobody builds where a pod may fly (`opened`)
+      const quiet = (f: number, sd: number) => { const i = Math.round(f * N); for (let u = -21; u <= 21; u += 7) if (opened(W(i + u), sd)) return false; return true; };
+      td.river.reaches.forEach((r, n) => { for (const [m, c] of r.coves.entries()) {
+        const q = (x: number) => h2(n * 7 + m * 3 + x, 43), b = Math.max(c.bank, r.fly[c.at] + 2.4), at = (du: number, part: string, out: number, k: number, f: number, turn = 0) => wet(r, c.at + du, b, part, out, k, f, turn);
+        at(-9, 'baumhaus_a', 12.5, 1.35, 10, (q(1) - 0.5) * 0.6); at(9, 'baumhaus_b', 13 + 4 * q(2), 1.35, 9, (q(3) - 0.5) * 0.8); if (c.deep > 24) at(0, 'baumhaus_b', 28, 1.55, 9, (q(4) - 0.5) * 1.2); at(21, 'samenturm', 14, 1.15, 7, q(5) * 6);
+      } });
+      for (const [f, sd, off, k, turn] of HEADS) if (put('waldkopf', f, sd, off, k, 9.6 * k, { turn, sink: 0.6 * k })) glade(f, sd, 9.6 * k);
+      // two of them have sunk into the swamp up to their cheeks, the first one looks at whoever comes out of the bend
+      for (const [f, sd, k] of [[0.0725, 1, 1.7], [0.0925, -1, 1.2]] as const) {
+        const i = Math.round(f * N), s = W(i), room = (sd > 0 ? s.lakeR : s.lakeL) ?? 0, p = beside(s, sd * (s.hw + Math.max(11 * k, Math.min(30, room * 0.6)))); if (!s.lake || gap(p.x, p.z) < 9 * k || !free(p.x, p.z, 9.6 * k)) continue;
+        all.push({ part: 'waldkopf', i, ...p, yaw: Math.atan2(-sd * s.rx, -sd * s.rz) - sd * 0.5, k, r: 9.6 * k, y: (s.lakeY ?? s.y) - 5.4 * k, lean: 0.1, roll: -0.09 * sd });
+      }
+      HAMLETS.forEach(([f, sd], n) => cluster(f, 0.0085, sd, 5, 14, [['baumhaus_a', 1, 1.3, 10], ['baumhaus_b', 2, 1.22, 8.5], [n % 2 ? 'samenturm' : 'harzpresse', 1, n % 2 ? 1.15 : 1.3, 6.5], [n % 2 ? 'harzpresse' : 'samenturm', n % 3 ? 0 : 1, 1.2, 6.5]], f * 1000));
+      for (const [f, sd] of WALKWAYS) if (put('hochsteg', f, sd, 6, 1.3, 15, { along: true, turn: (h2(f * 1000, 5) - 0.5) * 0.3 })) glade(f, sd, 12);
+      for (let n = 0; n < 34; n++) { const f = 0.012 + n * 0.0288 + (h2(n, 13) - 0.5) * 0.012, part = ['samenturm', 'baumhaus_b', 'harzpresse'][n % 3]; let sd = h2(n, 17) > 0.5 ? 1 : -1; if (!quiet(f, sd)) sd = -sd; if (quiet(f, sd)) put(part, f, sd, 4 + 9 * h2(n, 19), [1.15, 1.2, 1.35][n % 3], [6.5, 8.5, 6.5][n % 3], { turn: (h2(n, 23) - 0.5) * 0.8 }); }
+      ways(); clearings(); return out;
+    }
     td.river.reaches.forEach((r, n) => {
       for (const [m, c] of r.coves.entries()) {
         const q = (x: number) => h2(n * 7 + m * 3 + x, 41), b = Math.max(c.bank, r.fly[c.at] + 2.4), at = (du: number, part: string, out: number, k: number, f: number, turn = 0) => wet(r, c.at + du, b, part, out, k, f, turn);
@@ -78,13 +112,11 @@ export function landOf(td: TrackData): Spot[] {
       // (between the coves a boat now and then, tied to the far bank)
       for (let j = 40 + Math.round(30 * h2(n, 5)); j < r.n - 40; j += 62 + Math.round(40 * h2(j, n))) if (r.width[j] > 22) wet(r, j, r.gap[j] + r.width[j], 'boot', -1.6, 1, 4, PI / 2 + (h2(j, 9) - 0.5) * 0.6);
     });
-    /** keeps an open view: nothing grows on the line from the road to something worth seeing. The driver comes from behind, so it opens towards him */
-    const glade = (f: number, sd: number, to: number) => { const i = Math.round(f * N); for (const [back, u] of [[0, 0.35], [10, 0.45], [22, 0.3], [36, 0.18], [0, 0.75]] as const) { const s = W(i - back), p = beside(s, sd * (s.hw + 7 + to * u)); all.push({ part: 'lichtung', i: i - back, ...p, yaw: 0, k: 0, r: 11 }); } };
     for (const [f, sd, off, k, turn] of [[0.139, -1, 20, 1.5, 0.2], [0.154, 1, 22, 1.7, -0.3], [0.173, -1, 24, 1.45, 0.4], [0.512, 1, 18, 1.3, -0.2], [0.733, -1, 16, 1.05, 0.3], [0.928, -1, 16, 1.1, -0.3]] as const) if (put('stufenbau', f, sd, off, k, 15 * k, { turn })) glade(f, sd, 15 * k);
     // hamlets between the villages, where the wall steps back
     for (const [f, sd] of [[0.05, -1], [0.095, 1], [0.283, -1], [0.33, 1], [0.452, -1], [0.545, -1], [0.632, 1], [0.683, -1], [0.846, 1], [0.868, -1]] as const) cluster(f, 0.012, sd, 7, 16, [['pfahlhaus_a', 1, 1.5, 14], ['pfahlhaus_b', 2, 1.35, 12], ['steg', 1, 1.1, 8]], f * 1000);
     for (const [f, sd, off, k] of [[0.03, 1, 16, 0.9], [0.131, 1, 24, 1.1], [0.163, 1, 26, 1.2], [0.181, -1, 22, 1], [0.504, -1, 24, 1.1], [0.518, 1, 20, 0.9], [0.727, -1, 14, 0.85], [0.924, -1, 15, 0.9]] as const) put('wendelstein', f, sd, off, k, 9 * k, { turn: h2(f * 100, 3) * 6 });
-    return out;
+    clearings(); return out;
   }
   if (alpine) {
     // Ando Prime: a monastery that heats the pass, way marks in a loose chain from one end to the other, and wherever the mountains step back a
@@ -131,12 +163,15 @@ export function settleLand(td: TrackData, heightAt: (x: number, z: number) => nu
   //  middle of its deck: 2026-12-29)
   const decks = td.paths.flatMap(p => p.samples.filter((q, i) => q.bridge && i % 3 === 0)), under = (x: number, z: number, r: number) => decks.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.hw + r) ** 2);
   for (const s of L) { const K = kitPart(s.part); if (!K || s.y !== undefined || s.half) continue; const q = levelGround(footOf(K.geometry), s, heightAt, (x, z) => edgeDist(x, z) > s.r + 5 && !under(x, z, s.r * 0.62 + 2.5) && L.every(o => o === s || Math.hypot(o.x - x, o.z - z) > (o.r + s.r) * 0.92)); s.x = q.x; s.z = q.z; s.floor = q.y; s.drop = q.drop; }
-  if (isAlpine(td.def.id)) fillSight(td, L, heightAt, edgeDist, under);
+  if (STOPGAPS[td.def.id]) fillSight(td, L, heightAt, edgeDist, under);
 }
-/** What closes a stretch where a driver sees nothing: part, scale, metres it keeps free. The ring melts and burns, the sprint sails and cuts slate. */
+/** What closes a stretch where a driver sees nothing: part, scale, metres it keeps free. Ando Prime: the ring melts and burns, the sprint sails and cuts
+ *  slate. Baroonda: the river people beside the sprint, the tree people along the ring. */
 const STOPGAPS: Record<string, readonly (readonly [part: string, k: number, r: number])[]> = {
   frost: [['schmelzturm', 1.1, 12.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['eisstapel', 1.1, 9], ['windofen', 1.2, 8], ['klangtor', 1.15, 10], ['vorratshaus', 1.2, 9.5], ['seilwinde', 1.1, 13.5], ['balancesteine', 1.3, 7], ['schlitten', 1.15, 9], ['warte', 1.05, 11]],
   howler: [['leitfeuer', 1.15, 5.5], ['eissegler', 1.2, 7.5], ['balancesteine', 1.3, 7], ['plattenkran', 1.15, 10], ['kreisel', 1.5, 6.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['seilwinde', 1.1, 13.5], ['vorratshaus', 1.2, 9.5], ['windofen', 1.2, 8], ['warte', 1.05, 11]],
+  jungle: [['pfahlhaus_b', 1.35, 12], ['wendelstein', 0.95, 8.5], ['pfahlhaus_a', 1.45, 14], ['stufenbau', 0.55, 9]],
+  canopy: [['baumhaus_b', 1.22, 8.5], ['samenturm', 1.2, 6.5], ['harzpresse', 1.4, 6.5], ['baumhaus_a', 1.25, 10], ['hochsteg', 1.1, 13]],
 };
 /** a driver has something to look at from this many lines on (720-line screen) */
 const FULL = 42;
@@ -152,7 +187,7 @@ function fillSight(td: TrackData, L: Spot[], heightAt: (x: number, z: number) =>
     for (let q = 0; q < 4 && !best; q++) {
       const [part, k0, r0] = offers[(n + q) % offers.length], K = kitPart(part); if (!K) continue; const k = k0 * (0.92 + 0.22 * h2(n, q + 3)), r = r0 * k;
       for (const ahead of [26, 36, 48, 62]) for (const side of h2(n, 11) > 0.5 ? [-1, 1] : [1, -1]) for (const off of [3.5, 9, 17, 27]) {
-        const j = i + ahead, e = W(j); if (e.roof > 0 || e.gap || e.zeroG || e.lake || e.bridge || e.underpass || e.ramp !== 0 || (!road.closed && j > N - 24)) continue;
+        const j = i + ahead, e = W(j); if (e.roof > 0 || e.gap || e.zeroG || e.lake || e.bridge || e.underpass || e.ramp !== 0 || [-9, 0, 9].some(u => opened(W(j + u), side)) || (!road.closed && j > N - 24)) continue;
         const p = beside(e, side * (e.hw + off + r)); if (edgeDist(p.x, p.z) < r + 3 || under(p.x, p.z, r * 0.7 + 2.5) || L.some(o => Math.hypot(o.x - p.x, o.z - p.z) < (o.r + r) * 0.92)) continue;
         const spot: Spot = { part, i: ((j % N) + N) % N, x: p.x, z: p.z, yaw: Math.atan2(-side * e.rx, -side * e.rz) + (h2(n, 31) - 0.5) * 0.7, k, r }; if (linesOf(road, i, thing(spot)[0], heightAt) < top) continue;
         const g = levelGround(footOf(K.geometry), spot, heightAt, () => false); if (g.drop > 4.5) continue; spot.floor = g.y; spot.drop = g.drop;
