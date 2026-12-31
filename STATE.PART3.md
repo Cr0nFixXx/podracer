@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 28
+**Session Number:** 29
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -63,6 +63,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZH: Looks, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30, Urteil offen; Looks für Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX folgen mit ihrem Umbau)*
    - [x] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
    - [x] *3ZK: Merge mit Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei, Bau mit 2 GB (Issue 49)*
+   - [ ] *3ZL: Merge mit Teil 2 (`8444465`, letzter geprüfter Stand von Agent 9E)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -90,9 +91,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZJ
+**Step:** 3ZL
 
-**Status:** `VERIFIED` für `f4e2af2` (3ZK ganz, 3ZJ bis auf das Urteil des Auftraggebers). 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS`. Merge von Teil 2 (`8444465`) ohne Konflikt. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
+
+- **Sitzung 29, 3ZL:** Teil 2 bringt den dampfenden Wald und die auffliegenden Schwärme (`localFog.ts`, `wildlife.ts`, zwei Stellen in `Game.ts`). Keine Datei aus Teil 3 betroffen. Der neuere Stand `1c607c7` ist dort noch Zwischenstand und bleibt draußen, seine Speicherlösung für die Pflichtprüfung (Issue 51) kommt mit dem nächsten Merge.
+- **Sitzung 29, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Beides vom Remote geholt.
 
 - **Sitzung 28, 3ZJ, Kratzer an der Gondel:** Die Physik meldet Berührungen der Gondel mit eigenem Kreis, gezeichnet wurde dort nichts. Neu `Tub` und `outline` in `podScuffs.ts`: zwei Streifen je Flanke, gelegt an die breiteste Stelle des Netzes. Gegner zählen die Gondel als weitere Flanke (`side` 0). Wirkt an den zwölf Racern mit Schmiedelack, die übrigen 14 bekommen ihn mit ihrem Umbau. Kein Rußfleck mehr bei leichtem Streifer an der Gondel.
 - **Sitzung 28, 3ZJ, Riefen neu gezeichnet** (`grooves` in `podMaterials.ts`), an Gondel und Triebwerk: waagerecht, scharf, blankes Metall mit dunklem Rand. Vorher schräge Texturkoordinate, an gewölbten Blechen wurden daraus braune Flecken. Beide Seiten im [Bericht](docs/verlauf/teil3/2026-12-31-gondel.md).
@@ -212,6 +216,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 29, 3ZL:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 28, 3ZJ:** `podScuffs.ts` (`outline`, `Tub`, `RUB_DEPTH`), `podMaterials.ts` (`grooves`), `podModel.ts` (vier Zeilen), `physics.ts` (`touchPoint`), `Game.ts` (ein Aufruf), `unitPods.ts` (drei Tests), Bericht `2026-12-31-gondel.md` mit zwei Bildern, `docs/regeln/pods.md`.
 - **Sitzung 28, 3ZK:** neu `forge/castData.ts`. `forge/cast.ts` (nur noch Entpacker), `podAssembly.ts` (ein Import), `Game.ts` und `showroom.ts` (`loadCasts`), `triebwerk.json` nach `src/assets/kits/`, `triebwerk.py` (Pfad im Aufruf).
 - **Sitzung 27, 3ZJ, Stil-Teile:** `podAssembly.ts` (`index` in den Steckplätzen, `kitHome`, `addKit`), `unitPods.ts` (ein Test neu, einer kennt Bleche), Bericht, Regeln, `stilteile.jpg`.
@@ -253,6 +258,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. | 3ZL | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
 | 31.12. 06:11 | 3ZJ, 3ZK | `f4e2af2` gegen `94043d3` | Ganze Fahrt, „Ultra“, Web-Bau, `paar27.sh` (GPU-Maschine) | PASS | neu 44,5 und 44,5 ms, alt 45,1 ms je Bild, gleicher Zielpunkt 1762,7 / -20,5 / 1547,1, keine Meldung. Der letzte alte Lauf war beim Eintragen noch offen |
 | 31.12. 05:59 | 3ZJ, 3ZK | `f4e2af2` | `parallel.mjs` mit voller Ausgabe (`par28.sh`, CPU: Teil 1 bis 4, Strecken, Netz, Typen, Audit) und Teil 5 bis 8 (`teil28.sh`, GPU-Maschine) | PASS | 308 + 306 = 614 von 614 Modultests, keine FAIL-Zeile, alle Strecken, Netz |
 | 31.12. 05:45 | 3ZJ, 3ZK | `f4e2af2` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test genannt, ein Testprozess unvollständig. Beide Builds, Netz und Strecken grün. Vermutlich Speicher: im Wiederholungslauf 2,2 GB je Prozess, 339 MB frei |
@@ -397,7 +403,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ, 3ZK: Bildrate nach dem Merge, Abschluss Sitzung 28
+- THIS 3ZL: Merge von Teil 2 (`8444465`)
+- `3bd0123` 3ZJ, 3ZK: Bildrate nach dem Merge, Abschluss Sitzung 28
 - `43335b1` 3ZJ, 3ZK: Prüfergebnisse von `f4e2af2`
 - `f4e2af2` 3ZJ: Testvorlage mit Blickrichtung, kein Rußfleck mehr bei leichtem Streifer an Schmiedelack
 - `c3c7652` 3ZJ: Kratzer an der Gondel, scharfe Riefen, Kontaktpunkt beim Rammen

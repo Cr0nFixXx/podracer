@@ -24,6 +24,7 @@ Stand 26.12.2026, neu gefasst mit Schritt 1P. [Grafikkette](grafik.md) · [Fahrp
 ## Wetter im Bild
 
 - **Nebelkörper** ([localFog.ts](../../src/game/render/localFog.ts)) stehen an Merkmalen der Strecke, nie zufällig. Neue Arten über `MIST` und `fogBodies`. `FOG_CAP` nicht erhöhen: Ein Gegner im dichtesten Nebel bleibt sichtbar.
+- **Dampf nach dem Regen** (`steamOf`, Art `steam`): nur Baroonda und schwach Malastare. Er folgt der Nässe der Strecke, nicht der Uhr: nichts im Regen, am meisten direkt danach, nach rund 45 s vorbei. Neue Schwaden stehen neben der Straße, über der Fahrbahn bleiben sie unter 5 m.
 - **Sturmfront:** `frontAt` hält 330 m Abstand. Nie über die Fahrbahn ziehen lassen.
 - **Belag** ([coat.ts](../../src/game/render/coat.ts)) gilt für das ganze Feld und ist reine Optik. Neue Pod-Materialien über `coated()` führen, sonst glänzt ein Teil im Sandsturm wie gewaschen.
 - **Linse:** feine Tropfen aus `visorTile(…, true)`, der größte misst 2,2 % der Bildhöhe. Unter Dächern keinen neuen Eintrag, Restwasser abfließen lassen. Auch Seen und Pfützen benetzen die Linse.

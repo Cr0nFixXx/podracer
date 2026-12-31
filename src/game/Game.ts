@@ -9,7 +9,7 @@ import { endWalls, startWalls } from './wallCrew';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { HotLand, isHot } from './render/hotLand';
-import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
+import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, steamOf, upwindEdge } from './render/localFog';
 import { ashHaze, ashWave, fallsAsh } from './ashRain';
 import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
@@ -1408,7 +1408,8 @@ export class Game {
   /** Mist where the land holds it, and the wall of a storm behind the upwind edge of the track (render/localFog.ts). Looks only. */
   private feedMist(air: AirVolume) {
     const fx = this.env, world = this.td.def.theme, m = this.mist, amount = Math.min(1.5, 0.55 + 0.95 * fx.volFog + 0.25 * fx.night) * (this.profile.gfx.mist ?? 1);
-    m.picker.pick(this.camera.position, (i, b, k) => air.bodies.set(i, b, k * amount)); air.bodies.tint.setRGB(...mistTint(world));
+    const steam = this.envBuild.rainRoad ? steamOf(world, this.wet, fx.rain, fx.night) : 0; // (the forest after the rain)
+    m.picker.pick(this.camera.position, (i, b, k) => air.bodies.set(i, b, b?.kind === 'steam' ? k * steam * (this.profile.gfx.mist ?? 1) : k * (amount + 0.8 * steam), steam), steam); air.bodies.tint.setRGB(...mistTint(world));
     air.bodies.air.copy(this.fog.color.value).multiplyScalar(MIST_LEVEL);
     const wall = (fx.gust === 'dust' || fx.gust === 'snow') ? fx.gustAmt * this.wxQ : 0;
     if (wall > 0) { air.front.colour.set(fx.gustColor); air.front.air.copy(this.fog.color.value); }
