@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -73,7 +73,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZO: Kufen, Träger und Schürzen aus Blender (Widder, Ironclad, Gabbro), Einlauf des Ironclad frei, neuer Test (Issue 32)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
-   - [ ] *3ZT: Merge mit Teil 2 (`7a0b78a`)*
+   - [x] *3ZT: Merge mit Teil 2 (`7a0b78a`)*
+   - [ ] *3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora*
 
 ## Regeln (Nachträge):
 
@@ -101,7 +102,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZT
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `VERIFIED` für `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
 - **Sitzung 32, 3ZT, Merge von Teil 2 (`7a0b78a`):** ohne Konflikt, keine Pod-Datei berührt. Dort am 31.12. 15:05 mit allen fünf Pflichtprüfungen bestanden. Bringt Druckmodule auf Ando Prime, die schwimmende Stadt auf Aquilaris, den Bericht zum Kronendach-Ring und die Speicherlösung aus Issue 51 (`tools/ci/parallel.mjs` wählt die Zahl der Prozesse nach freiem Speicher und wiederholt abgebrochene einzeln). Nicht übernommen: `424c4d4` und `75b2a82`, dort noch ungeprüft.
 - **Sitzung 32, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535` (nur Dateirechte). Beides vom Remote geholt. Auf beiden Maschinen lag nichts Ungesichertes. Branch-Namen in den Dokumenten sind aktuell, die alten stehen nur noch als Herkunftsvermerk.
@@ -220,8 +221,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **Bildrate auf „Ultra“** für 3ZQ bis 3ZS messen (`paar27.sh f281349 a1c336b "neu alt neu alt" ultra`), nur bei ruhiger Maschine.
-3. **Pflichtprüfung für 3ZT** (`gates.sh`), erst nach der Messung aus Punkt 2 starten: Beide Maschinen teilen sich einen Rechner. Danach nächster Merge von Teil 2, sobald dort ein Stand nach `7a0b78a` geprüft ist.
+2. **3ZU abschließen:** Tragwerk auf „Hoch“ und Streben des Aurora bauen, im Bild prüfen, Pflichtprüfung.
+3. **Bildrate auf „Ultra“** für 3ZQ bis 3ZU messen (`paar27.sh f281349 <neu> "neu alt neu alt" ultra`), nur wenn weniger als 8 GB der Karte fremd belegt sind.
+4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `7a0b78a` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -300,7 +302,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| ausstehend | 3ZT | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | startet nach der Bildratenmessung |
+| 31.12. 20:09 | 3ZT | `0dbb275` | `gates.sh` am Stück (vier Testprozesse, Zahl selbst gewählt), CPU-Maschine | PASS | 622 von 622 Modultests, alle Strecken, Netz (HTTP 200) und Builds grün |
+| 31.12. 19:56 | 3ZQ bis 3ZS | `f281349`, `a1c336b` | `paar27.sh … ultra`, GPU-Maschine | BLOCKED | abgebrochen: 15,2 von 16 GB der Karte fremd belegt, der Lauf tauschte nur noch Speicher |
 | 31.12. 16:41 | 3ZR, 3ZS | `a1c336b` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 622 von 622 Modultests, alle Strecken, Netz und Builds grün |
 | 31.12. 16:28 | 3ZR, 3ZS | `5d4f466` | Rennen auf `boonta`, Starling, Kestrel, Nautil, volle Luftbremse, WebGPU (`serie.sh`) | PASS | sechs Bilder, 0 Meldungen, vor der letzten Korrektur |
 | 31.12. 16:28 | 3ZR, 3ZS | Arbeitsstand | alle 13 neuen Teile nach den Regeln des Tests `Blender`, Audit aller 26, sechs Testgruppen | PASS | erste Fassung FAIL: Gabbro 114 Dreiecke über der Grenze, seine Streben jetzt einfacher |
@@ -477,7 +480,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZT: Merge von Teil 2 (`7a0b78a`), Sitzung 32
+- `THIS` Quittung für `0dbb275`
+- `0dbb275` 3ZT: Merge von Teil 2 (`7a0b78a`), Sitzung 32
 - `e52840b` Quittung für `a1c336b`
 - `a1c336b` 3ZS: abgenutzte Kanten am Schwebewerk, umgeklappte Dreiecke an der Finne der Helix behoben
 - `5d4f466` 3ZS: Leitwerke von Kestrel, Nautil und Helix aus Blender (Pflichtprüfung nicht bestanden)
