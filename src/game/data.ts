@@ -286,7 +286,7 @@ export const THEMES: Record<string, ThemeDef> = {
   oovo: {
     // Session 20: the sun stands higher (8° → 19°) and the fill light is a little stronger – the track now runs over a real moon surface
     id: 'oovo', name: 'Oovo IV', skyTop: '#02030a', skyHorizon: '#10141f', sunColor: '#f4efe6', sunElev: 19, sunAz: 200, clouds: 0.0,
-    fogColor: '#0a0e18', fogDensity: 0.00004, sunIntensity: 4.9, hemiSky: '#30333b', hemiGround: '#2b2927', exposure: 1.05,
+    fogColor: '#0a0e18', fogDensity: 0.00004, sunIntensity: 4.9, hemiSky: '#aba095', hemiGround: '#5c564f', exposure: 1.05, // (2QC: the light of the great planet. Without it the road was black wherever the sun did not reach it)
     road: 'oovoRoad', wall: 'rock', ground: 'oovoWall', // (2Q: gorges and tunnels are cut from the rock of the moon, not lined with plates of the station)
     palette: { road: ['#37363a', '#4c4b4c', '#6b6968'], wall: ['#35373b', '#565960', '#84878d'], ground: ['#1b1a19', '#2a2826', '#403d3a'] },
     decor: ['asteroids', 'cells', 'satellites', 'antennas', 'debris'], ambient: 'sparkle', terrain: 'prison', barrierColor: '#ffcf9a', // (2Q: few warm lamps, no blue strips)

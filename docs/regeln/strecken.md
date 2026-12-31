@@ -183,6 +183,7 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 ## Mond ohne Luft: Aufsteller, Sperrzonen und Röhren auf Oovo IV (29.12.2026, 2Q, 2QA, 2QB)
 
+- **Das Licht im Schatten kommt vom Riesenplaneten** (31.12.2026, 2QC): `hemiSky` und `hemiGround` der Welt `oovo`. Dunkler gestellt ist die Fahrbahn dort schwarz und bei Tempo nicht zu lesen.
 - **Der Aufsteller aus [aquilaris.ts](../../src/game/courses/aquilaris.ts) gilt für alle Welten.** Eine neue Strecke trägt ihren Plan in `PLANS` ein, dazu `REACH`, `LIFT` und `FAR` je Teil ([oovo.ts](../../src/game/courses/oovo.ts)). `snug: true` stellt lange Felswände nach ihrer Dicke an die Bahn, ohne diesen Schalter fallen die großen weg.
 - **Wo etwas Festes steht, darf kein Stollen hin:** `tunnels.keep` in `data.ts` nennt gesperrte Abschnitte als Bruchteile der Runde. Der Zellenhof (`sites` in [detention.ts](../../src/game/detention.ts)) und seine Sperrzone gehören zusammen, beide zugleich ändern (`ONLY='detention:'`).
 - **Schwerelosröhren nicht schmaler als 27 m halbe Breite:** Die Felsbrocken kehren 20 m über der Achse zurück (`ONLY='zerog:'`).
@@ -202,6 +203,8 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 ## Malastare und Mustafar (30.12.2026, 2MR, 2NR)
 
+- **Ein Belag aus Platten braucht einen gemeinsamen Ton** (31.12.2026, 2MS): Je Platte höchstens 7 % Helligkeit zufällig, nie die Farbe. Rost, Staub und Abrieb kommen aus Rauschen, das über die Fugen läuft. Hängt die Farbe an der Nummer der Platte, entsteht ein Fliesenmuster.
+- **Feines Korn nie aus einer einzelnen Lage Rauschen unter 1 m Kachel:** Zwei Lagen gegeneinander drehen und mit breiterem Rauschen verziehen, sonst sieht man die Wiederholung.
 - **Vier Strecken, vier Bauweisen, kein gemeinsames Teil:** Siedewerk, Gasstecher, Gusswerk, Pegelwärter. Pläne in [malastare.ts](../../src/game/courses/malastare.ts) und [mustafar.ts](../../src/game/courses/mustafar.ts), Brücken und Ränder in [emberBridges.ts](../../src/game/emberBridges.ts).
 - **Hat eine Strecke schon eigene Orte, kommt der Plan dazu:** `planned(new Alt(o), o)` in `courses/index.ts`, und `avoid` im Plan hält neue Bauten von den alten fern.
 - **Felswände immer beidseitig ausformen** (`wand` in [malastare.py](../../tools/blender/malastare.py)). Das Spiel dreht fast die Hälfte um 180 Grad. Vorderseite am Boden höchstens 12 m vor der Mitte, sonst ragt sie in die Bahn.

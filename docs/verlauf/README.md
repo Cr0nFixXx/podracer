@@ -6,6 +6,8 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Stahlbelag auf Malastare, Licht im Schatten auf Oovo IV](2026-12-31-stahlbelag-mondlicht.md) | Rundfahrt über alle 17 Strecken mit 68 Blicken, Bilder vorher und nachher an vier Stellen, Pflichtlauf. WebGL2 nicht angesehen |
+| 31.12. | [Der Fels entsteht in mehreren Workern, kein weißer Schimmer mehr](2026-12-31-fels-worker.md) | Laden alt gegen neu im Wechsel auf drei Strecken, Fels aus einem und aus mehreren Workern Zahl für Zahl gleich, ein neuer Modultest, Messung zerrissener Wände auf sieben Strecken, Bild vorher und nachher. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Das Gelände entsteht nebenher](2026-12-31-gelaende-worker.md) | Laden alt gegen neu auf zwei Strecken, Gelände aus Worker und Seite Bit für Bit gleich auf sechs Strecken, ein neuer Modultest, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Neustart in drei Sekunden statt vierzig](2026-12-31-neustart.md) | Welt vor dem Rennen gegen Welt nach Schaden und Neustart, je Netz, auf sieben Strecken, Modultest über alle 17, Knopf im fertigen Spiel, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Aufwärmen in Häppchen, ehrlicher Ladebalken](2026-12-31-aufwaermen.md) | Laden alt gegen neu im Wechsel, Balken gegen echte Zeit, Bild alt gegen neu auf WebGPU und WebGL2, drei neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |

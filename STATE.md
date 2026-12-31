@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `cb53874c845d06b24a09072a29a60210220dce5f`
+**Last Successful Commit:** `e28d57760903a3fa73b0e4053d167509e1fc3359`
 
 **Remote:** `origin`
 
@@ -88,7 +88,7 @@ Part of the Skill: arena-wa-state
    - [x] *2KZE: Wüste: Boden der Arena ohne Grünstich, Sandrippel ohne Fell*
    - [x] *2KZF: Wüste: eigene Kurvenweiser je Strecke aus Blender statt moderner Pfeiltafeln*
    - [x] *2KZG: Boonta-Kessel: Wand mit gezogener Textur quer über der Strecke (Issue #35)*
-   - [ ] *2KZH: Wüste: weißer Schimmer vor dem Racer entfernt (Issue #33), Felswände auf zerrissene Flächen gemessen*
+   - [x] *2KZH: Wüste: weißer Schimmer vor dem Racer entfernt (Issue #33), Felswände auf zerrissene Flächen gemessen*
    - [x] *2LR: Ando Prime neu: Gletscherlandschaft statt glatter Hänge, je Strecke ein eigener Plan (Go vom 29.12.2026 in Issue #34)*
    - [x] *2LS: Ando Prime: eigene Bauteile je Strecke aus Blender*
    - [x] *2LT: Ando Prime: Gabelungen, gleichwertige Nebenstrecken, eigene Abkürzungen (beide Strecken)*
@@ -116,6 +116,8 @@ Part of the Skill: arena-wa-state
    - [x] *2RB: Prismen-Ring*
    - [x] *2MR: Malastare neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
+   - [ ] *2MS: Malastare-100-Sprint: Stahlbelag ohne Fliesenmuster*
+   - [ ] *2QC: Oovo IV, beide Strecken: Fahrbahn im Schatten lesbar*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -131,7 +133,7 @@ Part of the Skill: arena-wa-state
    - [x] *4CC: Aufwärmen in Häppchen mit ehrlichem Ladebalken, gleiche Shadertexte teilen, Texturen zusammen bestellen*
    - [x] *4CD: Neustart ohne neues Laden (41 s → 3 bis 5 s auf der Sandbox)*
    - [x] *4CE: Gelände in einem eigenen Worker*
-   - [ ] *4CF: Schluchtwände auf mehrere Worker verteilt, Gelände auch auf den sieben Schluchtstrecken im Worker*
+   - [x] *4CF: Schluchtwände auf mehrere Worker verteilt, Gelände auch auf den sieben Schluchtstrecken im Worker*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -167,9 +169,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4CF
+**Step:** 2QC
 
 **Status:** `PENDING_CHECKS`
+
+**2MS und 2QC:** Rundfahrt über alle 17 Strecken (68 Blicke aus Fahrersicht, Ultra). Keine Löcher und keine schwebenden Hänge gefunden, dafür zwei Mängel, beide behoben: Der Stahlbelag des Malastare-100-Sprints sah aus wie bunte Fliesen (`refineryGround.ts`), und auf beiden Strecken von Oovo IV war die Fahrbahn im Schatten schwarz (`data.ts`, Licht des Riesenplaneten). [Bericht](docs/verlauf/2026-12-31-stahlbelag-mondlicht.md)
 
 **4CF:** Sitzung 58 (Agent 9D). Mehrere Worker bauen je einen Anteil der Schluchtwände (`dealWalls` und `share` in `canyon.ts`), der erste sammelt sie ein und macht Rand, Felsfuß und Bündelung (`landFirst` in `landWork.ts`). Die Helfer sprechen direkt mit ihm. Fällt einer aus, baut er dessen Anteil selbst. Zahl der Worker: ein Drittel der Kerne, höchstens vier. Ab drei Workern entsteht auch das Gelände nebenher. In Node, Ultra, drei Worker: Boonta-Kessel 26,3 → 12,0 s, Dschungelfluss 21,1 → 10,9 s, Heulerschlucht 20,7 → 10,2 s, Zahl für Zahl gleich. Im Browser (GPU-Sandbox, Ultra, alt und neu im Wechsel): Boonta-Kessel 44,3 → 41,5 s, Dschungelfluss 53,0 → 48,6 s, Frostspalt-Ring 49,5 → 44,8 s, Warten auf den Fels 0 ms. Dritter Satz Marken für den Ladebalken.
 
@@ -198,7 +202,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Bis dahin 4CF und 2KZH abnehmen:** `s58_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates58.txt`. Danach der Rest von 4B.
+2. **Bis dahin 2MS und 2QC abnehmen:** `s58_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates58.txt`. Danach leeres Land neben den beiden Strecken von Malastare (Erzählorte, Bauteile aus Blender), dann der Rest von 4B.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
@@ -258,6 +262,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/refineryGround.ts`, `data.ts` (Licht der Welt `oovo`): Stahlbelag und Licht im Schatten (2MS, 2QC).
 - `src/game/loadShare.ts` (`BESIDE`), `canyon.ts` (`dealWalls`, `share`, `WALL_GRID`), `landWork.ts` (`landFirst`, `wallOrder`, `joinWalls`, `landCrew`), `landWorker.ts`, `Game.ts` (ein Aufruf), `tools/ci/unit.ts` (ein neuer, ein geänderter Test): Wände auf mehrere Worker verteilt (4CF).
 - `src/game/render/hotLand.ts`, `atmosphere.ts`, `tools/ci/splitter.ts` (neu), `unit.ts`: Luftspiegelung entfernt, Messung zerrissener Wände (2KZH).
 - `src/game/landWork.ts`, `landWorker.ts`, `terrain.ts` (`terrainLeaves`, `buildTerrain`), `world.ts`, `Game.ts` (ein Aufruf), `loadShare.ts`, `tools/ci/unit.ts` (ein Test): Gelände im Worker (4CE).
@@ -318,6 +323,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4CF, 2KZH:** Fels in mehreren Workern, kein weißer Schimmer mehr. Beleg: Pflichtprüfungen auf `e28d57760903a3fa73b0e4053d167509e1fc3359`, [Bericht](docs/verlauf/2026-12-31-fels-worker.md).
 - **4CE:** Gelände im Worker auf den zehn Strecken ohne Felsrand. Beleg: Pflichtprüfungen auf `cb53874c845d06b24a09072a29a60210220dce5f`, [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md).
 - **4CB:** Ladezeit rund halbiert, Ruckler in der Fahrt. Beleg: Pflichtprüfungen auf `378842771c86927f010945f2711a2af597b865e6`, [Bericht](docs/verlauf/2026-12-30-ladezeit.md).
 - **4CA:** Shadertexte vor dem Start. Beleg: Pflichtprüfungen auf `829e9bc345a84b606916ad5bd25a9ad82348cf0f`, [Bericht](docs/verlauf/2026-12-30-verdeckung.md).
@@ -364,7 +370,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 2026-12-31T00:46Z | 4CE | `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f` | Laden auf Boonta-Kessel mit beiden Workern | FAIL | 55,0 s, 15,0 s Warten auf den Fels. Gelände-Worker dort abgeschaltet. |
-| 2026-12-31T02:00Z | 4CF, 2KZH | `THIS` | `s58_gates.sh` auf der CPU-Sandbox, Ladezeit alt gegen neu, Bilder der Wüste | PENDING | |
+| 2026-12-31T02:26Z | 2MS, 2QC | `THIS` | `s58_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T02:24Z | 2MS, 2QC | Arbeitsbaum | Bilder alt gegen neu an sechs Stellen (GPU-Sandbox, Ultra), Typprüfung | PASS | Fliesenmuster weg, Fahrbahn im Schatten erkennbar. WebGL2 nicht angesehen. |
+| 2026-12-31T02:11Z | 4CF, 2KZH | `e28d57760903a3fa73b0e4053d167509e1fc3359` | Rundfahrt über alle 17 Strecken, je vier Blicke aus Fahrersicht (GPU-Sandbox, Ultra) | PASS | Keine Löcher, keine schwebenden Hänge, kein Schimmer. Zwei andere Mängel gefunden (2MS, 2QC). |
+| 2026-12-31T02:11Z | 4CF, 2KZH | `e28d57760903a3fa73b0e4053d167509e1fc3359` | `s58_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T02:02Z | 4CF | `6ffbbda61bb43d548a5e3cdd0d5157e32dcbcfd4` | Ladezeit alt (`cb53874`) gegen neu im Wechsel, drei Strecken, GPU-Sandbox | PASS | 44,3 → 41,5 s, 53,0 → 48,6 s, 49,5 → 44,8 s. Ladebalken bis 8,3 % daneben, Marken danach angepasst. |
 | 2026-12-31T01:55Z | 4CF | Arbeitsbaum | Prüfsummen: ein Worker gegen drei (Ultra, Node), alter gegen neuen Stand, Modultests `land:` | PASS | Boonta-Kessel, Dschungelfluss, Heulerschlucht gleich, `gleich.ts` auf Boonta-Kessel und Frostspalt-Ring gleich. |
 | 2026-12-31T01:43Z | 2KZH | Arbeitsbaum | `splitter.ts` auf sieben Strecken | PASS | 238, 11, 0, 0, 113, 26 und 233 m² (Boonta, Arena, Dünenpass, Frostspalt, Heulerschlucht, Dschungelfluss, Kronendach). |
@@ -584,7 +593,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 - **Bildprüfstand:** Ohne `ultra` in der Adresse gilt Geometriestufe 2. Für Abnahmebilder immer `ultra&engine=next&…`.
 - **Rechenzeit der Wände (29.12.2026):** beim Laden rund 40 % mehr als vor 2KZD (Node, CPU-Sandbox). Im Browser nicht gemessen, gehört in 4B und 4C.
 - **SSH bricht nach längeren Läufen ab:** Verbindung neu aufbauen, kurze Abfragen statt langer Warteschleifen.
-- **Kleiner Spalt in der Wandkrone (28.12.2026):** Boonta-Kessel bei 50 % der Runde, rechts oben. Seit 2KZD liegt der Deckel überall über dem Land, an dieser Stelle nicht nachgesehen. Nächste Aktion: Abschluss der Wand (`lid0` in `canyonWalls`) dort prüfen, wo das Land hinter der Krone wieder abfällt.
+- **Erledigt: kleiner Spalt in der Wandkrone (31.12.2026):** Boonta-Kessel bei 50 % der Runde, in drei Blicken in Ultra nicht mehr zu sehen.
 - **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
 - **Sättel neben Brücken (28.12.2026):** von oben gesehen noch breite, glatte Schrägen, etwa Arena bei Sample 964 und 1.928. Aus Fahrersicht unauffällig. Nächste Aktion: Oberseite in `canyonWalls` (Deckel, `roof`) mit Schutt und Stufen versehen.
 - **Netztest unter Last:** `net` kann im Parallellauf die Grenze von 40 s reißen, wenn die anderen Agenten rechnen. Dann den Lauf wiederholen.
@@ -599,7 +608,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CF: Marken des Ladebalkens für den neuen Ablauf.
+- `THIS`: 2MS: Stahlbelag Malastare; 2QC: Licht im Schatten auf Oovo IV; 4CF, 2KZH: Quittung und Bericht.
+- **`e28d57760903a3fa73b0e4053d167509e1fc3359`:** 4CF: Marken des Ladebalkens für den neuen Ablauf.
 - `6ffbbda61bb43d548a5e3cdd0d5157e32dcbcfd4`: 4CF: Schluchtwände auf mehrere Worker verteilt; 2KZH: Luftspiegelung entfernt; 4CE: Quittung.
 - **`cb53874c845d06b24a09072a29a60210220dce5f`:** 4CE: Gelände-Worker nur auf Strecken ohne Felsrand, zwei Sätze Marken für den Ladebalken.
 - `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f`: 4CE: Gelände im Worker; 4CD: Quittung. Machte den Boonta-Kessel langsamer.
