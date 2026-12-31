@@ -7,7 +7,6 @@ import { CAGE_ARC_STEP } from './podEngines';
 import { ALLOY, bend, forgeLevel, sweep, wing } from './forge';
 import { STACK_TRAVEL } from './podRide';
 import { cast, type CastStep } from './forge/cast';
-import { skidStruts } from './podCells3';
 import { feeler, springCanard } from './podWings';
 import { type MatKey, type PartBuilder, M4, cyl, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
@@ -70,6 +69,11 @@ const MAIN: BinderLink[] = [{ a: 0, b: 1 }];
  *  so the pod drives exactly as before (decision "old pods: look only"; `tools/ci/pods-shapes.json` does not move). */
 const raised = (y: number, up: number) => ({ y: y + up, keel: up });
 const SEC: [number, number, number] = [0, 0, 3]; // secondary paint
+/** A part from Blender (src/assets/pods/blender) at its place. `hi` = the player's pod and a rival close by, the others take the thin fourth step. */
+const forged = (pb: PartBuilder, name: string, hi: boolean, m: THREE.Matrix4) => {
+  for (const c of cast(name, (hi ? forgeLevel() : 3) as CastStep)) { pb.alloy = c.alloy; pb.add(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.key === 'hull2' ? SEC : undefined); }
+  pb.alloy = 0;
+};
 const SIDES = [-1, 1];
 /** suffix of a paired Bruchteil id: left engine side (x < 0) / right */
 const LR = (sd: number) => (sd < 0 ? 'L' : 'R');
@@ -110,8 +114,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         // the same swept fin on the back of both engines, a skid under the belly (Blender, gabbro.py)
         for (const [id, sd] of [['fin', -1], ['stub', 1]] as const) pb.brk(id, () => { for (const c of cast('gabbro_finne', (hi ? forgeLevel() : 3) as CastStep)) { pb.alloy = c.alloy; pb.add(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, M4.t(sd * 2.4, 1.268, 2 + 1.98), c.key === 'hull2' ? [0, 0, 3] : undefined); } pb.alloy = ALLOY.own; });
         for (const sd of SIDES) {
-          pb.add('steel', rbox(0.34, 0.045, 2.5, 0.016), M4.t(sd * 2.4, -1.395, 2 - 0.1));
-          for (const z of [-1.0, 0.0, 1.0]) for (const e of SIDES) pb.add('dark', rbox(0.05, 0.22, 0.13, 0.012), M4.trs(sd * 2.4 + e * 0.11, -1.29, 2 + z, 0, 0, e * 0.16));
+          forged(pb, 'gabbro_kufe', hi, M4.t(sd * 2.4, 0, 0));
         }
       },
     };
@@ -220,14 +223,11 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       cockpit: { hw: 0.82, len: 2.2, ...raised(0.35, 0.6), z: -5.5, pilot: 0.95, far: 'disc' }, binders: MAIN, livery: 3,
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
-          pb.add('dark', rbox(0.3, 0.3, 3.6, 0.06), M4.trs(sd * 2.3, 0.55, 3.0, -0.31, 0, 0));
-          pb.add('hazard', rbox(0.32, 0.06, 1.2, 0.02), M4.trs(sd * 2.3, 0.73, 3.0, -0.31, 0, 0));
-          // Session 20: armour skirts outboard of the lower engines, a second girder and bumper horns on the upper ones
-          pb.brk('skirt' + LR(sd), () => { // Bruchteil
-            pb.add('steel', rbox(0.07, 1.4, 1.0, 0.025), M4.trs(sd * 3.64, -0.5, 1.88, 0, 0, sd * 0.08)); // (beside the nose: behind it the door of the boiler opens)
-            if (hi) for (let i = 0; i < 5; i++) pb.add('chrome', cyl(0.035, 0.035, 0.03, 6), M4.trs(sd * 3.685, -0.1 - (i % 2) * 0.7, 1.5 + i * 0.19, 0, 0, Math.PI / 2));
-          });
-          pb.add('dark', rbox(0.22, 0.22, 3.2, 0.05), M4.trs(sd * 2.3 + sd * 0.7, 0.2, 2.6, -0.31, 0, 0));
+          // plan step 3ZO: two lattice girders per side carry the upper engine and pass the intake of the lower one outside (the beams before them ran through its
+          // mouth), between them the flame, below it a heat shield on the crown of the lower engine
+          forged(pb, 'ironclad_traeger', hi, M4.t(sd * 2.3, 0, 0)); forged(pb, 'ironclad_flammblech', hi, M4.t(sd * 2.3, -0.4, 0));
+          for (const a of SIDES) pb.add('hazard', rbox(0.014, 0.10, 0.62, 0.004), M4.trs(sd * 2.3 + a * 0.800, 0.690, 3.30, 0.03, a * 0.073, 0));
+          pb.brk('skirt' + LR(sd), () => forged(pb, 'ironclad_schuerze', hi, sd > 0 ? M4.trs(3.64, -0.5, 1.88, 0, 0, 0.08) : M4.mirrorX().multiply(M4.trs(3.64, -0.5, 1.88, 0, 0, 0.08)))); // Bruchteil: cast armour beside the nose, behind it the door of the boiler opens
           for (const a of SIDES) pb.add('chrome', lathe(prof([[0.09, 0], [0.05, 0.3], [0, 0.7]]), hi ? 8 : 5, 0), M4.t(sd * 2.3 + a * 0.8, 1.45 + 0.8, 8.3));
         }
       },
@@ -259,8 +259,8 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         for (const sd of SIDES) {
           // plan step 3ZC: the ram with its plough in front of every engine, a skid plate below
           const x = sd * 2.4;
-          pb.brk('hoop' + LR(sd), () => { for (const c of cast('widder_ramme', (hi ? forgeLevel() : 3) as CastStep)) { pb.alloy = c.alloy; pb.add(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, M4.t(x, 0, 3), c.key === 'hull2' ? [0, 0, 3] : undefined); } pb.alloy = 0; }); // Bruchteil
-          pb.brk('skid' + LR(sd), () => { pb.add('dark', rbox(1.1, 0.08, 2.3, 0.03), M4.t(x, -1.42, 1.75)); skidStruts(pb, x, 1.75); }); // Bruchteil
+          pb.brk('hoop' + LR(sd), () => forged(pb, 'widder_ramme', hi, M4.t(x, 0, 3))); // Bruchteil
+          pb.brk('skid' + LR(sd), () => forged(pb, 'widder_kufe', hi, M4.t(x, 0, 0))); // Bruchteil: two runners, belly plate, sprung legs (plan step 3ZO)
         }
       },
     };

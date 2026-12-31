@@ -500,7 +500,9 @@ def starling_feder():
 
     def f():
         sheet(STARLING, A, (-1.40, 1.42), 'hull', th=0.011, grid=(4, 8), rim=0.026, bev=0.0035)
-        ply(STARLING, (lambda t: 90 - 2.2 - 1.2 * t, lambda t: 90 + 2.2 + 1.2 * t), (-1.22, 1.30), 'steel', 'polished', 0.012, grid=(1, 8))
+        # the quill: a dark foot riveted to the feather, a narrow ridge on it (polished all over it only mirrored the sky and looked like a strip of paper)
+        ply(STARLING, (lambda t: 90 - 2.2 - 1.2 * t, lambda t: 90 + 2.2 + 1.2 * t), (-1.22, 1.30), 'steel', 'graphite', 0.007, grid=(1, 8))
+        ply(STARLING, (lambda t: 90 - 0.75 - 0.45 * t, lambda t: 90 + 0.75 + 0.45 * t), (-1.17, 1.27), 'steel', 'titan', 0.021, grid=(1, 8))
         for i in range(by(3, 7, 7)):   # barbs, swept back from the quill
             z = -0.44 + i * 1.62 / (by(3, 7, 7) - 1)
             for q in SIDES:

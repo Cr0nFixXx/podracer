@@ -89,7 +89,7 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 10. **Größe:** `triebwerk.json` liegt seit 31.12.2026 in `src/assets/kits/` und ist im Bau eine eigene Datei (Issue 49). [castData.ts](../../src/game/forge/castData.ts) meldet sie an, `loadCasts()` muss fertig sein, bevor der erste Pod entsteht (`Game.ts`, `showroom.ts`). `cast.ts` darf keine Daten importieren: Der Fels-Worker erreicht es. Einzeldatei-Builds entfallen vorerst (Issue 42). Früher galt: `triebwerk.json` steckt in der Einzeldatei. Mit 1,62 MB läuft `npm run build`, mit 1,88 MB scheiterte er am 29.12. unter Node 20 am Speicher. Vor jedem Commit unter Node 20 bauen.
 11. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
 12. **Offene Technik ist Pflicht** (Issue 32, 29.12.): Jeder Racer hat ein Teil `<name>_technik` aus dem Bausatz (`loom`, `hose`, `board`, `louvre`, `grid`, `comb`, `cooler`, `valve`, `junction`). Jedes Stück hat einen Grund: Kabel laufen von Kasten zu Kasten, Gitter liegen über Heißem. An den Klappen vorbei planen, Leitungen auf „Hoch“ dünn lassen.
-13. **Front:** Nichts steht vor dem Einlass (Issue 32, 30.12.): keine Speichen, Leitschaufeln, Visiere, Ringe oder Halterungen vor dem ersten Laufrad, das prüft der Test `Einlässe:`. Leitschaufeln stehen hinter dem Fan. Ein Kegel sitzt auf der Nabe, nie auf Streben. Kein Rohrkäfig, kein Drahtkorb, keine blanken Rahmen. Der Spinner bleibt unter 40 % des Fans (Test). Scheinwerfer sind flache Leisten (`lampPlans` in `lights.ts`), höchstens 10 cm hoch.
+13. **Front:** Nichts steht vor dem Einlass (Issue 32, 30.12.): keine Speichen, Leitschaufeln, Visiere, Ringe oder Halterungen vor dem ersten Laufrad, das prüft der Test `Einlässe:`. Leitschaufeln stehen hinter dem Fan. Ein Kegel sitzt auf der Nabe, nie auf Streben. Kein Rohrkäfig, kein Drahtkorb, keine blanken Rahmen. Der Spinner bleibt unter 40 % des Fans (Test). Scheinwerfer sind flache Leisten (`lampPlans` in `lights.ts`), höchstens 10 cm hoch. Der zweite Test `Einlässe:` prüft auch Kufen, Träger und Schürzen aus `podLayouts.ts` (31.12.2026).
 14. **Klappen vergrößern** mit `grown(teil, breite, länge)` in `triebwerk.py`, danach Breite, Länge und Stangenauge in `podCells3.ts` anpassen. Grenzen setzen die Tests `Zellen:` (Pod-Mitte, feste Teile) und `Anbauteile:` (tiefere Ruder schieben das Düsen-Zubehör in die Klappen).
 15. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, in Platten abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
 16. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
@@ -115,6 +115,13 @@ Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywo
 - **Bilder mit Streifer:** `look(…, { rub: [[z, -1, 0, 8]] })`, z = Stelle in Fahrtrichtung, -1 = Bande rechts, 8 = m/s. Mehrere Einträge sind mehrere Berührungen.
 - **Stil-Teile auf Blechen (31.12.2026):** `kitHome` nennt das Blech, auf dem die meisten Füße stehen, `bankSkins` braucht dafür die Nummer des Triebwerks (`index`). Ihre Dreiecke liegen im selben Bruchstück wie das Blech, Ausblenden und Abflug folgen von selbst.
 - **Klappen beim Knall:** Der Spieler-Pod gibt sie der `Shell` als `flapId(k)` mit, sie gehen nur bei `burst()`. Eine neue Klappenart braucht dafür nichts.
+
+### Kufen, Träger, Schürzen (31.12.2026, 3ZO)
+
+1. **Keine Kästen.** Was zwischen und unter den Triebwerken hängt, kommt aus Blender ([tragwerk.py](../../src/assets/pods/blender/tragwerk.py)) und wird mit `forged(pb, name, hi, m)` gesetzt. `rbox` nur noch für Kleinteile und Warnstreifen.
+2. **Für entfernte Gegner** im Teil einen Zweig `if COARSE:` mit wenigen Quadern anlegen. `thin` kann Teile aus vielen kleinen Körpern nicht weiter ausdünnen.
+3. **Jeden Pod auch von unten und von oben ansehen**, bevor er als fertig gilt. Berichtsbilder von schräg vorn haben diese Stellen verdeckt.
+4. **Was kostet ein Teil?** `blender -b -P /root/vorlagen/zaehl.py -- <teil> …` auf der GPU-Maschine zählt Dreiecke je Baustein.
 
 ### Looks, Bleche und Klappen zum Tauschen (30.12.2026, 3ZH)
 

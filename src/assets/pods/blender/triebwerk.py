@@ -190,7 +190,7 @@ def widder_heck():
         put(snake(path, lambda t: (0.066 * (1 - t) ** 0.7 + 0.010) * (1 + (0.07 * abs(sin(t * 40)) if Q else 0)), by(6, 10, 18)), 'steel', 'titan')
 
 
-for script in ('bausatz.py', 'bauart.py', 'block_a.py', 'gabbro.py', 'klappen.py', 'karosserie.py', 'block_b.py', 'muster.py'):
+for script in ('bausatz.py', 'bauart.py', 'block_a.py', 'gabbro.py', 'klappen.py', 'karosserie.py', 'block_b.py', 'muster.py', 'tragwerk.py'):
     exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), script)).read(), script, 'exec'))
 
 # fifth draft: wider and longer flaps
@@ -210,6 +210,7 @@ ROUND = (8, 2, 16)
 SOIL = dict(steel=0.27, dark=0.18, copper=0.30, chrome=0.10, hull=0.10, hull2=0.12)
 PARTS.update(B_PARTS)
 PARTS.update(M_PARTS)
+PARTS.update(TRAG_PARTS)
 SHARED = tuple(PARTS)
 # triangles of the fourth step
 FAR = dict(widder_technik=420, nautil_technik=420, kestrel_technik=420, helix_technik=420, widder_motor=2900, widder_brenner=560, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=2700, nautil_rohr=190, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
@@ -218,4 +219,5 @@ FAR = dict(widder_technik=420, nautil_technik=420, kestrel_technik=420, helix_te
            gabbro_motor=1900, gabbro_technik=300, gabbro_kopf=420, gabbro_schaufel=130, gabbro_finne=150, klappe_sieb=150, klappe_lamelle=150, klappe_kralle=150, gabbro_lenk=60, gabbro_ruder=40, ironclad_motor=1500, ironclad_technik=300, ironclad_luke=110, ironclad_lenk=50, ironclad_ruder=40)
 FAR.update(B_FAR)
 FAR.update(M_FAR)
+FAR.update(TRAG_FAR)
 run()

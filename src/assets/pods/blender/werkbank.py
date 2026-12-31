@@ -453,7 +453,10 @@ def bake(name):
             T3 = I.reshape(-1, 3)
             face = np.cross(step[T3[:, 1]] - step[T3[:, 0]], step[T3[:, 2]] - step[T3[:, 0]])
             against = np.einsum('ij,ij->i', face, N[T3[:, 0]] + N[T3[:, 1]] + N[T3[:, 2]]) < 0
-            I = T3[~(against & (np.linalg.norm(face, axis=1) < 2.4e-5))].reshape(-1)
+            twice = np.linalg.norm(face, axis=1)
+            longest = np.maximum(np.max([np.linalg.norm(step[T3[:, i]] - step[T3[:, (i + 1) % 3]], axis=1) for i in range(3)], axis=0), 1e-9)
+            # … and long ones less than half a millimetre high, as the bores leave them along a bar (31.12.2026: 21 on the longerons of the Widder)
+            I = T3[~(against & ((twice < 2.4e-5) | (twice / longest < 5e-4)))].reshape(-1)
             head.append([k, a, len(P), len(I)])
             blob += b''.join(planes(c, 3) for c in np.minimum(np.round((P - lo) / size * 65535 / rp) * rp, 65535 // rp * rp).T) + octa(N).T.tobytes()
             blob += b''.join(np.minimum(np.round(c * 255 / ra) * ra, 255).astype(np.uint8).tobytes() for c in (E, H))

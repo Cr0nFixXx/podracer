@@ -8,7 +8,7 @@ import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned, PAINT } from '../../src/game/forge';
 import { cast, castNames, hasCast } from '../../src/game/forge/cast';
-import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
+import { PartBuilder, cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
@@ -1092,6 +1092,31 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const def of PODS) { const e = podLayout(def).engines[0].spec, g = engineGeo(e, 40), h = g.hard.mouth; if (h.slot || g.fanTurn) continue; let hits = 0; const r = h.ri * 0.62;
       for (const set of [g.parts, ...g.breakParts.map(b => b.parts)]) for (const [key, geo] of set) { if (key === 'glass' || key === 'glow') continue; const P = geo.attributes.position, I = geo.index!; for (let i = 0; i < I.count; i += 3) { v.fromBufferAttribute(P, I.getX(i)); a.fromBufferAttribute(P, I.getX(i + 1)); c.fromBufferAttribute(P, I.getX(i + 2)); n.copy(v).add(a).add(c).divideScalar(3); const q = Math.hypot(n.x, n.y); if (n.z > g.fanZ + 0.30 && q < r && q > h.ri * 0.34) hits++; } }
       ok(hits === 0, `${def.id}: ${hits} triangles stand in the open mouth in front of the turbine`); }
+  });
+  test('Einlässe: no part of the frame runs through an open mouth either', () => {
+    // The beams of the Ironclad crossed the intakes of its lower engines long after the grilles had gone: they belong to the layout, the test above only knows the engine.
+    // Every triangle of the extras is cut with four planes, the first just inside the lip, the last a metre ahead of it. (0.92: the square lip of the Widder comes to 0.955)
+    const T = [0, 1, 2].map(() => new THREE.Vector3()), found: string[] = [];
+    for (const def of PODS) {
+      const L = podLayout(def); if (!L.engineExtras) continue; const pb = new PartBuilder(); forge(40, () => L.engineExtras!(pb, podLayout(def), true));
+      const sets: [string, Map<string, THREE.BufferGeometry>][] = [['frame', pb.build() as Map<string, THREE.BufferGeometry>], ...pb.buildBreaks().map(b => [b.id, b.parts] as [string, Map<string, THREE.BufferGeometry>])];
+      L.engines.forEach((em, e) => {
+        const h = engineGeo(em.spec, 40).hard.mouth; if (h.slot) return;
+        for (const [name, set] of sets) for (const [key, geo] of set) {
+          if (key === 'glass' || key === 'glow') continue; const P = geo.attributes.position, I = geo.index!; let nearest = 9;
+          for (let i = 0; i < I.count; i += 3) {
+            T.forEach((v, k) => v.fromBufferAttribute(P, I.getX(i + k)));
+            for (const ahead of [-0.05, 0.15, 0.5, 1]) {
+              const z = em.z + h.z + ahead, cut: [number, number][] = [];
+              for (let k = 0; k < 3; k++) { const a = T[k], b = T[(k + 1) % 3]; if ((a.z - z) * (b.z - z) < 0) { const t = (z - a.z) / (b.z - a.z); cut.push([a.x + (b.x - a.x) * t - em.x, a.y + (b.y - a.y) * t - em.y]); } }
+              if (cut.length === 2) for (let q = 0; q <= 4; q++) nearest = Math.min(nearest, Math.hypot(cut[0][0] + (cut[1][0] - cut[0][0]) * q / 4, cut[0][1] + (cut[1][1] - cut[0][1]) * q / 4));
+            }
+          }
+          if (nearest < h.ri * 0.92) found.push(`${def.id} engine ${e}: ${name}/${key} ${nearest.toFixed(2)} m from the axis, the mouth is ${h.ri} m wide`);
+        }
+      });
+    }
+    ok(!found.length, found.join(' | '));
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 29
+**Session Number:** 30
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -66,6 +66,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZL: Merge mit Teil 2 (`8444465`, letzter geprüfter Stand von Agent 9E)*
    - [x] *3ZM: Abreißbare Bleche an den vier Mustern Widder, Nautil, Kestrel und Helix (Issue 32, 30.12. 22:23), Form unverändert*
    - [x] *3ZN: Abreißbare Bleche an Block A: Cinder, Aurora, Gabbro und Ironclad, Form unverändert*
+   - [ ] *3ZO: Kufen, Träger und Schürzen aus Blender (Widder, Ironclad, Gabbro), Einlauf des Ironclad frei, neuer Test (Issue 32)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -93,9 +94,16 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZN (schließt die Korrekturen zu 3ZM ein)
+**Step:** 3ZO
 
-**Status:** `VERIFIED` für `ec6f836` (3ZL, 3ZM, 3ZN). Die vier Muster und Block A haben 9 bis 11 einzelne Bleche je Triebwerk, zusammen mit Block B also zwölf Racer. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
+**Status:** `PENDING_CHECKS`. Teile gebaut, Audit und 18 Testgruppen am Arbeitsstand grün, WebGPU und WebGL2 im Bild gleich. Offen: `gates.sh` auf dem veröffentlichten Stand. Das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 13:23).
+
+- **Sitzung 30, 3ZO, Kufen und Tragwerk:** Nahprüfung der zwölf umgebauten Pods von unten und oben. Neu `tragwerk.py`: Kufe des Widders, Fachwerkträger, Panzerschürzen und Flammblech des Ironclad, Gleitbalken des Gabbro. Vorher Kästen aus der ersten Fassung. [Bericht](docs/verlauf/teil3/2026-12-31-tragwerk.md).
+- **Sitzung 30, Fehler gefunden:** Die Balken des Ironclad liefen durch den Einlauf der hinteren Triebwerke. Der Test `Einlässe:` kannte nur das Triebwerk. Neuer zweiter Test für alle Anbauten, Gegenprobe am alten Layout rot.
+- **Sitzung 30, Bildrate:** `ec6f836` 38,2 und 44,3 ms, `620f642` 46,5 und 46,5 ms je Bild, ganze Fahrt auf „Hoch“, gleicher Zielpunkt. Kein Rückschritt. „Ultra“ nicht messbar: 14 von 16 GB der Karte waren fremd belegt, der Lauf brach nach 400 s ab.
+- **Sitzung 30, Dreiecke:** Erste Fassung lag beim Widder um 9.114 über der Grenze von „Ultra“. Gekürzt statt angehoben: verdeckte Kabelbäume und Schläuche unter dem Kragen sind jetzt Rohre.
+- **Sitzung 30, Splitter:** `werkbank.py` wirft umgeklappte Dreiecke unter 0,5 mm Höhe hinaus. Die 21 am Widder gab es schon vorher, der Test duldet sie nur anteilig.
+- **Sitzung 30, Umgebung:** `.git` fehlte erneut, die lokalen Dateien waren unverändert auf `01cf535` (nur Dateirechte verloren). Beides vom Remote geholt. Branch-Namen in den Dokumenten waren schon aktuell.
 
 - **Sitzung 29, 3ZN:** 41 Bleche an Block A, Technik darunter in `muster.py`. Zuerst zu üppig (Gabbro 638.194, Aurora 615.314 Dreiecke auf Ultra mit Anbauteilen), dann gekürzt: Kabelbäume und Schläuche sind am teuersten, Rohre kosten ein Viertel. Für Gegner in der Ferne (`COARSE`) entfällt die Technik ganz. [Bericht](docs/verlauf/teil3/2026-12-31-bleche-block-a.md).
 - **Sitzung 29, FAIL von `951c43f` und `2368a1a`:** eine Fase von 4 mm auf einem 6 mm dicken Blech klappte um (`Zellen`, behoben). `Anbauteile` verlangte an jedem Racer Teile, die auf einem Blech stehen. An der Helix liegen die Bleche im Gitterträger, dort steht jedes Teil auf dem Träger. Der Test hält das jetzt für sie fest. Vor dem Commit von Block A außerdem behoben: `Eigene Bauart` maß die Breite unter der Schleppöse ohne die Bleche. Jede Schleppöse hat jetzt einen Fuß am Triebwerk, falls das Blech darunter abreißt.
@@ -190,9 +198,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **Bildrate** von `ec6f836` gegen `620f642` messen (`paar26.sh`), sobald die Karte frei ist. Aurora, Gabbro und Widder stehen auf Ultra knapp unter der Dreiecksgrenze.
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51).
+1. **`gates.sh` für 3ZO** auf dem veröffentlichten Stand (`pflicht25.sh`, CPU-Maschine, rund 11 min). Danach Quittung und Kommentar in Issue 32.
+2. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
+3. **Bildrate auf „Ultra“** messen (`paar26.sh "neu alt neu alt" ultra`), sobald auf der Karte mindestens 6 GB frei sind.
+4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51). Am 31.12. 13:24 stand dort `1c607c7`, noch `IN_PROGRESS`.
 
 #### Neue Anweisungen vom User
 
@@ -221,6 +230,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 30, 3ZO:** neu `tragwerk.py`, Bericht `2026-12-31-tragwerk.md` mit Bild. `podLayouts.ts` (`forged`, drei Racer), `podCells3.ts` (`skidStruts` entfällt), `triebwerk.py`, `bauart.py`, `muster.py`, `block_b.py` (Federkiel), `werkbank.py` (Splitter), `triebwerk.json` (fünf neue, vier neu gebackene Teile), `podHulls.json`, `pods-baseline.json`, `unitPods.ts` (ein Test), `docs/regeln/pods.md`.
 - **Sitzung 29, 3ZN:** `block_a.py`, `gabbro.py`, `muster.py`, `bauart.py` (Fuß der Schleppöse, zwei Fasen), `triebwerk.json` (45 Teile), `podCells3.ts` (vier Baupläne), `unitPods.ts`, `unit.ts` (Licht auf Blechen zählt mit), `pods-baseline.json`, Bericht `2026-12-31-bleche-block-a.md`.
 - **Sitzung 29, 3ZM:** neu `muster.py`, Bericht `2026-12-31-bleche-muster.md` mit zwei Bildern. `werkbank.py` (`blech`, `allein`), `bauart.py` (lackierte Teile benannt, `shell` mit umgekantetem Rand), `triebwerk.py`, `triebwerk.json` (45 Teile), `podCells3.ts` (vier Baupläne), `unitPods.ts` (`BODIES`, `ON_TUBES`, `OFF_SKIN`), `pods-baseline.json`, `docs/regeln/pods.md`.
 - **Sitzung 29, 3ZL:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
@@ -265,6 +275,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. 14:08 | 3ZO | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 14:06 | 3ZO | Arbeitsstand | Widder, Ironclad, Gabbro in vier Ansichten, alt gegen neu, WebGPU und WebGL2 (`bogen.sh`) | PASS | 12 Bilder, keine Meldung, beide Schnittstellen gleich |
+| 31.12. 14:03 | 3ZO | Arbeitsstand | Audit `miss_p.sh brute teemo odo elana`, 18 Testgruppen (`schnell.sh`) | PASS | zuerst FAIL: Dreiecke an drei Racern, dann `Zellen` (21 Splitter am Widder), beides behoben |
+| 31.12. 13:43 | 3ZO | `ec6f836` | Gegenprobe: neuer Test `Einlässe:` am alten Layout | PASS | schlägt am Ironclad an (0,58 m neben der Achse) |
+| 31.12. 13:46 | 3ZM, 3ZN | `ec6f836` | Bildrate gegen `620f642`, `paar26.sh "neu alt neu alt" high`, GPU-Maschine | PASS | 38,2 und 44,3 ms gegen 46,5 und 46,5 ms, gleicher Zielpunkt, keine Meldung |
+| 31.12. 13:31 | 3ZM, 3ZN | `ec6f836` | Bildrate auf „Ultra“ (`paar27.sh`) | BLOCKED | Grafikspeicher voll (16.349 von 16.368 MB, davon 14.217 fremd), Abbruch nach 400 s |
 | 31.12. 07:57 | 3ZL, 3ZM, 3ZN | `ec6f836` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 616 von 616 Modultests, alle Strecken, Netz (parallel und einzeln), Typen, Audit und Builds grün, 11 min |
 | 31.12. 07:50 | 3ZN | `ec6f836` | Rennen auf `boonta` mit voller Luftbremse, Gabbro und Kestrel (`serie.sh`), GPU-Maschine | PASS | 4 Bilder, 0 Meldungen |
 | 31.12. 07:45 | 3ZN | `ec6f836` | Block A auf WebGL2 gegen WebGPU (`bogen.sh`, `m4w.txt`), GPU-Maschine | PASS | 12 Bilder, keine Meldung, beide Schnittstellen gleich |
@@ -420,7 +436,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZM, 3ZN: Quittung für `ec6f836`, Rennbild
+- THIS 3ZO: Kufen, Träger und Schürzen aus Blender, Einlauf des Ironclad frei
+- `c24e547` 3ZM, 3ZN: Quittung für `ec6f836`, Rennbild
 - `ec6f836` 3ZN: Test `Anbauteile` kennt Bleche, die im Gitterträger liegen (Helix)
 - `2368a1a` 3ZN: abreißbare Bleche an Cinder, Aurora, Gabbro und Ironclad, Korrekturen zu 3ZM (Pflichtprüfung nicht bestanden)
 - `951c43f` 3ZM: abreißbare Bleche an Widder, Nautil, Kestrel und Helix (Pflichtprüfung nicht bestanden)

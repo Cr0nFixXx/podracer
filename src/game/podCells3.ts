@@ -366,8 +366,3 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     } };
   },
 };
-
-/** Struts of the skid plates under the Widder and the ram in front of it (engine-mounted Bruchteile of its layout). */
-export function skidStruts(pb: PartBuilder, x: number, z: number) {
-  for (const s of SIDES) for (const q of SIDES) pb.add('steel', tube([V(x + s * 0.30, -0.60, z + q * 0.34), V(x + s * 0.40, -1.40, z + q * 0.8)], 0.034, 2, 6));
-}
