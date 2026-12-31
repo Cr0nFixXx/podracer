@@ -7,7 +7,7 @@ import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/podAssembly';
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned, PAINT } from '../../src/game/forge';
-import { cast, castNames, hasCast } from '../../src/game/forge/cast';
+import { spreadWear, cast, castNames, hasCast } from '../../src/game/forge/cast';
 import { PartBuilder, cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { engineKit, kitGrade, lookKey, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { outlineOf } from '../../src/game/forge/drape';
@@ -1148,6 +1148,28 @@ export function podTests({ test, ok, eq }: Bench) {
       });
     }
     ok(!found.length, found.join(' | '));
+  });
+  // 31.12.2026: Blender marks only the 5 mm chamfer of a sheet as worn. Its paint sprang off in blotches in the middle of the sheet instead of at its edge
+  test('Lack: the wear of a chamfer runs out into the sheet, a wide sheet is not worn right across, a small box hardly at all', () => {
+    /** strip of a face from a chamfer (x = 0) to a corner further in, `far` metres away; `small` = both ends lie at a chamfer */
+    const strip = (far: number, small = false) => {
+      const pts = [[0, 0], [0, 1], [far, 0], [far, 1], [0, 0], [0, 1], [far, 0], [far, 1]], n = pts.length, P = new Uint32Array(n * 3), size: [number, number, number] = [2, 1, 1];
+      pts.forEach(([x, y], i) => { P[i] = Math.round(x / size[0] * 65535); P[n + i] = y * 65535; });
+      const E = new Uint8Array([0, 0, 0, 0, 255, 255, small ? 255 : 0, small ? 255 : 0]), I = new Uint32Array([0, 2, 1, 1, 2, 3]);
+      spreadWear(P, E, I, n, size); return [...E].map(v => v / 255);
+    };
+    const near = strip(0.15), wide = strip(1.2), box = strip(0.1, true);
+    ok(near[0] > 0.45 && near[0] < 0.6 && near[2] === 0, `15 cm to the next corner: ${near[0].toFixed(2)} at the chamfer, ${near[2].toFixed(2)} further in`);
+    ok(wide[0] < near[0] * 0.6 && wide[0] > 0.2, `1.2 m to the next corner: ${wide[0].toFixed(2)}, nearer ${near[0].toFixed(2)}`);
+    ok(box[0] < 0.25 && box[2] < 0.25, `a face with chamfers all round: ${box[0].toFixed(2)} and ${box[2].toFixed(2)}`);
+    ok(near[4] === 1 && box[6] === 1, 'the chamfer itself keeps its wear');
+    // … and on the real sheets: part of every one is untouched, part of it is worn, whichever racer it belongs to
+    for (const name of castNames().filter(k => /_(bug1|wange1|kragen1|schulter1|heck1)$/.test(k))) {
+      const w = cast(name, 1).filter(q => q.key === 'hull' || q.key === 'hull2').flatMap(q => { const m = q.geo.getAttribute(MASK); return Array.from({ length: m.count }, (_, i) => m.getX(i)); });
+      if (w.length < 60) continue; const share = (f: (v: number) => boolean) => w.filter(f).length / w.length;
+      ok(share(v => v > 0.08 && v < 0.6) > 0.05, `${name}: no corner between worn and new, the wear ends at the chamfer`);
+      ok(share(v => v < 0.3) > 0.1, `${name}: ${Math.round(share(v => v < 0.3) * 100)} % of the corners still have their paint`); // (the shader squares it: 0.3 is a chip here and there)
+    }
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

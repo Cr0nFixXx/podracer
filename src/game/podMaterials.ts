@@ -102,13 +102,15 @@ function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N
   const streak = texture(tex.mask, uv().mul(vec2(1.63, 0.105)).add(vec2(0.13, 0.4))).a;                   // … and drawn out along the airflow
   const grain = dec.a.sub(0.5).mul(2);
   const use = rim.mul(o.wear.mul(0.85).add(0.6)).add(mask.b.mul(own(0.12).mul(0.4))).add(cloud.g.sub(0.4).mul(own(0.7).mul(0.75))).add(grain.mul(own(0.5).mul(0.15))).sub(pit.mul(0.3)), at = float(0.7).sub(o.wear.mul(0.2));
-  // work paint (`PAINT.worn`): it has come off in sheets with ragged edges, drawn out along the airflow, more at edges, less in hollows. Noise in the space
-  // of the part instead of the map: the map carries the joints of the drawn panels and turned every flake into a brick
-  const at3 = TSL.positionGeometry.mul(vec3(1, 1, 0.62)), n1 = TSL.mx_noise_float(at3.mul(2.3)), n2 = TSL.mx_noise_float(at3.mul(7.1).add(3.7)), n3 = TSL.mx_noise_float(at3.mul(23.0).add(9.1));
-  const flake = n1.mul(0.40).add(n2.mul(0.36)).add(n3.mul(0.27)).add(grain.mul(0.03)).add(rim.mul(0.34)).add(o.wear.mul(0.4)).sub(pit.mul(0.10));
+  // work paint (`PAINT.worn`): it springs off where something wears at it, along the edges of a sheet and where the airflow throws sand against it, in small
+  // chips with sharp outlines. The open face of a sheet keeps its paint: until 31.12.2026 the coarsest noise alone (43 cm) decided there, and a white sheet
+  // looked like camouflage. Noise in the space of the part instead of the map: the map carries the joints of the drawn panels and turned every chip into a brick
+  const at3 = TSL.positionGeometry.mul(vec3(1, 1, 0.62)), n1 = TSL.mx_noise_float(at3.mul(2.3)), n2 = TSL.mx_noise_float(at3.mul(16.0).add(3.7)), n3 = TSL.mx_noise_float(at3.mul(52.0).add(9.1));
+  const windward = clamp(TSL.normalGeometry.z, 0.0, 1.0), stress = min(rim.mul(rim).mul(1.15), 0.42).add(windward.mul(0.15)).add(n1.mul(0.17)).add(o.wear.mul(0.36)).sub(pit.mul(0.14));
+  const flake = stress.add(n2.mul(0.26)).add(n3.mul(0.33)).add(grain.mul(0.08));
   // scratches: where a sheet has given way (softSkin.ts raises `rim` there) the grooves run down to the metal, drawn out along the way of the blow
   const line = texture(tex.mask, vec2(TSL.positionGeometry.x.add(TSL.positionGeometry.y.mul(0.71)).mul(2.3), TSL.positionGeometry.z.mul(0.042).add(0.37))).a, scored = smoothstep(0.86, 0.94, line.mul(0.52).add(rim.mul(0.74))).mul(work).mul(step(0.45, rim)), rail = o.rubbed ? grooves(o.rubbed.mul(work)) : null;
-  const primer = max(mix(smoothstep(at, at.add(0.06), use), smoothstep(0.330, 0.345, flake), work), rail ? max(scored, rail.edge) : scored), bare = max(mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.372, 0.395, flake), work), scored);
+  const primer = max(mix(smoothstep(at, at.add(0.06), use), smoothstep(0.395, 0.408, flake), work), rail ? max(scored, rail.edge) : scored), bare = max(mix(smoothstep(at.add(0.11), at.add(0.2), use), smoothstep(0.435, 0.455, flake), work), scored);
   const dirt = clamp(mask.a.mul(o.grime).mul(own(0.16).mul(0.75)).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(own(0.55).mul(0.24))).add(smoothstep(0.2, 0.6, streak).mul(own(0.2).mul(0.34))).add(rim.mul(0.1)), 0.0, 1.0);
   const soot = smoothstep(0.4, 1.1, hot.add(cloud.a.sub(0.35).mul(0.55))).mul(0.78);
   // enamel: uneven in tone, bleached where the sun stands on it
@@ -116,13 +118,21 @@ function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N
   let c: N = mix(faded, vec3(grey).mul(1.12), clamp(normalWorldGeometry.y.mul(0.08).add(cloud.g.mul(0.12)).add(0.03), 0.0, 0.25));
   c = mix(c, mix(c, vec3(grey).mul(vec3(1.04, 1.0, 0.92)), 0.30).mul(n2.mul(0.10).add(n1.mul(0.12)).add(0.62)), work);
   c = mix(c, vec3(0.024), dec.r.mul(rough0).mul(0.74)); c = mix(c, vec3(0.78, 0.56, 0.07), dec.g.mul(rough0).mul(0.9));
-  c = mix(c, mix(vec3(0.115, 0.108, 0.1), vec3(0.27, 0.255, 0.235), grain.mul(0.4).add(0.5)).mul(mix(vec3(1), vec3(1.0, 0.66, 0.46), work)), primer);
-  c = mix(c, mix(vec3(0.57, 0.575, 0.58), mix(vec3(0.20, 0.175, 0.155), vec3(0.37, 0.36, 0.345), n3.mul(0.7).add(n2.mul(0.5)).add(0.5).clamp(0, 1)), work), bare);
+  c = mix(c, mix(vec3(0.115, 0.108, 0.1), vec3(0.27, 0.255, 0.235), grain.mul(0.4).add(0.5)).mul(mix(vec3(1), vec3(1.02, 0.86, 0.66), work)), primer);
+  c = mix(c, mix(vec3(0.57, 0.575, 0.58), mix(vec3(0.20, 0.186, 0.172), vec3(0.38, 0.374, 0.364), n3.mul(0.7).add(n2.mul(0.5)).add(0.5).clamp(0, 1)), work), bare);
   c = c.mul(mix(vec3(1), vec3(0.36, 0.31, 0.26), clamp(dirt.mul(mix(float(0.86), float(1.05), work)), 0.0, 1.0))); c = mix(c, vec3(0.03, 0.027, 0.025), soot);
   if (rail) c = mix(c, vec3(0.60, 0.605, 0.61).mul(n3.mul(0.16).add(0.94)), rail.metal); // (nothing has had time to rust or to settle there)
   const worn = rail ? rail.metal : float(0), rough = mix(mix(mix(o.rough.mul(mix(mask.g.mul(0.55).add(0.7), mask.g.mul(0.14).add(0.66), even)), float(0.6), primer).add(work.mul(oneMinus(primer)).mul(0.22)), float(0.33).add(grain.mul(0.06)).add(work.mul(0.16)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35)), float(0.34), worn);
   const metal = mix(mix(mix(o.metal, float(0.05), primer), float(0.95), bare).mul(oneMinus(dirt.mul(0.35))).mul(oneMinus(soot.mul(0.8))), float(0.95), worn);
-  return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)).mul(oneMinus(work.mul(0.92))), ao: mix(mask.r, float(1), even.mul(0.85)).mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief, /** 1 = drawn relief and lamps, 0 = smooth */ drawn: rough0 };
+  return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)).mul(oneMinus(work.mul(0.92))), ao: mix(mask.r, float(1), even.mul(0.85)).mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief, /** 1 = drawn relief and lamps, 0 = smooth */ drawn: rough0, /** how deep the paint is gone, 0 … 1: the step at a chip catches the light (`chipped`) */ gone: primer.mul(0.55).add(bare.mul(0.45)).mul(work) };
+}
+
+/** The step at the rim of a chip: paint is almost a millimetre thick on a pod that has been painted over for years. Height from the screen, so it costs no
+ *  further texture; beyond some metres it is thinner than a pixel and fades by itself. `normalViewGeometry`, never `normalView`: the normal is made of this. */
+function chipped(normal: N, gone: N) {
+  const dx = dFdx(positionView), dy = dFdy(positionView), Ng = normalViewGeometry, r1 = cross(dy, Ng), r2 = cross(Ng, dx), det = dot(dx, r1), h = gone.mul(-0.0008);
+  const grad = r1.mul(dFdx(h)).add(r2.mul(dFdy(h))).mul(sign(det)), flat = max(abs(det), 1e-9), tilt = grad.div(flat), steep = length(tilt);
+  return normalize(normal.sub(tilt.mul(min(float(0.55).div(max(steep, 1e-4)), 1))));
 }
 
 /** Full hero hull material (player pod & Hangar showcase): 6 racing livery patterns, 3 paint finishes, chipped metal, scorch, heat glow & LEDs. */
@@ -193,7 +203,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   mat.clearcoatNode = float(baseCoat).mul(P.clean).mul(oneMinus(hScorch)).mul(oneMinus(hBare));
   mat.clearcoatRoughnessNode = clamp(hDec.a.sub(0.5).mul(0.2).add(mat.clearcoatRoughness).add(P.hollow.mul(0.2)), 0.085, 0.8);
   // The panel relief lies in the enamel, the clear coat flows over it.
-  const panelNormal = safeHullNormal(P.relief, tuv, P.drawn.mul(0.74).add(0.08));
+  const panelNormal = chipped(safeHullNormal(P.relief, tuv, P.drawn.mul(0.74).add(0.08)), P.gone);
   mat.normalNode = panelNormal;
   mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.4));
   // Session 17 – heat glow as the overheating indicator: it starts dull red at the nozzle (a = 0) and creeps forward along the engine as
