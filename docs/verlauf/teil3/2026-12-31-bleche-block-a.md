@@ -28,6 +28,10 @@ Abgerissene Bleche nach einem Schlag auf die rechte Seite, voller Zustand (`halt
 | Gabbro | 0 | 0 | 4 von 20 | 6 von 20 |
 | Ironclad | 0 | 1 | 5 von 40 | 10 von 40 |
 
+## Im Rennen, Boonta, volle Bremse (Gabbro und Kestrel)
+
+![Rennen](2026-12-31-bleche-block-a/rennen.jpg)
+
 ## Kosten
 
 | Pod | „Hoch“ mit Anbauteilen (Grenze 92.000) | „Ultra“ ohne Anbauteile (Grenze 600.000) | Zeichenaufrufe |

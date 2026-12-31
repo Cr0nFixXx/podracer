@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -64,8 +64,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
    - [x] *3ZK: Merge mit Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei, Bau mit 2 GB (Issue 49)*
    - [x] *3ZL: Merge mit Teil 2 (`8444465`, letzter geprüfter Stand von Agent 9E)*
-   - [ ] *3ZM: Abreißbare Bleche an den vier Mustern Widder, Nautil, Kestrel und Helix (Issue 32, 30.12. 22:23), Form unverändert*
-   - [ ] *3ZN: Abreißbare Bleche an Block A: Cinder, Aurora, Gabbro und Ironclad, Form unverändert*
+   - [x] *3ZM: Abreißbare Bleche an den vier Mustern Widder, Nautil, Kestrel und Helix (Issue 32, 30.12. 22:23), Form unverändert*
+   - [x] *3ZN: Abreißbare Bleche an Block A: Cinder, Aurora, Gabbro und Ironclad, Form unverändert*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -95,7 +95,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZN (schließt die Korrekturen zu 3ZM ein)
 
-**Status:** `PENDING_CHECKS`. Die vier Muster und Block A haben 9 bis 11 einzelne Bleche je Triebwerk, zusammen mit Block B also zwölf Racer. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
+**Status:** `VERIFIED` für `ec6f836` (3ZL, 3ZM, 3ZN). Die vier Muster und Block A haben 9 bis 11 einzelne Bleche je Triebwerk, zusammen mit Block B also zwölf Racer. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
 
 - **Sitzung 29, 3ZN:** 41 Bleche an Block A, Technik darunter in `muster.py`. Zuerst zu üppig (Gabbro 638.194, Aurora 615.314 Dreiecke auf Ultra mit Anbauteilen), dann gekürzt: Kabelbäume und Schläuche sind am teuersten, Rohre kosten ein Viertel. Für Gegner in der Ferne (`COARSE`) entfällt die Technik ganz. [Bericht](docs/verlauf/teil3/2026-12-31-bleche-block-a.md).
 - **Sitzung 29, FAIL von `951c43f` und `2368a1a`:** eine Fase von 4 mm auf einem 6 mm dicken Blech klappte um (`Zellen`, behoben). `Anbauteile` verlangte an jedem Racer Teile, die auf einem Blech stehen. An der Helix liegen die Bleche im Gitterträger, dort steht jedes Teil auf dem Träger. Der Test hält das jetzt für sie fest. Vor dem Commit von Block A außerdem behoben: `Eigene Bauart` maß die Breite unter der Schleppöse ohne die Bleche. Jede Schleppöse hat jetzt einen Fuß am Triebwerk, falls das Blech darunter abreißt.
@@ -190,10 +190,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX, dazu die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten.
-2. **WebGL2-Bilder von Block A** (`Q=webgl bash /root/bin/bogen.sh a_gl /root/vorlagen/m4.txt`), Rennbild mit einem der acht Racer.
-3. **Bildrate** des Stands mit Blechen gegen `620f642` messen (`paar26.sh`), sobald die Karte frei ist.
-4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51).
+1. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
+2. **Bildrate** von `ec6f836` gegen `620f642` messen (`paar26.sh`), sobald die Karte frei ist. Aurora, Gabbro und Widder stehen auf Ultra knapp unter der Dreiecksgrenze.
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51).
 
 #### Neue Anweisungen vom User
 
@@ -266,7 +265,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. | 3ZM, 3ZN | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 07:57 | 3ZL, 3ZM, 3ZN | `ec6f836` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 616 von 616 Modultests, alle Strecken, Netz (parallel und einzeln), Typen, Audit und Builds grün, 11 min |
+| 31.12. 07:50 | 3ZN | `ec6f836` | Rennen auf `boonta` mit voller Luftbremse, Gabbro und Kestrel (`serie.sh`), GPU-Maschine | PASS | 4 Bilder, 0 Meldungen |
+| 31.12. 07:45 | 3ZN | `ec6f836` | Block A auf WebGL2 gegen WebGPU (`bogen.sh`, `m4w.txt`), GPU-Maschine | PASS | 12 Bilder, keine Meldung, beide Schnittstellen gleich |
 | 31.12. 07:43 | 3ZM, 3ZN | `2368a1a` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | nur `Anbauteile: on the bodywork they go with the sheet below them` (Helix: 0 von 56 Teilen auf einem Blech). Audit, Strecken, Netz und Builds grün |
 | 31.12. 07:33 | 3ZM, 3ZN | Arbeitsstand | Audit der acht Racer (`miss_p.sh`), Tests `Zellen`, `Karosserie`, `Bruchteile`, `Eigene Bauart`, `Beschriftung`, `Schaden`, `night lights`, `Blender` | PASS | alle grün, Kollisionshüllen unverändert |
 | 31.12. 07:21 | 3ZN | Arbeitsstand | Block A alt, neu, nackt und nach Absturz (`bogen.sh`), WebGPU, GPU-Maschine | PASS | 16 Bilder, keine Meldung. WebGL2 für Block A noch offen |
@@ -419,7 +420,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZN: Test `Anbauteile` kennt Bleche, die im Gitterträger liegen (Helix)
+- THIS 3ZM, 3ZN: Quittung für `ec6f836`, Rennbild
+- `ec6f836` 3ZN: Test `Anbauteile` kennt Bleche, die im Gitterträger liegen (Helix)
 - `2368a1a` 3ZN: abreißbare Bleche an Cinder, Aurora, Gabbro und Ironclad, Korrekturen zu 3ZM (Pflichtprüfung nicht bestanden)
 - `951c43f` 3ZM: abreißbare Bleche an Widder, Nautil, Kestrel und Helix (Pflichtprüfung nicht bestanden)
 - `620f642` 3ZL: Merge von Teil 2 (`8444465`)
