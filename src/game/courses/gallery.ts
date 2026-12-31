@@ -6,6 +6,7 @@
 // Rock and fittings are made in Blender as a straight piece of 72 m (tools/blender/fels.py) and bent along the road here.
 import * as THREE from 'three/webgpu';
 import { kitGeometry, kitPart } from '../kits';
+import { trimCut } from '../caveCut';
 import { rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, type Sample } from '../trackBuilder';
 
@@ -39,6 +40,19 @@ function keep(C: Cave, idx: Uint32Array, along: Float32Array, side: Float32Array
 }
 
 /** Rock and fittings of the roofed stretch `ra` … `rb`. */
+const parts = new WeakMap<Uint32Array, Int32Array>();
+/** which piece of a kit part a corner belongs to (corners in one place are one, whatever their normals say) */
+function partsOf(idx: Uint32Array, pos: ArrayLike<number>): Int32Array {
+  const had = parts.get(idx); if (had) return had; const n = pos.length / 3, up = new Int32Array(n), at = new Map<string, number>(), root = (v: number) => { while (up[v] !== v) { up[v] = up[up[v]]; v = up[v]; } return v; };
+  for (let v = 0; v < n; v++) { const k = `${Math.round(pos[v * 3] * 50)},${Math.round(pos[v * 3 + 1] * 50)},${Math.round(pos[v * 3 + 2] * 50)}`, w = at.get(k); if (w === undefined) { at.set(k, v); up[v] = v; } else up[v] = w; }
+  for (let t = 0; t + 2 < idx.length; t += 3) { const a = root(idx[t]); up[root(idx[t + 1])] = a; up[root(idx[t + 2])] = a; } for (let v = 0; v < n; v++) up[v] = root(v); parts.set(idx, up); return up;
+}
+/** A column the breakthrough cuts through goes as a whole: half of one with a torn top is worse than none. Long pieces (rails, sills) keep what is left of them. */
+function whole(before: Uint32Array, after: Uint32Array, of: Int32Array, pos: ArrayLike<number>): Uint32Array {
+  if (after.length === before.length) return after; const was = new Map<number, number>(), is = new Map<number, number>(), lo = new Map<number, number>(), hi = new Map<number, number>();
+  for (const [idx, m] of [[before, was], [after, is]] as const) for (let t = 0; t + 2 < idx.length; t += 3) { const p = of[idx[t]]; m.set(p, (m.get(p) ?? 0) + 1); if (m === was) for (let e = 0; e < 3; e++) { const z = pos[idx[t + e] * 3 + 2]; lo.set(p, Math.min(lo.get(p) ?? 1e9, z)); hi.set(p, Math.max(hi.get(p) ?? -1e9, z)); } }
+  const out: number[] = []; for (let t = 0; t + 2 < after.length; t += 3) { const p = of[after[t]]; if ((is.get(p) ?? 0) < 0.92 * (was.get(p) ?? 0) && hi.get(p)! - lo.get(p)! < 12) continue; out.push(after[t], after[t + 1], after[t + 2]); } return new Uint32Array(out);
+}
 export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood, /** is a point (world) inside a passage that joins this one? The rock gives way there, `m` metres of it stay as a lip */ joins?: (x: number, y: number, z: number, m: number) => boolean): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[]; more: THREE.BufferGeometry[] } {
   const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = [], more: THREE.BufferGeometry[] = [], X = C.extra ? rockMesh(C.extra) : undefined; if (!R) return { rock, fittings, more };
   // in a passage of two kilometres the same 72 m come thirty times: turned end for end and mirrored they are four different ones
@@ -48,8 +62,8 @@ export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hol
     const turn = pick(k) | away(from);
     for (const [M, list] of [[R, rock], [X, more]] as const) { if (!M) continue; const b = bend(C, S, rb, from, M.pos, M.nor, at, turn, hood), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(M.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(M.open, 1));
-      g.setIndex(new THREE.BufferAttribute(keep(C, M.idx, b.along, b.side, M.pos, rb - 0.2, holes, turn, gap(b.P, 1.6)), 1)); g.computeBoundingSphere(); list.push(g); }
-    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn, hood); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx: keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn, gap(f.P, -1.2), joins ? 0.3 : 0.55) })); }
+      { const lost = gap(b.P, 1.6), left = keep(C, M.idx, b.along, b.side, M.pos, rb - 0.2, holes, turn, lost); const clean = lost && trimCut(left, b.P, lost, 1.3); g.setIndex(new THREE.BufferAttribute(clean ? new Uint32Array(clean) : left, 1)); } g.computeBoundingSphere(); list.push(g); }
+    if (K) { const f = bend(C, S, rb, from, K.pos, K.nor, at, turn, hood), cut = (lost?: (v: number) => boolean) => keep(C, K.idx, f.along, f.side, K.pos, rb - 0.4, holes, turn, lost, joins ? 0.3 : 0.55), idx = joins ? whole(cut(), cut(gap(f.P, -1.2)), partsOf(K.idx, K.pos), K.pos) : cut(); fittings.push(kitGeometry({ pos: f.P, nor: f.N, uv: K.uv, tint: K.tint, mask: K.mask, idx })); }
   }
   return { rock, fittings, more };
 }

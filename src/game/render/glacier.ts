@@ -52,7 +52,7 @@ export function glacierIce(look: GlacierLook, P: N): { col: N; tilt: N; rough: N
 
 /** Skin for things made of ice: blue where the light goes deep, white where weather has broken the surface, old snow on every ledge. */
 export function glacierSkin(): THREE.MeshStandardNodeMaterial {
-  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.name = 'Gletschereis'; m.envMapIntensity = 0.95;
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.name = 'Gletschereis'; m.envMapIntensity = 0.95; m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; // (an arch of ice is a shell: from below one looked through it, issue #48)
   const mac = macroTexture(), p = positionWorld, n = normalize(normalWorldGeometry), side = vec2(p.x.add(p.z.mul(0.71)), p.y.mul(1.07).add(p.x.mul(0.13)).sub(p.z.mul(0.09)));
   const big = texture(mac, side.mul(1 / 19)), mid = texture(mac, side.mul(1 / 5.3).add(0.37)), fine = texture(detailNormalTexture('sastrugi'), uv().mul(0.9)), beds = texture(mac, vec2(p.y.mul(0.21).add(big.r.mul(0.35)), 0.37)).r, open = vertexColor().r;
   let col: N = mix(vec3(0.075, 0.2, 0.275), vec3(0.36, 0.5, 0.575), smoothstep(0.25, 0.7, big.g.mul(0.45).add(mid.r.mul(0.3)).add(beds.mul(0.25)))); col = mix(col, vec3(0.6, 0.7, 0.755), smoothstep(0.5, 0.78, mid.g.mul(0.55).add(fine.a.mul(0.45))).mul(0.75)); // (weathered faces)

@@ -82,6 +82,8 @@ import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
+import { onTide } from './courses/tide';
+import { openEdge, trimCut } from './caveCut';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
@@ -370,7 +372,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks(td.def.id)]); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks(td.def.id)]); else if (onTide(td)) await loadKit(td.def.id); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -845,7 +847,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   // (the desert, and since 2026-12-29 the mountains of Ando Prime: rock of its own at the road, `canyon.ts`)
-  let ready: Walls | null = null; const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial(groundLook) : undefined;
+  let ready: Walls | null = null; const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial({ ...groundLook, shell: true }) : undefined;
   // (the walls of a canyon have been building in workers since the race was chosen, see wallCrew.ts)
   const crew = field.canyon ? startWalls({ track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }) : null;
   if (crew) { const tick = setInterval(() => progress(0.8 + 0.08 * crew.progress, 'Baue Felswände …'), 200); await crew.walls(td, wallFaces).then(w => { ready = w; }).finally(() => { clearInterval(tick); endWalls(); }); }
@@ -899,7 +901,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     riff: { lamp: '#ffe6c6', k: 1.25, tile: 6.6, calm: 0.62, laminae: { size: 0.24, amount: 0.3 }, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 2.1, amount: 1, c: [[1.06, 1.62, 2.3], [0.92, 1.36, 1.86], [1.16, 1.72, 2.5], [0.8, 1.2, 1.62]] } },
     // Ando Prime: the picture is dark slate there, the ice has to take its colour out · `stufen` and `klemm` are that slate, lit by fire and by lamps
     firn: { lamp: '#e6f3ff', k: 1.15, gloss: 0.42, tile: 9, calm: 0.9, laminae: { size: 0.4, amount: 0.25 }, normalScale: 0.3, detail: 0.5, macro: 0.2, strata: { band: 1.6, amount: 1, c: [[3.9, 5.0, 5.9], [3.1, 4.3, 5.3], [4.4, 5.4, 6.2], [2.5, 3.8, 5.0]] } },
-    stufen: { lamp: '#ffc48a', k: 1.5, tile: 5.2, calm: 0.35, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 7, amount: 0.4, c: [[1.5, 1.42, 1.32], [1.3, 1.24, 1.18], [1.62, 1.54, 1.42], [1.2, 1.12, 1.06]] } },
+    stufen: { lamp: '#dfe8f2', k: 1.5, tile: 5.2, calm: 0.35, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 7, amount: 0.4, c: [[1.5, 1.42, 1.32], [1.3, 1.24, 1.18], [1.62, 1.54, 1.42], [1.2, 1.12, 1.06]] } },
     klemm: { lamp: '#fff0da', k: 1.45, tile: 6.4, normalScale: 1.25, detail: 0.9, macro: 0.4, strata: { band: 3.1, amount: 0.8, c: [[1.4, 1.42, 1.48], [1.05, 1.08, 1.14], [1.25, 1.24, 1.24], [0.86, 0.88, 0.94]] } },
     // Baroonda: sinter pale as bone and wet · grey limestone, brown where the roots drip · rock the flood has polished, with a breath of green
     dom: { lamp: '#ffd9a0', k: 1.35, gloss: 0.46, tile: 6.2, calm: 0.74, laminae: { size: 0.34, amount: 0.22 }, normalScale: 0.7, detail: 0.8, macro: 0.3, strata: { band: 4.3, amount: 0.85, c: [[2.3, 2.16, 1.86], [1.9, 1.74, 1.42], [2.55, 2.42, 2.14], [1.6, 1.46, 1.2]] } },
@@ -1915,8 +1917,11 @@ function buildTunnel(
     }
     b.ind = keep;
   };
-  cull(caveShell, 1.5, true); cull(caveBerm, -2.5, false); cull(ridge, -2.5, false); cull(caveFloor, 0.4, true);
-  if (others.length && caveEnd.ind.length) clipOutside(caveEnd, (x, y, z) => others.some(L => insideCave(L, x, y, z, 0.5))); // (0.5 m: the wall keeps a small lip inside the cavern – the shell there is noisy)
+  // The walls are cut along the line where the two caves meet: whole triangles left a staircase of blocks 2 m high round every opening. What is
+  // too narrow to be a wall afterwards goes as well, thin blades of it hung between the columns (2026-12-31, issue #48, caveCut.ts)
+  const tidy = (b: Buf, m: number, r: number) => { if (!others.length || !b.ind.length) return; const n = b.pos.length; clipOutside(b, (x, y, z) => others.some(L => insideCave(L, x, y, z, m))); if (b.pos.length !== n) b.ind = trimCut(b.ind, b.pos, openEdge(b.ind, b.pos), r) ?? b.ind; };
+  tidy(caveShell, 1.2, 1.3); cull(caveBerm, -2.5, false); cull(ridge, -2.5, false); cull(caveFloor, 0.4, true);
+  tidy(caveEnd, 0.5, 1.2); // (0.5 m: the wall keeps a small lip inside the cavern – the shell there is noisy)
 
   // ---- wedge floor between the main road edge and the inner edge of a branch road (the area both paths leave open at a fork / reunion) ----
   if (path.isCave) {

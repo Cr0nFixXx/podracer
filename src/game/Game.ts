@@ -251,7 +251,7 @@ export class Game {
     this.baseGrip = WORLD_GRIP; // 2026-11-23: the surfaces carry it all (surfaces.ts) – the weather still multiplies it
     this.gripMul = this.baseGrip * fx.grip; this.heatMul = fx.heat;
     this.dustBase.set(theme.palette.ground[1]); this.dustCol.copy(this.dustBase);
-    this.dustAmt = theme.terrain === 'prison' || theme.road === 'cityRoad' ? 0.35 : theme.id === 'ice' ? 0.8 : 1; // little loose dust on metal decks
+    this.dustAmt = theme.terrain === 'prison' || theme.road === 'cityRoad' || theme.road === 'ponton' ? 0.35 : theme.id === 'ice' ? 0.8 : 1; // little loose dust on metal decks
     this.barrierGlow.set(theme.barrierColor).multiplyScalar(1.25);
 
     // Load-time optimisation: texture workers start NOW and run in parallel with renderer init, track build and sky/PMREM setup

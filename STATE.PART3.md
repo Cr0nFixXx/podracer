@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 31
+**Session Number:** 32
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -73,6 +73,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZO: Kufen, Träger und Schürzen aus Blender (Widder, Ironclad, Gabbro), Einlauf des Ironclad frei, neuer Test (Issue 32)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
+   - [ ] *3ZT: Merge mit Teil 2 (`7a0b78a`)*
 
 ## Regeln (Nachträge):
 
@@ -98,9 +99,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZS
+**Step:** 3ZT
 
-**Status:** `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers zur Karosserie (Issue 32) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+
+- **Sitzung 32, 3ZT, Merge von Teil 2 (`7a0b78a`):** ohne Konflikt, keine Pod-Datei berührt. Dort am 31.12. 15:05 mit allen fünf Pflichtprüfungen bestanden. Bringt Druckmodule auf Ando Prime, die schwimmende Stadt auf Aquilaris, den Bericht zum Kronendach-Ring und die Speicherlösung aus Issue 51 (`tools/ci/parallel.mjs` wählt die Zahl der Prozesse nach freiem Speicher und wiederholt abgebrochene einzeln). Nicht übernommen: `424c4d4` und `75b2a82`, dort noch ungeprüft.
+- **Sitzung 32, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535` (nur Dateirechte). Beides vom Remote geholt. Auf beiden Maschinen lag nichts Ungesichertes. Branch-Namen in den Dokumenten sind aktuell, die alten stehen nur noch als Herkunftsvermerk.
 
 - **Sitzung 31, 3ZS:** Segel des Kestrel, Schwimmer, Finnen und Querflügel des Nautil, Finnen der Helix aus Blender (`leitwerk.py`), Umriss und Hülle unverändert. Derselbe [Bericht](docs/verlauf/teil3/2026-12-31-leitwerk.md), zweiter Teil.
 - **Sitzung 31, FAIL von `a3e0974` und `5d4f466`:** `Blender: every part unpacks …`. `hub_glied` und `hub_strebe` hatten auf „Ultra“ keine Fase und damit keine abgenutzte Kante, `hub_spule` zu wenige, an `helix_finne` klappten 131 Dreiecke um (Fase an Bohrungen). Behoben. Bei `a3e0974` nannte das Protokoll keinen Test, meine erste Vermutung (Speicher) war falsch: `oom_kill` blieb bei 5. Die Gruppe `Blender` hatte ich vor beiden Läufen nicht gefahren.
@@ -217,7 +221,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
 2. **Bildrate auf „Ultra“** für 3ZQ bis 3ZS messen (`paar27.sh f281349 a1c336b "neu alt neu alt" ultra`), nur bei ruhiger Maschine.
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51). Am 31.12. 14:56 stand dort `7a0b78a`, noch `IN_PROGRESS`.
+3. **Pflichtprüfung für 3ZT** (`gates.sh`), erst nach der Messung aus Punkt 2 starten: Beide Maschinen teilen sich einen Rechner. Danach nächster Merge von Teil 2, sobald dort ein Stand nach `7a0b78a` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -246,6 +250,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 32, 3ZT:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 31, 3ZS:** `leitwerk.py` (fünf Teile), `triebwerk.json`, `podCockpits.ts` (Kestrel, Nautil, Helix), `pods-baseline.json` (drei Racer), `unitPods.ts` (Test `Leitwerk:` erweitert), Bericht.
 - **Sitzung 31, 3ZR:** neu `leitwerk.py`. `triebwerk.py` (Backliste), `triebwerk.json` (acht Teile), `podCockpits.ts` (`belly`, `seat`, Leitwerke), `podKit.ts` (`underside`), `podHulls.json` (drei Racer, höchstens 9 cm am Cockpit), `pods-baseline.json`, `unitPods.ts` (zwei Tests), `docs/regeln/pods.md`, Bericht `2026-12-31-leitwerk.md`.
 - **Sitzung 31, 3ZQ:** `podMaterials.ts` (`enamel`, `chipped`), `forge/cast.ts` (`spreadWear`), `unitPods.ts` (ein Test), `docs/regeln/pods.md` (Punkt 15), Bericht `2026-12-31-lack.md`.
@@ -295,6 +300,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| ausstehend | 3ZT | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | startet nach der Bildratenmessung |
 | 31.12. 16:41 | 3ZR, 3ZS | `a1c336b` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PASS | 622 von 622 Modultests, alle Strecken, Netz und Builds grün |
 | 31.12. 16:28 | 3ZR, 3ZS | `5d4f466` | Rennen auf `boonta`, Starling, Kestrel, Nautil, volle Luftbremse, WebGPU (`serie.sh`) | PASS | sechs Bilder, 0 Meldungen, vor der letzten Korrektur |
 | 31.12. 16:28 | 3ZR, 3ZS | Arbeitsstand | alle 13 neuen Teile nach den Regeln des Tests `Blender`, Audit aller 26, sechs Testgruppen | PASS | erste Fassung FAIL: Gabbro 114 Dreiecke über der Grenze, seine Streben jetzt einfacher |
@@ -471,7 +477,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS Quittung für `a1c336b`
+- `THIS` 3ZT: Merge von Teil 2 (`7a0b78a`), Sitzung 32
+- `e52840b` Quittung für `a1c336b`
 - `a1c336b` 3ZS: abgenutzte Kanten am Schwebewerk, umgeklappte Dreiecke an der Finne der Helix behoben
 - `5d4f466` 3ZS: Leitwerke von Kestrel, Nautil und Helix aus Blender (Pflichtprüfung nicht bestanden)
 - `a3e0974` 3ZR: Leitwerke und Schwebewerk der Gondeln aus Blender, Quittung für `71d9937` (Pflichtprüfung nicht bestanden)

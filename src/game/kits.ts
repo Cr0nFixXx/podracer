@@ -4,6 +4,7 @@
 import * as THREE from 'three/webgpu';
 import file from '../assets/kits/tatooine.json';
 import treeFolk from '../assets/kits/baumleute.json';
+import tideFolk from '../assets/kits/gezeiten.json';
 import { kitData } from './kitFile';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
@@ -11,7 +12,7 @@ type File = { mats: [string, number, number, number][]; parts: Record<string, st
 const parts = new Map<string, KitPart>();
 /** One file for all, and one more for whoever needs it (2026-12-31): git and GitHub keep every version of a file as a whole, 100 MB are the limit.
  *  A new world gets a file of its own, the big one is not written any more. */
-const FILES: { file: unknown; for?: readonly string[] }[] = [{ file }, { file: treeFolk, for: ['canopy'] }], jobs = new Map<number, Promise<void>>();
+const TIDE = ['aquilaris', 'reef'], FILES: { file: unknown; for?: readonly string[]; /** courses that have everything in a file of their own */ not?: readonly string[] }[] = [{ file, not: TIDE }, { file: treeFolk, for: ['canopy'] }, { file: tideFolk, for: TIDE }], jobs = new Map<number, Promise<void>>();
 
 async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
   const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -40,7 +41,7 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
 /** unpacks every part a course uses once; they stay for the next race. Without a course: all there are */
 export function loadKit(course?: string): Promise<void> {
   return Promise.all(FILES.map((q, i) => {
-    if (course && q.for && !q.for.includes(course)) return undefined; let job = jobs.get(i);
+    if (course && ((q.for && !q.for.includes(course)) || q.not?.includes(course))) return undefined; let job = jobs.get(i);
     if (!job) jobs.set(i, job = kitData<File>(q.file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); }))).then(() => undefined, e => { jobs.delete(i); throw e; }));
     return job;
   })).then(() => undefined);

@@ -1,6 +1,6 @@
 // Cutting a triangle mesh along an implicit boundary (2026-11-22). Pure: no three import – the node checks use it.
 
-export interface TriBuf { pos: number[]; uv: number[]; ind: number[] }
+export interface TriBuf { pos: number[]; uv: number[]; ind: number[]; /** light of the lamps, one value per corner */ lit?: number[] }
 
 /** Keeps the part of the triangles of `b` where `inside` is false. A triangle that crosses the boundary is cut along it (bisection on
  *  each crossing edge, new vertices are appended), so nothing sticks in and no slit stays open – dropping or keeping whole triangles
@@ -13,6 +13,7 @@ export function clipOutside(b: TriBuf, inside: (x: number, y: number, z: number)
     let lo = 0, hi = 1; for (let k = 0; k < 10; k++) { const t = (lo + hi) / 2; if (inside(ox + dx * t, oy + dy * t, oz + dz * t)) hi = t; else lo = t; }
     const v = b.pos.length / 3; b.pos.push(ox + dx * lo, oy + dy * lo, oz + dz * lo);
     b.uv.push(b.uv[o * 2] + (b.uv[i * 2] - b.uv[o * 2]) * lo, b.uv[o * 2 + 1] + (b.uv[i * 2 + 1] - b.uv[o * 2 + 1]) * lo);
+    if (b.lit?.length) b.lit.push(b.lit[o] + (b.lit[i] - b.lit[o]) * lo);
     return v;
   };
   for (let t = 0; t < b.ind.length; t += 3) {

@@ -320,6 +320,63 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         const b = bones[i], q = bones[i - by], d = Math.abs(b.a - q.a); b.way = Math.min(b.way, q.way + d * 0.7); b.cap = Math.min(b.cap, q.cap + d * 0.6);
         if (sets) for (let k = 0, m = i * beds, n = m - by * beds; k < beds; k++, m++, n++) { const v = sets[n] - d * turn[k]; if (v > sets[m]) sets[m] = v; }
       }
+      /** One cross-section: how high its rubble lies, where its steps run, and what the face does in each bed. */
+      const cross = (row: number) => {
+        const { r, t, a, rock, sp, base, out, lead, hind, sharp, w, yT, warp, cap, way } = bones[row];
+        const H = yT - base, small = Math.min(1, H / 20), /* a low band in the mountains is no staircase of thin slabs but a bank of snow with rock looking out of it */ bank = bent0 ? 1 - ss(8, 19, H) : 0;
+        // the bones of this cross-section: how high the rubble lies, where the steps run, how wide they are
+        // Where a wall ends its rubble runs out as well, over some thirty metres and unevenly. Only the beds did: twenty metres of scree were cut off in one
+        // straight line there, beside the mouth of a tunnel right in front of the driver (Dünenpass at 28 %, issue #33).
+        const tip = wall.loop ? 1e9 : Math.min(join[0] ? 1e9 : a - a0, join[1] ? 1e9 : a1 - a), thin = tip > 60 ? 1 : ss(1, 34, tip + 15 * (valueNoise(a / 5.2, seed + 77) - 0.5)) ** 1.3;
+        const little = Math.min(1.6, H * 0.02 + 0.5); // (and it never lies higher than the room at its foot allows: 17 m of it stood on 4 m beside a road, and where the room fell below 7 m the heap ended in one step)
+        const heap = (rock ? little : Math.min(H * 0.42, H * st.talus * (0.45 + 1.25 * w(47, 1)) * (0.8 + 0.4 * w(13, 9)), little + Math.max(0, way - 4) * 0.8, cap) + bank * Math.max(0, Math.min(H * (0.5 + 0.4 * w(23, 31)), Math.max(0, way - 3) * 0.6))) * (0.03 + 0.97 * thin), run0 = heap * (1.15 + 0.5 * w(29, 2)), run1 = Math.min(run0 + out, Math.max(0.6, way - 3.5)), yF = base + heap, span = Math.max(1, yT - yF);
+        const s1 = yF + span * (0.26 + 0.3 * w(83, 3)), s2 = s1 + (yT - s1) * (0.42 + 0.34 * w(61, 4)), l1 = small * (1 - bank) * st.bench * (0.4 + 6.6 * w(57, 5) ** 2), l2 = small * (1 - bank) * st.bench * (0.3 + 5.6 * w(43, 6) ** 2), lean = 0.03 + 0.045 * w(37, 7);
+        const big = small * 5.2 * valueNoise(a / 39, seed * 0.37), fine1 = fades(sp, 1.25), fine2 = fades(sp, 3.9), fineV = fades(sp, 1.9), crackW = Math.max(0.26 + 0.6 * (1 - sharp), 0.62 * sp), crackD = Math.sqrt((0.26 + 0.6 * (1 - sharp)) / crackW), worn = Math.max(0.8, 1.1 * sp);
+        const cellA = Math.floor(a / 170), hollow = h1(cellA * 4.7 + seed) < 0.5 && H > 26, ha = (cellA + 0.28 + 0.44 * h1(cellA * 2.1 + seed)) * 170, hwid = 9 + 13 * h1(cellA * 3.9 + seed), hhi = span * (0.3 + 0.34 * h1(cellA * 6.3 + seed)), hx = (a - ha) / hwid;
+
+        let plane = 0, dark = 0, tn = 1;
+        /** how far the face stands back in bed `k` at the share `fr` of its height */
+        const setback = (k: number, fr: number, y: number) => {
+          const s = storeys[storeyOf[k]], i = s.find(a), dl = a - s.at[i], dr = s.at[i + 1] - a, d = Math.min(dl, dr), tt = (y - yF) / span, belly = Math.sin(Math.PI * Math.min(1, 0.1 + tt * 0.86));
+          plane = (y - yF) * lean + (T[k] - warp >= s1 ? l1 : 0) + (T[k] - warp >= s2 ? l2 : 0) + big * belly - out * (1 - Math.max(0, Math.min(1, tt))) ** 1.25; dark = 0;
+          let u = plane + small * st.relief * (s.off[i] * Math.min(1, 0.35 + tt * 2) + s.yaw[i] * (dl - dr) * 0.5);
+          // the joint itself, and the corners of the blocks beside it, which are worn
+          if (d < 2.3 * crackW) { const cr = s.crack[dl < dr ? i : i + 1] * (0.45 + 0.55 * sharp) * crackD * Math.exp(-((d / crackW) ** 2)); u += small * (cr * (0.6 + st.flute * 0.6) + 0.42 * (1 - ss(0, worn, d))); dark += cr * 0.3; }
+          // hard beds stand out with a worn edge, soft ones are hollowed out below them
+          const so = soft[k]; if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
+          else u += 0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16;
+          // blocks within a bed, laid like masonry: no two beds share their joints
+          const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); u += small * fb * (0.25 + 0.37 * sharp) * bh * bh; if (be < 0.3) dark += 0.1 * fb;
+          // a hollow the size of a house, arched under a hard bed
+          if (hollow) { const hy = (y - yF) / hhi, q = 1 - hx * hx - hy * hy; if (q > 0) { const v = 6.4 * Math.sqrt(Math.min(1, q * 1.9)); u += v; dark += v * 0.05; } }
+          const n1 = valueNoise(a / 1.25 + 3.1, y / 0.85 + seed), n2 = valueNoise(a / 3.9, y / 2.7 + seed + 9); u += (n1 - 0.5) * 0.3 * sharp * fine1 + (n2 - 0.5) * (0.2 + 0.35 * sharp) * fine2;
+          if (tt > 0.86) u -= small * ss(0.86, 0.97, tt) * (0.4 + 0.8 * w(9, 14)); // (the last bed hangs over)
+          // desert varnish: dark water marks that start under a ledge
+          const vn = mix(valueNoise(a / 8.7 + 7, y / 31 + seed), valueNoise(a / 1.9 + 31, y / 17 + seed), 0.35 + 0.65 * fineV > 0.99 ? 1 : 0.6 * fineV), va = so > 0 ? 0 : ss(0.56, 0.8, vn) * ss(0.02, 0.2, tt); tn = s.tone[i] * (1 + 0.14 * (bh - 0.5) * fb) * (1 - 0.3 * va);
+          const bk = sets ? sets[row * beds + k] : 0; return bk > 0 ? Math.max(u, bk + (u - plane) * 0.8) : u;
+        };
+        // (a scar deeper than the land behind it let the teeth of its coarse triangles through. Where the slope sets the limit the face still
+        //  breaks in beds and blocks: pressed flat against it, it showed the triangles themselves)
+        // Where a wall ends it lies on the slope like a skin, and the skin was cut off in one straight line from the rim to the foot (issue #33).
+        // Now each bed ends at a place of its own, up to 36 m before the last row, and dives into the hill there: rock and slope grip into each other.
+        const last = a - a0 < a1 - a ? 0 : 57;
+        const dive = (k: number, y: number) => tip > 48 ? 0 : 1 - ss(-3.5, 3.5, tip - 4 - 32 * h1((bed0 + k) * 5.31 + seed * 0.37 + last) ** 1.25 + 7 * (valueNoise(y / 2.3 + last, a / 7 + seed) - 0.5));
+        // (a corner of the hill is one straight ridge, and the wall on it had that outline: there it breaks off in blocks up to three times as deep)
+        const r1 = Math.max(0, r - 6), r2 = Math.min(L - 1, r + 7), bent = Math.min(1, 7 * Math.max(0, 1 - (OX[r1] * OX[r2] + OZ[r1] * OZ[r2]))) * ss(2, 14, Math.min(a - a0, a1 - a));
+        const crisp = (0.3 + 0.5 * fades(sp, 2.2)) * (1 + 2.4 * bent), bound = (u: number, y: number, k: number) => { const hill = reaches(r, t, y), wall = hill - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a, y, seed + 5, st.bed))); if (tip < 48 && hill - u < 30) { /* (fading out: with a limit at 24 m one row dived into the hill and the next stood 26 m in front of it, a spike at the end of every high wall) */ const q = dive(k, y) * (1 - ss(12, 30, hill - u)); if (q > 0) u = Math.max(u, mix(u, hill + 2.4, q)); } u = Math.min(u, hind); return rock ? Math.max(u, 0.05) : Math.max(u, -lead); };
+        const light = (k: number, u: number, y: number) => stain[k] * tn * (1 - 0.3 * Math.min(1, Math.max(0, u - plane - 1.4) / 5)) * (1 - Math.min(0.5, dark)) * mix(0.8, 1, ss(0, 0.16, (y - base) / H));
+        return { H, heap, run1, yF, setback, bound, light };
+      };
+      // (2026-12-31, issue #48) On Ando Prime the beds are folded: walking along a wall, each of them climbs over the height of a step again and again, and stood several metres further back
+      // from one row to the next. 247,000 m² of rock were drawn out that way near the road of the Frostspalt-Ring, thin blades with nothing behind them. Where the hill sets the limit the same
+      // thing happened, everywhere. So every bed is asked first how far back it wants to stand in each row, and then no bed may step back faster than it runs along the wall. `ease` = by how
+      // much it has to come forward for that. A step of about the size of a block stays a step, and at the end of a wall the beds may dive into the hill as steeply as before.
+      const ease = new Float32Array(rows.length * beds); {
+        const want = ease.slice().fill(1e9), tipOf = (a: number) => (wall.loop ? 1e9 : Math.min(join[0] ? 1e9 : a - a0, join[1] ? 1e9 : a1 - a)), block = bent0 ? 1.8 : 3.6;
+        for (let i = 0; i < rows.length; i++) { const { warp, yT } = bones[i], { yF, setback, bound } = cross(i); for (let k = 0; k < beds; k++) { const lo = T[k] - warp, hi = T[k + 1] - warp; if (hi < yF - 3 || lo > yT + 3) continue; const y = Math.max(yF, Math.min(yT, (lo + hi) / 2)); want[i * beds + k] = bound(setback(k, Math.max(0, Math.min(1, (y - lo) / (hi - lo))), y), y, k); } }
+        const may = want.slice(); for (const by of [1, -1]) for (let i = by > 0 ? 1 : rows.length - 2; i >= 0 && i < rows.length; i += by) { const d = Math.abs(bones[i].a - bones[i - by].a), steep = tipOf(bones[i].a) < 48 ? 4.5 : 0; for (let k = 0, m = i * beds, n = m - by * beds; k < beds; k++, m++, n++) { const v = may[n] + d * (steep || turn[k]); if (v < may[m]) may[m] = v; } }
+        for (let m = 0; m < ease.length; m++) if (want[m] < 1e8) ease[m] = Math.max(0, want[m] - may[m] - block);
+      }
       for (let c = 0; c < firstOf.length; c++) {
         const i0 = firstOf[c], i1 = c + 1 < firstOf.length ? firstOf[c + 1] : rows.length - 1, M = i1 - i0 + 1; if (M < 2) continue;
         // the beds this piece can meet
@@ -330,55 +387,14 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         let k0 = 0; while (k0 < beds - 1 && T[k0 + 1] < lo - 1) k0++; let k1 = k0; while (k1 < beds - 1 && T[k1] < hi + 5) k1++;
         const P = Ct + (k1 - k0 + 1) * K + Cl, G = M + 2, pos = new Float32Array(G * P * 3), tone = new Float32Array(G * P * 3), spl = new Float32Array(G * P * 4), lid0 = P - Cl;
         for (let g = 0; g < G; g++) {
-          const row = Math.max(0, Math.min(rows.length - 1, i0 + g - 1)), { r, t, ox, oz, a, rock, free, sp, x0, z0, base, out, lead, hind, shy, sharp, w, yT, warp, roofed, cap, way } = bones[row];
-          const H = yT - base, small = Math.min(1, H / 20), /* a low band in the mountains is no staircase of thin slabs but a bank of snow with rock looking out of it */ bank = bent0 ? 1 - ss(8, 19, H) : 0;
-          // the bones of this cross-section: how high the rubble lies, where the steps run, how wide they are
-          // Where a wall ends its rubble runs out as well, over some thirty metres and unevenly. Only the beds did: twenty metres of scree were cut off in one
-          // straight line there, beside the mouth of a tunnel right in front of the driver (Dünenpass at 28 %, issue #33).
-          const tip = wall.loop ? 1e9 : Math.min(join[0] ? 1e9 : a - a0, join[1] ? 1e9 : a1 - a), thin = tip > 60 ? 1 : ss(1, 34, tip + 15 * (valueNoise(a / 5.2, seed + 77) - 0.5)) ** 1.3;
-          const little = Math.min(1.6, H * 0.02 + 0.5); // (and it never lies higher than the room at its foot allows: 17 m of it stood on 4 m beside a road, and where the room fell below 7 m the heap ended in one step)
-          const heap = (rock ? little : Math.min(H * 0.42, H * st.talus * (0.45 + 1.25 * w(47, 1)) * (0.8 + 0.4 * w(13, 9)), little + Math.max(0, way - 4) * 0.8, cap) + bank * Math.max(0, Math.min(H * (0.5 + 0.4 * w(23, 31)), Math.max(0, way - 3) * 0.6))) * (0.03 + 0.97 * thin), run0 = heap * (1.15 + 0.5 * w(29, 2)), run1 = Math.min(run0 + out, Math.max(0.6, way - 3.5)), yF = base + heap, span = Math.max(1, yT - yF);
-          const s1 = yF + span * (0.26 + 0.3 * w(83, 3)), s2 = s1 + (yT - s1) * (0.42 + 0.34 * w(61, 4)), l1 = small * (1 - bank) * st.bench * (0.4 + 6.6 * w(57, 5) ** 2), l2 = small * (1 - bank) * st.bench * (0.3 + 5.6 * w(43, 6) ** 2), lean = 0.03 + 0.045 * w(37, 7);
-          const big = small * 5.2 * valueNoise(a / 39, seed * 0.37), fine1 = fades(sp, 1.25), fine2 = fades(sp, 3.9), fineV = fades(sp, 1.9), crackW = Math.max(0.26 + 0.6 * (1 - sharp), 0.62 * sp), crackD = Math.sqrt((0.26 + 0.6 * (1 - sharp)) / crackW), worn = Math.max(0.8, 1.1 * sp);
-          const cellA = Math.floor(a / 170), hollow = h1(cellA * 4.7 + seed) < 0.5 && H > 26, ha = (cellA + 0.28 + 0.44 * h1(cellA * 2.1 + seed)) * 170, hwid = 9 + 13 * h1(cellA * 3.9 + seed), hhi = span * (0.3 + 0.34 * h1(cellA * 6.3 + seed)), hx = (a - ha) / hwid, e0 = g * P;
-
-          let plane = 0, dark = 0, tn = 1;
-          /** how far the face stands back in bed `k` at the share `fr` of its height */
-          const setback = (k: number, fr: number, y: number) => {
-            const s = storeys[storeyOf[k]], i = s.find(a), dl = a - s.at[i], dr = s.at[i + 1] - a, d = Math.min(dl, dr), tt = (y - yF) / span, belly = Math.sin(Math.PI * Math.min(1, 0.1 + tt * 0.86));
-            plane = (y - yF) * lean + (T[k] - warp >= s1 ? l1 : 0) + (T[k] - warp >= s2 ? l2 : 0) + big * belly - out * (1 - Math.max(0, Math.min(1, tt))) ** 1.25; dark = 0;
-            let u = plane + small * st.relief * (s.off[i] * Math.min(1, 0.35 + tt * 2) + s.yaw[i] * (dl - dr) * 0.5);
-            // the joint itself, and the corners of the blocks beside it, which are worn
-            if (d < 2.3 * crackW) { const cr = s.crack[dl < dr ? i : i + 1] * (0.45 + 0.55 * sharp) * crackD * Math.exp(-((d / crackW) ** 2)); u += small * (cr * (0.6 + st.flute * 0.6) + 0.42 * (1 - ss(0, worn, d))); dark += cr * 0.3; }
-            // hard beds stand out with a worn edge, soft ones are hollowed out below them
-            const so = soft[k]; if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
-            else u += 0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16;
-            // blocks within a bed, laid like masonry: no two beds share their joints
-            const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); u += small * fb * (0.25 + 0.37 * sharp) * bh * bh; if (be < 0.3) dark += 0.1 * fb;
-            // a hollow the size of a house, arched under a hard bed
-            if (hollow) { const hy = (y - yF) / hhi, q = 1 - hx * hx - hy * hy; if (q > 0) { const v = 6.4 * Math.sqrt(Math.min(1, q * 1.9)); u += v; dark += v * 0.05; } }
-            const n1 = valueNoise(a / 1.25 + 3.1, y / 0.85 + seed), n2 = valueNoise(a / 3.9, y / 2.7 + seed + 9); u += (n1 - 0.5) * 0.3 * sharp * fine1 + (n2 - 0.5) * (0.2 + 0.35 * sharp) * fine2;
-            if (tt > 0.86) u -= small * ss(0.86, 0.97, tt) * (0.4 + 0.8 * w(9, 14)); // (the last bed hangs over)
-            // desert varnish: dark water marks that start under a ledge
-            const vn = mix(valueNoise(a / 8.7 + 7, y / 31 + seed), valueNoise(a / 1.9 + 31, y / 17 + seed), 0.35 + 0.65 * fineV > 0.99 ? 1 : 0.6 * fineV), va = so > 0 ? 0 : ss(0.56, 0.8, vn) * ss(0.02, 0.2, tt); tn = s.tone[i] * (1 + 0.14 * (bh - 0.5) * fb) * (1 - 0.3 * va);
-            const bk = sets ? sets[row * beds + k] : 0; return bk > 0 ? Math.max(u, bk + (u - plane) * 0.8) : u;
-          };
-          // (a scar deeper than the land behind it let the teeth of its coarse triangles through. Where the slope sets the limit the face still
-          //  breaks in beds and blocks: pressed flat against it, it showed the triangles themselves)
-          // Where a wall ends it lies on the slope like a skin, and the skin was cut off in one straight line from the rim to the foot (issue #33).
-          // Now each bed ends at a place of its own, up to 36 m before the last row, and dives into the hill there: rock and slope grip into each other.
-          const last = a - a0 < a1 - a ? 0 : 57;
-          const dive = (k: number, y: number) => tip > 48 ? 0 : 1 - ss(-3.5, 3.5, tip - 4 - 32 * h1((bed0 + k) * 5.31 + seed * 0.37 + last) ** 1.25 + 7 * (valueNoise(y / 2.3 + last, a / 7 + seed) - 0.5));
-          // (a corner of the hill is one straight ridge, and the wall on it had that outline: there it breaks off in blocks up to three times as deep)
-          const r1 = Math.max(0, r - 6), r2 = Math.min(L - 1, r + 7), bent = Math.min(1, 7 * Math.max(0, 1 - (OX[r1] * OX[r2] + OZ[r1] * OZ[r2]))) * ss(2, 14, Math.min(a - a0, a1 - a));
-          const crisp = (0.3 + 0.5 * fades(sp, 2.2)) * (1 + 2.4 * bent), bound = (u: number, y: number, k: number) => { const hill = reaches(r, t, y), wall = hill - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a, y, seed + 5, st.bed))); if (tip < 48 && hill - u < 30) { /* (fading out: with a limit at 24 m one row dived into the hill and the next stood 26 m in front of it, a spike at the end of every high wall) */ const q = dive(k, y) * (1 - ss(12, 30, hill - u)); if (q > 0) u = Math.max(u, mix(u, hill + 2.4, q)); } u = Math.min(u, hind); return rock ? Math.max(u, 0.05) : Math.max(u, -lead); };
+          const row = Math.max(0, Math.min(rows.length - 1, i0 + g - 1)), { r, t, ox, oz, a, rock, free, x0, z0, base, lead, shy, w, yT, warp, roofed } = bones[row], { H, heap, run1, yF, setback, bound, light } = cross(row), at0 = row * beds, front = rock ? 0.05 : -lead, e0 = g * P, held0 = (u: number, k: number) => Math.max(front, u - ease[at0 + k]);
           const put = (e: number, u: number, y: number, lit: number, warm: number, dry: number, low: number) => { const x = x0 + ox * u, z = z0 + oz * u, i = e * 3; if (shy) { const d = edgeDist(x, z); if (d < 0.5) y = Math.min(y, land(x, z) - (d < -0.3 ? 7 : 0.7)); } pos[i] = x; pos[i + 1] = roofed ? Math.min(y, air(x, z)) : y; pos[i + 2] = z; tone[i] = lit * (1 + warm); tone[i + 1] = lit; tone[i + 2] = lit * (1 - warm * 1.35); spl[e * 4] = dry; spl[e * 4 + 2] = low; };
-          const bedOf = (y: number) => { let k = k0; while (k < k1 && T[k + 1] - warp <= y) k++; return k; }, light = (k: number, u: number, y: number) => stain[k] * tn * (1 - 0.3 * Math.min(1, Math.max(0, u - plane - 1.4) / 5)) * (1 - Math.min(0.5, dark)) * mix(0.8, 1, ss(0, 0.16, (y - base) / H));
-          const kF = bedOf(yF), kT = bedOf(yT), uF = bound(setback(kF, Math.max(0, Math.min(1, (yF + warp - T[kF]) / (T[kF + 1] - T[kF]))), yF), yF, kF), lF = light(kF, uF, yF), uT = bound(setback(kT, Math.max(0, Math.min(1, (yT + warp - T[kT]) / (T[kT + 1] - T[kT]))), yT), yT, kT), lT = light(kT, uT, yT) * 1.05;
+          const bedOf = (y: number) => { let k = k0; while (k < k1 && T[k + 1] - warp <= y) k++; return k; };
+          const kF = bedOf(yF), kT = bedOf(yT), uF = held0(bound(setback(kF, Math.max(0, Math.min(1, (yF + warp - T[kF]) / (T[kF + 1] - T[kF]))), yF), yF, kF), kF), lF = light(kF, uF, yF), uT = held0(bound(setback(kT, Math.max(0, Math.min(1, (yT + warp - T[kT]) / (T[kT + 1] - T[kT]))), yT), yT, kT), kT), lT = light(kT, uT, yT) * 1.05;
           // rubble against the foot, coarse and gullied. It lies on the slope: `fall` = how far the land has sunk under its outer edge
           const fall = rock || run1 < 3 ? 0 : Math.max(0, Math.min(0.7 * run1 + 2, base - land(x0 - ox * run1, z0 - oz * run1)));
           for (let j = 0; j < Ct; j++) { const tt = j / Ct, u = mix(-run1, uF, tt) + (j ? (valueNoise(a / 2.7, j * 1.3 + seed) - 0.5) * 1.2 * Math.min(1, free / 12) : 0), v = j ? heap * Math.pow(tt, 1.25) + ((valueNoise(a / 1.9, j * 1.9 + seed) - 0.5) * 1.1 + (valueNoise(a / 6.4, j * 0.5 + seed + 7) - 0.5) * 1.4) * Math.min(1, heap / 5) * Math.sin(Math.PI * Math.min(1, tt * 1.15)) - fall * (1 - tt) : -1.8 - fall; put(e0 + j, rock ? Math.max(u, j ? 0.05 : -0.3) : u, base + v, 0.97 * (0.93 + 0.14 * valueNoise(a / 3, j + seed)), bent0 ? 0 : 0.03, bent0 ? 0.3 * ss(0.62, 0.8, valueNoise(a / 4.3, j * 0.7 + seed + 3)) : 0.85, 0.25); }
-          for (let k = k0, j = Ct; k <= k1; k++) { const yb = T[k] - warp, th = T[k + 1] - T[k]; for (let m = 0; m < K; m++, j++) { const y = yb + th * FR[m]; if (y <= yF) put(e0 + j, uF, yF, lF, hue[kF], 0.08, 0); else if (y >= yT) put(e0 + j, uT, yT, lT, hue[kT], 0.08, 0); else { const raw = setback(k, FR[m], y), u = bound(raw, y, k); put(e0 + j, u, y, light(k, u, y), hue[k], 0.08, 0); if (m === K >> 1 && !rock && g > 0 && g <= M && Math.min(a - a0, a1 - a) < 80) { const hill = reaches(r, t, y), on = raw > hill - 4.1 ? 1 : 0; if (hill < 70 && ((held[k] >= 0 && held[k] !== on) || (on && Math.min(a - a0, a1 - a) < 46 && h1(a * 1.31 + k * 7.7 + seed) < 0.1))) seams.push({ x: x0 + ox * hill, z: z0 + oz * hill }); held[k] = on; } } } }
+          for (let k = k0, j = Ct; k <= k1; k++) { const yb = T[k] - warp, th = T[k + 1] - T[k]; for (let m = 0; m < K; m++, j++) { const y = yb + th * FR[m]; if (y <= yF) put(e0 + j, uF, yF, lF, hue[kF], 0.08, 0); else if (y >= yT) put(e0 + j, uT, yT, lT, hue[kT], 0.08, 0); else { const raw = setback(k, FR[m], y), u = held0(bound(raw, y, k), k); put(e0 + j, u, y, light(k, u, y), hue[k], 0.08, 0); if (m === K >> 1 && !rock && g > 0 && g <= M && Math.min(a - a0, a1 - a) < 80) { const hill = reaches(r, t, y), on = raw > hill - 4.1 ? 1 : 0; if (hill < 70 && ((held[k] >= 0 && held[k] !== on) || (on && Math.min(a - a0, a1 - a) < 46 && h1(a * 1.31 + k * 7.7 + seed) < 0.1))) seams.push({ x: x0 + ox * hill, z: z0 + oz * hill }); held[k] = on; } } } }
           const lidEnd = Math.max(uT + 1.5, mix(LID[r], LID[r + 1], t)), g3 = [uT + 0.4, mix(uT + 0.4, lidEnd, 0.5), lidEnd].map(u => land(x0 + ox * u, z0 + oz * u));
           for (let j = 0; j < Cl; j++) { const tt = j / (Cl - 1), pt = Math.pow(tt, 1.2), u = mix(uT + 0.4, lidEnd, pt), gy = pt < 0.5 ? mix(g3[0], g3[1], pt * 2) : mix(g3[1], g3[2], pt * 2 - 1); put(e0 + lid0 + j, u, tt > 0.98 ? gy - 1.1 : mix(yT + 0.1, gy + 0.22, ss(0, 0.62, tt)) + (valueNoise(a / 2.1, j * 1.7 + seed) - 0.5) * 0.9 * Math.sin(Math.PI * tt), 1.0, bent0 ? 0 : 0.03, bent0 ? 0 : 0.42, 0.25); }
 

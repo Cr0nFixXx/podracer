@@ -9,7 +9,7 @@ ln -s "$R/node_modules" "$W/node_modules"; cd "$W" || exit 2
 CHECK="npm run check --node-options=--max-semi-space-size=16"; [ "$(nproc)" -ge 6 ] && [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 10 ] && CHECK="node tools/ci/parallel.mjs"
 for c in "$CHECK" "npm run harness:build" "npm run build:web" "npm run check:net" "npm run build"; do
   t=$(date +%s); $c > "/tmp/gates_$S.log" 2>&1; e=$?; [ $e = 0 ] || { bad=1; cp "/tmp/gates_$S.log" "/tmp/gates_${S}_fehler.log"; }
-  echo "$(echo "$c" | cut -d' ' -f1-3) | exit $e | $(( $(date +%s) - t )) s | $(grep -E 'All [0-9]+ unit|tracks passed|HTTP [0-9]+|FAIL' "/tmp/gates_$S.log" | tail -4 | tr '\n' ' ' | cut -c1-260)" >> "$O"
+  echo "$(echo "$c" | cut -d' ' -f1-3) | exit $e | $(( $(date +%s) - t )) s | $(grep -E 'All [0-9]+ unit|tracks passed|HTTP [0-9]+|FAIL|abgebrochen' "/tmp/gates_$S.log" | tail -4 | tr '\n' ' ' | cut -c1-260)" >> "$O"
 done
 D=$(git status --short | grep -v ' node_modules$' | head -3) # (the link above is not a change); [ -z "$D" ] || { echo "geänderte Dateien: $D" >> "$O"; bad=1; }
 echo "$([ $bad = 0 ] && echo BESTANDEN || echo NICHT BESTANDEN) $S" >> "$O"; cd "$R" && git worktree remove --force "$W"; cat "$O"; exit $bad
