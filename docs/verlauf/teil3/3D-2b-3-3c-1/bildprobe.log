@@ -1,0 +1,209 @@
+HEAD aa69a35 16:37:34
+tools/harness/out/game.js  22.9 MB  342 ms
+tools/harness/out/texWorker.js  0.1 MB  11 ms
+build exit 0
+##### low gpu 16:37:37: bereit 
+a load=21893ms {"texMs":3549,"trackMs":1321,"terrainMs":4620,"seaMs":0,"coverMs":461,"rockWaitMs":0,"rocksMs":931,"totalMs":15272,"coverCount":20148,"lifeCount":23} {"init":411,"world":15817,"pods":1224}  WebGPU boonta/a calls=0 tris=0
+[28.0 s, 2 Meldungen]
+"EBENE podJets=0 preset=low PodJets-Objekte=0 Backend=WebGPU"
+[0.0 s, 2 Meldungen]
+## low gpu chase
+"cam=0 rear=false held=false v=98.8 thr=1 jets=0 sichtbar=0"
+[0.5 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## low gpu cockpit
+"cam=2 rear=false held=false v=76.4 thr=1 jets=0 sichtbar=0"
+[0.6 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## low gpu rear
+"cam=2 rear=true held=false v=58.7 thr=1 jets=0 sichtbar=0"
+[0.5 s, 2 Meldungen]
+ok
+[0.2 s, 2 Meldungen]
+info: [load] init 411 ms · world 15817 ms (textures 3549 ms, 8 photos, 0 from cache, 4 workers, jobs 214/214/247/289 ms) · pods 1224 ms
+info: [post] next: 125 Pipelines nach dem Aufwärmen (125 neu, 4416 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### medium gpu 16:38:13: bereit 
+a load=27301ms {"texMs":3504,"trackMs":1742,"terrainMs":7482,"seaMs":0,"coverMs":747,"rockWaitMs":0,"rocksMs":1921,"totalMs":20588,"coverCount":35257,"lifeCount":44} {"init":331,"world":21162,"pods":1300}  WebGPU boonta/a calls=0 tris=0
+[33.5 s, 2 Meldungen]
+"EBENE podJets=1 preset=medium PodJets-Objekte=8 Backend=WebGPU"
+[0.0 s, 2 Meldungen]
+## medium gpu chase
+"cam=0 rear=false held=false v=97.4 thr=1 jets=8 sichtbar=5"
+[0.6 s, 2 Meldungen]
+ok
+[0.3 s, 2 Meldungen]
+## medium gpu cockpit
+"cam=2 rear=false held=false v=77.2 thr=1 jets=8 sichtbar=1"
+[0.8 s, 2 Meldungen]
+ok
+[0.2 s, 2 Meldungen]
+## medium gpu rear
+"cam=2 rear=true held=false v=58.5 thr=1 jets=8 sichtbar=1"
+[0.6 s, 2 Meldungen]
+ok
+[0.3 s, 2 Meldungen]
+info: [load] init 331 ms · world 21162 ms (textures 3504 ms, 8 photos, 0 from cache, 4 workers, jobs 264/389/405/429 ms) · pods 1300 ms
+info: [post] next: 150 Pipelines nach dem Aufwärmen (150 neu, 4482 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### high gpu 16:38:55: bereit 
+a load=31441ms {"texMs":3335,"trackMs":1795,"terrainMs":6744,"seaMs":0,"coverMs":1031,"rockWaitMs":0,"rocksMs":2302,"totalMs":20291,"coverCount":50368,"lifeCount":59} {"init":359,"world":20863,"pods":1264}  WebGPU boonta/a calls=0 tris=0
+[38.7 s, 2 Meldungen]
+"EBENE podJets=2 preset=high PodJets-Objekte=8 Backend=WebGPU"
+[0.0 s, 2 Meldungen]
+## high gpu chase
+"cam=0 rear=false held=false v=95.9 thr=1 jets=8 sichtbar=6"
+[0.7 s, 2 Meldungen]
+ok
+[0.4 s, 2 Meldungen]
+## high gpu cockpit
+"cam=2 rear=false held=false v=76.4 thr=1 jets=8 sichtbar=2"
+[0.7 s, 2 Meldungen]
+ok
+[0.3 s, 2 Meldungen]
+## high gpu rear
+"cam=2 rear=true held=false v=59.0 thr=1 jets=8 sichtbar=1"
+[0.6 s, 2 Meldungen]
+ok
+[0.3 s, 2 Meldungen]
+info: [load] init 359 ms · world 20863 ms (textures 3335 ms, 8 photos, 0 from cache, 4 workers, jobs 320/368/406/416 ms) · pods 1264 ms
+info: [post] next: 247 Pipelines nach dem Aufwärmen (247 neu, 8928 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### ultra gpu 16:39:42: bereit 
+a load=55400ms {"texMs":13943,"trackMs":2458,"terrainMs":11398,"seaMs":0,"coverMs":1179,"rockWaitMs":0,"rocksMs":4605,"totalMs":41098,"coverCount":57924,"lifeCount":95} {"init":300,"world":41748,"pods":4163}  WebGPU boonta/a calls=0 tris=0
+[64.5 s, 2 Meldungen]
+"EBENE podJets=2 preset=ultra PodJets-Objekte=8 Backend=WebGPU"
+[0.0 s, 2 Meldungen]
+## ultra gpu chase
+"cam=0 rear=false held=false v=96.6 thr=1 jets=8 sichtbar=8"
+[1.3 s, 2 Meldungen]
+ok
+[1.3 s, 2 Meldungen]
+## ultra gpu cockpit
+"cam=2 rear=false held=false v=127.7 thr=1 jets=8 sichtbar=7"
+[1.4 s, 2 Meldungen]
+ok
+[0.5 s, 2 Meldungen]
+## ultra gpu rear
+"cam=2 rear=true held=false v=57.7 thr=1 jets=8 sichtbar=5"
+[1.2 s, 2 Meldungen]
+ok
+[0.3 s, 2 Meldungen]
+info: [load] init 300 ms · world 41748 ms (textures 13943 ms, 8 photos, 0 from cache, 4 workers, jobs 754/820/924/945 ms) · pods 4163 ms
+info: [post] next: 234 Pipelines nach dem Aufwärmen (234 neu, 9158 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### extreme gpu 16:40:59: bereit 
+a load=55453ms {"texMs":13463,"trackMs":2281,"terrainMs":11741,"seaMs":0,"coverMs":1178,"rockWaitMs":0,"rocksMs":4556,"totalMs":40615,"coverCount":57924,"lifeCount":95} {"init":330,"world":41188,"pods":4522}  WebGPU boonta/a calls=0 tris=0
+[64.9 s, 2 Meldungen]
+"EBENE podJets=2 preset=extreme PodJets-Objekte=8 Backend=WebGPU"
+[0.0 s, 2 Meldungen]
+## extreme gpu chase
+"cam=0 rear=false held=false v=96.6 thr=1 jets=8 sichtbar=8"
+[1.4 s, 2 Meldungen]
+ok
+[1.2 s, 2 Meldungen]
+## extreme gpu cockpit
+"cam=2 rear=false held=false v=121.7 thr=1 jets=8 sichtbar=7"
+[1.1 s, 2 Meldungen]
+ok
+[1.9 s, 2 Meldungen]
+## extreme gpu rear
+"cam=2 rear=true held=false v=60.3 thr=1 jets=8 sichtbar=7"
+[1.5 s, 2 Meldungen]
+ok
+[1.6 s, 2 Meldungen]
+info: [load] init 330 ms · world 41188 ms (textures 13463 ms, 8 photos, 0 from cache, 4 workers, jobs 696/709/716/737 ms) · pods 4522 ms
+info: [post] next: 235 Pipelines nach dem Aufwärmen (235 neu, 9382 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### low webgl 16:42:18: bereit 
+a load=22265ms {"texMs":3177,"trackMs":753,"terrainMs":3757,"seaMs":0,"coverMs":422,"rockWaitMs":0,"rocksMs":901,"totalMs":13173,"coverCount":20148,"lifeCount":23} {"init":262,"world":13788,"pods":1251}  WebGL2 boonta/a calls=0 tris=0
+[28.8 s, 2 Meldungen]
+"EBENE podJets=0 preset=low PodJets-Objekte=0 Backend=WebGL2"
+[0.0 s, 2 Meldungen]
+## low webgl chase
+"cam=0 rear=false held=false v=95.2 thr=1 jets=0 sichtbar=0"
+[0.5 s, 2 Meldungen]
+ok
+[0.9 s, 6 Meldungen]
+## low webgl cockpit
+"cam=2 rear=false held=false v=84.2 thr=1 jets=0 sichtbar=0"
+[0.6 s, 6 Meldungen]
+ok
+[0.8 s, 6 Meldungen]
+## low webgl rear
+"cam=2 rear=true held=false v=61.2 thr=1 jets=0 sichtbar=0"
+[0.4 s, 6 Meldungen]
+ok
+[1.7 s, 6 Meldungen]
+info: [load] init 262 ms · world 13788 ms (textures 3177 ms, 8 photos, 0 from cache, 4 workers, jobs 161/160/187/219 ms) · pods 1251 ms
+info: [post] next: 115 Pipelines nach dem Aufwärmen (115 neu, 6940 ms)
+warning: [.WebGL-0x1cdc0033e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x1cdc0033e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x1cdc0033e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x1cdc0033e600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now. (this message will no longer repeat)
+[0.0 s, 0 Meldungen]
+beendet
+##### medium webgl 16:42:58: bereit 
+a load=29154ms {"texMs":3234,"trackMs":1616,"terrainMs":7275,"seaMs":0,"coverMs":714,"rockWaitMs":0,"rocksMs":1817,"totalMs":19579,"coverCount":35257,"lifeCount":44} {"init":540,"world":20114,"pods":1239}  WebGL2 boonta/a calls=0 tris=0
+[35.5 s, 2 Meldungen]
+"EBENE podJets=1 preset=medium PodJets-Objekte=8 Backend=WebGL2"
+[0.0 s, 2 Meldungen]
+## medium webgl chase
+"cam=0 rear=false held=false v=97.2 thr=1 jets=8 sichtbar=5"
+[0.6 s, 6 Meldungen]
+ok
+[0.3 s, 6 Meldungen]
+## medium webgl cockpit
+"cam=2 rear=false held=false v=76.2 thr=1 jets=8 sichtbar=1"
+[0.8 s, 6 Meldungen]
+ok
+[0.3 s, 6 Meldungen]
+## medium webgl rear
+"cam=2 rear=true held=false v=60.4 thr=1 jets=8 sichtbar=1"
+[0.6 s, 6 Meldungen]
+ok
+[0.4 s, 6 Meldungen]
+info: [load] init 540 ms · world 20114 ms (textures 3234 ms, 8 photos, 0 from cache, 4 workers, jobs 272/314/337/344 ms) · pods 1239 ms
+info: [post] next: 138 Pipelines nach dem Aufwärmen (138 neu, 7237 ms)
+warning: [.WebGL-0x39240033f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x39240033f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x39240033f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x39240033f800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now. (this message will no longer repeat)
+[0.0 s, 0 Meldungen]
+beendet
+##### high webgl 16:43:42: bereit 
+a load=32882ms {"texMs":3262,"trackMs":1655,"terrainMs":6678,"seaMs":0,"coverMs":1034,"rockWaitMs":0,"rocksMs":2269,"totalMs":20011,"coverCount":50368,"lifeCount":59} {"init":293,"world":20575,"pods":1250}  WebGL2 boonta/a calls=0 tris=0
+[40.3 s, 3 Meldungen]
+"EBENE podJets=2 preset=high PodJets-Objekte=8 Backend=WebGL2"
+[0.0 s, 3 Meldungen]
+## high webgl chase
+"cam=0 rear=false held=false v=95.9 thr=1 jets=8 sichtbar=6"
+[0.7 s, 6 Meldungen]
+ok
+[0.6 s, 6 Meldungen]
+## high webgl cockpit
+"cam=2 rear=false held=false v=77.3 thr=1 jets=8 sichtbar=3"
+[0.6 s, 6 Meldungen]
+ok
+[0.8 s, 6 Meldungen]
+## high webgl rear
+"cam=2 rear=true held=false v=59.7 thr=1 jets=8 sichtbar=1"
+[0.6 s, 6 Meldungen]
+ok
+[0.7 s, 6 Meldungen]
+info: [load] init 293 ms · world 20575 ms (textures 3262 ms, 8 photos, 0 from cache, 4 workers, jobs 222/243/244/340 ms) · pods 1250 ms
+info: [post] next: 228 Pipelines nach dem Aufwärmen (228 neu, 10738 ms)
+warning: [.WebGL-0x3a8c0033b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x3a8c0033b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x3a8c0033b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now.
+warning: [.WebGL-0x3a8c0033b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): Running out of reserved outsideRenderPass queueSerial. ending renderPass now. (this message will no longer repeat)
+[0.0 s, 0 Meldungen]
+beendet
+FERTIG 16:44:30
