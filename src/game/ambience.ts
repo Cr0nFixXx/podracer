@@ -392,7 +392,8 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
       const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
       if (py < sea) { no('lookout mast: in the sea'); return null; }
-      if (alpine) return item(kind, px, py, pz, yaw, w, h, t, lod); // (its foot is in sight, it needs no length below a rim)
+      // (its foot is in sight, it needs no length below a rim. Only where the shelf lies far below the wall beside it does it grow until it looks over it)
+      if (alpine) return item(kind, px, py, pz, yaw, w, h + (kind === 'mast' ? Math.max(0, Math.min(RIM_DEEP, W(i).y + H * 0.7 + RIM_MAST[0] - 8 - py - h)) : 0), t, lod);
       if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (td.def.planet === 'Tatooine' ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };

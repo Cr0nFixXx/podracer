@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 65
+**Session Number:** 68
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,6 +129,8 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
+Sitzung 68. Die Arbeit der unterbrochenen Sitzung 67 lag nur in `/root/w69` auf beiden Render-Sandboxes und ist gesichert. **Ando Prime (#48):** Holz und Kalkputz sind durch eigene Druckmodule ersetzt (`courses/polarParts.ts`: Rümpfe, Trommeltürme, Träger), das gilt für Kloster, Starttor, Brücken und Galerien beider Strecken. Höhlen und Felshallen schneiden sich ihre Öffnungen gegenseitig frei (`caveCut.ts`, `meshClip.ts`). **Aquilaris (2P):** schwimmende Stadt mit eigenem Bausatz `gezeiten.json` (`courses/tide.ts`), Bauten heben und neigen sich mit der See.
+
 Sitzung 65, zweiter Teil: **2OB ist gebaut und geprüft**, das Urteil des Auftraggebers ist mit [Issue #50](https://github.com/Cr0nFixXx/podracer/issues/50) angefragt, [Bericht](docs/verlauf/2026-12-31-kronendach-ring.md). **2P (Aquilaris) begonnen:** Fahrbahn aus Pontons (`ponton` in `texCore.ts`: Muschelkalk, Gummifugen, Stahlrahmen, Luken, Holzfender) statt der dunklen Plattenstraße, Kreidefels statt Metallwänden (`wall: 'rock'` in `data.ts`). Gilt für beide Strecken des Planeten. Noch offen: schwimmende Stadt, Bausatz aus Blender, Seeröhre aus Glas, Tunnelportale (bei 50 % noch eine graue Blechtafel), Klippenplan in `cuts.ts` mit eigener Tabelle für ein Meer.
 
 Sitzung 65. Die Arbeit der unterbrochenen Sitzung 64 lag nur in `/root/w65` auf beiden Render-Sandboxes und ist gesichert (`6b6bb60`): drei Hallen aus Blender für die Tunnel des Kronendach-Rings (`tools/blender/kalk.py`: Tropfsteindom, Wurzelstollen, Spülgänge), eigener Bausatz `kalk.json`, Einsturztrichter mit Lichtsäule und Regenvorhang (`courses/doline.ts`), Durchbrüche, wo zwei Höhlen zusammenlaufen (`gallery.ts`). Alles eigene Entwürfe. Neu: 336 m ohne einen Bau bei 88,6 bis 90,7 % des Rings geschlossen, der Lückenfüller mied jede Unterführung (`fillSight`). **Issue #49 (Agent 7E), `npm run build` bei 2 GB:** nachgestellt und behoben, drei Ursachen in `tools/kitAssets.mjs`. Nach dem Regen dampft der Wald (`steamOf`, `steam` in `render/localFog.ts`, hängt an der Nässe der Strecke), im Dschungel sitzen zehn Schwärme an der Straße und steigen 300 m vor den Racern auf (`sit`, `shy` in `wildlife.ts`). Rückmeldungen des Auftraggebers in #48 und #33 beantwortet. Gearbeitet wird in `/root/w66` auf beiden Render-Sandboxes.
@@ -187,6 +189,8 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
+Sitzung 68: `gates.sh` für den Commit dieses Standes. Bilder der Eishöhle auf dem Frostspalt-Ring (zerrissenes Eis an den Säulen, 31.12. 14:37 Uhr) und beider Aquilaris-Strecken auf der GPU-Sandbox. Danach die Punkte darunter.
+
 `gates.sh` für den Commit dieses Standes, Ergebnis eintragen. Danach 2P fortsetzen: Bausatz der schwimmenden Stadt aus Blender in einer eigenen Datei (`src/assets/kits/`, in `kits.ts` unter `FILES` eintragen, wie `baumleute.json`), Orte auf dem Wasser neben der Strecke, Tunnelportale aus Kalk. Alles eigene Entwürfe. Antworten in den Issues #48, #50, #33 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
@@ -203,6 +207,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/courses/polarParts.ts` (neu), `frost.ts`, `howler.ts`, `gallery.ts`, `buildings/start.ts`, `buildings/pieces.ts`, `bridgework.ts`: Druckmodule statt Holzhäusern auf Ando Prime (2LR, #48).
+- `src/game/caveCut.ts` (neu), `meshClip.ts`, `world.ts`, `trackDetail.ts`: Durchbrüche, wo Höhle und Felshalle aufeinandertreffen (2LR).
+- `src/game/courses/tide.ts` (neu), `src/assets/kits/gezeiten.json`, `kits.ts`, `tools/build.mjs`: schwimmende Stadt auf Aquilaris (2P).
 - `src/game/texCore.ts` (`ponton`), `src/game/data.ts` (Thema `aquilaris`), `Game.ts` (Staub), `tools/ci/unit.ts`: Fahrbahn aus Pontons, Kreidefels (2P).
 - `docs/verlauf/2026-12-31-kronendach-ring.md`: Bericht zu 2OB mit Belegbildern.
 - `src/game/render/localFog.ts`, `Game.ts` (`feedMist`), `src/game/wildlife.ts`, `tools/ci/unit.ts`: Dampf nach dem Regen, Schwärme am Straßenrand (2OB).
@@ -907,6 +914,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
+- **`THIS`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 67 gesichert (Druckmodule auf Ando Prime, schwimmende Stadt auf Aquilaris).
+- **`20c2656`:** 2LR: Arbeit der unterbrochenen Sitzung 66 gesichert.
 - **`THIS`:** 2P: Aquilaris faehrt auf Pontons, Kreidefels statt Metallwaenden (Zwischenstand).
 - **`8cce3af2a1201737304130020c790b133be7fe8f`:** 2OB: Bericht und Belegbilder.
 - **`844446530a918608a9eaa1490c9104437e1cc054`:** 2OB: Der Wald dampft nach dem Regen, Schwärme steigen vor dem Feld auf.

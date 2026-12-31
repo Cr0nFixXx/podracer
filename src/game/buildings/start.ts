@@ -6,6 +6,7 @@ import * as THREE from 'three/webgpu';
 import { type Mat, stuff, v3 } from './kit';
 import { ALARM, BRASS, type Clad, COOL, DARK, type Dice, FIRE, GO, IRON, RUBBER, type Seat, STEEL, WARM, Works } from './parts';
 import { masonry } from './pieces';
+import { drum, FRAME, hull, HULL, HULL2, HULL3 } from '../courses/polarParts';
 import { type Lettering, rowOf } from './signs';
 
 const PI = Math.PI;
@@ -75,24 +76,25 @@ function desert(k: Works, o: StartInput) {
 
 // ---------------------------------------------------------------- 2 ice: a portal of stepped stone with deep eaves, ropes of chiming plates, fire baskets
 function ice(k: Works, o: StartInput) {
-  const { hw } = o, px = hw + 5, ROCK = [stuff(0x5d6067, 0.86, 2), stuff(0x6b6e75, 0.86, 2), stuff(0x52555c, 0.86, 2)], SLATE = stuff(0x3b3d43, 0.72, 2), WOOD = stuff(0x5a3d2b, 0.84, 2), COPPER = stuff(0x9a6b46, 0.4, 1), RED = stuff(0xa84634, 0.9, 3), CREAM = stuff(0xe4dcc8, 0.9, 3), INDIGO = stuff(0x3e4f74, 0.9, 3);
-  const eaves = (x: number, y: number, z: number, w: number, d: number) => { k.use(WOOD); const n = k.fine ? Math.round(w / 0.8) : -1; for (let i = 0; i <= n; i++) { k.at(x - w / 2 + i * (w / n), y - 0.16, z); k.box(0.16, 0.24, d + 1.7, 0.02, 1); k.pop(); } k.use(SLATE); k.block(x, y, z, w + 2.1, 0.3, d + 2.1, 0.1); k.block(x, y + 0.3, z, w + 1.1, 0.26, d + 1.1, 0.08); k.use(COPPER); for (const a of side) for (const b of side) { k.at(x + a * (w / 2 + 1), y + 0.16, z + b * (d / 2 + 1)); k.box(0.34, 0.5, 0.34, 0.06, 1); k.pop(); } };
-  const tower = (s: number, tiers: number, w: number) => {
-    const x = s * px; k.foot(x, 0, w + 2, w + 2, 0.4, o.drop(x, 0), ROCK[2]); let y = 0.4;
-    for (let i = 0; i < tiers; i++) { const W = w * (1 - 0.105 * i), h = 5.4 - 0.4 * i; masonry(k, x, y, 0, W, h, W, ROCK); k.use(COPPER); for (const e of side) for (const f of [0.3, 0.74]) k.block(x + e * (W / 2 + 0.05), y + h * f, 0, 0.12, 0.3, W * 0.8, 0.03); if (k.fine) for (const f of [-0.26, 0, 0.26]) { k.use(SLATE); k.block(x + f * W, y + h * 0.36, -W / 2 - 0.1, 0.52, 2.1, 0.16, 0.03); k.use(WARM); k.block(x + f * W, y + h * 0.36 + 0.14, -W / 2 - 0.19, 0.2, 1.8, 0.04, 0.01); } eaves(x, y + h, 0, W, W); y += h + 0.56; }
-    k.use(COPPER); k.up(x, y, 0); k.turn([[0, 0.01], [0, 0.9], [0.25, 0.9], [0.4, 0.42], [1.2, 0.34], [1.5, 0.66], [1.9, 0.66], [2.2, 0.2], [4.2, 0.02]], 24, 0.06); k.pop(); k.line([v3(x + s * (w / 2 + 0.5), 0.2, -1.2), v3(x + s * (w / 2 + 0.5), y * 0.7, -1.2), v3(x + s * 1, y * 0.7, -1.2)], 0.2, COPPER, 0.7); return y;
+  const { hw } = o, px = hw + 5, ROCK = [stuff(0x5d6067, 0.86, 2), stuff(0x6b6e75, 0.86, 2), stuff(0x52555c, 0.86, 2)], SLATE = stuff(0x3b3d43, 0.72, 2), GIRDER = stuff(0x5b6873, 0.52, 0), COPPER = stuff(0x9a6b46, 0.4, 1), RED = stuff(0xa84634, 0.9, 3), CREAM = stuff(0xe4dcc8, 0.9, 3), INDIGO = stuff(0x3e4f74, 0.9, 3);
+  const tower = (s: number, tiers: number, w: number) => { // drums that shrink, a crown of fins, heat pipes down the outside
+    const x = s * px; k.foot(x, 0, w + 2, w + 2, 0.4, o.drop(x, 0), ROCK[2]); let y = 0.6;
+    for (let i = 0; i < tiers; i++) y = drum(k, x, y, 0, (w / 2) * (1 - 0.105 * i), 5.4 - 0.4 * i, [HULL, HULL2, HULL, HULL3, HULL2][i]) + 0.3;
+    const r = (w / 2) * (1 - 0.105 * tiers); k.use(HULL2); for (let i = 0, m = k.fine ? 16 : 8; i < m; i++) { k.at(x, 0, 0, 0, (i / m) * Math.PI * 2, 0); k.block(0, y, r * 0.55, 0.12, 2.2, r * 0.8, 0.03); k.pop(); } k.use(FRAME); k.up(x, y, 0); k.turn([[-0.2, 0.02], [-0.2, r], [0.1, r], [0.1, 0.7], [2.4, 0.6], [2.6, 0.95], [2.9, 0.95], [3, 0.24], [6.4, 0.07]], 24, 0.05); k.pop();
+    k.line([v3(x + s * (w / 2 + 0.7), 0.2, -1.2), v3(x + s * (w / 2 + 0.7), y * 0.7, -1.2), v3(x + s * 1, y * 0.7, -1.2)], 0.2, COPPER, 0.7); return y;
   };
   const yl = tower(-1, 5, 8.2), yr = tower(1, 4, 7), X = px - 3;
-  k.use(WOOD); for (const z of [-1, 0, 1]) k.bar(v3(-X, 16.35, z), v3(X, 16.35, z), 0.42, 12); masonry(k, 0, 16.8, 0, X * 2, 3.3, 2.7, ROCK, 1.1, 0.12); k.use(COPPER); for (let i = 0; i <= Math.round(X / 2.6); i++) for (const s of side) { const x = s * i * 2.6; if (Math.abs(x) > X) continue; k.at(x, 18.4, 0); k.box(0.2, 3.7, 3.1, 0.04, 1); k.pop(); } eaves(0, 20.3, 0, X * 2, 2.8);
-  k.use(SLATE); k.at(0, 20.9, 0, 0, PI / 2, 0); k.extrude([[-1.7, 0], [1.7, 0], [0.2, 1.7], [-0.2, 1.7]], -X * 0.72, X * 0.72, 0.06, 0.1); k.pop(); k.use(COPPER); for (const s of side) { k.at(s * X * 0.72, 22.7, 0); k.box(0.36, 1.1, 0.36, 0.08, 1); k.pop(); }
-  k.board(0, 18.5, -1.78, 12, head(o), PI, WOOD); k.board(0, 23.9, 0, 7, rowOf('zeit'), PI, COPPER); lights(k, o, IRON, 16.7, -1.75);
+  // the bridge between them: girders and one long pressure hull, `front` of it looks at the drivers
+  k.use(GIRDER); for (const z of [-1, 1]) { k.bar(v3(-X, 16.2, z), v3(X, 16.2, z), 0.36, 12); for (let i = 0, m = Math.round(X / 2.2); i < m; i++) k.bar(v3(-X + (i / m) * 2 * X, 16.2, z), v3(-X + ((i + 1) / m) * 2 * X, 16.2, -z), 0.12, 6); }
+  k.at(0, 0, 0, 0, PI, 0); hull(k, 0, 16.7, 0, X * 2, 3.3, 4); k.pop();
+  k.board(0, 18.5, -1.98, 12, head(o), PI, GIRDER); k.board(0, 23.9, 0, 7, rowOf('zeit'), PI, COPPER); lights(k, o, IRON, 16.7, -1.75);
   // ropes with plates that ring in the wind
   const chimes = (a: THREE.Vector3, b: THREE.Vector3, sag: number) => { k.use(RUBBER); const p = k.cable(a, b, sag, 0.05, 22); if (!k.fine) return; for (let i = 1; i < p.length - 1; i++) { k.use(i % 3 ? COPPER : BRASS); k.at(p[i].x, p[i].y - 0.42, p[i].z, 0, i * 1.3, 0); k.box(0.34, 0.62, 0.03, 0.01, 1); k.pop(); } };
   chimes(v3(-px, yl + 2, 0), v3(px, yr + 2, 0), 5.4); for (const s of side) for (const z of [-30, 28]) { const x = s * (hw + 17), g = Math.max(0, o.drop(x, z)); chimes(v3(s * px, (s < 0 ? yl : yr) + 1.6, 0), v3(x, g + 0.4, z), 2.2); k.use(ROCK[1]); k.block(x, g - 0.8, z, 1.6, 1.9, 1.6, 0.12); }
   for (let i = 0; i < 6; i++) for (const s of side) { const x = s * (hw + 2.6), z = -34 + i * 16, g = Math.min(0, o.drop(x, z)); if (Math.abs(z) < 7) continue; k.use(ROCK[0]); k.block(x, g - 0.5, z, 1, 1.7 - g, 1, 0.08); k.use(IRON); k.up(x, 1.2, z); k.turn([[0, 0.12], [0.1, 0.3], [0.5, 0.62], [0.95, 0.72], [0.95, 0.64], [0.5, 0.5]], 14, 0.02); k.use(FIRE); k.turn([[0.45, 0.02], [0.5, 0.5], [0.85, 0.52], [1.3, 0.3], [1.75, 0.03]], 10, 0.05, { mod: (t, a, r) => r * (1 + 0.24 * Math.sin(t * 5 + a * 6)) }); k.pop(); }
-  for (const s of side) pit(k, o, s, -30, 5, 14, { ground: SLATE, boxes: [WOOD, stuff(0x6b4a36, 0.8, 2), IRON], skin: stuff(0x8a96a4, 0.5, 0), top: WOOD, hose: RUBBER }, (x, y, z) => { k.use(WOOD); for (const a of side) for (const b of side) k.bar(v3(x + a * 6.4, y - 0.3, z + b * 5.4), v3(x + a * 6.4, y + (a === s ? 4.4 : 5.8), z + b * 5.4), 0.19, 8); k.at(x, y + 5.3, z, 0, 0, -s * 0.108); k.use(SLATE); k.box(14.6, 0.24, 12.4, 0.06, 1); k.pop(); if (k.fine) { k.use(RUBBER); k.at(x, y + 0.05, z); k.box(5.6, 0.08, 4.6, 0.03, 1); k.pop(); k.use(stuff(0xff5a1c, 0.5, 4, 3)); for (let i = 0; i < 7; i++) { k.at(x, y + 0.1, z - 1.9 + i * 0.62); k.box(5.1, 0.025, 0.06, 0.008, 1); k.pop(); } k.bulbs(v3(x - 6.2, y + 4.6, z - 5.2), v3(x + 6.2, y + 4.6, z + 5.2), 0.6, 7); } });
-  for (const s of side) stand(k, o, s, { step: { tints: ROCK, big: 2.2, things: 0, thick: 0.16 }, seat: WOOD, wall: { tints: ROCK, big: 2, things: 0, thick: 0.18 }, foot: ROCK[2], rows: 7, len: 66, full: 0.55, h: 1.3 }, () => { k.use(WOOD); for (let i = 0; i < 8; i++) { const x = -30 + i * 8.57; k.bar(v3(x, 8.5, 13.6), v3(x, 14.6, 13.6), 0.24, 8); k.bar(v3(x, 0, -1.9), v3(x, 12.2, -1.9), 0.24, 8); k.beam(v3(x, 12.2, -3.4), v3(x, 15, 15.4), 0.26, 0.4); } k.at(0, 13.9, 6, -0.147, 0, 0); k.use(SLATE); k.box(69, 0.3, 20.4, 0.08, 1); k.pop(); k.bulbs(v3(-31, 11.6, -2.2), v3(31, 11.6, -2.2), 1.1, 20); });
-  flags(k, o, [RED, CREAM, INDIGO], WOOD, 10.5, 1.5, 6.2);
+  for (const s of side) pit(k, o, s, -30, 5, 14, { ground: SLATE, boxes: [GIRDER, stuff(0xa8752f, 0.6, 0), IRON], skin: stuff(0x8a96a4, 0.5, 0), top: GIRDER, hose: RUBBER }, (x, y, z) => { k.use(GIRDER); for (const a of side) for (const b of side) k.bar(v3(x + a * 6.4, y - 0.3, z + b * 5.4), v3(x + a * 6.4, y + (a === s ? 4.4 : 5.8), z + b * 5.4), 0.19, 8); k.at(x, y + 5.3, z, 0, 0, -s * 0.108); k.use(SLATE); k.box(14.6, 0.24, 12.4, 0.06, 1); k.pop(); if (k.fine) { k.use(RUBBER); k.at(x, y + 0.05, z); k.box(5.6, 0.08, 4.6, 0.03, 1); k.pop(); k.use(stuff(0xff5a1c, 0.5, 4, 3)); for (let i = 0; i < 7; i++) { k.at(x, y + 0.1, z - 1.9 + i * 0.62); k.box(5.1, 0.025, 0.06, 0.008, 1); k.pop(); } k.bulbs(v3(x - 6.2, y + 4.6, z - 5.2), v3(x + 6.2, y + 4.6, z + 5.2), 0.6, 7); } });
+  for (const s of side) stand(k, o, s, { step: { tints: ROCK, big: 2.2, things: 0, thick: 0.16 }, seat: GIRDER, wall: { tints: ROCK, big: 2, things: 0, thick: 0.18 }, foot: ROCK[2], rows: 7, len: 66, full: 0.55, h: 1.3 }, () => { k.use(GIRDER); for (let i = 0; i < 8; i++) { const x = -30 + i * 8.57; k.bar(v3(x, 8.5, 13.6), v3(x, 14.6, 13.6), 0.24, 8); k.bar(v3(x, 0, -1.9), v3(x, 12.2, -1.9), 0.24, 8); k.beam(v3(x, 12.2, -3.4), v3(x, 15, 15.4), 0.26, 0.4); } k.at(0, 13.9, 6, -0.147, 0, 0); k.use(SLATE); k.box(69, 0.3, 20.4, 0.08, 1); k.pop(); k.bulbs(v3(-31, 11.6, -2.2), v3(31, 11.6, -2.2), 1.1, 20); });
+  flags(k, o, [RED, CREAM, INDIGO], GIRDER, 10.5, 1.5, 6.2);
 }
 
 // ---------------------------------------------------------------- 3 methane world: two columns, a double lock between them, spectators in pressure capsules
@@ -223,7 +225,7 @@ function camp(k: Works, o: StartInput) {
 
 const PLAN: Record<string, (k: Works, o: StartInput, trees: Trees) => void> = { desert, mesa: desert, ice, malastare: refinery, lava: foundry, jungle: canopy, aquilaris: harbour, oovo: bulkhead, crystal: camp };
 export const LETTERS: Record<string, Lettering> = {
-  desert: { ground: [196, 164, 118], ink: [84, 44, 28], lit: [255, 176, 92], stripe: [[196, 104, 60], [226, 210, 176]] }, ice: { ground: [74, 52, 38], ink: [226, 214, 190], lit: [255, 214, 150], stripe: [[160, 66, 48], [226, 216, 196]] },
+  desert: { ground: [196, 164, 118], ink: [84, 44, 28], lit: [255, 176, 92], stripe: [[196, 104, 60], [226, 210, 176]] }, ice: { ground: [46, 55, 64], ink: [226, 224, 214], lit: [255, 214, 150], stripe: [[160, 66, 48], [226, 216, 196]] },
   malastare: { ground: [46, 48, 34], ink: [214, 198, 110], lit: [206, 240, 120], stripe: [[208, 168, 58], [36, 36, 32]] }, lava: { ground: [40, 36, 34], ink: [214, 120, 60], lit: [255, 120, 50], stripe: [[196, 96, 40], [40, 36, 34]] },
   jungle: { ground: [112, 84, 56], ink: [238, 222, 172], lit: [255, 220, 130], stripe: [[200, 138, 58], [64, 124, 106]] }, aquilaris: { ground: [224, 220, 206], ink: [40, 104, 124], lit: [150, 236, 244], stripe: [[64, 142, 160], [232, 228, 216]] },
   oovo: { ground: [30, 32, 36], ink: [206, 210, 216], lit: [255, 196, 90], stripe: [[212, 164, 44], [28, 28, 32]] }, crystal: { ground: [92, 100, 112], ink: [240, 232, 214], lit: [255, 190, 120], stripe: [[210, 108, 46], [226, 226, 230]] },

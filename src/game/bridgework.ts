@@ -16,7 +16,8 @@ const CORE = 14, HALF = 17, LIFT = 0.17;
 const WORN = new Set(['jungle', 'canopy']);
 /** how deep a field reaches below the road and where its pier begins, metres */
 const DEPTH: Record<string, { deep: number; pier: number; every: number }> = { boonta: { deep: 5.7, pier: -5.3, every: 12 }, mosespa: { deep: 12.6, pier: -12.3, every: 12 }, dunepass: { deep: 3.4, pier: -2.6, every: 18 },
-  frost: { deep: 3.1, pier: -3, every: 12 }, howler: { deep: 5.2, pier: -1.5, every: 12 }, jungle: { deep: 4.9, pier: -1.2, every: 12 }, canopy: { deep: 4, pier: -1.3, every: 12 } };
+  frost: { deep: 3.1, pier: -3, every: 12 }, howler: { deep: 5.2, pier: -1.5, every: 12 }, jungle: { deep: 4.9, pier: -1.2, every: 12 }, canopy: { deep: 4, pier: -1.3, every: 12 },
+  aquilaris: { deep: 2.9, pier: -2.8, every: 12 }, reef: { deep: 1.8, pier: -1.4, every: 12 } };
 export const bridgeKit = (course: string): boolean => !!DEPTH[course] && !!kitPart(`bruecke_${course}`) && !!kitPart(`pfeiler_${course}`);
 
 /** How far the plain road surface sinks at each sample of a path, metres (0 = it stays). The slabs and plates of a bridge are modelled in Blender,
