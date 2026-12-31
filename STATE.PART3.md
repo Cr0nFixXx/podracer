@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS` für den dritten Teil der Sitzung 27 (Stil-Teile auf Blechen). `d5126dc` und `f39aeec` sind geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS` für `94043d3` (Stil-Teile auf Blechen): 607 Modultests, Strecken und Builds grün, nur die Netzprüfung lief im parallelen Lauf in ihre Grenze von 90 s. `d5126dc` und `f39aeec` sind vollständig geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 27, 3ZJ, Stil-Teile auf Blechen:** `bankSkins` fragte nach dem Blech, ohne das Triebwerk zu nennen, und bekam „gehört zum Rumpf“. Jetzt geht ein Teil mit dem Blech, das am meisten von ihm trägt, auch bei Gegnern, samt Lampen, und fliegt als eigenes Stück mit.
 - **Sitzung 27, 3ZJ, Kratzer ohne Delle:** neu `podScuffs.ts`. Die Physik meldet einen Streifer ab 4 m/s, Schaden gibt es erst ab 9. Dazwischen passierte am Blech nichts. Jetzt zieht der Shader Riefen über alles Lackierte, das nach außen zeigt, und über die breiteste Kante kantiger Pods (vier Streifen je Seite, `uRubs`). Gegner heben die Verschleißmaske ihrer Ecken an. Im Rennen geprüft: Bande mit 5,1 m/s, Zustand 100/100, keine Delle, kein Ruß, ein Streifen.
@@ -172,8 +172,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZJ:** `pflicht25.sh` für diesen Stand (CPU-Maschine), Ergebnis hier eintragen, dann den [Kommentar in Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) nachführen und dort das Urteil lesen.
-2. **Bildrate nach dem Merge messen:** `paar26.sh` mit `e9af458` gegen `bdf555a`. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
+1. **3ZJ:** `pflicht25.sh` für `94043d3` allein wiederholen (CPU-Maschine, dabei keine Last auf der GPU-Maschine). Danach das Urteil in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen, der Kommentar dort ist nachgeführt.
+2. **Bildrate nach dem Merge:** Lauf am 31.12. 03:23 gestartet (GPU-Maschine, `bash /root/bin/paar27.sh e9af458 94043d3 "neu alt neu alt" ultra`). Ergebnis in `/root/paar26.txt`, fertig bei PAAR FERTIG, hier eintragen. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
 3. **Offen an der Karosserie:** Kratzer auch auf der Gondel. Die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten, sobald das Urteil da ist.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `b67acfd` abgenommen ist.
 
@@ -243,9 +243,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. | 3ZJ | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
-| 31.12. 03:12 | 3ZJ | THIS (vor dem Commit) | Stil-Teile vor und nach einem harten Treffer, Spieler und Gegner, WebGPU und WebGL2 (GPU-Maschine) | PASS | 6 Bilder, kein schwebendes Teil, keine Meldung |
-| 31.12. 03:07 | 3ZJ | THIS (vor dem Commit) | Tests `Anbauteile: on the bodywork`, `they stand`, `a lost` | PASS | 3 Prüfungen, 1 davon neu |
+| 31.12. 03:26 | 3ZJ | `94043d3` | `node tools/ci/net.mjs` dreimal einzeln, CPU-Maschine | PASS | 3 von 3 bestanden |
+| 31.12. 03:23 | 3ZJ | `94043d3` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | nur `net: timed out after 90 s` im parallelen Lauf. 607 Modultests, alle Strecken, Builds grün, `check:net` im selben Lauf einzeln grün |
+| 31.12. 03:12 | 3ZJ | `94043d3` | Stil-Teile vor und nach einem harten Treffer, Spieler und Gegner, WebGPU und WebGL2 (GPU-Maschine) | PASS | 6 Bilder, kein schwebendes Teil, keine Meldung |
+| 31.12. 03:07 | 3ZJ | `94043d3` | Tests `Anbauteile: on the bodywork`, `they stand`, `a lost` | PASS | 3 Prüfungen, 1 davon neu |
 | 31.12. 03:11 | 3ZJ | `f39aeec` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PASS | alle vier, 606 Modultests, alle Strecken, Netz, 629 s |
 | 31.12. 02:58 | 3ZJ | `f39aeec` | Streifer und Hitzetod im echten Rennen, `boonta`, Starling (neu `/root/bin/streif.sh`, GPU-Maschine) | PASS | Bande 5,1 m/s: 100/100, 1 Streifen, 0 Rußflecken. Knall: 34 von 34 Teilen ab, 71 Stücke, danach 0 fehlend |
 | 31.12. 02:54 | 3ZJ | `f39aeec` | Bildproben Kratzer an allen vier Racern (WebGPU und WebGL2), Gegner, Klappenflug (GPU-Maschine) | PASS | 21 Bilder, keine Meldung |
@@ -352,6 +353,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
+- **`npm run build` bricht bei 2 GB Arbeitsspeicher ab** (Agenten-Sandbox), auch mit 1.250 bis 1.500 MB für Node. Auf den Prüfmaschinen läuft der Bau. Gemeldet als [Issue 49](https://github.com/Cr0nFixXx/podracer/issues/49).
 - **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
 - **`reihe22.sh` bricht nach 200 s ab**, ein Lauf braucht 220 bis 240 s. Nach dem Bau `reihe24.sh` nehmen (Limit 430 s). Das war der Grund für „kein Ergebnis“ in Sitzung 22, nicht die Last.
 - **Der Messlauf fährt immer den Aurora:** `bench.ts` setzt `PODS[0]`, egal was im Profil steht. `reihe13.sh` sagt über andere Racer deshalb nichts aus. Dafür gibt es `/root/bin/reihe17.sh <index>` (GPU-Maschine), es stellt den Racer nur in den Messkopien um.
@@ -373,7 +375,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ: Stil-Teile reißen mit ihrem Blech ab
+- THIS 3ZJ: Ergebnis der Pflichtprüfung von `94043d3`, nächste Schritte
+- `94043d3` 3ZJ: Stil-Teile reißen mit ihrem Blech ab
 - `f39aeec` 3ZJ: Kratzer ohne Delle, Klappen fliegen beim Knall einzeln, Bleche kommen nach einem Hitzetod zurück
 - `d5126dc` 3ZJ: eigene Düsen für Boreas und Cicada, Sitzung 27
 - `3afd279` 3ZJ: Rennbilder im Bericht
