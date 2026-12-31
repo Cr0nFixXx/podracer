@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ALLOY, PAINT, Stock, ensureMask, forgeLevel, setAlloy, weave } from './stage';
 import { cast, type CastPiece, type CastStep } from './cast';
+import { drape, type Outline } from './drape';
 import { bend, plate, sweep, type Feat, type Surf } from './plate';
 
 const { PI, sin, cos, abs, max, min, hypot, round } = Math;
@@ -93,6 +94,7 @@ export interface Klappe extends Field {
   /** rams: places across (m), foot and lug behind the hinge (m), radius of the barrel */ rams: number[]; foot: number; lug: number; bar?: number;
   feat?: Feat[]; /** band at the free end, m wide */ band?: number;
   /** modelled in Blender instead of cut from the skin (a number or three behind the name scale it, the next one bends it round the engine, the last one shifts it across: podTrim.ts); it brings its own hinge and ribs */ cast?: string | [string, number] | [string, [number, number, number], number, number];
+  /** a flat flap from the shelf: the outline of the one it replaces, width and length of its pattern (drape.ts) */ fit?: { over: Outline; w: number; l: number };
   /** hinge of such a flap in engine space of the right bank */ hinge?: [number, number, number];
   /** rams of such a flap: foot in engine space, eye in the frame of the hinge */ struts?: [[number, number, number], [number, number, number]][];
   /** what moves it: the air brake (default) · `lenk` the steering towards its own side, half open while braking · `ruder` the steering, both ways */ drive?: 'lenk' | 'ruder';
@@ -148,6 +150,7 @@ function curl(g: THREE.BufferGeometry, r: number) {
 /** Pieces of a flap from Blender in the frame of its hinge; `mirror` = the one on the other engine. */
 export function flapCast(k: Klappe, mirror: boolean, seg: number): CastPiece[] {
   const [name, s, bend, shift] = typeof k.cast === 'string' ? [k.cast, 1, 0, 0] as const : [k.cast![0], k.cast![1], k.cast![2] ?? 0, k.cast![3] ?? 0] as const, q = typeof s === 'number' ? [s, s, s] : s, m = new THREE.Matrix4().makeScale(mirror ? -q[0] : q[0], q[1], q[2]), turned = mirror !== q[2] < 0;
+  if (k.fit) { const { over, w, l } = k.fit, all = cast(name, (seg < 20 ? 3 : seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep), flat = all.reduce((n, p) => n + p.geo.index!.count / 3, 0); return all.map(p => { const geo = drape(p.geo, over, w, l, seg < 20 ? 0 : seg < 40 ? 0.36 : 0.24, mirror, p.geo.index!.count / 3 * Math.max(1.25, (seg < 40 ? 2000 : 8000) / flat)); if (shift) geo.translate(mirror ? -shift : shift, 0, 0); return { ...p, geo }; }); }
   return cast(name, (seg < 20 ? 3 : seg < 40 ? 0 : seg < 56 ? 1 : 2) as CastStep).map(p => {
     p.geo.applyMatrix4(m); if (bend) curl(p.geo, bend); if (shift) p.geo.translate(mirror ? -shift : shift, 0, 0); if (turned) { const i = p.geo.index!, a = i.array; for (let j = 0; j < i.count; j += 3) { const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; } } return p;
   });

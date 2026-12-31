@@ -1,10 +1,11 @@
 // Sheets and flaps the player takes off or swaps (plan step 3ZH, issue 32). A choice travels as a short key behind the racer's id („brute~01200“: look, nose,
 // middle, stern, flaps) and in `EngineSpec.trim`, so every cache of the pod modules keeps the variants apart by itself and the factory build stays as it is.
 //   sheets: 0 Werk · 1 taken off · 2 bare titanium · 3 bare carbon, for the nose, the middle and the stern of every engine
-//   flaps:  0 Werk · 1 perforated plate · 2 slats · 3 claws, modelled flat in Blender (klappen.py) and brought here to the size and the curve of the flap they replace
+//   flaps:  0 Werk · 1 perforated plate · 2 slats · 3 claws, modelled flat in Blender (klappen.py) and drawn over the flap they replace: its outline, length and curve (drape.ts)
 // Look only: collision shapes, driving values and the way of the rams do not change. Material-free, runs in the node audit.
 import * as THREE from 'three';
-import { ALLOY, flapHinge, type Cell, type Klappe } from './forge';
+import { ALLOY, flapCast, flapHinge, flapShell, forge, type Cell, type Klappe } from './forge';
+import { drapePoint, outlineOf } from './forge/drape';
 import type { MatKey } from './podKit';
 import type { CellPlan } from './podCellShop';
 
@@ -24,11 +25,15 @@ const edge = (v: Klappe['z0'], a: number) => (typeof v === 'number' ? v : v(a));
 /** The same place, the same way, another flap. Steering flaps and rudders stay. */
 function swap(C: Cell, core: number, k: Klappe, v: number): Klappe {
   if (!v || k.drive) return k;
-  const h = flapHinge(C, k), long = Math.abs(edge(k.z1, k.at) - edge(k.z0, k.at)), s = Math.sin(k.at), c = Math.cos(k.at), hinge: [number, number, number] = k.hinge ?? [s * h.r, c * h.r, h.z], r = Math.hypot(hinge[0], hinge[1]);
-  const wide = k.x ? 2 * k.x[1] : 2 * k.half * r, eye = k.dir * 0.45 * long, beam = -0.13, off = k.x ? k.x[0] : 0; // (`off`: a flat body carries its flaps side by side, their hinge line stays in the middle)
-  const struts = k.struts?.map(([foot, e]) => [foot, [e[0], beam, eye]] as [[number, number, number], [number, number, number]])
-    ?? k.rams.map((x): [[number, number, number], [number, number, number]] => { const y = k.x ? core : Math.sqrt(Math.max(0.01, core * core - x * x)); return [[(x + off) * c + y * s, y * c - (x + off) * s, h.z + k.dir * k.foot], [x + off, beam, eye]]; });
-  return { ...k, cast: [FLAPS[v], [wide / KW, 1, -k.dir * long / KL], k.x ? 0 : r, off], hinge, struts, bar: k.bar ?? 0.03 };
+  const h = flapHinge(C, k), s = Math.sin(k.at), c = Math.cos(k.at), hinge: [number, number, number] = k.hinge ?? [s * h.r, c * h.r, h.z];
+  const off = k.x ? k.x[0] : 0; // (a flat body carries its flaps side by side, their hinge line stays in the middle)
+  // the flap as it left the factory, measured in the frame of its hinge: only its painted skin counts, knuckles and bolts stand out of it
+  const own = k.cast ? flapCast(k, false, 40).filter(p => p.key.startsWith('hull')).map(p => p.geo) : [forge(40, () => flapShell(C, k, k.at, 40, 8))], over = outlineOf(own, k.dir); own.forEach(g => g.dispose());
+  // the rams end in the beam across the middle of the pattern, wherever the curve takes it
+  const eye = (x: number): [number, number, number] => { const m = Math.round(0.45 * 24), l = over.l[m], r = over.r[m], u = Math.max(-0.8, Math.min(0.8, (2 * x - l - r) / (r - l))), p = drapePoint(over, u * KW / 2, -0.128, -0.810, KW, KL); return [p[0] + off, p[1], p[2]]; };
+  const struts = k.struts?.map(([foot, e]) => [foot, eye(e[0])] as [[number, number, number], [number, number, number]])
+    ?? k.rams.map((x): [[number, number, number], [number, number, number]] => { const y = k.x ? core : Math.sqrt(Math.max(0.01, core * core - x * x)); return [[(x + off) * c + y * s, y * c - (x + off) * s, h.z + k.dir * k.foot], eye(x)]; });
+  return { ...k, cast: [FLAPS[v], [1, 1, 1], 0, off], fit: { over, w: KW, l: KL }, hinge, struts, bar: k.bar ?? 0.03 };
 }
 /** The cell of a racer with other sheets and flaps. */
 export function fitTrim(plan: CellPlan, key: string): CellPlan {

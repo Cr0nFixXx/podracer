@@ -225,7 +225,7 @@ const specFlapCache = new Map<string, FlapGeo[]>();
  * so both `-1` and `+1` banks get exact mirrored `phi` with `det = +1` normals.
  */
 export function buildEngineFlapsForSpec(spec: EngineSpec, hard: HardPoints, seg: number, bankSide: -1 | 1 = 1): FlapGeo[] {
-  const key = `${spec.style}|${spec.L}|${spec.R}|${seg}|${bankSide}`;
+  const key = `${spec.style}|${spec.L}|${spec.R}|${seg}|${bankSide}|${spec.trim ?? ''}`;
   const hit = specFlapCache.get(key);
   if (hit) return hit;
   const podId = withTrim(podIdForSpec(spec), spec.trim);

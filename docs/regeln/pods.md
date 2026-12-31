@@ -125,6 +125,8 @@ Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywo
 
 ### Looks, Bleche und Klappen zum Tauschen (30.12.2026, 3ZH)
 
+**Klappen zum Tauschen (31.12.2026, 3ZP):** Vorlagen bleiben flach und rechteckig (`klappen.py`), `drape.ts` legt sie auf Umriss, Länge und Wölbung der Werksklappe. Ändert sich eine Werksklappe, passen die Varianten von selbst. Neue Steckplätze immer in `lookKey` (`podKitParts.ts`) aufnehmen, sonst baut die Vorschau im Hangar nicht neu.
+
 Aufbau in [podTrim.ts](../../src/game/podTrim.ts), Auswahl in `trimChoices` ([styleChoices.ts](../../src/game/styleChoices.ts)), Entscheidung in [ADR 0033](../adr/0033-variants-travel-with-the-racer-id.md).
 
 1. **Neue Varianten anhängen, nie umsortieren.** Speicherstand und Netz schicken die Nummer.

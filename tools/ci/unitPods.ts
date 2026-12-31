@@ -9,7 +9,10 @@ import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned, PAINT } from '../../src/game/forge';
 import { cast, castNames, hasCast } from '../../src/game/forge/cast';
 import { PartBuilder, cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
-import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
+import { engineKit, kitGrade, lookKey, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
+import { outlineOf } from '../../src/game/forge/drape';
+import { flapCast } from '../../src/game/forge';
+import type { TrimSlot } from '../../src/game/styleChoices';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
 import { assembleBankFlaps } from '../../src/game/podFlaps';
@@ -307,6 +310,34 @@ export function podTests({ test, ok, eq }: Bench) {
       A.owned.forEach(g => g.dispose());
     }
     ok(swung > 200, `only ${swung} flaps looked at`); ok(!bad.length, `${bad.length} flaps: ${bad.slice(0, 12).join(' · ')}`);
+  });
+  test('Klappen: one from the shelf has the outline, the length and the curve of the flap it replaces, all 26 racers, both engines', () => {
+    // (issue 32, 31.12.2026: too small, straight and square on round bodies. The size came from the plan, the flaps had grown since, and only the corners were bent)
+    const bad: string[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(); let most3 = '', top = 0;
+    for (const def of PODS) for (const v of [1, 2, 3]) {
+      const plan = cellOf(`${def.id}~0000${v}`); if (!plan) continue; let sum = 0; const engines = podLayout(def).engines.length;
+      plan.flaps.forEach((k, i) => {
+        if (k.drive) return; if (!k.fit) { bad.push(`${def.id} ${v}/${i}: no outline`); return; } const o = k.fit.over, off = typeof k.cast === 'object' ? (k.cast as [string, unknown, number, number])[3] ?? 0 : 0;
+        for (const mirror of [false, true]) {
+          const pieces = flapCast(k, mirror, 40), m = outlineOf(pieces.map(p => p.geo), k.dir), most = Math.max(...o.r.map((r, j) => r - o.l[j])); let worst = 0, high = 0, flip = 0, all = 0;
+          for (let j = 2; j <= (v === 3 ? 12 : 21); j++) { /* (the three blades of the claw run out into points) */ const [l, r] = mirror ? [-m.r[j], -m.l[j]] : [m.l[j], m.r[j]]; worst = Math.max(worst, Math.abs(l - off - o.l[j]), Math.abs(r - off - o.r[j])); for (const q of [2, 6, 10]) high = Math.max(high, Math.abs(m.y[j * 13 + (mirror ? 12 - q : q)] - o.y[j * 13 + q])); }
+          if (!mirror) sum += pieces.reduce((q, p) => q + p.geo.index!.count / 3, 0) * (k.slot === undefined ? engines : 2);
+          for (const p of pieces) { const P = p.geo.attributes.position, N = p.geo.attributes.normal, I = p.geo.index!; for (let t = 0; t < I.count; t += 3) { const [x, y, z] = [I.getX(t), I.getX(t + 1), I.getX(t + 2)]; a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a); n.crossVectors(b, c); if (n.length() < 4e-6) continue; all++; a.fromBufferAttribute(N, x).add(b.fromBufferAttribute(N, y)).add(c.fromBufferAttribute(N, z)); if (n.dot(a) < 0) flip++; } p.geo.dispose(); }
+          if (worst > 0.07 + most * 0.08 || high > 0.10 + most * 0.05 || m.long < o.long * 0.95 || m.long > o.long * 1.08 || flip > all * 0.02) bad.push(`${def.id} ${v}/${i}${mirror ? ' left' : ''}: border ${worst.toFixed(2)} m, height ${high.toFixed(2)} m, length ${m.long.toFixed(2)} of ${o.long.toFixed(2)} m, ${flip} of ${all} inside out`);
+        }
+      });
+      if (sum > top) { top = sum; most3 = `${def.id} ${v}`; }
+    }
+    ok(!bad.length, `${bad.length}: ${bad.slice(0, 12).join(' | ')}`); if (process.env.WHERE) console.log(`       most triangles on Ultra: ${most3} ${top}`);
+    ok(top < 160000, `the flaps of ${most3} have ${top} triangles on Ultra`);
+  });
+  test('Hangar: every choice of a part makes the preview build the pod anew, whatever was chosen before', () => {
+    // (issue 32, 31.12.2026: after the first change of a sheet or a flap nothing moved any more until everything was back on „Werk“)
+    const slots: [string, number][] = [['fins', 4], ['intake', 4], ['nozzle', 4], ['canopy', 4], ['spinner', 3], ...(Object.keys(trimChoices) as TrimSlot[]).map(k => [k, trimChoices[k].length] as [string, number])];
+    for (const before of [{}, { nose: 1 }, { flaps: 2, mid: 3 }, { fins: 2, stern: 2 }]) for (const [slot, count] of slots) {
+      const seen = new Set<string>(); for (let i = 0; i < count; i++) seen.add(lookKey('aurora', { ...before, [slot]: i }, {}));
+      ok(seen.size === count, `${slot} after ${JSON.stringify(before)}: ${seen.size} different keys for ${count} choices`);
+    }
   });
   test('Klappen: a dropping nose closes the lower flaps a little, a rising one the upper, a steady slope moves both alike, and none passes its stop', () => {
     const drive = (pitch: (t: number) => number, seconds: number, dt = 1 / 60) => { const s = new FlapServos(); let t = 0; for (; t < 2; t += dt) s.step(t, 0, 1, 1, 0, 0, pitch(0)); let low = 0, high = 0, most = 0; for (const end = t + seconds; t < end; t += dt) { s.step(t, 0, 1, 1, 0, 0, pitch(t - 2)); low = Math.min(low, s.tilt); high = Math.max(high, s.tilt); for (const up of [1, 0.7, 0, -0.7, -1]) most = Math.max(most, s.share(up)); } return { s, low, high, most }; };

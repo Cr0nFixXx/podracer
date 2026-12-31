@@ -7,6 +7,7 @@
 // Geometry only – no materials, no three/webgpu, no DOM (this file is bundled into the node CI).
 import * as THREE from 'three';
 import { isCell } from './podCells';
+import { trimKey, type Trim } from './podTrim';
 import { STAT_KEYS, type StatKey } from './data';
 import { PartBuilder, M4, cyl, extrude, heatAlong, lathe, loft, prof, radial, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
@@ -30,6 +31,10 @@ export function styleKey(k?: Partial<Pick<KitSpec, 'fins' | 'intake' | 'nozzle'>
   const ids = [k?.fins ?? 0, k?.intake ?? 0, k?.nozzle ?? 0];
   return ids.join(ids.some(v => v >= 10) ? ':' : '');
 }
+/** Everything the preview in the hangar has to rebuild for. Look, sheets and flaps were missing until 31.12.2026 (issue 32): the first change still showed, because the pod
+ *  stopped being a factory one, every further one only after a detour over „Werk“. */
+export const lookKey = (podId: string, kit: (Partial<Pick<KitSpec, 'fins' | 'intake' | 'nozzle' | 'paint'>> & Trim & { canopy?: number; spinner?: number }) | undefined, tiers: Partial<Record<StatKey, number>>, partColor?: string) =>
+  `${podId}|${styleKey(kit)}|${STAT_KEYS.map(k => tiers[k] ?? 0).join('')}|${kit?.canopy ?? 0}${kit?.spinner ? `|hub ${kit.spinner}` : ''}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}${trimKey(kit) ? `|trim ${trimKey(kit)}` : ''}`;
 export const kitKey = (k: KitSpec) => `${styleKey(k)}|${STAT_KEYS.map(s => k.tune[s] ?? 0).join('')}|${k.paint ?? 0}`;
 export const isWerk = (k: KitSpec) => !k.fins && !k.intake && !k.nozzle && STAT_KEYS.every(s => !k.tune[s]); // (paint alone is no part)
 
