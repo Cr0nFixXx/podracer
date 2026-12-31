@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 61
+**Session Number:** 62
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,6 +129,8 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
+Sitzung 62. Ein Stück der unterbrochenen Sitzung 61 lag nur in `/root/w61` auf der GPU-Sandbox und ist gesichert: Bauten von Ando Prime, die über einem Abgrund standen, kommen auf die andere Straßenseite (`falls` in `courses/tatooine.ts`). Der Prüflauf von `90f4db6` war rot, weil am Dschungelfluss-Sprint eine Lichtung direkt vor einem Abzweig lag. Lichtungen enden jetzt 156 m davor (2,7 km bleiben offen). Seltene Orte (Schrein, Lawine) haben einen gesicherten Platz. Gearbeitet wird auf beiden Render-Sandboxes in `/root/w62`, einem Git-Arbeitsbaum.
+
 Sitzung 61. Die Arbeit der unterbrochenen Sitzung 60 lag nur in `/root/w60` auf beiden Render-Sandboxes und ist gesichert (`108f3bc`): sieben neue Bauteile für Ando Prime (Vorratshaus, Kufenlager, Windofen, Spiegelkessel, Eissäge, Balancesteine, Schneezaun) und der Fluss am Dschungelfluss-Sprint als eigener Lauf. Neu: Ein Kamm aus gleichmäßigen Zacken auf Berggraten (Frostspalt-Ring bei 86 %) kam vom Geländenetz, nicht von der Wand. Jede Zelle war gleich geteilt, ein schräger Grat bekam zwischen je zwei Eckpunkten eine Kerbe. Steile Zellen werden jetzt entlang des Grats geteilt (`rimCell`), das gilt auf allen Strecken. Dünn besetzte Abschnitte von Ando Prime haben vier weitere Orte (221 und 228 Bauten). Viele Bauten standen hinter Bodenwellen von bis zu 5 m: Wellen neben der Straße bleiben im Gebirge und im Dschungel jetzt unter der Blicklinie des Fahrers. Am Dschungelfluss-Sprint darf man die Straße auch auf trockenem Land verlassen (`River.glades`, 2,9 km Lichtungen, dazu 4,9 km Fluss, Vorgabe aus #39). [Bericht](docs/verlauf/2026-12-31-deko-grate-lichtungen.md)
 
 Sitzung 59, Rückmeldungen des Auftraggebers vom 30.12.2026 ([Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). **Halb durchsichtige Felsen:** kein Optimierungsversuch, die Wände wurden falsch gebaut. Nachgestellt am Frostspalt-Ring bei 47 %. Ursache: Fels neben einem Brückendeck wird niedrig gehalten, auch neben der eigenen Straße. Reihen ohne Platz zogen die Schichten ihrer Nachbarn bis zu 40 m nach hinten, dazwischen standen Splitter. Dazu zwei Sprünge an Wandenden und an Hängen, die längs der Wand steigen. **Weißer Schimmer vor dem Pod:** die Luftspiegelung aus 2K, entfernt. Zerrissene Fläche näher als 150 m an einer Straße: Boonta 379.400 auf 54.680 m², Arena 210.007 auf 66.534 m², Dünenpass 146.373 auf 30.877 m². Offen: neue Deko für Ando Prime, Arbeit der unterbrochenen Sitzung 58 (2OA) aus `/root/w58` der Render-Sandboxes übernehmen, Pflichtprüfungen.
@@ -179,7 +181,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**2LR abschließen:** Ergebnis von `gates.sh` auf der CPU-Sandbox für den Commit dieses Standes eintragen (`/tmp/gates_<commit>.txt`), Eisstrecken ansehen, danach Issue mit `VON: Agent 9E`, `AN: User` für das Urteil zu Ando Prime. Dann 2OA (Dschungelfluss-Sprint) in derselben Art. Rückmeldungen des Auftraggebers dazu stehen in #39.
+**2LR, Rückmeldung aus #48 „es fehlen Deko Assets“:** Bauten und Kleinteile von Ando Prime in das Blickfeld des Fahrers holen und messen, wie viel davon auf jedem Prozent der Runde zu sehen ist. Danach in #48 und #33 antworten, dann 2OB (Kronendach-Ring).
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -195,6 +197,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/riverCourse.ts` (`FORK`), `src/game/courses/tatooine.ts` (`falls`), `src/game/storySites.ts`: kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Seite, seltene Orte gesichert (2OA, 2LR).
 - `src/game/cuts.ts` (neu, aus `canyon.ts`): Pläne der Schluchten als reine Daten, auch der Track-Builder fragt sie.
 - `src/game/riverCourse.ts` (`glades`, `opened`, `keeps`), `trackBuilder.ts` (`Sample.glade`, `frameAt`), `terrain.ts`, `cliffFace.ts`: Lichtungen neben der Straße, befahrbar bis kurz vor den Felsfuß (2OA, #39).
 - `src/game/terrain.ts`: Bodenwellen neben der Straße bleiben im Gebirge und im Dschungel unter der Blicklinie (2LR, #48).
@@ -533,7 +536,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T23:41Z | 2OA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T00:20Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T00:19Z | 2LR | Arbeitsbaum | Frostspalt-Ring und Dschungelfluss-Sprint je 20 Ansichten aus Fahrersicht, Ultra (GPU-Sandbox) | PASS | Fels überall geschlossen, 0 Meldungen. Auf dem Ring noch lange Stücke ohne Bauten. |
+| 2026-12-31T00:18Z | 2LR, 2OA | Arbeitsbaum | ONLY= alts: a rival sent, glades:, ice world, every track of a world with a kit, terrain (CPU-Sandbox) | PASS | 37 Tests. |
+| 2026-12-30T23:48Z | 2OA | `90f4db60e38f547771a095db83db4ecdbb7fac02` | gates.sh auf der CPU-Sandbox | FAIL | Test „alts“: Am Dschungelfluss-Sprint fuhr ein Gegner mit 79 % statt 91 % in den Hochweg. Die Lichtung lag direkt vor dem Abzweig. Behoben (`FORK`). Übrige Prüfungen bestanden. |
 | 2026-12-30T23:40Z | 2OA | Arbeitsbaum | Dschungelfluss-Sprint 12 Ansichten, Ultra (GPU-Sandbox) | PASS | Straße frei, Lichtungen offen, 0 Meldungen. |
 | 2026-12-30T23:39Z | 2OA | Arbeitsbaum | ONLY= canyons, glades:, terrain, forks:, every track of a world with a kit (CPU-Sandbox) | PASS | 41 Tests. |
 | 2026-12-30T23:34Z | 2OA | Arbeitsbaum | ONLY= canyons und Bilder | FAIL | Der Boden der Lichtungen galt auch unter der Fahrbahn, 87 Punkte über der Straße. Behoben in `dig`. |
@@ -862,7 +868,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OA, 2LR: Befahrbare Lichtungen am Dschungelfluss, Bauten hinter Bodenwellen sichtbar.
+- **`THIS`:** 2OA, 2LR: Kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Straßenseite, Arbeit der unterbrochenen Sitzung 61 gesichert.
+- **`90f4db60e38f547771a095db83db4ecdbb7fac02`:** 2OA, 2LR: Befahrbare Lichtungen am Dschungelfluss, Bauten hinter Bodenwellen sichtbar.
 - **`1f9c1df60b3d649890466fd548e8ca7f7d14ab94`:** 2LR: Berggrate ohne Zackenkamm, mehr Orte auf Ando Prime.
 - **`108f3bcee6bc22811d13dbe56fcec728d8f5b660`:** 2OA: Arbeit der unterbrochenen Sitzung 60 gesichert.
 - **`048928a15eb6047a559425305e04c126d872f0bc`:** 2LR: Felswände ohne Splitter, Luftspiegelung entfernt (Issues #48 und #33).

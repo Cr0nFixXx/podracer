@@ -3,6 +3,7 @@
 // Boonta-Kessel, the town round the Mos-Espa-Arena, the storm watch along the Dünenpass. All designs are our own (tools/blender/tatooine.py).
 // Where everything stands follows from the track alone (`landOf`), so that rocks, animals and stories can keep clear of it. Look only: nothing
 // here stands on a road, the ribs of the freighter have their feet beside it.
+import { kindAt } from '../cuts';
 import { isAlpine } from '../canyon';
 import * as THREE from 'three/webgpu';
 import { apron, footOf, landSheet, levelGround, masonry, outline, plinth } from '../anchor';
@@ -35,9 +36,12 @@ export function landOf(td: TrackData): Spot[] {
   /** metres to the nearest road edge */
   const gap = (x: number, z: number) => { let d = 1e9; for (const s of roads) d = Math.min(d, Math.hypot(s.x - x, s.z - z) - s.hw); return d; };
   const calm = (s: Sample) => !s.gap && !s.roof && !s.bridge && !s.underpass && s.ramp === 0 && !s.openL && !s.openR && !s.lake && !s.canyon, free = (x: number, z: number, r: number) => all.every(o => Math.hypot(o.x - x, o.z - z) > (o.r + r) * 0.92);
+  /** In the mountains the land breaks away beside the road for whole stretches. One house in five stood down there, up to 67 m deep, out of everybody's
+   *  sight, and the tracks looked bare (user, issue #48): what does not fit on the rim goes to the other side of the road */
+  const falls = (i: number, side: number) => alpine && kindAt(td.def.id, (((i % N) + N) % N) / N, side > 0 ? 1 : 0) === 'D';
   /** puts a part `off` metres beside the road edge at `f` of the course, further out if there is no room; it looks at the road unless told otherwise */
   const put = (part: string, f: number, side: number, off: number, k: number, r: number, o: Partial<Spot> & { turn?: number; along?: boolean } = {}) => {
-    const i = Math.round(f * N), s = W(i); for (let more = 0; more < 150; more += 12) {
+    const i = Math.round(f * N), s = W(i); if (off + r > 9 && falls(i, side)) { if (o.along || falls(i, -side)) return false; side = -side; } for (let more = 0; more < 150; more += 12) {
       const p = beside(s, side * (s.hw + off + more)); if (gap(p.x, p.z) < r + 5 || !free(p.x, p.z, r)) continue;
       const yaw = o.along ? Math.atan2(s.tx, s.tz) : Math.atan2(-side * s.rx, -side * s.rz); all.push({ part, i, ...p, yaw: yaw + (o.turn ?? 0), k, r, sink: o.sink, lean: o.lean, roll: o.roll }); return true;
     } return false;

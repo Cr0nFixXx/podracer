@@ -51,6 +51,8 @@ const plain = (s: Sample, side: number) => !(s.roof > 0) && !s.tun && !s.bridge 
 /** How far a pod may leave the road where there is no water, metres, by the kind of country (cuts.ts): out to the foot of the rock where a valley is wide.
  *  A gorge stays a gorge, over an abyss there is nothing to fly on, and at the start and the finish people stand (user, issue #39). */
 const BACK = 0.3, GLADE: Partial<Record<Kind, number>> = { T: 24, V: 42, B: 62, O: 62 };
+/** samples (2 m) without a glade before a fork */
+const FORK = 78;
 /** Where somebody lives or something stands beside the road the glade ends: share of the course, side, half its length (samples). The places themselves are in
  *  courses/tatooine.ts, a unit check holds the two together. */
 const LIVED: Record<string, readonly (readonly [f: number, side: -1 | 1, half: number])[]> = {
@@ -113,10 +115,13 @@ export class River {
     }
     // ---- glades: wherever the valley is wide, nobody lives and no water runs
     const lived = [...(LIVED[id] ?? []).map(([f, sd, half]) => [f * (N - 1), sd, half] as const), ...this.reaches.flatMap(r => r.coves.map(c => [r.i0 + c.at, -r.side, 44] as const))];
+    // A rival on its way into a branch takes an open side for the mouth of it (`enteringShortcut` in physics.ts): with a glade right before the fork it left the
+    // road there and came in at 79 % of its speed (unit check „alts:“, 2026-12-31). The road keeps its edge until the fork
+    const junction = (i: number) => others.some(p => p !== road && i > p.mainFrom - FORK && i < p.mainFrom + 6);
     for (const side of [-1, 1] as const) {
       const most = new Float32Array(N);
       for (let i = Math.round(N * 0.022); i < N * 0.955; i++) {
-        const want = GLADE[kindAt(id, i / N, side > 0 ? 1 : 0) ?? 'S'] ?? 0; if (!want || !plain(S[i], side) || lived.some(([at, sd, half]) => sd === side && Math.abs(i - at) < half) || this.reaches.some(r => r.side === side && i > r.i0 - 14 && i < r.i0 + r.n + 14)) continue;
+        const want = GLADE[kindAt(id, i / N, side > 0 ? 1 : 0) ?? 'S'] ?? 0; if (!want || junction(i) || !plain(S[i], side) || lived.some(([at, sd, half]) => sd === side && Math.abs(i - at) < half) || this.reaches.some(r => r.side === side && i > r.i0 - 14 && i < r.i0 + r.n + 14)) continue;
         const turn = S[i].curv * side; let e = want * (0.72 + 0.5 * wander(i / 44, 311 + side * 7)); if (turn > 0) e = Math.min(e, 0.8 / turn - S[i].hw); most[i] = i % 4 ? e : Math.min(e, room(i, side) - 6);
       }
       for (let i = 0; i < N; i++) if (i % 4) most[i] = Math.min(most[i], most[i - (i % 4)], most[Math.min(N - 1, i - (i % 4) + 4)]);

@@ -130,6 +130,8 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
   }
   // enough places that tell something, evenly round the track, also where the road itself has something to show
   for (let k = 0; out.filter(o => TELLS.includes(o.kind)).length < STORIES && k < 40; k++) { const at = Math.floor((k * 0.618034 % 1) * N), hit = story([at, at + 12, at + 24], OFF, TELLS.filter(q => kinds.includes(q))); if (hit) keep(hit.hit); }
+  // what a world has only once or twice is never left out: with more houses along the road the shrine of the Heulerschlucht found no place (2026-12-31)
+  for (const kind of kinds) if (MOST[kind] && !count(kind)) { const hit = story(Array.from({ length: Math.floor(N / 14) }, (_, k) => k * 14 + 7), WIDE, [kind]); if (hit) keep(hit.hit); }
   return out;
 }
 
