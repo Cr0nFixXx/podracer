@@ -4,6 +4,7 @@
 // into cells. Every piece keeps the vertices of the whole (same buffers on the card, not a vertex more) and has an index and bounds of its
 // own, so three.js, the shadow boxes and render/behind.ts can leave out what nobody needs. The picture stays the same to the last triangle.
 import * as THREE from 'three/webgpu';
+import { trackTiles } from '../trackMesh';
 
 /** From this many triangles and this extent (m) on a mesh is cut, into cells of at least this size (m). A piece holds this many triangles on
  *  average: every piece is a draw of its own, and the wide mesh of the mountains fell into 1,450 of them. */
@@ -39,7 +40,7 @@ function cut(root: THREE.Object3D): THREE.BufferGeometry[] {
     if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox!.clone().applyMatrix4(m.matrixWorld).getSize(size); if (Math.max(size.x, size.z) >= CUT_LENGTH) large.push(m);
   });
   for (const m of large) {
-    const parts = cutByCell(m.geometry, m.matrixWorld); if (parts.length < 2 || !m.parent) continue; made.push(...parts);
+    const parts = cutByCell(m.geometry, m.matrixWorld), tile = trackTiles.get(m); if (parts.length < 2 || !m.parent) continue; made.push(...parts); if (tile) tile.cut = true; // (4BC: courseView.ts left out the ends of the old order, whole mountainsides were missing)
     parts.forEach((g, i) => { if (!i) { m.geometry = g; return; } const q = m.clone(false); q.geometry = g; m.parent!.add(q); });
   }
   return made;

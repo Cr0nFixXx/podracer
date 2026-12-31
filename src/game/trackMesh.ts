@@ -54,7 +54,7 @@ const MAX_VERTS = 60000;
 const WIDE = 1160, MAX_WIDE = 180000;
 
 interface Piece { bounds: THREE.Box3; start: number; end: number; vertex: number }
-interface Tile { bounds: THREE.Box3; pieces: Piece[]; range: THREE.GeometryGroup }
+interface Tile { bounds: THREE.Box3; pieces: Piece[]; range: THREE.GeometryGroup; /** cut into cells (render/pieces.ts): the triangles stand in a new order, `start` and `end` no longer hold. The corners (`vertex`) do. */ cut?: true }
 
 // Immutable world-space bounds only. Dynamic props, water, snow, pods and
 // particles do not use these bounds. No changes to the shared drawRange.

@@ -94,7 +94,7 @@ import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBe
 import { roadChips } from '../../src/game/roadChips';
 import { sectorView } from '../../src/game/sectorView';
 import { CoursePipeline, RidgeMask } from '../../src/game/courseView';
-import { StaticBatcher } from '../../src/game/trackMesh';
+import { StaticBatcher, trackTiles } from '../../src/game/trackMesh';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture, finishTexture, joinRows, textureRows } from '../../src/game/texCore';
 import { packedPhotoKey, photoJob, photoSize, registerHq, registerPbr } from '../../src/game/pbrTex';
@@ -120,6 +120,7 @@ import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
 import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
 import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -8231,6 +8232,19 @@ test('desert: each of the six places that tell a story belongs to one course and
     const td = trackOf(id), spots = desertSpots(td), roads = td.paths.flatMap(q => q.samples), own = want[id].map(w => w[0]); ok(!spots.some(q => names.includes(q.part) && !own.includes(q.part)), `${id}: a place of another course`);
     for (const [n, count] of want[id]) { const l = spots.filter(q => q.part === n); eq(l.length, count, `${id}, ${n}:`); for (const q of l) { const free = Math.min(...roads.map(o => Math.hypot(o.x - q.x, o.z - q.z) - o.hw)); ok(free > 16, `${id}: ${n} at ${q.i} stands ${free.toFixed(1)} m beside a road`); } }
   }
+});
+test('view: a land that was cut into pieces is drawn whole: the list of its strips belongs to the old order of its triangles (4BC)', () => { // (holes in the mountains, 31.12.2026: the first piece kept the list of the whole and left out triangles that stood in the picture)
+  const strips = 8, L = 1200, parts = Array.from({ length: strips }, (_, k) => new THREE.PlaneGeometry(L, L / strips, 220, 82).rotateX(-Math.PI / 2).translate(0, 0, (k + 0.5) * L / strips - L / 2)), geo = mergeGeometries(parts)!, mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial()), root = new THREE.Group(); root.add(mesh); let end = 0, vertex = 0;
+  const pieces = parts.map(g => { g.computeBoundingBox(); const start = end, first = vertex; end += g.index!.count; vertex += g.attributes.position.count; return { bounds: g.boundingBox!.clone().expandByScalar(0.25), start, end, vertex: first }; }); geo.computeBoundingBox(); trackTiles.set(mesh, { bounds: geo.boundingBox!.clone().expandByScalar(0.25), pieces, range: { start: 0, count: end } });
+  ok(cutLarge(root).length > 2, 'the land was not cut'); const cam = new THREE.PerspectiveCamera(60, 1.6, 1, 5000), pipe = new CoursePipeline([cam], root), view = new THREE.Frustum(), v = new THREE.Vector3(); let missing = 0, inside = 0;
+  for (let k = 0; k < 12; k++) {
+    cam.position.set(80 * Math.cos(k), 60, 80 * Math.sin(k)); cam.rotation.set(0, k * Math.PI / 6, 0); cam.updateMatrixWorld(true); view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); pipe.begin(cam, {});
+    for (const o of root.children as THREE.Mesh[]) {
+      const idx = o.geometry.index!, p = o.geometry.attributes.position; let from = 0, to = 0; if (!pipe.isCulled(o, cam)) pipe.pushRenderItem({ push: (...a: unknown[]) => { const g = a[5] as THREE.GeometryGroup | null; from = g ? g.start : 0; to = g ? g.start + g.count : idx.count; } }, o, o.geometry, o.material as THREE.Material, 0, 0, null, null as never);
+      for (let t = 0; t < idx.count; t += 33) if (view.containsPoint(v.fromBufferAttribute(p as THREE.BufferAttribute, idx.getX(t)))) { inside++; if (t < from || t >= to) missing++; }
+    }
+  }
+  ok(inside > 5000, `${inside} corners in the picture`); eq(missing, 0, `of ${inside} corners in the picture not drawn:`);
 });
 test('kits: every part points only to materials its own kit knows (2LZD)', () => { // (a wrong number stops the game while it loads: Blender files that load one another had shifted the list)
   for (const file of readdirSync('src/assets/kits').filter(f => f.endsWith('.json'))) {

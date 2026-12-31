@@ -123,3 +123,6 @@ Neu aufgebaut wird das Rennen bei Renderer, Texturauflösung, Geometrie, Detaild
 - **Was ein Rennen an der Strecke dauerhaft ändert, braucht einen Rückweg** (31.12.2026): Daten in `keepCourse` ([again.ts](../../src/game/again.ts)), Gezeichnetes in `World.restart`. Sonst startet das nächste Rennen mit dem Schaden des letzten. Was nur von der Uhr abhängt, braucht nichts. Prüfen: Modultest `next race`, Knopf im Spiel mit `tools/harness/neustart.mjs`.
 - **Marken des Ladebalkens sind Zeiten** ([loadShare.ts](../../src/game/loadShare.ts)). Ändert sich eine Ladestufe deutlich, neu messen: `window.loadSteps` in der Prüfseite (31.12.2026).
 - **Gegner beim Aufwärmen mit allen Teilen zeigen** ([everyKind.ts](../../src/game/render/everyKind.ts)), alles andere mit einem Objekt je Art.
+
+- **Wer Dreiecke eines Netzes umstellt oder teilt, muss `trackTiles` mitführen** (31.12.2026, 4BC). `courseView.ts` lässt Streifen nach ihrer Lage im Index weg. Nach einem Umbau `cut` setzen, sonst fehlen je nach Blickrichtung ganze Flächen.
+- **Löcher im Bild sucht man mit Blick zur Seite** (31.12.2026, 4BC): `p<Sample>_0_6_24_0_±70_24` an elf Stellen je Strecke. Werkzeuge, die nur das Netz prüfen, finden Fehler beim Zeichnen nicht.

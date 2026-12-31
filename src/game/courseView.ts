@@ -141,7 +141,7 @@ export class CoursePipeline extends T.StandardDrawingPipeline {
   override pushRenderItem(list: unknown, o: T.Object3D, g: T.BufferGeometry, mat: T.Material,
     order: number, z: number, group: T.GeometryGroup | null, clip: Submit[7]) {
     const tile = this.active && o.frustumCulled && !group && trackTiles.get(o);
-    if (tile && o.matrixWorld.equals(identity)) {
+    if (tile && !tile.cut && o.matrixWorld.equals(identity)) { // (a mesh cut into cells has bounds of its own, its strips are scattered: 4BC)
       if (this.outside(tile.bounds)) { this.stats.rejected++; return; }
       const parts = tile.pieces;
       if (parts.length > 1) {
