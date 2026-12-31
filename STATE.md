@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `bc9e7b826d5dfac377fa99d1eb36b17a0eed7707`
+**Last Successful Commit:** `27a3470d290d328e00034c3b386a330c7e44f1f1`
 
 **Remote:** `origin`
 
@@ -132,7 +132,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NT: Aschefall-Sprint: Aschehauben statt Giebeldächer, Glasbogen mit echter Geometrie, Bandwerk ohne Schachbrett*
    - [x] *2PD: Aquilaris: Tunnel in einem Riffrücken statt im Stahlkasten*
    - [x] *2MU: Malastare-100-Sprint: Tor und Haube ohne Flickenteppich*
-   - [ ] *2NU: Magma-Inferno: Hochbahn und Galerie ohne Stoß und ohne Wandkontakt an der Gabelung*
+   - [x] *2NU: Magma-Inferno: Hochbahn und Galerie ohne Stoß und ohne Wandkontakt an der Gabelung*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -188,7 +188,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2NU
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2NU:** Sitzung 62 (Agent 9D). An der Hochbahn von Magma-Inferno sprang der Racer beim Wechsel in die Höhe (73 m/s in einem Bild), an der Galerie berührten Gegner die Wand. Neu: `hug` in `TrackDef.alts`, die Galerie mit neuer Ausfahrt. Die Ausnahmelisten der Tests sind leer. [Bericht](docs/verlauf/2026-12-31-magma-gabelungen.md)
 
@@ -243,9 +243,9 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Zuerst Pflichtlauf** `/root/bin/s62_gates.sh <SHA>` auf der CPU-Sandbox, falls 2NU unten noch `PENDING` ist. Danach 4C: weniger verschiedene Shader. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
+2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
-4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. 
+4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte.
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -429,7 +429,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T17:32Z | 2NU | `THIS` | `s62_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T17:39Z | 2NU | `27a3470d290d328e00034c3b386a330c7e44f1f1` | `s62_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 583 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T17:30Z | 2NU | Arbeitsbaum | 48 gezielte Modultests zu Nebenwegen, Gabelungen, Tunneln und Mustafar, je drei Blicke vorher und nachher (GPU-Sandbox, Ultra, Tag), Typprüfung | PASS | Stoß 73,0 → 6,9 m/s, Einfahrt 70 → 97 %, keine Wandberührung. |
 | 2026-12-31T17:27Z | 4BD | `bc9e7b826d5dfac377fa99d1eb36b17a0eed7707` | `s62_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 583 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T17:15Z | 4BD | Arbeitsbaum | Alle 17 Strecken in Ultra an je drei Stellen: Meldungen, Bild gegen den langen Weg, Aufrufe (GPU-Sandbox), zwei Strecken auf WebGL2, gezielte Modultests, Typprüfung | PASS | 0 Meldungen, Unterschied überall unter dem Rauschen. Erster Stand verworfen: Die Kantenglättung tauscht Texturen, 2.000 Meldungen. |
@@ -694,7 +694,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2NU: zwei Gabelungen von Magma-Inferno; 4BD: Quittung.
+- `THIS`: 2NU: Quittung. Nur Dokumente.
+- **`27a3470d290d328e00034c3b386a330c7e44f1f1`:** 2NU: zwei Gabelungen von Magma-Inferno; 4BD: Quittung.
 - **`bc9e7b826d5dfac377fa99d1eb36b17a0eed7707`:** 4BD: gemeinsame Werte nur einmal je Durchgang, Brückenteile und Laternen zusammengefasst; 2PD, 2MU: Quittung.
 - **`aceab35569bbc63ccbdd00606181bd87d1edf4ce`:** 2PD: Riffrücken über den Meerestunneln; 2MU: Platten auf Malastare in einem Ton; 2OG, 2NT: Quittung.
 - **`c93ac0ed34e8685decc370b5cac0471f8676be0d`:** 2OG: Waldstrecken bei Nacht lesbar; 2NT: Aschefall-Sprint nachgebessert; 2LZE: Quittung.
