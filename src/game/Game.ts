@@ -38,8 +38,8 @@ import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { showEveryKind } from './render/everyKind';
 import { shareText } from './render/shareText';
 import { surfaceCore } from './render/surface';
-import { orderGround, orderLand, wallsApart } from './landWork';
-import { PODS_AT, warmShare, worldShare } from './loadShare';
+import { hasRim, orderGround, orderLand, wallsApart } from './landWork';
+import { loadBar } from './loadShare';
 import { clearWreckage, keepCourse } from './again';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
 import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
@@ -260,7 +260,8 @@ export class Game {
     beginTextureEpoch(); // textures of the world before the previous one are released
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx, trackDef.id), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     orderLand({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: wallsApart(trackDef.id, gfx.engine === 'next' && surfaceCore()) }); // (the rock beside the road, in a worker of its own)
-    orderGround({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: false }); // (4CE: and the land itself in another)
+    // (4CE: and the land itself in another, but only where there is no such rock: with both at work the one for the rock took longer, and it is the one the page waits for)
+    const rim = hasRim(trackDef.id), bar = loadBar(rim); if (!rim) orderGround({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: false });
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
@@ -333,7 +334,7 @@ export class Game {
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
-    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(worldShare(p), m)); this.open = openView(this.td, this.world.open?.aprons ?? null, this.world.open?.solids); this.world.plants?.bake(this.renderer);
+    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(bar.world(p), m)); this.open = openView(this.td, this.world.open?.aprons ?? null, this.world.open?.solids); this.world.plants?.bake(this.renderer);
     photos?.paintSkyline(this.world.group, theme.fogColor);
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -357,7 +358,7 @@ export class Game {
 
     // pods (player = full hero detail; opponents = merged whole-pod + automatic 2-tier distance LOD!)
     this.loadMs.world = Math.round(performance.now() - tL0) - this.loadMs.init;
-    this.cb.onLoading(PODS_AT, 'Montiere Podracer …');
+    this.cb.onLoading(bar.pods, 'Montiere Podracer …');
     await new Promise(res => setTimeout(res, 0));
     this.bench?.deal(); this.createPods();
     this.raceLights = new RaceLights(this.scene);
@@ -392,7 +393,7 @@ export class Game {
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
     console.info(`[load] init ${this.loadMs.init} ms · world ${this.loadMs.world} ms (textures ${this.world.timings.texMs} ms, ${textureStats.photos} photos, ${textureStats.cached} from cache, ${textureStats.workers} workers${textureStats.jobMs.length ? ', jobs ' + textureStats.jobMs.join('/') + ' ms' : ''}) · pods ${this.loadMs.pods} ms`);
-    this.cb.onLoading(warmShare(0), 'Wärme Grafik-Pipeline auf …');
+    this.cb.onLoading(bar.warm(0), 'Wärme Grafik-Pipeline auf …');
     await new Promise(res => setTimeout(res, 0));
     for (const v of this.views) this.withView(v, () => this.updateCamera(0.016));
     this.world.setLight(this.lightLevel); this.world.update(0, this.camera.position, this.pods);
@@ -406,7 +407,7 @@ export class Game {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
         v.post.mirror?.warmup(v.camera, this.pods);
-        const k = this.views.indexOf(v); await v.post.warmup(r, d => this.cb.onLoading(warmShare((k + d) / this.views.length), 'Wärme Grafik-Pipeline auf …'));
+        const k = this.views.indexOf(v); await v.post.warmup(r, d => this.cb.onLoading(bar.warm((k + d) / this.views.length), 'Wärme Grafik-Pipeline auf …'));
       }
     } finally { restoreLakes(); restoreKinds.forEach(f => f()); }
     r.setCanvasTarget(this.views[0].target);

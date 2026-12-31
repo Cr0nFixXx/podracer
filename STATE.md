@@ -169,7 +169,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-**4CE:** Ein zweiter Worker baut die Geländefelder (`groundOrder` in `landWork.ts`), Bit für Bit gleich mit der Seite. Magma-Inferno 47,1 → 39,7 s, Hufeisenriff 47,0 → 43,1 s (zusammen mit 4CC). Auf den sieben Strecken mit Felsrand bleibt der Worker für den Fels der Engpass (21 bis 26 s). [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md)
+**4CE:** Auf den zehn Strecken ohne Felsrand baut ein Worker die Geländefelder (`groundOrder` in `landWork.ts`), Bit für Bit gleich mit der Seite. Magma-Inferno 47,1 → 39,7 s, Hufeisenriff 47,0 → 43,1 s (zusammen mit 4CC). Auf den sieben Strecken mit Felsrand bleibt alles wie zuvor: Beide Worker zugleich machten den Boonta-Kessel langsamer (55,0 statt rund 46 s), der Worker für den Fels ist dort der Engpass (21 bis 26 s). [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md)
 
 **4CD:** „Neustart“ und „Nochmal“ behalten die geladene Strecke, nur das Rennen beginnt neu (`Game.again`, `again.ts`). Boonta-Kessel 41,3 → 3,1 s. Zurückgesetzt werden Hindernisse, Bruchstücke, Geländer, Bögen, Spuren und Trümmer, alles andere läuft nach der Uhr weiter. Geänderte Grafik, Messlauf, Online und Fehler laden wie bisher neu. [Bericht](docs/verlauf/2026-12-31-neustart.md)
 
@@ -354,7 +354,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T00:41Z | 4CE | `THIS` | `s57_gates.sh` auf der CPU-Sandbox, Ladebalken neu gemessen | PENDING | |
+| 2026-12-31T00:46Z | 4CE | `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f` | Laden auf Boonta-Kessel mit beiden Workern | FAIL | 55,0 s, 15,0 s Warten auf den Fels. Gelände-Worker dort abgeschaltet. |
+| 2026-12-31T00:48Z | 4CE | `THIS` | `s57_gates.sh` auf der CPU-Sandbox, Ladebalken neu gemessen | PENDING | |
 | 2026-12-31T00:39Z | 4CE | Arbeitsbaum | Laden alt gegen neu auf zwei Strecken, `?landcheck` bei Nacht auf sechs Strecken (GPU-Sandbox, Ultra), Modultest `land: the squares` | PASS | 47,1 → 39,7 s und 47,0 → 43,1 s, Gelände überall gleich. |
 | 2026-12-31T00:35Z | 4CD | `17f60a631048a9b92c5a0b681cd80efa7083de9d` | `s57_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 573 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T00:30Z | 4CD | `17f60a631048a9b92c5a0b681cd80efa7083de9d` | Dschungelfluss-Sprint, Welt vor dem Rennen gegen Welt nach Schaden und Neustart | PASS | Null abweichende Netze. Die beiden Netze vom ersten Lauf waren ein Fehler im Vergleich (Matrix vor dem nächsten Bild gelesen). |
@@ -585,7 +586,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CE: Gelände im Worker; 4CD: Quittung.
+- `THIS`: 4CE: Gelände-Worker nur auf Strecken ohne Felsrand, zwei Sätze Marken für den Ladebalken.
+- `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f`: 4CE: Gelände im Worker; 4CD: Quittung. Machte den Boonta-Kessel langsamer.
 - **`17f60a631048a9b92c5a0b681cd80efa7083de9d`:** 4CD: `wreckage.ts` (Teil 3) wieder unverändert, Aufräumen der Trümmer in `again.ts`.
 - `b55c60c0a100ee45c6e6114acb3397542e004218`: 4CD: Neustart ohne neues Laden; 4CC: Quittung. Änderte versehentlich `wreckage.ts` (Teil 3).
 - **`56a38158135523878a1f63dbdb088b64e0470993`:** 4CC: Aufwärmen in Häppchen, geteilte Shadertexte, ehrlicher Ladebalken.

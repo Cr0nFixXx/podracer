@@ -133,7 +133,7 @@ import { Behind } from '../../src/game/render/behind';
 import { showEveryKind } from '../../src/game/render/everyKind';
 import { shareText } from '../../src/game/render/shareText';
 import { compilePass } from '../../src/game/render/chain';
-import { PODS_AT, warmShare, worldShare } from '../../src/game/loadShare';
+import { loadBar } from '../../src/game/loadShare';
 import { clearWreckage, keepCourse } from '../../src/game/again';
 import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces, groundBuffers, groundOrder, groundSum, groundWork } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
@@ -2108,7 +2108,7 @@ test('shader texts: a mesh takes a finished text exactly when its geometry answe
   nodes.broken = true; const bad = of(geo(), 'bad'); ok(of(geo({ aSeed: [1] }), 'bad').id !== bad.id, 'a shader that failed is nobody’s model');
 });
 test('loading bar: it never goes back, ends at the end, and the warm-up is told in small steps', () => {
-  const seen: number[] = []; for (let p = -0.1; p <= 1.1; p += 0.01) seen.push(worldShare(p)); seen.push(PODS_AT); for (let d = -0.1; d <= 1.1; d += 0.01) seen.push(warmShare(d)); ok(seen.every((v, i) => v >= 0 && v <= 1 && (!i || v >= seen[i - 1] - 1e-12)), `goes back at ${seen.findIndex((v, i) => i > 0 && v < seen[i - 1])}`); eq(seen[seen.length - 1], 1, 'end:');
+  for (const rim of [true, false]) { const bar = loadBar(rim), seen: number[] = []; for (let p = -0.1; p <= 1.1; p += 0.01) seen.push(bar.world(p)); seen.push(bar.pods); for (let d = -0.1; d <= 1.1; d += 0.01) seen.push(bar.warm(d)); ok(seen.every((v, i) => v >= 0 && v <= 1 && (!i || v >= seen[i - 1] - 1e-12)), `rim ${rim}: goes back at ${seen.findIndex((v, i) => i > 0 && v < seen[i - 1])}`); eq(seen[seen.length - 1], 1, `rim ${rim}, end:`); }
 });
 test('warm-up: a pass is compiled for what it draws, says how far it is and leaves renderer and page as they were', () => {
   const G = globalThis as { document?: unknown }, had = 'document' in G, was = G.document, page = { hidden: false } as { hidden: boolean }; const told: number[] = [], log: unknown[] = [];

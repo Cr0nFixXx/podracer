@@ -13,12 +13,13 @@ Erster Start auf der GPU-Sandbox (Xeon, Radeon Pro VII), Ultra, alt `0ce85dc`, n
 
 Die Seite baut das Gelände nicht mehr selbst: 5,5 auf 0,6 s am Magma-Inferno, 4,7 auf 0,5 s am Riff. Gewartet hat sie auf den Worker 0 ms.
 
-**Auf den sieben Strecken mit Felsrand bringt es wenig.** Dort wartet die Seite auf den Worker für den Fels, der 21 bis 26 s braucht. Er ist jetzt der Engpass.
+**Auf den sieben Strecken mit Felsrand gibt es den zweiten Worker nicht.** Mit beiden zugleich lud der Boonta-Kessel in 55,0 statt rund 46 s: Der Worker für den Fels wurde langsamer, und auf ihn wartet die Seite dort (15,0 statt 0 bis 1,7 s). Dort baut die Seite das Gelände wie bisher selbst, während der Fels entsteht.
 
 ## Was geändert ist
 
-1. **Ein zweiter Worker baut die Geländefelder** ([landWork.ts](../../src/game/landWork.ts), `groundOrder`), parallel zum Worker für den Fels. Beide bekommen nur den Namen der Strecke und die Stufe.
-2. `buildTerrain` ([terrain.ts](../../src/game/terrain.ts)) nimmt fertige Felder an. Ohne Worker baut die Seite sie wie bisher.
+1. **Ein zweiter Worker baut die Geländefelder** ([landWork.ts](../../src/game/landWork.ts), `groundOrder`), nur auf Strecken ohne Felsrand (`hasRim`). Er bekommt nur den Namen der Strecke und die Stufe.
+2. **Der Ladebalken hat zwei Sätze Marken** ([loadShare.ts](../../src/game/loadShare.ts)), mit und ohne Felsrand.
+3. `buildTerrain` ([terrain.ts](../../src/game/terrain.ts)) nimmt fertige Felder an. Ohne Worker baut die Seite sie wie bisher.
 
 ## Wie geprüft
 
