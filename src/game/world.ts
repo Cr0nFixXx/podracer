@@ -1600,7 +1600,7 @@ function buildTunnel(
   type Buf = { pos: number[]; uv: number[]; ind: number[]; lit?: number[] };
   const mk = (lit = false): Buf => (lit ? { pos: [], uv: [], ind: [], lit: [] } : { pos: [], uv: [], ind: [] });
   // (the buffers of the rock INSIDE the tube carry the baked lamp light `lit` – one value per vertex, see `litAt`)
-  const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(); const winInd: number[] = [];
+  const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(), reef = mk(); const winInd: number[] = [];
   const mine = rock.mine, mineLamps: THREE.Matrix4[] = []; let lids: ReturnType<typeof wallLid> | null = null;
   // (a mine only) is another piece of road within `margin` metres of a point? "Other" = another path – the branch tubes of a cavern
   // aside, they lie in the same rock – or this path more than 180 m further along. The spoil ridge must not lie on it.
@@ -1617,6 +1617,12 @@ function buildTunnel(
       return false;
     };
   }
+  // a back of reef rock over a tube of the ocean world: `c` runs from one foot over the crown (as high and as wide as the deck a pod may fly on) to the other. Never wider than the old box.
+  const reefy = onTide(td), REEF_C = 14, reefFlank = (i: number, c: number, Wd: number, D: number): [number, number] => {
+    const k = c - REEF_C, sd = Math.sign(k), t = Math.abs(k) / REEF_C, flat = 2 / REEF_C; if (t <= flat) return [sd * (Wd + 2.5) * (t / flat), D];
+    const u = (t - flat) / (1 - flat), y = D - (D + 9) * Math.pow(1 - Math.cos((u * Math.PI) / 2), 0.92), rough = u * ((vnoise(i * 0.13 + sd * 7.7, u * 4.1) - 0.62) * 5.6 + (vnoise(i * 0.41 + sd * 3.3, u * 11.3) - 0.5) * 2 + Math.sin(y * 1.9 + 4 * vnoise(i * 0.05, sd)) * 0.5);
+    return [sd * Math.min(Wd + 11, Wd + 2.5 + 8.5 * Math.pow(Math.sin((u * Math.PI) / 2), 0.8) + rough), y + (u < 0.95 ? rough * 0.3 : 0)];
+  };
   const segA = TUN_SEG, DECK = TUNNEL_DECK; const lamps: THREE.Matrix4[] = [], ribs: THREE.BufferGeometry[] = [], tites: THREE.Matrix4[] = [], mouths: { s: Sample; R: number; H: number }[] = [];
   const winSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; winSeg.push(onTide(td) ? my > 0.13 /* (2PA, 2PB: glass all round between ribs of shell or coral) */ : my > 0.2 && my < 0.95 && mx > 0.36); }
   // (2026-12-19 – the glass dome of a long sea tube, `TrackDef.seaTube.dome`: where the roof stands higher than at the portal of its tube,
@@ -1777,7 +1783,11 @@ function buildTunnel(
         pVeinL = addVein(-1, s.openL, pVeinL); pVeinR = addVein(1, s.openR, pVeinR);
       }
 
-      if (sea) { // heavy marine steel caisson around underwater tunnel
+      if (sea && reefy) { // (2PD: on the two courses of the ocean world the tube lies in a back of reef rock. The box of steel stood naked on the beach)
+        const r = reef.pos.length / 3; let run = 0, was: [number, number] | null = null; // (the picture is laid along the outline: by width alone it was drawn out into streaks on the steep flank)
+        for (let c = 0; c <= 2 * REEF_C; c++) { const p = reefFlank(i, c, Wd, D); if (was) run += Math.hypot(p[0] - was[0], p[1] - was[1]); was = p; put(reef, s, p[0], p[1], run / 14, s.s / 14); }
+        if (pSteel >= 0) strip(reef, pSteel, r, 2 * REEF_C); pSteel = r;
+      } else if (sea) { // heavy marine steel caisson around underwater tunnel
         const dw = Wd + 11, r = steel.pos.length / 3;
         put(steel, s, -dw, -9, 0, s.s / 12); put(steel, s, -dw, D, 0.3, s.s / 12); put(steel, s, dw, D, 0.7, s.s / 12); put(steel, s, dw, -9, 1, s.s / 12);
         if (pSteel >= 0) strip(steel, pSteel, r, 3); pSteel = r;
@@ -1840,6 +1850,18 @@ function buildTunnel(
       const s = S[e], H = s.roof - 1.5, Wd = s.hw + TUNNEL_SHOULDER, D = s.roof + DECK;
       const dw = sea ? Wd + 11 : Math.max(s.hw + 1.5, Wd - 1.2), fw = sea ? dw : dw + (underP ? 10 + D * 0.4 : 12 + D * 0.5);
       mouths.push({ s, R: Wd + 0.9, H: H + 1.1 });
+      if (sea && reefy) { // the head of the reef round the mouth: from the arch out to the outline of the back, swelling towards the pilot, in ledges
+        const A2 = segA * 2, NR = 14, dir = e === ra ? -1 : 1, r0 = reef.pos.length / 3, turned = TUN_ARC[0][0] > 0;
+        for (let a = 0; a <= A2; a++) {
+          const q = a / A2, k = Math.min(segA - 1, a >> 1), w = a / 2 - k, ax = TUN_ARC[k][0] * (1 - w) + TUN_ARC[k + 1][0] * w, ay = TUN_ARC[k][1] * (1 - w) + TUN_ARC[k + 1][1] * w, f = (turned ? 1 - q : q) * 2 * REEF_C, c = Math.min(2 * REEF_C - 1, Math.floor(f)), g = f - c, P = reefFlank(e, c, Wd, D), Q = reefFlank(e, c + 1, Wd, D), ox = P[0] * (1 - g) + Q[0] * g, oy = P[1] * (1 - g) + Q[1] * g, ix = ax * Wd, iy = ay * H + (a === 0 || a === A2 ? -2.2 : 1.5), low = 1 - Math.min(1, Math.max(0, oy) / D);
+          for (let m = 0; m <= NR; m++) {
+            const t = m / NR, lat = ix + (ox - ix) * t, y = iy + (oy - iy) * t, hump = 4 * t * (1 - t), ledge = Math.sin(y * 1.9 + 4 * vnoise(lat * 0.09, e)) * 0.55, out = dir * (0.35 * (1 - t) + hump * (3.6 + 4.2 * low + (vnoise(lat * 0.21 + e, y * 0.24) - 0.45) * 5.6 + (vnoise(lat * 0.71 + e, y * 0.83) - 0.5) * 1.5 + ledge));
+            reef.pos.push(s.x + s.rx * lat + s.tx * out, s.y + s.ramp - lat * s.bank + y, s.z + s.rz * lat + s.tz * out); reef.uv.push(lat / 14, y / 14);
+          }
+        }
+        for (let a = 0; a < A2; a++) for (let m = 0; m < NR; m++) { const k = r0 + a * (NR + 1) + m; reef.ind.push(k, k + 1, k + NR + 1, k + 1, k + NR + 2, k + NR + 1); }
+        continue;
+      }
       const b = sea ? steel : mineRun ? ridgeHead : berm, r0 = b.pos.length / 3;
       for (let a = 0; a <= segA; a++) {
         const [ax, ay] = TUN_ARC[a];
@@ -1918,6 +1940,7 @@ function buildTunnel(
   if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); const wm = oceanWindowMaterial(seaY, onReef(td)); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }
   if (deck.ind.length) add(geo(deck), roadMat);
   if (berm.ind.length) add(geo(berm), m2, true);
+  if (reef.ind.length) add(geo(reef), m2, true).name = 'Riffrücken';
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);
   if (steel.ind.length) { const sm = (ribMat as THREE.MeshStandardMaterial).clone(); sm.side = THREE.DoubleSide; disp.push(sm); add(geo(steel), sm, true); }
   const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.5), side: THREE.DoubleSide }); disp.push(lm);

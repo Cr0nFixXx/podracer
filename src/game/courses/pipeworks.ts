@@ -25,7 +25,7 @@ type V = THREE.Vector3;
 export const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export const OLIVE = stuff(0x74745a, 0.56, 0), MOSS = stuff(0x67684c, 0.6, 0), DRAB = stuff(0x86846b, 0.55, 0), CREAM = stuff(0xbdb596, 0.5, 0), RUST = stuff(0x8c6750, 0.74, 0), RUST2 = stuff(0x6b4f3f, 0.8, 0), PIPE = stuff(0x9c9a8c, 0.42, 1), YELLOW = stuff(0xc79f3a, 0.55, 0), BLACK = stuff(0x26261f, 0.7, 0), STONE = stuff(0x6b675a, 0.9, 2);
-export const SULPHUR = stuff(0xb99a34, 0.88, 2), SULPHUR2 = stuff(0xd0b559, 0.8, 2), PALE = stuff(0xf2ead0, 0.72, 3), PALE2 = stuff(0xdcc995, 0.78, 3), SLIME = stuff(0x9a8534, 0.3, 2), SODIUM = stuff(0xffa94a, 0.5, 4, 0), ZINC = stuff(0x77766c, 0.55, 1), ZINC2 = stuff(0x605f56, 0.6, 1), WOOD = stuff(0x5e4c39, 0.86, 2), LINING = [ZINC, MOSS, ZINC2, OLIVE, ZINC, ZINC2, MOSS, RUST2];
+export const SULPHUR = stuff(0xb99a34, 0.88, 2), SULPHUR2 = stuff(0xd0b559, 0.8, 2), PALE = stuff(0xf2ead0, 0.72, 3), PALE2 = stuff(0xdcc995, 0.78, 3), SLIME = stuff(0x9a8534, 0.3, 2), SODIUM = stuff(0xffa94a, 0.5, 4, 0), ZINC = stuff(0x77766c, 0.55, 1), ZINC2 = stuff(0x605f56, 0.6, 1), WOOD = stuff(0x5e4c39, 0.86, 2), /** plates of a hood: one tone, a little apart (2MU: far tones and one plate in eight in brown looked like patchwork) */ LINING = [ZINC, stuff(0x707063, 0.58, 1), OLIVE, stuff(0x7c7b70, 0.54, 1), ZINC, stuff(0x6d6d5f, 0.6, 1)];
 
 /** local frame of a sample (+z along the road, +x to its left) seen from another frame */
 export const into = (home: THREE.Matrix4, s: Sample) => home.clone().invert().multiply(new THREE.Matrix4().makeRotationY(Math.atan2(s.tx, s.tz)).setPosition(s.x, s.y + s.ramp, s.z));

@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `89857014fc2b7b03b27efac3b8b8c83d58543328`
+**Last Successful Commit:** `c93ac0ed34e8685decc370b5cac0471f8676be0d`
 
 **Remote:** `origin`
 
@@ -128,8 +128,10 @@ Part of the Skill: arena-wa-state
    - [x] *2OE: Baroonda, beide Strecken: vier Erzählorte aus Blender*
    - [x] *2OF: neue Orte auf Ando Prime und Baroonda mit mehr Technik (Rückmeldung in Issue #48: Holzhäuser passen nicht)*
    - [x] *2LZE: Ando Prime ohne Holz: Stollen, Galerien, Förderturm, Harfe, Schutzstation, Brückenträger aus Stahl, Horn und Druckhülle (Rückmeldung in Issue #48)*
-   - [ ] *2OG: Dschungelfluss-Sprint und Kronendach-Ring: Fahrbahn bei Nacht lesbar*
-   - [ ] *2NT: Aschefall-Sprint: Aschehauben statt Giebeldächer, Glasbogen mit echter Geometrie, Bandwerk ohne Schachbrett*
+   - [x] *2OG: Dschungelfluss-Sprint und Kronendach-Ring: Fahrbahn bei Nacht lesbar*
+   - [x] *2NT: Aschefall-Sprint: Aschehauben statt Giebeldächer, Glasbogen mit echter Geometrie, Bandwerk ohne Schachbrett*
+   - [ ] *2PD: Aquilaris: Tunnel in einem Riffrücken statt im Stahlkasten*
+   - [ ] *2MU: Malastare-100-Sprint: Tor und Haube ohne Flickenteppich*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -182,9 +184,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NT
+**Step:** 2MU
 
 **Status:** `PENDING_CHECKS`
+
+**2PD und 2MU:** Sitzung 61 (Agent 9D). Rundfahrt über alle 17 Strecken (68 Blicke, Ultra): keine Löcher, nichts schwebt. Zwei Mängel gefunden und behoben: Der Tunnel des Hufeisenriff-Sprints lag in einem nackten Stahlkasten auf dem Strand, Tor und Haube des Malastare-100-Sprints sahen aus wie Flickwerk. [Bericht](docs/verlauf/2026-12-31-ohne-holz.md)
 
 **2OG und 2NT:** Sitzung 61 (Agent 9D). Durchsicht der neuen Orte bei Nacht, im Sturm und auf WebGL2 (90 Blicke): keine Fehler an den Orten, aber zwei andere Mängel. Auf beiden Waldstrecken war die Fahrbahn bei Nacht schwarz, sie hat jetzt eigenes Fülllicht. Auf dem Aschefall-Sprint standen Häuser mit Giebeldach, ein Glasbogen aus 3,5 m langen Kanten und eine Fassade wie ein Schachbrett, alle drei sind neu. [Bericht](docs/verlauf/2026-12-31-ohne-holz.md)
 
@@ -233,7 +237,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Zuerst Pflichtlauf** `/root/bin/s61_gates.sh <SHA>` auf der CPU-Sandbox. Danach die Bildrate alt gegen neu messen (`messlauf.sh` in `/root/bin/s61`), dann die Rundfahrt `/root/out/s61/ru` auswerten, dann der Rest von 4B.
+2. **Zuerst Pflichtlauf** `/root/bin/s61_gates.sh <SHA>` auf der CPU-Sandbox. Danach die Bildrate alt gegen neu messen (`messlauf.sh` in `/root/bin/s61`), dann der Rest von 4B.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
@@ -293,6 +297,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/world.ts` (`reefFlank`, `reef` in `buildTunnel`), `src/game/buildings/pieces.ts` (`plates`), `src/game/courses/pipeworks.ts` (`LINING`): 2PD und 2MU.
 - `src/game/environment.ts` (Nacht der Welt `jungle`, `own`), `src/game/render/obsidian.ts` (`scar`, `glassArch`), `src/game/beltWorks.ts` (`tiled`), `tools/blender/mustafar.py` (`dach`), `src/assets/kits/mustafar.json` (sieben Teile, ein Stoff), `tools/ci/unit.ts` (zwei neue Tests), `docs/regeln/strecken.md`, `umwelt.md`, `docs/verlauf/2026-12-31-ohne-holz.md`: 2OG und 2NT.
 - `src/game/courses/iceTech.ts` (neu), `howler.ts` (`minework`, `windingTower`, `windHarp`, `spotsOf`), `frost.ts` (`gallery`, Kloster), `src/game/buildings/pieces.ts` (Bauart der Eiswelt), `tools/ci/unit.ts` (zwei Netznamen): Stahl, Horn und Druckhülle statt Holz (2LZE).
 - `src/game/trackMesh.ts` (`cut`), `render/pieces.ts`, `courseView.ts`, `tools/ci/unit.ts` (ein neuer Test): Löcher in Bergen (4BC).
@@ -362,6 +367,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2OG, 2NT:** Waldnacht lesbar, Aschefall-Sprint nachgebessert. Beleg: Pflichtprüfungen auf `c93ac0ed34e8685decc370b5cac0471f8676be0d`, [Bericht](docs/verlauf/2026-12-31-ohne-holz.md).
 - **2LZE:** Ando Prime ohne Holz. Beleg: Pflichtprüfungen auf `89857014fc2b7b03b27efac3b8b8c83d58543328`, [Bericht](docs/verlauf/2026-12-31-ohne-holz.md).
 - **4BC, 2OF:** Löcher in Bergen geschlossen, neue Orte auf Ando Prime und Baroonda mit mehr Technik. Beleg: Pflichtprüfungen auf `e4a26cec9e3003e591b298c56ce879334cbb4e75`, Berichte [Löcher](docs/verlauf/2026-12-31-loecher-im-berg.md) und [Orte](docs/verlauf/2026-12-31-ando-baroonda-orte.md).
 - **2LZD, 2OE:** acht Erzählorte auf Ando Prime und Baroonda. Beleg: Pflichtprüfungen auf `433e7281b580ac7c6ee1adf3c78ddc435bcda04b`, [Bericht](docs/verlauf/2026-12-31-ando-baroonda-orte.md).
@@ -415,7 +421,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T14:53Z | 2OG, 2NT | `THIS` | `s61_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T15:08Z | 2PD, 2MU | `THIS` | `s61_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T15:06Z | 2PD, 2MU | Arbeitsbaum | Rundfahrt mit 68 Blicken, danach acht Blicke auf Riff, Küstenlauf und Tor (GPU-Sandbox, Ultra), 44 gezielte Modultests, Typprüfung | PASS | Portal ist eine Felsnase, Flanke ohne gestreckte Textur, Tor in einem Ton. |
+| 2026-12-31T15:05Z | 2OG, 2NT | `c93ac0ed34e8685decc370b5cac0471f8676be0d` | `s61_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 581 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T14:49Z | 2OG, 2NT | Arbeitsbaum | Acht Blicke der Verfolgerkamera bei Nacht und sechs auf dem Aschefall-Sprint, vorher und nachher (GPU-Sandbox, Ultra), rund 20 gezielte Modultests, zwei neue, 25 Bauteile gegen `HEAD` | PASS | Fahrbahn überall zu lesen, alte Teile unverändert. |
 | 2026-12-31T14:49Z | 2MT bis 2OF | `e4a26cec9e3003e591b298c56ce879334cbb4e75` | Je zwei neue Orte auf 15 Strecken im Sturm und auf WebGL2 (GPU-Sandbox, Ultra) | PASS | Alle zu erkennen, keine Meldung. |
 | 2026-12-31T14:43Z | 2LZE | `89857014fc2b7b03b27efac3b8b8c83d58543328` | `s61_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 579 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -674,7 +682,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OG: Waldstrecken bei Nacht lesbar; 2NT: Aschefall-Sprint nachgebessert; 2LZE: Quittung.
+- `THIS`: 2PD: Riffrücken über den Meerestunneln; 2MU: Platten auf Malastare in einem Ton; 2OG, 2NT: Quittung.
+- **`c93ac0ed34e8685decc370b5cac0471f8676be0d`:** 2OG: Waldstrecken bei Nacht lesbar; 2NT: Aschefall-Sprint nachgebessert; 2LZE: Quittung.
 - **`89857014fc2b7b03b27efac3b8b8c83d58543328`:** 2LZE: Ando Prime ohne Holz; 4BC, 2OF: Quittung.
 - **`e4a26cec9e3003e591b298c56ce879334cbb4e75`:** 2OF: neue Orte mit mehr Technik; davor im selben Push 4BC: Löcher in Bergen behoben.
 - **`433e7281b580ac7c6ee1adf3c78ddc435bcda04b`:** 2LZD, 2OE: acht Erzählorte auf Ando Prime und Baroonda, Test gegen falsche Stoffnummern.
