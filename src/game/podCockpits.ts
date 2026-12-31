@@ -388,7 +388,7 @@ function belly(k: Kit, w: number, l: number, y: number, z: number) {
       for (let i = 0; i < links; i++) add('hub_glied', M4.trs(s * rail, y, z + (i - (links - 1) / 2) * long, 0, 0, 0, s, 1, long / 0.3), plain);
       for (const e of [-1, 1]) {
         const foot = y + 0.058, hull = k.pb.underside('hull', s * (rail - 0.03), z + e * end) ?? y + 0.2, tall = Math.min(0.7, Math.max(0.05, hull + 0.05 - foot));
-        add('hub_ecke', M4.trs(s * rail, y, z + e * end, 0, 0, 0, s, 1, e)); add('hub_strebe', M4.trs(s * (rail - 0.006), foot, z + e * (end - 0.006), 0, 0, 0, s, tall, e));
+        add('hub_ecke', M4.trs(s * rail, y, z + e * end, 0, 0, 0, s, 1, e)); add('hub_strebe', M4.trs(s * (rail - 0.006), foot, z + e * (end - 0.006), 0, 0, 0, s, tall, e), plain);
       }
     }
     for (let i = 0; i <= coils; i++) { const at = i === 0 ? -end : i === coils ? end : (i - coils / 2) * (l - 0.1) / coils; k.pb.add('steel', cyl(0.016, 0.016, rail * 2 - 0.03, forgeLevel() === 2 ? 16 : tight ? 6 : 10).rotateZ(HALF), M4.t(0, y - 0.002, z + at)); }

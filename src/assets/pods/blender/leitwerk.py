@@ -274,7 +274,7 @@ def hub_spule():
     put(lathe([(0, 0.020), (0.098, 0.020), (0.092, 0.044), (0.060, 0.055), (0, 0.056)], by(8, 16, 30), m), 'steel', 'polished', 0.002 if Q else 0)
     for i in range(by(3, 6, 6)):
         M = m @ R('Z', (i + 0.25) / by(3, 6, 6) * TAU)
-        put(box(0.262, 0.020, 0.0075, M @ T(0.232, 0, 0.0465)), 'steel', 'titan', 0.002 if Q == 2 else 0)
+        put(box(0.262, 0.020, 0.0075, M @ T(0.232, 0, 0.0465)), 'steel', 'titan', 0.002 if Q else 0)
         if Q:
             bolt(M @ T(0.352, 0, 0.050), 0.0070, key='chrome', alloy='polished')
     for i in range(by(0, 14, 32)):
@@ -288,7 +288,7 @@ def hub_glied():
     cut = [rod(0.0165, 0.2, T(0, 0, z) @ TOX, by(6, 8, 18)) for z in (-0.075, 0.075)] if Q else ()
     put(box(0.011, 0.052, 0.300, T(0.012, 0, 0)), 'dark', 'graphite', cut=cut)
     for y in SIDES:
-        put(box(0.046, 0.0075, 0.300, T(0, y * 0.0295, 0)), 'steel', 'graphite', 0.0015 if Q == 2 else 0)
+        put(box(0.046, 0.0075, 0.300, T(0, y * 0.0295, 0)), 'steel', 'graphite', 0.0015 if Q else 0)
     if Q:
         put(tube([(-0.008, 0.012, -0.150), (-0.008, 0.012, 0.150)], 0.0068, n=by(5, 5, 12)), 'copper')
         stud(T(0.0178, 0, 0) @ R('Z', -HALF), 0.0072)
@@ -319,6 +319,7 @@ def hub_strebe():
     for j in range(2):
         f += [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for i in range(n)]
     put(raw(v, f + [list(range(n))[::-1], list(range(2 * n, 3 * n))]), 'steel', 'graphite')
+    put(box(0.034, 0.075, 0.078, T(-0.006, 0.50, -0.002), (0.9, 0.95)), 'dark', 'graphite', 0.003 if Q else 0)   # clamp that holds the cable
     if Q:
         put(tube([(0.0, 0.06, -0.036), (-0.006, 0.5, -0.040), (-0.025, 1.0, -0.040)], 0.0075, n=by(5, 5, 12), bend=0.05), 'copper')
 
@@ -455,7 +456,7 @@ def helix_finne():
     bores = {0: ((0.12, 0.24), (0.12, 0.40), (0.12, 0.55), (0.25, 0.24), (0.25, 0.40), (0.25, 0.55)), 1: ((0.43, 0.24), (0.43, 0.40), (0.43, 0.55), (0.555, 0.40)), 2: ((0.74, 0.30), (0.74, 0.50), (0.86, 0.40))}
     for k, (u0, u1, r) in enumerate(((0.046, 0.316, 0.036), (0.368, 0.616, 0.032), (0.666, 0.934, 0.024))):
         cut = [rod(r, 0.4, T(0, F(u, c)[1], F(u, c)[0]) @ TOX, by(6, 12, 22)) for u, c in bores[k]] if Q else ()
-        put(bay(F, lambda u, c: H(u, c) * 0.80, u0, u1, 0.092, 0.634, 1, nc), 'hull', bev=0.003 if Q else 0, cut=cut)
+        put(bay(F, lambda u, c: H(u, c) * 0.80, u0, u1, 0.092, 0.634, 1, nc), 'hull', cut=cut)   # (no chamfer: with the bores it turned faces over)
     # what the bores show
     put(bay(F, lambda u, c: H(u, c) * 0.34, 0.02, 0.96, 0.09, 0.64, 1, nc), 'dark', 'graphite')
     for u0, u1, key in ((0.060, 0.470, 'hull'), (0.480, 0.900, 'hull2')):

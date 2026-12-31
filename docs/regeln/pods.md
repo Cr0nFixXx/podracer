@@ -100,6 +100,7 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 - `belly` setzt das Schwebewerk aus vier Bausteinen zusammen. Es steht nie frei: Die Streben messen den Rumpf mit `PartBuilder.underside`.
 - Liegende Sitze unter geschlossener Kanzel mit `low` bauen, sonst steht die Kopfstütze im Freien.
 - **Jede Gondel auch von hinten und unten ansehen**, das ist der Blick der Verfolgerkamera.
+- **Neue Blender-Teile vor der Pflichtprüfung mit der Gruppe `Blender` testen** (30 s): ab „Ultra“ mindestens 2 % abgenutzte Ecken, also irgendwo eine Fase, und unter 1 % umgeklappte Dreiecke. Fase und Bohrung am selben dünnen Feld vertragen sich nicht.
 
 ### Nackter Unterbau und Karosserie (30.12.2026, 3ZJ)
 

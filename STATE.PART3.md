@@ -103,7 +103,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 **Status:** `PENDING_CHECKS` für 3ZR und 3ZS (`THIS`). `VERIFIED`: `71d9937` (3ZQ). Das Urteil des Auftraggebers zur Karosserie (Issue 32) steht noch aus, Block C ist deshalb nicht begonnen.
 
 - **Sitzung 31, 3ZS:** Segel des Kestrel, Schwimmer, Finnen und Querflügel des Nautil, Finnen der Helix aus Blender (`leitwerk.py`), Umriss und Hülle unverändert. Derselbe [Bericht](docs/verlauf/teil3/2026-12-31-leitwerk.md), zweiter Teil.
-- **Sitzung 31, FAIL von `a3e0974`:** kein Test genannt, Strecken, Netz und Builds grün. Ein Testprozess lief nicht zu Ende. Wahrscheinlich Speicher: Parallel liefen auf derselben Maschine das Audit und acht Testgruppen. `oom_kill` in `/sys/fs/cgroup/memory.events` steht auf 5, aber seit dem Start der Maschine, für diesen Lauf ist es nicht belegt. Der Lauf zu 3ZS läuft allein, Zählerstand davor 5.
+- **Sitzung 31, FAIL von `a3e0974` und `5d4f466`:** `Blender: every part unpacks …`. `hub_glied` und `hub_strebe` hatten auf „Ultra“ keine Fase und damit keine abgenutzte Kante, `hub_spule` zu wenige, an `helix_finne` klappten 131 Dreiecke um (Fase an Bohrungen). Behoben. Bei `a3e0974` nannte das Protokoll keinen Test, meine erste Vermutung (Speicher) war falsch: `oom_kill` blieb bei 5. Die Gruppe `Blender` hatte ich vor beiden Läufen nicht gefahren.
 
 - **Sitzung 31, 3ZR, Gondeln von hinten:** Neu `leitwerk.py`: Finne, Schwingen und Bremsfedern des Starling, Finne des Stiletto (Umriss gleich), Schwebewerk für alle Gondeln statt eines freien Bretts (`belly`). Behoben: Kopfstütze des Stiletto stand außerhalb der Kanzel. [Bericht](docs/verlauf/teil3/2026-12-31-leitwerk.md).
 - **Sitzung 31, Dreiecke:** erste Fassung bis zu 8.890 über der Grenze von „Ultra“ (Aurora, Gabbro, Widder). Teile um ein Drittel gekürzt, diese drei mit einfacheren Spulen, Grenze unverändert.
@@ -295,8 +295,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 16:09 | 3ZR, 3ZS | `THIS` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine, ohne Nebenlast von mir | PENDING | |
-| 31.12. 16:07 | 3ZR | `a3e0974` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test genannt, ein Prozess lief nicht zu Ende, siehe CURRENT STEP. Strecken, Netz und Builds grün |
+| 31.12. 16:29 | 3ZR, 3ZS | `THIS` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 16:28 | 3ZR, 3ZS | Arbeitsstand | alle 13 neuen Teile nach den Regeln des Tests `Blender`, Audit aller 26, sechs Testgruppen | PASS | erste Fassung FAIL: Gabbro 114 Dreiecke über der Grenze, seine Streben jetzt einfacher |
+| 31.12. 16:20 | 3ZR, 3ZS | `5d4f466` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | nur `Blender: every part unpacks …` (`hub_glied`: keine abgenutzte Kante) |
+| 31.12. 16:07 | 3ZR | `a3e0974` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test im Protokoll genannt, sehr wahrscheinlich derselbe wie bei `5d4f466`. Strecken, Netz und Builds grün |
 | 31.12. 16:05 | 3ZS | Arbeitsstand | acht Testgruppen, Audit von drei Racern, Bilder auf WebGPU, zwei auf WebGL2, Schaden und Gegner | PASS | Hüllen unverändert, keine Meldung |
 | 31.12. 15:54 | 3ZR | Arbeitsstand | 16 Testgruppen und zwei neue Tests (`schnell.sh`), Audit aller 26 (`miss_p.sh`) | PASS | 26 von 26 in den Grenzen. Erste Fassung FAIL: Aurora, Gabbro, Widder über 600.000 Dreiecken |
 | 31.12. 15:52 | 3ZR | Arbeitsstand | alle 26 Gondeln von unten, zwölf von hinten, Schaden, Gegner, „Hoch“ auf WebGPU, zwei auf WebGL2 | PASS | keine Meldung |
@@ -468,8 +470,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZS: Leitwerke von Kestrel, Nautil und Helix aus Blender
-- `a3e0974` 3ZR: Leitwerke und Schwebewerk der Gondeln aus Blender, Quittung für `71d9937` (Pflichtprüfung nicht zu Ende gelaufen)
+- THIS 3ZS: abgenutzte Kanten am Schwebewerk, umgeklappte Dreiecke an der Finne der Helix behoben
+- `5d4f466` 3ZS: Leitwerke von Kestrel, Nautil und Helix aus Blender (Pflichtprüfung nicht bestanden)
+- `a3e0974` 3ZR: Leitwerke und Schwebewerk der Gondeln aus Blender, Quittung für `71d9937` (Pflichtprüfung nicht bestanden)
 - `71d9937` 3ZQ: Lack altert an Kanten und Anströmseite
 - `40dddcd` 3ZP: Quittung für `f281349`
 - `f281349` 3ZP: Klappen zum Tauschen passen zu jedem Pod, Hangar baut nach jeder Änderung neu
