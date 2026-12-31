@@ -9,6 +9,8 @@
 //  - 3D-2b-3-2 (`opts.depth`): the cut with the ground. The depth test sees the hull WALL, not the plume inside it, so where the hull meets the ground the plume used to stop at the wall. With `depth` the material does not depth-test at all; the shader reads the
 //    depth of the opaque scene (`viewportDepthTexture`, the pattern of the soft particles in particles.ts), turns it into a distance along THIS view ray and ends the march there: the plume runs exactly up to the ground (or a pod) and is hidden behind it.
 //    Without `depth` everything is as before (hull wall, depth test, no texture). This is the ONLY texture of the module and only in this one material (own shader: nothing is added to the 16 of any other).
+//  - 3D-2b-3-4d: the number of steps follows the piece of ray. Until then every hull fragment took `JET_SHAPE.steps` (32) steps, however short its piece was, and in the cockpit the hero's two hulls fill a third of the picture (3D-2b-3-4c: +2.06 ms).
+//    Now `n = clamp(ceil(len max(sinθ / (radStep r0), cosθ / (axStep pitch))), stepsMin, steps)` (CPU twin `jetSteps`): the spacing stays fine enough for the thinnest structure (the core across, the shock cells along), a short piece takes few steps.
 //  - Known limits of the prototype: the turbulence is not in the CPU twin, no TRAA.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -16,7 +18,7 @@ import { JET_SHAPE, jetHull, type JetSpec } from '../podJet';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, If, Loop, abs, cameraFar, cameraNear, cameraPosition, cos, dot, exp, float, interleavedGradientNoise, length, max, min, mix, mx_noise_float, normalize, perspectiveDepthToViewZ, positionView, positionWorld, pow, screenCoordinate, select, smoothstep, sqrt, uniform, vec3, vec4, viewportDepthTexture } = TSL;
+const { Break, Fn, If, Loop, abs, ceil, clamp, cameraFar, cameraNear, cameraPosition, cos, dot, exp, float, interleavedGradientNoise, length, max, min, mix, mx_noise_float, normalize, perspectiveDepthToViewZ, positionView, positionWorld, pow, screenCoordinate, select, smoothstep, sqrt, uniform, vec3, vec4, viewportDepthTexture } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -83,9 +85,13 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; 
     const acc = vec3(0, 0, 0).toVar(), through = float(1).toVar();
 
     If(disc.greaterThan(0).and(tExit.greaterThan(tEnter)), () => {
-      const dt = tExit.sub(tEnter).div(steps), jit = interleavedGradientNoise(screenCoordinate);
+      // 3D-2b-3-4d: the step count follows the piece of ray (CPU twin `jetSteps` in podJet.ts): the spacing across the axis (the part `sqrt(a)` of the unit ray direction perpendicular to it) at most S.radStep plume radii at the exit,
+      // along the axis (`zd`) at most S.axStep pitches, at least S.stepsMin and at most `steps` steps. A short piece (the ray ends at the scene depth or at the edge of the hull) no longer pays for 32 steps.
+      const len = tExit.sub(tEnter), need = max(sqrt(a).div(u.r0.mul(S.radStep)), abs(zd).div(u.pitch.mul(S.axStep)));
+      const nSteps = clamp(ceil(len.mul(need)), S.stepsMin, steps), dt = len.div(nSteps), jit = interleavedGradientNoise(screenCoordinate);
       const mantleCol = mix(vec3(1.0, 0.66, 0.34), u.color, u.tint), coreCol = mix(vec3(0.62, 0.8, 1.0), vec3(1.0, 0.93, 0.8), u.hot), cellCol = vec3(0.86, 0.94, 1.0);
       Loop(steps, ({ i }: { i: N }) => {
+        If(float(i).greaterThanEqual(nSteps), () => { Break(); });
         const t = tEnter.add(float(i).add(jit).mul(dt)), p = ro.add(rd.mul(t)), rel = p.sub(u.origin);
         const z = dot(rel, u.axis), zv = max(z.add(u.start), 0), radial = rel.sub(u.axis.mul(z)), r = length(radial);
         const s = min(zv.div(u.length), 1), rz = radius(zv);

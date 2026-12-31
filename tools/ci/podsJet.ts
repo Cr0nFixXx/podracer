@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
-import { JET_CAP, JET_SHAPE, JET_STYLE, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, newJetDamage, type JetSpec } from '../../src/game/podJet';
+import { JET_CAP, JET_SHAPE, JET_STYLE, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, jetSteps, newJetDamage, type JetSpec } from '../../src/game/podJet';
 import type { EngineStyle } from '../../src/game/data';
 import type { Bench } from './unitPods';
 
@@ -42,7 +42,7 @@ export function jetTests({ test, ok, eq }: Bench) {
 
   test('pods: 3D-2b-1 the shape coefficients are the ones the shader will read', () => {
     // 3D-2b-3-1: the look of the plume at thrust 1 (soft lens-shaped cells instead of beads, a denser tail): mantleFade 1.4 -> 1.0, cellPow 5 -> 1.2, cellQ 22 -> 11, cellDecay 0.45 -> 0.8
-    eq({ ...JET_SHAPE }, { expand: 0.30, barrelDecay: 0.50, mantleQ: 3.2, mantleFade: 1.0, coreQ: 14, cellPow: 1.2, cellQ: 11, cellDecay: 0.8, cellIn0: 0.3, cellIn1: 1.0, endFrom: 0.8, boundK: 1.6, edgeFrom: 0.8, steps: 32 }, 'JET_SHAPE:');
+    eq({ ...JET_SHAPE }, { expand: 0.30, barrelDecay: 0.50, mantleQ: 3.2, mantleFade: 1.0, coreQ: 14, cellPow: 1.2, cellQ: 11, cellDecay: 0.8, cellIn0: 0.3, cellIn1: 1.0, endFrom: 0.8, boundK: 1.6, edgeFrom: 0.8, steps: 32, stepsMin: 4, radStep: 0.36, axStep: 0.17 }, 'JET_SHAPE:'); // 3D-2b-3-4d: the last three are the step spacing (see the test of jetSteps)
     ok(Object.isFrozen(JET_SHAPE), 'JET_SHAPE is frozen');
   });
 
@@ -362,5 +362,73 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok((gm.match(/this\.jets\./g) ?? []).length === 6 && (gm.match(/new PodJets\(/g) ?? []).length === 1, 'Game.ts only calls: six uses of the map (set, two get, two values, clear), one constructor call, no logic');
     const hz = strip(readFileSync('tools/harness/game.ts', 'utf8'));
     ok(/\['jets', 'podJets'\]/.test(hz), 'the harness page takes jets=0|1|2 next to the other numeric settings (needs preset=)');
+  });
+
+  // ---- 3D-2b-3-4d: the step count follows the piece of ray (the +2.06 ms of the hero's hulls in the cockpit, 3D-2b-3-4c) ----
+  test('pods: 3D-2b-3-4d jetSteps: worked out by hand for one jet, 4 to 32 steps, grows with the length, keeps the spacing of the thinnest structure, never finer than the old march, garbage gives the full march', () => {
+    // by hand: turbine, nozzle radius 0.4 m, thrust 1, no boost, pinch 0: r0 = 0.36 m, pitch = 1.512 m -> across the axis 0.36 * 0.36 = 0.1296 m, along it 0.17 * 1.512 = 0.25704 m
+    const sp = jetSpec('turbine', 0.4, 1, 0, 0), R = Math.SQRT1_2;
+    eq(jetSteps(sp, 2, 1, 0), 16, 'across the axis, 2 m of ray (2 / 0.1296 = 15.4):');
+    eq(jetSteps(sp, 7.4, 0, 1), 29, 'along the axis, 7.4 m of ray (7.4 / 0.25704 = 28.8):');
+    eq(jetSteps(sp, 3, R, R), 17, 'at 45 degrees the finer spacing (across) decides: 3 * 0.7071 / 0.1296 = 16.4:');
+    // the view ray may run toward the nozzle (cos < 0) and its perpendicular part has no sign either: the shader takes abs(zd) and sqrt(a), so the twin must not care
+    eq(jetSteps(sp, 7.4, 0, -1), 29, 'a ray running toward the nozzle (negative cos) counts like one running away:');
+    eq(jetSteps(sp, 2, -1, 0), 16, 'the sign of the across part does not matter either:');
+    eq(jetSteps(sp, 3, -R, -R), 17, 'both parts negative at 45 degrees:');
+    eq(jetSteps(sp, 3, R, -R), 17, 'toward the nozzle at 45 degrees:');
+    eq(jetSteps(sp, 1e9, 1, 0), 32, 'a very long piece is capped at the old 32:');
+    eq(jetSteps(sp, 0.05, 1, 0), 4, 'a very short piece takes the minimum of 4:');
+    eq(jetSteps(sp, 0, 1, 0), 4, 'no length at all: the minimum:');
+    eq(jetSteps(sp, -3, 1, 0), 4, 'a negative length counts as none:');
+    eq(jetSteps(sp, 100, 1, 0, 8), 8, 'the cap is a parameter (8):');
+    eq(jetSteps(sp, 100, 1, 0, 2), 2, 'the minimum never exceeds the cap:');
+    // garbage in: the full march (the picture of the old tree), never a short one
+    for (const [l, s, c] of [[NaN, 1, 0], [Infinity, 1, 0], [2, NaN, 0], [2, 1, NaN], [2, -Infinity, 0]] as [number, number, number][]) eq(jetSteps(sp, l, s, c), 32, `garbage ${l}/${s}/${c}:`);
+    eq(jetSteps({ r0: 0, pitch: 1.5 }, 2, 1, 0), 32, 'a zero exit radius:'); eq(jetSteps({ r0: 0.3, pitch: -1 }, 2, 1, 0), 32, 'a negative pitch:'); eq(jetSteps({ r0: NaN, pitch: 1.5 }, 2, 1, 0), 32, 'a NaN radius:');
+    // every style and state, all angles, lengths from 0 to 40 m
+    let n = 0;
+    for (const s of STYLES) for (const [t, b, p] of STATES) {
+      const q = jetSpec(s, 0.4, t, b, p), hRad = 0.36 * q.r0, hAx = 0.17 * q.pitch;
+      // the saving, relative to the hull (worked out by hand): across the whole hull the chord is 2 bound = 5.0 r0 (rest) ... 7.4 r0 (thrust 1.35, boost 1.35, pinch 1: rMax 1.8 r0, barrel 0.28, bound = 1.6 * 1.8 * 1.28 r0 = 3.69 r0),
+      // at 0.36 r0 per step that is 14 ... 21 steps instead of 32; a short piece (a quarter of the hull radius) takes the minimum
+      const across = jetSteps(q, 2 * q.bound, 1, 0), stub = jetSteps(q, 0.25 * q.bound, 1, 0);
+      ok(across >= 14 && across <= 21, `${s} ${t}/${b}/${p}: a ray across the whole hull takes ${across} steps (old: 32)`);
+      ok(stub === 4, `${s} ${t}/${b}/${p}: a short piece takes ${stub} steps`);
+      for (let a = 0; a <= 12; a++) {
+        const th = (a / 12) * (Math.PI / 2), sn = Math.sin(th), cs = Math.cos(th);
+        let prev = 0;
+        for (let i = 0; i <= 80; i++) {
+          const len = i * 0.5, k = jetSteps(q, len, sn, cs);
+          ok(Number.isInteger(k) && k >= 4 && k <= 32, `${s} ${t}/${b}/${p} angle ${a} len ${len}: ${k} steps`);
+          ok(k >= prev, `${s}: the count does not fall as the piece grows (${len} m: ${k} after ${prev})`); prev = k;
+          if (len > 0) {
+            ok(len / k >= len / 32 - 1e-12, `${s}: never finer than the old march (${len / k} against ${len / 32})`);
+            // between the minimum and the cap the spacing keeps the limits of the thinnest structure (across: the core, along: the shock cells)
+            if (k > 4 && k < 32) ok((len / k) * Math.abs(sn) <= hRad * (1 + 1e-9) && (len / k) * Math.abs(cs) <= hAx * (1 + 1e-9), `${s} ${t}/${b}/${p} angle ${a} len ${len}: spacing ${len / k} across ${((len / k) * Math.abs(sn)).toFixed(4)} of ${hRad.toFixed(4)}, along ${((len / k) * Math.abs(cs)).toFixed(4)} of ${hAx.toFixed(4)}`);
+          }
+          n++;
+        }
+      }
+    }
+    ok(n > 10000, `samples ${n}`);
+    // the coefficients: the integers and the ripple bound of the core (worked out here, not read from the module): 2 exp(-2 pi^2 (w / h)^2) < 1 % with w = 0.19 r0, h = radStep r0
+    ok(Number.isInteger(JET_SHAPE.stepsMin) && JET_SHAPE.stepsMin >= 2 && JET_SHAPE.stepsMin <= 8 && JET_SHAPE.stepsMin < JET_SHAPE.steps, 'stepsMin is a small integer below steps');
+    ok(2 * Math.exp(-2 * Math.PI * Math.PI * Math.pow(0.19 / JET_SHAPE.radStep, 2)) < 0.01, `the core ripple at the spacing radStep ${JET_SHAPE.radStep}: ${(200 * Math.exp(-2 * Math.PI * Math.PI * Math.pow(0.19 / JET_SHAPE.radStep, 2))).toFixed(2)} %`);
+    ok(JET_SHAPE.axStep > 0 && 1 / JET_SHAPE.axStep >= 5.5 && 1 / JET_SHAPE.axStep <= 8, `samples per pitch along the axis: ${(1 / JET_SHAPE.axStep).toFixed(1)}`);
+    ok(JET_SHAPE.radStep > 0.2, 'the new across spacing is coarser than the old one (2 bound / 32 = 0.2 r0), or the change saves nothing');
+  });
+
+  test('pods: 3D-2b-3-4d render/exhaust.ts builds the step count from the piece of ray and the shared coefficients and leaves the loop at i >= n (one Break), the fixed division by the step count is gone', () => {
+    const src = strip(readFileSync('src/game/render/exhaust.ts', 'utf8'));
+    ok(/const \{[^}]*\bBreak\b[^}]*\bceil\b[^}]*\bclamp\b[^}]*\} = TSL;/.test(src), 'Break, ceil and clamp come from TSL');
+    ok(/const len = tExit\.sub\(tEnter\)/.test(src), 'the length of the piece of ray: exit minus entry');
+    ok(/need = max\(sqrt\(a\)\.div\(u\.r0\.mul\(S\.radStep\)\), abs\(zd\)\.div\(u\.pitch\.mul\(S\.axStep\)\)\)/.test(src), 'steps per metre: across (the perpendicular part sqrt(a) of the unit ray, over radStep exit radii) or along (|zd| over axStep pitches), the larger');
+    ok(/const nSteps = clamp\(ceil\(len\.mul\(need\)\), S\.stepsMin, steps\), dt = len\.div\(nSteps\)/.test(src), 'n = clamp(ceil(len * need), stepsMin, steps) and dt = len / n');
+    ok(/Loop\(steps, \(\{ i \}: \{ i: N \}\) => \{\s*If\(float\(i\)\.greaterThanEqual\(nSteps\), \(\) => \{ Break\(\); \}\);/.test(src), 'the first statement of the loop leaves it at i >= n (the loop itself keeps the compile-time count `steps`)');
+    eq((src.match(/\bBreak\(\)/g) ?? []).length, 1, 'exactly one Break:');
+    ok(!/\.div\(steps\)/.test(src), 'no division by the fixed step count is left');
+    // `n` is the noise value inside the loop body (`const n = mx_noise_float(...)`): a step count of the same name in the enclosing block would be a block-scoped clash and a ReferenceError at run time (tsc found it once)
+    ok(/const n = mx_noise_float\(/.test(src) && !/const n = clamp\(/.test(src), 'the loop keeps `n` for the noise, the step count is called nSteps');
+    eq((src.match(/const nSteps\b/g) ?? []).length, 1, 'one step count:');
   });
 }

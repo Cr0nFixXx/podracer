@@ -58,7 +58,11 @@ export const JET_SHAPE = Object.freeze({
   /** the plume ends smoothly between this share of its length and the full length */ endFrom: 0.8,
   /** radius of the hull cylinder in widest plume radii */ boundK: 1.6,
   /** the density fades to 0 between this share of the hull radius and the wall */ edgeFrom: 0.8,
-  /** steps of the march */ steps: 32,
+  /** steps of the march (the most a pixel ever takes) */ steps: 32,
+  /** 3D-2b-3-4d: the least a pixel takes (a very short piece of ray) */ stepsMin: 4,
+  /** 3D-2b-3-4d: the spacing of the march ACROSS the axis, in plume radii at the exit (`r0`). The thinnest structure is the white core: `exp(-coreQ q²)` is 1 / sqrt(2 coreQ) = 0.19 plume radii wide; a jittered sum with a spacing of 1.9 of these widths
+   *  ripples by less than 1 % (2 exp(-2 pi² (width / spacing)²) = 0.8 %), so 0.36. The march used to be 2 `bound` / 32 = 0.2 here, whatever the piece of ray */ radStep: 0.36,
+  /** 3D-2b-3-4d: the spacing of the march ALONG the axis, in pitches of the shock cells (a wave of the period `pitch`: about 6 samples per period) */ axStep: 0.17,
 });
 
 /** The jet of one engine in one state, in metres. */
@@ -129,6 +133,20 @@ export function jetDamaged(sp: JetSpec, length: number, glow: number): JetSpec {
 export function jetHull(sp: JetSpec, start: number): { z0: number; z1: number; radius: number; visible: boolean } {
   const z0 = clamp(start, 0, 10);
   return { z0, z1: sp.length, radius: sp.bound, visible: sp.length - z0 > 0.05 };
+}
+
+/**
+ * 3D-2b-3-4d: how many steps of the march a piece of view ray takes. Until now every hull fragment took `JET_SHAPE.steps` (32) steps, however short its piece of ray was (the hero's hulls fill a third of the cockpit picture, mostly with short pieces
+ * where the ray ends at the scene depth). Now the count follows the length `len` (m): the spacing `len / n` must not exceed `radStep r0` across the axis (the piece of ray advances `sinT` of its length across, `sinT` = the part of the ray direction
+ * perpendicular to the jet axis) and `axStep pitch` along it (`cosT`), so `n = ceil(len max(|sinT| / (radStep r0), |cosT| / (axStep pitch)))`, at least `stepsMin`, at most `steps` (never MORE than before: a long ray keeps its old spacing).
+ * Garbage in (NaN, infinity, a non-positive radius or pitch) gives the full march, the old picture. The shader in render/exhaust.ts builds the same formula from the same coefficients.
+ */
+export function jetSteps(sp: Pick<JetSpec, 'r0' | 'pitch'>, len: number, sinT: number, cosT: number, steps: number = JET_SHAPE.steps): number {
+  const full = Math.max(1, Math.floor(fin(steps)));
+  const hRad = sp.r0 * JET_SHAPE.radStep, hAx = sp.pitch * JET_SHAPE.axStep;
+  if (![len, sinT, cosT, hRad, hAx].every(Number.isFinite) || hRad <= 0 || hAx <= 0) return full;
+  const need = Math.max(Math.abs(sinT) / hRad, Math.abs(cosT) / hAx);
+  return Math.min(full, Math.max(Math.min(JET_SHAPE.stepsMin, full), Math.ceil(Math.max(0, len) * need)));
 }
 
 /** Radius of the plume `z` metres from its source: widens from `r0` to `rMax`, with barrel shocks (a neck at every multiple of `pitch`, a belly between). `jetRadius(sp, 0)` is exactly `r0`. */
