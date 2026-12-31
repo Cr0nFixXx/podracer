@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `94043d3` (3ZJ, Stil-Teile auf Blechen, 31.12. 04:51), `gates.sh` ohne Einzeldatei-Build grün, 607 Modultests. Davor `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -62,7 +62,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZG: Leistung der Pods auf Ultra und Extrem (Issue 32, 30.12. 02:06; der gemeldete Rückstand kam von fremder Last auf der geteilten Karte, übrig sind 3 bis 4 %)*
    - [x] *3ZH: Looks, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30, Urteil offen; Looks für Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX folgen mit ihrem Umbau)*
    - [x] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
-   - [ ] *3ZK: Merge mit Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei, Bau mit 2 GB (Issue 49)*
+   - [x] *3ZK: Merge mit Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei, Bau mit 2 GB (Issue 49)*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -92,7 +92,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS` für THIS (3ZJ Kratzer an der Gondel, 3ZK Merge mit Teil 2 und Bau mit 2 GB). `c3c7652` fiel an einem Test durch, dessen Pods keine Blickrichtung hatten. `94043d3` ist vollständig geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Das Urteil des Auftraggebers dazu steht aus. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `VERIFIED` für `f4e2af2` (3ZK ganz, 3ZJ bis auf das Urteil des Auftraggebers). 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 28, 3ZJ, Kratzer an der Gondel:** Die Physik meldet Berührungen der Gondel mit eigenem Kreis, gezeichnet wurde dort nichts. Neu `Tub` und `outline` in `podScuffs.ts`: zwei Streifen je Flanke, gelegt an die breiteste Stelle des Netzes. Gegner zählen die Gondel als weitere Flanke (`side` 0). Wirkt an den zwölf Racern mit Schmiedelack, die übrigen 14 bekommen ihn mit ihrem Umbau. Kein Rußfleck mehr bei leichtem Streifer an der Gondel.
 - **Sitzung 28, 3ZJ, Riefen neu gezeichnet** (`grooves` in `podMaterials.ts`), an Gondel und Triebwerk: waagerecht, scharf, blankes Metall mit dunklem Rand. Vorher schräge Texturkoordinate, an gewölbten Blechen wurden daraus braune Flecken. Beide Seiten im [Bericht](docs/verlauf/teil3/2026-12-31-gondel.md).
@@ -181,9 +181,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZJ und 3ZK:** Pflichtprüfung von THIS auswerten (`pflicht25.sh`, CPU-Maschine), danach Issue 49 schließen.
+1. **Bildrate:** Messung `94043d3` gegen `f4e2af2` am 31.12. 06:01 gestartet (GPU-Maschine, `/root/paar26.txt`, fertig bei PAAR FERTIG), hier eintragen.
 2. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX, dazu die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten.
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `5ef6ebd` geprüft ist.
+3. **Pflichtprüfung am Stück** beim nächsten Commit: `pflicht25.sh` nimmt jetzt `PARTS=5`.
+4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `5ef6ebd` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -253,7 +254,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 05:27 | 3ZJ, 3ZK | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 05:59 | 3ZJ, 3ZK | `f4e2af2` | `parallel.mjs` mit voller Ausgabe (`par28.sh`, CPU: Teil 1 bis 4, Strecken, Netz, Typen, Audit) und Teil 5 bis 8 (`teil28.sh`, GPU-Maschine) | PASS | 308 + 306 = 614 von 614 Modultests, keine FAIL-Zeile, alle Strecken, Netz |
+| 31.12. 05:45 | 3ZJ, 3ZK | `f4e2af2` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test genannt, ein Testprozess unvollständig. Beide Builds, Netz und Strecken grün. Vermutlich Speicher: im Wiederholungslauf 2,2 GB je Prozess, 339 MB frei |
+| 31.12. 05:30 | 3ZK | `f4e2af2` | Web-Bau im Hangar, Teile getauscht (`hangar25.mjs`, GPU-Maschine) | PASS | Triebwerke laden nach, 0 Meldungen |
 | 31.12. 05:21 | 3ZJ, 3ZK | `c3c7652` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | nur `pod contact: one event per contact`: Die Pods der Testvorlage hatten kein `yaw`, `touchPoint` rechnete NaN. Strecken, Netz und Builds grün |
 | 31.12. 05:07 | 3ZJ | `c3c7652` | Gondel an der Bande und Pod gegen Pod im echten Rennen, `boonta`, Aurora (neu `/root/bin/gondel.sh`, GPU-Maschine) | PASS | Bande 5,0 m/s: 100/100, ein Streifen an der Gondel. Rammen 7,2 m/s: ein Streifen am Triebwerk, Gegner verliert Lack |
 | 31.12. 05:04 | 3ZJ | `c3c7652` | Bildproben Gondel (sechs Racer) und Triebwerk (sechs Racer), WebGPU, dazu WebGL2 und Gegner (GPU-Maschine) | PASS | 26 Bilder, keine Meldung |
@@ -380,6 +383,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Vor der Pflichtprüfung auch `Beschriftung`, `night lights` und `Schaden: every part` fahren**, sobald ein Racer eine neue Bauart bekommt (Grund für das FAIL von `ecfc03b`). Ein Test bricht beim ersten Racer ab und verdeckt die folgenden.
 - **Vor der Pflichtprüfung die Gruppe `nozzle` fahren**, sobald ein Racer eine andere Düse bekommt: Der Test zählt die verbauten Bauarten (Grund für das FAIL von `7b8e256`).
 - **Vor der Pflichtprüfung auch `pod contact` fahren**, sobald sich an Kontakten in `physics.ts` etwas ändert (Grund für das FAIL von `c3c7652`).
+- **Pflichtprüfung braucht seit `5ef6ebd` mehr Speicher:** bis zu 2,2 GB je Testprozess (neue Bausätze), acht passen nicht in 16 GB. `pflicht25.sh` startet deshalb fünf. `gates.sh` nennt in diesem Fall keinen Test. Gemeldet an Agent 9E.
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
@@ -393,7 +397,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ: Testvorlage mit Blickrichtung, kein Rußfleck mehr bei leichtem Streifer an Schmiedelack
+- THIS 3ZJ, 3ZK: Prüfergebnisse von `f4e2af2`
+- `f4e2af2` 3ZJ: Testvorlage mit Blickrichtung, kein Rußfleck mehr bei leichtem Streifer an Schmiedelack
 - `c3c7652` 3ZJ: Kratzer an der Gondel, scharfe Riefen, Kontaktpunkt beim Rammen
 - `79d8024` 3ZK: Merge von Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei
 - `a877874` 3ZJ: Ergebnis der Pflichtprüfung von `94043d3`, nächste Schritte
