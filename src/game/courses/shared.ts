@@ -56,6 +56,17 @@ export interface Input { /** is a point inside the caves of all other paths than
 export const LEFT = -1, RIGHT = 1;
 export const beside = (s: Sample, lat: number, along = 0) => ({ x: s.x + s.rx * lat + s.tx * along, z: s.z + s.rz * lat + s.tz * along });
 /** how far the wall at the arch and the channel reach before they would meet another road */
+/** Metres from a point to the edge of the nearest BRIDGE (up to some 90 m, beyond that 1e9). `edgeDist` shapes the land and therefore only knows the
+ *  roads that lie on it: a harbour crane stood in the middle of a bridge (2026-12-31). What ends below the deck (`top`, m) may stand under it. */
+export function deckDist(td: TrackData): (x: number, z: number, top?: number) => number {
+  const C = 64, cells = new Map<string, Sample[]>();
+  for (const p of td.paths) p.samples.forEach((s, i) => { if (!s.bridge || s.gap || i % 3) return; const k = `${Math.floor(s.x / C)}/${Math.floor(s.z / C)}`, l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); });
+  return (x, z, top = 1e9) => {
+    let best = 1e9; const a = Math.floor(x / C), b = Math.floor(z / C);
+    for (let i = a - 2; i <= a + 2; i++) for (let j = b - 2; j <= b + 2; j++) for (const s of cells.get(`${i}/${j}`) ?? []) { if (top < s.y + s.ramp - 4) continue; const d = Math.hypot(s.x - x, s.z - z) - s.hw; if (d < best) best = d; }
+    return best;
+  };
+}
 export function room(s: Sample, from: number, to: number, side: number, edgeDist: Input['edgeDist'], margin: number) { let l = from; for (let d = from; d <= to; d += 3) { const p = beside(s, side * d); if (edgeDist(p.x, p.z) < margin && d > from + 6) break; l = d; } return l; }
 
 

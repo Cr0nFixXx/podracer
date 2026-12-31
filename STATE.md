@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `e42b102db1eb35a330c2bafd98dcb6836c729d1c`
+**Last Successful Commit:** `545e7654036ee2de4a36c69725cbe44d162632aa`
 
 **Remote:** `origin`
 
@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 71. Die Arbeit der unterbrochenen Sitzung 70 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: Bericht zu Ando Prime (2LR), Belegbilder zu Aquilaris, nasse Strandstreifen mit Pfützen auch bei klarem Wetter (`tide` in `materials.ts`), dunklere und blauere See vor den Seeröhren bei Nacht (`seaView.ts`), Schneekeil mit feinerem Korn. Beim Durchsehen aufgefallen: Der nasse Strand ist grau wie Asphalt.
+Sitzung 71. Die Arbeit der unterbrochenen Sitzung 70 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: Bericht zu Ando Prime (2LR), Belegbilder zu Aquilaris, nasse Strandstreifen mit Pfützen auch bei klarem Wetter (`tide` in `materials.ts`), dunklere und blauere See vor den Seeröhren bei Nacht (`seaView.ts`), Schneekeil mit feinerem Korn. Beim Durchsehen aufgefallen und behoben: Der nasse Strand war grau wie Asphalt, weil die Nässe die Rauheit des ganzen Sands halbierte und er den Himmel spiegelte. Jetzt glänzen nur die Pfützen, feuchter Sand ist dunkler und brauner. **Häuser auf Brücken:** `edgeDist` formt das Gelände und kennt deshalb nur Straßen am Boden. Kräne, Häuser und Türme der schwimmenden Stadt standen auf den Brücken beider Strecken, ein Hafenkran 3,8 m neben der Fahrbahnmitte. `deckDist` in `courses/shared.ts` kennt die Brücken, Boote dürfen darunter liegen, Masten nicht hindurch.
 
 Sitzung 70. Die Arbeit der unterbrochenen Sitzung 69 lag nur in `/root/w69` auf beiden Render-Sandboxes und ist gesichert: **Wand zwischen Nebengang und großer Halle** (`caveWall.ts`, Issue #48). Beide liefen 0,3 bis 14 m nebeneinander und schnitten sich gegenseitig frei, übrig blieb papierdünner, zerrissener Fels auf 130 m. Jetzt steht dazwischen eine geschlossene Wand mit Pfeilern an den Enden. Gemessen aus Fahrersicht zeigen im Mittel 0,06 % (Frostspalt-Ring) und 0,05 % (Heulerschlucht) des Bildes offenen Fels, am schlechtesten 6 % an den Ausfahrten der Nebengänge. Dort wird der Hallenfels jetzt von beiden Seiten gezeichnet. **Aquilaris (2P):** Standardwetter klar statt Regen (`drives` in `environment.ts` hält Haftung und Triebwerkshitze exakt auf den alten Werten), Strandrelief 5 statt 50 cm. **Seeröhren** beider Strecken sind jetzt Glas vom Sims bis zum Stahlsteg im Scheitel, dahinter eine Unterwasserszene mit echter Tiefe (`render/seaView.ts`): versunkene Stadt mit erleuchteten Fenstern, Tangwald, Fischschwärme, ein großer Rochen, Meeresboden und Oberfläche mit Lichtnetzen. **Issue #55:** `runde.mjs` liefert den ganzen Bauordner aus. Dazu Platten statt Ziegel in der Lawinengalerie (`render/polarLining.ts`) und neue Farben für die Bauteile des Frostspalt-Rings (`REPAINT` in `kits.ts`).
 
@@ -211,6 +211,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/courses/shared.ts` (`deckDist`), `courses/tide.ts`, `tools/ci/unit.ts`: Abstand zu Brücken für alles, was auf Aquilaris steht oder schwimmt, Stege nicht über Straßen, Test gegen alle Wege (2P).
+- `src/game/materials.ts` (`tide`), `groundOptions.ts`, `surfaces.ts`: feuchter Sand ohne Straßenglanz, wärmere Palette (2P).
 - `src/game/render/seaView.ts` (neu), `world.ts`, `render/prepass.ts` (`userData.seen`): Blick aus den Seeröhren mit Parallaxe, Bewegungsvektoren folgen dem Gesehenen statt der Scheibe (2PA, 2PB).
 - `src/game/environment.ts` (`drives`): Aquilaris steht im klaren Tageslicht, Fahrwerte wie im leichten Regen davor (2P).
 - `src/game/groundOptions.ts` (`shore`): Strand ohne Fell-Effekt (2P).
@@ -577,6 +579,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T22:56Z | 2P | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T22:54Z | 2P | `THIS` | `aufweg.js` auf beiden Aquilaris-Strecken, zwölf Ansichten, Ultra (GPU-Sandbox) | PASS | Kein Bau mehr auf einer Brücke, vorher elf Bautypen. 0 Meldungen. |
+| 2026-12-31T22:50Z | 2P | `THIS` | ONLY=„Aquilaris: quarters“ mit Abstand zu allen Wegen einschließlich Brücken | PASS | 1 Test. |
+| 2026-12-31T22:50Z | 2LR, 2P | `545e7654036ee2de4a36c69725cbe44d162632aa` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T22:19Z | 2P | Arbeitsbaum | Beide Aquilaris-Strecken, Strand nass, je drei Ansichten, Ultra (GPU-Sandbox) | FAIL | 0 Meldungen, aber der Sand ist grau statt sandfarben. |
 | 2026-12-31T22:00Z | 2PA, 2PB | Arbeitsbaum | Seeröhren beider Strecken, acht Ansichten, Ultra, WebGPU (GPU-Sandbox) | PASS | 0 Meldungen. |
 | 2026-12-31T21:52Z | 2P, 2LR | `e42b102db1eb35a330c2bafd98dcb6836c729d1c` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
@@ -936,7 +942,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 70 gesichert (Bericht zu Ando Prime, nasser Strand, Seeröhren bei Nacht).
+- **`THIS`:** 2P: Keine Bauten mehr auf Brücken, Strand sandfarben mit Gezeitenpfützen.
+- **`545e7654036ee2de4a36c69725cbe44d162632aa`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 70 gesichert (Bericht zu Ando Prime, nasser Strand, Seeröhren bei Nacht).
 - **`ccd3b5515ea1a7022cf79c262d6b58149f18fdd2`:** 2PA, 2PB: Seeröhren aus Glas mit Blick auf die versunkene Stadt.
 - **`e42b102db1eb35a330c2bafd98dcb6836c729d1c`:** 2P, 2LR: Aquilaris im klaren Licht, Hallenfels von beiden Seiten, Rundenwerkzeug für Bauordner (Issues #48 und #55).
 - **`7cae933f0e65eebc8238cd722f66fc414227831a`:** 2LR: Arbeit der unterbrochenen Sitzung 69 gesichert (Wand zwischen Nebengang und Halle, Schalenplatten am Frostspalt-Ring).

@@ -8141,6 +8141,8 @@ test('Aquilaris: quarters on pillars stand level with the road, clear of every w
     const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), all = berthsOf(td, f.heightAt, f.edgeDist), up = all.filter(b => b.up), S = td.main.samples, sea = td.seaY!; ok(up.length > 70, `${id}: ${up.length} houses on pillars`);
     let level = 0; for (const b of up) {
       const { R, foot } = b.up!, name = `${id}, ${b.part} at ${b.x.toFixed(0)}/${b.z.toFixed(0)}`; ok(f.edgeDist(b.x, b.z) >= R + 6.5, `${name}: ${(f.edgeDist(b.x, b.z) - R).toFixed(1)} m from a road`); ok(b.r >= R, `${name}: takes less room than its deck`);
+      // (every road, bridges too: on 2026-12-31 a crane stood 4 m from the middle of a bridge that `edgeDist` knows nothing of)
+      for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 3) { const s = p.samples[i]; if (!s.gap) ok(Math.hypot(s.x - b.x, s.z - b.z) - s.hw > R + 5, `${name}: ${(Math.hypot(s.x - b.x, s.z - b.z) - s.hw - R).toFixed(1)} m from the edge of ${p === td.main ? 'the main road' : 'a side road'}${s.bridge ? ' on a bridge' : ''}`); }
       for (let a = 0; a < 8; a++) { const g = f.heightAt(b.x + R * Math.cos(a * 0.785), b.z + R * Math.sin(a * 0.785)); ok(g < b.y - 0.4, `${name}: land ${(g - b.y).toFixed(1)} m over its deck`); }
       ok(b.y - R * 1.2 - shaftFor(b.y - R * 1.2 - foot) <= Math.max(foot, sea - 40), `${name}: the shaft hangs in the air`);
       let best = 1e12, y = 0; for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; y = S[i].y + S[i].ramp; } } if (Math.abs(b.y - y) < 9) level++;

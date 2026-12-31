@@ -9,7 +9,7 @@ import { dice } from '../buildings';
 import { Works } from '../buildings/parts';
 import { done } from '../buildings/pieces';
 import { TUNNEL_SHOULDER } from '../trackBuilder';
-import { beside, CourseSet, h2, v3, type Input } from './shared';
+import { beside, CourseSet, deckDist, h2, v3, type Input } from './shared';
 import { calyx, deckFor, footbridge, reefHood, shaft, shaftFor, tideline } from './tidePiers';
 
 export interface Berth { part: string; x: number; z: number; y: number; yaw: number; k: number; r: number; /** rides on the water */ afloat: boolean; seed: number; /** stands on a pillar beside the road: radius of its deck, height of the ground below, the number of its quarter */ up?: { R: number; foot: number; quarter: number } }
@@ -51,11 +51,13 @@ function highQuarters(td: TrackData, heightAt: Input['heightAt'], edgeDist: Inpu
 
 export const onTide = (td: TrackData) => td.def.theme === 'aquilaris';
 
-/** Where everything is moored. `heightAt` = the bed of the sea, `edgeDist` = metres to the nearest edge of a road. The same every time. */
-export function berthsOf(td: TrackData, heightAt: Input['heightAt'], edgeDist: Input['edgeDist'], sizeOf = (part: string) => { const K = kitPart(part); return K ? Math.max(K.size.x, K.size.z) : 0; }): Berth[] {
+/** Where everything is moored. `heightAt` = the bed of the sea, `landRoad` = metres to the nearest edge of a road on the land (bridges are asked for here). The same every time. */
+export function berthsOf(td: TrackData, heightAt: Input['heightAt'], landRoad: Input['edgeDist'], sizeOf = (part: string) => { const K = kitPart(part); return K ? Math.max(K.size.x, K.size.z) : 0; }): Berth[] {
   const sea = td.seaY ?? NONE, S = td.main.samples, N = S.length, W = (i: number): Sample => S[td.main.closed ? ((Math.round(i) % N) + N) % N : Math.max(0, Math.min(N - 1, Math.round(i)))], out: Berth[] = []; if (sea === NONE) return out;
+  const bridge = deckDist(td), edgeDist = (x: number, z: number, top?: number) => Math.min(landRoad(x, z), bridge(x, z, top)), tall = (part: string) => kitPart(part)?.size.y ?? 0;
   const deep = (x: number, z: number, r: number, by = 1.2) => COMPASS.every(([a, b]) => heightAt(x + a * r, z + b * r) < sea - by), free = (x: number, z: number, r: number) => out.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + r + 2) ** 2);
-  const moor = (part: string, x: number, z: number, yaw: number, k: number, seed: number, clear = 6): boolean => { const r = sizeOf(part) * k; if (!r || edgeDist(x, z) < r + clear || !free(x, z, r) || !deep(x, z, r * 0.8)) return false; out.push({ part, x, z, y: sea, yaw, k, r, afloat: true, seed }); return true; };
+  // (a boat may lie under a bridge, a mast must not come up through it)
+  const moor = (part: string, x: number, z: number, yaw: number, k: number, seed: number, clear = 6): boolean => { const r = sizeOf(part) * k; if (!r || edgeDist(x, z, sea + tall(part) * k) < r + clear || !free(x, z, r) || !deep(x, z, r * 0.8)) return false; out.push({ part, x, z, y: sea, yaw, k, r, afloat: true, seed }); return true; };
   highQuarters(td, heightAt, edgeDist, sizeOf, out); // (first: they need the places beside the road)
   // the quarters: every 240 to 330 m one, on the side where there is water, as near to the road as it fits
   let n = 0; for (let i = 14; i < N - (td.main.closed ? 60 : 14); i += 118 + Math.round(46 * h2(n, 3)), n++) {
@@ -97,6 +99,7 @@ export class TideCity extends CourseSet {
   }
   /** decks, shafts and footbridges below what `highQuarters` put beside the road */
   private pillars(o: Input) {
+    const bridge = deckDist(o.td), clear = (x: number, z: number) => Math.min(o.edgeDist(x, z), bridge(x, z)) > 3;
     const solid = o.skins.solid, sea = o.td.seaY!, decks = new Map<number, ReturnType<typeof calyx>>(), rods = new Map<string, THREE.BufferGeometry>(), collars = new Map<number, THREE.BufferGeometry>(), quarters = new Map<number, Berth[]>();
     const mesh = (g: THREE.BufferGeometry, name: string, x: number, y: number, z: number, yaw = 0) => { const m = new THREE.Mesh(g, solid); m.name = name; m.position.set(x, y, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.group.add(m); return m; };
     for (const b of this.berths) {
@@ -108,7 +111,7 @@ export class TideCity extends CourseSet {
     }
     for (const [n, list] of quarters) {
       if (list.length < 2) continue; const h = list[0], k = new Works(this.q, dice(6300 + n)), to = (b: Berth, d: THREE.Vector3, s: number) => v3(b.x - h.x + d.x * s * (b.up!.R + 0.8), b.y - h.y, b.z - h.z + d.z * s * (b.up!.R + 0.8));
-      for (const b of list.slice(1)) { const d = v3(b.x - h.x, 0, b.z - h.z); if (d.length() - b.up!.R - h.up!.R > 30) continue; d.normalize(); footbridge(k, to(h, d, 1), to(b, d, -1)); }
+      for (const b of list.slice(1)) { const d = v3(b.x - h.x, 0, b.z - h.z); if (d.length() - b.up!.R - h.up!.R > 30 || [0.35, 0.5, 0.65].some(t => !clear(h.x + d.x * t, h.z + d.z * t))) continue; d.normalize(); footbridge(k, to(h, d, 1), to(b, d, -1)); }
       const p = done(k); this.keep(p.solid); mesh(p.solid, 'Steg', h.x, h.y, h.z);
     }
   }
