@@ -462,3 +462,5 @@ FIT = {'klammern': klammern, 'drusen': drusen, 'pflasterwerk': pflasterwerk, 'sa
 
 import berg  # die Saele von Ando Prime
 ROCK.update(berg.ROCK); INSIDE.update(berg.INSIDE); FIT.update(berg.FIT)
+import kalk  # die Hallen im Kalk von Baroonda
+ROCK.update(kalk.ROCK); INSIDE.update(kalk.INSIDE); FIT.update(kalk.FIT)

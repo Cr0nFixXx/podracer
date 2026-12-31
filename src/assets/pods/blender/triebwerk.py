@@ -1,6 +1,6 @@
 # Engines of the racers with an architecture of their own and the sterns of their gondolas (plan step 3ZC, issue 32). All designs are our own.
 #
-#   blender -b -P src/assets/pods/blender/triebwerk.py -- src/assets/pods/blender/triebwerk.json [--only widder_motor]
+#   blender -b -P src/assets/pods/blender/triebwerk.py -- src/assets/kits/triebwerk.json [--only widder_motor]
 #
 #   The flaps, rudders and the stern of the Widder W-3 stand here, the engines of the four samples in bauart.py, those of block A in block_a.py
 #

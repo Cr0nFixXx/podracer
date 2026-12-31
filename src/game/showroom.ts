@@ -12,6 +12,7 @@ import { Headlights } from './lights';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { Particles } from './particles';
 import { showroomFloor } from './podHangar';
+import { loadCasts } from './forge/castData';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner' | 'flaps';
@@ -260,7 +261,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
 
   return {
     async start(lost: () => void) {
-      const [photo] = await Promise.all([radianceMap(outside ? 'dusk' : 'hangar'), renderer.init()]);
+      const [photo] = await Promise.all([radianceMap(outside ? 'dusk' : 'hangar'), renderer.init(), loadCasts()]);
       if (disposed) { photo?.dispose(); return; }
       environment = photo ?? reflectionMap(outside);
       environment.mapping = T.EquirectangularReflectionMapping;

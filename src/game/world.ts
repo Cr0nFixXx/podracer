@@ -11,9 +11,10 @@ import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, use
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
-import { isAlpine } from './canyon';
+import { isAlpine, ownKit } from './canyon';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag, type Walls } from './cliffFace';
+import { riverGeometry, riverMaterial } from './river';
 import { endWalls, startWalls } from './wallCrew';
 import { decksOf } from './decks';
 import { kitPart, loadKit } from './kits';
@@ -21,7 +22,8 @@ import { loadRocks } from './rockParts';
 import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { chargePads, superworks } from './superworks';
-import { builtUp, deepRuns, hasHalls, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
+import { dolineOf, overHole } from './courses/doline';
+import { builtUp, deepRuns, hasHalls, landOf, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -253,7 +255,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const sim = gfx.surfaceSim ?? 0;
   const sandDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0)) ? buildSandDeck(sim, disposables) : null;
   // … and water is fluid: lakes and sea carry real swell, and the wakes of the pods run off as waves with foam (waterDeck.ts)
-  const waterDeck = sim > 0 && hasLake ? buildWaterDeck(sim, disposables) : null;
+  const waterDeck = sim > 0 && (hasLake || td.river) ? buildWaterDeck(sim, disposables) : null;
   const lavaDeck = sim > 0 && lavaSet && hasMelt ? buildLavaDeck(sim, disposables) : null;
   usedSurf.forEach((i, k) => {
     const so = { ...groundOptions(i, theme, { plx, layers, bump, sim, core, sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined }), ashen: ASHEN.value > 0 };
@@ -368,7 +370,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td)) await Promise.all([loadKit(), loadRocks()]); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks(td.def.id)]); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -847,6 +849,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (the walls of a canyon have been building in workers since the race was chosen, see wallCrew.ts)
   const crew = field.canyon ? startWalls({ track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }) : null;
   if (crew) { const tick = setInterval(() => progress(0.8 + 0.08 * crew.progress, 'Baue Felswände …'), 200); await crew.walls(td, wallFaces).then(w => { ready = w; }).finally(() => { clearInterval(tick); endWalls(); }); }
+  // plan step 2OA: the river beside the road, and the stones it has left lying (river.ts)
+  const river = field.canyon?.river; if (river) {
+    const g = riverGeometry(river, geoQ), m = riverMaterial(waterDeck?.look ?? null), water = new THREE.Mesh(g, m); water.name = 'Fluss'; water.receiveShadow = true; group.add(water); glossy.push(water); disposables.push(g, m);
+    (ready as Walls | null)?.stones.push(...river.stones(heightAt, Math.min(1, gfx.detail)));
+  }
   const perches = cutLand ? addLandRim(td, gfx, field, kit, landSkin!, group, disposables, wallFaces, ready) : addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
@@ -894,6 +901,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     firn: { lamp: '#e6f3ff', k: 1.15, gloss: 0.42, tile: 9, calm: 0.9, laminae: { size: 0.4, amount: 0.25 }, normalScale: 0.3, detail: 0.5, macro: 0.2, strata: { band: 1.6, amount: 1, c: [[3.9, 5.0, 5.9], [3.1, 4.3, 5.3], [4.4, 5.4, 6.2], [2.5, 3.8, 5.0]] } },
     stufen: { lamp: '#ffc48a', k: 1.5, tile: 5.2, calm: 0.35, normalScale: 0.9, detail: 0.9, macro: 0.3, strata: { band: 7, amount: 0.4, c: [[1.5, 1.42, 1.32], [1.3, 1.24, 1.18], [1.62, 1.54, 1.42], [1.2, 1.12, 1.06]] } },
     klemm: { lamp: '#fff0da', k: 1.45, tile: 6.4, normalScale: 1.25, detail: 0.9, macro: 0.4, strata: { band: 3.1, amount: 0.8, c: [[1.4, 1.42, 1.48], [1.05, 1.08, 1.14], [1.25, 1.24, 1.24], [0.86, 0.88, 0.94]] } },
+    // Baroonda: sinter pale as bone and wet · grey limestone, brown where the roots drip · rock the flood has polished, with a breath of green
+    dom: { lamp: '#ffd9a0', k: 1.35, gloss: 0.46, tile: 6.2, calm: 0.74, laminae: { size: 0.34, amount: 0.22 }, normalScale: 0.7, detail: 0.8, macro: 0.3, strata: { band: 4.3, amount: 0.85, c: [[2.3, 2.16, 1.86], [1.9, 1.74, 1.42], [2.55, 2.42, 2.14], [1.6, 1.46, 1.2]] } },
+    wurzel: { lamp: '#ffcf96', k: 1.45, gloss: 0.7, tile: 5.8, calm: 0.4, normalScale: 1.05, detail: 0.9, macro: 0.36, strata: { band: 2.6, amount: 0.8, c: [[1.62, 1.54, 1.36], [1.24, 1.14, 0.94], [1.76, 1.68, 1.5], [1.0, 0.9, 0.72]] } },
+    spuel: { lamp: '#f2e6c4', k: 1.35, gloss: 0.38, tile: 6.8, calm: 0.7, laminae: { size: 0.26, amount: 0.34 }, normalScale: 0.75, detail: 0.8, macro: 0.3, strata: { band: 1.7, amount: 0.9, c: [[1.5, 1.6, 1.5], [1.14, 1.26, 1.18], [1.72, 1.78, 1.64], [0.94, 1.06, 1.0]] } },
     zapfen: { lamp: '#fff2dc', k: 1.2, gloss: 0.36, tile: 8, calm: 0.92, normalScale: 0.24, detail: 0.4, macro: 0.16, strata: { band: 6.2, amount: 1, c: [[3.0, 4.4, 5.5], [2.6, 4.0, 5.2], [3.4, 4.7, 5.7], [2.2, 3.5, 4.8]] } },
     // the side ways: bored rock is one piece, its picture steps back behind the grooves · the ore stains its walls dark · the wind left thin bands ·
     // sawn stone is pale and even · the hewn vault was limewashed once
@@ -914,7 +925,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !cutLand || builtWall) return m; const { lamp, k, gloss = 1, ...look } = L;
     m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; (m as THREE.MeshStandardMaterial).roughness = gloss; caveLooks.set(rock, m); disposables.push(m); return m;
   };
-  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  const tubes = td.paths.map(path => ({ path, L: path.samples.filter(q => q.roof > 0 && q.tun === 3) })).filter(t => t.L.length);
+  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, inCave: (path, x, y, z, m) => tubes.some(t => t.path !== path && insideCave(t.L, x, y, z, m)), sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
   if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(({ S, a, b }) => { for (let i = a; i <= b; i += 2) { const q = S[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
@@ -964,6 +976,21 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
     if (stories.length) for (const c of decorCells) for (const im of [c.mesh, c.lod]) if (im) { let some = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (free(m.elements[12], m.elements[14])) { im.setMatrixAt(k, none.setPosition(m.elements[12], m.elements[13], m.elements[14])); some = true; } } if (some) im.instanceMatrix.needsUpdate = true; } }
+  // the river (plan step 2OA): nothing grows in it and nothing but low plants on the bar between it and the road, a pod flies there. What hangs goes with its tree. And nothing
+  // grows on the floor of a passage: the land runs on under the rock at the height of the road, bushes stood along the walls inside
+  if (plants && field.canyon?.river) {
+    const roofed = td.paths.flatMap(p => p.samples.filter((q, i) => i % 3 === 0 && q.roof > 0)), low = new Set(['farnhorst']);
+    const inside = (x: number, z: number) => roofed.some(q => { const dx = x - q.x, dz = z - q.z; return dx * dx + dz * dz < (q.hw + 9) ** 2 && Math.abs(dx * q.tx + dz * q.tz) < 5 && heightAt(x, z) < q.y + q.ramp + q.roof; });
+    // (a tree that grows under a bridge came up through its planks, right in front of the camera)
+    const TALL: Record<string, number> = { himmelsstamm: 80, dachbaum: 42, haengeliane: 40, saeulenbaum: 24, schirmling: 15, wedelstamm: 8 };
+    const pierced = (x: number, z: number, id: string) => { const h = TALL[id] ?? 4, c = h > 20 ? 14 : h > 10 ? 8 : 4; let y = NaN; for (const [a, b] of [[0, 0], [c, 0], [-c, 0], [0, c], [0, -c], [c * 0.7, c * 0.7], [-c * 0.7, -c * 0.7]]) { const top = field.ceil(x + a, z + b); if (top > 1e5) continue; if (Number.isNaN(y)) y = heightAt(x, z); if (y + h > top - 2) return true; } return false; };
+    plants.clear((x, z, id) => { if (inside(x, z) || pierced(x, z, id)) return true; const w = field.riverAt(x, z); if (!w) return false; if (id === 'haengeliane') return w.d < 9 && (w.d < 3 || w.between); return w.d < 1.2 || (w.between && (!low.has(id) || plants.patch(x * 0.021 + 5.3, z * 0.021 - 8.1) < 0.5)); }, []);
+    // Nor in front of a house, a head, a walkway: `clearings` in courses/tatooine.ts says where. The forest had asked for the river, for roofs and for the
+    // stories only, so the villages of Baroonda stood behind trees and some trees inside the houses. A crown reaches further than its stem
+    const CROWN: Record<string, number> = { himmelsstamm: 8, dachbaum: 7, haengeliane: 7, saeulenbaum: 4.5, schirmling: 4, wedelstamm: 2.5 }, CELL = 24, cells = new Map<string, { x: number; z: number; r: number; view: boolean }[]>();
+    for (const q of landOf(td)) if (q.r > 0) { const m = q.r + 8, c = { x: q.x, z: q.z, r: q.r, view: q.part === 'lichtung' }; for (let a = Math.floor((q.x - m) / CELL); a <= Math.floor((q.x + m) / CELL); a++) for (let b = Math.floor((q.z - m) / CELL); b <= Math.floor((q.z + m) / CELL); b++) { const k = `${a},${b}`, l = cells.get(k); if (l) l.push(c); else cells.set(k, [c]); } }
+    plants.clear((x, z, id) => (cells.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some(c => (!c.view || id in CROWN) && (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r * (c.view ? 1 : 0.85) + (CROWN[id] ?? 0)) ** 2), []);
+  }
   plants?.clear(storyClearing(td, stories), stories.map(s => ({ x: s.x, z: s.z, r: s.r * 0.85 })));
   if (plants) for (const a of starts) { plants.clear((x, z) => a.covers(x, z, 0), a.glades()); for (const t of a.planted()) plants.plant(t.id, t.x, t.y, t.z, t.yaw, t.size, 1); }
   // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
@@ -1598,8 +1625,10 @@ function buildTunnel(
     rg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
     const out = rg.toNonIndexed(); rg.dispose(); return out;
   };
+  const ownRib = kitPart(`rippe_${td.def.id}`), sheared = new THREE.Matrix4(); // (roots on blocks of limestone instead of a steel hoop, urwald.py)
   for (const { idx, offset } of galleryGuides(theme.id, path)) {
     const s = S[idx];
+    if (ownRib) { const m = new THREE.Mesh(ownRib.geometry, builds.solid); m.name = 'Tunnelrippe'; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.matrix.compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)).multiply(sheared.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).scale(new THREE.Vector3((offset + 0.9) / 34, (s.roof - 0.4) / 26, 1)); group.add(m); continue; }
     ribs.push(arch(s, offset + 0.33, 0.61, s.roof - 0.95));
   }
   const bermFootUp = (s: Sample, lat: number) => {
@@ -1661,7 +1690,8 @@ function buildTunnel(
     // In the desert both flanks of a tunnel are rock that weathers in beds, `cragFlanks` below. They were ONE slope of forty metres each with a picture
     // of stone drawn over it: from the side ways that pass beside a tunnel it filled half the view (found 2026-12-29).
     // A side way with a cave of its own gets a closed skin of rock where the plain tube was: beside another road the hood is so narrow that one sees it.
-    const skinned = path.id !== 0 && bays.length > 0; let pSkin = -1;
+    const skinned = path.id !== 0 && !path.isCave && bays.length > 0; let pSkin = -1;
+    const pit = cave && path.id === 0 && bays.length ? dolineOf(td) : null, PIT = 24, PITS = 34; let pWide = -1; // (the roof of the great cave has come down there, courses/doline.ts)
     const cragged = (!cave || skinned) && !sea && !mineRun && earthy && (theme.id === 'desert' || theme.id === 'mesa') && (hasDeck || underP);
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
@@ -1732,8 +1762,7 @@ function buildTunnel(
           }
           return r0;
         };
-        pFloorL = addSideFloor(-1, s.openL, pFloorL);
-        pFloorR = addSideFloor(1, s.openR, pFloorR);
+        if (!bays.length) { pFloorL = addSideFloor(-1, s.openL, pFloorL); pFloorR = addSideFloor(1, s.openR, pFloorR); } // (a cave from Blender brings its own foot, and nobody lays strings of light in it)
         const addVein = (sd: number, open: boolean, prev: number) => {
           if (open) return -1;
           const rv = veinB.pos.length / 3, vl = sd * (s.hw + 0.75 + Math.sin(i * 0.17 + sd) * 0.3);
@@ -1741,7 +1770,7 @@ function buildTunnel(
           if (prev >= 0) veinB.ind.push(prev, prev + 1, rv, prev + 1, rv + 1, rv);
           return rv;
         };
-        pVeinL = addVein(-1, s.openL, pVeinL); pVeinR = addVein(1, s.openR, pVeinR);
+        if (!bays.length) { pVeinL = addVein(-1, s.openL, pVeinL); pVeinR = addVein(1, s.openR, pVeinR); }
       }
 
       if (sea) { // heavy marine steel caisson around underwater tunnel
@@ -1769,7 +1798,11 @@ function buildTunnel(
         const dw = Math.max(s.hw + 1.5, Wd - 1.5), fw = dw + 12 + D * 0.5, r = deck.pos.length / 3;
         // (in the desert the top of a tunnel is the hill itself, not a strip of the old road: a grid of dark plates lay on the rock there)
         put(deck, s, -dw, D, earthy ? s.s / 18 : 0, earthy ? -dw / 18 : vAcc); put(deck, s, dw, D, earthy ? s.s / 18 : 1, earthy ? dw / 18 : vAcc);
-        if (pDeck >= 0) strip(deck, pDeck, r, 1); pDeck = r;
+        if (pDeck >= 0 && !(pit && before >= pit.i - PIT && i <= pit.i + PIT)) strip(deck, pDeck, r, 1); pDeck = r;
+        if (pit && Math.abs(i - pit.i) <= PIT) {
+          const w = deck.pos.length / 3; for (let c = 0; c <= PITS; c++) { const lat = dw * (2 * c / PITS - 1); put(deck, s, lat, D, earthy ? s.s / 18 : c / PITS, earthy ? lat / 18 : vAcc); }
+          if (pWide >= 0) for (let c = 0; c < PITS; c++) if (!overHole(pit, (before + i) / 2, dw * ((2 * c + 1) / PITS - 1))) deck.ind.push(pWide + c, pWide + c + 1, w + c, pWide + c + 1, w + c + 1, w + c); pWide = w;
+        }
         const rb2 = bm.pos.length / 3, NB = cave ? BERM_N : 1;
         for (const sd of [-1, 1]) {
           const to = flank(s, i, sd, dw, fw), yF = bermFootUp(s, sd * to);

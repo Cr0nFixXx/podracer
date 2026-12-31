@@ -7,7 +7,7 @@ import { SURFACES } from './surfaces';
 import { impactSection } from './impacts';
 import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packErosion, unpackErosion, type ErosionMap } from './terrainErosion';
 import { readBytes, texPut, textureFingerprint } from './texStore';
-import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
+import { bears, finestCell, type Corners, type NearOptions, rimCell } from './nearRelief';
 import { CANYON_REV, WALL_RISE, canyonPlan, wallBack, type CanyonPlan } from './canyon';
 import { valueNoise } from './landRim';
 
@@ -60,6 +60,8 @@ export interface TerrainField {
   /** the same land for a coarse mesh far from the road: read from the erosion grid (with `splat`) instead of asking every stretch of road.
    *  null: too near to the road or outside the grid, `heightAt` has to answer */
   farAt: (x: number, z: number) => number | null;
+  /** the river beside the road (`river.ts`): metres to its nearest bank, negative in the water. `between`: on the side of the road. null = none here */
+  riverAt: (x: number, z: number) => { d: number; between: boolean } | null;
   /** how this course is cut into the land (desert world only, `canyon.ts`) */
   canyon: CanyonPlan | null;
   /** highest ground a bridge allows here */
@@ -165,8 +167,9 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   /** in the face of a wall or on the slope into an abyss nothing can stand */
   const onWall = (x: number, z: number, r: number) => {
     if (!canyon) return false; near2(x, z); const s = c0 as Sample | null; if (!s || !canyon.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return false;
-    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q);
+    const e = cd0 - s.hw, q = r * 0.7; return (e > canyon.F - 3 - q && e < canyon.F + wallGap + WALL_RISE + 4 + q) || (canyon.D > 8 && e > 3 - q && e < 36 + q) || (!!canyon.river && canyon.river.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz) && canyon.river.keeps(e, r)); // (nor in the river, nor where the pods fly beside the road)
   };
+  const riverAt = (x: number, z: number) => { const v = canyon?.river; if (!v) return null; near2(x, z); const s = c0 as Sample | null; if (!s || !v.ask(s, (x - s.x) * s.rx + (z - s.z) * s.rz, (x - s.x) * s.tx + (z - s.z) * s.tz)) return null; const e = cd0 - s.hw; return v.dry ? { d: v.fly > 1.5 ? e - v.fly : 99, between: false } : { d: Math.max(v.gap - e, e - v.gap - v.width), between: e < v.gap + v.width / 2 }; };
   const roadClear = (x: number, z: number, r: number, margin = 3) => {
     if (onWall(x, z, r)) return false;
     const cx = Math.floor(x / cell), cz = Math.floor(z / cell); const reach = Math.ceil((r + margin + 40) / cell) + 1;
@@ -224,6 +227,8 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const top = Math.pow(ridged(wx / width - 2.2, wz / width + 0.7, 4), 1.35), rib = ridged(wx * 3.1 / width + 3.7, wz * 3.1 / width - 1.2, 4), k = u / (u + run);
     return k * (14 + peak * top + spur * (rib - 0.32)) + Math.min(u, 260) * 0.2;
   };
+  /** what the rain has left of a plateau of limestone: towers with steep sides, thirty to seventy metres high, close together here and far apart there */
+  const tower = (x: number, z: number) => sstep(0.5, 0.64, vnoise(x / 92 + 3.3, z / 92 - 7.1) * 0.7 + vnoise(x / 37 - 2.4, z / 37 + 5.8) * 0.3) * (30 + 42 * vnoise(x / 230 + 9.2, z / 230 + 1.4));
   const evalWithSample = (x: number, z: number, s: Sample, d: number, writeSplat: boolean) => {
     if (writeSplat) { splat.g = 0; splat.b = 0; splat.c = 0; }
     const latS = (x - s.x) * s.rx + (z - s.z) * s.rz, eb = emb.get(s) ?? 3.1;
@@ -257,16 +262,22 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       // floor of a wide canyon: drifts of sand, a dry watercourse
       const dune = F > 44 ? sstep(0.42, 0.62, n1) * sstep(18, 60, out) * sstep(4, 34, F - e) : 0, dw = dune > 0 ? duneWave(x * 0.0085 + z * 0.0032 + n2 * 1.45) : 0, wadi = F > 20 ? (1 - sstep(0, 0.045, Math.abs(fbm(x * 0.0052 + 4.3, z * 0.0052 - 1.9, 3) - 0.5))) * near * (1 - dune) : 0;
       fl += (dw - 0.25) * 7.5 * dune - wadi * 2.6;
+      // In the mountains and in the forest people live beside the road, and half of their houses stood behind a wave of the ground four metres high: the
+      // tracks looked empty (user, issue #48). What a driver looks across from his seat stays below that line, a wave is only hinted at there
+      if (alps || canyon.karst) { const line = s.y + s.ramp - Math.max(-s.hw, Math.min(s.hw, latS)) * s.bank + 0.6 + Math.max(0, out - 20) * 0.11, over = fl - line; if (over > 0) fl = line + over * 0.16; }
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
+      const river = canyon.river, wet = !!river && river.ask(s, latS, (x - s.x) * s.tx + (z - s.z) * s.tz); if (wet) fl = river!.dig(e, fl, n2);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
-      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : canyon.karst ? (n2 - 0.5) * 8 + tower(x, z) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k;
       if (writeSplat) {
         splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);
         splat.b = F > 90 ? sstep(0.52, 0.38, n1) * near * (1 - dune) * (1 - gone) * (1 - fan) : 0;
         splat.c = Math.min(1, sstep(0.55, 0.9, dw) * dune);
+        if (wet && river!.wets(e, 4)) { splat.g = 1; splat.b = splat.c = 0; } // (gravel under the water and along it)
+        else if (wet && river!.dry && river!.fly > 1.5) { const g = sstep(1.5, 9, e) * (1 - sstep(river!.fly, river!.fly + 9, e)); splat.b = Math.max(splat.b, g * (0.3 + 0.6 * sstep(0.35, 0.62, n2))); splat.g *= 1 - 0.7 * g; } // (moss on a glade, bare earth where the pods come through)
       }
       if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
       if (s.lake) {
@@ -484,7 +495,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
     const e = ero as Eroded | null; if (!e) return null; const i = Math.round((x - e.x0) / e.cell), j = Math.round((z - e.z0) / e.cell); if (i < 2 || j < 2 || i > e.nx - 3 || j > e.nz - 3 || e.free[j * e.nx + i] < 0.999) return null;
     const k = ((j >> 1) + 1) * e.mx + (i >> 1) + 1; splat.g = e.ground[k * 3] / 255; splat.b = e.ground[k * 3 + 1] / 255; splat.c = e.ground[k * 3 + 2] / 255; moisten(e, x, z); return e.high(x, z);
   };
-  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, ceil, ceilSlow };
+  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt, canyon, riverAt, ceil, ceilSlow };
 }
 
 /** How far beyond the track the land is eroded, metres, and how wide its difference fades out towards that border. */
@@ -545,19 +556,24 @@ export function terrainMeshHeight(field: TerrainField, ext: Extent, geoQ: number
   const H = (i: number, j: number) => { const k = i * 200003 + j; let v = memo.get(k); if (v === undefined) { v = field.heightAt(x0 + i * c, z0 + j * c); memo.set(k, v); } return v; };
   return (x, z) => {
     const fi = (x - x0) / c, fj = (z - z0) / c, i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j;
-    const a = H(i, j), b = H(i, j + 1), cc = H(i + 1, j + 1), d = H(i + 1, j); // (triangles a-b-d and b-c-d, as `baseIdx` in buildTerrain)
+    const a = H(i, j), b = H(i, j + 1), cc = H(i + 1, j + 1), d = H(i + 1, j); // (triangles a-b-d and b-c-d, as `baseIdx` in buildTerrain, or a-b-c and a-c-d on a rim)
+    if (rimCell(a, b, cc, d)) return v >= u ? a + v * (b - a) + u * (cc - b) : a + u * (d - a) + v * (cc - d);
     return u + v <= 1 ? a + u * (d - a) + v * (b - a) : cc + (1 - u) * (b - cc) + (1 - v) * (d - cc);
   };
 }
 
 /** 1 − normal.y of a right-angled terrain triangle whose legs of `c` metres along x and z rise by dx and dz. */
 const faceSlope = (dx: number, dz: number, c: number) => 1 - c / Math.sqrt(c * c + dx * dx + dz * dz);
+/** the steeper of the two faces a-b-c and a-c-d of a cell that is split along its rim (`rimCell`), 0 for every other cell */
+const rimSlope = (a: number, b: number, cc: number, d: number, c: number) => (rimCell(a, b, cc, d) ? Math.max(faceSlope(cc - b, b - a, c), faceSlope(d - a, cc - d, c)) : 0);
+/** the same for the four cells round a vertex: its height, left, right, down, up, up-left, down-right, up-right, down-left */
+const rimSlopes = (y: number, l: number, r: number, d: number, u: number, ul: number, dr: number, ur: number, dl: number, c: number) => Math.max(rimSlope(y, u, ur, r, c), rimSlope(l, ul, u, y, c), rimSlope(d, y, r, dr, c), rimSlope(dl, l, y, d, c));
 
 /** Normal, colour and splat of one vertex of the terrain mesh from the heights around it (cells of `c` metres): the leaves use it and the fine
  *  rings round the camera, so both show the same ground. Writes normal.x, normal.y, normal.z, steepest face, red, green, blue, crest. */
 function dresser(field: TerrainField, theme: ThemeDef) {
   const hueAmt = theme.id === 'desert' || theme.id === 'mesa' ? 0.11 : theme.id === 'jungle' || theme.id === 'malastare' ? 0.08 : 0.05;
-  return (o: Float64Array, x: number, z: number, c: number, hc: number, hl: number, hr: number, hd: number, hu: number, hA: number, hB: number, crest: number) => {
+  return (o: Float64Array, x: number, z: number, c: number, hc: number, hl: number, hr: number, hd: number, hu: number, hA: number, hB: number, crest: number, hC: number, hD: number) => {
     let nx = (hl - hr) / (2 * c), ny = 1, nz = (hd - hu) / (2 * c); const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     // Macro Laplacian curvature AO: concave gullies & cliff feet darken softly, sunlit ridges lift gently
     const lap = (hc - (hl + hr + hd + hu) * 0.25) / Math.max(3, c);
@@ -571,7 +587,7 @@ function dresser(field: TerrainField, theme: ThemeDef) {
     // is rock in all three corners and the change to sand lies on the flat ground beside it. The faces are those of `baseIdx`
     // (a-b-d, b-c-d); the neighbouring leaf computes the same from the same heights, so there is no seam.
     o[0] = nx; o[1] = ny; o[2] = nz; o[4] = v * (1 + hue); o[5] = v; o[6] = v * (1 - hue * 1.2); o[7] = Math.min(1, crest + Math.max(0, lap * 1.4));
-    o[3] = Math.max(faceSlope(hr - hc, hu - hc, c), faceSlope(hc - hl, hA - hl, c), faceSlope(hu - hA, hu - hc, c), faceSlope(hB - hd, hc - hd, c), faceSlope(hr - hc, hr - hB, c), faceSlope(hc - hl, hc - hd, c));
+    o[3] = Math.max(faceSlope(hr - hc, hu - hc, c), faceSlope(hc - hl, hA - hl, c), faceSlope(hu - hA, hu - hc, c), faceSlope(hB - hd, hc - hd, c), faceSlope(hr - hc, hr - hB, c), faceSlope(hc - hl, hc - hd, c), rimSlopes(hc, hl, hr, hd, hu, hA, hB, hC, hD, c));
   };
 }
 
@@ -585,11 +601,11 @@ export function terrainCorners(field: TerrainField, theme: ThemeDef, ext: Extent
   const foot = (i: number, j: number): readonly [number, number] => {
     const k = key(i, j); let f = feet.get(k); if (f) return f;
     const x = x0 + i * c, z = z0 + j * c, y = at(i, j)[0], h = (a: number, b: number) => at(i + a, j + b)[0], hl = h(-1, 0), hr = h(1, 0), hd = h(0, -1), hu = h(0, 1), hA = h(-1, 1), hB = h(1, -1);
-    const steep = Math.max(faceSlope(hr - y, hu - y, c), faceSlope(y - hl, hA - hl, c), faceSlope(hu - hA, hu - y, c), faceSlope(hB - hd, y - hd, c), faceSlope(hr - y, hr - hB, c), faceSlope(y - hl, y - hd, c));
+    const steep = Math.max(faceSlope(hr - y, hu - y, c), faceSlope(y - hl, hA - hl, c), faceSlope(hu - hA, hu - y, c), faceSlope(hB - hd, y - hd, c), faceSlope(hr - y, hr - hB, c), faceSlope(y - hl, y - hd, c), rimSlopes(y, hl, hr, hd, hu, hA, hB, h(1, 1), h(-1, -1), c));
     if (feet.size > 200000) feet.clear(); feet.set(k, f = [y, bears(x, z, y, steep, soft(i, j, 2), near)]); return f;
   };
   return { c, x0, z0, foot, forget: () => feet.clear(), read: (i, j, out, o = 0) => {
-    const y = at(i, j), h = (a: number, b: number) => at(i + a, j + b)[0]; dress(d, x0 + i * c, z0 + j * c, c, y[0], h(-1, 0), h(1, 0), h(0, -1), h(0, 1), h(-1, 1), h(1, -1), y[3]);
+    const y = at(i, j), h = (a: number, b: number) => at(i + a, j + b)[0]; dress(d, x0 + i * c, z0 + j * c, c, y[0], h(-1, 0), h(1, 0), h(0, -1), h(0, 1), h(-1, 1), h(1, -1), y[3], h(1, 1), h(-1, -1));
     out[o] = y[0]; out[o + 1] = d[0]; out[o + 2] = d[2]; out[o + 3] = d[3]; out[o + 4] = d[4]; out[o + 5] = d[5]; out[o + 6] = d[6]; out[o + 7] = soft(i, j, 1); out[o + 8] = soft(i, j, 2); out[o + 9] = d[7]; out[o + 10] = foot(i, j)[1]; out[o + 11] = 0;
   } };
 }
@@ -623,13 +639,16 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = j * n + i, x = x0 + i * c, z = z0 + j * c;
       const hc = H(i, j), hl = H(i - 1, j), hr = H(i + 1, j), hd = H(i, j - 1), hu = H(i, j + 1);
-      const ks = (j + 1) * E + (i + 1); dress(dr, x, z, c, hc, hl, hr, hd, hu, H(i - 1, j + 1), H(i + 1, j - 1), sc[ks]);
+      const ks = (j + 1) * E + (i + 1); dress(dr, x, z, c, hc, hl, hr, hd, hu, H(i - 1, j + 1), H(i + 1, j - 1), sc[ks], H(i + 1, j + 1), H(i - 1, j - 1));
       pos[k * 3] = x; pos[k * 3 + 1] = hc; pos[k * 3 + 2] = z; nor[k * 3] = dr[0]; nor[k * 3 + 1] = dr[1]; nor[k * 3 + 2] = dr[2];
       uvs[k * 2] = x / 30; uvs[k * 2 + 1] = z / 30; col[k * 3] = dr[4]; col[k * 3 + 1] = dr[5]; col[k * 3 + 2] = dr[6];
       spl[k * 4] = fringe(sg, ks, feather); spl[k * 4 + 1] = fringe(sb, ks, feather);
       spl[k * 4 + 2] = dr[7]; spl[k * 4 + 3] = dr[3];
     }
-    const idx = baseIdx.slice(); let v = n * n; const drop = c * 0.5 + 2.5;
+    const idx = baseIdx.slice(); let v = n * n;
+    // (a steep cell is split along its rim, see `rimCell`)
+    for (let j = 0, q = 0; j < R; j++) for (let i = 0; i < R; i++, q += 6) if (rimCell(H(i, j), H(i, j + 1), H(i + 1, j + 1), H(i + 1, j))) { const a = j * n + i, b = a + n, c2 = b + 1, d = a + 1; idx[q] = a; idx[q + 1] = b; idx[q + 2] = c2; idx[q + 3] = a; idx[q + 4] = c2; idx[q + 5] = d; }
+    const drop = c * 0.5 + 2.5;
     for (const e of edges) {
       for (let q = 0; q < n; q++) {
         const src = e[q], dst = v + q;

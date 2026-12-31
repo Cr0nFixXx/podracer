@@ -2,8 +2,6 @@
 // here is synchronous: no DecompressionStream, no DOM. The pieces come out like any other forged part (metric UVs, wear mask, alloy).
 import * as THREE from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
-import FILE from '../../assets/pods/blender/gondel.json';
-import ENGINES from '../../assets/pods/blender/triebwerk.json';
 import { MASK, TILE } from './stage';
 
 /** One material of a part. `key` = bucket of podKit.ts, `alloy` = `ALLOY` in stage.ts. */
@@ -12,8 +10,10 @@ export interface CastPiece { key: string; alloy: number; geo: THREE.BufferGeomet
 export type CastStep = 0 | 1 | 2 | 3;
 type Packed = { box: number[]; /** null = this step takes the one before it */ lod: ([head: [string, number, number, number][], text: string] | null)[] };
 
-type File = { parts: Record<string, Packed> };
-const parts = { ...(FILE as unknown as File).parts, ...(ENGINES as unknown as File).parts }, made = new Map<string, CastPiece[]>();
+export type CastFile = { parts: Record<string, Packed> };
+const parts: Record<string, Packed> = {}, made = new Map<string, CastPiece[]>();
+/** castData.ts hands the parts over. Nothing is known without it. */
+export function addCasts(f: CastFile) { Object.assign(parts, f.parts); }
 export const castNames = () => Object.keys(parts);
 export const hasCast = (name: string) => name in parts;
 
@@ -40,6 +40,6 @@ function unpack(p: Packed, step: CastStep): CastPiece[] {
 }
 /** The pieces of a part, fresh copies every time: `PartBuilder.add` moves and tags what it gets. */
 export function cast(name: string, step: CastStep): CastPiece[] {
-  const id = `${name}|${step}`; let p = made.get(id); if (!p) { const src = parts[name]; if (!src) throw new Error(`No cast part "${name}" – run gondel.py or triebwerk.py in src/assets/pods/blender`); made.set(id, p = unpack(src, step)); }
+  const id = `${name}|${step}`; let p = made.get(id); if (!p) { const src = parts[name]; if (!src) throw new Error(`No cast part "${name}" – is loadCasts() through (castData.ts)? New parts come from gondel.py and triebwerk.py in src/assets/pods/blender`); made.set(id, p = unpack(src, step)); }
   return p.map(q => ({ ...q, geo: q.geo.clone() }));
 }

@@ -17,7 +17,7 @@ const ONE = process.argv.includes('--einzeldatei');
 // Nur Einzeldatei: Die Bausaetze aus Blender laufen nicht durch den Buendler, jeder seiner Schritte haelt eine Kopie. Sie kommen nach dem Bau als eigene
 // Datenbloecke ans Ende der Datei. Das Spiel startet erst, wenn die ganze Seite gelesen ist (`type=module`), die Bloecke sind dann da.
 // (`triebwerk` gehoert Teil 3 und kommt erst mit dessen Merge: Was noch nicht da ist, wird uebersprungen. Issue #41)
-const KIT_DIR = new URL('../src/assets/kits/', import.meta.url), KITS = ['fels', 'tatooine', 'triebwerk'].filter(k => existsSync(new URL(`${k}.json`, KIT_DIR)));
+const KIT_DIR = new URL('../src/assets/kits/', import.meta.url), KITS = ['fels', 'kalk', 'tatooine', 'baumleute', 'triebwerk'].filter(k => existsSync(new URL(`${k}.json`, KIT_DIR)));
 const beside = {
   name: 'bausaetze-daneben', enforce: 'pre',
   resolveId: id => { const m = /kits\/(\w+)\.json(\?url)?$/.exec(id); return m && KITS.includes(m[1]) ? `\0bausatz-${m[1]}` : null; },

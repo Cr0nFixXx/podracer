@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `028ca4995687c0ba183c4b2eb4e0167f144b40de`
+**Last Successful Commit:** `9cd832775e1d5cc041bfe2a2802833fefba724a0`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 57
+**Session Number:** 65
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -125,9 +125,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LR
+**Step:** 2OB
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
+
+Sitzung 65. Die Arbeit der unterbrochenen Sitzung 64 lag nur in `/root/w65` auf beiden Render-Sandboxes und ist gesichert (`6b6bb60`): drei Hallen aus Blender für die Tunnel des Kronendach-Rings (`tools/blender/kalk.py`: Tropfsteindom, Wurzelstollen, Spülgänge), eigener Bausatz `kalk.json`, Einsturztrichter mit Lichtsäule und Regenvorhang (`courses/doline.ts`), Durchbrüche, wo zwei Höhlen zusammenlaufen (`gallery.ts`). Alles eigene Entwürfe. Neu: 336 m ohne einen Bau bei 88,6 bis 90,7 % des Rings geschlossen, der Lückenfüller mied jede Unterführung (`fillSight`). **Issue #49 (Agent 7E), `npm run build` bei 2 GB:** nachgestellt und behoben, drei Ursachen in `tools/kitAssets.mjs`. Gearbeitet wird in `/root/w66` auf beiden Render-Sandboxes.
+
+Sitzung 63. Die Pflichtprüfungen für `9cd8327` waren schon bestanden, nur nicht eingetragen. Arbeit der unterbrochenen Sitzung 62 lag nur in `/root/w63` und `/root/hl` auf der CPU-Sandbox und ist gesichert: 17 Bauteile für den Kronendach-Ring (`tools/blender/kronen.py`), alles eigene Entwürfe. Sie liegen in einer eigenen Datei `src/assets/kits/baumleute.json`, die nur dieser Ring lädt: GitHub lehnt Dateien ab 100 MB ab, `tatooine.json` hat 47 MB und wird nicht weiter wachsen. Der Ring ist jetzt Kalkgebirge mit eigenem Schluchtplan, zehn Bächen, Lichtungen zum Hinausfliegen, eigenen Brücken, Portalen, Toren, Weisern, 20 Weilern aus Baumhäusern und sechs Steinköpfen, zwei davon halb im Sumpf. Dabei gefunden und für beide Baroonda-Strecken behoben: Häuser verschwanden hinter dem Wald (`clearings`), Stromschnellen waren auf ganzer Breite weiß (`river.ts`), Brückendecks waren flächig bemoost (`mask.z` in `skin.ts`). Gearbeitet wird in `/root/w64` auf beiden Render-Sandboxes.
+
+Sitzung 62. Ein Stück der unterbrochenen Sitzung 61 lag nur in `/root/w61` auf der GPU-Sandbox und ist gesichert: Bauten von Ando Prime, die über einem Abgrund standen, kommen auf die andere Straßenseite (`falls` in `courses/tatooine.ts`). Der Prüflauf von `90f4db6` war rot, weil am Dschungelfluss-Sprint eine Lichtung direkt vor einem Abzweig lag. Lichtungen enden jetzt 156 m davor (2,7 km bleiben offen). Seltene Orte (Schrein, Lawine) haben einen gesicherten Platz. **Deko auf Ando Prime (#48):** Gemessen aus Fahrersicht war auf einem Viertel des Rings und einem Drittel der Schlucht kein Bau zu sehen. Acht neue Bauteile aus Blender (Eislager, Seilwinde, Klangtor, Eissegler, Schmelzturm, Plattenkran, Holzmiete, Leitfeuer) stehen in den Siedlungen und überall dort, wo die Sicht leer war (`fillSight`). Messung: `tools/ci/sicht.ts`. Gearbeitet wird auf beiden Render-Sandboxes in `/root/w62`, einem Git-Arbeitsbaum.
+
+Sitzung 61. Die Arbeit der unterbrochenen Sitzung 60 lag nur in `/root/w60` auf beiden Render-Sandboxes und ist gesichert (`108f3bc`): sieben neue Bauteile für Ando Prime (Vorratshaus, Kufenlager, Windofen, Spiegelkessel, Eissäge, Balancesteine, Schneezaun) und der Fluss am Dschungelfluss-Sprint als eigener Lauf. Neu: Ein Kamm aus gleichmäßigen Zacken auf Berggraten (Frostspalt-Ring bei 86 %) kam vom Geländenetz, nicht von der Wand. Jede Zelle war gleich geteilt, ein schräger Grat bekam zwischen je zwei Eckpunkten eine Kerbe. Steile Zellen werden jetzt entlang des Grats geteilt (`rimCell`), das gilt auf allen Strecken. Dünn besetzte Abschnitte von Ando Prime haben vier weitere Orte (221 und 228 Bauten). Viele Bauten standen hinter Bodenwellen von bis zu 5 m: Wellen neben der Straße bleiben im Gebirge und im Dschungel jetzt unter der Blicklinie des Fahrers. Am Dschungelfluss-Sprint darf man die Straße auch auf trockenem Land verlassen (`River.glades`, 2,9 km Lichtungen, dazu 4,9 km Fluss, Vorgabe aus #39). [Bericht](docs/verlauf/2026-12-31-deko-grate-lichtungen.md)
+
+Sitzung 59, Rückmeldungen des Auftraggebers vom 30.12.2026 ([Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48), [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)). **Halb durchsichtige Felsen:** kein Optimierungsversuch, die Wände wurden falsch gebaut. Nachgestellt am Frostspalt-Ring bei 47 %. Ursache: Fels neben einem Brückendeck wird niedrig gehalten, auch neben der eigenen Straße. Reihen ohne Platz zogen die Schichten ihrer Nachbarn bis zu 40 m nach hinten, dazwischen standen Splitter. Dazu zwei Sprünge an Wandenden und an Hängen, die längs der Wand steigen. **Weißer Schimmer vor dem Pod:** die Luftspiegelung aus 2K, entfernt. Zerrissene Fläche näher als 150 m an einer Straße: Boonta 379.400 auf 54.680 m², Arena 210.007 auf 66.534 m², Dünenpass 146.373 auf 30.877 m². Offen: neue Deko für Ando Prime, Arbeit der unterbrochenen Sitzung 58 (2OA) aus `/root/w58` der Render-Sandboxes übernehmen, Pflichtprüfungen.
 
 Sitzung 57, Gipfel für Ando Prime. Die letzte Arbeit der unterbrochenen Sitzung 56 (Bergsporne in `cliffFace.ts`) lag nur in `/root/w55` auf beiden Render-Sandboxes und ist gesichert. Dazu neu: Schnee in Rinnen auf allen Wänden ab rund 55 m über der Strecke. Ein 190 m hoher Gipfel bei 24 bis 26 % des Frostspalt-Rings sah vorher aus wie ein glatter Kühlturm.
 
@@ -175,7 +185,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**2LR abschließen:** Ergebnis von `gates.sh` auf der CPU-Sandbox für den Commit dieses Standes eintragen (`/tmp/gates_<commit>.txt`), Eisstrecken ansehen, danach Issue mit `VON: Agent 9E`, `AN: User` für das Urteil zu Ando Prime. Dann 2OA (Dschungelfluss-Sprint) in derselben Art. Rückmeldungen des Auftraggebers dazu stehen in #39.
+`gates.sh` für den Commit dieses Standes auf der CPU-Sandbox, Ergebnis eintragen. Danach 2OB fertig machen: Höhle des Rings als Kalksteindom mit Einsturztrichter (Plan 2OB), Bilder aus Fahrersicht durchsehen, Urteil des Auftraggebers per Issue einholen. Dann 2P (Aquilaris).
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -191,6 +201,30 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `tools/kitAssets.mjs`, `vite.web.config.ts`: Bausätze werden kopiert statt durch den Bündler geschickt, der Fels-Worker kommt aus esbuild, von `lucide-react` werden nur die benutzten Symbole gelesen (#49).
+- `src/game/courses/tatooine.ts` (`fillSight`): zweite Runde setzt auch neben Unterführungen etwas hin (2OB).
+- `tools/blender/kalk.py`, `src/assets/kits/kalk.json`, `src/game/courses/doline.ts`, `gallery.ts`, `rockParts.ts`, `world.ts`: drei Hallen im Kalk, Einsturztrichter, Durchbrüche (2OB).
+- `tools/blender/kronen.py`, `src/assets/kits/baumleute.json`, `src/game/kits.ts` (`FILES`), `tools/build.mjs`: Bausatz der Baumleute, eigene Datei je neuer Welt (2OB).
+- `src/game/cuts.ts`, `riverCourse.ts` (`RUNS`, `LIVED`), `bridgework.ts` (`DEPTH`, `WORN`): Schluchtplan, Bäche, Lichtungen und Brückenmaße des Rings (2OB).
+- `src/game/courses/tatooine.ts` (`HAMLETS`, `WALKWAYS`, `HEADS`, `clearings`, `STOPGAPS`): Orte am Ring, freie Sicht zu den Häusern, Lückenfüller auch am Sprint (2OA, 2OB).
+- `src/game/river.ts`, `src/game/buildings/skin.ts`, `src/game/ambience.ts`: Schaum in Streifen, kein Moos auf befahrenen Bohlen, Planen in Naturfarben (2OA, 2OB).
+- `src/game/courses/sight.ts`, `tools/ci/unit.ts`: Sichtmessung ohne Bildrand, Ring in drei Tests (2OB).
+- `tools/blender/hochland.py`, `src/assets/kits/tatooine.json`: acht neue Bauteile für Ando Prime (2LR).
+- `src/game/courses/sight.ts`, `tatooine.ts` (`fillSight`, `STOPGAPS`), `tools/ci/sicht.ts`, `tools/ci/unit.ts`: was der Fahrer sieht, wird gemessen, leere Stücke werden gefüllt, ein Test wacht darüber (2LR).
+- `src/game/courses/howler.ts` (`bannerSkin`): Schneefahnen dünner und in Straßennähe ausgeblendet (2LR).
+- `src/game/riverCourse.ts` (`FORK`), `src/game/courses/tatooine.ts` (`falls`), `src/game/storySites.ts`: kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Seite, seltene Orte gesichert (2OA, 2LR).
+- `src/game/cuts.ts` (neu, aus `canyon.ts`): Pläne der Schluchten als reine Daten, auch der Track-Builder fragt sie.
+- `src/game/riverCourse.ts` (`glades`, `opened`, `keeps`), `trackBuilder.ts` (`Sample.glade`, `frameAt`), `terrain.ts`, `cliffFace.ts`: Lichtungen neben der Straße, befahrbar bis kurz vor den Felsfuß (2OA, #39).
+- `src/game/terrain.ts`: Bodenwellen neben der Straße bleiben im Gebirge und im Dschungel unter der Blicklinie (2LR, #48).
+- `tools/ci/unit.ts`: Test `glades:`, Erosions-Schwelle für Kalkgebirge.
+- `docs/verlauf/2026-12-31-deko-grate-lichtungen.md`: Bericht der Sitzung 61.
+- `src/game/nearRelief.ts` (`rimCell`, `share`), `terrain.ts`, `nearGround.ts`: steile Zellen des Geländes werden entlang ihres Grats geteilt, gleich in Netz, Höhenabfrage und Nahboden-Shader (2LR, 2KR).
+- `src/game/courses/tatooine.ts`: vier weitere Orte auf Ando Prime (2LR, #48).
+- `src/game/riverCourse.ts`, `river.ts`, `wander.ts`, `tools/blender/urwald.py`: Flusslauf als Daten, die auch die Fahrphysik kennt, Bauteile für den Dschungelfluss-Sprint (2OA, Zwischenstand).
+- `tools/ci/unit.ts`: Test für Grate, Schwellen für Hütten, Aussichten und Pilze an Strecken mit Fluss.
+- `src/game/cliffFace.ts`: Oberkante sinkt zu einer beschnittenen Reihe hin ab, statt die Schichten der Nachbarn zurückzuziehen. Hangprofil zwischen zwei Messlinien überblendet, Wandenden tauchen ohne Sprung in den Hang, `lead` und `hind` geglättet (2LR, 2KR).
+- `tools/ci/shards.ts`, `unit.ts`: zählt Splitter je Strecke, Test in `npm run check` (Grenze 12 von 1000 m²).
+- `src/game/render/hotLand.ts`, `atmosphere.ts`: Luftspiegelung entfernt (2K).
 - `src/game/cliffFace.ts`: Berge schicken Sporne ins Tal, so weit der Boden frei ist (`reach0`, `lead`). Wandenden tauchen nur bis vor die nächste Straße in den Hang (`hind`). Schutt liegt vor dem Fuß eines Sporns (2LR).
 - `src/game/terrainMaterial.ts`: zweite Schneelage auf Ando Prime, ab 55 m über der mittleren Streckenhöhe, in senkrechten Rinnen (2LR).
 - `src/game/cliffFace.ts`: Hänge werden an den Wänden selbst abgefragt (`covered`), Fels läuft um Bergnasen (`follow`) und wird dort so hoch wie der Grat, Reihen einer Wand stimmen sich vor dem Bau ab (`bones`), kein Fels über einer Straße (2KR, #33).
@@ -517,9 +551,31 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-30T18:03Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-30T18:00Z | 2LR | `THIS` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
-| 2026-12-30T17:58Z | 2LR | `THIS` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
+| 2026-12-31T04:22Z | 2OB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T04:20Z | 2OB, #49 | Arbeitsbaum | `npm run build` auf einer Maschine mit 1.982 MB | PASS | 17 s, Node höchstens 887 MB, esbuild 129 MB, mindestens 726 MB frei. Vorher: Node-Speicher voll nach 18 s. |
+| 2026-12-31T04:16Z | 2OB | Arbeitsbaum | ONLY= sight:, canyons, ways: nothing, glades:, ice world, every track of a world with a kit, alts: a rival sent (CPU-Sandbox) | PASS | 9 Tests. |
+| 2026-12-31T04:03Z | 2OB | `6b6bb6011753acd20d3584a3bdb90089f8f04c20` | ONLY= drops:, canyons, glades:, river:, sight:, caves, tunnels, materials, story und weitere (CPU-Sandbox) | FAIL | Nur `sight:` rot, 336 m ohne Bau am Kronendach-Ring. Behoben. `drops:` war auf `838016d` rot und besteht. |
+| 2026-12-31T02:30Z | 2OB | `838016d319fb9dd8dbafaf07cb429132c87defef` | gates.sh auf der CPU-Sandbox | FAIL | Test `drops:`. Übrige Prüfungen bestanden. |
+| 2026-12-31T02:00Z | 2OB | Arbeitsbaum | ONLY= canyons, glades:, river:, sight:, every track of a world with a kit, alts: a rival sent, forks:, story, terrain (CPU-Sandbox) | PASS | 46 Tests. Der Ring ist in `canyons`, `glades:` und `sight:` neu dabei. |
+| 2026-12-31T01:47Z | 2OB | Arbeitsbaum | `sicht.mjs canopy jungle` | PASS | Ring: auf 94 % der offenen Strecke ist ein Bau zu sehen. Sprint vorher nur 50 %, behoben mit `STOPGAPS`. |
+| 2026-12-31T00:41Z | 2LR | `9cd832775e1d5cc041bfe2a2802833fefba724a0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0 in 515 s: 513 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-31T00:44Z | 2LR | Arbeitsbaum | Frostspalt-Ring und Heulerschlucht je 16 Ansichten an vorher leeren Stellen, Ultra (GPU-Sandbox) | PASS | Bauten im Blick, 0 Meldungen. |
+| 2026-12-31T00:40Z | 2LR | Arbeitsbaum | ONLY= sight:, ice world, every track of a world with a kit, canyons, story, rocks, ways: nothing (CPU-Sandbox) | PASS | 9 Tests, der Test „sight“ ist neu. |
+| 2026-12-31T00:36Z | 2LR | Arbeitsbaum | `sicht.mjs frost howler`, vorher und nachher | PASS | Etwas im Blick auf 97 statt 75 % und 92 statt 67 % der offenen Strecke, längstes leeres Stück 112 statt 368 m und 240 statt 704 m. |
+| 2026-12-31T00:32Z | 2LR | `584d5fd237399c368d494cff1dcd95d003aa4403` | gates.sh auf der CPU-Sandbox | FAIL | 513 Modultests, 17 Strecken, beide Builds und Relay HTTP 200 bestanden. Nur der Relay-Test im Parallellauf überschritt 90 s, Blender rechnete nebenher. Einzeln bestanden. |
+| 2026-12-31T00:19Z | 2LR | Arbeitsbaum | Frostspalt-Ring und Dschungelfluss-Sprint je 20 Ansichten aus Fahrersicht, Ultra (GPU-Sandbox) | PASS | Fels überall geschlossen, 0 Meldungen. Auf dem Ring noch lange Stücke ohne Bauten. |
+| 2026-12-31T00:18Z | 2LR, 2OA | Arbeitsbaum | ONLY= alts: a rival sent, glades:, ice world, every track of a world with a kit, terrain (CPU-Sandbox) | PASS | 37 Tests. |
+| 2026-12-30T23:48Z | 2OA | `90f4db60e38f547771a095db83db4ecdbb7fac02` | gates.sh auf der CPU-Sandbox | FAIL | Test „alts“: Am Dschungelfluss-Sprint fuhr ein Gegner mit 79 % statt 91 % in den Hochweg. Die Lichtung lag direkt vor dem Abzweig. Behoben (`FORK`). Übrige Prüfungen bestanden. |
+| 2026-12-30T23:40Z | 2OA | Arbeitsbaum | Dschungelfluss-Sprint 12 Ansichten, Ultra (GPU-Sandbox) | PASS | Straße frei, Lichtungen offen, 0 Meldungen. |
+| 2026-12-30T23:39Z | 2OA | Arbeitsbaum | ONLY= canyons, glades:, terrain, forks:, every track of a world with a kit (CPU-Sandbox) | PASS | 41 Tests. |
+| 2026-12-30T23:34Z | 2OA | Arbeitsbaum | ONLY= canyons und Bilder | FAIL | Der Boden der Lichtungen galt auch unter der Fahrbahn, 87 Punkte über der Straße. Behoben in `dig`. |
+| 2026-12-30T23:32Z | 2OA | Arbeitsbaum | TRACK=jungle SECS=110 sim.mjs, vorher und nachher | PASS | 0 Abstürze, 123 statt 122 m/s im Schnitt. |
+| 2026-12-30T23:29Z | 2LR | `1f9c1df60b3d649890466fd548e8ca7f7d14ab94` | gates.sh auf der CPU-Sandbox | FAIL | Test „erosion“: Der Dschungel hat als Kalkgebirge weniger Flüsse in den Bergen (40 statt 60 Punkte). Schwelle angepasst, übrige 508 Tests, Strecken und Relay bestanden. |
+| 2026-12-30T23:20Z | 2LR | `1f9c1df60b3d649890466fd548e8ca7f7d14ab94` | Heulerschlucht 12 Ansichten, Ultra (GPU-Sandbox) | PASS | Fels überall geschlossen, kein Zackenkamm, 0 Meldungen. |
+| 2026-12-30T23:19Z | 2LR | `1f9c1df60b3d649890466fd548e8ca7f7d14ab94` | ONLY= terrain, near ground, walls:, every track of a world with a kit, Baroonda (CPU-Sandbox) | PASS | 53 Tests. |
+| 2026-12-30T18:10Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
+| 2026-12-30T18:00Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | Frostspalt-Ring 6 und Heulerschlucht 9 Ansichten, Ultra (GPU-Sandbox) | PASS | Gipfel mit Schneerinnen, Bergfuß läuft in Spornen aus, 0 Meldungen. |
+| 2026-12-30T17:58Z | 2LR | `b67acfd769a022837e57bd162132b6407297b2a0` | ONLY= canyons, walls:, outcrops, scenery (CPU-Sandbox) | PASS | Kein Fels auf einer Straße. |
 | 2026-12-30T17:52Z | 2LR | Arbeitsbaum | ONLY= canyons (CPU-Sandbox) | FAIL | Frostspalt-Ring: Ein Wandende tauchte 38 m in den Hang und kam auf Weg 2 bei 19 % heraus, 14 m hoch. Behoben (`hind`). |
 | 2026-12-30T16:52Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | gates.sh auf der CPU-Sandbox | PASS | 509 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
 | 2026-12-30T16:44Z | 2KR | `028ca4995687c0ba183c4b2eb4e0167f144b40de` | Rundblick Boonta, 12 Ansichten, und Arena bei 64, 46, 16 % (GPU-Sandbox, Ultra) | PASS | Keine gerade Schnittkante, keine glatte Scheibe, jede Wand sitzt auf dem Boden. 0 Meldungen. |
@@ -838,30 +894,40 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
+- **`THIS`:** 2OB: Kein leerer Abschnitt mehr am Kronendach-Ring, Bau mit 2 GB Speicher (Issue #49).
+- **`6b6bb6011753acd20d3584a3bdb90089f8f04c20`:** 2OB: Arbeit der unterbrochenen Sitzung 64 gesichert.
+- **`THIS`:** 2OB: Kronendach-Ring als Kalkgebirge mit Bausatz der Baumleute, freie Sicht zu den Häusern, Arbeit der unterbrochenen Sitzung 62 gesichert (Zwischenstand)
+- **`9cd832775e1d5cc041bfe2a2802833fefba724a0`:** 2LR: Acht neue Bauteile, Bauten im Blickfeld des Fahrers, dünnere Schneefahnen (Issue #48).
+- **`584d5fd237399c368d494cff1dcd95d003aa4403`:** 2OA, 2LR: Kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Straßenseite, Arbeit der unterbrochenen Sitzung 61 gesichert.
+- **`90f4db60e38f547771a095db83db4ecdbb7fac02`:** 2OA, 2LR: Befahrbare Lichtungen am Dschungelfluss, Bauten hinter Bodenwellen sichtbar.
+- **`1f9c1df60b3d649890466fd548e8ca7f7d14ab94`:** 2LR: Berggrate ohne Zackenkamm, mehr Orte auf Ando Prime.
+- **`108f3bcee6bc22811d13dbe56fcec728d8f5b660`:** 2OA: Arbeit der unterbrochenen Sitzung 60 gesichert.
+- **`048928a15eb6047a559425305e04c126d872f0bc`:** 2LR: Felswände ohne Splitter, Luftspiegelung entfernt (Issues #48 und #33).
+- **`a04142b`:** 2LR: Quittung, Belegbilder zu Ando Prime und zu den Felswänden der Wüste.
+- **`b67acfd769a022837e57bd162132b6407297b2a0`:** 2LR: Bergsporne und Schneerinnen auf Ando Prime, Wandenden enden vor Straßen, Arbeit der unterbrochenen Sitzung 56 gesichert.
 - **`028ca4995687c0ba183c4b2eb4e0167f144b40de`:** 2KR: Felswände laufen um Bergnasen, keine Scheiben unter Hochwegen, keine doppelten Wände (Issue #33).
 - **`77dd2dbec350ef6ac61cb64a6ed1f145a947d44b`:** 2KR: Arbeit der unterbrochenen Sitzung 55 gesichert.
 - **`4dd696d070f85913e9f6f6bbb624692efaffa30e`:** 2KR: Kleine Steine schneller verankert, Bericht zu Leistung und Ladezeit.
 - **`e7a3ec58b22cae2a7a2a84072cc33a81b3e9eb53`:** 2KR: Felswände entstehen in Workern, Geländeabfragen viermal so schnell, Ultra und Extrem in nativer Auflösung.
 - **`b6c47a02c99768bbba4537d1b473989c8c8d8d13`:** 2KR: Gemeinsame Puffer je Gruppe stehender Teile, Arbeit der unterbrochenen Sitzung 54 gesichert.
-- **`THIS`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
+- **`dfb7d4bc7fce7a9a69f385ae1f1c2af0a649c7b0`:** 2KR: Stehendes wird gemeinsam gezeichnet, keine Gitter vor den Einlässen der Gegner (Zwischenstand, Issues #33 und #44).
 - **`6d4dfda`:** 2KR: Detailstufen unter einem Bildpunkt, echte FPS-Anzeige, Bau als Ordner.
-- **`THIS`:** 2KR, 2LR: Riffgang auf Boonta, Gebirge fuer Ando Prime begonnen (Zwischenstand, Pruefungen offen).
-- **`THIS`:** 2KR: Felsstufen neben Hochwegen, Boden ohne Fell, Schutt ohne Schnittkante, Höhlen in der Haube.
+- **`a59bcc7141b4e28abdc2fa1cbc8dd0db3031a15a`:** 2KR, 2LR: Riffgang auf Boonta, Gebirge fuer Ando Prime begonnen (Zwischenstand, Pruefungen offen).
+- **`ce5829cada63a23c11cea7e072dc217b5aa4ced0`:** 2KR: Felsstufen neben Hochwegen, Boden ohne Fell, Schutt ohne Schnittkante, Höhlen in der Haube.
 - **`b4169fac4b2e0a1da4fecd24113110ccccb19646`:** 2KR: Arbeit der unterbrochenen Sitzung 48 gesichert (Felshaube der Höhlen, Tunnelflanken).
-- **`THIS`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).
+- **`18f63febcdf77a49b45f16bbab81e8c595e935db`:** 2KR: Fünf Höhlen für die Nebenwege der Wüste, schärferer Fels mit TRAA (Issue #33).
 - **`489fcf8`:** 2KR: Eigener Straßenrand je Wüstenstrecke, Bericht der achten Runde.
 - **`c29e824`:** 2KR: Fels unter Hochwegen endet in Stufen.
 - **`dcabddf`:** 2KR: Arbeit der unterbrochenen Sitzung 46 gesichert.
-- **`THIS`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).
+- **`f1cc1a56933e9b257c7bfe981aee5c01b738560a`:** 2KR: Neunzehn Wege mit eigenen Bauten, Nischen in Schluchten, freie Hochwege, eigene Abkürzungen (Issue #33).
 - **`95769df423a9f4ec019aaa9a29296ca05b9d1db9`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (Aufbauten, Ladefelder, Rohblöcke).
 - **`8edaba368f4241d3804bf5e790c8736de4099140`:** 2KR: Eigene Aufbauten je Arm, Grundmauern, Deckenlöcher.
 - **`84310920e4dcb839a80b9f114bf2c93c70987463`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert (4K-Stufe, Verankerung, Tunneldecke).
 - **`2619f387e805dda0518ba815dc7ac749373f5018`:** 2KR: Elf gleichwertige Arme, Gabeln ohne Stufe, Bauten nicht mehr unter Hochwegen, Bau ohne Quellkarte.
 - **`2b9c9de74ee92a93d54e4e7b452a0800d83ffa1c`:** 2KR: Zwischenstand von der Render-Sandbox gesichert.
 - **`3d86e22f6f11642e640bd76219fae03c39408f6d`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert.
-- **`THIS`:** 2KR: Arbeit der unterbrochenen Sitzung zu Issue #33 gesichert (Verankerung, Brücken, Arme). Tests der Gabelungen noch rot.
-- **`THIS`:** 2KR: Drei Felsbögen, Zisterne und Salzstollen aus Blender, Bau mit weniger Speicher.
+- **`9cd832775e1d5cc041bfe2a2802833fefba724a0`:** 2KR: Arbeit der unterbrochenen Sitzung zu Issue #33 gesichert (Verankerung, Brücken, Arme). Tests der Gabelungen noch rot.
+- **`f7d32131d4ec63d1fbd3c99cf132d4dd5ee82927`:** 2KR: Drei Felsbögen, Zisterne und Salzstollen aus Blender, Bau mit weniger Speicher.
 - **`a6dcedcb1fbef809defb039e49bd186242188bb5`:** 2KR: Arbeit der unterbrochenen Sitzung gesichert: Testreihenfolge, feiner Splitt auf der Wüstenpiste, Bericht der fünften Runde.
 - **`cfe55499e8593ebcbe4830d85ce11dd4014807d4`:** 2KR: Höhlen, Felsnadeln und Felsrippen aus Blender, tiefer Sand mit Windrippeln.
 - **`4790010346a92809ac9442b696a3fa41b82d7834`:** 2KR: Quittung für `4095354`, Sitzung 41.
@@ -875,7 +941,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 - **`6828ee1`:** 2KR: Tragwerk unter der Hochbahn, Wandkorn mit halb so vielen Abtastungen.
 - **`d8184b1`:** 2KR: Flugsand, Sandkeile, Felskorn entlang der Wand, neue Formensprache der Wüste.
 - **`fb626cb`:** Auftraggeber: Render-Sandboxes zurückgesetzt.
-- **`THIS`:** 2KR und 2O: Quittung.
+- **`59abb821ec80b2320a2488ea3de0ff7d0f30505b`:** 2KR und 2O: Quittung.
 - **`0c55ae7264c2cc4878672249d8cd10fa744f0830`:** 2KR: Breite des Boonta-Kessels zurück, Stolleneinfahrt, Dünen, Ausgucke, Bau mit weniger Speicher.
 - **`99563660837f421da5accc898c43db2e641fad12`:** 2KR: Bericht, Regeln, Übergabe, Stand.
 - **`abaa1934b39310a067dc66416d1f474d6240c603`:** 2KR: Sturmstollen, Wahrzeichen aus der Streckenführung, Landeplatz am Abgrund, Wände je 300 m zusammengefasst, Test `canyons`.

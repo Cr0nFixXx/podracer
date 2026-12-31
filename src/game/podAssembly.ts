@@ -2,6 +2,7 @@
 // podModel.ts turns the result into meshes + materials; tools/ci/pods.ts audits it headless.
 // Keep this file free of three/webgpu, TSL and DOM imports (it is bundled into the node CI).
 import * as THREE from 'three';
+import './forge/castData';
 import { buildLine, fitting, LINES, rivalLine, type LineLook } from './podLines';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { binderTint, PILOTS, type PilotHead, type PodDef } from './data';

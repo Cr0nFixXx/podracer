@@ -30,7 +30,8 @@ import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
 import { gatherHerds, type Herds } from './render/herd';
-import { SURF, WORLD_GRIP, courseTones, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
+import { SURF, SURFACES, WORLD_GRIP, courseTones, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
+import { overRiver } from './riverCourse';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
 import { podCollision, podEnvelope } from './podDesigns';
@@ -64,6 +65,7 @@ import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { closingSpeed, driveVoice, panAt, passPan } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
+import { loadCasts } from './forge/castData';
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere, valleyHaze } from './atmosphere';
 import type { LifeAudio } from './wildlife';
@@ -328,6 +330,7 @@ export class Game {
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
+    await loadCasts(); // (the engines out of Blender: a file of its own in a web build. Wrecks stand along some tracks)
     this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.tellPixel(); this.world.plants?.bake(this.renderer);
     photos?.paintSkyline(this.world.group, theme.fogColor);
     this.world.setShadowReach(this.sunShadow.reach);
@@ -1246,7 +1249,7 @@ export class Game {
     // Fresh powder flies up in a bow wave (particles.plough), in a trench only the light dust of the floor is left.
     const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
     const powder = snowOn ? 0.5 + 1.5 * plough : 1;
-    const sfw = surfaceOf(smp?.surf), lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
+    const river = overRiver(smp, p.lat), sfw = river === null ? surfaceOf(smp?.surf) : SURFACES[SURF.water], lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
     const regolith = sfw.id === 'regolith';
     const dustOpacity = p.isPlayer || !this.particles.fine ? 1 : moonWakeFar(dist, regolith, this.profile.gfx.shaderDetail);
     { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
@@ -1271,7 +1274,7 @@ export class Game {
         const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
         const load = bankPressure(sp, p.pos.y - p.groundY - HOVER + heave - rise, boostThrust(p));
         const aeration = wake?.foam ?? 0;
-        this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
+        this.tmpV.y = (river ?? smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
         this.particles.bowSpray(this.tmpV,p.vel,cyD*sg,-syD*sg,amount,this.sea.wind,this.snowLight,wkCol ?? undefined);
       } else if (wet) this.particles.spray(this.tmpV, this.tmpV2, sp, this.wet * (p.isPlayer ? 1 : 0.85) * near, this.methaneSpray ?? undefined);

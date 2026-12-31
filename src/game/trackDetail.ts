@@ -1,6 +1,6 @@
 import { footLamps } from './render/lavaGround';
 import { bridgeKit } from './bridgework';
-import { isAlpine } from './canyon';
+import { ownKit } from './canyon';
 import { kitPart } from './kits';
 import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
@@ -499,7 +499,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
       last = i; const s = S[i]; const yaw = Math.atan2(s.tx, s.tz); const span = Math.max(s.wallL, s.wallR) + 1.8; const H = 21;
       (td.overheads ??= []).push({ idx: i, y0: s.y + H - 1.8 - span * 1.5 / 16, y1: s.y + H + 2.1, half: 1.0 });
       const ground = (sd: number) => { const wSide = -sd, fx = s.x + s.rx * wSide * span, fz = s.z + s.rz * wSide * span, edgeOff = -wSide * s.hw * s.bank; return floatWorld ? edgeOff - 2.2 : Math.max(-28, Math.min(edgeOff - 0.6, gAt(fx, fz) - s.y)); };
-      const own = isAlpine(td.def.id) && o.builds ? kitPart(`tor_${td.def.id}`) : undefined; // (60 m between its towers in the kit, the beam where the physics has it. The desert keeps its `tor_` for start and finish)
+      const own = ownKit(td.def.id) && o.builds ? kitPart(`tor_${td.def.id}`) : undefined; // (60 m between its towers in the kit, the beam where the physics has it. The desert keeps its `tor_` for start and finish)
       if (own) { const m = new THREE.Mesh(own.geometry, o.builds!.solid); m.name = 'Tor'; m.position.set(s.x, s.y, s.z); m.rotation.y = yaw; m.scale.x = span / 30; m.castShadow = m.receiveShadow = true; group.add(m); continue; }
       const p = buildGantry({ theme: theme.id, span, y0: H - 1.8 - span * 1.5 / 16, y1: H + 2.1, ground: [ground(1), ground(-1)], brand: brand++, dice: dice(970 + i), q: pieceQuality(o.geometry ?? 2) });
       if (o.builds) for (const [g, mat] of [[p.solid, o.builds.solid], [p.cloth, o.builds.cloth]] as const) if (g) { const mesh = new THREE.Mesh(g, mat); mesh.name = 'Werbetor'; mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = yaw; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); disp.push(g); }

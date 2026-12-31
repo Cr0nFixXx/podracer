@@ -3,11 +3,15 @@
 // all the weathering of `buildingSkin` needs. Pictures are laid on in metres, by the direction a face looks.
 import * as THREE from 'three/webgpu';
 import file from '../assets/kits/tatooine.json';
+import treeFolk from '../assets/kits/baumleute.json';
 import { kitData } from './kitFile';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
-const parts = new Map<string, KitPart>(); let job: Promise<void> | null = null;
+const parts = new Map<string, KitPart>();
+/** One file for all, and one more for whoever needs it (2026-12-31): git and GitHub keep every version of a file as a whole, 100 MB are the limit.
+ *  A new world gets a file of its own, the big one is not written any more. */
+const FILES: { file: unknown; for?: readonly string[] }[] = [{ file }, { file: treeFolk, for: ['canopy'] }], jobs = new Map<number, Promise<void>>();
 
 async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
   const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -33,7 +37,13 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2));
   g.setAttribute('tint', new THREE.BufferAttribute(o.tint, 4, true)); g.setAttribute('mask', new THREE.BufferAttribute(o.mask, 4, true)); g.setIndex(new THREE.BufferAttribute(o.idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }
-/** unpacks every part once; they stay for the next race */
-export function loadKit(): Promise<void> { return job ??= kitData<File>(file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); }))).then(() => undefined, e => { job = null; throw e; }); }
+/** unpacks every part a course uses once; they stay for the next race. Without a course: all there are */
+export function loadKit(course?: string): Promise<void> {
+  return Promise.all(FILES.map((q, i) => {
+    if (course && q.for && !q.for.includes(course)) return undefined; let job = jobs.get(i);
+    if (!job) jobs.set(i, job = kitData<File>(q.file).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); }))).then(() => undefined, e => { jobs.delete(i); throw e; }));
+    return job;
+  })).then(() => undefined);
+}
 export const kitReady = () => parts.size > 0;
 export const kitPart = (name: string): KitPart | undefined => parts.get(name);

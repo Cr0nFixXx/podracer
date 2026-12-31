@@ -1,6 +1,6 @@
 # Ando Prime neu: Hochgebirge statt Schlucht
 
-30.12.2026, Schritt 2LR, Sitzungen 50 bis 52. [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · Vorgabe: Rückmeldungen des Auftraggebers in [Issue #37](https://github.com/Cr0nFixXx/podracer/issues/37)
+30.12.2026, Schritt 2LR, Sitzungen 50 bis 57. [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · Vorgabe: Rückmeldungen des Auftraggebers in [Issue #37](https://github.com/Cr0nFixXx/podracer/issues/37)
 
 **Das Urteil des Auftraggebers steht aus.**
 
@@ -36,6 +36,13 @@
 | Weiße Bahnen hingen über 100 m hoch im Fels, wie gefrorene Wasserfälle | Schutt lief immer waagerecht vom Fuß der Wand weg, auch über Abgründe. Sein Rand hing in der Luft oder als Vorhang bis ins Tal | Schutt folgt dem Hang und endet, wo das Land wegbricht. Gilt auch für die Wüste |
 | Hinter den Galerieöffnungen nur Weiß | Die Kulisse hatte volles Tageslicht, im Tunnel öffnet die Belichtung | Drei Bergketten im Dunst, davor eine Schneewächte, gedämpft gemalt |
 | Am Frostspalt-Ring nur zwei Aussichten | Gesucht wurde eine Felskante, die es im Gebirge nicht gibt | Sie stehen auf dem Hang, 9 bis 38 m über der Bahn |
+
+## Was in Sitzung 57 dazukam
+
+| Was zu sehen war | Ursache | Lösung |
+|---|---|---|
+| Gipfel von 190 m bei 24 bis 26 % des Frostspalt-Rings glatt und grau wie ein Kühlturm | Eine einzige Wandebene, Schnee nur auf flachen Simsen | Berge schicken Sporne ins Tal, ab 55 m über der Strecke liegt Schnee in senkrechten Rinnen |
+| Fels 14 m hoch auf dem zweiten Weg des Frostspalt-Rings (vom Test gefunden, nie veröffentlicht) | Ein Wandende tauchte 38 m in den Hang, dahinter verläuft die Straße | Wandenden enden vor der nächsten Straße |
 
 ## Was dabei auffiel
 

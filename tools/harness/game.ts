@@ -272,7 +272,7 @@ function driveFrame(game: Game, keys: Set<string>) {
     const [, i0, a0, u0] = view.split('_'), s = G.td.main.samples[(+i0) % G.td.main.samples.length], pl = G.player, D = +(a0 ?? 15);
     pl.pos.set(s.x, s.y + s.ramp + 2.85, s.z); pl.yaw = Math.atan2(s.tx, s.tz); pl.path = 0; pl.idx = (+i0) % G.td.main.samples.length; pl.dead = 0; pl.vel.set(0, 0, 0); pl.grounded = true; G.updateVisuals(); G.placeShadow(s.x, s.y, s.z, s.tx, s.tz);
     G.camera.position.set(s.x + s.rx * D - s.tx * 7, s.y + (+(u0 ?? 9)), s.z + s.rz * D - s.tz * 7); G.camera.lookAt(s.x, s.y + 0.5, s.z);
-  } else if (view.startsWith('weit')) { // weit[_<metres above the road>]: along the straightest, most level stretch of the course (mirage)
+  } else if (view.startsWith('weit')) { // weit[_<metres above the road>]: along the straightest, most level stretch of the course
     const S = G.td.main.samples, N = S.length, up = +(view.split('_')[1] ?? 3.2); let best = 0, k0 = 0;
     for (let k = 0; k < N; k += 4) { const a = S[k]; if (a.roof > 0) continue; let run = 0; for (let j = 8; j < 520; j += 8) { const b = S[(k + j) % N], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (b.roof > 0 || Math.abs(b.y - a.y) > 1 + d * 0.006 || (dx * a.tx + dz * a.tz) / d < 0.985) break; run = d; } if (run > best) { best = run; k0 = k; } }
     const a = S[k0], b = S[(k0 + 200) % N]; (window as unknown as Record<string, unknown>).coverInfo = `weit: ${best.toFixed(0)} m from sample ${k0}`; G.camera.position.set(a.x, a.y + up, a.z); G.camera.lookAt(b.x, a.y + up - 0.6, b.z);
