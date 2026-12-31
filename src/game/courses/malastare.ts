@@ -25,16 +25,17 @@ Object.assign(PLANS, {
   malastare: {
     name: 'Das Siedewerk', rib: 'rohrspant', bare: true, snug: true, avoid: pipeworksPlaces, fringe: [['krustenbruch', 0.62, 0.5, 1.45, 3.7], ['flanschrohr', 1, 0.65, 1.2, 4.1]],
     tower: 'siedeturm', house: ['kesselhaus', 'rippentank', 'kesselhaus', 'stempelpumpe'], gate: 'siedetor', lamp: 'siedelampe', towers: towers(24, 26, 0.88, 1.22, 611), gates: [0.026, 0.12, 0.215, 0.35, 0.43, 0.56, 0.625, 0.745, 0.865, 0.965],
-    extra: [...row('rohrbruecke', 15, 20, 12, 0.88, 1.2, 22, 621), ...row('sinterbecken', 17, 17, 14, 0.85, 1.3, 14, 631)],
+    // (2MT: two places that tell of an accident and of a works given up, three times each round the course, where the land lies as high as the road: further down one sees nothing of them. The tongue of slag reaches 19 m out, hence 25. The last number keeps walls and towers away, one stood in front of three of them)
+    extra: [['siedepfannen', 0.306, 1, 16.5, 1.3, 25], ['schlackekipper', 0.204, -1, 25, 1.12, 25], ['siedepfannen', 0.671, -1, 16.5, 1.25, 25], ['schlackekipper', 0.4925, 1, 25, 1.15, 25], ['siedepfannen', 0.905, 1, 17, 1.2, 25], ['schlackekipper', 0.822, -1, 25, 1.1, 25], ...row('rohrbruecke', 15, 20, 12, 0.88, 1.2, 22, 621), ...row('sinterbecken', 17, 17, 14, 0.85, 1.3, 14, 631)],
     walls: ['rinnenwand', 1300, 4, 16, 0.6, 1.5, 41], loose: [['rinnenberg', 110, 24, 170, 0.6, 1.9, 17], ['rippentank', 16, 14, 44, 0.9, 1.25, 11], ['stempelpumpe', 14, 13, 40, 0.9, 1.2, 13]],
   },
   methane: {
     name: 'Die Gasstecher', rib: 'hautspant', bare: true, snug: true, avoid: derbyPlaces, fringe: [['krustenplatten', 0.6, 0.5, 1.45, 3.9], ['septarie', 1, 0.4, 1.2, 4.4]],
     tower: 'blasenturm', house: ['glockenhaus', 'gasnest', 'glockenhaus'], gate: 'blasentor', lamp: 'gaslaterne', towers: towers(24, 25, 0.88, 1.25, 711), gates: [0.03, 0.115, 0.2, 0.285, 0.41, 0.5, 0.6, 0.72, 0.825, 0.92],
-    extra: [...row('saugglocke', 9, 27, 14, 0.85, 1.15, 19, 721), ...row('kondensatfall', 10, 18, 10, 0.85, 1.2, 15, 731)],
+    extra: [['salzernter', 0.288, -1, 17.5, 1.3, 25], ['blasenwrack', 0.4, 1, 21.5, 1.22, 25], ['salzernter', 0.64, 1, 18, 1.25, 25], ['blasenwrack', 0.774, -1, 22, 1.3, 25], ['salzernter', 0.8445, -1, 17.5, 1.35, 25], ['blasenwrack', 0.496, -1, 21.5, 1.15, 25], ...row('saugglocke', 9, 27, 14, 0.85, 1.15, 19, 721), ...row('kondensatfall', 10, 18, 10, 0.85, 1.2, 15, 731)],
     walls: ['schlammwand', 1300, 4, 16, 0.6, 1.55, 41], loose: [['schlammkegel', 90, 19, 130, 0.55, 1.7, 16], ['gipskamm', 130, 9, 70, 0.55, 1.5, 8.4], ['gasnest', 18, 14, 44, 0.9, 1.2, 12.5]],
   },
 } satisfies Record<string, Plan>);
 Object.assign(REACH, { kesselhaus: 10, gipskamm: 9, rinnenberg: 18.5, schlammkegel: 19, stempelpumpe: 11 });
-Object.assign(LIFT, { siedeturm: 9, kesselhaus: 7, rippentank: 6, rinnenwand: 10, sinterbecken: 3.5, rinnenberg: 6, rohrbruecke: 8, stempelpumpe: 6, blasenturm: 6, glockenhaus: 3, gasnest: 5, schlammwand: 10, schlammkegel: 3, gipskamm: 1.6, kondensatfall: 5, saugglocke: 7 });
-Object.assign(FAR, { rohrbruecke: 2600, rinnenberg: 3400, saugglocke: 2800, schlammkegel: 2600, rippentank: 2000, stempelpumpe: 2000 });
+Object.assign(LIFT, { siedeturm: 9, kesselhaus: 7, rippentank: 6, rinnenwand: 10, sinterbecken: 3.5, rinnenberg: 6, rohrbruecke: 8, stempelpumpe: 6, blasenturm: 6, glockenhaus: 3, gasnest: 5, schlammwand: 10, schlammkegel: 3, gipskamm: 1.6, kondensatfall: 5, saugglocke: 7, siedepfannen: 2.6, schlackekipper: 2.6, salzernter: 2.6, blasenwrack: 2.6 });
+Object.assign(FAR, { rohrbruecke: 2600, rinnenberg: 3400, saugglocke: 2800, schlammkegel: 2600, rippentank: 2000, stempelpumpe: 2000, siedepfannen: 2200, schlackekipper: 2000, salzernter: 2200, blasenwrack: 2400 });

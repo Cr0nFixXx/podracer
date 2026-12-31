@@ -26,5 +26,4 @@ Alle 17 Strecken in Ultra aus Fahrersicht, je vier Blicke an Stellen, die frühe
 ## Offen
 
 1. **WebGL2 nicht angesehen.**
-2. **Neben den Strecken auf Malastare** bleibt das Land stellenweise leer (Methan-Derby bei 31 %, Malastare-100-Sprint bei 31 %).
-3. **Unterseite der Hochbahn bei Nacht** (Arena): In vier Blicken zwischen Sample 960 und 1.040 kam sie nicht ins Bild. Der Punkt bleibt offen.
+2. **Unterseite der Hochbahn bei Nacht** (Arena): In vier Blicken zwischen Sample 960 und 1.040 kam sie nicht ins Bild. Der Punkt bleibt offen.

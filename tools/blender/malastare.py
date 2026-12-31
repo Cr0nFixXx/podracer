@@ -383,8 +383,114 @@ def saugglocke():
     [w.box(.5, .7, 1.4, C(a) * 14.7, 24, S(a) * 14.7, 'gaslicht', .06) for a in (.2, 1.77, 3.34, 4.9)]; w.pop(); rohr(w, bogen((10, 3, 9), (14, 4, 12), (17, 3, 13), (19, -2, 15), 10), 1.0, 'reifen', 14, 3); [haufen(w, C(a) * 13, S(a) * 13, 8, 8, R, m, i) for i, (a, R, m) in enumerate(((.3, 1.8, 'schlamm'), (1.9, 2.6, 'tonerde2'), (3.4, 3.2, 'tonerde2'), (4.9, 2.2, 'schlamm')))]; return w
 
 
+# ---------------------------------------------------------------- Erzaehlorte neben den Strecken (2MT, 31.12.2026), eigene Entwuerfe, zwei je Strecke
+def zunge(w, L, breit, hoch, seed, stoff, n=104, m=64):
+    """Erstarrter Strom nach +x: Wuelste quer zum Fluss, ausgefranste Raender. breit(q), hoch(q) fuer q = 0 (Quelle) bis 1 (Spitze)."""
+    secs = []
+    for i in range(n + 1):
+        q = i / n; b, h = breit(q), hoch(q); row = []
+        for j in range(m + 1): u = j / m * 2 - 1; e = max(0, 1 - abs(u) ** 2.4) ** .55; row.append((L * q + 1.6 * (1 - u * u) * q + .3 * n3(q * 9, u * 4, seed), h * e * (1 + .22 * n3(u * 3, q * 7, seed + 3)) + .15 * S(34 * q - 5 * u * u + 1.6 * n3(u * 2, q * 5, seed)) * min(1, h) * e, u * b * (1 + .2 * n3(q * 7, u * 1.5, seed + 9))))
+        secs.append(row + [(L * q, -2.8, b * .9), (L * q, -2.8, -b * .9)])
+    return farbe(w.loft(secs, 'oelfels', 0, 0), stoff)
+
+
+def schlackekipper():
+    """Umgestuerzter Kippwagen, 26 m: die Pfanne ist vom Gestell gerutscht, die Schlacke lief auf das Land und erstarrte. Dahinter das aufgeworfene Gleis."""
+    w = Work(7211); R = w.r; hub = lambda z: 1.5 + max(0, z - 5) ** 1.6 * .1; seit = lambda z: -7.5 + max(0, z - 4) ** 1.5 * .07; haufen(w, -7.5, 0, 6.8, 18, 1.45, 'beton', 5, 30, 2.8, 0, .4)
+    for q in (-1, 1):
+        P = [(seit(z) + q * 2.1, hub(z), z) for z in (-16.5 + 33 * i / 30 for i in range(31))]; [w.beam(a, b, .26, .4, 'gusseisen', .03) for a, b in zip(P, P[1:])]
+    for i in range(19): z = -16 + 1.78 * i; w.box(6.2, .32, .74, seit(z) + R.uniform(-.25, .25), hub(z) - .36 - (.5 if i in (11, 14) else 0), z, 'bitumen', .05, ry=R.uniform(-.09, .09), rx=-.12 * max(0, z - 6) ** .5)
+    w.at(-5.0, 3.3, -2.0, rz=-.46, ry=.14)
+    for q in (-1, 1): w.beam((q * 1.9, 0, -7.4), (q * 1.9, 0, 7.4), .62, 1.1, 'mennige2', .08); w.slab([(-2.3, 0), (2.3, 0), (1.0, 4.4), (.5, 5.0), (-.5, 5.0), (-1.0, 4.4)], .5, 'mennige', .07, Matrix.Translation((0, .4, q * 6.3))); w.beam((0, .5, q * 7.4), (0, .5, q * 9.0), .5, .5, 'gusseisen'); put(w, w.lathe([(0, -.2), (.75, -.2), (.8, .1), (.5, .35), (0, .4)], 'blei', 22), (0, .5, q * 9.1), hin(Z * q))
+    for z in (-7.2, -2.4, 2.4, 7.2): w.beam((-1.9, 0, z), (1.9, 0, z), .5, .84, 'mennige2', .06)
+    for z in (-4.8, 4.8):
+        w.tube([(-2.7, -1.2, z), (2.7, -1.2, z)], .3, 'gusseisen', 14)
+        for q in (-1, 1): put(w, w.lathe([(0, -.3), (.5, -.34), (.62, -.12), (1.05, -.1), (1.22, -.24), (1.3, -.24), (1.3, .1), (1.52, .12), (1.52, .3), (0, .3)], 'blei', 36), (q * 2.1, -1.2, z), hin(X * -q)); w.box(.5, .9, 1.5, q * 1.9, -.9, z, 'gusseisen', .08)
+    w.pop(); d = V((.88, -.4, .12)).normalized(); m = hin(d); m3 = m.to_3x3(); p0 = V((-1.4, 6.0, -1.6)); beule = lambda a, i: 1 + .02 * n3(C(a) * 2, S(a) * 2, i * .4) - .07 * max(0, C(a - 2.2)) ** 8
+    put(w, w.lathe([(0, -.3), (1.6, -.25), (3.0, .3), (4.1, 1.6), (4.7, 3.6), (4.95, 6.2), (5.35, 6.4), (5.4, 7.0), (4.6, 7.05), (4.4, 6.0), (4.1, 3.8), (3.4, 2.0), (0, 1.2)], 'bitumen', 72, mod=beule, mats=['bitumen'] * 7 + ['oelfels2'] * 5), p0, m)
+    for y, r in ((2.0, 4.4), (4.2, 4.92)): put(w, w.lathe([(r - .2, y - .3), (r + .22, y - .3), (r + .22, y + .3), (r - .2, y + .3), (r - .2, y - .3)], 'mennige', 60), p0, m)
+    for k in range(14): a = k / 14 * 2 * PI; w.beam(p0 + m3 @ V((C(a) * 3.5, .7, S(a) * 3.5)), p0 + m3 @ V((C(a) * 5.05, 6.3, S(a) * 5.05)), .22, .3, 'mennige2', .03)
+    for q in (-1, 1): put(w, w.lathe([(0, 0), (1.15, 0), (1.15, .5), (.7, .6), (.7, 1.7), (0, 1.7)], 'gusseisen', 26), p0 + m3 @ V((0, 4.2, q * 4.9)), m @ hin(Z * q))
+    w.at(2.6, 0, -1.4); zunge(w, 14.5, lambda q: 3.6 + 4.6 * S(PI * min(1, q * .8)) * (1 - .45 * q), lambda q: 2.5 * (1 - q) ** 1.1 + .5 * (1 - q ** 6), 4, lambda c, n: 'oelfels2' if n3(c.x * .3, c.y * .3, c.z * .3) + .5 * n3(c.x * 1.3, c.y, c.z * 1.3) > .2 else 'oelfels'); haufen(w, 1.2, -3.4, 1.9, 1.5, 1.6, 'schwefel', 6, 22, 1.2, .1, .8); haufen(w, 6.4, 5.4, 2.4, 1.5, .7, 'schwefel2', 9, 22, 1.4, .1, .9); w.pop()
+    [brocken(w, 40 + k, R.uniform(.5, 1.2), R.uniform(.4, .8), R.uniform(.5, 1.2), (R.uniform(6, 17), .2, R.uniform(-9, 7)), 3, 9) for k in range(7)]; haufen(w, 3, 9, 5, 4.5, 1.2, 'schwefel2', 8); w.tube(bogen((-6, 3.6, 5), (-3, 1.5, 9), (2, 0, 9), (6, .3, 12), 14), .16, 'bitumen', 8); return w
+
+
+def siedepfannen():
+    """Aufgegebene Pfannenreihe, 30 m: fuenf Siedepfannen in Stufen, uebergelaufen und versalzt, darueber ein halb eingestuerztes Dach, am Ende der gebrochene Schlot."""
+    w = Work(7223); R = w.r
+    def rund(b, t, r=.9, n=6): return [(cx + C(a0 + k / n * PI / 2) * r, cz + S(a0 + k / n * PI / 2) * r) for cx, cz, a0 in ((b - r, t - r, 0), (-b + r, t - r, PI / 2), (-b + r, -t + r, PI), (b - r, -t + r, 1.5 * PI)) for k in range(n + 1)]
+    ecke = rund(3.9, 2.45)
+    for i in range(5):
+        z = -11.4 + 5.7 * i; y = 1.9 + .6 * (4 - i); w.at(.5 * S(i * 2.1), y, z, rz=(.02, -.03, .05, -.02, .16)[i], rx=(0, .02, 0, -.03, .1)[i]); w.loft([[(px * k, h, pz * k) for px, pz in ecke] for k, h in ((.86, -.8), (.95, -.62), (1, .3), (1.05, .38), (1.05, .54), (.96, .54), (.94, .16))], 'gusseisen' if i % 2 else 'blei', 0, .03); haufen(w, 0, 0, 3.6, 2.25, .5 + .3 * (i % 3), 'sinter', i + 3, 26, .4, .2, .8)
+        for px in (-2.6, 0, 2.6):
+            for q in (-1, 1): w.box(.85, y + 4, .8, px, -y / 2 - 2.7, q * 1.6, 'beton', .1, ry=R.uniform(-.05, .05))
+        w.box(.2, 1.1, 1.3, 3.2, -1.5, 0, 'dunkel', .05); w.box(.34, .3, 2.0, 3.25, -.86, 0, 'gusseisen', .05); [w.tube([(3.95, .5, q), (4.1, .1, q), (4.12, -.5 - R.random(), q + .1)], [.16, .13, .03], 'sinter', 7) for q in (R.uniform(-2, 2) for _ in range(9))]; w.pop(); haufen(w, 5.6 + .4 * i, z, 3.0, 2.9, .9 + .35 * (i % 2), 'sinter2' if i % 2 else 'sinter', i * 3 + 1, 22, 2.4, .1, .7)
+    for i in range(7): # Dachbinder: vorn stehen sie, hinten sind sie eingeknickt
+        z = -14.6 + 4.9 * i; k = (0, .04, -.03, .1, .34, .62, 0)[i]; h = 7.6 - 3.4 * max(0, k - .2); top = (k * 6, h + 2.6 - 4 * max(0, k - .2), z + k * 3)
+        for q in (-1, 1): a, b = (q * 5.5, -3, z), (q * 5.5 + k * 5, h, z + k * 2); w.beam(a, b, .32, .4, 'mennige2', .04); w.beam(b, top, .26, .36, 'mennige2', .04); w.box(.9, .5, .9, q * 5.5, .1, z, 'beton', .08)
+        w.beam((-5.5 + k * 5, h, z + k * 2), (5.5 + k * 5, h, z + k * 2), .16, .22, 'gusseisen', .02)
+        if i < 3: [w.beam((x, y, z), (x, y, z + 4.9), .16, .2, 'gusseisen', .02) for x, y in ((-5.4, 7.7), (-2.7, 9.0), (0, 10.3), (2.7, 9.0), (5.4, 7.7))]
+    for x0, x1, z0, z1, n in ((-5.6, -.2, -14.4, -9.9, 5), (.2, 5.6, -14.4, -10.6, 4), (-5.6, -.2, -9.5, -5.2, 4)):
+        for k in range(n): t = k / n; u = 1 / n; w.box(5.9, .07, (z1 - z0) * u * .94, (x0 + x1) / 2, 9.2 + R.uniform(-.04, .06), z0 + (z1 - z0) * (t + u / 2), 'mennige' if R.random() < .7 else 'mennige2', .02, rz=(.45 if x0 < -1 else -.45) + R.uniform(-.02, .02))
+    [w.box(4.6, .07, 1.2, R.uniform(-3, 6), .7 + .5 * R.random(), R.uniform(4, 13), 'mennige2', .02, rx=R.uniform(-.3, .3), ry=R.uniform(-1, 1), rz=R.uniform(-.4, .4)) for _ in range(6)]
+    for k in range(6): z = -13 + 4.4 * k; schief = R.uniform(-.05, .05) if k < 4 else -.3; w.box(1.4, .12, 4.2, 6.2, 2.9 - .32 * k, z, 'gusseisen', .03, rx=schief); w.beam((6.2, -3, z), (6.2, 2.8 - .32 * k, z), .2, .2, 'gusseisen', .02); w.tube([(6.85, 4.0 - .32 * k, z - 2), (6.9, 4.02 - .32 * k, z), (6.85, 4.0 - .32 * k + schief * 3, z + 2)], .05, 'mennige', 6); w.beam((6.85, 2.9 - .32 * k, z), (6.88, 4.0 - .32 * k, z), .07, .07, 'mennige', 0)
+    w.lathe([(2.4, -6), (2.2, 0), (1.95, 4), (1.7, 8.4), (1.75, 9.3), (1.0, 9.0), (1.0, 5)], 'beton', 40, mod=lambda a, i: 1 + .03 * n3(C(a) * 3, S(a) * 3, i) + (.0 if i < 3 else .1 * n3(C(a) * 2.2, S(a) * 2.2, 7))).matrix_world = w.m[-1] @ Matrix.Translation((-1.5, 0, 17.6)); [put(w, w.lathe([(2.0 - .07 * k, 0), (2.16 - .07 * k, 0), (2.16 - .07 * k, .22), (2.0 - .07 * k, .22), (2.0 - .07 * k, 0)], 'gusseisen', 34), (-1.5, 1.2 + 2.2 * k, 17.6)) for k in range(3)]
+    for a, b in (((3.6, .4, -8), (5.2, 6.2, -9.2)), ((3.2, .5, 3), (6.6, 4.4, 1.2))): w.beam(a, b, .1, .1, 'bitumen', 0); w.box(1.3, .24, .16, a[0], a[1], a[2], 'gusseisen', .03, ry=.4)
+    w.box(.34, .5, .34, 5.3, 6.6, -14.4, 'natrium', .06); return w
+
+
+def salzernter():
+    """Eingesunkener Salzernter, 27 m: vorn die Schaeltrommel, vier Schaufelraeder, hinten das Foerderband auf seinem Ausleger. Jemand hat ihn zur Huette gemacht."""
+    w = Work(7237); R = w.r; w.at(0, 2.5, 0, rx=.1, rz=-.06); lg = lambda z: (1 - .34 * max(0, (z - 3) / 5) ** 1.5) * (1 - .22 * max(0, (-z - 3) / 5) ** 1.6)
+    w.loft([[(c * 1.0, 1.9 + e * .9 + .35 * (1 - abs(z) / 8), z) for c, e in ngon(3.3 * lg(z), 2.6 * lg(z), 26, 3.4, 0)] for z in (-8 + 16 * i / 16 for i in range(17))], 'reifen', 1, .05, tints=('reifen', 'reifen', 'haut2'), gap=.09, deep=.06, skip=.04)
+    for q in (-1, 1):
+        for z, r in ((5.0, 3.0), (-5.0, 3.5)):
+            put(w, w.lathe([(r - .3, -.75), (r, -.75), (r + .06, 0), (r, .75), (r - .3, .75), (r - .3, -.75)], 'gusseisen', 54), (q * 4.5, .4, z), hin(X)); put(w, w.lathe([(0, -.95), (.55, -.95), (.72, -.5), (.72, .5), (.55, .95), (0, .95)], 'reifen', 24), (q * 4.5, .4, z), hin(X))
+            for k in range(12): a = k / 12 * 2 * PI; c, e = C(a), S(a); w.beam((q * 4.5, .4 + e * .6, z + c * .6), (q * 4.5, .4 + e * (r - .2), z + c * (r - .2)), .26, .2, 'gusseisen', .03)
+            for k in range(18): a = k / 18 * 2 * PI + .1; w.at(q * 4.5, .4 + S(a) * (r + .22), z + C(a) * (r + .22), rx=-a); w.box(1.7, .16, .62, 0, 0, 0, 'blei', .03); w.pop()
+        w.beam((q * 2.2, 1.6, 6.5), (q * 4.3, .3, 12.2), .5, .7, 'reifen', .06); w.tube([(q * 2.0, 3.6, 6.2), (q * 3.8, 1.5, 11.4)], .17, 'blei', 10); w.tube([(q * 2.0, 3.6, 6.2), (q * 3.0, 2.5, 9)], .28, 'gusseisen', 12)
+    put(w, w.lathe([(0, -4.6), (1.75, -4.6), (1.95, -4.3), (1.95, 4.3), (1.75, 4.6), (0, 4.6)], 'reifen', 44), (0, .1, 12.4), hin(X))
+    for g in range(3):
+        for k in range(46): a = g * 2.094 + k * .3; x = -4.3 + 8.6 * k / 45; w.at(x, .1 + S(a) * 2.15, 12.4 + C(a) * 2.15, rx=-a); w.box(.26, .5, .7, 0, 0, 0, 'blei' if k % 7 else 'gusseisen', .05, top=.6); w.pop()
+    # Ausleger mit Band, am Ende abgeknickt
+    P = [V((0, 4.4, -6)), V((.3, 7.0, -11)), V((.8, 9.4, -15.6)), V((2.6, 6.4, -20)), V((4.6, 1.2, -23))]
+    for a, b in zip(P, P[1:]):
+        for q in (-1, 1):
+            o = V((q * 1.1, 0, 0)); w.beam(a + o, b + o, .2, .26, 'gusseisen', .03); w.beam(a + o + V((0, 1.5, 0)), b + o + V((0, 1.5, 0)), .16, .2, 'gusseisen', .02)
+            for k in range(4): t0, t1 = k / 4, (k + 1) / 4; w.beam(a.lerp(b, t0) + o + V((0, 1.5 * (k % 2), 0)), a.lerp(b, t1) + o + V((0, 1.5 * ((k + 1) % 2), 0)), .1, .1, 'gusseisen', 0)
+        for k in range(5): c = a.lerp(b, (k + .5) / 5); w.tube([c - X * 1.05 + Y * .35, c + X * 1.05 + Y * .35], .17, 'blei', 10)
+        haut(w, lambda u, v, a=a, b=b: tuple(a.lerp(b, u) + V((-.9 + 1.8 * v, .58 - .16 * S(PI * v), 0))), 8, 6, 'dunkel', .05)
+    # Huette obenauf: Ringzelt aus Haeuten, Leiter, Laterne, schlaffe Blase
+    w.lathe([(2.7, 4.6), (2.75, 5.2), (2.5, 6.8), (1.5, 8.1), (.5, 8.7), (.4, 8.9)], 'haut', 64, mod=lambda a, i: 1 - .06 * abs(C(5 * a)) ** 3 * min(1, i) + .02 * n3(C(a) * 3, S(a) * 3, i)).matrix_world = w.m[-1] @ Matrix.Translation((0, 0, 1.2)); [w.tube([(C(a) * r, y, 1.2 + S(a) * r) for r, y in ((2.8, 4.6), (2.82, 5.2), (2.58, 6.8), (1.55, 8.15), (.4, 9.6))], .07, 'reifen', 6) for a in (k / 10 * 2 * PI for k in range(10))]
+    haut(w, lambda u, v: (2.6 + 3.4 * u, 6.9 - 2.3 * u - .5 * S(PI * u) * S(PI * v) + .12 * n3(u * 5, v * 6), -1.6 + 5.2 * v), 14, 18, 'haut2', .05); [w.beam((5.9, -1, z), (6.0, 4.7, z), .13, .13, 'reifen', .02) for z in (-1.5, 3.5)]
+    [w.beam((4.0 + q * .02, -2.4, 7.4 + q * .4), (3.3, 5.0, 7.0 + q * .4), .09, .09, 'reifen', 0) for q in (-1, 1)]; [w.beam((4.0 - .7 * k / 14, -2.2 + 7.2 * k / 14, 7.0 - .4 * k / 14), (4.0 - .7 * k / 14, -2.2 + 7.2 * k / 14, 7.8 - .4 * k / 14), .07, .07, 'reifen', 0) for k in range(15)]
+    blase(w, (-1.4, 12.2, -1.6), 1.5, 3.4, (.3, 1, -.2), 'haut2', 10, 2, True, 5); w.tube([(-.1, 8.7, 1.1), (-1.1, 9.5, -.1), (-1.88, 10.7, -1.28)], .07, 'netz', 6); w.lathe([(0, 0), (.3, .1), (.34, .6), (.2, .85), (0, .9)], 'gaslicht', 18).matrix_world = w.m[-1] @ Matrix.Translation((5.9, 3.7, 3.4)); w.pop()
+    [haufen(w, x, z, a, b, h, m, k, 26, 2.8, .15, .5) for k, (x, z, a, b, h, m) in enumerate(((0, 1, 9, 13, 1.7, 'salz2'), (1, 15.5, 7, 4, 1.9, 'salz'), (5.5, -23, 5, 5, 2.3, 'salz'), (6.5, 6, 4, 4.5, 1.0, 'schlamm'), (-6, -5, 4.5, 5.5, 1.2, 'salz')))]; return w
+
+
+def blasenwrack():
+    """Wrack eines Gasfaengers, 36 m: die Spanten stehen noch, die Haut haengt in Fetzen, der Korb liegt zerbrochen daneben, ein Trichter ragt aus dem Schlamm."""
+    w = Work(7247); R = w.r; L = 18; N = 11; rad = lambda q: 6.8 * max(.05, S(PI * q)) ** .6; ring = lambda q, a, k=1.0: V((C(a) * rad(q) * k + .7 * S(q * 5), S(a) * rad(q) * k * (.84 if S(a) > 0 else 1), -L + 2 * L * q)); w.at(0, 2.2, 0, rx=.1, rz=.07, ry=.05)
+    for i in range(1, N):
+        q = i / N; P = [ring(q, .5 * PI + a) for a in (k / 56 * 2 * PI for k in range(57))]
+        if i in (4, 8): P = P[9:]; e = P[0]; w.tube([e, e + V((.8, -.7, .3)), e + V((2.0, -2.6, .8))], [.2, .18, .08], 'reifen', 8)  # gebrochen, das Ende haengt herab
+        w.tube(P, .21, 'reifen', 8); w.tube([p * .94 + V((0, 0, ring(q, 0).z * .06)) for p in P], .09, 'reifen', 6); [w.beam(P[k], P[k] * .94 + V((0, 0, ring(q, 0).z * .06)), .1, .1, 'reifen', 0) for k in range(3, len(P) - 2, 5)]
+    for j in range(14):
+        a = j / 14 * 2 * PI + .1; k0, k1 = (2, 58) if j % 4 else (2 + int(R.random() * 14), 44 + int(R.random() * 12)); w.tube([ring(k / 60, a + .03 * n3(k * .1, j), 1.01) for k in range(k0, k1)], .1, 'reifen', 6)
+        if j % 3 == 0: w.tube([ring(k / 60, a + .22 + .3 * S(k * .11), 1.02) for k in range(6, 54)], .035, 'netz', 4)
+    for q0, q1, a0, a1, sack, mat in ((.09, .27, .35, 1.9, .9, 'haut'), (.27, .46, 1.35, 3.0, 1.6, 'haut'), (.55, .73, .1, 1.35, 1.2, 'haut2'), (.64, .82, 2.0, 3.3, 1.4, 'haut'), (.36, .55, -.35, .4, .7, 'haut2'), (.82, .9, .5, 2.4, .5, 'haut')):
+        haut(w, lambda u, v, q0=q0, q1=q1, a0=a0, a1=a1, sack=sack: tuple(ring(q0 + (q1 - q0) * u, a0 + (a1 - a0) * v * (1 + .1 * n3(u * 6, a0)), 1.03 - .14 * sack * S(PI * u) * min(1, v * 3) + .02 * n3(u * 9, v * 9)) - V((0, .5 * sack * S(PI * u) * v * v, 0))), 22, 30, mat, .05)
+    for q0, q1 in ((.004, .09), (.91, .996)): haut(w, lambda u, v, q0=q0, q1=q1: tuple(ring(q0 + (q1 - q0) * u, v * 2 * PI, 1.03)), 8, 44, 'haut2', .06)
+    w.pop(); haut(w, lambda u, v: (5.5 + 8 * u, .5 + 1.6 * (1 - u) ** 3 + .45 * abs(n3(u * 4, v * 6, 2)) + .3 * S(v * 17 + 3 * u) * u * .5, -10 + 15 * v + 1.5 * u), 34, 44, 'haut', .06); haut(w, lambda u, v: (-6.5 - 5 * u, .4 + .5 * abs(n3(u * 4, v * 5, 9)), 2 + 9 * v), 20, 26, 'haut2', .06)
+    # der Korb: geflochten, eine Wand eingedrueckt
+    w.at(7.6, 1.3, 9.6, rz=-.5, ry=.5, rx=.12); w.loft([[(c, y, e) for c, e in ngon(1.9 * k, 3.4 * k, 30, 3.2, 0)] for y, k in ((-1.4, .86), (-1.0, .96), (0, 1.0), (1.0, 1.03), (1.2, 1.08), (1.34, 1.08), (1.3, .98), (.2, .94), (-1.0, .9))], 'reifen', 0, .03); [w.tube([(c * 1.02, y, e * 1.02) for c, e in ngon(1.95, 3.45, 30, 3.2, 0)] + [tuple(V((ngon(1.95, 3.45, 30, 3.2, 0)[0][0] * 1.02, y, ngon(1.95, 3.45, 30, 3.2, 0)[0][1] * 1.02)))], .07, 'netz', 6) for y in (-.7, -.35, 0, .35, .7)]; [w.tube([(c, 1.2, e), (c * .7, 3.4, e * .7)], .06, 'netz', 5) for c, e in ngon(1.95, 3.4, 8, 3.2, .2)]; w.box(1.2, .9, 1.0, 0, -.3, 1.4, 'gusseisen', .08); w.pop()
+    # der Fangtrichter: Eisen, Rippen, Schlauch zum Wrack
+    w.at(9.5, 0, -9, rx=-.5, rz=.35); w.lathe([(.55, -4), (.6, 0), (1.0, 1.6), (2.2, 3.4), (3.4, 4.6), (3.7, 4.7), (3.7, 4.9), (3.3, 4.85), (2.0, 3.6), (.8, 1.9), (.4, 0)], 'gusseisen', 48); [w.tube([(C(a) * r, y, S(a) * r) for r, y in ((.66, 0), (1.06, 1.6), (2.28, 3.4), (3.55, 4.65))], .08, 'mennige2', 6) for a in (k / 12 * 2 * PI for k in range(12))]; w.pop(); w.tube(bogen((9.2, 1, -9.3), (6, 3.5, -6), (5, 0, -2), (2, 1.2, -1), 22), .3, 'dunkel', 12)
+    [haufen(w, x, z, a, b, h, m, k + 11, 28, 2.8, .1, .6) for k, (x, z, a, b, h, m) in enumerate(((0, 13, 8, 7, 2.1, 'schlamm'), (0, -3, 8.5, 13, 1.1, 'salz2'), (9, 9, 4.5, 4.5, 1.0, 'schlamm'), (9.5, -9, 3.6, 3.4, 1.0, 'salz')))]; w.lathe([(0, 0), (.3, .1), (.34, .6), (.2, .85), (0, .9)], 'gaslicht', 18).matrix_world = w.m[-1] @ Matrix.Translation((8.6, 2.9, 10.2)); return w
+
+
 KIT = {f.__name__: f for f in (siedetor, siedeturm, kesselhaus, rippentank, rinnenwand, sinterbecken, rinnenberg, krustenbruch, flanschrohr, siedelampe, weiser_malastare, rohrspant, rohrbruecke, stempelpumpe,
-                               blasentor, blasenturm, glockenhaus, gasnest, schlammwand, schlammkegel, gipskamm, krustenplatten, septarie, gaslaterne, weiser_methane, hautspant, kondensatfall, saugglocke)}
+                               blasentor, blasenturm, glockenhaus, gasnest, schlammwand, schlammkegel, gipskamm, krustenplatten, septarie, gaslaterne, weiser_methane, hautspant, kondensatfall, saugglocke, schlackekipper, siedepfannen, salzernter, blasenwrack)}
 
 
 def bauen(KIT):

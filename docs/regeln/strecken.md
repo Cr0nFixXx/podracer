@@ -203,6 +203,7 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 ## Malastare und Mustafar (30.12.2026, 2MR, 2NR)
 
+- **Erzählorte gehören auf ebenes Land auf Pistenhöhe** (31.12.2026, 2MT): Abschnitte mit `tools/ci/eben.ts <strecke>` suchen. Zwei Meter tiefer verschwinden sie hinter der Böschung. In `extra` die letzte Zahl auf 25 setzen, sonst rückt eine Felswand davor. Reicht ein Teil weit nach +x, den Abstand danach wählen.
 - **Ein Belag aus Platten braucht einen gemeinsamen Ton** (31.12.2026, 2MS): Je Platte höchstens 7 % Helligkeit zufällig, nie die Farbe. Rost, Staub und Abrieb kommen aus Rauschen, das über die Fugen läuft. Hängt die Farbe an der Nummer der Platte, entsteht ein Fliesenmuster.
 - **Feines Korn nie aus einer einzelnen Lage Rauschen unter 1 m Kachel:** Zwei Lagen gegeneinander drehen und mit breiterem Rauschen verziehen, sonst sieht man die Wiederholung.
 - **Vier Strecken, vier Bauweisen, kein gemeinsames Teil:** Siedewerk, Gasstecher, Gusswerk, Pegelwärter. Pläne in [malastare.ts](../../src/game/courses/malastare.ts) und [mustafar.ts](../../src/game/courses/mustafar.ts), Brücken und Ränder in [emberBridges.ts](../../src/game/emberBridges.ts).
