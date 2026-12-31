@@ -77,6 +77,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora*
    - [x] *3ZV: Frei schwebende Anbauten an Stiletto, Gabbro, Cicada und Boreas*
    - [ ] *3ZW: Halter für alles, was in den offenen Triebwerken schwebte (alle zwölf umgebauten Racer)*
+   - [ ] *3ZX: Sitze aller 26 Piloten stehen auf dem Wannenboden*
 
 ## Regeln (Nachträge):
 
@@ -102,9 +103,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZW
+**Step:** 3ZX (mit der Nachbesserung an 3ZW)
 
-**Status:** `PENDING_CHECKS`. Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS`. `e93241b` (3ZW) war `FAILED`, behoben im selben Commit wie 3ZX. Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+
+- **Sitzung 33, 3ZX, Sitze:** Das Polster endete an allen 26 Racern 6 bis 18 cm über dem Wannenboden, an zehn berührten Pilot und Sitz gar nichts. Jetzt tragen zwei Schienen (`pedestal` in `podCockpits.ts`, 24 Dreiecke, ab „Hoch“). Neuer Test `Gondel: the seat …`, am alten Stand mit zehn Racern rot.
+- **Sitzung 33, FAIL von `e93241b`:** `Fernstufe: a Gegner keeps the colour …`, Cinder 0,42 und 0,50 bei erlaubten 0,40 (vorher schon 0,36). Der Elektrodenfuß stand auch in der einfachen Gegnerfassung, die Fernstufe tastete dort Stahl statt Lack ab. Fuß nur noch ab `b.q >= 2`, Grenze unverändert. Die Gruppe `Fernstufe` hatte ich vorher nicht gefahren.
 
 - **Sitzung 33, 3ZW, Halter:** In den offenen Triebwerken schwebten 265 kleine Teile auf „Hoch“ und 133 auf „Ultra“ (ab 20 cm Länge), jetzt 33 und 14. Ab 3,5 cm Luft: 155 und 69, jetzt 4 und 0. Kühler mit Bodenwanne, Füße, Träger und Klammern in `bausatz.py` (`stand`, `saddle`, `clip`), die Elektroden des Energie-Binders stehen auf dem Kern statt seitlich an einem Blech. [Bericht](docs/verlauf/teil3/2026-12-31-halter.md).
 - **Sitzung 33, dabei gefunden:** Die Elektrode des Starling schwebte über seinem Emblem, der neue Fuß durchstieß es. Emblem versetzt. Der Test `Anbauten:` greift jetzt ab 20 cm statt ab 1 m, Gegenprobe am alten Stand rot.
@@ -230,7 +234,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **3ZW abschließen:** `gates.sh` für den Commit, danach Rennbild und Quittung.
+2. **3ZW und 3ZX abschließen:** `gates.sh` für den Commit, danach Quittung.
 3. **Bildrate auf „Ultra“** für 3ZQ bis 3ZU messen (`paar27.sh f281349 <neu> "neu alt neu alt" ultra`), nur wenn weniger als 8 GB der Karte fremd belegt sind.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `7a0b78a` geprüft ist.
 
@@ -261,6 +265,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 33, 3ZX:** `podCockpits.ts` (`pedestal`), `podsLoose.ts` (`only`), `unitPods.ts` (ein Test), `pods-baseline.json` (alle 26), `podCellShop.ts` (Fuß erst ab `b.q >= 2`).
 - **Sitzung 33, 3ZW:** `bausatz.py` (`cooler`, `stand`, `saddle`, `clip`), `bauart.py`, `block_a.py`, `block_b.py`, `triebwerk.json` (24 Teile neu gebacken), `podCellShop.ts` (`electrode`, `probe`), `podCells3.ts`, `podLayouts.ts` (Starling), `podHulls.json` und `pods-baseline.json` (elf Racer), `podsLoose.ts` (`POLAR`), `unitPods.ts` (ein Test), `tools/harness/pods.ts` (`bare`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 32, 3ZV:** neu `tools/ci/podsLoose.ts`. `podLayouts.ts` (drei Racer), `podWings.ts` (`feeler`), `podHulls.json` und `pods-baseline.json` (nur diese vier), `unitPods.ts` (ein Test).
 - **Sitzung 32, 3ZU:** `podCockpits.ts` (`belly`, `leanCarrier`, `Strut`), `podKit.ts` (`underside`), `unitPods.ts` (ein Test), `pods-baseline.json` (23 Racer auf „Hoch“, Sextant auf „Ultra“ und als Gegner auf „Extrem“).
@@ -314,7 +319,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 22:05 | 3ZW | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 31.12. 22:28 | 3ZW, 3ZX | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 31.12. 22:23 | 3ZW, 3ZX | Arbeitsstand | Audit aller 26 (`miss_p.sh`), Gruppen `Fernstufe`, `Gondel`, `Anbauten`, `Fahrer`, `Beschriftung`, `Bruchteil`, `Eigene Bauart`, `Schaden: every part`, `Anbauteile`, `Leitwerk`, `Schwebewerk` | PASS | 26 von 26 „ok“, Gabbro 91.964 und Widder 91.970 von 92.000 |
+| 31.12. 22:18 | 3ZW | `e93241b` | `gates.sh` am Stück, CPU-Maschine | FAIL | nur `Fernstufe` (Cinder), die vier anderen Prüfungen grün |
 | 31.12. 21:59 | 3ZW | Arbeitsstand | Audit der zwölf Racer (`miss_p.sh`), Gruppen `Anbauten`, `Anbauteile`, `Bruchteil`, `Zellen`, `Beschriftung`, `night lights`, `Schaden: every part`, `Einl`, `Eigene Bauart`, `Blender`, `nozzle`, `Schwebewerk`, `Leitwerk` | PASS | alle grün, `Beschriftung` erst nach dem Versetzen des Emblems am Starling. Gabbro 91.940, Widder 91.946 von 92.000 |
 | 31.12. 21:24 | 3ZT bis 3ZV | `6f5b0d1` | Rundenfahrt `boonta`, „Niedrig“, WebGPU (`STUFE=low rundefahrt.sh boonta`) | PASS | 1255 Bilder, 58,3 Bilder/s, keine Meldungen |
 | 31.12. 21:20 | 3ZT bis 3ZV | `6f5b0d1` | dieselbe Fahrt auf „Hoch“ | BLOCKED | nach 400 s kein Ergebnis, 15,2 von 16 GB der Karte fremd belegt |
@@ -487,6 +494,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **`/tmp/sync.sh`-Falle (29.12.):** Wer geänderte Dateien gesammelt auf die CPU-Maschine legt, überschreibt dort frische Messdateien mit alten. Nach jedem `miss_p.sh` sofort beide zurückholen (Grund für das FAIL von `cf2c32a`).
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Vor der Pflichtprüfung auch `Beschriftung`, `night lights` und `Schaden: every part` fahren**, sobald ein Racer eine neue Bauart bekommt (Grund für das FAIL von `ecfc03b`). Ein Test bricht beim ersten Racer ab und verdeckt die folgenden.
+- **Vor der Pflichtprüfung auch `Fernstufe` fahren**, sobald sich an den Triebwerken etwas ändert, das nicht lackiert ist (Grund für das FAIL von `e93241b`). Teile, die ein ferner Gegner nicht braucht, erst ab `b.q >= 2` bauen.
 - **Vor der Pflichtprüfung die Gruppe `nozzle` fahren**, sobald ein Racer eine andere Düse bekommt: Der Test zählt die verbauten Bauarten (Grund für das FAIL von `7b8e256`).
 - **Vor der Pflichtprüfung auch `pod contact` fahren**, sobald sich an Kontakten in `physics.ts` etwas ändert (Grund für das FAIL von `c3c7652`).
 - **Pflichtprüfung braucht seit `5ef6ebd` mehr Speicher:** bis zu 2,2 GB je Testprozess (neue Bausätze), acht passen nicht in 16 GB. `pflicht25.sh` startet deshalb fünf. `gates.sh` nennt in diesem Fall keinen Test. Gemeldet an Agent 9E.
@@ -504,7 +512,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZW: Halter in den offenen Triebwerken
+- `THIS` 3ZX: Sitze stehen auf dem Boden. 3ZW: Fernstufe des Cinder behoben
+- `e93241b` 3ZW: Halter in den offenen Triebwerken. Pflichtprüfung nicht bestanden (Fernstufe des Cinder)
 - `fe54c68` Rundenfahrt eingetragen
 - `e7540d1` Quittung für `6f5b0d1`, Bericht
 - `6f5b0d1` 3ZV: Kiel, Kufe, Fühler und Kühlflügel hängen nicht mehr frei

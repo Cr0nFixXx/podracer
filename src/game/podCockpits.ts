@@ -159,6 +159,12 @@ function shell(k: Kit, rows: Row[], rim: MatKey = 'chrome', lining: MatKey = 'in
   return { secs, zA, zB, wMax, hBm, rimY, floorY, hip: V(0, floorY * 0.5, zA + (zB - zA) * 0.4), iB };
 }
 
+/** Two rails that carry the seat on the floor of the tub (3ZX). The cushion used to end 6 to 18 cm above it, pilot and seat hung in the air. */
+function pedestal(k: Kit, hip: THREE.Vector3, floorY: number) {
+  const top = hip.y - 0.105, h = top - floorY + 0.012; if (!k.hi || h < 0.03) return;
+  for (const sd of [-1, 1]) k.pb.add('dark', rbox(0.05, h, 0.38, 0.008), M4.t(hip.x + sd * 0.17, top - h / 2, hip.z + 0.06));
+}
+
 /** Padded bucket seat with headrest. */
 /** `low` = a reclined seat under a closed canopy: it ends at the shoulders. With its head rest it stood out through the glass and the deck (Stiletto, 31.12.2026). */
 function seat(k: Kit, hip: THREE.Vector3, lean = 0, low = false) {
@@ -440,7 +446,7 @@ type Design = (k: Kit) => CockpitInfo;
 const aurora: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.12, 0.1, 0.1, 2.2, 0], [-0.44, 0.5, 0.34, 0.34, 2.3, 0], [-0.34, 0.84, 0.44, 0.5, 2.5, 0], [-0.22, 0.98, 0.4, 0.56, 2.6, 0.5], [-0.06, 1, 0.36, 0.57, 2.6, 0.6], [0.08, 0.95, 0.36, 0.54, 2.6, 0.5], [0.2, 0.82, 0.42, 0.47, 2.4, 0], [0.34, 0.56, 0.36, 0.36, 2.3, 0], [0.45, 0.26, 0.2, 0.2, 2.2, 0], [0.5, 0.05, 0.05, 0.05, 2, 0]]);
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.06, T.zB - 0.2), Math.min(T.wMax * 1.3, 1.4));
   windscreen(k, 'wrap', V(0, T.rimY - 0.2, T.zB - 0.38 * (T.zB - T.zA)), T.wMax * 0.95, 0.72, 0.78);
   // twin streamlined headrest fairings
@@ -480,7 +486,7 @@ const mavik: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.1, 0.1, 0.1, 2.2, 0], [-0.42, 0.52, 0.34, 0.3, 2.4, 0], [-0.3, 0.84, 0.44, 0.46, 2.6, 0], [-0.2, 0.96, 0.42, 0.52, 2.6, 0.42], [-0.04, 1, 0.38, 0.54, 2.6, 0.5], [0.1, 0.92, 0.38, 0.5, 2.6, 0.4], [0.2, 0.76, 0.4, 0.42, 2.4, 0], [0.34, 0.46, 0.3, 0.3, 2.3, 0], [0.45, 0.2, 0.15, 0.15, 2.2, 0], [0.5, 0.06, 0.05, 0.05, 2, 0]]);
   const hip = V(0, T.floorY * 0.42, T.hip.z - 0.06), lean = 0.5;
-  seat(k, hip, lean, true); const P = pilot(k, hip, lean, [V(-0.2 * k.s, hip.y + 0.26, hip.z + 0.62), V(0.2 * k.s, hip.y + 0.26, hip.z + 0.62)]); levers(k, P.hands, T.floorY);
+  seat(k, hip, lean, true); const P = pilot(k, hip, lean, [V(-0.2 * k.s, hip.y + 0.26, hip.z + 0.62), V(0.2 * k.s, hip.y + 0.26, hip.z + 0.62)]); levers(k, P.hands, T.floorY); pedestal(k, hip, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.0), -0.75);
   windscreen(k, 'bubble', V(0, T.rimY - 0.04, (T.zA + T.zB) * 0.5 - 0.02), T.wMax * 0.8, 0.5, (T.zB - T.zA) * 0.56); // narrow canopy over the reclined pilot
   // long nose probe (Bruchteil) that must not ice up: heater coils round the tube, three shields against hail and spray before the collar
@@ -548,7 +554,7 @@ const rattis: Design = (k) => {
 const elana: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.16, 0.12, 0.12, 2.3, 0], [-0.44, 0.56, 0.34, 0.32, 2.4, 0], [-0.32, 0.86, 0.38, 0.44, 2.6, 0.45], [-0.16, 0.94, 0.33, 0.48, 2.6, 0.58], [-0.02, 0.9, 0.32, 0.46, 2.6, 0.5], [0.1, 0.78, 0.36, 0.42, 2.5, 0], [0.26, 0.54, 0.34, 0.32, 2.4, 0], [0.4, 0.3, 0.26, 0.18, 2.2, 0], [0.5, 0.06, 0.08, 0.05, 2, 0]]);
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.06, T.zB - 0.16), Math.min(T.wMax * 1.25, 1.2));
   windscreen(k, 'dome', V(0, T.rimY - 0.02, T.zB - 0.42 * (T.zB - T.zA)), T.wMax * 0.7, 0.36, 0.62);
   pb.add('chrome', lathe(prof([[0.07, 0], [0.05, 0.16], [0.012, 0.42], [0, 0.46]]), k.hi ? 12 : 6, 0), M4.trs(0, -0.03, len * 0.5 - 0.03, 0.2, 0, 0)); // down-turned beak
@@ -574,7 +580,7 @@ const elana: Design = (k) => {
 const gasvaro: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.05, 0.05, 0.05, 2.2, 0], [-0.4, 0.44, 0.3, 0.3, 2.3, 0], [-0.28, 0.82, 0.38, 0.44, 2.5, 0.4], [-0.14, 0.96, 0.34, 0.5, 2.6, 0.56], [0, 0.94, 0.34, 0.5, 2.6, 0.5], [0.12, 0.8, 0.38, 0.44, 2.5, 0], [0.26, 0.56, 0.34, 0.34, 2.3, 0], [0.4, 0.3, 0.2, 0.2, 2.2, 0], [0.5, 0.05, 0.05, 0.05, 2, 0]]);
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.06, T.zB - 0.14), Math.min(T.wMax * 1.2, 1.1));
   windscreen(k, 'bubble', V(0, T.rimY - 0.05, (T.zA + T.zB) * 0.5), T.wMax * 0.86, 0.64, (T.zB - T.zA) * 0.5);
   // spider: a hub ring on the front deck, three cable arms per side
@@ -602,7 +608,7 @@ const gasvaro: Design = (k) => {
 const brute: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.62, 0.34, 0.34, 4.5, 0], [-0.44, 0.94, 0.4, 0.42, 4.5, 0], [-0.3, 1, 0.36, 0.44, 4.5, 0.5], [-0.1, 1, 0.32, 0.42, 4.5, 0.58], [0.06, 0.96, 0.3, 0.38, 4.5, 0.5], [0.18, 0.9, 0.3, 0.32, 4, 0], [0.34, 0.7, 0.2, 0.24, 3.6, 0], [0.5, 0.36, 0.06, 0.1, 3.2, 0]]);
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.5));
   // armoured slit screen: a heavy lower plate and a thin visor bar – the pilot looks through the gap between them
   const sz = T.zB - 0.06, eyeY = P.eye.y, loH = eyeY - 0.2 - T.rimY;
@@ -637,7 +643,7 @@ const bomquad: Design = (k) => {
   if (k.hi) { pb.add('chrome', torus(0.62 * R, 0.022, 6, n), M4.trs(0, 0.2 * hw, 0, HALF, 0, 0)); pb.add('hazard', torus(R, 0.035, 5, n), M4.trs(0, -0.06 * hw, 0, HALF, 0, 0)); pb.add('chrome', boltRing(0.92 * R, 16, 0.02, 0), M4.trs(0, -0.02 * hw, 0, -HALF, 0, 0)); }
   if (k.ultra) for (let i = 0; i < 18; i++) { const a = (i + 0.5) / 18 * Math.PI * 2, rr = 0.535 * R, m = M4.trs(Math.sin(a) * rr, -0.13 * hw, Math.cos(a) * rr * 1, 0, a, 0); pb.add('steel', rbox(0.022, 0.44 * hw, 0.02, 0.006), m); if (i % 3 === 0) pb.add('leather', rbox(0.1, 0.3 * hw, 0.028, 0.012), m.clone().multiply(M4.t(0.08, 0.01, 0.004))); }
   const hip = V(0, -0.3 * hw, -0.12);
-  seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.36 * hw);
+  seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.36 * hw); pedestal(k, hip, -0.36 * hw);
   dash(k, V(0, -0.02 * hw, 0.5 * R - 0.1), 0.7, -0.95);
   windscreen(k, 'bubble', V(0, 0.2 * hw, 0), 0.6 * R, 0.62 * R, 0.6 * R); // full dome
   // four outriggers in an X: a double link, an elbow with a ram, a coil at the tip (Bruchteile)
@@ -654,7 +660,7 @@ const bomquad: Design = (k) => {
 const aldo: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.4, 0.3, 0.3, 3, 0], [-0.44, 0.78, 0.42, 0.42, 3, 0], [-0.32, 0.92, 0.38, 0.48, 3, 0.5], [-0.16, 0.94, 0.33, 0.5, 2.8, 0.58], [-0.02, 0.9, 0.33, 0.48, 2.8, 0.5], [0.1, 0.8, 0.37, 0.43, 2.6, 0], [0.26, 0.6, 0.33, 0.35, 2.5, 0], [0.4, 0.38, 0.23, 0.23, 2.3, 0], [0.5, 0.1, 0.07, 0.08, 2, 0]]);
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.06, T.zB - 0.16), Math.min(T.wMax * 1.25, 1.25));
   windscreen(k, 'dome', V(0, T.rimY - 0.02, T.zB - 0.42 * (T.zB - T.zA)), T.wMax * 0.74, 0.34, 0.58);
   // radiator panels: gill fins on each flank (Bruchteile: a leak costs cooling)
@@ -692,7 +698,7 @@ const teemo: Design = (k) => {
   for (const a of [0, 0.62, -0.62]) { pb.add('dark', rbox(0.34, 0.09, 0.05, 0.012), M4.trs(Math.sin(a) * 0.985 * R, 0.27 * hw, Math.cos(a) * 0.985 * R * sz, 0, a, 0)); pb.add('glass', rbox(0.28, 0.045, 0.02, 0.006), M4.trs(Math.sin(a) * R, 0.27 * hw, Math.cos(a) * R * sz, 0, a, 0)); }
   if (k.ultra) for (let i = 0; i < 18; i++) { const a = (i + 0.5) / 18 * Math.PI * 2, rr = 0.505 * R, m = M4.trs(Math.sin(a) * rr, -0.03 * hw, Math.cos(a) * rr * sz, 0, a, 0); pb.add('steel', rbox(0.022, 0.66 * hw, 0.02, 0.006), m); if (i % 3 === 0) pb.add('leather', rbox(0.1, 0.4 * hw, 0.028, 0.012), m.clone().multiply(M4.t(0.08, 0.01, 0.004))); }
   const hip = V(0, -0.36 * hw, -0.06);
-  seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.4 * hw);
+  seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.4 * hw); pedestal(k, hip, -0.4 * hw);
   dash(k, V(0, 0.08 * hw, 0.4 * R * sz), 0.52, -1.0);
   // hatch lid propped open behind the pilot, with handle and stay
   pb.add('steel', cyl(0.56 * R, 0.56 * R, 0.05, k.hi ? 20 : 10), M4.trs(0, 0.4 * hw + 0.44, -0.56 * R * sz - 0.12, 1.2, 0, 0, 1, 1, 0.92));
@@ -708,7 +714,7 @@ const odo: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.7, 0.36, 0.36, 4.2, 0], [-0.44, 0.96, 0.42, 0.42, 4.2, 0], [-0.3, 1, 0.36, 0.44, 4.2, 0.5], [-0.1, 1, 0.32, 0.42, 4.2, 0.58], [0.06, 0.98, 0.3, 0.4, 4.2, 0.5], [0.2, 0.94, 0.34, 0.36, 4, 0], [0.38, 0.86, 0.3, 0.32, 3.8, 0], [0.5, 0.72, 0.2, 0.26, 3.6, 0]]);
   const step = castStep(k); if (step !== null) castIn(k.pb, 'widder_heck', step, M4.t(0, 0, -1.4)); // (plan step 3ZC: its stern goes with the engines)
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.4));
   windscreen(k, 'wrap', V(0, T.rimY - 0.16, T.zB - 0.36 * (T.zB - T.zA)), T.wMax * 0.9, 0.56, 0.6);
   // ram prow: V blade with hazard stripe + cow-catcher slats (Bruchteil: eats front hits until it drops)
@@ -741,7 +747,7 @@ const odo: Design = (k) => {
 const cyclone: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.62, 0.36, 0.4, 3.6, 0], [-0.42, 0.9, 0.42, 0.5, 3.6, 0], [-0.3, 1, 0.4, 0.56, 3.6, 0.5], [-0.1, 1, 0.36, 0.57, 3.6, 0.6], [0.08, 0.96, 0.36, 0.55, 3.4, 0.5], [0.22, 0.86, 0.42, 0.5, 3, 0], [0.38, 0.62, 0.36, 0.4, 2.6, 0], [0.5, 0.3, 0.2, 0.22, 2.3, 0]]);
-  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.14), Math.min(T.wMax * 1.25, 1.4));
   windscreen(k, 'dome', V(0, T.rimY - 0.02, T.zB - 0.4 * (T.zB - T.zA)), T.wMax * 0.8, 0.4, 0.62);
   // roll hoop behind the pilot with a beacon on top
@@ -774,7 +780,7 @@ const cyclone: Design = (k) => {
 const halo: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.04, 0.04, 0.04, 2.2, 0], [-0.4, 0.4, 0.2, 0.3, 2.3, 0], [-0.26, 0.78, 0.22, 0.48, 2.4, 0.62], [-0.08, 0.94, 0.2, 0.54, 2.5, 0.7], [0.1, 0.9, 0.2, 0.52, 2.5, 0.66], [0.26, 0.66, 0.22, 0.42, 2.4, 0], [0.4, 0.34, 0.18, 0.26, 2.2, 0], [0.5, 0.05, 0.05, 0.05, 2, 0]]);
-  const lean = 0.22; seat(k, T.hip, lean); const P = pilot(k, T.hip, lean); levers(k, P.hands, T.floorY);
+  const lean = 0.22; seat(k, T.hip, lean); const P = pilot(k, T.hip, lean); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.04, T.zB - 0.14), Math.min(T.wMax * 1.2, 1.0));
   windscreen(k, 'bubble', V(0, T.rimY - 0.03, (T.zA + T.zB) * 0.5 - 0.04), T.wMax * 0.94, 0.8 * k.s, (T.zB - T.zA) * 0.57);
   // gimbal: a flat ring round the hull (secondary paint, light strip like the ring wings) on four stub struts
@@ -801,7 +807,7 @@ const manta: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.86, 0.2, 0.3, 3.4, 0], [-0.42, 1, 0.26, 0.4, 3.4, 0], [-0.26, 0.98, 0.26, 0.46, 3.2, 0.56], [-0.06, 0.86, 0.24, 0.48, 3, 0.62], [0.12, 0.66, 0.24, 0.44, 2.8, 0.5], [0.26, 0.46, 0.26, 0.36, 2.6, 0], [0.4, 0.24, 0.16, 0.22, 2.4, 0], [0.5, 0.04, 0.04, 0.05, 2, 0]]);
   const hip = V(0, T.floorY * 0.42, T.hip.z - 0.08), lean = 0.42;
-  seat(k, hip, lean); const P = pilot(k, hip, lean); levers(k, P.hands, T.floorY);
+  seat(k, hip, lean); const P = pilot(k, hip, lean); levers(k, P.hands, T.floorY); pedestal(k, hip, T.floorY);
   dash(k, V(0, T.rimY - 0.04, T.zB - 0.12), Math.min(T.wMax * 1.1, 1.3), -0.8);
   windscreen(k, 'wrap', V(0, T.rimY - 0.2, T.zB - 0.36 * (T.zB - T.zA)), T.wMax * 0.9, 0.66, 0.86);
   // delta wing plates from the nose to the stern tips (Bruchteile: grip)
@@ -847,7 +853,7 @@ const volt: Design = (k) => {
   pb.add('steel', torus(r * Math.sqrt(1 - 0.4 * 0.4), tr * 0.8, 5, Math.max(6, n >> 1), Math.PI), M4.trs(0, cy + 0.4 * r, 0, -HALF, 0, 0)); // rib ring round the back
   if (k.hi) for (const a of [yaw, -yaw, HALF, -HALF, Math.PI - yaw, yaw - Math.PI]) pb.add('copper', sphere(0.05, 8, 6), M4.t(Math.sin(a) * r, cy, Math.cos(a) * r)); // joints on the rim
   const hip = V(0, -0.3 * hw, -0.1);
-  seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.5 * hw);
+  seat(k, hip); const P = pilot(k, hip); levers(k, P.hands, -0.5 * hw); pedestal(k, hip, -0.5 * hw);
   // equipment pack behind the seat: capacitor block, two coils, feed line up the centre rib to the mast
   pb.add('dark', rbox(0.5, 0.3, 0.16, 0.03), M4.t(0, hip.y + 0.2, hip.z - 0.36));
   if (k.hi) {
@@ -878,7 +884,7 @@ const kestrel: Design = k => {
     [0.169, 0.695, 0.306, 0.359, 2.46, 0], [0.317, 0.408, 0.208, 0.274, 2.23, 0], [0.485, 0.155, 0.087, 0.118, 2.37, 0], [0.5, 0.1, 0.05, 0.06, 2.4, 0],
   ]);
   const step = castStep(k); if (step !== null) castIn(k.pb, 'kestrel_heck', step, M4.t(0, 0, -2.14)); // (plan step 3ZC: its stern goes with the engines)
-  seat(k, t.hip, 0.136); const P = pilot(k, t.hip, 0.136); levers(k, P.hands, t.floorY);
+  seat(k, t.hip, 0.136); const P = pilot(k, t.hip, 0.136); levers(k, P.hands, t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0, t.rimY - 0.049, t.zB - 0.263), 1.11);
   windscreen(k, 'wrap', V(0, t.rimY - 0.117, 0.017), 0.81, 0.729, 0.927);
   pb.add('dark', torus(0.622, 0.065, 5, hi ? 26 : 10, Math.PI), M4.trs(0, 0.401, t.zA + 0.08, -0.145));
@@ -928,7 +934,7 @@ const vanta: Design = k => {
     [-0.146, 0.956, 0.374, 0.49, 2.18, 0.57], [0, 1, 0.351, 0.505, 2.12, 0.615], [0.169, 0.938, 0.334, 0.447, 2.41, 0.49],
     [0.308, 0.739, 0.366, 0.319, 2.4, 0], [0.449, 0.373, 0.235, 0.192, 2.44, 0], [0.5, 0.099, 0.106, 0.061, 2, 0],
   ]);
-  seat(k, t.hip, 0.211); const P = pilot(k, t.hip, 0.211); levers(k, P.hands, t.floorY);
+  seat(k, t.hip, 0.211); const P = pilot(k, t.hip, 0.211); levers(k, P.hands, t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0, t.rimY - 0.042, t.zB - 0.37), 1.214);
   windscreen(k, 'bubble', V(0, t.rimY - 0.058, -0.074), 0.937, 0.867, 1.14);
   const hoop = (r: number, w: number) => torus(r, w, hi ? 7 : 4, hi ? 38 : 15).scale(1, 1.285, 1).rotateX(1.383);
@@ -968,7 +974,7 @@ const codex: Design = k => {
     [-0.172, 0.979, 0.517, 0.552, 2.5, 0.481], [-0.051, 1, 0.416, 0.561, 2.25, 0.639], [0.106, 0.95, 0.394, 0.511, 2.3, 0.57],
     [0.173, 0.886, 0.353, 0.461, 2.4, 0], [0.357, 0.596, 0.244, 0.384, 2.2, 0], [0.5, 0.148, 0.073, 0.128, 2.9, 0],
   ]);
-  seat(k, t.hip, 0.13); const p = pilot(k, t.hip, 0.13); levers(k, p.hands, t.floorY);
+  seat(k, t.hip, 0.13); const p = pilot(k, t.hip, 0.13); levers(k, p.hands, t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0, t.rimY - 0.063, t.zB - 0.263), 1.14);
   windscreen(k, 'wrap', V(0, t.rimY - 0.09, 0.184), 0.867, 0.457, 0.944);
   pb.add('dark', fin([[-2.34, 0.068], [-1.181, 0.243], [-0.913, 0.843], [-1.19, 0.884]], 0.526), M4.t(0, 0.035, 0));
@@ -1010,7 +1016,7 @@ const vesper: Design = k => {
     [-0.1, 0.959, 0.38, 0.578, 2, 0.6], [0.069, 1, 0.354, 0.553, 2, 0.581], [0.204, 0.922, 0.371, 0.49, 2, 0],
     [0.394, 0.45, 0.179, 0.297, 2.27, 0], [0.5, 0.071, 0.041, 0.085, 2.1, 0],
   ]);
-  seat(k, t.hip, 0.292); const p = pilot(k, t.hip, 0.292); levers(k, p.hands, t.floorY);
+  seat(k, t.hip, 0.292); const p = pilot(k, t.hip, 0.292); levers(k, p.hands, t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0, t.rimY - 0.053, t.zB - 0.258), 0.995);
   windscreen(k, 'bubble', V(0, 0.233, -0.22), 0.796, 0.768, 1.201);
   pb.add('steel', torus(0.326, 0.061, 6, hi ? 22 : 9), M4.t(0, 0, -1.828));
@@ -1040,7 +1046,7 @@ const bastion: Design = k => {
     [0, 0.948, 0.391, 0.513, 4.5, 0.538], [0.121, 0.869, 0.354, 0.484, 4.3, 0.446], [0.239, 0.848, 0.377, 0.458, 5.4, 0],
     [0.43, 0.723, 0.252, 0.336, 5.4, 0], [0.5, 0.571, 0.147, 0.188, 6.5, 0],
   ]);
-  seat(k, t.hip); const p = pilot(k, t.hip); levers(k, p.hands, t.floorY);
+  seat(k, t.hip); const p = pilot(k, t.hip); levers(k, p.hands, t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0, t.rimY - 0.074, t.zB - 0.313), 1.398);
   windscreen(k, 'wrap', V(0, 0.277, 0.139), 0.946, 0.628, 0.942);
   for (const z of [-1.217, -0.92]) pb.add('dark', torus(0.713, 0.072, 6, hi ? 22 : 10, Math.PI), M4.t(0, 0.424, z));
@@ -1077,7 +1083,7 @@ const gpt01: Design = k => {
     [0,0.912,0.394,0.558,3.4,0.626],[0.183,0.698,0.29,0.551,3.1,0.386],[0.289,0.535,0.198,0.514,3.6,0],
     [0.451,0.314,0.064,0.406,4.4,0],[0.5,0.253,0.04,0.335,4.7,0],
   ]);
-  seat(k,t.hip,0.171); const p = pilot(k,t.hip,0.171); levers(k,p.hands,t.floorY);
+  seat(k,t.hip,0.171); const p = pilot(k,t.hip,0.171); levers(k,p.hands,t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0,t.rimY-0.054,t.zB-0.29), 1.051);
   windscreen(k,'bubble',V(0,0.231,-0.186),0.751,0.761,1.322);
   pb.add('dark',rbox(0.486,0.21,0.124),M4.t(0,-0.167,2.166));
@@ -1125,7 +1131,7 @@ const silex: Design = k => {
     [-0.03,0.975,0.298,0.599,2.8,0.683],[0.078,0.871,0.292,0.551,2.4,0.557],
     [0.188,0.695,0.311,0.38,2.2,0],[0.273,0.431,0.271,0.264,2,0],[0.41,0.09,0.072,0.079,2,0],
   ]);
-  seat(k,t.hip,0.235); const p = pilot(k,t.hip,0.235); levers(k,p.hands,t.floorY);
+  seat(k,t.hip,0.235); const p = pilot(k,t.hip,0.235); levers(k,p.hands,t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0,t.rimY-0.034,t.zB-0.249), 1.051);
   windscreen(k,'wrap',V(0,0.187,-0.061),0.713,0.567,1.19);
   for (const s of [-1,1]) {
@@ -1162,7 +1168,7 @@ const nautil: Design = k => {
   const hip = V(0, 0.042, -0.446);
   seat(k,hip,0.153);
   const p = pilot(k,hip,0.153);
-  levers(k,p.hands,t.floorY);
+  levers(k,p.hands,t.floorY); pedestal(k, hip, t.floorY);
   dash(k, V(0,0.157,0.544), 1.175);
   windscreen(k,'wrap',V(0,0.181,0.162),0.824,0.293,0.718);
   pb.add('steel',tube([V(-0.786,0.178,-0.968),V(-0.571,0.935,-1.041),V(0,1.159,-1.193),V(0.571,0.935,-1.041),V(0.786,0.178,-0.968)],0.069,hi?24:10,7));
@@ -1207,7 +1213,7 @@ const vortex: Design = k => {
     [-0.09,0.964,0.311,0.537,2.8,0.61],[0.088,0.885,0.275,0.53,3,0.524],[0.212,0.799,0.23,0.506,2.8,0],
     [0.363,0.645,0.128,0.373,3.3,0],[0.481,0.382,0.054,0.302,4.3,0],[0.5,0.273,0.024,0.212,3.9,0],
   ]);
-  seat(k,t.hip,0.16); const p=pilot(k,t.hip,0.16); levers(k,p.hands,t.floorY);
+  seat(k,t.hip,0.16); const p=pilot(k,t.hip,0.16); levers(k,p.hands,t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0,t.rimY-0.044,t.zB-0.362), 1.131);
   windscreen(k,'wrap',V(0,0.207,0.146),0.828,0.384,1.216);
   pb.add('steel',tube([V(-0.612,0.26,-1.331),V(-0.519,0.943,-1.37),V(0,1.098,-1.381),
@@ -1253,7 +1259,7 @@ const khepra: Design = k => {
     [-0.163,0.982,0.431,0.558,2.13,0.442],[0,1,0.389,0.569,2,0.56],[0.126,0.966,0.339,0.538,2.2,0.397],
     [0.279,0.851,0.296,0.462,2.61,0],[0.456,0.484,0.159,0.267,3,0],[0.5,0.183,0.086,0.135,3,0],
   ]);
-  seat(k,t.hip,0.077); const p=pilot(k,t.hip,0.077); levers(k,p.hands,t.floorY);
+  seat(k,t.hip,0.077); const p=pilot(k,t.hip,0.077); levers(k,p.hands,t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0,t.rimY-0.051,t.zB-0.333), 1.236);
   windscreen(k,'bubble',V(0,0.265,-0.097),0.828,0.774,1.023);
   pb.add('steel',torus(1,0.064,5,hi?42:16),M4.trs(0,-0.102,0,HALF,0,0,1.248,1.75,1.1));
@@ -1305,7 +1311,7 @@ const helix: Design = k => {
     [0.378,0.298,0.094,0.228,3.15,0],[0.5,0.062,0.039,0.069,3.7,0],
   ]);
   const step = castStep(k); if (step !== null) castIn(k.pb, 'helix_heck', step, M4.t(0, 0, -2.305)); // (plan step 3ZC: its stern goes with the engines)
-  seat(k,t.hip,0.292);const p=pilot(k,t.hip,0.292);levers(k,p.hands,t.floorY);
+  seat(k,t.hip,0.292);const p=pilot(k,t.hip,0.292);levers(k,p.hands,t.floorY); pedestal(k, t.hip, t.floorY);
   dash(k, V(0,t.rimY-0.05,t.zB-0.295), 0.926);
   windscreen(k,'fly',V(0,0.214,0.47),0.671,0.293,0.816);
   for (const s of [-1,1]) {
@@ -1354,6 +1360,7 @@ const cinder: Design = k => {
   ], 'leather', 'carbon');
   seat(k,t.hip,0.182);
   const p = rider(k,t.hip,0.182,[V(-0.27,0.14,-0.03),V(0.27,0.14,-0.03)],t.floorY);
+  pedestal(k, t.hip, t.floorY);
   dash(k, V(0, p.eye.y - 0.4, p.eye.z + 0.7), 1);
   windscreen(k,'dome',V(0,0.191,0.373),0.811,0.324,1.339);
   pb.add('steel',tube([V(-0.584,0.29,-0.965),V(-0.512,0.806,-1.102),V(-0.293,1.013,-1.165),

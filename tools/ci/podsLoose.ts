@@ -55,13 +55,13 @@ function search(where: string, list: Piece[], min: number): Loose[] {
 }
 
 /** Parts of at least `min` metres that touch nothing (up to about 2 cm of air count as touching). */
-export function looseParts(def: PodDef, seg: number, min = 0.35): Loose[] {
+export function looseParts(def: PodDef, seg: number, min = 0.35, /** search only one of the two, half the time */ only?: 'cockpit' | 'engine'): Loose[] {
   const a = assembleHero(def, seg, PILOTS.find(p => p.id === def.pilotId)!.head), b = a.banks[0], none = new THREE.Vector3(), solid = ([k]: [string, THREE.BufferGeometry]) => !/glass|holo/.test(k);
   const bank: Piece[] = [...b.buckets].filter(solid).map(([key, g]) => ({ g, off: b.pivot, key }));
   if (b.flapHardware) bank.push({ g: b.flapHardware, off: b.pivot, key: 'hinges' }); if (b.rams) bank.push({ g: b.rams, off: b.pivot, key: 'rams' });
   for (const e of b.engines) { const at = b.pivot.clone().add(e.off); bank.push({ g: e.geo.fan, off: at.clone().setZ(at.z + e.geo.fanZ), key: 'fan' }, { g: e.geo.petals, off: at, key: 'nozzle' }); for (const f of e.flaps) bank.push({ g: f.geo, off: b.pivot, key: 'flap' }); }
   // (the rim of a canopy holds on to glass, the core of a nozzle sits in the fire, flaps with their hinges and rams move, a wheel needs its clearance)
-  return [...search('cockpit', [...a.cockpit].filter(solid).map(([key, g]) => ({ g, off: none, key })), min).filter(l => l.keys !== 'chrome'), ...search('engine', bank, min).filter(l => !/^((nozzle|flap|hinges|rams|fan)(\+|$))+$/.test(l.keys))];
+  return [...(only === 'engine' ? [] : search('cockpit', [...a.cockpit].filter(solid).map(([key, g]) => ({ g, off: none, key })), min).filter(l => l.keys !== 'chrome')), ...(only === 'cockpit' ? [] : search('engine', bank, min).filter(l => !/^((nozzle|flap|hinges|rams|fan)(\+|$))+$/.test(l.keys)))];
 }
 
 if (process.env.POD && process.argv[1]?.includes('podsLoose')) {

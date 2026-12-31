@@ -1221,7 +1221,11 @@ export function podTests({ test, ok, eq }: Bench) {
     // (plan step 3ZV) the keel of the Stiletto, the skid of the Gabbro, the feelers of the Cicada and the vanes of the Boreas hung 5 to 12 cm off
     // the engine: it had become slimmer, they had not. tools/ci/podsLoose.ts lists every loose part of a racer.
     // (3ZW) so did 250 small ones inside: boxes and looms without a mount, cooler plates without a tray, the couplings of the energy binder.
-    for (const def of PODS) { if (!(def.id in FRAMES)) continue; const loose = looseParts(def, 28, 0.2).filter(l => l.where === 'engine' && l.gap >= 0.04); ok(!loose.length, `${def.id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
+    for (const def of PODS) { if (!(def.id in FRAMES)) continue; const loose = looseParts(def, 28, 0.2, 'engine').filter(l => l.gap >= 0.04); ok(!loose.length, `${def.id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
+  });
+  test('Gondel: the seat of every pilot stands on the floor of the tub', () => {
+    // (plan step 3ZX) the cushion ended 6 to 18 cm above it: in ten of the 26 racers pilot and seat touched nothing at all
+    const bad: string[] = []; for (const def of PODS) for (const l of looseParts(def, 24, 0.8, 'cockpit')) if (/leather/.test(l.keys) && /suit/.test(l.keys)) bad.push(`${def.id}: ${(l.gap * 100).toFixed(1)} cm of air`); ok(!bad.length, bad.join(' · '));
   });
   test('Leitwerk: the tails from Blender keep the outline of the plain ones and taper to a thin edge', () => {
     for (const [name, z, y] of [['starling_finne', [0, 1.25], [0, 1.18]], ['stiletto_finne', [0, 0.95], [0, 0.98]]] as const) {

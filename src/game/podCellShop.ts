@@ -117,6 +117,7 @@ export function electrode(b: Bau, x: number, y: number, z: number, s: number, di
   for (const d of SIDES) {
     const l = 0.44 * s, m = M4.t(d * (x - l), y, z).multiply(M4.trs(0, 0, 0, 0, d * HALF)), u = l / 0.44;
     // (3ZW) its mount: a block for a short way, two splayed struts for a long one. Without it the coupling hung in the air once the sheets had flown off
+    if (b.q < 2) foot = 0; // (a plain Gegner does without: the far stage samples its surface and took the steel for a change of colour, Cinder)
     if (foot > 0.12) for (const k of SIDES) b.put('steel', pipeOn([V(k * 0.05 * s, 0, -0.005), V(k * 0.13 * s, 0, -0.015 - foot)], 0.02 + 0.012 * s, b.q >= 3 ? 10 : 6), m, ALLOY.graphite); else if (foot) b.put('steel', b.q >= 3 ? rbox(0.17 * s, 0.15 * s, foot + 0.02, 0.01) : new THREE.BoxGeometry(0.17 * s, 0.15 * s, foot + 0.02), m.clone().multiply(M4.t(0, 0, -0.005 - foot / 2)), ALLOY.graphite);
     b.put('dark', rbox(0.26 * s, 0.24 * s, 0.07, 0.014), m.clone().multiply(M4.t(0, 0, 0.02))); const p: [number, number, (0 | 1)?][] = [[0.07 * u, 0.05]];
     for (let i = 0; i < discs; i++) { const t = 0.06 * u + i * 0.034 * u; p.push([0.1 * u, t], [0.1 * u, t + 0.012 * u], [0.066 * u, t + 0.02 * u]); } b.turn('chrome', m, [...p, [0.05 * u, 0.06 * u + discs * 0.034 * u], [0, 0.065 * u + discs * 0.034 * u]], 18, ALLOY.polished);
