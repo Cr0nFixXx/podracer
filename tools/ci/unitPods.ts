@@ -1171,6 +1171,35 @@ export function podTests({ test, ok, eq }: Bench) {
       ok(share(v => v < 0.3) > 0.1, `${name}: ${Math.round(share(v => v < 0.3) * 100)} % of the corners still have their paint`); // (the shader squares it: 0.3 is a chip here and there)
     }
   });
+  // 31.12.2026: the head rest of the Stiletto stood in the air behind its canopy, and below every gondola hung a board that nothing held
+  test('Gondel: the seat of a closed cockpit stays inside, the lift unit hangs on struts that reach the hull', () => {
+    const box = (g: THREE.BufferGeometry | undefined) => { if (!g) return undefined; g.computeBoundingBox(); return g.boundingBox!; };
+    forge(1, () => {
+      for (const def of PODS) {
+        const L = podLayout(def), c = cockpitGeo(L, 40, PILOTS.find(p => p.id === def.pilotId)!.head, 2), leather = box(c.parts.get('leather')), glass = box(c.parts.get('glass'));
+        if (def.id === 'mavik') {
+          ok(!!leather && !!glass, 'Stiletto: no seat or no canopy');
+          ok(leather!.max.y < glass!.max.y && leather!.min.z > glass!.min.z - 0.12, `Stiletto: seat up to y ${leather!.max.y.toFixed(2)} and back to z ${leather!.min.z.toFixed(2)}, canopy ${glass!.max.y.toFixed(2)} and ${glass!.min.z.toFixed(2)}`);
+        }
+      }
+    });
+    // the pieces of the carrier: as deep as the board was, a strut is one metre long and gets its length from the hull above it
+    for (const name of ['hub_spule', 'hub_glied', 'hub_ecke']) for (const q of cast(name, 1)) { const b = box(q.geo)!; ok(b.min.y > -0.06 && b.max.y < 0.08, `${name}/${q.key}: from ${b.min.y.toFixed(3)} to ${b.max.y.toFixed(3)} m`); }
+    const long = Math.max(...cast('hub_strebe', 1).map(q => box(q.geo)!.max.y)); ok(Math.abs(long - 1) < 0.01, `strut ${long.toFixed(3)} m`);
+    const pb = new PartBuilder(); pb.add('hull', rbox(1, 0.4, 2, 0.02), new THREE.Matrix4().makeTranslation(0, 0.5, 0));
+    const under = pb.underside('hull', 0.45, 0.95); ok(under !== undefined && Math.abs(under - 0.3) < 0.03, `underside of a box at 0.30 m: ${under}`);
+    ok(pb.underside('glass', 0, 0) === undefined, 'nothing there, nothing found');
+  });
+
+  // 31.12.2026: tails of the gondolas were outlines pulled to one thickness. They are built parts now and must keep the outline the hull was measured with
+  test('Leitwerk: the tails from Blender keep the outline of the plain ones and taper to a thin edge', () => {
+    for (const [name, z, y] of [['starling_finne', [0, 1.25], [0, 1.18]], ['stiletto_finne', [0, 0.95], [0, 0.98]]] as const) {
+      const b = new THREE.Box3(); for (const q of cast(name, 1)) { q.geo.computeBoundingBox(); b.union(q.geo.boundingBox!); }
+      ok(b.min.z > z[0] - 0.04 && b.max.z < z[1] + 0.02 && b.max.y < y[1] + 0.04 && b.max.y > y[1] - 0.05, `${name}: z ${b.min.z.toFixed(2)} … ${b.max.z.toFixed(2)}, up to ${b.max.y.toFixed(2)}`);
+      const skin = cast(name, 1).filter(q => q.key === 'hull' || q.key === 'hull2'), wide = (lo: number, hi: number) => Math.max(...skin.flatMap(q => { const p = q.geo.attributes.position, r: number[] = [0]; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.2 && p.getY(i) < 0.5 && p.getZ(i) >= lo && p.getZ(i) < hi) r.push(Math.abs(p.getX(i))); return r; }));
+      const rear = wide(z[0] - 0.05, z[0] + 0.06), mid = wide(z[1] * 0.4, z[1] * 0.8); ok(mid > 0.025 && rear < mid * 0.55, `${name}: ${(mid * 2000).toFixed(0)} mm thick in the middle, ${(rear * 2000).toFixed(0)} mm at the trailing edge`);
+    }
+  });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');
   });

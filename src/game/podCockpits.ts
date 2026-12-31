@@ -157,11 +157,12 @@ function shell(k: Kit, rows: Row[], rim: MatKey = 'chrome', lining: MatKey = 'in
 }
 
 /** Padded bucket seat with headrest. */
-function seat(k: Kit, hip: THREE.Vector3, lean = 0) {
+/** `low` = a reclined seat under a closed canopy: it ends at the shoulders. With its head rest it stood out through the glass and the deck (Stiletto, 31.12.2026). */
+function seat(k: Kit, hip: THREE.Vector3, lean = 0, low = false) {
   const m = (x: number, y: number, z: number, rx: number) => M4.trs(hip.x + x, hip.y + y, hip.z + z, rx - lean, 0, 0);
   k.pb.add('leather', rbox(0.56, 0.12, 0.5, 0.05), m(0, -0.06, 0.08, 0));
-  k.pb.add('leather', rbox(0.56, 0.7, 0.12, 0.06), m(0, 0.3 * Math.cos(lean), -0.2 - 0.3 * Math.sin(lean), -0.15));
-  if (k.hi) k.pb.add('leather', rbox(0.3, 0.2, 0.12, 0.05), m(0, 0.78 * Math.cos(lean), -0.27 - 0.78 * Math.sin(lean), -0.15));
+  const back = low ? 0.19 : 0.3; k.pb.add('leather', rbox(0.56, low ? 0.44 : 0.7, 0.12, 0.06), m(0, back * Math.cos(lean), -0.2 - back * Math.sin(lean), -0.15));
+  if (k.hi && !low) k.pb.add('leather', rbox(0.3, 0.2, 0.12, 0.05), m(0, 0.78 * Math.cos(lean), -0.27 - 0.78 * Math.sin(lean), -0.15));
   if (k.ultra) {
     // The works racer has a bolted bucket, side bolsters and a five-point harness. It is visible in the cockpit camera.
     for (const sd of [-1, 1]) {
@@ -176,7 +177,7 @@ function seat(k: Kit, hip: THREE.Vector3, lean = 0) {
     k.pb.add('glow', rbox(0.032, 0.011, 0.008), m(0.025, 0.268, 0.269, -0.12));
     k.pb.add('chrome', rbox(0.15, 0.022, 0.024, 0.006), m(0, 0.108, 0.196, -0.25));
   }
-  if (k.seg >= 24) for (const sd of [-1, 1]) {
+  if (k.seg >= 24 && !low) for (const sd of [-1, 1]) {
     const x = 0.244 * sd;
     k.pb.add('steel', tube([V(x, 0.027, -0.164), V(x, 0.495, -0.238), V(x * 0.52, 0.75, -0.309)], 0.021, 9, 5), m(0, 0, 0, 0));
     k.pb.add('dark', rbox(0.078, 0.159, 0.246), m(x, 0.47, -0.19, -0.15));
@@ -377,6 +378,22 @@ function tubAnchors(k: Kit, T: Tub) {
 }
 /** Belly repulsor plate with glow strip. */
 function belly(k: Kit, w: number, l: number, y: number, z: number) {
+  const step = forgeLevel() && k.thrift < 2 ? castStep(k) : null;
+  if (step !== null) { // (plan step 3ZR, leitwerk.py) an open carrier: rails link by link, coils in their pans, corners strutted to the hull
+    // three racers stand close to their limit on „Ultra“ once every part of the player is fitted (tools/ci/pods.ts): plainer coils and rails for them
+    const tight = forgeLevel() === 1 && (k.id === 'aurora' || k.id === 'brute' || k.id === 'odo'), plain: CastStep = tight ? 0 : step;
+    const add = (name: string, m: THREE.Matrix4, at = step) => castIn(k.pb, name, at, m), coils = l > w * 1.5 ? 3 : 2, r = Math.min(w * 0.4, l / coils * 0.44) / 0.4, rail = w / 2 - 0.028, end = l / 2 - 0.046, links = Math.max(2, Math.round((end * 2 - 0.09) / 0.3)), long = (end * 2 - 0.09) / links;
+    for (let i = 0; i < coils; i++) add('hub_spule', M4.trs(0, y, z + (i - (coils - 1) / 2) * (l - 0.1) / coils, 0, 0, 0, r, 1, r), plain);
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < links; i++) add('hub_glied', M4.trs(s * rail, y, z + (i - (links - 1) / 2) * long, 0, 0, 0, s, 1, long / 0.3), plain);
+      for (const e of [-1, 1]) {
+        const foot = y + 0.058, hull = k.pb.underside('hull', s * (rail - 0.03), z + e * end) ?? y + 0.2, tall = Math.min(0.7, Math.max(0.05, hull + 0.05 - foot));
+        add('hub_ecke', M4.trs(s * rail, y, z + e * end, 0, 0, 0, s, 1, e)); add('hub_strebe', M4.trs(s * (rail - 0.006), foot, z + e * (end - 0.006), 0, 0, 0, s, tall, e));
+      }
+    }
+    for (let i = 0; i <= coils; i++) { const at = i === 0 ? -end : i === coils ? end : (i - coils / 2) * (l - 0.1) / coils; k.pb.add('steel', cyl(0.016, 0.016, rail * 2 - 0.03, forgeLevel() === 2 ? 16 : tight ? 6 : 10).rotateZ(HALF), M4.t(0, y - 0.002, z + at)); }
+    return;
+  }
   k.pb.add('dark', rbox(w, 0.07, l, 0.03), M4.t(0, y, z));
   if (forgeLevel() && k.thrift < 2) { // lifting coils in their pans: copper windings round a light, as deep as the plain strip was
     const full = forgeLevel() === 2, n = l > w * 1.5 ? 3 : 2, r = Math.min(w * 0.4, l / n * 0.44), fine = full ? 40 : 20;
@@ -446,7 +463,7 @@ const mavik: Design = (k) => {
   const { hw, len, pb } = k;
   const T = shell(k, [[-0.5, 0.1, 0.1, 0.1, 2.2, 0], [-0.42, 0.52, 0.34, 0.3, 2.4, 0], [-0.3, 0.84, 0.44, 0.46, 2.6, 0], [-0.2, 0.96, 0.42, 0.52, 2.6, 0.42], [-0.04, 1, 0.38, 0.54, 2.6, 0.5], [0.1, 0.92, 0.38, 0.5, 2.6, 0.4], [0.2, 0.76, 0.4, 0.42, 2.4, 0], [0.34, 0.46, 0.3, 0.3, 2.3, 0], [0.45, 0.2, 0.15, 0.15, 2.2, 0], [0.5, 0.06, 0.05, 0.05, 2, 0]]);
   const hip = V(0, T.floorY * 0.42, T.hip.z - 0.06), lean = 0.5;
-  seat(k, hip, lean); const P = pilot(k, hip, lean, [V(-0.2 * k.s, hip.y + 0.26, hip.z + 0.62), V(0.2 * k.s, hip.y + 0.26, hip.z + 0.62)]); levers(k, P.hands, T.floorY);
+  seat(k, hip, lean, true); const P = pilot(k, hip, lean, [V(-0.2 * k.s, hip.y + 0.26, hip.z + 0.62), V(0.2 * k.s, hip.y + 0.26, hip.z + 0.62)]); levers(k, P.hands, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.0), -0.75);
   windscreen(k, 'bubble', V(0, T.rimY - 0.04, (T.zA + T.zB) * 0.5 - 0.02), T.wMax * 0.8, 0.5, (T.zB - T.zA) * 0.56); // narrow canopy over the reclined pilot
   // long nose probe (Bruchteil) that must not ice up: heater coils round the tube, three shields against hail and spray before the collar
@@ -461,7 +478,8 @@ const mavik: Design = (k) => {
   });
   // one tall swept dorsal fin (Bruchteil)
   part(k, 'fin', V(0, T.rimY + 0.5, -len * 0.3), g => {
-    g.add('hull', fin([[0, 0], [0.95, 0], [0.4, 0.95], [0.08, 0.98]], 0.05), M4.t(0, 0.28 * hw, -len * 0.5 + 0.12), SEC);
+    const step = castStep(k), m = M4.t(0, 0.28 * hw, -len * 0.5 + 0.12); if (step !== null) { castIn(g, 'stiletto_finne', step, m); return; } // (plan step 3ZR: leitwerk.py, same outline)
+    g.add('hull', fin([[0, 0], [0.95, 0], [0.4, 0.95], [0.08, 0.98]], 0.05), m, SEC);
     if (k.hi) g.add('glow', sphere(0.03, 6, 4), M4.t(0, 0.28 * hw + 0.98, -len * 0.5 + 0.22));
   });
   if (k.hi) for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) pb.add('dark', rbox(0.02, 0.12 * hw, 0.16, 0.006), M4.trs(sd * hw * 0.97, -0.02, -len * 0.16 + i * 0.2, 0, sd * 0.5, 0));
@@ -521,12 +539,15 @@ const elana: Design = (k) => {
   for (const sd of [-1, 1]) part(k, sd < 0 ? 'wingL' : 'wingR', V(sd * hw * 1.3, 0, -0.1 * len), g => {
     const w = foil([[0, 0], [0.78, 0.62], [0.86, 0.92], [0.52, 0.86], [0, 0.46]], 0.035, 0.01); w.rotateX(-HALF); // x = outwards, shape +y = backwards
     const m = M4.trs(sd * hw * 0.9, 0.02, 0.12 * len, 0, 0, sd * 0.14); if (sd < 0) m.multiply(M4.mirrorX());
-    g.add('hull', w, m, SEC);
-    if (k.hi) g.add('glow', sphere(0.028, 6, 4), M4.t(sd * (hw * 0.9 + 0.84), 0.13, 0.12 * len - 0.9));
+    const step = castStep(k); if (step !== null) { w.dispose(); castIn(g, 'starling_schwinge', step, m); } else g.add('hull', w, m, SEC); // (plan step 3ZR: leitwerk.py, same outline)
+    if (k.hi && step === null) g.add('glow', sphere(0.028, 6, 4), M4.t(sd * (hw * 0.9 + 0.84), 0.13, 0.12 * len - 0.9));
   });
-  part(k, 'fin', V(0, 0.9, -0.3 * len), g => g.add('hull', fin([[0, 0], [1.25, 0], [0.5, 1.12], [0.1, 1.18]], 0.06), M4.t(0, 0.3 * hw, -0.5 * len + 0.06), SEC));
+  part(k, 'fin', V(0, 0.9, -0.3 * len), g => { const step = castStep(k), m = M4.t(0, 0.3 * hw, -0.5 * len + 0.06); if (step !== null) castIn(g, 'starling_finne', step, m); else g.add('hull', fin([[0, 0], [1.25, 0], [0.5, 1.12], [0.1, 1.18]], 0.06), m, SEC); });
   // split tail air-brake petals (Bruchteil: braking)
-  for (const sd of [-1, 1]) part(k, sd < 0 ? 'petalL' : 'petalR', V(sd * 0.3, 0, -0.5 * len - 0.2), g => g.add('hull', rbox(0.04, 0.42 * hw, 0.5, 0.012), M4.trs(sd * 0.3 * hw, 0, -0.5 * len - 0.14, 0, sd * -0.42, 0), SEC));
+  for (const sd of [-1, 1]) part(k, sd < 0 ? 'petalL' : 'petalR', V(sd * 0.3, 0, -0.5 * len - 0.2), g => {
+    const step = castStep(k), m = M4.trs(sd * 0.3 * hw, 0, -0.5 * len - 0.14, 0, sd * -0.42, 0); if (step === null) { g.add('hull', rbox(0.04, 0.42 * hw, 0.5, 0.012), m, SEC); return; }
+    if (sd < 0) m.multiply(M4.mirrorX()); castIn(g, 'starling_bremsfeder', step, m);
+  });
   if (k.hi) for (const sd of [-1, 1]) pb.add('chrome', tube([V(sd * hw * 0.5, T.rimY + 0.02, T.zA), V(sd * hw * 0.92, T.rimY - 0.02, (T.zA + T.zB) / 2), V(sd * hw * 0.52, T.rimY + 0.03, T.zB + 0.1), V(sd * 0.08, 0.2 * hw, len * 0.44)], 0.016, 20, 5));
   belly(k, T.wMax, len * 0.46, -T.hBm - 0.03, -0.04 * len);
   return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };

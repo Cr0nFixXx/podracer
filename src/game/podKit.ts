@@ -82,6 +82,15 @@ export class PartBuilder {
     list.push(geo);
     return this;
   }
+  /** Height of what looks down at the corner nearest to a place, among the parts added so far. Struts from below are set to length with it. */
+  underside(key: MatKey, x: number, z: number) {
+    let near = Infinity, y: number | undefined;
+    for (const g of this.buckets.get(key) ?? []) {
+      const p = g.attributes.position, n = g.attributes.normal;
+      for (let i = 0; i < p.count; i++) { if (n.getY(i) > -0.15) continue; const d = (p.getX(i) - x) ** 2 + (p.getZ(i) - z) ** 2; if (d < near) { near = d; y = p.getY(i); } }
+    }
+    return y;
+  }
   build() {
     const out = new Map<MatKey, THREE.BufferGeometry>();
     for (const [k, list] of this.buckets) {

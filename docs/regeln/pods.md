@@ -94,6 +94,13 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 15. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. **Abplatzer entscheidet die Beanspruchung** (`stress`: Kante, Anströmung, Schaden), das Rauschen zeichnet nur den Umriss (31.12.2026). Vorher entschied das gröbste Rauschen mit 43 cm Wellenlänge, weiße Bleche sahen dadurch aus wie Tarnmuster. Die Bruchkante des Lacks macht `chipped` ohne weitere Textur. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
 16. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
 
+### Leitwerke und Schwebewerk der Gondeln (31.12.2026, 3ZR)
+
+- Finnen und Schwingen entstehen in [leitwerk.py](../../src/assets/pods/blender/leitwerk.py): `plan` nimmt den Umriss, `bay` baut daraus Felder mit Profil. **Der Umriss aus `podCockpits.ts` bleibt**, daran hängt die gemessene Hülle (Test `Leitwerk:`).
+- `belly` setzt das Schwebewerk aus vier Bausteinen zusammen. Es steht nie frei: Die Streben messen den Rumpf mit `PartBuilder.underside`.
+- Liegende Sitze unter geschlossener Kanzel mit `low` bauen, sonst steht die Kopfstütze im Freien.
+- **Jede Gondel auch von hinten und unten ansehen**, das ist der Blick der Verfolgerkamera.
+
 ### Nackter Unterbau und Karosserie (30.12.2026, 3ZJ)
 
 Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywork.md)). Vorbild: [block_b.py](../../src/assets/pods/blender/block_b.py).
