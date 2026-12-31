@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -75,7 +75,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
    - [x] *3ZT: Merge mit Teil 2 (`7a0b78a`)*
    - [x] *3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora*
-   - [ ] *3ZV: Frei schwebende Anbauten an Stiletto, Gabbro, Cicada und Boreas*
+   - [x] *3ZV: Frei schwebende Anbauten an Stiletto, Gabbro, Cicada und Boreas*
 
 ## Regeln (Nachträge):
 
@@ -103,7 +103,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZV
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZV, frei schwebende Anbauten). `VERIFIED` für `c870e66` (3ZU, Tragwerk auf „Hoch“) und `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `VERIFIED` für `6f5b0d1` (3ZV, frei schwebende Anbauten) und `c870e66` (3ZU, Tragwerk auf „Hoch“) und `0dbb275` (3ZT, Merge von Teil 2). `VERIFIED` für `a1c336b` (3ZR, 3ZS) und `71d9937` (3ZQ). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
 - **Sitzung 32, 3ZV, frei schwebende Anbauten:** Neue Suche `tools/ci/podsLoose.ts` zerlegt einen Racer in zusammenhängende Teile und nennt alles, was nichts berührt. An den zwölf umgebauten Racern hingen vier große Teile frei, auf „Hoch“ und „Ultra“: Kiel des Stiletto (10 cm Luft), Kufe des Gabbro (5 cm), Fühler des Cicada (9 cm), Kühlflügel des Boreas (9 bis 12 cm). Die Triebwerke waren beim Umbau schmaler geworden, die Anbauten nicht. Behoben in `podLayouts.ts` und `podWings.ts`, neuer Test `Anbauten:`, Gegenprobe mit den alten Maßen rot.
 - **Sitzung 32, 3ZU, Tragwerk unter den Gondeln auch auf „Hoch“:** Dort hing noch die leuchtende Platte aus 24 Dreiecken. Jetzt tragen 23 Racer das offene Schwebewerk aus `leitwerk.py`, auch als nahe Gegner auf „Ultra“. Der Gabbro (360 Dreiecke frei) und der Sextant auf „Ultra“ bekommen dieselbe Bauart aus einfachen Körpern (`leanCarrier`, rund 300 Dreiecke). Quartett, Ironclad und Voltspire haben ein eigenes Schwebewerk. Kein Zeichenaufruf mehr, keine Hülle verändert.
@@ -225,7 +225,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **3ZV:** vier frei schwebende Anbauten befestigen (Kiel des Stiletto, Kufe des Gabbro, Fühler des Cicada, Kühlflügel des Boreas), Suche als `tools/ci/podsLoose.ts` ablegen.
+2. **Kleinere Lücken** in den offenen Triebwerken schließen, solange das Urteil fehlt: Leitungskanäle an Helix und Nautil (3,6 cm Luft), Technikträger an Stiletto und Boreas (5 bis 6 cm). Liste mit `tools/ci/podsLoose.ts`.
 3. **Bildrate auf „Ultra“** für 3ZQ bis 3ZU messen (`paar27.sh f281349 <neu> "neu alt neu alt" ultra`), nur wenn weniger als 8 GB der Karte fremd belegt sind.
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `7a0b78a` geprüft ist.
 
@@ -308,7 +308,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| ausstehend | 3ZV | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 31.12. 21:13 | 3ZT bis 3ZV | `6f5b0d1` | Rundenfahrt mit `runde.mjs`, GPU-Maschine | BLOCKED | kein Ergebnis: Das Skript liefert nur `index.html` aus, der Bau besteht aus vielen Dateien. Ersatz ist `rundefahrt.sh` (GPU-Maschine) |
+| 31.12. 21:05 | 3ZV | `6f5b0d1` | `gates.sh` am Stück, CPU-Maschine | PASS | 624 von 624 Modultests, alle Strecken, Netz und Builds grün |
 | 31.12. 20:50 | 3ZV | Arbeitsstand | Audit der vier Racer (`miss_p.sh`), Gruppen `Anbauten`, `Anbauteile`, `Bruchteil`, `Zellen`, `Beschriftung`, `night lights`, `Schaden: every part`, `Einl`, `Eigene Bauart` | PASS | alle grün, Gabbro auf „Hoch“ 91.940 von 92.000, auf „Ultra“ 599.674 von 600.000 |
 | 31.12. 20:46 | 3ZU | `c870e66` | `gates.sh` am Stück, CPU-Maschine | PASS | 623 von 623 Modultests, alle Strecken, Netz und Builds grün |
 | 31.12. 20:33 | 3ZU | `c870e66` | Rennen auf `boonta`, Aurora, Gabbro, Khepra, volle Luftbremse, WebGPU (`serie.sh`), Prüfhalle WebGPU und WebGL2 | PASS | sechs Rennbilder und zwölf Ansichten, 0 Meldungen |
@@ -466,6 +467,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## PROBLEMS/LIMITS
 
+- **`tools/harness/runde.mjs` kennt nur den alten Einzeldatei-Bau** und läuft sonst ins Zeitlimit (Meldung „MIME type of text/html“). Rundenfahrt bis dahin mit `/root/bin/rundefahrt.sh <strecke> …` auf der GPU-Maschine.
+- **Gabbro ohne Reserve:** 60 Dreiecke frei auf „Hoch“, 326 auf „Ultra“ mit Anbauteilen. Neue Teile dort nur im Tausch.
 - **Erledigt (3ZK): `npm run build` brach bei 2 GB Arbeitsspeicher ab.** Lösung von Agent 9E, dazu eigene Datei für `triebwerk.json`. Falle: Importiert `cast.ts` wieder Daten, bricht der Bau mit „Der Worker benutzt jetzt einen Bausatz“ ab.
 - **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
 - **`reihe22.sh` bricht nach 200 s ab**, ein Lauf braucht 220 bis 240 s. Nach dem Bau `reihe24.sh` nehmen (Limit 430 s). Das war der Grund für „kein Ergebnis“ in Sitzung 22, nicht die Last.
@@ -491,7 +494,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZV: Kiel, Kufe, Fühler und Kühlflügel hängen nicht mehr frei
+- `THIS` Quittung für `6f5b0d1`, Bericht
+- `6f5b0d1` 3ZV: Kiel, Kufe, Fühler und Kühlflügel hängen nicht mehr frei
 - `1c93811` Quittung für `c870e66`, Bericht
 - `c870e66` 3ZU: Tragwerk unter den Gondeln auch auf „Hoch“, Streben des Aurora
 - `32215ca` Quittung für `0dbb275`

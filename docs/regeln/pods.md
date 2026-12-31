@@ -104,6 +104,18 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 - **Jede Gondel auch von hinten und unten ansehen**, das ist der Blick der Verfolgerkamera.
 - **Neue Blender-Teile vor der Pflichtprüfung mit der Gruppe `Blender` testen** (30 s): ab „Ultra“ mindestens 2 % abgenutzte Ecken, also irgendwo eine Fase, und unter 1 % umgeklappte Dreiecke. Fase und Bohrung am selben dünnen Feld vertragen sich nicht.
 
+### Lose Teile (31.12.2026, 3ZV)
+
+- **Nach jedem Umbau die Suche fahren**, auf „Hoch“ (`SEG=28`) und „Ultra“ (`SEG=40`), je Racer rund 3 bis 10 s. Ein schmaleres Triebwerk lässt Kiele, Kufen und Flügel in der Luft stehen.
+
+```sh
+npx esbuild tools/ci/podsLoose.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/podsLoose.mjs
+POD=mavik SEG=28 node tools/ci/out/podsLoose.mjs
+```
+
+- Bis etwa 2 cm Luft gelten als Berührung. Glasrahmen, Düsenkerne und Klappen meldet die Suche nicht, Köpfe und Sitze können auftauchen.
+- Der Test `Anbauten:` hält alle Racer mit eigener Bauart frei von losen Teilen ab 1 m Länge.
+
 ### Nackter Unterbau und Karosserie (30.12.2026, 3ZJ)
 
 Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywork.md)). Vorbild: [block_b.py](../../src/assets/pods/blender/block_b.py).
