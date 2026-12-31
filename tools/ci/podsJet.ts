@@ -260,17 +260,19 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(/pod\.drive\.bank\(j\.side\)\.pinch/.test(src), 'the pinch comes from the drive bank of the engine\'s side');
     ok(/jetSpec\(i\.style as Parameters<typeof jetSpec>\[0\], i\.radius, throttle, boost, pod\.drive\.bank\(j\.side\)\.pinch, i\.spec\)/.test(src), 'the spec is built from style, nominal radius, throttle, boost and pinch (into the engine\'s own object)');
     ok(/j\.vol\.set\(i\.exit, i\.axis, i\.spec, i\.start, this\.color, Math\.min\(1, 0\.35 \* throttle \+ 0\.65 \* boost\), clock\)/.test(src), 'the volume gets point, axis, spec, source distance, colour, heat and clock');
-    ok(/j\.cones\[0\]\.getWorldPosition\(this\.tmp\); i\.start = this\.tmp\.distanceTo\(i\.exit\)/.test(src), 'the virtual source lies where the cone body sat: its distance to the exit plane');
-    ok(/Math\.max\(g\.boundingBox!\.max\.x, g\.boundingBox!\.max\.y\)/.test(src), 'the nominal nozzle radius is the widest extent of the old cone');
+    ok(/start: jet\.start, radius: jet\.radius/.test(src) && /const jet = pod\.exhaustJet\[engine\];/.test(src), 'radius and source distance come from `exhaustJet`, measured when the pod was built (a rival has no cone to measure)');
     // the order of the calls must not matter for a lost engine: engineOut is read, the cones' own `visible` never
     eq((src.match(/\.visible\b(?!\s*=[^=])/g) ?? []).length, 0, 'every use of `.visible` is an assignment (nothing reads the cones\' visibility):');
-    ok(/for \(const m of j\.cones\) m\.visible = false;/.test(src) && /if \(pod\.engineOut\[j\.engine\]\) \{ j\.vol\.mesh\.visible = false; continue; \}/.test(src), 'while on, the cones step aside and a flamed-out engine shows neither');
+    ok(/for \(const m of j\.cones\) m\.visible = false;/.test(src) && /if \(!near \|\| pod\.engineOut\[j\.engine\]\) \{ j\.vol\.mesh\.visible = false; continue; \}/.test(src), 'while on, the cones step aside and a flamed-out engine shows neither');
     eq((src.match(/m\.visible = !this\.pod\.engineOut\[j\.engine\]/g) ?? []).length, 2, 'switching off and dispose give the cones back as far as their engine lives:');
     ok(/vol\.mesh\.visible = false;\s*this\.jets\.push\(/.test(src), 'a new volume is hidden until the first update has placed it');
     eq((src.match(/viewportDepthTexture\(\)/g) ?? []).length, 1, 'exactly one depth node per pod:');
     ok(/opts\.depth \? \(opts\.depthNode \?\? TSL\.viewportDepthTexture\(\)\) : undefined/.test(src) && /makeJetVolume\(undefined, \{ depth: !!opts\.depth, depthNode: this\.depthNode \}\)/.test(src), 'the node exists only with depth and every volume of the pod gets the same one');
     ok(/attach\(parent: THREE\.Object3D\) \{ this\.parent = parent; for \(const j of this\.jets\) parent\.add\(j\.vol\.mesh\); \}/.test(src) && !/\bgroup\.add\b|pod\.group/.test(src), 'the volumes hang on the parent given (the scene root), never in the pod\'s group');
-    ok(/if \(!outer\) continue;/.test(src), 'an engine without a cone mesh (a rival in the near stage) gets no jet');
+    ok(/if \(!jet\) continue;/.test(src), 'an engine without measured jet data gets no jet');
+    ok(/const near = pod\.nearStage\(\);/.test(src) && /if \(!near \|\| pod\.engineOut\[j\.engine\]\) \{ j\.vol\.mesh\.visible = false; continue; \}/.test(src), 'the jets show only while the near stage is shown (they hang on the scene root, not in the near group) and not for a flamed-out engine');
+    ok(/for \(const m of pod\.plumes\) m\.visible = false;/.test(src), 'while on, a rival\'s merged flame nets are hidden');
+    eq((src.match(/for \(const m of this\.pod\.plumes\) m\.visible = true;/g) ?? []).length, 2, 'switching off and dispose give the nets back:');
     const upd = src.slice(src.indexOf('update(clock'), src.indexOf('dispose()'));
     ok(upd.length > 200 && !/\bnew\b/.test(upd), 'update allocates nothing (it runs every frame)');
     ok(!/\btexture\(|\bnormalWorld\b|\bnormalView\b/.test(src), 'no texture and no normal node: the shared depth node is the only texture, and only in the volume\'s depth branch');
@@ -281,8 +283,12 @@ export function jetTests({ test, ok, eq }: Bench) {
     const pm = strip(readFileSync('src/game/podModel.ts', 'utf8'));
     ok(/export interface PodFlame \{ m: THREE\.Mesh; side: number; engine: number; core: boolean \}/.test(pm), 'PodFlame has the four fields the module reads');
     ok(/engineOut: boolean\[\];\s*flames: PodFlame\[\];/.test(pm), 'PodVisual lists them next to engineOut');
-    ok(/exhaustWorld, flames, eye: A\.eye, cockpitFrame: ckGrp/.test(pm), 'the hero returns the very array `update` scales and shows');
-    ok(/exhaustWorld, flames: \[\], eye: A\.eye, hood: A\.hood/.test(pm), 'a rival in the near stage has none (its flames sit in merged buckets: 3D-2b-3-3b)');
+    ok(/exhaustWorld, flames, exhaustJet: A\.exhaustJet, plumes: \[\], nearStage: \(\) => true, eye: A\.eye, cockpitFrame: ckGrp/.test(pm), 'the hero returns the very array `update` scales and shows, the jet data, no nets and always the near stage');
+    ok(/exhaustWorld, flames: \[\], exhaustJet: A\.exhaustJet, plumes: plumes\.map\(p => p\.m\), nearStage: \(\) => nearGrp\.visible, eye: A\.eye, hood: A\.hood/.test(pm), 'a rival has no cone meshes, but the jet data, its nets (one per bank) and the near-stage query (3D-2b-3-3b-1)');
+    ok(/exhaustJet: \{ radius: number; start: number \}\[\];\s*plumes: THREE\.Mesh\[\];\s*nearStage: \(\) => boolean;/.test(pm), 'PodVisual declares the three fields');
+    const as = strip(readFileSync('src/game/podAssembly.ts', 'utf8'));
+    ok(/function jetFrom\(eg:/.test(as) && /Math\.max\(bb\.max\.x, bb\.max\.y\)/.test(as) && /Math\.abs\(eg\.exhaustZ - eg\.flameZ\)/.test(as), 'radius = widest extent of the flame cone, start = |exhaustZ - flameZ|');
+    ok(/exhaustLocal\.push\(new THREE\.Vector3\(em\.x, em\.y, em\.z \+ eg\.exhaustZ\)\); exhaustJet\.push\(jetFrom\(eg\)\);/.test(as) && /exhaustLocal, exhaustJet, eye, hood \}/.test(as), 'one entry per engine, in the order of exhaustLocal, for hero and rival (one base)');
     const h = strip(readFileSync('tools/harness/pods.ts', 'utf8'));
     ok(/new PodJets\(p, PODS\[idx\], \{ depth: o\.jetDepth \?\? !!o\.ground, engines: o\.jetAll \? undefined : \[0\] \}\)/.test(h), 'the harness builds the jets with the module: the first engine by default, all with jetAll');
     ok(/jets\.attach\(scene\); jets\.setEnabled\(true\); jets\.update\(clock, o\.throttle \?\? 1, o\.boost \? 1 : 0\)/.test(h), 'attach, switch on, one update');

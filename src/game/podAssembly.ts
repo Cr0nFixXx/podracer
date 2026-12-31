@@ -410,6 +410,8 @@ interface Base {
   bodyZ: number;
   /** exhaust exits in body-local space (x < 0 = left, x > 0 = right) */
   exhaustLocal: THREE.Vector3[];
+  /** 3D-2b-3-3b-1: per engine (same order as `exhaustLocal`) what the raymarched jet needs and the merged flame nets lose: the nominal nozzle radius and the distance from the cone's origin to the exit plane */
+  exhaustJet: { radius: number; start: number }[];
   /** the pilot's eye (body space, cockpit at rest) = where the cockpit camera sits; `hood` = the free view over the engines */
   eye: THREE.Vector3; hood: THREE.Vector3;
 }
@@ -420,15 +422,20 @@ type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[];
 const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
   codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27,
   vortex: 0.22, khepra: 0.177, helix: 0.316, cinder: 0.29 };
+/** 3D-2b-3-3b-1: the nominal nozzle radius (the flame cone is widest at its source: the largest extent in x and y) and the distance from the cone's origin to the exit plane (where the virtual source of the jet lies inside the nozzle) */
+function jetFrom(eg: { flameOuter: THREE.BufferGeometry; flameZ: number; exhaustZ: number }) {
+  eg.flameOuter.computeBoundingBox(); const bb = eg.flameOuter.boundingBox!;
+  return { radius: Math.max(bb.max.x, bb.max.y), start: Math.abs(eg.exhaustZ - eg.flameZ) };
+}
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
   const spread = bankSpacing[def.id] ?? 0.329;
   for (const em of L.engines) em.x += Math.sign(em.x)*spread;
-  const exhaustLocal: THREE.Vector3[] = [];
+  const exhaustLocal: THREE.Vector3[] = [], exhaustJet: { radius: number; start: number }[] = [];
   let frontZ = -Infinity, topY = 0, sumY = 0;
   for (const em of L.engines) {
     const eg = engineGeo(em.spec, seg);
-    exhaustLocal.push(new THREE.Vector3(em.x, em.y, em.z + eg.exhaustZ));
+    exhaustLocal.push(new THREE.Vector3(em.x, em.y, em.z + eg.exhaustZ)); exhaustJet.push(jetFrom(eg));
     frontZ = Math.max(frontZ, em.z + eg.frontZ); topY = Math.max(topY, em.y + eg.R); sumY += em.y;
   }
   const ck = cockpitGeo(L, seg, head, detailFor(seg, isOpponent));
@@ -437,7 +444,7 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
   const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, podLayout(def), hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
-  const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
+  const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, exhaustJet, eye, hood };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };
 }
