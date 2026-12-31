@@ -18,7 +18,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 
 - [ ] **Höhlenabzweige:** Die Zielwahl in [aiInputs](src/game/physics.ts) für `howler:3`, `jungle:3`, `canopy:4/5` und `ashfall:4` verbessern. `entryAlt` greift nur bei `br.alt`. Erfolg ist die tatsächliche Durchfahrt, nicht allein das Erreichen der Mündung am Ende.
 - [ ] **Zeitgewinn:** Hochbahn und Seitenschlucht von `jungle` sowie den Riffsteg von `reef` näher an das Entwurfsziel von 2 bis 5 Sekunden bringen. Die strengeren Entwurfswerte nicht mit den [CI-Grenzen](docs/regeln/strecken.md) verwechseln.
-- [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. `howler` hat seit 2NV einen Weitsprung, aber keinen Abwurf: An drei Stellen kostet er einen Nebenweg oder führt zu Wandkontakt. Streckenführung und freie Landungen zusammen planen. [TrackDef](src/game/data.ts)
+- [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. `howler` fehlt beides: Ein Weitsprung bei 78 % halbiert das Pulverschneefeld, bei 37 % verschiebt er zwei Tunnel (dort möglich, wenn die Orte der Tunnel mitgeprüft werden), ein Abwurf kostet an drei Stellen einen Nebenweg oder führt zu Wandkontakt. Streckenführung und freie Landungen zusammen planen. [TrackDef](src/game/data.ts)
 
 ## Kollision und Darstellung
 
