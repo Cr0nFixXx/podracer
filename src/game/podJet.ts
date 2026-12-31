@@ -63,6 +63,8 @@ export const JET_SHAPE = Object.freeze({
   /** 3D-2b-3-4d: the spacing of the march ACROSS the axis, in plume radii at the exit (`r0`). The thinnest structure is the white core: `exp(-coreQ q²)` is 1 / sqrt(2 coreQ) = 0.19 plume radii wide; a jittered sum with a spacing of 1.9 of these widths
    *  ripples by less than 1 % (2 exp(-2 pi² (width / spacing)²) = 0.8 %), so 0.36. The march used to be 2 `bound` / 32 = 0.2 here, whatever the piece of ray */ radStep: 0.36,
   /** 3D-2b-3-4d: the spacing of the march ALONG the axis, in pitches of the shock cells (a wave of the period `pitch`: about 6 samples per period) */ axStep: 0.17,
+  /** 3D-2b-3-4e: a sample farther than this many plume radii from the axis (`r >= skipK rz`, `rz` = the plume radius at that z) pays for nothing: no noise, no exponentials, no shock cells. There the mantle `exp(-mantleQ q²)` is below 1e-5 even with
+   *  the worst turbulence, the core and the cells below 1e-27 (`jetBeyondSkip`, held by tools/ci/podsJet.ts). The hull cylinder is 1.6 widest plume radii wide, much wider than the plume near the exit, so a large part of its pixels skip most steps */ skipK: 2.4,
 });
 
 /** The jet of one engine in one state, in metres. */
@@ -147,6 +149,29 @@ export function jetSteps(sp: Pick<JetSpec, 'r0' | 'pitch'>, len: number, sinT: n
   if (![len, sinT, cosT, hRad, hAx].every(Number.isFinite) || hRad <= 0 || hAx <= 0) return full;
   const need = Math.max(Math.abs(sinT) / hRad, Math.abs(cosT) / hAx);
   return Math.min(full, Math.max(Math.min(JET_SHAPE.stepsMin, full), Math.ceil(Math.max(0, len) * need)));
+}
+
+/**
+ * 3D-2b-3-4e: the shader skips a sample of the march when it lies at `r >= skipK rz` (`rz` = `jetRadius(sp, z)`). This is its CPU twin: true = skipped. Garbage (NaN, infinity) is NOT skipped: the sample is computed as before.
+ */
+export function jetSkipped(sp: JetSpec, z: number, r: number): boolean {
+  const rz = jetRadius(sp, z);
+  return Number.isFinite(r) && Number.isFinite(rz) && r >= JET_SHAPE.skipK * rz;
+}
+
+/**
+ * 3D-2b-3-4e: the largest density of the three parts (mantle, core, cells) a skipped sample could have had, for the WORST turbulence the shader can add at this `z`. `noise` is the largest |n| of the noise value (`mx_noise_float`: 1).
+ * At `r = skipK rz` the mantle is `exp(-mantleQ q²) (1 - s)^mantleFade (1 + 0.9 tb n)` with `q = skipK / (1 + 0.22 tb n)` and `tb = turb s^0.7`; `n` = +1 widens the plume the most (the smallest `q`) and raises the factor most, so the bound uses +|noise|.
+ * The core and the cells see no turbulence (`q0 = r / rz`). The fades at the edge and at the end of the plume (both at most 1) are left out: they only lower the value. Held below 1e-5 by tools/ci/podsJet.ts for every style and state.
+ */
+export function jetBeyondSkip(sp: JetSpec, z: number, noise = 1): { mantle: number; core: number; cells: number } {
+  const x = Math.max(0, fin(z)), s = Math.min(x / Math.max(fin(sp.length), 1e-6), 1), n = clamp(Math.abs(fin(noise)), 0, 1);
+  const tb = sp.turb * Math.pow(s, 0.7), k = JET_SHAPE.skipK, q = k / (1 + 0.22 * tb * n);
+  return {
+    mantle: Math.exp(-JET_SHAPE.mantleQ * q * q) * Math.pow(1 - s, JET_SHAPE.mantleFade) * (1 + 0.9 * tb * n),
+    core: Math.exp(-JET_SHAPE.coreQ * k * k),
+    cells: Math.exp(-JET_SHAPE.cellQ * k * k) * sp.cellAmp,
+  };
 }
 
 /** Radius of the plume `z` metres from its source: widens from `r0` to `rMax`, with barrel shocks (a neck at every multiple of `pitch`, a belly between). `jetRadius(sp, 0)` is exactly `r0`. */

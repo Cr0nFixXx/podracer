@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
-import { JET_CAP, JET_SHAPE, JET_STYLE, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSpec, jetSteps, newJetDamage, type JetSpec } from '../../src/game/podJet';
+import { JET_CAP, JET_SHAPE, JET_STYLE, jetBeyondSkip, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSkipped, jetSpec, jetSteps, newJetDamage, newJetSpec, type JetSpec } from '../../src/game/podJet';
 import type { EngineStyle } from '../../src/game/data';
 import type { Bench } from './unitPods';
 
@@ -42,7 +42,7 @@ export function jetTests({ test, ok, eq }: Bench) {
 
   test('pods: 3D-2b-1 the shape coefficients are the ones the shader will read', () => {
     // 3D-2b-3-1: the look of the plume at thrust 1 (soft lens-shaped cells instead of beads, a denser tail): mantleFade 1.4 -> 1.0, cellPow 5 -> 1.2, cellQ 22 -> 11, cellDecay 0.45 -> 0.8
-    eq({ ...JET_SHAPE }, { expand: 0.30, barrelDecay: 0.50, mantleQ: 3.2, mantleFade: 1.0, coreQ: 14, cellPow: 1.2, cellQ: 11, cellDecay: 0.8, cellIn0: 0.3, cellIn1: 1.0, endFrom: 0.8, boundK: 1.6, edgeFrom: 0.8, steps: 32, stepsMin: 4, radStep: 0.36, axStep: 0.17 }, 'JET_SHAPE:'); // 3D-2b-3-4d: the last three are the step spacing (see the test of jetSteps)
+    eq({ ...JET_SHAPE }, { expand: 0.30, barrelDecay: 0.50, mantleQ: 3.2, mantleFade: 1.0, coreQ: 14, cellPow: 1.2, cellQ: 11, cellDecay: 0.8, cellIn0: 0.3, cellIn1: 1.0, endFrom: 0.8, boundK: 1.6, edgeFrom: 0.8, steps: 32, stepsMin: 4, radStep: 0.36, axStep: 0.17, skipK: 2.4 }, 'JET_SHAPE:'); // 3D-2b-3-4d: stepsMin, radStep and axStep are the step spacing (see the test of jetSteps); 3D-2b-3-4e: skipK is the radius beyond which a sample is skipped (see jetBeyondSkip)
     ok(Object.isFrozen(JET_SHAPE), 'JET_SHAPE is frozen');
   });
 
@@ -430,5 +430,49 @@ export function jetTests({ test, ok, eq }: Bench) {
     // `n` is the noise value inside the loop body (`const n = mx_noise_float(...)`): a step count of the same name in the enclosing block would be a block-scoped clash and a ReferenceError at run time (tsc found it once)
     ok(/const n = mx_noise_float\(/.test(src) && !/const n = clamp\(/.test(src), 'the loop keeps `n` for the noise, the step count is called nSteps');
     eq((src.match(/const nSteps\b/g) ?? []).length, 1, 'one step count:');
+  });
+
+  // ---- 3D-2b-3-4e: the march does no work beyond skipK plume radii from the axis ----
+  test('pods: 3D-2b-3-4e jetBeyondSkip and jetSkipped: beyond 2.4 plume radii every density is below 1e-5 for every style and state even with the worst turbulence (hand-worked values pinned), the skip engages inside the hull, garbage is not skipped', () => {
+    // worked by hand, independent of the module (python): a spec with turb 0.95 and cellAmp 0.5 at z = 0.9 length, so s = 0.9, tb = 0.95 * 0.9^0.7 = 0.88246, q = 2.4 / (1 + 0.22 tb) = 2.00981,
+    // mantle = exp(-3.2 q^2) (1 - s) (1 + 0.9 tb) = 4.367325e-7; without turbulence exp(-3.2 * 2.4^2) (1 - s) = 9.887446e-10; core exp(-14 * 2.4^2) = 9.516845e-36; cells exp(-11 * 2.4^2) * 0.5 = 1.520798e-28
+    const hand: JetSpec = { ...newJetSpec(), length: 10, turb: 0.95, cellAmp: 0.5 }, near = (a: number, b: number) => Math.abs(a / b - 1) < 1e-4;
+    const b = jetBeyondSkip(hand, 9), b0 = jetBeyondSkip(hand, 9, 0);
+    ok(near(b.mantle, 4.367325e-7), `mantle with the worst noise at s = 0.9: ${b.mantle}`);
+    ok(near(b0.mantle, 9.887446e-10), `mantle without noise: ${b0.mantle}`);
+    ok(near(b.core, 9.516845e-36) && near(b.cells, 1.520798e-28), `core ${b.core} and cells ${b.cells}`);
+    let peak = 0; for (let i = 0; i <= 400; i++) peak = Math.max(peak, jetBeyondSkip(hand, (10 * i) / 400).mantle);
+    ok(peak > 5.9e-7 && peak < 6.4e-7, `over the whole length the mantle bound of a turb-0.95 plume peaks at 6.2e-7 (near s = 0.75): ${peak}`);
+    // every style and state the game can reach: below 1e-5 (the rough bound without the fade (1 - s) is 6.2e-6)
+    let worst = 0, count = 0;
+    for (const style of STYLES) for (const thr of [0, 0.25, 0.5, 1, 1.35]) for (const bst of [0, 0.5, 1, 1.35]) for (const pn of [0, 0.5, 1]) {
+      const sp = jetSpec(style, 0.55, thr, bst, pn);
+      for (let i = 0; i <= 60; i++) {
+        const z = (sp.length * i) / 60, v = jetBeyondSkip(sp, z), rz = jetRadius(sp, z);
+        worst = Math.max(worst, v.mantle, v.core, v.cells); count++;
+        // the noise-free twin of the density AT the skip radius is the noise-free bound (the fades only lower it), and the bound grows with the noise
+        const calm = jetBeyondSkip(sp, z, 0);
+        ok(jetMantle(sp, z, JET_SHAPE.skipK * rz) <= calm.mantle * (1 + 1e-9) + 1e-300 && calm.mantle <= v.mantle * (1 + 1e-12), `${style} z ${z.toFixed(2)}: the density at the skip radius is below the bound, the bound grows with the noise`);
+        ok(jetCore(sp, z, JET_SHAPE.skipK * rz) <= v.core * (1 + 1e-9) + 1e-300 && jetCells(sp, z, JET_SHAPE.skipK * rz) <= v.cells * (1 + 1e-9) + 1e-300, `${style} z ${z.toFixed(2)}: core and cells at the skip radius are below their bounds`);
+        ok(!jetSkipped(sp, z, 0) && jetSkipped(sp, z, JET_SHAPE.skipK * rz) && jetSkipped(sp, z, 3 * rz) && !jetSkipped(sp, z, JET_SHAPE.skipK * rz * 0.999), `${style} z ${z.toFixed(2)}: on the axis not skipped, from skipK radii on skipped`);
+      }
+      // the skip radius at the exit lies INSIDE the hull cylinder: a skip that could never fire would save nothing
+      ok(JET_SHAPE.skipK * jetRadius(sp, 0) < sp.bound, `${style} thr ${thr} bst ${bst} pinch ${pn}: skipK r0 ${(JET_SHAPE.skipK * sp.r0).toFixed(3)} < hull radius ${sp.bound.toFixed(3)}`);
+    }
+    ok(count > 10000 && worst < 1e-5, `worst of ${count} points: ${worst}`);
+    ok(worst > 1e-8, `the bound is not vacuous: a plume with turbulence reaches ${worst}`);
+    ok(!jetSkipped(hand, 5, NaN) && !jetSkipped(hand, 5, Infinity) && !jetSkipped({ ...hand, length: NaN }, 5, 100), 'garbage (NaN, infinity) is NOT skipped: the sample is computed as before');
+  });
+
+  test('pods: 3D-2b-3-4e render/exhaust.ts: the density block runs only where r < skipK rz (one If, opened before the noise, closed right after the attenuation), the coefficient comes from JET_SHAPE', () => {
+    const src = strip(readFileSync('src/game/render/exhaust.ts', 'utf8'));
+    const iIf = src.search(/If\(r\.lessThan\(rz\.mul\(S\.skipK\)\), \(\) => \{/), iN = src.search(/const n = mx_noise_float\(/), iAcc = src.search(/acc\.addAssign\(/), iThr = src.search(/through\.mulAssign\(/);
+    ok(iIf > 0 && iIf < iN && iN < iAcc && iAcc < iThr, 'the If opens before the noise and holds the accumulation and the attenuation');
+    ok(/through\.mulAssign\([^;]*\);\s*\}\);\s*\}\);\s*\}\);/.test(src), 'it closes right after the attenuation, then the loop, then the branch of the hull hit');
+    eq((src.match(/S\.skipK\b/g) ?? []).length, 1, 'skipK is read once, by name:');
+    ok(!/rz\.mul\(\d/.test(src) && !/lessThan\(rz/.test(src.replace(/If\(r\.lessThan\(rz\.mul\(S\.skipK\)\)/, '')), 'no literal copy of the coefficient and no second comparison with rz');
+    // the condition needs the distance from the axis and the plume radius: both are computed in front of the If, from the sample of THIS step
+    ok(src.search(/rz = radius\(zv\)/) > 0 && src.search(/rz = radius\(zv\)/) < iIf && src.search(/r = length\(radial\)/) < iIf, 'r and rz are known before the If');
+    ok(/Loop\(steps, \(\{ i \}: \{ i: N \}\) => \{\s*If\(float\(i\)\.greaterThanEqual\(nSteps\), \(\) => \{ Break\(\); \}\);/.test(src) && (src.match(/\bBreak\(\)/g) ?? []).length === 1, 'the step count and its one Break (3D-2b-3-4d) are untouched');
   });
 }

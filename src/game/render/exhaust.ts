@@ -11,6 +11,8 @@
 //    Without `depth` everything is as before (hull wall, depth test, no texture). This is the ONLY texture of the module and only in this one material (own shader: nothing is added to the 16 of any other).
 //  - 3D-2b-3-4d: the number of steps follows the piece of ray. Until then every hull fragment took `JET_SHAPE.steps` (32) steps, however short its piece was, and in the cockpit the hero's two hulls fill a third of the picture (3D-2b-3-4c: +2.06 ms).
 //    Now `n = clamp(ceil(len max(sinθ / (radStep r0), cosθ / (axStep pitch))), stepsMin, steps)` (CPU twin `jetSteps`): the spacing stays fine enough for the thinnest structure (the core across, the shock cells along), a short piece takes few steps.
+//  - 3D-2b-3-4e: a sample farther than `skipK` (2.4) plume radii from the axis does no work (`If(r < skipK rz)` around the density block; CPU twins `jetSkipped` and `jetBeyondSkip`: the density there is below 1e-5 for every style and state).
+//    The hull cylinder is 1.6 widest plume radii wide, so near the exit most of its pixels skip most steps (3D-2b-3-3c-0: the trial measured +0.79 ms instead of +0.99 ms in the cockpit).
 //  - Known limits of the prototype: the turbulence is not in the CPU twin, no TRAA.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -95,18 +97,21 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; 
         const t = tEnter.add(float(i).add(jit).mul(dt)), p = ro.add(rd.mul(t)), rel = p.sub(u.origin);
         const z = dot(rel, u.axis), zv = max(z.add(u.start), 0), radial = rel.sub(u.axis.mul(z)), r = length(radial);
         const s = min(zv.div(u.length), 1), rz = radius(zv);
-        // turbulence: noise carried along the plume, silent at the exit, growing with the length
-        const n = mx_noise_float(vec3(dot(rel, u.ex).mul(1.7), dot(rel, u.ey).mul(1.7), zv.mul(1.1).sub(u.clock.mul(7.5)))), tb = u.turb.mul(pow(s, 0.7));
-        const q = r.div(rz.mul(float(1).add(tb.mul(0.22).mul(n)))), shape = endF(zv).mul(edge(r));
-        const mantle = exp(q.mul(q).mul(-S.mantleQ)).mul(pow(max(float(1).sub(s), 0), S.mantleFade)).mul(shape).mul(max(float(1).add(tb.mul(0.9).mul(n)), 0));
-        const q0 = r.div(rz), cc = zv.div(u.coreLen);
-        const core = exp(q0.mul(q0).mul(-S.coreQ)).mul(exp(cc.mul(cc).negate())).mul(shape);
-        const wave = float(0.5).add(float(0.5).mul(cos(zv.mul(TAU).div(u.pitch))));
-        const cell = pow(wave, S.cellPow).mul(exp(q0.mul(q0).mul(-S.cellQ))).mul(exp(zv.negate().div(u.pitch.mul(u.cells).mul(S.cellDecay))))
-          .mul(smoothstep(u.pitch.mul(S.cellIn0), u.pitch.mul(S.cellIn1), zv)).mul(u.cellAmp).mul(shape);
-        const emit = mantleCol.mul(mantle.mul(2.4)).add(coreCol.mul(core.mul(5.0))).add(cellCol.mul(cell.mul(6.0)));
-        acc.addAssign(emit.mul(through).mul(dt));
-        through.mulAssign(exp(mantle.mul(1.4).add(core).mul(dt).mul(-0.9)));
+        // 3D-2b-3-4e: a sample beyond `skipK` plume radii from the axis has no density worth the work (CPU twins `jetSkipped` and `jetBeyondSkip`: below 1e-5 for every style and state): no noise, no exponentials, no cells
+        If(r.lessThan(rz.mul(S.skipK)), () => {
+          // turbulence: noise carried along the plume, silent at the exit, growing with the length
+          const n = mx_noise_float(vec3(dot(rel, u.ex).mul(1.7), dot(rel, u.ey).mul(1.7), zv.mul(1.1).sub(u.clock.mul(7.5)))), tb = u.turb.mul(pow(s, 0.7));
+          const q = r.div(rz.mul(float(1).add(tb.mul(0.22).mul(n)))), shape = endF(zv).mul(edge(r));
+          const mantle = exp(q.mul(q).mul(-S.mantleQ)).mul(pow(max(float(1).sub(s), 0), S.mantleFade)).mul(shape).mul(max(float(1).add(tb.mul(0.9).mul(n)), 0));
+          const q0 = r.div(rz), cc = zv.div(u.coreLen);
+          const core = exp(q0.mul(q0).mul(-S.coreQ)).mul(exp(cc.mul(cc).negate())).mul(shape);
+          const wave = float(0.5).add(float(0.5).mul(cos(zv.mul(TAU).div(u.pitch))));
+          const cell = pow(wave, S.cellPow).mul(exp(q0.mul(q0).mul(-S.cellQ))).mul(exp(zv.negate().div(u.pitch.mul(u.cells).mul(S.cellDecay))))
+            .mul(smoothstep(u.pitch.mul(S.cellIn0), u.pitch.mul(S.cellIn1), zv)).mul(u.cellAmp).mul(shape);
+          const emit = mantleCol.mul(mantle.mul(2.4)).add(coreCol.mul(core.mul(5.0))).add(cellCol.mul(cell.mul(6.0)));
+          acc.addAssign(emit.mul(through).mul(dt));
+          through.mulAssign(exp(mantle.mul(1.4).add(core).mul(dt).mul(-0.9)));
+        });
       });
     });
     return vec4(acc.mul(u.gain), 1);
