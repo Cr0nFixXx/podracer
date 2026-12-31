@@ -16,7 +16,8 @@ MATS = [('hull', 0x8d8474, .58, 0, 0), ('hull2', 0x69645b, .64, 0, 0), ('red', 0
         ('stone', 0x8f795c, .95, 2, 0), ('rubber', 0x1c1b1a, .82, 3, 0), ('cloth', 0x9d4a30, .92, 3, 0), ('cloth2', 0xc9b48c, .92, 3, 0), ('warm', 0xffb067, 1, 4, 0), ('cool', 0x86cfff, 1, 4, 0), ('alarm', 0xff3a1c, 1, 4, 2), ('soot', 0x2b2622, .9, 0, 0), ('sand', 0xc4a373, .98, 2, 0),
         ('salt', 0xe9e2d2, .34, 0, 0), ('glaze', 0x2f6f78, .22, 0, 0), ('glaze2', 0xb8862f, .24, 0, 0), ('glaze3', 0xe4dcc6, .24, 0, 0), ('basalt', 0x3a3c40, .82, 2, 0),
         ('snow', 0xf0f4f8, .94, 3, 0), ('slate', 0x67625c, .9, 2, 0), ('timber', 0x6b4a33, .84, 3, 0), ('timber2', 0x4e3526, .86, 3, 0), ('eis', 0xbcdcea, .2, 0, 0),  # Ando Prime (hochland.py). Nur hinten anhaengen: Die Stuecke im Bausatz zaehlen die Zeilen
-        ('root', 0x57432f, .9, 3, 0), ('cane', 0xb59a62, .78, 3, 0), ('reed', 0x8d7c50, .92, 3, 0), ('moss', 0x4f6a2c, .96, 0, 0), ('lime', 0xa39c88, .92, 2, 0), ('lime2', 0x857f6e, .94, 2, 0), ('indigo', 0x2d4470, .88, 3, 0)]  # Baroonda (urwald.py)
+        ('root', 0x57432f, .9, 3, 0), ('cane', 0xb59a62, .78, 3, 0), ('reed', 0x8d7c50, .92, 3, 0), ('moss', 0x4f6a2c, .96, 0, 0), ('lime', 0xa39c88, .92, 2, 0), ('lime2', 0x857f6e, .94, 2, 0), ('indigo', 0x2d4470, .88, 3, 0),  # Baroonda (urwald.py)
+        ('kalk', 0xd8d1bf, .8, 2, 0), ('kalk2', 0xb0a996, .88, 2, 0), ('perl', 0xcfd9d3, .22, 0, 0), ('gruenspan', 0x5a7f76, .5, 1, 0), ('koralle', 0xc5654a, .6, 0, 0), ('segeltuch', 0xe2dac5, .92, 3, 0), ('segel3', 0x2b7d86, .88, 3, 0), ('tang', 0x3a5231, .84, 0, 0), ('glasgruen', 0x7fbfbb, .12, 0, 0)]  # Aquilaris (gezeiten.py)
 MI = {m[0]: i for i, m in enumerate(MATS)}
 
 
@@ -852,6 +853,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); KIT['stollen'] =
 
 import urwald; urwald.bind(globals()); KIT.update(urwald.ALLES)  # Dschungelfluss-Sprint (2OA)
 import kronen; kronen.bind(urwald); KIT.update(kronen.ALLES)  # Kronendach-Ring (2OB)
+import gezeiten; gezeiten.bind(globals()); KIT.update(gezeiten.ALLES)  # Aquilaris (2P)
 KIT.update({n: (lambda f=n: __import__('fels').gaenge.saele.kalk.AUSSEN[f]()) for n in ('doline', 'lichtgarten')})  # Einsturztrichter der grossen Hoehle
 
 
