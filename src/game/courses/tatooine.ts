@@ -13,7 +13,7 @@ import { CAVES, rockMesh, type Cave } from '../rockParts';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
 import { TUNNEL_DECK } from '../physics';
 import { addDoline, dolineOf } from './doline';
-import { gallery, type Hood } from './gallery';
+import { gallery, type Hood, roomOf } from './gallery';
 import { opened, type Reach } from '../riverCourse';
 import { courseTones } from '../surfaces';
 import { suiteOf } from '../superworks';
@@ -299,6 +299,14 @@ const BRANCH: Record<string, Cave> = { canopy: CAVES.spuel };
 /** worlds beside the desert whose passages are halls from Blender */
 export const hasHalls = (td: TrackData) => ownKit(td.def.id) && !!MAIN_CAVES[td.def.id];
 export const caveOf = (td: TrackData, n: number): Cave | null => MAIN_CAVES[td.def.id] ? MAIN_CAVES[td.def.id][n] ?? null : td.def.id === 'boonta' ? [null, CAVES.klamm, CAVES.zisterne, CAVES.riff, CAVES.salz][n] ?? null : null;
+/** Does the rock of the hall from sample `ra` on give way to side passages? (Until 2026-12-31 only in the jungle: on Ando Prime the driver of the side way
+ *  flew through the wall of the hall, unseen from behind, issue #48.) */
+export const hallOpens = (td: TrackData, ra: number) => td.main.samples[ra].tun === 3 && td.paths.some(p => p.isCave);
+/** The great caves of a course as they are built, for whoever has to end at their walls. Empty until the rock is loaded. */
+export function hallRooms(td: TrackData): ((x: number, y: number, z: number, m: number) => boolean)[] {
+  if (!hasHalls(td)) return []; const S = td.main.samples;
+  return roofs(S, true).flatMap(([ra, rb], n) => { const C = S[ra].tun === 3 ? caveOf(td, n) : null; return C && rockMesh(C.rock) && rb - ra >= 8 ? [roomOf(C, S, ra, rb)] : []; });
+}
 /** where the plain tube has to stay away, because the bays of the cave are deeper; it stays at both mouths */
 export function deepRuns(td: TrackData, path: { id: number; name?: string; samples: Sample[]; isCave?: boolean } = td.main): [number, number][] {
   if (path.id && path.isCave && hasHalls(td)) { const C = BRANCH[td.def.id]; return C && rockMesh(C.rock) ? [[-1, path.samples.length]] : []; }
@@ -374,7 +382,7 @@ export class Umland {
     const { td } = o, S = td.main.samples; if (!hasHalls(td)) return;
     roofs(S, true).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock); if (!cave || !look || !rockMesh(cave.rock) || rb - ra < 8) return;
-      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), pit = dolineOf(td), open = pit && pit.i > ra && pit.i < rb ? [{ i: pit.i, lat: pit.lat, along: pit.r / 2, across: pit.r }] : [], twigs = S[ra].tun === 3 && !!BRANCH[td.def.id] && td.paths.some(p => p.isCave), g = gallery(cave, S, ra, rb, open, at, undefined, twigs && o.inCave ? (x, y, z, m) => o.inCave!(td.main, x, y, z, m) : undefined); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
+      const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), pit = dolineOf(td), open = pit && pit.i > ra && pit.i < rb ? [{ i: pit.i, lat: pit.lat, along: pit.r / 2, across: pit.r }] : [], twigs = hallOpens(td, ra), g = gallery(cave, S, ra, rb, open, at, undefined, twigs && o.inCave ? (x, y, z, m) => o.inCave!(td.main, x, y, z, m) : undefined); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
       // (rock that a hole lets the sun into has to throw a shadow: the vault that did it is gone there)
       for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = open.length > 0 || name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
     });

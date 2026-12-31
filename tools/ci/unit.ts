@@ -1,3 +1,4 @@
+import { cutClean, insideCave } from '../../src/game/caveCut';
 import { SEEN, sightOf } from '../../src/game/courses/sight';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
 import { gladeOn, hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
@@ -7,7 +8,7 @@ import { decksOf } from '../../src/game/decks';
 import { ARROW, Edge, mastMatrix, signMatrix, waysideKit } from '../../src/game/wayside';
 import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
-import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, hoodOf, sideCaveNames, sideCaveOf } from '../../src/game/courses/tatooine';
+import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, hoodOf, sideCaveNames, sideCaveOf, hallOpens, hallRooms } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
 import { loadRocks, RIBS, rockMesh, ARCH_R, rockArch } from '../../src/game/rockParts';
 import { gallery } from '../../src/game/courses/gallery';
@@ -8078,6 +8079,37 @@ test('wayside: every course of the desert has signs, masts and an edge of its ow
     for (const m of edge.places()) for (const [x, z] of [[0, -1.9], [0, 0], [0, 1.9], [0.8, 0]]) { v.set(x, 0.5, z).applyMatrix4(m); const cx = Math.floor(v.x / 48), cz = Math.floor(v.z / 48); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const { p, i } of cells.get(`${cx + a},${cz + b}`) ?? []) { const s = p.samples[i]; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) > 1 || Math.abs(v.y - s.y - s.ramp) > 4) continue; const lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, inside = Math.min(s.hw, lat > 0 ? s.wallR : s.wallL) - Math.abs(lat); /* (an arm narrows at its end: the border of the physics counts, not the paint) */ if (inside > 0.75) { deep = Math.max(deep, inside); if (over.length < 4) over.push(`${p.name ?? p.id} ${i}`); } } }
     ok(deep < 0.75, `${id}: a piece of the edge reaches ${deep.toFixed(1)} m into a road (${over.join(', ')})`);
   }
+});
+test('caves: a cut between two passages has a clean edge, leaves no blades, and never touches the foot of the wall', () => {
+  // a wall of 60 x 20 m in cells of 2 x 2.5 m, two openings 14 m high with a blade 1.4 m wide between them (the whole foot of the walls was gone on 2026-12-31)
+  const b = { pos: [] as number[], uv: [] as number[], ind: [] as number[], lit: [] as number[] }, nx = 30, ny = 8, A = 9.3, B = 7, C = [18, 38];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { b.pos.push(i * 2, j * 2.5, 0); b.uv.push(i / nx, j / ny); b.lit.push(j / ny); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; b.ind.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); }
+  const off = (x: number, y: number) => Math.min(...C.map(cx => (((Math.abs(x - cx) / A) ** 4 + (Math.abs(y - 10) / B) ** 4) ** 0.25 - 1) * B)); cutClean(b, (x, y) => off(x, y) < 0, 1.3);
+  const at = (v: number) => [b.pos[v * 3], b.pos[v * 3 + 1]], sides = new Map<string, [number, number, number]>(); let foot = 0, area = 0, strip = 0;
+  for (let t = 0; t < b.ind.length; t += 3) {
+    const p = [at(b.ind[t]), at(b.ind[t + 1]), at(b.ind[t + 2])], cx = (p[0][0] + p[1][0] + p[2][0]) / 3, cy = (p[0][1] + p[1][1] + p[2][1]) / 3, two = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+    ok(two > 0, 'a triangle turned over'); area += two / 2; if (Math.abs(cx - 28) < 1 && Math.abs(cy - 10) < 2) strip++; ok(off(cx, cy) > -0.25, `rock ${(-off(cx, cy)).toFixed(2)} m inside an opening`);
+    for (let e = 0; e < 3; e++) { const [u, v] = [p[e], p[(e + 1) % 3]].sort((m, n) => m[0] - n[0] || m[1] - n[1]), k = [...u, ...v].map(m => m.toFixed(3)).join(), s = sides.get(k) ?? [0, (u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; s[0]++; sides.set(k, s); if (u[1] < 1e-6 && v[1] < 1e-6) foot += v[0] - u[0]; }
+  }
+  nearT(foot, 60, 'length of the foot of the wall', 0.01); eq(strip, 0, 'pieces of the blade between the openings:'); nearT(area, 1200 - 2 * 4 * A * B * 0.927 - 10, 'area of the wall', 24);
+  // every open edge is the outline of the wall, an opening, or lies where the blade was (a crack along a finer cell would show here)
+  const loose = [...sides.values()].filter(([c, x, y]) => c === 1 && x > 0.01 && x < 59.99 && y > 0.01 && y < 19.99 && off(x, y) > 0.35 && Math.abs(x - 28) > 5); eq(loose.length, 0, 'open edges in the middle of the wall:'); ok([...sides.values()].every(([c]) => c < 3), 'an edge with three sides');
+});
+test('caves: where a side passage leaves the great hall its road is free, and the room of the hall is known', () => {
+  let halls = 0; for (const id of ['frost', 'howler', 'canopy']) {
+    const td = trackOf(id), S = td.main.samples, tubes = td.paths.filter(p => p.isCave).map(p => p.samples.filter(q => q.roof > 0 && q.tun === 3)); ok(tubes.length > 0, `${id}: no side passage`);
+    roofs(S, true).forEach(([ra, rb], n) => {
+      const cave = caveOf(td, n); if (!cave || S[ra].tun !== 3 || !rockMesh(cave.rock)) return; halls++; ok(hallOpens(td, ra), `${id}: the rock of the hall stays shut`);
+      const built = gallery(cave, S, ra, rb, [], new THREE.Vector3(), undefined, (x, y, z, m) => tubes.some(L => insideCave(L, x, y, z, m))); let bad = 0; const where: string[] = [];
+      for (const g of built.rock) { const P = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += 21) { const v = idx[k] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; for (const L of tubes) {
+        let q = 0, best = 1e12; for (let j = 0; j < L.length; j += 2) { const d = (L[j].x - x) ** 2 + (L[j].z - z) ** 2; if (d < best) { best = d; q = j; } } if (q < 2 || q > L.length - 4) continue;
+        const s = L[q], lat = (x - s.x) * s.rx + (z - s.z) * s.rz, up = y - (s.y + s.ramp - lat * s.bank); if (Math.abs(lat) < s.hw - 1 && up > 0.3 && up < 8.4) { bad++; if (where.length < 5) where.push(`${q}: ${lat.toFixed(1)} m beside, ${up.toFixed(1)} m up`); } } } }
+      eq(bad, 0, `${id}: rock of the hall over the road of the side passage (${where.join(' · ')}):`); [...built.rock, ...built.fittings, ...built.more].forEach(g => g.dispose());
+      const room = hallRooms(td); eq(room.length, 1, `${id}, halls with a known room:`); for (let i = ra + 6; i < rb - 6; i += 17) { const s = S[i], go = (sd: number) => { let w = 0; while (w < 90 && room[0](s.x + s.rx * sd * w, s.y + s.ramp + 6 - sd * w * s.bank, s.z + s.rz * sd * w, 0)) w += 0.5; return w; }; for (const sd of [-1, 1]) { const w = go(sd); ok(w > s.hw - 1 && w < s.hw + 26, `${id}: at ${i} the wall is ${w} m from the middle, the road ${s.hw.toFixed(1)} m`); } }
+    });
+  }
+  ok(halls >= 2, `${halls} great halls looked at`);
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

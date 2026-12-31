@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `844446530a918608a9eaa1490c9104437e1cc054`
+**Last Successful Commit:** `7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a`
 
 **Remote:** `origin`
 
@@ -207,6 +207,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/caveCut.ts` (`cutClean`, `trimCut`, `insideCave`), `courses/gallery.ts` (`roomOf`), `courses/tatooine.ts` (`hallOpens`, `hallRooms`), `world.ts`, `courses/frost.ts`: Die Felswand der großen Höhle weicht jetzt auf allen Strecken, wo ein Nebengang mündet. Der Nebengang endet an der gebauten Hallenwand, Schnittkanten sind glatt, Eingefrorenes steht abseits der Durchbrüche (2LR, #48).
+- `tools/ci/unit.ts`: zwei Tests dazu (`caves: a cut …`, `caves: where a side passage …`).
 - `src/game/courses/polarParts.ts` (neu), `frost.ts`, `howler.ts`, `gallery.ts`, `buildings/start.ts`, `buildings/pieces.ts`, `bridgework.ts`: Druckmodule statt Holzhäusern auf Ando Prime (2LR, #48).
 - `src/game/caveCut.ts` (neu), `meshClip.ts`, `world.ts`, `trackDetail.ts`: Durchbrüche, wo Höhle und Felshalle aufeinandertreffen (2LR).
 - `src/game/courses/tide.ts` (neu), `src/assets/kits/gezeiten.json`, `kits.ts`, `tools/build.mjs`: schwimmende Stadt auf Aquilaris (2P).
@@ -563,6 +565,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T15:16Z | 2LR | `THIS` | `window.holes` in den Eishöhlen, Nebenweg 4 (frost) und 3 (howler) | PASS | Rückseiten von Fels im Bild: 3,1 statt 15,9 % und 2,6 statt 13,5 %. Kein Fels mehr auf der Fahrbahn, der Rest liegt hinter den Durchbrüchen. |
+| 2026-12-31T15:05Z | 2LR, 2P | `7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a` | gates.sh | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
+| 2026-12-31T14:20Z | 2LR | `20c2656` | gates.sh | FAIL | Test `ambience: every track of a world with a kit …`, behoben in `7a0b78a`. |
 | 2026-12-31T04:58Z | 2P | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-31T04:55Z | 2P | Arbeitsbaum | Aquilaris-Küstenlauf, 12 Ansichten, Ultra (GPU-Sandbox) | PASS | 0 Fehlermeldungen. Pontons, Kreidefels, türkise Seeröhre. |
 | 2026-12-31T04:55Z | 2P | Arbeitsbaum | ONLY= night materials, textures, materials: no material, surfaces, photo, Aquilaris, ocean, tunnel (CPU-Sandbox) | PASS | 33 Tests. |
@@ -914,7 +919,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 67 gesichert (Druckmodule auf Ando Prime, schwimmende Stadt auf Aquilaris).
+- **`THIS`:** 2LR: Nebengänge der Eishöhlen münden offen in die Halle, kein Fels mehr auf ihrer Fahrbahn (Issue #48).
+- **`7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 67 gesichert (Druckmodule auf Ando Prime, schwimmende Stadt auf Aquilaris).
 - **`20c2656`:** 2LR: Arbeit der unterbrochenen Sitzung 66 gesichert.
 - **`THIS`:** 2P: Aquilaris faehrt auf Pontons, Kreidefels statt Metallwaenden (Zwischenstand).
 - **`8cce3af2a1201737304130020c790b133be7fe8f`:** 2OB: Bericht und Belegbilder.

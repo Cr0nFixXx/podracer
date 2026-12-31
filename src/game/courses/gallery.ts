@@ -39,6 +39,29 @@ function keep(C: Cave, idx: Uint32Array, along: Float32Array, side: Float32Array
   return out.slice(0, n);
 }
 
+/** In a passage of two kilometres the same 72 m come thirty times: turned end for end and mirrored they are four different ones. */
+const turnOf = (C: Cave, k: number) => [0, 3, 1, 2, 3, 0, 2, 1, 0, 1, 3, 2][k % 12] & (C.turns ?? 0);
+
+/** The room a hall really has: how far its rock stands from the middle of the passage, for every sample in 72 directions. The plain tube the physics
+ *  knows is up to 8 m off, and a side passage that ended at that tube left a slit one could look out through (2026-12-31, issue #48). `m` > 0 shrinks it. */
+export function roomOf(C: Cave, S: Sample[], ra: number, rb: number): (x: number, y: number, z: number, m: number) => boolean {
+  const R = rockMesh(C.rock); if (!R) return () => false; const A = 72, n = rb - ra + 1, got: number[][] = Array.from({ length: n * A }, () => []), zero = new THREE.Vector3(), core = (s: Sample) => 0.3 * s.roof;
+  const dir = (lat: number, up: number) => ((Math.atan2(up, lat) / (2 * Math.PI) + 1) % 1) * A;
+  for (let from = ra, k = 0; from < rb - 2; from += C.long / 2, k++) {
+    const b = bend(C, S, rb, from, R.pos, R.nor, zero, turnOf(C, k));
+    for (let v = 0; v < b.along.length; v += 2) { const i = Math.round(b.along[v]); if (i < ra || i > rb) continue; const s = S[i], lat = b.side[v], up = b.P[v * 3 + 1] - s.y - s.ramp + lat * s.bank - core(s); got[(i - ra) * A + (Math.floor(dir(lat, up)) % A)].push(Math.hypot(lat, up)); }
+  }
+  // (a column in front of the wall is not the wall: the nearer third of the points is left out. Nothing below the road, that side stays open)
+  let far = Float32Array.from(got, l => { if (!l.length) return 1e3; l.sort((p, q) => p - q); return l[Math.floor(l.length * 0.4)]; });
+  for (let round = 0; round < 2; round++) far = far.map((d, c) => { if (d > 900) return d; const i = Math.floor(c / A), a = c % A; let sum = 0, w = 0; for (const [di, da] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = i + di; if (j < 0 || j >= n) continue; const e = far[j * A + ((a + da + A) % A)]; if (e < 900) { sum += e; w++; } } return sum / w; });
+  return (x, y, z, m) => {
+    let best = 1e12, i = ra; for (let j = ra; j <= rb; j++) { const d = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (d < best) { best = d; i = j; } }
+    const s = S[i], lat = (x - s.x) * s.rx + (z - s.z) * s.rz, along = (x - s.x) * s.tx + (z - s.z) * s.tz; if ((i === ra && along < -0.2) || (i === rb && along > 0.2)) return false;
+    const up = y - s.y - s.ramp + lat * s.bank - core(s), t = dir(lat, up) - 0.5, a = Math.floor(t), f = t - a, row = (i - ra) * A, p = far[row + ((a + A) % A)], q = far[row + ((a + 1 + A) % A)], wall = p > 900 || q > 900 ? Math.min(p, q) : p + (q - p) * f;
+    return Math.hypot(lat, up) + m < Math.min(wall, 900);
+  };
+}
+
 /** Rock and fittings of the roofed stretch `ra` … `rb`. */
 const parts = new WeakMap<Uint32Array, Int32Array>();
 /** which piece of a kit part a corner belongs to (corners in one place are one, whatever their normals say) */
@@ -55,11 +78,10 @@ function whole(before: Uint32Array, after: Uint32Array, of: Int32Array, pos: Arr
 }
 export function gallery(C: Cave, S: Sample[], ra: number, rb: number, holes: Hole[], at: THREE.Vector3, hood?: Hood, /** is a point (world) inside a passage that joins this one? The rock gives way there, `m` metres of it stay as a lip */ joins?: (x: number, y: number, z: number, m: number) => boolean): { rock: THREE.BufferGeometry[]; fittings: THREE.BufferGeometry[]; more: THREE.BufferGeometry[] } {
   const R = rockMesh(C.rock), K = kitPart(C.fittings), rock: THREE.BufferGeometry[] = [], fittings: THREE.BufferGeometry[] = [], more: THREE.BufferGeometry[] = [], X = C.extra ? rockMesh(C.extra) : undefined; if (!R) return { rock, fittings, more };
-  // in a passage of two kilometres the same 72 m come thirty times: turned end for end and mirrored they are four different ones
-  const pick = (k: number) => { const q = [0, 3, 1, 2, 3, 0, 2, 1, 0, 1, 3, 2][k % 12]; return q & (C.turns ?? 0); }, away = (from: number) => (C.side && hood && hood.room(-1, from, from + C.long / 2) > hood.room(1, from, from + C.long / 2) ? 2 : 0);
+  const away = (from: number) => (C.side && hood && hood.room(-1, from, from + C.long / 2) > hood.room(1, from, from + C.long / 2) ? 2 : 0);
   const gap = (P: Float32Array, m: number) => { if (!joins) return undefined; const seen = new Uint8Array(P.length / 3); return (v: number) => { if (!seen[v]) seen[v] = joins(P[v * 3] + at.x, P[v * 3 + 1] + at.y, P[v * 3 + 2] + at.z, m) ? 2 : 1; return seen[v] === 2; }; };
   for (let from = ra, k = 0; from < rb - 2; from += C.long / 2, k++) {
-    const turn = pick(k) | away(from);
+    const turn = turnOf(C, k) | away(from);
     for (const [M, list] of [[R, rock], [X, more]] as const) { if (!M) continue; const b = bend(C, S, rb, from, M.pos, M.nor, at, turn, hood), g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.N, 3)); g.setAttribute('aLit', new THREE.BufferAttribute(M.lit, 1)); g.setAttribute('aOpen', new THREE.BufferAttribute(M.open, 1));
       { const lost = gap(b.P, 1.6), left = keep(C, M.idx, b.along, b.side, M.pos, rb - 0.2, holes, turn, lost); const clean = lost && trimCut(left, b.P, lost, 1.3); g.setIndex(new THREE.BufferAttribute(clean ? new Uint32Array(clean) : left, 1)); } g.computeBoundingSphere(); list.push(g); }
