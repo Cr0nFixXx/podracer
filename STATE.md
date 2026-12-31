@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a`
+**Last Successful Commit:** `7cae933f0e65eebc8238cd722f66fc414227831a`
 
 **Remote:** `origin`
 
@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 70. Die Arbeit der unterbrochenen Sitzung 69 lag nur in `/root/w69` auf beiden Render-Sandboxes und ist gesichert: **Wand zwischen Nebengang und großer Halle** (`caveWall.ts`, Issue #48). Beide liefen 0,3 bis 14 m nebeneinander und schnitten sich gegenseitig frei, übrig blieb papierdünner, zerrissener Fels auf 130 m. Jetzt steht dazwischen eine geschlossene Wand mit Pfeilern an den Enden. Dazu Platten statt Ziegel in der Lawinengalerie (`render/polarLining.ts`) und neue Farben für die Bauteile des Frostspalt-Rings (`REPAINT` in `kits.ts`).
+Sitzung 70. Die Arbeit der unterbrochenen Sitzung 69 lag nur in `/root/w69` auf beiden Render-Sandboxes und ist gesichert: **Wand zwischen Nebengang und großer Halle** (`caveWall.ts`, Issue #48). Beide liefen 0,3 bis 14 m nebeneinander und schnitten sich gegenseitig frei, übrig blieb papierdünner, zerrissener Fels auf 130 m. Jetzt steht dazwischen eine geschlossene Wand mit Pfeilern an den Enden. Gemessen aus Fahrersicht zeigen im Mittel 0,06 % (Frostspalt-Ring) und 0,05 % (Heulerschlucht) des Bildes offenen Fels, am schlechtesten 6 % an den Ausfahrten der Nebengänge. Dort wird der Hallenfels jetzt von beiden Seiten gezeichnet. **Aquilaris (2P):** Standardwetter klar statt Regen (`drives` in `environment.ts` hält Haftung und Triebwerkshitze exakt auf den alten Werten), Strandrelief 5 statt 50 cm. **Issue #55:** `runde.mjs` liefert den ganzen Bauordner aus. Dazu Platten statt Ziegel in der Lawinengalerie (`render/polarLining.ts`) und neue Farben für die Bauteile des Frostspalt-Rings (`REPAINT` in `kits.ts`).
 
 Sitzung 68. Die Arbeit der unterbrochenen Sitzung 67 lag nur in `/root/w69` auf beiden Render-Sandboxes und ist gesichert. **Ando Prime (#48):** Holz und Kalkputz sind durch eigene Druckmodule ersetzt (`courses/polarParts.ts`: Rümpfe, Trommeltürme, Träger), das gilt für Kloster, Starttor, Brücken und Galerien beider Strecken. Höhlen und Felshallen schneiden sich ihre Öffnungen gegenseitig frei (`caveCut.ts`, `meshClip.ts`). **Aquilaris (2P):** schwimmende Stadt mit eigenem Bausatz `gezeiten.json` (`courses/tide.ts`), Bauten heben und neigen sich mit der See.
 
@@ -209,6 +209,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/environment.ts` (`drives`): Aquilaris steht im klaren Tageslicht, Fahrwerte wie im leichten Regen davor (2P).
+- `src/game/groundOptions.ts` (`shore`): Strand ohne Fell-Effekt (2P).
+- `src/game/courses/tatooine.ts`, `render/polarLining.ts`: Hallenfels an Nebengängen beidseitig, hellerer Schneekeil (2LR, Issue #48).
+- `tools/harness/runde.mjs`: Bau aus vielen Dateien (Issue #55).
 - `src/game/caveWall.ts` (neu), `courses/gallery.ts`, `courses/tatooine.ts`, `world.ts`, `tools/ci/unit.ts`: geschlossene Wand und Pfeiler zwischen Nebengang und Halle (2LR, Issue #48).
 - `src/game/render/polarLining.ts` (neu), `kits.ts`: Schalenplatten und Anstrich statt Ziegel und Holz am Frostspalt-Ring (2LR, Issue #48).
 - `src/game/courses/tide.ts`: Land unter den Decks wird ringsum geprüft (2P).
@@ -570,6 +574,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T21:41Z | 2P | Arbeitsbaum | Aquilaris-Küstenlauf und Hufeisenriff-Sprint, je 12 Ansichten, Ultra (GPU-Sandbox) | PASS | 0 Meldungen, Fahrwerte alt gegen neu auf vier Stellen gleich. |
+| 2026-12-31T21:32Z | 2LR | `7cae933f0e65eebc8238cd722f66fc414227831a` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T15:16Z | 2LR | `THIS` | `window.holes` in den Eishöhlen, Nebenweg 4 (frost) und 3 (howler) | PASS | Rückseiten von Fels im Bild: 3,1 statt 15,9 % und 2,6 statt 13,5 %. Kein Fels mehr auf der Fahrbahn, der Rest liegt hinter den Durchbrüchen. |
 | 2026-12-31T15:05Z | 2LR, 2P | `7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a` | gates.sh | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T14:20Z | 2LR | `20c2656` | gates.sh | FAIL | Test `ambience: every track of a world with a kit …`, behoben in `7a0b78a`. |
@@ -924,7 +930,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2LR: Arbeit der unterbrochenen Sitzung 69 gesichert (Wand zwischen Nebengang und Halle, Schalenplatten am Frostspalt-Ring).
+- **`THIS`:** 2P, 2LR: Aquilaris im klaren Licht, Hallenfels von beiden Seiten, Rundenwerkzeug für Bauordner (Issues #48 und #55).
+- **`7cae933f0e65eebc8238cd722f66fc414227831a`:** 2LR: Arbeit der unterbrochenen Sitzung 69 gesichert (Wand zwischen Nebengang und Halle, Schalenplatten am Frostspalt-Ring).
 - **`75b2a827ec09967c0a4d739dc7b713c982dec89f`:** 2P: Arbeit der unterbrochenen Sitzung 68 gesichert.
 - **`THIS`:** 2LR: Nebengänge der Eishöhlen münden offen in die Halle, kein Fels mehr auf ihrer Fahrbahn (Issue #48).
 - **`7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 67 gesichert (Druckmodule auf Ando Prime, schwimmende Stadt auf Aquilaris).

@@ -384,8 +384,11 @@ export class Umland {
     roofs(S, true).forEach(([ra, rb], n) => {
       const cave = caveOf(td, n), look = cave && o.caves?.(cave.rock); if (!cave || !look || !rockMesh(cave.rock) || rb - ra < 8) return;
       const at = new THREE.Vector3(S[ra].x, S[ra].y, S[ra].z), holder = new THREE.Group(), pit = dolineOf(td), open = pit && pit.i > ra && pit.i < rb ? [{ i: pit.i, lat: pit.lat, along: pit.r / 2, across: pit.r }] : [], twigs = hallOpens(td, ra), g = gallery(cave, S, ra, rb, open, at, undefined, twigs && o.inCave ? (x, y, z, m) => o.inCave!(td.main, x, y, z, m) : undefined, twigs ? dividesOf(td) : []); holder.position.copy(at); holder.name = 'Felsgang'; this.group.add(holder); this.galleries.push({ S, a: ra, b: rb });
+      // Where a side passage runs in, the rock of the hall ends in the open: from inside the passage one looks at its back (6 % of the picture at the exit of way 4 on the
+      // ring, issue #48). There, and only there, it is drawn from both sides.
+      let rock: THREE.Material = look; if (twigs) { rock = this.keep(look.clone()); rock.name = look.name; rock.side = THREE.DoubleSide; }
       // (rock that a hole lets the sun into has to throw a shadow: the vault that did it is gone there)
-      for (const [list, mat, name] of [[g.rock, look, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = open.length > 0 || name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
+      for (const [list, mat, name] of [[g.rock, rock, 'Felswand'], [g.fittings, o.skins.solid, 'Hallentechnik']] as const) for (const q of list) { const m = new THREE.Mesh(q, mat); m.name = name; m.receiveShadow = true; m.castShadow = open.length > 0 || name === 'Hallentechnik'; holder.add(m); this.gone.push(q); }
     });
     // the tubes beside the great cave, each cut open where it runs into it
     const C = BRANCH[td.def.id], look = C && o.caves?.(C.rock); if (C && look && rockMesh(C.rock) && o.inCave) for (const p of td.paths) if (p.isCave) {
