@@ -8224,7 +8224,7 @@ function plannedStands(want: Record<string, [string, number][]>): string[][] {
   return kinds;
 }
 test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {
-  const kinds = plannedStands({ aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8]], reef: [['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7]] });
+  const kinds = plannedStands({ aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8], ['schneckenhof', 3], ['bergefloss', 3]], reef: [['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7], ['korallenschule', 3], ['tauchboot', 3]] });
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(!tidePlaces(trackOf('jungle')).length && onTide(trackOf('reef')) && typeof Gezeitenkueste === 'function');
   const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
 });

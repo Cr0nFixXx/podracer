@@ -24,7 +24,8 @@ export const PLANS: Record<string, Plan> = {
     towers: [[0.02, 1, 32, 1.42], [0.058, -1, 29, 1.31], [0.108, 1, 37, 1.49], [0.142, -1, 27, 1.56], [0.178, 1, 31, 1.35], [0.212, 1, 27, 1.28], [0.252, -1, 30, 1.42], [0.334, 1, 31, 1.35], [0.386, -1, 29, 1.28], [0.432, 1, 29, 1.42], [0.455, -1, 31, 1.59], [0.486, 1, 29, 1.35], [0.582, -1, 30, 1.42], [0.622, 1, 29, 1.35], [0.655, -1, 27, 1.28], [0.722, 1, 29, 1.42], [0.756, -1, 31, 1.35], [0.795, 1, 29, 1.49], [0.828, -1, 27, 1.28], [0.862, 1, 29, 1.35], [0.914, -1, 30, 1.42], [0.946, 1, 29, 1.28], [0.974, -1, 30, 1.49]],
     gates: [0.045, 0.21, 0.4, 0.584, 0.69, 0.822, 0.922, 0.98],
     walls: ['kreidegrat', 92, 7, 20, 0.62, 1.2, 41], loose: [['kreidenadel', 84, 13, 120, 0.5, 1.45, 13], ['fischmarkt', 14, 14, 26, 0.9, 1.15, 14], ['schalenhaus', 44, 12, 40, 0.85, 1.3, 10.5]],
-    extra: [['gezeitenwerk', 0.136, 1, 40, 1.15, 20], ['gezeitenwerk', 0.158, -1, 38, 1, 20], ['gezeitenwerk', 0.446, 1, 38, 1.2, 20], ['gezeitenwerk', 0.466, -1, 40, 1.05, 20], ['gezeitenwerk', 0.605, 1, 34, 1, 20], ['gezeitenwerk', 0.74, 1, 34, 1, 20], ['gezeitenwerk', 0.935, -1, 34, 1, 20], ['fischmarkt', 0.012, -1, 18, 1.15, 14], ['fischmarkt', 0.03, 1, 17, 1.1, 14], ['fischmarkt', 0.99, 1, 18, 1.15, 14]],
+    // (2PC: two places that tell a story, three times each round the course, where nothing stood before)
+    extra: [['schneckenhof', 0.0801, 1, 17.5, 1.2, 22], ['bergefloss', 0.1521, 1, 17.5, 1.2, 20], ['schneckenhof', 0.5004, -1, 17.5, 1.25, 22], ['bergefloss', 0.4524, -1, 17.5, 1.15, 20], ['schneckenhof', 0.8127, 1, 17.5, 1.2, 22], ['bergefloss', 0.6445, 1, 17.5, 1.2, 20], ['gezeitenwerk', 0.136, 1, 40, 1.15, 20], ['gezeitenwerk', 0.158, -1, 38, 1, 20], ['gezeitenwerk', 0.446, 1, 38, 1.2, 20], ['gezeitenwerk', 0.466, -1, 40, 1.05, 20], ['gezeitenwerk', 0.605, 1, 34, 1, 20], ['gezeitenwerk', 0.74, 1, 34, 1, 20], ['gezeitenwerk', 0.935, -1, 34, 1, 20], ['fischmarkt', 0.012, -1, 18, 1.15, 14], ['fischmarkt', 0.03, 1, 17, 1.1, 14], ['fischmarkt', 0.99, 1, 18, 1.15, 14]],
   },
   reef: {
     name: 'Hufeisenriff', rib: 'korallenrippe', fringe: [['riffstock', 0.52, 0.55, 1.5, 4.4], ['riffbusch', 1, 0.6, 1.5, 4.2]],
@@ -32,7 +33,7 @@ export const PLANS: Record<string, Plan> = {
     towers: [[0.012, -1, 29, 1.43], [0.05, 1, 27, 1.29], [0.066, -1, 26, 1.22], [0.168, 1, 27, 1.36], [0.198, -1, 30, 1.63], [0.222, 1, 30, 1.5], [0.244, -1, 27, 1.29], [0.282, 1, 27, 1.36], [0.32, -1, 26, 1.22], [0.356, 1, 29, 1.5], [0.395, -1, 26, 1.29], [0.428, 1, 27, 1.36], [0.478, -1, 27, 1.43], [0.502, 1, 30, 1.63], [0.534, -1, 27, 1.36], [0.566, 1, 26, 1.22], [0.596, -1, 26, 1.29], [0.644, 1, 27, 1.36], [0.672, -1, 26, 1.22], [0.7, 1, 27, 1.43], [0.735, -1, 29, 1.56], [0.764, 1, 27, 1.36], [0.79, -1, 27, 1.29], [0.83, 1, 26, 1.36], [0.858, -1, 26, 1.29], [0.9, 1, 29, 1.5], [0.955, -1, 27, 1.36], [0.982, 1, 29, 1.5]],
     gates: [0.05, 0.18, 0.312, 0.448, 0.584, 0.725, 0.846, 0.966],
     walls: ['riffwand', 124, 6, 17, 0.6, 1.35, 37], loose: [['roehren', 150, 4, 20, 0.7, 1.8, 5.2], ['faecher', 110, 4, 24, 0.75, 1.7, 6], ['tischkoralle', 86, 6, 32, 0.8, 2, 8.5], ['hirnkoralle', 46, 11, 48, 0.6, 1.5, 13], ['korallenhaus', 40, 12, 34, 0.9, 1.35, 11]],
-    extra: [['tribuene', 0.2, 1, 17, 1.1, 19], ['tribuene', 0.206, 1, 17, 1.1, 19], ['tribuene', 0.212, 1, 17, 1.1, 19], ['tribuene', 0.214, -1, 17, 1.1, 19], ['tribuene', 0.22, -1, 17, 1.1, 19], ['tribuene', 0.504, -1, 17, 1.05, 19], ['tribuene', 0.51, -1, 17, 1.05, 19], ['tribuene', 0.01, 1, 16, 1, 19], ['tribuene', 0.99, -1, 16, 1, 19]],
+    extra: [['korallenschule', 0.522, 1, 18, 1.2, 22], ['tauchboot', 0.5971, 1, 16.5, 1.25, 21], ['korallenschule', 0.0715, 1, 18, 1.15, 22], ['tauchboot', 0.9725, -1, 16.5, 1.2, 21], ['korallenschule', 0.3718, 1, 18, 1.2, 22], ['tauchboot', 0.1788, -1, 16.5, 1.2, 21], ['tribuene', 0.2, 1, 17, 1.1, 19], ['tribuene', 0.206, 1, 17, 1.1, 19], ['tribuene', 0.212, 1, 17, 1.1, 19], ['tribuene', 0.214, -1, 17, 1.1, 19], ['tribuene', 0.22, -1, 17, 1.1, 19], ['tribuene', 0.504, -1, 17, 1.05, 19], ['tribuene', 0.51, -1, 17, 1.05, 19], ['tribuene', 0.01, 1, 16, 1, 19], ['tribuene', 0.99, -1, 16, 1, 19]],
   },
 };
 
@@ -90,11 +91,11 @@ export const tidePlaces = (td: TrackData): Place[] => tideStands(td).filter(s =>
 
 const PIH = Math.PI / 2;
 /** how far below its origin a part still reaches, as a share of nothing left bare: so much higher than the ground it may stand, to be seen from the road */
-export const LIFT: Record<string, number> = { kreidenadel: 14, kreidegrat: 13, riffwand: 11, segelturm: 10, schalenhaus: 8, gezeitenwerk: 9, tribuene: 9, roehrenturm: 7, korallenhaus: 5, roehren: 4, faecher: 6, hirnkoralle: 5, tischkoralle: 4 };
+export const LIFT: Record<string, number> = { kreidenadel: 14, kreidegrat: 13, riffwand: 11, segelturm: 10, schalenhaus: 8, gezeitenwerk: 9, tribuene: 9, roehrenturm: 7, korallenhaus: 5, roehren: 4, faecher: 6, hirnkoralle: 5, tischkoralle: 4, schneckenhof: 3, bergefloss: 2, korallenschule: 4, tauchboot: 5 };
 /** from how far a part is still drawn, m */
-export const FAR: Record<string, number> = { kreidenadel: 3400, gezeitenwerk: 2200, tribuene: 2200 };
+export const FAR: Record<string, number> = { kreidenadel: 3400, gezeitenwerk: 2200, tribuene: 2200, schneckenhof: 2400, bergefloss: 2200, korallenschule: 2000, tauchboot: 2200 };
 /** parts that swim where the water is deep enough */
-const FLOATS = new Set(['schalenhaus', 'fischmarkt', 'auslegerboot']);
+const FLOATS = new Set(['schalenhaus', 'fischmarkt', 'auslegerboot', 'bergefloss']);
 
 export class Gezeitenkueste extends CourseSet {
   protected readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly afloat: { m: THREE.Object3D; y: number; beat: number; roll: number; yaw: number }[] = []; private readonly wheels: { m: THREE.Object3D; speed: number }[] = []; private readonly sea: number;

@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `7221a27b64b495fcb5c0887da645f1f3691f93ed`
+**Last Successful Commit:** `b04cbac823124f22d78a0b63cbe5246a09cb1ba8`
 
 **Remote:** `origin`
 
@@ -119,9 +119,10 @@ Part of the Skill: arena-wa-state
    - [x] *2MS: Malastare-100-Sprint: Stahlbelag ohne Fliesenmuster*
    - [x] *2QC: Oovo IV, beide Strecken: Fahrbahn im Schatten lesbar*
    - [x] *2MT: Malastare, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
-   - [ ] *2RC: Ilum, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
-   - [ ] *2QD: Oovo IV, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
-   - [ ] *2NS: Mustafar, beide Strecken: vier Erzählorte aus Blender auf eigenen Sockeln*
+   - [x] *2RC: Ilum, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
+   - [x] *2QD: Oovo IV, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
+   - [x] *2NS: Mustafar, beide Strecken: vier Erzählorte aus Blender auf eigenen Sockeln*
+   - [ ] *2PC: Aquilaris, beide Strecken: vier Erzählorte aus Blender an Ufer und Wasser*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -173,9 +174,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NS
+**Step:** 2PC
 
 **Status:** `PENDING_CHECKS`
+
+**2PC:** Vier neue Bauteile aus Blender an zwölf Orten auf Aquilaris: Schneckenhof, Bergefloß, Korallenschule, Tauchboot. [Bericht](docs/verlauf/2026-12-31-aquilaris-orte.md)
 
 **2RC, 2QD, 2NS:** Sitzung 59 (Agent 9D). Zweite Rundfahrt über 15 Strecken (90 Blicke): keine Löcher, keine schwebenden Hänge, aber leere Stellen auf Ilum, Oovo IV und Mustafar. Dort stehen jetzt zwölf neue Bauteile aus Blender an 36 Orten, eigene Entwürfe. Auf Mustafar auf eigenen Felssockeln, weil das Land dort 12 bis 28 m unter der Bahn liegt. [Bericht](docs/verlauf/2026-12-31-ilum-oovo-mustafar-orte.md)
 
@@ -270,6 +273,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tools/ci/unit.ts` (ein Test erweitert): Erzählorte auf Aquilaris (2PC).
 - `tools/blender/ilum.py`, `oovo.py`, `mustafar.py`, `src/assets/kits/ilum.json`, `oovo.json`, `mustafar.json`, `src/game/courses/ilum.ts`, `oovo.ts`, `mustafar.ts`, `tools/ci/eben.ts` (`tief=`), `unit.ts` (drei Tests erweitert): Erzählorte (2RC, 2QD, 2NS).
 - `tools/blender/malastare.py`, `src/assets/kits/malastare.json`, `src/game/courses/malastare.ts`, `tools/ci/eben.ts` (neu): Erzählorte auf Malastare (2MT).
 - `src/game/render/refineryGround.ts`, `data.ts` (Licht der Welt `oovo`): Stahlbelag und Licht im Schatten (2MS, 2QC).
@@ -333,6 +337,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2RC, 2QD, 2NS:** zwölf Erzählorte auf Ilum, Oovo IV und Mustafar. Beleg: Pflichtprüfungen auf `b04cbac823124f22d78a0b63cbe5246a09cb1ba8`, [Bericht](docs/verlauf/2026-12-31-ilum-oovo-mustafar-orte.md).
 - **2MT:** vier Erzählorte auf Malastare. Beleg: Pflichtprüfungen auf `7221a27b64b495fcb5c0887da645f1f3691f93ed`, [Bericht](docs/verlauf/2026-12-31-malastare-orte.md).
 - **2MS, 2QC:** Stahlbelag auf Malastare, Licht im Schatten auf Oovo IV. Beleg: Pflichtprüfungen auf `765f236a0995d1954654e2f78b3a8c767db26629`, [Bericht](docs/verlauf/2026-12-31-stahlbelag-mondlicht.md).
 - **4CF, 2KZH:** Fels in mehreren Workern, kein weißer Schimmer mehr. Beleg: Pflichtprüfungen auf `e28d57760903a3fa73b0e4053d167509e1fc3359`, [Bericht](docs/verlauf/2026-12-31-fels-worker.md).
@@ -381,8 +386,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T05:05Z | 2RC, 2QD, 2NS | `THIS` | `s59_gates.sh` auf der CPU-Sandbox | PENDING | läuft nach dem Push |
-| 2026-12-31T05:00Z | 2RC, 2QD, 2NS | Arbeitsbaum | Alle 36 Orte aus Anfahrt und Nähe (GPU-Sandbox, Ultra, Tag), Modultests `Ilum: towers`, `Oovo IV: cell towers`, `Mustafar: casting towers`, Typprüfung, alte Bauteile und Stoffe gegen den letzten Commit | PASS | Alle Orte gesetzt, keiner in einer Fahrbahn, alte Teile unverändert. |
+| 2026-12-31T04:45Z | 2PC | `THIS` | `s59_gates.sh` auf der CPU-Sandbox | PENDING | läuft nach dem Push |
+| 2026-12-31T04:45Z | 2PC | Arbeitsbaum | Alle zwölf Orte aus der Nähe (GPU-Sandbox, Ultra, Tag), Modultests `Aquilaris: towers`, `Aquilaris: a fork`, `Aquilaris, Oovo IV` | PASS | Keiner in einer Fahrbahn, Flöße schwimmen, alte Bauteile unverändert. |
+| 2026-12-31T04:41Z | 2RC, 2QD, 2NS | `b04cbac823124f22d78a0b63cbe5246a09cb1ba8` | `s59_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-31T04:32Z | 2RC, 2QD, 2NS | Arbeitsbaum | Alle 36 Orte aus Anfahrt und Nähe (GPU-Sandbox, Ultra, Tag), Modultests `Ilum: towers`, `Oovo IV: cell towers`, `Mustafar: casting towers`, Typprüfung, alte Bauteile und Stoffe gegen den letzten Commit | PASS | Alle Orte gesetzt, keiner in einer Fahrbahn, alte Teile unverändert. |
 | 2026-12-31T00:46Z | 4CE | `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f` | Laden auf Boonta-Kessel mit beiden Workern | FAIL | 55,0 s, 15,0 s Warten auf den Fels. Gelände-Worker dort abgeschaltet. |
 | 2026-12-31T02:49Z | 2MT | `7221a27b64b495fcb5c0887da645f1f3691f93ed` | `s58_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T02:42Z | 2MS, 2QC, 2MT | `7221a27b64b495fcb5c0887da645f1f3691f93ed` | WebGL2: Malastare-100-Sprint und Oovo-IV-Gefängnis, Nacht: Methan-Derby (GPU-Sandbox) | PASS | Belag, Bauteile und Licht wie auf WebGPU, keine Fehlermeldung. |
@@ -625,7 +632,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2RC, 2QD, 2NS: zwölf Erzählorte auf Ilum, Oovo IV und Mustafar.
+- `THIS`: 2PC: vier Erzählorte auf Aquilaris; 2RC, 2QD, 2NS: Quittung.
+- **`b04cbac823124f22d78a0b63cbe5246a09cb1ba8`:** 2RC, 2QD, 2NS: zwölf Erzählorte auf Ilum, Oovo IV und Mustafar.
 - `1184966d53624431355746136b7eae660c023db3`: 2MT: Quittung. Nur Dokumente.
 - **`7221a27b64b495fcb5c0887da645f1f3691f93ed`:** 2MT: vier Erzählorte auf Malastare; 2MS, 2QC: Quittung.
 - **`765f236a0995d1954654e2f78b3a8c767db26629`:** 2MS: Stahlbelag Malastare; 2QC: Licht im Schatten auf Oovo IV; 4CF, 2KZH: Quittung und Bericht.
