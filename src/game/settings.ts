@@ -255,7 +255,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     geometry: clampInt(o.geometry, 1, 3, d.geometry),
     // Part 3 (3A): a profile saved as Ultra/Extrem before this field existed gets the fourth pod stage; a value chosen afterwards stays
     podGeoExtra: clampInt(o.podGeoExtra, 0, 1, o.preset === 'ultra' || o.preset === 'extreme' ? 1 : d.podGeoExtra ?? 0),
-    podJets: clampInt(o.podJets, 0, 2, d.podJets ?? 0),
+    ...(o.podJets === undefined ? {} : { podJets: clampInt(o.podJets, 0, 2, 0) }), // (3D-2b-3-4a) the key only when it is set: no preset line and not `defaultGfx` carries it, so the loaded profile has no extra key either (the profile test compares the key sets)
     aa: oneOf(o.aa, ['none', 'fxaa', 'smaa'] as const, d.aa),
     anisotropy: oneOf(o.anisotropy, [1, 4, 8, 16], d.anisotropy),
     shaderDetail: clampInt(o.shaderDetail, 0, 2, d.shaderDetail),

@@ -349,8 +349,8 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(/update\(clock: number, throttle: number, boost: number, shown = true\) \{\s*if \(!this\.enabled\) return;\s*if \(!shown\) \{ for \(const j of this\.jets\) j\.vol\.mesh\.visible = false; return; \}/.test(jx), 'PodJets.update: `shown` defaults to true, false hides every volume and returns before anything is placed (the cones and nets are the hidden group\'s business)');
     const st = strip(readFileSync('src/game/settings.ts', 'utf8'));
     ok(/podJets\?: number;/.test(st), 'GfxSettings declares the optional field');
-    ok(/podJets: clampInt\(o\.podJets, 0, 2, d\.podJets \?\? 0\),/.test(st), 'the sanitizer clamps it to 0 ... 2 and the default is 0');
-    ok(!/podJets:/.test(st.replace(/podJets: clampInt\(o\.podJets, 0, 2, d\.podJets \?\? 0\),/, '')), 'no preset line carries it: nothing changes in any level until 3D-2b-3-3c has measured and switched it on');
+    ok(/\.\.\.\(o\.podJets === undefined \? \{\} : \{ podJets: clampInt\(o\.podJets, 0, 2, 0\) \}\),/.test(st), 'the sanitizer clamps it to 0 ... 2 and adds the key only when it is set (the profile test compares the key sets of the preset and the loaded profile)');
+    ok(!/podJets:/.test(st.replace(/\{ podJets: clampInt\(o\.podJets, 0, 2, 0\) \}/, '')), 'no preset line and not defaultGfx carries it: nothing changes in any level until 3D-2b-3-3c has measured and switched it on');
     const gm = strip(readFileSync('src/game/Game.ts', 'utf8'));
     ok(/import \{ PodJets \} from '\.\/podJets';/.test(gm), 'Game.ts imports the module');
     ok(/private jets = new Map<ReturnType<typeof buildPodModel>, PodJets>\(\);/.test(gm), 'one PodJets per model, keyed by the visual');
