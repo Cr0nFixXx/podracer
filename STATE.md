@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `765f236a0995d1954654e2f78b3a8c767db26629`
+**Last Successful Commit:** `7221a27b64b495fcb5c0887da645f1f3691f93ed`
 
 **Remote:** `origin`
 
@@ -118,7 +118,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NR: Mustafar neu: eigener Plan und eigene Bauteile je Strecke, Gabelungen*
    - [x] *2MS: Malastare-100-Sprint: Stahlbelag ohne Fliesenmuster*
    - [x] *2QC: Oovo IV, beide Strecken: Fahrbahn im Schatten lesbar*
-   - [ ] *2MT: Malastare, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
+   - [x] *2MT: Malastare, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -172,7 +172,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2MT
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2MT:** Vier neue Bauteile aus Blender, eigene Entwürfe, je dreimal auf ebenem Land neben den beiden Strecken von Malastare: Siedepfannen, Schlackekipper, Salzernter, Blasenwrack. [Bericht](docs/verlauf/2026-12-31-malastare-orte.md)
 
@@ -205,7 +205,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Bis dahin 2MT abnehmen:** `s58_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates58.txt`. Danach die Rundfahrt mit anderen Blicken wiederholen (`/root/bin/s58/rundum.sh`) und leere Stellen anderer Strecken füllen, dann der Rest von 4B.
+2. **Bis dahin:** die Rundfahrt mit anderen Blicken wiederholen (`/root/bin/s58/rundum.sh`) und leere Stellen anderer Strecken füllen, dann der Rest von 4B.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
@@ -327,6 +327,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2MT:** vier Erzählorte auf Malastare. Beleg: Pflichtprüfungen auf `7221a27b64b495fcb5c0887da645f1f3691f93ed`, [Bericht](docs/verlauf/2026-12-31-malastare-orte.md).
 - **2MS, 2QC:** Stahlbelag auf Malastare, Licht im Schatten auf Oovo IV. Beleg: Pflichtprüfungen auf `765f236a0995d1954654e2f78b3a8c767db26629`, [Bericht](docs/verlauf/2026-12-31-stahlbelag-mondlicht.md).
 - **4CF, 2KZH:** Fels in mehreren Workern, kein weißer Schimmer mehr. Beleg: Pflichtprüfungen auf `e28d57760903a3fa73b0e4053d167509e1fc3359`, [Bericht](docs/verlauf/2026-12-31-fels-worker.md).
 - **4CE:** Gelände im Worker auf den zehn Strecken ohne Felsrand. Beleg: Pflichtprüfungen auf `cb53874c845d06b24a09072a29a60210220dce5f`, [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md).
@@ -375,7 +376,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 2026-12-31T00:46Z | 4CE | `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f` | Laden auf Boonta-Kessel mit beiden Workern | FAIL | 55,0 s, 15,0 s Warten auf den Fels. Gelände-Worker dort abgeschaltet. |
-| 2026-12-31T02:41Z | 2MT | `THIS` | `s58_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T02:49Z | 2MT | `7221a27b64b495fcb5c0887da645f1f3691f93ed` | `s58_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-31T02:42Z | 2MS, 2QC, 2MT | `7221a27b64b495fcb5c0887da645f1f3691f93ed` | WebGL2: Malastare-100-Sprint und Oovo-IV-Gefängnis, Nacht: Methan-Derby (GPU-Sandbox) | PASS | Belag, Bauteile und Licht wie auf WebGPU, keine Fehlermeldung. |
 | 2026-12-31T02:38Z | 2MT | Arbeitsbaum | Alle zwölf Orte aus der Anfahrt (GPU-Sandbox, Ultra), Modultest `Malastare: kettles` | PASS | Alle sichtbar, keiner in einer Fahrbahn. |
 | 2026-12-31T02:35Z | 2MS, 2QC | `765f236a0995d1954654e2f78b3a8c767db26629` | `s58_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T02:24Z | 2MS, 2QC | Arbeitsbaum | Bilder alt gegen neu an sechs Stellen (GPU-Sandbox, Ultra), Typprüfung | PASS | Fliesenmuster weg, Fahrbahn im Schatten erkennbar. WebGL2 nicht angesehen. |
@@ -615,7 +617,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2MT: vier Erzählorte auf Malastare; 2MS, 2QC: Quittung.
+- `THIS`: 2MT: Quittung. Nur Dokumente.
+- **`7221a27b64b495fcb5c0887da645f1f3691f93ed`:** 2MT: vier Erzählorte auf Malastare; 2MS, 2QC: Quittung.
 - **`765f236a0995d1954654e2f78b3a8c767db26629`:** 2MS: Stahlbelag Malastare; 2QC: Licht im Schatten auf Oovo IV; 4CF, 2KZH: Quittung und Bericht.
 - **`e28d57760903a3fa73b0e4053d167509e1fc3359`:** 4CF: Marken des Ladebalkens für den neuen Ablauf.
 - `6ffbbda61bb43d548a5e3cdd0d5157e32dcbcfd4`: 4CF: Schluchtwände auf mehrere Worker verteilt; 2KZH: Luftspiegelung entfernt; 4CE: Quittung.

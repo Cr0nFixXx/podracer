@@ -23,7 +23,8 @@ Alle 17 Strecken in Ultra aus Fahrersicht, je vier Blicke an Stellen, die frühe
 2. **Korn:** zwei Lagen Rauschen, gegeneinander gedreht und verzogen. Eine Lage allein wiederholte sich alle 83 cm und sah gestrickt aus.
 3. **Fülllicht** der Welt `oovo` in [data.ts](../../src/game/data.ts).
 
+**WebGL2:** Belag und Licht an je einer Stelle angesehen, gleich wie auf WebGPU.
+
 ## Offen
 
-1. **WebGL2 nicht angesehen.**
-2. **Unterseite der Hochbahn bei Nacht** (Arena): In vier Blicken zwischen Sample 960 und 1.040 kam sie nicht ins Bild. Der Punkt bleibt offen.
+1. **Unterseite der Hochbahn bei Nacht** (Arena): In vier Blicken zwischen Sample 960 und 1.040 kam sie nicht ins Bild. Der Punkt bleibt offen.

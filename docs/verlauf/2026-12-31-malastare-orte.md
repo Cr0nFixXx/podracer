@@ -28,4 +28,4 @@ Alle zwölf Orte aus der Anfahrt angesehen (GPU-Sandbox, Ultra, WebGPU), Modulte
 ## Offen
 
 1. Die Physik kennt die Orte nicht, sie stehen außerhalb der Streckengrenze.
-2. Nacht und Methansturm nicht angesehen.
+2. Methansturm nicht angesehen. Nacht (Salzernter, Blasenwrack) und WebGL2 (Schlackekipper) sind gesehen.
