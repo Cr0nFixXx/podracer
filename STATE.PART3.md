@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS` (`bdf555a`), die Pflichtprüfung lief bei Sitzungsende noch. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `FAILED` (`bdf555a`), nur am Test `Düsen`: Cicada und Boreas tragen dieselbe Bauart `jet` wie der Cinder. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 26, 3ZJ, Karosserie:** neu `karosserie.py` (Bleche mit Dicke, umgekantetem Rand und Nieten, aus einer glatten oder kantigen Außenform geschnitten), `block_b.py` (62 Teile) und `podShell.ts`. Ein Blech hängt am Käfig unter ihm (`softBody.ts`). Gibt der um mehr als 20 % seiner größten Tiefe nach, reißt es ab und fliegt als eigenes Bruchstück. Beim Knall folgt der Rest, das Wrack ist nackt. Der Schaden im Rennen ändert sich dadurch nicht.
 - **Sitzung 26, 3ZJ, vier Looks:** Boreas kantig (zwölf Kühler zwischen zwei Spanten), Stiletto Tarnkappe (Nadeltriebwerk, gezackte Fugen, untere Klappen öffnen gegen den Wind), Starling glatt (zehn gebogene Brennkammern, Federn), Cicada schrottig (zwei halbe Triebwerke, geflickt). Boreas, Stiletto und Starling behalten ihren alten Entwurf als Look „Klassik“, der alte Cicada ist gelöscht (nicht auf der Liste des Auftraggebers).
@@ -165,7 +165,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **3ZJ:** Ergebnis der Pflichtprüfung für `bdf555a` lesen und hier eintragen, auch im Kommentar in Issue 32.
+1. **3ZJ:** Cicada **und** Boreas in `podNozzles.ts` je eine andere Bauart geben (frei: `lance`, `cluster`, `scarf`; dann die Zahl 18 im Test `nozzle: bespoke nozzles cover …` in `unit.ts` anpassen). Schon geprüft und zu ähnlich: Cicada `teeth` n 11 (Kestrel). Danach `miss_p.sh aldo rattis`, `pflicht25.sh`, Ergebnis hier und im [Kommentar in Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) eintragen, dort das Urteil lesen.
 2. **Bildrate nach dem Merge messen:** `paar26.sh` mit `e9af458` gegen `bdf555a`. Alte Werte gelten nicht mehr, Ultra rechnet seit dem Merge in nativer Auflösung.
 3. **Offen an der Karosserie:** Kratzer ohne Delle, Klappen beim Knall einzeln abwerfen, Stil-Teile mit ihrem Blech mitnehmen (`bankSkins` in `podAssembly.ts` kennt die Bleche noch nicht).
 4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `b67acfd` abgenommen ist.
@@ -233,7 +233,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 00:08 | 3ZJ | `bdf555a` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | PENDING | läuft noch, Ergebnis in `/tmp/gates_bdf555a….txt` der CPU-Maschine |
+| 31.12. 00:07 | 3ZJ | `bdf555a` | `gates.sh` ohne Einzeldatei-Build (Issue 42), CPU-Maschine | FAIL | nur `Düsen: no two racers wear the same one`: Cinder und Cicada (0,14), dahinter Cinder und Boreas (0,31). Strecken und Netz grün |
 | 30.12. 23:57 | 3ZJ | `bb8952b` | Boreas und Starling im Rennen, `boonta`, volle Luftbremse (`serie.sh`, GPU-Maschine) | PASS | vier Bilder, keine Meldung |
 | 30.12. 23:51 | 3ZJ | `bb8952b` | Bildproben WebGPU und WebGL2, mit und ohne Karosserie, Klappen, Treffer, Absturz (`bericht_b.sh`, GPU-Maschine) | PASS | 24 Bilder, 0 Meldungen, alle vier Wracks in Ordnung |
 | 30.12. 23:52 | 3ZJ | `bb8952b` | `gates.sh` ohne Einzeldatei-Build, CPU-Maschine | FAIL | nur `refit` und `rival finish`: dem Stiletto fehlten die Stellzylinder der Düse, dazu Lüfterkästen unter 1,06 m. Strecken, Netz und Builds grün |
