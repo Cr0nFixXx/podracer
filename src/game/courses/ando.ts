@@ -18,7 +18,7 @@ import { beside, h2, overRoad, reach, v3, type Input, type Place } from './share
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const { attribute, float, positionLocal, sin, time, uv, vec3, vec4, vertexColor } = TSLmod as any;
 
-export interface Stand { /** masts of one line of flags carry the same number */ line?: number; part: string; i: number; side: 1 | -1; /** metres beyond the road edge */ out: number; x: number; z: number; yaw: number; k: number; /** ground it needs */ r: number }
+export interface Stand { /** masts of one line of flags carry the same number */ line?: number; part: string; i: number; side: 1 | -1; /** metres beyond the road edge */ out: number; x: number; z: number; yaw: number; k: number; /** ground it needs */ r: number; /** metres above its ground (2LZD) */ up?: number }
 const COURSES = ['frost', 'howler'], seen = new WeakMap<TrackData, Stand[]>();
 export const onAndo = (td: TrackData) => COURSES.includes(td.def.id);
 /** the model's +x looks at the road */
@@ -63,8 +63,19 @@ export function standsOf(td: TrackData): Stand[] {
       for (const { sd, p } of two) list.push({ part: P.mast, line: n, i: ((i % N) + N) % N, side: sd, out: 9, x: p.x, z: p.z, yaw: facing(s, sd), k: 1.6, r: 3.4 }); break; }
   });
   for (let n = 0; n < 26; n++) { const f = 0.018 + n * 0.0378 + 0.008 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put(P.shrine, f, sd, 12 + 9 * h2(n, 14), 5.6, 0.85 + 0.35 * h2(n, 15), h2(n, 16) * 0.6 - 0.3); }
+  // (2LZD) Places that tell a story, on stretches where nothing stood. They come last, so that everything before them stays where it was. Looked for with tools/ci/plaetze.ts, looked at one by one.
+  for (const [part, f, sd, k, up] of STORIES[td.def.id]) { const g = put(part, f, sd, 20, 15 * k, k); if (g) g.up = up; }
   return out;
 }
+/** [part, fraction of the course, side, size, metres above its ground]. The last because the edge of rock and snow beside the road is a mesh of its own (landRim.ts), up to five metres high, that
+ *  `heightAt` does not know: a bath or a yacht on its side vanishes behind it (seen place by place). Frostspalt-Ring: a bath of the melters, the watch behind its avalanche wedge. Heulerschlucht: the sailmakers, an ice yacht a gust has thrown over */
+const STORIES: Record<string, readonly (readonly [string, number, 1 | -1, number, number])[]> = {
+  frost: [['eisbad', 0.9788, -1, 1.12, 3.4], ['eisbad', 0.1739, 1, 1.06, 5], ['lawinenkeil', 0.7245, -1, 1.1, 0], ['lawinenkeil', 0.2826, -1, 1.12, 0], ['lawinenkeil', 0.2296, 1, 1.05, 0]],
+  howler: [['segelmacherei', 0.1547, 1, 1.12, 0.8], ['segelmacherei', 0.7616, 1, 1.12, 4.2], ['segelmacherei', 0.4452, 1, 1.08, 0.6], ['eissegler', 0.8197, -1, 1.15, 3.2], ['eissegler', 0.6776, -1, 1.15, 5.4], ['eissegler', 0.8395, 1, 1.1, 2.6]],
+};
+export const isStory = (part: string) => /^(eisbad|lawinenkeil|segelmacherei|eissegler|bootswerft|wasseruhr|trommelstamm|pilzgarten)$/.test(part);
+/** A place with a floor of its own lies on the highest of its ground and near the height of the road, or the bank hides it. Its foundation goes nine metres down. */
+export const storyFloor = (ground: number[], road: number, up = 0) => Math.max(Math.min(Math.max(...ground), Math.min(...ground) + 5), road - 1.5) + 0.08 + up;
 /** the same needs, two ways to build: cut stone and hot pipes at the glacier, slate, horn and sailcloth where the wind blows */
 const MASONS: Record<string, Record<'temple' | 'guard' | 'ruin' | 'camp' | 'mast' | 'shrine' | 'lamp', string>> = {
   frost: { temple: 'bergtempel', guard: 'waechter', ruin: 'ruine', camp: 'lager', mast: 'fahnenmast', shrine: 'schrein', lamp: 'wegleuchte' }, howler: { temple: 'windkloster', guard: 'steinhorn', ruin: 'bogenruine', camp: 'gleiterlager', mast: 'hornmast', shrine: 'windschrein', lamp: 'hornleuchte' },
@@ -103,7 +114,7 @@ export class AndoWorks {
     for (const s of standsOf(td)) {
       const m = show(s.part, s.k); if (!m) continue; const q = S[s.i], road = q.y + q.ramp - s.side * q.hw * q.bank, r = s.r * 0.6, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
       // (the plinths go eight metres and more into the ground: the foot follows the middle of its ground, never far below the road it belongs to)
-      const y = Math.max(Math.min(mid, low + 5) - 0.4, s.out < 24 ? road - 5 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; keep(m, s.x, s.z, isTemple(s.part) ? 3000 : s.line !== undefined || /schrein$/.test(s.part) ? 900 : s.part === 'segelfuss' ? 1500 : 1700); if (s.line !== undefined || isTemple(s.part)) this.tops.push({ s, p: s.part === 'bergtempel' ? v3(-7, 48, 0) : isTemple(s.part) ? v3(0, 49, 0) : v3(0.8, 14.6, 0) }), this.tops[this.tops.length - 1].p.multiplyScalar(s.k).applyAxisAngle(v3(0, 1, 0), s.yaw).add(m.position);
+      const y = isStory(s.part) ? storyFloor(ground, road, s.up) : Math.max(Math.min(mid, low + 5) - 0.4, s.out < 24 ? road - 5 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; keep(m, s.x, s.z, isTemple(s.part) ? 3000 : s.line !== undefined || /schrein$/.test(s.part) ? 900 : s.part === 'segelfuss' ? 1500 : 1700); if (s.line !== undefined || isTemple(s.part)) this.tops.push({ s, p: s.part === 'bergtempel' ? v3(-7, 48, 0) : isTemple(s.part) ? v3(0, 49, 0) : v3(0.8, 14.6, 0) }), this.tops[this.tops.length - 1].p.multiplyScalar(s.k).applyAxisAngle(v3(0, 1, 0), s.yaw).add(m.position);
       if (s.part === 'segelfuss') { const w = show('segelrad', s.k); if (w) { w.position.copy(m.position); keep(w, s.x, s.z, 1500); this.sails.push({ m: w, speed: (0.55 + 0.4 * h2(s.i, 3)) * (h2(s.i, 5) > 0.5 ? 1 : -1), from: h2(s.i, 7) * 6 }); } }
       if (s.part === 'winde') {
         const g = show('gleiter', 1.25), p = beside(q, s.side * q.hw * 0.16, 34), foot = v3(s.x, y + 9.7, s.z), home = v3(p.x, Math.max(q.y + 58 + 16 * h2(s.i, 2), y + 46), p.z); if (!g) continue;

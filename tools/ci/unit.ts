@@ -119,6 +119,7 @@ import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
 import { readFileSync, readdirSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
 import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -8229,6 +8230,23 @@ test('desert: each of the six places that tell a story belongs to one course and
   for (const id of Object.keys(want)) {
     const td = trackOf(id), spots = desertSpots(td), roads = td.paths.flatMap(q => q.samples), own = want[id].map(w => w[0]); ok(!spots.some(q => names.includes(q.part) && !own.includes(q.part)), `${id}: a place of another course`);
     for (const [n, count] of want[id]) { const l = spots.filter(q => q.part === n); eq(l.length, count, `${id}, ${n}:`); for (const q of l) { const free = Math.min(...roads.map(o => Math.hypot(o.x - q.x, o.z - q.z) - o.hw)); ok(free > 16, `${id}: ${n} at ${q.i} stands ${free.toFixed(1)} m beside a road`); } }
+  }
+});
+test('kits: every part points only to materials its own kit knows (2LZD)', () => { // (a wrong number stops the game while it loads: Blender files that load one another had shifted the list)
+  for (const file of readdirSync('src/assets/kits').filter(f => f.endsWith('.json'))) {
+    const kit = JSON.parse(readFileSync(`src/assets/kits/${file}`, 'utf8')) as { mats?: unknown[]; parts?: Record<string, string> }; if (!kit.mats || !kit.parts) continue;
+    for (const [name, text] of Object.entries(kit.parts)) { const tight = text.startsWith('2:'), b = gunzipSync(Buffer.from(tight ? text.slice(2) : text, 'base64')), n = b.readUInt32LE(0), at = 32 + n * 9; let top = 0, p = 0; for (let i = 0; i < n; i++) { p = tight ? (p + b[at + i]) & 255 : b[at + i * 3]; if (p > top) top = p; } ok(top < kit.mats.length, `${file}: ${name} uses material ${top}, the kit has ${kit.mats.length}`); }
+  }
+});
+test('stories: each of the eight places on Ando Prime and Baroonda belongs to one course, finds its ground and stands clear of roads and neighbours (2LZD, 2OE)', () => {
+  const want: Record<string, [string, number][]> = { frost: [['eisbad', 2], ['lawinenkeil', 3]], howler: [['segelmacherei', 3], ['eissegler', 3]], jungle: [['bootswerft', 3], ['wasseruhr', 3]], canopy: [['trommelstamm', 3], ['pilzgarten', 4]] }, kit: Record<string, string> = { frost: 'ando', howler: 'ando', jungle: 'baroonda', canopy: 'canopy' }, names = Object.values(want).flat().map(w => w[0]);
+  for (const id of Object.keys(want)) {
+    const td = trackOf(id), all = (id === 'jungle' ? riverStands(td) : id === 'canopy' ? ringStands(td) : standsOf(td)).filter(q => q.part), roads = td.paths.flatMap(q => q.samples), own = want[id].map(w => w[0]), parts = Object.keys((JSON.parse(readFileSync(`src/assets/kits/${kit[id]}.json`, 'utf8')) as { parts: Record<string, string> }).parts);
+    ok(!all.some(q => names.includes(q.part) && !own.includes(q.part)), `${id}: a place of another course`);
+    for (const [n, count] of want[id]) {
+      ok(parts.includes(n), `${n} is missing in the kit`); const l = all.filter(q => q.part === n); eq(l.length, count, `${id}, ${n}:`);
+      for (const q of l) { const free = Math.min(...roads.map(o => Math.hypot(o.x - q.x, o.z - q.z) - o.hw)); ok(free > 16, `${id}: ${n} at ${q.i} stands ${free.toFixed(1)} m beside a road`); const near = all.find(o => o !== q && o.r > 0 && Math.hypot(o.x - q.x, o.z - q.z) < 0.86 * (o.r + q.r)); ok(!near, `${id}: ${n} at ${q.i} stands in ${near?.part}`); }
+    }
   }
 });
 test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {

@@ -14,6 +14,7 @@ import type { CanyonPlan } from '../canyon';
 import type { River, RiverRow } from '../river';
 import { overStream } from '../riverRun';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
+import { isStory, storyFloor } from './ando';
 import { beside, CourseSet, h2, heap, v3, type Input, type Lump, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,6 +42,8 @@ const RUINS: readonly Spot[] = [[0.025, 1, 38, 1], [0.113, 1, 36, 0.95], [0.19, 
 const HOUSES: readonly Spot[] = [[0.022, 1, 26, 1], [0.03, 1, 28, 1.1], [0.117, 1, 24, 1], [0.122, 1, 40, 1.05], [0.199, 1, 24, 1], [0.232, 1, 24, 1.05], [0.237, 1, 42, 1], [0.254, 1, 24, 1], [0.352, -1, 25, 1], [0.409, -1, 23, 0.95], [0.437, 1, 25, 1], [0.487, -1, 25, 1.05], [0.497, -1, 30, 1], [0.561, 1, 25, 1], [0.571, 1, 40, 1.05], [0.584, -1, 25, 1], [0.599, -1, 27, 1.1], [0.606, -1, 44, 1], [0.617, 1, 24, 1], [0.633, 1, 26, 1.05], [0.711, -1, 32, 1.05], [0.724, -1, 34, 1], [0.737, -1, 30, 1.1], [0.774, 1, 24, 1], [0.793, 1, 26, 1.05], [0.807, 1, 28, 1], [0.862, -1, 25, 1], [0.88, -1, 27, 1.05], [0.894, -1, 28, 1], [0.905, 1, 26, 1.05], [0.924, 1, 27, 1], [0.93, 1, 46, 1.1], [0.947, 1, 28, 1], [0.964, -1, 36, 1.1], [0.968, -1, 58, 1]];
 /** in the swamp a whole village stands in the water */
 const LAKE_HOUSES: readonly Spot[] = [[0.1385, 1, 15, 1.1], [0.142, 1, 34, 1], [0.1445, -1, 17, 1.05], [0.149, -1, 36, 1.1], [0.152, 1, 16, 1], [0.1555, 1, 38, 1.1], [0.158, -1, 15, 1.1], [0.1625, -1, 33, 1], [0.166, 1, 17, 1.05], [0.169, -1, 18, 1], [0.1725, -1, 38, 1.1]];
+/** (2OE) places that tell a story, where nothing stood: the boat yard of the river people, their old water clock */
+const STORIES: readonly (readonly [string, number, 1 | -1, number])[] = [['bootswerft', 0.2275, 1, 1.1], ['bootswerft', 0.6304, 1, 1.08], ['bootswerft', 0.7192, -1, 1.08], ['wasseruhr', 0.6624, 1, 1.12], ['wasseruhr', 0.1265, 1, 1.12], ['wasseruhr', 0.9758, -1, 1.12]];
 const LINES = [0.028, 0.05, 0.076, 0.115, 0.193, 0.203, 0.23, 0.24, 0.257, 0.346, 0.36, 0.38, 0.398, 0.41, 0.426, 0.485, 0.497, 0.54, 0.566, 0.586, 0.61, 0.628, 0.66, 0.688, 0.715, 0.728, 0.77, 0.79, 0.803, 0.862, 0.878, 0.892, 0.91, 0.926, 0.94, 0.96, 0.971];
 
 /** the coves of the river that can be flown (riverRun.ts): sample in their middle, side of the road, half their length in metres */
@@ -74,6 +77,7 @@ export function standsOf(td: TrackData): Stand[] {
     }
   });
   for (let n = 0; n < 26; n++) { const f = 0.02 + n * 0.0372 + 0.008 * h2(n, 12), sd = h2(n, 13) > 0.5 ? 1 : -1; put('leuchtpilze', f, sd, 6 + 8 * h2(n, 14), 2.4, 0.45 + 0.45 * h2(n, 15), h2(n, 16) * 6); }
+  for (const [part, f, sd, k] of STORIES) put(part, f, sd, 20, 15 * k, k); // (2OE: they come last, so that everything before them stays where it was)
   return out;
 }
 /** ground the canyon has to leave open */
@@ -81,7 +85,7 @@ export const baroondaPlaces = (td: TrackData): Place[] => standsOf(td).filter(s 
 
 /** Where no tree stands: on the banks of the river, in the narrows, and on every stretch where one looks at rock or water. Between them the forest comes down to
  *  the road in groups. `edge`: metres to the nearest road edge. */
-const riverView = (part: string) => part === 'quellturm' ? 36 : part === 'stufenruine' ? 24 : part === 'pfahlhaus' ? 15 : part === 'quellwaechter' ? 11 : 0;
+const riverView = (part: string) => part === 'quellturm' ? 36 : part === 'stufenruine' ? 24 : part === 'pfahlhaus' ? 15 : part === 'quellwaechter' ? 11 : isStory(part) ? 24 : 0;
 /** what is built is to be seen from the road: nothing grows between the two */
 export function sightLines(td: TrackData, stands: Stand[], view: (part: string) => number): (x: number, z: number) => boolean {
   const looks = stands.flatMap(s => { const wide = view(s.part); if (!wide) return []; const q = td.main.samples[s.i], back = td.main.samples[Math.max(0, s.i - 34)], e = beside(q, s.side * q.hw * 0.6), f = beside(back, s.side * back.hw * 0.3); return [{ ax: e.x, az: e.z, x: s.x, z: s.z, w: wide * s.k }, ...(wide > 20 ? [{ ax: f.x, az: f.z, x: s.x, z: s.z, w: wide * 0.62 }] : [])]; });
@@ -126,7 +130,7 @@ export class Flusstal extends CourseSet {
     for (const s of standsOf(td)) {
       const m = this.show(s.part, s.k); if (!m) continue; const q = S[s.i], road = q.y + q.ramp - s.side * q.hw * q.bank, r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
       // (plinths and stilts go eight metres into the ground: the foot follows the middle of its ground, never far below the road it belongs to)
-      const y = s.lake ? (q.lakeY ?? q.y) - 1.4 : Math.max(Math.min(mid, low + 5) - 0.3, s.out < 24 ? road - 4.6 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; this.stay(m, s.part === 'quellturm' ? 3200 : s.part === 'leuchtpilze' ? 420 : s.part === 'seilmast' ? 900 : 1500);
+      const y = s.lake ? (q.lakeY ?? q.y) - 1.4 : isStory(s.part) ? storyFloor(ground, road) : Math.max(Math.min(mid, low + 5) - 0.3, s.out < 24 ? road - 4.6 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; this.stay(m, s.part === 'quellturm' ? 3200 : s.part === 'leuchtpilze' ? 420 : s.part === 'seilmast' ? 900 : 1500);
       if (s.line !== undefined) { const top = v3(0.8, 14.2, 0).multiplyScalar(s.k).applyAxisAngle(up, s.yaw).add(m.position), other = masts.get(s.line); if (other) lines.push({ a: other, b: top, sag: 2.4 }); else masts.set(s.line, top); }
       if (s.part === 'quellturm') this.path(s);
     }

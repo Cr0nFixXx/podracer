@@ -17,6 +17,8 @@ from baroonda import lianen, moos, ranke
 
 # Neue Stoffe nur hinten anfuegen: Rinde, Splintholz, Kernholz, Harz (leuchtet), Fruchthuelle, Baumpilz oben und unten, Sinter, stilles Wasser
 T.MATS += [('rinde', 0x4a3c30, .95, 0, 0), ('rinde2', 0x65543f, .94, 0, 0), ('splint', 0xb58a58, .86, 0, 0), ('kern', 0x7a4527, .84, 0, 0), ('harz', 0xff9126, 1, 4, 0), ('huelle', 0xb9783c, .74, 3, 0), ('huelle2', 0x96602f, .76, 3, 0), ('pilz', 0xb89468, .8, 0, 0), ('pilz2', 0xd9c7a2, .88, 0, 0), ('sinter', 0xc7b893, .62, 2, 0), ('becken', 0x24453f, .1, 1, 0)]
+# Drei Stoffe kamen in baroonda.py erst spaeter dazu. Sie stehen hier am Ende, sonst zeigen die fertigen Teile dieses Bausatzes auf falsche Stoffe (2OE, 31.12.2026)
+SPAET = [m for m in T.MATS if m[0] in ('teller', 'teller2', 'bluete')]; T.MATS[:] = [m for m in T.MATS if m not in SPAET] + SPAET
 T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 MX = lambda rx=0, ry=0, rz=0: Euler((rx, ry, rz), 'YXZ').to_matrix().to_4x4()
 
@@ -273,7 +275,75 @@ def weiser_canopy():
     [moos(w, math.cos(a) * 1.5, .4, math.sin(a) * 1.5, .8, .6, .3) for a in (.5, 2, 3.6, 5)]; lianen(w, (0, 7.5, -1), (0, 7.5, 1), 7, 1.5, 4); return w
 
 
-KIT = {f.__name__: f for f in (kernturm, windwurf, lampionhaus, harzwerk, windbruch, stumpf, harzrippe, trichter, sinterbecken, steinkopf, harzlaterne, weiser_canopy, schirmpilze, wurzelwerk)}
+# ================================================================ Erzaehlorte (2OE, 31.12.2026): leere Stellen am Kronendach-Ring. Eigene Entwuerfe.
+def trommelstamm():
+    """Trommelstamm: ein hohler Riese, dessen Aststuempfe mit Fruchthaut bespannt sind. Von hier trommeln die Harzleute Nachrichten durch den Wald."""
+    w = Work(2411); R = w.r; C, S = math.cos, math.sin
+    for i in range(25): z = -14.4 + 1.2 * i; w.tube([(-7.4 + .5 * S(i * 2.1), .05, z), (0, .16, z), (8.4 + .6 * S(i * 1.7), .05, z)], .6, ('rinde', 'rinde2', 'rinde')[i % 3], 10)
+    [w.tube([(x, -5, -14.8), (x, -.7, -15), (x, -.6, 15), (x, -5, 14.8)], .72, 'rinde', 10) for x in (-6.0, 7.0)]; [moos(w, R.uniform(-7, 7), .5, z, R.uniform(.9, 2), R.uniform(.7, 1.4), .22) for z in (-12, -7, 3, 8, 13)]
+    for z in (-8.4, -2.8, 2.8, 8.4):  # Boecke
+        w.beam((-5.2, -.4, z), (1.6, 3.3, z), .7, .7, 'splint', .1); w.beam((2.8, -.4, z), (-4.0, 3.3, z), .7, .7, 'splint', .1); put(w, w.lathe([(.62, -.5), (.7, 0), (.62, .5)], 'kupfer', 16), (-1.2, 1.75, z), UPX)
+    w.at(-1.2, 5.5, 0, PI / 2); m = borke(77, 7, .075, 0); ys = [-10.8 + .72 * i for i in range(31)]; rr = lambda y: 3.55 - .024 * (y + 11)
+    w.lathe([(2.8, -10.0), (2.86, -11.3), (3.5, -11.35)] + [(rr(y), y) for y in ys] + [(2.9, 11.4), (2.36, 11.3), (2.3, 10.2)], None, 120, mod=lambda a, i: m(a, ys[i - 3]) if 2 < i < 34 else 1 + .015 * S(a * 9), mats=['kern', 'splint', 'rinde'] + ['rinde'] * 30 + ['rinde', 'splint', 'kern'])
+    for y, q, k in ((-11.25, 2.92, 'huelle'), (11.3, 2.42, 'huelle2')):
+        s = 1 if y > 0 else -1; w.lathe([(q + .55, y - s * 1.0), (q + .3, y - s * .1), (q, y + s * .02), (q * .5, y - s * .03), (0, y - s * .05)], k, 60, mod=lambda a, i: 1 + .012 * S(a * 24) * (i < 2)); w.lathe([(q + .42, y - s * .5 - .16), (q + .66, y - s * .5), (q + .42, y - s * .5 + .16)], 'kupfer', 60)
+        for j in range(20): a = j * PI / 10; b = a + PI / 20; w.tube([(C(a) * (q + .66), y - s * .5, S(a) * (q + .66)), (C(b) * 3.78, y - s * 2.5, S(b) * 3.78), (C(a + PI / 10) * (q + .66), y - s * .5, S(a + PI / 10) * (q + .66))], .045, 'splint', 5)
+        w.lathe([(3.66, y - s * 2.5 - .2), (3.9, y - s * 2.5), (3.66, y - s * 2.5 + .2)], 'kupfer', 60); w.lathe([(q * .34, y + s * .035), (q * .3, y + s * .04)], 'kern', 30)
+    [w.lathe([(rr(y) + .06, y - .22), (rr(y) + .34, y), (rr(y) + .06, y + .22)], 'kupfer', 60) for y in (-3.0, 3.4)]; w.pop()
+    for k, (z, r, h) in enumerate(((-7.0, 1.85, 6.6), (-2.9, 1.55, 6.3), (.7, 1.3, 6.0), (3.7, 1.08, 5.8), (6.3, .9, 5.5), (8.5, .74, 5.3))):  # Asttrommeln, gross bis klein
+        w.at(-1.2, 5.5, z, 0, 0, -.72); mm = borke(80 + k, 5, .06, 0); w.lathe([(r * 1.5, 2.6), (r * 1.12, 3.6), (r, 4.5), (r * .98, h), (r * .86, h + .02), (r * .84, h - .4)], None, 44, mod=lambda a, i: mm(a, i) if i < 4 else 1, mats=('rinde2', 'rinde2', 'rinde2', 'splint', 'kern')); w.lathe([(r * 1.06, h - .34), (r * 1.03, h + .04), (r * .9, h + .1), (r * .45, h + .06), (0, h + .04)], ('huelle', 'huelle2')[k % 2], 40); w.lathe([(r * 1.02, h - .52), (r * 1.17, h - .4), (r * 1.02, h - .28)], 'kupfer', 40); w.lathe([(r * .34, h + .075), (r * .3, h + .08)], 'kern', 22)
+        for j in range(9): a = j * .698; w.tube([(C(a) * r * 1.14, h - .42, S(a) * r * 1.14), (C(a + .2) * r * 1.12, h - 1.5, S(a + .2) * r * 1.12)], .035, 'splint', 5); put(w, w.lathe([(.07, 0), (.09, .16), (0, .2)], 'kern', 7), (C(a + .2) * r * 1.1, h - 1.6, S(a + .2) * r * 1.1))
+        w.pop(); c = V((-1.2 + S(.72) * (h + .1), 5.5 + C(.72) * (h + .1), z)); e = V((S(.72), C(.72), 0)); g = V((7.2, 13.6, z + .1)); kopf = c + e * (1.0 + .5 * (k % 2)); w.tube([kopf, kopf.lerp(g, .5) + V((.2, -.1, 0)), g], [.12, .09, .1], 'splint', 8); put(w, w.lathe([(0, -.62), (.3, -.56), (.44, -.2), (.44, .2), (.3, .56), (0, .62)], ('kern', 'huelle2')[k % 2], 18), kopf, V((0, 1, 0)).rotation_difference(e).to_matrix().to_4x4() @ Matrix.Scale(.75 + .3 * r, 4)); w.rope(kopf.lerp(g, .55), (6.2, 3.6, z * .6), .3, .03, 'wurzel2', 7)
+    # Galgen fuer die Schlaegel, Stand des Trommlers
+    w.tube([(7.2, 13.7, -10.2), (7.3, 13.9, 0), (7.2, 13.7, 10.6)], [.4, .34, .3], 'rinde2', 12)
+    for z in (-9.4, 9.8): w.tube([(8.8, -2, z), (8.0, 6, z), (7.2, 14.2, z)], [.46, .38, .3], 'rinde', 12); w.tube([(4.6, -2, z * 1.12), (6.0, 6, z * 1.06), (7.1, 13.6, z)], [.36, .3, .24], 'rinde2', 10); put(w, w.lathe([(.44, -.4), (.52, 0), (.44, .4)], 'kupfer', 14), (7.2, 13.6, z))
+    w.box(3.0, .26, 9.0, 7.6, 3.1, 0, 'bohle', .06); [w.box(3.04, .05, .06, 7.6, 3.24, -4 + i, 'kern', 0) for i in range(9)]; [w.tube([(x, -1, z), (x, 3.0, z)], .2, 'rinde2', 9) for x in (6.4, 8.9) for z in (-4, 0, 4)]; gelaender(w, [(9.0, 3.2, -4.4 + 1.76 * i) for i in range(6)]); [w.tube([(9.6 + e, -.2, 5.0 + q), (9.0 + e, 3.6, 4.6 + q)], .08, 'bleich', 6) for e, q in ((0, -.4), (0, .4))]; [w.beam((9.6 - .55 * j / 6, .4 + .52 * j, 4.6 - .06 * j), (9.6 - .55 * j / 6, .4 + .52 * j, 5.4 - .06 * j), .08, .08, 'bleich', 0) for j in range(6)]
+    # Rammklotz fuer die grosse Trommel
+    w.tube([(-1.2, 5.5, -16.6), (-1.2, 5.5, -14.6), (-1.2, 5.5, -12.2)], [.6, .66, .7], 'rinde2', 14); [put(w, w.lathe([(.66, -.18), (.78, 0), (.66, .18)], 'kupfer', 20), (-1.2, 5.5, z), UPX) for z in (-16.2, -12.6)]; [w.rope((-1.2, 6.1, z), (-1.2 + q, 11.2, z * .985), 0, .05, 'splint', 3) for z in (-15.8, -13.2) for q in (-.4, .4)]; w.beam((-1.2, 11.3, -17), (-1.2, 11.3, -12), .36, .36, 'splint', .06); [w.tube([(-1.2 + q * 4.0, -2, z), (-1.2 + q * .3, 11.5, z)], [.34, .22], 'rinde', 10) for z in (-16.4, -12.5) for q in (-1, 1)]
+    for x, y, z, a, r, k in ((-4.6, 5.0, -5, PI, 1.5, 1), (-4.5, 6.6, -3.2, PI, 1.1, 2), (-4.6, 4.6, 5.6, PI, 1.7, 3), (1.9, 3.6, -9.6, .1, 1.2, 4), (1.7, 3.4, 9.0, -.1, 1.0, 5)): w.at(x, y, z, 0, a); baumpilz(w, r, r * .5, seed=k); w.pop()
+    moos(w, -2.4, 8.7, -9, 1.6, 2.2, .35); moos(w, -2.8, 8.4, 7.6, 1.4, 1.8, .3); lianen(w, (-4.2, 6.4, -10), (-4.2, 6.4, 10), 14, 1.2, 4.2); [tropfen(w, 7.2, 11.6, z, 1.5, 1.6) for z in (-8.4, -5.0, -1.2, 2.2, 5.2, 7.9)]; [tropfen(w, *p, 1.4, .7) for p in ((-1.2, 10.0, -14.6), (6.4, 1.9, -4.4))]; return w
+
+
+def pilzgarten():
+    """Pilzgarten: Zuchtstaemme unter Schattengittern, daneben trocknet die Ernte. Der Gaertner wohnt in einer Fruchthuelle, sein Stolz sind die drei Riesen vorn."""
+    w = Work(2417); R = w.r; C, S = math.cos, math.sin; w.loft([[(x, y, z) for x, z in ngon(q * 12.6, q * 16.2, 34, 2.6, .08)] for y, q in ((-9, 1.12), (-.7, 1.04), (0, 1), (.18, .96))], 'rinde2', 0, .12)
+    for i in range(90): a = i * 2.399; q = (i / 90) ** .5; w.box(R.uniform(.5, 1.3), .08, R.uniform(.3, .7), C(a) * q * 11.4, .2, S(a) * q * 14.8, ('kern', 'rinde', 'splint', 'rinde2')[i % 4], .02, R.uniform(-.1, .1), a * 3)
+    [moos(w, C(a) * 11.2, .1, S(a) * 14.6, R.uniform(1, 2.2), R.uniform(.8, 1.6), .26, a) for a in (i * .7 for i in range(9))]
+    for n, x in enumerate((-6.0, -.4)):  # Zuchtstaemme, gegeneinander gelehnt
+        w.tube([(x, 3.7, -13.4), (x, 3.9, -4), (x, 3.7, 5.4)], .24, 'splint', 9); [w.beam((x + q, -.5, z), (x - q * .12, 4.1, z), .22, .22, 'splint', .03) for z in (-13.2, 5.2) for q in (-1.4, 1.4)]
+        for i in range(13):
+            s = 1 if i % 2 else -1; z = -12.6 + 1.4 * i; a, b = V((x + s * 2.3, -.4, z)), V((x - s * .22, 4.7 + .3 * h2(i + n * 7), z + .15 * S(i))); w.tube([a, a.lerp(b, .5) + V((s * .06, .04, .05)), b], [.46, .42, .37], ('rinde', 'rinde2')[(i + n) % 2], 12); d = (b - a).normalized(); put(w, w.lathe([(.36, .02), (0, .05)], 'splint', 12), b, V((0, 1, 0)).rotation_difference(d).to_matrix().to_4x4())
+            for j, t in enumerate((.26, .52, .76)):
+                if h2(i * 3 + j + n * 50) < .22: continue
+                r = .62 + .5 * h2(i * 5 + j + n * 31); p = a.lerp(b, t) + V((s * .34, .06, 0)); w.at(p.x, p.y, p.z + (.16 if j % 2 else -.12), 0, (0 if s > 0 else PI) + .5 * (h2(i + j * 9) - .5)); baumpilz(w, r, r * .5, seed=i + j, oben=('pilz', 'huelle2', 'pilz', 'kern')[(i + j * 2 + n) % 4], saum=False); w.pop()
+    # Schattengitter mit Blattdecken
+    P = [(x, z) for x in (-9.6, -3.2, 3.4) for z in (-14, -7.4, -.8, 5.8)]; dach = lambda x, z: 7.6 + .16 * (3.4 - x) * .6 + .1 * S(z * .5)
+    for x, z in P: w.tube([(x, -2, z), (x + .15, 3.5, z), (x, dach(x, z) + .3, z)], [.32, .27, .22], ('rinde', 'rinde2')[int(z) % 2], 10)
+    for x in (-9.6, -3.2, 3.4): w.tube([(x, dach(x, z), z) for z in (-15 + 2.2 * i for i in range(11))], .2, 'splint', 8)
+    for i in range(16): z = -14.6 + 1.4 * i; w.tube([(x, dach(x, z) + .24, z) for x in (-10.8, -6.4, -3.2, .4, 4.8)], .11, 'splint', 6)
+    for i in range(9): x = -10.4 + 1.85 * i; w.tube([(x, dach(x, z) + .38, z) for z in (-15, -8, -1, 6.8)], .08, 'bleich', 5)
+    for n, (x, z, a, b) in enumerate(((-8.6, -12, 3.2, 3.4), (-4.4, -9.4, 3.8, 3.0), (-8.0, -4.4, 3.4, 3.8), (-3.0, -2.2, 3.4, 3.2), (.8, -12.2, 3.2, 2.8), (-7.6, 3.2, 3.6, 3.2), (1.0, 2.4, 3.0, 3.2), (.6, -6.2, 2.6, 2.4))): B.A.bahn(w, [[(x + a * u, dach(x + a * u, z) + .56 + .16 * S(u * 9 + v * 4 + n) - .5 * abs(u) ** 3, z + b * v * (1 - .3 * abs(u))) for u in (i / 6 - .5 for i in range(7))] for v in (j / 6 - .5 for j in range(7))], ('teller', 'moos')[n % 3 == 1], .07); w.tube([(x - a * .5, dach(x, z) + .66, z), (x, dach(x, z) + .74, z), (x + a * .5, dach(x, z) + .5, z)], .07, 'wurzel2', 5)
+    # Riesen vorn: drei Schirme, an den Saeumen Harztropfen
+    for k, (x, z, h, r) in enumerate(((8.6, -8.6, 6.0, 3.3), (6.8, -12.6, 4.2, 2.3), (10.0, -4.6, 3.3, 1.9))):
+        q = V((x + .3, h, z)); w.tube([(x - .2, -.6, z), (x, h * .35, z + .1), (x + .2, h * .75, z), q], [.72 * r / 3, .44 * r / 3, .38 * r / 3, .5 * r / 3], 'pilz2', 18); t = MX(.06 * (k - 1), 0, -.08); put(w, w.lathe([(r * .97, -.22 * r), (r * 1.03, -.1 * r), (r * .97, .08 * r), (r * .78, .3 * r), (r * .48, .46 * r), (r * .2, .54 * r), (0, .55 * r)], ('huelle2', 'pilz', 'kern')[k], 64, mod=lambda b, i: 1 + .025 * S(b * 5 + k) + .012 * S(b * 14)), q, t); put(w, w.lathe([(.18 * r, -.02), (r * .5, -.06 * r), (r * .96, -.21 * r)], 'pilz2', 64, mod=lambda b, i: 1 + .02 * S(b * 32)), q, t); put(w, w.lathe([(.2 * r, -.3 * r), (.42 * r, -.36 * r), (.36 * r, -.3 * r), (.18 * r, -.2 * r)], 'pilz2', 40, mod=lambda b, i: 1 + .07 * S(b * 11)), q, t)
+        for j in range(16): b = j * .3927 + k; e = r * R.uniform(.3, .84); y = .55 * r * (1 - (e / r) ** 2) ** .62; put(w, w.lathe([(.1 * r, -.03), (.08 * r, .05 * r), (0, .07 * r)], 'pilz2', 8), q + V((C(b) * e, y - .02, S(b) * e)))
+        for j in range(11): b = j * .571 + k; put(w, w.lathe([(0, .2), (.07, .06), (.13, -.12), (.08, -.24), (0, -.27)], 'harz', 10), q + V((C(b) * r * .97, -.3 * r, S(b) * r * .97)))
+    # Doerrgestell mit aufgefaedelten Scheiben, Huette, Koerbe
+    for z in (8.2, 15.0): w.tube([(6.6, -1.4, z), (6.7, 4.6, z)], [.2, .15], 'rinde2', 9); w.beam((5.4, 0, z), (6.7, 3.6, z), .14, .14, 'splint', .02)
+    for l in range(4):
+        y = 1.5 + .95 * l; L = lambda t: V((6.65, y - .28 * 4 * t * (1 - t), 8.2 + 6.8 * t)); w.tube([L(i / 10) for i in range(11)], .03, 'wurzel2', 5)
+        for i in range(13): p = L((i + .8) / 14); r = .26 + .16 * h2(i + l * 13); put(w, w.lathe([(0, -.06), (r, -.05), (r * 1.06, 0), (r, .05), (0, .06)], ('pilz2', 'pilz', 'pilz2', 'huelle')[(i + l) % 4], 12, mod=lambda b, j: 1 + .1 * abs(S(b))), p, UPX)
+    w.at(-4.6, .4, 10.8, 0, .5); huelle(w, 3.5, 6.4, 31, offen=(9,), licht=(1, 4, 7)); w.tube([(-.9, 5.6, -.6), (-1.0, 7.4, -.7), (-1.0, 8.2, -.7)], .26, 'kupfer', 12); put(w, w.lathe([(.52, 0), (.46, .2), (0, .5)], 'kupfer', 14), (-1.0, 8.3, -.7)); w.box(2.2, .2, 2.4, 3.6, -.1, -2.2, 'bohle', .05, 0, .62); w.pop()
+    for x, z, k in ((3.4, 9.4, 1.2), (4.4, 7.4, 1.0), (2.2, 7.8, .9), (8.6, 6.6, 1.1)):
+        put(w, w.lathe([(0, 0), (.6, 0), (.84, .5), (.74, 1.0), (.82, 1.08), (.64, 1.0), (.62, .78), (0, .78)], 'geflecht', 24, mod=lambda a, i: 1 + .02 * S(a * 24)), (x, .2, z), Matrix.Scale(k, 4)); [put(w, w.lathe([(0, .02), (.2, .0), (.26, .06), (.16, .2), (0, .25)], ('pilz', 'huelle2')[j % 2], 9), (x + .36 * k * C(j * 1.26), .2 + .84 * k + .05 * (j % 3), z + .36 * k * S(j * 1.26))) for j in range(6)]
+    w.at(9.4, 0, 2.2); w.lathe([(1.1, -1), (1.25, .4), (1.25, 2.0), (1.1, 2.3), (.98, 2.2), (.98, 1.9), (0, 1.9)], None, 34, mats=('bohle', 'bohle', 'bohle', 'splint', 'splint', 'becken')); [w.lathe([(1.24, y), (1.33, y + .1), (1.24, y + .2)], 'kupfer', 34) for y in (.5, 1.6)]; w.pop(); w.tube([(9.0, 2.6, 1.6), (4.0, 3.6, -.2), (-.4, 4.9, -3.0)], .16, 'splint', 9); [w.tube([(x, y, z), (x, y - .7, z)], [.05, .02], 'becken', 5) for x, y, z in ((6.4, 3.0, .6), (2.0, 4.0, -1.4))]
+    [tropfen(w, x, dach(x, z) - .8, z, 1.35, .6) for x, z in ((-6.0, -11), (-6.0, -4), (-6.0, 3), (-.4, -9), (-.4, -2), (2.6, 4.4), (3.2, -13.4))]; return w
+
+
+def h2(n): return (math.sin(n * 12.9898 + 4.1) * 43758.5453) % 1
+
+
+KIT = {f.__name__: f for f in (kernturm, windwurf, lampionhaus, harzwerk, windbruch, stumpf, harzrippe, trichter, sinterbecken, steinkopf, harzlaterne, weiser_canopy, schirmpilze, wurzelwerk, trommelstamm, pilzgarten)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

@@ -9,6 +9,7 @@ import { kitPart } from '../kits';
 import { DAYLIGHT } from '../render/glacier';
 import { macroTexture } from '../textures';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
+import { isStory, storyFloor } from './ando';
 import { onRing, type Home, type Stand } from './baroonda';
 import { beside, CourseSet, h2, v3, type Input, type Place } from './shared';
 
@@ -57,8 +58,11 @@ export function ringStands(td: TrackData): Stand[] {
   HEADS.forEach(([f, sd, d, k], n) => put('steinkopf', f, sd, d, 9.5 * k, k, (h2(n, 21) - 0.5) * 0.5));
   // broken stumps and fallen trunks everywhere between them, near enough to the road to be seen and never in a row
   for (let n = 0; n < 64; n++) { const f = 0.016 + n * 0.01525 + 0.007 * h2(n, 31), sd = h2(n, 32) > 0.5 ? 1 : -1; if (n % 5 < 3) put('stumpf', f, sd, 15 + 26 * h2(n, 33) ** 1.5, 9.4, 0.72 + 0.62 * h2(n, 34), h2(n, 35) * 6.28, 10); else put('windbruch', f, sd, 23 + 16 * h2(n, 36), 13.5, 0.85 + 0.4 * h2(n, 37), PIH + (h2(n, 38) - 0.5) * 1.1, 10); }
+  for (const [part, f, sd, k] of STORIES) put(part, f, sd, 20, 15 * k, k); // (2OE: they come last, so that everything before them stays where it was)
   return out;
 }
+/** (2OE) places that tell a story, where nothing stood: the hollow trunk whose drums carry the news, the garden of fungi */
+const STORIES: readonly (readonly [string, number, 1 | -1, number])[] = [['trommelstamm', 0.0218, -1, 1.1], ['trommelstamm', 0.3756, -1, 1.1], ['trommelstamm', 0.8702, -1, 1.08], ['pilzgarten', 0.3327, -1, 1.1], ['pilzgarten', 0.3539, 1, 1.08], ['pilzgarten', 0.1856, 1, 1.08], ['pilzgarten', 0.7407, -1, 1.05]];
 const PIH = Math.PI / 2;
 /** ground the land has to leave open */
 export const ringPlaces = (td: TrackData): Place[] => ringStands(td).filter(s => s.r > 0).map(s => ({ x: s.x, z: s.z, r: s.r }));
@@ -83,7 +87,7 @@ export function giants(td: TrackData, free: (x: number, z: number, r: number) =>
   return out;
 }
 /** how wide the view of a part has to stay, for `openGround` */
-export const ringView = (part: string) => ({ kernturm: 27, harzwerk: 17, lampionhaus: 12, steinkopf: 15, stumpf: 11, windbruch: 12 } as Record<string, number>)[part] ?? 0;
+export const ringView = (part: string) => ({ kernturm: 27, harzwerk: 17, lampionhaus: 12, steinkopf: 15, stumpf: 11, windbruch: 12 } as Record<string, number>)[part] ?? (isStory(part) ? 22 : 0);
 
 export class Kronenring extends CourseSet {
   private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = [];
@@ -96,7 +100,7 @@ export class Kronenring extends CourseSet {
         const m = this.show(s.part, s.k); if (!m) continue; m.position.set(s.x, q.y + q.ramp, s.z); m.rotation.y = s.yaw + (h2(s.i, 3) > 0.5 ? Math.PI : 0); this.stay(m, 2600); continue;
       }
       const m = this.show(s.part, s.k); if (!m) continue; const r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
-      const y = s.part === 'harzwerk' ? Math.max(...ground) - 0.35 : Math.max(Math.min(mid, low + 5) - 0.35, s.out < 24 ? road - 4.6 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; this.stay(m, s.part === 'kernturm' ? 3200 : s.part === 'stumpf' ? 1900 : 1300);
+      const y = isStory(s.part) ? storyFloor(ground, road) : s.part === 'harzwerk' ? Math.max(...ground) - 0.35 : Math.max(Math.min(mid, low + 5) - 0.35, s.out < 24 ? road - 4.6 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; this.stay(m, s.part === 'kernturm' ? 3200 : s.part === 'stumpf' ? 1900 : 1300);
       if (s.part === 'kernturm') this.path(s, edgeDist, heightAt);
     }
     this.byways(); this.underground(); this.update(0);

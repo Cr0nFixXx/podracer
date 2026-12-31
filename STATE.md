@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 59
+**Session Number:** 60
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -124,6 +124,8 @@ Part of the Skill: arena-wa-state
    - [x] *2NS: Mustafar, beide Strecken: vier Erzählorte aus Blender auf eigenen Sockeln*
    - [x] *2PC: Aquilaris, beide Strecken: vier Erzählorte aus Blender an Ufer und Wasser*
    - [x] *2KZI: Wüste, alle drei Strecken: sechs Erzählorte aus Blender*
+   - [ ] *2LZD: Ando Prime, beide Strecken: vier Erzählorte aus Blender*
+   - [ ] *2OE: Baroonda, beide Strecken: vier Erzählorte aus Blender*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -175,9 +177,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KZI
+**Step:** 2OE
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2LZD und 2OE:** Sitzung 60 (Agent 9D). Rundfahrt über die vier Strecken von Ando Prime und Baroonda (48 Blicke), acht neue Bauteile aus Blender an 24 freien Stellen: Wärmebad, Lawinenkeil, Segelmacherei, Eissegler, Bootswerft, Wasseruhr, Trommelstamm, Pilzgarten. Neues Werkzeug `tools/ci/plaetze.ts`, neuer Test gegen falsche Stoffnummern in allen Bausätzen. [Bericht](docs/verlauf/2026-12-31-ando-baroonda-orte.md)
 
 **2KZI:** Sechs neue Bauteile aus Blender an 13 Stellen der drei Wüstenstrecken, bis auf den Sandzug auf eigenen Felstischen. [Bericht](docs/verlauf/2026-12-31-wueste-orte.md)
 
@@ -216,7 +220,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Bis dahin:** leere Stellen auf Ando Prime (`frost`, `howler`) und Baroonda (`jungle`, `canopy`) füllen, so wie 2RC bis 2KZI: Plätze mit `tools/ci/eben.ts` suchen, Teile mit `/root/bin/s59/teile.sh` bauen, jeden Platz im Bild prüfen. Danach die neuen Orte bei Nacht, im Sturm und auf WebGL2 ansehen, dann der Rest von 4B.
+2. **Zuerst Pflichtlauf** `/root/bin/s60_gates.sh <SHA>` auf der CPU-Sandbox. Danach die neuen Orte aller Welten (2RC bis 2OE) bei Nacht, im Sturm und auf WebGL2 ansehen, dann die Bildrate alt gegen neu messen, dann der Rest von 4B.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
@@ -276,6 +280,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/ando.py`, `baroonda.py`, `canopy.py`, `src/assets/kits/ando.json`, `baroonda.json`, `canopy.json`, `src/game/courses/ando.ts` (`STORIES`, `isStory`, `storyFloor`), `baroonda.ts`, `canopy.ts`, `tools/ci/plaetze.ts` (neu), `unit.ts` (zwei neue Tests): Erzählorte auf Ando Prime und Baroonda (2LZD, 2OE).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/courses/tatooine.ts` (`landOf`, `settleLand`), `tools/ci/unit.ts` (ein neuer Test): Erzählorte der Wüste (2KZI).
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tools/ci/unit.ts` (ein Test erweitert): Erzählorte auf Aquilaris (2PC).
 - `tools/blender/ilum.py`, `oovo.py`, `mustafar.py`, `src/assets/kits/ilum.json`, `oovo.json`, `mustafar.json`, `src/game/courses/ilum.ts`, `oovo.ts`, `mustafar.ts`, `tools/ci/eben.ts` (`tief=`), `unit.ts` (drei Tests erweitert): Erzählorte (2RC, 2QD, 2NS).
@@ -391,6 +396,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T06:15Z | 2LZD, 2OE | `THIS` | `s60_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T06:15Z | 2LZD, 2OE | Arbeitsbaum | Alle 24 Orte aus Nähe und Anfahrt (GPU-Sandbox, Ultra, Tag), 35 gezielte Modultests, Typprüfung, alte Bauteile und Stoffe gegen `c43670c` | PASS | Alle zu sehen, keiner in einer Fahrbahn, alte Teile unverändert. |
 | 2026-12-31T05:24Z | 2NS, 2PC, 2KZI | `8716492bf5ab0abaf29aabda4fb035b9ea4a317e` | Messlauf Ultra 1080p gegen `1184966` im Wechsel, je 15 s, GPU-Sandbox | PASS | Magma-Inferno 50,2 → 49,2 ms, Hufeisenriff 58,9 → 60,3 ms, Dünenpass 57,9 → 57,8 ms je Bild. Je ein Lauf, Ladezeit nicht gemessen. |
 | 2026-12-31T05:11Z | 2KZI, 2PC | `8716492bf5ab0abaf29aabda4fb035b9ea4a317e` | `s59_gates.sh` auf der CPU-Sandbox, ohne Last daneben | PASS | Vier von vier, 576 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T05:03Z | 2KZI | Arbeitsbaum | Alle 13 Orte aus der Nähe (GPU-Sandbox, Ultra, Tag), 24 Modultests zur Wüste, ein neuer, Typprüfung | PASS | Keiner in einer Fahrbahn, alle zu sehen, alte Bauteile unverändert. |
@@ -640,7 +647,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: Bildrate nach 2RC bis 2KZI gemessen. Nur Dokumente.
+- `THIS`: 2LZD, 2OE: acht Erzählorte auf Ando Prime und Baroonda, Test gegen falsche Stoffnummern.
+- `c43670c707afbfc071d1a6f0613fa360366fe504`: Bildrate nach 2RC bis 2KZI gemessen. Nur Dokumente.
 - `4ce34f8a96b5a22d02f050b0767023a89a96c71d`: 2KZI, 2PC: Quittung. Nur Dokumente.
 - **`8716492bf5ab0abaf29aabda4fb035b9ea4a317e`:** 2KZI: sechs Erzählorte an den Wüstenstrecken.
 - `b1ddbbed05e7a9232a9f076fee79de1a756982be`: 2PC: vier Erzählorte auf Aquilaris; 2RC, 2QD, 2NS: Quittung. Netztest im Pflichtlauf unter Last abgebrochen.

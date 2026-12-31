@@ -668,12 +668,172 @@ def weiser_howler():
     zapfen(w, lines[5][9] - V((0, .3, 0)), lines[5][17] - V((0, .15, 0)), 12, .25, 1.0, .05); laterne(w, -3.2, top - 1.4, 1.5, 1.1); w.junk(-7.4, -3.4, -2, 2, top - .1, 4, ('schiefer2', 'iron', 'kupfer'), .8); return w
 
 
+# ================================================================ Erzaehlorte (2LZD, 31.12.2026): leere Stellen neben beiden Strecken. Eigene Entwuerfe.
+NX = Euler((0, 0, -PI / 2)).to_matrix().to_4x4()  # y zeigt nach +x, zur Bahn
+
+
+def bahn(w, reihen, mat, t=.07):
+    """Tuch oder Wasser aus Punktreihen: duenn, von beiden Seiten geschlossen."""
+    g = [[V(p) for p in r] for r in reihen]; secs = []
+    for i, r in enumerate(g):
+        q, o = g[min(i + 1, len(g) - 1)], g[max(i - 1, 0)]; d = []
+        for k in range(len(r)): n = (q[k] - o[k]).cross(r[min(k + 1, len(r) - 1)] - r[max(k - 1, 0)]); d.append(n.normalized() * t if n.length > 1e-6 else V((0, t, 0)))
+        secs.append(list(r) + [p + e for p, e in zip(reversed(r), reversed(d))])
+    return w.loft(secs, mat, 0, 0)
+
+
+def wehe(w, x, z, lx, lz, h, seed=1, n=34, tief=5, lee=.3, rau=.26, mat='reif'):
+    """Schneewehe: flacher Haufen, geschlossener Koerper. Eigene Fassung statt `haufen` aus malastare.py: ein Import mitten im Bau haengt dort gleichnamige Stoffe an und verschiebt die Nummern."""
+    import bmesh
+    from mathutils import noise
+    bm = bmesh.new(); g = []; q = lambda a, b, c=0.: noise.noise(V((a, b, c)))
+    for i in range(n + 1):
+        a = i / n * 2 - 1; row = []
+        for j in range(n + 1): b = j / n * 2 - 1; r = math.hypot(a - lee * (1 - b * b) * .3, b); e = max(0, 1 - r * r); rand = i in (0, n) or j in (0, n); row.append(bm.verts.new((x + a * lx, -tief if rand else h * e ** 1.1 * (1 + rau * q(a * 2.3 + seed, b * 2.3)) + .07 * q(a * 9, b * 9, seed) * e - (.3 if e == 0 else 0), z + b * lz)))
+        g.append(row)
+    for c, d in zip(g, g[1:]):
+        for j in range(n): bm.faces.new((c[j], c[j + 1], d[j + 1], d[j]))
+    bm.faces.new([g[i][0] for i in range(n + 1)] + [g[n][j] for j in range(1, n + 1)] + [g[i][n] for i in range(n - 1, -1, -1)] + [g[0][j] for j in range(n - 1, 0, -1)]); return w.add(bm, mat, 0)
+
+
+def platte(w, rx, rz, tief=9, mat='schiefer', schnee=True):
+    """Fundament aus Schiefer mit Schneedecke, Oberkante auf y = 0."""
+    w.loft([[(x, y, z) for x, z in ngon(q * rx, q * rz, 34, 2.5, .1)] for y, q in ((-tief, 1.12), (-6.4, 1.09), (-4.8, 1.072), (-3.2, 1.054), (-1.6, 1.036), (-.1, 1.018))], mat, 1, .08, tints=(mat, mat, 'schiefer2'), gap=.13, deep=.1); w.loft([[(x, y, z) for x, z in ngon(q * rx, q * rz, 34, 2.5, .1)] for y, q in ((-.3, 1.04), (.02, 1.045), (.12, 1.0))], 'schiefer2', 0, .06)
+    if schnee: w.loft([[(x, y, z) for x, z in ngon(q * rx, q * rz, 44, 2.5, .1)] for y, q in ((.02, .955), (.24, .94), (.3, .9))], 'reif', 0, 0)
+
+
+def eisbad():
+    """Waermebad der Schmelzer: drei Becken aus Schiefer, eines ueber dem anderen. Ein Kupferrohr bringt warmes Wasser aus der Tiefe, daneben zwei Fasskabinen."""
+    w = Work(951); R = w.r; C, S = math.cos, math.sin; platte(w, 13.4, 15.4); B = ((-6.4, 3.5, -2.6, 4.3, 1), (.4, 1.9, 2.4, 4.7, 2), (6.8, .5, -3.0, 4.6, 3))
+    for x, y, z, r, s in B:
+        f = lambda a, i, s=s: 1 + .045 * S(3 * a + s * 1.7) + .022 * S(7 * a + s * 3.1)
+        put(w, w.lathe([(r + 1.7, -y - 1.6), (r + 1.35, -.5), (r + 1.42, .5), (r + 1.2, .92), (r + .3, 1.0), (r + .06, .82), (r - .1, -.5)], None, 84, mod=f, mats=('schiefer', 'schiefer2', 'schiefer2', 'schiefer', 'schiefer2', 'dark')), (x, y, z)); put(w, w.lathe([(r + .12, .5), (r * .5, .5), (0, .5)], 'quelle', 84, mod=f), (x, y, z))
+        for k in range(27): a = k * 2 * PI / 27 + R.uniform(-.05, .05); q = (r + .78) * f(a, 0); w.box(R.uniform(.8, 1.15), .2, R.uniform(.8, 1.25), x + C(a) * q, y + 1.04, z + S(a) * q, ('schiefer', 'schiefer2', 'schiefer2')[k % 3], .05, R.uniform(-.04, .04), -a)
+        for k in range(7): a = k * .9 + s; q = (r + .74) * f(a, 0); put(w, w.lathe([(.17, 0), (.21, .12), (.14, .3), (0, .36)], 'warm', 12), (x + C(a) * q, y + 1.12, z + S(a) * q))
+        for k in range(12): a = R.uniform(-1.3, 1.3); p = V((x + C(a) * (r + 1.38) * f(a, 0), y + .42, z + S(a) * (r + 1.38) * f(a, 0))); zapfen(w, p, p + V((0, 0, .6)), 2, .35, min(1.6, y + .5), .1)
+        w.box(.5, .16, 2.4, x + r * .55, y + .34, z + r * .5, 'bohle', .04, ry=.8)  # Sitzbrett im Wasser
+    for (x, y, z, r, s), (x2, y2, z2, r2, s2) in zip(B, B[1:]):  # Kupferspeier von Becken zu Becken
+        d = V((x2 - x, 0, z2 - z)).normalized(); e = V((-d.z, 0, d.x)); c = V((x, 0, z))
+        for u in (-1.1, 0, 1.1):
+            p = c + e * u; w.tube([p + d * (r - .3) + V((0, y + .66, 0)), p + d * (r + 1.2) + V((0, y + .72, 0)), p + d * (r + 1.95) + V((0, y + .5, 0))], [.24, .26, .3], 'kupfer', 14); w.tube([p + d * (r + 1.9) + V((0, y + .5, 0)), p + d * (r + 2.2) + V((0, y + .1, 0)), p + d * (r + 2.32) + V((0, y2 + .45, 0))], [.24, .2, .26], 'quelle', 12)
+            put(w, w.lathe([(.2, .02), (.5, .06), (.62, 0)], 'reif', 14), p + d * (r + 2.34) + V((0, y2 + .5, 0)))
+    # Standrohr aus der Tiefe, mit Rad und Schwanenhals
+    w.tube([(-11, -3, -8), (-11, 8.4, -8), (-10.6, 9.9, -7.6), (-9.3, 10.4, -6.2), (-8.1, 9.7, -4.9), (-7.7, 8.5, -4.4)], .56, 'kupfer', 20); [flansch(w, (-11, y, -8), .56, Matrix(), m) for y, m in ((1.0, 'patina'), (4.4, 'brass'), (7.6, 'patina'))]; w.tube([(-7.68, 8.5, -4.38), (-7.5, 6.2, -4.1), (-7.4, 4.0, -4.0)], [.44, .36, .5], 'quelle', 14); put(w, w.lathe([(.5, 0), (1.1, .08), (1.4, 0)], 'reif', 20), (-7.4, 4.0, -4.0))
+    put(w, w.lathe([(.8, -.07), (.92, 0), (.8, .07), (.7, 0), (.8, -.07)], 'red', 26), (-10.2, 3.0, -8), NX); [w.beam((-10.2, 3.0, -8), (-10.2, 3 + .8 * S(a), -8 + .8 * C(a)), .07, .07, 'red', 0) for a in (0, 1.57, 3.14, 4.71)]; w.beam((-11, 3, -8), (-10.1, 3, -8), .16, .16, 'steel', 0)
+    w.tube([(-11, 1.8, -7.6), (-12.2, 1.6, -4), (-12.4, 1.6, 2), (-11.6, 1.7, 5.4), (-10.6, 1.9, 7.6)], .26, 'patina', 12); w.lathe([(1.5, -.4), (1.6, .3), (1.2, .5), (.7, .55)], 'schiefer2', 30).matrix_world = w.m[-1] @ Matrix.Translation((-11, 0, -8))
+    # Fasskabinen: liegende Faesser, die Stirn mit Tuer und rundem Fenster zur Bahn
+    for x, z in ((-8.0, 8.4), (-1.6, 12.2)):
+        w.at(x, 2.55, z); put(w, w.lathe([(0, -3), (2.05, -3), (2.32, -2.5), (2.52, -.8), (2.52, .8), (2.32, 2.5), (2.05, 3), (0, 3)], 'bohle', 72, mod=lambda a, i: 1 + .012 * abs(S(a * 12))), (0, 0, 0), NX); [put(w, w.lathe([(q, -.16), (q + .1, -.12), (q + .1, .12), (q, .16)], 'kupfer', 48), (u, 0, 0), NX) for u, q in ((-2.2, 2.38), (-.7, 2.52), (.9, 2.52), (2.3, 2.37))]
+        put(w, w.lathe([(2.54, -2.9), (2.74, -2.6), (2.9, -.8), (2.9, .8), (2.74, 2.6), (2.54, 2.9)], 'reif', 26, -1.05 + PI, 1.05 + PI), (0, 0, 0), NX); w.box(.2, 2.7, 1.5, 3.02, -.55, -.75, 'schiefer2', .06); w.box(.24, 2.4, 1.2, 3.06, -.6, -.75, 'red', .05); put(w, w.lathe([(.72, .02), (.76, .12), (.6, .14), (.58, .04), (0, .05)], None, 24, mats=('kupfer', 'kupfer', 'kupfer', 'warm')), (3.0, .55, 1.0), NX)
+        zapfen(w, (3.0, 1.9, -1.2), (3.0, 1.9, 1.2), 9, .3, .9, .08); [w.box(.5, 2.4, 1.0, u, -2.6, v, 'schiefer', .1) for u in (-2, 2) for v in (-1.5, 1.5)]; w.box(1.6, .3, 2.4, 3.9, -2.1, -.5, 'bohle', .05); w.box(1.0, .3, 2.4, 5.0, -2.4, -.5, 'schiefer2', .05); w.tube([(-1.4, 2.2, .6), (-1.4, 3.9, .6)], .24, 'iron', 12); put(w, w.lathe([(.44, 0), (.4, .16), (0, .4)], 'iron', 14), (-1.4, 3.9, .6)); w.pop()
+    for k in range(11):  # Windschirm aus stehenden Schieferplatten
+        a = 2.0 + k * .235; h = 3.4 + 1.5 * h_(k) + (1.2 if 3 < k < 8 else 0); x, z = C(a) * 12.6, S(a) * 14.2; w.box(.7, h + 2, 3.3, x, h / 2 - 1, z, ('schiefer', 'schiefer2', 'schiefer')[k % 3], .16, R.uniform(-.03, .03), -a, R.uniform(-.05, .05), .9); w.box(.95, .34, 3.1, x, h + .1, z, 'reif', .14, 0, -a)
+    w.tube([(9.6, -1, 5.6), (9.5, 3.3, 5.6)], .12, 'iron', 8); w.tube([(8.6, -1, 13.0), (8.7, 3.3, 13.0)], .12, 'iron', 8); w.rope((9.5, 3.2, 5.6), (8.7, 3.2, 13.0), .16, .04, 'rubber', 10)
+    for k, m in enumerate(('segel', 'cloth2', 'cloth', 'segel2', 'segel')): z = 6.5 + k * 1.3; x = 9.45 - .108 * (z - 5.6); bahn(w, [[(x + .1 * S(k + u) * v, 3.05 - 1.7 * v - .05 * S(u * 3), z + .95 * u / 4 - .3) for v in (0, .25, .5, .75, 1)] for u in range(5)], m, .04)
+    for x, z in ((11.4, 3.2), (11.6, -8.4), (3.4, 10.4), (-2.2, -9.6)): w.tube([(x, -1, z), (x, 2.4, z), (x + .3, 3.0, z), (x + .8, 3.1, z)], [.13, .11, .09, .07], 'iron', 9); put(w, w.lathe([(.1, .3), (.32, .16), (.36, -.24), (.2, -.44), (0, -.46)], 'warm', 14), (x + .85, 2.7, z)); put(w, w.lathe([(.05, .42), (.44, .14), (.4, .1)], 'kupfer', 14), (x + .85, 2.7, z))
+    w.junk(8, 11, -12, -9, .2, 7, ('bohle', 'schiefer2', 'kupfer'), 1.1)
+    for i in range(12): w.box(1.0, .6, 3.4 + .06 * i, 13.7 + .72 * i, -.32 - .5 * i, 6.4, ('schiefer2', 'schiefer')[i % 2], .06); w.box(.62, .1, 2.6, 13.62 + .72 * i, .02 - .5 * i, 6.4, 'reif', .04)  # Treppe zur Bahn
+    for q in (4.6, 8.3): w.tube([(13.4, 0, q), (13.4, 1.3, q)], .08, 'iron', 7); w.tube([(21.0, -5.4, q + .1), (21.0, -4.0, q + .1)], .08, 'iron', 7); w.rope((13.4, 1.25, q), (21.0, -4.05, q + .1), .25, .05, 'rubber', 8)
+    return w
+
+
+def h_(n): return (math.sin(n * 12.9898 + 4.1) * 43758.5453) % 1
+
+
+def lawinenkeil():
+    """Lawinenkeil: ein Schiffsbug aus Schiefer teilt jede Lawine, in seinem Schutz wohnt die Wache. Rechts und links tuermt sich der letzte Abgang."""
+    w = Work(953); R = w.r; C, S = math.cos, math.sin
+    def umriss(q, y): p = [((-14.5 + 20.5 * t) * q, y, (.9 + 9.6 * t ** .74) * q) for t in (k / 9 for k in range(10))]; return p + [(x, y_, -z) for x, y_, z in reversed(p)]
+    w.loft([umriss(q, y) for y, q in ((-9, 1.13), (-3, 1.06), (0, 1), (2.6, .965), (5.2, .93), (7.8, .895), (10.2, .86))], 'schiefer', 1, .1, tints=('schiefer', 'schiefer', 'schiefer2'), gap=.2, deep=.16); w.loft([umriss(q, y) for y, q in ((10.1, .885), (10.75, .88), (11.0, .83))], 'schiefer2', 0, .1); w.loft([umriss(q, y) for y, q in ((10.95, .85), (11.5, .82), (11.75, .7))], 'reif', 0, 0)
+    w.beam((-15.2, -2, 0), (-12.3, 11.2, 0), 1.0, .8, 'iron', .12); nieten(w, (-15.35, .4, 0), (-13.0, 10.6, 0), 12, .15, Euler((0, 0, PI / 2 + .2)).to_matrix().to_4x4())
+    for s in (-1, 1):  # Stahlrippen auf den Flanken, abgeschliffen vom Schnee
+        for t in (.3, .55, .8): a = V(((-14.5 + 20.5 * t) * 1.0, -1, s * (.95 + 9.6 * t ** .74))); b = V(((-14.5 + 20.5 * t) * .885, 10.0, s * (.9 + 9.6 * t ** .74) * .885)); w.beam(a, b, .5, .5, 'iron', .08); [w.box(.8, .5, .8, *a.lerp(b, q), 'rust', .08) for q in (.25, .6)]
+    # Wachhaus im Windschatten
+    w.at(8.3, 0, 0); w.loft([[(x, y, z) for x, z in ngon(q * 4.7, q * 8.3, 28, 5.5, PI / 28)] for y, q in ((-9, 1.05), (0, 1), (2.5, .995), (5, .99), (7.4, .98))], 'schiefer2', 1, .06, tints=('schiefer2', 'schiefer2', 'schiefer'), gap=.12, deep=.08)
+    w.loft([[(x, y, z) for x, z in ngon(q * 5.6, q * 9.3, 32, 4.5, PI / 32)] for y, q in ((7.2, 1), (7.55, 1.02), (8.7, .7), (9.4, .34), (9.6, .2))], 'kupfer', 1, .03, tints=('kupfer', 'kupfer', 'patina'), gap=.06, deep=.04); w.loft([[(x - .5, y, z) for x, z in ngon(q * 5.6, q * 9.3, 40, 3.4, PI / 32)] for y, q in ((8.3, .82), (8.95, .7), (9.75, .36), (9.95, .1))], 'reif', 0, 0)
+    for y, n, h in ((1.0, 4, 1.7), (4.7, 5, 1.9)):
+        for k in range(n):
+            z = (k - (n - 1) / 2) * (13.0 / n)
+            if y < 2 and k == 1: continue
+            w.box(.5, h + .5, 1.75, 4.62, y + h / 2, z, 'iron', .08); w.box(.5, h, 1.25, 4.72, y + h / 2, z, 'warm', .03); w.box(.56, .08, 1.3, 4.74, y + h / 2, z, 'iron', 0); w.box(.56, h, .08, 4.74, y + h / 2, z, 'iron', 0); w.box(.8, .16, 2.0, 4.8, y - .2, z, 'schiefer', .04); w.box(.7, .12, 1.8, 4.85, y - .08, z, 'reif', .04)
+    z = -13 / 8; w.box(.5, 3.0, 2.1, 4.7, 1.3, z, 'iron', .08); w.box(.5, 2.6, 1.6, 4.82, 1.2, z, 'red', .06); w.box(.16, .16, .5, 5.12, 1.3, z + .5, 'brass', .03); w.box(1.9, .2, 3.0, 5.6, 3.05, z, 'kupfer', .04, 0, 0, -.16); w.box(1.8, .14, 2.8, 5.6, 3.2, z, 'reif', .04, 0, 0, -.16)
+    w.box(2.3, .26, 14.4, 5.9, 4.1, 0, 'bohle', .06); [w.beam((4.4, 2.6, q), (6.8, 4.0, q), .26, .3, 'iron', .04) for q in (-6.6, -3.2, 3.2, 6.6)]; [w.tube([(6.9, 4.2, q), (6.9, 5.4, q)], .07, 'iron', 6) for q in (i * 1.4 - 7 for i in range(11))]; [w.tube([(6.9, y, -7), (6.9, y, 7)], .06, 'iron', 6) for y in (4.8, 5.4)]; zapfen(w, (6.95, 4.0, -7), (6.95, 4.0, 7), 46, .3, 1.4, .09)
+    [w.box(1.1, .3, 2.6, 5.4 + i * .8, -.1 - i * .24, z, 'schiefer', .06) for i in range(4)]; w.pop()
+    # Dach: Suchlicht, Signalhorn, Funkmast
+    w.at(7.6, 10.0, -4.4, ry=-.25); w.lathe([(.9, -.6), (.8, .1), (.5, .3)], 'iron', 20); [w.beam((0, .1, q), (0, 1.5, q), .2, .3, 'iron', .04) for q in (-1.3, 1.3)]; put(w, w.lathe([(0, -1.2), (.7, -1.15), (1.1, -.5), (1.2, .8), (1.3, .9), (1.14, .94), (1.06, .6)], 'hull2', 32), (0, 1.6, 0), NX); put(w, w.lathe([(1.08, .72), (.6, .86), (0, .9)], 'cool', 28), (0, 1.6, 0), NX); w.pop()
+    q = bogen((3.0, 10.6, 5.2), (4.0, 15.6, 5.2), (7.5, 16.2, 5.0), (12.6, 14.2, 4.4), 18); w.tube(q, [.2 + 1.15 * (i / 18) ** 2.2 for i in range(19)], 'horn', 26); w.tube([p + V((0, .02, 0)) for p in q[2:5]], .44, 'kupfer', 16); [w.beam(q[7] + V((0, -.2, 0)), (6.0, 9.4, 5.2 + e), .16, .16, 'iron', .02) for e in (-1.2, 1.2)]
+    w.tube([(1.5, 11, 0), (1.5, 21.5, 0)], [.26, .12], 'iron', 10); [w.beam((1.5, y, -d), (1.5, y, d), .08, .08, 'steel', 0) for y, d in ((17.5, 1.9), (18.6, 1.4), (19.7, .9))]; put(w, w.lathe([(.2, 0), (.28, .2), (.24, .55), (0, .72)], 'alarm', 14), (1.5, 21.5, 0)); [w.rope((1.5, 19, 0), (1.5 + 6 * C(a), 10.9, 5 * S(a)), .1, .035, 'steel', 6) for a in (.6, 2.6, 4.4)]
+    # Lawinensonden, Schlitten, Schneemassen
+    for k in range(10): z = 8.6 + .28 * k; w.tube([(14.6 + .05 * k, -.4, z + .5), (13.1, 7.4 + .5 * h_(k), z - .1)], .055, 'steel', 6); w.tube([(13.35, 6.2, z + 0), (13.1, 7.45 + .5 * h_(k), z - .1)], .08, 'cloth', 6)
+    w.beam((12.9, 5.4, 8.2), (12.9, 5.4, 11.6), .14, .14, 'bohle', .02); [w.beam((12.9, -1, q), (12.9, 5.4, q), .16, .16, 'bohle', .02) for q in (8.3, 11.5)]
+    w.at(15.2, .3, -7.6, ry=.35); [w.tube([(q, .5, -2.6), (q, 0, -1.9), (q, 0, 2.2)], .1, 'horn2', 8) for q in (-.6, .6)]; w.box(1.4, .16, 3.8, 0, .5, .1, 'bohle', .04); w.box(1.1, .7, 1.4, 0, .95, -.6, 'red', .1); w.box(1.0, .5, 1.1, 0, .85, .9, 'segel', .1); w.pop()
+    for a in ((-7, 12.2, 11.5, 6.4, 6.6, 3), (-8, -12.4, 11.5, 6.6, 7.8, 8), (3.5, 14.6, 6, 4.4, 2.8, 4), (-17, .5, 5.5, 7, 3.0, 5)): wehe(w, *a)
+    for k in range(34): a = R.uniform(0, 6.28); s = R.choice((-1, 1)); q = R.uniform(.35, 1.5); x = R.uniform(-14, 6); put(w, w.lathe([(0, -.8), (.7, -.5), (1, 0), (.75, .55), (0, .8)], ('reif', 'reif', 'eis')[k % 3], 7, mod=lambda b, i: 1 + .22 * S(b * 2 + k + i)), (x, R.uniform(.2, 1.4), s * (13.5 + R.uniform(0, 5) - .1 * abs(x))), Euler((a, a * 1.7, a * .6)).to_matrix().to_4x4() @ Matrix.Scale(q, 4))
+    return w
+
+
+def segelmacherei():
+    """Segelmacherei: unter Rippen aus Horn naehen sie die Segel der Schlucht. Davor haengt ein neues im Spannrahmen, ein Windrad wartet auf sein Tuch."""
+    w = Work(957); R = w.r; C, S = math.cos, math.sin; platte(w, 12.6, 17.2); w.box(11, .3, 18, -2.2, .3, -5.2, 'bohle', .06); [w.box(11.1, .04, .07, -2.2, .47, -13.8 + 1.0 * i, 'dark', 0) for i in range(18)]
+    rip = [bogen((-9.2, -.6, z), (-10.2, 7.8, z), (-4.4, 11.6, z), (4.2, 9.0 + .3 * S(i * 1.3), z), 16) for i, z in ((i, -13.8 + i * 2.45) for i in range(8))]
+    for i, r in enumerate(rip): w.tube(r, [.38 - .2 * k / 16 for k in range(17)], ('horn', 'horn2')[i % 2], 12); [put(w, w.lathe([(.4 - .012 * k, -.2), (.47 - .012 * k, 0), (.4 - .012 * k, .2)], 'kupfer', 14), r[k], Euler((0, 0, (-.1, -.3, -1.0, -1.5)[j])).to_matrix().to_4x4()) for j, k in enumerate((3, 7, 11, 14))]
+    for i in range(7):  # Tuchbahnen, zwischen den Rippen durchhaengend
+        a, b = rip[i], rip[i + 1]; g = [[a[k].lerp(b[k], t) + V((.25 * S(PI * t) * (1 if k < 8 else .2), -.5 * S(PI * t) * min(1, k / 7), 0)) for k in range(0, 17 if i != 4 else 11)] for t in (j / 7 for j in range(8))]; bahn(w, g, ('segel', 'segel2', 'segel2', 'segel', 'segel2', 'segel', 'segel2')[i], .06)
+        if i != 4: bahn(w, [[p + V((0, .2, 0)) for p in r[8:15]] for r in g[1:7]], 'reif', .22)
+        else: put(w, w.tube([a[11] + V((0, -.2, .1)), b[11] + V((0, -.2, -.1))], .42, 'segel2', 14), (0, 0, 0))
+    for i in (0, 2, 4, 6, 7): p = rip[i][-1]; w.tube([p + V((-.1, -.1, 0)), p + V((.5, -5, 0)), (5.4, -1, p.z)], [.17, .2, .24], 'horn2', 10); w.rope(p, (9.6, .1, p.z + .8 * S(i)), .3, .04, 'rubber', 7)
+    [w.rope(rip[i][k], rip[i + 1][k], .05, .06, 'rubber', 4) for i in range(7) for k in (4, 13, 16)]; zapfen(w, rip[0][16], rip[7][16], 30, .3, 1.3, .08)
+    # Zuschneidetisch, Tuchrollen, Regal, Lampen
+    w.box(3.4, .24, 10.4, -1.4, 1.65, -6.4, 'bohle', .06); [w.beam((x, .3, z), (x * .95, 1.6, z), .22, .22, 'horn2', .03) for x in (-2.8, -.1) for z in (-11, -7.9, -4.8, -1.8)]; bahn(w, [[(x, 1.8 + .06 * S(x * 5 + z) - (1.3 * max(0, x - .2) if x > .2 else 0), z) for x in (-2.9, -2, -1, 0, .25, .5, .8, 1.0)] for z in (-10.6 + .7 * j for j in range(9))], 'segel', .05); w.box(.5, .3, .9, -2, 1.95, -3.4, 'iron', .06); w.lathe([(0, 0), (.3, 0), (.34, .5), (0, .6)], 'brass', 14).matrix_world = w.m[-1] @ Matrix.Translation((-1.2, 1.78, -2.6))
+    for j in range(4):
+        for k in range(3): put(w, w.lathe([(0, -1.7), (.42, -1.7), (.44, 0), (.42, 1.7), (0, 1.7)], ('segel', 'segel2', 'cloth', 'horn')[(j * 2 + k) % 4], 20), (-7.6 + .15 * k, 1.0 + 1.15 * k, -11.6 + 3.9 * j), UPX); put(w, w.lathe([(.12, -1.95), (.12, 1.95)], 'bohle', 8), (-7.6 + .15 * k, 1.0 + 1.15 * k, -11.6 + 3.9 * j), UPX)
+        w.beam((-8.1, 0, -13.5 + 3.9 * j), (-7.4, 4.3, -13.5 + 3.9 * j), .2, .2, 'bohle', .03)
+    for z in (-11.4, -6.6, -1.6): w.rope((-1.4, 10.2, z), (-1.4, 6.6, z), 0, .035, 'rubber', 3); put(w, w.lathe([(.08, .5), (.5, .2), (.56, .1), (.5, .08)], 'kupfer', 20), (-1.4, 6.2, z)); put(w, w.lathe([(.44, .12), (.4, -.2), (.2, -.42), (0, -.46)], 'warm', 18), (-1.4, 6.2, z))
+    # Spannrahmen mit neuem Segel
+    A, B, D, E = V((3.0, 13.6, 5.6)), V((2.0, 10.6, 15.8)), V((1.8, 1.7, 15.4)), V((2.8, 1.5, 6.2)); w.tube([(3.2, -1.5, 4.9), (3.4, 7, 4.8), (3.1, 14.6, 5.0)], [.42, .34, .2], 'horn', 14); w.tube([(2.0, -1.5, 16.5), (2.2, 5, 16.6), (2.0, 11.6, 16.4)], [.38, .3, .18], 'horn', 14); w.tube([(3.0, .9, 4.6), (2.0, .9, 16.9)], .2, 'horn2', 10)
+    P = lambda u, v: (A.lerp(B, u)).lerp(E.lerp(D, u), v) + V((1.5 * S(PI * u) * S(PI * v) ** .8, 0, 0))
+    for s in range(6): bahn(w, [[P(u, (s + v) / 6) for u in (i / 18 for i in range(19))] for v in (0, .25, .5, .75, 1)], ('segel', 'segel2')[s % 2], .05); w.tube([P(i / 18, s / 6) + V((.03, 0, 0)) for i in range(19)], .05, 'horn2', 5)
+    for v in (i / 9 for i in range(10)): w.rope(P(0, v), (3.35, 14.2 - 12.8 * v, 4.85), .02, .035, 'rubber', 3); w.rope(P(1, v), (2.15, 11.2 - 9.8 * v, 16.5), .02, .035, 'rubber', 3)
+    [w.rope(p, q, .3, .05, 'steel', 8) for p, q in (((3.1, 14.4, 5), (-6, .2, 6.5)), ((2, 11.4, 16.4), (-6.5, .2, 14)), ((3.1, 14.4, 5), (11, .1, 7)), ((2, 11.4, 16.4), (9, .1, 16)))]
+    # Windrad ohne Tuch, Seiltrommeln, Kisten
+    w.at(8.6, 3.5, -10.8, ry=.5, rz=.3); [put(w, w.lathe([(q, -.12), (q + .15, 0), (q, .12), (q - .15, 0), (q, -.12)], 'iron', 56), (0, 0, 0), NX) for q in (3.4, 2.2)]; put(w, w.lathe([(0, -.5), (.45, -.4), (.5, .3), (0, .6)], 'brass', 18), (0, 0, 0), NX)
+    for k in range(6): a = k * PI / 3 + .2; w.beam((0, 0, 0), (0, 3.4 * S(a), 3.4 * C(a)), .16, .16, 'horn2', .03); (k < 2) and bahn(w, [[(.35 * S(PI * v) * e, r_ * S(a + v * .92), r_ * C(a + v * .92)) for v in (0, .25, .5, .75, 1)] for e, r_ in ((.2, .6), (.6, 1.5), (1, 2.4), (1, 3.3))], ('segel', 'segel2')[k], .05)
+    w.pop()
+    for x, z, t in ((8.2, 1.2, .3), (9.8, 3.4, 1.1)): w.at(x, .95, z, ry=t); [put(w, w.lathe([(0, q - .08), (.95, q - .08), (.95, q + .08), (0, q + .08)], 'bohle', 24), (0, 0, 0), UPX) for q in (-.7, .7)]; put(w, w.lathe([(.62, -.62), (.68, -.3), (.62, 0), (.68, .3), (.62, .62)], 'rubber', 22), (0, 0, 0), UPX); w.pop()
+    w.at(9, .2, -3); w.junk(-1.6, 1.6, -2, 2, 0, 9, ('bohle', 'segel', 'hull2', 'horn2'), 1.3); w.pop(); return w
+
+
+def eissegler():
+    """Eissegler: Rennschlitten der Talleute, von einer Boe umgeworfen. Der Mast ist gebrochen, aus dem Reservesegel haben sie im Windschatten ein Notzelt gebaut."""
+    w = Work(961); R = w.r; C, S = math.cos, math.sin; from mathutils import noise; f = lambda a, y: 1 + .09 * noise.noise(V((C(a) * 1.7, y * .3, S(a) * 1.7))) + .03 * noise.noise(V((C(a) * 5, y, S(a) * 5))); w.loft([[(x * f(math.atan2(z, x), y), y, z * f(math.atan2(z, x), y)) for x, z in ngon((1 + (q - 1) * .4) * 14.2, q * 17, 64, 2.2)] for y, q in ((-8, 1.62), (-5, 1.44), (-3.4, 1.31), (-2, 1.19), (-.9, 1.08), (-.2, .97), (.12, .8))], 'reif', 0, 0); wehe(w, -1, 0, 12.4, 15, 1.0, 2, 44, 3, .1, .2); wehe(w, -6.5, 1.5, 6.5, 10, 3.0, 9)
+    w.at(-2.2, 2.7, .5, ry=.16, rz=-.44); prof = ((-8.8, .14, .14, .62), (-7.6, .72, .55, .34), (-5.0, 1.32, 1.0, .06), (-1.5, 1.66, 1.24, 0), (2.0, 1.62, 1.2, 0), (5.2, 1.2, .95, .12), (7.8, .56, .5, .42), (9.4, .1, .12, .72)); w.loft([[(x, y + c, z) for x, y in ngon(a, b, 26, 2.2)] for z, a, b, c in prof], 'horn', 1, .04, tints=('horn', 'horn', 'horn2'), gap=.07, deep=.05)
+    for s in (-1, 1): w.tube([(s * a * .93, c + b * .42, z) for z, a, b, c in prof], .11, 'kupfer', 8); w.loft([[(s * (a * .99 + e), c + y_, z) for e, y_ in ((-.05, -.12), (.03, -.12), (.03, .26), (-.05, .26))] for z, a, b, c in prof[1:7]], 'segel', 0, 0)
+    w.loft([[(x, 1.12 + y, z) for x, y in ngon(a, .24, 16, 3)] for z, a in ((1.0, .7), (1.8, .95), (4.2, .8), (5.0, .5))], 'dark', 0, .04); w.loft([[(x, 1.3 + max(0, y), z) for x, y in ngon(a, b, 18, 2.4)] for z, a, b in ((-.6, .5, .1), (.2, .8, .7), (1.1, .84, .82), (1.3, .8, .78))], 'eis', 0, .02); w.box(.9, 1.0, .3, 0, 1.6, 3.9, 'bohle', .08, -.2); put(w, w.lathe([(.42, -.05), (.5, 0), (.42, .05), (.36, 0), (.42, -.05)], 'brass', 20), (0, 1.7, 1.7), Euler((1.1, 0, 0)).to_matrix().to_4x4())
+    q = [V((x, 1.15 - .021 * x * x, -1.4 + .008 * x * x)) for x in (-9 + i for i in range(19))]; w.tube(q, [.2 + .16 * (1 - abs(i - 9) / 9) for i in range(19)], 'horn2', 14); w.tube([p + V((0, .1, 1.5)) for p in q[3:16]], .12, 'steel', 8)
+    kufe = [(-2.7, .62), (-2.3, .1), (-1.6, -.12), (1.6, -.12), (2.4, .12), (3.0, .75), (2.5, .5), (1.4, .4), (-1.4, .4), (-2.2, .5)]; ZY = Euler((0, -PI / 2, 0)).to_matrix().to_4x4()
+    for x, z in ((-9, -.75), (9, -.75), (0, 7.6)): y = -1.55 if x else -1.3; w.slab(kufe, .2, 'steel', .04, Matrix.Translation((x, y, z)) @ ZY); w.beam((x, y + .3, z), (x * .985, -.45 if x else -.3, z), .34, .7, 'horn2', .06); [w.beam((x, y + .35, z + e), (x * .97, -.5 if x else -.35, z - .2), .1, .1, 'steel', .01) for e in (-1.2, 1.2)]
+    w.tube([(0, .8, -1.4), (0, 6.6, -1.5)], [.32, .27], 'horn', 14); [w.slab([(-.13, 0), (.13, 0), (.04, 1.2 * h_(k) + .5), (-.03, .4 * h_(k + 3) + .7)], .08, ('horn', 'horn2')[k % 2], .01, Matrix.Translation((.2 * C(k), 6.4, -1.5 + .2 * S(k))) @ Euler((.1 * S(k), k, .12 * C(k))).to_matrix().to_4x4()) for k in range(9)]; [w.rope((0, 6.2, -1.5), (x, -.1, -1.2), .15, .045, 'steel', 7) for x in (-8.6, 8.6)]; w.rope((0, 6.2, -1.5), (0, .9, 8.6), .2, .045, 'steel', 7); w.pop()
+    # abgebrochener Mast mit Fluegelsegel, liegt ueber dem Schnee
+    M0, M1 = V((2.2, 8.2, -1.0)), V((12.6, .7, 10.6)); L = lambda t: M0.lerp(M1, t) + V((0, 1.1 * S(PI * t), 0)); w.tube([L(i / 12) for i in range(13)], [.27 - .13 * i / 12 for i in range(13)], 'horn', 14); wurf = lambda t, v: (lambda p, e: p.lerp(e, v) + V((0, -.9 * S(PI * v) * (1 - t) + .18 * S(v * 9 + t * 7), 0)))(L(t), V((-2.0 + 10.4 * t, max(.75, 4.4 * (1 - t * 2.3)), 5.8 + 7.8 * t)))
+    for s in range(7):
+        if s == 3: bahn(w, [[wurf(.06 + .92 * (s + u) / 7, v) for v in (0, .12, .22, .3, .36)] for u in (0, .3, .6)], 'segel2', .05); continue
+        bahn(w, [[wurf(.06 + .92 * (s + u) / 7, v) for v in (i / 12 for i in range(13))] for u in (0, .25, .5, .75, .97)], ('segel', 'segel2')[s % 2], .05); w.tube([wurf(.06 + .92 * s / 7, i / 12) + V((0, .06, 0)) for i in range(13)], .07, 'horn2', 6)
+    [bahn(w, [[wurf(t + u, v) + V((0, .16, 0)) for v in (.3, .45, .6, .75, .9)] for u in (0, .04, .08)], 'reif', .2) for t in (.5, .74, .86)]; w.rope(L(.5), (-1.0, 6.0, .4), .7, .05, 'steel', 10)
+    # Notzelt, Feuertonne, Vorraete, Signalflaggen
+    w.at(6.8, .7, -7.4, ry=.12); g = [[(x, 3.9 * (1 - abs(x) / 3.4) ** .86 - .1, z) for x in (-3.4, -2.5, -1.6, -.8, 0, .8, 1.6, 2.5, 3.4)] for z in (-3.4, -1.2, 1.2, 3.4)]; bahn(w, g, 'segel2', .07); w.slab([(-3.1, 0), (3.1, 0), (0, 3.6)], .06, 'segel', 0, Matrix.Translation((0, 0, -3.2))); w.slab([(-3.1, 0), (-.9, 0), (-.2, 3.4), (0, 3.6)], .06, 'segel', 0, Matrix.Translation((0, 0, 3.2))); w.slab([(.9, 0), (3.1, 0), (0, 3.6), (.2, 3.4)], .06, 'segel', 0, Matrix.Translation((0, 0, 3.2))); w.box(3.6, .1, 4, 0, .1, 0, 'cloth', .02); put(w, w.lathe([(.2, 0), (.26, .1), (.26, .45), (0, .6)], 'warm', 12), (0, 1.0, .6)); [w.tube([(0, -.6, z), (0, 4.4, z)], .12, 'horn2', 8) for z in (-3.5, 3.5)]; bahn(w, [[(x * 1.03, 3.98 * (1 - abs(x) / 3.4) ** .86 + .02, z) for x in (-2.6, -1.8, -1, -.3)] for z in (-3, -1, 1, 3)], 'reif', .16); w.pop()
+    put(w, w.lathe([(.7, -.6), (.74, .1), (.74, 1.1), (.64, 1.15), (.6, .8), (0, .8)], 'iron', 22), (10.8, .5, -3.2)); put(w, w.lathe([(.56, .85), (.36, 1.6), (.12, 2.2), (0, 2.3)], 'warm', 11, mod=lambda a, i: 1 + .2 * S(a * 4 + i)), (10.8, .5, -3.2)); w.at(8.2, .7, -1.6, ry=.4); w.junk(-1.7, 1.7, -1.4, 1.4, 0, 8, ('horn2', 'segel', 'bohle', 'red'), 1.2); w.pop()
+    for x, z in ((12.4, -10.6), (12.8, -.6)): w.tube([(x, -1, z), (x + .1, 5.6, z)], [.1, .06], 'horn2', 7); [bahn(w, [[(x + .1, 5.5 - 1.2 * j - v * .9 * (1 - u), z + 2.0 * u + .1 * S(u * 6 + v)) for v in (0, .5, 1)] for u in (0, .25, .5, .75, .98)], ('cloth', 'segel2')[j % 2], .03) for j in range(2)]
+    return w
+
+
 KIT = {'glutkamm': glutkamm, 'schmelzturm': schmelzturm, 'kluftnest': kluftnest, 'eisfraese': eisfraese, 'heulhorn': heulhorn, 'segelfuss': segelfuss, 'segelrad': segelrad, 'gleiter': gleiter, 'winde': winde,
        'tempelbogen': tempelbogen, 'windbogen': windbogen, 'bergtempel': bergtempel, 'schrein': schrein, 'waechter': waechter, 'ruine': ruine, 'lager': lager, 'fahnenmast': fahnenmast,
        'eissaeule': eissaeule, 'eisvorhang': eisvorhang, 'zapfenfeld': zapfenfeld, 'eisbruch': eisbruch, 'kultnische': kultnische,
-       'windkloster': windkloster, 'windschrein': windschrein, 'steinhorn': steinhorn, 'bogenruine': bogenruine, 'gleiterlager': gleiterlager, 'hornmast': hornmast, 'wegleuchte': wegleuchte, 'hornleuchte': hornleuchte, 'weiser_frost': weiser_frost, 'weiser_howler': weiser_howler}
+       'windkloster': windkloster, 'windschrein': windschrein, 'steinhorn': steinhorn, 'bogenruine': bogenruine, 'gleiterlager': gleiterlager, 'hornmast': hornmast, 'wegleuchte': wegleuchte, 'hornleuchte': hornleuchte, 'weiser_frost': weiser_frost, 'weiser_howler': weiser_howler,
+       'eisbad': eisbad, 'lawinenkeil': lawinenkeil, 'segelmacherei': segelmacherei, 'eissegler': eissegler}
 
 if __name__ == '__main__':
+    T.MATS += [('quelle', 0x3f9a98, .07, 0, 0)]; T.MI['quelle'] = len(T.MATS) - 1  # warmes Wasser (2LZD), nur hier: andere Welten laden diese Datei mit
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)
     for name in only:
         t = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); w = KIT[name](); bpy.context.view_layer.update(); z, nv, nt = T.finish(name, w); open(f'{store}/{name}.bin', 'wb').write(z); print(f'{name:12} {nv:6} Ecken {nt:6} Dreiecke {len(z) // 1024:5} kB {time.time() - t:5.1f} s', flush=True)

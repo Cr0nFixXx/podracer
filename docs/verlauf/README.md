@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Ando Prime und Baroonda: acht neue Erzählorte](2026-12-31-ando-baroonda-orte.md) | 24 Orte aus der Nähe und aus der Anfahrt auf WebGPU angesehen, zwei neue Modultests, 35 gezielte, Pflichtlauf. Bildrate nicht gemessen |
 | 31.12. | [Wüste: sechs neue Erzählorte](2026-12-31-wueste-orte.md) | 13 Orte aus der Nähe auf WebGPU angesehen, ein neuer Modultest, 24 vorhandene, Pflichtlauf. Sandsturm, Nacht und WebGL2 nicht angesehen |
 | 31.12. | [Aquilaris: vier neue Erzählorte](2026-12-31-aquilaris-orte.md) | Zwölf Orte aus der Nähe auf WebGPU angesehen, Modultest erweitert, Pflichtlauf. Sturm, Nacht und WebGL2 nicht angesehen |
 | 31.12. | [Ilum, Oovo IV, Mustafar: zwölf neue Erzählorte](2026-12-31-ilum-oovo-mustafar-orte.md) | Rundfahrt mit 90 Blicken, alle 36 Orte aus Anfahrt und Nähe auf WebGPU angesehen, drei Modultests erweitert, Pflichtlauf, Bildrate auf Magma-Inferno alt gegen neu. Nacht und WebGL2 nicht angesehen |
