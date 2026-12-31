@@ -13,6 +13,8 @@
 | Fels noch immer fehlerhaft und teils durchsichtig | Fels wird nur von vorn gezeichnet. In den Höhlen schnitten sich Nebengang und große Halle gegenseitig frei, übrig blieb papierdünner, zerrissener Fels auf 130 m | Zwischen beiden steht eine geschlossene Wand mit Pfeilern an den Enden. An den Ausfahrten ist der Hallenfels von beiden Seiten gezeichnet |
 | Holzhäuser passen nicht ins Sci-Fi-Setting | Kloster, Tore, Brücken und Galerien waren aus Balken und Kalkputz | Eigene Druckmodule: Rümpfe, Trommeltürme, Träger, Schalenplatten mit Reif in den Fugen |
 
+![Druckmodule statt Holz: Tore am Frostspalt-Ring, Start und Turm der Heulerschlucht](2026-12-31-ando-prime-geschlossen/module.jpg)
+
 ## Gemessen statt geschätzt
 
 `tools/harness/loch.ts` fährt jede Strecke mit allen Nebenwegen ab und zählt, wie viel des Bildes die **Rückseite** von etwas Festem zeigt. Genau das sieht man als durchsichtigen Fels.
