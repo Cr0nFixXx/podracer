@@ -830,12 +830,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const hulls = [hullL, hullR, hullC].map(h => (h.userData.u as HullU).uHits), hitNext = [0, 0, 0], hv = new THREE.Vector3();
   const mark = (hull: number, x: number, y: number, z: number, k: number) => { hulls[hull][hitNext[hull]++ % HIT_MARKS].value.set(x, y, z, k); };
   const hitMark = (bx: number, by: number, bz: number, strength: number) => {
-    if (strength < SOFT && work?.shell.sheets.length) return; // (forged bodywork: a soft touch scrapes it, `scrape`, it does not burn)
+    if (strength < SOFT && tub.painted) return; // (forged paint, on the engines as on the gondola: a soft touch scrapes it, `scrape`, it does not burn)
     const k = Math.max(0.4, Math.min(1, strength / 28)), ck = A.layout.cockpit;
     hv.set(bx, by, bz); // body space (engines at rest – near enough for a mark)
     const side = Math.abs(hv.x) < 0.4;   // a hit without a side (ceiling, landing, portal lip): the mark goes on top of an engine
     if (!side && hv.z < ck.z + ck.len * 0.5 + 0.5 && Math.abs(hv.x) < ck.hw + 1.4) { // on the cockpit: pulled onto its skin
-      if (strength < SOFT && tub.painted) return; // (a soft touch scrapes it as well)
       mark(2, Math.max(-ck.hw, Math.min(ck.hw, hv.x)), ck.y + Math.max(-0.5, Math.min(0.4, hv.y - ck.y)) * ck.hw, Math.max(ck.z - ck.len * 0.5, Math.min(ck.z + ck.len * 0.5, hv.z)), k);
       return;
     }

@@ -1030,6 +1030,8 @@ export function podTests({ test, ok, eq }: Bench) {
     let many = 0; const slots = Array.from({ length: RUBS }, () => new THREE.Vector4());
     for (const def of PODS) {
       const a = assembleHero(def, segFor(2, false), PILOTS.find(p => p.id === def.pilotId)!.head), g = a.cockpit.get('hull'), ck = a.layout.cockpit, tub = new Tub(g, slots, ck.hw); ok(slots.every(v => v.y > 0 && v.w === 0), `${def.id}: a stripe without length or wear at the start`);
+      // one rule for the whole pod in `hitMark` (podModel.ts): with forged paint a soft touch leaves grooves and no soot, so the engines have to be painted like the gondola
+      const forged = (q?: THREE.BufferGeometry) => { const w = q!.attributes.aMask?.array as Uint8Array | undefined; let k = 0; if (w) for (let i = 3; i < w.length; i += 4) if (w[i] >= 102 && w[i] <= 153) k++; return w ? k / (w.length / 4) : 0; }; for (const b of a.banks) { const f = forged(b.buckets.get('hull')); ok(tub.painted ? f > 0.95 : f < 0.05, `${def.id}: ${(f * 100).toFixed(0)} % of an engine have forged paint, the gondola ${tub.painted ? 'has' : 'has not'}`); }
       if (!tub.painted) { ok(!tub.rub(ck.z, 1, 5), `${def.id}: no forged paint, yet scraped`); a.owned.forEach(q => q.dispose()); continue; } many++;
       const eng = a.layout.engines[0]; ok(!tub.rub(eng.z, 1, 8) && slots.every(v => !v.w), `${def.id}: a contact at the engines marks the gondola`); ok(tub.rub(ck.z, 1, 5), `${def.id}: a soft touch leaves nothing`);
       const on = slots.filter(v => v.w), [s] = on; ok(on.length === 1 && s.w > 0.6 && s.z > ck.hw * 0.35 && s.z <= ck.hw * 1.15 + 1e-6, `${def.id}: ${on.map(v => v.toArray().map(n => n.toFixed(2)))}`);

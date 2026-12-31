@@ -2392,18 +2392,18 @@ test('overheads: a pod that flies into a gantry or an arch is knocked down by it
 // ------------------------------------------------------------------ pod against pod: who is told
 test('pod contact: one event per contact – the player gets it whichever of the two comes first in the field (Treffermarke, full sound)', () => {
   const two = (playerFirst: boolean) => {
-    const mk = (x: number, vx: number, isPlayer: boolean) => pod({ isPlayer, invuln: 0, dead: 0, shake: 0, pos: new THREE.Vector3(x, 0, 0), vel: new THREE.Vector3(vx, 0, 0) });
+    const mk = (x: number, vx: number, isPlayer: boolean) => pod({ isPlayer, invuln: 0, dead: 0, shake: 0, yaw: 0, pos: new THREE.Vector3(x, 0, 0), vel: new THREE.Vector3(vx, 0, 0) });
     const a = mk(-1, 12, playerFirst), b = mk(1, -12, !playerFirst); collidePods([a, b], 1);
     return { a, b, player: playerFirst ? a : b, other: playerFirst ? b : a };
   };
   for (const first of [true, false]) {
     const { a, b, player, other } = two(first), e = player.events;
     eq([e.length, other.events.length], [1, 0], `player ${first ? 'first' : 'second'} – events at [player, Gegner]:`); eq(e[0].type, 'pod');
-    ok(a.hpL < 100 && b.hpL < 100, 'both pods pay');
+    ok(a.hpL + a.hpR < 200 && b.hpL + b.hpR < 200, 'both pods pay'); // (with a heading it is the engine on the side of the hit)
     ok((e[0].x - player.pos.x) * (other.pos.x - player.pos.x) > 0 && Math.abs(e[0].x - player.pos.x) < Math.abs(other.pos.x - player.pos.x), `the mark sits on the player's flank towards the other pod: x ${e[0].x}, player at ${player.pos.x}, Gegner at ${other.pos.x}`);
     ok(e[0].nx * (player.pos.x - other.pos.x) > 0, 'the normal points from the other pod to the player');
   }
-  const mk = (x: number, vx: number) => pod({ isPlayer: false, invuln: 0, dead: 0, shake: 0, pos: new THREE.Vector3(x, 0, 0), vel: new THREE.Vector3(vx, 0, 0) });
+  const mk = (x: number, vx: number) => pod({ isPlayer: false, invuln: 0, dead: 0, shake: 0, yaw: 0, pos: new THREE.Vector3(x, 0, 0), vel: new THREE.Vector3(vx, 0, 0) });
   const a = mk(-1, 12), b = mk(1, -12); collidePods([a, b], 1); eq([a.events.length, b.events.length], [1, 0], 'two Gegner – the first one reports:');
 });
 

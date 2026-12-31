@@ -75,7 +75,8 @@ Bildproben: `pods.html` und `lineup.html` ([Tabelle](docs/regeln/tests.md)), im 
 2. **`normalWorld` oder `normalView`** nie in Knoten lesen, aus denen die Normale oder die Rauheit entsteht: Three.js vergibt sonst Namen doppelt und WebGPU verwirft den Shader. `normalWorldGeometry` ist unbedenklich.
 3. **Der Prozessor ist der Engpass**, nicht die Karte: 23,8 ms je Bild auf „Hoch“. Mehr Dreiecke sind billig, mehr Zeichenaufrufe teuer. Meshes zusammenfassen.
 4. **Die Prüfseite** nimmt Schattenstufe 1, wenn `sh` fehlt. Im Spiel gilt auf „Hoch“ 2, auf Ultra 3.
-5. **Speicher:** `.git` höchstens 65 MB, Einzeldatei `dist/index.html` derzeit 34,8 MB. Bilder in Berichten klein halten.
+5. **Speicher:** Die Grenzen für `.git` und die Sandbox sind seit 31.12.2026 vorerst aufgehoben (Auftraggeber). Bilder in Berichten trotzdem klein halten.
+6. **Blender-Daten:** `forge/cast.ts` darf keine Datendatei importieren, der Fels-Worker erreicht sie. Dafür gibt es `forge/castData.ts`, und vor dem ersten Pod muss `loadCasts()` fertig sein (Issue 49).
 
 ## Zusammenführen
 

@@ -92,10 +92,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZJ
 
-**Status:** `PENDING_CHECKS` für THIS (3ZJ Kratzer an der Gondel, 3ZK Merge mit Teil 2 und Bau mit 2 GB). `94043d3` ist vollständig geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Das Urteil des Auftraggebers dazu steht aus. Einzeldatei-Builds entfallen vorerst (Issue 42).
+**Status:** `PENDING_CHECKS` für THIS (3ZJ Kratzer an der Gondel, 3ZK Merge mit Teil 2 und Bau mit 2 GB). `c3c7652` fiel an einem Test durch, dessen Pods keine Blickrichtung hatten. `94043d3` ist vollständig geprüft. 3ZJ setzt den Auftrag vom 30.12. 22:23 an den vier Racern von Block B um: nackter Unterbau, geschmiedete Karosserie darum. Das Urteil des Auftraggebers dazu steht aus. Einzeldatei-Builds entfallen vorerst (Issue 42).
 
 - **Sitzung 28, 3ZJ, Kratzer an der Gondel:** Die Physik meldet Berührungen der Gondel mit eigenem Kreis, gezeichnet wurde dort nichts. Neu `Tub` und `outline` in `podScuffs.ts`: zwei Streifen je Flanke, gelegt an die breiteste Stelle des Netzes. Gegner zählen die Gondel als weitere Flanke (`side` 0). Wirkt an den zwölf Racern mit Schmiedelack, die übrigen 14 bekommen ihn mit ihrem Umbau. Kein Rußfleck mehr bei leichtem Streifer an der Gondel.
 - **Sitzung 28, 3ZJ, Riefen neu gezeichnet** (`grooves` in `podMaterials.ts`), an Gondel und Triebwerk: waagerecht, scharf, blankes Metall mit dunklem Rand. Vorher schräge Texturkoordinate, an gewölbten Blechen wurden daraus braune Flecken. Beide Seiten im [Bericht](docs/verlauf/teil3/2026-12-31-gondel.md).
+- **Sitzung 28, 3ZJ, Rußfleck:** Schmiedelack bekommt bei einem leichten Streifer nur noch Riefen, auch an den acht Racern ohne einzelne Bleche.
 - **Sitzung 28, Fehler gefunden:** Beim Kontakt Pod gegen Pod lag der gemeldete Punkt in Pod-Mitte, in der Lücke vor der Gondel. An 18 von 26 Racern bekam der Spieler beim Rammen keinen Kratzer. `touchPoint` in `physics.ts` legt ihn auf die Triebwerke. Schaden und Fahrverhalten unverändert.
 - **Sitzung 28, 3ZK:** Merge von Teil 2 (`5ef6ebd`, dort alle Pflichtprüfungen grün), ohne Konflikt. `triebwerk.json` liegt jetzt in `src/assets/kits/`, `forge/castData.ts` meldet die Daten an, `loadCasts()` wird in `Game.ts` und `showroom.ts` abgewartet. `npm run build` läuft hier mit 1.982 MB in 25 s, der Fels-Worker hat 1,1 statt 9,6 MB (Issue 49).
 - **Sitzung 28, Bildrate nach dem Merge vom 30.12.:** `94043d3` 41,2 und 42,3 ms, `e9af458` 42,7 und 40,6 ms je Bild, ganze Fahrt auf „Ultra“. Kein messbarer Unterschied.
@@ -252,11 +253,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. 05:09 | 3ZJ, 3ZK | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
-| 31.12. 05:07 | 3ZJ | THIS | Gondel an der Bande und Pod gegen Pod im echten Rennen, `boonta`, Aurora (neu `/root/bin/gondel.sh`, GPU-Maschine) | PASS | Bande 5,0 m/s: 100/100, ein Streifen an der Gondel. Rammen 7,2 m/s: ein Streifen am Triebwerk, Gegner verliert Lack |
-| 31.12. 05:04 | 3ZJ | THIS | Bildproben Gondel (sechs Racer) und Triebwerk (sechs Racer), WebGPU, dazu WebGL2 und Gegner (GPU-Maschine) | PASS | 26 Bilder, keine Meldung |
-| 31.12. 05:00 | 3ZJ | THIS | Tests `Karosserie`, Gegenprobe mit altem Kontaktpunkt rot | PASS | 9 Prüfungen, 3 davon neu |
-| 31.12. 04:50 | 3ZK | THIS | `npm run build` auf einem Rechner mit 1.982 MB | PASS | 25 s, 230 Dateien |
+| 31.12. 05:27 | 3ZJ, 3ZK | THIS | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 05:21 | 3ZJ, 3ZK | `c3c7652` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | nur `pod contact: one event per contact`: Die Pods der Testvorlage hatten kein `yaw`, `touchPoint` rechnete NaN. Strecken, Netz und Builds grün |
+| 31.12. 05:07 | 3ZJ | `c3c7652` | Gondel an der Bande und Pod gegen Pod im echten Rennen, `boonta`, Aurora (neu `/root/bin/gondel.sh`, GPU-Maschine) | PASS | Bande 5,0 m/s: 100/100, ein Streifen an der Gondel. Rammen 7,2 m/s: ein Streifen am Triebwerk, Gegner verliert Lack |
+| 31.12. 05:04 | 3ZJ | `c3c7652` | Bildproben Gondel (sechs Racer) und Triebwerk (sechs Racer), WebGPU, dazu WebGL2 und Gegner (GPU-Maschine) | PASS | 26 Bilder, keine Meldung |
+| 31.12. 05:00 | 3ZJ | `c3c7652` | Tests `Karosserie`, Gegenprobe mit altem Kontaktpunkt rot | PASS | 9 Prüfungen, 3 davon neu |
+| 31.12. 04:50 | 3ZK | `79d8024` | `npm run build` auf einem Rechner mit 1.982 MB | PASS | 25 s, 230 Dateien |
 | 31.12. 04:51 | 3ZJ | `94043d3` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | PASS | alle vier, 607 Modultests, alle Strecken, Netz, 619 s |
 | 31.12. 03:26 | 3ZJ | `94043d3` | `node tools/ci/net.mjs` dreimal einzeln, CPU-Maschine | PASS | 3 von 3 bestanden |
 | 31.12. 03:23 | 3ZJ | `94043d3` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | nur `net: timed out after 90 s` im parallelen Lauf. 607 Modultests, alle Strecken, Builds grün, `check:net` im selben Lauf einzeln grün |
@@ -377,6 +379,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - **Messdateien nie überschreiben:** `podHulls.json` und `pods-baseline.json` entstehen auf der CPU-Maschine. Beim `rsync` dorthin ausschließen und nach jeder Messung zuerst zurückholen, sonst gehen Werte verloren (Grund für das FAIL von `f256ae6`).
 - **Vor der Pflichtprüfung auch `Beschriftung`, `night lights` und `Schaden: every part` fahren**, sobald ein Racer eine neue Bauart bekommt (Grund für das FAIL von `ecfc03b`). Ein Test bricht beim ersten Racer ab und verdeckt die folgenden.
 - **Vor der Pflichtprüfung die Gruppe `nozzle` fahren**, sobald ein Racer eine andere Düse bekommt: Der Test zählt die verbauten Bauarten (Grund für das FAIL von `7b8e256`).
+- **Vor der Pflichtprüfung auch `pod contact` fahren**, sobald sich an Kontakten in `physics.ts` etwas ändert (Grund für das FAIL von `c3c7652`).
 - **Pflichtprüfung nie neben anderer Last:** Beide Maschinen teilen sich einen Rechner. Der Test `Schaden: every part tears along a seam` misst Ladezeiten und fällt sonst durch.
 - **Falle `bankSpacing`:** `base()` in `podAssembly.ts` rückt alle Triebwerke bis zu 33 cm nach außen. `engineExtras` rücken automatisch mit, andere Angaben im Layout (`struts`, `valves`) nur, weil `base()` sie eigens verschiebt. Neue Felder dort eintragen.
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
@@ -390,7 +393,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZJ: Kratzer an der Gondel, scharfe Riefen, Kontaktpunkt beim Rammen
+- THIS 3ZJ: Testvorlage mit Blickrichtung, kein Rußfleck mehr bei leichtem Streifer an Schmiedelack
+- `c3c7652` 3ZJ: Kratzer an der Gondel, scharfe Riefen, Kontaktpunkt beim Rammen
 - `79d8024` 3ZK: Merge von Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei
 - `a877874` 3ZJ: Ergebnis der Pflichtprüfung von `94043d3`, nächste Schritte
 - `94043d3` 3ZJ: Stil-Teile reißen mit ihrem Blech ab
