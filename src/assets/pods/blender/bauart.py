@@ -508,6 +508,7 @@ def nautil_motor():
             if a % 180 == 0:   # half a jacket: three plates on two hoops
                 for z in (-2.63, -2.31):
                     put(arc(0.718, a + 5, a + 175, z - 0.013, z + 0.013, 0.010), 'steel', 'graphite', 0.002 if Q else 0)
+    put(box(0.10, 0.046, 0.20, T(0, 0.720, -2.40)), 'steel', 'graphite', 0.003 if Q else 0)   # foot of the tow lug
     for a, h in ((58, 0.66), (302, 0.66), (180, 0.44)):   # three fins, the back stays free for the tow line
         fin(S_(a) @ T(0, 0.64, 0), h, (-1.88, -2.62, -2.36, -2.62), (0.036, 0.015), 'hull' if a != 180 else 'hull2', 0.12)
     for s in SIDES:
@@ -715,7 +716,7 @@ def kestrel_motor():
                 put(rod(0.012, 0.05, m @ T(d, 0.022, 0.02) @ TOX, 7), 'steel', 'titan')
     for a in (33, 147, 213, 327):   # strakes along the edges of the shoulder
         with blech('kestrel_schulter' + ('dach' if a in (33, 327) else 'boden')):
-            put(raw([S_(a) @ Vector(p) for p in [(-0.012, 0.86, 2.86), (0.012, 0.86, 2.86), (0.014, 0.96, 1.52), (-0.014, 0.96, 1.52), (-0.004, 0.90, 2.80), (0.004, 0.90, 2.80), (0.006, 1.16, 1.62), (-0.006, 1.16, 1.62)]], HEXA), 'hull2', bev=0.003 if Q else 0)
+            put(raw([S_(a) @ Vector(p) for p in [(-0.012, 0.86, 2.86), (0.012, 0.86, 2.86), (0.014, 0.96, 1.52), (-0.014, 0.96, 1.52), (-0.004, 0.90, 2.80), (0.004, 0.90, 2.80), (0.006, 1.16, 1.62), (-0.006, 1.16, 1.62)]], HEXA), 'hull2', bev=0.0012 if Q else 0)
     def reach(t, O8=[(x * 0.94, y * 0.94) for x, y, _ in octagon(*KS[3])]):   # how far the shoulder is away in that direction
         best = 9.0
         for (x0, y0), (x1, y1) in zip(O8, O8[1:] + O8[:1]):
@@ -796,7 +797,7 @@ def kestrel_motor():
     with blech('kestrel_ruecken'):
         shell(-10.5, 10.5, 0.800, -1.15, 0.95, 'hull', 0.020, 0.862, 0.17, rim=0.020)
         for z0, z1 in ((0.52, 0.74), (-0.90, -0.70)):
-            shell(-10.5, 10.5, 0.868 - 0.0295 * (0.95 - z0), z0, z1, 'hull2', 0.006, 0.868 - 0.0295 * (0.95 - z1), 0)
+            shell(-10.5, 10.5, 0.868 - 0.0295 * (0.95 - z0), z0, z1, 'hull2', 0.012, 0.868 - 0.0295 * (0.95 - z1), 0)   # (thicker than two chamfers, a thinner one folds over)
         unit(0.20, 0.08, 0.30, S_(0) @ T(0, 0.868, -0.30), 6)
     for s in SIDES:   # under the leaves: valve block, oil cooler and a pump on the case, lines between them
         unit(0.17, 0.11, 0.26, S_(s * 76) @ T(0, 0.655, 0.20), 5)

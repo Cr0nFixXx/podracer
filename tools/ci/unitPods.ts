@@ -797,8 +797,8 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
   });
   // ------------------------------------------------------------------ engines with an architecture of their own (podCells3.ts, plan step 3ZC)
-  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix' };
-  /** jackets that sit on single burner tubes and not on the hull: angles of those tubes, distance of their axis from the engine's, radius of the jacket */ const ON_TUBES: Record<string, [number[], number, number]> = { odo: [[0, 120, 240], 0.47, 0.426], nautil: [[60, 180, 300], 0.64, 0.176] };
+  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix', cinder: 'cinder', aurora: 'aurora', brute: 'gabbro', teemo: 'ironclad' };
+  /** jackets that sit on single burner tubes and not on the hull: angles of those tubes, distance of their axis from the engine's, radius of the jacket */ const ON_TUBES: Record<string, [number[], number, number]> = { odo: [[0, 120, 240], 0.47, 0.426], nautil: [[60, 180, 300], 0.64, 0.176], teemo: [[0, 180], 0.462, 0.5] };
   /** m a sheet may be off the hull form of the plan (0.17 where nothing is said): the wedge plates of the Kestrel close towards the lip, below faster than that round form, and the sashes of the Helix wind round its inner tube */ const OFF_SKIN: Record<string, number> = { kestrel: 0.25, helix: 0.2 };
   const OWN = Object.keys(FRAMES);
   test('Eigene Bauart: every racer of it has flaps that brake, flaps that steer or rudders, all from Blender, no two share one', () => {
@@ -865,7 +865,7 @@ export function podTests({ test, ok, eq }: Bench) {
   test('Eigene Bauart: the tow line is bolted to the case, never to the tip of a fin', () => {
     const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     for (const id of OWN) {
-      const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 28), all = [...g.parts.values()].map(q => new THREE.Mesh(q, M)), p = g.pylon;
+      const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 28), all = [...g.parts.values(), ...g.breakParts.filter(b => isSheet(b.id)).flatMap(b => [...b.parts].map(([, q]) => q))].map(q => new THREE.Mesh(q, M)), p = g.pylon; // (with its bodywork on)
       for (const s of [1, -1]) { ray.set(new THREE.Vector3(3 * s, p.y - 0.5, p.z + 0.3), new THREE.Vector3(-s, 0, 0)); const hit = ray.intersectObjects(all, false)[0]; ok(hit && Math.abs(hit.point.x) > 0.18, `${id}: half a metre under the eye the engine is ${hit ? Math.abs(hit.point.x).toFixed(2) : 0} m wide`); } // (a fin: 0.02 m)
     }
   });

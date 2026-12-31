@@ -203,9 +203,10 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('cinder_lenk', s * 90 * D, [s * 1.055, 0, -1.60], 0.62, 0.84, 0.92, { drive: 'lenk', bar: 0.02, struts: [[[s * 0.96, 0, -1.74], [0, -0.06, -0.42]]] })),
       ...SIDES.map(s => rudder('cinder_ruder', s * 37 * D, at(s * 37, 0, 0.985, -2.50), 0.40, 0.74, 0.54)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number): Plate => ({ mark, p: [sin(a * D) * r, cos(a * D) * r, z], n: [sin(a * D), cos(a * D), 0.015], up: [-cos(a * D), sin(a * D), 0], w, bend: r }); // (the raised band is 29 cm wide)
-    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [on('name', 80, 2.80, 0.26, 1.309), on('emblem', 102, 2.80, 0.24, 1.309), on('intake', 27, 2.80, 0.26, 1.311), on('volt', -44, 2.80, 0.24, 1.309)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, sheets: [number, number]): Plate => ({ mark, p: [sin(a * D) * r, cos(a * D) * r, z], n: [sin(a * D), cos(a * D), 0.015], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: [`cinder_guss${sheets[0]}`, `cinder_guss${sheets[1]}`] }); // (the raised band is 29 cm wide)
+    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [on('name', 80, 2.80, 0.26, 1.309, [2, 5]), on('emblem', 102, 2.80, 0.24, 1.309, [2, 4]), on('intake', 27, 2.80, 0.26, 1.311, [1, 5]), on('volt', -44, 2.80, 0.24, 1.309, [5, 1])], build: b => {
       b.body('cinder_motor'); b.body('cinder_technik');
+      for (const [n, hold] of [['guss1', 1.1], ['guss2', 1.1], ['guss3', 1.1], ['guss4', 1.1], ['guss5', 1.1], ['ruecken1', 0.95], ['ruecken2', 1], ['flanke', 0.95], ['mantel1', 1.15], ['mantel2', 1.15]] as const) b.sheet(`cinder_${n}`, hold);
       guides(b, [[2.68, 38, 0.30, 1.04]], [0.13, 0.16], [-0.20, -0.44], ALLOY.titan);
       for (const s of SIDES) {
         b.pb.brk(pm('ram', s), () => { for (const a of [57, 123]) { const m = b.at(s * a * D, 1.20, -0.60); b.put('chrome', cyl(0.034, 0.034, 1.36, b.q >= 3 ? 14 : 7).rotateX(HALF), m, ALLOY.polished); b.put('dark', cyl(0.062, 0.062, 0.70, b.q >= 3 ? 18 : 7).rotateX(HALF), m.clone().multiply(M4.t(0, 0, 0.30)), ALLOY.graphite); for (const z of [0.64, -0.06, -0.66]) b.put('steel', rbox(0.15, 0.17, 0.10, 0.014), m.clone().multiply(M4.t(0, -0.03, z)), ALLOY.graphite); if (b.q >= 3) b.put('copper', torus(0.064, 0.011, 6, 20), m.clone().multiply(M4.t(0, 0, 0.42)), ALLOY.brass); } });
@@ -226,9 +227,10 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('aurora_lenk', s * 90 * D, [s * 1.115, 0, -2.42], 0.50, 0.90, 0.94, { drive: 'lenk', bar: 0.018, struts: [[[s * 1.05, 0, -2.56], [0, -0.055, -0.44]]] })),
       ...SIDES.map(s => rudder('aurora_ruder', s * 34 * D, at(s * 34, 1.0, -3.71), 0.34, 0.97, 0.52)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number): Plate => ({ mark, p: at(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r }); // (`lean`: the nacelle narrows towards its mouth, a sign has to follow)
-    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 66, 2.86, 0.50, 1.102, 0.033), on('emblem', 66, 3.68, 0.30, 1.066, 0.056), on('intake', 28, 3.70, 0.32, 1.064, 0.056), on('volt', -62, 2.86, 0.27, 1.102, 0.033)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number, sheets: [string, string]): Plate => ({ mark, p: at(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: sheets }); // (`lean`: the nacelle narrows towards its mouth, a sign has to follow)
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [on('name', 66, 2.86, 0.50, 1.102, 0.033, ['aurora_viertel1', 'aurora_viertel4']), on('emblem', 66, 3.68, 0.30, 1.066, 0.056, ['aurora_bug1', 'aurora_bug2']), on('intake', 28, 3.70, 0.32, 1.064, 0.056, ['aurora_bug1', 'aurora_bug2']), on('volt', -62, 2.86, 0.27, 1.102, 0.033, ['aurora_viertel4', 'aurora_viertel1'])], build: b => {
       b.body('aurora_motor'); b.body('aurora_technik');
+      for (const [n, hold] of [['bug1', 1.05], ['bug2', 1.05], ['viertel1', 1.15], ['viertel2', 1.15], ['viertel3', 1.15], ['viertel4', 1.15], ['ruecken1', 1.2], ['ruecken2', 1.1], ['kiel', 1.1], ['heck1', 1.05], ['heck2', 1.05]] as const) b.sheet(`aurora_${n}`, hold);
       guides(b, [[3.06, 30, 0.42, 0.912]], [0.16, 0.20], [-0.22, -0.46], ALLOY.titan);
       for (const s of SIDES) vent(b, s, M4.trs(s * 0.74, -0.78, -2.92, 0, 0, -s * 0.80), 0.38, 1.04);
       b.probe(0.24, 3.9, 0.3); jacks(b, 0.915, -4.36, 8); electrode(b, 1.42, 0.32, 1.74, 0.60); const lug = towLug(b, 1.122, -1.75, 0.9), fanZ = 3.74; // (on the frame in front of the blades)
@@ -247,9 +249,10 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('gabbro_lenk', s * 90 * D, [s * 1.185, 0, -1.80], 0.72, 0.92, 0.86, { drive: 'lenk', bar: 0.024, struts: [[[s * 1.07, 0, -1.96], [0, -0.09, -0.46]]] })),
       ...SIDES.map(s => rudder('gabbro_ruder', s * 45 * D, at(s * 45, 0, 1.145, -2.93), 0.42, 0.53, 0.50)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number): Plate => { const r = girth(z) + 0.007; return { mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), -0.02614 - 0.003072 * z], up: [-cos(a * D), sin(a * D), 0], w, bend: r }; }; // (the hull widens towards the mouth, a sign has to follow)
-    return { skin, flaps, core: 0.92, paint: { front: null, rear: null }, plates: [on('name', 66, 1.92, 0.50), on('emblem', 62, 3.00, 0.30), on('intake', 116, 3.00, 0.27), on('volt', -66, 1.92, 0.25)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]): Plate => { const r = girth(z) + 0.007; return { mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), -0.02614 - 0.003072 * z], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: sheets }; }; // (the hull widens towards the mouth, a sign has to follow)
+    return { skin, flaps, core: 0.92, paint: { front: null, rear: null }, plates: [on('name', 66, 1.92, 0.50, ['gabbro_mantel1', 'gabbro_mantel4']), on('emblem', 62, 3.00, 0.30, ['gabbro_stirn1', 'gabbro_stirn2']), on('intake', 116, 3.00, 0.27, ['gabbro_stirn1', 'gabbro_stirn2']), on('volt', -66, 1.92, 0.25, ['gabbro_mantel4', 'gabbro_mantel1'])], build: b => {
       b.body('gabbro_motor'); b.body('gabbro_technik'); b.pb.brk('petals', () => b.body('gabbro_kopf'));
+      for (const [n, hold] of [['stirn1', 1.4], ['stirn2', 1.4], ['mantel1', 1.2], ['mantel2', 1.2], ['mantel3', 1.2], ['mantel4', 1.2], ['heck1', 1.05], ['heck2', 1.05], ['heck3', 1.05], ['heck4', 1.05]] as const) b.sheet(`gabbro_${n}`, hold);
       guides(b, [[2.98, 30, 0.36, 1.085]], [0.15, 0.18], [-0.18, -0.40], ALLOY.titan);
       b.pb.brk('slats', () => { for (const s of SIDES) b.put('steel', rbox(0.045, 0.08, 0.80, 0.010), M4.t(s * 0.27, 1.095, -3.02), ALLOY.graphite); for (let i = 0, n = b.q >= 3 ? 9 : 5; i < n; i++) b.put(i % 3 === 1 ? 'hull' : 'steel', rbox(0.52, 0.020, 0.105, 0.006), M4.trs(0, 1.112, -3.36 + i * 0.68 / (n - 1), 0.62), ALLOY.graphite); });
       for (const s of SIDES) vent(b, s, M4.trs(s * 0.812, -0.812, -2.62, 0, 0, -s * PI / 4), 0.52, 1.06);
@@ -268,9 +271,10 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => leaf('ironclad_lenk', s * 90 * D, [s * 0.86, 0, -1.25], 0.58, 0.70, 0.86, { drive: 'lenk', bar: 0.022, struts: [[[s * 0.76, 0, -1.38], [0, -0.08, -0.36]]] })),
       ...SIDES.map(s => rudder('ironclad_ruder', s * 38 * D, at(s * 38, 0, 0.915, -1.93), 0.38, 0.53, 0.50)),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean = 0.036): Plate => ({ mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r }); // (`lean`: the armour narrows towards the mouth)
-    return { skin, flaps, core: 0.98, paint: { front: null, rear: null }, plates: [on('name', 60, 2.02, 0.44, 1.184), on('emblem', 120, 1.94, 0.32, 1.194, 0.023), on('intake', 0, 2.10, 0.34, 1.183), on('volt', -60, 2.02, 0.28, 1.184)], build: b => {
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, sheets: [number, number], lean = 0.036): Plate => ({ mark, p: at(a, 0, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: [`ironclad_panzer${sheets[0]}`, `ironclad_panzer${sheets[1]}`] }); // (`lean`: the armour narrows towards the mouth)
+    return { skin, flaps, core: 0.98, paint: { front: null, rear: null }, plates: [on('name', 60, 2.02, 0.44, 1.184, [2, 3]), on('emblem', 120, 1.94, 0.32, 1.194, [4, 5], 0.023), on('intake', 0, 2.10, 0.34, 1.183, [1, 1]), on('volt', -60, 2.02, 0.28, 1.184, [3, 2])], build: b => {
       b.body('ironclad_motor'); b.body('ironclad_technik');
+      for (const [n, hold] of [['panzer1', 1.35], ['panzer2', 1.35], ['panzer3', 1.35], ['panzer4', 1.35], ['panzer5', 1.35], ['panzer6', 1.35], ['rohr1', 1], ['rohr2', 1], ['ring1', 1], ['ring2', 1]] as const) b.sheet(`ironclad_${n}`, hold);
       guides(b, [[1.82, 22, 0.32, 0.93]], [0.13, 0.15], [-0.18, -0.38], ALLOY.iron);
       for (const s of SIDES) vent(b, s, M4.trs(s * 0.80, -0.80, -0.42, 0, 0, -s * PI / 4), 0.42, 1.00);
       jacks(b, 0.985, -2.40, 6); electrode(b, 1.42, 0.0, -1.03, 0.66); const lug = towLug(b, 0.995, -1.58, 0.8), fanZ = 2.04;

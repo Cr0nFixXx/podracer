@@ -68,20 +68,23 @@ def cinder_motor():
     c, f = by(18, 44, 72), by(14, 36, 60)
     put(lathe([(1.050, 2.60), (1.056, 3.06), (1.080, 3.24), (1.125, 3.315), (1.185, 3.320), (1.250, 3.25), (1.275, 3.12), (1.275, 3.03), (1.150, 3.03), (1.150, 2.60)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
     ring(1.118, 1.170, 3.308, 3.332, 'steel', 'polished', c, 0.006)
+    cinder_kragen(c)
     for i in range(5):
         a = 18 + 72 * i
-        shell(a - 33, a + 33, 1.292, 2.58, 3.05, 'hull' if i % 2 == 0 else 'hull2', 0.045, 1.286, 0.15)
-        shell(a - 31, a + 31, 1.314, 2.66, 2.94,   # (wide enough for the signs of both engines: they share this body, the signs are mirrored)
-              'hull2' if i % 2 == 0 else 'hull', 0.016, 1.310, 0)
+        with blech('cinder_guss%d' % (i + 1)):
+            shell(a - 33, a + 33, 1.292, 2.58, 3.05, 'hull' if i % 2 == 0 else 'hull2', 0.045, 1.286, 0.15)
+            shell(a - 31, a + 31, 1.314, 2.66, 2.94,   # (wide enough for the signs of both engines: they share this body, the signs are mirrored)
+                  'hull2' if i % 2 == 0 else 'hull', 0.016, 1.310, 0)
         put(box(0.100, 0.085, 0.50, S_(a + 36) @ T(0, 1.262, 2.80), (0.7, 0.94)), 'steel', 'graphite', 0.010 if Q else 0)
         for z in (2.64, 2.80, 2.96) if Q else ():
             bolt(S_(a + 36) @ T(0, 1.304, z) @ TOY, 0.017, 0.013, 'chrome', 'polished')
     for i in range(5):   # each casting reaches over the lip with a ramp, the edge between them stays free
         a = 18 + 72 * i
-        put(loft([[P_(a + math.degrees(x / r), r, z) for x, r in ((-w, q), (w, q), (w, q + t), (-w, q + t))] for z, w, q, t in ((2.98, 0.42, 1.270, 0.070), (3.20, 0.40, 1.262, 0.086), (3.40, 0.31, 1.205, 0.084), (3.53, 0.20, 1.135, 0.052), (3.57, 0.16, 1.105, 0.022))]), 'hull2' if i % 2 == 0 else 'hull', bev=0.010 if Q else 0)
-        put(loft([[P_(a + math.degrees(x / r), r, z) for x, r in ((-w, q), (w, q), (w, q + t), (-w, q + t))] for z, w, q, t in ((3.10, 0.10, 1.340, 0.026), (3.34, 0.085, 1.306, 0.030), (3.52, 0.060, 1.176, 0.026))]), 'steel', 'graphite', 0.006 if Q else 0)
-        for x in (-0.31, 0.31) if Q else ():
-            bolt(S_(a) @ T(x, 1.346 - x * x * 0.42, 3.12) @ TOY, 0.017, 0.013, 'chrome', 'polished')
+        with blech('cinder_guss%d' % (i + 1)):
+            put(loft([[P_(a + math.degrees(x / r), r, z) for x, r in ((-w, q), (w, q), (w, q + t), (-w, q + t))] for z, w, q, t in ((2.98, 0.42, 1.270, 0.070), (3.20, 0.40, 1.262, 0.086), (3.40, 0.31, 1.205, 0.084), (3.53, 0.20, 1.135, 0.052), (3.57, 0.16, 1.105, 0.022))]), 'hull2' if i % 2 == 0 else 'hull', bev=0.010 if Q else 0)
+            put(loft([[P_(a + math.degrees(x / r), r, z) for x, r in ((-w, q), (w, q), (w, q + t), (-w, q + t))] for z, w, q, t in ((3.10, 0.10, 1.340, 0.026), (3.34, 0.085, 1.306, 0.030), (3.52, 0.060, 1.176, 0.026))]), 'steel', 'graphite', 0.006 if Q else 0)
+            for x in (-0.31, 0.31) if Q else ():
+                bolt(S_(a) @ T(x, 1.346 - x * x * 0.42, 3.12) @ TOY, 0.017, 0.013, 'chrome', 'polished')
     comb(1.150, 1.245, 2.470, 2.585, 60, 0, t=0.007, alloy='graphite')
     put(lathe([(0.98, 2.34), (1.200, 2.34), (1.235, 2.38), (1.235, 2.45), (0.98, 2.45)], c, None, True), 'steel', 'graphite', 0.006 if Q else 0)
     for i in range(by(0, 30, 30)):
@@ -135,19 +138,29 @@ def cinder_motor():
         ram(P_(a, 1.120, 2.32), P_(a, 1.110, 0.34), 0.052, 0.60)
         put(box(0.120, 0.110, 0.130, S_(a) @ T(0, 1.110, 2.25)), 'steel', 'graphite', 0.008 if Q else 0)
         put(box(0.100, 0.100, 0.100, S_(a) @ T(0, 1.100, 0.38)), 'steel', 'graphite', 0.008 if Q else 0)
-    shell(-9.5, 9.5, 1.112, -1.32, 0.02, 'hull', 0.022, 1.140, 0.17)
-    shell(-8.5, 8.5, 1.150, 0.30, 2.34, 'hull2', 0.022, 1.205, 0.17)
-    shell(262, 278, 1.140, 0.30, 2.34, 'hull', 0.022, 1.200, 0.17)
+    with blech('cinder_ruecken1'):
+        shell(-9.5, 9.5, 1.112, -1.32, 0.02, 'hull', 0.022, 1.140, 0.17)
+    with blech('cinder_ruecken2'):
+        shell(-8.5, 8.5, 1.150, 0.30, 2.34, 'hull2', 0.022, 1.205, 0.17)
+    with blech('cinder_flanke'):
+        shell(262, 278, 1.140, 0.30, 2.34, 'hull', 0.022, 1.200, 0.17)
     put(box(0.36, 0.28, 1.36, T(0, -1.270, 1.02), (1.12, 1)), 'steel', 'graphite', 0.018 if Q else 0)
     for i in range(by(0, 10, 12)):
         put(box(0.33, 0.020, 0.014, T(0, -1.418, 0.48 + i * 1.08 / (by(2, 10, 12) - 1))), 'steel', 'graphite')
     for x, r, z, l in ((-0.09, 0.085, 0.34, -0.34), (0.10, 0.066, 0.34, -0.24), (0.0, 0.100, 1.70, 0.30)):
         put(lathe([(0, 0), (r, 0), (r, l * 0.62), (r * 0.72, l * 0.9), (r * 0.5, l), (0, l)], by(8, 18, 28), T(x, -1.300, z)), 'dark' if x < 0.05 else 'copper', 'graphite' if x < 0.05 else 'brass', 0.004 if Q else 0)
     # stern: painted jackets, corrugated heat shield, the ring the nozzle hangs on
-    put(lathe([(0.30, -1.52), (0.985, -1.52), (0.985, -2.36), (0.900, -2.96), (0.860, -3.14), (0.70, -3.14), (0.70, -2.10), (0.30, -1.80)], c, None, True), 'dark', 'burnt')
+    put(lathe([(0.30, -1.52), (0.978, -1.52)] + ribbed(0.978, -1.56, -2.34, by(3, 9, 11), 0.018) + [(0.978, -2.36), (0.900, -2.96), (0.860, -3.14), (0.70, -3.14), (0.70, -2.10), (0.30, -1.80)], c, None, True), 'dark', 'burnt')
+    put(box(0.10, 0.075, 0.20, S_(0) @ T(0, 0.980, -1.86)), 'steel', 'graphite', 0.004 if Q else 0)   # foot of the tow lug
     for i in range(10):
         a = i * 36 + 18
-        shell(a - 17, a + 17, 1.000 if i % 2 else 1.018, -2.34, -1.58, ('hull', 'steel', 'hull2', 'hull', 'steel')[i % 5], 0.018, 1.018 if i % 2 else 1.030, 0.16, ('own', 'titan', 'own', 'own', 'burnt')[i % 5])
+        with blech('cinder_mantel' + ('1' if i < 5 else '2')):
+            shell(a - 17, a + 17, 1.000 if i % 2 else 1.018, -2.34, -1.58, ('hull', 'steel', 'hull2', 'hull', 'steel')[i % 5], 0.018, 1.018 if i % 2 else 1.030, 0.16, ('own', 'titan', 'own', 'own', 'burnt')[i % 5])
+    for s in SIDES:   # five jackets to each side, joined by straps
+        with blech('cinder_mantel' + ('1' if s > 0 else '2')):
+            for a in (36, 72, 108, 144):
+                for z in (-1.70, -2.22):
+                    put(box(0.13, 0.012, 0.055, S_(s * a) @ T(0, 1.034, z)), 'steel', 'graphite', 0.002 if Q else 0)
     put(lathe([(0.80, -2.42)] + ribbed(0.975, -2.44, -2.90, by(3, 8, 9), 0.024) + [(0.90, -2.92), (0.80, -2.92)], c, None, True), 'steel', 'burnt')
     bolted(0.90, 1.025, -2.395, 0.046, 28, 'steel', 'graphite', None, c)
     bolted(0.82, 0.955, -2.960, 0.046, 28, 'steel', 'titan', None, c)
@@ -241,10 +254,19 @@ def aurora_motor():
         put(loft([[P_(a + d, r, 3.40 + z) + S_(a + d) @ Vector((x, 0, 0)) for x, z in ((0, 0.13), (h, 0.03), (h * 0.7, -0.08), (0, -0.14), (-h * 0.7, -0.08), (-h, 0.03))] for r, h, d in ((0.30, 0.013, 0), (0.62, 0.016, 7), (0.925, 0.024, 16))]), 'steel', 'graphite', 0.003 if Q else 0)
     put(lathe([(0.915, 1.66), (0.935, 4.08), (0.98, 4.08), (0.99, 1.66)], c, None, True), 'steel', 'graphite')
     rad_ = lambda z: 1.128 - 0.0135 * max(0, z - 1.6) ** 2 if z > 1.6 else 1.128
+    aurora_gehaeuse(rad_)
     for j, (z0, z1) in enumerate(((3.30, 4.09), (2.42, 3.28), (1.72, 2.40))):
         for i, a in enumerate((45, 135, 225, 315)):
             key = 'hull2' if (j == 0 and i in (0, 3)) or (j == 2 and i in (1, 2)) else 'hull'
-            shell(a - 38.5, a + 38.5, rad_(z0), z0, z1, key, 0.026, rad_(z1), 0.17)
+            with blech(('aurora_bug' + ('1' if i < 2 else '2')) if j == 0 else 'aurora_viertel%d' % (i + 1)):
+                shell(a - 38.5, a + 38.5, rad_(z0), z0, z1, key, 0.026, rad_(z1), 0.17)
+    for s in SIDES:   # straps across the channel, and behind the joint of every quarter
+        with blech('aurora_bug' + ('1' if s > 0 else '2')):
+            for z in (3.42, 3.95):
+                put(arc(rad_(z) + 0.008, *side(s, 79, 101), z - 0.022, z + 0.022, 0.008), 'steel', 'graphite', 0.002 if Q else 0)
+    for i, a in enumerate((45, 135, 225, 315)):
+        with blech('aurora_viertel%d' % (i + 1)):
+            put(arc(rad_(2.41) - 0.027, a - 36, a + 36, 2.375, 2.445, 0.008), 'steel', 'graphite', 0.002 if Q else 0)
     for a in (0, 90, 180, 270):   # channels between the quarters: conduits under clamps
         put(box(0.215, 0.024, 2.36, S_(a) @ T(0, 1.035, 2.90)), 'dark', 'graphite')
         for x, r, key, al in ((-0.070, 0.017, 'copper', 'own'), (-0.024, 0.014, 'steel', 'polished'), (0.022, 0.018, 'dark', 'own'), (0.068, 0.013, 'copper', 'brass')):
@@ -278,9 +300,17 @@ def aurora_motor():
         pipe([P_(a, 0.720, -0.36), P_(a, 0.764, -0.33), P_(a, 0.768, -0.24)], 0.0135, 'copper', 'brass', (), 0.03)
     # what is left of the duct: back, keel, longerons, swept struts from the core to them
     for z0, z1, key in ((0.58, 1.60, 'hull'), (-0.86, 0.56, 'hull2'), (-2.22, -0.88, 'hull')):
-        shell(-46, 46, 1.118, z0, z1, key, 0.026, 1.128, 0.18)
-    shell(142, 218, 1.112, -2.22, 0.00, 'hull', 0.026, 1.124, 0.18)
-    shell(142, 218, 1.124, 0.02, 1.60, 'hull2', 0.026, 1.128, 0.18)
+        with blech('aurora_ruecken' + ('1' if z1 > 1 else '2')):
+            shell(-46, 46, 1.118, z0, z1, key, 0.026, 1.128, 0.18)
+    with blech('aurora_kiel'):
+        shell(142, 218, 1.112, -2.22, 0.00, 'hull', 0.026, 1.124, 0.18)
+    with blech('aurora_kiel'):
+        shell(142, 218, 1.124, 0.02, 1.60, 'hull2', 0.026, 1.128, 0.18)
+    with blech('aurora_kiel'):
+        put(arc(1.0975, 148, 212, -0.030, 0.050, 0.008), 'steel', 'graphite', 0.002 if Q else 0)
+    with blech('aurora_ruecken2'):
+        put(arc(1.0925, -40, 40, -0.910, -0.830, 0.008), 'steel', 'graphite', 0.002 if Q else 0)
+    aurora_gerippe()
     for a in (50, 138, 222, 310):
         put(loft([[P_(a, 1.075, z) + S_(a) @ Vector((x, y, 0)) for x, y in ((-0.032, -0.050), (0.032, -0.050), (0.032, 0.042), (-0.032, 0.042))] for z in (1.62, -2.24)]), 'steel', 'graphite', 0.005 if Q else 0, cut=[rod(0.026, 0.5, S_(a) @ T(0, 1.066, z) @ TOX, by(6, 10, 16)) for z in (1.3, 1.05, 0.8, 0.55, 0.3, 0.05, -0.2, -0.45, -0.7, -0.95, -1.2, -1.45, -1.7, -1.95)] if Q else ())
     for z, r0 in ((1.30, 0.60), (0.02, 0.57), (-1.98, 0.57)):
@@ -299,10 +329,16 @@ def aurora_motor():
         put(lathe([(0, 0.36), (0.045, 0.34), (0.072, 0.26), (0.072, -0.26), (0.045, -0.34), (0, -0.36)], by(8, 18, 28), P_and(s * 62, 0.830, -0.50)), 'copper', 'brass')
     # stern: long sheets with bare joints, a comb of cooling slots, the ring of the nozzle
     put(lathe([(0.30, -2.24), (1.060, -2.24), (1.040, -3.10), (0.930, -4.10), (0.890, -4.44), (0.76, -4.44), (0.76, -2.80), (0.30, -2.50)], c, None, True), 'dark', 'burnt')
+    aurora_heckringe(c)
     for i in range(6):
         a = i * 60
-        shell(a - 28.6, a + 28.6, 1.062, -3.22, -2.36, 'hull' if i % 3 else 'hull2', 0.018, 1.092, 0.18)
-        shell(a + 1.4, a + 58.6, 0.968, -4.02, -3.36, 'steel' if i % 2 else 'hull2' if i == 2 else 'hull', 0.016, 1.046, 0.18, 'titan' if i % 2 else 'own')
+        with blech('aurora_heck' + ('1' if a < 180 else '2')):
+            shell(a - 28.6, a + 28.6, 1.062, -3.22, -2.36, 'hull' if i % 3 else 'hull2', 0.018, 1.092, 0.18)
+            shell(a + 1.4, a + 58.6, 0.968, -4.02, -3.36, 'steel' if i % 2 else 'hull2' if i == 2 else 'hull', 0.016, 1.046, 0.18, 'titan' if i % 2 else 'own')
+    for k_ in (0, 180):   # three long sheets on hoops to each side
+        with blech('aurora_heck' + ('1' if k_ == 0 else '2')):
+            for z, r, a0, a1 in ((-2.50, 1.0690, -27, 147), (-3.08, 1.0488, -27, 147), (-3.50, 1.0134, 3, 177), (-3.90, 0.9660, 3, 177)):
+                put(arc(r, k_ + a0, k_ + a1, z - 0.014, z + 0.014, 0.006), 'steel', 'graphite')
     comb(0.985, 1.070, -3.352, -3.230, 72, 0, t=0.006, alloy='titan')
     bolted(0.86, 0.985, -4.060, 0.044, 32, 'steel', 'graphite', None, c)
     for z in (-4.18, -4.28):
@@ -437,10 +473,12 @@ def ironclad_motor():
     put(lathe([(0.930, 1.56), (0.930, 2.20), (0.955, 2.36), (1.010, 2.42), (1.075, 2.40), (1.100, 2.30), (1.100, 1.56)], c, None, True), 'steel', 'iron', 0.008 if Q else 0)
     for i in range(by(0, 12, 12)):
         bolt(P_and(i * 30 + 15, 1.028, 2.410), 0.030, 0.022, 'steel', 'titan')
+    ironclad_bett(c)
     # armour: six cast plates, the upper three reach forward as a brow
     for i, (a, w, z1, th) in enumerate(((0, 30, 2.62, 0.075), (60, 28, 2.50, 0.070), (300, 28, 2.50, 0.070), (120, 28, 2.30, 0.065), (240, 28, 2.30, 0.065), (180, 28, 2.22, 0.065))):
-        shell(a - w, a + w, 1.205, 1.42, z1, 'hull' if i in (0, 3, 4) else 'hull2', th, 1.165 if i < 3 else 1.185, 0.155)
-        put(box(0.62, 0.034, 0.11, S_(a) @ T(0, 1.196, 1.50), (0.96, 0.8)), 'steel', 'iron', 0.006 if Q else 0)
+        with blech('ironclad_panzer%d' % (i + 1)):
+            shell(a - w, a + w, 1.205, 1.42, z1, 'hull' if i in (0, 3, 4) else 'hull2', th, 1.165 if i < 3 else 1.185, 0.155)
+            put(box(0.62, 0.034, 0.11, S_(a) @ T(0, 1.196, 1.50), (0.96, 0.8)), 'steel', 'iron', 0.006 if Q else 0)
     for a in (30, 90, 150, 210, 270, 330):
         put(box(0.095, 0.085, 0.76, S_(a) @ T(0, 1.165, 1.86)), 'steel', 'graphite', 0.010 if Q else 0)
         for z in (1.56, 1.80, 2.04) if Q else ():
@@ -477,14 +515,22 @@ def ironclad_motor():
         for z in (-1.24, -1.62, -2.02, -2.36):
             ring(0.42, 0.488, z - 0.022, z + 0.022, 'steel', 'graphite' if z > -2 else 'titan', by(12, 28, 44), 0.005, m)
         for w in (y * 90 - 40, y * 90, y * 90 + 40):
-            shell(w - 17 if y > 0 else w + 163, w + 17 if y > 0 else w + 197, 0.500, -1.98, -1.28, 'hull' if w % 90 else 'hull2', 0.024, 0.505, 0.15, m=m @ R('Z', rad(90) if y > 0 else rad(90)))
+            with blech('ironclad_rohr' + ('1' if y > 0 else '2')):
+                shell(w - 17 if y > 0 else w + 163, w + 17 if y > 0 else w + 197, 0.500, -1.98, -1.28, 'hull' if w % 90 else 'hull2', 0.024, 0.505, 0.15, m=m @ R('Z', rad(90) if y > 0 else rad(90)))
+        with blech('ironclad_rohr' + ('1' if y > 0 else '2')):   # three plates on two hoops
+            for z in (-1.43, -1.84):
+                put(arc(0.4755, 34, 146, z - 0.013, z + 0.013, 0.010, m @ R('Z', rad(90))), 'steel', 'graphite', 0.002 if Q else 0)
     put(box(1.30, 0.26, 1.18, T(0, 0, -1.72), (1, 1)), 'steel', 'iron', 0.024 if Q else 0)
     # thrust ring round both barrels, webs carry it
     put(lathe([(0.87, -2.04), (0.950, -2.04), (0.985, -2.09), (0.985, -2.38), (0.950, -2.45), (0.87, -2.45)], c, None, True), 'steel', 'iron', 0.010 if Q else 0)
     for i in range(by(0, 20, 20)):
         bolt(P_and(i * 18 + 9, 0.918, -2.04), 0.017, 0.014, 'chrome', 'polished')
     for i in range(4):
-        shell(i * 90 + 14, i * 90 + 76, 1.000, -2.34, -2.12, 'hull' if i % 2 else 'hull2', 0.020, None, 0.15)
+        with blech('ironclad_ring' + ('1' if i < 2 else '2')):
+            shell(i * 90 + 14, i * 90 + 76, 1.000, -2.34, -2.12, 'hull' if i % 2 else 'hull2', 0.020, None, 0.15)
+    for s in SIDES:   # a strap joins the two plates of one side
+        with blech('ironclad_ring' + ('1' if s > 0 else '2')):
+            put(arc(1.007, *side(s, 68, 112), -2.250, -2.210, 0.008), 'steel', 'graphite', 0.002 if Q else 0)
     for x in (-0.62, 0.62):
         for y in (-0.50, 0.50):
             put(box(0.050, 0.34, 0.34, T(x * 1.02, y * 1.05, -2.22) @ R('Z', math.atan2(-x, y)), (1, 0.8)), 'steel', 'graphite', 0.007 if Q else 0)

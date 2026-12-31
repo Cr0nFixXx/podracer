@@ -59,20 +59,27 @@ def gabbro_motor():
     put(lathe([(1.092, 3.36), (1.082, 3.58), (1.092, 3.76), (1.122, 3.865), (1.166, 3.902), (1.212, 3.880), (1.270, 3.760), (1.316, 3.600), (1.330, 3.470), (1.330, 3.392), (1.270, 3.360)], c, None, True), 'steel', 'iron')
     ring(1.126, 1.196, 3.884, 3.912, 'steel', 'polished', c, 0.010)
     put(lathe([(1.092, 2.40), (1.092, 3.40), (1.112, 3.40), (1.112, 2.40)], c, None, True), 'steel', 'titan')
-    put(lathe([(1.105, 1.47), (1.205, 1.47), (1.262, 3.37), (1.105, 3.37)], c, None, True), 'dark', 'graphite')
+    put(lathe([(1.105, 1.47), (1.146, 1.47), (1.168, 3.37), (1.105, 3.37)], c, None, True), 'dark', 'graphite')
+    gabbro_bett()
     put(lathe([(0, 2.47), (1.100, 2.45), (1.100, 2.39), (0, 2.39)], c), 'dark', 'graphite')
     # coats: chalk in front, granite behind, their long joints staggered
     for i in range(4):
         a = 45 + 90 * i
-        coat(a - 44.6, a + 44.6, lambda q: parting(q) + 0.008, 3.350, 'hull2')
-        coat(a - 134.6, a - 45.4, 1.490, lambda q: parting(q) - 0.008, 'hull')
-        studs(a - 44, a + 44, 3.290)
-        studs(a - 134, a - 46, 1.550)
+        with blech('gabbro_stirn' + ('1' if i < 2 else '2')):
+            coat(a - 44.6, a + 44.6, lambda q: parting(q) + 0.008, 3.350, 'hull2')
+            studs(a - 44, a + 44, 3.290)
+            if i % 2 == 0:
+                for z in (2.84, 3.16):   # straps join the two coats of one side
+                    coat(a + 45 - 5, a + 45 + 5, z - 0.05, z + 0.05, 'steel', 0.010, 'graphite', 0.010, 0.002)
+        with blech('gabbro_mantel%d' % ((i - 1) % 4 + 1)):
+            coat(a - 134.6, a - 45.4, 1.490, lambda q: parting(q) - 0.008, 'hull')
+            studs(a - 134, a - 46, 1.550)
     for i in (0, 2, 3, 4, 5, 7):   # pads under the tips of the teeth take the thrust of the ring; the two places left out carry the signs
-        coat(45 * i + 22.5 - 7.0, 45 * i + 22.5 + 7.0, 1.700, 2.140, 'hull' if i % 2 else 'steel', 0.030, 'own' if i % 2 else 'iron', 0.016, 0.005)
-        for z in (1.76, 2.08) if Q else ():
-            for d in (-4.4, 4.4):
-                bolt(S_(45 * i + 22.5 + d) @ T(0, girth(z) + 0.018, z) @ TOY, 0.015, 0.012, 'chrome', 'polished')
+        with blech('gabbro_mantel%d' % (i // 2 + 1)):
+            coat(45 * i + 22.5 - 7.0, 45 * i + 22.5 + 7.0, 1.700, 2.140, 'hull' if i % 2 else 'steel', 0.030, 'own' if i % 2 else 'iron', 0.016, 0.005)
+            for z in (1.76, 2.08) if Q else ():
+                for d in (-4.4, 4.4):
+                    bolt(S_(45 * i + 22.5 + d) @ T(0, girth(z) + 0.018, z) @ TOY, 0.015, 0.012, 'chrome', 'polished')
     # front frame
     put(lathe([(0.50, 1.36), (1.140, 1.36), (1.176, 1.39), (1.176, 1.47), (1.140, 1.50), (0.50, 1.50)], c, None, True), 'steel', 'iron', 0.008 if Q else 0)
     for i in range(by(0, 30, 40)):
@@ -120,12 +127,17 @@ def gabbro_motor():
     put(lathe([(0.90, -3.95), (1.050, -3.95), (1.062, -3.80), (1.035, -1.60), (0.90, -1.60)], c, None, True), 'dark', 'burnt')
     for z, r in ((-1.70, 1.128), (-2.74, 1.120), (-3.55, 1.112), (-3.92, 1.128)):
         ring(1.030, r, z - 0.030, z + 0.030, 'steel', 'graphite', c, 0.006)
+    gabbro_lauf(c)
     for i in range(4):
         a = 45 + 90 * i
-        coat(a - 25, a + 25, -2.700, -1.745, 'hull2' if i % 2 else 'hull', 0.030)
-        coat(a - 25, a + 25, -3.505, -2.780, 'hull' if i % 2 else 'hull2', 0.030)
-        studs(a - 24, a + 24, -1.80, 8.0, 0.0115)
-        studs(a - 24, a + 24, -3.45, 8.0, 0.0115)
+        with blech('gabbro_heck%d' % (i + 1)):
+            coat(a - 25, a + 25, -2.700, -1.745, 'hull2' if i % 2 else 'hull', 0.030)
+            coat(a - 25, a + 25, -3.505, -2.780, 'hull' if i % 2 else 'hull2', 0.030)
+            studs(a - 24, a + 24, -1.80, 8.0, 0.0115)
+            studs(a - 24, a + 24, -3.45, 8.0, 0.0115)
+        with blech('gabbro_heck%d' % (i + 1)):   # straps across the frame between them
+            for d in (-15, 15):
+                coat(a + d - 3, a + d + 3, -2.870, -2.610, 'steel', 0.010, 'graphite', 0.010, 0.002)
     for s in SIDES:
         for d in (-9.5, 9.5):
             pipe([P_(s * 90 + d, 0.930, -1.56), P_(s * 90 + d, 1.050, -1.86), P_(s * 90 + d, 1.050, -3.30), P_(s * 90 + d, 0.960, -3.56)], 0.088, 'steel', 'burnt' if d > 0 else 'titan', [(1, 0.12), (1, 0.5), (1, 0.88)], 0.20, by(8, 16, 24))

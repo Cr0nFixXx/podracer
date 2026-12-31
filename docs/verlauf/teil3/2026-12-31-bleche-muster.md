@@ -48,6 +48,6 @@ Beim Knall fliegen die übrigen ab, das Wrack bleibt nackt liegen.
 
 ## Grenzen
 
-- Block A (Cinder, Aurora, Gabbro, Ironclad) hat noch feste Hüllen.
+- Block A folgte im nächsten Schritt, siehe [Bericht](2026-12-31-bleche-block-a.md).
 - Finnen und die lackierten Arme des Widders gehören zum Tragwerk und reißen nicht ab.
 - Eine Bildrate habe ich für diesen Stand noch nicht gemessen.

@@ -1,4 +1,5 @@
 import { SEEN, sightOf } from '../../src/game/courses/sight';
+import { isSheet, readSheet } from '../../src/game/podShell';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
 import { gladeOn, hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
 import { edgeOf, riverGeometry } from '../../src/game/river';
@@ -1017,7 +1018,8 @@ test('Bruchteile: the lights of Tuning-Teile and Style-Teile go dark with their 
       const K = who === 'player' ? assembleHero(p, seg, headOf(p), kit) : assembleRival(p, seg, headOf(p), p.colors, undefined, kit);
       const e = W.breaks.get(part)!.engines[0], lights = engineKit(L.engines[e].spec, seg, kit).parts.get('glow')?.index!.count ?? 0;
       ok(lights > 0, `${id}: this kit adds no lights to engine ${e}`);
-      const lit = glowOf(K.breaks.get(part)!), bare = glowOf(W.breaks.get(part)!); // (a light whose place lies under a flap of the racer is left out of its outfit)
+      const onSheets = [...K.breaks].filter(([q]) => isSheet(q) && readSheet(q).engine === e).reduce((n, [, b]) => n + glowOf(b), 0); // (a light on a sheet of the bodywork goes with the sheet, long before the engine)
+      const lit = glowOf(K.breaks.get(part)!) + onSheets, bare = glowOf(W.breaks.get(part)!); // (a light whose place lies under a flap of the racer is left out of its outfit)
       ok(lit > bare && lit <= bare + lights && lit >= bare + lights * 0.7, `${id} ${part} (${who}): glow triangles that go out with the engine: ${lit}, ${bare} of the engine and up to ${lights} of the kit`);
       W.owned.forEach(g => g.dispose()); K.owned.forEach(g => g.dispose());
     }
