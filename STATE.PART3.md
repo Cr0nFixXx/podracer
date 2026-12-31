@@ -108,6 +108,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Status:** `VERIFIED` für `6205641` (3ZY, Merge von Teil 2) und `ebcd17c` (3ZW und 3ZX, das FAIL von `e93241b` ist darin behoben). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
+- **Sitzung 33, Bildrate auf „Ultra“ (seit Sitzung 31 offen):** 45,4 ms statt 43,2 ms je Bild, 5 % mehr, für alles seit `f281349` (Lack, Leitwerke, Schwebewerk, Halter, Sitze, zwei Merges). Ein Lauf je Stand, die Fremdlast schwankte.
 - **Sitzung 33, 3ZY, Merge von Teil 2 (`e42b102`):** ohne Konflikt, keine Pod-Datei berührt. Dort als letzter geprüfter Stand geführt. Bringt klares Licht auf Aquilaris, Hallenfels von beiden Seiten, offene Nebengänge der Eishöhlen und `runde.mjs` für Bauordner (Issue 55). Nicht übernommen: `ccd3b55` (Seeröhren), dort noch ungeprüft.
 - **Sitzung 33, 3ZX, Sitze:** An 23 Racern endete das Polster über dem Wannenboden (meist 4 bis 19 cm, Nautil 54 cm), an zehn berührten Pilot und Sitz gar nichts. Jetzt tragen zwei Schienen (`pedestal` in `podCockpits.ts`, 24 Dreiecke, ab „Hoch“). Neuer Test `Gondel: the seat …`, am alten Stand mit zehn Racern rot.
 - **Sitzung 33, FAIL von `e93241b`:** `Fernstufe: a Gegner keeps the colour …`, Cinder 0,42 und 0,50 bei erlaubten 0,40 (vorher schon 0,36). Der Elektrodenfuß stand auch in der einfachen Gegnerfassung, die Fernstufe tastete dort Stahl statt Lack ab. Fuß nur noch ab `b.q >= 2`, Grenze unverändert. Die Gruppe `Fernstufe` hatte ich vorher nicht gefahren.
@@ -236,9 +237,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **Bildrate auf „Ultra“** für 3ZQ bis 3ZY auswerten: `/root/paar26.txt` auf der GPU-Maschine (alt `f281349`, neu `6205641`, gestartet 31.12. 22:54).
-3. **Kleine Reste**, solange das Urteil fehlt: vier Teile mit 3,6 cm Luft an Kestrel und Widder, Armaturenträger an Halo-9, Khepra, Stiletto und GPT-01.
-4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `e42b102` geprüft ist (Seeröhren, `ccd3b55`).
+2. **Kleine Reste**, solange das Urteil fehlt: vier Teile mit 3,6 cm Luft an Kestrel und Widder, Armaturenträger an Halo-9, Khepra, Stiletto und GPT-01.
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `e42b102` geprüft ist (Seeröhren, `ccd3b55`).
 
 #### Neue Anweisungen vom User
 
@@ -321,6 +321,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 31.12. 23:01 | 3ZQ bis 3ZY | `f281349`, `6205641` | `paar27.sh f281349 6205641 "neu alt" ultra`, `boonta`, WebGPU, 1280 × 720 | PASS | neu 45,44 ms, alt 43,21 ms je Bild, gleicher Zielpunkt, keine Meldungen. Je ein Lauf, Fremdlast 10,6 und 26,8. Der neue Stand enthält auch zwei Merges von Teil 2 |
 | 31.12. 22:54 | 3ZY | `6205641` | Rundenfahrt `reef`, „Hoch“, WebGPU (`runde.mjs`) | PASS | keine Meldungen, aber 10,2 Bilder/s, längstes Bild 933 ms, 26 Pipelines während der Fahrt gebaut. Gemeldet an Agent 9E |
 | 31.12. 22:51 | 3ZY | `6205641` | Rundenfahrt `boonta`, „Hoch“, WebGPU (`runde.mjs`) | PASS | keine Meldungen, 23,3 Bilder/s, 42,98 ms je Bild, keine Pipeline während der Fahrt |
 | 31.12. 22:48 | 3ZY | `6205641` | `gates.sh` am Stück, CPU-Maschine | PASS | 625 von 625 Modultests, alle Strecken, Netz und Builds grün |
@@ -519,7 +520,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `6205641`, Rundenfahrt auf „Hoch“
+- `THIS` Bildrate auf „Ultra“ eingetragen
+- `c9aa758` Quittung für `6205641`, Rundenfahrt auf „Hoch“
 - `6205641` 3ZY: Merge von Teil 2 (`e42b102`)
 - `ebcd17c` 3ZX: Sitze stehen auf dem Boden. 3ZW: Fernstufe des Cinder behoben
 - `e93241b` 3ZW: Halter in den offenen Triebwerken. Pflichtprüfung nicht bestanden (Fernstufe des Cinder)
