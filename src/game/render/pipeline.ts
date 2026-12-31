@@ -86,7 +86,7 @@ export class NextPost implements PostChain {
   }
 
   /** brightness, contrast, saturation and blur of the settings, at once */ tune(g: GfxSettings) { this.sharp.value = sharpOf(g); this.output.tune(g); this.blurAmount = g.blurAmount ?? 1; }
-  async warmup(renderer: THREE.WebGPURenderer) { await warmChain('next', renderer, this.scenePass, this.pipeline); }
+  async warmup(renderer: THREE.WebGPURenderer, step?: (done: number) => void) { await warmChain('next', renderer, [...(this.pre ? [this.pre.pass] : []), this.scenePass], this.pipeline, step); }
   setSize(w: number, h: number) { void w; void h; }
   /** Forgets the history: TRAA starts anew from this frame when the size of its history does not match. */
   cut() { this.taa?._historyRenderTarget.setSize(1, 1); this.fresh = true; }

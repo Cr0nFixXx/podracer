@@ -165,7 +165,7 @@ export class PostFX implements PostChain {
     }
   }
 
-  async warmup(renderer: THREE.WebGPURenderer) { await warmChain('classic', renderer, this.scenePass, this.pipeline); }
+  async warmup(renderer: THREE.WebGPURenderer, step?: (done: number) => void) { await warmChain('classic', renderer, [this.scenePass], this.pipeline, step); }
   setSize(w: number, h: number) { void w; void h; }
   cut() { /* no history to forget */ }
   stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Hauptbild', this.scenePass]]; }

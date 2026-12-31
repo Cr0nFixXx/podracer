@@ -113,7 +113,7 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
           <div className="relative z-10 text-center">
             <div className="font-display text-amber-400/80 tracking-[0.5em] text-xs mb-2">{theme.name.toUpperCase()} · {track.type === 'circuit' ? 'RUNDKURS' : 'SPRINT'}</div>
             <div className="font-display text-5xl text-amber-100 mb-8 tracking-widest">{track.name}</div>
-            <div className="w-96 h-2 bg-white/10 overflow-hidden mx-auto"><div className="h-full bg-gradient-to-r from-amber-600 to-amber-300 transition-all" style={{ width: `${loading.p * 100}%` }} /></div>
+            <div className="w-96 h-2 bg-white/10 overflow-hidden mx-auto"><div className="h-full origin-left bg-gradient-to-r from-amber-600 to-amber-300 transition-transform duration-300 ease-linear" style={{ transform: `scaleX(${loading.p})` }} /></div>
             <div className="mt-3 text-stone-300 text-sm tracking-widest">{loading.msg}</div>
             <div className="mt-10 text-stone-300 text-xs max-w-md mx-auto leading-relaxed">
               {rear && <p className="mb-2">Für den Rückblick <strong className="text-cyan-200">{rear}</strong> halten. Loslassen bringt dich zur gewählten Kamera zurück.</p>}

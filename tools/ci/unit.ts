@@ -130,6 +130,9 @@ import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
 import { CAST_FAR, CAST_NEAR, CAST_POD, OWN_POD, Sight, UNSEEN } from '../../src/game/sight';
 import { Behind } from '../../src/game/render/behind';
 import { showEveryKind } from '../../src/game/render/everyKind';
+import { shareText } from '../../src/game/render/shareText';
+import { compilePass } from '../../src/game/render/chain';
+import { PODS_AT, warmShare, worldShare } from '../../src/game/loadShare';
 import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
 import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
@@ -2080,6 +2083,38 @@ test('warm-up: one object of every kind is shown wherever it stands, and afterwa
   const all = [near, twin, far, plain, many, away], state = () => all.map(o => [o.visible, o.frustumCulled, o.castShadow].join()), was = state(), back = showEveryKind(root);
   ok(!near.frustumCulled && near.visible && !near.castShadow, 'the first of its kind'); ok(!twin.visible && twin.frustumCulled, 'its twin needs nothing'); for (const m of [far, plain, many]) ok(m.visible && !m.frustumCulled && m.castShadow, 'a kind of its own, out of sight until now'); ok(away.visible, 'the group it stands in');
   back(); eq(state(), was, 'left behind:'); const every = showEveryKind(root, true); ok([near, twin, far, plain, many].every(m => m.visible && !m.frustumCulled), 'all of them, for the Gegner'); every(); eq(state(), was, 'left behind after all of them:');
+});
+test('shader texts: a mesh takes a finished text exactly when its geometry answers every question of the shader the same way', () => {
+  eq(THREE.REVISION, '188', 'three.js has changed: compare NodeManager.getForRender with src/game/render/shareText.ts, revision');
+  const geo = (extra: Record<string, [number, boolean?]> = {}) => { const g = new THREE.BufferGeometry(); for (const [k, [size, norm]] of Object.entries({ position: [3], normal: [3], ...extra } as Record<string, [number, boolean?]>)) g.setAttribute(k, norm ? new THREE.BufferAttribute(new Uint8Array(size), size, true) : new THREE.BufferAttribute(new Float32Array(size), size)); return g; };
+  // (a stand-in for the part of three.js the file reaches into: a text per key, and a key that knows every attribute)
+  let written = 0; const reads = ['position', 'normal', 'uv', 'color'], data = new Map<object, { nodeBuilderState?: { usedTimes: number; id: number } }>();
+  const nodes = { nodeBuilderCache: new Map<unknown, { usedTimes: number; id: number }>(), broken: false, get(o: object) { let d = data.get(o); if (!d) data.set(o, d = {}); return d; }, getForRenderCacheKey: (t: Thing) => t.getCacheKey(),
+    _createNodeBuilder: (t: Thing, m: unknown) => ({ geometry: t.geometry, material: m }),
+    getForRender(t: Thing) { const d = this.get(t), key = this.getForRenderCacheKey(t); let s = this.nodeBuilderCache.get(key); if (!s) { let b = this._createNodeBuilder(t, t.material); if (this.broken) b = this._createNodeBuilder(t, 'plain'); for (const k of reads) if (b.geometry.hasAttribute(k)) b.geometry.getAttribute(k); s = { usedTimes: 0, id: ++written }; this.nodeBuilderCache.set(key, s); } s.usedTimes++; d.nodeBuilderState = s; return s; },
+    delete(t: Thing) { const s = this.get(t).nodeBuilderState; if (s && --s.usedTimes === 0) this.nodeBuilderCache.delete(this.getForRenderCacheKey(t)); return data.delete(t); } };
+  class Thing { isRenderObject = true; constructor(public geometry: THREE.BufferGeometry, public material: string, public object: object = {}) {} getGeometryCacheKey() { return Object.entries(this.geometry.attributes).map(([k, q]) => `${k}${(q as THREE.BufferAttribute).itemSize}`).sort().join(); } getCacheKey() { return this.material + '|' + this.getGeometryCacheKey(); } }
+  shareText({ _nodes: nodes } as unknown as GPU3.WebGPURenderer); const of = (g: THREE.BufferGeometry, m = 'hull', o: object = {}) => { const t = new Thing(g, m, o); return { t, id: nodes.getForRender(t).id }; };
+  const first = of(geo()); eq([of(geo({ aSeed: [1] })).id, of(geo({ uv1: [2], aGrime: [1, true] })).id], [first.id, first.id], 'attributes no shader reads:'); eq(written, 1, 'texts:');
+  ok(of(geo({ uv: [2] })).id !== first.id, 'the shader reads uv'); ok(of(geo({ color: [3] })).id !== of(geo({ color: [4] })).id, 'three numbers are not four'); ok(of(geo({ color: [4] })).id !== of(geo({ color: [4, true], aSeed: [1] })).id, 'bytes are not floats'); ok(of(geo({ aSeed: [1] }), 'glass').id !== first.id, 'another material');
+  // what depends on more than the questions keeps a text of its own
+  const bones = of(geo({ aSeed: [2] }), 'skin', { isSkinnedMesh: true }), morph = geo({ aSeed: [3] }); morph.morphAttributes.position = [new THREE.BufferAttribute(new Float32Array(3), 3)]; const n0 = written; of(geo({ aSeed: [4], b: [1] }), 'skin', { isSkinnedMesh: true }); of(morph, 'skin'); ok(written === n0 + 2 && bones.id > 0, 'bones and morphs');
+  const crowd = (n: number) => geo(Object.fromEntries(Array.from({ length: n }, (_, k) => [`a${k}`, [1] as [number]]))), n1 = written; of(crowd(1), 'crowd', { isInstancedMesh: true }); of(crowd(2), 'crowd', { isInstancedMesh: true }); eq(written, n1 + 1, 'instances with few attributes:'); of(crowd(5), 'crowd', { isInstancedMesh: true }); eq(written, n1 + 2, 'instances with many, three.js may bind them to one mesh:');
+  // a text goes with the last mesh that used it, under every key it had
+  const a = of(geo(), 'late'), b = of(geo({ aSeed: [1] }), 'late'); eq(a.id, b.id, 'shared:'); nodes.delete(a.t); eq(of(geo({ aGrime: [1] }), 'late').id, a.id, 'still in use:'); const left = [...nodes.nodeBuilderCache.keys()].filter(k => String(k).startsWith('late')).length; eq(left, 3, 'keys of one text:');
+  for (const t of [...data.keys()] as Thing[]) if (t.material === 'late') nodes.delete(t); eq([...nodes.nodeBuilderCache.keys()].filter(k => String(k).startsWith('late')).length, 0, 'keys left behind:'); ok(of(geo(), 'late').id !== a.id, 'a text that is gone comes back');
+  nodes.broken = true; const bad = of(geo(), 'bad'); ok(of(geo({ aSeed: [1] }), 'bad').id !== bad.id, 'a shader that failed is nobody’s model');
+});
+test('loading bar: it never goes back, ends at the end, and the warm-up is told in small steps', () => {
+  const seen: number[] = []; for (let p = -0.1; p <= 1.1; p += 0.01) seen.push(worldShare(p)); seen.push(PODS_AT); for (let d = -0.1; d <= 1.1; d += 0.01) seen.push(warmShare(d)); ok(seen.every((v, i) => v >= 0 && v <= 1 && (!i || v >= seen[i - 1] - 1e-12)), `goes back at ${seen.findIndex((v, i) => i > 0 && v < seen[i - 1])}`); eq(seen[seen.length - 1], 1, 'end:');
+});
+test('warm-up: a pass is compiled for what it draws, says how far it is and leaves renderer and page as they were', () => {
+  const G = globalThis as { document?: unknown }, had = 'document' in G, was = G.document, page = { hidden: false } as { hidden: boolean }; const told: number[] = [], log: unknown[] = [];
+  class R { transparent = true; opaque = true; async compileAsync(_s: unknown, _c: unknown, _t: unknown, tell?: (e: { loaded: number; total: number }) => void) { log.push([this.transparent, this.opaque, (G.document as { hidden: boolean }).hidden]); tell?.({ loaded: 1, total: 4 }); tell?.({ loaded: 4, total: 4 }); } }
+  try {
+    G.document = Object.create(page); const r = new R(), pass = { transparent: false, opaque: true, compileAsync: async (q: R) => q.compileAsync(null, null, null) };
+    void compilePass(r as unknown as GPU3.WebGPURenderer, pass as never, d => told.push(d)); eq(log, [[false, true, true]], 'the pre-pass wants no glass, and nobody waits for a picture:'); eq(told, [0.25, 1], 'progress:'); eq([r.transparent, r.opaque, Object.keys(r).includes('compileAsync')], [true, true, false], 'the renderer:');
+  } finally { if (had) G.document = was; else delete G.document; }
 });
 test('textures: rows worked out in bands and put together are the texture that one worker makes, byte for byte', () => {
   const pal = ['#8a6a48', '#b08a5c', '#d8b888', '#efe0c4'], raw = (b: { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }) => [b.map, b.nrm, b.rh, b.em ?? new Uint8Array(0)].map(a => Buffer.from(a).toString('base64'));

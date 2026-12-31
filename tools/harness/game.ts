@@ -161,7 +161,7 @@ function driveFrame(game: Game, keys: Set<string>) {
         if (qs.get('aa')) gfx.aa = qs.get('aa');
       }
     }
-    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
+    g = new Game(div, prof, { onHud: () => {}, onLoading: (p, m) => { const w = window as unknown as { loadSteps?: [number, number, string][] }; (w.loadSteps ??= []).push([Math.round(performance.now()), p, m]); }, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
     if (new URLSearchParams(location.search).has('field')) prepareField(g);
     (window as unknown as Record<string, unknown>).__podracer = g; // debug / test handle, as in the app (RaceView.tsx)
     const tLoad = performance.now(); await g.start(); (window as unknown as Record<string, unknown>).loadInfo = `load=${Math.round(performance.now() - tLoad)}ms ` + JSON.stringify(g.world.timings) + ' ' + JSON.stringify((g as unknown as { loadMs?: unknown }).loadMs ?? {}); g.paused = true; await new Promise(r => setTimeout(r, 400));
@@ -528,7 +528,7 @@ let grid: { pos: THREE.Vector3; yaw: number; idx: number; path: number } | null 
   if (cur !== i) {
     g?.dispose(); cur = i;
     const prof = defaultProfile(); prof.race.trackId = TRACKS[i].id; prof.race.opponents = 10; prof.gfx.texRes = 512; prof.gfx.geometry = 1; prof.gfx.shadows = 0; prof.gfx.particles = 0.2;
-    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
+    g = new Game(div, prof, { onHud: () => {}, onLoading: (p, m) => { const w = window as unknown as { loadSteps?: [number, number, string][] }; (w.loadSteps ??= []).push([Math.round(performance.now()), p, m]); }, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
     (window as unknown as Record<string, unknown>).__podracer = g; // debug / test handle, as in the app (RaceView.tsx)
     await g.start(); await new Promise(r => setTimeout(r, 300));
   }

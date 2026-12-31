@@ -3,7 +3,7 @@ import { Breakage } from './breakage';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
-import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, stackSets, waterDetailTexture, type TexSet, type TexSpec } from './textures';
+import { detailKindForTheme, generateTexture, generateTextures, hasTextureWorkers, restoreSurfaceTiles, stackSets, texturesOrdered, waterDetailTexture, type TexSet, type TexSpec } from './textures';
 import { surfaceCore } from './render/surface';
 import { groundOptions, veilColor } from './groundOptions';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
@@ -208,12 +208,18 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const openSea = theme.terrain === 'ocean' && gfx.engine === 'next' && surfaceCore() ? oceanLoop() : null;
   // (the shapes of the rocks are carved in further workers meanwhile, see rockKit.ts)
   const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
+  // (4C, 31.12.2026: the page used to wait for the pictures of the bridges, the grounds and the melt one after another, 2 to 4 s. Now all are ordered before the land keeps it busy)
+  const floors = deckFloors(td), floorList = floors ? [...new Set([floors.bridge, floors.tunnel])] : [], floorSpecs = floorList.map((f, k) => ({ ...f.spec, size: Math.min(gfx.texRes, 1024), seed: 260 + k }));
+  const usedSurf = [...new Set(td.paths.flatMap(pa => pa.samples.map(q => q.surf)))].filter(i => i > 0 && !!SURFACES[i].tex);
+  const surfSpecs = usedSurf.map(i => { const t = SURFACES[i].tex!; return { kind: t.kind, natural: true, palette: surfacePalette(theme.id, SURFACES[i]), size: hasPbr(t.set || undefined) ? gfx.texRes : Math.min(gfx.texRes, 1024), /* (a photo comes in 2K where the HQ class is there, else in 1K) */ seed: 200 + i, emissive: t.emissive, photo: t.set || undefined }; });
+  const lavaSpecs = theme.terrain === 'lava' || td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava') ? [{ kind: LAVA_TEX.kind, palette: LAVA_TEX.pal, size: Math.min(gfx.texRes, 1024), seed: 99, emissive: LAVA_TEX.emissive, photo: LAVA_TEX.set }] : [];
+  if (hasTextureWorkers()) for (const s of [floorSpecs, surfSpecs, lavaSpecs]) if (s.length) void generateTextures(s, aniso).catch(() => { /* asked again below */ });
   const builds = buildingSet(theme.id); disposables.push(builds); // (gates, start areas and tunnel mouths share it)
   const T = theme.terrain;
   const hasLake = trackSplashes(td.paths);
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
-  const known = await recallLand(td, theme), field = courseLand(td, makeTerrainField(td, theme, terrainCell(gfx.geometry))); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
+  await texturesOrdered(); progress(0.12, 'Forme Landschaft …'); await yield_(); const known = await recallLand(td, theme), field = courseLand(td, makeTerrainField(td, theme, terrainCell(gfx.geometry))); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
   const campus = detentionLayout(td);
   if (campus.length) {
     const clear = field.roadClear;
@@ -226,7 +232,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const taken: { x: number; z: number; r: number; soft?: boolean }[] = [...campus]; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
   const growClear: typeof roadClear = (x, z, r, margin) => { const n = taken.length, ok = roadClear(x, z, r, margin); for (let k = n; k < taken.length; k++) taken[k].soft = true; return ok; };
-  const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
+  progress(0.25, 'Lade Oberflächen …'); await yield_(); const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
   const cliffTex = cliffT ?? wallTex;
   const texMs = Math.round(performance.now() - tTex0);
   await yield_();
@@ -256,8 +262,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
   const roadMat = surfaceMaterial(roadTex, roadOpts);
   // 2KW: the bridges and tunnels of the desert have a floor of their own per course (plates, dried mud, red stone), laid on in metres
-  const floors = deckFloors(td), floorList = floors ? [...new Set([floors.bridge, floors.tunnel])] : [], floorMats = new Map<Floor, THREE.Material>();
-  const floorSets = floorList.length ? await generateTextures(floorList.map((f, k) => ({ ...f.spec, size: Math.min(gfx.texRes, 1024), seed: 260 + k })), aniso) : [];
+  const floorMats = new Map<Floor, THREE.Material>();
+  const floorSets = floorList.length ? await generateTextures(floorSpecs, aniso) : [];
   floorList.forEach((floor, k) => { const mat = surfaceMaterial(floorSets[k], {
     core, worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.04, layers, macro: 0.24, detail: 0.4, detailScale: 3.7, bump, micro: 0.6, microScale: [5, 5], detailKind: detailKindForTheme(theme.id), envMapIntensity: 0.7, puddles: 0,
     drift: (gfx.surfaceSim ?? 0) > 0 ? { color: veilColor(floor.spec.palette[2]), amount: 0.9 } : undefined, ...floor.opts,
@@ -268,14 +274,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let roadFade: THREE.Material | null = null; // the built deck with a noise dissolve: 26 m aprons where it meets a lake / plateau
   const roadFadeMat = () => { if (!roadFade) { roadFade = surfaceMaterial(roadTex, { ...roadOpts, displace: 0, fade: 'soft' }); if (theme.road === 'ice') (roadFade as THREE.MeshStandardMaterial).roughness = 0.6; disposables.push(roadFade); } return roadFade; };
   // ---- Session 20: one material per ground surface used on this track (photo sets graded to the world palette, world-space UVs) ----
-  const usedSurf = [...new Set(td.paths.flatMap(pa => pa.samples.map(q => q.surf)))].filter(i => i > 0 && !!SURFACES[i].tex);
-  const surfSets = await generateTextures(usedSurf.map(i => { const t = SURFACES[i].tex!; return { kind: t.kind, natural: true, palette: surfacePalette(theme.id, SURFACES[i]), size: hasPbr(t.set || undefined) ? gfx.texRes : Math.min(gfx.texRes, 1024), /* (a photo comes in 2K where the HQ class is there, else in 1K) */ seed: 200 + i, emissive: t.emissive, photo: t.set || undefined }; }), aniso);
+  const surfSets = await generateTextures(surfSpecs, aniso);
   // 2026-11-23: two materials per surface. `surfMat` = the solid ground (opaque). `surfBlend` = the same picture alpha-blended by the
   // vertex attribute `aFade` (materials.ts, `fade: 'soft'`): where one surface runs into the next, and on the shoulders of a natural
   // road. (Before: one material with a hard noise dissolve – the transitions were cut-out blotches.)
   // molten lava (lake on the track, sea around the terrain): the flowing-lava photo set – see LAVA_TEX in surfaces.ts
-  const lavaSet = T === 'lava' || hasMelt
-    ? (await generateTextures([{ kind: LAVA_TEX.kind, palette: LAVA_TEX.pal, size: Math.min(gfx.texRes, 1024), seed: 99, emissive: LAVA_TEX.emissive, photo: LAVA_TEX.set }], aniso))[0] : undefined;
+  const lavaSet = lavaSpecs.length ? (await generateTextures(lavaSpecs, aniso))[0] : undefined;
   const surfMat = new Map<number, THREE.Material>(), surfBlend = new Map<number, THREE.Material>();
   // 2026-12-05 – dynamic ground (graphics setting `surfaceSim`): loose ground keeps the furrows of the engines as relief around the
   // camera (sandDeck.ts), and the wind drives veils of sand over it (`driftVeil`). Without the setting the materials are as before.
@@ -793,6 +797,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt, builds, geoQ);
     if (td.def.theme === 'oovo') buildZeroGTubes(path, group, wallMat, abutmentMetal, disposables, theme, onMoon(td) && core ? latticeSkin(onPit(td)) : null);
   }
+  progress(0.5, 'Baue Brücken & Gabelungen …'); await yield_();
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
   buildCaveForkPylons(td, group, rockMat, abutmentMetal, theme, disposables); // (the world's rock: on Oovo IV the wall is built panels)
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----

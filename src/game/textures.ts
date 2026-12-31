@@ -115,6 +115,10 @@ function storeKey(k: string) {
   return codeHash + '|' + k;
 }
 
+/** Resolves when everything ordered so far lies with the workers. Orders are handed over in a later task, so whoever is about to keep the page busy for seconds waits for this first (4C). */
+let handed: Promise<unknown> = Promise.resolve();
+export const texturesOrdered = (): Promise<unknown> => handed;
+
 /** Generates several texture sets at once: one job per worker, largest first; the main thread stays free meanwhile. */
 const inflight = new Map<string, Promise<TexSet[]>>();
 export const hasTextureWorkers = () => !!workerFactory && typeof Worker !== 'undefined';
@@ -122,7 +126,7 @@ export const hasTextureWorkers = () => !!workerFactory && typeof Worker !== 'und
 export function generateTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   const id = specs.map(specKey).join(';') + '@' + aniso;
   let p = inflight.get(id);
-  if (!p) { p = runTextures(specs, aniso).finally(() => inflight.delete(id)); inflight.set(id, p); }
+  if (!p) { let give = () => { /* set below */ }; const given = new Promise<void>(ok => { give = ok; }); handed = Promise.all([handed, given]); p = runTextures(specs, aniso, give).finally(() => { give(); inflight.delete(id); }); inflight.set(id, p); }
   return p;
 }
 /** A large texture that is worked out, not photographed: its rows are shared out between `n` workers, one of them finishes it. null: that did not work. */
@@ -138,7 +142,7 @@ async function inBands(sp: TexSpec, n: number): Promise<TexBytes | null> {
 }
 const BAND_FROM = 2048;
 
-async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
+async function runTextures(specs: TexSpec[], aniso: number, given: () => void): Promise<TexSet[]> {
   await photosReady(); // the successfully loaded detail layers determine the final keys
   if (specs.some(s => s.size > BASE_SIZE && hasPbr(s.photo))) await hqReady(); // (nobody asks for the HQ class at lower settings)
   const t0 = performance.now();
@@ -199,11 +203,12 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
           };
           feed(w);
         }
+        given();
       });
       textureStats.workers = n;
     } catch { /* worker blocked (CSP, old browser) → synchronous fallback below */ }
   }
-  await Promise.all(bands); todo.push(...large);
+  given(); await Promise.all(bands); todo.push(...large);
   for (const i of todo) {
     if (cache.has(keys[i])) continue;
     if (hasPbr(specs[i].photo) && await onThisThread(i)) continue;

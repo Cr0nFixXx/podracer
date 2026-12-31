@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 56
+**Session Number:** 57
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,6 +127,8 @@ Part of the Skill: arena-wa-state
    - [ ] *4C: Shader und Ladezeit*
    - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
    - [x] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
+   - [ ] *4CC: Aufwärmen in Häppchen mit ehrlichem Ladebalken, gleiche Shadertexte teilen, Texturen zusammen bestellen*
+   - [ ] *4CD: Neustart ohne neues Laden (heute 41 s auf der Sandbox)*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -162,9 +164,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2SA (mit 2OD in derselben Prüfung)
+**Step:** 4CC
 
-**Status:** `VERIFIED` auf `28a01c9740faa40b1f3afff1d6dac4db147cbbe7`
+**Status:** `PENDING_CHECKS`
+
+**4CC:** Sitzung 57 (Agent 9D), Plan 4C, Punkte 1 bis 3. Der Vorpass baut seine Shader in Häppchen (`compilePass` in `render/chain.ts`), Three.js wartet dabei nicht mehr nach jedem Shader auf ein Bild. Gleiche Shadertexte werden geteilt (`render/shareText.ts`). Alle Texturen der Welt werden zusammen bestellt. Der Ladebalken folgt der gemessenen Zeit (`loadShare.ts`), größte Abweichung 3,3 statt rund 26 %. Ladezeit auf der GPU-Sandbox: Boonta-Kessel 49,2 → 46,9 s, Dschungelfluss 57,5 → 55,1 s. [Bericht](docs/verlauf/2026-12-31-aufwaermen.md)
 
 **2SA:** Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint haben je eine eigene Startanlage (`buildings/start.ts`). [Bericht](docs/verlauf/2026-12-30-startanlagen.md)
 
@@ -183,9 +187,9 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Bis dahin 4C:** siehe nächster Punkt.
+2. **Bis dahin 4CC abnehmen, dann 4CD:** `s57_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates57.txt`. 4CD: „Neustart“ und „Nochmal“ bauen heute das ganze Rennen neu.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
-4. **4C, Punkte 1 bis 3:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
+4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -243,6 +247,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/shareText.ts`, `loadShare.ts` (neu), `render/chain.ts`, `render/pipeline.ts`, `render/prepass.ts`, `post.ts`, `textures.ts`, `world.ts`, `Game.ts` (Aufrufe), `src/ui/RaceView.tsx` (Balken), `tools/ci/unit.ts` (drei Tests), `tools/harness/game.ts` (`loadSteps`), `ladeprofil.mjs` (Leerlauf): Aufwärmen und Ladebalken (4CC).
 - `src/game/buildings/start.ts` (vier Anlagen, `OWN`), `tools/ci/unit.ts`: eigene Startanlagen (2SA).
 - `src/game/openLand.ts`, `tools/ci/seitenland.ts` (neu), `trackBuilder.ts` (`apron`, `freeL`/`freeR`), `data.ts` (`free`), `world.ts`, `courses/index.ts` (`courseSolids`), `flora/index.ts` (`trunks`), `waterField.ts`, `Game.ts` (Aufrufe), Randbauten (`desertDeck.ts`, `trackDetail.ts`, `scifi.ts`, `props.ts`, `mechProps.ts`), `unit.ts` (sechs Tests), `tools/harness/game.ts`: freies Land neben der Strecke (2OD).
 - `src/game/landWork.ts`, `landWorker.ts`, `lattice.ts` (neu), `landSeal.ts`, `terrain.ts`, `canyon.ts`, `landRim.ts`, `world.ts`, `textures.ts`, `texCore.ts`, `texWorker.ts`, `main.tsx`, `render/everyKind.ts`, `Game.ts` (zwei Aufrufe): Ladezeit (4CB).
@@ -342,6 +347,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T00:05Z | 4CC | `THIS` | `s57_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T00:00Z | 4CC | Arbeitsbaum | Laden alt gegen neu im Wechsel, zwei Strecken, 600 Bilder im Flug, Bild alt gegen neu auf WebGPU und WebGL2 (GPU-Sandbox, Ultra) | PASS | 49,2 → 46,9 s und 57,5 → 55,1 s, Balken höchstens 3,3 % neben der Zeit, Unterschiede nur bei ausgelosten Gegnern. |
+| 2026-12-30T23:48Z | 4CC | Arbeitsbaum | Modultests `shader texts`, `loading bar`, `warm-up`, Typprüfung | PASS | Vier Tests, davon drei neu. |
 | 2026-12-30T23:18Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | Startanlagen bei Nacht (WebGPU), Dschungelfluss-Sprint auf WebGL2 | PASS | Sechs Bilder, keine Fehler im Protokoll. |
 | 2026-12-30T23:16Z | 2OD | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | Messlauf im fertigen Spiel, Ultra 1080p, 15 s, gegen `f387e72` | PASS | Mittel 12,6 → 13,2 Bilder/s, längstes Bild 150 → 117 ms, keine Pipeline in der Fahrt. |
 | 2026-12-30T23:08Z | 2OD, 2SA | `28a01c9740faa40b1f3afff1d6dac4db147cbbe7` | `s56_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 568 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -563,7 +571,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: Issue #42: Einzeldatei-Bau aus `tools/harness/gates.sh` genommen. Kein Spielcode.
+- `THIS`: 4CC: Aufwärmen in Häppchen, geteilte Shadertexte, ehrlicher Ladebalken.
+- `0ce85dc8e79f0b7131c9476652fbe19b770c672a`: Issue #42: Einzeldatei-Bau aus `tools/harness/gates.sh` genommen. Kein Spielcode.
 - `8bd0b15f1b8b264f639912d27a4495eacbb36472`: 2OD, 2SA: Messlauf, Nacht und WebGL2. Nur Dokumente.
 - `8035593b7bfe16ae67662d25cd3d0e96a2e1c7a4`: 2OD, 2SA: Quittung. Nur Dokumente.
 - **`28a01c9740faa40b1f3afff1d6dac4db147cbbe7`:** 2SA: vier eigene Startanlagen. 2OD: zwei alte Tests kennen offenes Land.

@@ -58,13 +58,16 @@ export class Prepass {
   /** Road edges blend into the country (`fade: 'soft'`) and are transparent for three, but they ARE the ground: they join this pass. */
   private solidGround(scene: THREE.Scene) {
     let list: THREE.Material[] | null = null;
-    const draw = this.pass.updateBefore.bind(this.pass);
+    const draw = this.pass.updateBefore.bind(this.pass), compile = this.pass.compileAsync.bind(this.pass);
+    const solid = () => {
+      if (!list) { const set = new Set<THREE.Material>(); scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) if (q.transparent && q.userData?.ground) set.add(q); }); list = [...set]; }
+      const all = list; for (const m of all) m.transparent = false; return () => { for (const m of all) m.transparent = true; };
+    };
     this.pass.updateBefore = (frame: N) => {
       this.near.value = this.camera.near; this.far.value = this.camera.far;
-      if (!list) { const set = new Set<THREE.Material>(); scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) if (q.transparent && q.userData?.ground) set.add(q); }); list = [...set]; }
-      for (const m of list) m.transparent = false;
-      try { draw(frame); } finally { for (const m of list) m.transparent = true; }
+      const back = solid(); try { draw(frame); } finally { back(); }
     };
+    this.pass.compileAsync = async (r: THREE.WebGPURenderer) => { const back = solid(); try { await compile(r); } finally { back(); } }; // (the shaders are written for solid ground too)
   }
   dispose() { this.pass.dispose?.(); }
 }

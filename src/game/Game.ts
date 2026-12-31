@@ -36,8 +36,10 @@ import { podCollision, podEnvelope } from './podDesigns';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { showEveryKind } from './render/everyKind';
+import { shareText } from './render/shareText';
 import { surfaceCore } from './render/surface';
 import { orderLand, wallsApart } from './landWork';
+import { PODS_AT, warmShare, worldShare } from './loadShare';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
 import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
@@ -269,7 +271,7 @@ export class Game {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = gfx.shadows > 0; r.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer = r;
+    this.renderer = r; shareText(r);
     // one canvas per view: view 1 draws into the renderer's own, every further view into one of its own (CanvasTarget)
     this.views.forEach((v, i) => {
       v.canvas = i === 0 ? r.domElement : document.createElement('canvas');
@@ -329,7 +331,7 @@ export class Game {
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
-    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m)); this.open = openView(this.td, this.world.open?.aprons ?? null, this.world.open?.solids); this.world.plants?.bake(this.renderer);
+    this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(worldShare(p), m)); this.open = openView(this.td, this.world.open?.aprons ?? null, this.world.open?.solids); this.world.plants?.bake(this.renderer);
     photos?.paintSkyline(this.world.group, theme.fogColor);
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -353,7 +355,7 @@ export class Game {
 
     // pods (player = full hero detail; opponents = merged whole-pod + automatic 2-tier distance LOD!)
     this.loadMs.world = Math.round(performance.now() - tL0) - this.loadMs.init;
-    this.cb.onLoading(0.92, 'Montiere Podracer …');
+    this.cb.onLoading(PODS_AT, 'Montiere Podracer …');
     await new Promise(res => setTimeout(res, 0));
     this.bench?.deal(); this.createPods();
     this.raceLights = new RaceLights(this.scene);
@@ -388,7 +390,7 @@ export class Game {
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
     console.info(`[load] init ${this.loadMs.init} ms · world ${this.loadMs.world} ms (textures ${this.world.timings.texMs} ms, ${textureStats.photos} photos, ${textureStats.cached} from cache, ${textureStats.workers} workers${textureStats.jobMs.length ? ', jobs ' + textureStats.jobMs.join('/') + ' ms' : ''}) · pods ${this.loadMs.pods} ms`);
-    this.cb.onLoading(0.96, 'Wärme Grafik-Pipeline auf …');
+    this.cb.onLoading(warmShare(0), 'Wärme Grafik-Pipeline auf …');
     await new Promise(res => setTimeout(res, 0));
     for (const v of this.views) this.withView(v, () => this.updateCamera(0.016));
     this.world.setLight(this.lightLevel); this.world.update(0, this.camera.position, this.pods);
@@ -402,7 +404,7 @@ export class Game {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
         v.post.mirror?.warmup(v.camera, this.pods);
-        await v.post.warmup(r);
+        const k = this.views.indexOf(v); await v.post.warmup(r, d => this.cb.onLoading(warmShare((k + d) / this.views.length), 'Wärme Grafik-Pipeline auf …'));
       }
     } finally { restoreLakes(); restoreKinds.forEach(f => f()); }
     r.setCanvasTarget(this.views[0].target);

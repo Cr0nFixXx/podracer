@@ -117,4 +117,7 @@ Neu aufgebaut wird das Rennen bei Renderer, Texturauflösung, Geometrie, Detaild
 - **Der Auftrag muss zur Bestellung passen.** `orderLand` in `Game.ts` und `addLandRim` in `world.ts` bilden denselben Schlüssel (Strecke, Geometrie, Details, Weite, eigenes Wandmaterial). Weicht er ab, baut die Seite den Fels noch einmal selbst, ohne Meldung. Prüfen: `landMs` in der Ladezeile muss größer als −1 sein.
 - **Ganzzahliges Rauschen über `lattice()`** ([lattice.ts](../../src/game/lattice.ts)), nie wieder `Math.sin` je Gitterpunkt.
 - **Neue Texturarten zeilenweise unabhängig halten:** `textureRows` rechnet jede Zeile für sich, große Texturen teilen sich mehrere Worker. Was Nachbarpunkte braucht, gehört in `finishTexture`.
+- **Jeder neue Durchgang über die Szene gehört in `warmChain`** ([chain.ts](../../src/game/render/chain.ts)), sonst baut er seine Shader am Stück im ersten Bild (31.12.2026).
+- **Eigene Shaderknoten fragen die Geometrie nur über `builder.geometry.getAttribute`, `hasAttribute` oder `builder.hasGeometryAttribute`.** Darüber entscheidet [shareText.ts](../../src/game/render/shareText.ts), welche Netze sich einen Shadertext teilen (31.12.2026).
+- **Marken des Ladebalkens sind Zeiten** ([loadShare.ts](../../src/game/loadShare.ts)). Ändert sich eine Ladestufe deutlich, neu messen: `window.loadSteps` in der Prüfseite (31.12.2026).
 - **Gegner beim Aufwärmen mit allen Teilen zeigen** ([everyKind.ts](../../src/game/render/everyKind.ts)), alles andere mit einem Objekt je Art.
