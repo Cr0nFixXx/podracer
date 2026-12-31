@@ -489,8 +489,122 @@ def blasenwrack():
     [haufen(w, x, z, a, b, h, m, k + 11, 28, 2.8, .1, .6) for k, (x, z, a, b, h, m) in enumerate(((0, 13, 8, 7, 2.1, 'schlamm'), (0, -3, 8.5, 13, 1.1, 'salz2'), (9, 9, 4.5, 4.5, 1.0, 'schlamm'), (9.5, -9, 3.6, 3.4, 1.0, 'salz')))]; w.lathe([(0, 0), (.3, .1), (.34, .6), (.2, .85), (0, .9)], 'gaslicht', 18).matrix_world = w.m[-1] @ Matrix.Translation((8.6, 2.9, 10.2)); return w
 
 
+def tragblase():
+    """Tragblase, 28 m: eine liegende Gasblase im Netz, die eine Hochbahn mit haelt. Ursprung ist der Ring, an dem ihre Seile zusammenlaufen, damit sie im Wind um ihn schwankt. +x zeigt zur Bahn."""
+    w = Work(7251); R = w.r; M = V((-7.6, 17.2, 0)); r, L, F = 6.2, 28, 14; blase(w, M, r, L, Z, 'haut', F, 4, True, 5)
+    rad = lambda q: max(.02, S(PI * q)) ** .82 * r; at = lambda q, a, k=1.0: M + V((C(a) * rad(q) * k, S(a) * rad(q) * k, -L / 2 + L * q))
+    for q0, q1, a0, a1, m in ((.3, .41, .1, .62, 'haut2'), (.55, .62, -.75, -.3, 'salz2'), (.64, .8, 2.3, 2.75, 'haut2'), (.2, .27, 3.4, 3.8, 'salz2'), (.44, .5, -.35, .05, 'haut2')): haut(w, lambda u, v, q0=q0, q1=q1, a0=a0, a1=a1: at(q0 + (q1 - q0) * u, a0 + (a1 - a0) * v, 1.018), 8, 10, m, .05)
+    # Bug: Kappe mit Ventil und Handrad, dazu das Buglicht im Korb
+    put(w, w.lathe([(0, -.5), (2.1, -.5), (2.05, -.1), (1.5, .55), (.75, .95), (.7, 1.5), (.95, 1.55), (.95, 1.8), (0, 1.85)], 'mennige2', 30), M + Z * (L / 2 - .55), hin(Z)); handrad(w, M + Z * (L / 2 + 2.0), Z, .62, 'gusseisen'); b = at(.95, -PI / 2, 1.0) - Y * .7; w.lathe([(0, 0), (.34, .1), (.42, .5), (.26, .95), (0, 1.05)], 'gaslicht', 18).matrix_world = Matrix.Translation(b - Y * .5); [w.tube([b + V((C(a) * .5, -.6, S(a) * .5)), b + V((C(a) * .52, .1, S(a) * .52)), b + V((C(a) * .16, .72, S(a) * .16))], .045, 'gusseisen', 5) for a in (k / 6 * 2 * PI for k in range(6))]
+    # Heck: drei Leitflossen aus gespannter Haut
+    for a in (PI / 2, PI / 2 + 2.15, PI / 2 - 2.15):
+        d = V((C(a), S(a), 0)); t = V((-S(a), C(a), 0)); fuss = lambda u, a=a: at(.21 - .175 * u, a, .99); kopf = lambda u, d=d: M + d * (8.2 - .7 * u) + Z * (-L / 2 + 2.4 - 4.6 * u); haut(w, lambda u, v, t=t, fuss=fuss, kopf=kopf: fuss(u) * (1 - v) + kopf(u) * v + t * (.42 * S(PI * u) * S(PI * v)), 14, 10, 'haut2', .06)
+        for u in (0, .34, .67, 1): w.tube([fuss(u) * (1 - v) + kopf(u) * v + t * (.42 * S(PI * u) * S(PI * v) + .07) for v in (k / 6 for k in range(7))], .1 if u in (0, 1) else .06, 'reifen', 6)
+        w.tube([kopf(k / 8) for k in range(9)], .1, 'reifen', 6)
+    # zwei Lastgurte um den Bauch, ihre Seile laufen im Ring zusammen
+    for q in (.27, .73): haut(w, lambda u, v, q=q: at(q - .016 + .032 * v, u * 2 * PI, 1.03), 56, 3, 'mennige2', .05)
+    for q in (.17, .27, .4, .6, .73, .83):
+        for sa in (-1, 1): e = at(q, -PI / 2 + sa * (1.05 if q in (.27, .73) else .8), 1.03); w.tube([e, e * .62 + V((0, .1, 0)), e * .3 + V((0, .08, 0)), V((0, .2, 0))], .062 if q in (.27, .73) else .042, 'netz', 5); put(w, w.lathe([(0, -.16), (.2, -.16), (.2, .16), (0, .16)], 'gusseisen', 10), e, hin(e - M))
+    w.tube([(C(a) * .42, .18 + S(a) * .42, 0) for a in (k / 22 * 2 * PI for k in range(23))], .1, 'gusseisen', 8)
+    # Fuellschlauch vom Ring zum Bauch, mit Kupplung
+    e = at(.5, -PI / 2 + .15, 1.0); w.tube(bogen(V((-.5, -1.2, .8)), V((-3.5, -.6, 2.2)), e - Y * 5.5 + Z * 1.5, e, 26), .15, 'bitumen', 9); flansch(w, e, .2, e - M, 'blei', 14, .12); put(w, w.lathe([(.16, 0), (.95, .06), (.9, .2), (.3, .34), (.16, .34)], 'mennige2', 22), e, hin(M - e))
+    # Ballast: Schlammsaecke an kurzen Leinen
+    for q, sa, h in ((.27, -1, 2.0), (.4, 1, 2.8), (.6, -1, 2.4), (.73, 1, 2.1), (.83, -1, 1.6)): e = at(q, -PI / 2 + sa * .5, 1.03); w.tube([e, e - Y * h], .035, 'netz', 4); put(w, w.lathe([(0, 0), (.32, .05), (.46, .4), (.4, .85), (.16, 1.12), (.2, 1.28), (0, 1.3)], 'tonerde2', 14, mod=lambda a, i, q=q: 1 + .1 * n3(C(a) * 2 + q * 9, S(a) * 2, i * .5)), e - Y * (h + 1.25))
+    return w
+
+
+def blasenwinde():
+    """Winde am Rand der Hochbahn: zwei Klauen greifen unter das Deck, auf dem Tritt steht die Seiltrommel mit ihrem Antrieb. Ursprung ist die Fahrbahnkante, +x zeigt zur Bahn."""
+    w = Work(7253); RING = V((-4.2, 3.4, 0))
+    for z in (-2.7, 2.7): P = bogen((2.8, -3.0, z), (.4, -4.3, z), (-2.4, -4.0, z * .85), (-5.4, -1.9, z * .6), 16); w.loft(quer(P, lambda q: .42 - .14 * q, lambda q: .34 - .08 * q, 12, 3.0), 'gusseisen', 0, .03); w.beam((.35, -2.9, z), (-.55, -.35, z), .34, .5, 'mennige2', .05); w.beam((-.55, -.5, z), (-4.0, -1.55, z * .7), .26, .4, 'mennige2', .05); [put(w, w.lathe([(0, -.32), (.2, -.32), (.2, .32), (0, .32)], 'blei', 6), (x, y, z), hin(Z)) for x, y in ((.1, -2.2), (-.35, -.95))]
+    w.beam((-.5, -.75, -3.4), (-.5, -.75, 3.4), .3, .34, 'gusseisen', .05)
+    # Tritt mit Gelaender auf der Aussenseite
+    w.lathe([(0, -1.62), (2.75, -1.62), (2.85, -1.5), (2.85, -1.36), (2.7, -1.3), (0, -1.3)], 'gusseisen', 40).matrix_world = Matrix.Translation((-4.4, 0, 0)); A = [PI * .5 + PI * k / 14 for k in range(15)]; g = lambda a, y: V((-4.4 + C(a) * 2.7, y, S(a) * 2.7))
+    for y, d in ((-.25, .055), (-.8, .035)): w.tube([g(a, y) for a in A], d, 'mennige', 7)
+    [w.beam(g(a, -1.3), g(a, -.22), .08, .08, 'mennige2', 0) for a in A[::2]]
+    # Trommel, Seil, Bock
+    T_ = [(0, -1.25), (1.02, -1.25), (1.06, -1.18), (1.02, -1.08), (.66, -1.04), (.66, 1.04), (1.02, 1.08), (1.06, 1.18), (1.02, 1.25), (0, 1.25)]; c = V((-4.4, .15, 0)); put(w, w.lathe(T_, 'mennige2', 34), c, hin(Z)); w.tube([c + V((C(a) * .74, S(a) * .74, -.98 + 1.96 * k / 190)) for k in range(191) for a in (k / 190 * 14 * 2 * PI,)], .075, 'netz', 5)
+    for z in (-1.55, 1.55): [w.beam((-4.4 + x, -1.3, z), (-4.4, .3, z), .22, .26, 'gusseisen', .04) for x in (-1.0, 1.0)]; put(w, w.lathe([(0, -.2), (.34, -.2), (.34, .2), (0, .2)], 'blei', 18), c + Z * z, hin(Z))
+    # Umlenkgabel: das Seil laeuft ueber eine Rolle in den Ring
+    [w.beam((-3.1, -1.3, z), (-4.0, 2.5, z * .45), .2, .26, 'mennige', .04) for z in (-.8, .8)]; put(w, w.lathe([(0, -.12), (.46, -.12), (.4, 0), (.46, .12), (0, .12)], 'blei', 22), (-4.0, 2.45, 0), hin(Z)); w.tube([c + V((-.1, .76, .3)), (-3.75, 1.7, .1), (-3.62, 2.3, 0), (-3.7, 2.72, 0), (-3.95, 2.95, 0), RING], .075, 'netz', 6)
+    # Antrieb: Elektromotor mit Kuehlrippen, Messuhr, zwei Druckflaschen mit Leitung zum Schlauch
+    w.box(1.0, .95, 1.1, -5.7, -.8, 1.5, 'bitumen', .08); [w.box(1.08, .05, 1.0, -5.7, -1.15 + .12 * k, 1.5, 'gusseisen', 0) for k in range(7)]; w.beam((-5.1, -.6, 1.5), (-4.4, .1, 1.5), .2, .3, 'gusseisen', .03)
+    for z in (-1.35, -2.0): w.lathe([(0, 0), (.27, .03), (.3, .12), (.3, 1.35), (.2, 1.6), (.09, 1.68), (.09, 1.85), (0, 1.86)], 'schwefel' if z < -1.5 else 'mennige', 18).matrix_world = Matrix.Translation((-5.5, -1.3, z)); w.tube([(-5.5, .5, z), (-5.4, .8, z), (-5.0, .9, z + .3), (-4.75, 1.6, -.5), (-4.7, 2.2, .8)], .05, 'bitumen', 6)
+    put(w, w.lathe([(0, 0), (.3, 0), (.33, .06), (.33, .14), (.28, .16), (0, .12)], 'salz', 22), (-3.0, .15, -1.0), hin(X)); w.beam((-3.05, -1.3, -1.0), (-3.05, 0, -1.0), .09, .09, 'gusseisen', 0)
+    # Randlicht zur Bahn hin und ein Wimpel, an dem man den Wind liest
+    w.beam((-.7, -.75, 3.2), (-.7, 1.35, 3.2), .13, .13, 'gusseisen', .02); w.lathe([(0, 0), (.2, .05), (.26, .3), (.18, .58), (0, .64)], 'gaslicht', 16).matrix_world = Matrix.Translation((-.7, 1.35, 3.2)); w.lathe([(.32, 0), (.12, .16), (0, .2)], 'mennige2', 16).matrix_world = Matrix.Translation((-.7, 1.97, 3.2))
+    w.beam((-.7, -.75, -3.2), (-.7, 3.6, -3.2), .1, .1, 'gusseisen', .02); haut(w, lambda u, v: (-.7 - 2.6 * u, 3.5 - .95 * v * (1 - .75 * u) - .35 * u + .1 * S(u * 9), -3.2 + .28 * S(u * 6.5) * u), 20, 6, 'mennige', .03); return w
+
+
+def destillierkolonne():
+    """Destillierkolonne neben einer Hochbahn: der Schaft kommt 82 m aus dem Grund, die Glocke steht ueber der Fahrbahn, ein Schwanenhals fuehrt den Dampf zur Vorlage. Ursprung auf Hoehe der Fahrbahn, +x zeigt zur Bahn."""
+    w = Work(7261); T_ = ('bitumen', 'bitumen', 'mennige2'); kessel(w, [(2.7, -84), (2.6, -70), (2.5, -56), (2.4, -42), (2.3, -28), (2.2, -14), (2.1, 1.2)], 'bitumen', 24, 0, 0, T_, skip=.0)
+    for k in range(8): y = -76 + 10.4 * k; flansch(w, (0, y, 0), 2.62 - .045 * k, Y, 'gusseisen', 20, .26); w.lathe([(2.3, .3), (3.05 + .2 * (k % 3), .22), (3.2 + .25 * (k % 3), -.12), (2.95, -.9 - .5 * (k % 2)), (2.5, -1.9 - .6 * (k % 3)), (2.2, -2.1)], 'sinter' if k % 2 else 'schwefel', 26, mod=lambda a, i, k=k: 1 + .09 * n3(C(a) * 2.2 + k, S(a) * 2.2, i * .6)).matrix_world = Matrix.Translation((0, y - .3, 0))
+    # Kuehlschlange um den Hals, vier Halter
+    w.tube([(C(a) * 3.35, -9.6 + 9.6 * k / 132, S(a) * 3.35) for k in range(133) for a in (k / 132 * 5.5 * 2 * PI,)], .42, 'mennige', 7); [w.beam((C(a) * 3.35, -10.2, S(a) * 3.35), (C(a) * 3.35, .6, S(a) * 3.35), .16, .3, 'gusseisen', .02) for a in (.5, .5 + PI / 2, .5 + PI, .5 + PI * 1.5)]
+    # Tritt mit Gelaender
+    w.lathe([(2.0, .9), (4.7, .9), (4.8, 1.0), (4.8, 1.14), (4.6, 1.2), (2.0, 1.2)], 'gusseisen', 44); [w.tube([(C(a) * 4.62, y, S(a) * 4.62) for a in (k / 44 * 2 * PI for k in range(45))], d, 'mennige2', 6) for y, d in ((2.25, .055), (1.75, .035))]; [w.beam((C(a) * 4.62, 1.2, S(a) * 4.62), (C(a) * 4.62, 2.27, S(a) * 4.62), .07, .07, 'mennige2', 0) for a in (k / 16 * 2 * PI for k in range(16))]
+    # Glocke aus genieteten Platten, Schauglaeser, Halsring
+    kessel(w, [(2.1, 1.2), (3.3, 3.0), (3.9, 5.6), (3.95, 8.4), (3.4, 11.2), (2.3, 13.3), (1.35, 14.5)], 'mennige', 30, 0, 0, ('mennige', 'mennige', 'mennige2')); flansch(w, (0, 14.6, 0), 1.3, Y, 'blei', 26, .2); flansch(w, (0, 7.0, 0), 3.97, Y, 'gusseisen', 40, .16)
+    for k in range(7):
+        a = k / 7 * 2 * PI + .2; d = V((C(a), 0, S(a))); q = d * 3.86 + Y * 5.0; put(w, w.lathe([(.4, 0), (.66, 0), (.66, .24), (.4, .24), (.4, 0)], 'blei', 20), q, hin(d)); put(w, w.lathe([(0, .1), (.42, .06)], 'natrium', 18), q, hin(d))
+    # Schwanenhals und Vorlage auf der Aussenseite
+    P = bogen((0, 14.4, 0), (0, 21.5, 0), (-8.6, 22, 0), (-8.8, 9.4, 0), 20); w.tube(P, [1.25 - .62 * i / 20 for i in range(21)], 'mennige', 14); [flansch(w, P[i], 1.27 - .62 * i / 20, (P[i + 1] - P[i - 1]).normalized(), 'blei', 16, .13) for i in (5, 10, 15)]
+    kessel(w, [(.66, 9.4), (1.7, 8.6), (2.1, 7.2), (2.1, 2.2), (1.5, .8), (.5, .2)], 'blei', 24, -8.8, 0, ('blei', 'blei', 'mennige2')); rohr(w, bogen((-8.8, .3, 0), (-8.8, -3.4, 0), (-6, -5.2, 0), (-2.2, -5.4, 0), 16), .42, 'mennige2', 10, 6, 'blei'); [w.beam((-8.8, 1.6, z), (-2.6, -4.6, z * .5), .2, .26, 'gusseisen', .03) for z in (-1.5, 1.5)]; w.beam((-7.0, 1.05, 0), (-4.7, 1.05, 0), 1.3, .12, 'gusseisen', .02)
+    # Sicherheitsventil, Handrad, Steigleiter zum Hals
+    w.tube([(1.2, 13.6, 1.2), (2.4, 14.6, 2.4), (2.6, 16.8, 2.6)], .24, 'blei', 9); w.lathe([(.24, 0), (.5, .5), (.46, .56), (.2, .1)], 'gusseisen', 16).matrix_world = Matrix.Translation((2.6, 16.7, 2.6)); handrad(w, (4.05, 3.4, 0), X, .75, 'schwefel'); [w.beam((2.9 + .3, 1.2, -2.6 + q), (1.0, 14.2, -1.5 + q), .07, .07, 'gusseisen', 0) for q in (-.3, .3)]; [w.beam((3.2 - 2.2 * i / 22, 1.2 + 13 * i / 22, -2.9 + 1.1 * i / 22), (3.2 - 2.2 * i / 22, 1.2 + 13 * i / 22, -2.3 + 1.1 * i / 22), .05, .05, 'gusseisen', 0) for i in range(1, 22)]
+    return w
+
+
+def sinterkragen():
+    """Sinterkragen, 27 m: Lauge ist ueber den Rand der Hochbahn gelaufen und zu Wuelsten und Vorhaengen erstarrt. Ursprung ist die Fahrbahnkante, +x zeigt zur Bahn, z laeuft an ihr entlang."""
+    w = Work(7263); R = w.r; L = 13.5; huelle = lambda u: max(0, S(PI * u)) ** .55; falte = lambda z, v, k: .62 * abs(S(z * 1.25 + 1.6 * n3(z * .35, k))) + .3 * abs(S(z * 3.1 + 2 * n3(z * .5, k, 4))) + .3 * n3(z * .7, v * 3, k)
+    def bahn(k, lang, aus, z0=0., weit=1.0):
+        def f(u, v):
+            z = z0 + (2 * u - 1) * L * weit; e = huelle(u); g = falte(z, v, k)
+            if v < .3: t = v / .3; return (-.12 - 1.25 * t - aus * .4 * t, -.12 + (.62 * S(PI * t) + .16 * g) * (.25 + .75 * e), z)
+            t = (v - .3) / .7; return (-1.37 - aus * .4 - (.75 * S(PI * .8 * t) + g * (.25 + .9 * t) + aus) * (.2 + .8 * e), -.12 - t * (1.0 + lang * e * (.62 + .5 * abs(n3(z * .22, k, 7)) + .28 * abs(S(z * .9 + k)))), z)
+        return f
+    haut(w, bahn(1, 6.4, .0), 112, 17, 'sinter', .3); haut(w, bahn(5, 3.6, .55, 1.6, .7), 72, 12, 'sinter2', .26); haut(w, bahn(9, 2.0, .95, -4.2, .42), 42, 8, 'schwefel', .22)
+    f = bahn(1, 6.4, .0)
+    for i in range(34): u = .05 + .9 * (i + .5 * R.random()) / 34; x, y, z = f(u, 1); h = (.6 + 2.6 * R.random() ** 2) * (.4 + .6 * huelle(u)); r = .1 + .16 * R.random(); w.tube([(x + .12, y + .5, z), (x + .1, y - h * .35, z + .04), (x + .1, y - h, z)], [r * 1.5, r, .015], 'sinter' if i % 4 else 'sinter2', 5)
+    # Becken auf dem Wulst, in denen die Lauge steht
+    for z, r in ((-7.2, .62), (-2.6, .8), (1.4, .55), (5.6, .74), (9.4, .5)): w.lathe([(r * 1.25, -.35), (r * 1.18, .0), (r, .1), (r * .9, .02), (r * .86, -.16)], 'sinter', 26, mod=lambda a, i, z=z: 1 + .1 * n3(C(a) * 2 + z, S(a) * 2)).matrix_world = Matrix.Translation((-.95, .42, z)); w.lathe([(0, 0), (r * .9, 0)], 'sud', 22).matrix_world = Matrix.Translation((-.95, .38, z))
+    [brocken(w, 7264 + i, .5 + .5 * R.random(), .35 + .3 * R.random(), .6 + .7 * R.random(), (-1.0 - .5 * R.random(), .3, -11 + 22 * i / 8 + R.random()), 2, 7, (.2, 1, .2), .12, ('sinter2', 'sinter'), None, .5, .7) for i in range(9)]; return w
+
+
+def tragblase_fern():
+    """Fernstufe der Tragblase: Rumpf, Gurte, Flossen und ein paar Seile, sonst nichts."""
+    w = Work(7255); M = V((-7.6, 17.2, 0)); r, L, N = 6.2, 28, 9; prof = [(max(.02, S(PI * i / N)) ** .82 * r, -L / 2 + L * i / N) for i in range(N + 1)]; put(w, w.lathe(prof, 'haut', 16, mats=['haut2' if i in (0, N - 1) else 'haut' for i in range(N)]), M, hin(Z))
+    for q in (.27, .73): k = S(PI * q) ** .82 * r * 1.03; z = -L / 2 + L * q; put(w, w.lathe([(k * .99, -.5), (k, -.45), (k, .45), (k * .99, .5)], 'mennige2', 16), M + Z * z, hin(Z))
+    for q in (.16, .4, .6, .84): k = S(PI * q) ** .82 * r * 1.02; z = -L / 2 + L * q; put(w, w.lathe([(k * .99, -.12), (k * 1.01, 0), (k * .99, .12)], 'reifen', 14), M + Z * z, hin(Z))
+    put(w, w.lathe([(2.1, -.5), (1.5, .55), (.7, 1.4), (0, 1.85)], 'mennige2', 10), M + Z * (L / 2 - .55), hin(Z))
+    for a in (PI / 2, PI / 2 + 2.15, PI / 2 - 2.15): d = V((C(a), S(a), 0)); haut(w, lambda u, v, d=d: M + d * (3.4 - 2.4 * u) * (1 - v) + d * (8.2 - .7 * u) * v + Z * ((-L / 2 + 5.8 - 4.9 * u) * (1 - v) + (-L / 2 + 2.4 - 4.6 * u) * v), 2, 2, 'haut2', .12)
+    for q, sa in ((.27, -1), (.27, 1), (.73, -1), (.73, 1)): a = -PI / 2 + sa * 1.05; k = S(PI * q) ** .82 * r; w.beam(M + V((C(a) * k, S(a) * k, -L / 2 + L * q)), (0, .2, 0), .12, .12, 'netz', 0)
+    return w
+
+
+def laugenmast():
+    """Laugenleitung am Rand der Hochbahn, ein Feld von 22 m: ein Mast haelt das Rohr 8 m ueber der Fahrbahn, unter seinen Lecks sind Saeulen aus Sinter gewachsen. Die Enden passen aneinander. Ursprung ist die Fahrbahnkante, +x zeigt zur Bahn."""
+    w = Work(7265); R = w.r; H = 8.3; X0 = -1.15
+    # Klaue und Mast, oben ein Galgen mit Rohrschelle
+    for z in (-.9, .9): w.loft(quer(bogen((.9, -2.6, z), (-.7, -3.2, z), (-1.7, -2.2, z), (-1.75, -.2, z * .8), 10), lambda q: .3, lambda q: .26, 8, 3.0), 'gusseisen', 0, .03); w.beam((-1.75, -.3, z * .8), (-1.95, H + .4, z * .28), .2, .26, 'mennige2', .03)
+    for y in (1.6, 3.9, 6.2): k = .8 - .52 * y / H; w.beam((-1.8, y, -k), (-1.88, y + 1.5, k * .8), .09, .09, 'gusseisen', 0); w.beam((-1.8, y, k), (-1.88, y + 1.5, -k * .8), .09, .09, 'gusseisen', 0)
+    w.beam((-2.05, H + .45, 0), (X0 + .5, H + .5, 0), .24, .3, 'mennige2', .03); w.beam((-1.9, H - 1.6, 0), (X0 + .1, H + .35, 0), .13, .13, 'gusseisen', 0)
+    # das Rohr: haengt zwischen den Masten leicht durch, geflickt und umwickelt, an den Enden Gummibaelge
+    durch = lambda z: H - .5 * (abs(z) / 11) ** 2; w.tube([(X0, durch(z), z) for z in (-11.2 + 22.4 * k / 18 for k in range(19))], .46, 'mennige', 14)
+    [flansch(w, (X0, durch(z), z), .47, Z, 'blei', 18, .14) for z in (-7.6, 0, 7.6)]; [put(w, w.lathe([(.44, -.55), (.62, -.4), (.5, -.2), (.64, 0), (.5, .2), (.62, .4), (.44, .55)], 'bitumen', 16), (X0, durch(11), z), hin(Z)) for z in (-11, 11)]
+    for z, l in ((-3.6, 1.5), (4.1, 2.1), (9.0, .9)): put(w, w.lathe([(.47, -l / 2), (.6, -l / 2 + .08), (.57, 0), (.61, l / 2 - .08), (.47, l / 2)], 'schwefel2' if l > 2 else 'netz', 16, mod=lambda a, i, z=z: 1 + .05 * n3(C(a) * 3 + z, S(a) * 3, i)), (X0, durch(z), z), hin(Z))
+    put(w, w.lathe([(0, 0), (.34, 0), (.34, .5), (.2, .7), (0, .74)], 'blei', 14), (X0, durch(1.7) + .42, 1.7)); handrad(w, (X0, durch(1.7) + 1.35, 1.7), Y, .5, 'schwefel')
+    # Sinter: eine Saeule, die das Rohr erreicht hat, eine halbe mit ihrem Zapfen darueber, Tropfkegel dazwischen
+    def saeule(z, y0, y1, r0, r1, seed, mat='sinter'): n = 13; w.lathe([(0, y0 - .1)] + [((r0 + (r1 - r0) * (i / n) ** .7) * (1 + .22 * S(i * 1.9 + seed)) * (1 - .25 * S(PI * i / n)), y0 + (y1 - y0) * i / n) for i in range(n)] + [(r1 * .4, y1), (0, y1 + .02)], mat, 22, mod=lambda a, i: 1 + .17 * n3(C(a) * 1.8 + seed, S(a) * 1.8, i * .5) + .07 * abs(S(a * 4 + i * .4))).matrix_world = Matrix.Translation((X0 - .15, 0, z))
+    saeule(-3.6, -.5, durch(3.6) - .2, 1.3, .62, 3); saeule(4.1, -.5, 4.3, 1.1, .16, 8); saeule(8.8, -.4, 1.7, .8, .1, 11, 'sinter2'); saeule(-7.9, -.4, 2.6, .85, .12, 15); saeule(-1.2, -.3, 1.0, .55, .1, 19, 'schwefel')
+    for z, h, r in ((4.1, 2.5, .34), (8.8, 1.7, .2), (-7.9, 1.9, .24), (-1.2, 1.1, .15), (6.3, .9, .12), (-5.4, 1.3, .14), (2.6, .7, .1)): y = durch(z) - .42; w.tube([(X0, y, z), (X0 - .04, y - h * .4, z), (X0 - .08, y - h, z)], [r, r * .6, .02], 'sinter' if h > 1 else 'sinter2', 8)
+    w.tube([(X0 - .08, durch(4.1) - 2.9, 4.1), (X0 - .1, 4.3, 4.1)], .035, 'sud', 5); [put(w, w.lathe([(0, .06), (rr * .7, .05), (rr, -.14)], m, 18, mod=lambda a, i, z=z: 1 + .16 * n3(C(a) * 2 + z, S(a) * 2)), (X0 - .2, 0, z)) for z, rr, m in ((-3.4, 1.9, 'sinter2'), (4.3, 1.6, 'sinter2'), (8.6, 1.1, 'schwefel'), (-7.7, 1.3, 'sinter'))]; return w
+
+
 KIT = {f.__name__: f for f in (siedetor, siedeturm, kesselhaus, rippentank, rinnenwand, sinterbecken, rinnenberg, krustenbruch, flanschrohr, siedelampe, weiser_malastare, rohrspant, rohrbruecke, stempelpumpe,
-                               blasentor, blasenturm, glockenhaus, gasnest, schlammwand, schlammkegel, gipskamm, krustenplatten, septarie, gaslaterne, weiser_methane, hautspant, kondensatfall, saugglocke, schlackekipper, siedepfannen, salzernter, blasenwrack)}
+                               blasentor, blasenturm, glockenhaus, gasnest, schlammwand, schlammkegel, gipskamm, krustenplatten, septarie, gaslaterne, weiser_methane, hautspant, kondensatfall, saugglocke, schlackekipper, siedepfannen, salzernter, blasenwrack, tragblase, blasenwinde, destillierkolonne, sinterkragen, tragblase_fern, laugenmast)}
 
 
 def bauen(KIT):

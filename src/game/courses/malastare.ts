@@ -5,9 +5,10 @@
 // bundles of pipes, terraces of sulphur, dark rock the rain has cut into ribs.
 // Methan-Derby, the gas cutters: people who catch rising gas in skins. They live under bells of clay, their masts carry bladders in nets, mud and salt cover everything.
 // The way of finding places is the one of the ocean world (`PLANS` in aquilaris.ts). The places both courses had before (pipeworks.ts, derby.ts) stay, `avoid` keeps
-// everything here clear of them. Looks only, the physics knows none of it.
+// everything here clear of them. What stands along the new side roads is in byways.ts (2MV). Looks only, the physics knows none of it.
 import type { TrackData } from '../trackBuilder';
 import { FAR, Gezeitenkueste, LIFT, PLANS, REACH, type Plan } from './aquilaris';
+import { bywayPlaces, Nebenwege } from './byways';
 import { derbyPlaces } from './derby';
 import { pipeworksPlaces } from './pipeworks';
 import { h2, type CourseSet, type Input } from './shared';
@@ -19,18 +20,18 @@ type Extra = Plan['extra'][number];
 export const row = (part: string, n: number, out: number, spread: number, small: number, big: number, r: number, seed: number): Extra[] => Array.from({ length: n }, (_, i) => [part, 0.014 + 0.972 * (i + 0.15 + 0.7 * h2(i, seed)) / n, h2(i, seed + 1) > 0.5 ? 1 : -1, out + spread * h2(i, seed + 2), small + (big - small) * h2(i, seed + 3), r] as const);
 export const towers = (n: number, out: number, small: number, big: number, seed: number): Plan['towers'] => Array.from({ length: n }, (_, i) => [0.022 + 0.956 * (i + 0.2 + 0.6 * h2(i, seed)) / n, (i + (h2(i, seed + 1) > 0.7 ? 1 : 0)) % 2 ? 1 : -1, out + 8 * h2(i, seed + 2), small + (big - small) * h2(i, seed + 3)] as const);
 /** a course that had places of its own before gets the scenery of its plan as well */
-export function planned<T extends CourseSet>(set: T, o: Input): T { const land = set.keep(new Gezeitenkueste(o)), own = set.update.bind(set); set.group.add(land.group); set.update = (t, eye, pods) => { own(t, eye, pods); land.update(t, eye, pods); }; return set; }
+export function planned<T extends CourseSet>(set: T, o: Input): T { const land = set.keep(new Gezeitenkueste(o)), ways = onMalastare(o.td) ? set.keep(new Nebenwege(o)) : null, own = set.update.bind(set); set.group.add(land.group); if (ways) set.group.add(ways.group); set.update = (t, eye, pods) => { own(t, eye, pods); land.update(t, eye, pods); ways?.update(t, eye, pods); }; return set; }
 
 Object.assign(PLANS, {
   malastare: {
-    name: 'Das Siedewerk', rib: 'rohrspant', bare: true, snug: true, avoid: pipeworksPlaces, fringe: [['krustenbruch', 0.62, 0.5, 1.45, 3.7], ['flanschrohr', 1, 0.65, 1.2, 4.1]],
+    name: 'Das Siedewerk', rib: 'rohrspant', bare: true, snug: true, avoid: td => [...pipeworksPlaces(td), ...bywayPlaces(td)], fringe: [['krustenbruch', 0.62, 0.5, 1.45, 3.7], ['flanschrohr', 1, 0.65, 1.2, 4.1]],
     tower: 'siedeturm', house: ['kesselhaus', 'rippentank', 'kesselhaus', 'stempelpumpe'], gate: 'siedetor', lamp: 'siedelampe', towers: towers(24, 26, 0.88, 1.22, 611), gates: [0.026, 0.12, 0.215, 0.35, 0.43, 0.56, 0.625, 0.745, 0.865, 0.965],
     // (2MT: two places that tell of an accident and of a works given up, three times each round the course, where the land lies as high as the road: further down one sees nothing of them. The tongue of slag reaches 19 m out, hence 25. The last number keeps walls and towers away, one stood in front of three of them)
     extra: [['siedepfannen', 0.306, 1, 16.5, 1.3, 25], ['schlackekipper', 0.204, -1, 25, 1.12, 25], ['siedepfannen', 0.671, -1, 16.5, 1.25, 25], ['schlackekipper', 0.4925, 1, 25, 1.15, 25], ['siedepfannen', 0.905, 1, 17, 1.2, 25], ['schlackekipper', 0.822, -1, 25, 1.1, 25], ...row('rohrbruecke', 15, 20, 12, 0.88, 1.2, 22, 621), ...row('sinterbecken', 17, 17, 14, 0.85, 1.3, 14, 631)],
     walls: ['rinnenwand', 1300, 4, 16, 0.6, 1.5, 41], loose: [['rinnenberg', 110, 24, 170, 0.6, 1.9, 17], ['rippentank', 16, 14, 44, 0.9, 1.25, 11], ['stempelpumpe', 14, 13, 40, 0.9, 1.2, 13]],
   },
   methane: {
-    name: 'Die Gasstecher', rib: 'hautspant', bare: true, snug: true, avoid: derbyPlaces, fringe: [['krustenplatten', 0.6, 0.5, 1.45, 3.9], ['septarie', 1, 0.4, 1.2, 4.4]],
+    name: 'Die Gasstecher', rib: 'hautspant', bare: true, snug: true, avoid: td => [...derbyPlaces(td), ...bywayPlaces(td)], fringe: [['krustenplatten', 0.6, 0.5, 1.45, 3.9], ['septarie', 1, 0.4, 1.2, 4.4]],
     tower: 'blasenturm', house: ['glockenhaus', 'gasnest', 'glockenhaus'], gate: 'blasentor', lamp: 'gaslaterne', towers: towers(24, 25, 0.88, 1.25, 711), gates: [0.03, 0.115, 0.2, 0.285, 0.41, 0.5, 0.6, 0.72, 0.825, 0.92],
     extra: [['salzernter', 0.288, -1, 17.5, 1.3, 25], ['blasenwrack', 0.4, 1, 21.5, 1.22, 25], ['salzernter', 0.64, 1, 18, 1.25, 25], ['blasenwrack', 0.774, -1, 22, 1.3, 25], ['salzernter', 0.8445, -1, 17.5, 1.35, 25], ['blasenwrack', 0.496, -1, 21.5, 1.15, 25], ...row('saugglocke', 9, 27, 14, 0.85, 1.15, 19, 721), ...row('kondensatfall', 10, 18, 10, 0.85, 1.2, 15, 731)],
     walls: ['schlammwand', 1300, 4, 16, 0.6, 1.55, 41], loose: [['schlammkegel', 90, 19, 130, 0.55, 1.7, 16], ['gipskamm', 130, 9, 70, 0.55, 1.5, 8.4], ['gasnest', 18, 14, 44, 0.9, 1.2, 12.5]],
