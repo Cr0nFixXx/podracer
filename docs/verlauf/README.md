@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Ilum, Oovo IV, Mustafar: zwölf neue Erzählorte](2026-12-31-ilum-oovo-mustafar-orte.md) | Rundfahrt mit 90 Blicken, alle 36 Orte aus Anfahrt und Nähe auf WebGPU angesehen, drei Modultests erweitert, Pflichtlauf. Ladezeit und Bildrate nicht neu gemessen |
 | 31.12. | [Malastare: vier neue Erzählorte](2026-12-31-malastare-orte.md) | Zwölf Orte aus der Anfahrt auf WebGPU angesehen, Modultest, Pflichtlauf. Nacht und WebGL2 in Stichproben, Methansturm nicht angesehen |
 | 31.12. | [Stahlbelag auf Malastare, Licht im Schatten auf Oovo IV](2026-12-31-stahlbelag-mondlicht.md) | Rundfahrt über alle 17 Strecken mit 68 Blicken, Bilder vorher und nachher an vier Stellen, auch auf WebGL2 angesehen, Pflichtlauf |
 | 31.12. | [Der Fels entsteht in mehreren Workern, kein weißer Schimmer mehr](2026-12-31-fels-worker.md) | Laden alt gegen neu im Wechsel auf drei Strecken, Fels aus einem und aus mehreren Workern Zahl für Zahl gleich, ein neuer Modultest, Messung zerrissener Wände auf sieben Strecken, Bild vorher und nachher. Auf der RTX 4090 nicht gemessen |

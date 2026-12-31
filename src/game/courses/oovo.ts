@@ -28,19 +28,21 @@ Object.assign(PLANS, {
   oovo: {
     name: 'Block 07', rib: 'druckspant', snug: true, keep: insideDetention, fringe: [['splitterfels', 0.62, 0.5, 1.5, 3.3], ['findling', 1, 0.2, 0.6, 7.2]],
     tower: 'wabenturm', house: ['containerstapel', 'kuehlfaecher', 'containerstapel', 'erzlaster'], gate: 'schleusentor', lamp: 'bahnleuchte', towers: towers(24, 27, 0.9, 1.45, 211), gates: [0.026, 0.13, 0.2, 0.236, 0.3, 0.392, 0.532, 0.63, 0.7, 0.765, 0.86, 0.925],
-    extra: [...row('zellenriegel', 22, 27, 7, 0.82, 1, 24, 221), ...row('dockarm', 16, 19, 12, 0.9, 1.2, 14, 231), ...row('foerderkran', 11, 18, 22, 0.95, 1.3, 13, 241)],
+    // (2QD: two places that tell a story, three times each round the course, chosen with tools/ci/eben.ts where one sees them from the road; the last number keeps walls and towers away)
+    extra: [['bruchkapsel', 0.1265, 1, 21, 1.2, 25], ['wachraupe', 0.3021, -1, 19, 1.15, 25], ['bruchkapsel', 0.4276, 1, 21, 1.2, 25], ['wachraupe', 0.57, 1, 19, 1.2, 25], ['bruchkapsel', 0.7566, -1, 21, 1.2, 25], ['wachraupe', 0.8001, -1, 19, 1.15, 25], ...row('zellenriegel', 22, 27, 7, 0.82, 1, 24, 221), ...row('dockarm', 16, 19, 12, 0.9, 1.2, 14, 231), ...row('foerderkran', 11, 18, 22, 0.95, 1.3, 13, 241)],
     walls: ['kraterwand', 200, 4, 18, 0.6, 1.45, 41], loose: [['zackenberg', 70, 38, 250, 0.6, 2.1, 17], ['findling', 96, 8, 80, 0.5, 1.7, 7.2], ['erzlaster', 14, 10, 30, 0.95, 1.15, 8], ['containerstapel', 26, 8, 24, 0.85, 1.15, 6.2]],
   },
   executioner: {
     name: 'Die Grube', rib: 'grubenstempel', snug: true, keep: insideDetention, fringe: [['schlacke', 0.5, 0.6, 1.5, 3.6], ['kluftblock', 1, 0.22, 0.65, 7.2]],
     tower: 'wrackblock', house: ['folienhaus', 'spiegelblume', 'kapselrest', 'folienhaus', 'lorenzug'], gate: 'krantor', lamp: 'notlampe', towers: towers(26, 21, 0.9, 1.45, 311), gates: [0.03, 0.175, 0.245, 0.33, 0.42, 0.57, 0.605, 0.69, 0.745, 0.86, 0.955],
-    extra: [...row('schaufelrad', 8, 44, 12, 0.85, 1.1, 33, 321), ...row('rumpfspant', 16, 22, 8, 0.85, 1.2, 19, 331)],
+    // (2QD: two places that tell a story, three times each round the course, chosen with tools/ci/eben.ts where one sees them from the road; the last number keeps walls and towers away)
+    extra: [['bohrkrone', 0.2338, 1, 19, 1.15, 25], ['algenwand', 0.2067, -1, 15.5, 1.1, 25], ['bohrkrone', 0.6915, 1, 19, 1.2, 25], ['algenwand', 0.405, 1, 15.5, 1.2, 25], ['bohrkrone', 0.8586, -1, 19, 1.15, 25], ['algenwand', 0.8982, 1, 15.5, 1.15, 25], ...row('schaufelrad', 8, 44, 12, 0.85, 1.1, 33, 321), ...row('rumpfspant', 16, 22, 8, 0.85, 1.2, 19, 331)],
     walls: ['strossenwand', 260, 4, 14, 0.75, 1.95, 41], loose: [['grubenzahn', 60, 16, 120, 0.7, 2.2, 12], ['kluftblock', 70, 8, 70, 0.5, 1.9, 7.2], ['kapselrest', 40, 6, 30, 0.85, 1.25, 5.2], ['folienhaus', 26, 13, 34, 0.9, 1.25, 10], ['lorenzug', 18, 14, 30, 0.9, 1.15, 12], ['spiegelblume', 24, 9, 40, 0.8, 1.3, 7]],
   },
 } satisfies Record<string, Plan>);
 Object.assign(REACH, { zellenriegel: 19, kluftblock: 7.4, findling: 7.4, foerderkran: 12, dockarm: 13, rumpfspant: 17, schaufelrad: 33, lorenzug: 11.4 });
-Object.assign(LIFT, { wabenturm: 10, zellenriegel: 9, kraterwand: 11, strossenwand: 11, zackenberg: 8, dockarm: 9, foerderkran: 8, containerstapel: 3.6, kuehlfaecher: 7, schaufelrad: 5, wrackblock: 5, rumpfspant: 4, folienhaus: 3.6, grubenzahn: 6, spiegelblume: 5, lorenzug: 1.8, kapselrest: 1.2, findling: 2, kluftblock: 2 });
-Object.assign(FAR, { zackenberg: 3600, grubenzahn: 2800, schaufelrad: 3600, zellenriegel: 2600, foerderkran: 2200, dockarm: 2000, wrackblock: 2600, kuehlfaecher: 1500 });
+Object.assign(LIFT, { wabenturm: 10, zellenriegel: 9, kraterwand: 11, strossenwand: 11, zackenberg: 8, dockarm: 9, foerderkran: 8, containerstapel: 3.6, kuehlfaecher: 7, schaufelrad: 5, wrackblock: 5, rumpfspant: 4, folienhaus: 3.6, grubenzahn: 6, spiegelblume: 5, lorenzug: 1.8, kapselrest: 1.2, findling: 2, kluftblock: 2, bruchkapsel: 2.6, wachraupe: 2.6, bohrkrone: 2.8, algenwand: 2 });
+Object.assign(FAR, { zackenberg: 3600, grubenzahn: 2800, schaufelrad: 3600, zellenriegel: 2600, foerderkran: 2200, dockarm: 2000, wrackblock: 2600, kuehlfaecher: 1500, bruchkapsel: 2200, wachraupe: 2200, bohrkrone: 2600, algenwand: 2200 });
 
 export class Mondgrund extends Gezeitenkueste {
   constructor(o: Input) { super(o); this.shafts(PLANS[o.td.def.id].rib); this.update(0); }

@@ -361,7 +361,144 @@ def bombenkrater():
     [brocken(w, 7428 + i, *(R.uniform(.5, 1.5) for _ in range(3)), (C(a) * r, .9 - r * .04, S(a) * r), 3, 9, **BAS) for i, (a, r) in enumerate((R.uniform(0, 6.28), R.uniform(8, 15)) for _ in range(16))]; return w
 
 
+# ---------------------------------------------------------------- Erzaehlorte auf leerem Land (2NS, 31.12.2026)
+def zunge(w, x0, x1, b0, b1, h, seed, risse=.05, nx=90, nz=64, tief=2.8):
+    """Erstarrte Schmelze, laeuft von x0 nach x1 breiter werdend aus: Stricke quer zum Fluss, dunkle Kruste, in den Rissen glueht es noch."""
+    bm = bmesh.new(); g = []
+    for i in range(nx + 1):
+        u = i / nx; row = []; b = (b0 + (b1 - b0) * u ** .8) * (1 - max(0, u - .82) ** 1.4 * 9) + .5 * n3(u * 5, seed); kopf = min(1, (1 - u) * 7) ** .5
+        for j in range(nz + 1):
+            v = j / nz * 2 - 1; e = max(0, 1 - abs(v) ** 3.2) * kopf; z = v * max(.4, b) + .7 * n3(u * 3, 3.1, seed) * u; x = x0 + (x1 - x0) * u - (x1 - x0) * .1 * v * v * u; r = abs(S((x - .16 * z * z / max(1, b) + .8 * n3(x * .3, z * .3, seed)) * 2.6)); y = h * e ** .7 * (1 - .35 * u) * (1 + .22 * n3(x * .4, z * .4, seed + 4)) + .16 * r * e - .25 * (e < .02)
+            row.append(bm.verts.new((x, -tief if j in (0, nz) or i == nx else y, z)))
+        g.append(row)
+    for a, b in zip(g, g[1:]):
+        for j in range(nz): bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+    def stoff(c, n): u = (c.x - x0) / (x1 - x0); k = abs(n3(c.x * .42, c.z * .42, seed + 9)); return 'schmelze' if k < risse * (1.15 - u) and c.y > .15 else 'glutrot' if k < risse * 2.1 * (1.1 - u) and c.y > .1 else 'basalt2' if n3(c.x * .8, c.z * .8, seed) > .15 else 'basalt'
+    return farbe(w.add(bm, 'basalt', 0), stoff, .12)
+
+
+def podest(w, rx, rz, tief, seed, stoffe, decke, x=0., z=0., n=128):
+    """Felssockel mit ebener Decke auf y = 0: traegt einen Ort dort, wo das Land unter der Bahn liegt. Baenke, Rinnen, unten breiter."""
+    bm = bmesh.new(); g = []; m = 20; umriss = lambda a: 1 + .13 * n3(C(a) * 1.6, S(a) * 1.6, seed) + .06 * n3(C(a) * 5, S(a) * 5, seed)
+    for j in range(m + 7):
+        row = []
+        for i in range(n):
+            a = i / n * 2 * PI; q = umriss(a)
+            if j <= m: t = j / m; y = -tief * (1 - t); r = q * (1.3 - .3 * t ** 1.5) + .05 * (abs(S(y * 1.3 + 2 * n3(C(a), S(a), seed))) - .5) + .06 * n3(C(a) * 7, y * .35, S(a) * 7 + seed); y += .25 * n3(a * 3, y, seed) * (t < 1)
+            else: t = (j - m) / 7; r = q * (1 - t); y = .12 * n3(C(a) * r * 5, S(a) * r * 5, seed) * (1 if t else 0)
+            row.append(bm.verts.new((x + C(a) * rx * r, y, z + S(a) * rz * r)))
+        g.append(row)
+    for a, b in zip(g, g[1:]):
+        for i in range(n): bm.faces.new((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+    bm.faces.new(g[0]); bm.faces.new(g[-1]); return farbe(w.add(bm, stoffe[0], 0), lambda c, k: decke if k.y > .8 and c.y > -.8 else stoffe[1] if n3(c.x * .3, c.y * .5, c.z * .3 + seed) > .1 else stoffe[0], .4)
+
+
+def loseasche(w, x, z, lx, lz, h, seed=1): return haufen(w, x, z, lx, lz, h, 'asche', seed, 34, 3, .35, .16)
+
+
+def fehlguss():
+    """Fehlguss: ein Traeger brach, der Tiegel kippte und goss seine Ladung ins Freie. Die Maschinen haben den Platz danach einfach ausgelassen."""
+    w = Work(7461); R = w.r; podest(w, 15.5, 14.5, 9, 7461, ('basalt', 'basalt2'), 'basalt2', 1); zunge(w, -1.5, 14.5, 3.2, 8.4, 1.7, 7461, .032, 130, 96); zunge(w, -2, 9.5, 2.6, 5.4, 2.3, 7462, .045, 90, 72)
+    ziegel(w, 4.4, 15, 4.4, -7.4, -3, -8.2, 'kachel', .9); ziegel(w, 4.9, 1.4, 4.9, -7.4, 11.2, -8.2, 'kobalt', .97, stufen=1); ziegel(w, 4.4, 6.4, 4.4, -7.4, -3, 8.4, 'kachel', .96, skip=.06)
+    for i in range(9): a = R.uniform(0, 6.28); w.box(R.uniform(.5, 1.7), R.uniform(.5, 1.6), R.uniform(.5, 1.5), -7.4 + C(a) * 1.4, 3.5 + R.uniform(-.2, .9), 8.4 + S(a) * 1.4, R.choice(('kachel', 'kachel2', 'russkachel')), .1, R.uniform(-.6, .6), R.uniform(0, 3), R.uniform(-.6, .6))
+    # der Traeger, am kurzen Pfeiler gebrochen
+    P = [V((-7.2, 13.2, -10.8)), V((-7.2, 13.3, -7)), V((-6.6, 11.6, -2)), V((-5.8, 8.4, 3)), V((-5.0, 4.4, 7.4)), V((-4.4, 1.4, 10.4))]; w.loft(quer(P, lambda t: .9, lambda t: 1.15, 14, 7, X), 'guss', 1, .05, tints=('guss', 'guss', 'zunder'), gap=.1, deep=.06)
+    for a, b in zip(P, P[1:]): c = (a + b) / 2; w.box(2.1, .5, .5, c.x, c.y + 1.2, c.z, 'zunder', .06, rx=math.atan2(a.y - b.y, b.z - a.z))
+    # Tiegel auf der Seite
+    w.at(-1.8, 4.3, .4, .12, -.1, -1.32); tiegel(w, 0, 0, 0, 5.4, 'guss', False); farbe(put(w, w.lathe([(4.86 * q / 40, .9 + 1.0 * (q / 40) ** 4 + .16 * n3(q * .3, 1, 5)) for q in range(41)], 'basalt', 128, mod=lambda a, i: 1 + .02 * S(5 * a + i * .2)), (0, 0, 0)), lambda c, n: (lambda k, r: 'schmelze' if k < .028 * (1.25 - r / 5) else 'glutrot' if k < .06 * (1.2 - r / 5) else 'basalt2' if n3(c.x * .9, c.z * .9, 3) > .1 else 'basalt')(abs(n3(c.x * .46, c.z * .46, 21)), math.hypot(c.x, c.z)), .16)
+    for a in (k / 10 * 2 * PI for k in range(10)): w.beam((C(a) * 5.35, -2.2, S(a) * 5.35), (C(a) * 5.6, 2.9, S(a) * 5.6), .32, .5, 'zunder', .05)
+    w.pop(); p = V((-1.6, 4.6, 6.4)); put(w, w.lathe([(0, -.9), (1.5, -.9), (1.7, -.5), (1.7, .5), (1.5, .9), (0, .9)], 'zunder', 28), p, hin(Z)); w.loft(quer([p + V((0, 0, .5)), p + V((-1.4, 2.0, .7)), p + V((-3.0, 3.0, .4)), V((-5.6, 7.2, 4.4))], lambda t: .55, lambda t: .8, 12, 5), 'guss', 0, .05)
+    for a, b, s in (((-6.8, 12.2, -5), (-2.4, 9.0, -3.6), 1.4), ((-6.0, 9.6, 1.2), (-.6, 8.6, 2.0), 1.0)):  # Ketten
+        a, b = V(a), V(b); K = [a.lerp(b, t) - V((0, s * 4 * t * (1 - t), 0)) for t in (i / 15 for i in range(16))]
+        for i, (u, v) in enumerate(zip(K, K[1:])): c = (u + v) / 2; d = (v - u).normalized(); s1 = d.cross(Y).normalized() if i % 2 else d.cross(d.cross(Y)).normalized(); w.tube([c + d * C(q) * .34 + s1 * S(q) * .17 for q in (k / 12 * 2 * PI for k in range(13))], .06, 'guss', 6)
+    # Schalungsringe und Scherben, halb eingegossen
+    for x, z, a, b in ((6.8, 5.8, .5, .3), (4.4, -6.2, -.4, 1.2)): w.at(x, .5, z, a, b, .35); [w.box(3.4, .5, .8, 0, q * 1.3, 0, 'kachel', .08) for q in (-1, 1)]; [w.box(.5, 2.9, .8, q * 1.5, 0, 0, 'kachel2', .08) for q in (-1, 1)]; w.box(2.4, .3, .4, 0, .2, 0, 'kobalt', .05); w.pop()
+    for i in range(22): a = R.uniform(-1.5, 1.5); d = R.uniform(3, 9.5); q = R.uniform(.35, 1.2); w.box(q * 1.3, q * .5, q, 2.6 + C(a) * d, .55 - .02 * d, S(a) * d * 1.15, R.choice(('kachel', 'kachel', 'kachel2', 'kobalt', 'russkachel')), .06, R.uniform(-.8, .8), R.uniform(0, 3), R.uniform(-.8, .8))
+    for i in range(7): brocken(w, 7470 + i, R.uniform(.7, 1.8), R.uniform(.6, 1.2), R.uniform(.7, 1.6), (R.uniform(-9, 8), .1, (-1 if i % 2 else 1) * R.uniform(9, 12.5)), 3, 9, **BAS)
+    return w
+
+
+def ringstapel():
+    """Ringstapel: fertige Ringe, vor Jahren zum Abholen gestapelt. Der oberste ist gerutscht und lehnt daran. Der Greifer kam noch, dann knickte sein Mast."""
+    w = Work(7463); R = w.r; podest(w, 14.6, 14.6, 9, 7463, ('basalt', 'basalt2'), 'basalt2', -1.6); prof = [(5.5, -1.3), (8.5, -1.3), (8.5, -.78), (7.55, -.7), (7.55, .7), (8.5, .78), (8.5, 1.3), (5.5, 1.3), (5.5, 1.05), (5.2, 1.0), (5.2, -1.0), (5.5, -1.05), (5.5, -1.3)]
+    def ring(naht, seed):
+        w.lathe(prof, 'guss', 120, bevel=.05, mats=('guss', 'zunder', 'guss', 'russkachel', 'guss', 'zunder', 'guss', 'guss', 'kachel2', 'kachel', 'kachel2', 'guss')); a = naht
+        for k in range(20): b = naht + (k + .5) * PI / 10; m = Matrix.Rotation(-b, 4, 'Y'); put(w, w.box(1.0, 1.44, .2, 0, 0, 0, 'guss', .03), (C(b) * 7.95, 0, S(b) * 7.95), m); [put(w, w.lathe([(0, -.1), (.17, -.1), (.17, .1), (0, .1)], 'zunder', 8), (C(b + .157) * 8.12, y, S(b + .157) * 8.12)) for y in (-1.34, 1.34)]
+        [put(w, w.box(3.3, 2.66, .3, 0, 0, 0, 'glutrot' if seed == 1 else 'russkachel', .04), (C(a) * 6.86, 0, S(a) * 6.86), Matrix.Rotation(-a, 4, 'Y'))]
+        for k in range(9): b = naht + .5 + k * .64; put(w, w.box(1.5, .1, .7, 0, 0, 0, 'kobalt' if k % 4 == 1 else 'kachel2', .03), (C(b) * 6.6, 1.32, S(b) * 6.6), Matrix.Rotation(-b, 4, 'Y'))
+    for i, (x, z, t, u) in enumerate(((-3, 0, .02, 0), (-2.7, .35, -.015, .012), (-3.2, -.4, .03, -.02), (-2.5, .5, -.02, -.05))): w.at(x, .75 + i * 2.95, z, t, i * .9, u); ring(.4 + i, i); w.pop(); [w.box(1.3, .5, 1.3, x + C(a) * 6.8, 2.22 + i * 2.95, z + S(a) * 6.8, 'kachel', .1, ry=-a) for a in (.6, 2.2, 3.8, 5.3) if i < 3]
+    w.at(7.2, 7.3, .8, .06, .06, -1.13); ring(1.9, 1); w.pop()
+    # Mast mit geknicktem Arm und Greifer
+    ziegel(w, 4.2, 22, 4.2, -11.8, -3, -9.6, 'kachel', .82, stufen=11); ziegel(w, 5.0, 1.6, 5.0, -11.8, 5.6, -9.6, 'kobalt', .97, stufen=1); put(w, w.lathe([(0, -1.5), (1.9, -1.5), (2.1, -1), (2.1, 1), (1.9, 1.5), (0, 1.5)], 'guss', 30), (-11.4, 19.4, -9.4), hin((.7, 0, -.7)))
+    P = [V((-11.4, 19.4, -9.4)), V((-8, 21.4, -6.6)), V((-4.4, 21.9, -3.8)), V((-1.6, 20.6, -1.8)), V((.6, 18.4, -.6))]; w.loft(quer(P, lambda t: .95 - .3 * t, lambda t: 1.2 - .4 * t, 14, 7), 'guss', 1, .05, tints=('guss', 'guss', 'zunder'), gap=.1, deep=.06); [w.beam(P[0] + V((0, 2.4, 0)), p + V((0, 1, 0)), .16, .16, 'zunder', .02) for p in P[1:4]]; w.beam(P[0], P[0] + V((0, 2.8, 0)), .5, .5, 'guss', .05); w.tube([P[4], P[4] + V((.2, -1.6, .1)), P[4] + V((.6, -2.9, .2))], .2, 'zunder', 8)
+    k = P[4] + V((.7, -3.6, .3)); put(w, w.lathe([(0, -.8), (1.2, -.7), (1.5, -.1), (1.2, .7), (.5, 1.0), (0, 1.0)], 'guss', 28), k)
+    for a in (.3, 2.4, 4.5): u = V((C(a), 0, S(a))); w.loft(quer(bogen(k + u * 1.0, k + u * 3.4 + V((0, .7, 0)), k + u * 3.6 - V((0, 2.6, 0)), k + u * 1.7 - V((0, 4.0, 0)), 14), lambda t: .42 - .2 * t, lambda t: .5 - .22 * t, 10, 5, V((-S(a), 0, C(a)))), 'zunder', 1, .03, tints=('zunder', 'zunder', 'guss'), gap=.05, deep=.03); w.beam(k + u * .8 + V((0, .7, 0)), k + u * 2.5 + V((0, .1, 0)), .16, .16, 'kachel2', .02)
+    # Schienen, abgeplatzte Kacheln, Asche
+    for q in (-1.6, 1.6): w.loft(quer([V((-11.8 + q, .1, z)) for z in (-13, -6, 0, 6, 13)], lambda t: .3, lambda t: .3, 8, 6), 'guss', 0, .03)
+    for i in range(20): a = R.uniform(-1.6, 1.6); d = R.uniform(9, 12.8); q = R.uniform(.35, 1.1); w.box(q * 1.3, q * .45, q, -2 + C(a) * d, .2, S(a) * d, R.choice(('kachel', 'kachel', 'kachel2', 'kobalt')), .06, R.uniform(-.6, .6), R.uniform(0, 3), R.uniform(-.6, .6))
+    loseasche(w, -3, -9, 8, 6, 1.4, 14); loseasche(w, 1, 10, 9, 5.5, 1.1, 17); loseasche(w, 6.4, 2.6, 5, 7, .8, 19); [brocken(w, 7490 + i, R.uniform(.7, 1.7), R.uniform(.6, 1.1), R.uniform(.7, 1.5), (R.uniform(-6, 8), .1, (-1 if i % 2 else 1) * R.uniform(11, 13.6)), 3, 9, **BAS) for i in range(6)]
+    return w
+
+
+def leiter(w, a, b, breit=.9, m='laden', n=0):
+    """Leiter von a nach b."""
+    a, b = V(a), V(b); d = b - a; q = d.cross(Y).normalized() * breit / 2; [w.beam(a + q * s, b + q * s, .13, .13, m, .02) for s in (-1, 1)]; k = n or max(3, round(d.length / .55)); [w.beam(a.lerp(b, (i + .5) / k) - q, a.lerp(b, (i + .5) / k) + q, .09, .09, m, .01) for i in range(k)]
+
+
+def ascheschacht():
+    """Ascheschacht: die Pegelwaerter graben ein altes Haus frei. Drei Stockwerke tief war es verschwunden. Am Pegelstab sieht man, wie hoch die Asche stand, als die Grosseltern hier wohnten."""
+    from oovo import ringwall
+    w = Work(7467); R = w.r; podest(w, 17.4, 18.6, 9, 7467, ('tuff2', 'asche2'), 'asche', -1.5); ringwall(w, 12, 13.5, 3.0, .5, 7467, 'asche', 'asche', -1.5, 0, 200, 3.4, .12)
+    stock(w, -4, 9.6, 11, 5.8, -3.6, 0, .06, 811, False, 0); stock(w, 1.8, 8.8, 10.2, 4.9, -3.6, 0, .03, 812, True, 1.8); stock(w, 6.7, 8.0, 9.2, 4.4, -3.7, .1, .07, 813, False, 1.4); dach(w, 11.1, 8.0, 9.2, 5.4, -3.7, .1, .07); loseasche(w, -8, 0, 5, 7, 3.4, 23)
+    for z, h in ((-2.4, 1.2), (2.8, 2.2)): w.at(.9, 1.8, z); [w.box(.2, h, .9, 0, h / 2, 0, 'laden', .03)]; w.pop()
+    # Pegelstab: heller und roter Ring je Meter, oben die Marke
+    x, z = 6.4, -8.2; w.tube([(x, -3, z), (x, 17.6, z)], .26, 'tuffhell', 14)
+    for i in range(17): put(w, w.lathe([(.27, -.22), (.36, -.2), (.36, .2), (.27, .22)], 'tuffrot' if i % 2 else 'laden', 16), (x, 1.0 + i, z)); w.box(.9 if i % 5 == 0 else .5, .1, .12, x + (.6 if i % 5 == 0 else .42), 1.0 + i, z, 'dachblech', .01)
+    for y, m in ((13.2, 'filter'), (8.8, 'filter2'), (5.2, 'filter')): haut(w, lambda u, v: (x + .3 + 2.1 * u, y + .7 * v - .5 * u * u, z + .3 * S(u * 6 + y) * u), 14, 5, m, .04)
+    put(w, w.lathe([(0, .5), (.3, .36), (.36, 0), (.2, -.3), (0, -.3)], 'fenster', 14), (x, 18.0, z)); [w.rope((x, 16.4, z), (x + C(a) * 7, .4, z + S(a) * 7), .2, .04, 'filter2', 7) for a in (.6, 2.6, 4.6)]
+    # Aufzug auf dem Wall
+    for q in (-1, 1): w.beam((4.4, -1, 9.0 + q * 2.2), (3.2, 9.4, 9.0 + q * .5), .34, .34, 'laden', .04); w.beam((-.2, 0, 9.0 + q * 2.0), (2.9, 9.2, 9.0 + q * .4), .28, .28, 'laden', .04); w.beam((3.95, 3, 9 + q * 1.55), (1.0, 3.4, 9 + q * 1.3), .16, .16, 'laden', .02)
+    w.beam((4.2, 9.7, 9), (-2.6, 9.3, 7.2), .4, .4, 'laden', .05); put(w, w.lathe([(.2, -.14), (.62, -.14), (.5, 0), (.62, .14), (.2, .14)], 'dachblech', 24), (-2.2, 8.8, 7.3), hin((.25, 0, 1))); w.tube([(-2.2, 8.2, 7.3), (-2.2, 4.6, 7.3)], .05, 'filter2', 6); w.tube([(-2.0, 9.3, 7.4), (2.4, 9.4, 8.8), (4.6, 2.2, 9)], .05, 'filter2', 6)
+    put(w, w.lathe([(0, 0), (.9, 0), (1.15, .3), (1.25, 1.3), (1.3, 1.36), (1.12, 1.36), (1.02, .4), (0, .34)], 'laden', 26, mod=lambda a, i: 1 + .025 * S(13 * a)), (-2.2, 2.9, 7.3)); put(w, w.lathe([(0, 1.5), (.7, 1.2), (1.05, .9)], 'asche', 20), (-2.2, 2.9, 7.3)); [w.tube([(-2.2 + C(a) * 1.18, 4.2, 7.3 + S(a) * 1.18), (-2.2, 4.8, 7.3)], .04, 'filter2', 5) for a in (.5, 2.6, 4.7)]; put(w, w.lathe([(0, -1), (.46, -1), (.5, 0), (.46, 1), (0, 1)], 'laden', 18), (4.7, 2.0, 9), hin(Z)); [w.beam((4.7, 2.0, 9 + q * 1.1), (5.3, 2.7, 9 + q * 1.1), .1, .1, 'dachblech', .01) for q in (-1, 1)]
+    # Leitern, Bohlen, Siebe
+    leiter(w, (3.8, 1.8, 2.6), (.7, 8.6, 2.0)); leiter(w, (8.6, .1, -2.6), (5.4, 3.6, -2.2)); [w.box(5.6, .14, .62, 2.6, 2.9 + .05 * i, -3.6 + i * .7, 'laden', .03, rz=-.05) for i in range(3)]
+    for x, z, a in ((9.4, 5.0, .4), (9.0, 8.4, -.3)):
+        w.at(x, .1, z, 0, a, 0); [w.beam((-1.2, 0, q * 1.1), (.9, 2.5, q * 1.1), .16, .16, 'laden', .02) for q in (-1, 1)]; [w.beam((-1.2 + 2.1 * t, 2.5 * t, -1.1), (-1.2 + 2.1 * t, 2.5 * t, 1.1), .05, .05, 'dachblech', 0) for t in (i / 15 for i in range(16))]; [w.beam((-1.1, .1, q * .22), (.8, 2.4, q * .22), .04, .04, 'dachblech', 0) for q in range(-4, 5)]; [w.beam((.9, 2.5, q * 1.1), (1.7, 0, q * 1.1), .12, .12, 'laden', .02) for q in (-1, 1)]; w.pop(); loseasche(w, x - 1.8, z, 2.6, 2.4, 1.1, int(z))
+    for i in range(6): w.beam((8.2, .2, -5.2 + i * .34), (7.2, 2.3, -5.0 + i * .3), .07, .07, 'laden', .01); w.box(.5, .7, .08, 8.35, .05, -5.2 + i * .34, 'dachblech', .02, rz=.4)
+    for x, z in ((4.6, 4.8), (5.6, -4.6)): w.tube([(x, 1.4, z), (x, 5.2, z)], .08, 'laden', 7); put(w, w.lathe([(0, .3), (.24, .22), (.28, -.1), (.16, -.26), (0, -.26)], 'fenster', 12), (x, 5.4, z))
+    for i in range(8): a = R.uniform(-1.3, 1.3); q = R.uniform(.4, 1.2); brocken(w, 7500 + i, q * 1.2, q * .8, q, (C(a) * R.uniform(12, 14.4) - 1.5, .1, S(a) * 14.5), 3, 9, **TUF)
+    return w
+
+
+def aschepflug():
+    """Aschepflug: ein Raeumschlitten unter Segel. Er hielt den Weg frei, bis der Haufen vor der Schar zu hoch wurde. Das Tuch ist zerrissen, die Asche hat ihn eingeholt."""
+    w = Work(7469); R = w.r; podest(w, 13.4, 19, 9, 7469, ('tuff2', 'asche2'), 'asche', -.6); w.at(-1.2, 1.0, -1, -.05, .1, .07)
+    # Schar: zwei gewoelbte Fluegel, vorn zusammengefuehrt (Fahrtrichtung +z)
+    for q in (-1, 1): haut(w, lambda u, v: (q * 6.4 * u * (1 + .05 * v), -.9 + 4.2 * v, 12.4 - 7.4 * u + (1.5 * (v - .5) ** 2 * 4 - 1.5) * .8), 34, 16, 'dachblech', .3, 'zunder'); [w.beam((q * 6.3 * u, .6 + 1.6 * k, 11.0 - 7.4 * u), (q * 2.4, .9 + 1.2 * k, 5.0 - 2.2 * u), .28, .28, 'laden', .04) for u in (.35, .68, .97) for k in (0, 1)]; w.tube([(q * 6.45 * u, 3.4, 12.4 - 7.4 * u) for u in (i / 8 for i in range(9))], .16, 'laden', 8); w.loft(quer([V((q * 6.4 * u, -.75, 12.5 - 7.4 * u)) for u in (i / 8 for i in range(9))], lambda t: .3, lambda t: .18, 8, 4), 'zunder', 0, .03)
+    w.beam((0, -.8, 12.4), (0, 4.0, 12.7), .5, .7, 'zunder', .08)
+    # Kufen und Deck
+    for q in (-1, 1): w.loft(quer(bogen((q * 3.2, 1.6, 9.6), (q * 3.2, -1.1, 9.4), (q * 3.2, -.6, 6), (q * 3.2, -.6, 3), 9) + [V((q * 3.2, -.6, z)) for z in (0, -4, -8, -11)], lambda t: .5, lambda t: .34, 10, 4), 'zunder', 0, .05); [w.beam((q * 3.2, -.4, z), (q * 2.7, 1.5, z), .3, .5, 'laden', .04) for z in (-9, -5, -1, 3, 6.6)]
+    for i in range(19): w.box(6.2, .2, .86, R.uniform(-.06, .06), 1.62, -10.6 + i * .96, 'laden', .04, ry=R.uniform(-.015, .015))
+    # Kajuete
+    w.loft([[(a * k, 1.7 + h, -7.6 + b * k) for a, b in ngon(2.5, 2.7, 26, 5)] for h, k in ((0, 1), (.2, 1.03), (1.6, 1), (3.0, .96), (3.1, 1.03), (3.4, 1.0))], 'tuffhell', 1, .05, tints=('tuffhell', 'tuff', 'tuffrot'), gap=.08, deep=.05); w.at(0, 0, -7.6); laden(w, 3.5, .1, 1.3, 1.3, 2.46, True); dach(w, 5.1, 5.0, 5.4, 2.6); w.pop(); w.tube([(-1.2, 6.6, -9), (-1.2, 9.2, -9), (-1.5, 9.5, -9)], .22, 'dachblech', 10)
+    # Mast, Rahe, zerrissenes Filtersegel
+    w.tube([(0, .8, -1.2), (.1, 9, -1.3), (.35, 18.4, -1.8)], [.42, .34, .2], 'laden', 14); top = V((.3, 17.4, -1.7)); [w.rope(top, p, .15, .05, 'filter2', 7) for p in ((3.0, 1.7, -10), (-3.0, 1.7, -10), (3.0, 1.7, 6.4), (-3.0, 1.7, 6.4))]; put(w, w.lathe([(0, .4), (.26, .3), (.3, 0), (.18, -.24), (0, -.24)], 'fenster', 12), top + V((.1, 1.3, 0)))
+    w.tube([(-5.8, 16.2, -1.0), (0, 16.4, -1.1), (6.4, 15.7, -1.2)], .19, 'laden', 9); w.tube([(-6.4, 4.9, -.6), (0, 4.6, -.8), (4.2, 5.4, -.8)], .19, 'laden', 9)
+    def tuch(x0, x1, y0, m, seed, riss):
+        def f(u, v): lo = y0 + riss * (.5 + .5 * n3(u * 7, seed)) * 6 + .5 * n3(u * 31, seed); y = 16.0 - (16.0 - lo) * v; x = x0 + (x1 - x0) * u; return (x + .25 * n3(u * 5, v * 4, seed), y, -.9 + 2.5 * S(PI * min(1, v * 1.02)) * (.55 + .45 * S(PI * u)) + .3 * n3(u * 6, v * 9, seed) + (1.6 * v * v * n3(u * 9, 1, seed) if riss else 0))
+        haut(w, f, 34, 44, m, .05, 'filter2'); [w.tube([f(i / 14, v) for i in range(15)], .05, 'filter2', 5) for v in (.2, .42)]
+    tuch(-5.6, -1.9, 5.2, 'filter', 3, 0); tuch(-1.8, 2.2, 5.0, 'filter', 7, .62); tuch(2.3, 6.1, 5.4, 'filter2', 12, 1.15); [w.rope((x, 16, -.9), (x + R.uniform(-.5, .5), R.uniform(4, 9), R.uniform(-1.5, 2.2)), .3, .035, 'filter2', 6) for x in (-1.9, 2.25, 3.4, 5.0, 6.0)]
+    for x, z, s, m in ((1.8, .4, 1.1, 'laden'), (2.0, 2.0, .9, 'filter2'), (-1.9, 2.6, 1.2, 'laden'), (-2.0, -3.2, 1.0, 'dachblech'), (1.9, -4.0, .8, 'tuff')): w.box(s * 1.2, s, s, x, 1.75 + s / 2, z, m, .06, ry=R.uniform(-.4, .4)); w.box(s * 1.1, .12, s * .9, x, 1.8 + s, z, 'asche', .04)
+    w.pop()
+    # der Haufen vor der Schar, die eingeholte Seite, Schaufeln
+    loseasche(w, -.4, 12.6, 9.2, 5.4, 3.4, 31); loseasche(w, -6.2, -3, 5.4, 11, 2.7, 37); loseasche(w, 5.0, 5.4, 4.6, 6, 1.5, 41); loseasche(w, 1.0, -11.8, 6.4, 3.4, 1.3, 43)
+    for i, (x, z) in enumerate(((5.2, 1.2), (5.8, .2), (6.6, 8.6))): w.beam((x, .6, z), (x + .5, 3.1, z + .4), .08, .08, 'laden', .01); w.box(.5, .8, .08, x - .1, .5, z, 'dachblech', .02, rz=-.2)
+    for i in range(9): q = R.uniform(.4, 1.3); brocken(w, 7520 + i, q * 1.2, q * .8, q, (R.uniform(4, 9), .05, R.uniform(-12, 14)), 3, 9, **TUF)
+    return w
+
+
 KIT = {f.__name__: f for f in (tiegeltor, giessturm, formkasten, schildkuppel, orgelwand, spratzkegel, basaltfaecher, stricklava, basaltstumpf, glutlampe, weiser_magma, kachelrippe, schmelzrinne, ringguss,
-                               pegeltor, pegelturm, aschehaus, filterhaus, tuffwand, glasfluegel, fumarolen, bimsfeld, glasbruch, aschelaterne, weiser_ashfall, tuffrippe, arkade, bombenkrater)}
+                               pegeltor, pegelturm, aschehaus, filterhaus, tuffwand, glasfluegel, fumarolen, bimsfeld, glasbruch, aschelaterne, weiser_ashfall, tuffrippe, arkade, bombenkrater,
+                               fehlguss, ringstapel, ascheschacht, aschepflug)}
 
 if __name__ == '__main__': bauen(KIT)

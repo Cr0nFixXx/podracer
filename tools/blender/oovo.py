@@ -19,6 +19,8 @@ from ando import bogen, gewoelbe, put, quer
 T.MATS += [('blech', 0x9a9da2, .5, 0, 0), ('blech2', 0x74787f, .56, 0, 0), ('blech3', 0x54585e, .6, 0, 0), ('druck', 0x3b3f46, .55, 1, 0), ('signal', 0xb9822a, .58, 0, 0), ('scheibe', 0x12161b, .08, 3, 0), ('zelllicht', 0xffcf8c, 1, 4, 0), ('suchlicht', 0xe6f1ff, 1, 4, 0),
            ('regolith', 0x77756f, .97, 2, 0), ('brekzie', 0x646360, .93, 2, 0), ('brekzie2', 0x5a5959, .92, 2, 0), ('auswurf', 0x7c7a74, .96, 2, 0),
            ('folie', 0xc99a3a, .26, 1, 0), ('folie2', 0xa06a2a, .34, 1, 0), ('rost', 0x6d4430, .82, 0, 0), ('huelle', 0x8a8279, .64, 0, 0), ('huelle2', 0x5d564f, .68, 0, 0), ('innen', 0x191716, .9, 0, 0), ('grube', 0x48433f, .94, 2, 0), ('grube2', 0x3e3a37, .93, 2, 0), ('ader', 0x9a5b34, .5, 1, 0), ('staub', 0x5d564e, .97, 2, 0), ('notlicht', 0xff8a48, 1, 4, 0), ('kalt', 0xa9d4ff, 1, 4, 0), ('plane', 0x7a6a55, .92, 3, 0), ('seil', 0x8d8270, .95, 3, 0)]
+# Nur beim eigenen Lauf: ilum.py und malastare.py laden diese Datei mit, dort wuerden drei Stoffe mehr alle folgenden Nummern verschieben (2QD)
+if __name__ == '__main__': T.MATS += [('algen', 0x26452a, .1, 0, 0), ('algen2', 0x3a5c33, .12, 0, 0), ('algenlicht', 0xa9d48c, 1, 4, 0)]
 T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 MI = T.MI
 C, S = math.cos, math.sin
@@ -417,8 +419,153 @@ def grubenstempel():
     return w
 
 
+# ---------------------------------------------------------------- Erzaehlorte auf leerem Land (2QD, 31.12.2026)
+def ringwall(w, rx, rz, h, breit, seed, mat='auswurf', mat2='regolith', x=0., z=0., n=120, tief=3.2, offen=None):
+    """Ringwall um einen Einschlag oder eine Grube, geschlossener Koerper. offen: Winkel, an dem der Wall fast eben ist."""
+    prof = ((1 - breit * 1.1, -tief), (1 - breit * .95, -.5), (1 - breit * .6, .22), (1 - breit * .28, .72), (1, 1.0), (1 + breit * .32, .74), (1 + breit * .7, .3), (1 + breit * 1.15, .02), (1 + breit * 1.4, -tief)); bm = bmesh.new(); g = []
+    for i in range(n):
+        a = i / n * 2 * PI; q = 1 + .10 * noise.noise(V((C(a) * 1.7, S(a) * 1.7, seed))) + .035 * noise.noise(V((C(a) * 6, S(a) * 6, seed))); k = h * (1 + .42 * noise.noise(V((C(a) * 2.6, S(a) * 2.6, seed + 5)))); k *= 1 - .8 * max(0, C(a - offen)) ** 10 if offen is not None else 1
+        g.append([bm.verts.new((x + C(a) * rx * p * q, y if y < 0 else y * k + .16 * noise.noise(V((C(a) * p * 9, y * 3, S(a) * p * 9 + seed))), z + S(a) * rz * p * q)) for p, y in prof])
+    m = len(prof)
+    for i in range(n):
+        for j in range(m): bm.faces.new((g[i][j], g[i][(j + 1) % m], g[(i + 1) % n][(j + 1) % m], g[(i + 1) % n][j]))
+    ob = w.add(bm, mat, 0)
+    for f in ob.data.polygons: f.material_index = MI[mat2 if noise.noise(f.center * .5 + V((seed, 0, 0))) > .08 else mat]
+    return ob
+
+
+def bruchkapsel():
+    """Bruchkapsel: eine Zelle riss beim Umladen aus ihrem Traeger. Sie liegt mit der offenen Seite zur Bahn im eigenen Krater. Wer darin sass, hat aus Folie ein Zelt gebaut und das Notlicht wieder angeklemmt."""
+    w = Work(4231); R = w.r; ringwall(w, 11.5, 12.5, 2.3, .42, 4231, offen=.15); brocken(w, 4232, 7.4, 1.0, 8.2, ('brekzie', 'brekzie2'), 5, 6, 12, 'regolith', -.7); brocken(w, 4230, 6.4, 3.0, 5.6, ('brekzie', 'brekzie2'), 5, 12, 6, 'regolith', 0, 1.0, (-5.2, .6, -.4)); brocken(w, 4229, 3.4, 2.6, 4.4, ('brekzie', 'brekzie2'), 5, 11, 4, 'regolith', 0, 1.0, (1.6, .9, -.6))
+    w.at(-6.8, 3.2, -1.4, .2, .28, .3); wabe(w, 12.4, 4.3, 'blech', 2)
+    for x in (2.6, 5.4, 9.2): w.loft([six(x, 4.3, 1.03), six(x + .3, 4.3, 1.03)], 'druck', 0, .04)
+    for k in range(6):  # Leitungen und Kaesten auf den Seiten
+        a = PI / 6 + k * PI / 3; o = V((0, S(a), C(a))) * 4.3 * .87; t = V((0, C(a), -S(a))); m = achse((1, 0, 0), o, t if k % 2 else -t)
+        for x, b, h, l, f in ((3.7, 1.5, .5, 1.3, 'blech2'), (6.6, 2.2, .3, 1.7, 'blech3'), (8.3, .7, .7, .9, 'signal' if k == 1 else 'druck')):
+            if R.random() < .8: put(w, w.box(1.8 if x > 6 else 1.2, h, b, 0, 0, 0, f, .06), V((x, 0, 0)) + o + t * R.uniform(-.7, .7), Matrix((V((1, 0, 0)), o.normalized(), t)).transposed().to_4x4())
+        w.tube([V((x, 0, 0)) + o * 1.02 + t * 1.5 for x in (.6, 4, 8, 11.6)], .1, 'druck', 8)
+    for a, b in ((.9, .5), (-.2, 1.0), (.35, -1.0)):  # abgerissene Greifer des Traegers
+        p = V((4.6, a * 4.2, b * 4.0)); w.loft(quer(bogen(p, p * 1.25, p * 1.25 + V((3, .8, 0)), p * 1.12 + V((4.6, 1.8, 0)), 9), lambda q: .5 - .2 * q, lambda q: .42 - .14 * q, 8, 9), 'signal', 1, .05, tints=('signal', 'blech3', 'blech3'), gap=.09, deep=.07); [put(w, w.lathe([(0, -.55), (.5, -.55), (.58, -.3), (.58, .3), (.5, .55), (0, .55)], 'druck', 18), q, hin((.1, b, a))) for q in (p * 1.1, p * 1.25 + V((2.2, .7, 0)))]
+    for a in range(9): q = a / 9 * 2 * PI; p = V((12.0, S(q) * 3.4, C(q) * 3.3)); w.tube(bogen(p, p + V((1.2, 0, 0)), p + V((2.2, -.6, R.uniform(-1, 1))), p + V((2.4, -R.uniform(1, 2.6), R.uniform(-1.4, 1.4))), 8), .07, ('druck', 'signal', 'blech3')[a % 3], 6)
+    w.box(.16, 4.4, 4.4, 9.4, 0, 0, 'blech3', .04); [w.box(1.9, .24, 1.6, 10.4, -1.7 + i * 1.75, 1.8, 'plane', .06) for i in range(3)]; [w.box(.12, .5, .9, 9.52, y, z, 'zelllicht', .02) for y, z in ((1.6, -1.4), (.2, -1.4))]; w.box(1.4, 1.7, .9, 10.4, -1.9, -1.9, 'blech2', .06)
+    for k in range(6): a = k * PI / 3 + PI / 6; put(w, w.lathe([(0, .3), (.2, .26), (.3, .08), (.3, -.1), (0, -.1)], 'notlicht' if k % 2 else 'zelllicht', 14), (11.9, S(a) * 3.9, C(a) * 3.9), hin((1, 0, 0))); put(w, w.lathe([(.28, -.16), (.42, -.12), (.42, .04), (.28, .06)], 'druck', 14), (11.9, S(a) * 3.9, C(a) * 3.9), hin((1, 0, 0)))
+    w.box(.7, .34, .34, 6.4, 4.55, .4, 'druck', .05); put(w, w.lathe([(0, .62), (.24, .52), (.32, .2), (.32, 0), (0, 0)], 'notlicht', 16), (6.4, 4.7, .4)); w.pop()
+    w.tube([(6.6, -1.4, 5.6), (6.6, 8.2, 5.6)], .11, 'druck', 8); [w.beam((6.6, 3.4, 5.6), (6.6 + C(a) * 1.8, -.4, 5.6 + S(a) * 1.8), .1, .1, 'druck', .02) for a in (.4, 2.5, 4.6)]; [(w.box(.5, .8, 1.1, 6.6, 8.3, 5.6 + q * .75, 'blech3', .05, ry=q * .3), w.box(.08, .6, .9, 6.88, 8.3, 5.6 + q * .75, 'zelllicht', .02, ry=q * .3)) for q in (-1, 1)]
+    # Duesenkranz, beim Aufschlag abgerissen
+    w.at(1.6, .7, 9.6, .9, .4, .5); put(w, w.lathe([(0, -1.0), (1.5, -1.0), (1.9, -.4), (1.9, .2), (1.4, .5), (0, .5)], 'blech3', 28), (0, 0, 0)); [put(w, w.lathe([(.22, 0), (.34, -.4), (.62, -1.1), (.78, -1.6), (.7, -1.6), (.5, -1.0), (.2, -.3)], 'druck', 20), (C(a) * 1.0, -.9, S(a) * 1.0)) for a in (.3, 1.87, 3.44, 5.0)]; w.pop()
+    # Zelt aus Folie an der offenen Seite, davor Licht, Kisten, ein Stuhl aus Blech
+    P = [V((3.4, 4.2, -8.4)), V((8.6, 3.0, -8.8)), V((8.9, 2.7, -3.2)), V((3.9, 5.2, -2.8))]; plane(w, *P, .9, 'folie', 'folie2', 3, 34, 26); plane(w, P[0], P[1], (9.0, .2, -10.2), (3.0, .2, -10.4), .4, 'folie', 'folie2', 5, 28, 18); plane(w, P[1], P[2], (10.4, .2, -2.6), (10.2, .2, -9.6), .4, 'folie', 'folie2', 8, 28, 18)
+    for p in P: w.tube([p + V((0, .25, 0)), V((p.x, -1.4, p.z))], .1, 'druck', 8)
+    [w.rope(a, b, .08, .035, 'seil', 6) for a, b in ((P[1], (11.4, -.1, -12.0)), (P[2], (12.2, -.1, -1.2)), (P[0], (1.4, .4, -12.4)))]; put(w, w.lathe([(0, .3), (.22, .22), (.26, -.1), (.16, -.24), (0, -.24)], 'notlicht', 12), (6.2, 3.1, -5.8)); w.rope((3.6, 5.0, -4.6), (6.2, 3.4, -5.8), .1, .03, 'seil', 6)
+    for x, z, s, m in ((5.2, -7.6, 1.2, 'blech2'), (6.4, -7.9, .9, 'signal'), (5.0, -6.2, .8, 'blech'), (7.2, -4.2, 1.0, 'blech3'), (7.4, -5.4, .7, 'blech2')): w.box(s * 1.2, s, s, x, s * .5 + .1, z, m, .07, ry=R.uniform(-.5, .5))
+    for i in range(12): a = R.uniform(-1.4, 1.5); d = R.uniform(8, 13.4); w.box(R.uniform(.8, 2.1), .08, R.uniform(.6, 1.5), C(a) * d, .75 - .03 * d + R.uniform(0, .3), S(a) * d, R.choice(('blech', 'blech2', 'blech3', 'signal')), .02, R.uniform(-.5, .5), R.uniform(0, 3), R.uniform(-.5, .5))
+    for i in range(9): a = R.uniform(0, 6.28); q = R.uniform(.5, 1.5); brocken(w, 4240 + i, q * 1.2, q, q * 1.1, ('brekzie', 'brekzie2'), 3, 9, 2, 'regolith', at=(C(a) * 12.6, .5, S(a) * 13.6))
+    return w
+
+
+def kette(w, x, r, z0, z1, y, breit=1.5, glied=.62, weg=(), mat='druck'):
+    """Raupenkette um zwei Raeder, laengs z. weg: Anteil der Laufflaeche (von, bis), der fehlt."""
+    L = z1 - z0; U = 2 * L + 2 * PI * r; n = round(U / glied)
+    for i in range(n):
+        s = i / n * U
+        if weg and weg[0] < i / n < weg[1]: continue
+        if s < L: p, a = V((x, y - r, z0 + s)), 0
+        elif s < L + PI * r: q = (s - L) / r; p, a = V((x, y - C(q) * r, z1 + S(q) * r)), -q
+        elif s < 2 * L + PI * r: p, a = V((x, y + r, z1 - (s - L - PI * r))), PI
+        else: q = (s - 2 * L - PI * r) / r; p, a = V((x, y + C(q) * r, z0 - S(q) * r)), PI - q
+        w.box(breit, .16, glied * .86, p.x, p.y, p.z, mat, .03, rx=a); u = V((0, C(a), S(a))); w.box(breit * .9, .16, .13, p.x, p.y - u.y * .14, p.z - u.z * .14, 'blech3', .02, rx=a)
+    for z in (z0, z1): put(w, w.lathe([(0, -breit * .3), (r * .5, -breit * .34), (r * .56, -breit * .2), (r * .82, -breit * .2), (r * .9, -breit * .3), (r * .9, breit * .3), (r * .82, breit * .2), (r * .56, breit * .2), (r * .5, breit * .34), (0, breit * .3)], 'blech3', 30, mod=lambda a, i: 1 - (.05 * (S(12 * a) > .3) if i in (4, 5) else 0)), (x, y, z), hin((1, 0, 0)))
+    m = max(2, round(L / 1.5))
+    for i in range(1, m): z = z0 + L * i / m; put(w, w.lathe([(0, -breit * .28), (r * .44, -breit * .28), (r * .5, 0), (r * .44, breit * .28), (0, breit * .28)], 'blech2', 20), (x, y - r * .42, z), hin((1, 0, 0)))
+
+
+def wachraupe():
+    """Wachraupe: Streife des Blocks, in einen alten Krater gerutscht. Eine Kette ist abgesprungen und liegt daneben. Aufgebockt, halb ausgeschlachtet, aber das Suchlicht brennt noch."""
+    w = Work(4237); R = w.r; ringwall(w, 9.5, 13.5, 1.5, .5, 4237, x=-2, offen=.0); brocken(w, 4238, 6.6, .9, 10, ('brekzie', 'brekzie2'), 5, 5, 14, 'regolith', -.7, at=(-2, 0, 0)); w.at(-.8, 1.7, 0, .07, .16, -.13)
+    kette(w, -3.5, 1.35, -5.6, -1.0, .2); kette(w, -3.5, 1.35, 1.0, 5.6, .2); kette(w, 3.5, 1.35, -5.6, -1.0, .2); kette(w, 3.5, 1.35, 1.0, 5.6, .2, weg=(.02, .99))
+    for q in (-1, 1):
+        for z in (-3.3, 3.3): w.loft([[(q * x, y, z + a) for a, y in ((-3.9, .7), (-3.1, 1.9), (3.1, 1.9), (3.9, .7), (3.3, .35), (-3.3, .35))] for x in (2.6, 4.45)], 'blech', 1, .05, tints=('blech', 'blech', 'blech2'), gap=.07, deep=.04); w.beam((q * 2.2, 1.0, z), (q * 3.5, .2, z), .7, .7, 'druck', .06)
+    # Wanne und Kabine, sechseckig wie alles im Block
+    sek = lambda z, b, u, o, m: [(x, y, z) for x, y in ((b, m), (b * .82, o), (b * .3, o + .12), (-b * .3, o + .12), (-b * .82, o), (-b, m), (-b * .78, u), (-b * .3, u - .1), (b * .3, u - .1), (b * .78, u))]
+    w.loft([sek(z, b, u, o, m) for z, b, u, o, m in ((-7.4, 1.7, 1.3, 2.7, 2.0), (-6.8, 2.5, .9, 3.4, 2.1), (-4, 2.75, .8, 3.7, 2.2), (-1, 2.8, .8, 3.8, 2.2), (2, 2.8, .8, 3.8, 2.2), (4.6, 2.75, .8, 3.7, 2.2), (6.9, 2.4, 1.0, 3.2, 2.1), (7.7, 1.6, 1.4, 2.6, 2.0))], 'blech', 1, .05, tints=('blech', 'blech', 'blech2'), gap=.09, deep=.05, skip=.05)
+    w.loft([sek(z, b, 3.5, o, 4.6) for z, b, o in ((1.6, 1.8, 5.3), (2.2, 2.2, 5.9), (4.6, 2.2, 5.9), (5.9, 1.9, 5.2), (6.3, 1.5, 4.7))], 'blech2', 1, .05, tints=('blech2', 'blech2', 'blech'), gap=.07, deep=.04)
+    for q in (-1, 1): w.box(.1, .62, 1.9, q * 2.13, 5.0, 3.5, 'scheibe', .02, rz=q * .22); w.box(.12, .16, 2.3, q * 2.24, 5.42, 3.5, 'druck', .02); w.box(.14, .1, 1.1, q * 2.18, 4.56, 3.4, 'zelllicht', .02)
+    w.box(2.5, .55, .1, 0, 5.02, 6.02, 'scheibe', .02, rx=.55); w.box(3.6, .5, .9, 0, 2.3, 7.9, 'signal', .06); [w.box(.5, .4, .14, q * 1.3, 2.9, 7.75, 'suchlicht' if q > 0 else 'scheibe', .03) for q in (-1, 1)]; [w.box(5.4, .07, .3, 0, 3.87 - .02 * i, -4.6 + i * 1.3, 'signal' if i == 1 else 'blech3', .02) for i in range(4)]
+    # Turm mit Suchlicht
+    put(w, w.lathe([(1.5, 3.7), (1.6, 4.1), (1.2, 4.5), (.7, 4.7), (0, 4.7)], 'blech3', 28), (0, 0, -2.4)); gitter(w, (0, 4.6, -2.4), (0, 9.4, -2.6), .55, .4, 5, 'druck', .1); w.box(1.9, .3, 1.9, 0, 9.5, -2.6, 'blech2', .06); strahler(w, .3, 10.6, -2.5, (.86, -.2, .46), 1.15); [w.beam((q * .95 + .1, 9.6, -2.9 + .35 * q), (q * .95 + .1, 10.7, -2.6 + .35 * q), .2, .34, 'druck', .04) for q in (-1, 1)]; [w.tube([(q * .5, 9.6, -3.2), (q * .5, 12.6, -3.3)], .04, 'druck', 6) for q in (-1, 1)]
+    # offener Motorraum, Klappe steht hoch
+    w.box(2.9, .2, 2.4, 0, 3.86, -5.4, 'innen', .02); [put(w, w.lathe([(0, -1.0), (.5, -1.0), (.56, -.8), (.56, .8), (.5, 1.0), (0, 1.0)], ('druck', 'signal', 'druck')[i], 18), (-.9 + i * .9, 4.15, -5.4), hin(Z)) for i in range(3)]; w.box(3.0, .14, 2.6, 0, 5.1, -6.9, 'blech', .05, rx=-1.15); [w.beam((q * 1.3, 3.9, -6.2), (q * 1.3, 5.2, -6.6), .08, .08, 'druck', .01) for q in (-1, 1)]; [w.tube(bogen((R.uniform(-1, 1), 4.3, -5), (2, 5.2, -5.2), (2.9, 4, -5.6), (3.0 + .2 * i, 1.6, -6.4), 9), .06, ('signal', 'druck', 'blech3')[i], 6) for i in range(3)]
+    w.pop()
+    # Boecke, abgesprungene Kette, Werkzeug
+    for z in (2.6, 5.0): [w.beam((3.4 + a, -1, z + b), (3.2 + a * .3, 2.1, z + b * .3), .2, .2, 'signal', .03) for a in (-.7, .7) for b in (-.7, .7)]; w.box(1.0, .25, 1.0, 3.2, 2.15, z, 'druck', .05)
+    for i in range(24): t = i / 23; p = V((6.6 + 1.5 * S(t * 4.4), .62 + .05 * (i % 2), -2.6 + 10.4 * t + .8 * S(t * 7))); d = V((6.6 * C(t * 4.4), 0, 10.4 + 5.6 * C(t * 7))); w.box(1.5, .17, .54, p.x, p.y, p.z, 'druck', .03, R.uniform(-.1, .1), math.atan2(d.x, d.z), R.uniform(-.08, .08))
+    put(w, w.lathe([(0, -.4), (.6, -.4), (.68, -.2), (1.1, -.2), (1.22, -.4), (1.22, .4), (1.1, .2), (.68, .2), (.6, .4), (0, .4)], 'blech3', 30), (8.6, .75, -3.4), hin((.2, 1, .12)))
+    for x, z, s, m in ((5.8, 9.4, 1.1, 'signal'), (7.0, 9.8, .8, 'blech2'), (5.6, 10.8, .7, 'blech')): w.box(s * 1.3, s * .8, s, x, s * .4 + .3, z, m, .06, ry=R.uniform(0, 1))
+    for x, z in ((8.2, 7.2), (7.8, -6.4)): [w.beam((x, 2.5, z), (x + C(a) * .7, 0, z + S(a) * .7), .07, .07, 'druck', .01) for a in (0, 2.1, 4.2)]; w.box(.3, .5, .7, x, 2.7, z, 'blech3', .04); w.box(.06, .36, .54, x - .18, 2.7, z, 'zelllicht', .01)
+    for i in range(7): a = R.uniform(-1, 1.2) + (PI if i % 2 else 0); q = R.uniform(.5, 1.4); brocken(w, 4260 + i, q * 1.2, q, q * 1.1, ('brekzie', 'brekzie2'), 3, 9, 2, 'regolith', at=(-2 + C(a) * 10, .4, S(a) * 14.4))
+    return w
+
+
+def bohrkrone():
+    """Bohrkrone: der Vortrieb kam hier wieder ans Licht und blieb stecken. 14 m Durchmesser, die Haelfte der Rollen fehlt. Im Schild wohnt jemand, vor der Krone haengt sein Licht."""
+    w = Work(4243); R = w.r; brocken(w, 4243, 11, 9.5, 14, ('grube', 'grube2'), 6, 17, 5, 'staub', 1.0, 1.0, (-10.5, 0, 0)); brocken(w, 4244, 6, 4.4, 5.4, ('grube', 'grube2'), 5, 14, 3, 'staub', 0, 1.0, (-3.6, 0, 9.6)); brocken(w, 4245, 5, 3.4, 5.8, ('grube', 'grube2'), 5, 14, 3, 'staub', 0, 1.0, (-3.4, 0, -10.2)); w.at(-3.2, 4.2, 0, 0, .1, .11); rr = 6.7
+    kreis = lambda x, r: [(x, S(a) * r, C(a) * r) for a in (k / 40 * 2 * PI for k in range(40))]
+    w.loft([kreis(x, r) for x, r in ((-7, rr), (-5, rr), (-3, rr), (-1, rr), (1, rr), (3, rr), (4.6, rr), (5.2, rr * 1.03), (6.0, rr * 1.03))], 'huelle', 1, .05, tints=('huelle', 'huelle2', 'rost'), gap=.1, deep=.06, skip=.05); w.loft([kreis(5.9, rr * .97), kreis(6.02, rr * .95)], 'innen', 0, 0)
+    for x in (-2.0, 2.0): put(w, w.lathe([(rr + .02, -.3), (rr + .34, -.24), (rr + .34, .24), (rr + .02, .3)], 'rost', 72), (x, 0, 0), hin((1, 0, 0)))
+    # Bohrkopf: gewoelbtes Rad aus acht Armen, Rand, Rollen
+    kopf = lambda r: 8.4 - .035 * r * r
+    put(w, w.lathe([(rr - .1, 0), (rr + .15, .2), (rr + .15, 1.1), (rr - .5, 1.7), (rr - 1.0, 1.5), (rr - .7, .2), (rr - .1, 0)], 'huelle2', 96, mod=lambda a, i: 1 + (.018 * (S(24 * a) > .2) if i in (1, 2) else 0)), (5.7, 0, 0), hin((1, 0, 0))); put(w, w.lathe([(0, 1.0), (.9, .9), (1.6, .4), (1.9, -.3), (1.9, -1.4), (0, -1.4)], 'rost', 40), (8.4, 0, 0), hin((1, 0, 0)))
+    for k in range(8):
+        a = k / 8 * 2 * PI + .2; u = V((0, S(a), C(a))); t = V((0, C(a), -S(a))); w.loft([[V((kopf(r) + dx, 0, 0)) + u * r + t * b for dx, b in ((0, -.62), (.2, -.5), (.2, .5), (0, .62), (-1.3, .5), (-1.3, -.5))] for r in (1.4, 2.6, 3.8, 5.0, 6.2)], 'huelle', 1, .05, tints=('huelle', 'huelle', 'rost'), gap=.07, deep=.04)
+        for j, r in enumerate((2.3, 3.3, 4.3, 5.3, 6.2)):
+            p = V((kopf(r) + .28, 0, 0)) + u * r
+            if R.random() < .3: w.box(.4, .9, .5, p.x - .1, p.y, p.z, 'innen', .04, rx=-a); continue
+            m = Matrix((u, t, V((1, 0, 0)))).transposed().to_4x4(); put(w, w.lathe([(0, -.34), (.3, -.34), (.34, -.12), (.66, -.05), (.7, 0), (.66, .05), (.34, .12), (.3, .34), (0, .34)], 'druck' if j % 2 else 'ader', 22), p, hin(u)); [w.beam(p + u * q * .4 - t * .5, p + u * q * .4 + t * .5, .16, .5, 'huelle2', .03) for q in (-1, 1)]
+        for r in (3.0, 4.9): a2 = a + PI / 8; u2 = V((0, S(a2), C(a2))); w.beam(V((kopf(r) - .5, 0, 0)) + u * r, V((kopf(r) - .5, 0, 0)) + V((0, S(a + PI / 4), C(a + PI / 4))) * r, .5, .3, 'rost', .04)
+    for k in range(5): a = -.9 + k * .22; w.tube([V((8.5 + .1 * q, -2.0 - q * .9, a * 5 + .1 * S(q * 2 + k))) for q in range(5)], .09, 'rost', 6)
+    # Wohnung im Schild: Kapsel, Treppe, Folie, Licht
+    w.at(1.2, 2.2, 6.2, 0, -.9, 0); wabe(w, 5.6, 1.9, 'huelle', 0, 'rost', 'notlicht'); w.pop(); w.pop()
+    for i in range(9): w.box(1.7, .16, .5, 2.6 + i * .16, 4.6 - i * .55, 9.0 + i * .52, 'rost', .03, ry=.2)
+    for q in (-.8, .8): w.beam((2.6 + q, 5.2, 8.7), (4.0 + q, .2, 13.6), .12, .22, 'huelle2', .03); w.beam((2.6 + q, 6.2, 8.7), (4.0 + q, 1.2, 13.6), .07, .07, 'rost', .01)
+    A = [V((3.4, 9.6, 5.6)), V((8.4, 6.2, 9.4)), V((7.6, 5.4, 15.4)), V((1.6, 7.4, 14.6))]; plane(w, *A, 1.4, 'folie', 'folie2', 13, 36, 28); [w.tube([p, V((p.x + .2, -1.6, p.z + .3))], .12, 'rost', 8) for p in A[1:]]; [w.rope(p, q, .1, .04, 'seil', 7) for p, q in ((A[1], (11, 0, 8)), (A[2], (10, 0, 17.4)), (A[3], (-.6, 1.6, 17)))]
+    L = [V((6.3, 10.2, -5.2)), V((8.6, 7.2, 0)), V((8.4, 6.2, 9.4))]; [w.rope(a, b, .5, .035, 'seil', 10) for a, b in zip(L, L[1:])]; [put(w, w.lathe([(0, .2), (.15, .15), (.18, -.08), (0, -.2)], 'notlicht', 10), a.lerp(b, t) - V((0, .5 * 4 * t * (1 - t) + .22, 0))) for a, b in zip(L, L[1:]) for t in (.2, .5, .8)]
+    for x, z, s, m in ((5.2, 12.4, 1.2, 'huelle2'), (6.3, 13.4, .9, 'rost'), (5.0, 14.4, 1.0, 'huelle'), (7.0, 11.0, .7, 'folie2')): w.box(s * 1.2, s, s, x, s * .5 - .05, z, m, .06, ry=R.uniform(0, 1))
+    for i in range(15): a = R.uniform(-1.2, 1.2); q = R.uniform(.5, 1.7); brocken(w, 4280 + i, q * 1.2, q * .8, q * 1.1, ('grube', 'grube2'), 3, 9, 2, 'staub', at=(5.4 + C(a) * R.uniform(1, 5.4), .1, S(a) * 9 - 1.5))
+    for x, z, a in ((8.4, -8.2, .5), (6.8, -11.4, 1.7)): put(w, w.lathe([(0, -.34), (.3, -.34), (.34, -.12), (.66, -.05), (.7, 0), (.66, .05), (.34, .12), (.3, .34), (0, .34)], 'druck', 22, bevel=0), (x, .5, z), hin((S(a), .9, C(a))))
+    return w
+
+
+def algenwand():
+    """Algenwand: elf Roehren aus altem Kanzelglas, darin Algen. So machen die Zurueckgelassenen ihre Luft. Ein Spiegel aus Blechresten wirft Sonne darauf, zwei Druckkugeln sammeln, was entsteht."""
+    w = Work(4249); R = w.r; brocken(w, 4249, 7.5, 1.5, 15.5, ('grube', 'grube2'), 5, 8, 6, 'staub', -.8, 1.0, (-2, 0, 0)); x0 = 1.6
+    for z in (-9.4, -4.7, 0, 4.7, 9.4): gitter(w, (x0 - 1.5, -2.4, z), (x0 - 1.7, 11.2, z), .38, .3, 7, 'rost', .11); w.beam((x0 - 1.5, 9.8, z), (x0 - 6.6, .4, z), .22, .3, 'huelle2', .04)
+    for y in (1.0, 10.6): w.box(1.1, .5, 20.6, x0 - .9, y, 0, 'huelle2', .06); w.tube([(x0 - .2, y + (.5 if y < 5 else -.5), z) for z in (-10.4, -5, 0, 5, 10.4)], .34, 'huelle', 14)
+    for i in range(11):
+        z = -9 + i * 1.8; leer = i in (3, 8); r = .66; m = 'scheibe' if leer else ('algen', 'algen2', 'algen')[i % 3]; put(w, w.lathe([(0, 0), (r * .9, 0), (r, .1), (r, 7.6), (r * .9, 7.7), (0, 7.7)], m, 28, mod=lambda a, q: 1), (x0, 1.9, z))
+        for y in (1.7, 4.4, 7.1, 9.6): put(w, w.lathe([(r * .98, -.18), (r + .12, -.14), (r + .12, .14), (r * .98, .18)], 'druck', 26), (x0, y, z))
+        [w.tube([(x0 - .2, q, z), (x0, q + (.4 if q < 5 else -.4), z)], .16, 'huelle', 10) for q in (1.5, 10.1)]; w.box(.1, 6.6, .16, x0 - .86, 5.6, z, 'scheibe' if leer else 'algenlicht', .01)
+        if not leer: [put(w, w.lathe([(0, .09), (.09, 0), (0, -.09)], 'algenlicht', 8), (x0 + r * .99 * C(a), 2.2 + R.uniform(.2, 7), z + r * .99 * S(a))) for a in (R.uniform(-1.3, 1.3) for _ in range(5))]
+        if i == 8: [w.beam((x0 + .2, 5.6, z + q), (x0 + .5, 5.6 + R.uniform(.4, 1.6), z + q * 2), .07, .03, 'scheibe', 0) for q in (-.4, -.1, .3)]
+    # Druckkugeln und Leitungen
+    for z, r in ((-13.6, 2.5), (13.4, 2.1)): put(w, w.lathe([(0, -r)] + [(r * C(a), r * S(a)) for a in (-PI / 2 + PI * k / 20 for k in range(1, 20))] + [(0, r)], 'huelle', 40), (-1.6, r + .7, z)); put(w, w.lathe([(r * .97, -.24), (r * 1.06, -.2), (r * 1.06, .2), (r * .97, .24)], 'rost', 44), (-1.6, r + .7, z)); [w.beam((-1.6 + C(a) * r * .75, r * .5 + .7, z + S(a) * r * .75), (-1.6 + C(a) * r * .95, -1.6, z + S(a) * r * .95), .24, .24, 'rost', .04) for a in (.7, 2.3, 3.9, 5.5)]; w.tube(bogen((-1.6, 2 * r + .7, z), (-1.6, 2 * r + 2.6, z), (x0 - .2, 10, z * .9), (x0 - .2, 10.1, z * .76), 12), .2, 'huelle2', 10); put(w, w.lathe([(0, -.1), (.5, -.1), (.56, 0), (.5, .1), (0, .1)], 'ader', 18), (.2, r + 1.4, z + (1.2 if z < 0 else -1.2)), hin((1, .2, 0)))
+    # Dach aus Folie bis hinter die Wand
+    plane(w, (x0 + .9, 11.7, -10.6), (x0 + .7, 11.4, 0), (-7.4, 1.6, .4), (-7.0, 1.2, -11.0), 1.1, 'folie', 'folie2', 21, 40, 30); plane(w, (x0 + .7, 11.4, 0), (x0 + 1.0, 11.8, 10.6), (-7.2, 1.0, 11.2), (-7.4, 1.6, .4), 1.1, 'folie', 'folie2', 27, 40, 30)
+    # Spiegel aus Blechresten
+    w.tube([(7.4, -1.6, 10.6), (7.4, 3.6, 10.6)], .2, 'rost', 10); w.at(7.2, 4.9, 10.6, .1, .25, .85)
+    for i in range(5):
+        for j in range(4):
+            if (i, j) not in ((4, 3), (0, 3)): w.box(1.05, .06, 1.05, (i - 2) * 1.12, .05 * ((i - 2) ** 2 + (j - 1.5) ** 2), (j - 1.5) * 1.12, R.choice(('scheibe', 'blech', 'blech')), .02, R.uniform(-.04, .04) - (j - 1.5) * .09, 0, (i - 2) * .09)
+    [w.beam((-2.6, -.18, z), (2.6, -.18, z), .14, .14, 'rost', .02) for z in (-1.2, 1.2)]; [w.beam((x, -.18, -2), (x, -.18, 2), .14, .14, 'rost', .02) for x in (-1.6, 1.6)]; w.pop()
+    # Bank, Kannen, Kisten
+    w.box(1.3, .16, 5.2, 5.0, 1.0, -4.2, 'huelle2', .04); [w.box(1.0, 1.1, .16, 5.0, .45, z, 'rost', .03) for z in (-6.4, -2.0)]; [put(w, w.lathe([(0, 0), (.3, 0), (.34, .1), (.34, .7), (.16, .95), (.16, 1.1), (0, 1.1)], ('algen', 'huelle', 'algen2', 'folie2')[i], 16), (5.0 + R.uniform(-.3, .3), 1.08, -6.0 + i * 1.1)) for i in range(4)]
+    for x, z, s, m in ((4.6, 2.6, 1.1, 'huelle'), (5.8, 3.4, .8, 'rost'), (4.4, 4.4, .9, 'huelle2'), (5.4, -8.6, 1.0, 'folie2')): w.box(s * 1.2, s, s, x, s * .5 - .1, z, m, .06, ry=R.uniform(0, 1))
+    for i in range(10): a = R.uniform(-1.2, 1.2); q = R.uniform(.4, 1.3); brocken(w, 4290 + i, q * 1.2, q * .8, q * 1.1, ('grube', 'grube2'), 3, 9, 2, 'staub', at=(3 + C(a) * R.uniform(2, 6), 0, S(a) * 13))
+    return w
+
+
 KIT = {f.__name__: f for f in (wabenturm, zellenriegel, wachnadel, schleusentor, dockarm, kuehlfaecher, foerderkran, erzlaster, containerstapel, bahnleuchte, weiser_oovo, druckspant, kraterwand, zackenberg, findling, splitterfels,
-                               schaufelrad, wrackblock, rumpfspant, folienhaus, spiegelblume, krantor, lichtgalgen, strossenwand, grubenzahn, kluftblock, schlacke, kapselrest, lorenzug, notlampe, weiser_executioner, grubenstempel)}
+                               schaufelrad, wrackblock, rumpfspant, folienhaus, spiegelblume, krantor, lichtgalgen, strossenwand, grubenzahn, kluftblock, schlacke, kapselrest, lorenzug, notlampe, weiser_executioner, grubenstempel,
+                               bruchkapsel, wachraupe, bohrkrone, algenwand)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

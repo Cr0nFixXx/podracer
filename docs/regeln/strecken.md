@@ -210,6 +210,8 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Hat eine Strecke schon eigene Orte, kommt der Plan dazu:** `planned(new Alt(o), o)` in `courses/index.ts`, und `avoid` im Plan hält neue Bauten von den alten fern.
 - **Felswände immer beidseitig ausformen** (`wand` in [malastare.py](../../tools/blender/malastare.py)). Das Spiel dreht fast die Hälfte um 180 Grad. Vorderseite am Boden höchstens 12 m vor der Mitte, sonst ragt sie in die Bahn.
 - **Farbgrenzen in Blender verwackeln** (`farbe`). Sonst enden Flecken in geraden Kanten und sehen aus wie Pixel. Schwefel nur in gedeckten Tönen.
+- **Neue Stoffe in einer Blender-Datei, die andere Welten mitladen** (`tatooine.py`, `ando.py`, `oovo.py`, `malastare.py`): nur hinter `if __name__ == '__main__'` anfügen (31.12.2026). Sonst verschieben sich dort alle folgenden Stoffnummern, und fertige Teile bekommen falsche Materialien. Nach jedem Packen gegen HEAD vergleichen: alte Teile und alte Stoffe bleiben gleich.
+- **Erzählorte, wo das Land tief unter der Bahn liegt** (Mustafar: 12 bis 28 m), brauchen einen eigenen Sockel (`podest` in `mustafar.py`) und den passenden Wert in `LIFT` (31.12.2026). Vorher mit `tools/ci/eben.ts … tief=8` messen.
 - **`spires` in der Deko-Liste eines Themas** setzt die Pilzfelsen. Für umgebaute Welten gehört es dort nicht hinein.
 - **Stoffnamen gelten über alle Baukästen,** weil die Skripte einander einbinden. `reif` ist Raureif auf Ando Prime.
 - **Anlauf eines Sprungs und Mündung einer Nebenstrecke dürfen sich nicht überlappen** (`drops:`). Nach jedem neuen Weg `rise` prüfen.

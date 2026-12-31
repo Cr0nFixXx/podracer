@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 58
+**Session Number:** 59
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -119,6 +119,9 @@ Part of the Skill: arena-wa-state
    - [x] *2MS: Malastare-100-Sprint: Stahlbelag ohne Fliesenmuster*
    - [x] *2QC: Oovo IV, beide Strecken: Fahrbahn im Schatten lesbar*
    - [x] *2MT: Malastare, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
+   - [ ] *2RC: Ilum, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
+   - [ ] *2QD: Oovo IV, beide Strecken: vier Erzählorte aus Blender auf leerem Land*
+   - [ ] *2NS: Mustafar, beide Strecken: vier Erzählorte aus Blender auf eigenen Sockeln*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -170,9 +173,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MT
+**Step:** 2NS
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2RC, 2QD, 2NS:** Sitzung 59 (Agent 9D). Zweite Rundfahrt über 15 Strecken (90 Blicke): keine Löcher, keine schwebenden Hänge, aber leere Stellen auf Ilum, Oovo IV und Mustafar. Dort stehen jetzt zwölf neue Bauteile aus Blender an 36 Orten, eigene Entwürfe. Auf Mustafar auf eigenen Felssockeln, weil das Land dort 12 bis 28 m unter der Bahn liegt. [Bericht](docs/verlauf/2026-12-31-ilum-oovo-mustafar-orte.md)
 
 **2MT:** Vier neue Bauteile aus Blender, eigene Entwürfe, je dreimal auf ebenem Land neben den beiden Strecken von Malastare: Siedepfannen, Schlackekipper, Salzernter, Blasenwrack. [Bericht](docs/verlauf/2026-12-31-malastare-orte.md)
 
@@ -265,6 +270,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/ilum.py`, `oovo.py`, `mustafar.py`, `src/assets/kits/ilum.json`, `oovo.json`, `mustafar.json`, `src/game/courses/ilum.ts`, `oovo.ts`, `mustafar.ts`, `tools/ci/eben.ts` (`tief=`), `unit.ts` (drei Tests erweitert): Erzählorte (2RC, 2QD, 2NS).
 - `tools/blender/malastare.py`, `src/assets/kits/malastare.json`, `src/game/courses/malastare.ts`, `tools/ci/eben.ts` (neu): Erzählorte auf Malastare (2MT).
 - `src/game/render/refineryGround.ts`, `data.ts` (Licht der Welt `oovo`): Stahlbelag und Licht im Schatten (2MS, 2QC).
 - `src/game/loadShare.ts` (`BESIDE`), `canyon.ts` (`dealWalls`, `share`, `WALL_GRID`), `landWork.ts` (`landFirst`, `wallOrder`, `joinWalls`, `landCrew`), `landWorker.ts`, `Game.ts` (ein Aufruf), `tools/ci/unit.ts` (ein neuer, ein geänderter Test): Wände auf mehrere Worker verteilt (4CF).
@@ -375,6 +381,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-31T05:05Z | 2RC, 2QD, 2NS | `THIS` | `s59_gates.sh` auf der CPU-Sandbox | PENDING | läuft nach dem Push |
+| 2026-12-31T05:00Z | 2RC, 2QD, 2NS | Arbeitsbaum | Alle 36 Orte aus Anfahrt und Nähe (GPU-Sandbox, Ultra, Tag), Modultests `Ilum: towers`, `Oovo IV: cell towers`, `Mustafar: casting towers`, Typprüfung, alte Bauteile und Stoffe gegen den letzten Commit | PASS | Alle Orte gesetzt, keiner in einer Fahrbahn, alte Teile unverändert. |
 | 2026-12-31T00:46Z | 4CE | `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f` | Laden auf Boonta-Kessel mit beiden Workern | FAIL | 55,0 s, 15,0 s Warten auf den Fels. Gelände-Worker dort abgeschaltet. |
 | 2026-12-31T02:49Z | 2MT | `7221a27b64b495fcb5c0887da645f1f3691f93ed` | `s58_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 575 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T02:42Z | 2MS, 2QC, 2MT | `7221a27b64b495fcb5c0887da645f1f3691f93ed` | WebGL2: Malastare-100-Sprint und Oovo-IV-Gefängnis, Nacht: Methan-Derby (GPU-Sandbox) | PASS | Belag, Bauteile und Licht wie auf WebGPU, keine Fehlermeldung. |
@@ -617,7 +625,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2MT: Quittung. Nur Dokumente.
+- `THIS`: 2RC, 2QD, 2NS: zwölf Erzählorte auf Ilum, Oovo IV und Mustafar.
+- `1184966d53624431355746136b7eae660c023db3`: 2MT: Quittung. Nur Dokumente.
 - **`7221a27b64b495fcb5c0887da645f1f3691f93ed`:** 2MT: vier Erzählorte auf Malastare; 2MS, 2QC: Quittung.
 - **`765f236a0995d1954654e2f78b3a8c767db26629`:** 2MS: Stahlbelag Malastare; 2QC: Licht im Schatten auf Oovo IV; 4CF, 2KZH: Quittung und Bericht.
 - **`e28d57760903a3fa73b0e4053d167509e1fc3359`:** 4CF: Marken des Ladebalkens für den neuen Ablauf.

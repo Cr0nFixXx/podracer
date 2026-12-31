@@ -24,6 +24,7 @@ T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 MI = T.MI
 C, S = math.cos, math.sin
 Z = V((0, 0, 1))
+n_ = lambda x, y=0., z=0.: noise.noise(V((x, y, z)))
 
 
 # ---------------------------------------------------------------- Werkzeuge
@@ -383,8 +384,136 @@ def heliostat():
     wehe(w, 4, 4, 6, 8, 1.8, 2); wehe(w, -4, -4, 6, 8, 2.4, 6); [w.slab([(-1.4, 0), (1.3, .1), (1.6, 3), (-1.7, 3.2)], .12, 'spiegel', .02, Matrix.Translation((5.4, .3, -4)) @ Euler((1.2, .4, 0)).to_matrix().to_4x4())]; return w
 
 
+# ---------------------------------------------------------------- Erzaehlorte auf leerem Land (2RC, 31.12.2026)
+def kern_(w, p, d, L, m='tiefeis', r=.34):
+    """Bohrkern: runder Stab aus Eis mit Bruchrillen."""
+    put(w, w.lathe([(0, 0), (r * .94, 0), (r, .05), (r, L * .31), (r * .95, L * .32), (r, L * .33), (r, L * .66), (r * .94, L * .67), (r, L * .69), (r, L - .05), (r * .88, L), (0, L)], m, 18), p, hin(d))
+
+
+def linse(w, p, turn, r, d, schnitte=(), mat='kristall', n=64):
+    """Geschliffene Linse, Achse z. schnitte: (Punkt, Richtung) je Bruchflaeche, was in der Richtung liegt, faellt weg."""
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=n, v_segments=26, radius=1)
+    for v in bm.verts: q = min(1, math.hypot(v.co.x, v.co.y)); v.co = V((v.co.x * r, v.co.y * r, math.copysign(d * (1 - q * q), v.co.z)))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-3)
+    for c, k in schnitte:
+        g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=V(c), plane_no=V(k).normalized(), clear_outer=True); e = [q for q in g['geom_cut'] if isinstance(q, bmesh.types.BMEdge)]
+        if e: bmesh.ops.holes_fill(bm, edges=e)
+    return put(w, w.add(bm, mat, .03), p, turn)
+
+
+def prisma(w, a, b, r, mat='kristall', turn=.0):
+    """Dreikantiges Prisma mit gebrochenen Kanten."""
+    a, b = V(a), V(b); t = (b - a).normalized(); x = (V((0, 1, 0)) if abs(t.y) < .9 else V((1, 0, 0))).cross(t).normalized(); y = t.cross(x); eck = [(q + e) for q in (0, 2 * PI / 3, 4 * PI / 3) for e in (-.09, .09)]
+    return w.loft([[c + (x * C(q + turn) + y * S(q + turn)) * r * k for q in eck] for c, k in ((a, .94), (a + t * .08, 1), (b - t * .08, 1), (b, .94))], mat, 0, .02)
+
+
+def kernlager():
+    """Kernlager: ein Bohrgeruest ueber dem Eis, davor zwei Gestelle voller Bohrkerne. In einem steckt etwas, das leuchtet. Danach ging niemand mehr weiter hinunter: das Zelt ist unter dem Schnee eingeknickt."""
+    w = Work(6271); R = w.r; o = V((-4.2, 0, -4.5)); top = o + V((0, 15.5, 0)); wehe(w, -4, -4.5, 9, 9, 1.2, 3, 26, 3.2); fuss = []
+    for a in (.45, 2.55, 4.65):
+        f = o + V((C(a) * 6.0, -2, S(a) * 6.0)); fuss.append(f); w.loft(quer(bogen(f, f.lerp(top, .33), f.lerp(top, .7), top - V((C(a), 0, S(a))) * .1, 12), lambda q: .42 - .16 * q, lambda q: .42 - .16 * q, 10, 4), 'rumpf', 1, .04, tints=('rumpf', 'rumpf', 'rumpf2'), gap=.07, deep=.04); put(w, w.lathe([(0, -.9), (1.35, -.9), (1.35, -.2), (.8, .3), (0, .3)], 'fassung', 22), f + V((0, 2.1, 0)))
+    for t in (.3, .52, .74):
+        for i in range(3): a, b = fuss[i].lerp(top, t), fuss[(i + 1) % 3].lerp(top, t); w.beam(a, b, .2, .2, 'fassung', .03); w.beam(a, fuss[(i + 1) % 3].lerp(top, t - .2), .11, .11, 'fassung', .02)
+    put(w, w.lathe([(0, -.5), (.95, -.5), (1.05, -.2), (1.05, .35), (.7, .8), (0, .8)], 'rumpf2', 20), top); [put(w, w.lathe([(.35, -.14), (.8, -.14), (.72, 0), (.8, .14), (.35, .14)], 'fassung', 24), top + V((0, -1.2, q * .32)), hin(Z)) for q in (-1, 1)]
+    # Strang, Kopf und halb gezogenes Rohr mit Kern
+    w.tube([o + V((0, y, 0)) for y in (-2, 4, 9, 14.2)], .15, 'fassung', 10); [put(w, w.lathe([(.15, -.3), (.27, -.24), (.27, .24), (.15, .3)], 'rumpf2', 12), o + V((0, y, 0))) for y in (2.2, 5.6, 12.4)]; w.box(1.7, 2.3, 1.5, o.x, 9.4, o.z, 'zelt', .12); w.box(1.1, 1.2, 2.3, o.x, 9.2, o.z, 'rumpf2', .1); [w.tube(bogen(o + V((.8, 9.8, q * .5)), o + V((3, 11, q)), o + V((3.6, 5, q * 2)), o + V((3.4, .4, q * 2.6)), 12), .09, 'leine', 7) for q in (-1, 1)]
+    put(w, w.lathe([(.44, 0), (.56, .05), (.56, 3.5), (.44, 3.6)], 'rumpf', 20), o + V((0, 3.6, 0))); kern_(w, o + V((0, 1.0, 0)), (0, 1, 0), 3.6, 'gletscher', .4); put(w, w.lathe([(.9, -.6), (1.5, -.5), (1.7, .1), (1.3, .7), (.9, .75), (.7, -.4)], 'gletscher2', 28, mod=lambda a, i: 1 + .07 * S(5 * a + i)), o)
+    # Winde
+    w.at(-8.6, .9, 1.2, 0, .5, 0); w.box(3.2, .3, 2.6, 0, 0, 0, 'rumpf2', .08); put(w, w.lathe([(0, -1.2), (1.05, -1.2), (1.05, -1.05), (.62, -1.0), (.68, 0), (.62, 1.0), (1.05, 1.05), (1.05, 1.2), (0, 1.2)], 'fassung', 26), (0, 1.25, 0), hin(Z)); [w.tube([(C(a) * .72, 1.25 + S(a) * .72, q) for a in (k / 18 * 2 * PI for k in range(19))], .06, 'leine', 5) for q in (i * .13 - .85 for i in range(14))]; w.box(1.0, 1.5, 1.3, -1.5, .9, 0, 'zelt', .1); w.pop(); w.rope((-8.4, 2.9, 1.0), top + V((-.3, -1, 0)), .3, .05, 'leine', 8)
+    # Gestelle: das hintere steht, das vordere ist eingeknickt
+    eis = ('tiefeis', 'gletscher', 'truebeis', 'gletscher2')
+    def gestell(z, n, m=0):
+        [w.beam((x, -2.4 if x < 0 else -2.2, q), (x * .86, n * 1.05 + .7, q), .2, .2, 'fassung', .03) for x in (-1.5, 1.5) for q in (z - 3.4, z, z + 3.4)]
+        for i in range(n):
+            y = .7 + i * 1.05; [w.beam((-1.6, y - .42, q), (1.6, y - .42, q), .14, .16, 'fassung', .02) for q in (z - 3.4, z, z + 3.4)]
+            for k in range(4):
+                if R.random() < .14: continue
+                x = -1.15 + k * .77; haut(w, lambda u, v: (x + .37 * C(PI + PI * v), y + .37 * S(PI + PI * v), z - 3.7 + 7.4 * u), 6, 8, 'rumpf', .05); L = R.uniform(4.6, 7); kern_(w, (x, y + .03, z - 3.5 + R.uniform(0, 7 - L)), (0, 0, 1), L, R.choice(eis), .31)
+                if m and i == n - 1 and k == 3: kern_(w, (x + .05, y + .5, z - 2.8), (.02, .02, 1), 5.4, 'kristall', .4); [w.tube([(x + .05 + .27 * C(a + q * .5), y + .5 + .27 * S(a + q * .5), z - 2.2 + q * .8) for q in range(6)], .07, 'kern', 6) for a in (0, 2.1, 4.2)]
+    w.at(4.2, .3, -3.5, 0, .08, 0); gestell(0, 4, 1); w.pop(); w.at(4.6, -.2, 6.6, .13, -.16, -.2); gestell(0, 3); w.pop()
+    for p, d, L, m in (((7.2, .32, 3.2), (.25, .02, 1), 4.6, 'tiefeis'), ((8.1, .3, 6.0), (-.4, .03, 1), 3.4, 'gletscher'), ((6.8, .34, 9.6), (.7, .06, .7), 2.6, 'truebeis'), ((8.9, .28, 2.0), (.1, .1, -1), 1.7, 'tiefeis'), ((3.2, .3, 11.6), (1, .02, .2), 3.8, 'gletscher2')): kern_(w, p, d, L, m, .32)
+    # Zelt, in der Mitte vom Schnee eingedrueckt
+    L, r = 9, 2.5; w.at(-5.6, .1, 7.6, 0, .32, 0); senk = lambda u: 1 - .62 * math.exp(-((u - .42) / .2) ** 2); hoch = lambda u, v: r * 1.1 * S(PI * v) ** .8 * (.72 + .28 * S(PI * u) ** .45) * (1 - (1 - senk(u)) * S(PI * v)) + .05 * abs(S(u * 6 * PI))
+    haut(w, lambda u, v: (-L / 2 + L * u, hoch(u, v) - .15, -r * C(PI * v) * (.86 + .14 * S(PI * u)) * (1 + .16 * (1 - senk(u)))), 40, 22, 'zelt', .07); wehe(w, -.8, .1, 2.3, 1.7, 1.5, 9, 14, .4); w.slab([(-r * .86, -.1), (r * .86, -.1), (r * .7, r * .5), (0, r * .74), (-r * .7, r * .5)], .08, 'lampe', .01, Matrix.Translation((L / 2 - .03, 0, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4()); w.slab([(-r * .32, -.1), (r * .32, -.1), (r * .28, r * .5), (-r * .28, r * .5)], .1, 'zelt2', .02, Matrix.Translation((L / 2 + .06, 0, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4()); [w.rope((k * L * .42, r * .95, q * r * .4), (k * L * .56, -.2, q * r * 1.8), .06, .03, 'leine', 5) for k in (-1, 1) for q in (-1, 1)]; w.pop(); wehe(w, -8, 8, 5.5, 5, 1.5, 13, 20, 2.6)
+    for i in range(11): q = R.uniform(.6, 1.25); x, z, a = R.uniform(-1.5, 2.4), R.uniform(8.6, 13.4), R.uniform(0, 3); w.box(q * 1.2, q * .8, q, x, q * .4 + (.75 if i > 7 else 0), z, R.choice(('kiste', 'rumpf', 'zelt2')), .07, ry=a); w.box(q * 1.1, .1, q * .9, x, q * .8 + .04 + (.75 if i > 7 else 0), z, 'firn', .04, ry=a)
+    for x, z in ((6.9, -8.4), (.4, 5.2)): w.tube([(x, -1.4, z), (x, 5.4, z)], .09, 'fassung', 8); w.box(.9, .5, .5, x, 5.5, z, 'rumpf2', .06); w.box(.1, .34, .4, x + .46, 5.45, z, 'lampe', .02)
+    wehe(w, 5, 8, 6, 8, .8, 21, 20, 2.4); return w
+
+
+def horchschale():
+    """Horchschale: eine Schale aus Schiefer, 19 m weit. Die Lauscher legten sich hinein und hoerten das Eis unter sich. Ein Fuenftel ist herausgebrochen, der Arm mit der Kristallspitze haengt noch ueber der Mitte."""
+    w = Work(6277); R = w.r; wehe(w, -3, 0, 12.5, 14, 1.7, 5, 30, 3.4); rr = 9.6; a0, a1 = .62, .62 + 2 * PI * .81
+    rand = lambda a: 1 - .05 * abs(n_(a * 3.1, 2, 7)) - .04 * max(0, n_(a * 9, 5, 1)); tal = lambda r: .062 * r * r + .1 * (1 if (r * .62) % 1 > .86 else 0)
+    def schale(a, b, nu, nv, weg=(0, 0, 0), innen=.05): c = V(weg); haut(w, lambda u, v: V((C(a + (b - a) * v) * rr * (innen + (1 - innen) * u) * (rand(a + (b - a) * v) if u > .93 else 1), tal(rr * (innen + (1 - innen) * u)), S(a + (b - a) * v) * rr * (innen + (1 - innen) * u) * (rand(a + (b - a) * v) if u > .93 else 1))) - c, nu, nv, 'klinge2', .95, 'halle')
+    w.at(-1.6, 3.4, 0, .05, 0, -.72); schale(a0, a1, 66, 120)
+    for k in range(11):  # Rippen auf der Rueckseite
+        a = a0 + .16 + (a1 - a0 - .32) * k / 10; w.loft(quer([V((C(a) * r, tal(r) - .75 - .5 * (1 - r / rr), S(a) * r)) for r in (.8 + (rr - 1.0) * i / 12 for i in range(13))], lambda q: .62 - .2 * q, lambda q: 1.1 - .55 * q, 10, 4, V((-S(a), 0, C(a)))), 'halle2', 1, .04, tints=('halle2', 'halle2', 'klinge2'), gap=.08, deep=.05)
+    w.tube([V((C(a) * rr * .985 * rand(a), tal(rr) + .5, S(a) * rr * .985 * rand(a))) for a in (a0 + .05 + (a1 - a0 - .1) * i / 90 for i in range(91))], .1, 'kern', 6); [w.tube([V((C(a) * r, tal(r) + .47, S(a) * r)) for a in (a0 + .1 + (a1 - a0 - .2) * i / 60 for i in range(61))], .055, 'kern2', 5) for r in (3.1, 6.3)]
+    P = zinke(w, (-9.4, 3.6, 0), (-12.4, 10, 0), (-6.5, 14.6, 0), (.2, 11.4, 0), 1.5, .5, 2.0, .7, 'halle', 22, Z, (0, 0, 1)); kristall(w, (.3, 11.7, 0), (.5, 7.4, 0), .62, 'kristall', 6, 6277); w.lathe([(0, .3), (.8, .42), (1.5, .75), (1.7, .95), (1.5, 1.0), (0, .62)], 'halle2', 32); zapfen(w, (-7, 12.6, .4), (-1, 12.2, .4), 14, .5, 1.6)
+    for a, L in ((a0 + .3, 2.2), (a0 + 1.2, 3.0), (a1 - .4, 2.6)): fels(w, 6300 + int(a * 10), 1.4, .28, L * .6, (C(a) * rr * .5, tal(rr * .5) + .8, S(a) * rr * .5), 3, 9, (0, 1, .1), .3)
+    w.pop()
+    # der herausgebrochene Teil liegt vorn im Schnee, die Schnittkante nach oben
+    w.at(7.6, .5, 8.8, .08, PI + .35, -.36); schale(-.42, .46, 34, 26, (6.4, 2.9, 0), .36); w.pop(); w.at(8.6, .5, -5.4, -.25, 1.2, .2); schale(-.16, .2, 16, 12, (7.4, 3.4, 0), .62); w.pop()
+    block(w, 5.4, 7.6, 6.6, -6.2, -4, 0, 'halle', .86); block(w, 7.4, 4.8, 9.2, -6.6, -4.2, 0, 'klinge2', .92)
+    for z, h, t in ((-11.4, 9.4, .05), (11.8, 7.2, -.1)):  # zwei Hoersteine mit Kristallfuge
+        w.at(-1.4, -3, z, t, 0, -t); block(w, 1.7, h + 3, 2.6, 0, 0, 0, 'halle', .8); schlitz(w, .72, 4.0, 0, h * .56, .34, .4); w.beam((.86, 4.3, 0), (.8, 4 + h * .5, 0), .06, .1, 'kern', .01); haube(w, 0, h + 3, 0, .7, 1.05, .35); w.pop()
+    for i in range(16): a = R.uniform(-1.3, 1.5); q = R.uniform(.3, 1.0); fels(w, 6320 + i, q * 1.5, q * .4, q, (4.4 + C(a) * R.uniform(2, 6.5), .15, S(a) * 9.5), 2, 7, (0, 1, .2), .3)
+    wehe(w, 6.4, 7.6, 5.4, 6, 1.0, 17, 20, 2.4); wehe(w, 5.6, -7, 5, 6, .8, 23, 20, 2.4); return w
+
+
+def linsenschlitten():
+    """Linsenschlitten: sollte eine Linse von zehn Metern zur Anlage bringen. Eine Kufe brach ein, die Linse sprang. Die eine Haelfte steckt noch im Ring, die andere im Schnee."""
+    w = Work(6281); R = w.r; wehe(w, -2.4, 1, 9.5, 15.5, .7, 7, 30, 3.4); w.at(-1.4, 2.0, 0, .06, .1, -.16)
+    for q in (-1, 1):
+        P = bogen((q * 3.5, 3.9, 13.6), (q * 3.5, -.9, 13.4), (q * 3.5, -.35, 9.4), (q * 3.5, -.35, 6), 12) + [V((q * 3.5, -.35, z)) for z in (3, 0, -3, -6, -9, -11.4)]; w.loft(quer(P, lambda t: .75, lambda t: .5, 12, 4), 'fassung', 1, .04, tints=('fassung', 'fassung', 'messglas'), gap=.06, deep=.04); w.loft(quer([p + V((0, -.34, 0)) for p in P], lambda t: .95, lambda t: .16, 8, 4), 'spiegel', 0, .02)
+        for z in (-10, -6, -2, 2, 6): w.loft(quer([V((q * 3.5, -.2, z)), V((q * 3.3, .7, z)), V((q * 2.9, 1.6, z))], lambda t: .5, lambda t: .8, 10, 4, Z), 'spat2', 0, .05)
+    [w.box(7.6, .55, .8, 0, 1.75, z, 'spat2', .08) for z in (-10, -6, -2, 2, 6)]; [w.beam((x, 2.15, -11.2), (x, 2.15, 7.6), .55, .4, 'fassung', .05) for x in (-2.7, 0, 2.7)]
+    for i in range(12):
+        for x in (-1.9, 1.9):
+            if R.random() > .1: w.box(3.3, .16, 1.36, x, 2.42, -10.4 + i * 1.5, R.choice(('spat', 'spat', 'spat2')), .05, ry=R.uniform(-.02, .02))
+    # Ring mit der halben Linse
+    c = V((0, 8.2, -1.6)); rr = 5.3; put(w, w.lathe([(rr, -.62), (rr + .55, -.62), (rr + .85, -.36), (rr + .85, .36), (rr + .55, .62), (rr, .62), (rr + .16, .3), (rr + .16, -.3), (rr, -.62)], 'fassung', 84), c, hin((1, 0, 0)))
+    for k in range(24): a = k / 24 * 2 * PI; p = c + V((0, S(a), C(a))) * (rr + .55); [w.box(.26, .34, .34, p.x + s * .66, p.y, p.z, 'messglas', .05, rx=-a) for s in (-1, 1)]
+    querz = Euler((0, PI / 2, 0)).to_matrix().to_4x4(); linse(w, c, querz, rr + .1, 1.05, (((1.1, 0, 0), (1, .22, .1)), ((0, 2.2, 0), (.5, 1, -.2)), ((.4, -1.6, 0), (.9, -.55, .15))))
+    for a in (.5, 1.2, 2.0, 2.7): w.tube([c + V((.0, S(a) * r, C(a) * r)) + V((1.12 * (1 - (r / rr) ** 2) + .05, 0, 0)) for r in (rr * (.1 + .85 * i / 9) for i in range(10))], .03, 'truebeis', 4)
+    for q in (-1, 1):
+        for s in (-1, 1): w.loft(quer(bogen((s * 3.1, 2.4, -1.6 + q * 6.6), (s * 2.6, 4.4, -1.6 + q * 6.4), (s * 1.3, 6.2, -1.6 + q * 6.1), (0, 7.4 + q * .0, -1.6 + q * 5.9), 10), lambda t: .62 - .2 * t, lambda t: .7 - .2 * t, 10, 4), 'spat', 1, .04, tints=('spat', 'spat', 'spat2'), gap=.06, deep=.04)
+        w.beam((-3.0, 2.6, -1.6 + q * 6.5), (3.0, 2.6, -1.6 + q * 6.5), .5, .5, 'fassung', .05)
+    for z, q in ((-9, 1), (6.4, .8)): w.tube([c + V((s, S(a) * (rr + 1), C(a) * (rr + 1))) for s, a in ((.9, .3), (.9, 1.2), (.9, 2.1), (.9, 2.9))], .06, 'leine', 6) if z < 0 else None
+    w.box(2.6, 2.4, 2.0, -1.8, 3.7, 6.2, 'spat', .12, top=.92); w.box(.1, 1.0, 1.2, -.46, 4.0, 6.2, 'nacht', .02); haube(w, -1.8, 4.9, 6.2, 1.2, .95, .4); [w.box(R.uniform(.7, 1.3), .8, R.uniform(.7, 1.3), 1.9 + R.uniform(-.5, .5), 2.95, 5.2 + i * .9, R.choice(('messglas', 'spat2')), .06, ry=R.uniform(0, 1)) for i in range(3)]; zapfen(w, (-3.4, 1.4, -10), (-3.4, 1.4, 6), 22, .4, 1.3); w.pop()
+    # Bruchstuecke im Schnee
+    linse(w, (8.0, 1.5, 3.4), Matrix.Rotation(.9, 4, 'Y') @ Matrix.Rotation(1.1, 4, 'X') @ Matrix.Rotation(.5, 4, 'Z'), rr, 1.0, (((.6, 0, 0), (-1, .1, .1)), ((0, 2.6, 0), (.1, 1, 0)), ((0, -3.2, 0), (-.3, -1, .1)))); linse(w, (6.6, .4, -6.6), Matrix.Rotation(-.5, 4, 'Y') @ Matrix.Rotation(1.35, 4, 'X'), rr * .9, .9, (((1.4, 0, 0), (-1, -.2, 0)), ((0, 1.2, 0), (0, 1, .2)), ((0, -.9, 0), (.2, -1, 0))))
+    for i in range(20): a = R.uniform(-1.5, 1.6); p = V((3.4 + C(a) * R.uniform(1.5, 6), .1, S(a) * 9)); q = R.uniform(.3, .95); kristall(w, p + V((0, -.5, 0)), p + V((R.uniform(-.7, .7), q * 1.6, R.uniform(-.7, .7))), q * .42, R.choice(('kristall', 'kristall2')), 5, 6400 + i, 1.2, 2)
+    w.rope((-.8, .9, 13.8), (2.2, -.4, 19.4), .1, .11, 'fassung', 10); w.rope((-2.6, .9, 13.8), (-4.8, -.5, 18.2), .1, .11, 'fassung', 10); wehe(w, 4.4, -1, 5.6, 9, .9, 29, 22, 2.6); wehe(w, -5.6, -9, 5, 6, 1.9, 31, 20, 2.6); return w
+
+
+def schleifbank():
+    """Schleifbank: hier wurden Prismen geschliffen. Auf der Bank liegen sie in der Reihe, vom rohen Block bis zum fertigen Stueck, das Schleifrad steht mitten im sechsten. Der Spiegel, der das Licht brachte, ist umgeknickt."""
+    w = Work(6287); R = w.r; wehe(w, -3, 0, 8.5, 17, 1.2, 11, 30, 3.4); block(w, 6.0, 6.0, 29, -2.2, -3.6, 0, 'spat', .95, 3); block(w, 6.8, 1.1, 30, -2.2, 1.7, 0, 'spat2', .98, 1); [w.beam((x, 2.95, -14.4), (x, 2.95, 14.4), .34, .36, 'fassung', .05) for x in (-4.9, .5)]
+    for z in (i * 2.05 - 14.3 for i in range(15)): w.box(4.6, .28, .5, -2.2, 2.86, z, 'fassung', .04)
+    roh = ((-12.2, 0), (-8.8, 0), (-5.2, 1), (-1.6, 1), (2.0, 2), (5.6, 3), (9.2, 3), (12.6, 3))
+    for i, (z, art) in enumerate(roh):
+        if art == 0: fels(w, 6500 + i, 2.1, 1.25, 1.45, (-2.2, 4.0, z), 4, 13, (.1, 1, .1), .5, ('rauchquarz', 'quarz2'), .8, .7, .03)
+        elif i == 6: prisma(w, (-3.9, 3.62, z), (-1.4, 3.62, z + .2), 1.15, 'kristall', .5); prisma(w, (1.6, 1.0, z + 1.6), (3.6, .1, z + .4), 1.15, 'kristall', .2)
+        else: prisma(w, (-4.3 + (.3 if art == 1 else 0), 3.68, z + R.uniform(-.1, .1)), (-.1, 3.68, z + R.uniform(-.1, .1)), (1.32, 1.22, 1.2, 1.16)[art], ('quarz', 'quarz', 'kristall2', 'kristall')[art], PI / 2)
+        for q in (-1, 1): w.box(4.2, .55, .22, -2.2, 3.2, z + q * 1.02, 'messglas', .04, rx=q * .5)
+    # Schleifportal
+    z0 = 2.0
+    for x in (-5.4, 1.0): block(w, 1.3, 6.6, 2.4, x, 3.0, z0, 'spat', .86, 2); [put(w, w.lathe([(0, -.35), (.5, -.35), (.56, 0), (.5, .35), (0, .35)], 'fassung', 20), (x, 3.3, z0 + q * .85), hin((1, 0, 0))) for q in (-1, 1)]
+    w.loft(quer([V((x, 10.4 + .25 * C(x * .4), z0)) for x in (-7.2, -5, -2.2, .6, 2.8)], lambda t: .85, lambda t: .8, 14, 5), 'spat2', 1, .05, tints=('spat2', 'spat2', 'spat'), gap=.08, deep=.05); put(w, w.lathe([(0, -.3), (2.2, -.3), (2.5, -.24), (3.0, -.2), (3.0, .2), (2.5, .24), (2.2, .3), (0, .3)], 'fassung', 72, mod=lambda a, i: 1 + (.012 * (1 if S(36 * a) > 0 else -1) if i in (3, 4) else 0), mats=('fassung', 'fassung', 'spat2', 'rauchquarz', 'spat2', 'fassung', 'fassung')), (-2.2, 6.3, z0), hin((1, 0, 0))); put(w, w.lathe([(0, -1.6), (.7, -1.6), (.8, -1.4), (.8, 1.4), (.7, 1.6), (0, 1.6)], 'messglas', 24), (-2.2, 6.3, z0), hin((1, 0, 0)))
+    for x in (-3.7, -.7): w.loft(quer([V((x, 9.4, z0)), V((x, 7.8, z0)), V((x, 6.0, z0))], lambda t: .4, lambda t: .95 - .25 * t, 10, 4), 'fassung', 0, .04)
+    for x in (-3.4, -1): w.tube(bogen((x, 10.6, z0), (x, 12.4, z0 + 2), (x - 1, 9, z0 + 5.4), (x - 3.4, 3.2, z0 + 5.6), 14), .12, 'leine', 8)
+    haube(w, -2.2, 11.3, z0, 4.6, .7, .5); P = [V((-6.4, 7.8, -14)), V((-6.6, 7.4, -7)), V((-6.4, 7.1, -1.4)), V((-6.2, 5.2, .4))]; w.tube(P, .26, 'messglas', 12); [w.beam((-6.5, 7.4, z), (-6.1, 2.4, z), .24, .24, 'fassung', .03) for z in (-13, -7.4, -2)]; zapfen(w, P[0], P[2], 34, .5, 2.4)
+    # umgeknickter Spiegelmast
+    w.tube([(-6.4, -3, 13.6), (-6.4, 4.8, 13.6), (-6.2, 5.8, 13.4)], .42, 'fassung', 14); w.tube([(-6.1, 5.7, 13.3), (-2.4, 7.0, 10.4), (1.6, 6.4, 7.8)], .34, 'fassung', 14); w.at(3.1, 5.0, 6.9, .5, -.4, -.75); put(w, w.lathe([(0, .06), (1.6, .14), (2.7, .4), (2.8, .3), (1.6, .02), (0, -.06)], 'spiegel', 48, .7, 5.5), (0, 0, 0)); w.tube([(C(a) * 2.8, .36, S(a) * 2.8) for a in (.7 + k / 40 * 4.8 for k in range(41))], .14, 'fassung', 8); [w.beam((0, -.5, 0), (C(a) * 2.6, .2, S(a) * 2.6), .12, .16, 'fassung', .02) for a in (0, 1.57, 3.14, 4.71)]; w.pop()
+    for i in range(26): p = V((R.uniform(2.6, 7.6), .05, R.uniform(-12, 12))); q = R.uniform(.3, 1.0); prisma(w, p + V((0, -.2, 0)), p + V((R.uniform(-1, 1), R.uniform(.1, 1.1), R.uniform(-1, 1))) * 1.0, q * .5, R.choice(('kristall', 'kristall2', 'quarz')), R.uniform(0, 2))
+    for i in range(5): z = -13 + i * 1.5; w.box(1.2, .9, 1.2, 3.4 + .4 * (i % 2), .35, z, R.choice(('messglas', 'spat2')), .07, ry=R.uniform(-.4, .4)); w.box(1.1, .1, 1.1, 3.4 + .4 * (i % 2), .84, z, 'firn', .04)
+    wehe(w, 4.2, 5, 5.4, 9, .7, 37, 22, 2.6); wehe(w, -7.2, -4, 4.4, 9, 2.2, 41, 22, 2.8); return w
+
+
 KIT = {f.__name__: f for f in (klangtor, stimmgabel, lauschhalle, schneekammer, gletscherbruch, schieferzahn, kristallmal, firnblock, pressruecken, wegkristall, weiser_crystal, lauschbogen, expedition, spaltenschiff, hallenportal,
-                               prismentor, prismenwarte, spiegelfaecher, linsenhaus, saeulenwand, quarznadel, splitterstock, wehenstein, sonnenstein, weiser_prism, lichtrippe, gratruine, strahlgang, heliostat)}
+                               prismentor, prismenwarte, spiegelfaecher, linsenhaus, saeulenwand, quarznadel, splitterstock, wehenstein, sonnenstein, weiser_prism, lichtrippe, gratruine, strahlgang, heliostat,
+                               kernlager, horchschale, linsenschlitten, schleifbank)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

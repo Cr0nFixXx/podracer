@@ -19,19 +19,21 @@ Object.assign(PLANS, {
   crystal: {
     name: 'Die Lauscher', rib: 'lauschbogen', bare: true, snug: true, fringe: [['firnblock', 0.52, 0.4, 1.35, 3.9], ['pressruecken', 1, 0.4, 1.15, 4.6]],
     tower: 'stimmgabel', house: ['lauschhalle', 'schneekammer', 'lauschhalle', 'expedition'], gate: 'klangtor', lamp: 'wegkristall', towers: towers(20, 27, 0.9, 1.3, 411), gates: [0.047, 0.128, 0.21, 0.292, 0.41, 0.545, 0.655, 0.77, 0.87, 0.945],
-    extra: [...row('hallenportal', 6, 36, 10, 0.86, 1.05, 27, 421), ...row('spaltenschiff', 7, 21, 14, 0.9, 1.2, 17, 431)],
+    // (2RC: two places that tell a story, three times each round the course, chosen with tools/ci/eben.ts where one sees them from the road; the last number keeps walls and towers away)
+    extra: [['kernlager', 0.2521, -1, 17, 1.15, 25], ['horchschale', 0.1382, 1, 18.5, 1.1, 25], ['kernlager', 0.3809, 1, 17, 1.1, 25], ['horchschale', 0.8744, 1, 18.5, 1.15, 25], ['kernlager', 0.7979, -1, 17, 1.2, 25], ['horchschale', 0.234, 1, 18.5, 1.05, 25], ...row('hallenportal', 6, 36, 10, 0.86, 1.05, 27, 421), ...row('spaltenschiff', 7, 21, 14, 0.9, 1.2, 17, 431)],
     walls: ['gletscherbruch', 270, 4, 15, 0.6, 1.6, 41], loose: [['schieferzahn', 84, 14, 170, 0.5, 1.75, 11], ['kristallmal', 15, 12, 44, 0.6, 1.15, 10], ['expedition', 14, 10, 26, 0.95, 1.1, 9.5], ['schneekammer', 20, 11, 34, 0.9, 1.25, 10]],
   },
   prism: {
     name: 'Das Lichtwerk', rib: 'lichtrippe', bare: true, snug: true, fringe: [['splitterstock', 0.4, 0.5, 1.4, 3.7], ['wehenstein', 1, 0.4, 1.3, 4.7]],
     tower: 'prismenwarte', house: ['linsenhaus', 'spiegelfaecher', 'linsenhaus'], gate: 'prismentor', lamp: 'sonnenstein', towers: towers(20, 27, 0.9, 1.3, 511), gates: [0.032, 0.115, 0.19, 0.285, 0.375, 0.49, 0.605, 0.7, 0.81, 0.925],
-    extra: [...row('strahlgang', 14, 19, 12, 0.9, 1.2, 22, 521), ...row('gratruine', 7, 30, 16, 0.85, 1.15, 20, 541)],
+    // (2RC: two places that tell a story, three times each round the course, chosen with tools/ci/eben.ts where one sees them from the road; the last number keeps walls and towers away)
+    extra: [['linsenschlitten', 0.0977, -1, 16.5, 1.2, 25], ['schleifbank', 0.0556, -1, 15.5, 1.15, 25], ['linsenschlitten', 0.4678, 1, 16.5, 1.15, 25], ['schleifbank', 0.4965, -1, 15.5, 1.2, 25], ['linsenschlitten', 0.8903, -1, 16.5, 1.25, 25], ['schleifbank', 0.8192, 1, 15.5, 1.15, 25], ...row('strahlgang', 14, 19, 12, 0.9, 1.2, 22, 521), ...row('gratruine', 7, 30, 16, 0.85, 1.15, 20, 541)],
     walls: ['saeulenwand', 180, 4, 16, 0.6, 1.5, 41], loose: [['quarznadel', 88, 12, 150, 0.5, 1.75, 9.6], ['heliostat', 18, 17, 60, 0.9, 1.3, 12.5], ['spiegelfaecher', 18, 13, 44, 0.85, 1.2, 14], ['linsenhaus', 18, 13, 36, 0.9, 1.2, 12]],
   },
 } satisfies Record<string, Plan>);
 Object.assign(REACH, { schieferzahn: 11.4, kristallmal: 10.4, expedition: 8.8, schneekammer: 10.6, quarznadel: 11, heliostat: 11, spiegelfaecher: 9, linsenhaus: 11.6 });
-Object.assign(LIFT, { stimmgabel: 8, lauschhalle: 9, schneekammer: 3, gletscherbruch: 11, schieferzahn: 11, kristallmal: 4, expedition: 0.4, hallenportal: 9, spaltenschiff: 3, prismenwarte: 7, spiegelfaecher: 7, linsenhaus: 7, saeulenwand: 11, quarznadel: 9, heliostat: 7, strahlgang: 8, gratruine: 7 });
-Object.assign(FAR, { hallenportal: 3200, schieferzahn: 3000, quarznadel: 2800, strahlgang: 2600, gratruine: 2400, heliostat: 2600, spaltenschiff: 1900, kristallmal: 2000 });
+Object.assign(LIFT, { stimmgabel: 8, lauschhalle: 9, schneekammer: 3, gletscherbruch: 11, schieferzahn: 11, kristallmal: 4, expedition: 0.4, hallenportal: 9, spaltenschiff: 3, prismenwarte: 7, spiegelfaecher: 7, linsenhaus: 7, saeulenwand: 11, quarznadel: 9, heliostat: 7, strahlgang: 8, gratruine: 7, kernlager: 2.6, horchschale: 2.8, linsenschlitten: 2.6, schleifbank: 2.6 });
+Object.assign(FAR, { hallenportal: 3200, schieferzahn: 3000, quarznadel: 2800, strahlgang: 2600, gratruine: 2400, heliostat: 2600, spaltenschiff: 1900, kristallmal: 2000, kernlager: 2200, horchschale: 2400, linsenschlitten: 2200, schleifbank: 2000 });
 
 export class Frostreich extends Gezeitenkueste {
   constructor(o: Input) { super(o); this.caverns(onPrism(o.td)); this.update(0); }
