@@ -4,6 +4,7 @@
 // Where everything stands follows from the track alone (`landOf`), so that rocks, animals and stories can keep clear of it. Look only: nothing
 // here stands on a road, the ribs of the freighter have their feet beside it.
 import { kindAt } from '../cuts';
+import { linesOf, SEEN, sightOf, type Thing } from './sight';
 import { isAlpine } from '../canyon';
 import * as THREE from 'three/webgpu';
 import { apron, footOf, landSheet, levelGround, masonry, outline, plinth } from '../anchor';
@@ -92,7 +93,9 @@ export function landOf(td: TrackData): Spot[] {
     for (const [f, w, side, n] of ring ? [[0.05, 0.05, 0, 11], [0.16, 0.035, 0, 21], [0.285, 0.05, 0, 31], [0.42, 0.02, 0, 41], [0.545, 0.05, 0, 51], [0.86, 0.05, 0, 61], [0.965, 0.03, 0, 71], [0.715, 0.05, 0, 81], [0.665, 0.03, 0, 91]] : [[0.022, 0.03, 0, 12], [0.145, 0.04, 0, 22], [0.315, 0.05, 0, 32], [0.495, 0.05, 0, 42], [0.665, 0.05, 0, 52], [0.785, 0.06, 0, 62], [0.87, 0.03, 0, 72], [0.235, 0.05, 0, 83], [0.545, 0.03, 0, 93]] as const)
       cluster(f, w, side, 7, 52, [['kernbohrer', n % 20 > 5 || n > 50 ? 0 : 1, 1.15, 13], ['warte', 2 + (n % 3), 1.05, 11], ['schlitten', 1 + (n % 2), 1.05, 8], ['leinen', 2, 1.15, 9], ['schrein', 2, 1.1, 5],
         // (second row, issue #48: what they live from. Water out of the ice, stores off the ground, a fire for whoever the storm has caught)
-        ['vorratshaus', 2 + (n % 2), 1.2, 9], ['kufenlager', 1, 1.1, 12], ['windofen', 1, 1.15, 7], [n % 20 < 10 ? 'spiegelkessel' : 'eisernte', 1, 1.2, 13], ['balancesteine', 1, 1.2, 7]], n);
+        ['vorratshaus', 2 + (n % 2), 1.2, 9], ['kufenlager', 1, 1.1, 12], ['windofen', 1, 1.15, 7], [n % 20 < 10 ? 'spiegelkessel' : 'eisernte', 1, 1.2, 13], ['balancesteine', 1, 1.2, 7],
+        // (third row, 2026-12-31: what they work with. The ring melts and burns, the sprint sails and cuts slate)
+        ...(ring ? [['schmelzturm', 1, 1.15, 12.5], ['eisstapel', 1, 1.1, 9], ['holzmiete', 1, 1.05, 9.5], ['klangtor', n % 20 < 10 ? 1 : 0, 1.15, 10], ['seilwinde', n % 20 < 10 ? 0 : 1, 1.1, 13.5]] : [['eissegler', 2, 1.2, 7.5], ['plattenkran', 1, 1.15, 10], ['leitfeuer', 1, 1.1, 5], ['holzmiete', 1, 1.05, 9.5], ['seilwinde', n % 20 < 10 ? 1 : 0, 1.1, 13.5]]) as [string, number, number, number][]], n);
     for (let n = 0; n < 26; n++) { const f = 0.012 + n * 0.0385 + (h2(n, 13) - 0.5) * 0.016, sd = h2(n, 17) > 0.5 ? 1 : -1; if (n % 3 === 1) put('leinen', f, sd, 5 + 12 * h2(n, 19), 1.1, 8, { along: true, turn: (h2(n, 23) - 0.5) * 0.5 }); else put('schrein', f, sd, 4 + 10 * h2(n, 19), 1 + 0.35 * h2(n, 29), 4.5, {}); }
     // fences that keep the snow off the road, in pairs along the open stretches, and between the places a store or a shelter by itself
     for (let n = 0; n < 15; n++) { const f = 0.027 + n * 0.066 + (h2(n, 51) - 0.5) * 0.02, sd = h2(n, 53) > 0.5 ? 1 : -1, out = 15 + 9 * h2(n, 55); for (const d of [0, 0.0042]) put('schneezaun', f + d, sd, out + (d ? 1.5 : 0), 1.15, 13, { along: true, turn: (sd > 0 ? PI : 0) + (h2(n, 57) - 0.5) * 0.16 }); }
@@ -128,6 +131,36 @@ export function settleLand(td: TrackData, heightAt: (x: number, z: number) => nu
   //  middle of its deck: 2026-12-29)
   const decks = td.paths.flatMap(p => p.samples.filter((q, i) => q.bridge && i % 3 === 0)), under = (x: number, z: number, r: number) => decks.some(q => (q.x - x) ** 2 + (q.z - z) ** 2 < (q.hw + r) ** 2);
   for (const s of L) { const K = kitPart(s.part); if (!K || s.y !== undefined || s.half) continue; const q = levelGround(footOf(K.geometry), s, heightAt, (x, z) => edgeDist(x, z) > s.r + 5 && !under(x, z, s.r * 0.62 + 2.5) && L.every(o => o === s || Math.hypot(o.x - x, o.z - z) > (o.r + s.r) * 0.92)); s.x = q.x; s.z = q.z; s.floor = q.y; s.drop = q.drop; }
+  if (isAlpine(td.def.id)) fillSight(td, L, heightAt, edgeDist, under);
+}
+/** What closes a stretch where a driver sees nothing: part, scale, metres it keeps free. The ring melts and burns, the sprint sails and cuts slate. */
+const STOPGAPS: Record<string, readonly (readonly [part: string, k: number, r: number])[]> = {
+  frost: [['schmelzturm', 1.1, 12.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['eisstapel', 1.1, 9], ['windofen', 1.2, 8], ['klangtor', 1.15, 10], ['vorratshaus', 1.2, 9.5], ['seilwinde', 1.1, 13.5], ['balancesteine', 1.3, 7], ['schlitten', 1.15, 9], ['warte', 1.05, 11]],
+  howler: [['leitfeuer', 1.15, 5.5], ['eissegler', 1.2, 7.5], ['balancesteine', 1.3, 7], ['plattenkran', 1.15, 10], ['kreisel', 1.5, 6.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['seilwinde', 1.1, 13.5], ['vorratshaus', 1.2, 9.5], ['windofen', 1.2, 8], ['warte', 1.05, 11]],
+};
+/** a driver has something to look at from this many lines on (720-line screen) */
+const FULL = 42;
+/** Both tracks of Ando Prime had more than 200 buildings and looked bare all the same (user, issue #48): counted from the seat, a quarter of the ring and a
+ *  third of the sprint had none in view, up to 700 m on end. They stood behind swells, in an abyss, or far out. This drives the course once and sets
+ *  something down ahead wherever the view is empty: on ground level enough for it, clear of every road and deck, where the eye really finds it. */
+function fillSight(td: TrackData, L: Spot[], heightAt: (x: number, z: number) => number, edgeDist: (x: number, z: number) => number, under: (x: number, z: number, r: number) => boolean) {
+  const offers = STOPGAPS[td.def.id], road = td.main, S = road.samples, N = S.length, W = (i: number) => S[road.closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))]; if (!offers || !kitPart(offers[0][0])) return;
+  const thing = (s: Spot): Thing[] => { const K = kitPart(s.part); return K && (s.drop ?? 0) <= DEEP ? [{ x: s.x, z: s.z, y: s.y ?? s.floor ?? heightAt(s.x, s.z), high: K.size.y * s.k, wide: 2 * Math.max(K.size.x, K.size.z) * s.k, part: s.part }] : []; }, things = L.flatMap(thing);
+  for (let i = road.closed ? 0 : 12, n = 0; i < N - (road.closed ? 0 : 40); i += 9) {
+    const s = W(i); if (s.roof > 0 || s.gap || s.zeroG || sightOf(road, i, things, heightAt).best >= FULL) continue;
+    let best: Spot | null = null, top = SEEN * 1.1;
+    for (let q = 0; q < 4 && !best; q++) {
+      const [part, k0, r0] = offers[(n + q) % offers.length], K = kitPart(part); if (!K) continue; const k = k0 * (0.92 + 0.22 * h2(n, q + 3)), r = r0 * k;
+      for (const ahead of [26, 36, 48, 62]) for (const side of h2(n, 11) > 0.5 ? [-1, 1] : [1, -1]) for (const off of [3.5, 9, 17, 27]) {
+        const j = i + ahead, e = W(j); if (e.roof > 0 || e.gap || e.zeroG || e.lake || e.bridge || e.underpass || e.ramp !== 0 || (!road.closed && j > N - 24)) continue;
+        const p = beside(e, side * (e.hw + off + r)); if (edgeDist(p.x, p.z) < r + 3 || under(p.x, p.z, r * 0.7 + 2.5) || L.some(o => Math.hypot(o.x - p.x, o.z - p.z) < (o.r + r) * 0.92)) continue;
+        const spot: Spot = { part, i: ((j % N) + N) % N, x: p.x, z: p.z, yaw: Math.atan2(-side * e.rx, -side * e.rz) + (h2(n, 31) - 0.5) * 0.7, k, r }; if (linesOf(road, i, thing(spot)[0], heightAt) < top) continue;
+        const g = levelGround(footOf(K.geometry), spot, heightAt, () => false); if (g.drop > 4.5) continue; spot.floor = g.y; spot.drop = g.drop;
+        const v = Math.min(linesOf(road, i, thing(spot)[0], heightAt), 1.3 * linesOf(road, i + 9, thing(spot)[0], heightAt)); if (v > top) { top = v; best = spot; }
+      }
+    }
+    if (best) { L.push(best); things.push(...thing(best)); n++; }
+  }
 }
 const settled = new WeakMap<Spot[], boolean>();
 /** deeper than this under one side of a house nobody builds a foundation: the place is left empty */

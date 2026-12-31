@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 62. Ein Stück der unterbrochenen Sitzung 61 lag nur in `/root/w61` auf der GPU-Sandbox und ist gesichert: Bauten von Ando Prime, die über einem Abgrund standen, kommen auf die andere Straßenseite (`falls` in `courses/tatooine.ts`). Der Prüflauf von `90f4db6` war rot, weil am Dschungelfluss-Sprint eine Lichtung direkt vor einem Abzweig lag. Lichtungen enden jetzt 156 m davor (2,7 km bleiben offen). Seltene Orte (Schrein, Lawine) haben einen gesicherten Platz. Gearbeitet wird auf beiden Render-Sandboxes in `/root/w62`, einem Git-Arbeitsbaum.
+Sitzung 62. Ein Stück der unterbrochenen Sitzung 61 lag nur in `/root/w61` auf der GPU-Sandbox und ist gesichert: Bauten von Ando Prime, die über einem Abgrund standen, kommen auf die andere Straßenseite (`falls` in `courses/tatooine.ts`). Der Prüflauf von `90f4db6` war rot, weil am Dschungelfluss-Sprint eine Lichtung direkt vor einem Abzweig lag. Lichtungen enden jetzt 156 m davor (2,7 km bleiben offen). Seltene Orte (Schrein, Lawine) haben einen gesicherten Platz. **Deko auf Ando Prime (#48):** Gemessen aus Fahrersicht war auf einem Viertel des Rings und einem Drittel der Schlucht kein Bau zu sehen. Acht neue Bauteile aus Blender (Eislager, Seilwinde, Klangtor, Eissegler, Schmelzturm, Plattenkran, Holzmiete, Leitfeuer) stehen in den Siedlungen und überall dort, wo die Sicht leer war (`fillSight`). Messung: `tools/ci/sicht.ts`. Gearbeitet wird auf beiden Render-Sandboxes in `/root/w62`, einem Git-Arbeitsbaum.
 
 Sitzung 61. Die Arbeit der unterbrochenen Sitzung 60 lag nur in `/root/w60` auf beiden Render-Sandboxes und ist gesichert (`108f3bc`): sieben neue Bauteile für Ando Prime (Vorratshaus, Kufenlager, Windofen, Spiegelkessel, Eissäge, Balancesteine, Schneezaun) und der Fluss am Dschungelfluss-Sprint als eigener Lauf. Neu: Ein Kamm aus gleichmäßigen Zacken auf Berggraten (Frostspalt-Ring bei 86 %) kam vom Geländenetz, nicht von der Wand. Jede Zelle war gleich geteilt, ein schräger Grat bekam zwischen je zwei Eckpunkten eine Kerbe. Steile Zellen werden jetzt entlang des Grats geteilt (`rimCell`), das gilt auf allen Strecken. Dünn besetzte Abschnitte von Ando Prime haben vier weitere Orte (221 und 228 Bauten). Viele Bauten standen hinter Bodenwellen von bis zu 5 m: Wellen neben der Straße bleiben im Gebirge und im Dschungel jetzt unter der Blicklinie des Fahrers. Am Dschungelfluss-Sprint darf man die Straße auch auf trockenem Land verlassen (`River.glades`, 2,9 km Lichtungen, dazu 4,9 km Fluss, Vorgabe aus #39). [Bericht](docs/verlauf/2026-12-31-deko-grate-lichtungen.md)
 
@@ -181,7 +181,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-**2LR, Rückmeldung aus #48 „es fehlen Deko Assets“:** Bauten und Kleinteile von Ando Prime in das Blickfeld des Fahrers holen und messen, wie viel davon auf jedem Prozent der Runde zu sehen ist. Danach in #48 und #33 antworten, dann 2OB (Kronendach-Ring).
+Ergebnis von `gates.sh` für den Commit dieses Standes eintragen, in #48 und #33 antworten. Danach **2OB (Kronendach-Ring)** in der Art von 2OA: Kalkgebirge, eigene Bauteile, befahrbare Lichtungen, Messung mit `sicht.ts`.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -197,6 +197,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `tools/blender/hochland.py`, `src/assets/kits/tatooine.json`: acht neue Bauteile für Ando Prime (2LR).
+- `src/game/courses/sight.ts`, `tatooine.ts` (`fillSight`, `STOPGAPS`), `tools/ci/sicht.ts`, `tools/ci/unit.ts`: was der Fahrer sieht, wird gemessen, leere Stücke werden gefüllt, ein Test wacht darüber (2LR).
+- `src/game/courses/howler.ts` (`bannerSkin`): Schneefahnen dünner und in Straßennähe ausgeblendet (2LR).
 - `src/game/riverCourse.ts` (`FORK`), `src/game/courses/tatooine.ts` (`falls`), `src/game/storySites.ts`: kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Seite, seltene Orte gesichert (2OA, 2LR).
 - `src/game/cuts.ts` (neu, aus `canyon.ts`): Pläne der Schluchten als reine Daten, auch der Track-Builder fragt sie.
 - `src/game/riverCourse.ts` (`glades`, `opened`, `keeps`), `trackBuilder.ts` (`Sample.glade`, `frameAt`), `terrain.ts`, `cliffFace.ts`: Lichtungen neben der Straße, befahrbar bis kurz vor den Felsfuß (2OA, #39).
@@ -536,7 +539,11 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T00:20Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T00:46Z | 2LR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T00:44Z | 2LR | Arbeitsbaum | Frostspalt-Ring und Heulerschlucht je 16 Ansichten an vorher leeren Stellen, Ultra (GPU-Sandbox) | PASS | Bauten im Blick, 0 Meldungen. |
+| 2026-12-31T00:40Z | 2LR | Arbeitsbaum | ONLY= sight:, ice world, every track of a world with a kit, canyons, story, rocks, ways: nothing (CPU-Sandbox) | PASS | 9 Tests, der Test „sight“ ist neu. |
+| 2026-12-31T00:36Z | 2LR | Arbeitsbaum | `sicht.mjs frost howler`, vorher und nachher | PASS | Etwas im Blick auf 97 statt 75 % und 92 statt 67 % der offenen Strecke, längstes leeres Stück 112 statt 368 m und 240 statt 704 m. |
+| 2026-12-31T00:32Z | 2LR | `584d5fd237399c368d494cff1dcd95d003aa4403` | gates.sh auf der CPU-Sandbox | FAIL | 513 Modultests, 17 Strecken, beide Builds und Relay HTTP 200 bestanden. Nur der Relay-Test im Parallellauf überschritt 90 s, Blender rechnete nebenher. Einzeln bestanden. |
 | 2026-12-31T00:19Z | 2LR | Arbeitsbaum | Frostspalt-Ring und Dschungelfluss-Sprint je 20 Ansichten aus Fahrersicht, Ultra (GPU-Sandbox) | PASS | Fels überall geschlossen, 0 Meldungen. Auf dem Ring noch lange Stücke ohne Bauten. |
 | 2026-12-31T00:18Z | 2LR, 2OA | Arbeitsbaum | ONLY= alts: a rival sent, glades:, ice world, every track of a world with a kit, terrain (CPU-Sandbox) | PASS | 37 Tests. |
 | 2026-12-30T23:48Z | 2OA | `90f4db60e38f547771a095db83db4ecdbb7fac02` | gates.sh auf der CPU-Sandbox | FAIL | Test „alts“: Am Dschungelfluss-Sprint fuhr ein Gegner mit 79 % statt 91 % in den Hochweg. Die Lichtung lag direkt vor dem Abzweig. Behoben (`FORK`). Übrige Prüfungen bestanden. |
@@ -868,7 +875,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OA, 2LR: Kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Straßenseite, Arbeit der unterbrochenen Sitzung 61 gesichert.
+- **`THIS`:** 2LR: Acht neue Bauteile, Bauten im Blickfeld des Fahrers, dünnere Schneefahnen (Issue #48).
+- **`584d5fd237399c368d494cff1dcd95d003aa4403`:** 2OA, 2LR: Kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Straßenseite, Arbeit der unterbrochenen Sitzung 61 gesichert.
 - **`90f4db60e38f547771a095db83db4ecdbb7fac02`:** 2OA, 2LR: Befahrbare Lichtungen am Dschungelfluss, Bauten hinter Bodenwellen sichtbar.
 - **`1f9c1df60b3d649890466fd548e8ca7f7d14ab94`:** 2LR: Berggrate ohne Zackenkamm, mehr Orte auf Ando Prime.
 - **`108f3bcee6bc22811d13dbe56fcec728d8f5b660`:** 2OA: Arbeit der unterbrochenen Sitzung 60 gesichert.
