@@ -23,7 +23,7 @@ import { WIND_DIR, type SeaState } from './seaState';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, int, length, max, min, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, faceDirection, float, floor, fract, fwidth, int, length, max, min, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
   positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 Fn, exp,
 } = TSL;
@@ -200,6 +200,9 @@ export interface TerrainMatOpts {
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** the dunes of a course, soft sand over whatever lies there */ sand?: DuneMap;
+  /** Rock that stands as a shell in front of the land (the walls of a canyon). A bend of the road shows some of them from behind: only the ledges faced the driver then and hung in the
+   *  air as slivers, the mountain behind them in between (issue #48, 2026-12-31). Such rock is drawn from both sides, its back lit like a face of its own. */
+  shell?: boolean;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
 }
@@ -217,6 +220,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return (set.layer === undefined ? t : t.depth(int(set.layer))).bias(FINER); };
   const volcanic = o.themeId === 'lava';
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
+  if (o.shell) { mat.side = THREE.DoubleSide; mat.shadowSide = THREE.BackSide; /* (as before: with both sides in the shadow map lit rock would shade itself) */ }
   // (the core asks the mesh how steep the ground is, never the finished normal: colour, gloss, occlusion and the normal itself share these
   //  weights, and three writes a name twice when one of them is worked out while the normal is still being made – WebGPU refuses that shader)
   const wp = positionWorld, dist = length(positionView);
@@ -436,7 +440,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
       const flat = ssInv(0.26, 0.035, oneMinus(clamp(normalize(G.normal).y, 0.0, 1.0)));
       nxy = nxy.mul(oneMinus(settleEdge(sp.y, basinBias, resolved).mul(flat).mul(0.942)));
     }
-    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
+    const facing = xzNormalToView(nW, nxy, max(n.z, float(0.35))); mat.normalNode = o.shell ? facing.mul(faceDirection) : facing;
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));

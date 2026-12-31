@@ -120,11 +120,11 @@ export function landOf(td: TrackData): Spot[] {
     clearings(); return out;
   }
   if (alpine) {
-    // Ando Prime: a monastery that heats the pass, way marks in a loose chain from one end to the other, and wherever the mountains step back a
-    // place where people live from the ice: shelters, a drill, a sledge that did not make it. The ring keeps to copper and timber, the sprint to wind
+    // Ando Prime: a plant that draws heat out of the mountain and keeps the pass open (until 2026-12-31 a monastery in timber and slate; the client: no wooden houses, issue #48), way marks in a loose chain from one end to the other, and wherever the mountains step back a
+    // place where people live from the ice: shelters, a drill, a sledge that did not make it. The ring keeps to copper and warm light, the sprint to wind
     const ring = td.def.id === 'frost', big = ring ? [[0.275, 1, 1.25], [0.545, -1, 1.1], [0.905, 1, 1.45]] : [[0.148, -1, 1.3], [0.49, 1, 1.15], [0.79, -1, 1.45]]; for (const [f, sd, k] of big) put('tempel', f, sd, 58, k, 33 * k, { turn: (h2(f * 100, 3) - 0.5) * 0.5 }) || put('tempel', f + 0.02, -sd, 58, k * 0.85, 28 * k, {});
     for (const [f, w, side, n] of ring ? [[0.05, 0.05, 0, 11], [0.16, 0.035, 0, 21], [0.285, 0.05, 0, 31], [0.42, 0.02, 0, 41], [0.545, 0.05, 0, 51], [0.86, 0.05, 0, 61], [0.965, 0.03, 0, 71], [0.715, 0.05, 0, 81], [0.665, 0.03, 0, 91]] : [[0.022, 0.03, 0, 12], [0.145, 0.04, 0, 22], [0.315, 0.05, 0, 32], [0.495, 0.05, 0, 42], [0.665, 0.05, 0, 52], [0.785, 0.06, 0, 62], [0.87, 0.03, 0, 72], [0.235, 0.05, 0, 83], [0.545, 0.03, 0, 93]] as const)
-      cluster(f, w, side, 7, 52, [['kernbohrer', n % 20 > 5 || n > 50 ? 0 : 1, 1.15, 13], ['warte', 2 + (n % 3), 1.05, 11], ['schlitten', 1 + (n % 2), 1.05, 8], ['leinen', 2, 1.15, 9], ['schrein', 2, 1.1, 5],
+      cluster(f, w, side, 7, 52, [['wohnmodul', n % 3 ? 2 : 1, 1.12, 12.5], ['kernbohrer', n % 20 > 5 || n > 50 ? 0 : 1, 1.15, 13], ['warte', 2 + (n % 3), 1.05, 11], ['schlitten', 1 + (n % 2), 1.05, 8], ['leinen', 2, 1.15, 9], ['schrein', 2, 1.1, 5],
         // (second row, issue #48: what they live from. Water out of the ice, stores off the ground, a fire for whoever the storm has caught)
         ['vorratshaus', 2 + (n % 2), 1.2, 9], ['kufenlager', 1, 1.1, 12], ['windofen', 1, 1.15, 7], [n % 20 < 10 ? 'spiegelkessel' : 'eisernte', 1, 1.2, 13], ['balancesteine', 1, 1.2, 7],
         // (third row, 2026-12-31: what they work with. The ring melts and burns, the sprint sails and cuts slate)
@@ -169,8 +169,8 @@ export function settleLand(td: TrackData, heightAt: (x: number, z: number) => nu
 /** What closes a stretch where a driver sees nothing: part, scale, metres it keeps free. Ando Prime: the ring melts and burns, the sprint sails and cuts
  *  slate. Baroonda: the river people beside the sprint, the tree people along the ring. */
 const STOPGAPS: Record<string, readonly (readonly [part: string, k: number, r: number])[]> = {
-  frost: [['schmelzturm', 1.1, 12.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['eisstapel', 1.1, 9], ['windofen', 1.2, 8], ['klangtor', 1.15, 10], ['vorratshaus', 1.2, 9.5], ['seilwinde', 1.1, 13.5], ['balancesteine', 1.3, 7], ['schlitten', 1.15, 9], ['warte', 1.05, 11]],
-  howler: [['leitfeuer', 1.15, 5.5], ['eissegler', 1.2, 7.5], ['balancesteine', 1.3, 7], ['plattenkran', 1.15, 10], ['kreisel', 1.5, 6.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['seilwinde', 1.1, 13.5], ['vorratshaus', 1.2, 9.5], ['windofen', 1.2, 8], ['warte', 1.05, 11]],
+  frost: [['schmelzturm', 1.1, 12.5], ['wohnmodul', 1.12, 12.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['eisstapel', 1.1, 9], ['windofen', 1.2, 8], ['klangtor', 1.15, 10], ['vorratshaus', 1.2, 9.5], ['seilwinde', 1.1, 13.5], ['balancesteine', 1.3, 7], ['schlitten', 1.15, 9], ['warte', 1.05, 11]],
+  howler: [['leitfeuer', 1.15, 5.5], ['wohnmodul', 1.12, 12.5], ['eissegler', 1.2, 7.5], ['balancesteine', 1.3, 7], ['plattenkran', 1.15, 10], ['kreisel', 1.5, 6.5], ['holzmiete', 1.05, 9.5], ['schrein', 1.35, 8], ['seilwinde', 1.1, 13.5], ['vorratshaus', 1.2, 9.5], ['windofen', 1.2, 8], ['warte', 1.05, 11]],
   jungle: [['pfahlhaus_b', 1.35, 12], ['wendelstein', 0.95, 8.5], ['pfahlhaus_a', 1.45, 14], ['stufenbau', 0.55, 9]],
   canopy: [['baumhaus_b', 1.22, 8.5], ['samenturm', 1.2, 6.5], ['harzpresse', 1.4, 6.5], ['baumhaus_a', 1.25, 10], ['hochsteg', 1.1, 13]],
 };

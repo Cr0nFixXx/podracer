@@ -845,7 +845,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   // (the desert, and since 2026-12-29 the mountains of Ando Prime: rock of its own at the road, `canyon.ts`)
-  let ready: Walls | null = null; const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial(groundLook) : undefined;
+  let ready: Walls | null = null; const cutLand = dry || !!field.canyon, landSkin = cutLand ? terrainMaterial({ ...groundLook, shell: true }) : undefined;
   // (the walls of a canyon have been building in workers since the race was chosen, see wallCrew.ts)
   const crew = field.canyon ? startWalls({ track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }) : null;
   if (crew) { const tick = setInterval(() => progress(0.8 + 0.08 * crew.progress, 'Baue Felswände …'), 200); await crew.walls(td, wallFaces).then(w => { ready = w; }).finally(() => { clearInterval(tick); endWalls(); }); }
