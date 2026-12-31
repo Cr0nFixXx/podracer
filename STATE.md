@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `8716492bf5ab0abaf29aabda4fb035b9ea4a317e`
+**Last Successful Commit:** `433e7281b580ac7c6ee1adf3c78ddc435bcda04b`
 
 **Remote:** `origin`
 
@@ -124,8 +124,9 @@ Part of the Skill: arena-wa-state
    - [x] *2NS: Mustafar, beide Strecken: vier Erzählorte aus Blender auf eigenen Sockeln*
    - [x] *2PC: Aquilaris, beide Strecken: vier Erzählorte aus Blender an Ufer und Wasser*
    - [x] *2KZI: Wüste, alle drei Strecken: sechs Erzählorte aus Blender*
-   - [ ] *2LZD: Ando Prime, beide Strecken: vier Erzählorte aus Blender*
-   - [ ] *2OE: Baroonda, beide Strecken: vier Erzählorte aus Blender*
+   - [x] *2LZD: Ando Prime, beide Strecken: vier Erzählorte aus Blender*
+   - [x] *2OE: Baroonda, beide Strecken: vier Erzählorte aus Blender*
+   - [ ] *2OF: neue Orte auf Ando Prime und Baroonda mit mehr Technik (Rückmeldung in Issue #48: Holzhäuser passen nicht)*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -135,6 +136,7 @@ Part of the Skill: arena-wa-state
    - [ ] *4B: Geometrie und Sichtbarkeit*
    - [x] *4BA: Bildrate ohne sichtbare Verluste (Issue #33): je Durchgang nur zeichnen, was dort gebraucht wird, gemeinsame Puffer, kurzer Zeichenweg, ehrliche FPS-Anzeige*
    - [x] *4BB: Verdeckte Landschaft auslassen, eigene Schattenkarte für den Racer, ferne Schatten zwischenspeichern, große Netze in Abschnitten*
+   - [ ] *4BC: Löcher in Bergen: zerschnittene Netze behielten die alte Streifenliste*
    - [ ] *4C: Shader und Ladezeit*
    - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
    - [x] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
@@ -177,9 +179,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OE
+**Step:** 2OF
 
 **Status:** `PENDING_CHECKS`
+
+**4BC:** Bergflanken fehlten je nach Blickrichtung, man sah den Himmel durch (Issues #33, #48). Ursache war das Zerschneiden großer Netze aus 4BB, der erste Abschnitt behielt die alte Streifenliste aus `courseView.ts`. Behoben, Test dazu. [Bericht](docs/verlauf/2026-12-31-loecher-im-berg.md)
+
+**2OF:** Der Auftraggeber schrieb am 31.12. in #48 an Agent 9E, dass Holzhäuser nicht ins Setting passen. Deshalb Druckkapseln statt Holzfässer am Wärmebad, Metalldecks, Nähbrücke, Hilfsdüsen am Eissegler, Schwebeantrieb in der Bootswerft, Schalltrichter am Trommelstamm, Wachstumslicht im Pilzgarten.
 
 **2LZD und 2OE:** Sitzung 60 (Agent 9D). Rundfahrt über die vier Strecken von Ando Prime und Baroonda (48 Blicke), acht neue Bauteile aus Blender an 24 freien Stellen: Wärmebad, Lawinenkeil, Segelmacherei, Eissegler, Bootswerft, Wasseruhr, Trommelstamm, Pilzgarten. Neues Werkzeug `tools/ci/plaetze.ts`, neuer Test gegen falsche Stoffnummern in allen Bausätzen. [Bericht](docs/verlauf/2026-12-31-ando-baroonda-orte.md)
 
@@ -280,6 +286,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/trackMesh.ts` (`cut`), `render/pieces.ts`, `courseView.ts`, `tools/ci/unit.ts` (ein neuer Test): Löcher in Bergen (4BC).
 - `tools/blender/ando.py`, `baroonda.py`, `canopy.py`, `src/assets/kits/ando.json`, `baroonda.json`, `canopy.json`, `src/game/courses/ando.ts` (`STORIES`, `isStory`, `storyFloor`), `baroonda.ts`, `canopy.ts`, `tools/ci/plaetze.ts` (neu), `unit.ts` (zwei neue Tests): Erzählorte auf Ando Prime und Baroonda (2LZD, 2OE).
 - `tools/blender/tatooine.py`, `src/assets/kits/tatooine.json`, `src/game/courses/tatooine.ts` (`landOf`, `settleLand`), `tools/ci/unit.ts` (ein neuer Test): Erzählorte der Wüste (2KZI).
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json`, `src/game/courses/aquilaris.ts`, `tools/ci/unit.ts` (ein Test erweitert): Erzählorte auf Aquilaris (2PC).
@@ -346,6 +353,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2LZD, 2OE:** acht Erzählorte auf Ando Prime und Baroonda. Beleg: Pflichtprüfungen auf `433e7281b580ac7c6ee1adf3c78ddc435bcda04b`, [Bericht](docs/verlauf/2026-12-31-ando-baroonda-orte.md).
 - **2PC, 2KZI:** vier Erzählorte auf Aquilaris, sechs an den Wüstenstrecken. Beleg: Pflichtprüfungen auf `8716492bf5ab0abaf29aabda4fb035b9ea4a317e`, Berichte [Aquilaris](docs/verlauf/2026-12-31-aquilaris-orte.md) und [Wüste](docs/verlauf/2026-12-31-wueste-orte.md).
 - **2RC, 2QD, 2NS:** zwölf Erzählorte auf Ilum, Oovo IV und Mustafar. Beleg: Pflichtprüfungen auf `b04cbac823124f22d78a0b63cbe5246a09cb1ba8`, [Bericht](docs/verlauf/2026-12-31-ilum-oovo-mustafar-orte.md).
 - **2MT:** vier Erzählorte auf Malastare. Beleg: Pflichtprüfungen auf `7221a27b64b495fcb5c0887da645f1f3691f93ed`, [Bericht](docs/verlauf/2026-12-31-malastare-orte.md).
@@ -396,7 +404,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T06:15Z | 2LZD, 2OE | `THIS` | `s60_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T06:45Z | 4BC, 2OF | `THIS` | `s60_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2026-12-31T06:45Z | 4BC | Arbeitsbaum | Modultest `view: a land that was cut` ohne und mit Korrektur, je 22 Blicke zur Seite auf `howler` und `frost` vorher und nachher | PASS | Ohne 1.184 fehlende Ecken, mit 0. Das Loch bei 2240 ist zu. |
+| 2026-12-31T06:15Z | 2LZD, 2OE | `433e7281b580ac7c6ee1adf3c78ddc435bcda04b` | `s60_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 578 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T06:15Z | 2LZD, 2OE | Arbeitsbaum | Alle 24 Orte aus Nähe und Anfahrt (GPU-Sandbox, Ultra, Tag), 35 gezielte Modultests, Typprüfung, alte Bauteile und Stoffe gegen `c43670c` | PASS | Alle zu sehen, keiner in einer Fahrbahn, alte Teile unverändert. |
 | 2026-12-31T05:24Z | 2NS, 2PC, 2KZI | `8716492bf5ab0abaf29aabda4fb035b9ea4a317e` | Messlauf Ultra 1080p gegen `1184966` im Wechsel, je 15 s, GPU-Sandbox | PASS | Magma-Inferno 50,2 → 49,2 ms, Hufeisenriff 58,9 → 60,3 ms, Dünenpass 57,9 → 57,8 ms je Bild. Je ein Lauf, Ladezeit nicht gemessen. |
 | 2026-12-31T05:11Z | 2KZI, 2PC | `8716492bf5ab0abaf29aabda4fb035b9ea4a317e` | `s59_gates.sh` auf der CPU-Sandbox, ohne Last daneben | PASS | Vier von vier, 576 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -647,7 +657,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2LZD, 2OE: acht Erzählorte auf Ando Prime und Baroonda, Test gegen falsche Stoffnummern.
+- `THIS`: 2OF: neue Orte mit mehr Technik; davor im selben Push 4BC: Löcher in Bergen behoben.
+- **`433e7281b580ac7c6ee1adf3c78ddc435bcda04b`:** 2LZD, 2OE: acht Erzählorte auf Ando Prime und Baroonda, Test gegen falsche Stoffnummern.
 - `c43670c707afbfc071d1a6f0613fa360366fe504`: Bildrate nach 2RC bis 2KZI gemessen. Nur Dokumente.
 - `4ce34f8a96b5a22d02f050b0767023a89a96c71d`: 2KZI, 2PC: Quittung. Nur Dokumente.
 - **`8716492bf5ab0abaf29aabda4fb035b9ea4a317e`:** 2KZI: sechs Erzählorte an den Wüstenstrecken.

@@ -1,6 +1,6 @@
 # Ando Prime und Baroonda: acht neue Erzählorte an vier Strecken
 
-31.12.2026, Schritte 2LZD und 2OE, Sitzung 60 (Agent 9D). [Stand](../../STATE.md) · davor: [Wüste](2026-12-31-wueste-orte.md).
+31.12.2026, Schritte 2LZD, 2OE und 2OF, Sitzung 60 (Agent 9D). [Stand](../../STATE.md) · davor: [Wüste](2026-12-31-wueste-orte.md).
 
 ## Ergebnis
 
@@ -10,14 +10,14 @@ Acht neue Bauteile aus Blender an 24 Stellen, keines auf zwei Strecken. Alles ei
 
 | Strecke | Ort | Geschichte | Stellen | Dreiecke |
 |---|---|---|---:|---:|
-| Frostspalt-Ring | Wärmebad | Drei Schieferbecken übereinander, ein Kupferrohr bringt warmes Wasser aus der Tiefe. Zwei Fasskabinen, Treppe zur Bahn | 2 | 34.800 |
+| Frostspalt-Ring | Wärmebad | Drei Schieferbecken übereinander, ein Kupferrohr bringt warmes Wasser aus der Tiefe. Zwei Druckkapseln als Umkleiden, Treppe zur Bahn | 2 | 39.300 |
 | Frostspalt-Ring | Lawinenkeil | Ein steinerner Bug teilt jede Lawine, in seinem Schutz wohnt die Wache mit Suchlicht und Signalhorn | 3 | 37.100 |
-| Heulerschlucht-Sprint | Segelmacherei | Unter Rippen aus Horn nähen sie die Segel der Schlucht, davor hängt ein neues im Spannrahmen | 3 | 32.800 |
-| Heulerschlucht-Sprint | Eissegler | Rennschlitten, von einer Böe umgeworfen. Aus dem Reservesegel steht ein Notzelt im Windschatten | 3 | 19.700 |
-| Dschungelfluss-Sprint | Bootswerft | Ein Rumpf auf der Helling, zur Bahn hin noch offen, darüber zwei Schalendächer | 3 | 34.600 |
+| Heulerschlucht-Sprint | Segelmacherei | Unter Rippen aus Horn nähen sie die Segel der Schlucht, davor hängt ein neues im Spannrahmen. Ein Roboterarm auf Schienen setzt die Naht | 3 | 34.200 |
+| Heulerschlucht-Sprint | Eissegler | Rennschlitten, von einer Böe umgeworfen. Aus dem Reservesegel steht ein Notzelt im Windschatten | 3 | 21.500 |
+| Dschungelfluss-Sprint | Bootswerft | Ein Rumpf auf der Helling, zur Bahn hin noch offen, darüber zwei Schalendächer. Der Schwebeantrieb wartet auf dem Bock | 3 | 36.600 |
 | Dschungelfluss-Sprint | Wasseruhr | Eine Rinne füllt zwölf Bronzeschalen, das Rad dreht sich. Fünf Säulen nennen den Pegel alter Fluten | 3 | 51.700 |
-| Kronendach-Ring | Trommelstamm | Hohler Riese mit bespannten Aststümpfen, von hier trommeln die Harzleute Nachrichten durch den Wald | 3 | 35.300 |
-| Kronendach-Ring | Pilzgarten | Zuchtstämme unter Schattengittern, die Ernte trocknet daneben, der Gärtner wohnt in einer Fruchthülle | 4 | 79.900 |
+| Kronendach-Ring | Trommelstamm | Hohler Riese mit bespannten Aststümpfen, von hier trommeln die Harzleute Nachrichten durch den Wald, drei Schalltrichter tragen den Schlag über die Kronen | 3 | 38.400 |
+| Kronendach-Ring | Pilzgarten | Zuchtstämme unter Schattengittern, die Ernte trocknet daneben, der Gärtner wohnt in einer Fruchthülle | 4 | 81.600 |
 
 ## Was geändert ist
 
@@ -25,6 +25,10 @@ Acht neue Bauteile aus Blender an 24 Stellen, keines auf zwei Strecken. Alles ei
 2. **Standorte** in `STORIES` von [ando.ts](../../src/game/courses/ando.ts), [baroonda.ts](../../src/game/courses/baroonda.ts) und [canopy.ts](../../src/game/courses/canopy.ts), am Ende jeder Strecke. Alles, was vorher dort stand, bleibt an seinem Platz.
 3. **Platzsuche** als Werkzeug: [plaetze.ts](../../tools/ci/plaetze.ts) prüft Land, Fahrbahnen und vorhandene Bauten zugleich.
 4. **Zwei neue Modultests:** Orte stehen frei und nur auf ihrer Strecke. Jedes Bauteil aller neun Bausätze zeigt nur auf Stoffe, die es dort gibt.
+
+## Nachtrag 2OF: mehr Technik
+
+Am 31.12. um 05:35 UTC schrieb der Auftraggeber in Issue #48 zur Fassung von Agent 9E, dass Holzhäuser nicht ins Setting passen. Das gilt auch für diese Orte. Holz ist auf Ando Prime ersetzt (Druckkapseln, Metalldecks, Stromspeicher, Hilfsdüsen), auf Baroonda kam Technik dazu (Schwebeantrieb, Arbeitslicht, Schalltrichter, Harzverstärker, Wachstumslicht).
 
 ## Unterwegs behoben
 
