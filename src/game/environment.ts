@@ -150,8 +150,12 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
       th.sunIntensity = 0.86; th.sunColor = '#b9b0ab'; th.skyTop = '#0b0a0a'; th.skyHorizon = '#2e2420'; th.fogColor = '#201b19';
       th.hemiSky = '#6b6562'; th.hemiGround = '#8c5636'; th.stars = 0.08; th.exposure = base.exposure * 1.58;
     }
+    // the forest (2OG, 2026-12-31): crowns keep the moon off the road, and wet, dark ground gives nothing back. With the fill light of the other worlds the
+    // road was black in eight of ten looks, head lamp or not. What gets through the leaves is the sky: more of it, and an eye that has got used to the dark.
+    if (base.id === 'jungle') { th.hemiSky = '#a7bfdc'; th.hemiGround = '#46564f'; th.fogColor = '#14202e'; th.exposure = base.exposure * 1.7; }
   }
 
+  const own = { fill: lumS(rgb(th.hemiSky)), ground: lumS(rgb(th.hemiGround)) }; // the light of this world on a clear night (2OG): bad weather may not fall below it
   const [wx, k]: [Wx, number] = !clim ? ['clear', 1] : key === 'auto' ? clim.auto : key;
   const methane = base.id === 'malastare' && (wx === 'rain' || wx === 'storm'), H = METHANE.haze;
   const fx: EnvFx = { weather: wx, tod, rain: 0, methane, lightning: 0, gust: 'none', gustColor: '#ffffff', gustAmt: 0, wind: 0.15, volFog: clim ? 0.25 : 0, flare: 0.85, grip: 1, heat: 1, night, dark: 0, amb: 0.45, sky: null };
@@ -200,7 +204,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
   if (night && wx !== 'clear') {
     const up = (c: string, min: number, to: string) => { let out = c; for (let i = 0; i < 12 && lumS(rgb(out)) < min; i++) out = mixHex(out, to, 0.18); return out; };
     th.sunIntensity = Math.max(th.sunIntensity, NIGHT_WX.moon);
-    th.hemiSky = up(th.hemiSky, NIGHT_WX.fill, '#b9cbff'); th.hemiGround = up(th.hemiGround, NIGHT_WX.ground, '#5b6680');
+    th.hemiSky = up(th.hemiSky, Math.max(NIGHT_WX.fill, own.fill), '#b9cbff'); th.hemiGround = up(th.hemiGround, Math.max(NIGHT_WX.ground, own.ground), '#5b6680');
     const haze = methane ? '#5c8a34' : '#5a6e9c'; // (a methane night keeps its green haze)
     th.skyHorizon = up(th.skyHorizon, NIGHT_WX.horizon, haze); th.fogColor = up(th.fogColor, NIGHT_WX.fog, haze);
     th.fogDensity = Math.min(th.fogDensity, base.fogDensity * NIGHT_WX.dens);

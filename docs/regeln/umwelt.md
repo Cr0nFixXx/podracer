@@ -45,6 +45,7 @@ Boden, Hindernisse und Fahrbahnränder bleiben auch nachts, im Unwetter und auß
 
 ## Lichtquellen
 
+- **Die Nacht im Wald hat eigenes Fülllicht** (31.12.2026, 2OG): `base.id === 'jungle'` in `environment.ts`. Unter Kronen kommt kein Mondlicht an. Ob eine Fahrbahn bei Nacht zu lesen ist, zeigt nur die echte Verfolgerkamera mit Scheinwerfer (`chase_<Sample>` im Prüfstand), nicht die freie Ansicht.
 | Aufgabe | Umsetzung |
 |---|---|
 | Himmel | Fotos je Welt, Stunde und Wetter, siehe [Grafikregeln](grafik.md). `hdrAssets.ts` und `SKY_GRADE` gelten nur für `classic`, Hangar und Dämmerung. |

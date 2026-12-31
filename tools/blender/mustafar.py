@@ -20,7 +20,7 @@ from malastare import C, MI, S, X, Y, Z, bauen, brocken, farbe, flansch, haufen,
 # Neue Stoffe nur hinten anfuegen, die Nummern stehen in den fertigen Teilen
 T.MATS += [('kachel', 0xc6bfae, .42, 0, 0), ('kachel2', 0xa29a89, .5, 0, 0), ('russkachel', 0x57514a, .72, 0, 0), ('kobalt', 0x2f4d68, .3, 0, 0), ('guss', 0x3b3937, .58, 1, 0), ('zunder', 0x5c4a3e, .82, 1, 0), ('basalt', 0x2a2929, .78, 2, 0), ('basalt2', 0x383635, .82, 2, 0), ('basaltkopf', 0x4b4744, .84, 2, 0),
            ('schmelze', 0xff6b1f, 1, 4, 0), ('schmelze2', 0xffa647, 1, 4, 0), ('glutrot', 0xc9431a, 1, 4, 0), ('tuff', 0x8a7e6e, .95, 2, 0), ('tuff2', 0x6e6357, .95, 2, 0), ('tuffhell', 0xa89c87, .95, 2, 0), ('tuffrot', 0x7f523f, .95, 2, 0), ('asche', 0x77736c, .98, 6, 0), ('asche2', 0x5e5a55, .98, 6, 0),
-           ('obsidian', 0x0f1013, .06, 0, 0), ('obsidian2', 0x1b1d21, .12, 0, 0), ('bims', 0xa6a095, .95, 2, 0), ('filter', 0xa87a42, .92, 3, 0), ('filter2', 0x7c6a53, .92, 3, 0), ('schwefelgelb', 0xbfa646, .92, 6, 0), ('dachblech', 0x4d5053, .52, 1, 0), ('fenster', 0xffb668, 1, 4, 0), ('laden', 0x54473b, .8, 0, 0)]
+           ('obsidian', 0x0f1013, .06, 0, 0), ('obsidian2', 0x1b1d21, .12, 0, 0), ('bims', 0xa6a095, .95, 2, 0), ('filter', 0xa87a42, .92, 3, 0), ('filter2', 0x7c6a53, .92, 3, 0), ('schwefelgelb', 0xbfa646, .92, 6, 0), ('dachblech', 0x4d5053, .52, 1, 0), ('fenster', 0xffb668, 1, 4, 0), ('laden', 0x474b50, .56, 1, 0)]
 MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 BAS = dict(stoffe=('basalt', 'basalt2'), lage=(.1, 1, .1), dicke=.3)
 TUF = dict(stoffe=('tuff', 'tuff2'), lage=(0, 1, .06), dicke=.16)
@@ -225,11 +225,17 @@ def stock(w, y, W, D, H, x=0., z=0., t=0., seed=1, hell=False, licht=1):
 
 
 def dach(w, y, W, D, H, x=0., z=0., t=0.):
-    """Steiles Blechdach, von dem die Asche rutscht: Falze, First, Asche in der Traufe."""
-    w.at(x, y, z, 0, t, 0)
-    for s in (-1, 1):
-        L = math.hypot(W / 2 + .9, H); haut(w, lambda u, v: (s * (W / 2 + .9) * (1 - u) + s * .1, H * u - .5 + .0 * v, (v - .5) * (D + 1.6)), 8, 26, 'dachblech', .14); [w.beam((s * (W / 2 + 1.0), -.4, (v - .5) * (D + 1.4)), (s * .16, H - .35, (v - .5) * (D + 1.4)), .1, .2, 'dachblech', .02) for v in (i / 9 for i in range(10))]
-    w.tube([(0, H - .4, -(D / 2 + .9)), (0, H - .4, D / 2 + .9)], .28, 'laden', 8); [w.slab([(-W / 2 * .9, -.3), (W / 2 * .9, -.3), (0, H - .6)], .5, 'tuff2', .05, Matrix.Translation((0, 0, s * D * .47))) for s in (-1, 1)]; w.pop()
+    """Aschehaube: eine Schale aus Pressblech, nach Lee gebeugt. Auf der runden Seite rutscht die Asche ab, aus dem Schlitz im Kamm blaest gefilterte Luft (2NT, vorher ein Giebeldach wie auf einem Bauernhof)."""
+    w.at(x, y, z, 0, t, 0); a = W / 2 + .8; h = min(H * .66, W * .66); P = lambda u, k=1.: (k * (-a * C(PI * u) + .34 * a * S(PI * u) ** 2), k * h * max(0, S(PI * u)) ** .72 - .45); L = D + 1.4; n = max(5, round(L / 1.5))
+    haut(w, lambda u, v: (P(u)[0], P(u)[1] + .09 * abs(S(PI * n * v)) ** .6, (v - .5) * L), 24, n * 6, 'dachblech', .15)
+    for v in (0, .34, .67, 1): w.tube([(P(i / 18, 1.02)[0], P(i / 18, 1.02)[1] + .1, (v - .5) * (L + .1)) for i in range(19)], .15, 'guss', 9)
+    for s in (-1, 1):  # Stirnwand mit Bullauge
+        w.slab([P(i / 14, .93) for i in range(15)][::-1], .42, 'tuff2', .05, Matrix.Translation((0, 0, s * D * .47))); q = min(.95, h * .2); c = (P(.55)[0] * .55, h * .4, s * (D * .47 + .2)); put(w, w.lathe([(q, -.12), (q * 1.36, -.12), (q * 1.36, .16), (q, .16)], 'guss', 26), c, hin(Z)); put(w, w.lathe([(0, .05), (q, .05), (q, -.02), (0, -.02)], 'fenster' if s > 0 else 'dunkel', 22), c, hin(Z))
+        w.tube([(s * a * .99 + (.0), -.42, -L / 2 - .1), (s * a * .99, -.42, L / 2 + .1)], .2, 'guss', 9)
+    kx, ky = P(.58); w.box(.9, .62, D * .84, kx, ky + .2, 0, 'dunkel', .08); [w.box(1.15, .1, .2, kx, ky + .56, (i / 11 - .5) * D * .8, 'guss', .02) for i in range(12)]
+    for zz, r, m in ((D * .3, .3, 1.9), (D * .16, .2, 1.3)): w.tube([(kx + .9, ky - .3, zz), (kx + 1.0, ky + m, zz)], r, 'guss', 12); put(w, w.lathe([(0, .5), (r * 1.7, .16), (r * 1.7, .06), (r * .9, .06)], 'dachblech', 18), (kx + 1.0, ky + m, zz))
+    for zz in (-D * .3, -D * .12): put(w, w.lathe([(0, -.1), (.5, -.1), (.56, 0), (.56, .95), (.42, 1.1), (0, 1.1)], 'filter2', 20), (kx + 1.15, ky - .5, zz)); [put(w, w.lathe([(.54, -.05), (.61, -.05), (.61, .05), (.54, .05)], 'guss', 20), (kx + 1.15, ky - .5 + q, zz)) for q in (.12, .5, .86)]
+    w.pop()
 
 
 def pegeltor():
@@ -257,7 +263,7 @@ def pegelturm():
 def aschehaus():
     """Aschehaus: niedrige Mauern, ein Dach so steil, dass nichts liegen bleibt. Der Eingang liegt schon im ersten Stock."""
     w = Work(7405); stock(w, -7, 11, 15, 7.4, seed=781, licht=0); stock(w, .3, 10.4, 14.2, 4.6, .1, 0, .02, 782, True, 1.6); dach(w, 4.7, 10.4, 14.2, 11.5, .1, 0, .02); w.at(3.4, 7.4, -2.6, 0, 0, 0); stock(w, 0, 3.4, 3.6, 2.8, seed=783, hell=True, licht=2); dach(w, 2.7, 3.4, 3.6, 3.2); w.pop(); stock(w, -6, 8, 8, 9.2, -1.5, 11.5, .1, 784, False, .8); dach(w, 3.2, 8, 8, 8.4, -1.5, 11.5, .1)
-    w.box(3.2, .26, 3.4, 6.8, 1.1, 3.2, 'laden', .05); [w.beam((8.2, -4, z), (8.2, 3.4, z), .22, .22, 'laden') for z in (1.7, 4.7)]; w.box(.3, 2.6, 1.5, 5.4, 2.5, 3.2, 'dunkel', .04); haut(w, lambda u, v: (5.6 + 2.9 * u, 4.6 - 1.2 * u + .12 * S(v * 9), 1.5 + 3.4 * v), 5, 12, 'filter', .04); [w.box(1.1, .16, 2.4, 9.2 + .5 * i, .7 - .5 * i, 3.2, 'laden', .03) for i in range(3)]; w.tube([(-2.4, 9, 4), (-2.4, 18.4, 4)], .5, 'dachblech', 12); w.lathe([(.8, 18), (.9, 18.3), (0, 19.2)], 'dachblech', 16).matrix_world = Matrix.Translation((-2.4, 0, 4))
+    w.box(3.2, .26, 3.4, 6.8, 1.1, 3.2, 'laden', .05); [w.beam((8.2, -4, z), (8.2, 3.4, z), .22, .22, 'laden') for z in (1.7, 4.7)]; w.box(.3, 2.6, 1.5, 5.4, 2.5, 3.2, 'dunkel', .04); haut(w, lambda u, v: (5.6 + 2.9 * u, 4.6 - 1.2 * u + .12 * S(v * 9), 1.5 + 3.4 * v), 5, 12, 'filter', .04); [w.box(1.1, .16, 2.4, 9.2 + .5 * i, .7 - .5 * i, 3.2, 'laden', .03) for i in range(3)]; w.tube([(-2.4, 7, 4), (-2.4, 14.4, 4)], .5, 'dachblech', 12); w.lathe([(.8, 14), (.9, 14.3), (0, 15.2)], 'dachblech', 16).matrix_world = Matrix.Translation((-2.4, 0, 4))
     for (x, z, a, b, h, k) in ((5.5, -6, 6, 7, 2.6, 1), (-6.5, 2, 7, 11, 4.4, 2), (4, 12, 6, 6, 2.2, 3), (0, -10, 8, 5, 3.2, 5)): ascheschutt(w, x, z, a, b, h, k)
     return w
 

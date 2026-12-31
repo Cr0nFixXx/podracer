@@ -225,6 +225,10 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 - **Vor dem Teilen eine halbe Einheit addieren** (`WRAP_HALF` in [nearRelief.ts](../../src/game/nearRelief.ts)). Grafikkarten rechnen `k / n` als Produkt mit gerundetem Kehrwert, ganze Zahlen kommen als 48,999… heraus. Dann liest der Shader neben der Textur und bekommt 0.
 
+- **Kein Holz und kein Giebeldach an Bauten der Eis- und Lavawelt** (31.12.2026, 2LZE, 2NT, Issue #48): Träger aus Stahl (`archRib`, `prop` in `iceTech.ts`), Hüllen, Horn, Stein, Pressblech. Auch Stein mit Giebeldach liest sich aus der Fahrt als Holzhaus.
+- **Drehkörper im Baukasten wachsen entlang −z** (31.12.2026): nach `aim(p, n)` steht `turn` entgegen `n`. Für eine Stütze also `aim(fuß, richtung.negate())`. Danach immer eine Nahaufnahme, aus 50 m fällt ein fehlendes Teil nicht auf.
+- **Auch Fassaden aus Platten brauchen einen gemeinsamen Ton** (31.12.2026, 2NT): Töne höchstens 6 % auseinander, Ruß und Schmutz über `use(stoff, 0, schmutz)` als Verlauf über alle Fugen.
+
 ## Offenes Land neben der Strecke (30.12.2026, 2OD)
 
 1. **`TrackDef.free` sagt, wo eine Seite offen ist**, `measureLand` misst im Spiel, wie weit. Neue Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, nie von Hand schätzen.

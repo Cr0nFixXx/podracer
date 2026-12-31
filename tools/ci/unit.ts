@@ -124,6 +124,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
 import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
+import { glassArch } from '../../src/game/render/obsidian';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
@@ -8044,6 +8045,16 @@ test('lava world: melt grows dark before it grows red, rock and light carry no r
 test('Malastare: rock, ground and light carry no poison green, its liquids do', () => {
   const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);
   const lum = (h: string) => { const c = new GPU3.Color(h); return [c.r, c.g, c.b]; }; lum(t.palette.wall[1]).forEach((v, i) => nearT(v, [0.09, 0.08, 0.065][i], 'oily rock', 0.02)); lum(t.palette.ground[1]).forEach((v, i) => nearT(v, [0.16, 0.14, 0.08][i], 'crusted ground', 0.02)); ok(METHANE.haze[2] > 0.65 && METHANE.haze[1] / METHANE.haze[0] < 1.15, `the haze of a storm is ${METHANE.haze}`);
+});
+test('night: under the crowns of Baroonda the road keeps a fill of light, by clear sky and in a storm (2OG)', () => {
+  // (the moon does not come through the leaves. With the fill of the other worlds the road was black in eight of ten looks)
+  const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return 0.2126 * (n >> 16 & 255) / 255 + 0.7152 * (n >> 8 & 255) / 255 + 0.0722 * (n & 255) / 255; };
+  for (const wx of ['clear', 'rain', 'storm'] as WeatherKind[]) { const t = resolveEnvironment(THEMES.jungle, 'night', wx).theme; ok(lum(t.hemiSky) > 0.69 && lum(t.hemiGround) > 0.28, `${wx}: fill ${lum(t.hemiSky).toFixed(2)} from above, ${lum(t.hemiGround).toFixed(2)} from below`); ok(t.exposure > THEMES.jungle.exposure * 1.6, `${wx}: exposure ${t.exposure.toFixed(2)}`); }
+});
+test('glass arch: every face is a scar of small faces, segments join without a gap, nothing hangs closer to the road (2NT)', () => {
+  const R = 40, tube = 5, segs = 9, at = (k: number) => glassArch(k, segs, R, tube, 711).attributes, key = (p: { getX(i: number): number; getY(i: number): number; getZ(i: number): number }, i: number) => `${p.getX(i).toFixed(3)}|${p.getY(i).toFixed(3)}|${p.getZ(i).toFixed(3)}`, sets: Set<string>[] = [];
+  for (const k of [3, 4]) { const { position: p, normal: n } = at(k); ok(p.count / 3 > 4500, `${p.count / 3} triangles in a segment`); const set = new Set<string>(); let longest = 0; for (let i = 0; i < p.count; i++) { set.add(key(p as never, i)); ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 1e-3, 'a normal is not one metre long'); ok(Math.hypot(p.getX(i), p.getY(i) / 1.18) > R - 1.2 * tube, `a point ${Math.hypot(p.getX(i), p.getY(i) / 1.18).toFixed(1)} m from the middle`); if (i % 3) longest += Math.hypot(p.getX(i) - p.getX(i - 1), p.getY(i) - p.getY(i - 1), p.getZ(i) - p.getZ(i - 1)); } ok(longest / (p.count * 2 / 3) < 0.9, `an edge is ${(longest / (p.count * 2 / 3)).toFixed(2)} m long on average (it was 3.5)`); sets.push(set); }
+  let shared = 0; sets[0].forEach(q => { if (sets[1].has(q)) shared++; }); ok(shared >= 72, `${shared} points of the ring between two segments are the same`);
 });
 test('Heulerschlucht: fangs, mine and pass keep off every road, and no shape is torn', () => {
   const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt); eq(side.length, 4, 'side roads:');

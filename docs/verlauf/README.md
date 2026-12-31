@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Ohne Holz, mit Licht: Ando Prime, Baroonda bei Nacht, Aschefall-Sprint](2026-12-31-ohne-holz.md) | Neue Orte aller Welten bei Nacht, im Sturm und auf WebGL2 angesehen (90 Blicke), Umbauten vorher und nachher, zwei neue Modultests, Pflichtlauf. Urteil des Auftraggebers offen |
 | 31.12. | [Löcher im Berg: ganze Bergflanken fehlten](2026-12-31-loecher-im-berg.md) | Modultest erst rot, dann grün, 44 Blicke zur Seite auf beiden Strecken von Ando Prime vorher und nachher, Pflichtlauf. Übrige Strecken nicht einzeln verglichen |
 | 31.12. | [Ando Prime und Baroonda: acht neue Erzählorte](2026-12-31-ando-baroonda-orte.md) | 24 Orte aus der Nähe und aus der Anfahrt auf WebGPU angesehen, zwei neue Modultests, 35 gezielte, Pflichtlauf. Bildrate nicht gemessen |
 | 31.12. | [Wüste: sechs neue Erzählorte](2026-12-31-wueste-orte.md) | 13 Orte aus der Nähe auf WebGPU angesehen, ein neuer Modultest, 24 vorhandene, Pflichtlauf. Sandsturm, Nacht und WebGL2 nicht angesehen |
