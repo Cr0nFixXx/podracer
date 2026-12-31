@@ -27,7 +27,7 @@ export const MIST_LEVEL = 1.42;
 /** Bodies come up between these distances from the eye (m). */
 const NEAR = 330, FAR = 470;
 
-export type FogKind = 'dip' | 'canyon' | 'mouth' | 'lake' | 'spray';
+export type FogKind = 'dip' | 'canyon' | 'mouth' | 'lake' | 'spray' | 'steam';
 export interface FogBody { kind: FogKind; x: number; y: number; z: number; /** half length along `yaw`, half height, half width (m) */ rx: number; ry: number; rz: number; yaw: number; /** how much of the light a ray through the middle loses, along the length, as an optical depth */ thick: number }
 /** Share of each kind and tint against the haze of the world. A world without an entry has no air to hold a mist. */
 interface Mist { tint: RGB; dip: number; canyon: number; mouth: number; lake: number; spray: number }
@@ -42,11 +42,19 @@ const MIST: Record<string, Mist> = {
   crystal: { tint: [1.07, 0.93, 1.2], dip: 0.7, canyon: 0.8, mouth: 0.7, lake: 0.9, spray: 0.9 },
 };
 export const mistTint = (world: string): RGB => MIST[world]?.tint ?? [1, 1, 1];
+/** After a warm rain the land gives the water back (plan step 2OB): its mist swells and lifts off the ground as long as everything is wet and the rain has
+ *  gone. Share per world; elsewhere it is too cold, too dry or too windy for it. */
+const STEAM: Record<string, number> = { jungle: 1, malastare: 0.4 };
+/** 0 … 1: how much the land steams. Nothing while it pours, most right after, over when the road is dry; the cool of the night halves it. */
+export function steamOf(world: string, wet: number, rain: number, night: number): number {
+  const share = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+  return (STEAM[world] ?? 0) * share((wet - 0.1) / 0.45) * (1 - share(rain / 0.5)) * (1 - 0.5 * night);
+}
 
 /** Where mist lies on a track. The same track always gets the same bodies: they stand at features of the road, not at random. */
 export function fogBodies(td: TrackData, world: string, falls: { x: number; y: number; z: number }[] = []): FogBody[] {
   const M = MIST[world], out: FogBody[] = []; if (!M) return out;
-  const add = (kind: FogKind, s: Sample, o: { lat?: number; ahead?: number; up: number; rx: number; ry: number; rz: number; thick: number; y?: number }) => {
+  const add = (kind: Exclude<FogKind, 'steam'>, s: Sample, o: { lat?: number; ahead?: number; up: number; rx: number; ry: number; rz: number; thick: number; y?: number }) => {
     const thick = o.thick * M[kind]; if (thick < 0.05) return;
     out.push({ kind, x: s.x + s.rx * (o.lat ?? 0) + s.tx * (o.ahead ?? 0), y: (o.y ?? s.y + s.ramp) + o.up, z: s.z + s.rz * (o.lat ?? 0) + s.tz * (o.ahead ?? 0), rx: o.rx, ry: o.ry, rz: o.rz, yaw: Math.atan2(s.tz, s.tx), thick });
   };
@@ -75,6 +83,11 @@ export function fogBodies(td: TrackData, world: string, falls: { x: number; y: n
       }
     }
   });
+  // after the rain: swathes that climb out of the forest on both sides of the road, some also across it. They only count while the land steams (`pick`).
+  if (STEAM[world]) td.paths.forEach((path, p) => path.samples.forEach((s, i) => {
+    if (p || i % 34 !== 11 || !open(s) || s.lake) return; const k = Math.floor(i / 34), side = k & 1 ? 1 : -1, over = k % 5 === 2, lat = over ? 0 : side * (s.hw + 20 + (k * 7919 % 17));
+    out.push({ kind: 'steam', x: s.x + s.rx * lat, y: s.y + s.ramp + (over ? 1.5 : 7), z: s.z + s.rz * lat, rx: over ? 30 : 34, ry: over ? 3.4 : 11, rz: over ? s.hw + 14 : 24, yaw: Math.atan2(s.tz, s.tx), thick: (over ? 1.1 : 2.3) * STEAM[world] });
+  }));
   for (const f of falls) if (M.spray > 0) out.push({ kind: 'spray', x: f.x, y: f.y + 3.5, z: f.z, rx: 9, ry: 5, rz: 9, yaw: 0, thick: 0.62 * M.spray }); // (it hid the fall it belongs to)
   return out;
 }
@@ -83,10 +96,11 @@ export function fogBodies(td: TrackData, world: string, falls: { x: number; y: n
 export class FogPicker {
   private readonly near: { b: FogBody | null; d: number }[] = Array.from({ length: FOG_BODIES + 1 }, () => ({ b: null, d: 1e9 }));
   constructor(readonly bodies: FogBody[]) {}
-  pick(eye: { x: number; y: number; z: number }, put: (i: number, b: FogBody | null, share: number) => void) {
+  pick(eye: { x: number; y: number; z: number }, put: (i: number, b: FogBody | null, share: number) => void, steam = 0) {
     const L = this.near; for (const e of L) { e.b = null; e.d = 1e9; }
     for (const b of this.bodies) {
-      const d = Math.max(0, Math.hypot(b.x - eye.x, (b.y - eye.y) * 1.5, b.z - eye.z) - Math.max(b.rx, b.rz)); if (d >= FAR || d >= L[FOG_BODIES].d) continue;
+      if (b.kind === 'steam' && steam < 0.01) continue; // (as the land begins to steam they come nearer from far away, so nothing else goes out at once)
+      const d = Math.max(0, Math.hypot(b.x - eye.x, (b.y - eye.y) * 1.5, b.z - eye.z) - Math.max(b.rx, b.rz)) + (b.kind === 'steam' ? (1 - steam) * FAR : 0); if (d >= FAR || d >= L[FOG_BODIES].d) continue;
       let k = FOG_BODIES; while (k > 0 && L[k - 1].d > d) { L[k].b = L[k - 1].b; L[k].d = L[k - 1].d; k--; }
       L[k].b = b; L[k].d = d;
     }
@@ -97,14 +111,14 @@ export class FogPicker {
 
 /** The bodies as numbers a shader reads. */
 export function makeFogBodies() {
-  const list = Array.from({ length: FOG_BODIES }, () => ({ at: uniform(new THREE.Vector3()), inv: uniform(new THREE.Vector3(1, 1, 1)), turn: uniform(new THREE.Vector2(1, 0)), k: uniform(0) }));
+  const list = Array.from({ length: FOG_BODIES }, () => ({ at: uniform(new THREE.Vector3()), inv: uniform(new THREE.Vector3(1, 1, 1)), turn: uniform(new THREE.Vector2(1, 0)), k: uniform(0), /** 1 = wisps that stand (steam), 0 = wisps that lie (mist) */ up: uniform(0) }));
   const tint = uniform(new THREE.Color(1, 1, 1)), air = uniform(new THREE.Color(0.5, 0.5, 0.5));
   return {
     /** colour of the mist against the haze, and the light the shade of the mist receives */ tint: tint.value as THREE.Color, air: air.value as THREE.Color,
-    set(i: number, b: FogBody | null, share: number) {
+    set(i: number, b: FogBody | null, share: number, /** 0 … 1: the mist rises */ steam = 0) {
       const l = list[i]; if (!b || share <= 0) { l.k.value = 0; return; }
-      l.at.value.set(b.x, b.y, b.z); l.inv.value.set(1 / b.rx, 1 / b.ry, 1 / b.rz); l.turn.value.set(Math.cos(b.yaw), Math.sin(b.yaw));
-      l.k.value = b.thick * share / (Math.sqrt(Math.PI) * b.rx);
+      l.at.value.set(b.x, b.y + steam * 0.9 * b.ry, b.z); l.inv.value.set(1 / b.rx, 1 / (b.ry * (1 + 1.5 * steam)), 1 / b.rz); l.turn.value.set(Math.cos(b.yaw), Math.sin(b.yaw));
+      l.k.value = b.thick * share / (Math.sqrt(Math.PI) * b.rx); l.up.value = b.kind === 'steam' ? 1 : 0;
     },
     /** The picture `c` with the mist in it. `lit` 0 … 1 = how much of the air on the way the sun reaches, `sun` = its light, `mu` = cosine
      *  between the view and the sun, `drift` moves the wisps. */
@@ -117,7 +131,7 @@ export function makeFogBodies() {
           // ∫ exp(-|q + t·d|²) dt from the eye to the surface; the error function as a tanh, its error stays under 2 %
           const root = sqrt(A), bell = (t: N): N => tanh(clamp(t.mul(root).mul(1.2028), -4, 4)), sum = exp(miss.negate()).mul(0.8862).div(root).mul(bell(dist.add(mid)).sub(bell(mid)));
           // wisps: the noise at the place where the ray is deepest in the mist
-          const p = ro.add(dir.mul(clamp(mid.negate(), 6, dist))), n = texture(macroTexture(), p.xz.mul(0.0105).add(vec2(p.y.mul(0.05), p.y.mul(-0.035))).add(drift.mul(5))).level(0);
+          const p = ro.add(dir.mul(clamp(mid.negate(), 6, dist))), n = texture(macroTexture(), p.xz.mul(mix(0.0105, 0.027, b.up)).add(vec2(p.y.mul(mix(0.05, 0.0085, b.up)), p.y.mul(mix(-0.035, -0.0125, b.up)))).add(drift.mul(5))).level(0);
           mist.addAssign(sum.mul(b.k).mul(clamp(n.r.mul(1.9).add(n.g.mul(1.1)).sub(0.75), 0.2, 1.9)));
         });
       });

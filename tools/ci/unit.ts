@@ -72,7 +72,7 @@ import { APART, bareStretches, CLEAR, eyeCatchers, MOST, STORIES, STORY_KINDS, s
 import { FOOT, hardBends, litterSpots, RING_FROM, steepAbove, WASH, type LitterStore } from '../../src/game/litter';
 import { REACH, bankGeometry, tongue } from '../../src/game/roadBank';
 import { EROSION, packErosion, unpackErosion, type ErosionMap } from '../../src/game/terrainErosion';
-import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src/game/render/localFog';
+import { FogPicker, fogBodies, frontAt, FRONT_NEAR, steamOf, upwindEdge } from '../../src/game/render/localFog';
 import { Coat, COAT } from '../../src/game/render/coat';
 import { podPush } from '../../src/game/render/dustField';
 import { roomAt, SHOULDER } from '../../src/game/render/room';
@@ -7529,6 +7529,28 @@ test('life: no animal and no machine ever comes onto a road or into the way of a
       for (const c of group.children as THREE.InstancedMesh[]) { if (!c.name) continue; for (let i = 0; i < c.count; i++) { c.getMatrixAt(i, m); const [x, y, z] = [m.elements[12], m.elements[13], m.elements[14]], e = field.edgeDist(x, z); seen++; if (!(Number.isFinite(x + y + z))) throw new Error(`${id}: ${c.name} ${i} is nowhere`); if (e < 2.5 && y < field.nearest(x, z).s.y + 16) throw new Error(`${id}: ${c.name} ${i} is ${e.toFixed(1)} m from the road edge, ${(y - field.nearest(x, z).s.y).toFixed(1)} m over the road, at ${(k * 0.1).toFixed(1)} s`); } }
     }
     ok(id === 'oovo' ? !want.length : seen > 2000, `${id}: only ${seen} looks`);
+  }
+});
+test('mist: a warm forest steams after the rain, not in it and not when it is dry again', () => {
+  ok(steamOf('jungle', 1, 1, 0) === 0, 'it pours'); ok(steamOf('jungle', 1, 0.05, 0) > 0.9, 'the rain has just gone'); ok(steamOf('jungle', 0.05, 0, 0) === 0, 'dry'); ok(steamOf('desert', 1, 0, 0) === 0 && steamOf('ice', 1, 0, 0) === 0, 'other worlds');
+  // the road dries in some 45 s: the steam goes with it, never up again
+  let last = 2; for (let t = 0; t < 60; t++) { const v = steamOf('jungle', Math.max(0, 1 - 0.02 * t), 0, 0); ok(v <= last + 1e-9 && v >= 0 && v <= 1, `${v} after ${t} s`); last = v; } eq(last, 0, 'after a minute:');
+  // its swathes stand along the forest roads only, count for nothing in dry weather, and come in without pushing anything else out at once
+  const td = trackOf('canopy'), all = fogBodies(td, 'jungle'), P = new FogPicker(all), S = td.main.samples, sum = (steam: number, own: boolean, i: number) => { let v = 0; P.pick({ x: S[i].x, y: S[i].y + 6, z: S[i].z }, (_k, b, share) => { if (b && (b.kind === 'steam') === own) v += share; }, steam); return v; };
+  ok(all.filter(b => b.kind === 'steam').length > 90, 'swathes on the ring'); ok(!fogBodies(trackOf('boonta'), 'desert').some(b => b.kind === 'steam'), 'none in the desert');
+  let seen = 0; for (let i = 200; i < S.length; i += 400) { eq(sum(0, true, i), 0, 'dry:'); if (S[i].roof > 0) continue; ok(Math.abs(sum(0.02, false, i) - sum(0, false, i)) < 0.05, `the mist jumps at sample ${i}`); if (sum(1, true, i) > 1) seen++; } ok(seen > 8, `steam in view at only ${seen} places`);
+});
+test('life: beside the forest roads many flocks sit, and they are in the air before the field is there (plan step 2OB)', () => {
+  for (const id of ['canopy', 'jungle']) {
+    const td = trackOf(id), theme = THEMES.jungle, field = makeTerrainField(td, theme, terrainCell(2)), group = new GPU3.Group(), life = buildLife(td, theme, field, -1e9, mulberry32(7), group, [], 1, []), B = LIFE.jungle.birds!, mesh = group.children.find(c => c.name === B.name) as THREE.InstancedMesh, m = new THREE.Matrix4(), S = td.main.samples, first = mesh.count - B.sit! * B.size;
+    const mid = (f: number) => { let x = 0, y = 0, z = 0; for (let k = 0; k < B.size; k++) { mesh.getMatrixAt(first + f * B.size + k, m); x += m.elements[12] / B.size; y += m.elements[13] / B.size; z += m.elements[14] / B.size; } return { x, y, z }; };
+    let up = 0, near = 0; for (let f = 0; f < B.sit!; f++) {
+      let t = f * 200; const run = (sec: number, pod: { pos: THREE.Vector3; dead: number }) => { for (let k = 0; k < sec * 20; k++) life.update((t += 0.05), [pod] as never); }, away = { pos: new GPU3.Vector3(1e5, 0, 1e5), dead: 0 }; run(24, away); let low = 1e9, at = mid(f); for (let k = 0; k < 40; k++) { run(1, away); const q = mid(f); if (q.y < low) { low = q.y; at = q; } }
+      let i = 0, d = 1e9; S.forEach((s, k) => { const e = Math.hypot(s.x - at.x, s.z - at.z); if (e < d) { d = e; i = k; } }); if (d < S[i].hw + 80) near++;
+      // a pod comes along the road at 110 m/s: 55 samples a second
+      let high = 0; for (let k = -160; k <= -45; k += 2.75) { const s = S[((Math.round(i + k) % S.length) + S.length) % S.length]; run(0.05, { pos: new GPU3.Vector3(s.x, s.y, s.z), dead: 0 }); high = Math.max(high, mid(f).y - low); } if (high > 6) up++;
+    }
+    eq(near, B.sit!, `${id}: flocks beside the road:`); ok(up >= B.sit! - 2, `${id}: only ${up} of ${B.sit} flocks are up when the pods are 90 m away`);
   }
 });
 test('life: a swarm beside the road is away from it before the pods are there, and comes back later', () => {

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `9cd832775e1d5cc041bfe2a2802833fefba724a0`
+**Last Successful Commit:** `5ef6ebd2a92ddae9e45019cd1ae293928d56624c`
 
 **Remote:** `origin`
 
@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 65. Die Arbeit der unterbrochenen Sitzung 64 lag nur in `/root/w65` auf beiden Render-Sandboxes und ist gesichert (`6b6bb60`): drei Hallen aus Blender für die Tunnel des Kronendach-Rings (`tools/blender/kalk.py`: Tropfsteindom, Wurzelstollen, Spülgänge), eigener Bausatz `kalk.json`, Einsturztrichter mit Lichtsäule und Regenvorhang (`courses/doline.ts`), Durchbrüche, wo zwei Höhlen zusammenlaufen (`gallery.ts`). Alles eigene Entwürfe. Neu: 336 m ohne einen Bau bei 88,6 bis 90,7 % des Rings geschlossen, der Lückenfüller mied jede Unterführung (`fillSight`). **Issue #49 (Agent 7E), `npm run build` bei 2 GB:** nachgestellt und behoben, drei Ursachen in `tools/kitAssets.mjs`. Gearbeitet wird in `/root/w66` auf beiden Render-Sandboxes.
+Sitzung 65. Die Arbeit der unterbrochenen Sitzung 64 lag nur in `/root/w65` auf beiden Render-Sandboxes und ist gesichert (`6b6bb60`): drei Hallen aus Blender für die Tunnel des Kronendach-Rings (`tools/blender/kalk.py`: Tropfsteindom, Wurzelstollen, Spülgänge), eigener Bausatz `kalk.json`, Einsturztrichter mit Lichtsäule und Regenvorhang (`courses/doline.ts`), Durchbrüche, wo zwei Höhlen zusammenlaufen (`gallery.ts`). Alles eigene Entwürfe. Neu: 336 m ohne einen Bau bei 88,6 bis 90,7 % des Rings geschlossen, der Lückenfüller mied jede Unterführung (`fillSight`). **Issue #49 (Agent 7E), `npm run build` bei 2 GB:** nachgestellt und behoben, drei Ursachen in `tools/kitAssets.mjs`. Nach dem Regen dampft der Wald (`steamOf`, `steam` in `render/localFog.ts`, hängt an der Nässe der Strecke), im Dschungel sitzen zehn Schwärme an der Straße und steigen 300 m vor den Racern auf (`sit`, `shy` in `wildlife.ts`). Rückmeldungen des Auftraggebers in #48 und #33 beantwortet. Gearbeitet wird in `/root/w66` auf beiden Render-Sandboxes.
 
 Sitzung 63. Die Pflichtprüfungen für `9cd8327` waren schon bestanden, nur nicht eingetragen. Arbeit der unterbrochenen Sitzung 62 lag nur in `/root/w63` und `/root/hl` auf der CPU-Sandbox und ist gesichert: 17 Bauteile für den Kronendach-Ring (`tools/blender/kronen.py`), alles eigene Entwürfe. Sie liegen in einer eigenen Datei `src/assets/kits/baumleute.json`, die nur dieser Ring lädt: GitHub lehnt Dateien ab 100 MB ab, `tatooine.json` hat 47 MB und wird nicht weiter wachsen. Der Ring ist jetzt Kalkgebirge mit eigenem Schluchtplan, zehn Bächen, Lichtungen zum Hinausfliegen, eigenen Brücken, Portalen, Toren, Weisern, 20 Weilern aus Baumhäusern und sechs Steinköpfen, zwei davon halb im Sumpf. Dabei gefunden und für beide Baroonda-Strecken behoben: Häuser verschwanden hinter dem Wald (`clearings`), Stromschnellen waren auf ganzer Breite weiß (`river.ts`), Brückendecks waren flächig bemoost (`mask.z` in `skin.ts`). Gearbeitet wird in `/root/w64` auf beiden Render-Sandboxes.
 
@@ -201,6 +201,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/render/localFog.ts`, `Game.ts` (`feedMist`), `src/game/wildlife.ts`, `tools/ci/unit.ts`: Dampf nach dem Regen, Schwärme am Straßenrand (2OB).
 - `tools/kitAssets.mjs`, `vite.web.config.ts`: Bausätze werden kopiert statt durch den Bündler geschickt, der Fels-Worker kommt aus esbuild, von `lucide-react` werden nur die benutzten Symbole gelesen (#49).
 - `src/game/courses/tatooine.ts` (`fillSight`): zweite Runde setzt auch neben Unterführungen etwas hin (2OB).
 - `tools/blender/kalk.py`, `src/assets/kits/kalk.json`, `src/game/courses/doline.ts`, `gallery.ts`, `rockParts.ts`, `world.ts`: drei Hallen im Kalk, Einsturztrichter, Durchbrüche (2OB).
@@ -551,8 +552,12 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T04:22Z | 2OB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-31T04:20Z | 2OB, #49 | Arbeitsbaum | `npm run build` auf einer Maschine mit 1.982 MB | PASS | 17 s, Node höchstens 887 MB, esbuild 129 MB, mindestens 726 MB frei. Vorher: Node-Speicher voll nach 18 s. |
+| 2026-12-31T04:36Z | 2OB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T04:33Z | 2OB | Arbeitsbaum | ONLY= life:, mist:, local fog, storm front, weather (CPU-Sandbox) | PASS | 17 Tests, zwei neue: Dampf nach dem Regen, Schwärme steigen vor dem Feld auf. |
+| 2026-12-31T04:20Z | 2OB | `5ef6ebd2a92ddae9e45019cd1ae293928d56624c` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 513 Modultests, 17 Strecken, Relay HTTP 200, beide Builds in 15 s. |
+| 2026-12-31T04:14Z | 2OB | `5ef6ebd2a92ddae9e45019cd1ae293928d56624c` | Kronendach-Ring, 16 Ansichten aus Fahrersicht, Ultra (GPU-Sandbox) | PASS | 0 Fehlermeldungen. Dom mit Regenvorhang bei 77 %, Wurzelstollen bei 58 %. |
+| 2026-12-31T04:12Z | #49 | `a877874` (Branch von 7E, nur gelesen) | `npm run build` mit 1.982 MB, ohne und mit `tools/kitAssets.mjs` und `vite.web.config.ts` von hier | PASS | Ohne: bricht ab bei 1.579 MB. Mit: 20 s, Node 1.123 MB, 400 MB frei. |
+| 2026-12-31T04:09Z | 2OB, #49 | Arbeitsbaum | `npm run build` auf einer Maschine mit 1.982 MB | PASS | 17 s, Node höchstens 887 MB, esbuild 129 MB, mindestens 726 MB frei. Vorher: Node-Speicher voll nach 18 s. |
 | 2026-12-31T04:16Z | 2OB | Arbeitsbaum | ONLY= sight:, canyons, ways: nothing, glades:, ice world, every track of a world with a kit, alts: a rival sent (CPU-Sandbox) | PASS | 9 Tests. |
 | 2026-12-31T04:03Z | 2OB | `6b6bb6011753acd20d3584a3bdb90089f8f04c20` | ONLY= drops:, canyons, glades:, river:, sight:, caves, tunnels, materials, story und weitere (CPU-Sandbox) | FAIL | Nur `sight:` rot, 336 m ohne Bau am Kronendach-Ring. Behoben. `drops:` war auf `838016d` rot und besteht. |
 | 2026-12-31T02:30Z | 2OB | `838016d319fb9dd8dbafaf07cb429132c87defef` | gates.sh auf der CPU-Sandbox | FAIL | Test `drops:`. Übrige Prüfungen bestanden. |
@@ -894,7 +899,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OB: Kein leerer Abschnitt mehr am Kronendach-Ring, Bau mit 2 GB Speicher (Issue #49).
+- **`THIS`:** 2OB: Der Wald dampft nach dem Regen, Schwärme steigen vor dem Feld auf.
+- **`5ef6ebd2a92ddae9e45019cd1ae293928d56624c`:** 2OB: Kein leerer Abschnitt mehr am Kronendach-Ring, Bau mit 2 GB Speicher (Issue #49).
 - **`6b6bb6011753acd20d3584a3bdb90089f8f04c20`:** 2OB: Arbeit der unterbrochenen Sitzung 64 gesichert.
 - **`THIS`:** 2OB: Kronendach-Ring als Kalkgebirge mit Bausatz der Baumleute, freie Sicht zu den Häusern, Arbeit der unterbrochenen Sitzung 62 gesichert (Zwischenstand)
 - **`9cd832775e1d5cc041bfe2a2802833fefba724a0`:** 2LR: Acht neue Bauteile, Bauten im Blickfeld des Fahrers, dünnere Schneefahnen (Issue #48).

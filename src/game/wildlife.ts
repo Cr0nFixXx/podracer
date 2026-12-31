@@ -84,7 +84,7 @@ export function lifeMat(kind: 'walker' | 'bird' | 'hover' | 'static' | 'veil', o
 
 type Model = () => THREE.BufferGeometry;
 interface LifeCfg {
-  birds?: { kind: Model; name: string; flocks: number; size: number; span: number; soar: boolean; alt: [number, number] };
+  birds?: { kind: Model; name: string; flocks: number; size: number; span: number; soar: boolean; alt: [number, number]; /** flocks that sit beside the road (2) and how near a pod may come before they go up, m (130) */ sit?: number; shy?: number };
   herds?: { kind: Model; name: string; n: number; size: number; scale: number; hip: number; neck: number; pace: number };
   giants?: { kind: Model; name: string; n: number; hip: number };
   /** small ones on the ground beside the road; `hop` = height of a leap, m */ swarm?: { kind: Model; name: string; groups: number; size: number; hop?: number };
@@ -95,7 +95,7 @@ interface LifeCfg {
 export const LIFE: Record<string, LifeCfg> = {
   desert: { birds: { kind: () => thermiksegler('#4a3a30', '#c08a52'), name: 'Thermiksegler', flocks: 4, size: 6, span: 1.7, soar: true, alt: [30, 110] }, herds: { kind: () => dromak(), name: 'Dromak', n: 3, size: 7, scale: 1, hip: 2.9, neck: 3.6, pace: 2.3 }, swarm: { kind: glaslaeufer, name: 'Glasläufer', groups: 5, size: 20 }, sleds: 4, mills: 1, flyers: 3 },
   ice: { birds: { kind: schneelerche, name: 'Schneelerche', flocks: 4, size: 14, span: 0.62, soar: false, alt: [20, 70] }, herds: { kind: firnhorn, name: 'Firnhorn', n: 3, size: 6, scale: 1.1, hip: 1.25, neck: 1.6, pace: 2.6 }, sleds: 3, flyers: 2 },
-  jungle: { birds: { kind: blattgleiter, name: 'Blattgleiter', flocks: 6, size: 12, span: 0.85, soar: true, alt: [18, 60] }, giants: { kind: moosruecken, name: 'Moosrücken', n: 5, hip: 4 }, flyers: 2 },
+  jungle: { birds: { kind: blattgleiter, name: 'Blattgleiter', flocks: 6, size: 12, span: 0.85, soar: true, alt: [18, 60], sit: 10, shy: 300 }, giants: { kind: moosruecken, name: 'Moosrücken', n: 5, hip: 4 }, flyers: 2 },
   malastare: { birds: { kind: dunstfalter, name: 'Dunstfalter', flocks: 3, size: 10, span: 0.85, soar: false, alt: [20, 80] }, chains: { kind: gasblase, name: 'Gasblase', n: 7, links: 6, gap: 3.4, alt: [7, 24] }, swarm: { kind: roehrenkrabbe, name: 'Röhrenkrabbe', groups: 4, size: 14 }, sleds: 3, flyers: 3 },
   lava: { birds: { kind: () => thermiksegler('#1c1614', '#c4501c'), name: 'Aschesegler', flocks: 3, size: 6, span: 1.7, soar: true, alt: [40, 140] }, swarm: { kind: glutfloh, name: 'Glutfloh', groups: 6, size: 18, hop: 1.5 }, flyers: 3 },
   crystal: { birds: { kind: reifmotte, name: 'Reifmotte', flocks: 6, size: 16, span: 0.4, soar: false, alt: [8, 30] }, flyers: 2 },
@@ -184,11 +184,11 @@ export function buildLife(
     const B = cfg.birds;
     interface Flock { x: number; z: number; y: number; perchY: number; canPerch: boolean; flight: number; cycle: number; r: number; w: number; n: number; off: number[] }
     const flocks: Flock[] = [];
-    const nFlocks = Math.max(2, Math.round((B.flocks + 1) * detail));
+    const sit = Math.max(2, Math.round((B.sit ?? 2) * Math.min(1, detail))), shy = (B.shy ?? 130) ** 2, nFlocks = Math.max(2, Math.round((B.flocks + 1) * detail)) + sit - 2;
     for (let f = 0; f < nFlocks; f++) {
-      const canPerch = f >= nFlocks - 2; // 2 roadside rock/cliff flocks land & startle into flight!
+      const canPerch = f >= nFlocks - sit; // roadside flocks land & startle into flight!
       // (a place beside one stretch can lie on another one: a flock used to sit down in the middle of the road)
-      let x = 0, z = 0; for (let t = 0; t < 60; t++) { const s = S[Math.floor(rng() * N)], side = rng() < 0.5 ? -1 : 1, d = canPerch ? 14 + rng() * 48 : 30 + rng() * 380; x = s.x + s.rx * side * (s.hw + d); z = s.z + s.rz * side * (s.hw + d); if (field.edgeDist(x, z) >= 14) break; }
+      let x = 0, z = 0; for (let t = 0; t < 60; t++) { const s = S[Math.floor(rng() * N)], side = rng() < 0.5 ? -1 : 1, d = canPerch ? 14 + rng() * 48 : 30 + rng() * 380; x = s.x + s.rx * side * (s.hw + d); z = s.z + s.rz * side * (s.hw + d); if (field.edgeDist(x, z) >= 14 && (!canPerch || !B.sit || field.heightAt(x, z) > s.y - 3 /* (not in the bed of a river) */)) break; }
       const gy = Math.max(field.heightAt(x, z), waterY + 0.5);
       // a flock that sits beside the road turns on its own side of it; one that turns above a road stays well over the pods
       const wide = canPerch ? 16 + rng() * 22 : 18 + rng() * 70, r = canPerch ? Math.max(5, Math.min(wide, (field.edgeDist(x, z) - 5) / 1.2)) : wide;
@@ -208,7 +208,7 @@ export function buildLife(
           // Periodic natural take-off/landing cycle + instant startle when any pod roars within 130 m!
           let startled = Math.sin(t * 0.22 + f.cycle) > 0.35;
           if (pods && !startled) {
-            for (const p of pods) if (p.dead <= 0 && (p.pos.x - f.x) ** 2 + (p.pos.z - f.z) ** 2 < 130 * 130) { startled = true; break; }
+            for (const p of pods) if (p.dead <= 0 && (p.pos.x - f.x) ** 2 + (p.pos.z - f.z) ** 2 < shy) { startled = true; break; }
           }
           const goal = startled ? 1 : 0;
           f.flight += (goal - f.flight) * Math.min(1, dt * (startled ? 1.4 : 0.45));
