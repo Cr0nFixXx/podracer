@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 31.12. | [Das Gelände entsteht nebenher](2026-12-31-gelaende-worker.md) | Laden alt gegen neu auf zwei Strecken, Gelände aus Worker und Seite Bit für Bit gleich auf sechs Strecken, ein neuer Modultest, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Neustart in drei Sekunden statt vierzig](2026-12-31-neustart.md) | Welt vor dem Rennen gegen Welt nach Schaden und Neustart, je Netz, auf sieben Strecken, Modultest über alle 17, Knopf im fertigen Spiel, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 31.12. | [Aufwärmen in Häppchen, ehrlicher Ladebalken](2026-12-31-aufwaermen.md) | Laden alt gegen neu im Wechsel, Balken gegen echte Zeit, Bild alt gegen neu auf WebGPU und WebGL2, drei neue Modultests, Pflichtlauf. Auf der RTX 4090 nicht gemessen |
 | 30.12. | [Vier eigene Startanlagen](2026-12-30-startanlagen.md) | Vorher und nachher an gleicher Stelle, Modultest für alle 15 Anlagen, Pflichtlauf. Tag und Nacht auf WebGPU gesehen |

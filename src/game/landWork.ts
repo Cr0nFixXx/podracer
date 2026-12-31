@@ -14,14 +14,14 @@ import { landRim, type RimPerch, type RimStone } from './landRim';
 import { lanesOf, pressLand } from './offRoad';
 import { sealLand } from './landSeal';
 import { landView } from './riverRun';
-import { makeTerrainField, terrainCell, terrainMeshHeight, type TerrainField } from './terrain';
+import { makeTerrainField, terrainCell, terrainLeafMaker, terrainLeaves, terrainMeshHeight, type TerrainField } from './terrain';
 import { townGround } from './townGround';
 import { buildTrack, type Sample, type TrackData } from './trackBuilder';
 import { underRock } from './underRock';
 
 export type Faces = Map<Sample, (Float32Array | undefined)[]>;
 export interface RimWork { /** in the material of the land */ parts: THREE.BufferGeometry[]; /** in a material of their own, where the walls have one */ walls: THREE.BufferGeometry[]; stones: RimStone[]; perches: RimPerch[] }
-export interface LandOrder { track: string; geometry: number; detail: number; drawDistance: number; /** the walls have a material of their own */ apart: boolean }
+export interface LandOrder { /** 4CE: the land itself instead of the rock beside the road */ what?: 'ground'; track: string; geometry: number; detail: number; drawDistance: number; /** the walls have a material of their own */ apart: boolean }
 
 /** height of the road surface at a place */
 export const roadTop = (field: Pick<TerrainField, 'nearest'>) => (x: number, z: number) => { const { s } = field.nearest(x, z); return s.y + s.ramp - ((x - s.x) * s.rx + (z - s.z) * s.rz) * s.bank; };
@@ -68,6 +68,18 @@ export function landOrder(o: LandOrder): PackedRim {
   for (const p of td.paths) p.samples.forEach((s, i) => faces.get(s)?.forEach((f, side) => { if (f) out.push([p.id, i, side, f]); }));
   return { parts: w.parts.map(pack), walls: w.walls.map(pack), stones: w.stones, perches: w.perches, faces: out };
 }
+/** In the worker: the land itself, square by square (4CE, 31.12.2026). It follows from the course and its land alone, the page only hangs it into the scene. */
+export function groundOrder(o: LandOrder): PackedMesh[] {
+  const def = TRACKS.find(t => t.id === o.track); if (!def) throw new Error(`no course ${o.track}`);
+  const theme = THEMES[def.theme], td = landView(buildTrack(def)); return groundWork(courseLand(td, makeTerrainField(td, theme, terrainCell(o.geometry))), td, o, def.theme).map(pack);
+}
+/** the same work wherever it is done */
+export function groundWork(field: TerrainField, td: TrackData, o: Pick<LandOrder, 'geometry' | 'drawDistance'>, theme: string): THREE.BufferGeometry[] {
+  const make = terrainLeafMaker(field, THEMES[theme]); return terrainLeaves(field, o.geometry, landExtent(td, o.drawDistance)).map(([x, z, size]) => { const g = make(x, z, size); g.computeBoundingSphere(); g.computeBoundingBox(); return g; });
+}
+export const groundBuffers = (l: PackedMesh[]): Transferable[] => { const all = new Set<ArrayBufferLike>(); for (const m of l) { for (const [, q] of m.a) all.add(q.buffer); all.add(m.i.buffer); } return [...all] as ArrayBuffer[]; };
+/** checksum of finished squares, for the comparison of worker and page */
+export const groundSum = (l: THREE.BufferGeometry[]): string => { let h = 2166136261, n = 0; for (const g of l) { for (const q of Object.keys(g.attributes).sort()) { const a = g.attributes[q].array as Float32Array, v = new Uint32Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength >> 2); for (let i = 0; i < v.length; i++) { h = Math.imul(h ^ v[i], 16777619); h ^= h >>> 13; } } for (let i = 0; i < g.index!.count; i++) h = Math.imul(h ^ g.index!.getX(i), 16777619); n += g.attributes.position.count; } return `${(h >>> 0).toString(16)} (${l.length} Felder, ${n} Punkte)`; };
 export const buffersOf = (r: PackedRim): Transferable[] => { const all = new Set<ArrayBufferLike>(); for (const m of [...r.parts, ...r.walls]) { for (const [, l] of m.a) all.add(l.buffer); all.add(m.i.buffer); } for (const f of r.faces) all.add(f[3].buffer); return [...all] as ArrayBuffer[]; };
 
 // ---- on the page ----
@@ -100,6 +112,24 @@ export function orderLand(o: LandOrder): void {
     });
     worker.postMessage(o); running = { key, job, worker };
   } catch { running = null; }
+}
+// (the land has a worker of its own beside the one for the rock: both build course and field, side by side they are ready when the page needs them)
+let ground: { key: string; job: Promise<PackedMesh[] | null>; worker: Worker } | null = null;
+export const groundStats = { worker: -1, waited: -1 };
+/** Starts the land of a course as soon as it is known, as `orderLand` does for the rock. */
+export function orderGround(o: LandOrder): void {
+  const key = keyOf(o); if (ground?.key === key) return; ground?.worker.terminate(); ground = null; groundStats.worker = groundStats.waited = -1; if (!factory || typeof Worker === 'undefined') return;
+  try {
+    const worker = factory(), job = new Promise<PackedMesh[] | null>(done => {
+      worker.onmessage = (e: MessageEvent<{ ground?: PackedMesh[]; ms?: number; error?: string }>) => { if (e.data.error) console.warn(`[land] Worker: ${e.data.error}`); groundStats.worker = e.data.ms ?? -1; done(e.data.ground ?? null); worker.terminate(); };
+      worker.onerror = e => { e.preventDefault?.(); done(null); worker.terminate(); };
+    });
+    worker.postMessage({ ...o, what: 'ground' }); ground = { key, job, worker };
+  } catch { ground = null; }
+}
+/** The finished squares; null: the page has to make them. */
+export async function takeGround(o: LandOrder): Promise<THREE.BufferGeometry[] | null> {
+  if (ground?.key !== keyOf(o)) return null; const t0 = performance.now(), r = await ground.job; ground = null; groundStats.waited = Math.round(performance.now() - t0); return r && r.map(unpack);
 }
 /** Meshes and profiles out of what the worker sent; `td` is the course of the page. */
 export function unpackRim(r: PackedRim, td: TrackData, faces: Faces): RimWork {

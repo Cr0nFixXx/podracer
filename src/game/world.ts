@@ -102,7 +102,7 @@ import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
 import { eyeWays, RaceEyes } from './raceEyes';
 import { addWaterfalls, type CascadeSpot } from './waterfalls';
-import { landExtent, landStats, rimSum, rimWork, takeLand, type Faces } from './landWork';
+import { groundStats, groundSum, groundWork, landExtent, landStats, rimSum, rimWork, takeGround, takeLand, type Faces } from './landWork';
 import { lattice } from './lattice';
 import { liquidVents } from './liquidVents';
 import { STREAMS } from './streams';
@@ -120,7 +120,7 @@ function fbm(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let 
 export function ridged(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); s += n * n * a; a *= 0.5; f *= 2.03; } return s; }
 export const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; /** what the worker took for the rock beside the road, and how long the page waited for it */ landMs?: number; landWaitMs?: number; totalMs: number; coverCount: number; lifeCount: number }
+export interface WorldTimings { /** 4CE: the worker that makes the land, and how long the page waited for it (−1: none) */ groundMs?: number; groundWaitMs?: number; texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; /** what the worker took for the rock beside the road, and how long the page waited for it */ landMs?: number; landWaitMs?: number; totalMs: number; coverCount: number; lifeCount: number }
 
 export interface World {
   /** what grows (flora/); null on the moon */ plants: Plants | null;
@@ -848,7 +848,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();
   const tTer0 = performance.now();
   const { cx: cxm, cz: czm, W, D } = terrExt; // (the same extent `groundY` was built for)
-  await buildTerrain(field, theme, gfx, groundMat, batcher, { cx: cxm, cz: czm, W, D }, (p, m) => progress(0.55 + 0.25 * p, m));
+  // (4CE: a worker has made the land meanwhile, landWork.ts. Without one the page does it here, as it always did)
+  const ready = await takeGround({ track: td.def.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: false });
+  if (ready && (globalThis as { __LANDCHECK?: boolean }).__LANDCHECK) { const a = groundSum(ready), b = groundSum(groundWork(field, td, gfx, theme.id)); console.info(`[land] Gelände ${a === b ? 'gleich' : 'ANDERS'}: ${a} · ${b}`); }
+  await buildTerrain(field, theme, gfx, groundMat, batcher, { cx: cxm, cz: czm, W, D }, (p, m) => progress(0.55 + 0.25 * p, m), ready);
   const farExt = { cx: cxm, cz: czm, W, D }, sea = T === 'ocean' || T === 'jungle' || theme.id === 'ice';
   if (gfx.engine !== 'next' || !addFarLand(theme, group, disposables, sea ? waterY - 3 : avgY - 14, farExt)) addSkyline(theme, group, disposables, avgY, farExt);
   const terrainMs = Math.round(performance.now() - tTer0); let seaMs = 0;
@@ -1059,7 +1062,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   batcher.build(group, disposables);
 
   const timings: WorldTimings = {
-    texMs, trackMs, terrainMs, seaMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs, landMs: landStats.worker, landWaitMs: landStats.waited,
+    texMs, trackMs, terrainMs, seaMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs, landMs: landStats.worker, landWaitMs: landStats.waited, groundMs: groundStats.worker, groundWaitMs: groundStats.waited,
     totalMs: Math.round(performance.now() - tStart),
     coverCount: cover.count, lifeCount: life.count,
   };

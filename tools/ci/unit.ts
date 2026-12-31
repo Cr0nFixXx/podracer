@@ -135,7 +135,7 @@ import { shareText } from '../../src/game/render/shareText';
 import { compilePass } from '../../src/game/render/chain';
 import { PODS_AT, warmShare, worldShare } from '../../src/game/loadShare';
 import { clearWreckage, keepCourse } from '../../src/game/again';
-import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces } from '../../src/game/landWork';
+import { buffersOf, hasRim, landExtent, landOrder, rimSum, rimWork, setLandWorkerFactory, orderLand, unpackRim, type Faces, groundBuffers, groundOrder, groundSum, groundWork } from '../../src/game/landWork';
 import { lattice } from '../../src/game/lattice';
 import { coursePlaces, courseSolids, courseLand } from '../../src/game/courses';
 import { rims } from '../../src/game/landSeal';
@@ -2162,6 +2162,13 @@ test('land: what the worker sends back is the rock the page would make itself, a
   class Mute { onmessage = null; onerror = null; terminate() { ended++; } postMessage() { asked++; } }
   try { G.Worker = Mute; setLandWorkerFactory(() => new Mute() as unknown as Worker); orderLand(o); orderLand({ ...o }); eq(asked, 1, 'orders for one land:'); orderLand({ ...o, track: 'boonta' }); eq([asked, ended], [2, 1], 'another land ends the first:'); orderLand({ ...o, track: 'reef' }); eq([asked, ended], [2, 2], 'a course without a rim:'); } finally { setLandWorkerFactory(null); G.Worker = was; }
   eq(TRACKS.filter(t => hasRim(t.id)).map(t => t.id).sort(), ['boonta', 'canopy', 'dunepass', 'frost', 'howler', 'jungle', 'mosespa'], 'courses with a rim:');
+});
+test('land: the squares a worker sends back are the ones the page would make itself, on courses with and without canyons', () => {
+  for (const track of ['magma', 'reef', 'boonta']) {
+    const o = { track, geometry: 1, detail: 0.6, drawDistance: 1, apart: false }, def = TRACKS.find(t => t.id === track)!, td = landView(buildTrack(def)), field = courseLand(td, makeTerrainField(td, THEMES[def.theme], terrainCell(1))), want = groundSum(groundWork(field, td, o, def.theme));
+    const made = groundOrder(o), first = made[0].a[0][1], sent = structuredClone(made, { transfer: groundBuffers(made) }); eq(first.length, 0, `${track}, handed over, not copied:`); ok(sent.length > 200, `${track}: ${sent.length} squares`);
+    const back = sent.map(m => { const g = new THREE.BufferGeometry(); for (const [n, l, size] of m.a) g.setAttribute(n, new THREE.BufferAttribute(l, size)); g.setIndex(new THREE.BufferAttribute(m.i, 1)); return g; }); eq(groundSum(back), want, `${track}, worker against page:`);
+  }
 });
 test('far shadows: the kept box stands for a while, moves in whole texels and covers every place that shows them', () => {
   const sun = new THREE.DirectionalLight(), scene = new THREE.Scene(), d = new THREE.Vector3(0.5, 0.42, 0.3).normalize(), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d).normalize(), up = new THREE.Vector3().crossVectors(d, right).normalize(), rig = setupPodCascades(sun, scene, 3, true, 1, null, true);

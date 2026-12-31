@@ -114,6 +114,7 @@ Neu aufgebaut wird das Rennen bei Renderer, Texturauflösung, Geometrie, Detaild
 ## Laden (30.12.2026, 4CB)
 
 - **Was nur von der Strecke abhängt, gehört in den Worker** ([landWork.ts](../../src/game/landWork.ts)): Er baut Strecke und Land aus dem Namen nach. Das Modul darf weder Bausätze noch Bilder importieren, sonst wächst der Worker von 2 auf 70 MB.
+- **Zwei Worker, zwei Aufträge** (31.12.2026): `orderLand` für den Fels neben der Strecke, `orderGround` für das Gelände selbst. `?landcheck` vergleicht beide mit der Seite, in der Konsole muss „gleich“ stehen.
 - **Der Auftrag muss zur Bestellung passen.** `orderLand` in `Game.ts` und `addLandRim` in `world.ts` bilden denselben Schlüssel (Strecke, Geometrie, Details, Weite, eigenes Wandmaterial). Weicht er ab, baut die Seite den Fels noch einmal selbst, ohne Meldung. Prüfen: `landMs` in der Ladezeile muss größer als −1 sein.
 - **Ganzzahliges Rauschen über `lattice()`** ([lattice.ts](../../src/game/lattice.ts)), nie wieder `Math.sin` je Gitterpunkt.
 - **Neue Texturarten zeilenweise unabhängig halten:** `textureRows` rechnet jede Zeile für sich, große Texturen teilen sich mehrere Worker. Was Nachbarpunkte braucht, gehört in `finishTexture`.

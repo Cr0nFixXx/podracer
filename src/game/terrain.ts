@@ -652,8 +652,8 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
 }
 
 /** Quadtree LOD terrain: leaves of 16×16 cells, fine near track, coarse far away; skirts hide T-junction cracks. */
-export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: GfxSettings, mat: THREE.Material, batcher: StaticBatcher, ext: Extent, progress: (p: number, m: string) => void) {
-  const geoQ = gfx.geometry;
+/** The squares the land is cut into, small beside the roads and on steep land, in the order they are built. */
+export function terrainLeaves(field: TerrainField, geoQ: number, ext: Extent): [number, number, number][] {
   const minLeaf = terrainLeaf(geoQ), maxLeaf = 1700;
   const S0 = Math.max(ext.W, ext.D);
   const rx0 = ext.cx - ext.W / 2, rx1 = ext.cx + ext.W / 2, rz0 = ext.cz - ext.D / 2, rz1 = ext.cz + ext.D / 2;
@@ -670,6 +670,12 @@ export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: Gf
     if (sz > minLeaf && (dT < sz * steep || sz > maxLeaf)) { const hs = sz / 2; stack.push([x0, z0, hs], [x0 + hs, z0, hs], [x0, z0 + hs, hs], [x0 + hs, z0 + hs, hs]); }
     else leaves.push([x0, z0, sz]);
   }
+  return leaves;
+}
+/** `ready`: the squares as a worker has made them (landWork.ts, 4CE), null: the page makes them here. */
+export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: GfxSettings, mat: THREE.Material, batcher: StaticBatcher, ext: Extent, progress: (p: number, m: string) => void, ready: THREE.BufferGeometry[] | null = null) {
+  if (ready) { for (const g of ready) batcher.add(g, mat, false); progress(1, 'Generiere Terrain (LOD) …'); return ready.length; }
+  const leaves = terrainLeaves(field, gfx.geometry, ext);
   const leafGeo = terrainLeafMaker(field, theme);
   for (let li = 0; li < leaves.length; li++) {
     const [x0, z0, sz] = leaves[li];

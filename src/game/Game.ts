@@ -38,7 +38,7 @@ import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { showEveryKind } from './render/everyKind';
 import { shareText } from './render/shareText';
 import { surfaceCore } from './render/surface';
-import { orderLand, wallsApart } from './landWork';
+import { orderGround, orderLand, wallsApart } from './landWork';
 import { PODS_AT, warmShare, worldShare } from './loadShare';
 import { clearWreckage, keepCourse } from './again';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
@@ -260,6 +260,7 @@ export class Game {
     beginTextureEpoch(); // textures of the world before the previous one are released
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx, trackDef.id), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     orderLand({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: wallsApart(trackDef.id, gfx.engine === 'next' && surfaceCore()) }); // (the rock beside the road, in a worker of its own)
+    orderGround({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: false }); // (4CE: and the land itself in another)
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);

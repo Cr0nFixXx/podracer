@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `56a38158135523878a1f63dbdb088b64e0470993`
+**Last Successful Commit:** `17f60a631048a9b92c5a0b681cd80efa7083de9d`
 
 **Remote:** `origin`
 
@@ -128,7 +128,8 @@ Part of the Skill: arena-wa-state
    - [x] *4CA: Shadertexte schon beim Aufwärmen schreiben, gegen Ruckler in der Fahrt*
    - [x] *4CB: Ladezeit halbieren: Fels neben der Strecke im Worker, Rauschen merken, Gegner mit aufwärmen*
    - [x] *4CC: Aufwärmen in Häppchen mit ehrlichem Ladebalken, gleiche Shadertexte teilen, Texturen zusammen bestellen*
-   - [ ] *4CD: Neustart ohne neues Laden (heute 41 s auf der Sandbox)*
+   - [x] *4CD: Neustart ohne neues Laden (41 s → 3 bis 5 s auf der Sandbox)*
+   - [ ] *4CE: Gelände in einem eigenen Worker*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -164,9 +165,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4CD
+**Step:** 4CE
 
 **Status:** `PENDING_CHECKS`
+
+**4CE:** Ein zweiter Worker baut die Geländefelder (`groundOrder` in `landWork.ts`), Bit für Bit gleich mit der Seite. Magma-Inferno 47,1 → 39,7 s, Hufeisenriff 47,0 → 43,1 s (zusammen mit 4CC). Auf den sieben Strecken mit Felsrand bleibt der Worker für den Fels der Engpass (21 bis 26 s). [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md)
 
 **4CD:** „Neustart“ und „Nochmal“ behalten die geladene Strecke, nur das Rennen beginnt neu (`Game.again`, `again.ts`). Boonta-Kessel 41,3 → 3,1 s. Zurückgesetzt werden Hindernisse, Bruchstücke, Geländer, Bögen, Spuren und Trümmer, alles andere läuft nach der Uhr weiter. Geänderte Grafik, Messlauf, Online und Fehler laden wie bisher neu. [Bericht](docs/verlauf/2026-12-31-neustart.md)
 
@@ -189,7 +192,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 ### NEXT STEP
 
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
-2. **Bis dahin 4CD abnehmen:** `s57_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates57.txt`. Danach der Rest von 4B.
+2. **Bis dahin 4CE abnehmen:** `s57_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates57.txt`. Danach den Worker für den Fels teilen (Engpass auf sieben Strecken) oder der Rest von 4B.
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte. Danach der Rest von 4B (120-m-Schattenkarte unter Kronen, Fernbauten, weiche Detailwechsel).
 
@@ -249,6 +252,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/landWork.ts`, `landWorker.ts`, `terrain.ts` (`terrainLeaves`, `buildTerrain`), `world.ts`, `Game.ts` (ein Aufruf), `loadShare.ts`, `tools/ci/unit.ts` (ein Test): Gelände im Worker (4CE).
 - `src/game/again.ts` (neu), `Game.ts` (`again`), `playerView.ts`, `world.ts` (`restart`), `breakage/index.ts`, `breakage/motion.ts`, `setPieces.ts`, `iceBreak.ts`, `trackDetail.ts`, `groundTracks.ts`, `debris.ts`, `src/ui/RaceView.tsx`, `tools/ci/unit.ts` (zwei Tests), `tools/harness/neustart.mjs` (neu): Neustart ohne neues Laden (4CD).
 - `src/game/render/shareText.ts`, `loadShare.ts` (neu), `render/chain.ts`, `render/pipeline.ts`, `render/prepass.ts`, `post.ts`, `textures.ts`, `world.ts`, `Game.ts` (Aufrufe), `src/ui/RaceView.tsx` (Balken), `tools/ci/unit.ts` (drei Tests), `tools/harness/game.ts` (`loadSteps`), `ladeprofil.mjs` (Leerlauf): Aufwärmen und Ladebalken (4CC).
 - `src/game/buildings/start.ts` (vier Anlagen, `OWN`), `tools/ci/unit.ts`: eigene Startanlagen (2SA).
@@ -350,7 +354,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T00:23Z | 4CD | `THIS` | `s57_gates.sh` auf der CPU-Sandbox, „Neustart“ im fertigen Spiel auf der GPU-Sandbox | PENDING | |
+| 2026-12-31T00:41Z | 4CE | `THIS` | `s57_gates.sh` auf der CPU-Sandbox, Ladebalken neu gemessen | PENDING | |
+| 2026-12-31T00:39Z | 4CE | Arbeitsbaum | Laden alt gegen neu auf zwei Strecken, `?landcheck` bei Nacht auf sechs Strecken (GPU-Sandbox, Ultra), Modultest `land: the squares` | PASS | 47,1 → 39,7 s und 47,0 → 43,1 s, Gelände überall gleich. |
+| 2026-12-31T00:35Z | 4CD | `17f60a631048a9b92c5a0b681cd80efa7083de9d` | `s57_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 573 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2026-12-31T00:30Z | 4CD | `17f60a631048a9b92c5a0b681cd80efa7083de9d` | Dschungelfluss-Sprint, Welt vor dem Rennen gegen Welt nach Schaden und Neustart | PASS | Null abweichende Netze. Die beiden Netze vom ersten Lauf waren ein Fehler im Vergleich (Matrix vor dem nächsten Bild gelesen). |
+| 2026-12-31T00:24Z | 4CD | `b55c60c0a100ee45c6e6114acb3397542e004218` | Knopf „Neustart“ im fertigen Spiel (`tools/harness/neustart.mjs`) | PASS | Boonta-Kessel WebGPU 3,2 und 3,1 s, Frostspalt-Ring WebGL2 5,0 und 3,6 s, Rennen läuft danach. |
 | 2026-12-31T00:21Z | 4CD | Arbeitsbaum | Welt vor dem Rennen gegen Welt nach Rennen mit Schaden und Neustart, je Netz (GPU-Sandbox, Ultra) | PASS | Boonta-Kessel, Frostspalt-Ring, Dschungelfluss, Magma-Inferno, Hufeisenriff, Heulerschlucht: Daten und Bruchstücke gleich, 2,9 bis 4,6 s. |
 | 2026-12-31T00:12Z | 4CD | Arbeitsbaum | Modultests `next race`, Typprüfung | PASS | Zwei neue Tests, einer über alle 17 Strecken. |
 | 2026-12-31T00:11Z | 4CC | `56a38158135523878a1f63dbdb088b64e0470993` | `s57_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 571 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -577,7 +585,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CD: `wreckage.ts` (Teil 3) wieder unverändert, Aufräumen der Trümmer in `again.ts`.
+- `THIS`: 4CE: Gelände im Worker; 4CD: Quittung.
+- **`17f60a631048a9b92c5a0b681cd80efa7083de9d`:** 4CD: `wreckage.ts` (Teil 3) wieder unverändert, Aufräumen der Trümmer in `again.ts`.
 - `b55c60c0a100ee45c6e6114acb3397542e004218`: 4CD: Neustart ohne neues Laden; 4CC: Quittung. Änderte versehentlich `wreckage.ts` (Teil 3).
 - **`56a38158135523878a1f63dbdb088b64e0470993`:** 4CC: Aufwärmen in Häppchen, geteilte Shadertexte, ehrlicher Ladebalken.
 - `0ce85dc8e79f0b7131c9476652fbe19b770c672a`: Issue #42: Einzeldatei-Bau aus `tools/harness/gates.sh` genommen. Kein Spielcode.
