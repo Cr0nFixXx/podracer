@@ -1,0 +1,12 @@
+Stufe    jets  Lauf Ansicht             ganz [%]   unten 70 [%]
+ultra    0     1    chase                 0.4951         0.0002
+ultra    0     2    chase                 0.5056         0.0000
+ultra    2     1    chase                 0.9652         0.0014
+ultra    2     1    chase_schaden         0.8377         0.0112
+ultra    2     1    cockpit_schaden       0.7155         0.0000
+ultra    2     2    chase                 0.9652         0.0014
+
+ultra: jets=0 ganz 0.5004 / unten 0.0001 (n=2)   jets=2 ganz 0.9652 / unten 0.0014 (n=2)
+ultra: Zusatz durch den Strahl: ganz +0.4648 Prozentpunkte, unten +0.0013 Prozentpunkte (Grenze 0,5)
+
+Ergebnis: EINGEHALTEN

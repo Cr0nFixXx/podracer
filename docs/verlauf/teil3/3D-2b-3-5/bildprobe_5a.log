@@ -1,0 +1,71 @@
+HEAD aa69a35 20:05:27
+tools/harness/out/game.js  22.9 MB  288 ms
+tools/harness/out/texWorker.js  0.1 MB  14 ms
+build exit 0
+##### ultra jets=0 rep=1 20:05:29: bereit 
+a load=53329ms {"texMs":13444,"trackMs":2355,"terrainMs":11313,"seaMs":0,"coverMs":1191,"rockWaitMs":0,"rocksMs":4491,"totalMs":40301,"coverCount":57924,"lifeCount":95} {"init":276,"world":40901,"pods":4205}  WebGPU boonta/a calls=0 tris=0
+[61.6 s, 2 Meldungen]
+"EBENE podJets=0 preset=ultra PodJets-Objekte=0"
+[0.0 s, 2 Meldungen]
+## chase
+"cam=0 rear=false held=false v=94.9 thr=1 jets=0 sichtbar=0"
+[1.2 s, 2 Meldungen]
+ok
+[0.8 s, 2 Meldungen]
+info: [load] init 276 ms · world 40901 ms (textures 13444 ms, 8 photos, 0 from cache, 4 workers, jobs 663/673/792/849 ms) · pods 4205 ms
+info: [post] next: 236 Pipelines nach dem Aufwärmen (236 neu, 7917 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### ultra jets=2 rep=1 20:06:38: bereit 
+a load=53015ms {"texMs":13529,"trackMs":2246,"terrainMs":11206,"seaMs":0,"coverMs":1168,"rockWaitMs":0,"rocksMs":4401,"totalMs":39893,"coverCount":57924,"lifeCount":95} {"init":266,"world":40441,"pods":4126}  WebGPU boonta/a calls=0 tris=0
+[61.4 s, 2 Meldungen]
+"EBENE podJets=2 preset=ultra PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+## chase
+"cam=0 rear=false held=false v=96.6 thr=1 jets=8 sichtbar=8"
+[1.3 s, 2 Meldungen]
+ok
+[0.5 s, 2 Meldungen]
+## chase schaden
+"hp=10/10 jets=8"
+[0.4 s, 2 Meldungen]
+ok
+[0.8 s, 2 Meldungen]
+## cockpit schaden
+"cam=2"
+[0.3 s, 2 Meldungen]
+ok
+[0.7 s, 2 Meldungen]
+info: [load] init 266 ms · world 40441 ms (textures 13529 ms, 8 photos, 0 from cache, 4 workers, jobs 564/683/773/813 ms) · pods 4126 ms
+info: [post] next: 234 Pipelines nach dem Aufwärmen (234 neu, 8152 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### ultra jets=0 rep=2 20:07:50: bereit 
+a load=53192ms {"texMs":13295,"trackMs":2354,"terrainMs":11712,"seaMs":0,"coverMs":1205,"rockWaitMs":0,"rocksMs":4612,"totalMs":40588,"coverCount":57924,"lifeCount":95} {"init":244,"world":41155,"pods":3925}  WebGPU boonta/a calls=0 tris=0
+[61.4 s, 2 Meldungen]
+"EBENE podJets=0 preset=ultra PodJets-Objekte=0"
+[0.0 s, 2 Meldungen]
+## chase
+"cam=0 rear=false held=false v=94.9 thr=1 jets=0 sichtbar=0"
+[1.2 s, 2 Meldungen]
+ok
+[1.1 s, 2 Meldungen]
+info: [load] init 244 ms · world 41155 ms (textures 13295 ms, 8 photos, 0 from cache, 4 workers, jobs 631/684/707/725 ms) · pods 3925 ms
+info: [post] next: 236 Pipelines nach dem Aufwärmen (236 neu, 7840 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### ultra jets=2 rep=2 20:08:59: bereit 
+a load=52717ms {"texMs":13294,"trackMs":2270,"terrainMs":11273,"seaMs":0,"coverMs":1170,"rockWaitMs":0,"rocksMs":4412,"totalMs":39534,"coverCount":57924,"lifeCount":95} {"init":256,"world":40097,"pods":4384}  WebGPU boonta/a calls=0 tris=0
+[61.1 s, 2 Meldungen]
+"EBENE podJets=2 preset=ultra PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+## chase
+"cam=0 rear=false held=false v=96.6 thr=1 jets=8 sichtbar=8"
+[1.4 s, 2 Meldungen]
+ok
+[0.5 s, 2 Meldungen]
+info: [load] init 256 ms · world 40097 ms (textures 13294 ms, 8 photos, 0 from cache, 4 workers, jobs 624/633/688/733 ms) · pods 4384 ms
+info: [post] next: 234 Pipelines nach dem Aufwärmen (234 neu, 7951 ms)
+[0.0 s, 0 Meldungen]
+beendet
+FERTIG 20:10:05
