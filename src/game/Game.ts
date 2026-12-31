@@ -42,6 +42,7 @@ import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
+import { PodJets } from './podJets'; // Part 3 (3D-2b-3-4a): the raymarched exhaust jets, off unless `gfx.podJets` is set
 import { podQuality } from './podAssembly';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { createPost } from './render/pipeline';
@@ -182,6 +183,8 @@ export class Game {
   wxQ = 1; envDirty = false;
   private sunRight = new THREE.Vector3(); private sunUp = new THREE.Vector3();
   pods: PodState[] = [];
+  /** Part 3 (3D-2b-3-4a): one `PodJets` per model (key: the visual). Empty unless `gfx.podJets` is set. */
+  private jets = new Map<ReturnType<typeof buildPodModel>, PodJets>();
   keys = new Set<string>();
   running = false; paused = false; disposed = false; /** why the race paused by itself (a gamepad went away) – the pause menu shows it */ pauseNote = '';
   state: 'loading' | 'intro' | 'countdown' | 'race' | 'post' = 'loading';
@@ -383,6 +386,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
+    for (const j of this.jets.values()) j.update(this.clock, 1, 0); // (3D-2b-3-4a) place and show the near-stage jets once: their shader is compiled here, not at the first sight
     this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
@@ -474,6 +478,7 @@ export class Game {
       const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
       const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax);
       this.scene.add(vis.group);
+      if (this.profile.gfx.podJets) { const pj = new PodJets(vis, e.def, { depth: this.profile.gfx.podJets === 2 }); pj.attach(this.scene); pj.setEnabled(true); this.jets.set(vis, pj); } // (3D-2b-3-4a)
       const eLat = Math.min(1, Math.abs(lat) / s.hw);
       const gY = s.y - lat * s.bank + (1 - eLat * eLat) * 0.2 + 0.08;
       const pos = new THREE.Vector3(s.x + s.rx * lat, gY + HOVER, s.z + s.rz * lat);
@@ -1112,6 +1117,7 @@ export class Game {
       const v = p.visual!;
       const alive = p.dead <= 0 && !(p.invuln > 0 && Math.floor(this.clock * 12) % 2 === 0);
       v.group.visible = alive && (p.isPlayer || dist < 520);
+      if (!v.group.visible) this.jets.get(v)?.update(this.clock, 0, 0, false); // (3D-2b-3-4a) the jets hang on the scene root: they do not follow a hidden group
       if (!v.group.visible) return;
       if (!p.isPlayer) v.setDistance(dist);
       v.group.position.copy(p.pos);
@@ -1123,6 +1129,7 @@ export class Game {
       v.setParts(p.parts ?? 0); // lost Bruchteile are gone from the model (all of them return on respawn)
       const thrust = boostThrust(p);
       v.update(this.clock, p.input.throttle, thrust, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
+      this.jets.get(v)?.update(this.clock, p.input.throttle, thrust); // (3D-2b-3-4a) after pod.update: the module hides the old flames itself
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
@@ -1805,6 +1812,7 @@ export class Game {
     for (const v of this.views) v.audio?.dispose();
     this.raceLights?.dispose(); this.headlights?.dispose();
     if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
+    for (const j of this.jets.values()) j.dispose(); this.jets.clear(); // (3D-2b-3-4a)
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());

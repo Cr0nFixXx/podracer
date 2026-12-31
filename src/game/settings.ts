@@ -38,6 +38,7 @@ export interface GfxSettings {
   detail: number;
   geometry: number; // 1..3
   /** Part 3 (3A, ADR 0030): 1 = the player pod is built on the fourth detail stage (`podQuality`, 64 segments) where `geometry` is 3. 0 = off. Ultra and Extrem: 1. */ podGeoExtra?: number;
+  /** Part 3 (3D-2b-3-4a): the raymarched exhaust jets (`PodJets`): 0 = off (the old flames, every level), 1 = on, 2 = on and the march ends at the depth of the scene. Switched on by 3D-2b-3-3c once measured. */ podJets?: number;
   aa: 'none' | 'fxaa' | 'smaa'; // (the next engine smooths over time – TRAA – where the classic one runs SMAA)
   anisotropy: number; // 1, 4, 8, 16
   shaderDetail: number; // 0..2
@@ -254,6 +255,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     geometry: clampInt(o.geometry, 1, 3, d.geometry),
     // Part 3 (3A): a profile saved as Ultra/Extrem before this field existed gets the fourth pod stage; a value chosen afterwards stays
     podGeoExtra: clampInt(o.podGeoExtra, 0, 1, o.preset === 'ultra' || o.preset === 'extreme' ? 1 : d.podGeoExtra ?? 0),
+    podJets: clampInt(o.podJets, 0, 2, d.podJets ?? 0),
     aa: oneOf(o.aa, ['none', 'fxaa', 'smaa'] as const, d.aa),
     anisotropy: oneOf(o.anisotropy, [1, 4, 8, 16], d.anisotropy),
     shaderDetail: clampInt(o.shaderDetail, 0, 2, d.shaderDetail),

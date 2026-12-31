@@ -254,7 +254,7 @@ export function jetTests({ test, ok, eq }: Bench) {
   test('pods: 3D-2b-3-3a podJets.ts: off by default and idle while off, per engine one volume placed from exhaustWorld, the layout and the drive, cones hidden after pod.update from engineOut, one shared depth node, scene root', () => {
     const src = strip(readFileSync('src/game/podJets.ts', 'utf8'));
     ok(/^\s*enabled = false;/m.test(src), 'off by default (the field itself: `this.enabled = false` in dispose does not count)');
-    ok(/update\(clock: number, throttle: number, boost: number\) \{\s*if \(!this\.enabled\) return;/.test(src), 'while off, update returns before it touches anything (the picture of the old tree)');
+    ok(/update\(clock: number, throttle: number, boost: number, shown = true\) \{\s*if \(!this\.enabled\) return;/.test(src), 'while off, update returns before it touches anything (the picture of the old tree; 3D-2b-3-4a: `shown` is the fourth parameter, the off check stays first)');
     ok(/pod\.exhaustWorld\(j\.engine, clock, i\.exit, i\.axis, 0\)/.test(src), 'exit and axis come from exhaustWorld, the one point of the particles, the nozzle light and the jet (3D-2a)');
     ok(/podLayout\(def\)/.test(src) && /layout\.engines\[engine\]\.spec\.style/.test(src), 'the style of each engine comes from the layout');
     ok(/pod\.drive\.bank\(j\.side\)\.pinch/.test(src), 'the pinch comes from the drive bank of the engine\'s side');
@@ -296,7 +296,7 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(aj.length > 300 && !/makeJetVolume|uPhase|flames\.sort|getWorldPosition/.test(aj), 'attachJet no longer searches for the cones or builds a volume by hand');
     ok(!/import \{[^}]*makeJetVolume/.test(h), 'the harness does not import the volume factory any more');
     const g = strip(readFileSync('src/game/Game.ts', 'utf8'));
-    ok(!/podJets|PodJets/.test(g), 'the game does not know the module yet (switched on in 3D-2b-3-3c)');
+    ok(/if \(this\.profile\.gfx\.podJets\) \{ const pj = new PodJets\(/.test(g) && (g.match(/new PodJets\(/g) ?? []).length === 1, 'the game knows the module only behind the switch `gfx.podJets` (3D-2b-3-4a, tested there; off in every level until 3D-2b-3-3c)');
   });
 
   // ---- 3D-2b-3-3b-2: the damage look of the jets (the old flames sputter and weaken; the jets must do the same before they are switched on) ----
@@ -343,5 +343,24 @@ export function jetTests({ test, ok, eq }: Bench) {
     ok(/import \{ jetDamaged, jetSpec, newJetSpec, type JetSpec \} from '\.\/podJet';/.test(jx), 'podJets.ts imports the pure function');
     ok(/jetSpec\([^;]*i\.spec\);\s*jetDamaged\(i\.spec, pod\.jetDamage\.length\[j\.side < 0 \? 0 : 1\], pod\.jetDamage\.glow\[j\.side < 0 \? 0 : 1\]\);\s*j\.vol\.set\(/.test(jx), 'after jetSpec and before the volume takes the spec: this side\'s length share and glow share (index 0 = left like the writer, `side < 0`)');
     ok(!/jetDamage\.(length|glow)\[[^\]]*\]\s*=[^=]/.test(jx), 'the module only reads the damage look, pod.update owns it');
+  });
+  test('pods: 3D-2b-3-4a the jets switch: `podJets` is off in every level (no preset line carries it), Game.ts only calls (create after buildPodModel, update after pod.update, hide with the group, show once at warm-up, dispose), a hidden group hides the volumes, the harness takes jets=', () => {
+    const jx = strip(readFileSync('src/game/podJets.ts', 'utf8'));
+    ok(/update\(clock: number, throttle: number, boost: number, shown = true\) \{\s*if \(!this\.enabled\) return;\s*if \(!shown\) \{ for \(const j of this\.jets\) j\.vol\.mesh\.visible = false; return; \}/.test(jx), 'PodJets.update: `shown` defaults to true, false hides every volume and returns before anything is placed (the cones and nets are the hidden group\'s business)');
+    const st = strip(readFileSync('src/game/settings.ts', 'utf8'));
+    ok(/podJets\?: number;/.test(st), 'GfxSettings declares the optional field');
+    ok(/podJets: clampInt\(o\.podJets, 0, 2, d\.podJets \?\? 0\),/.test(st), 'the sanitizer clamps it to 0 ... 2 and the default is 0');
+    ok(!/podJets:/.test(st.replace(/podJets: clampInt\(o\.podJets, 0, 2, d\.podJets \?\? 0\),/, '')), 'no preset line carries it: nothing changes in any level until 3D-2b-3-3c has measured and switched it on');
+    const gm = strip(readFileSync('src/game/Game.ts', 'utf8'));
+    ok(/import \{ PodJets \} from '\.\/podJets';/.test(gm), 'Game.ts imports the module');
+    ok(/private jets = new Map<ReturnType<typeof buildPodModel>, PodJets>\(\);/.test(gm), 'one PodJets per model, keyed by the visual');
+    ok(/this\.scene\.add\(vis\.group\);\s*if \(this\.profile\.gfx\.podJets\) \{ const pj = new PodJets\(vis, e\.def, \{ depth: this\.profile\.gfx\.podJets === 2 \}\); pj\.attach\(this\.scene\); pj\.setEnabled\(true\); this\.jets\.set\(vis, pj\); \}/.test(gm), 'created right after the model joins the scene, only when the switch is on, depth only for 2, attached to the scene root');
+    ok(/if \(!v\.group\.visible\) this\.jets\.get\(v\)\?\.update\(this\.clock, 0, 0, false\);\s*if \(!v\.group\.visible\) return;/.test(gm), 'a hidden group (dead, blinking, beyond 520 m) hides the volumes first, then podLook returns');
+    ok(/v\.update\(this\.clock, p\.input\.throttle, thrust, [^;]*\);\s*this\.jets\.get\(v\)\?\.update\(this\.clock, p\.input\.throttle, thrust\);/.test(gm), 'the jets update right after pod.update, before the countdown return');
+    ok(/setDistance\(10, true\);[^\n]*\s*for \(const j of this\.jets\.values\(\)\) j\.update\(this\.clock, 1, 0\);/.test(gm), 'the warm-up shows the near-stage jets once, so their shader is compiled there');
+    ok(/for \(const j of this\.jets\.values\(\)\) j\.dispose\(\); this\.jets\.clear\(\);\s*this\.pods\.forEach\(p => p\.visual\?\.dispose\(\)\);/.test(gm), 'dispose frees them before the models');
+    ok((gm.match(/this\.jets\./g) ?? []).length === 6 && (gm.match(/new PodJets\(/g) ?? []).length === 1, 'Game.ts only calls: six uses of the map (set, two get, two values, clear), one constructor call, no logic');
+    const hz = strip(readFileSync('tools/harness/game.ts', 'utf8'));
+    ok(/\['jets', 'podJets'\]/.test(hz), 'the harness page takes jets=0|1|2 next to the other numeric settings (needs preset=)');
   });
 }

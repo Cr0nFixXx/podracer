@@ -81,9 +81,10 @@ export class PodJets {
     for (const j of this.jets) { j.vol.mesh.visible = false; for (const m of j.cones) m.visible = !this.pod.engineOut[j.engine]; }
   }
 
-  /** After `pod.update`, every frame. `clock` in seconds, `throttle` 0 ... 1, `boost` 0 ... 1. */
-  update(clock: number, throttle: number, boost: number) {
+  /** After `pod.update`, every frame. `clock` in seconds, `throttle` 0 ... 1, `boost` 0 ... 1. `shown` false (3D-2b-3-4a): the game hides this pod (dead, blinking, beyond 520 m), so the volumes go with it. */
+  update(clock: number, throttle: number, boost: number, shown = true) {
     if (!this.enabled) return;
+    if (!shown) { for (const j of this.jets) j.vol.mesh.visible = false; return; } // 3D-2b-3-4a: the pod's group is hidden (dead, blinking, far): the volumes hang on the scene root and do not follow it
     const pod = this.pod;
     const near = pod.nearStage();
     for (const m of pod.plumes) m.visible = false; // a rival's merged flame nets (one per bank) step aside

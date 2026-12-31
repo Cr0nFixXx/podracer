@@ -134,7 +134,7 @@ function driveFrame(game: Game, keys: Set<string>) {
       const qs = new URLSearchParams(location.search), level = qs.get('preset') as keyof typeof PRESETS | null, gfx = prof.gfx as unknown as Record<string, unknown>;
       if (level && PRESETS[level]) {
         Object.assign(gfx, PRESETS[level], { preset: level });
-        for (const [k, f] of [['sh', 'shadows'], ['rs', 'renderScale'], ['tex', 'texRes'], ['vol', 'volumetrics'], ['sd', 'shaderDetail'], ['sim', 'surfaceSim'], ['fx', 'particles']]) if (qs.get(k)) gfx[f] = +qs.get(k)!;
+        for (const [k, f] of [['sh', 'shadows'], ['rs', 'renderScale'], ['tex', 'texRes'], ['vol', 'volumetrics'], ['sd', 'shaderDetail'], ['sim', 'surfaceSim'], ['fx', 'particles'], ['jets', 'podJets']]) if (qs.get(k)) gfx[f] = +qs.get(k)!;
         for (const [k, f] of [['ao', 'ao'], ['contact', 'contactShadows'], ['ssgi', 'ssgi'], ['mb', 'motionBlur']]) if (qs.get(k)) gfx[f] = qs.get(k) === '1';
         if (qs.get('aa')) gfx.aa = qs.get('aa');
       }
