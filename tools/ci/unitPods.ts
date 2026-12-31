@@ -797,7 +797,9 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
   });
   // ------------------------------------------------------------------ engines with an architecture of their own (podCells3.ts, plan step 3ZC)
-  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada' };
+  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix' };
+  /** jackets that sit on single burner tubes and not on the hull: angles of those tubes, distance of their axis from the engine's, radius of the jacket */ const ON_TUBES: Record<string, [number[], number, number]> = { odo: [[0, 120, 240], 0.47, 0.426], nautil: [[60, 180, 300], 0.64, 0.176] };
+  /** m a sheet may be off the hull form of the plan (0.17 where nothing is said): the wedge plates of the Kestrel close towards the lip, below faster than that round form, and the sashes of the Helix wind round its inner tube */ const OFF_SKIN: Record<string, number> = { kestrel: 0.25, helix: 0.2 };
   const OWN = Object.keys(FRAMES);
   test('Eigene Bauart: every racer of it has flaps that brake, flaps that steer or rudders, all from Blender, no two share one', () => {
     ok(OWN.length >= 4, `${OWN.length} racers`); const seen = new Map<string, string>();
@@ -971,13 +973,13 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const id of CLASSIC_LOOKS) { const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, a = engineGeo(spec, 28), b = engineGeo({ ...spec, trim: '10000' }, 28); ok((a.parts.get('hull')?.index!.count ?? 0) !== b.parts.get('hull')!.index!.count, `${id}: same hull in both looks`); ok(Math.abs(b.hard.mouth.z - a.hard.mouth.z) < 0.5 && b.breakParts.length > 0, `${id}: ${b.breakParts.map(q => q.id)}`); ok(b === engineGeo({ ...spec, trim: '10000' }, 28), `${id}: built twice`); }
   });
   // Issue 32, 2026-12-30: „Bau ab jetzt alle Pods von Grund her nackt und umbaue sie mit echten geometrisch geschmiedeten Karosserieteilen“
-  test('Karosserie: the engine is finished without a sheet, seven to nine sheets on each, all of them lie on its skin', () => {
+  test('Karosserie: the engine is finished without a sheet, seven to eleven sheets on each, all of them lie on its skin or on their burner tube', () => {
     const v = new THREE.Vector3();
     for (const id of Object.keys(BODIES)) {
       const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, C = cellOf(id)!.skin;
       for (const seg of [12, 28, 40]) {
-        const g = engineGeo(spec, seg), sheets = g.breakParts.filter(b => isSheet(b.id)); ok(sheets.length >= 7 && sheets.length <= 9, `${id}/${seg}: ${sheets.length} sheets`); eq(new Set(sheets.map(b => b.id)).size, sheets.length, `${id}/${seg}, names:`);
-        for (const b of sheets) { let far = 0, n = 0; for (const [, q] of b.parts) for (let i = 0; i < q.attributes.position.count; i += 3) { v.fromBufferAttribute(q.attributes.position, i); far = Math.max(far, Math.abs(Math.hypot(v.x, v.y) - C.r(Math.atan2(v.x, v.y), v.z))); n++; } ok(n > 8 && far < 0.17, `${id}/${seg} ${b.id}: ${far.toFixed(3)} m off the skin`); }
+        const g = engineGeo(spec, seg), sheets = g.breakParts.filter(b => isSheet(b.id)); ok(sheets.length >= 7 && sheets.length <= 11, `${id}/${seg}: ${sheets.length} sheets`); eq(new Set(sheets.map(b => b.id)).size, sheets.length, `${id}/${seg}, names:`);
+        for (const b of sheets) { let far = 0, n = 0; for (const [, q] of b.parts) for (let i = 0; i < q.attributes.position.count; i += 3) { v.fromBufferAttribute(q.attributes.position, i); const tube = b.id.includes('_rohr') && ON_TUBES[id]; far = Math.max(far, tube ? Math.min(...tube[0].map(d => Math.abs(Math.hypot(v.x - Math.sin(d * Math.PI / 180) * tube[1], v.y - Math.cos(d * Math.PI / 180) * tube[1]) - tube[2]))) : Math.abs(Math.hypot(v.x, v.y) - C.r(Math.atan2(v.x, v.y), v.z))); n++; } ok(n > 8 && far < (OFF_SKIN[id] ?? 0.17), `${id}/${seg} ${b.id}: ${far.toFixed(3)} m off the skin`); }
         if (seg < 28) continue; // bare: from the lip to the nozzle there is machinery at every station
         const slices = new Set<number>(); for (const [, q] of g.parts) { const I = q.index!, z = (k: number) => q.attributes.position.getZ(I.getX(k)); for (let i = 0; i < I.count; i += 3) for (let k = Math.floor(Math.min(z(i), z(i + 1), z(i + 2)) * 4); k <= Math.floor(Math.max(z(i), z(i + 1), z(i + 2)) * 4); k++) slices.add(k); } for (let z = Math.ceil(-spec.L * 2 + 1); z < spec.L * 2 - 1; z++) ok(slices.has(z), `${id}/${seg}: nothing at ${z / 4} m`);
       }

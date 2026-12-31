@@ -100,11 +100,13 @@ Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywo
 
 1. **Außenform zuerst:** `Skin` (rund, glatt) oder `Facets` (flach zwischen Graten) in [karosserie.py](../../src/assets/pods/blender/karosserie.py). Bleche und Klappen werden aus ihr geschnitten und schließen deshalb bündig.
 2. **Unterbau:** `<name>_kern` und `<name>_technik`. Er endet mindestens 35 mm unter der Außenform und sieht ohne ein Blech fertig aus. `<name>_technik` braucht auf „Hoch“ über 3.000 Dreiecke.
-3. **Bleche:** `sheet(…)`, je Triebwerk sieben bis neun. Im Bauplan `b.sheet('<teil>', hold)`, `hold` = Festigkeit der Schrauben (1 = normal, lange Kanten an der Flanke eher 1,4).
+3. **Bleche:** `sheet(…)`, je Triebwerk sieben bis elf. Im Bauplan `b.sheet('<teil>', hold)`, `hold` = Festigkeit der Schrauben (1 = normal, lange Kanten an der Flanke eher 1,4).
 4. **Klappen:** `hinged(…)` rechnet die Klappe in ihr Scharnier um und schreibt dessen Ort als `HINGE` ins Protokoll. Den Wert in den Bauplan übernehmen. Jede Klappe braucht ein lackiertes Teil (`hull`), reiner Stahl gilt nicht als Klappe.
 5. **Aufschriften** nennen ihr Blech: `on: [rechts, links]`. Verjüngt sich der Rumpf, muss `n` mitkippen.
 6. **Ruder nie an die Düse:** Die letzten 30 cm vor der Düsenebene gehören den Teilen des Spielers. Sonst weichen sie nach hinten aus und stehen in den Düsenklappen.
 
+- **Bestehenden Racer umrüsten (31.12.2026, 3ZM):** Lackierte Teile in `<name>_motor` in `with blech('<name>_<blech>'):` stellen und in `MUSTER` ([muster.py](../../src/assets/pods/blender/muster.py)) eintragen. Die Form bleibt gleich. Danach nackt ansehen (`kit: { nose: 1, mid: 1, stern: 1 }`) und ergänzen, was fehlt. Teilen sich mehrere Felder ein Blech, brauchen sie einen Bügel oder Laschen.
+- **Festigkeit messen:** `halt.ts` (CPU-Maschine) zählt die Bleche je Schlag. Richtwert bei 34: ein Viertel bis die Hälfte der getroffenen Seite, bei 3 keines.
 - **Ab wann ein Blech geht:** `GIVE` in [podShell.ts](../../src/game/podShell.ts). Neu messen, wenn sich `softBody.ts` ändert.
 - **Bilder mit Treffer:** `look(…, { hit: ['side', 34, 8] })` in der Prüfseite. `health` allein verformt nichts, dann fällt auch kein Blech.
 - **Kratzer ohne Delle (31.12.2026):** [podScuffs.ts](../../src/game/podScuffs.ts). Beim Spieler vier Streifen je Triebwerksseite als Uniform (`uRubs`), dazu zwei je Flanke der Gondel (`Tub`). Der Shader zeichnet sie auf alles Lackierte (`ALLOY.polished`), das nach außen zeigt, und auf die breiteste Kante (Triebwerk: `skin.r` bei 90°, Gondel: `outline` misst sie am Netz). Neue Racer bekommen sie von selbst, sobald ihr Bauplan `skin` hat. Gegner heben die Verschleißmaske ihrer Ecken an. Unter `SOFT` (9 m/s) gibt es an Racern mit Schmiedelack keinen Rußfleck mehr, dieser Wert gehört zu `vt - 9` in `physics.ts`. Triebwerke und Gondel eines Racers sind entweder beide geschmiedet oder beide nicht (Test).

@@ -6,7 +6,7 @@
 //   electronics on all four (`*_technik`, bausatz.py), slim spinners, new mouths, larger flaps.)
 // Block A (29.12.2026, block_a.py): Cinder: stepped pressure case, bare burner in a truss · Aurora: slim core in half a duct · Gabbro: open mouth with cutters on
 //   its lip, gears and a ribbed block · Ironclad: cast vessels held by tie rods.
-// Block B (30.12.2026, block_b.py and karosserie.py): a bare engine, finished without a sheet, and forged bodywork bolted round it (`Bau.sheet`, podShell.ts).
+// Block B (30.12.2026, block_b.py and karosserie.py), since 31.12. also the four samples (muster.py): a bare engine, finished without a sheet, and forged bodywork bolted round it (`Bau.sheet`, podShell.ts).
 //   Boreas: twelve coolers, angular plates · Stiletto: needle jet, stealth facets · Starling: ten bent cans, smooth shells · Cicada: two halves, patched.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
@@ -98,10 +98,12 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => { const a = s * 14 * D, z = -2.80; return rudder('widder_ruder', a, [s * 0.50, 0.74, z], 0.46, 1.09, 0.54); }),
     ];
     return { skin, flaps, core: 0.6, paint: { front: null, rear: null },
-      plates: [{ mark: 'name', p: [1.014, 0.36, 2.96], n: [1, 0, 0], up: UP, w: 0.38 }, { mark: 'emblem', p: [1.014, -0.44, 2.96], n: [1, -0.045, 0], up: UP, w: 0.33 }, { mark: 'intake', p: [-0.30, 0.957, 2.96], n: [0, 1, 0], up: [-1, 0, 0], w: 0.36 }, { mark: 'volt', p: [0.42, 0.952, 2.96], n: [0.02, 1, 0], up: [-1, 0, 0], w: 0.22 }],
+      plates: [{ mark: 'name', p: [1.0225, 0.36, 2.945], n: [1, 0.012, 0], up: UP, w: 0.36, on: ['widder_kragen1', 'widder_kragen2'] }, { mark: 'emblem', p: [1.0205, -0.44, 2.96], n: [1, -0.055, 0], up: UP, w: 0.33, on: ['widder_kragen1', 'widder_kragen2'] },
+        { mark: 'intake', p: [-0.30, 0.9635, 2.945], n: [-0.015, 1, 0], up: [-1, 0, 0], w: 0.35, on: ['widder_kragendach', 'widder_kragendach'] }, { mark: 'volt', p: [0.42, 0.9615, 2.96], n: [0.02, 1, 0], up: [-1, 0, 0], w: 0.22, on: ['widder_kragendach', 'widder_kragendach'] }],
       levers: [[1.768, 0.800], [1.498, 0.786]].flatMap(([z, r], ring) => Array.from({ length: 22 }, (_, i) => { const a = (i + 0.5) / 22 * 2 * PI; return { cast: 'widder_leit', at: a - HALF, p: [sin(a) * r, cos(a) * r, z] as P3, gain: 0.46, ring }; })),
       build: b => {
         b.body('widder_motor'); b.body('widder_technik'); for (const a of [0, 120, 240]) b.body('widder_brenner', b.at(a * D, 0, 0));
+        for (const [n, hold] of [['kragendach', 1.15], ['kragen1', 1.25], ['kragen2', 1.25], ['kragenboden', 1.15], ['rohr1', 0.9], ['rohr2', 0.9], ['rohr3', 0.9], ['rohr4', 0.9], ['rohr5', 0.9], ['schuerze1', 1.05], ['schuerze2', 1.05]] as const) b.sheet(`widder_${n}`, hold);
         guides(b, [[2.22, 36, 0.40, 0.905]], [0.13, 0.15], [-0.20, -0.42], ALLOY.titan);
         for (const s of SIDES) vent(b, s, M4.trs(s * 0.86, -0.52, -2.80, 0, 0, -s * 0.54), 0.42, 1.0); jacks(b, 0.83, -3.42, 7);
         b.probe(0.5, 2.9, 0.3); electrode(b, 1.40, -0.62, 2.53, 0.72);
@@ -122,9 +124,11 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => ({ ...rudder(['nautil_ruder', 1.15], s * 58 * D, [s * sin(58 * D) * 0.60, cos(58 * D) * 0.60, -2.66], 0.48, 0.90, 0.48), dir: (s > 0 ? -1 : 1) as 1 | -1 })),
       { ...rudder(['nautil_ruder', 0.76], PI, [0, -0.60, -2.66], 0.42, 0.60, 0.54), dir: -1 as const },
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number): Plate => ({ mark, p: [sin(a * D) * 0.735, cos(a * D) * 0.735, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: 0.735 });
-    return { skin, flaps, core: 0.5, paint: { front: null, rear: null }, plates: [on('name', 90, -2.47, 0.30), on('emblem', 32, -2.47, 0.33), on('lift', 150, -2.47, 0.34), on('volt', -30, -2.47, 0.26)], build: b => {
+    const HALF_JACKET: [string, string] = ['nautil_mantel1', 'nautil_mantel2'];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, sheets = HALF_JACKET): Plate => ({ mark, p: [sin(a * D) * 0.735, cos(a * D) * 0.735, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: 0.735, on: sheets });
+    return { skin, flaps, core: 0.5, paint: { front: null, rear: null }, plates: [on('name', 90, -2.47, 0.30), on('emblem', 32, -2.47, 0.33), on('lift', 150, -2.47, 0.34), on('volt', -30, -2.47, 0.26, ['nautil_mantel2', 'nautil_mantel1'])], build: b => {
       b.body('nautil_motor'); b.body('nautil_technik'); for (let i = 0; i < 9; i++) b.body('nautil_rohr', b.at((20 + 40 * i) * D, 0, 0), { [ALLOY.burnt]: [ALLOY.burnt, ALLOY.titan, 0][i % 3], [ALLOY.titan]: i % 2 ? 0 : ALLOY.titan });
+      for (const [n, hold] of [['gesicht1', 1], ['gesicht2', 1], ['guertel', 0.95], ['bauch', 0.95], ['haube1', 0.9], ['haube2', 0.9], ['mantel1', 1.1], ['mantel2', 1.1], ['rohrblech1', 0.85], ['rohrblech2', 0.85], ['rohrblech3', 0.85]] as const) b.sheet(`nautil_${n}`, hold);
       for (const s of SIDES) {
         b.pb.brk(pm('cooler', s), () => b.body('nautil_kuehler', M4.t(s * 0.19, 0, 0)));
         vent(b, s, M4.trs(s * 0.62, -0.44, -2.66, 0, 0, -s * 0.62), 0.38, 1.0);
@@ -147,8 +151,9 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...SIDES.map(s => { const a = s * 36 * D; return rudder(['kestrel_ruder', 1.15], a, [sin(a) * 0.80, cos(a) * 0.80, -2.26], 0.46, 0.99, 0.54); }),
     ];
     const tile = (k: number, t: number): P3[] => [corner(KS[k], 0, t), corner(KS[k], 0, t + 0.5), corner(KS[k + 1], 0, t + 0.5), corner(KS[k + 1], 0, t)];
-    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [onFacet('name', tile(0, 0), 0.38), onFacet('emblem', tile(0, 0.5), 0.31), onFacet('intake', tile(1, 0), 0.30), onFacet('step', tile(1, 0.5), 0.30)], build: b => {
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [onFacet('name', tile(0, 0), 0.38), onFacet('emblem', tile(0, 0.5), 0.31), onFacet('intake', tile(1, 0), 0.30), onFacet('step', tile(1, 0.5), 0.30)].map(p => ({ ...p, on: ['kestrel_schulter1', 'kestrel_schulter2'] as [string, string] })), build: b => {
       b.body('kestrel_motor'); b.body('kestrel_technik');
+      for (const [n, hold] of [['nasedach', 0.95], ['nase1', 1], ['nase2', 1], ['naseboden', 0.95], ['schulterdach', 2], ['schulter1', 2], ['schulter2', 2], ['schulterboden', 2], ['ruecken', 1.4]] as const) b.sheet(`kestrel_${n}`, hold);
       guides(b, [[0.57, 36, 0.434, 0.735]], [0.09, 0.104], [-0.38, -0.62], ALLOY.titan);
       for (const s of SIDES) {
         b.pb.brk(pm('scoop', s), () => b.body('kestrel_kieme', s < 0 ? M4.mirrorX() : undefined));
@@ -170,9 +175,10 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       ...ON.map((deg, i): Klappe => { const z = 2.62 - i * 0.74, a = deg * D, d = HOOP[i] - z; return leaf('helix_blatt', a, [sin(a) * 0.955, cos(a) * 0.955, z], 0.70, 1.32, 1.06, { lag: i * 0.1, bar: 0.018, struts: [[[sin(a) * 0.87, cos(a) * 0.87, z + Math.max(-0.10, d + 0.30)], [0, -0.065, -0.53]]] }); }),
       ...[45, -45, 135, -135].map((deg): Klappe => { const a = deg * D, up = Math.abs(deg) < 90; return { ...rudder(['helix_ruder', up ? 1.06 : 0.85], a, [sin(a) * 0.58, cos(a) * 0.58, -3.24], 0.39, up ? 0.72 : 0.58, 0.54), dir: up ? 1 : -1 }; }),
     ];
-    const on = (mark: Plate['mark'], a: number, z: number, w: number): Plate => ({ mark, p: [sin(a * D) * 0.985, cos(a * D) * 0.985, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: 0.985 }); // (on the burst shields)
+    const on = (mark: Plate['mark'], a: number, z: number, w: number): Plate => ({ mark, p: [sin(a * D) * 0.985, cos(a * D) * 0.985, z], n: [sin(a * D), cos(a * D), 0], up: [-cos(a * D), sin(a * D), 0], w, bend: 0.985, on: ['helix_schild1', 'helix_schild2'] }); // (on the burst shields)
     return { skin, flaps, core: 0.4, paint: { front: null, rear: null }, plates: [on('name', 75, 1.66, 0.44), on('emblem', 105, 1.72, 0.27), on('volt', 75, 1.18, 0.24)], build: b => {
       b.body('helix_motor'); b.body('helix_technik'); const hi = b.q >= 3;
+      for (const [n, hold] of [['binde1', 0.95], ['binde2', 0.95], ['binde3', 0.95], ['binde4', 0.95], ['binde5', 0.95], ['binde6', 0.95], ['schild1', 0.85], ['schild2', 0.85], ['maul1', 1], ['maul2', 1]] as const) b.sheet(`helix_${n}`, hold);
       guides(b, [[2.585, 30, 0.380, 0.830]], [0.09, 0.12], [-0.20, -0.48], ALLOY.graphite); // (behind the first wheel: nothing stands in the mouth)
       for (let i = 0; i < 9; i++) { if (!b.q && i % 3 !== 1) continue; const a = (Math.floor(i / 3) * 120 + (i % 3 - 1) * 8.5) * D, k = [10, 16, 22, 54, 80][b.q]; // coolant in three bundles, five eighths of a turn round the tube, beside the sashes (`PITCH` in bauart.py)
         b.put(i % 3 === 1 ? 'copper' : 'steel', tube(Array.from({ length: k + 1 }, (_, j) => { const t = j / k, w = a - 3.9 * t, r = 0.690 - 0.05 * Math.max(0, 1 - Math.min(t, 1 - t) * 22); return V(sin(w) * r, cos(w) * r, 2.09 - 4.18 * t); }), 0.036, k, [4, 4, 4, 8, 12][b.q]), undefined, i % 3 === 1 ? 0 : ALLOY.titan); }

@@ -63,7 +63,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZH: Looks, Karosserieteile und Klappen zum Tauschen (Issue 32, 30.12. 02:30, Urteil offen; Looks für Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX folgen mit ihrem Umbau)*
    - [x] *3ZI: Merge mit Teil 2 (`b67acfd`, letzter geprüfter Stand von Agent 9E)*
    - [x] *3ZK: Merge mit Teil 2 (`5ef6ebd`), Triebwerksdaten als eigene Datei, Bau mit 2 GB (Issue 49)*
-   - [ ] *3ZL: Merge mit Teil 2 (`8444465`, letzter geprüfter Stand von Agent 9E)*
+   - [x] *3ZL: Merge mit Teil 2 (`8444465`, letzter geprüfter Stand von Agent 9E)*
+   - [ ] *3ZM: Abreißbare Bleche an den vier Mustern Widder, Nautil, Kestrel und Helix (Issue 32, 30.12. 22:23), Form unverändert*
    - [ ] *3ZJ: Nackter Unterbau und geschmiedete Karosserie, deren Bleche verkratzen, verbeulen und abfliegen (Issue 32, 30.12. 22:23), zuerst an Block B: Boreas, Stiletto, Starling, Cicada*
    - [x] *3ZE: Abgasstrahl an der Lippe jeder Düse, eigener Strahl je Racer (Issue 32, Nachtrag vom 29.12. 21:37, Urteil offen)*
 
@@ -91,10 +92,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZL
+**Step:** 3ZM
 
-**Status:** `PENDING_CHECKS`. Merge von Teil 2 (`8444465`) ohne Konflikt. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
+**Status:** `PENDING_CHECKS`. Die vier Muster haben 9 bis 11 einzelne Bleche je Triebwerk. 3ZJ ist für Block B geprüft (`f4e2af2`), das Urteil des Auftraggebers zur Karosserie steht in Issue 32 noch aus (geprüft am 31.12. 06:30).
 
+- **Sitzung 29, 3ZM:** Der Auftrag vom 30.12. gilt für alle Pods, das Urteil zu Block B fehlt noch. Deshalb nur Racer umgerüstet, deren Form der Auftraggeber schon mit „gut“ abgenommen hat, und die Form nicht verändert. Neu `blech` und `allein` in `werkbank.py`, `muster.py` (Technik unter dem Widder-Kragen, unter Nase und Schulter des Kestrel), 41 Bleche. Schilder hängen an ihrem Blech. Schulterplatten des Kestrel mit doppelter Festigkeit, sonst riss ein Frontaltreffer 16 von 18 Blechen ab. [Bericht](docs/verlauf/teil3/2026-12-31-bleche-muster.md).
 - **Sitzung 29, 3ZL:** Teil 2 bringt den dampfenden Wald und die auffliegenden Schwärme (`localFog.ts`, `wildlife.ts`, zwei Stellen in `Game.ts`). Keine Datei aus Teil 3 betroffen. Der neuere Stand `1c607c7` ist dort noch Zwischenstand und bleibt draußen, seine Speicherlösung für die Pflichtprüfung (Issue 51) kommt mit dem nächsten Merge.
 - **Sitzung 29, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Beides vom Remote geholt.
 
@@ -186,8 +188,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil zur Karosserie** in [Issue 32](https://github.com/Cr0nFixXx/podracer/issues/32#issuecomment-8238655269) lesen. Bei „Go“: nächster Block Vanta, CODEX, GPT und VORTEX, dazu die acht früher überarbeiteten Racer (Block A und die vier Muster) auf Bleche umrüsten.
-2. **Pflichtprüfung am Stück** beim nächsten Commit: `pflicht25.sh` nimmt jetzt `PARTS=5`.
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `5ef6ebd` geprüft ist.
+2. **Block A umrüsten** (Cinder, Aurora, Gabbro, Ironclad), gleiches Verfahren wie 3ZM: `with blech(…)` in `block_a.py` und `gabbro.py`, danach `muster.py`.
+3. **Bildrate** des Stands mit Blechen gegen `620f642` messen (`paar26.sh`), sobald die Karte frei ist.
+4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `8444465` geprüft ist (bringt die Speicherlösung aus Issue 51).
 
 #### Neue Anweisungen vom User
 
@@ -216,6 +219,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 29, 3ZM:** neu `muster.py`, Bericht `2026-12-31-bleche-muster.md` mit zwei Bildern. `werkbank.py` (`blech`, `allein`), `bauart.py` (lackierte Teile benannt, `shell` mit umgekantetem Rand), `triebwerk.py`, `triebwerk.json` (45 Teile), `podCells3.ts` (vier Baupläne), `unitPods.ts` (`BODIES`, `ON_TUBES`, `OFF_SKIN`), `pods-baseline.json`, `docs/regeln/pods.md`.
 - **Sitzung 29, 3ZL:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 28, 3ZJ:** `podScuffs.ts` (`outline`, `Tub`, `RUB_DEPTH`), `podMaterials.ts` (`grooves`), `podModel.ts` (vier Zeilen), `physics.ts` (`touchPoint`), `Game.ts` (ein Aufruf), `unitPods.ts` (drei Tests), Bericht `2026-12-31-gondel.md` mit zwei Bildern, `docs/regeln/pods.md`.
 - **Sitzung 28, 3ZK:** neu `forge/castData.ts`. `forge/cast.ts` (nur noch Entpacker), `podAssembly.ts` (ein Import), `Game.ts` und `showroom.ts` (`loadCasts`), `triebwerk.json` nach `src/assets/kits/`, `triebwerk.py` (Pfad im Aufruf).
@@ -258,7 +262,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 31.12. | 3ZL | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. | 3ZM | THIS | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | PENDING | |
+| 31.12. 06:52 | 3ZM | Arbeitsstand | Tests `Karosserie`, `Beschriftung`, `night lights`, `Schaden: every part`, `nozzle`, `Eigene Bauart`, `Blender`, `Abgasstrahl`, `Einl`, `flap`, `drive`, Audit der vier Racer (`miss_p.sh`) | PASS | alle grün, Hüllen unverändert, Widder 538.120 Dreiecke auf Ultra |
+| 31.12. 06:51 | 3ZM | Arbeitsstand | Vier Racer mit Blechen, nackt, Treffer, Absturz (`bogen.sh`), WebGPU und WebGL2, GPU-Maschine | PASS | 24 Bilder, keine Meldung, beide Schnittstellen gleich |
+| 31.12. 06:39 | 3ZL | `620f642` | `gates.sh` am Stück mit `PARTS=5` (`pflicht25.sh`), CPU-Maschine | FAIL, dann PASS | 616 von 616 Modultests, Strecken, Typen, Audit und Builds grün. `net` lief im Parallellauf in die Grenze von 90 s, einzeln direkt danach in 4 s grün |
 | 31.12. 06:11 | 3ZJ, 3ZK | `f4e2af2` gegen `94043d3` | Ganze Fahrt, „Ultra“, Web-Bau, `paar27.sh` (GPU-Maschine) | PASS | neu 44,5 und 44,5 ms, alt 45,1 ms je Bild, gleicher Zielpunkt 1762,7 / -20,5 / 1547,1, keine Meldung. Der letzte alte Lauf war beim Eintragen noch offen |
 | 31.12. 05:59 | 3ZJ, 3ZK | `f4e2af2` | `parallel.mjs` mit voller Ausgabe (`par28.sh`, CPU: Teil 1 bis 4, Strecken, Netz, Typen, Audit) und Teil 5 bis 8 (`teil28.sh`, GPU-Maschine) | PASS | 308 + 306 = 614 von 614 Modultests, keine FAIL-Zeile, alle Strecken, Netz |
 | 31.12. 05:45 | 3ZJ, 3ZK | `f4e2af2` | `gates.sh` ohne Einzeldatei-Build (`pflicht25.sh`), CPU-Maschine | FAIL | kein Test genannt, ein Testprozess unvollständig. Beide Builds, Netz und Strecken grün. Vermutlich Speicher: im Wiederholungslauf 2,2 GB je Prozess, 339 MB frei |
@@ -403,7 +410,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS 3ZL: Merge von Teil 2 (`8444465`)
+- THIS 3ZM: abreißbare Bleche an Widder, Nautil, Kestrel und Helix
+- `620f642` 3ZL: Merge von Teil 2 (`8444465`)
 - `3bd0123` 3ZJ, 3ZK: Bildrate nach dem Merge, Abschluss Sitzung 28
 - `43335b1` 3ZJ, 3ZK: Prüfergebnisse von `f4e2af2`
 - `f4e2af2` 3ZJ: Testvorlage mit Blickrichtung, kein Rußfleck mehr bei leichtem Streifer an Schmiedelack

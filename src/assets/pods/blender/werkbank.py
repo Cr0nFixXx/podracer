@@ -69,8 +69,42 @@ def raw(verts, faces, m=None, worn=()):
     return o
 
 
+# sheets that are bolted on and can tear off (podShell.ts): the sheet whose solids are laid down right now, and the one that is baked. None = the bare engine
+INSIDE, BAKED = None, None
+
+
+class blech:
+    """`with blech('widder_kragen1'):` what stands in here belongs to that sheet. The engine is baked without it, the sheet without the engine"""
+    def __init__(self, name):
+        self.name = name
+
+    def __enter__(self):
+        global INSIDE
+        self.was, INSIDE = INSIDE, self.name
+
+    def __exit__(self, *_):
+        global INSIDE
+        INSIDE = self.was
+
+
+def allein(f, name):
+    """the sheet `name` out of the engine `f`"""
+    def g():
+        global BAKED
+        BAKED = name
+        try:
+            f()
+        finally:
+            BAKED = None
+        assert BENCH, name + ': nothing on the bench'
+    g.__name__, g.__doc__ = name, f.__doc__
+    return g
+
+
 def put(o, key, alloy='own', bev=0.0, segs=None, cut=(), limit=35):
     """key 'ghost' = only takes light away. Finishes a solid: bores first, then the chamfer runs round every edge, those of the bores included"""
+    if INSIDE != BAKED:
+        return o
     if COARSE:
         bev, cut = 0, ()
         me = o.data.vertices
