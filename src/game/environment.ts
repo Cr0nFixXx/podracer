@@ -25,14 +25,14 @@ const WX_NAMES: Record<WeatherKind, string> = {
 export const WEATHER_OPTIONS: [WeatherKind, string][] = (Object.keys(WX_NAMES) as WeatherKind[]).map(k => [k, WX_NAMES[k]]);
 
 /** Climate per world: which weather exists there, what "calm" and "severe" mean for dynamic weather, local names. */
-interface Climate { allowed: Wx[]; calm: [Wx, number]; severe: [Wx, number]; auto: [Wx, number]; names?: Partial<Record<Wx, string>> }
+interface Climate { allowed: Wx[]; calm: [Wx, number]; severe: [Wx, number]; auto: [Wx, number]; /** the standard weather of the world drives like this one: grip and engine heat stay what they were when only its look changed */ drives?: [Wx, number]; names?: Partial<Record<Wx, string>> }
 const CLIMATE: Record<string, Climate> = {
   desert: { allowed: ['clear', 'dust'], calm: ['clear', 1], severe: ['dust', 1], auto: ['dust', 0.45], names: { dust: 'Sandsturm' } },
   mesa: { allowed: ['clear', 'dust'], calm: ['clear', 1], severe: ['dust', 0.9], auto: ['clear', 1], names: { dust: 'Sandsturm' } },
   ice: { allowed: ['clear', 'snow', 'fog'], calm: ['clear', 1], severe: ['snow', 1], auto: ['snow', 0.34], names: { fog: 'Eisnebel' } },
   lava: { allowed: ['clear', 'fog', 'dust'], calm: ['fog', 0.5], severe: ['dust', 1], auto: ['fog', 0.8], names: { fog: 'Smog', dust: 'Aschesturm mit Vulkanblitzen' } },
   jungle: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 1], auto: ['fog', 0.16] }, // (2026-12-30: sun through damp air. At half a fog the river was a white band)
-  aquilaris: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['clear', 1], severe: ['storm', 1], auto: ['rain', 0.55], names: { fog: 'Seenebel' } },
+  aquilaris: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['clear', 1], severe: ['storm', 1], auto: ['clear', 1], drives: ['rain', 0.55], names: { fog: 'Seenebel' } }, // (2026-12-31: the sea is turquoise under the sun of the plan, in the light rain of before it was as grey as the sky. Spray keeps the road damp: it drives as before)
   crystal: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 0.8], auto: ['fog', 0.4] },
   // (2026-11-23, user: on Malastare it never rains water – rain and storm are methane: `METHANE` below)
   malastare: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['rain', 0.3], severe: ['storm', 1], auto: ['storm', 0.55], names: { rain: 'Methanregen', storm: 'Methangewitter', fog: 'Methannebel' } },
@@ -191,6 +191,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
   if (night) fx.flare *= 0.4;
   fx.dark = Math.max(0, Math.min(1, 1 - (lumS(rgb(th.skyTop)) + lumS(rgb(th.skyHorizon))) * 0.5 / 0.4));
   fx.heat = clim ? engineHeat(base.id, wx, k, fx.dark) : 1;
+  if (key === 'auto' && clim?.drives) { const was = resolveOne(base, tod, clim.drives, photo).fx; fx.grip = was.grip; fx.heat = was.heat; }
   // 2026-11-23 – a night in bad weather was the product of two darkenings (night × overcast): moonlight 0.30 instead of 1.15, the
   // sky fill a quarter lower, fog and sky black. Beyond the patch of the head lamp nothing could be read – reported by the user as
   // "extrem schlechte Sicht bei Nacht + Gewitter". Bad weather at night now changes the MOOD (colder, flatter, hazier), not the amount

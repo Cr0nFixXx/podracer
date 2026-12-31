@@ -8,7 +8,7 @@ import { surfaceCore } from './render/surface';
 import { groundOptions, veilColor } from './groundOptions';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, useCourseTones, courseSandTones } from './surfaces';
-import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
+import { TUNNEL_SHOULDER, mulberry32, tunnelArc, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
 import { isAlpine, ownKit } from './canyon';
@@ -23,7 +23,7 @@ import { bury, root } from './anchor';
 import { bridgeKit, bridgeworks, deckSink, type Works } from './bridgework';
 import { chargePads, superworks } from './superworks';
 import { dolineOf, overHole } from './courses/doline';
-import { builtUp, deepRuns, hasHalls, landOf, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
+import { builtUp, deepRuns, hallRooms, hasHalls, landOf, landPlaces, onTatooine, settleLand, SKIN, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildSoffit, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family, seracRock } from './rockField';
@@ -55,7 +55,6 @@ import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recal
 import { GLACIER, glacierSkin, glacierVault } from './render/glacier';
 import { nearGround, type NearGround } from './nearGround';
 import { groundWithRelief } from './nearRelief';
-import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
 import { buildWaterDeck, liquidPlane, type WaterDeck, type WaveLook } from './waterDeck';
@@ -80,10 +79,12 @@ import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
 import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
+import { hullLining, packedSnow } from './render/polarLining';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { onTide } from './courses/tide';
-import { openEdge, trimCut } from './caveCut';
+import { cutClean, insideCave } from './caveCut';
+import { backOff, dividesOf, pillarRings, pillarsOf, zoneOf } from './caveWall';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
@@ -325,6 +326,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   // the built tunnels of the Aschefall-Sprint carry the cold main of the works: rimed rock in a cold light (plan step 2NB)
   if (core && td.def.id === 'ashfall') { const cold = rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.7, envMapIntensity: 0.22, light: { color: new THREE.Color('#b9d6ff').multiplyScalar(caveGain * 0.62) } })); cold.name = 'Kühlstollen'; caveRock.built = cold; disposables.push(cold); }
+  // the avalanche gallery of the ring is lined with insulated plates, see polarLining.ts
+  if (core && td.def.id === 'frost') { const lamp = new THREE.Color('#ffe9cf').multiplyScalar(caveGain * 0.42), hull = hullLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, light: { color: lamp } }), lamp); hull.name = 'Schalenauskleidung'; caveRock.built = hull; disposables.push(hull); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -887,7 +890,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const archMat = dry0 && td.setPieces.some(p => p.type === 'arch') ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id], metres: 5.2, micro: 0, vertexColors: true }) : undefined; if (archMat) { archMat.name = 'stone'; disposables.push(archMat); }
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined, archMat);
-  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
+  const tubes = td.paths.map(path => ({ path, L: path.samples.filter(q => q.roof > 0 && q.tun === 3) })).filter(t => t.L.length);
+  const inCave = (path: Path, x: number, y: number, z: number, m: number) => tubes.some(q => q.path !== path && insideCave(q.L, x, y, z, m));
+  const course = buildCourse({ td, inCave, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   // rock under ground on Tatooine: its light comes from its own lamps, baked in Blender with their shadows (rockParts.ts)
   // `gang` = broken by the pick, `klamm` = ground smooth by water: thin bands follow its shape, the picture of broken rock steps back. `zisterne` = hewn,
@@ -927,8 +932,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const L = CAVE_LOOK[rock]; let m = caveLooks.get(rock); if (m || !L || !cutLand || builtWall) return m; const { lamp, k, gloss = 1, ...look } = L;
     m = caveMaterial(wallTex, { ...caveOpts, core, open: true, dry: true, envMapIntensity: 0.13, light: { color: new THREE.Color(lamp).multiplyScalar(k) }, ...look }); m.name = 'Felsgang'; m.side = THREE.FrontSide; (m as THREE.MeshStandardMaterial).roughness = gloss; caveLooks.set(rock, m); disposables.push(m); return m;
   };
-  const tubes = td.paths.map(path => ({ path, L: path.samples.filter(q => q.roof > 0 && q.tun === 3) })).filter(t => t.L.length);
-  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, inCave: (path, x, y, z, m) => tubes.some(t => t.path !== path && insideCave(t.L, x, y, z, m)), sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
+  const umland = cutLand ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, caves, inCave, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false, land: landSkin }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   // (the plain lamps of the vault keep their place, the lights of the race look for them there, but nobody sees them beside the new ones)
   if (umland?.galleries.length) group.traverse(o => { const im = o as THREE.InstancedMesh; if (im.name !== 'vaultLamp') return; const m = new THREE.Matrix4(), p = new THREE.Vector3(); for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); p.setFromMatrixPosition(m); if (umland.galleries.some(({ S, a, b }) => { for (let i = a; i <= b; i += 2) { const q = S[i]; if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 36) return true; } return false; })) { m.makeScale(0, 0, 0).setPosition(p); im.setMatrixAt(k, m); } } im.instanceMatrix.needsUpdate = true; });
   const landRock = surfaceMaterial(rockTex, {
@@ -1536,20 +1540,6 @@ const TUN_ARC: [number, number][] = (() => {
   out[0] = [1, 0]; out[TUN_SEG] = [-1, 0];
   return out;
 })();
-/** Is the world point inside the cave tube described by the roofed samples `L`? `m` shrinks (> 0) or grows (< 0) the tested volume. */
-function insideCave(L: Sample[], x: number, y: number, z: number, m: number) {
-  let bd = 1e12, bq: Sample | null = null, bi = -1;
-  for (let i = 0; i < L.length; i++) { const q = L[i], d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; bq = q; bi = i; } }
-  if (!bq) return false;
-  const Wd = bq.hw + TUNNEL_SHOULDER; if (bd > (Wd + 4) ** 2) return false;
-  const dx = x - bq.x, dz = z - bq.z, lat = dx * bq.rx + dz * bq.rz, along = dx * bq.tx + dz * bq.tz;
-  // Beyond the end of the tube. 2026-11-22: the tube used to reach 3.2 m past its end wall – the main cavern's shell was cut open
-  // behind the wall of a branch tube, so the wall stood in the opening as a slab.
-  if (Math.abs(along) > 3.2 || (bi === 0 && along < -0.2) || (bi === L.length - 1 && along > 0.2)) return false;
-  const al = Math.abs(lat) + m; if (al >= Wd) return false;
-  const base = bq.y + bq.ramp - lat * bq.bank;
-  return y > base - 7 && y < base + 1.5 + (bq.roof - 1.5) * tunnelProfile(Math.max(0, al) / Wd) - m;
-}
 
 /** Brightness of the baked lamp light inside tunnels: rock colour × lamp colour × CAVE_LIGHT × aLit (aLit ≈ 1 beside a lamp or a
  *  glow vein, up to 3 at the roof right above a lamp). [dark world, bright world] – see `caveGain` in `buildWorld`. */
@@ -1647,7 +1637,7 @@ function buildTunnel(
   for (const [ra, rb] of runs) {
     const kind = S[ra].tun ?? 1, sea = kind === 2, cave = kind === 3, underP = kind === 4;
     const hasDeck = !sea && !underP && !path.isCave, mineRun = cave && !!mine;
-    const amp = cave ? 2.6 : (sea || underP) ? 0 : 1.3;
+    const amp = cave ? 2.6 : (sea || underP || td.def.id === 'frost') ? 0 : 1.3; // (plates lie flat, see polarLining.ts)
     const sh = cave ? caveShell : shell, bm = cave ? caveBerm : berm, step = cave ? 1 : 2;
     // Light that the tube's own lamps and glow veins throw on a point of its cross-section (`lat` m beside the centre line, `up` m
     // above the road of sample i) – baked per vertex, `caveMaterial` turns it into rock colour × lamp colour.
@@ -1917,13 +1907,22 @@ function buildTunnel(
     }
     b.ind = keep;
   };
-  // The walls are cut along the line where the two caves meet: whole triangles left a staircase of blocks 2 m high round every opening. What is
-  // too narrow to be a wall afterwards goes as well, thin blades of it hung between the columns (2026-12-31, issue #48, caveCut.ts)
-  const tidy = (b: Buf, m: number, r: number) => { if (!others.length || !b.ind.length) return; const n = b.pos.length; clipOutside(b, (x, y, z) => others.some(L => insideCave(L, x, y, z, m))); if (b.pos.length !== n) b.ind = trimCut(b.ind, b.pos, openEdge(b.ind, b.pos), r) ?? b.ind; };
-  tidy(caveShell, 1.2, 1.3); cull(caveBerm, -2.5, false); cull(ridge, -2.5, false); cull(caveFloor, 0.4, true);
-  tidy(caveEnd, 0.5, 1.2); // (0.5 m: the wall keeps a small lip inside the cavern – the shell there is noisy)
+  // The walls are cut along the line where the two caves meet, see caveCut.ts. A side passage ends at the wall the great hall really has: its rock
+  // stands up to 8 m off the plain tube, and cut to the tube the passage left a slit to the outside (2026-12-31, issue #48).
+  const rooms = path.isCave ? hallRooms(td) : [], twigs = td.paths.filter(p2 => p2 !== path && p2.isCave).map(p2 => p2.samples.filter(q => q.roof > 0 && q.tun === 3)).filter(l => l.length);
+  // Between the open ends one closed wall stands between the two, see caveWall.ts: nothing is cut there, wall and ledge keep to their side of it.
+  const divide = rooms.length ? dividesOf(td).find(d => d.path === path) : undefined;
+  /** true: this goes, false: this stays, null: cut to the line where the two rooms meet */
+  const rule = (x: number, y: number, z: number): boolean | null => { const q = divide && zoneOf(divide, x, z); return !q ? null : q.zone === 'wall' ? false : q.zone === 'hall' || (q.u > 2 && y < q.s.y + q.s.ramp + 15) ? true : null; };
+  if (divide) for (const b of [caveShell, caveFloor]) for (let v = 0; v < b.pos.length; v += 3) { const w = backOff(divide, b.pos[v], b.pos[v + 1], b.pos[v + 2]); if (!w) continue; b.pos[v] += w.s.rx * path.side * w.by; b.pos[v + 2] += w.s.rz * path.side * w.by; }
+  const tidy = (b: Buf, m: number, r: number, plain: boolean) => { if (others.length && b.ind.length) cutClean(b, (x, y, z) => rule(x, y, z) ?? ((rooms.length ? rooms.some(q => q(x, y, z, m)) || twigs.some(L => insideCave(L, x, y, z, m)) : false) || ((plain || !rooms.length) && others.some(L => insideCave(L, x, y, z, m)))), r); };
+  const pillars = mk(true); if (divide) for (const p of pillarsOf(divide)) { const rows = pillarRings(p, path.side), at0 = pillars.pos.length / 3, n0 = rows[0].length; for (const ring of rows) for (const [i, [x, y, z, up]] of ring.entries()) { pillars.pos.push(x, y, z); pillars.uv.push(i / 14, up / 14); pillars.lit!.push(1.05); } for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i + 1 < n0; i++) { const a = at0 + k * n0 + i, b = a + n0; pillars.ind.push(a, b, a + 1, a + 1, b, b + 1); } }
+  tidy(caveShell, 1.2, 1.3, false); cull(caveBerm, -2.5, false); cull(ridge, -2.5, false); cull(caveFloor, 0.4, true);
+  if (divide) { const P = caveFloor.pos, gone = (v: number) => { const q = zoneOf(divide, P[v * 3], P[v * 3 + 2]); return !!q && (q.zone === 'hall' || (q.zone === 'open' && q.u > 0)); }, keep: number[] = []; for (let t = 0; t + 2 < caveFloor.ind.length; t += 3) if (![0, 1, 2].some(e => gone(caveFloor.ind[t + e]))) keep.push(caveFloor.ind[t], caveFloor.ind[t + 1], caveFloor.ind[t + 2]); caveFloor.ind = keep; } // (the ledge goes with its wall)
+  tidy(caveEnd, 0.5, 1.2, true); // (0.5 m: the wall keeps a small lip inside the cavern – the shell there is noisy. An end wall goes wherever either of the two says "inside")
 
   // ---- wedge floor between the main road edge and the inner edge of a branch road (the area both paths leave open at a fork / reunion) ----
+  const wedge = divide && theme.id === 'ice' ? mk(true) : caveFloor; // (packed snow between two roads of ice: dark rock looked like a ditch there)
   if (path.isCave) {
     const M = td.main.samples, nm = M.length, sd = path.side;
     for (const dir of [1, -1]) {
@@ -1937,9 +1936,9 @@ function buildTunnel(
         if (gapW < 0.2) { prev = -1; continue; }
         if (gapW > 12) break;
         const mx = bq.x + bq.rx * sd * (bq.hw - 0.4), mz = bq.z + bq.rz * sd * (bq.hw - 0.4), my = bq.y + bq.ramp - sd * (bq.hw - 0.4) * bq.bank;
-        const bx = ex + s.rx * sd * 0.4, bz = ez + s.rz * sd * 0.4, r0 = caveFloor.pos.length / 3;
-        for (let c = 0; c < 4; c++) { const f = c / 3; caveFloor.pos.push(mx + (bx - mx) * f, my + (ey - my) * f - 0.12 - Math.sin(f * Math.PI) * 0.35, mz + (bz - mz) * f); caveFloor.uv.push(f * 0.5, s.s / 14); caveFloor.lit!.push(0.75); }
-        if (prev >= 0) for (let c = 0; c < 3; c++) { const a = prev + c, b = r0 + c; caveFloor.ind.push(a, a + 1, b, a + 1, b + 1, b, a, b, a + 1, a + 1, b, b + 1); }
+        const bx = ex + s.rx * sd * 0.4, bz = ez + s.rz * sd * 0.4, r0 = wedge.pos.length / 3;
+        for (let c = 0; c < 4; c++) { const f = c / 3; wedge.pos.push(mx + (bx - mx) * f, my + (ey - my) * f - 0.1 - Math.sin(f * Math.PI) * (divide ? 0.04 : 0.35), mz + (bz - mz) * f); wedge.uv.push(f * gapW / 14, s.s / 14); wedge.lit!.push(0.85); }
+        if (prev >= 0) for (let c = 0; c < 3; c++) { const a = prev + c, b = r0 + c; wedge.ind.push(a, a + 1, b, a + 1, b + 1, b, a, b, a + 1, a + 1, b, b + 1); }
         prev = r0;
       }
     }
@@ -1951,8 +1950,10 @@ function buildTunnel(
   const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.built ?? rock.lit, true);
   const inRock = mine?.lit ?? (path.alt === 'mine' ? rock.gallery : undefined) ?? rock.lit;
   if (caveShell.ind.length) { const g = geo(caveShell); add(g, mine?.vault ?? inRock, true); if (mine) add(g, mine.hull); }
+  if (pillars.ind.length) add(geo(pillars), inRock, true).name = 'Trennpfeiler';
   if (caveEnd.ind.length) add(geo(caveEnd), inRock, true);
   if (caveFloor.ind.length) add(geo(caveFloor), inRock, false);
+  if (wedge !== caveFloor && wedge.ind.length) { const snow = packedSnow(); disp.push(snow); add(geo(wedge), snow, false).name = 'Schneekeil'; }
   if (ridge.ind.length && mine) add(geo(ridge), mine.top, true);
   if (ridgeHead.ind.length && mine) add(geo(ridgeHead), mine.out, true);
   if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); const wm = oceanWindowMaterial(seaY); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }

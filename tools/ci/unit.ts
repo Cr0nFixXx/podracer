@@ -1,3 +1,7 @@
+import { berthsOf } from '../../src/game/courses/tide';
+import { reefHood, shaftFor } from '../../src/game/courses/tidePiers';
+import { cutClean, insideCave } from '../../src/game/caveCut';
+import { backOff, dividesOf, pillarRings, pillarsOf, pushOut } from '../../src/game/caveWall';
 import { SEEN, sightOf } from '../../src/game/courses/sight';
 import { isSheet, readSheet } from '../../src/game/podShell';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
@@ -8,7 +12,7 @@ import { decksOf } from '../../src/game/decks';
 import { ARROW, Edge, mastMatrix, signMatrix, waysideKit } from '../../src/game/wayside';
 import { chargePads, padSpots, suiteParts, suiteWays, superworks } from '../../src/game/superworks';
 import { archSize } from '../../src/game/setPieces';
-import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, hoodOf, sideCaveNames, sideCaveOf } from '../../src/game/courses/tatooine';
+import { caveOf, landOf as placesOf, roofs, settleLand, covered, deepRuns, hoodOf, sideCaveNames, sideCaveOf, hallOpens, hallRooms } from '../../src/game/courses/tatooine';
 import { loadKit, kitPart } from '../../src/game/kits';
 import { loadRocks, RIBS, rockMesh, ARCH_R, rockArch } from '../../src/game/rockParts';
 import { gallery } from '../../src/game/courses/gallery';
@@ -8056,6 +8060,81 @@ test('wayside: every course of the desert has signs, masts and an edge of its ow
     ok(edge.count > 40, `${id}: only ${edge.count} pieces`); let deep = 0; const over: string[] = [];
     for (const m of edge.places()) for (const [x, z] of [[0, -1.9], [0, 0], [0, 1.9], [0.8, 0]]) { v.set(x, 0.5, z).applyMatrix4(m); const cx = Math.floor(v.x / 48), cz = Math.floor(v.z / 48); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const { p, i } of cells.get(`${cx + a},${cz + b}`) ?? []) { const s = p.samples[i]; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) > 1 || Math.abs(v.y - s.y - s.ramp) > 4) continue; const lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, inside = Math.min(s.hw, lat > 0 ? s.wallR : s.wallL) - Math.abs(lat); /* (an arm narrows at its end: the border of the physics counts, not the paint) */ if (inside > 0.75) { deep = Math.max(deep, inside); if (over.length < 4) over.push(`${p.name ?? p.id} ${i}`); } } }
     ok(deep < 0.75, `${id}: a piece of the edge reaches ${deep.toFixed(1)} m into a road (${over.join(', ')})`);
+  }
+});
+test('caves: a cut between two passages has a clean edge, leaves no blades, and never touches the foot of the wall', () => {
+  // a wall of 60 x 20 m in cells of 2 x 2.5 m, two openings 14 m high with a blade 1.4 m wide between them (the whole foot of the walls was gone on 2026-12-31)
+  const b = { pos: [] as number[], uv: [] as number[], ind: [] as number[], lit: [] as number[] }, nx = 30, ny = 8, A = 9.3, B = 7, C = [18, 38];
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { b.pos.push(i * 2, j * 2.5, 0); b.uv.push(i / nx, j / ny); b.lit.push(j / ny); }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; b.ind.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); }
+  const off = (x: number, y: number) => Math.min(...C.map(cx => (((Math.abs(x - cx) / A) ** 4 + (Math.abs(y - 10) / B) ** 4) ** 0.25 - 1) * B)); cutClean(b, (x, y) => off(x, y) < 0, 1.3);
+  const at = (v: number) => [b.pos[v * 3], b.pos[v * 3 + 1]], sides = new Map<string, [number, number, number]>(); let foot = 0, area = 0, strip = 0;
+  for (let t = 0; t < b.ind.length; t += 3) {
+    const p = [at(b.ind[t]), at(b.ind[t + 1]), at(b.ind[t + 2])], cx = (p[0][0] + p[1][0] + p[2][0]) / 3, cy = (p[0][1] + p[1][1] + p[2][1]) / 3, two = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]);
+    ok(two > 0, 'a triangle turned over'); area += two / 2; if (Math.abs(cx - 28) < 1 && Math.abs(cy - 10) < 2) strip++; ok(off(cx, cy) > -0.25, `rock ${(-off(cx, cy)).toFixed(2)} m inside an opening`);
+    for (let e = 0; e < 3; e++) { const [u, v] = [p[e], p[(e + 1) % 3]].sort((m, n) => m[0] - n[0] || m[1] - n[1]), k = [...u, ...v].map(m => m.toFixed(3)).join(), s = sides.get(k) ?? [0, (u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; s[0]++; sides.set(k, s); if (u[1] < 1e-6 && v[1] < 1e-6) foot += v[0] - u[0]; }
+  }
+  nearT(foot, 60, 'length of the foot of the wall', 0.01); eq(strip, 0, 'pieces of the blade between the openings:'); nearT(area, 1200 - 2 * 4 * A * B * 0.927 - 10, 'area of the wall', 24);
+  // every open edge is the outline of the wall, an opening, or lies where the blade was (a crack along a finer cell would show here)
+  const loose = [...sides.values()].filter(([c, x, y]) => c === 1 && x > 0.01 && x < 59.99 && y > 0.01 && y < 19.99 && off(x, y) > 0.35 && Math.abs(x - 28) > 5); eq(loose.length, 0, 'open edges in the middle of the wall:'); ok([...sides.values()].every(([c]) => c < 3), 'an edge with three sides');
+});
+test('caves: between a side passage and the great hall stands one closed wall, off both roads, wherever the physics has its border', () => {
+  // (cut to the line where the two met, the wall was paper with torn holes in it on 130 m, issue #48)
+  let walls = 0; for (const id of ['frost', 'howler', 'canopy']) {
+    const td = trackOf(id), M = td.main.samples, all = dividesOf(td); eq(all.length, td.paths.filter(p => p.isCave).length, `${id}, walls:`);
+    for (const d of all) {
+      const S = d.path.samples, sd = d.path.side; walls++; ok(d.to - d.from > 60, `${id}: the wall is ${d.to - d.from} samples long`); ok(d.gap[d.from] > 6 && d.gap[d.to] > 6, `${id}: no room for a pillar at its ends`);
+      for (let k = d.from; k <= d.to; k++) ok(!(sd > 0 ? S[k].openL : S[k].openR), `${id}: closed at ${k}, but a pod may pass there`);
+      for (let k = d.from + 1; k < d.to; k += 3) {
+        const s = S[k], at = (u: number, y: number) => ({ x: s.x - s.rx * sd * u, y: s.y + s.ramp + y, z: s.z - s.rz * sd * u });
+        for (const y of [0.5, 6, 14]) {
+          // a corner of either wall that stood across the middle ends on its own side, and neither reaches more than a hand's breadth into a road
+          const a = at(d.at[k] + 5, y), back = backOff(d, a.x, a.y, a.z); ok(back, `${id} ${k}: the passage goes through the wall`); const u = d.at[k] + 5 - back!.by; ok(u <= d.at[k] - 0.15 && u > s.hw - 0.75, `${id} ${k}: wall of the passage ${(u - s.hw).toFixed(2)} m from its road`);
+          const b = at(d.at[k] - 5, y), P = new Float32Array([b.x, b.y, b.z]); pushOut(all, P, { x: 0, y: 0, z: 0 }); const v = -((P[0] - s.x) * s.rx + (P[2] - s.z) * s.rz) * sd; ok(v >= d.at[k] + 0.1 && v < s.hw + d.gap[k] + 0.7, `${id} ${k}: rock of the hall ${(v - s.hw - d.gap[k]).toFixed(2)} m over its road`);
+        }
+      }
+      for (const p of pillarsOf(d)) { let near = 1e9; for (const ring of pillarRings(p, sd, 24, 12)) for (const [x, , z, up] of ring) { if (up < 0.3 || up > 9) continue; for (const S2 of [S, M]) for (let i = 0; i < S2.length; i += 1) { const q = S2[i]; if (Math.abs((x - q.x) * q.tx + (z - q.z) * q.tz) < 2.2 && Math.abs(q.y - p.s.y) < 6) near = Math.min(near, Math.abs((x - q.x) * q.rx + (z - q.z) * q.rz) - q.hw); } } ok(near > 0.05, `${id}: a pillar stands ${near.toFixed(2)} m from a road`); }
+    }
+  }
+  ok(walls >= 4, `${walls} walls looked at`);
+});
+test('caves: where a side passage leaves the great hall its road is free, and the room of the hall is known', () => {
+  let halls = 0; for (const id of ['frost', 'howler', 'canopy']) {
+    const td = trackOf(id), S = td.main.samples, tubes = td.paths.filter(p => p.isCave).map(p => p.samples.filter(q => q.roof > 0 && q.tun === 3)); ok(tubes.length > 0, `${id}: no side passage`);
+    roofs(S, true).forEach(([ra, rb], n) => {
+      const cave = caveOf(td, n); if (!cave || S[ra].tun !== 3 || !rockMesh(cave.rock)) return; halls++; ok(hallOpens(td, ra), `${id}: the rock of the hall stays shut`);
+      const built = gallery(cave, S, ra, rb, [], new THREE.Vector3(), undefined, (x, y, z, m) => tubes.some(L => insideCave(L, x, y, z, m)), dividesOf(td)); let bad = 0; const where: string[] = [];
+      for (const g of built.rock) { const P = g.getAttribute('position').array as Float32Array, idx = g.index!.array; for (let k = 0; k < idx.length; k += 21) { const v = idx[k] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; for (const L of tubes) {
+        let q = 0, best = 1e12; for (let j = 0; j < L.length; j += 2) { const d = (L[j].x - x) ** 2 + (L[j].z - z) ** 2; if (d < best) { best = d; q = j; } } if (q < 2 || q > L.length - 4) continue;
+        const s = L[q], lat = (x - s.x) * s.rx + (z - s.z) * s.rz, up = y - (s.y + s.ramp - lat * s.bank); if (Math.abs(lat) < s.hw - 1 && up > 0.3 && up < 8.4) { bad++; if (where.length < 5) where.push(`${q}: ${lat.toFixed(1)} m beside, ${up.toFixed(1)} m up`); } } } }
+      eq(bad, 0, `${id}: rock of the hall over the road of the side passage (${where.join(' · ')}):`); [...built.rock, ...built.fittings, ...built.more].forEach(g => g.dispose());
+      const room = hallRooms(td); eq(room.length, 1, `${id}, halls with a known room:`); for (let i = ra + 6; i < rb - 6; i += 17) { const s = S[i], go = (sd: number) => { let w = 0; while (w < 90 && room[0](s.x + s.rx * sd * w, s.y + s.ramp + 6 - sd * w * s.bank, s.z + s.rz * sd * w, 0)) w += 0.5; return w; }; for (const sd of [-1, 1]) { const w = go(sd); ok(w > s.hw - 1 && w < s.hw + 26, `${id}: at ${i} the wall is ${w} m from the middle, the road ${s.hw.toFixed(1)} m`); } }
+    });
+  }
+  ok(halls >= 2, `${halls} great halls looked at`);
+});
+await loadKit('aquilaris');
+test('Aquilaris: quarters on pillars stand level with the road, clear of every way and of each other, and their shafts reach the ground', () => {
+  // (the town only floated until 2026-12-31: the road runs 10 to 50 m above the water, a driver saw a few masts)
+  for (const id of ['aquilaris', 'reef']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), all = berthsOf(td, f.heightAt, f.edgeDist), up = all.filter(b => b.up), S = td.main.samples, sea = td.seaY!; ok(up.length > 70, `${id}: ${up.length} houses on pillars`);
+    let level = 0; for (const b of up) {
+      const { R, foot } = b.up!, name = `${id}, ${b.part} at ${b.x.toFixed(0)}/${b.z.toFixed(0)}`; ok(f.edgeDist(b.x, b.z) >= R + 6.5, `${name}: ${(f.edgeDist(b.x, b.z) - R).toFixed(1)} m from a road`); ok(b.r >= R, `${name}: takes less room than its deck`);
+      for (let a = 0; a < 8; a++) { const g = f.heightAt(b.x + R * Math.cos(a * 0.785), b.z + R * Math.sin(a * 0.785)); ok(g < b.y - 0.4, `${name}: land ${(g - b.y).toFixed(1)} m over its deck`); }
+      ok(b.y - R * 1.2 - shaftFor(b.y - R * 1.2 - foot) <= Math.max(foot, sea - 40), `${name}: the shaft hangs in the air`);
+      let best = 1e12, y = 0; for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; y = S[i].y + S[i].ramp; } } if (Math.abs(b.y - y) < 9) level++;
+    }
+    ok(level > up.length * 0.75, `${id}: only ${level} of ${up.length} decks are level with the road`);
+    all.forEach((a, i) => all.forEach((b, j) => { if (j > i && a.part.slice(0, 6) !== 'kuppel' && b.part.slice(0, 6) !== 'kuppel') ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r - 0.01, `${id}: ${a.part} and ${b.part} stand in each other`); }));
+    const things = all.map(b => { const K = kitPart(b.part)!; return { x: b.x, z: b.z, y: b.y, high: K.size.y * b.k, wide: 2 * Math.max(K.size.x, K.size.z) * b.k, part: b.part }; }); let open = 0, seen = 0;
+    for (let i = 0; i < S.length; i += 12) { if (S[i].roof > 0 || S[i].gap) continue; open++; if (sightOf(td.main, i, things, f.heightAt).best >= SEEN) seen++; } ok(seen > open * 0.8, `${id}: something of the town in view on ${(100 * seen / open).toFixed(0)} % of the open road`);
+  }
+});
+test('Aquilaris: the reef over a mouth of the sea tube leaves the mouth open, hides the box of the tube, and stays off other roads', () => {
+  for (const id of ['aquilaris', 'reef']) {
+    const td = trackOf(id), S = td.main.samples; let e = 0; while (!(S[e].roof > 0 && S[e].tun === 2)) e++; const s = S[e], g = reefHood(S, e, 1, td.seaY!, new THREE.Vector3(), false, (_s, _side, lat) => lat), P = g.attributes.position.array as Float32Array; let wild = 0, inside = 0, top = -1e9;
+    for (let v = 0; v < P.length; v += 3) { const dx = P[v] - s.x, dz = P[v + 2] - s.z, lat = dx * s.rx + dz * s.rz, along = dx * s.tx + dz * s.tz, high = P[v + 1] - s.y - s.ramp + lat * s.bank /* (over the road, which leans) */; if (!Number.isFinite(lat + along + high)) wild++; if (Math.abs(along) < 8) { top = Math.max(top, high); if (Math.abs(lat) < s.hw + TUNNEL_SHOULDER && high > 0.5 && high < tunnelCeiling(s, lat) - 0.3) inside++; } } // (the mouth is an arch: rock in the corners above it is right)
+    eq([wild, inside], [0, 0], `${id}, corners without a place and corners in the mouth:`); ok(top > s.roof + 4, `${id}: the rock ends ${top.toFixed(1)} m up, the roof is at ${s.roof.toFixed(1)}`); g.dispose();
   }
 });
 
