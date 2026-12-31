@@ -171,7 +171,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-**4CF:** Sitzung 58 (Agent 9D). Mehrere Worker bauen je einen Anteil der Schluchtwände (`dealWalls` und `share` in `canyon.ts`), der erste sammelt sie ein und macht Rand, Felsfuß und Bündelung (`landFirst` in `landWork.ts`). Die Helfer sprechen direkt mit ihm. Fällt einer aus, baut er dessen Anteil selbst. Zahl der Worker: ein Drittel der Kerne, höchstens vier. Ab drei Workern entsteht auch das Gelände nebenher. In Node, Ultra, drei Worker: Boonta-Kessel 26,3 → 12,0 s, Dschungelfluss 21,1 → 10,9 s, Heulerschlucht 20,7 → 10,2 s, Zahl für Zahl gleich. Ladezeit im Browser wird gemessen.
+**4CF:** Sitzung 58 (Agent 9D). Mehrere Worker bauen je einen Anteil der Schluchtwände (`dealWalls` und `share` in `canyon.ts`), der erste sammelt sie ein und macht Rand, Felsfuß und Bündelung (`landFirst` in `landWork.ts`). Die Helfer sprechen direkt mit ihm. Fällt einer aus, baut er dessen Anteil selbst. Zahl der Worker: ein Drittel der Kerne, höchstens vier. Ab drei Workern entsteht auch das Gelände nebenher. In Node, Ultra, drei Worker: Boonta-Kessel 26,3 → 12,0 s, Dschungelfluss 21,1 → 10,9 s, Heulerschlucht 20,7 → 10,2 s, Zahl für Zahl gleich. Im Browser (GPU-Sandbox, Ultra, alt und neu im Wechsel): Boonta-Kessel 44,3 → 41,5 s, Dschungelfluss 53,0 → 48,6 s, Frostspalt-Ring 49,5 → 44,8 s, Warten auf den Fels 0 ms. Dritter Satz Marken für den Ladebalken.
 
 **2KZH:** Der Auftraggeber meldete an Agent 9E (Issue #33) einen weißen Schimmer vor dem Racer und offene Felsflächen. Der Schimmer ist die Luftspiegelung aus 2K, sie steckte auch hier und ist entfernt. Zerrissene Wände gibt es in dieser Fassung praktisch nicht: 0 bis 238 m² je Strecke (`tools/ci/splitter.ts`).
 
@@ -258,7 +258,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/canyon.ts` (`dealWalls`, `share`, `WALL_GRID`), `landWork.ts` (`landFirst`, `wallOrder`, `joinWalls`, `landCrew`), `landWorker.ts`, `Game.ts` (ein Aufruf), `tools/ci/unit.ts` (ein neuer, ein geänderter Test): Wände auf mehrere Worker verteilt (4CF).
+- `src/game/loadShare.ts` (`BESIDE`), `canyon.ts` (`dealWalls`, `share`, `WALL_GRID`), `landWork.ts` (`landFirst`, `wallOrder`, `joinWalls`, `landCrew`), `landWorker.ts`, `Game.ts` (ein Aufruf), `tools/ci/unit.ts` (ein neuer, ein geänderter Test): Wände auf mehrere Worker verteilt (4CF).
 - `src/game/render/hotLand.ts`, `atmosphere.ts`, `tools/ci/splitter.ts` (neu), `unit.ts`: Luftspiegelung entfernt, Messung zerrissener Wände (2KZH).
 - `src/game/landWork.ts`, `landWorker.ts`, `terrain.ts` (`terrainLeaves`, `buildTerrain`), `world.ts`, `Game.ts` (ein Aufruf), `loadShare.ts`, `tools/ci/unit.ts` (ein Test): Gelände im Worker (4CE).
 - `src/game/again.ts` (neu), `Game.ts` (`again`), `playerView.ts`, `world.ts` (`restart`), `breakage/index.ts`, `breakage/motion.ts`, `setPieces.ts`, `iceBreak.ts`, `trackDetail.ts`, `groundTracks.ts`, `debris.ts`, `src/ui/RaceView.tsx`, `tools/ci/unit.ts` (zwei Tests), `tools/harness/neustart.mjs` (neu): Neustart ohne neues Laden (4CD).
@@ -365,6 +365,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 |---|---|---|---|---|---|
 | 2026-12-31T00:46Z | 4CE | `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f` | Laden auf Boonta-Kessel mit beiden Workern | FAIL | 55,0 s, 15,0 s Warten auf den Fels. Gelände-Worker dort abgeschaltet. |
 | 2026-12-31T02:00Z | 4CF, 2KZH | `THIS` | `s58_gates.sh` auf der CPU-Sandbox, Ladezeit alt gegen neu, Bilder der Wüste | PENDING | |
+| 2026-12-31T02:02Z | 4CF | `6ffbbda61bb43d548a5e3cdd0d5157e32dcbcfd4` | Ladezeit alt (`cb53874`) gegen neu im Wechsel, drei Strecken, GPU-Sandbox | PASS | 44,3 → 41,5 s, 53,0 → 48,6 s, 49,5 → 44,8 s. Ladebalken bis 8,3 % daneben, Marken danach angepasst. |
 | 2026-12-31T01:55Z | 4CF | Arbeitsbaum | Prüfsummen: ein Worker gegen drei (Ultra, Node), alter gegen neuen Stand, Modultests `land:` | PASS | Boonta-Kessel, Dschungelfluss, Heulerschlucht gleich, `gleich.ts` auf Boonta-Kessel und Frostspalt-Ring gleich. |
 | 2026-12-31T01:43Z | 2KZH | Arbeitsbaum | `splitter.ts` auf sieben Strecken | PASS | 238, 11, 0, 0, 113, 26 und 233 m² (Boonta, Arena, Dünenpass, Frostspalt, Heulerschlucht, Dschungelfluss, Kronendach). |
 | 2026-12-31T00:55Z | 4CE | `cb53874c845d06b24a09072a29a60210220dce5f` | `s57_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 574 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -598,7 +599,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4CF: Schluchtwände auf mehrere Worker verteilt; 2KZH: Luftspiegelung entfernt; 4CE: Quittung.
+- `THIS`: 4CF: Marken des Ladebalkens für den neuen Ablauf.
+- `6ffbbda61bb43d548a5e3cdd0d5157e32dcbcfd4`: 4CF: Schluchtwände auf mehrere Worker verteilt; 2KZH: Luftspiegelung entfernt; 4CE: Quittung.
 - **`cb53874c845d06b24a09072a29a60210220dce5f`:** 4CE: Gelände-Worker nur auf Strecken ohne Felsrand, zwei Sätze Marken für den Ladebalken.
 - `e023d00b16bbf2bc4476bc76a3fe7f88d5e7d68f`: 4CE: Gelände im Worker; 4CD: Quittung. Machte den Boonta-Kessel langsamer.
 - **`17f60a631048a9b92c5a0b681cd80efa7083de9d`:** 4CD: `wreckage.ts` (Teil 3) wieder unverändert, Aufräumen der Trümmer in `again.ts`.
