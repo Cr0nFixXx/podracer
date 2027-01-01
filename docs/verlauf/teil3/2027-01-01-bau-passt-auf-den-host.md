@@ -37,7 +37,8 @@ Entpacken auf derselben Maschine (Node, 2 Kerne): `tatooine` 1,5 statt 3,6 s, `f
 
 ## Geprüft
 
-- **Nachgestellter Host** (`/root/bin/host64.mjs`, 119 MiB für den ganzen Bau, Rest in Namensreihenfolge weg), Radeon Pro VII, WebGPU: alle 245 Dateien passen, Vorschau in 3D nach 3,7 s, Rennen auf `boonta` gefahren, keine Meldung. Der alte Bau verliert dort dieselben Dateien wie am echten Host, seine Vorschau startet nicht.
+- **Nachgestellter Host** (`/root/bin/host64.mjs`, 119 MiB für den ganzen Bau, Rest in Namensreihenfolge weg), Radeon Pro VII, WebGPU, „Hoch“: alle 245 Dateien passen, Vorschau in 3D nach 3 bis 5 s. Je ein Rennen auf den Strecken, die zusammen alle sieben Bausätze laden, ohne fehlende Datei und ohne Meldung: `boonta`, `reef`, `oovo`, `canopy`.
+- **Der alte Bau** verliert dort dieselben Dateien wie am echten Host, seine Vorschau startet nicht.
 - **Verlustfrei:** 1.122 Teile Byte für Byte gleich, bei jedem neuen Packen geprüft.
 - **Speicher:** Der Bau läuft auf einer Maschine mit 2 GB, 593 MB blieben frei.
 

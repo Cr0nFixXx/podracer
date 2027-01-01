@@ -59,3 +59,16 @@ Alle zwölf umgebauten Pods tragen ein neues Teil `<name>_innen`: Kraftstoffpump
 - **Die Bildrate ist nicht gemessen.** Die Testkarte ist geteilt.
 - Am Stiletto wuchsen die Klappen nur um 9 bis 11 cm. Sein Rumpf ist 1,2 m breit, mehr passt zwischen Flanke und Rücken nicht.
 - Die übrigen 14 Pods haben noch ihre alten Klappen. Sie kommen mit ihrem Umbau.
+
+## Nachtrag aus Sitzung 36: Bildrate auf „Hoch“
+
+Derselbe Messlauf auf `boonta` mit sieben Gegnern, 1280 × 720, Radeon Pro VII, abwechselnd alt (`6cacf66`) und neu (`8a98945`), derselbe Zielpunkt. Die Karte ist mit anderen Agenten geteilt.
+
+| Lauf | Fremdlast | Bildzeit | Zeichnen (CPU) | Pods (CPU) | Hauptbild (GPU) |
+|---|---:|---:|---:|---:|---:|
+| alt | 9 | 31,8 ms | 25,6 ms | 0,93 ms | 21,4 ms |
+| neu | 33 | 36,3 ms | 26,2 ms | 0,94 ms | 21,6 ms |
+| alt | 32 | 53,2 ms | 28,0 ms | 1,01 ms | 24,1 ms |
+| neu | 11 | 36,4 ms | 29,2 ms | 1,03 ms | 23,0 ms |
+
+**Ergebnis:** Kein Rückschritt nachweisbar. Der alte Stand schwankt mit der Fremdlast zwischen 31,8 und 53,2 ms, das ist weit mehr als jeder Unterschied zwischen den Ständen. Die Pods selbst kosten den Prozessor gleich viel. „Ultra“ ist nicht gemessen, andere belegten bis zu 8,8 GB Grafikspeicher.
