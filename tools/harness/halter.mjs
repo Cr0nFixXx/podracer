@@ -1,0 +1,19 @@
+// Wer haelt die grossen Datenfelder fest? Liest einen Speicherabzug (`ABZUG=` von wechsel.mjs), sucht den kuerzesten Weg von der Wurzel zu jedem ArrayBuffer ueber 20 kB
+// und fasst nach den Namen unterwegs zusammen (Plan 4D).   node --max-old-space-size=9000 tools/harness/halter.mjs <abzug>
+// Ein Stern steht vor einer Variablen eines Moduls. Im fertigen Bau sind deren Namen gekuerzt, die Eigenschaften dahinter nicht: daran erkennt man die Stelle.
+import fs from 'node:fs'; import { StringDecoder } from 'node:string_decoder';
+const file = process.argv[2], buf = fs.readFileSync(file), find = (k, from = 0) => buf.indexOf(k, from);
+const nums = key => { let i = find(`"${key}":[`) + key.length + 4; const end = buf.indexOf(93, i), out = []; let v = 0, has = false; for (; i <= end; i++) { const c = buf[i]; if (c >= 48 && c <= 57) { v = v * 10 + c - 48; has = true; } else if (has) { out.push(v); v = 0; has = false; } } return Float64Array.from(out); };
+const meta = JSON.parse(buf.subarray(find('"meta":') + 7, find(',"node_count"')).toString()), N = nums('nodes'), E = nums('edges'), S = JSON.parse(buf.subarray(find('"strings":') + 10, buf.lastIndexOf('}')).toString());
+const nf = meta.node_fields.length, ef = meta.edge_fields.length, NT = meta.node_types[0], ET = meta.edge_types[0], n = N.length / nf, iName = meta.node_fields.indexOf('name'), iSize = meta.node_fields.indexOf('self_size'), iCount = meta.node_fields.indexOf('edge_count'), first = new Float64Array(n + 1);
+for (let i = 0; i < n; i++) first[i + 1] = first[i] + N[i * nf + iCount];
+const cut = new Set(), from = new Int32Array(n), via = new Int32Array(n), q = new Int32Array(n);
+const walk = () => { from.fill(-1); let a = 0, b = 0; q[b++] = 0; from[0] = 0; while (a < b) { const i = q[a++]; for (let e = first[i]; e < first[i + 1]; e++) { if (cut.has(e) || ET[E[e * ef]] === 'weak') continue; const j = E[e * ef + 2] / nf; if (from[j] < 0) { from[j] = i; via[j] = e; q[b++] = j; } } } };
+const edges = i => { const l = []; for (let k = i; k; k = from[k]) l.push(via[k]); return l.reverse(); }, type = e => ET[E[e * ef]], label = e => type(e) === 'context' ? `*${S[E[e * ef + 1]]}` : type(e) === 'property' ? S[E[e * ef + 1]] : type(e) === 'element' ? '[]' : '';
+const big = []; for (let i = 0; i < n; i++) if (N[i * nf + iSize] >= 20000 && /ArrayBufferData|backing_store/i.test(S[N[i * nf + iName]])) big.push(i);
+const table = head => { const sums = new Map(), ex = new Map(); let held = 0; for (const i of big) { if (from[i] < 0) continue; const size = N[i * nf + iSize], way = edges(i).map(label).filter(Boolean), key = way.slice(0, 5).join(' > '); held += size; sums.set(key, (sums.get(key) ?? 0) + size); if (!ex.has(key)) ex.set(key, way.join(' > ').slice(0, 260)); }
+  console.log(`${head}: ${(held / 2 ** 20).toFixed(0)} MB`); for (const [k, v] of [...sums].sort((x, y) => y[1] - x[1]).slice(0, 16)) console.log(`${(v / 2 ** 20).toFixed(1).padStart(7)} MB  ${ex.get(k)}`); };
+walk(); table('Datenfelder ueber 20 kB');
+// Jeder weitere Halter eines Rennens: den Weg zum groessten Feld einer Instanzmatrix kappen und neu suchen, bis keiner mehr uebrig ist. Gekappt wird, wo die Variable eines Moduls in ihr Objekt fuehrt.
+const mark = process.argv[3] ?? 'instanceMatrix', target = big.filter(i => from[i] >= 0 && edges(i).map(label).includes(mark)).sort((x, y) => N[y * nf + iSize] - N[x * nf + iSize])[0];
+if (target !== undefined) { console.log(`\nWer haelt das Rennen (Feld mit "${mark}")?`); for (let round = 1; round <= 40 && from[target] >= 0; round++) { const l = edges(target); let k = l.findIndex((e, j) => type(e) === 'context' && l[j + 1] !== undefined && type(l[j + 1]) !== 'context'); k = k < 0 ? 0 : k + 1; while (k < l.length - 1 && !label(l[k])) k++; console.log(`${String(round).padStart(3)}. ${l.map(label).filter(Boolean).join(' > ').slice(0, 230)}`); cut.add(l[k]); walk(); } table('\nDanach noch gehalten'); }

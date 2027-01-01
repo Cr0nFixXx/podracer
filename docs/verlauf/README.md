@@ -6,7 +6,8 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
-| 01.01. | [Dynamische Auflösung](2027-01-01-dynamische-aufloesung.md) | Regler mit zwei neuen Modultests, Bildzeit im Wechsel auf drei Strecken, Bildvergleich gegen die alte Glättung, Lauf im fertigen Spiel, Pflichtlauf |
+| 01.01. | [Speicher: ein beendetes Rennen wird losgelassen](2027-01-01-speicher.md) | Speicher über fünf Streckenwechsel im fertigen Spiel vorher und nachher, Speicherabzug mit allen Haltern, drei neue Modultests, Ultra und Extrem gemessen, Pflichtlauf |
+| 01.01. | [Dynamische Auflösung](2027-01-01-dynamische-aufloesung.md) | Regler mit drei neuen Modultests, 400 Zufallsläufe je Fall, Bildzeit im Wechsel auf drei Strecken, Abnahme im fertigen Spiel in drei Fenstergrößen, Pflichtlauf |
 | 01.01. | [Geschlossene Gabelungen, Heulhorn mit Innenwand, Bau in kleinen Dateien](2027-01-01-gabelungen.md) | Sieben Strecken automatisch abgesucht, vorher und nachher, zwei neue Modultests, Pflichtlauf |
 | 01.01. | [Waldstrecken aus der Nähe: Holz, Kalkstein, Pilze](2027-01-01-nahblick-wald.md) | Blicke alt gegen neu aus derselben Kamera auf zwei Strecken, 43 gezielte Modultests (zwei neue), Bildzeit im Wechsel, Pflichtlauf |
 | 01.01. | [Halbe und schwebende Berge auf allen 17 Strecken](2027-01-01-halbe-berge.md) | 11.721 Ansichten automatisch abgesucht, vorher und nachher, Bildzeit im Wechsel, neuer Modultest, Pflichtlauf |

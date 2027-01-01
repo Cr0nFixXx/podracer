@@ -58,10 +58,10 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
       },
     }, net ? onlineSession(profile, net.net) : split ? splitSession(profile, connectedPads()) : undefined);
     g.bench = run; gameRef.current = g; startGfx.current = profile.gfx;
-    (window as unknown as { __podracer?: Game }).__podracer = g; // debug / test handle
+    const handle = window as unknown as { __podracer?: Game }; handle.__podracer = g; // debug / test handle
     g.start().catch(e => { console.error(e); setError(String(e?.message ?? e)); });
     const poll = run ? setInterval(() => setBenchAt(run.progress), 500) : undefined;
-    return () => { clearInterval(poll); run?.dispose(); g.dispose(); gameRef.current = null; };
+    return () => { clearInterval(poll); run?.dispose(); g.dispose(); gameRef.current = null; if (handle.__podracer === g) delete handle.__podracer; /* (4D: the handle kept the whole race in memory, some 440 MB, until the next one began) */ };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
 

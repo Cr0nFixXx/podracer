@@ -22,8 +22,10 @@ const LATE = 0.7, CALM = 3, PAUSE = 5, PAUSE_MOST = 60;
  *  compared in quick turns: small, sharp, small, sharp, small, `LOOK` seconds each. Before against after does not count: once the race has started the load falls by itself, and the governor took that for
  *  its own doing (both counter tests of 2027-01-01). Less than a third of what the pixels alone would save: back to the last size that helped, and the next try comes later each time. */
 const FURTHER = 2, WORTH = 0.33, LEAST = 0.1, VAIN = 45, VAIN_MOST = 300;
-/** seconds after a step before the turns begin · of a turn that belong to the change of size · that count · pictures each needs · how long a proof holds after the picture was sharp again */
-const SETTLE = 0.5, SWAP = 0.15, LOOK = 0.4, ENOUGH = 6, TRUST = 120;
+/** seconds after a step before the turns begin · of a turn that belong to the change of size · that count · how long a proof holds after the picture was sharp again */
+const SETTLE = 0.5, SWAP = 0.15, LOOK = 0.4, TRUST = 120;
+/** pictures of a turn that are left out (the card is up to three behind, the first ones of a turn still show what the other size cost), and that count */
+const BEHIND = 4, ENOUGH = 8;
 /** turns: at least, at most, and how many times its own error the difference has to be away from the mark before the answer counts (a machine that stutters gets more turns, not a guess) */
 const TURNS = 5, TURNS_MOST = 11, SURE = 2;
 /** Mean of a turn without its slowest sixth, and its error squared (half as much again for what was left out): a shader that is built or the garbage of the script says nothing about the size of the picture. */
@@ -31,13 +33,14 @@ const calmMean = (l: number[]) => { const s = [...l].sort((a, b) => a - b), n = 
 /** What the small turns (0, 2, 4 …) save against the sharp ones between them, and its error. Each sharp turn only against its two neighbours: a load that falls meanwhile is the same for all three. */
 const savedBy = (turns: number[][]) => {
   const m = turns.map(calmMean), last = m.length - 1, n = last / 2; let gain = 0, error = 0, sharp = 0; for (let i = 1; i < last; i += 2) { gain += 1 - (m[i - 1][0] + m[i + 1][0]) / 2 / m[i][0]; sharp += m[i][0] / n; }
-  m.forEach((q, i) => { error += q[1] * (i % 2 || (i && i < last) ? 1 : 0.25); }); return { gain: gain / n, error: Math.sqrt(error) / n / sharp, sharp, small: m[last][0] };
+  m.forEach((q, i) => { error += q[1] * (i % 2 || (i && i < last) ? 1 : 0.25); }); return { gain: gain / n, error: Math.sqrt(error) / n / sharp, sharp, small: m[last][0], each: m.map(q => Math.round(q[0] * 1000)) };
 };
 
 export class DynRes {
   level = 0; /** wanted pictures per second */ goal = 60; /** how far down it may go */ floor = LOWEST;
   private gap = 0; private cpu = 0; private card = 0; private late = 0; private calm = 0; private hold = 0; private pause = PAUSE; private raised = 1e9; private seen: number[] = [];
   /** the lowest level that has shown that it helps */ private safe = LAST_SHARP; private trust = 0; private since = 0; private vain = 0; private wait = VAIN;
+  /** what each comparison came to, one line, for the console */ tell: (line: string) => void = () => { /* nobody asked */ };
   private turns: { at: number; turn: number; t: number; n: number; got: number[][] } | null = null;
 
   /** How long (ms) the card worked on after the processor was done. The answer can only arrive late, when the page is busy, never early: the least of the last six counts. */
@@ -72,11 +75,12 @@ export class DynRes {
   /** The turns: this size against the last one that helped. Ends small if it is worth it, else back there. */
   private compare(gap: number): boolean {
     const q = this.turns!, back = Math.min(this.floor, this.safe); if (q.at > this.floor) { this.turns = null; this.level = this.floor; return true; }
-    q.t += gap; q.n++; if (q.t > SWAP && q.n > 2) q.got[q.turn].push(gap); if (q.t < SWAP + LOOK || q.n < ENOUGH + 2) return false;
+    q.t += gap; q.n++; if (q.t > SWAP && q.n > BEHIND) q.got[q.turn].push(gap); if (q.t < SWAP + LOOK || q.n < BEHIND + ENOUGH) return false;
     q.t = q.n = 0; q.turn++; const next = () => { q.got.push([]); this.level = q.turn % 2 ? back : q.at; return true; }; if (q.turn < TURNS || q.turn % 2 === 0) return next();
-    const { gain, error, sharp, small } = savedBy(q.got), part = easeOf(q.at).scale / easeOf(back).scale, over = gain - Math.max(LEAST, WORTH * (1 - part * part)), sure = Math.abs(over) > SURE * error;
+    const { gain, error, sharp, small, each } = savedBy(q.got), part = easeOf(q.at).scale / easeOf(back).scale, need = Math.max(LEAST, WORTH * (1 - part * part)), over = gain - need, sure = Math.abs(over) > SURE * error, helps = over > (sure ? 0 : error) /* (in doubt sharp) */, pc = (v: number) => (v * 100).toFixed(0);
     if (!sure && q.turn < TURNS_MOST) return next();
-    this.turns = null; this.late = this.calm = this.since = 0; this.seen = []; if (over > (sure ? 0 : error)) { this.safe = q.at; this.trust = TRUST; this.wait = VAIN; this.gap = small; return false; } // (in doubt sharp)
+    this.tell(`[dynRes] ${pc(easeOf(q.at).scale)} % gegen ${pc(easeOf(back).scale)} %: ${each.join(', ')} ms, spart ${pc(gain)} % (Fehler ${pc(error)}), noetig ${pc(need)} %: ${helps ? 'hilft' : 'bleibt schaerfer'}`);
+    this.turns = null; this.late = this.calm = this.since = 0; this.seen = []; if (helps) { this.safe = q.at; this.trust = TRUST; this.wait = VAIN; this.gap = small; return false; }
     this.level = back; this.vain = this.wait; this.wait = Math.min(VAIN_MOST, this.wait * 2); this.gap = sharp; return true;
   }
 }

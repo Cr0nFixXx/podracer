@@ -120,7 +120,7 @@ import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, typ
 import { landFacts, makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
 import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile, wrapped } from '../../src/game/nearRelief';
 import { ringGeometry } from '../../src/game/nearGround';
-import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
+import { detailKindForTheme, detailNormalTexture, generateTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
@@ -180,6 +180,8 @@ import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor,
 import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { needsPrepass } from '../../src/game/render/pipeline';
 import { DynRes, easeOf, LAST_SHARP, LOWEST, SMALLEST } from '../../src/game/render/dynRes';
+import * as TSLnodes from 'three/tsl';
+import { letGo, takeApart } from '../../src/game/render/letGo';
 import { BELLY, needsBelly, roadBelly, ROW as BELLY_ROW } from '../../src/game/roadBelly';
 // @ts-expect-error plain JavaScript without types
 import { weigh } from '../hostLimit.mjs';
@@ -8681,23 +8683,25 @@ test('dynamic resolution: gives way in the order of the plan, only when the card
 
 test('dynamic resolution: a smaller picture has to show side by side that it helps', () => {
   // the counter test of 2027-01-01 in numbers: after the start the load falls by itself, and half the size saves an eighth. `wobble` = a busy machine, `pixels` = share of the time that hangs on the size
+  // (the card is `BEHIND` pictures behind: what a size costs shows three pictures later)
   const play = (secs: number, seed: number, pixels: number, load: (t: number) => number, wobble: number) => {
-    const q = new DynRes(); q.goal = 30; let x = seed * 7919 + 1, small = 0, t = 0, turns = 0, was = 1; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
-    while (t < secs) { const s = easeOf(q.level).scale, gap = load(t) * (1 - pixels * (1 - s * s)) * (1 + wobble * (rnd() * 2 - 1)); q.tail(gap * 0.4); q.tick(gap / 1000, gap * 0.5); t += gap / 1000; if (s < 1) small += gap / 1000; if (s !== was) turns++; was = s; }
-    return { share: small / secs, end: easeOf(q.level).scale, turns };
+    const q = new DynRes(); q.goal = 30; let x = seed * 7919 + 1, small = 0, t = 0, turns = 0, was = 1, run = 0, first = 99; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, line = [1, 1, 1];
+    while (t < secs) { line.push(easeOf(q.level).scale); const s = line.shift()!, gap = load(t) * (1 - pixels * (1 - s * s)) * (1 + wobble * (rnd() * 2 - 1)); q.tail(gap * 0.4); q.tick(gap / 1000, gap * 0.5); t += gap / 1000; if (s < 1) { small += gap / 1000; run += gap / 1000; if (run > 1.5) first = Math.min(first, t); } else run = 0; if (s !== was) turns++; was = s; }
+    return { share: small / secs, end: easeOf(q.level).scale, turns, first };
   };
   const falls = (t: number) => 38 + 26 * Math.exp(-t / 6), waves = (t: number) => 62 + 9 * Math.sin(t / 5), vain: string[] = [], good: string[] = [];
   for (let seed = 1; seed <= 24; seed++) {
     const a = play(180, seed, 0.16, falls, 0.2); if (a.share > 0.1 || a.end < 1) vain.push(`${seed}: ${(a.share * 100).toFixed(0)} % of the time, ends at ${a.end}`);
-    const b = play(90, seed, 0.62, waves, 0.2); if (b.end > 0.6 || b.share < 0.85 || b.turns > 24) good.push(`${seed}: ${(b.share * 100).toFixed(0)} % of the time, ends at ${b.end}, ${b.turns} changes`);
+    const b = play(90, seed, 0.62, waves, 0.2); if (b.end > 0.6 || b.share < 0.85 || b.turns > 33 /* (three proofs of at most eleven turns) */) good.push(`${seed}: ${(b.share * 100).toFixed(0)} % of the time, ends at ${b.end}, ${b.turns} changes`);
   }
+  const late: number[] = []; for (let seed = 1; seed <= 24; seed++) { const r = play(60, seed, 0.8, waves, 0.1); if (r.first > 12) late.push(r.first); } eq(late, [], 'seconds a card at its limit waited for help:');
   eq(vain, [], 'blurred although it saves next to nothing:'); eq(good, [], 'a card at its limit is not helped:');
   // the way down ends at the last size that helped: below 0.75 this card gains nothing more
   const q = new DynRes(); q.goal = 30; for (let t = 0; t < 40;) { const s = Math.max(0.75, easeOf(q.level).scale), gap = 70 * (0.3 + 0.7 * s * s); q.tail(gap * 0.5); q.tick(gap / 1000, gap * 0.4); t += gap / 1000; } ok(easeOf(q.level).scale >= 0.7 && easeOf(q.level).scale <= 0.8, `ends at ${easeOf(q.level).scale}`);
 });
 
-test('dynamic resolution: a setting of its own, off unless asked for', () => {
-  const d = defaultGfx(); eq([d.dynRes, d.fpsGoal], [false, 60]); const old = sanitizeGfx({ ...d, dynRes: undefined, fpsGoal: undefined } as never, d); eq([old.dynRes, old.fpsGoal], [false, 60], 'an older save:'); eq(sanitizeGfx({ ...d, fpsGoal: 77 } as never, d).fpsGoal, 60, 'a goal nobody offers:'); eq(sanitizeGfx({ ...d, dynRes: true } as never, d).dynRes, true, 'who switches it on keeps it:');
+test('dynamic resolution: a setting of its own, on unless someone switches it off', () => {
+  const d = defaultGfx(); eq([d.dynRes, d.fpsGoal], [true, 60]); const old = sanitizeGfx({ ...d, dynRes: undefined, fpsGoal: undefined } as never, d); eq([old.dynRes, old.fpsGoal], [true, 60], 'an older save:'); eq(sanitizeGfx({ ...d, fpsGoal: 77 } as never, d).fpsGoal, 60, 'a goal nobody offers:'); eq(sanitizeGfx({ ...d, dynRes: false } as never, d).dynRes, false, 'who switches it off keeps it off:');
   ok(FPS_GOALS.includes(60) && FPS_GOALS.every((v, i) => !i || v > FPS_GOALS[i - 1]), 'goals in order');
 });
 
@@ -8721,6 +8725,24 @@ test('volcano: the foot lies in the land on every side, no face turns its back t
     eq(under, 0, `seed ${seed}: faces that look down:`); const q = lava.getAttribute('position'); let low = 1e9, up = -1e9; for (let i = 42; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), d = q.getY(i) - height(Math.hypot(x, z), Math.atan2(z, x)); low = Math.min(low, d); up = Math.max(up, d); }
     ok(low > 0.3 && up < 3, `seed ${seed}: the lava lies ${low.toFixed(1)} to ${up.toFixed(1)} m over the rock`);
   }
+});
+
+test('textures: an array of grounds gives its bytes back once the card has them, and puts them together again when they are asked for', () => {
+  // (4D: every array lay in memory twice, on the card and beside the sets it was made of)
+  const sets = [['#886644', '#443322'], ['#99aabb', '#445566'], ['#55aa77', '#224433']].map((p, i) => generateTexture(i ? 'rock' : 'sand', p, 64, 5 + i)), { sets: out, dispose } = stackSets(sets), map = out[0].map, relief = out[0].normalMap, bytes = (t: THREE.Texture) => (t.image as { data: Uint8Array | null }).data;
+  const was = [bytes(map)!.slice(), bytes(relief)!.slice()], fresh = stackSets(sets), spans = fresh.sets.map(heightSpan); fresh.dispose(); for (const t of [map, relief]) t.onUpdate!(t); eq([bytes(map), bytes(relief)], [null, null], 'kept after the card has them:');
+  eq(out.map(heightSpan), spans, 'the height a material asks for later:'); const a = map.anisotropy; setTextureAnisotropy(a + 1); ok([map, relief].every((t, i) => bytes(t)?.every((v, k) => v === was[i][k])), 'not the same bytes after a change of the anisotropy'); setTextureAnisotropy(a); dispose();
+});
+
+test('letting go: the global nodes of Three.js give back the last object and the renderer of a finished race', () => {
+  // (4D: they kept the whole course. If a new version of Three.js renames the fields, this says so)
+  const T = TSLnodes as unknown as Record<string, { object3d?: unknown; reference?: unknown; renderer?: unknown; isNode?: boolean }>, models = ['modelWorldMatrix', 'modelPosition', 'modelScale', 'modelDirection', 'modelViewPosition', 'modelRadius'];
+  letGo(); const course = new THREE.Group(), pod = new THREE.Mesh(); course.add(pod); for (const k of models) { ok(T[k]?.isNode && 'object3d' in T[k], `${k} no longer looks at an object`); T[k].object3d = pod; }
+  ok('reference' in T.toneMappingExposure && T.toneMappingExposure.renderer === null, 'the exposure no longer looks at the renderer'); T.toneMappingExposure.reference = { info: 1 };
+  ok(letGo() >= models.length + 1, 'not all of them held something'); eq([...models.map(k => T[k].object3d), T.toneMappingExposure.reference], Array(models.length + 1).fill(null)); eq(letGo(), 0, 'a second time:');
+  // any single thing of the course that is still held leads nowhere, and what the next race uses again is whole
+  const geometry = new THREE.BoxGeometry(), material = new THREE.MeshBasicMaterial(), sun = new THREE.DirectionalLight(), rocks = new THREE.InstancedMesh(geometry, material, 4), scene = new THREE.Scene(); pod.geometry = geometry; pod.material = material; course.add(rocks); scene.add(sun, course);
+  eq(takeApart(scene), 5); eq([sun.parent, course.parent, pod.parent, rocks.parent, scene.children.length, course.children.length], [null, null, null, null, 0, 0]); eq([pod.geometry, pod.material, rocks.instanceMatrix], [null, null, null] as never); ok(geometry.getAttribute('position').count === 24 && material.visible, 'the shared corners and material are damaged');
 });
 
 const KITS = 'kits: two worlds stay in memory, and a name that two worlds share is the part of the world in use';

@@ -43,8 +43,8 @@ export function heightSpan(set: TexSet): [number, number] {
   known.set(layer, span); spans.set(set.map, known); return span;
 }
 
-/** The arrays in use, for a change of the anisotropy in a running race. */
-const stacks = new Set<THREE.DataArrayTexture>();
+/** The arrays in use, for a change of the anisotropy in a running race, each with the way to put its bytes together once more. */
+const stacks = new Map<THREE.DataArrayTexture, () => Uint8Array>();
 /** Several sets as the layers of one colour and one relief array (plan step 1H). A material that reads four grounds binds two textures then
  *  instead of eight – WebGPU allows 16 per stage, and the lamps, the sun, the sky and the light between surfaces want theirs too.
  *  Sets of one size share an array, a glow keeps its own texture. The sets given stay as they are for whoever else reads them. */
@@ -53,11 +53,12 @@ export function stackSets(sets: TexSet[]): { sets: TexSet[]; dispose: () => void
   for (const n of new Set(sets.map(size))) {
     const at = sets.map((_, i) => i).filter(i => size(sets[i]) === n), own = [...new Set(at.map(i => sets[i].map))]; if (own.length < 2) continue;
     const stack = (key: 'map' | 'normalMap') => {
-      const bytes = n * n * 4, data = new Uint8Array(bytes * own.length), first = sets[at[0]][key];
-      own.forEach((m, k) => data.set((sets.find(s => s.map === m)![key].image as { data: Uint8Array }).data.subarray(0, bytes), k * bytes));
-      const t = new THREE.DataArrayTexture(data, n, n, own.length); t.name = `Lagen ${key === 'map' ? 'Farbe' : 'Relief'} ${n}`; t.format = THREE.RGBAFormat;
+      const bytes = n * n * 4, first = sets[at[0]][key], from = own.map(m => sets.find(s => s.map === m)![key]), fill = () => { const data = new Uint8Array(bytes * own.length); from.forEach((q, k) => data.set((q.image as { data: Uint8Array }).data.subarray(0, bytes), k * bytes)); return data; };
+      const t = new THREE.DataArrayTexture(fill(), n, n, own.length); t.name = `Lagen ${key === 'map' ? 'Farbe' : 'Relief'} ${n}`; t.format = THREE.RGBAFormat;
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-      t.anisotropy = first.anisotropy; t.colorSpace = first.colorSpace; t.needsUpdate = true; made.push(t); stacks.add(t); return t;
+      t.anisotropy = first.anisotropy; t.colorSpace = first.colorSpace; t.needsUpdate = true; made.push(t); stacks.set(t, fill);
+      // (4D) On the card the bytes of the array are of no more use here, the sets still have them: 32 MB at 1024², 128 MB at 2048². What the materials ask of them later is measured first
+      t.onUpdate = () => { const im = t.image as { data: Uint8Array | null }; if (!im.data) return; if (key === 'map') own.forEach((_, layer) => heightSpan({ map: t, normalMap: t, rhMap: t, layer })); im.data = null; }; return t;
     };
     const map = stack('map'), normalMap = stack('normalMap');
     for (const i of at) out[i] = { ...sets[i], map, normalMap, layer: own.indexOf(sets[i].map) };
@@ -470,7 +471,7 @@ export function microTexture() { return detailNormalTexture('grit'); }
 
 /** Live graphics option: anisotropic filtering of all generated texture sets. */
 export function setTextureAnisotropy(a: number) {
-  for (const t of stacks) if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
+  for (const [t, fill] of stacks) if (t.anisotropy !== a) { t.anisotropy = a; (t.image as { data: Uint8Array | null }).data ??= fill(); t.needsUpdate = true; }
   for (const [kind, t] of surfaceTiles) if (kind !== 'cloud' && kind !== 'macro' && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
   for (const set of cache.values()) for (const t of [set.map, set.normalMap, set.rhMap, set.emissiveMap]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
 }

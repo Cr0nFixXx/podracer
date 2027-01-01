@@ -2,7 +2,7 @@
 
 **Nächste Aktion:** Schritt 4A schon während Teil 1 einbauen, sobald 1B steht. Ohne Messstand lässt sich kein Budget prüfen.
 
-**Stand:** 4A geliefert. 4B begonnen mit **4BA** (Bildrate ohne sichtbare Verluste, Issue #33), [Bericht](docs/verlauf/2026-12-30-bildrate.md), und **4BB** (Verdeckungsprüfung auf der Karte, eigene Schattenkarte für den Racer, Zwischenspeicher für die fernen Schatten), [Bericht](docs/verlauf/2026-12-30-verdeckung.md). Dazu **4BD** (Zeichenweg, Brücken aus einem Stück), [Bericht](docs/verlauf/2026-12-31-zeichenweg.md): Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich laut Messung nicht. Offen in 4B: drei Strecken über 1.500 Aufrufen je Bild. In 4C geliefert: **4CA** und **4CB** (Shader vor dem Start, Ladezeit rund halbiert), [Bericht](docs/verlauf/2026-12-30-ladezeit.md). Dazu **4CC** (Shader in Häppchen, ehrlicher Ladebalken), [Bericht](docs/verlauf/2026-12-31-aufwaermen.md). und **4CD** (Neustart in 3 bis 5 s), [Bericht](docs/verlauf/2026-12-31-neustart.md). sowie **4CE** (Gelände im Worker), [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md), und **4CF** (Fels in mehreren Workern), [Bericht](docs/verlauf/2026-12-31-fels-worker.md). Offen in 4C: weniger verschiedene Shader. Zeitklassen S/M/L/XL: siehe [Teil 1](PLAN.PART1.md).
+**Stand:** 4A geliefert. 4B begonnen mit **4BA** (Bildrate ohne sichtbare Verluste, Issue #33), [Bericht](docs/verlauf/2026-12-30-bildrate.md), und **4BB** (Verdeckungsprüfung auf der Karte, eigene Schattenkarte für den Racer, Zwischenspeicher für die fernen Schatten), [Bericht](docs/verlauf/2026-12-30-verdeckung.md). Dazu **4BD** (Zeichenweg, Brücken aus einem Stück), [Bericht](docs/verlauf/2026-12-31-zeichenweg.md): Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich laut Messung nicht. Offen in 4B: drei Strecken über 1.500 Aufrufen je Bild. In 4C geliefert: **4CA** und **4CB** (Shader vor dem Start, Ladezeit rund halbiert), [Bericht](docs/verlauf/2026-12-30-ladezeit.md). Dazu **4CC** (Shader in Häppchen, ehrlicher Ladebalken), [Bericht](docs/verlauf/2026-12-31-aufwaermen.md). und **4CD** (Neustart in 3 bis 5 s), [Bericht](docs/verlauf/2026-12-31-neustart.md). sowie **4CE** (Gelände im Worker), [Bericht](docs/verlauf/2026-12-31-gelaende-worker.md), und **4CF** (Fels in mehreren Workern), [Bericht](docs/verlauf/2026-12-31-fels-worker.md). Dazu **4D** (Arbeitsspeicher), [Bericht](docs/verlauf/2027-01-01-speicher.md), und **4E** (Dynamische Auflösung, Standard an), [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md). Offen in 4C: weniger verschiedene Shader. Zeitklassen S/M/L/XL: siehe [Teil 1](PLAN.PART1.md).
 
 ## Zielwerte
 
@@ -58,6 +58,8 @@ Zielrechner laut `docs/adr/0002`: Core i9 mit RTX 4090. **Diese Sandbox hat kein
 
 ### 4D Speicher und Texturen · L
 
+> Geliefert am 01.01.2027 ([Bericht](docs/verlauf/2027-01-01-speicher.md)). Punkt 1 und 2 sind nicht gebaut: Die Obergrenzen aus Punkt 3 sind auch ohne sie eingehalten (Ultra 2,2 von 6 GB).
+
 1. GPU-komprimierte Texturen (KTX2, BC7 und ASTC) für die HQ-Klasse, etwa ein Viertel des heutigen Videospeichers.
 2. Nachladen nach Entfernung, Freigabe beim Weltwechsel.
 3. Obergrenze je Stufe: Hoch 3 GB, Ultra 6 GB, Extrem 10 GB.
@@ -67,7 +69,7 @@ Zielrechner laut `docs/adr/0002`: Core i9 mit RTX 4090. **Diese Sandbox hat kein
 
 ### 4E Dynamische Auflösung · M
 
-> Gebaut am 01.01.2027, Standard aus, bis der Regler seinen Gewinn im direkten Wechsel misst ([Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)).
+> Geliefert am 01.01.2027, Standard an. Der Regler misst seinen Gewinn im direkten Wechsel ([Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)).
 
 1. TAAU: intern 50 bis 100 %, Ausgabe volle Auflösung, HUD immer nativ.
 2. Regelung auf Ziel-FPS mit Trägheit, abschaltbar.

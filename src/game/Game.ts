@@ -55,6 +55,7 @@ import { SkyPhotos } from './render/skyPhotos';
 import { cloudsOf } from './skies';
 import { CLOUDS } from './terrainMaterial';
 import { DynRes, easeOf, LAST_SHARP, LOWEST } from './render/dynRes';
+import { letGo, takeApart } from './render/letGo';
 import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
@@ -686,7 +687,7 @@ export class Game {
     const g = this.profile.gfx, d = this.governor; if (!g.dynRes || this.split || this.bench || !(this.post instanceof NextPost)) { if (d.level) { d.reset(); this.easeAll(); } return; }
     const queue = (this.renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } }).device?.queue, t = performance.now();
     if (queue && !this.asked) { this.asked = true; void queue.onSubmittedWorkDone().then(() => { d.tail(performance.now() - t); this.asked = false; }); }
-    d.goal = g.fpsGoal ?? 60; d.floor = this.post.scales ? LOWEST : LAST_SHARP; if (d.tick(gap, cpu)) this.easeAll();
+    d.tell = t => console.info(t); d.goal = g.fpsGoal ?? 60; d.floor = this.post.scales ? LOWEST : LAST_SHARP; if (d.tick(gap, cpu)) this.easeAll();
   }
   private easeAll() { const e = easeOf(this.governor.level); for (const v of this.views) v.post?.ease?.(e); this.particles.amount = this.profile.gfx.particles * e.particles; }
 
@@ -1873,8 +1874,8 @@ export class Game {
     (this.scene.environment as THREE.Texture | null)?.dispose(); this.endBake?.(); this.photos?.dispose();
     this.radiance?.dispose();
     for (const v of this.views) if (v.index > 0 && v.target) { v.target.dispose(); v.canvas?.remove(); } // (a view's own canvas)
-    this.renderer?.dispose();
-    this.renderer?.domElement.remove();
+    const over = Promise.resolve(this.renderer?.dispose() as unknown), loaded = !!this.whole; this.renderer?.domElement.remove();
+    void over.then(() => setTimeout(() => { if (loaded) takeApart(this.scene); letGo(); }, 500)); // (Three.js remembers the last thing it drew, and with it this whole course: render/letGo.ts)
   }
 }
 
