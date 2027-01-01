@@ -1788,7 +1788,7 @@ export class Game {
       heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
       message: this.messageT > 0 && !(rearView && this.message === CAMERA_NAMES[this.camMode]) ? this.message : '',
-      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend + (easeOf(this.governor.level).scale < 1 ? ` · Auflösung ${Math.round(easeOf(this.governor.level).scale * 100)} %` : ''),
+      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend + (this.governor.scale < 1 ? ` · Auflösung ${Math.round(this.governor.scale * 100)} %` : ''),
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
       who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,

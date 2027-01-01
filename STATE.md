@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 68 (Sitzung 67 hat 2OI gleichzeitig geliefert, eigener Klon)
+**Session Number:** 69
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -204,9 +204,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4E
+**Step:** 4D
 
-**Status:** `VERIFIED` (Pflichtprüfungen. Die Abnahme von 4E ist offen, die Einstellung ist ausgeschaltet)
+**Status:** `IN_PROGRESS` (4E und der erste Teil von 4D: `PENDING_CHECKS`)
+
+**4D:** Sitzung 69 (Agent 9D). Gemessen im fertigen Spiel über fünf Streckenwechsel (`wechsel69.mjs`): Der Grafikspeicher ist nach jedem Rennen vollständig frei. Im Arbeitsspeicher bleiben im Menü 590 bis 920 MB Datenfelder liegen. Erste Ursache behoben: Bausätze jeder besuchten Welt blieben für immer geladen, jetzt bleiben zwei. Dabei gefunden: `tribuene` und `sinterbecken` gibt es in je zwei Welten, nach dem Riff stand in der Wüste die Tribüne des Riffs.
+
+**4E, Nachtrag:** Sitzung 69. Der Regler vergleicht jetzt im direkten Wechsel (klein, scharf, klein, scharf, klein), jedes scharfe Fenster nur mit seinen Nachbarn, und misst weiter, bis der Unterschied größer ist als der Messfehler. Keine Größe ohne Beweis.
 
 **4E:** Sitzung 68 (Agent 9D). Verfehlt die Karte die Ziel-Bildrate, geben Partikel, Nebelschritte und Spiegelungen nach, zuletzt die innere Auflösung bis 50 % (TAAU). Der Regler greift nur ein, wenn die Karte bremst, nicht der Prozessor. Bei 100 % bleibt TRAA. **Standard aus:** In der Gegenprobe mit bremsendem Prozessor ging er trotzdem auf 50 %. Boonta-Kessel, Ultra, 1080p: 73,8 → 56,6 ms (75 %) → 43,2 ms (50 %). [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
 
@@ -361,6 +365,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/dynRes.ts` (`compare`, `savedBy`, `scale`), `Game.ts` (Anzeige), `tools/ci/unit.ts` (ein neuer Test): 4E, Beweis im direkten Wechsel.
+- `src/game/kits.ts` (`shelves`, `kitsKept`), `tools/ci/unit.ts` (ein neuer Test): 4D, Bausätze je Welt.
 - `src/game/render/dynRes.ts` (neu), `render/pipeline.ts` (TAAU, `ease`, `small`), `render/airVolume.ts` (Schrittzahl als Wert), `render/mirror.ts` (`share`), `render/chain.ts`, `settings.ts` (`dynRes`, `fpsGoal`), `Game.ts` (`govern`, `easeAll`), `src/ui/GfxPanels.tsx`, `tools/ci/unit.ts` (zwei neue Tests): 4E.
 - `src/game/roadBelly.ts` (neu), `world.ts` (ein Aufruf, `open` in den Häuten), `src/game/buildings/index.ts` (`OPEN_PARTS`, `skinFor`), `courses/shared.ts`, `aquilaris.ts`, `ando.ts`, `tools/blender/ando.py` (`heulhorn`), `src/assets/kits/ando.json`, `tools/ci/unit.ts` (ein neuer Test): 2NZ.
 - `tools/build.mjs`, `tools/hostLimit.mjs` (neu), `tools/ci/unit.ts` (ein neuer Test): 4CJ.
@@ -517,6 +523,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| – | 4E, 4D | `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2` | `s69_gates.sh` auf der CPU-Sandbox | PENDING |  |
+| 2027-01-01T14:33Z | 4E | Arbeitsbaum | Neuer Modultest am alten und am neuen Regler (CPU-Sandbox), dazu 400 Zufallsläufe je Fall | PASS | Alter Regler fällt durch (bis 100 % der Zeit unscharf). Neuer Regler: 0 von 400 unnötig klein, 395 von 400 helfen einer Karte am Limit. |
+| 2027-01-01T14:45Z | 4E | Arbeitsbaum | Regler im fertigen Spiel, Hoch, Ziel 30, je 60 s: 640 x 360 und 1080p (GPU-Sandbox) | PASS | 640 x 360: durchgehend 100 % (22,1 gegen 22,4 ms). 1080p: 38,8 → 33,5 ms, Streuung 12 % (Abnahme unter 15 %). Keine Fehlermeldung. |
+| 2027-01-01T14:59Z | 4D | `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2` | Fertiges Spiel, fünf Streckenwechsel über das Menü, 1080p (GPU-Sandbox) | PASS (Messung) | Grafikspeicher nach jedem Rennen 177 bis 186 MB, keine Textur und kein Puffer übrig. Arbeitsspeicher im Menü 585 → 921 → 887 → 859 MB Datenfelder. |
 | 2027-01-01T07:59Z | 4E | `950166ac7ab7438bc9afaaf01d7a8b8894f28771` | `s68_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 598 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T07:58Z | 4E | `31486ccc6ec07bda75a1c066fb440b3ac36a34a7` | Regler im fertigen Spiel, 1080p, Ziel 30, zweiter Durchgang (GPU-Sandbox) | FAIL | 42,2 → 38,7 ms, Streuung 25 % (Abnahme unter 15 %). Der erste Durchgang war durch wechselnde Last verfälscht. |
 | 2027-01-01T07:49Z | 4E | `31486ccc6ec07bda75a1c066fb440b3ac36a34a7` | Zweite Gegenprobe im fertigen Spiel, 640 x 360 (GPU-Sandbox) | FAIL | Regler bleibt bei 50 % und gewinnt nur 12 % (37,8 → 33,4 ms). Deshalb Standard aus, offener Punkt in `TODO.md`. |
@@ -830,7 +840,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4E: Quittung, Messung im Bericht berichtigt. Nur Dokumente.
+- `THIS`: 4E: Regler beweist seinen Gewinn im direkten Wechsel; 4D: Bausätze je Welt, zwei bleiben im Speicher.
+- `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2`: 4E: Quittung, Messung im Bericht berichtigt. Nur Dokumente.
 - **`950166ac7ab7438bc9afaaf01d7a8b8894f28771`:** 4E: Dynamische Auflösung ausgeschaltet ausgeliefert.
 - `31486ccc6ec07bda75a1c066fb440b3ac36a34a7`: 4E: kleinere Auflösung muss sich beweisen, sonst volle Schärfe.
 - **`605c88e59bcb0e81f0199de562d97ac51ddc19cf`:** 4E: Dynamische Auflösung; 2NZ, 4CJ: Quittung.

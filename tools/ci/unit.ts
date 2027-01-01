@@ -68,7 +68,7 @@ import { plantMaterial } from '../../src/game/flora/material';
 import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
 import { hasPlants } from '../../src/game/flora';
 import { FLORA, growKind, kind, KIND_IDS, SPREAD } from '../../src/game/flora/species';
-import { grainOf } from '../../src/game/kits';
+import { grainOf, kitPart, kitsKept, loadKit } from '../../src/game/kits';
 import { CLIMBERS } from '../../src/game/flora/climb';
 import { Stand } from '../../src/game/flora/stand';
 import { WIND_DIR } from '../../src/game/seaState';
@@ -8679,6 +8679,23 @@ test('dynamic resolution: gives way in the order of the plan, only when the card
   const c = new DynRes(); c.floor = LAST_SHARP; ok(run(c, 20, 60, 5).end === LAST_SHARP, 'without TAAU the resolution stays'); const d = new DynRes(); run(d, 5, 40, 5); const at = d.level; for (let i = 0; i < 5; i++) d.tick(3, 5); eq(d.level, at, 'a pause changes nothing:'); d.reset(); eq(d.level, 0);
 });
 
+test('dynamic resolution: a smaller picture has to show side by side that it helps', () => {
+  // the counter test of 2027-01-01 in numbers: after the start the load falls by itself, and half the size saves an eighth. `wobble` = a busy machine, `pixels` = share of the time that hangs on the size
+  const play = (secs: number, seed: number, pixels: number, load: (t: number) => number, wobble: number) => {
+    const q = new DynRes(); q.goal = 30; let x = seed * 7919 + 1, small = 0, t = 0, turns = 0, was = 1; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    while (t < secs) { const s = easeOf(q.level).scale, gap = load(t) * (1 - pixels * (1 - s * s)) * (1 + wobble * (rnd() * 2 - 1)); q.tail(gap * 0.4); q.tick(gap / 1000, gap * 0.5); t += gap / 1000; if (s < 1) small += gap / 1000; if (s !== was) turns++; was = s; }
+    return { share: small / secs, end: easeOf(q.level).scale, turns };
+  };
+  const falls = (t: number) => 38 + 26 * Math.exp(-t / 6), waves = (t: number) => 62 + 9 * Math.sin(t / 5), vain: string[] = [], good: string[] = [];
+  for (let seed = 1; seed <= 24; seed++) {
+    const a = play(180, seed, 0.16, falls, 0.2); if (a.share > 0.1 || a.end < 1) vain.push(`${seed}: ${(a.share * 100).toFixed(0)} % of the time, ends at ${a.end}`);
+    const b = play(90, seed, 0.62, waves, 0.2); if (b.end > 0.6 || b.share < 0.85 || b.turns > 24) good.push(`${seed}: ${(b.share * 100).toFixed(0)} % of the time, ends at ${b.end}, ${b.turns} changes`);
+  }
+  eq(vain, [], 'blurred although it saves next to nothing:'); eq(good, [], 'a card at its limit is not helped:');
+  // the way down ends at the last size that helped: below 0.75 this card gains nothing more
+  const q = new DynRes(); q.goal = 30; for (let t = 0; t < 40;) { const s = Math.max(0.75, easeOf(q.level).scale), gap = 70 * (0.3 + 0.7 * s * s); q.tail(gap * 0.5); q.tick(gap / 1000, gap * 0.4); t += gap / 1000; } ok(easeOf(q.level).scale >= 0.7 && easeOf(q.level).scale <= 0.8, `ends at ${easeOf(q.level).scale}`);
+});
+
 test('dynamic resolution: a setting of its own, off unless asked for', () => {
   const d = defaultGfx(); eq([d.dynRes, d.fpsGoal], [false, 60]); const old = sanitizeGfx({ ...d, dynRes: undefined, fpsGoal: undefined } as never, d); eq([old.dynRes, old.fpsGoal], [false, 60], 'an older save:'); eq(sanitizeGfx({ ...d, fpsGoal: 77 } as never, d).fpsGoal, 60, 'a goal nobody offers:'); eq(sanitizeGfx({ ...d, dynRes: true } as never, d).dynRes, true, 'who switches it on keeps it:');
   ok(FPS_GOALS.includes(60) && FPS_GOALS.every((v, i) => !i || v > FPS_GOALS[i - 1]), 'goals in order');
@@ -8705,6 +8722,18 @@ test('volcano: the foot lies in the land on every side, no face turns its back t
     ok(low > 0.3 && up < 3, `seed ${seed}: the lava lies ${low.toFixed(1)} to ${up.toFixed(1)} m over the rock`);
   }
 });
+
+const KITS = 'kits: two worlds stay in memory, and a name that two worlds share is the part of the world in use';
+if (!ONLY || KITS.includes(ONLY)) {
+  // (4D: every world stayed for good, and after the reef the desert showed the stand of the reef)
+  const sizes: number[] = [], gone: string[] = []; await loadKit('tatooine'); const first = kitPart('tribuene')!; first.geometry.addEventListener('dispose', () => gone.push('tatooine')); sizes.push(first.size.x);
+  await loadKit('aquilaris'); sizes.push(kitPart('tribuene')!.size.x); const mixed = kitPart('kuppel_a'); await loadKit('tatooine'); sizes.push(kitPart('tribuene')!.size.x); const same = kitPart('tribuene') === first, two = kitsKept();
+  await Promise.all([loadKit('canopy'), loadKit('baroonda')]); const three = kitsKept(), before = [...gone]; await loadKit('tatooine'); const back = kitPart('tribuene')!;
+  test(KITS, () => {
+    ok(Math.abs(sizes[0] - sizes[1]) > 0.1, 'the two stands are the same size, this test sees nothing'); eq(sizes[2], sizes[0], 'back in the desert:'); eq(same, true, 'the way back unpacks nothing anew:'); eq(mixed, undefined, 'a part of another world:');
+    eq(two, ['aquilaris', 'tatooine']); eq([three.length, three.includes('tatooine')], [2, false], 'after two more worlds:'); eq(before, ['tatooine'], 'what goes gives its buffers back:'); eq([back.size.x, back !== first], [sizes[0], true], 'loaded again:');
+  });
+}
 
 const CARD = 'graphics card: says why there is none, asks for no more than the card offers, and never starts WebGL2';
 if (!ONLY || CARD.includes(ONLY)) {
