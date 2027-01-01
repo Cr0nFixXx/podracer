@@ -86,6 +86,16 @@ Die Ausgabe nennt jedes Objekt, für das ein Shader gebaut wurde. Ziel: „davon
 
 ## Sichtbarkeit und Budgets
 
+**Was Wände verdecken** ([blinds.ts](../../src/game/render/blinds.ts), seit 01.01.2027): Wer die Wände einer Strecke kennt, trägt sich in `blinds.now` ein und sagt, was von einer Kamera aus dahinter liegt. Gefragt werden die Herden und die Zeichenliste. Bisher nur die Stationshallen ([moonSight.ts](../../src/game/courses/moonSight.ts)). Regeln dafür:
+
+- Im Zweifel zeichnen. Der Modultest „halls: nothing in plain view is left out“ vergleicht mit geraden Sichtlinien.
+- Ein Teil sagt mit `userData.hall`, wo es steht: `n + 1` in Halle n, `-2 - n` Außenhaut von Halle n, `-1` immer draußen, ohne Angabe überall.
+- Vergleich im Bild: `userData.sight.off = true` an der Gruppe `Stationshallen` schaltet die Prüfung ab. Lampen flackern und blühen, deshalb immer auch zweimal dasselbe Bild vergleichen.
+
+**Kopien entlang der Strecke** ([setCull.ts](../../src/game/render/setCull.ts)): Eine stehende InstancedMesh wird in Feldern von 64 m geprüft, in jedem Durchgang und jeder Schattenkarte. Wer seine Kopien im Shader bewegt, zeichnet die Kugel (`boundingSphere`) von Hand größer, dann bleibt die Gruppe ungeprüft.
+
+**Kleinteile:** `cyl` auf der Drehbank kostet auch mit sechs Ecken 208 Dreiecke. Für Bolzen, Nieten und Köpfe unter 20 cm `box` (44) oder `extrude` (68) nehmen.
+
 `sectorView` gruppiert räumlich zusammengehörende Inhalte. [CoursePipeline und RidgeMask](../../src/game/courseView.ts) begrenzen Indexbereiche nur im passenden Kameradurchlauf. Spiegel, Schatten und bewegte Objekte brauchen ihre eigene Sicht. Im Zweifel zeichnen. Bei Vergleichen Auflösung, Stufe, Kamera, Feld und Aufwärmzustand gleich halten. [Pod-Grenzen](pods.md) · [Ultra-Ziel](../adr/0002-ultra-targets-a-gaming-pc.md)
 
 ## Stufen und Regler

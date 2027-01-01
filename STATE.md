@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 78
+**Session Number:** 79
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -71,19 +71,19 @@ Part of the Skill: arena-wa-state
    - [x] *2NA: Magma-Inferno*
    - [x] *2NB: Aschefall-Sprint*
    - [x] *2KR: Tatooine neu: Schluchtlandschaft, eigene Bausätze je Strecke (Issue #33 vom Auftraggeber am 29.12.2026 geschlossen)*
-   - [ ] *2LR: Ando Prime neu: Hochgebirge, eigene Bausätze je Strecke (Rückmeldungen aus Issue #37)*
+   - [x] *2LR: Ando Prime neu: Hochgebirge, eigene Bausätze je Strecke (Rückmeldungen aus Issue #37)*
    - [x] *2O: Baroonda: Weltsatz*
    - [ ] *2OA: Dschungelfluss-Sprint*
    - [ ] *2OB: Kronendach-Ring*
-   - [ ] *2P: Aquilaris: Weltsatz*
-   - [ ] *2PA: Aquilaris-Küstenlauf*
-   - [ ] *2PB: Hufeisenriff-Sprint*
+   - [x] *2P: Aquilaris: Weltsatz*
+   - [x] *2PA: Aquilaris-Küstenlauf*
+   - [x] *2PB: Hufeisenriff-Sprint*
    - [ ] *2Q: Oovo IV: Weltsatz*
    - [ ] *2QA: Oovo-IV-Gefängnis*
    - [ ] *2QB: Henker-Sprint*
-   - [ ] *2R: Ilum: Weltsatz*
-   - [ ] *2RA: Kristallschlucht-Sprint*
-   - [ ] *2RB: Prismen-Ring*
+   - [x] *2R: Ilum: Weltsatz*
+   - [x] *2RA: Kristallschlucht-Sprint*
+   - [x] *2RB: Prismen-Ring*
    - [ ] *2S: Abnahme Teil 2*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
@@ -125,29 +125,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2R
+**Step:** 2Q
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 78. Die Arbeit der unterbrochenen Sitzung 77 lag nur in `/root/w76` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: Eiswände mit durchlaufenden Klüften und zwei Scharen schräger Bruchflächen, Ansicht `landschaft` der Prüfseite über der Straße statt im Fels. Auf der GPU-Sandbox liegt dazu die Bilderserie für **2S**: 17 Strecken, je vier Ansichten (`/root/e77/s`, Bogen `/root/e77/abnahme.jpg`).
+Sitzung 79. Anlass ist die Antwort des Auftraggebers in Issue #60: Ein Großteil der Strecke soll durch die Station laufen. Die Hallen standen seit `b816fe1` (77 % und 75 % der Runde unter Dach), kosteten aber ein Drittel der Bildrate. Diese Sitzung holt sie zurück: Was hinter Hallenwänden liegt, wird nicht mehr gezeichnet (`courses/moonSight.ts`, `render/blinds.ts`), Kopien entlang der Strecke werden in Feldern geprüft (`render/setCull.ts`, wirkt auf allen Strecken), Bolzen haben 44 statt 208 Dreiecke. [Bericht](docs/verlauf/2027-01-01-station.md).
 
-Sitzung 77, dritter Teil: **Späte Shader (Issue #56), drei Ursachen, alle behoben** (`crystal` 13 auf 0, `prism` 7 auf 0, `reef` 0). (1) Torflügel, Rotoren und Rollsteine laufen nach der Rennuhr. Beim Laden stand sie, die Teile galten als ruhend, kamen in eine Herde und verließen sie mitten im Rennen: neue Shader, 150 bis 230 ms Stillstand. Ihre Uhr läuft jetzt beim Laden probeweise (`gatherHerds`). (2) Der Warmlauf übersetzte nur, was die Kamera am Start sah. `showEveryKind` zeigt ihm je Materialart einen Vertreter. (3) Alle Gegner teilen ein Material, aber die gestapelten Triebwerke des Quadra Lumber tragen eigene Steuerdaten und bekamen in Sekunde 4 neun eigene Shader. Der Warmlauf zeigt jetzt jeden Gegner ganz. **Kristallwelt:** Eiswände brechen in schrägen Türmen statt in Mauerzinnen (`cliffFace.ts`, `cuts.ts`), das Schiebetor ist eine Expeditionsschleuse mit Fischgrät-Rippen statt orangem Kachelstoff (`buildings/pieces.ts`). **#63:** sieben WebGL2-Prüfskripte (`p*.mjs`) gelöscht.
+Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen in `/root/v80` auf der GPU-Sandbox: `wechsel.sh` (alt gegen neu im Wechsel), `ab2.sh` (Bild mit und ohne Sichtprüfung).
 
-Sitzung 77, zweiter Teil: **Issue #65 übernommen.** Der Host des Auftraggebers nimmt vom ganzen Bau nur rund 119 MiB. Die Bausätze werden beim Bau verlustfrei gepackt (sieben Dateien von Agent 7E, `kits.ts` von Hand zusammengeführt, weil seine Fassung die Kristallwelt noch nicht kannte). Eigener Test für jeden Bausatz bis 12 MB.
-
-Sitzung 77. Die Arbeit der unterbrochenen Sitzung 76 lag nur in `/root/w76` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: größere Hallentore der Kristallwelt, hellere Eisfugen, neu gebackener Bausatz `ilum.json`, Merkzettel zu Seitenfenstern in Höhlen (Issue #48). Gearbeitet wird in `/root/w76` auf beiden Render-Sandboxes.
-
-Sitzung 76. Die Arbeit der unterbrochenen Sitzung 75 lag nur auf den Render-Sandboxes (`/root/w74`, `/root/w72`, `/root/chk75`, alle gleich) und ist gesichert (`bdaf8c1`): Bausatz der Kristallwelt (`tools/blender/stille.py`, `ilum.json`), Verteilung `courses/ilum.ts`, Wände und Eiskappe beider Strecken. Zwei Tests waren rot, weil zwei Lagersysteme um denselben Boden stritten. Die alten Kristallsucher mit den glatten weißen Spitzen sind entfernt. Gearbeitet wird in `/root/w76` auf beiden Render-Sandboxes.
-
-Sitzung 75. Keine ungesicherte Arbeit auf den Render-Sandboxes gefunden (`/root/w74` gleich `2dea83e`). Der Prüflauf von `2dea83e` war rot: Seit dem Umbau der Kristallwelt wuchs der „Glasstrauch“ nirgends mehr, stand aber noch im Katalog. Entfernt.
-
-Sitzung 74. Die Arbeit der unterbrochenen Sitzung 73 an **2R (Kristallwelt)** lag nur in `/root/w72` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert, noch ohne Bildprobe. Neue Nachrichten des Auftraggebers: #46 (ganz auf WebGPU setzen, die anderen Agenten anleiten), #48 (halbe Berggeometrien). #56 ist wieder offen (26 Pipelines ohne Namen).
-
-Frühere Sitzungen: [Archiv](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-1-bis-73.md).
+Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-1-bis-73.md), [Archiv 74 bis 78](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-74-bis-78.md).
 
 ### NEXT STEP
 
-2R: Bilder beider Kristallstrecken ansehen (`/root/eis73.sh <name> "<Ansichten>" "<Ansichten>"` auf der GPU-Sandbox), Mängel beheben, dann `gates.sh`. Danach 2RA und 2RB: eigener Bausatz aus Blender (Hallen der Stille, Expeditionslager, Schiff im Eis). Antworten in den offenen Issues lesen.
+`gates.sh` auf dem Commit dieses Standes (CPU-Sandbox), danach 2S: Abnahme von Teil 2 mit je vier Ansichten der 17 Strecken, einer Runde je Planet und dem Speicherbudget. Antworten des Auftraggebers in #50, #60 und #66 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -163,6 +153,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/courses/moonSight.ts`, `src/game/render/blinds.ts` (beide neu), `herd.ts`, `courseView.ts`, `courses/moonHall.ts`: Sichtprüfung in den Hallen (2Q, #60).
+- `src/game/render/setCull.ts` (neu), `courseView.ts`: Kopien entlang der Strecke in Feldern von 64 m, in allen Durchgängen und Schattenkarten.
+- `src/game/courses/moonPlan.ts`, `moonHall.ts` (Sitzung 78): wo Hallen stehen, Zellentrakt, Erzwerk, Docks.
+- `tools/ci/unit.ts`: drei Tests zu Hallen, Sicht und Feldern.
 - `src/game/render/herd.ts`, `chain.ts`, `Game.ts`: Teile mit Rennuhr bleiben aus den Herden, Warmlauf für jede Materialart (#56).
 - `tools/harness/runde.mjs`: `WHY=1` nennt je spätem Shader den Unterschied zu seinem Zwilling und wer seine Herde verlassen hat.
 - `src/game/cliffFace.ts`, `cuts.ts`, `buildings/pieces.ts`: Eistürme und Schleusentor der Kristallwelt (2R).
@@ -227,6 +221,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T20:05Z | 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T20:04Z | 2Q | `THIS` | `wechsel.sh`: Oovo-IV-Gefängnis, 20 s, „Hoch“, 1080p, alt und neu im Wechsel (GPU-Sandbox) | PASS | 26,0 Bilder/s mit Hallen, 30,5 ohne, 18,7 in `b816fe1`. 0 Meldungen, 0 späte Shader. |
+| 2027-01-01T18:06Z | 2Q | `b816fe1` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 519 Modultests, HTTP 200. |
 | 2027-01-01T07:36Z | #56 | `THIS` | `WHY=1 runde.mjs crystal 20 webgpu high` (GPU-Sandbox) | PASS | 261 Pipelines, 0 während der Fahrt (vorher 13). |
 | 2027-01-01T07:20Z | #56 | `6533661` | `WHY=1 runde.mjs prism`, `reef` (GPU-Sandbox) | PASS | Je 0 während der Fahrt (`prism` vorher 7). |
 | 2027-01-01T07:07Z | #65 | `d3ebe97` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 518 Modultests, HTTP 200. `dist/` 98 statt rund 170 MiB. |
@@ -280,7 +277,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** Warmlauf zeigt jeden Gegner ganz, keine Shader mehr im Rennen (Issue #56), Regeln dazu.
+- **`THIS`:** 2Q: Sichtprüfung in den Hallen, Kopien in Feldern, schlanke Bolzen.
+- **`b816fe1`, `02e3e4d`, `01d26b9`:** 2Q, 2S: Sitzung 78, Hallen der Station, Malastare und Mustafar als eigene Schluchten.
+- **`39eec52`:** 2R, 2S: Arbeit der Sitzung 77 gesichert.
+- **`c77d744`:** Warmlauf zeigt jeden Gegner ganz, keine Shader mehr im Rennen (Issue #56), Regeln dazu.
 - **`7de2133`:** 2R, 2RA, 2RB: Bericht und Belegbilder zur Kristallwelt.
 - **`6533661`:** 2R: Eistürme und Schleusentor, keine Shader mehr während der Fahrt (Issue #56), WebGL2-Prüfskripte entfernt (Issue #63).
 - **`d3ebe97`:** Bausätze im Bau gepackt (Issue #65), Fahrwerkzeug nennt den Grund später Shader (Issue #56).

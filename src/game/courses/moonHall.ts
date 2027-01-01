@@ -4,12 +4,15 @@
 // truss full of lamps, a footbridge now and then, a gate at either end. Behind the parts runs a closed skin that follows the bend of the road exactly.
 // All of it is our own design; where a hall stands and how large it is says moonPlan.ts.
 import * as THREE from 'three/webgpu';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type P2, stuff, v3 } from '../buildings/kit';
 import { ALARM, type Clad, DARK, GO, IRON, RUBBER, STEEL, WARM, Works } from '../buildings/parts';
 import { dice } from '../buildings';
 import { rowOf } from '../buildings/signs';
 import type { Sample } from '../trackBuilder';
+import { blinds } from '../render/blinds';
 import { BAY, type Hall, type HallKind, hallOf, moonHalls, PROFILE } from './moonPlan';
+import { HallSight } from './moonSight';
 import { CourseSet, h2, type Input } from './shared';
 
 const PI = Math.PI, side = [-1, 1];
@@ -104,6 +107,7 @@ function plated(k: Works) {
 // ---------------------------------------------------------------- across the road: x to the right, y up, +z towards the drivers who come
 /** the corners of the cross-section for a hall of this size, moved inwards by `d` */
 const corners = (half: number, high: number, d = 0): P2[] => PROFILE.map(([u, v], i) => [u * half - (i < 3 ? d : d * 0.4), v * high - (i > 1 ? d * 0.7 : 0)]);
+const BOLT = hexa(0.1), DISC: P2[] = Array.from({ length: 12 }, (_, i) => [Math.cos(i * PI / 6), Math.sin(i * PI / 6)]);
 function frame(k: Works, half: number, high: number, heavy: boolean, no: number) {
   const along = heavy ? 2.5 : 1.5, deep = heavy ? 1.7 : 1.1, p = corners(half, high, deep * 0.5 - 0.2), z = v3(0, 0, 1);
   for (const s of side) {
@@ -111,10 +115,10 @@ function frame(k: Works, half: number, high: number, heavy: boolean, no: number)
       const a = v3(s * p[i][0], i ? p[i][1] : -9, 0), b = v3(s * p[i + 1][0], p[i + 1][1], 0), d = b.clone().sub(a), l = d.length(), m = a.clone().add(b).multiplyScalar(0.5), n = v3(-s * d.y * s, s * d.x * s, 0).normalize(); if (n.x * s > 0) n.negate();
       const bar = (o: number, q: number, w: number, h: number, long: number) => { k.aim(m.clone().addScaledVector(n, o).addScaledVector(z, q), d, z); k.box(w, h, long, 0.06, 1); k.pop(); };
       k.use(PLATE[(i + no) % 3]); bar(0, 0, deep, along * 0.62, l + 0.5); k.use(DUSK); bar(deep / 2, 0, 0.2, along, l + 0.4); bar(-deep / 2, 0, 0.2, along, l + 0.4); k.use(WARM); for (const q of side) bar(deep / 2 - 0.3, q * along * 0.47, 0.13, 0.1, l * 0.78);
-      if (k.fine) { k.use(STEEL); const c = Math.round(l / 1.6); for (let j = 0; j <= c; j++) for (const q of side) { k.aim(a.clone().addScaledVector(d, j / c).addScaledVector(n, deep / 2 + 0.12).addScaledVector(z, q * along * 0.36), n, z); k.cyl(0.09, -0.06, 0.06, 6, 0.01); k.pop(); } }
+      if (k.fine) { k.use(STEEL); const c = Math.round(l / (heavy ? 1.6 : 2.2)); for (let j = 0; j <= c; j++) for (const q of side) { k.aim(a.clone().addScaledVector(d, j / c).addScaledVector(n, deep / 2 + 0.12).addScaledVector(z, q * along * 0.36), n, z); if (heavy) k.extrude(BOLT, -0.06, 0.06, 0, 0); else k.box(0.17, 0.17, 0.12, 0.03, 1); k.pop(); } } // (turned on a lathe each of them had 208 triangles, four fifths of the whole frame)
     }
     // knees of six sides, a foot in hazard blocks
-    for (let i = 1; i < 4; i++) { k.at(s * p[i][0], p[i][1], -along * 0.56); k.use(DUSK); k.extrude(hexa(heavy ? 1.75 : 1.25, PI / 6), 0, along * 1.12, 0.08, 0); k.pop(); for (const q of side) { k.at(s * p[i][0], p[i][1], q * along * 0.6); k.use(STEEL); k.cyl(heavy ? 0.7 : 0.45, -0.08, 0.08, 18, 0.03); k.pop(); } }
+    for (let i = 1; i < 4; i++) { k.at(s * p[i][0], p[i][1], -along * 0.56); k.use(DUSK); k.extrude(hexa(heavy ? 1.75 : 1.25, PI / 6), 0, along * 1.12, 0.08, 0); k.pop(); for (const q of side) { k.at(s * p[i][0], p[i][1], q * along * 0.6); k.use(STEEL); k.extrude(DISC.map(([u, v]): P2 => [u * (heavy ? 0.7 : 0.45), v * (heavy ? 0.7 : 0.45)]), -0.08, 0.08, 0.03, 0); k.pop(); } }
   }
   // the truss under the roof, its lamps over the lanes
   const x = p[3][0] - 0.4, y = high - (heavy ? 2.5 : 2), n = Math.round(x * 2 / 3.4); k.truss(v3(-x, y, 0), v3(x, y, 0), heavy ? 2.5 : 1.9, along * 0.72, heavy ? 0.17 : 0.13, n, STEEL, DUSK);
@@ -159,8 +163,10 @@ export class MoonHalls extends CourseSet {
     const S = o.td.main.samples, N = S.length, W = (i: number) => S[((i % N) + N) % N], skin = this.keep(hull.clone()); skin.side = THREE.DoubleSide; skin.name = 'Hallenhaut';
     const glass = this.keep(new THREE.MeshPhysicalMaterial({ color: '#0b1216', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); glass.name = 'Hallenglas'; glass.envMapIntensity = 1.2;
     const lamps: THREE.Matrix4[] = [];
+    // (glass for two bays, plates for two, the two sides in turn)
+    const pane = (n: number, b: number, sd: number) => ((b + (sd > 0 ? 1 : 0) + n) % 4) < 2; const sight = new HallSight(o.td, this.halls, (n, i, sd) => pane(n, Math.floor((i - this.halls[n].from) / BAY), sd)); blinds.now = sight; this.group.userData.sight = sight; this.keep({ dispose: () => { if (blinds.now === sight) blinds.now = null; } });
     this.halls.forEach((h, n) => {
-      const open = (b: number, sd: number) => ((b + (sd > 0 ? 1 : 0) + n) % 4) < 2; // (glass for two bays, plates for two, the two sides in turn)
+      const open = (b: number, sd: number) => pane(n, b, sd); this.here = n;
       for (let i = h.from, b = 0; i <= h.to; i += BAY, b++) {
         const s = W(i), r = hallOf(s)!, end = i === h.from || i === h.to, heavy = end || b % 5 === 0, size = r.half > 47 ? 1 : 0, Z = SIZES[size], across = this.across(s, r.half / Z.half, r.high / Z.high);
         this.add(`spant${size}${heavy ? `s${n % 4}` : 'l'}`, k => frame(k, Z.half, Z.high, heavy, n), across, s, FAR);
@@ -176,15 +182,17 @@ export class MoonHalls extends CourseSet {
           const wl = (x: Sample) => (sd > 0 ? x.wallR : x.wallL), hi = (x: Sample) => ((sd > 0 ? x.rockR : x.rockL) ? (sd > 0 ? x.hR : x.hL) : 0), top = Math.min(hi(a), hi(e)); if (top > 1) this.add('schild', shield, this.between(a, e, sd, wl(a) + 0.35, wl(e) + 0.35, edgeUp(a, sd) - 0.3, edgeUp(e, sd) - 0.3, (top + 0.3) / 4), a, NEAR);
         }
       }
-      for (let i = h.from; i < h.to; i += BAY * 6) this.skin(W, i, Math.min(h.to, i + BAY * 6), (j, sd) => open(Math.floor((j - h.from) / BAY), sd), skin, glass);
+      this.glass.length = 0; for (let i = h.from; i < h.to; i += BAY * 6) this.skin(W, i, Math.min(h.to, i + BAY * 6), (j, sd) => open(Math.floor((j - h.from) / BAY), sd), skin);
+      if (this.glass.length) { const all = mergeGeometries(this.glass)!; for (const q of this.glass) q.dispose(); const x = new THREE.Mesh(this.keep(all), glass); x.name = 'Hallenfenster'; x.userData.hall = -2 - n; x.receiveShadow = true; this.group.add(x); } // (blended, so each of them is drawn on its own: one for a hall, not two for every 144 m)
     });
     const g = this.keep(new THREE.BoxGeometry(2.2, 0.1, 0.66)), im = new THREE.InstancedMesh(g, this.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe2c2').multiplyScalar(0.9) })), lamps.length); // (the race hangs its moving lights on lamps of this name, raceLights.ts)
     lamps.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'vaultLamp'; im.userData.light = '#ffe2c2'; im.computeBoundingSphere(); this.group.add(im);
   }
 
+  /** the hall the parts just added belong to, and its panes */ private here = 0; private readonly glass: THREE.BufferGeometry[] = [];
   private add(name: string, make: (k: Works) => void, at: THREE.Matrix4, s: Sample, far: number) {
     let g = this.made.get(name); if (!g) { const k = new Works(this.q, dice([...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7))); make(k); g = this.keep(k.build()); this.made.set(name, g); }
-    const m = new THREE.Mesh(g, this.o.skins.solid); m.name = name; m.matrixAutoUpdate = false; m.matrix.copy(at); m.receiveShadow = true; m.castShadow = /^(spant|tor|steg|waben)/.test(name); this.group.add(m); this.parts.push({ m, x: s.x, z: s.z, far2: far * far });
+    const m = new THREE.Mesh(g, this.o.skins.solid); m.name = name; m.matrixAutoUpdate = false; m.matrix.copy(at); m.receiveShadow = true; m.castShadow = /^(spant|tor|steg|waben)/.test(name); m.userData.hall = /^rippe/.test(name) ? -1 : /^(tor|waben)/.test(name) ? -2 - this.here : this.here + 1; this.group.add(m); this.parts.push({ m, x: s.x, z: s.z, far2: far * far });
   }
   /** a part that spans the road: x to the right, z back towards the drivers */
   private across(s: Sample, kx: number, ky: number) { return new THREE.Matrix4().makeBasis(new THREE.Vector3(s.rx * kx, 0, s.rz * kx), new THREE.Vector3(0, ky, 0), new THREE.Vector3(-s.tx, 0, -s.tz)).setPosition(s.x, s.y + s.ramp, s.z); }
@@ -203,7 +211,7 @@ export class MoonHalls extends CourseSet {
   }
 
   /** what closes a hall behind its parts, 144 m at a time: walls, plated slants, roof and outer foot in the hull of the station, panes, the floor beside the road */
-  private skin(W: (i: number) => Sample, from: number, to: number, glazedAt: (i: number, sd: number) => boolean, hull: THREE.Material, glass: THREE.Material) {
+  private skin(W: (i: number) => Sample, from: number, to: number, glazedAt: (i: number, sd: number) => boolean, hull: THREE.Material) {
     // (the picture of the hull has a row of lamps every 14 m. In a tube they light the way, in a hall with lamps of its own they made stripes of gold on
     //  every wall: here a band is cut into strips of at most 11 m, each of which takes the plates without the lamps)
     const sheet = (edge: (s: Sample) => { p: V3; v: number }[], skip?: (i: number) => boolean) => {
@@ -213,12 +221,12 @@ export class MoonHalls extends CourseSet {
       for (let i = from; ; i = Math.min(to, i + 2)) { const s = W(i), r = rows(s), base = pos.length / 3; for (const q of r) { pos.push(...q.p); uv.push(s.s / TILE, q.v); } if (last >= 0 && !skip?.(i - 1)) for (let k = 0; k + 1 < r.length; k += 2) { const a = last + k, b = base + k; ind.push(a, b, a + 1, a + 1, b, b + 1); } last = base; n++; if (i === to) break; }
       void n; if (!ind.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.computeVertexNormals(); return g;
     };
-    const put = (g: THREE.BufferGeometry | null, m: THREE.Material, name: string, shade = true) => { if (!g) return; const x = new THREE.Mesh(this.keep(g), m); x.name = name; x.receiveShadow = true; x.castShadow = shade; this.group.add(x); };
+    const put = (g: THREE.BufferGeometry | null, m: THREE.Material, name: string, shade = true) => { if (!g) return; const x = new THREE.Mesh(this.keep(g), m); x.name = name; x.receiveShadow = true; x.castShadow = shade; x.userData.hall = name === 'Hallenboden' ? this.here + 1 : -2 - this.here; this.group.add(x); };
     /** corner `i` on side `sd`, `o` metres outside, and how far it is from the middle of the roof along the skin */
     const at = (s: Sample, sd: number, i: number, o = 0.9) => { const r = hallOf(s)!, u = PROFILE[i][0] * r.half + (i < 3 ? o : o * 0.5), y = PROFILE[i][1] * r.high + (i > 1 ? o : 0), d = PROFILE[3][0] * r.half, len = [d + 14 + 14 + 17, d + 28, d + 14, d]; return { p: spot(s, sd * u, y), v: sd * len[i] }; };
     put(sheet(s => [at(s, -1, 3), { p: spot(s, 0, hallOf(s)!.high + 1.7), v: 0 }, at(s, 1, 3)]), hull, 'Hallendach');
     for (const sd of side) {
-      put(sheet(s => [at(s, sd, 3), at(s, sd, 2)]), hull, 'Hallenschräge'); put(sheet(s => [at(s, sd, 2), at(s, sd, 1)], i => glazedAt(i, sd)), hull, 'Hallenschräge'); put(sheet(s => [at(s, sd, 2, 0.1), at(s, sd, 1, 0.1)], i => !glazedAt(i, sd)), glass, 'Hallenfenster', false);
+      put(sheet(s => [at(s, sd, 3), at(s, sd, 2)]), hull, 'Hallenschräge'); put(sheet(s => [at(s, sd, 2), at(s, sd, 1)], i => glazedAt(i, sd)), hull, 'Hallenschräge'); const panes = sheet(s => [at(s, sd, 2, 0.1), at(s, sd, 1, 0.1)], i => !glazedAt(i, sd)); if (panes) this.glass.push(panes);
       // the outer wall goes down into the ground, however far that lies below the deck
       put(sheet(s => { const a = at(s, sd, 1), r = hallOf(s)!, b = spot(s, sd * (r.half + 0.9), 0), low = Math.min(b[1] - 2.5, this.o.heightAt(b[0], b[2]) - 2.5); return [a, { p: [b[0], b[1], b[2]], v: a.v + sd * 17 }, { p: [b[0] + s.rx * sd * 1.5, low, b[2] + s.rz * sd * 1.5], v: a.v + sd * (17 + b[1] - low) }]; }), hull, 'Hallenwand');
       // floor from the edge of the road to the wall: level with a deck, a step below dust

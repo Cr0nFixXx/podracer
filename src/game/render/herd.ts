@@ -10,6 +10,7 @@
 // Except for those that say `userData.sways`: the houses of the floating city rise and lean with the sea (2026-12-31 they all left, and the Hufeisenriff
 // ran at 9 pictures per second: 103 ms of drawing calls). Such a piece stays, only the one matrix of its instance is written anew.
 import * as THREE from 'three/webgpu';
+import { blinds, hallOfMesh } from './blinds';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -37,7 +38,7 @@ interface Page { own: Map<string, N>; index: N; corners: number; used: number; i
 interface Lies { page: Page; corner: number; entry: number }
 interface Piece {
   mesh: THREE.Mesh; /** its layers before it stepped aside */ mask: number;
-  /** middle and radius in the world */ x: number; y: number; z: number; r: number;
+  /** middle and radius in the world */ x: number; y: number; z: number; r: number; /** lowest and highest point, and the hall it stands in (blinds.ts) */ low: number; top: number; hall: number;
   /** where it stood when it joined. In full precision: as single floats a place 1 to 2 km from the origin differs from itself by more than the
    *  tenth of a millimetre `gather` allows, and the whole far half of a course left its herds (issue #56) */ at: Float64Array; /** a mesh with a place of its own: that place, as the one instance of it */ place: THREE.InstancedBufferAttribute | null;
   /** a rock of rockKit.ts: it stands still, only WHICH rocks a mesh shows changes */ rock: boolean; /** it rises and leans a little (`userData.sways`) */ sways: boolean;
@@ -94,12 +95,15 @@ class Herd {
 
   /** Once per picture: who is there at all, and who has begun to move and leaves? */
   gather() {
-    const { live, root } = this; live.length = 0; let gone: Piece[] | null = null, i = this.turn++;
+    const { live, root } = this; live.length = 0; let gone: Piece[] | null = null, i = this.turn++, house: THREE.Object3D | null = null, open = false;
+    const shown = (o: THREE.Object3D | null) => { while (o && o !== root && o.visible) o = o.parent; return o === root && root.visible; };
     for (const p of this.pieces) {
       const m = p.mesh as N, w = m.matrixWorld.elements, M = p.at;
       if (p.sways) { let d = 0; for (let k = 0; k < 15; k++) d += Math.abs(w[k] - M[k]); if (d > 1e-4) { M.set(w); (p.place!.array as Float32Array).set(w); p.place!.needsUpdate = true; p.x = w[12]; p.y = w[13]; p.z = w[14]; } }
-      if (Math.abs(w[12] - M[12]) + Math.abs(w[13] - M[13]) + Math.abs(w[14] - M[14]) + Math.abs(w[0] - M[0]) + Math.abs(w[5] - M[5]) + Math.abs(w[10] - M[10]) + Math.abs(w[2] - M[2]) > 1e-4 || (!p.rock && !(i++ & 7) && stampOf(m) !== p.was)) { (gone ??= []).push(p); m.userData.left = stampOf(m) !== p.was ? 'verändert' : 'bewegt'; /* (said by `WHY=1 runde.mjs`) */ continue; } // (whether corners have changed: an eighth of them per picture)
-      if (m.isInstancedMesh && !m.count) continue; let o: THREE.Object3D | null = m; while (o && o !== root && o.visible) o = o.parent; if (o === root && root.visible) live.push(p);
+      const look = (i++ & 7) === 0; if (!look && !m.matrixAutoUpdate) { if (!m.visible || (m.isInstancedMesh && !m.count)) continue; if (m.parent !== house) { house = m.parent; open = shown(house); } if (open) live.push(p); continue; }
+      // (what was put down for good, `matrixAutoUpdate` off, is looked at in every eighth picture only: a station has 3000 such parts)
+      if ((look || m.matrixAutoUpdate) && (Math.abs(w[12] - M[12]) + Math.abs(w[13] - M[13]) + Math.abs(w[14] - M[14]) + Math.abs(w[0] - M[0]) + Math.abs(w[5] - M[5]) + Math.abs(w[10] - M[10]) + Math.abs(w[2] - M[2]) > 1e-4 || (!p.rock && look && stampOf(m) !== p.was))) { (gone ??= []).push(p); m.userData.left = stampOf(m) !== p.was ? 'verändert' : 'bewegt'; /* (said by `WHY=1 runde.mjs`) */ continue; } // (whether corners have changed: an eighth of them per picture)
+      if (m.isInstancedMesh && !m.count) continue; if (shown(m)) live.push(p);
     }
     if (gone) for (const p of gone) this.leave(p);
   }
@@ -107,9 +111,11 @@ class Herd {
   /** what this camera sees */
   private look(camera: THREE.Camera, shade: boolean) {
     const { seen } = this, bits = camera.layers.mask, e = this.eye.setFromMatrixPosition(camera.matrixWorld), P = planesOf(camera); for (const q of seen) q.list.length = 0; seen.length = 0;
+    const B = blinds.now, eyed = !!B && (camera as N).isPerspectiveCamera === true && B.look(camera), sunny = !!B && shade && !(camera as N).isPerspectiveCamera;
     for (const p of this.live) {
       const m = p.mesh; if ((shade && !m.castShadow) || !(p.mask & bits)) continue; const { x, y, z, r } = p;
       if (m.frustumCulled && (P[0] * x + P[1] * y + P[2] * z + P[3] < -r || P[4] * x + P[5] * y + P[6] * z + P[7] < -r || P[8] * x + P[9] * y + P[10] * z + P[11] < -r || P[12] * x + P[13] * y + P[14] * z + P[15] < -r || P[16] * x + P[17] * y + P[18] * z + P[19] < -r || P[20] * x + P[21] * y + P[22] * z + P[23] < -r)) continue;
+      if ((sunny && !B!.shades(p.hall)) || (eyed && B!.hides(x, y, z, r, p.low, p.top, p.hall))) continue;
       const far = p.far = Math.max(0, Math.sqrt((x - e.x) ** 2 + (y - e.y) ** 2 + (z - e.z) ** 2) - r), page = (p.lies ?? this.settle(p)).page; if (!page.list.length) { page.near = far; seen.push(page); } else if (far < page.near) page.near = far; page.list.push(p);
     }
     // Near ones first, so that they hide the others: page by page, and in a page piece by piece. (Neighbours come to lie on the same page.) Ground that
@@ -197,13 +203,14 @@ export function gatherHerds(root: THREE.Object3D, renderer: THREE.WebGPURenderer
   root.updateMatrixWorld(true); const was = new Map<THREE.Mesh, { at: THREE.Matrix4; stamp: number }>();
   root.traverse(o => { if (herdKey(o)) was.set(o as THREE.Mesh, { at: o.matrixWorld.clone(), stamp: stampOf(o as THREE.Mesh) }); });
   const restless = new Set<THREE.Mesh>(); for (const step of Array.isArray(live) ? live : [live]) { step(); root.updateMatrixWorld(true); for (const [m, q] of was) if (m.userData.sways !== true && !m.matrixWorld.equals(q.at)) restless.add(m); }
-  const groups = new Map<string, Piece[]>(), alone = new Map<string, Piece[]>(), c = new THREE.Vector3(), join = (m: Map<string, Piece[]>, key: string, p: Piece) => { (m.get(key) ?? m.set(key, []).get(key)!).push(p); };
+  const groups = new Map<string, Piece[]>(), alone = new Map<string, Piece[]>(), c = new THREE.Vector3(), box = new THREE.Box3(), join = (m: Map<string, Piece[]>, key: string, p: Piece) => { (m.get(key) ?? m.set(key, []).get(key)!).push(p); };
   for (const [mesh, q] of was) {
     const rock = mesh.userData.level !== undefined, sways = mesh.userData.sways === true; if (restless.has(mesh) || (!rock && stampOf(mesh) !== q.stamp)) continue; const key = herdKey(mesh); if (!key) continue;
     const im = mesh as unknown as THREE.InstancedMesh; let s = mesh.geometry.boundingSphere; if (im.isInstancedMesh && mesh.frustumCulled) { im.computeBoundingSphere(); s = im.boundingSphere; } else if (!s) { mesh.geometry.computeBoundingSphere(); s = mesh.geometry.boundingSphere; }
     // (one that sways has a place of its own in any case, and room to lean)
-    if (sways) { const k = herdKey(mesh, true), e = mesh.matrixWorld.elements; if (k) join(alone, k, { mesh, mask: mesh.layers.mask, x: e[12], y: e[13], z: e[14], r: (s!.radius + s!.center.length()) * mesh.matrixWorld.getMaxScaleOnAxis() + 1, at: Float64Array.from(e), place: null, rock: false, sways: true, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 }); continue; }
-    c.copy(s!.center).applyMatrix4(mesh.matrixWorld); join(groups, key, { mesh, mask: mesh.layers.mask, x: c.x, y: c.y, z: c.z, r: s!.radius * mesh.matrixWorld.getMaxScaleOnAxis(), at: Float64Array.from(mesh.matrixWorld.elements), place: null, rock, sways: false, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 });
+    if (sways) { const k = herdKey(mesh, true), e = mesh.matrixWorld.elements; if (k) join(alone, k, { mesh, mask: mesh.layers.mask, x: e[12], y: e[13], z: e[14], r: (s!.radius + s!.center.length()) * mesh.matrixWorld.getMaxScaleOnAxis() + 1, low: -1e9, top: 1e9, hall: 0, at: Float64Array.from(e), place: null, rock: false, sways: true, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 }); continue; }
+    c.copy(s!.center).applyMatrix4(mesh.matrixWorld); const R = s!.radius * mesh.matrixWorld.getMaxScaleOnAxis(); if (im.isInstancedMesh) { box.min.y = c.y - R; box.max.y = c.y + R; } else { if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox(); box.copy(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld); }
+    join(groups, key, { mesh, mask: mesh.layers.mask, x: c.x, y: c.y, z: c.z, r: R, low: box.min.y, top: box.max.y, hall: hallOfMesh(mesh), at: Float64Array.from(mesh.matrixWorld.elements), place: null, rock, sways: false, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 });
   }
   // Whoever found nobody at its own place, or only a few, may still be drawn as an instance. (A deck and its shaft were a herd of two: 388 of them on the
   // Hufeisenriff, each as dear as a single mesh.)

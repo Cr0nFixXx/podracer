@@ -81,6 +81,7 @@ export class MeshLevels {
   update(eye: THREE.Vector3, bias = 1) {
     const per = this.pixel * OFF / Math.max(0.35, bias > 1 ? Math.sqrt(bias) : bias); if (per === this.last && eye.distanceToSquared(this.eye) < 2.25) return; this.last = per; this.eye.copy(eye); const { c } = this;
     for (const t of this.items) {
+      if (!t.mesh.visible) continue; // (put away because of its distance: when it comes back it is still far off, and the next step of the eye sets it right)
       const im = t.mesh as THREE.InstancedMesh; if (im.isInstancedMesh && im.instanceMatrix.version !== t.version) { t.version = im.instanceMatrix.version; t.balls = ballsOf(t.mesh); }
       const w = t.mesh.matrixWorld, k = w.getMaxScaleOnAxis(), B = t.balls; let d = 1e9;
       for (let i = 0; i < B.length; i += 4) { c.set(B[i], B[i + 1], B[i + 2]).applyMatrix4(w); const q = Math.sqrt((c.x - eye.x) ** 2 + (c.y - eye.y) ** 2 + (c.z - eye.z) ** 2) - B[i + 3] * k; if (q < d) { d = q; if (d <= 0) break; } }

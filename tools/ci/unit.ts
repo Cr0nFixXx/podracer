@@ -1,3 +1,5 @@
+import { fieldsOf, PER, SetCull } from '../../src/game/render/setCull';
+import { HallSight } from '../../src/game/courses/moonSight';
 import { hallOf, hallDist, indoors, moonHalls, SIDE as HALL_SIDE } from '../../src/game/courses/moonPlan';
 import { openKit, type KitBlock } from '../../src/game/kitPack';
 import path from 'node:path';
@@ -7968,6 +7970,40 @@ test('halls: most of a lap on the prison moon lies inside the station, and no ha
     // no other road runs through one: where a branch comes near, it passes well above the roof or deep below the floor
     for (const p of td.paths.slice(1)) p.samples.forEach((s, i) => { if (i % 4 || wall(s.x, s.z) > -2) return; const near = S.reduce((a, q) => { const d = (q.x - s.x) ** 2 + (q.z - s.z) ** 2; return d < a[0] ? [d, q.y, hallOf(q)?.high ?? 0] as [number, number, number] : a; }, [1e12, 0, 0] as [number, number, number]), up = s.y - near[1]; ok(up > near[2] + 4 || (s.roof > 0 && up + s.roof < -5), `${def.id}: path ${p.id} runs through a hall at sample ${i} (${up.toFixed(0)} m above its floor)`); });
   }
+});
+
+test('halls: nothing in plain view is left out, and most of what the walls hide is', () => {
+  const pane = (n: number, b: number, sd: number) => ((b + (sd > 0 ? 1 : 0) + n) % 4) < 2;
+  for (const def of TRACKS.filter(t => t.theme === 'oovo')) {
+    const td = trackOf(def.id), H = moonHalls(td), S = td.main.samples, N = S.length, W = (i: number) => S[((i % N) + N) % N], sight = new HallSight(td, H, (n, i, sd) => pane(n, Math.floor((i - H[n].from) / 12), sd)), r = mulberry32(77); let seen = 0, gone = 0, asked = 0, through = 0;
+    for (const [n, h] of H.entries()) for (let k = 0; k < 14; k++) {
+      // an eye anywhere over the road of this hall
+      const i = h.from + 2 + Math.floor(r() * (h.to - h.from - 4)), s = W(i), u = (r() * 2 - 1) * s.hw * 0.9, ex = s.x + s.rx * u, ey = s.y + s.ramp + 3 + r() * 9, ez = s.z + s.rz * u; ok(sight.stand(ex, ey, ez) && sight.hall === n, `${def.id}: an eye in hall ${n} at ${i} was found in ${sight.hall}`);
+      const inside = (x: number, z: number) => { for (let j = h.from; j <= h.to; j += 2) { const q = W(j), a = (x - q.x) * q.tx + (z - q.z) * q.tz; if (Math.abs(a) < 2.6 && Math.abs((x - q.x) * q.rx + (z - q.z) * q.rz) < hallOf(q)!.half - 0.5) return true; } return false; };
+      const clear = (x: number, z: number) => { const d = Math.hypot(x - ex, z - ez), m = Math.ceil(d / 3); for (let t = 1; t < m; t++) if (!inside(ex + (x - ex) * t / m, ez + (z - ez) * t / m)) return false; return true; };
+      for (let q = 0; q < 24; q++) {
+        const j = h.from + Math.floor(r() * (h.to - h.from)), t = W(j), v = (r() * 2 - 1) * (hallOf(t)!.half - 2), x = t.x + t.rx * v, z = t.z + t.rz * v, y = t.y + t.ramp + r() * 20, hid = sight.hides(x, y, z, 1.5, y - 1.5, y + 1.5, n + 1); asked++;
+        if (clear(x, z)) { seen++; ok(!hid, `${def.id}: hall ${n}, eye at ${i}, ball at ${j} (${Math.hypot(x - ex, z - ez).toFixed(0)} m) is in plain view and was left out`); } else if (hid) gone++;
+      }
+      // a boulder on the ground 60 to 300 m beside the hall is never to be seen over the sill, unless the look goes out by a gate
+      const a = r() * 6.283, d = 110 + r() * 250, x = ex + Math.cos(a) * d, z = ez + Math.sin(a) * d; if (!inside(x, z)) { if (sight.hides(x, s.y, z, 4, s.y - 4, s.y + 4, -1)) gone++; else through++; asked++; }
+      // the planet and everything else high above stays in the panes: straight up there is always a roof, but not in every direction
+    }
+    ok(seen > 200, `${def.id}: only ${seen} balls in plain view, the test says nothing`); ok(gone > 60, `${def.id}: ${gone} of ${asked} left out, the walls hide hardly anything`); void through;
+    // from outside: a cell in the middle of a long hall is hidden, one right behind the gate is not while one looks in
+    const long = H.reduce((a, h) => (h.to - h.from > a.to - a.from ? h : a)), n = H.indexOf(long), g = W(long.from), E = [g.x - g.tx * 60, g.y + g.ramp + 5, g.z - g.tz * 60], near = W(long.from + 20), mid = W(Math.round((long.from + long.to) / 2)); sight.stand(E[0], E[1], E[2]);
+    if (sight.hall < 0) { ok(!sight.hides(near.x, near.y + 4, near.z, 6, near.y - 2, near.y + 10, n + 1), `${def.id}: what stands behind the gate is not drawn`); ok(sight.hides(mid.x + mid.rx * 4000, mid.y + 4, mid.z + mid.rz * 4000, 6, mid.y - 2, mid.y + 10, n + 1), `${def.id}: a part far beside the gate is drawn`); }
+    eq(sight.hides(mid.x, mid.y, mid.z, 50, mid.y - 9, mid.y + 40, 0), false, `${def.id}: the hull of a hall seen from outside is left out:`);
+  }
+});
+
+test('copies all over a course: every copy lies in one field, a set that moves has none, one with a ball of its own is left alone', () => {
+  const r = mulberry32(5), geo = new GPU3.BoxGeometry(2, 3, 4), put = (n: number) => { const im = new GPU3.InstancedMesh(geo, new GPU3.MeshBasicMaterial(), n), m = new GPU3.Matrix4(); for (let i = 0; i < n; i++) im.setMatrixAt(i, m.makeTranslation(r() * 3000 - 1500, r() * 40, r() * 3000 - 1500)); im.position.set(10, -5, 3); im.updateMatrixWorld(); return im; };
+  const im = put(900), F = fieldsOf(im), m = new GPU3.Matrix4(), p = new GPU3.Vector3(); ok(F.length / PER > 300 && F.length / PER < 901, `${F.length / PER} fields`);
+  for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); p.setFromMatrixPosition(m).add(im.position); let home = false; for (let k = 0; k < F.length && !home; k += PER) home = Math.hypot(F[k] - p.x, F[k + 1] - p.y, F[k + 2] - p.z) + 2.69 <= F[k + 3] + 1e-6 && p.y - 2.69 >= F[k + 4] - 1e-6 && p.y + 2.69 <= F[k + 5] + 1e-6; ok(home, `copy ${i} lies in no field`); }
+  const sets = new SetCull(), ask = (q: GPU3.InstancedMesh, n: number) => { let f: Float64Array | null = null; for (let i = 0; i < n; i++) f = sets.fields(q); return f; };
+  eq(ask(im, 30), null, 'after 30 questions:'); eq(ask(im, 30)!.length, F.length, 'after 60:'); im.instanceMatrix.needsUpdate = true; eq(ask(im, 5), null, 'a copy has moved:'); ok(ask(im, 60), 'it stands again'); im.position.x += 1; im.updateMatrixWorld(); eq(ask(im, 5), null, 'the whole set has moved:');
+  const flock = put(20); flock.boundingSphere = new GPU3.Sphere(new GPU3.Vector3(), 9000); eq(ask(flock, 90), null, 'its ball was drawn larger by hand:'); const live = put(20); live.instanceMatrix.setUsage(GPU3.DynamicDrawUsage); eq(ask(live, 90), null, 'its places are written in every picture:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

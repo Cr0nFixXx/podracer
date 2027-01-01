@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu';
+import { blinds, hallOfMesh, type Blinds } from './render/blinds';
+import { PER, SetCull } from './render/setCull';
 import { trackTiles } from './trackMesh';
 
 // Four horizontal perspective faces. Each bin spans a range of slopes, not
@@ -91,13 +93,13 @@ export class RidgeMask {
 }
 
 type Submit = Parameters<T.StandardDrawingPipeline['pushRenderItem']>;
-const identity = new T.Matrix4();
+const identity = new T.Matrix4(), ball = new T.Sphere();
 
 /** Three's ordinary sphere test runs first. Only the two race cameras use
  * this additional test; the mirror and every shadow pass retain their own
  * projection, full geometry, caster flags and layers. */
 export class CoursePipeline extends T.StandardDrawingPipeline {
-  private active = false;
+  private readonly sets = new SetCull(); private active = false; /** the walls round the camera, when they hide anything */ private blind: Blinds | null = null;
   private readonly mask = new RidgeMask();
   private readonly ground: T.Mesh[] = [];
   readonly stats = { rejected: 0, hidden: 0, trimmed: 0 };
@@ -111,7 +113,8 @@ export class CoursePipeline extends T.StandardDrawingPipeline {
 
   override begin(camera: T.Camera, context: unknown) {
     super.begin(camera, context);
-    this.active = false;
+    // (a lamp of the race looks as well: what a wall hides from it throws no shadow in its light)
+    this.active = false; this.blind = camera instanceof T.PerspectiveCamera && blinds.now?.look(camera) ? blinds.now : null;
     if (!(camera instanceof T.PerspectiveCamera) || !this.views.includes(camera)) return;
     this.active = true;
     this.stats.rejected = this.stats.hidden = this.stats.trimmed = 0;
@@ -129,6 +132,15 @@ export class CoursePipeline extends T.StandardDrawingPipeline {
         }
       }
     }
+  }
+
+  /** Outside the picture (of any camera, the shadow maps too), or behind the wall of a hall. Copies all over the course count field by field. */
+  override isCulled(o: T.Object3D, camera: T.Camera): boolean {
+    if (super.isCulled(o, camera)) return true; const m = o as T.Mesh & { boundingSphere?: T.Sphere | null }, B = this.blind; if (!o.frustumCulled || !m.geometry || (camera as T.Camera & { isArrayCamera?: boolean }).isArrayCamera) return false;
+    const F = (o as T.InstancedMesh).isInstancedMesh && !o.userData.herd ? this.sets.fields(o as T.InstancedMesh) : null;
+    if (F) { const hall = B ? hallOfMesh(m) : 0; for (let i = 0; i < F.length; i += PER) { ball.center.set(F[i], F[i + 1], F[i + 2]); ball.radius = F[i + 3]; if (this._frustum.intersectsSphere(ball) && !B?.hides(F[i], F[i + 1], F[i + 2], F[i + 3], F[i + 4], F[i + 5], hall)) return false; } return true; }
+    if (!B) return false; const s = m.boundingSphere ?? m.geometry.boundingSphere; if (!s) return false; ball.copy(s).applyMatrix4(o.matrixWorld);
+    return B.hides(ball.center.x, ball.center.y, ball.center.z, ball.radius, ball.center.y - ball.radius, ball.center.y + ball.radius, hallOfMesh(m));
   }
 
   private outside(box: T.Box3) {
