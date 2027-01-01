@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 01.01. | [Gefängnismond](2027-01-01-gefaengnismond.md) | Beide Mondstrecken vorher und nachher, Messung von Umgebungslicht und offenem Fels |
 | 31.12. | [Ando Prime: geschlossener Fels, Druckmodule statt Holz](2026-12-31-ando-prime-geschlossen.md) | Offener Fels aus Fahrersicht gemessen: 2,4 und 2,7 % auf 0,02 und 0,01 %, vorher und nachher an vier Stellen. Urteil des Auftraggebers offen |
 | 31.12. | [Kronendach-Ring neu: Kalkgebirge, Baumleute, drei Höhlen](2026-12-31-kronendach-ring.md) | Vorher und nachher an acht Stellen, zwölf Blicke in die Höhlen, Dampf nach dem Regen. Urteil des Auftraggebers offen |
 | 31.12. | [Deko, die man sieht, glatte Grate, befahrbare Lichtungen](2026-12-31-deko-grate-lichtungen.md) | Vergleich am Frostspalt-Ring, 14 km Dschungelfluss-Sprint mit offenen Seiten, Modultest `glades` |

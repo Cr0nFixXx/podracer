@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `f75a9b0`
+**Last Successful Commit:** `6adefbf`
 
 **Remote:** `origin`
 
@@ -125,11 +125,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2P
+**Step:** 2R
 
-**Status:** `FAILED`
+**Status:** `IN_PROGRESS`
 
-Sitzung 73. Die Arbeit der unterbrochenen Sitzung 72 lag nur in `/root/w72` auf beiden Render-Sandboxes und ist gesichert: Röhren des Gefängnismonds (`courses/moonTube.ts`), Stahldeck, Portale und Lampen in Weiß statt Orange. Ein Modultest ist noch rot (Fuge im Stahldeck).
+Sitzung 73. Die Arbeit der unterbrochenen Sitzung 72 lag nur in `/root/w72` auf beiden Render-Sandboxes und ist gesichert (`720af9d`). **2Q (Gefängnismond) ist gebaut und geprüft** (`6adefbf`), das Urteil des Auftraggebers ist per Issue angefragt, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md). Beim Durchsehen behoben: aufgeschnittene Felsbrocken vor der Kamera, violette Klumpen, blaue Schatten (die gebackene Umgebung war 4,5-mal so blau wie rot), flackernde Querfugen im Stahldeck. Lampenfarbe auf dem Boden: bei den Agenten von Teil 3 angefragt (`userData.light` an den Lampen liegt schon bereit). Issue #58 ist erledigt.
+
+**2R (Kristallwelt) begonnen:** Eis, dunkler Fels und Schnee statt Violett, 52 statt 600 Kristallgruppen, keine schwebenden Kristalle, Höhlen im Gletschereis, Schneefegen, Eisnebel und Blizzard statt Regen und Gewitter. Untergrund-Kennungen und Standardwetter sind gleich, Haftung und Tempo damit unverändert. Gearbeitet wird in `/root/w72` auf beiden Render-Sandboxes.
 
 Sitzung 72. Die Arbeit der unterbrochenen Sitzung 71 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert (`5d88385`): Beginn von **2Q, Gefängnismond** mit 24 eigenen Bauteilen aus Blender (`tools/blender/haft.py`, `haftmond.json`), Verteilung `courses/moon.ts`, schwarzer Himmel mit Asteroidengürtel, Stahldeck. Gearbeitet wird in `/root/w72` auf beiden Render-Sandboxes.
 
@@ -201,7 +203,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-`gates.sh` für den Commit dieses Standes auf der CPU-Sandbox, Ergebnis eintragen. Danach 2Q fortsetzen: Röhren, Tunnel und Fahrbahn des Mondes (Stahldeck wirkt noch wie Pflaster, Röhren sind fast schwarz), dann Bilder beider Strecken und Issue an den Auftraggeber. Antworten in #48, #50, #33 lesen.
+2R: Bilder beider Kristallstrecken ansehen (`/root/eis73.sh <name> "<Ansichten>" "<Ansichten>"` auf der GPU-Sandbox), Mängel beheben, dann `gates.sh`. Danach 2RA und 2RB: eigener Bausatz aus Blender (Hallen der Stille, Expeditionslager, Schiff im Eis). Antworten in den offenen Issues lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -588,7 +590,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T02:26Z | 2Q | `THIS` | npm run check auf dem gesicherten Arbeitsbaum (CPU-Sandbox) | FAIL | 1 Test: „industrial plates have staggered joints“, `oovoRoad` hat eine durchgehende Fuge (208 Texel in Zeile 0). |
+| 2027-01-01T03:13Z | 2Q | `6adefbf` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
+| 2027-01-01T03:04Z | 2Q | `6adefbf` | `loch.ts`, beide Mondstrecken, 561 Blicke (GPU-Sandbox) | PASS | Im Mittel 0,17 und 0,09 %. Die vier höchsten Werte (bis 7,5 %, Nebenweg 4) zeigen im Bild geschlossenen Fels. |
+| 2027-01-01T03:07Z | 2Q | `6adefbf` | Zehn Ansichten alt gegen neu, Ultra, WebGPU (GPU-Sandbox) | PASS | 0 Meldungen, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md). |
+| 2027-01-01T02:26Z | 2Q | `720af9d` | npm run check auf dem gesicherten Arbeitsbaum (CPU-Sandbox) | FAIL | 1 Test: „industrial plates have staggered joints“, `oovoRoad` hat eine durchgehende Fuge (208 Texel in Zeile 0). |
 | 2027-01-01T02:07Z | 2P, 2Q | `f75a9b0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
 | 2027-01-01T02:08Z | 2P | `f75a9b0` | `gleich.sh` reef 8, 36, 61, 84 %: Bild mit Herden gegen dasselbe Bild ohne (GPU-Sandbox) | PASS | Jedes Teil am selben Platz, Unterschiede nur an Kanten (Glättung). |
 | 2027-01-01T01:53Z | 2P | `f75a9b0` | `runde.mjs reef 20 webgpu high` vorher und nachher (GPU-Sandbox) | PASS | 9,0 auf 21,3 Bilder/s, Zeichnen 103,3 auf 37,9 ms, 2.053 auf 623 Geometrien, Zielpunkt gleich. |
@@ -956,7 +961,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2Q: Arbeit der unterbrochenen Sitzung 72 gesichert (Röhren und Stahldeck des Gefängnismonds, Zwischenstand).
+- **`THIS`:** 2Q: Bericht und Belegbilder zum Gefängnismond.
+- **`6adefbf`:** 2Q: Drucktüren und Signallampen, Felsbrocken mit Bruchflächen, neutrales Umgebungslicht.
+- **`720af9d`:** 2Q: Arbeit der unterbrochenen Sitzung 72 gesichert (Röhren und Stahldeck des Gefängnismonds, Zwischenstand).
 - **`f75a9b0`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
 - **`5d88385`:** 2Q: Arbeit der unterbrochenen Sitzung 71 gesichert.
 - **`c755bb70de8d68945473476a7074dab84d759def`:** 2P: Keine Bauten mehr auf Brücken, Strand sandfarben mit Gezeitenpfützen.
