@@ -121,9 +121,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZM
 
-**Status:** `PENDING_CHECKS` für `THIS`. 3ZZN ist `VERIFIED` (`fea6b0b`), die Antwort steht in Issue 53.
+**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine (Start 01.01. 18:54, rund 24 min). 3ZZN ist `VERIFIED` (`fea6b0b`). Beide Nachrichten stehen in Issue 53.
 
-- **Sitzung 39, 3ZZM, GPT-01 im Spiel:** 21 Teile aus Blender, neue Düse `jet` mit 20 Lamellen, alter Entwurf als „Klassik“, „Vollverkleidung“ am Heck. 86.946 Dreiecke auf „Hoch“, 441.758 auf „Ultra“. [Bericht](docs/verlauf/teil3/2027-01-01-gpt.md)
+- **Sitzung 39, FAIL von `b2b03aa`:** rot: FAIL Düsen: Die Düse `jet` mit 20 Lamellen war der des Cinder zu ähnlich. Jetzt 26. Mit 7 und 9 Lamellen und mit `lance` fällt der Test ebenfalls durch. **Vor der Pflichtprüfung eines neuen Racers auch `Düsen` fahren**, nicht nur `nozzle`.
+- **Sitzung 39, 3ZZM, GPT-01 im Spiel:** 21 Teile aus Blender, neue Düse `jet` mit 26 Lamellen, alter Entwurf als „Klassik“, „Vollverkleidung“ am Heck. 87.618 Dreiecke auf „Hoch“, 445.910 auf „Ultra“. [Bericht](docs/verlauf/teil3/2027-01-01-gpt.md)
 - **Sitzung 39, 3ZZM, offen:** Pumpen, Flaschen und Regler des Innenlebens finden am Brenner keinen Platz (`ohne Platz` in `/root/bl/z_<n>.log`). Anderer Ort oder kleinere Teile nötig.
 - **Sitzung 39, Falle:** Nie zwei Testläufe in dieselbe Ergebnisdatei schreiben (`gruppen.sh` nutzt `<datei>.tmp`), sie wird unbrauchbar.
 - **Sitzung 39, Urteil des Auftraggebers (Issue 53, 01.01. 17:09):** „sehr gut bin nur noch nicht mit den klappen zufrieden. die austauschbaren klappen sehen noch nicht gut aus, besonders Siebblech und Lamellen.“ Kam nach dem letzten Plan und geht deshalb vor GPT-01.
@@ -405,7 +406,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 01.01. 18:26 | 3ZZM | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 18:54 | 3ZZM | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 01.01. 18:51 | 3ZZM | Arbeitsstand | Audit GPT-01, Gruppen `Düsen`, `nozzle`, `Eigene Bauart`, `Abgasstrahl` | PASS | 26 Lamellen |
+| 01.01. 18:48 | 3ZZM | `b2b03aa` | `gates.sh` am Stück, CPU-Maschine | FAIL | FAIL Düsen: Netz, `harness:build` und `build:web` grün |
 | 01.01. 18:25 | 3ZZM | Arbeitsstand | Audit, `tsc`, Gruppen `Innenleben`, `Eigene Bauart`, `nozzle`, `Beschriftung`, `Ohne Karosserie`, `Hangar`, lose Teile nur GPT-01 | PASS | erste Läufe FAIL in fünf Gruppen, alle an der Konstruktion behoben |
 | 01.01. 18:05 | 3ZZN | `fea6b0b` | `gates.sh`, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün, 24 min. Testteil 1/5 bei 4.321 MB abgebrochen, allein wiederholt und bestanden |
 | 01.01. 17:38 | 3ZZN | Arbeitsstand | Gruppe `Klappen: one from the shelf`, Audit aller 26, `Lager`, `Ohne Karosserie`, `Bruchteil`, `Blender`, `tsc` | PASS | erste Läufe FAIL: bis zu 2,6 % umgestülpte Dreiecke am Cicada und VORTEX, in der Konstruktion behoben |
@@ -644,7 +647,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZM: GPT-01 neu (Kältemaschine), Quittung für `fea6b0b`
+- `THIS` 3ZZM: Düse des GPT-01 mit 26 Lamellen, `b2b03aa` nicht bestanden
+- `b2b03aa` 3ZZM: GPT-01 neu (Kältemaschine), Quittung für `fea6b0b`
 - `fea6b0b` 3ZZN: Austauschbare Klappen neu (Wabengitter, Pfeillamellen, Krallen), vier Zuschnitte je Bauart
 - `5953a59` Bildrate auf „Ultra“ gegen `c9efcea`
 - `03dd449` Quittung für `2b9cfb7`, Entwurf GPT-01

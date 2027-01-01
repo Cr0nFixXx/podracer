@@ -45,7 +45,7 @@ const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', 
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
-  gpt01:   { style: 'jet',     finish: 1, n: 20 },        // many slim flaps, cold metal, worked by rods from a ring like the tubes of its cooler
+  gpt01:   { style: 'jet',     finish: 1, n: 26 },        // many slim flaps, cold metal, worked by rods from a ring like the tubes of its cooler
   kestrel: { style: 'teeth',   finish: 2, n: 15 },        // long smooth flaps, blunt teeth at the end
   manta:   { style: 'vector2d', finish: 1, petals: 6, lenScale: 1.55, restTaper: 0.84, ridge: 0.072, tier: 0.10 },
   aurora:  { style: 'ejector', finish: 0, n: 20 },        // two nozzles inside each other, cold air between them
