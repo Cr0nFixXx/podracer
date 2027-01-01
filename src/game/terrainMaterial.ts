@@ -399,7 +399,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.bump) {
     const dec = (t: N) => t.xyz.mul(2).sub(1);
     const nFade = ssInv(750.0, 140.0, dist); // distance normal attenuation eliminates horizon specular shimmer
-    let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(o.cold ? mix(float(0.85), float(0.34), smoothstep(45, 210, length(positionView))) /* (2LW: a whole mountainside in one look, its relief repeated like bricks) */ : 0.85));
+    let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(o.cold ? mix(float(0.85), float(0.34), smoothstep(45, 210, length(positionView))) /* (2LW: a whole mountainside in one look, its relief repeated like bricks) */.mul(cold?.lean ? cold.ice.mul(0.8).oneMinus() : float(1)) /* (2LZG: the grain of rock on ice made plaster of it) */ : 0.85));
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(faceF ? microF.mul(oneMinus(faceF)) : microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN); if (grain) nxy = nxy.add(grain.xy.mul(2).sub(1).mul(grainF).mul(0.7).mul(oneMinus(faceF))).add(face.xy.mul(2).sub(1).mul(faceF).mul(0.6));
@@ -420,7 +420,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
       nxy = nxy.mul(oneMinus(settleEdge(sp.y, basinBias, resolved).mul(flat).mul(0.942)));
     }
     // (2LZC: the relief of the rock fits its distance, so it may stay on far summits; under snow it is gone)
-    const stony = sharp ? sharp.lean.mul(wK).mul(ssInv(5200.0, 1500.0, dist)).mul(cold ? oneMinus(cold.snow.mul(0.86)) : ledgeW.mul(0.6).oneMinus()) : undefined;
+    const stony = sharp ? sharp.lean.mul(wK).mul(ssInv(5200.0, 1500.0, dist)).mul(cold ? oneMinus(cold.snow.mul(0.86)).mul(cold.lean ? cold.ice.oneMinus() : float(1)) : ledgeW.mul(0.6).oneMinus()).add(cold?.lean ? cold.lean.mul(cold.ice).mul(wK) : vec3(0)) : cold?.lean ? cold.lean.mul(cold.ice).mul(wK) : undefined;
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)), stony);
   }
 

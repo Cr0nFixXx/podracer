@@ -49,6 +49,13 @@ function edges(td: TrackData) {
   return (x: number, z: number) => { let d = 100; const a = Math.floor(x / C), b = Math.floor(z / C); for (let i = a - 4; i <= a + 4; i++) for (let j = b - 4; j <= b + 4; j++) for (const s of cells.get(key(i, j)) ?? []) d = Math.min(d, Math.hypot(s.x - x, s.z - z) - s.hw); return d; };
 }
 
+/** height of the foot of a part on dry land: it follows the lowest of five points, is lifted by what its foundations allow and stays under the road.
+ *  The probe and the tests ask the same function (2MX: the height of the land in the middle alone said nothing about what one sees from the road). */
+export function footOf(s: Stand, q: Sample, heightAt: (x: number, z: number) => number): number {
+  const r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5, road = q.y + q.ramp - s.side * q.hw * q.bank;
+  return Math.max(Math.min(mid, low + 4) - 0.3, Math.min(low + (LIFT[s.part] ?? 0) * s.k, road - 2.5));
+}
+
 export function tideStands(td: TrackData): Stand[] {
   let out = seen.get(td); if (out) return out; out = []; seen.set(td, out); if (!PLANS[td.def?.id]) return out;
   const plan = PLANS[td.def.id], S = td.main.samples, N = S.length, closed = td.def.type === 'circuit', list = out, edge = edges(td), at = (i: number) => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
@@ -105,8 +112,8 @@ export class Gezeitenkueste extends CourseSet {
     for (const s of tideStands(td)) {
       if (!s.part) continue; const q = S[s.i];
       if (s.part === plan.gate) { const m = this.show(s.part, s.k); if (!m) continue; m.position.set(s.x, q.y + q.ramp, s.z); m.rotation.y = s.yaw + (h2(s.i, 3) > 0.5 ? Math.PI : 0); this.stay(m, 2800); continue; }
-      const r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5, deep = Math.max(...ground) < this.sea - 1.1;
-      const m = this.show(s.part, s.k); if (!m) continue; const road = q.y + q.ramp - s.side * q.hw * q.bank, base = Math.max(Math.min(mid, low + 4) - 0.3, this.sea + (s.part === 'kreidenadel' ? -0.6 : s.part === 'segelturm' || s.part === 'gezeitenwerk' || s.part === 'tribuene' ? 0.5 : -1.2 * s.k)), y = FLOATS.has(s.part) && deep && road < this.sea + 7 ? this.sea + 0.35 : Math.max(base, Math.min(low + (LIFT[s.part] ?? 0) * s.k, road - 2.5)); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; if (s.part === plan.walls[0]) { m.scale.y = s.k * (0.72 + 0.62 * h2(s.i, 63)); if (h2(s.i, 64) > 0.55) m.rotation.y += Math.PI; } // (no two stretches of cliff are alike: another height, or the side away from the paths)
+      const r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), deep = Math.max(...ground) < this.sea - 1.1;
+      const m = this.show(s.part, s.k); if (!m) continue; const road = q.y + q.ramp - s.side * q.hw * q.bank, wet = this.sea + (s.part === 'kreidenadel' ? -0.6 : s.part === 'segelturm' || s.part === 'gezeitenwerk' || s.part === 'tribuene' ? 0.5 : -1.2 * s.k), y = FLOATS.has(s.part) && deep && road < this.sea + 7 ? this.sea + 0.35 : Math.max(footOf(s, q, heightAt), wet); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; if (s.part === plan.walls[0]) { m.scale.y = s.k * (0.72 + 0.62 * h2(s.i, 63)); if (h2(s.i, 64) > 0.55) m.rotation.y += Math.PI; } // (no two stretches of cliff are alike: another height, or the side away from the paths)
       this.stay(m, FAR[s.part] ?? (s.part === plan.tower || s.part === plan.walls[0] ? 3400 : 1300)); if (FLOATS.has(s.part) && deep && y < this.sea + 1) this.afloat.push({ m, y, beat: h2(s.i, 61) * 6.28, roll: 0.014, yaw: s.yaw });
       if (s.part === 'gezeitenwerk') { const w = this.show('gezeitenrad', s.k); if (w) { w.position.set(s.x, y + 12.4 * s.k, s.z); w.rotation.order = 'YXZ'; w.rotation.y = s.yaw; this.stay(w, 2200); this.wheels.push({ m: w, speed: (h2(s.i, 62) > 0.5 ? 1 : -1) * 0.22 }); } }
       if (s.part === 'tribuene') { const seats: Seat[] = []; for (let k = 0; k < 5; k++) for (let z = -15.6; z <= 15.6; z += 0.82) seats.push({ x: 3.2 - 2.1 * k, y: 6.18 + 1.2 * k + (h2(k, z) > 0.62 ? -0.35 : 0.06), z, yaw: PIH, stand: h2(k, z) > 0.62 } as Seat); const g = new THREE.Group(); g.position.copy(m.position); g.rotation.y = s.yaw; g.scale.setScalar(s.k); this.group.add(g); this.people(seats, g, 0.72, s.i); }

@@ -236,10 +236,13 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Loser Boden auf gepresstem Schnee stört:** `aggregate` und `puddles` sind auf Ilum 0, `roadChips` bekommt Dichte 0. Sonst liegen dunkle Ovale auf der Bahn.
 - **Glas, Kristall und Klareis in Blender mit Stoffart 3,** nicht 0. Art 0 ist Lack und bekommt abgeplatzte Stellen.
 - **Keine Klamm und kein Stollen unter einer Hochbahn,** gleich wie hoch sie liegt (`alts:`). Erst die Klamm wählen, dann mit `gabeln.ts keep=…` Hochbahnen suchen, die sie nicht kreuzen.
+- **Eis besteht aus Lagen und Klüften, nicht aus Wolken** (01.01.2027, 2LZG): `oldIce` in [glacier.ts](../../src/game/render/glacier.ts) liefert sie für Gewölbe und Wände. Jede Kante höchstens so breit wie ein Bildpunkt (`fwidth`), Streifen unter drei Bildpunkten ausblenden. Kluftflächen nur wenig biegen, sonst zacken sie wie Marmor. Eis trägt sein eigenes Relief (`lean`), nie das von Fels.
 - **Eishöhlen bei Nacht ansehen:** `glacierVault` leuchtet selbst, bei langer Belichtung wird die Höhle sonst weiß.
 
 ## Malastare und Mustafar (30.12.2026, 2MR, 2NR)
 
+- **Wo die Bahn auf einem Damm liegt, sieht man vom Land daneben nichts** (01.01.2027, 2MX). Dazu verdeckt der Felsrand alles unter fünf Metern. Vor dem Setzen `tools/ci/malorte.ts methane <teil:höhe> frei` laufen lassen: Es nennt je Ort Fuß und Oberkante über der Bahn und jede freie Stelle. Die Oberkante muss 8 m erreichen. Nur `footOf` in [aquilaris.ts](../../src/game/courses/aquilaris.ts) kennt die Höhe, auf der ein Ort wirklich steht.
+- **Kanten im Blender-Fels breiter als eine Masche** (01.01.2027, 2MX): Eine Lippe schmaler als das Netz wird zur Treppe aus Kästen. Stoffe einer Wand nach Ort und großen Zonen wählen, nie nach der Neigung der einzelnen Fläche, sonst liest man Ziegel.
 - **Erzählorte gehören auf ebenes Land auf Pistenhöhe** (31.12.2026, 2MT): Abschnitte mit `tools/ci/eben.ts <strecke>` suchen. Zwei Meter tiefer verschwinden sie hinter der Böschung. In `extra` die letzte Zahl auf 25 setzen, sonst rückt eine Felswand davor. Reicht ein Teil weit nach +x, den Abstand danach wählen.
 - **Ein Belag aus Platten braucht einen gemeinsamen Ton** (31.12.2026, 2MS): Je Platte höchstens 7 % Helligkeit zufällig, nie die Farbe. Rost, Staub und Abrieb kommen aus Rauschen, das über die Fugen läuft. Hängt die Farbe an der Nummer der Platte, entsteht ein Fliesenmuster.
 - **Feines Korn nie aus einer einzelnen Lage Rauschen unter 1 m Kachel:** Zwei Lagen gegeneinander drehen und mit breiterem Rauschen verziehen, sonst sieht man die Wiederholung.

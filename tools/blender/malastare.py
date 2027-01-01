@@ -21,6 +21,7 @@ T.MATS += [('mennige', 0x8a3f2a, .62, 0, 0), ('mennige2', 0x6d3324, .68, 0, 0), 
            ('oelfels', 0x3a372f, .6, 2, 0), ('oelfels2', 0x4c473b, .74, 2, 0), ('sud', 0x4d5529, .07, 0, 0), ('natrium', 0xffb648, 1, 4, 0), ('zuendflamme', 0xff8f42, 1, 4, 0), ('beton', 0x77725f, .92, 2, 0),
            ('haut', 0xcbbd9d, .68, 3, 0), ('haut2', 0xb09b77, .72, 3, 0), ('reifen', 0x6b4a34, .56, 1, 0), ('tonerde', 0x8a8473, .95, 2, 0), ('tonerde2', 0x6c6759, .95, 2, 0), ('tonhell', 0xa89f89, .95, 2, 0), ('schlamm', 0x57534a, .26, 2, 0), ('salz', 0xd4cfbd, .72, 2, 0), ('salz2', 0xb5ae96, .78, 2, 0), ('gips', 0xcfc3a2, .3, 0, 0),
            ('gaslicht', 0xe6efa6, 1, 4, 0), ('netz', 0x463c31, .95, 3, 0), ('kondens', 0xb4c7b2, .15, 0, 0), ('dunkel', 0x12110f, .9, 0, 0)]
+if __name__ == '__main__': T.MATS += [('sonnenhaut', 0xb9733a, .6, 3, 0)]  # (2MX: nur hier, mustafar.py zaehlt hinter dieser Liste weiter)
 T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 MI = T.MI
 C, S = math.cos, math.sin
@@ -323,21 +324,25 @@ def gasnest():
 
 
 def schlammwand():
-    """Schlammwand, 84 m: Schlamm ist ueber Absaetze gelaufen und in Falten erstarrt, oben liegt Kruste, am Fuss Salz."""
-    w = Work(7209)
+    """Schlammwand, 84 m: Schlamm ist in breiten Zungen ueber weiche Baenke gelaufen und in Wuelsten erstarrt, dazwischen hat der Regen die Baenke freigelegt. Oben Kruste, am Fuss Salz.
+    (2MX, 01.01.2027: vorher waren die Lippen der Wuelste schmaler als das Netz, aus jeder wurde eine Treppe aus Kaesten)"""
+    w = Work(7209); lauf = lambda z, y: z + 4.2 * n3(y * .06, z * .03, 2) + 1.2 * n3(y * .2, z * .13, 12); zunge = lambda z, y: .5 + .5 * S(lauf(z, y) * .4 + 2.6 * n3(lauf(z, y) * .045, 3, 1)); weich = lambda b, q: (bank(b - .09, q) + bank(b - .03, q) + bank(b + .03, q) + bank(b + .09, q)) / 4
     def form(z, y, top):
-        t = max(0, min(1, y / max(1, top))); x = 5.4 * (1 - t) ** 1.1 - 2.2
-        for k, (yy, r) in enumerate(((.78, 2.8), (.5, 3.4), (.22, 3.8))): lap = yy + .13 * n3(z * .07, k * 5, 2); d = (t - lap) / .16; b = r * (.55 + .8 * max(0, n3(z * .11 + k * 9, k, 6) + .35)) * math.exp(-max(0, d) ** 2 * 5) * (1 / (1 + math.exp(-(d + 1.1) * 7))); x += b
-        fin = abs(S(z * .62 + 2.4 * n3(z * .1, y * .05, 3))); return x + .75 * fin ** 3 * (1 - t * .5) + .34 * S(y * 2.1 + 5 * n3(z * .14, y * .12, 1)) + .5 * n3(z * .4, y * .4, 7)
-    def stoff(c, n): k = n3(c.x * .2, c.y * .25, c.z * .2) + .5 * n3(c.x * .8, c.y * .8, c.z * .8); return 'salz' if c.y < 1.6 + 1.6 * k else 'salz2' if n.y > .7 + .15 * k else 'schlamm' if k < -.34 else 'tonerde2' if k > .16 else 'tonerde' if k > -.12 else 'tonhell'
-    wand(w, 42, 20, 17, form, stoff, 220, 60); [brocken(w, 7210 + i, *(R(1, 2.7) for _ in range(3)), (R(7, 12), R(-.3, .5), R(-34, 34)), 5, 9, (.1, 1, .1), .4, ('tonerde', 'tonerde2'), 'salz2', .5, .6) for R in (w.r.uniform,) for i in range(8)]; return w
+        t = max(0, min(1, y / max(1, top))); g = zunge(z, y); l = lauf(z, y); x = 6.4 * (1 - t) ** 1.2 - 3.0 + 2.7 * g ** 1.4 * (1 - .45 * t)
+        for k, (yy, r) in enumerate(((.8, 1.9), (.53, 2.5), (.25, 2.9))): d = (t - yy - .1 * n3(z * .06, k * 5, 2) - .07 * g) / .19; x += r * (.35 + .75 * g) * (.6 + .8 * max(0, n3(z * .1 + k * 9, k, 6) + .3)) * math.exp(-max(0, d) ** 2 * 3.6) / (1 + math.exp(-(d + .95) * 3.1))
+        lage = y + 1.6 * n3(z * .04, y * .03, 5) + .04 * z; x += (1.15 * weich(lage / 3.1, 3) + .5 * weich(lage / 1.3, 8)) * (1 - .8 * g)
+        x += .6 * (1 - abs(S(l * 1.25 + 2.6 * n3(z * .12, y * .05, 3)))) ** 1.5 * (.35 + .65 * g) * (1 - .35 * t) + .5 * n3(z * .45, y * .55, 7) + .24 * n3(z * 1.3, y * 1.5, 6); f = max(0, 7.5 - y - 3 * g) / 7.5; return x + (4.0 * f ** 1.3 + .4 * f * n3(z * 1.1, y * 1.4, 14)) * (1 if y > 0 else 1 + .05 * -y)
+    # (grosse Zonen: entschied jede Flaeche fuer sich, las man das Netz als Ziegelmauer)
+    def stoff(c, n): k = n3(c.x * .07, c.y * .1, c.z * .07) + .3 * n3(c.x * .26, c.y * .3, c.z * .26); g = zunge(c.z, c.y); return 'salz' if c.y < 2.4 + 3.4 * k else 'salz2' if c.y < 4.4 + 4.2 * k else 'salz2' if n.y > .86 and c.y > 13 else 'schlamm' if g > .84 and k < .06 and c.y < 13 else 'tonhell' if k < -.3 else 'tonerde2' if k > .17 else 'tonerde'
+    wand(w, 42, 21, 16, form, stoff, 236, 72, enden=2.7, kamm=lambda z: 1 - .22 * max(0, .6 - zunge(z, 20)) + .09 * n3(z * .5, 2, 2)); [brocken(w, 7210 + i, *(R(1, 2.7) for _ in range(3)), (R(8, 13), R(-.3, .5), R(-34, 34)), 4, 9, (.1, 1, .1), .4, ('tonerde', 'tonerde2'), 'salz2', .5, .6) for R in (w.r.uniform,) for i in range(8)]; return w
 
 
 def schlammkegel():
     """Schlammkegel, 13 m: Gas drueckt nassen Schlamm nach oben, er laeuft in Zungen ab. Im Krater steht er noch."""
-    w = Work(7211); N = 34; prof = [(16 * (1 - i / N) ** 1.25 + 2.3, -6 + 18.4 * i / N) for i in range(N + 1)] + [(1.9, 12.8), (1.5, 12.2), (1.4, 11.6)]
+    w = Work(7211); N = 56; prof = [(16 * (1 - i / N) ** 1.25 + 2.3, -6 + 18.4 * i / N) for i in range(N + 1)] + [(1.9, 12.8), (1.5, 12.2), (1.4, 11.6)]
     def m(a, i): t = min(1, i / N); return 1 + (1 - t) * (.2 * max(0, n3(C(a) * 2.1, S(a) * 2.1, i * .05)) + .09 * abs(S(a * 7 + 2.5 * n3(C(a) * 2, S(a) * 2, i * .08)))) + .02 * S(i * 1.9 + 6 * n3(C(a) * 1.5, S(a) * 1.5)) * (t < .97) + .03 * n3(C(a) * 6, S(a) * 6, i * .3)
-    farbe(w.lathe(prof, 'tonerde', 150, mod=m), lambda c, n: 'schlamm' if n3(C(math.atan2(c.z, c.x)) * 2.6, S(math.atan2(c.z, c.x)) * 2.6, 5) > .16 + .02 * max(0, 9 - c.y) or c.y > 11.4 else 'salz2' if c.y < .8 + n3(c.x * .4, 0, c.z * .4) else 'tonerde2' if n3(c.x * .2, c.y * .9, c.z * .2 + 4) > .2 else 'tonerde', .5); w.lathe([(0, 12.0), (.6, 12.1), (1.7, 11.9)], 'schlamm', 30); w.lathe([(0, 12.5), (.4, 12.4), (.62, 12.05)], 'schlamm', 18).matrix_world = Matrix.Translation((.3, 0, -.4)); [brocken(w, 7212 + i, 1.5, 1.1, 1.6, (C(a) * 14, -.2, S(a) * 14), 4, 7, (.1, 1, 0), .4, ('tonerde2', 'tonerde'), 'salz2', .5, .6) for i, a in enumerate((.2, 2.3, 3.7, 5.3))]; return w
+    farbe(w.lathe(prof, 'tonerde', 220, mod=m), lambda c, n: 'schlamm' if n3(C(math.atan2(c.z, c.x)) * 2.6, S(math.atan2(c.z, c.x)) * 2.6, 5) > .16 + .02 * max(0, 9 - c.y) or c.y > 11.4 else 'salz2' if c.y < .8 + n3(c.x * .4, 0, c.z * .4) else 'tonerde2' if n3(c.x * .1, c.y * .22, c.z * .1 + 4) > .24 else 'tonerde', .3)  # (2MX: grosse Zonen, kleinere Maschen, vorher ein Flickenteppich)
+    w.lathe([(0, 12.0), (.6, 12.1), (1.7, 11.9)], 'schlamm', 30); w.lathe([(0, 12.5), (.4, 12.4), (.62, 12.05)], 'schlamm', 18).matrix_world = Matrix.Translation((.3, 0, -.4)); [brocken(w, 7212 + i, 1.5, 1.1, 1.6, (C(a) * 14, -.2, S(a) * 14), 4, 7, (.1, 1, 0), .4, ('tonerde2', 'tonerde'), 'salz2', .5, .6) for i, a in enumerate((.2, 2.3, 3.7, 5.3))]; return w
 
 
 def gipskamm():
@@ -621,8 +626,101 @@ def laugenmast():
     w.tube([(X0 - .08, durch(4.1) - 2.9, 4.1), (X0 - .1, 4.3, 4.1)], .035, 'sud', 5); [put(w, w.lathe([(0, .06), (rr * .7, .05), (rr, -.14)], m, 18, mod=lambda a, i, z=z: 1 + .16 * n3(C(a) * 2 + z, S(a) * 2)), (X0 - .2, 0, z)) for z, rr, m in ((-3.4, 1.9, 'sinter2'), (4.3, 1.6, 'sinter2'), (8.6, 1.1, 'schwefel'), (-7.7, 1.3, 'sinter'))]; return w
 
 
+# ---------------------------------------------------------------- Grosse Orte fuer die leeren Strecken des Methan-Derbys (2MX, 01.01.2027), eigene Entwuerfe
+def schlitten(w, x, z, k=1.0, kipp=0., hoch=0.):
+    """Windenschlitten, an dem eine Blase haengt: zwei Kufen, Trommel mit Seil, Steine als Last. Steht auf einem eigenen Schlammhuegel."""
+    R = w.r; haufen(w, x, z, 4.6 * k, 4.2 * k, .5, 'tonerde2', int(x * 3 + z * 7) % 89, 16, 3.4, .1, .3); w.at(x, .42 + hoch, z, 0, R.uniform(-.7, .7), kipp, k)
+    for q in (-1, 1): w.tube([(-2.7, .7, q * 1.3), (-2.2, .14, q * 1.3), (-1, .1, q * 1.3), (1, .1, q * 1.3), (2.2, .14, q * 1.3), (2.8, .8, q * 1.3)], .16, 'gusseisen', 8); [w.beam((e * .62, .25, q * 1.14), (0, 1.42, q * 1.14), .17, .15, 'gusseisen', .03) for e in (-1, 1)]
+    [w.beam((t, .28, -1.5), (t, .28, 1.5), .3, .16, 'reifen', .03) for t in (-1.9, -.95, 0, .95, 1.9)]; put(w, w.lathe([(0, -1.05), (.88, -1.05), (.88, -.9), (.48, -.86), (.48, .86), (.88, .9), (.88, 1.05), (0, 1.05)], 'mennige2', 26), (0, 1.35, 0), hin(Z))
+    [put(w, w.lathe([(.48, -.1), (.62, 0), (.48, .1)], 'netz', 18), (0, 1.35, -.74 + .21 * i), hin(Z)) for i in range(8)]; [brocken(w, int(x * 11 + z) % 977 + i, .62, .42, .55, (-1.7, .72, -.7 + .72 * i), 3, 8, stoffe=('tonerde2', 'tonerde')) for i in range(3)]; w.pop()
+
+
+def blasenherde():
+    """Blasenherde, 72 m: Gasblasen stehen an Seilen ueber dem Schlick, alle vom selben Wind geneigt. Eine hat sich losgerissen und schleift ihren Schlitten, eine haengt leer am Mast und wird geflickt."""
+    w = Work(7301); R = w.r; lage = lambda i: (.17 + .05 * S(i * 2.1), 1, .1 * C(i * 1.7))
+    for i, (x, z, y, r, h) in enumerate(((-7, -28, 22, 5.8, 14.5), (7, -18, 31, 4.7, 12), (-9, -7, 39, 6.8, 17), (7, 2, 18, 4.3, 11), (-5, 12, 29, 5.5, 14.5), (-12, 25, 42, 5.2, 13.5))):
+        d = lage(i); top = V((x + .17 * y, y, z + .05 * y)); mund = top - V(d).normalized() * h * .5; blase(w, top, r, h, d, 'haut' if i % 3 else 'haut2', 12, 3, i in (0, 3), 41 + i); schlitten(w, x, z, 1.25); w.rope((x, 2.0, z), mund, .8, .075, 'netz', 12)
+        put(w, w.lathe([(0, -.6), (.42, -.6), (.55, -.1), (.34, .5), (0, .5)], 'blei', 16), mund, hin(d)); w.box(.42, .55, .42, mund.x, mund.y - 1.1, mund.z, 'gaslicht', .07)
+        for a in (.5, 2.6, 4.7): q = V((x + C(a) * 7.2, .1, z + S(a) * 7.2)); w.rope(q + V((0, .45, 0)), top + V((C(a) * r * .9, -h * .1, S(a) * r * .9)), 1.0, .04, 'netz', 9); haufen(w, q.x, q.z, 1.5, 1.5, .45, 'tonerde', i * 5 + int(a), 9, 2.8, 0, .3); w.beam(q - V((0, 2, 0)), q + V((C(a) * .35, .7, S(a) * .35)), .2, .2, 'reifen', .03)
+    # die Ausreisserin: straffes Seil, Schlitten halb in der Luft, Schleifspur dahinter
+    d = (.5, 1, .34); top = V((26, 33, 33)); blase(w, top, 4.9, 12.5, d, 'haut', 12, 3, True, 77); schlitten(w, 10, 22, 1.25, .5, 1.3); mund = top - V(d).normalized() * 6.2; w.rope((10.6, 3.6, 22.4), mund, .1, .075, 'netz', 10); put(w, w.lathe([(0, -.6), (.42, -.6), (.55, -.1), (.34, .5), (0, .5)], 'blei', 16), mund, hin(d)); [haufen(w, 6.5 - 3.4 * i, 19.5 - 2.6 * i, 2.1, .8, .42, 'tonhell', 60 + i, 12, 2.6, 0, .6) for i in range(4)]
+    # der Mast mit der leeren Haut, Geruest, Leiter, Laternen
+    w.beam((-1, -3, 34), (-1, 18.4, 34), .7, .7, 'reifen', .08); w.beam((-1, 17.2, 29.4), (-1, 17.2, 38.6), .42, .42, 'reifen', .05); [w.beam((-1, 12.4, 34), (-1, 17, 34 + q * 3.6), .24, .24, 'reifen', .03) for q in (-1, 1)]; [w.rope((-1, 18.2, 34), (-1 + C(a) * 9, .3, 34 + S(a) * 9), .5, .05, 'netz', 8) for a in (.9, 2.4, 3.9, 5.4)]
+    haut(w, lambda u, v: (-.4 + (.35 + .9 * u) * S(v * 15 + 1.6 * u) * (.35 + .65 * u) + .6 * u * u, 16.9 - 12.6 * u - .5 * S(v * 9) * u, 30.2 + 7.6 * (.5 + (v - .5) * (1 - .42 * u * u)) + .3 * S(u * 7) * u), 40, 56, 'haut', .05); haut(w, lambda u, v: (-.1 + (.35 + .9 * (.42 + .2 * u)) * S((.3 + .3 * v) * 15 + 1.6 * (.42 + .2 * u)) * .68 + .22, 11.6 - 2.5 * u, 32.6 + 2.0 * v), 10, 12, 'sonnenhaut', .05)
+    w.box(4.2, .18, 8.6, 3.4, 6.2, 34, 'reifen', .03); [w.beam((x, -2.5, z), (x, 7.4, z), .2, .2, 'reifen', .03) for x in (1.6, 5.3) for z in (30, 34, 38)]; [w.beam((5.3, y, 30), (5.3, y, 38), .1, .1, 'reifen', 0) for y in (6.9, 7.35)]; [w.beam((5.5 + .05 * k, .35 * k, 31), (5.5 + .05 * k, .35 * k, 31.8), .07, .07, 'reifen', 0) for k in range(18)]; [w.beam((5.5, -.5, z), (6.4, 6.3, z), .09, .09, 'reifen', 0) for z in (31, 31.8)]
+    [put(w, w.lathe([(0, 0), (.3, .1), (.34, .6), (.2, .85), (0, .9)], 'gaslicht', 16), q) for q in ((5.3, 7.45, 30), (5.3, 7.45, 38), (-1, 18.5, 34))]; [haufen(w, x, z, a, b, h, m, k, 20, 3, .2, .4) for k, (x, z, a, b, h, m) in enumerate(((2, -24, 9, 6, .5, 'schlamm'), (-1, -12, 7, 5, .4, 'schlamm'), (1, 7, 8, 5, .45, 'schlamm'), (-3, 19, 6, 7, .4, 'schlamm'), (3, 34, 6.5, 7, .6, 'tonerde')))]; return w
+
+
+def schlammdom():
+    """Schlammdom, 66 m breit, 18 m hoch: ein Berg, der aus dem Boden quillt. Alte Stroeme liegen in Zungen uebereinander, oben brodelt der Kessel. Ueber den zweiten Schlot haben die Gasstecher eine Haube gestuelpt, ein Steg fuehrt hinauf."""
+    w = Work(7311); R = w.r; NA, NR = 216, 74; K = 4.2
+    def ort(a, q):
+        c, e = C(a), S(a); r = K + 29 * q * (1 + .15 * n3(c * 1.3, e * 1.3, 3)); y = 17.2 * (1 - q) ** 1.42 * (1 + .1 * n3(c * 1.5 + 7, e * 1.5)); lap = q * 6.5 + .9 * n3(c * 2.1, e * 2.1, 5) + .35 * n3(c * 6, e * 6, q * 3); f = lap - math.floor(lap); gross = .5 + .5 * n3(c * 1.7 + math.floor(lap) * 3.1, e * 1.7, 9)
+        y += (1.5 * gross * (1 - f ** 5) - .5) * min(1, q * 9) * (1 - q) ** .35; y -= 1.25 * (1 - abs(S(a * 11 + 2.4 * n3(c * 2, e * 2, q * 2.2)))) ** 5 * min(1, q * 6) * (1 - q * .7); y += .32 * n3(c * r * .5, e * r * .5, 1) + .12 * n3(c * r * 1.7, e * r * 1.7, 2); y += .55 * max(0, 1 - q * 9) * (1 + .5 * n3(c * 4, e * 4, 8))
+        return V((c * r, y if q < .985 else -5.5, e * r))
+    bm = bmesh.new(); g = [[bm.verts.new(ort(k / NA * 2 * PI, (i / NR) ** 1.15)) for k in range(NA)] for i in range(NR + 1)]
+    for a, b in zip(g, g[1:]):
+        for k in range(NA): bm.faces.new((a[k], b[k], b[(k + 1) % NA], a[(k + 1) % NA]))
+    innen = [[bm.verts.new((v.co.x * e, v.co.y * 1.0 - t + .2 * n3(v.co.x, v.co.z, t), v.co.z * e)) for v in g[0]] for e, t in ((.93, .5), (.86, 1.5), (.8, 2.6))]; L = [g[0]] + innen
+    for a, b in zip(L, L[1:]):
+        for k in range(NA): bm.faces.new((a[k], a[(k + 1) % NA], b[(k + 1) % NA], b[k]))
+    bm.faces.new(innen[-1][::-1]); ob = w.add(bm, 'tonerde', 0)
+    def stoff(c, n): a = math.atan2(c.z, c.x); r = math.hypot(c.x, c.z); nass = abs(S(a * 2.5 + 1.1 * n3(c.x * .09, c.z * .09, 3))) < .17 + .1 * n3(c.x * .2, c.z * .2); return 'schlamm' if r < K * 1.02 or (nass and r < 24) else 'salz2' if c.y < .8 + .8 * n3(c.x * .3, c.z * .3) else 'tonhell' if n.y > .93 and n3(c.x * .23, c.z * .23, 6) > .02 else 'tonerde2' if n3(c.x * .11, c.y * .9, c.z * .11) > .12 else 'tonerde'
+    farbe(ob, stoff, .6); y0 = 15.3; w.lathe([(0, y0), (K * .86, y0)], 'schlamm', 60); [put(w, w.lathe([(0, .62), (.4, .55), (.72, .3), (.86, 0)], 'schlamm', 20, mod=lambda a, i, j=j: 1 + .05 * S(3 * a + j)), (C(a) * r, y0, S(a) * r), Matrix.Scale(k, 4)) for j, (a, r, k) in enumerate(((.3, 1.4, 1.7), (2.1, 2.3, 1.1), (3.9, 1.5, .8), (5.1, 2.5, 1.35), (1.2, 2.8, .7)))]
+    # Gas, das am Rand brennt: schmale Flammen aus eingeschlagenen Rohren
+    for a, h in ((2.5, 3.6), (2.95, 2.5), (4.4, 3.0)): q = ort(a, .03); w.tube([q - V((0, 1.5, 0)), q + V((0, 1.5, 0))], .2, 'gusseisen', 10); put(w, w.lathe([(.05, 0), (.34, h * .16), (.42, h * .3), (.3, h * .55), (.12, h * .82), (0, h)], 'zuendflamme', 14, mod=lambda b, i, a=a: 1 + .2 * S(2 * b + i * 1.3 + a)), q + V((0, 1.5, 0)))
+    # zweiter Schlot mit Lehmhaube, zur Bahn hin
+    q = ort(.35, .44); x, y, z = q; w.lathe([(3.6, -2.5), (3.1, .4), (2.3, 1.7), (1.5, 2.3), (1.2, 2.0), (1.1, .5)], 'tonerde2', 40, mod=lambda a, i: 1 + .07 * n3(C(a) * 2, S(a) * 2, i)).matrix_world = Matrix.Translation(q); w.lathe([(4.3, 3.4), (4.5, 3.9), (4.1, 5.6), (3.0, 7.3), (1.5, 8.3), (.8, 8.6), (.8, 10.2), (1.1, 10.3), (1.1, 10.7), (0, 10.7)], 'tonhell', 64, mod=lambda a, i: 1 + .025 * n3(C(a) * 3, S(a) * 3, i) + .012 * (i % 2)).matrix_world = Matrix.Translation(q); w.lathe([(4.28, 3.45), (3.9, 4.0), (3.4, 5.4), (2.2, 7.0), (0, 7.8)], 'dunkel', 48).matrix_world = Matrix.Translation(q)
+    [w.beam((x + C(a) * 3.6, y - 3.5, z + S(a) * 3.6), (x + C(a) * 4.0, y + 4.1, z + S(a) * 4.0), .34, .34, 'reifen', .04) for a in (.4, 1.66, 2.9, 4.2, 5.4)]; put(w, w.lathe([(4.45, -.16), (4.66, -.16), (4.66, .16), (4.45, .16)], 'gusseisen', 64), q + V((0, 4.0, 0)))
+    P = bogen((x + 1, y + 9.6, z), (x + 7, y + 10, z + 2), (x + 11, 7, z + 6), (x + 16, 2.2, z + 9), 14); rohr(w, P, .46, 'mennige2', 14, 4); [w.beam((P[k].x, -4, P[k].z), (P[k].x, P[k].y - .4, P[k].z), .28, .28, 'gusseisen', .03) for k in (8, 11, 14)]; e = P[-1]; haufen(w, e.x + 1, e.z + 3.5, 5, 7, .7, 'tonerde', 5, 18, 4, 0, .3); [blase(w, (e.x + .6 + .5 * k, 4.4, e.z + 1.2 + 3.9 * k), 1.75, 5.2, (.08, 1, .05 * k), 'haut' if k else 'sonnenhaut', 10, 2, False, 91 + k) for k in range(2)]; w.tube([e, e + V((.4, -.8, 1.2)), e + V((.6, -1.0, 5.4))], .22, 'mennige2', 10)
+    # Steg aus Bohlen, Handlauf, Laternen
+    W = [ort(-.62 + .16 * S(t * 5), 1.0 - t * .96) + V((0, .55, 0)) for t in (i / 46 for i in range(47))]; W = [V((p.x, max(.5, p.y), p.z)) for p in W]
+    for i, (p, n) in enumerate(zip(W, W[1:])):
+        t = (n - p).normalized(); k = Y.cross(t).normalized(); w.beam(p - k * 1.1, p + k * 1.1, .62, .12, 'reifen', .02)
+        if i % 4 == 0:
+            for v in (-1, 1): w.beam(p + k * 1.05 * v - Y * 1.6, p + k * 1.05 * v + Y * 1.25, .1, .1, 'reifen', 0)
+            if i % 12 == 0: put(w, w.lathe([(0, 0), (.26, .1), (.3, .55), (.18, .8), (0, .85)], 'gaslicht', 14), p + k * 1.05 + Y * 1.3)
+    [w.tube([p + Y.cross((W[min(46, i + 1)] - W[max(0, i - 1)]).normalized()).normalized() * 1.05 * v + Y * 1.2 for i, p in enumerate(W) if i % 4 == 0], .045, 'netz', 5) for v in (-1, 1)]; return w
+
+
+def salzrippe():
+    """Salzrippe, 66 m, 11 m hoch (der Felsrand an der Bahn verdeckt alles unter fuenf): der Druck unter der Kruste hat zwei Platten gegeneinander geschoben. Ihre Schollen stehen uebereinander wie Eis am Ufer, aus dem Spalt zieht Gas, Messstangen warnen davor."""
+    w = Work(7321); R = w.r
+    for i in range(36):
+        z = -32 + 64 * i / 35 + R.uniform(-.9, .9); q = max(.12, 1 - (z / 34) ** 2); h = 2.4 + 12.5 * q * (.55 + .6 * R.random()); v = 1 if i % 2 else -1; gr = i % 5 == 2; w.at(v * R.uniform(.2, 2.6), -1.1, z, rx=R.uniform(-.3, .3), ry=R.uniform(-.55, .55), rz=v * R.uniform(.3, .95)); brocken(w, 7321 + i, .6 + .35 * R.random(), h * .62, R.uniform(2.6, 4.9) * (1.2 if gr else 1), (0, h * .45, 0), 4 if gr else 3, 11, (1, .06, .05), .42, ('salz', 'salz2') if i % 4 else ('salz2', 'tonhell'), None, .6, .6, .07); w.pop()
+    for i in range(30): a = R.uniform(-31, 31); v = R.choice((-1, 1)); k = R.uniform(.35, 1.15); brocken(w, 7400 + i, k * 1.5, k * .5, k * 1.2, (v * R.uniform(3, 8.5), k * .2, a), 3, 9, (.1, 1, .1), .4, ('salz', 'salz2'), None, .6, .6, .06)
+    [haufen(w, x, z, a, b, h, m, k, 26, 4, .15, .45) for k, (x, z, a, b, h, m) in enumerate(((0, -19, 8, 15, 1.7, 'salz2'), (0, 3, 9, 16, 2.3, 'salz2'), (-.5, 21, 8, 14, 1.8, 'salz2'), (4, -8, 6, 9, 1.0, 'salz'), (-5, 12, 6, 9, 1.1, 'tonerde2')))]
+    for k, (x, z, y) in enumerate(((7.4, -22, 8.4), (8.6, -5, 9.4), (8.0, 13, 8.2), (7.6, 27, 8.6))): w.beam((x, -3, z), (x + .3, y, z + .2), .16, .16, 'reifen', .02); [put(w, w.lathe([(.1, -.16), (.17, -.16), (.17, .16), (.1, .16)], 'mennige', 12), (x + .3 * t / y, t, z)) for t in (2.2, 3.4, 4.6)]; haut(w, lambda u, v, x=x, y=y, z=z, k=k: (x + .35 + 1.9 * u, y - .15 - 1.0 * v * (1 - .5 * u) - .35 * u * u, z + .2 + .22 * S(u * 6 + k + v)), 12, 6, 'sonnenhaut', .03); put(w, w.lathe([(0, 0), (.2, .07), (.23, .42), (.14, .6), (0, .64)], 'gaslicht', 12), (x + .3, y + .05, z + .2))
+    return w
+
+
+def hautgestell():
+    """Trockengestelle, 58 m: frisch gegerbte Gashaeute, straff in Rahmen gespannt, das Licht scheint hindurch. Eine ist gerissen. Davor Bottiche mit Gerbe, ein Steg, gerollte Ware."""
+    w = Work(7331); R = w.r
+    for i, (x, z, ry, h, b, m) in enumerate(((-3, -22, .14, 15.5, 13, 'haut'), (1.5, -7, -.1, 18.5, 14.5, 'sonnenhaut'), (-3.5, 9.5, .12, 14.5, 13, 'haut2'), (.5, 24, -.18, 17, 12, 'sonnenhaut'))):
+        w.at(x, 0, z, 0, ry); H = b / 2
+        for q in (-1, 1): w.beam((0, -3.5, q * H), (.9, h + 1.7, q * H * .95), .6, .55, 'reifen', .07); w.beam((-6.4, -3, q * H * .92), (.45, h * .74, q * H * .965), .34, .34, 'reifen', .04); w.beam((-3.1, 1.2, q * H * .93), (.15, 2.2, q * H), .2, .2, 'reifen', .03); [put(w, w.lathe([(.44, -.3), (.56, -.3), (.56, .3), (.44, .3)], 'netz', 16), (.05 + .9 * t / h, t, q * H * (1 - .05 * t / h))) for t in (1.8, h + .5)]
+        w.beam((.85, h + .6, -H), (.85, h + .6, H), .46, .5, 'reifen', .06); w.beam((.1, 1.7, -H), (.1, 1.7, H), .4, .42, 'reifen', .05); riss = i == 2
+        rand = lambda u, v, H=H, i=i: (v - .5) * 2 * (H - 1.5) * (1 - .09 * abs(S(4 * PI * u + i)) - .05 * abs(n3(u * 5, i, v * 2)))
+        def f(u, v, h=h, rand=rand, riss=riss, i=i): z_ = rand(u, v); y = 2.9 + (h - 3.5) * u - .35 * abs(S(5 * PI * v)) * (1 - 2 * abs(u - .5)) * (1 if u < .5 else -1) * .6; d = max(0, (v - .6) / .4) * max(0, 1 - u * 1.25) if riss else 0; return (.25 + .06 * u * h + .75 * S(PI * u) * S(PI * v) + .06 * n3(u * 9, v * 9, i) + 2.6 * d * d + .5 * d * S(v * 17 + u * 5), y - 1.6 * d * d, z_ - 1.1 * d)
+        haut(w, f, 44, 52, m, .05); [w.tube([V(f(u, v)) + V((.045, 0, 0)) for v in (k / 26 for k in range(27))], .05, 'haut2', 5) for u in (.27, .53, .78)]; [w.tube([V(f(u, v)) + V((.045, 0, 0)) for u in (k / 22 for k in range(23))], .05, 'haut2', 5) for v in (.24, .5, .71)]
+        for k in range(10):
+            u = (k + .5) / 10
+            for v, q in ((0, -1), (1, 1)):
+                if riss and q > 0 and u < .7: continue
+                p = V(f(u, v)); t = 2.9 + (h - 3.5) * u; w.tube([p, (.05 + .9 * t / h, t + .25, q * H * (1 - .05 * t / h) - q * .2)], .035, 'netz', 4)
+        for k in range(11): v = (k + .5) / 11; w.tube([f(1, v), (.85, h + .4, (v - .5) * 2 * (H - .6))], .035, 'netz', 4); (riss and v > .58) or w.tube([f(0, v), (.1, 1.9, (v - .5) * 2 * (H - .6))], .035, 'netz', 4)
+        w.pop()
+    for k, (x, z, r) in enumerate(((7.5, -15, 2.5), (8.4, -8.6, 2.1), (7.3, 1.6, 2.6), (8.2, 17.4, 2.2))): haufen(w, x, z, r * 1.7, r * 1.7, .45, 'tonerde', k, 14, 3.5, 0, .3); put(w, w.lathe([(r * .9, -1), (r * .98, .3), (r, 1.9), (r * 1.06, 2.05), (r * 1.06, 2.3), (r * .93, 2.3), (r * .9, 1.7)], 'tonerde2', 52, mod=lambda a, i: 1 + .012 * n3(C(a) * 4, S(a) * 4, i)), (x, .2, z)); put(w, w.lathe([(0, 1.95), (r * .92, 1.95)], 'sud', 40), (x, .2, z)); put(w, w.lathe([(r * 1.0, .9), (r * 1.05, .95), (r * 1.0, 1.0)], 'gusseisen', 48), (x, .2, z)); w.beam((x - .6, 1.4, z - .4), (x + 1.2, 5.0, z + .9), .12, .12, 'reifen', 0)
+    w.box(1.9, .14, 42, 4.6, .55, 0, 'reifen', .03); [w.beam((x, -2, z), (x, .5, z), .2, .2, 'reifen', 0) for x in (3.9, 5.3) for z in range(-20, 21, 5)]; [put(w, w.lathe([(0, -2.1), (.55, -2.1), (.62, -2.0), (.62, 2.0), (.55, 2.1), (0, 2.1)], m, 22, mod=lambda a, i: 1 + .04 * S(3 * a)), (x, y, z), hin((.1, .02, 1))) for x, y, z, m in ((6.6, .75, 8.6, 'haut2'), (7.9, .75, 8.9, 'haut'), (7.2, 1.85, 8.7, 'sonnenhaut'), (6.9, .75, 26, 'haut'), (8.2, .75, 26.3, 'haut2'))]; haufen(w, 7.3, 8.7, 3, 3.4, .25, 'tonerde', 9, 12, 3, 0, .2); haufen(w, 7.5, 26, 3, 3.4, .25, 'tonerde', 11, 12, 3, 0, .2)
+    for z in (-19, -2, 15, 30): w.beam((5.9, -2, z), (5.9, 4.4, z), .16, .16, 'reifen', .02); put(w, w.lathe([(0, 0), (.26, .1), (.3, .55), (.18, .8), (0, .85)], 'gaslicht', 14), (5.9, 4.4, z))
+    [haufen(w, x, z, a, b, h, m, k + 20, 22, 3.6, .2, .4) for k, (x, z, a, b, h, m) in enumerate(((-2, -22, 5, 9, .5, 'tonerde2'), (1, -7, 5, 9, .5, 'tonerde'), (-3, 9, 5, 9, .55, 'tonerde2'), (0, 24, 5, 8, .5, 'tonerde')))]; return w
+
+
+
 KIT = {f.__name__: f for f in (siedetor, siedeturm, kesselhaus, rippentank, rinnenwand, sinterbecken, rinnenberg, krustenbruch, flanschrohr, siedelampe, weiser_malastare, rohrspant, rohrbruecke, stempelpumpe,
-                               blasentor, blasenturm, glockenhaus, gasnest, schlammwand, schlammkegel, gipskamm, krustenplatten, septarie, gaslaterne, weiser_methane, hautspant, kondensatfall, saugglocke, schlackekipper, siedepfannen, salzernter, blasenwrack, tragblase, blasenwinde, destillierkolonne, sinterkragen, tragblase_fern, laugenmast)}
+                               blasentor, blasenturm, glockenhaus, gasnest, schlammwand, schlammkegel, gipskamm, krustenplatten, septarie, gaslaterne, weiser_methane, hautspant, kondensatfall, saugglocke, schlackekipper, siedepfannen, salzernter, blasenwrack, tragblase, blasenwinde, destillierkolonne, sinterkragen, tragblase_fern, laugenmast,
+                               blasenherde, schlammdom, salzrippe, hautgestell)}
 
 
 def bauen(KIT):

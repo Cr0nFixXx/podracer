@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 70
+**Session Number:** 71
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -141,6 +141,8 @@ Part of the Skill: arena-wa-state
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
+   - [ ] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
+   - [ ] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
@@ -205,9 +207,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2QF
+**Step:** 2MX
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2LZG, 2MX:** Sitzung 71 (Agent 9D). Alle 17 Strecken mit je acht Blicken in Ultra angesehen, die zwei schwächsten Stellen behoben. **Eis:** Gewölbe und Gletscherwände zeigen gefaltete Lagen, Klüfte mit Tiefe, Schmutzlinien und Schmelzmulden in drei Größen statt weicher Wolken, die Wand trägt Eisrelief statt Felsrelief. Bildzeit gleich (50,8 → 50,5, 49,9 → 50,4, 53,8 → 54,0 ms). **Methan-Derby:** vier von acht Blicken waren leer. Neu sind Blasenherde (12), Schlammdom (5), Salzrippe (10) und Trockengestelle (9), eigene Entwürfe aus Blender, dazu die Schlammwände ohne Kästen. Zwei Pläne standen teils unsichtbar hinter Damm und Felsrand. Jetzt ragt jeder Ort mindestens 8 m über die Bahn, Spiel, `malorte.ts` und Test rechnen mit `footOf`. Bildzeit höchstens 1,8 ms mehr. [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md)
 
 **2QF:** Sitzung 70 (Agent 9D). Der Auftraggeber schreibt am 01.01. in #60 zur Fassung von 9E: Ein Großteil der Strecke soll durch die Gefängnisstation laufen. In dieser Fassung lag nur rund ein Viertel der Runde unter Dach, vier Stollen und die Höhle waren in Fels geschnitten. Jetzt 66,9 %: 27 Hallen in vier Arten (`stationHalls.ts`), die vier Stollen sind Gänge der Station, Fels bleibt nur in der Erzkaverne. Elf neue Bauteile aus Blender, eigene Entwürfe. Verlauf, Breite und Fahrwerte sind unverändert, in den Hallen liegt Deck statt Staub. [Bericht](docs/verlauf/2027-01-01-station-innen.md)
 
@@ -303,7 +307,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Issues lesen, zuerst #67 (Gefängnisstrecke). Dann 4F (Splitscreen und Online) oder 4G (Fahrdaten).
+**Jetzt:** `/root/bin/s71_gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates71.txt`. Danach Issues lesen, zuerst #67. Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit dem Prismen-Ring (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -368,6 +372,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/glacier.ts` (`oldIce`, `glacierVault`, `coldFace`), `terrainMaterial.ts` (Relief der Eiswände): 2LZG.
+- `tools/blender/malastare.py` (sechs Teile), `src/assets/kits/malastare.json`, `src/game/courses/malastare.ts` (Plan, `LIFT`, `FAR`), `courses/aquilaris.ts` (`footOf`), `tools/ci/malorte.ts` (neu), `tools/ci/unit.ts` (ein neuer Test): 2MX.
+- `docs/verlauf/2027-01-01-eis-und-gasstecher.md` mit drei Bögen, `docs/regeln/strecken.md`, `TODO.md` (Rangliste der Schwachstellen), `PLAN.PART2.md`, `HANDOFF.md`: 2LZG, 2MX.
 - `src/game/stationHalls.ts` (neu), `data.ts` (`halls`), `trackBuilder.ts` (Deck in Hallen, `hall`, `underRoof`), `Game.ts` (fünf Abfragen), `courses/oovo.ts`, `courses/aquilaris.ts` (`swept`), `roadBank.ts` (`bare`), `world.ts`, `render/moonDeck.ts` (`liningSkin`), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (elf Teile), `tools/ci/unit.ts` (drei neue Tests, ein angepasster): 2QF.
 - `README.md`, `DESIGN.md`, `PLAN.PART2.md`, `docs/regeln/strecken.md`, `docs/verlauf/2027-01-01-station-innen.md`: 2QF.
 - `src/game/render/dynRes.ts` (`compare`, `savedBy`, `scale`), `Game.ts` (Anzeige), `tools/ci/unit.ts` (ein neuer Test): 4E, Beweis im direkten Wechsel.
@@ -530,6 +537,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T20:30Z | 2LZG, 2MX | `THIS` | `s71_gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-01T20:13Z | 2MX | Arbeitsbaum | `t71.sh`, acht Gruppen verwandter Modultests (CPU-Sandbox) | FAIL | Sieben grün, der neue Test lud den Bausatz nicht. Behoben. |
+| 2027-01-01T20:04Z | 2MX | Arbeitsbaum | Erster Blick auf die neuen Orte (GPU-Sandbox) | FAIL | Kaum etwas zu sehen: Land 10 bis 30 m unter der Bahn. Plan nach Landhöhe neu verteilt. |
 | 2027-01-01T18:24Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `s70_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 605 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T18:28Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `split70.sh`, Splitscreen im Umwälzwerk, Hoch, 1280 x 720 (GPU-Sandbox) | PASS | Zwei Ansichten, 60,5 ms je Bild, 0 Shader neu gebaut, Bild angesehen. |
 | 2027-01-01T18:20Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `runde.mjs oovo 130 webgpu ultra next`, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 113,3 s, keine Meldung, 0 Pipelines während der Fahrt, längstes Bild 100 ms, 29 Bilder/s neben dem Pflichtlauf. |
@@ -858,7 +868,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QF: Quittung, Runde und Splitscreen im Bericht, Issue #67. Nur Dokumente.
+- `THIS`: 2LZG: Eis mit Lagen und Klüften; 2MX: Methan-Derby mit 36 großen Orten, Schlammwände neu, ein Modultest, Bericht, Regeln.
+- `fc2c20c1ac7590ad6f4c5203cb949ff1dee75f50`: 2QF: Quittung, Runde und Splitscreen im Bericht, Issue #67. Nur Dokumente.
 - **`1864437db4cee10da7bfa5f96492f2e492d8ddc7`:** 2QF: Kapseln fahren am Kran, Warnlichter, Raumklang und kein Staub in den Hallen, Kühlfächer auf dem Dach.
 - **`825aaeb63566288325a7277210d39049086c4973`:** 2QF: Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station.
 - `abfb3e8cd8207adf3783b36acc95981061f6c7e7`: 4D, 4E: Quittung, Abnahme im Bericht. Nur Dokumente.

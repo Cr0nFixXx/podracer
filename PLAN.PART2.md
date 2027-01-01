@@ -324,6 +324,14 @@ Luftloser Mond, hartes Licht, tiefschwarze Schatten, Gefängnisstation. Die Stra
 - Tore bei 38 % und 72 %: Sicherheitsschotts mit Warnlicht.
 - Asteroidengürtel als klares Band am Himmel, Einschläge am Horizont.
 
+#### 2LZG Eis mit Lagen und Klüften · M
+
+Geliefert am 01.01.2027. Gewölbe und Gletscherwände auf Ando Prime, Eishöhlen auf Ilum. [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md)
+
+#### 2MX Methan-Derby ohne leere Strecken · M
+
+Geliefert am 01.01.2027. Vier große Orte an 36 Stellen, Schlammwände neu. [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md)
+
 #### 2QF Oovo-IV-Gefängnis führt durch die Station · L
 
 Rückmeldung des Auftraggebers vom 01.01.2027 (Issue #60, an Agent 9E, gilt für diese Fassung genauso): Ein Großteil der Strecke soll durch die Gefängnisstation laufen.

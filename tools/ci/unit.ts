@@ -36,7 +36,7 @@ import { onAsh, onCast, onMustafar } from '../../src/game/courses/mustafar';
 import { emberBridges, emberEdges, hasEmberBridges } from '../../src/game/emberBridges';
 import { Mondgrund, onMoon } from '../../src/game/courses/oovo';
 import { moonBridges, moonEdges } from '../../src/game/moonBridges';
-import { Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
+import { footOf, Gezeitenkueste, onTide, REACH as TIDE_REACH, tidePlaces, tideStands } from '../../src/game/courses/aquilaris';
 import { tideBridges, tideEdges } from '../../src/game/tideBridges';
 import { River, riverRows } from '../../src/game/river';
 import { landView, overStream, roadEdge } from '../../src/game/riverRun';
@@ -8755,6 +8755,16 @@ test('textures: an array of grounds gives its bytes back once the card has them,
   const sets = [['#886644', '#443322'], ['#99aabb', '#445566'], ['#55aa77', '#224433']].map((p, i) => generateTexture(i ? 'rock' : 'sand', p, 64, 5 + i)), { sets: out, dispose } = stackSets(sets), map = out[0].map, relief = out[0].normalMap, bytes = (t: THREE.Texture) => (t.image as { data: Uint8Array | null }).data;
   const was = [bytes(map)!.slice(), bytes(relief)!.slice()], fresh = stackSets(sets), spans = fresh.sets.map(heightSpan); fresh.dispose(); for (const t of [map, relief]) t.onUpdate!(t); eq([bytes(map), bytes(relief)], [null, null], 'kept after the card has them:');
   eq(out.map(heightSpan), spans, 'the height a material asks for later:'); const a = map.anisotropy; setTextureAnisotropy(a + 1); ok([map, relief].every((t, i) => bytes(t)?.every((v, k) => v === was[i][k])), 'not the same bytes after a change of the anisotropy'); setTextureAnisotropy(a); dispose();
+});
+
+test('Methan-Derby: the four big places of 2MX all find ground, each of them rises over the rim of rock beside the road, none of them reaches a road', async () => {
+  // (2MX, 2027-01-01: the road runs on a bank, in places thirty metres over the land, behind five metres of rock. The first plan put hills and frames down there, and from the road the land stayed empty)
+  await loadKit('malastare'); const td = trackOf('methane'), S = td.main.samples, land = makeTerrainField(td, THEMES.malastare, 12).heightAt, list = tideStands(td), roads = td.paths.flatMap(p => p.samples), want: Record<string, [n: number, tall: number, clear: number]> = { schlammdom: [5, 17, 36], blasenherde: [10, 45, 20], salzrippe: [8, 11, 13], hautgestell: [8, 16, 13] };
+  for (const [part, [n, tall, clear]] of Object.entries(want)) { const at = list.filter(q => q.part === part); ok(at.length >= n, `${part}: ${at.length} of ${n} places`); ok(kitPart(part), `${part} is not in the kit`);
+    for (const q of at) { const s = S[q.i], top = footOf(q, s, land) + tall * q.k - (s.y + s.ramp - q.side * s.hw * s.bank), near = Math.min(...roads.map(r => Math.hypot(r.x - q.x, r.z - q.z) - r.hw)); ok(top > 8, `${part} at ${(q.i / S.length).toFixed(3)}: rises ${top.toFixed(1)} m over the road`); ok(near > clear, `${part} at ${q.i}: ${near.toFixed(1)} m from a road`); } }
+  ok(!tideStands(trackOf('malastare')).some(q => q.part in want), 'the other course of this world uses them too');
+  // no stretch of a kilometre without one of the landmarks of this course
+  const marks = list.filter(q => q.part in want || ['blasenturm', 'blasenwrack', 'salzernter', 'saugglocke', 'blasentor'].includes(q.part)).map(q => q.i).sort((a, b) => a - b), gap = Math.max(...marks.map((i, n) => (n + 1 < marks.length ? marks[n + 1] : marks[0] + S.length) - i)) * 2; ok(gap < 1000, `${gap} m without a landmark`);
 });
 
 test('letting go: the global nodes of Three.js give back the last object and the renderer of a finished race', () => {
