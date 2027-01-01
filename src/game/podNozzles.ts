@@ -41,7 +41,7 @@ export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** Nozzle of an older look (podClassics.ts). */
-const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 } };
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
@@ -62,7 +62,7 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
   volt:    { style: 'cage',    finish: 3, n: 9 },         // rods and coils under tension
   vanta:   { style: 'ejector', finish: 1, n: 7 },         // seven broad splinters stand clear of the barrel, the hot nozzle glows behind them
-  codex:   { style: 'grille',  finish: 4, n: 3, turn: true },  // honeycomb
+  codex:   { style: 'teeth',   finish: 4, n: 5 },         // five broad leaves, cut like the cover of a folder
   vesper:  { style: 'lobes',   finish: 2, n: 5, turn: true },  // the evening star
   bastion: { style: 'box',     finish: 1 },               // a gate with two leaves
   silex:   { style: 'claw',    finish: 4, n: 3 },         // three blades of flint

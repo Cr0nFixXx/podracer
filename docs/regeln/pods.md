@@ -172,7 +172,7 @@ Aufbau in [podTrim.ts](../../src/game/podTrim.ts), Auswahl in `trimChoices` ([st
 
 1. **Neue Varianten anhängen, nie umsortieren.** Speicherstand und Netz schicken die Nummer.
 2. **IDs mit Schlüssel** (`brute~01200`) nur an Funktionen geben, die einen Bauplan lesen (`cellOf`, `marksOf`, `assembleBankFlaps`). Für Tabellen je Racer (`TIGHT`, `POD_NOZZLES`, `lampPlans`) die reine ID benutzen (`splitTrim`).
-3. **Umbau eines Racers:** seinen alten Bauplan samt gelöschter Helfer nach [podClassics.ts](../../src/game/podClassics.ts) legen und die ID in `CLASSIC_LOOKS` eintragen. Verlangt sind noch CODEX, GPT und VORTEX.
+3. **Umbau eines Racers:** seinen alten Bauplan samt gelöschter Helfer nach [podClassics.ts](../../src/game/podClassics.ts) legen und die ID in `CLASSIC_LOOKS` eintragen. Verlangt sind noch GPT und VORTEX.
 4. **Bleche** gehören zu Bug, Rumpf oder Heck nach der Lage zu den Bremsklappen. Damit ein Mantel sich abnehmen lässt, darf er nicht rundum geschlossen sein, und darunter braucht es einen dunklen Träger.
 5. **Klappen** in [klappen.py](../../src/assets/pods/blender/klappen.py) flach bauen, 0,90 m breit und 1,80 m lang, ohne Kreise, die beim Strecken auffallen. Der Querbalken bei 45 % der Länge nimmt die Stangen aller Racer auf.
 

@@ -864,7 +864,7 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
   });
   // ------------------------------------------------------------------ engines with an architecture of their own (podCells3.ts, plan step 3ZC)
-  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix', cinder: 'cinder', aurora: 'aurora', brute: 'gabbro', teemo: 'ironclad', vanta: 'vanta' };
+  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix', cinder: 'cinder', aurora: 'aurora', brute: 'gabbro', teemo: 'ironclad', vanta: 'vanta', codex: 'codex' };
   /** jackets that sit on single burner tubes and not on the hull: angles of those tubes, distance of their axis from the engine's, radius of the jacket */ const ON_TUBES: Record<string, [number[], number, number]> = { odo: [[0, 120, 240], 0.47, 0.426], nautil: [[60, 180, 300], 0.64, 0.176], teemo: [[0, 180], 0.462, 0.5] };
   /** m a sheet may be off the hull form of the plan (0.17 where nothing is said): the wedge plates of the Kestrel close towards the lip, below faster than that round form, and the sashes of the Helix wind round its inner tube */ const OFF_SKIN: Record<string, number> = { kestrel: 0.25, helix: 0.2 };
   const OWN = Object.keys(FRAMES);
@@ -917,7 +917,7 @@ export function podTests({ test, ok, eq }: Bench) {
       eq(paintOf(eg.parts.get('hull')), [want], `${id}, body:`); for (const b of eg.breakParts) if (b.parts.get('hull')) eq(paintOf(b.parts.get('hull')), [want], `${id}, ${b.id}:`); }
   });
   // Issue 32, 2026-12-29: „mittig noch zu offen“ (second draft), „im Inneren nur aus Rädern“ (third). Bare machinery in front of a closed core, and wheels are the exception
-  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3], aldo: [-2.1, 3.1], mavik: [-1.2, 3.1], elana: [-0.4, 1.7], rattis: [-0.3, 2.1], vanta: [-0.9, 2.1] };
+  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3], aldo: [-2.1, 3.1], mavik: [-1.2, 3.1], elana: [-0.4, 1.7], rattis: [-0.3, 2.1], vanta: [-0.9, 2.1], codex: [-0.4, 1.9] };
   /** half height of the view that has to be closed, for a slim engine (default 0.62 m) */ const SLIM: Record<string, number> = { mavik: 0.40, elana: 0.57, rattis: 0.57 };
   test('Eigene Bauart: the middle of an engine is a closed machine, hardly any line of sight goes through it and one open row of blades is enough', () => {
     const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });

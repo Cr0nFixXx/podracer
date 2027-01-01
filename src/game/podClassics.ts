@@ -1,9 +1,9 @@
 // Older designs that stay as a look to choose beside the rework (plan step 3ZH, issue 32): the round, closed bodies of the racers before they got an architecture
-// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta with block C. The others the
-// client named (CODEX, GPT, VORTEX) follow with their step: until then the design they fly today is the only one they have. Material-free, runs in the node audit.
-import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, underOf, wing, type Field, type Klappe } from './forge';
+// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta and CODEX with block C. The others the
+// client named (GPT, VORTEX) follow with their step: until then the design they fly today is the only one they have. Material-free, runs in the node audit.
+import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, wing, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
-import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreRadiator, coreVessel, electrode, fanOf, four, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
+import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreRadiator, coreStages, coreVessel, electrode, fanOf, four, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
 import type { EngineSpec } from './podParts';
 
 const { abs, cos, max, min, pow, sin } = Math;
@@ -142,6 +142,22 @@ export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
       for (const z of [0.3, -1.33]) electrode(b, 1.33, 0.02, z, 0.62); const lug = towLug(b, C.r(0, -1.6), -1.62, 0.9);
       return { fan: fanOf(b, 9, 0.24, 0.845, [0.32, 0.46], [0.5, 1.08], 0.1, 0.09, 0.026), spinner: lathe(prof([[0.28, 2.5, 1], [0.28, 2.76], [0.23, 3.02], [0.13, 3.24], [0.05, 3.36], [0, 3.4]]), fine(b, 36, 12), 0), fanZ: 2.76, fanMat: 'chrome', fanSpin: 0.37, openRotor: true, binder: V(1.3, 0.02, 0.3), frontZ: 5.02, ...lug, throat: (inner(b, 0.86, 2.56, 15), 0.62),
         hard: kitPoints({ L: 8.2, R: 0.93 } as EngineSpec, { open: 0.84, throat: 0.62, tip: 0.697, mouth: 0.97, mouthZ: 3.4, ri: 0.84, spike: 3.4, zA: -2.46, zB: -1.04, r: 0.96, spineA: 2.12, spineB: 2.7, spineY: 1.08, tailZ: -2.9, tailY: 0.9, side: 1.367, bottom: 1.73 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- CODEX-01: a compressor without a coat. Two staggered rows of short shingles bare four stages of blades
+  codex: () => {
+    const C = new Cell([[-3.13, 0.72, 0.72, 2], [-2.3, 0.9, 0.9, 2], [-1.3, 1.05, 1.05, 2], [-0.2, 1.16, 1.16, 2], [1, 1.24, 1.24, 2.1], [2.4, 1.25, 1.25, 2.2], [3.13, 1.17, 1.17, 2.1]]);
+    const h = 23.5 * D, rows: [number, number, number[]][] = [[0.92, 1.98, [40, 90, 140]], [-0.24, 0.88, [65, 115, 165]]];
+    const flaps = rows.flatMap(([a, z, at], k) => at.map((v): Klappe => ({ at: v * D, half: h, z0: p => a + 0.16 * Math.pow(abs(p - v * D) / h, 4), z1: z, dir: -1, gain: k ? 0.86 : 0.98, th: 0.032, inside: 'spant', paint: [k ? 3 : 1, k ? 1 : 3], rams: [0], foot: 0.18, lug: 0.62, bar: 0.028, band: 0.06, feat: [{ k: 'raise', x0: 0.12, x1: 0.88, y0: 0.16, y1: 0.86, d: 0.006 }] })));
+    return { skin: C, flaps, core: 0.72, zone: (b, _slot, out) => { for (const [k, [a, z, at]] of rows.entries()) { const from = at[2] + 25, w = (360 - 150) / 3; for (let i = 0; i < 3; i++) b.panel({ at: out * (from + (i + 0.5) * w) * D, half: (w / 2 - 0.4) * D, z0: a + GAP, z1: z - GAP }, { mode: (i + k) % 2 ? 1 : 3, screws: 0.19 }); } }, build: b => {
+      b.put('chrome', lipOn(C, () => 3.13, 0.16, 0.12, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.polished); b.put('steel', ductOn(C, () => 3.13, 0.16, 0.12, 1.03, 2.8, b.n, b.q >= 3 ? 5 : 2), undefined, ALLOY.anodised); b.ring('dark', [[1.96, -0.036], [3.0, -0.036]]);
+      for (let i = 0; i < 6; i++) b.panel({ at: (i * 60 + 15) * D, half: 29.6 * D, z0: 1.98 + GAP, z1: 2.95 }, { mode: i % 2 ? 1 : 3, screws: 0.17, feat: i === 2 ? [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.7, d: 0.014, n: 5 }] : undefined });
+      b.ring('steel', [[0.885, -0.05], [0.89, 0.007], [0.915, 0.007], [0.92, -0.05]], ALLOY.anodised); coreStages(b, 1.0, -0.3, 2.0, 7); bulkhead(b, 1.99, 0.78, -1, 12); bulkhead(b, -0.28, 0.7, 1, 12);
+      for (let i = 0; i < 5; i++) b.panel({ at: (i * 72 + 36) * D, half: 35.6 * D, z0: -1.5, z1: -0.24 - GAP * 1.4 }, { mode: i % 2 ? 1 : 3, screws: 0.18 }); b.ring('dark', [[-1.53, -0.034], [-0.24, -0.034]]); casing(b, -3.05, -1.52, z => C.r(0, z) - 0.05, [0.12, 0.42, 0.9], 10);
+      for (const s of SIDES) { b.pb.brk(s < 0 ? 'runner-' : 'runner+', () => { const a = 127 * D; b.panel({ at: s * a, half: 0.24, z0: 2.06, z1: 3.02, wide: z => 1 - 0.35 * soft(2.4, 3.0, z) }, { mode: 3, lift: 0.09, th: 0.06, screws: 0.16 }); b.put('steel', rbox(0.07, 0.09, 1.0, 0.02), b.at(s * a, C.r(a, 2.5) + 0.11, 2.52), ALLOY.iron); for (const z of [2.2, 2.8]) b.put('dark', rbox(0.2, 0.12, 0.07, 0.015), b.at(s * a, C.r(a, z) + 0.02, z)); }); b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.35, half: 0.36, z0: -1.44, z1: -0.42 }, { mode: 1, lift: 0.03, th: 0.05, screws: 0.15, feat: [{ k: 'louver', x0: 0.2, x1: 0.8, y0: 0.18, y1: 0.7, d: 0.018, n: 7 }] })); b.grip(s * 0.35, -1.1); }
+      b.probe(0.25, 2.75); electrode(b, 1.48, 0.38, 2.45, 0.66); const lug = towLug(b, C.r(0, -1.2), -1.22, 0.95);
+      return { fan: fanOf(b, 26, 0.3, 1.01, [0.26, 0.3], [0.5, 1.08], 0.1, 0.08, 0.017), spinner: lathe(prof([[0.33, 2.62, 1], [0.33, 2.88], [0.29, 3.08], [0.18, 3.34], [0.08, 3.58], [0, 3.7]]), b.q >= 3 ? 40 : 14, 0), fanZ: 2.84, fanSpin: 0.76, openRotor: true, binder: V(1.44, 0.38, 2.45), frontZ: 3.7, ...lug, throat: (inner(b, 1.03, 2.72, 21), 0.6),
+        hard: kitPoints({ L: 6.26, R: 1.27 } as EngineSpec, { open: 0.81, throat: 0.6, tip: 0.53, mouth: 1.18, mouthZ: 3.08, ri: 1.0, spike: 3.7, zA: -1.48, zB: -0.32, r: 1.1, spineA: 2.05, spineB: 2.85, spineY: 1.25, tailZ: -1.35, tailY: 1.03, side: 1.47, bottom: 1.4 }) };
     } };
   },
 };

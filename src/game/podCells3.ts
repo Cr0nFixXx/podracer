@@ -8,7 +8,8 @@
 //   its lip, gears and a ribbed block · Ironclad: cast vessels held by tie rods.
 // Block B (30.12.2026, block_b.py and karosserie.py), since 31.12. also the four samples (muster.py): a bare engine, finished without a sheet, and forged bodywork bolted round it (`Bau.sheet`, podShell.ts).
 //   Boreas: twelve coolers, angular plates · Stiletto: needle jet, stealth facets · Starling: ten bent cans, smooth shells · Cicada: two halves, patched.
-// Block C (01.01.2027, block_c.py): Vanta: two yokes round a cell of light, a jagged crack down either flank, shards for sheets and flaps.
+// Block C (01.01.2027, block_c.py): Vanta: two yokes round a cell of light, a jagged crack down either flank, shards for sheets and flaps · CODEX: blocks of leaves between
+//   bands of brass, three leaves on either shoulder fan out one after another.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, pipeOn, vane, wing, type Klappe } from './forge';
@@ -370,23 +371,43 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
   // ---------------------------------------------------------------- Vanta Rift: broken. Two halves of a magnet round a cell of light, a jagged crack down either flank. Four shards, each over 1.2 m wide, open into the wind and the crack gapes
   vanta: () => {
     const skin = new Cell([[-4.1, 0.7, 0.7, 2], [-3.2, 0.85, 0.86, 2], [-2, 0.95, 0.98, 2.1], [-0.6, 1.01, 1.07, 2.3], [0.8, 1.05, 1.12, 2.5], [2, 1.03, 1.09, 2.4], [2.9, 0.98, 1.02, 2.2], [3.45, 0.93, 0.96, 2]]);
-    const shard = (name: string, a: number, s: number, gain: number, lag: number): Klappe => ({ ...leaf(num(name, s), s * a * D, polar(s * a, 1.007, -0.925), 1.20, 2.62, gain, { lag, bar: 0.026, struts: [[polar(s * a, 0.80, 0.34), [-0.20, -0.088, 1.06]], [polar(s * a, 0.80, 0.34), [0.20, -0.088, 1.06]]] }), dir: 1, z0: -0.925, z1: 1.70 }); // (hinged behind, like the jaws of the older design)
+    const shard = (name: string, a: number, s: number, gain: number, lag: number): Klappe => ({ ...leaf(num(name, s), s * a * D, polar(s * a, 1.007, -0.925), 1.20, 2.62, gain, { lag, inside: 'waffel', bar: 0.026, struts: [[polar(s * a, 0.80, 0.34), [-0.20, -0.088, 1.06]], [polar(s * a, 0.80, 0.34), [0.20, -0.088, 1.06]]] }), dir: 1, z0: -0.925, z1: 1.70 }); // (hinged behind, like the jaws of the older design)
     const flaps: Klappe[] = [
       ...SIDES.map(s => shard('vanta_scherbe', 38, s, s > 0 ? 0.52 : 0.34, 0)),
       ...SIDES.map(s => shard('vanta_unterscherbe', 142, s, s > 0 ? 0.40 : 0.28, 0.1)),
-      ...SIDES.map(s => leaf(num('vanta_lenk', s), s * 52 * D, polar(s * 52, 1.0, -0.985), 0.90, 1.43, 0.80, { drive: 'lenk', bar: 0.02, struts: [[polar(s * 52, 0.66, -1.20), [0, -0.078, -0.60]]] })),
+      ...SIDES.map(s => leaf(num('vanta_lenk', s), s * 49.5 * D, polar(s * 49.5, 1.0, -0.985), 0.82, 1.43, 0.80, { drive: 'lenk', bar: 0.02, struts: [[polar(s * 49.5, 0.66, -1.20), [0, -0.078, -0.60]]] })),
       ...SIDES.map(s => rudder('vanta_ruder', s * 34 * D, polar(s * 34, 0.80, -2.74), 0.34, 0.50, 0.5)),
     ];
     return { skin, flaps, core: 0.72, paint: { front: null, rear: null }, plates: [
       { mark: 'name', p: [0.985, 0, 2.69], n: [1, 0, 0.04], up: [0, 1, 0], w: 0.56, on: ['vanta_wange1', 'vanta_wange2'] }, { mark: 'intake', p: [0.962, -0.34, 3.0], n: [1, 0, 0.05], up: [0, 1, 0], w: 0.24, on: ['vanta_wange1', 'vanta_wange2'] },
-      { mark: 'emblem', p: [0, 0.888, -2.12], n: [0, 1, -0.07], up: [0, 0, 1], w: 0.25, on: ['vanta_heck', 'vanta_heck'] }], build: b => {
+      { mark: 'emblem', p: [0, 0.925, -2.12], n: [0, 1, -0.065], up: [0, 0, 1], w: 0.25, on: ['vanta_heck', 'vanta_heck'] }], build: b => {
       b.body('vanta_kern'); b.body('vanta_technik'); if (b.q >= 3) b.body('vanta_innen');
       for (const [n, hold] of [['stirn', 0.95], ['kinn', 0.9], ['wange1', 0.9], ['wange2', 0.9], ['grat', 1.2], ['kiel', 1.2], ['lippe1', 1.15], ['lippe2', 1.15], ['heck', 1.3], ['hecklippe1', 1.1], ['hecklippe2', 1.1], ['heckboden', 1]] as const) b.sheet(`vanta_${n}`, hold);
-      for (const s of SIDES) { b.cover(num('vanta_voll_mantel', s), 0.9); b.cover(num('vanta_voll_blende', s), 0.9); b.pb.brk(pm('talon', s), () => { for (const a of [47, 133]) b.body('vanta_klaue', b.at(s * a * D, 0, 0)); }); vent(b, s, M4.trs(s * 0.786, 0, -3.06), 0.25, 0.86); }
+      for (const s of SIDES) { b.cover(num('vanta_voll_mantel', s), 0.9); b.cover(num('vanta_voll_blende', s), 0.9); b.pb.brk(pm('talon', s), () => { for (const a of [47, 133]) b.body('vanta_klaue', b.at(s * a * D, 0, 0)); }); vent(b, s, M4.trs(s * 0.786, 0, -3.08), 0.25, 1.06); }
       for (const z of [0.3, -1.33]) electrode(b, 1.33, 0.02, z, 0.62, 5, z > 0 ? 0.10 : 0.16); const lug = towLug(b, 0.945, -1.62, 0.8), fanZ = 2.84; b.probe(0.3, 2.9, 0.3); jacks(b, 0.70, -3.94, 6); guides(b, [[2.655, 26, 0.42, 0.85]], [0.10, 0.12], [-0.20, -0.44], ALLOY.titan);
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 9, r0: 0.25, r1: 0.848, chord: [0.34, 0.50], tw: [0.48, 1.06] }, ...stages([[2.545, 30, 0.44, 0.85]], [0.11, 0.13])]), fanZ, fanMat: 'steel', fanSpin: 0.5, openRotor: true,
         spinner: lathe(prof([[0.25, 2.50, 1], [0.256, 2.84], [0.232, 3.04], [0.168, 3.26], [0.080, 3.43], [0.030, 3.50], [0, 3.51]]), b.q >= 3 ? 34 : 10, 0), binder: V(1.3, 0.02, 0.3), frontZ: 5.03, ...lug, throat: 0.62,
         hard: kitPoints(E(8.2, 0.93), { open: 0.84, throat: 0.62, tip: 0.697, mouth: 0.97, mouthZ: 3.4, ri: 0.84, spike: 3.51, zA: -2.5, zB: -1.04, r: 0.90, spineA: 2.06, spineB: 2.86, spineY: 1.0, tailZ: -2.9, tailY: 0.84, side: 1.367, bottom: 1.73 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- CODEX-01: bound. Blocks of thin leaves between bands of brass round a short core, like the pages of a book. Three leaves lie on each other on either shoulder and fan out, the cover first
+  codex: () => {
+    const skin = new Cell([[-3.13, 0.72, 0.72, 2], [-2.3, 0.9, 0.9, 2], [-1.3, 1.05, 1.05, 2], [-0.2, 1.16, 1.16, 2], [1, 1.24, 1.24, 2.1], [2.4, 1.25, 1.25, 2.2], [3.13, 1.17, 1.17, 2.1]]);
+    const page = (name: string, s: number, l: number, out: number, inn: number, lag: number, x: number, y: number): Klappe => leaf(num(name, s), s * 48 * D, polar(s * 48, 1.244, 1.965), 1.36, l, s > 0 ? out : inn, { lag, inside: 'waben', bar: 0.02, struts: [[polar(s * 48, 0.82, 1.30), [x, y - 0.078, -1.06]]] });
+    const flaps: Klappe[] = [
+      ...SIDES.map(s => page('codex_deckel', s, 2.06, 0.94, 0.62, 0, 0, 0.006)), ...SIDES.map(s => page('codex_blatt', s, 2.20, 0.62, 0.42, 0.05, -0.20, -0.034)), ...SIDES.map(s => page('codex_seite', s, 2.34, 0.32, 0.24, 0.1, 0.20, -0.066)),
+      ...SIDES.map(s => leaf(num('codex_lenk', s), s * 90 * D, polar(s * 90, 1.122, -0.48), 0.82, 1.04, 0.72, { drive: 'lenk', bar: 0.018, struts: [[polar(s * 90, 0.94, -0.64), [0, -0.076, -0.46]]] })),
+      ...SIDES.map(s => rudder('codex_ruder', s * 38 * D, polar(s * 38, 0.87, -1.78), 0.34, 0.46, 0.5)),
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number, sheets: [string, string]): Plate => ({ mark, p: polar(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: sheets });
+    return { skin, flaps, core: 0.74, paint: { front: null, rear: null }, plates: [on('name', 46, 2.38, 0.58, 1.250, 0.068, ['codex_bug1', 'codex_bug2']), on('intake', 116, 2.62, 0.28, 1.225, 0.082, ['codex_bug1', 'codex_bug2']), { mark: 'emblem', p: [0, 1.242, 0.76], n: [0, 1, -0.06], up: [0, 0, 1], w: 0.30, on: ['codex_ruecken', 'codex_ruecken'] }], build: b => {
+      b.body('codex_kern'); b.body('codex_technik'); if (b.q >= 2) b.body('codex_innen'); guides(b, [[2.63, 30, 0.40, 1.02]], [0.12, 0.14], [-0.20, -0.44], ALLOY.titan);
+      for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['ruecken', 1.3], ['bauch', 1.05], ['schliesse1', 1.2], ['schliesse2', 1.2], ['heck', 1.25], ['heckboden', 1]] as const) b.sheet(`codex_${n}`, hold);
+      for (const s of SIDES) { b.cover(num('codex_voll_mantel', s), 0.9); b.cover(num('codex_voll_schnitt', s), 0.9); b.pb.brk(pm('runner', s), () => b.body('codex_kufe', b.at(s * 127 * D, 0, 0))); vent(b, s, M4.trs(s * 1.003, -0.756, 0.76, 0, 0, -s * 0.646), 0.20, 1.06); }
+      b.probe(0.25, 2.72); electrode(b, 1.48, 0.38, 2.45, 0.66, 5, 0.09); const lug = towLug(b, 1.082, -1.06, 0.9), fanZ = 2.84; jacks(b, 0.70, -2.98, 6);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 26, r0: 0.32, r1: 1.018, chord: [0.24, 0.29], tw: [0.50, 1.08] }, ...stages([[2.43, 34, 0.42, 1.022]], [0.13, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 0.76, openRotor: true,
+        spinner: lathe(prof([[0.31, 2.30, 1], [0.332, 2.62], [0.332, 2.90], [0.29, 3.10], [0.18, 3.36], [0.08, 3.59], [0, 3.70]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.44, 0.38, 2.45), frontZ: 3.7, ...lug, throat: 0.6,
+        hard: kitPoints(E(6.26, 1.27), { open: 0.81, throat: 0.6, tip: 0.53, mouth: 1.18, mouthZ: 3.08, ri: 1.0, spike: 3.7, zA: -1.48, zB: -0.46, r: 1.06, spineA: 2.06, spineB: 2.82, spineY: 1.25, tailZ: -1.9, tailY: 0.93, side: 1.47, bottom: 1.4 }) };
     } };
   },
 };

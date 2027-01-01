@@ -462,3 +462,17 @@ def _(b):
         b.leitungen(s * 100, -2.3, -1.7, 2, s)
         b.ring(-3.70, 6 if s > 0 else -174, 174 if s > 0 else -6, 10)
         b.ring(1.90, 8 if s > 0 else -60, 60 if s > 0 else -8, 5, 'steel', 'titan')
+
+
+@innen('codex', [codex_kern, codex_technik], [f for n, f in B_PARTS.items() if n.startswith('codex_') and not any(w in n for w in ('_kern', '_technik', 'deckel', 'blatt', 'seite', 'lenk', 'ruder', 'kufe'))], lambda a, z: 1.045 if z > -0.45 else 0.985)
+def _(b):
+    """Round the burner and along the keel; the bays under the leaves keep their columns."""
+    for s in SIDES:
+        b.kraftstoff(s * 24, -0.98, s)
+        b.hydraulik(s * 142, -0.98, -s)
+        b.zuendung(s * 80, -1.18, 35), b.zuendung(s * 104, -1.18, 37)
+        b.stell(s * 20, -2.26), b.stell(s * 92, -2.30), b.stell(s * 128, -2.30), b.stell(s * 164, -2.26)
+        b.flasche(s * 176, 1.57, 0.30), b.flasche(s * 176, -0.05, 0.30, 'copper', 'burnt')
+        b.leitungen(s * 40, -0.2, 1.7, 3, s), b.leitungen(s * 58, -0.2, 1.7, 2, -s)
+        b.ring(-2.62, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)
+        b.ring(-1.34, 10 if s > 0 else -170, 170 if s > 0 else -10, 10, 'steel', 'titan')
