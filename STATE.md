@@ -517,7 +517,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T07:45Z | 4E | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:58Z | 4E | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:43Z | 4E | `605c88e59bcb0e81f0199de562d97ac51ddc19cf` | Gegenprobe im fertigen Spiel, 640 x 360 (GPU-Sandbox) | FAIL | Regler ging auf 50 % ohne Gewinn (34,6 gegen 48,8 ms). Pflichtlauf deshalb abgebrochen, behoben mit dem nächsten Commit. |
 | 2027-01-01T07:37Z | 4E | Arbeitsbaum | Regler im fertigen Spiel aus `dist/` (GPU-Sandbox, Boonta-Kessel, Hoch, 1080p, Ziel 30), dazu Bildzeit im Wechsel auf drei Strecken | PASS | 86,9 → 34,5 ms je Bild, Streuung 13 % (Abnahme unter 15 %), keine Fehlermeldung. |
 | 2027-01-01T07:33Z | 4E | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 598 von 598 Modultests, alle Strecken, Netztest, 495 s. |
 | 2027-01-01T07:28Z | 4E | Arbeitsbaum | Bildvergleich TRAA gegen TAAU (GPU-Sandbox, Ultra) | PASS | Erster Entwurf mit eigener Weiche ergab ein leeres Bild (7,58 dB), danach bei 100 % im Ausschnitt gleich. |
@@ -827,7 +828,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4E: Dynamische Auflösung; 2NZ, 4CJ: Quittung.
+- `THIS`: 4E: kleinere Auflösung muss sich beweisen, sonst volle Schärfe.
+- **`605c88e59bcb0e81f0199de562d97ac51ddc19cf`:** 4E: Dynamische Auflösung; 2NZ, 4CJ: Quittung.
 - `738269738f54fabe98ac3e96ec741310018ca38e`: 2OJ: Quittung (Sitzung 67). Nur Dokumente.
 - `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`: 2OJ: Steine an Quellturm, Wurzeltor und Quellwächter, Bericht (Sitzung 67).
 - `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`: 2NZ: Unterseite an Gabelungen, Heulhorn, offene Schalen; 4CJ: `dist/` in kleinen Dateien; 2OI: Quittung.

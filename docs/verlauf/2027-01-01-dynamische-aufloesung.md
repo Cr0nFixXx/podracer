@@ -10,7 +10,7 @@ Einstellungen unter „Bild“: „Dynamische Auflösung“ (Standard an) und �
 
 ## Wie
 
-1. **Regler** ([dynRes.ts](../../src/game/render/dynRes.ts)): Er misst, wie lange die Karte nach dem Prozessor noch arbeitet. Ist sie schon fertig, bremst der Prozessor, und eine kleinere Auflösung würde das Bild nur unscharf machen. Dann ändert er nichts.
+1. **Regler** ([dynRes.ts](../../src/game/render/dynRes.ts)): Er misst, wie lange die Karte nach dem Prozessor noch arbeitet. Ist sie schon fertig, bremst der Prozessor, und eine kleinere Auflösung würde das Bild nur unscharf machen. Dann ändert er nichts. Dazu muss sich die kleinere Auflösung **beweisen**: Spart sie 1,2 s nach dem Schritt nicht mindestens ein Viertel dessen, was die Bildpunkte allein ausmachen, ist das Bild sofort wieder scharf. Der nächste Versuch kommt nach 45 s, danach jedes Mal später.
 2. **Hochrechnen mit TAAU** aus Three.js r188. Alle Durchgänge davor fragen den Renderer nach ihrer Größe (`getDrawingBufferSize`) und bekommen bis zum Hochrechnen den kleineren Wert. Deshalb skalieren Verdeckung, Spiegelung, Nebel und Hauptbild gemeinsam.
 3. **Bei 100 % läuft weiter TRAA.** TAAU zeichnet feine Linien dort etwas punktiger. Beide sind fertig gebaut, gerechnet wird nur die aktive, der Wechsel baut keinen Shader.
 
@@ -38,6 +38,8 @@ Die Karte war dabei durch andere Läufe belegt, deshalb ging der Regler bis ganz
 ## Beim Bauen gefunden
 
 Die erste Weiche zwischen beiden Glättungen ergab ein leeres Bild, ohne Meldung der Karte. Aufgefallen ist es nur am Bildvergleich (alle Stufen exakt 7,58 dB). Jetzt wählt der Shader selbst.
+
+Die erste Fassung des Reglers (`605c88e`) fiel in der Gegenprobe durch: In einem Fenster von 640 x 360 ging sie auf 50 %, ohne etwas zu gewinnen (34,6 gegen 48,8 ms). Auf einer ausgelasteten Maschine scheint jede Karte nachzuhängen. Daraus entstand der Beweis.
 
 ## Offen
 

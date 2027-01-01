@@ -8673,6 +8673,9 @@ test('dynamic resolution: gives way in the order of the plan, only when the card
   const back = run(a, 90, 9, 6); eq(back.end, 0, 'with room again everything comes back:');
   eq(run(new DynRes(), 20, 12, 25).end, 0, 'a slow processor is not helped by a smaller picture:'); eq(run(new DynRes(), 20, 9, 6).end, 0, 'a fast card keeps everything:');
   const b = new DynRes(), edge = run(b, 60, 19.5, 5), turns = edge.went.slice(-2400).filter((v, i, l) => i && v !== l[i - 1]).length; ok(turns <= 8, `swings to and fro: ${turns} changes`);
+  // what a smaller picture does not help: a card busy with triangles and shadows, and a processor at the limit whose card only seems to lag on a busy machine
+  const flat = (secs: number, gap: number, cpu: number, tail: number) => { const q = new DynRes(); let small = 0, t = 0; for (; t < secs; t += gap / 1000) { q.tail(tail); q.tick(gap / 1000, cpu); if (easeOf(q.level).scale < 1) small += gap / 1000; } return { share: small / t, end: easeOf(q.level).scale }; };
+  for (const [name, gap, cpu, tail] of [['a card busy with triangles', 34, 8, 22], ['a processor at its limit, the card seems to lag', 35, 24, 9]] as const) { const r = flat(240, gap, cpu, tail); ok(r.share < 0.06 && r.end === 1, `${name}: blurred for ${(r.share * 100).toFixed(0)} % of the time, ends at ${r.end}`); }
   const c = new DynRes(); c.floor = LAST_SHARP; ok(run(c, 20, 60, 5).end === LAST_SHARP, 'without TAAU the resolution stays'); const d = new DynRes(); run(d, 5, 40, 5); const at = d.level; for (let i = 0; i < 5; i++) d.tick(3, 5); eq(d.level, at, 'a pause changes nothing:'); d.reset(); eq(d.level, 0);
 });
 
