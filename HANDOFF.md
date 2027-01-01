@@ -18,7 +18,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 68):** Dynamische Auflösung (4E), [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md). Gabelungen auf Naturboden haben eine Unterseite (2NZ), `npm run build` schreibt kleine Dateien für den Host (4CJ), [Bericht](docs/verlauf/2027-01-01-gabelungen.md). **Sitzung 67:** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
+**Zuletzt (Sitzung 68):** Dynamische Auflösung (4E, fertig, aber ausgeschaltet), [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md). Gabelungen auf Naturboden haben eine Unterseite (2NZ), `npm run build` schreibt kleine Dateien für den Host (4CJ), [Bericht](docs/verlauf/2027-01-01-gabelungen.md). **Sitzung 67:** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 
 **Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 

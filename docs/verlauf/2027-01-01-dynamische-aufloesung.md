@@ -6,7 +6,7 @@
 
 Schafft die Grafikkarte die gewünschte Bildrate nicht, gibt das Bild schrittweise nach und kommt zurück, sobald Luft ist. Reihenfolge wie im Plan: **Partikel, Nebelschritte, Spiegelungen, erst dann die innere Auflösung** (100 bis 50 %). HUD, Lampen und Schilder bleiben unberührt.
 
-Einstellungen unter „Bild“: „Dynamische Auflösung“ (Standard an) und „Ziel-Bildrate“ (30 bis 144, Standard 60). Rechnet das Spiel kleiner, steht der Wert neben der FPS-Anzeige. Im Splitscreen und im Messlauf ist sie aus.
+Einstellungen unter „Bild“: „Dynamische Auflösung“ (**Standard aus**, siehe unten) und „Ziel-Bildrate“ (30 bis 144, Standard 60). Rechnet das Spiel kleiner, steht der Wert neben der FPS-Anzeige. Im Splitscreen und im Messlauf ist sie aus.
 
 ## Wie
 
@@ -41,8 +41,10 @@ Die erste Weiche zwischen beiden Glättungen ergab ein leeres Bild, ohne Meldung
 
 Die erste Fassung des Reglers (`605c88e`) fiel in der Gegenprobe durch: In einem Fenster von 640 x 360 ging sie auf 50 %, ohne etwas zu gewinnen (34,6 gegen 48,8 ms). Auf einer ausgelasteten Maschine scheint jede Karte nachzuhängen. Daraus entstand der Beweis.
 
+**Warum sie ausgeschaltet ist:** Auch mit Beweis (`31486cc`) blieb sie in derselben Gegenprobe bei 50 % und gewann nur 12 % (37,8 → 33,4 ms). Nach dem Start sinkt die Last von selbst, und der Regler hält das für seinen Erfolg. Für halbe Auflösung ist das ein schlechter Tausch. Wer weiß, dass seine Karte bremst, schaltet sie ein und gewinnt deutlich.
+
 ## Offen
 
-1. Auf der RTX 4090 des Auftraggebers nicht gemessen. Dort sollte die Auflösung bei 100 % bleiben.
+1. **Beweis im direkten Wechsel:** kurz klein, kurz voll, wieder klein messen, statt vorher gegen nachher. Erst wenn die Gegenprobe im kleinen Fenster damit bei 100 % bleibt, kann die Einstellung Standard werden. Auf der RTX 4090 des Auftraggebers nicht gemessen.
 2. Laubwald: Auf dem Dschungelfluss-Sprint bringen 50 % nur 19 %, weil dort die Zahl der Dreiecke zählt.
 3. 4D (Speicher und Texturen) ist nicht begonnen.

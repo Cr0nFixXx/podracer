@@ -208,7 +208,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-**4E:** Sitzung 68 (Agent 9D). Verfehlt die Karte die Ziel-Bildrate, geben Partikel, Nebelschritte und Spiegelungen nach, zuletzt die innere Auflösung bis 50 % (TAAU). Der Regler greift nur ein, wenn die Karte bremst, nicht der Prozessor. Bei 100 % bleibt TRAA. Boonta-Kessel, Ultra, 1080p: 73,8 → 56,6 ms (75 %) → 43,2 ms (50 %). [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
+**4E:** Sitzung 68 (Agent 9D). Verfehlt die Karte die Ziel-Bildrate, geben Partikel, Nebelschritte und Spiegelungen nach, zuletzt die innere Auflösung bis 50 % (TAAU). Der Regler greift nur ein, wenn die Karte bremst, nicht der Prozessor. Bei 100 % bleibt TRAA. **Standard aus:** In der Gegenprobe mit bremsendem Prozessor ging er trotzdem auf 50 %. Boonta-Kessel, Ultra, 1080p: 73,8 → 56,6 ms (75 %) → 43,2 ms (50 %). [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
 
 **2NZ:** Sitzung 68 (Agent 9D). An offenen Gabelungen fehlt die Böschung absichtlich, Naturboden hatte dort deshalb keine Unterseite. Von der tieferen Bahn sah man durch Schnee und Sand hindurch, auf der Heulerschlucht auf 8,5 % des Bildes. Neu: `roadBelly.ts`, Flanken und Bauch aus dem Fels der Strecke. Heulhorn in Blender als geschlossener Körper, zehn offene Schalen beidseitig (`OPEN_PARTS`). Sieben Strecken vorher und nachher gemessen, je 100 Ansichten: Himmel 988 → 38, fernes Land 1.401 → 230 Bildpunkte. [Bericht](docs/verlauf/2027-01-01-gabelungen.md)
 
@@ -517,7 +517,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T07:58Z | 4E | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T08:05Z | 4E | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:49Z | 4E | `31486ccc6ec07bda75a1c066fb440b3ac36a34a7` | Zweite Gegenprobe im fertigen Spiel, 640 x 360 (GPU-Sandbox) | FAIL | Regler bleibt bei 50 % und gewinnt nur 12 % (37,8 → 33,4 ms). Deshalb Standard aus, offener Punkt in `TODO.md`. |
 | 2027-01-01T07:43Z | 4E | `605c88e59bcb0e81f0199de562d97ac51ddc19cf` | Gegenprobe im fertigen Spiel, 640 x 360 (GPU-Sandbox) | FAIL | Regler ging auf 50 % ohne Gewinn (34,6 gegen 48,8 ms). Pflichtlauf deshalb abgebrochen, behoben mit dem nächsten Commit. |
 | 2027-01-01T07:37Z | 4E | Arbeitsbaum | Regler im fertigen Spiel aus `dist/` (GPU-Sandbox, Boonta-Kessel, Hoch, 1080p, Ziel 30), dazu Bildzeit im Wechsel auf drei Strecken | PASS | 86,9 → 34,5 ms je Bild, Streuung 13 % (Abnahme unter 15 %), keine Fehlermeldung. |
 | 2027-01-01T07:33Z | 4E | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 598 von 598 Modultests, alle Strecken, Netztest, 495 s. |
@@ -828,7 +829,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4E: kleinere Auflösung muss sich beweisen, sonst volle Schärfe.
+- `THIS`: 4E: Dynamische Auflösung ausgeschaltet ausgeliefert.
+- `31486ccc6ec07bda75a1c066fb440b3ac36a34a7`: 4E: kleinere Auflösung muss sich beweisen, sonst volle Schärfe.
 - **`605c88e59bcb0e81f0199de562d97ac51ddc19cf`:** 4E: Dynamische Auflösung; 2NZ, 4CJ: Quittung.
 - `738269738f54fabe98ac3e96ec741310018ca38e`: 2OJ: Quittung (Sitzung 67). Nur Dokumente.
 - `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`: 2OJ: Steine an Quellturm, Wurzeltor und Quellwächter, Bericht (Sitzung 67).

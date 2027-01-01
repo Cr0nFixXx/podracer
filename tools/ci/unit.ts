@@ -8679,8 +8679,8 @@ test('dynamic resolution: gives way in the order of the plan, only when the card
   const c = new DynRes(); c.floor = LAST_SHARP; ok(run(c, 20, 60, 5).end === LAST_SHARP, 'without TAAU the resolution stays'); const d = new DynRes(); run(d, 5, 40, 5); const at = d.level; for (let i = 0; i < 5; i++) d.tick(3, 5); eq(d.level, at, 'a pause changes nothing:'); d.reset(); eq(d.level, 0);
 });
 
-test('dynamic resolution: a setting of its own, old saves get it, splitscreen does without', () => {
-  const d = defaultGfx(); eq([d.dynRes, d.fpsGoal], [true, 60]); const old = sanitizeGfx({ ...d, dynRes: undefined, fpsGoal: undefined } as never, d); eq([old.dynRes, old.fpsGoal], [true, 60], 'an older save:'); eq(sanitizeGfx({ ...d, dynRes: false, fpsGoal: 77 } as never, d).fpsGoal, 60, 'a goal nobody offers:'); eq(sanitizeGfx({ ...d, dynRes: false } as never, d).dynRes, false);
+test('dynamic resolution: a setting of its own, off unless asked for', () => {
+  const d = defaultGfx(); eq([d.dynRes, d.fpsGoal], [false, 60]); const old = sanitizeGfx({ ...d, dynRes: undefined, fpsGoal: undefined } as never, d); eq([old.dynRes, old.fpsGoal], [false, 60], 'an older save:'); eq(sanitizeGfx({ ...d, fpsGoal: 77 } as never, d).fpsGoal, 60, 'a goal nobody offers:'); eq(sanitizeGfx({ ...d, dynRes: true } as never, d).dynRes, true, 'who switches it on keeps it:');
   ok(FPS_GOALS.includes(60) && FPS_GOALS.every((v, i) => !i || v > FPS_GOALS[i - 1]), 'goals in order');
 });
 

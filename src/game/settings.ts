@@ -57,7 +57,7 @@ export interface GfxSettings {
   sharpness?: number; shadowSoft?: number; reliefDepth?: number; weathering?: number; puddles?: number; haze?: number; shafts?: number; mist?: number; heatHaze?: number; lensDrops?: boolean;
   /** steps of a view ray through the lit air (live) · reach of the far shadows · clouds of dust in the shadow of the land · 2K scans where they
    *  are at hand (the last three with the next race) */
-  /** Plan step 4E (live): while the card misses `fpsGoal` pictures a second, particles, steps in the air, rays and at last the resolution give way (dynRes.ts) */ dynRes?: boolean; fpsGoal?: number;
+  /** Plan step 4E (live): while the card misses `fpsGoal` pictures a second, particles, steps in the air, rays and at last the resolution give way (dynRes.ts). Off unless asked for: on a machine whose processor is the brake it still blurs the picture for little */ dynRes?: boolean; fpsGoal?: number;
   airSteps?: number; shadowReach?: number; cloudShadows?: boolean; hqTextures?: boolean;
   batching?: boolean; // static track geometry as BatchedMesh (per-object culling, fewer draws)
 }
@@ -83,7 +83,7 @@ export const GFX_REV = 7;
 /** pictures a second the governor of plan step 4E can hold */ export const FPS_GOALS = [30, 45, 60, 90, 120, 144];
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, dynRes: true, fpsGoal: 60, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, dynRes: false, fpsGoal: 60, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
 
 /** What a running race takes over when the settings change in the pause menu: everything except the post chain. Sky, sun shadows and haze
  *  of a race are built for ONE chain; the menu may already hold the choice for the next race. (2026-12-25: the next change of a setting
@@ -229,7 +229,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
   const o = (g && typeof g === 'object' ? g : {}) as Partial<GfxSettings>;
   return {
     preset: oneOf(o.preset, ['low', 'medium', 'high', 'ultra', 'extreme', 'custom'] as const, d.preset),
-    dynRes: bool(o.dynRes, d.dynRes ?? true), fpsGoal: oneOf(o.fpsGoal, FPS_GOALS, d.fpsGoal ?? 60),
+    dynRes: bool(o.dynRes, d.dynRes ?? false), fpsGoal: oneOf(o.fpsGoal, FPS_GOALS, d.fpsGoal ?? 60),
     sharpness: clampNum(o.sharpness, 0, 1, d.sharpness ?? 0.72), shadowSoft: clampNum(o.shadowSoft, 0.4, 2.5, d.shadowSoft ?? 1), reliefDepth: clampNum(o.reliefDepth, 0, 1.5, d.reliefDepth ?? 1), weathering: clampNum(o.weathering, 0, 1.5, d.weathering ?? 1), puddles: clampNum(o.puddles, 0, 1.5, d.puddles ?? 1),
     haze: clampNum(o.haze, 0.6, 1.4, d.haze ?? 1), shafts: clampNum(o.shafts, 0, 1.5, d.shafts ?? 1), mist: clampNum(o.mist, 0, 1.5, d.mist ?? 1), heatHaze: clampNum(o.heatHaze, 0, 1.5, d.heatHaze ?? 1), lensDrops: bool(o.lensDrops, d.lensDrops ?? true),
     // (a save from before GFX_REV 5 knew only the volumetrics slider: the steps it stood for stay)

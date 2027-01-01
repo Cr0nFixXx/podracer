@@ -36,6 +36,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Splitscreen:** Doppelte Zeichenarbeit pro Ansicht reduzieren. Für Kaskaden und dynamische Oberflächen ist eine getrennte Zustandsverwaltung nötig, bevor die Sperren in `Game.splitGfx` entfallen können.
 - [ ] **Webbetrieb:** Für öffentliches Hosting die Bereitstellung des statischen Builds und eines TLS-gesicherten WebSocket-Endpunkts festlegen. [Relay](server/relay.mjs)
 - [ ] **Baugröße:** `dist/` hat 87,3 MiB, der Host nimmt rund 119 (`npm run build` warnt ab 108). Ein Packer wie bei Agent 7E (#65) müsste zuerst das Format „2:“ lernen.
+- [ ] **Dynamische Auflösung als Standard:** Sie ist fertig, aber ausgeschaltet. Der Regler muss den Gewinn im direkten Wechsel messen (klein, voll, klein), sonst hält er sinkende Last für seinen Erfolg. Abnahme: `regler2.mjs` bei 640 x 360 bleibt bei 100 %. [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
 - [ ] **Ladezeit:** Seit 4CB rund halbiert, das Ziel (unter 12 s auf dem Zielrechner) ist nicht nachgemessen. Größte Posten seit 4CF: Shadertexte schreiben (7 bis 10 s auf der Sandbox), Texturen (7 bis 8 s), Strecke und Schluchten (5 bis 8 s), Racer bauen (4 s). [Bericht](docs/verlauf/2026-12-30-ladezeit.md)
 
 ## Optionen ohne Umsetzungsbeschluss
