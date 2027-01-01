@@ -92,7 +92,7 @@ export class TideCity extends CourseSet {
     super(o, 'Schwimmende Stadt'); this.berths = berthsOf(o.td, o.heightAt, o.edgeDist); const mat = o.skins.solid;
     for (const b of this.berths) {
       const K = kitPart(b.part); if (!K) continue; const g = new THREE.Group(); g.name = 'Liegeplatz'; g.position.set(b.x, b.y, b.z); g.rotation.set(0, b.yaw, 0, 'YXZ'); g.scale.setScalar(b.k);
-      const m = new THREE.Mesh(K.geometry, mat); m.name = b.part; m.castShadow = m.receiveShadow = true; g.add(m); this.group.add(g); if (b.afloat) this.afloat.push({ m: g, b });
+      const m = new THREE.Mesh(K.geometry, mat); m.name = b.part; m.castShadow = m.receiveShadow = true; g.add(m); this.group.add(g); if (b.afloat) { this.afloat.push({ m: g, b }); m.userData.sways = true; /* (herd.ts) */ }
       const turn = TURNS[b.part], R = turn && kitPart(turn[0]); if (R) { const w = new THREE.Mesh(R.geometry, mat); w.name = turn[0]; w.position.y = turn[3]; w.castShadow = w.receiveShadow = true; g.add(w); this.wheels.push({ m: w, b, speed: turn[1] * (h2(b.seed, 5) > 0.5 ? 1 : -1), axis: turn[2] }); }
     }
     this.pillars(o); this.reefs(o);

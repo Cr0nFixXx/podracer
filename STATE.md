@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `545e7654036ee2de4a36c69725cbe44d162632aa`
+**Last Successful Commit:** `5098d12`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 71
+**Session Number:** 72
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,7 +127,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2P
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
+
+Sitzung 72. Die Arbeit der unterbrochenen Sitzung 71 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert (`5d88385`): Beginn von **2Q, Gefängnismond** mit 24 eigenen Bauteilen aus Blender (`tools/blender/haft.py`, `haftmond.json`), Verteilung `courses/moon.ts`, schwarzer Himmel mit Asteroidengürtel, Stahldeck. Gearbeitet wird in `/root/w72` auf beiden Render-Sandboxes.
+
+**Issue #56 (`reef` langsam), zwei Ursachen in `render/herd.ts`:** (1) Die Lage jedes Teils war mit einfacher Genauigkeit gemerkt. Ab 1 bis 2 km vom Nullpunkt galt jedes Teil als bewegt und verließ seine Herde, das betraf alle großen Strecken. (2) 388 Zweier-Herden aus Deck und Pfeiler, dazu alle schwimmenden Häuser einzeln. Jetzt schließen sich Gruppen unter acht Teilen der großen Herde an, schwankende Teile (`userData.sways`) bleiben darin. `reef` auf „Hoch“: 21,3 statt 9,0 Bilder/s, Zeichnen 38 statt 103 ms, 521 statt 1.840 einzeln gezeichnete Objekte, gleicher Zielpunkt.
+
+**Issue #57 (404 beim Bausatz) traf auch diesen Branch:** Lösung von Agent 7E unverändert übernommen (`kitAssets.mjs`, `kitFile.ts`, Stücke von höchstens 4 MiB).
 
 Sitzung 71. Die Arbeit der unterbrochenen Sitzung 70 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: Bericht zu Ando Prime (2LR), Belegbilder zu Aquilaris, nasse Strandstreifen mit Pfützen auch bei klarem Wetter (`tide` in `materials.ts`), dunklere und blauere See vor den Seeröhren bei Nacht (`seaView.ts`), Schneekeil mit feinerem Korn. Beim Durchsehen aufgefallen und behoben: Der nasse Strand war grau wie Asphalt, weil die Nässe die Rauheit des ganzen Sands halbierte und er den Himmel spiegelte. Jetzt glänzen nur die Pfützen, feuchter Sand ist dunkler und brauner. **Häuser auf Brücken:** `edgeDist` formt das Gelände und kennt deshalb nur Straßen am Boden. Kräne, Häuser und Türme der schwimmenden Stadt standen auf den Brücken beider Strecken, ein Hafenkran 3,8 m neben der Fahrbahnmitte. `deckDist` in `courses/shared.ts` kennt die Brücken, Boote dürfen darunter liegen, Masten nicht hindurch.
 
@@ -193,9 +199,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-Sitzung 68: `gates.sh` für den Commit dieses Standes. Bilder der Eishöhle auf dem Frostspalt-Ring (zerrissenes Eis an den Säulen, 31.12. 14:37 Uhr) und beider Aquilaris-Strecken auf der GPU-Sandbox. Danach die Punkte darunter.
-
-`gates.sh` für den Commit dieses Standes, Ergebnis eintragen. Danach 2P fortsetzen: Bausatz der schwimmenden Stadt aus Blender in einer eigenen Datei (`src/assets/kits/`, in `kits.ts` unter `FILES` eintragen, wie `baumleute.json`), Orte auf dem Wasser neben der Strecke, Tunnelportale aus Kalk. Alles eigene Entwürfe. Antworten in den Issues #48, #50, #33 lesen.
+`gates.sh` für den Commit dieses Standes auf der CPU-Sandbox, Ergebnis eintragen. Danach 2Q fortsetzen: Röhren, Tunnel und Fahrbahn des Mondes (Stahldeck wirkt noch wie Pflaster, Röhren sind fast schwarz), dann Bilder beider Strecken und Issue an den Auftraggeber. Antworten in #48, #50, #33 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -211,6 +215,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/render/herd.ts`, `courses/tide.ts`, `tools/ci/unit.ts`: Herden in voller Genauigkeit, Kleingruppen zusammengelegt, schwankende Teile bleiben in der Herde, Test dazu (Issue #56).
+- `src/game/bench.ts`, `render/chain.ts`: Der Messlauf nennt die Materialien, deren Shader erst während der Fahrt entstehen.
+- `tools/kitAssets.mjs`, `src/game/kitFile.ts`: große Bausätze in Stücken von 4 MiB (Lösung von Agent 7E, Issue #57). `src/game/kits.ts`: Liste ohne Spread, sonst bleibt der Bausatz im Fels-Worker und der Bau bricht ab.
 - `src/game/courses/shared.ts` (`deckDist`), `courses/tide.ts`, `tools/ci/unit.ts`: Abstand zu Brücken für alles, was auf Aquilaris steht oder schwimmt, Stege nicht über Straßen, Test gegen alle Wege (2P).
 - `src/game/materials.ts` (`tide`), `groundOptions.ts`, `surfaces.ts`: feuchter Sand ohne Straßenglanz, wärmere Palette (2P).
 - `src/game/render/seaView.ts` (neu), `world.ts`, `render/prepass.ts` (`userData.seen`): Blick aus den Seeröhren mit Parallaxe, Bewegungsvektoren folgen dem Gesehenen statt der Scheibe (2PA, 2PB).
@@ -579,19 +586,23 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-31T22:56Z | 2P | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-31T22:54Z | 2P | `THIS` | `aufweg.js` auf beiden Aquilaris-Strecken, zwölf Ansichten, Ultra (GPU-Sandbox) | PASS | Kein Bau mehr auf einer Brücke, vorher elf Bautypen. 0 Meldungen. |
-| 2026-12-31T22:50Z | 2P | `THIS` | ONLY=„Aquilaris: quarters“ mit Abstand zu allen Wegen einschließlich Brücken | PASS | 1 Test. |
+| 2027-01-01T02:12Z | 2P, 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING |  |
+| 2027-01-01T02:08Z | 2P | `THIS` | `gleich.sh` reef 8, 36, 61, 84 %: Bild mit Herden gegen dasselbe Bild ohne (GPU-Sandbox) | PASS | Jedes Teil am selben Platz, Unterschiede nur an Kanten (Glättung). |
+| 2027-01-01T01:53Z | 2P | `THIS` | `runde.mjs reef 20 webgpu high` vorher und nachher (GPU-Sandbox) | PASS | 9,0 auf 21,3 Bilder/s, Zeichnen 103,3 auf 37,9 ms, 2.053 auf 623 Geometrien, Zielpunkt gleich. |
+| 2026-12-31T23:03Z | 2P | `5098d12` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
+| 2026-12-31T22:56Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T22:54Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | `aufweg.js` auf beiden Aquilaris-Strecken, zwölf Ansichten, Ultra (GPU-Sandbox) | PASS | Kein Bau mehr auf einer Brücke, vorher elf Bautypen. 0 Meldungen. |
+| 2026-12-31T22:50Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | ONLY=„Aquilaris: quarters“ mit Abstand zu allen Wegen einschließlich Brücken | PASS | 1 Test. |
 | 2026-12-31T22:50Z | 2LR, 2P | `545e7654036ee2de4a36c69725cbe44d162632aa` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T22:19Z | 2P | Arbeitsbaum | Beide Aquilaris-Strecken, Strand nass, je drei Ansichten, Ultra (GPU-Sandbox) | FAIL | 0 Meldungen, aber der Sand ist grau statt sandfarben. |
 | 2026-12-31T22:00Z | 2PA, 2PB | Arbeitsbaum | Seeröhren beider Strecken, acht Ansichten, Ultra, WebGPU (GPU-Sandbox) | PASS | 0 Meldungen. |
 | 2026-12-31T21:52Z | 2P, 2LR | `e42b102db1eb35a330c2bafd98dcb6836c729d1c` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T21:41Z | 2P | Arbeitsbaum | Aquilaris-Küstenlauf und Hufeisenriff-Sprint, je 12 Ansichten, Ultra (GPU-Sandbox) | PASS | 0 Meldungen, Fahrwerte alt gegen neu auf vier Stellen gleich. |
 | 2026-12-31T21:32Z | 2LR | `7cae933f0e65eebc8238cd722f66fc414227831a` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
-| 2026-12-31T15:16Z | 2LR | `THIS` | `window.holes` in den Eishöhlen, Nebenweg 4 (frost) und 3 (howler) | PASS | Rückseiten von Fels im Bild: 3,1 statt 15,9 % und 2,6 statt 13,5 %. Kein Fels mehr auf der Fahrbahn, der Rest liegt hinter den Durchbrüchen. |
+| 2026-12-31T15:16Z | 2LR | `c755bb70de8d68945473476a7074dab84d759def` | `window.holes` in den Eishöhlen, Nebenweg 4 (frost) und 3 (howler) | PASS | Rückseiten von Fels im Bild: 3,1 statt 15,9 % und 2,6 statt 13,5 %. Kein Fels mehr auf der Fahrbahn, der Rest liegt hinter den Durchbrüchen. |
 | 2026-12-31T15:05Z | 2LR, 2P | `7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a` | gates.sh | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T14:20Z | 2LR | `20c2656` | gates.sh | FAIL | Test `ambience: every track of a world with a kit …`, behoben in `7a0b78a`. |
-| 2026-12-31T04:58Z | 2P | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-31T04:58Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-31T04:55Z | 2P | Arbeitsbaum | Aquilaris-Küstenlauf, 12 Ansichten, Ultra (GPU-Sandbox) | PASS | 0 Fehlermeldungen. Pontons, Kreidefels, türkise Seeröhre. |
 | 2026-12-31T04:55Z | 2P | Arbeitsbaum | ONLY= night materials, textures, materials: no material, surfaces, photo, Aquilaris, ocean, tunnel (CPU-Sandbox) | PASS | 33 Tests. |
 | 2026-12-31T04:44Z | 2OB | `844446530a918608a9eaa1490c9104437e1cc054` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 515 Modultests, 17 Strecken, Relay HTTP 200, beide Builds. |
@@ -639,14 +650,14 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 | 2026-12-30T13:17Z | 2KR | `b6c47a02c99768bbba4537d1b473989c8c8d8d13` | Bilder mit und ohne Herden, vier Strecken, 20 Ansichten (GPU-Sandbox) | PASS | Fels, Straße und Bauten deckungsgleich, 0 Meldungen. Größter Abstand 4,3 % am Dünenpass bei 10 %: ziehender Dunst. |
 | 2026-12-30T12:44Z | 2KR | Arbeitsbaum | Boonta Ultra, dieselbe Sitzung mit und ohne Gruppen, vier Ansichten (GPU-Sandbox) | PASS | Bildabstand 0,4 bis 0,7 % bei 0,2 % Eigenrauschen. Objekte je Bild 700 bis 924 statt 1.683 bis 2.945. |
 | 2026-12-30T12:27Z | 2KR | `6d4dfda` | gates.sh | FAIL | Nur zwei Modultests, die noch drei Felsstufen erwarteten bzw. nicht auf den Vereinfacher warteten. Beide behoben. |
-| 2026-12-29T20:36Z | 2KR | `THIS` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
-| 2026-12-29T20:35Z | 2KR | `THIS` | ONLY="canyons", "caves:", "scenery" npm run check:unit (CPU-Sandbox) | PASS | Kein Fels auf oder neben einem Hochweg, höchstens 0,48 % verdrehte Höhlenfläche. |
+| 2026-12-29T20:36Z | 2KR | `c755bb70de8d68945473476a7074dab84d759def` | gates.sh: alle fünf Pflichtprüfungen | PENDING | |
+| 2026-12-29T20:35Z | 2KR | `c755bb70de8d68945473476a7074dab84d759def` | ONLY="canyons", "caves:", "scenery" npm run check:unit (CPU-Sandbox) | PASS | Kein Fels auf oder neben einem Hochweg, höchstens 0,48 % verdrehte Höhlenfläche. |
 | 2026-12-29T20:07Z | 2KR | `b4169fac4b2e0a1da4fecd24113110ccccb19646` | gates.sh | FAIL | `caves:`: Höhlenpunkte außerhalb der Haube (behoben). Netztest im Parallellauf nach 90 s abgebrochen, einzeln in 4 s bestanden. |
-| 2026-12-29T18:46Z | 2KR | `THIS` | ONLY="caves:" npm run check:unit (CPU-Sandbox) | PASS | Zwei Tests: freie Fahrbahn, Drehsinn der Flächen, Stückenden passen aneinander. Der neue Test fand eine Schurre über der Bahn, behoben. |
+| 2026-12-29T18:46Z | 2KR | `c755bb70de8d68945473476a7074dab84d759def` | ONLY="caves:" npm run check:unit (CPU-Sandbox) | PASS | Zwei Tests: freie Fahrbahn, Drehsinn der Flächen, Stückenden passen aneinander. Der neue Test fand eine Schurre über der Bahn, behoben. |
 | 2026-12-29T18:12Z | 2KR | `489fcf8` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, Relay HTTP 200, Einzeldatei. |
 | 2026-12-29T17:19Z | 2KR | `dcabddf8320b0c6698fd301c675999c82df57665` | gates.sh: alle fünf Pflichtprüfungen | PASS | 507 Modultests, 17 Strecken, 26 Modelle, Relay HTTP 200, Einzeldatei. |
-| 2026-12-29T14:05Z | 2KR | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-29T14:03Z | 2KR | `THIS` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
+| 2026-12-29T14:05Z | 2KR | `c755bb70de8d68945473476a7074dab84d759def` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-29T14:03Z | 2KR | `c755bb70de8d68945473476a7074dab84d759def` | ONLY="ambience", "ways:", "canyons", "walls", "scenery", "outcrops", "alts:" npm run check:unit | PASS | Alle grün, darunter die beiden Tests aus dem Lauf darunter. |
 | 2026-12-29T13:59Z | 2KR | Arbeitsbaum | node tools/ci/parallel.mjs auf der CPU-Sandbox | FAIL | Nur `ambience`: Lampenkette von 66 m am Dünenpass, Folge der breiteren Schlucht. Behoben (`spans`). |
 | 2026-12-29T13:58Z | 2KR | Arbeitsbaum | runde.sh auf der GPU-Sandbox, drei Strecken | PASS | 17 Bilder, keine Shader-Meldung. Nichts Fremdes mehr auf Plattenweg, Kielsteg, Förderbrücke, Aquädukt. Klippenfels an Erzgang 84 % und Tankweg 17 % wird noch gemeldet. |
 | 2026-12-29T13:26Z | 2KR | `95769df423a9f4ec019aaa9a29296ca05b9d1db9` mit neuem Bausatz | node tools/ci/parallel.mjs auf der CPU-Sandbox | PASS | 507 Modultests, alle Strecken, Pods, Relay, 321 s. |
@@ -942,21 +953,23 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2P: Keine Bauten mehr auf Brücken, Strand sandfarben mit Gezeitenpfützen.
+- **`THIS`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
+- **`5d88385`:** 2Q: Arbeit der unterbrochenen Sitzung 71 gesichert.
+- **`c755bb70de8d68945473476a7074dab84d759def`:** 2P: Keine Bauten mehr auf Brücken, Strand sandfarben mit Gezeitenpfützen.
 - **`545e7654036ee2de4a36c69725cbe44d162632aa`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 70 gesichert (Bericht zu Ando Prime, nasser Strand, Seeröhren bei Nacht).
 - **`ccd3b5515ea1a7022cf79c262d6b58149f18fdd2`:** 2PA, 2PB: Seeröhren aus Glas mit Blick auf die versunkene Stadt.
 - **`e42b102db1eb35a330c2bafd98dcb6836c729d1c`:** 2P, 2LR: Aquilaris im klaren Licht, Hallenfels von beiden Seiten, Rundenwerkzeug für Bauordner (Issues #48 und #55).
 - **`7cae933f0e65eebc8238cd722f66fc414227831a`:** 2LR: Arbeit der unterbrochenen Sitzung 69 gesichert (Wand zwischen Nebengang und Halle, Schalenplatten am Frostspalt-Ring).
 - **`75b2a827ec09967c0a4d739dc7b713c982dec89f`:** 2P: Arbeit der unterbrochenen Sitzung 68 gesichert.
-- **`THIS`:** 2LR: Nebengänge der Eishöhlen münden offen in die Halle, kein Fels mehr auf ihrer Fahrbahn (Issue #48).
+- **`c755bb70de8d68945473476a7074dab84d759def`:** 2LR: Nebengänge der Eishöhlen münden offen in die Halle, kein Fels mehr auf ihrer Fahrbahn (Issue #48).
 - **`7a0b78a4dc9fff557d11decfa28ff5ccb07a3e9a`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 67 gesichert (Druckmodule auf Ando Prime, schwimmende Stadt auf Aquilaris).
 - **`20c2656`:** 2LR: Arbeit der unterbrochenen Sitzung 66 gesichert.
-- **`THIS`:** 2P: Aquilaris faehrt auf Pontons, Kreidefels statt Metallwaenden (Zwischenstand).
+- **`c755bb70de8d68945473476a7074dab84d759def`:** 2P: Aquilaris faehrt auf Pontons, Kreidefels statt Metallwaenden (Zwischenstand).
 - **`8cce3af2a1201737304130020c790b133be7fe8f`:** 2OB: Bericht und Belegbilder.
 - **`844446530a918608a9eaa1490c9104437e1cc054`:** 2OB: Der Wald dampft nach dem Regen, Schwärme steigen vor dem Feld auf.
 - **`5ef6ebd2a92ddae9e45019cd1ae293928d56624c`:** 2OB: Kein leerer Abschnitt mehr am Kronendach-Ring, Bau mit 2 GB Speicher (Issue #49).
 - **`6b6bb6011753acd20d3584a3bdb90089f8f04c20`:** 2OB: Arbeit der unterbrochenen Sitzung 64 gesichert.
-- **`THIS`:** 2OB: Kronendach-Ring als Kalkgebirge mit Bausatz der Baumleute, freie Sicht zu den Häusern, Arbeit der unterbrochenen Sitzung 62 gesichert (Zwischenstand)
+- **`c755bb70de8d68945473476a7074dab84d759def`:** 2OB: Kronendach-Ring als Kalkgebirge mit Bausatz der Baumleute, freie Sicht zu den Häusern, Arbeit der unterbrochenen Sitzung 62 gesichert (Zwischenstand)
 - **`9cd832775e1d5cc041bfe2a2802833fefba724a0`:** 2LR: Acht neue Bauteile, Bauten im Blickfeld des Fahrers, dünnere Schneefahnen (Issue #48).
 - **`584d5fd237399c368d494cff1dcd95d003aa4403`:** 2OA, 2LR: Kein offener Rand vor Abzweigen, Bauten auf der sichtbaren Straßenseite, Arbeit der unterbrochenen Sitzung 61 gesichert.
 - **`90f4db60e38f547771a095db83db4ecdbb7fac02`:** 2OA, 2LR: Befahrbare Lichtungen am Dschungelfluss, Bauten hinter Bodenwellen sichtbar.

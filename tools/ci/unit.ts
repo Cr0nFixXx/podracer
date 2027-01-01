@@ -1,3 +1,4 @@
+import { gatherHerds } from '../../src/game/render/herd';
 import { footing, MOON, moonPosts } from '../../src/game/courses/moon';
 import { berthsOf } from '../../src/game/courses/tide';
 import { reefHood, shaftFor } from '../../src/game/courses/tidePiers';
@@ -7940,6 +7941,19 @@ test('building kit: the cap of a dome carries its picture flat over the pole, a 
   const paint = { c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.6, k: 0 }, lying = dome(paint), stands = dome(paint, true), mud = dome({ ...paint, k: 6 });
   ok(lying.n > 60 && lying.worst < 1.5, `picture on the cap runs ${lying.worst.toFixed(2)} times too fast`); ok(stands.worst < 1.5, `upright: ${stands.worst.toFixed(2)}`); ok(mud.worst > 2, 'mud was laid flat as well, its courses would run straight over the dome');
   const N = lying.g.attributes.normal, P = lying.g.attributes.position; for (let i = 0; i < N.count; i++) { ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-3, `normal ${i} has no length`); for (let j = Math.max(0, i - 90); j < i; j++) if (Math.hypot(P.getX(i) - P.getX(j), P.getY(i) - P.getY(j), P.getZ(i) - P.getZ(j)) < 1e-6) ok(N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j) > 0.96, `crease of ${Math.acos(Math.min(1, N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j))) * 57.3 | 0} degrees where cap and barrel meet`); }
+});
+
+test('herds: a piece 3 km from the origin stays, a deck joins everybody else, one that sways takes its place along, one that moves leaves', () => {
+  // (issue #56: with the places kept as single floats every piece beyond 1 to 2 km counted as moved, and the Hufeisenriff drew 1,800 objects one by one)
+  const root = new GPU3.Group(), mat = new GPU3.MeshStandardNodeMaterial(), put = (x: number, z: number, turn: number, w: number) => { const m = new GPU3.Mesh(new GPU3.PlaneGeometry(w, 2), mat); m.position.set(x, 2.3456789, z); m.rotation.y = turn; root.add(m); return m; };
+  const pairs = Array.from({ length: 20 }, (_, i) => { const x = 3000.1234567 + i * 11.3713, z = -2711.98765 + i * 7.7177; return [put(x, z, i * 0.7, 4), put(x, z, i * 0.7, 1)]; });
+  const boat = put(1500.5, 120.25, 0.3, 9); boat.userData.sways = true; const rest = boat.position.y, heave = (t: number) => { boat.position.y = rest + 0.3 * Math.sin(t); boat.rotation.x = 0.02 * Math.cos(t); root.updateMatrixWorld(true); };
+  const renderer = { backend: { isWebGPUBackend: true, _draw() { /* */ } }, _attributes: { delete() { /* */ } } }, herds = gatherHerds(root, renderer as never, () => heave(1))!;
+  ok(herds, 'no herds'); eq([herds.count, herds.pieces], [1, 41], 'herds, pieces:');
+  for (let i = 0; i < 24; i++) { heave(1 + i * 0.1); herds.step(); } eq(herds.pieces, 41, 'after 24 pictures on a rough sea:');
+  const own = (root.children.find(o => o.userData.herd)!.userData.herd as { pieces: { mesh: unknown; place: { array: Float32Array; version: number } }[] }).pieces.find(p => p.mesh === boat)!;
+  ok(boat.matrixWorld.elements.every((v, i) => Math.abs(v - own.place.array[i]) < 1e-3), 'the instance of the boat lags behind the boat'); ok(own.place.version > 20, `the place was sent ${own.place.version} times`);
+  pairs[3][0].position.x += 1; root.updateMatrixWorld(true); herds.step(); eq(herds.pieces, 40, 'a deck that moved by a metre:'); ok(pairs[3][0].layers.test(new GPU3.Layers()), 'it is not drawn any more'); herds.dispose();
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

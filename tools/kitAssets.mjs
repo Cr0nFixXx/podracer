@@ -5,11 +5,13 @@
 // Adresse, `kitData` in src/game/kitFile.ts laedt sie. Gilt fuer jeden Bausatz, auch fuer kuenftige (`triebwerk` aus Teil 3). Die Daten laufen NICHT
 // durch den Buendler: Er bekommt einen Platzhalter mit dem fertigen Namen, am Ende wird die Datei kopiert. Vorher lagen 110 MB Text bis zum Schluss im
 // Speicher, dazu bei jeder Datei das Mehrfache fuer `JSON.parse`.
+// Grosse Bausaetze werden dabei in Stuecke geteilt (Issue #57, 01.01.2027): Viele Webhosts lassen zu grosse Dateien beim Hochladen still weg, bei Cloudflare
+// Pages ist bei 25 MiB Schluss. `fels` (49 MB) und `tatooine` (46 MB) fehlten dann auf dem Server, und kein Rennen startete mehr.
 // `workerFiles`: ein Worker mit eigener Datei (`import W from './x?worker'`) wird von esbuild gebuendelt. Vite macht daraus einen zweiten vollstaendigen Bau
 // neben dem ersten: Der Fels-Worker traegt ganz Three.js, das waren 850 MB auf einen Schlag. Eingebettete (`?worker&inline`) sind klein und bleiben bei Vite.
 // `iconFiles`: aus `import { X } from 'lucide-react'` wird der Import der einen Datei. Das Paket fuehrt rund 2.000 Symbole, wir benutzen 15.
 import { createHash } from 'node:crypto';
-import { closeSync, copyFileSync, openSync, readFileSync, readSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, readSync, statSync, writeSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { build } from 'esbuild';
@@ -31,9 +33,16 @@ function weigh(file) {
   return hash.digest('hex').slice(0, 10);
 }
 
+/** So gross wird eine Datei hoechstens, in Bytes. Alle uebrigen Dateien im Bau sind ohnehin kleiner. */
+export const KIT_PART = 4 << 20;
+function copyPart(file, to, start, end) {
+  const src = openSync(file, 'r'), dst = openSync(to, 'w'), piece = Buffer.allocUnsafe(1 << 20);
+  try { for (let at = start; at < end;) { const n = readSync(src, piece, 0, Math.min(piece.length, end - at), at); if (!n) throw new Error(`${file}: endet vor Byte ${end}`); for (let i = 0; i < n;) i += writeSync(dst, piece, i, n - i); at += n; } } finally { closeSync(src); closeSync(dst); }
+}
+
 const MARK = '\0bausatz:';
 export function kitAssets() {
-  let serve = false; const kits = new Map(); // Name im Bau -> Quelldatei
+  let serve = false; const kits = new Map(); // Name im Bau -> [Quelldatei, Anfang, Ende]
   return {
     name: 'bausaetze-als-dateien', enforce: 'pre',
     configResolved(c) { serve = c.command === 'serve'; },
@@ -44,10 +53,11 @@ export function kitAssets() {
     },
     load(id) {
       if (!id.startsWith(MARK)) return null;
-      const file = `${id.slice(MARK.length)}.json`, fileName = `assets/${path.basename(file, '.json')}-${weigh(file)}.json`; kits.set(fileName, file);
-      return { code: `export default import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', fileName, source: '{}' })};`, map: null };
+      const file = `${id.slice(MARK.length)}.json`, stem = `assets/${path.basename(file, '.json')}-${weigh(file)}`, size = statSync(file).size, refs = [];
+      for (let at = 0; at < size; at += KIT_PART) { const fileName = `${stem}${size > KIT_PART ? `.${refs.length}` : ''}.json`; kits.set(fileName, [file, at, Math.min(size, at + KIT_PART)]); refs.push(this.emitFile({ type: 'asset', fileName, source: '{}' })); }
+      return { code: `export default [${refs.map(r => `import.meta.ROLLUP_FILE_URL_${r}`).join(', ')}].join(' ');`, map: null }; // (in einer Adresse steht nie ein Leerzeichen)
     },
-    writeBundle(o) { for (const [name, file] of kits) copyFileSync(file, path.join(o.dir, name)); },
+    writeBundle(o) { for (const [name, [file, start, end]] of kits) copyPart(file, path.join(o.dir, name), start, end); },
   };
 }
 
