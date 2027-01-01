@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Game } from '../../src/game/Game';
 import { TRACKS } from '../../src/game/data';
 import { PRESETS, defaultProfile } from '../../src/game/settings';
+import { connectedPads, splitSession } from '../../src/game/session'; // 3D-2b-3-5d (Part 3): splitscreen in the harness
 import { DRIFT } from '../../src/game/terrainMaterial';
 (window as unknown as Record<string, unknown>).__drift = DRIFT; // the wind's veils of sand: `__drift.amount.value = 0` before a render takes them out of the picture
 import { loadPhotoTextures } from '../../src/game/photoAssets';
@@ -125,6 +126,13 @@ function driveFrame(game: Game, keys: Set<string>) {
   }
   return out.join('\n');
 };
+// 3D-2b-3-5d (Part 3): `fakepad=1` puts one connected standard gamepad (index 0) in place of a real device, so that splitscreen – player 2
+// flies with a pad – can start in the harness. Its state is `window.__fakePad` (buttons[7] = thrust, axes[0] = steer, see keymap.ts defaultPad).
+if (new URLSearchParams(location.search).has('fakepad')) {
+  const fake = { id: 'Harness fake pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [], vibrationActuator: null };
+  (window as unknown as Record<string, unknown>).__fakePad = fake;
+  Object.defineProperty(navigator, 'getGamepads', { value: () => [fake], configurable: true });
+}
 (window as unknown as Record<string, unknown>).track = async (i: number, view: string) => {
   if (cur !== i || asked !== location.search) { // (other parameters are another race: a second `limits` measured the first one again)
     g?.dispose(); cur = i; asked = location.search;
@@ -139,7 +147,9 @@ function driveFrame(game: Game, keys: Set<string>) {
         if (qs.get('aa')) gfx.aa = qs.get('aa');
       }
     }
-    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
+    { const lay = new URLSearchParams(location.search).get('layout'); if (lay) prof.split.layout = lay as never; } // (3D-2b-3-5d) layout=side|stack, only read with split=1
+    // split=1: two humans (player 1 keyboard, player 2 the pad: `fakepad=1`), as RaceView.tsx builds the session; without it the game is solo as before
+    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} }, new URLSearchParams(location.search).has('split') ? splitSession(prof, connectedPads()) : undefined);
     if (new URLSearchParams(location.search).has('field')) prepareField(g);
     (window as unknown as Record<string, unknown>).__podracer = g; // debug / test handle, as in the app (RaceView.tsx)
     const tLoad = performance.now(); await g.start(); (window as unknown as Record<string, unknown>).loadInfo = `load=${Math.round(performance.now() - tLoad)}ms ` + JSON.stringify(g.world.timings) + ' ' + JSON.stringify((g as unknown as { loadMs?: unknown }).loadMs ?? {}); g.paused = true; await new Promise(r => setTimeout(r, 400));

@@ -24,6 +24,7 @@ import { ringStrutTests } from './podsRingStrut';
 import { petalTests } from './podsPetals';
 import { exhaustTests } from './podsExhaust';
 import { jetTests } from './podsJet';
+import { splitTests } from './podsSplit';
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
@@ -2330,4 +2331,5 @@ export function podTests({ test, ok, eq, throws }: Bench) {
   petalTests({ test, ok, eq, throws }); // 3D-1: jedes Duesenblatt bewegt sich fuer sich (podPetals.ts), eigene Datei tools/ci/podsPetals.ts
   exhaustTests({ test, ok, eq, throws }); // 3D-2a: ein Punkt je Triebwerk fuer Austritt, Duesenlicht und Partikel, eigene Datei tools/ci/podsExhaust.ts
   jetTests({ test, ok, eq, throws }); // 3D-2b-1: der Abgasstrahl, Daten und CPU-Zwilling (podJet.ts), eigene Datei tools/ci/podsJet.ts
+  splitTests({ test, ok, eq, throws }); // 3D-2b-3-5d: der Splitscreen im Harness (split=1, layout, fakepad=1), eigene Datei tools/ci/podsSplit.ts
 }
