@@ -43,9 +43,16 @@ Alle zwölf umgebauten Pods tragen ein neues Teil `<name>_innen`: Kraftstoffpump
 ## Kosten
 
 - Kein Zeichenaufruf mehr, der Boreas braucht vier weniger.
-- Grenzen für Racer mit eigener Bauart angehoben: 96.000 statt 92.000 Dreiecke auf „Hoch“, 650.000 statt 600.000 auf „Ultra“. Höchster Stand ist der Ironclad mit 93.986 und der Helix mit rund 646.000 mit allen Anbauteilen.
+- Dreiecke des Spielers: „Hoch“ 0 bis 18 % mehr (am meisten Starling, 75.584 auf 89.192), „Ultra“ 2 bis 20 % mehr (am meisten Stiletto, 356.730 auf 429.738).
+- Grenzen für Racer mit eigener Bauart angehoben: 96.000 statt 92.000 Dreiecke auf „Hoch“, 650.000 statt 600.000 auf „Ultra“. Höchster Stand auf „Hoch“ ist der Ironclad mit 93.986, auf „Ultra“ mit allen Anbauteilen liegen alle unter 650.000.
 - `triebwerk.json` wächst von 9,2 auf 11,4 MB.
 - Kollisionsformen und Fahrwerte sind unverändert, die gemessenen Hüllen neu.
+
+## Geprüft
+
+- Vier neue Modultests (`Große Klappen`, `Vollverkleidung`, `Innenleben`, `Rennlampen`), vier erweitert (`Zellen`, `Anbauten`, `Karosserie`, `Eigene Bauart`).
+- Audit der zwölf Racer, Suche nach losen Teilen auf „Hoch“ und „Ultra“, Prüfhalle auf WebGPU und WebGL2, Hangar im gebauten Spiel ohne Meldung.
+- `gates.sh` für `8a98945`: bestanden, 634 Modultests. Davor fiel `3d8aa13` durch: Die Rückenplatte des Widders schwebte 6 cm über dem Triebwerk, seitdem stehen alle Zusatzbleche auf Füßen.
 
 ## Was du wissen solltest
 
