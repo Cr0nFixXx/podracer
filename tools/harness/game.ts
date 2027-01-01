@@ -1,3 +1,4 @@
+import { splitSession } from '../../src/game/session';
 import { ASIDE } from '../../src/game/render/herd';
 import './proben';
 import './rand'; // acceptance probes (`npm run proben`)
@@ -150,7 +151,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 (window as unknown as Record<string, unknown>).track = async (i: number, view: string) => {
   if (cur !== i || asked !== location.search) { // (other parameters are another race: a second `limits` measured the first one again)
     g?.dispose(); cur = i; asked = location.search;
-    const prof = defaultProfile(); prof.race.trackId = TRACKS[i].id; prof.race.opponents = 7; prof.gfx.texRes = 1024; if (location.search.includes('webgl')) prof.gfx.backend = 'webgl'; if (location.search.includes('csm')) prof.gfx.csm = true; if (location.search.includes('ssr')) prof.gfx.ssr = true;
+    const prof = defaultProfile(); prof.race.trackId = TRACKS[i].id; prof.race.opponents = 7; prof.gfx.texRes = 1024; if (location.search.includes('csm')) prof.gfx.csm = true; if (location.search.includes('ssr')) prof.gfx.ssr = true;
     { const qs = new URLSearchParams(location.search); if (qs.get('tod')) prof.race.timeOfDay = qs.get('tod') as never; if (qs.get('wx')) prof.race.weather = qs.get('wx') as never; if (qs.get('engine')) prof.gfx.engine = qs.get('engine') as never; if (qs.get('post')) (globalThis as { __POST_VIEW?: string }).__POST_VIEW = qs.get('post')!; /* post=velocity|surface|normal: what the pre-pass of the next chain stored */ if (qs.get('aa')) prof.gfx.aa = qs.get('aa') as never; for (const [k, f] of [['ao', 'ao'], ['contact', 'contactShadows'], ['ssgi', 'ssgi']] as const) if (qs.get(k)) prof.gfx[f] = qs.get(k) === '1'; /* ao=0|1, contact=0|1, ssgi=0|1: grounding of the next chain (`post=ground` shows its buffer) */ if (qs.has('ultra')) Object.assign(prof.gfx, PRESETS.ultra, { preset: 'ultra', texRes: 1024, renderScale: 0.6 }); for (const [k, f] of [['ao', 'ao'], ['contact', 'contactShadows'], ['ssgi', 'ssgi']] as const) if (qs.get(k)) prof.gfx[f] = qs.get(k) === '1'; /* (after the preset, which would overwrite them) */ if (qs.has('fast')) { Object.assign(prof.gfx, PRESETS.low, { preset: 'custom', shadows: 1, aa: 'smaa', renderScale: 0.5, engine: qs.get('engine') ?? 'classic' }); prof.race.opponents = 2; for (const [k, f] of [['ao', 'ao'], ['contact', 'contactShadows'], ['ssgi', 'ssgi']] as const) if (qs.get(k)) prof.gfx[f] = qs.get(k) === '1'; } /* fast: the smallest world, for shader probes on a machine without a graphics card */ if (qs.get('aa')) prof.gfx.aa = qs.get('aa') as never; if (qs.get('mb')) prof.gfx.motionBlur = qs.get('mb') === '1'; /* (again after the presets) mb=0|1: motion blur */ if (qs.get('tex')) prof.gfx.texRes = +qs.get('tex')!; if (qs.get('pod')) prof.podId = qs.get('pod')!; if (qs.get('sd')) prof.gfx.shaderDetail = +qs.get('sd')!; if (qs.get('near')) prof.gfx.nearGround = qs.get('near') === '1'; if (qs.get('geo')) prof.gfx.geometry = +qs.get('geo')!; /* near=0|1: fine rings of ground round the camera, geo=1..3: geometry */ /* sd=0|1|2: shader detail (0: the plain particle discs of before 2026-12-05, 2: soft particle edges) */ if (qs.has('shaftdbg')) (globalThis as { __SHAFT_DEBUG?: boolean }).__SHAFT_DEBUG = true; /* shaftdbg: the sun shafts as a test picture (red = lit share of the view ray, green = mean of its surroundings, blue = air in front of the surface) */ if (qs.get('sim')) prof.gfx.surfaceSim = +qs.get('sim')!; /* sim=0|1|2: dynamic ground (`ultra` has 2) */ if (qs.get('vol')) prof.gfx.volumetrics = +qs.get('vol')!; /* vol=3: sun shafts with ONE shadow map (`ultra` has them with the cascades) */ if (qs.get('fx')) prof.gfx.particles = +qs.get('fx')!; /* fx=1: particle amount of the „Hoch" preset (the harness default is 0.2 – a plume looks five times thinner than in the game) */ /* pod=brute: the player's pod */ /* tex=256: small textures for the WebGPU console check on machines with little RAM */ } prof.gfx.renderScale = 0.6; (globalThis as { __SURFACE_CORE?: boolean }).__SURFACE_CORE = new URLSearchParams(location.search).get('core') !== '0'; /* core=0: the ground without the surface core of plan step 1H */ { const b = new URLSearchParams(location.search).get('blur'); if (b) prof.gfx.blurAmount = +b; } /* blur=0: no motion blur. Without TRAA a still is two frames long and the jump to the view would smear it */ prof.gfx.shadows = +(new URLSearchParams(location.search).get('sh') ?? 1); /* sh=0..3: shadow level. From 2 on the two moving lights of a race cast shadows as well: two more textures in every lit material */ { const rs = new URLSearchParams(location.search).get('rs'); if (rs) prof.gfx.renderScale = +rs; } /* rs=1: the full render resolution (the harness draws at 0.6) – for a close look at fine relief */
     { // preset=low|medium|high|ultra|extreme: exactly the values of the game's level (everything above keeps the harness's own), single parameters still win
       const qs = new URLSearchParams(location.search), level = qs.get('preset') as keyof typeof PRESETS | null, gfx = prof.gfx as unknown as Record<string, unknown>;
@@ -161,7 +162,7 @@ function driveFrame(game: Game, keys: Set<string>) {
         if (qs.get('aa')) gfx.aa = qs.get('aa');
       }
     }
-    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
+    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} }, new URLSearchParams(location.search).has('split') ? splitSession(prof, [0]) : undefined); /* split: two players, two pictures (issue #62) */
     if (new URLSearchParams(location.search).has('field')) prepareField(g);
     (window as unknown as Record<string, unknown>).__podracer = g; // debug / test handle, as in the app (RaceView.tsx)
     const tLoad = performance.now(); await g.start(); (window as unknown as Record<string, unknown>).loadInfo = `load=${Math.round(performance.now() - tLoad)}ms ` + JSON.stringify(g.world.timings) + ' ' + JSON.stringify((g as unknown as { loadMs?: unknown }).loadMs ?? {}); g.paused = true; await new Promise(r => setTimeout(r, 400));
@@ -509,16 +510,15 @@ let grid: { pos: THREE.Vector3; yaw: number; idx: number; path: number } | null 
 };
 (window as unknown as Record<string, unknown>).trackIndex = (id: string) => TRACKS.findIndex(t => t.id === id);
 (window as unknown as Record<string, unknown>).trackIds = () => TRACKS.map(t => t.id);
-/** Session 20 – frame-time benchmark of one view: positions the camera like `track(i, view)`, then times `n` full frames (synchronised with readPixels).
+/** Session 20 – frame-time benchmark of one view: positions the camera like `track(i, view)`, then times `n` full frames (each one waits for the card).
  *  Software rendering (SwiftShader) → only useful to COMPARE views / builds, not as an absolute FPS figure. */
 (window as unknown as Record<string, unknown>).bench = async (i: number, view: string, n = 6) => {
   const info = String(await (window as unknown as { track: (i: number, v: string) => Promise<string> }).track(i, view)); const G = g!;
-  const gl = (G.renderer as unknown as { backend?: { gl?: WebGL2RenderingContext } }).backend?.gl;
+  const queue = (G.renderer as unknown as { backend: { device: { queue: { onSubmittedWorkDone(): Promise<void> } } } }).backend.device.queue;
   const t0 = performance.now();
-  const px = new Uint8Array(4); // readPixels blocks until the frame is really rendered (gl.finish() does not in Chrome)
-  for (let k = 0; k < n; k++) { G.render(0.016); if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); else await new Promise(r => setTimeout(r, 50)); }
+  for (let k = 0; k < n; k++) { G.render(0.016); await queue.onSubmittedWorkDone(); }
   const ms = (performance.now() - t0) / n;
-  return `${info.trim().split(' ').slice(-3, -2).join(' ')} bench ${ms.toFixed(0)} ms/frame = ${(1000 / ms).toFixed(1)} fps (${gl ? 'readPixels sync' : 'no gl'})`;
+  return `${info.trim().split(' ').slice(-3, -2).join(' ')} bench ${ms.toFixed(0)} ms/frame = ${(1000 / ms).toFixed(1)} fps`;
 };
 /** Physics/collision stress test without rendering: AI opponents race `secs` seconds. */
 (window as unknown as Record<string, unknown>).sim = async (i: number, secs: number) => {

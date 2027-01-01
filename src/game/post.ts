@@ -25,7 +25,7 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 const AnyTHREE = THREE as any;
 
 /**
- * Fast, 100% artifact-free TSL PostFX pipeline (WebGPU + WebGL2 fallback):
+ * Fast, 100% artifact-free TSL PostFX pipeline:
  *  - Every `textureSample` stays in strict uniform control flow; all conditional/loop depth reads use
  *    derivative-free `textureLoad` (zero WGSL uniformity faults, zero quad-border seam artifacts).
  *  - AO: 4-pair symmetric depth-concavity occlusion (`z0 - 0.5*(z+ + z-)`). Mathematically cancels out

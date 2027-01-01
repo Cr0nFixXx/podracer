@@ -8,6 +8,8 @@ import { hasCanyon } from './canyon';
 import { endWalls, startWalls } from './wallCrew';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { openRenderer } from './render/gpu';
+import { nameMaterials } from './bench';
 import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, steamOf, upwindEdge } from './render/localFog';
 import { ashHaze, ashWave, fallsAsh } from './ashRain';
@@ -15,6 +17,7 @@ import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
 import { applyTuning } from './render/tuning';
 import { RELIEF, TO_SUN } from './render/surface';
+import { stationRoom } from './courses/moon';
 import { DAYLIGHT } from './render/glacier';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
@@ -128,7 +131,7 @@ const HEAD_LAMP = 9000;
 
 export class Game {
   container: HTMLDivElement; profile: Profile; cb: Callbacks;
-  renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene();
+  renderer!: THREE.WebGPURenderer; readonly backend = 'WebGPU'; scene = new THREE.Scene();
   world!: World; td!: TrackData; particles!: Particles;
   /** 2026-12-12 (splitscreen): who flies and how the window is shared (session.ts); one view per human (playerView.ts). `cur` is the
    *  view being worked on – the fields below (`player`, `camera`, `post`, `camMode` …) read and write it. Outside the per-view loops
@@ -259,13 +262,10 @@ export class Game {
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx, trackDef.id), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     if (hasCanyon(trackDef.id)) startWalls({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }); // (and so do the walls of a canyon)
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
-    const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
+    const r = await openRenderer({ antialias: false });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
-    this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     if (this.disposed) { radiance?.dispose(); photos?.dispose(); r.dispose(); return; }
     this.radiance = radiance; this.photos = photos;
-    // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
-    if (this.split && this.backend !== 'WebGPU') { r.dispose(); throw new Error('Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.'); }
     const w0 = Math.max(1, this.container.clientWidth), h0 = Math.max(1, this.container.clientHeight);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure;
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -303,7 +303,7 @@ export class Game {
     // Next chain: inside a tunnel the surroundings are the tunnel (render/room.ts), not the sky.
     if (gfx.engine === 'next') {
       const c = (h: string, k = 1) => new THREE.Color(h).multiplyScalar(k), lamp = c('#b8ddff', 1.15), cave = c(theme.id === 'oovo' ? '#ffb060' : theme.barrierColor).lerp(new THREE.Color(1, 1, 1), 0.4);
-      this.room = new TunnelRoom(envMap.texture, { wall: c(theme.palette.wall[1], 0.8), floor: c(theme.palette.road[1], 0.8), lamp: { 1: lamp, 2: c('#8fe6e0', 0.9), 3: cave, 4: lamp }, sea: c('#1c6f8c', 0.22) });
+      this.room = new TunnelRoom(envMap.texture, { wall: c(theme.palette.wall[1], 0.8), floor: c(theme.palette.road[1], 0.8), lamp: { 1: lamp, 2: c('#8fe6e0', 0.9), 3: cave, 4: lamp }, sea: c('#1c6f8c', 0.22), ...(theme.id === 'oovo' ? stationRoom() : {}) });
       this.scene.environmentNode = this.room.node as THREE.Scene['environmentNode']; this.rockTone.set((courseTones(this.profile.race.trackId)?.wall ?? theme.palette.wall)[1]);
     }
     const endBake = () => { envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose(); pm.dispose(); };
@@ -387,6 +387,7 @@ export class Game {
     this.sea.update(0, this.env.wind, this.env.rain, 0);
     surfaceWeather(this.sea,this.clock);
 
+    nameMaterials(this.scene);
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
     console.info(`[load] init ${this.loadMs.init} ms · world ${this.loadMs.world} ms (textures ${this.world.timings.texMs} ms, ${textureStats.photos} photos, ${textureStats.cached} from cache, ${textureStats.workers} workers${textureStats.jobMs.length ? ', jobs ' + textureStats.jobMs.join('/') + ' ms' : ''}) · pods ${this.loadMs.pods} ms`);
@@ -1341,7 +1342,7 @@ export class Game {
   }
   private postEnvironment(g: GfxSettings, flare: boolean) {
     return { world: this.td.def.theme, rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow, sun: this.sun,
-      lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
+      shared: this.split, lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
   }
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {

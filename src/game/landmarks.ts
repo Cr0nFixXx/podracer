@@ -67,7 +67,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
     rock, bone: std('#dfd2b6', 0.84, 0), adobe: std('#cfb48a', 0.92, 0), adobeDark: std('#8e7250', 0.94, 0),
     metal: std('#5d626a', 0.48, 0.78), dark: std('#272b32', 0.55, 0.72), rust: std('#7c4a30', 0.72, 0.48),
     red: std('#a83226', 0.55, 0.2), ice: glacierSkin(),
-    crystal: std('#c8a0ff', 0.16, 0.12, '#7a3aff', 0.68), tree: std('#ffffff', 0.88, 0),
+    crystal: std('#d2e5ee', 0.1, 0.02, '#6f9fbe', 0.1), tree: std('#ffffff', 0.88, 0),
     stone: std('#867e6c', 0.88, 0), moss: std('#3b5c28', 0.88, 0), white: std('#e6ebf0', 0.36, 0.22),
     glow: (() => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a20').multiplyScalar(1.3) }); disp.push(m); return m; })(),
     cyan: (() => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#5ad8ff').multiplyScalar(1.25) }); disp.push(m); return m; })(),
@@ -340,7 +340,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   else if (id === 'malastare') { rep(2, B.refinery); B.volcano(); rep(3, () => B.butte(M.rock)); B.obelisks(); }
   else if (id === 'lava') { rep(3, B.volcano); rep(3, () => B.butte(M.rock)); }
   else if (id === 'jungle') { rep(5, B.giantTree); rep(2, B.ruin); B.arch(M.rock); }
-  else if (id === 'crystal') { rep(5, B.crystalSpire); rep(2, () => B.arch(M.rock)); }
+  else if (id === 'crystal') { rep(2, () => B.arch(M.rock)); }
   else if (prison) rep(5, B.prisonTower);
   else if (ocean) { rep(3, B.rig); B.arch(M.rock); rep(2, B.lighthouse); }
 

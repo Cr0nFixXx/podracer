@@ -24,6 +24,7 @@ export interface Tongue {
   /** a tower from y0 to y1 on the side `s` of the road */ pier(k: Works, x: number, y0: number, y1: number, w: number, d: number, s: number): void;
   /** a girder over the road, its underside at y */ girder(k: Works, x0: number, x1: number, y: number, h: number, d: number): void;
   /** the leaf of a door, bottom at 0, centred */ leaf?(k: Works, w: number, h: number): void;
+  /** the striped edge of what moves towards a pod, `h` high round y and `d` deep (default: blocks in the colours of `warn`) */ edge?(k: Works, x: number, y: number, w: number, h: number, d: number): void;
   /** the beam of a rotor or boom along +x, 2.5 m high round y = 0 */ beam?(k: Works, x0: number, x1: number): void;
   /** 4 m of the shaft of a bridge pier, some 3.9 m thick */ column?(k: Works): void;
   /** one segment of the frame round a tunnel mouth: `l` long along x, its outside at +y */ stone(k: Works, l: number, i: number): void;
@@ -144,15 +145,35 @@ const aquilaris = ((): Tongue => {
   };
 })();
 
-// ---------------------------------------------------------------- 7 moon: plates, hexagons, yellow and black
+// ---------------------------------------------------------------- 7 moon: plates, hexagons, a little worn ochre
+// (2027-01-01, plan step 2Q: yellow and black in a chequer on every edge made toys of the gates, and their lamps were the only blue ones left)
 const oovo = ((): Tongue => {
-  const PLATE = [stuff(0x8b8e94, 0.52, 0), stuff(0x83868c, 0.55, 0), stuff(0x7b7f86, 0.56, 0)], DUSK = stuff(0x3c4047, 0.6, 1), YELLOW = stuff(0xd1a22c, 0.55, 0), BLACK = stuff(0x1d1e21, 0.7, 0), COLD = stuff(0xcfe4ff, 0.5, 4, 0), wall: Clad = { tints: PLATE, big: 2.8, things: 0.2 };
+  const PLATE = [stuff(0x787c81, 0.5, 1), stuff(0x6c7076, 0.53, 1), stuff(0x838689, 0.55, 1)], DUSK = stuff(0x3c4047, 0.6, 1), YELLOW = stuff(0xa0752f, 0.6, 0), BLACK = stuff(0x1d1e21, 0.7, 0), COLD = stuff(0xffe2c2, 0.5, 4, 0), wall: Clad = { tints: PLATE, big: 2.8, things: 0.2 };
+  // A black beam between two steel trims, slanted bars of worn ochre let into both faces. (Blocks in a chequer read as toy bricks.)
+  const edge = (k: Works, x: number, y: number, w: number, h: number, d: number) => {
+    k.use(BLACK); k.at(x, y, 0); k.box(w, h, d * 0.97, 0.03, 1); k.pop(); const n = Math.max(4, Math.round(w / (h * 1.9))), step = w / n, wide = step * 0.3, LEAN = 0.62, long = (h - wide * Math.sin(LEAN)) / Math.cos(LEAN);
+    k.use(YELLOW); for (const z of side) for (let i = 0; i < n; i++) { k.at(x - w / 2 + (i + 0.5) * step, y, z * d * 0.488, 0, 0, -LEAN); k.box(wide, long, 0.05, 0.01, 1); k.pop(); }
+    k.use(DUSK); for (const s of side) { k.at(x, y + s * h * 0.5, 0); k.box(w, 0.11, d * 1.02, 0.03, 1); k.pop(); }
+  };
   return {
-    base: DUSK, lamp: COLD, frame: BLACK, warn: [YELLOW, BLACK], wall: (k, x, y, z, w, h, d) => { k.clad(x, y, z, w, h, d, wall); },
+    base: DUSK, lamp: COLD, frame: BLACK, warn: [YELLOW, BLACK], edge, wall: (k, x, y, z, w, h, d) => { k.clad(x, y, z, w, h, d, wall); },
     pier(k, x, y0, y1, w, d, s) { const r = Math.min(w, d) * 0.66, h = y1 - y0, rows = Math.max(3, Math.round(h / 2.6)), H = h / rows, ap = r * Math.cos(PI / 6); k.use(DUSK); k.prism(x, y0, 0, r * 0.94, h, 6, PI / 6); for (let f = 0; f < 6; f++) { const a = f * PI / 3; for (let j = 0; j < rows; j++) { k.at(x + Math.cos(a) * ap, y0 + (j + 0.5) * H, Math.sin(a) * ap, 0, PI / 2 - a, 0); k.use(k.pick(PLATE)); k.plate(r * 0.97, H - 0.08, 0.2, 0.04); if (k.fine && k.dice() < 0.2) { k.use(DUSK); k.at(0, 0, 0.14); k.box(r * 0.5, 0.5, 0.12, 0.03, 1); k.pop(); } k.pop(); } } k.use(COLD); k.at(x - s * (ap + 0.14), Math.max(y0, 0) + (y1 - Math.max(y0, 0)) * 0.5, 0); k.box(0.06, (y1 - Math.max(y0, 0)) * 0.66, 0.2, 0.02, 1); k.pop(); k.use(DUSK); k.prism(x, y1, 0, r * 1.12, 0.45, 6, PI / 6); },
-    girder(k, x0, x1, y, h, d) { const L = x1 - x0, cx = (x0 + x1) / 2, n = Math.max(6, Math.round(L / 1.1)); k.clad(cx, y + 0.8, 0, L, h - 0.8, d * 0.9, { ...wall, big: 3.2, sides: '+z-z' }); for (let i = 0; i < n; i++) { k.use(i % 2 ? YELLOW : BLACK); k.at(x0 + (i + 0.5) * L / n, y + 0.42, 0); k.box(L / n - 0.03, 0.82, d * 0.94, 0.06, 1); k.pop(); } k.use(DUSK); const m = Math.max(3, Math.round(L / 4.6)); for (let i = 0; i <= m; i++) { k.at(x0 + i * L / m, y + h / 2 + 0.3, 0); k.box(0.46, h, d, 0.06, 1); k.pop(); } },
-    leaf(k, w, h) { k.clad(0, 1.5, 0, w, h - 1.5, 0.94, { ...wall, big: 3.2, things: 0.2, sides: '+z-z' }); const n = Math.max(4, Math.round(w / 1.05)); for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { k.use((i + j) % 2 ? YELLOW : BLACK); k.at(-w / 2 + (i + 0.5) * w / n, 0.38 + j * 0.76, 0); k.box(w / n - 0.02, 0.74, 1.16, 0.04, 1); k.pop(); } k.use(DUSK); for (const x of side) { k.at(x * (w / 2 - 0.2), h / 2, 0); k.box(0.4, h, 1.2, 0.04, 1); k.pop(); } },
-    stone(k, l, i) { k.use(PLATE[i % 3]); k.box(l - 0.05, 1.5, 1.9, 0.09, 1); k.use(i % 2 ? YELLOW : BLACK); for (const z of side) { k.at(0, -0.3, z * 0.98); k.box(l - 0.02, 0.42, 0.08, 0.01, 1); k.pop(); } if (i % 4 === 0) { k.use(DUSK); k.at(0, 0.1, 0); k.box(0.42, 1.74, 2.14, 0.05, 1); k.pop(); } if (i % 5 === 2) { k.use(COLD); k.at(0, -0.77, 0); k.box(l * 0.6, 0.05, 0.3, 0.01, 1); k.pop(); } },
+    girder(k, x0, x1, y, h, d) { const L = x1 - x0, cx = (x0 + x1) / 2; k.clad(cx, y + 0.8, 0, L, h - 0.8, d * 0.9, { ...wall, big: 3.2, sides: '+z-z' }); edge(k, cx, y + 0.42, L, 0.8, d * 0.94); k.use(DUSK); const m = Math.max(3, Math.round(L / 4.6)); for (let i = 0; i <= m; i++) { k.at(x0 + i * L / m, y + h / 2 + 0.3, 0); k.box(0.46, h, d, 0.06, 1); k.pop(); } },
+    // A pressure door: cushions of steel between ribs, a round lock in the middle and four rods that bolt it into its frame.
+    leaf(k, w, h) {
+      const y0 = 0.7, H = h - y0, W = w - 0.8, rows = Math.max(4, Math.round(H / 1.55)), cols = Math.max(3, Math.round(W / 2.6)), a = W / cols, b = H / rows, my = y0 + H * 0.5;
+      k.use(DUSK); k.at(0, y0 + H / 2, 0); k.box(W, H, 0.5, 0.02, 1); k.pop();
+      for (const z of side) {
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { k.use(PLATE[(i * 2 + j + (k.dice() > 0.7 ? 1 : 0)) % 3]); k.at(-W / 2 + (i + 0.5) * a, y0 + (j + 0.5) * b, z * 0.33, 0, z > 0 ? 0 : PI, 0); k.box(a - 0.22, b - 0.22, 0.2, 0.09, 2); k.pop(); }
+        k.use(DUSK); for (let j = 1; j < rows; j++) { k.at(0, y0 + j * b, z * 0.4); k.box(W, 0.13, 0.22, 0.03, 1); k.pop(); }
+        for (const x of side) { k.use(PLATE[2]); k.at(x * W * 0.3, my, z * 0.46); k.box(0.42, H, 0.24, 0.05, 1); k.pop(); }
+        k.use(STEEL); const rod = (x0: number, y1: number, x1: number, y2: number) => k.bar(v3(x0, y1, z * 0.62), v3(x1, y2, z * 0.62), 0.13, 10); rod(-1.1, my, -w / 2 + 0.3, my); rod(1.1, my, w / 2 - 0.3, my); rod(0, my + 1.1, 0, h - 0.2); rod(0, my - 1.1, 0, y0 + 0.1);
+        for (const [x, y] of [[-w * 0.36, my], [w * 0.36, my], [0, my + H * 0.33], [0, my - H * 0.3]]) { k.use(DUSK); k.at(x, y, z * 0.56); k.box(0.62, 0.62, 0.34, 0.07, 1); k.pop(); }
+        k.at(0, my, z * 0.42, z * PI / 2, 0, 0); k.use(DUSK); k.prism(0, 0, 0, 1.34, 0.22, 28); k.use(PLATE[2]); k.prism(0, 0.2, 0, 1.08, 0.16, 28); k.use(BLACK); k.prism(0, 0.34, 0, 0.62, 0.1, 28); k.use(STEEL); k.prism(0, 0.42, 0, 0.26, 0.16, 6); for (let i = 0; i < 12; i++) k.prism(Math.cos(i * PI / 6) * 1.2, 0.2, Math.sin(i * PI / 6) * 1.2, 0.07, 0.07, 6); k.pop();
+      }
+      k.use(DUSK); for (const x of side) { k.at(x * (w / 2 - 0.2), h / 2, 0); k.box(0.4, h, 1.2, 0.04, 1); k.pop(); } k.at(0, h - 0.16, 0); k.box(w, 0.32, 1.16, 0.04, 1); k.pop();
+    },
+    stone(k, l, i) { k.use(PLATE[i % 3]); k.box(l - 0.05, 1.5, 1.9, 0.09, 1); k.use(i % 4 === 1 ? YELLOW : BLACK); for (const z of side) { k.at(0, -0.3, z * 0.98); k.box(l - 0.02, 0.42, 0.08, 0.01, 1); k.pop(); } if (i % 4 === 0) { k.use(DUSK); k.at(0, 0.1, 0); k.box(0.42, 1.74, 2.14, 0.05, 1); k.pop(); } if (i % 5 === 2) { k.use(COLD); k.at(0, -0.77, 0); k.box(l * 0.6, 0.05, 0.3, 0.01, 1); k.pop(); } },
   };
 })();
 
@@ -193,7 +214,7 @@ export function buildGate(o: { theme: string; span: number; bays: number[]; grou
 /** One door, bottom at 0: the leaf, a striped shoe, two rods that go up into the housing. */
 export function buildLeaf(o: { theme: string; w: number; h: number; dice: Dice; q: number }): Piece {
   const k = new Works(o.q, o.dice), L = tongue(o.theme); if (L.leaf) { k.at(0, 0.55, 0); L.leaf(k, o.w, o.h - 0.55); k.pop(); } else L.wall(k, 0, 0.55, 0, o.w, o.h - 0.55, 0.95);
-  const n = Math.max(4, Math.round(o.w / 1.1)); for (let i = 0; i < n; i++) { k.use(L.warn[i % 2]); k.at(-o.w / 2 + (i + 0.5) * o.w / n, 0.42, 0); k.box(o.w / n - 0.02, 0.62, 1.34, 0.05, 1); k.pop(); } k.use(STEEL); for (const x of [-0.3, 0.3]) k.bar(v3(x * o.w, o.h, 0), v3(x * o.w, o.h + 8.4, 0), 0.26, 10); return done(k);
+  if (L.edge) L.edge(k, 0, 0.42, o.w, 0.62, 1.34); else { const n = Math.max(4, Math.round(o.w / 1.1)); for (let i = 0; i < n; i++) { k.use(L.warn[i % 2]); k.at(-o.w / 2 + (i + 0.5) * o.w / n, 0.42, 0); k.box(o.w / n - 0.02, 0.62, 1.34, 0.05, 1); k.pop(); } } k.use(STEEL); for (const x of [-0.3, 0.3]) k.bar(v3(x * o.w, o.h, 0), v3(x * o.w, o.h + 8.4, 0), 0.26, 10); return done(k);
 }
 /** What stands still of a rotor: plinth and post. */
 export function buildPost(o: { theme: string; dice: Dice; q: number }): Piece {

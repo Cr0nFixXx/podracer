@@ -50,7 +50,7 @@ Von Teil 2 bekommst du fertig: `COAT` in `render/coat.ts` (Staub, Farbe, Reif, N
 - **Cinder CX-32** (`cinder`) und **CODEX-01** (`codex`) sind zwei verschiedene Racer.
 - Umriss, Triebwerkszahl und Farbe machen jeden Racer sofort erkennbar.
 - **Eigene Entwürfe.** Klappen, Teile, Cockpits und Fahrer mit eigenen Formen und Namen, nichts nach Filmvorlagen. Alte Formnamen wie `anakin` ersetzen (3C).
-- Kein Filmkorn, kein dominanter Bloom. WebGPU **und** WebGL2, Splitscreen nur WebGPU.
+- Kein Filmkorn, kein dominanter Bloom. Nur noch WebGPU (Issue 46), jeder Renderer entsteht über `openRenderer` aus `render/gpu.ts`.
 
 ## Reihenfolge
 

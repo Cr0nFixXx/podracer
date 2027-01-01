@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { PODS } from '../game/data';
 import { lookKey, tuneTiers } from '../game/podKitParts';
+import { openRenderer } from '../game/render/gpu';
 import { showroom, type Inspection, type PreviewLook } from '../game/showroom';
 import type { TestStandClock } from '../game/soundDesign';
 
@@ -9,7 +10,7 @@ const frames = import.meta.glob<string>('../assets/lineup/*.avif', { eager: true
 
 export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect, testClock }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const view = useRef<ReturnType<typeof showroom> | null>(null);
+  const view = useRef<ReturnType<typeof showroom> | null>(null), note = useRef<HTMLSpanElement>(null);
   const tiers = tuneTiers(tune);
   const def = PODS.find(p => p.id === podId)!;
   const frame = frames[`../assets/lineup/${podId}.avif`];
@@ -21,24 +22,23 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   useEffect(() => {
     const el = ref.current!;
     let live = true;
-    const launch = async (gl: boolean) => {
-      if (!live) return;
-      const stage = showroom(el, outside, autoRotate, gl, testClock);
-      const retry = () => {
-        if (!live || stage !== view.current) return;
-        view.current = null; stage.dispose();
-        if (!gl) void launch(true);
-        else el.dataset.driver = 'offline';
-      };
+    // The picture of the factory stays, and the note says what is really wrong: once it blamed the card for a file that was missing (issue #64).
+    const offline = (why: unknown) => { if (!live) return; el.dataset.driver = 'offline'; if (note.current) note.current.textContent = `Vorschau in Werkslackierung. ${why instanceof Error ? why.message : String(why)}`; };
+    const launch = async (again: boolean) => {
+      let renderer: Awaited<ReturnType<typeof openRenderer>>;
+      try { renderer = await openRenderer({ alpha: true, antialias: true }); } catch (e) { offline(e); return; }
+      if (!live) { renderer.dispose(); return; }
+      const stage = showroom(el, outside, autoRotate, renderer, testClock);
+      const close = () => { if (stage !== view.current) return false; view.current = null; stage.dispose(); return live; };
       view.current = stage;
-      try { await stage.start(retry); } catch { retry(); return; }
+      try { await stage.start(() => { if (close()) { if (again) offline('Die Grafikkarte hat die Verbindung verloren.'); else void launch(true); } }); } catch (e) { if (close()) offline(e); return; }
       if (live && stage === view.current) {
         stage.show(current.current.look, current.current.stock && !current.current.inspect); stage.damage(current.current.health);
         if (current.current.inspect) stage.inspect(current.current.inspect);
       }
     };
     // Don't compile a renderer during a discarded mount, or before the menu can paint.
-    const first = requestAnimationFrame(() => void launch(!('gpu' in navigator)));
+    const first = requestAnimationFrame(() => void launch(false));
     return () => { live = false; cancelAnimationFrame(first); view.current?.dispose(); view.current = null; };
   }, [outside, autoRotate, testClock]);
 
@@ -55,6 +55,6 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
 
   return <div ref={ref} data-pod-look={key} className={`pod-preview ${className ?? ''}`} aria-label={`${def.name}, 3D-Ansicht`}>
     {frame && <img key={podId} alt="" fetchPriority="high" src={frame} draggable={false} className="factory-frame pointer-events-none absolute inset-0 h-full w-full object-contain"/>}
-    <span className="offline-note">Vorschau in Werkslackierung. 3D braucht WebGPU oder WebGL 2.</span>
+    <span ref={note} className="offline-note" role="status"/>
   </div>;
 }

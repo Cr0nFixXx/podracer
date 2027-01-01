@@ -99,7 +99,7 @@ T = Tunnel, U = Unterführung, H = Höhle.
 
 **Ergebnis:** Wasser, Lava und Methan bewegen sich glaubhaft und reagieren auf Pods.
 
-1. **Ozean:** Tessendorf-FFT mit drei Kaskaden (250 m, 40 m, 8 m) auf WebGPU-Compute. WebGL2 erhält eine kleinere Berechnung im Worker mit gleichem Seegang.
+1. **Ozean:** Tessendorf-FFT mit drei Kaskaden (250 m, 40 m, 8 m) auf WebGPU-Compute.
 2. **Kopplung:** `WaveField` bleibt für Kielwasser und Mulden unter dem Pod und wird auf den Ozean addiert. Fahrphysik unverändert.
 3. **Optik:** Brechung, Tiefenfarbe, Streulicht in Wellenkämmen, Schaum aus der Faltung, Lichtnetze am Grund, nasse Uferlinie.
 4. **Flüsse und Fälle:** Strömungskarten aus dem Abfluss (2A), Gischt an Hindernissen, `waterfalls.ts` mit Partikeln und Nebel.
@@ -358,7 +358,7 @@ Größter Umbau: weg von Lila, hin zu Eiswüste, Gletscher und kaltem Licht. Kri
 
 1. Alle 17 Strecken mit je vier Ansichten nach Bogen, Ergebnis als Kontaktbogen ablegen.
 2. `npm run check`: Vergleichswerte identisch, KI-Tempo innerhalb 3 %, keine neue Havarie.
-3. Eine komplette Runde je Planet auf WebGPU, je eine Strecke pro Planet auf WebGL2.
+3. Eine komplette Runde je Planet auf WebGPU.
 4. Speicherbudget aus 1I nachmessen.
 5. `docs/regeln/strecken.md`, `CONTEXT.md` (neue Eigennamen) und Verlauf aktualisieren.
 

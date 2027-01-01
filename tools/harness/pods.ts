@@ -6,8 +6,9 @@
 //   await sheet(view, { rival?, quality?, health?, save? })       one cell per pod: 'pod' | 'front' | 'rear' | 'side' | 'inside' | 'chase' | 'profile'
 //   await crash(idx, 'front' | 'left' | 'right', { rival?, save? }) the racer blows up, six pictures and what is wrong with the wreck
 //   stats(idx, quality = 2, rival = false) / statsAll()           mesh + triangle counts of the real model (golden numbers for tools/ci/pods.ts)
-// `save: 'name'` posts the frame as JPEG to tools/harness/shot-server.mjs → tools/harness/out/name.jpg. Query: ?webgl forces WebGL2.
+// `save: 'name'` posts the frame as JPEG to tools/harness/shot-server.mjs → tools/harness/out/name.jpg.
 import * as THREE from 'three/webgpu';
+import { openRenderer } from '../../src/game/render/gpu';
 import { PODS, STAT_KEYS, THEMES, TRACKS } from '../../src/game/data';
 import { buildPodModel, type PodLook, type PodVisual } from '../../src/game/podModel';
 import { podLayout } from '../../src/game/podLayouts';
@@ -21,10 +22,9 @@ import { Particles } from '../../src/game/particles';
 import { buildTrack, type Path } from '../../src/game/trackBuilder';
 import type { PodState } from '../../src/game/physics';
 const W = 1280, H = 720;
-const FORCE_WEBGL = location.search.includes('webgl');
-const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: FORCE_WEBGL });
+const r = await openRenderer({ antialias: true });
 await r.init();
-const BACKEND = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2'; r.setSize(W, H); r.setPixelRatio(1); document.body.style.margin = '0'; document.body.style.background = '#111'; document.body.appendChild(r.domElement);
+const BACKEND = 'WebGPU'; r.setSize(W, H); r.setPixelRatio(1); document.body.style.margin = '0'; document.body.style.background = '#111'; document.body.appendChild(r.domElement);
 r.domElement.style.width = '100%'; r.domElement.style.height = 'auto'; // fit narrow preview panes; the frame itself stays 1280 × 720
 r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
 import { Headlights } from '../../src/game/lights';

@@ -11,7 +11,7 @@ import { setupPodCascades } from '../../src/game/render/cascades';
 type Any = any;
 const W = 480, H = 270, page = window as Any;
 async function start() {
-  const r = new THREE.WebGPURenderer({ antialias: false, forceWebGL: location.search.includes('webgl') } as Any); await r.init();
+  const r = new THREE.WebGPURenderer({ antialias: false } as Any); await r.init();
   r.setPixelRatio(1); r.setSize(W, H); r.domElement.style.display = 'block'; document.body.style.margin = '0'; document.body.replaceChildren(r.domElement); return r;
 }
 /** surroundings in one colour nothing else has */

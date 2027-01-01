@@ -85,6 +85,11 @@ export function asteroidGeometry(shape: number, quality = 2) {
     const r = i === 0 ? 0.39 : 0.085 + random()**2*0.246;
     return { x:lat*Math.sin(angle), y, z:lat*Math.cos(angle), r };
   });
+  // Cleavage planes: what drifts here was broken out of something larger. (Without them the six bodies were round, wrinkled lumps.)
+  const cuts = Array.from({ length: 11 }, () => {
+    const y = random()*2-1, lat = Math.sqrt(1-y*y), angle = TAU*random();
+    return [lat*Math.sin(angle), y, lat*Math.cos(angle), 0.5 + 0.3*random()];
+  });
   let radius = 0;
   for (let i=0; i<p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -117,8 +122,10 @@ export function asteroidGeometry(shape: number, quality = 2) {
       const rib = 0.76 + 0.15*Math.sin(6.12*z+1.36*y);
       a = x*rib+z*0.21; b = 0.73*y+0.22*z*z; c = z*1.24;
     }
-    p.setXYZ(i,a*crust,b*crust,c*crust);
-    radius = Math.max(radius,Math.hypot(a,b,c)*crust);
+    a *= crust; b *= crust; c *= crust;
+    for (const [nx,ny,nz,off] of cuts) { const over = a*nx + b*ny + c*nz - off - 0.05*(seam-0.5); if (over > 0) { a -= nx*over*0.92; b -= ny*over*0.92; c -= nz*over*0.92; } }
+    p.setXYZ(i,a,b,c);
+    radius = Math.max(radius,Math.hypot(a,b,c));
     const shade = Math.max(0.12,0.55 + 0.53*grain + 0.24*seam + 2.73*pit + 0.105*fault - 0.52*vein);
     const mineral = sstep(0.53,0.63,grain)*sstep(0.23,0.86,fault);
     colors.set([shade+mineral*0.34,shade*0.91+mineral*0.09,shade*(shape%2 ? 0.78 : 1.04)],i*3);

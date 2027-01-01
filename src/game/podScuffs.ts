@@ -2,7 +2,7 @@
 // `SOFT` a wall costs nothing), but where it rubbed the paint is gone. The painted sheets draw their grooves from a wear value (`scored` in podMaterials.ts).
 // On the player's pod `Stripes` gives the shader the places, exact to the pixel: a sheet has too few corners for that (2000 to 3100 a bank on „Hoch“).
 // The Gegner share one material, there `Scuffs` raises the wear mask of the corners (`aMask.x`): softSkin.ts raises the same mask in a fold and never sinks
-// below `baseWear`, so a dent does not wipe a scrape away. No texture and no draw call either way, the same on WebGPU and WebGL2.
+// below `baseWear`, so a dent does not wipe a scrape away. No texture and no draw call either way.
 // Looks only: the race takes nothing from here. No material in here, runs in the node audit.
 import * as THREE from 'three';
 import { baseWear, restPositions } from './softSkin';

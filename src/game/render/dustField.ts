@@ -2,7 +2,7 @@
 // A particle flies the way it was thrown: a formula of its age, worked out where it is drawn (particles.ts). Nothing that happens later could
 // touch it, a pod flew through a cloud as through a picture. Here a compute shader adds what the air does afterwards: the jet under a pod
 // hits the ground and runs outwards, rolls up at its rim, drags dust along, and the intakes draw in what lies ahead of them. Only the
-// DIFFERENCE to the formula is kept (`drift`), so a particle nobody touches flies exactly as before, and without compute (WebGL2) all do.
+// DIFFERENCE to the formula is kept (`drift`), so a particle nobody touches flies exactly as before.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 

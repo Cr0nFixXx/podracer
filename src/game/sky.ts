@@ -97,7 +97,10 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   if (!photos && radiance && (forEnv || sky > 0)) {
     const az = Math.PI * (0.5 - theme.sunAz / 180);
     const coords = vec2(atan(d.z, d.x).sub(az).mul(1 / (2*Math.PI)).add(0.5), asin(d.y.clamp(-1,1)).mul(1/Math.PI).add(0.5));
-    const hdr = texture(radiance, coords).level(0).rgb.mul(light);
+    const shot = texture(radiance, coords).level(0).rgb.mul(light);
+    // (the prison moon: its picture shows a blue nebula, four times as blue as red, and every shadow and every cave floor was navy. Without air a shadow
+    //  is filled by sunlit dust and the planet alone: the same brightness, a touch warmer than grey.)
+    const hdr = isPrison ? vec3(dot(shot, vec3(0.3, 0.55, 0.15))).mul(vec3(1.05, 1.0, 0.93)) : shot;
     if (forEnv) {
       // Keep the brightest sky in the dynamic timeline as the exposure reference.
       const lum = new THREE.Color(theme.skyTop).lerp(new THREE.Color(theme.skyHorizon), 0.6);
@@ -136,7 +139,9 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
     const lane = exp(latitude.add(filaments.g.sub(0.5).mul(0.117)).pow2().mul(-372));
     const band = exp(latitude.pow2().mul(-16)).mul(dust.r.mul(0.65).add(filaments.b.mul(0.35))).mul(oneMinus(lane.mul(0.64)));
     const nebula = mix(vec3(0.026,0.047,0.132),vec3(0.111,0.052,0.095),dust.g);
-    col = col.add(field.mul(1.12).add(nebula.mul(band)).mul(nightMix).mul(smoothstep(0.042,0.257,d.y)));
+    // (the prison moon: hard white against black. Of the clouds of stars only a breath is left, in grey rather than violet)
+    const veil = isPrison ? mix(nebula, vec3(dot(nebula, vec3(0.3, 0.5, 0.2))), 0.62).mul(0.26) : nebula;
+    col = col.add(field.mul(isPrison ? 1.3 : 1.12).add(veil.mul(band)).mul(nightMix).mul(smoothstep(0.042,0.257,d.y)));
   }
   if (theme.id === 'ice' && theme.stars !== undefined && !forEnv) {
     const az = atan(d.z, d.x), t = uniforms.time;

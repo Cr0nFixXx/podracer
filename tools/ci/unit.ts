@@ -1,3 +1,6 @@
+import { nameMaterials } from '../../src/game/bench';
+import { NextPost } from '../../src/game/render/pipeline';
+import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
 import { gatherHerds } from '../../src/game/render/herd';
 import { footing, MOON, moonPosts } from '../../src/game/courses/moon';
 import { berthsOf } from '../../src/game/courses/tide';
@@ -144,7 +147,7 @@ import { FRAMES } from '../../src/game/podCells3';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { stackPhase, STACK_TRAVEL } from '../../src/game/podRide';
 import { BARRED_INTAKES, pickRivals, rivalKit } from '../../src/game/roster';
-import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
+import { assignDevices, deviceLabel, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
 import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP_JUMP, allReady, buildGrid, cleanSeat, packPod, serverUrl, unpackPod, type Seat } from '../../src/net/protocol';
@@ -1699,10 +1702,10 @@ test('profile: a save edited by hand cannot crash a race – difficulty, laps an
   eq([r.laps, r.camera, r.timeOfDay, r.weather], [MAX_LAPS, CAMERA_NAMES.length - 1, 'night', 'storm']);
 });
 test('profile: graphics values are forced into the ranges of the settings screen, wrong kinds become the default, unknown fields go', () => {
-  saved(V2, { gfx: { geometry: 99, shadows: -1, texRes: 300, aa: 'msaa', renderScale: 9, fov: 'wide', bloom: 'yes', anisotropy: 5, preset: 'insane', backend: 'vulkan', particles: 0, bogus: 1 }, volume: -3, best: { boonta: 91.5, frost: 'fast', magma: -1 } });
+  saved(V2, { gfx: { geometry: 99, shadows: -1, texRes: 300, aa: 'msaa', renderScale: 9, fov: 'wide', bloom: 'yes', anisotropy: 5, preset: 'insane', backend: 'webgl', particles: 0, bogus: 1 }, volume: -3, best: { boonta: 91.5, frost: 'fast', magma: -1 } });
   const p = loadProfile(), g = p.gfx, d = defaultProfile().gfx;
-  eq([g.geometry, g.shadows, g.texRes, g.aa, g.renderScale, g.fov, g.bloom, g.anisotropy, g.preset, g.backend, g.particles], [3, 0, d.texRes, d.aa, 1.5, d.fov, d.bloom, d.anisotropy, d.preset, 'auto', 0.2]);
-  ok(!('bogus' in g), 'unknown field kept'); eq(p.volume, 0); eq(p.best, { boonta: 91.5 });
+  eq([g.geometry, g.shadows, g.texRes, g.aa, g.renderScale, g.fov, g.bloom, g.anisotropy, g.preset, g.particles], [3, 0, d.texRes, d.aa, 1.5, d.fov, d.bloom, d.anisotropy, d.preset, 0.2]);
+  ok(!('bogus' in g) && !('backend' in g), 'unknown field kept (a save that forced WebGL2 starts on WebGPU)'); eq(p.volume, 0); eq(p.best, { boonta: 91.5 });
 });
 test('graphics: a new profile starts with the next chain, a saved one keeps the chain it had', () => {
   const d = defaultProfile().gfx; eq(d.engine, 'next', 'new profile:'); eq(sanitizeGfx(undefined, d).engine, 'next', 'nothing saved:'); eq(sanitizeGfx({}, d).engine, 'next', 'an empty save:');
@@ -1719,7 +1722,7 @@ test('graphics: an old save keeps its look, „Extrem“ is „Ultra“ plus wha
 });
 test('profile: every setting the screens can produce survives saving and loading (all presets, custom values)', () => {
   for (const preset of ['low', 'medium', 'high', 'ultra', 'extreme'] as const) {
-    const p0 = defaultProfile(); Object.assign(p0.gfx, PRESETS[preset], { preset, fov: 88, bloomStrength: 1.2, showFps: false, backend: 'webgl' });
+    const p0 = defaultProfile(); Object.assign(p0.gfx, PRESETS[preset], { preset, fov: 88, bloomStrength: 1.2, showFps: false });
     p0.volume = 0.25; p0.best = { boonta: 123.4 }; p0.race = { trackId: 'frost', laps: 5, opponents: 9, difficulty: 3, camera: 4, timeOfDay: 'cycle', weather: 'changing' };
     store.clear(); saveProfile(p0); const p = loadProfile();
     for (const k of Object.keys(p0.gfx) as (keyof GfxSettings)[]) eq(p.gfx[k], p0.gfx[k], `${preset}: gfx.${k}`);
@@ -1752,7 +1755,6 @@ test('split: devices – player 1 keyboard (+ the first pad when there are two),
   ok(!splitReady(assignDevices([], false)), 'a race without a device for player 2 must not start'); ok(splitReady(assignDevices([1], false)));
   eq(assignDevices([0, 3], false).map(d => deviceLabel(d, [0, 3])), ['Tastatur + Gamepad 1', 'Gamepad 2'], 'labels, two pads:');
   eq(assignDevices([], false).map(d => deviceLabel(d, [])), ['Tastatur', 'kein Gamepad'], 'labels, no pad:');
-  ok(splitLock(false, 'auto') !== '' && splitLock(true, 'webgl') !== '' && splitLock(true, 'auto') === '', 'splitscreen is locked without WebGPU and with WebGL2 forced');
 });
 test('split: the two views tile the window – no gap, no overlap, whole pixels (over and under, side by side, odd sizes)', () => {
   for (const [w, h] of [[1280, 720], [1023, 601], [801, 1001]] as const) {
@@ -1920,16 +1922,13 @@ test('night materials: industrial plates have staggered joints, not a square gri
     }
   }
 });
-test('night materials: Oovo wall light is confined to service strips, not glowing cells', () => {
-  const { em } = computeTexture('oovoWall', THEMES.oovo.palette.wall, 256, 22);
-  let lit = 0, activeRows = 0;
-  for (let y = 0; y < 256; y++) {
-    let count = 0;
-    for (let x = 0; x < 256; x++) if (em![(y*256+x)*4+2] > 13) count++;
-    if (count) activeRows++;
-    lit += count;
-  }
-  ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
+test('night materials: the lamps of the station hull stand in one narrow line, their light fades across the plates beside them', () => {
+  // (since plan step 2Q the light of a lamp lies on the plates round it, as part of the picture. Until then any light beside a strip was a fault.)
+  const size = 256, { em } = computeTexture('oovoWall', THEMES.oovo.palette.wall, size, 22), row = (y: number) => { let t = 0, top = 0; for (let x = 0; x < size; x++) { const v = em![(y * size + x) * 4]; t += v; top = Math.max(top, v); } return { mean: t / size, top }; };
+  const rows = Array.from({ length: size }, (_, y) => row(y)), lamps = rows.filter(r => r.top > 170).length, mid = rows.reduce((m, r, y) => (r.mean > rows[m].mean ? y : m), 0);
+  ok(lamps > 4 && lamps < size * 0.06, `${lamps} of ${size} rows hold a lamp`);
+  const away = (k: number) => (rows[(mid + Math.round(k * size)) % size].mean + rows[(mid - Math.round(k * size) + size) % size].mean) / 2;
+  ok(away(0.08) < rows[mid].mean * 0.6 && away(0.25) < away(0.08) * 0.75 && away(0.45) < rows[mid].mean * 0.12, `light at 0, 8, 25, 45 % of the tile: ${[rows[mid].mean, away(0.08), away(0.25), away(0.45)].map(v => v.toFixed(0)).join(', ')}`);
 });
 
 // ---- rock kit (plan step 2B, 2026-12-26): rockField.ts carves the shapes, rockKit.ts places and draws them ----
@@ -5628,7 +5627,8 @@ test('methane: on Malastare rain and storm are methane – named so and flagged 
   for (const wx of ['clear', 'fog'] as WeatherKind[]) { const r = resolveEnvironment(THEMES.malastare, 'day', wx); ok(!r.fx.methane && r.fx.rain === 0, `Malastare ${wx}: no rain expected`); }
   ok(resolveEnvironment(THEMES.malastare, 'auto', 'auto').build.methane, 'the standard weather of Malastare should be methane rain');
   for (const wx of ['front', 'clearing', 'changing'] as WeatherKind[]) ok(resolveEnvironment(THEMES.malastare, 'auto', wx).build.methane, `Malastare ${wx}: built without methane`);
-  for (const id of ['jungle', 'aquilaris', 'crystal']) { const r = resolveEnvironment(THEMES[id], 'day', 'storm'); ok(!r.fx.methane && !r.build.methane, `${id}: its rain is methane`); ok(weatherOptionsFor(id).some(o => o[1] === 'Regen'), `${id} lost its rain`); }
+  ok(!weatherOptionsFor('crystal').some(o => o[1] === 'Regen' || o[1] === 'Gewitter') && weatherOptionsFor('crystal').some(o => o[1] === 'Blizzard'), 'the ice world has snow and no rain (plan step 2R)');
+  for (const id of ['jungle', 'aquilaris']) { const r = resolveEnvironment(THEMES[id], 'day', 'storm'); ok(!r.fx.methane && !r.build.methane, `${id}: its rain is methane`); ok(weatherOptionsFor(id).some(o => o[1] === 'Regen'), `${id} lost its rain`); }
 });
 test('methane: the rain is flammable – the boost heats 12 % faster than in clear weather (water rain: 10 % slower); the grip is that of rain', () => {
   for (const d of [0, 0.3, 1]) {
@@ -7934,6 +7934,29 @@ test('herds: a piece 3 km from the origin stays, a deck joins everybody else, on
   ok(boat.matrixWorld.elements.every((v, i) => Math.abs(v - own.place.array[i]) < 1e-3), 'the instance of the boat lags behind the boat'); ok(own.place.version > 20, `the place was sent ${own.place.version} times`);
   pairs[3][0].position.x += 1; root.updateMatrixWorld(true); herds.step(); eq(herds.pieces, 40, 'a deck that moved by a metre:'); ok(pairs[3][0].layers.test(new GPU3.Layers()), 'it is not drawn any more'); herds.dispose();
 });
+
+test('test run: a material without a name gets that of its piece, a given name stays', () => {
+  const root = new THREE.Group(), town = new THREE.Group(), a = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()), b = new THREE.Mesh(new THREE.BufferGeometry(), [new THREE.MeshStandardMaterial({ name: 'Glas' }), new THREE.MeshStandardMaterial()]);
+  town.name = 'Hafen'; b.name = 'Kran'; town.add(a, b); root.add(town, new THREE.Group()); eq(nameMaterials(root), 2, 'named:'); eq([a.material.name, ...b.material.map(m => m.name)], ['Hafen/Basic', 'Glas', 'Kran/Standard'], 'names:'); eq(nameMaterials(root), 0, 'a second time:');
+});
+test('splitscreen: every view of the next chain has a list of outputs of its own, a single view has none', () => {
+  // (without it both share what three has built for the scene, and throw away each other's shaders in every picture: issue #62)
+  const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(), renderer = { isWebGPURenderer: true, getDrawingBufferSize: (v: THREE.Vector2) => v.set(64, 64), getRenderTarget: () => null, backend: {} } as never, lists = (shared: boolean) => [0, 1].map(() => { const p = new NextPost(renderer, scene, new GPU3.PerspectiveCamera(), { ...PRESETS.high, engine: 'next' } as GfxSettings, { world: 'desert', sun, shared }); return (p as unknown as { scenePass: { getMRT(): { id: number } | null } }).scenePass.getMRT()?.id ?? null; });
+  const [a, b] = lists(true); ok(a !== null && b !== null && a !== b, `two views: ${a} and ${b}`); eq(lists(false), [null, null], 'one view:');
+});
+
+const CARD = 'graphics card: says why there is none, asks for no more than the card offers, and never starts WebGL2';
+if (!ONLY || CARD.includes(ONLY)) {
+  const gpu = (limits: Record<string, number> | null) => ({ gpu: { requestAdapter: async () => limits && { limits } } });
+  const big = Object.fromEntries(Object.entries(WISH).map(([k, v]) => [k, v * 2])), small = { maxSampledTexturesPerShaderStage: 16, maxBufferSize: 268435456 };
+  const seen = await Promise.all([findCard({ navigator: {}, isSecureContext: false }), findCard({ navigator: {}, isSecureContext: true }), findCard({ navigator: gpu(null) }), findCard({ navigator: { gpu: { requestAdapter: async () => { throw new Error('blocked'); } } } }), findCard({ navigator: gpu(big) }), findCard({ navigator: gpu(small) })]);
+  let refused = ''; try { await openRenderer(); } catch (e) { refused = (e as Error).message; } // (node has no graphics card)
+  test(CARD, () => {
+    eq(seen.map(c => c.trouble), ['insecure', 'browser', 'card', 'card', null, null], 'reasons:');
+    eq(askFor(seen[4].limits), WISH, 'a large card gets the wish, not its maximum:'); eq(askFor(seen[5].limits), small, 'a small card is asked for nothing it lacks:');
+    ok(refused.length > 5 && Object.values(TROUBLE).some(t => t.title === refused), `a page without WebGPU has to be refused, got „${refused}“`); ok(roomFor(16) && !roomFor(17), 'without a card only the guarantee counts');
+  });
+}
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';

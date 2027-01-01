@@ -22,11 +22,11 @@ export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 
 const AEROSOL: Record<string, [number, number, number]> = {
   desert: [1.19,0.94,0.75], mesa: [1.28,0.89,0.68], ice: [0.84,1.04,1.2],
   jungle: [0.97,1.03,0.95], aquilaris: [0.74,1.07,1.24], malastare: [1.13,1.18,0.64],
-  lava: [0.97,0.93,0.89], crystal: [1.12,0.84,1.35],
+  lava: [0.97,0.93,0.89], crystal: [0.96,1.0,1.05],
 };
 
 /**
- * Volumetric aerial perspective as a TSL fog node (scene.fogNode, WebGPU + WebGL2, no extra pass):
+ * Volumetric aerial perspective as a TSL fog node (scene.fogNode, no extra pass):
  *  - exp² distance haze,
  *  - C¹-smooth analytic HEIGHT fog integrated along the view ray: full valley density below `baseY` and exponential falloff above
  *    (`ρ(u) = 1` for `u ≤ 0`, `exp(-b·u)` for `u > 0`, antiderivative `F(u) = min(u,0) + (1 - exp(-b·max(u,0)))/b`).

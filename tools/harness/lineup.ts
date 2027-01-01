@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu';
+import { openRenderer } from '../../src/game/render/gpu';
 import { PILOTS, PODS } from '../../src/game/data';
 import { radianceMap } from '../../src/game/hdrAssets';
 import { bakeHullVertexColors } from '../../src/game/podAssembly';
@@ -13,7 +14,7 @@ const stage = document.createElement('div');
 stage.style.cssText = 'width:1496px;height:1056px';
 document.body.style.margin = '0';
 document.body.appendChild(stage);
-const room = showroom(stage, true, 'capture', !location.search.includes('webgpu'));
+const room = showroom(stage, true, 'capture', await openRenderer({ alpha: true, antialias: true }));
 await room.start(() => { throw new Error('Factory renderer lost'); });
 
 function factoryFrame(id: string) {
@@ -27,7 +28,7 @@ Object.assign(window, { factoryFrame, factoryIds: PODS.map(p => p.id) });
 window.addEventListener('pagehide', () => room.dispose(), { once: true });
 factoryFrame('gpt01');
 // ---- Portraits of the drivers for hangar and result list, made from the same model that sits in the cockpit (plan step 3J, point 5).
-const SIZE = 448, faces = new T.WebGPURenderer({ alpha: true, antialias: true, forceWebGL: !location.search.includes('webgpu') });
+const SIZE = 448, faces = await openRenderer({ alpha: true, antialias: true });
 faces.toneMapping = T.ACESFilmicToneMapping; faces.toneMappingExposure = 1.02; faces.setPixelRatio(1); faces.setSize(SIZE, SIZE, false); await faces.init();
 const booth = new T.Scene(), lens = new T.PerspectiveCamera(21, 1, 0.1, 20), sitter = new T.Group(); booth.add(sitter);
 const lamp = (color: string, power: number, x: number, y: number, z: number) => { const l = new T.DirectionalLight(color, power); l.position.set(x, y, z); booth.add(l); };

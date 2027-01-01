@@ -148,7 +148,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   });
   const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, roughness: 0.52, metalness: 0.06 }); kerbMat.name = 'kerb';
   // The places of the grid are slabs let into the ground, every world in what it builds with. The feet of a thousand races have worn them.
-  const INLAY: Record<string, [string, number, number]> = { desert: ['#8f6c43', 0.82, 0.5], mesa: ['#6f5b4c', 0.85, 0.58], ice: ['#93a4b2', 0.9, 0.36], lava: ['#4a433e', 0.9, 0.52], jungle: ['#8b9079', 0.02, 0.88], malastare: ['#7a5638', 0.7, 0.68], crystal: ['#b8a8e4', 0.08, 0.24], aquilaris: ['#cbc5b4', 0.02, 0.8], oovo: ['#878e98', 0.9, 0.42] };
+  const INLAY: Record<string, [string, number, number]> = { desert: ['#8f6c43', 0.82, 0.5], mesa: ['#6f5b4c', 0.85, 0.58], ice: ['#93a4b2', 0.9, 0.36], lava: ['#4a433e', 0.9, 0.52], jungle: ['#8b9079', 0.02, 0.88], malastare: ['#7a5638', 0.7, 0.68], crystal: ['#a7b9c5', 0.08, 0.24], aquilaris: ['#cbc5b4', 0.02, 0.8], oovo: ['#878e98', 0.9, 0.42] };
   const inlay = INLAY[theme.id] ?? INLAY.desert, inlayMat = new THREE.MeshStandardMaterial({ color: inlay[0], metalness: inlay[1], roughness: inlay[2] });
   const trussMat = new THREE.MeshStandardMaterial({ color: '#585e68', metalness: 0.85, roughness: 0.34 });
   const cableMat = new THREE.MeshStandardMaterial({ color: '#23262b', metalness: 0.6, roughness: 0.65 });

@@ -2,7 +2,7 @@
 //
 //   node tools/harness/ref.mjs boonta                      four views, contact sheet and JSON in tools/harness/out/ref/
 //   node tools/harness/ref.mjs boonta,magma --only start   only that view (start | tempo | kurve | landschaft)
-//   node tools/harness/ref.mjs all --query ssr             extra parameters for game.html (tod=night, wx=rain, webgl, probe …)
+//   node tools/harness/ref.mjs all --query ssr             extra parameters for game.html (tod=night, wx=rain, probe …)
 //   node tools/harness/ref.mjs boonta --base               take the left column again (`engine=classic`)
 //   node tools/harness/ref.mjs boonta --note start=3,2,3,2,2,2,2,2,2,3 --block start=flaches-licht
 //

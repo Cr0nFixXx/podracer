@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2OB sind gebaut. Tatooine (2KR, [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)), Ando Prime (2LR, [Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48)) und der Kronendach-Ring (2OB, [Issue #50](https://github.com/Cr0nFixXx/podracer/issues/50), [Bericht](docs/verlauf/2026-12-31-kronendach-ring.md)) warten auf das Urteil des Auftraggebers. **Aktuell: 2P, Aquilaris.** Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2OB sind gebaut. Tatooine (2KR, [Issue #33](https://github.com/Cr0nFixXx/podracer/issues/33)), Ando Prime (2LR, [Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48)) und der Kronendach-Ring (2OB, [Issue #50](https://github.com/Cr0nFixXx/podracer/issues/50), [Bericht](docs/verlauf/2026-12-31-kronendach-ring.md)) sowie Aquilaris (2P) und der Gefängnismond (2Q, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md)) warten auf das Urteil des Auftraggebers. **Aktuell: 2R, Kristallwelt.** Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|
@@ -43,7 +43,7 @@ Nur der Sitzungsbranch ist für Pushes freigegeben (`Claude_part3_base` wurde am
 - **Keine Vegetation auf Tatooine und Mustafar** (Vorgabe des Auftraggebers, 26.12.2026). Ein Modultest wacht darüber.
 - Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen. Vergleichswerte stehen in [Teil 2](PLAN.PART2.md).
 - 26 Racer, 17 Strecken auf acht Planeten, neun Grafikthemen. **Cinder CX-32** (`cinder`) und **CODEX-01** (`codex`) sind getrennte Racer.
-- Solo und online auf WebGPU und WebGL2, Splitscreen nur auf WebGPU. Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.
+- **Nur WebGPU, kein WebGL2** (Entscheidung des Auftraggebers, 01.01.2027, [0005](docs/adr/0005-nur-webgpu.md)). Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.
 - Für die Entwicklung `npm ci` und [die Prüfreihenfolge](docs/regeln/tests.md) verwenden. `npm run save` bleibt aus.
 
 ## Arbeiten in der Sandbox

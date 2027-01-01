@@ -4,7 +4,7 @@ import { Btn, Panel, Slider, Toggle } from './common';
 
 type Upd = (fn: (p: Profile) => Profile) => void;
 /** Changing one of these keeps the selected preset; everything else switches it to "Benutzerdefiniert". */
-const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend', 'engine', 'brightness', 'contrast', 'saturation', 'tone', 'camShake', 'camTilt', 'hoverLife', 'crashCam'];
+const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'engine', 'brightness', 'contrast', 'saturation', 'tone', 'camShake', 'camTilt', 'hoverLife', 'crashCam'];
 const NAMES: Record<Preset, string> = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', ultra: 'Ultra', extreme: 'Extrem' };
 const TABS = [['bild', 'Bild'], ['licht', 'Licht'], ['flaeche', 'Oberfläche'], ['luft', 'Luft & Effekte'], ['kamera', 'Kamera'], ['welt', 'Welt & System']] as const;
 type Tab = (typeof TABS)[number][0];
@@ -32,7 +32,6 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
   const many = (v: Partial<GfxSettings>) => update(p => ({ ...p, gfx: { ...p.gfx, ...v, preset: 'custom' } }));
   // („Extrem“ is made of what only the next engine can draw)
   const preset = (n: Preset) => update(p => ({ ...p, gfx: { ...p.gfx, ...PRESETS[n], preset: n, ...(n === 'extreme' ? { engine: 'next' as const } : {}) } }));
-  const webgpu = typeof navigator !== 'undefined' && 'gpu' in navigator;
   const open = (t: Tab) => { lastTab = t; setTab(t); };
   const occlusion = g.ssgi && next && g.aa === 'smaa' ? 'ssgi' : g.ao ? 'ao' : 'none';
   return (
@@ -40,7 +39,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
       <div className="col-span-3 flex flex-wrap gap-2 items-center">
         {(Object.keys(NAMES) as Preset[]).map(n => <Btn key={n} active={g.preset === n} onClick={() => preset(n)}>{NAMES[n]}</Btn>)}
         {g.preset === 'custom' && <span className="text-xs text-cyan-300 uppercase tracking-widest ml-2">Benutzerdefiniert</span>}
-        <span className="ml-auto text-[11px] text-stone-400 uppercase tracking-widest">Renderer: {g.backend === 'webgl' ? 'WebGL2 erzwungen' : webgpu ? 'WebGPU HDR-Pipeline' : 'WebGL2 Fallback'}</span>
+        <span className="ml-auto text-[11px] text-stone-400 uppercase tracking-widest">Renderer: WebGPU HDR-Pipeline</span>
       </div>
       <div className="col-span-3 flex flex-wrap gap-x-1 border-b border-amber-500/25" role="tablist" aria-label="Grafikbereiche">
         {TABS.map(([k, l]) => (
@@ -172,7 +171,6 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         </Panel>
         <Panel title="System">
           <Toggle label="Neue Grafik-Engine (ab nächstem Rennen)" cost={2} value={next} onChange={v => set('engine', v ? 'next' : 'classic')} />
-          <Toggle label="WebGL2 erzwingen (statt WebGPU)" value={g.backend === 'webgl'} onChange={v => set('backend', v ? 'webgl' : 'auto')} />
           <Toggle label="Static Batching" value={g.batching ?? true} onChange={v => set('batching', v)} />
           <Slider label="Lautstärke" value={profile.volume} min={0} max={1} step={0.05} onChange={v => update(p => ({ ...p, volume: v }))} fmt={pct} />
         </Panel>

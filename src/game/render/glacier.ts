@@ -82,11 +82,11 @@ export function cupTexture(): THREE.DataTexture {
 
 /** Water that froze while it ran over a cliff: curtains of ice in some stretches of a wall, bare rock between them. `m` = how much of a point is
  *  ice, `lean` = the relief of its strands as a tilt in the world. Read along the wall from both sides of the compass, so no stretch is smeared. */
-export function iceSheet(): { m: N; col: N; rough: N; lean: N } {
+export function iceSheet(less = 0): { m: N; col: N; rough: N; lean: N } {
   const mac = macroTexture(), p = positionWorld, n = normalize(normalWorldGeometry), xx = n.x.mul(n.x), zz = n.z.mul(n.z), w = smoothstep(0.3, 0.7, xx.div(xx.add(zz).add(1e-4))).toVar();
   const both = (u: number, v: number, o: number): N => mix(texture(mac, vec2(p.x.mul(1 / u).add(o), p.y.mul(1 / v))), texture(mac, vec2(p.z.mul(1 / u).add(o), p.y.mul(1 / v))), w);
   const land = texture(mac, p.xz.mul(1 / 210).add(0.31)).g, wide = both(31, 170, 0.1), run = both(5.3, 74, 0.6), grain = detailNormalTexture('sastrugi'), sx = texture(grain, vec2(p.x.mul(1 / 3.1), p.y.mul(1 / 24))).x.sub(0.5), sz = texture(grain, vec2(p.z.mul(1 / 3.1), p.y.mul(1 / 24))).x.sub(0.5);
-  const fall = wide.r.mul(0.66).add(run.g.mul(0.15)).add(land.sub(0.5).mul(1.1)).add(0.095), m = smoothstep(0.46, 0.6, fall).mul(oneMinus(smoothstep(0.5, 0.74, n.y))).toVar();
+  const fall = wide.r.mul(0.66).add(run.g.mul(0.15)).add(land.sub(0.5).mul(1.1)).add(0.095 - less), m = smoothstep(0.46, 0.6, fall).mul(oneMinus(smoothstep(0.5, 0.74, n.y))).toVar();
   const thick = smoothstep(0.5, 0.82, fall), strand = run.b.mul(0.6).add(run.r.mul(0.4)); let col: N = mix(vec3(0.44, 0.57, 0.64), vec3(0.13, 0.31, 0.4), thick); col = mix(col, vec3(0.7, 0.78, 0.83), smoothstep(0.52, 0.86, strand).mul(0.72));
   return { m, col, rough: strand.mul(0.26).add(0.12), lean: vec3(sx.mul(oneMinus(w)), 0, sz.mul(w)).mul(1.7).mul(m) };
 }

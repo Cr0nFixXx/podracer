@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `5098d12`
+**Last Successful Commit:** `6adefbf`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 72
+**Session Number:** 75
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -125,9 +125,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2P
+**Step:** 2R
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
+
+Sitzung 75. Keine ungesicherte Arbeit auf den Render-Sandboxes gefunden (`/root/w74` gleich `2dea83e`). Der Prüflauf von `2dea83e` war rot: Seit dem Umbau der Kristallwelt wuchs der „Glasstrauch“ nirgends mehr, stand aber noch im Katalog. Entfernt.
+
+Sitzung 74. Die Arbeit der unterbrochenen Sitzung 73 an **2R (Kristallwelt)** lag nur in `/root/w72` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert, noch ohne Bildprobe. Neue Nachrichten des Auftraggebers: #46 (ganz auf WebGPU setzen, die anderen Agenten anleiten), #48 (halbe Berggeometrien). #56 ist wieder offen (26 Pipelines ohne Namen).
+
+Sitzung 73. Die Arbeit der unterbrochenen Sitzung 72 lag nur in `/root/w72` auf beiden Render-Sandboxes und ist gesichert (`720af9d`). **2Q (Gefängnismond) ist gebaut und geprüft** (`6adefbf`), das Urteil des Auftraggebers ist per Issue angefragt, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md). Beim Durchsehen behoben: aufgeschnittene Felsbrocken vor der Kamera, violette Klumpen, blaue Schatten (die gebackene Umgebung war 4,5-mal so blau wie rot), flackernde Querfugen im Stahldeck. Lampenfarbe auf dem Boden: bei den Agenten von Teil 3 angefragt (`userData.light` an den Lampen liegt schon bereit). Issue #58 ist erledigt.
+
+**2R (Kristallwelt) begonnen:** Eis, dunkler Fels und Schnee statt Violett, 52 statt 600 Kristallgruppen, keine schwebenden Kristalle, Höhlen im Gletschereis, Schneefegen, Eisnebel und Blizzard statt Regen und Gewitter. Untergrund-Kennungen und Standardwetter sind gleich, Haftung und Tempo damit unverändert. Gearbeitet wird in `/root/w72` auf beiden Render-Sandboxes.
 
 Sitzung 72. Die Arbeit der unterbrochenen Sitzung 71 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert (`5d88385`): Beginn von **2Q, Gefängnismond** mit 24 eigenen Bauteilen aus Blender (`tools/blender/haft.py`, `haftmond.json`), Verteilung `courses/moon.ts`, schwarzer Himmel mit Asteroidengürtel, Stahldeck. Gearbeitet wird in `/root/w72` auf beiden Render-Sandboxes.
 
@@ -199,7 +207,7 @@ Sitzung 38, zweite Runde an Tatooine nach eigener Bildkritik, das Go des Auftrag
 
 ### NEXT STEP
 
-`gates.sh` für den Commit dieses Standes auf der CPU-Sandbox, Ergebnis eintragen. Danach 2Q fortsetzen: Röhren, Tunnel und Fahrbahn des Mondes (Stahldeck wirkt noch wie Pflaster, Röhren sind fast schwarz), dann Bilder beider Strecken und Issue an den Auftraggeber. Antworten in #48, #50, #33 lesen.
+2R: Bilder beider Kristallstrecken ansehen (`/root/eis73.sh <name> "<Ansichten>" "<Ansichten>"` auf der GPU-Sandbox), Mängel beheben, dann `gates.sh`. Danach 2RA und 2RB: eigener Bausatz aus Blender (Hallen der Stille, Expeditionslager, Schiff im Eis). Antworten in den offenen Issues lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -215,6 +223,13 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/render/pipeline.ts`, `grade.ts`, `Game.ts`: **Splitscreen mit der neuen Kette** (#62). Three.js ordnet Renderobjekte nach Bildziel, nicht nach Ansicht. Beide Hauptbilder teilten sich den Platz, trugen aber verschiedene Kontexte und warfen sich gegenseitig die Shader weg. Jede Ansicht hat jetzt eine eigene Ausgabeliste (`PostEnv.shared`). Gemessen auf `magma`, „Hoch“, Radeon Pro VII: 49 statt 3.040 ms je Bild, 0 statt 183 Shader-Neubauten.
+- `tools/harness/game.ts`: `split` startet zwei Spieler.
+- `src/game/bench.ts`, `Game.ts` (`nameMaterials`): Materialien ohne Namen heißen nach ihrem Bauteil, damit der Messlauf spät gebaute Shader benennen kann (#56).
+- `src/game/cliffFace.ts`, `wallCrew.ts`: **Keine abgeschnittenen Wandenden mehr** (#48, „halbe Berge“). Ein Wandende tauchte nur in den Hang, wenn der näher als 30 m lag. Hohe Wände sind steiler als der Berg, oben liegt der Hang 50 bis 165 m zurück, dort blieb die Schnittkante stehen. Jetzt läuft jedes Ende als geschlossene Felsflanke bis in den Hang (`hillAt`), der Rand senkt sich auf die Höhe des Berges, lose Hänge überlappen ihre Nachbarn um 34 statt 12 m. `mendJoins` („verbundene“ Wände ohne Flanke) ist entfallen, dort lagen 176 der 188 Reste.
+- `tools/ci/enden.ts`: misst freie Schnittkanten im Blick des Fahrers je Strecke, mit Kameraangabe für die Prüfseite.
+- `tools/ci/unit.ts`: Eiswelt hat Blizzard statt Regen (Test war veraltet).
+- `src/game/render/gpu.ts`, `src/ui/NoGpu.tsx`, `src/main.tsx`: **Nur noch WebGPU** (#46, [0005](docs/adr/0005-nur-webgpu.md)). `openRenderer` ist der einzige Weg zu einem Renderer, fragt höhere Grenzen an (48 Texturen, 16 Speicherpuffer, 128 Byte je Bildpunkt) und startet nie WebGL2. Ohne WebGPU erscheint eine Hinweisseite. Schalter, `gfx.backend`, `splitLock` und `?webgl` der Prüfseiten sind weg. `showroom.ts` und `PodPreview.tsx` gehören Teil 3 und sind unverändert.
 - `src/game/render/herd.ts`, `courses/tide.ts`, `tools/ci/unit.ts`: Herden in voller Genauigkeit, Kleingruppen zusammengelegt, schwankende Teile bleiben in der Herde, Test dazu (Issue #56).
 - `src/game/bench.ts`, `render/chain.ts`: Der Messlauf nennt die Materialien, deren Shader erst während der Fahrt entstehen.
 - `tools/kitAssets.mjs`, `src/game/kitFile.ts`: große Bausätze in Stücken von 4 MiB (Lösung von Agent 7E, Issue #57). `src/game/kits.ts`: Liste ohne Spread, sonst bleibt der Bausatz im Fels-Worker und der Bau bricht ab.
@@ -586,9 +601,14 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T02:12Z | 2P, 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING |  |
-| 2027-01-01T02:08Z | 2P | `THIS` | `gleich.sh` reef 8, 36, 61, 84 %: Bild mit Herden gegen dasselbe Bild ohne (GPU-Sandbox) | PASS | Jedes Teil am selben Platz, Unterschiede nur an Kanten (Glättung). |
-| 2027-01-01T01:53Z | 2P | `THIS` | `runde.mjs reef 20 webgpu high` vorher und nachher (GPU-Sandbox) | PASS | 9,0 auf 21,3 Bilder/s, Zeichnen 103,3 auf 37,9 ms, 2.053 auf 623 Geometrien, Zielpunkt gleich. |
+| 2027-01-01T04:41Z | 2R | `2dea83e` | gates.sh auf der CPU-Sandbox | FAIL | „plants: nothing grows on Tatooine, Mustafar and the moon“: „glasstrauch“ grows nowhere. Übrige vier Prüfungen Exit 0. In Sitzung 75 behoben. |
+| 2027-01-01T03:13Z | 2Q | `6adefbf` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
+| 2027-01-01T03:04Z | 2Q | `6adefbf` | `loch.ts`, beide Mondstrecken, 561 Blicke (GPU-Sandbox) | PASS | Im Mittel 0,17 und 0,09 %. Die vier höchsten Werte (bis 7,5 %, Nebenweg 4) zeigen im Bild geschlossenen Fels. |
+| 2027-01-01T03:07Z | 2Q | `6adefbf` | Zehn Ansichten alt gegen neu, Ultra, WebGPU (GPU-Sandbox) | PASS | 0 Meldungen, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md). |
+| 2027-01-01T02:26Z | 2Q | `720af9d` | npm run check auf dem gesicherten Arbeitsbaum (CPU-Sandbox) | FAIL | 1 Test: „industrial plates have staggered joints“, `oovoRoad` hat eine durchgehende Fuge (208 Texel in Zeile 0). |
+| 2027-01-01T02:07Z | 2P, 2Q | `f75a9b0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
+| 2027-01-01T02:08Z | 2P | `f75a9b0` | `gleich.sh` reef 8, 36, 61, 84 %: Bild mit Herden gegen dasselbe Bild ohne (GPU-Sandbox) | PASS | Jedes Teil am selben Platz, Unterschiede nur an Kanten (Glättung). |
+| 2027-01-01T01:53Z | 2P | `f75a9b0` | `runde.mjs reef 20 webgpu high` vorher und nachher (GPU-Sandbox) | PASS | 9,0 auf 21,3 Bilder/s, Zeichnen 103,3 auf 37,9 ms, 2.053 auf 623 Geometrien, Zielpunkt gleich. |
 | 2026-12-31T23:03Z | 2P | `5098d12` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T22:56Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-31T22:54Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | `aufweg.js` auf beiden Aquilaris-Strecken, zwölf Ansichten, Ultra (GPU-Sandbox) | PASS | Kein Bau mehr auf einer Brücke, vorher elf Bautypen. 0 Meldungen. |
@@ -953,7 +973,12 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
+- **`THIS`:** 2R: Verwaiste Pflanze der alten Kristallwelt entfernt, Prüflauf wieder grün.
+- **`2dea83e`, `2864ee3`, `17632e7`, `f91edb6`, `4381a55`:** Sitzung 74 (Issues #48, #62, #56, #46, Sicherung der Kristallwelt).
+- **`b83c3c4`:** 2Q: Bericht und Belegbilder zum Gefängnismond.
+- **`6adefbf`:** 2Q: Drucktüren und Signallampen, Felsbrocken mit Bruchflächen, neutrales Umgebungslicht.
+- **`720af9d`:** 2Q: Arbeit der unterbrochenen Sitzung 72 gesichert (Röhren und Stahldeck des Gefängnismonds, Zwischenstand).
+- **`f75a9b0`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
 - **`5d88385`:** 2Q: Arbeit der unterbrochenen Sitzung 71 gesichert.
 - **`c755bb70de8d68945473476a7074dab84d759def`:** 2P: Keine Bauten mehr auf Brücken, Strand sandfarben mit Gezeitenpfützen.
 - **`545e7654036ee2de4a36c69725cbe44d162632aa`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 70 gesichert (Bericht zu Ando Prime, nasser Strand, Seeröhren bei Nacht).

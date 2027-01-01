@@ -101,7 +101,7 @@ const GEO: Record<string, (s: number) => Built> = {
   pebbles: s => rockOf([0.5, 0.4, 0.3], c => pebbles(s, c), 0.2),
   pebblesGrey: s => rockOf([0.45, 0.45, 0.43], c => pebbles(s, c), 0.2),
   iceShard: s => ({ geo: shards(s, [0.62, 0.82, 0.98]), h: 1.3 }),
-  crystal: s => ({ geo: shards(s, [0.78, 0.55, 1.0], 5, 0.12, 1.1, 6), h: 1.2 }),
+  crystal: s => ({ geo: shards(s, [0.7, 0.84, 0.92], 5, 0.12, 1.1, 6), h: 1.2 }), // (needles of ice; violet until plan step 2R)
   fungus: s => ({ geo: fungus(s), h: 0.4 }),
 };
 
@@ -134,7 +134,7 @@ const SETS: Record<string, CoverType[]> = {
     { geo: 'ember', perKm: 155, bias: 2.1, dMin: 3, dMax: 265, view: 330, scale: [0.4, 1.35], cols: W, slope: 0.8, cluster: 3, clusterR: 6, sink: 0.25, glow: 'ember' },
   ],
   crystal: [
-    { geo: 'crystal', perKm: 280, bias: 2.1, dMin: 2, dMax: 310, view: 350, scale: [0.6, 2.45], cols: W, slope: 0.6, cluster: 3, clusterR: 6, rough: 0.09, glow: 'crystal' },
+    { geo: 'crystal', perKm: 90, bias: 2.1, dMin: 2, dMax: 310, view: 350, scale: [0.6, 2.45], cols: W, slope: 0.6, cluster: 3, clusterR: 6, rough: 0.12, glow: 'ice' },
     { geo: 'stoneViolet', perKm: 320, bias: 2.1, dMin: 2, dMax: 420, view: 380, scale: [0.3, 1.2], cols: W, slope: 0.9, cluster: 4, clusterR: 6, sink: 0.2, align: 0.8 },
   ],
   aquilaris: [
