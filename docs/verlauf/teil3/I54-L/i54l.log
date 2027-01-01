@@ -1,0 +1,40 @@
+nachher HEAD 5b7aa3a 17:25:33
+Preparing worktree (detached HEAD dd105aa)
+HEAD is now at dd105aa I54-L: Planungs-Checkpoint (nur STATE.PART3.md, kein Code): 41. Fortsetzung (.git neu angebunden, Snapshot 98488e0, Remote-Tip ee3664f), THIS aufgeloest, Urteil zu Issue #54 ('Etwas zu lang aber sonst gut.') und Plan der Kuerzung (21 -> 18 m je m Duesenradius, Kappe 10/15, Lanze 22)
+build vorher exit 0
+build nachher exit 0
+##### probe before 17:25:35
+i54lbefore webgpu run chase idx 25 chase cinder fov 75 tris=280317
+i54lbefore webgpu run mont idx 25 WebGPU cinder tris=741624 calls=204
+i54lbefore webgpu boost chase idx 25 chase cinder fov 75 tris=280317
+i54lbefore webgpu boost mont idx 25 WebGPU cinder tris=746672 calls=209
+i54lbefore webgpu Konsole/Seitenfehler: keine
+probe before exit 0
+##### probe after 17:25:40
+i54lafter webgpu run chase idx 25 chase cinder fov 75 tris=280317
+i54lafter webgpu run mont idx 25 WebGPU cinder tris=741338 calls=202
+i54lafter webgpu boost chase idx 25 chase cinder fov 75 tris=280317
+i54lafter webgpu boost mont idx 25 WebGPU cinder tris=746416 calls=208
+i54lafter webgpu Konsole/Seitenfehler: keine
+probe after exit 0
+##### probe nojet 17:25:45
+i54lnojet webgpu run chase idx 25 chase cinder fov 75 tris=281661
+i54lnojet webgpu run mont idx 25 WebGPU cinder tris=839520 calls=230
+i54lnojet webgpu boost chase idx 25 chase cinder fov 75 tris=281661
+i54lnojet webgpu boost mont idx 25 WebGPU cinder tris=839808 calls=231
+i54lnojet webgpu Konsole/Seitenfehler: keine
+probe nojet exit 0
+--- neue Dateien:
+-rw-r--r--  1 root root  731123 Jan  1 17:25 jet_i54lnojet_webgpu_boost_mont_25.png
+-rw-r--r--  1 root root  296718 Jan  1 17:25 jet_i54lnojet_webgpu_boost_chase_25.png
+-rw-r--r--  1 root root  739922 Jan  1 17:25 jet_i54lnojet_webgpu_run_mont_25.png
+-rw-r--r--  1 root root  295146 Jan  1 17:25 jet_i54lnojet_webgpu_run_chase_25.png
+-rw-r--r--  1 root root  553165 Jan  1 17:25 jet_i54lafter_webgpu_boost_mont_25.png
+-rw-r--r--  1 root root  319172 Jan  1 17:25 jet_i54lafter_webgpu_boost_chase_25.png
+-rw-r--r--  1 root root  630360 Jan  1 17:25 jet_i54lafter_webgpu_run_mont_25.png
+-rw-r--r--  1 root root  308224 Jan  1 17:25 jet_i54lafter_webgpu_run_chase_25.png
+-rw-r--r--  1 root root  517342 Jan  1 17:25 jet_i54lbefore_webgpu_boost_mont_25.png
+-rw-r--r--  1 root root  319457 Jan  1 17:25 jet_i54lbefore_webgpu_boost_chase_25.png
+-rw-r--r--  1 root root  554894 Jan  1 17:25 jet_i54lbefore_webgpu_run_mont_25.png
+-rw-r--r--  1 root root  317047 Jan  1 17:25 jet_i54lbefore_webgpu_run_chase_25.png
+FERTIG 17:25:50
