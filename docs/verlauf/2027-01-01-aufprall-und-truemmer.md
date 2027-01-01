@@ -16,9 +16,9 @@
 
 | | Vorher | Jetzt |
 |---|---|---|
-| Offene Ränder links und rechts | 48 und 38 % | 69 und 58 % (Messung ohne Start und Ziel) |
-| Breite im Mittel | 18 und 14 m | 55 und 38 m, höchstens 140 m |
-| Grenze | Lenkhilfe und Feld | Aufprall mit Schaden, in der Richtung, die die Grenze dort wirklich hat |
+| Offene Ränder links und rechts | 48 und 38 % | 64 und 52 % |
+| Breite im Mittel | 18 und 14 m | 49 und 33 m, höchstens 140 m |
+| Grenze | Lenkhilfe und Feld | Aufprall mit Schaden, in der Richtung, die die Grenze dort wirklich hat. Über 11 m Höhe wird man nur abgelenkt, dort steht nichts mehr |
 | Grenze ohne sichtbaren Grund | unsichtbar | Felsen aus dem Gestein der Welt |
 | Pfahlhäuser, Lichtmasten, Laternen, Stege, Boote, Wasserräder, Pilze, Treibholz | fest oder ohne Wirkung | 709 Stück, zerfallen ab 137 km/h in ihre eigenen Bretter |
 | Fahnen | Bilder | rund 200 Wegfahnen, kippen und zerreißen ohne Schaden am Racer |
@@ -34,6 +34,10 @@
 3. `breakage/kitBreak.ts` zerlegt ein Bauteil einmal je Art: Dreiecke, die sich eine Ecke teilen, gehören zusammen, Nachbarn werden zu höchstens 38 Stücken gebündelt. Flug wie bei Kisten (`motion.ts`), online gleich auf allen Rechnern. Liegt alles still, wird daraus wieder ein Netz.
 4. Gegner fliegen weiter die alte Strecke.
 
+## Bildrate
+
+Ultra, 1920 x 1080, Radeon Pro VII, je ein Lauf von 15 s im fertigen Spiel: 13,5 → 13,4 Bilder/s im Mittel, längstes Bild 650 → 117 ms. Vorher ist `36c53a3`.
+
 ## Unterwegs gefunden
 
 - **Böschung als Schanze:** An einem Hang stieg der Racer mit 59 m/s und flog 60 m hoch. Auf Land steigt er jetzt mit höchstens 11 m/s.
@@ -43,5 +47,6 @@
 ## Nicht geprüft
 
 - Kein Mensch ist es geflogen. Die Flüge der Tests zeigen, dass niemand hängen bleibt, nicht, ob sich der Aufprall gut anfühlt.
+- Leuchtpilze sehen aus nächster Nähe schlicht aus (glatte, helle Unterseite). Bisher kam niemand so dicht heran.
 - Online und Splitscreen nutzen denselben Weg, sind aber nicht eigens gefahren.
 - Die übrigen 16 Strecken sind unverändert.

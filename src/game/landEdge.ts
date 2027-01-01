@@ -10,6 +10,8 @@ import type { TrackData } from './trackBuilder';
 
 /** dearest hit (the walls of the road: 28) */
 const WORST = 40;
+/** metres over the ground from which there is nothing left to crash into: the rocks at the end of the land are lower */
+const OVER = 11;
 const turnTo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** After every step of the physics, for pods flown by people. Returns the speed it was hit with (0: nothing). */
@@ -37,6 +39,7 @@ export function landEdge(p: PodState, view: TrackData): number {
   }
   if (deep <= 0) return 0;
   p.pos.x += nx * deep; p.pos.z += nz * deep; const vt = -(p.vel.x * nx + p.vel.z * nz); if (vt <= 0) return 0;
+  if (p.pos.y - p.groundY > OVER) { p.vel.x += nx * vt * 1.1; p.vel.z += nz * vt * 1.1; if (vt > 2) p.events.push({ type: 'field', strength: vt, x: hx, y: p.pos.y, z: hz, nx, nz }); return 0; } // (high in the air after a jump: turned away, not broken)
   const front = nx * Math.sin(p.yaw) + nz * Math.cos(p.yaw) < -0.5; rebound(p, nx, nz, vt, vt > 3 ? 0.35 : 0); const scrub = 1 - Math.min(0.35, vt * 0.012); p.vel.x *= scrub; p.vel.z *= scrub;
   // A hit turns the nose along what was hit: the way the pod was going, and where that is no way, towards the road and onwards. (The other way round it was led into the
   // corner where land ends, and stayed there.) A touch leaves the nose to the stick,

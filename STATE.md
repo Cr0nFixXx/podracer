@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `bf416f663204fffc1e1ad9860ac9845492f039c4`
+**Last Successful Commit:** `ea57fa194b3800b2eb292dd64590b451fc520a1f`
 
 **Remote:** `origin`
 
@@ -160,7 +160,7 @@ Part of the Skill: arena-wa-state
    - [x] *4CD: Neustart ohne neues Laden (41 s → 3 bis 5 s auf der Sandbox)*
    - [x] *4CE: Gelände in einem eigenen Worker*
    - [x] *4CF: Schluchtwände auf mehrere Worker verteilt, Gelände auch auf den sieben Schluchtstrecken im Worker*
-   - [ ] *4CG: Bausätze als eigene Dateien in Stücken bis 4 MiB statt in einem Skript von 58 MB (Ursache von Issue #57, auch in diesem Branch)*
+   - [x] *4CG: Bausätze als eigene Dateien in Stücken bis 4 MiB statt in einem Skript von 58 MB (Ursache von Issue #57, auch in diesem Branch)*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -202,7 +202,7 @@ Part of the Skill: arena-wa-state
 
 **4CG:** Sitzung 65 (Agent 9D). Der Web-Bau hatte eine Skriptdatei von 57,9 MB, daran scheitern Webhosts (Issue #57, #58). Jeder Bausatz ist jetzt eine eigene Datei in Stücken bis 4 MiB und lädt erst mit seiner Welt. Die zwei Dateien dazu sind dieselben wie in den anderen Branches.
 
-**2OH:** Sitzung 65 (Agent 9D). Rückmeldung vom 01.01.2027 in #39: „nicht gut umgesetzt“, man soll an den Begrenzungen crashen können, einige Stellen sind weiter gesperrt, Häuschen und Fahnen sollen kaputtgehen. **Ursachen:** `guide` drehte den Racer vor jeder Grenze weg, darüber lag ein unsichtbares Feld. Steinbelag galt pauschal als geschlossen (11 % der Strecke, daneben im Mittel 70 m flaches Land), die Messung endete bei 92 m. **Jetzt:** `landEdge.ts` lässt den Racer an der Grenzlinie mit ihrer wirklichen Richtung aufprallen, ohne Lenkhilfe. Offen sind 60 statt 43 % der Ränder, im Mittel rund 46 statt 16 m. Wo nichts steht, stehen Felsen (`looseEnds`). 700 Häuser, Lichtmasten, Laternen, Boote, Stege und Räder zerfallen in ihre eigenen Bretter (`breakage/kitBreak.ts`), 200 Wegfahnen kippen und zerreißen. Türme und Ruinen sind feste Körper, man fliegt bis an die Mauer.
+**2OH:** Sitzung 65 (Agent 9D). Rückmeldung vom 01.01.2027 in #39: „nicht gut umgesetzt“, man soll an den Begrenzungen crashen können, einige Stellen sind weiter gesperrt, Häuschen und Fahnen sollen kaputtgehen. **Ursachen:** `guide` drehte den Racer vor jeder Grenze weg, darüber lag ein unsichtbares Feld. Steinbelag galt pauschal als geschlossen (11 % der Strecke, daneben im Mittel 70 m flaches Land), die Messung endete bei 92 m. **Jetzt:** `landEdge.ts` lässt den Racer an der Grenzlinie mit ihrer wirklichen Richtung aufprallen, ohne Lenkhilfe. Offen sind 58 statt 43 % der Ränder, im Mittel 41 statt 16 m. Wo nichts steht, stehen Felsen (`looseEnds`). 700 Häuser, Lichtmasten, Laternen, Boote, Stege und Räder zerfallen in ihre eigenen Bretter (`breakage/kitBreak.ts`), 200 Wegfahnen kippen und zerreißen. Türme und Ruinen sind feste Körper, man fliegt bis an die Mauer.
 
 **2PE:** Sitzung 64 (Agent 9D). Der Riffsteg war der einzige Nebenweg unter dem Entwurfsziel von 2 s. Gestrafft: 1.331 → 1.302 m, 1,8 → 2,3 s, alle übrigen Wege unverändert. 38 gezielte Modultests grün.
 
@@ -416,6 +416,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4CG:** Bausätze im Web-Bau als eigene Dateien bis 4 MiB, größte Datei 57,9 → 4,0 MB. Beleg: Pflichtprüfungen auf `ea57fa194b3800b2eb292dd64590b451fc520a1f`, Messlauf im fertigen Spiel.
 - **2PE:** Riffsteg des Hufeisenriff-Sprints 2,3 statt 1,8 s. Beleg: Pflichtprüfungen auf `bf416f663204fffc1e1ad9860ac9845492f039c4`, [Bericht](docs/verlauf/2027-01-01-basaltklamm.md).
 - **2NX, 2LZF, 2QE:** Säulenreihen, Weitsprung der Heulerschlucht, Licht in der Grube. Beleg: Pflichtprüfungen auf `60ef095572250dc2e59ee609a8e0a65f813e6322`, [Bericht](docs/verlauf/2027-01-01-basaltklamm.md).
 - **2NW, 2MW:** Felsreihen an allen Wandenden, Rinnenwand und Rinnenberg neu. Beleg: Pflichtprüfungen auf `046724b56739c00dbc2f25f89a770509fe9636cf`, [Bericht](docs/verlauf/2027-01-01-wandenden.md).
@@ -474,7 +475,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T04:20Z | 2OH, 4CG | `THIS` | `s65_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T04:40Z | 2OH | `THIS` | `s65_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T04:26Z | 2OH | Arbeitsbaum | Zwölf Bilder (GPU-Sandbox, Ultra, zehn bei Tag, zwei bei Nacht), Haus zerbrochen, danach Neustart der Welt, Messlauf alt gegen neu | PASS | Nach dem Neustart stehen alle 709 Dinge wieder. Bildrate 13,5 → 13,4, längstes Bild 650 → 117 ms (je ein Lauf). |
+| 2027-01-01T04:22Z | 2OH, 4CG | `ea57fa194b3800b2eb292dd64590b451fc520a1f` | `s65_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 589 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T04:13Z | 4CG | Arbeitsbaum | `build:web` auf der GPU-Sandbox, Stücke gegen Quelle verglichen, Messlauf Dschungelfluss im fertigen Spiel (Ultra, 1080p, WebGPU) | PASS | Größte Datei 57,9 → 4,0 MB, neun Bausätze Byte für Byte gleich, 13,4 Bilder/s, keine Meldung. |
 | 2027-01-01T04:12Z | 2OH | Arbeitsbaum | `rock rows` (3), `Baroonda: ruins`, `Dschungelfluss` (17) | PASS | Ein 10 m langer Rest Felsrand ohne sichtbaren Fels gefunden und geöffnet. Mindestzahlen der Felsrand-Steine nur für `jungle` gesenkt, weil dort jetzt Land offen ist. |
 | 2027-01-01T04:03Z | 2OH | `2536357380772a8dd5430dafc240c9a98a5d03de` | `s65_gates.sh` auf der CPU-Sandbox | FAIL | 585 von 587 Modultests grün. Rot: `Baroonda: ruins …` (308 statt 400 Steine) und `rock rows: the row is closed` (283 Stützstellen). |
@@ -756,7 +759,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OH: Reste von Felsrand öffnen, Mindestzahlen dreier Tests; 4CG: Bausätze als eigene Dateien.
+- `THIS`: 2OH: kein Aufprall hoch in der Luft, Bilder, Zahlen im Bericht berichtigt.
+- **`ea57fa194b3800b2eb292dd64590b451fc520a1f`:** 2OH: Reste von Felsrand öffnen, Mindestzahlen dreier Tests; 4CG: Bausätze als eigene Dateien.
 - **`2536357380772a8dd5430dafc240c9a98a5d03de`:** 2OH: Dschungelfluss-Sprint, echter Aufprall am Ende des Landes, mehr offenes Land, Häuser und Fahnen zerbrechen. Zwei Modultests rot.
 - `36c53a39a87735be11b00d1c40d81861f7d542d1`: 2PE: Quittung. Nur Dokumente.
 - **`bf416f663204fffc1e1ad9860ac9845492f039c4`:** 2PE: Riffsteg gestrafft; 2NX, 2LZF, 2QE: Quittung.
