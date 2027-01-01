@@ -4,7 +4,7 @@
 // `jetLance`. Kein Bild, kein Spielverhalten: der Shader (render/exhaust.ts) bekommt die Felder nur als Uniforms, die Dichte liest sie noch nicht (3D-2b-3-5e-2).
 // Die Erwartungswerte unten sind **unabhaengig von Hand (Python) gerechnet**, nicht aus dem Modul gelesen, sonst waere es ein Selbstvergleich und keine Mutation schluege an:
 //  (1) die Tabelle und die Felder, (2) bis Boost 0,15 ist die Lanze exakt 0 (alle 24 Arten, jeder Schub, jede Verengung, NaN und Unendlich zaehlen als 0),
-//  (3) zwei Beispiele von Hand (Boost 1 und Boost 0,5: die alten Felder wachsen nur durch den Boost, nicht durch die Lanze) und die Kappe bei 26 m,
+//  (3) zwei Beispiele von Hand (Boost 1 und Boost 0,5: die alten Felder wachsen nur durch den Boost, nicht durch die Lanze) und die Kappe bei 22 (I54-L, vorher 26) m,
 //  (4) Bereich und Monotonie, (5) der Zwilling `jetLance` gegen die Formel, (6) jenseits der Huelle des Ueberspringens ist die Dichte unter 1e-5, (7) `jetDamaged` kuerzt die Lanze mit.
 import { readFileSync } from 'node:fs';
 import type { EngineStyle } from '../../src/game/data';
@@ -18,7 +18,7 @@ const STATES: [number, number, number][] = [[0, 0, 0], [0.5, 0, 0.2], [1, 0, 0.5
 
 export function lanceTests({ test, ok, eq }: Bench) {
   test('pods: 3D-2b-3-5e-1 the lance table is exactly the planned numbers and frozen, a fresh spec has no lance', () => {
-    eq({ ...JET_LANCE }, { from: 0.15, to: 0.85, over: 0.5, cap: 26, q: 12, inFrom: 0.5, inTo: 1.1, outFrom: 0.7, emit: 6.5 }, 'JET_LANCE:');
+    eq({ ...JET_LANCE }, { from: 0.15, to: 0.85, over: 0.5, cap: 22, q: 12, inFrom: 0.5, inTo: 1.1, outFrom: 0.7, emit: 6.5 }, 'JET_LANCE:');
     ok(Object.isFrozen(JET_LANCE), 'the table is frozen');
     ok(JET_LANCE.cap >= JET_CAP.max, 'the cap of the lance is not below the nominal length cap, so a lance is never shorter than its plume');
     // sigma = 1 / sqrt(2 q) must not be thinner than the core at the exit (0.19 plume radii): the step rule radStep holds unchanged
@@ -41,20 +41,20 @@ export function lanceTests({ test, ok, eq }: Bench) {
 
   test('pods: 3D-2b-3-5e-1 two boost examples worked out by hand (turbine, nozzle 0.4 m, thrust 1, pinch 0): the old fields grow only through the boost, the lance is 1.5 and 1.25 plume lengths', () => {
     const A = jetSpec('turbine', 0.4, 1, 1, 0), B = jetSpec('turbine', 0.4, 1, 0.5, 0);
-    // A: drive 0.155 + 0.845 + 0.6 = 1.6, 21 * 0.4 * 1.6 = 13.44 m, softly capped to 12 + 6 (1 - exp(-0.24)); core 0.34 (1 + 0.5) of it; lk = 1
-    const wantA: Record<string, number> = { length: 13.28023283360068, r0: 0.36, rMax: 0.648, coreLen: 6.772918745136346, lanceLen: 19.92034925040102, lanceGain: 1 };
-    // B: boost 0.5 is the middle of the window 0.15 ... 0.85: lk = 0.5 exactly; drive 1 + 0.6 * 0.5^0.8 = 1.3446..., 11.2947... m (below the knee), core 0.34 (1 + 0.25)
-    const wantB: Record<string, number> = { length: 11.294719854592527, coreLen: 4.800255938201825, lanceLen: 14.11839981824066, lanceGain: 0.5 };
+    // A: drive 0.155 + 0.845 + 0.6 = 1.6, 18 * 0.4 * 1.6 = 11.52 m, softly capped to 10 + 5 (1 - exp(-0.304)) (I54-L: was 21 per metre, 13.44 m); core 0.34 (1 + 0.5) of it; lk = 1
+    const wantA: Record<string, number> = { length: 11.310695667747044, r0: 0.36, rMax: 0.648, coreLen: 5.768454790550993, lanceLen: 16.966043501620568, lanceGain: 1 };
+    // B: boost 0.5 is the middle of the window 0.15 ... 0.85: lk = 0.5 exactly; drive 1 + 0.6 * 0.5^0.8 = 1.3446..., 9.6812... m (18 per metre, just below the knee of 10 m), core 0.34 (1 + 0.25)
+    const wantB: Record<string, number> = { length: 9.681188446793595, coreLen: 4.114505089887278, lanceLen: 12.101485558491994, lanceGain: 0.5 };
     for (const k of Object.keys(wantA)) ok(close((A as unknown as Record<string, number>)[k], wantA[k]), `A ${k}: ${(A as unknown as Record<string, number>)[k]} against ${wantA[k]}`);
     for (const k of Object.keys(wantB)) ok(close((B as unknown as Record<string, number>)[k], wantB[k]), `B ${k}: ${(B as unknown as Record<string, number>)[k]} against ${wantB[k]}`);
     ok(close(A.lanceLen / A.length, 1.5) && close(B.lanceLen / B.length, 1.25), 'the lance is 1 + over * lk plume lengths');
     // the window ends: from 0.85 on the lance is full (lk exactly 1), at 1.35 it is still lk 1 and only the plume grew
     const top = jetSpec('turbine', 0.4, 1, 0.85, 0);
-    ok(top.lanceGain === 1 && close(top.lanceLen, 19.156888856307788), `boost 0.85: ${top.lanceGain} / ${top.lanceLen}`);
-    ok(jetSpec('turbine', 0.4, 1, 1.35, 0).lanceGain === 1 && close(jetSpec('turbine', 0.4, 1, 1.35, 0).lanceLen, 20.581242408915465), 'boost 1.35: lk stays 1, the lance follows the longer plume');
-    // the cap: a needle with a huge nozzle has the longest plume (about 18 m, JET_CAP) and 1.5 of it would be 27 m
+    ok(top.lanceGain === 1 && close(top.lanceLen, 16.351303813172088), `boost 0.85: ${top.lanceGain} / ${top.lanceLen}`);
+    ok(jetSpec('turbine', 0.4, 1, 1.35, 0).lanceGain === 1 && close(jetSpec('turbine', 0.4, 1, 1.35, 0).lanceLen, 17.496673353291964), 'boost 1.35: lk stays 1, the lance follows the longer plume');
+    // the cap: a needle with a huge nozzle has the longest plume (about 15 m, JET_CAP since I54-L) and 1.5 of it would be 22.5 m
     const n = jetSpec('needle', 3, 1.35, 1, 0);
-    ok(n.length < 18 && n.length > 17.99 && n.lanceLen === 26, `needle, nozzle 3 m: plume ${n.length}, lance ${n.lanceLen} (cap 26)`);
+    ok(n.length < 15 && n.length > 14.99 && n.lanceLen === 22, `needle, nozzle 3 m: plume ${n.length}, lance ${n.lanceLen} (cap 22)`);
   });
 
   test('pods: 3D-2b-3-5e-1 the lance is in range and never shorter than its plume, rises with the boost, for every style and state', () => {
@@ -80,10 +80,10 @@ export function lanceTests({ test, ok, eq }: Bench) {
     ok(close(jetLance(A, 10, 0), 1) && close(jetLance(B, 6, 0), 1), 'on the axis in the middle of the spear: 1');
     // across: exp(-12 (0.18 / 0.36)^2) = exp(-3)
     ok(close(jetLance(A, 10, 0.18), 0.049787068367863986), `across at half r0: ${jetLance(A, 10, 0.18)}`);
-    // in the growth window (0.5 ... 1.1 coreLen = 3.3865 ... 7.4502 m): smooth(5) = 0.3477672388384777; in the fade-out (0.7 * 19.92 = 13.944 ... 19.920 m): 17 m gives 0.48300944666263546
-    ok(close(jetLance(A, 5, 0), 0.3477672388384777), `grow at 5 m: ${jetLance(A, 5, 0)}`);
-    ok(close(jetLance(A, 17, 0), 0.48300944666263546), `fade-out at 17 m: ${jetLance(A, 17, 0)}`);
-    ok(close(jetLance(B, 12, 0), 0.5002265998602278), `B at 12 m: ${jetLance(B, 12, 0)}`);
+    // in the growth window (0.5 ... 1.1 coreLen = 2.8842 ... 6.3453 m): smooth(5) = 0.6642002263629727; in the fade-out (0.7 * 16.966 = 11.876 ... 16.966 m): 14 m gives 0.6229788144778383 (I54-L: the lance is shorter, the points moved; the formulas are the same, checked against the old values with the old lengths)
+    ok(close(jetLance(A, 5, 0), 0.6642002263629727), `grow at 5 m: ${jetLance(A, 5, 0)}`);
+    ok(close(jetLance(A, 14, 0), 0.6229788144778383), `fade-out at 14 m: ${jetLance(A, 14, 0)}`);
+    ok(close(jetLance(B, 10, 0), 0.6172953678115101), `B at 10 m (fade-out 8.471 ... 12.101 m): ${jetLance(B, 10, 0)}`);
     // the ends: nothing at the source and up to the start of the growth, nothing at and beyond the end of the lance
     eq([jetLance(A, 0, 0), jetLance(A, 0.5 * A.coreLen, 0), jetLance(A, A.lanceLen, 0), jetLance(A, A.lanceLen + 5, 0), jetLance(A, 1e9, 0)], [0, 0, 0, 0, 0], 'the ends are exactly 0:');
     ok(jetLance(A, 1.1 * A.coreLen, 0) === 1 && jetLance(A, 0.7 * A.lanceLen, 0) === 1, 'the plateau is exactly 1 from 1.1 core lengths to 0.7 lance lengths');
@@ -135,9 +135,9 @@ export function lanceTests({ test, ok, eq }: Bench) {
 
   test('pods: 3D-2b-3-5e-2 jetHull reaches to the end of the lance (worked out by hand: turbine, nozzle 0.4 m, thrust 1, pinch 0), and is the old hull bit for bit without boost', () => {
     const A = jetSpec('turbine', 0.4, 1, 1, 0), B = jetSpec('turbine', 0.4, 1, 0.5, 0), O = jetSpec('turbine', 0.4, 1, 0, 0);
-    ok(close(jetHull(A, 0).z1, 19.92034925040102) && close(jetHull(B, 0).z1, 14.11839981824066), `the hull ends at the lance: ${jetHull(A, 0).z1} and ${jetHull(B, 0).z1}`);
+    ok(close(jetHull(A, 0).z1, 16.966043501620568) && close(jetHull(B, 0).z1, 12.101485558491994), `the hull ends at the lance: ${jetHull(A, 0).z1} and ${jetHull(B, 0).z1}`);
     ok(jetHull(O, 0).z1 === O.length && O.lanceLen === 0, 'without boost the hull ends at the plume, exactly');
-    const h = jetHull(A, 3); ok(h.z0 === 3 && close(h.z1, 19.92034925040102) && h.radius === A.bound && h.visible, 'the start moves only z0');
+    const h = jetHull(A, 3); ok(h.z0 === 3 && close(h.z1, 16.966043501620568) && h.radius === A.bound && h.visible, 'the start moves only z0');
     // the start is clamped to 10 m: a plume of 8 m has ended before it, a lance of 12 m has not (synthetic spec: jetHull reads only length, lanceLen and bound)
     const C = { ...A, length: 8, lanceLen: 12 };
     ok(jetHull(C, 10).visible && jetHull(C, 10).z1 === 12 && !jetHull({ ...C, lanceLen: 0 }, 10).visible, 'a plume that ended before the start is still drawn while the lance reaches further');

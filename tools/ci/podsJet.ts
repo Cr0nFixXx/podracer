@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { PODS } from '../../src/game/data';
 import { podLayout } from '../../src/game/podLayouts';
-import { JET_CAP, JET_SHAPE, JET_STYLE, jetBeyondSkip, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSkipped, jetSpec, jetSteps, newJetDamage, newJetSpec, type JetSpec } from '../../src/game/podJet';
+import { JET_CAP, JET_LEN_PER_R, JET_SHAPE, JET_STYLE, jetBeyondSkip, jetCells, jetCore, jetDamaged, jetEdge, jetEnd, jetHull, jetMantle, jetRadius, jetSkipped, jetSpec, jetSteps, newJetDamage, newJetSpec, type JetSpec } from '../../src/game/podJet';
 import type { EngineStyle } from '../../src/game/data';
 import { PRESETS, defaultGfx, sanitizeGfx, GFX_REV } from '../../src/game/settings';
 import type { Bench } from './unitPods';
@@ -63,7 +63,7 @@ export function jetTests({ test, ok, eq }: Bench) {
       ok(at(s, 0.4, 0.6, 0.9, 0.3).pitch > base.pitch && at(s, 0.4, 0.6, 0.9, 0.3).coreLen > base.coreLen, `${s}: boost spreads the cells and lengthens the core`);
       ok(at(s, 0.4, 0.9, 0.3, 0.3).rMax / at(s, 0.4, 0.9, 0.3, 0.3).r0 > base.rMax / base.r0, `${s}: the plume widens more at higher throttle`);
       ok(at(s, 0.4, 0.9, 0.3, 0.3).turb > base.turb && base.turb > at(s, 0.4, 0.1, 0.3, 0.3).turb, `${s}: more turbulence with throttle`);
-      // below the knee of the length cap (12 m) the length is linear in the nozzle radius; above it it still grows, only more slowly (3D-2b-3-1). The exit radius is linear everywhere.
+      // below the knee of the length cap (10 m since I54-L) the length is linear in the nozzle radius; above it it still grows, only more slowly (3D-2b-3-1). The exit radius is linear everywhere.
       ok(close(at(s, 0.1, 0.6, 0.3, 0.3).length * 2, at(s, 0.2, 0.6, 0.3, 0.3).length, 1e-9) && at(s, 0.8, 0.6, 0.3, 0.3).length > base.length, `${s}: the length scales with the nozzle radius (linear below the cap)`);
       ok(at(s, 0.8, 0.6, 0.3, 0.3).r0 > 1.9 * base.r0, `${s}: the exit radius scales with the nozzle radius`);
       for (const [t, b, p] of STATES) {
@@ -86,7 +86,7 @@ export function jetTests({ test, ok, eq }: Bench) {
     eq(unknown, jetSpec('turbine', 0.4, 1, 0, 0.3), 'an unknown style falls back to the turbine');
     // one example worked out by hand: turbine, exit radius 0.4 m, full throttle, no boost, pinch 0
     const x = jetSpec('turbine', 0.4, 1, 0, 0);
-    const want: Record<string, number> = { length: 8.4, r0: 0.36, rMax: 0.648, coreLen: 2.856, pitch: 1.512, cells: 6, cellAmp: 0.22, barrel: 0.08, turb: 0.55, tint: 0.85, gain: 1.35, bound: 0.648 * 1.08 * 1.6 }; // 3D-2b-3-1: pinch 0 -> cellAmp 0.22, barrel 0.08; thrust 1 -> gain 0.75 + 0.6
+    const want: Record<string, number> = { length: 7.2, r0: 0.36, rMax: 0.648, coreLen: 2.448, pitch: 1.512, cells: 6, cellAmp: 0.22, barrel: 0.08, turb: 0.55, tint: 0.85, gain: 1.35, bound: 0.648 * 1.08 * 1.6 }; // 3D-2b-3-1: pinch 0 -> cellAmp 0.22, barrel 0.08; thrust 1 -> gain 0.75 + 0.6
     for (const k of Object.keys(want)) ok(close((x as unknown as Record<string, number>)[k], want[k]), `${k}: ${(x as unknown as Record<string, number>)[k]} against ${want[k]}`);
   });
 
@@ -192,17 +192,18 @@ export function jetTests({ test, ok, eq }: Bench) {
     for (const s of STYLES) ok(jetSpec(s, 0.4, 1.35, 1.35, 1).cellAmp <= 1, `${s}: cellAmp stays within 1 in the strongest state`);
   });
 
-  test('pods: 3D-2b-3-1 the nominal length is capped softly: linear up to 12 m, smooth at the knee, never above 18 m, a Manta-sized nozzle gets 17.4 m instead of 26 m', () => {
-    eq({ ...JET_CAP }, { knee: 12, max: 18 }, 'JET_CAP:');
+  test('pods: 3D-2b-3-1 / I54-L the nominal length is capped softly: linear up to 10 m, smooth at the knee, never above 15 m, a Manta-sized nozzle gets 14.6 m instead of 22.3 m', () => {
+    eq({ ...JET_CAP }, { knee: 10, max: 15 }, 'JET_CAP:');
+    eq(JET_LEN_PER_R, 18, 'JET_LEN_PER_R (I54-L: issue #54 "a bit too long", was 21 since 3D-2b-3-1, 18 before):');
     ok(Object.isFrozen(JET_CAP), 'JET_CAP is frozen');
-    // by hand: slab (len 1.05), nozzle radius 1.18 m (the Manta), thrust 1: 21 * 1.18 * 1.05 = 26.019 m raw; 12 + 6 (1 - exp(-(26.019 - 12) / 6)) = 17.420 m (3D-2b-3-0b measured 22.3 m with the old law)
+    // by hand: slab (len 1.05), nozzle radius 1.18 m (the Manta), thrust 1: 18 * 1.18 * 1.05 = 22.302 m raw; 10 + 5 (1 - exp(-(22.302 - 10) / 5)) = 14.573 m (3D-2b-3-0b measured 22.3 m with the old law, 17.42 m with 21 per metre)
     const manta = jetSpec('slab', 1.18, 1, 0, 0.3);
-    ok(Math.abs(manta.length - 17.42) < 0.01, `a Manta-sized nozzle at thrust 1: ${manta.length}`);
-    // below the knee nothing changes: a turbine at 0.5 m radius, thrust 1: 21 * 0.5 = 10.5 m
-    ok(close(jetSpec('turbine', 0.5, 1, 0, 0).length, 10.5, 1e-12), 'linear below the knee');
-    // smooth at the knee: 12.21 m raw becomes 12.2065 m, the slope just above the knee is 0.97 (a kink would give 0.5 or less)
-    const k0 = jetSpec('turbine', 12 / 21, 1, 0, 0).length, k1 = jetSpec('turbine', 12 / 21 + 0.01, 1, 0, 0).length, slope = (k1 - k0) / (21 * 0.01);
-    ok(close(k0, 12, 1e-12) && slope > 0.95 && slope <= 1, `the cap is C1 at the knee: slope ${slope.toFixed(4)}`);
+    ok(Math.abs(manta.length - 14.573) < 0.001, `a Manta-sized nozzle at thrust 1: ${manta.length}`);
+    // below the knee nothing changes: a turbine at 0.5 m radius, thrust 1: 18 * 0.5 = 9 m
+    ok(close(jetSpec('turbine', 0.5, 1, 0, 0).length, 9, 1e-12), 'linear below the knee');
+    // smooth at the knee: 10.18 m raw (0.01 m more radius) gives a slope of 0.982 just above the knee (a kink would give 0.5 or less)
+    const k0 = jetSpec('turbine', 10 / 18, 1, 0, 0).length, k1 = jetSpec('turbine', 10 / 18 + 0.01, 1, 0, 0).length, slope = (k1 - k0) / (18 * 0.01);
+    ok(close(k0, 10, 1e-12) && slope > 0.97 && slope <= 1, `the cap is C1 at the knee: slope ${slope.toFixed(4)}`);
     // never above max, for every style, every state and every nozzle radius the module accepts
     for (const s of STYLES) for (const [t, b, p] of STATES) for (const R of [0.05, 0.4, 1.2, 3]) { const L = jetSpec(s, R, t, b, p).length; ok(L > 0 && L <= JET_CAP.max, `${s} ${t}/${b}/${p} R ${R}: length ${L}`); }
     // the cap keeps the order: a larger nozzle still gives a longer plume (the strongest state, where the cap bites most)

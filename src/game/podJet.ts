@@ -73,7 +73,7 @@ export const JET_SHAPE = Object.freeze({
  * `q`: the density across is `exp(-q (r / r0)²)`, sigma = 1 / sqrt(2 q) = 0.204 r0: not thinner than the core at the exit (0.19 plume radii), so the step rule `radStep` holds unchanged.
  * `inFrom` ... `inTo`: it grows out of the core between these shares of `coreLen` (no bar at the exit). `outFrom`: it fades out between this share of its length and its length. `emit`: the weight of its emission in the shader (the core has 5.0).
  */
-export const JET_LANCE = Object.freeze({ from: 0.15, to: 0.85, over: 0.5, cap: 26, q: 12, inFrom: 0.5, inTo: 1.1, outFrom: 0.7, emit: 6.5 });
+export const JET_LANCE = Object.freeze({ from: 0.15, to: 0.85, over: 0.5, cap: 22, q: 12, inFrom: 0.5, inTo: 1.1, outFrom: 0.7, emit: 6.5 });
 
 /** The jet of one engine in one state, in metres. */
 export interface JetSpec {
@@ -89,7 +89,13 @@ export const newJetSpec = (): JetSpec => ({ length: 0, r0: 0, rMax: 0, coreLen: 
  * the slab nozzles of the Manta (radius 1.18 m) gave 22 m at thrust 1 and 36 m at boost, a plume that filled the picture and burned out in the close views (3D-2b-3-0b measured 4.5 ... 22.3 m over the 26 racers).
  * The cap also bounds the hull cylinder (its length is the nominal length), so the cost of a volume has an upper limit.
  */
-export const JET_CAP = Object.freeze({ knee: 12, max: 18 });
+export const JET_CAP = Object.freeze({ knee: 10, max: 15 }); // I54-L: was 12 / 18, shortened in the same ratio as `JET_LEN_PER_R` (the client in issue #54: "a bit too long")
+
+/**
+ * I54-L (issue #54, verdict "Etwas zu lang aber sonst gut"): metres of nominal plume per metre of nozzle radius at thrust 1 and drive 1. 3D-2b-3-1 raised it from 18 to 21 to make the plume longer; the client found it
+ * somewhat too long, so it is 18 again (-14.3 %). Width, brightness, colour, cells and the lance shape are untouched; the cap above and `JET_LANCE.cap` moved by the same ratio.
+ */
+export const JET_LEN_PER_R = 18;
 const capLength = (L: number) => (L <= JET_CAP.knee ? L : JET_CAP.knee + (JET_CAP.max - JET_CAP.knee) * (1 - Math.exp(-(L - JET_CAP.knee) / (JET_CAP.max - JET_CAP.knee))));
 
 const fin = (x: number) => (x === x && x !== Infinity && x !== -Infinity ? x : 0);
@@ -104,9 +110,9 @@ export function jetSpec(style: EngineStyle, radius: number, throttle: number, bo
   const st = JET_STYLE[style] ?? JET_STYLE.turbine;
   const R = clamp(radius, 0.05, 3), thr = clamp(throttle, 0, 1.35), b = clamp(boost, 0, 1.35), pn = clamp(pinch, 0, 1);
   const tq = Math.min(thr, 1), bq = Math.min(b, 1);
-  // 3D-2b-3-1: 21 m per metre of nozzle radius at thrust 1 (was 18) so the plume of an ordinary racer is longer; the idle value stays (21 x 0.155 = 3.255 against 18 x 0.18 = 3.24), the cap above keeps the extremes down
+  // 3D-2b-3-1 had 21 m per metre of nozzle radius at thrust 1 (was 18); I54-L: back to 18 (`JET_LEN_PER_R`, issue #54). The idle plume is 18 x 0.155 = 2.79 m per metre of radius; the cap above keeps the extremes down
   const drive = 0.155 + 0.845 * Math.pow(tq, 0.9) + 0.6 * Math.pow(bq, 0.8) + 0.2 * (thr - tq) + 0.2 * (b - bq);
-  out.length = capLength(21 * R * st.len * drive);
+  out.length = capLength(JET_LEN_PER_R * R * st.len * drive);
   out.r0 = R * st.width * (0.9 - 0.3 * pn);
   out.rMax = out.r0 * (1.45 + 0.35 * tq);
   out.coreLen = Math.min(0.9 * out.length, out.length * st.core * (1 + 0.5 * bq));
@@ -118,7 +124,7 @@ export function jetSpec(style: EngineStyle, radius: number, throttle: number, bo
   out.tint = st.tint;
   out.gain = 0.75 + 0.6 * tq + 0.4 * bq; // 3D-2b-3-1: at thrust 1 the plume was faint in daylight (gain 1.05, now 1.35)
   out.bound = out.rMax * (1 + out.barrel) * JET_SHAPE.boundK;
-  // 3D-2b-3-5e-1: the boost lance. `lk` is 0 up to `from`: then BOTH numbers are exactly 0 and nothing above is touched (every other field is the same bit for bit); from `to` on it is 1. With a lance it is never shorter than the plume: `length` is at most JET_CAP.max (18 m) and `cap` is 26 m
+  // 3D-2b-3-5e-1: the boost lance. `lk` is 0 up to `from`: then BOTH numbers are exactly 0 and nothing above is touched (every other field is the same bit for bit); from `to` on it is 1. With a lance it is never shorter than the plume: `length` is at most JET_CAP.max (15 m since I54-L, was 18) and `cap` is 22 m (was 26)
   const lk = smooth(JET_LANCE.from, JET_LANCE.to, bq);
   out.lanceLen = lk > 0 ? Math.min(out.length * (1 + JET_LANCE.over * lk), JET_LANCE.cap) : 0;
   out.lanceGain = lk;
