@@ -88,7 +88,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZN: Austauschbare Klappen neu entworfen: Wabengitter, Pfeillamellen, Krallen (Issue 53, 01.01. 17:09, Urteil offen)*
-   - [ ] *3ZZO: VORTEX-09 neu (letzter Racer aus dem Go vom 01.01., Issue 53)*
+   - [ ] *3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse, Issue 53)*
    - [x] *3ZZM: GPT-01 neu (Kältemaschine, Issue 53, Urteil offen)*
    - [x] *3ZZL: CODEX-01 neu (gebundenes Buch, drei Blätter je Schulter, Issue 53)*
    - [x] *3ZZK: Block C, Vanta Rift neu (Riss, Scherben, vier große Klappen, Issue 53)*
@@ -122,8 +122,15 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZO
 
-**Status:** `IN_PROGRESS`, VORTEX-09 wird entworfen. 3ZZM ist `VERIFIED` (`18f74cb`).
+**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine. 3ZZM ist `VERIFIED` (`18f74cb`).
 
+- **Sitzung 40, 3ZZO, VORTEX-09 im Spiel:** 22 Teile aus Blender, neue Düse `drall` mit elf Lamellen, sechs Sichelklappen (1,17 × 2,2 m), die nacheinander öffnen, alter Entwurf als „Klassik“, „Vollverkleidung“ am Heck. 95.350 Dreiecke auf „Hoch“, 571.808 auf „Ultra“. [Bericht](docs/verlauf/teil3/2027-01-01-vortex.md)
+- **Sitzung 40, 3ZZO, neue Felder:** `same` an einer Klappe (`cell.ts`, `podFlaps.ts`): gleicher Winkel auf beiden Triebwerken, nicht gespiegelt. `framed` im Bauplan (`podCellShop.ts`): eigene Spanten, `bones` entfällt.
+- **Sitzung 40, 3ZZO, verworfen:** Der erste Kern hatte drei Spiralgehäuse und sah aus wie ein Turbolader (Issue 32, 29.12.: Turbinen, keine Motoren). Regel 0 in `pods.md` ergänzt.
+- **Sitzung 40, Falle:** `B_FAR.update(C_FAR)` muss die letzte Zeile in `block_c.py` bleiben. Steht ein neuer Racer dahinter, fehlt seine Fernstufe und jeder Gegner fliegt mit dem vollen Modell.
+- **Sitzung 40, Werksbilder:** 16 Hangarbilder neu (`src/assets/lineup`). Nach jedem Umbau eines Racers `werksbild.mjs` mitfahren, sonst zeigt der Hangar den alten Entwurf.
+- **Sitzung 40, Falle:** `sheet(…, cut=…)` auf gewundenen Blechen hinterlässt umgestülpte Splitter. Kiemen aufsetzen statt ausschneiden.
+- **Sitzung 40, Falle:** In den Bildvorlagen steht `G` für die Grafikstufe. `bogen.sh` ersetzt es nicht, `paar33.sh` schon.
 - **Sitzung 40, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Keine neuen Issues an 7E, 61 ist erledigt.
 
 - **Sitzung 39, FAIL von `b2b03aa`:** rot: FAIL Düsen: Die Düse `jet` mit 20 Lamellen war der des Cinder zu ähnlich. Jetzt 26. Mit 7 und 9 Lamellen und mit `lance` fällt der Test ebenfalls durch. **Vor der Pflichtprüfung eines neuen Racers auch `Düsen` fahren**, nicht nur `nozzle`.
@@ -307,7 +314,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **VORTEX entwerfen und einbauen** (letzter Racer aus dem Go vom 01.01.), danach `gates.sh` und Issue 53 beantworten.
+1. **`gates.sh` für 3ZZO** auswerten (`/tmp/gates_<SHA>.txt` auf der CPU-Maschine), dann Issue 53 beantworten. Damit sind alle vier Racer aus dem Go vom 01.01. fertig.
 2. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
 3. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
 4. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
@@ -339,6 +346,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 40, 3ZZO:** `block_c.py` und `innenleben.py` (VORTEX-09), `triebwerk.json` (22 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `cell.ts`, `podFlaps.ts`, `podCellShop.ts` (neue Felder), `podNozzleForms.ts` und `podNozzles.ts` (Form `drall`), `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json` und `pods-baseline.json` (nur VORTEX-09), `unit.ts` und `unitPods.ts`, `docs/regeln/pods.md`, Bericht mit Bild.
 - **Sitzung 39, 3ZZM:** `block_c.py` und `innenleben.py` (GPT-01), `triebwerk.json` (21 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `podNozzles.ts`, `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json` und `pods-baseline.json` (nur GPT-01), `unit.ts` und `unitPods.ts`, Bericht mit Bild.
 - **Sitzung 39, 3ZZN:** `klappen.py` (neu geschrieben), `triebwerk.py` (Liste), `triebwerk.json` (zwölf Teile neu, drei entfernt), `podTrim.ts` (`SIZES`, `cutFor`), `styleChoices.ts` (Namen), Bericht mit drei Bildern.
 - **Sitzung 38, 3ZZM:** `block_c.py` und `innenleben.py` (GPT-01, noch nicht gebacken im Projekt), neu `2027-01-01-gpt-entwurf.md` mit Bild.
@@ -408,6 +416,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 01.01. 20:15 | 3ZZO | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 01.01. 20:13 | 3ZZO | Arbeitsstand | Audit VORTEX-09, `tsc`, 15 Testgruppen | PASS | erste Läufe FAIL in `servos`, `refit`, `Eigene Bauart` und `Blender`, alle an der Konstruktion behoben |
 | 01.01. 19:15 | 3ZZM | `18f74cb` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün, 24 min. Testteil 1/5 bei 3.639 MB abgebrochen, allein wiederholt und bestanden |
 | 01.01. 18:51 | 3ZZM | Arbeitsstand | Audit GPT-01, Gruppen `Düsen`, `nozzle`, `Eigene Bauart`, `Abgasstrahl` | PASS | 26 Lamellen |
 | 01.01. 18:48 | 3ZZM | `b2b03aa` | `gates.sh` am Stück, CPU-Maschine | FAIL | FAIL Düsen: Netz, `harness:build` und `build:web` grün |
@@ -649,7 +659,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `18f74cb` (3ZZM GPT-01), nächster Schritt VORTEX-09
+- `THIS` 3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse)
+- `2dee062` Quittung für `18f74cb` (3ZZM GPT-01), nächster Schritt VORTEX-09
 - `18f74cb` 3ZZM: Düse des GPT-01 mit 26 Lamellen, `b2b03aa` nicht bestanden
 - `b2b03aa` 3ZZM: GPT-01 neu (Kältemaschine), Quittung für `fea6b0b`
 - `fea6b0b` 3ZZN: Austauschbare Klappen neu (Wabengitter, Pfeillamellen, Krallen), vier Zuschnitte je Bauart

@@ -5,6 +5,8 @@
 #   CODEX-01       bound      a book: blocks of thin leaves between bands of brass round a short core, a smooth binding with fittings and clasps. Three
 #                             leaves lie on each other on either shoulder and fan out one after another
 #   GPT-01         cold       a cold vessel in a basket of bent cooler tubes, like a transformer. Four doors of corrugated sheet, evaporator coils inside
+#   VORTEX-09      wound      a large fan on a slim axial compressor, three broad ducts wind round its stepped case to the burner. Rails, bands and sheets follow
+#                             one drift. Six sickles stand on it like the steps of a spiral stair and open one after another
 #
 # Runs in the namespace of triebwerk.py, after schwingen.py: it needs `part`, `both` (block_b.py) and `voll`, `fuss`.
 C_FAR = {}
@@ -963,4 +965,343 @@ for _s, _t in ((1, '1'), (-1, '2')):
 C_FAR.update(gpt_kern=2600, gpt_technik=240, gpt_flosse=50, gpt_stirn=90, gpt_kinn=90, gpt_grat=70, gpt_kiel=60, gpt_flanke1=60, gpt_flanke2=60, gpt_heck=70, gpt_heckboden=70, gpt_tuer1=170, gpt_tuer2=170, gpt_bodentuer1=170, gpt_bodentuer2=170, gpt_lenk1=90, gpt_lenk2=90, gpt_ruder=40)
 C_FAR.update(vanta_kern=2600, vanta_technik=260, vanta_klaue=170, vanta_stirn=70, vanta_kinn=70, vanta_wange1=70, vanta_wange2=70, vanta_grat=40, vanta_kiel=40, vanta_lippe1=110, vanta_lippe2=110, vanta_heck=60, vanta_hecklippe1=50, vanta_hecklippe2=50, vanta_heckboden=70,
              vanta_scherbe1=130, vanta_scherbe2=130, vanta_unterscherbe1=130, vanta_unterscherbe2=130, vanta_lenk1=70, vanta_lenk2=70, vanta_ruder=40)
+
+
+# ================================================================ VORTEX-09: wound
+WIND = rund((-3.02, 0.800), (-2.30, 0.985), (-1.70, 1.080), (-0.60, 1.222), (0.60, 1.312), (1.60, 1.345), (2.76, 1.292))
+W_A, W_Z = tuple(240 + 60 * i for i in range(6)), tuple(1.92 - 0.20 * i for i in range(6))   # the stair: one step per blade, its high end hides below
+W_HALF, W_L = 25.3, 2.20
+W_AUGE = ((-12, 12), (-12, 12), (4, 20), (-12, 12), (-12, 12), (-12, 12))   # rams of a blade, degrees from its middle (the third makes room for a pipe)
+W_FUSS = (0.86, 0.86, 0.86, 0.86, -0.02, -0.02)   # the ring their feet stand on
+
+
+def drift(z):
+    """degrees everything has wound on at a station"""
+    return 12.5 * (1.92 - z)
+
+
+def wound(a0, a1, z0, z1):
+    """borders of a sheet that winds with the engine, for `sheet`"""
+    g = lambda f, u: f(u) if callable(f) else f
+    line = lambda a, u: lambda v: a + drift(g(z0, u) + (g(z1, u) - g(z0, u)) * v)
+    return (line(a0, 0), line(a1, 1)), (z0, z1)
+
+
+def wframe(a, z, lift=0.0):
+    """like `WIND.frame`, but z runs along the drift"""
+    p, q, y = WIND.p(a + drift(z), z, lift), WIND.p(a + drift(z + 0.05), z + 0.05, lift), WIND.n(a + drift(z), z)
+    f = q - p
+    f = (f - y * f.dot(y)).normalized()
+    M = Matrix((y.cross(f), y, f)).transposed().to_4x4()
+    M.translation = p
+    return M
+
+
+def rail(a, r0, r1, z0, z1, t, key='steel', alloy='graphite', n=None):
+    """flat bar on edge that winds from `z0` to `z1`; `r0`, `r1` = functions of the station"""
+    n = n or by(7, 16, 30)
+    rows = []
+    for i in range(n + 1):
+        z = z0 + (z1 - z0) * i / n
+        q = a + drift(z)
+        d = math.degrees(t / r1(z))
+        rows.append([P_(q - d, r0(z), z), P_(q + d, r0(z), z), P_(q + d, r1(z), z), P_(q - d, r1(z), z)])
+    put(loft(rows), key, alloy, 0.002 if Q == 2 else 0)
+
+
+W_CASE = line_(((-1.00, 0.610), (-0.26, 0.610), (-0.24, 0.632), (0.44, 0.632), (0.46, 0.662), (1.04, 0.662), (1.06, 0.700), (1.70, 0.700)))   # stepped case of the compressor
+
+
+def kanal(a0, alloy):
+    """Broad flat duct: it leaves the fan, winds half a turn round the case and rises into the collector ring. Straps with bolts hold it down."""
+    top = line_(((-1.02, 0.975), (-0.78, 0.845), (-0.60, 0.826), (1.30, 0.834), (1.66, 0.905)))
+    half = line_(((-1.02, 17.0), (-0.60, 19.5), (1.20, 24.5), (1.66, 27.0)))
+    under = line_(((-1.02, 0.850), (-0.78, 0.660), (-0.60, 0.600), (1.66, 0.690)))
+    k = by(4, 7, 11)
+
+    def row(z, d=0.0):
+        a, w, u, t = a0 + 78 * (1.62 - z), half(z) + math.degrees(d / 0.80), (under(z) if z < -0.58 else W_CASE(z)) - 0.012, top(z) + d
+        c = min(0.055, (t - u) * 0.45)
+        e = math.degrees(c / t)
+        return [P_(a - w, u, z), P_(a - w, t - c, z), P_(a - w + e * 0.30, t - c * 0.30, z)] + [P_(a - w + e + (2 * w - 2 * e) * i / k, t, z) for i in range(k + 1)] + [P_(a + w - e * 0.30, t - c * 0.30, z), P_(a + w, t - c, z), P_(a + w, u, z)]
+    n = by(13, 30, 52)
+    put(loft([row(1.66 - 2.68 * q / n) for q in range(n + 1)]), 'steel', alloy)
+    for z in (1.42, 1.00, 0.56, 0.20, -0.34, -0.68) if not COARSE else ():   # straps
+        put(loft([row(z + 0.022, 0.013), row(z - 0.022, 0.013)]), 'steel', 'graphite', 0.003 if Q == 2 else 0)
+        for q in SIDES if Q else ():
+            a = a0 + 78 * (1.62 - z) + q * (half(z) + 2.4)
+            put(box(0.050, 0.050, 0.050, S_(a) @ T(0, W_CASE(z) + 0.020, z)), 'steel', 'titan', 0.003)
+            bolt(S_(a) @ T(0, W_CASE(z) + 0.046, z) @ TOY, 0.013, 0.014, 'chrome', 'polished')
+    for z in (1.21, 0.78, 0.38, -0.10, -0.52) if Q else ():   # flow fences on its back
+        a = a0 + 78 * (1.62 - z)
+        for q in (-9, 0, 9):
+            put(box(0.010, 0.022, 0.240, S_(a + q) @ T(0, top(z) + 0.007, z) @ R('Y', -math.atan(rad(78) * top(z)))), 'steel', 'titan', 0.002)
+
+
+@part
+def vortex_kern():
+    """A fan, a bell, the slim stepped case of an axial compressor with the levers of its guide vanes, three ducts wound round it, a collector ring, a burner with wound
+    vanes, a hot barrel. Six wound rails carry the bodywork."""
+    c = by(20, 46, 76)
+    put(lathe([(1.105, 2.06), (1.105, 2.80), (1.122, 2.93), (1.165, 3.005), (1.212, 3.005), (1.250, 2.93), (1.256, 2.79), (1.196, 2.74), (1.150, 2.06)], c, None, True), 'steel', 'polished', 0.004 if Q else 0)
+    for z in (2.56, 2.30):
+        ring(1.140, 1.206, z - 0.016, z + 0.016, 'steel', 'titan', c, 0.003)
+    comb(1.144, 1.196, 2.34, 2.52, 56, 0, t=0.008, alloy='graphite')
+    bolted(0.60, 1.196, 2.05, 0.062, 44, 'steel', 'graphite', None, c)
+    put(lathe([(0, 2.02), (1.030, 2.02), (1.050, 1.95), (0.860, 1.79), (0.690, 1.64), (0.600, 1.60), (0, 1.60)], c), 'steel', 'polished')
+    for i in range(by(6, 12, 12)):   # webs of the bell
+        put(box(0.014, 0.230, 0.200, S_(i * 360 / by(6, 12, 12)) @ T(0, 0.890, 1.90), (1, 0.5)), 'steel', 'graphite')
+    put(lathe([(0, 1.68), (0.700, 1.68), (0.700, 1.06), (0.662, 1.04), (0.662, 0.46), (0.632, 0.44), (0.632, -0.24), (0.610, -0.26), (0.610, -0.92), (0.690, -1.00), (0, -1.00)], c), 'steel', 'graphite')
+    for z, q in ((1.05, 0.742), (0.45, 0.706), (-0.25, 0.676)):   # flanges between its stages
+        bolted(0.58, q, z, 0.046, 32, 'steel', 'titan', None, c)
+    for z, q, n in ((1.28, 0.700, 30), (0.62, 0.662, 30), (0.16, 0.632, 28), (-0.50, 0.610, 28)):   # guide vanes: a lever each, one ring moves them
+        ring(q - 0.01, q + 0.030, z - 0.085, z - 0.060, 'copper', 'brass', c, 0.002)
+        for i in range(n if Q else 0):
+            M = S_(i * 360 / n) @ T(0, q, z)
+            put(rod(0.013, 0.044, M @ T(0, 0.018, 0) @ TOY, 7), 'steel', 'polished')
+            put(box(0.012, 0.007, 0.094, M @ T(0.012, 0.036, -0.036) @ R('Y', 0.26)), 'steel', 'titan')
+    for zc in (0.86, -0.02):   # the rings the rams stand on
+        ring(0.806, 0.858, zc - 0.026, zc + 0.026, 'steel', 'graphite', c, 0.004)
+        for i in range(by(6, 9, 9)):
+            put(box(0.030, 0.190, 0.036, S_(i * 360 / by(6, 9, 9) + 7) @ T(0, 0.735, zc), (1, 0.8)), 'steel', 'graphite')
+    for i in range(6):
+        for q in W_AUGE[i]:
+            z = W_FUSS[i]
+            M = S_(W_A[i] + q + drift(z)) @ T(0, 0.875, z)
+            put(box(0.120, 0.060, 0.110, M, (0.8, 0.9)), 'steel', 'graphite', 0.005 if Q else 0)
+            for x in SIDES if Q else ():
+                put(box(0.012, 0.070, 0.070, M @ T(x * 0.032, 0.046, 0)), 'steel', 'titan', 0.002 if Q == 2 else 0)
+    for a in (20, 140, 260):
+        kanal(a, 'polished')
+    # collector and burner
+    put(hoop(0.985, 0.062, T(0, 0, -1.10), c, by(5, 10, 16)), 'steel', 'burnt')
+    put(lathe([(0, -0.98), (0.890, -0.98), (0.945, -1.06), (0.960, -1.24), (0.915, -1.46), (0.840, -1.64), (0, -1.64)], c), 'steel', 'burnt')
+    body = line_(((-1.64, 0.840), (-1.46, 0.915), (-1.24, 0.960), (-1.06, 0.945)))
+    n = by(9, 20, 20)
+    for i in range(n):   # vanes that keep the flame turning
+        rows = []
+        for j in range(by(3, 6, 10) + 1):
+            t = j / by(3, 6, 10)
+            z, a = -1.18 - 0.44 * t, i * 360 / n + 34 * t
+            d = 0.42
+            rows.append([P_(a - d, body(z) - 0.01, z), P_(a + d, body(z) - 0.01, z), P_(a + d, body(z) + 0.060, z), P_(a - d, body(z) + 0.060, z)])
+        put(loft(rows), 'steel', 'titan')
+    for i in range(by(5, 10, 10)):
+        a = (i + 0.5) / by(5, 10, 10) * 360
+        put(rod(0.020, 0.080, S_(a) @ T(0, 1.055, -1.10) @ TOY, by(5, 9, 14)), 'copper', 'brass')
+        put(box(0.056, 0.030, 0.056, S_(a) @ T(0, 1.040, -1.10)), 'steel', 'graphite')
+    bolted(0.58, 1.000, -1.70, 0.060, 36, 'steel', 'graphite', None, c)
+    put(lathe([(0, -1.72), (0.825, -1.72), (0.870, -1.84), (0.850, -2.20), (0.765, -2.60), (0.735, -2.98), (0, -2.98)], c), 'steel', 'burnt')
+    shell = line_(((-2.98, 0.735), (-2.60, 0.765), (-2.20, 0.850), (-1.84, 0.870)))
+    for i in range(by(7, 14, 14)):   # wound ribs on the barrel
+        rail(i * 360 / by(7, 14, 14), lambda z: shell(z) - 0.012, lambda z: shell(z) + 0.034, -2.74, -1.90, 0.007, 'steel', 'titan', by(4, 9, 16))
+    for z, r in ((-1.88, 0.915), (-2.34, 0.872), (-2.80, 0.792)):
+        ring(0.60, r, z - 0.020, z + 0.020, 'steel', 'graphite', c, 0.004)
+    # the frame: six rails under the bands
+    for i in range(6):
+        b = W_A[i] + 30
+        rail(b, lambda z: WIND.r(0, z) - 0.108, lambda z: WIND.r(0, z) - 0.042, -1.68, 2.02, 0.011)
+        posts(WIND, (b + drift(0.86),), 0.86, 0.845)
+        posts(WIND, (b + drift(-0.02),), -0.02, 0.845)
+        posts(WIND, (b + drift(-1.10),), -1.10, 1.035)
+        posts(WIND, (b + drift(1.72),), 1.72, 0.775)
+    posts(WIND, tuple(a + drift(-1.70) for a in W_A), -1.70, 0.985)
+    posts(WIND, tuple(a + drift(2.43) for a in W_A), 2.43, 1.185)
+
+
+@part
+def vortex_technik():
+    """Controls on the backs of the ducts, looms and hoses along the rails."""
+    for a, z, k in ((45, 1.30, 0), (165, 1.30, 1), (114, 0.42, 1), (234, 0.42, 0), (354, 0.42, 1), (62, -0.42, 0), (302, -0.42, 1)):
+        M = S_(a) @ T(0, 0.915, z)
+        if k:
+            unit(0.24, 0.110, 0.34, M, 7)
+            stand(M @ T(0, -0.045, 0), 0.050, ((-0.08, 0.10), (0.08, 0.10), (0, -0.10)))
+        else:
+            board(0.25, 0.38, M, 211 + int(a))
+            stand(M, 0.090, ((-0.08, 0.13), (0.08, 0.13), (-0.08, -0.13), (0.08, -0.13)))
+    for i in range(6):
+        b = W_A[i] + 30
+        r = lambda z: WIND.r(0, z) - 0.100
+        if i % 2 == 0:
+            loom([P_(b + 4.6 + drift(z), r(z), z) for z in (1.86, 1.30, 0.70, 0.10, -0.50, -1.04)], 6, 0.0085, 151 + i)
+        else:
+            hose([P_(b + 4.4 + drift(z), r(z), z) for z in (1.86, 1.20, 0.50, -0.20, -0.80, -1.04)], 0.021, 'copper' if i == 1 else 'dark', 'own')
+        junction(S_(b - 5.0 + drift(1.02)) @ T(0, WIND.r(0, 1.02) - 0.150, 1.02), 0.110, 0.060, 0.150)
+        pipe([P_(b - 4.2 + drift(z), r(z) - 0.004, z) for z in (0.84, 0.20, -0.40, -0.98)], 0.0134, 'steel', 'polished', ((0, 0.5), (2, 0.5)) if Q else ())
+    for a in (20, 140, 260):
+        unit(0.18, 0.070, 0.24, S_(a) @ T(0, 0.925, -2.06), 4)
+
+
+def w_ende(i):
+    """free end of a blade: the corner it leans to is the longest, like the point of a sickle"""
+    return lambda u: W_Z[i] - W_L + 0.50 * (1 - u) ** 1.8
+
+
+def sichel(i):
+    """Blade with a wound outline: six flat gills along the drift, a light sickle on the edge it leans to, steel teeth on its end. Inside wound ribs and a flat
+    spiral of copper, the sign of the racer."""
+    A, zh, end = W_A[i], W_Z[i], w_ende(i)
+    a_ = A + drift(zh)
+    H = Matrix.Translation(P_(a_, WIND.r(a_, zh) - 0.014, zh)) @ S_(a_)
+    eyes = tuple(tuple(round(v, 3) for v in H.inverted() @ WIND.p(A + q + drift(zh - 0.86), zh - 0.86, -0.088)) for q in W_AUGE[i])
+
+    def f():
+        spots = [(q, zh - d) for d in (0.58, 1.18) for q in (-13.5, -3.0, 7.5)]
+        a, z = wound(A - W_HALF, A + W_HALF, end, zh - 0.012)
+        sheet(WIND, a, z, 'hull2', th=0.016, grid=by((7, 5), (7, 5), (8, 7)), rim=0.038, bev=0.005, rivets=0.20, size=0.008)
+        for q, y in spots if not COARSE else ((-3.6, zh - 0.84),):
+            if Q:   # (flat gills on the sheet and dark pads behind it: bores in it fall to splinters that turn over)
+                louvre(0.096, 0.412, 7, wframe(A + q, y, 0.0005), tilt=40, h=0.026)
+                put(box(0.084, 0.007, 0.396, wframe(A + q, y, -0.019)), 'dark', 'graphite', 0.002)
+            else:
+                put(box(0.080, 0.006, 0.400, wframe(A + q, y, 0.002)) if not COARSE else box(0.52, 0.006, 0.86, wframe(A + q, y, 0.002)), 'dark', 'graphite')
+        top = (zh - 2.14, zh - 0.17)
+        q = lambda a0, a1: (lambda v: A + a0 + (a1 - a0) * v + drift(top[0] + (top[1] - top[0]) * v))
+        ply(WIND, (q(18.5, 13.6), q(W_HALF - 1.5, W_HALF - 1.5)), top, 'hull', th=0.010, grid=(by(1, 2, 2), by(5, 5, 7)), rivets=0.0)
+        ply(WIND, ((lambda v: A - W_HALF + 1.6 + drift(zh - 0.13 + 0.10 * v)), (lambda v: A + W_HALF - 1.6 + drift(zh - 0.13 + 0.10 * v))), (zh - 0.13, zh - 0.03), 'steel', 'graphite', 0.014, grid=(by(5, 6, 8), 1), rivets=0.15)
+        n = by(5, 9, 9)
+        for j in range(n if not COARSE else 0):   # teeth
+            u = (j + 0.5) / n
+            w = rad(2 * W_HALF / n) * 1.25 * 0.40
+            put(slab([(-w, -0.060), (w, -0.060), (w * 0.24, 0.100), (-w * 0.24, 0.100)], 0.003, 0.015, wframe(A - W_HALF + 2 * W_HALF * u, end(u) + 0.006)), 'steel', 'polished' if j % 2 else 'titan', 0.002 if Q else 0)
+        k = by(3, 7, 12)
+        for m_, g in enumerate((-20.0, -8.0, 4.0, 16.0) if Q else () if COARSE else (-14.0, 10.0)):   # ribs along the drift
+            lo, rows = end((g + W_HALF) / (2 * W_HALF)) + 0.06, []
+            for j in range(k + 1):
+                M = wframe(A + g, lo + (zh - 0.10 - lo) * j / k, -0.016)
+                rows.append([M @ Vector((x, y, 0)) for x, y in ((-0.019, 0.002), (0.019, 0.002), (0.011, -0.044), (-0.011, -0.044))])
+            put(loft(rows), 'steel', 'graphite', 0.003 if Q else 0)
+        for d in (0.24, 0.84, 1.52) if Q else (0.80,) if COARSE else (0.30, 1.42):   # ribs across
+            rows, y = [], zh - d
+            for j in range(by(4, 8, 12) + 1):
+                M = WIND.frame(A + drift(y) + (-W_HALF + 2.2) + (2 * W_HALF - 4.4) * j / by(4, 8, 12), y, -0.016)
+                rows.append([M @ Vector((0, v, w)) for v, w in ((0.002, -0.012), (0.002, 0.012), (-0.030, 0.008), (-0.030, -0.008))])
+            put(loft(rows), 'hull', 'own', 0.002 if Q == 2 else 0)
+        if not COARSE:   # flat spiral
+            n, pts = by(20, 64, 120), []
+            for j in range(n + 1):
+                t = j / n
+                b, r = TAU * by(2.25, 3.25, 3.25) * t, 0.045 + 0.215 * t
+                y = zh - 0.84 + 1.35 * r * cos(b)
+                pts.append(WIND.p(A - 2.0 + math.degrees(r * sin(b) / 1.28) + drift(y), y, -0.062))
+            put(snake(pts, lambda _: 0.0135, by(4, 6, 9)), 'copper', 'own')
+            put(rod(0.040, 0.030, WIND.frame(A - 2.0 + drift(zh - 0.84), zh - 0.84, -0.058) @ TOY, by(7, 14, 22)), 'copper', 'brass')
+    if Q == 1:
+        print('AUGE', i, eyes)
+    hinged(WIND, a_, zh, f, 0.96, eyes, 7, 'vortex_sichel%d' % (i + 1))
+
+
+for _i in range(6):
+    _f = (lambda i: lambda: sichel(i))(_i)
+    _f.__name__ = 'vortex_sichel%d' % (_i + 1)
+    part(_f)
+
+
+def w_bug(k):
+    """Third of the cowl: two sheets, each ends where its blade begins"""
+    for j in (2 * k, 2 * k + 1):
+        key, other = ('hull2', 'hull') if j % 2 else ('hull', 'hull2')   # (like a spinning top from the front; the name stands on the dark ones)
+        a, z = wound(W_A[j] - 29.7, W_A[j] + 29.7, W_Z[j] + 0.014, 2.745)
+        sheet(WIND, a, z, key, th=0.018, grid=(6, by(2, 4, 5)), rim=0.044, bev=0.007, rivets=0.18, size=0.009)
+        A = W_A[j]
+        ply(WIND, ((lambda v, A=A: A - 24 + drift(2.60 + 0.10 * v)), (lambda v, A=A: A + 24 + drift(2.60 + 0.10 * v))), (2.60, 2.70), other, th=0.011, grid=(by(5, 5, 7), 1), rivets=0.16)
+        if W_Z[j] < 1.5:
+            louvre(0.30, 0.30, by(6, 8, 8), wframe(A + 1, W_Z[j] + 0.30, 0.0))
+        locks(WIND, [(A + q + drift(W_Z[j] + 0.09), W_Z[j] + 0.09) for q in (-18, 0, 18)])
+
+
+def w_band(k):
+    """Three bands, each winds once past a third of the engine, over the joints of the sheets and between the blades"""
+    for i in (k, k + 2, k + 4):
+        b = W_A[i] + 30
+        a, z = wound(b - 4.4, b + 4.4, -1.715, 2.36)
+        sheet(WIND, a, z, 'hull', th=0.016, lift=0.018, grid=(1, by(11, 11, 14)), rim=0.040, bev=0.005, rivets=0.30, size=0.008, inset=0.030)
+        for q in (1.45, 0.45, -0.55) if Q else ():
+            put(box(0.060, 0.012, 0.26, wframe(b, q, 0.022)), 'dark', 'graphite', 0.003)
+            put(box(0.020, 0.010, 0.22, wframe(b, q, 0.030)), 'copper', 'brass', 0.002)
+
+
+def w_heck(k):
+    """Third of the stern: it begins where the blades end"""
+    for j in (2 * k, 2 * k + 1):
+        key, end = 'hull2', w_ende(j)
+        front = lambda u, end=end: end(min(1.0, max(0.0, (u * 59.4 - 4.4) / (2 * W_HALF)))) - 0.020
+        rear = -1.045 if j % 3 == 0 else -1.735   # (behind two of them the steering flaps)
+        a, z = wound(W_A[j] - 29.7, W_A[j] + 29.7, rear, front)
+        sheet(WIND, a, z, key, th=0.018, grid=(by(6, 8, 8), by(3, 4, 6)), rim=0.042, bev=0.006, rivets=0.18, size=0.009)
+        mid = (rear + front(0.5)) / 2
+        louvre(0.20, 0.42 if j % 3 else 0.34, by(5, 8, 8), wframe(W_A[j] - 9, mid, 0.0))
+
+
+for _k in range(3):
+    for _n, _g in (('bug', w_bug), ('heck', w_heck)):
+        _f = (lambda g, k: lambda: g(k))(_g, _k)
+        _f.__name__ = 'vortex_%s%d' % (_n, _k + 1)
+        part(_f)
+for _k in range(2):
+    _f = (lambda k: lambda: w_band(k))(_k)
+    _f.__name__ = 'vortex_band%d' % (_k + 1)
+    part(_f)
+
+
+def w_lenk(i, name):
+    """steering flap in the stern, wound like the blades in front of it, a fence of three along it"""
+    A, zh = W_A[i], -1.060
+    a_ = A + drift(zh)
+    H = Matrix.Translation(P_(a_, WIND.r(a_, zh) - 0.014, zh)) @ S_(a_)
+    eye = tuple(round(v, 3) for v in H.inverted() @ WIND.p(A + drift(zh - 0.34), zh - 0.34, -0.078))
+
+    def f():
+        a, z = wound(A - W_HALF, A + W_HALF, lambda u: -1.700 - 0.060 * u, zh - 0.012)
+        sheet(WIND, a, z, 'hull', th=0.015, grid=(7, by(2, 3, 4)), rim=0.036, bev=0.005, rivets=0.18, size=0.008)
+        for g in (-14, 0, 14) if not COARSE else ():
+            put(box(0.012, 0.056, 0.44, wframe(A + g, -1.40, 0.026), (1, 0.72)), 'steel', 'graphite', 0.002 if Q else 0)
+        if not COARSE:
+            stiff(WIND, (A + drift(-1.38) - 20, A + drift(-1.38) + 20), (-1.64, -1.10), 3, 3, 0.015, 0.032)
+    if Q == 1:
+        print('AUGE', name, eye)
+    hinged(WIND, a_, zh, f, 0.66, (eye,), 5, name)
+
+
+@part
+def vortex_lenk1():
+    w_lenk(3, 'vortex_lenk1')
+
+
+@part
+def vortex_lenk2():
+    w_lenk(0, 'vortex_lenk2')
+
+
+@part
+def vortex_ruder():
+    paddle(0.46, 0.40, 0.22, 0.020, 'hull', 0.17, 3)
+
+
+W_ROHR = rund((-2.76, 0.868), (-2.30, 0.962), (-1.80, 1.010))
+
+
+class Drall(Skin):
+    """fluted, the flutes wind"""
+
+    def r(self, a, z):
+        e = min(1.0, max(0.0, (z + 2.72) / 0.14), max(0.0, (-1.84 - z) / 0.14))
+        return super().r(a, z) + 0.026 * e * abs(sin(rad(a - 3.2 * drift(z)) * 9)) ** 0.8
+
+
+def _vortex_mantel(s):
+    """half a wound jacket round the hot barrel"""
+    sheet(Drall(*W_ROHR.st), side(s, 2, 178), (-2.72, -1.81), 'hull2', th=0.014, grid=by((26, 3), (30, 4), (40, 5)), rim=0.032, bev=0.003, rivets=0.0)
+    for a in (16, 62, 118, 164):
+        for z in (-1.88, -2.34):
+            fuss(W_ROHR, (s * a,), z, 0.90 if z > -2 else 0.865)
+    for z in (-1.90, -2.62):
+        sheet(W_ROHR, side(s, 3, 177), (z - 0.034, z + 0.034), 'hull', th=0.012, lift=0.040, grid=(10, 1), rim=0, bev=0.003)
+
+
+for _s, _t in ((1, '1'), (-1, '2')):
+    voll('vortex_voll_mantel' + _t)((lambda s: lambda: _vortex_mantel(s))(_s))
+
+C_FAR.update(vortex_kern=2700, vortex_technik=240, vortex_ruder=40, vortex_lenk1=80, vortex_lenk2=80, vortex_band1=150, vortex_band2=150, **{'vortex_sichel%d' % (i + 1): 120 for i in range(6)}, **{'vortex_%s%d' % (n, k + 1): 110 for n in ('bug', 'heck') for k in range(3)})
 B_FAR.update(C_FAR)

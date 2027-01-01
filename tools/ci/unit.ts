@@ -1179,7 +1179,7 @@ test('servos: every racer has an individual flap array with high variety, forwar
     eq(rightFlaps.length, flapsOf(hero.banks[1].engines.length), `${pod.id} right bank flap count`);
     for (let i = 0; i < leftFlaps.length; i++) {
       const fl = leftFlaps[i], fr = rightFlaps[i];
-      near(fl.phi, -fr.phi, `${pod.id}: mirrored radial angle`);
+      near(fl.phi, cfg.cell!.flaps[i % cfg.mounts.length]?.same ? fr.phi : -fr.phi, `${pod.id}: mirrored radial angle`); // (`same`: a wound body carries them at the same angle on both banks)
       eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
       const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
       const size = bounds.getSize(new THREE.Vector3());
@@ -1608,7 +1608,7 @@ test('nozzle: bespoke nozzles cover 17 styles, 6 finishes and contract smoothly 
     }
   }
   eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
-  eq(styles.size, 16, 'the flat slot and 15 of the 21 forms used'); // (the iris went with the older look of GPT-01, `rift` and `grille` with those of Vanta and CODEX; `cluster`, `scarf`, `plug` and `split` are free for the next racers of plan step 3ZC, but `Eigene Bauart` in unitPods.ts wants hinged flaps)
+  eq(styles.size, 16, 'the flat slot and 15 of the 22 forms used'); // (`swirl` stayed with the older look of VORTEX-09, `drall` came for the new one; the iris went with the older look of GPT-01, `rift` and `grille` with those of Vanta and CODEX; `cluster`, `scarf`, `plug` and `split` are free for the next racers of plan step 3ZC, but `Eigene Bauart` in unitPods.ts wants hinged flaps)
   eq(finishes.size, 6, 'all 6 nozzle finishes used');
   eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });

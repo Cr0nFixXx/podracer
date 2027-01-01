@@ -33,6 +33,7 @@ export type RamLayout = 'single' | 'twin' | 'triple';
 
 export interface ScoopMount {
   /** flat body: middle of the flap, metres off the axis */ dx?: number;
+  /** the same place on both banks instead of the mirrored one (`Klappe.same`) */ same?: true;
   /** index into the flaps of the remade cell */ cut?: number;
   /** Which bank-local engine slot this scoop belongs to (omit for all engines on the bank, default 0). */
   slot?: number;
@@ -120,7 +121,7 @@ const PI = Math.PI;
 const cellFrom = (id: string): PodFlapConfig => {
   const plan = cellOf(id)!;
   return { shape: 'segment', dir: -1, thick: 0.03, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'twin', cell: plan,
-    mounts: plan.flaps.map((k, i) => { const h = flapHinge(plan.skin, k), end = (v: Klappe['z0']) => (typeof v === 'number' ? v : v(k.at)); return { alpha: k.at, r: h.r, z: h.z, dir: k.dir, w: 2 * k.half * h.r, chord: end(k.z1) - end(k.z0), flare: k.gain, cut: i, ...(k.x ? { dx: k.x[0] } : {}), ...(k.hinge ? { pos: [k.hinge[0], k.hinge[1]] as [number, number], camber: 0 } : {}), ...(k.slot === undefined ? {} : { slot: k.slot }) }; }) };
+    mounts: plan.flaps.map((k, i) => { const h = flapHinge(plan.skin, k), end = (v: Klappe['z0']) => (typeof v === 'number' ? v : v(k.at)); return { alpha: k.at, r: h.r, z: h.z, dir: k.dir, w: 2 * k.half * h.r, chord: end(k.z1) - end(k.z0), flare: k.gain, cut: i, ...(k.x ? { dx: k.x[0] } : {}), ...(k.hinge ? { pos: [k.hinge[0], k.hinge[1]] as [number, number], camber: 0 } : {}), ...(k.slot === undefined ? {} : { slot: k.slot }), ...(k.same ? { same: k.same } : {}) }; }) };
 };
 
 /** Maps an EngineSpec (from engineGeo/engineKit without podId) to its canonical pod flap config. */
@@ -172,6 +173,7 @@ function resolveMount(
   hard: HardPoints
 ): { pivot: THREE.Vector3; meta: FlapMeta } {
   const dir = mount.dir ?? cfg.dir;
+  if (mount.same) bankSide = 1;
   const phi = bankSide * mount.alpha;
   let px: number, py: number, camber: number;
   if (mount.pos) {

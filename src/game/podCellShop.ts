@@ -18,6 +18,7 @@ export const SIDES = [-1, 1];
 /** Arm that turns a guide vane of the compressor, it follows the thrust. `ring` 0 = first row, every further one moves less. */
 export interface Lever { cast: string; at: number; p: [number, number, number]; gain: number; ring: number }
 export interface CellPlan {
+  /** it brings a frame of its own (wound rails): no straight ribs and lines where a sheet is missing */ framed?: true;
   skin: Cell; flaps: Klappe[]; levers?: Lever[]; /** sheets the player took off or swapped */ sheets?: Sheets;
   /** signs at fixed places, for a body without a painted skin */ plates?: Plate[];
   /** painted lengths for the markings (podMarks.ts), where they are not simply the skin in front of the flaps and behind them; null = none. `skin` = another body that carries them */ paint?: { skin?: Cell; front?: [number, number] | null; rear?: [number, number] | null };

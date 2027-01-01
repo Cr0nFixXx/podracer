@@ -98,6 +98,7 @@ export interface Klappe extends Field {
   /** hinge of such a flap in engine space of the right bank */ hinge?: [number, number, number];
   /** rams of such a flap: foot in engine space, eye in the frame of the hinge */ struts?: [[number, number, number], [number, number, number]][];
   /** what moves it: the air brake (default) · `lenk` the steering towards its own side, half open while braking · `ruder` the steering, both ways */ drive?: 'lenk' | 'ruder';
+  /** it sits at the same angle on both engines of the pair and is not mirrored: for bodies that are wound, their sheets are the same on both sides, too */ same?: true;
   /** share of the stroke that passes before it starts, 0 .. 0.5 in steps of 0.05: flaps open one after another */ lag?: number;
 }
 /** What moves a hinged part travels with its angle: `mark` × 20π on top of it, invisible to sine and cosine. 0 air brake · 1 rudder · 2 steering flap ·

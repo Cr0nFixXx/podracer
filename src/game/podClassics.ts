@@ -1,9 +1,9 @@
 // Older designs that stay as a look to choose beside the rework (plan step 3ZH, issue 32): the round, closed bodies of the racers before they got an architecture
-// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta, CODEX and GPT-01 with block C. The last one the
-// client named (VORTEX) follows with its step: until then the design it flies today is the only one it has. Material-free, runs in the node audit.
-import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, wing, type Field, type Klappe } from './forge';
+// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta, CODEX, GPT-01
+// and VORTEX-09 with block C. Material-free, runs in the node audit.
+import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, wing, type Feat, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
-import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreRadiator, coreStages, coreVessel, electrode, fanOf, four, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
+import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreRadiator, coreStages, coreSwirl, coreVessel, electrode, fanOf, four, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
 import type { EngineSpec } from './podParts';
 
 const { abs, cos, max, min, pow, sin } = Math;
@@ -172,6 +172,23 @@ export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
       b.probe(0.2, 2.55); electrode(b, 1.5, 0.16, 1.62, 0.62); const lug = towLug(b, C.r(0, -1.25) + 0.0, -1.28);
       return { fan: fanOf(b, 25, 0.3, 1.01, [0.27, 0.31], [0.5, 1.07], 0.1, 0.08, 0.018), spinner: lathe(prof([[0.35, 2.36, 1], [0.35, 2.62], [0.31, 2.8, 1], [0.25, 2.84, 1], [0.16, 3.05], [0, 3.21]]), b.q >= 3 ? 40 : 14, 0), fanZ: 2.58, fanSpin: 0.86, openRotor: true, binder: V(1.46, 0.16, 1.62), frontZ: 3.21, ...lug, throat: (inner(b, 1.03, 2.46, 21), 0.66),
         hard: kitPoints({ L: 5.93, R: 1.27 } as EngineSpec, { open: 0.89, throat: 0.66, tip: 0.51, mouth: 1.18, mouthZ: 2.92, ri: 1.0, spike: 3.21, zA: -1.53, zB: z0 - 0.07, r: 1.16, spineA: 1.95, spineB: 2.7, spineY: 1.25, tailZ: -1.45, tailY: 1.1, side: 1.55, bottom: 1.38 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- VORTEX-09: everything turns the same way. Five wound flaps over a wound intercooler
+  vortex: () => {
+    const C = new Cell([[-3.1, 0.84, 0.84, 2], [-2.3, 1.02, 1.02, 2], [-1.2, 1.17, 1.17, 2], [0, 1.28, 1.28, 2], [1.2, 1.35, 1.35, 2], [2.3, 1.35, 1.35, 2], [2.9, 1.3, 1.3, 2], [3.1, 1.26, 1.26, 2]]);
+    const z0 = -0.62, z1 = 1.72, h = 20 * D, AT = [30, 90, 150, -30, -150].map(v => v * D), pitch = 0.27, twist: [number, number] = [pitch, z1], end = (at: number) => (p: number) => z0 + 0.5 * Math.pow(abs(p - at) / h, 2.4);
+    const flaps = AT.map((at, i): Klappe => ({ at, half: h, z0: end(at), z1, twist, dir: -1, gain: at > 0 ? 0.74 : 0.4, th: 0.034, inside: 'waffel', paint: [3, 1], rams: [0], foot: 0.36, lug: 0.95, band: 0.07, feat: [{ k: 'groove', x0: 0.14, x1: 0.86, y0: 0.12, y1: 0.95, d: 0.005, w: 0.01 }, ...(i % 2 ? [{ k: 'louver', x0: 0.34, x1: 0.66, y0: 0.5, y1: 0.78, d: 0.014, n: 5 } as Feat] : [])] }));
+    return { skin: C, flaps, core: 0.98, build: b => {
+      b.put('chrome', lipOn(C, () => 3.1, 0.17, 0.13, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.polished); b.put('steel', ductOn(C, () => 3.1, 0.17, 0.13, 1.12, 2.72, b.n, b.q >= 3 ? 5 : 2), undefined, ALLOY.anodised); b.ring('dark', [[z1 - 0.02, -0.036], [2.95, -0.036]]);
+      for (let i = 0; i < 6; i++) { const at = i * 60 * D + 30 * D, tw: [number, number] = [pitch, z1]; b.panel({ at, half: 29.6 * D, z0: z1 + GAP, z1: 2.34, twist: tw }, { mode: i % 2 ? 1 : 3, screws: 0.17 }); b.panel({ at: at + 30 * D, half: 29.6 * D, z0: 2.34 + GAP * 2, z1: 2.9, twist: tw }, { mode: 1, screws: 0.17 }); b.panel({ at: i * 60 * D, half: 9.6 * D, z0: z0 + GAP, z1: z1 - GAP, twist: tw }, { mode: 1, screws: 0.19 }); }
+      b.panel({ at: -HALF, half: h - GAP / 1.3, z0: z0 + GAP, z1: z1 - GAP, twist }, { mode: 3, screws: 0.19 }); coreSwirl(b, 0.99, z0 - 0.08, z1 + 0.02, 22, pitch); bulkhead(b, z1 + 0.005, 0.86, -1, 12); bulkhead(b, z0 - 0.04, 0.86, 1, 12);
+      for (const at of [...AT, -HALF]) b.panel({ at, half: h, z0: -1.62, z1: p => (at === -HALF ? z0 : end(at)(p)) - GAP * 1.6, twist }, { mode: 1, screws: 0.19 }); for (let i = 0; i < 6; i++) b.panel({ at: i * 60 * D, half: 9.6 * D, z0: -1.62, z1: z0 - GAP, twist }, { mode: 3, screws: 0.19 }); b.ring('dark', [[-1.65, -0.034], [z0, -0.034]]);
+      casing(b, -3.02, -1.64, z => C.r(0, z) - 0.05, [0.12, 0.44, 0.9], 12);
+      for (const s of SIDES) { b.pb.brk(s < 0 ? 'feed-' : 'feed+', () => { b.pipe('copper', [[s * 2.0, 0.86, -2.66], [s * 2.0, 1.27, -2.3], [s * 2.0, 1.32, -1.34], [s * 1.8, 1.32, -0.92], [s * 1.74, 1.0, -0.56]], 0.078, { clips: 0, bend: 0.3 }); if (!b.q) b.put('copper', rbox(0.16, 0.16, 1.5, 0.03), b.at(s * 2.0, 1.28, -1.7)); for (const z of [-2.2, -1.75, -1.35]) b.put('steel', rbox(0.24, 0.24, 0.06, 0.02), b.at(s * 2.0, 1.27, z)); }); b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.05, half: 0.36, z0: -1.58, z1: -0.74 }, { mode: 3, lift: 0.032, th: 0.05, screws: 0.15, feat: [{ k: 'louver', x0: 0.2, x1: 0.8, y0: 0.2, y1: 0.8, d: 0.018, n: 6 }] })); b.grip(s * 0.35, -1.3); }
+      b.probe(0.3, 2.7); electrode(b, 1.56, -0.26, 2.12, 0.6); const lug = towLug(b, C.r(0, -1.95) + 0.0, -1.98);
+      return { fan: fanOf(b, 28, 0.35, 1.1, [0.28, 0.32], [0.52, 1.08], 0.12, 0.08, 0.018), spinner: lathe(prof([[0.4, 2.52, 1], [0.4, 2.76], [0.35, 2.92], [0.22, 3.04], [0.1, 3.09], [0, 3.1]]), b.q >= 3 ? 48 : 14, 0), fanZ: 2.72, fanMat: 'steel', fanSpin: 0.81, openRotor: true, binder: V(1.52, -0.26, 2.12), frontZ: 3.1, ...lug, throat: (inner(b, 1.12, 2.62, 23), 0.75),
+        hard: kitPoints({ L: 6.2, R: 1.36 } as EngineSpec, { open: 1.0, throat: 0.75, tip: 0.53, mouth: 1.28, mouthZ: 3.05, ri: 1.09, spike: 3.1, zA: -1.6, zB: z0 - 0.07, r: 1.16, spineA: 1.85, spineB: 2.75, spineY: 1.35, tailZ: -2.0, tailY: 1.07, side: 1.5, bottom: 1.46 }) };
     } };
   },
 };

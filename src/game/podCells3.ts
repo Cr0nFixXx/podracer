@@ -9,7 +9,8 @@
 // Block B (30.12.2026, block_b.py and karosserie.py), since 31.12. also the four samples (muster.py): a bare engine, finished without a sheet, and forged bodywork bolted round it (`Bau.sheet`, podShell.ts).
 //   Boreas: twelve coolers, angular plates · Stiletto: needle jet, stealth facets · Starling: ten bent cans, smooth shells · Cicada: two halves, patched.
 // Block C (01.01.2027, block_c.py): Vanta: two yokes round a cell of light, a jagged crack down either flank, shards for sheets and flaps · CODEX: blocks of leaves between
-//   bands of brass, three leaves on either shoulder fan out one after another · GPT-01: a cold vessel in a basket of cooler tubes, four doors of corrugated sheet.
+//   bands of brass, three leaves on either shoulder fan out one after another · GPT-01: a cold vessel in a basket of cooler tubes, four doors of corrugated sheet ·
+//   VORTEX-09: a slim axial compressor in three wound ducts, all of it turns one way, six sickles on a spiral stair.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, pipeOn, vane, wing, type Klappe } from './forge';
@@ -428,6 +429,41 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 25, r0: 0.34, r1: 1.018, chord: [0.24, 0.29], tw: [0.50, 1.08] }, ...stages([[2.20, 32, 0.42, 1.022]], [0.13, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 0.86, openRotor: true,
         spinner: lathe(prof([[0.32, 2.07, 1], [0.35, 2.36], [0.35, 2.66], [0.31, 2.83, 1], [0.25, 2.87, 1], [0.16, 3.07], [0, 3.21]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.46, 0.16, 1.62), frontZ: 3.21, ...lug, throat: 0.66,
         hard: kitPoints(E(5.93, 1.27), { open: 0.89, throat: 0.66, tip: 0.51, mouth: 1.18, mouthZ: 2.92, ri: 1.0, spike: 3.21, zA: -1.62, zB: -0.78, r: 1.12, spineA: 1.95, spineB: 2.66, spineY: 1.25, tailZ: -1.9, tailY: 0.94, side: 1.55, bottom: 1.38 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- VORTEX-09: wound. Three ducts turn round an axial compressor, rails and sheets follow one drift (12.5 degrees per metre,
+  // the same way on both engines: `same`). Six sickles stand round it like the steps of a spiral stair and open one after another
+  vortex: () => {
+    const skin = new Cell([[-3.1, 0.84, 0.84, 2], [-2.3, 1.02, 1.02, 2], [-1.2, 1.17, 1.17, 2], [0, 1.28, 1.28, 2], [1.2, 1.35, 1.35, 2], [2.3, 1.35, 1.35, 2], [2.9, 1.3, 1.3, 2], [3.1, 1.26, 1.26, 2]]);
+    const drift = (z: number) => 12.5 * (1.92 - z), turn = (a: number) => ((a + 540) % 360) - 180;
+    const step = (i: number, p: P3, gain: number, q: [number, number], eyes: [P3, P3]): Klappe => {
+      const a = 240 + 60 * i, z = i < 4 ? 0.86 : -0.02; // (the ring its rams stand on)
+      return leaf(`vortex_sichel${i + 1}`, turn(a + drift(p[2])) * D, p, 1.17, 2.2, gain, { same: true, lag: Math.round(i) * 0.05, bar: 0.022, struts: [[polar(a + q[0] + drift(z), 0.92, z), eyes[0]], [polar(a + q[1] + drift(z), 0.92, z), eyes[1]]] });
+    };
+    const flaps: Klappe[] = [
+      step(0, [-1.145, -0.661, 1.92], 0.62, [-12, 12], [[-0.027, -0.076, -0.856], [0.482, -0.172, -0.856]]), step(1, [-1.121, 0.714, 1.72], 0.90, [-12, 12], [[-0.027, -0.091, -0.856], [0.479, -0.187, -0.856]]),
+      step(2, [0.116, 1.326, 1.52], 0.96, [4, 20], [[0.313, -0.144, -0.855], [0.628, -0.276, -0.855]]), step(3, [1.228, 0.509, 1.32], 0.76, [-12, 12], [[-0.027, -0.113, -0.855], [0.47, -0.208, -0.855]]),
+      step(4, [1.014, -0.851, 1.12], 0.66, [-12, 12], [[-0.026, -0.12, -0.854], [0.466, -0.213, -0.854]]), step(5, [-0.285, -1.284, 0.92], 0.46, [-12, 12], [[-0.026, -0.125, -0.854], [0.46, -0.217, -0.854]]),
+      ...([['vortex_lenk1', 97.25], ['vortex_lenk2', -82.75]] as const).map(([name, a]) => leaf(name, a * D, polar(a, 1.1545, -1.06), 0.98, 0.64, 0.72, { same: true, drive: 'lenk', bar: 0.017, struts: [[polar(a + 2, 0.97, -1.25), [0.077, -0.112, -0.329]]] })),
+      ...SIDES.map(s => rudder('vortex_ruder', s * 44 * D, polar(s * 44, 0.87, -1.86), 0.36, 0.44, 0.5)),
+    ];
+    const on = (mark: Plate['mark'], a: number, z: number, w: number, r: number, lean: number, sheets: [string, string]): Plate => ({ mark, p: polar(a, r, z), n: [sin(a * D), cos(a * D), lean], up: [-cos(a * D), sin(a * D), 0], w, bend: r, on: sheets });
+    return { skin, flaps, core: 0.84, framed: true, paint: { front: null, rear: null }, plates: [on('name', 60, 2.06, 0.42, 1.339, 0.05, ['vortex_bug2', 'vortex_bug1']), on('intake', 118, 2.38, 0.26, 1.321, 0.058, ['vortex_bug3', 'vortex_bug1']), { mark: 'emblem', p: [0, 1.332, 2.20], n: [0, 1, 0.055], up: [0, 0, 1], w: 0.28, on: ['vortex_bug2', 'vortex_bug2'] }], build: b => {
+      b.body('vortex_kern'); b.body('vortex_technik'); if (b.q >= 2) b.body('vortex_innen'); guides(b, [[2.46, 32, 0.42, 1.098]], [0.12, 0.14], [-0.20, -0.44], ALLOY.titan);
+      for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['bug3', 0.9], ['band1', 1.35], ['band2', 1.35], ['heck1', 1.05], ['heck2', 1.05], ['heck3', 1.05]] as const) b.sheet(`vortex_${n}`, hold);
+      for (const s of SIDES) {
+        b.cover(num('vortex_voll_mantel', s), 0.9); vent(b, s, M4.trs(s * 0.885, 0, -2.27, 0, s * 0.17), 0.24, 1.06);
+        b.pb.brk(pm('feed', s), () => { // pressure lines over the stern, open to every knock
+          if (!b.q) { b.put('copper', rbox(0.24, 0.10, 1.05, 0.02), b.at(s * 19.5 * D, 1.13, -1.76)); return; }
+          for (const [a, key] of [[15.5, 'copper'], [23.5, 'steel']] as const) b.pipe(key, [[s * a * D, 1.06, -1.20], [s * a * D, 1.215, -1.33], [s * a * D, 1.16, -1.75], [s * a * D, 1.06, -2.20], [s * a * D, 0.80, -2.42]], 0.054, { clips: 0, bend: 0.14 });
+          for (const [z, r] of [[-1.44, 1.19], [-1.80, 1.14], [-2.12, 1.07]]) b.put('steel', rbox(0.30, 0.075, 0.05, 0.012), b.at(s * 19.5 * D, r, z), ALLOY.graphite);
+        });
+      }
+      b.probe(0.3, 2.62); electrode(b, 1.56, -0.26, 2.20, 0.6); const lug = towLug(b, skin.r(0, -1.95), -1.98), fanZ = 2.72; jacks(b, 0.775, -2.86, 7);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 28, r0: 0.35, r1: 1.098, chord: [0.28, 0.32], tw: [0.52, 1.08] }, ...stages([[2.24, 34, 0.44, 1.098]], [0.14, 0.17])]), fanZ, fanMat: 'steel', fanSpin: 0.81, openRotor: true,
+        spinner: lathe(prof([[0.34, 2.04, 1], [0.37, 2.50], [0.37, 2.78], [0.33, 2.93, 1], [0.22, 3.04], [0.1, 3.09], [0, 3.1]]), b.q >= 3 ? 48 : 14, 0), binder: V(1.52, -0.26, 2.20), frontZ: 3.1, ...lug, throat: 0.75,
+        hard: kitPoints(E(6.2, 1.36), { open: 1.0, throat: 0.75, tip: 0.53, mouth: 1.28, mouthZ: 3.05, ri: 1.09, spike: 3.1, zA: -1.62, zB: -0.78, r: 1.16, spineA: 1.95, spineB: 2.70, spineY: 1.35, tailZ: -2.0, tailY: 1.07, side: 1.5, bottom: 1.46 }) };
     } };
   },
 };

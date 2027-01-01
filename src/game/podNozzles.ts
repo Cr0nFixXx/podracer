@@ -41,7 +41,7 @@ export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** Nozzle of an older look (podClassics.ts). */
-const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 } };
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 }, vortex: { style: 'swirl', finish: 0, n: 7 } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
@@ -67,7 +67,7 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   bastion: { style: 'box',     finish: 1 },               // a gate with two leaves
   silex:   { style: 'claw',    finish: 4, n: 3 },         // three blades of flint
   nautil:  { style: 'organ',   finish: 2, n: 9 },         // nine cans feed nine small pipes round the great one
-  vortex:  { style: 'swirl',   finish: 0, n: 7 },         // twisted blades
+  vortex:  { style: 'drall',   finish: 0, n: 11 },        // heat-blued flaps that wind, they close like an iris
   khepra:  { style: 'jaws',    finish: 5, turn: true },   // wing cases of the scarab
   helix:   { style: 'organ',   finish: 0, n: 4, turn: true }, // long and narrow, four jets in the diagonals of its girder
 };

@@ -21,6 +21,7 @@ export type NozzleForm =
   | 'rift'    // domed cap, torn open by a jagged crack
   | 'jaws'    // two half shells, above and below (turn: left and right, pointed like wing cases)
   | 'swirl'   // n twisted blades standing free round a small duct
+  | 'drall'   // n hinged flaps that wind from their hinge to their end and close like an iris
   // n flat flaps hinged on the barrel, seals under their joints, a throat inside that narrows and opens again. All four breathe with the thrust
   | 'jet'     // broad flaps, worked by rods from a ring outside
   | 'ejector' // short flaps stand clear of the barrel, air comes in through the slot, the hot nozzle sits deep inside
@@ -106,15 +107,15 @@ class Shop {
     const a = rings[0], b = 1.04; for (let i = 0; i < spokes; i++) this.pb.add('dark', rbox(r * 0.05, r * (b - a), 0.05, 0.004), turned(0, i / spokes * TAU, -sin(i / spokes * TAU) * r * (a + b) / 2, cos(i / spokes * TAU) * r * (a + b) / 2, z));
   }
   /** Ring of hinged flaps: flat plates side by side, a dark seal under every joint, on Ultra a stiffener and a hinge on every back. */
-  flaps(o: { n: number; r0: number; r1: number; L: number; sw: number; th: number; from?: number; belly?: number; /** share of its length the flap loses towards its edges */ point?: number; rib?: number; /** axis of this ring of flaps */ x?: number; y?: number }) {
-    const { n, r0, r1, L, sw, th, from = 0, belly = 0.03, point = 0, rib = 0, x: X = 0, y: Y = 0 } = o, w = PI / n, h = w * 0.94, nv = this.lod(2, 3, 5, 7), R = (v: number) => mix(r0, r1, v) + belly * r0 * sin(PI * v), lean = atan2(r0 - r1, L); this.rings.push({ x: X, y: Y, r: r0 });
+  flaps(o: { n: number; r0: number; r1: number; L: number; sw: number; th: number; from?: number; belly?: number; /** share of its length the flap loses towards its edges */ point?: number; rib?: number; /** rad a flap winds from its hinge to its end */ tw?: number; /** share of its length one of its edges loses */ skew?: number; /** axis of this ring of flaps */ x?: number; y?: number }) {
+    const { n, r0, r1, L, sw, th, from = 0, belly = 0.03, point = 0, rib = 0, tw = 0, skew = 0, x: X = 0, y: Y = 0 } = o, w = PI / n, h = w * 0.94, nv = this.lod(2, 3, 5, 7), R = (v: number) => mix(r0, r1, v) + belly * r0 * sin(PI * v), lean = atan2(r0 - r1, L); this.rings.push({ x: X, y: Y, r: r0 });
     for (let i = 0; i < n; i++) {
-      const c = HALF + i / n * TAU, move = this.swing(cos(c), sin(c), sw, L, from), lie = (v: number, up: number) => new THREE.Matrix4().makeRotationZ(c - HALF).multiply(new THREE.Matrix4().makeRotationX(-lean)).setPosition(X + cos(c) * (R(v) * cos(h) + up), Y + sin(c) * (R(v) * cos(h) + up), this.zH - from - L * v);
-      this.wall({ x: () => X, y: () => Y, arc: () => [c - h, c + h], r: (a, v) => R(v) * cos(h) / cos(a - c), t: (_a, v, u) => from + L * v * (1 - point * abs(2 * u - 1)), th, na: point ? this.lod(2, 2, 4, 6) : this.lod(1, 2, 2, 4), nv, move });
-      const d = c + w, a = (u: number) => d + (u - 0.5) * w * 0.7; this.patch(1, nv, false, (u, v) => { const q = R(v) - th * 1.3; return [X + cos(a(u)) * q, Y + sin(a(u)) * q, this.zH - from - L * v * (1 - point) * 0.97]; }, DARK, this.swing(cos(d), sin(d), sw, L, from));
+      const c = HALF + i / n * TAU, q = (v: number) => c + tw * v, move = this.swing(cos(c), sin(c), sw, L, from), lie = (v: number, up: number) => new THREE.Matrix4().makeRotationZ(q(v) - HALF).multiply(new THREE.Matrix4().makeRotationX(-lean)).setPosition(X + cos(q(v)) * (R(v) * cos(h) + up), Y + sin(q(v)) * (R(v) * cos(h) + up), this.zH - from - L * v);
+      this.wall({ x: () => X, y: () => Y, arc: v => [q(v) - h, q(v) + h], r: (a, v) => R(v) * cos(h) / cos(a - q(v)), t: (_a, v, u) => from + L * v * (1 - point * abs(2 * u - 1) - skew * u), th, na: point || skew ? this.lod(2, 2, 4, 6) : this.lod(1, 2, 2, 4), nv: tw ? this.lod(3, 5, 9, 12) : nv, move });
+      const d = c + w, a = (u: number, v: number) => d + tw * v + (u - 0.5) * w * 0.7; this.patch(1, tw ? this.lod(3, 5, 9, 12) : nv, false, (u, v) => { const k = R(v) - th * 1.3; return [X + cos(a(u, v)) * k, Y + sin(a(u, v)) * k, this.zH - from - L * v * (1 - point - skew) * 0.97]; }, DARK, this.swing(cos(d), sin(d), sw, L, from));
       if (this.q < 3) continue; const wide = r0 * h * 2;
       this.add(rbox(wide * 0.8, th * 1.9, L * 0.055, 0.004), DARK, move, lie(0.045, th * 0.7)); // hinge
-      if (rib) { this.add(rbox(wide * rib, th * 1.1, L * 0.60, 0.005), SKIN, move, lie(0.47, th * 0.35)); for (const v of [0.24, 0.70]) this.add(rbox(wide * 0.72, th * 0.9, L * 0.030, 0.003), SKIN, move, lie(v, th * 0.3)); }
+      if (rib && !tw) { this.add(rbox(wide * rib, th * 1.1, L * 0.60, 0.005), SKIN, move, lie(0.47, th * 0.35)); for (const v of [0.24, 0.70]) this.add(rbox(wide * 0.72, th * 0.9, L * 0.030, 0.003), SKIN, move, lie(v, th * 0.3)); }
     }
   }
   /** Inside of such a nozzle: plates that narrow to the throat (`rt`, `tt` behind the hinge) and open again behind it. */
@@ -298,6 +299,18 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     for (let i = 0; i < n; i++) s.wall({ arc: v => { const c = i * w + 1.45 * v ** 1.2; return [c - w * mix(0.44, 0.2, v), c + w * mix(0.44, 0.3, v)]; }, r: (_a, v, u) => mix(rH, top * 0.8, ease(v)) + (top - rH * 0.8) * 0.62 * (u - 0.3) * sin(PI * min(1, v * 0.75 + 0.1)), t: (_a, v, u) => L * v * (1 - 0.2 * u), th: rH * 0.04, na: s.lod(2, 3, 7, 9), nv: s.lod(5, 8, 20, 28), move });
     s.wall({ r: (_a, v) => rH * mix(0.82, 0.5, ease(v)), t: (_a, v) => L * 0.5 * v, th: rH * 0.04, na: s.lod(12, 20, 40, 52), nv: s.lod(2, 3, 7, 10), move: s.still(L), from: 0.1 });
     if (s.q >= 2) s.hoop(rH * 0.62, L * 0.32, rH * 0.03, COPPER, s.still(L)); s.burner(n, [0.4]); spindle(s, rH * 0.17, 0, L * 0.7);
+  },
+  drall(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.96, rH * 1.13), L = R0 * 1.46, R1 = R0 * 0.70, th = R0 * 0.036, sw = R0 * 0.11, tw = 0.72, R = (v: number) => mix(R0, R1, v) + 0.05 * R0 * sin(PI * v);
+    s.flaps({ n, r0: R0, r1: R1, L, sw, th, belly: 0.05, tw, skew: 0.13 }); s.throat(n, rH * 0.96, R0 * 0.58, R1 - th * 1.5, L * 0.36, L * 0.84, sw); s.burner(n, [0.34, 0.78]); spindle(s, rH * 0.2, -0.04, L * 0.3);
+    // a flared collar carries the ring of the flaps, nothing stands clear of the barrel
+    s.wall({ r: (_a, v) => mix(R0 * 0.80, R0 * 1.035, ease(v)), t: (_a, v) => L * mix(-0.17, 0.035, v), th: th * 1.2, na: s.lod(14, 24, 48, 60), nv: s.lod(1, 2, 4, 5), move: s.still(L * 2), kind: DARK, lining: DARK });
+    if (s.q >= 2) s.hoop(R0 * 1.035, L * 0.01, R0 * 0.022, CHROME, s.still(L * 2)); if (s.q < 3) return;
+    for (let i = 0; i < n; i++) { // two beads run along every flap with its twist, a link pulls it from the ring
+      const c = HALF + i / n * TAU, h = PI / n * 0.94, move = s.swing(cos(c), sin(c), sw, L), at = (v: number, d: number) => { const a = c + tw * v + h * d, k = R(v) * cos(h) / cos(h * d) + th * 0.75; return V(cos(a) * k, sin(a) * k, s.zH - L * v * 0.96); };
+      s.pipe([0.10, 0.24, 0.38, 0.52, 0.66, 0.80].map(v => at(v, -0.42)), R0 * 0.0085, SKIN, move, 5); s.pipe([0.10, 0.24, 0.38, 0.52, 0.66].map(v => at(v, 0.38)), R0 * 0.0085, SKIN, move, 5);
+      s.pipe([V(cos(c) * R0 * 1.05, sin(c) * R0 * 1.05, s.zH - L * 0.01), at(0.30, 0)], R0 * 0.0145, CHROME, move, 6);
+    }
   },
   jet(s, n) {
     const { rH } = s, R0 = min(s.open * 0.96, rH * 1.13), L = R0 * 1.02, R1 = R0 * 0.80, th = R0 * 0.034, sw = R0 * 0.12, rest = s.still(L * 2);

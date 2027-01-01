@@ -488,3 +488,17 @@ def _(b):
         b.steuerung(s * 160, -1.20, s, 101 + s)
         b.stell(s * 20, -2.34), b.stell(s * 92, -2.34), b.stell(s * 128, -2.34), b.stell(s * 164, -2.34)
         b.ring(-2.66, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)
+
+
+@innen('vortex', [vortex_kern, vortex_technik], [f for n, f in B_PARTS.items() if n.startswith('vortex_') and not any(w in n for w in ('_kern', '_technik', 'sichel', 'lenk', 'ruder'))], lambda a, z: WIND.r(a, z) - 0.115 if z > -1.72 else 1.000)
+def _(b):
+    """Pumps and bottles on the case between the ducts, actuators on the barrel."""
+    for a, z in ((105, 0.86), (70, -0.02), (200, 0.86), (160, -0.02))[:4 if Q else 2]:
+        b.hydraulik(a, z, 1)
+    for a, z in ((145, 0.86), (105, -0.02), (230, 0.86), (250, -0.02))[:4 if Q else 2]:
+        b.flasche(a, z, 0.30)
+    for a in (55, 145, 235, 325):
+        b.stell(a, -2.36)
+        if Q:
+            b.stell(a + 45, -2.36)
+    b.ring(-2.58, 6, 174, 9), b.ring(-2.58, -174, -6, 9)
