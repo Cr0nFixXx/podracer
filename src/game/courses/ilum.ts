@@ -44,7 +44,7 @@ export function ilumPosts(td: TrackData): Post[] {
   };
   // the halls first, and the pillars that lead up to them along the road
   (HALLS[id] ?? []).forEach(([at, side], n) => {
-    const hall = seat('hallentor', n ? 0.86 : 1, at, side, 22, 70, 16, 100 + n); if (!hall) return; open0.push({ p: hall.p, s: hall.s, side, wide: 84 });
+    const hall = seat('hallentor', n ? 1.06 : 1.2, at, side, 20, 70, 14, 100 + n); if (!hall) return; open0.push({ p: hall.p, s: hall.s, side, wide: 84 });
     for (let q = -5; q <= 5; q++) for (const sd of [side, -side]) { const s = W(hall.i + q * 15); if (!open(s) || walled(s, sd) || (sd !== side && Math.abs(q) % 2)) continue; const broken = h2(q + 9, n * 7 + sd) < 0.3, p = beside(s, sd * (s.hw + 7.5)); put(broken ? 'wachpfeiler_b' : 'wachpfeiler_a', 0.94 + 0.12 * h2(q, n + 3), p.x, p.z, face(s, sd) + (broken ? h2(q, 5) * 2 : 0), 200 + n * 20 + q, 3.2); }
     for (const [part, along] of [['schlitzwand', 46], ['windpfeifen', -44]] as const) { const s = W(hall.i + along / 2); for (let off = 16; off < 80; off += 8) { const p = beside(s, side * (s.hw + off + TAKES[part][0])); if (put(part, 1, p.x, p.z, face(s, side) + (h2(n, along) - 0.5) * 0.5, 300 + n, 9)) break; } }
   });

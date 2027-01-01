@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 76
+**Session Number:** 77
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -128,6 +128,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2R
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 77. Die Arbeit der unterbrochenen Sitzung 76 lag nur in `/root/w76` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: größere Hallentore der Kristallwelt, hellere Eisfugen, neu gebackener Bausatz `ilum.json`, Merkzettel zu Seitenfenstern in Höhlen (Issue #48). Gearbeitet wird in `/root/w76` auf beiden Render-Sandboxes.
 
 Sitzung 76. Die Arbeit der unterbrochenen Sitzung 75 lag nur auf den Render-Sandboxes (`/root/w74`, `/root/w72`, `/root/chk75`, alle gleich) und ist gesichert (`bdaf8c1`): Bausatz der Kristallwelt (`tools/blender/stille.py`, `ilum.json`), Verteilung `courses/ilum.ts`, Wände und Eiskappe beider Strecken. Zwei Tests waren rot, weil zwei Lagersysteme um denselben Boden stritten. Die alten Kristallsucher mit den glatten weißen Spitzen sind entfernt. Gearbeitet wird in `/root/w76` auf beiden Render-Sandboxes.
 
@@ -980,7 +982,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2R: Verwaiste Pflanze der alten Kristallwelt entfernt, Prüflauf wieder grün.
+- **`THIS`:** 2R: Arbeit der unterbrochenen Sitzung 76 gesichert (größere Hallentore, helle Eisfugen).
+- **`8cfd7b8`, `bdaf8c1`:** Sitzung 76 (Hallen und Lager auf Schneeterrassen, Sicherung der Sitzung 75).
+- **`4ec521d`:** 2R: Verwaiste Pflanze der alten Kristallwelt entfernt, Prüflauf wieder grün.
 - **`2dea83e`, `2864ee3`, `17632e7`, `f91edb6`, `4381a55`:** Sitzung 74 (Issues #48, #62, #56, #46, Sicherung der Kristallwelt).
 - **`b83c3c4`:** 2Q: Bericht und Belegbilder zum Gefängnismond.
 - **`6adefbf`:** 2Q: Drucktüren und Signallampen, Felsbrocken mit Bruchflächen, neutrales Umgebungslicht.

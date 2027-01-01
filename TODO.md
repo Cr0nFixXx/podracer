@@ -6,6 +6,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 
 - [ ] **103 Schritte in vier Teilen:** Reihenfolge, Abnahme und Zeiten stehen in [PLAN.PART1.md](PLAN.PART1.md) bis [PLAN.PART4.md](PLAN.PART4.md), der Fortschritt in [STATE.md](STATE.md). Diese Liste enthält nur Arbeit außerhalb des Plans oder solche, die der Plan ausdrücklich aufgreift.
 
+- [ ] **Seitenfenster in Höhlen und Tunneln:** Dem Auftraggeber gefiel der Blick seitlich aus einem Tunnel auf Ando Prime ([Issue #48](https://github.com/Cr0nFixXx/podracer/issues/48), 01.01.2027). Die Löcher dort sind geschlossen. Gewünscht sind echte Öffnungen mit Blick auf Tal oder See, je Strecke eigen.
 
 ## Eingabe und Menü
 
