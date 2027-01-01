@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 74
+**Session Number:** 75
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -128,6 +128,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2R
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 75. Keine ungesicherte Arbeit auf den Render-Sandboxes gefunden (`/root/w74` gleich `2dea83e`). Der Prüflauf von `2dea83e` war rot: Seit dem Umbau der Kristallwelt wuchs der „Glasstrauch“ nirgends mehr, stand aber noch im Katalog. Entfernt.
 
 Sitzung 74. Die Arbeit der unterbrochenen Sitzung 73 an **2R (Kristallwelt)** lag nur in `/root/w72` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert, noch ohne Bildprobe. Neue Nachrichten des Auftraggebers: #46 (ganz auf WebGPU setzen, die anderen Agenten anleiten), #48 (halbe Berggeometrien). #56 ist wieder offen (26 Pipelines ohne Namen).
 
@@ -599,6 +601,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T04:41Z | 2R | `2dea83e` | gates.sh auf der CPU-Sandbox | FAIL | „plants: nothing grows on Tatooine, Mustafar and the moon“: „glasstrauch“ grows nowhere. Übrige vier Prüfungen Exit 0. In Sitzung 75 behoben. |
 | 2027-01-01T03:13Z | 2Q | `6adefbf` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
 | 2027-01-01T03:04Z | 2Q | `6adefbf` | `loch.ts`, beide Mondstrecken, 561 Blicke (GPU-Sandbox) | PASS | Im Mittel 0,17 und 0,09 %. Die vier höchsten Werte (bis 7,5 %, Nebenweg 4) zeigen im Bild geschlossenen Fels. |
 | 2027-01-01T03:07Z | 2Q | `6adefbf` | Zehn Ansichten alt gegen neu, Ultra, WebGPU (GPU-Sandbox) | PASS | 0 Meldungen, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md). |
@@ -970,7 +973,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2Q: Bericht und Belegbilder zum Gefängnismond.
+- **`THIS`:** 2R: Verwaiste Pflanze der alten Kristallwelt entfernt, Prüflauf wieder grün.
+- **`2dea83e`, `2864ee3`, `17632e7`, `f91edb6`, `4381a55`:** Sitzung 74 (Issues #48, #62, #56, #46, Sicherung der Kristallwelt).
+- **`b83c3c4`:** 2Q: Bericht und Belegbilder zum Gefängnismond.
 - **`6adefbf`:** 2Q: Drucktüren und Signallampen, Felsbrocken mit Bruchflächen, neutrales Umgebungslicht.
 - **`720af9d`:** 2Q: Arbeit der unterbrochenen Sitzung 72 gesichert (Röhren und Stahldeck des Gefängnismonds, Zwischenstand).
 - **`f75a9b0`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
