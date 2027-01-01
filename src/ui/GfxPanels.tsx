@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { PRESETS, type GfxSettings, type Preset, type Profile } from '../game/settings';
+import { FPS_GOALS, PRESETS, type GfxSettings, type Preset, type Profile } from '../game/settings';
 import { Btn, Panel, Slider, Toggle } from './common';
 
 type Upd = (fn: (p: Profile) => Profile) => void;
@@ -52,6 +52,8 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
           <Slider label="Render-Skalierung" cost={3} value={g.renderScale} min={0.5} max={1.5} step={0.05} onChange={v => set('renderScale', v)} fmt={pct} />
           <Choice label="Kantenglättung" value={g.aa} options={[['none', 'Aus'], ['fxaa', 'FXAA'], ['smaa', next ? 'TRAA' : 'SMAA']]} onChange={v => set('aa', v)} />
           {next && g.aa === 'smaa' && <Slider label="Nachschärfen" cost={1} value={g.sharpness ?? 0.72} min={0} max={1} step={0.04} onChange={v => set('sharpness', v)} fmt={off} />}
+          {next && <Toggle label="Dynamische Auflösung" value={g.dynRes ?? true} onChange={v => set('dynRes', v)} />}
+          {next && (g.dynRes ?? true) && <Choice label="Ziel-Bildrate" value={g.fpsGoal ?? 60} options={FPS_GOALS.map(n => [n, String(n)] as [number, string])} onChange={v => set('fpsGoal', v)} />}
           <Slider label="Sichtfeld (FOV)" value={g.fov} min={60} max={100} step={1} onChange={v => set('fov', v)} fmt={v => v + '°'} />
         </Panel>
         <Panel title="Farbe">

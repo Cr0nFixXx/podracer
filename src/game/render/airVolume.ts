@@ -35,10 +35,12 @@ export interface AirVolume extends SunShafts {
   /** haze per metre far up and on the valley floor, the height of that floor, strength of the drifting banks (0..1) */
   medium(clear: number, valley: number, floor: number, banks: number): void;
   /** mist that lies at a place, and the wall of a storm (localFog.ts) */ readonly bodies: FogBodies; readonly front: StormFront;
+  /** share of the steps along each ray, the governor takes some away (dynRes.ts) */ ease(share: number): void;
   /** a lamp glowing in the haze; colour black = off */ lamp(i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain?: number): void;
 }
 
 export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, shadows: { maps(): ShadowMapRef[] }, steps: number, temporal: boolean): AirVolume {
+  /** (a number the card reads, not one in the shader: the governor of plan step 4E takes steps away while it runs) */ const count = uniform(steps, 'int');
   const sunDir = uniform(new THREE.Vector3(0, 1, 0)), sunCol = uniform(new THREE.Color(1, 1, 1)), strength = uniform(0), tick = uniform(0), flash = uniform(new THREE.Color(0, 0, 0));
   const clear = uniform(0.0004), valley = uniform(0.0008), floor = uniform(0), banks = uniform(0.3), drift = uniform(new THREE.Vector2());
   const camWorld = uniform(camera.matrixWorld), projInv = uniform(camera.projectionMatrixInverse), bias = [uniform(0), uniform(0)];
@@ -57,8 +59,8 @@ export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, sha
     const mu = dot(dir, sunDir), hg = (g: number): N => float((1 - g * g) / (4 * Math.PI)).div(pow(max(float(1 + g * g).sub(mu.mul(2 * g)), 1e-3), 1.5));
     const phase = hg(0.74).mul(0.62).add(hg(0.12).mul(0.38)), jit = interleavedGradientNoise(screenCoordinate.xy.add(tick.mul(5.588238)));
     const through = float(1).toVar(), lit = float(0).toVar(), all = float(0).toVar(), prev = float(0).toVar();
-    Loop(steps, ({ i }: { i: N }) => {
-      const a = float(i).add(1).div(steps), t1 = reach.mul(a.mul(a)), dt = t1.sub(prev).toVar(), p = ro.add(dir.mul(prev.add(dt.mul(jit)))).toVar(); prev.assign(t1);
+    Loop({ start: TSL.int(0), end: count, type: 'int', condition: '<' }, ({ i }: { i: N }) => {
+      const a = float(i).add(1).div(float(count)), t1 = reach.mul(a.mul(a)), dt = t1.sub(prev).toVar(), p = ro.add(dir.mul(prev.add(dt.mul(jit)))).toVar(); prev.assign(t1);
       const m = texture(macroTexture(), p.xz.mul(0.0019).add(drift)).level(0), bank = mix(float(1), clamp(m.r.mul(1.5).add(m.g.mul(0.9)).sub(0.32), 0.15, 2.1), banks);
       const haze = clear.add(valley.mul(exp(max(p.y.sub(floor), 0).mul(-THIN)))).mul(bank), keep = exp(haze.mul(dt).negate()).toVar(), here = through.mul(oneMinus(keep));
       const sun = float(1).toVar();
@@ -71,6 +73,7 @@ export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, sha
   const rt = rtt(march(), null, null, { resolutionScale: 0.5, depthBuffer: false, type: THREE.HalfFloatType });
 
   return {
+    ease(share: number) { count.value = Math.max(8, Math.round(steps * share)); },
     flash: flash.value as THREE.Color,
     mean: () => float(0),
     apply(prev: N) {

@@ -35,6 +35,8 @@ export interface MirrorOptions { camera: THREE.PerspectiveCamera; pre: Prepass; 
 export class Mirror {
   /** the light of the reflections, coverage in alpha */ readonly layer: Layer;
 
+  /** share of the rays the governor leaves (dynRes.ts) */ share = 1;
+
   constructor({ camera, pre, lit, gfx, own, ice, wet }: MirrorOptions) {
     const q = LEVELS[mirrorLevel(gfx)], smooth = (r: N) => oneMinus(smoothstep(FADE[0], FADE[1], r));
     // How much of the picture a reflection could change at all: strength of the surface towards the eye (Schlick, duller with roughness) times
@@ -58,6 +60,6 @@ export class Mirror {
     // Half the rays while the land is dry: what mirrors then is dull and its picture is blurred anyway (42.7 dB against 43.3 dB between two
     // pictures of the same moment). Rain and ice have real mirrors and keep every ray.
     const full = rays.resolutionScale as number;
-    const draw = lit.updateBefore.bind(lit); lit.updateBefore = (frame: N) => { rays.resolutionScale = ice || wet() > 0.12 ? full : Math.max(0.25, full * 0.5); this.layer.draw(frame.renderer); return draw(frame); };
+    const draw = lit.updateBefore.bind(lit); lit.updateBefore = (frame: N) => { rays.resolutionScale = Math.max(0.25, (ice || wet() > 0.12 ? full : full * 0.5) * this.share); this.layer.draw(frame.renderer); return draw(frame); };
   }
 }

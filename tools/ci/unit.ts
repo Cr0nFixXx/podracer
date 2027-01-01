@@ -179,10 +179,11 @@ import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, norm
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { needsPrepass } from '../../src/game/render/pipeline';
+import { DynRes, easeOf, LAST_SHARP, LOWEST, SMALLEST } from '../../src/game/render/dynRes';
 import { BELLY, needsBelly, roadBelly, ROW as BELLY_ROW } from '../../src/game/roadBelly';
 // @ts-expect-error plain JavaScript without types
 import { weigh } from '../hostLimit.mjs';
-import { defaultGfx, defaultOnline, defaultProfile, effectiveStats, liveGfx, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
+import { defaultGfx, defaultOnline, defaultProfile, effectiveStats, liveGfx, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, FPS_GOALS, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
 import { bankLoad, thrustShift } from '../../src/game/driveLoad';
@@ -8659,6 +8660,25 @@ test('road belly: every open fork on natural ground is closed from below, and no
   eq(roadBelly(S, idxs, () => null), null, 'no fork, no hanging strip, no body:'); const g = roadBelly(S, idxs, (s, side) => ({ w: 5, hangs: side > 0, y: d => rise(s, side, d) }))!, p = g.getAttribute('position');
   for (let v = 0, k = 0; k < S.length; k++, v += BELLY_ROW + (k === 1 ? 4 : 0)) for (const [j, side, d] of [[2, -1, 5], [3, -1, 3], [4, -1, 0], [5, 1, 0], [6, 1, 3], [7, 1, 5]] as const) { const gone = (d ? rise(S[k], side, d) : rise(S[k], side, 0)) - p.getY(v + j); ok(Math.abs(gone - BELLY - 0.02) < 2e-3, `row ${k}, point ${j}: ${gone.toFixed(3)} m below the ground`); }
   const reach = Math.hypot(p.getX(0) - S[0].x, p.getZ(0) - S[0].z); ok(Math.abs(reach - S[0].hw - 5) < 1e-2, `reaches ${(reach - S[0].hw).toFixed(2)} m beside the road instead of 5`);
+});
+
+test('dynamic resolution: gives way in the order of the plan, only when the card is the brake, and comes back', () => {
+  // a machine: the card needs `card` ms for the whole picture, the processor `cpu` ms. Runs `secs` seconds and returns the levels it went through
+  const costs = (e: { particles: number; air: number; rays: number; scale: number }) => (0.5 + 0.06 * e.particles + 0.09 * e.air + 0.1 * e.rays) / 0.75 * (0.15 + 0.85 * e.scale ** 2);
+  const run = (d: DynRes, secs: number, card: number, cpu: number) => { const went: number[] = [], gaps: number[] = []; for (let t = 0; t < secs;) { const c = card * costs(easeOf(d.level)), gap = Math.max(c, cpu + 2, 1000 / 240) / 1000; d.tail(Math.max(0.3, c - cpu * 0.8)); d.tick(gap, cpu); went.push(d.level); gaps.push(gap * 1000); t += gap; } return { went, last: gaps.slice(-120), end: d.level }; };
+  const all = Array.from({ length: LOWEST + 1 }, (_, i) => easeOf(i)); eq(all.slice(0, 4).map(e => e.scale), [1, 1, 1, 1], 'particles, air and rays give way before the resolution:'); eq(all[1].particles < 1 && all[1].air === 1 && all[2].air < 1 && all[2].rays === 1 && all[3].rays < 1, true, 'in this order:');
+  for (let i = 1; i <= LOWEST; i++) for (const k of ['particles', 'air', 'rays', 'scale'] as const) ok(all[i][k] <= all[i - 1][k], `${k} rises from level ${i - 1} to ${i}`); near(all[LOWEST].scale, SMALLEST, 'least:');
+  const a = new DynRes(), slow = run(a, 12, 24, 6), want = 1000 / 60; ok(slow.end > 3 && easeOf(slow.end).scale > 0.6, `a card at 24 ms ended on level ${slow.end}`); ok(Math.max(...slow.last) < want * 1.1, `still ${Math.max(...slow.last).toFixed(1)} ms`);
+  const spread = (Math.max(...slow.last) - Math.min(...slow.last)) / want; ok(spread < 0.15, `the time of a picture still varies by ${(spread * 100).toFixed(0)} %`);
+  const back = run(a, 90, 9, 6); eq(back.end, 0, 'with room again everything comes back:');
+  eq(run(new DynRes(), 20, 12, 25).end, 0, 'a slow processor is not helped by a smaller picture:'); eq(run(new DynRes(), 20, 9, 6).end, 0, 'a fast card keeps everything:');
+  const b = new DynRes(), edge = run(b, 60, 19.5, 5), turns = edge.went.slice(-2400).filter((v, i, l) => i && v !== l[i - 1]).length; ok(turns <= 8, `swings to and fro: ${turns} changes`);
+  const c = new DynRes(); c.floor = LAST_SHARP; ok(run(c, 20, 60, 5).end === LAST_SHARP, 'without TAAU the resolution stays'); const d = new DynRes(); run(d, 5, 40, 5); const at = d.level; for (let i = 0; i < 5; i++) d.tick(3, 5); eq(d.level, at, 'a pause changes nothing:'); d.reset(); eq(d.level, 0);
+});
+
+test('dynamic resolution: a setting of its own, old saves get it, splitscreen does without', () => {
+  const d = defaultGfx(); eq([d.dynRes, d.fpsGoal], [true, 60]); const old = sanitizeGfx({ ...d, dynRes: undefined, fpsGoal: undefined } as never, d); eq([old.dynRes, old.fpsGoal], [true, 60], 'an older save:'); eq(sanitizeGfx({ ...d, dynRes: false, fpsGoal: 77 } as never, d).fpsGoal, 60, 'a goal nobody offers:'); eq(sanitizeGfx({ ...d, dynRes: false } as never, d).dynRes, false);
+  ok(FPS_GOALS.includes(60) && FPS_GOALS.every((v, i) => !i || v > FPS_GOALS[i - 1]), 'goals in order');
 });
 
 test('host: a build that the web host of the client would cut off is called out', () => {

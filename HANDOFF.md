@@ -11,18 +11,18 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 | 1 Grafikengine | abgenommen |
 | 2 Strecken | alle 17 neu gebaut, [Abnahme 2S](docs/verlauf/2026-12-30-abnahme-teil2.md), Nacharbeit nach Rückmeldungen |
 | 3 Pods | zwei andere Agenten, siehe unten |
-| 4 Optimierung und HUD | begonnen: 4A bis 4C, dazu 4FA (Splitscreen) |
+| 4 Optimierung und HUD | begonnen: 4A bis 4C, 4E, dazu 4FA (Splitscreen) |
 
 **Das Urteil des Auftraggebers fehlt zu:**
 
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 68):** Gabelungen auf Naturboden haben eine Unterseite (2NZ), `npm run build` schreibt kleine Dateien für den Host (4CJ), [Bericht](docs/verlauf/2027-01-01-gabelungen.md). **Sitzung 67:** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), dazu neue Steine an Quellturm, Wurzeltor und Quellwächter (2OJ), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
+**Zuletzt (Sitzung 68):** Dynamische Auflösung (4E), [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md). Gabelungen auf Naturboden haben eine Unterseite (2NZ), `npm run build` schreibt kleine Dateien für den Host (4CJ), [Bericht](docs/verlauf/2027-01-01-gabelungen.md). **Sitzung 67:** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 
 **Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 
-**Als Nächstes:** Issues lesen, sie gehen vor. Dann 4E und 4D in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
+**Als Nächstes:** Issues lesen, sie gehen vor. Dann 4D in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
 
 | Datei | Inhalt |
 |---|---|

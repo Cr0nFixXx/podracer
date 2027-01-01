@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { sharpen } from 'three/examples/jsm/tsl/display/SharpenNode.js';
+import { taau } from 'three/examples/jsm/tsl/display/TAAUNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import type { GfxSettings } from '../settings';
@@ -12,6 +13,7 @@ import { LakeMirror } from '../lakeMirror';
 import { PostFX } from '../post';
 import { Behind } from './behind';
 import { onePicture, warmChain, type PostChain } from './chain';
+import type { Ease } from './dynRes';
 import { Exposure } from './exposure';
 import { Grade, type PostEnv } from './grade';
 import { LensBlur } from './lensBlur';
@@ -43,7 +45,8 @@ export const needsPrepass = (g: GfxSettings): boolean => g.aa === 'smaa' || g.ao
 export class NextPost implements PostChain {
   private readonly sharp: { value: number } = uniform(0.55); readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; /** null on a lean level, see `needsPrepass` */ readonly pre: Prepass | null;
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
-  private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
+  /** 4E: share of the window the picture is computed at, TAAU brings it back to full size. Only with `dynRes`, else TRAA */ private inner = 1; private readonly pick = uniform(0); readonly scales: boolean = false; private rays: Mirror | null = null;
+  private readonly taa: N = null; private readonly up: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
   private readonly scenePass: N; private readonly ground: Grounding | null = null; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
   /** leaves out what stands behind something (WebGPU, needs the depth of the pre-pass) */ readonly behind: Behind | null = null;
   /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0; private readonly output: Output;
@@ -67,7 +70,7 @@ export class NextPost implements PostChain {
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
-    if (pre && gfx.ssr) new Mirror({ camera, pre, lit, gfx, own, ice: !!env.ice, wet: () => WEATHER.wet.value }); // (after the grounding, whose context it extends)
+    if (pre && gfx.ssr) this.rays = new Mirror({ camera, pre, lit, gfx, own, ice: !!env.ice, wet: () => WEATHER.wet.value }); // (after the grounding, whose context it extends)
     if (pre && gfx.ssr && env.lakes) {
       if (gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
       col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own, rays: false });
@@ -75,7 +78,17 @@ export class NextPost implements PostChain {
     this.grade = new Grade(camera, pre ? { ...gfx, motionBlur: false } : gfx, env, true); // (with a pre-pass the blur follows its vectors, not the middle of the picture)
     // (before TRAA: the shafts are cut out with this frame's shifted depth and would shimmer along every edge after it)
     this.air = own(new Air(renderer, camera, gfx, this.grade, depth, env.sunShadow ?? null, true)); col = this.air.apply(col);
-    if (pre && this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
+    if (pre && this.temporal && gfx.dynRes) {
+      // Both smoothings are built, one of them works. At full size it is TRAA as ever, fine lines stay finer with it; below that TAAU, which puts the picture back together
+      // from a smaller one. TAAU comes first: it shifts the camera for both, and it has to know by how much.
+      // Which one is shown the shader picks; the texture of the one that rests is bound but not looked at (`select`, not `mix`: what lies there may be no number).
+      const input = own(convertToTexture(col)), up = own(taau(input, pre.depth, pre.velocity, camera) as N), plain = own(traa(input, pre.depth, pre.velocity, camera) as N), pick = this.pick;
+      plain.useSubpixelCorrection = false; this.scales = true; this.taa = plain; this.up = up;
+      col = Fn(() => { const a = up.getTextureNode().sample(screenUV).toVar(), b = plain.getTextureNode().sample(screenUV).toVar(); return TSL.select(pick.greaterThan(0.5), a, b); })();
+      const first = up.updateBefore.bind(up), second = plain.updateBefore.bind(plain);
+      up.updateBefore = (frame: N) => { delete frame.renderer.getDrawingBufferSize; if (this.inner < 1) first(frame); }; // (see `small`: from here on the picture has its full size again)
+      plain.updateBefore = (frame: N) => { if (this.inner >= 1) second(frame); };
+    } else if (pre && this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
     this.blurOn = gfx.motionBlur; this.blurAmount = gfx.blurAmount ?? 1; if (pre) col = this.blur.apply(convertToTexture(col), pre.velocity, (at: N) => TSL.perspectiveDepthToViewZ(pre.depth.sample(at).r, uniform(camera.near), uniform(camera.far)));
     this.exposure = own(new Exposure(renderer, sceneColor)); col = vec4(col.rgb.mul(this.exposure.gain), 1);
     const glows = gfx.bloom && gfx.bloomStrength > 0;
@@ -93,7 +106,7 @@ export class NextPost implements PostChain {
   async warmup(renderer: THREE.WebGPURenderer, step?: (done: number) => void) { await warmChain('next', renderer, [...(this.pre ? [this.pre.pass] : []), this.scenePass], this.pipeline, step); }
   setSize(w: number, h: number) { void w; void h; }
   /** Forgets the history: TRAA starts anew from this frame when the size of its history does not match. */
-  cut() { this.taa?._historyRenderTarget.setSize(1, 1); this.fresh = true; }
+  cut() { for (const t of [this.taa, this.up]) t?._historyRenderTarget.setSize(1, 1); this.fresh = true; }
   /** respawn, replay cut, another camera, a look behind: nothing the last frame showed is worth keeping */
   private jumped() {
     const e = this.camera.matrixWorld.elements, moved = Math.hypot(e[12] - this.eye.x, e[13] - this.eye.y, e[14] - this.eye.z), turn = this.look.x * e[8] + this.look.y * e[9] + this.look.z * e[10];
@@ -107,7 +120,19 @@ export class NextPost implements PostChain {
     if (name === 'ground') return this.ground?.shown ?? vec4(1);
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
-  render(dt = 1 / 60) {
+  /** what the governor leaves of the picture (dynRes.ts), at once and without building anything */
+  ease(e: Readonly<Ease>) {
+    const k = this.scales ? e.scale : 1; if (k < 1 !== this.inner < 1) (k < 1 ? this.up : this.taa)?._historyRenderTarget.setSize(1, 1); // (the other one takes over: what it last saw is long gone)
+    this.inner = k; this.pick.value = k < 1 ? 1 : 0; if (this.rays) this.rays.share = e.rays; this.air.volume?.ease(e.air);
+  }
+  /** Every pass before TAAU – pre-pass, occlusion, rays, air, the lit picture – asks the renderer how large it has to be. While they run the answer is the smaller size. */
+  private small(draw: () => void) {
+    const r = this.renderer as N, k = this.inner; if (k >= 1) return draw();
+    const full = r.getDrawingBufferSize; r.getDrawingBufferSize = (to: THREE.Vector2) => { full.call(r, to); return to.set(Math.max(1, Math.floor(to.x * k)), Math.max(1, Math.floor(to.y * k))); };
+    try { draw(); } finally { delete r.getDrawingBufferSize; }
+  }
+  render(dt = 1 / 60) { this.small(() => this.picture(dt)); }
+  private picture(dt: number) {
     this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) { this.cut(); this.behind?.reset(); } this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
     this.blur.begin(dt, this.blurOn ? this.blurAmount : 0, this.camera.aspect, cut);
     this.ground?.begin(this.renderer.getDrawingBufferSize(this.size).y);

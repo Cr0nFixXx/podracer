@@ -1,0 +1,46 @@
+# Dynamische Auflösung
+
+01.01.2027, Schritt 4E, Sitzung 68 (Agent 9D). [Stand](../../STATE.md) · Plan: [Teil 4](../../PLAN.PART4.md)
+
+## Was es tut
+
+Schafft die Grafikkarte die gewünschte Bildrate nicht, gibt das Bild schrittweise nach und kommt zurück, sobald Luft ist. Reihenfolge wie im Plan: **Partikel, Nebelschritte, Spiegelungen, erst dann die innere Auflösung** (100 bis 50 %). HUD, Lampen und Schilder bleiben unberührt.
+
+Einstellungen unter „Bild“: „Dynamische Auflösung“ (Standard an) und „Ziel-Bildrate“ (30 bis 144, Standard 60). Rechnet das Spiel kleiner, steht der Wert neben der FPS-Anzeige. Im Splitscreen und im Messlauf ist sie aus.
+
+## Wie
+
+1. **Regler** ([dynRes.ts](../../src/game/render/dynRes.ts)): Er misst, wie lange die Karte nach dem Prozessor noch arbeitet. Ist sie schon fertig, bremst der Prozessor, und eine kleinere Auflösung würde das Bild nur unscharf machen. Dann ändert er nichts.
+2. **Hochrechnen mit TAAU** aus Three.js r188. Alle Durchgänge davor fragen den Renderer nach ihrer Größe (`getDrawingBufferSize`) und bekommen bis zum Hochrechnen den kleineren Wert. Deshalb skalieren Verdeckung, Spiegelung, Nebel und Hauptbild gemeinsam.
+3. **Bei 100 % läuft weiter TRAA.** TAAU zeichnet feine Linien dort etwas punktiger. Beide sind fertig gebaut, gerechnet wird nur die aktive, der Wechsel baut keinen Shader.
+
+## Gemessen
+
+GPU-Sandbox (Radeon Pro VII), Ultra, 1920 x 1080, vier Zustände im Wechsel, je 50 Bilder, Median. Neben dem Lauf lief andere Arbeit auf der Maschine, die Verhältnisse zählen, nicht die Werte selbst.
+
+| Strecke | 100 % | Nebel und Spiegelung bei 60 % | 75 % | 50 % | davon Prozessor |
+|---|---:|---:|---:|---:|---:|
+| Boonta-Kessel | 73,8 ms | 70,2 | 56,6 | **43,2** | 19 |
+| Heulerschlucht-Sprint | 165,0 ms | 160,0 | 135,7 | **117,7** | 22 |
+| Dschungelfluss-Sprint | 146,4 ms | 149,7 | 137,1 | **118,0** | 25 |
+
+**Im fertigen Spiel** (`dist/`, Boonta-Kessel, Hoch, 1920 x 1080, Ziel 30 Bilder je Sekunde, 40 s Flug, Mittel der letzten 15 s):
+
+| | Bildzeit | Anzeige | Streuung der Sekundenmittel |
+|---|---:|---:|---:|
+| ohne dynamische Auflösung | 86,9 ms | 12 FPS | 4 % |
+| mit | **34,5 ms** | 34 FPS, Auflösung 50 % | **13 %** (Abnahme: unter 15 %) |
+
+Die Karte war dabei durch andere Läufe belegt, deshalb ging der Regler bis ganz nach unten. Keine Fehlermeldung.
+
+**Bild:** bei 100 % im Ausschnitt nicht von der alten Kette zu unterscheiden. Bei 75 % weicher, feine Risse im Eis verschwinden teilweise. Bei 50 % in voller Fahrt sichtbare Stufen an Kanten.
+
+## Beim Bauen gefunden
+
+Die erste Weiche zwischen beiden Glättungen ergab ein leeres Bild, ohne Meldung der Karte. Aufgefallen ist es nur am Bildvergleich (alle Stufen exakt 7,58 dB). Jetzt wählt der Shader selbst.
+
+## Offen
+
+1. Auf der RTX 4090 des Auftraggebers nicht gemessen. Dort sollte die Auflösung bei 100 % bleiben.
+2. Laubwald: Auf dem Dschungelfluss-Sprint bringen 50 % nur 19 %, weil dort die Zahl der Dreiecke zählt.
+3. 4D (Speicher und Texturen) ist nicht begonnen.

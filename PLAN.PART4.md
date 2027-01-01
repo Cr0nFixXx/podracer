@@ -67,6 +67,8 @@ Zielrechner laut `docs/adr/0002`: Core i9 mit RTX 4090. **Diese Sandbox hat kein
 
 ### 4E Dynamische Auflösung · M
 
+> Erledigt am 01.01.2027 ([Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)).
+
 1. TAAU: intern 50 bis 100 %, Ausgabe volle Auflösung, HUD immer nativ.
 2. Regelung auf Ziel-FPS mit Trägheit, abschaltbar.
 3. Fallreihenfolge bei Last: Partikel, Nebelschritte, Reflexion, dann Auflösung. Fahrsignale nie.

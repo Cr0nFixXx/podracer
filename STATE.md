@@ -145,8 +145,8 @@ Part of the Skill: arena-wa-state
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
    - [x] *2OI: Waldstrecken aus der Nähe: Holz, Kalkstein, Moos und Pilze mit eigenen Stoffen statt Blech und Putz, Leuchtpilze, Stufenruine und Treibholz neu*
+   - [x] *2NZ: Gabelungen auf Naturboden haben eine Unterseite, Heulhorn mit Innenwand, offene Schalen beidseitig (Reste aus 2NY, Issues #33, #48)*
    - [x] *2OJ: Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen und gefurchten Wurzeln, Silhouette und Durchfahrt unverändert (Sitzung 67)*
-   - [ ] *2NZ: Gabelungen auf Naturboden haben eine Unterseite, Heulhorn mit Innenwand, offene Schalen beidseitig (Reste aus 2NY, Issues #33, #48)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -167,9 +167,9 @@ Part of the Skill: arena-wa-state
    - [x] *4CG: Bausätze als eigene Dateien in Stücken bis 4 MiB statt in einem Skript von 58 MB (Ursache von Issue #57, auch in diesem Branch)*
    - [x] *4CH: Nur noch WebGPU: kein Rückfall auf WebGL2, höhere Grenzen der Karte, Hinweisseite (Issue #46, #63)*
    - [ ] *4D: Speicher und Texturen*
-   - [ ] *4E: Dynamische Auflösung*
+   - [ ] *4E: Dynamische Auflösung: Regler auf Ziel-Bildrate, TAAU unter 100 %*
    - [ ] *4F: Splitscreen und Online*
-   - [ ] *4CJ: `npm run build` schreibt viele kleine Dateien nach `dist/` statt einer von 93,6 MiB, mit Prüfung der Hostgrenze (Issue #65)*
+   - [x] *4CJ: `npm run build` schreibt viele kleine Dateien nach `dist/` statt einer von 93,6 MiB, mit Prüfung der Hostgrenze (Issue #65)*
    - [x] *4CI: weniger verschiedene Shader: gemessen und verworfen (57 von 459 Texten ließen sich zusammenlegen, rund 1 s von 45 s Ladezeit)*
    - [x] *4FA: Splitscreen baute in jedem Bild 130 Shader neu (Issue #62)*
    - [ ] *4G: Fahrdaten*
@@ -204,9 +204,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NZ
+**Step:** 4E
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**4E:** Sitzung 68 (Agent 9D). Verfehlt die Karte die Ziel-Bildrate, geben Partikel, Nebelschritte und Spiegelungen nach, zuletzt die innere Auflösung bis 50 % (TAAU). Der Regler greift nur ein, wenn die Karte bremst, nicht der Prozessor. Bei 100 % bleibt TRAA. Boonta-Kessel, Ultra, 1080p: 73,8 → 56,6 ms (75 %) → 43,2 ms (50 %). [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
 
 **2NZ:** Sitzung 68 (Agent 9D). An offenen Gabelungen fehlt die Böschung absichtlich, Naturboden hatte dort deshalb keine Unterseite. Von der tieferen Bahn sah man durch Schnee und Sand hindurch, auf der Heulerschlucht auf 8,5 % des Bildes. Neu: `roadBelly.ts`, Flanken und Bauch aus dem Fels der Strecke. Heulhorn in Blender als geschlossener Körper, zehn offene Schalen beidseitig (`OPEN_PARTS`). Sieben Strecken vorher und nachher gemessen, je 100 Ansichten: Himmel 988 → 38, fernes Land 1.401 → 230 Bildpunkte. [Bericht](docs/verlauf/2027-01-01-gabelungen.md)
 
@@ -294,12 +296,12 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt (2NZ, 4CJ):** `s68_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates68.txt`. Dazu das fertige Spiel aus `dist/` starten (`start.mjs`). Danach abhaken, #65 beantworten und mit 4E beginnen.
+**Jetzt (4E):** `s68_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates68.txt`. Danach abhaken und mit 4D beginnen.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
-1. **2OJ ist abgenommen (Sitzung 67).** `tools/blender/baroonda.py` und `baroonda.json` sind wieder frei.
-2. **4E, Dynamische Auflösung** ([PLAN.PART4.md](PLAN.PART4.md)): `TAAUNode` aus Three.js r188 statt TRAA, innere Größe über `getDrawingBufferSize` bis zum Hochrechnen verkleinern, dann Regler auf Ziel-FPS.
-3. **Danach 4D**, kleine Reste in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
+2. **4D, Speicher und Texturen** ([PLAN.PART4.md](PLAN.PART4.md)): zuerst messen, was fünf Streckenwechsel an Speicher kosten.
+3. **Kleine Reste** in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
+1. **Mehrere Sitzungen als 9D sind möglich.** Vor jedem Push `git fetch`, dann zusammenführen. Auf den Sandboxes eigener Klon und eigene Ports je Sitzung (`/root/s<Nummer>`, `RENDER.STATE.md`). 2OJ von Sitzung 67 ist abgenommen, `baroonda.py` ist frei.
 4. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 5. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte.
 
@@ -359,6 +361,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/dynRes.ts` (neu), `render/pipeline.ts` (TAAU, `ease`, `small`), `render/airVolume.ts` (Schrittzahl als Wert), `render/mirror.ts` (`share`), `render/chain.ts`, `settings.ts` (`dynRes`, `fpsGoal`), `Game.ts` (`govern`, `easeAll`), `src/ui/GfxPanels.tsx`, `tools/ci/unit.ts` (zwei neue Tests): 4E.
 - `src/game/roadBelly.ts` (neu), `world.ts` (ein Aufruf, `open` in den Häuten), `src/game/buildings/index.ts` (`OPEN_PARTS`, `skinFor`), `courses/shared.ts`, `aquilaris.ts`, `ando.ts`, `tools/blender/ando.py` (`heulhorn`), `src/assets/kits/ando.json`, `tools/ci/unit.ts` (ein neuer Test): 2NZ.
 - `tools/build.mjs`, `tools/hostLimit.mjs` (neu), `tools/ci/unit.ts` (ein neuer Test): 4CJ.
 - `src/game/buildings/skin.ts` (`forestStuff`), `src/game/kits.ts` (`grainOf`), `tools/blender/baroonda.py`, `canopy.py`, `src/assets/kits/baroonda.json`, `canopy.json`, `tools/ci/unit.ts` (zwei neue Tests): 2OI.
@@ -448,6 +451,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2NZ, 4CJ:** Gabelungen geschlossen, Heulhorn mit Innenwand, `dist/` in kleinen Dateien. Beleg: Pflichtprüfungen auf `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`, [Bericht](docs/verlauf/2027-01-01-gabelungen.md).
 - **2OJ:** Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen. Beleg: Pflichtprüfungen auf `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2OI:** Waldstrecken aus der Nähe. Beleg: Pflichtprüfungen auf `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2NY:** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben. Beleg: Pflichtprüfungen auf `7b507c962439a82cde1ca3702fcaef2c318d4343`, [Bericht](docs/verlauf/2027-01-01-halbe-berge.md).
@@ -513,6 +517,12 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T07:45Z | 4E | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:37Z | 4E | Arbeitsbaum | Regler im fertigen Spiel aus `dist/` (GPU-Sandbox, Boonta-Kessel, Hoch, 1080p, Ziel 30), dazu Bildzeit im Wechsel auf drei Strecken | PASS | 86,9 → 34,5 ms je Bild, Streuung 13 % (Abnahme unter 15 %), keine Fehlermeldung. |
+| 2027-01-01T07:33Z | 4E | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 598 von 598 Modultests, alle Strecken, Netztest, 495 s. |
+| 2027-01-01T07:28Z | 4E | Arbeitsbaum | Bildvergleich TRAA gegen TAAU (GPU-Sandbox, Ultra) | PASS | Erster Entwurf mit eigener Weiche ergab ein leeres Bild (7,58 dB), danach bei 100 % im Ausschnitt gleich. |
+| 2027-01-01T07:23Z | 2NZ, 4CJ | `9d6f1d73162cee42f4bf5280fe492b115fdfb76f` | `s68_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 596 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-01T07:13Z | 4CJ | `9d6f1d73162cee42f4bf5280fe492b115fdfb76f` | Fertiges Spiel aus `dist/` auf der GPU-Sandbox: Menü, Heulerschlucht-Sprint laden, acht Sekunden fliegen; dazu einmal ohne WebGPU | PASS | Geladen in 43 s, keine Fehlermeldung, keine fehlende Datei. |
 | 2027-01-01T07:14Z | 2OJ | `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd` | `s67_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 596 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T07:10Z | 2OJ | Arbeitsbaum | 37 gezielte Modultests (`kits:`, `stories:`, `Dschungelfluss`, `Baroonda`, `breakage`), vier Blicke alt gegen neu, Bildzeit im Wechsel (Ultra, 1080p) | PASS | Silhouette gleich. Vor dem Quellturm −1,4 ms, Median aus sechs Paaren. |
 | 2027-01-01T07:10Z | 2NZ, 4CJ | `9d6f1d73162cee42f4bf5280fe492b115fdfb76f` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
@@ -817,7 +827,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OJ: Quittung (Sitzung 67). Nur Dokumente.
+- `THIS`: 4E: Dynamische Auflösung; 2NZ, 4CJ: Quittung.
+- `738269738f54fabe98ac3e96ec741310018ca38e`: 2OJ: Quittung (Sitzung 67). Nur Dokumente.
 - `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`: 2OJ: Steine an Quellturm, Wurzeltor und Quellwächter, Bericht (Sitzung 67).
 - `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`: 2NZ: Unterseite an Gabelungen, Heulhorn, offene Schalen; 4CJ: `dist/` in kleinen Dateien; 2OI: Quittung.
 - `2f6f1ed71ee63891bc21113fa81e6fa39c9de434`: 2OI: Quittung (Sitzung 67). Nur Dokumente.

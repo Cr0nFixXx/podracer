@@ -54,6 +54,7 @@ import { radianceMap } from './hdrAssets';
 import { SkyPhotos } from './render/skyPhotos';
 import { cloudsOf } from './skies';
 import { CLOUDS } from './terrainMaterial';
+import { DynRes, easeOf, LAST_SHARP, LOWEST } from './render/dynRes';
 import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
@@ -230,7 +231,7 @@ export class Game {
     this.profile = this.split ? { ...profile, gfx: Game.splitGfx(profile.gfx) } : profile;
   }
   /** what splitscreen changes in the graphics settings (see the constructor) */
-  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, csm: false, surfaceSim: 0, nearGround: false }; }
+  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, dynRes: false, csm: false, surfaceSim: 0, nearGround: false }; }
   /** the view of a human's pod (null for a Gegner) */
   viewOf(p: PodState): PlayerView | null { for (const v of this.views) if (v.pod === p) return v; return null; }
   /** runs `fn` with `v` as the current view and puts view 1 back */
@@ -675,9 +676,19 @@ export class Game {
     const gap = (now - this.lastT) / 1000; this.lastT = now;
     this.fps = this.meter.tick(gap); // (the real time, not the one the simulation is allowed to see)
     const dt = Math.min(gap, 0.05);
-    this.update(dt);
-    this.render(dt);
+    this.update(dt); const t0 = performance.now();
+    this.render(dt); this.govern(gap, performance.now() - t0);
   };
+
+  /** 4E: takes something off the picture while the card misses the wanted frame rate, and gives it back (render/dynRes.ts). Not in splitscreen and not in the test run. */
+  private readonly governor = new DynRes(); private asked = false;
+  private govern(gap: number, cpu: number) {
+    const g = this.profile.gfx, d = this.governor; if (!g.dynRes || this.split || this.bench || !(this.post instanceof NextPost)) { if (d.level) { d.reset(); this.easeAll(); } return; }
+    const queue = (this.renderer.backend as unknown as { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } }).device?.queue, t = performance.now();
+    if (queue && !this.asked) { this.asked = true; void queue.onSubmittedWorkDone().then(() => { d.tail(performance.now() - t); this.asked = false; }); }
+    d.goal = g.fpsGoal ?? 60; d.floor = this.post.scales ? LOWEST : LAST_SHARP; if (d.tick(gap, cpu)) this.easeAll();
+  }
+  private easeAll() { const e = easeOf(this.governor.level); for (const v of this.views) v.post?.ease?.(e); this.particles.amount = this.profile.gfx.particles * e.particles; }
 
   update(dt: number) {
     this.clock += dt;
@@ -1308,9 +1319,9 @@ export class Game {
    *  render-target layout. */
   static readonly LIVE_GFX: (keyof GfxSettings)[] = ['fov', 'showFps', 'renderScale', 'lodBias', 'podDetail', 'weatherFx', 'preset',
     'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation', 'camShake', 'camTilt', 'blurAmount', 'depthOfField',
-    'sharpness', 'shadowSoft', 'reliefDepth', 'weathering', 'puddles', 'haze', 'shafts', 'mist', 'heatHaze', 'lensDrops', 'airSteps'];
+    'sharpness', 'dynRes', 'fpsGoal', 'shadowSoft', 'reliefDepth', 'weathering', 'puddles', 'haze', 'shafts', 'mist', 'heatHaze', 'lensDrops', 'airSteps'];
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
-  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone', 'lensDrops', 'airSteps'];
+  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone', 'lensDrops', 'airSteps', 'dynRes'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
     if (this.split) g = Game.splitGfx(g);
     const prev = this.profile.gfx; g = liveGfx(prev, g); this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
@@ -1321,7 +1332,7 @@ export class Game {
     applyTuning(g); RELIEF.value = g.reliefDepth ?? 1;
     this.world.setLodBias(g.lodBias ?? 1); setPodLodScale(g.podDetail ?? 1);
     this.wxQ = [0, 0.5, 1][g.weatherFx ?? 2] ?? 1; this.weather.quality = this.wxQ; this.envDirty = true; // also re-applies fog density (draw distance)
-    if (g.particles !== prev.particles) this.particles.amount = g.particles;
+    if (g.particles !== prev.particles) this.easeAll();
     { const vq = g.volumetrics ?? 2; this.fog.hOn.value = vq > 0 ? 1 : 0; this.fog.bankOn.value = vq >= 2 ? 1 : 0; // fog layers + light cones
       if (vq > 0 && !this.beams && this.envBuild.lights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       if (this.beams) this.beams.mesh.userData.off = vq === 0; }
@@ -1342,7 +1353,7 @@ export class Game {
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {
     const old = this.post; this.postSsr = ssr;
-    this.post = createPost(this.renderer, this.scene, this.camera, { ...g, ssr }, this.postEnvironment(g, this.envBuild.flare)); this.tintLens(); this.updateLens(0);
+    this.post = createPost(this.renderer, this.scene, this.camera, { ...g, ssr }, this.postEnvironment(g, this.envBuild.flare)); this.post.ease?.(easeOf(this.governor.level)); this.tintLens(); this.updateLens(0);
     old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
     this.envDirty = true; // (the sun colour of the lens effects is set by the environment)
   }
@@ -1777,7 +1788,7 @@ export class Game {
       heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
       message: this.messageT > 0 && !(rearView && this.message === CAMERA_NAMES[this.camMode]) ? this.message : '',
-      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
+      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend + (easeOf(this.governor.level).scale < 1 ? ` · Auflösung ${Math.round(easeOf(this.governor.level).scale * 100)} %` : ''),
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
       who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,

@@ -2,6 +2,7 @@
 // Two chains draw the picture: the classic one (post.ts) and the next one (pipeline.ts), chosen by `gfx.engine`. Every view of a race
 // owns a chain of its own – with its own render targets and, in the next chain, its own history.
 import * as THREE from 'three/webgpu';
+import type { Ease } from './dynRes';
 import type { LakeMirror } from '../lakeMirror';
 import type { SunShafts } from '../sunShafts';
 import type { CineUniforms, GodRays, Heat, Lens } from './grade';
@@ -13,6 +14,7 @@ export interface PostChain {
   setSize(w: number, h: number): void;
   /** the camera jumped (new camera, respawn, replay cut): forget what earlier frames looked like */ cut(): void;
   render(dt?: number): void;
+  /** the governor asks for less, or for everything back (dynRes.ts) */ ease?(e: Readonly<Ease>): void;
   /** the scene passes by name, for the test run (bench.ts) to time one by one */ stages(): [string, { updateBefore(frame: unknown): unknown }][];
   dispose(): void;
 }

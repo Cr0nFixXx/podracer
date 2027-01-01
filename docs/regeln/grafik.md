@@ -33,6 +33,7 @@ Three.js r188, Renderer und Node-Materialien aus `three/webgpu`, Shaderbausteine
 - Der Vorpass nimmt durchscheinende Bodenränder (`userData.ground`) als festen Boden auf. Alles andere Durchscheinende fehlt dort.
 - Ein Material mit `positionNode` wird starr mit seinem Objekt bewegt. Netze, die der Kamera in Schritten folgen, brauchen `userData.world = true`.
 - Ein Kamerasprung über 25 m oder 35° verwirft den Verlauf von TRAA. `post.cut()` erzwingt es.
+- **Dynamische Auflösung (4E, 01.01.2027):** Bei voller Größe glättet TRAA, darunter rechnet TAAU hoch. Jeder Durchgang **davor** holt seine Größe aus `renderer.getDrawingBufferSize`, sonst bleibt er groß, während das übrige Bild schrumpft. Was der Regler im Lauf ändert, ist ein Wert für die Karte (`uniform`), nie eine Zahl im Shader. Er greift nur ein, wenn die Karte bremst (`dynRes.ts`).
 - Matrizen der Szene entstehen einmal je Bild (`onePicture` in [chain.ts](../../src/game/render/chain.ts)). Puffer mit `DynamicDrawUsage` nur mit Änderungsbereich hochladen, Three.js r188 schickt sie sonst je Durchgang vollständig.
 - `screenUV` beginnt oben links. `smoothstep` nur mit aufsteigenden Grenzen. Keine automatischen Ableitungen in Shader-Zweigen, die nicht alle Bildpunkte durchlaufen.
 
