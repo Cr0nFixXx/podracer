@@ -397,7 +397,7 @@ E_VOLL = rund((-1.10, 1.172), (-0.34, 1.186), (-0.20, 1.222), (1.30, 1.222))
 def kessel(a0, a1, z0, z1, n, key='hull'):
     """boiler plate of the Ironclad: two cross ribs, a row of rivets, one porthole cover"""
     m, w = (a0 + a1) / 2, a1 - a0
-    sheet(E_VOLL, (a0, a1), (z0, z1), key, th=0.026, grid=(max(2, n // 2), 1) if COARSE else (n, 2), rim=0 if COARSE else 0.050, bev=0.010, rivets=0.20, size=0.012)
+    sheet(E_VOLL, (a0, a1), (z0, z1), key, th=0.026, grid=(max(2, n // 2), 1) if COARSE else (n, 3), rim=0 if COARSE else 0.050, bev=0.010, rivets=0.20, size=0.012)
     for t in () if COARSE else (0.24, 0.76):   # (a Gegner below „Ultra“ is seen from further away)
         z = z0 + (z1 - z0) * t
         ply(E_VOLL, (a0 + 3, a1 - 3), (z - 0.035, z + 0.035), 'dark', 'graphite', 0.028, grid=(n, 1), bev=0.006)
@@ -408,3 +408,206 @@ def kessel(a0, a1, z0, z1, n, key='hull'):
 voll('ironclad_voll1')(lambda: kessel(127, 233, -0.18, 1.26, 7))
 voll('ironclad_voll2')(lambda: kessel(8, 80, -1.06, -0.35, 5, 'hull2'))   # (in the grey of the armour in front: a far Gegner keeps its share of both colours)
 voll('ironclad_voll3')(lambda: kessel(-80, -8, -1.06, -0.35, 5, 'hull2'))
+
+# ================================================================ full cover, second round (plan step 3ZZI): measured from all sides, six racers still showed more machinery than sheet
+# with everything bolted on. Every sheet lies where neither bank has a flap, both banks share it. What stands out of the engine there (rams, service boxes, binder, tow lug) stays free.
+
+# ---------------------------------------------------------------- Helix: shells of the bow whose joints run askew like the coolant, pointed fairings on its longerons
+H_BUG = rund((2.50, 1.050), (3.00, 1.035), (3.30, 1.015), (3.76, 0.965))
+H_HOLM = rund((-2.30, 1.012), (-1.00, 1.032), (2.60, 1.042))
+
+
+def bugschale(a0, a1, z0, z1, turn, vents, notch=0):
+    """`notch` = the end that steps back in front of the binder"""
+    L = z1 - z0
+    k = lambda t: 6.9 * turn * L * (0.5 - t)
+    rear = (lambda u: z0 + 0.17 * min(1.0, max(0.0, ((u if notch > 0 else 1 - u) - 0.72) / 0.10))) if notch else z0
+    sheet(H_BUG, (lambda t: a0 + k(t), lambda t: a1 + k(t)), (rear, z1), 'hull', th=0.015, grid=(max(3, round((a1 - a0) / 12)), 3), rim=0.042, bev=0.005, rivets=0.17, size=0.008)
+    w = a1 - a0
+    for z in (z0 + L * 0.30, z1 - 0.10):
+        q = k((z - z0) / L)
+        fuss(H_BUG, tuple(a0 + w * f + q for f in (0.14, 0.50, 0.86 if not notch or z > z0 + L * 0.5 else 0.60)), z, 0.72)
+    q = k(0.86)
+    ply(H_BUG, (a0 + 4 + q, a1 - 4 + q), (z1 - 0.17, z1 - 0.05), 'hull2', th=0.010, grid=(max(2, round(w / 14)), 1), rivets=0.18)
+    for a in vents:
+        louvre(0.30, L * 0.42, by(5, 8, 8), H_BUG.frame(a, z0 + L * 0.48, 0.002) @ R('Y', rad(15.0)))
+
+
+def holm(m, z0, z1, n, half=15.5):
+    """fairing over a longeron, a point at both ends, a spine, slots askew on either side of it"""
+    L = z1 - z0
+    rows = max(3, round(L * 2.6))
+    sheet(H_HOLM, (m - half, m + half), (spitz(z0, 0.13), spitz(z1, -0.13)), 'hull2', th=0.015, grid=(4, rows), rim=0.045, bev=0.005, rivets=0.19, size=0.008)
+    ply(H_HOLM, (m - 3.0, m + 3.0), (z0 + 0.11, z1 - 0.11), 'hull', th=0.018, grid=(1, rows), bev=0.006)
+    for t in (0.18, 0.50, 0.82) if L > 1.4 else (0.25, 0.75):
+        fuss(H_HOLM, (m - half * 0.62, m + half * 0.62), z0 + L * t, 0.74)
+    for q in SIDES:
+        for i in range(n):
+            louvre(0.14, 0.32, by(4, 7, 7), H_HOLM.frame(m + q * half * 0.60, z0 + L * (i + 0.5) / n, 0.002) @ R('Y', rad(8.0)))
+
+
+voll('helix_voll5')(lambda: bugschale(2.5, 96, 3.02, 3.71, 2.2, (30, 62), 1))
+voll('helix_voll6')(lambda: bugschale(-96, -2.5, 3.02, 3.71, 2.2, (-62, -30), -1))
+voll('helix_voll7')(lambda: bugschale(136.5, 225, 2.66, 3.70, 1.2, (157, 203)))
+voll('helix_voll8')(lambda: holm(0, 0.28, 2.46, 4))
+voll('helix_voll9')(lambda: holm(0, -2.06, -0.98, 2))
+voll('helix_voll10')(lambda: holm(90, -1.60, 0.80, 4))
+voll('helix_voll11')(lambda: holm(-90, -1.60, 0.80, 4))
+voll('helix_voll12')(lambda: holm(182, -1.20, 0.10, 2, 10.0))
+voll('helix_voll13')(lambda: holm(180, 0.84, 2.46, 3))
+
+# ---------------------------------------------------------------- Boreas: the cold belt closed behind and beside the great doors, a grille in every facet so that the coolers still breathe
+
+
+def boreas_flanke(s):
+    sheet(BOREAS, side(s, 31.5, 126), (-1.27, flip(s, lambda u: -0.20 - 0.24 * abs(u - 0.64))), 'hull', th=0.020, grid=(8, 4), rim=0.046, bev=0.007, rivets=0.18, size=0.0095)
+    for z in (-1.08, -0.44):
+        fuss(BOREAS, tuple(s * q for q in (37, 70, 118)), z, 0.78)
+    for a in (51, 92):
+        gill(BOREAS, s * a, -0.77, 0.44, 0.58, by(6, 11, 11), 0.002)
+    ply(BOREAS, side(s, 67.0, 76.5), (-1.17, -0.42), 'hull2', th=0.012, grid=(2, 3), rivets=0.15)
+    ply(BOREAS, side(s, 108.5, 122.5), (-1.17, -0.52), 'hull2', th=0.012, grid=(2, 3), rivets=0.15)
+    locks(BOREAS, [(s * q, z) for q in (34.5, 123) for z in (-1.0, -0.62)])
+
+
+def boreas_schulter(s):
+    sheet(BOREAS, side(s, 30.7, 53.4), (flip(s, lambda u: -0.11 + 0.14 * u), flip(s, lambda u: 1.92 - 0.14 * u)), 'hull2', th=0.018, grid=(2, 7), rim=0.046, bev=0.006, rivets=0.19, size=0.0095)
+    for z in (0.16, 0.95, 1.70):
+        fuss(BOREAS, (s * 35, s * 49), z, 0.78)
+    for z in (0.42, 1.38):
+        gill(BOREAS, s * 42, z, 0.27, 0.52, by(5, 10, 10), 0.002)
+    ply(BOREAS, side(s, 35, 49), (0.76, 1.04), 'hull', th=0.012, grid=(1, 1), rivets=0.10)
+
+
+def boreas_huefte(s):
+    sheet(BOREAS, side(s, 131, 151.3), (flip(s, lambda u: 0.52 - 0.13 * u), 1.94), 'hull', th=0.018, grid=(2, 6), rim=0.046, bev=0.006, rivets=0.19, size=0.0095)
+    for z in (0.66, 1.18, 1.76):
+        fuss(BOREAS, (s * 135, s * 147), z, 0.78)
+    for z in (0.74, 1.20, 1.66):
+        ply(BOREAS, side(s, 134, 148.5), (z - 0.15, z + 0.15), 'steel', 'graphite', 0.012, grid=(1, 1), rivets=0.10)
+
+
+def boreas_heckkiel():
+    """pan under the stern: it stands 9 cm proud of the facets, the drain lines of the burner run inside it"""
+    up = 0.090
+    sheet(BOREAS, (155.0, 205.0), (-3.22, lambda u: -1.58 - 0.18 * abs(2 * u - 1)), 'hull2', th=0.020, lift=up, grid=(4, 5), rim=0.105, bev=0.007, rivets=0.18, size=0.0095)
+    for z in (-3.0, -2.0) if not COARSE else ():
+        posts(BOREAS, (163, 197), z, 0.72)
+    gill(BOREAS, 180, -2.48, 0.34, 0.92, by(7, 14, 14), up + 0.002)
+    for q in SIDES:
+        ply(BOREAS, (180 + q * 17 - 3.5, 180 + q * 17 + 3.5), (-3.08, -1.88), 'hull', th=0.012, lift=up + 0.012, grid=(1, 4), rivets=0.20)
+
+
+for s_, i_ in ((1, 1), (-1, 2)):
+    voll('boreas_voll%d' % i_)(lambda s=s_: boreas_flanke(s))
+    voll('boreas_voll%d' % (i_ + 2))(lambda s=s_: boreas_schulter(s))
+    voll('boreas_voll%d' % (i_ + 4))(lambda s=s_: boreas_huefte(s))
+voll('boreas_voll7')(boreas_heckkiel)
+
+# ---------------------------------------------------------------- Gabbro: a belt of picks in front of the shovels, one of cast blocks behind them, a skid plate under the stern
+G_KRANZ = rund((1.00, 1.264), (1.40, 1.276))
+G_GURT = rund((-1.66, 1.252), (-1.05, 1.238))
+G_HECK = rund((-3.50, 1.146), (-1.80, 1.177))
+
+
+def kranz(m):
+    sheet(G_KRANZ, (m - 43.6, m + 43.6), (1.04, 1.365), 'hull2', th=0.032, grid=(8, 1), rim=0.060, bev=0.011)
+    fuss(G_KRANZ, (m - 31, m, m + 31), 1.20, 1.04)
+    n = by(4, 8, 8)
+    for i in range(n):   # picks, every other one is turned the other way
+        a = m - 37.5 + 75 * i / (n - 1)
+        put(box(0.078, 0.046, 0.165, G_KRANZ.frame(a, 1.19, 0.020) @ R('Y', rad(18 if i % 2 else -18)), (0.52, 0.62)), 'steel', 'graphite', 0.006 if Q else 0)
+    for i in range(0 if COARSE else n - 1):
+        bolt(G_KRANZ.frame(m - 37.5 + 75 * (i + 0.5) / (n - 1), 1.315, 0.0) @ TOY, 0.017, 0.012)
+
+
+def gurt(m):
+    sheet(G_GURT, (m - 43.6, m + 43.6), (-1.60, -1.13), 'hull', th=0.030, grid=(8, 2), rim=0.055, bev=0.011)
+    fuss(G_GURT, (m - 31, m, m + 31), -1.24, 1.02)
+    n = by(3, 5, 5)
+    for i in range(n):   # cast blocks
+        a = m - 33 + 66 * i / (n - 1)
+        ply(G_GURT, (a - 5.4, a + 5.4), (-1.51, -1.22), 'hull2' if i % 2 else 'steel', 'own' if i % 2 else 'graphite', 0.026, grid=(1, 1), bev=0.009)
+        if Q:
+            bolt(G_GURT.frame(a, -1.365, 0.026) @ TOY, 0.024, 0.014)
+
+
+def kielplatte():
+    sheet(G_HECK, (166.6, 193.4), (-3.40, -1.87), 'hull2', th=0.026, grid=(3, 5), rim=0.050, bev=0.010)
+    for z in (-3.12, -2.16):
+        fuss(G_HECK, (172, 188), z, 0.98)
+    for i in range(4):
+        z = -3.16 + i * 0.35
+        ply(G_HECK, (169.5, 190.5), (z - 0.045, z + 0.045), 'steel', 'graphite', 0.024, grid=(2, 1), bev=0.008)
+
+
+for i_, m_ in enumerate((0, 90, 180, 270)):
+    voll('gabbro_voll%d' % (i_ + 4))(lambda m=m_: kranz(m))
+    voll('gabbro_voll%d' % (i_ + 8))(lambda m=m_: gurt(m))
+voll('gabbro_voll12')(kielplatte)
+
+# ---------------------------------------------------------------- Ironclad: riveted skirts round the vessel of the stern, a plate under the bed. Its inner flank stays bare: the doors of the other bank hang there
+E_HECK = Skin((-2.10, 1.005, 1.065, 1.065, 2.2), (-1.25, 1.120, 1.140, 1.140, 2.15))
+
+
+def schuerze(a0, a1, n, key, z0=-2.02):
+    """`z0` = its rear edge: on the back it ends in front of the rudders"""
+    m = (z0 - 1.335) / 2
+    sheet(E_HECK, (a0, a1), (wellen(z0, 0.075, n), -1.335), key, th=0.024, grid=(n * (1 if COARSE else 3), 1 if COARSE else 5), rim=0 if COARSE else 0.050, bev=0.009, rivets=0.19, size=0.012)
+    fuss(E_HECK, tuple(a0 + (a1 - a0) * (i + 0.5) / n for i in range(n)), -1.44, 0.80)
+    for z in () if COARSE else (-1.445, 2 * m + 1.50):
+        ply(E_HECK, (a0 + 3, a1 - 3), (z - 0.032, z + 0.032), 'dark', 'graphite', 0.026, grid=(n * 2, 1), bev=0.006)
+    for i in range(n) if Q else ():
+        put(lathe([(0, 0), (0.088, 0), (0.088, 0.026), (0.056, 0.036), (0, 0.040)], by(8, 18, 28), E_HECK.frame(a0 + (a1 - a0) * (i + 0.5) / n, m + 0.03, 0.0) @ TOY), 'hull' if key == 'hull2' else 'hull2', bev=0.005)
+
+
+voll('ironclad_voll4')(lambda: kessel(149, 211, -1.05, -0.35, 5, 'hull2'))
+voll('ironclad_voll5')(lambda: schuerze(114, 246, 5, 'hull'))
+voll('ironclad_voll6')(lambda: schuerze(25, 68, 2, 'hull2', -1.86))
+voll('ironclad_voll7')(lambda: schuerze(-68, -25, 2, 'hull2', -1.86))
+
+# ---------------------------------------------------------------- Widder: a throat of hooks between the collar and the shields, armour under the belly
+W_KEHLE = Skin((1.95, 1.068, 1.155, 1.155, 2.85), (2.40, 1.066, 1.126, 1.126, 3.0))
+
+
+def kehle(m):
+    sheet(W_KEHLE, (m - 43.8, m + 43.8), (2.035, 2.335), 'hull2', th=0.022, grid=(8, 1), rim=0.045, bev=0.008, rivets=0.20, size=0.011)
+    fuss(W_KEHLE, (m - 30, m, m + 30), 2.18, 0.82)
+    n = by(3, 6, 6)
+    for i in range(n):
+        put(box(0.100, 0.040, 0.20, W_KEHLE.frame(m - 35 + 70 * i / (n - 1), 2.18, 0.016), (0.36, 0.80)), 'hull' if i % 2 else 'steel', 'own' if i % 2 else 'graphite', 0.007 if Q else 0)
+
+
+for i_, m_ in enumerate((0, 90, 180, 270)):
+    voll('widder_voll%d' % (i_ + 6))(lambda m=m_: kehle(m))
+voll('widder_voll10')(lambda: panzer(134, 226, -0.18, 1.84, 8))
+voll('widder_voll11')(lambda: panzer(131, 229, -2.05, -0.25, 7))
+
+# ---------------------------------------------------------------- Kestrel: a gorget of four pointed scales over its waist, a breastplate under the bow
+K_HALS = rund((0.70, 1.072), (1.00, 1.090), (1.38, 1.080))
+K_BRUST = Skin((1.30, 1.050, 1.000, 1.000, 2.0), (2.00, 1.085, 1.025, 1.025, 2.0), (2.90, 0.900, 0.925, 0.925, 2.0))
+
+
+def halsberge(m, half):
+    """dark plate, straight in front, on it a scale that points aft like those of the flaps behind it"""
+    sheet(K_HALS, (m - half, m + half), (spitz(0.76, 0.06), 1.140), 'hull2', th=0.016, grid=(8, 3), rim=0.045, bev=0.005, rivets=0.17, size=0.008)
+    fuss(K_HALS, (m - half * 0.66, m + half * 0.66), 1.02, 0.72)
+    ply(K_HALS, (m - half + 2.5, m + half - 2.5), (spitz(0.80, 0.10), 1.112), 'hull', th=0.014, grid=(8, 2), bev=0.004, rivets=0.17)
+    for q in SIDES:
+        gill(K_HALS, m + q * half * 0.46, 1.005, 0.27, 0.15, by(3, 5, 5), 0.015)
+    ply(K_HALS, (m - 2.2, m + 2.2), (0.85, 1.10), 'steel', 'graphite', 0.010, 0.024, grid=(1, 1))
+
+
+def brustplatte():
+    sheet(K_BRUST, (159, 201), (spitz(1.42, 0.16), spitz(2.82, -0.16)), 'hull2', th=0.016, grid=(4, 5), rim=0.042, bev=0.005, rivets=0.18, size=0.008)
+    for z in (1.78, 2.46):
+        fuss(K_BRUST, (168, 192), z, 0.72)
+    for i, z in enumerate((1.60, 1.96, 2.32)):
+        ply(K_BRUST, (164 + i, 196 - i), (spitz(z, 0.10), spitz(z + 0.30, 0.10)), 'hull', th=0.014, grid=(4, 1), bev=0.004, rivets=0.16)
+
+
+voll('kestrel_voll3')(lambda: halsberge(49.5, 36.5))
+voll('kestrel_voll4')(lambda: halsberge(-49.5, 36.5))
+voll('kestrel_voll5')(lambda: halsberge(135, 41))
+voll('kestrel_voll6')(lambda: halsberge(225, 41))
+voll('kestrel_voll7')(brustplatte)

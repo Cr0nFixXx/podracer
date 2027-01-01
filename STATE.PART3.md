@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 36
+**Session Number:** 37
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -87,6 +87,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU (Issues 46, 63)*
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
+   - [ ] *3ZZJ: Keine schwebenden Klappen, wenn die Karosserie abgenommen ist (Issue 53, 01.01. 06:28), zuerst Nautil, dann alle Racer*
+   - [ ] *3ZZI: „Vollverkleidung“ schließt die Triebwerke wirklich: sechs Racer, gemessen (Issue 53, 01.01. 02:20)*
    - [x] *3ZZE: Große, eigene Klappen, mehr Karosserie mit „Vollverkleidung“, mehr Innenleben (Issue 53, 01.01. 02:20)*
 
 ## Regeln (Nachträge):
@@ -113,9 +115,15 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZH
+**Step:** 3ZZI
 
-**Status:** `VERIFIED` für `e195e94` (3ZZG und 3ZZH). Offen: die Bestätigung des Auftraggebers in Issue 64, dass es auf seinem Host läuft, und sein Urteil zu 3ZZE in Issue 53.
+**Status:** `PENDING_CHECKS` für den Commit `THIS` (3ZZI). Danach 3ZZJ.
+
+- **Sitzung 37, Urteil des Auftraggebers (Issue 53, 01.01. 06:28): Go.** „Manche Teile schweben noch. Die Bremsklappen schweben beim Nautil, wenn keine Karosserie angelegt ist. Ansonsten siehts gut aus. mach weiter.“ Erst der Fehler (3ZZJ), dann Vanta, CODEX, GPT und VORTEX.
+- **Sitzung 37, 3ZZI, Vollverkleidung:** 40 neue Bleche in `schwingen.py` für Helix, Widder, Gabbro, Boreas, Kestrel und Ironclad. Gemessen mit dem neuen `tools/ci/podsCover.ts`: vorher 44 bis 75 % geschlossen, jetzt 72 bis 91 %. Ab Werk ändert sich kein Umriss. [Bericht](docs/verlauf/teil3/2027-01-01-vollverkleidung.md)
+- **Sitzung 37, 3ZZI, Grenze des Helix und Ironclad:** Beide Bänke teilen sich die Bleche, die Klappen sind gespiegelt. Mehr als 72 und 73 % geht erst mit gespiegelten Blechen je Bank.
+- **Sitzung 37, 3ZZE, Bildrate auf „Ultra“ nachgeholt:** neu 44,7 und 48,4 ms, alt 51,2 und 47,4 ms, alle vier am selben Zielpunkt. Kein Rückschritt nachweisbar.
+- **Sitzung 37, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. **Falle:** Blender liest auf der GPU-Maschine aus `/root/bl/src/assets/pods/blender`, einer eigenen Kopie. Nach jeder Änderung dorthin **und** nach `/root/work` übertragen.
 
 - **Sitzung 36, 3ZZG (Issue 64), kein Rennen, keine Vorschau:** Am Host gemessen: 247 von 260 Dateien da (119,0 MiB), 13 fehlten (51,1 MiB), alle am Ende der Namensreihe (`tatooine.1` bis `.10`, `triebwerk.*`). Die Grenze gilt also für den **ganzen** Bau, nicht je Datei. Die Aufteilung aus Issue 57 (3ZZ) traf die Ursache nicht. Mit WebGL2 hat der Fehler nichts zu tun.
 - **Sitzung 36, 3ZZG, Lösung:** neu `tools/kitPack.mjs` (packen, im Bau) und `src/game/kitPack.ts` (entpacken, im Spiel). Netze werden über gemeinsame Kanten vorhergesagt, verlustfrei. Bausätze 133 auf 63 MiB, `dist/` 171 auf 101 MiB. Der Bau vergleicht jedes der 1.122 Teile mit dem Original. Zwischenspeicher `node_modules/.cache/podracer-bausaetze`, erster Bau rund 60 s, danach 20 s.
@@ -271,9 +279,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, großen Klappen und Vollverkleidung, der alte Entwurf bleibt als Look „Klassik“.
-2. **Antwort in [Issue 64](https://github.com/Cr0nFixXx/podracer/issues/64) lesen:** Startet das Rennen auf dem echten Host? Sonst dort wieder alle Dateien einzeln abfragen, wie im [Bericht](docs/verlauf/teil3/2027-01-01-bau-passt-auf-den-host.md).
-3. **Bildrate** von 3ZZE auf „Ultra“, sobald andere weniger als 8 GB Grafikspeicher belegen (`paar27.sh 6cacf66 8a98945 "neu alt" ultra`, rund 7 min). „Hoch“ ist gemessen, kein Rückschritt nachweisbar.
+1. **Pflichtprüfung** für 3ZZI (`THIS`), Ergebnis unter CHECKS eintragen.
+2. **3ZZJ, schwebende Klappen:** Jede Klappe jedes Racers bei abgenommener Karosserie (`trim` `01110`) auf Halt prüfen, Lagerböcke an das Triebwerk bauen, Test erweitern.
+3. **Vanta, CODEX, GPT und VORTEX** als eigene Entwürfe mit nacktem Unterbau, großen Klappen und Vollverkleidung. Der alte Entwurf bleibt als Look „Klassik“.
 
 #### Neue Anweisungen vom User
 
@@ -302,6 +310,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 37, 3ZZI:** `schwingen.py` (40 Bleche, feineres Netz der Ironclad-Platten), `triebwerk.json` (43 Teile neu gebacken), `podCells3.ts` (sechs Baupläne), `styleChoices.ts` (`COVERED`), `pods-baseline.json` (nur der Ironclad), `unitPods.ts` (ein Test), neu `tools/ci/podsCover.ts`, Bericht mit Bild, `docs/regeln/pods.md`.
 - **Sitzung 36, 3ZZH:** Merge von Teil 2, dazu `showroom.ts`, `PodPreview.tsx`, `podScuffs.ts` (Kommentar), `tools/harness/pods.ts`, `tools/harness/lineup.ts`, `PART3.AGENT.HANDOFF.md`.
 - **Sitzung 36, 3ZZG:** neu `tools/kitPack.mjs`, `src/game/kitPack.ts`. `tools/kitAssets.mjs`, `tools/build.mjs`, `src/game/kitFile.ts`, `kits.ts`, `rockParts.ts` (Teil 2, siehe CURRENT STEP), `forge/cast.ts`, `unitPods.ts` (zwei Tests erneuert, einer neu).
 - **Sitzung 35, 3ZZE:** neu `schwingen.py`, `innenleben.py`, ADR 0035, Bericht mit drei Bildern. `triebwerk.py` (Backliste), `bauart.py`, `block_a.py`, `block_b.py` (alte Klappen entfernt, Federn des Starling), `werkbank.py` (`ALLES`), `triebwerk.json` (54 Teile neu, zwei entfernt), `podCells3.ts` (elf Baupläne), `podCellShop.ts` (`cover`), `podTrim.ts`, `forge/cast.ts` (`castMiddle`), `styleChoices.ts` (`COVERED`), `StyleParts.tsx`, `podHulls.json` und `pods-baseline.json` (zwölf Racer), `tools/ci/pods.ts` (zwei Grenzen), `unitPods.ts` (drei Tests neu, drei erweitert), `docs/regeln/pods.md`.
@@ -364,6 +373,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| | 3ZZI | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 06:58 | 3ZZI | Arbeitsstand | Gruppen `Blender`, `Karosserie`, `Anbauteile`, `Bruchteile`, `Klappen:`, `Zellen`, `Varianten`, `Fernstufe`, `Anbauten`, `night lights`, Audit des Ironclad | PASS | erster Lauf des Audits FAIL: 652.156 statt 650.000 Dreiecke, Netz der Platten danach gröber |
+| 01.01. 06:55 | 3ZZI | Arbeitsstand | Test `Vollverkleidung:`, Gegenprobe mit den alten Blechlisten | PASS | alt fällt durch (Helix 40 %), neu mindestens 67 % |
+| 01.01. 06:40 | 3ZZE | `8a98945` | Bildrate „Ultra“ gegen `6cacf66`, je zwei Läufe (`paar27.sh`) | PASS | neu 44,7 und 48,4 ms, alt 51,2 und 47,4 ms, gleicher Zielpunkt |
 | 01.01. 06:14 | 3ZZG | `e195e94` | `gates.sh` am Stück, CPU-Maschine | PASS | 638 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 06:07 | 3ZZG | `e195e94` | Nachgestellter Host mit 119 MiB (`host64.mjs`), Strecken `reef`, `oovo`, `canopy` | PASS | je ein Rennen gefahren, keine Datei fehlt, keine Meldung. Erster Lauf von `canopy` lief nach 170 s in mein Zeitlimit (Shader, hohe Last), Wiederholung mit 360 s nach 176 s fertig |
 | 01.01. 05:58 | 3ZZE | `8a98945` | Bildrate „Hoch“ gegen `6cacf66`, je zwei Läufe (`paar27.sh`) | PASS | neu 36,3 und 36,4 ms, alt 31,8 und 53,2 ms: kein Rückschritt nachweisbar, die Fremdlast überwiegt |
@@ -587,13 +600,14 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `e195e94`, Bildrate der großen Klappen
+- `THIS` 3ZZI: Vollverkleidung für sechs Racer, gemessen statt geschätzt
+- `660e978` Quittung für `e195e94`, Bildrate der großen Klappen
 - `e195e94` 3ZZG: Packen dauert 41 statt 75 s, gleiche Größe
 - `84268c9` 3ZZG: Bausätze mit einer Dateiendung, die der Host nachweislich ausliefert
 - `cf1c1e3` Quittung für `8a7e263`, ADR 0036, Bericht
 - `8a7e263` 3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU, die Vorschau nennt den wirklichen Fehler
 - `960bb10` 3ZZG: Bausätze als Netze gepackt, der Bau ist 101 statt 171 MiB groß (Issue 64)
-- `THIS` Quittung für `8a98945`
+- `a3d915c` Quittung für `8a98945`
 - `8a98945` 3ZZE: Füße für alle Zusatzbleche, 3ZZF: Lampenfarbe (Issue 61)
 - `3d8aa13` 3ZZE: Große Klappen, Vollverkleidung, Innenleben (Pflichtprüfung nicht bestanden, zwei Modultests)
 - `6cacf66` Quittung für `472139d`, Rundenfahrt `reef`

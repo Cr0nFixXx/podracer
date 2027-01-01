@@ -1041,6 +1041,23 @@ export function podTests({ test, ok, eq }: Bench) {
     }
     for (const id of OWN.filter(q => !COVERED[q])) { const W = worn(id, ''), A = worn(id, '04440'); eq(tris(A), tris(W), `${id} has no extra sheets:`); for (const B of [W, A]) B.owned.forEach(g => g.dispose()); }
   });
+  test('Vollverkleidung: bolted on everywhere it closes the engine together with the flaps, and nothing of the machinery comes through a sheet', () => {
+    const A = 96, DZ = 0.05, v = [0, 1, 2].map(() => new THREE.Vector3()), p = new THREE.Vector3(), cell = (a: number, z: number) => Math.floor((((a / (2 * Math.PI) + 0.5) % 1) + 1) % 1 * A) * 1000 + Math.floor(z / DZ) + 500;
+    /** points spread over the faces of a geometry: cell round the axis and along it, radius */
+    const walk = (q: THREE.BufferGeometry, dens: number, f: (c: number, r: number) => void) => { const P = q.attributes.position, I = q.index!; for (let i = 0; i < I.count; i += 3) {
+      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(P, I.getX(i + k)); const ax = v[1].x - v[0].x, ay = v[1].y - v[0].y, az = v[1].z - v[0].z, bx = v[2].x - v[0].x, by = v[2].y - v[0].y, bz = v[2].z - v[0].z, n = Math.max(2, Math.min(1500, Math.ceil(Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) / 2 * dens)));
+      for (let k = 0; k < n; k++) { let u = (k * 0.754877) % 1, w = (k * 0.56984) % 1; if (u + w > 1) { u = 1 - u; w = 1 - w; } p.copy(v[0]).multiplyScalar(1 - u - w).addScaledVector(v[1], u).addScaledVector(v[2], w); f(cell(Math.atan2(p.x, p.y), p.z), Math.hypot(p.x, p.y)); } } };
+    for (const id of Object.keys(COVERED)) {
+      const spec = podLayout(PODS.find(q => q.id === id)!).engines[0].spec, C = cellOf(id)!, on = engineGeo({ ...spec, trim: '04440' }, 40), off = engineGeo({ ...spec, trim: '01110' }, 40), closed = new Set<number>(), bare = new Map<number, number>(); let lo = Infinity, hi = -Infinity;
+      const under = (c: number, r: number) => { if (r > (bare.get(c) ?? 0)) bare.set(c, r); }; for (const [, q] of off.parts) walk(q, 1500, under); for (const b of off.breakParts) if (!isSheet(b.id)) for (const [, q] of b.parts) walk(q, 1500, under);
+      for (const b of on.breakParts.filter(q => isSheet(q.id))) {
+        const top = new Map<number, number>(); for (const [k, q] of b.parts) walk(q, 2500, (c, r) => { const z = ((c % 1000) - 499.5) * DZ, a = ((Math.floor(c / 1000) + 0.5) / A - 0.5) * 2 * Math.PI; if (r > 0.86 * C.skin.r(a, z)) { closed.add(c); lo = Math.min(lo, c % 1000); hi = Math.max(hi, c % 1000); } if (k.startsWith('hull') && r > (top.get(c) ?? 0)) top.set(c, r); });
+        if (b.id.includes('_voll')) for (const [c, r] of top) ok((bare.get(c) ?? 0) < r + 0.02, `${id}, ${b.id}: ${(((bare.get(c) ?? 0) - r) * 100).toFixed(1)} cm come through at ${((Math.floor(c / 1000) + 0.5) / A * 360 - 180).toFixed(0)}°, z ${(((c % 1000) - 499.5) * DZ).toFixed(2)}`);
+      }
+      for (const f of C.flaps) if (f.drive !== 'ruder') { const [z0, z1] = [f.z0, f.z1].map(z => (typeof z === 'number' ? z : z(f.at))); for (let z = z0 + DZ / 2; z < z1; z += DZ) for (let a = f.at - f.half; a <= f.at + f.half; a += Math.PI / A) closed.add(cell(a, z)); }
+      const n = [...closed].filter(c => c % 1000 >= lo && c % 1000 <= hi).length / (A * (hi - lo + 1)); ok(n > 0.64, `${id}: only ${(n * 100).toFixed(0)} % closed`);
+    }
+  });
   test('Innenleben: every racer with an architecture of its own carries its own groups of pumps, bottles, actuators and lines', () => {
     for (const id of OWN) { const name = `${BODIES[id]}_innen`; ok(hasCast(name), `${id}: no part ${name}`); const n = [0, 1].map(step => cast(name, step as 0 | 1).reduce((m, c) => m + c.geo.index!.count / 3, 0)); ok(n[1] > 2000 && n[0] < n[1] * 0.45, `${id}: ${n[0]} and ${n[1]} triangles`); }
   });
