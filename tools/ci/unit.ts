@@ -3,11 +3,13 @@ import { NextPost } from '../../src/game/render/pipeline';
 import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
 import { gatherHerds } from '../../src/game/render/herd';
 import { footing, MOON, moonPosts } from '../../src/game/courses/moon';
+import { ilumPosts } from '../../src/game/courses/ilum';
+import { courseLand } from '../../src/game/courses';
 import { berthsOf } from '../../src/game/courses/tide';
 import { reefHood, shaftFor } from '../../src/game/courses/tidePiers';
 import { cutClean, insideCave } from '../../src/game/caveCut';
 import { backOff, dividesOf, pillarRings, pillarsOf, pushOut } from '../../src/game/caveWall';
-import { SEEN, sightOf } from '../../src/game/courses/sight';
+import { linesOf, SEEN, sightOf } from '../../src/game/courses/sight';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
 import { gladeOn, hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
 import { edgeOf, riverGeometry } from '../../src/game/river';
@@ -151,7 +153,7 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGACY_WIDTHS, ARM_ROOF, MINE_ROOF, TUBE_ROOF, WIDE_GAP } from '../../src/game/trackBuilder';
-import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, normalizePad, padValue, rearBindings, type KeyMap, type PadMap } from '../../src/game/keymap';
@@ -6157,7 +6159,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
       let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
       ok(gap >= AMB_CLEAR - 0.01, `${what} a ${it.kind} stands ${gap.toFixed(1)} m from a road`);
       // (a tent and an awning stand half way between the highest and the lowest ground under them, their walls reach below that)
-      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker' || it.kind === 'hut' || it.kind === 'sail' || it.kind === 'cabin' || it.kind === 'tank';
+      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker' || it.kind === 'hut' || it.kind === 'sail' || it.kind === 'tank';
       // (a spatter cone stands on the lowest ground under it, at most CONE_SLOPE × its height below its middle)
       ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - (it.kind === 'cone' ? CONE_SLOPE * it.h + 0.01 : 2.51), `${what} a ${it.kind} (${it.h.toFixed(1)} m high) has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
       // (on Mustafar a camp stands beyond the trench beside every road: all its things LAVA_NEAR metres from every road edge, its middle 8 m more)
@@ -6327,10 +6329,10 @@ test('ambience: Baroonda – glow mushrooms stand in clumps of one big one and u
   }
   ok(steep > 0, 'no mushroom on Baroonda was kept off a steep bank – the rule is not exercised');
 });
-test('ambience: Baroonda, Aquilaris, Ilum and Malastare – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night; on Malastare the faces of the pressure lights in the glow mesh, drawn unlit and so by day too, are no brighter than ≈ 1.0 – a wall in the sun', () => {
+test('ambience: Baroonda, Aquilaris and Malastare – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night; on Malastare the faces of the pressure lights in the glow mesh, drawn unlit and so by day too, are no brighter than ≈ 1.0 – a wall in the sun', () => {
   // (the colours are read off what addAmbience builds: the vertex colours of the glow mesh, and the colour attributes the colour nodes of the instanced lamps and spores read)
   const attrsOf = (root: unknown) => { const out: { itemSize: number; array: ArrayLike<number>; count: number }[] = [], seen = new Set<unknown>(); const walk = (o: unknown, depth: number) => { if (!o || typeof o !== 'object' || seen.has(o) || depth > 40) return; seen.add(o); const a = o as { isInstancedBufferAttribute?: boolean; isNode?: boolean; itemSize: number; array: ArrayLike<number>; count: number }; if (a.isInstancedBufferAttribute) { out.push(a); return; } if (!a.isNode && !Array.isArray(o)) return; for (const v of Object.values(o)) walk(v, depth + 1); }; walk(root, 0); return out; };
-  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle' || AMBIENCE[t.theme] === 'sea' || AMBIENCE[t.theme] === 'crystal' || AMBIENCE[t.theme] === 'refinery')) {
+  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle' || AMBIENCE[t.theme] === 'sea' || AMBIENCE[t.theme] === 'refinery')) {
     const td = trackOf(def.id), group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id}:`;
     const amb = addAmbience(td, group as never, disp, prisonGround(def.id), 1.6, 5381 + td.N); amb.setLight(1);
     const glow = group.children.find(o => o.name === 'ambience:glow') as unknown as { geometry: GPU3.BufferGeometry } | undefined;
@@ -6343,7 +6345,7 @@ test('ambience: Baroonda, Aquilaris, Ilum and Malastare – nothing of their kit
       if (process.env.DEBUG) console.log(`    ${what} ${faces} vertices of the glow mesh that are no ember, ${face.toFixed(2)} at the brightest`);
       ok(faces > 0 && face >= 0.9 && face <= 1.01, `${what} the faces of the pressure lights (unlit, shown the same by day) are ${face.toFixed(2)} bright at the brightest (${faces} vertices)`);
     }
-    for (const name of AMBIENCE[def.theme] === 'jungle' || AMBIENCE[def.theme] === 'crystal' ? ['ambience:lamps', 'ambience:spores'] : ['ambience:lamps']) {
+    for (const name of AMBIENCE[def.theme] === 'jungle' ? ['ambience:lamps', 'ambience:spores'] : ['ambience:lamps']) {
       const o = group.children.find(q => q.name === name) as unknown as { material: { colorNode: unknown } } | undefined;
       ok(o, `${what} no ${name}`);
       const at = attrsOf(o!.material.colorNode); ok(at.length >= 1, `${what} no colour attribute found in the colour node of ${name}`);
@@ -6415,62 +6417,6 @@ test('ambience: Aquilaris – beacons of the fairway line the open main road abo
     const lowB = ambOf(def.id, 0.7).items.filter(q => q.kind === 'beacon'), lowL = lowB.filter(q => q.tint === 0).length, lowR = lowB.length - lowL;
     ok(lowL >= lowB.length * 0.25 && lowR >= lowB.length * 0.25, `${what} at detail 0.7 ${lowL} beacons on the left, ${lowR} on the right`);
     ok(left >= beacons.length * 0.25 && right >= beacons.length * 0.25, `${what} ${left} beacons on the left, ${right} on the right`);
-  }
-});
-test('ambience: Ilum – a camp of crystal prospectors has its two masts, a drill rig and a living capsule on legs; rig and capsule are as much taller or lifted as their foot lies below the road; rig, capsule and crates of ore keep from every road what the camps of the other kits keep; only things of this kit', () => {
-  const CRY = TRACKS.filter(t => AMBIENCE[t.theme] === 'crystal');
-  ok(CRY.length >= 2, `only ${CRY.length} tracks with the kit of Ilum`);
-  for (const def of TRACKS) {
-    const sp = ambOf(def.id), what = `${def.id}:`, rigs = sp.items.filter(q => q.kind === 'rig'), cabins = sp.items.filter(q => q.kind === 'cabin'), ores = sp.items.filter(q => q.kind === 'ore'), steles = sp.items.filter(q => q.kind === 'stele');
-    if (AMBIENCE[def.theme] !== 'crystal') { eq(rigs.length + cabins.length + ores.length + steles.length, 0, `${what} drill rigs, capsules, crates of ore or way crystals on another world –`); continue; }
-    const own = new Set(['mast', 'string', 'fire', 'jar', 'rig', 'cabin', 'ore', 'stele']), alien = sp.items.filter(q => !own.has(q.kind));
-    eq(alien.length, 0, `${what} things of another kit (${[...new Set(alien.map(q => q.kind))].join(', ')}) –`);
-    const td = trackOf(def.id), camps = sp.sites.filter(q => q.kind === 'camp');
-    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${sp.sites.length - camps.length} lookouts, ${rigs.length} rigs, ${cabins.length} capsules (floor ${Math.min(...cabins.map(q => q.h)).toFixed(1)} … ${Math.max(...cabins.map(q => q.h)).toFixed(1)} m), ${ores.length} crates of ore, ${steles.length} way crystals`);
-    ok(camps.length >= 15, `${what} only ${camps.length} camps`);
-    ok(rigs.length >= camps.length * 0.75 && cabins.length >= camps.length * 1.1 && ores.length >= camps.length, `${what} ${rigs.length} rigs, ${cabins.length} capsules and ${ores.length} crates of ore in ${camps.length} camps`);
-    for (const c of camps) {
-      const S = td.paths[c.path].samples, s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank, mine = sp.items.filter(q => sp.sites[q.site] === c);
-      ok(mine.filter(q => q.kind === 'mast').length >= 2 && mine.some(q => q.kind === 'cabin' || q.kind === 'rig'), `${what} the camp at sample ${c.i} has ${mine.filter(q => q.kind === 'mast').length} masts, ${mine.filter(q => q.kind === 'rig').length} rigs and ${mine.filter(q => q.kind === 'cabin').length} capsules`);
-      for (const it of mine) {
-        const dip = Math.max(0, edgeY - it.y);
-        if (it.kind === 'rig') ok(it.h - dip >= RIG_H[0] - 0.01 && it.h - dip <= RIG_H[1] + 0.01, `${what} a rig of the camp at sample ${c.i} is ${it.h.toFixed(1)} m high with its foot ${dip.toFixed(1)} m below the road edge`);
-        if (it.kind === 'cabin') { const f = it.h - Math.min(dip, HUT_LIFT); ok(f >= CABIN_FLOOR[0] - 0.01 && f <= CABIN_FLOOR[1] + 0.01, `${what} a capsule of the camp at sample ${c.i} has its floor ${it.h.toFixed(1)} m above its foot, ${dip.toFixed(1)} m below the road edge`); }
-        if (it.kind !== 'rig' && it.kind !== 'cabin' && it.kind !== 'ore') continue;
-        // (a place in a camp keeps AMB_CLEAR + the radius it claims: 4 m and more for a capsule, 2.6 m for a rig, 0.9 m for a crate)
-        const need = AMB_CLEAR + (it.kind === 'cabin' ? 4 : it.kind === 'rig' ? 2.6 : 0.9);
-        let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
-        ok(gap >= need - 0.01, `${what} a ${it.kind} of the camp at sample ${c.i} stands ${gap.toFixed(1)} m from a road edge (at least ${need.toFixed(1)} m)`);
-      }
-    }
-  }
-});
-test('ambience: Ilum – way crystals line the open main road about every STELE_STEP metres on both sides: STELE_H above the road edge (taller where their foot lies lower), never on a steep bank, a lake, a bridge, a ramp or at a mouth, none nearer than AMB_CLEAR to a road – a lower detail setting leaves them out by pairs, both sides alike', () => {
-  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'crystal')) {
-    const sp = ambOf(def.id), what = `${def.id}:`, steles = sp.items.filter(q => q.kind === 'stele'), td = trackOf(def.id), S = td.main.samples, h = prisonGround(def.id);
-    ok(steles.every(b => b.site === -1) && sp.items.every(q => q.kind === 'stele' || q.site >= 0), `${what} a way crystal that belongs to a site, or a thing of a site without one`);
-    const steep = steles.filter(b => h(b.x, b.z) - b.y > STELE_SLOPE + 0.01);
-    eq(steep.length, 0, `${what} way crystals on a steep bank (${steep.slice(0, 6).map(b => `${(h(b.x, b.z) - b.y).toFixed(1)} m below its middle`).join(' · ')}) –`);
-    let left = 0, right = 0;
-    for (const b of steles) {
-      let j = 0, best = 1e9; for (let i = 0; i < S.length; i++) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; j = i; } }
-      const q = S[j], lat = (b.x - q.x) * q.rx + (b.z - q.z) * q.rz, side = lat < 0 ? -1 : 1, edgeY = q.y - side * q.hw * q.bank, dip = Math.max(0, edgeY - b.y);
-      let mouth = false; for (let d = -32; d <= 32; d += 4) { const m = S[j + d]; if (m && (side < 0 ? m.openL : m.openR)) mouth = true; }
-      ok(!(q.roof > 0) && !q.bridge && !q.lake && q.ramp === 0 && !q.gap && !mouth, `${what} the way crystal at sample ${j} stands at a roof, a bridge, a lake, a ramp or a mouth`);
-      ok(b.y >= edgeY - STELE_DOWN - 0.5 && b.y <= edgeY + STELE_UP + 0.5, `${what} the foot of the way crystal at sample ${j} lies ${(b.y - edgeY).toFixed(1)} m off the road edge`);
-      ok(b.h - dip >= STELE_H[0] - 0.5 && b.h - dip <= Math.max(STELE_H[1], POLE_ROCK + STELE_OVER) + 0.5, `${what} the way crystal at sample ${j} is ${b.h.toFixed(1)} m high with its foot ${dip.toFixed(1)} m below the road edge`);
-      let gap = 1e9; for (const p of td.paths) for (const t of p.samples) { const g = Math.hypot(t.x - b.x, t.z - b.z) - t.hw; if (g < gap) gap = g; }
-      ok(gap >= AMB_CLEAR - 0.01, `${what} the way crystal at sample ${j} stands ${gap.toFixed(1)} m from a road edge`);
-      ok(b.w >= 0 && b.w < 1 && (b.tint === 0 || b.tint === 1), `${what} the way crystal at sample ${j} has the place ${b.w} in the wave and the colour ${b.tint}`);
-      if (side < 0) left++; else right++;
-    }
-    const open = S.filter(q => !(q.roof > 0) && !q.zeroG && !q.gap && q.ramp === 0 && !q.bridge && !q.underpass && !q.lake).length * DS, lowB = ambOf(def.id, 0.7).items.filter(q => q.kind === 'stele');
-    let lowL = 0; for (const b of lowB) { let j = 0, best = 1e9; for (let i = 0; i < S.length; i++) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; j = i; } } if ((b.x - S[j].x) * S[j].rx + (b.z - S[j].z) * S[j].rz < 0) lowL++; }
-    if (process.env.DEBUG) console.log(`    ${def.id}: ${steles.length} way crystals (${left} left, ${right} right; ${lowB.length} at detail 0.7: ${lowL} left, ${lowB.length - lowL} right) on ${open} m of open road – one per ${(open / steles.length).toFixed(0)} m`);
-    ok(steles.length * STELE_STEP >= open * 0.6 && steles.length * STELE_STEP <= open * 1.05, `${what} ${steles.length} way crystals on ${open} m of open road`);
-    ok(left >= steles.length * 0.25 && right >= steles.length * 0.25, `${what} ${left} way crystals on the left, ${right} on the right`);
-    ok(lowB.length >= steles.length * 0.4 && lowB.length <= steles.length * 0.6, `${what} ${lowB.length} of ${steles.length} way crystals at a lower detail setting`);
-    ok(lowL >= lowB.length * 0.25 && lowB.length - lowL >= lowB.length * 0.25, `${what} at detail 0.7 ${lowL} way crystals on the left, ${lowB.length - lowL} on the right`);
   }
 });
 test('ambience: Malastare – a pump station of the methane workers has its two masts and no third, a flare stack whose flame is the only fire of the station, one or two ball tanks on legs and valve crosses; stack and tanks are as much taller or lifted as their foot lies below the road; nothing of a station stands nearer to a road than AMB_CLEAR + its radius; only things of this kit', () => {
@@ -6560,11 +6506,9 @@ test('ambience: the camps of a track are built as at most eight draw calls and f
     const names = group.children.map(o => o.name);
     for (const n of ['ambience:body', 'ambience:glow', 'ambience:pennants', 'ambience:flames', 'ambience:lamps']) ok(names.includes(n), `${what} no mesh ${n}`);
     eq(names.includes('ambience:sparks'), AMBIENCE[def.theme] === 'lava', `${what} the fountains of the spatter cones (only on Mustafar):`);
-    eq(names.includes('ambience:spores'), AMBIENCE[def.theme] === 'jungle' || AMBIENCE[def.theme] === 'crystal', `${what} the spores of the glow mushrooms and the glints of the way crystals (only on Baroonda and Ilum):`);
+    eq(names.includes('ambience:spores'), AMBIENCE[def.theme] === 'jungle', `${what} the spores of the glow mushrooms (only on Baroonda):`);
     const spores = group.children.find(o => o.name === 'ambience:spores') as unknown as { count: number } | undefined, nBig = amb.spots.items.filter(q => q.kind === 'shroom' && q.tint >= 2).length;
-    const nGem = amb.spots.items.filter(q => q.kind === 'stele').length;
     if (spores && AMBIENCE[def.theme] === 'jungle') eq(spores.count, nBig * (d >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6)), `${what} spores of ${nBig} clumps of glow mushrooms:`);
-    if (spores && AMBIENCE[def.theme] === 'crystal') eq(spores.count, nGem * (d >= 0.85 ? STELE_GLINTS : Math.round(STELE_GLINTS * 0.5)), `${what} glints of ${nGem} way crystals:`);
     const sparks = group.children.find(o => o.name === 'ambience:sparks') as unknown as { count: number } | undefined, nCones = amb.spots.items.filter(q => q.kind === 'cone').length;
     if (sparks) eq(sparks.count, nCones * (d >= 0.85 ? CONE_SPARKS : Math.round(CONE_SPARKS * 0.6)), `${what} lumps of lava in the fountains of ${nCones} spatter cones:`);
     for (const o of group.children) {
@@ -8183,6 +8127,26 @@ test('Oovo IV: every post of the station keeps off all roads, off the detention 
     }
     all.forEach((a, i) => all.forEach((b, j) => { if (j > i) ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r, `${id}: ${a.part} and ${b.part} stand in each other`); }));
     const stood = all.filter(p => footing(p, f.heightAt) !== null).length; ok(stood > all.length * 0.6, `${id}: only ${stood} of ${all.length} posts find level ground`);
+  }
+});
+await loadKit('crystal');
+test('Ilum: halls, guard stones, camps and the ship stand on level ground, clear of every way and of each other, and a driver meets them all the way', () => {
+  // (until 2027-01-01 a second set of camps stood here too: prospectors with plain white cut crystals. The two took the ground from each other)
+  const own = new Set(['hallentor', 'schlitzwand', 'windpfeifen', 'wachpfeiler_a', 'wachpfeiler_b', 'zeltlager', 'kuppelzelt', 'lagermast', 'eisbohrer', 'firnmauer', 'lastschlitten', 'eisfrachter']);
+  for (const id of ['crystal', 'prism']) {
+    const td = trackOf(id), f = courseLand(td, makeTerrainField(td, THEMES[td.def.theme], 7, false)), all = ilumPosts(td), S = td.main.samples; ok(AMBIENCE[td.def.theme] === undefined, 'the old camps are gone');
+    for (const p of all) {
+      const K = kitPart(p.part), name = `${id}, ${p.part} at ${p.x.toFixed(0)}/${p.z.toFixed(0)}`; ok(K && own.has(p.part), `${name}: not in the kit of this world`);
+      for (const w of td.paths) for (let i = 0; i < w.samples.length; i += 3) { const s = w.samples[i]; if (!s.gap) ok(Math.hypot(s.x - p.x, s.z - p.z) - s.hw > p.r + 2.5, `${name}: ${(Math.hypot(s.x - p.x, s.z - p.z) - s.hw - p.r).toFixed(1)} m from the edge of a road`); }
+    }
+    all.forEach((a, i) => all.forEach((b, j) => { if (j > i) ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r, `${id}: ${a.part} and ${b.part} stand in each other`); }));
+    const stood = all.filter(p => footing(p, f.heightAt) !== null), n = (part: string) => stood.filter(p => p.part.startsWith(part)).length;
+    if (process.env.DEBUG) console.log(`    ${id}: ${stood.length} of ${all.length} stand · ${[...own].map(k => `${n(k)} ${k}`).join(', ')}`);
+    ok(stood.length > all.length * 0.75, `${id}: only ${stood.length} of ${all.length} find level ground`); ok(n('hallentor') >= 4 && n('zeltlager') >= 8 && n('wachpfeiler') >= 24 && n('eisfrachter') === 1, `${id}: ${n('hallentor')} halls, ${n('zeltlager')} camps, ${n('wachpfeiler')} guard stones, ${n('eisfrachter')} ship`);
+    // and the driver sees them: counted from the seat, land in between included (half the halls stood behind a swell until the yards were cleared)
+    const things = stood.map(p => { const K = kitPart(p.part)!; return { x: p.x, z: p.z, y: footing(p, f.heightAt)!, high: K.size.y * p.k, wide: K.size.x * 2 * p.k, part: p.part }; }); let open = 0, met = 0;
+    for (let i = 0; i < S.length; i += 8) { if (S[i].roof > 0 || S[i].gap) continue; open++; if (sightOf(td.main, i, things, f.heightAt).best >= SEEN) met++; } ok(met > open * 0.77, `${id}: something in view on ${(100 * met / open).toFixed(0)} % of the open road`);
+    for (const t of things.filter(q => q.part === 'hallentor')) { let top = 0; for (let i = 0; i < S.length; i += 4) top = Math.max(top, linesOf(td.main, i, t, f.heightAt)); ok(top > 125, `${id}: a hall at ${t.x.toFixed(0)}/${t.z.toFixed(0)} never fills more than ${top.toFixed(0)} of 720 lines`); }
   }
 });
 await loadKit('aquilaris');

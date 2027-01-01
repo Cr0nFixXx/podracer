@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 75
+**Session Number:** 76
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,6 +129,8 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
+Sitzung 76. Die Arbeit der unterbrochenen Sitzung 75 lag nur auf den Render-Sandboxes (`/root/w74`, `/root/w72`, `/root/chk75`, alle gleich) und ist gesichert (`bdaf8c1`): Bausatz der Kristallwelt (`tools/blender/stille.py`, `ilum.json`), Verteilung `courses/ilum.ts`, Wände und Eiskappe beider Strecken. Zwei Tests waren rot, weil zwei Lagersysteme um denselben Boden stritten. Die alten Kristallsucher mit den glatten weißen Spitzen sind entfernt. Gearbeitet wird in `/root/w76` auf beiden Render-Sandboxes.
+
 Sitzung 75. Keine ungesicherte Arbeit auf den Render-Sandboxes gefunden (`/root/w74` gleich `2dea83e`). Der Prüflauf von `2dea83e` war rot: Seit dem Umbau der Kristallwelt wuchs der „Glasstrauch“ nirgends mehr, stand aber noch im Katalog. Entfernt.
 
 Sitzung 74. Die Arbeit der unterbrochenen Sitzung 73 an **2R (Kristallwelt)** lag nur in `/root/w72` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert, noch ohne Bildprobe. Neue Nachrichten des Auftraggebers: #46 (ganz auf WebGPU setzen, die anderen Agenten anleiten), #48 (halbe Berggeometrien). #56 ist wieder offen (26 Pipelines ohne Namen).
@@ -223,6 +225,11 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/ambience.ts`, `tools/ci/unit.ts`: **Alte Kristallsucher und Wegkristalle von Ilum entfernt** (2RA, 2RB). Was dort steht, kommt nur noch aus `courses/ilum.ts`. Neuer Test: Hallen, Wegsteine, Lager und Schiff stehen eben, frei von jedem Weg und voneinander, und der Fahrer trifft sie auf der ganzen Strecke.
+- `src/game/courses/ilum.ts` (`ilumLand`), `courses/index.ts`: Schneeterrasse unter jeder Halle und jedem Lager. Vorher fand ein Drittel der Teile keinen ebenen Boden und fiel weg.
+- `src/game/buildings/skin.ts` (`rime`), `tools/blender/tatooine.py`, `ilum.json`: hellerer Stein, Raureif auf der Windseite. Die Steine hatten rund 7 % Rückstrahlung und wirkten schwarz.
+- `src/game/flora/species.ts`: keine braunen Flechten mehr auf dem Eis.
+- `docs/verlauf/2027-01-01-wandenden.md`: Messung der freien Wandenden auf allen Strecken, 2.617 vorher, 82 jetzt (#48).
 - `src/game/render/pipeline.ts`, `grade.ts`, `Game.ts`: **Splitscreen mit der neuen Kette** (#62). Three.js ordnet Renderobjekte nach Bildziel, nicht nach Ansicht. Beide Hauptbilder teilten sich den Platz, trugen aber verschiedene Kontexte und warfen sich gegenseitig die Shader weg. Jede Ansicht hat jetzt eine eigene Ausgabeliste (`PostEnv.shared`). Gemessen auf `magma`, „Hoch“, Radeon Pro VII: 49 statt 3.040 ms je Bild, 0 statt 183 Shader-Neubauten.
 - `tools/harness/game.ts`: `split` startet zwei Spieler.
 - `src/game/bench.ts`, `Game.ts` (`nameMaterials`): Materialien ohne Namen heißen nach ihrem Bauteil, damit der Messlauf spät gebaute Shader benennen kann (#56).

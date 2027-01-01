@@ -4,6 +4,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { calmGloss } from '../render/surface';
+import { WIND_DIR } from '../seaState';
 import { LeafMaterial } from '../flora/material';
 import { gustAt, WIND } from '../flora/wind';
 import { detailNormalTexture, macroTexture } from '../textures';
@@ -17,7 +18,7 @@ type N = any;
 /** `go`: 0 = the start lights are red, 1 = green. The game sets it once per picture. */
 export const STARTLIGHT: { value: number } & N = uniform(0);
 
-interface Weather { /** what lies on ledges, linear */ on: [number, number, number]; /** how much of it */ cover: number; /** colour the runs below a joint take on (factor) */ run: [number, number, number]; streak: number; /** ground under chipped paint */ bare: [number, number, number]; /** roughness of what lies on top */ soft: number }
+interface Weather { /** what lies on ledges, linear */ on: [number, number, number]; /** how much of it */ cover: number; /** colour the runs below a joint take on (factor) */ run: [number, number, number]; streak: number; /** ground under chipped paint */ bare: [number, number, number]; /** hoarfrost on the sides that face the wind, 0 … 1 */ rime?: number; /** roughness of what lies on top */ soft: number }
 const WEATHER: Record<string, Weather> = {
   desert: { on: [0.4, 0.29, 0.18], cover: 0.8, run: [0.62, 0.42, 0.28], streak: 0.55, bare: [0.24, 0.15, 0.1], soft: 0.95 },
   ice: { on: [0.78, 0.82, 0.87], cover: 1, run: [0.6, 0.66, 0.74], streak: 0.35, bare: [0.3, 0.3, 0.31], soft: 0.7 },
@@ -26,7 +27,7 @@ const WEATHER: Record<string, Weather> = {
   jungle: { on: [0.062, 0.08, 0.02], cover: 0.95, run: [0.42, 0.44, 0.32], streak: 0.36, bare: [0.16, 0.12, 0.08], soft: 0.9 },
   aquilaris: { on: [0.5, 0.49, 0.43], cover: 0.4, run: [0.52, 0.5, 0.36], streak: 0.6, bare: [0.22, 0.27, 0.24], soft: 0.85 },
   oovo: { on: [0.12, 0.12, 0.118], cover: 0.75, run: [0.7, 0.7, 0.71], streak: 0.2, bare: [0.3, 0.3, 0.31], soft: 0.98 },
-  crystal: { on: [0.72, 0.77, 0.84], cover: 0.95, run: [0.6, 0.66, 0.78], streak: 0.3, bare: [0.3, 0.3, 0.34], soft: 0.62 },
+  crystal: { on: [0.72, 0.77, 0.84], cover: 0.95, run: [0.6, 0.66, 0.78], streak: 0.3, bare: [0.3, 0.3, 0.34], soft: 0.62, rime: 0.8 },
 };
 WEATHER.mesa = WEATHER.desert;
 
@@ -51,12 +52,18 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   col = col.mul(oneMinus(mask.y.mul(0.6)));
   const lie = smoothstep(0.4, 0.88, up.add(b.r.sub(0.5).mul(0.6)).add(mask.y.mul(0.3))).mul(w.cover).mul(plain).mul(oneMinus(mask.z.mul(0.86))); // (`mask.z`: driven over every lap, nothing settles there. Set in bridgework.ts)
   col = mix(col, vec3(...w.on).mul(b.g.mul(0.4).add(0.8)), lie);
+  // hoarfrost grows against the wind: on the sides that face it, from the foot up, along edges and out of every joint
+  let ice: N = float(0);
+  if (w.rime) {
+    const face = normalize(normalWorldGeometry).xz.dot(vec2(...WIND_DIR).negate()).mul(0.5).add(0.5), grow = b.r.mul(0.4).add(a.g.mul(0.3)).add(fine.a.mul(0.14)).add(face.mul(0.3)).add(mask.x.mul(0.1)).add(mask.y.mul(0.16));
+    ice = smoothstep(0.56, 0.84, grow).mul(wall).mul(plain).mul(w.rime).mul(mix(float(0.45), float(1), stone)); col = mix(col, vec3(...w.on).mul(fine.a.mul(0.34).add(0.7)), ice);
+  }
   const pic = texture(atlas, p); col = mix(col, pic.rgb.mul(a.g.mul(0.35).add(0.72)), sign);
   col = mix(col, vec3(0.02), light); // (a lamp shines, it is not painted white: red turned pink in the sun)
   mat.colorNode = vec4(col, 1);
-  const metalness = clamp(max(metal, wear.mul(0.7)).mul(oneMinus(lie)).mul(oneMinus(drip.mul(0.55))), 0, 1); mat.metalnessNode = metalness;
+  const metalness = clamp(max(metal, wear.mul(0.7)).mul(oneMinus(lie)).mul(oneMinus(ice)).mul(oneMinus(drip.mul(0.55))), 0, 1); mat.metalnessNode = metalness;
   const tilt = fine.xy.mul(2).sub(1).mul(mix(float(0.22), float(0.75), stone)).add(vec2(joint.mul(off).mul(0.4), 0)).add(a.rg.sub(0.5).mul(plaster).mul(0.34));
-  mat.roughnessNode = calmGloss(clamp(mix(tint.a.add(fine.a.sub(0.5).mul(0.3)).add(drip.mul(0.12)).sub(mask.x.mul(metal).mul(0.08)), float(w.soft), lie), 0.09, 1), tilt);
+  mat.roughnessNode = calmGloss(clamp(mix(tint.a.add(fine.a.sub(0.5).mul(0.3)).add(drip.mul(0.12)).sub(mask.x.mul(metal).mul(0.08)), float(w.soft), max(lie, ice)), 0.09, 1), tilt);
   mat.normalNode = normalMap(vec4(tilt.mul(plain).mul(0.5).add(0.5), 1, 1));
   mat.aoNode = oneMinus(mask.y.mul(0.5));
   // 0 steady, 1 start lights, 2 warning lamps that turn, 3 fire
