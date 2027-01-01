@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `8a98945` (3ZZE Große Klappen, Vollverkleidung, Innenleben und 3ZZF Lampenfarbe, 01.01. 04:40): `gates.sh` am Stück grün, 634 Modultests, keine Ausnahme. Davor `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `8a7e263` (3ZZG Bausätze als Netze gepackt, Issue 64, und 3ZZH Merge von Teil 2 `4ec521d`, nur noch WebGPU, 01.01. 05:43): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a98945` (3ZZE Große Klappen, Vollverkleidung, Innenleben und 3ZZF Lampenfarbe, 01.01. 04:40): `gates.sh` am Stück grün, 634 Modultests, keine Ausnahme. Davor `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -84,8 +84,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
    - [x] *3ZZC: Rammbug des Widders aus Blender*
    - [x] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
-   - [ ] *3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU (Issues 46, 63)*
-   - [ ] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
+   - [x] *3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU (Issues 46, 63)*
+   - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZE: Große, eigene Klappen, mehr Karosserie mit „Vollverkleidung“, mehr Innenleben (Issue 53, 01.01. 02:20)*
 
@@ -115,7 +115,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZH
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZH) und `960bb10` (3ZZG). Davor `VERIFIED` für `8a98945` (3ZZE und 3ZZF), das Urteil des Auftraggebers dazu steht in Issue 53 aus.
+**Status:** `VERIFIED` für `8a7e263` (3ZZG und 3ZZH). Das Urteil des Auftraggebers zu 3ZZE steht in Issue 53 aus.
 
 - **Sitzung 36, 3ZZG (Issue 64), kein Rennen, keine Vorschau:** Am Host gemessen: 247 von 260 Dateien da (119,0 MiB), 13 fehlten (51,1 MiB), alle am Ende der Namensreihe (`tatooine.1` bis `.10`, `triebwerk.*`). Die Grenze gilt also für den **ganzen** Bau, nicht je Datei. Die Aufteilung aus Issue 57 (3ZZ) traf die Ursache nicht. Mit WebGL2 hat der Fehler nichts zu tun.
 - **Sitzung 36, 3ZZG, Lösung:** neu `tools/kitPack.mjs` (packen, im Bau) und `src/game/kitPack.ts` (entpacken, im Spiel). Netze werden über gemeinsame Kanten vorhergesagt, verlustfrei. Bausätze 133 auf 63 MiB, `dist/` 171 auf 101 MiB. Der Bau vergleicht jedes der 1.122 Teile mit dem Original. Zwischenspeicher `node_modules/.cache/podracer-bausaetze`, erster Bau rund 90 s, danach 20 s.
@@ -271,8 +271,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 ### NEXT STEP
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, großen Klappen und Vollverkleidung, der alte Entwurf bleibt als Look „Klassik“.
-2. **Bildrate** mit den neuen Teilen auf „Hoch“ und „Ultra“ messen, sobald die Testkarte frei ist (`paar26.sh`).
-3. **Nächster Merge von Teil 2:** `6adefbf` ist dort geprüft (Gefängnismond). Danach `f91edb6` (nur noch WebGPU), sobald geprüft und vom Auftraggeber freigegeben (Issue 46).
+2. **Antwort in [Issue 64](https://github.com/Cr0nFixXx/podracer/issues/64) lesen:** Startet das Rennen auf dem echten Host? Sonst dort wieder alle Dateien einzeln abfragen, wie im [Bericht](docs/verlauf/teil3/2027-01-01-bau-passt-auf-den-host.md).
+3. **Bildrate** von 3ZZE: „Hoch“ läuft (`paar27.sh 6cacf66 8a98945`, Ergebnis `/root/paar26.txt` auf der GPU-Maschine). „Ultra“ erst, wenn andere weniger als 8 GB Grafikspeicher belegen.
 
 #### Neue Anweisungen vom User
 
@@ -363,10 +363,11 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| | 3ZZH | `THIS` | `gates.sh` | PENDING | |
+| 01.01. 05:43 | 3ZZG, 3ZZH | `8a7e263` | `gates.sh` am Stück, CPU-Maschine | PASS | 638 Modultests, alle Strecken, Netz und Builds grün |
+| 01.01. 05:33 | 3ZZH | `8a7e263` | Prüfseite `pods.html` mit zehn Racern, Radeon Pro VII | PASS | WebGPU, keine Meldung |
+| 01.01. 05:30 | 3ZZH | `8a7e263` | Nachgestellter Host mit 119 MiB (`host64.mjs`) | PASS | 245 von 245 Dateien, Vorschau nach 3,7 s, Rennen `boonta` gefahren, keine Meldung |
 | 01.01. 05:27 | 3ZZG | `960bb10` | Nachgestellter Host mit 119 MiB für den ganzen Bau (`host64.mjs`), WebGPU, Radeon Pro VII | PASS | alle 245 Dateien passen, Vorschau auf der Karte nach 3,8 s, Rennen `boonta` gefahren, keine Meldung |
 | 01.01. 05:15 | 3ZZG | `960bb10` | Gruppe `Bausatz`, dazu der Vergleich im Bau | PASS | 3 Tests, 1.122 Teile Byte für Byte gleich |
-| | 3ZZG | `960bb10` | `gates.sh` | PENDING | |
 | 01.01. 04:40 | 3ZZE, 3ZZF | `8a98945` | `gates.sh` am Stück, CPU-Maschine | PASS | 634 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 04:15 | 3ZZE | Arbeitsstand | Hangar im Web-Build (`hangar35.mjs`), WebGPU | PASS | „Vollverkleidung“ nur an den richtigen Steckplätzen, wird gespeichert, keine Meldung |
 | 01.01. 04:05 | 3ZZE | `3d8aa13` | `gates.sh` am Stück, CPU-Maschine | FAIL | zwei Modultests: `Karosserie` (12 Bleche, erlaubt 11) und `Anbauten` (Rückenplatte des Widders 6 cm über dem Triebwerk). Strecken, Netz und Builds grün |
@@ -582,7 +583,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU, die Vorschau nennt den wirklichen Fehler
+- `THIS` Quittung für `8a7e263`, ADR 0036, Bericht
+- `8a7e263` 3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU, die Vorschau nennt den wirklichen Fehler
 - `960bb10` 3ZZG: Bausätze als Netze gepackt, der Bau ist 101 statt 171 MiB groß (Issue 64)
 - `THIS` Quittung für `8a98945`
 - `8a98945` 3ZZE: Füße für alle Zusatzbleche, 3ZZF: Lampenfarbe (Issue 61)
