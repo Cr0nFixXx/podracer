@@ -36,8 +36,10 @@ export function detentionLayout(td: TrackData) {
 type Bay = ReturnType<typeof detentionLayout>[number];
 type Resources = { dispose(): void }[];
 const sides = [-1, 1];
-const dark = 0x202938, graphite = 0x424e61, alloy = 0x93a0aa, white = 0xc6d1cf;
-const rust = 0xcd471a, amber = 0xff962d, ice = 0x8fe6ff, blue = 0x3f9fc1;
+// (plan step 2Q: bare sheet metal and a little worn safety ochre, like the parts of haft.py beside them. They were blue, white and orange, a toy of a prison.
+//  Few windows are lit, and those warm: `blue` is the glass of a dark cell now.)
+const dark = 0x25282c, graphite = 0x4a4f55, alloy = 0x7d8287, white = 0xa3a6a8;
+const rust = 0x94692f, amber = 0xffb469, ice = 0xffe3c4, blue = 0x23282e;
 
 /** The stencil is part of the gate, not a camera overlay. One atlas per course. */
 function gateFace(block: string, resources: Resources) {
@@ -45,17 +47,16 @@ function gateFace(block: string, resources: Resources) {
   const canvas = document.createElement('canvas');
   canvas.width = 1536; canvas.height = 256;
   const c = canvas.getContext('2d')!;
-  c.fillStyle = '#101a24'; c.fillRect(0,0,1536,256);
-  c.fillStyle = '#ff7527'; c.fillRect(10,10,1516,8); c.fillRect(10,238,1516,8);
+  // numbers instead of names (PLAN.WORLDS.md): the block, its roll-call bars and nothing else
+  c.fillStyle = '#1a1c1f'; c.fillRect(0,0,1536,256);
+  c.fillStyle = '#9c6f31'; c.fillRect(10,10,1516,6); c.fillRect(10,240,1516,6);
   for (let j=0; j<6; j++) {
     c.save(); c.translate(22+j*52,42); c.transform(1,0,-0.4,1,66,0);
     c.fillRect(0,0,30,166); c.restore();
   }
-  c.textAlign = 'center'; c.fillStyle = '#e9f7ff'; c.font = '900 138px sans-serif';
-  c.fillText('OOVO IV',765,148);
-  c.fillStyle = '#7eebff'; c.font = 'bold 42px monospace'; c.fillText('D E T E N T I O N',763,207);
-  c.fillStyle = '#e6531a'; c.fillRect(1163,34,334,187);
-  c.fillStyle = '#fff8e3'; c.font = '900 150px sans-serif'; c.fillText(block,1330,181);
+  c.fillStyle = '#d9d2c4'; for (let j = 0; j < 23; j++) c.fillRect(420 + j * 30, 92, 9, (j * 7) % 5 === 0 ? 40 : 72);
+  c.fillStyle = '#9c6f31'; c.fillRect(1163,34,334,187);
+  c.textAlign = 'center'; c.fillStyle = '#17191b'; c.font = '900 190px sans-serif'; c.fillText(block,1330,196);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   resources.push(tex);
@@ -68,7 +69,7 @@ export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, re
   if (!bays.length) return;
   const root = new THREE.Group(); root.name = 'detentionCampus'; parent.add(root);
   const random = mulberry32(407 + td.N);
-  const body = new THREE.MeshStandardMaterial({ metalness: 0.52, roughness: 0.62, emissive: 0x111824 });
+  const body = new THREE.MeshStandardMaterial({ metalness: 0.52, roughness: 0.62, emissive: 0x0b0b0c });
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(1.36) });
   const alarm = new THREE.MeshBasicMaterial({ color: 0xff3216 });
   const face = new THREE.MeshBasicMaterial({ map: gateFace(bays[0].block, resources) ?? null });
@@ -144,8 +145,8 @@ export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, re
         trim(faceX-side*0.41,y0,0,1.18,5.8,23.6,dark);
         for (let cell=-2;cell<=2;cell++) {
           const z0 = cell*4.17;
-          trim(faceX-side*1.03,y0,z0,0.35,5.26,3.56,deck%2 ? 0x2f3944 : 0x384558);
-          lamp(faceX-side*1.27,y0+0.51,z0,0.19,1.36,2.71,random() < 0.24 ? 0x243448 : random()<0.34 ? amber : blue);
+          trim(faceX-side*1.03,y0,z0,0.35,5.26,3.56,deck%2 ? 0x31353a : 0x3b4046);
+          lamp(faceX-side*1.27,y0+0.51,z0,0.19,1.36,2.71,random() < 0.72 ? blue : random() < 0.6 ? amber : 0x5b4a36);
           for (const k of sides) trim(faceX-side*1.43,y0+0.51,z0+k*0.51,0.19,1.69,0.212,dark);
         }
         trim(faceX-side*1.97,y0-3.19,0,4.2,0.71,25.42,alloy);
@@ -200,7 +201,7 @@ export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, re
       trim(side*(wall-7.8),h+4.7,-13.52,6.6,8.8,0.73,rust);
       for (let k=0;k<4;k++) lamp(side*(wall-7.8),h+1.96+k*1.69,-14,4.9,0.34,0.36,amber);
     }
-    overhead(0,h+0.31,0,10.7,0.58,1.63,0xdaedff);
+    overhead(0,h+0.31,0,10.7,0.58,1.63,0xffe8cf);
     if (gate || control) {
       // Sentry bridge with an uninterrupted eye-level strip and a readable block number.
       for (const side of sides) {

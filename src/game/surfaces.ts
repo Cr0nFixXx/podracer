@@ -75,7 +75,7 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'reef', name: 'Riff-Fels', grip: 1, vmax: 1, heat: 1, wake: 'spray', wakeColor: '#dfe8ea', tex: { set: 'reef', kind: 'rock', tile: 9, pal: ['#4e4a40', '#7a7464', '#a49c88'], wet: 0.4 } }),
   // --- Oovo IV ---
   S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.6, kind: 'gravel', tile: 12, pal: ['#4a4c52', '#6e7078', '#96989e'] } }),
-  S({ id: 'deck', name: 'Stationsdeck', grip: 1, vmax: 1, heat: 1, wake: 'none', tex: { set: 'plate', kind: 'oovoRoad', tile: 10, pal: ['#4c5460', '#78828f', '#a8b2be'], metal: 0.35, rough: 0.62, env: 1.2 } }),
+  S({ id: 'deck', name: 'Stationsdeck', grip: 1, vmax: 1, heat: 1, wake: 'none', tex: { set: '', kind: 'oovoRoad', tile: 20, pal: ['#83888f', '#adb2b9', '#dadde0'], metal: 0.35, rough: 0.62, env: 1.2 } }),
   // --- crystal canyons ---
   S({ id: 'crystal', name: 'Kristallfeld', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: '', glint: 0.8, kind: 'crystal', tile: 14, pal: ['#4a3478', '#7a5ab8', '#b494e8'], emissive: '#c87aff', rough: 0.5, env: 1.3 } }),
   S({ id: 'mirror', name: 'Spiegelsee', grip: 0.95, vmax: 1, heat: 0.95, flat: true, liquid: 'mirror', wake: 'spray', wakeColor: '#e8dcff' }),

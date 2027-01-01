@@ -25,6 +25,12 @@ const LONE: Record<string, [string, number][]> = {
   executioner: [['streugut', 1.2], ['bohrwurm', 1.15], ['prallwand', 1.05], ['transporter', 1.05], ['solarfaecher', 1], ['wachnadel', 1.1], ['streugut', 1.1], ['parabol', 1], ['schleuse', 0.95], ['kabelmast', 1]],
 };
 
+/** What is mirrored and how it is lit inside the station (render/room.ts): bare sheet metal and lamps of a tired warm white. With the pale blue of the other
+ *  worlds and walls taken from a dark palette the deck of every tunnel was a black hole. */
+export function stationRoom(): { wall: THREE.Color; floor: THREE.Color; lamp: Record<number, THREE.Color> } {
+  const lamp = (k: number) => new THREE.Color('#ffe2c2').multiplyScalar(k); return { wall: new THREE.Color('#94979b'), floor: new THREE.Color('#7f8387'), lamp: { 1: lamp(1.9), 2: lamp(1.5), 3: lamp(1.25), 4: lamp(1.9), 5: lamp(1.5) } };
+}
+
 const known = new WeakMap<TrackData, Post[]>();
 /** Every post of the station. The same every time. */
 export function moonPosts(td: TrackData): Post[] {

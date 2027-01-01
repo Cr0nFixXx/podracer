@@ -40,7 +40,7 @@ export function lunarSites(td: TrackData, height: TerrainField['heightAt'], clea
 /** Bake solids and luminous inlays separately. Share each structure between sites. */
 export function depotGeometry(station: boolean) {
   const solid: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
-  const hull=0xc5c4b8, steel=0x788699, black=0x252c38, orange=0xc55a21, cyan=0x77d9ff, amber=0xff9430;
+  const hull=0xaeb0ad, steel=0x7b8188, black=0x26292d, orange=0x9a6d31, cyan=0xffe2c2, amber=0xffb063; // (plan step 2Q: `cyan` is the working light, a tired warm white)
   const add = (g: THREE.BufferGeometry, tint: number, lit=false) => {
     const geo = g.index ? g.toNonIndexed() : g;
     if (geo !== g) g.dispose();
@@ -87,7 +87,7 @@ export function depotGeometry(station: boolean) {
     // Two arrays, one folded in maintenance position.
     for (const side of [-1,1]) {
       box(side*13,9,19,1,25,1,steel);
-      for (let i=-2;i<=2;i++) add(new THREE.BoxGeometry(3.8,0.7,8.2).rotateX(side*0.41+0.56).translate(side*13+i*4.2,22,19),0x35456a);
+      for (let i=-2;i<=2;i++) add(new THREE.BoxGeometry(3.8,0.7,8.2).rotateX(side*0.41+0.56).translate(side*13+i*4.2,22,19),0x1c2534);
     }
   } else {
     // An old tug lies nose-down; the fractured stern exposes ribs, split conduits and nozzles.
@@ -127,7 +127,7 @@ export function depotGeometry(station: boolean) {
 }
 
 export function addLunarWorks(sites: Site[], group: THREE.Group, disp: {dispose():void}[], ground: TerrainField['heightAt']) {
-  const materials = [new THREE.MeshStandardMaterial({ vertexColors:true, metalness:0.45, roughness:0.59, emissive:0x141724 }),
+  const materials = [new THREE.MeshStandardMaterial({ vertexColors:true, metalness:0.45, roughness:0.59, emissive:0x0b0b0d }),
     new THREE.MeshBasicMaterial({ vertexColors:true })];
   disp.push(...materials);
   const m = new THREE.Matrix4();

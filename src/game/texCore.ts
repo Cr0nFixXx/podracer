@@ -126,7 +126,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   const gPer = Math.max(32, size >> 1), fPer = Math.max(16, size >> 2);
   // Longitudinal bays of unequal width. Each has its own integer number of
   // plates and offset so the material wraps without shared transverse seams.
-  const industrial = kind === 'oovoRoad' || kind === 'cityRoad' || kind === 'metal' || kind === 'oovoWall';
+  const industrial = kind === 'cityRoad' || kind === 'metal';
   const bays = industrial ? Array.from({ length: size }, (_, x) => {
     const u = x / size, at = u*7 + 0.16*Math.sin(u*Math.PI*6) + 0.071*Math.sin(u*Math.PI*10);
     const col = Math.floor(at);
@@ -199,49 +199,51 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
           r = 0.84 + grain * 0.1 + crack * 0.08 + pit * 0.06 - varnish * 0.14;
           break;
         }
-        case 'oovoRoad': case 'oovoWall': {
-          if (kind === 'oovoRoad') {
-            const { across: gx, col, count, start } = bays[x];
-            const along = v*count + start, gy = along % 1;
-            const seam = Math.min(gx, 1-gx, gy, 1-gy);
-            const pid = N.h(col, Math.floor(along) % count);
-            const f = N.fbm(u, v, 8, 4);
-            const scratch = N.noise2(u, v, 384, 4) > 0.83 ? 1 : 0;
-            // Central ventilated deck grating channel + twin pod tracks
-            const channel = Math.abs(Math.abs(u-0.5)-0.042);
-            const inset = sstep(0.022, 0.016, channel);
-            const vent = (v*32 + (u < 0.5 ? 0 : 0.45)) % 1;
-            const grateSlot = inset * sstep(0,0.11,vent) * sstep(0.57,0.4,vent);
-            const rivet = (Math.hypot(gx - 0.08, gy - 0.08) < 0.02 || Math.hypot(gx - 0.92, gy - 0.08) < 0.02 || Math.hypot(gx - 0.08, gy - 0.92) < 0.02 || Math.hypot(gx - 0.92, gy - 0.92) < 0.02) ? 1 : 0;
-            const groove = sstep(0.022, 0.001, seam);
-            h = 0.61 - groove*0.115 + rivet*0.069 - grateSlot*0.12 + f*0.108 + pid*0.038 - scratch*0.025;
-            t = 0.38 + pid*0.153 + f*0.24 + scratch*0.11 - grateSlot*0.16 - groove*0.091;
-            r = 0.43 + f*0.214 + groove*0.14 + grateSlot*0.19 - scratch*0.081;
-            const edge = Math.min(u, 1 - u) / frayed(N, u, v);
-            if (edge > 0.032 && edge < 0.052) {
-              // (no paint on any road since 2026-12-26, plan step 2C: a beam of bare steel, scuffed)
-              const bare = 0.13 + f * 0.09 + scratch * 0.12; direct = [bare, bare * 1.03, bare * 1.1]; h = 0.42; r = 0.46 + f * 0.2;
-            }
-            if (edge <= 0.032) { const bare = 0.085 + f * 0.05; direct = [bare, bare * 1.05, bare * 1.12]; h = 0.82; r = 0.4; } // (the light strip stands on the rail, not in the ground)
-            break;
+        case 'oovoRoad': {
+          // The deck of the prison station (plan step 2Q): steel plates in a straight grid, as a ship lays them. (Until 2026-12-31 plates of uneven size
+          // in staggered rows, then a scan of them: both read as paving stones.) `natural` = a tile of 20 m on the ground, otherwise one of the whole road.
+          const nx = natural ? 4 : 10, ny = natural ? 4 : 5, wide = natural ? 5 : 5.2, long = natural ? 5 : 10.4; // plates per tile, metres of one plate
+          const cx = Math.floor(u * nx), cy = Math.floor(v * ny), gx = u * nx - cx, gy = v * ny - cy, mx = gx * wide, my = gy * long;
+          const dx = Math.min(mx, wide - mx), dy = Math.min(my, long - my), d = Math.min(dx, dy); // metres to the seams
+          const pid = N.h(cx * 5 + 1, cy * 3 + 2), sort = N.h(cx * 7 + 3, cy * 5 + 9), f = N.fbm(u, v, 6, 5), run = N.noise2(u, v, natural ? 220 : 420, 4), edge = natural ? 1 : Math.min(u, 1 - u);
+          const line = natural ? 0.35 : Math.exp(-Math.pow((u - 0.5) / 0.2, 2)); // (the downdraught of the engines keeps the middle of the road clean and scours it)
+          const seam = sstep(0.055, 0.016, d), bead = sstep(0.05, 0.085, d) * sstep(0.17, 0.12, d);
+          // a lashing point sunk into every corner, its bar lying across
+          const qx = dx - 0.48, qy = dy - 0.48, q = Math.hypot(qx, qy), pot = sstep(0.19, 0.155, q), bar = pot * sstep(0.045, 0.028, Math.abs(qx)), rim = sstep(0.245, 0.215, q) * (1 - pot);
+          // one plate in six is a hatch with four recessed latches, one in eight a grating over a duct
+          const hatch = sort > 0.83 ? 1 : 0, vent = sort < 0.125 ? 1 : 0, inner = d - 0.82, lid = hatch * sstep(0.05, 0.015, Math.abs(inner)), latch = hatch * sstep(0.03, 0.0, Math.max(Math.abs(Math.abs(mx - wide / 2) - wide * 0.22) - 0.19, Math.abs(dy - 1.12) - 0.07));
+          const slot = vent * sstep(0.0, 0.03, inner) * sstep(0.055, 0.03, Math.abs((mx * 5) % 1 - 0.5) * 0.2) * (((my * 1.1) % 1) > 0.12 ? 1 : 0);
+          // raised lozenges against slipping, worn flat where everybody walks. Only where a pixel can show them.
+          let tread = 0; if (natural && !vent && d > 0.26) { const c = 0.17, tx = mx / c, ty = my / c, ix = Math.floor(tx), iy = Math.floor(ty), ax = (tx - ix - 0.5) * c, ay = (ty - iy - 0.5) * c, turn = (ix + iy) & 1 ? 1 : -1, l = (ax + ay * turn) * 0.7071, k = (ay - ax * turn) * 0.7071; tread = sstep(1.05, 0.7, Math.abs(l) / 0.062 + Math.abs(k) / 0.02) * (1 - 0.75 * sstep(0.56, 0.7, f)) * (1 - pot) * (1 - lid); }
+          const scrape = sstep(0.8, 0.93, run) * (0.35 + 0.65 * line), soot = sstep(0.6, 0.78, N.fbm(u + 0.37, v + 0.11, 4, 4)) * (0.35 + 0.65 * line);
+          // moon dust: it lies in the seams, in every recess and along the edges, and nobody sweeps it
+          const dust = clamp01(sstep(0.47, 0.8, f * 0.62 + sstep(0.6, 0.0, d) * 0.2 + sstep(0.16, 0.03, edge) * 0.42 + grain * 0.1) * (1 - 0.72 * line) + Math.max(seam, pot * (1 - bar), slot * 0.5) * 0.55);
+          h = 0.56 - seam * 0.2 + bead * 0.05 - pot * 0.2 + bar * 0.16 + rim * 0.045 - lid * 0.13 - latch * 0.11 - slot * 0.24 + tread * 0.075 + (pid - 0.5) * 0.03 + f * 0.03 - scrape * 0.014 + dust * 0.02;
+          t = 0.44 + (pid - 0.5) * 0.34 + (f - 0.5) * 0.3 + scrape * 0.2 + tread * 0.13 + bead * 0.06 + rim * 0.1 - soot * 0.3 - seam * 0.3 - lid * 0.24 - slot * 0.36 - latch * 0.16;
+          r = 0.5 + f * 0.16 + soot * 0.16 - scrape * 0.14 - tread * 0.1 + seam * 0.14 - line * 0.05;
+          ramp(cols, clamp01(t), col); direct = [col[0] + (0.43 - col[0]) * dust * 0.86, col[1] + (0.422 - col[1]) * dust * 0.86, col[2] + (0.408 - col[2]) * dust * 0.86]; r += (0.95 - r) * dust;
+          if (!natural) {
+            const m = edge; // (no paint on any road since plan step 2C: a beam of bare steel along the rail, straight on a deck)
+            if (m > 0.032 && m < 0.046) { const bare = 0.27 + f * 0.1 + scrape * 0.12; direct = [bare, bare * 1.02, bare * 1.05]; h = 0.42; r = 0.46 + f * 0.2; }
+            if (m <= 0.032) { const bare = 0.2 + f * 0.06; direct = [bare, bare * 1.02, bare * 1.05]; h = 0.82; r = 0.44; }
           }
-          // The tube runs along U. Confine its power lines to recessed strips
-          // instead of emitting blue light from every cell of a Voronoi field.
-          const { across, col, count, start } = bays[y];
-          const run = u*count + start, end = run % 1;
-          const panel = N.h(col, Math.floor(run) % count);
-          const seam = sstep(0.028, 0.001, Math.min(across, 1-across, end, 1-end));
-          const rail = Math.min(Math.abs(v-0.185), Math.abs(v-0.756));
-          const trench = sstep(0.042,0.022,rail);
-          const f = N.fbm(u, v, 8, 4);
-          const strip = (u + (v < 0.5 ? 0.39 : 0)) % 1;
-          const lamp = sstep(0.012,0.004,rail) * Math.max(sstep(0.254,0.235,Math.abs(strip-0.34)),sstep(0.072,0.053,Math.abs(strip-0.784)));
-          h = 0.53 + panel*0.052 + f*0.133 - seam*0.14 - trench*0.083;
-          t = 0.37 + panel*0.24 + f*0.17 - seam*0.15 - trench*0.13 + lamp*0.48;
-          r = 0.38 + f*0.26 + seam*0.19 - lamp*0.18;
-          // Very low reflected light on the adjoining steel, with dark joints.
-          const bounce = (0.014 + 0.034*sstep(0.17,0.017,rail)) * (1-0.68*seam) * (0.63+0.37*panel);
-          e = lamp * 0.57 + bounce;
+          break;
+        }
+        case 'oovoWall': {
+          // Hull plates inside the station's tubes and tunnels: the tube runs along U. Cushions of steel in a straight grid, a run of pipes and one line of
+          // lamps. Their light is part of the picture (`e`): it lies on the plates beside them. (Until 2026-12-31 almost black, all one saw were blue dashes.)
+          const rows = 6, colsN = 4, ry = Math.floor(v * rows), gy = v * rows - ry, along = u * colsN + (ry === 2 ? 0.5 : 0), rx = Math.floor(along), gx = along - rx, pid = N.h(rx % colsN + 3, ry * 5 + 1), f = N.fbm(u, v, 8, 4), run = N.noise2(u, v, 6, 240);
+          const ex = Math.min(gx, 1 - gx), ey = Math.min(gy, 1 - gy), seam = Math.max(sstep(0.016, 0.004, ex), sstep(0.028, 0.008, ey));
+          const duct = ry === 2, lampRow = ry === 5, dome = (1 - Math.pow(Math.abs(2 * gx - 1), 7)) * (1 - Math.pow(Math.abs(2 * gy - 1), 5));
+          const rivet = Math.hypot(Math.min(Math.abs(ex - 0.045), Math.abs(ex - 0.16)) * 3.5, ey - 0.09) < 0.026 ? 1 : 0, leak = sstep(0.66, 0.86, N.noise2(u, v, 90, 5)) * sstep(0.9, 0.2, gy), patchy = sstep(0.55, 0.72, f);
+          h = 0.4 + dome * 0.2 - seam * 0.2 + rivet * 0.07 + (pid - 0.5) * 0.04 + f * 0.03;
+          t = 0.5 + (pid - 0.5) * 0.3 + (f - 0.5) * 0.24 - seam * 0.36 - leak * 0.2 + sstep(0.82, 0.95, run) * 0.1 + rivet * 0.1;
+          r = 0.5 + f * 0.2 + seam * 0.2 - patchy * 0.1;
+          if (duct) { const k = gy * 5, n = Math.floor(k), a = (k - n) * 2 - 1, pipe = Math.sqrt(Math.max(0, 1 - a * a)), cuff = sstep(0.03, 0.014, Math.abs(((u * 8 + N.h(n, 5)) % 1) - 0.5)); h = 0.3 + pipe * 0.34 + cuff * 0.05 - seam * 0.05; t = 0.24 + pipe * 0.2 + (N.h(n, 9) - 0.5) * 0.36 + cuff * 0.22 + (f - 0.5) * 0.16; r = 0.42 + f * 0.2; }
+          // the lamps: strips of 2.3 m in a trough, one in seven is dead
+          const from = Math.abs(v * rows - 5.5), strip = Math.abs(gx - 0.5), dead = N.h(rx % colsN + 17, 4) < 0.15, lamp = lampRow && !dead ? sstep(0.085, 0.06, from) * sstep(0.35, 0.335, strip) : 0, trough = lampRow ? sstep(0.2, 0.15, from) * sstep(0.41, 0.38, strip) : 0;
+          h -= trough * 0.16; t -= trough * 0.22 * (1 - lamp); const reachV = Math.min(from, rows - from), glow = dead && reachV < 0.6 ? 0.25 : 1;
+          e = lamp * 0.85 + 0.3 * glow * Math.exp(-Math.pow(reachV / 1.55, 2)) * (0.45 + 0.55 * (duct ? 0.6 : dome)) * (1 - seam * 0.75) * (0.55 + 0.45 * t * 2);
           break;
         }
         case 'road': case 'mud': case 'lavaRoad': case 'cityRoad': case 'ponton': case 'ice': {
@@ -506,7 +508,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   }
   const out: TexBytes = { map, nrm, rh };
   if (E) {
-    const ec = hexToRgb(emissiveColor || (kind === 'cityRoad' ? '#ff3ad0' : kind === 'crystal' ? '#c87aff' : kind === 'oovoRoad' ? '#3ad8ff' : kind === 'oovoWall' ? '#7cdfff' : '#ff5a10'));
+    const ec = hexToRgb(emissiveColor || (kind === 'cityRoad' ? '#ff3ad0' : kind === 'crystal' ? '#c87aff' : kind === 'oovoRoad' ? '#3ad8ff' : kind === 'oovoWall' ? '#fff8ee' : '#ff5a10'));
     const em = new Uint8Array(size * size * 4);
     for (let i = 0; i < size * size; i++) {
       const ev = E[i], hot = Math.max(0, ev - 0.65) * 0.9; // warm incandescent core boost without blowout

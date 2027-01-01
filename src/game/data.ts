@@ -289,7 +289,7 @@ export const THEMES: Record<string, ThemeDef> = {
     fogColor: '#0a0e18', fogDensity: 0.00035, sunIntensity: 2.6, hemiSky: '#8d8c94', hemiGround: '#4d4a45', exposure: 1.12, // (light of the ringed planet from above, sunlit dust from below: nothing else fills a shadow up here)
     road: 'oovoRoad', wall: 'oovoWall', ground: 'oovoWall',
     palette: { road: ['#4a505a', '#666e79', '#8d96a2'], wall: ['#1a1e28', '#2e3444', '#4a5468'], ground: ['#10141c', '#1a1e28', '#2a3040'] },
-    decor: ['asteroids', 'cells', 'satellites', 'antennas', 'debris'], ambient: 'sparkle', terrain: 'prison', barrierColor: '#3ad8ff',
+    decor: ['asteroids', 'cells', 'satellites', 'antennas', 'debris'], ambient: 'sparkle', terrain: 'prison', barrierColor: '#ffc78c', // (few and warm lights, PLAN.WORLDS.md: it was cyan)
   },
   crystal: {
     id: 'crystal', name: 'Ilum', skyTop: '#1a1a4a', skyHorizon: '#c88ad8', sunColor: '#e0d0ff', sunElev: 18, sunAz: 200, clouds: 0.3,

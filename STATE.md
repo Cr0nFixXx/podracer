@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `5098d12`
+**Last Successful Commit:** `f75a9b0`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 72
+**Session Number:** 73
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -127,7 +127,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2P
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FAILED`
+
+Sitzung 73. Die Arbeit der unterbrochenen Sitzung 72 lag nur in `/root/w72` auf beiden Render-Sandboxes und ist gesichert: Röhren des Gefängnismonds (`courses/moonTube.ts`), Stahldeck, Portale und Lampen in Weiß statt Orange. Ein Modultest ist noch rot (Fuge im Stahldeck).
 
 Sitzung 72. Die Arbeit der unterbrochenen Sitzung 71 lag nur in `/root/w70` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert (`5d88385`): Beginn von **2Q, Gefängnismond** mit 24 eigenen Bauteilen aus Blender (`tools/blender/haft.py`, `haftmond.json`), Verteilung `courses/moon.ts`, schwarzer Himmel mit Asteroidengürtel, Stahldeck. Gearbeitet wird in `/root/w72` auf beiden Render-Sandboxes.
 
@@ -586,9 +588,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T02:12Z | 2P, 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING |  |
-| 2027-01-01T02:08Z | 2P | `THIS` | `gleich.sh` reef 8, 36, 61, 84 %: Bild mit Herden gegen dasselbe Bild ohne (GPU-Sandbox) | PASS | Jedes Teil am selben Platz, Unterschiede nur an Kanten (Glättung). |
-| 2027-01-01T01:53Z | 2P | `THIS` | `runde.mjs reef 20 webgpu high` vorher und nachher (GPU-Sandbox) | PASS | 9,0 auf 21,3 Bilder/s, Zeichnen 103,3 auf 37,9 ms, 2.053 auf 623 Geometrien, Zielpunkt gleich. |
+| 2027-01-01T02:26Z | 2Q | `THIS` | npm run check auf dem gesicherten Arbeitsbaum (CPU-Sandbox) | FAIL | 1 Test: „industrial plates have staggered joints“, `oovoRoad` hat eine durchgehende Fuge (208 Texel in Zeile 0). |
+| 2027-01-01T02:07Z | 2P, 2Q | `f75a9b0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
+| 2027-01-01T02:08Z | 2P | `f75a9b0` | `gleich.sh` reef 8, 36, 61, 84 %: Bild mit Herden gegen dasselbe Bild ohne (GPU-Sandbox) | PASS | Jedes Teil am selben Platz, Unterschiede nur an Kanten (Glättung). |
+| 2027-01-01T01:53Z | 2P | `f75a9b0` | `runde.mjs reef 20 webgpu high` vorher und nachher (GPU-Sandbox) | PASS | 9,0 auf 21,3 Bilder/s, Zeichnen 103,3 auf 37,9 ms, 2.053 auf 623 Geometrien, Zielpunkt gleich. |
 | 2026-12-31T23:03Z | 2P | `5098d12` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 515 Modultests, HTTP 200. |
 | 2026-12-31T22:56Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | gates.sh auf der CPU-Sandbox | PENDING | |
 | 2026-12-31T22:54Z | 2P | `c755bb70de8d68945473476a7074dab84d759def` | `aufweg.js` auf beiden Aquilaris-Strecken, zwölf Ansichten, Ultra (GPU-Sandbox) | PASS | Kein Bau mehr auf einer Brücke, vorher elf Bautypen. 0 Meldungen. |
@@ -953,7 +956,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
+- **`THIS`:** 2Q: Arbeit der unterbrochenen Sitzung 72 gesichert (Röhren und Stahldeck des Gefängnismonds, Zwischenstand).
+- **`f75a9b0`:** 2P, 2Q: Herden auf großen Strecken repariert (Issue #56), Bausätze in Stücken (Issue #57)
 - **`5d88385`:** 2Q: Arbeit der unterbrochenen Sitzung 71 gesichert.
 - **`c755bb70de8d68945473476a7074dab84d759def`:** 2P: Keine Bauten mehr auf Brücken, Strand sandfarben mit Gezeitenpfützen.
 - **`545e7654036ee2de4a36c69725cbe44d162632aa`:** 2LR, 2P: Arbeit der unterbrochenen Sitzung 70 gesichert (Bericht zu Ando Prime, nasser Strand, Seeröhren bei Nacht).

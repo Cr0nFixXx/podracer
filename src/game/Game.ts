@@ -15,6 +15,7 @@ import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
 import { applyTuning } from './render/tuning';
 import { RELIEF, TO_SUN } from './render/surface';
+import { stationRoom } from './courses/moon';
 import { DAYLIGHT } from './render/glacier';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
@@ -298,7 +299,7 @@ export class Game {
     // Next chain: inside a tunnel the surroundings are the tunnel (render/room.ts), not the sky.
     if (gfx.engine === 'next') {
       const c = (h: string, k = 1) => new THREE.Color(h).multiplyScalar(k), lamp = c('#b8ddff', 1.15), cave = c(theme.id === 'oovo' ? '#ffb060' : theme.barrierColor).lerp(new THREE.Color(1, 1, 1), 0.4);
-      this.room = new TunnelRoom(envMap.texture, { wall: c(theme.palette.wall[1], 0.8), floor: c(theme.palette.road[1], 0.8), lamp: { 1: lamp, 2: c('#8fe6e0', 0.9), 3: cave, 4: lamp }, sea: c('#1c6f8c', 0.22) });
+      this.room = new TunnelRoom(envMap.texture, { wall: c(theme.palette.wall[1], 0.8), floor: c(theme.palette.road[1], 0.8), lamp: { 1: lamp, 2: c('#8fe6e0', 0.9), 3: cave, 4: lamp }, sea: c('#1c6f8c', 0.22), ...(theme.id === 'oovo' ? stationRoom() : {}) });
       this.scene.environmentNode = this.room.node as THREE.Scene['environmentNode']; this.rockTone.set((courseTones(this.profile.race.trackId)?.wall ?? theme.palette.wall)[1]);
     }
     const endBake = () => { envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose(); pm.dispose(); };

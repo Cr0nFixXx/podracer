@@ -84,6 +84,7 @@ import { seaView, seaWays } from './render/seaView';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { onMoon } from './courses/moon';
+import { moonTube } from './courses/moonTube';
 import { onTide } from './courses/tide';
 import { cutClean, insideCave } from './caveCut';
 import { backOff, dividesOf, pillarRings, pillarsOf, zoneOf } from './caveWall';
@@ -160,12 +161,14 @@ const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', sno
 const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
 const OOVO_GROUND = ['#4a4c52', '#6e7078', '#96989e'];
+/** Sheet metal of the prison station (reflects 0.2 to 0.35, PLAN.WORLDS.md). Lighter than it looks on purpose: what is drawn by a formula takes its palette as linear light. */
+const STATION = { deck: ['#83888f', '#adb2b9', '#dadde0'], hull: ['#858a90', '#babdc1', '#e4e5e6'] };
 export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings, course = ''): TexSpec[] {
   const P = useCourseTones(course) ?? theme.palette, texRes = gfx.texRes, TL = layersFor(theme.id), lres = Math.min(texRes >= 4096 ? 2048 : 1024, texRes);
   // (4096 is the step of the 4K scans: what is drawn by a formula stays at 2048, it has nothing finer to show)
   const drawn = (photo?: string) => (hasPbr(photo) ? texRes : Math.min(2048, texRes));
   const specs: TexSpec[] = [
-    { kind: theme.road, palette: P.road, size: theme.id === 'oovo' ? drawn('plate') : drawn(), seed: 11, photo: theme.id === 'oovo' ? 'plate' : undefined /* (the deck of the prison moon is steel: its painted slabs looked like cobbles) */ }, { kind: theme.wall, palette: P.wall, size: drawn(PHOTO_WALL[theme.wall]), seed: 22, photo: PHOTO_WALL[theme.wall] },
+    { kind: theme.road, palette: theme.id === 'oovo' ? STATION.deck : P.road, size: drawn(), seed: 11 }, { kind: theme.wall, palette: theme.id === 'oovo' ? STATION.hull : P.wall, size: drawn(PHOTO_WALL[theme.wall]), seed: 22, photo: PHOTO_WALL[theme.wall] },
     { kind: theme.ground, palette: theme.id === 'oovo' ? OOVO_GROUND : P.ground, size: drawn(theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id]), seed: 33, emissive: theme.emissiveGround, photo: theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id] },
     { kind: 'gravel', palette: 'gravel' in P ? P.gravel : TL.gravel, size: lres, seed: 57, photo: 'gravel' },
     { kind: 'cracked', palette: TL.basin, size: lres, seed: 68, emissive: TL.basinEmissive, photo: TL.basinEmissive ? undefined : PHOTO_BASIN[theme.id] },
@@ -275,8 +278,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: core && theme.id === 'jungle' ? undefined : wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
-    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
-    emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.95 : 1.35,
+    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#ffe2bd' : '#ff5a10',
+    emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 1.15 : 1.35,
   };
   const wallMat = surfaceMaterial(wallTex, wallOpts);
   let wallBlend: THREE.Material | null = null; // the rock of the walls, alpha-blended by `aFade`: the outer half of a wall cap that runs out onto the land behind it
@@ -345,7 +348,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.terrain === 'prison') {
     const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(MINE_LAMP).multiplyScalar(1.5), side: THREE.DoubleSide });
     const out = rockMat.clone(); out.side = THREE.DoubleSide; out.name = 'mineRidge';
-    const lit = caveMaterial(rockTex, { core, tile: 15, strata: STRATA[theme.id], normalScale: 1.5, light: { color: new THREE.Color(MINE_LAMP).multiplyScalar(caveGain) } }); lit.name = 'mineRock';
+    const lit = caveMaterial(rockTex, { core, tile: 15, strata: STRATA[theme.id], normalScale: 1.5, light: { color: new THREE.Color(theme.id === 'oovo' ? '#ffe8d0' : MINE_LAMP).multiplyScalar(caveGain) } }); lit.name = 'mineRock'; // (the moon: grey rock in white light, it looked like a desert cave)
     // (the vault's triangles face inwards – `buildTunnel` winds its rings that way)
     const vault = lit.clone(); vault.side = THREE.FrontSide; vault.name = 'mineVault';
     const hull = rockMat.clone(); hull.side = THREE.BackSide; hull.name = 'mineHull';
@@ -765,7 +768,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
     // ---- high-clearance tunnels, underwater tubes, underpasses & widened/branching caverns ----
     buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt, builds, geoQ, core);
-    if (td.def.theme === 'oovo') buildZeroGTubes(path, group, wallMat, abutmentMetal, disposables, theme);
+    if (td.def.theme === 'oovo') buildZeroGTubes(path, group, wallMat, builds.solid, disposables, geoQ);
   }
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
   buildCaveForkPylons(td, group, rockMat, abutmentMetal, theme, disposables); // (the world's rock: on Oovo IV the wall is built panels)
@@ -1975,9 +1978,9 @@ function buildTunnel(
   if (lamps.length && path.alt === 'mine' && rock.tired) {
     // an abandoned mine: small lamps in cages hang from the crown, every third is dead, the others burn low and yellow (they keep the name the lights of the race look for)
     const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), hood = mergeGeometries([bar(1.05, 0.12, 0.62, 0, 0.1, 0), bar(0.07, 0.9, 0.07, 0, 0.6, 0), bar(0.8, 0.05, 0.05, 0, -0.42, 0), ...[-0.4, 0, 0.4].flatMap(x => [-0.24, 0.24].map(z => bar(0.04, 0.5, 0.04, x, -0.18, z)))])!, bulb = new THREE.CapsuleGeometry(0.13, 0.5, 4, 10).rotateZ(Math.PI / 2).translate(0, -0.16, 0), warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 0.98, 0.32) }); disp.push(hood, bulb, warm);
-    const lit = lamps.filter((_, i) => i % 3 !== 1), a = new THREE.InstancedMesh(hood, ribMat, lamps.length), b = new THREE.InstancedMesh(bulb, warm, lit.length); lamps.forEach((mm, i) => a.setMatrixAt(i, mm)); lit.forEach((mm, i) => b.setMatrixAt(i, mm)); a.name = 'Grubenlampe'; b.name = 'mineLamp'; group.add(a, b);
+    const lit = lamps.filter((_, i) => i % 3 !== 1), a = new THREE.InstancedMesh(hood, ribMat, lamps.length), b = new THREE.InstancedMesh(bulb, warm, lit.length); lamps.forEach((mm, i) => a.setMatrixAt(i, mm)); lit.forEach((mm, i) => b.setMatrixAt(i, mm)); a.name = 'Grubenlampe'; b.name = theme.id === 'oovo' ? 'vaultLamp' : 'mineLamp'; /* (the lamps of a race take their colour from this name: orange in a mine, white in a station) */ group.add(a, b);
   } else if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
-  if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); im.name = 'mineLamp'; mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); im.name = theme.id === 'oovo' ? 'vaultLamp' : 'mineLamp'; /* (the lamps of a race take their colour from this name: orange in a mine, white in a station) */ mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
   if (tites.length) { const tg = dripstone(geoQ >= 2 ? 13 : 7, geoQ >= 2 ? 11 : 5); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
 }
 
@@ -2363,44 +2366,14 @@ function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material
   for (const inside of [false, true]) { const list = cols.filter(o => under(o) === inside); if (!list.length) continue; const im = new THREE.InstancedMesh(geo, inside ? columns!() : rockMat, list.length); list.forEach((o, i) => im.setMatrixAt(i, new THREE.Matrix4().makeRotationY(columns ? o.idx * 1.7 : 0).scale(new THREE.Vector3(o.r, 1, o.r)).setPosition(o.x, o.y, o.z))); im.name = columns ? 'Basaltsäulen' : ''; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(im); }
 }
 
-function buildZeroGTubes(path: Path, group: THREE.Group, mat: THREE.Material, ribMat: THREE.Material, disp: { dispose: () => void }[], theme: ThemeDef) {
-  const S = path.samples; const n = S.length; const upV = new THREE.Vector3(0, 1, 0);
-  let i = 0;
-  while (i < n) {
-    if (!S[i].zeroG) { i++; continue; }
-    let j = i; while (j < n && S[j].zeroG) j++;
-    const from = i + 2, to = j - 3;
-    const segA = 24; const pos: number[] = [], uv: number[] = [], ind: number[] = [];
-    let v = 0; const lamps: THREE.Matrix4[] = [], rings: THREE.BufferGeometry[] = [];
-    for (let k = from; k <= to; k += 2) {
-      const s = S[k]; const R = s.hw + 3;
-      for (let a = 0; a <= segA; a++) {
-        const ang = Math.PI * 2 * a / segA; const lat = Math.cos(ang) * R; const up = Math.sin(ang) * R + 7;
-        const nz = (vnoise(k * 0.15, a * 0.5) - 0.5) * 1.0;
-        pos.push(s.x + s.rx * (lat + nz * Math.cos(ang)), s.y + up + nz * Math.sin(ang), s.z + s.rz * (lat + nz * Math.cos(ang)));
-        uv.push(s.s / 14, a / segA * 4);
-      }
-      if (k > from) for (let a = 0; a < segA; a++) { const p0 = v - (segA + 1) + a, p1 = v + a; ind.push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1); }
-      v += segA + 1;
-      const yaw = Math.atan2(s.tx, s.tz);
-      if (k % 12 === 0) {
-        lamps.push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + R + 6.4, s.z), new THREE.Quaternion().setFromAxisAngle(upV, yaw), new THREE.Vector3(1, 1, 1)));
-        // Armored containment bulkhead ring encircling the Zero-G tube
-        const rg = new THREE.TorusGeometry(R + 0.35, 0.55, 8, 28);
-        rg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + 7, s.z), new THREE.Quaternion().setFromAxisAngle(upV, yaw), new THREE.Vector3(1, 1, 1)));
-        rings.push(rg.toNonIndexed()); rg.dispose();
-      }
-    }
-    if (ind.length) {
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ind); g.computeVertexNormals();
-      const m2 = (mat as THREE.MeshStandardMaterial).clone(); m2.side = THREE.DoubleSide; m2.transparent = true; m2.opacity = 0.72;
-      const m = new THREE.Mesh(g, m2); m.receiveShadow = true; group.add(m); disp.push(g, m2);
-    }
-    if (rings.length) { const rg = mergeGeometries(rings)!; rings.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); group.add(rm); disp.push(rg); }
-    const lg = new THREE.BoxGeometry(1.3, 0.3, 4.2);
-    const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.5) });
-    if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); lamps.forEach((mm, k) => im.setMatrixAt(k, mm)); group.add(im); disp.push(lg, lm); }
-    i = j;
+/** The tubes without gravity (courses/moonTube.ts): hull in the wall material of the station, frames in the skin of its buildings, panes of dark safety glass. */
+function buildZeroGTubes(path: Path, group: THREE.Group, mat: THREE.Material, solid: THREE.Material, disp: { dispose: () => void }[], geoQ: number) {
+  const S = path.samples, n = S.length, hull = (mat as THREE.MeshStandardMaterial).clone(); hull.side = THREE.DoubleSide; hull.name = 'Röhrenhülle';
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#0b1216', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }); glass.name = 'Sicherheitsglas'; glass.envMapIntensity = 1.3; disp.push(hull, glass);
+  for (let i = 0; i < n; i++) {
+    if (!S[i].zeroG) continue; let j = i; while (j < n && S[j].zeroG) j++; const from = i + 2, to = j - 3; i = j; if (to - from < 8) continue;
+    const t = moonTube(S, from, to, geoQ >= 3 ? 1 : geoQ === 2 ? 0.6 : 0.3); disp.push(t.hull, t.glass, t.frame);
+    for (const [g, m, name] of [[t.hull, hull, 'Röhre Hülle'], [t.frame, solid, 'Röhre Spanten'], [t.glass, glass, 'Röhre Fenster']] as const) { const o = new THREE.Mesh(g, m); o.name = name; o.receiveShadow = true; o.castShadow = m !== glass; group.add(o); }
   }
 }
 
