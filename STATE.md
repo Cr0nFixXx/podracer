@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `7b507c962439a82cde1ca3702fcaef2c318d4343`
+**Last Successful Commit:** `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`
 
 **Remote:** `origin`
 
@@ -144,7 +144,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
-   - [ ] *2OI: Waldstrecken aus der Nähe: Holz, Kalkstein, Moos und Pilze mit eigenen Stoffen statt Blech und Putz, Leuchtpilze, Stufenruine und Treibholz neu*
+   - [x] *2OI: Waldstrecken aus der Nähe: Holz, Kalkstein, Moos und Pilze mit eigenen Stoffen statt Blech und Putz, Leuchtpilze, Stufenruine und Treibholz neu*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -203,7 +203,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2OI
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** eigene Stoffe für Kalkstein, Moos und Holz in der Waldwelt (`forestStuff` in `skin.ts`), Maserung längs jedes einzelnen Holzes (`grainOf` in `kits.ts`), Leuchtpilze mit freien Lamellen, Stufenruine und Treibholz neu modelliert. Gilt auch für den Kronendach-Ring. Bildzeit im Wechsel gemessen: kein Unterschied über dem Rauschen. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
@@ -285,7 +285,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt (2OI):** `s67_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates67.txt`. Danach abhaken und #39 ergänzen. **`src/game/kits.ts` ist damit gepusht, Issue #65 ist frei.**
+**Jetzt:** 2OJ, Steine an Quellturm, Wurzeltor und Quellwächter (Sitzung 67, `tools/blender/baroonda.py`). `src/game/kits.ts` ist gepusht, Issue #65 ist frei.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 1. **Parallel läuft Sitzung 67** (ebenfalls 9D, seit 05:44 UTC, eigener Klon `/root/s67`). Vor jedem Push `git fetch`, dann zusammenführen.
@@ -437,6 +437,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2OI:** Waldstrecken aus der Nähe: Holz mit Maserung, Kalkstein, Moos und leuchtende Lamellen. Beleg: Pflichtprüfungen auf `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2NY:** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben. Beleg: Pflichtprüfungen auf `7b507c962439a82cde1ca3702fcaef2c318d4343`, [Bericht](docs/verlauf/2027-01-01-halbe-berge.md).
 - **4CH, 4FA:** nur noch WebGPU, Splitscreen 2.451 → 61 ms je Bild. Beleg: Pflichtprüfungen auf `6885e14e5ce0db0f29f1084604465293d3b43470`.
 - **4CI:** Shadertexte am Boonta-Kessel verglichen: 459 Texte, ohne Zahlen und Nummern noch 402 verschieden. Zusammenlegen lohnt nicht. Beleg: `tools/harness/shadertexte.mjs`.
@@ -500,7 +501,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T06:45Z | 2OI | `THIS` | `s67_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T06:53Z | 2OI | `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9` | `s67_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 594 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T06:34Z | 2OI | Arbeitsbaum | Bildzeit, beide Stände gleichzeitig geladen, je 45 Bilder im Wechsel, sechs Paare je Blick (GPU-Sandbox, Ultra, 1080p) | PASS | Median der Paare: Ruine +1,2 ms, Dorf −0,7, Pilze −0,8, Fahrt +0,3. Erster Entwurf mit acht Texturzugriffen: rund +5 ms, deshalb geändert. |
 | 2027-01-01T06:22Z | 2OI | Arbeitsbaum | Typprüfung, 43 gezielte Modultests, `shaderlimits` (CPU-Sandbox), Blicke alt gegen neu auf zwei Strecken, Nacht in Stichproben (GPU-Sandbox, Ultra) | PASS | Kein Nietenmuster mehr auf Holz, aus der Fahrt unverändert. |
 | 2027-01-01T06:22Z | 4CH, 2NY | `2fa1900aa72f37e66e35464e83052aa9896b4843` | Fertiges Spiel aus `build/` auf der GPU-Sandbox: Menü, Magma-Inferno laden, sieben Sekunden fahren; dazu einmal ohne WebGPU (`/root/bin/s66/start.mjs`) | PASS | Geladen in 29 s, keine Fehlermeldung, keine fehlende Datei. Ohne WebGPU erscheint die Hinweisseite. |
@@ -798,7 +799,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OI: Holz, Kalkstein, Moos und Pilze der Waldstrecken aus der Nähe, Stufenruine neu, zwei Tests, Bericht, Regeln.
+- `THIS`: 2OI: Quittung. Nur Dokumente.
+- **`5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`:** 2OI: Holz, Kalkstein, Moos und Pilze der Waldstrecken aus der Nähe, Stufenruine neu, zwei Tests, Bericht, Regeln.
 - `b4eac73a32f79b0cc8bac1a2b3b3d78639c85635`: 2NY: Start des fertigen Spiels geprüft, Issue #65 eingetragen. Nur Dokumente.
 - **`2fa1900aa72f37e66e35464e83052aa9896b4843`:** 2NY: Quittung. Nur Dokumente.
 - **`7b507c962439a82cde1ca3702fcaef2c318d4343`:** 2NY: Fahrbahn und Steilwände beidseitig, Berichte, Regeln, Übergabe gekürzt.
