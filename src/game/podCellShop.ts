@@ -57,6 +57,16 @@ export class Bau {
   cover(name: string, hold = 1) { if (!this.sheets || this.q < 1) return; const z = castMiddle(name); if (z !== undefined && this.sheets.at(z) === 4) this.sheet(name, hold); }
   /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
   cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
+  /** Posts from the engine up to what would otherwise sit on a sheet: tow lug, binder, service boxes, probes, fins (podPosts.json, measured by tools/ci/podsHinges.ts).
+   *  Always there from „Hoch“ on: a sheet may be taken off in the hangar or torn off in the race. */
+  posts(list: readonly number[][]) {
+    if (this.q < 2) return; const up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), fine = this.q >= 3 && !!this.sheets; // (plain while sheets hide them)
+    for (const [x0, y0, z0, x1, y1, z1] of list) {
+      const a = new THREE.Vector3(x0, y0, z0).multiplyScalar(0.001), b = new THREE.Vector3(x1, y1, z1).multiplyScalar(0.001), d = b.clone().sub(a), l = d.length(); if (l < 0.02) continue; d.divideScalar(l); a.addScaledVector(d, -0.008); b.addScaledVector(d, 0.014); // (a little way into both)
+      const Q = new THREE.Quaternion().setFromUnitVectors(up, d); this.put('steel', cyl(0.013, 0.010, l + 0.022, fine ? 9 : 5), new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), Q, one), ALLOY.titan);
+      if (fine) this.put('dark', cyl(0.025, 0.025, 0.010, 10), new THREE.Matrix4().compose(b.addScaledVector(d, -0.016), Q, one), ALLOY.graphite);
+    }
+  }
   /** x round the engine, y outwards, z forward */
   at(phi: number, r: number, z: number, x = 0, y = 0, dz = 0) { return M4.trs(sin(phi) * r, cos(phi) * r, z, 0, 0, -phi).multiply(M4.t(x, y, dz)); }
   /** what stands proud of the skin, for the markings (podMarks.ts): angle, half width, rear and front end */

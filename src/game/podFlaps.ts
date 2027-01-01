@@ -7,7 +7,8 @@ import { M4, PartBuilder, cyl, heatAlong, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { ALLOY, border, flapCast, flapShell, forge, hingeParts, type Klappe, MARK, markOf, mirrored, studs, sweep } from './forge';
 import { cast, type CastPiece, type CastStep } from './forge/cast';
-import { withTrim } from './podTrim';
+import { splitTrim, withTrim } from './podTrim';
+import HINGES from './podHinges.json';
 
 export type ScoopShape =
   | 'segment'  // cut out of the skin of a cell
@@ -389,6 +390,27 @@ export interface BankFlapBuild {
   runs: { hardware: number[]; rams: number[] };
 }
 
+/** Bearings a flap hangs in (podHinges.json, measured by tools/ci/podsHinges.ts): an eye round the shaft of the hinge, one or two struts down to the engine, a
+ *  bolted foot under each. Until 3ZZJ only the rams held a flap, and with the bodywork off its hinge stood up to 60 cm in the air. They stand still: part of the cowl. `fine` = nothing hides them; behind a sheet a plain form is enough until it is torn off. */
+function bearings(pb: PartBuilder, list: number[][], hinge: THREE.Vector3, engine: THREE.Vector3, phi: number, fine: boolean) {
+  const X = new THREE.Vector3(Math.cos(phi), -Math.sin(phi), 0), Y = new THREE.Vector3(Math.sin(phi), Math.cos(phi), 0), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), was = pb.alloy;
+  const put = (key: MatKey, alloy: number, g: THREE.BufferGeometry, m: THREE.Matrix4) => { pb.alloy = alloy; pb.add(key, g, m); };
+  /** round bar between two places */
+  const rod = (key: MatKey, alloy: number, a: THREE.Vector3, b: THREE.Vector3, r0: number, r1 = r0, n = fine ? 12 : 5) => { const d = b.clone().sub(a), l = d.length(); if (l > 1e-3) put(key, alloy, cyl(r1, r0, l, n), new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(up, d.divideScalar(l)), one)); };
+  const eyes = list.map(([x]) => hinge.clone().addScaledVector(X, x / 1000).addScaledVector(Y, -0.016));
+  list.forEach((q, i) => {
+    const e = eyes[i], feet: THREE.Vector3[] = []; for (let k = 1; k + 2 < q.length; k += 3) feet.push(new THREE.Vector3(q[k], q[k + 1], q[k + 2]).multiplyScalar(0.001));
+    rod('dark', ALLOY.graphite, e.clone().addScaledVector(X, -0.027), e.clone().addScaledVector(X, 0.027), 0.030, 0.030, fine ? 18 : 6); if (fine) rod('steel', ALLOY.polished, e.clone().addScaledVector(X, -0.034), e.clone().addScaledVector(X, 0.034), 0.021, 0.021, 14);
+    const mid = feet.map(f => { // the strut runs a little into the engine, the foot lies on it
+      const n = new THREE.Vector3(f.x, f.y, 0).normalize(), at = f.clone().add(engine), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(n.y, -n.x, 0), n, new THREE.Vector3(0, 0, 1));
+      rod('steel', ALLOY.titan, at.clone().addScaledVector(n, -0.012), e, 0.021, 0.015); put('dark', ALLOY.graphite, fine ? rbox(0.092, 0.016, 0.078, 0.005) : new THREE.BoxGeometry(0.092, 0.016, 0.078), M.clone().setPosition(at.clone().addScaledVector(n, 0.004)));
+      if (fine) for (const sx of [-1, 1]) for (const sz of [-1, 1]) put('steel', ALLOY.polished, cyl(0.007, 0.007, 0.012, 6), M.clone().setPosition(at.clone().addScaledVector(n, 0.016)).multiply(M4.t(sx * 0.034, 0, sz * 0.027)));
+      return at.lerp(e, 0.46); });
+    if (fine && mid.length > 1 && feet.every(f => f.clone().add(engine).distanceTo(e) > 0.20)) rod('steel', ALLOY.graphite, mid[0], mid[1], 0.010);
+  });
+  if (eyes.length > 1) rod('chrome', ALLOY.polished, eyes[0], eyes[eyes.length - 1], 0.0125); pb.alloy = was;
+}
+
 /**
  * Builds the complete side-aware, engine-slot-aware radial flap assembly for one engine bank
  * (both hero pods and near rivals). Never applies negative-scale mirroring — normals are exact.
@@ -439,6 +461,10 @@ export function assembleBankFlaps(
       bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi, dir, gain, mark });
       if (isOpponent) return;
       if (!meta) return;
+      if (own && cfg.cell) { // under „Ultra“ the bearings are only there where the sheets in front of them are off: nobody sees them otherwise
+        const mounts = (HINGES as unknown as Record<string, (number[][][] | null)[]>)[splitTrim(podId)[0]]?.[cfg.cell.flaps.indexOf(own)], bare = cfg.cell.sheets?.at(hinge.z - eng.off.z) === 1;
+        if (mounts && (ultra || bare)) bearings(cowlPb, mounts[phi < 0 !== own.at < 0 ? 1 : 0], hinge, eng.off, phi, ultra && bare);
+      }
       if (own?.cast) { // from Blender: its ribs and hinge eyes come with it, the rams run between the two points it names
         const mirror = phi < 0 !== own.at < 0, x = mirror ? -1 : 1;
         for (const c of flapCast(own, mirror, seg)) if (c.key !== 'hull' && c.key !== 'hull2') hwPieces.push(tagHardwarePiece(c.geo, hinge, phi + MARK * mark, f.sign * gain, kindOf(c)));

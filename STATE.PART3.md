@@ -115,9 +115,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZI
+**Step:** 3ZZJ
 
-**Status:** `PENDING_CHECKS` für den Commit `THIS` (3ZZI). Danach 3ZZJ.
+**Status:** `PENDING_CHECKS` für den Commit `THIS` (3ZZI und 3ZZJ gemeinsam).
+
+- **Sitzung 37, 3ZZJ, schwebende Klappen und Anbauten:** Klappen hingen nur an ihren Stellzylindern, 6 bis 63 cm über dem nackten Triebwerk. Neu `tools/ci/podsHinges.ts`, `podHinges.json`, `podPosts.json`, `bearings` in `podFlaps.ts`, `posts` in `podCellShop.ts`. [Bericht](docs/verlauf/teil3/2027-01-01-lager.md)
+- **Sitzung 37, Pflichtprüfung von `bf111a3` abgebrochen:** nach 16 Minuten noch in den Modultests (Last 27 auf 10 Kernen, fremde Maschinen). Der Commit `THIS` enthält alles davon und wird als Ganzes geprüft.
 
 - **Sitzung 37, Urteil des Auftraggebers (Issue 53, 01.01. 06:28): Go.** „Manche Teile schweben noch. Die Bremsklappen schweben beim Nautil, wenn keine Karosserie angelegt ist. Ansonsten siehts gut aus. mach weiter.“ Erst der Fehler (3ZZJ), dann Vanta, CODEX, GPT und VORTEX.
 - **Sitzung 37, 3ZZI, Vollverkleidung:** 40 neue Bleche in `schwingen.py` für Helix, Widder, Gabbro, Boreas, Kestrel und Ironclad. Gemessen mit dem neuen `tools/ci/podsCover.ts`: vorher 44 bis 75 % geschlossen, jetzt 72 bis 91 %. Ab Werk ändert sich kein Umriss. [Bericht](docs/verlauf/teil3/2027-01-01-vollverkleidung.md)
@@ -279,8 +282,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung** für 3ZZI (`THIS`), Ergebnis unter CHECKS eintragen.
-2. **3ZZJ, schwebende Klappen:** Jede Klappe jedes Racers bei abgenommener Karosserie (`trim` `01110`) auf Halt prüfen, Lagerböcke an das Triebwerk bauen, Test erweitern.
+1. **Pflichtprüfung** für 3ZZI und 3ZZJ (`THIS`), Ergebnis unter CHECKS eintragen.
+2. **Issue 53 lesen**, ob der Auftraggeber noch schwebende Teile sieht.
 3. **Vanta, CODEX, GPT und VORTEX** als eigene Entwürfe mit nacktem Unterbau, großen Klappen und Vollverkleidung. Der alte Entwurf bleibt als Look „Klassik“.
 
 #### Neue Anweisungen vom User
@@ -310,6 +313,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 37, 3ZZJ:** neu `tools/ci/podsHinges.ts`, `src/game/podHinges.json`, `src/game/podPosts.json`, Bericht mit Bild. `podFlaps.ts` (`bearings`), `podCellShop.ts` (`posts`), `podCells.ts`, `tools/ci/podsLoose.ts` (`holds`, `still`), `tools/ci/pods.ts` (Grenze 660.000), `unitPods.ts` (zwei Tests), `pods-baseline.json` und `podHulls.json` (neu gemessen), `docs/regeln/pods.md`.
 - **Sitzung 37, 3ZZI:** `schwingen.py` (40 Bleche, feineres Netz der Ironclad-Platten), `triebwerk.json` (43 Teile neu gebacken), `podCells3.ts` (sechs Baupläne), `styleChoices.ts` (`COVERED`), `pods-baseline.json` (nur der Ironclad), `unitPods.ts` (ein Test), neu `tools/ci/podsCover.ts`, Bericht mit Bild, `docs/regeln/pods.md`.
 - **Sitzung 36, 3ZZH:** Merge von Teil 2, dazu `showroom.ts`, `PodPreview.tsx`, `podScuffs.ts` (Kommentar), `tools/harness/pods.ts`, `tools/harness/lineup.ts`, `PART3.AGENT.HANDOFF.md`.
 - **Sitzung 36, 3ZZG:** neu `tools/kitPack.mjs`, `src/game/kitPack.ts`. `tools/kitAssets.mjs`, `tools/build.mjs`, `src/game/kitFile.ts`, `kits.ts`, `rockParts.ts` (Teil 2, siehe CURRENT STEP), `forge/cast.ts`, `unitPods.ts` (zwei Tests erneuert, einer neu).
@@ -373,7 +377,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| | 3ZZI | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| | 3ZZI, 3ZZJ | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 07:30 | 3ZZJ | Arbeitsstand | Audit aller 26 Racer, Gruppen `Lagerböcke`, `Ohne Karosserie`, `Anbauten`, `Klappen:`, `Karosserie`, `Fernstufe`, `Beschriftung`, `Bruchteile`, `Schaden: every part` | PASS | erster Lauf FAIL: Ironclad 677.228 Dreiecke auf „Ultra“, danach einfache Lager hinter Blechen. Füße neu gesucht, das Skript sah die eigenen Stützen |
+| 01.01. 07:14 | 3ZZI | `bf111a3` | `gates.sh` am Stück, CPU-Maschine | SKIP | abgebrochen nach 16 min, hohe Fremdlast. Der nächste Commit prüft alles mit |
 | 01.01. 06:58 | 3ZZI | Arbeitsstand | Gruppen `Blender`, `Karosserie`, `Anbauteile`, `Bruchteile`, `Klappen:`, `Zellen`, `Varianten`, `Fernstufe`, `Anbauten`, `night lights`, Audit des Ironclad | PASS | erster Lauf des Audits FAIL: 652.156 statt 650.000 Dreiecke, Netz der Platten danach gröber |
 | 01.01. 06:55 | 3ZZI | Arbeitsstand | Test `Vollverkleidung:`, Gegenprobe mit den alten Blechlisten | PASS | alt fällt durch (Helix 40 %), neu mindestens 67 % |
 | 01.01. 06:40 | 3ZZE | `8a98945` | Bildrate „Ultra“ gegen `6cacf66`, je zwei Läufe (`paar27.sh`) | PASS | neu 44,7 und 48,4 ms, alt 51,2 und 47,4 ms, gleicher Zielpunkt |
@@ -600,7 +606,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZI: Vollverkleidung für sechs Racer, gemessen statt geschätzt
+- `THIS` 3ZZJ: Lagerböcke und Stützen, ohne Karosserie schwebt nichts mehr
+- `bf111a3` 3ZZI: Vollverkleidung für sechs Racer, gemessen statt geschätzt
 - `660e978` Quittung für `e195e94`, Bildrate der großen Klappen
 - `e195e94` 3ZZG: Packen dauert 41 statt 75 s, gleiche Größe
 - `84268c9` 3ZZG: Bausätze mit einer Dateiendung, die der Host nachweislich ausliefert

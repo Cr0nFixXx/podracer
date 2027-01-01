@@ -34,6 +34,8 @@ import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { looseParts } from './podsLoose';
+import { hingeMounts } from './podsHinges';
+import HINGES from '../../src/game/podHinges.json';
 import { kitData } from '../../src/game/kitFile';
 import { openKit, type KitBlock } from '../../src/game/kitPack';
 import { CONSOLES } from '../../src/game/podConsoles';
@@ -1295,6 +1297,20 @@ export function podTests({ test, ok, eq }: Bench) {
     // the engine: it had become slimmer, they had not. tools/ci/podsLoose.ts lists every loose part of a racer.
     // (3ZW) so did 250 small ones inside: boxes and looms without a mount, cooler plates without a tray, the couplings of the energy binder.
     for (const def of PODS) { if (!(def.id in FRAMES)) continue; for (const trim of COVERED[def.id] ? ['', '04440'] : ['']) { const loose = looseParts(def, 28, 0.2, 'engine', trim).filter(l => l.gap >= 0.04); ok(!loose.length, `${def.id} ${trim}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); } } // (3ZZE: the back plate of the Widder stood 6 cm off, and the sheets of a full cover have to stand on feet as well)
+  });
+  test('Ohne Karosserie: nothing hangs free once the sheets are off, neither in the hangar nor after they were torn off', () => {
+    // (plan step 3ZZJ, issue 53) tow lugs, binders, service boxes, probes and fins sat on sheets and had 3 to 13 cm of air below them: podPosts.json holds them now
+    for (const id of OWN) { const loose = looseParts(PODS.find(p => p.id === id)!, 28, 0.2, 'engine', '01110').filter(l => l.gap >= 0.036 && !/fan/.test(l.keys)); ok(!loose.length, `${id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
+  });
+  test('Lagerböcke: every flap of a racer with an architecture of its own hangs in bearings that stand on the bare engine, on both banks', () => {
+    // (plan step 3ZZJ, issue 53) only the rams held a flap: with the bodywork off its hinge stood 6 to 60 cm above the machinery, and the test for loose parts left flaps out
+    for (const id of OWN) {
+      const now = hingeMounts(id), kept = (HINGES as unknown as Record<string, unknown>)[id]; eq(kept, JSON.parse(JSON.stringify(now)), `${id}: podHinges.json is stale, run tools/ci/podsHinges.ts:`);
+      cellOf(id)!.flaps.forEach((k, i) => { if (k.drive === 'ruder' || k.x) return; const m = now[i]; ok(m && m.every(b => b.length >= 2), `${id}, flap ${i}: ${JSON.stringify(m)}`); for (const b of m!) for (const q of b) ok(q.length >= 4, `${id}, flap ${i}: a bearing without a foot`); });
+      // and they are really built: bare there is more in the still parts of the flap zone than from the factory on
+      const spec = podLayout(PODS.find(q => q.id === id)!).engines[0].spec, hard = engineGeo(spec, 28).hard, size = (trim: string) => assembleBankFlaps(withTrim(id, trim), [{ off: new THREE.Vector3(), spec: { ...spec, trim }, hard }], 1, 28, 0, false).perEngineCowl.reduce((n, m) => n + [...m.values()].reduce((k, g) => k + (g.index?.count ?? 0) / 3, 0), 0);
+      ok(size('01110') > size('') + 120, `${id}: ${size('01110')} and ${size('')} triangles`);
+    }
   });
   test('Gondel: the seat of every pilot stands on the floor of the tub', () => {
     // (plan step 3ZX) the cushion ended 6 to 18 cm above it: in ten of the 26 racers pilot and seat touched nothing at all

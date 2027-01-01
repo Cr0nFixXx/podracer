@@ -8,6 +8,7 @@ import { M4, cyl, lathe, prof, rbox, torus, type PartBuilder } from './podKit';
 import { roundNozzle } from './podEngineKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, four, kitPoints, towLug, electrode, casing, inner, bulkhead, coreDrum, coreCoils, coreHive, coreRadiator, coreSwirl, coreStages, horn, type CellPlan } from './podCellShop';
 import { LATE } from './podCells2';
+import POSTS from './podPosts.json';
 import { FRAMES } from './podCells3';
 import { CLASSICS } from './podClassics';
 import { fitTrim, splitTrim } from './podTrim';
@@ -148,7 +149,7 @@ export const worksPaint = (id: string) => { const [own, key] = splitTrim(id); re
 
 /** Everything of the engine that does not move and is the same on both banks. */
 export function buildCell(id: string, spec: EngineSpec, seg: number, pb: PartBuilder) {
-  const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg); b.id = splitTrim(id)[0]; b.sheets = plan.sheets && { ...plan.sheets, gone: [] }; const { throat, jet, ...rest } = plan.build(b); b.bare();
+  const plan = cellOf(id)!, b = new Bau(pb, plan.skin, spec.L, seg); b.id = splitTrim(id)[0]; b.sheets = plan.sheets && { ...plan.sheets, gone: [] }; const { throat, jet, ...rest } = plan.build(b); b.bare(); b.posts((POSTS as Record<string, number[][]>)[b.id] ?? []);
   const on = plan.paint?.skin && b.guest ? b.guest : b;
   return { ...rest, busy: on.busy, relief: on.relief, ...(jet ?? roundNozzle(pb, throat, -spec.L / 2, spec.L, seg, seg >= 24)) };
 }
