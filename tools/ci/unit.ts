@@ -3311,7 +3311,7 @@ test('rock rows: the row is closed – every stretch of a rock border has a rock
       }
       if (!hit) { open++; if (first < 0) first = i; }
     }
-    ok(all > 1000, `${id}: only ${all} border samples`);
+    ok(all > (id === 'jungle' ? 140 : 1000) /* (2OH: most of its edges are open land now) */, `${id}: only ${all} border samples`);
     ok(open <= all * 0.01, `${id}: ${open} of ${all} border samples have no rock in front of them (first: sample ${first})`);
   }
 });
@@ -8045,9 +8045,9 @@ test('Baroonda: ruins of all four kinds stand clear of every road, and fungi lig
     for (const [i, p] of sites.entries()) { ok(input.edgeDist(p.x, p.z) >= RUIN_ROOM * p.size, `${id}: ruin ${i} stands ${input.edgeDist(p.x, p.z).toFixed(0)} m beside a road`); for (const o of sites.slice(i + 1)) ok(Math.hypot(p.x - o.x, p.z - o.z) >= RUIN_APART, `${id}: two ruins in one spot`); }
     const old = new ForestRuins(sites, input.skins, 0.32, 9307), v = new THREE.Vector3(); let kinds = 0; old.group.traverse(o => { if (o.name !== 'Ruine') return; kinds++; const a = (o as THREE.InstancedMesh).geometry.attributes.position; let wide = 0, high = 0; for (let k = 0; k < a.count; k++) { v.fromBufferAttribute(a as never, k); ok(Number.isFinite(v.x + v.y + v.z), 'a point is not a number'); if (v.y > 0.6) { wide = Math.max(wide, Math.hypot(v.x, v.z)); high = Math.max(high, v.y); } } ok(wide <= RUIN_ROOM + 1.5, `a ruin reaches ${wide.toFixed(1)} m, it has ${RUIN_ROOM}`); ok(high > 8, `a ruin is ${high.toFixed(1)} m high`); }); eq(kinds, 4, 'meshes:'); old.dispose();
     // the fungi: on the stones of the row (before, they stood in the hollow behind it, 1.5 … 4 m under the road, and nobody saw one)
-    const perches = borderRocks(td).filter(r => !r.back).map(r => { const S = td.paths[r.path].samples, q = S[Math.min(S.length - 1, Math.round(r.at))]; return { path: r.path, at: r.at, side: r.side, x: r.x, y: q.y + q.ramp - r.side * q.hw * q.bank + r.top, z: r.z, r: r.r }; }), caps = capsOf(td, land, 9411 + td.N, 1, perches); ok(perches.length > 400, `${id}: ${perches.length} stones`); ok(caps.length > 250, `${id}: ${caps.length} clusters`); eq([...new Set(caps.map(c => c.kind))].sort(), [0, 1], `${id}: colours:`);
+    const perches = borderRocks(td).filter(r => !r.back).map(r => { const S = td.paths[r.path].samples, q = S[Math.min(S.length - 1, Math.round(r.at))]; return { path: r.path, at: r.at, side: r.side, x: r.x, y: q.y + q.ramp - r.side * q.hw * q.bank + r.top, z: r.z, r: r.r }; }), caps = capsOf(td, land, 9411 + td.N, 1, perches); const few = id === 'jungle'; /* (2OH: three fifths of its edges run out into open land, no row of rock stands there) */ ok(perches.length > (few ? 160 : 400), `${id}: ${perches.length} stones`); ok(caps.length > (few ? 90 : 250), `${id}: ${caps.length} clusters`); eq([...new Set(caps.map(c => c.kind))].sort(), [0, 1], `${id}: colours:`);
     let sides = 0; for (const [i, c] of caps.entries()) { let b: Sample | null = null, lat = 0, d = 1e18; for (const path of landView(td).paths) for (const q of path.samples) { const e = (q.x - c.on[0]) ** 2 + (q.z - c.on[2]) ** 2, l = (c.on[0] - q.x) * q.rx + (c.on[2] - q.z) * q.rz; if (e < d && Math.abs(l) < q.hw && e - l * l < 9) { d = e; b = q; lat = l; } } if (!b) { ok(false, `${id}: light ${i} lies beside every road`); continue; } const edge = b.y + b.ramp - Math.sign(lat) * b.hw * b.bank; ok(c.y - edge >= -CAP_LOW - 0.6 && c.y - edge <= CAP_HIGH + 0.6, `${id}: cluster ${i} stands ${(c.y - edge).toFixed(1)} m above the edge of the road`); ok(!b.bridge && !b.lake && !(b.roof > 0), `${id}: cluster ${i} on a bridge, a lake or in a tunnel`); sides += Math.sign(lat); near1(Math.hypot(...c.up), `${id}: light ${i} lies askew`); }
-    ok(Math.abs(sides) < caps.length * 0.3, `${id}: ${sides} more clusters on one side`);
+    ok(Math.abs(sides) < caps.length * (id === 'jungle' ? 0.85 : 0.3) /* (2OH: they stand on the rocks of the border, and there is more of that on the right now) */, `${id}: ${sides} more clusters on one side`);
   }
   function near1(x: number, msg: string) { ok(Math.abs(x - 1) < 1e-6, msg); }
 });

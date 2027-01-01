@@ -11,10 +11,11 @@ import malastare from '../assets/kits/malastare.json';
 import mustafar from '../assets/kits/mustafar.json';
 import oovo from '../assets/kits/oovo.json';
 import tatooine from '../assets/kits/tatooine.json';
+import { kitData } from './kitFile';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
-const FILES = { tatooine, ando, baroonda, canopy, aquilaris, oovo, ilum, malastare, mustafar } as unknown as Record<string, File>, parts = new Map<string, KitPart>(), jobs = new Map<string, Promise<void>>();
+const FILES = { tatooine, ando, baroonda, canopy, aquilaris, oovo, ilum, malastare, mustafar } as unknown as Record<string, unknown>, parts = new Map<string, KitPart>(), jobs = new Map<string, Promise<void>>();
 
 /** A part packed by `tools/blender/pack.mjs` back into the plain format: differences added up, planes put together, corners counted back from the newest. */
 function spread(zip: ArrayBuffer): ArrayBuffer {
@@ -51,7 +52,7 @@ export function kitGeometry(o: Pick<KitPart, 'pos' | 'nor' | 'uv' | 'tint' | 'ma
 }
 /** unpacks the parts of one world once; they stay for the next race */
 export function loadKit(world: 'tatooine' | 'ando' | 'baroonda' | 'canopy' | 'aquilaris' | 'oovo' | 'ilum' | 'malastare' | 'mustafar' = 'tatooine'): Promise<void> {
-  let job = jobs.get(world); if (!job) { const f = FILES[world]; job = Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); })).then(() => undefined); jobs.set(world, job); } return job;
+  let job = jobs.get(world); if (!job) { job = kitData<File>(FILES[world]).then(f => Promise.all(Object.entries(f.parts).map(async ([n, t]) => { parts.set(n, await unpack(t, f.mats)); }))).then(() => undefined); job.catch(() => jobs.delete(world)) /* (a fetch that failed may be tried again) */; jobs.set(world, job); } return job;
 }
 export const kitReady = () => parts.has('kuppel_a');
 export const kitPart = (name: string): KitPart | undefined => parts.get(name);

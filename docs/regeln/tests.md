@@ -13,6 +13,8 @@ npm run check:net
 
 **Kein Einzeldatei-Bau mehr** (Auftraggeber, Issue #42, 30.12.2026): `npm run build` gehört nicht mehr zur Freigabe, die Datei wuchs auf 73 MB. Gebaut und geprüft wird `npm run build:web` mit einzelnen Assets. Das Skript bleibt für Umgebungen, die `dist/index.html` erwarten.
 
+**Bausätze sind im Web-Bau eigene Dateien** (4CG, Issue #57, 01.01.2027): [kitAssets.mjs](../../tools/kitAssets.mjs) teilt sie in Stücke von höchstens 4 MiB, [kitFile.ts](../../src/game/kitFile.ts) setzt sie im Spiel zusammen. Vorher lag alles in einem Skript von 58 MB, und manche Webhosts nehmen so große Dateien nicht an. Nach Änderungen daran eine Strecke im fertigen Bau laden (`runde.mjs`), der Prüfstand benutzt die Daten direkt.
+
 | Befehl | Was er tatsächlich prüft oder erzeugt |
 |---|---|
 | `npm run check` | `tsc --noEmit -p .`, [Unit-Tests](../../tools/ci/unit.ts), [Pod-Audit](../../tools/ci/pods.ts), [Node-Simulation](../../tools/ci/sim.ts) und [Relay-Test](../../tools/ci/net.mjs). Kein Browser, keine Shaderprüfung. |

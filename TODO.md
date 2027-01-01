@@ -17,14 +17,14 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 ## Gegner und Strecken
 
 - [ ] **Höhlenabzweige:** Die Zielwahl in [aiInputs](src/game/physics.ts) für `howler:3`, `jungle:3`, `canopy:4/5` und `ashfall:4` verbessern. `entryAlt` greift nur bei `br.alt`. Erfolg ist die tatsächliche Durchfahrt, nicht allein das Erreichen der Mündung am Ende.
-- [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. `howler` fehlt noch ein Abwurf. Plätze sucht `tools/ci/spruenge.ts <strecke> abwurf`. [TrackDef](src/game/data.ts)
+- [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. Ein Abwurf passt auf `howler` nicht: 36 Stellen gebaut, jede kostet einen Tunnel, Nebenweg oder Belag (`spruenge.ts howler abwurf`, 01.01.2027). [TrackDef](src/game/data.ts)
 
 ## Kollision und Darstellung
 
 - [ ] **Hüllenaudit:** Den Vergleich mit der gemessenen Hülle um die vereinfachten Gegner-Cockpits und die ausgeschwenkten Bremsklappen erweitern. [Pod-Audit](tools/ci/pods.ts)
 - [ ] **Tunnelfreigang:** Für den Messerflug dicht an der Wand eine Lösung finden, die den Bodenschutz nicht aushebelt. Rippen, Portalrahmen und das sichtbare Felsprofil gegen die analytische Schale abgrenzen. [Gewölbe und Bodenschutz](docs/regeln/physik-steuerung.md)
 - [ ] **Bögen:** Die gepolsterte Bogenhöhe an der Pod-Mitte durch eine seitliche Abfrage je relevanter Hüllenecke ersetzen, falls sich dabei die tatsächlichen Bogenprofile konsistent nachbilden lassen. [Kontaktmodell](src/game/physics.ts)
-- [ ] **Freies Land auf den übrigen 16 Strecken:** erst nach dem Go zu Issue #39. Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, in `TrackDef.free` eintragen, Bauten der Strecke in `courseSolids` oder `coursePlaces` prüfen.
+- [ ] **Freies Land auf den übrigen 16 Strecken:** erst nach dem Go zu Issue #39. Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, in `TrackDef.free` eintragen. Je Strecke eine Liste zerbrechlicher und fester Bauten wie `FRAGILE` und `BODY` in `baroonda.ts`, sonst endet das Land vor jedem Bau (`courseBlocks`).
 - [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen am aktuellen Netz eingrenzen, bei Bestätigung die Deckfläche schließen. Die Abwurfkante des Kronendach-Rings ist seit 2OB gemauert, angesehen am 01.01.2027. [Streckenmesh](src/game/trackMesh.ts)
 
 ## Mehrspieler und Betrieb

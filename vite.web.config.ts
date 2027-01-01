@@ -7,12 +7,14 @@ import { fileURLToPath } from "url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+// @ts-expect-error plain JavaScript without types
+import { kitAssets } from "./tools/kitAssets.mjs"; // (Issue #57: a kit from Blender is a file of its own, in parts of at most 4 MiB)
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   base: "./", // relative addresses: the folder works at a domain root and in any sub-folder (GitHub Pages project page)
-  plugins: [react(), tailwindcss()],
+  plugins: [kitAssets(), react(), tailwindcss()],
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   build: {
     outDir: "build", // (a folder name the sandbox does not count towards its storage limit; git ignores it)

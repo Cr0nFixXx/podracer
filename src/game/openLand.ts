@@ -46,6 +46,8 @@ export function freeSides(defs: readonly FreeDef[], S: Sample[]) {
     for (let i = Math.max(0, a); i <= Math.min(n - 1, b); i++) { const s = S[i]; if (shut(s, side)) continue; if (R) { s.freeR = true; s.rockR = false; s.hR = 0; } else { s.freeL = true; s.rockL = false; s.hL = 0; } }
     for (const [at, dir] of [[a, -1], [b, 1]]) for (let k = 1; k <= 18; k++) { const s = S[at + dir * k]; if (!s || isFree(s, side)) break; const f = ss((k - 2) / 16); if (R) { if (s.hR > 1.2) s.hR = 1.2 + (s.hR - 1.2) * f; } else if (s.hL > 1.2) s.hL = 1.2 + (s.hL - 1.2) * f; }
   }
+  // (2OH: a rest of rock border too short for a rock to stand on it, next to open land, would be a wall nobody sees: it opens as well)
+  for (const side of [1, -1] as const) { const rock = (q: Sample | undefined) => !!q && !!(side > 0 ? q.rockR : q.rockL); for (let i = 0; i < n;) { if (!rock(S[i])) { i++; continue; } let e = i; while (e < n && rock(S[e])) e++; const near = (a: number, d: number) => { for (let k = 0; k < 3; k++) if (S[a + d * k] && isFree(S[a + d * k], side)) return true; return false; }; if (e - i < 8 && (near(i - 1, -1) || near(e, 1))) for (let k = i; k < e; k++) { const q = S[k]; if (side > 0) { q.freeR = true; q.rockR = false; q.hR = 0; } else { q.freeL = true; q.rockL = false; q.hL = 0; } } i = e; } }
 }
 
 /** All roads in a grid: how near is another stretch? */

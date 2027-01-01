@@ -160,6 +160,7 @@ Part of the Skill: arena-wa-state
    - [x] *4CD: Neustart ohne neues Laden (41 s → 3 bis 5 s auf der Sandbox)*
    - [x] *4CE: Gelände in einem eigenen Worker*
    - [x] *4CF: Schluchtwände auf mehrere Worker verteilt, Gelände auch auf den sieben Schluchtstrecken im Worker*
+   - [ ] *4CG: Bausätze als eigene Dateien in Stücken bis 4 MiB statt in einem Skript von 58 MB (Ursache von Issue #57, auch in diesem Branch)*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
@@ -198,6 +199,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2OH
 
 **Status:** `PENDING_CHECKS`
+
+**4CG:** Sitzung 65 (Agent 9D). Der Web-Bau hatte eine Skriptdatei von 57,9 MB, daran scheitern Webhosts (Issue #57, #58). Jeder Bausatz ist jetzt eine eigene Datei in Stücken bis 4 MiB und lädt erst mit seiner Welt. Die zwei Dateien dazu sind dieselben wie in den anderen Branches.
 
 **2OH:** Sitzung 65 (Agent 9D). Rückmeldung vom 01.01.2027 in #39: „nicht gut umgesetzt“, man soll an den Begrenzungen crashen können, einige Stellen sind weiter gesperrt, Häuschen und Fahnen sollen kaputtgehen. **Ursachen:** `guide` drehte den Racer vor jeder Grenze weg, darüber lag ein unsichtbares Feld. Steinbelag galt pauschal als geschlossen (11 % der Strecke, daneben im Mittel 70 m flaches Land), die Messung endete bei 92 m. **Jetzt:** `landEdge.ts` lässt den Racer an der Grenzlinie mit ihrer wirklichen Richtung aufprallen, ohne Lenkhilfe. Offen sind 60 statt 43 % der Ränder, im Mittel rund 46 statt 16 m. Wo nichts steht, stehen Felsen (`looseEnds`). 700 Häuser, Lichtmasten, Laternen, Boote, Stege und Räder zerfallen in ihre eigenen Bretter (`breakage/kitBreak.ts`), 200 Wegfahnen kippen und zerreißen. Türme und Ruinen sind feste Körper, man fliegt bis an die Mauer.
 
@@ -331,6 +334,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/kitAssets.mjs`, `src/game/kitFile.ts` (beide unverändert aus `arena-dev-Part2-B_CLAUDE_9E`), `src/game/kits.ts`, `vite.web.config.ts`: 4CG.
 - `src/game/landEdge.ts`, `breakage/kitBreak.ts` (neu), `openLand.ts` (`landDrag` statt `guide`, `looseEnds`, `landMarks`, `landUnder`), `breakage/index.ts`, `breakage/shapes.ts` (`fahne`), `courses/baroonda.ts` (`FRAGILE`, `BODY`), `courses/index.ts` (`courseBlocks`), `ambience.ts`, `world.ts`, `Game.ts` (ein Aufruf), `data.ts` (`free`), `groundCover.ts` (Baumstamm), `tools/ci/seitenland.ts`, `unit.ts`: 2OH.
 - `src/game/data.ts` (erster Nebenweg von `reef`): 2PE.
 - `src/game/wallEnds.ts` (`wallSpurs`, `spurNiches`, `spurRocks`), `world.ts`, `waterfalls.ts` (`taken`), `tools/ci/unit.ts` (ein neuer Test, zehn statt acht Strecken): 2NX.
@@ -470,7 +474,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T04:00Z | 2OH | `THIS` | `s65_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T04:20Z | 2OH, 4CG | `THIS` | `s65_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T04:13Z | 4CG | Arbeitsbaum | `build:web` auf der GPU-Sandbox, Stücke gegen Quelle verglichen, Messlauf Dschungelfluss im fertigen Spiel (Ultra, 1080p, WebGPU) | PASS | Größte Datei 57,9 → 4,0 MB, neun Bausätze Byte für Byte gleich, 13,4 Bilder/s, keine Meldung. |
+| 2027-01-01T04:12Z | 2OH | Arbeitsbaum | `rock rows` (3), `Baroonda: ruins`, `Dschungelfluss` (17) | PASS | Ein 10 m langer Rest Felsrand ohne sichtbaren Fels gefunden und geöffnet. Mindestzahlen der Felsrand-Steine nur für `jungle` gesenkt, weil dort jetzt Land offen ist. |
+| 2027-01-01T04:03Z | 2OH | `2536357380772a8dd5430dafc240c9a98a5d03de` | `s65_gates.sh` auf der CPU-Sandbox | FAIL | 585 von 587 Modultests grün. Rot: `Baroonda: ruins …` (308 statt 400 Steine) und `rock rows: the row is closed` (283 Stützstellen). |
 | 2027-01-01T03:58Z | 2OH | Arbeitsbaum | Typprüfung, 9 gezielte Modultests, 26 Ausflüge mit vollem Aufprall, 24 Blicke (GPU-Sandbox, Ultra, Tag), Haus in vier Stufen zerbrochen | PASS | Kein Racer bleibt hängen, keine Lenkhilfe, kein Feld. Drei Fehler unterwegs gefunden: Böschung als Schanze, falsche Seite in engen Kurven, Nase in die Ecke gedreht. |
 | 2027-01-01T03:08Z | 2PE | `bf416f663204fffc1e1ad9860ac9845492f039c4` | `s64_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 587 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T02:58Z | 2PE, 2NX, 2QE | Arbeitsbaum | 38 gezielte Modultests, Säulen und Grube bei Nacht und auf WebGL2, Bildzeit in der Klamm nach der Ersparnis (GPU-Sandbox, Ultra) | PASS | Dreiecke 12,4 → 8,1 Mio., Bildzeit unverändert rund 1,7 ms. |
@@ -749,7 +756,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OH: Dschungelfluss-Sprint, echter Aufprall am Ende des Landes, mehr offenes Land, Häuser und Fahnen zerbrechen.
+- `THIS`: 2OH: Reste von Felsrand öffnen, Mindestzahlen dreier Tests; 4CG: Bausätze als eigene Dateien.
+- **`2536357380772a8dd5430dafc240c9a98a5d03de`:** 2OH: Dschungelfluss-Sprint, echter Aufprall am Ende des Landes, mehr offenes Land, Häuser und Fahnen zerbrechen. Zwei Modultests rot.
 - `36c53a39a87735be11b00d1c40d81861f7d542d1`: 2PE: Quittung. Nur Dokumente.
 - **`bf416f663204fffc1e1ad9860ac9845492f039c4`:** 2PE: Riffsteg gestrafft; 2NX, 2LZF, 2QE: Quittung.
 - **`60ef095572250dc2e59ee609a8e0a65f813e6322`:** 2NX: Säulenreihen der Basaltklamm; 2LZF: Weitsprung der Heulerschlucht; 2QE: Licht in der Grube; 2NW, 2MW: Quittung, Berichte.

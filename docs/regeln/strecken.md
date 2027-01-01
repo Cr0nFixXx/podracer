@@ -243,9 +243,12 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Drehkörper im Baukasten wachsen entlang −z** (31.12.2026): nach `aim(p, n)` steht `turn` entgegen `n`. Für eine Stütze also `aim(fuß, richtung.negate())`. Danach immer eine Nahaufnahme, aus 50 m fällt ein fehlendes Teil nicht auf.
 - **Auch Fassaden aus Platten brauchen einen gemeinsamen Ton** (31.12.2026, 2NT): Töne höchstens 6 % auseinander, Ruß und Schmutz über `use(stoff, 0, schmutz)` als Verlauf über alle Fugen.
 
-## Offenes Land neben der Strecke (30.12.2026, 2OD)
+## Offenes Land neben der Strecke (30.12.2026, 2OD · 01.01.2027, 2OH)
 
-1. **`TrackDef.free` sagt, wo eine Seite offen ist**, `measureLand` misst im Spiel, wie weit. Neue Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, nie von Hand schätzen.
+1. **`TrackDef.free` sagt, wo eine Seite offen ist**, `measureLand` misst im Spiel, wie weit. Neue Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, nie von Hand schätzen. Start und Ziel auslassen, dort stehen Boxen und Tribünen.
 2. Offene Seiten tragen `freeL`/`freeR` und haben keinen Fels, keine Schiene und keine Mauer. Wer etwas an den Rand baut, fragt diese beiden Merkmale zusammen mit `openL`/`openR` ab.
-3. Auf offenes Land kommt nichts, was einen Racer aufhält, außer auf den Inseln von `openGrove`. `field.roadClear` weist solche Stellen von selbst ab. Vorher standen dort 35 Hindernisse je Kilometer.
-4. Jeder Bau steht entweder in `coursePlaces` (das Land endet davor) oder in `courseSolids` (man fliegt darum herum). Ein Modultest wacht darüber.
+3. **Am Ende des Landes prallt man auf, es lenkt nie jemand zurück** (Auftraggeber, 01.01.2027). `landEdge.ts` prüft gegen `Apron.line`. Ob ein Punkt innen liegt, sagt die Linie, nicht der Abstand zur Strecke: In engen Kurven laufen die Querlinien zusammen.
+4. **Jede Grenze hat etwas Sichtbares.** `looseEnds` nennt Stellen, an denen das Land dahinter nicht ansteigt, dort kommen Felsen hin.
+5. **Was auf offenem Land steht, zerbricht oder ist fest, nie nur ein Bild.** Zerbrechliches in `FRAGILE`, feste Körper in `BODY` von [baroonda.ts](../../src/game/courses/baroonda.ts), gemessen an den Dreiecken zwischen 0,6 und 8 m Höhe. Lichter, die zu einem Haus gehören, nicht getrennt zeichnen: Sie bleiben sonst in der Luft stehen. Keine Zuschauer dort.
+6. Auf offenes Land kommt nichts, was einen Racer aufhält, außer auf den Inseln von `openGrove`. `field.roadClear` weist solche Stellen von selbst ab. Vorher standen dort 35 Hindernisse je Kilometer.
+7. Zerlegte Bauteile teilen Ecken und Material mit dem Original, damit im Rennen nichts übersetzt werden muss. Stelzen reichen im Modell 8 m in die Erde, beim Zerlegen werden sie auf Bodenhöhe gekürzt.
