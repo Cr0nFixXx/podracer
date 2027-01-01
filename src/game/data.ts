@@ -358,6 +358,8 @@ export interface TrackDef {
    *  as long as `long` says (metres each), the others 260–550 m (2026-12-12); `at` = for each long tunnel the lap fraction its
    *  middle belongs at – the builder looks there first (within 2 % of the lap, then 6 %), without it on the straightest walled
    *  stretch (2026-12-19) */
+  /** 2QF (2027-01-01) – lap ranges of the main road that lie in halls of a station, with the kind of each (stationHalls.ts). The road is a built deck there: no dust, no border of rock. */
+  halls?: [number, number, 'cells' | 'dock' | 'air' | 'works'][];
   tunnels?: { n: number; long?: number[]; at?: number[]; /** lap ranges in which no tunnel may stand: something else is built there (2QA: the cell courtyards) */ keep?: [number, number][] };
   /** 2026-12-12 – lap ranges without the rolling gradients (the hills the builder adds to every road): the road keeps the
    *  designer's height there. For a stretch between two places that are level anyway (a crossing and a ramp, 200 m apart): the
@@ -542,9 +544,11 @@ export const TRACKS: TrackDef[] = [
   {
     // 2026-12-05 – rebuilt as a trefoil: three lobes, three crossings on two levels round the middle (see `docs/verlauf/2026-12-05-nextgen-grafik-oovo.md`)
     id: 'oovo', name: 'Oovo-IV-Gefängnis', planet: 'Oovo IV', theme: 'oovo', type: 'circuit', difficulty: 4, setPieces: { gate: [0.38, 0.72] },
-    desc: 'Durch Block 07 des Hochsicherheitsgefängnisses, unter den Kontrollbrücken hindurch und über den Zellenhof. Zwei Schwerelosigkeitsröhren, die Erzkaverne, ein alter Stollen und über den Schleifen eine Gabelung mit drei Wegen: Bahn, Hochbrücke und Kraterquerung.',
+    desc: 'Mitten durch Block 07 des Hochsicherheitsgefängnisses: Zellentrakte, Kapselhafen, Luftwerk und Umwälzwerk, dazwischen der Zellenhof, zwei Schwerelosigkeitsröhren und die Erzkaverne. Nach draußen geht es nur an Sprüngen, Kreuzungen und der Gabelung mit drei Wegen: Bahn, Hochbrücke und Kraterquerung.',
     pts: [[10,0,0,36],[14.6,0.1,0,30],[18,1.9,-3,26],[19.3,5.6,-8,24],[17.8,10.3,-14,24],[15.9,15.6,2,24],[12.1,20.2,18,20],[8.6,22.6,14,20],[4.6,23.2,10,21],[1.2,21.6,6,21],[-0.4,18.2,2,21],[0.4,14.6,-4,20],[3.2,11.9,-10,20],[6.3,10.1,-14,20],[12,9,2,24],[17.7,10.1,18,24],[21.4,11.4,12,24],[23.4,12.8,8,24],[23.2,14.4,6,24],[21.2,14.5,4,20],[19,14.4,2,20],[17.4,16,0,20],[19,17.6,-2,20],[22,17.6,-4,20],[23.9,19.5,-6,21],[22,21.4,-8,21],[17,22.2,-10,21],[13.9,21.4,-12,20],[11.9,20.1,-14,20],[8.1,15.7,2,20],[6.2,10.3,18,20],[6.4,5.2,10,21],[6.3,2.2,4,23],[7.6,0.25,0,34]],
     canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]], tunnels: { n: 4, keep: [[0.1756, 0.2070]] },
+    // (2QF, issue #60: most of the lap runs through the station. The halls stop where the road forks, jumps or crosses itself, there one sees the moon)
+    halls: [[0.11943, 0.13052, 'dock'], [0.13698, 0.17487, 'cells'], [0.20767, 0.21506, 'works'], [0.23146, 0.24255, 'dock'], [0.25826, 0.26888, 'air'], [0.33056, 0.35736, 'works'], [0.36290, 0.38970, 'dock'], [0.39871, 0.43105, 'cells'], [0.44213, 0.44953, 'dock'], [0.51028, 0.51860, 'works'], [0.53477, 0.54770, 'air'], [0.55694, 0.59252, 'cells'], [0.60037, 0.60961, 'works'], [0.61954, 0.63433, 'dock'], [0.64103, 0.64934, 'air'], [0.68145, 0.71841, 'works'], [0.71841, 0.75537, 'dock'], [0.76577, 0.80434, 'cells'], [0.81728, 0.83160, 'air'], [0.88565, 0.89397, 'dock'], [0.90968, 0.92354, 'works'], [0.93440, 0.96327, 'air'], [0.96327, 0.99099, 'cells']],
     ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 36, h: 2.6, gap: 44 }],
     shortcuts: [9],
     obstacles: [[0.14,0.2,6],[0.74,0.8,6]],

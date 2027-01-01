@@ -40,6 +40,8 @@ const EVERY = 3.8;
 
 export interface BankSite {
   paths: Path[];
+  /** 2QF: places with a floor of plates beside the road, no loose ground is blown against the rim there */
+  bare?: (path: Path, i: number) => boolean;
   /** height of the drawn land */ land: (x: number, z: number) => number;
   /** distance to the nearest road edge (m, negative on a road) */ edgeDist: (x: number, z: number) => number;
   /** cells across the deck (its raised lip is one of them), lift of natural grounds over the deck, metres per tile of the picture */ across: number; lift: number; tile: number;
@@ -48,12 +50,12 @@ export interface BankSite {
 const IN = [7.2, 5.4, 4, 2.9, 2, 1.2, 0.5, 0], OUTW = [0.2, 0.48, 0.76, 1], OUT_FADE = [1, 1, 0.66, 0], COLS = IN.length + OUTW.length;
 
 /** All banks of a track in one geometry (position, uv, normal, aFade), or null where no deck stands on land. */
-export function bankGeometry({ paths, land, edgeDist, across, lift, tile }: BankSite): THREE.BufferGeometry | null {
+export function bankGeometry({ paths, land, edgeDist, across, lift, tile, bare }: BankSite): THREE.BufferGeometry | null {
   const pos: number[] = [], uv: number[] = [], fade: number[] = [], ind: number[] = [];
   for (const path of paths) {
     const S = path.samples, n = S.length, last = path.closed ? n : n - 1;
     for (const side of [-1, 1]) {
-      const deckAt = S.map((s, i) => banked(s, side) && (path.id === 0 || (i > 72 && i < n - 73)));
+      const deckAt = S.map((s, i) => banked(s, side) && (path.id === 0 || (i > 72 && i < n - 73)) && !bare?.(path, i));
       // it runs on over the first metres of a natural road, whose own shoulder takes over there
       const on = deckAt.map((v, i) => { if (v) return true; const s = S[i]; if (!(s.surf > 0) || s.lake || s.gap || s.bridge || s.roof > 0 || s.ramp || (side > 0 ? s.openR : s.openL)) return false; for (let d = -7; d <= 7; d++) { const k = path.closed ? (i + d + n) % n : i + d; if (deckAt[k]) return true; } return false; });
       // samples to the nearest place without a bank: it begins and ends flat

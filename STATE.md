@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 69
+**Session Number:** 70
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -140,6 +140,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NX: Basaltklamm: Säulenreihen in den langen Wänden von Magma-Inferno und Aschefall-Sprint*
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
+   - [ ] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60)*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
@@ -204,9 +205,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4D
+**Step:** 2QF
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2QF:** Sitzung 70 (Agent 9D). Der Auftraggeber schreibt am 01.01. in #60 zur Fassung von 9E: Ein Großteil der Strecke soll durch die Gefängnisstation laufen. In dieser Fassung lag nur rund ein Viertel der Runde unter Dach, vier Stollen und die Höhle waren in Fels geschnitten. Jetzt 66,9 %: 27 Hallen in vier Arten (`stationHalls.ts`), die vier Stollen sind Gänge der Station, Fels bleibt nur in der Erzkaverne. Zehn neue Bauteile aus Blender, eigene Entwürfe. Verlauf, Breite und Fahrwerte sind unverändert, in den Hallen liegt Deck statt Staub. [Bericht](docs/verlauf/2027-01-01-station-innen.md)
 
 **4D:** Sitzung 69 (Agent 9D). Nach einem Rennen blieb fast alles davon im Arbeitsspeicher: 585 MB Datenfelder nach dem Boonta-Kessel, 921 MB nach der zweiten Strecke, in Ultra bis 1,5 GB. Gehalten haben es der Testzugang `window.__podracer` und rund 15 Stellen in Three.js. Jetzt zerfällt die Szene nach dem Abbau (`render/letGo.ts`), Bausätze bleiben für zwei Welten, gestapelte Bodentexturen liegen nicht mehr doppelt: 214 und 362 MB, danach kein Wachstum. Der Grafikspeicher war schon vorher nach jedem Rennen frei. Ultra braucht 2,2 von 6 GB, Extrem 2,3 von 10 GB, deshalb keine komprimierten Texturen. Nebenbei behoben: falsche Tribüne in der Wüste nach einem Rennen am Riff. [Bericht](docs/verlauf/2027-01-01-speicher.md)
 
@@ -300,7 +303,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Issues lesen, dann 4F (Splitscreen und Online) oder 4G (Fahrdaten).
+**Jetzt:** `s70_gates.sh` auf dem veröffentlichten Stand von 2QF, Ergebnis eintragen, 2QF abhaken. Danach Issues lesen, dann 4F (Splitscreen und Online) oder 4G (Fahrdaten).
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -365,6 +368,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/stationHalls.ts` (neu), `data.ts` (`halls`), `trackBuilder.ts` (Deck in Hallen), `courses/oovo.ts`, `courses/aquilaris.ts` (`swept`), `roadBank.ts` (`bare`), `world.ts`, `render/moonDeck.ts` (`liningSkin`), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (zehn Teile), `tools/ci/unit.ts` (drei neue Tests, ein angepasster): 2QF.
+- `README.md`, `DESIGN.md`, `PLAN.PART2.md`, `docs/regeln/strecken.md`, `docs/verlauf/2027-01-01-station-innen.md`: 2QF.
 - `src/game/render/dynRes.ts` (`compare`, `savedBy`, `scale`), `Game.ts` (Anzeige), `tools/ci/unit.ts` (ein neuer Test): 4E, Beweis im direkten Wechsel.
 - `src/game/render/letGo.ts` (neu), `Game.ts` (zwei Aufrufe), `src/ui/RaceView.tsx`, `src/game/kits.ts` (`shelves`, `kitsKept`), `textures.ts` (`stackSets`), `bench.ts` (`cardMB`), `settings.ts` (`dynRes` an), `tools/harness/wechsel.mjs`, `halter.mjs` (neu), `tools/ci/unit.ts` (drei neue Tests): 4D.
 - `src/game/render/dynRes.ts` (neu), `render/pipeline.ts` (TAAU, `ease`, `small`), `render/airVolume.ts` (Schrittzahl als Wert), `render/mirror.ts` (`share`), `render/chain.ts`, `settings.ts` (`dynRes`, `fpsGoal`), `Game.ts` (`govern`, `easeAll`), `src/ui/GfxPanels.tsx`, `tools/ci/unit.ts` (zwei neue Tests): 4E.
@@ -524,6 +529,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T18:00Z | 2QF | `THIS` | `s70_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
 | 2027-01-01T15:24Z | 4D, 4E | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `s69_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 602 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T15:33Z | 4D | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `wechsel.mjs`, fünf Streckenwechsel im fertigen Spiel (GPU-Sandbox) | PASS | Datenfelder im Menü 214 → 360 → 372 → 440 → 435 → 360 MB, Grafikspeicher jedes Mal frei. Skriptspeicher 39 → 68 MB. |
 | 2027-01-01T15:37Z | 4D | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | Gegentest im fertigen Spiel: Rennen, Neustart, Hauptmenü, Hangar, nächstes Rennen (GPU-Sandbox) | PASS | Keine Meldung in der Konsole, Bilder angesehen. Abbruch mitten im Laden nicht geprüft. |
@@ -847,7 +853,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4D, 4E: Quittung, Abnahme im Bericht. Nur Dokumente.
+- `THIS`: 2QF: Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station.
+- `abfb3e8cd8207adf3783b36acc95981061f6c7e7`: 4D, 4E: Quittung, Abnahme im Bericht. Nur Dokumente.
 - **`0cc3f49bf1fa01c347fc64971e4562d548e7400a`:** 4D: beendetes Rennen wird losgelassen, Kartenspeicher im Messstand; 4E: Standard an; Berichte, Plan, Übergabe.
 - `2d352a5eb8ed188ce9ceb17508387c58597535bd`: 4E: Regler beweist seinen Gewinn im direkten Wechsel; 4D: Bausätze je Welt, zwei bleiben im Speicher.
 - `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2`: 4E: Quittung, Messung im Bericht berichtigt. Nur Dokumente.

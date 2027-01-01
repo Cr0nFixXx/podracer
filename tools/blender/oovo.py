@@ -563,9 +563,178 @@ def algenwand():
     return w
 
 
+# ---------------------------------------------------------------- Hallen der Station (2QF, 01.01.2027)
+# Der groessere Teil der Runde fuehrt durch Block 07. Module von 16 m Laenge und 24 m Hoehe, die der Bahn folgen (src/game/stationHalls.ts). x = 0 ist der Fuss der Wand,
+# +x zeigt in die Halle, die Tiefe der Wand liegt bei -x. Bogen und Schott liegen quer, halbe Weite 40, und werden auf die Halle gestreckt. Eigene Entwuerfe.
+ZY = lambda: achse((0, 0, 1), (0, 1, 0), (-1, 0, 0))  # Platten aus der xy-Ebene stehen damit in der Wand, Dicke nach -x
+
+
+def sockel(w, farbe='blech2', marke=True):
+    """Fuss und Gesims jeder Hallenwand: Kasten mit Trittkante und Bodenlicht, oben Kabelkanal und Lichtband."""
+    w.box(5.4, 3.2, 16, -2.6, 0, 0, farbe, .12); w.box(.6, .55, 16, .38, -.35, 0, 'druck', .08); w.box(.12, .17, 14.4, .15, 1.12, 0, 'suchlicht', .02); w.box(4.4, 2.7, 16, -2.9, 22.65, 0, 'blech3', .16); w.box(.5, .5, 16, -.62, 21.2, 0, 'druck', .06); w.box(.14, .34, 14.6, -.66, 22.3, 0, 'zelllicht', .03)
+    for z in (-5.3, 0, 5.3): w.box(.18, 1.5, 3.6, .12, -.15, z, 'blech3', .05); [w.box(.1, .2, .2, .24, y, z + q, 'druck', .03) for y in (-.75, .45) for q in (-1.5, 1.5)]
+    if marke: [w.box(.06, .5, .34, .18, .62, -7.1 + i * .62, 'signal', .01, rx=.5) for i in range(4)]
+
+
+def steg(w, y, x0=.1, breit=2.1, licht=True):
+    """Laufgang der Waechter mit Gelaender, Konsolen und Licht an der Unterseite."""
+    w.box(breit, .18, 16, x0 + breit / 2, y, 0, 'druck', .04); w.box(.14, .36, 16, x0 + breit, y + .02, 0, 'blech2', .03); [w.tube([(x0 + breit, y + h, -8), (x0 + breit, y + h, 8)], .055, 'signal', 5) for h in (.62, 1.18)]
+    for i in range(8): z = -7 + i * 2; w.beam((x0 + breit, y, z), (x0 + breit, y + 1.18, z), .08, .08, 'signal'); w.beam((x0 - .6, y - 1.25, z), (x0 + breit * .9, y - .08, z), .13, .2, 'blech3') if i % 2 else None
+    if licht: [w.box(.34, .08, 1.5, x0 + breit * .55, y - .14, z, 'suchlicht', .02) for z in (-4, 4)]
+
+
+def zellen(w, kanzel=False):
+    R = w.r; sockel(w); w.box(.7, 20.4, 16, -5.3, 11.4, 0, 'blech3', .08); r = 2.28
+    for row in range(5):
+        for k in range(3 if row % 2 else 4):
+            z = (k - (1 if row % 2 else 1.5)) * 4; y = 4.22 + row * 3.42
+            if kanzel and abs(z) < 4.5 and 1 <= row <= 3: continue
+            q = R.random(); w.at(-5, y, z); wabe(w, R.choice((4.1, 4.3, 4.5, 4.9)) + .1, r * .985, R.choice(('blech', 'blech', 'blech2', 'blech3')), 0 if q < .56 else 1); w.pop()
+    for z in (-7.35, 7.35):  # Versorgungsschaechte neben den halben Reihen
+        for x, rr, m in ((-.9, .26, 'blech2'), (-1.6, .36, 'druck'), (-.75, .1, 'signal')): w.tube([(x, 1.6, z + (.5 if x == -1.6 else 0) * (1 if z < 0 else -1)), (x, 21, z + (.5 if x == -1.6 else 0) * (1 if z < 0 else -1))], rr, m, 8)
+        for y in (6.1, 12.9, 19.4): w.box(1.5, .3, 1.5, -1.2, y, z, 'blech3', .05)
+    steg(w, 9.36); steg(w, 16.2, licht=False)
+
+
+def zellenwand():
+    """Zellentrakt: fuenf Reihen Waben, zwei Laufgaenge, Schaechte fuer Luft und Wasser."""
+    w = Work(4231); zellen(w); return w
+
+
+def wachkanzel():
+    """Zellentrakt mit verglaster Kanzel der Waechter, zwei Scheinwerfer suchen die Bahn ab."""
+    w = Work(4232); zellen(w, True); pr = lambda x, z: [(-5, z), (x - 1.5, z), (x, z * .55), (x, -z * .55), (x - 1.5, -z), (-5, -z)]
+    for y0, y1, x, z, m in ((7.0, 7.7, 2.9, 5.6, 'blech2'), (7.7, 9.3, 2.5, 5.3, 'blech'), (9.3, 12.3, 2.75, 5.4, 'scheibe'), (12.3, 13.1, 3.0, 5.7, 'blech2'), (13.1, 14.2, 2.1, 5.0, 'blech3')): w.loft([[V((a, y, b)) for a, b in pr(x, z)] for y in (y0, y1)], m, 0, .1)
+    for a, b in ((2.8, 3.0), (2.8, 0), (2.8, -3.0), (2.05, 4.3), (2.05, -4.3)): w.beam((a, 9.2, b), (a + .05, 12.4, b), .24, .3, 'druck')
+    w.box(.1, .2, 5.2, 2.86, 11.85, 0, 'zelllicht', .02); w.box(.12, .5, 1.9, 2.55, 8.5, 0, 'signal', .03); [strahler(w, 2.6, 6.5, q * 4.1, (1, -.5, q * .5), .8) for q in (-1, 1)]; w.tube([(1, 14.2, 2), (1, 17.4, 2)], .09, 'druck', 6); w.box(.5, .4, .5, 1, 17.5, 2, 'signal', .05)
+    for q in (-1, 1): w.beam((-4, 3.4, q * 4), (1.6, 7, q * 4), .6, .8, 'blech3', .08)
+    return w
+
+
+SECHS = [(S(k * PI / 3) * 7.5, C(k * PI / 3) * 7.5) for k in range(6)]
+
+
+def hafen(w, offen):
+    R = w.r; sockel(w, 'blech3', False); Y = 10.5; c = ZY(); tafel = lambda poly, t, m, x, b=.1: put(w, w.slab(poly, t, m, b), (x, Y, 0), c); E = 7.5; h = E / 2; b = E * C(PI / 6)
+    for q in (-1, 1):  # die Wand um das Sechseck, in Feldern
+        for poly, m in (([(0, E), (q * b, h), (q * 8, h), (q * 8, 10.8), (0, 10.8)], 'blech2'), ([(q * b, h), (q * b, -h), (q * 8, -h), (q * 8, h)], 'blech3'), ([(0, -E), (q * b, -h), (q * 8, -h), (q * 8, -8.9), (0, -8.9)], 'blech2')): tafel(poly, .8, m, -2.6)
+        for y, z, hh, d in ((7.2, 5.4, 2.6, 3.4), (-6.4, 5.6, 2.4, 3.2)): w.box(.5, hh, d, -2.0, Y + y, q * z, 'blech', .12); w.box(.2, hh * .5, d * .6, -1.7, Y + y, q * z, 'blech3', .06)
+        w.beam((-1.6, Y - 5.6, q * 7.3), (-1.2, Y + 5.6, q * 7.3), .55, .5, 'druck'); w.tube([(-1, Y - 4.6, q * 7.25), (-1, Y + .6, q * 7.25)], .3, 'blech', 10); w.tube([(-1, Y + .6, q * 7.25), (-1, Y + 4.8, q * 7.25)], .15, 'signal', 8)
+        w.box(.2, .3, 2.2, -1.72, Y + 9.3, q * 4.4, 'zelllicht', .03); put(w, w.lathe([(0, -.1), (.42, -.1), (.42, 1.5), (.3, 1.75), (0, 1.75)], 'signal', 12), (1.5, -.5, q * 5.6))
+    P = [V((0, a[1], a[0])) for a in SECHS]
+    for k in range(6):
+        a, d = P[k] + V((-1.7, Y, 0)), P[(k + 1) % 6] + V((-1.7, Y, 0)); w.beam(a, d, 1.5, 2.1, 'blech2', .16); w.beam(a + V((1.1, 0, 0)), d + V((1.1, 0, 0)), .42, .34, 'druck'); m = (a + d) / 2; w.box(.5, 1.1, 1.1, -.55, m.y, m.z, 'signal' if k % 2 else 'blech', .08)
+        put(w, w.lathe([(0, 0), (.95, 0), (.95, .9), (.7, 1.15), (0, 1.15)], 'blech3', 6), a + V((.3, 0, 0)), hin((1, 0, 0)))
+    if offen:  # Ausblick auf den Mond: Streben und ein kleiner Ring, kein Glas
+        w.at(-2.4, Y, 0); [w.beam((0, a[1] * .96, a[0] * .96), (0, a[1] * .3, a[0] * .3), .42, .5, 'blech2', .08) for a in SECHS[::2]]; [w.beam((0, SECHS[k][1] * .3, SECHS[k][0] * .3), (0, SECHS[(k + 1) % 6][1] * .3, SECHS[(k + 1) % 6][0] * .3), .5, .6, 'druck') for k in range(6)]; [w.beam((0, a[1] * .96, a[0] * .96), (0, a[1] * .3, a[0] * .3), .16, .2, 'druck') for a in SECHS[1::2]]; w.pop(); w.box(1.4, .3, 9, -.9, 3.0, 0, 'blech', .08); return
+    w.box(.5, 21.4, 16, -3.6, 11.6, 0, 'innen', .05)
+    for k in range(6):  # sechs Keile, die sich ineinander schliessen
+        a, d = V(SECHS[k]), V(SECHS[(k + 1) % 6]); m = (a + d) / 2; u = lambda v, f, z=.05: tuple(v * f + m * z); tafel([u(a, .17), u(a, .86), u(d, .86), u(d, .17)], .55, 'blech' if k % 2 else 'blech2', -2.3, .09); tafel([u(a, .4, .09), u(a, .7, .09), u(d, .7, .09), u(d, .4, .09)], .2, 'blech3', -1.96, .05); tafel([u(a, .2, .04), u(a, .27, .04), u(d, .27, .04), u(d, .2, .04)], .12, 'signal', -1.98, .02)
+    put(w, w.lathe([(0, 0), (1.5, 0), (1.5, .5), (1.1, .8), (.7, .8), (.6, .55), (0, .55)], 'druck', 18), (-2.1, Y, 0), hin((1, 0, 0))); put(w, w.lathe([(.62, .6), (.95, .6), (.95, .68), (.62, .68)], 'zelllicht', 18), (-2.0, Y, 0), hin((1, 0, 0)))
+
+
+def hafentor():
+    """Kapselhafen: sechseckiges Schott, hinter dem die Zellen andocken."""
+    w = Work(4233); hafen(w, False); return w
+
+
+def hafenfenster():
+    """Kapselhafen, Schott offen: man sieht hinaus auf den Mond."""
+    w = Work(4234); hafen(w, True); return w
+
+
+def algenorgel():
+    """Luftwerk: vier Saeulen mit Algen, die den Block atmen lassen. Sammelrohre, Pumpen, ein Laufgang auf halber Hoehe."""
+    w = Work(4235); R = w.r; sockel(w, 'blech2', False); w.box(.6, 20.4, 16, -5.2, 11.4, 0, 'blech3', .08)
+    for k in range(4):
+        z = (k - 1.5) * 4; m = 'algen' if k % 2 else 'algen2'; pr, ms = [(1.2, 1.5), (1.85, 1.7), (1.85, 2.9), (1.5, 3.1)], ['blech', 'blech', 'blech']; y = 3.1
+        while y < 18.4: pr += [(1.52, y + 1.42), (1.52, y + 1.62)]; ms += [m, 'algenlicht']; y += 1.62
+        pr += [(1.85, y + .2), (1.85, y + 1.2), (1.1, y + 1.6)]; ms += ['blech', 'blech', 'blech2']; put(w, w.lathe(pr, n=20, mats=ms), (-2.1, 0, z)); w.tube([(-2.1 + C(a) * 1.66, 3.2 + a * .78, z + S(a) * 1.66) for a in (i * .42 for i in range(46))], .07, 'druck', 5, False)
+        w.tube([(-2.1, y + 1.5, z), (-2.1, 20.9, z)], .34, 'blech2', 8); w.tube([(-.5, 1.6, z + 1.5), (-.2, 3.4, z + 1.5), (-.9, 4.4, z + 1.3)], .17, 'blech', 7); w.box(.4, .5, .4, -.2, 3.6, z + 1.5, 'signal', .06); w.box(.2, 1.1, .8, .05, 5.4, z + 2, 'blech', .05) if k < 3 else None
+        for a in (.6, 2.2): w.beam((-5, 11.4 + a, z), (-3.5, 11.4 + a, z), .3, .5, 'blech3')
+    for x, y, rr in ((-2.1, 21, .62), (-4.1, 20.4, .4), (-4.2, 2.4, .46)): w.tube([(x, y, -8), (x, y, 8)], rr, 'blech', 10); [w.tube([(x, y, z - .18), (x, y, z + .18)], rr * 1.28, 'druck', 10) for z in (-6, -2, 2, 6)]
+    for z in (-4, 4): put(w, w.lathe([(0, 0), (.9, 0), (.9, .5), (.62, .7), (.62, 2.0), (.72, 2.1), (.72, 2.4), (0, 2.6)], 'blech', 14), (1.4, -.5, z)); w.box(.16, .2, .5, 2.06, 1.1, z, 'algenlicht', .02)
+    steg(w, 11.1, .05, 1.9); return w
+
+
+def werkwand():
+    """Umwaelzwerk: drei Hauptleitungen, ein Verdichter mit Kuehlrippen, Ventile, Leiter und Laufgang."""
+    w = Work(4236); R = w.r; sockel(w, 'blech3'); w.box(.6, 20.4, 16, -5.3, 11.4, 0, 'druck', .08)
+    for x, y, rr, m, k in ((-2.3, 4.5, 1.95, 'blech2', 0), (-2.7, 9.6, 2.15, 'blech', 1), (-2.0, 14.7, 1.55, 'blech2', 2), (-3.2, 18.7, 1.1, 'blech', 0)):
+        pr, ms = [], []
+        for i in range(4):
+            a = -8 + i * 4; q = [(rr, a), (rr, a + 1.5), (rr + .16, a + 1.52), (rr + .16, a + 2.5), (rr, a + 2.52), (rr, a + 3.6), (rr + .32, a + 3.6), (rr + .32, a + 4)]; pr += q; ms += [m, 'blech3', 'signal' if (i + k) % 3 == 0 else 'blech3', 'blech3', m, 'druck', 'druck', 'druck']
+        put(w, w.lathe(pr, n=20, mats=ms[:-1]), (x, y, 0), hin((0, 0, 1))); [w.beam((-5.1, y - rr * .7, z), (x + .3, y - rr * .9, z), .4, .6, 'blech3') for z in (-6, -2, 2, 6)]
+    pr = [(0, 0), (1.9, 0), (1.9, .8), (1.35, 1)]
+    for i in range(15): y = 1.1 + i * .5; pr += [(1.25, y), (1.72, y + .05), (1.72, y + .16), (1.25, y + .22)]
+    pr += [(1.3, 8.7), (1.75, 9), (1.75, 10.1), (.9, 10.7), (0, 10.7)]; put(w, w.lathe(pr, 'blech3', 18), (1.0, -.5, -4.4)); w.tube([(1, 10, -4.4), (1, 12.1, -4.4), (-1.6, 12.6, -4.4)], .42, 'blech', 9); w.box(.2, 1.3, 1.0, 2.75, 1.5, -4.4, 'blech', .06); w.box(.1, .26, .6, 2.88, 1.8, -4.4, 'zelllicht', .02)
+    for y, z, rr in ((6.9, 4.4, .8), (12.1, 1.6, .62), (6.9, .4, .5)): w.tube([(-1.2, y, z), (.2, y, z)], .13, 'druck', 7); w.tube([(.2, y + C(a) * rr, z + S(a) * rr) for a in (i * PI / 8 for i in range(17))], .09, 'signal', 6, False); [w.beam((.2, y - C(a) * rr, z - S(a) * rr), (.2, y + C(a) * rr, z + S(a) * rr), .07, .07, 'signal') for a in (0, PI / 2)]
+    for q in (-.35, .35): w.tube([(.3, -.4, 7 + q), (.3, 17.4, 7 + q)], .06, 'signal', 5)
+    for i in range(34): w.beam((.3, .2 + i * .5, 6.65), (.3, .2 + i * .5, 7.35), .05, .05, 'signal')
+    for z in (-1.5, 2.4, 5.2): w.box(.5, 1.7, 1.2, .1, 2.6, z, 'blech', .07); w.box(.08, .16, .7, .38, 3.1, z, R.choice(('zelllicht', 'suchlicht')), .02); w.rope((.1, 3.4, z), (-1.3, 7.4, z + .8), -.5, .07)
+    steg(w, 12.2, .2, 1.9); return w
+
+
+def bogenlinie(n=30, W=40., H0=24., UP=8.):
+    """Innenkante einer Halle: gerade Beine bis 24 m, darueber ein flaches Gewoelbe bis 32 m. Dieselbe Formel wie `crown` in stationHalls.ts."""
+    P = [V((-W, -1.4, 0)), V((-W, 8, 0)), V((-W, 16, 0))] + [V((u * W, H0 + UP * (1 - abs(u) ** 2.4), 0)) for u in (-C(i * PI / n) for i in range(n + 1))] + [V((W, 16, 0)), V((W, 8, 0)), V((W, -1.4, 0))]; out = []
+    for i, p in enumerate(P): t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); out.append((p, V((-t.y, t.x, 0))))
+    return out
+
+
+def hallenbogen():
+    """Spant zwischen zwei Modulen: gekanteter Kasten, innen Lampen, an den Beinen Kabel und Warnstreifen. Halbe Weite 40, wird gestreckt."""
+    w = Work(4237); g = bogenlinie(); N = len(g) - 1; w.loft([[p + n * q + Z * z for q, z in ((-.5, -.75), (0, -1.25), (1.7, -1.25), (2.3, -.7), (2.3, .7), (1.7, 1.25), (0, 1.25), (-.5, .75))] for p, n in g], 'blech2', 0, .06)
+    for i in range(5, N - 4, 3): p, n = g[i]; t = (g[i + 1][0] - g[i - 1][0]).normalized(); m = achse(t, n, t.cross(n)); put(w, w.box(2.3, .22, .8, mat='suchlicht' if i % 2 else 'zelllicht', bevel=.03), p - n * .56, m); put(w, w.box(3.0, .3, 1.4, mat='druck', bevel=.05), p - n * .46, m); [put(w, w.box(.5, .5, 3.1, mat='blech3', bevel=.06), p + n * .9 + t * q, m) for q in (-1.9, 1.9)]
+    for q in (-1, 1):
+        for y in (1.5, 2.7, 3.9, 5.1): w.box(.1, .5, 1.5, q * 39.42, y, 0, 'signal', .02, rx=.45)
+        w.box(.5, 1.8, 1.3, q * 39.35, 8.2, 0, 'blech3', .08); w.box(.12, 1.3, .22, q * 39.04, 8.2, 0, 'suchlicht', .02); [w.tube([(q * 39.35, 9.6, z), (q * 39.35, 20.6, z)], .09, 'druck', 6) for z in (-.3, 0, .3)]; w.box(1.4, 1.1, 3.4, q * 40.1, -.9, 0, 'blech3', .12)
+    return w
+
+
+def hallenschott():
+    """Druckschott zwischen zwei Hallen und an jedem Ende: breiter Rahmen, eingefahrene Torzaehne, die Nummer des Blocks aus Blech. Halbe Weite 40."""
+    w = Work(4238); I = [(37.6, -2), (37.6, 9), (37.6, 16.5), (32.5, 23.2), (21, 27), (9, 28.4)]; A = [(49, -12), (49, 9), (49, 20), (42.5, 31), (24, 36.6), (9, 38.2)]; I = [(-x, y) for x, y in I] + I[::-1]; A = [(-x, y) for x, y in A] + A[::-1]
+    for i in range(len(I) - 1):
+        a, b, c, d = I[i], I[i + 1], A[i + 1], A[i]; w.slab([a, b, c, d], 3.2, 'blech2' if i % 2 else 'blech3', .22); m = lambda p, q, f: (p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f); f1, f2 = .16, .82; w.slab([m(m(a, b, .1), m(d, c, .1), f1), m(m(a, b, .9), m(d, c, .9), f1), m(m(a, b, .9), m(d, c, .9), f2), m(m(a, b, .1), m(d, c, .1), f2)], 3.9, 'blech' if i % 3 == 1 else 'blech2', .16)
+        w.beam((*a, 0), (*b, 0), 1.0, 4.4, 'druck', .12)
+        for z in (-2.05, 2.05): w.beam((*m(m(a, b, .18), m(d, c, .18), .075), z), (*m(m(a, b, .82), m(d, c, .82), .075), z), .34, .16, 'zelllicht' if i % 2 else 'suchlicht', .03)
+    for q in (-1, 1):
+        for i in range(7): y = 1.6 + i * 2.1; w.slab([(q * 37.9, y - .85), (q * 36.5, y - .3), (q * 36.5, y + .3), (q * 37.9, y + .85)], 1.5, 'signal' if i % 2 else 'druck', .06)
+        for z in (-2.1, 2.1): [w.box(3.4, .55, .12, q * 43.5, 3 + i * 1.3, z, 'signal', .02, rz=.5 * q) for i in range(5)]; w.box(2.6, 5.4, .5, q * 43.4, 14.5, z, 'blech3', .12); [w.box(1.7, .22, .14, q * 43.4, 12.8 + i * .8, z + (.3 if z > 0 else -.3), 'suchlicht' if i == 4 else 'druck', .02) for i in range(5)]
+    for s_ in (-1, 1):  # 07, aus Blechstreifen
+        z = s_ * 2.25; w.box(13, 6.4, .5, 0, 33.2, s_ * 1.95, 'blech', .14); t = .28
+        for x, y, a, b in ((-4.3, 33.2, .8, 4.6), (-1.5, 33.2, .8, 4.6), (-2.9, 35.1, 2.2, .8), (-2.9, 31.3, 2.2, .8)): w.box(a, b, t, s_ * x, y, z, 'druck', .05)
+        w.box(4.0, .8, t, s_ * 3.3, 35.1, z, 'druck', .05); w.beam((s_ * 4.8, 34.9, z), (s_ * 2.7, 30.9, z), t, .9, 'druck'); w.box(11, .3, .2, 0, 29.6, z, 'zelllicht', .03)
+    return w
+
+
+def oberlicht():
+    """Feld im Scheitel einer Halle: sechseckige Streben, durch die man die Sterne sieht. 16 m lang, 13 m breit, Mitte bei y = 0."""
+    w = Work(4239); r = 2.66; seen = set()
+    for i in range(-2, 3):
+        for k in range(-2, 3):
+            x, z = i * r * 1.5, (k + .5 * (i % 2)) * r * math.sqrt(3); P = [(x + C(a * PI / 3) * r, z + S(a * PI / 3) * r) for a in range(6)]
+            for a in range(6):
+                p, q = P[a], P[(a + 1) % 6]; key = tuple(sorted(((round(p[0], 1), round(p[1], 1)), (round(q[0], 1), round(q[1], 1)))))
+                if key in seen or max(abs(p[1]), abs(q[1])) > 8.2 or max(abs(p[0]), abs(q[0])) > 6.8: continue
+                seen.add(key); w.beam((p[0], .2, p[1]), (q[0], .2, q[1]), .3, .7, 'blech2', .05); w.beam((p[0], -.25, p[1]), (q[0], -.25, q[1]), .12, .16, 'druck', .02)
+    for x in (-6.6, 6.6): w.box(.9, 1.1, 16, x, .1, 0, 'blech3', .12); [w.box(.3, .14, 2.4, x * .965, -.5, z, 'zelllicht', .03) for z in (-4, 4)]
+    return w
+
+
+def haengekapsel():
+    """Zellenkapsel am Kran: Katze auf zwei Schienen, vier Seile, Greifrahmen. Aufhaengung bei y = 0, Kapsel laengs z."""
+    w = Work(4240); w.at(0, -9.6, -3.4, ry=-PI / 2); wabe(w, 7.2, 2.5, 'blech', 0); w.pop()
+    for z in (-2.2, 1.6): w.loft([[V((S(a) * rr, -9.6 + C(a) * rr, z + q)) for a in (k * PI / 3 for k in range(6))] for q, rr in ((-.35, 2.74), (.35, 2.74))], 'signal', 0, .06); w.box(3.0, .7, .9, 0, -6.6, z, 'druck', .1)
+    w.box(1.3, .6, 6.2, 0, -6.1, -.3, 'blech3', .1); [w.beam((x * .5, -6, z), (x, -1.2, z), .07, .07, 'druck', 0) for x in (-1.2, 1.2) for z in (-2.4, 1.8)]; w.box(3.6, 1.3, 5.4, 0, -.9, -.3, 'blech2', .16); w.box(1.2, .9, 2.0, 1.1, -.2, -.3, 'signal', .1); [put(w, w.lathe([(0, -.3), (.5, -.3), (.5, .3), (0, .3)], 'druck', 12), (x, -.1, z), hin((1, 0, 0))) for x in (-1.5, 1.5) for z in (-2.3, 1.7)]
+    for x in (-1.5, 1.5): w.box(.5, .8, 16, x, .7, 0, 'blech3', .08)
+    w.box(.4, .3, 1.2, 0, -1.7, 2.3, 'suchlicht', .04); return w
+
+
 KIT = {f.__name__: f for f in (wabenturm, zellenriegel, wachnadel, schleusentor, dockarm, kuehlfaecher, foerderkran, erzlaster, containerstapel, bahnleuchte, weiser_oovo, druckspant, kraterwand, zackenberg, findling, splitterfels,
                                schaufelrad, wrackblock, rumpfspant, folienhaus, spiegelblume, krantor, lichtgalgen, strossenwand, grubenzahn, kluftblock, schlacke, kapselrest, lorenzug, notlampe, weiser_executioner, grubenstempel,
-                               bruchkapsel, wachraupe, bohrkrone, algenwand)}
+                               bruchkapsel, wachraupe, bohrkrone, algenwand, zellenwand, wachkanzel, hafentor, hafenfenster, algenorgel, werkwand, hallenbogen, hallenschott, oberlicht, haengekapsel)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

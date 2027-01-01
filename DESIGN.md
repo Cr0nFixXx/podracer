@@ -51,7 +51,7 @@ Bernsteinfarbene Kurvenleittafeln zeigen die Richtung. Pfeiltafel und Flutlicht 
 | Mustafar | Basalt, Lavakruste und helle Schmelze. Der Hitzeschild muss gegen die Lava erkennbar bleiben. |
 | Baroonda | Baumkronen staffeln die Höhe, Bäume stehen in Gruppen. Wurzeln, Pfahlbauten und Leuchtpilze lassen die Fahrspur frei. Am Dschungelfluss begleitet Wasser die Piste, Türme aus Kalkquadern und Lichterleinen geben Halt für das Auge. |
 | Aquilaris | Seezeichen, Riff, Brücken und die Glaskuppel im Hufeisenriff-Sprint trennen Wasser- und Tunnelpassagen. |
-| Oovo IV | Die Hauptlinie wechselt zwischen Regolith und Station. Auf dem Rundkurs liegt Block 07, im Sprint Block 12. Warme Grubenlichter und Suchscheinwerfer führen durch die dunkle Landschaft. |
+| Oovo IV | Der Rundkurs läuft zu zwei Dritteln im Inneren von Block 07 (sechseckige Kapseln, helles Blech, etwas Ocker, je Halle eine eigene Lampenfarbe). Draußen ist man nur an Sprüngen, Kreuzungen und Gabelungen. Im Sprint liegt Block 12, dort überwiegt Regolith. Warme Grubenlichter und Suchscheinwerfer führen durch die dunkle Landschaft. |
 | Ilum | Wegkristalle markieren den Lauf zwischen Wänden und Spiegelseen. Die Silhouette der nächsten Kehre bleibt sichtbar. |
 | Malastare | Pumpstationen, Gasfackeln und Methanregen unterscheiden die Welt von einer gewöhnlichen Regentour. |
 

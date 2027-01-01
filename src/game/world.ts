@@ -33,7 +33,7 @@ import { dressed, onMoon, onPit } from './courses/oovo';
 import { ilumBridges, ilumEdges } from './ilumBridges';
 import { paleIce } from './render/ilumDeck';
 import { moonBridges, moonEdges } from './moonBridges';
-import { latticeSkin } from './render/moonDeck';
+import { latticeSkin, liningSkin } from './render/moonDeck';
 import { riverBridges, riverEdges } from './riverBridges';
 import { refineVault, type VaultStyle } from './iceVaults';
 import { desertBridges, hasDesertBridges } from './desertBridges';
@@ -59,6 +59,7 @@ import { addPrison, type Prison } from './prison';
 import { drawnTops, forkMarks, forkPart, turnMarks } from './forkMarks';
 import { turnGuides } from './turnGuides';
 import { addDetention, detentionLayout } from './detention';
+import { hallSpots, insideHall } from './stationHalls';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
@@ -228,16 +229,16 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
   await texturesOrdered(); progress(0.12, 'Forme Landschaft …'); await yield_(); const known = await recallLand(td, theme), field = courseLand(td, makeTerrainField(td, theme, terrainCell(gfx.geometry))); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
-  const campus = detentionLayout(td);
+  const campus = detentionLayout(td), rooms = hallSpots(td); // (2QF: the halls of the station the road runs through)
   if (campus.length) {
     const clear = field.roadClear;
     field.roadClear = (x,z,r,margin) => clear(x,z,r,margin) &&
-      campus.every(b => (x-b.x)**2 + (z-b.z)**2 > (b.r+r)**2);
+      campus.every(b => (x-b.x)**2 + (z-b.z)**2 > (b.r+r)**2) && rooms.every(b => (x-b.x)**2 + (z-b.z)**2 > (b.r+r)**2);
   }
   // (2026-11-25) Whoever asks „is this spot clear of the road?" and hears yes, puts something there – rocks, trees, towers, decks.
   // The spots are kept, so that what is placed last (the holo boards and spectator boxes of flyers.ts) does not stand inside them.
   // (`soft`: what grows there – a story place has it cleared away, see `storyClearing`)
-  const taken: { x: number; z: number; r: number; soft?: boolean }[] = [...campus]; let keepSpots = true; // (only while the world is built)
+  const taken: { x: number; z: number; r: number; soft?: boolean }[] = [...campus, ...rooms]; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
   const growClear: typeof roadClear = (x, z, r, margin) => { const n = taken.length, ok = roadClear(x, z, r, margin); for (let k = n; k < taken.length; k++) taken[k].soft = true; return ok; };
   progress(0.25, 'Lade Oberflächen …'); await yield_(); const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
@@ -373,6 +374,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (onMoon(td) && core) {
     const pit = onPit(td), moon = (k: number, level?: number) => { const m = caveMaterial(rockTex, { ...caveOpts, emissive: undefined, emissiveIntensity: undefined, strata: undefined, tile: pit ? 10.5 : 13, normalScale: 2, envMapIntensity: 0.16, light: { color: new THREE.Color(pit ? '#d9cbbf' : '#eef0f4').multiplyScalar(caveGain * k), level } }); m.name = pit ? 'Grubenfels' : 'Mondfels'; disposables.push(m); return m; };
     caveRock.lit = moon(pit ? 0.6 : 0.46); caveRock.built = moon(pit ? 0.54 : 0.4); /* (2QE: the pit was so dark that one flew by the rail alone) */ caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = moon(0.46, 0.6); return this.flatMat; }; caveRock.vault = pit ? ['slate', 'split'] : ['karst', 'hewn']; if (pit) caveRock.tired = true;
+    if (td.def.halls) { caveRock.built.dispose(); caveRock.built = liningSkin(new THREE.Color('#fff0dc').multiplyScalar(caveGain * 0.62)); caveRock.plated = true; disposables.push(caveRock.built); } // (2QF: the tunnels of the prison are corridors of the station)
   }
   // (2RA, 2RB) The Kristallschlucht is slate below ground too, in the cold light of a few crystals; the tunnels of the Prismen-Ring lead through old ice, its chambers through a crevasse.
   if (onIlum(td) && core) {
@@ -894,7 +896,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
   const distToTrack = (x: number, z: number) => nearest(x, z);
-  const tall: TallSpot[] = [...campus];
+  const tall: TallSpot[] = [...campus, ...rooms];
   const detention = addDetention(td,campus,group,disposables);
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
   const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: baseY /* (a rock stands on the lie of the land, its foot is deeper in it than the relief is high) */, spots: { stone: [], tower: [], table: [], shelf: [] } };
@@ -1050,7 +1052,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let ruins: ReturnType<typeof addStoryPlaces> | null = null;
   // plan step 2C: the land comes up over the rim of what is built (roadBank.ts), in the picture of the stony ground beside every road
   {
-    const g = bankGeometry({ paths: td.paths, land: baseY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2 });
+    const g = bankGeometry({ paths: td.paths, land: baseY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2, bare: td.def.halls ? (path, i) => path === td.main && insideHall(td, i, 4) : undefined });
     if (g || stories.length) {
       // (the moon and the snow lie beside the road as they are, everywhere else grit does: see `splat` in terrain.ts)
       let mat = surfBlend.get(T === 'prison' ? SURF.regolith : theme.id === 'ice' ? SURF.snow : -1); if (!mat) { mat = surfaceMaterial(gravelTex, { ...groundOptions(SURF.gravel, theme, { plx, layers, bump, sim: 0, core }), fade: 'soft' }); mat.name = 'groundBlend'; disposables.push(mat); }
@@ -1599,7 +1601,7 @@ const MINE_LAMP = '#ffb060';
 interface CaveRock {
   lit: THREE.Material; flatMat: THREE.Material | null; flat(): THREE.Material;
   /** how the shells of caves and of built tunnels are shaped (iceVaults.ts) · ice that hangs in them where the rock is none */ vault?: readonly [VaultStyle, VaultStyle]; ice?: THREE.Material;
-  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean; /** the rock of built tunnels where it differs from that of the caves */ built?: THREE.Material;
+  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean; /** built tunnels keep their smooth vault: they are lined with plates, not cut from rock (2QF) */ plated?: boolean; /** the rock of built tunnels where it differs from that of the caves */ built?: THREE.Material;
   /** 2026-12-05 – Oovo IV: a cave (the ore cavern of the main road, the gallery of a Nebenstrecke) is a MINE in the moon's rock, not a
    *  station tube. `lit` = its rock inside (lit by its work lamps like the caves of the other worlds; double-sided: floors, end walls),
    *  `vault` = the same for the vault, seen from INSIDE only, `hull` = the back of the vault: the moon's unlit rock, seen from outside
@@ -1956,7 +1958,7 @@ function buildTunnel(
   const add = (g: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   const m2 = (mat as THREE.MeshStandardMaterial).clone(); m2.side = THREE.DoubleSide; disp.push(m2); // rock seen from OUTSIDE (berms, headwalls)
   const shaped = (g: THREE.BufferGeometry, style: VaultStyle | undefined, levels: number) => { if (!style) return g; const f = refineVault(g, style, geoQ >= 3 ? levels : geoQ === 2 ? levels - 1 : 1, TUN_SEG + 1); disp.push(f); return f; };
-  const sg = rock.vault && shell.ind.length ? shaped(geo(shell), rock.vault[1], 3) : geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.built ?? rock.lit, true);
+  const sg = rock.vault && !rock.plated && shell.ind.length ? shaped(geo(shell), rock.vault[1], 3) : geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.built ?? rock.lit, true);
   const inRock = mine?.lit ?? (path.alt === 'mine' ? rock.gallery : undefined) ?? rock.lit;
   if (caveShell.ind.length) { const g = shaped(geo(caveShell), rock.vault && (path.alt === 'mine' ? 'hewn' : rock.vault[0]), 2); add(g, mine?.vault ?? inRock, true); if (mine) add(g, mine.hull); }
   if (caveEnd.ind.length) add(geo(caveEnd), inRock, true);

@@ -8,6 +8,7 @@
 // The way of finding places is the one of the ocean world (`PLANS` in aquilaris.ts). Looks only, the physics knows none of it.
 import * as THREE from 'three/webgpu';
 import { insideDetention } from '../detention';
+import { buildHalls, hallPools, hallSpots, insideHall } from '../stationHalls';
 import type { TrackData } from '../trackBuilder';
 import { FAR, Gezeitenkueste, LIFT, onTide, PLANS, REACH, type Plan } from './aquilaris';
 import { onIlum } from './ilum';
@@ -29,7 +30,7 @@ const towers = (n: number, out: number, small: number, big: number, seed: number
 
 Object.assign(PLANS, {
   oovo: {
-    name: 'Block 07', rib: 'druckspant', snug: true, keep: insideDetention, fringe: [['splitterfels', 0.62, 0.5, 1.5, 3.3], ['findling', 1, 0.2, 0.6, 7.2]],
+    name: 'Block 07', rib: 'druckspant', snug: true, keep: (td: TrackData, i: number) => insideDetention(td, i) || insideHall(td, i), avoid: hallSpots, swept: insideHall, fringe: [['splitterfels', 0.62, 0.5, 1.5, 3.3], ['findling', 1, 0.2, 0.6, 7.2]],
     tower: 'wabenturm', house: ['containerstapel', 'kuehlfaecher', 'containerstapel', 'erzlaster'], gate: 'schleusentor', lamp: 'bahnleuchte', towers: towers(24, 27, 0.9, 1.45, 211), gates: [0.026, 0.13, 0.2, 0.236, 0.3, 0.392, 0.532, 0.63, 0.7, 0.765, 0.86, 0.925],
     // (2QD: two places that tell a story, three times each round the course, chosen with tools/ci/eben.ts where one sees them from the road; the last number keeps walls and towers away)
     extra: [['bruchkapsel', 0.1265, 1, 21, 1.2, 25], ['wachraupe', 0.3021, -1, 19, 1.15, 25], ['bruchkapsel', 0.4276, 1, 21, 1.2, 25], ['wachraupe', 0.57, 1, 19, 1.2, 25], ['bruchkapsel', 0.7566, -1, 21, 1.2, 25], ['wachraupe', 0.8001, -1, 19, 1.15, 25], ...row('zellenriegel', 22, 27, 7, 0.82, 1, 24, 221), ...row('dockarm', 16, 19, 12, 0.9, 1.2, 14, 231), ...row('foerderkran', 11, 18, 22, 0.95, 1.3, 13, 241)],
@@ -48,7 +49,12 @@ Object.assign(LIFT, { wabenturm: 10, zellenriegel: 9, kraterwand: 11, strossenwa
 Object.assign(FAR, { zackenberg: 3600, grubenzahn: 2800, schaufelrad: 3600, zellenriegel: 2600, foerderkran: 2200, dockarm: 2000, wrackblock: 2600, kuehlfaecher: 1500, bruchkapsel: 2200, wachraupe: 2200, bohrkrone: 2600, algenwand: 2200 });
 
 export class Mondgrund extends Gezeitenkueste {
-  constructor(o: Input) { super(o); this.shafts(PLANS[o.td.def.id].rib); if (onPit(o.td) && surfaceCore()) this.lampLight(); this.update(0); }
+  constructor(o: Input) { super(o); this.shafts(PLANS[o.td.def.id].rib); if (o.td.def.halls) this.station(); if (onPit(o.td) && surfaceCore()) this.lampLight(); this.update(0); }
+  /** 2QF: the halls of block 07 and the light of their lamps on the road */
+  private station() {
+    buildHalls({ td: this.o.td, skins: this.o.skins, group: this.group, keep: d => this.keep(d), stay: (m, x, z, far) => this.things.push({ m, x, z, far: far * far }) });
+    const list = surfaceCore() ? hallPools(this.o.td) : []; if (!list.length) return; const skin = this.keep(poolSkin()); for (const l of list) { if (!l.length) continue; const m = new THREE.Mesh(this.keep(pools(this.o.td.main.samples, l)), skin); m.name = 'Lampenschein'; m.renderOrder = 3; m.castShadow = m.receiveShadow = false; this.group.add(m); }
+  }
   /** 2QE: what the last lamps of the pit throw on the road. Without it the road was black from the mouth to the far end, and nobody could read a bend at speed. Here and there a lamp is dead. */
   private lampLight() {
     const skin = this.keep(poolSkin()); for (const path of this.o.td.paths) {

@@ -10,7 +10,7 @@ import type { Pan } from './quayDeck';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const { abs, clamp, dot, float, floor, fract, fwidth, max, mix, mod, oneMinus, sin, smoothstep, step, texture, uv, vec2, vec3 } = TSLmod as N;
+const { abs, attribute, clamp, dot, float, floor, fract, fwidth, max, mix, mod, oneMinus, sin, smoothstep, step, texture, uv, vec2, vec3 } = TSLmod as N;
 
 /** a number for every tile; the count starts again after 613 of them, a sine of large numbers has no digits left */
 const pick = (v: N, k: number): N => fract(sin(fract(v.div(613)).mul(613).mul(12.9898 + k * 7.13).add(k * 3.7)).mul(43758.5453));
@@ -72,4 +72,13 @@ export function latticeSkin(pit: boolean): THREE.Material {
   const groove = smoothstep(0.1, 0.02, abs(e.sub(1.35))).mul(cover), bolt = smoothstep(0.12, 0.08, abs(e.sub(0.32))).mul(step(0.62, fract(W.x.add(W.y).mul(1.7)))).mul(frame), slot = pit ? float(0) : step(0.52, pick(id, 8)).mul(smoothstep(3.0, 3.25, e)).mul(cover), worn = smoothstep(0.42, 0.62, n.r.mul(0.6).add(f.g.mul(0.4)));
   const steel = pit ? mix(vec3(0.12, 0.105, 0.09), vec3(0.15, 0.075, 0.042), worn) : mix(vec3(0.085, 0.09, 0.1), vec3(0.13, 0.135, 0.145), worn), sheet = pit ? mix(mix(vec3(0.24, 0.215, 0.18), vec3(0.14, 0.075, 0.045), worn), vec3(0.62, 0.36, 0.085), foil) : mix(vec3(0.235, 0.24, 0.25), vec3(0.33, 0.335, 0.345), pick(id, 4)).mul(oneMinus(worn.mul(0.22)));
   m.colorNode = mix(sheet.mul(oneMinus(groove.mul(0.6))), steel, frame).add(bolt.mul(0.12)); m.roughnessNode = mix(mix(float(0.58), float(0.26), foil), float(0.6), frame); m.metalnessNode = mix(foil.mul(0.9), float(0.55), frame); m.emissiveNode = vec3(1, 0.6, 0.28).mul(slot).mul(1.5); m.opacityNode = max(frame, cover); m.alphaTest = 0.5; return m;
+}
+
+/** (2QF) The tunnels of the prison are corridors of the station, not holes in the moon: six-sided plates of sheet metal, some sunk, a few in ochre, a few with a pane of warm light.
+ *  `aLit` is the light of the lamps that `buildTunnel` bakes into the vault. */
+export function liningSkin(lamp: THREE.Color): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), W = uv().mul(15), SIZE = 3.4, { edge, id } = hexes(W, SIZE), e = edge.mul(SIZE), foot = fwidth(W.x).add(fwidth(W.y)), here = oneMinus(smoothstep(0.3, 1.5, foot)), mac = macroTexture(), n = texture(mac, W.mul(1 / 9.1)), f = texture(mac, W.mul(1 / 2.3).add(0.3));
+  const seam = smoothstep(float(0.1).add(foot), float(0.05), e).mul(here), lip = smoothstep(0.36, 0.3, e).mul(oneMinus(seam)).mul(here), deep = step(0.8, pick(id, 5)).mul(here), mark = step(0.955, pick(id, 8)).mul(here), pane = step(0.93, pick(id, 9)).mul(smoothstep(1.12, 1.18, e)).mul(here);
+  let col: N = mix(vec3(0.165, 0.17, 0.18), vec3(0.31, 0.315, 0.325), mix(float(0.5), pick(id, 3), here)); col = mix(col, vec3(0.062, 0.067, 0.077), deep); col = mix(col, vec3(0.43, 0.245, 0.055), mark.mul(0.85)); col = col.mul(n.r.mul(0.55).add(0.7)).mul(oneMinus(max(f.g.sub(0.48), 0).mul(0.9))); col = mix(col, col.mul(1.4), lip.mul(0.55)).mul(oneMinus(seam.mul(0.78)));
+  m.colorNode = col; m.roughnessNode = clamp(n.g.mul(0.3).add(0.42).add(seam.mul(0.3)), 0.3, 1); m.metalnessNode = float(0.3); m.emissiveNode = col.mul(vec3(lamp.r, lamp.g, lamp.b)).mul(attribute('aLit', 'float')).add(vec3(1, 0.72, 0.42).mul(pane).mul(1.3)); m.envMapIntensity = 0.22; m.name = 'Stationsgang'; return m;
 }

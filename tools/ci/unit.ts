@@ -93,6 +93,9 @@ import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/r
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { addDetention, detentionLayout, insideDetention } from '../../src/game/detention';
+import * as hallNodes from 'three/tsl';
+import { MeshStandardNodeMaterial as HallSkin } from 'three/webgpu';
+import { buildHalls, hallSpots, indoors, insideHall, plansOfHalls, stationHalls, wallMatrix, WALL_TOP } from '../../src/game/stationHalls';
 import { fragmentSource, MAX_WRECKAGE, Wreckage } from '../../src/game/wreckage';
 import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
@@ -8403,10 +8406,30 @@ test('Aquilaris: towers, houses and cliffs of both courses keep clear of every r
   const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
 });
 test('Oovo IV: cell towers, benches of the pit and wrecks keep clear of every road, the gates leave room to fly through, no part stands on both courses (2QA, 2QB)', () => {
-  const kinds = plannedStands({ oovo: [['wabenturm', 18], ['zellenriegel', 12], ['kraterwand', 40], ['schleusentor', 6], ['zackenberg', 30], ['findling', 50], ['dockarm', 8], ['containerstapel', 40], ['erzlaster', 12], ['bruchkapsel', 3], ['wachraupe', 3]], executioner: [['wrackblock', 11], ['strossenwand', 28], ['krantor', 5], ['schaufelrad', 2], ['rumpfspant', 6], ['folienhaus', 30], ['grubenzahn', 18], ['kluftblock', 34], ['spiegelblume', 20], ['bohrkrone', 3], ['algenwand', 3]] });
+  const kinds = plannedStands({ /* (2QF: most of the lap is indoors now, outside there is room for a third of them) */ oovo: [['wabenturm', 8], ['zellenriegel', 8], ['kraterwand', 14], ['schleusentor', 1], ['zackenberg', 12], ['findling', 15], ['dockarm', 5], ['containerstapel', 25], ['erzlaster', 12], ['bruchkapsel', 2], ['wachraupe', 1]], executioner: [['wrackblock', 11], ['strossenwand', 28], ['krantor', 5], ['schaufelrad', 2], ['rumpfspant', 6], ['folienhaus', 30], ['grubenzahn', 18], ['kluftblock', 34], ['spiegelblume', 20], ['bohrkrone', 3], ['algenwand', 3]] });
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(onMoon(trackOf('oovo')) && onMoon(trackOf('executioner')) && !onMoon(trackOf('reef')) && typeof Mondgrund === 'function');
   const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/oovo.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'wachnadel', 'lichtgalgen', 'bahnleuchte', 'notlampe', 'druckspant', 'grubenstempel', 'splitterfels', 'schlacke', 'weiser_oovo', 'weiser_executioner']) ok(parts.includes(n), `${n} is missing in the kit`);
   for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const q of tideStands(td)) ok(!insideDetention(td, q.i), `${id}: ${q.part || 'a foot'} at ${q.i} stands in the cell courtyard`); }
+});
+test('Oovo IV: most of the lap of the prison runs inside of the station, through four kinds of halls with a floor of plates (2QF)', () => {
+  const td = trackOf('oovo'), halls = stationHalls(td), share = indoors(td), S = td.main.samples; ok(share > 0.65 && share < 0.8, `${(share * 100).toFixed(1)} % of the lap is indoors`); ok(!stationHalls(trackOf('executioner')).length && indoors(trackOf('executioner')) < 0.32, 'the pit has halls');
+  for (const kind of ['cells', 'dock', 'air', 'works']) ok(halls.filter(h => h.kind === kind).length >= 3, `too few halls of the kind ${kind}`); for (let k = 1; k < halls.length; k++) { const a = halls[k - 1], b = halls[k]; ok(b.at[0].i >= a.at[a.at.length - 1].i, 'two halls overlap'); }
+  for (let i = 0; i < S.length; i++) if (insideHall(td, i, 0)) { const s = S[i]; ok(!(s.surf > 0) && !s.gap && !(s.ramp > 0) && !s.zeroG && !(s.roof > 0) && !s.bridge && !s.openL && !s.openR && !s.rockL && !s.rockR, `sample ${i} of a hall is no plain deck`); }
+  ok(halls.every(h => h.at.length >= 5) && Math.max(...halls.map(h => (h.at.length - 1) * 16)) > 600, 'the halls are too short'); const spots = hallSpots(td); for (const q of tideStands(td)) ok(!insideHall(td, q.i, 0) && !spots.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 0.8 * o.r), `${q.part || 'a foot'} at ${q.i} stands in a hall`);
+});
+test('Oovo IV: no other road and no racer meets the wall of a hall, and its parts join without a gap (2QF)', () => {
+  const td = trackOf('oovo'), n = td.main.samples.length, turn = (a: number, b: number) => Math.min(Math.abs(a - b), n - Math.abs(a - b)); for (const h of stationHalls(td)) {
+    for (const q of h.at) { const s = q.s; ok(q.W - Math.max(s.hw, s.wallL || 0, s.wallR || 0) > 12, `wall at ${q.i} only ${(q.W - Math.max(s.hw, s.wallL || 0, s.wallR || 0)).toFixed(1)} m behind the rail`);
+      for (const p of td.paths) p.samples.forEach((o, j) => { if (p === td.main && turn(j, q.i) < 60) return; const dx = o.x - s.x, dz = o.z - s.z; if (Math.abs(dx * s.tx + dz * s.tz) > 8 || Math.abs(dx * s.rx + dz * s.rz) > q.W + 7 + o.hw) return; const dy = o.y + o.ramp - s.y; ok(dy > WALL_TOP + 2 || dy < -12 - (o.roof || 0), `path ${p.id} at ${j} runs through the hall at ${q.i}, ${dy.toFixed(1)} m over its road`); }); }
+    for (let k = 0; k + 1 < h.at.length; k++) for (const sd of [1, -1] as const) { const m = wallMatrix(h, k, sd), e = m.elements, x = new THREE.Vector3().setFromMatrixColumn(m, 0), a = h.at[k]; ok(m.determinant() > 0.02, `module ${k} is turned inside out`); ok(x.x * a.s.rx * sd + x.z * a.s.rz * sd < -0.8, 'a wall looks away from the road'); const len = Math.hypot(e[8], e[9], e[10]); ok(len > 0.2 && len < 1.9, `module ${k} at ${a.i} is stretched to ${len.toFixed(2)}`);
+      if (k) { const end = new THREE.Vector3(0, 0, sd * 8).applyMatrix4(wallMatrix(h, k - 1, sd)), start = new THREE.Vector3(0, 0, -sd * 8).applyMatrix4(m); ok(end.distanceTo(start) < 0.02, `gap of ${end.distanceTo(start).toFixed(2)} m between two modules at ${a.i}`); } }
+  }
+});
+test('Oovo IV: every part of the halls is in the kit, the ceiling is solid and high enough to fly (2QF)', async () => {
+  await loadKit('oovo'); for (const part of ['zellenwand', 'wachkanzel', 'hafentor', 'hafenfenster', 'algenorgel', 'werkwand', 'hallenbogen', 'hallenschott', 'oberlicht', 'haengekapsel']) ok(kitPart(part), `${part} is missing in the kit`);
+  const td = { ...trackOf('oovo'), overheads: [] } as TrackData, group = new THREE.Group(), gone: { dispose(): void }[] = [], white = (hallNodes as unknown as { vec4: (...v: number[]) => unknown }).vec4(1, 1, 1, 1), solid = new HallSkin(); Object.assign(solid, { colorNode: white, emissiveNode: (hallNodes as unknown as { vec3: (...v: number[]) => unknown }).vec3(0, 0, 0) });
+  plansOfHalls(td, trackOf('oovo')); buildHalls({ td, skins: { solid }, group, keep: d => { gone.push(d); return d; }, stay: () => {} }); const joints = stationHalls(td).reduce((a, h) => a + h.at.length - 1, 0); eq(td.overheads!.length, joints); for (const o of td.overheads!) { const s = td.main.samples[o.idx]; ok(o.y0 - s.y - s.ramp - Math.abs(s.bank) * s.hw > 20, `ceiling at ${o.idx} only ${(o.y0 - s.y).toFixed(1)} m high`); }
+  let tris = 0, meshes = 0; group.traverse(o => { const m = o as THREE.InstancedMesh; if (!m.isMesh) return; meshes++; tris += (m.geometry.index?.count ?? 0) / 3 * (m.isInstancedMesh ? m.count : 1); const p = m.geometry.getAttribute('position').array; for (let i = 0; i < p.length; i += 97) if (!Number.isFinite(p[i])) throw new Error(`${m.name}: a corner is no number`); }); ok(meshes < 900 && tris > 4e6 && tris < 2e7, `${meshes} meshes, ${(tris / 1e6).toFixed(1)} million triangles`); for (const d of gone) d.dispose();
 });
 test('Oovo IV: a fork of three ways over the loops of the prison and one of four behind the crossing of the pit, no side road narrower than 34 m (2QA, 2QB)', () => {
   for (const [id, least] of [['oovo', 3], ['executioner', 4]] as const) {

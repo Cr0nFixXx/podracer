@@ -217,6 +217,16 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Fels in Blender in zwei eng verwandten Tönen einfärben.** Die Farbe steht in der JSON-Datei: nur der Ton geändert heißt `--only ""` statt Neubau.
 - **Vor Bildproben auf der GPU-Sandbox `node tools/harness/build.mjs game`.** Sonst zeigt der Prüfstand den alten Stand ohne Meldung.
 
+## Strecke durch ein Gebäude: die Hallen von Block 07 (01.01.2027, 2QF)
+
+- **Wo Hallen stehen, sagt allein `TrackDef.halls`** in [data.ts](../../src/game/data.ts): Rundenanteil von, bis und Art (`cells`, `dock`, `air`, `works`). [stationHalls.ts](../../src/game/stationHalls.ts) schneidet die Abschnitte selbst dort auf, wo die Bahn springt, abzweigt, über eine Brücke führt, zu eng für die innere Wand biegt oder ein anderer Weg durch den Raum der Halle läuft. Aneinanderstoßende Abschnitte bekommen ein Schott.
+- **Boden:** Der Streckenbauer legt in einer Halle immer Deck (`surf = 0`). Felsrand, Buchten und Staub entfallen damit von selbst. Wer etwas an die Bahnkante legt, fragt `insideHall`.
+- **Alles andere hält über `hallSpots` Abstand:** Landschaft, Türme und Leuchten in `world.ts`, Aufsteller über `keep`, `avoid` und `swept` im Plan der Strecke.
+- **Wandmodule sind 16 m lang und 24 m hoch.** Ihre Matrix nimmt Länge, Gefälle und Neigung aus zwei Stationen, der Bogen verdeckt die Fuge. Keine Halle, wo Hallenbreite mal Krümmung 0,66 übersteigt: Innen wären die Module auf ein Drittel gestaucht.
+- **Gewölbeform zweimal gleich halten:** `crown` in `stationHalls.ts` und `bogenlinie` in [oovo.py](../../tools/blender/oovo.py).
+- **Licht:** Die Sonne kommt nicht hinein. `litSkin` gibt dem Gebäudestoff das Licht der Lampen, je Art in eigener Farbe (`LAMP`). Ohne dieses Licht ist eine Halle so schwarz wie der Himmel.
+- **Die Decke ist fest** (`td.overheads`), 27,6 m über dem Wandfuß. Wände erreicht kein Racer, sie stehen mindestens 12 m hinter der Leitplanke.
+
 ## Eiswüste auf Ilum (30.12.2026, 2R, 2RA, 2RB)
 
 - **Kein Violett am Boden, im Fels oder in Bauten.** Es gehört nur ins Polarlicht. Ein Modultest (`Ilum:`) prüft die Farben des Themas. Violett kann aus vielen Listen kommen: Thema, `THEME_SURFACES`, `STRATA`, `LAYERS`, Pflanzen (`flora/species.ts`), Lager (`ambience.ts`), Hindernisse (`breakage/shapes.ts`).

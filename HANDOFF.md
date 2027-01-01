@@ -18,7 +18,9 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 69):** Ein beendetes Rennen wird losgelassen, im Menü 214 statt 585 MB (4D), [Bericht](docs/verlauf/2027-01-01-speicher.md). Die dynamische Auflösung beweist ihren Gewinn im direkten Wechsel und ist Standard (4E), [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md).
+**Zuletzt (Sitzung 70):** Das Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station statt daran vorbei (2QF, Rückmeldung in #60), [Bericht](docs/verlauf/2027-01-01-station-innen.md).
+
+**Davor (Sitzung 69):** Ein beendetes Rennen wird losgelassen, im Menü 214 statt 585 MB (4D), [Bericht](docs/verlauf/2027-01-01-speicher.md). Die dynamische Auflösung beweist ihren Gewinn im direkten Wechsel und ist Standard (4E), [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md).
 
 **Sitzung 68:** Gabelungen auf Naturboden haben eine Unterseite (2NZ), `npm run build` schreibt kleine Dateien für den Host (4CJ), [Bericht](docs/verlauf/2027-01-01-gabelungen.md). **Sitzung 67:** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 

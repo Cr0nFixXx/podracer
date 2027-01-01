@@ -53,7 +53,7 @@ Im Menü bewegst du die Auswahl mit Steuerkreuz oder linkem Stick. **A** bestät
 
 **Strecke lesen.** Auf der Karte ist die Hauptstrecke weiß, eine Abkürzung gelb, ein Höhlenabzweig hellblau und eine Nebenstrecke violett. Nimm vor einer engen Kurve mit der Luftbremse Tempo heraus. Für einen weiten Sprung die Nase anheben. Eis rutscht nach, eine Spur im Pulverschnee erleichtert die Weiterfahrt, über Lava heizen die Triebwerke besonders schnell auf.
 
-**Oovo IV.** Der Rundkurs **Oovo-IV-Gefängnis** und der **Henker-Sprint** führen durch Gefängnisblöcke und Schwerelosigkeitsröhren. Steuere dort auch in der Höhe, um Asteroiden auszuweichen. Tageszeit und Wetter richten sich auf diesem Mond immer nach der Weltvorgabe.
+**Oovo IV.** Der Rundkurs **Oovo-IV-Gefängnis** läuft zu zwei Dritteln **in** der Station: Zellentrakte, Kapselhafen, Luftwerk und Umwälzwerk, dazwischen Zellenhof, Schwerelosigkeitsröhren und Erzkaverne. Der **Henker-Sprint** führt durch den stillgelegten Tagebau daneben. Steuere dort auch in der Höhe, um Asteroiden auszuweichen. Tageszeit und Wetter richten sich auf diesem Mond immer nach der Weltvorgabe.
 
 ## Mehrspieler
 

@@ -324,6 +324,16 @@ Luftloser Mond, hartes Licht, tiefschwarze Schatten, Gefängnisstation. Die Stra
 - Tore bei 38 % und 72 %: Sicherheitsschotts mit Warnlicht.
 - Asteroidengürtel als klares Band am Himmel, Einschläge am Horizont.
 
+#### 2QF Oovo-IV-Gefängnis führt durch die Station · L
+
+Rückmeldung des Auftraggebers vom 01.01.2027 (Issue #60, an Agent 9E, gilt für diese Fassung genauso): Ein Großteil der Strecke soll durch die Gefängnisstation laufen.
+
+- Hallen entlang der Bahn in vier Arten, eigene Entwürfe aus Blender. Verlauf, Breite und Fahrwerte bleiben.
+- Die vier Felsstollen werden Gänge der Station.
+- Ausblick auf Mond und Planet an Sprüngen, Kreuzungen und Gabelungen.
+
+**Abnahme:** Mindestens 65 % der Runde im Inneren. Kein anderer Weg und kein Racer trifft eine Wand. Jede Art auf einen Blick zu unterscheiden.
+
 #### 2QB Henker-Sprint · L
 
 - Block 12 im Verfall: aufgerissene Hülle, herausgesogene Einrichtung.

@@ -1183,6 +1183,7 @@ export function buildTrack(def: TrackDef): TrackData {
       if (q.bridge || q.zeroG || (q.roof > 0 && q.tun !== 3)) mark(i, 10, 10);
       if (q.ramp > 0 || q.gap) mark(i, 26, 34);
     }
+    for (const [a, b] of def.halls ?? []) for (let i = Math.round(a * N) - 12; i <= Math.round(b * N) + 12; i++) { const j = ((i % N) + N) % N, q = samples[j]; if (q.lake || (q.roof > 0 && q.tun === 3)) continue; built[j] = 1; q.surf = 0; } // (2QF: the floor of a hall is a deck, also where the flats were)
     let cyc = hashStr(def.id + '|surf') % gen.length, a = -1;
     for (let i = 0; i <= N; i++) {
       const q = i < N ? samples[i] : null, cave = !!q && q.roof > 0 && q.tun === 3;
