@@ -212,8 +212,8 @@ node tools/harness/ref.mjs boonta --note start=2,2,2,1,1,1,2,2,1,2 --block start
 | Seite | Beispiel in der Browserkonsole | Aussage |
 |---|---|---|
 | `pods.html` | `await show(25)` und `await show(25, 0.15, 3, { both: true })` | Cinder intakt und beschädigt, Zustand als Anteil 0 bis 1. `statsAll()` zählt alle Modelle. |
-| `lineup.html` | `factoryFrame('cinder')` | Deterministisches Werksbild nach ID. Hier ist WebGL2 der Standard, `?webgpu` wählt den anderen Startpfad. |
-| `game.html?pod=cinder&tex=256` | `await track(6, 'plough_2566_0_93_1_1_0_1')` | Fahrt auf Oovo IV. `track` braucht den **Index** in `TRACKS`; `?webgl` erzwingt WebGL2. |
+| `lineup.html` | `factoryFrame('cinder')` | Deterministisches Werksbild nach ID. Die Seite gehört Teil 3, `?webgpu` angeben, solange sie WebGL2 noch kennt. |
+| `game.html?pod=cinder&tex=256` | `await track(6, 'plough_2566_0_93_1_1_0_1')` | Fahrt auf Oovo IV. `track` braucht den **Index** in `TRACKS`. |
 | `smoke.html` | `window.smokeProbe` | Abgas- und Rauchproben, einschließlich des erkannten Backends. |
 | `portal.html` | `window.portalProbe` | Lichtverlauf beim Portalübergang. `peak`, `rise` und die Wertereihe vergleichen. |
 
@@ -233,7 +233,7 @@ npm install --prefix "$PUPPETEER_DIR" puppeteer@24.37.5
 PUPPETEER_DIR="$PUPPETEER_DIR" TRACKS=1 QUERY='?tex=256' npm run check:gpu
 ```
 
-`TRACKS` ist hier eine durch Kommas getrennte Liste nullbasierter Indizes, keine Anzahl. Der Check baut die Spiel-Prüfseite selbst. Bei WebGL2 zusätzlich `webgl` in die Query aufnehmen. Die Backend-Meldung kontrollieren. Die Prüfung auf Konsolen- und Shaderfehler ersetzt keinen Bildvergleich und keinen Hardware-Benchmark.
+`TRACKS` ist hier eine durch Kommas getrennte Liste nullbasierter Indizes, keine Anzahl. Der Check baut die Spiel-Prüfseite selbst. Die Prüfung auf Konsolen- und Shaderfehler ersetzt keinen Bildvergleich und keinen Hardware-Benchmark.
 
 Für die Oberfläche existieren [pui.mjs](../../tools/harness/pui.mjs) und [ppad.mjs](../../tools/harness/ppad.mjs). Sie importieren Puppeteer direkt und brauchen eine passende Modulauflösung, anders als `check:gpu`. Layout, Fokus und `window.__padNav.unreachable()` im tatsächlichen Menü beurteilen. Bei simulierten Eingaben auf eine verarbeitete Eingabeflanke warten, nicht auf eine feste Pause. [Frühere Browserproben und Sonderfälle](../verlauf/archiv/handbuch/regeln/tests.md)
 

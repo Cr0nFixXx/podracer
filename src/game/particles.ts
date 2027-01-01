@@ -111,7 +111,7 @@ const SNOW_SHUTTER = 0.0036, SNOW_STROKE = 3.8;
 interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null; /** next chain: sun, shadow, sky and lamps on the billows */ cloud: CloudLight | null; /** next chain on WebGPU: pods stir what this pool has thrown (only the soft one) */ stirred: boolean }
 
 /**
- * High-speed, clear-sightline particle pools (WebGPU + WebGL2):
+ * High-speed, clear-sightline particle pools:
  *  - Clamps projected billboard size in `sizeNode` against `-positionView.z` and zeroes vertices behind/near
  *    the camera (`vz < 1.2 m`). Eliminates full-screen 4K overdraw spikes at race start AND eliminates giant
  *    flashing inverted sprites when exhaust/dust/weather particles pass through the chase camera!
@@ -121,7 +121,7 @@ interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; dept
 /**
  * Session 10 – GPU-simulated pool: the CPU only writes spawn records (ring buffer, partial uploads); the vertex shader integrates
  * the closed-form trajectory `p(t) = p0 + v0·(1-e^-kt)/k - g·(t - (1-e^-kt)/k)/k` (same drag/gravity model as the old CPU loop),
- * size/colour/alpha ramps and death. No per-frame CPU loop, no per-frame full-buffer upload. Works on WebGPU and WebGL2.
+ * size/colour/alpha ramps and death. No per-frame CPU loop, no per-frame full-buffer upload.
  */
 class Pool {
   max: number; head = 0; live = 0; time = 0;

@@ -40,7 +40,7 @@ Zielrechner laut `docs/adr/0002`: Core i9 mit RTX 4090. **Diese Sandbox hat kein
 
 ### 4B Geometrie und Sichtbarkeit · L
 
-1. Verdeckungsprüfung auf der GPU mit indirekten Zeichenaufrufen (WebGPU), WebGL2 behält `sectorView`.
+1. Verdeckungsprüfung auf der GPU mit indirekten Zeichenaufrufen. `sectorView` entfällt danach.
 2. Zusammengefasste Fernbauten und räumliche Fernbilder für Fels, Bäume, Bauten.
 3. Schattenkarten der statischen Welt zwischenspeichern, nur Pods jedes Bild neu.
 4. Weiche Detailwechsel über Rasterblende, vom TRAA geglättet.

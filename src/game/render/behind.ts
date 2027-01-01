@@ -5,7 +5,6 @@
 // `UNSEEN`: the camera of the picture leaves it out, shadow cameras keep it, so its shadow stays.
 // The answer is one to three pictures old. Therefore the box is larger than the object, more so far away and at speed: what the next bend
 // opens up is drawn again before it comes into view. A jump of the camera shows everything at once.
-// Only WebGPU can ask this way. WebGL2 draws as before.
 import * as THREE from 'three/webgpu';
 import { UNSEEN } from '../sight';
 
@@ -50,7 +49,7 @@ export class Behind {
   private readonly eye = new THREE.Vector3(); private readonly last = new THREE.Vector3(1e9, 0, 0); private pace = 0; private readonly clip = new THREE.Matrix4(); private readonly frustum = new THREE.Frustum(); private readonly grown = new THREE.Box3(); private readonly mid = new THREE.Vector3();
 
   constructor(private readonly renderer: THREE.WebGPURenderer, private readonly scene: THREE.Object3D) {
-    const b = renderer.backend as N; this.device = b?.isWebGPUBackend ? b.device : null; live.add(this);
+    this.device = (renderer.backend as N)?.device ?? null; live.add(this); // (null only in the tests, which run without a graphics card)
   }
 
   /** the camera has jumped: what stood behind a wall may stand in the open now */

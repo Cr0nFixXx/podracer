@@ -1,13 +1,14 @@
 // Every animal and machine side by side, without a track: loads in seconds (plan step 2J).
 //   fauna.html?view=gross|klein|luft|maschinen|himmel|leute     window.ready is set when the picture stands (leute: `&mood=1` = a pod is passing)
 import * as THREE from 'three/webgpu';
+import { openRenderer } from '../../src/game/render/gpu';
 import * as F from '../../src/game/fauna';
 import { flyerGeometry } from '../../src/game/flyerGeo';
 import { Onlookers, onlookerSpots } from '../../src/game/onlookers';
 import { eyeModel } from '../../src/game/raceEyes';
 
 const q = new URLSearchParams(location.search), view = q.get('view') ?? 'gross', W = innerWidth, H = innerHeight;
-const r = new THREE.WebGPURenderer({ antialias: true }); r.setSize(W, H); document.body.style.margin = '0'; document.body.appendChild(r.domElement); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.3;
+const r = await openRenderer({ antialias: true }); r.setSize(W, H); document.body.style.margin = '0'; document.body.appendChild(r.domElement); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.3;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 900), sun = new THREE.DirectionalLight('#fff0d8', 4.6); scene.background = new THREE.Color('#9fb0be'); scene.add(new THREE.HemisphereLight('#c8d8ea', '#6a5c48', 1.5)); sun.position.set(30, 46, 34); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); { const s = sun.shadow.camera; s.left = s.bottom = -40; s.right = s.top = 40; s.far = 160; } sun.shadow.normalBias = 0.02; scene.add(sun);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8a7a66', roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
 const sets: Record<string, [() => THREE.BufferGeometry, number, number][]> = { // model, width it needs, height over the ground

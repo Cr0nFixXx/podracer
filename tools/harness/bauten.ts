@@ -1,11 +1,12 @@
 // The start areas without a track: loads in seconds (plan step 2G).
-//   bauten.html?world=desert&view=start|tempo|seite|box|rang|oben&webgl     window.ready is set when the picture stands
+//   bauten.html?world=desert&view=start|tempo|seite|box|rang|oben     window.ready is set when the picture stands
 import * as THREE from 'three/webgpu';
+import { openRenderer } from '../../src/game/render/gpu';
 import { StartArea, STARTLIGHT } from '../../src/game/buildings';
 import { setWind } from '../../src/game/flora/wind';
 
 const q = new URLSearchParams(location.search), world = q.get('world') ?? 'desert', view = q.get('view') ?? 'start', W = innerWidth, H = innerHeight, HW = +(q.get('hw') ?? 17);
-const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: q.has('webgl') }); r.setSize(W, H); document.body.style.margin = '0'; document.body.appendChild(r.domElement); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.2;
+const r = await openRenderer({ antialias: true }); r.setSize(W, H); document.body.style.margin = '0'; document.body.appendChild(r.domElement); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.2;
 const LAND: Record<string, [string, string, string]> = { desert: ['#8fa9c4', '#b08a62', '#7a5c44'], ice: ['#a9b8c8', '#c9d4de', '#8fa6b8'], malastare: ['#8f8f6c', '#4a4832', '#34342a'], lava: ['#5a4038', '#2c2826', '#1d1a19'], jungle: ['#a9b9a4', '#3c4a2a', '#4a4030'], aquilaris: ['#9cc0d0', '#b9ab8c', '#7f8a86'], oovo: ['#0c0d12', '#5c5c5a', '#44464a'], crystal: ['#93a6c0', '#b4c2d0', '#7d8ea0'] };
 const [sky, land, road] = LAND[world] ?? LAND.desert, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, W / H, 0.2, 4000); scene.background = new THREE.Color(sky);
 const env = new THREE.Scene(); { const g = new THREE.SphereGeometry(50, 32, 16), c = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < g.attributes.position.count; i++) { const y = g.attributes.position.getY(i) / 50; new THREE.Color(y > 0 ? sky : land).multiplyScalar(y > 0 ? 1.5 : 0.55).toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); }

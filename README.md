@@ -1,6 +1,6 @@
 # Podracer: Hyperspeed Legends
 
-Fliege mit einem von **26 Racern** auf **17 Strecken**. Das Spiel läuft im Browser: solo, zu zweit am selben Bildschirm oder mit bis zu vier Spielern online. Es nutzt WebGPU und wechselt bei Bedarf auf WebGL2. Nur Splitscreen setzt WebGPU voraus.
+Fliege mit einem von **26 Racern** auf **17 Strecken**. Das Spiel läuft im Browser: solo, zu zweit am selben Bildschirm oder mit bis zu vier Spielern online. **Es braucht einen Browser mit WebGPU** (aktuelles Chrome oder Edge, Safari ab 26) und eine Adresse mit `https://` oder `http://localhost`. Ohne WebGPU nennt die Startseite die nötigen Schritte.
 
 ## Schnellstart
 
@@ -61,7 +61,7 @@ Im Menü bewegst du die Auswahl mit Steuerkreuz oder linkem Stick. **A** bestät
 
 Wähle **Splitscreen** und schließe mindestens ein Gamepad an. Drücke eine Taste, damit der Browser es erkennt. Mit einem Pad spielt Spieler 1 auf der Tastatur und Spieler 2 am Pad. **Tauschen** kehrt diese Zuordnung um. Bei zwei Pads werden nur die Pads getauscht, die Tastatur bleibt bei Spieler 1. Im Hangar und bei der Gamepad-Belegung kannst du zwischen Spieler 1 und 2 wechseln.
 
-Beide können denselben Racer wählen. Jeder steuert seine eigene Kamera und seinen Rückblick. Geht ein zugewiesenes Pad verloren, pausiert das Rennen. Nach dem ersten Zieleinlauf bleiben höchstens 45 Sekunden für den zweiten Spieler. Die Bildhälften liegen wahlweise über- oder nebeneinander. Bei erzwungenem WebGL2 bleibt dieser Modus gesperrt. Kaskadenschatten und die Dynamik von Sand, Wasser und Lava sind hier aus.
+Beide können denselben Racer wählen. Jeder steuert seine eigene Kamera und seinen Rückblick. Geht ein zugewiesenes Pad verloren, pausiert das Rennen. Nach dem ersten Zieleinlauf bleiben höchstens 45 Sekunden für den zweiten Spieler. Die Bildhälften liegen wahlweise über- oder nebeneinander. Kaskadenschatten und die Dynamik von Sand, Wasser und Lava sind hier aus.
 
 ### Online
 

@@ -30,7 +30,7 @@ import { calmGloss, poolWaves, RELIEF_REACH, runoff, RUNOFF_TINT, selfShadow, so
 import { uniform } from './render/shared';
 
 /* ------------------------------------------------------------------------------------------------
- * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
+ * High-performance, flicker-free track & cliff surface material (WebGPU):
  *  - Safe epsilon-guarded TBN (`safePerturbNormal`): eliminates NaN/Inf specular flashes on degenerate
  *    caps, box-UV seams, flat cliff ledges, and high-s road UVs; smoothly fades bump at far range.
  *  - Fast 6–12 step adaptive POM with 12–48 m distance fade (~4× cheaper on 4K displays).

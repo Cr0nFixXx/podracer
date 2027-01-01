@@ -1,6 +1,7 @@
 // Measuring page for the plan steps 1J and 1K (run by spiegel.mjs): three tiny scenes with the real room node and the real post chain. Seconds instead of
 // the minutes a whole track takes, and numbers instead of an impression.
 import * as THREE from 'three/webgpu';
+import { openRenderer } from '../../src/game/render/gpu';
 import { TunnelRoom } from '../../src/game/render/room';
 import { NextPost } from '../../src/game/render/pipeline';
 import { PRESETS, type GfxSettings } from '../../src/game/settings';
@@ -11,7 +12,7 @@ import { setupPodCascades } from '../../src/game/render/cascades';
 type Any = any;
 const W = 480, H = 270, page = window as Any;
 async function start() {
-  const r = new THREE.WebGPURenderer({ antialias: false, forceWebGL: location.search.includes('webgl') } as Any); await r.init();
+  const r = await openRenderer({ antialias: false }); await r.init();
   r.setPixelRatio(1); r.setSize(W, H); r.domElement.style.display = 'block'; document.body.style.margin = '0'; document.body.replaceChildren(r.domElement); return r;
 }
 /** surroundings in one colour nothing else has */
@@ -68,7 +69,7 @@ page.cloud = async (back: boolean, lamp: boolean, next = true, storm: null | num
 /** A flat cloud under a pod that stands (or flies along +x): the picture before and after 0.7 s, and what the CPU spends on 30,000 particles. */
 page.wash = async (speed: number, power: number) => {
   const r = await start(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, W / H, 0.5, 900); camera.position.set(0, 34, 0.01); camera.lookAt(0, 0, 0); scene.background = new THREE.Color(0, 0, 0);
-  const compute = !!(r as Any).backend.isWebGPUBackend, dust = new Particles(1.5, 0, 2, { shadows: null, compute }), grey = new THREE.Color(0.5, 0.48, 0.44), still = new THREE.Vector3(); scene.add(dust.group); dust.setLight(new THREE.Vector3(0, 1, 0), 0); dust.setScale(H);
+  const dust = new Particles(1.5, 0, 2, { shadows: null, compute: true }), grey = new THREE.Color(0.5, 0.48, 0.44), still = new THREE.Vector3(); scene.add(dust.group); dust.setLight(new THREE.Vector3(0, 1, 0), 0); dust.setScale(H);
   let seed = 7; const dice = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < 900; i++) dust.alpha.spawn(new THREE.Vector3((dice() - 0.5) * 26, 0.6 + dice() * 0.8, (dice() - 0.5) * 16), still, 60, 2.6, 3, grey, grey, 0.34, 1.6, 0, PUFF);
   const middle = (d: Uint8ClampedArray) => { let a = 0, n = 0, b = 0, m = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = Math.hypot(x - W / 2, y - H / 2), l = d[(y * W + x) * 4]; if (q < 26) { a += l; n++; } else if (q > 60 && q < 95) { b += l; m++; } } return { middle: a / n, rim: b / m }; };
@@ -77,6 +78,6 @@ page.wash = async (speed: number, power: number) => {
   const after = await picture(r, () => { r.render(scene, camera); });
   // births at the rate that keeps 30,000 alive for two seconds, on top of a full pool
   const at = new THREE.Vector3(), t: number[] = []; for (let f = 0; f < 240; f++) { const t0 = performance.now(); for (let i = 0; i < 183; i++) dust.alpha.spawn(at, still, 2, 1, 2, grey, grey, 0.4, 1, 0, PUFF); for (let i = 0; i < 67; i++) dust.add.spawn(at, still, 2, 1, 2, grey, grey, 0.4, 1, 0, PUFF); dust.update(1 / 60, camera.position, 4 + f / 60); t.push(performance.now() - t0); for (const p of [dust.alpha, dust.add]) for (const a of [p.aPos, p.aVel, p.aC0, p.aC1, p.aMisc]) a.clearUpdateRanges(); }
-  const out = { compute, before: middle(before.d), after: middle(after.d), cpu: t.slice(40).reduce((a, b) => a + b, 0) / (t.length - 40), room: dust.alpha.max + dust.add.max, url: before.url, url2: after.url }; r.dispose(); return out;
+  const out = { before: middle(before.d), after: middle(after.d), cpu: t.slice(40).reduce((a, b) => a + b, 0) / (t.length - 40), room: dust.alpha.max + dust.add.max, url: before.url, url2: after.url }; r.dispose(); return out;
 };
 page.ready = true;

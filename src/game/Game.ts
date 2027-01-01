@@ -9,6 +9,7 @@ import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { openRenderer } from './render/gpu';
 import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
 import { ashHaze, ashWave, fallsAsh } from './ashRain';
@@ -130,7 +131,7 @@ const HEAD_LAMP = 9000;
 
 export class Game {
   container: HTMLDivElement; profile: Profile; cb: Callbacks;
-  renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene();
+  renderer!: THREE.WebGPURenderer; readonly backend = 'WebGPU'; scene = new THREE.Scene();
   world!: World; td!: TrackData; particles!: Particles;
   /** 2OD: the track as pods flown by people meet it, with the open land beside the road (openLand.ts). The same as `td` where a course has none */
   private open!: TrackData; /** 4CD: puts the course back as it was before the first race (again.ts) */ private whole: (() => void) | null = null;
@@ -264,13 +265,10 @@ export class Game {
     // (4CE: and the land itself in another. Beside the rock only where there are enough cores, 4CF: with both at work a single worker for the rock took longer, and it is the one the page waits for)
     const rim = hasRim(trackDef.id), bar = loadBar(rim, groundBeside()); if (!rim || groundBeside()) orderGround({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, drawDistance: gfx.drawDistance, apart: false });
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
-    const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
+    const r = await openRenderer({ antialias: false });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
-    this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     if (this.disposed) { radiance?.dispose(); photos?.dispose(); r.dispose(); return; }
     this.radiance = radiance; this.photos = photos;
-    // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
-    if (this.split && this.backend !== 'WebGPU') { r.dispose(); throw new Error('Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.'); }
     const w0 = Math.max(1, this.container.clientWidth), h0 = Math.max(1, this.container.clientHeight);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure;
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -326,7 +324,7 @@ export class Game {
     // range, depth and soft ends of the sun shadows – one map or two cascades (`gfx.csm`): sunShadow.ts
     // The next chain has three boxes round the pod instead (render/cascades.ts); splitscreen keeps the single map, one box cannot follow two pods.
     this.hot = gfx.engine === 'next' && isHot(theme.id) ? new HotLand(this.scene, gfx.shadows > 0 && !this.split) : null; // (the second sun of the desert worlds)
-    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1, this.hot, this.backend === 'WebGPU') : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
+    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1, this.hot, true) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
 
     // track & world
     this.loadMs.init = Math.round(performance.now() - tL0);
@@ -346,7 +344,7 @@ export class Game {
     this.moonDusty = trackHasSurface(this.td.paths, 'regolith');
     this.sprayTrack = trackSplashes(this.td.paths);
     const sprayRoom = this.sprayTrack && gfx.shaderDetail > 0 ? 1900 : 0;
-    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? { shadows: gfx.cloudShadows ?? true ? this.sunShadow : null, compute: !!(r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend } : undefined);
+    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? { shadows: gfx.cloudShadows ?? true ? this.sunShadow : null, compute: true } : undefined);
     this.ashen = fallsAsh(this.td.def.id); this.particles.initAmbient(this.ashen ? 'ash' : theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -1339,7 +1337,7 @@ export class Game {
   }
   private postEnvironment(g: GfxSettings, flare: boolean) {
     return { world: this.td.def.theme, rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow, sun: this.sun,
-      lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
+      shared: this.split, lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
   }
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {

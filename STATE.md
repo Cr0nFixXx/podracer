@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 65
+**Session Number:** 66
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -161,9 +161,11 @@ Part of the Skill: arena-wa-state
    - [x] *4CE: Gelände in einem eigenen Worker*
    - [x] *4CF: Schluchtwände auf mehrere Worker verteilt, Gelände auch auf den sieben Schluchtstrecken im Worker*
    - [x] *4CG: Bausätze als eigene Dateien in Stücken bis 4 MiB statt in einem Skript von 58 MB (Ursache von Issue #57, auch in diesem Branch)*
+   - [ ] *4CH: Nur noch WebGPU: kein Rückfall auf WebGL2, höhere Grenzen der Karte, Hinweisseite (Issue #46, #63)*
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
+   - [ ] *4FA: Splitscreen baute in jedem Bild 130 Shader neu (Issue #62)*
    - [ ] *4G: Fahrdaten*
    - [ ] *4H: Rennen und Strecke*
    - [ ] *4I: Modi, Cockpit, Zugänglichkeit*
@@ -196,9 +198,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OH
+**Step:** 4CH
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**4CH:** Sitzung 66 (Agent 9D). Der Auftraggeber setzt ganz auf WebGPU (#46, 01.01.2027), Anleitung von Agent 9E in #63. Übernommen ist `f91edb6`: Jeder Renderer entsteht über `openRenderer` (`render/gpu.ts`), ohne WebGPU erscheint eine Hinweisseite. Dazu meine eigenen Reste: `behind.ts`, Staub und ferne Schattenkarte fragen nicht mehr nach dem Backend, die Prüfseiten ebenso. `showroom.ts` und `PodPreview.tsx` gehören Teil 3 und bleiben.
+
+**4FA:** Der Fehler aus #62 steckte auch hier: 2.450 ms je Bild im Splitscreen (Hoch, 720p, Boonta-Kessel, Radeon Pro VII). Beide Ansichten teilten sich die Ablage von Three.js und verwarfen sich gegenseitig die Shader. Mit der Korrektur aus `2864ee3` sind es 61 ms, das Bild ist gleich.
 
 **4CG:** Sitzung 65 (Agent 9D). Der Web-Bau hatte eine Skriptdatei von 57,9 MB, daran scheitern Webhosts (Issue #57, #58). Jeder Bausatz ist jetzt eine eigene Datei in Stücken bis 4 MiB und lädt erst mit seiner Welt. Die zwei Dateien dazu sind dieselben wie in den anderen Branches.
 
@@ -272,6 +278,8 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
+**Jetzt:** `s66_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates66.txt`. Danach 4CH und 4FA abhaken, in #62 und #63 antworten, dann 4C (Punkt 2).
+
 0. **Issue #39 lesen:** Der Auftraggeber entscheidet über 2OH. Bei „Go“ die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 1. **Issues lesen:** Urteil des Auftraggebers zu #43 (elf Strecken) abwarten. Zu WebGL2 (#46) leitet Agent 9E auf Wunsch des Auftraggebers in einem eigenen Issue an, was zu tun ist.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
@@ -334,6 +342,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/gpu.ts`, `src/ui/NoGpu.tsx`, `docs/adr/0005-nur-webgpu.md` (alle aus `f91edb6`), `Game.ts` (Aufrufe), `render/behind.ts`, `session.ts`, `settings.ts`, `src/main.tsx`, `src/ui/GfxPanels.tsx`, `screens.tsx`, `tools/harness/` (`game.ts` mit Schalter `split`, `bauten.ts`, `fauna.ts`, `flora.ts`, `spiegel.ts`, `spiegel.mjs`, `neustart.mjs`, `runde.mjs`), `tools/ci/unit.ts` (ein neuer Test): 4CH.
+- `src/game/render/pipeline.ts`, `render/grade.ts` (`shared`), `Game.ts`, `tools/ci/unit.ts` (ein neuer Test): 4FA.
 - `tools/kitAssets.mjs`, `src/game/kitFile.ts` (beide unverändert aus `arena-dev-Part2-B_CLAUDE_9E`), `src/game/kits.ts`, `vite.web.config.ts`: 4CG.
 - `src/game/landEdge.ts`, `breakage/kitBreak.ts` (neu), `openLand.ts` (`landDrag` statt `guide`, `looseEnds`, `landMarks`, `landUnder`), `breakage/index.ts`, `breakage/shapes.ts` (`fahne`), `courses/baroonda.ts` (`FRAGILE`, `BODY`), `courses/index.ts` (`courseBlocks`), `ambience.ts`, `world.ts`, `Game.ts` (ein Aufruf), `data.ts` (`free`), `groundCover.ts` (Baumstamm), `tools/ci/seitenland.ts`, `unit.ts`: 2OH.
 - `src/game/data.ts` (erster Nebenweg von `reef`): 2PE.
@@ -476,6 +486,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T05:10Z | 4CH, 4FA | `THIS` | `s66_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T05:05Z | 4FA | Arbeitsbaum | Splitscreen Boonta-Kessel, zwölf Bilder, vorher und nachher (GPU-Sandbox, Hoch, 720p) | PASS | Prozessorzeit je Bild 2.451 → 61 ms, Bild beider Ansichten angesehen und gleich. |
+| 2027-01-01T05:04Z | 4CH, 4FA | Arbeitsbaum | Modultests `splitscreen`, `graphics card`, `behind`, `hidden`, `settings`, `profile` (CPU-Sandbox), `tsc` | PASS | 49 Tests. |
 | 2027-01-01T04:37Z | 2OH, 4CG | `d645ecbf8c807aea771f0cc089a8ef6336d2cc89` | `npm run build` (Einzeldatei, Agenten-Sandbox mit 2 GB) | PASS | 85 s, neun Bausätze in der Seite. |
 | 2027-01-01T04:35Z | 2OH | `d645ecbf8c807aea771f0cc089a8ef6336d2cc89` | `npm run check:net` einzeln, viermal; `harness:build`, `build:web` | PASS | Je 3 bis 4 s, 0 geänderte Dateien. Damit ist jede Pflichtprüfung auf diesem Commit grün. |
 | 2027-01-01T04:34Z | 2OH | `d645ecbf8c807aea771f0cc089a8ef6336d2cc89` | `parallel.mjs` im Pflichtlauf (CPU-Sandbox) | FAIL | 589 von 589 Modultests, alle Strecken, Pods und Typprüfung grün. Nur der Netztest riss seine 40 s, Last der Maschine über 20. |
@@ -762,7 +775,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OH: Quittung. Nur Dokumente.
+- `THIS`: 4CH: nur noch WebGPU (Issue #63); 4FA: Splitscreen ohne Shader-Neubau (Issue #62).
+- **`9f1e131a4dcad31bf5fa81ff65bc52081358084c`:** 2OH: Quittung. Nur Dokumente.
 - **`d645ecbf8c807aea771f0cc089a8ef6336d2cc89`:** 2OH: kein Aufprall hoch in der Luft, Bilder, Zahlen im Bericht berichtigt; 4CG: Quittung.
 - **`ea57fa194b3800b2eb292dd64590b451fc520a1f`:** 2OH: Reste von Felsrand öffnen, Mindestzahlen dreier Tests; 4CG: Bausätze als eigene Dateien.
 - **`2536357380772a8dd5430dafc240c9a98a5d03de`:** 2OH: Dschungelfluss-Sprint, echter Aufprall am Ende des Landes, mehr offenes Land, Häuser und Fahnen zerbrechen. Zwei Modultests rot.

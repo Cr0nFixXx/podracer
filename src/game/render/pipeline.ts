@@ -25,7 +25,7 @@ import { Air } from './volumetrics';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, abs, clamp, convertToTexture, float, pass, screenUV, uniform, vec3, vec4 } = TSL;
+const { Fn, abs, clamp, convertToTexture, float, mrt, output: shaded, pass, screenUV, uniform, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -58,6 +58,10 @@ export class NextPost implements PostChain {
     const pre = this.pre = needsPrepass(gfx) ? own(new Prepass(scene, camera, env)) : null;
     if (pre) { const behind = this.behind = own(new Behind(renderer, scene)), first = pre.pass.updateBefore.bind(pre.pass); pre.pass.updateBefore = (frame: N) => { const r = first(frame); behind.test(camera, pre.pass.renderTarget.depthTexture); return r; }; }
     const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
+    // Two players, two pictures of one scene. three files what it has built for an object under the kind of target it is drawn into, not under the view: both lit passes
+    // shared that place, carry different contexts (occlusion, reflections), and each threw away the shaders of the other – 130 built anew in every picture, 2.4 s of it
+    // (issue #62). A list of outputs of its own gives every view a place of its own, as the pre-pass has anyway.
+    if (env.shared) lit.setMRT(mrt({ output: shaded }));
     const depth: N = pre ? pre.depth : lit.getTextureNode('depth');
     if (pre) this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own });
     const sceneColor = lit.getTextureNode('output');

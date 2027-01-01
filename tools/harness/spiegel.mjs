@@ -1,6 +1,6 @@
 // Acceptance of the plan steps 1J and 1K: no sky in the reflections of a tunnel, dry rock does not mirror, wet ground does; dust is lit by
 // the sun through its shadows, glows against the light and takes the colour of a nozzle beside it.
-//   node tools/harness/spiegel.mjs [webgl]     (Playwright outside the project; pictures in tools/harness/out/spiegel/) – about a minute
+//   node tools/harness/spiegel.mjs     (Playwright outside the project; pictures in tools/harness/out/spiegel/) – about a minute
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -8,14 +8,14 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out/spiegel'), gl = process.argv.includes('webgl'); fs.mkdirSync(OUT, { recursive: true });
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out/spiegel'); fs.mkdirSync(OUT, { recursive: true });
 const pw = [process.env.PLAYWRIGHT_DIR, '/root/pw', '/tmp/pw'].filter(Boolean).map(d => { try { return createRequire(path.join(d, 'x.js'))('playwright'); } catch { return null; } }).find(Boolean); if (!pw) { console.error('Playwright fehlt, siehe ref.mjs'); process.exit(2); }
 await build({ entryPoints: [path.join(HERE, 'spiegel.ts')], bundle: true, format: 'esm', loader: { '.jpg': 'dataurl', '.webp': 'dataurl', '.avif': 'dataurl' }, outfile: path.join(OUT, 'spiegel.js'), logLevel: 'error' });
 const server = http.createServer((q, a) => { const js = q.url.endsWith('.js'); a.writeHead(200, { 'Content-Type': js ? 'text/javascript' : 'text/html' }); a.end(js ? fs.readFileSync(path.join(OUT, 'spiegel.js')) : '<!doctype html><link rel=icon href="data:,"><body><script type=module src=/spiegel.js></script>'); }).listen(0, '127.0.0.1'); await new Promise(r => server.on('listening', r));
 const browser = await pw.chromium.launch({ channel: 'chromium', headless: true, args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--disable-vulkan-surface'] });
 const page = await browser.newPage({ viewport: { width: 480, height: 270 } }), said = []; page.setDefaultTimeout(600000); page.on('console', m => { if (m.type() === 'error' || /error/i.test(m.text())) said.push(m.text().slice(0, 300)); }); page.on('pageerror', e => said.push(String(e).slice(0, 300)));
-await page.goto(`http://127.0.0.1:${server.address().port}/${gl ? '?webgl' : ''}`); await page.waitForFunction(() => window.ready);
-const save = (n, url) => fs.writeFileSync(path.join(OUT, `${gl ? 'gl_' : ''}${n}.png`), Buffer.from(url.split(',')[1], 'base64')); let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? 'BESTANDEN' : 'FEHLER   '} ${text}`); };
+await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForFunction(() => window.ready);
+const save = (n, url) => fs.writeFileSync(path.join(OUT, `${n}.png`), Buffer.from(url.split(',')[1], 'base64')); let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? 'BESTANDEN' : 'FEHLER   '} ${text}`); };
 const t = await page.evaluate(() => window.tube()); save('tunnel_innen', t.inside.url); save('tunnel_ohne_raum', t.outside.url);
 const share = (a, b) => 100 * a.sky / Math.max(0.01, b.sky);
 say(t.outside.chrome.sky > 60, `Vergleich ohne Raum: Chromkugel zeigt den Himmel (${t.outside.chrome.sky.toFixed(0)} von 255)`);
@@ -36,9 +36,7 @@ const da = c.sturm_dunkel, bl = c.sturm_blitz;
 say(bl.left.light > da.left.light * 1.25, `Blitz auf Staub im Schatten: ${da.left.light.toFixed(0)} -> ${bl.left.light.toFixed(0)}`);
 say(bl.haze > da.haze + 15, `Blitz im Dunst: ${da.haze.toFixed(0)} -> ${bl.haze.toFixed(0)}`);
 const w = await page.evaluate(() => window.wash(0, 1)), idle = await page.evaluate(() => window.wash(0, 0.35)), flat = v => v.middle / Math.max(1, v.rim), k0 = flat(w.before), k = flat(w.after), ki = flat(idle.after); save('staub_vorher', w.url); save('staub_leerlauf', idle.url2); save('staub_vollschub', w.url2);
-if (w.compute) {
-  say(k < k0 * 0.5, `Abwind bei Vollschub nach 0,7 s: Mitte zu Rand ${k0.toFixed(2)} -> ${k.toFixed(2)} (unter der Hälfte)`);
-  say(ki > k0 * 0.3 && ki < k0 * 0.9, `Abwind im Leerlauf: ${k0.toFixed(2)} -> ${ki.toFixed(2)} (dünner, aber nicht leer: 30 bis 90 %)`);
-} else say(Math.abs(k - k0) < 0.12, `WebGL2 ohne Kraftfeld: Staub bleibt auf seiner Bahn (${k0.toFixed(2)} -> ${k.toFixed(2)})`);
+say(k < k0 * 0.5, `Abwind bei Vollschub nach 0,7 s: Mitte zu Rand ${k0.toFixed(2)} -> ${k.toFixed(2)} (unter der Hälfte)`);
+say(ki > k0 * 0.3 && ki < k0 * 0.9, `Abwind im Leerlauf: ${k0.toFixed(2)} -> ${ki.toFixed(2)} (dünner, aber nicht leer: 30 bis 90 %)`);
 say(w.room >= 30000 && w.cpu < 0.5, `${w.room} Partikel: ${w.cpu.toFixed(3)} ms CPU je Bild für Geburten und Übergabe (Grenze 0,5 ms)`);
 say(!said.length, said.length ? `Meldungen der Seite: ${said.slice(0, 3).join(' | ')}` : 'keine Fehlermeldungen'); await browser.close(); server.close(); process.exit(bad ? 1 : 0);

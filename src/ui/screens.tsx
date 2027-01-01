@@ -10,7 +10,7 @@ import { effectiveStats, LIVERY_PATTERNS, MAX_LAPS, MAX_OPPONENTS, PAINT_FINISHE
 import { buildTrack, type TrackData } from '../game/trackBuilder';
 import { damageModel } from '../game/podDamage';
 import { CAMERA_NAMES, fmt } from '../game/Game';
-import { assignDevices, connectedPads, deviceLabel, HUMAN_COLORS, splitLock, splitReady } from '../game/session';
+import { assignDevices, connectedPads, deviceLabel, HUMAN_COLORS, splitReady } from '../game/session';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsRight, Columns2, CornerDownLeft, Globe, Maximize, Minimize, Settings, Volume2, VolumeX, Wrench } from 'lucide-react';
 import dusk from '../assets/arena-dusk.jpg';
 import { Btn, Panel, Slider, StatBar } from './common';
@@ -78,7 +78,6 @@ const startItems = [
 export function MainMenu({ profile, update, go }: { profile: Profile; update: Upd; go: (s: string) => void }) {
   const index = PODS.findIndex(p => p.id === profile.podId), pod = PODS[index];
   const custom = profile.custom[pod.id];
-  const lock = splitLock('gpu' in navigator, profile.gfx.backend);
   const [full, setFull] = useState(!!document.fullscreenElement);
   const [wide, setWide] = useState(false);
   const [active, setActive] = useState('solo');
@@ -129,10 +128,9 @@ export function MainMenu({ profile, update, go }: { profile: Profile; update: Up
           {startItems.map(({ id, Icon, title }) => <button type="button" key={id} data-action={id}
             data-pad-default={id === 'solo' ? '' : undefined} data-pad-start={id === 'solo' ? '' : undefined}
             className={`launch-item ${active === id ? 'highlight' : ''}`} onFocus={() => setActive(id)} onMouseEnter={() => setActive(id)}
-            onClick={() => go(id)} disabled={id === 'split' && !!lock} title={id === 'split' && lock ? lock : undefined}>
+            onClick={() => go(id)}>
             <Icon/><span>{title}</span><ChevronsRight className="launch-chevron"/>
           </button>)}
-          {lock && <div data-split-lock>{lock}</div>}
         </nav>
         <div className="launch-tools absolute flex">
           <button type="button" data-game-mute title={profile.volume ? 'Spielton aus' : 'Spielton an'} onClick={() => {
