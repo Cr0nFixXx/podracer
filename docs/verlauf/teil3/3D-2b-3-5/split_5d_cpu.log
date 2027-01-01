@@ -1,0 +1,8 @@
+HEAD 7e2094f 03:07:17
+shot exit 0
+"gefahren ansichten=2 podJets=0 jets=0"
+[0.4 s, 4 Meldungen]
+cpu exit 0
+80 /root/out/split5d/cpu_profil.txt
+beendet
+FERTIG 03:09:04

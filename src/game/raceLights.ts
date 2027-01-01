@@ -21,7 +21,9 @@ export class RaceLights {
     scene.traverse(o => {
       if (o.name !== 'vaultLamp' && o.name !== 'mineLamp') return;
       const lamps = o as THREE.InstancedMesh;
-      const color = new THREE.Color(o.name === 'mineLamp' ? 0xffb060 : 0xb8ddff);
+      // a lamp may carry its own colour (userData.light, a CSS string or a number, e.g. the warm-white lamps of the prison moon, issue #61); without it the old defaults stand
+      const own = o.userData.light as unknown;
+      const color = new THREE.Color(typeof own === 'string' || typeof own === 'number' ? own : o.name === 'mineLamp' ? 0xffb060 : 0xb8ddff);
       for (let i = 0; i < lamps.count; i++) {
         lamps.getMatrixAt(i, matrix);
         this.fixtures[i % 2].push({ position: new THREE.Vector3().setFromMatrixPosition(matrix), color });

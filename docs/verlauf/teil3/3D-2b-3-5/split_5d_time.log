@@ -1,0 +1,62 @@
+HEAD 7e2094f 03:00:53 N=10
+top - 03:00:53 up 5 days,  8:33,  1 user,  load average: 18.02, 11.90, 11.18
+Tasks:  23 total,   1 running,  22 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 14.8 us,  4.6 sy,  0.0 ni, 80.6 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  16384.0 total,  15576.3 free,    121.6 used,    709.0 buff/cache     
+##### split_j2  [engine=next&preset=high&fakepad=1&split=1&jets=2]
+shot exit 0
+"gefahren ansichten=2 podJets=2 jets=9"
+[0.4 s, 4 Meldungen]
+messen exit 0
+{'ansichten': 2, 'split': True, 'podJets': 2, 'jets': 9, 'N': 10, 'cpu_med': 2576.95, 'cpu_min': 2476.9, 'cpu_max': 2645.4, 'wall_med': 2648.35, 'wall_min': 2537.3, 'wall_max': 2736, 'dreiecke': 0, 'aufrufe': 0, 'pixelratio': 1}
+--- Meldungen der Seite:
+info: [load] init 284 ms · world 21124 ms (textures 3299 ms, 8 photos, 0 from cache, 4 workers, jobs 343/371/389/416 ms) · pods 1292 ms
+info: [post] next: 244 Pipelines nach dem Aufwärmen (244 neu, 7011 ms)
+info: [post] next: 245 Pipelines nach dem Aufwärmen (1 neu, 5189 ms)
+info: [post] next: 1 Pipelines nachkompiliert (Bild 300, 245 gesamt)
+[0.0 s, 0 Meldungen]
+beendet
+--- Prozesse danach:
+(Ende split_j2)
+##### split_j0  [engine=next&preset=high&fakepad=1&split=1&jets=0]
+shot exit 0
+"gefahren ansichten=2 podJets=0 jets=0"
+[0.4 s, 4 Meldungen]
+messen exit 0
+{'ansichten': 2, 'split': True, 'podJets': 0, 'jets': 0, 'N': 10, 'cpu_med': 2357.5, 'cpu_min': 2271, 'cpu_max': 2551.5, 'wall_med': 2413.55, 'wall_min': 2336.2, 'wall_max': 2621.3, 'dreiecke': 0, 'aufrufe': 0, 'pixelratio': 1}
+--- Meldungen der Seite:
+info: [load] init 312 ms · world 21216 ms (textures 3501 ms, 8 photos, 0 from cache, 4 workers, jobs 308/321/387/426 ms) · pods 1364 ms
+info: [post] next: 246 Pipelines nach dem Aufwärmen (246 neu, 7640 ms)
+info: [post] next: 247 Pipelines nach dem Aufwärmen (1 neu, 5814 ms)
+info: [post] next: 1 Pipelines nachkompiliert (Bild 300, 247 gesamt)
+[0.0 s, 0 Meldungen]
+beendet
+--- Prozesse danach:
+(Ende split_j0)
+##### solo_j0  [engine=next&preset=high&fakepad=1&jets=0]
+shot exit 0
+"gefahren ansichten=1 podJets=0 jets=0"
+[0.3 s, 2 Meldungen]
+messen exit 0
+{'ansichten': 1, 'split': False, 'podJets': 0, 'jets': 0, 'N': 10, 'cpu_med': 37.5, 'cpu_min': 35.7, 'cpu_max': 40.1, 'wall_med': 51.45, 'wall_min': 49.6, 'wall_max': 54.1, 'dreiecke': 0, 'aufrufe': 0, 'pixelratio': 1}
+--- Meldungen der Seite:
+info: [load] init 266 ms · world 22791 ms (textures 3416 ms, 8 photos, 0 from cache, 4 workers, jobs 270/389/408/500 ms) · pods 1254 ms
+info: [post] next: 250 Pipelines nach dem Aufwärmen (250 neu, 7896 ms)
+[0.0 s, 0 Meldungen]
+beendet
+--- Prozesse danach:
+(Ende solo_j0)
+##### solo_j2  [engine=next&preset=high&fakepad=1&jets=2]
+shot exit 0
+"gefahren ansichten=1 podJets=2 jets=8"
+[0.4 s, 2 Meldungen]
+messen exit 0
+{'ansichten': 1, 'split': False, 'podJets': 2, 'jets': 8, 'N': 10, 'cpu_med': 36.65, 'cpu_min': 34.4, 'cpu_max': 52.5, 'wall_med': 54.95, 'wall_min': 51.4, 'wall_max': 69.7, 'dreiecke': 0, 'aufrufe': 0, 'pixelratio': 1}
+--- Meldungen der Seite:
+info: [load] init 287 ms · world 21961 ms (textures 3525 ms, 8 photos, 0 from cache, 4 workers, jobs 266/278/332/445 ms) · pods 1389 ms
+info: [post] next: 247 Pipelines nach dem Aufwärmen (247 neu, 8055 ms)
+[0.0 s, 0 Meldungen]
+beendet
+--- Prozesse danach:
+(Ende solo_j2)
+FERTIG 03:06:52

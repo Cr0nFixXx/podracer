@@ -1,0 +1,80 @@
+Zeichnen 2590.13 ms je Bild (3 Bilder)
+-- eigene Zeit
+ 509.58  build :34370
+ 136.41  getDataFromNode :61300
+ 111.12  (garbage collector) 
+  85.45  analyze :34284
+  80.06  generateNodeType :36355
+  69.49  _getChildren :34061
+  67.06  generate :36396
+  57.14  getNodeType :34187
+  50.10  getInputType :36598
+  48.36  getChildren :34019
+  43.71  getPromotedComponentType :61114
+  39.60  build :35416
+  37.89  getNodeProperties :61331
+  37.45  build :38957
+  36.12  build :37300
+  31.76  getShared :34230
+  31.55  setup :34269
+  31.51  fn :35269
+  29.53  generate :36665
+  27.41  getData :59569
+  26.68  getMaterialCacheKey :56815
+  24.04  setup :36639
+  22.66  setData :59582
+  20.99  generate :34850
+  20.81  getOutputNode :35382
+  20.29  _renderObjectDirect :68081
+  18.42  format :62396
+  18.02  isGlobal :34011
+  17.77  get :57005
+  15.62  addNode :60298
+  15.59  createBindGroup 
+  15.56  getUniformFromNode :78775
+-- mit allem Aufgerufenen
+2459.32  renderView :141436
+2459.32  (ohne Namen) 
+2459.22  (ohne Namen) :141431
+2459.12  withView :139455
+2459.12  render :141430
+2458.16  onePicture :132020
+2458.15  render :134041
+2456.93  _renderScene :66676
+2456.93  render :66566
+2456.83  render :45662
+2456.83  render :83710
+2456.62  (ohne Namen) :134050
+2456.62  updateBefore :63626
+2456.62  _renderObjectDirect :68081
+2456.62  renderObject :67988
+2456.62  _renderObjects :67840
+2456.52  updateBefore :45784
+2452.23  updateBefore :47008
+2397.12  Mirror.lit.updateBefore :133175
+2396.40  Grounding.lit.updateBefore :133852
+2092.60  needsRefresh :63700
+2091.90  getMonitor :56613
+2091.39  getNodeBuilderState :56605
+2087.82  build :62342
+2049.95  build :38957
+2034.29  build :34370
+1961.37  _buildNode :39050
+1574.41  build :35416
+1178.44  build :37300
+ 920.30  evaluate 
+ 863.35  flowNode :61655
+ 862.43  flowChildNode :62005
+ 811.79  generate :36396
+ 808.06  generate :36665
+ 756.90  generate :35764
+ 744.59  generate :34767
+ 633.60  generate :34309
+ 578.70  build :38158
+ 570.05  setup :37199
+ 566.34  generate :37204
+ 565.04  setup :44088
+ 558.12  generate :38200
+ 467.67  generate :37318
+ 402.88  _renderTransparents :67813
+[10.2 s, 4 Meldungen]

@@ -1,0 +1,26 @@
+HEAD 7e2094f 03:24:22
+top - 03:24:22 up 5 days,  8:56,  1 user,  load average: 19.21, 22.29, 18.95
+Tasks:  23 total,   1 running,  22 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 10.8 us,  0.0 sy,  0.0 ni, 87.3 id,  2.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  16384.0 total,  15573.9 free,    123.5 used,    709.3 buff/cache     
+##### solo  [engine=next&preset=high&fakepad=1&jets=0]
+shot exit 0
+"gefahren ansichten=1 podJets=0 jets=0"
+[0.3 s, 2 Meldungen]
+keys exit 0
+"{\"ansichten\":1,\"split\":false,\"perFrame\":[{\"frame\":0,\"builds\":0,\"keyCalls\":1304,\"cpuMs\":36},{\"frame\":1,\"builds\":0,\"keyCalls\":1304,\"cpuMs\":35},{\"frame\":2,\"builds\":0,\"keyCalls\":1304,\"cpuMs\":37}],\"tuples\":{\"0\":{\"env=1523822292438548 ctx=955/0\":30,\"env=8426605057093061 ctx=955/0\":606,\"env=8426605057093061 ctx=32350/0\":668},\"1\":{\"env=1523822292438548 ctx=955/0\":30,\"env=8426605057093061 ctx=955/0\":606,\"env=8426605057093061 ctx=32350/0\":668},\"2\":{\"env=1523822292438548 ctx=955/0\":30,\"env=8426605057093061 ctx=955/0\":606,\"env=8426605057093061 ctx=32350/0\":668}},\"top\":[]}"
+[0.5 s, 2 Meldungen]
+
+beendet
+(Ende solo)
+##### split  [engine=next&preset=high&fakepad=1&jets=0&split=1]
+shot exit 0
+"gefahren ansichten=2 podJets=0 jets=0"
+[0.4 s, 4 Meldungen]
+keys exit 0
+"{\"ansichten\":2,\"split\":true,\"perFrame\":[{\"frame\":0,\"builds\":130,\"keyCalls\":5946,\"cpuMs\":2282},{\"frame\":1,\"builds\":130,\"keyCalls\":5944,\"cpuMs\":2169},{\"frame\":2,\"builds\":130,\"keyCalls\":5946,\"cpuMs\":2191}],\"tuples\":{\"0\":{\"env=1523822292438548 ctx=955/0\":60,\"env=3454969812281024 ctx=955/0\":1136,\"env=3454969812281024 ctx=37416/0\":2379,\"env=3454969812281024 ctx=476658/0\":2371},\"1\":{\"env=1523822292438548 ctx=955/0\":60,\"env=3454969812281024 ctx=955/0\":1135,\"env=3454969812281024 ctx=37416/0\":2379,\"env=3454969812281024 ctx=476658/0\":2370},\"2\":{\"env=1523822292438548 ctx=955/0\":60,\"env=3454969812281024 ctx=955/0\":1136,\"env=3454969812281024 ctx=37416/0\":2379,\"env=3454969812281024 ctx=476658/0\":2371}},\"top\":[[\"MeshStandardNodeMaterial | Mesh\",84],[\"MeshStandardMaterial | Mesh\",63],[\"MeshBasicNodeMaterial | Mesh\",39],[\"MeshBasicMaterial | Mesh\",33],[\"MeshPhysicalNodeMaterial | Mesh\",12],[\"groundBlend | Mesh\",12],[\"PointsNodeMaterial | Sprite\",12],[\"cliff | Mesh\",9],[\"ground | Mesh\",9],[\"stone | Mesh\",6]]}"
+[14.1 s, 4 Meldungen]
+
+beendet
+(Ende split)
+FERTIG 03:26:53

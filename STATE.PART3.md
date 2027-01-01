@@ -64,12 +64,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
                 - [ ] 3D-2b-3-5d: Splitscreen (nur WebGPU) — **in Arbeit (Sitzung 27, 36. Fortsetzung):** …
                    - [x] 3D-2b-3-5d-0: Plan (Bericht [3D-2b](docs/verlauf/teil3/3D-2b.md)), `VERIFIED` auf `cdd469381d19641afca07630009b3528f6ecc377`
                    - [x] 3D-2b-3-5d-1: Einstieg im Harness (`split=1`, `fakepad=1`, `layout`; `tools/ci/podsSplit.ts`), `VERIFIED` auf `7e2094f926957ea73a809727b63993441ef815e1`
-                   - [ ] 3D-2b-3-5d-2: Messung Splitscreen (Rohdaten liegen auf dem GPU-Rechner, noch nicht ausgewertet)
+                   - [ ] 3D-2b-3-5d-2: Messung Splitscreen: **Splitscreen 2,4 s je Bild gegen 37 ms solo, 130 Shader-Builds je Bild gegen 0** (Rohdaten im Repo `docs/verlauf/teil3/3D-2b-3-5/`); Ursache in Klärung, Besitzer Teil 2
                    - [ ] 3D-2b-3-5d-3: Quittung
                 - [ ] 3D-2b-3-5e: Boost-Lanze (erst nach den Messungen)
       - [ ] 3D-3: Hitzeflimmern räumlich in eigenem Modul (`render/heat`), `PostFX.heat` ablösen
       - [ ] 3D-4: Verdichter mit echter Schaufelgeometrie und Bewegungsschleier
       - [ ] 3D-5: Binder verästelt, Licht auf Rumpf und Boden, Farbe je Racer
+   - [ ] *I61: Issue #61, Lampenfarbe aus `userData.light` (`src/game/raceLights.ts`, `tools/ci/podsLamps.ts`)* — gebaut, `PENDING_CHECKS` auf `THIS` (3 Modultests, 7 von 7 Mutationen erkannt)
    - [ ] *3E: Überlast und Funken*
    - [ ] *3F: Schwebephysik*
    - [ ] *3G: Schadensmodell*
@@ -135,6 +136,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
+**Step (Sitzung 27, 36. Fortsetzung, I61, Issue #61):** `src/game/raceLights.ts` (Teil 3) liest die Lampenfarbe aus `userData.light` (CSS-Text oder Zahl; ohne den Wert bleiben `vaultLamp` hellblau und `mineLamp` orange, ein anderer Typ wird ignoriert). Neu `tools/ci/podsLamps.ts` (3 Tests), aufgerufen aus `unitPods.ts`. **Vorab (lokal):** `tsc --noEmit` 0; `ONLY='pods: I61'` 3 von 3; **7 von 7 Mutationen erkannt**. **Status:** `PENDING_CHECKS` auf `THIS`; zu beweisen: `gates.sh` auf dem gepushten Stand (CPU-Rechner). Im selben Commit die Rohdaten der Cache-Messung zu 3D-2b-3-5d-2.
+
 **Step (Sitzung 27, 36. Fortsetzung, 3D-2b-3-5d-1):** der Einstieg in den Splitscreen im Harness (Plan: Bericht [3D-2b](docs/verlauf/teil3/3D-2b.md), Abschnitt 3D-2b-3-5d-0; **Harness und Test, kein Spielcode**). `tools/harness/game.ts` (geteilt, nur neue Parameter): `fakepad=1` (verbundene Standard-Attrappe Index 0, `window.__fakePad`), `layout=side|stack`, `split=1` (`splitSession(prof, connectedPads())` an das erste `new Game(`). Neu `tools/ci/podsSplit.ts` (3 Tests), aufgerufen aus `unitPods.ts`.
 
 **Status (Sitzung 27, 36. Fortsetzung):** `VERIFIED` auf `7e2094f926957ea73a809727b63993441ef815e1`. `gates.sh` BESTANDEN (`check` 710 s, 557 Modultests); Rauchprobe GPU-Rechner (Radeon Pro VII, WebGPU, `high`): 2 Ansichten, `podJets` 2, Strahlen in beiden Ansichten, 92 und 97 km/h nach der Fahrt, keine Konsolen- und Seitenfehler; `&webgl` meldet „Splitscreen braucht WebGPU“. Belege: `docs/verlauf/teil3/3D-2b-3-5/`. Die Quittung ist ein eigener Commit (nur `STATE.PART3.md`, Bericht, Belege). **Offen (5d-2):** Die Messreihe zum Splitscreen ist auf dem GPU-Rechner gefahren, aber noch nicht ausgewertet (`/root/split_5d_time.log`: solo und split, `jets` 0 und 2; `/root/out/split5d/cpu_profil.txt`: CPU-Profil).
@@ -145,6 +148,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Erste Aktion (Stand Sitzung 27, 36. Fortsetzung: 3D-2b-3-5d-1 `VERIFIED` auf `7e2094f…`; Quittung als eigener Commit; Issue #54 offen beim Auftraggeber):**
 
+0. **Zuerst die Prüfungen für I61 (`THIS`, kein neues Feature):** `gates.sh THIS` auf dem CPU-Rechner (`/root/gates_<sha>.out`, erwartet `All 560 unit checks passed.` und `BESTANDEN <sha>`), bei Grün die Quittung als eigener Commit (nur `STATE.PART3.md`), Antwort am Issue #61; bei FAIL denselben Schritt reparieren.
 1. `THIS` auflösen (`git log -1 --format=%H -- STATE.PART3.md`, alle `THIS` in der Datei ersetzen), `git ls-remote` mit Token gegen `git rev-parse HEAD`, Issues lesen, `git status --short` auf **beiden** Rechnern (sauber auf dem Stand des Branches; sonst per Bundle nachziehen).
 2. **3D-2b-3-5d-2 (Messung Splitscreen, Rohdaten liegen schon auf dem GPU-Rechner):** `/root/split_5d_time.log`, `/root/out/split5d/cpu_profil.txt`, Skripte `/root/split_5d_time.sh`, `/root/split_5d_cpu.sh`, `/root/p5dt_drive.js` nach `docs/verlauf/teil3/3D-2b-3-5/` holen (`get.sh`), auswerten: CPU- und Wandzeit je Bild solo gegen split, Zuwachs durch den Strahl (`jets` 0 gegen 2), wohin die CPU-Zeit im Splitscreen geht. Bericht [3D-2b](docs/verlauf/teil3/3D-2b.md), Abschnitt 3D-2b-3-5d-2. Hinweis: der Splitscreen rendert den Strahl je Ansicht; gehört ein Befund in fremden Code (`Game.ts`, Render-Kern), als Issue an den Besitzer, nicht selbst ändern.
 3. 3D-2b-3-5d-3 (Quittung), danach 3D-2b-3-5e (Boost-Lanze erst nach den Messungen; `medium` und `extreme` nachholen, wenn Zeit bleibt).
@@ -182,7 +186,9 @@ Dateien je Commit: `git show --stat <sha>`. Hier nur der jüngste Schritt (3D-2b
     tools/harness/game.ts | 12 ++++++++-
     4 files changed, 99 insertions(+), 7 deletions(-)
 
-Quittungs-Commit (`THIS`): `STATE.PART3.md` (aufgeräumt), `docs/verlauf/teil3/3D-2b.md` (Abschnitt 3D-2b-3-5d-1), Belege in `docs/verlauf/teil3/3D-2b-3-5/` (`gates_7e2094f.out`, `split_5d_smoke.log`, `split_5d_smoke.sh`, `5d-1-splitscreen-high.jpg`).
+Commit `THIS` (I61): `src/game/raceLights.ts`, `tools/ci/podsLamps.ts` (neu), `tools/ci/unitPods.ts` (Aufruf), Rohdaten `docs/verlauf/teil3/3D-2b-3-5/` (`split_5d_time.*`, `split_5d_cpu*`, `p5dt_*.js`, `split_5d_keys.*`, `keys_*.json`).
+
+Quittungs-Commit (`66a2c697002ab197280e206ca6a1f68b4e8df1c3`): `STATE.PART3.md` (aufgeräumt), `docs/verlauf/teil3/3D-2b.md` (Abschnitt 3D-2b-3-5d-1), Belege in `docs/verlauf/teil3/3D-2b-3-5/` (`gates_7e2094f.out`, `split_5d_smoke.log`, `split_5d_smoke.sh`, `5d-1-splitscreen-high.jpg`).
 
 #### COMPLETED STEPS
 
@@ -256,6 +262,8 @@ Nur die jüngsten Zeilen; ältere Prüfungen stehen in den Berichten (`docs/verl
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01 03:45 | I61 | `THIS` | `gates.sh THIS` auf dem CPU-Rechner | PENDING | zu prüfen: `check`, `harness:build`, `build:web`, `check:net`, `build` |
+| 2027-01-01 03:45 | I61 | lokaler Baum vor `THIS` | `npx tsc --noEmit -p .`; `ONLY='pods: I61' npm run check:unit`; 7 Mutationen an `raceLights.ts` | PASS | tsc 0; 3 von 3; 7 von 7 Mutationen erkannt (userData.light ignoriert, Standardfarben vertauscht, jeder Typ angenommen, Zahl ignoriert, Text ignoriert, nur vaultLamp, Farbe der Szene statt der Lampe) |
 | 2027-01-01 03:17 | 3D-2b-3-5d-1 | `7e2094f926957ea73a809727b63993441ef815e1` | Rauchprobe GPU-Rechner (Radeon Pro VII, WebGPU): `live.mjs start "engine=next&preset=high&split=1&fakepad=1&jets=2"`, `/root/split_5d_smoke.sh` | PASS | 2 Ansichten (`stack`), `podJets` 2, `jetsVisible [true,true]`, nach der Fahrt 92,2 und 96,7 km/h, keine Konsolen- und Seitenfehler; `&webgl`: „Splitscreen braucht WebGPU“ (kein schwarzes Bild); Bild `docs/verlauf/teil3/3D-2b-3-5/5d-1-splitscreen-high.jpg` |
 | 2027-01-01 03:07 | 3D-2b-3-5d-1 | `7e2094f926957ea73a809727b63993441ef815e1` | `gates.sh 7e2094f` auf dem CPU-Rechner (`check`, `harness:build`, `build:web`, `check:net`, `build`) | PASS | `BESTANDEN 7e2094f`: `check` exit 0 in 710 s (`All 557 unit checks passed.`, `All tracks passed.`, `Net check passed`), `harness:build` 0, `build:web` 0, `check:net` 0, `build` 0; Kopie `docs/verlauf/teil3/3D-2b-3-5/gates_7e2094f.out` |
 | 2027-01-01 02:54 | 3D-2b-3-5d-1 | lokaler Baum vor `7e2094f` | `npx tsc --noEmit -p .`; `ONLY='pods: 3D-2b-3-5d' npm run check:unit`; Mutationen; `node tools/ci/bereiche.mjs teil3` | PASS | tsc 0; 3 von 3; 16 von 16 Mutationen erkannt; `ONLY='pods:'` 113 von 113; `bereiche teil3` Exit 0 (0 fremde Dateien) |
@@ -272,6 +280,7 @@ Nur die jüngsten Zeilen; ältere Prüfungen stehen in den Berichten (`docs/verl
 
 ## PROBLEMS/LIMITS
 
+- **Splitscreen mit `engine=next`: 2,4 s CPU-Zeit je Bild (3D-2b-3-5d-2, gemessen, Ursache offen, Besitzer Teil 2).** `high`, WebGPU, Radeon Pro VII, 1280×720, jets 0: solo 37,5 ms, **split 2357 ms**; jets 2: 36,7 ms gegen 2577 ms (der Strahl kostet im Split +220 ms, solo +0 ms). `engine=classic` im Split: 50 ms. CPU-Profil (3 Bilder): 2092 von 2590 ms in `needsRefresh → getNodeBuilderState → build` (der Shader-Graph wird neu gebaut), aufgerufen aus dem Hauptdurchgang unter `Mirror.lit`/`Grounding.lit` (Teil 2). Zähler: solo 0 Builds je Bild, **split 130 Builds je Bild**, in jedem Bild gleich (Weltmaterialien, Boden `groundBlend`, `cliff`, Partikel-Sprites); im Split ein anderer Umgebungsschlüssel und drei statt zwei `contextNode`-Kennungen (zwei Ansichten mit je eigener Kette). Hypothese (nicht bewiesen): Renderobjekte werden je Ansicht entwertet und neu angelegt, `getDynamicCacheKey` enthält `renderer.contextNode.id`. Rohdaten und Probe: `docs/verlauf/teil3/3D-2b-3-5/`.
 - **Sitzung 27, 36. Fortsetzung (Wiedereinstieg, Issue #59).** (a) `.git` fehlte zum fünfunddreißigsten Mal; der Snapshot enthielt den Stand `98488e0`, der Remote-Tip `7e2094f…` lag **106 Commits** weiter. Vorgehen: `ls-remote` mit Token, `git init`, `git fetch` nur dieses Branches, `git reset --mixed <Snapshot-Tip>` (zeigte nur verlorene Ausführbits, keine Arbeit), `git reset --hard origin/<Branch>`. (b) Der Snapshot ist **nie** der aktuelle Stand: zuerst die API und `ls-remote`, dann erst Dateien lesen. (c) Die Messreihen zu 3D-2b-3-5d-2 (`/root/split_5d_time.log`, `/root/out/split5d/cpu_profil.txt`) lagen unverbucht auf dem GPU-Rechner: Rohdaten sofort ins Repo holen. (d) Diese Datei war auf 1469 Zeilen und 465 KiB gewachsen (zwei bis drei „Davor“-Absätze je Schritt); aufgeräumt auf den aktiven Stand, alter Stand: `git show 7e2094f:STATE.PART3.md`. **Regel ab jetzt:** je Schritt eine Zeile in COMPLETED STEPS, „Davor“-Absätze entfallen, Einzelheiten in den Berichten.
 - **Branchnamen:** umbenannt (`arena-dev-Part3-A_CLAUDE_E3`, Teil 2 `arena-dev-Part2-B_CLAUDE_9E`, Gegenstück `arena-dev-Part3-B_CLAUDE_7E`). Die Teil-2-Dateien `STATE.md` und `HANDOFF.md` (tabu) nennen noch die alten Namen; das ist Sache von Agent 9E.
 - **3D-2b-3-5d-0, Grenzen (Sitzung 27, fünfunddreißigste Fortsetzung).** (a) Das Harness hat keinen Einstieg in den Splitscreen; er entsteht als neue Parameter in `tools/harness/game.ts` (geteilt), `live.mjs` und `kosten.mjs` (Teil 2) bleiben unberührt. (b) Kein Zeitstempel-Messgerät für zwei `CanvasTarget`s: die Bildzeit im Splitscreen ist nur Wandzeit mit Vorbehalt (die Gegenprobe der Methode unter WebGPU bestand in 3D-2b-3-5c nicht), also Hinweis, keine Abnahme. (c) Eine Attrappe ersetzt das Pad: das echte Zusammenspiel mit zwei Pads und der Menüweg (`App.tsx`, `RaceSetup`) sind damit **nicht** geprüft; das steht ausdrücklich im Bericht. (d) Nicht Teil dieses Schritts: Boost, Schaden, Online.
@@ -356,7 +365,8 @@ Nur die jüngsten Zeilen; ältere Prüfungen stehen in den Berichten (`docs/verl
 
 Jüngste zuerst; vollständig: `git log --oneline`. `THIS` = der Commit, der diese Fassung schrieb (beim nächsten Checkpoint durch `git log -1 --format=%H -- STATE.PART3.md` auflösen).
 
-- `THIS` 3D-2b-3-5d-1: Quittung (nur `STATE.PART3.md`, Bericht und Belege; **kein Spielcode**): `VERIFIED` auf `7e2094f926957ea73a809727b63993441ef815e1` (`gates.sh` BESTANDEN, 557 Modultests; Rauchprobe GPU-Rechner WebGPU und Fehlermeldung unter WebGL2). `STATE.PART3.md` auf den aktiven Stand aufgeräumt (1469 auf rund 330 Zeilen, Issue #59), alte Branchnamen ersetzt.
+- `THIS` I61: `raceLights.ts` liest die Lampenfarbe aus `userData.light` (CSS-Text oder Zahl, sonst alte Standardfarben), neuer Test `tools/ci/podsLamps.ts` (3 Tests, 7 von 7 Mutationen), in `unitPods.ts` eingehängt; dazu die Rohdaten der Messung 3D-2b-3-5d-2 (`docs/verlauf/teil3/3D-2b-3-5/`: Zeitmessung solo gegen Splitscreen, CPU-Profil, Zähler der Shader-Builds). `PENDING_CHECKS`.
+- `66a2c697002ab197280e206ca6a1f68b4e8df1c3` 3D-2b-3-5d-1: Quittung (nur `STATE.PART3.md`, Bericht und Belege; **kein Spielcode**): `VERIFIED` auf `7e2094f926957ea73a809727b63993441ef815e1` (`gates.sh` BESTANDEN, 557 Modultests; Rauchprobe GPU-Rechner WebGPU und Fehlermeldung unter WebGL2). `STATE.PART3.md` auf den aktiven Stand aufgeräumt (1469 auf rund 330 Zeilen, Issue #59), alte Branchnamen ersetzt.
 - `7e2094f926957ea73a809727b63993441ef815e1` 3D-2b-3-5d-1: der Einstieg in den Splitscreen im Harness (`tools/harness/game.ts`: Import, `fakepad=1` (verbundene Standard-Attrappe Index 0, `window.__fakePad`), `layout=side|stack`, `split=1` gibt …
 - `cdd469381d19641afca07630009b3528f6ecc377` 3D-2b-3-5d-0: Planungs-Checkpoint (**kein Spielcode**): Wiederaufnahme der fünfunddreißigsten Fortsetzung (`.git` neu angebunden, Arbeitsbaum gegen `98488e0` geprüft), Lesen und Plan für den Splitscreen des Strahls …
 - `62902e427551bb6c4422c65dc740a60da234c321` 3D-2b-3-5c: Bildzeit des Strahls unter WebGL2 gemessen (**kein Spielcode**): `webgl_5c.sh` (ABBA-Wechsel `setEnabled`, Fence am Ende der Karte, Methoden A, B, C), zwei Läufe `high` WebGL2 und WebGPU, Gegenprobe der …
