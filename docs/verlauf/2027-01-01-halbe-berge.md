@@ -6,10 +6,10 @@
 
 ![Vorher und nachher](2027-01-01-halbe-berge/vorher_nachher.jpg)
 
-| Neun Strecken, 6.288 Ansichten | Vorher | Nachher |
+| Alle 17 Strecken, 11.721 Ansichten | Vorher | Nachher |
 |---|---:|---:|
-| Bildpunkte, an denen hinter einer fehlenden Fläche der **Himmel** steht | 331.263 | **28.218** |
-| Bildpunkte, an denen dort weit entferntes Land steht | 1.154.541 | **63.835** |
+| Bildpunkte, an denen hinter einer fehlenden Fläche der **Himmel** steht | 352.736 | **39.766** |
+| Bildpunkte, an denen dort weit entferntes Land steht | 1.391.920 | **132.262** |
 
 Zusätzliche Bildzeit: keine messbare (Boonta-Kessel 60,6 → 60,5 ms, Kronendach-Ring 65,8 → 62,5 ms, Ultra, 720p, Radeon Pro VII, im Wechsel gemessen).
 
@@ -30,6 +30,6 @@ Bisher gab es Rundfahrten mit vier Blicken je Strecke. Das neue Werkzeug [ruecks
 
 ## Offen
 
-1. Kleinere Reste auf Magma-Inferno (Rührwerk, Schmelzrinne) und am Blasenturm des Methan-Derbys, je unter 1 % des Bildes.
-2. An Gabelungen sieht man von unten durch den Naturboden der höheren Bahn, zum Beispiel Heulerschlucht, Pfad 3.
-3. Acht Strecken habe ich nach der Änderung nicht noch einmal gemessen: Boonta-Kessel, Arena, Dünenpass, Frostspalt-Ring, Heulerschlucht, beide auf Aquilaris, Kristallschlucht. Ihr größter Posten waren die Brücken, die überall dasselbe Material bekommen haben.
+1. Kleinere Reste an einzelnen Bauteilen, je höchstens 1 % des Bildes: Rührwerk und Schmelzrinne auf Magma-Inferno, Blasenturm am Methan-Derby, Kreidegrat und Kreidenadel auf dem Aquilaris-Küstenlauf.
+2. An Gabelungen sieht man von unten durch den Naturboden der höheren Bahn, am stärksten auf der Heulerschlucht, Pfad 3 (eine Ansicht, 8,5 % des Bildes).
+3. Auf den drei Wüstenstrecken, dem Frostspalt-Ring und der Heulerschlucht hat sich kaum etwas geändert, dort war vorher schon wenig zu finden.
