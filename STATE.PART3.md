@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -80,8 +80,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZX: Sitze der Piloten stehen auf dem Wannenboden*
    - [x] *3ZY: Merge mit Teil 2 (`e42b102`)*
    - [x] *3ZZ: Bausätze in Stücken, Rennen starten auch auf Webhosts mit Größengrenze (Issue 57)*
-   - [ ] *3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders richtig herum*
-   - [ ] *3ZZB: Merge mit Teil 2 (`545e765`)*
+   - [x] *3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders richtig herum*
+   - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
+   - [ ] *3ZZC: Rammbug des Widders aus Blender*
 
 ## Regeln (Nachträge):
 
@@ -107,10 +108,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZB
+**Step:** 3ZZC
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZB, Merge von Teil 2) und `f078705` (3ZZA). `VERIFIED` für `a862b6e` (3ZZ, Issue 57). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZC). `VERIFIED` für `7bbe22b` (3ZZB, Merge von Teil 2) und `f078705` (3ZZA). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
+- **Sitzung 34, 3ZZC, Rammbug des Widders aus Blender:** `widder_pflug` in `tragwerk.py`: gewölbte Pflugschare, Schneidleisten, Rippen, Hakenzinken, Steven. Vorher Kästen. „Hoch“ 12 Dreiecke weniger, „Ultra“ 288 mehr. Mit allen Anbauteilen 597.606 von 600.000 auf „Ultra“. Derselbe [Bericht](docs/verlauf/teil3/2027-01-01-gondeln.md).
 - **Sitzung 34, 3ZZB, Merge von Teil 2 (`545e765`):** ohne Konflikt, keine Pod-Datei berührt. Dort als letzter geprüfter Stand geführt. Bringt die gläsernen Seeröhren auf Aquilaris und den nassen Strand. Nicht übernommen: `5098d12` und `c755bb7`, dort noch ungeprüft.
 - **Sitzung 34, 3ZZA, Gondeln:** Suche in allen 26 Gondeln ab 12 cm: zehn hatten Teile mit 3,6 bis 9,6 cm Luft, jetzt keine mehr. Neu `brace` in `podConsoles.ts`. **Fehler gefunden:** Die Schneiden am Rammbug des Widders waren falsch herum gedreht, das V öffnete sich nach vorn. [Bericht](docs/verlauf/teil3/2027-01-01-gondeln.md).
 - **Sitzung 34, 3ZZ, kein Rennen startete (Issue 57):** `fels` (48,8 MB) und `tatooine` (45,9 MB) waren je eine Datei. Ein Webhost mit Größengrenze lässt sie weg, das Spiel meldet 404. Der Bau teilt Bausätze jetzt in Stücke von höchstens 4 MiB, `kitData` setzt sie zusammen. Betrifft zwei Dateien von Teil 2 (`tools/kitAssets.mjs`, `src/game/kitFile.ts`), weil der Auftraggeber den Fehler Teil 3 zugewiesen hat. Agent 9E ist per Issue informiert. [Bericht](docs/verlauf/teil3/2027-01-01-bausaetze-in-stuecken.md).
@@ -275,6 +277,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 34, 3ZZC:** `tragwerk.py` (`widder_pflug`), `triebwerk.json` (ein Teil neu), `podCockpits.ts`, `podHulls.json` und `pods-baseline.json` (nur der Widder), Bericht.
+- **Sitzung 34, 3ZZB:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 34, 3ZZA:** `podConsoles.ts` (`brace`, sieben Konsolen), `podCockpits.ts` (Rammbug des Widders, Bügel des Cinder), `pods-baseline.json` (acht Racer), `unitPods.ts` (zwei Tests), Bericht.
 - **Sitzung 34, 3ZZ:** `tools/kitAssets.mjs` und `src/game/kitFile.ts` (beide Teil 2, siehe CURRENT STEP), `unitPods.ts` (zwei Tests), Bericht.
 - **Sitzung 33, 3ZX:** `podCockpits.ts` (`pedestal`), `podsLoose.ts` (`only`), `unitPods.ts` (ein Test), `pods-baseline.json` (alle 26), `podCellShop.ts` (Fuß erst ab `b.q >= 2`).
@@ -332,7 +336,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
-| PENDING | 3ZZA, 3ZZB | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Audit der neun Racer und neun Testgruppen am Arbeitsstand grün |
+| PENDING | 3ZZC | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | siehe nächste Zeile |
+| 01.01. 02:14 | 3ZZC | Arbeitsstand | Audit des Widders, Typprüfung, neun Testgruppen, Prüfhalle WebGPU auf „Ultra“ (`wid35.txt`, `wid36.txt`) | PASS | alle grün, Bug vorn geschlossen, nichts sticht durch |
+| 01.01. 02:10 | 3ZZA, 3ZZB | `7bbe22b` | `gates.sh` am Stück, CPU-Maschine | PASS | 629 von 629 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 01:55 | 3ZZA | Arbeitsstand | Prüfhalle WebGPU, sechs Ansichten alt gegen neu (`gond34.txt`, `wid34.txt`) | PASS | Rammbug geschlossen, Kolben stechen nicht durch |
 | 01.01. 01:50 | 3ZZ | `a862b6e` | `gates.sh` am Stück, CPU-Maschine | PASS | 627 von 627 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 01:36 | 3ZZ | `a862b6e` | Webhost mit Grenze 25 MiB (`/root/bin/host57.mjs`), Rennen auf `boonta`, WebGPU, „Hoch“ | PASS | 34 Bausatz-Dateien im Bau, 26 geladen, Rennen gefahren, 28,4 Bilder/s, keine Meldung. Alter Bau am selben Host: Meldung aus Issue 57 |
@@ -535,7 +541,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZB: Merge von Teil 2 (`545e765`)
+- `THIS` 3ZZC: Rammbug des Widders aus Blender, Quittung für `7bbe22b`
+- `7bbe22b` 3ZZB: Merge von Teil 2 (`545e765`)
 - `f078705` 3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders
 - `a862b6e` 3ZZ: Bausätze in Stücken von höchstens 4 MiB (Issue 57)
 - `f1829fb` Bildrate auf „Ultra“ eingetragen

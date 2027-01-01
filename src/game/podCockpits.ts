@@ -721,12 +721,13 @@ const odo: Design = (k) => {
   // wrong way: the V opened forwards, its post stood alone in front of it and the hydraulic rams came out through the blades (plan step 3ZZA).
   const z0 = len * 0.5 + 0.34;
   part(k, 'ram', V(0, -0.1, z0), g => {
+    if (step !== null) castIn(g, 'widder_pflug', step, M4.t(0, 0, z0)); // (plan step 3ZZC: forged ploughshares, tines and stem from tragwerk.py)
     for (const sd of [-1, 1]) {
+      g.add('hazard', rbox(1.5 * hw, 0.14, 0.15, 0.03), M4.trs(sd * 0.7 * hw, 0, z0 - 0.13, 0.25, sd * 0.42, 0)); if (step !== null) continue;
       g.add('steel', rbox(1.5 * hw, 0.46, 0.14, 0.04), M4.trs(sd * 0.7 * hw, -0.16, z0 - 0.16, 0.25, sd * 0.42, 0));
-      g.add('hazard', rbox(1.5 * hw, 0.14, 0.15, 0.03), M4.trs(sd * 0.7 * hw, 0, z0 - 0.13, 0.25, sd * 0.42, 0));
       const nS = k.hi ? 5 : 2; for (let i = 0; i < nS; i++) g.add('dark', rbox(0.05, 0.05, 0.5, 0.012), M4.trs(sd * (0.2 + i * 1.2 / nS) * hw, -0.36, z0 + 0.14 - (i / nS) * 0.5, 0.5, 0, 0));
     }
-    g.add('steel', rbox(0.16, 0.5, 0.2, 0.04), M4.trs(0, -0.14, z0 + 0.14, 0.25, 0, 0));
+    if (step === null) g.add('steel', rbox(0.16, 0.5, 0.2, 0.04), M4.trs(0, -0.14, z0 + 0.14, 0.25, 0, 0));
   });
   // hydraulic rams bracing the prow
   for (const sd of [-1, 1]) { pb.add('dark', cyl(0.07, 0.07, 0.5, k.hi ? 10 : 6), M4.trs(sd * 0.56 * hw, -0.02, len * 0.5 - 0.16, HALF, sd * -0.22, 0)); pb.add('chrome', cyl(0.04, 0.04, 0.4, k.hi ? 8 : 5), M4.trs(sd * 0.47 * hw, -0.02, len * 0.5 + 0.16, HALF, sd * -0.22, 0)); }

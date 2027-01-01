@@ -98,6 +98,64 @@ def widder_kufe():
         pipe([(0.000, -1.240, 1.92), (0.030, -1.080, 1.90), (0.200, -0.900, 2.00), (0.300, -0.660, 2.14)], 0.018, 'dark', 'own', [(1, 0.5)], 0.10, by(5, 8, 12))
 
 
+def widder_pflug():
+    """Ram prow of the gondola (3ZZC). Two ploughshares meet at a forged stem: curved mouldboards that throw sand aside, cutting edges in bolted lengths, ribs and a cross
+    tube behind, hooked tines below. The striped beam on top comes from podCockpits.ts. Origin: middle of the gondola, `z0` of the design; the V points along +z."""
+    D, N, L = Vector((0.9137, 0, -0.4064)), Vector((0.4064, 0, 0.9137)), 1.505   # along a share, out of its face, its length
+
+    def at(s, t, o, y):
+        """`t` metres from the stem, `o` before the face. At the stem both shares end in the middle plane."""
+        p = D * (-o * 0.4448 if t is None else t) + N * o
+        return Vector((s * p.x, y, 0.150 + p.z))
+    face = by(((0.088, -0.400), (0.012, -0.265), (0.004, -0.120), (0.046, -0.020)),
+              ((0.092, -0.400), (0.040, -0.335), (0.010, -0.250), (0.002, -0.150), (0.018, -0.070), (0.050, -0.015)),
+              ((0.094, -0.400), (0.060, -0.365), (0.032, -0.318), (0.013, -0.262), (0.003, -0.200), (0.003, -0.140), (0.012, -0.090), (0.030, -0.045), (0.052, -0.012)))
+    for s in SIDES:
+        rows = []
+        for t, lift in by(((None, 0), (0.50, 0), (1.10, 0.010), (L, 0.095)), ((None, 0), (0.42, 0), (0.86, 0.004), (1.24, 0.030), (L, 0.095)), ((None, 0), (0.30, 0), (0.62, 0), (0.92, 0.006), (1.20, 0.024), (1.40, 0.060), (L, 0.100))):
+            up = lambda y: y + lift * (y + 0.015) / -0.385   # the lower edge rises towards the tip
+            rows.append([at(s, t, o, up(y)) for o, y in face] + [at(s, t, o - 0.026, up(y)) for o, y in reversed(face)])
+        put(loft(rows), 'steel', 'graphite', 0.004 if Q else 0)
+        # cutting edge: one bar, from „Ultra\" on three lengths with a gap of 8 mm, so that a worn one can be changed
+        n = by(1, 3, 3)
+        for i in range(n):
+            a, b = 0.045 + i * 1.30 / n, 0.045 + (i + 1) * 1.30 / n - (0.008 if Q else 0)
+            r = [[at(s, t, o, y + max(0, t - 1.05) * 0.10) for o, y in ((0.074, -0.428), (0.120, -0.436), (0.104, -0.352), (0.072, -0.356))] for t in (a, b)]
+            put(loft(r), 'steel', 'iron', 0.005 if Q else 0)
+            for t in ((a + 0.07, b - 0.07) if Q == 2 else ()):
+                c = at(s, t, 0.108, -0.388 + max(0, t - 1.05) * 0.10)
+                bolt(Matrix.Translation(c) @ Vector((s * N.x, 0.10, N.z)).to_track_quat('Z', 'Y').to_matrix().to_4x4(), 0.015, 0.012, 'chrome', 'polished')
+        # behind the share: cross tube and ribs
+        put(tube([at(s, 0.06, -0.070, -0.205), at(s, 1.36, -0.070, -0.195)], 0.032), 'steel', 'titan')
+        for t in by((0.52, 1.10), (0.30, 0.74, 1.18), (0.24, 0.56, 0.88, 1.20)):
+            line = ((-0.012, -0.385), (-0.012, -0.040), (-0.060, -0.050), (-0.112, -0.170), (-0.100, -0.245))
+            put(loft([[at(s, t + w, o, y + max(0, t - 1.05) * 0.10 * (y < -0.3)) for o, y in line] for w in (-0.011, 0.011)]), 'steel', 'graphite', 0.003 if Q == 2 else 0)
+        # hooked tines: from the back of the share under its edge, forwards and down
+        for i in range(4):
+            x = 0.20 + i * 0.295
+            z = 0.150 - x * 0.4448
+            way = by(((-0.345, -0.045, 0.024, 0.030), (-0.452, 0.085, 0.021, 0.024), (-0.470, 0.235, 0.008, 0.008)),
+                     ((-0.330, -0.060, 0.025, 0.032), (-0.428, 0.010, 0.023, 0.029), (-0.466, 0.110, 0.019, 0.022), (-0.462, 0.245, 0.007, 0.007)),
+                     ((-0.322, -0.066, 0.026, 0.033), (-0.392, -0.030, 0.025, 0.031), (-0.440, 0.025, 0.023, 0.028), (-0.465, 0.095, 0.020, 0.023), (-0.472, 0.170, 0.015, 0.016), (-0.460, 0.248, 0.006, 0.006)))
+            rows = []
+            for j, (y, dz, w, h) in enumerate(way):
+                q0, q1 = way[max(0, j - 1)], way[min(len(way) - 1, j + 1)]
+                u = Vector((0, q1[1] - q0[1], q0[0] - q1[0])).normalized()   # out of the tine, upwards
+                c = Vector((s * x, y, z + dz))
+                ring = ((-1, -1), (1, -1), (1, 1), (-1, 1)) if not Q else ((-1, -0.5), (-0.5, -1), (0.5, -1), (1, -0.5), (1, 0.5), (0.5, 1), (-0.5, 1), (-1, 0.5))
+                rows.append([c + Vector((a * w, 0, 0)) + u * b * h for a, b in ring])
+            put(loft(rows), 'steel', 'iron')
+    # stem: a wedge that leans forwards at its foot, with a collar on top
+    ring = by(((-0.058, 0.015), (0.058, 0.015), (0.080, 0.128), (0.024, 0.222), (-0.024, 0.222), (-0.080, 0.128)),
+              ((-0.050, 0.010), (0.050, 0.010), (0.066, 0.030), (0.084, 0.118), (0.076, 0.146), (0.026, 0.216), (0, 0.228), (-0.026, 0.216), (-0.076, 0.146), (-0.084, 0.118), (-0.066, 0.030)),
+              ((-0.050, 0.010), (0.050, 0.010), (0.066, 0.030), (0.084, 0.118), (0.076, 0.146), (0.026, 0.216), (0, 0.228), (-0.026, 0.216), (-0.076, 0.146), (-0.084, 0.118), (-0.066, 0.030)))
+    foot = by(((-0.462, 0.90, 0.050), (-0.300, 1.0, 0.016), (0.135, 0.94, -0.006)), ((-0.466, 0.84, 0.054), (-0.400, 1.0, 0.040), (-0.250, 1.0, 0.010), (0.105, 1.0, -0.004), (0.140, 0.82, -0.004)), ((-0.466, 0.84, 0.054), (-0.400, 1.0, 0.040), (-0.250, 1.0, 0.010), (0.105, 1.0, -0.004), (0.140, 0.82, -0.004)))
+    put(loft([[Vector((x * k, y, 0.115 + (z - 0.115) * k + dz)) for x, z in ring] for y, k, dz in foot]), 'steel', 'graphite', 0.006 if Q else 0)
+    for s in SIDES if Q else ():
+        for y in (-0.330, -0.120):
+            bolt(Matrix.Translation((s * 0.052, y, 0.183 + (0.022 if y < -0.3 else 0.004))) @ Vector((s * 0.82, 0, 0.58)).to_track_quat('Z', 'Y').to_matrix().to_4x4(), 0.017, 0.014, 'chrome', 'polished')
+
+
 # ================================================================ Ironclad M-4
 LOWER, UPPER = T(0, -0.4, 0), T(0, 1.45, 6)   # axes of the two engines of one side
 
@@ -218,5 +276,5 @@ def gabbro_kufe():
             pipe([(x * 2.2, -1.215, 0.78), (x, -1.338, 0.92), (x, -1.338, 1.42), (x * 2.4, -1.338, 1.62), (x * 2.4, -1.338, 2.40), (x * 1.6, -1.225, 2.62)], r, key, 'own', [(1, 0.5), (3, 0.3), (3, 0.8)], 0.07, by(5, 7, 12))
 
 
-TRAG_PARTS = {f.__name__: f for f in (widder_kufe, ironclad_traeger, ironclad_schuerze, ironclad_flammblech, gabbro_kufe)}
+TRAG_PARTS = {f.__name__: f for f in (widder_kufe, widder_pflug, ironclad_traeger, ironclad_schuerze, ironclad_flammblech, gabbro_kufe)}
 TRAG_FAR = dict(gabbro_kufe=70, widder_kufe=150, ironclad_traeger=120, ironclad_schuerze=40, ironclad_flammblech=60)
