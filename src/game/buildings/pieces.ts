@@ -177,17 +177,46 @@ const oovo = ((): Tongue => {
   };
 })();
 
-// ---------------------------------------------------------------- 8 crystal: guests on the ice – light masts, guys, quilted cloth, cut blocks
+// ---------------------------------------------------------------- 8 crystal: an expedition on the ice – insulated hulls between dark ribs, on blocks of cut ice
+// (Until 2027-01-01 quilted cloth in orange, cream and navy: beside real ice it read as the tiles of a bathroom.)
 const crystal = ((): Tongue => {
-  const ICE = [stuff(0xa9c6d8, 0.16, 2), stuff(0x97b7cc, 0.2, 2), stuff(0xc0d6e2, 0.24, 2)], ALU = stuff(0xa9adb3, 0.36, 1), ORANGE = stuff(0xce6a34, 0.8, 3), CREAM = stuff(0xe4dccb, 0.85, 3), NAVY = stuff(0x3a4666, 0.8, 3);
-  const quilt = (k: Works, w: number, h: number, t: number, m: Mat, n: Mat) => { const a = Math.max(2, Math.round(w / 1.5)), b = Math.max(2, Math.round(h / 1.5)); for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { k.use((i + j) % 5 === 0 ? n : m); k.at(-w / 2 + (i + 0.5) * w / a, -h / 2 + (j + 0.5) * h / b, 0); k.box(w / a - 0.05, h / b - 0.05, t, Math.min(0.24, t * 0.45), k.fine ? 2 : 1); k.pop(); } };
+  const ICE = [stuff(0xa9c6d8, 0.16, 2), stuff(0x97b7cc, 0.2, 2), stuff(0xc0d6e2, 0.24, 2)], HULL = [stuff(0x9f9b8f, 0.62, 0), stuff(0x918e83, 0.66, 0), stuff(0xaaa698, 0.58, 0)], RIB = stuff(0x353b42, 0.58, 1), RUST = stuff(0x7e4630, 0.7, 0), SNOW = stuff(0xdde6ec, 0.92, 3), COLD = stuff(0xcfeaff, 0.5, 4, 0), wall: Clad = { tints: [HULL[0], HULL[1], HULL[2], HULL[0], HULL[1]], big: 2.4, things: 0.16 };
+  const LEAN = 0.5;
+  /** slanted bars of worn rust let into both faces of a dark beam */
+  const bars = (k: Works, x: number, y: number, w: number, h: number, d: number) => { const n = Math.max(3, Math.round(w / (h * 1.8))), step = w / n, wide = step * 0.34, long = (h - wide * Math.sin(LEAN)) / Math.cos(LEAN); k.use(RUST); for (const z of side) for (let i = 0; i < n; i++) { k.at(x - w / 2 + (i + 0.5) * step, y, z * d * 0.5, 0, 0, -LEAN); k.box(wide, long, 0.05, 0.012, 1); k.pop(); } };
+  /** snow the wind has left on a ledge: never one even board */
+  const drift = (k: Works, x0: number, x1: number, y: number, d: number, h: number) => { const n = Math.max(2, Math.round((x1 - x0) / 2.3)), w = (x1 - x0) / n; k.use(SNOW); for (let i = 0; i < n; i++) { const t = h * (0.45 + 0.75 * k.dice()); k.at(x0 + (i + 0.5) * w, y + t * 0.3, (k.dice() - 0.5) * d * 0.14); k.box(w * 1.12, t, d * (0.74 + 0.2 * k.dice()), t * 0.48, 3); k.pop(); } };
+  const icicles = (k: Works, x0: number, x1: number, y: number, z: number, step: number) => { if (!k.fine) return; k.use(ICE[2]); for (let x = x0; x < x1; x += step * (0.35 + 1.3 * k.dice())) { const l = 0.25 + 1.15 * k.dice() * k.dice(); k.up(x, y, z); k.turn([[-l, 0.008], [-l * 0.35, 0.045], [0, 0.1], [0, 0.0]], 7, 0); k.pop(); } };
   return {
-    base: ICE[1], frame: ALU, warn: [ORANGE, CREAM], wall: (k, x, y, z, w, h, d) => masonry(k, x, y, z, w, h, d, ICE, 1.1, 0.05),
-    pier(k, x, y0, y1, w, d, s) { const a = Math.max(y0, 0); masonry(k, x, y0, 0, w * 1.5, a - y0 + 1.6, d * 1.5, ICE, 1.0, 0.07); k.truss(v3(x, a + 1.4, 0), v3(x, y1 + 0.6, 0), Math.min(d, 2) * 0.62, w * 0.6, 0.09, Math.max(5, Math.round((y1 - a) / 1.7)), ALU, ALU); k.use(STEEL); for (const z of side) k.cable(v3(x + s * 0.4, y1 * 0.92, z * 0.4), v3(x + s * (w * 0.5 + 5.5), a - 0.4, z * 5), 0.25, 0.032, 8); k.use(ALARM); k.at(x, y1 + 1.0, 0); k.box(0.32, 0.36, 0.32, 0.1, 1); k.pop(); },
-    girder(k, x0, x1, y, h, d) { const L = x1 - x0, n = Math.max(6, Math.round(L / 1.8)); k.truss(v3(x0, y + h * 0.42, 0), v3(x1, y + h * 0.42, 0), h * 0.72, d * 0.72, 0.09, n, ALU, ALU); const m = Math.max(3, Math.round(L / 6)); for (let i = 0; i < m; i++) { const a = x0 + (i + 0.12) * L / m, b = x0 + (i + 0.88) * L / m, t = i % 2 ? CREAM : ORANGE; k.sail([v3(a, y + h * 0.82, d * 0.4), v3(b, y + h * 0.82, d * 0.4), v3(b, y + h, -d * 0.4), v3(a, y + h, -d * 0.4)], 0.22, t, 0.5, 8); } k.bulbs(v3(x0, y + 0.1, -d * 0.42), v3(x1, y + 0.1, -d * 0.42), 0.35, Math.round(L / 2.2)); },
-    leaf(k, w, h) { k.at(0, h / 2, 0); quilt(k, w - 0.4, h - 0.4, 0.8, ORANGE, NAVY); k.pop(); k.use(ALU); for (const x of side) { k.at(x * (w / 2 - 0.13), h / 2, 0); k.box(0.26, h, 1.0, 0.04, 1); k.pop(); } for (const y of [0.13, h * 0.5, h - 0.13]) { k.at(0, y, 0); k.box(w, 0.26, 1.04, 0.04, 1); k.pop(); } },
-    beam(k, x0, x1) { const L = x1 - x0; k.truss(v3(x0, 0, 0), v3(x1, 0, 0), 1.9, 1.0, 0.1, Math.max(4, Math.round(L / 1.5)), ALU, ALU); const n = Math.max(3, Math.round(L / 2.2)); for (let i = 0; i < n; i++) { k.at(x0 + (i + 0.5) * L / n, 0, 0); quilt(k, L / n * 0.66, 1.5, 1.16, i % 2 ? CREAM : ORANGE, i % 2 ? CREAM : ORANGE); k.pop(); } },
-    stone(k, l, i) { k.use(ICE[i % 3]); k.box(l - 0.05, 1.5 + (i % 2) * 0.2, 2.0, 0.05, 1); if (i % 5 === 2) { k.use(ALU); for (const z of side) k.bar(v3(0, -0.9, z * 1.08), v3(0, 1.2, z * 1.08), 0.07, 7); k.use(i % 10 === 2 ? ORANGE : CREAM); k.at(0, 1.25, 0); k.box(0.7, 0.2, 2.3, 0.08, 1); k.pop(); } },
+    base: ICE[1], lamp: COLD, frame: RIB, warn: [RUST, HULL[2]], wall: (k, x, y, z, w, h, d) => masonry(k, x, y, z, w, h, d, ICE, 1.1, 0.05),
+    edge(k, x, y, w, h, d) { k.use(RIB); k.at(x, y, 0); k.box(w, h, d * 0.97, 0.04, 1); k.pop(); bars(k, x, y, w, h * 0.86, d * 0.97); },
+    pier(k, x, y0, y1, w, d, s) {
+      const a = Math.max(y0, 0), f = a + 1.5, H = y1 - f, W = w * 0.96, D = d * 0.8, rows = Math.max(2, Math.round(H / 3.3)); masonry(k, x, y0, 0, w * 1.5, a - y0 + 1.6, d * 1.45, ICE, 1.0, 0.07);
+      k.clad(x, f, 0, W, H, D, wall); k.use(RIB); for (const e of side) for (const z of side) { k.at(x + e * W * 0.5, f + H / 2, z * D * 0.5); k.box(0.34, H, 0.34, 0.06, 1); k.pop(); }
+      for (let i = 0; i <= rows; i++) { k.at(x, f + i * H / rows, 0); k.box(W + 0.5, 0.3, D + 0.5, 0.06, 1); k.pop(); } k.use(RUST); k.at(x, f + H * (rows - 0.5) / rows, 0); k.box(W + 0.1, H / rows * 0.34, D + 0.1, 0.03, 1); k.pop();
+      k.use(COLD); k.at(x - s * (W * 0.5 + 0.06), f + H * 0.42, 0); k.box(0.06, H * 0.56, 0.16, 0.02, 1); k.pop(); k.use(STEEL); for (const z of side) k.cable(v3(x + s * 0.4, y1 * 0.92, z * D * 0.5), v3(x + s * (w * 0.5 + 5.5), a - 0.4, z * 5), 0.25, 0.032, 8);
+      drift(k, x - W * 0.62, x + W * 0.62, y1 + 0.15, D * 1.1, 0.55); k.use(RIB); k.bar(v3(x, y1, 0), v3(x, y1 + 1.5, 0), 0.07, 7); k.use(ALARM); k.at(x, y1 + 1.6, 0); k.box(0.3, 0.34, 0.3, 0.1, 1); k.pop();
+    },
+    girder(k, x0, x1, y, h, d) {
+      const L = x1 - x0, cx = (x0 + x1) / 2, m = Math.max(3, Math.round(L / 4.4)); k.clad(cx, y + 0.5, 0, L, h - 0.5, d * 0.84, { ...wall, big: 3, sides: '+z-z' });
+      k.use(RIB); k.at(cx, y + 0.3, 0); k.box(L, 0.6, d * 0.94, 0.05, 1); k.pop(); k.at(cx, y + h - 0.12, 0); k.box(L, 0.24, d * 0.96, 0.05, 1); k.pop(); for (let i = 0; i <= m; i++) { k.at(x0 + i * L / m, y + h / 2, 0); k.box(0.36, h, d * 0.95, 0.06, 1); k.pop(); }
+      for (const z of side) { bars(k, cx, y + 0.3, L * 0.36, 0.46, d * 0.94 * (z > 0 ? 1 : 1)); icicles(k, x0 + 0.5, x1 - 0.5, y + 0.02, z * d * 0.45, 0.85); } k.use(COLD); for (let i = 0; i < m; i++) for (const z of side) { k.at(x0 + (i + 0.5) * L / m, y + h * 0.56, z * d * 0.435); k.box(L / m * 0.3, 0.1, 0.05, 0.02, 1); k.pop(); }
+      drift(k, x0, x1, y + h, d * 0.9, 0.8);
+    },
+    // A sliding door: ribs in a herringbone that carry the cold of the leaf to its edge, a slit of light in the middle
+    leaf(k, w, h) {
+      const H = h - 0.5, half = w / 2 - 0.62, rows = Math.max(4, Math.round(H / 1.28)), b = H / rows, drop = half * Math.tan(LEAN * 0.62), long = half / Math.cos(LEAN * 0.62); k.use(RIB); k.at(0, h / 2, 0); k.box(w - 0.3, h - 0.1, 0.56, 0.03, 1); k.pop();
+      for (const z of side) {
+        for (let j = -Math.ceil(drop / b); j < rows; j++) for (const s of side) {
+          const y = 0.35 + (j + 0.5) * b + drop * 0.5, lo = y - drop * 0.5, hi = y + drop * 0.5; if (lo < 0.35 || hi > h - 0.35) { const q = Math.min(1, Math.max(0, lo < 0.35 ? (hi - 0.35) / drop : (h - 0.35 - lo) / drop)); if (q < 0.22) continue; const x = lo < 0.35 ? s * (0.32 + half * (1 - q / 2)) : s * (0.32 + half * q / 2), cy = lo < 0.35 ? hi - drop * q / 2 : lo + drop * q / 2; k.use(HULL[(j + 20) % 3]); k.at(x, cy, z * 0.34, 0, 0, s * LEAN * 0.62); k.box(long * q - 0.06, b * 0.7, 0.2, 0.08, 2); k.pop(); continue; }
+          k.use(j % 4 === 1 ? RUST : HULL[(j + 20 + (k.dice() > 0.7 ? 1 : 0)) % 3]); k.at(s * (0.32 + half / 2), y, z * 0.34, 0, 0, s * LEAN * 0.62); k.box(long - 0.06, b * 0.7, 0.2, 0.08, 2); k.pop();
+        }
+        k.use(RIB); k.at(0, h / 2, z * 0.4); k.box(0.64, h - 0.2, 0.3, 0.05, 1); k.pop(); k.use(COLD); k.at(0, h * 0.58, z * 0.555); k.box(0.13, h * 0.44, 0.04, 0.015, 1); k.pop();
+      }
+      k.use(RIB); for (const x of side) { k.at(x * (w / 2 - 0.17), h / 2, 0); k.box(0.34, h, 1.06, 0.05, 1); k.pop(); } for (const y of [0.15, h - 0.17]) { k.at(0, y, 0); k.box(w, 0.32, 1.1, 0.05, 1); k.pop(); }
+    },
+    beam(k, x0, x1) { const L = x1 - x0, cx = (x0 + x1) / 2, n = Math.max(3, Math.round(L / 2.4)); k.clad(cx, -0.84, 0, L, 1.68, 1.02, { ...wall, big: 2 }); k.use(RIB); for (const y of side) { k.at(cx, y * 0.94, 0); k.box(L, 0.3, 1.16, 0.05, 1); k.pop(); } for (let i = 0; i <= n; i++) { k.at(x0 + i * L / n, 0, 0); k.box(0.26, 2.06, 1.2, 0.05, 1); k.pop(); } for (let i = 0; i < n; i += 2) bars(k, x0 + (i + 0.5) * L / n, 0, L / n * 0.72, 1.1, 1.08); },
+    stone(k, l, i) { k.use(ICE[i % 3]); k.box(l - 0.05, 1.5 + (i % 2) * 0.2, 2.0, 0.05, 1); if (i % 5 === 2) { k.use(RIB); k.at(0, 0.06, 0); k.box(0.42, 1.94, 2.3, 0.05, 1); k.pop(); k.use(i % 10 === 2 ? RUST : HULL[0]); k.at(0, 1.1, 0); k.box(0.7, 0.18, 2.36, 0.06, 1); k.pop(); } },
   };
 })();
 

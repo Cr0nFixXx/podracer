@@ -16,6 +16,10 @@ Stand `b7c3bba` vom 23.12.2026. Die Texte bleiben für Vergleiche erhalten. Arch
 | Darstellung | [Grafik](handbuch/regeln/grafik.md), [Umwelt und Audio](handbuch/regeln/umwelt.md), [Oberfläche](handbuch/regeln/ui.md) |
 | Betrieb | [Prüfnotizen](handbuch/regeln/tests.md), [Git und Sandbox](handbuch/regeln/git-sandbox.md) |
 
+## Januar 2027
+
+- [Aufgabenstand der Sitzungen 1 bis 73](2027-01-01-aufgabenstand-sitzung-1-bis-73.md): Sitzungsnotizen, geänderte Dateien, Prüfungen und Commits zu Teil 1 und Teil 2, Fassung 9E
+
 ## Dezember 2026
 
 Die 28 älteren Dezember-Einträge sind nach Datum gruppiert. Die Berichte vom 23.12. stehen im [aktuellen Register](../README.md).

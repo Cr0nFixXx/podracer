@@ -7,6 +7,7 @@ import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles
 import { hasCanyon } from './canyon';
 import { endWalls, startWalls } from './wallCrew';
 import { Headlights, makeBeams } from './lights';
+import { showEveryKind } from './render/chain';
 import { RaceLights } from './raceLights';
 import { openRenderer } from './render/gpu';
 import { nameMaterials } from './bench';
@@ -393,16 +394,18 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
-    this.herds = gatherHerds(this.world.group, r, () => { this.world.update(0.7, this.camera.position, this.pods); this.world.update(1.9, this.camera.position, this.pods); });
+    // (doors, rotors and rolling stones run by the clock of the race, which has not started: they are shown a few moments of it, and then put back)
+    const ahead = (race: number, frozen = false) => () => { this.world.setPieces.update(race, race, [], 0.016, frozen); };
+    this.herds = gatherHerds(this.world.group, r, [() => this.world.update(0.7, this.camera.position, this.pods), () => this.world.update(1.9, this.camera.position, this.pods), ...[2.3, 6.1, 9.4, 13.7, 18.2, 24.9].map(t => ahead(t)), ahead(0, true)]);
     this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
-    const restoreLakes = warmLakeSurfaces(this.world);
+    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = showEveryKind(this.scene, this.camera);
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
         v.post.mirror?.warmup(v.camera, this.pods);
         await v.post.warmup(r);
       }
-    } finally { restoreLakes(); }
+    } finally { restoreKinds(); restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
     this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();

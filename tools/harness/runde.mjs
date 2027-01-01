@@ -35,11 +35,12 @@ try { await pre.waitFor({ timeout: +(process.env.LIMIT ?? 420) * 1000 }); consol
 if (process.env.WHY) console.log((await p.evaluate(() => {
   const g = window.__podracer, known = g?.bench?.known, all = [...(g?.renderer?._pipelines?.caches ?? [])]; if (!known) return ['keine Auskunft: das Rennen ist schon weg'];
   const name = q => (q.fragmentProgram?.name || q.vertexProgram?.name || 'ohne Namen').replace(/_\d+$/, ''), text = q => [q.vertexProgram?.code ?? '', q.fragmentProgram?.code ?? ''], old = all.filter(([k]) => known.has(String(k))).map(([, q]) => q);
-  return all.filter(([k]) => !known.has(String(k))).map(([k, q]) => {
+  const left = new Map(); g.scene?.traverse(o => { const w = o.userData?.left; if (w) { const k = `${o.name || o.material?.name || o.type} ${w}`; left.set(k, (left.get(k) ?? 0) + 1); } });
+  return [`  aus ihrer Herde gegangen: ${[...left].map(([k, n]) => `${n}x ${k}`).join(' · ') || 'niemand'}`].concat(all.filter(([k]) => !known.has(String(k))).map(([k, q]) => {
     const [v, f] = text(q), twins = old.filter(o => name(o) === name(q)); let best = null, why = twins.length ? '' : 'kein Zwilling';
     for (const o of twins) { const [a, b] = text(o); if (a === v && b === f) { why = `gleicher Shader, anderer Zustand: ${String(k).slice(-90)}`; best = null; break; } const A = (a === v ? b : a).split('\n'), B = (a === v ? f : v).split('\n'), at = B.findIndex((l, i) => l !== A[i]), n = B.filter((l, i) => l !== A[i]).length; if (!best || n < best.n) best = { n, t: `${a === v ? 'Bild' : 'Ecken'} Zeile ${at}: ${(A[at] ?? '').trim().slice(0, 120)}  ->  ${(B[at] ?? '').trim().slice(0, 120)}` }; }
     return `  ${name(q)} (${twins.length} Zwillinge) ${best ? `${best.n} Zeilen, ${best.t}` : why}`;
-  });
+  }));
 })).join('\n'));
 if (process.env.PIC) await p.screenshot({ path: process.env.PIC }).catch(() => {});
 console.log(log.size ? [...log].map(([k, n]) => `${n}x ${k}`).join('\n') : 'keine Meldungen'); await b.close(); srv.close();

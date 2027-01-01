@@ -205,7 +205,7 @@ node tools/harness/ref.mjs boonta --note start=2,2,2,1,1,1,2,2,1,2 --block start
 
 In `game.html` verändert `?ultra` unter anderem die Qualität, der Harness setzt aber eigene Werte für Skalierung, Schatten und Texturen. Nicht als Messung des unveränderten Spielprofils ausgeben. `?nophoto` überspringt Fotosets. Für Vergleiche die vollständige URL, Strecke, Ansicht, Auflösung, Renderer und Revision angeben.
 
-**Sichtbarkeit:** `game.html?field&nophoto&tex=256&rs=0.32&sd=0&vol=0&wx=clear&tod=day` laden. Nach `await track(0, 'a')` in der angehaltenen Szene `fieldFrame(230)` aufrufen. Die beiden Bilder sollen sich nicht unterscheiden. Weitere Perspektiven im [Feldvergleich](../verlauf/2026-12-23-rueckblick-und-licht.md). Für die Identifikation eines fehlerhaften Meshes vergleicht [pdbg.mjs](../../tools/harness/pdbg.mjs) dieselbe Perspektive mit ein- und ausgeblendeten Materialien.
+**Sichtbarkeit:** `game.html?field&nophoto&tex=256&rs=0.32&sd=0&vol=0&wx=clear&tod=day` laden. Nach `await track(0, 'a')` in der angehaltenen Szene `fieldFrame(230)` aufrufen. Die beiden Bilder sollen sich nicht unterscheiden. Weitere Perspektiven im [Feldvergleich](../verlauf/2026-12-23-rueckblick-und-licht.md). Für die Identifikation eines fehlerhaften Meshes `pick(x, y)` über `live.mjs eval` aufrufen: Es nennt das Mesh an einem Bildpunkt (0 bis 1).
 
 **Audio:** In `game.html` mit Audiofreigabe `await pauseExitProbe()` ausführen. Das Ergebnis muss einen geschlossenen Kontext ohne unbehandelte Ablehnung zeigen. `await soundProbe(24000)`, `await soundProbe(44100)` und `await soundProbe(48000)` prüfen den Mix bei verschiedenen Abtastraten. Messwerte sind kein Hörurteil.
 
@@ -221,7 +221,7 @@ PUPPETEER_DIR="$PUPPETEER_DIR" TRACKS=1 QUERY='?tex=256' npm run check:gpu
 
 `TRACKS` ist hier eine durch Kommas getrennte Liste nullbasierter Indizes, keine Anzahl. Der Check baut die Spiel-Prüfseite selbst. Die Prüfung auf Konsolen- und Shaderfehler ersetzt keinen Bildvergleich und keinen Hardware-Benchmark.
 
-Für die Oberfläche existieren [pui.mjs](../../tools/harness/pui.mjs) und [ppad.mjs](../../tools/harness/ppad.mjs). Sie importieren Puppeteer direkt und brauchen eine passende Modulauflösung, anders als `check:gpu`. Layout, Fokus und `window.__padNav.unreachable()` im tatsächlichen Menü beurteilen. Bei simulierten Eingaben auf eine verarbeitete Eingabeflanke warten, nicht auf eine feste Pause. [Frühere Browserproben und Sonderfälle](../verlauf/archiv/handbuch/regeln/tests.md)
+Für die Oberfläche gibt es derzeit kein eigenes Skript: Die alten (`pui.mjs`, `ppad.mjs`) liefen nur mit WebGL2 und sind am 01.01.2027 entfallen. Mit `live.mjs` oder Playwright Layout, Fokus und `window.__padNav.unreachable()` im tatsächlichen Menü beurteilen. Bei simulierten Eingaben auf eine verarbeitete Eingabeflanke warten, nicht auf eine feste Pause. [Frühere Browserproben und Sonderfälle](../verlauf/archiv/handbuch/regeln/tests.md)
 
 ## Bei Doku-Änderungen
 

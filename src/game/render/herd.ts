@@ -98,7 +98,7 @@ class Herd {
     for (const p of this.pieces) {
       const m = p.mesh as N, w = m.matrixWorld.elements, M = p.at;
       if (p.sways) { let d = 0; for (let k = 0; k < 15; k++) d += Math.abs(w[k] - M[k]); if (d > 1e-4) { M.set(w); (p.place!.array as Float32Array).set(w); p.place!.needsUpdate = true; p.x = w[12]; p.y = w[13]; p.z = w[14]; } }
-      if (Math.abs(w[12] - M[12]) + Math.abs(w[13] - M[13]) + Math.abs(w[14] - M[14]) + Math.abs(w[0] - M[0]) + Math.abs(w[5] - M[5]) + Math.abs(w[10] - M[10]) + Math.abs(w[2] - M[2]) > 1e-4 || (!p.rock && !(i++ & 7) && stampOf(m) !== p.was)) { (gone ??= []).push(p); continue; } // (whether corners have changed: an eighth of them per picture)
+      if (Math.abs(w[12] - M[12]) + Math.abs(w[13] - M[13]) + Math.abs(w[14] - M[14]) + Math.abs(w[0] - M[0]) + Math.abs(w[5] - M[5]) + Math.abs(w[10] - M[10]) + Math.abs(w[2] - M[2]) > 1e-4 || (!p.rock && !(i++ & 7) && stampOf(m) !== p.was)) { (gone ??= []).push(p); m.userData.left = stampOf(m) !== p.was ? 'verändert' : 'bewegt'; /* (said by `WHY=1 runde.mjs`) */ continue; } // (whether corners have changed: an eighth of them per picture)
       if (m.isInstancedMesh && !m.count) continue; let o: THREE.Object3D | null = m; while (o && o !== root && o.visible) o = o.parent; if (o === root && root.visible) live.push(p);
     }
     if (gone) for (const p of gone) this.leave(p);
@@ -184,8 +184,9 @@ class Herd {
 
 export interface Herds { /** once per picture */ step(): void; readonly pieces: number; readonly count: number; dispose(): void }
 
-/** Gathers everything under `root` that stands still. `live` lets the world move on a little: what moves then stays out. */
-export function gatherHerds(root: THREE.Object3D, renderer: THREE.WebGPURenderer, live: () => void): Herds | null {
+/** Gathers everything under `root` that stands still. `live` lets the world move on, one step after the other: what moves in any of them stays out. (A door that is back
+ *  in its place at the end has moved all the same. Left in, it goes its own way in the middle of a race and needs new shaders there, issue #56.) */
+export function gatherHerds(root: THREE.Object3D, renderer: THREE.WebGPURenderer, live: (() => void) | (() => void)[]): Herds | null {
   const backend = (renderer as N).backend; if (!backend?.isWebGPUBackend || typeof backend._draw !== 'function' || !(renderer as N)._attributes) return null;
   if (!backend.herds) {
     const plain = backend._draw; backend.herds = true;
@@ -195,10 +196,10 @@ export function gatherHerds(root: THREE.Object3D, renderer: THREE.WebGPURenderer
   }
   root.updateMatrixWorld(true); const was = new Map<THREE.Mesh, { at: THREE.Matrix4; stamp: number }>();
   root.traverse(o => { if (herdKey(o)) was.set(o as THREE.Mesh, { at: o.matrixWorld.clone(), stamp: stampOf(o as THREE.Mesh) }); });
-  live(); root.updateMatrixWorld(true);
+  const restless = new Set<THREE.Mesh>(); for (const step of Array.isArray(live) ? live : [live]) { step(); root.updateMatrixWorld(true); for (const [m, q] of was) if (m.userData.sways !== true && !m.matrixWorld.equals(q.at)) restless.add(m); }
   const groups = new Map<string, Piece[]>(), alone = new Map<string, Piece[]>(), c = new THREE.Vector3(), join = (m: Map<string, Piece[]>, key: string, p: Piece) => { (m.get(key) ?? m.set(key, []).get(key)!).push(p); };
   for (const [mesh, q] of was) {
-    const rock = mesh.userData.level !== undefined, sways = mesh.userData.sways === true; if ((!sways && !mesh.matrixWorld.equals(q.at)) || (!rock && stampOf(mesh) !== q.stamp)) continue; const key = herdKey(mesh); if (!key) continue;
+    const rock = mesh.userData.level !== undefined, sways = mesh.userData.sways === true; if (restless.has(mesh) || (!rock && stampOf(mesh) !== q.stamp)) continue; const key = herdKey(mesh); if (!key) continue;
     const im = mesh as unknown as THREE.InstancedMesh; let s = mesh.geometry.boundingSphere; if (im.isInstancedMesh && mesh.frustumCulled) { im.computeBoundingSphere(); s = im.boundingSphere; } else if (!s) { mesh.geometry.computeBoundingSphere(); s = mesh.geometry.boundingSphere; }
     // (one that sways has a place of its own in any case, and room to lean)
     if (sways) { const k = herdKey(mesh, true), e = mesh.matrixWorld.elements; if (k) join(alone, k, { mesh, mask: mesh.layers.mask, x: e[12], y: e[13], z: e[14], r: (s!.radius + s!.center.length()) * mesh.matrixWorld.getMaxScaleOnAxis() + 1, at: Float64Array.from(e), place: null, rock: false, sways: true, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 }); continue; }

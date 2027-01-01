@@ -268,7 +268,9 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         const s0 = 1 - Math.abs(2 * valueNoise(a / 61 + 11, seed * 0.53) - 1), s1 = 1 - Math.abs(2 * valueNoise(a / 23 + 3, seed * 0.91) - 1), reach0 = bent0 ? Math.max(0, Math.min((top - foot - 55) * 0.34, (free - 42) * 0.45, 52)) * (0.75 * s0 ** 1.6 + 0.25 * s1 ** 1.4) : 0;
         const out = Math.min(reach0, lead), base = out > 2 ? Math.min(foot, land(x0 - ox * out, z0 - oz * out) - 1.5, land(x0 - ox * out * 0.5, z0 - oz * out * 0.5) - 1.5) : foot;
         const shy = other[r] === 1 || other[r + 1] === 1, sharp = rock ? 1 : 1 - ss(13, 36, free), w = (len: number, k: number) => wander(a / len, seed + k), ci = rim.find(a), rimD = Math.min(a - rim.at[ci], rim.at[ci + 1] - a);
-        let yT = Math.max(base + 2, Math.min(top + 4.2, crown[ci]) - 0.5 * (1 - ss(0, 0.9, rimD)) + (0.25 + 0.45 * sharp) * fades(sp, 2.3) * (valueNoise(a / 2.3, seed + 3) - 0.5) + 1.1 * (valueNoise(a / 8.5, seed + 13) - 0.5)); if (rock) yT = Math.max(yT, base + Math.min(top - base, 13));
+        // (an ice break ends in towers that lean and have slipped against each other: flat tops side by side were the battlements of a castle, plan step 2R)
+        const slip = plan.glacial ? Math.max(-4.6, Math.min(4.6, (a - (rim.at[ci] + rim.at[ci + 1]) / 2) * (h1(ci * 6.13 + seed * 0.7) - 0.5) * 1.9)) * Math.min(1, (top - base) / 30) : 0;
+        let yT = Math.max(base + 2, Math.min(top + 4.2, crown[ci] + slip) - 0.5 * (1 - ss(0, 0.9, rimD)) + (0.25 + 0.45 * sharp) * fades(sp, 2.3) * (valueNoise(a / 2.3, seed + 3) - 0.5) + 1.1 * (valueNoise(a / 8.5, seed + 13) - 0.5)); if (rock) yT = Math.max(yT, base + Math.min(top - base, 13));
         const tipB = openEnd(a); if (!rock && tipB < 42) { const most = crest(r, t) - 1.2; if (yT > most) yT = Math.max(base + 2, mix(most, yT, ss(0, 42, tipB))); } // (a rim above the hill behind it has nothing to dive into)
         const warp = 2.6 * valueNoise(a / 74, seed) + 0.8 * valueNoise(a / 17, seed + 5) + (bent0 ? foldAt(x0, z0) : 0);
         // A road that runs overhead keeps the space below it clear with a slanting plane (`ceil`). Cut by that plane the rim ran down to the sand as one ruled
@@ -338,7 +340,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
           const so = soft[k]; if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
           else u += 0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16;
           // blocks within a bed, laid like masonry: no two beds share their joints
-          const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); u += small * fb * (0.25 + 0.37 * sharp) * bh * bh; if (be < 0.3) dark += 0.1 * fb;
+          const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); const laid = plan.glacial ? 0.3 : 1; /* (ice does not lie in courses like masonry) */ u += small * fb * (0.25 + 0.37 * sharp) * bh * bh * laid; if (be < 0.3) dark += 0.1 * fb * laid;
           // a hollow the size of a house, arched under a hard bed
           if (hollow) { const hy = (y - yF) / hhi, q = 1 - hx * hx - hy * hy; if (q > 0) { const v = 6.4 * Math.sqrt(Math.min(1, q * 1.9)); u += v; dark += v * 0.05; } }
           const n1 = valueNoise(a / 1.25 + 3.1, y / 0.85 + seed), n2 = valueNoise(a / 3.9, y / 2.7 + seed + 9); u += (n1 - 0.5) * 0.3 * sharp * fine1 + (n2 - 0.5) * (0.2 + 0.35 * sharp) * fine2;

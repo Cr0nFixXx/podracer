@@ -42,6 +42,29 @@ export function pipelineNames(renderer: THREE.WebGPURenderer): Map<string, strin
   all?.forEach((p, k) => out.set(String(k), (p.fragmentProgram?.name || p.vertexProgram?.name || 'ohne Namen').replace(/^(fragment|vertex)_/, '').replace(/_\d+$/, ''))); return out;
 }
 
+/** One of every kind of thing the scene holds, in front of the camera or not. The warm-up builds the shaders of what it draws, and it draws the start: whatever
+ *  stood behind the camera, was hidden by its distance or waited for its hour got its shader the moment it appeared, and the picture stood still (issue #56: 13
+ *  on the crystal course, 150 to 230 ms each time). Call before the warm-up, call the answer after it. Nobody sees the scene in between.
+ *  A kind = what decides about a pipeline: material, layout of the corners, how it is drawn, whether shadows fall on it. */
+export function showEveryKind(scene: THREE.Object3D, camera: THREE.Camera): (() => void) & { kinds: number } {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type N = any; const chosen = new Map<string, THREE.Object3D>(), path = new Set<THREE.Object3D>(), undo: (() => void)[] = [];
+  const there = (o: THREE.Object3D) => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  scene.traverse(o => {
+    const m = o as N, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.attributes?.position || !(m.isMesh || m.isPoints || m.isLine || m.isSprite) || !(o.layers.mask & camera.layers.mask)) return;
+    const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.Material[]; if (m.count === 0 || !mats.length || mats.some(q => !q || !q.visible) || g.attributes.position.count < 1) return;
+    const names = Object.keys(g.attributes).sort(), many = m.isInstancedMesh || m.isBatchedMesh;
+    const key = [mats.map(q => q.uuid).join(), names.map(k => { const a = g.attributes[k] as N; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.isInstancedBufferAttribute ? 'i' : ''}${a.array?.constructor?.name ?? a.data?.stride}`; }).join(), g.index ? 1 : 0, o.type, m.isInstancedMesh ? (m.instanceColor ? 'ic' : 'i') : m.isBatchedMesh ? 'b' : '', many && names.length + 3 > 8 ? m.count : 0, m.receiveShadow ? 1 : 0, m.castShadow ? 1 : 0].join('|');
+    const old = chosen.get(key); if (!old || (!there(old) && there(o))) chosen.set(key, o);
+  });
+  for (const o of chosen.values()) { if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); } for (let q: THREE.Object3D | null = o; q && !path.has(q); q = q.parent) path.add(q); }
+  // open only the way to the chosen: what else hangs on a branch that was hidden stays out
+  const set = (o: THREE.Object3D, v: boolean) => { const was = o.visible; if (was === v) return; o.visible = v; undo.push(() => { o.visible = was; }); };
+  const walk = (o: THREE.Object3D, opened: boolean) => { if (!path.has(o)) { if (opened) set(o, false); return; } const now = opened || !o.visible; set(o, true); for (const c of o.children) walk(c, now); };
+  walk(scene, false); scene.updateMatrixWorld(true);
+  return Object.assign(() => { for (const f of undo.reverse()) f(); undo.length = 0; }, { kinds: chosen.size });
+}
+
 /** Pre-compile HalfFloat scenePass + shadow + all PostFX passes & flush GPU queue before race countdown.
  *  `WARM_FRAMES` frames, not one: a pass that is a node of its own (SSR, bloom, the textures between two passes) builds its inner
  *  materials again in the frame AFTER the material round it was built. With SSR + SMAA that chain is three frames long – with two

@@ -7,7 +7,7 @@
 // The files are build artefacts and not in git: build them after a clone, after a sandbox reset and after every source change.
 // Usage: npm run harness:build                (everything, ≈ 5 s)
 //        node tools/harness/build.mjs game    (only that one, `game` brings its worker along: game | pods | lineup | smoke | texWorker)
-// Pictures afterwards: pshot.mjs (docs/regeln/tests.md → "Test-Setup").
+// Pictures afterwards: live.mjs (docs/regeln/tests.md).
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';

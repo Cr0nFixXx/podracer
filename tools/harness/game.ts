@@ -41,7 +41,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 }
 // Boost alarm without speakers (2026-11-23): renders the alarm's voice at one level on an offline audio context and measures it –
 // loudness, pulses per second, pitch, how much of the time it sounds, and the largest step between two samples (a click shows there).
-// `tools/harness/palarm.mjs` prints the table. No track needs to be loaded.
+// Call `alarmProbe(level)` with `live.mjs eval`. No track needs to be loaded.
 (window as unknown as Record<string, unknown>).alarmProbe = async (level: number, seconds = 2.5) => {
   const sr = 24000, ctx = new OfflineAudioContext(1, sr * seconds, sr);
   makeBoostAlarm(ctx, ctx.destination).set(level, 0);
@@ -58,7 +58,7 @@ function driveFrame(game: Game, keys: Set<string>) {
   const r = (v: number, k = 1000) => Math.round(v * k) / k;
   return { level, rms: r(Math.sqrt(sum / n), 1e4), peak: r(peak, 1e4), pulsesPerSecond: r(pulses / (n / sr), 10), hz: on ? Math.round(zc / (on / sr)) : 0, sounding: r(emax > 1e-5 ? on / n : 0, 100), maxStep: r(jump, 1e4) };
 };
-// "Which mesh is that?" – the first visible mesh under a point of the picture (x, y: 0 … 1 from the top left). Used by `pdbg.mjs pick:`.
+// "Which mesh is that?" – the first visible mesh under a point of the picture (x, y: 0 … 1 from the top left).
 (window as unknown as Record<string, unknown>).pick = (nx: number, ny: number) => {
   const G = (window as unknown as { __podracer: { scene: THREE.Scene; camera: THREE.Camera } }).__podracer;
   const rc = new THREE.Raycaster(); rc.layers.enable(ASIDE); rc.setFromCamera(new THREE.Vector2(nx * 2 - 1, 1 - ny * 2), G.camera);
@@ -99,7 +99,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 };
 // "What stands in the road?" – rays across every `step`-th sample of every path, parallel to the (banked) road surface at two
 // heights, from `margin` metres inside the left edge to `margin` metres inside the right edge. Reports the meshes they hit, clustered
-// by mesh and stretch. Used by `pdbg.mjs scan` (2026-11-23: rock walls stood half on the road of the Methan-Derby).
+// by mesh and stretch (2026-11-23: rock walls stood half on the road of the Methan-Derby).
 // `only` = material names to test, '+'-separated ('' = everything except the road, liquids, sky and effects – slow: three's raycast
 // walks every triangle of every mesh whose bounding sphere the ray touches). `scanRoad(0)` lists the material names of the scene.
 (window as unknown as Record<string, unknown>).scanRoad = (step = 4, margin = 2.5, only = 'cliff+cliffBlend+rock+terrain+tunnelWall+caveRock+caveRockFlat', heights = [1.5, 4]) => {

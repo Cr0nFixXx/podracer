@@ -13,7 +13,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Gamepad im Einzelrennen:** Das zuletzt aktiv benutzte Gerät statt des ersten erkannten Pads berücksichtigen. Beim Verlust des aktiven Pads pausieren, beim Abziehen eines unbenutzten Pads nicht. Die feste Zuordnung im Splitscreen und die laufende Online-Simulation erhalten. [Game.readInput](src/game/Game.ts) · [Geräteverteilung](src/game/session.ts)
 - [ ] **Kamera im Splitscreen:** Die Aktion im Pausemenü einer Ansicht zuordnen oder je Spieler anbieten. Der einzige Aufruf von `cycleCamera()` dort unterscheidet die beiden Ansichten nicht. [Pausemenü](src/ui/RaceView.tsx)
 - [ ] **Ergebnisnavigation:** „Hauptmenü“ führt lokal in die Rennvorbereitung. Beschriftung oder Ziel korrigieren, ohne die Rückkehr zur Online-Lobby zu ändern. [Ergebnis](src/ui/RaceView.tsx) · [Ziel](src/App.tsx)
-- [ ] **Menüautomation:** Die Prüfpfade in [pui.mjs](tools/harness/pui.mjs) und [ppad.mjs](tools/harness/ppad.mjs) um die zweite Sitzwahl, Gerätetausch, Trennhinweis und die volle Ergebnisliste ergänzen.
+- [ ] **Menüautomation:** Prüfpfade für Layout, Fokus und Gamepad auf WebGPU neu schreiben (die alten liefen nur mit WebGL2 und sind am 01.01.2027 entfallen), dazu zweite Sitzwahl, Gerätetausch, Trennhinweis und volle Ergebnisliste.
 
 ## Gegner und Strecken
 
