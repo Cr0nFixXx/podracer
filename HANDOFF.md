@@ -15,6 +15,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 
 **Das Urteil des Auftraggebers fehlt zu:**
 
+0. **Issue #67:** Gefängnisstrecke führt durch die Station (2QF). Bei „Ändern“ zuerst `TrackDef.halls` in `data.ts` und `stationHalls.ts` ansehen.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 

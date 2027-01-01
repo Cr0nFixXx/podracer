@@ -41,7 +41,7 @@ Dazu Schotte mit der Blocknummer an jedem Hallenende, Oberlichter zum Sternenhim
 
 ## Bildzeit
 
-Ultra, 1280 x 720, Radeon Pro VII, beide Stände nacheinander, Median aus 38 Bildern:
+Ultra, 1280 x 720, Radeon Pro VII, beide Stände nacheinander, Median aus 38 Bildern. Gemessen vor den fahrenden Kränen und Warnlichtern:
 
 | Stelle | Vorher | Jetzt |
 |---|---:|---:|
@@ -65,6 +65,8 @@ Die Hallen verdecken die Landschaft dahinter.
 
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Drei neue Modultests (`Oovo IV: … (2QF)`).
 - **Gesehen:** rund 40 Standbilder bei Tag, drei mit der Einstellung Nacht und Sturm, alle auf der GPU-Sandbox in Ultra.
-- **Geflogen** hat die Strecke ein Gegner in der Simulation, noch kein Mensch.
-- **Nicht geprüft:** Splitscreen, eine ganze Runde in Bewegung, eine RTX 4090.
+- **Eine ganze Runde im fertigen Spiel** mit Autopilot (`runde.mjs`, Ultra, 1280 x 720, Radeon Pro VII): 113,3 s, keine Meldung, kein Shader während der Fahrt gebaut, längstes Bild 100 ms, im Mittel 29 Bilder/s. Gleichzeitig liefen die Pflichtprüfungen, allein ist es schneller.
+- **Splitscreen** im Umwälzwerk (Hoch, 1280 x 720): 60,5 ms je Bild, kein Shader neu gebaut.
+- **Noch kein Mensch** ist die Strecke geflogen. Urteil des Auftraggebers: Issue #67.
+- **Nicht geprüft:** eine RTX 4090, der Klang in den Hallen mit dem Ohr.
 - Der **Henker-Sprint** ist unverändert. Er führt durch den Tagebau.

@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `825aaeb63566288325a7277210d39049086c4973`
+**Last Successful Commit:** `1864437db4cee10da7bfa5f96492f2e492d8ddc7`
 
 **Remote:** `origin`
 
@@ -140,7 +140,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NX: Basaltklamm: Säulenreihen in den langen Wänden von Magma-Inferno und Aschefall-Sprint*
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
-   - [ ] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60)*
+   - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
@@ -207,7 +207,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2QF
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2QF:** Sitzung 70 (Agent 9D). Der Auftraggeber schreibt am 01.01. in #60 zur Fassung von 9E: Ein Großteil der Strecke soll durch die Gefängnisstation laufen. In dieser Fassung lag nur rund ein Viertel der Runde unter Dach, vier Stollen und die Höhle waren in Fels geschnitten. Jetzt 66,9 %: 27 Hallen in vier Arten (`stationHalls.ts`), die vier Stollen sind Gänge der Station, Fels bleibt nur in der Erzkaverne. Elf neue Bauteile aus Blender, eigene Entwürfe. Verlauf, Breite und Fahrwerte sind unverändert, in den Hallen liegt Deck statt Staub. [Bericht](docs/verlauf/2027-01-01-station-innen.md)
 
@@ -303,9 +303,9 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** `s70_gates.sh` auf dem veröffentlichten Stand von 2QF, Ergebnis eintragen, 2QF abhaken. Danach Issues lesen, dann 4F (Splitscreen und Online) oder 4G (Fahrdaten).
+**Jetzt:** Issues lesen, zuerst #67 (Gefängnisstrecke). Dann 4F (Splitscreen und Online) oder 4G (Fahrdaten).
 
-0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
+0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
 3. **Kleine Reste** in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 1. **Mehrere Sitzungen als 9D sind möglich.** Vor jedem Push `git fetch`, dann zusammenführen. Auf den Sandboxes eigener Klon und eigene Ports je Sitzung (`/root/s<Nummer>`, `RENDER.STATE.md`). 2OJ von Sitzung 67 ist abgenommen, `baroonda.py` ist frei.
@@ -462,6 +462,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2QF:** Gefängnisstrecke führt zu 66,9 % durch die Station. Beleg: Pflichtprüfungen, ganze Runde und Splitscreen auf `1864437db4cee10da7bfa5f96492f2e492d8ddc7`, [Bericht](docs/verlauf/2027-01-01-station-innen.md).
 - **4D, 4E:** Beendetes Rennen wird losgelassen (585 → 214 MB im Menü), Regler beweist seinen Gewinn und ist Standard. Beleg: Pflichtprüfungen und fünf Streckenwechsel auf `0cc3f49bf1fa01c347fc64971e4562d548e7400a`, [Speicher](docs/verlauf/2027-01-01-speicher.md), [Regler](docs/verlauf/2027-01-01-dynamische-aufloesung.md).
 - **2NZ, 4CJ:** Gabelungen geschlossen, Heulhorn mit Innenwand, `dist/` in kleinen Dateien. Beleg: Pflichtprüfungen auf `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`, [Bericht](docs/verlauf/2027-01-01-gabelungen.md).
 - **2OJ:** Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen. Beleg: Pflichtprüfungen auf `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
@@ -529,7 +530,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T18:20Z | 2QF | `THIS` | `s70_gates.sh` auf der CPU-Sandbox | PENDING | Zweite Ausbaustufe: Kräne, Warnlichter, Raumklang. Läuft nach dem Push. |
+| 2027-01-01T18:24Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `s70_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 605 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-01T18:28Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `split70.sh`, Splitscreen im Umwälzwerk, Hoch, 1280 x 720 (GPU-Sandbox) | PASS | Zwei Ansichten, 60,5 ms je Bild, 0 Shader neu gebaut, Bild angesehen. |
+| 2027-01-01T18:20Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `runde.mjs oovo 130 webgpu ultra next`, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 113,3 s, keine Meldung, 0 Pipelines während der Fahrt, längstes Bild 100 ms, 29 Bilder/s neben dem Pflichtlauf. |
 | 2027-01-01T18:05Z | 2QF | `825aaeb63566288325a7277210d39049086c4973` | `s70_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 605 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T17:50Z | 2QF | Arbeitsbaum | `parallel.mjs` (CPU-Sandbox) | FAIL | Zwei neue Tests: Nebenweg 4 lief bei 5270 durch ein Hallendach, Decke 20 cm zu niedrig. Beides behoben. |
 | 2027-01-01T15:24Z | 4D, 4E | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `s69_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 602 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -855,7 +858,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QF: Kapseln fahren am Kran, Warnlichter, Raumklang und kein Staub in den Hallen, Kühlfächer auf dem Dach.
+- `THIS`: 2QF: Quittung, Runde und Splitscreen im Bericht, Issue #67. Nur Dokumente.
+- **`1864437db4cee10da7bfa5f96492f2e492d8ddc7`:** 2QF: Kapseln fahren am Kran, Warnlichter, Raumklang und kein Staub in den Hallen, Kühlfächer auf dem Dach.
 - **`825aaeb63566288325a7277210d39049086c4973`:** 2QF: Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station.
 - `abfb3e8cd8207adf3783b36acc95981061f6c7e7`: 4D, 4E: Quittung, Abnahme im Bericht. Nur Dokumente.
 - **`0cc3f49bf1fa01c347fc64971e4562d548e7400a`:** 4D: beendetes Rennen wird losgelassen, Kartenspeicher im Messstand; 4E: Standard an; Berichte, Plan, Übergabe.
