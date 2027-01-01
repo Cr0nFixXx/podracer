@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`
+**Last Successful Commit:** `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`
 
 **Remote:** `origin`
 
@@ -145,7 +145,7 @@ Part of the Skill: arena-wa-state
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
    - [x] *2OI: Waldstrecken aus der Nähe: Holz, Kalkstein, Moos und Pilze mit eigenen Stoffen statt Blech und Putz, Leuchtpilze, Stufenruine und Treibholz neu*
-   - [ ] *2OJ: Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen und gefurchten Wurzeln, Silhouette und Durchfahrt unverändert (Sitzung 67)*
+   - [x] *2OJ: Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen und gefurchten Wurzeln, Silhouette und Durchfahrt unverändert (Sitzung 67)*
    - [ ] *2NZ: Gabelungen auf Naturboden haben eine Unterseite, Heulhorn mit Innenwand, offene Schalen beidseitig (Reste aus 2NY, Issues #33, #48)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -212,7 +212,7 @@ Part of the Skill: arena-wa-state
 
 **4CJ:** Sitzung 68 (Agent 9D). `npm run build` schrieb eine Seite von 93,6 MiB. Der Host des Auftraggebers lässt so große Dateien still weg (#57, #64), die Vorschau dieses Branches hätte kein Rennen gestartet. Jetzt 200 Dateien, 87,3 MiB, größte 4,0 MiB. Der Packer aus #65 bringt hier nichts, meine Bausätze sind seit 2KY eigen vorgepackt.
 
-**2OJ:** Sitzung 67 (Agent 9D), `PENDING_CHECKS`. Die drei großen Steinbauten am Dschungelfluss-Sprint bekommen Steine, die man aus der Nähe ansehen kann. Nur Geometrie in `tools/blender/baroonda.py` und `baroonda.json`, kein Spielcode. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
+**2OJ:** Sitzung 67 (Agent 9D), abgenommen auf `a7b87b0`. Die drei großen Steinbauten am Dschungelfluss-Sprint bekommen Steine, die man aus der Nähe ansehen kann. Nur Geometrie in `tools/blender/baroonda.py` und `baroonda.json`, kein Spielcode. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
 **2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** eigene Stoffe für Kalkstein, Moos und Holz in der Waldwelt (`forestStuff` in `skin.ts`), Maserung längs jedes einzelnen Holzes (`grainOf` in `kits.ts`), Leuchtpilze mit freien Lamellen, Stufenruine und Treibholz neu modelliert. Gilt auch für den Kronendach-Ring. Bildzeit im Wechsel gemessen: kein Unterschied über dem Rauschen. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
@@ -297,7 +297,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 **Jetzt (2NZ, 4CJ):** `s68_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates68.txt`. Dazu das fertige Spiel aus `dist/` starten (`start.mjs`). Danach abhaken, #65 beantworten und mit 4E beginnen.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
-1. **2OJ abhaken (Sitzung 67):** Ergebnis des Pflichtlaufs in `/root/gates67.txt` auf der CPU-Sandbox lesen, der Commit steht in der ersten Zeile. Grün: 2OJ abhaken. Die Dateien `tools/blender/baroonda.py` und `baroonda.json` sind wieder frei.
+1. **2OJ ist abgenommen (Sitzung 67).** `tools/blender/baroonda.py` und `baroonda.json` sind wieder frei.
 2. **4E, Dynamische Auflösung** ([PLAN.PART4.md](PLAN.PART4.md)): `TAAUNode` aus Three.js r188 statt TRAA, innere Größe über `getDrawingBufferSize` bis zum Hochrechnen verkleinern, dann Regler auf Ziel-FPS.
 3. **Danach 4D**, kleine Reste in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 4. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -448,6 +448,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2OJ:** Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen. Beleg: Pflichtprüfungen auf `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2OI:** Waldstrecken aus der Nähe. Beleg: Pflichtprüfungen auf `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2NY:** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben. Beleg: Pflichtprüfungen auf `7b507c962439a82cde1ca3702fcaef2c318d4343`, [Bericht](docs/verlauf/2027-01-01-halbe-berge.md).
 - **4CH, 4FA:** nur noch WebGPU, Splitscreen 2.451 → 61 ms je Bild. Beleg: Pflichtprüfungen auf `6885e14e5ce0db0f29f1084604465293d3b43470`.
@@ -512,7 +513,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T07:14Z | 2OJ | `THIS` | `s67_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:14Z | 2OJ | `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd` | `s67_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 596 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T07:10Z | 2OJ | Arbeitsbaum | 37 gezielte Modultests (`kits:`, `stories:`, `Dschungelfluss`, `Baroonda`, `breakage`), vier Blicke alt gegen neu, Bildzeit im Wechsel (Ultra, 1080p) | PASS | Silhouette gleich. Vor dem Quellturm −1,4 ms, Median aus sechs Paaren. |
 | 2027-01-01T07:10Z | 2NZ, 4CJ | `9d6f1d73162cee42f4bf5280fe492b115fdfb76f` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
 | 2027-01-01T07:04Z | 2NZ | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 596 von 596 Modultests, alle Strecken, Pods, Typprüfung, Netztest, 495 s. |
@@ -816,7 +817,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OJ: Steine an Quellturm, Wurzeltor und Quellwächter, Bericht (Sitzung 67).
+- `THIS`: 2OJ: Quittung (Sitzung 67). Nur Dokumente.
+- `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`: 2OJ: Steine an Quellturm, Wurzeltor und Quellwächter, Bericht (Sitzung 67).
 - `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`: 2NZ: Unterseite an Gabelungen, Heulhorn, offene Schalen; 4CJ: `dist/` in kleinen Dateien; 2OI: Quittung.
 - `2f6f1ed71ee63891bc21113fa81e6fa39c9de434`: 2OI: Quittung (Sitzung 67). Nur Dokumente.
 - `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`: 2OI: Holz, Kalkstein, Moos und Pilze der Waldstrecken aus der Nähe, Stufenruine neu, zwei Tests, Bericht, Regeln.
