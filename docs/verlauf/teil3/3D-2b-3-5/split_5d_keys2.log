@@ -1,0 +1,16 @@
+HEAD 7e2094f 03:29:30
+top - 03:29:31 up 5 days,  9:01,  1 user,  load average: 18.22, 16.99, 17.29
+Tasks:  23 total,   1 running,  22 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 20.2 us,  1.9 sy,  0.0 ni, 77.9 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  16384.0 total,  15575.1 free,    122.4 used,    709.3 buff/cache     
+##### split  [engine=next&preset=high&fakepad=1&jets=0&split=1]
+shot exit 0
+"gefahren ansichten=2 podJets=0 jets=0"
+[0.4 s, 4 Meldungen]
+keys exit 0
+"{\"buildsJeBild\":[130,130,130],\"verschiedeneObjekteBild0\":121,\"mehrfachGebautImBild0\":9,\"kontexte\":{\"renderContext=12 contextNode=37416\":128,\"renderContext=12 contextNode=476658\":2},\"gegenBild1\":{\"sameObjectRebuiltInFrame1\":130,\"renderObjectIdSame\":0,\"renderObjectIdNew\":130,\"contextNodeSame\":128,\"contextNodeOther\":2,\"notBuiltAgain\":0},\"beispiel\":[{\"f\":0,\"ro\":33477,\"obj\":\"a28afc\",\"rc\":12,\"cn\":37416,\"mat\":\"MeshBasicNodeMaterial\"},{\"f\":0,\"ro\":33478,\"obj\":\"b5a6bc\",\"rc\":12,\"cn\":37416,\"mat\":\"Fernland\"},{\"f\":0,\"ro\":33479,\"obj\":\"713e6d\",\"rc\":12,\"cn\":37416,\"mat\":\"cliff\"},{\"f\":0,\"ro\":33482,\"obj\":\"48a403\",\"rc\":12,\"cn\":37416,\"mat\":\"MeshBasicMaterial\"},{\"f\":0,\"ro\":33483,\"obj\":\"283fab\",\"rc\":12,\"cn\":37416,\"mat\":\"MeshStandardMaterial\"}]}"
+[17.7 s, 4 Meldungen]
+
+beendet
+(Ende split)
+FERTIG 03:31:37
