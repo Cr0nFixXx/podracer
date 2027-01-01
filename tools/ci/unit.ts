@@ -1,3 +1,5 @@
+import { nameMaterials } from '../../src/game/bench';
+import { NextPost } from '../../src/game/render/pipeline';
 import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
 import { gatherHerds } from '../../src/game/render/herd';
 import { footing, MOON, moonPosts } from '../../src/game/courses/moon';
@@ -7952,6 +7954,16 @@ test('herds: a piece 3 km from the origin stays, a deck joins everybody else, on
   const own = (root.children.find(o => o.userData.herd)!.userData.herd as { pieces: { mesh: unknown; place: { array: Float32Array; version: number } }[] }).pieces.find(p => p.mesh === boat)!;
   ok(boat.matrixWorld.elements.every((v, i) => Math.abs(v - own.place.array[i]) < 1e-3), 'the instance of the boat lags behind the boat'); ok(own.place.version > 20, `the place was sent ${own.place.version} times`);
   pairs[3][0].position.x += 1; root.updateMatrixWorld(true); herds.step(); eq(herds.pieces, 40, 'a deck that moved by a metre:'); ok(pairs[3][0].layers.test(new GPU3.Layers()), 'it is not drawn any more'); herds.dispose();
+});
+
+test('test run: a material without a name gets that of its piece, a given name stays', () => {
+  const root = new THREE.Group(), town = new THREE.Group(), a = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()), b = new THREE.Mesh(new THREE.BufferGeometry(), [new THREE.MeshStandardMaterial({ name: 'Glas' }), new THREE.MeshStandardMaterial()]);
+  town.name = 'Hafen'; b.name = 'Kran'; town.add(a, b); root.add(town, new THREE.Group()); eq(nameMaterials(root), 2, 'named:'); eq([a.material.name, ...b.material.map(m => m.name)], ['Hafen/Basic', 'Glas', 'Kran/Standard'], 'names:'); eq(nameMaterials(root), 0, 'a second time:');
+});
+test('splitscreen: every view of the next chain has a list of outputs of its own, a single view has none', () => {
+  // (without it both share what three has built for the scene, and throw away each other's shaders in every picture: issue #62)
+  const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(), renderer = { isWebGPURenderer: true, getDrawingBufferSize: (v: THREE.Vector2) => v.set(64, 64), getRenderTarget: () => null, backend: {} } as never, lists = (shared: boolean) => [0, 1].map(() => { const p = new NextPost(renderer, scene, new GPU3.PerspectiveCamera(), { ...PRESETS.high, engine: 'next' } as GfxSettings, { world: 'desert', sun, shared }); return (p as unknown as { scenePass: { getMRT(): { id: number } | null } }).scenePass.getMRT()?.id ?? null; });
+  const [a, b] = lists(true); ok(a !== null && b !== null && a !== b, `two views: ${a} and ${b}`); eq(lists(false), [null, null], 'one view:');
 });
 
 const CARD = 'graphics card: says why there is none, asks for no more than the card offers, and never starts WebGL2';

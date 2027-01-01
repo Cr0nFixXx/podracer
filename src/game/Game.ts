@@ -9,6 +9,7 @@ import { endWalls, startWalls } from './wallCrew';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { openRenderer } from './render/gpu';
+import { nameMaterials } from './bench';
 import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, steamOf, upwindEdge } from './render/localFog';
 import { ashHaze, ashWave, fallsAsh } from './ashRain';
@@ -380,6 +381,7 @@ export class Game {
     this.sea.update(0, this.env.wind, this.env.rain, 0);
     surfaceWeather(this.sea,this.clock);
 
+    nameMaterials(this.scene);
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
     console.info(`[load] init ${this.loadMs.init} ms · world ${this.loadMs.world} ms (textures ${this.world.timings.texMs} ms, ${textureStats.photos} photos, ${textureStats.cached} from cache, ${textureStats.workers} workers${textureStats.jobMs.length ? ', jobs ' + textureStats.jobMs.join('/') + ' ms' : ''}) · pods ${this.loadMs.pods} ms`);
@@ -1322,7 +1324,7 @@ export class Game {
   }
   private postEnvironment(g: GfxSettings, flare: boolean) {
     return { world: this.td.def.theme, rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow, sun: this.sun,
-      lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
+      shared: this.split, lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
   }
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {

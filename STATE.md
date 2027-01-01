@@ -221,6 +221,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/render/pipeline.ts`, `grade.ts`, `Game.ts`: **Splitscreen mit der neuen Kette** (#62). Three.js ordnet Renderobjekte nach Bildziel, nicht nach Ansicht. Beide Hauptbilder teilten sich den Platz, trugen aber verschiedene Kontexte und warfen sich gegenseitig die Shader weg. Jede Ansicht hat jetzt eine eigene Ausgabeliste (`PostEnv.shared`). Gemessen auf `magma`, „Hoch“, Radeon Pro VII: 49 statt 3.040 ms je Bild, 0 statt 183 Shader-Neubauten.
+- `tools/harness/game.ts`: `split` startet zwei Spieler.
+- `src/game/bench.ts`, `Game.ts` (`nameMaterials`): Materialien ohne Namen heißen nach ihrem Bauteil, damit der Messlauf spät gebaute Shader benennen kann (#56).
 - `src/game/cliffFace.ts`, `wallCrew.ts`: **Keine abgeschnittenen Wandenden mehr** (#48, „halbe Berge“). Ein Wandende tauchte nur in den Hang, wenn der näher als 30 m lag. Hohe Wände sind steiler als der Berg, oben liegt der Hang 50 bis 165 m zurück, dort blieb die Schnittkante stehen. Jetzt läuft jedes Ende als geschlossene Felsflanke bis in den Hang (`hillAt`), der Rand senkt sich auf die Höhe des Berges, lose Hänge überlappen ihre Nachbarn um 34 statt 12 m. `mendJoins` („verbundene“ Wände ohne Flanke) ist entfallen, dort lagen 176 der 188 Reste.
 - `tools/ci/enden.ts`: misst freie Schnittkanten im Blick des Fahrers je Strecke, mit Kameraangabe für die Prüfseite.
 - `tools/ci/unit.ts`: Eiswelt hat Blizzard statt Regen (Test war veraltet).

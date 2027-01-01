@@ -37,6 +37,16 @@ export function benchProfile(p: Profile, trackId: string): Profile {
   return { ...p, podId: PODS[0].id, race: { trackId, laps: 9, opponents: 7, difficulty: 1, camera: 0, timeOfDay: 'auto', weather: 'auto' } };
 }
 
+/** Gives every material without a name that of the piece it belongs to. Only for the eyes: the test run names the materials whose shaders were built on the way,
+ *  and 25 of 26 on the Hufeisenriff said "ohne Namen" (issue #56). Before the warm-up, a shader keeps the name it was built with. */
+export function nameMaterials(root: THREE.Object3D): number {
+  let n = 0; root.traverse(o => {
+    const m = (o as THREE.Mesh).material; if (!m) return;
+    for (const q of Array.isArray(m) ? m : [m]) { if (q.name) continue; let p: THREE.Object3D | null = o; while (p && !p.name) p = p.parent; q.name = `${p?.name || 'Teil'}/${q.type.replace(/^Mesh|Node|Material$/g, '')}`; n++; }
+  });
+  return n;
+}
+
 /** Replaces `Math.random` by fixed sequences. The race and the picture throw their own: three draws numbers for the names of objects it
  *  creates while drawing, and how many depends on what an earlier race has left in its caches. */
 export class Dice {

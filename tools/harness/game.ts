@@ -1,3 +1,4 @@
+import { splitSession } from '../../src/game/session';
 import { ASIDE } from '../../src/game/render/herd';
 import './proben';
 import './rand'; // acceptance probes (`npm run proben`)
@@ -161,7 +162,7 @@ function driveFrame(game: Game, keys: Set<string>) {
         if (qs.get('aa')) gfx.aa = qs.get('aa');
       }
     }
-    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
+    g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} }, new URLSearchParams(location.search).has('split') ? splitSession(prof, [0]) : undefined); /* split: two players, two pictures (issue #62) */
     if (new URLSearchParams(location.search).has('field')) prepareField(g);
     (window as unknown as Record<string, unknown>).__podracer = g; // debug / test handle, as in the app (RaceView.tsx)
     const tLoad = performance.now(); await g.start(); (window as unknown as Record<string, unknown>).loadInfo = `load=${Math.round(performance.now() - tLoad)}ms ` + JSON.stringify(g.world.timings) + ' ' + JSON.stringify((g as unknown as { loadMs?: unknown }).loadMs ?? {}); g.paused = true; await new Promise(r => setTimeout(r, 400));
