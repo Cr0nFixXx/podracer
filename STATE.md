@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `ea57fa194b3800b2eb292dd64590b451fc520a1f`
+**Last Successful Commit:** `d645ecbf8c807aea771f0cc089a8ef6336d2cc89`
 
 **Remote:** `origin`
 
@@ -142,7 +142,7 @@ Part of the Skill: arena-wa-state
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
-   - [ ] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
+   - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -198,7 +198,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2OH
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **4CG:** Sitzung 65 (Agent 9D). Der Web-Bau hatte eine Skriptdatei von 57,9 MB, daran scheitern Webhosts (Issue #57, #58). Jeder Bausatz ist jetzt eine eigene Datei in Stücken bis 4 MiB und lädt erst mit seiner Welt. Die zwei Dateien dazu sind dieselben wie in den anderen Branches.
 
@@ -272,8 +272,8 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-0. **2OH prüfen:** `/root/bin/s65_gates.sh <SHA>` auf der CPU-Sandbox, danach Bericht, Regeln, Quittung und Nachricht in #39.
-1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
+0. **Issue #39 lesen:** Der Auftraggeber entscheidet über 2OH. Bei „Go“ die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
+1. **Issues lesen:** Urteil des Auftraggebers zu #43 (elf Strecken) abwarten. Zu WebGL2 (#46) leitet Agent 9E auf Wunsch des Auftraggebers in einem eigenen Issue an, was zu tun ist.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte.
@@ -416,6 +416,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2OH:** Dschungelfluss-Sprint: echter Aufprall, 58 statt 43 % offene Ränder, Häuser und Fahnen zerbrechen. Beleg: Pflichtprüfungen auf `d645ecbf8c807aea771f0cc089a8ef6336d2cc89`, [Bericht](docs/verlauf/2027-01-01-aufprall-und-truemmer.md).
 - **4CG:** Bausätze im Web-Bau als eigene Dateien bis 4 MiB, größte Datei 57,9 → 4,0 MB. Beleg: Pflichtprüfungen auf `ea57fa194b3800b2eb292dd64590b451fc520a1f`, Messlauf im fertigen Spiel.
 - **2PE:** Riffsteg des Hufeisenriff-Sprints 2,3 statt 1,8 s. Beleg: Pflichtprüfungen auf `bf416f663204fffc1e1ad9860ac9845492f039c4`, [Bericht](docs/verlauf/2027-01-01-basaltklamm.md).
 - **2NX, 2LZF, 2QE:** Säulenreihen, Weitsprung der Heulerschlucht, Licht in der Grube. Beleg: Pflichtprüfungen auf `60ef095572250dc2e59ee609a8e0a65f813e6322`, [Bericht](docs/verlauf/2027-01-01-basaltklamm.md).
@@ -475,7 +476,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T04:40Z | 2OH | `THIS` | `s65_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T04:37Z | 2OH, 4CG | `d645ecbf8c807aea771f0cc089a8ef6336d2cc89` | `npm run build` (Einzeldatei, Agenten-Sandbox mit 2 GB) | PASS | 85 s, neun Bausätze in der Seite. |
+| 2027-01-01T04:35Z | 2OH | `d645ecbf8c807aea771f0cc089a8ef6336d2cc89` | `npm run check:net` einzeln, viermal; `harness:build`, `build:web` | PASS | Je 3 bis 4 s, 0 geänderte Dateien. Damit ist jede Pflichtprüfung auf diesem Commit grün. |
+| 2027-01-01T04:34Z | 2OH | `d645ecbf8c807aea771f0cc089a8ef6336d2cc89` | `parallel.mjs` im Pflichtlauf (CPU-Sandbox) | FAIL | 589 von 589 Modultests, alle Strecken, Pods und Typprüfung grün. Nur der Netztest riss seine 40 s, Last der Maschine über 20. |
 | 2027-01-01T04:26Z | 2OH | Arbeitsbaum | Zwölf Bilder (GPU-Sandbox, Ultra, zehn bei Tag, zwei bei Nacht), Haus zerbrochen, danach Neustart der Welt, Messlauf alt gegen neu | PASS | Nach dem Neustart stehen alle 709 Dinge wieder. Bildrate 13,5 → 13,4, längstes Bild 650 → 117 ms (je ein Lauf). |
 | 2027-01-01T04:22Z | 2OH, 4CG | `ea57fa194b3800b2eb292dd64590b451fc520a1f` | `s65_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 589 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T04:13Z | 4CG | Arbeitsbaum | `build:web` auf der GPU-Sandbox, Stücke gegen Quelle verglichen, Messlauf Dschungelfluss im fertigen Spiel (Ultra, 1080p, WebGPU) | PASS | Größte Datei 57,9 → 4,0 MB, neun Bausätze Byte für Byte gleich, 13,4 Bilder/s, keine Meldung. |
@@ -759,7 +762,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OH: kein Aufprall hoch in der Luft, Bilder, Zahlen im Bericht berichtigt.
+- `THIS`: 2OH: Quittung. Nur Dokumente.
+- **`d645ecbf8c807aea771f0cc089a8ef6336d2cc89`:** 2OH: kein Aufprall hoch in der Luft, Bilder, Zahlen im Bericht berichtigt; 4CG: Quittung.
 - **`ea57fa194b3800b2eb292dd64590b451fc520a1f`:** 2OH: Reste von Felsrand öffnen, Mindestzahlen dreier Tests; 4CG: Bausätze als eigene Dateien.
 - **`2536357380772a8dd5430dafc240c9a98a5d03de`:** 2OH: Dschungelfluss-Sprint, echter Aufprall am Ende des Landes, mehr offenes Land, Häuser und Fahnen zerbrechen. Zwei Modultests rot.
 - `36c53a39a87735be11b00d1c40d81861f7d542d1`: 2PE: Quittung. Nur Dokumente.
