@@ -7,6 +7,8 @@
 // distance (meshLevels.ts, rockKit.ts) and its shadow switch; only three no longer sees it.
 //
 // A piece that moves after all, or changes its corners, leaves the herd at once and is drawn by three again. WebGPU only: WebGL2 keeps every mesh.
+// Except for those that say `userData.sways`: the houses of the floating city rise and lean with the sea (2026-12-31 they all left, and the Hufeisenriff
+// ran at 9 pictures per second: 103 ms of drawing calls). Such a piece stays, only the one matrix of its instance is written anew.
 import * as THREE from 'three/webgpu';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,6 +24,8 @@ const OWN = ['seed', 'strain', 'state'];
 const VERTEX = 1;
 /** a buffer that is not made of the geometry: where the instances stand, and what colour they have */
 const PLACE = '@place', TINT = '@tint';
+/** So few meshes at one place are better off in the herd of everybody who has a place of his own. */
+const FEW = 8;
 /** Pieces nobody has seen yet are sent to the card a few at a time before they come into sight: up to this far away (m), this many bytes per picture. */
 const AHEAD = 1100, AHEAD_BYTES = 3e6;
 
@@ -34,8 +38,9 @@ interface Lies { page: Page; corner: number; entry: number }
 interface Piece {
   mesh: THREE.Mesh; /** its layers before it stepped aside */ mask: number;
   /** middle and radius in the world */ x: number; y: number; z: number; r: number;
-  /** where it stood when it joined */ at: Float32Array; /** a mesh with a place of its own: that place, as the one instance of it */ place: THREE.InstancedBufferAttribute | null;
-  /** a rock of rockKit.ts: it stands still, only WHICH rocks a mesh shows changes */ rock: boolean;
+  /** where it stood when it joined. In full precision: as single floats a place 1 to 2 km from the origin differs from itself by more than the
+   *  tenth of a millimetre `gather` allows, and the whole far half of a course left its herds (issue #56) */ at: Float64Array; /** a mesh with a place of its own: that place, as the one instance of it */ place: THREE.InstancedBufferAttribute | null;
+  /** a rock of rockKit.ts: it stands still, only WHICH rocks a mesh shows changes */ rock: boolean; /** it rises and leans a little (`userData.sways`) */ sways: boolean;
   /** sum of the versions of its data when it joined */ was: number; lies: Lies | null; /** buffers that go with its instances */ own: N[]; ownStamp: number; far: number;
 }
 
@@ -92,6 +97,7 @@ class Herd {
     const { live, root } = this; live.length = 0; let gone: Piece[] | null = null, i = this.turn++;
     for (const p of this.pieces) {
       const m = p.mesh as N, w = m.matrixWorld.elements, M = p.at;
+      if (p.sways) { let d = 0; for (let k = 0; k < 15; k++) d += Math.abs(w[k] - M[k]); if (d > 1e-4) { M.set(w); (p.place!.array as Float32Array).set(w); p.place!.needsUpdate = true; p.x = w[12]; p.y = w[13]; p.z = w[14]; } }
       if (Math.abs(w[12] - M[12]) + Math.abs(w[13] - M[13]) + Math.abs(w[14] - M[14]) + Math.abs(w[0] - M[0]) + Math.abs(w[5] - M[5]) + Math.abs(w[10] - M[10]) + Math.abs(w[2] - M[2]) > 1e-4 || (!p.rock && !(i++ & 7) && stampOf(m) !== p.was)) { (gone ??= []).push(p); continue; } // (whether corners have changed: an eighth of them per picture)
       if (m.isInstancedMesh && !m.count) continue; let o: THREE.Object3D | null = m; while (o && o !== root && o.visible) o = o.parent; if (o === root && root.visible) live.push(p);
     }
@@ -192,12 +198,15 @@ export function gatherHerds(root: THREE.Object3D, renderer: THREE.WebGPURenderer
   live(); root.updateMatrixWorld(true);
   const groups = new Map<string, Piece[]>(), alone = new Map<string, Piece[]>(), c = new THREE.Vector3(), join = (m: Map<string, Piece[]>, key: string, p: Piece) => { (m.get(key) ?? m.set(key, []).get(key)!).push(p); };
   for (const [mesh, q] of was) {
-    const rock = mesh.userData.level !== undefined; if (!mesh.matrixWorld.equals(q.at) || (!rock && stampOf(mesh) !== q.stamp)) continue; const key = herdKey(mesh); if (!key) continue;
+    const rock = mesh.userData.level !== undefined, sways = mesh.userData.sways === true; if ((!sways && !mesh.matrixWorld.equals(q.at)) || (!rock && stampOf(mesh) !== q.stamp)) continue; const key = herdKey(mesh); if (!key) continue;
     const im = mesh as unknown as THREE.InstancedMesh; let s = mesh.geometry.boundingSphere; if (im.isInstancedMesh && mesh.frustumCulled) { im.computeBoundingSphere(); s = im.boundingSphere; } else if (!s) { mesh.geometry.computeBoundingSphere(); s = mesh.geometry.boundingSphere; }
-    c.copy(s!.center).applyMatrix4(mesh.matrixWorld); join(groups, key, { mesh, mask: mesh.layers.mask, x: c.x, y: c.y, z: c.z, r: s!.radius * mesh.matrixWorld.getMaxScaleOnAxis(), at: Float32Array.from(mesh.matrixWorld.elements), place: null, rock, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 });
+    // (one that sways has a place of its own in any case, and room to lean)
+    if (sways) { const k = herdKey(mesh, true), e = mesh.matrixWorld.elements; if (k) join(alone, k, { mesh, mask: mesh.layers.mask, x: e[12], y: e[13], z: e[14], r: (s!.radius + s!.center.length()) * mesh.matrixWorld.getMaxScaleOnAxis() + 1, at: Float64Array.from(e), place: null, rock: false, sways: true, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 }); continue; }
+    c.copy(s!.center).applyMatrix4(mesh.matrixWorld); join(groups, key, { mesh, mask: mesh.layers.mask, x: c.x, y: c.y, z: c.z, r: s!.radius * mesh.matrixWorld.getMaxScaleOnAxis(), at: Float64Array.from(mesh.matrixWorld.elements), place: null, rock, sways: false, was: q.stamp, lies: null, own: [], ownStamp: -1, far: 0 });
   }
-  // whoever found nobody at its own place may still be drawn as an instance
-  for (const list of groups.values()) if (list.length === 1) { const p = list[0], key = herdKey(p.mesh, true); if (key) join(alone, key, p); }
+  // Whoever found nobody at its own place, or only a few, may still be drawn as an instance. (A deck and its shaft were a herd of two: 388 of them on the
+  // Hufeisenriff, each as dear as a single mesh.)
+  for (const [place, list] of groups) { if (list.length >= FEW) continue; const keys = list.map(p => herdKey(p.mesh, true)); if (keys.some(k => !k)) continue; groups.delete(place); list.forEach((p, i) => join(alone, keys[i]!, p)); }
   for (const list of alone.values()) if (list.length > 1) for (const p of list) p.place = new THREE.InstancedBufferAttribute(Float32Array.from(p.mesh.matrixWorld.elements), 16);
   const herds = [...groups.values(), ...alone.values()].filter(p => p.length > 1).map(p => new Herd(p, root, renderer));
   return {

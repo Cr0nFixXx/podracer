@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { PODS } from './data';
 import type { Game } from './Game';
 import type { GfxSettings, Profile } from './settings';
-import { pipelineCount } from './render/chain';
+import { pipelineCount, pipelineNames } from './render/chain';
 
 const STEP = 1 / 60;
 /** Seconds of the race that are measured. The countdown and the first seconds after it are flown without a picture, then a few pictures
@@ -21,7 +21,7 @@ export interface BenchResult {
   /** ms from picture to picture (never below the refresh time of the screen) */ frame: Stat;
   /** ms per picture on the main thread */ cpu: Record<string, Stat>;
   /** ms per picture on the GPU; null when the browser hands out no time stamps */ gpu: Record<string, Stat> | null;
-  memory: { heapMB: number | null; textures: number; geometries: number }; pipelines: { total: number; late: number };
+  memory: { heapMB: number | null; textures: number; geometries: number }; pipelines: { total: number; late: number; /** materials whose pipelines were built on the way, each with their number */ names?: string[] };
   /** where the player's pod was at the end: two runs of the same build come within a few metres */ end: [number, number, number];
   gfx: GfxSettings; browser: string;
 }
@@ -58,12 +58,12 @@ export function benchText(r: BenchResult): string {
     `Bilder/s   Mittel ${de(r.fps.mean, 1)} · 1-%-Wert ${de(r.fps.low1, 1)}`, `Bildzeit   Mittel ${de(r.frame.mean)} ms · längstes Bild ${de(r.frame.max, 1)} ms`,
     `CPU in ms  ${list(r.cpu)}`, `GPU in ms  ${r.gpu ? list(r.gpu) : 'keine Zeitstempel in diesem Browser'}`,
     `Speicher   ${r.memory.heapMB === null ? '' : `JS ${r.memory.heapMB} MB · `}${r.memory.textures} Texturen · ${r.memory.geometries} Geometrien`,
-    `Pipelines  ${r.pipelines.total}, davon ${r.pipelines.late} während der Fahrt gebaut`, `Zielpunkt  ${r.end.map(v => de(v, 1)).join(' / ')} m (zum Abgleich zweier Läufe)`].join('\n');
+    `Pipelines  ${r.pipelines.total}, davon ${r.pipelines.late} während der Fahrt gebaut${r.pipelines.names?.length ? `: ${r.pipelines.names.join(' · ')}` : ''}`, `Zielpunkt  ${r.end.map(v => de(v, 1)).join(' / ')} m (zum Abgleich zweier Läufe)`].join('\n');
 }
 
 export class Bench {
   /** 0 … 1 */ progress = 0; result: BenchResult | null = null;
-  private frames: number; private last = 0; private pipes = 0;
+  private frames: number; private last = 0; private pipes = 0; private known = new Set<string>();
   private readonly times: number[] = []; private readonly cpu: Record<string, number[]> = {}; private readonly gpu: Record<string, number[]> = {};
   private readonly now: Record<string, number> = {}; private undo: (() => void)[] = []; private timer: THREE.GPUTimer | null = null;
   private game!: Game; private readonly dice = new Dice();
@@ -107,7 +107,7 @@ export class Bench {
     if (!this.game) this.attach(game);
     const g = game; this.dice.use('race');
     if (g.state !== 'race' || g.raceTime < BENCH_LEAD) { for (let i = 0; i < LEAD_STEPS && (g.state !== 'race' || g.raceTime < BENCH_LEAD); i++) g.update(STEP); return; }
-    if (this.frames === 0) this.pipes = pipelineCount(g.renderer);
+    if (this.frames === 0) { this.pipes = pipelineCount(g.renderer); this.known = new Set(pipelineNames(g.renderer).keys()); }
     const on = this.frames >= 0;
     if (on && this.last) this.times.push(at - this.last);
     this.last = at; for (const k of Object.keys(this.now)) this.now[k] = 0;
@@ -121,12 +121,13 @@ export class Bench {
     if (this.progress >= 1) void this.finish();
   }
   private async finish() {
+    const late = new Map<string, number>(); pipelineNames(this.game.renderer).forEach((n, k) => { if (!this.known.has(k)) late.set(n, (late.get(n) ?? 0) + 1); });
     const g = this.game, size = g.renderer.getDrawingBufferSize(new THREE.Vector2()), frame = summarise(this.times), total = pipelineCount(g.renderer);
     const heap = (performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize, info = g.renderer.info.memory, all = (o: Record<string, number[]>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, summarise(v)]));
     const r = this.result = {
       track: g.td.def.id, date: new Date().toISOString().slice(0, 16).replace('T', ' '), engine: g.profile.gfx.engine ?? 'classic', backend: g.backend, width: size.x, height: size.y, preset: g.profile.gfx.preset, seconds: this.seconds, frames: this.frames,
       fps: { mean: 1000 / Math.max(frame.mean, 1e-3), low1: 1000 / Math.max(frame.worst1, 1e-3) }, frame, cpu: all(this.cpu), gpu: null as Record<string, Stat> | null,
-      memory: { heapMB: heap ? Math.round(heap / 1048576) : null, textures: info.textures, geometries: info.geometries }, pipelines: { total, late: total - this.pipes },
+      memory: { heapMB: heap ? Math.round(heap / 1048576) : null, textures: info.textures, geometries: info.geometries }, pipelines: { total, late: total - this.pipes, names: [...late].sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} ${k}`) },
       end: g.player.pos.toArray().map(v => Math.round(v * 10) / 10) as [number, number, number], gfx: g.profile.gfx, browser: navigator.userAgent,
     };
     g.paused = true;

@@ -1,3 +1,4 @@
+import { kitPart, type KitPart } from './kits';
 import { isAlpine } from './canyon';
 import { glacierSkin } from './render/glacier';
 import { archRock, carve } from './rockField';
@@ -51,7 +52,7 @@ function projectUV(g: THREE.BufferGeometry, tile: number) {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
-export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, field: TerrainField, rng: () => number, rock: THREE.Material, emitters: Emitter[], smokes: SmokeSrc[] = []): LandmarkFoot[] {
+export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, field: TerrainField, rng: () => number, rock: THREE.Material, emitters: Emitter[], smokes: SmokeSrc[] = [], shell?: THREE.Material): LandmarkFoot[] {
   // Session 16: landmarks sit on the lowest ground point under their footprint (never floating on a slope)
   const hMin = (x: number, z: number) => Math.min(field.heightAt(x, z), field.heightAt(x + 7, z), field.heightAt(x - 7, z), field.heightAt(x, z + 7), field.heightAt(x, z - 7));
   const S = td.main.samples, N = S.length;
@@ -221,7 +222,15 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
       emitters.push({ x: p.x, y: p.y + h, z: p.z, type: 'smoke' }); smokes.push({ x: p.x, y: p.y + h - 14, z: p.z, kind: 'ash', scale: 0.85 + rng() * 0.5 });
     },
     prisonTower: () => {
-      const p = spot(280, 1200, 46); if (!p) return; const base = field.avgY - 160, h = 265 + rng() * 125;
+      const p = spot(280, 1200, 46); if (!p) return; const base = field.avgY - 160, h = 265 + rng() * 125, big = kitPart('wabenturm_a'), small = kitPart('wabenturm_b');
+      // (plan step 2Q: blocks of cells far out, the towers of haft.py twice to three times as large. They were boxes with windows strewn over them like noise)
+      if (shell && big && small) {
+        const k = 1.8 + (h - 265) / 110; [[big, 0, 0, k], [small, 15, -6, k * 0.86], [small, -14, -9, k * 0.74]].forEach(([K, x, z, s], i) => {
+          const part = K as KitPart, a = (x as number) * k, b = (z as number) * k, X = p.x + a * Math.cos(p.yaw) + b * Math.sin(p.yaw), Z = p.z - a * Math.sin(p.yaw) + b * Math.cos(p.yaw), m = new THREE.Mesh(part.geometry, shell);
+          m.position.set(X, hMin(X, Z) - 1.5, Z); m.rotation.y = p.yaw + i * 2.1; m.scale.setScalar(s as number); m.name = 'Zellenblock'; m.castShadow = false; m.receiveShadow = true; group.add(m);
+        });
+        return;
+      }
       put(M.tower, new THREE.BoxGeometry(46, h, 46), TRS(p.x, base + h / 2, p.z, p.yaw));
       put(M.metal, new THREE.TorusGeometry(42, 3.2, 8, 32).rotateX(Math.PI / 2), TRS(p.x, base + h * 0.62, p.z));
       put(M.metal, new THREE.TorusGeometry(34, 2.4, 8, 32).rotateX(Math.PI / 2), TRS(p.x, base + h * 0.84, p.z));

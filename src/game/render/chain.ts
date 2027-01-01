@@ -35,6 +35,13 @@ export function pipelineCount(renderer: THREE.WebGPURenderer): number {
   return (renderer as any)._pipelines?.caches?.size ?? -1;
 }
 
+/** Every pipeline by its key, with the name of the material it belongs to: what the test run prints of those built too late. */
+export function pipelineNames(renderer: THREE.WebGPURenderer): Map<string, string> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const all = (renderer as any)._pipelines?.caches as Map<string, { fragmentProgram?: { name?: string }; vertexProgram?: { name?: string } }> | undefined, out = new Map<string, string>();
+  all?.forEach((p, k) => out.set(String(k), (p.fragmentProgram?.name || p.vertexProgram?.name || 'ohne Namen').replace(/^(fragment|vertex)_/, '').replace(/_\d+$/, ''))); return out;
+}
+
 /** Pre-compile HalfFloat scenePass + shadow + all PostFX passes & flush GPU queue before race countdown.
  *  `WARM_FRAMES` frames, not one: a pass that is a node of its own (SSR, bloom, the textures between two passes) builds its inner
  *  materials again in the frame AFTER the material round it was built. With SSR + SMAA that chain is three frames long – with two

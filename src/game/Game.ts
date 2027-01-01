@@ -1385,7 +1385,7 @@ export class Game {
     clouds?.tint(this.sun.color, this.hemi.color);
     { const hl = this.views[0]?.headLamp; if (hl && hl.intensity > 0) clouds?.beam(hl.position, hl.target.position, hl.intensity / HEAD_LAMP); else clouds?.beam(null); }
     const q = this.profile.gfx.volumetrics ?? 2, vf = this.fog.volFog.value, eye = this.camera.position;
-    if (air) air.set(this.sunDir, this.sun.color, this.sunBaseI * 0.55);
+    if (air) air.set(this.sunDir, this.sun.color, this.td.def.theme === 'oovo' ? 0 : this.sunBaseI * 0.55); // (nothing on the prison moon scatters light)
     if (air) this.feedMist(air);
     if (air) air.medium(this.fog.density.value * 0.6, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
     const mine = this.player, lamp = (i: number, pod: PodState | null, side: number) => {

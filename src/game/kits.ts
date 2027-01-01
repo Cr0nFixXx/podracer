@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import file from '../assets/kits/tatooine.json';
 import treeFolk from '../assets/kits/baumleute.json';
 import tideFolk from '../assets/kits/gezeiten.json';
+import moonFolk from '../assets/kits/haftmond.json';
 import { kitData } from './kitFile';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
@@ -12,7 +13,8 @@ type File = { mats: [string, number, number, number][]; parts: Record<string, st
 const parts = new Map<string, KitPart>();
 /** One file for all, and one more for whoever needs it (2026-12-31): git and GitHub keep every version of a file as a whole, 100 MB are the limit.
  *  A new world gets a file of its own, the big one is not written any more. */
-const TIDE = ['aquilaris', 'reef'], FILES: { file: unknown; for?: readonly string[]; /** courses that have everything in a file of their own */ not?: readonly string[] }[] = [{ file, not: TIDE }, { file: treeFolk, for: ['canopy'] }, { file: tideFolk, for: TIDE }], jobs = new Map<number, Promise<void>>();
+// (`OWN` is written out: a spread counts as a side effect, the list then stays in the rock worker, and the build stops there)
+const TIDE = ['aquilaris', 'reef'], MOON = ['oovo', 'executioner'], OWN = ['aquilaris', 'reef', 'oovo', 'executioner'], FILES: { file: unknown; for?: readonly string[]; /** courses that have everything in a file of their own */ not?: readonly string[] }[] = [{ file, not: OWN }, { file: treeFolk, for: ['canopy'] }, { file: tideFolk, for: TIDE }, { file: moonFolk, for: MOON }], jobs = new Map<number, Promise<void>>();
 
 /** Frostspalt-Ring: what looked like brick and weathered timber from the road is a painted shell now, like the hulls of polarParts.ts (issue #48). Number of a
  *  material in the file -> the one used instead. Done here: the file has 47 MB, and git keeps every version of it as a whole. */

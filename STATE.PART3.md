@@ -83,6 +83,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders richtig herum*
    - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
    - [ ] *3ZZC: Rammbug des Widders aus Blender*
+   - [ ] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
 
 ## Regeln (Nachträge):
 
@@ -108,10 +109,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZC
+**Step:** 3ZZD
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZC). `VERIFIED` für `7bbe22b` (3ZZB, Merge von Teil 2) und `f078705` (3ZZA). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZD, Merge von Teil 2, enthält 3ZZC). `FAILED` für `8390d73` (3ZZC): nur die Netzprüfung im parallelen Teil, Zeitlimit von 90 s, siehe CHECKS. `VERIFIED` für `7bbe22b` (3ZZB) und `f078705` (3ZZA). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
+- **Sitzung 34, 3ZZD, Merge von Teil 2 (`f75a9b0`):** ohne Konflikt. Agent 9E meldet dort alle Pflichtprüfungen grün (Issue 56). Er hat die Lösung zu Issue 57 unverändert übernommen. Bringt die Reparatur der Herden (`reef` auf „Hoch“ nach seiner Messung 21 statt 9 Bilder/s) und den Anfang des Gefängnismonds (Bausatz `haftmond`).
+- **Sitzung 34, FAIL von `8390d73`:** `net: timed out after 90 s` neben vier Testprozessen. Im selben Lauf bestand `check:net` einzeln in 3 s, danach auf demselben Commit dreimal in 3 bis 4 s. Der Commit ändert nur Geometrie am Widder. Ursache sehr wahrscheinlich die Last, am Limit nichts geändert.
 - **Sitzung 34, 3ZZC, Rammbug des Widders aus Blender:** `widder_pflug` in `tragwerk.py`: gewölbte Pflugschare, Schneidleisten, Rippen, Hakenzinken, Steven. Vorher Kästen. „Hoch“ 12 Dreiecke weniger, „Ultra“ 288 mehr. Mit allen Anbauteilen 597.606 von 600.000 auf „Ultra“. Derselbe [Bericht](docs/verlauf/teil3/2027-01-01-gondeln.md).
 - **Sitzung 34, 3ZZB, Merge von Teil 2 (`545e765`):** ohne Konflikt, keine Pod-Datei berührt. Dort als letzter geprüfter Stand geführt. Bringt die gläsernen Seeröhren auf Aquilaris und den nassen Strand. Nicht übernommen: `5098d12` und `c755bb7`, dort noch ungeprüft.
 - **Sitzung 34, 3ZZA, Gondeln:** Suche in allen 26 Gondeln ab 12 cm: zehn hatten Teile mit 3,6 bis 9,6 cm Luft, jetzt keine mehr. Neu `brace` in `podConsoles.ts`. **Fehler gefunden:** Die Schneiden am Rammbug des Widders waren falsch herum gedreht, das V öffnete sich nach vorn. [Bericht](docs/verlauf/teil3/2027-01-01-gondeln.md).
@@ -248,7 +251,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
 2. **Kleine Reste**, solange das Urteil fehlt: vier Teile mit 3,6 cm Luft an Kestrel und Widder (nur auf „Hoch“, in den Blender-Dateien).
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `545e765` geprüft ist.
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `f75a9b0` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -277,6 +280,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 34, 3ZZD:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 34, 3ZZC:** `tragwerk.py` (`widder_pflug`), `triebwerk.json` (ein Teil neu), `podCockpits.ts`, `podHulls.json` und `pods-baseline.json` (nur der Widder), Bericht.
 - **Sitzung 34, 3ZZB:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 34, 3ZZA:** `podConsoles.ts` (`brace`, sieben Konsolen), `podCockpits.ts` (Rammbug des Widders, Bügel des Cinder), `pods-baseline.json` (acht Racer), `unitPods.ts` (zwei Tests), Bericht.
@@ -336,7 +340,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
-| PENDING | 3ZZC | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | siehe nächste Zeile |
+| PENDING | 3ZZC, 3ZZD | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Bau mit 2 GB, Gruppen `Bausatz:` und `Gondel:` am Arbeitsstand grün |
+| 01.01. 02:31 | 3ZZC | `8390d73` | `npm run check:net` allein, dreimal | PASS | je 3 bis 4 s |
+| 01.01. 02:30 | 3ZZC | `8390d73` | `gates.sh` am Stück, CPU-Maschine | FAIL | 629 von 629 Modultests, alle Strecken und Builds grün, aber `net: timed out after 90 s` im parallelen Teil |
+| 01.01. 02:17 | 3ZZC | `8390d73` | Webhost mit Grenze 25 MiB, Rennen auf `aquilaris`, WebGPU, „Hoch“ | PASS | Rennen gefahren, 13,4 Bilder/s, keine Meldung |
 | 01.01. 02:14 | 3ZZC | Arbeitsstand | Audit des Widders, Typprüfung, neun Testgruppen, Prüfhalle WebGPU auf „Ultra“ (`wid35.txt`, `wid36.txt`) | PASS | alle grün, Bug vorn geschlossen, nichts sticht durch |
 | 01.01. 02:10 | 3ZZA, 3ZZB | `7bbe22b` | `gates.sh` am Stück, CPU-Maschine | PASS | 629 von 629 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 01:55 | 3ZZA | Arbeitsstand | Prüfhalle WebGPU, sechs Ansichten alt gegen neu (`gond34.txt`, `wid34.txt`) | PASS | Rammbug geschlossen, Kolben stechen nicht durch |
@@ -513,7 +520,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 ## PROBLEMS/LIMITS
 
 - **Erledigt (3ZY): `runde.mjs`** kennt seit `e42b102` Bauordner (Issue 55). Aufruf auf der GPU-Maschine: `/root/bin/runde33.sh high boonta reef`, Ergebnis `/root/runde33.txt`.
-- **`reef` auf „Hoch“ nur 10,2 Bilder/s** (`6205641`, Radeon Pro VII, 1080p): Zeichnen 90 ms auf dem Prozessor, 2149 Geometrien. Gehört Teil 2, gemeldet an Agent 9E.
+- **Netzprüfung im parallelen Teil von `gates.sh`:** lief bei `8390d73` einmal ins Limit von 90 s, allein braucht sie 3 bis 4 s. Passiert es wieder, Agent 9E melden (`tools/ci/parallel.mjs` gehört Teil 2).
+- **Erledigt (3ZZD): `reef` auf „Hoch“ nur 10,2 Bilder/s** (Issue 56). Agent 9E misst mit `f75a9b0` 21,3 Bilder/s, hier noch nicht nachgemessen.
 - **Gabbro ohne Reserve:** 60 Dreiecke frei auf „Hoch“, 326 auf „Ultra“ mit Anbauteilen. Neue Teile dort nur im Tausch.
 - **Erledigt (3ZK): `npm run build` brach bei 2 GB Arbeitsspeicher ab.** Lösung von Agent 9E, dazu eigene Datei für `triebwerk.json`. Falle: Importiert `cast.ts` wieder Daten, bricht der Bau mit „Der Worker benutzt jetzt einen Bausatz“ ab.
 - **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
@@ -541,7 +549,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZC: Rammbug des Widders aus Blender, Quittung für `7bbe22b`
+- `THIS` 3ZZD: Merge von Teil 2 (`f75a9b0`)
+- `8390d73` 3ZZC: Rammbug des Widders aus Blender, Quittung für `7bbe22b` (Pflichtprüfung nicht bestanden, Netzprüfung im Zeitlimit)
 - `7bbe22b` 3ZZB: Merge von Teil 2 (`545e765`)
 - `f078705` 3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders
 - `a862b6e` 3ZZ: Bausätze in Stücken von höchstens 4 MiB (Issue 57)

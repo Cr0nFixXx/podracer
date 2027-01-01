@@ -242,7 +242,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
   const wpos = sunk ? positionWorld.xz.add(sunk).toVar() : positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0;
   // (a beach between two tides is wet in broad stretches whatever the weather, and pools are left in its hollows)
-  const wetU: N = o.tide ? max(WEATHER.wet as unknown as N, smoothstep(0.4, 0.6, texture(macro, wpos.mul(1 / 115).add(0.61)).r).mul(o.tide)) : WEATHER.wet;
+  const wetU: N = o.tide ? max(WEATHER.wet as unknown as N, smoothstep(0.5, 0.68, texture(macro, wpos.mul(1 / 115).add(0.61)).r).mul(o.tide)) : WEATHER.wet;
   // the sun reaches a ground through its own relief and out of the shadow of a furrow's rim (sandDeck.ts)
   const trench: N = o.sand?.shade && core ? o.sand.shade(wpos, dist, cut) : null;
   if (shaded || trench) mat.receivedShadowNode = ((light: N) => { let l = light; if (shaded) l = l.mul(looked.z); if (trench) l = l.mul(trench); return l; }) as N;
@@ -373,6 +373,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), fallen ? streak.mul(0.72).mul(oneMinus(fallen.m)) : streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
     : col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
+  if (o.tide) col = mix(col, col.mul(vec3(1.06, 0.93, 0.74)), wetU.mul(oneMinus(puddle))); // (water between the grains takes the blue out of the light: damp sand is browner, not greyer)
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
@@ -452,7 +453,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (pan) mat.metalnessNode = pan.metal.mul(lane2);
   if (relief) rough = mix(rough, float(o.furrow?.floor ?? 0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
-  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
+  // (damp sand stays dull, only the pools on it shine: with the gloss of a wet road a whole beach mirrored the sky and looked like tar)
+  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul((o.tide ? 0.16 : 0.5) * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
   rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);

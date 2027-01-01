@@ -71,7 +71,7 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'methane', name: 'Methansee', grip: 0.95, vmax: 0.96, heat: 1.15, flat: true, liquid: 'methane', wake: 'spray', wakeColor: '#d8e08a' }),
   // --- Aquilaris ---
   S({ id: 'water', name: 'See', grip: 0.96, vmax: 1, heat: 0.9, flat: true, liquid: 'water', wake: 'spray', wakeColor: '#eef6fa' }),
-  S({ id: 'beach', name: 'Strand', grip: 0.9, vmax: 0.96, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.65, drift: 0.7, kind: 'sand', tile: 8, pal: ['#c8b898', '#e0d0b0', '#f0e4c8'] } }),
+  S({ id: 'beach', name: 'Strand', grip: 0.9, vmax: 0.96, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.65, drift: 0.7, kind: 'sand', tile: 8, pal: ['#c9ae80', '#e4cc9d', '#f4e5c0'] } }),
   S({ id: 'reef', name: 'Riff-Fels', grip: 1, vmax: 1, heat: 1, wake: 'spray', wakeColor: '#dfe8ea', tex: { set: 'reef', kind: 'rock', tile: 9, pal: ['#4e4a40', '#7a7464', '#a49c88'], wet: 0.4 } }),
   // --- Oovo IV ---
   S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.6, kind: 'gravel', tile: 12, pal: ['#4a4c52', '#6e7078', '#96989e'] } }),

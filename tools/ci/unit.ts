@@ -1,3 +1,5 @@
+import { gatherHerds } from '../../src/game/render/herd';
+import { footing, MOON, moonPosts } from '../../src/game/courses/moon';
 import { berthsOf } from '../../src/game/courses/tide';
 import { reefHood, shaftFor } from '../../src/game/courses/tidePiers';
 import { cutClean, insideCave } from '../../src/game/caveCut';
@@ -7920,6 +7922,19 @@ test('building kit: the cap of a dome carries its picture flat over the pole, a 
   const N = lying.g.attributes.normal, P = lying.g.attributes.position; for (let i = 0; i < N.count; i++) { ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-3, `normal ${i} has no length`); for (let j = Math.max(0, i - 90); j < i; j++) if (Math.hypot(P.getX(i) - P.getX(j), P.getY(i) - P.getY(j), P.getZ(i) - P.getZ(j)) < 1e-6) ok(N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j) > 0.96, `crease of ${Math.acos(Math.min(1, N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j))) * 57.3 | 0} degrees where cap and barrel meet`); }
 });
 
+test('herds: a piece 3 km from the origin stays, a deck joins everybody else, one that sways takes its place along, one that moves leaves', () => {
+  // (issue #56: with the places kept as single floats every piece beyond 1 to 2 km counted as moved, and the Hufeisenriff drew 1,800 objects one by one)
+  const root = new GPU3.Group(), mat = new GPU3.MeshStandardNodeMaterial(), put = (x: number, z: number, turn: number, w: number) => { const m = new GPU3.Mesh(new GPU3.PlaneGeometry(w, 2), mat); m.position.set(x, 2.3456789, z); m.rotation.y = turn; root.add(m); return m; };
+  const pairs = Array.from({ length: 20 }, (_, i) => { const x = 3000.1234567 + i * 11.3713, z = -2711.98765 + i * 7.7177; return [put(x, z, i * 0.7, 4), put(x, z, i * 0.7, 1)]; });
+  const boat = put(1500.5, 120.25, 0.3, 9); boat.userData.sways = true; const rest = boat.position.y, heave = (t: number) => { boat.position.y = rest + 0.3 * Math.sin(t); boat.rotation.x = 0.02 * Math.cos(t); root.updateMatrixWorld(true); };
+  const renderer = { backend: { isWebGPUBackend: true, _draw() { /* */ } }, _attributes: { delete() { /* */ } } }, herds = gatherHerds(root, renderer as never, () => heave(1))!;
+  ok(herds, 'no herds'); eq([herds.count, herds.pieces], [1, 41], 'herds, pieces:');
+  for (let i = 0; i < 24; i++) { heave(1 + i * 0.1); herds.step(); } eq(herds.pieces, 41, 'after 24 pictures on a rough sea:');
+  const own = (root.children.find(o => o.userData.herd)!.userData.herd as { pieces: { mesh: unknown; place: { array: Float32Array; version: number } }[] }).pieces.find(p => p.mesh === boat)!;
+  ok(boat.matrixWorld.elements.every((v, i) => Math.abs(v - own.place.array[i]) < 1e-3), 'the instance of the boat lags behind the boat'); ok(own.place.version > 20, `the place was sent ${own.place.version} times`);
+  pairs[3][0].position.x += 1; root.updateMatrixWorld(true); herds.step(); eq(herds.pieces, 40, 'a deck that moved by a metre:'); ok(pairs[3][0].layers.test(new GPU3.Layers()), 'it is not drawn any more'); herds.dispose();
+});
+
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';
 if (!ONLY || LIMITS.includes(ONLY)) {
@@ -8113,6 +8128,19 @@ test('caves: where a side passage leaves the great hall its road is free, and th
   }
   ok(halls >= 2, `${halls} great halls looked at`);
 });
+await loadKit('oovo');
+test('Oovo IV: every post of the station keeps off all roads, off the detention blocks and off the others, and most of them find ground to stand on', () => {
+  for (const id of MOON) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), all = moonPosts(td), km = td.main.samples.length * 1.8 / 1000; ok(all.length > km * 7, `${id}: ${all.length} posts on ${km.toFixed(1)} km`);
+    for (const p of all) {
+      const K = kitPart(p.part), name = `${id}, ${p.part} at ${p.x.toFixed(0)}/${p.z.toFixed(0)}`; ok(K, `${name}: not in the kit`); if (p.part !== 'kabelmast') /* (its cables reach out 26 m above the ground) */ ok(Math.max(K!.size.x, K!.size.z) * p.k < p.r * 1.75, `${name}: ${(Math.max(K!.size.x, K!.size.z) * p.k).toFixed(1)} m wide, room for ${p.r.toFixed(1)}`);
+      for (const w of td.paths) for (let i = 0; i < w.samples.length; i += 3) { const s = w.samples[i]; if (!s.gap) ok(Math.hypot(s.x - p.x, s.z - p.z) - s.hw > p.r + 3, `${name}: ${(Math.hypot(s.x - p.x, s.z - p.z) - s.hw - p.r).toFixed(1)} m from the edge of a road`); }
+      for (const b of detentionLayout(td)) ok(Math.hypot(b.x - p.x, b.z - p.z) > b.r + p.r - 0.01, `${name}: inside a detention block`);
+    }
+    all.forEach((a, i) => all.forEach((b, j) => { if (j > i) ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r, `${id}: ${a.part} and ${b.part} stand in each other`); }));
+    const stood = all.filter(p => footing(p, f.heightAt) !== null).length; ok(stood > all.length * 0.6, `${id}: only ${stood} of ${all.length} posts find level ground`);
+  }
+});
 await loadKit('aquilaris');
 test('Aquilaris: quarters on pillars stand level with the road, clear of every way and of each other, and their shafts reach the ground', () => {
   // (the town only floated until 2026-12-31: the road runs 10 to 50 m above the water, a driver saw a few masts)
@@ -8120,6 +8148,8 @@ test('Aquilaris: quarters on pillars stand level with the road, clear of every w
     const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), all = berthsOf(td, f.heightAt, f.edgeDist), up = all.filter(b => b.up), S = td.main.samples, sea = td.seaY!; ok(up.length > 70, `${id}: ${up.length} houses on pillars`);
     let level = 0; for (const b of up) {
       const { R, foot } = b.up!, name = `${id}, ${b.part} at ${b.x.toFixed(0)}/${b.z.toFixed(0)}`; ok(f.edgeDist(b.x, b.z) >= R + 6.5, `${name}: ${(f.edgeDist(b.x, b.z) - R).toFixed(1)} m from a road`); ok(b.r >= R, `${name}: takes less room than its deck`);
+      // (every road, bridges too: on 2026-12-31 a crane stood 4 m from the middle of a bridge that `edgeDist` knows nothing of)
+      for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 3) { const s = p.samples[i]; if (!s.gap) ok(Math.hypot(s.x - b.x, s.z - b.z) - s.hw > R + 5, `${name}: ${(Math.hypot(s.x - b.x, s.z - b.z) - s.hw - R).toFixed(1)} m from the edge of ${p === td.main ? 'the main road' : 'a side road'}${s.bridge ? ' on a bridge' : ''}`); }
       for (let a = 0; a < 8; a++) { const g = f.heightAt(b.x + R * Math.cos(a * 0.785), b.z + R * Math.sin(a * 0.785)); ok(g < b.y - 0.4, `${name}: land ${(g - b.y).toFixed(1)} m over its deck`); }
       ok(b.y - R * 1.2 - shaftFor(b.y - R * 1.2 - foot) <= Math.max(foot, sea - 40), `${name}: the shaft hangs in the air`);
       let best = 1e12, y = 0; for (let i = 0; i < S.length; i += 4) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; y = S[i].y + S[i].ramp; } } if (Math.abs(b.y - y) < 9) level++;
