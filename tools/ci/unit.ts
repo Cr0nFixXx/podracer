@@ -5,6 +5,7 @@ import { bareSlopes } from './nackt';
 import { landEdge } from '../../src/game/landEdge';
 import { APRON_MIN, apronRise, BEHIND, edgeTop, groundUnder, landDrag, landMarks, landUnder, looseEnds, measureLand, openGrove, openView, riverProbe, type Apron, type Solid } from '../../src/game/openLand';
 import { NextPost } from '../../src/game/render/pipeline';
+import { buildVolcano, volcanoHeight } from '../../src/game/volcano';
 import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
@@ -8611,6 +8612,19 @@ test('splitscreen: every view of the next chain has a list of outputs of its own
   // (without it both share what three has built for the scene, and throw away each other's shaders in every picture: issue #62)
   const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(), renderer = { isWebGPURenderer: true, getDrawingBufferSize: (v: THREE.Vector2) => v.set(64, 64), getRenderTarget: () => null, backend: {} } as never, lists = (shared: boolean) => [0, 1].map(() => { const p = new NextPost(renderer, scene, new GPU3.PerspectiveCamera(), { ...PRESETS.high, engine: 'next' } as GfxSettings, { world: 'desert', sun, shared }); return (p as unknown as { scenePass: { getMRT(): { id: number } | null } }).scenePass.getMRT()?.id ?? null; });
   const [a, b] = lists(true); ok(a !== null && b !== null && a !== b, `two views: ${a} and ${b}`); eq(lists(false), [null, null], 'one view:');
+});
+
+test('volcano: the foot lies in the land on every side, no face turns its back to the road, the lava lies on the rock', () => {
+  // (2NY: the old cones ended level, up to a hundred metres over falling land. 175 of 753 views on Magma-Inferno showed half a mountain)
+  const land = (x: number, z: number) => 30 + 0.16 * x - 0.11 * z + 22 * Math.sin(x / 90) * Math.cos(z / 70);
+  for (const [seed, high, foot] of [[0.4, 240, 330], [2.7, 310, 390], [4.6, 379, 434]]) {
+    const v = { x: 800, z: -400, land, foot, high, crater: 56, seed, way: seed * 1.3 }, { rock, lava, base, top } = buildVolcano(v), { height } = volcanoHeight(v), p = rock.getAttribute('position'), ix = rock.index!.array;
+    let out = 1e9, rim = -1e9; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i); ok(Number.isFinite(y), 'a point that is no number'); if (Math.hypot(x, z) > foot - 0.5) out = Math.min(out, land(v.x + x, v.z + z) - y); rim = Math.max(rim, y); }
+    ok(out > 10, `seed ${seed}: the foot is only ${out.toFixed(1)} m under the land`); ok(Math.abs(rim - top) < 24 && Math.abs(top - base - high) < 1e-6, `seed ${seed}: rim at ${rim.toFixed(0)}, wanted ${top.toFixed(0)}`);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let under = 0; for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]).sub(a); c.fromBufferAttribute(p, ix[i + 2]).sub(a); if (b.cross(c).y <= 0) under++; }
+    eq(under, 0, `seed ${seed}: faces that look down:`); const q = lava.getAttribute('position'); let low = 1e9, up = -1e9; for (let i = 42; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), d = q.getY(i) - height(Math.hypot(x, z), Math.atan2(z, x)); low = Math.min(low, d); up = Math.max(up, d); }
+    ok(low > 0.3 && up < 3, `seed ${seed}: the lava lies ${low.toFixed(1)} to ${up.toFixed(1)} m over the rock`);
+  }
 });
 
 const CARD = 'graphics card: says why there is none, asks for no more than the card offers, and never starts WebGL2';

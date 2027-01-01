@@ -1,5 +1,6 @@
 import { dressed } from './courses/oovo';
 import { glacierSkin } from './render/glacier';
+import { buildVolcano } from './volcano';
 import { archRock, carve } from './rockField';
 import { rockGeometryOf } from './rockKit';
 import * as THREE from 'three';
@@ -211,15 +212,10 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
       }
       for (let k = 0; k < 5; k++) put(M.metal, new THREE.BoxGeometry(84, 2.1, 2.1), TRS(p.x, p.y + 6 + k * 3.2, p.z + 20, rng() * 3));
     },
-    volcano: () => {
-      const p = spot(800, 1600, 420); if (!p) return; const rb = 300 + rng() * 160, h = 235 + rng() * 145, rt = 56;
-      const g = deform(new THREE.CylinderGeometry(rt, rb, h, 56, 14, true), 15, 0.02, rng() * 5); g.translate(0, h / 2, 0); put(M.rock, g, TRS(p.x, p.y - 10, p.z));
-      put(M.glow, new THREE.CylinderGeometry(rt * 0.94, rt * 0.94, 3, 32), TRS(p.x, p.y - 12 + h, p.z));
-      // Glowing molten lava channel spilling down the facing flank
-      const la = p.yaw, len = Math.hypot(rb - rt, h); const tilt = Math.atan2(rb - rt, h);
-      const mr = (rt + rb) * 0.5;
-      put(M.glow, new THREE.BoxGeometry(9, len * 0.78, 2.5), TRS(p.x + Math.sin(la) * mr * 0.92, p.y + h * 0.52, p.z + Math.cos(la) * mr * 0.92, la, -tilt));
-      emitters.push({ x: p.x, y: p.y + h, z: p.z, type: 'smoke' }); smokes.push({ x: p.x, y: p.y + h - 14, z: p.z, kind: 'ash', scale: 0.85 + rng() * 0.5 });
+    volcano: () => { // (2NY: its foot follows the land, volcano.ts. The dice fall as before, so that everything after it keeps its place)
+      const p = spot(800, 1600, 420); if (!p) return; const foot = Math.min(434, 330 + rng() * 104), high = 235 + rng() * 145, v = buildVolcano({ x: p.x, z: p.z, land: field.heightAt, foot, high, crater: 56, seed: rng() * 5, way: p.yaw });
+      put(M.rock, v.rock, TRS(p.x, 0, p.z)); put(M.glow, v.lava, TRS(p.x, 0, p.z));
+      emitters.push({ x: p.x, y: v.top, z: p.z, type: 'smoke' }); smokes.push({ x: p.x, y: v.top - 22, z: p.z, kind: 'ash', scale: 0.85 + rng() * 0.5 });
     },
     prisonTower: () => {
       const p = spot(280, 1200, 46); if (!p) return; const base = field.avgY - 160, h = 265 + rng() * 125;

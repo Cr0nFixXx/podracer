@@ -809,7 +809,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
   buildCaveForkPylons(td, group, rockMat, abutmentMetal, theme, disposables); // (the world's rock: on Oovo IV the wall is built panels)
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----
-  const piers: DecorCell[] = buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, waterY, builds, geoQ, stoneMat); // (shown course by course near the eye, see `pierCells`)
+  // 2NY: borders, ribs and towers are built of plates that are open at the back. Whoever stands on the bridge, or under the tower, looked through them
+  // (rueckseiten.ts: the river bridge in 170 of 726 views, the tower of the moon in 364 of 717). Same look, both sides drawn; shadows as before.
+  const openSkin = builds.solid.clone(); openSkin.side = THREE.DoubleSide; openSkin.shadowSide = THREE.BackSide; openSkin.name = 'Bau beidseitig'; disposables.push(openSkin);
+  const piers: DecorCell[] = buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, waterY, { ...builds, solid: openSkin }, geoQ, stoneMat); // (shown course by course near the eye, see `pierCells`)
   // ---- Session 20: lakes, frozen lakes and plateaus of the open passages ----
   buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined, core);
 
@@ -948,7 +951,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const isPrison = theme.terrain === 'prison';
   const watch = onMoon(td) ? kitPart(onPit(td) ? 'lichtgalgen' : 'wachnadel') : undefined;
   if (isPrison || td.paths.some(p => p.alt)) {
-    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td), watch ? { geometry: watch.geometry, skin: builds.solid, lamp: [6.4, 25] } : undefined);
+    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td), watch ? { geometry: watch.geometry, skin: openSkin, lamp: [6.4, 25] } : undefined);
     { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? overTips(tipTops, drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) ): undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
     if (onAndo(td) || onForest(td) || dressed(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
       const guides = turnGuides(td, roadClear), tops = drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), guides, 14), marks = turnMarks(td, guides, (x, z) => Math.max(heightAt(x, z), tops(x, z)), builds.solid);
