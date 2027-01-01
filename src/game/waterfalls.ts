@@ -29,6 +29,7 @@ export function addWaterfalls(
   td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp,
   rng: () => number, smokes: SmokeSrc[], rockMat: THREE.Material, /** next chain (plan step 2E): water that falls instead of sliding */ core = false,
   /** the drawn face of a wall: metres beyond the road edge and height, foot to rim (world.ts) */ faceOf?: (s: Sample, side: number) => Float32Array | undefined,
+  /** something stands before the wall there (2NX: columns) */ taken?: (i: number, side: number) => boolean,
 ): CascadeSpot[] {
   const id = theme.id;
   if (id !== 'jungle' && id !== 'lava' && id !== 'aquilaris' && id !== 'ice') return [];
@@ -53,7 +54,7 @@ export function addWaterfalls(
     let chosen = 0, H = 0;
     for (const sd of sides) {
       const h0 = sd > 0 ? s.hR : s.hL;
-      if (h0 < minCliff || (sd > 0 ? s.openR : s.openL)) continue;
+      if (h0 < minCliff || (sd > 0 ? s.openR : s.openL) || taken?.(i, sd)) continue;
       let ok = true;
       for (let k = -6; k <= 6 && ok; k += 3) {
         const q = S[(i + k + N) % N];

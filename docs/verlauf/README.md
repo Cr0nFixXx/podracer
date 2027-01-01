@@ -2,6 +2,13 @@
 
 [Aktueller Arbeitsstand](../../STATE.md) · [Übergabe](../../HANDOFF.md) · [Offene Entwicklung](../../TODO.md)
 
+## Januar 2027
+
+| Datum | Änderung | Nachweis |
+|---|---|---|
+| 01.01. | [Basaltklamm, Weitsprung der Heulerschlucht, Licht in der Grube](2027-01-01-basaltklamm.md) | 239 Stellen der Heulerschlucht gebaut, vier Nebenwege geflogen, rund 95 gezielte Modultests, 22 Blicke, Bildzeit vor Ort mit und ohne neue Felsen, Pflichtlauf |
+| 01.01. | [Wandenden und Rinnenfels: Fels statt glatter Keile](2027-01-01-wandenden.md) | Rundfahrt über alle 17 Strecken (68 Blicke), 25 Blicke auf die neuen Stellen, dazu Nacht und WebGL2 in Stichproben, zwei neue Modultests, Pflichtlauf |
+
 ## Dezember 2026
 
 | Datum | Änderung | Nachweis |

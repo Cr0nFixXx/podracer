@@ -17,8 +17,8 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 ## Gegner und Strecken
 
 - [ ] **Höhlenabzweige:** Die Zielwahl in [aiInputs](src/game/physics.ts) für `howler:3`, `jungle:3`, `canopy:4/5` und `ashfall:4` verbessern. `entryAlt` greift nur bei `br.alt`. Erfolg ist die tatsächliche Durchfahrt, nicht allein das Erreichen der Mündung am Ende.
-- [ ] **Zeitgewinn:** Hochbahn und Seitenschlucht von `jungle` sowie den Riffsteg von `reef` näher an das Entwurfsziel von 2 bis 5 Sekunden bringen. Die strengeren Entwurfswerte nicht mit den [CI-Grenzen](docs/regeln/strecken.md) verwechseln.
-- [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. `howler` fehlt beides: Ein Weitsprung bei 78 % halbiert das Pulverschneefeld, bei 37 % verschiebt er zwei Tunnel (dort möglich, wenn die Orte der Tunnel mitgeprüft werden), ein Abwurf kostet an drei Stellen einen Nebenweg oder führt zu Wandkontakt. Streckenführung und freie Landungen zusammen planen. [TrackDef](src/game/data.ts)
+- [ ] **Zeitgewinn:** Der Riffsteg von `reef` bringt 1,8 s, Entwurfsziel sind 2 bis 5 Sekunden (gemessen 01.01.2027 mit `routes.ts`, alle anderen Wege von `reef` und `jungle` liegen bei 2,4 bis 5,3 s). Die strengeren Entwurfswerte nicht mit den [CI-Grenzen](docs/regeln/strecken.md) verwechseln.
+- [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. `howler` fehlt noch ein Abwurf. Plätze sucht `tools/ci/spruenge.ts <strecke> abwurf`. [TrackDef](src/game/data.ts)
 
 ## Kollision und Darstellung
 
@@ -26,8 +26,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Tunnelfreigang:** Für den Messerflug dicht an der Wand eine Lösung finden, die den Bodenschutz nicht aushebelt. Rippen, Portalrahmen und das sichtbare Felsprofil gegen die analytische Schale abgrenzen. [Gewölbe und Bodenschutz](docs/regeln/physik-steuerung.md)
 - [ ] **Bögen:** Die gepolsterte Bogenhöhe an der Pod-Mitte durch eine seitliche Abfrage je relevanter Hüllenecke ersetzen, falls sich dabei die tatsächlichen Bogenprofile konsistent nachbilden lassen. [Kontaktmodell](src/game/physics.ts)
 - [ ] **Freies Land auf den übrigen 16 Strecken:** erst nach dem Go zu Issue #39. Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, in `TrackDef.free` eintragen, Bauten der Strecke in `courseSolids` oder `coursePlaces` prüfen.
-- [ ] **Felsnase an der Hochbahn von Magma-Inferno:** Die Textur ist sichtbar in die Länge gezogen (Ansicht `p4830_-20_5_34_0`). Ursache in den UVs der Gabelspitze suchen, danach die übrigen Gabelungen ansehen.
-- [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen und die gestreckte Textur an der Abwurfkante des Kronendach-Rings am aktuellen Netz eingrenzen. Bei Bestätigung die Deckfläche schließen bzw. die UVs korrigieren. [Streckenmesh](src/game/trackMesh.ts)
+- [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen am aktuellen Netz eingrenzen, bei Bestätigung die Deckfläche schließen. Die Abwurfkante des Kronendach-Rings ist seit 2OB gemauert, angesehen am 01.01.2027. [Streckenmesh](src/game/trackMesh.ts)
 
 ## Mehrspieler und Betrieb
 

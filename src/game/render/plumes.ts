@@ -88,7 +88,8 @@ export function drawSkin(): THREE.MeshBasicNodeMaterial {
 }
 /** Light a lamp throws on the ground: additive, no edge. uv = −1 … 1, `aTint` its colour, w > 0: it beats like a warning lamp. */
 export function poolSkin(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), u = uv(), t = attribute('aTint', 'vec4'), p = positionWorld, small = texture(macroTexture(), p.xz.mul(1 / 5.3)).r; m.name = 'Lampenschein';
+  // (2QE, 2027-01-01: both sides. `pools` winds its triangles downwards, so from above this light was never drawn, neither on Malastare nor in the pit)
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }), u = uv(), t = attribute('aTint', 'vec4'), p = positionWorld, small = texture(macroTexture(), p.xz.mul(1 / 5.3)).r; m.name = 'Lampenschein';
   m.colorNode = vec4(t.rgb.mul(exp(u.length().mul(-3.1)).sub(0.045).max(0)).mul(small.mul(0.8).add(0.5)).mul(mix(float(1), beaconBeat(), t.w)), 1); return m;
 }
 

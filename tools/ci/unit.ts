@@ -129,7 +129,7 @@ import { glassArch } from '../../src/game/render/obsidian';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
-import { endRocks, wallEnds, wallFades } from '../../src/game/wallEnds';
+import { endRocks, spurNiches, spurRocks, wallEnds, wallFades, wallSpurs } from '../../src/game/wallEnds';
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
@@ -3327,7 +3327,7 @@ test('rock rows: a rock is about as tall as the border the physics knows, and ne
 });
 
 // ---- wall ends (2NW, 2027-01-01): where a rock wall runs out it breaks up into rocks instead of a smooth tent ----
-const ROCK_WALLED = ['magma', 'ashfall', 'malastare', 'methane', 'aquilaris', 'reef', 'crystal', 'prism'];
+const ROCK_WALLED = ['magma', 'ashfall', 'malastare', 'methane', 'aquilaris', 'reef', 'oovo', 'executioner', 'crystal', 'prism'];
 test('wall ends: every wall that runs out is hidden by a closed row of rocks as tall as the wall, and none stands in a road', () => {
   for (const id of ROCK_WALLED) {
     const td = trackOf(id), ends = wallEnds(td), rocks = endRocks(td); ok(ends.length >= 6, `${id}: only ${ends.length} wall ends – the check would prove nothing`); let bad = 0, worst = 0, where = '';
@@ -3349,6 +3349,14 @@ test('wall ends: the sheet is at full size again behind them, and no shape stand
     const td = trackOf(id), ends = wallEnds(td), f = wallFades(td, ends), rocks = endRocks(td);
     for (const e of ends) { const S = td.paths[e.path].samples, n = S.length, q = S[((e.i + e.dir * e.n) % n + n) % n], tip = S[e.i]; ok(f.get(tip)![e.side > 0 ? 1 : 0] === 0, `${id} ${e.i}: the tip is drawn`); ok((f.get(q)?.[e.side > 0 ? 1 : 0] ?? 1) === 1 || ends.some(o => o !== e && o.path === e.path && o.side === e.side), `${id} ${e.i}: the wall never gets its full size`); }
     const twins = rocks.filter((r, i) => r.family === 'tower' && rocks.slice(Math.max(0, i - 3), i).some(o => o.family === 'tower' && o.form === r.form && o.path === r.path && o.side === r.side)); eq(twins.length, 0, `${id}: equal towers side by side:`);
+  }
+});
+
+test('wall spurs: bundles of columns stand out of the walls of both lava courses, clear of the road and of the wall ends, each in a niche of its own', () => {
+  for (const id of ['magma', 'ashfall']) {
+    const td = trackOf(id), ends = wallEnds(td), spurs = wallSpurs(td, ends), rocks = spurRocks(td, undefined, spurs), niches = spurNiches(td, spurs); ok(spurs.length > 25, `${id}: only ${spurs.length} spurs`); let worst = 0, where = '';
+    for (const r of rocks) { const d = rockIntrusion(td, r as unknown as BorderRock); if (d > worst) { worst = d; where = `path ${r.path}, sample ${r.at.toFixed(0)}`; } } ok(worst <= ROCK_PROTRUDE + 0.05, `${id}: a rock stands ${worst.toFixed(1)} m in the road (${where})`);
+    for (const e of spurs) { const q = td.paths[e.path].samples[e.i]; ok((niches.get(q)?.[e.side > 0 ? 1 : 0] ?? 0) > 2, `${id} ${e.i}: no niche`); ok(!(q.roof > 0) && (e.side > 0 ? q.hR : q.hL) >= 11, `${id} ${e.i}: no wall behind it`); ok(!spurs.some(o => o !== e && o.path === e.path && o.side === e.side && Math.abs(o.i - e.i) < 4), `${id} ${e.i}: two in one place`); }
   }
 });
 

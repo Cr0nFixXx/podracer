@@ -13,6 +13,9 @@ import { FAR, Gezeitenkueste, LIFT, onTide, PLANS, REACH, type Plan } from './aq
 import { onIlum } from './ilum';
 import { onMalastare } from './malastare';
 import { onMustafar } from './mustafar';
+import { poolSkin } from '../render/plumes';
+import { surfaceCore } from '../render/surface';
+import { pools } from './pipeworks';
 import { h2, v3, type Input } from './shared';
 
 export const onMoon = (td: TrackData) => td.def?.id === 'oovo' || td.def?.id === 'executioner', onPit = (td: TrackData) => td.def?.id === 'executioner';
@@ -45,7 +48,15 @@ Object.assign(LIFT, { wabenturm: 10, zellenriegel: 9, kraterwand: 11, strossenwa
 Object.assign(FAR, { zackenberg: 3600, grubenzahn: 2800, schaufelrad: 3600, zellenriegel: 2600, foerderkran: 2200, dockarm: 2000, wrackblock: 2600, kuehlfaecher: 1500, bruchkapsel: 2200, wachraupe: 2200, bohrkrone: 2600, algenwand: 2200 });
 
 export class Mondgrund extends Gezeitenkueste {
-  constructor(o: Input) { super(o); this.shafts(PLANS[o.td.def.id].rib); this.update(0); }
+  constructor(o: Input) { super(o); this.shafts(PLANS[o.td.def.id].rib); if (onPit(o.td) && surfaceCore()) this.lampLight(); this.update(0); }
+  /** 2QE: what the last lamps of the pit throw on the road. Without it the road was black from the mouth to the far end, and nobody could read a bend at speed. Here and there a lamp is dead. */
+  private lampLight() {
+    const skin = this.keep(poolSkin()); for (const path of this.o.td.paths) {
+      const P = path.samples, list: { i: number; x: number; r: number; c: [number, number, number]; beat: boolean }[] = [];
+      for (let i = 5, n = 0; i < P.length - 5; i += 9, n++) { const s = P[i]; if (!(s.roof > 0) || s.zeroG || s.gap || s.ramp > 0 || s.tun === 2 || h2(i, 31) < 0.14) continue; const k = 0.8 + 0.5 * h2(i, 33), sd = n % 2 ? 1 : -1; list.push({ i, x: sd * s.hw * (0.3 + 0.35 * h2(i, 32)), r: 17 + 6 * h2(i, 34), c: [0.3 * k, 0.215 * k, 0.145 * k], beat: false }); }
+      if (!list.length) continue; const m = new THREE.Mesh(this.keep(pools(P, list)), skin); m.name = 'Lampenschein'; m.renderOrder = 3; m.castShadow = m.receiveShadow = false; this.group.add(m);
+    }
+  }
   /** The tubes without weight are open lattices (`latticeSkin`). The same arches as in the tunnels hold them, from outside. */
   private shafts(part: string) {
     const up = v3(0, 1, 0); for (const path of this.o.td.paths) { const P = path.samples; for (let i = 4; i < P.length - 4; i += 14) { const s = P[i]; if (!s.zeroG || !P[i - 4].zeroG || !P[i + 4].zeroG) continue; const m = this.show(part, 1); if (!m) return; m.matrixAutoUpdate = false; m.matrix.compose(v3(s.x, s.y - 1.2, s.z), new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(s.tx, s.tz)), v3((s.hw + 4.6) / 28, (s.hw + 12.2) / 26, 1)); this.things.push({ m, x: s.x, z: s.z, far: 760 * 760 }); } }

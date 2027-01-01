@@ -49,7 +49,7 @@ Eine `TrackDef.alts`-Route ist weder eine automatisch gesuchte Abkürzung noch e
 ## Sprünge und Bauwerke
 
 - **Rampe:** Anlauf und Landung eben halten. `TrackDef.level` dämpft zusätzliche Hügel. `findStraight` kann die Position verschieben. Erreichbarkeit mit unterschiedlichen Tempi und Fluglagen messen. Die Lücke ist kein Schalter, der auf die Boosttaste prüft.
-- **Weitsprung:** Die sechs neueren Entwürfe verwenden 56 m lange, 6 m hohe Rampen mit 114 oder 116 m Lücke. Abgrenzung im Code: `WIDE_GAP = 50` m, darüber gilt die Klippenregel. **Abwurf:** sanfter Anstieg, kurze Kante, tiefer liegende Fortsetzung. Markierte Landeflächen (`land`) ohne Hindernis, Set-Piece oder neuen Sprung lassen. **Standort suchen** (31.12.2026, 2NV): `findStraight` nimmt die geradeste Stelle in der Nähe, nicht die gewünschte. Deshalb nach dem Bau Lücken, Tunnel, Beläge und Zahl der Nebenwege vergleichen und jeden Nebenweg fliegen lassen. Ein Sprung zerschneidet den Belag, auf dem er liegt: In der Heulerschlucht blieb vom Pulverschneefeld nur die Hälfte. Ein Weitsprung neben einer Hochbahn macht die Hauptstrecke wieder gleichwertig.
+- **Weitsprung:** Die sechs neueren Entwürfe verwenden 56 m lange, 6 m hohe Rampen mit 114 oder 116 m Lücke. Abgrenzung im Code: `WIDE_GAP = 50` m, darüber gilt die Klippenregel. **Abwurf:** sanfter Anstieg, kurze Kante, tiefer liegende Fortsetzung. Markierte Landeflächen (`land`) ohne Hindernis, Set-Piece oder neuen Sprung lassen. **Standort suchen** (31.12.2026, 2NV): `findStraight` nimmt die geradeste Stelle in der Nähe, nicht die gewünschte. Deshalb nach dem Bau Lücken, Tunnel, Beläge und Zahl der Nebenwege vergleichen und jeden Nebenweg fliegen lassen. Ein Sprung zerschneidet den Belag, auf dem er liegt: In der Heulerschlucht blieb vom Pulverschneefeld nur die Hälfte. Ein Weitsprung neben einer Hochbahn macht die Hauptstrecke wieder gleichwertig. **Zuerst [spruenge.ts](../../tools/ci/spruenge.ts) laufen lassen** (01.01.2027, 2LZF): Es baut jede Stelle der Runde und nennt den Verlust, `=` heißt ohne. Im Gefälle trägt der Flug weiter, dort die Lücke nach dem Test `jump:` bemessen (118 statt 114 m).
 - **Kreuzung:** Deck, Träger, Stützen und Unterseite folgen der Querneigung. Der untere Weg braucht sowohl sichtbare als auch physische Durchfahrtshöhe. Brücken nicht als Terrainoberfläche behandeln. Decken über der Straße in `td.overheads` registrieren, damit Kollision und Einführungsflug dieselben Bauwerke kennen.
 - **Ereignisse:** Die Zeitfunktionen in `trackBuilder.ts` mit `setPieces.ts`, Darstellung und Kontaktprüfung teilen. Warnphase, Kollision und zerstörten Zustand gemeinsam ändern. Trümmer sind keine zweiten Hindernisse. **Zerbrechliches** ([breakage/](../../src/game/breakage/index.ts)): Die Lage der Teile hängt nur vom Treffer ab. In `motion.ts` deshalb nur + − × ÷ und Wurzel, nie `Math.sin`, `hypot`, `pow` oder `Math.random`, und nie eine Grafikeinstellung: Sonst liegen online verschiedene Haufen. Neue Objektart: in `shapes.ts` bauen, in `CARGO` einer Welt zuordnen, `ONLY='breakage:' npm run check:unit`. Bei bewegten Asteroiden ist `idx` ein Erzeugungswert, kein aktueller Kollisionsort. `zgRockAt` und `zgIntercept` verwenden.
 
@@ -98,6 +98,15 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - [roadBank.ts](../../src/game/roadBank.ts) legt Boden der Landschaft über den Rand gebauter Straßen. Nur Optik. Die Reichweite auf dem Deck bleibt unter 6,4 m, die Höhe unter Flughöhe.
 - Sichtbare Wände dürfen am Fuß zurückweichen, nie über ihre Kollisionsform vorstehen.
 - Weiche Ränder (`aFade`) brauchen Querreihen im Abstand von höchstens 2 m. Bei 6 m wird jede Kante zwischen zwei Reihen gerade.
+
+### Wandenden (2NW, 01.01.2027)
+
+- **Eine Felswand läuft nie als Fläche aus.** [wallEnds.ts](../../src/game/wallEnds.ts) setzt an jedes Ende eine Felsreihe, die mit `hL` / `hR` wächst. Gilt für alle Strecken ohne geschnittene Schlucht, das sind zehn.
+- **Neue Felsformen** für eine Welt in `ROCK_WORLDS` eintragen, dann stehen sie auch an den Wandenden. `endTowers` in `world.ts` nimmt Formen aus, die nicht nach Wand aussehen.
+- **Was an Gabelungen steht,** fragt `tipTops`, sonst verschwindet es in den Felsen.
+- **Säulenreihen** in langen Wänden (`wallSpurs`, nur Lavawelt): Die Wand bekommt eine Nische, der Fels füllt sie bis zur Kollisionslinie. Was an einer Wand lehnt, braucht `leans`, sonst färbt das Material es wie den Boden dahinter.
+- **Prüfen:** `ONLY='wall ends:' npm run check:unit`, dazu `wall spurs:`.
+- **Blender-Fels ohne `math.floor` in der Form am Fuß:** Eine Stufenfunktion auf einem 0,6-m-Netz wird zur Treppe aus Kästen. Bänke macht `bank` in [malastare.py](../../tools/blender/malastare.py) mit weicher Kante. Kleine Brocken mit `sub=4`, mit 5 kostet jeder 5.000 Dreiecke.
 
 ## Landmarken
 

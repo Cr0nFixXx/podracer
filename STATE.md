@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `a67ece165128ed14a05fe5302c7164fee544866f`
+**Last Successful Commit:** `046724b56739c00dbc2f25f89a770509fe9636cf`
 
 **Remote:** `origin`
 
@@ -135,8 +135,11 @@ Part of the Skill: arena-wa-state
    - [x] *2NU: Magma-Inferno: Hochbahn und Galerie ohne Stoß und ohne Wandkontakt an der Gabelung*
    - [x] *2MV: Malastare, beide Strecken: je eine Gabelung mit drei Wegen, drei neue Hochbahnen mit eigenem Gesicht*
    - [x] *2NV: Magma-Inferno: Weitsprung über 114 m und Abwurf auf der langen Geraden unter der Hochbahn*
-   - [ ] *2NW: Wandenden auf acht Strecken: Felsreihen statt glatter Keile mit gezogener Textur*
-   - [ ] *2MW: Malastare: Rinnenwand und Rinnenberg neu geformt, keine Falten und keine Kastentreppe mehr*
+   - [x] *2NW: Wandenden auf zehn Strecken: Felsreihen statt glatter Keile mit gezogener Textur*
+   - [x] *2MW: Malastare: Rinnenwand und Rinnenberg neu geformt, keine Falten und keine Kastentreppe mehr*
+   - [ ] *2NX: Basaltklamm: Säulenreihen in den langen Wänden von Magma-Inferno und Aschefall-Sprint*
+   - [ ] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
+   - [ ] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -190,11 +193,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NW
+**Step:** 2NX
 
 **Status:** `PENDING_CHECKS`
 
-**2NW:** Sitzung 64 (Agent 9D). Rundfahrt über alle 17 Strecken (68 Blicke, Ultra): keine Löcher, nichts schwebt. Auffälligster Mangel: Jede Felswand außerhalb der Schluchtstrecken endete als glatter Keil mit in die Länge gezogener Textur, 142 Stellen auf acht Strecken, an jeder Gabelung eine. Das war auch die „Felsnase“ aus `TODO.md`. Jetzt bricht die Wand dort in eine Felsreihe auf, die mit der Wandhöhe wächst (`wallEnds.ts`), mit zweiter Reihe dahinter und Geröll vor der Spitze. Das Gestein ist das der jeweiligen Welt, neue Zeichenaufrufe nur für die Turmformen. Oovo IV ist ausgenommen, dort sind die Wände gebaut.
+**2NX:** Sitzung 64 (Agent 9D). Die Basaltklamm von Magma-Inferno war zwei weiche Hänge. Jetzt 173 Säulenreihen dort und 159 am Aschefall-Sprint, je 13 bis 28 m breit, in eigenen Nischen der Wand (`wallSpurs` in `wallEnds.ts`). Bildzeit in der Klamm 32,6 → 34,2 ms (Ultra, 1080p, Radeon Pro VII). [Bericht](docs/verlauf/2027-01-01-basaltklamm.md)
+
+**2LZF:** Neues Werkzeug `tools/ci/spruenge.ts` baut jede Stelle der Runde und nennt, was ein Sprung verdrängt. Heulerschlucht: Weitsprung bei 62,4 %, alle Tunnel und Nebenwege bleiben. Lücke 118 m, weil die Strecke dahinter abfällt. Ein Abwurf fehlt weiter.
+
+**2QE:** Die Fahrbahn in der Grube des Henker-Sprints war schwarz. Ursache beim Beheben gefunden: Lichtflecken (`pools`) zeigten mit der Rückseite nach oben und wurden nie gezeichnet, auch nicht auf Malastare und im Methan-Derby, wo sie seit 2MA gebaut sind. Helligkeit der Fahrbahn 15,7 → 25,7 und 19,1 → 48,9.
+
+**2NW:** Sitzung 64 (Agent 9D). Rundfahrt über alle 17 Strecken (68 Blicke, Ultra): keine Löcher, nichts schwebt. Auffälligster Mangel: Jede Felswand außerhalb der Schluchtstrecken endete als glatter Keil mit in die Länge gezogener Textur, 142 Stellen auf zehn Strecken, auch an jeder Gabelung. Das war auch die „Felsnase“ aus `TODO.md`. Jetzt bricht die Wand dort in eine Felsreihe auf, die mit der Wandhöhe wächst (`wallEnds.ts`), mit zweiter Reihe dahinter und Geröll vor der Spitze. Das Gestein ist das der jeweiligen Welt, neue Zeichenaufrufe nur für die Turmformen. [Bericht](docs/verlauf/2027-01-01-wandenden.md)
 
 **2MW:** Die Rinnenwand sah aus wie ein Vorhang und hatte am Fuß eine Treppe aus Kästen, der Rinnenberg war ein gleichmäßiger Kegel. Beide neu in Blender (`rinnen` und `bank` in `malastare.py`): V-Rinnen, harte Bänke, Schuttfächer, gebrochener Kamm. Rinnenwand 95.972 → 76.600 Dreiecke.
 
@@ -254,7 +263,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-0. **Pflichtprüfung für 2NW und 2MW:** `/root/bin/s64_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates64.txt`. Danach Nacht, WebGL2 und Bildzeit auf der GPU-Sandbox (`/root/bin/s64`).
+0. **Pflichtprüfung für 2NX, 2LZF und 2QE:** `/root/bin/s64_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates64.txt`. Danach offene Streckenpunkte aus `TODO.md`: Lücke an Deckgabelungen, Riffsteg von `reef` (1,8 s, Ziel ab 2 s), Abwurf der Heulerschlucht.
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -316,6 +325,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/wallEnds.ts` (`wallSpurs`, `spurNiches`, `spurRocks`), `world.ts`, `waterfalls.ts` (`taken`), `tools/ci/unit.ts` (ein neuer Test, zehn statt acht Strecken): 2NX.
+- `src/game/data.ts` (`ramps` und Text von `howler`), `tools/ci/spruenge.ts` (neu): 2LZF.
+- `src/game/courses/oovo.ts` (`lampLight`), `render/plumes.ts` (`poolSkin` beidseitig), `world.ts` (Grubenfels heller): 2QE.
 - `src/game/wallEnds.ts` (neu), `world.ts` (`addWallEnds`, Wandblech am Ende), `tools/ci/unit.ts` (zwei neue Tests): 2NW.
 - `tools/blender/malastare.py` (`bank`, `rinnen`, `rinnenwand`, `rinnenberg`, `kamm` in `wand`), `src/assets/kits/malastare.json`: 2MW.
 - `src/game/data.ts` (`ramps`, `drops`, Text von `magma`), `tools/ci/unit.ts` (Aufbau eines Tests), `TODO.md`, `docs/regeln/strecken.md`: 2NV.
@@ -392,6 +404,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2NW, 2MW:** Felsreihen an allen Wandenden, Rinnenwand und Rinnenberg neu. Beleg: Pflichtprüfungen auf `046724b56739c00dbc2f25f89a770509fe9636cf`, [Bericht](docs/verlauf/2027-01-01-wandenden.md).
 - **2MV, 2NV:** Gabelungen mit drei Wegen auf beiden Strecken von Malastare, Weitsprung und Abwurf auf Magma-Inferno. Beleg: Pflichtprüfungen auf `a67ece165128ed14a05fe5302c7164fee544866f`, Berichte [Gabelungen](docs/verlauf/2026-12-31-malastare-gabelungen.md) und [Weitsprung](docs/verlauf/2026-12-31-weitspruenge.md).
 - **2OG, 2NT:** Waldnacht lesbar, Aschefall-Sprint nachgebessert. Beleg: Pflichtprüfungen auf `c93ac0ed34e8685decc370b5cac0471f8676be0d`, [Bericht](docs/verlauf/2026-12-31-ohne-holz.md).
 - **2LZE:** Ando Prime ohne Holz. Beleg: Pflichtprüfungen auf `89857014fc2b7b03b27efac3b8b8c83d58543328`, [Bericht](docs/verlauf/2026-12-31-ohne-holz.md).
@@ -447,7 +460,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T02:05Z | 2NW, 2MW | `THIS` | `s64_gates.sh` auf der CPU-Sandbox | PENDING | – |
+| 2027-01-01T02:47Z | 2NX, 2LZF, 2QE | `THIS` | `s64_gates.sh` auf der CPU-Sandbox | PENDING | – |
+| 2027-01-01T02:46Z | 2NX, 2LZF, 2QE | Arbeitsbaum | Typprüfung, rund 95 gezielte Modultests, vier Nebenwege geflogen, 22 Blicke und Bildzeit auf der GPU-Sandbox (Ultra) | PASS | Kein Wandkontakt, Nebenwege 3,5 bis 4,5 s schneller. Helligkeit der Grube gemessen, zwei Fehlversuche dadurch erkannt. |
+| 2027-01-01T02:14Z | 2NW, 2MW | `046724b56739c00dbc2f25f89a770509fe9636cf` | `s64_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 586 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T02:04Z | 2NW, 2MW | Arbeitsbaum | Typprüfung, Modultests `wall ends:` (2) und `rock rows:` (3), 25 Blicke auf fünf Strecken (GPU-Sandbox, Ultra, Tag) | PASS | Jedes Wandende hat eine geschlossene Felsreihe, kein Fels ragt in die Bahn. |
 | 2026-12-31T22:42Z | 2MV | Arbeitsbaum | Bildzeit auf den neuen Bahnen mit und ohne ihre Bauten im Wechsel, Nacht, Sturm und WebGL2 in Stichproben (GPU-Sandbox, Ultra) | PASS | Ballonallee 45,7 → 48,9 ms, Laugenleitung 49,2 → 50,8, Kolonnen 50,7 → 51,2. Erste Messung verworfen: Die Kamera stand am Start. |
 | 2026-12-31T22:41Z | 2MV, 2NV | `a67ece165128ed14a05fe5302c7164fee544866f` | `s63_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 584 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -720,7 +735,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2NW: Felsreihen an allen Wandenden; 2MW: Rinnenwand und Rinnenberg neu.
+- `THIS`: 2NX: Säulenreihen der Basaltklamm; 2LZF: Weitsprung der Heulerschlucht; 2QE: Licht in der Grube; 2NW, 2MW: Quittung, Berichte.
+- **`046724b56739c00dbc2f25f89a770509fe9636cf`:** 2NW: Felsreihen an allen Wandenden; 2MW: Rinnenwand und Rinnenberg neu.
 - `0b11d0e3db82d2290b26d0f1f1ebb7b8cad7c459`: 2MV, 2NV: Quittung. Nur Dokumente.
 - **`a67ece165128ed14a05fe5302c7164fee544866f`:** 2NV: Weitsprung der Heulerschlucht zurückgenommen, Berichte berichtigt.
 - **`3e1c925f6c737cbd71371a05e139bacfd65a83e3`:** 2NV: Weitsprung auf Magma-Inferno und in der Heulerschlucht; 2MV: Aufbau eines Tests, Bericht, Regeln. Ein Modultest rot.
