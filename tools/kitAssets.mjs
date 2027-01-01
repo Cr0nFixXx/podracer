@@ -45,7 +45,7 @@ function copyPart(file, to, start, end) {
   try { for (let at = start; at < end;) { const n = readSync(src, piece, 0, Math.min(piece.length, end - at), at); if (!n) throw new Error(`${file}: endet vor Byte ${end}`); for (let i = 0; i < n;) i += writeSync(dst, piece, i, n - i); at += n; } } finally { closeSync(src); closeSync(dst); }
 }
 
-/** Der gepackte Bausatz. Gepackt wird nur, was neu ist (rund 75 s fuer alle), in einem eigenen Prozess: Sein Speicher ist danach wieder frei. */
+/** Der gepackte Bausatz. Gepackt wird nur, was neu ist (rund 40 s fuer alle), in einem eigenen Prozess: Sein Speicher ist danach wieder frei. */
 const CACHE = fileURLToPath(new URL('../node_modules/.cache/podracer-bausaetze/', import.meta.url));
 function packed(file, hash) {
   const name = path.basename(file, '.json'), stem = `${name}-${hash}-v${PACK_VERSION}.bin`, to = path.join(CACHE, stem); if (existsSync(to)) return to;

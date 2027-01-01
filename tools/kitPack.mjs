@@ -17,6 +17,7 @@ export const PACK_VERSION = 1;
 export const RING = 85; // so viele Kanten zurueck reicht ein Byte: 85 * 3 Drehungen, 255 = keine gefunden
 
 const squeeze = b => zlib.deflateRawSync(b, { level: 9, memLevel: 9 });
+const guess = b => zlib.deflateRawSync(b, { level: 2, memLevel: 9 }).length; // (nur zum Vergleichen: dieselbe Wahl wie Stufe 9 in einem Bruchteil der Zeit)
 const zig = (d, bits) => { const top = 1 << (bits - 1), full = (1 << bits) - 1; d &= full; return d & top ? (((full - d) << 1) | 1) & full : (d << 1) & full; };
 
 /** Ein Netz: Anzahl der Ecken, Dreiecke und Spalten mit je einem Wert pro Ecke (`bits` 8, 16 oder 24). */
@@ -48,7 +49,7 @@ function packMesh(n, idx, cols) {
         if (o >= 0 && way === 0) p = v[a] + v[b] - v[o]; else if (b >= 0 && way < 2) p = (bits === 8 ? sign(v[a]) + sign(v[b]) : v[a] + v[b]) >> 1; else if (a >= 0) p = v[a];
         const z = zig(v[w] - p, bits); for (let q = 0; q < out.length; q++) out[q][i] = z >> (q * 8) & 255; last = v[w];
       }
-      const all = Buffer.concat(out), size = squeeze(all).length; if (!best || size < best.size) best = { size, way, all };
+      const all = Buffer.concat(out), size = guess(all); if (!best || size < best.size) best = { size, way, all };
     }
     ways.push(best.way); planes.push(best.all);
   }
@@ -84,12 +85,12 @@ function readCast(raw, head) {
 
 /** Ein gepackter Text der JSON-Datei -> [Verzeichniseintrag, Block] */
 function packText(text, head) {
-  const zip = Buffer.from(text, 'base64'), gz = zip[0] === 0x1f && zip[1] === 0x8b, raw = gz ? zlib.gunzipSync(zip) : zlib.inflateSync(zip), plain = squeeze(raw);
+  const zip = Buffer.from(text, 'base64'), gz = zip[0] === 0x1f && zip[1] === 0x8b, raw = gz ? zlib.gunzipSync(zip) : zlib.inflateSync(zip);
   for (const [kind, read] of gz ? [[1, readRock], [2, readKit]] : [[3, readCast]]) {
     const q = read(raw, head); if (!q) continue; const done = q.meshes.map(k => packMesh(k.n, k.idx, k.cols)), data = squeeze(Buffer.concat([q.lead, ...done.map(d => d.data)]));
-    if (data.length < plain.length) return [[data.length, kind, ...done.map(d => d.head)], data];
+    if (data.length < zip.length) return [[data.length, kind, ...done.map(d => d.head)], data];
   }
-  return [[plain.length, 0], plain];
+  const plain = squeeze(raw); return [[plain.length, 0], plain];
 }
 const PACKED = t => typeof t === 'string' && t.length > 40 && (t.startsWith('H4sI') || t.startsWith('eN') || t.startsWith('eJ') || t.startsWith('eA'));
 

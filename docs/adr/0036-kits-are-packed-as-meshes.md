@@ -20,6 +20,6 @@ Sources in Git, tests, harness and dev server keep the JSON files.
 
 - Kits 133 → 63 MiB, `dist/` 171 → 101 MiB. Unpacking takes less time than before, because no base64 is decoded.
 - The build compares every block with its source and stops if one differs.
-- The first build takes about 90 s instead of 20 s. Results stay in `node_modules/.cache/podracer-bausaetze`, one file per kit.
+- The first build takes about 60 s instead of 20 s. Results stay in `node_modules/.cache/podracer-bausaetze`, one file per kit.
 - A new mesh format needs nothing: it is deflated as it is. To make it small, add a `read…` and a `join…` function.
 - From 109 MiB the build warns, from 118 MiB it prints `FAIL Hostgrenze`. A unit test holds the same limit. About 17 MiB are free, enough for three worlds the size of Aquilaris (4 MB each, packed) with room to spare.
