@@ -25,3 +25,16 @@ Ergebnis und Begründung: [3D-2b](../3D-2b.md), Abschnitt 3D-2b-3-5a. Der Spiele
 | `steps_5b_time.log`, `steps_5b_cmp.txt`, `json_5b/` | Ergebnis von 3D-2b-3-5b: `high` +0,745 ms (Budget höchstens +0,9 erfüllt), `ultra` im Rauschen; Mittel und Streuung in `steps_5b_cmp.txt`, Rohwerte je Lauf in `json_5b/` |
 
 Die Bilder (rund 20 Stück je Lauf) bleiben auf dem GPU-Rechner (`/root/out/jets5a2/`); im Repo liegen zwei Montagen unter `../img/3D-2b-3-5a-paar-ultra-*-an-aus-diff.jpg`.
+
+## 3D-2b-3-5c: WebGL2 (Sitzung 27, vierunddreißigste Fortsetzung)
+
+Ergebnis und Bewertung: [3D-2b](../3D-2b.md), Abschnitt 3D-2b-3-5c. Kein Spielcode, gemessen am 1.1.2027 auf dem GPU-Rechner (Radeon Pro VII) mit dem Code von `aa69a35` (gleicher Spielcode wie der Tip `87c9f1f`, seitdem nur Dokumente).
+
+| Datei | Inhalt |
+|---|---|
+| `webgl_5c.sh` | die Messung: ein Start je Stufe und Backend (`&webgl` oder WebGPU), pausiert, ABBA-Wechsel `PodJets.setEnabled(true\|false)` in 16 Blöcken zu 4 + 40 Bildern, Ende der Arbeit auf der Karte per `fenceSync` (WebGL2) oder `onSubmittedWorkDone` (WebGPU); Methoden A (Wandzeit je Bild), B (Durchsatz je Block) und seit Lauf 2 C (reine CPU-Zeit von `g.render`); Aufruf auf dem GPU-Rechner `BACKENDS="webgl gpu" LEVELS=high bash /root/webgl_5c.sh` (vorher `ps` und `top`: Rechner leer), Rauchprobe `BLOCKS=2 PER=8 BACKENDS=webgl CAMS=0` |
+| `webgl_5c_auswerten.py` | Auswertung je Ordner: Mediane AN und AUS, gepaarte Blockdifferenz, Standardfehler, 95 %-Bereich, Urteil „belastbar“ (Betrag der Differenz über dem Dreifachen des Standardfehlers) oder „NICHT belastbar“; Aufruf `python3 webgl_5c_auswerten.py json_5c/lauf1` |
+| `json_5c/lauf1/`, `webgl_5c_lauf1.txt` | Lauf 1 (Methoden A und B): Rohwerte (alle Einzelbildzeiten, Blockmediane) und Auswertung |
+| `json_5c/lauf2/`, `webgl_5c_lauf2.txt` | Lauf 2 (Methoden A, B und C), unabhängige Wiederholung mit neuem Start |
+
+Die Startbilder der Läufe (je 250 kB) bleiben auf dem GPU-Rechner (`/root/out/webgl5c/`).

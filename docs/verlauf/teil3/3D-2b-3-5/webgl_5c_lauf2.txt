@@ -1,0 +1,21 @@
+Backend Stufe    Kam   |   AN med  AUS med  Diff med |    A gep.      SE      z         Urteil A |    B gep.      SE      z         Urteil B
+webgpu  high     Verf. |    51.55    49.35     +2.20 |    +2.447   1.472    1.7  NICHT belastbar |    -2.236   2.380   -0.9  NICHT belastbar
+        Streuung (ms): Einzelbild AN p10/p90 45.30/72.30, AUS 45.60/71.10; sd der Blockdifferenzen A 5.890, B 9.520; Bloecke 16 x 40 Bilder, ABBAABBAABBAABBAABBAABBAABBAABBA
+        Durchsatz B (ms/Bild): AN 31.73, AUS 33.84
+        C CPU-Zeit g.render (ms): AN 33.00, AUS 33.10, gepaart +0.694, SE 1.129, z 0.6, 95%-Bereich [-1.52, +2.91] -> NICHT belastbar
+        A gepaart 95%-Bereich [-0.44, +5.33]
+webgpu  high     Cockp |    52.05    47.80     +4.25 |    +7.856   5.361    1.5  NICHT belastbar |    +0.721   0.438    1.6  NICHT belastbar
+        Streuung (ms): Einzelbild AN p10/p90 47.70/118.40, AUS 44.60/108.40; sd der Blockdifferenzen A 21.443, B 1.752; Bloecke 16 x 40 Bilder, ABBAABBAABBAABBAABBAABBAABBAABBA
+        Durchsatz B (ms/Bild): AN 33.94, AUS 32.58
+        C CPU-Zeit g.render (ms): AN 33.55, AUS 33.15, gepaart +1.603, SE 1.069, z 1.5, 95%-Bereich [-0.49, +3.70] -> NICHT belastbar
+        A gepaart 95%-Bereich [-2.65, +18.36]
+webgl2  high     Verf. |    68.90    67.80     +1.10 |    +0.666   0.524    1.3  NICHT belastbar |    -0.354   0.323   -1.1  NICHT belastbar
+        Streuung (ms): Einzelbild AN p10/p90 66.50/78.40, AUS 65.50/77.60; sd der Blockdifferenzen A 2.097, B 1.294; Bloecke 16 x 40 Bilder, ABBAABBAABBAABBAABBAABBAABBAABBA
+        Durchsatz B (ms/Bild): AN 47.30, AUS 47.27
+        C CPU-Zeit g.render (ms): AN 46.33, AUS 46.00, gepaart +0.187, SE 0.162, z 1.2, 95%-Bereich [-0.13, +0.50] -> NICHT belastbar
+        A gepaart 95%-Bereich [-0.36, +1.69]
+webgl2  high     Cockp |    65.90    65.30     +0.60 |    +1.147   0.423    2.7  NICHT belastbar |    +0.500   0.335    1.5  NICHT belastbar
+        Streuung (ms): Einzelbild AN p10/p90 63.70/72.50, AUS 62.80/70.30; sd der Blockdifferenzen A 1.693, B 1.338; Bloecke 16 x 40 Bilder, ABBAABBAABBAABBAABBAABBAABBAABBA
+        Durchsatz B (ms/Bild): AN 43.10, AUS 42.71
+        C CPU-Zeit g.render (ms): AN 42.75, AUS 43.38, gepaart +0.056, SE 0.298, z 0.2, 95%-Bereich [-0.53, +0.64] -> NICHT belastbar
+        A gepaart 95%-Bereich [+0.32, +1.98]
