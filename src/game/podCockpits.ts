@@ -717,18 +717,19 @@ const odo: Design = (k) => {
   seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY); pedestal(k, T.hip, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.4));
   windscreen(k, 'wrap', V(0, T.rimY - 0.16, T.zB - 0.36 * (T.zB - T.zA)), T.wMax * 0.9, 0.56, 0.6);
-  // ram prow: V blade with hazard stripe + cow-catcher slats (Bruchteil: eats front hits until it drops)
+  // ram prow: V blade with hazard stripe + cow-catcher slats (Bruchteil: eats front hits until it drops). Until 2027-01-01 both blades turned the
+  // wrong way: the V opened forwards, its post stood alone in front of it and the hydraulic rams came out through the blades (plan step 3ZZA).
   const z0 = len * 0.5 + 0.34;
   part(k, 'ram', V(0, -0.1, z0), g => {
     for (const sd of [-1, 1]) {
-      g.add('steel', rbox(1.5 * hw, 0.46, 0.14, 0.04), M4.trs(sd * 0.7 * hw, -0.16, z0 - 0.16, 0.25, sd * -0.42, 0));
-      g.add('hazard', rbox(1.5 * hw, 0.14, 0.15, 0.03), M4.trs(sd * 0.7 * hw, 0, z0 - 0.13, 0.25, sd * -0.42, 0));
+      g.add('steel', rbox(1.5 * hw, 0.46, 0.14, 0.04), M4.trs(sd * 0.7 * hw, -0.16, z0 - 0.16, 0.25, sd * 0.42, 0));
+      g.add('hazard', rbox(1.5 * hw, 0.14, 0.15, 0.03), M4.trs(sd * 0.7 * hw, 0, z0 - 0.13, 0.25, sd * 0.42, 0));
       const nS = k.hi ? 5 : 2; for (let i = 0; i < nS; i++) g.add('dark', rbox(0.05, 0.05, 0.5, 0.012), M4.trs(sd * (0.2 + i * 1.2 / nS) * hw, -0.36, z0 + 0.14 - (i / nS) * 0.5, 0.5, 0, 0));
     }
     g.add('steel', rbox(0.16, 0.5, 0.2, 0.04), M4.trs(0, -0.14, z0 + 0.14, 0.25, 0, 0));
   });
   // hydraulic rams bracing the prow
-  for (const sd of [-1, 1]) { pb.add('dark', cyl(0.07, 0.07, 0.5, k.hi ? 10 : 6), M4.trs(sd * 0.56 * hw, -0.02, len * 0.5 - 0.16, HALF, sd * -0.22, 0)); pb.add('chrome', cyl(0.04, 0.04, 0.52, k.hi ? 8 : 5), M4.trs(sd * 0.47 * hw, -0.02, len * 0.5 + 0.22, HALF, sd * -0.22, 0)); }
+  for (const sd of [-1, 1]) { pb.add('dark', cyl(0.07, 0.07, 0.5, k.hi ? 10 : 6), M4.trs(sd * 0.56 * hw, -0.02, len * 0.5 - 0.16, HALF, sd * -0.22, 0)); pb.add('chrome', cyl(0.04, 0.04, 0.4, k.hi ? 8 : 5), M4.trs(sd * 0.47 * hw, -0.02, len * 0.5 + 0.16, HALF, sd * -0.22, 0)); }
   // open cage + hazard side panels + rear bumper
   const cz0 = T.hip.z - 0.4, cz1 = T.zB - 0.16, cy = T.rimY + 0.84 * k.s;
   for (const sd of [-1, 1]) {
@@ -1363,8 +1364,8 @@ const cinder: Design = k => {
   pedestal(k, t.hip, t.floorY);
   dash(k, V(0, p.eye.y - 0.4, p.eye.z + 0.7), 1);
   windscreen(k,'dome',V(0,0.191,0.373),0.811,0.324,1.339);
-  pb.add('steel',tube([V(-0.584,0.29,-0.965),V(-0.512,0.806,-1.102),V(-0.293,1.013,-1.165),
-    V(0.293,1.013,-1.165),V(0.512,0.806,-1.102),V(0.584,0.29,-0.965)],0.06,hi?26:8,hi?8:4));
+  pb.add('steel',tube([V(-0.66,0.225,-1.03),V(-0.584,0.29,-0.965),V(-0.512,0.806,-1.102),V(-0.293,1.013,-1.165),
+    V(0.293,1.013,-1.165),V(0.512,0.806,-1.102),V(0.584,0.29,-0.965),V(0.66,0.225,-1.03)],0.06,hi?26:8,hi?8:4));
   pb.add('dark',rbox(0.499,0.247,0.097,0.02),M4.t(0,-0.088,2.842));
   pb.add('steel',rbox(0.393,0.056,0.026),M4.t(0,-0.104,2.896));
   for (const s of [-1,1]) {

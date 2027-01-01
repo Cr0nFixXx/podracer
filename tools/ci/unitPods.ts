@@ -1241,6 +1241,16 @@ export function podTests({ test, ok, eq }: Bench) {
     // (plan step 3ZX) the cushion ended 6 to 18 cm above it: in ten of the 26 racers pilot and seat touched nothing at all
     const bad: string[] = []; for (const def of PODS) for (const l of looseParts(def, 24, 0.8, 'cockpit')) if (/leather/.test(l.keys) && /suit/.test(l.keys)) bad.push(`${def.id}: ${(l.gap * 100).toFixed(1)} cm of air`); ok(!bad.length, bad.join(' · '));
   });
+  test('Gondel: nothing in a cockpit hangs free', () => {
+    // (plan step 3ZZA) panels, the projector of the Stiletto, the roll bar of the Cinder and the post of the Widder's prow had 4 to 10 cm of air round them
+    const bad: string[] = []; for (const def of PODS) for (const l of looseParts(def, 28, 0.2, 'cockpit')) if (l.gap >= 0.035) bad.push(`${def.id}: ${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`); ok(!bad.length, bad.join('\n       '));
+  });
+  test('Gondel: the ram prow of the Widder points forwards', () => {
+    // both blades turned the wrong way: they met 47 cm behind the post that stands at the point of the V
+    const ram = cockpitGeo(podLayout(PODS.find(p => p.id === 'odo')!), 28).breakParts.find(b => b.id === 'ram'); ok(ram, 'no ram');
+    const p = ram!.parts.get('hazard')!.attributes.position, far = (lo: number, hi: number) => { let z = -9; for (let i = 0; i < p.count; i++) { const x = Math.abs(p.getX(i)); if (x >= lo && x < hi) z = Math.max(z, p.getZ(i)); } return z; };
+    const nose = far(0, 0.1), tip = far(1.2, 2); ok(nose > tip + 0.4, `blades end at z ${nose.toFixed(2)} in the middle, ${tip.toFixed(2)} outside`);
+  });
   test('Leitwerk: the tails from Blender keep the outline of the plain ones and taper to a thin edge', () => {
     for (const [name, z, y] of [['starling_finne', [0, 1.25], [0, 1.18]], ['stiletto_finne', [0, 0.95], [0, 0.98]]] as const) {
       const b = new THREE.Box3(); for (const q of cast(name, 1)) { q.geo.computeBoundingBox(); b.union(q.geo.boundingBox!); }

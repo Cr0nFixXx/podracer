@@ -28,3 +28,5 @@ Beide Dateien gehören Teil 2. Der Auftraggeber hat den Fehler Teil 3 zugewiesen
 ## Geprüft
 
 - Zwei neue Tests `Bausatz:` in `unitPods.ts`. Gegenprobe mit altem Bau und Lader: beide rot.
+- Webhost mit Grenze von 25 MiB nachgestellt (`/root/bin/host57.mjs`, GPU-Maschine): Der alte Bau zeigt die Meldung aus dem Issue, der neue fährt das Rennen auf `boonta` ohne Meldung.
+- `gates.sh` für `a862b6e`: bestanden, 627 Modultests.
