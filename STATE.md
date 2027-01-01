@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`
+**Last Successful Commit:** `950166ac7ab7438bc9afaaf01d7a8b8894f28771`
 
 **Remote:** `origin`
 
@@ -206,7 +206,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4E
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED` (Pflichtprüfungen. Die Abnahme von 4E ist offen, die Einstellung ist ausgeschaltet)
 
 **4E:** Sitzung 68 (Agent 9D). Verfehlt die Karte die Ziel-Bildrate, geben Partikel, Nebelschritte und Spiegelungen nach, zuletzt die innere Auflösung bis 50 % (TAAU). Der Regler greift nur ein, wenn die Karte bremst, nicht der Prozessor. Bei 100 % bleibt TRAA. **Standard aus:** In der Gegenprobe mit bremsendem Prozessor ging er trotzdem auf 50 %. Boonta-Kessel, Ultra, 1080p: 73,8 → 56,6 ms (75 %) → 43,2 ms (50 %). [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
 
@@ -296,7 +296,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt (4E):** `s68_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates68.txt`. Danach abhaken und mit 4D beginnen.
+**Jetzt:** 4E zu Ende bringen: Der Regler misst seinen Gewinn im direkten Wechsel (klein, voll, klein). Abnahme mit `regler2.mjs` auf der GPU-Sandbox ohne Nebenlast: bei 640 x 360 bleibt es bei 100 %, bei 1080p liegt die Streuung unter 15 %. Erst dann Standard an. Danach 4D.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4D, Speicher und Texturen** ([PLAN.PART4.md](PLAN.PART4.md)): zuerst messen, was fünf Streckenwechsel an Speicher kosten.
@@ -517,7 +517,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T08:05Z | 4E | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:59Z | 4E | `950166ac7ab7438bc9afaaf01d7a8b8894f28771` | `s68_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 598 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-01T07:58Z | 4E | `31486ccc6ec07bda75a1c066fb440b3ac36a34a7` | Regler im fertigen Spiel, 1080p, Ziel 30, zweiter Durchgang (GPU-Sandbox) | FAIL | 42,2 → 38,7 ms, Streuung 25 % (Abnahme unter 15 %). Der erste Durchgang war durch wechselnde Last verfälscht. |
 | 2027-01-01T07:49Z | 4E | `31486ccc6ec07bda75a1c066fb440b3ac36a34a7` | Zweite Gegenprobe im fertigen Spiel, 640 x 360 (GPU-Sandbox) | FAIL | Regler bleibt bei 50 % und gewinnt nur 12 % (37,8 → 33,4 ms). Deshalb Standard aus, offener Punkt in `TODO.md`. |
 | 2027-01-01T07:43Z | 4E | `605c88e59bcb0e81f0199de562d97ac51ddc19cf` | Gegenprobe im fertigen Spiel, 640 x 360 (GPU-Sandbox) | FAIL | Regler ging auf 50 % ohne Gewinn (34,6 gegen 48,8 ms). Pflichtlauf deshalb abgebrochen, behoben mit dem nächsten Commit. |
 | 2027-01-01T07:37Z | 4E | Arbeitsbaum | Regler im fertigen Spiel aus `dist/` (GPU-Sandbox, Boonta-Kessel, Hoch, 1080p, Ziel 30), dazu Bildzeit im Wechsel auf drei Strecken | PASS | 86,9 → 34,5 ms je Bild, Streuung 13 % (Abnahme unter 15 %), keine Fehlermeldung. |
@@ -829,7 +830,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4E: Dynamische Auflösung ausgeschaltet ausgeliefert.
+- `THIS`: 4E: Quittung, Messung im Bericht berichtigt. Nur Dokumente.
+- **`950166ac7ab7438bc9afaaf01d7a8b8894f28771`:** 4E: Dynamische Auflösung ausgeschaltet ausgeliefert.
 - `31486ccc6ec07bda75a1c066fb440b3ac36a34a7`: 4E: kleinere Auflösung muss sich beweisen, sonst volle Schärfe.
 - **`605c88e59bcb0e81f0199de562d97ac51ddc19cf`:** 4E: Dynamische Auflösung; 2NZ, 4CJ: Quittung.
 - `738269738f54fabe98ac3e96ec741310018ca38e`: 2OJ: Quittung (Sitzung 67). Nur Dokumente.

@@ -24,14 +24,14 @@ GPU-Sandbox (Radeon Pro VII), Ultra, 1920 x 1080, vier Zustände im Wechsel, je 
 | Heulerschlucht-Sprint | 165,0 ms | 160,0 | 135,7 | **117,7** | 22 |
 | Dschungelfluss-Sprint | 146,4 ms | 149,7 | 137,1 | **118,0** | 25 |
 
-**Im fertigen Spiel** (`dist/`, Boonta-Kessel, Hoch, 1920 x 1080, Ziel 30 Bilder je Sekunde, 40 s Flug, Mittel der letzten 15 s):
+**Im fertigen Spiel** (`dist/`, Boonta-Kessel, Hoch, 1920 x 1080, Ziel 30 Bilder je Sekunde, Mittel der letzten 15 s eines Flugs von 40 s), zwei Durchgänge:
 
-| | Bildzeit | Anzeige | Streuung der Sekundenmittel |
+| Durchgang | ohne | mit | Streuung mit |
 |---|---:|---:|---:|
-| ohne dynamische Auflösung | 86,9 ms | 12 FPS | 4 % |
-| mit | **34,5 ms** | 34 FPS, Auflösung 50 % | **13 %** (Abnahme: unter 15 %) |
+| 1 (`605c88e`) | 86,9 ms | 34,5 ms | 13 % |
+| 2 (`31486cc`) | 42,2 ms | 38,7 ms | **25 %** |
 
-Die Karte war dabei durch andere Läufe belegt, deshalb ging der Regler bis ganz nach unten. Keine Fehlermeldung.
+Der erste Durchgang ist **nicht belastbar**: Die Läufe lagen nacheinander, und andere Arbeit belegte die Karte verschieden stark. Verlässlich ist nur die Messung im Wechsel darüber. Die Abnahme aus dem Plan (Streuung unter 15 %) ist damit nicht erfüllt, 4E bleibt offen.
 
 **Bild:** bei 100 % im Ausschnitt nicht von der alten Kette zu unterscheiden. Bei 75 % weicher, feine Risse im Eis verschwinden teilweise. Bei 50 % in voller Fahrt sichtbare Stufen an Kanten.
 
