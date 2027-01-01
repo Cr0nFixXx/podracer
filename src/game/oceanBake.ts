@@ -2,7 +2,7 @@
 // A sea is thousands of waves of every length, each running at its own speed. Their sum is worked out here once, with fast Fourier
 // transforms, for three patches of different size, as 64 pictures that run into each other without a seam in space or time. While racing
 // nothing is computed: the shader reads the pictures (ocean.ts). That costs no pass and no work of the processor per frame, which is what
-// holds the game back (docs/verlauf), and WebGPU and WebGL2 show the same sea.
+// holds the game back (docs/verlauf), and every card shows the same sea.
 //
 // The trick for sharp crests: water does not only go up and down, it also runs together under a crest. That sideways way is worked into the
 // picture itself (`resample`), so that one height per point is enough – the wakes of the pods simply add to it.

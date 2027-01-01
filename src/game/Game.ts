@@ -8,6 +8,7 @@ import { hasCanyon } from './canyon';
 import { endWalls, startWalls } from './wallCrew';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { openRenderer } from './render/gpu';
 import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, steamOf, upwindEdge } from './render/localFog';
 import { ashHaze, ashWave, fallsAsh } from './ashRain';
@@ -124,7 +125,7 @@ const HEAD_LAMP = 9000;
 
 export class Game {
   container: HTMLDivElement; profile: Profile; cb: Callbacks;
-  renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene();
+  renderer!: THREE.WebGPURenderer; readonly backend = 'WebGPU'; scene = new THREE.Scene();
   world!: World; td!: TrackData; particles!: Particles;
   /** 2026-12-12 (splitscreen): who flies and how the window is shared (session.ts); one view per human (playerView.ts). `cur` is the
    *  view being worked on – the fields below (`player`, `camera`, `post`, `camMode` …) read and write it. Outside the per-view loops
@@ -255,13 +256,10 @@ export class Game {
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx, trackDef.id), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     if (hasCanyon(trackDef.id)) startWalls({ track: trackDef.id, geometry: gfx.geometry, detail: gfx.detail, reach: gfx.drawDistance, cache: textureCacheEnabled() }); // (and so do the walls of a canyon)
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
-    const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
+    const r = await openRenderer({ antialias: false });
     const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
-    this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     if (this.disposed) { radiance?.dispose(); photos?.dispose(); r.dispose(); return; }
     this.radiance = radiance; this.photos = photos;
-    // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
-    if (this.split && this.backend !== 'WebGPU') { r.dispose(); throw new Error('Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.'); }
     const w0 = Math.max(1, this.container.clientWidth), h0 = Math.max(1, this.container.clientHeight);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure;
     r.outputColorSpace = THREE.SRGBColorSpace;

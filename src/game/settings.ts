@@ -47,7 +47,6 @@ export interface GfxSettings {
   fov: number;
   drawDistance: number;
   showFps: boolean;
-  backend?: 'auto' | 'webgl'; // auto = WebGPU with WebGL2 fallback
   /** revision of the saved settings (`GFX_REV`): an older save gets the raises made since, once */ rev?: number;
   /** which post chain draws the picture: the classic one, or the next one (render/pipeline.ts, in the making). Takes effect with the next race. */
   engine?: 'classic' | 'next';
@@ -84,7 +83,7 @@ export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showF
 export const GFX_REV = 7;
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
 
 /** What a running race takes over when the settings change in the pause menu: everything except the post chain. Sky, sun shadows and haze
  *  of a race are built for ONE chain; the menu may already hold the choice for the next race. (2026-12-25: the next change of a setting
@@ -266,7 +265,6 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     fov: clampNum(o.fov, 60, 100, d.fov),
     drawDistance: clampNum(o.drawDistance, 0.5, 1.5, d.drawDistance),
     showFps: bool(o.showFps, d.showFps),
-    backend: oneOf(o.backend, ['auto', 'webgl'] as const, d.backend ?? 'auto'),
     engine: oneOf(o.engine, ['classic', 'next'] as const, Object.keys(o).length && !(typeof o.rev === 'number' && o.rev >= 6) ? 'classic' : d.engine ?? 'next'),
     batching: bool(o.batching, d.batching ?? true),
     rev: GFX_REV,

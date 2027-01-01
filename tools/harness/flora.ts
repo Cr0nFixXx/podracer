@@ -1,5 +1,5 @@
 // Every plant of a world side by side, without a track: loads in seconds (plan step 2F).
-//   flora.html?world=jungle&view=arten|wiese|fern|gegen&webgl     window.ready is set when the picture stands
+//   flora.html?world=jungle&view=arten|wiese|fern|gegen     window.ready is set when the picture stands
 import * as THREE from 'three/webgpu';
 import { leafAtlas } from '../../src/game/flora/leafAtlas';
 import { plantMaterial, TICK } from '../../src/game/flora/material';
@@ -9,7 +9,7 @@ import { Stand } from '../../src/game/flora/stand';
 import { setWash, setWind } from '../../src/game/flora/wind';
 
 const q = new URLSearchParams(location.search), world = q.get('world') ?? 'jungle', view = q.get('view') ?? 'arten', F = FLORA[world], W = innerWidth, H = innerHeight;
-const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: q.has('webgl') }); r.setSize(W, H); document.body.style.margin = '0'; document.body.appendChild(r.domElement); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.25;
+const r = new THREE.WebGPURenderer({ antialias: true }); r.setSize(W, H); document.body.style.margin = '0'; document.body.appendChild(r.domElement); await r.init(); r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.25;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, W / H, 0.1, 3000), sun = new THREE.DirectionalLight('#fff0d8', 5.2), back = view === 'gegen'; scene.background = new THREE.Color('#9fb4c8');
 const env = new THREE.Scene(); { const g = new THREE.SphereGeometry(50, 32, 16), c = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < g.attributes.position.count; i++) { const y = g.attributes.position.getY(i) / 50; new THREE.Color(y > 0 ? '#a9c2dc' : '#5d5748').multiplyScalar(y > 0 ? 1 - y * 0.35 : 0.4).toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }))); } scene.environment = new THREE.PMREMGenerator(r).fromScene(env).texture;
 sun.position.set(back ? 25 : 30, 34, back ? -60 : 42); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); { const s = sun.shadow.camera; s.left = s.bottom = -45; s.right = s.top = 45; s.far = 220; } sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03; scene.add(sun);

@@ -6,7 +6,7 @@
 // a herd lie side by side in a few large buffers, so that nothing has to be bound between two pieces. Each piece keeps its mesh in the scene, its visibility, its version for the
 // distance (meshLevels.ts, rockKit.ts) and its shadow switch; only three no longer sees it.
 //
-// A piece that moves after all, or changes its corners, leaves the herd at once and is drawn by three again. WebGPU only: WebGL2 keeps every mesh.
+// A piece that moves after all, or changes its corners, leaves the herd at once and is drawn by three again.
 // Except for those that say `userData.sways`: the houses of the floating city rise and lean with the sea (2026-12-31 they all left, and the Hufeisenriff
 // ran at 9 pictures per second: 103 ms of drawing calls). Such a piece stays, only the one matrix of its instance is written anew.
 import * as THREE from 'three/webgpu';

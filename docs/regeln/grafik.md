@@ -6,7 +6,7 @@ Stand 26.12.2026, neu gefasst mit Schritt 1P. [Gestaltung](../../DESIGN.md) · [
 
 1. **Höchstens 16 Texturen je Shader-Stufe.** WebGPU zeichnet ein Material darüber nicht, ohne Meldung im Spiel. `npm run check` zählt jede Welt.
 2. **In Farbe, Rauheit, Verdeckung und Normale nie `normalWorld` oder `normalView` lesen**, sondern `normalWorldGeometry`. Three.js vergibt sonst Namen doppelt und WebGPU verwirft den Shader.
-3. **WebGPU und WebGL2 müssen laufen**, Splitscreen nur auf WebGPU. Nach Shaderänderungen beide in der Prüfseite öffnen und die Konsole lesen.
+3. **Nur WebGPU** ([Entscheidung 0005](../adr/0005-nur-webgpu.md)). Jeder Renderer entsteht über `openRenderer` in [gpu.ts](../../src/game/render/gpu.ts), nie mit `new WebGPURenderer`. Compute-Shader und Speicherpuffer sind überall erlaubt. Mehr als 16 Texturen je Shader-Stufe nur hinter `roomFor(n)` und mit einem Weg für Karten mit 16. **Sampler bleiben auf jeder Karte bei 16**: Karten mit gleicher Filterung in ein Array legen oder mit `textureLoad` lesen.
 4. **Eine Änderung gilt erst mit Bild.** Tests schreiben Shader, übersetzen sie aber nicht. Bildproben laufen auf der [GPU-Sandbox](tests.md).
 
 ## Ablauf eines Bilds

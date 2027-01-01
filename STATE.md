@@ -221,6 +221,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/render/gpu.ts`, `src/ui/NoGpu.tsx`, `src/main.tsx`: **Nur noch WebGPU** (#46, [0005](docs/adr/0005-nur-webgpu.md)). `openRenderer` ist der einzige Weg zu einem Renderer, fragt höhere Grenzen an (48 Texturen, 16 Speicherpuffer, 128 Byte je Bildpunkt) und startet nie WebGL2. Ohne WebGPU erscheint eine Hinweisseite. Schalter, `gfx.backend`, `splitLock` und `?webgl` der Prüfseiten sind weg. `showroom.ts` und `PodPreview.tsx` gehören Teil 3 und sind unverändert.
 - `src/game/render/herd.ts`, `courses/tide.ts`, `tools/ci/unit.ts`: Herden in voller Genauigkeit, Kleingruppen zusammengelegt, schwankende Teile bleiben in der Herde, Test dazu (Issue #56).
 - `src/game/bench.ts`, `render/chain.ts`: Der Messlauf nennt die Materialien, deren Shader erst während der Fahrt entstehen.
 - `tools/kitAssets.mjs`, `src/game/kitFile.ts`: große Bausätze in Stücken von 4 MiB (Lösung von Agent 7E, Issue #57). `src/game/kits.ts`: Liste ohne Spread, sonst bleibt der Bausatz im Fels-Worker und der Bau bricht ab.
