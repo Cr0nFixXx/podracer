@@ -14,7 +14,7 @@ type N = any;
 /** Snow the wind and the pods have packed between two roads of ice. Lit like the cave round it: `aLit` = light of the lamps. */
 export function packedSnow(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial(), P = positionWorld, mac = macroTexture(), a = texture(mac, P.xz.mul(1 / 17)), b = texture(mac, P.xz.mul(1 / 3.1).add(0.3)), g = texture(mac, vec2(P.x.sub(P.z).mul(1 / 0.9), P.x.add(P.z).mul(1 / 5.3)));
-  const ice = smoothstep(0.52, 0.66, a.r.mul(0.62).add(b.g.mul(0.42))), c = mix(vec3(0.7, 0.75, 0.81), vec3(0.52, 0.64, 0.74), ice.mul(0.4)).mul(g.g.mul(0.14).add(0.9)); m.name = 'Schneekeil'; m.side = THREE.DoubleSide;
+  const ice = smoothstep(0.52, 0.66, a.r.mul(0.62).add(b.g.mul(0.42))), c = mix(vec3(0.7, 0.75, 0.81), vec3(0.52, 0.64, 0.74), ice.mul(0.4)).mul(g.g.mul(0.14).add(0.9)).mul(texture(mac, P.xz.mul(0.83)).r.sub(0.5).mul(0.22).add(texture(mac, P.xz.mul(3.7).add(0.4)).g.sub(0.5).mul(0.2)).add(1)); m.name = 'Schneekeil'; m.side = THREE.DoubleSide;
   m.colorNode = c; m.metalnessNode = float(0); m.roughnessNode = float(0.92); m.envMapIntensity = 0.22; // (dull: what it mirrored was the dark under the roof, it looked like a ditch full of oil)
   m.emissiveNode = c.mul(vec3(0.92, 0.96, 1)).mul(attribute('aLit', 'float')).mul(0.46); return m;
 }

@@ -80,6 +80,7 @@ import { FoundryLand, foundrySites } from './foundryLand';
 import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
 import { hullLining, packedSnow } from './render/polarLining';
+import { seaView, seaWays } from './render/seaView';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { onTide } from './courses/tide';
@@ -762,7 +763,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     }
 
     // ---- high-clearance tunnels, underwater tubes, underpasses & widened/branching caverns ----
-    buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt, builds, geoQ);
+    buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt, builds, geoQ, core);
     if (td.def.theme === 'oovo') buildZeroGTubes(path, group, wallMat, abutmentMetal, disposables, theme);
   }
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
@@ -1561,6 +1562,7 @@ interface CaveRock {
 function buildTunnel(
   td: TrackData, path: Path, group: THREE.Group, mat: THREE.Material, rock: CaveRock, roadMat: THREE.Material, ribMat: THREE.Material,
   disp: { dispose: () => void }[], theme: ThemeDef, seaY: number, heightAt: (x: number, z: number) => number, builds: BuildingSet, geoQ: number,
+  /** next chain: a sea tube is glass from the sill to the spine, and one looks far into the sea (render/seaView.ts) */ sight: boolean,
 ) {
   // Four tunnel kinds (Sample.tun). Cross-section = superellipse (`tunnelArc`, nearly vertical walls), half width Wd = hw + 3.4 m:
   //  1 standard  – vaulted shell + terrain-seated earth berm + DRIVABLE DECK on top (PodState.upper) with glowing edge lines,
@@ -1575,7 +1577,7 @@ function buildTunnel(
   type Buf = { pos: number[]; uv: number[]; ind: number[]; lit?: number[] };
   const mk = (lit = false): Buf => (lit ? { pos: [], uv: [], ind: [], lit: [] } : { pos: [], uv: [], ind: [] });
   // (the buffers of the rock INSIDE the tube carry the baked lamp light `lit` – one value per vertex, see `litAt`)
-  const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), crust = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(); const winInd: number[] = [];
+  const shell = mk(true), caveShell = mk(true), caveEnd = mk(true), deck = mk(), berm = mk(), caveBerm = mk(), crust = mk(), steel = mk(), glowB = mk(), caveFloor = mk(true), veinB = mk(), ridge = mk(), ridgeHead = mk(); const winInd: number[] = [], /** the steel spine that the panes of a sea tube hang on */ spineInd: number[] = [];
   const mine = rock.mine, mineLamps: THREE.Matrix4[] = []; let lids: ReturnType<typeof wallLid> | null = null;
   // (a mine only) is another piece of road within `margin` metres of a point? "Other" = another path – the branch tubes of a cavern
   // aside, they lie in the same rock – or this path more than 180 m further along. The spoil ridge must not lie on it.
@@ -1713,7 +1715,7 @@ function buildTunnel(
         // (a cave with bays is wider than the tube: only the crown stays, and only where a hole in its roof has to be closed off)
         if (bays.some(([u, v]) => before >= u && i <= v) && (Math.min(TUN_ARC[a][1], TUN_ARC[a + 1][1]) < 0.9 || !holes.some(h => Math.abs((before + i) / 2 - h.i) < h.along * 1.12 + 3))) continue;
         const p0 = pRing + a, p1 = ring + a;
-        (pUnder && under && (winSeg[a] || (pDome && dome && domeSeg[a])) ? winInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
+        (pUnder && under && (winSeg[a] || ((sight || (pDome && dome)) && domeSeg[a])) ? winInd : sight && pUnder && under && TUN_ARC[a][1] > 0.6 ? spineInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
       }
       if (path.isCave && cave && (i === ra || i === rb)) {
         // End wall of a branch tube: a disc divided into RINGS rings (planar texture coordinates: lateral, height). The union below cuts
@@ -1956,7 +1958,8 @@ function buildTunnel(
   if (wedge !== caveFloor && wedge.ind.length) { const snow = packedSnow(); disp.push(snow); add(geo(wedge), snow, false).name = 'Schneekeil'; }
   if (ridge.ind.length && mine) add(geo(ridge), mine.top, true);
   if (ridgeHead.ind.length && mine) add(geo(ridgeHead), mine.out, true);
-  if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); const wm = oceanWindowMaterial(seaY); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }
+  if (winInd.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', sg.attributes.position); wg.setAttribute('uv', sg.attributes.uv); wg.setIndex(winInd); if (sight) seaWays(wg, S, TUNNEL_SHOULDER); const wm = sight ? seaView(seaY) : oceanWindowMaterial(seaY); add(wg, wm as unknown as THREE.Material); disp.push(wg, wm as unknown as { dispose: () => void }); }
+  if (spineInd.length) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'uv', 'normal']) if (sg.attributes[k]) g.setAttribute(k, sg.attributes[k]); g.setIndex(spineInd); if (!g.attributes.normal) g.computeVertexNormals(); add(g, ribMat).name = 'Glasröhrensteg'; disp.push(g); }
   if (deck.ind.length) add(geo(deck), earthy ? m2 : roadMat);
   if (berm.ind.length) add(geo(berm), m2, true);
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);

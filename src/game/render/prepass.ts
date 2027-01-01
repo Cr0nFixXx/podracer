@@ -19,9 +19,11 @@ type N = any;
  *  - Most objects: three's own node, which knows the previous matrix of the object, of the instance and of the batch.
  *  - Materials that move their vertices (wind, waves, furrows, dents): three compares the moved vertex with the unmoved one, and a
  *    resting ground gets a speed. They are carried rigidly with their object; the sway itself is smaller than a pixel per frame.
+ *  - `userData.seen`: a pane that shows something far behind it (seaView.ts): the place that is seen there, in the world. Its depth stays that of the pane.
  *  - `userData.world`: a mesh that follows the camera in steps while its vertices stay in the world (sand, snow, water and lava decks). */
 const motion = Fn((_p: N, builder: N) => {
   const m = builder?.material, v = velocity as N;
+  if (m?.userData?.seen) { const q = vec4(m.userData.seen, 1), a = v.currentProjectionMatrix.mul(cameraViewMatrix.mul(q)), b = v.previousProjectionMatrix.mul(v.previousCameraViewMatrix.mul(q)); return vec4(a.xy.div(a.w).sub(b.xy.div(b.w)).add(velocity.mul(0)), velocityViewZ, 1); }
   if (!m?.positionNode && !m?.vertexNode && !m?.userData?.world) return vec4(velocity, velocityViewZ, 1);
   const world = !!m.userData?.world, here = world ? cameraViewMatrix.mul(vec4(positionWorld, 1)) : modelViewMatrix.mul(vec4(positionLocal, 1));
   const there = world ? v.previousCameraViewMatrix.mul(vec4(positionWorld, 1)) : v.previousCameraViewMatrix.mul(v.previousModelWorldMatrix).mul(vec4(positionLocal, 1));

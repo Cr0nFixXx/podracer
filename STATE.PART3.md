@@ -81,6 +81,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZY: Merge mit Teil 2 (`e42b102`)*
    - [x] *3ZZ: Bausätze in Stücken, Rennen starten auch auf Webhosts mit Größengrenze (Issue 57)*
    - [ ] *3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders richtig herum*
+   - [ ] *3ZZB: Merge mit Teil 2 (`545e765`)*
 
 ## Regeln (Nachträge):
 
@@ -106,10 +107,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZA
+**Step:** 3ZZB
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZA). `VERIFIED` für `a862b6e` (3ZZ, Issue 57). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZB, Merge von Teil 2) und `f078705` (3ZZA). `VERIFIED` für `a862b6e` (3ZZ, Issue 57). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
+- **Sitzung 34, 3ZZB, Merge von Teil 2 (`545e765`):** ohne Konflikt, keine Pod-Datei berührt. Dort als letzter geprüfter Stand geführt. Bringt die gläsernen Seeröhren auf Aquilaris und den nassen Strand. Nicht übernommen: `5098d12` und `c755bb7`, dort noch ungeprüft.
 - **Sitzung 34, 3ZZA, Gondeln:** Suche in allen 26 Gondeln ab 12 cm: zehn hatten Teile mit 3,6 bis 9,6 cm Luft, jetzt keine mehr. Neu `brace` in `podConsoles.ts`. **Fehler gefunden:** Die Schneiden am Rammbug des Widders waren falsch herum gedreht, das V öffnete sich nach vorn. [Bericht](docs/verlauf/teil3/2027-01-01-gondeln.md).
 - **Sitzung 34, 3ZZ, kein Rennen startete (Issue 57):** `fels` (48,8 MB) und `tatooine` (45,9 MB) waren je eine Datei. Ein Webhost mit Größengrenze lässt sie weg, das Spiel meldet 404. Der Bau teilt Bausätze jetzt in Stücke von höchstens 4 MiB, `kitData` setzt sie zusammen. Betrifft zwei Dateien von Teil 2 (`tools/kitAssets.mjs`, `src/game/kitFile.ts`), weil der Auftraggeber den Fehler Teil 3 zugewiesen hat. Agent 9E ist per Issue informiert. [Bericht](docs/verlauf/teil3/2027-01-01-bausaetze-in-stuecken.md).
 - **Sitzung 34, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Kein neues Urteil in Issue 53. Teil 2 steht auf `c755bb7`, geprüfter Stand siehe dort.
@@ -244,7 +246,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
 2. **Kleine Reste**, solange das Urteil fehlt: vier Teile mit 3,6 cm Luft an Kestrel und Widder (nur auf „Hoch“, in den Blender-Dateien).
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `e42b102` geprüft ist (Seeröhren, `ccd3b55`).
+3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `545e765` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -330,7 +332,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
-| PENDING | 3ZZA | `THIS` | `gates.sh` zusammen mit dem folgenden Merge | PENDING | Audit der neun Racer und neun Testgruppen am Arbeitsstand grün |
+| PENDING | 3ZZA, 3ZZB | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Audit der neun Racer und neun Testgruppen am Arbeitsstand grün |
 | 01.01. 01:55 | 3ZZA | Arbeitsstand | Prüfhalle WebGPU, sechs Ansichten alt gegen neu (`gond34.txt`, `wid34.txt`) | PASS | Rammbug geschlossen, Kolben stechen nicht durch |
 | 01.01. 01:50 | 3ZZ | `a862b6e` | `gates.sh` am Stück, CPU-Maschine | PASS | 627 von 627 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 01:36 | 3ZZ | `a862b6e` | Webhost mit Grenze 25 MiB (`/root/bin/host57.mjs`), Rennen auf `boonta`, WebGPU, „Hoch“ | PASS | 34 Bausatz-Dateien im Bau, 26 geladen, Rennen gefahren, 28,4 Bilder/s, keine Meldung. Alter Bau am selben Host: Meldung aus Issue 57 |
@@ -533,7 +535,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders
+- `THIS` 3ZZB: Merge von Teil 2 (`545e765`)
+- `f078705` 3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders
 - `a862b6e` 3ZZ: Bausätze in Stücken von höchstens 4 MiB (Issue 57)
 - `f1829fb` Bildrate auf „Ultra“ eingetragen
 - `c9aa758` Quittung für `6205641`, Rundenfahrt auf „Hoch“
