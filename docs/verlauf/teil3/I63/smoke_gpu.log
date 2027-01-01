@@ -1,0 +1,53 @@
+HEAD 2de9ef3 05:15:04
+top - 05:15:05 up 5 days, 10:47,  1 user,  load average: 18.91, 17.37, 13.50
+Tasks:  23 total,   1 running,  22 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.0 us,  0.0 sy,  0.0 ni, 99.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :  16384.0 total,  15571.9 free,    122.9 used,    712.0 buff/cache     
+tools/harness/out/game.js  22.9 MB  321 ms
+tools/harness/out/pods.js  5.0 MB  155 ms
+tools/harness/out/lineup.js  7.0 MB  196 ms
+tools/harness/out/smoke.js  2.8 MB  111 ms
+tools/harness/out/portal.js  3.5 MB  142 ms
+tools/harness/out/texWorker.js  0.1 MB  9 ms
+harness:build exit 0
+--- gpuprobe:
+{"vendor":"amd","architecture":"gcn-5","zeitmessung":true,"webgl2":"ANGLE (AMD, Vulkan 1.4.305 (AMD Radeon Pro VII (RADV VEGA20) (0x000066A1)), radv)"} · echte Karte
+gpuprobe exit 0
+##### Spielstart engine=next preset=high
+Sitzung nach 4 s
+a load=30850ms {"texMs":3564,"trackMs":1805,"terrainMs":7121,"seaMs":0,"coverMs":1047,"rockWaitMs":0,"rocksMs":2504,"totalMs":21179,"coverCount":50368,"lifeCount":59} {"init":352,"world":21794,"pods":1283}  WebGPU boonta/a calls=0 tris=0
+[37.9 s, 2 Meldungen]
+shot exit 0
+--- Zustand:
+"{\"backend\":\"WebGPU\",\"isWebGPU\":true,\"state\":\"countdown\",\"views\":1,\"granted\":{\"tex\":48,\"storage\":16,\"samplers\":16,\"dim2d\":16384},\"podJets\":2,\"backendSetting\":\"(entfallen)\",\"tris\":0,\"calls\":775}"
+[0.0 s, 2 Meldungen]
+--- Meldungen der Seite:
+info: [load] init 352 ms · world 21794 ms (textures 3564 ms, 8 photos, 0 from cache, 4 workers, jobs 281/293/312/309 ms) · pods 1283 ms
+info: [post] next: 247 Pipelines nach dem Aufwärmen (247 neu, 7393 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### Hangar-Harness pods.html (openRenderer)
+node:internal/modules/package_json_reader:314
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'playwright' imported from /root/podracer/tools/harness/pods-color-probe.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+    at packageResolve (node:internal/modules/esm/resolve:772:81)
+    at moduleResolve (node:internal/modules/esm/resolve:859:18)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v22.24.0
+pods-color-probe exit 1
+total 794
+drwxr-xr-x  2 root root      4 Jan  1 05:15 .
+drwxr-xr-x 20 root root   3721 Jan  1 05:15 ..
+-rw-r--r--  1 root root 251035 Jan  1 05:15 high_start.jpg
+-rw-r--r--  1 root root      7 Jan  1 05:15 start.log
+FERTIG 05:15:50
