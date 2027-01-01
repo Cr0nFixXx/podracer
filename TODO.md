@@ -4,6 +4,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 
 ## Grafik-Upgrade
 
+- [ ] **Skriptspeicher nach vielen Strecken:** steigt je neuer Strecke um rund 7 MB (39 → 68 MB nach fünf). Suchen mit `tools/harness/halter.mjs`. [Bericht](docs/verlauf/2027-01-01-speicher.md)
 - [ ] **103 Schritte in vier Teilen:** Reihenfolge, Abnahme und Zeiten stehen in [PLAN.PART1.md](PLAN.PART1.md) bis [PLAN.PART4.md](PLAN.PART4.md), der Fortschritt in [STATE.md](STATE.md). Diese Liste enthält nur Arbeit außerhalb des Plans oder solche, die der Plan ausdrücklich aufgreift.
 
 

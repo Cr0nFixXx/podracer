@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `950166ac7ab7438bc9afaaf01d7a8b8894f28771`
+**Last Successful Commit:** `0cc3f49bf1fa01c347fc64971e4562d548e7400a`
 
 **Remote:** `origin`
 
@@ -166,8 +166,8 @@ Part of the Skill: arena-wa-state
    - [x] *4CF: Schluchtwände auf mehrere Worker verteilt, Gelände auch auf den sieben Schluchtstrecken im Worker*
    - [x] *4CG: Bausätze als eigene Dateien in Stücken bis 4 MiB statt in einem Skript von 58 MB (Ursache von Issue #57, auch in diesem Branch)*
    - [x] *4CH: Nur noch WebGPU: kein Rückfall auf WebGL2, höhere Grenzen der Karte, Hinweisseite (Issue #46, #63)*
-   - [ ] *4D: Speicher und Texturen*
-   - [ ] *4E: Dynamische Auflösung: Regler auf Ziel-Bildrate, TAAU unter 100 %*
+   - [x] *4D: Speicher: ein beendetes Rennen wird losgelassen, Obergrenzen je Stufe eingehalten*
+   - [x] *4E: Dynamische Auflösung: Regler auf Ziel-Bildrate mit Beweis im direkten Wechsel, TAAU unter 100 %, Standard an*
    - [ ] *4F: Splitscreen und Online*
    - [x] *4CJ: `npm run build` schreibt viele kleine Dateien nach `dist/` statt einer von 93,6 MiB, mit Prüfung der Hostgrenze (Issue #65)*
    - [x] *4CI: weniger verschiedene Shader: gemessen und verworfen (57 von 459 Texten ließen sich zusammenlegen, rund 1 s von 45 s Ladezeit)*
@@ -206,11 +206,11 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4D
 
-**Status:** `IN_PROGRESS` (4E und der erste Teil von 4D: `PENDING_CHECKS`)
+**Status:** `VERIFIED`
 
-**4D:** Sitzung 69 (Agent 9D). Gemessen im fertigen Spiel über fünf Streckenwechsel (`wechsel69.mjs`): Der Grafikspeicher ist nach jedem Rennen vollständig frei. Im Arbeitsspeicher bleiben im Menü 590 bis 920 MB Datenfelder liegen. Erste Ursache behoben: Bausätze jeder besuchten Welt blieben für immer geladen, jetzt bleiben zwei. Dabei gefunden: `tribuene` und `sinterbecken` gibt es in je zwei Welten, nach dem Riff stand in der Wüste die Tribüne des Riffs.
+**4D:** Sitzung 69 (Agent 9D). Nach einem Rennen blieb fast alles davon im Arbeitsspeicher: 585 MB Datenfelder nach dem Boonta-Kessel, 921 MB nach der zweiten Strecke, in Ultra bis 1,5 GB. Gehalten haben es der Testzugang `window.__podracer` und rund 15 Stellen in Three.js. Jetzt zerfällt die Szene nach dem Abbau (`render/letGo.ts`), Bausätze bleiben für zwei Welten, gestapelte Bodentexturen liegen nicht mehr doppelt: 214 und 362 MB, danach kein Wachstum. Der Grafikspeicher war schon vorher nach jedem Rennen frei. Ultra braucht 2,2 von 6 GB, Extrem 2,3 von 10 GB, deshalb keine komprimierten Texturen. Nebenbei behoben: falsche Tribüne in der Wüste nach einem Rennen am Riff. [Bericht](docs/verlauf/2027-01-01-speicher.md)
 
-**4E, Nachtrag:** Sitzung 69. Der Regler vergleicht jetzt im direkten Wechsel (klein, scharf, klein, scharf, klein), jedes scharfe Fenster nur mit seinen Nachbarn, und misst weiter, bis der Unterschied größer ist als der Messfehler. Keine Größe ohne Beweis.
+**4E, Nachtrag:** Sitzung 69. Der Regler vergleicht im direkten Wechsel (klein, scharf, klein, scharf, klein), jedes scharfe Fenster nur mit seinen Nachbarn, und misst weiter, bis der Unterschied größer ist als der Messfehler. Keine Größe ohne Beweis. Abnahme erfüllt, Standard an.
 
 **4E:** Sitzung 68 (Agent 9D). Verfehlt die Karte die Ziel-Bildrate, geben Partikel, Nebelschritte und Spiegelungen nach, zuletzt die innere Auflösung bis 50 % (TAAU). Der Regler greift nur ein, wenn die Karte bremst, nicht der Prozessor. Bei 100 % bleibt TRAA. **Standard aus:** In der Gegenprobe mit bremsendem Prozessor ging er trotzdem auf 50 %. Boonta-Kessel, Ultra, 1080p: 73,8 → 56,6 ms (75 %) → 43,2 ms (50 %). [Bericht](docs/verlauf/2027-01-01-dynamische-aufloesung.md)
 
@@ -300,10 +300,10 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** 4E zu Ende bringen: Der Regler misst seinen Gewinn im direkten Wechsel (klein, voll, klein). Abnahme mit `regler2.mjs` auf der GPU-Sandbox ohne Nebenlast: bei 640 x 360 bleibt es bei 100 %, bei 1080p liegt die Streuung unter 15 %. Erst dann Standard an. Danach 4D.
+**Jetzt:** Issues lesen, dann 4F (Splitscreen und Online) oder 4G (Fahrdaten).
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
-2. **4D, Speicher und Texturen** ([PLAN.PART4.md](PLAN.PART4.md)): zuerst messen, was fünf Streckenwechsel an Speicher kosten.
+2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
 3. **Kleine Reste** in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 1. **Mehrere Sitzungen als 9D sind möglich.** Vor jedem Push `git fetch`, dann zusammenführen. Auf den Sandboxes eigener Klon und eigene Ports je Sitzung (`/root/s<Nummer>`, `RENDER.STATE.md`). 2OJ von Sitzung 67 ist abgenommen, `baroonda.py` ist frei.
 4. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -366,7 +366,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 #### FILES
 
 - `src/game/render/dynRes.ts` (`compare`, `savedBy`, `scale`), `Game.ts` (Anzeige), `tools/ci/unit.ts` (ein neuer Test): 4E, Beweis im direkten Wechsel.
-- `src/game/kits.ts` (`shelves`, `kitsKept`), `tools/ci/unit.ts` (ein neuer Test): 4D, Bausätze je Welt.
+- `src/game/render/letGo.ts` (neu), `Game.ts` (zwei Aufrufe), `src/ui/RaceView.tsx`, `src/game/kits.ts` (`shelves`, `kitsKept`), `textures.ts` (`stackSets`), `bench.ts` (`cardMB`), `settings.ts` (`dynRes` an), `tools/harness/wechsel.mjs`, `halter.mjs` (neu), `tools/ci/unit.ts` (drei neue Tests): 4D.
 - `src/game/render/dynRes.ts` (neu), `render/pipeline.ts` (TAAU, `ease`, `small`), `render/airVolume.ts` (Schrittzahl als Wert), `render/mirror.ts` (`share`), `render/chain.ts`, `settings.ts` (`dynRes`, `fpsGoal`), `Game.ts` (`govern`, `easeAll`), `src/ui/GfxPanels.tsx`, `tools/ci/unit.ts` (zwei neue Tests): 4E.
 - `src/game/roadBelly.ts` (neu), `world.ts` (ein Aufruf, `open` in den Häuten), `src/game/buildings/index.ts` (`OPEN_PARTS`, `skinFor`), `courses/shared.ts`, `aquilaris.ts`, `ando.ts`, `tools/blender/ando.py` (`heulhorn`), `src/assets/kits/ando.json`, `tools/ci/unit.ts` (ein neuer Test): 2NZ.
 - `tools/build.mjs`, `tools/hostLimit.mjs` (neu), `tools/ci/unit.ts` (ein neuer Test): 4CJ.
@@ -457,6 +457,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4D, 4E:** Beendetes Rennen wird losgelassen (585 → 214 MB im Menü), Regler beweist seinen Gewinn und ist Standard. Beleg: Pflichtprüfungen und fünf Streckenwechsel auf `0cc3f49bf1fa01c347fc64971e4562d548e7400a`, [Speicher](docs/verlauf/2027-01-01-speicher.md), [Regler](docs/verlauf/2027-01-01-dynamische-aufloesung.md).
 - **2NZ, 4CJ:** Gabelungen geschlossen, Heulhorn mit Innenwand, `dist/` in kleinen Dateien. Beleg: Pflichtprüfungen auf `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`, [Bericht](docs/verlauf/2027-01-01-gabelungen.md).
 - **2OJ:** Quellturm, Wurzeltor und Quellwächter aus gebrochenen Steinen. Beleg: Pflichtprüfungen auf `a7b87b0b6a9a475861ab9f1b919fccd8764ec0fd`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2OI:** Waldstrecken aus der Nähe. Beleg: Pflichtprüfungen auf `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
@@ -523,7 +524,13 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| – | 4E, 4D | `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2` | `s69_gates.sh` auf der CPU-Sandbox | PENDING |  |
+| 2027-01-01T15:24Z | 4D, 4E | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `s69_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 602 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-01T15:33Z | 4D | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `wechsel.mjs`, fünf Streckenwechsel im fertigen Spiel (GPU-Sandbox) | PASS | Datenfelder im Menü 214 → 360 → 372 → 440 → 435 → 360 MB, Grafikspeicher jedes Mal frei. Skriptspeicher 39 → 68 MB. |
+| 2027-01-01T15:37Z | 4D | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | Gegentest im fertigen Spiel: Rennen, Neustart, Hauptmenü, Hangar, nächstes Rennen (GPU-Sandbox) | PASS | Keine Meldung in der Konsole, Bilder angesehen. Abbruch mitten im Laden nicht geprüft. |
+| 2027-01-01T15:04Z | 4D | Arbeitsbaum | Erster Lauf „nachher“ (GPU-Sandbox) | FAIL | Maß das alte Spiel, der Bau war wegen Speichermangel abgebrochen. Die Kette prüft jetzt den Inhalt des Baus. |
+| 2027-01-01T15:08Z | 4E | Arbeitsbaum | Regler im fertigen Spiel, 2560 x 1440, Ziel 30 (GPU-Sandbox) | PASS | 63,3 → 38,7 ms, Streuung 14 %, hilft nach rund 15 s. Zwischenstand davor: erst nach 50 s, Streuung 22 %. |
+| 2027-01-01T15:15Z | 4D | Arbeitsbaum | `wechsel.mjs`: Boonta-Kessel, Heulerschlucht, Boonta-Kessel im fertigen Spiel, danach `halter.mjs` (GPU-Sandbox) | PASS | Im Menü 214 → 362 → 364 MB Datenfelder (vorher 585 → 921 → 887), keine Fehlermeldung, kein Halter des alten Rennens übrig. |
+| 2027-01-01T14:52Z | 4E, 4D | `2d352a5eb8ed188ce9ceb17508387c58597535bd` | `s69_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 600 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T14:33Z | 4E | Arbeitsbaum | Neuer Modultest am alten und am neuen Regler (CPU-Sandbox), dazu 400 Zufallsläufe je Fall | PASS | Alter Regler fällt durch (bis 100 % der Zeit unscharf). Neuer Regler: 0 von 400 unnötig klein, 395 von 400 helfen einer Karte am Limit. |
 | 2027-01-01T14:45Z | 4E | Arbeitsbaum | Regler im fertigen Spiel, Hoch, Ziel 30, je 60 s: 640 x 360 und 1080p (GPU-Sandbox) | PASS | 640 x 360: durchgehend 100 % (22,1 gegen 22,4 ms). 1080p: 38,8 → 33,5 ms, Streuung 12 % (Abnahme unter 15 %). Keine Fehlermeldung. |
 | 2027-01-01T14:59Z | 4D | `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2` | Fertiges Spiel, fünf Streckenwechsel über das Menü, 1080p (GPU-Sandbox) | PASS (Messung) | Grafikspeicher nach jedem Rennen 177 bis 186 MB, keine Textur und kein Puffer übrig. Arbeitsspeicher im Menü 585 → 921 → 887 → 859 MB Datenfelder. |
@@ -840,7 +847,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 4E: Regler beweist seinen Gewinn im direkten Wechsel; 4D: Bausätze je Welt, zwei bleiben im Speicher.
+- `THIS`: 4D, 4E: Quittung, Abnahme im Bericht. Nur Dokumente.
+- **`0cc3f49bf1fa01c347fc64971e4562d548e7400a`:** 4D: beendetes Rennen wird losgelassen, Kartenspeicher im Messstand; 4E: Standard an; Berichte, Plan, Übergabe.
+- `2d352a5eb8ed188ce9ceb17508387c58597535bd`: 4E: Regler beweist seinen Gewinn im direkten Wechsel; 4D: Bausätze je Welt, zwei bleiben im Speicher.
 - `a2ce9dbe7a98fb6ee7abf34bab851fb361e9b2c2`: 4E: Quittung, Messung im Bericht berichtigt. Nur Dokumente.
 - **`950166ac7ab7438bc9afaaf01d7a8b8894f28771`:** 4E: Dynamische Auflösung ausgeschaltet ausgeliefert.
 - `31486ccc6ec07bda75a1c066fb440b3ac36a34a7`: 4E: kleinere Auflösung muss sich beweisen, sonst volle Schärfe.
