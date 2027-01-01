@@ -6,6 +6,7 @@
 // Hufeisenriff: here they do not build, they let it grow. Towers of tube coral, houses of brain coral, arches over the road, light from plankton.
 // Where things stand on land follows from the track alone (`tideStands`), so land, rocks and stories keep clear of them. Looks only, the physics knows none of it.
 import * as THREE from 'three/webgpu';
+import { skinFor } from '../buildings';
 import type { Seat } from '../buildings/parts';
 import { kitPart } from '../kits';
 import { TUNNEL_SHOULDER, type Sample, type TrackData } from '../trackBuilder';
@@ -112,7 +113,7 @@ export class Gezeitenkueste extends CourseSet {
     }
     this.lamps(plan.lamp); this.fringe(); if (onCoast(td)) this.boats(); this.tubes(plan.rib); this.update(0);
   }
-  protected show(part: string, k: number): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, this.o.skins.solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
+  protected show(part: string, k: number): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, skinFor(this.o.skins, part)); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
   protected stay(m: THREE.Object3D, far: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); }
   /** a loose row of lights on both sides, closer before a bend */
   private lamps(part: string) {
@@ -128,7 +129,7 @@ export class Gezeitenkueste extends CourseSet {
       const road = s.y + s.ramp - sd * s.hw * s.bank, ground = Math.min(heightAt(p.x, p.z), heightAt(p.x + s.rx * sd * 3 * k, p.z + s.rz * sd * 3 * k)), y = Math.max(ground - 0.3 * k, road - 1.4); if (y > road + 5 || ground < y - 4.2 * k) continue;
       const key = `${part},${Math.round(p.x / 300)},${Math.round(p.z / 300)}`; let c = cells.get(key); if (!c) cells.set(key, c = { part, list: [], x: 0, z: 0 }); c.list.push(new THREE.Matrix4().compose(v3(p.x, y, p.z), new THREE.Quaternion().setFromAxisAngle(up, facing(s, sd) + (h2(j, sd + 97) > 0.5 ? Math.PI : 0) + (h2(j, sd + 98) - 0.5) * 0.7), v3(k, k * (0.75 + 0.6 * h2(j, sd + 99)), k))); c.x += p.x; c.z += p.z;
     } }
-    for (const c of cells.values()) { const K = kitPart(c.part); if (!K) return; const m = this.keep(new THREE.InstancedMesh(K.geometry, this.o.skins.solid, c.list.length)); c.list.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.name = c.part; m.castShadow = m.receiveShadow = true; this.group.add(m); this.things.push({ m, x: c.x / c.list.length, z: c.z / c.list.length, far: 900 * 900 }); }
+    for (const c of cells.values()) { const K = kitPart(c.part); if (!K) return; const m = this.keep(new THREE.InstancedMesh(K.geometry, skinFor(this.o.skins, c.part), c.list.length)); c.list.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.name = c.part; m.castShadow = m.receiveShadow = true; this.group.add(m); this.things.push({ m, x: c.x / c.list.length, z: c.z / c.list.length, far: 900 * 900 }); }
   }
   /** boats with outriggers, at anchor wherever there is water within sight of the road */
   private boats() {

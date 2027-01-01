@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 67 (Sitzung 66 arbeitet gleichzeitig, beide als Agent 9D)
+**Session Number:** 68 (Sitzung 67 hat 2OI gleichzeitig geliefert, eigener Klon)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -145,6 +145,7 @@ Part of the Skill: arena-wa-state
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
    - [x] *2OI: Waldstrecken aus der Nähe: Holz, Kalkstein, Moos und Pilze mit eigenen Stoffen statt Blech und Putz, Leuchtpilze, Stufenruine und Treibholz neu*
+   - [ ] *2NZ: Gabelungen auf Naturboden haben eine Unterseite, Heulhorn mit Innenwand, offene Schalen beidseitig (Reste aus 2NY, Issues #33, #48)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -167,6 +168,7 @@ Part of the Skill: arena-wa-state
    - [ ] *4D: Speicher und Texturen*
    - [ ] *4E: Dynamische Auflösung*
    - [ ] *4F: Splitscreen und Online*
+   - [ ] *4CJ: `npm run build` schreibt viele kleine Dateien nach `dist/` statt einer von 93,6 MiB, mit Prüfung der Hostgrenze (Issue #65)*
    - [x] *4CI: weniger verschiedene Shader: gemessen und verworfen (57 von 459 Texten ließen sich zusammenlegen, rund 1 s von 45 s Ladezeit)*
    - [x] *4FA: Splitscreen baute in jedem Bild 130 Shader neu (Issue #62)*
    - [ ] *4G: Fahrdaten*
@@ -201,9 +203,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2OI
+**Step:** 2NZ
 
 **Status:** `VERIFIED`
+
+**2NZ:** Sitzung 68 (Agent 9D). An offenen Gabelungen fehlt die Böschung absichtlich, Naturboden hatte dort deshalb keine Unterseite. Von der tieferen Bahn sah man durch Schnee und Sand hindurch, auf der Heulerschlucht auf 8,5 % des Bildes. Neu: `roadBelly.ts`, Flanken und Bauch aus dem Fels der Strecke. Heulhorn in Blender als geschlossener Körper, zehn offene Schalen beidseitig (`OPEN_PARTS`). Sieben Strecken vorher und nachher gemessen, je 100 Ansichten: Himmel 988 → 38, fernes Land 1.401 → 230 Bildpunkte. [Bericht](docs/verlauf/2027-01-01-gabelungen.md)
+
+**4CJ:** Sitzung 68 (Agent 9D). `npm run build` schrieb eine Seite von 93,6 MiB. Der Host des Auftraggebers lässt so große Dateien still weg (#57, #64), die Vorschau dieses Branches hätte kein Rennen gestartet. Jetzt 200 Dateien, 87,3 MiB, größte 4,0 MiB. Der Packer aus #65 bringt hier nichts, meine Bausätze sind seit 2KY eigen vorgepackt.
 
 **2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** eigene Stoffe für Kalkstein, Moos und Holz in der Waldwelt (`forestStuff` in `skin.ts`), Maserung längs jedes einzelnen Holzes (`grainOf` in `kits.ts`), Leuchtpilze mit freien Lamellen, Stufenruine und Treibholz neu modelliert. Gilt auch für den Kronendach-Ring. Bildzeit im Wechsel gemessen: kein Unterschied über dem Rauschen. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
@@ -285,12 +291,12 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** 2OJ, Steine an Quellturm, Wurzeltor und Quellwächter (Sitzung 67, `tools/blender/baroonda.py`). `src/game/kits.ts` ist gepusht, Issue #65 ist frei.
+**Jetzt (2NZ, 4CJ):** `s68_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates68.txt`. Dazu das fertige Spiel aus `dist/` starten (`start.mjs`). Danach abhaken, #65 beantworten und mit 4E beginnen.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
-1. **Parallel läuft Sitzung 67** (ebenfalls 9D, seit 05:44 UTC, eigener Klon `/root/s67`). Vor jedem Push `git fetch`, dann zusammenführen.
-2. **Issue #65 übernehmen:** sieben Dateien von Agent 7E, die den Bau rund 40 % kleiner machen. Nicht eilig, der Web-Bau hat hier 87,3 MiB, der Host nimmt rund 119. Vorher prüfen, ob Sitzung 67 `src/game/kits.ts` schon gepusht hat.
-3. **Reste aus 2NY** ([TODO.md](TODO.md)), danach 4D und 4E. „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
+1. **Sitzung 67 arbeitet gleichzeitig an 2OJ** (Steine an Quellturm, Wurzeltor und Quellwächter, `tools/blender/baroonda.py`, `baroonda.json`). Diese Dateien dort lassen. Vor jedem Push `git fetch`, dann zusammenführen. Auf den Sandboxes eigener Klon und eigene Ports je Sitzung (`/root/s<Nummer>`, `RENDER.STATE.md`).
+2. **4E, Dynamische Auflösung** ([PLAN.PART4.md](PLAN.PART4.md)): `TAAUNode` aus Three.js r188 statt TRAA, innere Größe über `getDrawingBufferSize` bis zum Hochrechnen verkleinern, dann Regler auf Ziel-FPS.
+3. **Danach 4D**, kleine Reste in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 4. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
 5. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte.
 
@@ -350,6 +356,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/roadBelly.ts` (neu), `world.ts` (ein Aufruf, `open` in den Häuten), `src/game/buildings/index.ts` (`OPEN_PARTS`, `skinFor`), `courses/shared.ts`, `aquilaris.ts`, `ando.ts`, `tools/blender/ando.py` (`heulhorn`), `src/assets/kits/ando.json`, `tools/ci/unit.ts` (ein neuer Test): 2NZ.
+- `tools/build.mjs`, `tools/hostLimit.mjs` (neu), `tools/ci/unit.ts` (ein neuer Test): 4CJ.
 - `src/game/buildings/skin.ts` (`forestStuff`), `src/game/kits.ts` (`grainOf`), `tools/blender/baroonda.py`, `canopy.py`, `src/assets/kits/baroonda.json`, `canopy.json`, `tools/ci/unit.ts` (zwei neue Tests): 2OI.
 - `src/game/volcano.ts` (neu), `landmarks.ts` (`volcano`), `world.ts` (`openSkin`, beidseitige Fahrbahn und Steilwände), `tools/ci/unit.ts` (ein neuer Test), `tools/harness/rueckseiten.ts` (neu), `game.ts` (ein Import): 2NY.
 - `tools/harness/shadertexte.mjs` (neu): 4CI.
@@ -437,7 +445,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
-- **2OI:** Waldstrecken aus der Nähe: Holz mit Maserung, Kalkstein, Moos und leuchtende Lamellen. Beleg: Pflichtprüfungen auf `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
+- **2OI:** Waldstrecken aus der Nähe. Beleg: Pflichtprüfungen auf `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`, [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 - **2NY:** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben. Beleg: Pflichtprüfungen auf `7b507c962439a82cde1ca3702fcaef2c318d4343`, [Bericht](docs/verlauf/2027-01-01-halbe-berge.md).
 - **4CH, 4FA:** nur noch WebGPU, Splitscreen 2.451 → 61 ms je Bild. Beleg: Pflichtprüfungen auf `6885e14e5ce0db0f29f1084604465293d3b43470`.
 - **4CI:** Shadertexte am Boonta-Kessel verglichen: 459 Texte, ohne Zahlen und Nummern noch 402 verschieden. Zusammenlegen lohnt nicht. Beleg: `tools/harness/shadertexte.mjs`.
@@ -501,6 +509,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T07:10Z | 2NZ, 4CJ | `THIS` | `s68_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T07:04Z | 2NZ | Arbeitsbaum | `node tools/ci/parallel.mjs` auf der CPU-Sandbox | PASS | 596 von 596 Modultests, alle Strecken, Pods, Typprüfung, Netztest, 495 s. |
+| 2027-01-01T07:03Z | 2NZ | Arbeitsbaum | Suche auf sieben Strecken vorher und nachher (GPU-Sandbox, Ultra, 5.007 Ansichten) | PASS | Je 100 Ansichten: Himmel 988 → 38, fernes Land 1.401 → 230 Bildpunkte. |
+| 2027-01-01T06:36Z | 4CJ | Arbeitsbaum | `npm run build` in der Agenten-Sandbox (2 GB) | PASS | 200 Dateien, 87,3 MiB, größte 4,0 MiB, 26 s. |
 | 2027-01-01T06:53Z | 2OI | `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9` | `s67_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 594 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T06:34Z | 2OI | Arbeitsbaum | Bildzeit, beide Stände gleichzeitig geladen, je 45 Bilder im Wechsel, sechs Paare je Blick (GPU-Sandbox, Ultra, 1080p) | PASS | Median der Paare: Ruine +1,2 ms, Dorf −0,7, Pilze −0,8, Fahrt +0,3. Erster Entwurf mit acht Texturzugriffen: rund +5 ms, deshalb geändert. |
 | 2027-01-01T06:22Z | 2OI | Arbeitsbaum | Typprüfung, 43 gezielte Modultests, `shaderlimits` (CPU-Sandbox), Blicke alt gegen neu auf zwei Strecken, Nacht in Stichproben (GPU-Sandbox, Ultra) | PASS | Kein Nietenmuster mehr auf Holz, aus der Fahrt unverändert. |
@@ -799,8 +811,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2OI: Quittung. Nur Dokumente.
-- **`5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`:** 2OI: Holz, Kalkstein, Moos und Pilze der Waldstrecken aus der Nähe, Stufenruine neu, zwei Tests, Bericht, Regeln.
+- `THIS`: 2NZ: Unterseite an Gabelungen, Heulhorn, offene Schalen; 4CJ: `dist/` in kleinen Dateien; 2OI: Quittung.
+- `2f6f1ed71ee63891bc21113fa81e6fa39c9de434`: 2OI: Quittung (Sitzung 67). Nur Dokumente.
+- `5e591600d7ac3dca2d7fd9f55f82da67b7e660c9`: 2OI: Holz, Kalkstein, Moos und Pilze der Waldstrecken aus der Nähe, Stufenruine neu, zwei Tests, Bericht, Regeln.
 - `b4eac73a32f79b0cc8bac1a2b3b3d78639c85635`: 2NY: Start des fertigen Spiels geprüft, Issue #65 eingetragen. Nur Dokumente.
 - **`2fa1900aa72f37e66e35464e83052aa9896b4843`:** 2NY: Quittung. Nur Dokumente.
 - **`7b507c962439a82cde1ca3702fcaef2c318d4343`:** 2NY: Fahrbahn und Steilwände beidseitig, Berichte, Regeln, Übergabe gekürzt.

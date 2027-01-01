@@ -124,7 +124,9 @@ import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfa
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
@@ -177,6 +179,9 @@ import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, norm
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { needsPrepass } from '../../src/game/render/pipeline';
+import { BELLY, needsBelly, roadBelly, ROW as BELLY_ROW } from '../../src/game/roadBelly';
+// @ts-expect-error plain JavaScript without types
+import { weigh } from '../hostLimit.mjs';
 import { defaultGfx, defaultOnline, defaultProfile, effectiveStats, liveGfx, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
@@ -8629,6 +8634,40 @@ test('splitscreen: every view of the next chain has a list of outputs of its own
   // (without it both share what three has built for the scene, and throw away each other's shaders in every picture: issue #62)
   const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(), renderer = { isWebGPURenderer: true, getDrawingBufferSize: (v: THREE.Vector2) => v.set(64, 64), getRenderTarget: () => null, backend: {} } as never, lists = (shared: boolean) => [0, 1].map(() => { const p = new NextPost(renderer, scene, new GPU3.PerspectiveCamera(), { ...PRESETS.high, engine: 'next' } as GfxSettings, { world: 'desert', sun, shared }); return (p as unknown as { scenePass: { getMRT(): { id: number } | null } }).scenePass.getMRT()?.id ?? null; });
   const [a, b] = lists(true); ok(a !== null && b !== null && a !== b, `two views: ${a} and ${b}`); eq(lists(false), [null, null], 'one view:');
+});
+
+test('road belly: every open fork on natural ground is closed from below, and nothing of it shows from above', () => {
+  // (2NZ: no embankment stands across the mouth of a fork. From the lower road one looked through the snow of the upper one, 8.5 % of the picture on the Heulerschlucht)
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let bodies = 0, courses = 0;
+  for (const t of TRACKS) {
+    const td = buildTrack(t); let here = 0;
+    td.paths.forEach((path, n) => {
+      const S = path.samples, idxs = S.map((_, i) => i).filter(i => i % 2 === 0), want = idxs.filter(i => needsBelly(S[i])), g = roadBelly(S, idxs), at = `${t.id}, path ${n}`;
+      eq(g !== null, want.length > 0, `${at}: a body where a fork is open, and only there:`); if (!g) return; here++; const p = g.getAttribute('position'), ix = g.index!.array; let v = 0;
+      for (const i of want) { // (the rows stand in the order of the road)
+        const s = S[i], x = s.x - s.rx * s.hw, z = s.z - s.rz * s.hw; while (v < p.count && Math.hypot(p.getX(v) - x, p.getZ(v) - z) > 2e-3) v++; ok(v + BELLY_ROW <= p.count, `${at}, sample ${i}: open from below`);
+        for (const side of [-1, 1]) { const q = side < 0 ? v : v + 9, foot = side < 0 ? v + 2 : v + 7, top = s.y + s.ramp - side * s.hw * s.bank; ok(Math.abs(p.getY(q) - top + 0.02) < 2e-3, `${at}, sample ${i}: the edge lies ${(p.getY(q) - top).toFixed(3)} m beside the road`); ok(Math.abs(top - p.getY(foot) - BELLY - 0.02) < 2e-3, `${at}, sample ${i}: ${(top - p.getY(foot)).toFixed(3)} m thick`); } v += BELLY_ROW;
+      }
+      let up = 0; for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]).sub(a); c.fromBufferAttribute(p, ix[i + 2]).sub(a); const m = b.cross(c), l = m.length(); if (l > 1e-4 && m.y / l > 0.5) up++; }
+      eq(up, 0, `${at}: faces that look up:`); ok(ix.length / 3 < idxs.length * 15 + 40, `${at}: ${ix.length / 3} triangles`); g.dispose();
+    });
+    bodies += here; if (here) courses++;
+  }
+  ok(courses >= 8 && bodies >= 20, `only ${bodies} bodies on ${courses} courses`);
+  // strips that rise to a wall on one side and hang over land on the other: the underside keeps its distance to the ground everywhere, also in the middle
+  const S = buildTrack(TRACKS[0]).main.samples.slice(200, 240).map(s => ({ ...s, surf: 1, gap: false, bridge: false, lake: false, openL: false, openR: false })) as unknown as Sample[], idxs = S.map((_, i) => i), rise = (s: Sample, side: number, d: number) => s.y + s.ramp - side * s.hw * s.bank + (side < 0 ? 0.28 : -0.5) * d;
+  eq(roadBelly(S, idxs, () => null), null, 'no fork, no hanging strip, no body:'); const g = roadBelly(S, idxs, (s, side) => ({ w: 5, hangs: side > 0, y: d => rise(s, side, d) }))!, p = g.getAttribute('position');
+  for (let v = 0, k = 0; k < S.length; k++, v += BELLY_ROW + (k === 1 ? 4 : 0)) for (const [j, side, d] of [[2, -1, 5], [3, -1, 3], [4, -1, 0], [5, 1, 0], [6, 1, 3], [7, 1, 5]] as const) { const gone = (d ? rise(S[k], side, d) : rise(S[k], side, 0)) - p.getY(v + j); ok(Math.abs(gone - BELLY - 0.02) < 2e-3, `row ${k}, point ${j}: ${gone.toFixed(3)} m below the ground`); }
+  const reach = Math.hypot(p.getX(0) - S[0].x, p.getZ(0) - S[0].z); ok(Math.abs(reach - S[0].hw - 5) < 1e-2, `reaches ${(reach - S[0].hw).toFixed(2)} m beside the road instead of 5`);
+});
+
+test('host: a build that the web host of the client would cut off is called out', () => {
+  // (#57, #64: the host drops files over 25 MiB and everything past about 119 MiB, without a word. Then no race starts)
+  const dir = mkdtempSync(join(tmpdir(), 'podracer-')), said: string[] = [], say = { log: (t: string) => said.push(t), warn: (t: string) => said.push(t), error: (t: string) => said.push(t) }, file = (name: string, mib: number) => { writeFileSync(join(dir, name), ''); truncateSync(join(dir, name), mib * 2 ** 20); };
+  try {
+    file('a.js', 4); file('b.json', 3); eq([weigh(dir, say).ok, said.length], [true, 1], 'a small build:'); file('c.json', 30); eq(weigh(dir, say).ok, false, 'one file too large:'); ok(said.some(t => t.startsWith('FAIL Dateigrenze: c.json')), said.join(' | '));
+    rmSync(join(dir, 'c.json')); for (let i = 0; i < 5; i++) file(`d${i}.json`, 23); eq(weigh(dir, say).ok, false, 'too much together:'); ok(said.some(t => t.startsWith('FAIL Hostgrenze')), said.join(' | '));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('volcano: the foot lies in the land on every side, no face turns its back to the road, the lava lies on the rock', () => {

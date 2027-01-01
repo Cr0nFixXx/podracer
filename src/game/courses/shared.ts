@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { skinFor } from '../buildings';
 import { COATS, dice, type BuildingSet } from '../buildings';
 import { stuff } from '../buildings/kit';
 import type { Seat } from '../buildings/parts';
@@ -69,7 +70,7 @@ export class CourseSet {
   /** a group beside a sample: +z along the road, +x to its LEFT (lat = -x), y = 0 on the road */
   frame(s: Sample, lat = 0, along = 0, y = 0) { const g = new THREE.Group(), p = beside(s, lat, along); g.position.set(p.x, s.y + s.ramp + y, p.z); g.rotation.y = Math.atan2(s.tx, s.tz); this.group.add(g); return g; }
   solid(g: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D, name: string) { const x = new THREE.Mesh(this.keep(g), m); x.castShadow = x.receiveShadow = true; x.name = name; to.add(x); return x; }
-  put(p: Piece, to: THREE.Object3D, name: string) { const out = [this.solid(p.solid, this.o.skins.solid, to, name)]; if (p.cloth) out.push(this.solid(p.cloth, this.o.skins.cloth, to, name)); return out; }
+  put(p: Piece, to: THREE.Object3D, name: string) { const out = [this.solid(p.solid, skinFor(this.o.skins, name), to, name)]; if (p.cloth) out.push(this.solid(p.cloth, this.o.skins.cloth, to, name)); return out; }
   /** height of the land over the road at a point in the frame of a sample */
   land(s: Sample) { return (x: number, z: number) => { const p = beside(s, -x, z); return Math.max(-30, this.o.heightAt(p.x, p.z) - s.y - s.ramp); }; }
   /** how loud the wind howls at a place, 0 … 1 (only where a course has something for it to howl in) */

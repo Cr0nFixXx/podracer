@@ -15,8 +15,12 @@ COATS.mesa = COATS.desert;
 const NEAR = 260, PEOPLE = 380, CAST = 120;
 
 /** One set of materials for everything that is built in a world. */
-export interface BuildingSet { solid: THREE.Material; cloth: THREE.Material; dispose: () => void }
+export interface BuildingSet { solid: THREE.Material; cloth: THREE.Material; /** the same skin seen from both sides, for parts that are open shells (`skinFor`) */ open?: THREE.Material; dispose: () => void }
 export function buildingSet(theme: string): BuildingSet { const atlas = signAtlas(LETTERS[theme] ?? LETTERS.desert), solid = buildingSkin(theme, atlas), cloth = clothSkin(theme === 'crystal' ? 0.55 : 0); return { solid, cloth, dispose: () => { atlas.dispose(); solid.dispose(); cloth.dispose(); } }; }
+/** Parts from Blender that are open somewhere: a cap of grass, teeth of an excavator, a hood. Found with tools/harness/rueckseiten.ts (2NZ, 2027-01-01): the racer passes
+ *  them from the side they have no face on, and sees the sky through them. Both sides cost nothing here, every kind of part is a mesh of its own anyway. */
+export const OPEN_PARTS: ReadonlySet<string> = new Set(['kreidegrat', 'kreidenadel', 'schalenhaus', 'schieferzahn', 'grubenzahn', 'schaufelrad', 'krantor', 'Schmelzrinne', 'Rührwerk', 'Hebewerk']);
+export const skinFor = (skins: Pick<BuildingSet, 'solid' | 'open'>, part: string): THREE.Material => (OPEN_PARTS.has(part) ? skins.open ?? skins.solid : skins.solid);
 /** how finely the pieces along the road are built, by the geometry setting */
 export const pieceQuality = (geometry: number) => (geometry >= 3 ? 0.85 : geometry >= 2 ? 0.62 : 0.4);
 

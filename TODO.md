@@ -26,7 +26,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Bögen:** Die gepolsterte Bogenhöhe an der Pod-Mitte durch eine seitliche Abfrage je relevanter Hüllenecke ersetzen, falls sich dabei die tatsächlichen Bogenprofile konsistent nachbilden lassen. [Kontaktmodell](src/game/physics.ts)
 - [ ] **Weitere Bauteile der Waldstrecken aus der Nähe:** Pfahlhaus, Wurzeltor, Quellwächter und Quellturm haben seit 2OI den richtigen Stoff, aber noch die glatten Formen von 2OA. Nächste Aktion: `quaderring` und die Kisten darin durch `kranz` und `bruch` ersetzen, mit `teile.sh` und `packen.sh` aus `/root/bin/s67` einsetzen, dann `kost.sh`.
 - [ ] **Freies Land auf den übrigen 16 Strecken:** erst nach dem Go zu Issue #39. Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, in `TrackDef.free` eintragen. Je Strecke eine Liste zerbrechlicher und fester Bauten wie `FRAGILE` und `BODY` in `baroonda.ts`, sonst endet das Land vor jedem Bau (`courseBlocks`).
-- [ ] **Reste halber Flächen (2NY):** Rührwerk und Schmelzrinne auf Magma-Inferno, Blasenturm am Methan-Derby, Kreidegrat und Kreidenadel auf Aquilaris, Naturboden der höheren Bahn an Gabelungen (`howler:3`, `mosespa:1`, `executioner:2`). [Bericht](docs/verlauf/2027-01-01-halbe-berge.md)
+- [ ] **Reste halber Flächen (2NZ):** Wegweiser der Mos-Espa-Arena (eine Ansicht, 0,5 % des Bildes), Blasenturm am Methan-Derby (0,1 %), Randstreifen an je einer Stelle von Hufeisenriff und Heulerschlucht. [Bericht](docs/verlauf/2027-01-01-gabelungen.md)
 - [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen am aktuellen Netz eingrenzen, bei Bestätigung die Deckfläche schließen. Die Abwurfkante des Kronendach-Rings ist seit 2OB gemauert, angesehen am 01.01.2027. [Streckenmesh](src/game/trackMesh.ts)
 
 ## Mehrspieler und Betrieb
@@ -34,7 +34,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Stockender Host:** Die Gegner-Simulation gegen längere Renderpausen des Hosts absichern. `SnapBuffer` extrapoliert maximal 250 ms. [Netzmodell](docs/adr/0004-splitscreen-und-online.md)
 - [ ] **Splitscreen:** Doppelte Zeichenarbeit pro Ansicht reduzieren. Für Kaskaden und dynamische Oberflächen ist eine getrennte Zustandsverwaltung nötig, bevor die Sperren in `Game.splitGfx` entfallen können.
 - [ ] **Webbetrieb:** Für öffentliches Hosting die Bereitstellung des statischen Builds und eines TLS-gesicherten WebSocket-Endpunkts festlegen. [Relay](server/relay.mjs)
-- [ ] **Baugröße (Issue #65):** sieben Dateien aus `arena-dev-Part3-B_CLAUDE_7E` übernehmen, der Host des Auftraggebers nimmt rund 119 MiB an. Stand hier 87,3 MiB.
+- [ ] **Baugröße:** `dist/` hat 87,3 MiB, der Host nimmt rund 119 (`npm run build` warnt ab 108). Ein Packer wie bei Agent 7E (#65) müsste zuerst das Format „2:“ lernen.
 - [ ] **Ladezeit:** Seit 4CB rund halbiert, das Ziel (unter 12 s auf dem Zielrechner) ist nicht nachgemessen. Größte Posten seit 4CF: Shadertexte schreiben (7 bis 10 s auf der Sandbox), Texturen (7 bis 8 s), Strecke und Schluchten (5 bis 8 s), Racer bauen (4 s). [Bericht](docs/verlauf/2026-12-30-ladezeit.md)
 
 ## Optionen ohne Umsetzungsbeschluss

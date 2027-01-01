@@ -116,6 +116,9 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 ### Nichts ist halb, nichts schwebt (2NY, 01.01.2027)
 
+- **Wo eine Gabelung offen ist, hat Naturboden einen Bauch** (2NZ, 01.01.2027): `roadBelly.ts` schließt Flanken und Unterseite bis zur Außenkante der Randstreifen. Die Böschung fehlt dort absichtlich, sie stünde quer über der Einmündung.
+- **Bauteile, die irgendwo offene Schalen sind,** stehen in `OPEN_PARTS` (`buildings/index.ts`) und werden beidseitig gezeichnet. Hohlkörper, in die man hineinsieht, bekommen in Blender eine Innenwand aus **einem geschlossenen** Körper: Eine offene Haut dreht `recalc_face_normals` nach außen. Die Matrix von `put` darf nicht spiegeln, sonst ist das Teil umgestülpt.
+- **`rueckseiten.ts`, bekannte Fehlalarme:** `nearGround`, `snowDeck`, `intakeProjectors` und Posten ohne Namen. Werte zweier Läufe nur bei gleichem Abstand vergleichen.
 - **Nach jeder neuen Landschaftsform `backsides` laufen lassen** (`tools/harness/rueckseiten.ts`, Aufruf in der ersten Zeile der Datei, rund 90 s je Strecke). Es meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel sieht.
 - **Ein Berg bekommt seinen Fuß aus dem Land**, nicht aus der Höhe in seiner Mitte. Der äußerste Ring liegt rundum darunter (`volcano.ts`).
 - **Platten ohne Rückseite nur mit `openSkin`:** Brücken, Brüstungen, Türme. `road` und `cliff` sind beidseitig, gesetzt am Ende von `buildWorld`, weil Tunnel Kopien mit eigenen Seiten machen.

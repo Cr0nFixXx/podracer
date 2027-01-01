@@ -83,7 +83,8 @@ Die Auswahl, beide Hangars, Steuerung, Grafik und Bestzeiten speichert der Brows
 
 | Befehl | Ergebnis |
 |---|---|
-| `npm run build` | `dist/index.html` mit eingebetteten Ressourcen für den Offline-Start |
+| `npm run build` | Ordner `dist/` für einen Webserver, Dateien bis 4 MiB; lokal mit `npm run preview` ansehen |
+| `npm run build -- --einzeldatei` | eine einzige `dist/index.html` für den Offline-Start (über 90 MiB) |
 | `npm run build:web` | Ordner `build/` für einen Webserver; lokal mit `npm run preview:web` ansehen |
 | `npm run check` | TypeScript, Unit-Tests, Pod-Audit, Streckensimulation und Relay-Test |
 | `npm run harness:build` | Browser-Prüfseiten in `tools/harness/out/` |

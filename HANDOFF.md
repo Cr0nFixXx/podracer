@@ -18,11 +18,11 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 67):** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
+**Zuletzt (Sitzung 68):** Gabelungen auf Naturboden haben eine Unterseite (2NZ), `npm run build` schreibt kleine Dateien für den Host (4CJ), [Bericht](docs/verlauf/2027-01-01-gabelungen.md). **Sitzung 67:** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
 
 **Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 
-**Als Nächstes:** Issues lesen, sie gehen vor. Dann die Reste aus 2NY in [TODO.md](TODO.md), danach 4D und 4E in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
+**Als Nächstes:** Issues lesen, sie gehen vor. Dann 4E und 4D in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
 
 | Datei | Inhalt |
 |---|---|
@@ -67,7 +67,7 @@ Nur der Sitzungsbranch ist für Pushes freigegeben (`Claude_part3_base` wurde am
 ## Arbeiten in der Sandbox
 
 1. Vor jedem langen Renderlauf committen und pushen. Am 24.12. fiel die Sandbox bei Testbildern wegen Speichermangel aus.
-2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte). **Kein Einzeldatei-Bau mehr** (Issue #42): gebaut wird mit `npm run build:web`. Das geht dem Hinweis auf `npm run build` in `CLAUDE.md` vor.
+2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte). **Kein Einzeldatei-Bau mehr** (Issue #42): `npm run build` schreibt viele kleine Dateien nach `dist/`, `npm run build:web` dieselben nach `build/`. Das geht dem Hinweis auf eine Einzeldatei in `CLAUDE.md` vor.
 3. Nach einem Neustart kann `.git` fehlen. Dann flach klonen (`--depth 5`), nur den Ordner `.git` übernehmen und mit `git status` vergleichen.
 
 ## Wegweiser

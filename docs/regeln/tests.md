@@ -11,7 +11,7 @@ npm run build:web
 npm run check:net
 ```
 
-**Kein Einzeldatei-Bau mehr** (Auftraggeber, Issue #42, 30.12.2026): `npm run build` gehört nicht mehr zur Freigabe, die Datei wuchs auf 73 MB. Gebaut und geprüft wird `npm run build:web` mit einzelnen Assets. Das Skript bleibt für Umgebungen, die `dist/index.html` erwarten.
+**`npm run build` baut dasselbe wie `build:web`, nur nach `dist/`** (4CJ, 01.01.2027, Issue #65). `dist/` ist die Vorschau der Sitzung, und der Host des Auftraggebers lässt Dateien über 25 MiB und alles jenseits von rund 119 MiB still weg. `hostLimit.mjs` meldet das am Ende des Baus. Die Einzeldatei (Issue #42) gibt es nur noch mit `npm run build -- --einzeldatei`.
 
 **Bausätze sind im Web-Bau eigene Dateien** (4CG, Issue #57, 01.01.2027): [kitAssets.mjs](../../tools/kitAssets.mjs) teilt sie in Stücke von höchstens 4 MiB, [kitFile.ts](../../src/game/kitFile.ts) setzt sie im Spiel zusammen. Vorher lag alles in einem Skript von 58 MB, und manche Webhosts nehmen so große Dateien nicht an. Nach Änderungen daran eine Strecke im fertigen Bau laden (`runde.mjs`), der Prüfstand benutzt die Daten direkt.
 
@@ -21,7 +21,8 @@ npm run check:net
 | `npm run harness:build` | Fünf HTML-Prüfseiten mit Skripten sowie `texWorker.js` in `tools/harness/out/`. Das Bauen allein führt keine Browserprobe aus. |
 | `npm run build:web` | Web-Build in `build/`, mit `npm run preview:web` oder `npm run server` ausliefern. |
 | `npm run check:net` | Temporärer Relay, drei Verbindungen, Beitritt, Nachrichten, Uhr, Raumsperre, Verlassen und HTTP. Erlaubt HTTP 404 ohne Web-Build. **Nach** `build:web` im Ergebnis ausdrücklich HTTP 200 verlangen. |
-| `npm run build` | Offline-Datei `dist/index.html`. Auf einer kleinen Maschine bei Bedarf `GOMAXPROCS=2 npm run build`. |
+| `npm run build` | Wie `build:web`, aber nach `dist/`, mit Prüfung der Hostgrenze. 26 s auf einer Maschine mit 2 GB. |
+| `npm run build -- --einzeldatei` | Offline-Datei `dist/index.html`, über 90 MiB. Auf einer kleinen Maschine bei Bedarf `GOMAXPROCS=2`. |
 
 Die [GitHub-Action](../../.github/workflows/check.yml) läuft bei Pushes auf `dev`, PRs nach `main` und manuellem Start. Sie prüft `check` und beide Produktionsbuilds. Der optionale WebGPU-Job läuft nur bei manueller Auswahl und darf fehlschlagen. Ein Push auf einen Sitzungsbranch löst nicht automatisch die vollständige Abnahme aus.
 
@@ -110,7 +111,7 @@ Unter Linux braucht Chromium für WebGPU genau `--enable-features=Vulkan --use-a
 
 Bildproben auf der Grafikkarte des Auftraggebers **nicht** mehr anfordern (Vorgabe 25.12.2026). Leistung wird erst im Optimierungsteil gemessen, bis dahin meldet er starke Einbrüche selbst.
 
-**Güteklassen der Texturen:** `npm run build && node tools/harness/klassen.mjs` startet die Einzeldatei als Datei, vom Server ohne `hq/` und mit `hq/`.
+**Güteklassen der Texturen:** `npm run build -- --einzeldatei && node tools/harness/klassen.mjs` startet die Einzeldatei als Datei, vom Server ohne `hq/` und mit `hq/`.
 
 ### Fahrbahnränder messen
 

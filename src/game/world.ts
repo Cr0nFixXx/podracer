@@ -10,6 +10,7 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, useCourseTones } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { roadBelly, type Rim } from './roadBelly';
 import { endRocks, spurNiches, spurRocks, wallEnds, wallFades, wallSpurs, type EndShape, type Spur, type WallEnd } from './wallEnds';
 import { isCut } from './canyon';
 import { butte } from './landRim';
@@ -774,6 +775,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       mk(wp, wu, wi, dry ? stoneMat : wallMat, true); // (laid on in metres: on a wall of ledges the picture of the wall was drawn out into slanting stripes)
     }
 
+    // 2NZ: where a fork opens there is no embankment. The natural ground gets a body of rock there, or one looks through it from the lower road
+    { const rim: Rim = (q, side) => { const w = edgeStrips.get(q)?.w[side > 0 ? 1 : 0] ?? 0; if (w <= 0) return null; const lat = side * (q.hw + w + 0.5); return { w, y: d => edgeY(q, side, d), hangs: edgeY(q, side, w) - heightAt(q.x + q.rx * lat, q.z + q.rz * lat) > 1.2 }; };
+      const belly = roadBelly(S, idxs, rim); if (belly) batcher.addStrip(belly, wallMat, 5400, false); }
+
     // ---- sculpted chasm cliff faces + structural steel deck abutments at every jump gap ----
     for (let i = 0; i < n - 1; i++) {
       const a = S[i], b = S[i + 1];
@@ -925,7 +930,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = buildCourse({ td, river, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, vaultIce: () => caveRock.ice ?? caveRock.flat(), carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ td, river, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: { ...builds, open: openSkin }, stone: stoneMat, vaultIce: () => caveRock.ice ?? caveRock.flat(), carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const umland = dry ? new Umland({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: false }, (ra, rb) => skylightsOf(td, td.main, ra, rb)) : null; if (umland) { group.add(umland.group); disposables.push(umland); }
   const landRock = surfaceMaterial(rockTex, {

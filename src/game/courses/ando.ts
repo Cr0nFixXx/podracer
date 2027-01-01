@@ -13,6 +13,7 @@ import { kitPart } from '../kits';
 import { vaultDepth } from '../iceVaults';
 import { DAYLIGHT } from '../render/glacier';
 import { TUNNEL_SHOULDER, tunnelProfile, type Sample, type TrackData } from '../trackBuilder';
+import { skinFor } from '../buildings';
 import { beside, h2, overRoad, reach, v3, type Input, type Place } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -109,7 +110,7 @@ export class AndoWorks {
   readonly group = new THREE.Group(); private readonly gone: { dispose(): void }[] = []; private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly sails: { m: THREE.Object3D; speed: number; from: number }[] = []; private readonly kites: Kite[] = []; private readonly tops: { s: Stand; p: THREE.Vector3 }[] = [];
   constructor(o: Input) {
     const { td, heightAt } = o, S = td.main.samples, solid = o.skins.solid; this.group.name = 'Werke im Eis'; if (!onAndo(td)) return;
-    const show = (part: string, k: number, to: THREE.Object3D = this.group) => { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+    const show = (part: string, k: number, to: THREE.Object3D = this.group) => { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, skinFor(o.skins, part)); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
     const keep = (m: THREE.Object3D, x: number, z: number, far: number) => this.things.push({ m, x, z, far: far * far });
     for (const s of standsOf(td)) {
       const m = show(s.part, s.k); if (!m) continue; const q = S[s.i], road = q.y + q.ramp - s.side * q.hw * q.bank, r = s.r * 0.6, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
