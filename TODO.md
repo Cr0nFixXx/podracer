@@ -17,7 +17,6 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 ## Gegner und Strecken
 
 - [ ] **Höhlenabzweige:** Die Zielwahl in [aiInputs](src/game/physics.ts) für `howler:3`, `jungle:3`, `canopy:4/5` und `ashfall:4` verbessern. `entryAlt` greift nur bei `br.alt`. Erfolg ist die tatsächliche Durchfahrt, nicht allein das Erreichen der Mündung am Ende.
-- [ ] **Zeitgewinn:** Der Riffsteg von `reef` bringt 1,8 s, Entwurfsziel sind 2 bis 5 Sekunden (gemessen 01.01.2027 mit `routes.ts`, alle anderen Wege von `reef` und `jungle` liegen bei 2,4 bis 5,3 s). Die strengeren Entwurfswerte nicht mit den [CI-Grenzen](docs/regeln/strecken.md) verwechseln.
 - [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. `howler` fehlt noch ein Abwurf. Plätze sucht `tools/ci/spruenge.ts <strecke> abwurf`. [TrackDef](src/game/data.ts)
 
 ## Kollision und Darstellung

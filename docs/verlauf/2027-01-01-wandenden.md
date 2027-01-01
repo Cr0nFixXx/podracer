@@ -38,4 +38,4 @@ Pflichtlauf auf `046724b` bestanden: 586 Modultests, alle Strecken, Netztest. Ge
 ## Was dabei auffiel
 
 - **Wände, die an einer Sprungkante in voller Höhe aufhören,** zählen nicht als auslaufendes Ende und sehen aus wie zuvor.
-- **Zeitgewinn der Nebenwege, nebenbei gemessen:** Dschungelfluss 2,9 / 5,3 / 3,4 s, Hufeisenriff 1,8 / 4,1 / 3,9 / 2,4 / 5,0 s. Nur der Riffsteg liegt noch unter dem Entwurfsziel von 2 s.
+- **Zeitgewinn der Nebenwege, nebenbei gemessen:** Dschungelfluss 2,9 / 5,3 / 3,4 s, Hufeisenriff 1,8 / 4,1 / 3,9 / 2,4 / 5,0 s. Nur der Riffsteg lag unter dem Entwurfsziel von 2 s, seit 2PE bringt er 2,3 s.

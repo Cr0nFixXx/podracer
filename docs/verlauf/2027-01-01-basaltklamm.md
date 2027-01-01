@@ -1,6 +1,6 @@
 # Basaltklamm, Weitsprung der Heulerschlucht, Licht in der Grube
 
-01.01.2027, Schritte 2NX, 2LZF und 2QE, Sitzung 64 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · davor: [Wandenden und Rinnenfels](2027-01-01-wandenden.md).
+01.01.2027, Schritte 2NX, 2LZF, 2QE und 2PE, Sitzung 64 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · davor: [Wandenden und Rinnenfels](2027-01-01-wandenden.md).
 
 ## Ergebnis
 
@@ -14,6 +14,7 @@ Links vorher, rechts jetzt: Basaltklamm auf Magma-Inferno, Wand am Aschefall-Spr
 | Heulerschlucht-Sprint | Zwei Sprünge über 44 und 48 m | Dazu ein Weitsprung über 118 m bei 62 % der Strecke |
 | Henker-Sprint | Fahrbahn in der Grube schwarz | Lampenschein auf der Bahn, einzelne Lampen bleiben tot. Mittlere Helligkeit der Fahrbahn 15,7 → 25,7 und 19,1 → 48,9 (von 255) |
 | Malastare-100-Sprint, Methan-Derby | Lichtflecken unter den Tunnellampen waren gebaut, aber unsichtbar | Sichtbar |
+| Hufeisenriff-Sprint | Der Riffsteg brachte nur 1,8 s | 2,3 s, der Steg ist 29 m kürzer |
 
 ![Weitsprung der Heulerschlucht, Säulenreihe auf Magma-Inferno](2027-01-01-basaltklamm/spruenge.jpg)
 
@@ -27,7 +28,7 @@ Zwei frühere Versuche scheiterten: Bei 78 % halbierte sich das Pulverschneefeld
 
 ## Was es kostet
 
-Radeon Pro VII, Ultra, 1080p, neue Felsen im Wechsel an und aus, an Ort und Stelle gemessen (vor der letzten Ersparnis bei den Säulen):
+Radeon Pro VII, Ultra, 1080p, neue Felsen im Wechsel an und aus, an Ort und Stelle gemessen:
 
 | Stelle | ohne | mit |
 |---|---:|---:|
@@ -35,7 +36,11 @@ Radeon Pro VII, Ultra, 1080p, neue Felsen im Wechsel an und aus, an Ort und Stel
 | Aschefall-Sprint, Wand bei 31 % | 34,4 ms | 34,5 ms |
 | Malastare-100-Sprint, Wandende | 46,5 ms | 46,6 ms |
 
-Die Säulen schalten seitdem bei 55 % der üblichen Entfernung auf die gröbere Stufe. Auf einer RTX 4090 ist nichts gemessen.
+Danach schalten die Säulen schon bei 55 % der üblichen Entfernung auf die gröbere Stufe. Das spart ein Drittel der Dreiecke (12,4 → 8,1 Mio. über alle Durchgänge), aber keine messbare Bildzeit: 34,8 → 36,5 ms, weiter rund 1,7 ms. Auf einer RTX 4090 ist nichts gemessen.
+
+## Geprüft
+
+Pflichtlauf auf `60ef095` bestanden: 587 Modultests, alle Strecken, Netztest. Säulen und Grube bei Tag und Nacht sowie auf WebGL2 als Standbild gesehen. Den Weitsprung hat ein Gegner im Prüflauf geflogen, noch kein Mensch.
 
 ## Wie es gebaut ist
 
