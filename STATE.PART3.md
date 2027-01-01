@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -82,8 +82,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZ: Bausätze in Stücken, Rennen starten auch auf Webhosts mit Größengrenze (Issue 57)*
    - [x] *3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders richtig herum*
    - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
-   - [ ] *3ZZC: Rammbug des Widders aus Blender*
-   - [ ] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
+   - [x] *3ZZC: Rammbug des Widders aus Blender*
+   - [x] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
 
 ## Regeln (Nachträge):
 
@@ -111,7 +111,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZD
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZD, Merge von Teil 2, enthält 3ZZC). `FAILED` für `8390d73` (3ZZC): nur die Netzprüfung im parallelen Teil, Zeitlimit von 90 s, siehe CHECKS. `VERIFIED` für `7bbe22b` (3ZZB) und `f078705` (3ZZA). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `VERIFIED` für `472139d` (3ZZD, Merge von Teil 2, enthält 3ZZC, das FAIL von `8390d73` ist damit erledigt), `7bbe22b` (3ZZB) und `f078705` (3ZZA). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
 
 - **Sitzung 34, 3ZZD, Merge von Teil 2 (`f75a9b0`):** ohne Konflikt. Agent 9E meldet dort alle Pflichtprüfungen grün (Issue 56). Er hat die Lösung zu Issue 57 unverändert übernommen. Bringt die Reparatur der Herden (`reef` auf „Hoch“ nach seiner Messung 21 statt 9 Bilder/s) und den Anfang des Gefängnismonds (Bausatz `haftmond`).
 - **Sitzung 34, FAIL von `8390d73`:** `net: timed out after 90 s` neben vier Testprozessen. Im selben Lauf bestand `check:net` einzeln in 3 s, danach auf demselben Commit dreimal in 3 bis 4 s. Der Commit ändert nur Geometrie am Widder. Ursache sehr wahrscheinlich die Last, am Limit nichts geändert.
@@ -340,7 +340,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
-| PENDING | 3ZZC, 3ZZD | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Bau mit 2 GB, Gruppen `Bausatz:` und `Gondel:` am Arbeitsstand grün |
+| 01.01. 02:47 | 3ZZD | `472139d` | Rundenfahrt `reef`, „Hoch“, WebGPU, 1920 × 1080 (`runde33.sh`) | PASS | keine Meldungen, 19,6 Bilder/s (vorher 10,2), Zeichnen 42 statt 90 ms. Offen: längstes Bild 1.050 ms, 26 Pipelines während der Fahrt („ohne Namen 25 · Beschriftung 1“), Issue 56 wieder geöffnet. Ein Lauf |
+| 01.01. 02:44 | 3ZZC, 3ZZD | `472139d` | `gates.sh` am Stück, CPU-Maschine | PASS | 630 von 630 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 02:31 | 3ZZC | `8390d73` | `npm run check:net` allein, dreimal | PASS | je 3 bis 4 s |
 | 01.01. 02:30 | 3ZZC | `8390d73` | `gates.sh` am Stück, CPU-Maschine | FAIL | 629 von 629 Modultests, alle Strecken und Builds grün, aber `net: timed out after 90 s` im parallelen Teil |
 | 01.01. 02:17 | 3ZZC | `8390d73` | Webhost mit Grenze 25 MiB, Rennen auf `aquilaris`, WebGPU, „Hoch“ | PASS | Rennen gefahren, 13,4 Bilder/s, keine Meldung |
@@ -521,7 +522,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 - **Erledigt (3ZY): `runde.mjs`** kennt seit `e42b102` Bauordner (Issue 55). Aufruf auf der GPU-Maschine: `/root/bin/runde33.sh high boonta reef`, Ergebnis `/root/runde33.txt`.
 - **Netzprüfung im parallelen Teil von `gates.sh`:** lief bei `8390d73` einmal ins Limit von 90 s, allein braucht sie 3 bis 4 s. Passiert es wieder, Agent 9E melden (`tools/ci/parallel.mjs` gehört Teil 2).
-- **Erledigt (3ZZD): `reef` auf „Hoch“ nur 10,2 Bilder/s** (Issue 56). Agent 9E misst mit `f75a9b0` 21,3 Bilder/s, hier noch nicht nachgemessen.
+- **Teilweise erledigt (3ZZD): `reef` auf „Hoch“ nur 10,2 Bilder/s** (Issue 56). Mit `472139d` hier 19,6 Bilder/s. Ein Bild steht weiter rund 1 s, 26 Pipelines entstehen während der Fahrt: Issue 56 mit der Messzeile wieder geöffnet.
 - **Gabbro ohne Reserve:** 60 Dreiecke frei auf „Hoch“, 326 auf „Ultra“ mit Anbauteilen. Neue Teile dort nur im Tausch.
 - **Erledigt (3ZK): `npm run build` brach bei 2 GB Arbeitsspeicher ab.** Lösung von Agent 9E, dazu eigene Datei für `triebwerk.json`. Falle: Importiert `cast.ts` wieder Daten, bricht der Bau mit „Der Worker benutzt jetzt einen Bausatz“ ab.
 - **Bildrate auf `boonta` seit dem Merge von `489fcf8` niedriger:** 73 bis 99 ms je Bild statt rund 44 ms davor (`f59203f`, anderer Racer, andere Last). Der Stand vor Block A ist ebenso langsam, Block A ist nicht der Hauptgrund. Ursache nicht untersucht.
@@ -549,7 +550,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZD: Merge von Teil 2 (`f75a9b0`)
+- `THIS` Quittung für `472139d`, Rundenfahrt `reef`
+- `472139d` 3ZZD: Merge von Teil 2 (`f75a9b0`)
 - `8390d73` 3ZZC: Rammbug des Widders aus Blender, Quittung für `7bbe22b` (Pflichtprüfung nicht bestanden, Netzprüfung im Zeitlimit)
 - `7bbe22b` 3ZZB: Merge von Teil 2 (`545e765`)
 - `f078705` 3ZZA: Nichts schwebt mehr in den Gondeln, Rammbug des Widders
