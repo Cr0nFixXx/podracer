@@ -4,6 +4,7 @@
 #                             broken edges fit into each other, four of them are the brakes: when they open, the crack gapes
 #   CODEX-01       bound      a book: blocks of thin leaves between bands of brass round a short core, a smooth binding with fittings and clasps. Three
 #                             leaves lie on each other on either shoulder and fan out one after another
+#   GPT-01         cold       a cold vessel in a basket of bent cooler tubes, like a transformer. Four doors of corrugated sheet, evaporator coils inside
 #
 # Runs in the namespace of triebwerk.py, after schwingen.py: it needs `part`, `both` (block_b.py) and `voll`, `fuss`.
 C_FAR = {}
@@ -718,6 +719,241 @@ for _s, _t in ((1, '1'), (-1, '2')):
 
 C_FAR.update(codex_kern=2400, codex_technik=260, codex_kufe=60, codex_bug1=90, codex_bug2=90, codex_ruecken=70, codex_bauch=90, codex_schliesse1=70, codex_schliesse2=70, codex_heck=80, codex_heckboden=70, codex_deckel1=130, codex_deckel2=130,
              codex_blatt1=90, codex_blatt2=90, codex_seite1=90, codex_seite2=90, codex_lenk1=80, codex_lenk2=80, codex_ruder=40)
+# ================================================================ GPT-01: cold
+GPT = rund((-2.88, 0.74), (-2.20, 0.975), (-1.64, 1.085), (-0.76, 1.200), (0.60, 1.262), (1.86, 1.262), (2.78, 1.195))
+TUER = (14.5, 75.5, 104.5, 165.5)   # borders of the doors, degrees from the top
+
+
+class Welle(Skin):
+    """corrugated: `n` ridges between two angles, they run out towards both ends"""
+
+    def __init__(self, mid, half, n, up, z, *st):
+        self.mid, self.half, self.n_, self.up, self.z, self.st = mid, half, n, up, z, st
+
+    def r(self, a, z):
+        q, d = super().r(a, z), (a - self.mid + 180) % 360 - 180
+        if abs(d) < self.half:
+            e = min(1.0, max(0.0, (z - self.z[0]) / 0.22), max(0.0, (self.z[1] - z) / 0.22))
+            q += self.up * e * abs(sin(math.pi * self.n_ * (d / self.half + 1) / 2)) ** 0.85
+        return q
+
+
+@part
+def gpt_kern():
+    """Two rows of blades, a polished cold vessel, round it a basket of bent tubes between two headers, a short burner and a finned barrel."""
+    c = by(20, 46, 76)
+    put(lathe([(1.030, 2.02), (1.030, 2.78), (1.046, 2.89), (1.082, 2.955), (1.124, 2.955), (1.160, 2.89), (1.166, 2.76), (1.112, 2.72), (1.070, 2.02)], c, None, True), 'steel', 'anodised', 0.004 if Q else 0)
+    for z in (2.52, 2.28):
+        ring(1.060, 1.120, z - 0.015, z + 0.015, 'steel', 'polished', c, 0.003)
+    comb(1.064, 1.112, 2.32, 2.48, 48, 0, t=0.008, alloy='graphite')
+    bolted(0.58, 1.125, 2.00, 0.062, 40, 'steel', 'graphite', None, c)
+    put(lathe([(0, 1.97), (0.700, 1.97), (0.795, 1.88), (0.835, 1.64), (0.835, -0.42), (0.795, -0.64), (0.700, -0.73), (0, -0.73)], c), 'steel', 'polished')
+    for z in (1.30, 0.60, -0.10):   # straps of the vessel
+        ring(0.820, 0.866, z - 0.034, z + 0.034, 'steel', 'graphite', c, 0.004)
+        for s in SIDES if Q else ():
+            put(box(0.090, 0.070, 0.050, S_(s * 90) @ T(0, 0.885, z)), 'steel', 'titan', 0.004)
+            put(rod(0.011, 0.16, S_(s * 90) @ T(0, 0.895, z) @ TOX, 8), 'chrome', 'polished')
+    # the basket
+    for z in (1.755, -0.565):
+        put(hoop(0.925, 0.046, T(0, 0, z), c, by(5, 8, 12)), 'copper', 'own')
+        for i in range(by(6, 12, 12)):
+            put(box(0.060, 0.110, 0.050, S_(i * 360 / by(6, 12, 12) + 15) @ T(0, 0.850, z)), 'steel', 'graphite')
+    n = by(24, 48, 48)
+    for i in range(n):
+        a = (i + 0.5) * 360 / n
+        m = abs((a + 180) % 360 - 180)
+        if m < 11 or m > 169 or abs(m - 45) < by(9, 11, 11) or abs(m - 135) < by(9, 11, 11):   # (room for the mains and for four bays)
+            continue
+        put(tube([P_(a, 0.930, 1.755), P_(a, 1.095, 1.600), P_(a, 1.105, -0.410), P_(a, 0.930, -0.565)], by(0.034, 0.029, 0.029), None, by(4, 7, 11), by(0.02, 0.085, 0.085)), 'steel' if i % 6 else 'copper', 'titan' if i % 6 else 'brass')
+    for z in (1.18, 0.595, 0.01):   # hoops that keep the tubes apart
+        for a0, a1 in ((12, 33), (57, 123), (147, 168), (192, 213), (237, 303), (327, 348)):
+            sector(a0, a1, 1.118, 1.134, z - 0.022, z + 0.022, 'steel', 'graphite', 0, by(2, 6, 10))
+    for a in (34.5, 55.5, 124.5, 145.5, 214.5, 235.5, 304.5, 325.5):   # posts of the bays, the hoops and the sheets hang on them
+        put(box(0.030, 0.300, 0.060, S_(a) @ T(0, 0.980, 1.18)), 'steel', 'graphite')
+        put(box(0.030, 0.300, 0.060, S_(a) @ T(0, 0.980, 0.01)), 'steel', 'graphite')
+    # mains on the back, a beam below
+    for x, r, key, alloy in ((-0.090, 0.050, 'steel', 'polished'), (0.090, 0.050, 'copper', 'own')):
+        pipe([(x, 0.78, 1.90), (x, 0.985, 1.70), (x, 0.985, -0.50), (x, 0.80, -0.70)], r, key, alloy, ((1, 0.15), (1, 0.5), (1, 0.85)) if Q else (), 0.12)
+    for z in (1.30, 0.60, -0.10):
+        put(box(0.300, 0.140, 0.060, T(0, 0.915, z)), 'steel', 'graphite', 0.004 if Q else 0)
+    put(box(0.240, 0.240, 2.30, T(0, -0.960, 0.60)), 'steel', 'graphite', 0.010 if Q else 0)
+    bolted(0.52, 1.090, -0.79, 0.060, 36, 'steel', 'graphite', None, c)
+    # burner
+    put(lathe([(0, -0.82), (0.860, -0.82), (0.925, -0.92), (0.940, -1.16), (0.890, -1.42), (0.810, -1.60), (0, -1.60)], c), 'steel', 'burnt')
+    put(hoop(1.010, 0.019, T(0, 0, -0.915), c, by(5, 8, 12)), 'copper', 'own')
+    n = by(7, 14, 14)
+    for i in range(n):
+        a = (i + 0.5) / n * 360
+        put(box(0.090, 0.040, 0.120, S_(a) @ T(0, 0.950, -1.10)), 'steel', 'graphite')
+        put(rod(0.021, 0.070, S_(a) @ T(0, 0.995, -1.10) @ TOY, by(5, 9, 14)), 'copper', 'brass')
+        bar(P_(a, 1.005, -1.10), P_(a, 1.010, -0.92), 0.013, 'copper', 'own', by(4, 6, 8))
+        holes(S_(a + 180 / n), 0.918, (-1.28, -1.38), 6, 3, 0.014)
+    put(box(0.200, 0.150, 0.420, T(0, 0.945, -1.22), (0.80, 0.85)), 'steel', 'graphite', 0.006 if Q else 0)   # pylon of the tow lug
+    bolted(0.58, 0.985, -1.66, 0.058, 34, 'steel', 'graphite', None, c)
+    # hot barrel
+    put(lathe([(0, -1.69), (0.800, -1.69), (0.845, -1.81), (0.820, -2.18), (0.715, -2.56), (0.685, -2.88), (0, -2.88)], c), 'steel', 'burnt')
+    comb(0.826, 0.912, -2.12, -1.79, 46, 0, t=0.008, alloy='graphite')
+    for z, r in ((-2.20, 0.850), (-2.46, 0.780), (-2.80, 0.725)):
+        ring(0.60, r, z - 0.020, z + 0.020, 'steel', 'graphite', c, 0.004)
+    posts(GPT, (20, 70, 110, 160, 200, 250, 290, 340), 2.00, 1.120)
+    for z in (1.66, 0.60, -0.46) if not COARSE else ():
+        posts(GPT, (-6, 6, 80, 100, 174, 186, 260, 280), z, 1.075 if z != 0.60 else 1.120, 0.040)
+    posts(GPT, (20, 54, 126, 160, 200, 234, 306, 340), -0.79, 1.085)
+    posts(GPT, (20, 54, 126, 160, 200, 234, 306, 340), -1.66, 0.980)
+
+
+@part
+def gpt_technik():
+    """Controls in the four bays of the basket, on the cold vessel."""
+    for s in SIDES:
+        for m in (45, 135):
+            for i, z in enumerate((1.18, 0.25)):
+                if i == (m > 90):
+                    board(0.25, 0.56, S_(s * m) @ T(0, 0.900, z), 111 + i + s + m)
+                    stand(S_(s * m) @ T(0, 0.900, z), 0.075, ((-0.08, 0.20), (0.08, 0.20), (-0.08, -0.20), (0.08, -0.20)))
+                else:
+                    unit(0.25, 0.120, 0.50, S_(s * m) @ T(0, 0.915, z), 8)
+                    stand(S_(s * m) @ T(0, 0.870, z), 0.045, ((-0.08, 0.15), (0.08, 0.15), (0, -0.16)))
+            loom([P_(s * m, 0.960, 0.86), P_(s * (m + 3), 1.010, 0.72), P_(s * m, 0.950, 0.56)], 6, 0.008, 115 + s + m)
+            hose([P_(s * (m - 5), 0.930, 1.50), P_(s * (m - 5), 1.000, 1.62), P_(s * (m - 5), 0.960, 1.74)], 0.024, 'copper', 'own')
+            hose([P_(s * (m + 5), 0.930, -0.06), P_(s * (m + 5), 1.010, -0.24), P_(s * (m + 5), 0.960, -0.54)], 0.024)
+        for a in (38, 142):
+            pipe([P_(s * a, 1.00, -0.82), P_(s * a, 1.040, -0.98), P_(s * a, 1.000, -1.40), P_(s * a, 0.930, -1.62)], 0.024, 'steel', 'polished', ((1, 0.5),) if Q else (), 0.08)
+        unit(0.17, 0.070, 0.20, S_(s * 66) @ T(0, 0.800, -2.34), 4)
+
+
+@part
+def gpt_flosse():
+    """Short fin on the flank, drawn at the top: a swept wedge on a foot, an end plate."""
+    fin(T(0, 1.235, 0), 0.290, (1.32, -0.34, 0.66, -0.30), (0.036, 0.016), 'hull', 0.10)
+    put(box(0.110, 0.016, 0.960, T(0, 1.528, 0.18), (0.8, 0.9)), 'hull2', 'own', 0.004 if Q else 0)
+
+
+@part
+def gpt_stirn():
+    """upper half of the cowl"""
+    sheet(GPT, (-88.6, 88.6), (1.885, lambda u: 2.73), 'hull', th=0.018, grid=by((10, 2), (11, 3), (11, 3)), rim=0.046, bev=0.007, rivets=0.18, size=0.009)
+    ply(GPT, (-46, 46), (2.04, 2.58), 'hull2', th=0.011, grid=(8, 2), rivets=0.17)
+    for s in SIDES:
+        gill(GPT, s * 66, 2.32, 0.30, 0.50, 9)
+    locks(GPT, [(s * a, z) for s in SIDES for a in (10, 52, 82) for z in (1.95, 2.67)])
+
+
+@part
+def gpt_kinn():
+    """lower half of the cowl"""
+    sheet(GPT, (91.4, 268.6), (1.885, lambda u: 2.73), 'hull2', th=0.018, grid=by((10, 2), (11, 3), (11, 3)), rim=0.046, bev=0.007, rivets=0.18, size=0.009)
+    for s in SIDES:
+        gill(GPT, 180 + s * 30, 2.32, 0.44, 0.50, 9)
+
+
+@part
+def gpt_grat():
+    """back between the doors, a tray for cables on it"""
+    sheet(GPT, (-12.6, 12.6), (-0.735, 1.850), 'hull2', th=0.018, grid=(4, 7), rim=0.042, bev=0.006, rivets=0.18, size=0.009)
+    for s in SIDES:
+        put(box(0.016, 0.040, 1.90, GPT.frame(s * 6.2, 0.56, 0.020)), 'steel', 'graphite', 0.003 if Q else 0)
+    for i in range(by(0, 7, 7)):
+        put(box(0.262, 0.010, 0.040, GPT.frame(0, -0.30 + 0.285 * i, 0.038)), 'steel', 'titan', 0.002)
+    for k, (x, key, alloy) in enumerate(((-0.055, 'copper', 'own'), (0.0, 'dark', 'own'), (0.055, 'steel', 'polished'))):
+        put(box(0.034, 0.024, 1.88, GPT.frame(0, 0.56, 0.014) @ T(x, 0, 0)), key, alloy)
+
+
+@part
+def gpt_kiel():
+    sheet(GPT, (167.4, 192.6), (-0.735, 1.850), 'hull', th=0.018, grid=(4, 7), rim=0.042, bev=0.006, rivets=0.18, size=0.009)
+    gill(GPT, 180, 0.58, 0.28, 1.40, 16)
+
+
+@both
+def gpt_flanke(s):
+    """narrow flank, the fin is bolted to it"""
+    sheet(GPT, side(s, 77.4, 102.6), (-0.735, 1.850), 'hull', th=0.018, grid=(4, 7), rim=0.042, bev=0.006, rivets=0.18, size=0.009)
+    ply(GPT, side(s, 80.5, 99.5), (-0.46, 1.42), 'hull2', th=0.011, grid=(3, 4), rivets=0.16)
+
+
+@part
+def gpt_heck():
+    """upper stern, the tow lug stands on it"""
+    sheet(GPT, (-60.4, 60.4), (-1.70, -0.775), 'hull', th=0.018, grid=(12, 4), rim=0.046, bev=0.007, rivets=0.18, size=0.009)
+    for s in SIDES:
+        gill(GPT, s * 38, -1.22, 0.36, 0.40, 7)
+
+
+@part
+def gpt_heckboden():
+    sheet(GPT, (119.6, 240.4), (-1.70, -0.775), 'hull2', th=0.018, grid=(12, 4), rim=0.046, bev=0.007, rivets=0.18, size=0.009)
+    gill(GPT, 180, -1.22, 0.52, 0.40, 7)
+
+
+def tuer(s, a0, a1, key, key2, name):
+    """Door of corrugated sheet in a flat border, two straps across its ridges, an evaporator coil on its inside"""
+    m, l0 = (a0 + a1) / 2, -0.715
+
+    def f():
+        a = side(s, a0, a1)
+        W = Welle(s * m, (a1 - a0) / 2 - 3.2, 6, 0.040, (-0.56, 1.70), *GPT.st)
+        sheet(W, a, (lambda u: l0 + 0.13 * abs(2 * u - 1) ** 6, 1.838), key, th=0.014, lift=0.004, grid=by((14, 4), (14, 5), (14, 5)), rim=0.036, bev=0.003, rivets=0.21, size=0.008)
+        for z in (1.36, 0.58, -0.20):
+            sheet(GPT, side(s, a0 + 2.0, a1 - 2.0), (z - 0.060, z + 0.060), key2, th=0.014, lift=0.058, grid=(6, 1), rim=0, bev=0.004, rivets=0.0)
+            for e in (a0 + 2.8, a1 - 2.8):
+                put(box(0.050, 0.050, 0.100, GPT.frame(s * e, z, 0.030)), 'steel', 'graphite')
+        if not COARSE:
+            k, pts = by(5, 9, 9), []
+            for i in range(k):   # coil, back and forth
+                z = 1.56 - 2.02 * i / (k - 1)
+                e = (a0 + 8, a1 - 8) if i % 2 else (a1 - 8, a0 + 8)
+                for j in range(by(3, 5, 7)):
+                    pts.append(GPT.p(s * (e[0] + (e[1] - e[0]) * j / (by(3, 5, 7) - 1)), z, -0.046))
+            put(snake(pts, lambda _: 0.019, by(4, 6, 8)), 'copper', 'own')
+        stiff(GPT, side(s, a0 + 2, a1 - 2), (-0.56, 1.78), 3, 4, 0.016, 0.034)
+    hinged(GPT, s * m, 1.845, f, 0.94, ((-0.24, -0.084, -1.05), (0.24, -0.084, -1.05)), 7, name)
+
+
+@both
+def gpt_tuer(s):
+    tuer(s, TUER[0], TUER[1], 'hull', 'hull2', 'gpt_tuer')
+
+
+@both
+def gpt_bodentuer(s):
+    tuer(s, TUER[2], TUER[3], 'hull2', 'hull', 'gpt_bodentuer')
+
+
+@both
+def gpt_lenk(s):
+    """steering flap on the flank of the stern, five short ridges in it"""
+    def f():
+        a = side(s, 62.0, 118.0)
+        W = Welle(s * 90, 24, 5, 0.030, (-1.60, -0.86), *GPT.st)
+        sheet(W, a, (lambda u: -1.70 + 0.10 * abs(2 * u - 1) ** 4, -0.795), 'hull', th=0.015, lift=0.003, grid=by((12, 3), (12, 4), (12, 4)), rim=0.038, bev=0.003, rivets=0.18, size=0.008)
+        stiff(GPT, side(s, 64, 116), (-1.58, -0.84), 3, 3, 0.016, 0.034)
+    hinged(GPT, s * 90, -0.795, f, 0.72, ((0, -0.078, -0.42),), 5, 'gpt_lenk')
+
+
+@part
+def gpt_ruder():
+    paddle(0.44, 0.44, 0.26, 0.022, 'hull2', 0.10, 2)
+
+
+GPT_ROHR = rund((-2.70, 0.830), (-2.30, 0.920), (-1.76, 0.985))
+
+
+def _gpt_mantel(s):
+    """half a corrugated jacket round the hot barrel"""
+    W = Welle(s * 90, 80, 15, 0.022, (-2.66, -1.80), *GPT_ROHR.st)
+    sheet(W, side(s, 2, 178), (-2.66, -1.78), 'hull', th=0.014, grid=by((30, 2), (30, 3), (30, 3)), rim=0.032, bev=0.003, rivets=0.0)
+    for a in (16, 58, 122, 164):
+        for z in (-1.90, -2.46):
+            fuss(GPT_ROHR, (s * a,), z, 0.80)
+    for z in (-1.90, -2.50):
+        sheet(GPT_ROHR, side(s, 3, 177), (z - 0.035, z + 0.035), 'hull2', th=0.012, lift=0.036, grid=(10, 1), rim=0, bev=0.003)
+
+
+for _s, _t in ((1, '1'), (-1, '2')):
+    voll('gpt_voll_mantel' + _t)((lambda s: lambda: _gpt_mantel(s))(_s))
+
+C_FAR.update(gpt_kern=2600, gpt_technik=240, gpt_flosse=50, gpt_stirn=90, gpt_kinn=90, gpt_grat=70, gpt_kiel=60, gpt_flanke1=60, gpt_flanke2=60, gpt_heck=70, gpt_heckboden=70, gpt_tuer1=170, gpt_tuer2=170, gpt_bodentuer1=170, gpt_bodentuer2=170, gpt_lenk1=90, gpt_lenk2=90, gpt_ruder=40)
 C_FAR.update(vanta_kern=2600, vanta_technik=260, vanta_klaue=170, vanta_stirn=70, vanta_kinn=70, vanta_wange1=70, vanta_wange2=70, vanta_grat=40, vanta_kiel=40, vanta_lippe1=110, vanta_lippe2=110, vanta_heck=60, vanta_hecklippe1=50, vanta_hecklippe2=50, vanta_heckboden=70,
              vanta_scherbe1=130, vanta_scherbe2=130, vanta_unterscherbe1=130, vanta_unterscherbe2=130, vanta_lenk1=70, vanta_lenk2=70, vanta_ruder=40)
 B_FAR.update(C_FAR)

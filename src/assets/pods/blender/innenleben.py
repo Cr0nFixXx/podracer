@@ -476,3 +476,17 @@ def _(b):
         b.leitungen(s * 40, -0.2, 1.7, 3, s), b.leitungen(s * 58, -0.2, 1.7, 2, -s)
         b.ring(-2.62, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)
         b.ring(-1.34, 10 if s > 0 else -170, 170 if s > 0 else -10, 10, 'steel', 'titan')
+
+
+@innen('gpt', [gpt_kern, gpt_technik], [f for n, f in B_PARTS.items() if n.startswith('gpt_') and not any(w in n for w in ('_kern', '_technik', 'tuer', 'lenk', 'ruder', 'flosse'))], lambda a, z: 1.135 if z > -0.75 else 1.005)
+def _(b):
+    """Round the burner and on the barrel, where it is hot; the cold side keeps its tubes."""
+    for s in SIDES:
+        b.kraftstoff(s * 24, -1.20, s)
+        b.hydraulik(s * 142, -1.20, -s)
+        b.zuendung(s * 78, -1.34, 41), b.zuendung(s * 104, -1.34, 43)
+        b.steuerung(s * 160, -1.20, s, 101 + s)
+        b.stell(s * 20, -2.34), b.stell(s * 92, -2.34), b.stell(s * 128, -2.34), b.stell(s * 164, -2.34)
+        b.leitungen(s * 62, -1.5, -0.9, 3, s), b.leitungen(s * 118, -1.5, -0.9, 3, -s)
+        b.ring(-2.66, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)
+        b.ring(-1.48, 10 if s > 0 else -170, 170 if s > 0 else -10, 10, 'steel', 'titan')
