@@ -21,9 +21,9 @@ const TILE = 14;
 const NEAR = 720, FAR = 1700;
 
 const PLATE = [stuff(0x8d9096, 0.54, 0), stuff(0x82868c, 0.56, 0), stuff(0x777b82, 0.58, 0)], DUSK = stuff(0x3c4047, 0.6, 1), AMBER = stuff(0xd1a22c, 0.55, 0), BLACK = stuff(0x1d1e21, 0.7, 0), GLASS = stuff(0x12161b, 0.06, 3);
-const RUSTY = [stuff(0x6b625a, 0.66, 0), stuff(0x5d564f, 0.68, 0), stuff(0x746759, 0.66, 0)], ORE = stuff(0x4a4540, 0.92, 2), LUMP = [stuff(0x57514b, 0.9, 2), stuff(0x45403b, 0.92, 2), stuff(0x6e5a44, 0.86, 2)], BELT = stuff(0xa8692b, 0.55, 0);
-const BONE = [stuff(0xa8a498, 0.5, 0), stuff(0x9b978c, 0.52, 0), stuff(0x8c897f, 0.55, 0)], PETROL = stuff(0x2f5a60, 0.5, 0), CRATE = [BONE[0], PETROL, stuff(0x54585f, 0.55, 0), stuff(0xa8692b, 0.55, 0), BONE[2], stuff(0x6d7178, 0.55, 0)];
-const CELL = stuff(0xffd9a0, 0.5, 4, 0), DIM = stuff(0x9c7a4e, 0.5, 4, 0);
+const RUSTY = [stuff(0x5f5d5a, 0.62, 0), stuff(0x53514f, 0.64, 0), stuff(0x66605a, 0.62, 0)], ORE = stuff(0x4a4540, 0.92, 2), LUMP = [stuff(0x57514b, 0.9, 2), stuff(0x45403b, 0.92, 2), stuff(0x6e5a44, 0.86, 2)], BELT = stuff(0x8a6238, 0.58, 0);
+const BONE = [stuff(0xa8a498, 0.5, 0), stuff(0x9b978c, 0.52, 0), stuff(0x8c897f, 0.55, 0)], PETROL = stuff(0x2f5a60, 0.5, 0), CRATE = [BONE[0], PETROL, stuff(0x54585f, 0.55, 0), stuff(0x7d5b3a, 0.58, 0), BONE[2], stuff(0x6d7178, 0.55, 0)];
+const CELL = stuff(0xd9a868, 0.5, 4, 0), DIM = stuff(0x7a5c38, 0.5, 4, 0);
 const PAINT: Record<HallKind, Clad> = { zellen: { tints: PLATE, big: 3.2, things: 0.3, field: 8 }, erz: { tints: RUSTY, big: 3.8, things: 0.34, field: 9 }, hangar: { tints: BONE, big: 4, things: 0.26, field: 9 } };
 
 const hexa = (r: number, turn = 0): P2[] => Array.from({ length: 6 }, (_, i) => [Math.cos(turn + i * PI / 3) * r, Math.sin(turn + i * PI / 3) * r]);
@@ -88,7 +88,7 @@ function docks(k: Works, b: boolean) {
 /** armour along the edge of the road where the border of the course is solid up to 3 to 5 m: seen from the road (+z) a leaning shield on posts */
 function shield(k: Works) {
   for (let i = 0; i < 4; i++) { const x = -4.5 + i * 3; k.at(x, 1.95, 0, -0.1, 0, 0); k.use(k.batch(RUSTY, x + 9, 1, 5)); k.plate(2.86, 3.7, 0.24, 0.06); k.use(IRON); k.at(0, 0.9, 0.18); k.box(2.5, 0.28, 0.16, 0.04, 1); k.pop(); k.at(0, -0.7, 0.18); k.box(2.5, 0.28, 0.16, 0.04, 1); k.pop(); k.pop(); k.use(DUSK); k.block(x + 1.5, 0, -0.45, 0.42, 4, 0.8, 0.06); }
-  stripes(k, -6, 6, 3.72, -0.12, 0.24, 0.3); k.use(WARM); for (const x of [-3, 3]) k.block(x, 3.42, 0.2, 1.5, 0.12, 0.14, 0.03);
+  k.use(DUSK); k.block(0, -3, -0.3, WIDE, 3.2, 0.5, 0.05); stripes(k, -6, 6, 3.72, -0.12, 0.24, 0.3); k.use(WARM); for (const x of [-3, 3]) k.block(x, 3.42, 0.2, 1.5, 0.12, 0.14, 0.03);
 }
 
 // ---------------------------------------------------------------- slants: y from the wall up to the roof, +z into the hall
@@ -108,19 +108,27 @@ function frame(k: Works, half: number, high: number, heavy: boolean, no: number)
   const along = heavy ? 2.5 : 1.5, deep = heavy ? 1.7 : 1.1, p = corners(half, high, deep * 0.5 - 0.2), z = v3(0, 0, 1);
   for (const s of side) {
     for (let i = 0; i < 3; i++) {
-      const a = v3(s * p[i][0], i ? p[i][1] : -2, 0), b = v3(s * p[i + 1][0], p[i + 1][1], 0), d = b.clone().sub(a), l = d.length(), m = a.clone().add(b).multiplyScalar(0.5), n = v3(-s * d.y * s, s * d.x * s, 0).normalize(); if (n.x * s > 0) n.negate();
+      const a = v3(s * p[i][0], i ? p[i][1] : -9, 0), b = v3(s * p[i + 1][0], p[i + 1][1], 0), d = b.clone().sub(a), l = d.length(), m = a.clone().add(b).multiplyScalar(0.5), n = v3(-s * d.y * s, s * d.x * s, 0).normalize(); if (n.x * s > 0) n.negate();
       const bar = (o: number, q: number, w: number, h: number, long: number) => { k.aim(m.clone().addScaledVector(n, o).addScaledVector(z, q), d, z); k.box(w, h, long, 0.06, 1); k.pop(); };
       k.use(PLATE[(i + no) % 3]); bar(0, 0, deep, along * 0.62, l + 0.5); k.use(DUSK); bar(deep / 2, 0, 0.2, along, l + 0.4); bar(-deep / 2, 0, 0.2, along, l + 0.4); k.use(WARM); for (const q of side) bar(deep / 2 - 0.3, q * along * 0.47, 0.13, 0.1, l * 0.78);
       if (k.fine) { k.use(STEEL); const c = Math.round(l / 1.6); for (let j = 0; j <= c; j++) for (const q of side) { k.aim(a.clone().addScaledVector(d, j / c).addScaledVector(n, deep / 2 + 0.12).addScaledVector(z, q * along * 0.36), n, z); k.cyl(0.09, -0.06, 0.06, 6, 0.01); k.pop(); } }
     }
     // knees of six sides, a foot in hazard blocks
     for (let i = 1; i < 4; i++) { k.at(s * p[i][0], p[i][1], -along * 0.56); k.use(DUSK); k.extrude(hexa(heavy ? 1.75 : 1.25, PI / 6), 0, along * 1.12, 0.08, 0); k.pop(); for (const q of side) { k.at(s * p[i][0], p[i][1], q * along * 0.6); k.use(STEEL); k.cyl(heavy ? 0.7 : 0.45, -0.08, 0.08, 18, 0.03); k.pop(); } }
-    const x = s * (p[0][0] - 0.3); k.use(DUSK); k.block(x, -2, 0, deep + 1.5, 4.6, along + 1.1, 0.14); for (let j = 0; j < 7; j++) { k.use(j % 2 ? AMBER : BLACK); k.at(x - s * (deep / 2 + 0.8), 0.2 + j * 0.34, 0); k.box(0.12, 0.33, along + 0.5, 0.02, 1); k.pop(); }
   }
   // the truss under the roof, its lamps over the lanes
   const x = p[3][0] - 0.4, y = high - (heavy ? 2.5 : 2), n = Math.round(x * 2 / 3.4); k.truss(v3(-x, y, 0), v3(x, y, 0), heavy ? 2.5 : 1.9, along * 0.72, heavy ? 0.17 : 0.13, n, STEEL, DUSK);
   const lamps = Math.round(x / 4.4) * 2; for (let i = 0; i < lamps; i++) { const u = -x + (i + 0.5) * 2 * x / lamps, v = y - (heavy ? 1.7 : 1.35); k.use(DUSK); k.at(u, v, 0); k.box(2.6, 0.34, 1, 0.08, 1); k.pop(); k.use(WARM); k.at(u, v - 0.2, 0); k.box(2.2, 0.09, 0.66, 0.02, 1); k.pop(); }
   if (heavy) { k.board(0, y - 3.2, 0.3, 10, rowOf('marke', no), 0, BLACK); for (const s of side) k.bar(v3(s * 4, y - 2.4, 0.2), v3(s * 4, y - 1.2, 0.2), 0.09, 6); k.use(ALARM); for (const s of side) { k.up(s * 7.4, y - 2, 0); k.turn([[-0.3, 0.02], [-0.24, 0.3], [0.1, 0.34], [0.14, 0.02]], 14, 0.04); k.pop(); } }
+}
+/** the foot of a frame, hazard blocks towards the road: stands on the floor of its own side, which lies metres higher or lower where the road is banked */
+function foot(k: Works, heavy: boolean) { const d = heavy ? 3.2 : 2.6, w = heavy ? 3.6 : 2.6; k.use(DUSK); k.block(0, -3, 0.5, w, 5.6, d, 0.14); for (let j = 0; j < 7; j++) { k.use(j % 2 ? AMBER : BLACK); k.at(0, 0.2 + j * 0.34, 0.5 + d / 2 + 0.05); k.box(w - 0.6, 0.33, 0.12, 0.02, 1); k.pop(); } k.use(STEEL); for (const x of side) { k.at(x * (w / 2 - 0.35), 2.68, 0.5); k.cyl(0.2, -0.3, 0.3, 8, 0.03); k.pop(); } }
+/** what one sees of a hall from the moon: ribs over the hull where the frames stand, a collar at every knee, and on the roof what an airless house needs */
+function rib(k: Works, half: number, high: number, unit: boolean) {
+  const p = corners(half, high, -1.7), z = v3(0, 0, 1); for (const s of side) { for (let i = 0; i < 3; i++) { const a = v3(s * p[i][0], i ? p[i][1] : -12, 0), b = v3(s * p[i + 1][0], p[i + 1][1], 0), d = b.clone().sub(a); k.use(PLATE[i]); k.aim(a.clone().add(b).multiplyScalar(0.5), d, z); k.box(1.3, 1.9, d.length() + 0.7, 0.1, 1); k.pop(); } for (let i = 1; i < 4; i++) { k.at(s * p[i][0], p[i][1], -1.35); k.use(DUSK); k.extrude(hexa(1.5, PI / 6), 0, 2.7, 0.1, 0.02); k.pop(); } k.use(ALARM); k.at(s * (p[1][0] + 0.9), p[1][1], 0); k.box(0.5, 0.5, 0.7, 0.14, 1); k.pop(); }
+  const x = p[3][0], y = p[3][1]; k.use(PLATE[1]); k.at(0, y, 0); k.box(x * 2, 1.3, 1.9, 0.1, 1); k.pop(); if (!unit) return;
+  // radiators, a tank in its cradle, a hatch
+  k.use(DUSK); for (let i = 0; i < 7; i++) k.block(-x * 0.55 + i * 1.5, y + 0.3, 7, 0.24, 2.8, 7.5, 0.05); k.block(-x * 0.55 + 4.5, y - 0.2, 7, 11, 0.6, 8.4, 0.08); k.use(BONE[0]); k.at(x * 0.45, y + 2.6, 7); k.cyl(1.9, -4.2, 4.2, 26, 0.4); k.pop(); k.use(DUSK); for (const q of [4.4, 9.6]) k.block(x * 0.45, y - 0.2, q, 4.6, 2, 0.7, 0.1); k.use(STEEL); k.up(x * 0.02, y + 0.2, 8); k.turn([[0, 1.5], [0.7, 1.5], [0.9, 1.2], [0.9, 0.01]], 6, 0.06); k.pop();
 }
 /** a footbridge from gallery to gallery */
 function bridge(k: Works, half: number, high: number) {
@@ -131,13 +139,15 @@ function bridge(k: Works, half: number, high: number) {
 }
 /** the front of a hall: a lintel over the whole road, pillars at its edges, teeth of the door that could come down */
 function gate(k: Works, half: number, high: number) {
-  const y = high * 0.6, X = half + 1, w = X * 2 + 4; k.clad(0, y, 0, w, high - y + 2.4, 4.2, { ...PAINT.zellen, big: 4.2, things: 0.4, sides: '+z-ztop' }); for (const s of side) { k.clad(s * (X + 0.2), -2, 0, 3.6, y + 2.2, 5, { ...PAINT.zellen, big: 3, things: 0.5 }); k.use(DUSK); for (const z of side) k.block(s * (X - 1.3), -2, z * 1.9, 1, y + 2.4, 1, 0.1); }
+  const y = high * 0.6, X = half + 1, w = X * 2 + 4; k.clad(0, y, 0, w, high - y + 2.4, 4.2, { ...PAINT.zellen, big: 4.2, things: 0.4, sides: '+z-ztop' }); for (const s of side) { k.clad(s * (X + 0.2), -9, 0, 3.6, y + 9.2, 5, { ...PAINT.zellen, big: 3, things: 0.5 }); k.use(DUSK); for (const z of side) k.block(s * (X - 1.3), -9, z * 1.9, 1, y + 9.4, 1, 0.1); }
   k.use(DUSK); const ribs = Math.round(w / 5); for (let i = 0; i <= ribs; i++) k.block(-w / 2 + i * w / ribs, y - 0.2, 0, 0.7, high - y + 2.9, 5, 0.1); stripes(k, -X + 1, X - 1, y - 1, 0, 1, 3.6);
   for (const z of side) { k.board(0, y + 4.4, z * 2.75, 21, rowOf('marke', 0), z > 0 ? 0 : PI, BLACK); k.use(WARM); k.block(0, y + 0.5, z * 2.6, w - 8, 0.2, 0.24, 0.04); k.use(ALARM); for (const s of side) for (let i = 0; i < 3; i++) { k.at(s * (X - 5 - i * 2), y + 1.9, z * 2.5); k.box(0.7, 0.7, 0.5, 0.16, 1); k.pop(); } k.use(WARM); for (const s of side) for (let j = 0; j < 4; j++) { k.at(s * (X + 0.2), 1.6 + j * 4, z * 2.62); k.box(1.9, 0.18, 0.14, 0.03, 1); k.pop(); } }
 }
 
 // ---------------------------------------------------------------- put together
 type V3 = [number, number, number];
+/** how much higher the edge of the road lies on one side than its middle: bends are banked, by up to 6 m from edge to middle */
+const edgeUp = (s: Sample, sd: number) => -sd * s.hw * s.bank;
 /** a point of the cross-section in the world: `u` metres to the right, `y` above the road */
 const spot = (s: Sample, u: number, y: number): V3 => [s.x + s.rx * u, s.y + s.ramp + y, s.z + s.rz * u];
 
@@ -155,18 +165,20 @@ export class MoonHalls extends CourseSet {
         const s = W(i), r = hallOf(s)!, end = i === h.from || i === h.to, heavy = end || b % 5 === 0, size = r.half > 47 ? 1 : 0, Z = SIZES[size], across = this.across(s, r.half / Z.half, r.high / Z.high);
         this.add(`spant${size}${heavy ? `s${n % 4}` : 'l'}`, k => frame(k, Z.half, Z.high, heavy, n), across, s, FAR);
         if (end) this.add(`tor${size}`, k => gate(k, Z.half, Z.high), across, s, 1e5); else if (b % 5 === 3) this.add(`steg${size}`, k => bridge(k, Z.half, Z.high), across, s, FAR);
+        if (!end) this.add(`rippe${size}${b % 3 === 1 ? 'g' : ''}`, k => rib(k, Z.half, Z.high, b % 3 === 1), across, s, FAR);
+        for (const sd of side) this.add(heavy ? 'fuss_s' : 'fuss_l', k => foot(k, heavy), this.stand(s, sd, r.half - 1.5), s, NEAR);
         if (!end) lamps.push(new THREE.Matrix4().makeBasis(new THREE.Vector3(s.rx, 0, s.rz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-s.tx, 0, -s.tz)).setPosition(...spot(s, 0, r.high - 4.6)));
         if (i === h.to) break; const q = W(i + BAY / 2), t = W(i + BAY), part = h.parts.find(p => i >= p.from && i < p.to) ?? h.parts[h.parts.length - 1];
         for (const sd of side) for (let c = 0; c < 2; c++) {
           const a = c ? q : s, e = c ? t : q, A = hallOf(a)!, E = hallOf(e)!, v = h2(i * 3 + sd, c + 5) > 0.5, no = h2(i + c, sd + 9), name = part.kind === 'zellen' ? (no < 0.24 ? 'zelle_b' : 'zelle_a') : part.kind === 'erz' ? (v ? 'erz_a' : 'erz_b') : (v ? 'dock_a' : 'dock_b');
-          this.add(name, k => (part.kind === 'zellen' ? cells(k, name === 'zelle_b') : part.kind === 'erz' ? works(k, name === 'erz_b') : docks(k, name === 'dock_b')), this.between(a, e, sd, A.half - 0.5, E.half - 0.5, 0, WALL / (0.5 * A.high)), a, NEAR);
+          this.add(name, k => (part.kind === 'zellen' ? cells(k, name === 'zelle_b') : part.kind === 'erz' ? works(k, name === 'erz_b') : docks(k, name === 'dock_b')), this.between(a, e, sd, A.half - 0.5, E.half - 0.5, edgeUp(a, sd), edgeUp(e, sd), (0.5 * A.high - (edgeUp(a, sd) + edgeUp(e, sd)) / 2) / WALL), a, NEAR);
           const glas = open(b, sd); this.add(glas ? 'wabenfenster' : 'platten', k => (glas ? glazed(k) : plated(k)), this.slant(a, e, sd), a, glas ? FAR : NEAR);
-          const wl = (x: Sample) => (sd > 0 ? x.wallR : x.wallL), hi = (x: Sample) => ((sd > 0 ? x.rockR : x.rockL) ? (sd > 0 ? x.hR : x.hL) : 0), top = Math.min(hi(a), hi(e)); if (top > 1) this.add('schild', shield, this.between(a, e, sd, wl(a) + 0.35, wl(e) + 0.35, -0.3, 4 / (top + 0.3)), a, NEAR);
+          const wl = (x: Sample) => (sd > 0 ? x.wallR : x.wallL), hi = (x: Sample) => ((sd > 0 ? x.rockR : x.rockL) ? (sd > 0 ? x.hR : x.hL) : 0), top = Math.min(hi(a), hi(e)); if (top > 1) this.add('schild', shield, this.between(a, e, sd, wl(a) + 0.35, wl(e) + 0.35, edgeUp(a, sd) - 0.3, edgeUp(e, sd) - 0.3, (top + 0.3) / 4), a, NEAR);
         }
       }
       for (let i = h.from; i < h.to; i += BAY * 6) this.skin(W, i, Math.min(h.to, i + BAY * 6), (j, sd) => open(Math.floor((j - h.from) / BAY), sd), skin, glass);
     });
-    const g = this.keep(new THREE.BoxGeometry(1.5, 0.3, 3.2)), im = new THREE.InstancedMesh(g, this.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe2c2').multiplyScalar(2.1) })), lamps.length); // (the race hangs its moving lights on lamps of this name, raceLights.ts)
+    const g = this.keep(new THREE.BoxGeometry(2.2, 0.1, 0.66)), im = new THREE.InstancedMesh(g, this.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe2c2').multiplyScalar(0.9) })), lamps.length); // (the race hangs its moving lights on lamps of this name, raceLights.ts)
     lamps.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'vaultLamp'; im.userData.light = '#ffe2c2'; im.computeBoundingSphere(); this.group.add(im);
   }
 
@@ -176,10 +188,13 @@ export class MoonHalls extends CourseSet {
   }
   /** a part that spans the road: x to the right, z back towards the drivers */
   private across(s: Sample, kx: number, ky: number) { return new THREE.Matrix4().makeBasis(new THREE.Vector3(s.rx * kx, 0, s.rz * kx), new THREE.Vector3(0, ky, 0), new THREE.Vector3(-s.tx, 0, -s.tz)).setPosition(s.x, s.y + s.ramp, s.z); }
-  /** a part between two samples on one side, `low` its height: `a` and `e` metres from the middle of the road. It rises and falls with the road. */
-  private between(s: Sample, t: Sample, sd: number, a: number, e: number, low: number, shrink: number) {
-    const A = new THREE.Vector3(...spot(s, sd * a, low)), E = new THREE.Vector3(...spot(t, sd * e, low)), M = A.clone().add(E).multiplyScalar(0.5), X = sd > 0 ? A.clone().sub(E) : E.clone().sub(A); X.multiplyScalar(1.012 / WIDE);
-    const n = new THREE.Vector3(-X.z, 0, X.x).negate().normalize(); return new THREE.Matrix4().makeBasis(X, new THREE.Vector3(0, 1 / shrink, 0), this.inward(n, s, sd)).setPosition(M);
+  /** a part at one sample on one side, `a` metres from the middle of the road, its back to the wall */
+  private stand(s: Sample, sd: number, a: number) { return new THREE.Matrix4().makeBasis(new THREE.Vector3(-sd * s.tx, 0, -sd * s.tz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-sd * s.rx, 0, -sd * s.rz)).setPosition(...spot(s, sd * a, edgeUp(s, sd))); }
+  /** a part between two samples on one side: `a` and `e` metres from the middle of the road, its foot `la` and `le` above it, `ky` times as high as it was
+   *  made. It rises and falls with the road. */
+  private between(s: Sample, t: Sample, sd: number, a: number, e: number, la: number, le: number, ky: number) {
+    const A = new THREE.Vector3(...spot(s, sd * a, la)), E = new THREE.Vector3(...spot(t, sd * e, le)), M = A.clone().add(E).multiplyScalar(0.5), X = sd > 0 ? A.clone().sub(E) : E.clone().sub(A); X.multiplyScalar(1.012 / WIDE);
+    const n = new THREE.Vector3(-X.z, 0, X.x).negate().normalize(); return new THREE.Matrix4().makeBasis(X, new THREE.Vector3(0, ky, 0), this.inward(n, s, sd)).setPosition(M);
   }
   private inward(n: THREE.Vector3, s: Sample, sd: number) { return n.x * -sd * s.rx + n.z * -sd * s.rz < 0 ? n.negate() : n; }
   private slant(s: Sample, t: Sample, sd: number) {
@@ -207,7 +222,7 @@ export class MoonHalls extends CourseSet {
       // the outer wall goes down into the ground, however far that lies below the deck
       put(sheet(s => { const a = at(s, sd, 1), r = hallOf(s)!, b = spot(s, sd * (r.half + 0.9), 0), low = Math.min(b[1] - 2.5, this.o.heightAt(b[0], b[2]) - 2.5); return [a, { p: [b[0], b[1], b[2]], v: a.v + sd * 17 }, { p: [b[0] + s.rx * sd * 1.5, low, b[2] + s.rz * sd * 1.5], v: a.v + sd * (17 + b[1] - low) }]; }), hull, 'Hallenwand');
       // floor from the edge of the road to the wall: level with a deck, a step below dust
-      put(sheet(s => { const r = hallOf(s)!, y = -sd * s.hw * s.bank, d = s.surf === 21 ? -1.3 : -0.22; return [{ p: spot(s, sd * (s.hw - 0.2), y + d), v: 0 }, { p: spot(s, sd * (r.half + 0.9), Math.min(y, 0) + d), v: sd * 7 }]; }), hull, 'Hallenboden');
+      put(sheet(s => { const r = hallOf(s)!, y = edgeUp(s, sd), d = s.surf === 21 ? -1.3 : -0.22; return [{ p: spot(s, sd * (s.hw - 0.2), y + d), v: 0 }, { p: spot(s, sd * (r.half + 0.9), y + d), v: sd * 7 }]; }), hull, 'Hallenboden');
     }
   }
 

@@ -281,6 +281,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       // tracks looked empty (user, issue #48). What a driver looks across from his seat stays below that line, a wave is only hinted at there
       if (alps || canyon.karst || canyon.glacial || canyon.land) { const line = s.y + s.ramp - Math.max(-s.hw, Math.min(s.hw, latS)) * s.bank + 0.6 + Math.max(0, out - 20) * 0.11, over = fl - line; if (over > 0) fl = line + over * 0.16; }
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
+      if (canyon.land && s.tun === 3) fl -= 1.5; // (under the floor of a cave nobody sees the land, but the coarse mesh of the low settings came up through it where a side arm of the cave returns)
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
       const river = canyon.river, wet = !!river && river.ask(s, latS, (x - s.x) * s.tx + (z - s.z) * s.tz); if (wet) fl = river!.dig(e, fl, n2);

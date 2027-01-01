@@ -14,7 +14,7 @@ import type { Sample, TrackData } from './trackBuilder';
 export type { Alps, RockStyle } from './cuts';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 13;
+export const CANYON_REV = 14;
 
 /** High mountains are pushed together, not laid down: their beds are bent into chevrons, they climb and fall by up to forty degrees. Level beds made every
  *  wall of Ando Prime a canyon of the desert in grey (issue #37). `amp`: height of a fold, m · `long`: from one ridge to the next, m · `turn`: across which

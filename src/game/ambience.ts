@@ -40,7 +40,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { isAlpine } from './canyon';
+import { isAlpine, landOfCourse } from './canyon';
 import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
@@ -292,8 +292,9 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       if (kit === 'refinery') {
         // a pump station of the methane workers: a flare stack behind – its flame is the fire of the station –, one or two ball
         // tanks on legs, valve crosses towards the road, drums and crates
-        const st = put('stack', flip * R(-1.5, 1.5), R(8.5, 10), 2.4, R(STACK_FLAME[0], STACK_FLAME[1]), R(STACK_H[0], STACK_H[1]), tint, 0, R(-0.4, 0.4)); if (st) items.push(st);
-        const r1 = R(2.1, TANK_R[1]), t1 = put('tank', flip * -R(7, 8.5), R(4, 5.5), 4.4, r1, R(TANK_LEGS[0], TANK_LEGS[1]), tint + 1, 0, R(-0.9, 0.9)); if (t1) items.push(t1);
+        const sw = R(STACK_FLAME[0], STACK_FLAME[1]), sh = R(STACK_H[0], STACK_H[1]), turn = R(-0.4, 0.4); // (where a wall of rock rises behind the station its stack stands beside it)
+        const st = put('stack', flip * R(-1.5, 1.5), R(8.5, 10), 2.4, sw, sh, tint, 0, turn) ?? put('stack', flip * 15.5, 2.5, 2.4, sw, sh, tint, 0, turn) ?? put('stack', flip * -15.5, 2.5, 2.4, sw, sh, tint, 0, turn) ?? put('stack', flip * 1, 5.5, 2, sw, sh, tint, 0, turn); if (st) items.push(st);
+        const r1 = R(2.1, TANK_R[1]), legs = R(TANK_LEGS[0], TANK_LEGS[1]), t1 = put('tank', flip * -R(7, 8.5), R(4, 5.5), 4.4, r1, legs, tint + 1, 0, R(-0.9, 0.9)) ?? put('tank', flip * -8, 0.5, 4.4, r1, legs, tint + 1) ?? put('tank', flip * 8, 0.5, 4.4, r1, legs, tint + 1); if (t1) items.push(t1);
         if (rnd() < 0.5) { const r2 = R(TANK_R[0], 2.1), t2 = put('tank', flip * R(7, 8.5), R(4.5, 6), 4.0, r2, R(TANK_LEGS[0], TANK_LEGS[1]), tint + 3, 0, R(-0.9, 0.9)); if (t2) items.push(t2); }
         for (let j = 0, n = 1 + Math.floor(R(0, 2)); j < n; j++) { const vl = put('valve', (j & 1 ? 1 : -1) * R(2.5, 5.5), R(-2.5, 0), 0.9, R(1.0, 1.3), 0, Math.floor(R(0, 4)), j < 1 ? 0 : 1, R(-0.6, 0.6)); if (vl) items.push(vl); }
         for (let j = 0, n = 2 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(0.5, 3), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
@@ -328,7 +329,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     return false;
   };
 
-  const alpine = isAlpine(td.def.id);
+  const alpine = isAlpine(td.def.id), rimmed = td.def.planet === 'Tatooine' || !!landOfCourse(td.def.id); // (`rimmed`: the walls are those of canyon.ts, their rim stands well behind the road)
   /** metres from the middle of the road to the place of a lookout on a mountain side, 0 = none there */
   const shelf = (q: Sample, side: number, low: number): number => {
     for (let b = SHELF[0]; b <= SHELF[1]; b += 2) {
@@ -342,7 +343,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     let H = 0;
     for (let d = -13; d <= 13; d++) { const q = W(i + d), h = side < 0 ? q.hL : q.hR; if (!openRoad(q) || h < LOOK_WALL * 0.7 || (side < 0 ? q.rockL : q.rockR) || (q.tun ?? 0) > 0) return h >= LOOK_WALL * 0.7 ? no('lookout: roof, gap or rocks') : false; if (h > H) H = h; }
     const s = W(i); if ((side < 0 ? s.hL : s.hR) < LOOK_WALL) return false;
-    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = td.def.planet === 'Tatooine' ? Math.max(28, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the rim stands a good 25 m behind the road edge) */ : RIM_LEAN * H + RIM_BACK, low = Math.max(SHELF_LOW, H * 0.7 - 7), l = alpine ? shelf(s, side, low) : s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), behind = rimmed ? Math.max(28, RIM_LEAN * H + RIM_BACK) /* (`canyon.ts`: up there the rim stands a good 25 m behind the road edge) */ : RIM_LEAN * H + RIM_BACK, low = Math.max(SHELF_LOW, H * 0.7 - 7), l = alpine ? shelf(s, side, low) : s.hw + 0.6 + behind, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
     if (!l) return no('lookout: no shelf on the mountain side');
     if (roadGap(x, z) < GAP_CAP - 0.01) return no('lookout: a road');
     if (!roomAt(x, z, LOOK_R)) return no('lookout: taken');
@@ -358,7 +359,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       if (py < sea) { no('lookout mast: in the sea'); return null; }
       // (its foot is in sight, it needs no length below a rim. Only where the shelf lies far below the wall beside it does it grow until it looks over it)
       if (alpine) return item(kind, px, py, pz, yaw, w, h + (kind === 'mast' ? Math.max(0, Math.min(RIM_DEEP, W(i).y + H * 0.7 + RIM_MAST[0] - 8 - py - h)) : 0), t, lod);
-      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (td.def.planet === 'Tatooine' ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
+      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + (rimmed ? 130 : 10)) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };
     const masts = [-21, -7, 7, 21].map((a, n) => put('mast', a + R(-1, 1), 3, R(RIM_MAST[0], RIM_MAST[1]), tint + n));

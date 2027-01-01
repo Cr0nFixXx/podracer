@@ -307,7 +307,9 @@ export class Kit {
     let ar = 0;
     for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; ar += p[0] * q[1] - q[0] * p[1]; }
     const src = ar < 0 ? [...poly].reverse() : poly;
-    const s = round2(src, rad, 3), n = s.length;
+    // (corners without a radius stay single points: rounded by nothing each became four at one place, the triangulation gave up, and the piece had no
+    //  front. Every honeycomb window of the prison moon was a ring round a hole, 2027-01-01)
+    const s = rad > 1e-4 ? round2(src, rad, 3) : src.map(p => [...p] as P2), n = s.length;
     const nrm = s.map((_, i) => { const p = s[(i + n - 1) % n], q = s[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
     const rings: [number, number, number][] = [[z0, b, 0.8], [z0 + b * 0.3, b * 0.3, 1], [z0 + b, 0, 0.7], [z1 - b, 0, 0.7], [z1 - b * 0.3, b * 0.3, 1], [z1, b, 0.8]];
     const L = [0];
