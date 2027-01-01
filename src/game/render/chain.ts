@@ -49,15 +49,17 @@ export function pipelineNames(renderer: THREE.WebGPURenderer): Map<string, strin
 export function showEveryKind(scene: THREE.Object3D, camera: THREE.Camera): (() => void) & { kinds: number } {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type N = any; const chosen = new Map<string, THREE.Object3D>(), path = new Set<THREE.Object3D>(), undo: (() => void)[] = [];
-  const there = (o: THREE.Object3D) => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  /** pools that are empty at the start (splinters of an arch that has not come down yet) hold room for some, and are shown with one of them */
+  const empty = (m: N) => m.count === 0 || (m.geometry.isInstancedBufferGeometry && m.geometry.instanceCount === 0), room = (m: N) => (m.isInstancedMesh ? m.instanceMatrix.count > 0 : m.count !== 0);
+  const there = (o: THREE.Object3D) => { if (empty(o)) return false; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
   scene.traverse(o => {
     const m = o as N, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.attributes?.position || !(m.isMesh || m.isPoints || m.isLine || m.isSprite) || !(o.layers.mask & camera.layers.mask)) return;
-    const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.Material[]; if (m.count === 0 || !mats.length || mats.some(q => !q || !q.visible) || g.attributes.position.count < 1) return;
+    const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.Material[]; if ((empty(m) && !room(m)) || !mats.length || mats.some(q => !q || !q.visible) || g.attributes.position.count < 1) return;
     const names = Object.keys(g.attributes).sort(), many = m.isInstancedMesh || m.isBatchedMesh;
     const key = [mats.map(q => q.uuid).join(), names.map(k => { const a = g.attributes[k] as N; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.isInstancedBufferAttribute ? 'i' : ''}${a.array?.constructor?.name ?? a.data?.stride}`; }).join(), g.index ? 1 : 0, o.type, m.isInstancedMesh ? (m.instanceColor ? 'ic' : 'i') : m.isBatchedMesh ? 'b' : '', many && names.length + 3 > 8 ? m.count : 0, m.receiveShadow ? 1 : 0, m.castShadow ? 1 : 0].join('|');
     const old = chosen.get(key); if (!old || (!there(old) && there(o))) chosen.set(key, o);
   });
-  for (const o of chosen.values()) { if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); } for (let q: THREE.Object3D | null = o; q && !path.has(q); q = q.parent) path.add(q); }
+  for (const o of chosen.values()) { const m = o as N; if (m.count === 0) { m.count = 1; undo.push(() => { m.count = 0; }); } if (m.geometry.isInstancedBufferGeometry && m.geometry.instanceCount === 0) { const g = m.geometry; g.instanceCount = 1; undo.push(() => { g.instanceCount = 0; }); } if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); } for (let q: THREE.Object3D | null = o; q && !path.has(q); q = q.parent) path.add(q); }
   // open only the way to the chosen: what else hangs on a branch that was hidden stays out
   const set = (o: THREE.Object3D, v: boolean) => { const was = o.visible; if (was === v) return; o.visible = v; undo.push(() => { o.visible = was; }); };
   const walk = (o: THREE.Object3D, opened: boolean) => { if (!path.has(o)) { if (opened) set(o, false); return; } const now = opened || !o.visible; set(o, true); for (const c of o.children) walk(c, now); };

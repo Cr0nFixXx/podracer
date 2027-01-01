@@ -30,13 +30,23 @@ const b = await chromium.launch({ channel: 'chromium', headless: true, args: ['-
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } }), log = new Map(), t0 = Date.now(), say = s => log.set(s, (log.get(s) ?? 0) + 1);
 p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/favicon|404|powerPreference/.test(m.text())) say(`${m.type()}: ${m.text().slice(0, 300)}`); }); p.on('pageerror', e => say(`Seitenfehler: ${String(e.stack ?? e).slice(0, 400)}`)); p.on('crash', () => say('Seite abgestürzt'));
 await p.addInitScript(([back, preset, engine, presets]) => { if (!localStorage.getItem('podracer-profile-v2')) localStorage.setItem('podracer-profile-v2', JSON.stringify({ gfx: { ...(presets ?? {}), preset, engine, rev: 6 } })); }, [back, preset, engine, { ...PRESETS[preset], ...extra }]);
+// (WHY: who asks for a shader while the race is on? Written down at the moment the renderer builds it.)
+if (process.env.WHY) await p.addInitScript(() => {
+  const late = (window.__late = []), t = setInterval(() => {
+    const P = window.__podracer?.renderer?._pipelines; if (!P?.getForRender) return; clearInterval(t); const get = P.getForRender.bind(P);
+    P.getForRender = (ro, ...rest) => {
+      const n = P.caches.size, out = get(ro, ...rest); const G = window.__podracer; if (P.caches.size === n || !(G.bench?.frames > 0)) return out;
+      const way = []; for (let o = ro.object; o && way.length < 12; o = o.parent) { const pod = G.pods?.find(q => q.visual?.group === o || q.visual?.root === o); way.push(pod ? `Racer ${pod.def?.id ?? '?'}` : o.name || o.type); } late.push(`${way.join(' < ')} | ${ro.material.name || ro.material.type} | ${ro.camera?.type === 'OrthographicCamera' ? 'Schatten' : ro.context?.textures?.length > 1 ? 'Vorpass' : 'Bild'} | ${Object.keys(ro.object.geometry?.attributes ?? {}).join(',')} | Sekunde ${(G.raceTime ?? 0).toFixed(1)}`); return out;
+    };
+  }, 20);
+});
 await p.goto(`http://127.0.0.1:${srv.address().port}/?bench=${track}&secs=${secs}`); const pre = p.locator('pre').first();
 try { await pre.waitFor({ timeout: +(process.env.LIMIT ?? 420) * 1000 }); console.log(`== ${track} ${back} ${preset} ${engine} (${((Date.now() - t0) / 1000).toFixed(0)} s)\n${await pre.innerText()}`); } catch { console.log(`== ${track} ${back} ${preset}: KEIN ERGEBNIS im Zeitlimit`); }
 if (process.env.WHY) console.log((await p.evaluate(() => {
   const g = window.__podracer, known = g?.bench?.known, all = [...(g?.renderer?._pipelines?.caches ?? [])]; if (!known) return ['keine Auskunft: das Rennen ist schon weg'];
   const name = q => (q.fragmentProgram?.name || q.vertexProgram?.name || 'ohne Namen').replace(/_\d+$/, ''), text = q => [q.vertexProgram?.code ?? '', q.fragmentProgram?.code ?? ''], old = all.filter(([k]) => known.has(String(k))).map(([, q]) => q);
   const left = new Map(); g.scene?.traverse(o => { const w = o.userData?.left; if (w) { const k = `${o.name || o.material?.name || o.type} ${w}`; left.set(k, (left.get(k) ?? 0) + 1); } });
-  return [`  aus ihrer Herde gegangen: ${[...left].map(([k, n]) => `${n}x ${k}`).join(' · ') || 'niemand'}`].concat(all.filter(([k]) => !known.has(String(k))).map(([k, q]) => {
+  return [`  aus ihrer Herde gegangen: ${[...left].map(([k, n]) => `${n}x ${k}`).join(' · ') || 'niemand'}`, ...(window.__late ?? []).map(l => `  gebaut für: ${l}`)].concat(all.filter(([k]) => !known.has(String(k))).map(([k, q]) => {
     const [v, f] = text(q), twins = old.filter(o => name(o) === name(q)); let best = null, why = twins.length ? '' : 'kein Zwilling';
     for (const o of twins) { const [a, b] = text(o); if (a === v && b === f) { why = `gleicher Shader, anderer Zustand: ${String(k).slice(-90)}`; best = null; break; } const A = (a === v ? b : a).split('\n'), B = (a === v ? f : v).split('\n'), at = B.findIndex((l, i) => l !== A[i]), n = B.filter((l, i) => l !== A[i]).length; if (!best || n < best.n) best = { n, t: `${a === v ? 'Bild' : 'Ecken'} Zeile ${at}: ${(A[at] ?? '').trim().slice(0, 120)}  ->  ${(B[at] ?? '').trim().slice(0, 120)}` }; }
     return `  ${name(q)} (${twins.length} Zwillinge) ${best ? `${best.n} Zeilen, ${best.t}` : why}`;
