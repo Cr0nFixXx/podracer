@@ -85,7 +85,8 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   let col = mix(uniforms.horizon, uniforms.top, pow(max(d.y, 0.0), 0.55));
   col = mix(col, uniforms.horizon.mul(0.6), ssInv(0.0, -0.25, d.y));
   // Smooth solar corona; omit the pinpoint disc from the reflection probe.
-  col = col.add(uniforms.sunColor.mul(pow(sd, 6.0).mul(0.26).add(pow(sd, forEnv ? 24.0 : 64.0).mul(forEnv ? 0.37 : 0.57)).mul(oneMinus(uniforms.stars.mul(0.85)))));
+  // (no air on the prison moon: the sky is black right up to the disc, only the glare of the lens is left. It had a grey halo half the sky wide)
+  col = col.add(uniforms.sunColor.mul((isPrison ? pow(sd, 900.0).mul(0.5).add(pow(sd, 90.0).mul(0.035)) : pow(sd, 6.0).mul(0.26).add(pow(sd, forEnv ? 24.0 : 64.0).mul(forEnv ? 0.37 : 0.57))).mul(oneMinus(uniforms.stars.mul(0.85)))));
 
   // The next chain: a photograph instead of gradient, haze, clouds and sun disc. Stars, aurora, moon and lightning stay on top of it.
   if (photos) col = photos.colour(d, forEnv);
@@ -214,10 +215,13 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   if (isPrison && !forEnv) {
     const m = macroTexture();
     // The only planet is the lit sphere with three rings in world.ts.
-    const belt = normalize(vec3(d.x, d.y.mul(0.4).sub(0.15), d.z));
-    const band = exp(pow(d.y.add(0.05).mul(9.0), 2.0).negate());
-    const beltN = texture(m, vec2(atan(belt.z, belt.x).mul(0.48), belt.y.mul(3.2))).r;
-    col = col.add(vec3(0.35, 0.3, 0.25).mul(band).mul(beltN).mul(0.8));
+    // The asteroid belt: single rocks in a band that leans across the sky. (It was a soft brown gradient right above the horizon until 2026-12-31 and
+    // read as haze, on a moon without air.)
+    const pole = new THREE.Vector3(0.46, 0.83, -0.31).normalize(), east = new THREE.Vector3(0, 0, 1).cross(pole).normalize(), north = pole.clone().cross(east), dir = (v: THREE.Vector3) => dot(d, vec3(v.x, v.y, v.z));
+    const lat = dir(pole), lon = atan(dir(north), dir(east)).mul(1 / (2 * Math.PI)), clump = texture(m, vec2(lon.mul(5), lat.mul(3.1))).r, band = exp(lat.sub(clump.sub(0.5).mul(0.05)).mul(13.5).pow2().negate());
+    const rocks = texture(starAtlas(), vec2(lon.mul(3), lat.mul(3).add(0.5))).rg, fine = texture(starAtlas(), vec2(lon.mul(7).add(0.31), lat.mul(7).add(0.5))).rg;
+    const lit = rocks.x.add(rocks.y).mul(1.5).add(fine.x.add(fine.y).mul(0.8)).mul(band).mul(smoothstep(0.24, 0.66, clump).mul(0.85).add(0.15));
+    col = col.add(vec3(0.86, 0.75, 0.6).mul(lit.min(1.6)).add(vec3(0.021, 0.0175, 0.0135).mul(band.mul(band)).mul(clump)).mul(smoothstep(-0.01, 0.03, d.y)));
   }
 
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });

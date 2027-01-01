@@ -83,6 +83,7 @@ import { hullLining, packedSnow } from './render/polarLining';
 import { seaView, seaWays } from './render/seaView';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
+import { onMoon } from './courses/moon';
 import { onTide } from './courses/tide';
 import { cutClean, insideCave } from './caveCut';
 import { backOff, dividesOf, pillarRings, pillarsOf, zoneOf } from './caveWall';
@@ -164,7 +165,7 @@ export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings, course = ''
   // (4096 is the step of the 4K scans: what is drawn by a formula stays at 2048, it has nothing finer to show)
   const drawn = (photo?: string) => (hasPbr(photo) ? texRes : Math.min(2048, texRes));
   const specs: TexSpec[] = [
-    { kind: theme.road, palette: P.road, size: drawn(), seed: 11 }, { kind: theme.wall, palette: P.wall, size: drawn(PHOTO_WALL[theme.wall]), seed: 22, photo: PHOTO_WALL[theme.wall] },
+    { kind: theme.road, palette: P.road, size: theme.id === 'oovo' ? drawn('plate') : drawn(), seed: 11, photo: theme.id === 'oovo' ? 'plate' : undefined /* (the deck of the prison moon is steel: its painted slabs looked like cobbles) */ }, { kind: theme.wall, palette: P.wall, size: drawn(PHOTO_WALL[theme.wall]), seed: 22, photo: PHOTO_WALL[theme.wall] },
     { kind: theme.ground, palette: theme.id === 'oovo' ? OOVO_GROUND : P.ground, size: drawn(theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id]), seed: 33, emissive: theme.emissiveGround, photo: theme.emissiveGround ? undefined : PHOTO_GROUND[theme.id] },
     { kind: 'gravel', palette: 'gravel' in P ? P.gravel : TL.gravel, size: lres, seed: 57, photo: 'gravel' },
     { kind: 'cracked', palette: TL.basin, size: lres, seed: 68, emissive: TL.basinEmissive, photo: TL.basinEmissive ? undefined : PHOTO_BASIN[theme.id] },
@@ -376,7 +377,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.road === 'ice') roadMat.roughness = 0.6;
   const batcher = new StaticBatcher(gfx.batching ?? true);
 
-  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks(td.def.id)]); else if (onTide(td)) await loadKit(td.def.id); await yield_();
+  progress(0.35, 'Baue Strecke & Schluchten …'); if (dry0 || hasHalls(td) || ownKit(td.def.id)) await Promise.all([loadKit(td.def.id), loadRocks(td.def.id)]); else if (onTide(td) || onMoon(td)) await loadKit(td.def.id); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
@@ -949,7 +950,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   group.userData.land = field.erosion; // (for the harness: where the valleys carry water)
   const cascades = addWaterfalls(td, theme, group, disposables, rng, smokes, landRock, core, (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0]);
   if (core) for (const c of cascades) if (!c.lava) props.emitters.push({ x: c.x, y: c.y - 1.6, z: c.z, type: 'spray' });
-  const landmarks = addLandmarks(td, theme, group, disposables, field, rng, landRock, props.emitters, smokes);
+  const landmarks = addLandmarks(td, theme, group, disposables, field, rng, landRock, props.emitters, smokes, onMoon(td) ? builds.solid : undefined);
   // flight decor (2026-11-25): craft in the sky of Tatooine, the mesas and Aquilaris, spectator boxes at the start, holo boards on every
   // world. Last of everything that stands: it keeps clear of what is there. (How high a landmark is, nobody says – 260 m is above all of them.)
   for (const lm of landmarks) { taken.push(lm); tall.push({ x: lm.x, z: lm.z, r: lm.r, top: heightAt(lm.x, lm.z) + 260 }); }

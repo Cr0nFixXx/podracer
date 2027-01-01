@@ -1,3 +1,4 @@
+import { footing, MOON, moonPosts } from '../../src/game/courses/moon';
 import { berthsOf } from '../../src/game/courses/tide';
 import { reefHood, shaftFor } from '../../src/game/courses/tidePiers';
 import { cutClean, insideCave } from '../../src/game/caveCut';
@@ -8133,6 +8134,19 @@ test('caves: where a side passage leaves the great hall its road is free, and th
     });
   }
   ok(halls >= 2, `${halls} great halls looked at`);
+});
+await loadKit('oovo');
+test('Oovo IV: every post of the station keeps off all roads, off the detention blocks and off the others, and most of them find ground to stand on', () => {
+  for (const id of MOON) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), all = moonPosts(td), km = td.main.samples.length * 1.8 / 1000; ok(all.length > km * 7, `${id}: ${all.length} posts on ${km.toFixed(1)} km`);
+    for (const p of all) {
+      const K = kitPart(p.part), name = `${id}, ${p.part} at ${p.x.toFixed(0)}/${p.z.toFixed(0)}`; ok(K, `${name}: not in the kit`); if (p.part !== 'kabelmast') /* (its cables reach out 26 m above the ground) */ ok(Math.max(K!.size.x, K!.size.z) * p.k < p.r * 1.75, `${name}: ${(Math.max(K!.size.x, K!.size.z) * p.k).toFixed(1)} m wide, room for ${p.r.toFixed(1)}`);
+      for (const w of td.paths) for (let i = 0; i < w.samples.length; i += 3) { const s = w.samples[i]; if (!s.gap) ok(Math.hypot(s.x - p.x, s.z - p.z) - s.hw > p.r + 3, `${name}: ${(Math.hypot(s.x - p.x, s.z - p.z) - s.hw - p.r).toFixed(1)} m from the edge of a road`); }
+      for (const b of detentionLayout(td)) ok(Math.hypot(b.x - p.x, b.z - p.z) > b.r + p.r - 0.01, `${name}: inside a detention block`);
+    }
+    all.forEach((a, i) => all.forEach((b, j) => { if (j > i) ok(Math.hypot(a.x - b.x, a.z - b.z) > a.r + b.r, `${id}: ${a.part} and ${b.part} stand in each other`); }));
+    const stood = all.filter(p => footing(p, f.heightAt) !== null).length; ok(stood > all.length * 0.6, `${id}: only ${stood} of ${all.length} posts find level ground`);
+  }
 });
 await loadKit('aquilaris');
 test('Aquilaris: quarters on pillars stand level with the road, clear of every way and of each other, and their shafts reach the ground', () => {
