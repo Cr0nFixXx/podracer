@@ -274,7 +274,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    core, icefall: theme.id === 'crystal' ? -0.2 : theme.id === 'ice', /* (Ilum: walls of glacier ice, dark rock where it has broken away) */ oily: theme.id === 'malastare', mossy: theme.id === 'jungle', columns: theme.id === 'lava',
+    core, icefall: theme.id === 'crystal' ? -0.26 : theme.id === 'ice', /* (Ilum: walls of glacier ice, dark rock where it has broken away) */ oily: theme.id === 'malastare', mossy: theme.id === 'jungle', columns: theme.id === 'lava',
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: core && theme.id === 'jungle' ? undefined : wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,

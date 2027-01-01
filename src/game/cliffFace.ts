@@ -227,7 +227,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
       const a0 = arcs[0], a1 = arcs[L - 1]; let yLo = 1e9, yHi = -1e9; for (let r = 0; r < L; r++) { yLo = Math.min(yLo, y0[r]); yHi = Math.max(yHi, y1[r]); }
       // the beds of this wall, thick and thin, hard and soft, and which storey each belongs to
       const bent0 = plan.alps ? FOLD_MOST : 0, T: number[] = [Math.floor((yLo - 12 - bent0) / st.bed) * st.bed], bed0 = Math.round(T[0] / st.bed), storeyOf: number[] = [], storeys: Joints[] = []; let left = 0;
-      for (let k = 0; T[k] < yHi + 16 + bent0; k++) { T.push(T[k] + st.bed * (0.42 + 1.16 * h1((bed0 + k) * 1.93 + seed * 0.01))); if (left <= 0) { storeys.push(new Joints(a0, a1, st.joint * (0.72 + 0.7 * h1(k * 4.1 + seed)), seed + k * 13.3, least)); left = st.bed * (1.6 + 2.6 * h1(k * 2.9 + seed)) + 3.5; } storeyOf.push(storeys.length - 1); left -= T[k + 1] - T[k]; }
+      for (let k = 0; T[k] < yHi + 16 + bent0; k++) { T.push(T[k] + st.bed * (0.42 + 1.16 * h1((bed0 + k) * 1.93 + seed * 0.01))); if (left <= 0) { storeys.push(new Joints(a0, a1, st.joint * (0.72 + 0.7 * h1(k * 4.1 + seed)), seed + k * 13.3, least)); left = st.bed * (1.6 + 2.6 * h1(k * 2.9 + seed)) * (plan.glacial ? 2.4 : 1) + 3.5; /* (the joints of an ice break run through many layers) */ } storeyOf.push(storeys.length - 1); left -= T[k + 1] - T[k]; }
       const beds = T.length - 1, soft = new Float32Array(beds), stain = new Float32Array(beds), hue = new Float32Array(beds), bw = new Float32Array(beds);
       for (let k = 0; k < beds; k++) { const g = bed0 + k, h = h1(g * 3.7 + 11 + seed * 0.013); soft[k] = h > 0.6 ? (h - 0.6) * 4.2 + 0.25 : 0; stain[k] = 0.84 + 0.27 * h1(g * 3.31 + 5 + seed * 0.01); hue[k] = (h1(g * 7.7 + 2) - 0.45) * 0.17; bw[k] = (1.1 + 3.6 * h1(g * 1.9 + 7)) * Math.min(1.4, st.bed / 2.6); }
       // the rim: broader pillars, each broken off at a height of its own
@@ -337,8 +337,10 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
           // the joint itself, and the corners of the blocks beside it, which are worn
           if (d < 2.3 * crackW) { const cr = s.crack[dl < dr ? i : i + 1] * (0.45 + 0.55 * sharp) * crackD * Math.exp(-((d / crackW) ** 2)); u += small * (cr * (0.6 + st.flute * 0.6) + 0.42 * (1 - ss(0, worn, d))); dark += cr * 0.3; }
           // hard beds stand out with a worn edge, soft ones are hollowed out below them
-          const so = soft[k]; if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
-          else u += 0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16;
+          const so = soft[k] * (plan.glacial ? 0.3 : 1); /* (meltwater hollows no layer of ice out: with hollows the wall stood there like a row of frozen waves) */ if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
+          else u += (0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16) * (plan.glacial ? 0.3 : 1);
+          // ice breaks along slanting planes: two sets of them, each facet turned a little its own way
+          if (plan.glacial) for (const [ka, ky, wide, deep] of [[0.82, 0.46, 9.4, 1.5], [0.9, -0.34, 5.1, 0.7]]) { const q = (a * ka + y * ky) / wide + 0.5 * valueNoise(a / 23, y / 19 + seed), n = Math.floor(q), f = q - n; u += small * deep * fades(sp, wide * 0.4) * ((h1(n * 5.7 + seed * 1.1 + wide) - 0.5) * (f - 0.5) * 2 + 0.5 * h1(n * 3.3 + seed + wide)); }
           // blocks within a bed, laid like masonry: no two beds share their joints
           const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); const laid = plan.glacial ? 0.3 : 1; /* (ice does not lie in courses like masonry) */ u += small * fb * (0.25 + 0.37 * sharp) * bh * bh * laid; if (be < 0.3) dark += 0.1 * fb * laid;
           // a hollow the size of a house, arched under a hard bed

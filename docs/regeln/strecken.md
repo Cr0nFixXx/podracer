@@ -79,7 +79,7 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 
 ## Eiswände (2R)
 
-`glacial: true` im Plan einer Strecke ([cuts.ts](../../src/game/cuts.ts)) lässt die Wand wie Gletschereis brechen: Die Oberkante jedes Turms steht bis 4,6 m schräg, das Mauerwerk innerhalb einer Bank sinkt auf 30 %. Dazu gehören dicke Bänke (`bed` ab 10 m) und enge Klüfte (`joint` um 7 m). Dünne Bänke mit weiten Klüften lesen sich als Burgmauer. Hallen und Lager der Kristallwelt verteilt [ilum.ts](../../src/game/courses/ilum.ts), ihre Formen stehen in [stille.py](../../tools/blender/stille.py).
+`glacial: true` im Plan einer Strecke ([cuts.ts](../../src/game/cuts.ts)) lässt die Wand wie Gletschereis brechen: Die Oberkante jedes Turms steht bis 4,6 m schräg, Mauerwerk, Simse und Hohlkehlen sinken auf 30 %, Klüfte laufen durch viele Lagen, zwei Scharen schräger Bruchflächen queren sie. `bed` bei 5 bis 6 m lassen: Es bestimmt, wie fein das Netz in der Höhe ist. Bei 13 m standen glatte Wellen statt Eis. Hallen und Lager der Kristallwelt verteilt [ilum.ts](../../src/game/courses/ilum.ts), ihre Formen stehen in [stille.py](../../tools/blender/stille.py).
 
 ## Offenes Land neben der Straße
 

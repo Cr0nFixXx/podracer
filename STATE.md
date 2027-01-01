@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 77
+**Session Number:** 78
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -128,6 +128,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2R
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 78. Die Arbeit der unterbrochenen Sitzung 77 lag nur in `/root/w76` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert: Eiswände mit durchlaufenden Klüften und zwei Scharen schräger Bruchflächen, Ansicht `landschaft` der Prüfseite über der Straße statt im Fels. Auf der GPU-Sandbox liegt dazu die Bilderserie für **2S**: 17 Strecken, je vier Ansichten (`/root/e77/s`, Bogen `/root/e77/abnahme.jpg`).
 
 Sitzung 77, dritter Teil: **Späte Shader (Issue #56), drei Ursachen, alle behoben** (`crystal` 13 auf 0, `prism` 7 auf 0, `reef` 0). (1) Torflügel, Rotoren und Rollsteine laufen nach der Rennuhr. Beim Laden stand sie, die Teile galten als ruhend, kamen in eine Herde und verließen sie mitten im Rennen: neue Shader, 150 bis 230 ms Stillstand. Ihre Uhr läuft jetzt beim Laden probeweise (`gatherHerds`). (2) Der Warmlauf übersetzte nur, was die Kamera am Start sah. `showEveryKind` zeigt ihm je Materialart einen Vertreter. (3) Alle Gegner teilen ein Material, aber die gestapelten Triebwerke des Quadra Lumber tragen eigene Steuerdaten und bekamen in Sekunde 4 neun eigene Shader. Der Warmlauf zeigt jetzt jeden Gegner ganz. **Kristallwelt:** Eiswände brechen in schrägen Türmen statt in Mauerzinnen (`cliffFace.ts`, `cuts.ts`), das Schiebetor ist eine Expeditionsschleuse mit Fischgrät-Rippen statt orangem Kachelstoff (`buildings/pieces.ts`). **#63:** sieben WebGL2-Prüfskripte (`p*.mjs`) gelöscht.
 

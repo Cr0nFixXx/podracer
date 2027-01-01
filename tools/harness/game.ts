@@ -474,7 +474,7 @@ function driveFrame(game: Game, keys: Set<string>) {
 };
 /** 2026-12-24 – the four fixed views of `tools/harness/ref.mjs`. They are worked out from the course itself, so they stay put as long as the
  *  layout does: `start` the grid, `tempo` the chase camera on the calmest stretch of the first third, `kurve` the driver's eyes before
- *  the tightest open bend, `landschaft` a standing eye beside the widest open spot. `?probe` adds a chrome ball (radius 0.8 m) and a
+ *  the tightest open bend, `landschaft` an eye 21 m above the widest open spot, looking along the road. `?probe` adds a chrome ball (radius 0.8 m) and a
  *  figure of 1.8 m next to the pod: they show whether light, reflections and scale are right. */
 let grid: { pos: THREE.Vector3; yaw: number; idx: number; path: number } | null = null, gridOf = -1;
 (window as unknown as Record<string, unknown>).refShot = async (i: number, name: string) => {
@@ -490,8 +490,9 @@ let grid: { pos: THREE.Vector3; yaw: number; idx: number; path: number } | null 
   else if (name === 'tempo') view = `chase_${best(N * 0.08, N * 0.36, k => open(k) && open(k + 24) && open(k + 48) ? -bend(k) : -1e9)}_0_110`;
   else if (name === 'kurve') { const k = best(N * 0.05, N * 0.95, q => open(q) && open(q - 16) && open(q - 30) ? Math.abs(S[q].curv) : -1); G.camMode = 2; view = `chase_${(k - 16 + N) % N}_0_70`; }
   else if (name === 'landschaft') {
-    const k = best(N * 0.1, N * 0.9, q => open(q) && open(q + 40) && !S[q].canyon ? S[q].hw - bend(q) * 200 : -1e9), a = S[k], b = S[(k + 46) % N], out = Math.sign(a.curv || 1) * -1;
-    const p = [a.x + a.rx * out * (a.hw + 9), a.y + 6.5, a.z + a.rz * out * (a.hw + 9), b.x + b.rx * out * (b.hw + 26), b.y + 5, b.z + b.rz * out * (b.hw + 26)];
+    const k = best(N * 0.1, N * 0.9, q => open(q) && open(q + 40) && !S[q].canyon ? S[q].hw - bend(q) * 200 : -1e9), a = S[k], b = S[(k + 85) % N];
+    // (over the road, not beside it: since the courses lie in gorges the spot beside the widest place is inside the rock, seen 2027-01-01)
+    const p = [a.x, a.y + 21, a.z, b.x, b.y + 5, b.z];
     view = `at_${p.map(v => v.toFixed(1)).join('_')}`;
   } else throw new Error(`unknown reference view "${name}"`);
   if (location.search.includes('probe') && !G.scene.getObjectByName('refProbe')) {

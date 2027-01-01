@@ -32,9 +32,10 @@ Je Paar links alt, rechts neu, gleiche Stelle und Blickrichtung.
 
 | | vorher | jetzt |
 |---|---:|---:|
-| Dicke einer Eisbank, Kristallschlucht und Prismen-Ring | 5,8 und 4,2 m | 13,5 und 11 m |
-| Abstand der Klüfte | 8,6 und 6,9 m | 7,4 und 6,6 m |
-| Mauerwerk innerhalb einer Bank | voll | 30 % |
+| Höhe, durch die eine Kluft läuft (Kristallschlucht) | 13 bis 28 m | 27 bis 66 m |
+| Abstand der Klüfte, Kristallschlucht und Prismen-Ring | 8,6 und 6,9 m | 7,4 und 6,6 m |
+| Mauerwerk, Simse und Hohlkehlen | voll | 30 % |
+| Schräge Bruchflächen | keine | zwei Scharen, 9 und 5 m breit |
 | Oberkante eines Turms | waagerecht | bis 4,6 m schräg |
 
 Gilt nur für Strecken mit `glacial` im Schluchtplan (`cuts.ts`), andere Welten sind unberührt.

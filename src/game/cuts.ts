@@ -75,14 +75,14 @@ export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alp
     [0.32, 'V', 'T'], [0.352, 'T', 'V'], [0.369, 'V', 'G'], [0.398, 'T', 'T'], [0.405, 'G', 'V'], [0.423, 'T', 'G'], [0.441, 'G', 'S'], [0.461, 'S', 'T'], [0.478, 'D', 'D'], [0.496, 'V', 'G'], [0.5395, 'S', 'S'], [0.6, 'G', 'T'], [0.625, 'T', 'V'],
     [0.65, 'G', 'B'], [0.697, 'T', 'G'], [0.728, 'G', 'G'], [0.805, 'G', 'V'], [0.832, 'T', 'V'], [0.857, 'S', 'D'], [0.879, 'V', 'G'], [0.905, 'T', 'T'], [0.9215, 'G', 'V'], [0.9395, 'S', 'S'], [0.969, 'G', 'G'], [0.985, 'A', 'A']] },
   // down through the tongue of a glacier (step 2RA): out of the lee of an ice break, along its crevasses, round and round inside it, over the lake at its
-  // foot, and at 90 % through the cleft where the ice stands closest. Beds as thick as a house and joints that run through all of them, for ice breaks in towers
-  crystal: { glacial: true, style: { bed: 13.5, bench: 0.36, talus: 0.13, flute: 2.6, relief: 0.85, notch: 0.3, joint: 7.4, seed: 271 }, stretches: [
+  // foot, and at 90 % through the cleft where the ice stands closest. Joints that run through many layers and slanting planes across them, for ice breaks in towers
+  crystal: { glacial: true, style: { bed: 6.2, bench: 0.34, talus: 0.13, flute: 2.5, relief: 0.8, notch: 0.34, joint: 7.4, seed: 271 }, stretches: [
     [0, 'A', 'A'], [0.02, 'S', 'S'], [0.055, 'G', 'T'], [0.066, 'D', 'G'], [0.086, 'V', 'V'], [0.105, 'T', 'G'], [0.118, 'V', 'S'], [0.135, 'B', 'T'], [0.156, 'S', 'S'], [0.19, 'D', 'T'], [0.205, 'G', 'S'], [0.221, 'S', 'V'], [0.236, 'T', 'B'],
     [0.252, 'G', 'D'], [0.267, 'T', 'V'], [0.284, 'S', 'S'], [0.326, 'G', 'G'], [0.35, 'B', 'V'], [0.366, 'S', 'T'], [0.376, 'V', 'D'], [0.39, 'D', 'D'], [0.404, 'T', 'T'], [0.414, 'D', 'D'], [0.431, 'V', 'B'], [0.456, 'B', 'S'], [0.474, 'T', 'G'],
     [0.485, 'D', 'D'], [0.511, 'V', 'S'], [0.526, 'T', 'V'], [0.56, 'D', 'G'], [0.576, 'G', 'T'], [0.6, 'T', 'B'], [0.621, 'D', 'D'], [0.645, 'V', 'G'], [0.66, 'S', 'S'], [0.766, 'T', 'D'], [0.781, 'B', 'B'], [0.82, 'V', 'T'], [0.845, 'D', 'D'],
     [0.868, 'S', 'S'], [0.94, 'T', 'V'], [0.957, 'D', 'D'], [0.972, 'V', 'T'], [0.986, 'A', 'A']] },
   // three turns up a mountain of ice and straight down through all of them (step 2RB): mirror lake at the bottom, the dome of crystal inside, the ridge on top
-  prism: { glacial: true, style: { bed: 11, bench: 0.7, talus: 0.18, flute: 2.2, relief: 0.95, notch: 0.36, joint: 6.6, seed: 307 }, stretches: [
+  prism: { glacial: true, style: { bed: 5.2, bench: 0.62, talus: 0.18, flute: 2.1, relief: 0.9, notch: 0.4, joint: 6.6, seed: 307 }, stretches: [
     [0, 'A', 'A'], [0.02, 'V', 'T'], [0.045, 'T', 'V'], [0.06, 'G', 'B'], [0.08, 'B', 'B'], [0.128, 'V', 'G'], [0.148, 'T', 'V'], [0.165, 'G', 'S'], [0.18, 'D', 'D'], [0.205, 'V', 'T'], [0.22, 'D', 'D'], [0.232, 'S', 'S'], [0.279, 'D', 'D'],
     [0.305, 'G', 'V'], [0.325, 'T', 'S'], [0.345, 'B', 'G'], [0.375, 'V', 'T'], [0.4, 'D', 'D'], [0.425, 'T', 'S'], [0.44, 'D', 'V'], [0.458, 'G', 'G'], [0.475, 'S', 'S'], [0.49, 'D', 'T'], [0.505, 'S', 'S'], [0.59, 'V', 'D'], [0.612, 'D', 'D'],
     [0.635, 'S', 'T'], [0.65, 'G', 'V'], [0.67, 'T', 'B'], [0.695, 'D', 'D'], [0.7125, 'S', 'S'], [0.74, 'G', 'V'], [0.755, 'D', 'T'], [0.775, 'S', 'G'], [0.785, 'S', 'S'], [0.8, 'S', 'V'], [0.815, 'V', 'D'], [0.83, 'S', 'S'], [0.845, 'B', 'G'],
