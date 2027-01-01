@@ -48,9 +48,15 @@ const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 
 
 function mossyLog(seed: number) {
-  const log = lumpy(new THREE.CylinderGeometry(0.18, 0.24, 2.2, 7, 3).rotateZ(Math.PI / 2), 0.16, seed);
-  log.translate(0, 0.16, 0);
-  return part(log, null, (x, y) => y > 0.22 + Math.sin(x * 3) * 0.04 ? [0.22, 0.44, 0.14] : [0.28, 0.19, 0.12]);
+// (2OH: it was a tube of seven sides in two flat colours. Now bark in ridges, a bend, a bough hole, ends torn to splinters, two stumps of boughs, moss only where rain lies)
+  const r = (n: number) => { const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }, SIDES = 18, RINGS = 11, L = 2.3, pos: number[] = [], idx: number[] = [], bend = (x: number) => 0.07 * Math.sin(x * 1.3 + r(1) * 6), girth = (x: number) => 0.215 - 0.03 * x + 0.018 * Math.sin(x * 5 + r(2) * 6);
+  const ring = (x: number, k: number, torn: number) => { for (let a = 0; a < SIDES; a++) { const w = a / SIDES * Math.PI * 2, bark = 1 + 0.075 * Math.sin(w * 7 + x * 1.1 + r(3) * 6) + 0.045 * Math.sin(w * 13 - x * 2.3), q = girth(x) * bark * k; pos.push(x + torn * (0.5 + 0.5 * Math.sin(a * 2.7 + r(4) * 9)) , 0.17 + q * Math.cos(w) * 0.94, bend(x) + q * Math.sin(w)); } };
+  const ends = [[-L / 2 + 0.16, 0.34, 0.06], [-L / 2 + 0.05, 0.72, -0.1], [-L / 2, 0.98, -0.13]], all: [number, number, number][] = [...ends as [number, number, number][]]; for (let i = 1; i < RINGS; i++) all.push([-L / 2 + L * i / RINGS, 1, 0]); all.push([L / 2, 0.98, 0.13], [L / 2 - 0.05, 0.7, 0.1], [L / 2 - 0.17, 0.32, -0.05]);
+  for (const [x, k, t] of all) ring(x, k, t); for (let i = 0; i + 1 < all.length; i++) for (let a = 0; a < SIDES; a++) { const p0 = i * SIDES + a, p1 = i * SIDES + (a + 1) % SIDES, q0 = p0 + SIDES, q1 = p1 + SIDES; idx.push(p0, p1, q0, p1, q1, q0); }
+  for (const [at, dir] of [[0, 1], [all.length - 1, -1]] as const) { const c = pos.length / 3, b = at * SIDES; pos.push(all[at][0] + dir * 0.03, 0.17, bend(all[at][0])); for (let a = 0; a < SIDES; a++) idx.push(c, b + (dir > 0 ? (a + 1) % SIDES : a), b + (dir > 0 ? a : (a + 1) % SIDES)); }
+  for (const [x, w, len] of [[-0.42 + 0.2 * r(5), 0.7, 0.3], [0.5 - 0.2 * r(6), -0.95, 0.22]]) { const c = pos.length / 3, d = [0.35, Math.cos(w) * 0.94, Math.sin(w)], n = 7; for (const [t, k] of [[0.4, 0.085], [0.8, 0.062], [1, 0.05]]) for (let a = 0; a < n; a++) { const v = a / n * Math.PI * 2, o = girth(x) * 0.8 + len * t; pos.push(x + d[0] * len * t + k * Math.cos(v), 0.17 + d[1] * o - d[2] * k * Math.sin(v), bend(x) + d[2] * o + d[1] * k * Math.sin(v)); } for (let q = 0; q < 2; q++) for (let a = 0; a < n; a++) { const p0 = c + q * n + a, p1 = c + q * n + (a + 1) % n; idx.push(p0, p0 + n, p1, p1, p0 + n, p1 + n); } for (let a = 1; a + 1 < n; a++) idx.push(c + 2 * n, c + 2 * n + a + 1, c + 2 * n + a); }
+  const log = new THREE.BufferGeometry(); log.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); log.setIndex(idx); log.computeVertexNormals();
+  return part(log, null, (x, y) => { const core = Math.abs(x) > L / 2 - 0.1, moss = y > 0.27 + Math.sin(x * 4.1 + r(7) * 6) * 0.045 + Math.sin(x * 11) * 0.02, v = 0.86 + 0.28 * (0.5 + 0.5 * Math.sin(x * 23 + y * 41)); return core && y < 0.3 ? [0.15 * v, 0.095 * v, 0.05 * v] : moss ? [0.032 * v, 0.046 * v, 0.014 * v] : [0.056 * v, 0.038 * v, 0.025 * v]; });
 }
 function stone(seed: number, c: RGB, flat = 0.6, amp = 0.45, snow = false) {
   return part(lumpy(new THREE.IcosahedronGeometry(1, 1), amp, seed), M(0, 0.25, 0, 0, 0, 0, 1, flat, 1), (x, y, z) => {

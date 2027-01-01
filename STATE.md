@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 64
+**Session Number:** 65
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -142,6 +142,7 @@ Part of the Skill: arena-wa-state
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
+   - [ ] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -194,9 +195,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2PE
+**Step:** 2OH
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2OH:** Sitzung 65 (Agent 9D). Rückmeldung vom 01.01.2027 in #39: „nicht gut umgesetzt“, man soll an den Begrenzungen crashen können, einige Stellen sind weiter gesperrt, Häuschen und Fahnen sollen kaputtgehen. **Ursachen:** `guide` drehte den Racer vor jeder Grenze weg, darüber lag ein unsichtbares Feld. Steinbelag galt pauschal als geschlossen (11 % der Strecke, daneben im Mittel 70 m flaches Land), die Messung endete bei 92 m. **Jetzt:** `landEdge.ts` lässt den Racer an der Grenzlinie mit ihrer wirklichen Richtung aufprallen, ohne Lenkhilfe. Offen sind 60 statt 43 % der Ränder, im Mittel rund 46 statt 16 m. Wo nichts steht, stehen Felsen (`looseEnds`). 700 Häuser, Lichtmasten, Laternen, Boote, Stege und Räder zerfallen in ihre eigenen Bretter (`breakage/kitBreak.ts`), 200 Wegfahnen kippen und zerreißen. Türme und Ruinen sind feste Körper, man fliegt bis an die Mauer.
 
 **2PE:** Sitzung 64 (Agent 9D). Der Riffsteg war der einzige Nebenweg unter dem Entwurfsziel von 2 s. Gestrafft: 1.331 → 1.302 m, 1,8 → 2,3 s, alle übrigen Wege unverändert. 38 gezielte Modultests grün.
 
@@ -266,7 +269,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-0. **Offene Streckenpunkte aus `TODO.md`:** zuerst die Lücke an Deckgabelungen ansehen (drei Hochbahnen auf der GPU-Sandbox), dann Plätze für einen Abwurf der Heulerschlucht suchen (`spruenge.ts howler abwurf mit=0.606`).
+0. **2OH prüfen:** `/root/bin/s65_gates.sh <SHA>` auf der CPU-Sandbox, danach Bericht, Regeln, Quittung und Nachricht in #39.
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -328,6 +331,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/landEdge.ts`, `breakage/kitBreak.ts` (neu), `openLand.ts` (`landDrag` statt `guide`, `looseEnds`, `landMarks`, `landUnder`), `breakage/index.ts`, `breakage/shapes.ts` (`fahne`), `courses/baroonda.ts` (`FRAGILE`, `BODY`), `courses/index.ts` (`courseBlocks`), `ambience.ts`, `world.ts`, `Game.ts` (ein Aufruf), `data.ts` (`free`), `groundCover.ts` (Baumstamm), `tools/ci/seitenland.ts`, `unit.ts`: 2OH.
 - `src/game/data.ts` (erster Nebenweg von `reef`): 2PE.
 - `src/game/wallEnds.ts` (`wallSpurs`, `spurNiches`, `spurRocks`), `world.ts`, `waterfalls.ts` (`taken`), `tools/ci/unit.ts` (ein neuer Test, zehn statt acht Strecken): 2NX.
 - `src/game/data.ts` (`ramps` und Text von `howler`), `tools/ci/spruenge.ts` (neu): 2LZF.
@@ -466,6 +470,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T04:00Z | 2OH | `THIS` | `s65_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T03:58Z | 2OH | Arbeitsbaum | Typprüfung, 9 gezielte Modultests, 26 Ausflüge mit vollem Aufprall, 24 Blicke (GPU-Sandbox, Ultra, Tag), Haus in vier Stufen zerbrochen | PASS | Kein Racer bleibt hängen, keine Lenkhilfe, kein Feld. Drei Fehler unterwegs gefunden: Böschung als Schanze, falsche Seite in engen Kurven, Nase in die Ecke gedreht. |
 | 2027-01-01T03:08Z | 2PE | `bf416f663204fffc1e1ad9860ac9845492f039c4` | `s64_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 587 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T02:58Z | 2PE, 2NX, 2QE | Arbeitsbaum | 38 gezielte Modultests, Säulen und Grube bei Nacht und auf WebGL2, Bildzeit in der Klamm nach der Ersparnis (GPU-Sandbox, Ultra) | PASS | Dreiecke 12,4 → 8,1 Mio., Bildzeit unverändert rund 1,7 ms. |
 | 2027-01-01T02:55Z | 2NX, 2LZF, 2QE | `60ef095572250dc2e59ee609a8e0a65f813e6322` | `s64_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 587 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -743,7 +749,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2PE: Quittung. Nur Dokumente.
+- `THIS`: 2OH: Dschungelfluss-Sprint, echter Aufprall am Ende des Landes, mehr offenes Land, Häuser und Fahnen zerbrechen.
+- `36c53a39a87735be11b00d1c40d81861f7d542d1`: 2PE: Quittung. Nur Dokumente.
 - **`bf416f663204fffc1e1ad9860ac9845492f039c4`:** 2PE: Riffsteg gestrafft; 2NX, 2LZF, 2QE: Quittung.
 - **`60ef095572250dc2e59ee609a8e0a65f813e6322`:** 2NX: Säulenreihen der Basaltklamm; 2LZF: Weitsprung der Heulerschlucht; 2QE: Licht in der Grube; 2NW, 2MW: Quittung, Berichte.
 - **`046724b56739c00dbc2f25f89a770509fe9636cf`:** 2NW: Felsreihen an allen Wandenden; 2MW: Rinnenwand und Rinnenberg neu.

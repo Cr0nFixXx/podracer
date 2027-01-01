@@ -15,6 +15,7 @@ import type { Obstacle, TrackData } from '../trackBuilder';
 import type { TrackEvent } from '../../net/protocol';
 import { breakShape, CARGO, UNIT, type BreakKind, type Shape } from './shapes';
 import { dice, GONE, Pile, Road, ROW, type Stand } from './motion';
+import { KIT_ID, type KitBreak } from './kitBreak';
 import { breakSkin, WIDE } from './skin';
 
 export type { TrackEvent } from '../../net/protocol';
@@ -43,6 +44,9 @@ const WIND_FROM = 32, WIND_EVERY = 0.2, WIND_REACH = [3.6, 7.5] as const;
 const BURNS = 12, STEAMS = 8;
 
 export interface Thing { id: number; kind: BreakKind; stand: Stand; path: number; idx: number; /** size on the ground, m */ r: number; obstacle: Obstacle | null; pile: Pile; row: number; seen: boolean }
+/** (2OH) a marker at the edge of open land, and the number of the first one */
+export interface Marker { x: number; y: number; z: number; yaw: number; i: number; k: number }
+const MARKER = 6000;
 const fine = (v: number, k: number) => Math.round(v * k) / k;
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Color(), STILL = new THREE.Vector3();
 
@@ -73,15 +77,17 @@ export class Breakage {
   /** takes the drawn rail away between two samples (trackDetail.ts) */ dropRail: ((x: number, y: number, z: number, tx: number, tz: number) => void) | null = null;
   private readonly rails: Thing[] = []; private readonly roads: Road[]; private readonly first: number;
 
-  constructor(private readonly td: TrackData, theme: ThemeDef, rock: TexSet, quality: number) {
+  /** (2OH) buildings and lanterns that fall into their own boards, where land beside the road can be flown */ more: KitBreak | null = null;
+
+  constructor(private readonly td: TrackData, theme: ThemeDef, rock: TexSet, quality: number, markers: readonly Marker[] = [], land?: Road) {
     this.group.name = 'Zerbrechliches'; this.pieces = td.setPieces;
-    const list = plan(td, theme.id), roads = td.paths.map(p => new Road(p.samples, p === td.main && td.main.closed)), shapes = new Map<BreakKind, Shape>([['gelaender', breakShape('gelaender', theme.id, quality)]]); this.roads = roads; this.first = list.length;
+    const list = [...plan(td, theme.id), ...markers.map((m, n) => ({ id: MARKER + n, kind: 'fahne' as BreakKind, stand: { x: fine(m.x, 4096), y: fine(m.y, 4096), z: fine(m.z, 4096), q: [0, fine(Math.sin(m.yaw / 2), 65536), 0, fine(Math.cos(m.yaw / 2), 65536)] as Stand['q'], scale: m.k }, path: 0, idx: m.i, r: 0.4, obstacle: null, seed: n * 97 + 11 }))], roads = td.paths.map(p => new Road(p.samples, p === td.main && td.main.closed)), shapes = new Map<BreakKind, Shape>([['gelaender', breakShape('gelaender', theme.id, quality)]]); this.roads = roads; this.first = list.length;
     this.cells = new Float32Array(WIDE * (list.length + RAIL_ROWS) * 4);
     this.state = new THREE.DataTexture(this.cells, WIDE, list.length + RAIL_ROWS, THREE.RGBAFormat, THREE.FloatType); this.state.name = 'Lage der Bruchstücke'; this.state.minFilter = this.state.magFilter = THREE.NearestFilter; this.state.generateMipmaps = false;
     const skin = breakSkin(theme.id, rock, this.state);
     list.forEach((e, row) => {
       let shape = shapes.get(e.kind); if (!shape) shapes.set(e.kind, (shape = breakShape(e.kind, theme.id, quality)));
-      const t: Thing = { id: e.id, kind: e.kind, stand: e.stand, path: e.path, idx: e.idx, r: e.r, obstacle: e.obstacle, row, seen: false, pile: new Pile(shape.bodies, e.stand, e.seed, roads[e.path], e.idx) };
+      const t: Thing = { id: e.id, kind: e.kind, stand: e.stand, path: e.path, idx: e.idx, r: e.r, obstacle: e.obstacle, row, seen: false, pile: new Pile(shape.bodies, e.stand, e.seed, e.kind === 'fahne' && land ? land : roads[e.path], e.idx) };
       this.things.push(t); this.byId.set(t.id, t); this.write(t); const c = (row * WIDE + WIDE - 1) * 4; this.cells[c] = -1; this.cells[c + 1] = (e.id * 0.61803) % 1;
     });
     for (const [kind, shape] of shapes) {
@@ -100,7 +106,7 @@ export class Breakage {
   // ------------------------------------------------------------------------------------------------ what happens
   /** A pod of this machine went through `o` (event `break` of the physics). The answer goes to the other machines. */
   broke(o: Obstacle, vel: { x: number; y: number; z: number }, nx: number, nz: number, ms: number, self: number): TrackEvent | null {
-    const t = this.things.find(e => e.obstacle === o); if (!t) return null;
+    const t = this.things.find(e => e.obstacle === o); if (!t) return this.more?.broke(o, vel, nx, nz, ms, self) ?? null;
     const e: TrackEvent = { k: 'brk', o: t.id, t: Math.round(ms), v: [fine(vel.x, 100), fine(vel.y, 100), fine(vel.z, 100)], n: [fine(nx, 1000), fine(nz, 1000)] };
     this.take(e, self); return e;
   }
@@ -122,6 +128,7 @@ export class Breakage {
 
   /** An event of this machine or of another one. Late, early or twice makes no difference to where everything ends up. */
   take(e: TrackEvent, by: number): Thing | null {
+    if (e.k === 'brk' && e.o >= KIT_ID) { this.more?.take(e, by); return null; }
     if (e.k === 'brk') {
       const t = this.byId.get(e.o) ?? this.section(e.o); if (!t) return null;
       if (t.obstacle && !t.obstacle.broken) { const o = t.obstacle; o.broken = true; o.x = 1e9; o.z = 1e9; o.lat = 1e6; } // (as physics.ts does it: gone for the lanes of the Gegner and for every hit)
@@ -155,7 +162,7 @@ export class Breakage {
 
   /** Once per picture: the wind of the pods this machine flies, what they touch, and the way of all pieces up to race time `ms`. */
   step(ms: number, dt: number, pods: readonly PodState[], self: number): TrackEvent[] {
-    const out: TrackEvent[] = []; this.now = ms;
+    const out: TrackEvent[] = []; this.now = ms; this.more?.step(ms);
     for (const p of pods) {
       if (p.remote || p.dead > 0) continue; const speed = Math.sqrt(p.vel.x * p.vel.x + p.vel.z * p.vel.z); if (speed < 4) continue;
       for (const t of this.things) if (!t.obstacle && !t.pile.blow && this.close(t, p.pos.x, p.pos.z, 6) && Math.abs(p.pos.y - t.stand.y) < 3.4 && this.touches(p, t)) { const x = t.stand.x - p.pos.x, z = t.stand.z - p.pos.z, l = Math.sqrt(x * x + z * z) || 1, e: TrackEvent = { k: 'brk', o: t.id, t: Math.round(ms), v: [fine(p.vel.x, 100), 0, fine(p.vel.z, 100)], n: [fine(-x / l, 1000), fine(-z / l, 1000)] }; this.take(e, self); out.push(e); }
@@ -177,6 +184,7 @@ export class Breakage {
   // ------------------------------------------------------------------------------------------------ what one sees
   /** Dust, sparks, fire and steam. `near` = m up to which a burst is worth its particles. */
   look(particles: Particles, eye: THREE.Vector3) {
+    this.more?.look(particles, eye);
     for (const t of this.fresh.splice(0)) {
       const { shape } = this.shapes.get(t.kind)!; _p.set(t.stand.x, t.stand.y + (t.obstacle ? t.r * 0.7 : 0.4), t.stand.z); if (_p.distanceToSquared(eye) > 420 * 420) continue; const v = t.pile.blow!.v; _v.set(v[0], v[1], v[2]).multiplyScalar(0.35); _c.set(shape.dust);
       particles.dust(_p, _v, _c, t.obstacle ? 16 : 3); if ((t.obstacle || t.kind === 'gelaender') && shape.burst !== 'frost' && t.kind !== 'stamm' && t.kind !== 'fels') particles.sparks(_p, UP, _v, 12);
@@ -191,6 +199,7 @@ export class Breakage {
 
   /** The next race on the same course (again.ts): everything stands again. The obstacles themselves are put back by `keepCourse`. */
   restart() {
+    this.more?.restart();
     for (const t of this.rails.splice(0)) { this.things.splice(this.things.indexOf(t), 1); this.byId.delete(t.id); this.cells.fill(0, t.row * WIDE * 4, (t.row + 1) * WIDE * 4); }
     for (const t of this.things) { if (!t.pile.blow) continue; t.pile.again(); t.seen = false; this.write(t); this.cells[(t.row * WIDE + WIDE - 1) * 4] = -1; }
     this.waves.length = 0; this.fresh.length = 0; this.told.clear(); this.wind.clear(); this.now = 0; this.seenAt.set(1e9, 0, 0); this.state.needsUpdate = true;
@@ -199,7 +208,7 @@ export class Breakage {
   show(eye: THREE.Vector3) {
     if (this.seenAt.distanceToSquared(eye) < 100 && !this.always) return; this.seenAt.copy(eye);
     for (const { shape, mesh, rows, things } of this.shapes.values()) {
-      const a = rows.array as Float32Array, reach = things[0]?.obstacle ? VIEW : 220; let n = 0; for (const t of things) if (this.always || this.close(t, eye.x, eye.z, reach)) a[n++] = t.row;
+      const a = rows.array as Float32Array, reach = things[0]?.obstacle || things[0]?.kind === 'fahne' ? VIEW : 220; let n = 0; for (const t of things) if (this.always || this.close(t, eye.x, eye.z, reach)) a[n++] = t.row;
       if (this.always) n = 1; /* (row 0 for a rail nobody has broken yet: any place will do for the warm-up) */ rows.needsUpdate = true; shape.geometry.instanceCount = n; mesh.visible = n > 0;
     }
   }

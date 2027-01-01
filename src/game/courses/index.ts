@@ -3,7 +3,7 @@ import type { TerrainField } from '../terrain';
 import type { TrackData } from '../trackBuilder';
 import { andoPlaces } from './ando';
 import { Gezeitenkueste, onTide, tidePlaces } from './aquilaris';
-import { standsOf as swampStands, baroondaPlaces, Flusstal } from './baroonda';
+import { baroondaPlaces, baroondaSolids, Flusstal } from './baroonda';
 import { Kronenring, ringPlaces } from './canopy';
 import { Aschegrund, ashfallLand, ashfallPlaces } from './ashfall';
 import { BoontaKessel, boontaPlaces } from './boonta';
@@ -25,7 +25,9 @@ import type { CourseSet, Input, Place } from './shared';
 /** ground the course wants for itself: rocks, stories and people keep clear of it */
 /** Buildings a pod can fly round, now that the land beside the road is open (2OD): what stands alone in the swamp. Everything else a course has built is in
  *  `coursePlaces` and ends the open land before it. */
-export const courseSolids = (td: TrackData): Place[] => (td.def.id === 'jungle' ? swampStands(td).filter(s => s.lake).map(s => ({ x: s.x, z: s.z, r: s.r * 0.82 })) : []);
+export const courseSolids = (td: TrackData): (Place & { breakable?: boolean })[] => (td.def.id === 'jungle' ? baroondaSolids(td) : []);
+/** What ends the open land before it. On a course whose buildings are bodies of their own (`courseSolids`): nothing. */
+export const courseBlocks = (td: TrackData): Place[] => (td.def.id === 'jungle' ? [] : coursePlaces(td));
 export function coursePlaces(td: TrackData): Place[] { return td.def.id === 'boonta' ? [...boontaPlaces(td), ...landPlaces(td)] : td.def.id === 'mosespa' ? [...mosespaPlaces(td), ...landPlaces(td)] : td.def.id === 'dunepass' ? [...dunepassPlaces(td), ...landPlaces(td)] : td.def.id === 'frost' ? [...frostPlaces(td), ...andoPlaces(td)] : td.def.id === 'howler' ? [...howlerPlaces(td), ...andoPlaces(td)] : onMalastare(td) || onMustafar(td) ? [...(td.def.id === 'magma' ? magmaPlaces : td.def.id === 'malastare' ? pipeworksPlaces : td.def.id === 'methane' ? derbyPlaces : ashfallPlaces)(td), ...tidePlaces(td)] : td.def.id === 'jungle' ? baroondaPlaces(td) : td.def.id === 'canopy' ? ringPlaces(td) : onTide(td) || onMoon(td) || onIlum(td) ? tidePlaces(td) : []; }
 /** what the course does to the land itself, never close to a road */
 export function courseLand(td: TrackData, field: TerrainField): TerrainField { return td.def.id === 'mosespa' ? dryBed(td, field) : td.def.id === 'dunepass' ? duneLand(td, field) : td.def.id === 'howler' ? howlerLand(td, field) : td.def.id === 'malastare' ? pipeworksLand(td, field) : td.def.id === 'ashfall' ? ashfallLand(td, field) : field; }

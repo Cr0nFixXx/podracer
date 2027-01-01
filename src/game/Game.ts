@@ -25,7 +25,8 @@ import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
-import { groundUnder, guide, openView } from './openLand';
+import { landEdge } from './landEdge';
+import { groundUnder, landDrag, openView } from './openLand';
 import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
@@ -713,7 +714,7 @@ export class Game {
     // physics substeps
     this.acc += dt; const h = 1 / 120; let steps = 0;
     while (this.acc >= h && steps < 6) {
-      for (const p of this.pods) if (!p.remote) { const own = p.isPlayer; stepPod(p, own ? this.open : this.td, h, this.raceTime, this.gripMul, frozen, this.heatMul); if (own) guide(p, this.open, h, podParams(p).vmax0); } // (2OD: only people fly beside the road)
+      for (const p of this.pods) if (!p.remote) { const own = p.isPlayer; stepPod(p, own ? this.open : this.td, h, this.raceTime, this.gripMul, frozen, this.heatMul); if (own) { landDrag(p, this.open, h, podParams(p).vmax0); landEdge(p, this.open); } } // (2OD: only people fly beside the road · 2OH: and crash where it ends)
       this.podCollisions();
       this.acc -= h; steps++;
     }

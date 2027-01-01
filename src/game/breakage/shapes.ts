@@ -8,7 +8,7 @@ import { dice, type Body } from './motion';
 export const UNIT = 2.3, MOST = 32;
 /** how a surface is drawn, see skin.ts */
 export const PAINT = 0, METAL = 1, STONE = 2, WOOD = 3, ICE = 4, LAMP = 5, STRIPES = 6, CLOTH = 7, CRYSTAL = 8;
-export type BreakKind = 'fracht' | 'faesser' | 'rohre' | 'stamm' | 'bojen' | 'eisblock' | 'kristall' | 'fels' | 'kranz' | 'gelaender' | 'kanister' | 'poller';
+export type BreakKind = 'fracht' | 'faesser' | 'rohre' | 'stamm' | 'bojen' | 'eisblock' | 'kristall' | 'fels' | 'kranz' | 'gelaender' | 'kanister' | 'poller' | 'fahne';
 /** what comes out of it when it bursts */
 export type Burst = 'fire' | 'steam' | 'light' | 'frost' | '';
 export interface Shape { kind: BreakKind; geometry: THREE.InstancedBufferGeometry; bodies: Body[]; triangles: number; burst: Burst; /** the piece the fire or steam comes from */ source: number; /** colour of its dust */ dust: string }
@@ -272,6 +272,13 @@ const BUILD: Record<BreakKind, (k: Maker) => Shape> = {
   /** light things that stand beside it: the wake of a boost is enough to tip them */
   kanister: k => { const c = k.pal.paint[1]; k.piece(0.45).box(0.62, 0.86, 0.36, 0, 0.45, 0, PAINT, c, { rough: 0.45, wear: 0.6, bevel: 0.07 }).box(0.4, 0.5, 0.4, 0, 0.42, 0, PAINT, c, { rough: 0.45, wear: 0.5, bevel: 0.05 }).tube([-0.2, 0.98, 0], [0.2, 0.98, 0], 0.035, METAL, k.pal.frame).tube([-0.2, 0.86, 0], [-0.2, 0.99, 0], 0.03, METAL, k.pal.frame).tube([0.2, 0.86, 0], [0.2, 0.99, 0], 0.03, METAL, k.pal.frame).lathe([[0.001, 0], [0.075, 0], [0.075, 0.1], [0.001, 0.1]], 0.2, 0.86, 0.1, METAL, '#8d9194', { seg: 10 }); return k.build('kanister', '', 0, k.pal.cloth); },
   poller: k => { k.piece(0.4).lathe([[0.001, 0], [0.42, 0], [0.42, 0.07], [0.3, 0.12], [0.2, 0.16], [0.13, 0.9], [0.12, 1.02], [0.001, 1.02]], 0, 0, 0, STRIPES, '#e0a21c', { rough: 0.55, wear: 0.5, seg: 14 }).lathe([[0.13, 0], [0.145, 0.03], [0.145, 0.2], [0.1, 0.27], [0.001, 0.28]], 0, 1.02, 0, LAMP, '#ff9a24', { rough: 0.3, glow: 0.8, seg: 12 }); return k.build('poller', '', 0, k.pal.cloth); },
+  // (2OH) a marker of the river people at the edge of open land: a bent cane with a long cloth, sewn in two widths, a glass float on top and stones round its foot
+  fahne: k => {
+    const cane = k.pal.wood, cloth = ['#b5793a', '#7d3f2a'], bend = (y: number) => 0.012 * y * y; k.piece(2.2); for (let i = 0; i < 5; i++) { const a = i * 1.257 + k.rnd() * 0.5, r = 0.2 + k.rnd() * 0.1; k.box(r * 1.9, r * 1.2, r * 1.6, Math.cos(a) * 0.3, r * 0.45, Math.sin(a) * 0.3, STONE, k.pal.stone, { r: [k.rnd() * 0.5, a, k.rnd() * 0.5], rough: 0.9, bevel: 0.09 }); }
+    for (const [a, b, m] of [[0, 2.7, 0.7], [2.7, 5.6, 0.45]] as const) { k.piece(m); const n = 4; for (let i = 0; i < n; i++) { const y0 = a + (b - a) * i / n, y1 = a + (b - a) * (i + 1) / n; k.tube([bend(y0), y0, 0], [bend(y1), y1, 0], 0.062 - y0 * 0.0055, WOOD, cane, 0.7).tube([bend(y1), y1 - 0.03, 0], [bend(y1), y1 + 0.03, 0], 0.074 - y0 * 0.0055, WOOD, '#5f452c', 0.8); } if (a) k.tube([bend(5.3) - 0.08, 5.3, 0], [bend(5.3) + 1.18, 5.16, 0], 0.03, WOOD, cane, 0.7); }
+    for (const [i, top, len] of [[0, 5.1, 1.75], [1, 3.35, 1.9]] as const) { k.piece(0.16); const g = new THREE.BoxGeometry(1.06, len, 0.028, k.q > 1 ? 7 : 3, k.q > 1 ? 12 : 5, 1), p = g.attributes.position; for (let v = 0; v < p.count; v++) { const x = p.getX(v) + 0.53, y = p.getY(v) + top - len / 2, hang = (5.1 - y) / 3.65, frayed = i && y < 1.62 ? 0.1 * Math.sin(x * 21) : 0; p.setXYZ(v, 0.3 + x * (1 - 0.1 * hang), y + frayed, p.getZ(v) + 0.13 * Math.sin(y * 2.1 + x * 2.6) * (0.3 + hang) + 0.06 * Math.sin(x * 6.3)); } g.computeVertexNormals(); k.add(g, CLOTH, cloth[i], 0.9); k.box(1.02, 0.09, 0.05, 0.83, top - (i ? len - 0.35 : 0.3), 0.02, CLOTH, i ? '#c9b07a' : '#39443c', { rough: 0.9, bevel: 0.01 }); }
+    k.piece(0.3, true).lathe([[0.001, 0], [0.1, 0.03], [0.15, 0.12], [0.14, 0.22], [0.08, 0.3], [0.001, 0.32]], bend(5.6), 5.56, 0, LAMP, '#ffb765', { rough: 0.25, glow: 0.7, seg: 14 }); return k.build('fahne', '', 0, k.pal.cloth);
+  },
 };
 
 /** `quality` 1 … 3 as the geometry setting */

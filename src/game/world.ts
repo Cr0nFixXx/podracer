@@ -13,7 +13,9 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { endRocks, spurNiches, spurRocks, wallEnds, wallFades, wallSpurs, type EndShape, type Spur, type WallEnd } from './wallEnds';
 import { isCut } from './canyon';
 import { butte } from './landRim';
-import { measureLand, openGrove, riverProbe, type Apron, type Solid } from './openLand';
+import { KitBreak, type Loose } from './breakage/kitBreak';
+import { Road } from './breakage/motion';
+import { landMarks, landUnder, looseEnds, measureLand, openGrove, riverProbe, type Apron, type LooseEnd, type Solid } from './openLand';
 import { landView } from './riverRun';
 import { River } from './river';
 import { onReef, onTide } from './courses/aquilaris';
@@ -98,7 +100,7 @@ import { fallsAsh } from './ashRain';
 import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
 import { cutBuilt, lanesOf } from './offRoad';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
-import { buildCourse, courseLand, coursePlaces, courseSand, courseSolids } from './courses';
+import { buildCourse, courseBlocks, courseLand, coursePlaces, courseSand, courseSolids } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
@@ -846,7 +848,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const river = field.canyon && onBaroonda(td) ? new River(td, field.canyon, heightAt, waterDeck?.look) : null; if (river) { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !river.wet(x, z, r); group.add(river.mesh); glossy.push(river.mesh); disposables.push(river); } // (2OA)
   // 2OD: how far out the land beside the road can be flown, measured against the land that is drawn. Villages and the places of the course end it before anybody can fly
   // through a wall. Nothing that would stop a pod is put on it from here on, but for a few islands of forest.
-  const aprons = td.def.free ? (() => { const places = coursePlaces(td); return measureLand(td, { height: baseY, water: riverProbe(river?.reaches ?? [], td.main.samples), blocked: (x, z) => places.some(a => (a.x - x) ** 2 + (a.z - z) ** 2 < (a.r + 2) ** 2) }); })() : null, groves = aprons ? openGrove(td, aprons) : null;
+  const aprons = td.def.free ? (() => { const places = courseBlocks(td); return measureLand(td, { height: baseY, water: riverProbe(river?.reaches ?? [], td.main.samples), blocked: (x, z) => places.some(a => (a.x - x) ** 2 + (a.z - z) ** 2 < (a.r + 2) ** 2) }); })() : null, groves = aprons ? openGrove(td, aprons) : null;
   if (groves) { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && (r < 0.9 || !groves.inside(x, z, r) || (r < 9 && groves.grove(x, z))); }
   const trackMs = Math.round(performance.now() - tTrack0);
 
@@ -897,7 +899,6 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
-  const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   const perches = dry || field.canyon ? await addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces, groundLook.cold ? terrainMaterial({ ...groundLook, cold: td.def.id === 'howler' ? 'slate' : 'glacier' }) : undefined) : addBorderRocks(td, gfx, field.edgeDist, kit);
   const tipTops = wallTips.length ? addWallEnds(td, field.edgeDist, kit, wallTips, spurs) : null;
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
@@ -907,6 +908,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     for (const l of litterSpots(td, litterGround, litterSeed, [], gfx.detail, taken, ['slope'])) { const v = kit.variety.pick(l.x, l.z, random), head = (v.look & 1) === 1, r = l.size; kit.spots.stone.push({ form: v.look >> 1, size: r, seat: seatOn(kit, l.x, l.z, Math.max(1, r), 0.2 + r * 0.2), matrix: new THREE.Matrix4().compose(p.set(l.x, groundY(l.x, l.z) + (head ? 0.2 : -0.06) * r, l.z), standing(q, v.yaw, head, (random() - 0.5) * 0.6, (random() - 0.5) * 0.6), sc.set(r, r * (0.7 + random() * 0.45), r)) }); }
   }
   if (groves) for (const f of Object.keys(kit.spots) as Family[]) { const l = kit.spots[f], p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3(), keep = l.filter(s => { s.matrix.decompose(p, q, k); return Math.min(Math.abs(k.x), Math.abs(k.z)) < 1.3 || !groves.inside(p.x, p.z) || groves.grove(p.x, p.z); }); l.length = 0; for (const s of keep) l.push(s); } // (2OD: no larger rock in the clearings)
+  if (aprons) addLandStones(looseEnds(td, aprons, baseY, room => 1.55 * stoneSize(room)), kit, field.edgeDist); // (2OH: where the land ends and nothing stands there, rocks do)
   const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
@@ -958,8 +960,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   // 2026-12-05 – what makes the land beside the road look lived in (ambience.ts; Tatooine: camps with tents, pennants, strings of lamps
   // and fires – on open ground and on the canyon rims). After the fork signage, before the flight decor: both keep clear of each other.
-  const ambience = addAmbience(td, group, disposables, heightAt, gfx.detail, 5381 + td.N, taken);
+  const ambience = addAmbience(td, group, disposables, heightAt, gfx.detail, 5381 + td.N, taken, groves ? (x, z) => groves.inside(x, z) : undefined);
   if (ambience.homes && (course instanceof Flusstal || course instanceof Kronenring)) course.village(ambience.homes); // (2OA)
+  const nearSample = (x: number, z: number) => { let b = 0, bd = 1e12; td.main.samples.forEach((s, i) => { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+  // 2OH: markers of cloth where the land is open, and the ground that broken things come to lie on there
+  const under = aprons ? landUnder(td, aprons) : null, cloths = aprons ? [...ambience.cloths.flatMap(c => { const i = nearSample(c.x, c.z), s = td.main.samples[i], w = (c.x - s.x) * s.rx + (c.z - s.z) * s.rz < 0 ? -1 : 1; return under!(c.x, c.z, i).y > baseY(c.x, c.z) + 0.9 ? [] /* (in the water) */ : [{ ...c, i, k: 1.3, yaw: Math.atan2(s.rx * w, s.rz * w) - Math.PI / 2 + (i % 7 - 3) * 0.1 }]; }), ...landMarks(td, aprons, [...courseSolids(td), ...(plants?.trunks() ?? []), ...ambience.cloths.map(c => ({ ...c, r: 10 })), ...(ambience.homes ?? []).map(c => ({ ...c, r: 7 }))])] : [];
+  const breakage = new Breakage(td, theme, rockTex, geoQ, cloths, under ? new OpenGround(under) : undefined); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
+  const kits = under && course && 'loose' in course ? new KitBreak(course.loose as Loose[], new OpenGround(under), nearSample) : null; if (kits) { breakage.more = kits; group.add(kits.group); disposables.push(kits); } // (2OH: huts, masts and lanterns break)
   for (const a of ambience.spots.sites) { taken.push({ x: a.x, z: a.z, r: a.r }); tall.push({ x: a.x, z: a.z, r: a.r, top: a.y + a.top }); }
   for (const c of ambience.spots.items) if (c.kind === 'cone' || c.kind === 'shroom') taken.push({ x: c.x, z: c.z, r: c.w }); // (a spatter cone and a glow mushroom have a footprint of their own)
   if (isPrison) {
@@ -993,7 +1000,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const drawn = { ...field, heightAt: (x: number, z: number) => { const y = baseY(x, z), s = sheet(x, z); return s ? Math.max(y, s.lakeY ?? s.y) : y; }, wet: (x: number, z: number) => { const s = sheet(x, z); return !!s && !!surfaceOf(s.surf).liquid && (s.lakeY ?? s.y) > baseY(x, z) - 0.1; } };
   const life = buildLife(td, theme, drawn, waterY, rng, group, disposables, gfx.detail, landmarks);
   // plan step 2J: people in front of the camps and on the edges with a view, and the probes that film the race
-  const people = new Onlookers(onlookerSpots(td, theme, drawn, ambience.spots.sites, stories, T === 'ocean' ? waterY : -1e9, gfx.detail, 6151 + td.N, stands), disposables), eyes = new RaceEyes(eyeWays(td, (x, z) => groundMin(x, z, 2), field.edgeDist, solid, gfx.detail, 2903 + td.N), disposables);
+  const people = new Onlookers(onlookerSpots(td, theme, groves ? { ...drawn, wet: (x: number, z: number) => drawn.wet(x, z) || groves.inside(x, z, 1.5) } : drawn /* (2OH: nobody stands where pods fly) */, ambience.spots.sites, stories, T === 'ocean' ? waterY : -1e9, gfx.detail, 6151 + td.N, stands), disposables), eyes = new RaceEyes(eyeWays(td, (x, z) => groundMin(x, z, 2), field.edgeDist, solid, gfx.detail, 2903 + td.N), disposables);
   // plan step 2K: columns of dust over the open land of the two hot worlds
   const devils = gfx.engine === 'next' && isHot(theme.id) ? new DustDevils(devilHomes(td.main.samples, field, 4409 + td.N, stands), new THREE.Color(theme.palette.ground[1]), baseY) : null;
   if (devils) { group.add(devils.group); disposables.push(devils); group.userData.devils = devils; group.userData.hot = HOT; }
@@ -1112,7 +1119,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
   // 2OD: what stands in the open land: trunks, the larger rocks, houses in the swamp
   const open: World['open'] = aprons ? (() => {
-    const solids: Solid[] = [...(plants?.trunks() ?? []), ...courseSolids(td).map(s => ({ ...s, y: Math.max(baseY(s.x, s.z), nearest(s.x, s.z).s.lakeY ?? -1e9) }))], p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
+    const hard: Solid[] = []; if (course instanceof Flusstal) for (const h of course.hard) hard.push({ ...h, y: Math.max(baseY(h.x, h.z), nearest(h.x, h.z).s.lakeY ?? -1e9) }); group.traverse(m => { if (m.name === 'Weiser' || m.name === 'Kurvenweiser') hard.push({ x: m.position.x, y: m.position.y, z: m.position.z, r: 0.9 }); });
+    const solids: Solid[] = [...hard, ...(plants?.trunks() ?? []), ...(kits?.solids() ?? []), ...courseSolids(td).filter(s => !(kits && s.breakable)).map(s => ({ x: s.x, z: s.z, r: s.r, y: Math.max(baseY(s.x, s.z), nearest(s.x, s.z).s.lakeY ?? -1e9) }))], p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
     for (const f of Object.keys(kit.spots) as Family[]) for (const s of kit.spots[f]) { s.matrix.decompose(p, q, k); const r = Math.min(Math.abs(k.x), Math.abs(k.z)) * 0.8; if (r >= 1.1 && r < 16) solids.push({ x: p.x, y: p.y, z: p.z, r }); }
     return { aprons, solids };
   })() : null;
@@ -2082,6 +2090,23 @@ function addWallEnds(td: TrackData, edgeDist: (x: number, z: number) => number, 
     if (!loose) tall.push([x, z, r * wide, y + f.top * sy]);
   }
   return (x, z) => { let h = -Infinity; for (const t of tall) if (t[3] > h && (t[0] - x) ** 2 + (t[1] - z) ** 2 < t[2] * t[2]) h = t[3]; return h; };
+}
+/** (2OH) how wide the rocks are that end open land: the wider the land, the taller they have to be to be seen from the road */
+const stoneSize = (room: number) => 1.9 + 0.024 * room;
+/** Rocks along the end of the land that can be flown, wherever nothing else stands there: blocks and towers of the world's own stone, never two alike side by side. */
+function addLandStones(ends: LooseEnd[], kit: RockKit, edgeDist: (x: number, z: number) => number) {
+  const towers = rockForms(kit.theme, 'tower', kit.quality), stones = rockForms(kit.theme, 'stone', kit.quality), use = endTowers(kit.theme), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), h = (a: number, b: number) => { const v = Math.sin(a * 91.7 + b * 47.3) * 43758.5453; return v - Math.floor(v); };
+  ends.forEach((e, n) => {
+    const big = use.length > 0 && h(n, 1) < 0.4, f = big ? towers[use[Math.floor(h(n, 2) * use.length)]] : stones[Math.floor(h(n, 2) * stones.length)], wide = f.reach.reduce((a, v) => a + v, 0) / REACH_DIRS, size = stoneSize(e.room) * (0.82 + 0.5 * h(n, 3)), r = size / wide, x = e.x + e.nx * size * 0.75, z = e.z + e.nz * size * 0.75;
+    if (edgeDist(x, z) < size + 1.5) return; let g = kit.ground(x, z); for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) g = Math.min(g, kit.ground(x + a * size, z + b * size));
+    const top = Math.max(e.y + 1.6 + size * (big ? 1.25 + 0.9 * h(n, 4) : 0.5 + 0.5 * h(n, 4)), g + size * 0.8), sy = Math.max(0.6 * r, Math.min((big ? 2.3 : 2.6) * r, (top - g) / (f.top + 0.16)));
+    kit.spots[big ? 'tower' : 'stone'].push({ form: big ? towers.indexOf(f) : stones.indexOf(f), size: r, matrix: new THREE.Matrix4().compose(pv.set(x, g + 0.1 * sy, z), standing(q, h(n, 5) * 6.283, false, (h(n, 6) - 0.5) * 0.16, (h(n, 7) - 0.5) * 0.16), sv.set(r, sy, r)), seat: seatOn(kit, x, z, size, 0.3 + size * 0.14) });
+  });
+}
+/** What broken things fall on beside the road (breakage/motion.ts asks a road for its height). */
+class OpenGround extends Road {
+  constructor(private readonly under: (x: number, z: number, hint: number) => { y: number; i: number }) { super([], false); }
+  override at(x: number, z: number, hint: number) { const a = this.under(x, z, hint), b = this.under(x + 1.2, z, a.i).y - a.y, c = this.under(x, z + 1.2, a.i).y - a.y, l = 1 / Math.sqrt(b * b + c * c + 1.44); this.i = a.i; this.y = a.y; this.nx = -b * l; this.ny = 1.2 * l; this.nz = -c * l; this.lat = 0; this.hw = 1e9; this.none = false; }
 }
 /** towers that look like a piece of a wall: no mushrooms, no gates */
 const endTowers = (theme: string) => (ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert).tower.flatMap(([form], i) => (form === 'hut' || form === 'gate' ? [] : [i]));

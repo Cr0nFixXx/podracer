@@ -8,7 +8,9 @@
 //  - HOW FAR it is open is measured when the world stands, against the land that is drawn.
 //  - `openView` makes a second view of the track for pods flown by people. Rivals keep the track as it was built, so they cannot leave their line, and `physics.ts`
 //    needs no change: it reads walls, widths and heights from the samples and from `frameAt` as before.
-//  - `guide` leads a pod back before the land ends and keeps a short cut over land from paying off.
+//  - Where the land ends a pod CRASHES (2OH, 2027-01-01, Issue #39): `limits` is that end as a line in the world, landEdge.ts lets a pod hit it from any side with the
+//    direction it really has. Until then a pod was turned back by an invisible hand. `looseEnds` names the places where nothing stands on that line: rocks are put there.
+//  - `landDrag` slows a pod on land, so that a short cut does not pay off.
 // No three, no DOM: the checks in node use the same numbers as the game.
 import { SURF } from './surfaces';
 import type { Obstacle, Path, Sample, TrackData } from './trackBuilder';
@@ -16,16 +18,14 @@ import type { Obstacle, Path, Sample, TrackData } from './trackBuilder';
 /** One open stretch: laps fractions, side of the road */
 export type FreeDef = [from: number, to: number, side: 1 | -1];
 /** metres between two columns, samples between two rows, widest apron */
-export const APRON_STEP = 4, APRON_ROW = 4, APRON_MAX = 92;
+export const APRON_STEP = 4, APRON_ROW = 4, APRON_MAX = 140;
 const COLS = APRON_MAX / APRON_STEP + 1;
 /** steepest rise and drop over one column (m): 40 degrees up, 49 degrees down */
 const RISE = 3.4, DROP = 4.6;
-/** the reach grows and shrinks by at most this much per metre of road (39 degrees): a pod is led back in time where the land closes */
-const TAPER = 0.8;
 /** below this a side counts as closed: nobody can fly on a strip that narrow */
 export const APRON_MIN = 9;
 
-export interface Apron { /** metres beyond the edge of the road, per sample */ reach: Float32Array; /** height against the edge of the road: rows × COLS */ rise: Float32Array; /** 1 = water carries the pod there */ wet: Uint8Array; rows: number }
+export interface Apron { /** metres beyond the edge of the road, per sample */ reach: Float32Array; /** height against the edge of the road: rows × COLS */ rise: Float32Array; /** 1 = water carries the pod there */ wet: Uint8Array; rows: number; /** the end of the land in the world, x and z per row, where the side is open or near to it; NaN elsewhere */ line: Float32Array }
 export interface LandProbe { height: (x: number, z: number) => number; /** level of the river on this side, `d` metres beyond the edge; -Infinity: none */ water?: (i: number, side: number, d: number) => number; /** something wide and solid stands here */ blocked?: (x: number, z: number) => boolean; /** measure sides that are not in `TrackDef.free` as well (for the tool) */ all?: boolean }
 /** Why the land ends where it ends (for the tool that looks for places to open) */
 export type EndReason = 'max' | 'shut' | 'rise' | 'drop' | 'road' | 'bend' | 'solid';
@@ -34,8 +34,9 @@ const ss = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u 
 /** height of the road's edge as `frameAt` gives it (camber and lip included) */
 export const edgeTop = (s: Sample, side: number) => s.y + s.ramp - side * s.bank * s.hw + 0.26;
 const isFree = (s: Sample, side: number) => !!(side > 0 ? s.freeR : s.freeL);
-/** Can land open beside this sample at all? Built things keep their borders. */
-const shut = (s: Sample, side: number) => !(s.surf > 0) || s.surf === SURF.deck || s.gap || s.zeroG || s.roof > 0 || !!s.bridge || !!s.underpass || s.ramp > 0 || (s.stream?.side !== side && (side > 0 ? s.openR : s.openL)) || ((side > 0 ? s.hR : s.hL) > 0 && !(side > 0 ? s.rockR : s.rockL));
+/** Can land open beside this sample at all? Built things keep their borders. (Paved ground was shut as well until 2OH: on a ninth of the course a pod could not leave the
+ *  road although flat land lay beside it, seventy metres of it.) */
+const shut = (s: Sample, side: number) => s.surf === SURF.deck || s.gap || s.zeroG || s.roof > 0 || !!s.bridge || !!s.underpass || s.ramp > 0 || (s.stream?.side !== side && (side > 0 ? s.openR : s.openL)) || ((side > 0 ? s.hR : s.hL) > 0 && !(side > 0 ? s.rockR : s.rockL));
 
 /** Takes the rock border away where a course is open. Its ends come down to a kerb, as beside a river. */
 export function freeSides(defs: readonly FreeDef[], S: Sample[]) {
@@ -80,12 +81,13 @@ export function measureLand(td: TrackData, probe: LandProbe, why?: [EndReason[],
       }
       raw[r] = reach; if (why) why[k][r] = end;
     }
-    // nothing sticks into the way between two rows, and the limit runs along the road without corners
-    const m = Float32Array.from(raw, (_, r) => Math.min(raw[Math.max(0, r - 1)], raw[r], raw[Math.min(rows - 1, r + 1)])), step = TAPER * APRON_ROW * 2;
-    for (let pass = 0; pass < (closed ? 2 : 1); pass++) { for (let r = 0; r < rows; r++) { const p = r > 0 ? r - 1 : closed ? rows - 1 : r; m[r] = Math.min(m[r], m[p] + step); } for (let r = rows - 1; r >= 0; r--) { const p = r < rows - 1 ? r + 1 : closed ? 0 : r; m[r] = Math.min(m[r], m[p] + step); } }
+    // nothing sticks into the way between two rows (the limit itself may have corners: a pod hits it, it is not led along it)
+    const m = Float32Array.from(raw, (_, r) => Math.min(raw[Math.max(0, r - 1)], raw[r], raw[Math.min(rows - 1, r + 1)]));
     // strips too narrow or too short to fly on stay closed
     for (let r = 0; r < rows;) { if (m[r] <= 0.01) { r++; continue; } let e = r, top = 0; while (e < rows && m[e] > 0.01) top = Math.max(top, m[e++]); if (top < APRON_MIN || e - r < 8) m.fill(0, r, e); r = e; }
-    return { rows, rise, wet, reach: Float32Array.from(S, (_, i) => { const u = i / APRON_ROW, r = Math.min(rows - 2, Math.floor(u)), f = Math.min(1, u - r); return m[r] + (m[r + 1] - m[r]) * f; }) };
+    const line = new Float32Array(rows * 2).fill(NaN), near4 = (r: number) => { for (let q = -4; q <= 4; q++) { const v = m[closed ? ((r + q) % rows + rows) % rows : Math.max(0, Math.min(rows - 1, r + q))]; if (v > 0) return true; } return false; };
+    for (let r = 0; r < rows; r++) { if (!near4(r)) continue; const s = S[Math.min(n - 1, r * APRON_ROW)], o = side * Math.max(s.hw + m[r], side > 0 ? s.wallR : s.wallL); line[r * 2] = s.x + s.rx * o; line[r * 2 + 1] = s.z + s.rz * o; }
+    return { rows, rise, wet, line, reach: Float32Array.from(S, (_, i) => { const u = i / APRON_ROW, r = Math.min(rows - 2, Math.floor(u)), f = Math.min(1, u - r); return m[r] + (m[r + 1] - m[r]) * f; }) };
   }) as [Apron, Apron];
 }
 
@@ -103,7 +105,7 @@ export function riverProbe(reaches: readonly (readonly { path: number; i: number
 }
 
 /** A trunk, a rock, a post in the open land: solid within `r` metres round its middle */
-export interface Solid { x: number; y: number; z: number; r: number }
+export interface Solid { x: number; y: number; z: number; r: number; /** a fast pod goes through it (breakage/kitBreak.ts); `is` is told which obstacle it became */ breakable?: boolean; is?: (o: Obstacle) => void }
 /** What a buckets map of obstacles gives plus what stands in the land. (Rocks that fall during a race are added to the first one, so it is asked every time.) */
 class WithSolids extends Map<number, Obstacle[]> {
   private readonly memo = new Map<number, { n: number; list: Obstacle[] }>();
@@ -124,15 +126,19 @@ export function openGrove(td: TrackData, aprons: [Apron, Apron]): { inside: (x: 
   return { inside, grove };
 }
 
+/** metres between the end of the land and the walls of the physics */
+export const BEHIND = 12;
 /** The track as a person's pod meets it: the walls stand where the open land ends. Same samples, same numbering, so every index stays valid. */
 export function openView(td: TrackData, aprons: [Apron, Apron] | null, solids: readonly Solid[] = []): TrackData {
   if (!aprons) return td;
-  const [L, R] = aprons, main = td.main, paths: Path[] = td.paths.map(p => {
-    if (p === main) return { ...p, apron: aprons, samples: p.samples.map((s, i) => { const l = L.reach[i], r = R.reach[i]; if (l <= 0 && r <= 0) return s; const q = { ...s }; if (l > 0) q.wallL = s.hw + l; if (r > 0) q.wallR = s.hw + r; return q; }) };
+  // (the walls of the physics stand BEHIND the end of the land, where landEdge.ts has missed a pod: they know one direction only, straight to the road)
+  const spread = (a: Apron) => { const n = a.reach.length, out = new Float32Array(n); for (let i = 0; i < n; i++) { let v = 0; for (let k = -12; k <= 12; k += 2) v = Math.max(v, a.reach[td.main.closed ? ((i + k) % n + n) % n : Math.max(0, Math.min(n - 1, i + k))]); out[i] = v; } return out; };
+  const [L, R] = aprons, wl = spread(L), wr = spread(R), main = td.main, paths: Path[] = td.paths.map(p => {
+    if (p === main) return { ...p, apron: aprons, samples: p.samples.map((s, i) => { if (wl[i] <= 0 && wr[i] <= 0) return s; const q = { ...s }; if (wl[i] > 0) q.wallL = Math.max(s.wallL, s.hw + wl[i] + BEHIND); if (wr[i] > 0) q.wallR = Math.max(s.wallR, s.hw + wr[i] + BEHIND); return q; }) };
     if (p.alt !== 'river') return p;
     // The far shore of a river that can be flown is land as well: beyond it the pod belongs to the main road again, whose apron covers both.
     const n = p.samples.length, a = p.side > 0 ? R : L;
-    return { ...p, samples: p.samples.map((s, i) => { const at = Math.round(p.mainFrom + (p.mainTo - p.mainFrom) * i / (n - 1)), m = main.samples[at], w = m?.stream, more = w ? a.reach[at] - (w.b - m.hw) : 0; if (!w || more < 3) return s; const q = { ...s }; if (p.side > 0) { q.openR = true; q.wallR = s.hw + more; } else { q.openL = true; q.wallL = s.hw + more; } return q; }) };
+    return { ...p, samples: p.samples.map((s, i) => { const at = Math.round(p.mainFrom + (p.mainTo - p.mainFrom) * i / (n - 1)), m = main.samples[at], w = m?.stream, more = w ? a.reach[at] - (w.b - m.hw) : 0; if (!w || more < 3) return s; const q = { ...s }; if (p.side > 0) { q.openR = true; q.wallR = s.hw + more + BEHIND; } else { q.openL = true; q.wallL = s.hw + more + BEHIND; } return q; }) };
   });
   // solid things: only where a pod can come to them
   const S = main.samples, cell = 64, grid = new Map<number, number[]>(), key = (a: number, b: number) => a * 100003 + b; for (let i = 0; i < S.length; i += 2) { const k = key(Math.floor(S[i].x / cell), Math.floor(S[i].z / cell)), l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]); }
@@ -140,7 +146,7 @@ export function openView(td: TrackData, aprons: [Apron, Apron] | null, solids: r
   for (const o of solids) {
     let best = -1, bd = 1e12; const a = Math.floor(o.x / cell), b = Math.floor(o.z / cell); for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) for (const i of grid.get(key(a + u, b + v)) ?? []) { const d = (S[i].x - o.x) ** 2 + (S[i].z - o.z) ** 2; if (d < bd) { bd = d; best = i; } }
     if (best < 0) continue; const s = S[best], lat = (o.x - s.x) * s.rx + (o.z - s.z) * s.rz, out = Math.abs(lat) - s.hw, reach = (lat > 0 ? R : L).reach[best]; if (reach <= 0 || out < o.r + 1 || out - o.r > reach + 3) continue;
-    const bk = Math.floor(best / 10), l = more.get(bk), q: Obstacle = { path: 0, idx: best, lat, r: o.r, kind: 4, x: o.x, y: o.y, z: o.z }; if (l) l.push(q); else more.set(bk, [q]); count++;
+    const bk = Math.floor(best / 10), l = more.get(bk), q: Obstacle = { path: 0, idx: best, lat, r: o.r, kind: 4, x: o.x, y: o.y, z: o.z }; if (o.breakable) { q.breakable = true; o.is?.(q); } if (l) l.push(q); else more.set(bk, [q]); count++;
   }
   const byPath = count ? td.obstaclesByPath.map((m, i) => (i === 0 ? new WithSolids(m, more) : m)) : td.obstaclesByPath;
   return new Proxy(td, { get: (t, k) => (k === 'paths' ? paths : k === 'main' ? paths[0] : k === 'obstaclesByPath' ? byPath : Reflect.get(t, k)) });
@@ -154,26 +160,69 @@ export function groundUnder(view: TrackData, p: { path: number; idx: number; lat
 }
 
 export interface Flyer { path: number; idx: number; yaw: number; dead: number; pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }
-/** metres before the end of the open land over which a pod is turned back */
-export const GUIDE_BAND = 30;
-/** half the width of a pod with its engines: they touch the end of the land before its middle does */
-const WINGS = 7.5;
-/** Leads a pod back to the road before the land ends, and slows it on land: soft ground, and inside a bend so much that nobody is faster there than at the edge of
- *  the road. `vmax` = top speed of the pod. After every step of the physics, for pods flown by people. Returns how strongly it leads, 0 … 1. */
-export function guide(p: Flyer, view: TrackData, dt: number, vmax: number): number {
-  const path = view.main, A = path.apron, own = view.paths[p.path]; if (!A || p.dead > 0) return 0; const S = path.samples, n = S.length, wrap = (i: number) => (path.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
-  // (on a river the pod is on a road of its own: the place beside the main road is what counts there as well)
-  let i = p.idx; if (own !== path) { if (own.alt !== 'river') return 0; const g = Math.round(own.mainFrom + (own.mainTo - own.mainFrom) * p.idx / (own.samples.length - 1)); let bd = 1e12; for (let k = -9; k <= 9; k++) { const q = S[wrap(g + k)], d = (q.x - p.pos.x) ** 2 + (q.z - p.pos.z) ** 2; if (d < bd) { bd = d; i = wrap(g + k); } } }
-  const s = S[i], lat = (p.pos.x - s.x) * s.rx + (p.pos.z - s.z) * s.rz, sd = lat < 0 ? -1 : 1, out = Math.abs(lat) - s.hw; if (out <= 0.5) return 0;
-  const a = A[sd > 0 ? 1 : 0], reach = a.reach[i]; if (reach <= 0) return 0;
-  // speed
+/** Where a pod is beside the main road, also while it flies over a river, which is a road of its own. Null: this path has no open land. */
+export function besideRoad(p: Flyer, view: TrackData): { i: number; lat: number } | null {
+  const path = view.main, own = view.paths[p.path]; if (!path.apron || !own) return null; const S = path.samples, n = S.length, wrap = (i: number) => (path.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))); let i = p.idx;
+  if (own !== path) { if (own.alt !== 'river') return null; const g = Math.round(own.mainFrom + (own.mainTo - own.mainFrom) * p.idx / (own.samples.length - 1)); let bd = 1e12; for (let k = -9; k <= 9; k++) { const q = S[wrap(g + k)], d = (q.x - p.pos.x) ** 2 + (q.z - p.pos.z) ** 2; if (d < bd) { bd = d; i = wrap(g + k); } } }
+  const s = S[i]; return { i, lat: (p.pos.x - s.x) * s.rx + (p.pos.z - s.z) * s.rz };
+}
+/** a pod on land leaves the ground with at most this speed (m/s): a bank is a slope to climb, no ramp (at 110 m/s it threw a pod sixty metres up) */
+const LIFT = 11;
+/** Slows a pod on land: soft ground, and inside a bend so much that nobody is faster there than at the edge of the road. `vmax` = top speed of the pod. After every step
+ *  of the physics, for pods flown by people. It never steers. */
+export function landDrag(p: Flyer, view: TrackData, dt: number, vmax: number): void {
+  if (p.dead > 0) return; const at = besideRoad(p, view); if (!at) return; const path = view.main, S = path.samples, n = S.length, wrap = (i: number) => (path.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))), { i, lat } = at, s = S[i], sd = lat < 0 ? -1 : 1, out = Math.abs(lat) - s.hw; if (out <= 0.5) return;
+  const a = path.apron![sd > 0 ? 1 : 0]; if (a.reach[i] <= 0) return;
+  if (p.vel.y > LIFT && out > 3) { const over = p.vel.y - LIFT; p.vel.y = LIFT + over * Math.exp(-26 * dt); const v = Math.hypot(p.vel.x, p.vel.z); if (v > 30) { const f = 1 - Math.min(0.02, over * 0.0006); p.vel.x *= f; p.vel.z *= f; } } // (the climb costs way instead)
   let bend = 0, c = 0; for (let k = -8; k <= 8; k += 4) { bend += sd * S[wrap(i + k)].curv; c++; } bend /= c;
   const inner = bend > 1e-4 ? Math.max(0.5, (1 - bend * Math.abs(lat)) / Math.max(0.1, 1 - bend * s.hw)) : 1, soft = 1 - (apronWet(a, i, out) ? 0.03 : 0.13) * Math.min(1, out / 8), top = vmax * inner * soft, v = Math.hypot(p.vel.x, p.vel.z);
   // (a limit alone comes too late: a bend takes two seconds. So land also drags from the first metre, the more the shorter the way round is there)
-  if (v > 24) { const f = Math.exp(-(0.55 * (1 - soft) + 3.4 * (1 - inner)) * dt) * (v > top ? (top + (v - top) * Math.exp(-1.25 * dt)) / v : 1); p.vel.x *= f; p.vel.z *= f; }
-  // way back: the limit of the next second counts, not the one beside
-  const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), along = fx * s.tx + fz * s.tz, dir = along < 0 ? -1 : 1, away = (fx * s.rx + fz * s.rz) * sd; let room = reach - out - WINGS;
-  for (const k of [0.2, 0.4, 0.6, 0.8, 1]) { const far = v * 0.85 * k, j = wrap(i + Math.round(dir * far * Math.abs(along) / 2)); room = Math.min(room, a.reach[j] + S[j].hw - Math.abs(lat) - WINGS - away * far - Math.max(0, -bend) * far * far * 0.5); } // (on the outside of a bend the road turns away from under a pod that flies straight on)
-  if (room >= GUIDE_BAND) return 0; const t = ss(1 - room / GUIDE_BAND), want = Math.atan2(s.tx * dir - s.rx * sd * 0.8 * t, s.tz * dir - s.rz * sd * 0.8 * t); let turn = want - p.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-  const most = 3 * t * dt, dy = Math.max(-most, Math.min(most, turn)); p.yaw += dy; const co = Math.cos(dy), si = Math.sin(dy), vx = p.vel.x; p.vel.x = vx * co + p.vel.z * si; p.vel.z = p.vel.z * co - vx * si; return t;
+  if (v > 24) { const f = Math.exp(-(0.6 * (1 - soft) + 3.9 * (1 - inner)) * dt) * (v > top ? (top + (v - top) * Math.exp(-1.25 * dt)) / v : 1); p.vel.x *= f; p.vel.z *= f; }
+}
+
+/** A place on the end of the land where nothing stands that a pod could crash into: `nx`, `nz` point outwards, `room` = how wide the land is there */
+export interface LooseEnd { x: number; /** what a pod flies over there, land or water */ y: number; z: number; nx: number; nz: number; room: number; i: number; side: 1 | -1 }
+/** Walks along the end of the land, a step every `gap` metres, and asks whether the land rises behind it. Level ground, water or a brink: a pod would hit thin air. */
+export function looseEnds(td: TrackData, aprons: [Apron, Apron], height: (x: number, z: number) => number, gap: (room: number) => number): LooseEnd[] {
+  const S = td.main.samples, out: LooseEnd[] = [];
+  aprons.forEach((a, k) => {
+    const side = k ? 1 as const : -1 as const; let left = 0;
+    for (let r = 0; r + 1 < a.rows; r++) {
+      const x0 = a.line[r * 2], z0 = a.line[r * 2 + 1], x1 = a.line[r * 2 + 2], z1 = a.line[r * 2 + 3]; if (!(x0 === x0 && x1 === x1)) { left = 0; continue; }
+      const i = Math.min(S.length - 1, r * APRON_ROW), i1 = Math.min(S.length - 1, i + APRON_ROW), room = Math.max(a.reach[i], a.reach[i1]); if (room <= 0) { left = 0; continue; }
+      const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 0.05) continue; let nx = dz / L, nz = -dx / L; const s = S[i], mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if ((mx - s.x) * nx + (mz - s.z) * nz < 0) { nx = -nx; nz = -nz; }
+      const step = gap(room); for (let d = left; d < L; d += step) {
+        left = d + step - L; const x = x0 + dx * d / L, z = z0 + dz * d / L, top = edgeTop(s, side), o = (x - s.x) * s.rx * side + (z - s.z) * s.rz * side - s.hw, here = Math.max(height(x, z), top + apronRise(a, i, Math.max(0, o)) - 1);
+        if (height(x + nx * 3, z + nz * 3) - here > 1.9 || height(x + nx * 6, z + nz * 6) - here > 3.4) continue; // (a bank or a wall of rock: that is the end one sees)
+        out.push({ x, y: here, z, nx, nz, room, i, side });
+      }
+    }
+  });
+  return out;
+}
+
+/** Ground under any point near the main road: the road, then the land or the water beside it, as the pods feel it. `hint` = a sample near by. */
+export function landUnder(td: TrackData, aprons: [Apron, Apron]): (x: number, z: number, hint: number) => { y: number; i: number } {
+  const S = td.main.samples, n = S.length, wrap = (i: number) => (td.main.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i)));
+  return (x, z, hint) => {
+    let i = wrap(Math.round(hint)), bd = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; for (let go = 0; go < 60; go++) { let m = i; for (const k of [-8, -3, -1, 1, 3, 8]) { const j = wrap(i + k), d = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (d < bd) { bd = d; m = j; } } if (m === i) break; i = m; }
+    const s = S[i], lat = (x - s.x) * s.rx + (z - s.z) * s.rz, side = lat < 0 ? -1 : 1, out = Math.abs(lat) - s.hw; return { i, y: out <= 0 ? s.y + s.ramp - lat * s.bank : edgeTop(s, side) + apronRise(aprons[side > 0 ? 1 : 0], i, Math.min(out, APRON_MAX)) - 0.15 };
+  };
+}
+
+/** Where markers of cloth show that the land is open: where it opens, where it closes, and every ninety metres between. They stand on dry ground, clear of everything else. */
+export function landMarks(td: TrackData, aprons: [Apron, Apron], solids: readonly { x: number; z: number; r: number }[]): { x: number; y: number; z: number; yaw: number; i: number; k: number }[] {
+  const S = td.main.samples, out: { x: number; y: number; z: number; yaw: number; i: number; k: number }[] = [], h = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  aprons.forEach((a, k) => {
+    const side = k ? 1 : -1; for (let i = 0; i < S.length;) {
+      if (a.reach[i] < 14) { i++; continue; } let e = i; while (e < S.length && a.reach[e] >= 14) e++;
+      const n = Math.max(1, Math.round((e - i - 16) * 2 / 90)); if (e - i > 24) for (let q = 0; q <= n; q++) for (const o of [0, 5, -5, 10, -10]) {
+        const at = Math.round(i + 8 + (e - i - 16) * q / n) + o, s = S[at]; if (!s || at < i || at >= e) continue; const d = 5.5 + 2.5 * h(at, k), x = s.x + s.rx * side * (s.hw + d), z = s.z + s.rz * side * (s.hw + d);
+        if ([0, 4, 8].some(w => apronWet(a, at, w)) || solids.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + 3.5) ** 2) || out.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 625)) continue;
+        out.push({ x, y: edgeTop(s, side) + apronRise(a, at, d) - 0.2, z, yaw: Math.atan2(s.rx * side, s.rz * side) - Math.PI / 2 + (h(at, 7) - 0.5) * 0.9, i: at, k: 0.95 + 0.3 * h(at, 3) }); break;
+      }
+      i = e;
+    }
+  });
+  return out;
 }

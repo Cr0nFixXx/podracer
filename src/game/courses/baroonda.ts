@@ -4,6 +4,7 @@
 // them back; today they live on stilts beside them under roofs of shells, lift water with bucket wheels and let roots grow into gates and arches.
 // Where everything stands on land follows from the track alone (`standsOf`), so that canyon, rocks and stories keep clear of it. What stands in the water asks the
 // river (river.ts). Looks only: nothing here is known to the physics.
+import type { Loose } from '../breakage/kitBreak';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -112,33 +113,46 @@ export function openGround(td: TrackData, plan: CanyonPlan, river: River | null,
 
 /** Lanterns on ropes over the road, one mesh. `aLamp`: 1 where a corner glows. */
 const GLOW = [0xffb060, 0xff8a4a, 0x7fd8c8, 0xffd48a, 0xe86a5a];
-function lampLines(lines: { a: THREE.Vector3; b: THREE.Vector3; sag: number }[]): THREE.BufferGeometry {
+function lampLines(lines: { a: THREE.Vector3; b: THREE.Vector3; sag: number }[], from = 0): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [], paint = (g: THREE.BufferGeometry, c: THREE.Color, lamp: number) => { const n = g.attributes.position.count, col = new Float32Array(n * 3), l = new Float32Array(n).fill(lamp); for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aLamp', new THREE.BufferAttribute(l, 1)); g.deleteAttribute('uv'); parts.push(g.index ? g.toNonIndexed() : g); };
   const rope = new THREE.Color(0x2a241d), hood = new THREE.Color(0x6a5230), c = new THREE.Color();
-  lines.forEach(({ a, b, sag }, n) => {
-    const at = (t: number) => a.clone().lerp(b, t).add(v3(0, -4 * sag * t * (1 - t), 0)), L = a.distanceTo(b); paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => at(i / 12))), 36, 0.055, 5), rope, 0);
+  lines.forEach(({ a, b, sag }, m0) => {
+    const n = m0 + from, at = (t: number) => a.clone().lerp(b, t).add(v3(0, -4 * sag * t * (1 - t), 0)), L = a.distanceTo(b); paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => at(i / 12))), 36, 0.055, 5), rope, 0);
     const m = Math.floor(L / 3.1); for (let i = 1; i < m; i++) { const p = at(i / m), k = 0.8 + 0.5 * h2(i, n + 3), drop = 0.35 + 0.9 * h2(i, n + 8); paint(new THREE.CylinderGeometry(0.02, 0.02, drop, 4).translate(p.x, p.y - drop / 2, p.z), rope, 0); paint(new THREE.SphereGeometry(0.34 * k, 14, 10).scale(1, 1.32, 1).translate(p.x, p.y - drop - 0.4 * k, p.z), c.setHex(GLOW[Math.floor(h2(i, n + 1) * 5)]), 1); paint(new THREE.ConeGeometry(0.3 * k, 0.26 * k, 12).translate(p.x, p.y - drop + 0.06 * k, p.z), hood, 0); }
   });
   const g = mergeGeometries(parts)!; parts.forEach(q => q.dispose()); return g;
 }
 function lampSkin(): THREE.Material { const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, metalness: 0 }), l = attribute('aLamp', 'float'); m.name = 'Lichterleine'; m.colorNode = vec4(vertexColor().rgb.mul(l.mul(-0.45).add(1)), 1); m.emissiveNode = vertexColor().rgb.mul(vec3(1, 0.86, 0.7)).mul(l).mul(sin(time.mul(1.7)).mul(0.08).add(float(1.55))); return m; }
 
+/** (2OH) What breaks when a fast pod flies through it, now that the land is open: radius and middle of its body in the frame of the part, and into how many pieces. */
+const FRAGILE: Record<string, { r: number; at?: readonly [number, number]; n: number }> = { pfahlhaus: { r: 5.2, n: 38 }, seilmast: { r: 0.8, n: 9 }, flusslaterne: { r: 0.45, n: 5 }, leuchtpilze: { r: 1.4, n: 9 }, landesteg: { r: 2.2, at: [4, 0], n: 14 }, flussboot: { r: 2.5, n: 9 }, schoepfwerk: { r: 3.2, at: [1.5, 1], n: 14 }, schoepfrad: { r: 3, n: 10 }, treibholz: { r: 3, at: [-2, 0.5], n: 8 } };
+/** What does not: circles round the walls of the big buildings, measured from their triangles between 0.6 and 8 m above the ground ([x, z, radius], size 1). */
+const BODY: Record<string, readonly (readonly [number, number, number])[]> = {
+  quellturm: [[0.5, 0.5, 15], [5.5, -21.5, 2], [16.5, -9.5, 2], [2.5, 18.5, 2]], stufenruine: [[1.5, 0.5, 8.6], [2.5, -6.5, 3.6], [7.5, 10.5, 1.3], [10.5, -3.5, 1.3], [-7.5, 6.5, 1.3]], quellwaechter: [[0.5, 0.5, 5], [5.5, -0.5, 1.8]], wurzeltor: [[-0.5, -0.5, 5.6], [3.5, -6.5, 1.3]],
+  bootswerft: [[3.5, -0.5, 8.6], [1.5, 7.5, 4], [8.5, 10.5, 2.6], [-9.5, -6.5, 1.8], [0.5, -10.5, 1.8], [8.5, -11.5, 1.8], [-9.5, 0.5, 1.2]], wasseruhr: [[2.5, -0.5, 8.6], [2.5, 1.5, 8.6], [-13.5, 3.5, 1.8], [-6.5, -8.5, 1.2], [-7.5, 5.5, 1.2], [-4.5, 10.5, 1.2]],
+};
+/** Every building of the course as a pod meets it. The land no longer ends before them: one flies up to the wall, round it, or through it. */
+export function baroondaSolids(td: TrackData): (Place & { breakable?: boolean })[] {
+  return standsOf(td).flatMap(s => { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), put = ([a, b]: readonly [number, number], r: number, breakable?: boolean) => ({ x: s.x + (a * c + b * q) * s.k, z: s.z + (b * c - a * q) * s.k, r: r * s.k, breakable }), f = FRAGILE[s.part]; return f ? [put(f.at ?? [0, 0], f.r, true)] : (BODY[s.part] ?? []).map(([a, b, r]) => put([a, b], r)); });
+}
+
 export class Flusstal extends CourseSet {
+  /** what breaks (breakage/kitBreak.ts) */ readonly loose: Loose[] = []; /** what stands in the water and does not break */ readonly hard: { x: number; z: number; r: number }[] = [];
   private readonly things: { m: THREE.Object3D; x: number; z: number; far: number }[] = []; private readonly wheels: { m: THREE.Object3D; speed: number }[] = [];
   constructor(o: Input) {
-    super(o, 'Dschungelfluss'); const { td, heightAt } = o, S = td.main.samples, lines: { a: THREE.Vector3; b: THREE.Vector3; sag: number }[] = [], masts = new Map<number, THREE.Vector3>(), up = v3(0, 1, 0);
+    super(o, 'Dschungelfluss'); const { td, heightAt } = o, S = td.main.samples, lines: { a: THREE.Vector3; b: THREE.Vector3; sag: number; line: number }[] = [], masts = new Map<number, THREE.Vector3>(), up = v3(0, 1, 0);
     for (const s of standsOf(td)) {
       const m = this.show(s.part, s.k); if (!m) continue; const q = S[s.i], road = q.y + q.ramp - s.side * q.hw * q.bank, r = s.r * 0.55, ground = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => heightAt(s.x + a, s.z + b)), low = Math.min(...ground), mid = ground.reduce((a, b) => a + b, 0) / 5;
       // (plinths and stilts go eight metres into the ground: the foot follows the middle of its ground, never far below the road it belongs to)
-      const y = s.lake ? (q.lakeY ?? q.y) - 1.4 : isStory(s.part) ? storyFloor(ground, road) : Math.max(Math.min(mid, low + 5) - 0.3, s.out < 24 ? road - 4.6 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; this.stay(m, s.part === 'quellturm' ? 3200 : s.part === 'leuchtpilze' ? 420 : s.part === 'seilmast' ? 900 : 1500);
-      if (s.line !== undefined) { const top = v3(0.8, 14.2, 0).multiplyScalar(s.k).applyAxisAngle(up, s.yaw).add(m.position), other = masts.get(s.line); if (other) lines.push({ a: other, b: top, sag: 2.4 }); else masts.set(s.line, top); }
+      const y = s.lake ? (q.lakeY ?? q.y) - 1.4 : isStory(s.part) ? storyFloor(ground, road) : Math.max(Math.min(mid, low + 5) - 0.3, s.out < 24 ? road - 4.6 : -1e9); m.position.set(s.x, y, s.z); m.rotation.y = s.yaw; this.stay(m, s.part === 'quellturm' ? 3200 : s.part === 'leuchtpilze' ? 420 : s.part === 'seilmast' ? 900 : 1500, s.line);
+      if (s.line !== undefined) { const top = v3(0.8, 14.2, 0).multiplyScalar(s.k).applyAxisAngle(up, s.yaw).add(m.position), other = masts.get(s.line); if (other) lines.push({ a: other, b: top, sag: 2.4, line: s.line }); else masts.set(s.line, top); }
       if (s.part === 'quellturm') this.path(s);
     }
-    if (lines.length) { const m = this.keep(lampSkin()), g = this.keep(lampLines(lines)), x = new THREE.Mesh(g, m); x.name = 'Lichterleinen'; x.castShadow = true; this.group.add(x); }
+    if (lines.length) { const m = this.keep(lampSkin()); for (const [n, l] of lines.entries()) { const g = this.keep(lampLines([l], n)), x = new THREE.Mesh(g.translate(-l.a.x, -l.a.y, -l.a.z), m); x.name = 'Lichterleinen'; x.castShadow = true; x.position.copy(l.a); this.group.add(x); this.stay(x, 900); for (const q of this.loose) if (q.line === l.line) q.with = x; } } // (2OH: each line on its own, it comes down with its mast)
     if (o.river) { this.water(o.river); this.coves(); } this.underground(); this.update(0);
   }
   private show(part: string, k: number, mat?: THREE.Material): THREE.Mesh | null { const K = kitPart(part); if (!K) return null; const m = new THREE.Mesh(K.geometry, mat ?? this.o.skins.solid); m.name = part; m.scale.setScalar(k); m.castShadow = m.receiveShadow = true; this.group.add(m); return m; }
-  private stay(m: THREE.Object3D, far: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); }
+  private stay(m: THREE.Object3D, far: number, line?: number) { this.things.push({ m, x: m.position.x, z: m.position.z, far: far * far }); if (m.name === 'uferwrack') this.hard.push({ x: m.position.x, z: m.position.z, r: 4.2 * m.scale.x }); const f = FRAGILE[m.name]; if (f) this.loose.push({ mesh: m, part: m.name, line, ...f }); }
   /** a way of lamps from the road to the door of a tower: two rows, never quite straight */
   private path(t: Stand) {
     const { td, edgeDist, heightAt } = this.o, s = td.main.samples[t.i], door = v3(26 * t.k, 0, 0).applyAxisAngle(v3(0, 1, 0), t.yaw).add(v3(t.x, 0, t.z)), gate = beside(s, t.side * (s.hw + 8)), dx = door.x - gate.x, dz = door.z - gate.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, n = Math.floor(L / 7.5);
@@ -196,6 +210,6 @@ export class Flusstal extends CourseSet {
   /** the villages of ambience.ts in the shapes of this course */
   village(homes: readonly Home[]) { for (const h of homes) { const m = this.show(h.part, h.k); if (!m) return; m.position.set(h.x, h.y, h.z); m.rotation.y = h.yaw; this.stay(m, h.part === 'pfahlhaus' ? 1300 : 420); } }
   update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) {
-    super.update(t, eye, pods); if (eye) for (const q of this.things) q.m.visible = (eye.x - q.x) ** 2 + (eye.z - q.z) ** 2 < q.far; for (const w of this.wheels) if (w.m.visible) w.m.rotation.z = t * w.speed;
+    super.update(t, eye, pods); if (eye) for (const q of this.things) q.m.visible = !q.m.userData.down && (eye.x - q.x) ** 2 + (eye.z - q.z) ** 2 < q.far; for (const w of this.wheels) if (w.m.visible) w.m.rotation.z = t * w.speed;
   }
 }

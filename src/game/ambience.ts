@@ -692,6 +692,7 @@ const POOL = 2.2, POOL_ADD = 0.05, POOL_R = 8.5;
 
 export interface Ambience {
   /** (2OA) huts and mushrooms the course puts up from its own kit */ homes?: Home[];
+  /** (2OH) masts that would have stood where pods fly: a marker that breaks stands there instead (breakage/) */ cloths: { x: number; y: number; z: number; yaw: number }[];
   spots: AmbSpots;
   /** 0 = day … 1 = night: the lamps come on, the fires light the ground */
   setLight: (k: number) => void;
@@ -699,13 +700,13 @@ export interface Ambience {
   stats: { meshes: number; tris: number };
 }
 
-export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): Ambience {
+export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], /** (2OH) land that can be flown: only what breaks may stand there */ open?: (x: number, z: number) => boolean): Ambience {
   /** (2OA) the course has better huts and mushrooms: `homes` says where they go, only their light is made here */
   const ring = onRing(td), house = ring ? 'lampionhaus' : 'pfahlhaus', swap = onForest(td) && !!kitPart(house), caps = swap, waste: THREE.BufferGeometry[] = [], homes: Home[] = [];
   const spots = ambienceSpots(td, heightAt, detail, seed, taken), stats = { meshes: 0, tris: 0 };
   const kit = AMBIENCE[td.def.theme] ?? 'camp', look = LOOKS[kit], cloth = look.cloth;
   const night = uniform(0);
-  const amb: Ambience = { spots, stats, update: () => { /* everything moves in the shaders */ }, setLight: (k: number) => { night.value = Math.max(0, Math.min(1, k)); } };
+  const amb: Ambience = { spots, stats, cloths: [], update: () => { /* everything moves in the shaders */ }, setLight: (k: number) => { night.value = Math.max(0, Math.min(1, k)); } };
   if (!spots.items.length) return amb;
   const count = (o: THREE.Object3D, geo: THREE.BufferGeometry, n = 1) => { stats.meshes++; stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * n; group.add(o); };
   const ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -744,6 +745,10 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
   const spores: { x: number; y: number; z: number; size: number; rise: number; life: number; ph: number; sway: number; col: RGB }[] = [];
 
   for (const it of spots.items) {
+    if (open?.(it.x, it.z)) { // (2OH: a hut, a lantern and a cloth from the kit of the course, without the light that is laid round them here: it would stay when they are gone)
+      if (it.kind === 'mast') amb.cloths.push({ x: it.x, y: it.y, z: it.z, yaw: it.yaw }); else if (swap && it.kind === 'hut') homes.push({ part: house, x: it.x, y: it.y + it.h - (ring ? 6.2 * 0.56 : 5.6 * 0.62), z: it.z, yaw: it.yaw - Math.PI / 2, k: ring ? 0.56 : 0.62 });
+      else if (caps && it.kind === 'shroom') { if (it.tint >= 2) homes.push({ part: ring ? 'schirmpilze' : 'leuchtpilze', x: it.x, y: it.y - 0.15, z: it.z, yaw: it.yaw, k: ring ? Math.min(1.9, it.h / 4.4) : Math.min(2.4, it.h / 3) }); } else if (swap && !ring && it.kind === 'fire') homes.push({ part: 'flusslaterne', x: it.x, y: it.y - 0.1, z: it.z, yaw: it.yaw, k: 1.2 }); continue;
+    }
     const B = frame(it);
     if (it.kind === 'tent') {
       // a round tent: wall, cone roof, a band under the eaves, the smoke ring, a dark door towards the road
