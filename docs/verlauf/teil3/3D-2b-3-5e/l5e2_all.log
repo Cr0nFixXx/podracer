@@ -1,0 +1,17 @@
+# 3D-2b-3-5e-2, Wiederholung mit jetAll (jedes Triebwerk bekommt seinen Strahl), WebGPU, GPU-Rechner, Racer 25 (Cinder)
+# Aufruf je Baum: JETALL=1 JET=1 STATES="run boost" VIEWS="mont chase" node probe_jet.mjs <Baum> l5all<before|after> webgpu 25   (probe_jet.mjs: Schalter JETALL neu, Standard unveraendert)
+# Vorher-Baum 2de9ef3, Nachher-Baum b6ee7ba (wie l5e2.sh)
+##### all before 05:50:00
+l5allbefore webgpu run mont idx 25 WebGPU cinder tris=741624 calls=204
+l5allbefore webgpu run chase idx 25 chase cinder fov 75 tris=280317
+l5allbefore webgpu boost mont idx 25 WebGPU cinder tris=746672 calls=209
+l5allbefore webgpu boost chase idx 25 chase cinder fov 75 tris=280317
+l5allbefore webgpu Konsole/Seitenfehler: keine
+exit 0
+##### all after 05:50:06
+l5allafter webgpu run mont idx 25 WebGPU cinder tris=741624 calls=204
+l5allafter webgpu run chase idx 25 chase cinder fov 75 tris=280317
+l5allafter webgpu boost mont idx 25 WebGPU cinder tris=746672 calls=209
+l5allafter webgpu boost chase idx 25 chase cinder fov 75 tris=280317
+l5allafter webgpu Konsole/Seitenfehler: keine
+exit 0

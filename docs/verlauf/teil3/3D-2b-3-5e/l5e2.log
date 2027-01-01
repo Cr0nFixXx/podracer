@@ -1,0 +1,31 @@
+nachher HEAD b6ee7ba 05:30:32
+Preparing worktree (detached HEAD 2de9ef3)
+HEAD is now at 2de9ef3 I63: nur noch WebGPU (Issue #63): Commit f91edb6 von 9E uebernommen, WebGL2 aus meinen Dateien entfernt
+build vorher exit 0
+build nachher exit 0
+##### probe before 05:30:34
+l5before webgpu run chase idx 25 chase cinder fov 75 tris=280989
+l5before webgpu boost chase idx 25 chase cinder fov 75 tris=280989
+l5before webgpu Konsole/Seitenfehler: keine
+probe before exit 0
+##### probe after 05:30:39
+l5after webgpu run chase idx 25 chase cinder fov 75 tris=280989
+l5after webgpu boost chase idx 25 chase cinder fov 75 tris=280989
+l5after webgpu Konsole/Seitenfehler: keine
+probe after exit 0
+--- neue Dateien:
+total 1176047
+drwxr-xr-x 20 root root    3725 Jan  1 05:30 .
+-rw-r--r--  1 root root  309923 Jan  1 05:30 jet_l5after_webgpu_boost_chase_25.png
+-rw-r--r--  1 root root  307440 Jan  1 05:30 jet_l5after_webgpu_run_chase_25.png
+-rw-r--r--  1 root root  309716 Jan  1 05:30 jet_l5before_webgpu_boost_chase_25.png
+-rw-r--r--  1 root root  307440 Jan  1 05:30 jet_l5before_webgpu_run_chase_25.png
+drwx------ 29 root root     477 Jan  1 05:30 ..
+drwxr-xr-x  2 root root      13 Jan  1 05:16 i63
+drwxr-xr-x  2 root root      40 Jan  1 03:31 split5d
+drwxr-xr-x  2 root root       8 Jan  1 01:54 webgl5c
+drwxr-xr-x  2 root root      18 Dec 31 21:46 steps5b
+drwxr-xr-x  2 root root      30 Dec 31 21:34 jets5a2
+drwxr-xr-x  2 root root       6 Dec 31 21:28 pod5a
+drwxr-xr-x  2 root root      12 Dec 31 20:10 jets5a
+FERTIG 05:30:43

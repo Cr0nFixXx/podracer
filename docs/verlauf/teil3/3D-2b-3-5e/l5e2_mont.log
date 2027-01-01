@@ -1,0 +1,13 @@
+# 3D-2b-3-5e-2, Zusatzprobe Montageansicht (mont), WebGPU, GPU-Rechner (Radeon Pro VII), Racer 25 (Cinder)
+# Aufruf je Baum: JET=1 STATES="run boost" VIEWS="mont" node probe_jet.mjs <Baum> l5<before|after> webgpu 25   (PLAYWRIGHT_DIR=/root/pw LIVE_GPU=1)
+# Vorher-Baum /root/podracer_before = 2de9ef3 (ohne Lanzenterm), Nachher-Baum /root/podracer = b6ee7ba. Beide Harness-Builds aus l5e2.sh.
+##### mont before 05:47:01
+l5before webgpu run mont idx 25 WebGPU cinder tris=744024 calls=207
+l5before webgpu boost mont idx 25 WebGPU cinder tris=749360 calls=213
+l5before webgpu Konsole/Seitenfehler: keine
+exit 0
+##### mont after 05:47:06
+l5after webgpu run mont idx 25 WebGPU cinder tris=744024 calls=207
+l5after webgpu boost mont idx 25 WebGPU cinder tris=749360 calls=213
+l5after webgpu Konsole/Seitenfehler: keine
+exit 0

@@ -1,0 +1,17 @@
+Ansicht: mont
+Bildgroesse 1280x720 = 921600 Pixel
+
+[1] Boost 0 (Kontrolle), nachher gegen vorher:
+    Pixel mit irgendeinem Unterschied: 0 (Grenze 2)  |  groesster Kanalunterschied: 0
+
+[2] Boost 1, nachher (mit Lanze) gegen vorher (ohne Lanze):
+    Pixel mit Unterschied > 2 %: 56331 (6.1123 % des Bildes)  |  irgendein Unterschied: 80141  |  groesster Kanalunterschied: 132
+    Rechteck der geaenderten Pixel (x0,y0,x1,y1): (0, 177, 1280, 720)
+
+[3] Ausbrennen (alle Kanaele >= 250), Boost 1:
+    ganzes Bild: vorher 0.0518 %, nachher 0.7132 %, Zusatz +0.6615 Prozentpunkte
+    unten (ab 30 % Hoehe): vorher 0.0555 %, nachher 0.9077 %, Zusatz +0.8522 Prozentpunkte  (Grenze 0.5)
+    VERLETZT
+    (Kontrolle Boost 0: vorher 0.0004 %, nachher 0.0004 %)
+
+Ergebnis: VERLETZT

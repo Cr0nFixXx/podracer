@@ -1,0 +1,6 @@
+npm run check | exit 0 | 692 s | All 570 unit checks passed. All tracks passed. Net check passed (relay on port 38575: room, join, messages, clock, lock, leave; HTTP 404). 
+npm run harness:build | exit 0 | 1 s | 
+npm run build:web | exit 0 | 12 s | 
+npm run check:net | exit 0 | 1 s | Net check passed (relay on port 33195: room, join, messages, clock, lock, leave; HTTP 200). 
+npm run build | exit 0 | 17 s | 
+BESTANDEN b6ee7ba

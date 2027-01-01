@@ -1,0 +1,16 @@
+Ansicht: chase
+Bildgroesse 1280x720 = 921600 Pixel
+
+[1] Boost 0 (Kontrolle), nachher gegen vorher:
+    Pixel mit irgendeinem Unterschied: 0 (Grenze 2)  |  groesster Kanalunterschied: 0
+
+[2] Boost 1, nachher (mit Lanze) gegen vorher (ohne Lanze):
+    Pixel mit Unterschied > 2 %: 3305 (0.3586 % des Bildes)  |  irgendein Unterschied: 7800  |  groesster Kanalunterschied: 63
+    Rechteck der geaenderten Pixel (x0,y0,x1,y1): (394, 573, 884, 709)
+
+[3] Ausbrennen (alle Kanaele >= 250), Boost 1:
+    ganzes Bild: vorher 0.0153 %, nachher 0.0153 %, Zusatz +0.0000 Prozentpunkte
+    unten (ab 30 % Hoehe): vorher 0.0219 %, nachher 0.0219 %, Zusatz +0.0000 Prozentpunkte  (Grenze 0.5)
+    (Kontrolle Boost 0: vorher 0.0003 %, nachher 0.0003 %)
+
+Ergebnis: EINGEHALTEN
