@@ -3,6 +3,7 @@
 // address of a file instead (tools/kitAssets.mjs): 84 MB of data are fetched when a world needs them, not read as a script before the menu shows.
 // Large ones come in parts of at most 4 MiB, their addresses joined by a space (issue #57): many web hosts drop a file of 49 MB without a word.
 // Since issue #64 those files are packed as meshes (tools/kitPack.mjs, kitPack.ts), less than half the size: the host took 119 MiB of the game and no more.
+// They are called .woff2 because that is a binary type the host is known to hand out untouched (KIT_TYPE in tools/kitAssets.mjs).
 // The build of one single file puts the data at the end of the page and hands out the `#id` of that block.
 import { openKit } from './kitPack';
 

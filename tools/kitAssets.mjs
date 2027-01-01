@@ -54,6 +54,9 @@ function packed(file, hash) {
   if (r.status !== 0 || !existsSync(to)) throw new Error(`${file}: Bausatz liess sich nicht packen (${r.signal ?? r.status})`); return to;
 }
 
+/** Endung der gepackten Dateien. Kein Font, sondern eine Endung, die der Host des Auftraggebers nachweislich unveraendert ausliefert (01.01.2027, sieben
+ *  Schriften byteweise verglichen). Eine unbekannte wie `.bin` hat er nie ausgeliefert: Liest er sie als Text ein, kaeme der Bausatz beschaedigt an. */
+export const KIT_TYPE = 'woff2';
 const MARK = '\0bausatz:';
 export function kitAssets() {
   let serve = false; const kits = new Map(); // Name im Bau -> [Quelldatei, Anfang, Ende]
@@ -68,7 +71,7 @@ export function kitAssets() {
     load(id) {
       if (!id.startsWith(MARK)) return null;
       const from = `${id.slice(MARK.length)}.json`, hash = weigh(from), file = packed(from, hash), stem = `assets/${path.basename(from, '.json')}-${hash}v${PACK_VERSION}`, size = statSync(file).size, refs = [];
-      for (let at = 0; at < size; at += KIT_PART) { const fileName = `${stem}${size > KIT_PART ? `.${refs.length}` : ''}.bin`; kits.set(fileName, [file, at, Math.min(size, at + KIT_PART)]); refs.push(this.emitFile({ type: 'asset', fileName, source: '{}' })); }
+      for (let at = 0; at < size; at += KIT_PART) { const fileName = `${stem}${size > KIT_PART ? `.${refs.length}` : ''}.${KIT_TYPE}`; kits.set(fileName, [file, at, Math.min(size, at + KIT_PART)]); refs.push(this.emitFile({ type: 'asset', fileName, source: '{}' })); }
       return { code: `export default [${refs.map(r => `import.meta.ROLLUP_FILE_URL_${r}`).join(', ')}].join(' ');`, map: null }; // (in einer Adresse steht nie ein Leerzeichen)
     },
     writeBundle(o) { for (const [name, [file, start, end]] of kits) copyPart(file, path.join(o.dir, name), start, end); },

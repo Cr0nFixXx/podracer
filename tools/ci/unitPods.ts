@@ -1316,7 +1316,7 @@ export function podTests({ test, ok, eq }: Bench) {
         const { code } = made.load.call({ emitFile: (o: { fileName: string }) => String(names.push(o.fileName) - 1) }, `\0bausatz:${file.replace(/\.json$/, '')}`); made.writeBundle({ dir });
         eq([...code.matchAll(/ROLLUP_FILE_URL_(\d+)/g)].map(m => +m[1]), names.map((_, i) => i), `${kit}, addresses in order:`);
         const parts = names.map(n => fs.readFileSync(path.join(dir, n))), big = Math.max(...parts.map(q => q.length)), whole = Buffer.concat(parts); total += whole.length;
-        ok(big <= kitBuild.KIT_PART, `${kit}: a part of ${(big / 1e6).toFixed(1)} MB`); ok(whole.length < 0.8 * fs.statSync(file).size, `${kit}: packed it still has ${(whole.length / fs.statSync(file).size * 100).toFixed(0)} %`);
+        ok(names.every(n => n.endsWith('.woff2')), `${names[0]}: not a type the host is known to hand out untouched`); ok(big <= kitBuild.KIT_PART, `${kit}: a part of ${(big / 1e6).toFixed(1)} MB`); ok(whole.length < 0.8 * fs.statSync(file).size, `${kit}: packed it still has ${(whole.length / fs.statSync(file).size * 100).toFixed(0)} %`);
         if ((KINDS as readonly string[]).includes(name)) { // (the build compares every part of every kit, tools/kitPack.mjs; here one kit of each kind)
           const json = JSON.parse(fs.readFileSync(file, 'utf8')) as object, all = pairs(json, openKit(new Uint8Array(whole).buffer)), wrong = all.filter(([text, block], i) => i % 5 === 0 && !unzip(text).equals(Buffer.from(block.now())));
           ok(all.length > 2 && !wrong.length, `${kit}: ${wrong.length} of ${all.length} parts come back changed`);

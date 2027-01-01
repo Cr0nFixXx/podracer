@@ -115,10 +115,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZH
 
-**Status:** `VERIFIED` für `8a7e263` (3ZZG und 3ZZH). Das Urteil des Auftraggebers zu 3ZZE steht in Issue 53 aus.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZG, Dateiendung). `VERIFIED` für `8a7e263` (3ZZG und 3ZZH). Das Urteil des Auftraggebers zu 3ZZE steht in Issue 53 aus.
 
 - **Sitzung 36, 3ZZG (Issue 64), kein Rennen, keine Vorschau:** Am Host gemessen: 247 von 260 Dateien da (119,0 MiB), 13 fehlten (51,1 MiB), alle am Ende der Namensreihe (`tatooine.1` bis `.10`, `triebwerk.*`). Die Grenze gilt also für den **ganzen** Bau, nicht je Datei. Die Aufteilung aus Issue 57 (3ZZ) traf die Ursache nicht. Mit WebGL2 hat der Fehler nichts zu tun.
 - **Sitzung 36, 3ZZG, Lösung:** neu `tools/kitPack.mjs` (packen, im Bau) und `src/game/kitPack.ts` (entpacken, im Spiel). Netze werden über gemeinsame Kanten vorhergesagt, verlustfrei. Bausätze 133 auf 63 MiB, `dist/` 171 auf 101 MiB. Der Bau vergleicht jedes der 1.122 Teile mit dem Original. Zwischenspeicher `node_modules/.cache/podracer-bausaetze`, erster Bau rund 90 s, danach 20 s.
+- **Sitzung 36, 3ZZG, Dateiendung `.woff2` statt `.bin`:** Der Host liefert Schriften, Bilder und JSON nachweislich Byte für Byte aus, `.bin` hat er nie ausgeliefert. Läse er eine unbekannte Endung als Text ein, kämen die Bausätze beschädigt an. Zurück auf `.bin` geht über `KIT_TYPE` in `tools/kitAssets.mjs`.
 - **Sitzung 36, 3ZZG, Dateien von Teil 2 berührt**, weil der Auftraggeber den Fehler Teil 3 zugewiesen hat: `tools/kitAssets.mjs`, `tools/build.mjs`, `src/game/kitFile.ts`, `src/game/kits.ts`, `src/game/rockParts.ts` (je eine bis zwei Zeilen in den letzten beiden). Agent 9E bekommt ein Issue.
 - **Sitzung 36, 3ZZH, Merge von Teil 2 (`4ec521d`):** Konflikte nur in `settings.ts` und `GfxPanels.tsx` (`backend` entfällt, `hoverLife` und `crashCam` bleiben). Bringt nur noch WebGPU, die Kristallwelt in Eis, den Gefängnismond, den schnelleren Splitscreen und Felswände ohne Schnittkanten. Der rote Test von `2dea83e` ist dort in `4ec521d` behoben, dessen eigener Prüflauf stand beim Merge noch aus.
 - **Sitzung 36, 3ZZH, eigene Dateien:** `showroom.ts`, `PodPreview.tsx`, `harness/pods.ts` und `harness/lineup.ts` öffnen ihren Renderer über `openRenderer`, kein WebGL2 mehr. Nach einem Verlust der Karte startet die Vorschau einmal neu.
@@ -363,6 +364,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| | 3ZZG | `THIS` | `gates.sh`, dazu der nachgestellte Host mit `canopy`, `reef` und `oovo` | PENDING | |
 | 01.01. 05:43 | 3ZZG, 3ZZH | `8a7e263` | `gates.sh` am Stück, CPU-Maschine | PASS | 638 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 05:33 | 3ZZH | `8a7e263` | Prüfseite `pods.html` mit zehn Racern, Radeon Pro VII | PASS | WebGPU, keine Meldung |
 | 01.01. 05:30 | 3ZZH | `8a7e263` | Nachgestellter Host mit 119 MiB (`host64.mjs`) | PASS | 245 von 245 Dateien, Vorschau nach 3,7 s, Rennen `boonta` gefahren, keine Meldung |
@@ -583,7 +585,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `8a7e263`, ADR 0036, Bericht
+- `THIS` 3ZZG: Bausätze mit einer Dateiendung, die der Host nachweislich ausliefert
+- `cf1c1e3` Quittung für `8a7e263`, ADR 0036, Bericht
 - `8a7e263` 3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU, die Vorschau nennt den wirklichen Fehler
 - `960bb10` 3ZZG: Bausätze als Netze gepackt, der Bau ist 101 statt 171 MiB groß (Issue 64)
 - `THIS` Quittung für `8a98945`

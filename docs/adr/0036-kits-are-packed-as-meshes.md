@@ -12,6 +12,8 @@ Kits were 133 of 171 MiB. They were gzip inside base64 inside JSON already, so p
 
 The build packs each kit as what it is, a set of meshes (`tools/kitPack.mjs`). A triangle names an edge that appeared a moment ago, and a new corner is stored as its distance from where the neighbouring triangle points. Whatever is left is deflated. `src/game/kitPack.ts` restores every block byte for byte, so the three unpackers behind it did not change.
 
+The packed files end in `.woff2` although they are no fonts. The host delivers fonts, pictures and JSON byte for byte, which was checked; it has never been asked for a `.bin`, and a host that reads an unknown type as text would hand out a broken kit. Once `.bin` is known to work there, one constant changes it (`KIT_TYPE`).
+
 Sources in Git, tests, harness and dev server keep the JSON files.
 
 ## Consequences
