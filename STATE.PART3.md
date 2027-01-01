@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 33
+**Session Number:** 34
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -79,6 +79,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZW: Halter für alles, was in den offenen Triebwerken schwebte (alle zwölf umgebauten Racer)*
    - [x] *3ZX: Sitze der Piloten stehen auf dem Wannenboden*
    - [x] *3ZY: Merge mit Teil 2 (`e42b102`)*
+   - [ ] *3ZZ: Bausätze in Stücken, Rennen starten auch auf Webhosts mit Größengrenze (Issue 57)*
 
 ## Regeln (Nachträge):
 
@@ -104,9 +105,12 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZY
+**Step:** 3ZZ
 
-**Status:** `VERIFIED` für `6205641` (3ZY, Merge von Teil 2) und `ebcd17c` (3ZW und 3ZX, das FAIL von `e93241b` ist darin behoben). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZ, Issue 57). Davor `VERIFIED` für `6205641` (3ZY). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+
+- **Sitzung 34, 3ZZ, kein Rennen startete (Issue 57):** `fels` (48,8 MB) und `tatooine` (45,9 MB) waren je eine Datei. Ein Webhost mit Größengrenze lässt sie weg, das Spiel meldet 404. Der Bau teilt Bausätze jetzt in Stücke von höchstens 4 MiB, `kitData` setzt sie zusammen. Betrifft zwei Dateien von Teil 2 (`tools/kitAssets.mjs`, `src/game/kitFile.ts`), weil der Auftraggeber den Fehler Teil 3 zugewiesen hat. Agent 9E ist per Issue informiert. [Bericht](docs/verlauf/teil3/2027-01-01-bausaetze-in-stuecken.md).
+- **Sitzung 34, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Kein neues Urteil in Issue 53. Teil 2 steht auf `c755bb7`, geprüfter Stand siehe dort.
 
 - **Sitzung 33, Bildrate auf „Ultra“ (seit Sitzung 31 offen):** 45,4 ms statt 43,2 ms je Bild, 5 % mehr, für alles seit `f281349` (Lack, Leitwerke, Schwebewerk, Halter, Sitze, zwei Merges). Ein Lauf je Stand, die Fremdlast schwankte.
 - **Sitzung 33, 3ZY, Merge von Teil 2 (`e42b102`):** ohne Konflikt, keine Pod-Datei berührt. Dort als letzter geprüfter Stand geführt. Bringt klares Licht auf Aquilaris, Hallenfels von beiden Seiten, offene Nebengänge der Eishöhlen und `runde.mjs` für Bauordner (Issue 55). Nicht übernommen: `ccd3b55` (Seeröhren), dort noch ungeprüft.
@@ -267,6 +271,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 34, 3ZZ:** `tools/kitAssets.mjs` und `src/game/kitFile.ts` (beide Teil 2, siehe CURRENT STEP), `unitPods.ts` (zwei Tests), Bericht.
 - **Sitzung 33, 3ZX:** `podCockpits.ts` (`pedestal`), `podsLoose.ts` (`only`), `unitPods.ts` (ein Test), `pods-baseline.json` (alle 26), `podCellShop.ts` (Fuß erst ab `b.q >= 2`).
 - **Sitzung 33, 3ZW:** `bausatz.py` (`cooler`, `stand`, `saddle`, `clip`), `bauart.py`, `block_a.py`, `block_b.py`, `triebwerk.json` (24 Teile neu gebacken), `podCellShop.ts` (`electrode`, `probe`), `podCells3.ts`, `podLayouts.ts` (Starling), `podHulls.json` und `pods-baseline.json` (elf Racer), `podsLoose.ts` (`POLAR`), `unitPods.ts` (ein Test), `tools/harness/pods.ts` (`bare`), `docs/regeln/pods.md`, Bericht.
 - **Sitzung 32, 3ZV:** neu `tools/ci/podsLoose.ts`. `podLayouts.ts` (drei Racer), `podWings.ts` (`feeler`), `podHulls.json` und `pods-baseline.json` (nur diese vier), `unitPods.ts` (ein Test).
@@ -321,6 +326,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
+| PENDING | 3ZZ | `THIS` | derselbe Aufbau mit Stücken, dazu `gates.sh` | PENDING | Modultests `Bausatz:` und Typprüfung am Arbeitsstand grün |
 | 31.12. 23:01 | 3ZQ bis 3ZY | `f281349`, `6205641` | `paar27.sh f281349 6205641 "neu alt" ultra`, `boonta`, WebGPU, 1280 × 720 | PASS | neu 45,44 ms, alt 43,21 ms je Bild, gleicher Zielpunkt, keine Meldungen. Je ein Lauf, Fremdlast 10,6 und 26,8. Der neue Stand enthält auch zwei Merges von Teil 2 |
 | 31.12. 22:54 | 3ZY | `6205641` | Rundenfahrt `reef`, „Hoch“, WebGPU (`runde.mjs`) | PASS | keine Meldungen, aber 10,2 Bilder/s, längstes Bild 933 ms, 26 Pipelines während der Fahrt gebaut. Gemeldet an Agent 9E |
 | 31.12. 22:51 | 3ZY | `6205641` | Rundenfahrt `boonta`, „Hoch“, WebGPU (`runde.mjs`) | PASS | keine Meldungen, 23,3 Bilder/s, 42,98 ms je Bild, keine Pipeline während der Fahrt |
@@ -520,7 +527,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Bildrate auf „Ultra“ eingetragen
+- `THIS` 3ZZ: Bausätze in Stücken von höchstens 4 MiB (Issue 57)
+- `f1829fb` Bildrate auf „Ultra“ eingetragen
 - `c9aa758` Quittung für `6205641`, Rundenfahrt auf „Hoch“
 - `6205641` 3ZY: Merge von Teil 2 (`e42b102`)
 - `ebcd17c` 3ZX: Sitze stehen auf dem Boden. 3ZW: Fernstufe des Cinder behoben

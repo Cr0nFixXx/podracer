@@ -2,6 +2,9 @@
 // A file of its own (2026-12-26): two agents work side by side, and both would add their tests at the end of unit.ts. That file calls
 // `podTests` once and counts the results. New checks of part 3 belong here, checks of part 2 stay in unit.ts.
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/podAssembly';
@@ -30,6 +33,7 @@ import { FlapServos, NOD } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { looseParts } from './podsLoose';
+import { kitData } from '../../src/game/kitFile';
 import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
@@ -87,6 +91,16 @@ function solid(g: THREE.BufferGeometry) {
   return { volume, wrong: wrong / area };
 }
 const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+
+/** What the loader makes of a kit that comes in two parts, cut in the middle of a letter. Worked out here because a test does not wait for a promise. */
+const TRIP = { name: 'Düse „Klassik“', list: [1, 2, 3] };
+const joined = await (async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify(TRIP)), cut = bytes.indexOf(0xc3) + 1, asked: string[] = [], real = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => { asked.push(url); return url === 'weg.json' ? new Response(null, { status: 404 }) : new Response(url === 'x.0.json' ? bytes.slice(0, cut) : bytes.slice(cut)); }) as typeof fetch;
+  const say = (e: Error) => e.message;
+  try { return { data: await kitData<unknown>('x.0.json x.1.json').catch(say), asked, lost: await kitData('x.0.json weg.json').then(() => '', say) }; } finally { globalThis.fetch = real; }
+})();
+const kitBuild = await import(pathToFileURL(path.resolve('tools/kitAssets.mjs')).href) as { KIT_PART: number; kitAssets(): { load(this: unknown, id: string): { code: string }; writeBundle(o: { dir: string }): void } };
 
 export function podTests({ test, ok, eq }: Bench) {
   test('forge: solids keep their measures, are closed and face outwards', () => {
@@ -1239,6 +1253,24 @@ export function podTests({ test, ok, eq }: Bench) {
       const b = new THREE.Box3(); for (const q of cast(name, 1)) { q.geo.computeBoundingBox(); b.union(q.geo.boundingBox!); }
       ok(b.min.z > z[0] - 0.05 && b.max.z < z[1] + 0.02 && b.min.y > y[0] - 0.02 && b.max.y < y[1] + 0.02 && b.max.y > y[1] - 0.06, `${name}: z ${b.min.z.toFixed(2)} … ${b.max.z.toFixed(2)}, y ${b.min.y.toFixed(2)} … ${b.max.y.toFixed(2)}`);
     }
+  });
+  test('Bausatz: the build hands every kit out in files a web host accepts, and nothing is lost on the way', () => {
+    // (issue #57) `fels` was one file of 49 MB. The host dropped it without a word, and no race started any more.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-')); fs.mkdirSync(path.join(dir, 'assets'));
+    try {
+      ok(kitBuild.KIT_PART <= 8 << 20, `parts of ${(kitBuild.KIT_PART / 1e6).toFixed(1)} MB`);
+      for (const kit of fs.readdirSync('src/assets/kits').filter(f => f.endsWith('.json'))) {
+        const made = kitBuild.kitAssets(), names: string[] = [], file = path.resolve('src/assets/kits', kit);
+        const { code } = made.load.call({ emitFile: (o: { fileName: string }) => String(names.push(o.fileName) - 1) }, `\0bausatz:${file.replace(/\.json$/, '')}`); made.writeBundle({ dir });
+        eq([...code.matchAll(/ROLLUP_FILE_URL_(\d+)/g)].map(m => +m[1]), names.map((_, i) => i), `${kit}, addresses in order:`);
+        const parts = names.map(n => fs.readFileSync(path.join(dir, n))), big = Math.max(...parts.map(b => b.length));
+        ok(big <= kitBuild.KIT_PART, `${kit}: a part of ${(big / 1e6).toFixed(1)} MB`); ok(Buffer.concat(parts).equals(fs.readFileSync(file)), `${kit}: ${names.length} parts do not make the file again`);
+        for (const n of names) fs.rmSync(path.join(dir, n));
+      }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+  test('Bausatz: the loader joins the parts again and names the one that is missing', () => {
+    eq(joined.data, TRIP, 'data:'); eq(joined.asked.slice(0, 2), ['x.0.json', 'x.1.json'], 'asked for:'); eq(joined.lost, 'Bausatz nicht geladen (404): weg.json', 'message:');
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');
