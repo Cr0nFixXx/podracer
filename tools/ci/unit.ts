@@ -68,6 +68,7 @@ import { plantMaterial } from '../../src/game/flora/material';
 import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
 import { hasPlants } from '../../src/game/flora';
 import { FLORA, growKind, kind, KIND_IDS, SPREAD } from '../../src/game/flora/species';
+import { grainOf } from '../../src/game/kits';
 import { CLIMBERS } from '../../src/game/flora/climb';
 import { Stand } from '../../src/game/flora/stand';
 import { WIND_DIR } from '../../src/game/seaState';
@@ -8360,6 +8361,22 @@ test('kits: every part points only to materials its own kit knows (2LZD)', () =>
     const kit = JSON.parse(readFileSync(`src/assets/kits/${file}`, 'utf8')) as { mats?: unknown[]; parts?: Record<string, string> }; if (!kit.mats || !kit.parts) continue;
     for (const [name, text] of Object.entries(kit.parts)) { const tight = text.startsWith('2:'), b = gunzipSync(Buffer.from(tight ? text.slice(2) : text, 'base64')), n = b.readUInt32LE(0), at = 32 + n * 9; let top = 0, p = 0; for (let i = 0; i < n; i++) { p = tight ? (p + b[at + i]) & 255 : b[at + i * 3]; if (p > top) top = p; } ok(top < kit.mats.length, `${file}: ${name} uses material ${top}, the kit has ${kit.mats.length}`); }
   }
+});
+test('kits: wood is laid on along its grain, every piece in its own direction (2OI)', () => {
+  // two planks of 4 x 0.2 x 0.3 m in steps of a millimetre, one along x, one turned by 40 degrees, and between them a block of stone that has no grain
+  const P: number[] = [], idx: number[] = [], stone = new Set<number>(), add = (turn: number, x0: number, rock = false) => {
+    const at = P.length / 3, c = Math.cos(turn), q = Math.sin(turn); for (const a of [-2, 2]) for (const b of [-0.1, 0.1]) for (const d of [-0.15, 0.15]) { if (rock) stone.add(P.length / 3); P.push(...[x0 + a * c - d * q, 5 + b, 20 + a * q + d * c].map(v => Math.round(v * 1000))); }
+    for (const t of [[0, 1, 3], [0, 3, 2], [4, 5, 7], [4, 7, 6], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6]]) idx.push(...t.map(k => at + k));
+  };
+  add(0, 5); add(0.3, 15, true); add(40 * Math.PI / 180, 25); const g = grainOf(P, [0.001, 0.001, 0.001], idx, i => !stone.has(i)), along = (i: number, x: number, z: number) => Math.abs(g.dir[i * 3] * x + g.dir[i * 3 + 2] * z);
+  for (let i = 0; i < 8; i++) ok(along(i, 1, 0) > 0.999, `corner ${i} of the first plank: ${g.dir.slice(i * 3, i * 3 + 3)}`); for (let i = 16; i < 24; i++) ok(along(i, Math.cos(40 * Math.PI / 180), Math.sin(40 * Math.PI / 180)) > 0.999, `corner ${i} of the turned plank: ${g.dir.slice(i * 3, i * 3 + 3)}`);
+  for (let i = 8; i < 16; i++) eq([g.dir[i * 3], g.dir[i * 3 + 1], g.dir[i * 3 + 2]], [0, 0, 0], 'stone has no grain:'); eq(new Set(g.own.slice(0, 8)).size, 1, 'one plank, one number:'); ok(g.own[0] !== g.own[16], 'two planks look alike');
+});
+test('kits: what grew in the forest wears no rivets, and its mushrooms glow like something alive, not like a lamp (2OI)', () => {
+  const load = (f: string) => JSON.parse(readFileSync(`src/assets/kits/${f}.json`, 'utf8')) as { mats: [string, number, number, number][]; parts: Record<string, string> }, WOOD = ['5b3d29', '5f4b38', '7c6850', 'a89a84'];
+  for (const [f, more] of [['baroonda', []], ['canopy', ['4a3c30', '65543f', 'b58a58', '7a4527']]] as const) for (const c of [...WOOD, ...more]) { const m = load(f).mats.filter(q => q[0] === c); ok(m.length > 0, `${f}: ${c} is missing`); for (const q of m) eq(q[2], 8, `${f}: ${c} is wood, its kind:`); }
+  const kit = load('baroonda'), text = kit.parts.leuchtpilze, b = gunzipSync(Buffer.from(text.slice(2), 'base64')), n = b.readUInt32LE(0), used = new Set<number>(); ok(text.startsWith('2:'), 'packed'); for (let i = 0, p = 0; i < n; i++) { p = (p + b[32 + n * 9 + i]) & 255; used.add(p); }
+  const lamps = [...used].map(i => kit.mats[i]).filter(m => m[2] === 4); ok(lamps.length > 0, 'the gills glow'); for (const m of lamps) eq(m[3], 4, `${m[0]}: kind of light:`); ok(b.readUInt32LE(4) / 3 < 40000, `${b.readUInt32LE(4) / 3} triangles: dozens of these groups stand along the course`);
 });
 test('stories: each of the eight places on Ando Prime and Baroonda belongs to one course, finds its ground and stands clear of roads and neighbours (2LZD, 2OE)', () => {
   const want: Record<string, [string, number][]> = { frost: [['eisbad', 2], ['lawinenkeil', 3]], howler: [['segelmacherei', 3], ['eissegler', 3]], jungle: [['bootswerft', 3], ['wasseruhr', 3]], canopy: [['trommelstamm', 3], ['pilzgarten', 4]] }, kit: Record<string, string> = { frost: 'ando', howler: 'ando', jungle: 'baroonda', canopy: 'canopy' }, names = Object.values(want).flat().map(w => w[0]);

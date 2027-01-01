@@ -18,7 +18,9 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
+**Zuletzt (Sitzung 67):** Holz, Kalkstein, Moos und Pilze der beiden Waldstrecken aus der Nähe (2OI), [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md).
+
+**Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 
 **Als Nächstes:** Issues lesen, sie gehen vor. Dann die Reste aus 2NY in [TODO.md](TODO.md), danach 4D und 4E in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
 

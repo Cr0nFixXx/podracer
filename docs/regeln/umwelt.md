@@ -85,6 +85,8 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Neue Bauteile** in `pieces.ts` aus den Funktionen der Bausprache zusammensetzen (`tongue(theme)`: `pier`, `girder`, `wall`, `leaf`, `beam`, `stone`, `column`), nie eine Form für alle Planeten.
 - **Maße** gibt das Rennen vor: Überkopfbauten nur zwischen den Höhen aus `td.overheads`, Arme und Schranken genau so lang wie `armLen`. Der Test „pieces along the road“ prüft beides.
 - **Material:** ein Satz je Welt (`buildingSet`), sechs Stoffarten in einem Shader. Farbe und Art stehen im Eckpunkt, neue Texturen sind nicht nötig.
+- **Die Waldwelt hat eigene Stoffe** (2OI, 01.01.2027): dort ist 2 Kalkstein, 7 Moos und 8 Holz (`forestStuff` in `skin.ts`). **Art 0 ist lackiertes Blech** und bekommt aus der Nähe Stöße und Nieten, 6 zeigt abgeplatzte Ziegel. Gewachsenes nie als 0 oder 6. Was lebt und leuchtet: Art 4 mit Kanal 4, sonst wird es eine weiße Scheibe.
+- **Neue Stoffe im Shader teilen sich die Texturzugriffe**, mit `mix` auf die Koordinate statt einem Zugriff je Stoff. Acht eigene kosteten 5 ms je Bild.
 - **Aufschriften** nur mit `strokeText` oder dem Schilderatlas (`signs.ts`) und den erfundenen Marken aus `BRANDS`. Das Alphabet hat keine Umlaute.
 - **Bilder ohne Strecke:** `/root/bin/bauten.sh start` auf der GPU-Sandbox. Im Spiel zeigt die Ansicht `vor_<Name>_<Nummer>_<Meter>` das n-te Bauteil eines Namens (`Werbetor`, `Streckenbogen`, `Tunnelportal`, `Pfeiler`).
 

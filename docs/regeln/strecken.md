@@ -191,6 +191,8 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Kein Baum zwischen Fahrer und Bauwerk:** `openGround` in [baroonda.ts](../../src/game/courses/baroonda.ts) hält Ufer, Engstellen und Sichtachsen frei. Reihen direkt an der Piste lesen sich als Hecke.
 - **Wasserfälle beginnen an der gezeichneten Wand,** nicht auf der Kollisionshöhe `hL` / `hR`. Beide weichen auf Strecken mit Schnittplan weit voneinander ab.
 - **Bausatz:** Teile in [baroonda.py](../../tools/blender/baroonda.py). Der Kronendach-Ring bekommt eigene, er teilt sich nur das Werkzeug.
+- **Was man aus zwei Metern sieht** (2OI, 01.01.2027): Steine mit `bruch` und `kranz`, Säulen mit `trommel`, Stämme mit `stamm`, Moos mit `polster`, Pilze mit `lamellen`. `box` und `lathe` allein sehen aus der Nähe wie Kisten und Dosen aus.
+- **Stoffnummern bleiben:** neue Stoffe in `baroonda.py` hinten anfügen, `quelle` ist 48. Was später dazukam, steht in `canopy.py` in `NEU`. Nur die Art eines Stoffs ändern heißt: `ARTEN` und die Tabelle `mats` der JSON-Datei, kein Neubau.
 
 ## Meer, Belag und Röhren auf Aquilaris (29.12.2026, 2P, 2PA, 2PB)
 

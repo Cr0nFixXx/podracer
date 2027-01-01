@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 66
+**Session Number:** 67 (Sitzung 66 arbeitet gleichzeitig, beide als Agent 9D)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -144,6 +144,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
+   - [ ] *2OI: Waldstrecken aus der Nähe: Holz, Kalkstein, Moos und Pilze mit eigenen Stoffen statt Blech und Putz, Leuchtpilze, Stufenruine und Treibholz neu*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
@@ -200,9 +201,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NY
+**Step:** 2OI
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** eigene Stoffe für Kalkstein, Moos und Holz in der Waldwelt (`forestStuff` in `skin.ts`), Maserung längs jedes einzelnen Holzes (`grainOf` in `kits.ts`), Leuchtpilze mit freien Lamellen, Stufenruine und Treibholz neu modelliert. Gilt auch für den Kronendach-Ring. Bildzeit im Wechsel gemessen: kein Unterschied über dem Rauschen. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
 **2NY:** Sitzung 66 (Agent 9D). Der Auftraggeber meldet seit dem 30.12. viermal halbe, durchsichtige Berge (#33, #48). Bisher gab es dazu nur 68 Stichproben. Neu: `tools/harness/rueckseiten.ts` fährt jede Bahn ab, drei Blicke alle 50 bis 100 m, und meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel oder fernes Land sieht. 11.721 Ansichten auf 17 Strecken. **Größter Fund:** Die Vulkane auf Mustafar und Malastare waren unten offene Kegel, deren Kante über fallendem Land hoch in der Luft hing, sichtbar in 175 von 753 Ansichten auf Magma-Inferno. Neu gebaut in `volcano.ts`, der Fuß folgt dem Land. Brücken, der Wachturm auf Oovo IV, Fahrbahn und Steilwände sind beidseitig. Alle 17 Strecken nachgemessen: Bildpunkte mit Himmel hinter einer fehlenden Fläche 352.736 → 39.766, Bildzeit unverändert. Die vermuteten abgeschnittenen Wände waren ein Felsturm und eine Böschung. [Bericht](docs/verlauf/2027-01-01-halbe-berge.md)
 
@@ -282,6 +285,8 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
+**Jetzt (2OI):** `s67_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates67.txt`. Danach abhaken und #39 ergänzen. **`src/game/kits.ts` ist damit gepusht, Issue #65 ist frei.**
+
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 1. **Parallel läuft Sitzung 67** (ebenfalls 9D, seit 05:44 UTC, eigener Klon `/root/s67`). Vor jedem Push `git fetch`, dann zusammenführen.
 2. **Issue #65 übernehmen:** sieben Dateien von Agent 7E, die den Bau rund 40 % kleiner machen. Nicht eilig, der Web-Bau hat hier 87,3 MiB, der Host nimmt rund 119. Vorher prüfen, ob Sitzung 67 `src/game/kits.ts` schon gepusht hat.
@@ -345,6 +350,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/buildings/skin.ts` (`forestStuff`), `src/game/kits.ts` (`grainOf`), `tools/blender/baroonda.py`, `canopy.py`, `src/assets/kits/baroonda.json`, `canopy.json`, `tools/ci/unit.ts` (zwei neue Tests): 2OI.
 - `src/game/volcano.ts` (neu), `landmarks.ts` (`volcano`), `world.ts` (`openSkin`, beidseitige Fahrbahn und Steilwände), `tools/ci/unit.ts` (ein neuer Test), `tools/harness/rueckseiten.ts` (neu), `game.ts` (ein Import): 2NY.
 - `tools/harness/shadertexte.mjs` (neu): 4CI.
 - `src/game/render/gpu.ts`, `src/ui/NoGpu.tsx`, `docs/adr/0005-nur-webgpu.md` (alle aus `f91edb6`), `Game.ts` (Aufrufe), `render/behind.ts`, `session.ts`, `settings.ts`, `src/main.tsx`, `src/ui/GfxPanels.tsx`, `screens.tsx`, `tools/harness/` (`game.ts` mit Schalter `split`, `bauten.ts`, `fauna.ts`, `flora.ts`, `spiegel.ts`, `spiegel.mjs`, `neustart.mjs`, `runde.mjs`), `tools/ci/unit.ts` (ein neuer Test): 4CH.
@@ -494,6 +500,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T06:45Z | 2OI | `THIS` | `s67_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T06:34Z | 2OI | Arbeitsbaum | Bildzeit, beide Stände gleichzeitig geladen, je 45 Bilder im Wechsel, sechs Paare je Blick (GPU-Sandbox, Ultra, 1080p) | PASS | Median der Paare: Ruine +1,2 ms, Dorf −0,7, Pilze −0,8, Fahrt +0,3. Erster Entwurf mit acht Texturzugriffen: rund +5 ms, deshalb geändert. |
+| 2027-01-01T06:22Z | 2OI | Arbeitsbaum | Typprüfung, 43 gezielte Modultests, `shaderlimits` (CPU-Sandbox), Blicke alt gegen neu auf zwei Strecken, Nacht in Stichproben (GPU-Sandbox, Ultra) | PASS | Kein Nietenmuster mehr auf Holz, aus der Fahrt unverändert. |
 | 2027-01-01T06:22Z | 4CH, 2NY | `2fa1900aa72f37e66e35464e83052aa9896b4843` | Fertiges Spiel aus `build/` auf der GPU-Sandbox: Menü, Magma-Inferno laden, sieben Sekunden fahren; dazu einmal ohne WebGPU (`/root/bin/s66/start.mjs`) | PASS | Geladen in 29 s, keine Fehlermeldung, keine fehlende Datei. Ohne WebGPU erscheint die Hinweisseite. |
 | 2027-01-01T06:18Z | 2NY | `7b507c962439a82cde1ca3702fcaef2c318d4343` | Suche auf den übrigen acht Strecken (GPU-Sandbox, Ultra, 5.433 Ansichten) | PASS | Himmel 21.473 → 11.548, fernes Land 237.379 → 68.427 Bildpunkte. |
 | 2027-01-01T06:12Z | 2NY | `7b507c962439a82cde1ca3702fcaef2c318d4343` | `s66_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 592 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -789,7 +798,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2NY: Start des fertigen Spiels geprüft, Issue #65 eingetragen. Nur Dokumente.
+- `THIS`: 2OI: Holz, Kalkstein, Moos und Pilze der Waldstrecken aus der Nähe, Stufenruine neu, zwei Tests, Bericht, Regeln.
+- `b4eac73a32f79b0cc8bac1a2b3b3d78639c85635`: 2NY: Start des fertigen Spiels geprüft, Issue #65 eingetragen. Nur Dokumente.
 - **`2fa1900aa72f37e66e35464e83052aa9896b4843`:** 2NY: Quittung. Nur Dokumente.
 - **`7b507c962439a82cde1ca3702fcaef2c318d4343`:** 2NY: Fahrbahn und Steilwände beidseitig, Berichte, Regeln, Übergabe gekürzt.
 - **`4edbb465b2fb169bcaa0ffba6f410f33bd07b4d4`:** 2NY, Zwischenstand: Suche nach halben Bergen, Vulkane mit Fuß im Gelände; 4CH, 4FA: Quittung; 4CI: gemessen.

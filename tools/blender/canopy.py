@@ -13,12 +13,12 @@ import tatooine as T
 import baroonda as B
 from tatooine import Euler, Matrix, PI, V, Work, ngon
 from ando import SIDE, UPX, bogen, gewoelbe, put
-from baroonda import lianen, moos, ranke
+from baroonda import lamellen, lianen, moos, polster, ranke
 
 # Neue Stoffe nur hinten anfuegen: Rinde, Splintholz, Kernholz, Harz (leuchtet), Fruchthuelle, Baumpilz oben und unten, Sinter, stilles Wasser
 T.MATS += [('rinde', 0x4a3c30, .95, 0, 0), ('rinde2', 0x65543f, .94, 0, 0), ('splint', 0xb58a58, .86, 0, 0), ('kern', 0x7a4527, .84, 0, 0), ('harz', 0xff9126, 1, 4, 0), ('huelle', 0xb9783c, .74, 3, 0), ('huelle2', 0x96602f, .76, 3, 0), ('pilz', 0xb89468, .8, 0, 0), ('pilz2', 0xd9c7a2, .88, 0, 0), ('sinter', 0xc7b893, .62, 2, 0), ('becken', 0x24453f, .1, 1, 0)]
 # Drei Stoffe kamen in baroonda.py erst spaeter dazu. Sie stehen hier am Ende, sonst zeigen die fertigen Teile dieses Bausatzes auf falsche Stoffe (2OE, 31.12.2026)
-SPAET = [m for m in T.MATS if m[0] in ('teller', 'teller2', 'bluete')]; T.MATS[:] = [m for m in T.MATS if m not in SPAET] + SPAET
+SPAET = [m for m in T.MATS if m[0] in ('teller', 'teller2', 'bluete')]; NEU = [m for m in T.MATS if m[0] in ('hut', 'hut2', 'stiel', 'lamelle') or m[1] == 0x5f8f84]; T.MATS[:] = [m for m in T.MATS if m not in SPAET + NEU] + SPAET + NEU; B.arten()
 T.MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 MX = lambda rx=0, ry=0, rz=0: Euler((rx, ry, rz), 'YXZ').to_matrix().to_4x4()
 
@@ -249,10 +249,10 @@ def steinkopf():
 
 def schirmpilze():
     """Schirmpilze, bis 5 m: warzige Huete mit hellen Lamellen, am Saum haengen Harztropfen, dazwischen junge Kugeln."""
-    w = Work(2293); R = w.r; moos(w, 0, -.1, 0, 2.2, 1.8, .35)
+    w = Work(2293); R = w.r; polster(w, 0, -.1, 0, 2.2, 1.8, .35)
     for k in range(9):
         a = k * 2.4; d = .25 + .27 * k; h = 5.0 - .48 * k + R.uniform(-.3, .3); r = 1.75 - .14 * k; q = V((math.cos(a) * d * 1.15 + R.uniform(-.3, .3), h, math.sin(a) * d * 1.15 + R.uniform(-.3, .3))); f = V((math.cos(a) * d * .8, -.4, math.sin(a) * d * .8)); w.tube([f, f.lerp(q, .35) + V((.12, 0, -.1)), f.lerp(q, .75), q], [.34 - .02 * k, .22 - .012 * k, .17 - .01 * k, .2 - .01 * k], 'pilz2', 12); t = MX(R.uniform(-.16, .16), 0, R.uniform(-.16, .16))
-        put(w, w.lathe([(r * .97, -.24 * r), (r * 1.03, -.12 * r), (r * .98, .06 * r), (r * .8, .3 * r), (r * .5, .47 * r), (r * .2, .55 * r), (0, .56 * r)], ('huelle2', 'pilz', 'kern')[k % 3], 40, mod=lambda b, i: 1 + .025 * math.sin(b * 5 + k) + .012 * math.sin(b * 14)), q, t); put(w, w.lathe([(.16, -.02), (r * .5, -.07 * r), (r * .96, -.23 * r)], 'pilz2', 40, mod=lambda b, i: 1 + .02 * math.sin(b * 40)), q, t)
+        put(w, w.lathe([(r * .97, -.24 * r), (r * 1.03, -.12 * r), (r * .98, .06 * r), (r * .8, .3 * r), (r * .5, .47 * r), (r * .2, .55 * r), (0, .56 * r)], ('huelle2', 'pilz', 'hut')[k % 3], 40, mod=lambda b, i: 1 + .025 * math.sin(b * 5 + k) + .012 * math.sin(b * 14)), q, t); lamellen(w, q, t, r, 'pilz2', 46 - 2 * k, lambda b: 1 + .025 * math.sin(b * 5 + k), lambda u: -.01 - .2 * max(0, (u - .1) / .86) ** 1.7, .13, 30)  # (2OI: freie Lamellen)
         for j in range(12): b = j * .5236 + k; e = r * R.uniform(.35, .82); y = .56 * r * (1 - (e / r) ** 2) ** .62; put(w, w.lathe([(.11 * r, -.03), (.09 * r, .05 * r), (0, .075 * r)], 'pilz2', 8), q + V((math.cos(b) * e, y - .02, math.sin(b) * e)))
         if k < 6: [put(w, w.lathe([(0, .1), (.07, 0), (.1, -.13), (.05, -.24), (0, -.27)], 'harz', 9), q + V((math.cos(b) * r * .98, -.3 * r, math.sin(b) * r * .98))) for b in (j * 1.047 + k for j in range(6))]
     for k in range(6): a = k * 1.05 + .4; put(w, w.lathe([(0, -.3), (.26, -.1), (.3, .12), (.2, .34), (0, .42)], ('pilz', 'huelle')[k % 2], 16), (math.cos(a) * 2.3, .15, math.sin(a) * 2.1), Matrix.Scale(.7 + .5 * R.random(), 4))

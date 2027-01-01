@@ -14,6 +14,7 @@ import tatooine from '../assets/kits/tatooine.json';
 import { kitData } from './kitFile';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
+/** the kind of a material that is wood, roots and bark (buildings/skin.ts) */ const WOOD = 8;
 type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
 const FILES = { tatooine, ando, baroonda, canopy, aquilaris, oovo, ilum, malastare, mustafar } as unknown as Record<string, unknown>, parts = new Map<string, KitPart>(), jobs = new Map<string, Promise<void>>();
 
@@ -26,10 +27,28 @@ function spread(zip: ArrayBuffer): ArrayBuffer {
   return out;
 }
 
+/** (2OI) Wood is laid on along its grain. Every loose piece of it, a post, a plank, a root, has one long direction: corners at the same place belong to the same piece,
+ *  the direction is the one its corners spread furthest in. `P` in steps of `size` metres. Returns that direction for every corner of wood and a number between 0 and 1 for its piece. */
+export function grainOf(P: ArrayLike<number>, size: readonly [number, number, number], idx: ArrayLike<number>, wood: (i: number) => boolean): { dir: Float32Array; own: Float32Array } {
+  const n = P.length / 3, up = new Int32Array(n), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, join = (a: number, b: number) => { const p = root(a), q = root(b); if (p !== q) up[q] = p; }, seen = new Map<number, number>();
+  for (let i = 0; i < n; i++) { up[i] = i; if (!wood(i)) continue; const key = (P[i * 3] * 65536 + P[i * 3 + 1]) * 65536 + P[i * 3 + 2], was = seen.get(key); if (was === undefined) seen.set(key, i); else join(was, i); }
+  for (let t = 0; t < idx.length; t += 3) if (wood(idx[t])) { join(idx[t], idx[t + 1]); join(idx[t], idx[t + 2]); }
+  const sums = new Map<number, number[]>(), dir = new Float32Array(n * 3), own = new Float32Array(n);
+  for (let i = 0; i < n; i++) { if (!wood(i)) continue; const r = root(i), s = sums.get(r) ?? sums.set(r, new Array(10).fill(0)).get(r)!, x = P[i * 3] * size[0], y = P[i * 3 + 1] * size[1], z = P[i * 3 + 2] * size[2]; [1, x, y, z, x * x, y * y, z * z, x * y, x * z, y * z].forEach((v, k) => { s[k] += v; }); }
+  const axis = new Map<number, [number, number, number]>(); for (const [r, s] of sums) {
+    const [k, x, y, z] = s, xx = s[4] - x * x / k, yy = s[5] - y * y / k, zz = s[6] - z * z / k, xy = s[7] - x * y / k, xz = s[8] - x * z / k, yz = s[9] - y * z / k; let v: [number, number, number] = xx > yy && xx > zz ? [1, 0.1, 0.1] : yy > zz ? [0.1, 1, 0.1] : [0.1, 0.1, 1];
+    for (let q = 0; q < 24; q++) { const w: [number, number, number] = [xx * v[0] + xy * v[1] + xz * v[2], xy * v[0] + yy * v[1] + yz * v[2], xz * v[0] + yz * v[1] + zz * v[2]], l = Math.hypot(...w); if (l < 1e-12) break; v = [w[0] / l, w[1] / l, w[2] / l]; }
+    axis.set(r, v);
+  }
+  for (let i = 0; i < n; i++) if (wood(i)) { const r = root(i), h = Math.sin(r * 12.9898 + 4.1) * 43758.5453; dir.set(axis.get(r)!, i * 3); own[i] = h - Math.floor(h); }
+  return { dir, own };
+}
+
 async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
   const tight = text.startsWith('2:'), zip = Uint8Array.from(atob(tight ? text.slice(2) : text), c => c.charCodeAt(0)), full = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), raw = tight ? spread(full) : full;
   const [n, m] = new Uint32Array(raw, 0, 2), box = new Float32Array(raw, 8, 6), P = new Uint16Array(raw, 32, n * 3), N = new Int8Array(raw, 32 + n * 6, n * 3), K = new Uint8Array(raw, 32 + n * 9, n * 3), at = 32 + n * 12, from = at + (4 - at % 4) % 4, I = n > 65535 ? new Uint32Array(raw, from, m) : new Uint16Array(raw, from, m);
   const paint = mats.map(([c, r, k, ch]) => { const v = parseInt(c, 16); return { c: [v >> 16, (v >> 8) & 255, v & 255].map(q => Math.round(Math.pow(q / 255, 1.1) * 255)), r: Math.round(r * 255), k, ch }; });
+  const grain = paint.some(q => q.k === WOOD) ? grainOf(P, [box[3] / 65535, box[4] / 65535, box[5] / 65535], I, i => paint[K[i * 3]].k === WOOD) : null;
   // a corner whose faces look different ways needs a picture for each of them
   const seen = new Map<number, number>(), pos: number[] = [], nor: number[] = [], uv: number[] = [], tint: number[] = [], mask: number[] = [], idx = new Uint32Array(m), p = (i: number, a: number) => box[a] + P[i * 3 + a] / 65535 * box[3 + a];
   for (let t = 0; t < m; t += 3) {
@@ -37,8 +56,11 @@ async function unpack(text: string, mats: File['mats']): Promise<KitPart> {
     for (let q = 0; q < 3; q++) {
       const i = I[t + q], key = i * 3 + ax; let v = seen.get(key);
       if (v === undefined) {
-        v = pos.length / 3; seen.set(key, v); const x = p(i, 0), y = p(i, 1), z = p(i, 2), s = paint[K[i * 3]]; pos.push(x, y, z); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); uv.push(ax === 0 ? z : x, ax === 1 ? z : y);
-        tint.push(s.c[0], s.c[1], s.c[2], s.r); mask.push(s.k === 4 ? Math.round(s.ch / 4 * 255) : K[i * 3 + 1], K[i * 3 + 2], 0, Math.round(s.k / 8 * 255));
+        v = pos.length / 3; seen.set(key, v); const x = p(i, 0), y = p(i, 1), z = p(i, 2), s = paint[K[i * 3]]; pos.push(x, y, z); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); let u = ax === 0 ? z : x, w = ax === 1 ? z : y, end = 0, tone = 1;
+        if (grain && s.k === WOOD) { // the second number runs along the grain; where the wood is cut across there is no grain to follow
+          const g = grain.dir, a1 = g[i * 3 + (ax === 0 ? 2 : 0)], a2 = g[i * 3 + (ax === 1 ? 2 : 1)], l = Math.hypot(a1, a2), o = grain.own[i]; tone = 0.84 + 0.3 * o; if (l > 0.4) [u, w] = [(u * a2 - w * a1) / l + o * 7.3, (u * a1 + w * a2) / l + o * 31]; else end = 255;
+        }
+        uv.push(u, w); tint.push(...s.c.map(q => Math.min(255, Math.round(q * tone))), s.r); mask.push(s.k === 4 ? Math.round(s.ch / 4 * 255) : K[i * 3 + 1], K[i * 3 + 2], end, Math.round(s.k / 8 * 255));
       }
       idx[t + q] = v;
     }
