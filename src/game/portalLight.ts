@@ -1,3 +1,4 @@
+import { hallOf } from './courses/moonPlan';
 import type { Vector3 } from 'three';
 import { DS, nearestOnPath, TUNNEL_SHOULDER, tunnelCeiling, type Path } from './trackBuilder';
 
@@ -39,6 +40,8 @@ export function cameraShelter(path: Path, guess: number, eye: Vector3, upper = f
   let total = 0;
   for (let i = -width; i <= width; i++) {
     const k = idx + i, s = cells[path.closed ? (k+n)%n : k];
+    // (a hall of the station on the moon is as good as a tunnel, its roof is only higher: courses/moonHall.ts)
+    const hall = hallOf(s); if (hall) { if (Math.abs((eye.x - s.x) * s.rx + (eye.z - s.z) * s.rz) < hall.half && eye.y - s.y > -5 && eye.y - s.y < hall.high) total += 0.72 * Math.max(0, width - Math.abs(i - along)); continue; }
     if (!s?.roof || s.zeroG) continue;
     const lat = (eye.x - s.x) * s.rx + (eye.z - s.z) * s.rz;
     if (Math.abs(lat) > s.hw + TUNNEL_SHOULDER + (s.caveW ?? 0)) continue;

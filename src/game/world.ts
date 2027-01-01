@@ -85,6 +85,7 @@ import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { onIlum } from './courses/ilum';
 import { onMoon } from './courses/moon';
+import { hallDist } from './courses/moonPlan';
 import { moonTube } from './courses/moonTube';
 import { onTide } from './courses/tide';
 import { cutClean, insideCave } from './caveCut';
@@ -809,6 +810,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
+  if (onMoon(td)) { const clear = field.roadClear, hall = hallDist(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && hall(x, z) > r + 2.5; } // (nothing of the open moon stands in the halls of the station)
   { const clear = field.roadClear, own = coursePlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
@@ -899,7 +901,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined, archMat);
   const tubes = td.paths.map(path => ({ path, L: path.samples.filter(q => q.roof > 0 && q.tun === 3) })).filter(t => t.L.length);
   const inCave = (path: Path, x: number, y: number, z: number, m: number) => tubes.some(q => q.path !== path && insideCave(q.L, x, y, z, m));
-  const course = buildCourse({ td, inCave, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ hull: wallMat, td, inCave, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   // rock under ground on Tatooine: its light comes from its own lamps, baked in Blender with their shadows (rockParts.ts)
   // `gang` = broken by the pick, `klamm` = ground smooth by water: thin bands follow its shape, the picture of broken rock steps back. `zisterne` = hewn,

@@ -10,6 +10,7 @@
 // them on both tracks); `addPrison` builds and moves it.
 // 2026-12-05, later that day: every world has Nebenstrecken now. Their forks get the same chevron board and the same two floodlights
 // (`towers` = false: no guard towers) – and outside the prison moon the floodlights follow the time of day (`Prison.setLight`).
+import { hallDist, hallOf } from './courses/moonPlan';
 import { mastMatrix } from './wayside';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -61,7 +62,7 @@ export interface SearchPod { pos: { x: number; y: number; z: number }; dead: num
 export interface SearchState extends SpotPoint { lock: number; who: number; hx: number; hy: number; hz: number; hs: number; fx: number; fy: number; fz: number; fs: number; v: number }
 export const newSearch = (): SearchState => ({ lock: 0, x: 0, y: 0, z: 0, si: 0, who: -1, hx: 0, hy: 0, hz: 0, hs: 0, fx: 0, fy: 0, fz: 0, fs: 0, v: 1 });
 
-const openRoad = (s: Sample) => !(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake;
+const openRoad = (s: Sample) => !hallOf(s) && !(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake;
 const hashK = (seed: number, k: number) => (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(k + 1, 0xc2b2ae35)) >>> 0;
 
 /** Where the towers, floodlights and chevron boards of a track on the prison moon stand. `heightAt` = terrain height; `detail` =
@@ -80,8 +81,8 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
   const cell = 48, grid = new Map<number, Sample[]>(), key = (cx: number, cz: number) => cx * 100003 + cz; let hwMax = 0;
   for (const p of td.paths) for (const q of p.samples) { const k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push(q); if (q.hw > hwMax) hwMax = q.hw; }
   const ring = Math.ceil((GAP_CAP + hwMax) / cell);
-  const roadGap = (x: number, z: number) => {
-    let m = GAP_CAP; const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+  const hall = hallDist(td), roadGap = (x: number, z: number) => {
+    let m = Math.min(GAP_CAP, hall(x, z)); const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
     for (let gx = cx - ring; gx <= cx + ring; gx++) for (let gz = cz - ring; gz <= cz + ring; gz++) for (const q of grid.get(key(gx, gz)) ?? []) { const d = Math.hypot(q.x - x, q.z - z) - q.hw; if (d < m) m = d; }
     return m;
   };
@@ -89,6 +90,7 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
   // ---- guard towers ----
   const REACH = Math.floor(SEARCH_REACH / DS), all: TowerSpot[] = [];
   /** how many samples of open road lie before (dir −1) or behind (dir 1) sample i – it stops 8 m short of a roof, a tube, a bridge */
+  hallDist(td); // (the halls are known from here on)
   const openRun = (i: number, dir: number, max: number) => { let n = 0; while (n < max + 4) { const j = i + dir * (n + 1); if ((!closed && (j < 2 || j > N - 3)) || !openRoad(W(j))) break; n++; } return Math.min(max, n - 4); };
   const towerAt = (i: number, side: number, edge: number, lampUp: number, wRand: number, ph: number): TowerSpot | null => {
     if (!closed && (i < 40 || i > N - 41)) return null;

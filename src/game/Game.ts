@@ -21,6 +21,7 @@ import { RELIEF, TO_SUN } from './render/surface';
 import { stationRoom } from './courses/moon';
 import { DAYLIGHT } from './render/glacier';
 import { TunnelRoom } from './render/room';
+import { hallOf } from './courses/moonPlan';
 import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks, furrowLife } from './groundTracks';
@@ -817,7 +818,7 @@ export class Game {
     }
     for (const v of this.views) { // roof over the viewer (the player – in the intro the flying camera): fades rain, lens drops, rain audio
       const pl = v.pod, fly = this.state === 'intro', ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      v.cover += ((ps && ps.roof > 0 && (fly || !pl.upper) ? 1 : 0) - v.cover) * Math.min(1, dt * 5);
+      v.cover += ((ps && (ps.roof > 0 || hallOf(ps)) && (fly || !pl.upper) ? 1 : 0) - v.cover) * Math.min(1, dt * 5);
     }
     this.particles.setAmbientFade(1 - this.cover);
     this.applyEnv(dt);
@@ -980,7 +981,7 @@ export class Game {
     }
     {
       const pl = this.player, ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      const enc = ps && (fly || !pl.upper) ? (ps.roof > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0;
+      const enc = ps && (fly || !pl.upper) ? (ps.roof > 0 ? 1 : hallOf(ps) ? 0.72 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0;
       const axis = right.x * Math.cos(pl.yaw) - right.z * Math.sin(pl.yaw);
       const cross = Math.abs(pl.vel.x * Math.cos(pl.yaw) - pl.vel.z * Math.sin(pl.yaw));
       this.audio.setEnv(Math.max(pl.slideK ?? 0, Math.min(1, cross / 24)), enc,

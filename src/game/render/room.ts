@@ -9,6 +9,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { TUBE_LIFT } from '../courses/moonTube';
+import { hallOf } from '../courses/moonPlan';
 import type { Path } from '../trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,7 +30,7 @@ export interface RoomLook { /** average colour of the rock and of the road, line
 /** The stretch of a tunnel around a sample, in metres: what the shader needs to know. Pure, tested in tools/ci/unit.ts. */
 export interface RoomShape { x: number; y: number; z: number; tx: number; tz: number; half: number; height: number; /** where the tube begins and ends along the tangent */ back: number; front: number; /** 1 = the end is a mouth, 0 = the tube goes on out of reach */ mouthBack: number; mouthFront: number; bendBack: number; bendFront: number; slopeBack: number; slopeFront: number; lamp: number; every: number; kind: number }
 export function roomAt(path: Pick<Path, 'samples'> & { closed?: boolean }, idx: number, spacing: number, near = 60): RoomShape | null {
-  const S = path.samples, n = S.length, loop = !!path.closed, wrap = (i: number) => (loop ? ((i % n) + n) % n : i), ok = (i: number) => (loop || (i >= 0 && i < n)) && (S[wrap(i)].roof > 0 || S[wrap(i)].zeroG);
+  const S = path.samples, n = S.length, loop = !!path.closed, wrap = (i: number) => (loop ? ((i % n) + n) % n : i), ok = (i: number) => (loop || (i >= 0 && i < n)) && (S[wrap(i)].roof > 0 || S[wrap(i)].zeroG || !!hallOf(S[wrap(i)]));
   let at = idx; if (!ok(at)) { const far = Math.ceil(near / spacing); let d = 1; for (; d <= far; d++) { if (ok(idx + d)) { at = idx + d; break; } if (ok(idx - d)) { at = idx - d; break; } } if (d > far) return null; }
   const o = S[wrap(at)], most = Math.ceil(REACH / spacing); let a = at, b = at; while (at - a < most && ok(a - 1)) a--; while (b - at < most && ok(b + 1)) b++;
   const mouthBack = ok(a - 1) ? 0 : 1, mouthFront = ok(b + 1) ? 0 : 1;
@@ -43,7 +44,7 @@ export function roomAt(path: Pick<Path, 'samples'> & { closed?: boolean }, idx: 
   // the row of lamps is counted from where the tube begins, which may lie out of reach
   let start = a; if (!mouthBack) { let g = 0; while (ok(start - 1) && g++ < n) start--; }
   const lampAt = start + Math.round((at - start) / step) * step;
-  return { x: o.x, y: o.y + o.ramp, z: o.z, tx: o.tx, tz: o.tz, half: o.hw + (o.caveW ?? 0) + SHOULDER, height: o.roof > 0 ? o.roof : o.hw + 3 + TUBE_LIFT, back: (a - at) * spacing, front: (b - at) * spacing, mouthBack, mouthFront, bendBack, bendFront, slopeBack, slopeFront, lamp: (lampAt - at) * spacing, every: step * spacing, kind: o.zeroG ? 5 : o.tun ?? 1 };
+  return { x: o.x, y: o.y + o.ramp, z: o.z, tx: o.tx, tz: o.tz, half: hallOf(o)?.half ?? o.hw + (o.caveW ?? 0) + SHOULDER, height: o.roof > 0 ? o.roof : hallOf(o)?.high ?? o.hw + 3 + TUBE_LIFT, back: (a - at) * spacing, front: (b - at) * spacing, mouthBack, mouthFront, bendBack, bendFront, slopeBack, slopeFront, lamp: (lampAt - at) * spacing, every: step * spacing, kind: o.zeroG ? 5 : hallOf(o) ? 6 : o.tun ?? 1 };
 }
 
 /** One value for all materials, renewed with every picture. A plain `uniform` belongs to the object that uses it, and three renews those only

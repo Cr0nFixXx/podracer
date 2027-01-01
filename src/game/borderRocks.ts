@@ -6,6 +6,7 @@
 // This module turns the line into what the player SEES: a row of single rocks that touch the line with their faces, overlap each
 // other so the row has no gap at ground level, and are about as tall as the border the physics knows. Behind the row, here and
 // there, a smaller rock – the land beyond stays open (terrain.ts builds no massif behind a rock border).
+import { hallOf } from './courses/moonPlan';
 import { Variety } from './rockField';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
@@ -49,7 +50,7 @@ export function borderRocks(td: TrackData, reach: RockReach = () => 1, variety =
   for (const path of td.paths) {
     const S = path.samples, n = S.length;
     for (const side of [-1, 1] as const) {
-      const flag = (q: Sample) => !!(side > 0 ? q.rockR : q.rockL) && (side > 0 ? q.hR : q.hL) > 0;
+      const flag = (q: Sample) => !!(side > 0 ? q.rockR : q.rockL) && (side > 0 ? q.hR : q.hL) > 0 && !hallOf(q); // (in a hall of the station the border is armour, courses/moonHall.ts)
       if (!S.some(flag)) continue;
       const rnd = mulberry32(hash(td.def.id) ^ (path.id * 7919 + (side > 0 ? 13 : 5)));
       // stretches of consecutive flagged samples; on a closed path the search starts behind a sample without border

@@ -6,6 +6,8 @@ import * as THREE from 'three/webgpu';
 import { detentionLayout } from '../detention';
 import { kitPart } from '../kits';
 import type { Sample, TrackData } from '../trackBuilder';
+import { MoonHalls } from './moonHall';
+import { hallDist } from './moonPlan';
 import { beside, CourseSet, h2, type Input, type Place } from './shared';
 
 export const MOON = ['oovo', 'executioner'];
@@ -28,7 +30,7 @@ const LONE: Record<string, [string, number][]> = {
 /** What is mirrored and how it is lit inside the station (render/room.ts): bare sheet metal and lamps of a tired warm white. With the pale blue of the other
  *  worlds and walls taken from a dark palette the deck of every tunnel was a black hole. */
 export function stationRoom(): { wall: THREE.Color; floor: THREE.Color; lamp: Record<number, THREE.Color> } {
-  const lamp = (k: number) => new THREE.Color('#ffe2c2').multiplyScalar(k); return { wall: new THREE.Color('#94979b'), floor: new THREE.Color('#7f8387'), lamp: { 1: lamp(1.9), 2: lamp(1.5), 3: lamp(1.25), 4: lamp(1.9), 5: lamp(1.5) } };
+  const lamp = (k: number) => new THREE.Color('#ffe2c2').multiplyScalar(k); return { wall: new THREE.Color('#94979b'), floor: new THREE.Color('#7f8387'), lamp: { 1: lamp(1.9), 2: lamp(1.5), 3: lamp(1.25), 4: lamp(1.9), 5: lamp(1.5), /* the halls: their roof hangs three times as high */ 6: lamp(5.2) } };
 }
 
 const known = new WeakMap<TrackData, Post[]>();
@@ -38,7 +40,7 @@ export function moonPosts(td: TrackData): Post[] {
   const S = td.main.samples, N = S.length, out: Post[] = [], id = td.def.id, W = (i: number): Sample => S[td.main.closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
   // metres to the edge of the nearest road of any kind, bridges and tubes too
   const C = 64, cells = new Map<string, Sample[]>(); for (const p of td.paths) p.samples.forEach((s, i) => { if (s.gap || i % 3) return; const k = `${Math.floor(s.x / C)}/${Math.floor(s.z / C)}`, l = cells.get(k); if (l) l.push(s); else cells.set(k, [s]); });
-  const edge = (x: number, z: number) => { let best = 1e9; const a = Math.floor(x / C), b = Math.floor(z / C); for (let i = a - 2; i <= a + 2; i++) for (let j = b - 2; j <= b + 2; j++) for (const s of cells.get(`${i}/${j}`) ?? []) { const d = Math.hypot(s.x - x, s.z - z) - Math.max(s.hw, s.roof > 0 ? s.hw + 9 : 0); if (d < best) best = d; } return best; };
+  const wall = hallDist(td), edge = (x: number, z: number) => { let best = wall(x, z); const a = Math.floor(x / C), b = Math.floor(z / C); for (let i = a - 2; i <= a + 2; i++) for (let j = b - 2; j <= b + 2; j++) for (const s of cells.get(`${i}/${j}`) ?? []) { const d = Math.hypot(s.x - x, s.z - z) - Math.max(s.hw, s.roof > 0 ? s.hw + 9 : 0); if (d < best) best = d; } return best; };
   const campus = detentionLayout(td), free = (x: number, z: number, r: number) => out.every(o => (o.x - x) ** 2 + (o.z - z) ** 2 > (o.r + r + 3) ** 2) && campus.every(b => (b.x - x) ** 2 + (b.z - z) ** 2 > (b.r + r) ** 2);
   const put = (part: string, k: number, x: number, z: number, yaw: number, seed: number, clear: number): Post | null => { const [r0, step] = TAKES[part], r = r0 * k; if (edge(x, z) < r + clear || !free(x, z, r)) return null; const p: Post = { part, x, z, r, yaw, k, seed, step }; out.push(p); return p; };
   const open = (s: Sample) => !s.gap && !s.underpass, face = (s: Sample, side: number) => Math.atan2(-side * s.rx, -side * s.rz);
@@ -70,8 +72,9 @@ export function footing(p: Post, heightAt: Input['heightAt']): number | null {
 
 export class MoonStation extends CourseSet {
   readonly posts: (Post & { y: number })[] = []; private readonly far: { m: THREE.InstancedMesh | THREE.Mesh; x: number; z: number; view2: number }[] = [];
+  private readonly halls: MoonHalls | null = null;
   constructor(o: Input) {
-    super(o, 'Haftstation');
+    super(o, 'Haftstation'); if (o.hull) { this.halls = this.keep(new MoonHalls(o, o.hull)); this.group.add(this.halls.group); }
     for (const p of moonPosts(o.td)) {
       const K = kitPart(p.part), y = K ? footing(p, o.heightAt) : null; if (!K || y === null) continue; this.posts.push({ ...p, y });
       const m = new THREE.Mesh(K.geometry, o.skins.solid); m.name = p.part; m.position.set(p.x, y, p.z); m.rotation.y = p.yaw; m.scale.setScalar(p.k); m.castShadow = m.receiveShadow = true; this.group.add(m);
@@ -90,6 +93,6 @@ export class MoonStation extends CourseSet {
     }
   }
   update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) {
-    super.update(t, eye, pods); if (!eye) return; for (const f of this.far) f.m.visible = (f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 < f.view2;
+    super.update(t, eye, pods); this.halls?.update(t, eye, pods); if (!eye) return; for (const f of this.far) f.m.visible = (f.x - eye.x) ** 2 + (f.z - eye.z) ** 2 < f.view2;
   }
 }
