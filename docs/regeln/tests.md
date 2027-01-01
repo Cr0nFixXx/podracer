@@ -82,7 +82,7 @@ Jeder Teil braucht bis zu 1,2 GB. Unter 6 GB Speicher weiter `npm run check` neh
 
 ## Speicher der Skripte
 
-Seit 31.12.2026 (Issue #49) hält [kitAssets.mjs](../../tools/kitAssets.mjs) die drei großen Brocken aus dem Bündler heraus: Bausätze werden nur kopiert, ein Worker mit eigener Datei kommt aus esbuild, von `lucide-react` werden nur die benutzten Symbole gelesen. Bricht der Bau wieder ab, zuerst dort nachsehen: Ein neuer großer Import oder ein neuer `?worker` ist wahrscheinlicher als zu wenig Speicher.
+Seit 31.12.2026 (Issue #49) hält [kitAssets.mjs](../../tools/kitAssets.mjs) die drei großen Brocken aus dem Bündler heraus: Bausätze werden nur kopiert, ein Worker mit eigener Datei kommt aus esbuild, von `lucide-react` werden nur die benutzten Symbole gelesen. Bricht der Bau wieder ab, zuerst dort nachsehen: Ein neuer großer Import oder ein neuer `?worker` ist wahrscheinlicher als zu wenig Speicher. Seit 01.01.2027 (Issues #57 und #58) teilt derselbe Schritt jeden Bausatz in Stücke von höchstens 4 MiB (`KIT_PART`), `kitData` in [kitFile.ts](../../src/game/kitFile.ts) lädt sie gleichzeitig und setzt sie zusammen: Viele Webhosts liefern Dateien über 25 MB nicht aus, dann startet kein Rennen.
 
 `.npmrc` gibt Node einen Kurzzeitspeicher von 1 MB, sonst beendet eine Maschine mit 2 GB `npm run build` (Spitze 1,26 statt 1,32 GB, mit 4 MB brach einer von zwei Läufen ab). Simulationen werden damit etwa halb so schnell. Für den großen Check deshalb überschreiben:
 

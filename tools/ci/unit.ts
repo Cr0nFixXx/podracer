@@ -1941,16 +1941,13 @@ test('night materials: industrial plates have staggered joints, not a square gri
     }
   }
 });
-test('night materials: Oovo wall light is confined to service strips, not glowing cells', () => {
-  const { em } = computeTexture('oovoWall', THEMES.oovo.palette.wall, 256, 22);
-  let lit = 0, activeRows = 0;
-  for (let y = 0; y < 256; y++) {
-    let count = 0;
-    for (let x = 0; x < 256; x++) if (em![(y*256+x)*4+2] > 13) count++;
-    if (count) activeRows++;
-    lit += count;
-  }
-  ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
+test('night materials: the lamps of the station hull stand in one narrow line, their light fades across the plates beside them', () => {
+  // (since plan step 2Q the light of a lamp lies on the plates round it, as part of the picture. Until then any light beside a strip was a fault.)
+  const size = 256, { em } = computeTexture('oovoWall', THEMES.oovo.palette.wall, size, 22), row = (y: number) => { let t = 0, top = 0; for (let x = 0; x < size; x++) { const v = em![(y * size + x) * 4]; t += v; top = Math.max(top, v); } return { mean: t / size, top }; };
+  const rows = Array.from({ length: size }, (_, y) => row(y)), lamps = rows.filter(r => r.top > 170).length, mid = rows.reduce((m, r, y) => (r.mean > rows[m].mean ? y : m), 0);
+  ok(lamps > 4 && lamps < size * 0.06, `${lamps} of ${size} rows hold a lamp`);
+  const away = (k: number) => (rows[(mid + Math.round(k * size)) % size].mean + rows[(mid - Math.round(k * size) + size) % size].mean) / 2;
+  ok(away(0.08) < rows[mid].mean * 0.6 && away(0.25) < away(0.08) * 0.75 && away(0.45) < rows[mid].mean * 0.12, `light at 0, 8, 25, 45 % of the tile: ${[rows[mid].mean, away(0.08), away(0.25), away(0.45)].map(v => v.toFixed(0)).join(', ')}`);
 });
 
 // ---- rock kit (plan step 2B, 2026-12-26): rockField.ts carves the shapes, rockKit.ts places and draws them ----

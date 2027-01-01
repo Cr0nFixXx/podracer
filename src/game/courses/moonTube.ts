@@ -19,7 +19,7 @@ const BAY = 12, HEAVY = 4;
 
 type V3 = [number, number, number];
 /** tint as the building skin wants it: the root of the reflectance, 0 … 255 */
-const STEEL: V3 = [134, 137, 141], DARK: V3 = [84, 88, 93], AMBER: V3 = [212, 148, 62], LAMP: V3 = [255, 228, 192], RED: V3 = [255, 60, 40];
+const STEEL: V3 = [134, 137, 141], DARK: V3 = [84, 88, 93], AMBER: V3 = [156, 112, 46], LAMP: V3 = [255, 228, 192], RED: V3 = [255, 60, 40];
 /** what the building skin takes a face for (skin.ts) */
 const PAINT = 0, METAL = 1, LIGHT = 4;
 
@@ -88,7 +88,7 @@ export function moonTube(S: Sample[], from: number, to: number, fine = 1): TubeP
     // lamps let into both cheeks of the frame, over the heads of the drivers
     for (const side of [-1, 1]) for (let a = 14; a < 166; a += heavy ? 9 : 19) { const z = side * (half + 0.03), e = a + (heavy ? 6.4 : 8.5); hoop(f, s, B, side > 0 ? [[-deep + 0.3, z], [-deep + 0.3, z + 0.05], [-deep + 0.48, z + 0.05], [-deep + 0.48, z]] : [[-deep + 0.48, z], [-deep + 0.48, z - 0.05], [-deep + 0.3, z - 0.05], [-deep + 0.3, z]], a, e, step, () => LAMP, () => LIGHT, false); }
     // a bulkhead wears hazard blocks beside the road, and a red lamp says which way its door would close
-    if (heavy) for (const [a0, a1] of [[-14, 24], [156, 194]]) for (let a = a0; a < a1; a += 6.4) hoop(f, s, B, [[-deep - 0.05, half * 0.5], [-deep - 0.05, -half * 0.5], [-deep + 0.02, -half * 0.5], [-deep + 0.02, half * 0.5]], a, a + 3.2, 3.2, () => AMBER, () => PAINT, false);
+    if (heavy) for (const [a0, a1] of [[-14, 24], [156, 194]]) for (let a = a0; a < a1; a += 4.2) hoop(f, s, B, [[-deep - 0.05, half * 0.5], [-deep - 0.05, -half * 0.5], [-deep + 0.02, -half * 0.5], [-deep + 0.02, half * 0.5]], a, a + 1.9, 1.9, () => AMBER, () => PAINT, false);
     if (gate) for (const a of [84, 90, 96]) hoop(f, s, B, [[-deep - 0.16, 0.34], [-deep - 0.16, -0.34], [-deep, -0.34], [-deep, 0.34]], a - 1, a + 1, 2, () => RED, () => LIGHT, false);
   });
   // the windows: a sill above and below, one bar through the middle, a mullion every 3.6 m

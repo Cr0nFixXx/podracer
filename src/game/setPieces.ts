@@ -78,7 +78,14 @@ interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality:
 
 /** Warning light of a gate: strong under the lamps of the header, drawn out by the dust, gone well above the road. (It was an even sheet of
  *  colour over the whole bay until 2026-12-27, a pink or yellow rectangle in the picture.) */
-const warnLight = () => { const { materialOpacity, oneMinus, pow, smoothstep, texture, time, uv, vec2 } = TSL, u = uv(), dust = texture(macroTexture(), vec2(u.x.mul(0.83).add(time.mul(0.012)), u.y.mul(0.31).add(time.mul(0.021)))).r; return materialOpacity.mul(pow(u.y.max(1e-3), 2.7)).mul(dust.mul(1.5).add(0.3)).mul(smoothstep(0, 0.1, u.x)).mul(oneMinus(smoothstep(0.9, 1, u.x))).mul(2.6); };
+const warnLight = () => {
+  const { exp, float, fract, materialOpacity, oneMinus, pow, smoothstep, texture, time, uv, vec2 } = TSL, u = uv(), dust = texture(macroTexture(), vec2(u.x.mul(0.83).add(time.mul(0.012)), u.y.mul(0.31).add(time.mul(0.021)))).r;
+  // six lamps side by side: a narrow beam under each, wider and thinner further down, so that one sees lamps and not a coloured pane
+  const down = oneMinus(u.y), cell = fract(u.x.mul(6)).sub(0.5), wide = down.mul(1.5).add(0.13); let beams = float(0); for (const k of [-1, 0, 1]) { const d = cell.add(k).div(wide); beams = beams.add(exp(d.mul(d).negate())); }
+  return materialOpacity.mul(pow(u.y.max(1e-3), 3.1)).mul(beams.div(down.mul(5).add(1))).mul(dust.mul(1.5).add(0.3)).mul(smoothstep(0, 0.06, u.x)).mul(oneMinus(smoothstep(0.94, 1, u.x))).mul(3.4);
+};
+/** A row of `n` lamps `w` long, each `h` high and `d` deep. */
+const lampRow = (w: number, n: number, x: number, y: number, z: number, h: number, d: number) => Array.from({ length: n }, (_, i) => new THREE.BoxGeometry((w / n) * 0.72, h, d).translate(x - w / 2 + ((i + 0.5) * w) / n, y, z));
 /** The block that rolls over the road, `r` m large. (The lava world puts a glowing shell of the same shape over it, courses/magma.ts.) */
 export function boulderShape(r: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position as THREE.BufferAttribute;
@@ -124,9 +131,15 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
     // Broad reflected strip from the overhead conductors. The bump normal
     // rotates with the mineral, so the front face stays legible against space.
     const strip = TSL.dot(TSL.normalWorld, TSL.vec3(-0.49,0.78,0.386)).mul(0.68).add(0.32).clamp();
-    const spill = TSL.vec3(0.32,0.48,0.72).mul(strip.pow(1.6)).add(0.22);
+    const spill = TSL.vec3(0.44,0.47,0.5).mul(strip.pow(1.6)).add(0.1); // (neutral: blue light on warm rock came out violet)
     zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(3.12)).mul(0.28)
       .add(TSL.diffuseColor.rgb.mul(spill));
+    // Close to the eye a rock dissolves into grain, which the smoothing over time turns into a soft edge. (The camera behind a pod flies through
+    // rocks the pod has just missed: cut open by the near plane they hung across the tube like a torn skin.)
+    // `home` = middle and size of the one rock this mesh draws: with the eye inside it, the whole of it goes, its far side too.
+    const home = TSL.uniform(new THREE.Vector4(0, 0, 0, 1)).onObjectUpdate(({ object }: { object: THREE.Object3D }, self: { value: THREE.Vector4 }) => (object.userData.home as THREE.Vector4 | undefined) ?? self.value);
+    const clear = TSL.smoothstep(0.95, 1.55, TSL.distance(TSL.cameraPosition, home.xyz).div(home.w)).min(TSL.smoothstep(2.2, 8, TSL.length(TSL.positionView)));
+    zm.maskNode = clear.greaterThan(TSL.interleavedGradientNoise(TSL.screenCoordinate.xy)); zm.maskShadowNode = TSL.bool(true);
     zm.name = 'zgRock'; disp.push(zm);
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const shape of new Set(td.zgRocks.map(k => k.shape))) {
@@ -136,9 +149,9 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const meshes = rocks.map(k => {
         const im = new THREE.InstancedMesh(bg, zm, 1);
         im.castShadow = im.receiveShadow = true; im.name = 'zgRocks';
-        im.setColorAt(0, new THREE.Color().setHSL(0.044+(k.seed%7)*0.012,0.09+(k.seed%3)*0.061,0.86));
+        im.setColorAt(0, new THREE.Color().setHSL(0.06+(k.seed%7)*0.01,0.03+(k.seed%3)*0.022,0.84));
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), k.r);
+        im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), k.r); im.userData.home = new THREE.Vector4(0, 0, 0, k.r);
         group.add(im); disp.push(im);
         return im;
       });
@@ -152,7 +165,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
             k.seed + 0.43*Math.sin(k.px + 0.47*rt) + (k.seed%2 ? 1 : -1)*spin*0.34);
           const im = meshes[i];
           im.setMatrixAt(0, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(k.r)));
-          im.boundingSphere!.center.copy(pv);
+          im.boundingSphere!.center.copy(pv); (im.userData.home as THREE.Vector4).set(pv.x, pv.y, pv.z, k.r);
           im.instanceMatrix.needsUpdate = true;
         });
       };
@@ -168,7 +181,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.3) });
   const iceMat = theme.id === 'ice' || theme.id === 'crystal' ? glacierSkin() : new THREE.MeshStandardMaterial({ color: '#b4e4ff', roughness: 0.18, metalness: 0.1 });
   disp.push(dark, glow, iceMat);
-  const RED = new THREE.Color('#ff2e1c').multiplyScalar(1.4), AMBER = new THREE.Color('#ffae1e').multiplyScalar(1.35), OPEN = new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#34ff9a'), 0.55).multiplyScalar(1.2), OFF = new THREE.Color('#1c1410');
+  const RED = new THREE.Color('#ff2e1c').multiplyScalar(1.4), AMBER = new THREE.Color('#ffae1e').multiplyScalar(1.35), OPEN = new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#34ff9a'), isPrison ? 0.8 : 0.55).multiplyScalar(1.2), LIT = isPrison ? 0.42 : 1, /* (on the dark moon the exposure is up: the same lamp would burn out to white) */ OFF = new THREE.Color('#1c1410');
 
   for (const sp of td.setPieces) {
     const s = S[sp.idx]; const yaw = Math.atan2(s.tx, s.tz);
@@ -214,7 +227,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       // 4. Three sequenced futuristic armored blast-door bulkheads + synchronized plasma containment seams + chevron status bars
       const DOOR_H = 11.4, LIFT = 12.6;
       const doors: { grp: THREE.Group; baseY: number; lamp: THREE.MeshBasicMaterial; field: THREE.MeshBasicMaterial }[] = [];
-      const wasDown = [false, false, false];
+      const wasDown = [false, false, false], hoods: THREE.BufferGeometry[] = [];
       for (let k = 0; k < 3; k++) {
         const latC = -sp.hw + (k + 0.5) * w3, lx = -latC;
         const baseY = -latC * s.bank + 0.15;
@@ -229,10 +242,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         disp.push(lm, fm);
 
         // Luminous plasma seal along bottom lip + center telemetry bar on both sides of the blast door
-        const doorGlow = merged([
-          new THREE.BoxGeometry(pw * 0.94, 0.24, 1.56).translate(0, 0.14, 0),
-          new THREE.BoxGeometry(pw * 0.62, 0.34, 1.54).translate(0, DOOR_H * 0.52, 0),
-        ]);
+        const row = Math.max(5, Math.round(pw / 0.95)), doorGlow = merged([-0.76, 0.76].flatMap(z => [...lampRow(pw * 0.94, row, 0, 0.14, z, 0.13, 0.1), ...lampRow(pw * 0.62, Math.max(3, Math.round(row * 0.6)), 0, DOOR_H * 0.72, z, 0.24, 0.1)]));
         disp.push(doorGlow); dGrp.add(mesh(doorGlow, lm, false));
 
         // The light of the header stands in the dust of the bay just before and while its door is down
@@ -240,23 +250,20 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const fMesh = new THREE.Mesh(fg, fm); fMesh.position.set(lx, baseY + (H_HEADER - 1.2) * 0.5, 0); root.add(fMesh);
 
         // Wide futuristic status indicator bars on both front & rear sides of overhead lock header
-        const hdrBar = merged([
-          new THREE.BoxGeometry(pw * 0.78, 0.68, 0.4).translate(lx, H_HEADER + 1.25, 3.05),
-          new THREE.BoxGeometry(pw * 0.78, 0.68, 0.4).translate(lx, H_HEADER + 1.25, -3.05),
-          new THREE.BoxGeometry(pw * 0.42, 0.32, 0.4).translate(lx, H_HEADER + 2.25, 3.05),
-          new THREE.BoxGeometry(pw * 0.42, 0.32, 0.4).translate(lx, H_HEADER + 2.25, -3.05),
-        ]);
+        const hdrBar = merged([-3.05, 3.05].flatMap(z => [...lampRow(pw * 0.76, row, lx, H_HEADER + 1.25, z, 0.44, 0.36), ...lampRow(pw * 0.4, Math.max(3, Math.round(row * 0.5)), lx, H_HEADER + 2.2, z, 0.2, 0.36)]));
+        for (const z of [-3, 3]) hoods.push(new THREE.BoxGeometry(pw * 0.8, 0.78, 0.36).translate(lx, H_HEADER + 1.25, z), new THREE.BoxGeometry(pw * 0.44, 0.42, 0.36).translate(lx, H_HEADER + 2.2, z), new THREE.BoxGeometry(pw * 0.84, 0.09, 0.9).translate(lx, H_HEADER + 1.72, z + Math.sign(z) * 0.2)); // (the lamps sit in a trough under a hood)
         disp.push(hdrBar); root.add(mesh(hdrBar, lm, false));
 
         doors.push({ grp: dGrp, baseY, lamp: lm, field: fm });
       }
+      const hood = merged(hoods); disp.push(hood); root.add(mesh(hood, dark));
       fns.push((t, rt, _pods, _dt, frozen, fx) => {
         for (let k = 0; k < 3; k++) {
           const d = doors[k], dr = gateDrop(sp, k, rt), warn = gateWarn(sp, k, rt);
           d.grp.position.y = d.baseY + (1 - dr) * LIFT;
           const blink = Math.sin(t * 22) > 0;
-          d.lamp.color.copy(dr > 0.02 ? RED : warn ? (blink ? AMBER : OFF) : OPEN);
-          d.field.color.copy(dr > 0.02 ? RED : AMBER);
+          d.lamp.color.copy(dr > 0.02 ? RED : warn ? (blink ? AMBER : OFF) : OPEN).multiplyScalar(LIT);
+          d.field.color.copy(dr > 0.02 ? RED : AMBER).multiplyScalar(LIT);
           d.field.opacity = dr > 0.02 ? 0.11 * dr : warn ? (blink ? 0.14 : 0.03) : 0;
           const down = dr > 0.96;
           if (down && !wasDown[k] && !frozen && rt > 0.5) {

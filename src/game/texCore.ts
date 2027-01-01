@@ -207,7 +207,8 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
           const dx = Math.min(mx, wide - mx), dy = Math.min(my, long - my), d = Math.min(dx, dy); // metres to the seams
           const pid = N.h(cx * 5 + 1, cy * 3 + 2), sort = N.h(cx * 7 + 3, cy * 5 + 9), f = N.fbm(u, v, 6, 5), run = N.noise2(u, v, natural ? 220 : 420, 4), edge = natural ? 1 : Math.min(u, 1 - u);
           const line = natural ? 0.35 : Math.exp(-Math.pow((u - 0.5) / 0.2, 2)); // (the downdraught of the engines keeps the middle of the road clean and scours it)
-          const seam = sstep(0.055, 0.016, d), bead = sstep(0.05, 0.085, d) * sstep(0.17, 0.12, d);
+          // Along the road the plates meet in an open joint, across it they are welded flush: a groove every ten metres across the road would flicker by at 120 m/s.
+          const side = sstep(0.055, 0.016, dx), weld = sstep(0.055, 0.016, dy), seam = Math.max(side, weld * 0.3), bead = sstep(0.05, 0.085, d) * sstep(0.17, 0.12, d);
           // a lashing point sunk into every corner, its bar lying across
           const qx = dx - 0.48, qy = dy - 0.48, q = Math.hypot(qx, qy), pot = sstep(0.19, 0.155, q), bar = pot * sstep(0.045, 0.028, Math.abs(qx)), rim = sstep(0.245, 0.215, q) * (1 - pot);
           // one plate in six is a hatch with four recessed latches, one in eight a grating over a duct

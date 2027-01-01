@@ -97,7 +97,10 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   if (!photos && radiance && (forEnv || sky > 0)) {
     const az = Math.PI * (0.5 - theme.sunAz / 180);
     const coords = vec2(atan(d.z, d.x).sub(az).mul(1 / (2*Math.PI)).add(0.5), asin(d.y.clamp(-1,1)).mul(1/Math.PI).add(0.5));
-    const hdr = texture(radiance, coords).level(0).rgb.mul(light);
+    const shot = texture(radiance, coords).level(0).rgb.mul(light);
+    // (the prison moon: its picture shows a blue nebula, four times as blue as red, and every shadow and every cave floor was navy. Without air a shadow
+    //  is filled by sunlit dust and the planet alone: the same brightness, a touch warmer than grey.)
+    const hdr = isPrison ? vec3(dot(shot, vec3(0.3, 0.55, 0.15))).mul(vec3(1.05, 1.0, 0.93)) : shot;
     if (forEnv) {
       // Keep the brightest sky in the dynamic timeline as the exposure reference.
       const lum = new THREE.Color(theme.skyTop).lerp(new THREE.Color(theme.skyHorizon), 0.6);
