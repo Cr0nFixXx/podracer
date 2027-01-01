@@ -77,6 +77,10 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Wahrzeichen und Siedlungen** ergeben sich nur aus der Strecke (`hangers`, `landOf`), damit Test und Szenenverteilung sie kennen.
 - **Neue Bauteile:** Funktion und Eintrag in `KIT` von [tatooine.py](../../tools/blender/tatooine.py), dann `blender -b -P tools/blender/tatooine.py -- src/assets/kits/tatooine.json --only <name>`. Vorhandene Teile bleiben erhalten. Nur eigene Formen und Namen.
 
+## Eiswände (2R)
+
+`glacial: true` im Plan einer Strecke ([cuts.ts](../../src/game/cuts.ts)) lässt die Wand wie Gletschereis brechen: Die Oberkante jedes Turms steht bis 4,6 m schräg, das Mauerwerk innerhalb einer Bank sinkt auf 30 %. Dazu gehören dicke Bänke (`bed` ab 10 m) und enge Klüfte (`joint` um 7 m). Dünne Bänke mit weiten Klüften lesen sich als Burgmauer. Hallen und Lager der Kristallwelt verteilt [ilum.ts](../../src/game/courses/ilum.ts), ihre Formen stehen in [stille.py](../../tools/blender/stille.py).
+
 ## Offenes Land neben der Straße
 
 - **Fluss und Lichtung** ([riverCourse.ts](../../src/game/riverCourse.ts)): Dort endet die Fahrt nicht am Straßenrand, sondern am anderen Ufer oder kurz vor dem Felsfuß. `Sample.shore` ist der Fluss, `Sample.glade` trockenes Land, `opened()` fragt beide.

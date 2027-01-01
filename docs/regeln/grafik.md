@@ -70,6 +70,20 @@ Three.js r188, Renderer und Node-Materialien aus `three/webgpu`, Shaderbausteine
 3. Himmel, Schattenbereich, lokale Lichter, Wetterausschnitt, LOD und Partikel je Kamera aktualisieren. Keine Sichtbarkeitsentscheidung der ersten Ansicht in die zweite übernehmen. `splitGfx` schaltet `csm` und `surfaceSim` ab, ohne das Profil zu ändern.
 4. Je Ansicht mit den echten Zielen aufwärmen, samt Schatten, Partikeln, Spiegelungen und beiden Gegner-Detailstufen.
 
+## Kein Shader während der Fahrt
+
+Ein Shader, der erst im Rennen entsteht, hält das Bild 100 bis 230 ms an (Issue #56). Nach jedem neuen Material oder beweglichen Teil prüfen:
+
+```sh
+npm run build && WHY=1 LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw node tools/harness/runde.mjs <strecke> 20 webgpu high
+```
+
+Die Ausgabe nennt jedes Objekt, für das ein Shader gebaut wurde. Ziel: „davon 0 während der Fahrt gebaut“.
+
+- `showEveryKind` ([chain.ts](../../src/game/render/chain.ts)) zeigt dem Warmlauf je Materialart einen Vertreter, auch verborgene und leere Vorräte (`count` 0). Gegner zeigt er ganz: Ihre `userData` ändern den Shader.
+- Was nach der Rennuhr läuft, muss in `setPieces.update(t, rt, …)` allein aus `rt` folgen. `gatherHerds` lässt diese Uhr beim Laden probeweise laufen und hält bewegte Teile aus den Herden.
+- Teile, die erst im Rennen **erzeugt** werden, sieht der Warmlauf nicht. Beim Laden anlegen und verbergen.
+
 ## Sichtbarkeit und Budgets
 
 `sectorView` gruppiert räumlich zusammengehörende Inhalte. [CoursePipeline und RidgeMask](../../src/game/courseView.ts) begrenzen Indexbereiche nur im passenden Kameradurchlauf. Spiegel, Schatten und bewegte Objekte brauchen ihre eigene Sicht. Im Zweifel zeichnen. Bei Vergleichen Auflösung, Stufe, Kamera, Feld und Aufwärmzustand gleich halten. [Pod-Grenzen](pods.md) · [Ultra-Ziel](../adr/0002-ultra-targets-a-gaming-pc.md)

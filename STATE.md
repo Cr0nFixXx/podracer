@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 77, dritter Teil: **Späte Shader (Issue #56), zwei Ursachen.** (1) Torflügel, Rotoren und Rollsteine laufen nach der Rennuhr. Beim Laden stand sie, die Teile galten als ruhend, kamen in eine Herde und verließen sie mitten im Rennen: neue Shader, 150 bis 230 ms Stillstand. Ihre Uhr läuft jetzt beim Laden probeweise (`gatherHerds`). (2) Der Warmlauf übersetzte nur, was die Kamera am Start sah. `showEveryKind` zeigt ihm je Materialart einen Vertreter. **Kristallwelt:** Eiswände brechen in schrägen Türmen statt in Mauerzinnen (`cliffFace.ts`, `cuts.ts`), das Schiebetor ist eine Expeditionsschleuse mit Fischgrät-Rippen statt orangem Kachelstoff (`buildings/pieces.ts`). **#63:** sieben WebGL2-Prüfskripte (`p*.mjs`) gelöscht.
+Sitzung 77, dritter Teil: **Späte Shader (Issue #56), drei Ursachen, alle behoben** (`crystal` 13 auf 0, `prism` 7 auf 0, `reef` 0). (1) Torflügel, Rotoren und Rollsteine laufen nach der Rennuhr. Beim Laden stand sie, die Teile galten als ruhend, kamen in eine Herde und verließen sie mitten im Rennen: neue Shader, 150 bis 230 ms Stillstand. Ihre Uhr läuft jetzt beim Laden probeweise (`gatherHerds`). (2) Der Warmlauf übersetzte nur, was die Kamera am Start sah. `showEveryKind` zeigt ihm je Materialart einen Vertreter. (3) Alle Gegner teilen ein Material, aber die gestapelten Triebwerke des Quadra Lumber tragen eigene Steuerdaten und bekamen in Sekunde 4 neun eigene Shader. Der Warmlauf zeigt jetzt jeden Gegner ganz. **Kristallwelt:** Eiswände brechen in schrägen Türmen statt in Mauerzinnen (`cliffFace.ts`, `cuts.ts`), das Schiebetor ist eine Expeditionsschleuse mit Fischgrät-Rippen statt orangem Kachelstoff (`buildings/pieces.ts`). **#63:** sieben WebGL2-Prüfskripte (`p*.mjs`) gelöscht.
 
 Sitzung 77, zweiter Teil: **Issue #65 übernommen.** Der Host des Auftraggebers nimmt vom ganzen Bau nur rund 119 MiB. Die Bausätze werden beim Bau verlustfrei gepackt (sieben Dateien von Agent 7E, `kits.ts` von Hand zusammengeführt, weil seine Fassung die Kristallwelt noch nicht kannte). Eigener Test für jeden Bausatz bis 12 MB.
 
@@ -225,6 +225,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T07:36Z | #56 | `THIS` | `WHY=1 runde.mjs crystal 20 webgpu high` (GPU-Sandbox) | PASS | 261 Pipelines, 0 während der Fahrt (vorher 13). |
+| 2027-01-01T07:20Z | #56 | `6533661` | `WHY=1 runde.mjs prism`, `reef` (GPU-Sandbox) | PASS | Je 0 während der Fahrt (`prism` vorher 7). |
 | 2027-01-01T07:07Z | #65 | `d3ebe97` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 518 Modultests, HTTP 200. `dist/` 98 statt rund 170 MiB. |
 | 2027-01-01T04:41Z | 2R | `2dea83e` | gates.sh auf der CPU-Sandbox | FAIL | „plants: nothing grows on Tatooine, Mustafar and the moon“: „glasstrauch“ grows nowhere. Übrige vier Prüfungen Exit 0. In Sitzung 75 behoben. |
 | 2027-01-01T03:13Z | 2Q | `6adefbf` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 516 Modultests, HTTP 200. |
@@ -276,7 +278,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2R: Eistürme und Schleusentor, keine Shader mehr während der Fahrt (Issue #56), WebGL2-Prüfskripte entfernt (Issue #63).
+- **`THIS`:** Warmlauf zeigt jeden Gegner ganz, keine Shader mehr im Rennen (Issue #56), Regeln dazu.
+- **`7de2133`:** 2R, 2RA, 2RB: Bericht und Belegbilder zur Kristallwelt.
+- **`6533661`:** 2R: Eistürme und Schleusentor, keine Shader mehr während der Fahrt (Issue #56), WebGL2-Prüfskripte entfernt (Issue #63).
 - **`d3ebe97`:** Bausätze im Bau gepackt (Issue #65), Fahrwerkzeug nennt den Grund später Shader (Issue #56).
 - **`351b97a`:** 2R: Arbeit der unterbrochenen Sitzung 76 gesichert (größere Hallentore, helle Eisfugen).
 - **`8cfd7b8`, `bdaf8c1`:** Sitzung 76 (Hallen und Lager auf Schneeterrassen, Sicherung der Sitzung 75).

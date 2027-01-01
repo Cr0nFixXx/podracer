@@ -63,6 +63,8 @@ Die Reihenfolge der drei benannten Nebenstrecken entspricht `TrackDef.alts`. Die
 | Kristallschlucht-Sprint | Kehrenklamm, Kristallstollen, Schluchtbahn |
 | Hufeisenriff-Sprint | Riffsteg, Riffkanal, Lagunenröhre. Die Tiefseeröhre mit Glaskuppel liegt dagegen auf der Hauptstrecke. |
 
+In der Kristallwelt sind **Hallen** und **Wachpfeiler** die Bauten eines verschwundenen Volkes, **Lager** und **Eisfrachter** gehören einer Expedition. Die Torschleuse bei 43 % der Kristallschlucht hat ebenfalls die Expedition gebaut.
+
 Auf Oovo IV bezeichnet **Gefängnisblock** die durchfahrbare Anlage, **Erzkaverne** das Bergwerk auf der Hauptstrecke und **Halde** seine äußere Felsabdeckung. Wachtürme mit Suchscheinwerfern sind eigenständige Bauten.
 
 ## Spieler und Netzwerk

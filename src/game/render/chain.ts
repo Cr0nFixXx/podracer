@@ -45,18 +45,21 @@ export function pipelineNames(renderer: THREE.WebGPURenderer): Map<string, strin
 /** One of every kind of thing the scene holds, in front of the camera or not. The warm-up builds the shaders of what it draws, and it draws the start: whatever
  *  stood behind the camera, was hidden by its distance or waited for its hour got its shader the moment it appeared, and the picture stood still (issue #56: 13
  *  on the crystal course, 150 to 230 ms each time). Call before the warm-up, call the answer after it. Nobody sees the scene in between.
- *  A kind = what decides about a pipeline: material, layout of the corners, how it is drawn, whether shadows fall on it. */
-export function showEveryKind(scene: THREE.Object3D, camera: THREE.Camera): (() => void) & { kinds: number } {
+ *  A kind = what decides about a pipeline: material, layout of the corners, how it is drawn, whether shadows fall on it, and the names of the values it carries
+ *  for its shader (`userData`). `whole`: branches of which every part is shown. Rivals share one material, yet the stacked engines of a single racer made nine
+ *  shaders of their own out of it, in the fourth second of the race. */
+export function showEveryKind(scene: THREE.Object3D, camera: THREE.Camera, whole: (THREE.Object3D | undefined)[] = []): (() => void) & { kinds: number } {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   type N = any; const chosen = new Map<string, THREE.Object3D>(), path = new Set<THREE.Object3D>(), undo: (() => void)[] = [];
   /** pools that are empty at the start (splinters of an arch that has not come down yet) hold room for some, and are shown with one of them */
   const empty = (m: N) => m.count === 0 || (m.geometry.isInstancedBufferGeometry && m.geometry.instanceCount === 0), room = (m: N) => (m.isInstancedMesh ? m.instanceMatrix.count > 0 : m.count !== 0);
   const there = (o: THREE.Object3D) => { if (empty(o)) return false; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  const every = new Set<THREE.Object3D>(); for (const b of whole) b?.traverse(o => every.add(o));
   scene.traverse(o => {
     const m = o as N, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.attributes?.position || !(m.isMesh || m.isPoints || m.isLine || m.isSprite) || !(o.layers.mask & camera.layers.mask)) return;
     const mats = (Array.isArray(m.material) ? m.material : [m.material]) as THREE.Material[]; if ((empty(m) && !room(m)) || !mats.length || mats.some(q => !q || !q.visible) || g.attributes.position.count < 1) return;
     const names = Object.keys(g.attributes).sort(), many = m.isInstancedMesh || m.isBatchedMesh;
-    const key = [mats.map(q => q.uuid).join(), names.map(k => { const a = g.attributes[k] as N; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.isInstancedBufferAttribute ? 'i' : ''}${a.array?.constructor?.name ?? a.data?.stride}`; }).join(), g.index ? 1 : 0, o.type, m.isInstancedMesh ? (m.instanceColor ? 'ic' : 'i') : m.isBatchedMesh ? 'b' : '', many && names.length + 3 > 8 ? m.count : 0, m.receiveShadow ? 1 : 0, m.castShadow ? 1 : 0].join('|');
+    const key = [mats.map(q => q.uuid).join(), names.map(k => { const a = g.attributes[k] as N; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.isInstancedBufferAttribute ? 'i' : ''}${a.array?.constructor?.name ?? a.data?.stride}`; }).join(), g.index ? 1 : 0, o.type, m.isInstancedMesh ? (m.instanceColor ? 'ic' : 'i') : m.isBatchedMesh ? 'b' : '', many && names.length + 3 > 8 ? m.count : 0, m.receiveShadow ? 1 : 0, m.castShadow ? 1 : 0, Object.keys(o.userData).sort().join(), every.has(o) ? o.uuid : ''].join('|');
     const old = chosen.get(key); if (!old || (!there(old) && there(o))) chosen.set(key, o);
   });
   for (const o of chosen.values()) { const m = o as N; if (m.count === 0) { m.count = 1; undo.push(() => { m.count = 0; }); } if (m.geometry.isInstancedBufferGeometry && m.geometry.instanceCount === 0) { const g = m.geometry; g.instanceCount = 1; undo.push(() => { g.instanceCount = 0; }); } if (o.frustumCulled) { o.frustumCulled = false; undo.push(() => { o.frustumCulled = true; }); } for (let q: THREE.Object3D | null = o; q && !path.has(q); q = q.parent) path.add(q); }

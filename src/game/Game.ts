@@ -398,7 +398,7 @@ export class Game {
     const ahead = (race: number, frozen = false) => () => { this.world.setPieces.update(race, race, [], 0.016, frozen); };
     this.herds = gatherHerds(this.world.group, r, [() => this.world.update(0.7, this.camera.position, this.pods), () => this.world.update(1.9, this.camera.position, this.pods), ...[2.3, 6.1, 9.4, 13.7, 18.2, 24.9].map(t => ahead(t)), ahead(0, true)]);
     this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
-    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = showEveryKind(this.scene, this.camera);
+    const restoreLakes = warmLakeSurfaces(this.world), restoreKinds = showEveryKind(this.scene, this.camera, this.pods.map(p => p.visual?.group));
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
