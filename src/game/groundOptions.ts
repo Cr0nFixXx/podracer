@@ -44,7 +44,7 @@ export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): Surfa
     layers: l.layers, macro: snowy ? 0.1 : 0.2, detail: snowy ? 0.12 : baked ? 0.15 : shore ? 0.17 : l.core && i === SURF.dunes ? 0.14 : 0.36, detailScale: 3.7, bump: l.bump,
     normalScale: snowy ? 0.34 : baked ? 0.6 : shore ? 0.42 : l.core && i === SURF.dunes ? 0.3 : t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: baked ? 0.27 : snowy ? 0.7 : shore ? 0.3 : 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? (shore ? 0.5 : 0.7), wet: shore ? 0.72 : t.wet ?? (rain ? 0.4 : 0), rain, puddles: shore ? 0.43 : 0.34, tide: shore ? 0.9 : undefined, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
-    even: snowy ? 0.82 : undefined, glint: t.glint ?? 0, glacier: l.core && i === SURF.icelake ? GLACIER.lake : l.core && i === SURF.ice ? GLACIER.field : undefined,
+    even: snowy ? 0.82 : undefined, glint: t.glint ?? 0, glacier: l.core && i === SURF.icelake ? GLACIER.lake : l.core && (i === SURF.ice || i === SURF.crystal) ? GLACIER.field : undefined,
     sand: l.sand, furrow: l.sand && FURROW[SURFACES[i].id] ? { ...FURROW[SURFACES[i].id], tile: t.tile } : undefined,
     // (spindrift: the veils over snow, powder and ice are snow)
     drift: l.sim > 0 && t.drift ? { color: t.driftColor ?? veilColor(surfacePalette(theme.id, SURFACES[i])[2]), amount: t.drift, tint: t.kind === 'snow' || t.driftColor ? DRIFT_SNOW : undefined } : undefined,

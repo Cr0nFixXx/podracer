@@ -158,7 +158,7 @@ const yield_ = () => new Promise(r => setTimeout(r, 0));
 /** The large texture sets a world needs – exported so Game can start synthesising them before the renderer is even initialised. */
 /** Session 20: which real photo set (pbrTex.ts) replaces a procedural texture – graded to the palette of the world. */
 const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', snow: 'cliff' };
-const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
+const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'snow' };
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
 const OOVO_GROUND = ['#4a4c52', '#6e7078', '#96989e'];
 /** Sheet metal of the prison station (reflects 0.2 to 0.35, PLAN.WORLDS.md). Lighter than it looks on purpose: what is drawn by a formula takes its palette as linear light. */
@@ -273,13 +273,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    core, icefall: theme.id === 'ice', oily: theme.id === 'malastare', mossy: theme.id === 'jungle', columns: theme.id === 'lava',
+    core, icefall: theme.id === 'crystal' ? 0.13 : theme.id === 'ice', oily: theme.id === 'malastare', mossy: theme.id === 'jungle', columns: theme.id === 'lava',
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: core && theme.id === 'jungle' ? undefined : wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
-    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#ffe2bd' : '#ff5a10',
-    emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 1.15 : 1.35,
+    emissive: theme.id === 'oovo' ? '#ffe2bd' : '#ff5a10',
+    emissiveIntensity: theme.id === 'crystal' ? 0 : theme.id === 'oovo' ? 1.15 : 1.35, // (rock does not glow on the crystal world, its few crystals do)
   };
   const wallMat = surfaceMaterial(wallTex, wallOpts);
   let wallBlend: THREE.Material | null = null; // the rock of the walls, alpha-blended by `aFade`: the outer half of a wall cap that runs out onto the land behind it
@@ -315,8 +315,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (tubeWall) { tubeWall.side = THREE.DoubleSide; tubeWall.name = 'tunnelWall'; disposables.push(tubeWall); }
   const caveRock: CaveRock = tubeWall ? { lit: tubeWall, flatMat: tubeWall, flat: () => tubeWall }
     : { lit: caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight } }), flatMat: null, flat() { if (!this.flatMat) { this.flatMat = caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight, level: 0.6 } }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; } };
-  if (theme.id === 'ice' && core) { // the caves of Ando Prime run through the glacier itself (plan step 2L); lamps with a warm light, the blue is the ice's own
-    const lamp = new THREE.Color('#ffe9cc').multiplyScalar(caveGain * 1.25); caveRock.lit.dispose(); caveRock.lit = glacierVault({ lamp }); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = glacierVault({ lamp, level: 0.6 }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
+  if ((theme.id === 'ice' || theme.id === 'crystal') && core) { // the caves of Ando Prime and of the crystal world run through the glacier itself (plan steps 2L, 2R); lamps with a warm light, the blue is the ice's own
+    const lamp = theme.id === 'ice' ? new THREE.Color('#ffe9cc').multiplyScalar(caveGain * 1.25) : new THREE.Color('#e6f3ff').multiplyScalar(caveGain * 1.1); caveRock.lit.dispose(); caveRock.lit = glacierVault({ lamp }); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = glacierVault({ lamp, level: 0.6 }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
   }
   // the crystal mine of the Heulerschlucht-Sprint: nobody changes its lamps any more, what lights it is the crystal (plan step 2LB)
   if (theme.id === 'ice' && core && td.def.id === 'howler') { const dim = glacierVault({ lamp: new THREE.Color('#ffb26a').multiplyScalar(caveGain * 0.5) }); dim.colorNode = dim.colorNode!.mul(0.42); dim.envMapIntensity = 0.12; dim.name = 'Stolleneis'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
@@ -945,7 +945,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
     macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
-    emissiveIntensity: theme.id === 'lava' ? 0.8 : theme.id === 'crystal' ? 0.5 : 0,
+    emissiveIntensity: theme.id === 'lava' ? 0.8 : 0,
   });
   disposables.push(landRock);
   const smokes: SmokeSrc[] = [];
@@ -2158,7 +2158,7 @@ function scatterDecor(
     formation: 'rock', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], metres: 5.2, core: gfx.engine === 'next' && surfaceCore(), normalScale: 1.55,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
-    emissiveIntensity: theme.id === 'lava' ? 1.35 : theme.id === 'crystal' ? 0.6 : 0,
+    emissiveIntensity: theme.id === 'lava' ? 1.35 : 0,
   });
   disp.push(rockMat);
   const decorCells: DecorCell[] = [];
@@ -2270,8 +2270,9 @@ function scatterDecor(
       }
 
       case 'crystals': {
-        const cm = new THREE.MeshStandardMaterial({ color: '#c8a0ff', roughness: 0.16, metalness: 0.14, emissive: '#8a3aff', emissiveIntensity: 0.72, flatShading: true }); disp.push(cm);
-        for (let v = 0; v < 2; v++) place(crystalClusterGeometry(9 + v * 6, gq >= 2 ? 8 : 5, 5.4, 0.44, 2.6, 0.6), cm, 300, 6, 500, 1.5, 6, { foot: 1.4, tilt: 0.25, colors: ['#d0a0ff', '#90c0ff', '#ff90e0'] });
+        // Rare and worth a look (PLAN.WORLDS.md, crystal rule): a few clear groups, milky at the foot, hardly any light of their own. (It was 600 violet ones, a fence along the road.)
+        const cm = new THREE.MeshPhysicalMaterial({ color: '#dcecf3', roughness: 0.07, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.05, specularIntensity: 1, emissive: '#7fb0cf', emissiveIntensity: 0.07, flatShading: true }); disp.push(cm);
+        for (let v = 0; v < 2; v++) place(crystalClusterGeometry(9 + v * 6, gq >= 2 ? 8 : 5, 5.4, 0.44, 2.6, 0.6), cm, 26, 14, 420, 1.2, 7.5, { foot: 1.4, tilt: 0.25, colors: ['#eef6f9', '#cde3ee', '#dfdcee'] });
         break;
       }
       case 'wrecks': {

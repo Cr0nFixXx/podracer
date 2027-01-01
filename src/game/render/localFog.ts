@@ -39,7 +39,7 @@ const MIST: Record<string, Mist> = {
   jungle: { tint: [0.98, 1.02, 0.97], dip: 1, canyon: 0.85, mouth: 0.7, lake: 1, spray: 1.15 },
   aquilaris: { tint: [0.92, 1.02, 1.08], dip: 0.45, canyon: 0.45, mouth: 0.4, lake: 0.7, spray: 1.15 },
   malastare: { tint: [1.0, 1.13, 0.66], dip: 0.75, canyon: 0.65, mouth: 0.6, lake: 1.15, spray: 0.9 },
-  crystal: { tint: [1.07, 0.93, 1.2], dip: 0.7, canyon: 0.8, mouth: 0.7, lake: 0.9, spray: 0.9 },
+  crystal: { tint: [0.97, 1.0, 1.04], dip: 0.7, canyon: 0.8, mouth: 0.7, lake: 0.9, spray: 0.9 },
 };
 export const mistTint = (world: string): RGB => MIST[world]?.tint ?? [1, 1, 1];
 /** After a warm rain the land gives the water back (plan step 2OB): its mist swells and lifts off the ground as long as everything is wet and the rain has

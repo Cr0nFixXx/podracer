@@ -77,8 +77,8 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.6, kind: 'gravel', tile: 12, pal: ['#4a4c52', '#6e7078', '#96989e'] } }),
   S({ id: 'deck', name: 'Stationsdeck', grip: 1, vmax: 1, heat: 1, wake: 'none', tex: { set: '', kind: 'oovoRoad', tile: 20, pal: ['#83888f', '#adb2b9', '#dadde0'], metal: 0.35, rough: 0.62, env: 1.2 } }),
   // --- crystal canyons ---
-  S({ id: 'crystal', name: 'Kristallfeld', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: '', glint: 0.8, kind: 'crystal', tile: 14, pal: ['#4a3478', '#7a5ab8', '#b494e8'], emissive: '#c87aff', rough: 0.5, env: 1.3 } }),
-  S({ id: 'mirror', name: 'Spiegelsee', grip: 0.95, vmax: 1, heat: 0.95, flat: true, liquid: 'mirror', wake: 'spray', wakeColor: '#e8dcff' }),
+  S({ id: 'crystal', name: 'Gletschereis', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: 'ice', glint: 0.5, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 13, pal: ['#47748a', '#8bb5c7', '#d9edf4'], rough: 0.38, env: 1.4 } }),
+  S({ id: 'mirror', name: 'Spiegelsee', grip: 0.95, vmax: 1, heat: 0.95, flat: true, liquid: 'mirror', wake: 'spray', wakeColor: '#e6f1f6' }),
 ];
 export const SURF: Record<string, number> = Object.fromEntries(SURFACES.map((s, i) => [s.id, i]));
 export const surfaceOf = (i: number | undefined): SurfaceDef => SURFACES[i ?? 0] ?? SURFACES[0];
@@ -123,7 +123,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
   aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'] },
   oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
-  crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#32243e', '#54426a', '#7a6894'] } },
+  crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { /* rock the wind has swept bare, hoar frost on it: darker than the snow beside it, so that the road reads at speed */ rock: ['#474f58', '#6f7983', '#a5b0b9'] } },
 };
 type Tones = [string, string, string];
 /** Two courses of the desert share a theme, not their rock: golden sandstone round the Boonta-Kessel, bone-pale chalk round the arena

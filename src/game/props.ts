@@ -530,15 +530,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
     const hoods: Hood[] = []; scatterFar(70, 15, 300, 11, (x, y, z) => { const k = 1.5 + rng() * 3; hoods.push({ x, y, z, size: 0.66 + (k - 1.5) * 0.38, yaw: rng() * 6 }); });
     const tall = new Hoods(hoods, gfx.geometry >= 2); group.add(tall.group); disp.push(tall);
   }
-  if (theme.id === 'crystal') {
-    const fl: { x: number; y: number; z: number; s: number; ph: number }[] = [];
-    scatterFar(42, 6, 125, 4, (x, _y, z, s) => fl.push({ x, y: s.y + 10 + rng() * 25, z, s: 1.5 + rng() * 3, ph: rng() * 6 }));
-    const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.58, 1.7, 0.58);
-    const m = new THREE.MeshStandardMaterial({ color: '#d8b0ff', roughness: 0.18, metalness: 0.12, emissive: '#9a5aff', emissiveIntensity: 0.8, flatShading: true }); disp.push(m);
-    const im = inst(g, m, fl.map(f => mtx(f.x, f.y, f.z, 0, f.s, f.s, f.s)), true);
-    fl.forEach(f => { if (rng() > 0.6) emitters.push({ x: f.x, y: f.y, z: f.z, type: 'sparkle' }); });
-    if (im) anim.push(t => { fl.forEach((f, i) => { tmpQ.setFromAxisAngle(UP, t * 0.6 + f.ph); tmpM.compose(tmpV.set(f.x, f.y + Math.sin(t + f.ph) * 1.5, f.z), tmpQ, tmpS.set(f.s, f.s, f.s)); im.setMatrixAt(i, tmpM); }); im.instanceMatrix.needsUpdate = true; });
-  }
+  // (crystals floating in the air went with plan step 2R: this is a place of ice and stone, not of magic)
   if (theme.id === 'oovo') {
     const cells: THREE.Matrix4[] = []; const bars: THREE.Matrix4[] = [];
     scatterFar(30, 40, 250, 12, (x, _y, z, s) => {

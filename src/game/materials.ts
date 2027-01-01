@@ -77,7 +77,7 @@ export interface SurfaceOpts {
   /** UVs are world-space (x / tile, z / tile): no edge-based effects (edge snow, edge-locked displacement) */
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
-  /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
+  /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean | number; /* a number: how much rarer they are than on Ando Prime, 0.1 = half of them */
   /** 0 … 1: how far the colours of the picture are drawn to their mean, for ground that is one colour (snow) */ even?: number;
   /** the desert: sand the wind has laid over this ground (render/desertFloor.ts) */ drifted?: SandTones;
   /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ pan?: boolean | 'crust' | 'forest';
@@ -362,7 +362,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     buried = buried.mul(oneMinus(smoothstep(0.1, 0.9, above.negate()).mul(oneMinus(smoothstep(0.15, 0.45, max(normalize(normalWorldGeometry).y, 0)))).mul(0.96))).toVar();
     col = mix(col, color(o.seat.color).mul(drift.y.mul(0.34).add(0.83)).mul(grainS.mul(0.3).add(0.85)), buried.mul(0.93));
   }
-  const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
+  const sheet = o.icefall && core && rock ? iceSheet(typeof o.icefall === 'number' ? o.icefall : 0) : null; if (sheet) col = mix(col, sheet.col, sheet.m);
   const oil: N = o.oily && core && rock ? oilFilm().mul(oneMinus(ledgeM)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil);
   const moss = o.mossy && core && rock ? mossRock(nw.y, sampleH) : null; if (moss) col = mix(col.mul(moss.tone), moss.col, moss.m);
   const pillars = o.columns && core && rock ? basaltColumns() : null; if (pillars) col = mix(col, col.mul(pillars.tone), pillars.m.mul(oneMinus(ledgeM)));

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 73
+**Session Number:** 74
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -128,6 +128,8 @@ Part of the Skill: arena-wa-state
 **Step:** 2R
 
 **Status:** `IN_PROGRESS`
+
+Sitzung 74. Die Arbeit der unterbrochenen Sitzung 73 an **2R (Kristallwelt)** lag nur in `/root/w72` auf beiden Render-Sandboxes (gleich auf beiden) und ist gesichert, noch ohne Bildprobe. Neue Nachrichten des Auftraggebers: #46 (ganz auf WebGPU setzen, die anderen Agenten anleiten), #48 (halbe Berggeometrien). #56 ist wieder offen (26 Pipelines ohne Namen).
 
 Sitzung 73. Die Arbeit der unterbrochenen Sitzung 72 lag nur in `/root/w72` auf beiden Render-Sandboxes und ist gesichert (`720af9d`). **2Q (Gefängnismond) ist gebaut und geprüft** (`6adefbf`), das Urteil des Auftraggebers ist per Issue angefragt, [Bericht](docs/verlauf/2027-01-01-gefaengnismond.md). Beim Durchsehen behoben: aufgeschnittene Felsbrocken vor der Kamera, violette Klumpen, blaue Schatten (die gebackene Umgebung war 4,5-mal so blau wie rot), flackernde Querfugen im Stahldeck. Lampenfarbe auf dem Boden: bei den Agenten von Teil 3 angefragt (`userData.light` an den Lampen liegt schon bereit). Issue #58 ist erledigt.
 

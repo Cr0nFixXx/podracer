@@ -331,7 +331,7 @@ export function detailKindForTheme(themeId: string): DetailKind {
     case 'jungle': return 'humus';
     case 'malastare': return 'grit'; // (step 2M: a dry crust, no forest floor)
     case 'lava': return 'lava';
-    case 'crystal': return 'crystal';
+    case 'crystal': return 'sastrugi'; // (snow the wind has carved, since plan step 2R)
     case 'aquilaris': return 'beach';
     default: return 'grit';
   }

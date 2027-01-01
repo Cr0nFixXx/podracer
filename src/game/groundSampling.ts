@@ -77,7 +77,7 @@ export function patches(q: N, rotation: number, slopes?: { dx: N; dy: N }) {
 const weathering: Record<DetailKind, [number, number, number]> = {
   regolith: [0.42, 0.466, 0.624],
   dunes: [0.55, 0.381, 0.284], beach: [0.63, 0.537, 0.417], humus: [0.426, 0.654, 0.31],
-  lava: [0.863, 0.412, 0.266], crystal: [0.439, 0.421, 0.856], grit: [0.485, 0.524, 0.612],
+  lava: [0.863, 0.412, 0.266], crystal: [0.66, 0.71, 0.77], grit: [0.485, 0.524, 0.612],
   sastrugi: [0.89, 0.935, 0.975], // (shadow of the sky in a hollow. At 0.55 of red every field of snow was a camouflage of blue blots)
 };
 

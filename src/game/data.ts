@@ -292,11 +292,11 @@ export const THEMES: Record<string, ThemeDef> = {
     decor: ['asteroids', 'cells', 'satellites', 'antennas', 'debris'], ambient: 'sparkle', terrain: 'prison', barrierColor: '#ffc78c', // (few and warm lights, PLAN.WORLDS.md: it was cyan)
   },
   crystal: {
-    id: 'crystal', name: 'Ilum', skyTop: '#1a1a4a', skyHorizon: '#c88ad8', sunColor: '#e0d0ff', sunElev: 18, sunAz: 200, clouds: 0.3,
-    fogColor: '#6a4a8a', fogDensity: 0.0008, sunIntensity: 3.0, hemiSky: '#b0a0ff', hemiGround: '#40205a', exposure: 1.05,
-    road: 'road', wall: 'crystal', ground: 'rock',
-    palette: { road: ['#4a3a5a', '#6a5a7a', '#8a7a9a'], wall: ['#3a2a5a', '#6a4a9a', '#a07ad8'], ground: ['#2a1a3a', '#4a3a5a', '#6a5a7a'] },
-    decor: ['crystals', 'spires', 'rocks'], ambient: 'sparkle', terrain: 'mountains', barrierColor: '#c87aff',
+    id: 'crystal', name: 'Ilum', skyTop: '#5b7c98', skyHorizon: '#cfdae1', sunColor: '#ffeedc', sunElev: 18, sunAz: 200, clouds: 0.3,
+    fogColor: '#b3c2cc', fogDensity: 0.0008, sunIntensity: 3.0, hemiSky: '#c4d7e6', hemiGround: '#87949e', exposure: 1.0,
+    road: 'road', wall: 'snow', ground: 'snow', // (plan step 2R: a desert of ice, dark rock and hard snow. Until 2027-01-01 sky, rock and ground were violet)
+    palette: { road: ['#3b4249', '#5a636c', '#89939c'], wall: ['#22262b', '#434a53', '#707983'], ground: ['#b4c2cd', '#dae5ed', '#f6fafd'] },
+    decor: ['iceSpikes', 'crystals', 'spires', 'rocks'], ambient: 'snow', terrain: 'mountains', barrierColor: '#9ed6ec',
   },
   malastare: {
     // 2026-11-23 (user: "Setting etwas düsterer"): about 30 % less light than before – sun 3.4 → 2.4, sky, fill lights and haze 15 %
