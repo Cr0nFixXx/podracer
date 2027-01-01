@@ -13,5 +13,5 @@ const p = await b.newPage(); await p.setViewport({ width: 960, height: 540 }); l
 p.on('console', m => { if (m.type() === 'error' || m.type() === 'warn') { errs++; console.log('  [console]', m.text().slice(0, 400)); } });
 p.on('pageerror', e => { errs++; console.log('  [pageerror]', e.message.slice(0, 400)); });
 await p.goto('file://' + path.join(H, 'out/game.html') + query); await p.waitForFunction(() => typeof window.track === 'function', { timeout: 120000 });
-for (const i of list) { const info = await p.evaluate((i, v) => window.track(i, v), i, view); console.log(info.trim()); if (!/WebGPU/.test(info) && !query.includes('webgl')) { errs++; console.log('  [backend] expected WebGPU'); } }
+for (const i of list) { const info = await p.evaluate((i, v) => window.track(i, v), i, view); console.log(info.trim()); if (!/WebGPU/.test(info)) { errs++; console.log('  [backend] expected WebGPU'); } }
 await b.close(); console.log(errs ? `\n${errs} GPU console error(s)/warning(s) – FAILED` : '\nGPU check passed (0 console errors/warnings).'); process.exit(errs ? 1 : 0);

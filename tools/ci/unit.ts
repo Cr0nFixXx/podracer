@@ -1,3 +1,4 @@
+import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
 import { WIND_DIR } from '../../src/game/seaState';
 import { mulberry32 } from '../../src/game/trackBuilder';
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
@@ -68,7 +69,7 @@ import { RING as SEG_RING } from '../../src/game/podSegRing';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
-import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
+import { assignDevices, deviceLabel, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
 import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP_JUMP, allReady, buildGrid, cleanSeat, packPod, serverUrl, unpackPod, type Seat } from '../../src/net/protocol';
@@ -1663,10 +1664,10 @@ test('profile: a save edited by hand cannot crash a race – difficulty, laps an
   eq([r.laps, r.camera, r.timeOfDay, r.weather], [MAX_LAPS, CAMERA_NAMES.length - 1, 'night', 'storm']);
 });
 test('profile: graphics values are forced into the ranges of the settings screen, wrong kinds become the default, unknown fields go', () => {
-  saved(V2, { gfx: { geometry: 99, shadows: -1, texRes: 300, aa: 'msaa', renderScale: 9, fov: 'wide', bloom: 'yes', anisotropy: 5, preset: 'insane', backend: 'vulkan', particles: 0, bogus: 1 }, volume: -3, best: { boonta: 91.5, frost: 'fast', magma: -1 } });
+  saved(V2, { gfx: { geometry: 99, shadows: -1, texRes: 300, aa: 'msaa', renderScale: 9, fov: 'wide', bloom: 'yes', anisotropy: 5, preset: 'insane', backend: 'webgl', particles: 0, bogus: 1 }, volume: -3, best: { boonta: 91.5, frost: 'fast', magma: -1 } });
   const p = loadProfile(), g = p.gfx, d = defaultProfile().gfx;
-  eq([g.geometry, g.shadows, g.texRes, g.aa, g.renderScale, g.fov, g.bloom, g.anisotropy, g.preset, g.backend, g.particles], [3, 0, d.texRes, d.aa, 1.5, d.fov, d.bloom, d.anisotropy, d.preset, 'auto', 0.2]);
-  ok(!('bogus' in g), 'unknown field kept'); eq(p.volume, 0); eq(p.best, { boonta: 91.5 });
+  eq([g.geometry, g.shadows, g.texRes, g.aa, g.renderScale, g.fov, g.bloom, g.anisotropy, g.preset, g.particles], [3, 0, d.texRes, d.aa, 1.5, d.fov, d.bloom, d.anisotropy, d.preset, 0.2]);
+  ok(!('bogus' in g) && !('backend' in g), 'unknown field kept (a save that forced WebGL2 starts on WebGPU)'); eq(p.volume, 0); eq(p.best, { boonta: 91.5 });
 });
 test('graphics: a new profile starts with the next chain, a saved one keeps the chain it had', () => {
   const d = defaultProfile().gfx; eq(d.engine, 'next', 'new profile:'); eq(sanitizeGfx(undefined, d).engine, 'next', 'nothing saved:'); eq(sanitizeGfx({}, d).engine, 'next', 'an empty save:');
@@ -1683,7 +1684,7 @@ test('graphics: an old save keeps its look, „Extrem“ is „Ultra“ plus wha
 });
 test('profile: every setting the screens can produce survives saving and loading (all presets, custom values)', () => {
   for (const preset of ['low', 'medium', 'high', 'ultra', 'extreme'] as const) {
-    const p0 = defaultProfile(); Object.assign(p0.gfx, PRESETS[preset], { preset, fov: 88, bloomStrength: 1.2, showFps: false, backend: 'webgl' });
+    const p0 = defaultProfile(); Object.assign(p0.gfx, PRESETS[preset], { preset, fov: 88, bloomStrength: 1.2, showFps: false });
     p0.volume = 0.25; p0.best = { boonta: 123.4 }; p0.race = { trackId: 'frost', laps: 5, opponents: 9, difficulty: 3, camera: 4, timeOfDay: 'cycle', weather: 'changing' };
     store.clear(); saveProfile(p0); const p = loadProfile();
     for (const k of Object.keys(p0.gfx) as (keyof GfxSettings)[]) eq(p.gfx[k], p0.gfx[k], `${preset}: gfx.${k}`);
@@ -1716,7 +1717,6 @@ test('split: devices – player 1 keyboard (+ the first pad when there are two),
   ok(!splitReady(assignDevices([], false)), 'a race without a device for player 2 must not start'); ok(splitReady(assignDevices([1], false)));
   eq(assignDevices([0, 3], false).map(d => deviceLabel(d, [0, 3])), ['Tastatur + Gamepad 1', 'Gamepad 2'], 'labels, two pads:');
   eq(assignDevices([], false).map(d => deviceLabel(d, [])), ['Tastatur', 'kein Gamepad'], 'labels, no pad:');
-  ok(splitLock(false, 'auto') !== '' && splitLock(true, 'webgl') !== '' && splitLock(true, 'auto') === '', 'splitscreen is locked without WebGPU and with WebGL2 forced');
 });
 test('split: the two views tile the window – no gap, no overlap, whole pixels (over and under, side by side, odd sizes)', () => {
   for (const [w, h] of [[1280, 720], [1023, 601], [801, 1001]] as const) {
@@ -7165,6 +7165,19 @@ test('ocean: the map of depths follows the shore and asks for the drawn land onl
 });
 
 podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.ts
+
+const CARD = 'graphics card: says why there is none, asks for no more than the card offers, and never starts WebGL2';
+if (!ONLY || CARD.includes(ONLY)) {
+  const gpu = (limits: Record<string, number> | null) => ({ gpu: { requestAdapter: async () => limits && { limits } } });
+  const big = Object.fromEntries(Object.entries(WISH).map(([k, v]) => [k, v * 2])), small = { maxSampledTexturesPerShaderStage: 16, maxBufferSize: 268435456 };
+  const seen = await Promise.all([findCard({ navigator: {}, isSecureContext: false }), findCard({ navigator: {}, isSecureContext: true }), findCard({ navigator: gpu(null) }), findCard({ navigator: { gpu: { requestAdapter: async () => { throw new Error('blocked'); } } } }), findCard({ navigator: gpu(big) }), findCard({ navigator: gpu(small) })]);
+  let refused = ''; try { await openRenderer(); } catch (e) { refused = (e as Error).message; } // (node has no graphics card)
+  test(CARD, () => {
+    eq(seen.map(c => c.trouble), ['insecure', 'browser', 'card', 'card', null, null], 'reasons:');
+    eq(askFor(seen[4].limits), WISH, 'a large card gets the wish, not its maximum:'); eq(askFor(seen[5].limits), small, 'a small card is asked for nothing it lacks:');
+    ok(refused.length > 5 && Object.values(TROUBLE).some(t => t.title === refused), `a page without WebGPU has to be refused, got „${refused}“`); ok(roomFor(16) && !roomFor(17), 'without a card only the guarantee counts');
+  });
+}
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';

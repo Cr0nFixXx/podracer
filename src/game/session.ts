@@ -103,10 +103,3 @@ export function deviceLabel(d: Device, pads: number[]) {
   const pad = d.pad === null ? '' : `Gamepad ${pads.indexOf(d.pad) + 1}`;
   return d.keyboard ? (pad ? `Tastatur + ${pad}` : 'Tastatur') : pad || 'kein Gamepad';
 }
-
-/** Why splitscreen cannot start here ('' = it can): V1 draws two views only with WebGPU (docs/adr/0004). */
-export function splitLock(hasGpu: boolean, backend: 'auto' | 'webgl' | undefined) {
-  if (!hasGpu) return 'Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.';
-  if (backend === 'webgl') return 'Splitscreen braucht WebGPU – in den Grafik-Einstellungen „WebGL2 erzwingen" ausschalten.';
-  return '';
-}

@@ -7,7 +7,7 @@
 // The three maps are the layers of ONE texture. The lit pass may bind 16 textures per shader stage and the country alone needs 13: three maps
 // of their own went over that limit, and then the GPU draws nothing. The price: all layers have the same size.
 // Each box moves in whole texels of its own map, so no edge crawls while the camera flies. The soft rim grows with the distance to
-// what throws the shadow; that distance is felt with comparison lookups alone, so WebGL2 draws the same picture.
+// what throws the shadow; that distance is felt with comparison lookups alone, on every card alike.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { TUNE } from './tuning';

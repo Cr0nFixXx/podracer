@@ -42,7 +42,7 @@ Nur der Sitzungsbranch ist für Pushes freigegeben (`Claude_part3_base` wurde am
 - **Alle Streckennamen** (Entscheidung des Auftraggebers, 25.12.2026).
 - Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen. Vergleichswerte stehen in [Teil 2](PLAN.PART2.md).
 - 26 Racer, 17 Strecken auf acht Planeten, neun Grafikthemen. **Cinder CX-32** (`cinder`) und **CODEX-01** (`codex`) sind getrennte Racer.
-- Solo und online auf WebGPU und WebGL2, Splitscreen nur auf WebGPU. Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.
+- **Nur WebGPU, kein WebGL2** (Entscheidung des Auftraggebers, 01.01.2027, [0005](docs/adr/0005-nur-webgpu.md)). Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.
 - Für die Entwicklung `npm ci` und [die Prüfreihenfolge](docs/regeln/tests.md) verwenden. `npm run save` bleibt aus.
 
 ## Arbeiten in der Sandbox

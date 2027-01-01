@@ -6,7 +6,7 @@
 //   await grid({ rival?, boost?, quality?, save? })               all pods on one sheet (auto layout for any roster size)
 //   await sheet(view, { rival?, quality?, health?, save? })       one cell per pod: 'pod' | 'front' | 'rear' | 'side' | 'inside' | 'chase' | 'profile'
 //   stats(idx, quality = 2, rival = false) / statsAll()           mesh + triangle counts of the real model (golden numbers for tools/ci/pods.ts)
-// `save: 'name'` posts the frame as JPEG to tools/harness/shot-server.mjs → tools/harness/out/name.jpg. Query: ?webgl forces WebGL2.
+// `save: 'name'` posts the frame as JPEG to tools/harness/shot-server.mjs → tools/harness/out/name.jpg.
 import * as THREE from 'three/webgpu';
 import { PODS, STAT_KEYS, THEMES } from '../../src/game/data';
 import { buildPodModel, type PodLook, type PodVisual } from '../../src/game/podModel';
@@ -19,11 +19,11 @@ import { seatCamera } from '../../src/game/playerView';
 import type { JetVolume } from '../../src/game/render/exhaust';
 import { PodJets, type PodJetInfo } from '../../src/game/podJets';
 import { jetSpec } from '../../src/game/podJet';
+import { openRenderer } from '../../src/game/render/gpu';
 const W = 1280, H = 720;
-const FORCE_WEBGL = location.search.includes('webgl');
-const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: FORCE_WEBGL });
+const r = await openRenderer({ antialias: true });
 await r.init();
-const BACKEND = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2'; r.setSize(W, H); r.setPixelRatio(1); document.body.style.margin = '0'; document.body.style.background = '#111'; document.body.appendChild(r.domElement);
+const BACKEND = 'WebGPU'; r.setSize(W, H); r.setPixelRatio(1); document.body.style.margin = '0'; document.body.style.background = '#111'; document.body.appendChild(r.domElement);
 r.domElement.style.width = '100%'; r.domElement.style.height = 'auto'; // fit narrow preview panes; the frame itself stays 1280 × 720
 r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
 import { Headlights } from '../../src/game/lights';
@@ -294,8 +294,8 @@ win.jetTime = async (idx: number, n = 90, o: ShowOpts = {}, close = false) => {
   r.setScissorTest(false); r.setViewport(0, 0, W, H); cam.aspect = W / H; cam.fov = 75; cam.near = 0.1; cam.updateProjectionMatrix(); cam.position.set(0, 4.5, -13.5); cam.lookAt(0, 1.6, 16);
   if (close && jetLast) { const E = jetLast.exit, A = jetLast.axis; cam.position.copy(E).addScaledVector(A, Math.min(3.2, jetLast.spec.length * 0.4)); cam.position.y += 0.15; cam.lookAt(E); } // worst case: the camera inside the plume looking back at the nozzle, the volume fills the frame
   sky.mesh.position.copy(cam.position);
-  const be = r.backend as unknown as { isWebGPUBackend?: boolean; device?: { queue: { onSubmittedWorkDone(): Promise<void> } }; gl?: { readPixels(x: number, y: number, w: number, h: number, f: number, t: number, o: Uint8Array): void; RGBA: number; UNSIGNED_BYTE: number } };
-  const wait = async () => { if (be.isWebGPUBackend) await be.device!.queue.onSubmittedWorkDone(); else if (be.gl) be.gl.readPixels(0, 0, 1, 1, be.gl.RGBA, be.gl.UNSIGNED_BYTE, new Uint8Array(4)); }; // WebGL2: `finish()` does not block in the browser, reading one pixel does
+  const be = r.backend as unknown as { device: { queue: { onSubmittedWorkDone(): Promise<void> } } };
+  const wait = async () => { await be.device.queue.onSubmittedWorkDone(); };
   const run = async (jet: boolean, flames: boolean) => {
     jetVol!.mesh.visible = jet; for (const m of jetFlames) m.visible = flames;
     for (let i = 0; i < 8; i++) await r.renderAsync(scene, cam); await wait();

@@ -1,3 +1,4 @@
+import { openRenderer } from '../../src/game/render/gpu';
 import * as T from 'three/webgpu';
 import { EngineSmoke } from '../../src/game/failure';
 import { Particles } from '../../src/game/particles';
@@ -6,7 +7,7 @@ import { Particles } from '../../src/game/particles';
 // Measure the actual image: evenly spaced births alone do not ensure that
 // adjacent billows still overlap after perspective and the near-camera cap.
 const width = 940, height = 288;
-const renderer = new T.WebGPURenderer({ forceWebGL: location.search.includes('webgl'), alpha: false });
+const renderer = await openRenderer({ alpha: false });
 await renderer.init();
 renderer.setSize(width, height);
 renderer.toneMapping = T.ACESFilmicToneMapping;

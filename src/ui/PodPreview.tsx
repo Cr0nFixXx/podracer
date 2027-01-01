@@ -21,24 +21,24 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   useEffect(() => {
     const el = ref.current!;
     let live = true;
-    const launch = async (gl: boolean) => {
+    const launch = async () => {
       if (!live) return;
-      const stage = showroom(el, outside, autoRotate, gl, testClock);
-      const retry = () => {
+      const stage = showroom(el, outside, autoRotate, testClock);
+      // no card or a lost device: the factory picture stays (there is no second way to draw)
+      const offline = () => {
         if (!live || stage !== view.current) return;
         view.current = null; stage.dispose();
-        if (!gl) void launch(true);
-        else el.dataset.driver = 'offline';
+        el.dataset.driver = 'offline';
       };
       view.current = stage;
-      try { await stage.start(retry); } catch { retry(); return; }
+      try { await stage.start(offline); } catch { offline(); return; }
       if (live && stage === view.current) {
         stage.show(current.current.look, current.current.stock && !current.current.inspect); stage.damage(current.current.health);
         if (current.current.inspect) stage.inspect(current.current.inspect);
       }
     };
     // Don't compile a renderer during a discarded mount, or before the menu can paint.
-    const first = requestAnimationFrame(() => void launch(!('gpu' in navigator)));
+    const first = requestAnimationFrame(() => void launch());
     return () => { live = false; cancelAnimationFrame(first); view.current?.dispose(); view.current = null; };
   }, [outside, autoRotate, testClock]);
 
@@ -55,6 +55,6 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
 
   return <div ref={ref} data-pod-look={key} className={`pod-preview ${className ?? ''}`} aria-label={`${def.name}, 3D-Ansicht`}>
     {frame && <img key={podId} alt="" fetchPriority="high" src={frame} draggable={false} className="factory-frame pointer-events-none absolute inset-0 h-full w-full object-contain"/>}
-    <span className="offline-note">Vorschau in Werkslackierung. 3D braucht WebGPU oder WebGL 2.</span>
+    <span className="offline-note">Vorschau in Werkslackierung. 3D braucht WebGPU.</span>
   </div>;
 }

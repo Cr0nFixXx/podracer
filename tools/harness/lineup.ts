@@ -7,7 +7,7 @@ const stage = document.createElement('div');
 stage.style.cssText = 'width:1496px;height:1056px';
 document.body.style.margin = '0';
 document.body.appendChild(stage);
-const room = showroom(stage, true, 'capture', !location.search.includes('webgpu'));
+const room = showroom(stage, true, 'capture');
 await room.start(() => { throw new Error('Factory renderer lost'); });
 
 function factoryFrame(id: string) {

@@ -1,10 +1,11 @@
+import { openRenderer } from '../../src/game/render/gpu';
 import * as T from 'three/webgpu';
 import { PostFX } from '../../src/game/post';
 import { defaultProfile, PRESETS } from '../../src/game/settings';
 
 // Same radiance on both sides of the depth discontinuity: only the solar
 // effects can change the image when the sun peeks through the bridge.
-const renderer = new T.WebGPURenderer({ forceWebGL: location.search.includes('webgl') });
+const renderer = await openRenderer();
 await renderer.init();
 const width = 400, height = 224;
 renderer.setSize(width,height);
@@ -36,7 +37,7 @@ for (let i=0; i<44; i++) {
 }
 const peak = Math.max(...values.slice(5).map((v,i) => Math.abs(v-values[i+4])));
 const rise = values[43]-values[6];
-const backend = 'isWebGPUBackend' in renderer.backend ? 'WebGPU' : 'WebGL2';
+const backend = 'WebGPU';
 document.body.append(canvas, `${backend}: peak ${peak.toFixed(2)}, final rise ${rise.toFixed(2)}`);
 Object.assign(window, { portalProbe: {backend, peak, rise, values} });
 fx.dispose(); slab.geometry.dispose(); slab.material.dispose(); await renderer.dispose();

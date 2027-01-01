@@ -24,7 +24,7 @@ const AEROSOL: Record<string, [number, number, number]> = {
 };
 
 /**
- * Volumetric aerial perspective as a TSL fog node (scene.fogNode, WebGPU + WebGL2, no extra pass):
+ * Volumetric aerial perspective as a TSL fog node (scene.fogNode, no extra pass):
  *  - exp² distance haze,
  *  - C¹-smooth analytic HEIGHT fog integrated along the view ray: full valley density below `baseY` and exponential falloff above
  *    (`ρ(u) = 1` for `u ≤ 0`, `exp(-b·u)` for `u > 0`, antiderivative `F(u) = min(u,0) + (1 - exp(-b·max(u,0)))/b`).

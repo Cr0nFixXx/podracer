@@ -9,6 +9,7 @@ import { orbitStick } from '../ui/padNav';
 import { TEST_SECONDS, testStand, type TestStandClock } from './soundDesign';
 import { radianceMap } from './hdrAssets';
 import { Headlights } from './lights';
+import { openRenderer } from './render/gpu';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { Particles } from './particles';
 
@@ -62,13 +63,12 @@ function framePoints(pod: PodVisual) {
   return new Float32Array(points);
 }
 
-export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean | 'capture', forceGL: boolean, testClock?: TestStandClock) {
+export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean | 'capture', testClock?: TestStandClock) {
   let disposed = false, dirty = true, software = false, raf = 0, prev = 0, tick = 0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, 0.2, 135);
-  const renderer = new T.WebGPURenderer({ alpha: true, antialias: true, forceWebGL: forceGL });
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = outside ? 0.87 : 0.96;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-  const canvas = renderer.domElement;
+  // The renderer is opened in `start` (`openRenderer` asks the card first and never falls back to WebGL2); the canvas exists from the start.
+  let renderer!: T.WebGPURenderer;
+  const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true'); canvas.style.width = canvas.style.height = '100%';
   // Match the grazing sunset on the launch apron. The hangar has cooler
   // overhead illumination, but uses the same exposure reference for metal.
@@ -104,7 +104,6 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   };
   let activate: (() => void) | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
-  let gl: WebGL2RenderingContext | undefined, fence: WebGLSync | null = null;
   let width = 0, height = 0, dragging = false, lastX = 0, lastY = 0, lastInput = 0, zoom = 1;
   const startAngle = outside ? -0.685 : -0.783;
   let angle = startAngle, pitch = outside ? 0.221 : 0.254;
@@ -216,10 +215,6 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     // A test can start while a stock thumbnail is waiting for its 3D model.
     if (live && testClock?.current && !document.hidden) activate?.();
     if (!pod || document.hidden || (!dirty && (!live || now - prev < (software ? 360 : 20)))) return;
-    if (gl && fence) {
-      if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return;
-      gl.deleteSync(fence); fence = null;
-    }
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (live) tick += software ? Math.min(0.1, dt * 2) : dt;
     if (focus) {
@@ -229,7 +224,6 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       if (Math.abs(focus[0]-angle) + Math.abs(focus[1]-pitch) < 0.001) focus = undefined;
     } else if (live && !software && !pinned && !outside && !dragging && now - lastInput > 3100) angle += dt * 0.192;
     pose(tick, live ? testClock?.current?.() : undefined); renderer.render(scene, camera);
-    if (gl) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
     if (dirty) { el.dataset.rendered = id; dirty = false; }
   };
   const events = new AbortController(), { signal } = events;
@@ -258,26 +252,21 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
 
   return {
     async start(lost: () => void) {
+      renderer = await openRenderer({ alpha: true, antialias: true, canvas });
+      renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = outside ? 0.87 : 0.96;
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
       const [photo] = await Promise.all([radianceMap(outside ? 'dusk' : 'hangar'), renderer.init()]);
-      if (disposed) { photo?.dispose(); return; }
+      if (disposed) { photo?.dispose(); void renderer.dispose().catch(() => {}); return; }
       environment = photo ?? reflectionMap(outside);
       environment.mapping = T.EquirectangularReflectionMapping;
       scene.environment = environment;
       scene.environmentIntensity = outside ? 0.74 : 0.66;
       renderer.onDeviceLost = () => { if (!disposed) lost(); };
-      const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; device?: { adapterInfo?: { isFallbackAdapter?: boolean; architecture?: string } } };
-      if (backend.isWebGPUBackend) {
-        const adapter = backend.device?.adapterInfo;
-        software = !!adapter?.isFallbackAdapter || adapter?.architecture === 'swiftshader';
-      } else {
-        const gl = renderer.getContext() as WebGL2RenderingContext, info = gl.getExtension('WEBGL_debug_renderer_info');
-        software = !!info && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
-      }
+      // a software adapter (no card behind WebGPU) draws slower and without shadows
+      const adapter = (renderer.backend as unknown as { device?: { adapterInfo?: { isFallbackAdapter?: boolean; architecture?: string } } }).device?.adapterInfo;
+      software = !!adapter?.isFallbackAdapter || adapter?.architecture === 'swiftshader';
       el.dataset.driver = software ? 'cpu' : 'gpu';
-      if (software && animated !== 'capture') {
-        key.castShadow = false;
-        if (!backend.isWebGPUBackend) gl = renderer.getContext() as WebGL2RenderingContext;
-      }
+      if (software && animated !== 'capture') key.castShadow = false;
       el.appendChild(canvas); resize();
       if (animated !== 'capture') { observer.observe(el); raf = requestAnimationFrame(loop); }
     },
@@ -364,10 +353,9 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       lights.dispose();
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
       clearTimeout(pending);
-      if (gl && fence) gl.deleteSync(fence);
       pod?.dispose(); plane.dispose(); shade.map?.dispose(); shade.dispose(); key.shadow.dispose(); environment?.dispose();
       canvas.remove(); delete el.dataset.rendered; delete el.dataset.driver;
-      void renderer.dispose().catch(() => {});
+      void renderer?.dispose().catch(() => {});
     },
   };
 }

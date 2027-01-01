@@ -3,11 +3,11 @@
 // (immer solo); die App uebergibt `splitSession(profile, connectedPads())` (RaceView.tsx). Mensch 2 fliegt mit einem Pad, ohne verbundenes Pad pausiert das Rennen.
 // Dieser Test haelt fest: (1) die drei Parameter stehen in game.ts und wirken nur auf das erste `new Game(` (window.track), das zweite bleibt solo; (2) die Attrappe
 // ist ein verbundenes Standard-Pad Index 0 mit Taste 7 = Schub und Achse 0 = lenken, so wie die Standardbelegung sie liest; (3) mit genau diesem Pad ist die Session
-// bereit (`splitReady`), ohne Pad nicht; (4) Annahmen des Plans, die im Spielcode liegen und nicht von uns stammen: Split unter WebGL2 wirft mit Meldung,
+// bereit (`splitReady`), ohne Pad nicht; (4) Annahmen des Plans, die im Spielcode liegen und nicht von uns stammen: das Spiel oeffnet seinen Renderer nur ueber `openRenderer` (nur WebGPU, Issue #46 und #63),
 // `Game.splitGfx` laesst `podJets` stehen.
 import { readFileSync } from 'node:fs';
 import { defaultPad, padValue } from '../../src/game/keymap';
-import { assignDevices, splitLock, splitReady, splitSession } from '../../src/game/session';
+import { assignDevices, splitReady, splitSession } from '../../src/game/session';
 import { defaultProfile } from '../../src/game/settings';
 import type { Bench } from './unitPods';
 
@@ -57,13 +57,12 @@ export function splitTests({ test, ok, eq }: Bench) {
     for (const layout of ['side', 'stack'] as const) eq(splitSession({ ...p, split: { ...p.split, layout } }, [0]).layout, layout, `layout ${layout}:`);
   });
 
-  test('pods: 3D-2b-3-5d what the plan relies on in the game code: split throws without WebGPU, splitGfx keeps podJets, WebGL2 is locked in the menu', () => {
+  test('pods: 3D-2b-3-5d what the plan relies on in the game code: the renderer opens through openRenderer (WebGPU only), splitGfx keeps podJets', () => {
     const game = strip(readFileSync('src/game/Game.ts', 'utf8'));
-    ok(/if \(this\.split && this\.backend !== 'WebGPU'\) \{ r\.dispose\(\); throw new Error\('Splitscreen braucht WebGPU/.test(game), 'Game throws for split without WebGPU, with the message');
+    ok(/await openRenderer\(/.test(game) && !/forceWebGL|new THREE\.WebGPURenderer/.test(game), 'Game opens its renderer through openRenderer, never with a WebGL2 fallback');
+    ok(!/splitLock/.test(readFileSync('src/game/session.ts', 'utf8')), 'no WebGL2 lock of the split is left (issue #46)');
     const i = game.indexOf('static splitGfx('), body = game.slice(i, game.indexOf('\n', i));
     ok(i > 0 && /csm: false, surfaceSim: 0/.test(body), 'splitGfx turns off csm and surfaceSim');
     ok(!/podJets/.test(body), 'splitGfx does not touch podJets (the jets stay on in splitscreen)');
-    ok(splitLock(true, 'auto') === '', 'WebGPU: no lock');
-    ok(/WebGPU/.test(splitLock(false, 'auto')) && /WebGPU/.test(splitLock(true, 'webgl')), 'no WebGPU or WebGL2 forced: locked with a message');
   });
 }

@@ -1,5 +1,5 @@
 // 3B-6b / 3B-6d: je Racer und Stufe (nah / mittel / fern) ein Farbbild und eine Silhouette bei gleicher Kamera, fuer pods-color-eval.py.
-// usage: node tools/harness/pods-color-probe.mjs <Baum> <Tag> <webgpu|webgl> <idx...>
+// usage: node tools/harness/pods-color-probe.mjs <Baum> <Tag> webgpu <idx...>   (WebGL2 entfaellt, Issue #46 und #63)
 // Voraussetzung: `npm run harness:build` im Baum, Playwright mit Chromium (auf dem GPU-Rechner in /root/pw: `cd /root/pw && node <Pfad>/pods-color-probe.mjs ...`).
 // Ausgabe: $OUT/col_<Tag>_<Modus>_<col|sil>_<Stufe>_<idx>.png (Standard $OUT = /root/out), danach `python3 tools/harness/pods-color-eval.py <Tag> <Modus> <idx...>`.
 import { chromium } from "playwright";
@@ -11,7 +11,7 @@ await p.addInitScript(() => { if (navigator.gpu) { const o = navigator.gpu.reque
 const bad = [];
 p.on("console", m => { if (m.type() === "error" || (m.type() === "warning" && !/deprecated/.test(m.text()))) bad.push(m.text().slice(0, 160)); });
 p.on("pageerror", e => bad.push("PAGEERROR " + e.message));
-await p.goto(`file://${tree}/tools/harness/out/pods.html` + (mode === "webgl" ? "?webgl" : ""));
+await p.goto(`file://${tree}/tools/harness/out/pods.html`);
 await p.waitForFunction(() => typeof window.show === "function", null, { timeout: 240000 });
 for (const i of idxs) {
   for (const lod of ["near", "mid", "far"]) for (const sil of [false, true]) {
