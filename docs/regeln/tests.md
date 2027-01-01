@@ -198,7 +198,7 @@ node tools/harness/ref.mjs boonta --note start=2,2,2,1,1,1,2,2,1,2 --block start
 | Seite | Beispiel in der Browserkonsole | Aussage |
 |---|---|---|
 | `pods.html` | `await show(25)` und `await show(25, 0.15, 3, { both: true })` | Cinder intakt und beschädigt, Zustand als Anteil 0 bis 1. `statsAll()` zählt alle Modelle. |
-| `lineup.html` | `factoryFrame('cinder')` | Deterministisches Werksbild nach ID. Die Seite gehört Teil 3, `?webgpu` angeben, solange sie WebGL2 noch kennt. |
+| `lineup.html` | `factoryFrame('cinder')` | Deterministisches Werksbild nach ID. Die Seite gehört Teil 3. |
 | `game.html?pod=cinder&tex=256` | `await track(6, 'plough_2566_0_93_1_1_0_1')` | Fahrt auf Oovo IV. `track` braucht den **Index** in `TRACKS`. |
 | `smoke.html` | `window.smokeProbe` | Abgas- und Rauchproben, einschließlich des erkannten Backends. |
 | `portal.html` | `window.portalProbe` | Lichtverlauf beim Portalübergang. `peak`, `rise` und die Wertereihe vergleichen. |

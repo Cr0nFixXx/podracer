@@ -2,6 +2,7 @@
 //   PLAYWRIGHT_DIR=/root/pw LIVE_GPU=1 node tools/harness/runde.mjs <track> <seconds> webgpu [preset] [engine]     needs `npm run build`
 //   DIST=build in front takes another build: a folder, or one page with everything in it
 //   SET="ssr=false;aa=\"fxaa\"" in front changes single settings of the level
+//   WHY=1 in front says of every shader built while driving in which line it differs from one of the same name that was there before (issue #56)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -31,5 +32,14 @@ p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/favicon|
 await p.addInitScript(([back, preset, engine, presets]) => { if (!localStorage.getItem('podracer-profile-v2')) localStorage.setItem('podracer-profile-v2', JSON.stringify({ gfx: { ...(presets ?? {}), preset, engine, rev: 6 } })); }, [back, preset, engine, { ...PRESETS[preset], ...extra }]);
 await p.goto(`http://127.0.0.1:${srv.address().port}/?bench=${track}&secs=${secs}`); const pre = p.locator('pre').first();
 try { await pre.waitFor({ timeout: +(process.env.LIMIT ?? 420) * 1000 }); console.log(`== ${track} ${back} ${preset} ${engine} (${((Date.now() - t0) / 1000).toFixed(0)} s)\n${await pre.innerText()}`); } catch { console.log(`== ${track} ${back} ${preset}: KEIN ERGEBNIS im Zeitlimit`); }
+if (process.env.WHY) console.log((await p.evaluate(() => {
+  const g = window.__podracer, known = g?.bench?.known, all = [...(g?.renderer?._pipelines?.caches ?? [])]; if (!known) return ['keine Auskunft: das Rennen ist schon weg'];
+  const name = q => (q.fragmentProgram?.name || q.vertexProgram?.name || 'ohne Namen').replace(/_\d+$/, ''), text = q => [q.vertexProgram?.code ?? '', q.fragmentProgram?.code ?? ''], old = all.filter(([k]) => known.has(String(k))).map(([, q]) => q);
+  return all.filter(([k]) => !known.has(String(k))).map(([k, q]) => {
+    const [v, f] = text(q), twins = old.filter(o => name(o) === name(q)); let best = null, why = twins.length ? '' : 'kein Zwilling';
+    for (const o of twins) { const [a, b] = text(o); if (a === v && b === f) { why = `gleicher Shader, anderer Zustand: ${String(k).slice(-90)}`; best = null; break; } const A = (a === v ? b : a).split('\n'), B = (a === v ? f : v).split('\n'), at = B.findIndex((l, i) => l !== A[i]), n = B.filter((l, i) => l !== A[i]).length; if (!best || n < best.n) best = { n, t: `${a === v ? 'Bild' : 'Ecken'} Zeile ${at}: ${(A[at] ?? '').trim().slice(0, 120)}  ->  ${(B[at] ?? '').trim().slice(0, 120)}` }; }
+    return `  ${name(q)} (${twins.length} Zwillinge) ${best ? `${best.n} Zeilen, ${best.t}` : why}`;
+  });
+})).join('\n'));
 if (process.env.PIC) await p.screenshot({ path: process.env.PIC }).catch(() => {});
 console.log(log.size ? [...log].map(([k, n]) => `${n}x ${k}`).join('\n') : 'keine Meldungen'); await b.close(); srv.close();

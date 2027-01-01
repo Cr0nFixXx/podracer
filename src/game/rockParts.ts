@@ -4,13 +4,14 @@
 import file from '../assets/kits/fels.json';
 import lime from '../assets/kits/kalk.json';
 import { kitData } from './kitFile';
+import { kitBytes, type KitText } from './kitPack';
 
 export interface RockMesh { pos: Float32Array; nor: Float32Array; /** light of the lamps 0 … 1 */ lit: Float32Array; /** 1 = open, 0 = deep in a crack */ open: Float32Array; idx: Uint32Array }
-type File = { parts: Record<string, string> };
+type File = { parts: Record<string, KitText> };
 const meshes = new Map<string, RockMesh>(); let job: Promise<void> | null = null;
 
-async function unpack(text: string): Promise<RockMesh> {
-  const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+async function unpack(text: KitText): Promise<RockMesh> {
+  const raw = await kitBytes(text);
   // written by `squeeze` in fels.py: every row holds the step from the value before it, low and high bytes in rows of their own
   const [n, m] = new Uint32Array(raw, 0, 2), box = new Float32Array(raw, 8, 6), B = new Uint8Array(raw); let at = 32; const row = (k: number) => { const r = B.subarray(at, at + k); at += k; return r; };
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), lit = new Float32Array(n), open = new Float32Array(n), idx = new Uint32Array(m);

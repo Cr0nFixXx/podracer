@@ -8,9 +8,10 @@ import tideFolk from '../assets/kits/gezeiten.json';
 import moonFolk from '../assets/kits/haftmond.json';
 import iceFolk from '../assets/kits/ilum.json';
 import { kitData } from './kitFile';
+import { kitBytes, type KitText } from './kitPack';
 
 export interface KitPart { geometry: THREE.BufferGeometry; /** half width, height above ground, half length */ size: THREE.Vector3; pos: Float32Array; nor: Float32Array; uv: Float32Array; tint: Uint8Array; mask: Uint8Array; idx: Uint32Array }
-type File = { mats: [string, number, number, number][]; parts: Record<string, string> };
+type File = { mats: [string, number, number, number][]; parts: Record<string, KitText> };
 const parts = new Map<string, KitPart>();
 /** One file for all, and one more for whoever needs it (2026-12-31): git and GitHub keep every version of a file as a whole, 100 MB are the limit.
  *  A new world gets a file of its own, the big one is not written any more. */
@@ -22,8 +23,8 @@ const TIDE = ['aquilaris', 'reef'], MOON = ['oovo', 'executioner'], ICE = ['crys
 const SHELL = { 27: 48, 12: 47 }, SHELL_IRON = { ...SHELL, 8: 5 };
 export const REPAINT: Record<string, Record<number, number>> = { portal_frost: SHELL, tor_frost: SHELL, joch_frost: SHELL, weiser_frost: SHELL, kurve_frost: SHELL, mast_frost: SHELL_IRON, pfeiler_frost: SHELL_IRON, bruecke_frost: SHELL_IRON };
 
-async function unpack(text: string, mats: File['mats'], swap?: Record<number, number>): Promise<KitPart> {
-  const zip = Uint8Array.from(atob(text), c => c.charCodeAt(0)), raw = await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+async function unpack(text: KitText, mats: File['mats'], swap?: Record<number, number>): Promise<KitPart> {
+  const raw = await kitBytes(text);
   const [n, m] = new Uint32Array(raw, 0, 2), box = new Float32Array(raw, 8, 6), P = new Uint16Array(raw, 32, n * 3), N = new Int8Array(raw, 32 + n * 6, n * 3), K = new Uint8Array(raw, 32 + n * 9, n * 3), at = 32 + n * 12, from = at + (4 - at % 4) % 4, I = n > 65535 ? new Uint32Array(raw, from, m) : new Uint16Array(raw, from, m);
   const paint = mats.map(([c, r, k, ch]) => { const v = parseInt(c, 16); return { c: [v >> 16, (v >> 8) & 255, v & 255].map(q => Math.round(Math.pow(q / 255, 1.1) * 255)), r: Math.round(r * 255), k, ch }; });
   // a corner whose faces look different ways needs a picture for each of them

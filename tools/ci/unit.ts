@@ -1,3 +1,7 @@
+import { openKit, type KitBlock } from '../../src/game/kitPack';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
 import { nameMaterials } from '../../src/game/bench';
 import { NextPost } from '../../src/game/render/pipeline';
 import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
@@ -7920,6 +7924,22 @@ if (!ONLY || CARD.includes(ONLY)) {
     eq(seen.map(c => c.trouble), ['insecure', 'browser', 'card', 'card', null, null], 'reasons:');
     eq(askFor(seen[4].limits), WISH, 'a large card gets the wish, not its maximum:'); eq(askFor(seen[5].limits), small, 'a small card is asked for nothing it lacks:');
     ok(refused.length > 5 && Object.values(TROUBLE).some(t => t.title === refused), `a page without WebGPU has to be refused, got „${refused}“`); ok(roomFor(16) && !roomFor(17), 'without a card only the guarantee counts');
+  });
+}
+
+// (issue #65) the build packs every kit as meshes, tools/kitPack.mjs. What is checked here with a part of each kit, the build checks with every part of it.
+const KIT_TRIP = 'Bausatz: every kit comes back byte for byte from the packed file of the build';
+if (!ONLY || KIT_TRIP.includes(ONLY)) {
+  const { packKit } = await import(pathToFileURL(path.resolve('tools/kitPack.mjs')).href) as { packKit(json: unknown): Uint8Array }, { gunzipSync } = await import('node:zlib');
+  test(KIT_TRIP, () => {
+    const dir = 'src/assets/kits', kits = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort(); ok(kits.length >= 6, `${kits.length} kits`);
+    for (const kit of kits) {
+      if (fs.statSync(path.join(dir, kit)).size > 12e6) continue; // (40 MB and more take the packer half a minute each)
+      const json = JSON.parse(fs.readFileSync(path.join(dir, kit), 'utf8')) as { mats?: unknown; parts: Record<string, string> }, packed = new Uint8Array(packKit(json)), back = openKit<{ mats?: unknown; parts: Record<string, KitBlock> }>(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.length) as ArrayBuffer);
+      const names = Object.keys(json.parts); eq(Object.keys(back.parts), names, `${kit}, names:`); eq(back.mats ?? null, json.mats ?? null, `${kit}, materials:`);
+      names.forEach((n, k) => { if (k % 4) return; const was = gunzipSync(Buffer.from(json.parts[n], 'base64')), is = Buffer.from(back.parts[n].now()); ok(was.equals(is), `${kit}: „${n}“ comes back changed (${was.length} -> ${is.length} bytes)`); });
+      let torn = ''; try { openKit(packed.slice(0, packed.length - 9).buffer); } catch (e) { torn = (e as Error).message; } ok(/unvollstaendig/.test(torn), `${kit}: a file cut short is taken for a whole one`);
+    }
   });
 }
 
