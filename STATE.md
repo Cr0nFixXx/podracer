@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `60ef095572250dc2e59ee609a8e0a65f813e6322`
+**Last Successful Commit:** `bf416f663204fffc1e1ad9860ac9845492f039c4`
 
 **Remote:** `origin`
 
@@ -140,7 +140,7 @@ Part of the Skill: arena-wa-state
    - [x] *2NX: Basaltklamm: Säulenreihen in den langen Wänden von Magma-Inferno und Aschefall-Sprint*
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
-   - [ ] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
+   - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -196,7 +196,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2PE
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2PE:** Sitzung 64 (Agent 9D). Der Riffsteg war der einzige Nebenweg unter dem Entwurfsziel von 2 s. Gestrafft: 1.331 → 1.302 m, 1,8 → 2,3 s, alle übrigen Wege unverändert. 38 gezielte Modultests grün.
 
@@ -266,7 +266,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-0. **Pflichtprüfung für 2PE:** `/root/bin/s64_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates64.txt`. Danach offene Streckenpunkte aus `TODO.md`: Lücke an Deckgabelungen, Abwurf der Heulerschlucht (`spruenge.ts howler abwurf`).
+0. **Offene Streckenpunkte aus `TODO.md`:** zuerst die Lücke an Deckgabelungen ansehen (drei Hochbahnen auf der GPU-Sandbox), dann Plätze für einen Abwurf der Heulerschlucht suchen (`spruenge.ts howler abwurf mit=0.606`).
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -408,6 +408,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2PE:** Riffsteg des Hufeisenriff-Sprints 2,3 statt 1,8 s. Beleg: Pflichtprüfungen auf `bf416f663204fffc1e1ad9860ac9845492f039c4`, [Bericht](docs/verlauf/2027-01-01-basaltklamm.md).
 - **2NX, 2LZF, 2QE:** Säulenreihen, Weitsprung der Heulerschlucht, Licht in der Grube. Beleg: Pflichtprüfungen auf `60ef095572250dc2e59ee609a8e0a65f813e6322`, [Bericht](docs/verlauf/2027-01-01-basaltklamm.md).
 - **2NW, 2MW:** Felsreihen an allen Wandenden, Rinnenwand und Rinnenberg neu. Beleg: Pflichtprüfungen auf `046724b56739c00dbc2f25f89a770509fe9636cf`, [Bericht](docs/verlauf/2027-01-01-wandenden.md).
 - **2MV, 2NV:** Gabelungen mit drei Wegen auf beiden Strecken von Malastare, Weitsprung und Abwurf auf Magma-Inferno. Beleg: Pflichtprüfungen auf `a67ece165128ed14a05fe5302c7164fee544866f`, Berichte [Gabelungen](docs/verlauf/2026-12-31-malastare-gabelungen.md) und [Weitsprung](docs/verlauf/2026-12-31-weitspruenge.md).
@@ -465,7 +466,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T03:00Z | 2PE | `THIS` | `s64_gates.sh` auf der CPU-Sandbox | PENDING | – |
+| 2027-01-01T03:08Z | 2PE | `bf416f663204fffc1e1ad9860ac9845492f039c4` | `s64_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 587 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T02:58Z | 2PE, 2NX, 2QE | Arbeitsbaum | 38 gezielte Modultests, Säulen und Grube bei Nacht und auf WebGL2, Bildzeit in der Klamm nach der Ersparnis (GPU-Sandbox, Ultra) | PASS | Dreiecke 12,4 → 8,1 Mio., Bildzeit unverändert rund 1,7 ms. |
 | 2027-01-01T02:55Z | 2NX, 2LZF, 2QE | `60ef095572250dc2e59ee609a8e0a65f813e6322` | `s64_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 587 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T02:46Z | 2NX, 2LZF, 2QE | Arbeitsbaum | Typprüfung, rund 95 gezielte Modultests, vier Nebenwege geflogen, 22 Blicke und Bildzeit auf der GPU-Sandbox (Ultra) | PASS | Kein Wandkontakt, Nebenwege 3,5 bis 4,5 s schneller. Helligkeit der Grube gemessen, zwei Fehlversuche dadurch erkannt. |
@@ -742,7 +743,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2PE: Riffsteg gestrafft; 2NX, 2LZF, 2QE: Quittung.
+- `THIS`: 2PE: Quittung. Nur Dokumente.
+- **`bf416f663204fffc1e1ad9860ac9845492f039c4`:** 2PE: Riffsteg gestrafft; 2NX, 2LZF, 2QE: Quittung.
 - **`60ef095572250dc2e59ee609a8e0a65f813e6322`:** 2NX: Säulenreihen der Basaltklamm; 2LZF: Weitsprung der Heulerschlucht; 2QE: Licht in der Grube; 2NW, 2MW: Quittung, Berichte.
 - **`046724b56739c00dbc2f25f89a770509fe9636cf`:** 2NW: Felsreihen an allen Wandenden; 2MW: Rinnenwand und Rinnenberg neu.
 - `0b11d0e3db82d2290b26d0f1f1ebb7b8cad7c459`: 2MV, 2NV: Quittung. Nur Dokumente.

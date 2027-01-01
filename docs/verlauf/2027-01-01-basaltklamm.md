@@ -40,7 +40,7 @@ Danach schalten die Säulen schon bei 55 % der üblichen Entfernung auf die grö
 
 ## Geprüft
 
-Pflichtlauf auf `60ef095` bestanden: 587 Modultests, alle Strecken, Netztest. Säulen und Grube bei Tag und Nacht sowie auf WebGL2 als Standbild gesehen. Den Weitsprung hat ein Gegner im Prüflauf geflogen, noch kein Mensch.
+Pflichtlauf auf `60ef095` und mit dem Riffsteg auf `bf416f6` bestanden: 587 Modultests, alle Strecken, Netztest. Säulen und Grube bei Tag und Nacht sowie auf WebGL2 als Standbild gesehen. Den Weitsprung hat ein Gegner im Prüflauf geflogen, noch kein Mensch.
 
 ## Wie es gebaut ist
 
