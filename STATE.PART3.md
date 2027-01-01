@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 37
+**Session Number:** 38
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -87,6 +87,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU (Issues 46, 63)*
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
+   - [ ] *3ZZK: Block C, zuerst Vanta Rift neu (Riss, Scherben, vier große Klappen), danach CODEX, GPT und VORTEX (Issue 53)*
    - [x] *3ZZJ: Keine schwebenden Klappen, wenn die Karosserie abgenommen ist (Issue 53, 01.01. 06:28), zuerst Nautil, dann alle Racer*
    - [x] *3ZZI: „Vollverkleidung“ schließt die Triebwerke wirklich: sechs Racer, gemessen (Issue 53, 01.01. 02:20)*
    - [x] *3ZZE: Große, eigene Klappen, mehr Karosserie mit „Vollverkleidung“, mehr Innenleben (Issue 53, 01.01. 02:20)*
@@ -115,9 +116,13 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZJ
+**Step:** 3ZZK
 
-**Status:** `VERIFIED` für `c9efcea` (3ZZI und 3ZZJ). Als Nächstes Vanta, CODEX, GPT und VORTEX, noch nicht begonnen.
+**Status:** `PENDING_CHECKS` für `THIS` (Vanta Rift). Danach CODEX-01.
+
+- **Sitzung 38, 3ZZK, Vanta Rift:** neuer Entwurf in `block_c.py`, 27 Teile aus Blender. Zwei Magnetjoche um eine Plasmazelle, gezackter Riss je Flanke, zwölf Scherben, vier Klappen je 1,20 × 2,62 m, Ionenring, bewegliche Düse. Der alte Entwurf liegt als „Klassik“ in `podClassics.ts`. [Bericht](docs/verlauf/teil3/2027-01-01-vanta.md)
+- **Sitzung 38, 3ZZK, Grenzen gehalten:** erster Stand 123.286 Dreiecke auf „Hoch“ und 682.790 auf „Ultra“, jetzt 95.562 und 656.702. Wenig Luft nach oben, neue Teile am Vanta brauchen Einsparungen an anderer Stelle.
+- **Sitzung 38, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Keine neuen Issues an 7E.
 
 - **Sitzung 37, 3ZZJ, schwebende Klappen und Anbauten:** Klappen hingen nur an ihren Stellzylindern, 6 bis 63 cm über dem nackten Triebwerk. Neu `tools/ci/podsHinges.ts`, `podHinges.json`, `podPosts.json`, `bearings` in `podFlaps.ts`, `posts` in `podCellShop.ts`. [Bericht](docs/verlauf/teil3/2027-01-01-lager.md)
 - **Sitzung 37, Pflichtprüfung von `bf111a3` abgebrochen:** nach 16 Minuten noch in den Modultests (Last 27 auf 10 Kernen, fremde Maschinen). `c9efcea` enthält alles davon und hat als Ganzes bestanden (17 min bei Last 32 bis 45).
@@ -282,8 +287,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Vanta Rift als Musterstück** (Go des Auftraggebers in Issue 53, 01.01. 06:28): eigener Entwurf mit nacktem Unterbau, geschmiedeter Karosserie, großen Klappen, Innenleben und „Vollverkleidung“. Der heutige Entwurf bleibt als Look „Klassik“ (`podClassics.ts`, `CLASSIC_LOOKS`). Danach CODEX, GPT und VORTEX genauso. Vorlage für den Ablauf: Block B in `block_b.py`.
-2. **Für jeden neuen Racer gleich mitmachen:** `podsCover.ts` (Abdeckung), `podsHinges.ts` (Lagerböcke und Stützen), ein Bild ohne Karosserie.
+1. **CODEX-01** genauso bauen wie den Vanta: Kern, Technik, Karosserie, große Klappen, Innenleben, „Vollverkleidung“ in `block_c.py`, Bauplan in `podCells3.ts`, alter Entwurf nach `podClassics.ts`. Danach GPT und VORTEX.
+2. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
 3. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
 4. **Bildrate** von 3ZZI und 3ZZJ auf „Ultra“, wenn die Karte frei ist: `paar27.sh 8a98945 c9efcea "neu alt neu alt" ultra` (15 min).
 
@@ -314,6 +319,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 38, 3ZZK:** neu `src/assets/pods/blender/block_c.py`, Bericht mit zwei Bildern. `triebwerk.py` (ein Aufruf), `innenleben.py` (`vanta`), `triebwerk.json` (27 Teile), `podCells3.ts` (Bauplan), `podCells2.ts` und `podClassics.ts` (alter Entwurf umgezogen), `styleChoices.ts`, `podNozzles.ts`, `podJets.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json`, `pods-baseline.json`, `unitPods.ts` (zwei Listen, ein Test am Look „Klassik“), `docs/regeln/pods.md`.
 - **Sitzung 37, 3ZZJ:** neu `tools/ci/podsHinges.ts`, `src/game/podHinges.json`, `src/game/podPosts.json`, Bericht mit Bild. `podFlaps.ts` (`bearings`), `podCellShop.ts` (`posts`), `podCells.ts`, `tools/ci/podsLoose.ts` (`holds`, `still`), `tools/ci/pods.ts` (Grenze 660.000), `unitPods.ts` (zwei Tests), `pods-baseline.json` und `podHulls.json` (neu gemessen), `docs/regeln/pods.md`.
 - **Sitzung 37, 3ZZI:** `schwingen.py` (40 Bleche, feineres Netz der Ironclad-Platten), `triebwerk.json` (43 Teile neu gebacken), `podCells3.ts` (sechs Baupläne), `styleChoices.ts` (`COVERED`), `pods-baseline.json` (nur der Ironclad), `unitPods.ts` (ein Test), neu `tools/ci/podsCover.ts`, Bericht mit Bild, `docs/regeln/pods.md`.
 - **Sitzung 36, 3ZZH:** Merge von Teil 2, dazu `showroom.ts`, `PodPreview.tsx`, `podScuffs.ts` (Kommentar), `tools/harness/pods.ts`, `tools/harness/lineup.ts`, `PART3.AGENT.HANDOFF.md`.
@@ -378,6 +384,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| | 3ZZK | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 14:50 | 3ZZK | Arbeitsstand | Audit des Vanta, Gruppen `Eigene Bauart`, `Karosserie`, `Vollverkleidung`, `Fernstufe`, `Lager`, `Düse`, `Strahl` | PASS | erste Läufe FAIL: Dreiecke, Servicekasten durch die Verkleidung, Schleppöse mit 21,6 cm Luft, Düse zu ähnlich zum Stiletto. Alle an der Konstruktion behoben |
 | 01.01. 07:48 | 3ZZI, 3ZZJ | `c9efcea` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 07:32 | 3ZZJ | `c9efcea` | `npm run build` lokal mit 2 GB | PASS | 245 Dateien, 106,5 MB, unter der Hostgrenze |
 | 01.01. 07:30 | 3ZZJ | Arbeitsstand | Audit aller 26 Racer, Gruppen `Lagerböcke`, `Ohne Karosserie`, `Anbauten`, `Klappen:`, `Karosserie`, `Fernstufe`, `Beschriftung`, `Bruchteile`, `Schaden: every part` | PASS | erster Lauf FAIL: Ironclad 677.228 Dreiecke auf „Ultra“, danach einfache Lager hinter Blechen. Füße neu gesucht, das Skript sah die eigenen Stützen |
@@ -608,7 +616,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `c9efcea`
+- `THIS` 3ZZK: Vanta Rift neu, Block C
+- `77dd386` Quittung für `c9efcea`
 - `c9efcea` 3ZZJ: Lagerböcke und Stützen, ohne Karosserie schwebt nichts mehr
 - `bf111a3` 3ZZI: Vollverkleidung für sechs Racer, gemessen statt geschätzt
 - `660e978` Quittung für `e195e94`, Bildrate der großen Klappen

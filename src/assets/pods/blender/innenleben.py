@@ -445,3 +445,20 @@ def _(b):
         b.stell(s * 100, -0.80), b.stell(s * 138, -0.72), b.stell(s * 56, -1.60)
         b.leitungen(s * 84, -1.3, 0.2, 3, s, 3.4), b.leitungen(s * 148, -0.9, 0.9, 2, -s, 3.4)
         b.ring(-1.86, 12 if s > 0 else -120, 120 if s > 0 else -12, 8)
+
+
+@innen('vanta', [vanta_kern, vanta_technik], [f for n, f in B_PARTS.items() if n.startswith('vanta_') and not any(w in n for w in ('_kern', '_technik', 'scherbe', 'lenk', 'ruder', 'klaue'))], lambda a, z: 0.945 if z > -0.95 else 0.875)
+def _(b):
+    """Ignition of the cell on both yokes, coolant for the magnet, fuel behind the capacitors, actuators on the hot barrel."""
+    for s in SIDES:
+        b.zuendung(s * 34, 1.46, 31), b.zuendung(s * 146, 1.46, 33)
+        b.pumpe(s * 62, -0.48), b.pumpe(s * 118, -0.48)
+        b.flasche(s * 30, -0.56, 0.30), b.flasche(s * 150, -0.56, 0.30, 'copper', 'burnt')
+        b.hydraulik(s * 128, 2.16, s)
+        b.kraftstoff(s * 24, -1.84, s)
+        b.steuerung(s * 158, -1.84, -s, 81 + s)
+        b.stell(s * 20, -3.34), b.stell(s * 70, -3.02), b.stell(s * 110, -3.02), b.stell(s * 160, -3.34)
+        b.leitungen(s * 10, -0.8, 1.5, 3, s), b.leitungen(s * 170, -0.8, 1.5, 3, -s)
+        b.leitungen(s * 100, -2.3, -1.7, 2, s)
+        b.ring(-3.70, 6 if s > 0 else -174, 174 if s > 0 else -6, 10)
+        b.ring(1.90, 8 if s > 0 else -60, 60 if s > 0 else -8, 5, 'steel', 'titan')

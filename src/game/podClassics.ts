@@ -1,12 +1,12 @@
 // Older designs that stay as a look to choose beside the rework (plan step 3ZH, issue 32): the round, closed bodies of the racers before they got an architecture
-// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ). The others the client named
-// (Vanta, CODEX, GPT, VORTEX) follow with their block: until then the design they fly today is the only one they have. Material-free, runs in the node audit.
-import { ALLOY, Cell, ductOn, lipOn, mixN, type Field, type Klappe } from './forge';
+// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta with block C. The others the
+// client named (CODEX, GPT, VORTEX) follow with their step: until then the design they fly today is the only one they have. Material-free, runs in the node audit.
+import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, underOf, wing, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreRadiator, coreVessel, electrode, fanOf, four, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
 import type { EngineSpec } from './podParts';
 
-const { abs, cos, min } = Math;
+const { abs, cos, max, min, pow, sin } = Math;
 
 /** Burner drum with its cans, the machinery under the petals of the older Aurora. */
 function coreBurner(b: Bau, r: number, z0: number, z1: number, n: number) {
@@ -28,6 +28,16 @@ function coreBurner(b: Bau, r: number, z0: number, z1: number, n: number) {
   b.pipe('chrome', [[0.35, r * 0.96, Z(0.95)], [0.35, r * 1.2, Z(0.9)], [0.35, r * 1.27, Z(0.4)], [0.62, r * 1.26, Z(0.3)], [0.62, r * 1.05, Z(0.02)]], 0.024); b.pipe('steel', [[2.0, r * 0.96, Z(0.95)], [2.0, r * 1.2, Z(0.88)], [1.9, r * 1.28, Z(0.35)], [1.9, r * 1.05, Z(0.02)]], 0.026, { alloy: ALLOY.titan });
   b.pipe('steel', [[-0.62, r * 0.96, Z(0.95)], [-0.62, r * 1.2, Z(0.9)], [-0.55, r * 1.28, Z(0.38)], [-0.55, r * 1.05, Z(0.02)]], 0.026, { alloy: ALLOY.titan }); b.pipe('chrome', [[-2.3, r * 0.96, Z(0.95)], [-2.3, r * 1.2, Z(0.86)], [-2.1, r * 1.27, Z(0.42)], [-2.1, r * 1.05, Z(0.02)]], 0.022);
   b.loom([[1.05, r * 1.24, Z(0.97)], [1.0, r * 1.29, Z(0.5)], [1.05, r * 1.2, Z(0.03)]], 6, 0.0085, ['rubber', 'copper', 'rubber']); b.loom([[-1.2, r * 1.24, Z(0.97)], [-1.15, r * 1.29, Z(0.5)], [-1.2, r * 1.2, Z(0.03)]], 6, 0.0085, ['rubber', 'rubber', 'copper']);
+}
+
+/** value for „Ultra“ and above, value below */ const fine = (b: Bau, hi: number, lo: number) => (b.q >= 3 ? hi : lo);
+/** part of the right (+) or left (-) flank, see podCells2.ts */ const pm = (id: string, s: number) => id + (s < 0 ? '-' : '+');
+/** Light behind ribs of black ceramic (Vanta Rift). */
+function coreRift(b: Bau, r: number, z0: number, z1: number) {
+  const L = z1 - z0, n = b.q >= 3 ? 18 : 10; b.round('glow', [[r * 0.5, z0], [r * 0.72, z0 + L * 0.35], [r * 0.78, z0 + L * 0.7], [r * 0.6, z1]]); if (!b.q) return;
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; b.put('dark', wing([[0, L * 0.47, L * 0.94, 0.05], [0.12, L * 0.45, L * 0.9, 0.04], [0.24, L * 0.4, L * 0.8, 0.022]], 3, fine(b, 6, 3)), b.at(a, r * 0.76, (z0 + z1) / 2).multiply(M4.trs(0, 0, 0, 0, 0, HALF))); }
+  if (b.q < 2) return; for (const t of [0.12, 0.5, 0.88]) b.round('chrome', [[r * 0.9, z0 + t * L - 0.03], [r * 1.05, z0 + t * L - 0.024, 1], [r * 1.05, z0 + t * L + 0.024, 1], [r * 0.9, z0 + t * L + 0.03]], ALLOY.polished);
+  if (b.q >= 3) for (const t of [0.12, 0.5, 0.88]) b.bolts(r * 1.045, 26, 0.012, z0 + t * L, true);
 }
 
 export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
@@ -110,6 +120,28 @@ export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
       b.probe(0.5, 3.7, 0.3); b.grip(0.3, 2.0, 0.2); electrode(b, 0.98, 0.14, -2.62, 0.5, 4); const lug = towLug(b, C.r(0, -2.05), -2.05, 0.62);
       return { fan: fanOf(b, 13, 0.12, 0.49, [0.18, 0.22], [0.5, 1.06], 0.06, 0.07, 0.013), spinner: lathe(prof([[0.14, 3.5, 1], [0.142, 3.68], [0.128, 3.9], [0.096, 4.12], [0.052, 4.34], [0.02, 4.46], [0, 4.49]]), b.q >= 3 ? 24 : 8, 0), fanZ: 3.64, fanMat: 'chrome', binder: V(0.96, 0.14, -2.62), frontZ: 4.25, ...lug, throat: (inner(b, 0.5, 3.52, 11), 0.36),
         hard: kitPoints({ L: 8.5, R: 0.78 } as EngineSpec, { throat: 0.36, tip: 0.72, mouth: 0.62, mouthZ: 4.18, ri: 0.49, spike: 4.49, zA: back, zB: -1.82, r: 0.66, spineA: 1.95, spineB: 3.3, spineY: 0.76, tailZ: -2.25, tailY: 0.62, side: 0.858, bottom: 0.974 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Vanta Rift: four claws around a cell of light. The body itself is a mouth: two jaws, hinged at the neck, gape towards the wind
+  vanta: () => {
+    const C = new Cell([[-4.1, 0.7, 0.7, 2], [-3.2, 0.85, 0.86, 2], [-2, 0.95, 0.98, 2.1], [-0.6, 1.01, 1.07, 2.3], [0.8, 1.05, 1.12, 2.5], [2, 1.03, 1.09, 2.4], [2.9, 0.98, 1.02, 2.2], [3.45, 0.93, 0.96, 2]]);
+    const claw = new Cell([[1.9, 1.08, 1.14, 2.3], [2.7, 1.19, 1.24, 2.2], [3.6, 1.2, 1.24, 2.1], [4.4, 1.04, 1.08, 2], [5.02, 0.82, 0.84, 2]]);
+    const z0 = -0.95, h = 57 * D, beak = (at: number) => (p: number) => 1.72 + 0.32 * pow(max(0, 1 - abs(p - at) / h), 1.4);
+    const flaps = [0, PI].map((at, i): Klappe => ({ at, half: h, z0, z1: beak(at), dir: 1, gain: i ? 0.27 : 0.46, th: 0.055, inside: 'waffel', paint: i ? [3, 1] : [1, 3], rams: [-0.46, 0.46], foot: 0.4, lug: 1.45, bar: 0.04, band: 0.1, feat: [{ k: 'raise', x0: 0.46, x1: 0.54, y0: 0.06, y1: 0.92, d: 0.012 }, { k: 'louver', x0: 0.18, x1: 0.38, y0: 0.2, y1: 0.55, d: 0.018, n: 6 }, { k: 'louver', x0: 0.62, x1: 0.82, y0: 0.2, y1: 0.55, d: 0.018, n: 6 }] }));
+    return { skin: C, flaps, core: 0.76, build: b => {
+      b.put('chrome', lipOn(C, () => 3.45, 0.15, 0.09, b.n, fine(b, 12, 5)), undefined, ALLOY.anodised); b.put('dark', ductOn(C, () => 3.45, 0.15, 0.09, 0.86, 2.6, b.n, fine(b, 6, 2))); b.ring('dark', [[1.7, -0.05], [3.32, -0.05]]);
+      for (let i = 0; i < 4; i++) { const a = i * HALF; b.panel({ at: a, half: PI / 4 - GAP, z0: p => (i % 2 ? 1.72 : beak(i ? PI : 0)(p)) + GAP * 1.6, z1: 2.5 - GAP }, { mode: i % 2 ? 1 : 3, th: 0.04, screws: 0.18 }); b.panel({ at: a + PI / 4, half: PI / 4 - GAP, z0: 2.5 + GAP, z1: 3.27 }, { mode: 1, th: 0.04, screws: 0.18 }); }
+      // flank: two plates of black ceramic, the rift glows between them
+      for (const s of SIDES) { for (const e of SIDES) b.panel({ at: s * HALF + e * 17.4 * D, half: 15.2 * D, z0: z0 + GAP, z1: 1.72 - GAP }, { mode: 3, th: 0.045, screws: 0.18 }); b.put('glow', ringOn(C, [[z0 + 0.06, -0.075], [z0 + 0.08, -0.05], [1.62, -0.05], [1.64, -0.075]], 3, { a0: s * HALF - 0.05, a1: s * HALF + 0.05 })); }
+      coreRift(b, 0.78, z0 - 0.04, 1.74); bulkhead(b, 1.73, 0.62, -1, 12); bulkhead(b, z0 - 0.02, 0.5, 1, 12);
+      const back = -2.5; for (let i = 0; i < 4; i++) { const a = i * HALF + PI / 4; b.panel({ at: a, half: PI / 4 - GAP, z0: back, z1: -1.75 - GAP }, { mode: i % 2 ? 3 : 1, screws: 0.19 }); b.panel({ at: i * HALF, half: PI / 4 - GAP, z0: -1.75 + GAP, z1: z0 - GAP * 1.6 }, { mode: i % 2 ? 1 : 3, screws: 0.19 }); } b.ring('dark', [[back - 0.03, -0.034], [z0, -0.034]]); casing(b, -4.02, back - 0.02, z => C.r(0, z) - 0.045, [0.1, 0.38, 0.66, 0.92], 9, ALLOY.anodised);
+      for (const s of SIDES) {
+        b.pb.brk(pm('talon', s), () => { for (const a of [47, 133]) { const f: Field = { at: s * a * D, half: 0.47, z0: 2.02, z1: 5.0, wide: z => 1 - 0.86 * pow(clamp01((z - 2.3) / 2.7), 1.7) }; b.put('hull', panelOf(claw, f, b.seg, { L: b.L, mode: 3, th: 0.075, lift: 0.03, rad: 0.03, feat: [{ k: 'raise', x0: 0.42, x1: 0.58, y0: 0.05, y1: 0.9, d: 0.014 }] })); b.put('hull', underOf(claw, f, 'spant', 0.03, 0.075, b.L)); if (b.q) { b.put('glow', pipeOn([2.3, 2.9, 3.5, 4.1, 4.6].map(z => { const q = claw.r(a * D, z) - 0.075; return V(sin(s * a * D) * q, cos(a * D) * q, z); }), 0.02, 6)); b.put('steel', rbox(0.34, 0.16, 0.5, 0.04), b.at(s * a * D, C.r(a * D, 2.3) + 0.05, 2.3), ALLOY.anodised); } } });
+        b.pb.brk(pm('vent', s), () => b.panel({ at: s * HALF, half: 0.46, z0: -2.44, z1: -1.58 }, { mode: 3, lift: 0.03, th: 0.046, screws: 0.15, feat: [{ k: 'louver', x0: 0.18, x1: 0.82, y0: 0.18, y1: 0.82, d: 0.018, n: 6 }] })); b.hatch(s * 0.7, -1.35, 0.36, 0.4, 3); b.grip(s * 0.5, -2.1);
+      }
+      for (const z of [0.3, -1.33]) electrode(b, 1.33, 0.02, z, 0.62); const lug = towLug(b, C.r(0, -1.6), -1.62, 0.9);
+      return { fan: fanOf(b, 9, 0.24, 0.845, [0.32, 0.46], [0.5, 1.08], 0.1, 0.09, 0.026), spinner: lathe(prof([[0.28, 2.5, 1], [0.28, 2.76], [0.23, 3.02], [0.13, 3.24], [0.05, 3.36], [0, 3.4]]), fine(b, 36, 12), 0), fanZ: 2.76, fanMat: 'chrome', fanSpin: 0.37, openRotor: true, binder: V(1.3, 0.02, 0.3), frontZ: 5.02, ...lug, throat: (inner(b, 0.86, 2.56, 15), 0.62),
+        hard: kitPoints({ L: 8.2, R: 0.93 } as EngineSpec, { open: 0.84, throat: 0.62, tip: 0.697, mouth: 0.97, mouthZ: 3.4, ri: 0.84, spike: 3.4, zA: -2.46, zB: -1.04, r: 0.96, spineA: 2.12, spineB: 2.7, spineY: 1.08, tailZ: -2.9, tailY: 0.9, side: 1.367, bottom: 1.73 }) };
     } };
   },
 };

@@ -29,7 +29,7 @@ export const JETS: Record<string, JetLook> = {
   cyclone: jet(0.75, 3, { rag: 0.9, twist: 2.4 }),
   halo:    jet(0.34, 6, { rag: 0.4 }),
   volt:    jet(0.50, 4, { rag: 1.4, twist: 0.6, hot: 1.25 }),                       // plasma, restless
-  vanta:   jet(0.45, 5, { rag: 1.0, folds: 2, deep: 0.30, hot: 1.1 }),
+  vanta:   jet(0.30, 5, { rag: 1.05, twist: 0.4, hot: 0.9 }),
   codex:   jet(0.36, 6, { rag: 0.35 }),                                             // straightened by the honeycomb
   vesper:  jet(0.60, 4, { rag: 0.7, folds: 5, deep: 0.26 }),
   bastion: jet(0.62, 3, { rag: 1.0 }),

@@ -198,6 +198,8 @@ for name, sx, sz in (('widder_schild', 1.16, 1.06), ('widder_nacken', 1.14, 1.10
     globals()[name] = grown(globals()[name], sx, sz)
 # one idea per racer, larger once more (3ZZE)
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'schwingen.py')).read(), 'schwingen.py', 'exec'))
+# racers of block C, built like those of block B
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_c.py')).read(), 'block_c.py', 'exec'))
 
 PARTS = {f.__name__: f for f in (widder_motor, widder_technik, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
                                  nautil_motor, nautil_technik, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,

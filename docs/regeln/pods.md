@@ -120,7 +120,7 @@ POD=mavik SEG=28 node tools/ci/out/podsLoose.mjs
 
 ### Nackter Unterbau und Karosserie (30.12.2026, 3ZJ)
 
-Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywork.md)). Vorbild: [block_b.py](../../src/assets/pods/blender/block_b.py).
+Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywork.md)). Vorbilder: [block_b.py](../../src/assets/pods/blender/block_b.py), [block_c.py](../../src/assets/pods/blender/block_c.py).
 
 1. **Außenform zuerst:** `Skin` (rund, glatt) oder `Facets` (flach zwischen Graten) in [karosserie.py](../../src/assets/pods/blender/karosserie.py). Bleche und Klappen werden aus ihr geschnitten und schließen deshalb bündig.
 2. **Unterbau:** `<name>_kern` und `<name>_technik`. Er endet mindestens 35 mm unter der Außenform und sieht ohne ein Blech fertig aus. `<name>_technik` braucht auf „Hoch“ über 3.000 Dreiecke.
@@ -172,7 +172,7 @@ Aufbau in [podTrim.ts](../../src/game/podTrim.ts), Auswahl in `trimChoices` ([st
 
 1. **Neue Varianten anhängen, nie umsortieren.** Speicherstand und Netz schicken die Nummer.
 2. **IDs mit Schlüssel** (`brute~01200`) nur an Funktionen geben, die einen Bauplan lesen (`cellOf`, `marksOf`, `assembleBankFlaps`). Für Tabellen je Racer (`TIGHT`, `POD_NOZZLES`, `lampPlans`) die reine ID benutzen (`splitTrim`).
-3. **Umbau eines Racers:** seinen alten Bauplan samt gelöschter Helfer nach [podClassics.ts](../../src/game/podClassics.ts) legen und die ID in `CLASSIC_LOOKS` eintragen. Verlangt sind noch Stiletto, Boreas, Starling, Vanta, CODEX, GPT und VORTEX.
+3. **Umbau eines Racers:** seinen alten Bauplan samt gelöschter Helfer nach [podClassics.ts](../../src/game/podClassics.ts) legen und die ID in `CLASSIC_LOOKS` eintragen. Verlangt sind noch CODEX, GPT und VORTEX.
 4. **Bleche** gehören zu Bug, Rumpf oder Heck nach der Lage zu den Bremsklappen. Damit ein Mantel sich abnehmen lässt, darf er nicht rundum geschlossen sein, und darunter braucht es einen dunklen Träger.
 5. **Klappen** in [klappen.py](../../src/assets/pods/blender/klappen.py) flach bauen, 0,90 m breit und 1,80 m lang, ohne Kreise, die beim Strecken auffallen. Der Querbalken bei 45 % der Länge nimmt die Stangen aller Racer auf.
 

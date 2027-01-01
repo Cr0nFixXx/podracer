@@ -8,6 +8,7 @@
 //   its lip, gears and a ribbed block · Ironclad: cast vessels held by tie rods.
 // Block B (30.12.2026, block_b.py and karosserie.py), since 31.12. also the four samples (muster.py): a bare engine, finished without a sheet, and forged bodywork bolted round it (`Bau.sheet`, podShell.ts).
 //   Boreas: twelve coolers, angular plates · Stiletto: needle jet, stealth facets · Starling: ten bent cans, smooth shells · Cicada: two halves, patched.
+// Block C (01.01.2027, block_c.py): Vanta: two yokes round a cell of light, a jagged crack down either flank, shards for sheets and flaps.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, pipeOn, vane, wing, type Klappe } from './forge';
@@ -364,6 +365,28 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 19, r0: 0.16, r1: 0.584, chord: [0.20, 0.24], tw: [0.50, 1.06] }, ...stages([[2.36, 26, 0.42, 0.584]], [0.10, 0.12])]), fanZ, fanMat: 'steel', fanSpin: 1.0, openRotor: true,
         spinner: lathe(prof([[0.158, 2.46, 1], [0.161, 2.64], [0.140, 2.74], [0.094, 2.83], [0.040, 2.88], [0, 2.895]]), b.q >= 3 ? 28 : 9, 0), binder: V(0.98, 0.16, 0.72), frontZ: 2.93, ...lug, throat: 0.44,
         hard: kitPoints(E(6, 0.85), { open: 0.67, throat: 0.44, tip: 0.47, mouth: 0.70, mouthZ: 2.86, ri: 0.59, spike: 2.90, zA: -2.5, zB: -1.6, r: 0.72, spineA: 1.4, spineB: 2.6, spineY: 0.73, tailZ: -2.25, tailY: 0.69, side: 1.785, bottom: 1.052 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- Vanta Rift: broken. Two halves of a magnet round a cell of light, a jagged crack down either flank. Four shards, each over 1.2 m wide, open into the wind and the crack gapes
+  vanta: () => {
+    const skin = new Cell([[-4.1, 0.7, 0.7, 2], [-3.2, 0.85, 0.86, 2], [-2, 0.95, 0.98, 2.1], [-0.6, 1.01, 1.07, 2.3], [0.8, 1.05, 1.12, 2.5], [2, 1.03, 1.09, 2.4], [2.9, 0.98, 1.02, 2.2], [3.45, 0.93, 0.96, 2]]);
+    const shard = (name: string, a: number, s: number, gain: number, lag: number): Klappe => ({ ...leaf(num(name, s), s * a * D, polar(s * a, 1.007, -0.925), 1.20, 2.62, gain, { lag, bar: 0.026, struts: [[polar(s * a, 0.80, 0.34), [-0.20, -0.088, 1.06]], [polar(s * a, 0.80, 0.34), [0.20, -0.088, 1.06]]] }), dir: 1, z0: -0.925, z1: 1.70 }); // (hinged behind, like the jaws of the older design)
+    const flaps: Klappe[] = [
+      ...SIDES.map(s => shard('vanta_scherbe', 38, s, s > 0 ? 0.52 : 0.34, 0)),
+      ...SIDES.map(s => shard('vanta_unterscherbe', 142, s, s > 0 ? 0.40 : 0.28, 0.1)),
+      ...SIDES.map(s => leaf(num('vanta_lenk', s), s * 52 * D, polar(s * 52, 1.0, -0.985), 0.90, 1.43, 0.80, { drive: 'lenk', bar: 0.02, struts: [[polar(s * 52, 0.66, -1.20), [0, -0.078, -0.60]]] })),
+      ...SIDES.map(s => rudder('vanta_ruder', s * 34 * D, polar(s * 34, 0.80, -2.74), 0.34, 0.50, 0.5)),
+    ];
+    return { skin, flaps, core: 0.72, paint: { front: null, rear: null }, plates: [
+      { mark: 'name', p: [0.985, 0, 2.69], n: [1, 0, 0.04], up: [0, 1, 0], w: 0.56, on: ['vanta_wange1', 'vanta_wange2'] }, { mark: 'intake', p: [0.962, -0.34, 3.0], n: [1, 0, 0.05], up: [0, 1, 0], w: 0.24, on: ['vanta_wange1', 'vanta_wange2'] },
+      { mark: 'emblem', p: [0, 0.888, -2.12], n: [0, 1, -0.07], up: [0, 0, 1], w: 0.25, on: ['vanta_heck', 'vanta_heck'] }], build: b => {
+      b.body('vanta_kern'); b.body('vanta_technik'); if (b.q >= 3) b.body('vanta_innen');
+      for (const [n, hold] of [['stirn', 0.95], ['kinn', 0.9], ['wange1', 0.9], ['wange2', 0.9], ['grat', 1.2], ['kiel', 1.2], ['lippe1', 1.15], ['lippe2', 1.15], ['heck', 1.3], ['hecklippe1', 1.1], ['hecklippe2', 1.1], ['heckboden', 1]] as const) b.sheet(`vanta_${n}`, hold);
+      for (const s of SIDES) { b.cover(num('vanta_voll_mantel', s), 0.9); b.cover(num('vanta_voll_blende', s), 0.9); b.pb.brk(pm('talon', s), () => { for (const a of [47, 133]) b.body('vanta_klaue', b.at(s * a * D, 0, 0)); }); vent(b, s, M4.trs(s * 0.786, 0, -3.06), 0.25, 0.86); }
+      for (const z of [0.3, -1.33]) electrode(b, 1.33, 0.02, z, 0.62, 5, z > 0 ? 0.10 : 0.16); const lug = towLug(b, 0.945, -1.62, 0.8), fanZ = 2.84; b.probe(0.3, 2.9, 0.3); jacks(b, 0.70, -3.94, 6); guides(b, [[2.655, 26, 0.42, 0.85]], [0.10, 0.12], [-0.20, -0.44], ALLOY.titan);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 9, r0: 0.25, r1: 0.848, chord: [0.34, 0.50], tw: [0.48, 1.06] }, ...stages([[2.545, 30, 0.44, 0.85]], [0.11, 0.13])]), fanZ, fanMat: 'steel', fanSpin: 0.5, openRotor: true,
+        spinner: lathe(prof([[0.25, 2.50, 1], [0.256, 2.84], [0.232, 3.04], [0.168, 3.26], [0.080, 3.43], [0.030, 3.50], [0, 3.51]]), b.q >= 3 ? 34 : 10, 0), binder: V(1.3, 0.02, 0.3), frontZ: 5.03, ...lug, throat: 0.62,
+        hard: kitPoints(E(8.2, 0.93), { open: 0.84, throat: 0.62, tip: 0.697, mouth: 0.97, mouthZ: 3.4, ri: 0.84, spike: 3.51, zA: -2.5, zB: -1.04, r: 0.90, spineA: 2.06, spineB: 2.86, spineY: 1.0, tailZ: -2.9, tailY: 0.84, side: 1.367, bottom: 1.73 }) };
     } };
   },
 };
