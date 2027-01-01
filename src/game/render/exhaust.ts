@@ -16,7 +16,7 @@
 //  - Known limits of the prototype: the turbulence is not in the CPU twin, no TRAA.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { JET_SHAPE, jetHull, type JetSpec } from '../podJet';
+import { JET_LANCE, JET_SHAPE, jetHull, type JetSpec } from '../podJet';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -24,7 +24,7 @@ const { Break, Fn, If, Loop, abs, ceil, clamp, cameraFar, cameraNear, cameraPosi
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-const S = JET_SHAPE, TAU = Math.PI * 2;
+const S = JET_SHAPE, L = JET_LANCE, TAU = Math.PI * 2;
 const Z = new THREE.Vector3(0, 0, 1);
 
 export interface JetVolume {
@@ -51,7 +51,7 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; 
     origin: uniform(new THREE.Vector3()), axis: uniform(new THREE.Vector3(0, 0, 1)), ex: uniform(new THREE.Vector3(1, 0, 0)), ey: uniform(new THREE.Vector3(0, 1, 0)),
     color: uniform(new THREE.Color(1, 0.45, 0.1)), start: uniform(1), z1: uniform(5), bound: uniform(1), length: uniform(7), r0: uniform(0.36), rMax: uniform(0.65), coreLen: uniform(2.4),
     pitch: uniform(1.5), cells: uniform(6), cellAmp: uniform(0.35), barrel: uniform(0.04), turb: uniform(0.5), tint: uniform(0.85), gain: uniform(1), hot: uniform(0), clock: uniform(0),
-    lanceLen: uniform(0), lanceGain: uniform(0), // 3D-2b-3-5e-1: wired from the spec, NOT read by the density yet (3D-2b-3-5e-2 adds the lance term), so the picture is unchanged
+    lanceLen: uniform(0), lanceGain: uniform(0), // 3D-2b-3-5e-1/-2: the boost lance (podJet.ts `jetLance` is the CPU twin); both are 0 without boost, the term below sits behind them
   };
 
   // ---- the formulas of podJet.ts, node by node (z = metres from the virtual source, r = distance from the axis) ----
@@ -111,6 +111,12 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; 
             .mul(smoothstep(u.pitch.mul(S.cellIn0), u.pitch.mul(S.cellIn1), zv)).mul(u.cellAmp).mul(shape);
           const emit = mantleCol.mul(mantle.mul(2.4)).add(coreCol.mul(core.mul(5.0))).add(cellCol.mul(cell.mul(6.0)));
           acc.addAssign(emit.mul(through).mul(dt));
+          // 3D-2b-3-5e-2: the boost lance, a thin calm spear on the axis that reaches beyond the plume (CPU twin `jetLance`; every number by name from JET_LANCE). Without boost only this test is paid.
+          If(u.lanceGain.greaterThan(0).and(u.lanceLen.greaterThan(0)), () => {
+            const ql = r.div(u.r0), grow = smoothstep(u.coreLen.mul(L.inFrom), u.coreLen.mul(L.inTo).add(1e-6), zv), fade = float(1).sub(smoothstep(u.lanceLen.mul(L.outFrom), u.lanceLen, zv));
+            const lance = exp(ql.mul(ql).mul(-L.q)).mul(grow).mul(fade);
+            acc.addAssign(coreCol.mul(lance.mul(u.lanceGain).mul(L.emit)).mul(through).mul(dt));
+          });
           through.mulAssign(exp(mantle.mul(1.4).add(core).mul(dt).mul(-0.9)));
         });
       });

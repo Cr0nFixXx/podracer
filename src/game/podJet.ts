@@ -149,7 +149,9 @@ export function jetDamaged(sp: JetSpec, length: number, glow: number): JetSpec {
 /** The part of the volume that is drawn: from the exit plane (`z` = `start`) to the end of the plume. `radius` is the hull cylinder. At rest the plume can be shorter than `start`: then nothing is drawn. */
 export function jetHull(sp: JetSpec, start: number): { z0: number; z1: number; radius: number; visible: boolean } {
   const z0 = clamp(start, 0, 10);
-  return { z0, z1: sp.length, radius: sp.bound, visible: sp.length - z0 > 0.05 };
+  // 3D-2b-3-5e-2: the boost lance reaches beyond the plume (`lanceLen` is 0 without boost: then this is the old hull, bit for bit; NaN counts as no lance)
+  const z1 = Math.max(sp.length, sp.lanceLen > 0 ? sp.lanceLen : 0);
+  return { z0, z1, radius: sp.bound, visible: z1 - z0 > 0.05 };
 }
 
 /**

@@ -8,7 +8,7 @@
 //  (4) Bereich und Monotonie, (5) der Zwilling `jetLance` gegen die Formel, (6) jenseits der Huelle des Ueberspringens ist die Dichte unter 1e-5, (7) `jetDamaged` kuerzt die Lanze mit.
 import { readFileSync } from 'node:fs';
 import type { EngineStyle } from '../../src/game/data';
-import { JET_CAP, JET_LANCE, JET_SHAPE, jetDamaged, jetLance, jetRadius, jetSpec, newJetSpec } from '../../src/game/podJet';
+import { JET_CAP, JET_LANCE, JET_SHAPE, jetDamaged, jetHull, jetLance, jetRadius, jetSpec, newJetSpec } from '../../src/game/podJet';
 import type { Bench } from './unitPods';
 
 const STYLES = 'turbine long split heavy needle quad ring blade rotor hoop slab cage sunburst talon compressor scythe stack cryofan triad gyre vortex carapace induction axial'.split(' ') as EngineStyle[];
@@ -133,11 +133,35 @@ export function lanceTests({ test, ok, eq }: Bench) {
     ok(jetLance(jetDamaged(jetSpec('turbine', 0.5, 1, 1, 0.2), 0, 1), 5, 0) === 0, 'a plume shortened to 0 has no lance density');
   });
 
-  test('pods: 3D-2b-3-5e-1 render/exhaust.ts wires the two fields to uniforms and the lance is in podJet.ts only (no second copy of its numbers in the shader yet)', () => {
+  test('pods: 3D-2b-3-5e-2 jetHull reaches to the end of the lance (worked out by hand: turbine, nozzle 0.4 m, thrust 1, pinch 0), and is the old hull bit for bit without boost', () => {
+    const A = jetSpec('turbine', 0.4, 1, 1, 0), B = jetSpec('turbine', 0.4, 1, 0.5, 0), O = jetSpec('turbine', 0.4, 1, 0, 0);
+    ok(close(jetHull(A, 0).z1, 19.92034925040102) && close(jetHull(B, 0).z1, 14.11839981824066), `the hull ends at the lance: ${jetHull(A, 0).z1} and ${jetHull(B, 0).z1}`);
+    ok(jetHull(O, 0).z1 === O.length && O.lanceLen === 0, 'without boost the hull ends at the plume, exactly');
+    const h = jetHull(A, 3); ok(h.z0 === 3 && close(h.z1, 19.92034925040102) && h.radius === A.bound && h.visible, 'the start moves only z0');
+    // the start is clamped to 10 m: a plume of 8 m has ended before it, a lance of 12 m has not (synthetic spec: jetHull reads only length, lanceLen and bound)
+    const C = { ...A, length: 8, lanceLen: 12 };
+    ok(jetHull(C, 10).visible && jetHull(C, 10).z1 === 12 && !jetHull({ ...C, lanceLen: 0 }, 10).visible, 'a plume that ended before the start is still drawn while the lance reaches further');
+    for (const s of STYLES) for (const [t, b, p] of STATES) {
+      const sp = jetSpec(s, 0.55, t, b, p), hh = jetHull(sp, 0);
+      ok(hh.z1 === Math.max(sp.length, sp.lanceLen) && hh.z1 >= sp.length, `${s} ${t}/${b}/${p}: the hull is the longer of plume and lance`);
+    }
+    ok(jetHull({ ...A, lanceLen: NaN }, 0).z1 === A.length && jetHull({ ...A, lanceLen: -4 }, 0).z1 === A.length, 'a broken lance length means no lance');
+  });
+
+  test('pods: 3D-2b-3-5e-2 render/exhaust.ts reads lanceLen, lanceGain and every number of the lance shape of JET_LANCE by name (no literal copy), the term sits behind `lanceGain > 0`, inside the march', () => {
     const src = readFileSync('src/game/render/exhaust.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     ok(/u\.lanceLen\.value = sp\.lanceLen\b/.test(src) && /u\.lanceGain\.value = sp\.lanceGain\b/.test(src), 'both fields reach their uniforms');
     ok(/lanceLen: uniform\(0\)/.test(src) && /lanceGain: uniform\(0\)/.test(src), 'both uniforms start at 0');
-    // the numbers of the lance live in JET_LANCE; the shader of 3D-2b-3-5e-2 must read them by name, never copy them (the guard for that comes with the term)
-    ok(!/\b12\b.*lance|lance.*\b12\b/i.test(src), 'no literal copy of the lance numbers');
+    ok(/\bJET_LANCE\b/.test(src) && /\bL = JET_LANCE\b/.test(src), 'the numbers come from JET_LANCE');
+    const loop = src.slice(src.indexOf('Loop(steps,')), term = loop.slice(loop.indexOf('u.lanceGain.greaterThan(0)'), loop.indexOf('through.mulAssign'));
+    ok(loop.includes('u.lanceGain.greaterThan(0)') && /u\.lanceGain\.greaterThan\(0\)\.and\(u\.lanceLen\.greaterThan\(0\)\)/.test(loop), 'the lance term is behind lanceGain > 0 and lanceLen > 0, inside the march');
+    for (const k of ['q', 'inFrom', 'inTo', 'outFrom', 'emit']) ok(new RegExp('\\bL\\.' + k + '\\b').test(term), `the lance term reads L.${k}`);
+    for (const k of ['from', 'to', 'over', 'cap']) ok(!new RegExp('\\bL\\.' + k + '\\b').test(src), `L.${k} belongs to jetSpec on the CPU, not to the shader`);
+    ok(/u\.lanceLen\b/.test(term) && /u\.lanceGain\b/.test(term) && /u\.coreLen\b/.test(term) && /u\.r0\b/.test(term), 'the term reads the lance length, the gain, the core length and the radius');
+    ok(!/\b12\b|\b6\.5\b|\b26\b/.test(term), 'no literal copy of the lance numbers in the term');
+    ok(/smoothstep\(u\.coreLen\.mul\(L\.inFrom\), u\.coreLen\.mul\(L\.inTo\)/.test(term), 'it grows out of the core between inFrom and inTo core lengths');
+    ok(/smoothstep\(u\.lanceLen\.mul\(L\.outFrom\), u\.lanceLen, zv\)/.test(term), 'it fades out between outFrom of the lance length and its end');
+    ok(/exp\(ql\.mul\(ql\)\.mul\(-L\.q\)\)/.test(term) && /ql = r\.div\(u\.r0\)/.test(term), 'the cross profile is exp(-q (r / r0)^2)');
+    ok(/acc\.addAssign\(coreCol\.mul\(lance\.mul\(u\.lanceGain\)\.mul\(L\.emit\)\)\.mul\(through\)\.mul\(dt\)\)/.test(term), 'it adds core colour, gain, emit weight, transmittance and step length once');
   });
 }
