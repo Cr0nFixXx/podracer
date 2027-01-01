@@ -128,7 +128,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
 type Tones = [string, string, string];
 /** Two courses of the desert share a theme, not their rock: golden sandstone round the Boonta-Kessel, bone-pale chalk round the arena
  *  (step 2KR). `land` replaces the palette of the theme, `surf` the ground of the passages. */
-const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: Tones; /** rubble and scree: what has come down from the walls */ gravel: Tones }; surf: Record<string, Tones>; /** blown sand */ sand: { low: string; high: string } }> = {
+const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: Tones; /** rubble and scree: what has come down from the walls */ gravel: Tones }; surf: Record<string, Tones>; /** blown sand, none where nothing dry blows about */ sand?: { low: string; high: string } }> = {
   boonta: { land: { road: ['#7d6a54', '#a38c70', '#c4af90'], wall: ['#6b4a32', '#b48355', '#deb984'], ground: ['#8b6a47', '#ba9364', '#dab98a'], gravel: ['#7d5a3c', '#ad8156', '#d3a878'] },
     surf: { sand: ['#876444', '#b58a5d', '#d9b588'], rock: ['#70533d', '#a57e5b', '#cda981'], dunes: ['#a8885c', '#ccac7c', '#e4ca9e'], plateau: ['#a5865f', '#cfb58d', '#ecdcbd'] }, sand: { low: '#a37c50', high: '#e0bd8a' } },
   mosespa: { land: { road: ['#7f6a50', '#a88f6c', '#ccb48f'], wall: ['#76634b', '#bfa681', '#e6d4b2'], ground: ['#957f60', '#c0a884', '#e0cba6'], gravel: ['#8a7355', '#b99f78', '#dcc59b'] },
@@ -136,6 +136,12 @@ const COURSE_TONES: Record<string, { land: { road: Tones; wall: Tones; ground: T
   // (the hard ground of the pass was grey with a touch of violet in the shade: rust now, like the rock it comes from)
   dunepass: { land: { road: ['#6b4836', '#976a4e', '#c29474'], wall: ['#513a30', '#876a5a', '#b3937c'], ground: ['#7d543c', '#ac7a57', '#d3a27c'], gravel: ['#724a35', '#a06b4b', '#c7926d'] },
     surf: { sand: ['#7b5038', '#ab7753', '#d2a079'], rock: ['#664433', '#93644a', '#bb8a69'], dunes: ['#a26d47', '#c99769', '#e6c093'] }, sand: { low: '#9c6843', high: '#dfaf80' } },
+  // (Malastare, 2027-01-01: sulphur in ochre steps on the sprint, rusty and older round the derby. Rock that had the grey of the sky was lost in the haze)
+  malastare: { land: { road: ['#4a4436', '#665e4a', '#8a8064'], wall: ['#4d4128', '#8b7546', '#c8ad68'], ground: ['#5c4f34', '#86764e', '#b5a06c'], gravel: ['#5b4b2d', '#8d7546', '#bd9f64'] }, surf: {} },
+  methane: { land: { road: ['#4a4436', '#665e4a', '#8a8064'], wall: ['#433427', '#7c6143', '#b38f60'], ground: ['#54462f', '#7c6a49', '#a89066'], gravel: ['#513e2b', '#806345', '#ae8a5f'] }, surf: {} },
+  // (Mustafar: basalt is grey where it has weathered. At 2 % reflectance every gorge was a black hole beside the road)
+  magma: { land: { road: ['#1f1e1c', '#3a3835', '#5a5651'], wall: ['#2c2a28', '#5d5852', '#90887e'], ground: ['#1d1b1a', '#3b3734', '#605a54'], gravel: ['#24211f', '#4b4641', '#746c64'] }, surf: {} },
+  ashfall: { land: { road: ['#1f1e1c', '#3a3835', '#5a5651'], wall: ['#302d2b', '#615d58', '#97918a'], ground: ['#232120', '#47433f', '#6f6963'], gravel: ['#2a2725', '#534e49', '#7d766e'] }, surf: {} },
 };
 let own: (typeof COURSE_TONES)[string] | undefined;
 /** colour of the sand the wind lays over road and land of the course that is being built (render/desertFloor.ts), undefined outside the desert */

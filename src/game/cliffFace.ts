@@ -164,6 +164,11 @@ export interface Seam { x: number; z: number }
 /** points of a cross-section that belong to the rubble at its foot and to the lid on top, by the setting "Geometrie" */
 export const WALL_GRID: Record<number, readonly [foot: number, lid: number]> = { 1: [4, 4], 2: [7, 6], 3: [13, 9] };
 
+/** basalt: width of a column, how far its edge stands out, height of a storey (m), number of the set */
+const COLUMNS = [[7.4, 1.25, 19, 1], [2.5, 0.72, 10.5, 2]] as const;
+/** sulphur: distance of the gullies, their depth (m), number of the set (1 = the deep ones at the foot) */
+const GULLIES = [[11.5, 2.9, 1], [4.6, 1.15, 2], [1.9, 0.36, 3]] as const;
+
 /** The faces of the canyons as fine meshes in the material of the land, one per 300 m of wall, and the blocks that have come down from them. */
 export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, detail, faces, deal }: WallInput): Walls {
   const seams: Seam[] = [], LIFT = Math.max(7, plan.style.bed * 2.1), air = (x: number, z: number) => ceil(x, z, LIFT);
@@ -174,6 +179,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
   const spacing = (free: number, rock: boolean) => (rock ? NEAR : NEAR * (1 + 0.4 * ss(10, 24, free) + 0.55 * ss(26, 52, free) + 1.1 * ss(60, 150, free)));
   /** how much of a detail `size` metres wide rows `sp` metres apart can carry: finer than that it turns into folds */
   const fades = (sp: number, size: number) => 1 - ss(0.5, 1.05, sp / size);
+  const basalt = plan.land === 'basalt', wash = plan.land === 'badland';
   const share = (K: number) => Float64Array.from({ length: K }, (_, j) => (j === 0 ? 0.04 : j === K - 1 ? 0.955 : 0.04 + 0.915 * (j / (K - 1)))), fineFR = share(K0), farFR = share(Math.max(3, Math.min(5, K0 - 1)));
   for (const path of td.paths) for (const side of [-1, 1] as const) {
     const S = path.samples, n = S.length, sd = side > 0 ? 1 : 0, F = plan.foot[path.id][sd], seed = st.seed * 3 + path.id * 41 + sd * 17, R = Math.floor((n - 1) / step) + 1;
@@ -324,7 +330,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         const tip = openEnd(a), thin = tip > 60 ? 1 : ss(1, 34, tip + 15 * (valueNoise(a / 5.2, seed + 77) - 0.5)) ** 1.3;
         const little = Math.min(1.6, H * 0.02 + 0.5); // (and it never lies higher than the room at its foot allows: 17 m of it stood on 4 m beside a road, and where the room fell below 7 m the heap ended in one step)
         const heap = (rock ? little : Math.min(H * 0.42, H * st.talus * (0.45 + 1.25 * w(47, 1)) * (0.8 + 0.4 * w(13, 9)), little + Math.max(0, way - 4) * 0.8, cap) + bank * Math.max(0, Math.min(H * (0.5 + 0.4 * w(23, 31)), Math.max(0, way - 3) * 0.6))) * (0.03 + 0.97 * thin), run0 = heap * (1.15 + 0.5 * w(29, 2)), run1 = Math.min(run0 + out, Math.max(0.6, way - 3.5)), yF = base + heap, span = Math.max(1, yT - yF);
-        const s1 = yF + span * (0.26 + 0.3 * w(83, 3)), s2 = s1 + (yT - s1) * (0.42 + 0.34 * w(61, 4)), l1 = small * (1 - bank) * st.bench * (0.4 + 6.6 * w(57, 5) ** 2), l2 = small * (1 - bank) * st.bench * (0.3 + 5.6 * w(43, 6) ** 2), lean = 0.03 + 0.045 * w(37, 7);
+        const s1 = yF + span * (0.26 + 0.3 * w(83, 3)), s2 = s1 + (yT - s1) * (0.42 + 0.34 * w(61, 4)), l1 = small * (1 - bank) * st.bench * (0.4 + 6.6 * w(57, 5) ** 2), l2 = small * (1 - bank) * st.bench * (0.3 + 5.6 * w(43, 6) ** 2), lean = 0.03 + 0.045 * w(37, 7) + (wash ? 0.16 + 0.14 * w(71, 12) : 0); // (washed-out ground lies back, rock stands)
         const big = small * 5.2 * valueNoise(a / 39, seed * 0.37), fine1 = fades(sp, 1.25), fine2 = fades(sp, 3.9), fineV = fades(sp, 1.9), crackW = Math.max(0.26 + 0.6 * (1 - sharp), 0.62 * sp), crackD = Math.sqrt((0.26 + 0.6 * (1 - sharp)) / crackW), worn = Math.max(0.8, 1.1 * sp);
         const cellA = Math.floor(a / 170), hollow = h1(cellA * 4.7 + seed) < 0.5 && H > 26, ha = (cellA + 0.28 + 0.44 * h1(cellA * 2.1 + seed)) * 170, hwid = 9 + 13 * h1(cellA * 3.9 + seed), hhi = span * (0.3 + 0.34 * h1(cellA * 6.3 + seed)), hx = (a - ha) / hwid;
 
@@ -337,12 +343,23 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
           // the joint itself, and the corners of the blocks beside it, which are worn
           if (d < 2.3 * crackW) { const cr = s.crack[dl < dr ? i : i + 1] * (0.45 + 0.55 * sharp) * crackD * Math.exp(-((d / crackW) ** 2)); u += small * (cr * (0.6 + st.flute * 0.6) + 0.42 * (1 - ss(0, worn, d))); dark += cr * 0.3; }
           // hard beds stand out with a worn edge, soft ones are hollowed out below them
-          const so = soft[k] * (plan.glacial ? 0.3 : 1); /* (meltwater hollows no layer of ice out: with hollows the wall stood there like a row of frozen waves) */ if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
-          else u += (0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16) * (plan.glacial ? 0.3 : 1);
+          const so = soft[k] * (plan.glacial ? 0.3 : basalt ? 0.22 : 1); /* (meltwater hollows no layer of ice out: with hollows the wall stood there like a row of frozen waves) */ if (so > 0) { const v = so * (0.35 + 0.95 * valueNoise(a / 9.5, k * 1.7 + seed)) * Math.sqrt(Math.sin(Math.PI * Math.max(0.02, Math.min(0.98, fr)))); u += small * st.relief * v; dark += v * 0.16; }
+          else u += (0.2 * Math.exp(-fr / 0.07) + 0.26 * Math.exp(-(1 - fr) / 0.08) - 0.16) * (plan.glacial ? 0.3 : basalt ? 0.25 : 1);
           // ice breaks along slanting planes: two sets of them, each facet turned a little its own way
           if (plan.glacial) for (const [ka, ky, wide, deep] of [[0.82, 0.46, 9.4, 1.5], [0.9, -0.34, 5.1, 0.7]]) { const q = (a * ka + y * ky) / wide + 0.5 * valueNoise(a / 23, y / 19 + seed), n = Math.floor(q), f = q - n; u += small * deep * fades(sp, wide * 0.4) * ((h1(n * 5.7 + seed * 1.1 + wide) - 0.5) * (f - 0.5) * 2 + 0.5 * h1(n * 3.3 + seed + wide)); }
+          // basalt cools into columns: prisms with an edge towards the road, each stands out a little its own way and has broken off at a height of its own
+          if (basalt) for (const [wide, deep, tall, no] of COLUMNS) {
+            const f = fades(sp, wide * 0.46); if (f <= 0) continue; const q = (a + 1.5 * valueNoise(y / 23 + no * 7, seed * 0.31) * wide * 0.3) / wide + 0.4 * valueNoise(a / 43, seed + no * 3), n = Math.floor(q), e = Math.abs(q - n - 0.5) * 2;
+            const t0 = y / tall + 7 * h1(n * 2.7 + seed * 0.9 + no), m = Math.floor(t0), stump = h1(n * 5.3 + m * 9.1 + seed * 0.7 + no), lost = stump < 0.34 ? ss(stump * 1.5, stump * 1.5 + 0.05, t0 - m) * (0.5 + 1.1 * h1(n * 3.1 + m * 4.7 + no)) : 0;
+            u += small * f * deep * (e ** 1.7 + 0.75 * h1(n * 3.9 + seed * 1.3 + no) + lost); dark += f * (0.2 * e ** 5 + 0.1 * lost);
+          }
+          // rain runs down the sulphur in gullies: many small ones under the rim, they join on the way down into few deep ones, and between them stand rounded ribs
+          if (wash) for (const [wide, deep, no] of GULLIES) {
+            const f = fades(sp, wide * 0.3); if (f <= 0) continue; const where = no === 1 ? ss(0.95, 0.15, tt) : ss(0.1, 0.55, tt) * (1 - 0.5 * ss(0.85, 1, tt)), q = (a + 0.55 * wide * (valueNoise(y / (wide * 1.6) + no * 5, a / (wide * 5) + seed) - 0.5) * 2) / wide + 0.5 * valueNoise(a / (wide * 4.3), seed + no * 11), n = Math.floor(q), c = Math.abs(q - n - 0.3 - 0.4 * h1(n * 4.3 + seed + no));
+            const v = Math.exp(-((c / 0.2) ** 2)) * (0.45 + 0.75 * h1(n * 2.9 + seed * 1.7 + no)) * where; u += small * f * deep * v; dark += f * 0.17 * v;
+          }
           // blocks within a bed, laid like masonry: no two beds share their joints
-          const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); const laid = plan.glacial ? 0.3 : 1; /* (ice does not lie in courses like masonry) */ u += small * fb * (0.25 + 0.37 * sharp) * bh * bh * laid; if (be < 0.3) dark += 0.1 * fb * laid;
+          const bq = a / bw[k] + k * 0.618 + 0.55 * valueNoise(a / 6.3, k * 2.3), bn = Math.floor(bq), be = Math.min(bq - bn, 1 - bq + bn) * bw[k], bh = h1(bn * 3.71 + k * 17.3 + seed); const fb = fades(sp, bw[k] * 0.62); const laid = plan.glacial ? 0.3 : basalt ? 0.16 : wash ? 0.45 : 1; /* (ice does not lie in courses like masonry) */ u += small * fb * (0.25 + 0.37 * sharp) * bh * bh * laid; if (be < 0.3) dark += 0.1 * fb * laid;
           // a hollow the size of a house, arched under a hard bed
           if (hollow) { const hy = (y - yF) / hhi, q = 1 - hx * hx - hy * hy; if (q > 0) { const v = 6.4 * Math.sqrt(Math.min(1, q * 1.9)); u += v; dark += v * 0.05; } }
           const n1 = valueNoise(a / 1.25 + 3.1, y / 0.85 + seed), n2 = valueNoise(a / 3.9, y / 2.7 + seed + 9); u += (n1 - 0.5) * 0.3 * sharp * fine1 + (n2 - 0.5) * (0.2 + 0.35 * sharp) * fine2;

@@ -29,6 +29,15 @@ export const KARST = {
 export const GLACIAL = {
   S: [2.5, 42, 0, 0.5], G: [9, 34, 0, 0.6], T: [25, 23, 0, 0.55], V: [54, 19, 0, 0.5], B: [150, 15, 0, 0.3], A: [126, 13, 0, 0.12], D: [150, 15, 44, 0.22], O: [230, 7, 0, 0.3],
 } satisfies Record<Kind, Cut>;
+/** Sulphur badlands over a field of methane (Malastare, 2027-01-01, plan step 2S): broad steps that rain has washed into gullies. Low on purpose: the
+ *  columns and torches of the works stand above the rim, and a driver always sees where the next fire burns. An abyss reaches down to the methane. */
+export const BADLAND = {
+  S: [2.6, 36, 0, 0.5], G: [10, 31, 0, 0.6], T: [24, 25, 0, 0.6], V: [56, 23, 0, 0.5], B: [165, 25, 0, 0.35], A: [132, 18, 0, 0.14], D: [150, 19, 42, 0.25], O: [235, 13, 0, 0.35],
+} satisfies Record<Kind, Cut>;
+/** A field of lava that has cooled into columns and split open (Mustafar, 2027-01-01, plan step 2S). The deep places end in the sea of lava. */
+export const BASALT = {
+  S: [2.5, 64, 0, 0.5], G: [9, 53, 0, 0.6], T: [24, 41, 0, 0.55], V: [52, 40, 0, 0.5], B: [150, 45, 0, 0.3], A: [128, 30, 0, 0.12], D: [150, 36, 56, 0.22], O: [230, 20, 0, 0.3],
+} satisfies Record<Kind, Cut>;
 /** `peak`: height of a summit over the band of rock, m · `spur`: height of the ribs that run down from it · `width`: distance from one summit to the
  *  next · `run`: metres behind the band at which half of the height is reached */
 export interface Alps { peak: number; spur: number; width: number; run: number }
@@ -40,7 +49,8 @@ export type Stretch = readonly [at: number, left: Kind, right: Kind];
  *  `joint`: width of a pillar between two joints, m */
 export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; joint: number; seed: number }
 
-export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alps; karst?: true; glacial?: true }> = {
+export type Land = 'badland' | 'basalt';
+export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alps; karst?: true; glacial?: true; land?: Land }> = {
   // a river has cut this one: broad steps, long fans of rubble, two basins of salt and sand between the gorges
   boonta: { style: { bed: 3.1, bench: 1.15, talus: 0.24, flute: 0.7, relief: 1, notch: 0.5, joint: 9.5, seed: 11 }, stretches: [
     [0, 'A', 'A'], [0.022, 'V', 'T'], [0.05, 'T', 'V'], [0.086, 'G', 'G'], [0.105, 'S', 'S'], [0.2, 'T', 'G'], [0.215, 'S', 'S'], [0.276, 'G', 'D'], [0.305, 'D', 'T'], [0.33, 'D', 'D'], [0.363, 'T', 'T'],
@@ -87,6 +97,30 @@ export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alp
     [0.305, 'G', 'V'], [0.325, 'T', 'S'], [0.345, 'B', 'G'], [0.375, 'V', 'T'], [0.4, 'D', 'D'], [0.425, 'T', 'S'], [0.44, 'D', 'V'], [0.458, 'G', 'G'], [0.475, 'S', 'S'], [0.49, 'D', 'T'], [0.505, 'S', 'S'], [0.59, 'V', 'D'], [0.612, 'D', 'D'],
     [0.635, 'S', 'T'], [0.65, 'G', 'V'], [0.67, 'T', 'B'], [0.695, 'D', 'D'], [0.7125, 'S', 'S'], [0.74, 'G', 'V'], [0.755, 'D', 'T'], [0.775, 'S', 'G'], [0.785, 'S', 'S'], [0.8, 'S', 'V'], [0.815, 'V', 'D'], [0.83, 'S', 'S'], [0.845, 'B', 'G'],
     [0.87, 'S', 'V'], [0.885, 'G', 'T'], [0.905, 'D', 'D'], [0.925, 'V', 'B'], [0.95, 'T', 'V'], [0.97, 'G', 'T'], [0.985, 'A', 'A']] },
+  // downhill through washed-out sulphur: terraces at the fast parts, gullies close in at the elbows, two lakes of methane and the deep cut of the old mine
+  malastare: { land: 'badland', style: { bed: 2.2, bench: 1.9, talus: 0.3, flute: 0.55, relief: 0.9, notch: 0.72, joint: 10.5, seed: 331 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'V', 'T'], [0.042, 'T', 'V'], [0.058, 'G', 'T'], [0.068, 'V', 'V'], [0.078, 'D', 'D'], [0.096, 'T', 'G'], [0.106, 'G', 'S'], [0.118, 'S', 'S'], [0.166, 'G', 'G'], [0.176, 'S', 'S'], [0.198, 'T', 'V'], [0.215, 'V', 'T'],
+    [0.235, 'D', 'V'], [0.264, 'G', 'D'], [0.305, 'T', 'V'], [0.322, 'G', 'T'], [0.338, 'D', 'D'], [0.368, 'V', 'T'], [0.395, 'T', 'G'], [0.408, 'D', 'V'], [0.437, 'T', 'T'], [0.452, 'B', 'B'], [0.503, 'S', 'S'], [0.536, 'T', 'V'], [0.555, 'G', 'T'],
+    [0.574, 'S', 'S'], [0.606, 'T', 'G'], [0.625, 'V', 'T'], [0.645, 'B', 'B'], [0.692, 'V', 'T'], [0.706, 'D', 'D'], [0.722, 'G', 'T'], [0.742, 'T', 'V'], [0.762, 'V', 'G'], [0.778, 'D', 'T'], [0.8, 'T', 'G'], [0.815, 'G', 'V'], [0.835, 'V', 'T'],
+    [0.856, 'T', 'V'], [0.868, 'S', 'S'], [0.898, 'G', 'T'], [0.912, 'V', 'V'], [0.932, 'T', 'G'], [0.945, 'A', 'A'], [0.968, 'V', 'T'], [0.984, 'A', 'A']] },
+  // round the derby: the same rock, older and more worn; over the roofs of the works on bridges, down to the lake and through the swamp
+  methane: { land: 'badland', style: { bed: 1.8, bench: 2.5, talus: 0.36, flute: 0.4, relief: 1.1, notch: 0.8, joint: 8.2, seed: 367 }, stretches: [
+    [0, 'A', 'A'], [0.022, 'T', 'V'], [0.04, 'V', 'T'], [0.06, 'G', 'V'], [0.078, 'D', 'D'], [0.106, 'V', 'T'], [0.125, 'T', 'V'], [0.139, 'D', 'D'], [0.166, 'T', 'T'], [0.18, 'G', 'V'], [0.189, 'S', 'S'], [0.264, 'B', 'B'], [0.302, 'V', 'T'],
+    [0.312, 'D', 'G'], [0.33, 'G', 'T'], [0.348, 'T', 'V'], [0.361, 'S', 'S'], [0.384, 'V', 'G'], [0.398, 'T', 'T'], [0.41, 'S', 'S'], [0.436, 'T', 'V'], [0.452, 'V', 'T'], [0.465, 'D', 'D'], [0.48, 'V', 'T'], [0.492, 'T', 'G'], [0.508, 'G', 'T'],
+    [0.528, 'D', 'D'], [0.549, 'T', 'G'], [0.56, 'S', 'S'], [0.588, 'V', 'T'], [0.606, 'T', 'V'], [0.624, 'B', 'V'], [0.645, 'V', 'V'], [0.66, 'T', 'S'], [0.678, 'S', 'S'], [0.701, 'G', 'T'], [0.718, 'V', 'V'], [0.729, 'D', 'D'], [0.745, 'B', 'B'],
+    [0.79, 'T', 'V'], [0.808, 'V', 'T'], [0.826, 'V', 'V'], [0.845, 'T', 'G'], [0.858, 'S', 'S'], [0.884, 'G', 'T'], [0.898, 'D', 'D'], [0.926, 'S', 'V'], [0.955, 'G', 'T'], [0.968, 'A', 'A']] },
+  // into the crater and out again: between the works in wide valleys, across the lake of lava, through the long cleft and over the sea of lava on bridges
+  magma: { land: 'basalt', style: { bed: 5.4, bench: 0.75, talus: 0.17, flute: 0.95, relief: 0.62, notch: 0.34, joint: 12.5, seed: 401 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'T', 'V'], [0.034, 'G', 'T'], [0.05, 'T', 'S'], [0.074, 'V', 'S'], [0.096, 'V', 'T'], [0.108, 'B', 'B'], [0.186, 'T', 'V'], [0.2, 'G', 'T'], [0.218, 'V', 'G'], [0.231, 'G', 'V'], [0.246, 'T', 'V'], [0.262, 'V', 'T'],
+    [0.277, 'D', 'D'], [0.29, 'G', 'G'], [0.299, 'S', 'S'], [0.33, 'G', 'S'], [0.345, 'S', 'G'], [0.36, 'G', 'S'], [0.378, 'S', 'S'], [0.392, 'S', 'G'], [0.412, 'G', 'S'], [0.43, 'S', 'G'], [0.446, 'G', 'S'], [0.458, 'V', 'T'], [0.472, 'B', 'V'],
+    [0.5, 'D', 'D'], [0.518, 'V', 'B'], [0.537, 'S', 'S'], [0.568, 'T', 'G'], [0.577, 'S', 'S'], [0.614, 'S', 'V'], [0.637, 'G', 'D'], [0.648, 'D', 'D'], [0.678, 'T', 'V'], [0.698, 'V', 'T'], [0.714, 'G', 'V'], [0.727, 'D', 'D'], [0.78, 'T', 'V'],
+    [0.797, 'G', 'T'], [0.815, 'V', 'G'], [0.833, 'T', 'V'], [0.847, 'S', 'S'], [0.914, 'G', 'T'], [0.926, 'T', 'S'], [0.94, 'V', 'T'], [0.96, 'T', 'V'], [0.978, 'A', 'A']] },
+  // down the flank of the mountain: ash on the steps, one long fall of the land, bridges over lava, the lake at the bottom and the cleft to the finish
+  ashfall: { land: 'basalt', style: { bed: 4.7, bench: 1.25, talus: 0.25, flute: 0.8, relief: 0.75, notch: 0.45, joint: 10.5, seed: 443 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'V', 'T'], [0.036, 'T', 'V'], [0.049, 'D', 'D'], [0.074, 'S', 'G'], [0.088, 'S', 'S'], [0.12, 'T', 'V'], [0.136, 'V', 'T'], [0.154, 'T', 'V'], [0.168, 'G', 'T'], [0.184, 'T', 'V'], [0.2, 'V', 'G'], [0.21, 'S', 'S'],
+    [0.284, 'S', 'V'], [0.3, 'G', 'S'], [0.312, 'D', 'D'], [0.33, 'T', 'G'], [0.346, 'D', 'D'], [0.396, 'V', 'T'], [0.412, 'B', 'V'], [0.438, 'V', 'B'], [0.46, 'T', 'V'], [0.478, 'G', 'T'], [0.489, 'D', 'D'], [0.51, 'V', 'G'], [0.53, 'T', 'V'],
+    [0.55, 'G', 'T'], [0.565, 'T', 'G'], [0.58, 'V', 'T'], [0.594, 'G', 'V'], [0.606, 'S', 'V'], [0.628, 'S', 'T'], [0.646, 'B', 'B'], [0.714, 'T', 'G'], [0.732, 'V', 'T'], [0.75, 'D', 'V'], [0.768, 'G', 'T'], [0.786, 'T', 'G'], [0.797, 'S', 'S'],
+    [0.822, 'V', 'T'], [0.845, 'T', 'V'], [0.862, 'G', 'T'], [0.874, 'S', 'S'], [0.9, 'V', 'S'], [0.917, 'S', 'S'], [0.957, 'G', 'T'], [0.968, 'V', 'V'], [0.976, 'A', 'A']] },
 };
 
 /** what lies on a side (0 left, 1 right) of the main road at a share of the course, undefined = the course has no plan */

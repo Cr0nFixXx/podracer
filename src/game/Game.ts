@@ -75,6 +75,7 @@ import type { NetMsg } from '../net/lobby';
 import type { RelayMsg } from '../net/client';
 
 const ZERO = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const NO_GLOW = new THREE.Color(0, 0, 0);
 const NO_KEYS: ReadonlySet<string> = new Set<string>();
 /** the world sound of a view that plays only its own pod (splitscreen: view 2) */
 const QUIET_WORLD: WorldAudioState = { themeId: '', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0 };
@@ -175,7 +176,7 @@ export class Game {
   fog!: ReturnType<typeof applyAtmosphere>;
   headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
-  private gorgeNow = 0; private gorgeAt = -1e9; private readonly rockTone = new THREE.Color(1, 1, 1); private readonly tmpGlow = new THREE.Color(); private readonly hemiSky = new THREE.Color();
+  private gorgeNow = 0; private gorgeAt = -1e9; private readonly rockTone = new THREE.Color(1, 1, 1); private readonly tmpGlow = new THREE.Color(); private readonly hemiSky = new THREE.Color(); private readonly hemiLow = new THREE.Color();
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
   private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0; private fogFloor = 0; private windAz = 0;
   private mistNow: { picker: FogPicker; wx: number; wz: number; edge: number } | null = null;
@@ -1420,7 +1421,7 @@ export class Game {
       if (this.photos) { this.feedSky(s, dt); this.fog.color.value.lerp(this.photos.horizon, 0.6); if ((this.bakeWait -= dt) <= 0 && this.rebake?.(s.lum)) this.bakeWait = 0.5; } this.fog.sunColor.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S);
       this.fog.density.value = s.dens / this.profile.gfx.drawDistance * (this.profile.gfx.engine === 'next' ? this.profile.gfx.haze ?? 1 : 1); this.fog.volFog.value = s.volFog;
       this.sun.color.setRGB(s.sun[0], s.sun[1], s.sun[2], S); this.sunBaseI = s.sunI;
-      this.hemi.color.setRGB(s.hemiS[0], s.hemiS[1], s.hemiS[2], S); this.hemiSky.copy(this.hemi.color); this.hemi.groundColor.setRGB(s.hemiG[0], s.hemiG[1], s.hemiG[2], S);
+      this.hemi.color.setRGB(s.hemiS[0], s.hemiS[1], s.hemiS[2], S); this.hemiSky.copy(this.hemi.color); this.hemi.groundColor.setRGB(s.hemiG[0], s.hemiG[1], s.hemiG[2], S); this.hemiLow.copy(this.hemi.groundColor);
       this.renderer.toneMappingExposure = s.exp; this.envI = 0.85 * Math.max(0.05, Math.min(1.3, s.lum / this.envLum));
       this.setSunDir(s.dir[0], s.dir[1], s.dir[2]);
       e.rain = s.rain; e.lightning = s.lightning; e.wind = s.wind; e.flare = s.flare; e.dark = s.dark; e.gustAmt = s.gustAmt; e.volFog = s.volFog; e.grip = s.grip;
@@ -1685,7 +1686,8 @@ export class Game {
         if (this.world.gorge) { // blue light on yellow sand made green sand: the sky keeps its strength and takes on the colour of the rock
           const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; this.hemi.color.copy(this.hemiSky).lerp(this.tmpGlow.copy(this.rockTone).multiplyScalar(lum(this.hemiSky) / Math.max(0.03, lum(this.rockTone))), 0.72 * this.gorgeNow);
         }
-        if (this.gorgeNow > 0.002) this.room.gorgeLight.value.copy(this.rockTone).multiplyScalar(this.sunBaseI * (0.1 + 0.16 * Math.max(0, this.sunDir.y)) / Math.max(0.2, this.scene.environmentIntensity)).add(this.tmpGlow.copy(this.hemiSky).multiply(this.rockTone).multiplyScalar(0.5));
+        const melt = this.world.gorgeGlow; if (melt) this.hemi.groundColor.copy(this.hemiLow).lerp(melt, 0.9 * this.gorgeNow); // (Mustafar: the floor of a gorge is the brightest thing in it)
+        if (this.gorgeNow > 0.002) this.room.gorgeLight.value.copy(this.rockTone).multiplyScalar(this.sunBaseI * (0.1 + 0.16 * Math.max(0, this.sunDir.y)) / Math.max(0.2, this.scene.environmentIntensity)).add(this.tmpGlow.copy(this.hemiSky).multiply(this.rockTone).multiplyScalar(0.5)).add(this.tmpGlow.copy(melt ?? NO_GLOW).multiplyScalar(0.55));
       }
       this.room.update(!fly && p.upper ? null : { samples: S, closed: q === this.td.main }, i, a && b ? Math.max(0.5, Math.hypot(b.x - a.x, b.z - a.z)) : 2, this.scene.environmentIntensity);
     }

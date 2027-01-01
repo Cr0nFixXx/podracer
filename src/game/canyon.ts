@@ -4,7 +4,7 @@
 // basins and ledges with an abyss on one side. A plan per course says what a stretch is on its left and on its right (`PLANS`); the
 // terrain (`terrain.ts`) cuts the coarse shape, `canyonWalls` (cliffFace.ts) lays the face in front of it: talus, benches, joints, overhanging beds.
 // Collision and racing line keep the borders the track builder knows (`wallL` / `wallR`): rock only ever stands behind them.
-import { ALPINE, CUTS, GLACIAL, KARST, PLANS, type Alps, type Kind, type RockStyle, type Stretch } from './cuts';
+import { ALPINE, BADLAND, BASALT, CUTS, GLACIAL, KARST, PLANS, type Alps, type Kind, type Land, type RockStyle, type Stretch } from './cuts';
 import { coursePlaces } from './courses';
 import type { River } from './riverCourse';
 import { wander } from './wander';
@@ -14,7 +14,7 @@ import type { Sample, TrackData } from './trackBuilder';
 export type { Alps, RockStyle } from './cuts';
 
 /** part of the key under which the browser keeps the worked-out land: raise it whenever the shape of the canyons changes */
-export const CANYON_REV = 12;
+export const CANYON_REV = 13;
 
 /** High mountains are pushed together, not laid down: their beds are bent into chevrons, they climb and fall by up to forty degrees. Level beds made every
  *  wall of Ando Prime a canyon of the desert in grey (issue #37). `amp`: height of a fold, m · `long`: from one ridge to the next, m · `turn`: across which
@@ -46,9 +46,11 @@ export class CanyonPlan {
   /** what `ask` found */
   F = 0; D = 0;
 
-  constructor(readonly td: TrackData, readonly style: RockStyle, stretches: Stretch[], edgeDist: (x: number, z: number) => number, /** mountains instead of a plateau */ readonly alps?: Alps, /** towers of limestone on it */ readonly karst = false, /** an ice cap on it */ readonly glacial = false) {
+  constructor(readonly td: TrackData, readonly style: RockStyle, stretches: Stretch[], edgeDist: (x: number, z: number) => number, /** mountains instead of a plateau */ readonly alps?: Alps, /** towers of limestone on it */ readonly karst = false, /** an ice cap on it */ readonly glacial = false, /** washed-out sulphur, or a field of basalt */ readonly land?: Land) {
     const river = (this.river = td.river ?? null);
     const main = td.main, M = main.samples.length, places = coursePlaces(td);
+    // an abyss of these two worlds ends in what fills them: lava, methane. As deep as that lies below the road, a cliff in reason
+    const sea = land ? td.bounds.minY - (land === 'basalt' ? 8 : 12) - 6 : 0, deepest = land === 'basalt' ? 100 : 72;
     const kindAt = (f: number, side: 0 | 1): Kind => { let k: Kind = stretches[0][1 + side as 1 | 2]; for (const q of stretches) if (f >= q[0]) k = q[1 + side as 1 | 2]; return k; };
     for (const path of td.paths) {
       const S = path.samples, n = S.length, feet: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], falls: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)], high = new Float32Array(n), bay = bays(path);
@@ -56,13 +58,13 @@ export class CanyonPlan {
       for (const sd of [0, 1] as const) {
         const side = sd ? 1 : -1, foot = feet[sd], fall = falls[sd], room = new Float32Array(n).fill(400), seed = this.style.seed + path.id * 31 + sd * 7;
         for (let i = 0; i < n; i++) {
-          const q = S[i], kind: Kind = path === main ? kindAt(i / M, sd) : path.alt === 'gorge' ? 'S' : 'G', [F, H, down, vary] = (alps ? ALPINE : karst ? KARST : glacial ? GLACIAL : CUTS)[kind], s = i * 2, rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL;
+          const q = S[i], kind: Kind = path === main ? kindAt(i / M, sd) : path.alt === 'gorge' ? 'S' : 'G', [F, H, down, vary] = (alps ? ALPINE : karst ? KARST : glacial ? GLACIAL : land === 'badland' ? BADLAND : land === 'basalt' ? BASALT : CUTS)[kind], s = i * 2, rock = sd ? q.hR > 0 && !q.rockR : q.hL > 0 && !q.rockL;
           // the foot wanders in long bays and short ones, and here and there a side valley opens
           let f = F * (1 + vary * (1.5 * (wander(s / 88, seed) - 0.5) + 0.9 * (wander(s / 31, seed + 3) - 0.5)));
           const cell = Math.floor(s / 270), mid = (cell + 0.22 + 0.56 * h1(cell * 3.7 + seed)) * 270, wide = 13 + 17 * h1(cell * 1.9 + seed), k = Math.max(0, 1 - Math.abs(s - mid) / wide);
           if (!rock && kind !== 'S' && down === 0 && h1(cell * 5.3 + seed * 1.7) < this.style.notch) f += (34 + 46 * h1(cell * 2.3 + seed)) * k * k * (3 - 2 * k);
           if (q.lake) f = Math.max(f, ((sd ? q.lakeR : q.lakeL) ?? 0) + 46);
-          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down; high[i] += H / 2;
+          foot[i] = Math.log(Math.max(rock ? 0.6 : 1.4, f)); fall[i] = q.lake && !down ? 0 : down && land ? Math.max(down, Math.min(deepest, q.y - sea)) : down; high[i] += H / 2;
           if (i % 4 === 0) {
             // ground that something else is built on stays open, and the ridge to the next road keeps its own half
             for (let d = 6; d < 150; d += 8) { const x = q.x + q.rx * side * (q.hw + d), z = q.z + q.rz * side * (q.hw + d); if (edgeDist(x, z) < d * 0.74 - 2) { room[i] = d; break; } }
@@ -94,9 +96,11 @@ export class CanyonPlan {
   highOf(s: Sample) { const w = this.where.get(s); return w ? this.high[w[0]][w[1]] : 55; }
 }
 
-export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist, p.alps, !!p.karst, !!p.glacial) : null; }
+export function canyonPlan(td: TrackData, edgeDist: (x: number, z: number) => number): CanyonPlan | null { const p = PLANS[td.def?.id]; return p ? new CanyonPlan(td, p.style, p.stretches, edgeDist, p.alps, !!p.karst, !!p.glacial, p.land) : null; }
 export const hasCanyon = (id: string | undefined) => !!(id && PLANS[id]);
 export const isAlpine = (id: string | undefined) => !!(id && PLANS[id]?.alps);
+/** sulphur or basalt, undefined = neither */
+export const landOfCourse = (id: string | undefined): Land | undefined => (id ? PLANS[id]?.land : undefined);
 /** courses whose gates, signs, bridges and buildings are a set of their own from Blender (hochland.py, urwald.py) */
 export const ownKit = (id: string | undefined) => isAlpine(id) || !!(id && PLANS[id]?.karst);
 

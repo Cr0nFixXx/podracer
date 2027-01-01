@@ -11,7 +11,7 @@ import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, use
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { butte, landRim } from './landRim';
-import { isAlpine, ownKit } from './canyon';
+import { isAlpine, landOfCourse, ownKit } from './canyon';
 import { wallDrifts } from './wallDrifts';
 import { canyonWalls, crag, type Walls } from './cliffFace';
 import { riverGeometry, riverMaterial } from './river';
@@ -120,6 +120,7 @@ export interface World {
   group: THREE.Group;
   heightAt: (x: number, z: number) => number;
   /** how closely the walls of a canyon stand round a place of a course, 0 … 1 (only the desert has any) */ gorge?: (path: number, idx: number) => number;
+  /** light that the walls of a gorge get from below (Mustafar: from the melt, as it comes back from smoke and stone) */ gorgeGlow?: THREE.Color;
   update: (t: number, cam?: THREE.Vector3, pods?: PodPos[], look?: Look) => void;
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
   view: (cam: THREE.Vector3, look?: Look) => void;
@@ -1129,7 +1130,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
   const cut = field.canyon, gorge = cut ? (path: number, idx: number) => { const f = cut.foot[path], S = td.paths[path]?.samples; if (!f || !S) return 0; const i = Math.max(0, Math.min(S.length - 1, idx)), near = (d: number) => 1 - Math.max(0, Math.min(1, (d - 6) / 74)); return 0.34 + (S[i].bridge ? 0 : 0.33 * (near(f[0][i]) + near(f[1][i]))); } : undefined; // (sunlit sand and dust in the air: out in the open a third is left)
   return {
-    gorge,
+    gorge, gorgeGlow: landOfCourse(td.def.id) === 'basalt' ? new THREE.Color(0.34, 0.215, 0.135) : undefined,
     breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, setPixel: (a: number) => { levels.pixel = a; }, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
@@ -2249,7 +2250,7 @@ function scatterDecor(
       // Rock of the world's own making (rockField.ts, plan step 2B): eight stones, eight towers, four tables, each once per view.
       case 'rocks': rocksOf('stone', 480, 8, 320, 1.5, 7.2, { foot: 1.3, sink: 0.12, tilt: 0.34 }); break;
       case 'lavaRocks': rocksOf('stone', 480, 8, 420, 2, 12.5, { foot: 1.3, sink: 0.14, tilt: 0.34 }); break;
-      case 'spires': if (theme.id === 'desert' || theme.id === 'mesa') { rocksOf('tower', 26, 150, 1100, 13, 30, { sink: 0.02, scaleY: [0.9, 1.5], rubble: 16 }); break; } rocksOf('tower', 160, 40, 920, 8, 22, { sink: 0.02, scaleY: [0.8, 1.35], rubble: 11 }); break;
+      case 'spires': if (theme.id === 'desert' || theme.id === 'mesa') { rocksOf('tower', 26, 150, 1100, 13, 30, { sink: 0.02, scaleY: [0.9, 1.5], rubble: 16 }); break; } rocksOf('tower', landOfCourse(td.def.id) === 'basalt' ? 12 : landOfCourse(td.def.id) ? 42 : 160, landOfCourse(td.def.id) ? 70 : 40, 920, 8, 22, { sink: 0.02, scaleY: [0.8, 1.35], rubble: 11 }); break; // (a hundred and sixty of them were the skyline of two worlds: between walls a few are enough)
       case 'mesas': rocksOf('table', 64, 170, 2200, 58, 175, { sink: 0.02, scaleY: [0.75, 1.4], rubble: 14 }); break;
       // Nothing grows on Tatooine (client, 26 Dec 2026). The dice that set 280 cacti here are still thrown: whatever is placed after them keeps its spot.
       case 'bare': for (let v = 0; v < 2; v++) place(NONE, PLAIN, 140, 10, 300, 0.8, 1.65, { foot: 1.5, keepDry: true, nothing: true }); break;

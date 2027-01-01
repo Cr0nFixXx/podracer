@@ -229,6 +229,15 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   };
   /** what the rain has left of a plateau of limestone: towers with steep sides, thirty to seventy metres high, close together here and far apart there */
   const tower = (x: number, z: number) => sstep(0.5, 0.64, vnoise(x / 92 + 3.3, z / 92 - 7.1) * 0.7 + vnoise(x / 37 - 2.4, z / 37 + 5.8) * 0.3) * (30 + 42 * vnoise(x / 230 + 9.2, z / 230 + 1.4));
+  /** the badlands of Malastare: sharp ridges between washed-out gullies, higher the further back. `u` = metres behind the wall */
+  const mounds = (x: number, z: number, u: number) => { if (u <= 0) return 0; const a = 1 - Math.abs(2 * valueNoise(x / 83 + 5.3, z / 83 - 2.7) - 1), b = 1 - Math.abs(2 * valueNoise(x / 29 - 1.9, z / 29 + 8.1) - 1); return sstep(4, 90, u) * (15 * a * a + 5.5 * b * b * a) + 13 * sstep(120, 420, u) * a; };
+  /** the lava field of Mustafar: cones of cinders with a crater, here and there in rows along a crack */
+  const cones = (x: number, z: number, u: number) => {
+    if (u <= 12) return 0; let y = 0; const C = 310, cx = Math.floor(x / C), cz = Math.floor(z / C), h = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = (cx + i) * 37.3 + (cz + j) * 91.7; if (h(k) > 0.46) continue; const R = 62 + 78 * h(k + 1.3), px = (cx + i + 0.24 + 0.52 * h(k + 2.1)) * C, pz = (cz + j + 0.24 + 0.52 * h(k + 3.7)) * C, d = Math.hypot(x - px, z - pz) / R; if (d >= 1) continue;
+      const rim = 0.17, H = R * 0.56, q = d < rim ? (1 - rim) ** 1.2 - (rim - d) * 1.5 : (1 - d) ** 1.2; y = Math.max(y, H * q * (0.93 + 0.14 * valueNoise(x / 13, z / 13))); }
+    return y * sstep(12, 80, u);
+  };
   /** the ice cap of Ilum (`glacial`): its rim is broken into blocks, pressure has pushed up ridges, and far out dark peaks stand in it. `u` = metres behind the wall */
   const cap = (x: number, z: number, u: number) => {
     const rim = 1 - sstep(10, 95, u), block = sstep(0.5, 0.57, vnoise(x / 15 + 4.4, z / 15 - 1.9) * 0.68 + vnoise(x / 6.3 - 8.1, z / 6.3 + 2.2) * 0.32) * (4 + 7 * vnoise(x / 41 - 3.7, z / 41 + 6.6)) * rim;
@@ -270,13 +279,13 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
       fl += (dw - 0.25) * 7.5 * dune - wadi * 2.6;
       // In the mountains and in the forest people live beside the road, and half of their houses stood behind a wave of the ground four metres high: the
       // tracks looked empty (user, issue #48). What a driver looks across from his seat stays below that line, a wave is only hinted at there
-      if (alps || canyon.karst || canyon.glacial) { const line = s.y + s.ramp - Math.max(-s.hw, Math.min(s.hw, latS)) * s.bank + 0.6 + Math.max(0, out - 20) * 0.11, over = fl - line; if (over > 0) fl = line + over * 0.16; }
+      if (alps || canyon.karst || canyon.glacial || canyon.land) { const line = s.y + s.ramp - Math.max(-s.hw, Math.min(s.hw, latS)) * s.bank + 0.6 + Math.max(0, out - 20) * 0.11, over = fl - line; if (over > 0) fl = line + over * 0.16; }
       const a0 = lakeOut + (plate ? 1 : 6) + 10 * n2, gone = D > 0.5 ? sstep(a0, a0 + 12 + 14 * n1, e) : 0; fl -= gone * (D + n2 * 8);
       const heap = (5 + 12 * n2) * Math.min(1, Math.max(0, F - 9) / 24), fan = heap > 0.4 ? sstep(Math.max(6, F - heap * 1.9), F + 5, e) : 0; // (rubble never reaches the road)
       fl += heap * Math.pow(fan, 1.4);
       const river = canyon.river, wet = !!river && river.ask(s, latS, (x - s.x) * s.tx + (z - s.z) * s.tz); if (wet) fl = river!.dig(e, fl, n2);
       const hard = latS >= 0 ? (s.hR > 0 && !s.rockR ? s.hR : 0) : s.hL > 0 && !s.rockL ? s.hL : 0, k = sstep(F + wallGap, F + wallGap + WALL_RISE, e);
-      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : canyon.karst ? (n2 - 0.5) * 8 + tower(x, z) : canyon.glacial ? (n2 - 0.5) * 5 + cap(x, z, e - F - wallGap) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
+      const top = Math.max(rg + regAt(x, z, regHigh) + (fbm(x * 0.0019 + 9.3, z * 0.0019 + 2.1, 3) - 0.5) * 30 + (alps ? (n2 - 0.5) * 7 + mountain(x, z, e - F - wallGap) : canyon.karst ? (n2 - 0.5) * 8 + tower(x, z) : canyon.glacial ? (n2 - 0.5) * 5 + cap(x, z, e - F - wallGap) : canyon.land === 'badland' ? (terrace(n2, 4) - 0.5) * 11 + mounds(x, z, e - F - wallGap) : canyon.land === 'basalt' ? (n2 - 0.5) * 7 + cones(x, z, e - F - wallGap) : (terrace(n2, 3) - 0.5) * 9), hard ? s.y + Math.min(hard, 24) * (1 - sstep(F + 40, F + 140, e)) : -1e9);
       let h = fl + Math.max(0, top - fl) * k;
       if (writeSplat) {
         splat.g = Math.max((1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88, sstep(0.52, 0.76, n2) * 0.72, wadi * 0.8, fan * (1 - k) * 0.75);

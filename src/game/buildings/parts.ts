@@ -12,12 +12,15 @@ export const STEEL = stuff(0x8b9096, 0.42, 1), DARK = stuff(0x3a3d42, 0.55, 1), 
 export const WARM = stuff(0xffc98a, 0.5, 4, 0), COOL = stuff(0xbfe6ff, 0.5, 4, 0), GO = stuff(0xffffff, 0.5, 4, 1), ALARM = stuff(0xff8a1e, 0.5, 4, 2), FIRE = stuff(0xff7a26, 0.5, 4, 3), SIGN = stuff(0xffffff, 0.6, 5);
 
 export interface Seat { x: number; y: number; z: number; yaw: number; stand: boolean }
-export interface Clad { /** plates of the wall, picked by chance */ tints: Mat[]; /** largest plate, m */ big?: number; gap?: number; /** share of plates that carry something */ things?: number; /** which sides: +x -x +z -z top */ sides?: string; thick?: number }
+export interface Clad { /** plates of the wall, picked by chance */ tints: Mat[]; /** largest plate, m */ big?: number; gap?: number; /** share of plates that carry something */ things?: number; /** which sides: +x -x +z -z top */ sides?: string; thick?: number; /** plates up to this far apart belong together and share one colour, a few have been replaced (m). Without it every plate has a colour of its own */ field?: number }
 
 export class Works extends Kit {
   /** sails, flags and tents: drawn from both sides, moved by the wind */ readonly cloth: Kit; readonly seats: Seat[] = []; readonly fine: boolean;
   constructor(q: number, readonly dice: Dice) { super(q); this.cloth = new Kit(q); this.fine = q >= 0.6; }
   pick<T>(l: T[]): T { return l[Math.floor(this.dice() * l.length) % l.length]; }
+  /** One of `l` for a place on a wall. Plates of one field came from one batch; about one in nine has been replaced since. Takes one throw of the dice, as
+   *  `pick` does, so that nothing behind it moves. (Each plate with a colour of its own made a mosaic of every tower on Mustafar and the moon, 2027-01-01) */
+  batch<T>(l: T[], u: number, v: number, field?: number): T { const d = this.dice(); if (!field || d < 0.11) return l[Math.floor((field ? d / 0.11 : d) * l.length) % l.length]; const s = Math.sin(Math.floor(u / field + 0.35 * Math.sin(v / field * 2.1)) * 127.1 + Math.floor(v / (field * 0.72) + 0.3 * Math.sin(u / field * 1.7)) * 311.7 + 5.3) * 43758.5453; return l[Math.floor((s - Math.floor(s)) * l.length) % l.length]; }
 
   // ---- axes: `up` for turned shapes (a = height), `rise` for extruded ones (z = height)
   up(x: number, y: number, z: number) { return this.at(x, y, z, PI / 2, 0, 0); }
@@ -63,7 +66,7 @@ export class Works extends Kit {
     const face = (dx: number, dz: number, turn: number, W: number) => {
       this.at(dx, 0, dz, 0, turn, 0); const cut = (x0: number, y0: number, x1: number, y1: number) => {
         const a = x1 - x0, b = y1 - y0; if (a > big || b > big * 0.8 || ((a > big * 0.6 || b > big * 0.5) && this.dice() < 0.4)) { const t = 0.34 + this.dice() * 0.32; if (a / big > b / (big * 0.8)) { cut(x0, y0, x0 + a * t, y1); cut(x0 + a * t, y0, x1, y1); } else { cut(x0, y0, x1, y0 + b * t); cut(x0, y0 + b * t, x1, y1); } return; }
-        const t = t0 * (0.6 + this.dice() * 0.9), pw = a - gap, ph = b - gap, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; if (pw < 0.12 || ph < 0.12) return; this.use(this.pick(o.tints)); this.at(cx, cy, t / 2 - 0.02); this.plate(pw, ph, t, 0.022); if (this.fine && this.dice() < (o.things ?? 0.3)) this.thing(pw, ph, t / 2); this.pop();
+        const t = t0 * (0.6 + this.dice() * 0.9), pw = a - gap, ph = b - gap, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; if (pw < 0.12 || ph < 0.12) return; this.use(this.batch(o.tints, cx + dx * 1.3 + x, cy + y, o.field)); this.at(cx, cy, t / 2 - 0.02); this.plate(pw, ph, t, 0.022); if (this.fine && this.dice() < (o.things ?? 0.3)) this.thing(pw, ph, t / 2); this.pop();
       }; cut(-W / 2, -h / 2, W / 2, h / 2); this.pop();
     };
     if (sides.includes('+x')) face(w / 2, 0, PI / 2, d); if (sides.includes('-x')) face(-w / 2, 0, -PI / 2, d); if (sides.includes('+z')) face(0, d / 2, 0, w); if (sides.includes('-z')) face(0, -d / 2, PI, w); return this.pop();
