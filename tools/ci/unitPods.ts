@@ -67,6 +67,7 @@ import { feedAir, HOVER_LIMIT, HoverPads, setHoverLife, stillAir, unevenness, ty
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { splitTrim, trimKey, withTrim } from '../../src/game/podTrim';
 import { CLASSIC_LOOKS, COVERED, trimChoices } from '../../src/game/styleChoices';
+import { RaceLights } from '../../src/game/raceLights';
 import { CLASSICS } from '../../src/game/podClassics';
 import { sanitizeCustom } from '../../src/game/settings';
 
@@ -1002,6 +1003,11 @@ export function podTests({ test, ok, eq }: Bench) {
       eq(area(off, 'hull', -99, zR), area(W, 'hull', -99, zR), `${id}, stern while the nose is off:`); for (const A of [W, off, ti, ca]) A.owned.forEach(g => g.dispose());
     }
   });
+  test('Rennlampen: a lamp says itself what light it gives, without a word it stays blue in the vaults and orange in the mine (issue 61)', () => {
+    const scene = new THREE.Scene(), lamp = (name: string, light?: unknown) => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 1); m.name = name; m.setMatrixAt(0, new THREE.Matrix4()); if (light !== undefined) m.userData.light = light; scene.add(m); };
+    lamp('vaultLamp'); lamp('mineLamp'); lamp('vaultLamp', '#ffe2c2'); lamp('mineLamp', 0x80ff00); lamp('vaultLamp', { r: 1 }); lamp('lampion', '#ff0000');
+    const pool = new RaceLights(scene as never) as unknown as { fixtures: { color: THREE.Color }[][] }; eq(pool.fixtures.flat().map(f => f.color.getHexString()), ['b8ddff', 'ffb060', 'ffe2c2', '80ff00', 'b8ddff'], 'colours:');
+  });
   // ------------------------------------------------------------------ plan step 3ZZE: larger flaps of their own, full cover, more inside (issue 53)
   test('Große Klappen: on a racer with an architecture of its own no brake flap is a strip, together they make up at least 4.5 m² per engine', () => {
     for (const id of OWN) {
@@ -1037,13 +1043,13 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const id of CLASSIC_LOOKS) { const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, a = engineGeo(spec, 28), b = engineGeo({ ...spec, trim: '10000' }, 28); ok((a.parts.get('hull')?.index!.count ?? 0) !== b.parts.get('hull')!.index!.count, `${id}: same hull in both looks`); ok(Math.abs(b.hard.mouth.z - a.hard.mouth.z) < 0.5 && b.breakParts.length > 0, `${id}: ${b.breakParts.map(q => q.id)}`); ok(b === engineGeo({ ...spec, trim: '10000' }, 28), `${id}: built twice`); }
   });
   // Issue 32, 2026-12-30: „Bau ab jetzt alle Pods von Grund her nackt und umbaue sie mit echten geometrisch geschmiedeten Karosserieteilen“
-  test('Karosserie: the engine is finished without a sheet, seven to eleven sheets on each, all of them lie on its skin or on their burner tube', () => {
+  test('Karosserie: the engine is finished without a sheet, seven to thirteen sheets on each, all of them lie on its skin or on their burner tube', () => {
     const v = new THREE.Vector3();
     for (const id of Object.keys(BODIES)) {
       const spec = podLayout(PODS.find(p => p.id === id)!).engines[0].spec, C = cellOf(id)!.skin;
       for (const seg of [12, 28, 40]) {
-        const g = engineGeo(spec, seg), sheets = g.breakParts.filter(b => isSheet(b.id)); ok(sheets.length >= 7 && sheets.length <= 11, `${id}/${seg}: ${sheets.length} sheets`); eq(new Set(sheets.map(b => b.id)).size, sheets.length, `${id}/${seg}, names:`);
-        for (const b of sheets) { let far = 0, n = 0; for (const [, q] of b.parts) for (let i = 0; i < q.attributes.position.count; i += 3) { v.fromBufferAttribute(q.attributes.position, i); const tube = b.id.includes('_rohr') && ON_TUBES[id]; far = Math.max(far, tube ? Math.min(...tube[0].map(d => Math.abs(Math.hypot(v.x - Math.sin(d * Math.PI / 180) * tube[1], v.y - Math.cos(d * Math.PI / 180) * tube[1]) - tube[2]))) : Math.abs(Math.hypot(v.x, v.y) - C.r(Math.atan2(v.x, v.y), v.z))); n++; } ok(n > 8 && far < (OFF_SKIN[id] ?? 0.17), `${id}/${seg} ${b.id}: ${far.toFixed(3)} m off the skin`); }
+        const g = engineGeo(spec, seg), sheets = g.breakParts.filter(b => isSheet(b.id)); ok(sheets.length >= 7 && sheets.length <= 13, `${id}/${seg}: ${sheets.length} sheets`); eq(new Set(sheets.map(b => b.id)).size, sheets.length, `${id}/${seg}, names:`);
+        for (const b of sheets) { let far = 0, n = 0; for (const [, q] of b.parts) for (let i = 0; i < q.attributes.position.count; i += 3) { v.fromBufferAttribute(q.attributes.position, i); const tube = b.id.includes('_rohr') && ON_TUBES[id]; far = Math.max(far, tube ? Math.min(...tube[0].map(d => Math.abs(Math.hypot(v.x - Math.sin(d * Math.PI / 180) * tube[1], v.y - Math.cos(d * Math.PI / 180) * tube[1]) - tube[2]))) : b.id.includes('_voll') ? Math.hypot(v.x, v.y) - C.r(Math.atan2(v.x, v.y), v.z) /* (only outwards: its feet reach down to the engine) */ : Math.abs(Math.hypot(v.x, v.y) - C.r(Math.atan2(v.x, v.y), v.z))); n++; } ok(n > (b.id.includes('_voll') ? 5 : 8) && far < (b.id.includes('_voll') ? 0.32 /* (they bridge places where the round form is drawn in: 26 cm over the elbows of the Nautil, 28 cm over the waist of the Kestrel) */ : OFF_SKIN[id] ?? 0.17), `${id}/${seg} ${b.id}: ${far.toFixed(3)} m off the skin`); }
         if (seg < 28) continue; // bare: from the lip to the nozzle there is machinery at every station
         const slices = new Set<number>(); for (const [, q] of g.parts) { const I = q.index!, z = (k: number) => q.attributes.position.getZ(I.getX(k)); for (let i = 0; i < I.count; i += 3) for (let k = Math.floor(Math.min(z(i), z(i + 1), z(i + 2)) * 4); k <= Math.floor(Math.max(z(i), z(i + 1), z(i + 2)) * 4); k++) slices.add(k); } for (let z = Math.ceil(-spec.L * 2 + 1); z < spec.L * 2 - 1; z++) ok(slices.has(z), `${id}/${seg}: nothing at ${z / 4} m`);
       }
@@ -1253,7 +1259,7 @@ export function podTests({ test, ok, eq }: Bench) {
     // (plan step 3ZV) the keel of the Stiletto, the skid of the Gabbro, the feelers of the Cicada and the vanes of the Boreas hung 5 to 12 cm off
     // the engine: it had become slimmer, they had not. tools/ci/podsLoose.ts lists every loose part of a racer.
     // (3ZW) so did 250 small ones inside: boxes and looms without a mount, cooler plates without a tray, the couplings of the energy binder.
-    for (const def of PODS) { if (!(def.id in FRAMES)) continue; const loose = looseParts(def, 28, 0.2, 'engine').filter(l => l.gap >= 0.04); ok(!loose.length, `${def.id}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); }
+    for (const def of PODS) { if (!(def.id in FRAMES)) continue; for (const trim of COVERED[def.id] ? ['', '04440'] : ['']) { const loose = looseParts(def, 28, 0.2, 'engine', trim).filter(l => l.gap >= 0.04); ok(!loose.length, `${def.id} ${trim}: ${loose.map(l => `${l.keys}, ${l.size.toFixed(2)} m long, ${(l.gap * 100).toFixed(1)} cm of air at ${l.at.toArray().map(n => n.toFixed(2)).join(' ')}`).join(' · ')}`); } } // (3ZZE: the back plate of the Widder stood 6 cm off, and the sheets of a full cover have to stand on feet as well)
   });
   test('Gondel: the seat of every pilot stands on the floor of the tub', () => {
     // (plan step 3ZX) the cushion ended 6 to 18 cm above it: in ten of the 26 racers pilot and seat touched nothing at all

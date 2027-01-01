@@ -232,6 +232,12 @@ VOLL = rund((-2.40, 0.945), (-1.15, 1.010), (0.0, 1.052), (1.10, 1.108), (1.30, 
 V_PARTS = {}
 
 
+def fuss(S, A, z, r0):
+    """feet of an extra sheet down to the engine; a Gegner below „Ultra“ is too far away to show them"""
+    if not COARSE:
+        posts(S, A, z, r0)
+
+
 def voll(name):
     def reg(f):
         V_PARTS[name] = f
@@ -243,6 +249,8 @@ def voll(name):
 def flanke(s):
     """between the hoods, over the free can: a window with louvres, a hatch"""
     sheet(VOLL, side(s, 41.5, 80.5), (lambda u: -1.04 + 0.16 * abs(2 * u - 1), 1.06), 'hull', th=0.015, grid=(5, 6), rim=0.045, bev=0.005, rivets=0.17, size=0.008)
+    for z in (-0.78, 0.30):
+        fuss(VOLL, (s * 48, s * 74), z, 0.74)
     ply(VOLL, side(s, 45.5, 76.5), (-0.62, 0.10), 'hull2', th=0.010, grid=(3, 2), rivets=0.15)
     gill(VOLL, s * 61, 0.50, 0.44, 0.46, by(6, 10, 10), 0.002)
     ply(VOLL, side(s, 53, 69), (-0.44, -0.10), 'hull', 'own', 0.008, 0.018, grid=(2, 1))
@@ -262,6 +270,8 @@ def schurz(a0, a1):
     """half a skirt over the turbine, in front of the fins"""
     sheet(VOLL, (a0, a1), (lambda u: -2.26 + 0.14 * (1 - abs(2 * u - 1)), -1.18), 'hull2', th=0.014, grid=(9, 4), rim=0.045, bev=0.005, rivets=0.17, size=0.008)
     m, w = (a0 + a1) / 2, (a1 - a0) / 2
+    for z in (-1.98, -1.36):
+        fuss(VOLL, (m - w * 0.62, m, m + w * 0.62), z, 0.66)
     for s in SIDES:
         ply(VOLL, (m + s * w * 0.56 - 11, m + s * w * 0.56 + 11), (-1.98, -1.34), 'hull', th=0.010, grid=(2, 2), rivets=0.16)
     gill(VOLL, m, -1.62, 0.34, 0.50, by(6, 11, 11), 0.002)
@@ -288,6 +298,8 @@ def drall(mid, half, z0, z1):
     sheet(H_VOLL, (lambda t: c(t) - half, lambda t: c(t) + half), (z0, z1), 'hull', th=0.015, grid=(5, max(2, round(L * 3))), rim=0.040, bev=0.005, rivets=0.19, size=0.008)
     for q in SIDES:
         ply(H_VOLL, (lambda t: c(t) + q * (half - 4.5) - 2.4, lambda t: c(t) + q * (half - 4.5) + 2.4), (z0 + 0.06, z1 - 0.06), 'hull2', th=0.009, grid=(1, max(2, round(L * 3))))
+    for z in (z0 + 0.16, z1 - 0.16):
+        fuss(H_VOLL, (c((z - z0) / L) - half * 0.66, c((z - z0) / L) + half * 0.66), z, 0.72)
     lean = R('Y', rad(7.0))
     n = max(1, round(L / 0.62))
     for i in range(n):
@@ -305,6 +317,8 @@ K_VOLL = rund((-1.10, 0.985), (0.10, 1.004), (0.70, 1.030))
 
 def schale(mid, half):
     sheet(K_VOLL, (mid - half, mid + half), (spitz(-1.06, 0.16), 0.64), 'hull2', th=0.015, grid=(7, 4), rim=0.040, bev=0.005, rivets=0.18, size=0.008)
+    for z in (-0.72, 0.36):
+        fuss(K_VOLL, (mid - half * 0.70, mid + half * 0.70), z, 0.72)
     for i, (z, a) in enumerate(((-0.52, 2.5), (-0.02, 5.0))):
         sheet(K_VOLL, (mid - half + a, mid + half - a), (spitz(z - 0.16, 0.14), 0.58), 'hull', th=0.014, lift=0.014 * (i + 1), grid=(6, 3), rim=0, bev=0.004, rivets=0.20)
     for q in SIDES:
@@ -323,6 +337,8 @@ def panzer(a0, a1, z0, z1, slats):
     """thick plate with a raised field of armour slats"""
     L, m = z1 - z0, (a0 + a1) / 2
     w = a1 - a0
+    for z in (z0 + L * 0.14, z0 + L * 0.50, z0 + L * 0.86):   # feet down to the engine: the plate stands clear of pipes and cables
+        fuss(W_VOLL, (m - w * 0.36, m + w * 0.36), z, 0.76)
     sheet(W_VOLL, (a0, a1), (eck(z0, 0.10, 0.66), eck(z1, -0.10, 0.66)), 'hull', th=0.022, grid=(max(2, round(w / 11)), max(2, round(L * 2.4))), rim=0.045, bev=0.008, rivets=0.20, size=0.011)
     ply(W_VOLL, (a0 + w * 0.10, a1 - w * 0.10), (z0 + 0.16, z0 + L * 0.40), 'hull2', th=0.014, grid=(max(1, round(w / 16)), 2), rivets=0.18)
     for i in range(0 if COARSE else by(max(2, slats // 2), slats, slats)):
@@ -344,6 +360,8 @@ def guss(a0, a1):
     """cast shell: a deep oval window with a grille, ribs that run out to its border"""
     m, w = (a0 + a1) / 2, a1 - a0
     sheet(C_VOLL, (a0, a1), (bow(-1.24, -0.12), -0.09), 'hull', th=0.020, grid=(8, 4), rim=0.045, bev=0.007, rivets=0.17, size=0.010)
+    for z in (-1.10, -0.24):
+        fuss(C_VOLL, (a0 + w * 0.16, a1 - w * 0.16), z, 0.80)
     ply(C_VOLL, (a0 + 4, a1 - 4), (-0.30, -0.15), 'hull2', th=0.014, grid=(7, 1), rivets=0.20)
     grid(0.62, 0.50, by(5, 11, 11), by(4, 9, 9), C_VOLL.frame(m, -0.66, 0.002))
     for q in (-0.36, 0.36):

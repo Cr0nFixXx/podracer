@@ -156,6 +156,7 @@ Entwürfe in [schwingen.py](../../src/assets/pods/blender/schwingen.py) und [inn
 - **Überlappen** sich Klappen, liegt die oberste 3 cm höher und öffnet zuerst (`lag` 0), siehe Kestrel und Starling.
 - **Zusatzbleche** heißen `<name>_voll1` … und entstehen mit `voll`. Ab Werk montiert sie `b.sheet`, wählbar `b.cover` (Variante 4, „Vollverkleidung“). Wo sie angeboten wird, steht in `COVERED` (`styleChoices.ts`): nur Steckplätze eintragen, die wirklich ein Blech bekommen.
 - **Nach neuen Blechen die Gruppen `Beschriftung` und `Zellen` fahren:** Beide Bänke teilen sich die Bleche, Klappen und Schilder sind gespiegelt. Ein Blech darf nur liegen, wo auf keiner der beiden Bänke eine Klappe oder ein Schild sitzt (Grund für zwei Fehler am Helix).
+- **Zusatzbleche stehen auf Füßen** (`fuss`), die bis ins Triebwerk reichen. Der Test `Anbauten:` prüft auch die Vollverkleidung auf schwebende Teile.
 - **Gegner unter „Ultra“** brauchen dieselben Bruchteile wie die nahe Fassung. Bleche dort nie weglassen, sondern mit `COARSE` vereinfachen (ohne Rand, wenige Felder).
 - **Innenleben** heißt `<name>_innen` und setzt sich selbst: `Boden` sucht die Oberfläche unter jedem Fuß und das Blech oder die Klappe darüber. Findet eine Gruppe keinen Platz, entfällt sie, das Protokoll nennt sie. Den freien Raum zeigt `FREI=1 blender … --only <name>_innen`. [ADR 0035](../adr/0035-innards-find-their-own-place.md)
 - Hilfsnamen in neuen Blender-Skripten vorher suchen: Alle laufen in einem Namensraum, ein doppelter Name verändert ältere Teile ohne Meldung.

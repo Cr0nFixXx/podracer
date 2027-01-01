@@ -84,6 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
    - [x] *3ZZC: Rammbug des Widders aus Blender*
    - [x] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
+   - [ ] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [ ] *3ZZE: Große, eigene Klappen, mehr Karosserie mit „Vollverkleidung“, mehr Innenleben (Issue 53, 01.01. 02:20)*
 
 ## Regeln (Nachträge):
@@ -114,6 +115,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Status:** `PENDING_CHECKS`. Umgesetzt ist das Urteil des Auftraggebers aus Issue 53 (01.01., 02:20). Die Pflichtprüfung für `THIS` steht aus.
 
+- **Sitzung 35, FAIL von `3d8aa13`:** Die neue Rückenplatte des Widders schwebte 6 cm über dem Triebwerk. Alle Zusatzbleche stehen jetzt auf Füßen (`fuss`), der Test `Anbauten:` prüft auch die Vollverkleidung. Die Obergrenze im Test `Karosserie:` steigt von 11 auf 13 Bleche je Triebwerk. **Vor der Pflichtprüfung auch `Karosserie` und `Anbauten` fahren.**
+- **Sitzung 35, 3ZZF (Issue 61):** `raceLights.ts` liest `userData.light`, ein Test. Agent 3E hat dieselbe Zeile in seinem Branch.
 - **Sitzung 35, 3ZZE, Klappen:** neu `schwingen.py`, eine Bauidee je Racer. Nautil, Helix, Kestrel, Aurora, Boreas, Stiletto und Starling, 19 bis 100 % breiter. Der Boreas hat jetzt eine große Kühlertür je Flanke statt zwei schmaler Klappen.
 - **Sitzung 35, 3ZZE, Karosserie:** Zusatzbleche `<name>_voll…`. Ab Werk an Nautil, Helix, Kestrel, Widder, Gabbro und Ironclad, dazu wählbar als „Vollverkleidung“ (Variante 4) an Nautil, Helix, Kestrel, Widder und Cinder.
 - **Sitzung 35, 3ZZE, Innenleben:** neu `innenleben.py`, ein Teil `<name>_innen` je Racer. Jede Gruppe sucht ihren Platz selbst ([ADR 0035](docs/adr/0035-innards-find-their-own-place.md)).
@@ -349,8 +352,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 01.01. 03:45 | 3ZZE | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
-| 01.01. 03:46 | 3ZZE | Arbeitsstand | Gruppen `Zellen`, `Beschriftung`, `Vollverkleidung`, `Große Klappen`, `Innenleben`, `Fernstufe`, `Blender`, `Varianten`, `nozzle`, `Schaden: every part`, Audit der zwölf Racer, Suche nach losen Teilen, Prüfhalle WebGPU und WebGL2 | PASS | alle Gruppen grün. Davor rot und behoben: Helix (Emblem verdeckt, Klappe gegen Blech auf der linken Bank), Ironclad (Farbanteil der Fernstufe) |
+| 01.01. 04:20 | 3ZZE, 3ZZF | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 04:15 | 3ZZE | Arbeitsstand | Hangar im Web-Build (`hangar35.mjs`), WebGPU | PASS | „Vollverkleidung“ nur an den richtigen Steckplätzen, wird gespeichert, keine Meldung |
+| 01.01. 04:05 | 3ZZE | `3d8aa13` | `gates.sh` am Stück, CPU-Maschine | FAIL | zwei Modultests: `Karosserie` (12 Bleche, erlaubt 11) und `Anbauten` (Rückenplatte des Widders 6 cm über dem Triebwerk). Strecken, Netz und Builds grün |
+| 01.01. 03:50 | 3ZZE | `3d8aa13` | Gruppen `Zellen`, `Beschriftung`, `Vollverkleidung`, `Große Klappen`, `Innenleben`, `Fernstufe`, `Blender`, `Varianten`, `nozzle`, `Schaden: every part`, Audit der zwölf Racer, Suche nach losen Teilen, Prüfhalle WebGPU und WebGL2 | PASS | alle Gruppen grün. Davor rot und behoben: Helix (Emblem verdeckt, Klappe gegen Blech auf der linken Bank), Ironclad (Farbanteil der Fernstufe) |
 | 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
 | 01.01. 02:47 | 3ZZD | `472139d` | Rundenfahrt `reef`, „Hoch“, WebGPU, 1920 × 1080 (`runde33.sh`) | PASS | keine Meldungen, 19,6 Bilder/s (vorher 10,2), Zeichnen 42 statt 90 ms. Offen: längstes Bild 1.050 ms, 26 Pipelines während der Fahrt („ohne Namen 25 · Beschriftung 1“), Issue 56 wieder geöffnet. Ein Lauf |
 | 01.01. 02:44 | 3ZZC, 3ZZD | `472139d` | `gates.sh` am Stück, CPU-Maschine | PASS | 630 von 630 Modultests, alle Strecken, Netz und Builds grün |
@@ -562,7 +567,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZE: Große Klappen, Vollverkleidung, Innenleben (Pflichtprüfung steht aus)
+- `THIS` 3ZZE: Füße für alle Zusatzbleche, 3ZZF: Lampenfarbe (Issue 61)
+- `3d8aa13` 3ZZE: Große Klappen, Vollverkleidung, Innenleben (Pflichtprüfung nicht bestanden, zwei Modultests)
 - `6cacf66` Quittung für `472139d`, Rundenfahrt `reef`
 - `472139d` 3ZZD: Merge von Teil 2 (`f75a9b0`)
 - `8390d73` 3ZZC: Rammbug des Widders aus Blender, Quittung für `7bbe22b` (Pflichtprüfung nicht bestanden, Netzprüfung im Zeitlimit)

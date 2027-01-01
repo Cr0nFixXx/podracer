@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PILOTS, PODS, type PodDef } from '../../src/game/data';
 import { assembleHero } from '../../src/game/podAssembly';
+import { NO_KIT } from '../../src/game/podKitParts';
 
 export interface Loose { where: string; keys: string; tris: number; /** longest side (m) */ size: number; /** air to the next part (m), at most REACH */ gap: number; at: THREE.Vector3; /** where the air is narrowest: on the part, on its neighbour */ from: THREE.Vector3; to: THREE.Vector3 }
 const CELL = 0.012, FAR = 21, W = 4001;
@@ -55,8 +56,8 @@ function search(where: string, list: Piece[], min: number): Loose[] {
 }
 
 /** Parts of at least `min` metres that touch nothing (up to about 2 cm of air count as touching). */
-export function looseParts(def: PodDef, seg: number, min = 0.35, /** search only one of the two, half the time */ only?: 'cockpit' | 'engine'): Loose[] {
-  const a = assembleHero(def, seg, PILOTS.find(p => p.id === def.pilotId)!.head), b = a.banks[0], none = new THREE.Vector3(), solid = ([k]: [string, THREE.BufferGeometry]) => !/glass|holo/.test(k);
+export function looseParts(def: PodDef, seg: number, min = 0.35, /** search only one of the two, half the time */ only?: 'cockpit' | 'engine', /** other sheets and flaps (podTrim.ts) */ trim = ''): Loose[] {
+  const a = assembleHero(def, seg, PILOTS.find(p => p.id === def.pilotId)!.head, trim ? { ...NO_KIT, trim } : undefined), b = a.banks[0], none = new THREE.Vector3(), solid = ([k]: [string, THREE.BufferGeometry]) => !/glass|holo/.test(k);
   const bank: Piece[] = [...b.buckets].filter(solid).map(([key, g]) => ({ g, off: b.pivot, key }));
   if (b.flapHardware) bank.push({ g: b.flapHardware, off: b.pivot, key: 'hinges' }); if (b.rams) bank.push({ g: b.rams, off: b.pivot, key: 'rams' });
   for (const e of b.engines) { const at = b.pivot.clone().add(e.off); bank.push({ g: e.geo.fan, off: at.clone().setZ(at.z + e.geo.fanZ), key: 'fan' }, { g: e.geo.petals, off: at, key: 'nozzle' }); for (const f of e.flaps) bank.push({ g: f.geo, off: b.pivot, key: 'flap' }); }
