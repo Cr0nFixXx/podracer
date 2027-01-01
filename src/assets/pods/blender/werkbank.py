@@ -71,6 +71,7 @@ def raw(verts, faces, m=None, worn=()):
 
 # sheets that are bolted on and can tear off (podShell.ts): the sheet whose solids are laid down right now, and the one that is baked. None = the bare engine
 INSIDE, BAKED = None, None
+ALLES = False   # innenleben.py looks at the engine with its sheets on: everything is laid down, what belongs to a sheet is marked
 
 
 class blech:
@@ -103,8 +104,10 @@ def allein(f, name):
 
 def put(o, key, alloy='own', bev=0.0, segs=None, cut=(), limit=35):
     """key 'ghost' = only takes light away. Finishes a solid: bores first, then the chamfer runs round every edge, those of the bores included"""
-    if INSIDE != BAKED:
+    if INSIDE != BAKED and not ALLES:
         return o
+    if INSIDE:
+        o['blech'] = INSIDE
     if COARSE:
         bev, cut = 0, ()
         me = o.data.vertices

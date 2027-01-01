@@ -2,7 +2,7 @@
 // The racers themselves: podCells.ts and podCells2.ts. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, border, forgeLevel, mixN, panelOf, pipeOn, pipePath, ringOn, studs, underOf, vane, wing, type Cell, type Feat, type Field, type Klappe } from './forge';
-import { cast, type CastStep } from './forge/cast';
+import { castMiddle, cast, type CastStep } from './forge/cast';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey, type PartBuilder } from './podKit';
 import type { EngineGeo, EngineSpec, HardPoints } from './podParts';
 import type { Plate } from './podMarks';
@@ -51,8 +51,10 @@ export class Bau {
   sheet(name: string, hold = 1) {
     const all = this.pieces(name); if (!all.length) return; let lo = Infinity, hi = -Infinity; for (const c of all) { if (!c.geo.boundingBox) c.geo.computeBoundingBox(); lo = min(lo, c.geo.boundingBox!.min.z); hi = max(hi, c.geo.boundingBox!.max.z); }
     const v = this.sheets?.at((lo + hi) / 2) ?? 0; if (v === 1) return;
-    this.pb.brk(sheetId(name, hold), () => { for (const c of all) { const paint = c.key.startsWith('hull'); this.put(paint && v === 2 ? 'steel' : paint && v === 3 ? 'carbon' : c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, undefined, paint && v === 2 ? ALLOY.titan : c.alloy, c.key === 'hull2' && v < 2 ? [0, 0, 3] : undefined); } });
+    this.pb.brk(sheetId(name, hold), () => { for (const c of all) { const paint = c.key.startsWith('hull'); this.put(paint && v === 2 ? 'steel' : paint && v === 3 ? 'carbon' : c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, undefined, paint && v === 2 ? ALLOY.titan : c.alloy, c.key === 'hull2' && v !== 2 && v !== 3 ? [0, 0, 3] : undefined); } });
   }
+  /** Extra sheet of the full cover (variant 4 of a slot, 3ZZE): only there when the player has it bolted on. Scratched and torn off like the others. */
+  cover(name: string, hold = 1) { if (!this.sheets || this.q < 1) return; const z = castMiddle(name); if (z !== undefined && this.sheets.at(z) === 4) this.sheet(name, hold); }
   /** a part modelled in Blender (forge/cast.ts); below „Hoch“ nothing is there */
   cast(name: string, m: THREE.Matrix4) { if (this.q >= 2) for (const c of cast(name, (this.q - 2) as CastStep)) this.put(c.key === 'hull2' ? 'hull' : c.key as MatKey, c.geo, m, c.alloy, c.key === 'hull2' ? [0, 0, 3] : undefined); }
   /** x round the engine, y outwards, z forward */

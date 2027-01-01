@@ -606,25 +606,6 @@ def nautil_kuehler():
         put(box(0.05, 0.16, 0.05, T(0.02, -0.80, z), (0.7, 1)), 'steel', 'graphite')
 
 
-def nautil_kammer1():
-    """Lid on the back: two rows of round holes."""
-    brake(1.95, 0.64, 0.50, 'hull', 'hull2', lambda m: drill((-0.15, 0.15), by((0.5, 0.9, 1.3), (0.34, 0.58, 0.82, 1.06, 1.30, 1.54), (0.34, 0.58, 0.82, 1.06, 1.30, 1.54)), 0.062, m), [(-0.17, 0.74), (0.17, 0.74)], 0.115, (-0.40, 0.0, 0.40))
-
-
-def nautil_kammer2():
-    """Lid on the outer flank: long slots."""
-    brake(1.80, 0.58, 0.42, 'hull2', 'hull', lambda m: slots((-0.13, 0.0, 0.13), by((0.7, 1.2), (0.44, 0.84, 1.24), (0.44, 0.84, 1.24)), 0.052, 0.28, m), [(0.0, 0.74)], 0.105, (-0.38, 0.38))
-
-
-def nautil_kammer3():
-    """Lid on the inner flank: solid sheet with pressed louvres, shorter, it stays 20 cm clear of the binder."""
-    brake(1.58, 0.58, 0.44, 'hull', 'hull2', lambda m: (), [(0.0, 0.74)], 0.092, (-0.38, 0.38), stripe=None)
-    m = R('X', -math.atan2(0.092, 1.58))
-    for i in range(by(4, 10, 10)):
-        z = 0.28 + i * 0.98 / (by(4, 10, 10) - 1)
-        put(box(0.30, 0.020, 0.060, m @ T(0, 0.012, -z) @ R('X', rad(-16)), (1, 0.4)), 'steel' if i % 2 else 'dark', 'graphite')
-
-
 def nautil_lenk():
     """Steering flap over the turbine case: a bent sheet with three rows of slots."""
     k = by(3, 7, 10)
@@ -882,19 +863,6 @@ def kestrel_kieme():
         stud(T(1.082 + (y + 0.40) * 0.44, y, z) @ R('Z', rad(-24) - HALF), 0.012)
 
 
-def spring_leaf(l, w0, w1, key, key2, zs):
-    brake(l, w0, w1, key, key2, lambda m: drill((0.0,), zs, 0.058, m), [(0.0, 0.62)], 0.12 * l, (-0.34, 0.34), 6, 0.07, (0.84, 0.93))
-
-
-def kestrel_feder1():
-    """Long leaf on the flank: one row of holes, thinning towards its end."""
-    spring_leaf(1.46, 0.42, 0.29, 'hull', 'hull2', by((0.34, 0.95), (0.34, 0.80, 0.97, 1.14), (0.34, 0.80, 0.97, 1.14)))
-
-
-def kestrel_feder2():
-    spring_leaf(1.24, 0.40, 0.29, 'hull2', 'hull', by((0.34, 0.86), (0.34, 0.80, 0.96), (0.34, 0.80, 0.96)))
-
-
 def kestrel_canard():
     """Trimming vane on the shoulder."""
     put(raw([(0.02, -0.024, 0.16), (0.02, 0.024, 0.16), (0.02, 0.012, -0.30), (0.02, -0.012, -0.30), (0.50, -0.010, -0.06), (0.50, 0.010, -0.06), (0.50, 0.006, -0.28), (0.50, -0.006, -0.28)], HEXA), 'hull2', bev=0.004 if Q else 0)
@@ -1058,12 +1026,6 @@ def helix_technik():
             hose([P_(s * a, 0.850, -2.20), P_(s * a, 0.880, -2.46), P_(s * (a + 6), 0.760, -2.96), P_(s * (a + 8), 0.622, -3.26)], 0.026, 'dark' if a % 4 else 'steel', 'own' if a % 4 else 'titan')
     cooler(0.30, 0.080, 0.60, 32, S_(180) @ T(0, 0.955, -1.64), 'steel', 'titan')
     loom([P_(a, 0.622, -3.62) for a in range(-160, 161, 20)], 4, 0.0070, 111, 0.08)
-
-
-def helix_blatt():
-    """Leaf over a frame: wide, slotted, with a fence at its end that keeps the air on it."""
-    brake(1.14, 0.58, 0.48, 'hull', 'hull2', lambda m: slots((-0.14, 0.0, 0.14), by((0.40, 0.70), (0.26, 0.44, 0.62, 0.80), (0.26, 0.44, 0.62, 0.80)), 0.080, 0.11, m), [(0.0, 0.46)], 0.02, (-0.40, 0.0, 0.40), 5, 0.05, (0.79, 0.89))
-    put(box(0.45, 0.075, 0.012, T(0, 0.026, -1.125)), 'steel', 'graphite', 0.003 if Q else 0)
 
 
 def helix_ruder():

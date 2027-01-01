@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 34
+**Session Number:** 35
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -84,6 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
    - [x] *3ZZC: Rammbug des Widders aus Blender*
    - [x] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
+   - [ ] *3ZZE: Große, eigene Klappen, mehr Karosserie mit „Vollverkleidung“, mehr Innenleben (Issue 53, 01.01. 02:20)*
 
 ## Regeln (Nachträge):
 
@@ -109,9 +110,16 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZD
+**Step:** 3ZZE
 
-**Status:** `VERIFIED` für `472139d` (3ZZD, Merge von Teil 2, enthält 3ZZC, das FAIL von `8390d73` ist damit erledigt), `7bbe22b` (3ZZB) und `f078705` (3ZZA). Das Urteil des Auftraggebers (Issue 53) steht noch aus, Block C ist deshalb nicht begonnen.
+**Status:** `PENDING_CHECKS`. Umgesetzt ist das Urteil des Auftraggebers aus Issue 53 (01.01., 02:20). Die Pflichtprüfung für `THIS` steht aus.
+
+- **Sitzung 35, 3ZZE, Klappen:** neu `schwingen.py`, eine Bauidee je Racer. Nautil, Helix, Kestrel, Aurora, Boreas, Stiletto und Starling, 19 bis 100 % breiter. Der Boreas hat jetzt eine große Kühlertür je Flanke statt zwei schmaler Klappen.
+- **Sitzung 35, 3ZZE, Karosserie:** Zusatzbleche `<name>_voll…`. Ab Werk an Nautil, Helix, Kestrel, Widder, Gabbro und Ironclad, dazu wählbar als „Vollverkleidung“ (Variante 4) an Nautil, Helix, Kestrel, Widder und Cinder.
+- **Sitzung 35, 3ZZE, Innenleben:** neu `innenleben.py`, ein Teil `<name>_innen` je Racer. Jede Gruppe sucht ihren Platz selbst ([ADR 0035](docs/adr/0035-innards-find-their-own-place.md)).
+- **Sitzung 35, Grenzen angehoben:** 96.000 und 650.000 Dreiecke für Racer mit eigener Bauart (`tools/ci/pods.ts`), kein Zeichenaufruf mehr.
+- **Sitzung 35, Urteil übersehen:** Der Kommentar des Auftraggebers stand seit 02:20 in Issue 53, Sitzung 34 hat um 02:47 noch einmal nach „Go“ gefragt. **Issues deshalb auch vor jedem eigenen Kommentar lesen**, nicht nur beim Start.
+- **Sitzung 35, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. [Bericht](docs/verlauf/teil3/2027-01-01-grosse-klappen.md).
 
 - **Sitzung 34, 3ZZD, Merge von Teil 2 (`f75a9b0`):** ohne Konflikt. Agent 9E meldet dort alle Pflichtprüfungen grün (Issue 56). Er hat die Lösung zu Issue 57 unverändert übernommen. Bringt die Reparatur der Herden (`reef` auf „Hoch“ nach seiner Messung 21 statt 9 Bilder/s) und den Anfang des Gefängnismonds (Bausatz `haftmond`).
 - **Sitzung 34, FAIL von `8390d73`:** `net: timed out after 90 s` neben vier Testprozessen. Im selben Lauf bestand `check:net` einzeln in 3 s, danach auf demselben Commit dreimal in 3 bis 4 s. Der Commit ändert nur Geometrie am Widder. Ursache sehr wahrscheinlich die Last, am Limit nichts geändert.
@@ -249,9 +257,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, der alte Entwurf bleibt als Look „Klassik“.
-2. **Kleine Reste**, solange das Urteil fehlt: vier Teile mit 3,6 cm Luft an Kestrel und Widder (nur auf „Hoch“, in den Blender-Dateien).
-3. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `f75a9b0` geprüft ist.
+1. **Pflichtprüfung** für den Commit von 3ZZE auf der CPU-Maschine (`bash /root/bin/pflicht25.sh`), Ergebnis hier eintragen.
+2. **Urteil des Auftraggebers** in [Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen. Bei „Go“: Vanta, CODEX, GPT und VORTEX als eigene Entwürfe mit nacktem Unterbau, großen Klappen und Vollverkleidung, der alte Entwurf bleibt als Look „Klassik“.
+3. **Bildrate** mit den neuen Teilen auf „Hoch“ und „Ultra“ messen, sobald die Testkarte frei ist (`paar26.sh`).
+4. **Nächster Merge von Teil 2**, sobald dort ein Stand nach `f75a9b0` geprüft ist.
 
 #### Neue Anweisungen vom User
 
@@ -280,6 +289,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 35, 3ZZE:** neu `schwingen.py`, `innenleben.py`, ADR 0035, Bericht mit drei Bildern. `triebwerk.py` (Backliste), `bauart.py`, `block_a.py`, `block_b.py` (alte Klappen entfernt, Federn des Starling), `werkbank.py` (`ALLES`), `triebwerk.json` (54 Teile neu, zwei entfernt), `podCells3.ts` (elf Baupläne), `podCellShop.ts` (`cover`), `podTrim.ts`, `forge/cast.ts` (`castMiddle`), `styleChoices.ts` (`COVERED`), `StyleParts.tsx`, `podHulls.json` und `pods-baseline.json` (zwölf Racer), `tools/ci/pods.ts` (zwei Grenzen), `unitPods.ts` (drei Tests neu, drei erweitert), `docs/regeln/pods.md`.
 - **Sitzung 34, 3ZZD:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 34, 3ZZC:** `tragwerk.py` (`widder_pflug`), `triebwerk.json` (ein Teil neu), `podCockpits.ts`, `podHulls.json` und `pods-baseline.json` (nur der Widder), Bericht.
 - **Sitzung 34, 3ZZB:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
@@ -339,6 +349,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 01.01. 03:45 | 3ZZE | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 03:46 | 3ZZE | Arbeitsstand | Gruppen `Zellen`, `Beschriftung`, `Vollverkleidung`, `Große Klappen`, `Innenleben`, `Fernstufe`, `Blender`, `Varianten`, `nozzle`, `Schaden: every part`, Audit der zwölf Racer, Suche nach losen Teilen, Prüfhalle WebGPU und WebGL2 | PASS | alle Gruppen grün. Davor rot und behoben: Helix (Emblem verdeckt, Klappe gegen Blech auf der linken Bank), Ironclad (Farbanteil der Fernstufe) |
 | 01.01. 01:33 | 3ZZ | `f1829fb` | Bau ohne Dateien über 25 MiB (`/root/bin/host57.sh`), Rennen auf `boonta` | FAIL | wie im Issue: kein Rennen startet. Nachstellung des Fehlers am alten Stand |
 | 01.01. 02:47 | 3ZZD | `472139d` | Rundenfahrt `reef`, „Hoch“, WebGPU, 1920 × 1080 (`runde33.sh`) | PASS | keine Meldungen, 19,6 Bilder/s (vorher 10,2), Zeichnen 42 statt 90 ms. Offen: längstes Bild 1.050 ms, 26 Pipelines während der Fahrt („ohne Namen 25 · Beschriftung 1“), Issue 56 wieder geöffnet. Ein Lauf |
 | 01.01. 02:44 | 3ZZC, 3ZZD | `472139d` | `gates.sh` am Stück, CPU-Maschine | PASS | 630 von 630 Modultests, alle Strecken, Netz und Builds grün |
@@ -550,7 +562,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `472139d`, Rundenfahrt `reef`
+- `THIS` 3ZZE: Große Klappen, Vollverkleidung, Innenleben (Pflichtprüfung steht aus)
+- `6cacf66` Quittung für `472139d`, Rundenfahrt `reef`
 - `472139d` 3ZZD: Merge von Teil 2 (`f75a9b0`)
 - `8390d73` 3ZZC: Rammbug des Widders aus Blender, Quittung für `7bbe22b` (Pflichtprüfung nicht bestanden, Netzprüfung im Zeitlimit)
 - `7bbe22b` 3ZZB: Merge von Teil 2 (`545e765`)

@@ -66,7 +66,7 @@ import type { PodDef } from '../../src/game/data';
 import { feedAir, HOVER_LIMIT, HoverPads, setHoverLife, stillAir, unevenness, type Air, type Flyer } from '../../src/game/podHover';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { splitTrim, trimKey, withTrim } from '../../src/game/podTrim';
-import { CLASSIC_LOOKS, trimChoices } from '../../src/game/styleChoices';
+import { CLASSIC_LOOKS, COVERED, trimChoices } from '../../src/game/styleChoices';
 import { CLASSICS } from '../../src/game/podClassics';
 import { sanitizeCustom } from '../../src/game/settings';
 
@@ -638,8 +638,8 @@ export function podTests({ test, ok, eq }: Bench) {
   };
   test('Zellen: open at full tuning no flap meets a part that stands off the skin, or crosses the middle of the pod', () => {
     const C = 0.03, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048, q = new THREE.Quaternion(), axis = new THREE.Vector3(), v = new THREE.Vector3(), bad: string[] = [];
-    for (const { def, plan, head } of CELLS) {
-      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } });
+    for (const { def, plan, head } of CELLS) for (const trim of COVERED[def.id] ? ['', '04440'] : ['']) { // (the sheets of the full cover stand between the flaps)
+      const a = assembleHero(def, 28, head, { ...NO_KIT, trim, tune: { ...NO_KIT.tune, airbrake: 2 } });
       for (const bank of a.banks) {
         const fixed = new Set<number>(); for (const g of bank.buckets.values()) dots(g, C * 0.9, (x, y, z) => { for (const e of bank.engines) { const dx = x - e.off.x, dy = y - e.off.y; if (Math.hypot(dx, dy) < plan.skin.r(Math.atan2(dx, dy), z - e.off.z) + 0.03) return; } fixed.add(key(x, y, z)); });
         for (const e of bank.engines) for (const f of e.flaps) {
@@ -852,7 +852,7 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const id of OWN) {
       const { flaps } = cellOf(id)!, name = (k: typeof flaps[number]) => (typeof k.cast === 'string' ? k.cast : k.cast![0]);
       ok(flaps.every(k => k.cast && k.hinge && hasCast(name(k))), `${id}: a flap without a part or a hinge`);
-      ok(flaps.filter(k => !k.drive).length >= 3, `${id}: ${flaps.filter(k => !k.drive).length} flaps brake`); ok(flaps.filter(k => k.drive === 'ruder').length >= 2, `${id}: ${flaps.filter(k => k.drive === 'ruder').length} rudders`);
+      const brakes = flaps.filter(k => !k.drive); ok(brakes.length >= 3 || (brakes.length === 2 && brakes.every(k => 2 * k.half * Math.hypot(k.hinge![0], k.hinge![1]) * Math.abs((k.z1 as number) - (k.z0 as number)) > 2.5)), `${id}: ${brakes.length} flaps brake`); // (two will do if each is a door of over 2.5 m²: Boreas) ok(flaps.filter(k => k.drive === 'ruder').length >= 2, `${id}: ${flaps.filter(k => k.drive === 'ruder').length} rudders`);
       for (const n of new Set(flaps.map(name))) { ok(!seen.has(n), `${id} and ${seen.get(n)} share ${n}`); seen.set(n, id); }
       for (const k of flaps) ok(!k.lag || Math.abs(k.lag / 0.05 - Math.round(k.lag / 0.05)) < 1e-6 && k.lag <= 0.5, `${id}: a delay of ${k.lag}`);
     }
@@ -992,7 +992,7 @@ export function podTests({ test, ok, eq }: Bench) {
     eq(trimKey(), ''); eq(trimKey({ nose: 0, flaps: 0 }), ''); eq(trimKey({ skin: 1, nose: 2, flaps: 3 }), '12003'); eq(withTrim('brute', ''), 'brute'); eq(splitTrim(withTrim('brute', '01200')), ['brute', '01200']); eq(splitTrim('brute'), ['brute', '']);
     for (const k of ['nose', 'mid', 'stern', 'flaps'] as const) ok(trimChoices[k].length >= 4, `${k}: ${trimChoices[k].length} choices, four are wanted`);
     const base = { colors: ['#111111', '#222222', '#333333'], tuning: {} } as unknown as Parameters<typeof sanitizeCustom>[1], kit = { fins: 1, intake: 0, nozzle: 0, canopy: 0, paint: 0 };
-    eq(sanitizeCustom({ kit: { ...kit, nose: 2, stern: 99, flaps: 0 } }, base).kit, { ...kit, nose: 2, stern: 3 }, 'kit:'); eq(sanitizeCustom({ kit }, base).kit, kit, 'an older save:');
+    eq(sanitizeCustom({ kit: { ...kit, nose: 2, stern: 99, flaps: 0 } }, base).kit, { ...kit, nose: 2, stern: 4 }, 'kit:'); eq(sanitizeCustom({ kit }, base).kit, kit, 'an older save:');
   });
   test('Varianten: a sheet comes off, turns to titanium or carbon where it was chosen and nowhere else, on every racer', () => {
     for (const { id } of PODS) {
@@ -1001,6 +1001,24 @@ export function podTests({ test, ok, eq }: Bench) {
       if (hull > 40) { ok(area(off, 'hull', zF, 99) < hull /* (a ring wing carries itself, it keeps its place) */, `${id}: ${area(off, 'hull', zF, 99)} of ${hull} painted triangles left on the nose`); ok(area(ti, 'steel', zF, 99) > area(W, 'steel', zF, 99), `${id}: no titanium on the nose`); ok(ca.banks.some(b => b.buckets.has('carbon')) && area(ca, 'carbon', zF, 99) > 0, `${id}: no carbon on the nose`); }
       eq(area(off, 'hull', -99, zR), area(W, 'hull', -99, zR), `${id}, stern while the nose is off:`); for (const A of [W, off, ti, ca]) A.owned.forEach(g => g.dispose());
     }
+  });
+  // ------------------------------------------------------------------ plan step 3ZZE: larger flaps of their own, full cover, more inside (issue 53)
+  test('Große Klappen: on a racer with an architecture of its own no brake flap is a strip, together they make up at least 4.5 m² per engine', () => {
+    for (const id of OWN) {
+      const size = cellOf(id)!.flaps.filter(k => !k.drive).map(k => [2 * k.half * Math.max(0.3, Math.hypot(k.hinge![0], k.hinge![1])), Math.abs((k.z1 as number) - (k.z0 as number))]);
+      size.forEach(([w, l]) => ok(w >= 0.54 && w / l > 0.19, `${id}: a flap of ${w.toFixed(2)} × ${l.toFixed(2)} m`)); const all = size.reduce((n, [w, l]) => n + w * l, 0); ok(all >= 4.5, `${id}: ${all.toFixed(1)} m² of brake flaps`);
+    }
+  });
+  test('Vollverkleidung: it adds sheets where it is chosen and offered, comes off with „Abgenommen“, and nobody gets it unasked', () => {
+    const tris = (A: ReturnType<typeof assembleHero>) => A.banks.reduce((n, b) => n + [...b.buckets.values()].reduce((m, g) => m + (g.index?.count ?? 0) / 3, 0), 0), SLOTS = ['nose', 'mid', 'stern'];
+    for (const [id, where] of Object.entries(COVERED)) {
+      const W = worn(id, ''), now = tris(W); W.owned.forEach(g => g.dispose());
+      SLOTS.forEach((slot, i) => { const A = worn(id, `0${SLOTS.map((_, k) => (k === i ? 4 : 0)).join('')}0`), more = tris(A) - now; A.owned.forEach(g => g.dispose()); ok(where.includes(slot) ? more > 300 : more === 0, `${id}, ${slot}: ${more} triangles more`); });
+    }
+    for (const id of OWN.filter(q => !COVERED[q])) { const W = worn(id, ''), A = worn(id, '04440'); eq(tris(A), tris(W), `${id} has no extra sheets:`); for (const B of [W, A]) B.owned.forEach(g => g.dispose()); }
+  });
+  test('Innenleben: every racer with an architecture of its own carries its own groups of pumps, bottles, actuators and lines', () => {
+    for (const id of OWN) { const name = `${BODIES[id]}_innen`; ok(hasCast(name), `${id}: no part ${name}`); const n = [0, 1].map(step => cast(name, step as 0 | 1).reduce((m, c) => m + c.geo.index!.count / 3, 0)); ok(n[1] > 2000 && n[0] < n[1] * 0.45, `${id}: ${n[0]} and ${n[1]} triangles`); }
   });
   test('Varianten: a chosen flap hangs in the same hinge, has the size of the one it replaces and opens the same way, on every racer', () => {
     const box = new THREE.Box3(), s = new THREE.Vector3(), t = new THREE.Vector3();

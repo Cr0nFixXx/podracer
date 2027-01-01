@@ -194,9 +194,10 @@ for script in ('bausatz.py', 'bauart.py', 'block_a.py', 'gabbro.py', 'klappen.py
     exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), script)).read(), script, 'exec'))
 
 # fifth draft: wider and longer flaps
-for name, sx, sz in (('widder_schild', 1.16, 1.06), ('widder_nacken', 1.14, 1.10), ('widder_lenk', 1.20, 1.12), ('widder_ruder', 1.14, 1.0), ('nautil_kammer1', 1.20, 1.10), ('nautil_kammer2', 1.20, 1.10), ('nautil_kammer3', 1.20, 1.0),
-                     ('nautil_lenk', 1.20, 1.16), ('kestrel_feder1', 1.14, 1.20), ('kestrel_feder2', 1.14, 1.20), ('helix_blatt', 1.20, 1.16)):
+for name, sx, sz in (('widder_schild', 1.16, 1.06), ('widder_nacken', 1.14, 1.10), ('widder_lenk', 1.20, 1.12), ('widder_ruder', 1.14, 1.0), ('nautil_lenk', 1.20, 1.16)):
     globals()[name] = grown(globals()[name], sx, sz)
+# one idea per racer, larger once more (3ZZE)
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'schwingen.py')).read(), 'schwingen.py', 'exec'))
 
 PARTS = {f.__name__: f for f in (widder_motor, widder_technik, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
                                  nautil_motor, nautil_technik, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,
@@ -212,6 +213,9 @@ PARTS.update(B_PARTS)
 PARTS.update(M_PARTS)
 PARTS.update(TRAG_PARTS)
 PARTS.update(L_PARTS)
+PARTS.update(V_PARTS)
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'innenleben.py')).read(), 'innenleben.py', 'exec'))
+PARTS.update(I_PARTS)
 SHARED = tuple(PARTS)
 # triangles of the fourth step
 FAR = dict(widder_technik=420, nautil_technik=420, kestrel_technik=420, helix_technik=420, widder_motor=2900, widder_brenner=560, widder_ramme=420, widder_schild=130, widder_nacken=100, widder_lenk=60, widder_ruder=40, nautil_motor=2700, nautil_rohr=190, nautil_kuehler=140, nautil_kammer1=150, nautil_kammer2=150,
@@ -221,4 +225,5 @@ FAR = dict(widder_technik=420, nautil_technik=420, kestrel_technik=420, helix_te
 FAR.update(B_FAR)
 FAR.update(M_FAR)
 FAR.update(TRAG_FAR)
+FAR.update({n: 90 for n in V_PARTS}, helix_blatt=110, aurora_klinge=110, boreas_klappe1=130, boreas_klappe2=130, stiletto_klappe1=90, stiletto_klappe2=90, stiletto_unterklappe1=90, stiletto_unterklappe2=90)
 run()

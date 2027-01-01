@@ -16,6 +16,8 @@ const parts: Record<string, Packed> = {}, made = new Map<string, CastPiece[]>();
 export function addCasts(f: CastFile) { Object.assign(parts, f.parts); }
 export const castNames = () => Object.keys(parts);
 export const hasCast = (name: string) => name in parts;
+/** station in the middle of a part, without unpacking it */
+export const castMiddle = (name: string) => (parts[name] ? parts[name].box[2] + parts[name].box[5] / 2 : undefined);
 
 /** Blender marks the chamfer of a sheet as worn and the face beside it as new, so the wear stopped dead after 5 mm. A corner of the face that touches a worn
  *  chamfer passes part of it on: towards the next corner further in it runs out over that stretch. The longer the stretch the less it gets, or a sheet of few

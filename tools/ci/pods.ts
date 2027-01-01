@@ -30,7 +30,7 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
 /** Racers with an architecture of their own (podCells3.ts) carry open wiring, hoses, grilles and electronics (issue 32, 2026-12-29): their own cap on „Hoch“. */
-const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, ownPlayerHigh: 92000, ownUltraPlayer: 600000, newRivalNear: 26000, ultraPlayer: 520000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1800,
+const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, ownPlayerHigh: 96000, ownUltraPlayer: 650000, newRivalNear: 26000, ultraPlayer: 520000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1800,
   /** plan of part 3 (2026-12-26): the step „Extrem“, and the middle stage a Gegner shows between near and far on Ultra and Extrem */ extremePlayer: 1200000, extremeRival: 250000, midRival: 40000 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;

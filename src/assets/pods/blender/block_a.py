@@ -381,22 +381,6 @@ def aurora_technik():
     loom([P_(a, 1.020, -4.14) for a in range(-150, 151, 20)], 4, 0.0075, 95, 0.10)
 
 
-def aurora_klinge():
-    """Air brake like on a glider: a long narrow blade, two rows of oval holes, its free end a comb."""
-    r, l = 1.11, 2.30
-    cut = [box(0.075, 0.5, 0.150, T(x, 0, -z)) for x in (-0.150, 0.0, 0.150) for z in by((0.6, 1.2, 1.7), (0.30, 0.52, 0.74, 0.96, 1.18, 1.40, 1.62, 1.84), (0.30, 0.52, 0.74, 0.96, 1.18, 1.40, 1.62, 1.84))]
-    for m in cut if Q == 2 else ():
-        m.modifiers.new('round', 'BEVEL').width = 0.03
-    put(sheet_(r, ((0.0, 0.50, 0.0), (-0.25, 0.54, 0.0), (-2.00, 0.48, -0.036), (-2.12, 0.45, -0.040)), 0.020), 'hull', bev=0.004 if Q else 0, cut=cut)
-    put(sheet_(r + 0.004, ((-0.05, 0.48, 0.006), (-0.17, 0.50, 0.006)), 0.012), 'hull2')
-    n = by(5, 12, 12)
-    for i in range(n):   # comb: air goes through it, the blade does not flutter
-        x = 0.45 * ((i + 0.5) / n - 0.5)
-        put(box(by(0.034, 0.020, 0.020), 0.022, 0.26, T(x, -0.050 - x * x * 0.45, -2.20) @ R('X', rad(1)), (0.8, 0.96)), 'steel', 'polished', 0.003 if Q == 2 else 0)
-    put(box(0.46, 0.026, 0.030, T(0, -0.064, -2.115)), 'steel', 'graphite', 0.004 if Q else 0)
-    under(r, 0.48, -0.06, -2.05, 0.020, (-0.075, 0.075), 9, ((0.0, -0.92),), 5, 0.036)
-
-
 def aurora_lenk():
     """Steering flap behind the wing: a thin leaf with a raised spine."""
     r = 1.09

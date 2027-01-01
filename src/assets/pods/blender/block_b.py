@@ -166,34 +166,6 @@ def boreas_heck(s):
 
 
 @both
-def boreas_klappe(s):
-    """upper brake flap, bent along the ridge"""
-    def f():
-        a = side(s, 54.6, 89.4)
-        sheet(BOREAS, a, (-0.12, 2.30), 'hull', th=0.018, grid=(4, 5), rim=0.040, bev=0.006, rivets=0.17, size=0.009)
-        for q in (63.2, 81.0):
-            gill(BOREAS, s * q, 1.34, 0.22, 0.84, 11)
-        ply(BOREAS, side(s, 58.5, 85.5), (0.12, 0.62), 'hull2', th=0.011, rivets=0.13)
-        ply(BOREAS, a, (-0.115, 0.005), 'steel', 'graphite', 0.012, grid=(4, 1))
-        stiff(BOREAS, a, (-0.12, 2.30), 3, 5, 0.018, 0.044)
-    hinged(BOREAS, s * 72, 2.30, f, 0.52, ((0, -0.100, -1.06),), 5, 'boreas_klappe')
-
-
-@both
-def boreas_unterklappe(s):
-    """lower brake flap"""
-    def f():
-        a = side(s, 94.6, 129.4)
-        sheet(BOREAS, a, (0.10, 2.30), 'hull2', th=0.018, grid=(4, 5), rim=0.040, bev=0.006, rivets=0.17, size=0.009)
-        for q in (103.4, 121.0):
-            gill(BOREAS, s * q, 1.40, 0.22, 0.74, 10)
-        ply(BOREAS, side(s, 98.5, 125.5), (0.34, 0.80), 'hull', th=0.011, rivets=0.13)
-        ply(BOREAS, a, (0.105, 0.225), 'steel', 'graphite', 0.012, grid=(4, 1))
-        stiff(BOREAS, a, (0.10, 2.30), 3, 5, 0.018, 0.044)
-    hinged(BOREAS, s * 112, 2.30, f, 0.50, ((0, -0.100, -1.00),), 5, 'boreas_unterklappe')
-
-
-@both
 def boreas_lenk(s):
     """steering flap behind the stern plate"""
     def f():
@@ -346,29 +318,6 @@ def stiletto_heckboden():
 
 
 @both
-def stiletto_klappe(s):
-    """upper brake flap over a ridge, two teeth at its end"""
-    def f():
-        a = side(s, 10.5, 56.5)
-        sheet(STILETTO, a, (saw(-1.08, 0.26, 2), 1.60), 'hull', th=0.012, grid=(4, 5), rim=0.028, bev=0.0035)
-        ply(STILETTO, side(s, 35, 52), (0.10, 1.20), 'hull2', th=0.006)
-        ply(STILETTO, side(s, 13, 26), (-0.36, 0.66), 'hull2', th=0.006)
-        stiff(STILETTO, a, (-0.84, 1.60), 3, 5, 0.012, 0.030)
-    hinged(STILETTO, s * 30, 1.60, f, 0.34, ((0, -0.072, -0.92),), 5, 'stiletto_klappe')
-
-
-@both
-def stiletto_unterklappe(s):
-    """lower brake flap, hinged behind: it opens into the wind like a scoop"""
-    def f():
-        a = side(s, 123.5, 169.5)
-        sheet(STILETTO, a, (-1.06, saw(1.36, 0.24, 2)), 'hull2', th=0.012, grid=(4, 5), rim=0.028, bev=0.0035)
-        ply(STILETTO, side(s, 128, 145), (-0.60, 0.70), 'hull', th=0.006)
-        stiff(STILETTO, a, (-1.06, 1.36), 3, 5, 0.012, 0.030)
-    hinged(STILETTO, s * 150, -1.06, f, 0.34, ((0, -0.072, 0.92),), 5, 'stiletto_unterklappe')
-
-
-@both
 def stiletto_lenk(s):
     """the chine goes on as a steering flap"""
     def f():
@@ -509,8 +458,8 @@ def starling_kragen():
 @part
 def starling_feder():
     """brake feather: pointed, a quill along its middle, barbs milled into it"""
-    w = lambda t: 0.13 + 0.87 * sin(min(1.0, t * 1.75) * HALF)
-    A = (lambda t: 90 - 17.4 * w(t), lambda t: 90 + 17.4 * w(t))
+    w = lambda t: (0.20 + 0.80 * sin(min(1.0, t * 2.1) * HALF)) * (1 - 0.16 * max(0.0, (t - 0.72) / 0.28) ** 2)
+    A = (lambda t: 90 - 22.5 * w(t), lambda t: 90 + 22.5 * w(t))
 
     def f():
         sheet(STARLING, A, (-1.40, 1.42), 'hull', th=0.011, grid=(4, 8), rim=0.026, bev=0.0035)
@@ -520,10 +469,10 @@ def starling_feder():
         for i in range(by(3, 7, 7)):   # barbs, swept back from the quill
             z = -0.44 + i * 1.62 / (by(3, 7, 7) - 1)
             for q in SIDES:
-                ply(STARLING, (94.0, 104.6) if q > 0 else (75.4, 86.0), (flip(q, lambda u: z - 0.010 - 0.17 * u), flip(q, lambda u: z + 0.010 - 0.17 * u)), 'hull', th=0.006, grid=(3, 1), bev=0.002)
-        tip = lambda t: 17.4 * w(0.016 + 0.17 * t) - 1.1
+                ply(STARLING, (94.0, 109.0) if q > 0 else (71.0, 86.0), (flip(q, lambda u: z - 0.010 - 0.17 * u), flip(q, lambda u: z + 0.010 - 0.17 * u)), 'hull', th=0.006, grid=(3, 1), bev=0.002)
+        tip = lambda t: 22.5 * w(0.016 + 0.17 * t) - 1.3
         ply(STARLING, (lambda t: 90 - tip(t), lambda t: 90 + tip(t)), (-1.355, -0.875), 'hull2', th=0.005, grid=(3, 3), bev=0.002)
-        stiff(STARLING, (75.5, 104.5), (-0.70, 1.42), 2, 5, 0.011, 0.030)
+        stiff(STARLING, (71.5, 108.5), (-0.74, 1.42), 3, 6, 0.011, 0.030)
     hinged(STARLING, 90, 1.42, f, 0.36, ((0, -0.074, -1.02),), 5, 'starling_feder')
 
 

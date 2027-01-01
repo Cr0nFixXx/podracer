@@ -90,7 +90,7 @@ Muster: Widder, Nautil, Kestrel, Helix (fünfter Entwurf vom 29.12.2026), Block 
 11. Keine zwei Racer teilen sich ein Klappenteil, das prüft der Test `Eigene Bauart:`.
 12. **Offene Technik ist Pflicht** (Issue 32, 29.12.): Jeder Racer hat ein Teil `<name>_technik` aus dem Bausatz (`loom`, `hose`, `board`, `louvre`, `grid`, `comb`, `cooler`, `valve`, `junction`). Jedes Stück hat einen Grund: Kabel laufen von Kasten zu Kasten, Gitter liegen über Heißem. An den Klappen vorbei planen, Leitungen auf „Hoch“ dünn lassen.
 13. **Front:** Nichts steht vor dem Einlass (Issue 32, 30.12.): keine Speichen, Leitschaufeln, Visiere, Ringe oder Halterungen vor dem ersten Laufrad, das prüft der Test `Einlässe:`. Leitschaufeln stehen hinter dem Fan. Ein Kegel sitzt auf der Nabe, nie auf Streben. Kein Rohrkäfig, kein Drahtkorb, keine blanken Rahmen. Der Spinner bleibt unter 40 % des Fans (Test). Scheinwerfer sind flache Leisten (`lampPlans` in `lights.ts`), höchstens 10 cm hoch. Der zweite Test `Einlässe:` prüft auch Kufen, Träger und Schürzen aus `podLayouts.ts` (31.12.2026).
-14. **Klappen vergrößern** mit `grown(teil, breite, länge)` in `triebwerk.py`, danach Breite, Länge und Stangenauge in `podCells3.ts` anpassen. Grenzen setzen die Tests `Zellen:` (Pod-Mitte, feste Teile) und `Anbauteile:` (tiefere Ruder schieben das Düsen-Zubehör in die Klappen).
+14. **Klappen vergrößern** (nur noch Widder und Steuerklappen, sonst siehe 3ZZE) mit `grown(teil, breite, länge)` in `triebwerk.py`, danach Breite, Länge und Stangenauge in `podCells3.ts` anpassen. Grenzen setzen die Tests `Zellen:` (Pod-Mitte, feste Teile) und `Anbauteile:` (tiefere Ruder schieben das Düsen-Zubehör in die Klappen).
 15. **Lack:** Racer in `FRAMES` tragen `PAINT.worn` (matt, abgeplatzt, `enamel` in `podMaterials.ts`), alle anderen Zellen `PAINT.smooth`. **Abplatzer entscheidet die Beanspruchung** (`stress`: Kante, Anströmung, Schaden), das Rauschen zeichnet nur den Umriss (31.12.2026). Vorher entschied das gröbste Rauschen mit 43 cm Wellenlänge, weiße Bleche sahen dadurch aus wie Tarnmuster. Die Bruchkante des Lacks macht `chipped` ohne weitere Textur. Gesetzt wird er in `podParts.ts`, `podAssembly.ts` und `flapShell`. Grundschmutz auf Metall: `SOIL` in `triebwerk.py`.
 16. Zum Nachbartriebwerk hin (innere 40 Grad) hält eine Klappe 20 cm Abstand zu den Elektroden des Binders.
 
@@ -146,6 +146,19 @@ Gilt für alle neuen Racer ([ADR 0034](../adr/0034-bare-engine-and-forged-bodywo
 2. **Für entfernte Gegner** im Teil einen Zweig `if COARSE:` mit wenigen Quadern anlegen. `thin` kann Teile aus vielen kleinen Körpern nicht weiter ausdünnen.
 3. **Jeden Pod auch von unten und von oben ansehen**, bevor er als fertig gilt. Berichtsbilder von schräg vorn haben diese Stellen verdeckt.
 4. **Was kostet ein Teil?** `blender -b -P /root/vorlagen/zaehl.py -- <teil> …` auf der GPU-Maschine zählt Dreiecke je Baustein.
+
+### Große Klappen, Vollverkleidung, Innenleben (01.01.2027, 3ZZE, Issue 53)
+
+Entwürfe in [schwingen.py](../../src/assets/pods/blender/schwingen.py) und [innenleben.py](../../src/assets/pods/blender/innenleben.py), Bericht [2027-01-01-grosse-klappen.md](../verlauf/teil3/2027-01-01-grosse-klappen.md).
+
+- **Jede Klappe folgt aus der Maschine unter ihr** und hat eine eigene Innenseite (Kupferreflektor, Kühlschlange, Kühler). Gelochte Streifen wurden abgelehnt. Mindestens 54 cm breit, zusammen mindestens 4,5 m² je Triebwerk (Test `Große Klappen:`).
+- **Breite finden:** `karte.ts` (CPU-Maschine, `/root/bin`) zeigt je Winkel und Station, wie weit feste Teile herausragen. Breite Klappen vorn mit `bow` zurücknehmen: Das Scharnier ist gerade, die Ecken schwenken sonst nach vorn in den Kragen.
+- **Überlappen** sich Klappen, liegt die oberste 3 cm höher und öffnet zuerst (`lag` 0), siehe Kestrel und Starling.
+- **Zusatzbleche** heißen `<name>_voll1` … und entstehen mit `voll`. Ab Werk montiert sie `b.sheet`, wählbar `b.cover` (Variante 4, „Vollverkleidung“). Wo sie angeboten wird, steht in `COVERED` (`styleChoices.ts`): nur Steckplätze eintragen, die wirklich ein Blech bekommen.
+- **Nach neuen Blechen die Gruppen `Beschriftung` und `Zellen` fahren:** Beide Bänke teilen sich die Bleche, Klappen und Schilder sind gespiegelt. Ein Blech darf nur liegen, wo auf keiner der beiden Bänke eine Klappe oder ein Schild sitzt (Grund für zwei Fehler am Helix).
+- **Gegner unter „Ultra“** brauchen dieselben Bruchteile wie die nahe Fassung. Bleche dort nie weglassen, sondern mit `COARSE` vereinfachen (ohne Rand, wenige Felder).
+- **Innenleben** heißt `<name>_innen` und setzt sich selbst: `Boden` sucht die Oberfläche unter jedem Fuß und das Blech oder die Klappe darüber. Findet eine Gruppe keinen Platz, entfällt sie, das Protokoll nennt sie. Den freien Raum zeigt `FREI=1 blender … --only <name>_innen`. [ADR 0035](../adr/0035-innards-find-their-own-place.md)
+- Hilfsnamen in neuen Blender-Skripten vorher suchen: Alle laufen in einem Namensraum, ein doppelter Name verändert ältere Teile ohne Meldung.
 
 ### Looks, Bleche und Klappen zum Tauschen (30.12.2026, 3ZH)
 
@@ -304,7 +317,7 @@ Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten 
 |---|---|
 | Modell mit `budgetRef` | Spieler Geometrie 1 und 2 höchstens 120 % der Referenzdreiecke, Gegner nah auf Stufe 2 höchstens 100 % |
 | Modell ohne `budgetRef` | Spieler auf Stufe 2 höchstens 70.000 Dreiecke, Gegner nah auf Stufe 2 höchstens 26.000 |
-| Racer mit eigener Bauart (`FRAMES`) | Spieler höchstens 92.000 auf Stufe 2 und 600.000 auf Ultra (seit dem fünften Entwurf, 29.12.2026), Gegner wie alle |
+| Racer mit eigener Bauart (`FRAMES`) | Spieler höchstens 96.000 auf Stufe 2 und 650.000 auf Ultra (seit 3ZZE, 01.01.2027, vorher 92.000 und 600.000: mehr Karosserie und Innenleben, kein Zeichenaufruf mehr), Gegner wie alle |
 | Ultra (3) und Extrem (4) | Spieler höchstens 520.000 und 1.200.000 Dreiecke, 110 Meshes. Gegner nah 150.000 und 250.000, Mitte 40.000 auf beiden Stufen, höchstens 60 Meshes |
 | Fernmodell | Höchstens 1.100 Dreiecke und 3 Meshes |
 | Gemessene Hülle | Höchstens 2 cm Überstand und 9 cm überschüssige Hülle |

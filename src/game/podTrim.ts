@@ -1,6 +1,6 @@
 // Sheets and flaps the player takes off or swaps (plan step 3ZH, issue 32). A choice travels as a short key behind the racer's id („brute~01200“: look, nose,
 // middle, stern, flaps) and in `EngineSpec.trim`, so every cache of the pod modules keeps the variants apart by itself and the factory build stays as it is.
-//   sheets: 0 Werk · 1 taken off · 2 bare titanium · 3 bare carbon, for the nose, the middle and the stern of every engine
+//   sheets: 0 Werk · 1 taken off · 2 bare titanium · 3 bare carbon · 4 full cover (`Bau.cover`, only racers in `COVERED`), for the nose, the middle and the stern of every engine
 //   flaps:  0 Werk · 1 perforated plate · 2 slats · 3 claws, modelled flat in Blender (klappen.py) and drawn over the flap they replace: its outline, length and curve (drape.ts)
 // Look only: collision shapes, driving values and the way of the rams do not change. Material-free, runs in the node audit.
 import * as THREE from 'three';
@@ -76,7 +76,7 @@ export interface Cut { geo: THREE.BufferGeometry; /** other material than paint 
 export function cutSheets(g: THREE.BufferGeometry, m: THREE.Matrix4 | undefined, S: Sheets): Cut[] {
   const { list, at, I } = islands(g, m), keep: number[] = [], titan: number[] = [], carbon: number[] = [], raw: number[] = [];
   for (const q of list) {
-    const v = S.at((q.box.min.z + q.box.max.z) / 2), R = q.r1 * 0.4, ring = q.box.min.x < -R && q.box.max.x > R && q.box.min.y < -R && q.box.max.y > R, into = v === 0 ? keep : v === 2 ? titan : v === 3 ? carbon : ring ? raw : null;
+    const v = S.at((q.box.min.z + q.box.max.z) / 2), R = q.r1 * 0.4, ring = q.box.min.x < -R && q.box.max.x > R && q.box.min.y < -R && q.box.max.y > R, into = v === 0 || v === 4 ? keep : v === 2 ? titan : v === 3 ? carbon : ring ? raw : null;
     if (into) { for (const t of q.tris) into.push(t); continue; }
     const mid = Math.atan2(q.box.min.x + q.box.max.x, q.box.min.y + q.box.max.y); let half = 0, back = Infinity, front = Infinity; const long = q.box.max.z - q.box.min.z;
     for (const t of q.tris) for (let j = 0; j < 3; j++) { const o = (I ? I[t + j] : t + j) * 3; let d = Math.atan2(at[o], at[o + 1]) - mid; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); if (d > half) half = d;
