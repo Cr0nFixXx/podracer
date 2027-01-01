@@ -41,11 +41,11 @@ export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** Nozzle of an older look (podClassics.ts). */
-const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true } };
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
-  gpt01:   { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 },
+  gpt01:   { style: 'jet',     finish: 1, n: 20 },        // many slim flaps, cold metal, worked by rods from a ring like the tubes of its cooler
   kestrel: { style: 'teeth',   finish: 2, n: 15 },        // long smooth flaps, blunt teeth at the end
   manta:   { style: 'vector2d', finish: 1, petals: 6, lenScale: 1.55, restTaper: 0.84, ridge: 0.072, tier: 0.10 },
   aurora:  { style: 'ejector', finish: 0, n: 20 },        // two nozzles inside each other, cold air between them

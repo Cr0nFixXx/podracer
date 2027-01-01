@@ -487,6 +487,4 @@ def _(b):
         b.zuendung(s * 78, -1.34, 41), b.zuendung(s * 104, -1.34, 43)
         b.steuerung(s * 160, -1.20, s, 101 + s)
         b.stell(s * 20, -2.34), b.stell(s * 92, -2.34), b.stell(s * 128, -2.34), b.stell(s * 164, -2.34)
-        b.leitungen(s * 62, -1.5, -0.9, 3, s), b.leitungen(s * 118, -1.5, -0.9, 3, -s)
         b.ring(-2.66, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)
-        b.ring(-1.48, 10 if s > 0 else -170, 170 if s > 0 else -10, 10, 'steel', 'titan')

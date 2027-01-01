@@ -1,6 +1,6 @@
 // Older designs that stay as a look to choose beside the rework (plan step 3ZH, issue 32): the round, closed bodies of the racers before they got an architecture
-// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta and CODEX with block C. The others the
-// client named (GPT, VORTEX) follow with their step: until then the design they fly today is the only one they have. Material-free, runs in the node audit.
+// of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta, CODEX and GPT-01 with block C. The last one the
+// client named (VORTEX) follows with its step: until then the design it flies today is the only one it has. Material-free, runs in the node audit.
 import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, wing, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreRadiator, coreStages, coreVessel, electrode, fanOf, four, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
@@ -158,6 +158,20 @@ export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
       b.probe(0.25, 2.75); electrode(b, 1.48, 0.38, 2.45, 0.66); const lug = towLug(b, C.r(0, -1.2), -1.22, 0.95);
       return { fan: fanOf(b, 26, 0.3, 1.01, [0.26, 0.3], [0.5, 1.08], 0.1, 0.08, 0.017), spinner: lathe(prof([[0.33, 2.62, 1], [0.33, 2.88], [0.29, 3.08], [0.18, 3.34], [0.08, 3.58], [0, 3.7]]), b.q >= 3 ? 40 : 14, 0), fanZ: 2.84, fanSpin: 0.76, openRotor: true, binder: V(1.44, 0.38, 2.45), frontZ: 3.7, ...lug, throat: (inner(b, 1.03, 2.72, 21), 0.6),
         hard: kitPoints({ L: 6.26, R: 1.27 } as EngineSpec, { open: 0.81, throat: 0.6, tip: 0.53, mouth: 1.18, mouthZ: 3.08, ri: 1.0, spike: 3.7, zA: -1.48, zB: -0.32, r: 1.1, spineA: 2.05, spineB: 2.85, spineY: 1.25, tailZ: -1.35, tailY: 1.03, side: 1.47, bottom: 1.4 }) };
+    } };
+  },
+  // ---------------------------------------------------------------- GPT-01: a cooling machine. Four grilles, louvred from edge to edge, over iced fins
+  gpt01: () => {
+    const C = new Cell([[-2.96, 0.76, 0.76, 2], [-2.2, 0.98, 0.98, 2], [-1.2, 1.15, 1.15, 2.1], [0, 1.25, 1.24, 2.4], [1.2, 1.27, 1.26, 2.65], [2.2, 1.25, 1.25, 2.6], [2.96, 1.17, 1.17, 2.3]]);
+    const z0 = -0.78, z1 = 1.02, h = 31 * D, flaps = four(45 * D, 135 * D, (at, inn): Klappe => ({ at, half: h, z0, z1, dir: -1, gain: inn ? 0.44 : 0.86, th: 0.05, inside: 'rohr', paint: [1, 3], rams: [-0.36, 0.36], foot: 0.3, lug: 0.9, bar: 0.03, feat: [{ k: 'louver', x0: 0.07, x1: 0.48, y0: 0.08, y1: 0.92, d: 0.026, n: 9 }, { k: 'louver', x0: 0.52, x1: 0.93, y0: 0.08, y1: 0.92, d: 0.026, n: 9 }] }));
+    return { skin: C, flaps, core: 0.94, build: b => {
+      b.put('chrome', lipOn(C, () => 2.96, 0.17, 0.12, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.polished); b.put('steel', ductOn(C, () => 2.96, 0.17, 0.12, 1.03, 2.56, b.n, b.q >= 3 ? 5 : 2), undefined, ALLOY.anodised); b.ring('dark', [[z1 - 0.02, -0.045], [2.8, -0.045]]);
+      for (let i = 0; i < 4; i++) { const a = i * HALF; b.panel({ at: a + PI / 4, half: 44.6 * D, z0: z1 + GAP, z1: 1.9 - GAP }, { mode: i % 2 ? 3 : 1, screws: 0.18 }); b.panel({ at: a, half: 44.6 * D, z0: 1.9 + GAP, z1: 2.76 }, { mode: i % 2 ? 1 : 3, screws: 0.18 }); b.panel({ at: a, half: 13.6 * D, z0: z0 + GAP, z1: z1 - GAP }, { mode: 3, screws: 0.18 }); b.panel({ at: a + PI / 4, half: 44.6 * D, z0: -1.55, z1: z0 - GAP * 1.4 }, { mode: i % 2 ? 1 : 3, screws: 0.18 }); }
+      coreRadiator(b, 0.93, z0 - 0.06, z1 + 0.02, 4); if (b.q >= 2) for (let i = 0; i < 4; i++) { const z = mixN(z0, z1, (i + 0.5) / 4); b.put('chrome', torus(0.985, 0.022, 5, b.q >= 3 ? 40 : 18), M4.t(0, 0, z + 0.12), ALLOY.polished); } bulkhead(b, z1 + 0.005, 0.8, -1, 12); bulkhead(b, z0 - 0.04, 0.8, 1, 12); b.ring('dark', [[-1.58, -0.034], [z0, -0.034]]); casing(b, -2.88, -1.57, z => C.r(0, z) - 0.05, [0.12, 0.46, 0.9], 10);
+      for (const s of SIDES) { b.pb.brk(s < 0 ? 'foil-' : 'foil+', () => { b.put('hull', wing([[1.16, 0.95, 1.75, 0.09], [1.34, 0.7, 1.35, 0.06], [1.54, 0.25, 0.8, 0.032]], b.q >= 3 ? 8 : 2, b.q >= 3 ? 8 : 3, { mode: 3 }), M4.trs(0, -0.03, 0, 0, 0, 0, s, 1, 1)); }); b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * HALF, half: 0.42, z0: -1.5, z1: -0.88 }, { mode: 1, lift: 0.03, th: 0.05, screws: 0.15 })); for (const a of [0.09, 0.17]) b.pipe('copper', [[s * a, C.r(a, 1.6), 1.5], [s * a, C.r(a, 1.2) + 0.05, 1.3], [s * a, C.r(a, 0) + 0.05, 0], [s * a, C.r(a, -1) + 0.05, -1.1], [s * a, C.r(a, -1.35), -1.35]], 0.026, { clips: 0.4 }); b.grip(s * 0.4, 2.3); b.hatch(s * 1.2, 1.45, 0.4, 0.4, 3); }
+      b.probe(0.2, 2.55); electrode(b, 1.5, 0.16, 1.62, 0.62); const lug = towLug(b, C.r(0, -1.25) + 0.0, -1.28);
+      return { fan: fanOf(b, 25, 0.3, 1.01, [0.27, 0.31], [0.5, 1.07], 0.1, 0.08, 0.018), spinner: lathe(prof([[0.35, 2.36, 1], [0.35, 2.62], [0.31, 2.8, 1], [0.25, 2.84, 1], [0.16, 3.05], [0, 3.21]]), b.q >= 3 ? 40 : 14, 0), fanZ: 2.58, fanSpin: 0.86, openRotor: true, binder: V(1.46, 0.16, 1.62), frontZ: 3.21, ...lug, throat: (inner(b, 1.03, 2.46, 21), 0.66),
+        hard: kitPoints({ L: 5.93, R: 1.27 } as EngineSpec, { open: 0.89, throat: 0.66, tip: 0.51, mouth: 1.18, mouthZ: 2.92, ri: 1.0, spike: 3.21, zA: -1.53, zB: z0 - 0.07, r: 1.16, spineA: 1.95, spineB: 2.7, spineY: 1.25, tailZ: -1.45, tailY: 1.1, side: 1.55, bottom: 1.38 }) };
     } };
   },
 };

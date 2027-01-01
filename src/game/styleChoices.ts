@@ -11,6 +11,6 @@ export const trimChoices = { skin: ['Neu', 'Klassik'], nose: SHEETS, mid: SHEETS
 export type TrimSlot = keyof typeof trimChoices;
 export const TRIM_LABELS: Record<TrimSlot, string> = { skin: 'Look', nose: 'Bug', mid: 'Rumpf', stern: 'Heck', flaps: 'Klappen' };
 /** Racers with extra sheets for the bare places of their engines (`Bau.cover`, schwingen.py), and where those sit: only there „Vollverkleidung“ is offered. */
-export const COVERED: Readonly<Record<string, readonly string[]>> = { nautil: ['nose', 'mid', 'stern'], helix: ['nose', 'mid'], kestrel: ['nose', 'mid'], odo: ['nose', 'mid'], cinder: ['stern'], brute: ['nose', 'stern'], teemo: ['stern'], aldo: ['mid', 'stern'], vanta: ['mid', 'stern'], codex: ['mid', 'stern'] };
+export const COVERED: Readonly<Record<string, readonly string[]>> = { nautil: ['nose', 'mid', 'stern'], helix: ['nose', 'mid'], kestrel: ['nose', 'mid'], odo: ['nose', 'mid'], cinder: ['stern'], brute: ['nose', 'stern'], teemo: ['stern'], aldo: ['mid', 'stern'], vanta: ['mid', 'stern'], codex: ['mid', 'stern'], gpt01: ['stern'] };
 /** Racers with an older design to choose (podClassics.ts). */
-export const CLASSIC_LOOKS: readonly string[] = ['aurora', 'mavik', 'aldo', 'elana', 'vanta', 'codex'];
+export const CLASSIC_LOOKS: readonly string[] = ['aurora', 'mavik', 'aldo', 'elana', 'vanta', 'codex', 'gpt01'];

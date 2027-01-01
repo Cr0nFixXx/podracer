@@ -1608,7 +1608,7 @@ test('nozzle: bespoke nozzles cover 17 styles, 6 finishes and contract smoothly 
     }
   }
   eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
-  eq(styles.size, 17, 'one iris, the flat slot and 15 of the 21 forms used'); // (`rift` and `grille` went with the older looks of Vanta and CODEX; `cluster`, `scarf`, `plug` and `split` are free for the next racers of plan step 3ZC, but `Eigene Bauart` in unitPods.ts wants hinged flaps)
+  eq(styles.size, 16, 'the flat slot and 15 of the 21 forms used'); // (the iris went with the older look of GPT-01, `rift` and `grille` with those of Vanta and CODEX; `cluster`, `scarf`, `plug` and `split` are free for the next racers of plan step 3ZC, but `Eigene Bauart` in unitPods.ts wants hinged flaps)
   eq(finishes.size, 6, 'all 6 nozzle finishes used');
   eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });
