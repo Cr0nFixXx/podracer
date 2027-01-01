@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { MASK, TILE } from './stage';
+import type { KitText } from '../kitPack';
 
 /** One material of a part. `key` = bucket of podKit.ts, `alloy` = `ALLOY` in stage.ts. */
 export interface CastPiece { key: string; alloy: number; geo: THREE.BufferGeometry }
 /** Detail step of a cast part: 0 „Hoch“ · 1 Ultra · 2 Extrem · 3 a Gegner below „Ultra“ (engines only, the others fall back to 0). */
 export type CastStep = 0 | 1 | 2 | 3;
-type Packed = { box: number[]; /** null = this step takes the one before it */ lod: ([head: [string, number, number, number][], text: string] | null)[] };
+type Packed = { box: number[]; /** null = this step takes the one before it */ lod: ([head: [string, number, number, number][], text: KitText] | null)[] };
 
 export type CastFile = { parts: Record<string, Packed> };
 const parts: Record<string, Packed> = {}, made = new Map<string, CastPiece[]>();
@@ -37,8 +38,7 @@ export function spreadWear(P: Uint32Array, E: Uint8Array, I: Uint32Array, n: num
 }
 
 function unpack(p: Packed, step: CastStep): CastPiece[] {
-  const [head, text] = (p.lod[step] ?? p.lod[step === 2 ? 1 : 0])!, bin = atob(text), zip = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) zip[i] = bin.charCodeAt(i);
-  const raw = unzlibSync(zip), [x0, y0, z0, sx, sy, sz] = p.box; let at = 0;
+  const [head, text] = (p.lod[step] ?? p.lod[step === 2 ? 1 : 0])!, raw = typeof text === 'string' ? unzlibSync(Uint8Array.from(atob(text), c => c.charCodeAt(0))) : text.now(), [x0, y0, z0, sx, sy, sz] = p.box; let at = 0;
   const take = (n: number) => raw.slice(at, at += n).buffer;
   /** numbers written as zigzag steps in three byte planes (`planes` in gondel.py) */
   const steps = (n: number, out: Uint32Array, from = 0) => { let v = 0; for (let i = 0; i < n; i++) { const z = raw[at + i] | (raw[at + n + i] << 8) | (raw[at + 2 * n + i] << 16); v += z & 1 ? -((z + 1) >> 1) : z >> 1; out[from + i] = v; } at += 3 * n; return out; };

@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
@@ -34,6 +35,7 @@ import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS,
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { looseParts } from './podsLoose';
 import { kitData } from '../../src/game/kitFile';
+import { openKit, type KitBlock } from '../../src/game/kitPack';
 import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
@@ -100,6 +102,22 @@ const joined = await (async () => {
   globalThis.fetch = (async (url: string) => { asked.push(url); return url === 'weg.json' ? new Response(null, { status: 404 }) : new Response(url === 'x.0.json' ? bytes.slice(0, cut) : bytes.slice(cut)); }) as typeof fetch;
   const say = (e: Error) => e.message;
   try { return { data: await kitData<unknown>('x.0.json x.1.json').catch(say), asked, lost: await kitData('x.0.json weg.json').then(() => '', say) }; } finally { globalThis.fetch = real; }
+})();
+/** The same for a packed kit (issue #64): one real part of every kind, cut in two files and read the way the game reads it. */
+const KINDS = ['kalk', 'haftmond', 'triebwerk'] as const, kitPack = await import(pathToFileURL(path.resolve('tools/kitPack.mjs')).href) as { packKit(json: unknown): Buffer };
+const unzip = (t: string) => { const b = Buffer.from(t, 'base64'); return b[0] === 0x1f ? zlib.gunzipSync(b) : zlib.inflateSync(b); };
+/** every packed text of a kit, and the block that took its place */
+function pairs(a: unknown, b: unknown, out: [string, KitBlock][] = []): [string, KitBlock][] {
+  if (typeof a === 'string' && a.length > 40) out.push([a, b as KitBlock]); else if (a && typeof a === 'object') for (const k of Object.keys(a)) pairs((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], out); return out;
+}
+const streamed = await (async () => {
+  const json = { name: TRIP.name, parts: Object.fromEntries(KINDS.map(k => { const all = JSON.parse(fs.readFileSync(`src/assets/kits/${k}.json`, 'utf8')) as { parts: Record<string, unknown> }, n = Object.keys(all.parts).sort((a, b) => JSON.stringify(all.parts[a]).length - JSON.stringify(all.parts[b]).length)[0]; return [k, all.parts[n]]; })) };
+  const file = kitPack.packKit(json), cut = file.length >> 1, real = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => new Response(new Uint8Array(url === 'x.0.bin' ? file.subarray(0, cut) : file.subarray(cut)))) as typeof fetch;
+  try {
+    const back = await kitData<typeof json>('x.0.bin x.1.bin'), same: boolean[] = []; for (const [text, block] of pairs(json.parts, back.parts)) same.push(unzip(text).equals(Buffer.from(await block.bytes())));
+    return { name: back.name, same, torn: await kitData('x.0.bin').then(() => '', (e: Error) => e.message) };
+  } finally { globalThis.fetch = real; }
 })();
 const kitBuild = await import(pathToFileURL(path.resolve('tools/kitAssets.mjs')).href) as { KIT_PART: number; kitAssets(): { load(this: unknown, id: string): { code: string }; writeBundle(o: { dir: string }): void } };
 
@@ -1290,18 +1308,28 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   test('Bausatz: the build hands every kit out in files a web host accepts, and nothing is lost on the way', () => {
     // (issue #57) `fels` was one file of 49 MB. The host dropped it without a word, and no race started any more.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-')); fs.mkdirSync(path.join(dir, 'assets'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-')); fs.mkdirSync(path.join(dir, 'assets')); let total = 0;
     try {
       ok(kitBuild.KIT_PART <= 8 << 20, `parts of ${(kitBuild.KIT_PART / 1e6).toFixed(1)} MB`);
       for (const kit of fs.readdirSync('src/assets/kits').filter(f => f.endsWith('.json'))) {
-        const made = kitBuild.kitAssets(), names: string[] = [], file = path.resolve('src/assets/kits', kit);
+        const made = kitBuild.kitAssets(), names: string[] = [], file = path.resolve('src/assets/kits', kit), name = kit.replace(/\.json$/, '');
         const { code } = made.load.call({ emitFile: (o: { fileName: string }) => String(names.push(o.fileName) - 1) }, `\0bausatz:${file.replace(/\.json$/, '')}`); made.writeBundle({ dir });
         eq([...code.matchAll(/ROLLUP_FILE_URL_(\d+)/g)].map(m => +m[1]), names.map((_, i) => i), `${kit}, addresses in order:`);
-        const parts = names.map(n => fs.readFileSync(path.join(dir, n))), big = Math.max(...parts.map(b => b.length));
-        ok(big <= kitBuild.KIT_PART, `${kit}: a part of ${(big / 1e6).toFixed(1)} MB`); ok(Buffer.concat(parts).equals(fs.readFileSync(file)), `${kit}: ${names.length} parts do not make the file again`);
+        const parts = names.map(n => fs.readFileSync(path.join(dir, n))), big = Math.max(...parts.map(q => q.length)), whole = Buffer.concat(parts); total += whole.length;
+        ok(big <= kitBuild.KIT_PART, `${kit}: a part of ${(big / 1e6).toFixed(1)} MB`); ok(whole.length < 0.8 * fs.statSync(file).size, `${kit}: packed it still has ${(whole.length / fs.statSync(file).size * 100).toFixed(0)} %`);
+        if ((KINDS as readonly string[]).includes(name)) { // (the build compares every part of every kit, tools/kitPack.mjs; here one kit of each kind)
+          const json = JSON.parse(fs.readFileSync(file, 'utf8')) as object, all = pairs(json, openKit(new Uint8Array(whole).buffer)), wrong = all.filter(([text, block], i) => i % 5 === 0 && !unzip(text).equals(Buffer.from(block.now())));
+          ok(all.length > 2 && !wrong.length, `${kit}: ${wrong.length} of ${all.length} parts come back changed`);
+        }
         for (const n of names) fs.rmSync(path.join(dir, n));
       }
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+    // (issue #64) the host took 119 MiB of the whole game and left out the rest, in the order of the names: `triebwerk` is one of the last, and no pod without it
+    const weigh = (d: string): number => fs.readdirSync(d, { withFileTypes: true }).reduce((q, e) => q + (e.isDirectory() ? weigh(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0), all = total + weigh('public') + 22e6;
+    ok(all < 118 * 2 ** 20, `the game has about ${(all / 2 ** 20).toFixed(0)} MiB (kits ${(total / 2 ** 20).toFixed(0)}), the host takes 119`);
+  });
+  test('Bausatz: a packed kit survives being cut in two, and half of one is not taken for a whole', () => {
+    eq(streamed.name, TRIP.name, 'the text beside the parts:'); ok(streamed.same.length >= 4 && streamed.same.every(Boolean), `same bytes: ${streamed.same.join(', ')}`); ok(streamed.torn.startsWith('Bausatz unvollstaendig'), `half a file: ${streamed.torn || 'accepted'}`);
   });
   test('Bausatz: the loader joins the parts again and names the one that is missing', () => {
     eq(joined.data, TRIP, 'data:'); eq(joined.asked.slice(0, 2), ['x.0.json', 'x.1.json'], 'asked for:'); eq(joined.lost, 'Bausatz nicht geladen (404): weg.json', 'message:');

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 35
+**Session Number:** 36
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -84,6 +84,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZB: Merge mit Teil 2 (`545e765`)*
    - [x] *3ZZC: Rammbug des Widders aus Blender*
    - [x] *3ZZD: Merge mit Teil 2 (`f75a9b0`), Riff doppelt so schnell*
+   - [ ] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZE: Große, eigene Klappen, mehr Karosserie mit „Vollverkleidung“, mehr Innenleben (Issue 53, 01.01. 02:20)*
 
@@ -111,9 +112,14 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZE
+**Step:** 3ZZG
 
-**Status:** `VERIFIED` für `8a98945` (3ZZE und 3ZZF). Umgesetzt ist das Urteil des Auftraggebers aus Issue 53 (01.01., 02:20), sein nächstes Urteil steht aus.
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZG). Davor `VERIFIED` für `8a98945` (3ZZE und 3ZZF), das Urteil des Auftraggebers dazu steht in Issue 53 aus.
+
+- **Sitzung 36, 3ZZG (Issue 64), kein Rennen, keine Vorschau:** Am Host gemessen: 247 von 260 Dateien da (119,0 MiB), 13 fehlten (51,1 MiB), alle am Ende der Namensreihe (`tatooine.1` bis `.10`, `triebwerk.*`). Die Grenze gilt also für den **ganzen** Bau, nicht je Datei. Die Aufteilung aus Issue 57 (3ZZ) traf die Ursache nicht. Mit WebGL2 hat der Fehler nichts zu tun.
+- **Sitzung 36, 3ZZG, Lösung:** neu `tools/kitPack.mjs` (packen, im Bau) und `src/game/kitPack.ts` (entpacken, im Spiel). Netze werden über gemeinsame Kanten vorhergesagt, verlustfrei. Bausätze 133 auf 63 MiB, `dist/` 171 auf 101 MiB. Der Bau vergleicht jedes der 1.122 Teile mit dem Original. Zwischenspeicher `node_modules/.cache/podracer-bausaetze`, erster Bau rund 90 s, danach 20 s.
+- **Sitzung 36, 3ZZG, Dateien von Teil 2 berührt**, weil der Auftraggeber den Fehler Teil 3 zugewiesen hat: `tools/kitAssets.mjs`, `tools/build.mjs`, `src/game/kitFile.ts`, `src/game/kits.ts`, `src/game/rockParts.ts` (je eine bis zwei Zeilen in den letzten beiden). Agent 9E bekommt ein Issue.
+- **Sitzung 36, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt.
 
 - **Sitzung 35, FAIL von `3d8aa13`:** Die neue Rückenplatte des Widders schwebte 6 cm über dem Triebwerk. Alle Zusatzbleche stehen jetzt auf Füßen (`fuss`), der Test `Anbauten:` prüft auch die Vollverkleidung. Die Obergrenze im Test `Karosserie:` steigt von 11 auf 13 Bleche je Triebwerk. **Vor der Pflichtprüfung auch `Karosserie` und `Anbauten` fahren.**
 - **Sitzung 35, 3ZZF (Issue 61):** `raceLights.ts` liest `userData.light`, ein Test. Agent 3E hat dieselbe Zeile in seinem Branch.
@@ -291,6 +297,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 36, 3ZZG:** neu `tools/kitPack.mjs`, `src/game/kitPack.ts`. `tools/kitAssets.mjs`, `tools/build.mjs`, `src/game/kitFile.ts`, `kits.ts`, `rockParts.ts` (Teil 2, siehe CURRENT STEP), `forge/cast.ts`, `unitPods.ts` (zwei Tests erneuert, einer neu).
 - **Sitzung 35, 3ZZE:** neu `schwingen.py`, `innenleben.py`, ADR 0035, Bericht mit drei Bildern. `triebwerk.py` (Backliste), `bauart.py`, `block_a.py`, `block_b.py` (alte Klappen entfernt, Federn des Starling), `werkbank.py` (`ALLES`), `triebwerk.json` (54 Teile neu, zwei entfernt), `podCells3.ts` (elf Baupläne), `podCellShop.ts` (`cover`), `podTrim.ts`, `forge/cast.ts` (`castMiddle`), `styleChoices.ts` (`COVERED`), `StyleParts.tsx`, `podHulls.json` und `pods-baseline.json` (zwölf Racer), `tools/ci/pods.ts` (zwei Grenzen), `unitPods.ts` (drei Tests neu, drei erweitert), `docs/regeln/pods.md`.
 - **Sitzung 34, 3ZZD:** nur Dateien aus Teil 2 durch den Merge, dazu `STATE.PART3.md`.
 - **Sitzung 34, 3ZZC:** `tragwerk.py` (`widder_pflug`), `triebwerk.json` (ein Teil neu), `podCockpits.ts`, `podHulls.json` und `pods-baseline.json` (nur der Widder), Bericht.
@@ -351,6 +358,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 01.01. 05:27 | 3ZZG | `THIS` | Nachgestellter Host mit 119 MiB für den ganzen Bau (`host64.mjs`), WebGPU, Radeon Pro VII | PASS | alle 245 Dateien passen, Vorschau auf der Karte nach 3,8 s, Rennen `boonta` gefahren, keine Meldung |
+| 01.01. 05:15 | 3ZZG | `THIS` | Gruppe `Bausatz`, dazu der Vergleich im Bau | PASS | 3 Tests, 1.122 Teile Byte für Byte gleich |
+| | 3ZZG | `THIS` | `gates.sh` | PENDING | |
 | 01.01. 04:40 | 3ZZE, 3ZZF | `8a98945` | `gates.sh` am Stück, CPU-Maschine | PASS | 634 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 04:15 | 3ZZE | Arbeitsstand | Hangar im Web-Build (`hangar35.mjs`), WebGPU | PASS | „Vollverkleidung“ nur an den richtigen Steckplätzen, wird gespeichert, keine Meldung |
 | 01.01. 04:05 | 3ZZE | `3d8aa13` | `gates.sh` am Stück, CPU-Maschine | FAIL | zwei Modultests: `Karosserie` (12 Bleche, erlaubt 11) und `Anbauten` (Rückenplatte des Widders 6 cm über dem Triebwerk). Strecken, Netz und Builds grün |
@@ -566,6 +576,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
+- `THIS` 3ZZG: Bausätze als Netze gepackt, der Bau ist 101 statt 171 MiB groß (Issue 64)
 - `THIS` Quittung für `8a98945`
 - `8a98945` 3ZZE: Füße für alle Zusatzbleche, 3ZZF: Lampenfarbe (Issue 61)
 - `3d8aa13` 3ZZE: Große Klappen, Vollverkleidung, Innenleben (Pflichtprüfung nicht bestanden, zwei Modultests)

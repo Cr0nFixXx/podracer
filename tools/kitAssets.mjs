@@ -7,14 +7,19 @@
 // Speicher, dazu bei jeder Datei das Mehrfache fuer `JSON.parse`.
 // Grosse Bausaetze werden dabei in Stuecke geteilt (Issue #57, 01.01.2027): Viele Webhosts lassen zu grosse Dateien beim Hochladen still weg, bei Cloudflare
 // Pages ist bei 25 MiB Schluss. `fels` (49 MB) und `tatooine` (46 MB) fehlten dann auf dem Server, und kein Rennen startete mehr.
+// Gemessen am Host des Auftraggebers (Issue #64, 01.01.2027): Er nimmt zusammen rund 119 MiB und laesst den Rest in der Reihenfolge der Namen weg.
+// Deshalb werden die Bausaetze vorher gepackt (tools/kitPack.mjs): 133 -> 63 MiB, ohne Verlust.
 // `workerFiles`: ein Worker mit eigener Datei (`import W from './x?worker'`) wird von esbuild gebuendelt. Vite macht daraus einen zweiten vollstaendigen Bau
 // neben dem ersten: Der Fels-Worker traegt ganz Three.js, das waren 850 MB auf einen Schlag. Eingebettete (`?worker&inline`) sind klein und bleiben bei Vite.
 // `iconFiles`: aus `import { X } from 'lucide-react'` wird der Import der einen Datei. Das Paket fuehrt rund 2.000 Symbole, wir benutzen 15.
 import { createHash } from 'node:crypto';
-import { closeSync, openSync, readFileSync, readSync, statSync, writeSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { PACK_VERSION } from './kitPack.mjs';
 
 /** Liest die Datei in Stuecken: Kennung fuer den Namen und eine Probe, ob sie vollstaendig ist (bricht hier ab, nicht erst im Spiel). */
 function weigh(file) {
@@ -40,6 +45,15 @@ function copyPart(file, to, start, end) {
   try { for (let at = start; at < end;) { const n = readSync(src, piece, 0, Math.min(piece.length, end - at), at); if (!n) throw new Error(`${file}: endet vor Byte ${end}`); for (let i = 0; i < n;) i += writeSync(dst, piece, i, n - i); at += n; } } finally { closeSync(src); closeSync(dst); }
 }
 
+/** Der gepackte Bausatz. Gepackt wird nur, was neu ist (rund 75 s fuer alle), in einem eigenen Prozess: Sein Speicher ist danach wieder frei. */
+const CACHE = fileURLToPath(new URL('../node_modules/.cache/podracer-bausaetze/', import.meta.url));
+function packed(file, hash) {
+  const name = path.basename(file, '.json'), stem = `${name}-${hash}-v${PACK_VERSION}.bin`, to = path.join(CACHE, stem); if (existsSync(to)) return to;
+  mkdirSync(CACHE, { recursive: true }); for (const old of readdirSync(CACHE)) if (old.startsWith(`${name}-`)) rmSync(path.join(CACHE, old), { force: true });
+  const r = spawnSync(process.execPath, ['--max-old-space-size=900', fileURLToPath(new URL('./kitPack.mjs', import.meta.url)), file, to], { stdio: ['ignore', 'inherit', 'inherit'] });
+  if (r.status !== 0 || !existsSync(to)) throw new Error(`${file}: Bausatz liess sich nicht packen (${r.signal ?? r.status})`); return to;
+}
+
 const MARK = '\0bausatz:';
 export function kitAssets() {
   let serve = false; const kits = new Map(); // Name im Bau -> [Quelldatei, Anfang, Ende]
@@ -53,8 +67,8 @@ export function kitAssets() {
     },
     load(id) {
       if (!id.startsWith(MARK)) return null;
-      const file = `${id.slice(MARK.length)}.json`, stem = `assets/${path.basename(file, '.json')}-${weigh(file)}`, size = statSync(file).size, refs = [];
-      for (let at = 0; at < size; at += KIT_PART) { const fileName = `${stem}${size > KIT_PART ? `.${refs.length}` : ''}.json`; kits.set(fileName, [file, at, Math.min(size, at + KIT_PART)]); refs.push(this.emitFile({ type: 'asset', fileName, source: '{}' })); }
+      const from = `${id.slice(MARK.length)}.json`, hash = weigh(from), file = packed(from, hash), stem = `assets/${path.basename(from, '.json')}-${hash}v${PACK_VERSION}`, size = statSync(file).size, refs = [];
+      for (let at = 0; at < size; at += KIT_PART) { const fileName = `${stem}${size > KIT_PART ? `.${refs.length}` : ''}.bin`; kits.set(fileName, [file, at, Math.min(size, at + KIT_PART)]); refs.push(this.emitFile({ type: 'asset', fileName, source: '{}' })); }
       return { code: `export default [${refs.map(r => `import.meta.ROLLUP_FILE_URL_${r}`).join(', ')}].join(' ');`, map: null }; // (in einer Adresse steht nie ein Leerzeichen)
     },
     writeBundle(o) { for (const [name, [file, start, end]] of kits) copyPart(file, path.join(o.dir, name), start, end); },

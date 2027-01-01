@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ONE = process.argv.includes('--einzeldatei');
+const ONE = process.argv.includes('--einzeldatei'), HOST = 118 * 2 ** 20;
 // Nur Einzeldatei: Die Bausaetze aus Blender laufen nicht durch den Buendler, jeder seiner Schritte haelt eine Kopie. Sie kommen nach dem Bau als eigene
 // Datenbloecke ans Ende der Datei. Das Spiel startet erst, wenn die ganze Seite gelesen ist (`type=module`), die Bloecke sind dann da.
 // (`triebwerk` gehoert Teil 3 und kommt erst mit dessen Merge: Was noch nicht da ist, wird uebersprungen. Issue #41)
@@ -36,7 +36,9 @@ if (process.env.PODRACER_BUILD === '1') {
   // (ohne Quellkarte: Vite legt beim Verkleinern sonst immer eine des ganzen Skripts an, auch wenn sie niemand benutzt. Bei 30 MB brach der Bau
   //  daran ab, gemessen von Agent 7E, Issue #36.)
   if (ONE) { await build({ esbuild: { charset: 'ascii', sourcemap: false }, plugins: [beside] }); append(); console.log(`Bausaetze angehaengt, dist/index.html ${(statSync(path.join(dist, 'index.html')).size / 1e6).toFixed(1)} MB`); }
-  else { await build({ configFile: fileURLToPath(new URL('../vite.web.config.ts', import.meta.url)), esbuild: { sourcemap: false }, build: { outDir: 'dist', reportCompressedSize: false } }); const [n, b] = weigh(dist); console.log(`dist/: ${n} Dateien, ${(b / 1e6).toFixed(1)} MB. Starten: npm run preview`); }
+  else { await build({ configFile: fileURLToPath(new URL('../vite.web.config.ts', import.meta.url)), esbuild: { sourcemap: false }, build: { outDir: 'dist', reportCompressedSize: false } }); const [n, b] = weigh(dist); console.log(`dist/: ${n} Dateien, ${(b / 1e6).toFixed(1)} MB. Starten: npm run preview`);
+    // (gemessen am Host des Auftraggebers: 119 MiB kamen an, alles danach fehlte ohne Meldung und kein Rennen startete. Issue #64)
+    if (b > HOST) console.error(`FAIL Hostgrenze: dist/ hat ${(b / 2 ** 20).toFixed(0)} MiB, der Host nimmt nur rund 119. Was alphabetisch zuletzt kommt, fehlt dort, und Rennen starten nicht.`); else if (b > HOST * 0.92) console.warn(`Achtung: dist/ hat ${(b / 2 ** 20).toFixed(0)} von rund 119 MiB, die der Host annimmt. Der naechste Bausatz kann zu viel sein.`); }
 } else {
   const env = { ...process.env, PODRACER_BUILD: '1', GOGC: process.env.GOGC ?? '20', GOMEMLIMIT: process.env.GOMEMLIMIT ?? '300MiB', GOMAXPROCS: process.env.GOMAXPROCS ?? '2' };
   const heap = os.totalmem() > 5e9 ? 3000 : 1080;
