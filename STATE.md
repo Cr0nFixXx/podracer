@@ -284,9 +284,10 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 1. **Parallel läuft Sitzung 67** (ebenfalls 9D, seit 05:44 UTC, eigener Klon `/root/s67`). Vor jedem Push `git fetch`, dann zusammenführen.
-2. **Reste aus 2NY** ([TODO.md](TODO.md)), danach 4D und 4E. „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
-3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
-4. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte.
+2. **Issue #65 übernehmen:** sieben Dateien von Agent 7E, die den Bau rund 40 % kleiner machen. Nicht eilig, der Web-Bau hat hier 87,3 MiB, der Host nimmt rund 119. Vorher prüfen, ob Sitzung 67 `src/game/kits.ts` schon gepusht hat.
+3. **Reste aus 2NY** ([TODO.md](TODO.md)), danach 4D und 4E. „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
+4. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
+5. **Rest von 4C:** Die Shadertexte sind mit 7 bis 10 s der größte Rest der Ladezeit, 254 der 548 am Boonta-Kessel sind wirklich verschieden. Zeichnen im Stand kostet den Prozessor am Boonta-Kessel nur noch 13 ms je Bild (GPU-Sandbox, 720p, `cpu.sh`), der Rest der Bildzeit ist dort die Karte.
 
 **Rückmeldungen kommen über GitHub Issues**, zu Beginn jeder Sitzung lesen, auch die Nachträge in den Kommentaren.
 
@@ -493,6 +494,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T06:22Z | 4CH, 2NY | `2fa1900aa72f37e66e35464e83052aa9896b4843` | Fertiges Spiel aus `build/` auf der GPU-Sandbox: Menü, Magma-Inferno laden, sieben Sekunden fahren; dazu einmal ohne WebGPU (`/root/bin/s66/start.mjs`) | PASS | Geladen in 29 s, keine Fehlermeldung, keine fehlende Datei. Ohne WebGPU erscheint die Hinweisseite. |
 | 2027-01-01T06:18Z | 2NY | `7b507c962439a82cde1ca3702fcaef2c318d4343` | Suche auf den übrigen acht Strecken (GPU-Sandbox, Ultra, 5.433 Ansichten) | PASS | Himmel 21.473 → 11.548, fernes Land 237.379 → 68.427 Bildpunkte. |
 | 2027-01-01T06:12Z | 2NY | `7b507c962439a82cde1ca3702fcaef2c318d4343` | `s66_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 592 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T06:05Z | 2NY | `7b507c962439a82cde1ca3702fcaef2c318d4343` | `npm run build` in der Agenten-Sandbox (2 GB) | PASS | 68 s. `build:web` bricht dort am Speicher ab, auf der CPU-Sandbox läuft es. |
@@ -787,7 +789,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2NY: Quittung. Nur Dokumente.
+- `THIS`: 2NY: Start des fertigen Spiels geprüft, Issue #65 eingetragen. Nur Dokumente.
+- **`2fa1900aa72f37e66e35464e83052aa9896b4843`:** 2NY: Quittung. Nur Dokumente.
 - **`7b507c962439a82cde1ca3702fcaef2c318d4343`:** 2NY: Fahrbahn und Steilwände beidseitig, Berichte, Regeln, Übergabe gekürzt.
 - **`4edbb465b2fb169bcaa0ffba6f410f33bd07b4d4`:** 2NY, Zwischenstand: Suche nach halben Bergen, Vulkane mit Fuß im Gelände; 4CH, 4FA: Quittung; 4CI: gemessen.
 - **`6885e14e5ce0db0f29f1084604465293d3b43470`:** 4CH: nur noch WebGPU (Issue #63); 4FA: Splitscreen ohne Shader-Neubau (Issue #62).
