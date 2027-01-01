@@ -123,6 +123,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 **Status:** `VERIFIED` für `2b9cfb7` (3ZZK und 3ZZL). Als Nächstes GPT-01 einbauen (3ZZM).
 
 - **Sitzung 38, FAIL von `902e72f`:** fünf Modultests rot (`refit`, `servos`, `nozzle`, `Zellen`, `Beschriftung`), alle am Vanta. Ich hatte diese Gruppen vorher nicht gefahren. **Vor der Pflichtprüfung eines neuen Racers immer mitfahren: `refit`, `servos`, `nozzle`, `Zellen`, `Beschriftung`.** Behoben in `2b9cfb7`.
+- **Sitzung 38, Bildrate auf „Ultra“:** kein Rückschritt im Standardrennen (43,48 ms alt und neu). Mit Vanta oder CODEX als eigenem Pod ist sie **nicht** gemessen, `lauf25.mjs` wählt keinen Pod.
 - **Sitzung 38, 3ZZM, GPT-01:** Entwurf modelliert, gebacken und auf einer Kopie gerendert (`/root/gptw` auf der GPU-Maschine). Nicht im Spiel. Bauplan und offene Punkte im [Entwurf](docs/verlauf/teil3/2027-01-01-gpt-entwurf.md). Die Düse `lance` mit sechs Klappen passt nicht.
 - **Sitzung 38, Falle:** `pgrep -f` im Stopp-Skript trifft die eigene SSH-Sitzung, sobald der gesuchte Name im Aufruf steht. Stoppen immer als eigener Aufruf (`halt38.sh`).
 - **Sitzung 38, 3ZZL, CODEX-01:** 24 Teile aus Blender, Lamellenblöcke zwischen Messingbünden, drei Blätter je Schulter, Innenleben schon auf „Hoch“. Alter Entwurf als „Klassik“. [Bericht](docs/verlauf/teil3/2027-01-01-codex.md)
@@ -296,7 +297,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 1. **GPT-01 einbauen** nach der Anleitung im [Entwurf](docs/verlauf/teil3/2027-01-01-gpt-entwurf.md), danach VORTEX entwerfen.
 2. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
 3. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
-4. **Bildrate** von Vanta und CODEX auf „Ultra“ und „Hoch“, wenn die Karte frei ist: `paar27.sh c9efcea 2b9cfb7 "neu alt neu alt" ultra` (15 min).
+4. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
 
 #### Neue Anweisungen vom User
 
@@ -392,6 +393,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 01.01. 15:50 | 3ZZK, 3ZZL | `2b9cfb7` gegen `c9efcea` | `paar27.sh … "neu alt" ultra`, Karte sonst frei | PASS | je ein Lauf, beide 43,48 ms je Bild, gleicher Zielpunkt. Gefahren wird der voreingestellte Pod, nicht Vanta oder CODEX |
 | 01.01. 15:42 | 3ZZK, 3ZZL | `2b9cfb7` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 15:25 | 3ZZK, 3ZZL | Arbeitsstand | Audit beider Racer, Gruppen `refit`, `servos`, `nozzle`, `Zellen`, `Beschriftung`, `Ohne Karosserie`, `Karosserie:` | PASS | Vanta 95.610, CODEX 90.380 Dreiecke auf „Hoch“ |
 | 01.01. 15:07 | 3ZZK | `902e72f` | `gates.sh` am Stück, CPU-Maschine | FAIL | fünf Modultests, siehe CURRENT STEP. Strecken, Netz und `build:web` grün |
@@ -626,7 +628,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Quittung für `2b9cfb7`, Entwurf GPT-01
+- `THIS` Bildrate auf „Ultra“ gegen `c9efcea`
+- `03dd449` Quittung für `2b9cfb7`, Entwurf GPT-01
 - `2b9cfb7` 3ZZL: CODEX-01 neu, 3ZZK: Vanta nachgebessert
 - `902e72f` 3ZZK: Vanta Rift neu, Block C (Pflichtprüfung nicht bestanden)
 - `77dd386` Quittung für `c9efcea`
