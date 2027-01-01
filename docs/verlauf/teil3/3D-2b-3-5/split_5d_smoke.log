@@ -1,0 +1,48 @@
+HEAD 7e2094f 02:56:18
+top - 02:56:18 up 5 days,  8:28,  1 user,  load average: 13.30, 9.61, 10.65
+Tasks:  23 total,   1 running,  22 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  1.0 us,  1.0 sy,  0.0 ni, 98.1 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+MiB Mem :  16384.0 total,  15577.1 free,    121.2 used,    708.5 buff/cache
+##### gpu_high  [engine=next&preset=high&split=1&fakepad=1&jets=2]
+Sitzung nach 4 s
+--- shot:
+a load=35959ms {"texMs":3584,"trackMs":2296,"terrainMs":6755,"seaMs":0,"coverMs":1019,"rockWaitMs":0,"rocksMs":2295,"totalMs":21278,"coverCount":50368,"lifeCount":59} {"init":307,"world":21919,"pods":1349}  WebGPU boonta/a calls=0 tris=0
+[91.6 s, 4 Meldungen]
+shot exit 0
+--- Zustand vor der Fahrt:
+"{\"views\":2,\"split\":true,\"layout\":\"stack\",\"state\":\"countdown\",\"podJets\":2,\"jets\":9,\"rects\":[[0,0,1280,360],[0,360,1280,360]],\"speed\":[0,0],\"humans\":[\"Spieler 1 kb=true pad=null\",\"Spieler 2 kb=false pad=0\"],\"jetsVisible\":[true,true],\"fakePad\":true,\"pads\":1}"
+[0.0 s, 4 Meldungen]
+--- fahren:
+"gefahren"
+[3.6 s, 4 Meldungen]
+--- Zustand nach der Fahrt:
+"{\"views\":2,\"split\":true,\"layout\":\"stack\",\"state\":\"race\",\"podJets\":2,\"jets\":9,\"rects\":[[0,0,1280,360],[0,360,1280,360]],\"speed\":[92.2,96.7],\"humans\":[\"Spieler 1 kb=true pad=null\",\"Spieler 2 kb=false pad=0\"],\"jetsVisible\":[true,true],\"fakePad\":true,\"pads\":1}"
+[0.0 s, 4 Meldungen]
+ok
+[0.1 s, 4 Meldungen]
+snap exit 0
+--- Meldungen der Seite:
+info: [load] init 307 ms · world 21919 ms (textures 3584 ms, 8 photos, 0 from cache, 4 workers, jobs 320/381/395/411 ms) · pods 1349 ms
+info: [post] next: 244 Pipelines nach dem Aufwärmen (244 neu, 6984 ms)
+info: [post] next: 245 Pipelines nach dem Aufwärmen (1 neu, 5364 ms)
+info: [post] next: 1 Pipelines nachkompiliert (Bild 300, 245 gesamt)
+[0.0 s, 0 Meldungen]
+beendet
+--- Prozesse danach:
+(Ende gpu_high)
+##### webgl  [engine=next&preset=high&split=1&fakepad=1&jets=2&webgl]
+Sitzung nach 4 s
+--- shot:
+FEHLER page.evaluate: Error: Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.
+    at _Game.start (http://127.0.0.1:45405/game.js:139523:13)
+    at async window.track (http://127.0.0.1:45405/game.js:142442:5)
+    at async window.refShot (http://127.0.0.1:45405/game.js:143056:18)
+    at async <anonymous>:388:23
+shot exit 1
+--- Meldungen der Seite:
+keine Meldungen
+[0.0 s, 0 Meldungen]
+beendet
+--- Prozesse danach:
+(Ende webgl)
+FERTIG 02:58:05
