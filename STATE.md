@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 63
+**Session Number:** 64
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -135,6 +135,8 @@ Part of the Skill: arena-wa-state
    - [x] *2NU: Magma-Inferno: Hochbahn und Galerie ohne Stoß und ohne Wandkontakt an der Gabelung*
    - [x] *2MV: Malastare, beide Strecken: je eine Gabelung mit drei Wegen, drei neue Hochbahnen mit eigenem Gesicht*
    - [x] *2NV: Magma-Inferno: Weitsprung über 114 m und Abwurf auf der langen Geraden unter der Hochbahn*
+   - [ ] *2NW: Wandenden auf acht Strecken: Felsreihen statt glatter Keile mit gezogener Textur*
+   - [ ] *2MW: Malastare: Rinnenwand und Rinnenberg neu geformt, keine Falten und keine Kastentreppe mehr*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
    - [x] *2S: Abnahme Teil 2 (Urteil des Auftraggebers zu Issue #39 und #43 steht aus)*
@@ -188,9 +190,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NV
+**Step:** 2NW
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2NW:** Sitzung 64 (Agent 9D). Rundfahrt über alle 17 Strecken (68 Blicke, Ultra): keine Löcher, nichts schwebt. Auffälligster Mangel: Jede Felswand außerhalb der Schluchtstrecken endete als glatter Keil mit in die Länge gezogener Textur, 142 Stellen auf acht Strecken, an jeder Gabelung eine. Das war auch die „Felsnase“ aus `TODO.md`. Jetzt bricht die Wand dort in eine Felsreihe auf, die mit der Wandhöhe wächst (`wallEnds.ts`), mit zweiter Reihe dahinter und Geröll vor der Spitze. Das Gestein ist das der jeweiligen Welt, neue Zeichenaufrufe nur für die Turmformen. Oovo IV ist ausgenommen, dort sind die Wände gebaut.
+
+**2MW:** Die Rinnenwand sah aus wie ein Vorhang und hatte am Fuß eine Treppe aus Kästen, der Rinnenberg war ein gleichmäßiger Kegel. Beide neu in Blender (`rinnen` und `bank` in `malastare.py`): V-Rinnen, harte Bänke, Schuttfächer, gebrochener Kamm. Rinnenwand 95.972 → 76.600 Dreiecke.
 
 **2NV:** Sitzung 63 (Agent 9D). Offener Punkt aus dem Schluchtenauftrag (`TODO.md`). Magma-Inferno: Weitsprung bei 69 % der Runde, 310 m hinter der Lücke ein Abwurf. Alle vier Nebenwege und alle Tunnel bleiben. Der Weitsprung in der Heulerschlucht ist zurückgenommen: Pflichtlauf auf `3e1c925` rot, er halbierte das Pulverschneefeld. [Bericht](docs/verlauf/2026-12-31-weitspruenge.md)
 
@@ -248,6 +254,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
+0. **Pflichtprüfung für 2NW und 2MW:** `/root/bin/s64_gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates64.txt`. Danach Nacht, WebGL2 und Bildzeit auf der GPU-Sandbox (`/root/bin/s64`).
 1. **Issues lesen:** Urteil des Auftraggebers zu #39 (freies Land) und #43 (elf Strecken) abwarten. Bei „Go“ zu #39 das freie Land auf die übrigen 16 Strecken übertragen (`TODO.md`), eine Welt je Schritt.
 2. **4C fortsetzen:** weniger verschiedene Shader. Zuerst mit `ladeprofil.mjs` messen, welche der 548 Texte am Boonta-Kessel sich nur in Kleinigkeiten unterscheiden. Der Rest von 4B ist gemessen: Weiche Detailwechsel und die 120-m-Schattenkarte lohnen sich nicht. Offen dort sind drei Strecken über 1.500 Aufrufen je Bild (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 3. **Für neue offene Strecken:** `tools/ci/seitenland.ts <strecke> liste`, eintragen, Bauten prüfen, dann `orte.js` und `staemme.js` auf der GPU-Sandbox (`/root/bin/s56`).
@@ -309,6 +316,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/wallEnds.ts` (neu), `world.ts` (`addWallEnds`, Wandblech am Ende), `tools/ci/unit.ts` (zwei neue Tests): 2NW.
+- `tools/blender/malastare.py` (`bank`, `rinnen`, `rinnenwand`, `rinnenberg`, `kamm` in `wand`), `src/assets/kits/malastare.json`: 2MW.
 - `src/game/data.ts` (`ramps`, `drops`, Text von `magma`), `tools/ci/unit.ts` (Aufbau eines Tests), `TODO.md`, `docs/regeln/strecken.md`: 2NV.
 - `src/game/courses/byways.ts` (neu), `malastare.ts`, `src/game/data.ts` (drei Nebenwege, `tunnels` und Texte von `malastare` und `methane`), `tools/blender/malastare.py` (sechs Teile), `src/assets/kits/malastare.json`, `tools/ci/gabeln.ts`, `tools/ci/unit.ts` (ein neuer Test, vier angepasst): 2MV.
 - `src/game/trackBuilder.ts` (`hug`), `data.ts` (`AltDef.hug`, zwei Nebenwege von `magma`), `tools/ci/unit.ts` (Ausnahmelisten leer): 2NU.
@@ -438,6 +447,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T02:05Z | 2NW, 2MW | `THIS` | `s64_gates.sh` auf der CPU-Sandbox | PENDING | – |
+| 2027-01-01T02:04Z | 2NW, 2MW | Arbeitsbaum | Typprüfung, Modultests `wall ends:` (2) und `rock rows:` (3), 25 Blicke auf fünf Strecken (GPU-Sandbox, Ultra, Tag) | PASS | Jedes Wandende hat eine geschlossene Felsreihe, kein Fels ragt in die Bahn. |
 | 2026-12-31T22:42Z | 2MV | Arbeitsbaum | Bildzeit auf den neuen Bahnen mit und ohne ihre Bauten im Wechsel, Nacht, Sturm und WebGL2 in Stichproben (GPU-Sandbox, Ultra) | PASS | Ballonallee 45,7 → 48,9 ms, Laugenleitung 49,2 → 50,8, Kolonnen 50,7 → 51,2. Erste Messung verworfen: Die Kamera stand am Start. |
 | 2026-12-31T22:41Z | 2MV, 2NV | `a67ece165128ed14a05fe5302c7164fee544866f` | `s63_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 584 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2026-12-31T22:27Z | 2MV, 2NV | `3e1c925f6c737cbd71371a05e139bacfd65a83e3` | `s63_gates.sh` auf der CPU-Sandbox | FAIL | Strecken, Pods, Netztest und beide Builds grün, der Tunneltest aus 2MV auch. 1 von 584 rot: `snow: fresh powder holds a pod`, 0,908 statt 0,85 bis 0,90. Ursache: Der Weitsprung der Heulerschlucht lag im Pulverschneefeld (924 → 490 m). Zurückgenommen. |
@@ -709,7 +720,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2MV, 2NV: Quittung. Nur Dokumente.
+- `THIS`: 2NW: Felsreihen an allen Wandenden; 2MW: Rinnenwand und Rinnenberg neu.
+- `0b11d0e3db82d2290b26d0f1f1ebb7b8cad7c459`: 2MV, 2NV: Quittung. Nur Dokumente.
 - **`a67ece165128ed14a05fe5302c7164fee544866f`:** 2NV: Weitsprung der Heulerschlucht zurückgenommen, Berichte berichtigt.
 - **`3e1c925f6c737cbd71371a05e139bacfd65a83e3`:** 2NV: Weitsprung auf Magma-Inferno und in der Heulerschlucht; 2MV: Aufbau eines Tests, Bericht, Regeln. Ein Modultest rot.
 - **`9736ba0a013adde09d7fbbfa28383c00b33c213f`:** 2MV: Gabelungen mit drei Wegen auf beiden Strecken von Malastare. Ein Modultest rot.

@@ -60,12 +60,12 @@ def haufen(w, x, z, lx, lz, h, mat, seed=0, n=24, tief=2.4, lee=.3, rau=.22):
     bm.faces.new([g[i][0] for i in range(n + 1)] + [g[n][j] for j in range(1, n + 1)] + [g[i][n] for i in range(n - 1, -1, -1)] + [g[0][j] for j in range(n - 1, 0, -1)]); return w.add(bm, mat, 0)
 
 
-def wand(w, L, H, tief, form, stoff, nz=200, ny=54, unter=13, enden=3.2, zug=0.):
+def wand(w, L, H, tief, form, stoff, nz=200, ny=54, unter=13, enden=3.2, zug=0., kamm=None):
     """Felswand laengs z, 2 L lang, beide Seiten ausgeformt (im Spiel steht mal die eine, mal die andere zur Bahn). form(z, y, oben) gibt den Abstand der Seite von der Mitte,
     die Enden laufen aus, damit Nachbarn ineinandergreifen. `tief` = Dicke des Kamms."""
     secs = []; my = ny * 3 // 4
     for i in range(nz + 1):
-        z = -L + 2 * L * i / nz; e = max(.05, 1 - abs(z / L) ** enden); top = H * e * (.86 + .4 * n3(z * .05, H, 1.7) + .1 * n3(z * .21, 3.1, H)); hint = top * (.8 + .3 * n3(z * .08, 4.4, H)); row = []; duenn = .35 + .65 * e; k0 = tief * .16
+        z = -L + 2 * L * i / nz; e = max(.05, 1 - abs(z / L) ** enden); top = H * e * (.86 + .4 * n3(z * .05, H, 1.7) + .1 * n3(z * .21, 3.1, H)) * (kamm(z) if kamm else 1); hint = top * (.8 + .3 * n3(z * .08, 4.4, H)); row = []; duenn = .35 + .65 * e; k0 = tief * .16
         for j in range(ny + 1): y = -unter + (top + unter) * j / ny; row.append(((form(z, y, top) + k0) * duenn, y, z + zug * n3(y * .2, z * .1, 8)))
         back = [(-(form(z + 211.7, y, hint) + k0) * duenn, y, z) for y in (hint - (hint + unter) * j / my for j in range(my + 1))]
         x0, x1 = row[-1][0], back[0][0]; row += [(x0 + (x1 - x0) * q, top + (hint - top) * q + (1.3 * n3(z * .13, q * 3, 5) + 1.5) * e * S(PI * q), z) for q in (.14, .32, .5, .68, .86)] + back; secs.append(row)
@@ -156,15 +156,35 @@ def rippentank():
     w.lathe([(9.8, -9), (9.6, -.4), (8.8, .1), (0, .1)], 'beton', 40); haufen(w, -5, 7, 6, 5, 1.2, 'schwefel', 2); return w
 
 
-def rinnenwand():
-    """Rinnenwand, 84 m: weicher dunkler Fels, vom Regen in Grate und Rinnen zerlegt, am Fuss Stufen aus Schwefel und Sinter."""
-    w = Work(7109)
+def bank(b, seed=0):
+    """Harte und weiche Baenke uebereinander: 0 … 1, wie weit eine Bank an dieser Stelle vorsteht. Oben scharf abgesetzt, unten laeuft sie aus."""
+    k = math.floor(b); f = b - k; h = S(k * 12.9898 + seed) * 43758.5453; h -= math.floor(h); g = lambda a, c: max(0, min(1, (f - a) / (c - a)))
+    return (.25 + .75 * h if h > .42 else .12) * (3 * g(0, .3) ** 2 - 2 * g(0, .3) ** 3) * (1 - g(.84, .97))
+
+
+def rinnen(z0, breit, fuss):
+    """Weicher Fels, vom Regen in V-Rinnen zerlegt: harte Baenke stehen vor und brechen die Rinnen, darunter Schuttfaecher. `breit` = Fuss des Hangs vor dem Kamm.
+    (2MW, 01.01.2027: vorher hingen die Falten wie ein Vorhang, und am Fuss stand eine Treppe aus Kaesten)"""
+    def lauf(z, y): z += z0; return z + 5 * n3(y * .07, z * .03, 2) + 1.3 * n3(y * .23, z * .12, 12)
+    def tal(z, y): return abs(n3(lauf(z, y) * .085, y * .016, 4))
     def form(z, y, top):
-        t = max(0, min(1, y / max(1, top))); lauf = z + 5 * n3(y * .09, z * .03, 2); g = abs(n3(lauf * .1, y * .018, 4)) * 2.1; g2 = abs(n3(lauf * .33, y * .05, 9)) * 1.5; g3 = abs(n3(lauf * .9, y * .12, 3)); tief = (1 - t) ** .7 * .8 + .2; x = 6.2 * (1 - t) ** 1.35 - 2.4 + tief * (min(1, g) * 4.3 + min(1, g2) * 1.6 + g3 * .8) + .5 * n3(z * .5, y * .7, 1)
-        if y < 7: k = max(0, y) / 1.35 + .8 * n3(z * .12, 0, 7); f = k - math.floor(k); x += (7 - max(0, y)) * .26 + 1.2 * (1 - f) ** 5 - .8 * f
-        return x
-    def stoff(c, n): k = n3(c.x * .2, c.y * .2, c.z * .2) + .5 * n3(c.x * .7, c.y * .7, c.z * .7); return ('sinter' if k > .42 else 'schwefel' if n.y > .8 and k > .1 else 'schwefel2' if n.y > .6 else 'sinter2' if k > -.2 else 'oelfels2') if c.y < 5.2 + 3 * k else 'schwefel2' if n.y > .62 + .2 * k else 'oelfels2' if k > .05 else 'oelfels'
-    wand(w, 42, 25, 17, form, stoff, 230, 58); [brocken(w, 7110 + i, *(R(1.2, 3.2) for _ in range(3)), (R(7.5, 12), R(-.4, .6), R(-34, 34)), 5, 13, kante=.72, deckel='schwefel2') for R in (w.r.uniform,) for i in range(9)]; return w
+        t = max(0, min(1, y / max(1, top))); l = lauf(z, y); q = z + z0; tief = (1 - t) ** .6 * .75 + .25
+        g = min(1, tal(z, y) * 2.3); g2 = min(1, abs(n3(l * .25 + 3 * g, y * .05, 9)) * 2.2); g3 = min(1, abs(n3(l * .74, y * .15, 3)) * 2)
+        x = breit * (1 - t) ** 1.25 - 3.4 + tief * (4.5 * g + 1.9 * g2 * (.45 + .55 * g) + .8 * g3)
+        lage = y + 1.8 * n3(q * .045, y * .03, 5) + .05 * q; x += (1.5 * bank(lage / 3.7, 1) + .55 * bank(lage / 1.25, 6)) * (.35 + .65 * max(0, min(1, .5 + 1.5 * n3(q * .09, math.floor(lage / 3.7) * 3.7, 8)))) * (.4 + .6 * g)
+        x += .55 * n3(q * .6, y * .7, 1) + .3 * n3(q * 1.5, y * 1.7, 6)
+        f = max(0, 8.5 - y - 5.5 * g) / 8.5; return x + (fuss * f ** 1.25 + .5 * f * n3(q * 1.1, y * 1.5, 14)) * (1 if y > 0 else 1 + .05 * -y)
+    def stoff(c, n):
+        k = n3(c.x * .2, c.y * .2, c.z * .2) + .5 * n3(c.x * .7, c.y * .7, c.z * .7); q = c.z + z0; b = (c.y + 1.8 * n3(q * .045, c.y * .03, 5) + .05 * q) / 3.7; b -= math.floor(b)
+        if c.y < 6 + 3.5 * k and n.y > .34: return 'sinter2' if k > .34 else 'schwefel2' if k > .02 else 'oelfels2'
+        return 'schwefel2' if n.y > .7 + .2 * k else 'oelfels2' if b < .3 + .25 * k or k > .3 else 'oelfels'
+    return form, stoff, lambda z: 1 - .3 * max(0, 1 - tal(z, 20) * 5) + .1 * n3((z + z0) * .55, 2, 2)
+
+
+def rinnenwand():
+    """Rinnenwand, 84 m: dunkler Oelfels, zerrinnt zu Graten."""
+    w = Work(7109); form, stoff, kamm = rinnen(0, 6.4, 4.6); wand(w, 42, 26, 15, form, stoff, 250, 66, enden=2.6, kamm=kamm)
+    [brocken(w, 7110 + i, *(R(.9, 3.0) for _ in range(3)), (R(8, 13), R(-.5, .5), R(-34, 34)), 4, 13, kante=.72, deckel='schwefel2') for R in (w.r.uniform,) for i in range(12)]; return w
 
 
 def sinterbecken():
@@ -177,11 +197,9 @@ def sinterbecken():
 
 
 def rinnenberg():
-    """Rinnenberg, 30 m: ein Kegel, den Wasser und Saeure bis auf die Grate zerlegt haben."""
-    w = Work(7113); N = 40; prof = [(17.5 * (1 - i / N) ** 1.35 + .5, -9 + 39 * i / N) for i in range(N + 1)] + [(0, 30.6)]
-    def m(a, i): t = min(1, i / N); f = n3(C(a) * 2.2, S(a) * 2.2, i * .02); return 1 - .36 * (1 - t * .6) * min(1, abs(n3(C(a) * 3.4 + f, S(a) * 3.4, i * .035)) * 2.6) - .13 * min(1, abs(n3(C(a) * 11, S(a) * 11, i * .06)) * 2.4) + .05 * n3(C(a) * 6, S(a) * 6, i * .4)
-    def stoff(c, n): k = n3(c.x * .16, c.y * .2, c.z * .16) + .5 * n3(c.x * .6, c.y * .6, c.z * .6); b = (c.y + 2 * k) / 6.5; b -= math.floor(b); return 'schwefel2' if n.y > .66 + .2 * k else 'sinter2' if b < .12 else 'oelfels2' if k > 0 else 'oelfels'
-    farbe(w.lathe(prof, 'oelfels', 190, mod=m), stoff); [brocken(w, 7114 + i, 2.4, 2, 2.6, (C(a) * 15, -.4, S(a) * 15), 4, 11, deckel='schwefel2') for i, a in enumerate((.4, 1.7, 3.4, 5.1))]; return w
+    """Rinnenberg, 44 m lang, 30 m hoch: was von einem Hoehenruecken uebrig ist, Grate und Rinnen auf beiden Seiten. (2MW: vorher ein gleichmaessiger Kegel)"""
+    w = Work(7113); form, stoff, kamm = rinnen(613, 13.5, 3.4); wand(w, 22, 32, 11, form, stoff, 116, 58, unter=10, enden=1.75, kamm=kamm)
+    [brocken(w, 7114 + i, 2.7 - .25 * i, 2.1 - .1 * i, 2.5, (x, -.3, z), 4, 11, deckel='schwefel2') for i, (x, z) in enumerate(((15.5, 4), (-15, -5), (9, 16.5), (-8, 17), (13, -11)))]; return w
 
 
 def krustenbruch():

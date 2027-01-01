@@ -129,6 +129,7 @@ import { glassArch } from '../../src/game/render/obsidian';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
+import { endRocks, wallEnds, wallFades } from '../../src/game/wallEnds';
 import { mulberry32 as seeded } from '../../src/game/trackBuilder';
 import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
 import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
@@ -3323,6 +3324,32 @@ test('rock rows: a rock is about as tall as the border the physics knows, and ne
   }
   ok(pairs > 500, `only ${pairs} neighbour pairs`);
   ok(gaps <= pairs * 0.01, `${gaps} of ${pairs} neighbours in a row do not touch`);
+});
+
+// ---- wall ends (2NW, 2027-01-01): where a rock wall runs out it breaks up into rocks instead of a smooth tent ----
+const ROCK_WALLED = ['magma', 'ashfall', 'malastare', 'methane', 'aquilaris', 'reef', 'crystal', 'prism'];
+test('wall ends: every wall that runs out is hidden by a closed row of rocks as tall as the wall, and none stands in a road', () => {
+  for (const id of ROCK_WALLED) {
+    const td = trackOf(id), ends = wallEnds(td), rocks = endRocks(td); ok(ends.length >= 6, `${id}: only ${ends.length} wall ends – the check would prove nothing`); let bad = 0, worst = 0, where = '';
+    for (const e of ends) {
+      const P = td.paths[e.path], S = P.samples, n = S.length, W = (i: number) => S[P.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))], name = `${id}, path ${e.path}, side ${e.side}, sample ${e.i}`;
+      const near = rocks.filter(r => r.path === e.path && r.side === e.side && Math.abs(((r.at - e.i) * e.dir % n + n + 60) % n - 60) < e.n + 12), row = near.filter(r => !r.back);
+      ok(row.length >= 2, `${name}: ${row.length} rocks in the row`);
+      // (no more than one step of the slope without a rock before it. At a tunnel the row starts behind its mouth)
+      let open = 0; for (let k = e.portal ? 5 : 1; k <= e.n; k++) { const q = W(e.i + e.dir * k), w = e.side > 0 ? q.wallR : q.wallL, x = q.x + q.rx * e.side * w, z = q.z + q.rz * e.side * w; if (!row.some(r => Math.hypot(r.x - x, r.z - z) < r.r * 1.75)) open++; }
+      ok(open <= e.n * 0.15, `${name}: ${open} of ${e.n} samples of the slope have no rock in front of them`);
+      const last = W(e.i + e.dir * e.n), h = e.side > 0 ? last.hR : last.hL, big = Math.max(...near.map(r => r.top)); ok(big >= h * 0.9, `${name}: the wall is ${h.toFixed(0)} m high, its tallest rock ${big.toFixed(0)} m`);
+    }
+    for (const r of rocks) { const d = rockIntrusion(td, r as unknown as BorderRock); if (d > ROCK_PROTRUDE + 0.05) { bad++; if (d > worst) { worst = d; where = `path ${r.path}, sample ${r.at.toFixed(0)}, side ${r.side}`; } } }
+    eq(bad, 0, `${id}: rocks that reach into the road (worst ${worst.toFixed(1)} m at ${where}):`);
+  }
+});
+test('wall ends: the sheet is at full size again behind them, and no shape stands twice at one end', () => {
+  for (const id of ROCK_WALLED) {
+    const td = trackOf(id), ends = wallEnds(td), f = wallFades(td, ends), rocks = endRocks(td);
+    for (const e of ends) { const S = td.paths[e.path].samples, n = S.length, q = S[((e.i + e.dir * e.n) % n + n) % n], tip = S[e.i]; ok(f.get(tip)![e.side > 0 ? 1 : 0] === 0, `${id} ${e.i}: the tip is drawn`); ok((f.get(q)?.[e.side > 0 ? 1 : 0] ?? 1) === 1 || ends.some(o => o !== e && o.path === e.path && o.side === e.side), `${id} ${e.i}: the wall never gets its full size`); }
+    const twins = rocks.filter((r, i) => r.family === 'tower' && rocks.slice(Math.max(0, i - 3), i).some(o => o.family === 'tower' && o.form === r.form && o.path === r.path && o.side === r.side)); eq(twins.length, 0, `${id}: equal towers side by side:`);
+  }
 });
 
 // ---- no fold (2026-11-23): a road wider than its bend allows lies over itself on the inside of the bend ----

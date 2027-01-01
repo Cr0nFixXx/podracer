@@ -10,6 +10,8 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, useCourseTones } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { endRocks, wallEnds, wallFades, type EndShape, type WallEnd } from './wallEnds';
+import { isCut } from './canyon';
 import { butte } from './landRim';
 import { measureLand, openGrove, riverProbe, type Apron, type Solid } from './openLand';
 import { landView } from './riverRun';
@@ -39,7 +41,7 @@ import { onAndo } from './courses/ando';
 import { onTatooine, settleLand, Umland } from './courses/tatooine';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
-import { archRock, carve, Variety, type Family, seracRock } from './rockField';
+import { archRock, carve, ROCK_WORLDS, Variety, type Family, seracRock } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
 import { bankGeometry, wander } from './roadBank';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
@@ -208,7 +210,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const texJob = generateTextures(specs, aniso);
   const openSea = theme.terrain === 'ocean' && gfx.engine === 'next' && surfaceCore() ? oceanLoop() : null;
   // (the shapes of the rocks are carved in further workers meanwhile, see rockKit.ts)
-  const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
+  const wallTips = isCut(td.def.id) || hasBuiltWall(theme) ? [] : wallEnds(td); // (2NW: where a wall runs out it breaks up into rocks)
+  const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') || wallTips.length ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
   // (4C, 31.12.2026: the page used to wait for the pictures of the bridges, the grounds and the melt one after another, 2 to 4 s. Now all are ordered before the land keeps it busy)
   const floors = deckFloors(td), floorList = floors ? [...new Set([floors.bridge, floors.tunnel])] : [], floorSpecs = floorList.map((f, k) => ({ ...f.spec, size: Math.min(gfx.texRes, 1024), seed: 260 + k }));
   const usedSurf = [...new Set(td.paths.flatMap(pa => pa.samples.map(q => q.surf)))].filter(i => i > 0 && !!SURFACES[i].tex);
@@ -424,7 +427,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, onIlum(td) ? 0 /* (2R: nothing lies loose on packed snow) */ : gfx.detail, bump ? gravelTex.normalMap : null);
-  const lids = wallLid(td);
+  const lids = wallLid(td), fades = wallFades(td, wallTips);
   const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
@@ -682,7 +685,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         sv += SK; prevS = okS;
 
         // Multi-ledge canyon cliff with vertical rock-buttress ribs & fracture fissures
-        const H = side > 0 ? s.hR : s.hL;
+        // (2NW: at its ends the sheet draws back behind the rocks that stand there, and is lower than they are)
+        const H0 = side > 0 ? s.hR : s.hL, out = H0 > 0 ? fades.get(s)?.[side > 0 ? 1 : 0] ?? 1 : 1, H = H0 * (0.4 + 0.6 * out), give = out < 1 && field.edgeDist(ex + s.rx * side * 6, ez + s.rz * side * 6) > 3 ? (1 - out) * 3.4 : 0;
         // caves: the cave shell is the wall (hL/hR only flag the rock barrier). A rock border (2026-11-23) is a row of single rocks
         // (`borderRocks`, placed with the landscape) – no sheet.
         // (2026-12-27: inside a built tunnel that runs through a canyon the cliff stood between the road and the tunnel's own wall. On Ando
@@ -710,7 +714,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const crag = (fbm(sAcc * 0.052, f * 4.5 + side * 7, 4) - 0.5) * 5.2 * Math.min(1, f * 3.2) * lowK + (dry ? butte(sAcc, ey + hh * H, f, side, H) : 0);
           const ribPush = dry ? 0 : -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
           const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
-          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3); // (gone at the height a pod flies at)
+          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3) + give; // (gone at the height a pod flies at)
           if (lid) most = Math.min(most, lid(ex + s.rx * side * lat, ez + s.rz * side * lat));
           const wy = Math.min(ey - 1.15 + hh * H, most); wp.push(ex + s.rx * side * lat, wy, ez + s.rz * side * lat); if (face) { face[j * 2] = lat; face[j * 2 + 1] = wy; }
           vLen += Math.hypot((off - pOff) * (H / 25), (hh - pHh) * H); pOff = off; pHh = hh;
@@ -894,6 +898,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   const perches = dry || field.canyon ? await addLandRim(td, gfx, field, kit, terrainMaterial(groundLook), group, disposables, wallFaces, groundLook.cold ? terrainMaterial({ ...groundLook, cold: td.def.id === 'howler' ? 'slate' : 'glacier' }) : undefined) : addBorderRocks(td, gfx, field.edgeDist, kit);
+  const tipTops = wallTips.length ? addWallEnds(td, field.edgeDist, kit, wallTips) : null;
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
@@ -941,7 +946,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const watch = onMoon(td) ? kitPart(onPit(td) ? 'lichtgalgen' : 'wachnadel') : undefined;
   if (isPrison || td.paths.some(p => p.alt)) {
     prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison, !!forkPart(td), watch ? { geometry: watch.geometry, skin: builds.solid, lamp: [6.4, 25] } : undefined);
-    { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) : undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
+    { const marks = forkMarks({ td, heightAt, edgeDist: field.edgeDist, room: (s, side) => field.canyon?.footAt(s, side) ?? 40, tops: forkPart(td) ? overTips(tipTops, drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), prison.spots.boards.map(b => td.main.samples[b.i])) ): undefined }, prison.spots.boards, builds.solid); if (marks) { group.add(marks.group); disposables.push(marks); } }
     if (onAndo(td) || onForest(td) || dressed(td)) { // (2LV: into the bends as well. The rim of the land lies metres above the height field, so the foot is looked for on what is drawn)
       const guides = turnGuides(td, roadClear), tops = drawnTops(group.children.filter((c): c is THREE.Mesh => c.name === 'landRim').map(c => c.geometry), guides, 14), marks = turnMarks(td, guides, (x, z) => Math.max(heightAt(x, z), tops(x, z)), builds.solid);
       if (marks) { group.add(marks.group); disposables.push(marks); for (const c of marks.group.children) taken.push({ x: c.position.x, z: c.position.z, r: 9 }); }
@@ -2056,6 +2061,29 @@ function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z
   }
   return perches;
 }
+/** 2NW: the rocks a wall breaks up into at its ends (wallEnds.ts). They are seated like the rocks of a border: the foot in the lowest ground under them, the top as
+ *  high above the road edge as the wall the physics knows. Returns how high they reach at a place, for what has to keep clear of them. */
+function addWallEnds(td: TrackData, edgeDist: (x: number, z: number) => number, kit: RockKit, ends: WallEnd[]): (x: number, z: number) => number {
+  const towers = rockForms(kit.theme, 'tower', kit.quality), stones = rockForms(kit.theme, 'stone', kit.quality), groundY = kit.ground, q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), tall: [number, number, number, number][] = [];
+  const shape = (f: RockForm): EndShape => ({ top: f.top, wide: f.reach.reduce((a, v) => a + v, 0) / REACH_DIRS, reach: ang => f.reach[((Math.round(ang / (Math.PI * 2) * REACH_DIRS) % REACH_DIRS) + REACH_DIRS) % REACH_DIRS] });
+  for (const R of endRocks(td, { tower: towers.map(shape), stone: stones.map(shape), use: endTowers(kit.theme) }, ends)) {
+    const f = (R.family === 'tower' ? towers : stones)[R.form], wide = shape(f).wide, S = td.paths[R.path].samples, n = S.length, s = S[((Math.round(R.at) % n) + n) % n], tx = -R.oz, tz = R.ox;
+    // (between two roads that part there is little room: the rock gets smaller, or stays away)
+    let k = 0; for (const c of [1, 0.8, 0.62, 0.46]) { const r = R.r * wide * c, x = R.x - R.ox * R.off * (1 - c), z = R.z - R.oz * R.off * (1 - c); if ([[1, 0], [0.6, 0.8], [0.6, -0.8], [0, 1], [0, -1]].every(([a, b]) => edgeDist(x + (R.ox * a + tx * b) * r, z + (R.oz * a + tz * b) * r) > -0.2)) { k = c; break; } }
+    if (!k) continue;
+    const r = R.r * k, x = R.x - R.ox * R.off * (1 - k), z = R.z - R.oz * R.off * (1 - k), edgeY = s.y + s.ramp - R.side * s.hw * s.bank, loose = R.back && R.r < 1.9;
+    let g = groundY(x, z); for (const [a, b] of [[0.6, 0], [-0.5, 0], [0.3, 0.6], [0.3, -0.6]]) g = Math.min(g, groundY(x + (R.ox * a + tx * b) * r, z + (R.oz * a + tz * b) * r));
+    const base = loose ? g : Math.min(g, edgeY - 0.3), topY = (loose ? g : edgeY) + R.top * (k < 1 ? 0.6 + 0.4 * k : 1), sy = Math.max(0.62 * r, Math.min((R.family === 'tower' ? 2.1 : 3) * r, (topY - base) / (f.top + 0.16)));
+    const u = r * 0.85, h0 = Math.max(groundY(x - R.ox * u, z - R.oz * u), edgeY - 0.1), h1 = groundY(x + R.ox * u, z + R.oz * u), ha = groundY(x + tx * u, z + tz * u), hb = groundY(x - tx * u, z - tz * u), so = clampRise((h1 - h0) / (2 * u)), st = clampRise((ha - hb) / (2 * u)), rx = so * R.ox + st * tx, rz = so * R.oz + st * tz;
+    const y = Math.min(topY - f.top * sy, base + 0.16 * sy); // (a tower that cannot be as tall as the wall stands on its ground all the same)
+    kit.spots[R.family].push({ form: R.form, size: r, matrix: new THREE.Matrix4().compose(pv.set(x, y, z), standing(q, R.yaw, false), sv.set(r, sy, r)), seat: [(h0 + h1) / 2 - rx * x - rz * z, rx, rz, 0.3 + r * 0.16] });
+    if (!loose) tall.push([x, z, r * wide, y + f.top * sy]);
+  }
+  return (x, z) => { let h = -Infinity; for (const t of tall) if (t[3] > h && (t[0] - x) ** 2 + (t[1] - z) ** 2 < t[2] * t[2]) h = t[3]; return h; };
+}
+/** towers that look like a piece of a wall: no mushrooms, no gates */
+const endTowers = (theme: string) => (ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert).tower.flatMap(([form], i) => (form === 'hut' || form === 'gate' ? [] : [i]));
+const overTips = (tips: ((x: number, z: number) => number) | null, drawn: (x: number, z: number) => number) => (tips ? (x: number, z: number) => Math.max(drawn(x, z), tips(x, z)) : drawn);
 const clampRise = (v: number) => Math.max(-1.2, Math.min(1.2, v));
 const TURN = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), OVER = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
 /** turned by `yaw`, on its head or not, leaning by `a` and `b` */
