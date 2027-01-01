@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { iceSheet } from './render/glacier';
 import { FOLDS } from './canyon';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { FINER, TEXEL, deposits, patches, settleEdge } from './groundSampling';
@@ -203,6 +204,7 @@ export interface TerrainMatOpts {
   /** Rock that stands as a shell in front of the land (the walls of a canyon). A bend of the road shows some of them from behind: only the ledges faced the driver then and hung in the
    *  air as slivers, the mountain behind them in between (issue #48, 2026-12-31). Such rock is drawn from both sides, its back lit like a face of its own. */
   shell?: boolean;
+  /** steep land is glacier ice (Ilum, plan step 2R), dark rock only where it has broken away: the number of `iceSheet`, -0.2 = most of the wall */ icy?: number;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
 }
@@ -297,6 +299,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
   const bC = bT.rgb.mul(mix(float(0.88), float(1.1), mv));
   let kC: N = kT.rgb.mul(strataTint(o.strata));
+  const ice = o.icy !== undefined && o.calm ? iceSheet(o.icy) : null;
 
   const slope = oneMinus(clamp(nW.y, 0.0, 1.0));
   const resolved = ssInv(2.4, 0.16, length(fwidth(wp.xz)));
@@ -314,7 +317,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
       // against the light was one grey sheet (Frostspalt-Ring at 26 %, 2026-12-30).
       const high = smoothstep(55, 170, wp.y.sub(o.meanElevation ?? 0).add(mv.sub(0.5).mul(80))), flute = texture(m, vec2(wp.x.add(wp.z).mul(1 / 104), wp.y.mul(1 / 410))).r.mul(0.62).add(kT.a.oneMinus().mul(0.3)).add(high.mul(0.2));
       ledgeW = max(ledgeW, smoothstep(0.5, 0.68, flute).mul(high).mul(ssInv(1.3, 0.62, slope)).mul(0.94)); }
-    kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
+    if (ice) kC = mix(kC, ice.col, ice.m);
+    kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ice ? ledgeW.mul(oneMinus(ice.m.mul(0.55))) : ledgeW);
   }
   const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)
   const wG = settleEdge(sp.x.sub(0.055).mul(1.17), gravelBias, resolved);
@@ -434,6 +438,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
       nxy = mix(nxy.mul(oneMinus(rain.mul(0.22))), ring.add(poolWaves(wp.xz, foot)), pool);
     }
     if (run) nxy = mix(nxy, run.tilt, run.share);
+    if (ice) nxy = nxy.mul(oneMinus(ice.m.mul(wK).mul(0.62))); // (ice breaks in smooth faces, the grain of the stone is not in it)
     tilt = nxy; // (before the next line: what the ice of a basin smooths away is taken off the gloss below)
     if (o.layers.basinRough < 0.3) {
       // The steepness of the mesh, not `exposedBasin`: that one reads `normalWorld`, which is being made right here. three then declared a
@@ -445,10 +450,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));
-  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
+  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(ice ? mix(kNT.a, ice.rough, ice.m) : kNT.a, float(0.76), ledgeW), wK)
     .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
-  rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));
+  { const dull = oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))); rough = max(rough, ice ? dull.mul(oneMinus(ice.m.mul(wK).mul(0.8))) : dull); }
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   if (oil) rough = mix(rough, float(0.27), oil.mul(0.85));
   if (crust) rough = mix(rough, crust.rough, crust.share);

@@ -123,7 +123,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
   aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'] },
   oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
-  crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { /* rock the wind has swept bare, hoar frost on it: darker than the snow beside it, so that the road reads at speed */ rock: ['#474f58', '#6f7983', '#a5b0b9'] } },
+  crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { /* rock the wind has swept bare, hoar frost on it: darker than the snow beside it, so that the road reads at speed */ rock: ['#59646f', '#8b98a4', '#c3d0da'] } },
 };
 type Tones = [string, string, string];
 /** Two courses of the desert share a theme, not their rock: golden sandstone round the Boonta-Kessel, bone-pale chalk round the arena

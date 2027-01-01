@@ -19,7 +19,8 @@ MATS = [('hull', 0x8d8474, .58, 0, 0), ('hull2', 0x69645b, .64, 0, 0), ('red', 0
         ('root', 0x57432f, .9, 3, 0), ('cane', 0xb59a62, .78, 3, 0), ('reed', 0x8d7c50, .92, 3, 0), ('moss', 0x4f6a2c, .96, 0, 0), ('lime', 0xa39c88, .92, 2, 0), ('lime2', 0x857f6e, .94, 2, 0), ('indigo', 0x2d4470, .88, 3, 0),  # Baroonda (urwald.py)
         ('kalk', 0xd8d1bf, .8, 2, 0), ('kalk2', 0xb0a996, .88, 2, 0), ('perl', 0xcfd9d3, .22, 0, 0), ('gruenspan', 0x5a7f76, .5, 1, 0), ('koralle', 0xc5654a, .6, 0, 0), ('segeltuch', 0xe2dac5, .92, 3, 0), ('segel3', 0x2b7d86, .88, 3, 0), ('tang', 0x3a5231, .84, 0, 0), ('glasgruen', 0x7fbfbb, .12, 0, 0),  # Aquilaris (gezeiten.py)
         ('polar', 0xb3b1a6, .58, 0, 0), ('polar2', 0x4c5860, .6, 0, 0),  # Ando Prime ohne Holz (polar.py)
-        ('mond', 0x7d8389, .5, 1, 0), ('mond2', 0x474d55, .58, 1, 0), ('mond3', 0xacb0b2, .44, 0, 0), ('sperr', 0xbd8428, .58, 0, 0), ('regolith', 0x605e5a, .97, 2, 0), ('solar', 0x15233e, .16, 0, 0)]  # Oovo IV (haft.py)
+        ('mond', 0x7d8389, .5, 1, 0), ('mond2', 0x474d55, .58, 1, 0), ('mond3', 0xacb0b2, .44, 0, 0), ('sperr', 0xbd8428, .58, 0, 0), ('regolith', 0x605e5a, .97, 2, 0), ('solar', 0x15233e, .16, 0, 0),
+        ('firn', 0xdbe6ee, .88, 3, 0), ('tiefeis', 0x3f7895, .13, 0, 0), ('altstein', 0x4a5057, .88, 2, 0), ('altstein2', 0x666d74, .9, 2, 0), ('fuge', 0x6d9fb6, 1, 4, 0), ('kristallring', 0xcfe9f5, .1, 0, 0), ('zelt', 0xa8502c, .88, 3, 0), ('zelt2', 0xcfc2a6, .9, 3, 0)]  # Ilum (stille.py)  # Oovo IV (haft.py)
 MI = {m[0]: i for i, m in enumerate(MATS)}
 
 
@@ -858,6 +859,7 @@ import kronen; kronen.bind(urwald); KIT.update(kronen.ALLES)  # Kronendach-Ring 
 import gezeiten; gezeiten.bind(globals()); KIT.update(gezeiten.ALLES)  # Aquilaris (2P)
 import polar; polar.bind(globals()); KIT.update(polar.ALLES)  # Ando Prime ohne Holz (nach hochland, ersetzt drei seiner Teile)
 import haft; haft.bind(globals()); KIT.update(haft.ALLES)  # Oovo IV (2Q)
+import stille; stille.bind(globals()); KIT.update(stille.ALLES)  # Ilum (2R)
 KIT.update({n: (lambda f=n: __import__('fels').gaenge.saele.kalk.AUSSEN[f]()) for n in ('doline', 'lichtgarten')})  # Einsturztrichter der grossen Hoehle
 
 

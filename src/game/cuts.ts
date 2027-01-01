@@ -24,6 +24,11 @@ export const ALPINE = {
 export const KARST = {
   S: [2.6, 50, 0, 0.5], G: [10, 44, 0, 0.6], T: [27, 33, 0, 0.55], V: [50, 35, 0, 0.5], B: [140, 38, 0, 0.3], A: [118, 28, 0, 0.14], D: [150, 26, 20, 0.22], O: [230, 18, 0, 0.3],
 } satisfies Record<Kind, Cut>;
+/** An ice cap (Ilum, 2027-01-01, plan steps 2RA and 2RB): the road runs in crevasses and between breaks of the glacier. Low walls, but they stand straight up,
+ *  and what lies on top is flat and wide, so that the sky is never far (`cap` in terrain.ts). */
+export const GLACIAL = {
+  S: [2.5, 42, 0, 0.5], G: [9, 34, 0, 0.6], T: [25, 23, 0, 0.55], V: [54, 19, 0, 0.5], B: [150, 15, 0, 0.3], A: [126, 13, 0, 0.12], D: [150, 15, 44, 0.22], O: [230, 7, 0, 0.3],
+} satisfies Record<Kind, Cut>;
 /** `peak`: height of a summit over the band of rock, m · `spur`: height of the ribs that run down from it · `width`: distance from one summit to the
  *  next · `run`: metres behind the band at which half of the height is reached */
 export interface Alps { peak: number; spur: number; width: number; run: number }
@@ -35,7 +40,7 @@ export type Stretch = readonly [at: number, left: Kind, right: Kind];
  *  `joint`: width of a pillar between two joints, m */
 export interface RockStyle { bed: number; bench: number; talus: number; flute: number; relief: number; notch: number; joint: number; seed: number }
 
-export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alps; karst?: true }> = {
+export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alps?: Alps; karst?: true; glacial?: true }> = {
   // a river has cut this one: broad steps, long fans of rubble, two basins of salt and sand between the gorges
   boonta: { style: { bed: 3.1, bench: 1.15, talus: 0.24, flute: 0.7, relief: 1, notch: 0.5, joint: 9.5, seed: 11 }, stretches: [
     [0, 'A', 'A'], [0.022, 'V', 'T'], [0.05, 'T', 'V'], [0.086, 'G', 'G'], [0.105, 'S', 'S'], [0.2, 'T', 'G'], [0.215, 'S', 'S'], [0.276, 'G', 'D'], [0.305, 'D', 'T'], [0.33, 'D', 'D'], [0.363, 'T', 'T'],
@@ -69,6 +74,19 @@ export const PLANS: Record<string, { stretches: Stretch[]; style: RockStyle; alp
     [0, 'A', 'A'], [0.022, 'T', 'V'], [0.045, 'B', 'B'], [0.099, 'G', 'G'], [0.1265, 'D', 'D'], [0.143, 'V', 'T'], [0.17, 'G', 'V'], [0.191, 'D', 'D'], [0.2075, 'G', 'T'], [0.222, 'T', 'B'], [0.2535, 'D', 'D'], [0.286, 'G', 'V'], [0.3065, 'T', 'G'],
     [0.32, 'V', 'T'], [0.352, 'T', 'V'], [0.369, 'V', 'G'], [0.398, 'T', 'T'], [0.405, 'G', 'V'], [0.423, 'T', 'G'], [0.441, 'G', 'S'], [0.461, 'S', 'T'], [0.478, 'D', 'D'], [0.496, 'V', 'G'], [0.5395, 'S', 'S'], [0.6, 'G', 'T'], [0.625, 'T', 'V'],
     [0.65, 'G', 'B'], [0.697, 'T', 'G'], [0.728, 'G', 'G'], [0.805, 'G', 'V'], [0.832, 'T', 'V'], [0.857, 'S', 'D'], [0.879, 'V', 'G'], [0.905, 'T', 'T'], [0.9215, 'G', 'V'], [0.9395, 'S', 'S'], [0.969, 'G', 'G'], [0.985, 'A', 'A']] },
+  // down through the tongue of a glacier (step 2RA): out of the lee of an ice break, along its crevasses, round and round inside it, over the lake at its
+  // foot, and at 90 % through the cleft where the ice stands closest. Thick beds, a year of snow each; deep joints, for ice breaks in blocks
+  crystal: { glacial: true, style: { bed: 5.8, bench: 0.5, talus: 0.13, flute: 2.3, relief: 0.55, notch: 0.45, joint: 8.6, seed: 271 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'S', 'S'], [0.055, 'G', 'T'], [0.066, 'D', 'G'], [0.086, 'V', 'V'], [0.105, 'T', 'G'], [0.118, 'V', 'S'], [0.135, 'B', 'T'], [0.156, 'S', 'S'], [0.19, 'D', 'T'], [0.205, 'G', 'S'], [0.221, 'S', 'V'], [0.236, 'T', 'B'],
+    [0.252, 'G', 'D'], [0.267, 'T', 'V'], [0.284, 'S', 'S'], [0.326, 'G', 'G'], [0.35, 'B', 'V'], [0.366, 'S', 'T'], [0.376, 'V', 'D'], [0.39, 'D', 'D'], [0.404, 'T', 'T'], [0.414, 'D', 'D'], [0.431, 'V', 'B'], [0.456, 'B', 'S'], [0.474, 'T', 'G'],
+    [0.485, 'D', 'D'], [0.511, 'V', 'S'], [0.526, 'T', 'V'], [0.56, 'D', 'G'], [0.576, 'G', 'T'], [0.6, 'T', 'B'], [0.621, 'D', 'D'], [0.645, 'V', 'G'], [0.66, 'S', 'S'], [0.766, 'T', 'D'], [0.781, 'B', 'B'], [0.82, 'V', 'T'], [0.845, 'D', 'D'],
+    [0.868, 'S', 'S'], [0.94, 'T', 'V'], [0.957, 'D', 'D'], [0.972, 'V', 'T'], [0.986, 'A', 'A']] },
+  // three turns up a mountain of ice and straight down through all of them (step 2RB): mirror lake at the bottom, the dome of crystal inside, the ridge on top
+  prism: { glacial: true, style: { bed: 4.2, bench: 1.3, talus: 0.18, flute: 1.9, relief: 0.8, notch: 0.6, joint: 6.9, seed: 307 }, stretches: [
+    [0, 'A', 'A'], [0.02, 'V', 'T'], [0.045, 'T', 'V'], [0.06, 'G', 'B'], [0.08, 'B', 'B'], [0.128, 'V', 'G'], [0.148, 'T', 'V'], [0.165, 'G', 'S'], [0.18, 'D', 'D'], [0.205, 'V', 'T'], [0.22, 'D', 'D'], [0.232, 'S', 'S'], [0.279, 'D', 'D'],
+    [0.305, 'G', 'V'], [0.325, 'T', 'S'], [0.345, 'B', 'G'], [0.375, 'V', 'T'], [0.4, 'D', 'D'], [0.425, 'T', 'S'], [0.44, 'D', 'V'], [0.458, 'G', 'G'], [0.475, 'S', 'S'], [0.49, 'D', 'T'], [0.505, 'S', 'S'], [0.59, 'V', 'D'], [0.612, 'D', 'D'],
+    [0.635, 'S', 'T'], [0.65, 'G', 'V'], [0.67, 'T', 'B'], [0.695, 'D', 'D'], [0.7125, 'S', 'S'], [0.74, 'G', 'V'], [0.755, 'D', 'T'], [0.775, 'S', 'G'], [0.785, 'S', 'S'], [0.8, 'S', 'V'], [0.815, 'V', 'D'], [0.83, 'S', 'S'], [0.845, 'B', 'G'],
+    [0.87, 'S', 'V'], [0.885, 'G', 'T'], [0.905, 'D', 'D'], [0.925, 'V', 'B'], [0.95, 'T', 'V'], [0.97, 'G', 'T'], [0.985, 'A', 'A']] },
 };
 
 /** what lies on a side (0 left, 1 right) of the main road at a share of the course, undefined = the course has no plan */

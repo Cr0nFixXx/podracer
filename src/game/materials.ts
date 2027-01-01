@@ -77,7 +77,7 @@ export interface SurfaceOpts {
   /** UVs are world-space (x / tile, z / tile): no edge-based effects (edge snow, edge-locked displacement) */
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
-  /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean | number; /* a number: how much rarer they are than on Ando Prime, 0.1 = half of them */
+  /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean | number; /* a number: how much rarer they are than on Ando Prime, 0.1 = half of them, below 0 = more, -0.2 = most of the wall */
   /** 0 … 1: how far the colours of the picture are drawn to their mean, for ground that is one colour (snow) */ even?: number;
   /** the desert: sand the wind has laid over this ground (render/desertFloor.ts) */ drifted?: SandTones;
   /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) or a forest path (`'forest'`, render/forestFloor.ts, 2O) instead of the lane picture */ pan?: boolean | 'crust' | 'forest';

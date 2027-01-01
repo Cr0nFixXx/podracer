@@ -33,7 +33,7 @@ const CLIMATE: Record<string, Climate> = {
   lava: { allowed: ['clear', 'fog', 'dust'], calm: ['fog', 0.5], severe: ['dust', 1], auto: ['fog', 0.8], names: { fog: 'Smog', dust: 'Aschesturm mit Vulkanblitzen' } },
   jungle: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['fog', 0.4], severe: ['storm', 1], auto: ['fog', 0.16] }, // (2026-12-30: sun through damp air. At half a fog the river was a white band)
   aquilaris: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['clear', 1], severe: ['storm', 1], auto: ['clear', 1], drives: ['rain', 0.55], names: { fog: 'Seenebel' } }, // (2026-12-31: the sea is turquoise under the sun of the plan, in the light rain of before it was as grey as the sky. Spray keeps the road damp: it drives as before)
-  crystal: { allowed: ['clear', 'snow', 'fog'], calm: ['fog', 0.4], severe: ['snow', 0.9], auto: ['fog', 0.4], names: { fog: 'Eisnebel', snow: 'Blizzard' } }, // (no rain on ice, plan step 2R. The standard weather drives as before)
+  crystal: { allowed: ['clear', 'snow', 'fog'], calm: ['clear', 1], severe: ['snow', 0.9], auto: ['clear', 1], drives: ['fog', 0.4], names: { fog: 'Eisnebel', snow: 'Blizzard' } }, // (no rain on ice, plan step 2R. The standard weather drives as before)
   // (2026-11-23, user: on Malastare it never rains water – rain and storm are methane: `METHANE` below)
   malastare: { allowed: ['clear', 'rain', 'storm', 'fog'], calm: ['rain', 0.3], severe: ['storm', 1], auto: ['storm', 0.55], names: { rain: 'Methanregen', storm: 'Methangewitter', fog: 'Methannebel' } },
 };

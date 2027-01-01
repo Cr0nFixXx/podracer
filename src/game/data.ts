@@ -294,8 +294,8 @@ export const THEMES: Record<string, ThemeDef> = {
   crystal: {
     id: 'crystal', name: 'Ilum', skyTop: '#5b7c98', skyHorizon: '#cfdae1', sunColor: '#ffeedc', sunElev: 18, sunAz: 200, clouds: 0.3,
     fogColor: '#b3c2cc', fogDensity: 0.0008, sunIntensity: 3.0, hemiSky: '#c4d7e6', hemiGround: '#87949e', exposure: 1.0,
-    road: 'road', wall: 'snow', ground: 'snow', // (plan step 2R: a desert of ice, dark rock and hard snow. Until 2027-01-01 sky, rock and ground were violet)
-    palette: { road: ['#3b4249', '#5a636c', '#89939c'], wall: ['#22262b', '#434a53', '#707983'], ground: ['#b4c2cd', '#dae5ed', '#f6fafd'] },
+    road: 'ice', wall: 'snow', ground: 'snow', // (plan step 2R: a desert of ice, dark rock and hard snow. Until 2027-01-01 sky, rock and ground were violet)
+    palette: { road: ['#8fa6b6', '#b9cad6', '#e6eff5'], wall: ['#22262b', '#434a53', '#707983'], ground: ['#b4c2cd', '#dae5ed', '#f6fafd'] },
     decor: ['iceSpikes', 'crystals', 'spires', 'rocks'], ambient: 'snow', terrain: 'mountains', barrierColor: '#9ed6ec',
   },
   malastare: {
