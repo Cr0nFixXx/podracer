@@ -26,6 +26,7 @@ import { exhaustTests } from './podsExhaust';
 import { jetTests } from './podsJet';
 import { splitTests } from './podsSplit';
 import { lampTests } from './podsLamps';
+import { lanceTests } from './podsLance';
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
@@ -2334,4 +2335,5 @@ export function podTests({ test, ok, eq, throws }: Bench) {
   jetTests({ test, ok, eq, throws }); // 3D-2b-1: der Abgasstrahl, Daten und CPU-Zwilling (podJet.ts), eigene Datei tools/ci/podsJet.ts
   splitTests({ test, ok, eq, throws }); // 3D-2b-3-5d: der Splitscreen im Harness (split=1, layout, fakepad=1), eigene Datei tools/ci/podsSplit.ts
   lampTests({ test, ok, eq, throws }); // I61 (Issue #61): RaceLights liest userData.light, eigene Datei tools/ci/podsLamps.ts
+  lanceTests({ test, ok, eq, throws }); // 3D-2b-3-5e-1: die Boost-Lanze, Zahlen und CPU-Zwilling (podJet.ts), eigene Datei tools/ci/podsLance.ts
 }

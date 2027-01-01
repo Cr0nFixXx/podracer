@@ -67,12 +67,22 @@ export const JET_SHAPE = Object.freeze({
    *  the worst turbulence, the core and the cells below 1e-27 (`jetBeyondSkip`, held by tools/ci/podsJet.ts). The hull cylinder is 1.6 widest plume radii wide, much wider than the plume near the exit, so a large part of its pixels skip most steps */ skipK: 2.4,
 });
 
+/**
+ * 3D-2b-3-5e-1: the boost lance, a thin calm spear on the axis that reaches past the end of the plume while the engine boosts (plan: docs/verlauf/teil3/3D-2b.md, section 3D-2b-3-5e-0). The shader of 3D-2b-3-5e-2 reads these numbers, not its own.
+ * `from` ... `to`: the boost window (below `from` there is no lance, its two numbers are exactly 0; from `to` on it is full). `over`: at full boost it reaches `1 + over` plume lengths, at most `cap` metres.
+ * `q`: the density across is `exp(-q (r / r0)²)`, sigma = 1 / sqrt(2 q) = 0.204 r0: not thinner than the core at the exit (0.19 plume radii), so the step rule `radStep` holds unchanged.
+ * `inFrom` ... `inTo`: it grows out of the core between these shares of `coreLen` (no bar at the exit). `outFrom`: it fades out between this share of its length and its length. `emit`: the weight of its emission in the shader (the core has 5.0).
+ */
+export const JET_LANCE = Object.freeze({ from: 0.15, to: 0.85, over: 0.5, cap: 26, q: 12, inFrom: 0.5, inTo: 1.1, outFrom: 0.7, emit: 6.5 });
+
 /** The jet of one engine in one state, in metres. */
 export interface JetSpec {
   length: number; r0: number; rMax: number; coreLen: number; pitch: number; cells: number; cellAmp: number; barrel: number;
   turb: number; tint: number; gain: number; /** radius of the hull cylinder */ bound: number;
+  /** 3D-2b-3-5e-1: the boost lance: its length in metres from the virtual source (0 without boost) */ lanceLen: number;
+  /** 3D-2b-3-5e-1: its share of the brightness, 0 ... 1 (0 without boost) */ lanceGain: number;
 }
-export const newJetSpec = (): JetSpec => ({ length: 0, r0: 0, rMax: 0, coreLen: 0, pitch: 1, cells: 1, cellAmp: 0, barrel: 0, turb: 0, tint: 0, gain: 0, bound: 0 });
+export const newJetSpec = (): JetSpec => ({ length: 0, r0: 0, rMax: 0, coreLen: 0, pitch: 1, cells: 1, cellAmp: 0, barrel: 0, turb: 0, tint: 0, gain: 0, bound: 0, lanceLen: 0, lanceGain: 0 });
 
 /**
  * 3D-2b-3-1: the nominal length is capped softly. It is linear up to `knee` and then approaches `max` (C1 at the knee, never above `max`). Without the cap the length grows with the nozzle radius without a limit:
@@ -108,6 +118,10 @@ export function jetSpec(style: EngineStyle, radius: number, throttle: number, bo
   out.tint = st.tint;
   out.gain = 0.75 + 0.6 * tq + 0.4 * bq; // 3D-2b-3-1: at thrust 1 the plume was faint in daylight (gain 1.05, now 1.35)
   out.bound = out.rMax * (1 + out.barrel) * JET_SHAPE.boundK;
+  // 3D-2b-3-5e-1: the boost lance. `lk` is 0 up to `from`: then BOTH numbers are exactly 0 and nothing above is touched (every other field is the same bit for bit); from `to` on it is 1. With a lance it is never shorter than the plume: `length` is at most JET_CAP.max (18 m) and `cap` is 26 m
+  const lk = smooth(JET_LANCE.from, JET_LANCE.to, bq);
+  out.lanceLen = lk > 0 ? Math.min(out.length * (1 + JET_LANCE.over * lk), JET_LANCE.cap) : 0;
+  out.lanceGain = lk;
   return out;
 }
 
@@ -128,6 +142,7 @@ export function jetDamaged(sp: JetSpec, length: number, glow: number): JetSpec {
   const k = share(length), g = share(glow);
   if (k === 1 && g === 1) return sp;
   sp.length *= k; sp.coreLen *= k; sp.gain *= g;
+  sp.lanceLen *= k; sp.lanceGain *= g; // 3D-2b-3-5e-1: a dying engine loses its lance first: it gets shorter with the plume and dimmer with the glow
   return sp;
 }
 
@@ -197,6 +212,18 @@ export function jetCore(sp: JetSpec, z: number, r: number): number {
   const x = Math.max(0, fin(z)), q = Math.max(0, fin(r)) / jetRadius(sp, x), c = x / sp.coreLen;
   return Math.exp(-JET_SHAPE.coreQ * q * q) * Math.exp(-c * c) * jetEnd(sp, x) * jetEdge(sp, r);
 }
+/**
+ * 3D-2b-3-5e-1: the lance density, CPU twin of the shader term of 3D-2b-3-5e-2. 0 without a lance (`lanceLen` 0), otherwise `exp(-q (r / r0)²)` across, grown out of the core between `inFrom` and `inTo` shares of `coreLen`,
+ * faded out between `outFrom` of the lance length and its length. On the axis it is 1 in between. The shader multiplies it by `lanceGain` and `JET_LANCE.emit`. No edge fade: at the hull wall it is below 1e-100 anyway.
+ */
+export function jetLance(sp: JetSpec, z: number, r: number): number {
+  if (!(sp.lanceLen > 0) || !(sp.r0 > 0)) return 0;
+  const x = Math.max(0, fin(z)), q = Math.max(0, fin(r)) / sp.r0;
+  const grow = sp.coreLen > 0 ? smooth(JET_LANCE.inFrom * sp.coreLen, JET_LANCE.inTo * sp.coreLen, x) : 1;
+  const fade = 1 - smooth(JET_LANCE.outFrom * sp.lanceLen, sp.lanceLen, x);
+  return Math.exp(-JET_LANCE.q * q * q) * grow * fade;
+}
+
 /** Shock cells: bright at every multiple of `pitch` (the necks of the barrel), none right at the exit, fading over `cells` pitches. */
 export function jetCells(sp: JetSpec, z: number, r: number): number {
   const x = Math.max(0, fin(z)), q = Math.max(0, fin(r)) / jetRadius(sp, x);

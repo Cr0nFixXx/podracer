@@ -1,0 +1,6 @@
+
+> react-vite-tailwind@0.0.0 check:unit
+> esbuild tools/ci/unit.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/unit.mjs --log-level=error && node tools/ci/out/unit.mjs
+
+All 124 unit checks passed.
+EXIT 0

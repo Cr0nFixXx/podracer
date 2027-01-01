@@ -51,6 +51,7 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; 
     origin: uniform(new THREE.Vector3()), axis: uniform(new THREE.Vector3(0, 0, 1)), ex: uniform(new THREE.Vector3(1, 0, 0)), ey: uniform(new THREE.Vector3(0, 1, 0)),
     color: uniform(new THREE.Color(1, 0.45, 0.1)), start: uniform(1), z1: uniform(5), bound: uniform(1), length: uniform(7), r0: uniform(0.36), rMax: uniform(0.65), coreLen: uniform(2.4),
     pitch: uniform(1.5), cells: uniform(6), cellAmp: uniform(0.35), barrel: uniform(0.04), turb: uniform(0.5), tint: uniform(0.85), gain: uniform(1), hot: uniform(0), clock: uniform(0),
+    lanceLen: uniform(0), lanceGain: uniform(0), // 3D-2b-3-5e-1: wired from the spec, NOT read by the density yet (3D-2b-3-5e-2 adds the lance term), so the picture is unchanged
   };
 
   // ---- the formulas of podJet.ts, node by node (z = metres from the virtual source, r = distance from the axis) ----
@@ -135,6 +136,7 @@ export function makeJetVolume(steps: number = S.steps, opts: { depth?: boolean; 
       u.origin.value.copy(origin); u.axis.value.copy(axis); u.ex.value.copy(ex); u.ey.value.copy(ey); u.color.value.copy(color);
       u.start.value = start; u.z1.value = zLen; u.bound.value = hull.radius; u.length.value = sp.length; u.r0.value = sp.r0; u.rMax.value = sp.rMax; u.coreLen.value = sp.coreLen;
       u.pitch.value = sp.pitch; u.cells.value = sp.cells; u.cellAmp.value = sp.cellAmp; u.barrel.value = sp.barrel; u.turb.value = sp.turb; u.tint.value = sp.tint; u.gain.value = sp.gain;
+      u.lanceLen.value = sp.lanceLen; u.lanceGain.value = sp.lanceGain; // 3D-2b-3-5e-1
       u.hot.value = hot; u.clock.value = clock;
     },
     dispose() { geo.dispose(); material.dispose(); },
