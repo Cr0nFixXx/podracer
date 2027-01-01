@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `fea6b0b` (3ZZN austauschbare Klappen, 01.01. 18:05): `gates.sh` grün, 641 Modultests. Ein Testteil brach bei 4,3 GB ab und bestand in der Wiederholung allein. Davor `2b9cfb7` (3ZZK Vanta Rift und 3ZZL CODEX-01, 01.01. 15:42): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `c9efcea` (3ZZI Vollverkleidung für sechs Racer und 3ZZJ Lagerböcke und Stützen, 01.01. 07:48): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `e195e94` (3ZZG, Endung der gepackten Bausätze und schnelleres Packen, 01.01. 06:14): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a7e263` (3ZZG Bausätze als Netze gepackt, Issue 64, und 3ZZH Merge von Teil 2 `4ec521d`, nur noch WebGPU, 01.01. 05:43): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a98945` (3ZZE Große Klappen, Vollverkleidung, Innenleben und 3ZZF Lampenfarbe, 01.01. 04:40): `gates.sh` am Stück grün, 634 Modultests, keine Ausnahme. Davor `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `18f74cb` (3ZZM GPT-01, 01.01. 19:15): `gates.sh` grün, 641 Modultests. Testteil 1/5 brach bei 3,6 GB ab und bestand in der Wiederholung allein. Davor `fea6b0b` (3ZZN austauschbare Klappen, 01.01. 18:05): `gates.sh` grün, 641 Modultests. Ein Testteil brach bei 4,3 GB ab und bestand in der Wiederholung allein. Davor `2b9cfb7` (3ZZK Vanta Rift und 3ZZL CODEX-01, 01.01. 15:42): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `c9efcea` (3ZZI Vollverkleidung für sechs Racer und 3ZZJ Lagerböcke und Stützen, 01.01. 07:48): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `e195e94` (3ZZG, Endung der gepackten Bausätze und schnelleres Packen, 01.01. 06:14): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a7e263` (3ZZG Bausätze als Netze gepackt, Issue 64, und 3ZZH Merge von Teil 2 `4ec521d`, nur noch WebGPU, 01.01. 05:43): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a98945` (3ZZE Große Klappen, Vollverkleidung, Innenleben und 3ZZF Lampenfarbe, 01.01. 04:40): `gates.sh` am Stück grün, 634 Modultests, keine Ausnahme. Davor `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 39
+**Session Number:** 40
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -88,7 +88,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZN: Austauschbare Klappen neu entworfen: Wabengitter, Pfeillamellen, Krallen (Issue 53, 01.01. 17:09, Urteil offen)*
-   - [ ] *3ZZM: GPT-01 neu (Kältemaschine, im Spiel, Issue 53)*
+   - [ ] *3ZZO: VORTEX-09 neu (letzter Racer aus dem Go vom 01.01., Issue 53)*
+   - [x] *3ZZM: GPT-01 neu (Kältemaschine, Issue 53, Urteil offen)*
    - [x] *3ZZL: CODEX-01 neu (gebundenes Buch, drei Blätter je Schulter, Issue 53)*
    - [x] *3ZZK: Block C, Vanta Rift neu (Riss, Scherben, vier große Klappen, Issue 53)*
    - [x] *3ZZJ: Keine schwebenden Klappen, wenn die Karosserie abgenommen ist (Issue 53, 01.01. 06:28), zuerst Nautil, dann alle Racer*
@@ -119,9 +120,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZM
+**Step:** 3ZZO
 
-**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine (Start 01.01. 18:54, rund 24 min). 3ZZN ist `VERIFIED` (`fea6b0b`). Beide Nachrichten stehen in Issue 53.
+**Status:** `IN_PROGRESS`, VORTEX-09 wird entworfen. 3ZZM ist `VERIFIED` (`18f74cb`).
+
+- **Sitzung 40, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Keine neuen Issues an 7E, 61 ist erledigt.
 
 - **Sitzung 39, FAIL von `b2b03aa`:** rot: FAIL Düsen: Die Düse `jet` mit 20 Lamellen war der des Cinder zu ähnlich. Jetzt 26. Mit 7 und 9 Lamellen und mit `lance` fällt der Test ebenfalls durch. **Vor der Pflichtprüfung eines neuen Racers auch `Düsen` fahren**, nicht nur `nozzle`.
 - **Sitzung 39, 3ZZM, GPT-01 im Spiel:** 21 Teile aus Blender, neue Düse `jet` mit 26 Lamellen, alter Entwurf als „Klassik“, „Vollverkleidung“ am Heck. 87.618 Dreiecke auf „Hoch“, 445.910 auf „Ultra“. [Bericht](docs/verlauf/teil3/2027-01-01-gpt.md)
@@ -304,11 +307,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **`gates.sh` für 3ZZM** auswerten (`/tmp/gates_<SHA>.txt` auf der CPU-Maschine), dann Issue 53 beantworten.
-2. **VORTEX entwerfen und einbauen** (letzter Racer aus dem Go vom 01.01.).
-3. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
-4. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
-5. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
+1. **VORTEX entwerfen und einbauen** (letzter Racer aus dem Go vom 01.01.), danach `gates.sh` und Issue 53 beantworten.
+2. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
+3. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
+4. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
 
 #### Neue Anweisungen vom User
 
@@ -406,7 +408,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 01.01. 18:54 | 3ZZM | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 01.01. 19:15 | 3ZZM | `18f74cb` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün, 24 min. Testteil 1/5 bei 3.639 MB abgebrochen, allein wiederholt und bestanden |
 | 01.01. 18:51 | 3ZZM | Arbeitsstand | Audit GPT-01, Gruppen `Düsen`, `nozzle`, `Eigene Bauart`, `Abgasstrahl` | PASS | 26 Lamellen |
 | 01.01. 18:48 | 3ZZM | `b2b03aa` | `gates.sh` am Stück, CPU-Maschine | FAIL | FAIL Düsen: Netz, `harness:build` und `build:web` grün |
 | 01.01. 18:25 | 3ZZM | Arbeitsstand | Audit, `tsc`, Gruppen `Innenleben`, `Eigene Bauart`, `nozzle`, `Beschriftung`, `Ohne Karosserie`, `Hangar`, lose Teile nur GPT-01 | PASS | erste Läufe FAIL in fünf Gruppen, alle an der Konstruktion behoben |
@@ -647,7 +649,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZM: Düse des GPT-01 mit 26 Lamellen, `b2b03aa` nicht bestanden
+- `THIS` Quittung für `18f74cb` (3ZZM GPT-01), nächster Schritt VORTEX-09
+- `18f74cb` 3ZZM: Düse des GPT-01 mit 26 Lamellen, `b2b03aa` nicht bestanden
 - `b2b03aa` 3ZZM: GPT-01 neu (Kältemaschine), Quittung für `fea6b0b`
 - `fea6b0b` 3ZZN: Austauschbare Klappen neu (Wabengitter, Pfeillamellen, Krallen), vier Zuschnitte je Bauart
 - `5953a59` Bildrate auf „Ultra“ gegen `c9efcea`
