@@ -374,7 +374,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (onMoon(td) && core) {
     const pit = onPit(td), moon = (k: number, level?: number) => { const m = caveMaterial(rockTex, { ...caveOpts, emissive: undefined, emissiveIntensity: undefined, strata: undefined, tile: pit ? 10.5 : 13, normalScale: 2, envMapIntensity: 0.16, light: { color: new THREE.Color(pit ? '#d9cbbf' : '#eef0f4').multiplyScalar(caveGain * k), level } }); m.name = pit ? 'Grubenfels' : 'Mondfels'; disposables.push(m); return m; };
     caveRock.lit = moon(pit ? 0.6 : 0.46); caveRock.built = moon(pit ? 0.54 : 0.4); /* (2QE: the pit was so dark that one flew by the rail alone) */ caveRock.flatMat = null; caveRock.flat = function () { if (!this.flatMat) this.flatMat = moon(0.46, 0.6); return this.flatMat; }; caveRock.vault = pit ? ['slate', 'split'] : ['karst', 'hewn']; if (pit) caveRock.tired = true;
-    if (td.def.halls) { caveRock.built.dispose(); caveRock.built = liningSkin(new THREE.Color('#fff0dc').multiplyScalar(caveGain * 0.62)); caveRock.plated = true; disposables.push(caveRock.built); } // (2QF: the tunnels of the prison are corridors of the station)
+    if (td.def.halls) { caveRock.built.dispose(); caveRock.built = liningSkin(new THREE.Color('#b4c2d4').multiplyScalar(caveGain * 0.24)); caveRock.plated = true; disposables.push(caveRock.built); } // (2QF: the tunnels of the prison are corridors of the station)
   }
   // (2RA, 2RB) The Kristallschlucht is slate below ground too, in the cold light of a few crystals; the tunnels of the Prismen-Ring lead through old ice, its chambers through a crevasse.
   if (onIlum(td) && core) {

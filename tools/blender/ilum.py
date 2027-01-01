@@ -293,20 +293,39 @@ def linsenhaus():
 
 
 def saeule(w, x, z, h, r, lean=(0, 0), stoff='quarz', seed=0, y=-13, bruch=.6):
-    """Quarzitsaeule: sechs Kanten, Querfugen, gebrochener Kopf mit Schnee."""
-    R = random.Random(seed); n = 6; f = [R.uniform(.88, 1.12) for _ in range(n)]; turn = R.uniform(0, 1); y0 = y; seg = max(3, int((h - y) / R.uniform(2.6, 4.2))); at = lambda yy: (x + lean[0] * (yy - y), z + lean[1] * (yy - y)); ring = lambda yy, k: [(at(yy)[0] + C(turn + j * PI / 3) * r * f[j] * k, yy + (lean[0] * C(turn + j * PI / 3) + lean[1] * S(turn + j * PI / 3)) * -r * .7, at(yy)[1] + S(turn + j * PI / 3) * r * f[j] * k) for j in range(n)]
-    secs = []
-    for i in range(seg): a, b = y + (h - y) * i / seg, y + (h - y) * (i + 1) / seg; k = 1 - .1 * i / seg + R.uniform(-.02, .02); secs += [ring(a + .05, k * .97), ring(a + .16, k), ring(b - .12, k), ring(b - .03, k * .97)]
-    kopf = [(p[0], p[1] + bruch * R.uniform(-1, 1), p[2]) for p in ring(h, .9)]; w.loft(secs + [kopf], stoff, 0, .03); m = sum((V(p) for p in kopf), V()) / n; w.loft([[tuple(V(p).lerp(m, q) + V((0, e, 0))) for p in kopf] for q, e in ((.02, .04), (.1, .2), (.42, .34))], 'firn', 0, 0)
+    """Quarzitsaeule (2RD, 01.01.2027: vorher sechs glatte, gleiche Waende, aus der Ferne ein Rohbau). Fuenf bis sieben ungleiche Seiten, die Ecken gebrochen, die Flaechen ein wenig hohl.
+    Querfugen in ungleichen Abstaenden, jedes Stueck leicht versetzt und in eigenem Ton, in manchen Fugen haelt sich Schnee. Der Kopf ist schraeg abgebrochen."""
+    R = random.Random(seed); n = R.choice((5, 6, 6, 6, 7)); dreh = R.uniform(0, 1); wk = [dreh + (j + R.uniform(-.2, .2)) / n * 2 * PI for j in range(n)]; f = [R.uniform(.9, 1.12) for _ in range(n)]; E = [(C(a) * q, S(a) * q) for a, q in zip(wk, f)]; U = []
+    for j in range(n):
+        (ax, az), (bx, bz) = E[j], E[(j + 1) % n]; U += [(ax + (bx - ax) * q * 1.0, az + (bz - az) * q) for q in (.08, .92)] if r < 1.5 else [(ax + (bx - ax) * .07, az + (bz - az) * .07), ((ax + bx) * .5 * .955, (az + bz) * .5 * .955), (ax + (bx - ax) * .93, az + (bz - az) * .93)]
+    at = lambda yy: (x + lean[0] * (yy - y), z + lean[1] * (yy - y)); ring = lambda yy, k, dx=0, dz=0: [(at(yy)[0] + (a * k + dx) * r, yy - (lean[0] * a + lean[1] * b) * r * .7, at(yy)[1] + (b * k + dz) * r) for a, b in U]
+    F = [y]; grund = min(-.4, h - 1)
+    while F[-1] < grund - 1: F.append(min(grund, F[-1] + R.uniform(5, 7.5)))
+    while F[-1] < h - 1.3: F.append(F[-1] + R.uniform(1.5, 4.4) * min(1.25, .55 + r * .28))
+    F[-1] = h; F = [q for i, q in enumerate(F) if i in (0, len(F) - 1) or q < h - .7]; secs, band = [], []
+    for i, (a, b) in enumerate(zip(F, F[1:])):
+        k = 1 - .09 * max(0, a) / max(6, h) + R.uniform(-.03, .03); d = (R.uniform(-.05, .05), R.uniform(-.05, .05)) if a > -1 else (0, 0); c = min(.16, (b - a) * .12); secs += [ring(a + .03, k * .955, *d), ring(a + c, k, *d)] + ([ring((a + b) / 2, k * R.uniform(.975, 1.0), *d)] if a >= -1 and b - a > 2.4 else []) + [ring(b - c, k, *d), ring(b - .03, k * .95, *d)]; band.append((a, b, R.random(), R.random()))
+    w0 = R.uniform(0, 6.28); hang = bruch * 1.5; kopf = [(p[0], p[1] + hang * ((p[0] - at(h)[0]) * C(w0) + (p[2] - at(h)[1]) * S(w0)) / r + bruch * .28 * R.uniform(-1, 1), p[2]) for p in ring(h, .9, *d)]; secs[-1] = [(p[0], min(p[1], q[1] - .05), p[2]) for p, q in zip(secs[-1], kopf)]
+    ob = w.loft(secs + [kopf], stoff, 0, 0); nachbar = {'quarz': ('quarz', 'quarz2'), 'quarz2': ('quarz2', 'quarz'), 'rauchquarz': ('rauchquarz', 'quarz2')}[stoff]
+    for p in ob.data.polygons:
+        q = p.center.y + (lean[0] * (p.center.x - x) + lean[1] * (p.center.z - z)) * .7; a, b, u, v = min(band, key=lambda t: max(t[0] - q, q - t[1], 0)); flach = max(ob.data.vertices[i].co.y for i in p.vertices) - min(ob.data.vertices[i].co.y for i in p.vertices) < .22 + .5 * r * (abs(lean[0]) + abs(lean[1]))
+        p.material_index = MI['firn' if flach and v > .5 and q > .5 else 'rauchquarz' if flach else nachbar[u > .68]]
+    m = sum((V(p) for p in kopf), V()) / len(kopf); w.loft([[tuple(V(p).lerp(m, q) + V((0, e, 0))) for p in kopf] for q, e in ((.03, .03), (.1, .2), (.3, .33), (.6, .38))], 'firn', 0, 0)
 
 
 def saeulenwand():
-    """Saeulenquarzit, 82 m: Reihen sechseckiger Saeulen, vorne niedrig, hinten hoch, faecherfoermig geneigt, unten verweht."""
-    w = Work(6209); R = w.r; L = 41
-    for i in range(74):
-        z = -L + 3 + (2 * L - 6) * (i + R.random()) / 74; e = min(1, (L - abs(z)) / 12) ** .7; reihe = i % 3; x = (-6, -1.6, 2.6)[reihe] + R.uniform(-1.2, 1.2); wave = .5 + .5 * noise.noise(V((z * .07, 3, 2))); h = ((21, 14, 6.6)[reihe] * (.55 + .62 * wave) + R.uniform(-1.6, 1.6)) * e; saeule(w, x, z, max(1, h), R.uniform(1.5, 2.9), ((.03 + .05 * reihe) + R.uniform(-.03, .03), z / L * .16 + R.uniform(-.04, .04)), ('quarz', 'quarz2', 'quarz2', 'rauchquarz')[(i * 7) % 4], 700 + i, -13)
+    """Saeulenquarzit, 82 m: dicht gepackt wie Orgelpfeifen, vorne niedrig, hinten hoch, in Gruppen gleicher Hoehe, faecherfoermig geneigt. Davor liegen gestuerzte Stuecke im Schnee."""
+    w = Work(6209); R = w.r; L = 41; A = 3.5
+    for reihe in range(4):
+        m = int((2 * L - 5) / A)
+        for j in range(m):
+            z = -L + 2.5 + A * (j + .5 * (reihe % 2) + .5) + R.uniform(-.35, .35); x = (-7.2, -4.1, -1.0, 2.1)[reihe] + R.uniform(-.35, .35) + 1.2 * noise.noise(V((z * .09, 7, reihe))); e = min(1, max(.05, (L - abs(z)) / 13)) ** .7
+            welle = .5 + .5 * noise.noise(V((z * .06, 3, 2))); gruppe = noise.noise(V((math.floor(z / 7.3 + .4 * reihe) * 3.7, reihe * 1.9, 5))); h = ((21.5, 17, 11, 5.4)[reihe] * (.5 + .62 * welle + .34 * gruppe) + R.uniform(-.9, .9)) * e
+            if h < .6 or (reihe == 3 and R.random() < .22): continue
+            t = noise.noise(V((z * .11, h * .09, reihe))); saeule(w, x, z, h, A * R.uniform(.55, .63), (.02 + .035 * reihe + R.uniform(-.008, .008), z / L * .15 + R.uniform(-.012, .012)), 'rauchquarz' if t < -.2 else 'quarz' if t > .05 else 'quarz2', 700 + reihe * 40 + j, -13, .75)
+    for i, (x, z, ry, l, r) in enumerate(((7.4, -27, .5, 5.2, 1.5), (8.3, -8.5, 2.5, 4.0, 1.3), (6.9, 5.5, 1.1, 6.0, 1.6), (8.6, 19, .2, 3.6, 1.2), (7.2, 30.5, 2.0, 4.6, 1.4))): w.at(x, .55 * r, z, 0, ry, 1.45); saeule(w, 0, 0, l, r, (0, 0), ('quarz2', 'quarz', 'rauchquarz')[i % 3], 960 + i, -l * .25, .5); w.pop()
     [kristall(w, (3 + R.uniform(-1, 1), -1, z), (6 + R.uniform(-1, 1.4), R.uniform(4, 9), z + R.uniform(-3, 3)), R.uniform(.5, .95), 'kristall', 6, 800 + i) for i, z in enumerate((-19, -16.5, 12))]
-    [wehe(w, 3.6, -L * .84 + i * L * .42, 6, 9.4, R.uniform(1.8, 3.6), 30 + i, 18, 7) for i in range(5)]; [fels(w, 6250 + i, R.uniform(.7, 1.9), R.uniform(.6, 1.5), R.uniform(.7, 1.9), (R.uniform(6, 9.4), .1, R.uniform(-L * .9, L * .9)), 3, 8, stoffe=('quarz2', 'rauchquarz')) for i in range(16)]; return w
+    [wehe(w, 3.6, -L * .84 + i * L * .42, 6.4, 9.4, R.uniform(1.8, 3.4), 30 + i, 18, 7) for i in range(5)]; [fels(w, 6250 + i, R.uniform(.7, 1.7), R.uniform(.6, 1.3), R.uniform(.7, 1.7), (R.uniform(6, 9.4), .1, R.uniform(-L * .9, L * .9)), 3, 8, stoffe=('quarz2', 'rauchquarz')) for i in range(14)]; return w
 
 
 def quarznadel():

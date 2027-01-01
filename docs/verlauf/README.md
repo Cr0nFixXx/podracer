@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 01.01. | [Gefängnisstation düster und offen, Quarzsäulen am Prismen-Ring](2027-01-01-station-duester.md) | Rückmeldung aus Issue #67, alte und neue Bilder aus derselben Kamera, Bildzeit an sechs Stellen, ein neuer Modultest, Pflichtlauf |
 | 01.01. | [Gletschereis mit Lagen und Klüften, Methan-Derby ohne leere Strecken](2027-01-01-eis-und-gasstecher.md) | Alle 17 Strecken mit je acht Blicken angesehen, alte und neue Bilder aus derselben Kamera, Bildzeit an sechs Stellen, ein neuer Modultest, Pflichtlauf |
 | 01.01. | [Oovo-IV-Gefängnis: die Strecke führt durch die Station](2027-01-01-station-innen.md) | Anteil im Inneren gemessen, alte und neue Bilder aus derselben Kamera, Bildzeit an sechs Stellen, drei neue Modultests, Pflichtlauf |
 | 01.01. | [Speicher: ein beendetes Rennen wird losgelassen](2027-01-01-speicher.md) | Speicher über fünf Streckenwechsel im fertigen Spiel vorher und nachher, Speicherabzug mit allen Haltern, drei neue Modultests, Ultra und Extrem gemessen, Pflichtlauf |

@@ -95,7 +95,7 @@ import { Chassis } from '../../src/game/softBody';
 import { addDetention, detentionLayout, insideDetention } from '../../src/game/detention';
 import * as hallNodes from 'three/tsl';
 import { MeshStandardNodeMaterial as HallSkin } from 'three/webgpu';
-import { buildHalls, hallSpots, indoors, insideHall, plansOfHalls, stationHalls, wallMatrix, WALL_TOP } from '../../src/game/stationHalls';
+import { buildHalls, hallPools, SHAFT, shaftsOf, hallSpots, indoors, insideHall, plansOfHalls, stationHalls, wallMatrix, WALL_TOP } from '../../src/game/stationHalls';
 import { fragmentSource, MAX_WRECKAGE, Wreckage } from '../../src/game/wreckage';
 import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
@@ -8425,6 +8425,13 @@ test('Oovo IV: no other road and no racer meets the wall of a hall, and its part
       if (k) { const end = new THREE.Vector3(0, 0, sd * 8).applyMatrix4(wallMatrix(h, k - 1, sd)), start = new THREE.Vector3(0, 0, -sd * 8).applyMatrix4(m); ok(end.distanceTo(start) < 0.02, `gap of ${end.distanceTo(start).toFixed(2)} m between two modules at ${a.i}`); } }
   }
 });
+test('Oovo IV: most of a hall is a shaft that no other road cuts, low stretches lie between, and the halls stay dark (2QG, Issue #67)', () => {
+  const td = trackOf('oovo'), halls = stationHalls(td); let high = 0, all = 0; halls.forEach((h, no) => { const t = shaftsOf(td, h, no); eq(t.length, h.at.length - 1); ok(!t[0] && !t[t.length - 1], 'a shaft ends at a bulkhead'); all += t.length; high += t.filter(Boolean).length; let run = 0; for (const q of t) { run = q ? run + 1 : 0; ok(run <= 6, 'a shaft without a low stretch'); } });
+  ok(high / all > 0.45 && high / all < 0.8, `${(100 * high / all).toFixed(0)} % of the halls are open upwards`);
+  halls.forEach((h, no) => shaftsOf(td, h, no).forEach((t, k) => { if (!t) return; const q = h.at[k], s = q.s; for (const p of td.paths) for (const o of p.samples) { const dx = o.x - s.x, dz = o.z - s.z, dy = o.y + o.ramp - s.y; if (Math.abs(dx * s.tx + dz * s.tz) < 16 && Math.abs(dx * s.rx + dz * s.rz) < q.W + 8 + o.hw && dy > WALL_TOP && dy < WALL_TOP + SHAFT) throw new Error(`path ${p.id} runs through the shaft at ${q.i}`); } }));
+  const pools = hallPools(td).flat(), red = pools.filter(p => p.beat); ok(red.length > 20 && red.every(p => p.c[0] > 10 * p.c[1]), 'no alarm beats'); ok(pools.every(p => Math.max(...p.c) < 0.26), 'a pool of light is as bright as before');
+});
+
 test('Oovo IV: every part of the halls is in the kit, the ceiling is solid and high enough to fly (2QF)', async () => {
   await loadKit('oovo'); for (const part of ['zellenwand', 'wachkanzel', 'hafentor', 'hafenfenster', 'algenorgel', 'werkwand', 'hallenbogen', 'hallenschott', 'oberlicht', 'haengekapsel', 'kranbahn']) ok(kitPart(part), `${part} is missing in the kit`);
   const td = { ...trackOf('oovo'), overheads: [] } as TrackData, group = new THREE.Group(), gone: { dispose(): void }[] = [], white = (hallNodes as unknown as { vec4: (...v: number[]) => unknown }).vec4(1, 1, 1, 1), solid = new HallSkin(); Object.assign(solid, { colorNode: white, emissiveNode: (hallNodes as unknown as { vec3: (...v: number[]) => unknown }).vec3(0, 0, 0) });
@@ -8763,8 +8770,8 @@ test('Methan-Derby: the four big places of 2MX all find ground, each of them ris
   for (const [part, [n, tall, clear]] of Object.entries(want)) { const at = list.filter(q => q.part === part); ok(at.length >= n, `${part}: ${at.length} of ${n} places`); ok(kitPart(part), `${part} is not in the kit`);
     for (const q of at) { const s = S[q.i], top = footOf(q, s, land) + tall * q.k - (s.y + s.ramp - q.side * s.hw * s.bank), near = Math.min(...roads.map(r => Math.hypot(r.x - q.x, r.z - q.z) - r.hw)); ok(top > 8, `${part} at ${(q.i / S.length).toFixed(3)}: rises ${top.toFixed(1)} m over the road`); ok(near > clear, `${part} at ${q.i}: ${near.toFixed(1)} m from a road`); } }
   ok(!tideStands(trackOf('malastare')).some(q => q.part in want), 'the other course of this world uses them too');
-  // no stretch of a kilometre without one of the landmarks of this course
-  const marks = list.filter(q => q.part in want || ['blasenturm', 'blasenwrack', 'salzernter', 'saugglocke', 'blasentor'].includes(q.part)).map(q => q.i).sort((a, b) => a - b), gap = Math.max(...marks.map((i, n) => (n + 1 < marks.length ? marks[n + 1] : marks[0] + S.length) - i)) * 2; ok(gap < 1000, `${gap} m without a landmark`);
+  // no kilometre of OPEN road without one of the landmarks of this course (the gas cavern and the tunnels have their own)
+  const marks = list.filter(q => q.part in want || ['blasenturm', 'blasenwrack', 'salzernter', 'saugglocke', 'blasentor'].includes(q.part)).map(q => q.i).sort((a, b) => a - b), gap = Math.max(...marks.map((i, n) => { let open = 0; for (let k = i, e = n + 1 < marks.length ? marks[n + 1] : marks[0] + S.length; k < e; k++) if (!(S[k % S.length].roof > 0)) open += 2; return open; })); ok(gap < 1000, `${gap} m of open road without a landmark`);
 });
 
 test('letting go: the global nodes of Three.js give back the last object and the renderer of a finished race', () => {

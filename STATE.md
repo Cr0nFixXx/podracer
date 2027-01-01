@@ -141,6 +141,8 @@ Part of the Skill: arena-wa-state
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
+   - [ ] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe (Rückmeldung in Issue #67, Urteil steht aus)*
+   - [ ] *2RD: Prismen-Ring: Quarzsäulen mit Fugen, Bruchköpfen und Schnee statt glatter Prismen*
    - [ ] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
    - [ ] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
@@ -207,9 +209,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MX
+**Step:** 2QG
 
 **Status:** `PENDING_CHECKS`
+
+**2QG:** Sitzung 71 (Agent 9D). Der Auftraggeber schreibt am 01.01. um 19:36 in #67: „Das sieht noch zu freundlich aus. mehr düstere atmosphere. Die Strukturen sind zu tunnelhaft.“ Über 64 % der Hallenlänge ersetzt ein Trägerrost auf der festen Decke das Gewölbe, darüber steigt ein Schacht mit drei weiteren Zellengalerien auf. Lampen auf ein Viertel, dunkler Stahl, rote Warnlichter, einzelne Lichtkegel. Bildzeit an vier Stellen 1 bis 5 ms besser. Offen: die Gänge und Röhren zwischen den Hallen. **2RD:** Quarzsäulen des Prismen-Rings neu geformt. [Bericht](docs/verlauf/2027-01-01-station-duester.md)
 
 **2LZG, 2MX:** Sitzung 71 (Agent 9D). Alle 17 Strecken mit je acht Blicken in Ultra angesehen, die zwei schwächsten Stellen behoben. **Eis:** Gewölbe und Gletscherwände zeigen gefaltete Lagen, Klüfte mit Tiefe, Schmutzlinien und Schmelzmulden in drei Größen statt weicher Wolken, die Wand trägt Eisrelief statt Felsrelief. Bildzeit gleich (50,8 → 50,5, 49,9 → 50,4, 53,8 → 54,0 ms). **Methan-Derby:** vier von acht Blicken waren leer. Neu sind Blasenherde (12), Schlammdom (5), Salzrippe (10) und Trockengestelle (9), eigene Entwürfe aus Blender, dazu die Schlammwände ohne Kästen. Zwei Pläne standen teils unsichtbar hinter Damm und Felsrand. Jetzt ragt jeder Ort mindestens 8 m über die Bahn, Spiel, `malorte.ts` und Test rechnen mit `footOf`. Bildzeit höchstens 1,8 ms mehr. [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md)
 
@@ -307,7 +311,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** `/root/bin/s71_gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates71.txt`. Danach Issues lesen, zuerst #67. Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit dem Prismen-Ring (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
+**Jetzt:** `/root/bin/s71_gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates71.txt`. Danach Issues lesen, zuerst #67. Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den Gängen der Station (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -372,6 +376,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/stationHalls.ts` (`shaftsOf`, `shaft`, `alarms`, `beams`, `LAMP`, `hallPools`), `world.ts` (Licht der Gänge), `tools/ci/unit.ts` (ein neuer Test): 2QG. `tools/blender/ilum.py` (`saeule`, `saeulenwand`), `src/assets/kits/ilum.json`: 2RD. `docs/verlauf/2027-01-01-station-duester.md` mit drei Bögen.
 - `src/game/render/glacier.ts` (`oldIce`, `glacierVault`, `coldFace`), `terrainMaterial.ts` (Relief der Eiswände): 2LZG.
 - `tools/blender/malastare.py` (sechs Teile), `src/assets/kits/malastare.json`, `src/game/courses/malastare.ts` (Plan, `LIFT`, `FAR`), `courses/aquilaris.ts` (`footOf`), `tools/ci/malorte.ts` (neu), `tools/ci/unit.ts` (ein neuer Test): 2MX.
 - `docs/verlauf/2027-01-01-eis-und-gasstecher.md` mit drei Bögen, `docs/regeln/strecken.md`, `TODO.md` (Rangliste der Schwachstellen), `PLAN.PART2.md`, `HANDOFF.md`: 2LZG, 2MX.
@@ -537,7 +542,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T20:30Z | 2LZG, 2MX | `THIS` | `s71_gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-01T20:55Z | 2LZG, 2MX, 2QG, 2RD | `THIS` | `s71_gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-01T20:43Z | 2QG, 2RD | Arbeitsbaum | `t71.sh`: Oovo IV, Ilum, kits, Baroonda, Methan-Derby (CPU-Sandbox) | PASS | 22 Modultests, darunter der neue zu den Schächten. |
+| 2027-01-01T20:30Z | 2LZG, 2MX | `3ac17755186c12f5b0b5cb9ae036ea88ff382fc7` | `s71_gates.sh` auf der CPU-Sandbox | FAIL | Ein Modultest von 606: der neue zum Methan-Derby zählte die Gaskaverne als offene Strecke (1.264 m ohne Wahrzeichen). Test misst jetzt nur offene Strecke. Übrige drei Prüfungen grün. |
 | 2027-01-01T20:13Z | 2MX | Arbeitsbaum | `t71.sh`, acht Gruppen verwandter Modultests (CPU-Sandbox) | FAIL | Sieben grün, der neue Test lud den Bausatz nicht. Behoben. |
 | 2027-01-01T20:04Z | 2MX | Arbeitsbaum | Erster Blick auf die neuen Orte (GPU-Sandbox) | FAIL | Kaum etwas zu sehen: Land 10 bis 30 m unter der Bahn. Plan nach Landhöhe neu verteilt. |
 | 2027-01-01T18:24Z | 2QF | `1864437db4cee10da7bfa5f96492f2e492d8ddc7` | `s70_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 605 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -868,7 +875,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2LZG: Eis mit Lagen und Klüften; 2MX: Methan-Derby mit 36 großen Orten, Schlammwände neu, ein Modultest, Bericht, Regeln.
+- `THIS`: 2QG: Station düster und nach oben offen (Issue #67); 2RD: Quarzsäulen; 2MX: Test misst offene Strecke; Bericht, Regeln.
+- `3ac17755186c12f5b0b5cb9ae036ea88ff382fc7`: 2LZG: Eis mit Lagen und Klüften; 2MX: Methan-Derby mit 36 großen Orten, Schlammwände neu, ein Modultest, Bericht, Regeln.
 - `fc2c20c1ac7590ad6f4c5203cb949ff1dee75f50`: 2QF: Quittung, Runde und Splitscreen im Bericht, Issue #67. Nur Dokumente.
 - **`1864437db4cee10da7bfa5f96492f2e492d8ddc7`:** 2QF: Kapseln fahren am Kran, Warnlichter, Raumklang und kein Staub in den Hallen, Kühlfächer auf dem Dach.
 - **`825aaeb63566288325a7277210d39049086c4973`:** 2QF: Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station.

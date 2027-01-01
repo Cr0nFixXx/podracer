@@ -15,11 +15,11 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 
 **Das Urteil des Auftraggebers fehlt zu:**
 
-0. **Issue #67:** Gefängnisstrecke führt durch die Station (2QF). Bei „Ändern“ zuerst `TrackDef.halls` in `data.ts` und `stationHalls.ts` ansehen.
+0. **Issue #67:** Station nach seiner Rückmeldung düster und offen (2QG), Urteil steht aus. Stellschrauben in `stationHalls.ts`: `LAMP` (Licht), `SHAFTS` (Takt der Schächte), `SHAFT` (Höhe). Offen sind die Gänge dazwischen.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 71):** Alle 17 Strecken durchgesehen, die zwei schwächsten Stellen behoben: Gletschereis mit Lagen und Klüften (2LZG), Methan-Derby mit 36 großen Orten und neuen Schlammwänden (2MX), [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md). Die nächsten Schwachstellen stehen nach Rang in [TODO.md](TODO.md).
+**Zuletzt (Sitzung 71):** Rückmeldung aus #67 umgesetzt: Die Hallen des Gefängnisses sind dunkel und öffnen sich nach oben in Zellenschächte (2QG), dazu Quarzsäulen am Prismen-Ring (2RD), [Bericht](docs/verlauf/2027-01-01-station-duester.md). Davor alle 17 Strecken durchgesehen und die zwei schwächsten Stellen behoben: Gletschereis mit Lagen und Klüften (2LZG), Methan-Derby mit 36 großen Orten und neuen Schlammwänden (2MX), [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md). Die nächsten Schwachstellen stehen nach Rang in [TODO.md](TODO.md).
 
 **Davor (Sitzung 70):** Das Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station statt daran vorbei (2QF, Rückmeldung in #60), [Bericht](docs/verlauf/2027-01-01-station-innen.md).
 
@@ -29,7 +29,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 
 **Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 
-**Als Nächstes:** Issues lesen, sie gehen vor. Dann die Schwachstellen der Strecken aus [TODO.md](TODO.md), beginnend mit dem Prismen-Ring (Auftraggeber: erst einmal nur die Strecken). Danach 4F (Splitscreen und Online) oder 4G (Fahrdaten) in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
+**Als Nächstes:** Issues lesen, sie gehen vor. Dann die Schwachstellen der Strecken aus [TODO.md](TODO.md), beginnend mit den Gängen der Station (Auftraggeber: erst einmal nur die Strecken). Danach 4F (Splitscreen und Online) oder 4G (Fahrdaten) in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
 
 | Datei | Inhalt |
 |---|---|

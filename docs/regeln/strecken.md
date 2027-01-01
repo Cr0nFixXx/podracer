@@ -219,6 +219,8 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 ## Strecke durch ein Gebäude: die Hallen von Block 07 (01.01.2027, 2QF)
 
+- **Ein Gefängnis ist dunkel und hoch** (2QG, 01.01.2027, Vorgabe aus Issue #67): `LAMP` nicht anheben, Licht kommt einzeln durch Schlitze und als rotes Warnlicht. Über den meisten Modulen liegt ein Schacht (`shaftsOf`), nie an Schotten und nie unter einer anderen Bahn. Gerade Träger statt Bögen, sonst liest man einen Tunnel.
+- **Was wie eine Decke aussieht, liegt auf der festen Decke** (`FLAT` in `shaft` = Unterkante von `td.overheads`). Wer den Rost verschiebt, verschiebt beides.
 - **Wo Hallen stehen, sagt allein `TrackDef.halls`** in [data.ts](../../src/game/data.ts): Rundenanteil von, bis und Art (`cells`, `dock`, `air`, `works`). [stationHalls.ts](../../src/game/stationHalls.ts) schneidet die Abschnitte selbst dort auf, wo die Bahn springt, abzweigt, über eine Brücke führt, zu eng für die innere Wand biegt oder ein anderer Weg durch den Raum der Halle läuft. Aneinanderstoßende Abschnitte bekommen ein Schott.
 - **Boden:** Der Streckenbauer legt in einer Halle immer Deck (`surf = 0`). Felsrand, Buchten und Staub entfallen damit von selbst. Wer etwas an die Bahnkante legt, fragt `insideHall`.
 - **`Sample.hall` ist der Innenraum ohne Tunnel:** `roof` bleibt 0, die Physik fliegt wie im Freien. Für Klang, Regen und Staub fragt das Spiel `underRoof`, nicht `roof > 0`.

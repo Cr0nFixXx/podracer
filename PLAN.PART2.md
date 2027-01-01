@@ -324,6 +324,14 @@ Luftloser Mond, hartes Licht, tiefschwarze Schatten, Gefängnisstation. Die Stra
 - Tore bei 38 % und 72 %: Sicherheitsschotts mit Warnlicht.
 - Asteroidengürtel als klares Band am Himmel, Einschläge am Horizont.
 
+#### 2QG Gefängnisstation düster und offen · M
+
+Geliefert am 01.01.2027, Rückmeldung aus Issue #67. [Bericht](docs/verlauf/2027-01-01-station-duester.md)
+
+#### 2RD Prismen-Ring: Quarzsäulen · S
+
+Geliefert am 01.01.2027. [Bericht](docs/verlauf/2027-01-01-station-duester.md)
+
 #### 2LZG Eis mit Lagen und Klüften · M
 
 Geliefert am 01.01.2027. Gewölbe und Gletscherwände auf Ando Prime, Eishöhlen auf Ilum. [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md)
