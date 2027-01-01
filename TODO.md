@@ -26,6 +26,7 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 - [ ] **Bögen:** Die gepolsterte Bogenhöhe an der Pod-Mitte durch eine seitliche Abfrage je relevanter Hüllenecke ersetzen, falls sich dabei die tatsächlichen Bogenprofile konsistent nachbilden lassen. [Kontaktmodell](src/game/physics.ts)
 - [ ] **Leuchtpilze aus der Nähe:** Die Unterseite der Schirme ist eine glatte, helle Scheibe. Seit 2OH kommt man auf zwei Meter heran. Lamellen und Stiel in `leuchtpilze` von [baroonda.py](tools/blender/baroonda.py) ausformen, mit `teile.sh` und `packen.sh` einsetzen.
 - [ ] **Freies Land auf den übrigen 16 Strecken:** erst nach dem Go zu Issue #39. Stücke mit `tools/ci/seitenland.ts <strecke> liste` suchen, in `TrackDef.free` eintragen. Je Strecke eine Liste zerbrechlicher und fester Bauten wie `FRAGILE` und `BODY` in `baroonda.ts`, sonst endet das Land vor jedem Bau (`courseBlocks`).
+- [ ] **Reste halber Flächen (2NY):** Rührwerk und Schmelzrinne auf Magma-Inferno, Blasenturm am Methan-Derby, Naturboden der höheren Bahn an Gabelungen (`howler:3`, `mosespa:1`, `executioner:2`). Acht Strecken nach der Änderung noch nicht nachgemessen. [Bericht](docs/verlauf/2027-01-01-halbe-berge.md)
 - [ ] **Streckennetz:** Die früher gemeldete Lücke an Deckgabelungen am aktuellen Netz eingrenzen, bei Bestätigung die Deckfläche schließen. Die Abwurfkante des Kronendach-Rings ist seit 2OB gemauert, angesehen am 01.01.2027. [Streckenmesh](src/game/trackMesh.ts)
 
 ## Mehrspieler und Betrieb

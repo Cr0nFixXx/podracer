@@ -8615,7 +8615,7 @@ test('splitscreen: every view of the next chain has a list of outputs of its own
 });
 
 test('volcano: the foot lies in the land on every side, no face turns its back to the road, the lava lies on the rock', () => {
-  // (2NY: the old cones ended level, up to a hundred metres over falling land. 175 of 753 views on Magma-Inferno showed half a mountain)
+  // (2NY: the old cones ended level, high over falling land. 175 of 753 views on Magma-Inferno showed half a mountain)
   const land = (x: number, z: number) => 30 + 0.16 * x - 0.11 * z + 22 * Math.sin(x / 90) * Math.cos(z / 70);
   for (const [seed, high, foot] of [[0.4, 240, 330], [2.7, 310, 390], [4.6, 379, 434]]) {
     const v = { x: 800, z: -400, land, foot, high, crater: 56, seed, way: seed * 1.3 }, { rock, lava, base, top } = buildVolcano(v), { height } = volcanoHeight(v), p = rock.getAttribute('position'), ix = rock.index!.array;

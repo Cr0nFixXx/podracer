@@ -141,7 +141,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
-   - [ ] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken und Wachturm beidseitig, abgeschnittene Felswände*
+   - [ ] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
    - [x] *2SA: Eigene Startanlage für Heulerschlucht-Sprint, Kronendach-Ring, Methan-Derby und Aschefall-Sprint (heute je Planet geteilt)*
@@ -202,9 +202,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2NY
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-**2NY:** Sitzung 66 (Agent 9D). Der Auftraggeber meldet seit dem 30.12. viermal halbe, durchsichtige Berge (#33, #48). Bisher gab es dazu nur 68 Stichproben. Neu: `tools/harness/rueckseiten.ts` fährt jede Bahn ab, drei Blicke alle 50 bis 100 m, und meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel oder fernes Land sieht. 11.871 Ansichten auf 17 Strecken. **Größter Fund:** Die Vulkane auf Mustafar und Malastare waren unten offene Kegel, deren Kante über fallendem Land bis 100 m in der Luft hing, sichtbar in 175 von 753 Ansichten auf Magma-Inferno. Neu gebaut in `volcano.ts`, der Fuß folgt dem Land. Brücken und der Wachturm auf Oovo IV sind beidseitig. **Offen:** abgeschnittene Felswände (Heulerschlucht Pfad 3, Hufeisenriff Pfad 5).
+**2NY:** Sitzung 66 (Agent 9D). Der Auftraggeber meldet seit dem 30.12. viermal halbe, durchsichtige Berge (#33, #48). Bisher gab es dazu nur 68 Stichproben. Neu: `tools/harness/rueckseiten.ts` fährt jede Bahn ab, drei Blicke alle 50 bis 100 m, und meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel oder fernes Land sieht. 11.721 Ansichten auf 17 Strecken. **Größter Fund:** Die Vulkane auf Mustafar und Malastare waren unten offene Kegel, deren Kante über fallendem Land hoch in der Luft hing, sichtbar in 175 von 753 Ansichten auf Magma-Inferno. Neu gebaut in `volcano.ts`, der Fuß folgt dem Land. Brücken, der Wachturm auf Oovo IV, Fahrbahn und Steilwände sind beidseitig. Neun Strecken nachgemessen: Bildpunkte mit Himmel hinter einer fehlenden Fläche 331.263 → 28.218, Bildzeit unverändert. Die vermuteten abgeschnittenen Wände waren ein Felsturm und eine Böschung. [Bericht](docs/verlauf/2027-01-01-halbe-berge.md)
 
 **4CH:** Sitzung 66 (Agent 9D). Der Auftraggeber setzt ganz auf WebGPU (#46, 01.01.2027), Anleitung von Agent 9E in #63. Übernommen ist `f91edb6`: Jeder Renderer entsteht über `openRenderer` (`render/gpu.ts`), ohne WebGPU erscheint eine Hinweisseite. Dazu meine eigenen Reste: `behind.ts`, Staub und ferne Schattenkarte fragen nicht mehr nach dem Backend, die Prüfseiten ebenso. `showroom.ts` und `PodPreview.tsx` gehören Teil 3 und bleiben.
 
@@ -282,7 +282,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt (2NY):** Nachmessung der sechs Strecken mit `/root/bin/s66/rueck.sh <port> "<strecken>" 100`, dann die abgeschnittenen Wände, dann `s66_gates.sh <SHA>`.
+**Jetzt (2NY):** `s66_gates.sh <SHA>` auf der CPU-Sandbox für den Commit `THIS`, Ergebnis `/root/gates66.txt`. Danach abhaken und den Auftraggeber in #43 informieren.
 
 0. **Issue #39 lesen:** Der Auftraggeber entscheidet über 2OH. Bei „Go“ die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 1. **Issues lesen:** Urteil des Auftraggebers zu #43 (elf Strecken) abwarten. Zu WebGL2 (#46) leitet Agent 9E auf Wunsch des Auftraggebers in einem eigenen Issue an, was zu tun ist.
@@ -346,7 +346,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/volcano.ts` (neu), `landmarks.ts` (`volcano`), `world.ts` (`openSkin`), `tools/ci/unit.ts` (ein neuer Test), `tools/harness/rueckseiten.ts` (neu), `game.ts` (ein Import): 2NY.
+- `src/game/volcano.ts` (neu), `landmarks.ts` (`volcano`), `world.ts` (`openSkin`, beidseitige Fahrbahn und Steilwände), `tools/ci/unit.ts` (ein neuer Test), `tools/harness/rueckseiten.ts` (neu), `game.ts` (ein Import): 2NY.
 - `tools/harness/shadertexte.mjs` (neu): 4CI.
 - `src/game/render/gpu.ts`, `src/ui/NoGpu.tsx`, `docs/adr/0005-nur-webgpu.md` (alle aus `f91edb6`), `Game.ts` (Aufrufe), `render/behind.ts`, `session.ts`, `settings.ts`, `src/main.tsx`, `src/ui/GfxPanels.tsx`, `screens.tsx`, `tools/harness/` (`game.ts` mit Schalter `split`, `bauten.ts`, `fauna.ts`, `flora.ts`, `spiegel.ts`, `spiegel.mjs`, `neustart.mjs`, `runde.mjs`), `tools/ci/unit.ts` (ein neuer Test): 4CH.
 - `src/game/render/pipeline.ts`, `render/grade.ts` (`shared`), `Game.ts`, `tools/ci/unit.ts` (ein neuer Test): 4FA.
@@ -494,6 +494,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-01T06:06Z | 2NY | `THIS` | `s66_gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-01T05:59Z | 2NY | Arbeitsbaum | Suche auf neun Strecken vorher und nachher, Bildzeit im Wechsel auf zwei Strecken, drei Bilder aus dem fertigen Code (GPU-Sandbox, Ultra) | PASS | Himmel 331.263 → 28.218, fernes Land 1.154.541 → 63.835 Bildpunkte. Boonta-Kessel 60,6 → 60,5 ms. |
 | 2027-01-01T05:41Z | 2NY | Arbeitsbaum | Suche auf 17 Strecken (GPU-Sandbox, Ultra), vier Bilder nachher, Modultest `volcano` | PASS | Vulkan steht auf dem Land, Test fand eine Naht im Rauschen (behoben). Nachmessung offen. |
 | 2027-01-01T05:14Z | 4CH, 4FA | `6885e14e5ce0db0f29f1084604465293d3b43470` | `s66_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 591 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T05:05Z | 4FA | Arbeitsbaum | Splitscreen Boonta-Kessel, zwölf Bilder, vorher und nachher (GPU-Sandbox, Hoch, 720p) | PASS | Prozessorzeit je Bild 2.451 → 61 ms, Bild beider Ansichten angesehen und gleich. |
@@ -784,7 +786,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2NY, Zwischenstand: Suche nach halben Bergen, Vulkane mit Fuß im Gelände; 4CH, 4FA: Quittung; 4CI: gemessen.
+- `THIS`: 2NY: Fahrbahn und Steilwände beidseitig, Berichte, Regeln, Übergabe gekürzt.
+- **`4edbb465b2fb169bcaa0ffba6f410f33bd07b4d4`:** 2NY, Zwischenstand: Suche nach halben Bergen, Vulkane mit Fuß im Gelände; 4CH, 4FA: Quittung; 4CI: gemessen.
 - **`6885e14e5ce0db0f29f1084604465293d3b43470`:** 4CH: nur noch WebGPU (Issue #63); 4FA: Splitscreen ohne Shader-Neubau (Issue #62).
 - **`9f1e131a4dcad31bf5fa81ff65bc52081358084c`:** 2OH: Quittung. Nur Dokumente.
 - **`d645ecbf8c807aea771f0cc089a8ef6336d2cc89`:** 2OH: kein Aufprall hoch in der Luft, Bilder, Zahlen im Bericht berichtigt; 4CG: Quittung.

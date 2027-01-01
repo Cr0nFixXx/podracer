@@ -1,6 +1,6 @@
 // ===== A volcano that stands on the ground (step 2NY, 2027-01-01, issues #33 and #48) =====
 // Until now the volcanoes of Mustafar and Malastare were open tubes with a level lower edge, set on the height of the land at their middle. Where the
-// land fell away, that edge hung up to a hundred metres in the air: half a mountain, and the sky below it. 175 of 753 views on Magma-Inferno showed
+// land fell away, that edge hung high in the air: half a mountain, and the sky below it. 175 of 753 views on Magma-Inferno showed
 // one (tools/harness/rueckseiten.ts). The stream of lava was a straight glowing bar beside it.
 // Here the foot of the cone follows the land on every side and ends below it. Water has cut gullies that widen downhill, the rim has a breach, and
 // the lava runs in channels of its own that are part of the surface. Own design, no model outside the project.

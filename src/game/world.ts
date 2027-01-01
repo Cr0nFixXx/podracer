@@ -1127,6 +1127,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     for (const f of Object.keys(kit.spots) as Family[]) for (const s of kit.spots[f]) { s.matrix.decompose(p, q, k); const r = Math.min(Math.abs(k.x), Math.abs(k.z)) * 0.8; if (r >= 1.1 && r < 16) solids.push({ x: p.x, y: p.y, z: p.z, r }); }
     return { aprons, solids };
   })() : null;
+  // 2NY: the sheets of road and cliff have no back. From under a bridge one saw the sky between its beams instead of the deck (Kronendach-Ring), and a cliff
+  // that ends over falling land stood there as a thin leaf. Set last, because tunnels make copies with sides of their own. Shadows as before. Natural ground
+  // (`ground`, `terrain`) stays one-sided: its back would only show as a black line along the edge of the road.
+  for (const m of [roadMat, wallMat]) if (m.side === THREE.FrontSide) { m.shadowSide ??= THREE.BackSide; m.side = THREE.DoubleSide; }
   return {
     open, breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, look, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,

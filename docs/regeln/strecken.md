@@ -114,6 +114,13 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 
 Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](../../src/game/prison.ts) und [Mondanlagen](../../src/game/lunarWorks.ts) getrennte Systeme. Block 07 und Block 12 liegen in fest gewählten Streckenabschnitten. Bei Layoutänderungen die Lage erneut bestimmen. Abweichende Blickrichtungen, Außenansicht und Einführungsflug einbeziehen.
 
+### Nichts ist halb, nichts schwebt (2NY, 01.01.2027)
+
+- **Nach jeder neuen Landschaftsform `backsides` laufen lassen** (`tools/harness/rueckseiten.ts`, Aufruf in der ersten Zeile der Datei, rund 90 s je Strecke). Es meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel sieht.
+- **Ein Berg bekommt seinen Fuß aus dem Land**, nicht aus der Höhe in seiner Mitte. Der äußerste Ring liegt rundum darunter (`volcano.ts`).
+- **Platten ohne Rückseite nur mit `openSkin`:** Brücken, Brüstungen, Türme. `road` und `cliff` sind beidseitig, gesetzt am Ende von `buildWorld`, weil Tunnel Kopien mit eigenen Seiten machen.
+- **Nicht beidseitig machen:** Naturboden (`ground`, `terrain`) und Tuch mit zwei Farben.
+
 ## Gelände und Erosion
 
 [terrainErosion.ts](../../src/game/terrainErosion.ts) formt Berge und Täler, [terrain.ts](../../src/game/terrain.ts) hängt sie an das offene Land (26.12.2026, Schritt 2A).
