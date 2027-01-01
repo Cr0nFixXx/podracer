@@ -5,7 +5,7 @@
 # Die Flussleute: Vor langer Zeit haben sie aus Kalkquadern Tuerme gebaut, an denen das Wasser in einer Rinne herablief. Der Wald hat sie sich geholt.
 # Heute wohnen ihre Nachfahren auf Pfaehlen daneben, unter Daechern aus Schalen, und lassen die Wurzeln wachsen, wohin sie Bruecken und Tore brauchen.
 # Werkzeuge, Format und Zwischenstand wie in tatooine.py. Danach immer: node tools/blender/pack.mjs src/assets/kits/baroonda.json und npm run build.
-import base64, json, math, os, sys, time
+import base64, json, math, os, random, sys, time
 import bmesh
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
@@ -34,22 +34,45 @@ def ranke(w, pts, r0, r1, mat='wurzel', n=9, wild=.0, knoten=.16):
     for i in range(len(P) - 1):  # Catmull-Rom, damit nichts knickt
         a, b, c, d = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]
         for k in range(3): t = k / 3; fine.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
-    fine.append(P[-1]); m = len(fine) - 1; w.tube(fine, [(r0 + (r1 - r0) * (i / m) ** .8) * (1 + knoten * math.sin(i * 1.9 + ph) * math.sin(i * .73 + ph)) for i in range(m + 1)], mat, n)
+    fine.append(P[-1]); m = len(fine) - 1; rr = [(r0 + (r1 - r0) * (i / m) ** .8) * (1 + knoten * math.sin(i * 1.9 + ph) * math.sin(i * .73 + ph)) for i in range(m + 1)]
+    if max(r0, r1) < .5: w.tube(fine, rr, mat, n)
+    else: strang(w, fine, rr, mat, ph)
 
 
-def quaderring(w, y, h, r, tief, a0, a1, seed, mat=('quader', 'quader2', 'quader'), fehlt=.0, breit=2.9):
-    """Eine Lage gebogener Quader zwischen zwei Winkeln, versetzt, mit offenen Fugen."""
-    n = max(3, round((a1 - a0) * r / breit)); R = w.r
+def strang(w, fine, rr, mat, ph):
+    """Dicke Wurzel aus der Naehe (2OJ): laengs gefurcht, in sich gedreht, mit Wuelsten. Nirgends dicker als das runde Rohr, das hier vorher lag."""
+    n = 30; m = len(fine) - 1; bm = bmesh.new(); g = []; vor = None
+    for i, p in enumerate(fine):
+        t = (fine[min(m, i + 1)] - fine[max(0, i - 1)]).normalized(); x = (vor - t * vor.dot(t)).normalized() if vor else (V((0, 1, 0)) if abs(t.y) < .9 else V((1, 0, 0))).cross(t).normalized(); vor = x; y = t.cross(x); row = []
+        for k in range(n): a = 2 * PI * k / n + i * .11; q = rr[i] * (.914 + .05 * math.sin(a * 4 + ph) + .035 * math.sin(a * 7 + ph * 2 + i * .23) - .055 * abs(math.sin(a * 6 + ph * 3 + .5 * math.sin(i * .4)))); row.append(bm.verts.new(p + (x * math.cos(a) + y * math.sin(a)) * q))
+        g.append(row)
+    for a, b in zip(g, g[1:]):
+        for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    bm.faces.new(g[0]); bm.faces.new(g[-1]); return w.add(bm, mat, 0)
+
+
+def quaderring(w, y, h, r, tief, a0, a1, seed, mat=('quader', 'quader2', 'quader'), fehlt=.0, breit=2.9, bis=11):
+    """Eine Lage gebogener Quader zwischen zwei Winkeln, versetzt, mit offenen Fugen. Seit 2OJ mit buckliger Stirn, runden Kanten und abgeschlagenen Ecken. Was unter der Erde oder hoeher als `bis` liegt, bleibt einfach: So nah kommt niemand."""
+    n = max(3, round((a1 - a0) * r / breit)); R = w.r; E = random.Random(round(y * 97 + r * 1013) + seed * 7919); einfach = y + h < .2 or y > bis
     for i in range(n):
         if R.random() < fehlt: continue
         g = .035 / max(1, r); p, q = a0 + (a1 - a0) * i / n + g, a0 + (a1 - a0) * (i + 1) / n - g; o = R.uniform(-.09, .13); secs = []
-        for yy, e in ((y + .03, 1), (y + h - .05, 1 - .006 * h)):
-            secs.append([(math.cos(p + (q - p) * k / 3) * (r + o) * e, yy, math.sin(p + (q - p) * k / 3) * (r + o) * e) for k in range(4)] + [(math.cos(q - (q - p) * k / 3) * (r - tief), yy, math.sin(q - (q - p) * k / 3) * (r - tief)) for k in range(4)])
-        w.loft(secs, mat[(i * 7 + seed) % len(mat)], 0, .09)
+        if einfach:
+            for yy, e in ((y + .03, 1), (y + h - .05, 1 - .006 * h)): secs.append([(math.cos(p + (q - p) * k / 3) * (r + o) * e, yy, math.sin(p + (q - p) * k / 3) * (r + o) * e) for k in range(4)] + [(math.cos(q - (q - p) * k / 3) * (r - tief), yy, math.sin(q - (q - p) * k / 3) * (r - tief)) for k in range(4)])
+            w.loft(secs, mat[(i * 7 + seed) % len(mat)], 0, .09); continue
+        L = (q - p) * r; ab = [(E.uniform(.15, .75), E.uniform(.15, .8), E.choice((0, .12, .22, .5)) * E.uniform(.5, 1)) for _ in range(4)]; ph = [E.uniform(0, 6) for _ in range(3)]
+        for v in (0, .08, .36, .7, .92, 1):
+            row = []
+            for k in range(6):
+                u = (0, .07, .33, .67, .93, 1)[k]; x, z = u * L, v * h; t = o + .035 * math.sin(x * 1.9 + ph[0]) * math.sin(z * 2.3 + ph[1]) + .018 * math.sin(x * 5.1 + z * 4.3 + ph[2]) - (.085 if u in (0, 1) else 0) - (.085 if v in (0, 1) else 0)
+                for (lx, lz, dd), (cx, cz) in zip(ab, ((0, 0), (1, 0), (0, 1), (1, 1))): t -= dd * max(0, 1 - abs(x - cx * L) / (lx * min(1.6, L)) - abs(z - cz * h) / (lz * h))
+                a = p + (q - p) * u; e = (r + t) * (1 - .006 * h * v); row.append((math.cos(a) * e, y + .03 + (h - .08) * v, math.sin(a) * e))
+            secs.append(row + [(math.cos(q - (q - p) * k / 2) * (r - tief), y + .03 + (h - .08) * v, math.sin(q - (q - p) * k / 2) * (r - tief)) for k in range(3)])
+        w.loft(secs, mat[(i * 7 + seed) % len(mat)], 0, .015)
 
 
 def moos(w, x, y, z, rx, rz, h=.3, turn=0.0):
-    R = w.r; ph = R.uniform(0, 6); w.loft([[(x + a * e * (1 + .16 * math.sin(3 * math.atan2(b, a) + ph)), y + dy, z + b * e * (1 + .16 * math.sin(3 * math.atan2(b, a) + ph))) for a, b in ngon(rx, rz, 16, 2, turn)] for dy, e in ((-.12, 1), (h * .5, .9), (h * .9, .6), (h, .2))], 'moos', 0, 0)
+    w.r.uniform(0, 6); polster(w, x, y, z, rx, rz, h, random.Random(round((x * 31 + y * 7 + z * 17) * 1000)))
 
 
 def stamm(w, pts, r0, r1, mat='bleich', n=26, seed=0):
@@ -72,9 +95,9 @@ def stamm(w, pts, r0, r1, mat='bleich', n=26, seed=0):
     return w.add(bm, mat, 0)
 
 
-def polster(w, x, y, z, rx, rz, h=.3):
+def polster(w, x, y, z, rx, rz, h=.3, R=None):
     """Mooskissen: 26 Ecken rundum, bucklig, der Rand haengt ueber."""
-    R = w.r; ph = R.uniform(0, 6); o = V((R.uniform(-9, 9), 3, R.uniform(-9, 9))); bm = bmesh.new(); g = []; n = 26
+    R = R or w.r; ph = R.uniform(0, 6); o = V((R.uniform(-9, 9), 3, R.uniform(-9, 9))); bm = bmesh.new(); g = []; n = 26
     for j in range(8):
         t = j / 7; e = max(0, math.cos(t * PI / 2)) ** .62; row = []
         for k in range(n):
@@ -99,6 +122,34 @@ def bruch(w, sx, sy, sz, x, y, z, mat='quader', rx=0, ry=0, rz=0, hiebe=4, tief=
     for _ in range(hiebe):
         no = V((R.uniform(-1, 1), R.uniform(-.45, 1), R.uniform(-1, 1))).normalized(); far = (abs(no.x) * sx + abs(no.y) * sy + abs(no.z) * sz) / 2; schneiden(bm, no * (far - R.uniform(.25, 1) * tief * m), no)
     return w.add(bm, mat, .02 + .018 * m, 1, .7, local=Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz), 'YXZ').to_matrix().to_4x4())
+
+
+def mauer(w, tief, breit, x, y0, lage, n, stein, loch=0.0):
+    """Mauer quer zur x-Achse in Lagen: im Verband, jeder Stein gebrochen. loch: halbe Breite einer Oeffnung bis zur vorletzten Lage."""
+    for k in range(n):
+        E = random.Random(887 + k * 13); z = -breit / 2 + (0 if k % 2 else -.45 * stein)
+        while z < breit / 2 - .2:
+            b = stein * E.uniform(.8, 1.25); z0, z1 = max(z, -breit / 2), min(z + b, breit / 2); z += b
+            if loch and k < n - 1:  # an der Oeffnung enden
+                if z0 > -loch and z1 < loch: continue
+                if z0 < -loch < z1: z1 = -loch
+                elif z0 < loch < z1: z0 = loch
+            if z1 - z0 > .25: bruch(w, tief, lage - .03, z1 - z0 - .04, x + E.uniform(-.05, .07), y0 + (k + .5) * lage, (z0 + z1) / 2, ('quader', 'quader2', 'quader')[E.randrange(3)], 0, 0, 0, 3, .14)
+
+
+def findling(w, secs, mat, x0, n=56):
+    """Runder Kalkblock (2OJ): zwischen den Schnitten weich gefuehrt, bucklig, mit waagerechten Meisselbaendern und ein paar Ausbruechen."""
+    E = random.Random(round(secs[0][0] * 1000)); m = len(secs) - 1; rows = []; ph = V((E.uniform(-9, 9), E.uniform(-9, 9), E.uniform(-9, 9))); aus = [(E.uniform(0, 2 * PI), E.uniform(.1, .9), E.uniform(.2, .5), E.uniform(.1, .28)) for _ in range(5)]; bm = bmesh.new()
+    for j in range(m * 5 + 1):
+        u = j / 5; i = min(m - 1, int(u)); t = u - i; a, b, c, d = secs[max(0, i - 1)], secs[i], secs[i + 1], secs[min(m, i + 2)]; y, rx, rz = (.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3) for q in range(3)); row = []; v = j / (m * 5)
+        for k, (x, z) in enumerate(ngon(rx, rz, n, 2.6)):
+            p = V((x, y, z)); e = 1 + .03 * noise.noise(p * .8 + ph) + .012 * noise.noise(p * 2.7 + ph) - .012 * (j % 5 == 2)
+            for wo, hoch, b2, tief in aus: e -= tief * .5 * max(0, 1 - (abs((2 * PI * k / n - wo + PI) % (2 * PI) - PI) / b2) ** 2) * max(0, 1 - abs(v - hoch) / .16)
+            row.append(bm.verts.new((x * e + x0, y, z * e)))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    bm.faces.new(rows[0]); bm.faces.new(rows[-1]); return w.add(bm, mat, .05, 1, .9)
 
 
 def kranz(w, y, h, r, tief, a0, a1, mat=('quader', 'quader2', 'quader'), breit=2.0, fehlt=.0, hiebe=3, tritt=0.0):
@@ -169,7 +220,7 @@ def quellturm():
     """Quellturm, 50 m: runder Quaderbau, um den eine Wasserrinne dreimal herumlaeuft, oben ein offener Kranz. Wurzeln haben ihn umarmt, in den Nischen brennt wieder Licht."""
     w = Work(1201); R = w.r; H = 2.15; radius = lambda y: 14.2 - 7.4 * max(0, y / 44) ** .82 if y > 0 else 14.2 + .1 * -y
     for k in range(-4, 20):
-        y = k * H; r = radius(y); a0 = .37 * k; bruch = max(0, k - 16) * .16; quaderring(w, y, H, r, 2.6, a0, a0 + 2 * PI, k, fehlt=bruch)
+        y = k * H; r = radius(y); a0 = .37 * k; quaderring(w, y, H, r, 2.6, a0, a0 + 2 * PI, k, fehlt=max(0, k - 16) * .16)
     w.lathe([(11.4, -9), (11.4, 0), (9.2, 14), (6.6, 28), (4.4, 40)], 'quader2', 40)
     n = 152; rinne = lambda i: (i / n * 3.05 * 2 * PI + .5, 1.2 + 38.5 * (i / n) ** .93)  # die Rinne: Kragsteine, Boden, Wange
     for i in range(n):
@@ -181,8 +232,10 @@ def quellturm():
         if i % 9 == 4: moos(w, math.cos(a) * (r + tief * .5), (y + y2) / 2 + .05, math.sin(a) * (r + tief * .5), 1.1, .9, .35)
     for k, (a, y) in enumerate(((.1, 5.4), (.75, 11.2), (-.6, 15.0), (.25, 20.4), (2.0, 9), (3.4, 14), (4.6, 7), (-.2, 28.5), (1.1, 25), (2.9, 24.5))):  # Nischen mit Licht
         r = radius(y); w.at(math.cos(a) * r, y, math.sin(a) * r, 0, -a, 0); w.box(1.0, 3.3, 2.6, .1, 0, 0, 'quader2', .14); w.box(.5, 2.3, 1.5, .5, -.1, 0, 'dark', .08); w.box(.3, 1.9, 1.1, .68, -.1, 0, 'warm', .06); w.box(1.5, .5, 3.1, .3, 1.85, 0, 'quader', .12); [w.beam((.9, -1.05, z), (.9, .9, z), .09, .09, 'bronze', .02) for z in (-.32, 0, .32)]; moos(w, .7, 2.05, 0, .8, 1.3, .3); w.pop()
-    w.at(14.4, 0, 0); w.box(3.4, 9.0, 8.4, -.6, 1.4, 0, 'quader', .22, top=.9); w.box(2.2, 6.0, 4.2, .5, 1.9, 0, 'dark', .1); w.box(3.8, 1.3, 9.2, -.4, 6.3, 0, 'quader2', .2); spirale(w, Matrix.Translation((1.35, 8.9, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 2.0, dick=.28); w.box(2.6, 4.6, 5.0, -.3, 8.9, 0, 'quader', .3, top=.86)
-    for i in range(7): w.box(1.5, 1.0, 7.4 + i * .8, 1.6 + i * 1.25, -.2 - i * .72, 0, ('quader', 'quader2')[i % 2], .12)
+    w.at(14.4, 0, 0); w.box(3.0, 9.0, 8.0, -.8, 1.4, 0, 'quader2', .22, top=.9); mauer(w, 3.3, 8.4, -.55, -3.1, 1.25, 7, 2.1, loch=2.1); w.box(1.6, 6.0, 4.0, .05, 1.9, 0, 'dark', .1); [bruch(w, 1.1, 6.1, .85, .95, 1.9, s * 2.35, 'quader2', 0, 0, 0, 4, .2) for s in (-1, 1)]; [w.beam((1.02, -1.0, z), (1.02, 4.7, z), .1, .1, 'bronze', .02) for z in (-1.5, -.9, -.3, .3, .9, 1.5)]; [w.beam((1.06, yy, -1.9), (1.06, yy, 1.9), .12, .12, 'bronze', .02) for yy in (.2, 2.2, 4.1)]; bruch(w, 3.8, 1.3, 9.2, -.4, 6.3, 0, 'quader2', 0, 0, 0, 5, .3); spirale(w, Matrix.Translation((1.35, 8.9, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 2.0, dick=.28); bruch(w, 2.6, 4.6, 5.0, -.3, 8.9, 0, 'quader', 0, 0, 0, 7, .25)
+    for i in range(7):  # Stufen aus je drei, vier Steinen, in der Mitte ausgetreten
+        L = 7.4 + i * .8; z = -L / 2; E = random.Random(311 + i)
+        while z < L / 2 - .4: b = min(E.uniform(1.6, 2.9), L / 2 - z); bruch(w, 1.5, 1.0, b - .04, 1.6 + i * 1.25, -.2 - i * .72 - .1 * math.exp(-((z + b / 2) / 1.8) ** 2), z + b / 2, ('quader', 'quader2')[E.randrange(2)], 0, 0, 0, 3, .16); z += b
     for s in (-1, 1): ampel(w, 2.4, 3.6, s * 2.7, 1.7, 1.5); w.beam((.4, 6.0, s * 2.7), (2.9, 6.2, s * 2.7), .2, .2, 'bronze', .04)
     w.pop()
     for k in range(13):  # Kranz aus Zinken, an denen das Wasser austrat
@@ -192,7 +245,7 @@ def quellturm():
         while y > -5: r = radius(y) + (.5 if y > 1 else 1.6); pts.append((math.cos(a) * r, y, math.sin(a) * r)); a += R.uniform(-.16, .2); y -= R.uniform(3, 5)
         ranke(w, pts, .28, .95 * R.uniform(.7, 1.25), ('wurzel', 'wurzel2')[k % 2], 10, .3)
     for k in range(26): a = R.uniform(0, 2 * PI); y = R.uniform(6, 41); r = radius(y) + 1.6; lianen(w, (math.cos(a) * r, y, math.sin(a) * r), (math.cos(a + .2) * r, y, math.sin(a + .2) * r), 3, 2.5, 9)
-    for k in range(9): a = R.uniform(.5, 5.8); d = R.uniform(17, 23); w.box(R.uniform(1.6, 3), R.uniform(1.2, 2.2), R.uniform(1.6, 3), math.cos(a) * d, R.uniform(-.5, .4), math.sin(a) * d, ('quader', 'quader2')[k % 2], .16, R.uniform(-.3, .3), R.uniform(0, 3), R.uniform(-.3, .3))
+    for k in range(9): a = R.uniform(.5, 5.8); d = R.uniform(17, 23); bruch(w, R.uniform(1.6, 3), R.uniform(1.2, 2.2), R.uniform(1.6, 3), math.cos(a) * d, R.uniform(-.5, .4), math.sin(a) * d, ('quader', 'quader2')[k % 2], R.uniform(-.3, .3), R.uniform(0, 3), R.uniform(-.3, .3), 7, .45, .05)
     return w
 
 
@@ -211,7 +264,7 @@ def wurzeltor():
     for i in range(14, N): ampel(w, line[i].x, line[i].y - 3.0 - 1.5 * math.sin(i * 1.7) ** 2, (.7 if i % 2 else -.7), 1.5, 1.4)
     lianen(w, line[9] + V((0, -1.5, 0)), line[15] + V((0, -1.2, 0)), 24, 3, 9.5); lianen(w, line[15] + V((0, -1, 0)), line[N] + V((0, -.4, 0)), 22, 1.5, 4.2)
     for i in (5, 8, 11, 14, 17, 20): moos(w, line[i].x - .2, line[i].y + 1.5 * (1 - i / N) + .7, 0, 1.7, 1.5, .6)
-    w.at(4.4, 3.2, 0, 0, 0, -.06); w.box(.7, 6.6, 3.4, 0, 2.6, 0, 'quader', .2, top=.84); spirale(w, Matrix.Translation((.4, 3.9, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 1.15, dick=.2); w.pop()
+    w.at(4.4, 3.2, 0, 0, 0, -.06); bruch(w, .7, 6.5, 3.1, 0, 2.6, 0, 'quader', 0, 0, 0, 8, .8, .03); spirale(w, Matrix.Translation((.4, 3.9, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 1.15, dick=.2); w.pop()
     w.junk(-4, 4, 4.4, 5.6, 1.9, 6, ('quader', 'quader2', 'bronze'), 1.2); return w
 
 
@@ -219,7 +272,7 @@ def quellwaechter():
     """Quellwaechter, 13 m: ein hockender Koerper aus drei runden Kalkbloecken, statt eines Gesichts die eingerollte Wasserlinie, aus der ein Baumbart waechst. In den Haenden eine Schale mit Licht."""
     w = Work(1249); R = w.r; form = lambda rx, rz, pw=2.6: ngon(rx, rz, 30, pw)
     quaderring(w, -8, 8.4, 5.4, 4.6, 0, 2 * PI, 1, breit=3.4); quaderring(w, .4, 1.0, 4.7, 4, .4, .4 + 2 * PI, 2, breit=3)
-    for secs, m in (([(1.3, 3.6, 4.1), (2.4, 4.0, 4.5), (4.3, 3.8, 4.2), (5.6, 3.0, 3.4)], 'quader'), ([(5.3, 2.9, 3.3), (6.4, 3.0, 3.6), (7.6, 2.7, 3.2), (8.3, 2.1, 2.5)], 'quader2'), ([(8.1, 2.0, 2.3), (9.0, 2.6, 2.7), (11.0, 2.8, 2.8), (12.4, 2.2, 2.3), (13.0, 1.0, 1.2)], 'quader')): w.loft([[(x - .3, y, z) for x, z in form(a, b)] for y, a, b in secs], m, 0, .12)
+    for secs, m in (([(1.3, 3.6, 4.1), (2.4, 4.0, 4.5), (4.3, 3.8, 4.2), (5.6, 3.0, 3.4)], 'quader'), ([(5.3, 2.9, 3.3), (6.4, 3.0, 3.6), (7.6, 2.7, 3.2), (8.3, 2.1, 2.5)], 'quader2'), ([(8.1, 2.0, 2.3), (9.0, 2.6, 2.7), (11.0, 2.8, 2.8), (12.4, 2.2, 2.3), (13.0, 1.0, 1.2)], 'quader')): findling(w, secs, m, -.3)
     spirale(w, Matrix.Translation((2.45, 10.6, 0)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4(), 1.95, .2, 3.1, 'quader2', .3)
     for s in (-1, 1):
         w.loft(quer(bogen((.4, 7.2, s * 3.1), (2.2, 6.2, s * 4.6), (4.4, 4.6, s * 3.6), (5.0, 4.3, s * 1.5), 9), lambda q: 1.0 - .35 * q, lambda q: 1.1 - .4 * q, 14, 2.4, V((1, 0, 0))), 'quader', 0, .08); w.loft([[(2.4 + x, y, s * 2.6 + z) for x, z in form(a, b)] for y, a, b in ((1.2, 2.1, 1.4), (2.0, 2.2, 1.5), (3.0, 1.6, 1.1), (3.4, .7, .5))], 'quader2', 0, .1); ranke(w, [(-.6, 12.4, s * 1.4), (-1.8, 9.4, s * 3.0), (-1.4, 5.4, s * 4.3), (-2.6, 1.6, s * 4.8), (-4.4, -2, s * 6.4)], .3, .62, 'wurzel', 9, .25)

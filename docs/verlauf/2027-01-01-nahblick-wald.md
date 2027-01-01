@@ -1,6 +1,6 @@
 # Waldstrecken aus der Nähe: Holz, Kalkstein, Pilze
 
-01.01.2027, Schritt 2OI, Sitzung 67 (Agent 9D). [Stand](../../STATE.md) · Anlass: Seit [2OH](2027-01-01-aufprall-und-truemmer.md) fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an Häuser, Ruinen und Pilze heran. Gebaut war vieles für die Ferne.
+01.01.2027, Schritte 2OI und 2OJ, Sitzung 67 (Agent 9D). [Stand](../../STATE.md) · Anlass: Seit [2OH](2027-01-01-aufprall-und-truemmer.md) fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an Häuser, Ruinen und Pilze heran. Gebaut war vieles für die Ferne.
 
 ## Ergebnis
 
@@ -30,6 +30,28 @@ Jede Ecke eines Bauteils trägt eine Stoffart. Holz, Wurzeln, Schalen und Pilze 
 ## Bildzeit
 
 Ultra, 1920 x 1080, Radeon Pro VII, beide Stände gleichzeitig geladen und je 45 Bilder im Wechsel, sechs Paare je Blick: Ruine +1,2 ms, Dorf −0,7 ms, Pilze −0,8 ms, aus der Fahrt +0,3 ms (Median der Paare). Das liegt im Rauschen, auf der Karte lief zugleich eine andere Sitzung. Der erste Entwurf mit acht Texturzugriffen kostete aus der Nähe rund 5 ms.
+
+## Nachtrag 2OJ: Steine an Quellturm, Wurzeltor und Quellwächter
+
+![Vorher links, nachher rechts](2027-01-01-nahblick-wald/steine.jpg)
+
+Die drei Bauten standen nach 2OI im richtigen Stoff, aber noch aus glatten, gleichförmigen Quadern.
+
+1. **`quaderring`:** jeder Stein mit buckliger Stirn, runden Kanten und abgeschlagenen Ecken. Unter der Erde und höher als 11 m bleiben die Steine einfach.
+2. **Quellturm:** Portal aus einzelnen Lagen mit Gewände und Gitter statt eines Blocks, Stufen in der Mitte ausgetreten.
+3. **Dicke Wurzeln** (`strang`) längs gefurcht und verdreht, nirgends dicker als vorher.
+4. **Quellwächter** aus drei bearbeiteten Findlingen (`findling`).
+5. **Jede alte Stelle bleibt:** Alles Neue würfelt aus eigenen Folgen. Umrisse, Aufprallkreise und Durchfahrt am Tor sind gleich.
+
+| Bauteil | Dreiecke vorher | nachher |
+|---|---:|---:|
+| Quellturm | 82.382 | 147.528 |
+| Wurzeltor (eine Hälfte) | 24.978 | 50.508 |
+| Quellwächter | 7.776 | 18.392 |
+| Stufenruine | 16.570 | 73.626 |
+| Leuchtpilze | 4.634 | 32.280 |
+
+Bildzeit gegen den Stand vor 2OI, im Wechsel gemessen: vor dem Quellturm −1,4 ms (Median aus 6 Paaren).
 
 ## Geprüft
 
