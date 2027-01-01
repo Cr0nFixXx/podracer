@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 38
+**Session Number:** 39
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -87,6 +87,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZH: Merge mit Teil 2 (`4ec521d`), nur noch WebGPU (Issues 46, 63)*
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
+   - [ ] *3ZZN: Austauschbare Klappen neu entworfen: Wabengitter, Pfeillamellen, Krallen (Issue 53, 01.01. 17:09)*
    - [ ] *3ZZM: GPT-01 neu (Kältemaschine, Entwurf fertig modelliert, noch nicht eingebaut, Issue 53)*
    - [x] *3ZZL: CODEX-01 neu (gebundenes Buch, drei Blätter je Schulter, Issue 53)*
    - [x] *3ZZK: Block C, Vanta Rift neu (Riss, Scherben, vier große Klappen, Issue 53)*
@@ -118,9 +119,14 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZL
+**Step:** 3ZZN
 
-**Status:** `VERIFIED` für `2b9cfb7` (3ZZK und 3ZZL). Als Nächstes GPT-01 einbauen (3ZZM).
+**Status:** `PENDING_CHECKS` für `THIS`. Als Nächstes `gates.sh`, danach GPT-01 einbauen (3ZZM).
+
+- **Sitzung 39, Urteil des Auftraggebers (Issue 53, 01.01. 17:09):** „sehr gut bin nur noch nicht mit den klappen zufrieden. die austauschbaren klappen sehen noch nicht gut aus, besonders Siebblech und Lamellen.“ Kam nach dem letzten Plan und geht deshalb vor GPT-01.
+- **Sitzung 39, 3ZZN, austauschbare Klappen:** `klappen.py` neu. Wabengitter statt Siebblech, Pfeillamellen statt Lamellen, neue Krallen, je Bauart vier Zuschnitte. `cutFor` in `podTrim.ts` wählt den passenden. Vorher gab es eine Vorlage für Klappen, die 0,35- bis 5,1-mal so lang wie breit sind. [Bericht](docs/verlauf/teil3/2027-01-01-tauschklappen.md)
+- **Sitzung 39, Falle:** Bohrungen in dünnen Stegen nie per Boolescher Operation, sie zerfallen in Splitter, die sich beim Biegen umstülpen. Ring aus Vierecken nehmen (`holm_`).
+- **Sitzung 39, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Die Größengrenzen für `.git` und Sandbox sind vom Auftraggeber aufgehoben.
 
 - **Sitzung 38, FAIL von `902e72f`:** fünf Modultests rot (`refit`, `servos`, `nozzle`, `Zellen`, `Beschriftung`), alle am Vanta. Ich hatte diese Gruppen vorher nicht gefahren. **Vor der Pflichtprüfung eines neuen Racers immer mitfahren: `refit`, `servos`, `nozzle`, `Zellen`, `Beschriftung`.** Behoben in `2b9cfb7`.
 - **Sitzung 38, Bildrate auf „Ultra“:** kein Rückschritt im Standardrennen (43,48 ms alt und neu). Mit Vanta oder CODEX als eigenem Pod ist sie **nicht** gemessen, `lauf25.mjs` wählt keinen Pod.
@@ -294,10 +300,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **GPT-01 einbauen** nach der Anleitung im [Entwurf](docs/verlauf/teil3/2027-01-01-gpt-entwurf.md), danach VORTEX entwerfen.
-2. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
-3. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
-4. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
+1. **`gates.sh` für 3ZZN** auswerten (`/tmp/gates_<SHA>.txt` auf der CPU-Maschine), dann Issue 53 beantworten.
+2. **GPT-01 einbauen** nach der Anleitung im [Entwurf](docs/verlauf/teil3/2027-01-01-gpt-entwurf.md), danach VORTEX entwerfen.
+3. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
+4. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
+5. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
 
 #### Neue Anweisungen vom User
 
@@ -326,6 +333,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 39, 3ZZN:** `klappen.py` (neu geschrieben), `triebwerk.py` (Liste), `triebwerk.json` (zwölf Teile neu, drei entfernt), `podTrim.ts` (`SIZES`, `cutFor`), `styleChoices.ts` (Namen), Bericht mit drei Bildern.
 - **Sitzung 38, 3ZZM:** `block_c.py` und `innenleben.py` (GPT-01, noch nicht gebacken im Projekt), neu `2027-01-01-gpt-entwurf.md` mit Bild.
 - **Sitzung 38, 3ZZL:** `block_c.py` (CODEX, Lenkklappe des Vanta), `innenleben.py` (`codex`), `triebwerk.json` (25 neue Teile, fünf des Vanta neu), `podCells3.ts`, `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `styleChoices.ts`, `podNozzles.ts`, vier Messdateien, `unitPods.ts` (zwei Listen), `unit.ts` (17 statt 19 Düsenformen im Umlauf), Bericht mit zwei Bildern.
 - **Sitzung 38, 3ZZK:** neu `src/assets/pods/blender/block_c.py`, Bericht mit zwei Bildern. `triebwerk.py` (ein Aufruf), `innenleben.py` (`vanta`), `triebwerk.json` (27 Teile), `podCells3.ts` (Bauplan), `podCells2.ts` und `podClassics.ts` (alter Entwurf umgezogen), `styleChoices.ts`, `podNozzles.ts`, `podJets.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json`, `pods-baseline.json`, `unitPods.ts` (zwei Listen, ein Test am Look „Klassik“), `docs/regeln/pods.md`.
@@ -393,6 +401,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 01.01. 17:45 | 3ZZN | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | |
+| 01.01. 17:38 | 3ZZN | Arbeitsstand | Gruppe `Klappen: one from the shelf`, Audit aller 26, `Lager`, `Ohne Karosserie`, `Bruchteil`, `Blender`, `tsc` | PASS | erste Läufe FAIL: bis zu 2,6 % umgestülpte Dreiecke am Cicada und VORTEX, in der Konstruktion behoben |
 | 01.01. 15:50 | 3ZZK, 3ZZL | `2b9cfb7` gegen `c9efcea` | `paar27.sh … "neu alt" ultra`, Karte sonst frei | PASS | je ein Lauf, beide 43,48 ms je Bild, gleicher Zielpunkt. Gefahren wird der voreingestellte Pod, nicht Vanta oder CODEX |
 | 01.01. 15:42 | 3ZZK, 3ZZL | `2b9cfb7` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün |
 | 01.01. 15:25 | 3ZZK, 3ZZL | Arbeitsstand | Audit beider Racer, Gruppen `refit`, `servos`, `nozzle`, `Zellen`, `Beschriftung`, `Ohne Karosserie`, `Karosserie:` | PASS | Vanta 95.610, CODEX 90.380 Dreiecke auf „Hoch“ |
@@ -628,7 +638,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Bildrate auf „Ultra“ gegen `c9efcea`
+- `THIS` 3ZZN: Austauschbare Klappen neu (Wabengitter, Pfeillamellen, Krallen), vier Zuschnitte je Bauart
+- `5953a59` Bildrate auf „Ultra“ gegen `c9efcea`
 - `03dd449` Quittung für `2b9cfb7`, Entwurf GPT-01
 - `2b9cfb7` 3ZZL: CODEX-01 neu, 3ZZK: Vanta nachgebessert
 - `902e72f` 3ZZK: Vanta Rift neu, Block C (Pflichtprüfung nicht bestanden)

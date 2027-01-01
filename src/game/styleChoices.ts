@@ -7,7 +7,7 @@ export const styleChoices = {
 } as const;
 export type StyleSlot = keyof typeof styleChoices;/** Sheets and flaps to take off or swap (podTrim.ts), saved and sent like the parts above: append, never reorder. `skin` only where a racer still has its older design. */
 const SHEETS = ['Werk', 'Abgenommen', 'Blankes Titan', 'Sichtcarbon', 'Vollverkleidung'] as const;
-export const trimChoices = { skin: ['Neu', 'Klassik'], nose: SHEETS, mid: SHEETS, stern: SHEETS, flaps: ['Werk', 'Siebblech', 'Lamellen', 'Krallen'] } as const;
+export const trimChoices = { skin: ['Neu', 'Klassik'], nose: SHEETS, mid: SHEETS, stern: SHEETS, flaps: ['Werk', 'Wabengitter', 'Pfeillamellen', 'Krallen'] } as const;
 export type TrimSlot = keyof typeof trimChoices;
 export const TRIM_LABELS: Record<TrimSlot, string> = { skin: 'Look', nose: 'Bug', mid: 'Rumpf', stern: 'Heck', flaps: 'Klappen' };
 /** Racers with extra sheets for the bare places of their engines (`Bau.cover`, schwingen.py), and where those sit: only there „Vollverkleidung“ is offered. */

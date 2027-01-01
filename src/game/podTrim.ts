@@ -1,7 +1,8 @@
 // Sheets and flaps the player takes off or swaps (plan step 3ZH, issue 32). A choice travels as a short key behind the racer's id („brute~01200“: look, nose,
 // middle, stern, flaps) and in `EngineSpec.trim`, so every cache of the pod modules keeps the variants apart by itself and the factory build stays as it is.
 //   sheets: 0 Werk · 1 taken off · 2 bare titanium · 3 bare carbon · 4 full cover (`Bau.cover`, only racers in `COVERED`), for the nose, the middle and the stern of every engine
-//   flaps:  0 Werk · 1 perforated plate · 2 slats · 3 claws, modelled flat in Blender (klappen.py) and drawn over the flap they replace: its outline, length and curve (drape.ts)
+//   flaps:  0 Werk · 1 honeycomb grille · 2 swept gills · 3 scythe blades, modelled flat in Blender (klappen.py) and drawn over the flap they replace: its outline, length and curve
+//           (drape.ts). Every design is cut in four sizes, the one whose proportions come closest to the flap is taken: nothing gets pulled out of shape (issue 53, 01.01.2027)
 // Look only: collision shapes, driving values and the way of the rams do not change. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, flapCast, flapHinge, flapShell, forge, type Cell, type Klappe } from './forge';
@@ -19,7 +20,11 @@ export const splitTrim = (id: string): [id: string, key: string] => { const i = 
 export type Gone = [at: number, half: number, z0: number, z1: number, r0: number, r1: number];
 export interface Sheets { /** variant of the sheet at a place along the engine */ at: (z: number) => number; gone: Gone[] }
 
-const FLAPS = ['', 'klappe_sieb', 'klappe_lamelle', 'klappe_kralle'], KW = 0.9, KL = 1.8; // (KW, KL as in klappen.py)
+const FLAPS = ['', 'klappe_sieb', 'klappe_lamelle', 'klappe_kralle'];
+/** Width and length of the four cuts (`ZUSCHNITT` in klappen.py). Their beam for the rams lies across 45 % of the length. */
+export const SIZES = { breit: [2.2, 1.2], kurz: [1.3, 1.8], mitte: [1, 2.1], lang: [0.66, 2.7] } as const;
+/** The cut that fits a flap: the least stretch of its pattern. */
+export function cutFor(long: number, wide: number): keyof typeof SIZES { let best: keyof typeof SIZES = 'mitte', least = Infinity; for (const k of Object.keys(SIZES) as (keyof typeof SIZES)[]) { const off = Math.abs(Math.log(long / wide * SIZES[k][0] / SIZES[k][1])); if (off < least) { least = off; best = k; } } return best; }
 const edge = (v: Klappe['z0'], a: number) => (typeof v === 'number' ? v : v(a));
 
 /** The same place, the same way, another flap. Steering flaps and rudders stay. */
@@ -29,11 +34,12 @@ function swap(C: Cell, core: number, k: Klappe, v: number): Klappe {
   const off = k.x ? k.x[0] : 0; // (a flat body carries its flaps side by side, their hinge line stays in the middle)
   // the flap as it left the factory, measured in the frame of its hinge: only its painted skin counts, knuckles and bolts stand out of it
   const own = k.cast ? flapCast(k, false, 40).filter(p => p.key.startsWith('hull')).map(p => p.geo) : [forge(40, () => flapShell(C, k, k.at, 40, 8))], over = outlineOf(own, k.dir); own.forEach(g => g.dispose());
+  const span = over.r.map((r, i) => r - over.l[i]), cut = cutFor(over.long, span.reduce((a, b) => a + b, 0) / span.length), [KW, KL] = SIZES[cut];
   // the rams end in the beam across the middle of the pattern, wherever the curve takes it
-  const eye = (x: number): [number, number, number] => { const m = Math.round(0.45 * 24), l = over.l[m], r = over.r[m], u = Math.max(-0.8, Math.min(0.8, (2 * x - l - r) / (r - l))), p = drapePoint(over, u * KW / 2, -0.128, -0.810, KW, KL); return [p[0] + off, p[1], p[2]]; };
+  const eye = (x: number): [number, number, number] => { const m = Math.round(0.45 * 24), l = over.l[m], r = over.r[m], u = Math.max(-0.8, Math.min(0.8, (2 * x - l - r) / (r - l))), p = drapePoint(over, u * KW / 2, -0.128, -0.45 * KL, KW, KL); return [p[0] + off, p[1], p[2]]; };
   const struts = k.struts?.map(([foot, e]) => [foot, eye(e[0])] as [[number, number, number], [number, number, number]])
     ?? k.rams.map((x): [[number, number, number], [number, number, number]] => { const y = k.x ? core : Math.sqrt(Math.max(0.01, core * core - x * x)); return [[(x + off) * c + y * s, y * c - (x + off) * s, h.z + k.dir * k.foot], eye(x)]; });
-  return { ...k, cast: [FLAPS[v], [1, 1, 1], 0, off], fit: { over, w: KW, l: KL }, hinge, struts, bar: k.bar ?? 0.03 };
+  return { ...k, cast: [`${FLAPS[v]}_${cut}`, [1, 1, 1], 0, off], fit: { over, w: KW, l: KL }, hinge, struts, bar: k.bar ?? 0.03 };
 }
 /** The cell of a racer with other sheets and flaps. */
 export function fitTrim(plan: CellPlan, key: string): CellPlan {
