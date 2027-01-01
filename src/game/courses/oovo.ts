@@ -50,9 +50,11 @@ Object.assign(FAR, { zackenberg: 3600, grubenzahn: 2800, schaufelrad: 3600, zell
 
 export class Mondgrund extends Gezeitenkueste {
   constructor(o: Input) { super(o); this.shafts(PLANS[o.td.def.id].rib); if (o.td.def.halls) this.station(); if (onPit(o.td) && surfaceCore()) this.lampLight(); this.update(0); }
+  private cranes?: ReturnType<typeof buildHalls>;
+  update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) { super.update(t, eye, pods); this.cranes?.(t, eye); }
   /** 2QF: the halls of block 07 and the light of their lamps on the road */
   private station() {
-    buildHalls({ td: this.o.td, skins: this.o.skins, group: this.group, keep: d => this.keep(d), stay: (m, x, z, far) => this.things.push({ m, x, z, far: far * far }) });
+    this.cranes = buildHalls({ td: this.o.td, skins: this.o.skins, group: this.group, keep: d => this.keep(d), stay: (m, x, z, far) => this.things.push({ m, x, z, far: far * far }) });
     const list = surfaceCore() ? hallPools(this.o.td) : []; if (!list.length) return; const skin = this.keep(poolSkin()); for (const l of list) { if (!l.length) continue; const m = new THREE.Mesh(this.keep(pools(this.o.td.main.samples, l)), skin); m.name = 'Lampenschein'; m.renderOrder = 3; m.castShadow = m.receiveShadow = false; this.group.add(m); }
   }
   /** 2QE: what the last lamps of the pit throw on the road. Without it the road was black from the mouth to the far end, and nobody could read a bend at speed. Here and there a lamp is dead. */

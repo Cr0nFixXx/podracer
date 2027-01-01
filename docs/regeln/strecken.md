@@ -221,6 +221,7 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 
 - **Wo Hallen stehen, sagt allein `TrackDef.halls`** in [data.ts](../../src/game/data.ts): Rundenanteil von, bis und Art (`cells`, `dock`, `air`, `works`). [stationHalls.ts](../../src/game/stationHalls.ts) schneidet die Abschnitte selbst dort auf, wo die Bahn springt, abzweigt, über eine Brücke führt, zu eng für die innere Wand biegt oder ein anderer Weg durch den Raum der Halle läuft. Aneinanderstoßende Abschnitte bekommen ein Schott.
 - **Boden:** Der Streckenbauer legt in einer Halle immer Deck (`surf = 0`). Felsrand, Buchten und Staub entfallen damit von selbst. Wer etwas an die Bahnkante legt, fragt `insideHall`.
+- **`Sample.hall` ist der Innenraum ohne Tunnel:** `roof` bleibt 0, die Physik fliegt wie im Freien. Für Klang, Regen und Staub fragt das Spiel `underRoof`, nicht `roof > 0`.
 - **Alles andere hält über `hallSpots` Abstand:** Landschaft, Türme und Leuchten in `world.ts`, Aufsteller über `keep`, `avoid` und `swept` im Plan der Strecke.
 - **Wandmodule sind 16 m lang und 24 m hoch.** Ihre Matrix nimmt Länge, Gefälle und Neigung aus zwei Stationen, der Bogen verdeckt die Fuge. Keine Halle, wo Hallenbreite mal Krümmung 0,66 übersteigt: Innen wären die Module auf ein Drittel gestaucht.
 - **Gewölbeform zweimal gleich halten:** `crown` in `stationHalls.ts` und `bogenlinie` in [oovo.py](../../tools/blender/oovo.py).

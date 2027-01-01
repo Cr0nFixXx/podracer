@@ -620,7 +620,7 @@ def hafen(w, offen):
         for poly, m in (([(0, E), (q * b, h), (q * 8, h), (q * 8, 10.8), (0, 10.8)], 'blech2'), ([(q * b, h), (q * b, -h), (q * 8, -h), (q * 8, h)], 'blech3'), ([(0, -E), (q * b, -h), (q * 8, -h), (q * 8, -8.9), (0, -8.9)], 'blech2')): tafel(poly, .8, m, -2.6)
         for y, z, hh, d in ((7.2, 5.4, 2.6, 3.4), (-6.4, 5.6, 2.4, 3.2)): w.box(.5, hh, d, -2.0, Y + y, q * z, 'blech', .12); w.box(.2, hh * .5, d * .6, -1.7, Y + y, q * z, 'blech3', .06)
         w.beam((-1.6, Y - 5.6, q * 7.3), (-1.2, Y + 5.6, q * 7.3), .55, .5, 'druck'); w.tube([(-1, Y - 4.6, q * 7.25), (-1, Y + .6, q * 7.25)], .3, 'blech', 10); w.tube([(-1, Y + .6, q * 7.25), (-1, Y + 4.8, q * 7.25)], .15, 'signal', 8)
-        w.box(.2, .3, 2.2, -1.72, Y + 9.3, q * 4.4, 'zelllicht', .03); put(w, w.lathe([(0, -.1), (.42, -.1), (.42, 1.5), (.3, 1.75), (0, 1.75)], 'signal', 12), (1.5, -.5, q * 5.6))
+        w.box(.2, .3, 2.2, -1.72, Y + 9.3, q * 4.4, 'zelllicht', .03); w.box(.9, .3, .9, -1.5, Y + 8.35, q * 6.9, 'druck', .05); put(w, w.lathe([(0, 0), (.33, 0), (.33, .55), (.2, .74), (0, .74)], 'alarm', 12), (-1.5, Y + 8.5, q * 6.9)); put(w, w.lathe([(0, -.1), (.42, -.1), (.42, 1.5), (.3, 1.75), (0, 1.75)], 'signal', 12), (1.5, -.5, q * 5.6))
     P = [V((0, a[1], a[0])) for a in SECHS]
     for k in range(6):
         a, d = P[k] + V((-1.7, Y, 0)), P[(k + 1) % 6] + V((-1.7, Y, 0)); w.beam(a, d, 1.5, 2.1, 'blech2', .16); w.beam(a + V((1.1, 0, 0)), d + V((1.1, 0, 0)), .42, .34, 'druck'); m = (a + d) / 2; w.box(.5, 1.1, 1.1, -.55, m.y, m.z, 'signal' if k % 2 else 'blech', .08)
@@ -728,13 +728,20 @@ def haengekapsel():
     w = Work(4240); w.at(0, -9.6, -3.4, ry=-PI / 2); wabe(w, 7.2, 2.5, 'blech', 0); w.pop()
     for z in (-2.2, 1.6): w.loft([[V((S(a) * rr, -9.6 + C(a) * rr, z + q)) for a in (k * PI / 3 for k in range(6))] for q, rr in ((-.35, 2.74), (.35, 2.74))], 'signal', 0, .06); w.box(3.0, .7, .9, 0, -6.6, z, 'druck', .1)
     w.box(1.3, .6, 6.2, 0, -6.1, -.3, 'blech3', .1); [w.beam((x * .5, -6, z), (x, -1.2, z), .07, .07, 'druck', 0) for x in (-1.2, 1.2) for z in (-2.4, 1.8)]; w.box(3.6, 1.3, 5.4, 0, -.9, -.3, 'blech2', .16); w.box(1.2, .9, 2.0, 1.1, -.2, -.3, 'signal', .1); [put(w, w.lathe([(0, -.3), (.5, -.3), (.5, .3), (0, .3)], 'druck', 12), (x, -.1, z), hin((1, 0, 0))) for x in (-1.5, 1.5) for z in (-2.3, 1.7)]
-    for x in (-1.5, 1.5): w.box(.5, .8, 16, x, .7, 0, 'blech3', .08)
-    w.box(.4, .3, 1.2, 0, -1.7, 2.3, 'suchlicht', .04); return w
+    w.box(.4, .3, 1.2, 0, -1.7, 2.3, 'suchlicht', .04); [put(w, w.lathe([(0, 0), (.24, 0), (.24, .4), (.12, .52), (0, .52)], 'alarm', 10), (x, -.25, -2.7)) for x in (-1.3, 1.3)]; return w
+
+
+def kranbahn():
+    """Schienen der Hafenkraene, 16 m: zwei Traeger mit Steg, Querjoche und Haenger zum Gewoelbe, Stromschiene. Laufflaeche bei y = .3."""
+    w = Work(4241)
+    for x in (-1.5, 1.5): w.box(.55, .14, 16, x, .37, 0, 'blech3', .03); w.box(.14, .62, 16, x, .74, 0, 'blech2', .03); w.box(.55, .14, 16, x, 1.1, 0, 'blech3', .03); [w.box(.3, .6, .1, x + (.14 if x > 0 else -.14), .74, -7 + i * 2, 'blech3', .02) for i in range(8)]
+    for z in (-6, -2, 2, 6): w.box(4.2, .34, .4, 0, 1.34, z, 'druck', .05); [w.beam((x, 1.4, z), (x * 1.25, 3.1, z), .16, .16, 'druck', .02) for x in (-1.9, 1.9)]
+    w.tube([(.55, .62, -8), (.55, .62, 8)], .07, 'signal', 6); [w.box(.5, .2, .16, .8, .74, -7 + i * 2, 'druck', .02) for i in range(8)]; return w
 
 
 KIT = {f.__name__: f for f in (wabenturm, zellenriegel, wachnadel, schleusentor, dockarm, kuehlfaecher, foerderkran, erzlaster, containerstapel, bahnleuchte, weiser_oovo, druckspant, kraterwand, zackenberg, findling, splitterfels,
                                schaufelrad, wrackblock, rumpfspant, folienhaus, spiegelblume, krantor, lichtgalgen, strossenwand, grubenzahn, kluftblock, schlacke, kapselrest, lorenzug, notlampe, weiser_executioner, grubenstempel,
-                               bruchkapsel, wachraupe, bohrkrone, algenwand, zellenwand, wachkanzel, hafentor, hafenfenster, algenorgel, werkwand, hallenbogen, hallenschott, oberlicht, haengekapsel)}
+                               bruchkapsel, wachraupe, bohrkrone, algenwand, zellenwand, wachkanzel, hafentor, hafenfenster, algenorgel, werkwand, hallenbogen, hallenschott, oberlicht, haengekapsel, kranbahn)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

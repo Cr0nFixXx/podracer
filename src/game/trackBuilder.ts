@@ -16,6 +16,8 @@ export const CANYON_OUTSET = 0.5; // canyon rock face, metres outside the road e
  *  walls. With n = 3 the walls are nearly vertical and the vault is broad: 65 % at 0.9 W, 87 % at 0.7 W. Used by the mesh (world.ts),
  *  the ceiling collision (physics.ts) and the camera (Game.ts) – keep them in sync through these helpers only. */
 export const TUNNEL_N = 3;
+/** is there a roof over this place: a tunnel, a cave or a hall? For sound, rain and drifting dust, not for the physics. */
+export const underRoof = (s: { roof: number; hall?: boolean } | null | undefined): boolean => !!s && (s.roof > 0 || !!s.hall);
 /** lateral shoulder between the road edge and the tunnel wall foot (tunnel half width Wd = hw + TUNNEL_SHOULDER + caveW) */
 export const TUNNEL_SHOULDER = 3.4;
 /** vault height factor 0..1 at the lateral fraction l = |lat| / Wd */
@@ -66,6 +68,8 @@ export interface Sample {
   /** 2OD: the land on this side can be flown (openLand.ts): no rock border, no rail, the road runs out into it */
   freeL?: boolean; freeR?: boolean;
   bridge?: boolean; // elevated overpass viaduct crossing over a lower stretch of the track
+  /** 2QF: inside of a hall of the station (set by stationHalls.ts). `roof` stays 0 there: the hall is so wide and high that one flies as under the open sky, but it echoes and no dust drifts in */
+  hall?: boolean;
   underpass?: boolean; // lower stretch passing beneath an elevated track bridge
   vmax: number; // ai reference speed
   s: number;

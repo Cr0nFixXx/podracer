@@ -45,6 +45,7 @@ export function stationHalls(td: TrackData): Hall[] {
     const raw = run.map(wide); list.push({ kind, at: run.map((i, k) => { const s = at(i), y = s.y + s.ramp, lean = s.hw * s.bank; return { i: ((i % n) + n) % n, s, W: Math.max(...raw.map((w, j) => w - Math.abs(j - k) * 5)), yL: y + lean, yR: y - lean }; }) });
   };
   for (const [a, b, kind] of want) { const from = Math.round(a * n), m = Math.floor((Math.round(b * n) - from) / STEP); let run: number[] = []; for (let k = 0; k <= m + 1; k++) { const i = from + k * STEP; if (k <= m && fits(i) && !crossed(i)) run.push(i); else { if (run.length >= 5) make(run, kind); run = []; } } }
+  for (const h of out) for (let i = h.at[0].i; i <= h.at[h.at.length - 1].i; i++) S[i].hall = true; // (the game reads it: echo, no drifting dust)
   return out;
 }
 
@@ -117,8 +118,9 @@ function moduleAt(kind: HallKind, k: number, sd: 1 | -1, no: number): string {
 interface Out { td: TrackData; skins: Pick<BuildingSet, 'solid' | 'open'>; group: THREE.Group; keep: <T extends { dispose(): void }>(d: T) => T; /** hides a thing beyond `far` metres */ stay: (m: THREE.Object3D, x: number, z: number, far: number) => void }
 const CHUNK = 8;
 
-export function buildHalls(o: Out): void {
-  const { td } = o, halls = stationHalls(td); if (!halls.length || !kitPart('zellenwand')) return; const root = new THREE.Group(); root.name = 'Block 07'; o.group.add(root);
+/** Puts the halls up. Returns what moves the cranes of the docks (`t` in seconds, only those within sight of `eye`), or null where a course has no halls. */
+export function buildHalls(o: Out): ((t: number, eye?: THREE.Vector3) => void) | null {
+  const { td } = o, halls = stationHalls(td), cranes: Crane[] = []; if (!halls.length || !kitPart('zellenwand')) return null; const root = new THREE.Group(); root.name = 'Block 07'; o.group.add(root);
   // height above the foot of the wall tells how much of the lamps a corner sees: most under the roof and right over the light along the floor
   const y: N = positionGeometry.y, fall: N = exp(max(float(22.5).sub(y), 0).mul(-0.13)).mul(0.85).add(exp(max(y.sub(0.8), 0).mul(-0.42)).mul(0.62)).add(0.2).mul(smoothstep(-3, 0, y)), wallSkins = {} as Record<HallKind, THREE.Material>; for (const k of Object.keys(LAMP) as HallKind[]) wallSkins[k] = o.keep(litSkin(o.skins.solid, vec3(uniform(new THREE.Color(...LAMP[k]))).mul(fall)));
   const sweep = o.keep(litSkin(o.skins.solid, attribute('aLit', 'vec3'))); sweep.side = THREE.DoubleSide; const outer = o.skins.open ?? o.skins.solid, lampAt: THREE.Matrix4[] = [];
@@ -129,8 +131,12 @@ export function buildHalls(o: Out): void {
       for (let k = c; k < to; k++) {
         for (const sd of [1, -1] as const) { const part = moduleAt(h.kind, k, sd, no); add(part, wallMatrix(h, k, sd)); if (part === 'hafenfenster') open.add(`${k},${sd}`); }
         if (k > 0) add('hallenbogen', archMatrix(h.at[k])); if (sky(h.kind, k)) { const a = h.at[k], b = h.at[k + 1], m = between(h, k, 0, crown(0) + 0.95), e = m.elements, l = Math.hypot(b.s.x - a.s.x, b.s.z - a.s.z) / MODULE; for (let q = 8; q < 11; q++) e[q] *= l; e[9] = ((b.yL + b.yR) - (a.yL + a.yR)) / 2 / MODULE; add('oberlicht', m); }
-        const room = Math.min(h.at[k].W - h.at[k].s.hw, h.at[k + 1].W - h.at[k + 1].s.hw), W = Math.min(h.at[k].W, h.at[k + 1].W), sd = (k + no) % 2 ? 1 : -1;
-        if (h.kind === 'dock' && k % 3 === 1) add('haengekapsel', between(h, k, sd * (W - 8.6), crown((W - 8.6) / W) - 1.5)); if ((h.kind === 'dock' || h.kind === 'works') && room > 12 && h2(k + no * 31, 7) < 0.42 && k > 0 && k < last - 1) add('containerstapel', between(h, k, -sd * (Math.max(h.at[k].s.hw, h.at[k + 1].s.hw) + 6.2), 0, 0.6, (h2(k, 9) - 0.5) * 0.5));
+        const room = Math.min(h.at[k].W - h.at[k].s.hw, h.at[k + 1].W - h.at[k + 1].s.hw), sd = (k + no) % 2 ? 1 : -1;
+        if (h.kind === 'dock') { // a crane runs over three modules on one side, over the next three on the other
+          const g = Math.floor(k / 3), side = (g + no) % 2 ? 1 : -1, near = Math.min(...[0, 1, 2, 3].map(j => h.at[Math.min(last, g * 3 + j)].W)), x = side * (near - 8.6), high = crown((near - 8.6) / near) - 2.6; add('kranbahn', between(h, k, x, high));
+          if (k % 3 === 1 && k + 1 < last) { const K = kitPart('haengekapsel')!, m = new THREE.Mesh(K.geometry, wallSkins.dock); m.name = 'haengekapsel'; m.receiveShadow = true; m.matrixAutoUpdate = false; root.add(m); cranes.push({ m, h, k, x, y: high, beat: h2(k, no) * 6.28 }); o.stay(m, hub.x, hub.z, 1000); }
+        }
+        if ((h.kind === 'dock' || h.kind === 'works') && room > 12 && h2(k + no * 31, 7) < 0.42 && k > 0 && k < last - 1) add('containerstapel', between(h, k, -sd * (Math.max(h.at[k].s.hw, h.at[k + 1].s.hw) + 6.2), 0, 0.6, (h2(k, 9) - 0.5) * 0.5));
       }
       if (c === 0) add('hallenschott', archMatrix(h.at[0])); if (to === last) add('hallenschott', archMatrix(h.at[last]));
       for (const [part, list] of parts) { const K = kitPart(part); if (!K) continue; const m = o.keep(new THREE.InstancedMesh(K.geometry, wallSkins[h.kind], list.length)); list.forEach((q, i) => m.setMatrixAt(i, q)); m.name = part; m.receiveShadow = true; m.castShadow = part === 'hallenschott'; m.computeBoundingSphere(); root.add(m); o.stay(m, hub.x, hub.z, part === 'hallenschott' ? 3000 : 1150); }
@@ -151,7 +157,7 @@ export function buildHalls(o: Out): void {
       for (const q of c ? rows.slice(1) : rows) { const rib = ([[-1.05, 0], [-0.8, 0.62], [0.8, 0.62], [1.05, 0]] as const).map(([o, g]) => out(q, g).slice(0, 12).map(([x, y, z]): P3 => [x + q.s.tx * o, y, z + q.s.tz * o])); shell.grid(rib, () => SHEET3, () => [0, 0, 0]); }
       rows.slice(0, -1).forEach((q, r) => { const b = rows[r + 1]; for (const sd of [1, -1]) if (!open.has(`${r + c},${sd}`)) for (const [y0, y1] of [[7.4, 7.9], [14.2, 15.1]]) { const P = (s: Station, y: number) => roof(s, sd * (s.W + wall - 0.3 + 0.3 * (y + 5.4) / 25.8 + 0.07), y), mixed = (y: number, f: number): P3 => { const A = P(q, y), B = P(b, y); return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; }; shell.grid([0.14, 0.44, 0.56, 0.86].map(f => [mixed(y0, f), mixed(y1, f)]), x => x === 1 || h2(r + c, sd + x + y0) < 0.3 ? DARK : GLOW, () => [0, 0, 0]); } });
       for (const [u, rad] of [[-0.57, 0.62], [0.57, 0.4], [0.61, 0.4]]) shell.pipe(rows.map(q => ({ p: roof(q, u * q.W, crown(u) + 4.1), r: [q.s.rx, q.s.rz] as const })), rad, x => (x + c) % 4 === 2 ? OCHRE : SHEET2, [0, 0, 0], 8);
-      { const K = kitPart('kuehlfaecher'), list: THREE.Matrix4[] = []; for (let k = c; k < to; k++) if ((k + no * 2) % 5 === 2) { const u = (k + no) % 2 ? 0.3 : -0.3; list.push(between(h, k, u * h.at[k].W, crown(u) + 2.9, 0.42 + 0.12 * h2(k, 5), (h2(k, 6) - 0.5) * 2)); } if (K && list.length) { const m = o.keep(new THREE.InstancedMesh(K.geometry, o.skins.solid, list.length)); list.forEach((q, i) => m.setMatrixAt(i, q)); m.name = 'kuehlfaecher'; m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); root.add(m); o.stay(m, hub.x, hub.z, 1800); } }
+      { const K = kitPart('kuehlfaecher'), list: THREE.Matrix4[] = []; for (let k = c; k < to; k++) if ((k + no * 2) % 5 === 2) { const u = (k + no) % 2 ? 0.3 : -0.3, size = 0.42 + 0.12 * h2(k, 5); list.push(between(h, k, u * h.at[k].W, crown(u) + 1.7 - (K?.geometry.boundingBox?.min.y ?? 0) * size, size, (h2(k, 6) - 0.5) * 2)); } /* (its foot ends inside of the roof and does not hang into the hall) */ if (K && list.length) { const m = o.keep(new THREE.InstancedMesh(K.geometry, o.skins.solid, list.length)); list.forEach((q, i) => m.setMatrixAt(i, q)); m.name = 'kuehlfaecher'; m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); root.add(m); o.stay(m, hub.x, hub.z, 1800); } }
       for (const [g, mat, far, cast] of [[inner.done(), sweep, 1150, false], [shell.done(), outer, 4200, true]] as const) { if (!g) continue; const m = new THREE.Mesh(o.keep(g), mat); m.name = cast ? 'Hallenhülle' : 'Hallendach'; m.castShadow = cast; m.receiveShadow = true; root.add(m); o.stay(m, hub.x, hub.z, far); }
     }
     // the ceiling is solid, and every second arch carries a lamp that lights the racers (raceLights.ts looks for the name)
@@ -159,6 +165,14 @@ export function buildHalls(o: Out): void {
   });
   corridors(o, root, sweep);
   if (lampAt.length) { const g = o.keep(new THREE.BoxGeometry(2.6, 0.24, 0.9)), m = o.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.32, 1.05) })), l = o.keep(new THREE.InstancedMesh(g, m, lampAt.length)); l.name = 'vaultLamp'; lampAt.forEach((q, i) => l.setMatrixAt(i, q)); l.computeBoundingSphere(); root.add(l); }
+  const move = (t: number, eye?: THREE.Vector3) => { for (const c of cranes) if (t === 0 || !eye || (c.h.at[c.k].s.x - eye.x) ** 2 + (c.h.at[c.k].s.z - eye.z) ** 2 < 640 * 640) { slide(c, 0.82 * Math.sin(t * 0.12 + c.beat), 0.016 * Math.sin(t * 0.9 + c.beat * 3)); c.m.matrixWorldNeedsUpdate = true; } };
+  move(0); return move;
+}
+interface Crane { m: THREE.Mesh; h: Hall; k: number; x: number; y: number; beat: number }
+/** a capsule `f` modules away from the middle of its own, swinging by `swing` */
+function slide(c: Crane, f: number, swing: number) {
+  const g = c.k + 0.5 + f, k = Math.max(0, Math.min(c.h.at.length - 2, Math.floor(g))), a = c.h.at[k], b = c.h.at[k + 1], p = lat(a, c.x), q = lat(b, c.x), w = g - k, lean = (s: Station) => (s.yL + s.yR) / 2 + (s.yR - s.yL) / 2 * (c.x / s.W), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
+  c.m.matrix.makeBasis(new THREE.Vector3(dz / l, 0, -dx / l), UP, new THREE.Vector3(dx / l, 0, dz / l)).multiply(new THREE.Matrix4().makeRotationZ(swing)).setPosition(p[0] + dx * w, lean(a) + (lean(b) - lean(a)) * w + c.y, p[1] + dz * w);
 }
 /** The built tunnels between the halls are corridors: mains, a pipe and a line of light run along both walls, on the shoulder no racer reaches. */
 function corridors(o: Out, root: THREE.Group, skin: THREE.Material) {

@@ -28,7 +28,7 @@ import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
 import { landEdge } from './landEdge';
 import { groundUnder, landDrag, openView } from './openLand';
-import { roadClimb, roadSurfaceAt } from './trackBuilder';
+import { roadClimb, roadSurfaceAt, underRoof } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
@@ -837,7 +837,7 @@ export class Game {
     }
     for (const v of this.views) { // roof over the viewer (the player – in the intro the flying camera): fades rain, lens drops, rain audio
       const pl = v.pod, fly = this.state === 'intro', ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      v.cover += ((ps && ps.roof > 0 && (fly || !pl.upper) ? 1 : 0) - v.cover) * Math.min(1, dt * 5);
+      v.cover += ((underRoof(ps) && (fly || !pl.upper) ? 1 : 0) - v.cover) * Math.min(1, dt * 5);
     }
     this.particles.setAmbientFade(1 - this.cover);
     this.applyEnv(dt);
@@ -1000,7 +1000,7 @@ export class Game {
     }
     {
       const pl = this.player, ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      const enc = ps && (fly || !pl.upper) ? (ps.roof > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0;
+      const enc = ps && (fly || !pl.upper) ? (underRoof(ps) ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0;
       const axis = right.x * Math.cos(pl.yaw) - right.z * Math.sin(pl.yaw);
       const cross = Math.abs(pl.vel.x * Math.cos(pl.yaw) - pl.vel.z * Math.sin(pl.yaw));
       this.audio.setEnv(Math.max(pl.slideK ?? 0, Math.min(1, cross / 24)), enc,
@@ -1089,7 +1089,7 @@ export class Game {
       const pl = this.player, path = this.td.paths[pl.path], S = path.samples, n = Math.round(this.env.rain * 20 * this.wxQ * Math.min(1.2, this.particles.amount) * this.particles.rateScale + Math.random());
       for (let i = 0; i < n; i++) {
         let k = pl.idx - 3 + Math.floor(Math.random() * 46); k = path.closed ? ((k % S.length) + S.length) % S.length : Math.max(0, Math.min(S.length - 1, k));
-        const s = S[k]; if (s.gap || s.roof > 0) continue; const lat = (Math.random() * 2 - 1) * s.hw, x = s.x + s.rx * lat, z = s.z + s.rz * lat;
+        const s = S[k]; if (s.gap || underRoof(s)) continue; const lat = (Math.random() * 2 - 1) * s.hw, x = s.x + s.rx * lat, z = s.z + s.rz * lat;
         this.particles.splash(this.tmpV.set(x, roadSurfaceAt(path, k, x, z).y + 0.07, z), this.methaneSpray ?? undefined);
       }
       // … and on the engines of the own pod: along the top of each nacelle, from the nozzle forward
@@ -1196,7 +1196,7 @@ export class Game {
       const back = this.tmpV2;
       const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
-      const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
+      const rivalVis = p.isPlayer ? 1 : 0.32, roofed = underRoof(this.td.paths[p.path]?.samples[p.idx]);
       const methane = this.env.rain > 0.15 && !(roofed && !p.upper) && thrust > 0.02 ? this.methaneFlame : null;
       if (methane) this.tmpC.lerp(methane, 0.75 * thrust);
       for (let i = 0; i < v.exhaustLocal.length; i++) {
@@ -1248,7 +1248,7 @@ export class Game {
   private podWake(p: PodState, dist: number, sp: number) {
     if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2)) return;
     const smp = groundUnder(this.open, p)!;
-    const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(smp && smp.roof > 0 && !p.upper); // dry inside tunnels
+    const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(underRoof(smp) && !p.upper); // dry inside tunnels and halls
     const envP = podEnvelope(p.def), cyD = Math.cos(p.yaw), syD = Math.sin(p.yaw);
     const near = !p.isPlayer && dist < 24 ? 0.3 : 1, aD = (p.isPlayer ? 0.42 : 0.36) * near * this.dustAmt;
     this.tmpC.copy(this.dustCol).lerp(WHITE_C, 0.3); // a little lighter than the ground, otherwise the wake is invisible on its own surface

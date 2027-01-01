@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `0cc3f49bf1fa01c347fc64971e4562d548e7400a`
+**Last Successful Commit:** `825aaeb63566288325a7277210d39049086c4973`
 
 **Remote:** `origin`
 
@@ -209,7 +209,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-**2QF:** Sitzung 70 (Agent 9D). Der Auftraggeber schreibt am 01.01. in #60 zur Fassung von 9E: Ein Großteil der Strecke soll durch die Gefängnisstation laufen. In dieser Fassung lag nur rund ein Viertel der Runde unter Dach, vier Stollen und die Höhle waren in Fels geschnitten. Jetzt 66,9 %: 27 Hallen in vier Arten (`stationHalls.ts`), die vier Stollen sind Gänge der Station, Fels bleibt nur in der Erzkaverne. Zehn neue Bauteile aus Blender, eigene Entwürfe. Verlauf, Breite und Fahrwerte sind unverändert, in den Hallen liegt Deck statt Staub. [Bericht](docs/verlauf/2027-01-01-station-innen.md)
+**2QF:** Sitzung 70 (Agent 9D). Der Auftraggeber schreibt am 01.01. in #60 zur Fassung von 9E: Ein Großteil der Strecke soll durch die Gefängnisstation laufen. In dieser Fassung lag nur rund ein Viertel der Runde unter Dach, vier Stollen und die Höhle waren in Fels geschnitten. Jetzt 66,9 %: 27 Hallen in vier Arten (`stationHalls.ts`), die vier Stollen sind Gänge der Station, Fels bleibt nur in der Erzkaverne. Elf neue Bauteile aus Blender, eigene Entwürfe. Verlauf, Breite und Fahrwerte sind unverändert, in den Hallen liegt Deck statt Staub. [Bericht](docs/verlauf/2027-01-01-station-innen.md)
 
 **4D:** Sitzung 69 (Agent 9D). Nach einem Rennen blieb fast alles davon im Arbeitsspeicher: 585 MB Datenfelder nach dem Boonta-Kessel, 921 MB nach der zweiten Strecke, in Ultra bis 1,5 GB. Gehalten haben es der Testzugang `window.__podracer` und rund 15 Stellen in Three.js. Jetzt zerfällt die Szene nach dem Abbau (`render/letGo.ts`), Bausätze bleiben für zwei Welten, gestapelte Bodentexturen liegen nicht mehr doppelt: 214 und 362 MB, danach kein Wachstum. Der Grafikspeicher war schon vorher nach jedem Rennen frei. Ultra braucht 2,2 von 6 GB, Extrem 2,3 von 10 GB, deshalb keine komprimierten Texturen. Nebenbei behoben: falsche Tribüne in der Wüste nach einem Rennen am Riff. [Bericht](docs/verlauf/2027-01-01-speicher.md)
 
@@ -368,7 +368,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
-- `src/game/stationHalls.ts` (neu), `data.ts` (`halls`), `trackBuilder.ts` (Deck in Hallen), `courses/oovo.ts`, `courses/aquilaris.ts` (`swept`), `roadBank.ts` (`bare`), `world.ts`, `render/moonDeck.ts` (`liningSkin`), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (zehn Teile), `tools/ci/unit.ts` (drei neue Tests, ein angepasster): 2QF.
+- `src/game/stationHalls.ts` (neu), `data.ts` (`halls`), `trackBuilder.ts` (Deck in Hallen, `hall`, `underRoof`), `Game.ts` (fünf Abfragen), `courses/oovo.ts`, `courses/aquilaris.ts` (`swept`), `roadBank.ts` (`bare`), `world.ts`, `render/moonDeck.ts` (`liningSkin`), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (elf Teile), `tools/ci/unit.ts` (drei neue Tests, ein angepasster): 2QF.
 - `README.md`, `DESIGN.md`, `PLAN.PART2.md`, `docs/regeln/strecken.md`, `docs/verlauf/2027-01-01-station-innen.md`: 2QF.
 - `src/game/render/dynRes.ts` (`compare`, `savedBy`, `scale`), `Game.ts` (Anzeige), `tools/ci/unit.ts` (ein neuer Test): 4E, Beweis im direkten Wechsel.
 - `src/game/render/letGo.ts` (neu), `Game.ts` (zwei Aufrufe), `src/ui/RaceView.tsx`, `src/game/kits.ts` (`shelves`, `kitsKept`), `textures.ts` (`stackSets`), `bench.ts` (`cardMB`), `settings.ts` (`dynRes` an), `tools/harness/wechsel.mjs`, `halter.mjs` (neu), `tools/ci/unit.ts` (drei neue Tests): 4D.
@@ -529,7 +529,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T18:00Z | 2QF | `THIS` | `s70_gates.sh` auf der CPU-Sandbox | PENDING | Läuft nach dem Push. |
+| 2027-01-01T18:20Z | 2QF | `THIS` | `s70_gates.sh` auf der CPU-Sandbox | PENDING | Zweite Ausbaustufe: Kräne, Warnlichter, Raumklang. Läuft nach dem Push. |
+| 2027-01-01T18:05Z | 2QF | `825aaeb63566288325a7277210d39049086c4973` | `s70_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 605 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-01T17:50Z | 2QF | Arbeitsbaum | `parallel.mjs` (CPU-Sandbox) | FAIL | Zwei neue Tests: Nebenweg 4 lief bei 5270 durch ein Hallendach, Decke 20 cm zu niedrig. Beides behoben. |
 | 2027-01-01T15:24Z | 4D, 4E | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `s69_gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 602 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-01T15:33Z | 4D | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | `wechsel.mjs`, fünf Streckenwechsel im fertigen Spiel (GPU-Sandbox) | PASS | Datenfelder im Menü 214 → 360 → 372 → 440 → 435 → 360 MB, Grafikspeicher jedes Mal frei. Skriptspeicher 39 → 68 MB. |
 | 2027-01-01T15:37Z | 4D | `0cc3f49bf1fa01c347fc64971e4562d548e7400a` | Gegentest im fertigen Spiel: Rennen, Neustart, Hauptmenü, Hangar, nächstes Rennen (GPU-Sandbox) | PASS | Keine Meldung in der Konsole, Bilder angesehen. Abbruch mitten im Laden nicht geprüft. |
@@ -853,7 +855,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QF: Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station.
+- `THIS`: 2QF: Kapseln fahren am Kran, Warnlichter, Raumklang und kein Staub in den Hallen, Kühlfächer auf dem Dach.
+- **`825aaeb63566288325a7277210d39049086c4973`:** 2QF: Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station.
 - `abfb3e8cd8207adf3783b36acc95981061f6c7e7`: 4D, 4E: Quittung, Abnahme im Bericht. Nur Dokumente.
 - **`0cc3f49bf1fa01c347fc64971e4562d548e7400a`:** 4D: beendetes Rennen wird losgelassen, Kartenspeicher im Messstand; 4E: Standard an; Berichte, Plan, Übergabe.
 - `2d352a5eb8ed188ce9ceb17508387c58597535bd`: 4E: Regler beweist seinen Gewinn im direkten Wechsel; 4D: Bausätze je Welt, zwei bleiben im Speicher.

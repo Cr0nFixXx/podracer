@@ -20,7 +20,7 @@ Draußen ist man nur noch an Start und Ziel, Sprüngen, Kreuzungen, Gabelungen u
 | Halle | Was dort geschieht | Licht |
 |---|---|---|
 | Zellentrakt | fünf Reihen sechseckiger Kapseln, zwei Laufgänge, verglaste Kanzel der Wachen mit Scheinwerfern | warm |
-| Kapselhafen | sechseckige Schotte, an denen Kapseln andocken, einige offen mit Blick auf den Mond, Kapseln am Kran | kühl |
+| Kapselhafen | sechseckige Schotte, an denen Kapseln andocken, einige offen mit Blick auf den Mond, rote Warnlichter, Kapseln fahren am Kran | kühl |
 | Luftwerk | Säulen mit Algen, von denen der Block atmet | hell, leicht grün |
 | Umwälzwerk | Hauptleitungen, Verdichter, Ventile | bernstein |
 
@@ -28,7 +28,7 @@ Dazu Schotte mit der Blocknummer an jedem Hallenende, Oberlichter zum Sternenhim
 
 ![Kehre mit Ausblick, Luftwerk, Kapselhafen, Halle von außen, Dach, Einfahrt](2027-01-01-station-innen/orte.jpg)
 
-![Die zehn neuen Bauteile](2027-01-01-station-innen/teile.jpg)
+![Die neuen Bauteile, die Kranbahn kam danach dazu](2027-01-01-station-innen/teile.jpg)
 
 ## Wie es gebaut ist
 
@@ -37,6 +37,7 @@ Dazu Schotte mit der Blocknummer an jedem Hallenende, Oberlichter zum Sternenhim
 3. **Boden:** In Hallen liegt Deck statt Mondstaub, Felsrand und Staubwehen entfallen. **Verlauf, Breite und Fahrwerte sind unverändert**, nur der Untergrund hat dort jetzt die Haftung des Decks.
 4. **Licht:** Die Sonne erreicht die Hallen nur durch offene Schotte und Oberlichter. Die Lampen stecken im Stoff der Wände, dazu Lichtflecken auf der Bahn.
 5. **Decke:** fest, 27,6 m über dem Wandfuß.
+6. **Innenraum:** `Sample.hall` markiert die Hallen. Das Spiel gibt dort Hall wie im Tunnel, Staub und Regen bleiben draußen (`underRoof` in [trackBuilder.ts](../../src/game/trackBuilder.ts)).
 
 ## Bildzeit
 
@@ -57,12 +58,13 @@ Die Hallen verdecken die Landschaft dahinter.
 
 - **Nebenweg 4 lief bei 5270 durch das Dach einer Halle.** Ein neuer Modultest hat es gemeldet, die Planung prüft jetzt alle Wege.
 - **Gestauchte Wände:** In der engsten Kehre wären Module auf 18 % geschrumpft. Dort endet die Halle.
+- **Dach durchstoßen:** Der Fuß der Kühlfächer hing in die Halle. Sie stehen jetzt nach ihrer echten Unterkante.
 - **Weniger Bauten draußen:** Von 24 Zellentürmen stehen noch 9, für mehr ist kein Platz. Die Mindestzahlen im Test sind angepasst.
 
 ## Geprüft und nicht geprüft
 
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Drei neue Modultests (`Oovo IV: … (2QF)`).
-- **Gesehen:** 31 Standbilder bei Tag, drei mit der Einstellung Nacht und Sturm, alle auf der GPU-Sandbox in Ultra.
+- **Gesehen:** rund 40 Standbilder bei Tag, drei mit der Einstellung Nacht und Sturm, alle auf der GPU-Sandbox in Ultra.
 - **Geflogen** hat die Strecke ein Gegner in der Simulation, noch kein Mensch.
 - **Nicht geprüft:** Splitscreen, eine ganze Runde in Bewegung, eine RTX 4090.
 - Der **Henker-Sprint** ist unverändert. Er führt durch den Tagebau.
