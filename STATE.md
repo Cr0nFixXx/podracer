@@ -221,6 +221,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/cliffFace.ts`, `wallCrew.ts`: **Keine abgeschnittenen Wandenden mehr** (#48, „halbe Berge“). Ein Wandende tauchte nur in den Hang, wenn der näher als 30 m lag. Hohe Wände sind steiler als der Berg, oben liegt der Hang 50 bis 165 m zurück, dort blieb die Schnittkante stehen. Jetzt läuft jedes Ende als geschlossene Felsflanke bis in den Hang (`hillAt`), der Rand senkt sich auf die Höhe des Berges, lose Hänge überlappen ihre Nachbarn um 34 statt 12 m. `mendJoins` („verbundene“ Wände ohne Flanke) ist entfallen, dort lagen 176 der 188 Reste.
+- `tools/ci/enden.ts`: misst freie Schnittkanten im Blick des Fahrers je Strecke, mit Kameraangabe für die Prüfseite.
+- `tools/ci/unit.ts`: Eiswelt hat Blizzard statt Regen (Test war veraltet).
 - `src/game/render/gpu.ts`, `src/ui/NoGpu.tsx`, `src/main.tsx`: **Nur noch WebGPU** (#46, [0005](docs/adr/0005-nur-webgpu.md)). `openRenderer` ist der einzige Weg zu einem Renderer, fragt höhere Grenzen an (48 Texturen, 16 Speicherpuffer, 128 Byte je Bildpunkt) und startet nie WebGL2. Ohne WebGPU erscheint eine Hinweisseite. Schalter, `gfx.backend`, `splitLock` und `?webgl` der Prüfseiten sind weg. `showroom.ts` und `PodPreview.tsx` gehören Teil 3 und sind unverändert.
 - `src/game/render/herd.ts`, `courses/tide.ts`, `tools/ci/unit.ts`: Herden in voller Genauigkeit, Kleingruppen zusammengelegt, schwankende Teile bleiben in der Herde, Test dazu (Issue #56).
 - `src/game/bench.ts`, `render/chain.ts`: Der Messlauf nennt die Materialien, deren Shader erst während der Fahrt entstehen.

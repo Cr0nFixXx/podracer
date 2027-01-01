@@ -5646,7 +5646,8 @@ test('methane: on Malastare rain and storm are methane – named so and flagged 
   for (const wx of ['clear', 'fog'] as WeatherKind[]) { const r = resolveEnvironment(THEMES.malastare, 'day', wx); ok(!r.fx.methane && r.fx.rain === 0, `Malastare ${wx}: no rain expected`); }
   ok(resolveEnvironment(THEMES.malastare, 'auto', 'auto').build.methane, 'the standard weather of Malastare should be methane rain');
   for (const wx of ['front', 'clearing', 'changing'] as WeatherKind[]) ok(resolveEnvironment(THEMES.malastare, 'auto', wx).build.methane, `Malastare ${wx}: built without methane`);
-  for (const id of ['jungle', 'aquilaris', 'crystal']) { const r = resolveEnvironment(THEMES[id], 'day', 'storm'); ok(!r.fx.methane && !r.build.methane, `${id}: its rain is methane`); ok(weatherOptionsFor(id).some(o => o[1] === 'Regen'), `${id} lost its rain`); }
+  ok(!weatherOptionsFor('crystal').some(o => o[1] === 'Regen' || o[1] === 'Gewitter') && weatherOptionsFor('crystal').some(o => o[1] === 'Blizzard'), 'the ice world has snow and no rain (plan step 2R)');
+  for (const id of ['jungle', 'aquilaris']) { const r = resolveEnvironment(THEMES[id], 'day', 'storm'); ok(!r.fx.methane && !r.build.methane, `${id}: its rain is methane`); ok(weatherOptionsFor(id).some(o => o[1] === 'Regen'), `${id} lost its rain`); }
 });
 test('methane: the rain is flammable – the boost heats 12 % faster than in clear weather (water rain: 10 % slower); the grip is that of rain', () => {
   for (const d of [0, 0.3, 1]) {
