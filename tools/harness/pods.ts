@@ -18,7 +18,7 @@ import { makeSky } from '../../src/game/sky';
 import { seatCamera } from '../../src/game/playerView';
 import type { JetVolume } from '../../src/game/render/exhaust';
 import { PodJets, type PodJetInfo } from '../../src/game/podJets';
-import { jetSpec } from '../../src/game/podJet';
+import { JET_LANCE, jetSpec } from '../../src/game/podJet';
 import { openRenderer } from '../../src/game/render/gpu';
 const W = 1280, H = 720;
 const r = await openRenderer({ antialias: true });
@@ -280,7 +280,13 @@ win.jetEye = async (idx: number) => {
     const g = first.geometry; g.computeBoundingBox(); const radius = Math.max(g.boundingBox!.max.x, g.boundingBox!.max.y);
     const pinch = pod.drive.bank(exit.x < 0 ? -1 : 1).pinch, style = lay.engines[i].spec.style;
     const v = eye.clone().sub(exit), along = v.dot(axis), lateral = v.clone().addScaledVector(axis, -along).length();
-    const at = (boost: number) => { const sp = jetSpec(style, radius, 1, boost, pinch); return { length: +sp.length.toFixed(2), rMax: +sp.rMax.toFixed(2), margin: +Math.max(lateral - sp.rMax, along - sp.length, -along).toFixed(2) }; };
+    // 3D-2b-3-5e-3: with the boost lance the hull ends at `max(length, lanceLen)` (as `jetHull`); `lance` = its length, `lanceR` = the radius where its density has fallen to 1 %
+    // (exp(-q (r / r0)^2) = 0,01), `tip` = distance eye to the tip of the lance, `near` = distance eye to the nearest point of the lance axis (inside the lance when below `lanceR`).
+    const at = (boost: number) => {
+      const sp = jetSpec(style, radius, 1, boost, pinch), end = Math.max(sp.length, sp.lanceLen > 0 ? sp.lanceLen : 0), a = Math.min(Math.max(along, 0), sp.lanceLen);
+      return { length: +sp.length.toFixed(2), rMax: +sp.rMax.toFixed(2), margin: +Math.max(lateral - sp.rMax, along - end, -along).toFixed(2), lance: +sp.lanceLen.toFixed(2),
+        lanceR: +(sp.r0 * Math.sqrt(Math.log(100) / JET_LANCE.q)).toFixed(2), tip: +Math.hypot(lateral, along - sp.lanceLen).toFixed(2), near: +Math.hypot(lateral, along - a).toFixed(2) };
+    };
     engines.push({ i, style, radius: +radius.toFixed(3), along: +along.toFixed(2), lateral: +lateral.toFixed(2), run: at(0), boost: at(1) });
   }
   return JSON.stringify({ id: def.id, idx, engines });
