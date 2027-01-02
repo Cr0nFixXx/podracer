@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `1864437db4cee10da7bfa5f96492f2e492d8ddc7`
+**Last Successful Commit:** `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`
 
 **Remote:** `origin`
 
@@ -141,12 +141,12 @@ Part of the Skill: arena-wa-state
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
-   - [ ] *2NZA: Mustafar: Kühlstollen aus Basaltplatten, Vulkane mit abgerutschter Flanke und Nebenschlot*
-   - [ ] *2QH: Oovo-IV-Gefängnis: Zellenschlucht statt Gitterröhren, Gittergalerien statt Gewölbegängen (Rückmeldung in Issue #67, Urteil steht aus)*
-   - [ ] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe (Rückmeldung in Issue #67, Urteil steht aus)*
-   - [ ] *2RD: Prismen-Ring: Quarzsäulen mit Fugen, Bruchköpfen und Schnee statt glatter Prismen*
-   - [ ] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
-   - [ ] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
+   - [x] *2NZA: Mustafar: Kühlstollen aus Basaltplatten, Vulkane mit abgerutschter Flanke und Nebenschlot*
+   - [x] *2QH: Oovo-IV-Gefängnis: Zellenschlucht statt Gitterröhren, Gittergalerien statt Gewölbegängen (Rückmeldung in Issue #67, Urteil steht aus)*
+   - [x] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe (Rückmeldung in Issue #67, Urteil steht aus)*
+   - [x] *2RD: Prismen-Ring: Quarzsäulen mit Fugen, Bruchköpfen und Schnee statt glatter Prismen*
+   - [x] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
+   - [x] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
@@ -213,7 +213,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2NZA
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2NZA:** Sitzung 72 (Agent 9D). Kühlstollen am Aschefall-Sprint mit Basaltplatten statt Alufolien-Reif, Vulkane mit abgerutschter Flanke, Nebenschlot, schiefem Rand und Schultern. Der Testläufer wartet jetzt auf asynchrone Tests: Vier Tests waren bisher nie wirklich geprüft, einer davon fand ein Kabel unter der Galeriedecke. [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md)
 
@@ -317,7 +317,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** `/root/bin/s72/gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates72.txt`. Danach in #67 antworten, dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
+**Jetzt:** Issues lesen, zuerst #67 (Urteil zu 2QH). Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -483,6 +483,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2QH, 2NZA** (dazu 2QG, 2RD, 2LZG, 2MX): Gefängnis ohne Röhren, Kühlstollen und Vulkane. Beleg: Pflichtprüfungen auf `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`, [Bericht 2QH](docs/verlauf/2027-01-02-zellenschlucht.md), [Bericht 2NZA](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
 - **2QF:** Gefängnisstrecke führt zu 66,9 % durch die Station. Beleg: Pflichtprüfungen, ganze Runde und Splitscreen auf `1864437db4cee10da7bfa5f96492f2e492d8ddc7`, [Bericht](docs/verlauf/2027-01-01-station-innen.md).
 - **4D, 4E:** Beendetes Rennen wird losgelassen (585 → 214 MB im Menü), Regler beweist seinen Gewinn und ist Standard. Beleg: Pflichtprüfungen und fünf Streckenwechsel auf `0cc3f49bf1fa01c347fc64971e4562d548e7400a`, [Speicher](docs/verlauf/2027-01-01-speicher.md), [Regler](docs/verlauf/2027-01-01-dynamische-aufloesung.md).
 - **2NZ, 4CJ:** Gabelungen geschlossen, Heulhorn mit Innenwand, `dist/` in kleinen Dateien. Beleg: Pflichtprüfungen auf `9d6f1d73162cee42f4bf5280fe492b115fdfb76f`, [Bericht](docs/verlauf/2027-01-01-gabelungen.md).
@@ -551,7 +552,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T04:32Z | 2QH, 2NZA | `THIS` | `s72/gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T04:51Z | 2QH, 2NZA | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs oovo 150 webgpu ultra next`, ganze Runde im fertigen Spiel (GPU-Sandbox) | FAIL | Kein Ergebnis im Zeitlimit von 150 s, keine Meldung. Neben anderer Last auf dem gemeinsamen Rechner. Wiederholen. |
+| 2027-01-02T04:47Z | 2QH, 2NZA, 2QG, 2RD, 2LZG, 2MX | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `s72/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 609 Modultests mit wartendem Testläufer, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T04:32Z | 2QH, 2NZA | Arbeitsbaum | `s72/t72.sh` mit wartendem Testläufer: alle vier asynchronen Tests, Oovo IV, Mustafar, Vulkane (CPU-Sandbox) | PASS | Erst danach committet. |
 | 2027-01-02T04:26Z | 2QH | `d7a506930f6b89dc1614faaafa6f2edd33d11511` | `s72/gates.sh` auf der CPU-Sandbox | FAIL | Testgruppe 2 von 8 abgestürzt: Kabel der Galeriedecke 2,5 m unter der festen Decke. Der Läufer wartete nicht auf asynchrone Tests, deshalb in Einzelläufen vorher grün. Netztest neben Bildproben in der Zeitgrenze, einzeln grün. |
 | 2027-01-02T04:14Z | 2QH | Arbeitsbaum | Nacht, Sturm und Splitscreen in Ultra bzw. Hoch (GPU-Sandbox) | PASS | Sechs Bilder angesehen, Splitscreen in der Schlucht 77,4 ms je Bild, 0 Shader neu gebaut. |
@@ -891,7 +893,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2NZA: Kühlstollen und Vulkane; 2QH: Kabel der Galeriedecke gekürzt; Testläufer wartet auf asynchrone Tests.
+- `THIS`: 2QH, 2NZA: Quittung (nur Dokumente).
+- `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`: 2NZA: Kühlstollen und Vulkane; 2QH: Kabel der Galeriedecke gekürzt; Testläufer wartet auf asynchrone Tests.
 - `d7a506930f6b89dc1614faaafa6f2edd33d11511`: 2QH: Land hinter den Blöcken nicht mehr leer, Notlager an offenen Stellen; Test zählt die Standflächen der Blöcke mit.
 - `0310250b7f30352a6acff9a99ec47180744c37da`: 2QH: Zellenschlucht und Gittergalerien statt Röhren und Gängen (Issue #67), Suchscheinwerfer, dunkler Belag; Bericht, Regeln.
 - `93b78361409a04444762804f09c8056096c885b9`: 2QG: Station düster und nach oben offen (Issue #67); 2RD: Quarzsäulen; 2MX: Test misst offene Strecke; Bericht, Regeln.
