@@ -719,6 +719,8 @@ export function buildTrack(def: TrackDef): TrackData {
       const co = closestMain(outX, outZ);
       if (co.d < co.q.hw - 0.5) { if (side > 0) s.openR = true; else s.openL = true; }
     }
+    // (an opening of one sample is no mouth, the edge only brushes the main road there: two metres of rail were missing at the end of two arms of the Boonta-Kessel)
+    for (const f of ['openL', 'openR'] as const) for (let k = 1; k < ss.length - 1; k++) if (ss[k][f] && !ss[k - 1][f] && !ss[k + 1][f]) ss[k][f] = false;
   };
 
   // shortcuts

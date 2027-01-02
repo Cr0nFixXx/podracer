@@ -3048,6 +3048,9 @@ test('glades: the rock that is drawn stands behind the border of the open land �
     ok(looks > 60, `${id}: only ${looks} looks`); ok(deep <= looks * 0.02 && most < 3, `${id}: rock stands in the open land at ${deep} of ${looks} places, up to ${most.toFixed(1)} m (${where})`);
   }
 });
+test('borders: no side of a road is open for less than ten metres – a hole in a rail, not a mouth', () => {
+  for (const t of TRACKS) trackOf(t.id).paths.forEach((p, k) => { const S = p.samples; for (const f of ['openL', 'openR'] as const) for (let i = 1; i < S.length - 1; i++) { if (!S[i][f] || S[i - 1][f]) continue; let e = i; while (e < S.length && S[e][f]) e++; ok(e >= S.length || e - i >= 5, `${t.id} path ${k}: ${f} at ${i} for ${(e - i) * 2} m only`); i = e; } });
+});
 test('open sections: a rock border is solid – a pod that flies above its top is only pushed back', () => {
   const [wallLow, fieldLow] = intoBorder(0), [wallHigh, fieldHigh] = intoBorder(9);
   ok(wallLow >= 1 && fieldLow === 0, `at hover height: ${wallLow} wall hits, ${fieldLow} field contacts – expected a wall hit`);

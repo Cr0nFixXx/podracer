@@ -145,9 +145,7 @@ Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand
 
 ### NEXT STEP
 
-`/root/v82/laps2.log` auswerten (GPU-Sandbox): `jungle`, `malastare`, `crystal`, `reef` nacheinander auf `1e2c021`, danach `frost` mit `WHY=1`, weil dort 21 Shader während der Fahrt entstanden. Dann die Ansichten von `jungle`, Speicherbudget, Bericht. Antworten des Auftraggebers in #50, #60 und #66 lesen.
-
-**Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
+`/root/v82/laps2.log` auswerten (GPU-Sandbox): `jungle`, `malastare`, `crystal`, `reef` nacheinander auf `1e2c021`, danach `frost` mit `WHY=1`, weil dort 21 Shader während der Fahrt entstanden. Dann die Ansichten von `jungle`, Speicherbudget, Bericht. Antworten des Auftraggebers in #50, #60, #66 und #68 lesen.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -161,6 +159,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/trackBuilder.ts`, `tools/ci/unit.ts`: Bande an zwei Einmündungen des Boonta-Kessels geschlossen (je 2 m), Test gegen Löcher in Banden auf allen Strecken.
 - `docs/verlauf/2027-01-02-freies-land.md`, `docs/regeln/strecken.md`, `CONTEXT.md`: Bericht, Regeln zum offenen Land, Begriffe der neuen Welten (2OA, 2S).
 - `src/game/cliffFace.ts`, `riverCourse.ts` (`flown`): Felswände, Halden, lose Felsflächen und auslaufende Wandenden lassen das Land frei, über dem Racer fliegen (2OA, #39).
 - `src/game/riverCourse.ts` (`CALM`): keine Häuser auf den letzten 720 m vor einer Gabelung, damit kein Gegner seine Linie verlässt.
@@ -240,6 +239,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-02T06:07Z | 2S | `THIS` | gates.sh (CPU-Sandbox) | PENDING | |
+| 2027-01-02T06:06Z | 2S | `THIS` | ONLY= `borders: no side`, `alts:`, `rail`, `forks`, `open sections` | PASS | 34 Tests. Kein Streckenrand ist kürzer als 10 m offen, alle Gegner kommen ohne Wandkontakt durch die Einmündungen. |
 | 2027-01-02T05:59Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | `seeds.sh 948e518 1e2c0219`: Gegnertempo mit je acht festen Startwerten, 110 s (CPU-Sandbox) | PASS | `jungle` 121,3 auf 120,9 m/s (−0,3 %), `canopy` 118,5 auf 117,1 m/s (−1,2 %), erlaubt 3 %. Der Gesamtlauf allein taugt dafür nicht: Unveränderte Strecken schwanken dort bis 6,3 %, weil alle einen Zufallsstrom teilen. |
 | 2027-01-02T05:53Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 524 Modultests, HTTP 200. |
 | 2027-01-02T05:50Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | ONLY= `glades:`, `breakage:`, `alts:`, `canyons` | PASS | Fels im befahrbaren Land an 0 von 484 (`jungle`) und 0 von 361 Stellen (`canopy`), alle Gegner ohne Wandkontakt in die Nebenwege. |
@@ -310,7 +311,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OA: Bericht zum freien Land, Regeln und Begriffe der umgebauten Welten.
+- **`THIS`:** 2S: Löcher in zwei Banden des Boonta-Kessels geschlossen.
+- **`628d83c0f6b85d74f61bdf74b3b206103a1ad875`:** 2OA: Bericht zum freien Land, Regeln und Begriffe der umgebauten Welten.
 - **`1e2c0219908c3f42c8d2d077b980a12bb58a7d36`:** 2OA: Kein Fels mehr im befahrbaren Land, keine Häuser vor Gabelungen (Issue #39).
 - **`ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1`:** 2OA: Zerstörbare Häuser, Gestelle und Fahnen in den Lichtungen (Issue #39, Zwischenstand).
 - **`9945fb72643563b453e6a5b52d18069d45189c0b`:** 2OA: Felsgrenze statt unsichtbarem Feld an Lichtungen und Flüssen (Issue #39, Zwischenstand).
