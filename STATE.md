@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 71
+**Session Number:** 72
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -141,6 +141,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
+   - [ ] *2QH: Oovo-IV-Gefängnis: Zellenschlucht statt Gitterröhren, Gittergalerien statt Gewölbegängen (Rückmeldung in Issue #67, Urteil steht aus)*
    - [ ] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe (Rückmeldung in Issue #67, Urteil steht aus)*
    - [ ] *2RD: Prismen-Ring: Quarzsäulen mit Fugen, Bruchköpfen und Schnee statt glatter Prismen*
    - [ ] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
@@ -209,9 +210,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2QG
+**Step:** 2QH
 
 **Status:** `PENDING_CHECKS`
+
+**2QH:** Sitzung 72 (Agent 9D). Zweiter Teil der Rückmeldung aus #67 („zu freundlich“, „zu tunnelhaft“). Die zwei Gitterröhren (2,2 km) sind Schluchten zwischen 64 m hohen Zellenblöcken, oben offen. Die vier Gänge (1,5 km) sind Galerien: eine Seite Isolationszellen, die andere Stäbe mit dem Mond dahinter, Nischen mit Fangnetz, Tore mit Fallgitter. Suchscheinwerfer, dunklerer und matterer Belag, Hallenlampen halbiert, mehr Schächte in Hafen und Umwälzwerk. Elf Bauteile aus Blender, eigene Entwürfe (`cellWard.ts`). Verlauf und Kollision unverändert. Langsamste Stelle 46,3 → 39,8 ms, Galerien 1 bis 7 ms teurer. Offen: Nacht, Sturm, Splitscreen. [Bericht](docs/verlauf/2027-01-02-zellenschlucht.md)
 
 **2QG:** Sitzung 71 (Agent 9D). Der Auftraggeber schreibt am 01.01. um 19:36 in #67: „Das sieht noch zu freundlich aus. mehr düstere atmosphere. Die Strukturen sind zu tunnelhaft.“ Über 64 % der Hallenlänge ersetzt ein Trägerrost auf der festen Decke das Gewölbe, darüber steigt ein Schacht mit drei weiteren Zellengalerien auf. Lampen auf ein Viertel, dunkler Stahl, rote Warnlichter, einzelne Lichtkegel. Bildzeit an vier Stellen 1 bis 5 ms besser. Offen: die Gänge und Röhren zwischen den Hallen. **2RD:** Quarzsäulen des Prismen-Rings neu geformt. [Bericht](docs/verlauf/2027-01-01-station-duester.md)
 
@@ -311,7 +314,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** `/root/bin/s71_gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates71.txt`. Danach Issues lesen, zuerst #67. Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den Gängen der Station (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
+**Jetzt:** `/root/bin/s72/gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates72.txt`. Danach in #67 antworten, dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit dem Kühlstollen am Aschefall-Sprint (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -376,6 +379,8 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/cellWard.ts` (neu), `stationHalls.ts` (Exporte, `LAMP`, `SHAFTS`, Gangleitungen entfernt), `world.ts` (Gänge ohne Gewölbe und Erdwall, keine Gitterröhre), `courses/oovo.ts`, `courses/aquilaris.ts` (keine Spanten dort), `render/moonDeck.ts` (Belag dunkler und matter), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (elf Teile), `tools/ci/unit.ts` (zwei neue Tests): 2QH.
+- `docs/verlauf/2027-01-02-zellenschlucht.md` mit zwei Bögen, `docs/regeln/strecken.md`, `PLAN.PART2.md`, `TODO.md`, `HANDOFF.md`: 2QH.
 - `src/game/stationHalls.ts` (`shaftsOf`, `shaft`, `alarms`, `beams`, `LAMP`, `hallPools`), `world.ts` (Licht der Gänge), `tools/ci/unit.ts` (ein neuer Test): 2QG. `tools/blender/ilum.py` (`saeule`, `saeulenwand`), `src/assets/kits/ilum.json`: 2RD. `docs/verlauf/2027-01-01-station-duester.md` mit drei Bögen.
 - `src/game/render/glacier.ts` (`oldIce`, `glacierVault`, `coldFace`), `terrainMaterial.ts` (Relief der Eiswände): 2LZG.
 - `tools/blender/malastare.py` (sechs Teile), `src/assets/kits/malastare.json`, `src/game/courses/malastare.ts` (Plan, `LIFT`, `FAR`), `courses/aquilaris.ts` (`footOf`), `tools/ci/malorte.ts` (neu), `tools/ci/unit.ts` (ein neuer Test): 2MX.
@@ -542,7 +547,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T20:55Z | 2LZG, 2MX, 2QG, 2RD | `THIS` | `s71_gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T03:52Z | 2QH | `THIS` | `s72/gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T03:52Z | 2QH | Arbeitsbaum | `s72/t72.sh`: sieben Modultests zu Oovo IV (CPU-Sandbox) | PASS | Sechs grün, darunter beide neuen. Der siebte zählte acht freistehende Wabentürme, jetzt stehen dort Blöcke: Mindestzahl auf drei gesetzt. |
+| 2027-01-02T03:48Z | 2QH | Arbeitsbaum | `parallel.mjs` auf einem Zwischenstand (CPU-Sandbox) | FAIL | 607 von 608 Modultests, Strecken, Pods und Netz grün, derselbe Zähler. |
+| 2027-01-01T20:47Z | 2LZG, 2MX, 2QG, 2RD | `93b78361409a04444762804f09c8056096c885b9` | `s71_gates.sh` auf der CPU-Sandbox | FAIL | 607 von 607 Modultests, alle Strecken, beide Bauten grün. Der Netztest lief neben anderen Läufen in seine 40 s, einzeln danach grün (3 s). Wird mit 2QH wiederholt. |
 | 2027-01-01T20:43Z | 2QG, 2RD | Arbeitsbaum | `t71.sh`: Oovo IV, Ilum, kits, Baroonda, Methan-Derby (CPU-Sandbox) | PASS | 22 Modultests, darunter der neue zu den Schächten. |
 | 2027-01-01T20:30Z | 2LZG, 2MX | `3ac17755186c12f5b0b5cb9ae036ea88ff382fc7` | `s71_gates.sh` auf der CPU-Sandbox | FAIL | Ein Modultest von 606: der neue zum Methan-Derby zählte die Gaskaverne als offene Strecke (1.264 m ohne Wahrzeichen). Test misst jetzt nur offene Strecke. Übrige drei Prüfungen grün. |
 | 2027-01-01T20:13Z | 2MX | Arbeitsbaum | `t71.sh`, acht Gruppen verwandter Modultests (CPU-Sandbox) | FAIL | Sieben grün, der neue Test lud den Bausatz nicht. Behoben. |
@@ -875,7 +883,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QG: Station düster und nach oben offen (Issue #67); 2RD: Quarzsäulen; 2MX: Test misst offene Strecke; Bericht, Regeln.
+- `THIS`: 2QH: Zellenschlucht und Gittergalerien statt Röhren und Gängen (Issue #67), Suchscheinwerfer, dunkler Belag; Bericht, Regeln.
+- `93b78361409a04444762804f09c8056096c885b9`: 2QG: Station düster und nach oben offen (Issue #67); 2RD: Quarzsäulen; 2MX: Test misst offene Strecke; Bericht, Regeln.
 - `3ac17755186c12f5b0b5cb9ae036ea88ff382fc7`: 2LZG: Eis mit Lagen und Klüften; 2MX: Methan-Derby mit 36 großen Orten, Schlammwände neu, ein Modultest, Bericht, Regeln.
 - `fc2c20c1ac7590ad6f4c5203cb949ff1dee75f50`: 2QF: Quittung, Runde und Splitscreen im Bericht, Issue #67. Nur Dokumente.
 - **`1864437db4cee10da7bfa5f96492f2e492d8ddc7`:** 2QF: Kapseln fahren am Kran, Warnlichter, Raumklang und kein Staub in den Hallen, Kühlfächer auf dem Dach.

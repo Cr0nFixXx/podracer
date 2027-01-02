@@ -40,7 +40,7 @@ export function sinterPan(P: N, across: N, half: number, along: N, ground = fals
   // ---- every forty metres a bar of steel across: the ground works in heat and cold
   const bar = float(20).sub(abs(fract(way.div(40)).sub(0.5)).mul(40)), steel = smoothstep(0.34, 0.3, bar).mul(road), slot = smoothstep(0.075, 0.045, bar).mul(road), bolt = smoothstep(0.075, 0.05, max(abs(fract(lat.div(1.3)).sub(0.5).mul(1.3)), abs(bar.sub(0.2)))).mul(near), scuff = steel.mul(oneMinus(dust.mul(0.7)));
   col = mix(col, mix(vec3(0.15, 0.155, 0.165), vec3(0.3, 0.19, 0.055), smoothstep(0.5, 0.52, fract(lat.div(2.6))).mul(smoothstep(0.42, 0.6, mid.g))), scuff); col = mix(col, vec3(0.05), slot.mul(0.9)); col = mix(col, vec3(0.3), bolt.mul(scuff)); rough = mix(rough, float(0.5), scuff);
-  return { col, tilt, rough: clamp(rough, 0.3, 1), metal: scuff.mul(0.55).mul(oneMinus(slot)) };
+  return { col: ground ? col : col.mul(0.66) /* (2QH: the sun on it was the friendliest thing in the prison, and the glass threw it back like a mirror) */, tilt, rough: ground ? clamp(rough, 0.3, 1) : clamp(rough.mul(0.55).add(0.42), 0.5, 1), metal: scuff.mul(0.55).mul(oneMinus(slot)) };
 }
 
 /** the floor of the pit */

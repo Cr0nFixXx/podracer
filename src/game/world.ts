@@ -59,7 +59,8 @@ import { addPrison, type Prison } from './prison';
 import { drawnTops, forkMarks, forkPart, turnMarks } from './forkMarks';
 import { turnGuides } from './turnGuides';
 import { addDetention, detentionLayout } from './detention';
-import { hallSpots, insideHall } from './stationHalls';
+import { openWard, wardSpots } from './cellWard';
+import { insideHall } from './stationHalls';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
@@ -229,7 +230,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
   await texturesOrdered(); progress(0.12, 'Forme Landschaft …'); await yield_(); const known = await recallLand(td, theme), field = courseLand(td, makeTerrainField(td, theme, terrainCell(gfx.geometry))); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
-  const campus = detentionLayout(td), rooms = hallSpots(td); // (2QF: the halls of the station the road runs through)
+  const campus = detentionLayout(td), rooms = wardSpots(td); // (2QF, 2QH: the halls of the station the road runs through, and the blocks beside it)
   if (campus.length) {
     const clear = field.roadClear;
     field.roadClear = (x,z,r,margin) => clear(x,z,r,margin) &&
@@ -810,7 +811,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
     // ---- high-clearance tunnels, underwater tubes, underpasses & widened/branching caverns ----
     buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt, builds, geoQ);
-    if (td.def.theme === 'oovo') buildZeroGTubes(path, group, wallMat, abutmentMetal, disposables, theme, onMoon(td) && core ? latticeSkin(onPit(td)) : null);
+    if (td.def.theme === 'oovo' && !(path === td.main && openWard(td)) /* (2QH: a canyon between blocks of cells instead, cellWard.ts) */) buildZeroGTubes(path, group, wallMat, abutmentMetal, disposables, theme, onMoon(td) && core ? latticeSkin(onPit(td)) : null);
   }
   progress(0.5, 'Baue Brücken & Gabelungen …'); await yield_();
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
@@ -1690,7 +1691,7 @@ function buildTunnel(
 
   for (const [ra, rb] of runs) {
     const kind = S[ra].tun ?? 1, sea = kind === 2, cave = kind === 3, underP = kind === 4;
-    const hasDeck = !sea && !underP && !path.isCave, mineRun = cave && !!mine;
+    const hasDeck = !sea && !underP && !path.isCave, mineRun = cave && !!mine, bare = kind === 1 && path === td.main && openWard(td); // (2QH: a gallery of bars and cells stands here, cellWard.ts. Only the deck is left, no vault, no bank of earth, no head wall)
     const amp = cave ? 2.6 : (sea || underP) ? 0 : 1.3;
     const sh = cave ? caveShell : shell, bm = cave ? caveBerm : berm, step = cave ? 1 : 2;
     // Light that the tube's own lamps and glow veins throw on a point of its cross-section (`lat` m beside the centre line, `up` m
@@ -1755,7 +1756,7 @@ function buildTunnel(
         put(sh, s, ax * (Wd + nz), ay * (H + nz) + yBase, s.s / 15, a / segA * vPer, litAt(i, ax * (Wd + nz), ay * (H + nz) + yBase));
       }
       const before = from; from = i;
-      if (pRing >= 0) for (let a = 0; a < segA; a++) {
+      if (pRing >= 0 && !bare) for (let a = 0; a < segA; a++) {
         if (holes.length && openAt(holes, before, i, (TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2 * Wd)) continue;
         const p0 = pRing + a, p1 = ring + a;
         (pUnder && under && (winSeg[a] || (pDome && dome && domeSeg[a])) ? winInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
@@ -1845,7 +1846,7 @@ function buildTunnel(
           const yF = bermFootUp(s, sd * fw);
           for (let c = 0; c <= NB; c++) { const f = c / NB; put(bm, s, sd * (dw + (fw - dw) * f), D + (yF - D) * f, s.s / 18, 1.4 * (1 - f)); }
         }
-        if (pBerm >= 0) for (let side = 0; side < 2; side++) for (let c = 0; c < NB; c++) {
+        if (pBerm >= 0 && !bare) for (let side = 0; side < 2; side++) for (let c = 0; c < NB; c++) {
           const a = pBerm + side * (NB + 1) + c, b = rb2 + side * (NB + 1) + c;
           if (side === 0) bm.ind.push(a, b, a + 1, a + 1, b, b + 1); else bm.ind.push(a, a + 1, b, a + 1, b + 1, b);
         }
@@ -1874,7 +1875,7 @@ function buildTunnel(
       }
     }
     // Portal arch frames + grounded headwalls (skipped on underground cave-branch junctions which open directly into the main cave!)
-    if (!path.isCave) for (const e of [ra, rb]) {
+    if (!path.isCave && !bare) for (const e of [ra, rb]) {
       const s = S[e], H = s.roof - 1.5, Wd = s.hw + TUNNEL_SHOULDER, D = s.roof + DECK;
       const dw = sea ? Wd + 11 : Math.max(s.hw + 1.5, Wd - 1.2), fw = sea ? dw : dw + (underP ? 10 + D * 0.4 : 12 + D * 0.5);
       mouths.push({ s, R: Wd + 0.9, H: H + 1.1 });

@@ -738,10 +738,207 @@ def kranbahn():
     for z in (-6, -2, 2, 6): w.box(4.2, .34, .4, 0, 1.34, z, 'druck', .05); [w.beam((x, 1.4, z), (x * 1.25, 3.1, z), .16, .16, 'druck', .02) for x in (-1.9, 1.9)]
     w.tube([(.55, .62, -8), (.55, .62, 8)], .07, 'signal', 6); [w.box(.5, .2, .16, .8, .74, -7 + i * 2, 'druck', .02) for i in range(8)]; return w
 
+# ---------------------------------------------------------------- Zellenschlucht und Gittergalerien (2QH, 02.01.2027)
+# Statt der Gitterroehren: Die Bahn schwebt zwischen zwei Zellenbloecken, oben offen. Statt der Gewoelbegaenge: auf einer Seite Isolationszellen, auf der anderen schwere Staebe.
+# Module von 16 m wie oben: x = 0 ist die Vorderkante, +x zeigt zur Bahn, y = 0 ist die Hoehe der Bahn. Gesetzt von src/game/cellWard.ts. Eigene Entwuerfe.
+def kleinwabe(w, x, y, z, r, L, m, an):
+    """Zelle in den oberen Reihen: nur Koerper, Rahmen und Schlitz, dort zaehlt der Umriss."""
+    w.at(x, y, z); w.loft([six(0, r, .96), six(L, r, .96), six(L, r, .78), six(L - .5, r, .74)], m, 0, 0, (False, True)); w.box(.16, r * .2, r * .9, L - .44, r * .24, 0, 'zelllicht' if an else 'scheibe', 0); w.pop()
+
+
+def gesims(w, y, tief=3.0, dick=1.3, rohr=True):
+    """Umlaufender Wehrgang zwischen zwei Zellenfeldern: Kasten, Konsolen, Gelaender, Leitungen darunter."""
+    w.box(tief + 2, dick, 16, tief / 2 - 1, y, 0, 'blech3', .12); w.box(.3, .5, 16, tief + .1, y - .2, 0, 'druck', .05)
+    for z in (-6, -2, 2, 6): w.beam((-.6, y - 3.4, z), (tief * .86, y - .6, z), .3, .5, 'druck'); w.beam((tief - .1, y + .6, z), (tief - .1, y + 1.9, z), .09, .09, 'blech3', 0)
+    for h in (1.25, 1.9): w.tube([(tief - .1, y + h, -8), (tief - .1, y + h, 8)], .06, 'blech3', 5)
+    if rohr: [w.tube([(x, y - q, -8), (x, y - q, 8)], r, m, 8) for x, q, r, m in ((.9, 1.3, .34, 'blech2'), (1.7, 1.15, .2, 'druck'), (.2, 1.5, .22, 'signal'))]
+
+
+def blockfront():
+    """Zellenblock an der Schlucht: unten drei Reihen ausgeformter Waben, darueber zwei Felder, die sich nach oben verengen. Tiefe Pfeiler, Wehrgaenge, Fallrohre."""
+    w = Work(4241); R = w.r; w.box(1.2, 78, 16, -6.2, 25, 0, 'innen', .1); w.box(6.5, 15, 16, -2.6, -8.6, 0, 'blech3', .2); w.box(.5, 1.0, 16, .8, -1.9, 0, 'druck', .08); w.box(.16, .2, 13.6, .74, -.9, 0, 'suchlicht', .02)
+    for z in (-7.2, 7.2):  # Pfeiler, unten breit, oben schmal
+        w.loft([[V((a, y, z + b)) for a, b in ((-6, -.9), (t, -.62), (t, .62), (-6, .9))] for y, t in ((-1.2, 1.7), (20, 1.1), (21, .5), (41, .1), (42, -.7), (64, -1.1))], 'blech2', 0, .12); w.box(.24, 17, .5, 1.5, 9, z, 'druck', .05); w.box(.3, 1.1, .8, 1.66, 3.4, z, 'signal', .05)
+    for row in range(5):
+        for k in range(3 if row % 2 else 4):
+            if R.random() < .05: continue
+            z = (k - (1 if row % 2 else 1.5)) * 3.5; w.at(-5, 2.9 + row * 3.1, z); wabe(w, R.choice((4.4, 4.7, 5.0, 5.5)), 2.0, R.choice(('blech2', 'blech3', 'blech3')), 0 if R.random() < .22 else 1); w.pop()
+    for y0, rows, r, zs in ((25.0, 5, 1.86, 4), (45.0, 5, 1.72, 4)):
+        for row in range(rows):
+            for k in range(zs - row % 2):
+                if R.random() < .07: continue
+                kleinwabe(w, -5.6, y0 + row * 2.95, (k - (zs - 1 - row % 2) / 2) * 3.3, r, R.choice((3.6, 4.0, 4.4)) - (y0 > 40) * .8, R.choice(('blech3', 'druck', 'blech3')), R.random() < .12)
+    gesims(w, 21); gesims(w, 41.4, 2.2); w.box(7, 2.6, 16, -2.9, 62, 0, 'blech3', .2); w.box(5.2, 1.0, 16, -3.2, 63.9, 0, 'druck', .1)
+    for z, r, m in ((-5.9, .36, 'blech2'), (5.8, .26, 'druck'), (6.3, .14, 'signal')): w.tube([(-.2, -1, z), (-.2, 20, z), (-1.6, 22, z), (-1.6, 40, z), (-2.4, 42.4, z), (-2.4, 61, z)], r, m, 8)
+    for z in (-4.5, 1.5, 5.2): w.box(1.6, R.uniform(1.2, 3.2), 1.9, -3, 65, z, 'blech3', .1)
+    return w
+
+
+def blockfront2():
+    """Geschlossener Trakt: schraege Betonstahl-Platten, hohe Schaechte mit roten Schlitzen, Luftgitter und eine grosse Abluftroehre."""
+    w = Work(4242); R = w.r; w.box(1.2, 76, 16, -6.2, 24, 0, 'innen', .1); w.box(7, 15.5, 16, -2.9, -8.4, 0, 'blech3', .2); w.box(.16, .2, 13.6, .68, -1.0, 0, 'suchlicht', .02)
+    for i, z in enumerate((-6.3, -2.1, 2.1, 6.3)):  # vier Platten, jede anders geneigt und gestuft
+        t = (.9, .2, .6, -.2)[i]; w.loft([[V((a, y, z + b)) for a, b in ((-6, -1.55), (x, -1.55), (x + .35, 0), (x, 1.55), (-6, 1.55))] for y, x in ((-.8, t + .6), (18.6, t), (19.4, t - .8), (39, t - 1.1), (40, t - 1.9), (61, t - 2.4))], ('blech3', 'blech2', 'blech3', 'druck')[i], 0, .12)
+        for y in (6.5, 12.2, 27, 33, 48, 54): w.box(.22, .34, 1.5, t + .5 - (y > 19) * 1.1 - (y > 40) * 1.0, y, z, 'alarm' if R.random() < .3 else 'scheibe', .03); w.box(.3, .12, 1.9, t + .56 - (y > 19) * 1.1 - (y > 40) * 1.0, y + .36, z, 'druck', .02)
+    for z in (-4.2, 0, 4.2): w.beam((-2.2, -1, z), (-3.4, 60, z), .5, .5, 'druck', .05); [w.beam((-2.4 - y * .02, y, z - .5), (-2.4 - y * .02, y, z + .5), .12, .12, 'blech3', 0) for y in range(3, 58, 5)]
+    for y0 in (21.5, 42): w.box(4.6, 1.1, 16, -2.0, y0 - 1.3, 0, 'blech3', .1); [w.box(.5, .16, 13, -.2 - (y0 > 30) * 1.1, y0 + j * .5, 0, 'druck', .02, rz=-.5) for j in range(6)]
+    c = achse((1, 0, 0), (0, 0, 1), (0, -1, 0))
+    w.tube([(1.5, 3.4, -8), (1.5, 3.4, 8)], 1.05, 'blech2', 16); [put(w, w.lathe([(1.06, -.3), (1.32, -.3), (1.32, .3), (1.06, .3)], 'druck', 16), (1.5, 3.4, z), c) for z in (-6, 0, 6)]; [w.beam((-1.5, 1.4, z), (1.5, 2.2, z), .4, .6, 'blech3') for z in (-6, 0, 6)]
+    w.box(6.2, 2.4, 16, -3.4, 61.6, 0, 'blech3', .2); [put(w, w.lathe([(1.0, 0), (1.15, 2.2), (1.5, 2.6), (1.5, 3.1), (1.1, 3.1), (1.0, 2.5)], 'druck', 14), (-3.2, 62.6, z)) for z in (-5, .6, 5)]
+    return w
+
+
+def blockturm():
+    """Aufzugsturm, springt aus der Front vor: offener Schacht mit Kabine, Scheinwerferkranz, Mast mit Warnlicht. Bricht die Linie der Bloecke."""
+    w = Work(4243); w.box(1.2, 78, 16, -6.2, 25, 0, 'innen', .1); w.box(13, 15.5, 16, .6, -8.4, 0, 'blech3', .25)
+    for q in (-1, 1): w.loft([[V((a, y, q * b)) for a, b in ((-6, 8), (x - 1.6, 8), (x, 6.2), (x, 3.3), (-6, 3.3))] for y, x in ((-.8, 7.2), (30, 6.2), (31, 5.0), (58, 4.2), (59, 3.0), (72, 2.4))], 'druck' if q < 0 else 'blech3', 0, .16); [w.box(.34, .5, 3.1, x0, y, q * 4.75, 'blech3' if q < 0 else 'druck', .04) for y, x0 in ((6.5, 7.0), (12, 6.8), (17.5, 6.6), (23, 6.45), (28.5, 6.25), (36, 4.85), (41.5, 4.7), (47, 4.55), (52.5, 4.4))]; [w.box(.2, 1.5, .5, x0, y, q * (4.2 + .9 * (i % 2)), 'zelllicht' if (i + (q > 0)) % 4 == 0 else 'scheibe', .03) for i, (y, x0) in enumerate(((9.2, 7.02), (14.7, 6.85), (20.2, 6.65), (25.7, 6.5), (38.7, 4.9), (44.2, 4.75), (49.7, 4.6)))]; w.tube([(5.4, -1, q * 7.3), (4.8, 30, q * 7.3), (3.6, 32, q * 7.3), (2.8, 57, q * 7.3)], .42, 'blech2', 9); w.beam((7.2, -1, q * 3.7), (5.4, 33, q * 3.7), .5, .7, 'druck', .06); w.box(.3, 1.2, 1.6, 7.25, 4.4, q * 4.8, 'signal', .05)
+    w.box(.6, 74, 6.8, 1.2, 35, 0, 'innen', .05)
+    for y in range(4, 70, 6): w.beam((4.4 - y * .03, y, -3.3), (4.4 - y * .03, y, 3.3), .34, .42, 'druck', .04); w.beam((4.4 - y * .03, y, -3.3), (4.2 - y * .03, y + 6, 3.3), .16, .2, 'blech3', 0)
+    for z in (-1.9, 1.9): w.tube([(3, 0, z), (2.2, 70, z)], .09, 'druck', 5)
+    w.box(2.6, 4.0, 4.6, 3.0, 23, 0, 'blech2', .18); w.box(.16, .9, 3.2, 4.36, 23.9, 0, 'zelllicht', .03); w.box(.2, .5, 4.2, 4.36, 21.6, 0, 'signal', .03)
+    w.loft([[V((a, y, b)) for a, b in ((-4, 7.4 * k), (5.2 * k + 1, 6.6 * k), (7.4 * k, 2.4 * k), (7.4 * k, -2.4 * k), (5.2 * k + 1, -6.6 * k), (-4, -7.4 * k))] for y, k in ((57.4, .8), (59.2, 1.06), (60.4, 1.06), (61, .92), (64, .92), (64.6, 1.0), (65.6, .9))], 'blech3', 0, .12); w.box(.2, 1.7, 7.6, 6.72, 62.5, 0, 'scheibe', .03)
+    for z in (-4.6, 4.6): strahler(w, 6.0, 57.6, z, (1, -1.5, -z * .12), 1.0)
+    gitter(w, (-1, 65.5, 0), (-1, 84, 0), 1.3, .5, 6, 'druck', .13); put(w, w.lathe([(0, 0), (.5, 0), (.5, 1.1), (.3, 1.5), (0, 1.5)], 'alarm', 12), (-1, 84, 0)); w.tube([(-.2, 65, 2.2), (-.2, 78, 2.2)], .08, 'blech3', 5)
+    return w
+
+
+def feldpylon():
+    """Haelt die Racer in der Schwebe: ein einzelner Ausleger neben der Bahn, der sich ueber sie neigt. Spulenpakete, Isolatoren, Kuehlrohre. Kein Ring."""
+    w = Work(4244); L = bogen((0, -9, 0), (-3.5, 8, 0), (-2.6, 22, 0), (7.5, 33, 0), 22)
+    w.loft(quer(L, lambda q: 1.9 - .95 * q, lambda q: 2.3 - 1.25 * q, 8, 6.0), 'blech3', 0, .12)
+    for i, k in ((5, 1.5), (8, 1.4), (11, 1.3), (14, 1.2), (17, 1.1)):
+        d = (L[i + 1] - L[i - 1]).normalized(); q = i / 22; a, b = 1.9 - .95 * q + .5, 2.3 - 1.25 * q + .5; put(w, w.loft([[V((x * a * f, y, z * b * f)) for x, z in ((-1, -.6), (-.6, -1), (.6, -1), (1, -.6), (1, .6), (.6, 1), (-.6, 1), (-1, .6))] for y, f in ((-k * .5, .9), (-k * .5 + .16, 1.05), (k * .5 - .16, 1.05), (k * .5, .9))], 'kupferspule' if 'kupferspule' in MI else 'rost', 0, .05), L[i], hin(d))
+        put(w, w.loft([[V((x * a * 1.12, y, z * b * 1.12)) for x, z in ((-1, -.6), (-.6, -1), (.6, -1), (1, -.6), (1, .6), (.6, 1), (-.6, 1), (-1, .6))] for y in (-.12, .12)], 'druck', 0, .03), L[i] + d * (k * .5 + .2), hin(d))
+    e, d = L[-1], (L[-1] - L[-3]).normalized(); put(w, w.lathe([(.9, -.6), (1.5, .2), (1.5, 1.1), (1.0, 1.7), (.45, 1.9), (0, 1.9)], 'druck', 18), e, hin(d)); put(w, w.lathe([(1.52, .5), (1.58, .5), (1.58, .78), (1.52, .78)], 'kalt', 18), e, hin(d))
+    for z in (-1.5, 1.5): w.tube([p + V((-1.9 + .7 * i / 22, 0, z * (1 - .5 * i / 22))) for i, p in enumerate(L)], .2, 'blech2', 7); w.beam((-7.5, -9, z * 2.6), (L[9].x - .8, L[9].y, z * .7), .6, .8, 'blech3', .08)
+    w.box(6, 4, 7, -2, -9, 0, 'blech2', .3, top=.8); w.box(.3, 1.4, 1.4, 1.75, 2, 0, 'signal', .05); w.box(.2, .5, .5, 1.0, 17, 1.9, 'alarm', .05)
+    return w
+
+
+def gefangenenbruecke():
+    """Geschlossener Gang von Block zu Block, hoch ueber der Bahn. Halbe Laenge 60, wird gestreckt. Unterzug, Sehschlitze, Ketten, eine Zelle haengt daran."""
+    w = Work(4245); prof = ((-2.6, 0), (-3.1, 1.6), (-2.5, 4.4), (2.5, 4.4), (3.1, 1.6), (2.6, 0)); w.loft([[V((x, y, z)) for z, y in prof] for x in (-60, 60)], 'blech3', 0, .12)
+    for i in range(21):
+        x = -60 + i * 6; w.loft([[V((x + o, y * 1.07 - .15, z * 1.08)) for z, y in prof] for o in (-.35, .35)], 'druck', 0, .06)
+        if i < 20: [w.box(2.6, .34, .16, x + 3, 2.5, q * 2.98, 'zelllicht' if (i * 7 + (q > 0) * 3) % 5 < 2 else 'scheibe', .02, rx=-q * .2) for q in (-1, 1)]
+    for q in (-1, 1):  # Fachwerk unter dem Gang, zur Mitte tiefer
+        y = lambda x: -5.6 + 3.2 * abs(x) / 60; P = [V((x, y(x), q * 1.5)) for x in range(-60, 61, 12)]; [w.beam(a, b, .5, .6, 'blech2', .05) for a, b in zip(P, P[1:])]
+        for i, p in enumerate(P): w.beam(p, (p.x, .1, q * 2.3), .3, .34, 'druck', .03); w.beam(p, (P[i + 1].x, .1, q * 2.3), .22, .26, 'druck', .03) if i < 10 else None
+    for x in range(-48, 49, 12): w.beam((x, -5.6 + 3.2 * abs(x) / 60, -1.5), (x, -5.6 + 3.2 * abs(x) / 60, 1.5), .3, .3, 'druck', .03)
+    for x, l in ((-34, 9), (-9, 14), (21, 7), (40, 11)): [w.tube([(x + o, -4, 0), (x + o, -4 - l, 0)], .07, 'druck', 5) for o in (-.8, .8)]; w.at(x - 2.2, -6.4 - l, 0); wabe(w, 4.6, 2.2, 'blech3', 1 if l > 8 else 0); w.pop()
+    w.box(.5, .5, .5, 0, -6.1, 0, 'alarm', .08); [w.tube([(-60, 4.9, z), (60, 4.9, z)], r, m, 7) for z, r, m in ((-1.2, .32, 'blech2'), (.4, .2, 'signal'), (1.2, .26, 'druck'))]
+    return w
+
+
+def gitterjoch():
+    """Offene Seite einer Galerie: schraege Strebepfeiler, schwere Staebe, Bruestung mit Leitungen. Zwei Staebe sind aufgebogen, da wollte jemand hinaus. 16 m lang, 27 m hoch."""
+    w = Work(4246); R = w.r; w.box(2.6, 4.6, 16, -1.4, 0, 0, 'blech3', .16); w.box(3.2, .5, 16, -1.3, 2.5, 0, 'druck', .08); w.box(.14, .18, 13.4, -.06, 1.4, 0, 'suchlicht', .02); [w.box(.12, 1.3, 4.4, -.05, -.4, z, 'blech2', .05) for z in (-5.2, 0, 5.2)]
+    for z in (-7.3, 7.3):
+        w.loft([[V((a, y, z + b)) for a, b in ((x0, -.72), (x1, -.55), (x1, .55), (x0, .72))] for y, x0, x1 in ((-10, -13, -6.5), (-2, -8.6, -.35), (4, -6.4, -.3), (18, -3.1, -.3), (27.4, -2.1, -.3))], 'blech2', 0, .12); w.box(.24, 7, .5, -.14, 9, z, 'druck', .04); w.box(.26, .8, .7, -.12, 4.6, z, 'signal', .04)
+    krumm = {3: (-1.5, .5), 4: (-1.2, -.6)}
+    for i in range(9):
+        z = -6.0 + i * 1.5
+        if i in krumm: a, b = krumm[i]; w.tube([(-1.1, 2.6, z), (-1.1, 6, z), (-1.1 + a, 9, z + b), (-1.1 + a * .7, 12, z + b), (-1.1, 15, z), (-1.1, 27, z)], .26, 'druck', 8)
+        else: w.tube([(-1.1, 2.6, z), (-1.1, 27, z)], .26, 'druck', 8)
+        [put(w, w.lathe([(.27, -.22), (.44, -.22), (.44, .22), (.27, .22)], 'blech3', 8), (-1.1, y, z)) for y in (2.9, 15, 26)]
+    for y in (15, 25.6): w.box(.8, .7, 15, -1.1, y, 0, 'blech3', .08)
+    for x, y, r, m in ((-2.4, 3.5, .5, 'blech2'), (-3.3, 3.2, .3, 'druck'), (-2.9, 4.3, .16, 'signal')): w.tube([(x, y, -8), (x, y, 8)], r, m, 10)
+    return w
+
+
+def isowand():
+    """Geschlossene Seite einer Galerie: zwei Reihen Isolationszellen mit Rundtueren, dazwischen ein Laufgang in der Nische. 16 m lang, 27 m hoch."""
+    w = Work(4247); R = w.r; w.box(.8, 42, 16, -5.6, 8, 0, 'druck', .1)
+    for z in (-7.4, 0, 7.4): w.loft([[V((a, y, z + b)) for a, b in ((-5.8, -.8), (x, -.5), (x, .5), (-5.8, .8))] for y, x in ((-13, -9.4), (2, -8.4), (14, -7.3), (28, -6.7))], 'blech3', 0, .1)
+    for y in (3.4, 14.8, 26.4): w.box(1.5, .9, 16, -6.5, y, 0, 'blech3', .08)
+    for z, y, h in ((-3.7, 8.9, 8.4), (3.7, 9.4, 7.0), (-3.7, 20.4, 7.6), (3.7, 20.8, 8.6)): w.box(.5, h, 4.6, -6.1, y, z, 'blech3', .06); w.box(.3, .5, 2.2, -6.4, y + h * .32, z, 'scheibe', .03)
+    for y, q, m in ((17.2, .42, 'blech2'), (18.3, .24, 'druck'), (6.1, .3, 'signal')): w.tube([(-7.0, y, -8), (-7.0, y, 8)], q, m, 8)
+    w.box(5, 4.4, 16, -2.7, 0, 0, 'blech3', .14); w.box(.16, .2, 13.6, -.14, 1.5, 0, 'suchlicht', .02)
+    for y0, kopf in ((2.2, 13.0), (14.6, 25.8)):
+        m = (y0 + kopf) / 2; w.box(.6, kopf - y0, 16, -3.5, m, 0, 'innen', .06)
+        for k, z in enumerate((-5.33, 0, 5.33)):
+            tuer = ('blech2', 'blech3', 'blech2')[(k + (y0 > 9)) % 3]; c = hin((1, 0, 0)); put(w, w.lathe([(2.35, 0), (2.35, .9), (1.95, 1.15), (1.95, .6), (0, .6)], tuer, 24, bevel=.04), (-3.3, m - .2, z), c); put(w, w.lathe([(1.5, .6), (1.5, 1.0), (1.15, 1.2), (.5, 1.2), (.4, .95), (0, .95)], 'blech3', 18), (-3.3, m - .2, z), c)
+            for a in range(6): w.beam(V((-2.25, m - .2 + S(a * PI / 3) * 1.45, z + C(a * PI / 3) * 1.45)), V((-2.25, m - .2 + S(a * PI / 3) * 2.2, z + C(a * PI / 3) * 2.2)), .3, .36, 'druck', .04)
+            w.box(.18, .22, 1.5, -2.5, m + 3.3, z, 'alarm' if R.random() < .45 else 'zelllicht', .03); w.box(.4, 1.3, .8, -2.9, m - .4, z + 2.62, 'blech2', .05)
+        for z in (-8, -2.67, 2.67, 8): w.loft([[V((a, y, max(-8, min(8, z + b)))) for a, b in ((-5, -.7), (x, -.5), (x, .5), (-5, .7))] for y, x in ((y0 - .2, -.3), (kopf - 2.2, -.3), (kopf, -1.0))], 'blech2', 0, .1)
+    w.box(3.0, .5, 16, -1.9, 13.9, 0, 'blech3', .08); w.tube([(-.55, 15.6, -8), (-.55, 15.6, 8)], .07, 'blech3', 6); w.tube([(-.55, 15.0, -8), (-.55, 15.0, 8)], .05, 'blech3', 5); [w.beam((-.55, 14, z), (-.55, 15.6, z), .1, .1, 'blech3', 0) for z in range(-7, 8, 2)]
+    w.box(4.6, 1.8, 16, -3.0, 26.6, 0, 'blech3', .14); [w.tube([(x, y, -8), (x, y, 8)], r, m, 9) for x, y, r, m in ((-1.2, 25.4, .36, 'blech2'), (-1.9, 25.0, .2, 'signal'))]
+    return w
+
+
+def galerierost():
+    """Decke einer Galerie: zwei schwere Quertraeger, Laengsbalken, einzelne Bleche, Kopfbaender an den Seiten. Halbe Breite 32, 16 m lang, y = 0 ist die Unterkante ueber der Bahnmitte."""
+    w = Work(4248); R = w.r
+    for z in (-4, 4):
+        for a, b in (((-32, -.2, z), (0, .9, z)), ((0, .9, z), (32, -.2, z))): w.beam(a, b, 1.0, 1.7, 'blech3', .1); w.beam(V(a) + V((0, -.9, 0)), V(b) + V((0, -.9, 0)), 1.5, .2, 'druck', .03)
+        for q in (-1, 1): w.beam((q * 31.6, -11.2, z), (q * 22.6, -1.1, z), .7, .9, 'blech2', .08); w.beam((q * 31.9, -5.5, z), (q * 27.4, -1.0, z), .34, .4, 'druck', .04); w.box(.9, 1.5, 1.5, q * 31.6, -11.4, z, 'druck', .08)
+    for x in (-27, -18, -9, 0, 9, 18, 27): w.box(.5, .8, 16, x, 1.9 - abs(x) * .035, 0, 'druck' if x % 18 else 'blech3', .05)
+    for x0, z0, z1 in ((-22.5, -8, -2), (-13.5, 1, 8), (4.5, -7, 1), (22.5, -3, 8), (13.5, 3.5, 8)): w.box(8.0, .16, z1 - z0, x0, 2.4 - abs(x0) * .035, (z0 + z1) / 2, 'blech3', .03)
+    for x, r, m in ((-24, .55, 'blech2'), (-22.6, .3, 'druck'), (16, .42, 'blech3'), (17.2, .16, 'signal'), (5, .2, 'druck')): w.tube([(x, -.9 - r, -8), (x, -.9 - r, 8)], r, m, 9)
+    for x in (-11, 12): w.rope((x, -.6, -6), (x + 3, -.6, 7), 2.6, .09, 'druck')
+    return w
+
+
+def blockruecken():
+    """Rueckseite eines Zellenblocks, zum Mond: Strebepfeiler, versenkte Felder, Gesimse, Fallrohre, wenige Fenster. +x zeigt nach aussen, 16 m lang, 64 m hoch, mit Fuss bis -18."""
+    w = Work(4249); R = w.r; w.box(.8, 82, 16, -.5, 22.5, 0, 'druck', .08)
+    for z in (-7.3, -2.45, 2.45, 7.3): w.loft([[V((a, y, z + b)) for a, b in ((-.4, -.75), (t, -.45), (t, .45), (-.4, .75))] for y, t in ((-18, 4.6), (1, 3.0), (20, 2.2), (21, 1.5), (41, 1.1), (42, .8), (62.6, .5))], 'blech3', 0, .1)
+    for y, t in ((20.6, 2.0), (41.4, 1.5), (62.8, 1.0)): w.box(t, 1.2, 16, t * .5, y, 0, 'blech3', .1); w.box(.3, .4, 16, t + .1, y - .3, 0, 'druck', 0)
+    for z in (-4.9, 0, 4.9):
+        y = 2.5
+        while y < 60:
+            h = R.uniform(3.2, 7.0); k = R.random()
+            if not any(abs(y + h / 2 - g) < h / 2 + .9 for g in (20.6, 41.4, 62.8)):
+                w.box(.34, h - .5, 3.5, .1, y + h / 2, z, 'blech3' if k < .6 else 'druck' if k < .85 else 'blech2', .04)
+                if k < .34: w.box(.24, .42, 2.0, .34, y + h * .7, z, 'zelllicht' if k < .05 else 'scheibe', 0)
+                elif k > .8: [w.box(.3, .14, 2.7, .36, y + .9 + j * .55, z, 'druck', 0, rz=.5) for j in range(int((h - 1.6) / .55))]
+            y += h
+    for z, q, m in ((-6.1, .4, 'blech2'), (5.9, .3, 'druck'), (1.2, .2, 'signal')): w.tube([(1.6, -18, z), (1.3, 19, z), (.9, 22, z), (.7, 62, z)], q, m, 7)
+    for z in (-3.4, 3.1): w.box(2.2, R.uniform(1.6, 3.4), 2.4, -1.6, 64.4, z, 'blech3', .08)
+    return w
+
+
+def fangnetz():
+    """Decke einer Galerie ueber einer Nische: ein Fangnetz zwischen zwei Laengstraegern, es haengt durch. Ein Loch ist hineingerissen, Bleche liegen darin. Masse wie `galerierost`."""
+    w = Work(4250); sack = lambda x, z: -2.6 * (1 - (x / 32) ** 2) * (1 - .25 * (z / 8) ** 2); loch = lambda x, z: (x + 11) ** 2 / 20 + (z - 2) ** 2 / 9 < 1
+    for q in (-1, 1): w.box(.7, 1.3, 16, q * 31.3, .2, 0, 'blech3', .08); w.tube([(q * 30.4, -.5, -8), (q * 30.4, -.5, 8)], .22, 'druck', 7); [w.beam((q * 31.6, -11.2, z), (q * 27.0, -.4, z), .5, .6, 'blech3', .06) for z in (-8, 0)]
+    for i in range(25):
+        x = -30 + i * 2.5; P = [(x, sack(x, z), z) for z in (-8, -5, -2, 1, 4, 6, 8)]; teil = []
+        for a in P + [None]:
+            if a and not loch(a[0], a[2]): teil.append(a); continue
+            if len(teil) > 1: w.tube(teil, .075, 'druck', 4)
+            if teil and a: w.tube([teil[-1], (teil[-1][0] + .3, teil[-1][1] - 1.6, teil[-1][2] + .4), (teil[-1][0] + .2, teil[-1][1] - 3.1, teil[-1][2] + .3)], .06, 'druck', 4)
+            teil = []
+    for j in range(7):
+        z = -7.2 + j * 2.4; teil = []
+        for a in [(x, sack(x, z), z) for x in range(-31, 32, 2)] + [None]:
+            if a and not loch(a[0], a[2]): teil.append(a); continue
+            if len(teil) > 1: w.tube(teil, .065, 'blech3', 4)
+            teil = []
+    for x, z, a, b in ((7, 1.5, .5, .3), (9.5, -2.0, -.3, .7), (15, 4, .2, 1.3), (-20, -3, .4, .2)): w.box(2.3, .14, 1.5, x, sack(x, z) + .25, z, 'blech2' if x > 0 else 'rost', .03, rx=a * .5, ry=b, rz=a * .6)
+    return w
+
+
+def galeriekopf():
+    """Einfahrt einer Galerie: zwei schwere Torpfeiler, Sturz mit Winden, darunter ein hochgezogenes Fallgitter mit Spitzen. Halbe lichte Breite 32, x quer ueber die Bahn, y = 0 ist die Bahn."""
+    w = Work(4251)
+    for q in (-1, 1):
+        w.loft([[V((q * a, y, b)) for a, b in ((31.7, -d), (x - 1.4, -d), (x, -d + 1.1), (x, d - 1.1), (x - 1.4, d), (31.7, d))] for y, x, d in ((-13, 45, 3.4), (-1, 43.5, 3.1), (14, 41, 2.8), (15, 40, 2.4), (30, 38, 2.2), (31, 39.2, 2.7), (35.5, 38.6, 2.5))], 'druck', 0, .2)
+        for z in (-1, 1):
+            for y, h, b in ((3.5, 6.4, 6.4), (10.6, 5.4, 5.6), (19.5, 6.6, 4.4), (26.6, 5.0, 4.0)): w.box(b, h, .5, q * (32.9 + b / 2), y, z * (2.95 - y * .022), 'blech3', .08); w.box(b * .5, .34, .3, q * (32.9 + b / 2), y + h * .3, z * (3.2 - y * .022), 'scheibe' if (y > 9) == (z > 0) else 'zelllicht', .03)
+            w.tube([(q * 41.6, -4, z * 2.2), (q * 40.2, 14, z * 2.0), (q * 37.4, 16, z * 2.3), (q * 37.0, 30, z * 2.3)], .34, 'blech2', 8); w.box(.5, 1.5, .7, q * 32.4, 7.6, z * 2.9, 'alarm', .08); [w.box(.7, .55, .12, q * (32.3 + i * .05), 1.0 + i * 1.0, z * 3.2, 'signal', .02, rz=.5) for i in range(3)]
+        w.beam((q * 31.5, -1, 0), (q * 31.5, 34, 0), .7, 1.5, 'blech3', .08); w.tube([(q * 34.6, 36, 1.2), (q * 34.6, 24.5, 3.4)], .09, 'blech3', 5); w.box(2.6, 4.2, 1.5, q * 34.6, 22.4, 3.5, 'rost', .12)
+    w.box(66, 2.6, 4.2, 0, 33.6, 0, 'blech3', .2); w.box(66, .7, 5.0, 0, 35.3, 0, 'druck', .1); w.box(58, .2, .5, 0, 32.2, 1.7, 'suchlicht', .03)
+    for i in range(-14, 15): x = i * 2.14; w.tube([(x, 32.6, 0), (x, 28.9, 0)], .27, 'druck', 8); put(w, w.lathe([(.27, 0), (.34, -.3), (.05, -1.5), (0, -1.5)], 'druck', 8), (x, 28.9, 0))
+    for y in (29.6, 31.6): w.box(62.4, .5, .7, 0, y, 0, 'blech3', .06)
+    for i in range(-5, 6): x = i * 5.8; w.beam((x - 2.9, 32.6, -2.1), (x, 35, -2.1), .34, .34, 'druck', .04); w.beam((x, 35, -2.1), (x + 2.9, 32.6, -2.1), .34, .34, 'druck', .04)
+    quer_ = achse((0, 1, 0), (1, 0, 0), (0, 0, 1)); [put(w, w.lathe([(0, -2.2), (1.5, -2.2), (1.5, -1.9), (1.1, -1.8), (1.1, 1.8), (1.5, 1.9), (1.5, 2.2), (0, 2.2)], 'blech2', 20), (x, 37.1, 0), quer_) for x in (-21, 21)]; [w.tube([(x + o, 37.1, 1.1), (x + o, 32, .2)], .1, 'druck', 5) for x in (-21, 21) for o in (-1, 1)]; w.box(7, 2.6, 3.4, 0, 37, 0, 'blech3', .2); w.box(.2, .9, 2.2, 3.5, 37.2, 0, 'zelllicht', .03)
+    return w
+
 
 KIT = {f.__name__: f for f in (wabenturm, zellenriegel, wachnadel, schleusentor, dockarm, kuehlfaecher, foerderkran, erzlaster, containerstapel, bahnleuchte, weiser_oovo, druckspant, kraterwand, zackenberg, findling, splitterfels,
                                schaufelrad, wrackblock, rumpfspant, folienhaus, spiegelblume, krantor, lichtgalgen, strossenwand, grubenzahn, kluftblock, schlacke, kapselrest, lorenzug, notlampe, weiser_executioner, grubenstempel,
-                               bruchkapsel, wachraupe, bohrkrone, algenwand, zellenwand, wachkanzel, hafentor, hafenfenster, algenorgel, werkwand, hallenbogen, hallenschott, oberlicht, haengekapsel, kranbahn)}
+                               bruchkapsel, wachraupe, bohrkrone, algenwand, zellenwand, wachkanzel, hafentor, hafenfenster, algenorgel, werkwand, hallenbogen, hallenschott, oberlicht, haengekapsel, kranbahn, blockfront, blockfront2, blockturm, feldpylon, gefangenenbruecke, gitterjoch, isowand, galerierost, blockruecken, fangnetz, galeriekopf)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

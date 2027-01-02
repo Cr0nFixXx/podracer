@@ -6,6 +6,7 @@
 // Hufeisenriff: here they do not build, they let it grow. Towers of tube coral, houses of brain coral, arches over the road, light from plankton.
 // Where things stand on land follows from the track alone (`tideStands`), so land, rocks and stories keep clear of them. Looks only, the physics knows none of it.
 import * as THREE from 'three/webgpu';
+import { openWard } from '../cellWard';
 import { skinFor } from '../buildings';
 import type { Seat } from '../buildings/parts';
 import { kitPart } from '../kits';
@@ -145,7 +146,7 @@ export class Gezeitenkueste extends CourseSet {
   /** ribs of shell or of coral in the tubes under the sea, where every tube had the same black hoops */
   private tubes(part: string) {
     const turn = new THREE.Matrix4(), lean = new THREE.Matrix4(), up = v3(0, 1, 0);
-    for (const path of this.o.td.paths) { const P = path.samples; for (let i = 6; i < P.length - 6; i += 12) { const s = P[i]; if (!(s.roof > 0) || !(P[i - 5].roof > 0) || !(P[i + 5].roof > 0) || PLANS[this.o.td.def.id].bare && s.tun === 3) continue; const m = this.show(part, 1); if (!m) return; lean.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); turn.compose(v3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(s.tx, s.tz)), v3(1, 1, 1)).multiply(lean).scale(v3((s.hw + TUNNEL_SHOULDER - 0.05) / 28, (s.roof - 1.6) / 26, 1)); m.matrixAutoUpdate = false; m.matrix.copy(turn); this.things.push({ m, x: s.x, z: s.z, far: 640 * 640 }); } }
+    const free = openWard(this.o.td); for (const path of this.o.td.paths) { const P = path.samples; for (let i = 6; i < P.length - 6; i += 12) { const s = P[i]; if (free && path === this.o.td.main && s.tun === 1 || !(s.roof > 0) || !(P[i - 5].roof > 0) || !(P[i + 5].roof > 0) || PLANS[this.o.td.def.id].bare && s.tun === 3) continue; const m = this.show(part, 1); if (!m) return; lean.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); turn.compose(v3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(s.tx, s.tz)), v3(1, 1, 1)).multiply(lean).scale(v3((s.hw + TUNNEL_SHOULDER - 0.05) / 28, (s.roof - 1.6) / 26, 1)); m.matrixAutoUpdate = false; m.matrix.copy(turn); this.things.push({ m, x: s.x, z: s.z, far: 640 * 640 }); } }
   }
   update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) {
     super.update(t, eye, pods); if (eye) for (const q of this.things) q.m.visible = (eye.x - q.x) ** 2 + (eye.z - q.z) ** 2 < q.far;

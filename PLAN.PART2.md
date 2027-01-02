@@ -324,6 +324,14 @@ Luftloser Mond, hartes Licht, tiefschwarze Schatten, Gefängnisstation. Die Stra
 - Tore bei 38 % und 72 %: Sicherheitsschotts mit Warnlicht.
 - Asteroidengürtel als klares Band am Himmel, Einschläge am Horizont.
 
+#### 2QH Zellenschlucht und Gittergalerien · L
+
+Rückmeldung aus Issue #67 („zu freundlich“, „zu tunnelhaft“), zweiter Teil: Röhren und Gänge zwischen den Hallen.
+
+- **Umfang:** Beide Gitterröhren werden Schluchten zwischen Zellenblöcken, die vier Gänge Galerien mit offener Gitterseite. Tore, Brücken, Pylone, Suchscheinwerfer, dunkler Belag.
+- **Abnahme:** Kein geschlossener Querschnitt mehr zwischen den Hallen, Verlauf und Kollision gleich, langsamste Stelle nicht langsamer als vorher, Urteil des Auftraggebers in #67.
+- **Ergebnis:** [Bericht](docs/verlauf/2027-01-02-zellenschlucht.md)
+
 #### 2QG Gefängnisstation düster und offen · M
 
 Geliefert am 01.01.2027, Rückmeldung aus Issue #67. [Bericht](docs/verlauf/2027-01-01-station-duester.md)

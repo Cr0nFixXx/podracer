@@ -13,7 +13,7 @@ import type { BuildingSet } from './buildings';
 import { insideDetention } from './detention';
 import { kitPart } from './kits';
 import { uniform } from './render/shared';
-import { DS, TUNNEL_SHOULDER, type Sample, type TrackData } from './trackBuilder';
+import { DS, type Sample, type TrackData } from './trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -27,7 +27,7 @@ export const WALL_TOP = WALL + RISE + 6;
 /** 2QG (Issue #67: "too friendly, too much like a tunnel"): over most of a hall the vault is gone. An open grate of girders hangs where it was – the same ceiling for a racer – and above it a shaft
  *  goes up by this much, lined with more cells, dark, with a slit to the sky. Low stretches stay between the shafts, so a hall presses down and opens again. */
 export const SHAFT = 30;
-const SHAFTS: Record<HallKind, readonly [every: number, high: number]> = { cells: [8, 6], dock: [7, 5], air: [9, 6], works: [6, 4] };
+const SHAFTS: Record<HallKind, readonly [every: number, high: number]> = { cells: [8, 6], dock: [7, 6], air: [9, 6], works: [6, 5] };
 const shafts = new WeakMap<Hall, boolean[]>();
 /** which modules of a hall open upwards: a rhythm of their own in each kind, and never where another road passes over them */
 export function shaftsOf(td: TrackData, h: Hall, no: number): boolean[] {
@@ -41,7 +41,7 @@ export const crown = (u: number) => WALL + RISE * (1 - Math.pow(Math.min(1, Math
 export interface Station { i: number; s: Sample; /** half width of the hall */ W: number; /** foot of the wall on either side */ yL: number; yR: number }
 export interface Hall { kind: HallKind; at: Station[] }
 const plans = new WeakMap<TrackData, Hall[]>(), insides = new WeakMap<TrackData, Uint8Array>();
-const h2 = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+export const h2 = (a: number, b: number) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 /** The halls of a course, cut where the road jumps, forks, crosses itself or bends too tightly for a wall on the inside. */
 export function stationHalls(td: TrackData): Hall[] {
@@ -74,13 +74,13 @@ export const hallSpots = (td: TrackData) => stationHalls(td).flatMap(h => h.at.f
 export function indoors(td: TrackData): number { const S = td.main.samples; let n = 0; for (let i = 0; i < S.length; i++) if (insideHall(td, i, 0) || S[i].zeroG || (S[i].roof > 0 && S[i].tun !== 3) || insideDetention(td, i)) n++; return n / S.length; }
 
 /** colour of the lamps in each kind of hall, linear */
-const LAMP: Record<HallKind, readonly [number, number, number]> = { cells: [0.25, 0.2, 0.15], dock: [0.15, 0.21, 0.29], air: [0.15, 0.25, 0.12], works: [0.33, 0.17, 0.07] }; // (2QG: a quarter of what they were. Nobody lights a prison for the comfort of those inside)
-type Paint = readonly [colour: number, rough: number, kind: number];
-const SHEET: Paint = [0x5d6166, 0.5, 0], SHEET2: Paint = [0x474b51, 0.56, 0], SHEET3: Paint = [0x33363b, 0.6, 0], DARK: Paint = [0x212429, 0.55, 1], OCHRE: Paint = [0x7d5420, 0.62, 0], GLOW: Paint = [0xc4602c, 1, 4], HOLE: Paint = [0x08090b, 0.9, 0];
-type P3 = readonly [number, number, number];
+const LAMP: Record<HallKind, readonly [number, number, number]> = { cells: [0.16, 0.15, 0.14], dock: [0.1, 0.145, 0.2], air: [0.085, 0.155, 0.075], works: [0.175, 0.085, 0.04] }; // (2QG: a quarter of what they were, 2QH: half of that again. Nobody lights a prison for the comfort of those inside)
+export type Paint = readonly [colour: number, rough: number, kind: number];
+export const SHEET: Paint = [0x5d6166, 0.5, 0], SHEET2: Paint = [0x474b51, 0.56, 0], SHEET3: Paint = [0x33363b, 0.6, 0], DARK: Paint = [0x212429, 0.55, 1], OCHRE: Paint = [0x7d5420, 0.62, 0], GLOW: Paint = [0xc4602c, 1, 4], HOLE: Paint = [0x08090b, 0.9, 0];
+export type P3 = readonly [number, number, number];
 
 /** Corners of swept sheets in the format of the kits (`tint`, `mask`), with the light of the lamps in `aLit`. */
-class Sheets {
+export class Sheets {
   private pos: number[] = []; private nor: number[] = []; private uv: number[] = []; private tint: number[] = []; private mask: number[] = []; private lit: number[] = []; private idx: number[] = [];
   /** `rows[r][c]`; the picture runs along the rows and up the columns in metres */
   grid(rows: P3[][], paint: (r: number, c: number) => Paint, lit: (r: number, c: number) => P3, leave?: (r: number, c: number) => boolean) {
@@ -104,7 +104,7 @@ class Sheets {
 }
 
 /** The skin of the buildings in the light of a hall: lamps under the roof and along the foot of the wall. The sun does not reach in here, and without this light a hall is as black as the sky. */
-function litSkin(base: THREE.Material, light: N): THREE.MeshStandardNodeMaterial { const b = base as THREE.MeshStandardNodeMaterial, m = b.clone(); const col = (b.colorNode as N).rgb.mul(0.52); m.colorNode = vec4(col, 1); m.emissiveNode = (b.emissiveNode as N).mul(0.42).add(col.mul(light)); m.envMapIntensity = 0.1; m.name = 'Halle'; return m; }
+export function litSkin(base: THREE.Material, light: N, tone = 0.52): THREE.MeshStandardNodeMaterial { const b = base as THREE.MeshStandardNodeMaterial, m = b.clone(); const col = (b.colorNode as N).rgb.mul(tone); m.colorNode = vec4(col, 1); m.emissiveNode = (b.emissiveNode as N).mul(0.42).add(col.mul(light)); m.envMapIntensity = 0.1; m.name = 'Halle'; return m; }
 
 const UP = new THREE.Vector3(0, 1, 0), lat = (q: Station, x: number): readonly [number, number] => [q.s.x + q.s.rx * x, q.s.z + q.s.rz * x];
 /** module `k` of a wall: +x of the part looks into the hall, its length, slope and lean are those of the stretch between two stations */
@@ -128,7 +128,7 @@ function moduleAt(kind: HallKind, k: number, sd: 1 | -1, no: number): string {
   const j = k + (sd > 0 ? 0 : 3) + no; if (kind === 'cells') return j % 7 === 3 ? 'wachkanzel' : j % 11 === 8 ? 'hafentor' : 'zellenwand'; if (kind === 'dock') return j % 5 === 1 ? 'hafenfenster' : j % 5 === 3 ? 'hafenfenster' : j % 5 === 4 ? 'zellenwand' : 'hafentor'; if (kind === 'air') return j % 6 === 4 ? 'hafenfenster' : 'algenorgel'; return j % 6 === 2 ? 'hafentor' : j % 6 === 5 ? 'wachkanzel' : 'werkwand';
 }
 
-interface Out { td: TrackData; skins: Pick<BuildingSet, 'solid' | 'open'>; group: THREE.Group; keep: <T extends { dispose(): void }>(d: T) => T; /** hides a thing beyond `far` metres */ stay: (m: THREE.Object3D, x: number, z: number, far: number) => void }
+export interface Out { td: TrackData; skins: Pick<BuildingSet, 'solid' | 'open'>; group: THREE.Group; keep: <T extends { dispose(): void }>(d: T) => T; /** hides a thing beyond `far` metres */ stay: (m: THREE.Object3D, x: number, z: number, far: number) => void }
 const CHUNK = 8;
 
 /** Puts the halls up. Returns what moves the cranes of the docks (`t` in seconds, only those within sight of `eye`), or null where a course has no halls. */
@@ -178,7 +178,6 @@ export function buildHalls(o: Out): ((t: number, eye?: THREE.Vector3) => void) |
     // the ceiling is solid, and every second arch carries a lamp that lights the racers (raceLights.ts looks for the name)
     for (let k = 0; k < last; k++) { const a = h.at[k], b = h.at[k + 1], i = (a.i + STEP / 2) % td.main.samples.length, low = Math.min(a.yL + a.yR, b.yL + b.yR) / 2; (td.overheads ??= []).push({ idx: i, y0: low + WALL + 3.6, y1: low + WALL + RISE + 5, half: MODULE / 2 + 0.3 }); if (k % 3 === 1) lampAt.push(new THREE.Matrix4().makeBasis(new THREE.Vector3(a.s.rx, 0, a.s.rz), UP, new THREE.Vector3(-a.s.rz, 0, a.s.rx)).setPosition(...roofPoint(a, (k % 2 ? 0.34 : -0.34) * a.W))); }
   });
-  corridors(o, root, sweep);
   if (lampAt.length) { const g = o.keep(new THREE.BoxGeometry(2.6, 0.24, 0.9)), m = o.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 1.08, 0.98) })), l = o.keep(new THREE.InstancedMesh(g, m, lampAt.length)); l.name = 'vaultLamp'; lampAt.forEach((q, i) => l.setMatrixAt(i, q)); l.computeBoundingSphere(); root.add(l); }
   alarms(o, root, halls); beams(o, root, halls, td);
   const move = (t: number, eye?: THREE.Vector3) => { for (const c of cranes) if (t === 0 || !eye || (c.h.at[c.k].s.x - eye.x) ** 2 + (c.h.at[c.k].s.z - eye.z) ** 2 < 640 * 640) { slide(c, 0.82 * Math.sin(t * 0.12 + c.beat), 0.016 * Math.sin(t * 0.9 + c.beat * 3)); c.m.matrixWorldNeedsUpdate = true; } };
@@ -225,18 +224,9 @@ function slide(c: Crane, f: number, swing: number) {
   const g = c.k + 0.5 + f, k = Math.max(0, Math.min(c.h.at.length - 2, Math.floor(g))), a = c.h.at[k], b = c.h.at[k + 1], p = lat(a, c.x), q = lat(b, c.x), w = g - k, lean = (s: Station) => (s.yL + s.yR) / 2 + (s.yR - s.yL) / 2 * (c.x / s.W), dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
   c.m.matrix.makeBasis(new THREE.Vector3(dz / l, 0, -dx / l), UP, new THREE.Vector3(dx / l, 0, dz / l)).multiply(new THREE.Matrix4().makeRotationZ(swing)).setPosition(p[0] + dx * w, lean(a) + (lean(b) - lean(a)) * w + c.y, p[1] + dz * w);
 }
-/** The built tunnels between the halls are corridors: mains, a pipe and a line of light run along both walls, on the shoulder no racer reaches. */
-function corridors(o: Out, root: THREE.Group, skin: THREE.Material) {
-  const S = o.td.main.samples, warm = (k: number): P3 => [k * 0.24, k * 0.27, k * 0.32]; for (let a = 0; a < S.length; a++) {
-    if (!(S[a].roof > 0) || S[a].tun !== 1) continue; let b = a; while (b + 1 < S.length && S[b + 1].roof > 0 && S[b + 1].tun === 1) b++;
-    const run = S.slice(a + 2, b - 1).filter((_, i) => i % 2 === 0), g = new Sheets(), at = (s: Sample, sd: number, inset: number, y: number): P3 => { const x = sd * (s.hw + TUNNEL_SHOULDER - inset); return [s.x + s.rx * x, s.y + s.ramp - x * s.bank + y, s.z + s.rz * x]; };
-    for (const sd of [1, -1]) { for (const [inset, y, rad, p] of [[1.05, 5.9, 0.5, SHEET], [0.95, 7.2, 0.3, SHEET2], [0.75, 4.7, 0.13, OCHRE]] as const) g.pipe(run.map(s => ({ p: at(s, sd, inset, y), r: [s.rx, s.rz] as const })), rad, i => rad > 0.2 && (i + (sd > 0 ? 3 : 0)) % 7 === 0 ? DARK : p, warm(0.55)); g.grid(run.map(s => [at(s, sd, 0.3, 2.3), at(s, sd, 0.3, 2.75)]), i => i % 9 < 2 ? GLOW : DARK, () => [0, 0, 0]); }
-    const geo = g.done(), mid = S[(a + b) >> 1]; if (geo) { const m = new THREE.Mesh(o.keep(geo), skin); m.name = 'Gangleitungen'; m.receiveShadow = true; root.add(m); o.stay(m, mid.x, mid.z, 900); } a = b;
-  }
-}
 const roofPoint = (q: Station, x: number): [number, number, number] => { const p = lat(q, x), u = x / q.W; return [p[0], (q.yL + q.yR) / 2 + (q.yR - q.yL) / 2 * u + crown(u) - 1.15, p[1]]; };
 /** pools of light on the road, for `pools` in courses/pipeworks.ts. (2QG: under every third arch only, hard and alone in the dark; between them the red of an alarm that beats) */
-interface Pool { i: number; x: number; r: number; c: [number, number, number]; beat: boolean }
+export interface Pool { i: number; x: number; r: number; c: [number, number, number]; beat: boolean }
 export function hallPools(td: TrackData): Pool[][] {
   return stationHalls(td).map(h => h.at.slice(1, -1).flatMap((q, j): Pool[] => { const k = j + 1, L = LAMP[h.kind], sd = k % 2 ? 1 : -1; if (k % 3 === 1) { const v = 0.5 + 0.2 * h2(q.i, sd); return [{ i: q.i, x: sd * q.s.hw * 0.4, r: 15, c: [L[0] * v, L[1] * v, L[2] * v], beat: false }]; } return k % 6 === 3 ? [{ i: q.i, x: -sd * q.s.hw * 0.72, r: 13, c: [0.13, 0.008, 0.004], beat: true }] : []; }));
 }
