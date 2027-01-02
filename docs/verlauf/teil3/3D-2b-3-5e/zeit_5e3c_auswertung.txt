@@ -1,0 +1,15 @@
+Bildzeit der Boost-Lanze im Verfolger, WebGPU, Radeon Pro VII (Median je Bild ueber 40 Bilder), Rauschband 0.13 ms, Budget +0.3 ms im Hauptbild
+Stufe   Lanze Lauf   Hauptbild  Summe alle   xN Aufloesung     Dreiecke  Aufrufe
+high    on    a       7.98 ms    19.11 ms    1   1280x720            ?        0
+high    on    b       8.00 ms    19.06 ms    1   1280x720            ?        0
+high    off   a       7.87 ms    19.02 ms    1   1280x720            ?        0
+high    off   b       7.87 ms    19.01 ms    1   1280x720            ?        0
+ultra   on    a       9.36 ms    40.43 ms    1  1920x1080            ?        0
+ultra   on    b       9.43 ms    40.35 ms    1  1920x1080            ?        0
+ultra   off   a       9.34 ms    40.21 ms    1  1920x1080            ?        0
+ultra   off   b       9.33 ms    40.16 ms    1  1920x1080            ?        0
+
+high    Hauptbild: on 7.992 ms (n=2, Streuung 0.02)  off 7.869 ms (n=2, Streuung 0.00)  Zusatz +0.122 ms (Budget hoechstens +0.3) | Summe aller Durchgaenge: Zusatz +0.071 ms
+ultra   Hauptbild: on 9.395 ms (n=2, Streuung 0.07)  off 9.339 ms (n=2, Streuung 0.01)  Zusatz +0.056 ms (Budget hoechstens +0.3) | Summe aller Durchgaenge: Zusatz +0.209 ms
+
+Ergebnis: EINGEHALTEN
