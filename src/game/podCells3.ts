@@ -436,7 +436,8 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
   // ---------------------------------------------------------------- Bastion R-4: squared. One fan feeds four slim turbines that stand in a cast cross, five yokes hold them. Flat armour with pressed
   // pyramids, three gates of 1.6 by 3 m are its brakes
   bastion: () => {
-    const skin = new Cell([[-4.07, 1.0, 1.0, 3], [-3.4, 1.14, 1.14, 4.5], [-2.4, 1.2, 1.2, 6], [0, 1.23, 1.23, 7], [2.2, 1.23, 1.25, 7], [3.4, 1.21, 1.24, 6.5], [4.07, 1.17, 1.2, 6]]);
+    // (its corners are chamfered: with sharper ones the plan stood 20 cm off the armour there)
+    const skin = new Cell([[-4.07, 1.0, 1.0, 3], [-3.4, 1.14, 1.14, 3.7], [-2.4, 1.2, 1.2, 4.2], [0, 1.23, 1.23, 4.3], [2.2, 1.23, 1.25, 4.3], [3.4, 1.21, 1.24, 4.2], [4.07, 1.17, 1.2, 4.1]]);
     /** place on a side: along it, out of it, station */ const on = (a: number, x: number, y: number, z: number): P3 => [x * cos(a * D) + y * sin(a * D), -x * sin(a * D) + y * cos(a * D), z];
     const gate = (i: number, a: number, gain: number): Klappe => leaf(`bastion_tor${i}`, a * D, polar(a, 1.186, 1.745), 1.68, 3.015, gain, { bar: 0.034, struts: [[on(a, -0.52, 0.845, -0.32), [-0.52, -0.19, -1.66]], [on(a, 0.52, 0.845, -0.32), [0.52, -0.19, -1.66]]] });
     const flaps: Klappe[] = [

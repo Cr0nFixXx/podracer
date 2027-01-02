@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 41
+**Session Number:** 42
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -124,7 +124,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZQ
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZQ), Pflichtprüfung auf beide Maschinen verteilt (`/root/bin/gates2.sh`, Ergebnis je Maschine in `/tmp/halb_<SHA>.txt`). 3ZZP ist `VERIFIED` (`4601d1c`), 3ZZO ebenso (`1e68d22`).
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZQ, zweiter Anlauf). `08c2370` ist **nicht bestanden** (ein Test), die Korrektur ist gezielt geprüft, die volle Pflichtprüfung läuft zusammen mit dem nächsten Racer. 3ZZP ist `VERIFIED` (`4601d1c`), 3ZZO ebenso (`1e68d22`).
+
+- **Sitzung 42, FAIL von `08c2370`:** CPU-Hälfte bestanden, GPU-Hälfte rot: `Karosserie: the engine is finished without a sheet …`, Stirnblech des Bastion 0,185 m neben der Haut. Ursache: Die Ecken des Bastion sind abgefast, die Zellform im Plan (`skin` in `podCells3.ts`) hatte scharfe Ecken und stand dort bis 0,201 m ab, in allen Detailstufen. Anbauteile hätten an den Ecken geschwebt. Behoben an der Form, nicht an der Testgrenze: jetzt höchstens 0,127 m. Neu gemessen, grün: `Karosserie`, `Anbauteile`, `Ohne Karosserie`, `Zellen`, `Beschriftung`, `Vollverkleidung`, `Eigene Bauart`, `nozzle`, dazu das Audit des Bastion.
+- **Sitzung 42, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535` (nur Dateirechte). Vom Remote geholt. Keine offenen Issues an 7E, Issue 53 ist geschlossen („mach den rest auch“). Alte Branch-Namen stehen nur noch als Herkunftsvermerk in den Dokumenten.
 
 - **Sitzung 41, 3ZZQ, Bastion R-4 im Spiel:** 20 Teile aus Blender in `block_d.py`, neue Düse `kragen`, drei Tore je 1,68 × 3,0 m, Binder vorn am Bug statt am Heck, alter Entwurf als „Klassik“. 69.946 Dreiecke auf „Hoch“, 412.212 auf „Ultra“. Keine „Vollverkleidung“, er ist ab Werk geschlossen. [Bericht](docs/verlauf/teil3/2027-01-02-bastion.md)
 - **Sitzung 41, Fehler in `karosserie.py` behoben:** `lines` ersetzte bei grobem Raster den Blechrand durch die zweite Knickkante. Alte Teile sind nicht neu gebacken.
