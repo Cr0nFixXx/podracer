@@ -9,7 +9,7 @@ export { WEATHER };
 const {
   Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cos, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
-  oneMinus, select, sin, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
+  interleavedGradientNoise, oneMinus, screenCoordinate, select, sin, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
@@ -194,6 +194,8 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
 /** Rock that grew (plan step 2B): its picture is laid on in METRES, from the side or from above, whichever way the stone faces – not by the
  *  UVs of a shape that is then blown up to a hundred metres. The grain stays the same size on a pebble and on a table mountain, layers run
  *  level through the whole formation. Far away a coarser scale takes over, patch by patch, so that a big wall does not turn into grey.
+ *  (2027-01-02, issue #60: each patch changed from one picture to the next, and rock seemed to load its texture in front of the pod. The change is a pattern of pixels
+ *  now that fills up over some twenty metres, and TRAA makes a soft blend of it. On the upper levels it lies 2.6 times as far away.)
  *  T, B = the directions of u and v in the world, for the normal. */
 export const STONE_FAR = 4.7;
 function stoneFace(macro: THREE.Texture, metres: number, dist: N) {
@@ -201,7 +203,7 @@ function stoneFace(macro: THREE.Texture, metres: number, dist: N) {
   const rough = texture(macro, flat.mul(1 / 23)).rgb.sub(0.5).toVar(), w = vec3(n.x.add(rough.x.mul(0.34)), n.y.mul(1.06).add(rough.y.mul(0.34)), n.z.add(rough.z.mul(0.34))).toVar();
   const top = w.y.greaterThan(max(w.x, w.z)).toVar(), east = w.x.greaterThan(w.z).toVar();
   const pick = (v: N): N => select(top, v.xz, select(east, v.zy, v.xy));
-  const far = smoothstep(55, 150, dist).greaterThan(rough.x.add(rough.z).mul(0.9).add(0.5)), k = select(far, float(1 / (metres * STONE_FAR)), float(1 / metres)).toVar();
+  const turn = smoothstep(55, 150, dist.div(TUNE.reach)).sub(rough.x.add(rough.z).mul(0.9).add(0.5)).mul(4.5).add(0.5), far = turn.greaterThan(interleavedGradientNoise(screenCoordinate.xy.add((TUNE.tick as unknown as N).mul(5.588238))).mul(0.98).add(0.01)), k = select(far, float(1 / (metres * STONE_FAR)), float(1 / metres)).toVar();
   return { uv: pick(p).mul(k).toVar(), dx: pick(dFdx(p)).mul(k).toVar(), dy: pick(dFdy(p)).mul(k).toVar(), flat: flat.mul(1 / metres), T: select(top, vec3(1, 0, 0), select(east, vec3(0, 0, 1), vec3(1, 0, 0))), B: select(top, vec3(0, 0, 1), vec3(0, 1, 0)) };
 }
 
@@ -322,7 +324,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
   // Never multiply the lane atlas (kerbs, panel gaps, drain slots) into the fine relief.
   const microUV = localUV.mul(vec2(ms[0], ms[1])).add(mWarp.gb.mul(0.57));
-  const microF = float(microAmt).mul(ssInv(50.0, 5.0, dist)).mul(ssInv(0.097, 0.016, length(fwidth(microUV))));
+  const microF = float(microAmt).mul(ssInv(50.0, 5.0, dist.div(TUNE.reach))).mul(ssInv(0.097, 0.016, length(fwidth(microUV))));
   const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(FINER.add(0.54)) : null;
   if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
@@ -403,7 +405,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       const turn = (v: N): N => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8))).mul(o.detailScale ?? 5.3), fineT = texture(detailMap, spun.add(mWarp.rg.mul(0.617)));
       const d = (stone ? fineT.grad(turn(stone.dx).mul(TEXEL), turn(stone.dy).mul(TEXEL)) : fineT.bias(FINER.add(0.38))).xy.mul(2).sub(1);
       const dT = vec2(d.x.mul(0.8).add(d.y.mul(0.6)), d.y.mul(0.8).sub(d.x.mul(0.6)));
-      nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
+      nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist.div(TUNE.reach))));
     }
     if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(0.85));
     let n = vec3(nxy, max(nT.z, float(0.35)));
@@ -466,7 +468,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // Hollows see less of the sky. three takes the same number to keep reflections out of them, so a crack does not shine like a mirror.
   // (a trench sees less of the sky, its walls least: this is what makes a furrow readable under a grey sky, where there is no shadow)
   const trenchSky: N = relief && o.furrow ? oneMinus(clamp(clamp(relief.h.negate(), 0.0, 1.0).mul(0.3).add(clamp(length(relief.grad), 0.0, 1.2).mul(0.3)), 0.0, 0.58)) : float(1);
-  if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist))).mul(trenchSky);
+  if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist.div(TUNE.reach)))).mul(trenchSky);
 
   // ---- emissive ----
   if (pan?.glow) mat.emissiveNode = pan.glow.mul(lane2);
@@ -548,7 +550,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
     const far = texture(macro, pw.xz.mul(1 / 31).add(0.17)).b.sub(0.5), bed = pw.y.add(bend.x.mul(7.5)).add(far.mul(3.1)).add(pw.x.mul(0.13)).sub(pw.z.mul(0.09)), group = texture(macro, vec2(bed.mul(0.37), pw.x.sub(pw.z).mul(0.0041)));
     // (the lines of a set lean against those of the next one)
     const q = bed.add(group.r.sub(0.5).mul(pw.x.add(pw.z)).mul(0.055)).div(o.laminae.size), shown = oneMinus(smoothstep(0.22, 0.62, fwidth(q))), wave = sin(q.mul(Math.PI * 2)), line = wave.mul(0.5).add(0.5), a = o.laminae.amount;
-    const grit = detailNormalTexture('grit'), at = 1 / 0.83, near = ssInv(34.0, 5.0, dist), g3 = texture(grit, ux.mul(o.tile * at)).mul(w.x).add(texture(grit, uy.mul(o.tile * at)).mul(w.y)).add(texture(grit, uz.mul(o.tile * at)).mul(w.z));
+    const grit = detailNormalTexture('grit'), at = 1 / 0.83, near = ssInv(34.0, 5.0, dist.div(TUNE.reach)), g3 = texture(grit, ux.mul(o.tile * at)).mul(w.x).add(texture(grit, uy.mul(o.tile * at)).mul(w.y)).add(texture(grit, uz.mul(o.tile * at)).mul(w.z));
     col = col.mul(mix(float(1 - 0.42 * a), float(1 + 0.3 * a), group.g)).mul(mix(float(1), line.mul(line).mul(0.34 * a).add(1 - 0.2 * a), shown)).mul(mix(float(1), g3.a.mul(0.5).add(0.75), near.mul(0.7)));
     sheets = { edge: cos(q.mul(Math.PI * 2)).mul(shown).mul(0.2 * a), set: group.r.sub(0.5).mul(0.5 * a), grain: g3.xy.mul(2).sub(1).mul(near).mul(0.42) };
   }
@@ -558,7 +560,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   mat.colorNode = col.mul(mix(vec3(1.024, 0.992, 0.969), vec3(0.639, 0.721, 0.784), seep));
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.
-  const ns = o.normalScale ?? 1, detStr = o.detail ?? 0.5, dFade = ssInv(64.0, 6.0, dist).mul(detStr);
+  const ns = o.normalScale ?? 1, detStr = o.detail ?? 0.5, dFade = ssInv(64.0, 6.0, dist.div(TUNE.reach)).mul(detStr);
   const slope = (uvp: N): N => {
     const a = texture(set.normalMap, uvp); let xy: N = a.xy.mul(2).sub(1).mul(ns);
     if (detStr > 0.01) xy = xy.add(texture(set.normalMap, uvp.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1).mul(dFade));
@@ -572,7 +574,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const rough = sX.z.mul(w.x).add(sY.z.mul(w.y)).add(sZ.z.mul(w.z)).mul(materialRoughness);
   // (in the core wet seepage is really smooth, the lamps draw their light on it)
   mat.roughnessNode = o.core ? calmGloss(clamp(rough.sub(seep.mul(0.34)), 0.3, 1.0), tilt) : clamp(rough.sub(seep.mul(0.148)), 0.52, 1.0);
-  if (o.core) { const [lo, hi] = heightSpan(set); mat.aoNode = mix(float(1), smoothstep(lo, lo + (hi - lo) * 0.55, stone.a).mul(0.42).add(0.58), ssInv(90.0, 25.0, dist)); }
+  if (o.core) { const [lo, hi] = heightSpan(set); mat.aoNode = mix(float(1), smoothstep(lo, lo + (hi - lo) * 0.55, stone.a).mul(0.42).add(0.58), ssInv(90.0, 25.0, dist.div(TUNE.reach))); }
   if (sky) mat.aoNode = mat.aoNode ? (mat.aoNode as N).mul(sky.mul(sky)) : sky.mul(sky);
 
   let em: N | null = set.emissiveMap ? tri(set.emissiveMap).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6) : null;

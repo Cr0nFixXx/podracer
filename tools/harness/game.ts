@@ -99,9 +99,9 @@ function driveFrame(game: Game, keys: Set<string>) {
 };
 // "Does the rock that is DRAWN stand where the physics stops a pod?" Beside open land (riverCourse.ts) rays go out from the edge of the road, `heights` metres above
 // the ground a pod floats over, to the first wall, drift or rim they meet. `in` = how many metres of the way open to the pods lie behind that rock (2027-01-02, issue #39).
-(window as unknown as Record<string, unknown>).scanOpen = (step = 5, heights = [1.3, 2.9], names = ['canyonWall', 'wallDrift', 'landRim', 'terrain']) => {
+(window as unknown as Record<string, unknown>).scanOpen = (step = 5, heights = [1.3, 2.9], names = ['canyonWall', 'wallDrift', 'landRim', 'terrain'], solid = /rock|stone|boulder|fels|tisch|table|tower|nadel|scree|story|rim/i) => {
   const G = g!, R = G.td.river; if (!R) return 'kein offenes Land auf dieser Strecke'; const rc = new THREE.Raycaster(), S = G.td.main.samples, all: THREE.Mesh[] = []; rc.layers.enable(ASIDE);
-  G.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && names.includes(m.name)) all.push(m); });
+  G.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.visible !== undefined && (names.includes(m.name) || solid.test(m.name) || solid.test(((Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material | undefined)?.name ?? ''))) all.push(m); });
   const rows: { kind: string; i: number; side: number; fly: number; in: number; mesh: string }[] = [];
   for (const [kind, list] of [['Lichtung', R.glades], ['Fluss', R.reaches]] as const) for (const r of list) for (let j = 2; j < r.n; j += step) {
     if (r.fly[j] < 6) continue; const s = S[r.i0 + j], a = s.hw + 0.5, d = new THREE.Vector3(s.rx * r.side, 0, s.rz * r.side); let best = 1e9, mesh = '';

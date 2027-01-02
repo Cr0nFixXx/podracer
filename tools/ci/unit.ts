@@ -2113,7 +2113,9 @@ test('visibility: indexed cover, distant twins and shadows agree exactly with a 
     visited += view(camera, lod, reach);
     for (const c of cells) {
       const d2 = (c.x-camera.x)**2 + (c.z-camera.z)**2;
-      const vis = d2 >= c.min2 && d2 < c.view2, near = d2 < c.lod2 * lod;
+      // (small things without a distant twin are seen further away when „LOD-Distanz“ is above 1, up to 520 m, issue #60)
+      const sight = lod > 1 && !c.min2 && !c.lod && c.view2 < 520**2 ? Math.min(520**2, c.view2 * lod) : c.view2;
+      const vis = d2 >= c.min2 && d2 < sight, near = d2 < c.lod2 * lod;
       const cast = vis && d2 < (c.pad ? (reach + c.pad)**2 : c.shadow2);
       if (vis) visible++;
       ok(c.mesh.visible === (vis && (!c.lod || near)) && c.mesh.castShadow === cast, `cell ${c.x}/${c.z} frame ${i}`);

@@ -92,18 +92,22 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace, 
   // (what stands on a pillar keeps its top, the flanks below it are rock like any other)
   const tops = places.map(p => land(p.x, p.z)), shut = (x: number, z: number) => edgeDist(x, z) < 3.5 || !!td.river?.flown(x, z) || places.some((p, k) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; return d < (p.r + 5) ** 2 && (d < (p.r * 0.8) ** 2 || Math.abs(land(x, z) - tops[k]) < 12); });
   type Spot = { x: number; z: number; ox: number; oz: number };
-  /** along the contour of height `y`, first towards (dx, dz) */
-  const follow = (x: number, z: number, y: number, dx: number, dz: number, most: number): Spot[] => {
-    const out: Spot[] = []; let weak = 0, seen = 0, sharp = 0;
+  /** Along the contour of height `y`, first towards (dx, dz). `round` = it came back to its own beginning: the hill stands free and has rock all round it now. Nothing asked for that until
+   *  2027-01-02. On the Kronendach-Ring one wall ran round a hill of 60 m six times in either direction, a dozen faces stood inside one another and looked out of each other like the
+   *  blades of a fan (issue #50). */
+  const follow = (x: number, z: number, y: number, dx: number, dz: number, most: number): { spots: Spot[]; round: boolean } => {
+    const out: Spot[] = [], own = new Map<string, number[]>(); let weak = 0, seen = 0, sharp = 0, back0 = 0;
+    const again = (k: number, ox: number, oz: number) => { const i = Math.floor(x / 9), j = Math.floor(z / 9); for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) for (const q of own.get(`${u},${v}`) ?? []) { const s = out[q]; if (k - q > 30 / pace && (s.x - x) ** 2 + (s.z - z) ** 2 < 20 && s.ox * ox + s.oz * oz > 0.4) return true; } return false; };
     for (let k = 0; k < most; k++) {
       const { g, ox, oz } = slope(x, z); if (g < 0.5) { if (++weak > 2) break; } else weak = 0;
       const c = Math.max(-2, Math.min(2, (y - land(x, z)) / Math.max(g, 0.6))); x += ox * c; z += oz * c; if (shut(x, z)) break; if (tried.has(key(x, z)) || covered(x, z, y, ox, oz)) { if (++seen > Math.round(34 / pace)) break; } /* (as far as its own end needs to dive into the hill: at 12 m both walls ended in the same place, and the bare land showed between them) */ else seen = 0;
+      if (again(k, ox, oz)) { if (++back0 > Math.round(34 / pace)) return { spots: out, round: true }; } else back0 = 0;
       let tx = -oz, tz = ox; if (tx * dx + tz * dz < 0) { tx = -tx; tz = -tz; }
       // (round a corner of the land in turns of fifty degrees. It broke off there, and the corner itself stayed bare)
       if (k && tx * dx + tz * dz < 0.35) { if (++sharp > 4) break; const w = Math.sign(dx * tz - dz * tx) * 0.87, c5 = Math.cos(w), s5 = Math.sin(w); [tx, tz] = [dx * c5 - dz * s5, dx * s5 + dz * c5]; } else sharp = 0;
-      out.push({ x, z, ox, oz }); dx = tx; dz = tz; x += tx * pace; z += tz * pace;
+      { const c9 = key(x, z), l = own.get(c9); if (l) l.push(out.length); else own.set(c9, [out.length]); } out.push({ x, z, ox, oz }); dx = tx; dz = tz; x += tx * pace; z += tz * pace;
     }
-    return out;
+    return { spots: out, round: false };
   };
   /** Only the stretches that look at a road are built, the back of a hill is never seen: walking away from the face, does a road come closer? */
   const inSight = (spots: Spot[], hit: number) => {
@@ -122,7 +126,9 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace, 
       const a = Math.max(0, r - 1), b = Math.min(L - 1, r + 1), tl = Math.hypot(x[b] - x[a], z[b] - z[a]) || 1; const ox = (z[b] - z[a]) / tl, oz = -(x[b] - x[a]) / tl; votes += ox * spots[r].ox + oz * spots[r].oz; w.OX[r] = ox; w.OZ[r] = oz;
     }
     if (votes < 0) for (let r = 0; r < L; r++) { w.OX[r] = -w.OX[r]; w.OZ[r] = -w.OZ[r]; }
-    for (let k = 0; k < 4; k++) { smooth(w.OX, L); smooth(w.OZ, L); }
+    // (the rock stands up to sixty metres behind this line: three degrees more or less from one section to the next are three metres there, and the face was a row of pleats, issue #50.
+    //  So the directions are evened out over some twenty metres, not over four like the line itself)
+    for (let k = 0; k < (pace < 3 ? 46 : 9); k++) { smooth(w.OX, L); smooth(w.OZ, L); } for (const o of [w.OX, w.OZ]) { o[0] = o[1]; o[L - 1] = o[L - 2]; }
     const fx = new Float64Array(L), fz = new Float64Array(L);
     for (let r = 0; r < L; r++) {
       const l = Math.hypot(w.OX[r], w.OZ[r]) || 1, ox = (w.OX[r] /= l), oz = (w.OZ[r] /= l), at = (u: number) => land(x[r] + ox * u, z[r] + oz * u);
@@ -152,7 +158,7 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace, 
     for (let d = s.hw + 5, far = s.hw + (steep > 1 ? 440 : 300); d < far; d += 5) { // (mountains stand further off and are seen from further away)
       const x = s.x + s.rx * side * d, z = s.z + s.rz * side * d, here = ahead; ahead = land(x + s.rx * side * 5, z + s.rz * side * 5); if (ahead - here < 4) continue; if (tried.has(key(x, z)) || shut(x, z)) continue; // (go on: what stands behind the first wall is seen above it)
       const { g, ox, oz } = slope(x, z); if (g < steep) continue; let y = land(x, z), top = y; for (let u = 2; u < 24; u += 2) top = Math.max(top, land(x + ox * u, z + oz * u)); y += (top - y) * 0.4; if (covered(x, z, y, ox, oz)) continue;
-      const a = follow(x, z, y, -oz, ox, Math.round(260 / pace)), b = follow(x, z, y, oz, -ox, Math.round(260 / pace)); inSight([...b.slice(1).reverse(), ...a], Math.max(0, b.length - 1)); mark(x, z);
+      const { spots: a, round } = follow(x, z, y, -oz, ox, Math.round(260 / pace)), b = round ? [] : follow(x, z, y, oz, -ox, Math.round(260 / pace)).spots; inSight([...b.slice(1).reverse(), ...a], Math.max(0, b.length - 1)); mark(x, z);
     }
   }
 }
@@ -254,8 +260,15 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
       for (const r of [0, L - 1]) { const H = y1[r] - y0[r], dir = r ? 1 : -1, r1 = r ? r - 1 : 1, tl = Math.hypot(X[r] - X[r1], Z[r] - Z[r1]) || 1, tx = (X[r] - X[r1]) / tl, tz = (Z[r] - Z[r1]) / tl; void dir; if (wall.loop) break; if (H < 14) continue;
         for (let k = 0; k < 7; k++) { const g = h1(k * 5.7 + (AT[r] + r) * 0.31 + seed), big = Math.min(11, H * 0.17) * (k ? 0.24 + 0.62 * g : 1), out = big * 0.5 + (k ? 15 * h1(k * 2.9 + seed + AT[r] + r) : 4), along = k ? (h1(k * 8.3 + AT[r] + r) - 0.35) * 26 : 5, x = X[r] + OX[r] * out + tx * along, z = Z[r] + OZ[r] * out + tz * along; if (edgeDist(x, z) < big * 1.25 + 1.6) continue; const y = land(x, z); if ([[big, 0], [-big, 0], [0, big], [0, -big]].some(([u, v]) => Math.abs(land(x + u, z + v) - y0[r]) > 4 + big * 0.35)) continue; /* (on a slope it would stick in the ground and show as a round patch) */ stones.push({ x, y, z, r: big, ox: OX[r], oz: OZ[r] }); } }
 
+      // Round a corner of a hill the cross-sections start side by side at the foot and run apart behind it, like the ribs of a fan. Everything was measured along the foot: pillars three
+      // metres wide came out thirty metres wide at the rim, and the rock hung there in pleats from top to bottom (Kronendach-Ring, issue #50). `fan` = how much further apart two rows stand
+      // per metre of depth, `open1` = that summed up from the start, so `a + open1 * u` are the metres along the rock where it really is.
+      const fan = new Float32Array(L), open1 = new Float32Array(L);
+      for (let r = 0; r < L - 1; r++) { const dx = PX[r + 1] - PX[r], dz = PZ[r + 1] - PZ[r], l = Math.hypot(dx, dz); fan[r] = l > 1e-3 ? Math.max(-0.5, Math.min(0.9, ((OX[r + 1] - OX[r]) * dx + (OZ[r + 1] - OZ[r]) * dz) / (l * Math.max(0.35, l)))) : 0; } fan[L - 1] = fan[L - 2] ?? 0; smooth(fan, L);
+      for (let r = 1; r < L; r++) open1[r] = open1[r - 1] + fan[r - 1] * (arcs[r] - arcs[r - 1]);
+
       // where the rows stand: closer together the nearer the wall is to the road, measured on the rock (outside a bend a step of the road is a long one there)
-      const rows: number[] = []; for (let r = 0; r < L - 1; r++) { const gap = arcs[r + 1] - arcs[r], want = spacing(FREE[r], hard[r] === 1) * (S ? 1 : 1.2), m = geometry < 2 ? 1 : Math.max(1, Math.ceil(gap / want - 0.12)); for (let k = 0; k < m; k++) rows.push(r + k / m); } rows.push(L - 1);
+      const rows: number[] = []; for (let r = 0; r < L - 1; r++) { const foot1 = arcs[r + 1] - arcs[r], gap = fan[r] > 0.01 ? foot1 * Math.min(4, 1 + fan[r] * 0.8 * Math.min(60, reaches(r, 0.5, y0[r] + 0.8 * (y1[r] - y0[r])))) : foot1, want = spacing(FREE[r], hard[r] === 1) * (S ? 1 : 1.2), m = geometry < 2 ? 1 : Math.max(1, Math.ceil(gap / want - 0.12)); for (let k = 0; k < m; k++) rows.push(r + k / m); } rows.push(L - 1);
       const airy = new Float32Array(Math.ceil((deepest + 4) / 1.5) + 4);
       const held = new Int8Array(beds).fill(-1); // is the bed pressed against the hill in the row before?
       const firstOf: number[] = []; { let next = 0; rows.forEach((f, i) => { if (f >= next) { firstOf.push(i); next = Math.floor(f) + CHUNK; } }); if (rows.length - firstOf[firstOf.length - 1] < 24 && firstOf.length > 1) firstOf.pop(); }
@@ -270,7 +283,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         //  on the second way of the Frostspalt-Ring, 2026-12-30)
         let lead = rock ? 0 : 0.42 * free; if (!rock && !S) for (let d = 3; d < lead + 3; d += 3) if (edgeDist(x0 - ox * d, z0 - oz * d) < 3) { lead = Math.max(0, d - 6); break; }
         // (nor over ground the pods fly on: nothing that is drawn may stand where they meet no border, issue #39)
-        const keep = Math.max(0, Math.min(KEEP[r], KEEP[r + 1])); lead = Math.min(lead, keep * 0.8);
+        const shut = Math.max(fan[r], fan[r + 1]), keep = Math.max(0, Math.min(KEEP[r], KEEP[r + 1], shut > 0.01 ? 0.72 / shut : 1e9)); lead = Math.min(lead, keep * 0.8); /* (and the fan closes in front: rows that cross there fold the rubble over itself) */
         // (and how far back: the end of a wall dives into the hill, and there another road may have been cut into it. On the Frostspalt-Ring one end came out on the second way, 38 m behind
         //  its foot, 14 m high)
         let hind = 1e9; if (!wall.loop && Math.min(a - a0, a1 - a) < 50) for (let d = 4; d < 72; d += 4) if (edgeDist(x0 + ox * d, z0 + oz * d) < 3 || open?.flown(x0 + ox * d, z0 + oz * d)) { hind = Math.max(1, d - 5); break; } // (or open land: on the Kronendach-Ring one came out in a glade 60 m behind its foot)
@@ -387,7 +400,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         const dive = (k: number, y: number) => tip > 48 ? 0 : 1 - ss(-3.5, 3.5, tip - 4 - 32 * h1((bed0 + k) * 5.31 + seed * 0.37 + last) ** 1.25 + 7 * (valueNoise(y / 2.3 + last, a / 7 + seed) - 0.5));
         // (a corner of the hill is one straight ridge, and the wall on it had that outline: there it breaks off in blocks up to three times as deep)
         const r1 = Math.max(0, r - 6), r2 = Math.min(L - 1, r + 7), bent = Math.min(1, 7 * Math.max(0, 1 - (OX[r1] * OX[r2] + OZ[r1] * OZ[r2]))) * ss(2, 14, Math.min(a - a0, a1 - a));
-        const crisp = (0.3 + 0.5 * fades(sp, 2.2)) * (1 + 2.4 * bent), bound = (u: number, y: number, k: number) => { const hill = reaches(r, t, y), wall = hill - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a, y, seed + 5, st.bed))); if (tip < 48 && hill - u < 11) { /* (every bed ends at a place of its own, as far as the wall is a skin on the hill. Up to 30 m deep that made shelves in the air, one bed gone and the next still out there: what is deeper belongs to the side below) */ const q = dive(k, y) * (1 - ss(4.5, 11, hill - u)); if (q > 0) u = Math.max(u, mix(u, hill + 2.4, q)); }
+        const spread = mix(open1[r], open1[Math.min(L - 1, r + 1)], t), crisp = (0.3 + 0.5 * fades(sp, 2.2)) * (1 + 1.1 * bent), bound = (u: number, y: number, k: number) => { const hill = reaches(r, t, y), wall = hill - 0.7; if (u > wall - 3.4) u = Math.min(u, wall - crisp * Math.max(0, crag(a + spread * Math.min(hill, 90), y, seed + 5, st.bed))); if (tip < 48 && hill - u < 11) { /* (every bed ends at a place of its own, as far as the wall is a skin on the hill. Up to 30 m deep that made shelves in the air, one bed gone and the next still out there: what is deeper belongs to the side below) */ const q = dive(k, y) * (1 - ss(4.5, 11, hill - u)); if (q > 0) u = Math.max(u, mix(u, hill + 2.4, q)); }
           // … and where the hill is further back the wall gets a side: rock that runs back to it, in steps of a block, never a cut edge
           if (tip < 48) { let to = hillAt(r, t, y); if (to > 900) to = hillAt(r, t, crest(r, t) - 1.5); const back = to + 2.4, D = back - u; if (D > 0 && to < 900) { const rate = Math.max(D / 44, 3 + 1.3 * valueNoise(y / 26 + last, seed * 0.7)), on = tip - 2.2 + 1.3 * (h1((bed0 + k) * 3.37 + seed * 0.21 + last) - 0.5) + 1.7 * (valueNoise(y / 2.1 + last, a / 5.3 + seed) - 0.5); u = Math.max(u, Math.min(back, back - rate * on)); } }
           u = Math.min(u, hind); return rock ? Math.max(u, 0.05) : Math.max(u, -lead); };

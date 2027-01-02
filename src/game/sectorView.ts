@@ -21,11 +21,15 @@ function hide(cell: SectorCell) {
 /** Reverse index: each sector registers in every camera tile touched by its
  * bounding square. Only the broad phase is quantized. The final tests still
  * use the actual camera and the same strict radii, even in split view. */
+/** What is small is drawn within a few hundred metres only. That distance follows „LOD-Distanz“ above 1, up to GROW_MOST times and GROW_TO metres: chips and scree on the
+ *  road came into being 110 m ahead on every level (2027-01-02, issue #60). Things that are seen from further away anyway stay as they are. */
+export const GROW_MOST = 2, GROW_TO = 520;
+const furthest = (c: SectorCell, bias: number) => { const r = Math.sqrt(c.view2); return bias <= 1 || r >= GROW_TO || c.min2 || c.lod ? r : Math.min(GROW_TO, r * Math.min(GROW_MOST, bias)); };
 export function sectorView(cells: SectorCell[]) {
   const levels: Level[] = [];
   for (const cell of cells) {
     hide(cell);
-    const radius = Math.sqrt(cell.view2);
+    const radius = furthest(cell, GROW_MOST);
     // Choose the grid by reach. Even 3.4 km skylines need at most 25 entries.
     let size = 256;
     while (radius > size * 2) size *= 2;
@@ -44,7 +48,7 @@ export function sectorView(cells: SectorCell[]) {
   }
 
   return (camera: { x: number; z: number }, lodBias2 = 1, shadowReach = 0) => {
-    let visited = 0;
+    let visited = 0; const bias = Math.sqrt(lodBias2), grown = bias > 1;
     for (const level of levels) {
       const x = Math.floor(camera.x/level.size), z = Math.floor(camera.z/level.size);
       const list = level.columns.get(x)?.get(z);
@@ -56,7 +60,7 @@ export function sectorView(cells: SectorCell[]) {
       visited += list.length;
       for (let i = 0; i < list.length; i++) {
         const c = list[i], dx = c.x - camera.x, dz = c.z - camera.z, d2 = dx*dx + dz*dz;
-        const visible = d2 >= (c.min2 ?? 0) && d2 < c.view2;
+        const visible = d2 >= (c.min2 ?? 0) && d2 < (grown && c.view2 < GROW_TO * GROW_TO && !c.min2 && !c.lod ? Math.min(GROW_TO * GROW_TO, c.view2 * Math.min(GROW_MOST * GROW_MOST, lodBias2)) : c.view2);
         const cast = visible && d2 < (c.pad ? (shadowReach + c.pad)**2 : c.shadow2 ?? 0);
         const near = !c.lod || d2 < c.lod2! * lodBias2;
         c.mesh.visible = visible && near;

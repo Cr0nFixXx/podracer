@@ -293,7 +293,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
   let detFine: N = texture(dTex, fineUV).bias(FINER.add(0.61));
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
-  const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
+  const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist.div(TUNE.reach))).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
   const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
@@ -415,7 +415,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   mat.colorNode = col; if (rain) mat.userData.wet = WEATHER.wet; // (for the harness: the same place dry)
   // Hollows see less of the sky, and three keeps reflections out of them with the same number.
   if (o.calm) {
-    const loose = mix(full(gT.a, o.ground), full(rT.a, o.gravel), wG), tall = mix(loose, full(kT.a, o.rock), wK), near = ssInv(140.0, 40.0, dist);
+    const loose = mix(full(gT.a, o.ground), full(rT.a, o.gravel), wG), tall = mix(loose, full(kT.a, o.rock), wK), near = ssInv(140.0, 40.0, dist.div(TUNE.reach));
     mat.aoNode = mix(float(1), smoothstep(0, 0.55, tall).mul(0.42).add(0.58), pool ? near.mul(oneMinus(pool)) : near);
     if (run) mat.aoNode = mix(mat.aoNode as N, float(1), run.share);
   }

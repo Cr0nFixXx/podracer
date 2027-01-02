@@ -36,7 +36,7 @@ if (process.env.WHY) await p.addInitScript(() => {
     const P = window.__podracer?.renderer?._pipelines; if (!P?.getForRender) return; clearInterval(t); const get = P.getForRender.bind(P);
     P.getForRender = (ro, ...rest) => {
       const n = P.caches.size, out = get(ro, ...rest); const G = window.__podracer; if (P.caches.size === n || !(G.bench?.frames > 0)) return out;
-      const way = []; for (let o = ro.object; o && way.length < 12; o = o.parent) { const pod = G.pods?.find(q => q.visual?.group === o || q.visual?.root === o); way.push(pod ? `Racer ${pod.def?.id ?? '?'}` : o.name || o.type); } late.push(`${way.join(' < ')} | ${ro.material.name || ro.material.type} | ${ro.camera?.type === 'OrthographicCamera' ? 'Schatten' : ro.context?.textures?.length > 1 ? 'Vorpass' : 'Bild'} | ${Object.keys(ro.object.geometry?.attributes ?? {}).join(',')} | Sekunde ${(G.raceTime ?? 0).toFixed(1)}`); return out;
+      const way = []; for (let o = ro.object; o && way.length < 12; o = o.parent) { const pod = G.pods?.find(q => q.visual?.group === o || q.visual?.root === o); way.push(pod ? `Racer ${pod.def?.id ?? '?'}` : o.name || o.type); } late.push(`${way.join(' < ')} | ${ro.material.name || ro.material.type} | ${ro.camera?.type === 'OrthographicCamera' ? 'Schatten' : ro.context?.textures?.length > 1 ? 'Vorpass' : ro.context?.textures?.[0]?.name || 'Bild'} | ${Object.keys(ro.object.geometry?.attributes ?? {}).join(',')} | Sekunde ${(G.raceTime ?? 0).toFixed(1)}`); return out;
     };
   }, 20);
 });

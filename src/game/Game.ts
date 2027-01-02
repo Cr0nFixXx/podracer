@@ -404,8 +404,10 @@ export class Game {
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
-        v.post.mirror?.warmup(v.camera, this.pods);
         await v.post.warmup(r);
+        // (after the chain, not before it: what the chain sets up changes the shaders of the pods, and those of the mirror were thrown away again. Flying over the first water the
+        //  game built 28 at once and the picture stood for a second, issue #50)
+        v.post.mirror?.warmup(v.camera, this.pods);
       }
     } finally { restoreKinds(); restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
@@ -1336,8 +1338,9 @@ export class Game {
     const old = this.post; this.postSsr = ssr;
     this.post = createPost(this.renderer, this.scene, this.camera, { ...g, ssr }, this.postEnvironment(g, this.envBuild.flare)); this.tintLens(); this.updateLens(0);
     old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
-    this.envDirty = true; // (the sun colour of the lens effects is set by the environment)
+    this.envDirty = true; this.mirrorCold = true; // (the sun colour of the lens effects is set by the environment)
   }
+  /** a chain built while the race runs has a mirror of its own, whose shaders are made right after its first picture, in the pause, and not over the first lake */ private mirrorCold = false;
 
   /** Sun / moon direction: sky, fog scattering, shadow basis, second sun of the desert worlds. */
   setSunDir(x: number, y: number, z: number) {
@@ -1760,6 +1763,7 @@ export class Game {
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);
     post.render(dt);
+    if (this.mirrorCold) { this.mirrorCold = false; post.mirror?.warmup(this.camera, this.pods); }
   }
 
   hud(): HudState {

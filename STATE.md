@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 83
+**Session Number:** 84
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,9 +129,15 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 83. Zwei Arbeiten laufen nebeneinander:
+Sitzung 84 arbeitet die Rückmeldungen des Auftraggebers vom 02.01. aus #50 und #60 ab, danach geht 2S weiter.
 
-**2OA, Rückmeldung des Auftraggebers aus #39** („an die Begrenzungen crashen“, „Häuschen und Fahnen kaputt fahren“), gilt für Dschungelfluss-Sprint und Kronendach-Ring. Am Ende des offenen Landes steht jetzt eine feste Felsreihe, Häuser, Gestelle und Fahnen zerfallen. Sitzung 83 behob zwei Fehler daran: Gezeichneter Fels ragte an 47 % der Lichtungen und 23 % der Ufer bis 24 m in das befahrbare Land, jetzt an 0 %. Und die Häuser lenkten einen Gegner vor der Gabelung in den Keil, vor Gabelungen steht deshalb keins mehr.
+**2OB, 2OA (#50):**
+
+1. **Fels wie ein Fächer:** Freie Felswände liefen mehrfach um denselben Hügel, bis zu einem Dutzend Wände steckte ineinander. `follow` in `cliffFace.ts` erkennt jetzt die eigene Spur. Dazu richten sich Reihenabstand, Muster und Halde nach dem Ort, an dem der Fels wirklich steht.
+2. **Shader am Wasser:** Der Warmlauf des Spiegels lief vor dem der Bildkette und wurde verworfen. Jetzt danach: 0 statt 28 Shader während der Fahrt, längstes Bild 133 statt 1.000 ms.
+3. **Flug durch Berge:** seit `1e2c021` behoben, Nachmessung mit allen festen Felsen läuft.
+
+**2Q (#60), „Texturen laden sichtbar nach“:** Feinstruktur endete auf jeder Stufe bei 50 m, Splitt auf der Piste bei 110 m, und Fels wechselte den Texturmaßstab zwischen 55 und 150 m schlagartig. Alle drei folgen jetzt der LOD-Distanz, der Wechsel ist ein weicher Übergang.
 
 **2S, Abnahme von Teil 2:**
 
@@ -145,7 +151,7 @@ Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand
 
 ### NEXT STEP
 
-`/root/v82/laps2.log` auswerten (GPU-Sandbox): `jungle`, `malastare`, `crystal`, `reef` nacheinander auf `1e2c021`, danach `frost` mit `WHY=1`, weil dort 21 Shader während der Fahrt entstanden. Dann die Ansichten von `jungle`, Speicherbudget, Bericht. Antworten des Auftraggebers in #50, #60, #66 und #68 lesen.
+Pflichtprüfungen auf dem Commit dieses Standes (`tools/harness/gates.sh`, CPU-Sandbox), Bilder von `canopy` bei 48 % und 55 % (GPU-Sandbox, `/root/bilder/falt85`), `scanOpen` auf `canopy` und `jungle`. Dann #50 und #60 beantworten. Danach 2S: Runden für `jungle`, `malastare`, `crystal`, `reef` brechen im Zeitlimit ab, Verdacht Speicher (5 GB auf „Extrem“, davon 0,6 bis 0,9 GB „Brücke“).
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -159,6 +165,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/cliffFace.ts`, `tools/ci/pleats.ts` (neu): freie Felswände laufen nur einmal um einen Hügel, Reihen, Muster und Halden richten sich nach der Tiefe des Felses, Messung für Falten (2OB, #50).
+- `src/game/Game.ts`: Spiegel-Shader werden nach der Bildkette vorbereitet, auch nach einer Änderung im Pausenmenü (#50).
+- `src/game/render/tuning.ts` (`reach`, `tick`), `materials.ts`, `terrainMaterial.ts`, `pipeline.ts`, `sectorView.ts`, `tools/ci/unit.ts`: Feinstruktur und Kleinteile reichen so weit wie die LOD-Distanz, weicher Maßstabswechsel im Fels (2Q, #60).
+- `tools/harness/runde.mjs`, `game.ts`: nennt das Bildziel später Shader, `scanOpen` sieht alle festen Felsen.
 - `src/game/trackBuilder.ts`, `tools/ci/unit.ts`: Bande an zwei Einmündungen des Boonta-Kessels geschlossen (je 2 m), Test gegen Löcher in Banden auf allen Strecken.
 - `docs/verlauf/2027-01-02-freies-land.md`, `docs/regeln/strecken.md`, `CONTEXT.md`: Bericht, Regeln zum offenen Land, Begriffe der neuen Welten (2OA, 2S).
 - `src/game/cliffFace.ts`, `riverCourse.ts` (`flown`): Felswände, Halden, lose Felsflächen und auslaufende Wandenden lassen das Land frei, über dem Racer fliegen (2OA, #39).
@@ -239,8 +249,12 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T06:07Z | 2S | `THIS` | gates.sh (CPU-Sandbox) | PENDING | |
-| 2027-01-02T06:06Z | 2S | `THIS` | ONLY= `borders: no side`, `alts:`, `rail`, `forks`, `open sections` | PASS | 34 Tests. Kein Streckenrand ist kürzer als 10 m offen, alle Gegner kommen ohne Wandkontakt durch die Einmündungen. |
+| 2027-01-02T16:27Z | 2OB | `THIS` | gates.sh (CPU-Sandbox) | PENDING | |
+| 2027-01-02T16:25Z | 2OB | `THIS` | `WHY=1 runde.mjs canopy 14 webgpu extreme`, bis hinter das erste Wasser (GPU-Sandbox) | PASS | 0 Shader während der Fahrt, vorher 28 in einem Bild. Längstes Bild 133 statt 1.000 ms. |
+| 2027-01-02T16:22Z | 2OB | `THIS` | `pleats.ts` vorher und nachher, fünf Strecken (CPU-Sandbox) | PASS | Falten `canopy` 46.329 auf 38.328, `jungle` 33.850 auf 26.411. Felsecken 28,1 auf 24,6 und 23,0 auf 20,1 Mio. Schlimmste Stelle (55 %, rechts, 6.829 m) ist weg. |
+| 2027-01-02T16:14Z | 2OB | `09022707cddd92fd7f5bac0d854645c9f5e892d5` | `WHY=1 runde.mjs canopy 118 webgpu extreme` (GPU-Sandbox) | FAIL | 28 Shader in Sekunde 7,1, alle für das Spiegelbild der Pods. Gleiches Muster auf `frost` (21, Sekunde 58,6). |
+| 2027-01-02T06:07Z | 2S | `09022707cddd92fd7f5bac0d854645c9f5e892d5` | gates.sh (CPU-Sandbox) | PENDING | |
+| 2027-01-02T06:06Z | 2S | `09022707cddd92fd7f5bac0d854645c9f5e892d5` | ONLY= `borders: no side`, `alts:`, `rail`, `forks`, `open sections` | PASS | 34 Tests. Kein Streckenrand ist kürzer als 10 m offen, alle Gegner kommen ohne Wandkontakt durch die Einmündungen. |
 | 2027-01-02T05:59Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | `seeds.sh 948e518 1e2c0219`: Gegnertempo mit je acht festen Startwerten, 110 s (CPU-Sandbox) | PASS | `jungle` 121,3 auf 120,9 m/s (−0,3 %), `canopy` 118,5 auf 117,1 m/s (−1,2 %), erlaubt 3 %. Der Gesamtlauf allein taugt dafür nicht: Unveränderte Strecken schwanken dort bis 6,3 %, weil alle einen Zufallsstrom teilen. |
 | 2027-01-02T05:53Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 524 Modultests, HTTP 200. |
 | 2027-01-02T05:50Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | ONLY= `glades:`, `breakage:`, `alts:`, `canyons` | PASS | Fels im befahrbaren Land an 0 von 484 (`jungle`) und 0 von 361 Stellen (`canopy`), alle Gegner ohne Wandkontakt in die Nebenwege. |
@@ -311,7 +325,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2S: Löcher in zwei Banden des Boonta-Kessels geschlossen.
+- **`THIS`:** 2OB, 2Q: Felswände laufen nur einmal um einen Hügel, Spiegel ohne späte Shader, Feinstruktur folgt der LOD-Distanz.
+- **`09022707cddd92fd7f5bac0d854645c9f5e892d5`:** 2S: Löcher in zwei Banden des Boonta-Kessels geschlossen.
 - **`628d83c0f6b85d74f61bdf74b3b206103a1ad875`:** 2OA: Bericht zum freien Land, Regeln und Begriffe der umgebauten Welten.
 - **`1e2c0219908c3f42c8d2d077b980a12bb58a7d36`:** 2OA: Kein Fels mehr im befahrbaren Land, keine Häuser vor Gabelungen (Issue #39).
 - **`ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1`:** 2OA: Zerstörbare Häuser, Gestelle und Fahnen in den Lichtungen (Issue #39, Zwischenstand).

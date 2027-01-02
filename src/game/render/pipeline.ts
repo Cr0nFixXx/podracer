@@ -20,6 +20,7 @@ import { Prepass } from './prepass';
 import { Mirror } from './mirror';
 import { composeReflections } from './reflections';
 import { Grounding } from './shadows';
+import { TUNE } from './tuning';
 import { Air } from './volumetrics';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -105,7 +106,7 @@ export class NextPost implements PostChain {
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
   render(dt = 1 / 60) {
-    this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) this.cut(); this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
+    TUNE.tick.value = this.temporal ? (TUNE.tick.value + 1) % 64 : 0; this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) this.cut(); this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
     this.blur.begin(dt, this.blurOn ? this.blurAmount : 0, this.camera.aspect, cut);
     { const h = this.renderer.getDrawingBufferSize(this.size).y; this.ground?.begin(h); this.rays?.begin(h); }
     this.air.begin(dt); this.exposure.begin(dt, this.night); onePicture(this.scene, () => this.pipeline.render()); this.exposure.end(); this.air.end();
