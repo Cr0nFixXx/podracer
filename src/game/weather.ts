@@ -54,6 +54,7 @@ export class WeatherFx {
   private thunderAt = -1; private thunderVol = 0;
   private gustAge = 0; private gustDur = 3; private nextGust = 1.5;
   readonly wind = new THREE.Vector3();
+  /** where the last flash stood; places that draw lightning (columns of ash, 2NZB) */ readonly strikeAt = new THREE.Vector2(); lures: { x: number; z: number }[] = [];
   private col = new THREE.Color(); private glowCol = new THREE.Color(0.72, 0.85, 1.15);
   private fwd = new THREE.Vector3(); private right = new THREE.Vector3(); private p = new THREE.Vector3(); private v = new THREE.Vector3();
   private carry = 0;
@@ -196,8 +197,13 @@ export class WeatherFx {
       if (this.nextStrike <= 0) {
         this.nextStrike = (1.8 + Math.random() * 4) / Math.max(0.25, fx.lightning);
         this.strikeAge = 0; this.hasBolt = Math.random() < 0.82;
-        const dist = 380 + Math.random() * Math.random() * 1100;
-        camera.getWorldDirection(this.fwd); const a = Math.atan2(this.fwd.x, this.fwd.z) + (Math.random() - 0.5) * 2.0;
+        let dist = 380 + Math.random() * Math.random() * 1100;
+        camera.getWorldDirection(this.fwd); let a = Math.atan2(this.fwd.x, this.fwd.z) + (Math.random() - 0.5) * 2.0;
+        if (this.lures.length && Math.random() < 0.72) { // ash rubbing on ash: most flashes stand in the column one is looking at
+          const ahead = (q: { x: number; z: number }) => ((q.x - cam.x) * this.fwd.x + (q.z - cam.z) * this.fwd.z) / Math.max(1, Math.hypot(q.x - cam.x, q.z - cam.z)), q = this.lures.reduce((m, v) => (ahead(v) > ahead(m) ? v : m)), x = q.x + (Math.random() - 0.5) * 420 - cam.x, z = q.z + (Math.random() - 0.5) * 420 - cam.z;
+          a = Math.atan2(x, z); dist = Math.hypot(x, z);
+        }
+        this.strikeAt.set(cam.x + Math.sin(a) * dist, cam.z + Math.cos(a) * dist);
         if (this.hasBolt && this.bolt) this.buildBolt(cam, cam.x + Math.sin(a) * dist, cam.z + Math.cos(a) * dist, cam.y - 25);
         // 2–4 crisp return strokes: flicker pattern [start, level]
         this.pulses = [0, 1]; let pt = 0; const n = 1 + Math.floor(Math.random() * 3);

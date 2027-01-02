@@ -15,7 +15,7 @@ const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55
 /** Brightness of the haze against the sky at the horizon (next chain). */
 export const HAZE_LEVEL = 0.74;
 /** (smoke over the lava world takes light away instead of adding it, plan step 2N) */
-export const hazeLevel = (themeId?: string): number => (themeId === 'lava' ? 0.47 : HAZE_LEVEL);
+export const hazeLevel = (themeId?: string): number => (themeId === 'lava' ? 0.23 /* (2NZB: 0.47 was lighter than the smoke behind it, mountains stood there as pale paper) */ : HAZE_LEVEL);
 /** Haze per metre on the valley floor (what the height fog below integrates), for the lit air of the next chain. */
 export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 0.00145 * (HEIGHT_FOG[world] ?? 0.4);
 

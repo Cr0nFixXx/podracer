@@ -131,6 +131,9 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Rot kommt nur aus Licht.** Fels, Asche, Kruste und die Schmelze selbst haben keine rote Eigenfarbe. Farbe der Schmelze: `MELT` in `lavaCrust.ts`, sie wird dunkel, bevor sie rot wird. Der Test `lava world` prüft Farbtabellen, Nacht und Sturm.
 - **Keine Leuchtlinien.** Lichtbänder entlang der Strecke auf dieser Welt mit `footLamps` (`render/lavaGround.ts`) in einzelne Lampen auflösen. Betroffen waren Leitplanken, Schluchtwände (`scifi.ts`), Tunneldecks und Brückenkanten.
 - **Automatenwerke** (`foundryLand.ts`): wenige, große, fensterlose Anlagen. Bewegung folgt allein aus der Weltzeit (`carAt`, `hoist`), nie aus gezählten Bildern.
+- **Düster und bedrohlich** (02.01.2027, 2NZB, Issue #43): Der Himmel ist eine Decke aus Rauch (`render/smokeDeck.ts`), kein Foto. Schwarz überwiegt, Orange gibt es nur über den Kratern. Licht je Tageszeit in `UNDER_SMOKE` (`environment.ts`). Wer den Himmel dunkler macht, hebt das Grundlicht der Piste (`sky`) mit an, sonst ist schwarzer Kies nicht mehr lesbar.
+- **Asche ballt sich:** `abs(2n − 1)` für runde Körper mit schmalen dunklen Nähten. Glut gehört in die Nähte und erlischt nach 50 bis 150 m. Fallende Asche ist dunkler als der Rauch dahinter.
+- **Lampen in Höhlen** haben eine feste Helligkeit. Steigt `exposure`, müssen sie sinken (`hearth`, `coldLining` in `world.ts`).
 - **Helligkeit des Dunstes** je Welt über `hazeLevel` in `atmosphere.ts`. `SkyPhotos` nimmt denselben Wert für die Fernkulisse.
 
 ## Baroonda (2O)

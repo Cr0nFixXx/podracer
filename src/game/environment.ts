@@ -211,6 +211,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
     th.exposure *= NIGHT_WX.exp;
     if (fx.gust === 'mist') { fx.gustColor = th.fogColor; fx.gustAmt *= 0.65; } // rain squalls: veils of that haze, and thinner – at night they were black curtains
   }
+  if (photo && base.id === 'lava') underSmoke(th, fx, tod, wx); // (after `fx.heat`: looks only, the engines feel nothing of it)
   if (photo) {
     fx.sky = skyFor(base.id, tod, wx, k); const sun = fx.sky && !night ? SKIES[fx.sky].sun : null;
     if (sun) {
@@ -220,6 +221,23 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
     }
   }
   return { theme: th, fx };
+}
+/** Mustafar under its own smoke (step 2NZB, issue #43: "much darker and more threatening"). Day, morning and evening lose their colours: the ceiling lets a grey
+ *  rest of the light through, the land gets its warmth from below, and lightning stands in the columns of ash in every weather. The eye adapts
+ *  (`exposure`), so the road stays as bright as it was while the sky falls to less than half. Night and storm had been set dark before (2N). */
+export const UNDER_SMOKE: Record<'day' | 'dusk' | 'dawn', { top: string; hor: string; sun: string; power: number; sky: string; ground: string; fog: string; exp: number }> = {
+  day: { top: '#131214', hor: '#3d322c', sun: '#c9a899', power: 0.66, sky: '#bdbbc4', ground: '#74402a', fog: '#2a2624', exp: 1.95 },
+  dusk: { top: '#100e10', hor: '#3f251b', sun: '#d97a4e', power: 0.74, sky: '#b3aebb', ground: '#7d4026', fog: '#28221f', exp: 2.3 },
+  dawn: { top: '#121113', hor: '#3a322f', sun: '#cfa594', power: 0.7, sky: '#b1b1bb', ground: '#6e4130', fog: '#282523', exp: 2.15 },
+};
+/** strength of the lightning in the smoke when no storm is blowing */ export const ASH_SPARKS = 0.28;
+function underSmoke(th: ThemeDef, fx: EnvFx, tod: Tod, wx: Wx) {
+  fx.lightning = Math.max(fx.lightning, ASH_SPARKS); fx.flare *= 0.35;
+  if (tod === 'night') return;
+  const u = UNDER_SMOKE[tod === 'dusk' ? 'dusk' : tod === 'dawn' ? 'dawn' : 'day'], storm = wx === 'dust' ? 0.72 : 1;
+  th.skyTop = u.top; th.skyHorizon = wx === 'dust' ? mixHex(u.hor, u.fog, 0.55) : u.hor; th.sunColor = u.sun; th.sunIntensity = u.power * storm; th.hemiSky = u.sky; th.hemiGround = u.ground; th.fogColor = u.fog; th.exposure = u.exp;
+  th.sunElev = Math.min(th.sunElev, 11); // (no high noon under a ceiling of smoke: the eye would open for a light that never gets through)
+  th.fogDensity *= 0.86; fx.dark = Math.max(fx.dark, 0.64); // (lamps on; the columns of ash have to stay visible far away)
 }
 /** Lowest sun (degrees) the shadow boxes still follow well. */
 const LOW_SUN = 3.5;

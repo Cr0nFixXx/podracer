@@ -188,7 +188,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
     col = mix(col,cc,cov.mul(smoothstep(0.006,0.166,d.y)).mul(0.92));
     covN = cov;
   }
-  if (!forEnv) col = col.add(vec3(uniforms.flashCol).mul(uniforms.flash).mul(covN.mul(0.75).add(0.25)).mul(smoothstep(-0.05, 0.3, d.y)));
+  if (!forEnv && !photos?.deck /* (there it stays inside the smoke, render/smokeDeck.ts) */) col = col.add(vec3(uniforms.flashCol).mul(uniforms.flash).mul(covN.mul(0.75).add(0.25)).mul(smoothstep(-0.05, 0.3, d.y)));
 
   if (!forEnv) {
     const transmission = oneMinus(covN.mul(0.91));

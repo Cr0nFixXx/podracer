@@ -8,6 +8,8 @@ import { landEdge } from '../../src/game/landEdge';
 import { APRON_MIN, apronRise, BEHIND, edgeTop, groundUnder, landDrag, landMarks, landUnder, looseEnds, measureLand, openGrove, openView, riverProbe, type Apron, type Solid } from '../../src/game/openLand';
 import { NextPost } from '../../src/game/render/pipeline';
 import { buildVolcano, volcanoHeight } from '../../src/game/volcano';
+import { columnHeight, farVents, FAR, lumpRise, lumpSpeed } from '../../src/game/eruptions';
+import { DECK } from '../../src/game/render/smokeDeck';
 import { askFor, findCard, openRenderer, roomFor, TROUBLE, WISH } from '../../src/game/render/gpu';
 import { ForestRuins, RUIN_APART, RUIN_MOST, RUIN_ROOM, ruinSites } from '../../src/game/forestRuins';
 import { CAP_HIGH, CAP_LOW, capsOf, hoodGeometry } from '../../src/game/glowCaps';
@@ -137,7 +139,7 @@ import { gunzipSync } from 'node:zlib';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
 import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
-import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
+import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind, ASH_SPARKS } from '../../src/game/environment';
 import { glassArch } from '../../src/game/render/obsidian';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
@@ -8138,6 +8140,22 @@ test('lava world: melt grows dark before it grows red, rock and light carry no r
   const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], at = (x: number) => meltColour(x); ok(lum(at(0.5)) < 0.25 * lum(at(1)), `half as hot is ${(lum(at(0.5)) / lum(at(1))).toFixed(2)} of the light`); for (const x of [0.5, 0.75, 1]) ok(at(x)[1] / at(x)[0] > 0.17, `at ${x} the melt is red: ${at(x).map(v => v.toFixed(2))}`); ok(MELT.length === 5, 'numbers of the melt');
   const T = THEMES.lava, red = (h: string) => { const c = new GPU3.Color(h); return c.r / Math.max(1e-4, (c.g + c.b) / 2); }; for (const h of [...T.palette.wall, ...T.palette.ground, ...T.palette.road]) ok(red(h) < 1.35, `${h} is red rock (${red(h).toFixed(2)})`);
   const night = resolveEnvironment(T, 'night', 'clear').theme, storm = resolveEnvironment(T, 'day', 'dust').theme; ok(red(night.hemiGround) > 1.5 * red(night.hemiSky), 'the ground gives no warm light at night'); ok((night.stars ?? 1) < 0.2, 'stars through the smoke'); ok(red(storm.fogColor) < 1.6, `an ash storm is brown: ${storm.fogColor}`);
+});
+test('under smoke: Mustafar has less than half the light in its sky, lightning in every weather, and the engines feel nothing of it (2NZB, issue #43)', () => {
+  const T = THEMES.lava, lin = (h: string) => { const c = new GPU3.Color(h); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; }, red = (h: string) => { const c = new GPU3.Color(h); return c.r / Math.max(1e-4, (c.g + c.b) / 2); };
+  for (const tod of ['auto', 'dawn', 'day', 'dusk'] as TimeOfDay[]) for (const wx of ['auto', 'clear', 'dust'] as WeatherKind[]) {
+    const a = resolveEnvironment(T, tod, wx), b = resolveEnvironment(T, tod, wx, true), sky = (e: typeof a) => (lin(e.theme.skyHorizon) * 0.6 + lin(e.theme.skyTop) * 0.4) * e.theme.exposure, what = `${tod}, ${wx}:`;
+    ok(sky(b) < 0.5 * lin('#7a5a44') * 1.15, `${what} the sky keeps ${(sky(b) / sky(a)).toFixed(2)} of its light`); ok(red(b.theme.skyTop) < 1.3 && red(b.theme.fogColor) < 1.6, `${what} the smoke is red`);
+    eq(b.fx.heat, a.fx.heat, `${what} heat of the engines`); eq(b.fx.grip, a.fx.grip, `${what} grip`); eq(b.fx.wind, a.fx.wind, `${what} wind`); ok(b.fx.lightning >= ASH_SPARKS && b.fx.dark > 0.55, `${what} lightning ${b.fx.lightning}, dark ${b.fx.dark.toFixed(2)}`);
+    ok(lin(b.theme.hemiSky) * b.theme.exposure > 0.9 * lin(T.hemiSky) * T.exposure, `${what} the road lost its light`);
+  }
+  const d = resolveEnvironment(THEMES.desert, 'day', 'clear', true); ok(d.fx.lightning === 0, 'the smoke of one world hangs over another');
+});
+test('eruptions: columns reach the ceiling, the far ones stand behind everything one can fly to, no lump of melt reaches a road (2NZB)', () => {
+  for (const y of [180, 320, 460]) ok(y + columnHeight({ x: 0, y, z: 0, scale: 1 }, 0) > DECK.high, `a column over ${y} m ends below the smoke`);
+  for (let s = 1; s <= 12; s++) { let n = s * 7919; const rng = () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296), v = farVents({ x: 400, z: -250 }, 2100, -40, rng); eq(v.length, FAR.count); v.forEach((q, i) => { const r = Math.hypot(q.x - 400, q.z + 250); ok(r >= 2100 + FAR.from - 1 && r <= 2100 + FAR.to + 1, `far column at ${r.toFixed(0)} m`); ok(v.every((w, k) => k === i || Math.hypot(w.x - q.x, w.z - q.z) > 1500), 'two far columns stand in one place'); }); }
+  // (a volcano keeps 420 m from every road, landmarks.ts)
+  const up = lumpSpeed(1), far = 17.5 * ((2 * up) / 9.81 + 2.6); ok(far < 420, `a lump lands ${far.toFixed(0)} m from its crater`); ok(lumpRise(up) > 250 && lumpRise(up) < 420 && lumpRise(lumpSpeed(0)) > 60, `lumps rise ${lumpRise(up).toFixed(0)} m`);
 });
 test('Malastare: rock, ground and light carry no poison green, its liquids do', () => {
   const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);

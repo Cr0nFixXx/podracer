@@ -93,6 +93,7 @@ import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
 import { cutLarge, gather } from './render/pieces';
 import { lampsOn, shadowLamps, Sight, type ShadowBox } from './sight';
+import { Eruptions, farVents } from './eruptions';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { ForestRuins, RUIN_ROOM, ruinSites } from './forestRuins';
 import { capsOf, GlowCaps, type Perch } from './glowCaps';
@@ -163,6 +164,7 @@ export interface World {
   prison: Prison | null;
   /** 2026-12-05 – what stands beside the road to make the land look lived in (ambience.ts; nothing on a world without a kit). */
   ambience: Ambience;
+  /** the craters at work (lava world, next chain), mean height of the road */ eruptions: Eruptions | null; roadY: number;
   /** 2026-12-05 – how dark it is, 0 (day) … 1 (night): what burns only at night follows it (the floodlights at the forks, the
    *  lamps of ambience.ts). The game calls it every frame. */
   setLight: (k: number) => void;
@@ -360,11 +362,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (core && td.def.id === 'methane') { const soot = (name: string, k: number, dark: number) => { const m = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffdcb0').multiplyScalar(caveGain * k) } }); m.colorNode = m.colorNode!.mul(dark); m.name = name; return m; }; caveRock.lit.dispose(); caveRock.lit = soot('caveRock', 0.45, 0.5); caveRock.gallery = soot('Pumpenfels', 0.22, 0.42); caveRock.tired = true; disposables.push(caveRock.gallery); }
   // the tube of Magma-Inferno and the hearth of the Aschefall-Sprint: basalt that melt has lined, what glows in it and a few lamps light it (plan steps 2NA, 2NB)
   if (core && (td.def.id === 'magma' || td.def.id === 'ashfall')) {
-    const made = (level?: number) => tubeLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, tile: 12.5, normalScale: 1.9, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffe3cb').multiplyScalar(caveGain * 0.4), level } }), level === undefined);
+    // (2NZB: few lamps and a red shine from below. In the full light of its lamps the hearth of the Aschefall-Sprint was a cosy cave of pale stone)
+    const hearth = td.def.id === 'ashfall', made = (level?: number) => { const m = tubeLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, tile: 12.5, normalScale: 1.9, envMapIntensity: 0.14, light: { color: new THREE.Color(hearth ? '#ffb083' : '#ffd0ad').multiplyScalar(caveGain * (hearth ? 0.15 : 0.24)), level } }), level === undefined); if (hearth) m.colorNode = m.colorNode!.mul(0.55); return m; };
     caveRock.lit.dispose(); caveRock.lit = made(); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = made(0.8); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
   }
   // the built tunnels of the Aschefall-Sprint carry the cold main of the works: slabs of basalt with frost in their joints, in a cold light (plan steps 2NB, 2NZA)
-  if (core && td.def.id === 'ashfall') { const cold = coldLining(new THREE.Color('#d3e0ee').multiplyScalar(caveGain * 0.17)); caveRock.built = cold; disposables.push(cold); }
+  if (core && td.def.id === 'ashfall') { const cold = coldLining(new THREE.Color('#c4d3e4').multiplyScalar(caveGain * 0.075)); caveRock.built = cold; disposables.push(cold); }
   // (2LX) the Heulerschlucht is cut from slate, below ground too: dark rock with rime on it. The glacier keeps its blue vaults for itself.
   if (theme.id === 'ice' && core && td.def.id === 'howler') {
     const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#c9d6e6').multiplyScalar(caveGain * k), level } }), 0.32); // (a cool light on purpose: the picture of the stone is brown, and at night warm lamps made timber of it)
@@ -1004,7 +1007,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const camps = new Set<object>(ambience.spots.sites), stands = [...taken.filter(t => !t.soft && !camps.has(t) && !ambience.spots.sites.some(a => a.x === t.x && a.z === t.z) && !stories.some(s => s.x === t.x && s.z === t.z && (s.kind === 'tents' || s.kind === 'capsule'))).map(t => ({ x: t.x, z: t.z, r: t.r })), ...ambience.spots.items.map(q => ({ x: q.x, z: q.z, r: Math.min(4.5, Math.max(0.6, q.w ?? 1)) }))], solid = taken.filter(t => !t.soft).map(t => ({ x: t.x, z: t.z, r: t.r }));
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();
-  const smoke = buildSmoke(smokes, theme, td, field, group, disposables, rng, waterY);
+  // 2NZB: over the craters of the lava world columns of ash instead of a thread of smoke. (Dice of their own: everything after them keeps its place.)
+  let eruptions: Eruptions | null = null;
+  if (gfx.engine === 'next' && theme.id === 'lava') {
+    const own = mulberry32(7411 + td.N), vents = smokes.filter(s => s.kind === 'ash').map(s => ({ x: s.x, y: s.y + 22, z: s.z, scale: s.scale })), b = td.bounds, mid = { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 };
+    eruptions = new Eruptions(vents, farVents(mid, Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2, avgY - 60, own), avgY, own); group.add(eruptions.group); disposables.push(eruptions);
+  }
+  const smoke = buildSmoke(eruptions ? smokes.filter(s => s.kind !== 'ash') : smokes, theme, td, field, group, disposables, rng, waterY);
   const cover = buildGroundCover(td, theme, gfx, field, waterY, rng, group, disposables, rockTex);
   // (they stand on the ground that is drawn: far from the road its mesh is coarse, in the mountains metres beside what `field.heightAt` says)
   // (and where a basin lies beside the road, the sheet of salt or ice over the land – a liquid one is `wet`, nobody goes there)
@@ -1144,7 +1153,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     open, breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, look, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), quake: () => (course && 'quake' in course ? (course as { quake: number }).quake : 0), cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, restart: () => { breakage.restart(); setPieces.restart(); detail.raiseRails(); }, setPieces: { update: (...a) => { if (course && 'ride' in course) (course as { ride(race: number, frozen: boolean): void }).ride(a[1], a[4]); return setPieces.update(...a); } }, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
-    ambience,
+    ambience, eruptions, roadY: avgY,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); ambienceLight = k; }, strike: (k: number) => works?.strike(k),
     dispose: () => disposables.forEach(d => d.dispose()),
   };

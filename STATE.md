@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 73
+**Session Number:** 74
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -151,6 +151,7 @@ Part of the Skill: arena-wa-state
    - [x] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
    - [x] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
    - [x] *2PH: Aquilaris: Schluchtwände in Gesteinsbänken statt glatter Flächen*
+   - [ ] *2NZB: Mustafar: düster und bedrohlich – Rauchdecke, Aschesäulen, Blitze, dunkler Tuff (Rückmeldung vom 02.01.2027 in Issue #43)*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -214,9 +215,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2PH
+**Step:** 2NZB
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2NZB:** Sitzung 74 (Agent 9D). Der Auftraggeber schreibt am 02.01. um 04:56 in #43: „Mustafar muss eine viel mehr düstere und bedrohliche atmosphäre kriegen“. Sitzung 73 hatte den Kommentar übersehen. Statt des Abendhimmels hängt jetzt eine Decke aus Rauch über beiden Strecken (`smokeDeck.ts`), aus den Kratern steigen Aschesäulen mit Glut in den Falten, Blitzen und Glutbrocken (`eruptions.ts`), fünf weitere stehen hinter dem Horizont. Licht je Tageszeit in `UNDER_SMOKE`, Dunst dunkler, Tuff und Höhlen am Aschefall-Sprint abgedunkelt. Verlauf, Kollision, Haftung und Triebwerkshitze sind unverändert. Offen: Splitscreen, ganze Runde. [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md)
 
 **2PH:** Sitzung 73 (Agent 9D). Die Schluchtwände beider Aquilaris-Strecken waren glatt geschwollene Flächen und sahen neben Wasserfällen wie Kissen aus. Jetzt liegen sie in Bänken von rund zwei Metern mit Klüften (`reefWall.ts`), die Wand hat 47 statt 23 Reihen. Sie weicht nur von der Bahn zurück, auf Flughöhe um weniger als 0,9 m. Kollision unverändert. Bildzeit in Einzelläufen 0 bis 3 ms mehr.
 
@@ -326,7 +329,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Issues lesen (#39 und #43 warten auf das Urteil des Auftraggebers, #67 ist mit „weiter“ beantwortet). Dann die 22 Shader suchen, die am Küstenlauf erst während der Fahrt entstehen (längstes Bild 0,7 s): `/root/bin/s73/runde73.sh aquilaris 125` auf der GPU-Sandbox, dazu `tools/harness/ruck.js`. Danach eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md). Erst danach 4F oder 4G.
+**Jetzt:** Pflichtprüfungen für 2NZB (`/root/bin/s74/gates.sh <SHA>` auf der CPU-Sandbox), danach Nachricht in Issue #43. Dann Issues lesen und die 22 Shader suchen, die am Aquilaris-Küstenlauf erst während der Fahrt entstehen (längstes Bild 0,7 s): `/root/bin/s74/runde74.sh aquilaris 125` auf der GPU-Sandbox, dazu `tools/harness/ruck.js`. Danach eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md). Erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -391,6 +394,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/smokeDeck.ts`, `src/game/eruptions.ts` (neu), `render/skyPhotos.ts`, `sky.ts`, `environment.ts`, `atmosphere.ts`, `weather.ts`, `world.ts`, `ashRain.ts`, `surfaces.ts`, `Game.ts` (nur Aufrufe), `src/assets/kits/mustafar.json` und `tools/blender/mustafar.py` (nur Farben), `tools/ci/unit.ts` (zwei neue Tests), Bericht, `docs/regeln/umwelt.md`, `TODO.md`, `HANDOFF.md`: 2NZB.
 - `src/game/reefWall.ts` (neu), `world.ts` (ein Aufruf, Reihenzahl), `tools/ci/unit.ts` (ein neuer Test), Bericht, `docs/regeln/strecken.md`, `TODO.md`, `HANDOFF.md`: 2PH.
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json` (fünf neue Teile, `riffwand`, `riffbogen`), `src/game/courses/aquilaris.ts` (Plan, `open`, `PLINTH`, `LIFT`, `FAR`), `tools/ci/unit.ts` (ein neuer Test): 2PF.
 - `src/game/tideGate.ts` (neu), `setPieces.ts` (Auswahl des Tors), `desertGate.ts` und `tideBridges.ts` (nur Exporte), `tools/ci/unit.ts` (ein neuer Test): 2PG.
@@ -567,6 +571,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-02T16:55Z | 2NZB | `THIS` | `s74/gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-02T16:54Z | 2NZB | Arbeitsbaum | Acht Blicke alt gegen neu aus der Verfolgerkamera, Ultra, 720p, dazu Abend, Nacht und Aschesturm (GPU-Sandbox) | PASS | Bilder angesehen. Bildzeit −5,4 bis +2,5 ms, unter fremder Last. |
 | 2027-01-02T06:39Z | 2PH | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs aquilaris 125` auf dem alten Bau zum Vergleich (GPU-Sandbox) | PASS | 90,8 s, 22 Pipelines während der Fahrt, längstes Bild 733 ms, 22,6 Bilder/s: Der Ruckler ist älter als 2PF. |
 | 2027-01-02T06:33Z | 2PF, 2PG, 2PH | `0a485a712246e07342b7100e0f5bc1078370559a` | `s73/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 612 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T06:32Z | 2PF, 2PG, 2PH | `0a485a712246e07342b7100e0f5bc1078370559a` | `runde.mjs aquilaris 125 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 88,9 s, keine Meldung, 21,6 Bilder/s. 22 Pipelines während der Fahrt, längstes Bild 767 ms. |
@@ -918,7 +924,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2PH: Quittung, Urteil zu Issue #67 (nur Dokumente).
+- **`THIS`:** 2NZB: Mustafar düster und bedrohlich: Rauchdecke, Aschesäulen, Blitze, dunkler Tuff.
+- `535e009caf762131394a19b1ea1f8866888ca7a1`: 2PH: Quittung, Urteil zu Issue #67 (nur Dokumente).
 - **`0a485a712246e07342b7100e0f5bc1078370559a`:** 2PH: Schluchtwände auf Aquilaris in Gesteinsbänken.
 - `549f8953d108eb43174eb1faa9e7ca7deb93a532`: 2PF, 2PG: Quittung (nur Dokumente).
 - **`db063fedd3e370b47597a10e063ebdb18a660f33`:** 2PF, 2PG: große Orte, eigene Tore und gebankter Riffkalk auf Aquilaris; `runde.mjs` mit richtigem Zeitlimit, ganze Runde im Gefängnis belegt.

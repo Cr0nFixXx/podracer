@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { hazeLevel } from '../atmosphere';
 import { SKIES, SKY_CROP, type SkyName, type SkyPart } from '../skies';
+import { SmokeDeck } from './smokeDeck';
 import { TO_SUN } from './surface';
 import amber from '../../assets/sky/amber.webp';
 import ash_day from '../../assets/sky/ash_day.webp';
@@ -55,6 +56,7 @@ export const SMOKE: Record<string, Smoke | undefined> = { lava: { grey: [0.6, 0.
 const COOL = 1.7, MOST = 0.94;
 /** What the melt throws on the underside of the smoke: lost by day, by night the brightest part of the sky, low over the land. */
 export const EMBER: [number, number, number] = [0.0235, 0.0098, 0.0036];
+/** (2NZB: under the ceiling of smoke it stays low, the craters do the rest) */ const EMBER_LOW = 0.42;
 /** linear light in, linear light out; the same sum as in `colour` */
 export function smoked([r, g, b]: [number, number, number], s?: Smoke): [number, number, number] { if (!s) return [r, g, b]; const l = 0.2126 * r + 0.7152 * g + 0.0722 * b, k = Math.min(MOST, Math.max(0, ((b - r) / Math.max(l, 1e-4)) * COOL + s.least)); return [r + (l * s.grey[0] - r) * k, g + (l * s.grey[1] - g) * k, b + (l * s.grey[2] - b) * k]; }
 
@@ -89,10 +91,11 @@ export class SkyPhotos {
   /** colour of the air at the horizon, for the haze */ readonly horizon = new THREE.Color();
   /** 0 … 1: air in front of the far mountains on top of their own. The land fades in the haze of the game, they do not: under falling ash their dark
    *  ridges stood over a horizon that had already gone (plan step 2NB). */ readonly thick = uniform(0);
+  /** the ceiling of smoke over the lava world (2NZB), none anywhere else */ readonly deck?: SmokeDeck;
   /** brightness of the haze against the sky, see `hazeLevel` */ private readonly level: number;
   /** rises with every visible change: the reflections are baked again */ version = 0;
   private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>, private readonly smoke?: Smoke, theme = '') {
-    this.level = hazeLevel(theme);
+    this.level = hazeLevel(theme); if (smoke) this.deck = new SmokeDeck();
     for (const [n, p] of photos) { this.maps.set(n, p.map); this.series.set(n, p.series); } const first = this.maps.values().next().value!;
     this.slots = [0, 1].map(() => ({ node: texture(first), gain: uniform(new THREE.Vector3(1, 1, 1)), turn: uniform(0), hor: uniform(new THREE.Vector3()), name: null }));
   }
@@ -119,6 +122,7 @@ export class SkyPhotos {
       const goal = (pb?.w ?? 0) / Math.max(1e-4, (pa?.w ?? 0) + (pb?.w ?? 0)), step = dt > 0 ? dt / SWAP : 1, f = this.fade.value as number;
       this.fade.value = f + Math.max(-step, Math.min(step, goal - f));
     }
+    if (this.deck) { const lum = (v: THREE.Vector3, n: SkyName | null) => { const m = n ? SKIES[n].mean : [0, 0, 0]; return 0.2126 * v.x * m[0] + 0.7152 * v.y * m[1] + 0.0722 * v.z * m[2]; }, k = this.fade.value as number; this.deck.level.value = lum(a.gain.value, a.name) * (1 - k) + lum(b.gain.value, b.name) * k; }
     const h0 = a.hor.value, h1 = b.name ? b.hor.value : h0, f = this.fade.value as number; this.horizon.setRGB(h0.x + (h1.x - h0.x) * f, h0.y + (h1.y - h0.y) * f, h0.z + (h1.z - h0.z) * f, THREE.LinearSRGBColorSpace); this.mixWaves();
   }
   /** Turns each horizon with its picture, applies its gain and blends the two. */
@@ -134,7 +138,7 @@ export class SkyPhotos {
   haze(d: N): N {
     const r = max(length(d.xz), 1e-3), c1 = d.x.div(r).negate(), s1 = d.z.div(r).negate(), W = this.waves as N[]; let c = c1, s = s1, sum: N = vec3(W[0]);
     for (let w = 1; w <= WAVES; w++) { sum = sum.add(vec3(W[w * 2 - 1]).mul(c)).add(vec3(W[w * 2]).mul(s)); const n = c.mul(c1).sub(s.mul(s1)); s = s.mul(c1).add(c.mul(s1)); c = n; }
-    const air = max(sum, vec3(W[0]).mul(0.25)); return this.smoke ? air.add(vec3(...EMBER).mul(0.85)) : air;
+    const air = max(this.smoke ? mix(vec3(W[0]), sum, 0.3).mul(vec3(0.86, 0.9, 0.98)) /* (2NZB: smoke has no golden side) */ : sum, vec3(W[0]).mul(0.25)); return this.smoke ? air.add(vec3(...EMBER).mul(0.85 * EMBER_LOW)) : air;
   }
   /** Sum of everything a bake depends on: compare two of them to see whether the reflections are out of date. */
   state(): number[] { const [a, b] = this.slots, f = this.fade.value as number; return [this.version, f * 4, this.cap.value as number, ...[a, b].flatMap((s, i) => { const k = i ? f : 1 - f; return [s.gain.value.x * k, s.gain.value.y * k, s.gain.value.z * k]; }), this.ground.value.r, this.ground.value.g]; }
@@ -146,7 +150,7 @@ export class SkyPhotos {
       const b = s.node.sample(vec2(az.add(s.turn), clamp(v, 0.001, 0.94))).level(level).rgb, clean = b.mul(4).div(max(b.oneMinus(), 0.0152)), l = dot(clean, vec3(0.2126, 0.7152, 0.0722)), q = this.smoke, x: N = q ? mix(clean, vec3(...q.grey).mul(l), clamp(clean.z.sub(clean.x).div(max(l, 1e-4)).mul(COOL).add(q.least), 0, MOST)) : clean;
       return (env ? x.mul(clamp(float(this.cap).div(max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-3)), 0, 1)) : x).mul(s.gain);
     };
-    const photos = mix(one(this.slots[0]), one(this.slots[1]), this.fade), sky = this.smoke ? photos.add(vec3(...EMBER).mul(exp(max(d.y, 0).mul(-4.4)))) : photos;
+    const photos = mix(one(this.slots[0]), one(this.slots[1]), this.fade), sky = this.deck ? this.deck.over(d, photos.add(vec3(...EMBER).mul(exp(max(d.y, 0).mul(-4.4)).mul(EMBER_LOW))), env) : photos;
     return env ? mix(vec3(this.ground), sky, smoothstep(-0.05, 0.015, d.y)) : sky;
   }
   /** The rings of far mountains (terrain.ts, `addSkyline`) carry the colours of the painted sky. Here they stand in the haze of the photograph:

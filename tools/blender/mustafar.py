@@ -18,8 +18,8 @@ from oovo import achse, haut, hin
 from malastare import C, MI, S, X, Y, Z, bauen, brocken, farbe, flansch, haufen, kreis, n3, pfeil, wand
 
 # Neue Stoffe nur hinten anfuegen, die Nummern stehen in den fertigen Teilen
-T.MATS += [('kachel', 0xc6bfae, .42, 0, 0), ('kachel2', 0xa29a89, .5, 0, 0), ('russkachel', 0x57514a, .72, 0, 0), ('kobalt', 0x2f4d68, .3, 0, 0), ('guss', 0x3b3937, .58, 1, 0), ('zunder', 0x5c4a3e, .82, 1, 0), ('basalt', 0x2a2929, .78, 2, 0), ('basalt2', 0x383635, .82, 2, 0), ('basaltkopf', 0x4b4744, .84, 2, 0),
-           ('schmelze', 0xff6b1f, 1, 4, 0), ('schmelze2', 0xffa647, 1, 4, 0), ('glutrot', 0xc9431a, 1, 4, 0), ('tuff', 0x8a7e6e, .95, 2, 0), ('tuff2', 0x6e6357, .95, 2, 0), ('tuffhell', 0xa89c87, .95, 2, 0), ('tuffrot', 0x7f523f, .95, 2, 0), ('asche', 0x77736c, .98, 6, 0), ('asche2', 0x5e5a55, .98, 6, 0),
+T.MATS += [('kachel', 0x8f897d, .42, 0, 0), ('kachel2', 0x736d62, .5, 0, 0), ('russkachel', 0x57514a, .72, 0, 0), ('kobalt', 0x2f4d68, .3, 0, 0), ('guss', 0x3b3937, .58, 1, 0), ('zunder', 0x5c4a3e, .82, 1, 0), ('basalt', 0x2a2929, .78, 2, 0), ('basalt2', 0x383635, .82, 2, 0), ('basaltkopf', 0x4b4744, .84, 2, 0),
+           ('schmelze', 0xff6b1f, 1, 4, 0), ('schmelze2', 0xffa647, 1, 4, 0), ('glutrot', 0xc9431a, 1, 4, 0), ('tuff', 0x57504a, .95, 2, 0), ('tuff2', 0x453f39, .95, 2, 0), ('tuffhell', 0x6b645a, .95, 2, 0), ('tuffrot', 0x4a3129, .95, 2, 0), ('asche', 0x55524e, .98, 6, 0), ('asche2', 0x44413e, .98, 6, 0),
            ('obsidian', 0x0f1013, .06, 0, 0), ('obsidian2', 0x1b1d21, .12, 0, 0), ('bims', 0xa6a095, .95, 2, 0), ('filter', 0xa87a42, .92, 3, 0), ('filter2', 0x7c6a53, .92, 3, 0), ('schwefelgelb', 0xbfa646, .92, 6, 0), ('dachblech', 0x4d5053, .52, 1, 0), ('fenster', 0xffb668, 1, 4, 0), ('laden', 0x474b50, .56, 1, 0)]
 MI.update({m[0]: i for i, m in enumerate(T.MATS)})
 BAS = dict(stoffe=('basalt', 'basalt2'), lage=(.1, 1, .1), dicke=.3)

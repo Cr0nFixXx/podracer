@@ -16,11 +16,13 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 **Das Urteil des Auftraggebers fehlt zu:**
 
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
-2. **Issue #43:** elf neu gebaute Strecken.
+2. **Issue #43:** elf neu gebaute Strecken. Zu Mustafar kam am 02.01.2027 „viel mehr düster und bedrohlich“, umgesetzt in 2NZB.
 
 **Beantwortet:** Issue #67 (Gefängnisstrecke) am 02.01.2027 mit „geht in die richtige Richtung, weiter“. Stellschrauben, falls noch etwas kommt: `LAMP`, `SHAFTS` in `stationHalls.ts`, `CLEAR`, `BLOCK`, `niche` in `cellWard.ts`.
 
-**Zuletzt (Sitzung 73):** Fünf große Orte an 32 Stellen füllen die leeren Abschnitte beider Aquilaris-Strecken (2PF), dazu eigene Hindernistore, gebankter Riffkalk statt glatter Blöcke (2PG) und Schluchtwände in Gesteinsbänken (2PH), [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md). Die ganze Runde im Gefängnis ist belegt: 113,3 s ohne Meldung, das Zeitlimit des Werkzeugs war zu kurz.
+**Zuletzt (Sitzung 74):** Mustafar liegt unter einer Decke aus Rauch, mit Aschesäulen, Blitzen im Rauch und dunklem Tuff (2NZB), [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md). Stellschrauben: `UNDER_SMOKE` und `ASH_SPARKS` in `environment.ts`, `DECK` und `GLOW` in `smokeDeck.ts`.
+
+**Davor (Sitzung 73):** Fünf große Orte an 32 Stellen füllen die leeren Abschnitte beider Aquilaris-Strecken (2PF), dazu eigene Hindernistore, gebankter Riffkalk statt glatter Blöcke (2PG) und Schluchtwände in Gesteinsbänken (2PH), [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md). Die ganze Runde im Gefängnis ist belegt: 113,3 s ohne Meldung, das Zeitlimit des Werkzeugs war zu kurz.
 
 **Davor (Sitzung 72):** Die Röhren und Gänge zwischen den Hallen des Gefängnisses sind weg: Zellenschlucht und Gittergalerien (2QH), [Bericht](docs/verlauf/2027-01-02-zellenschlucht.md). Dazu Kühlstollen und Vulkane auf Mustafar (2NZA) und ein Testläufer, der auf asynchrone Tests wartet, [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
 

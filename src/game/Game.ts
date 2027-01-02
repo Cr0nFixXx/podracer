@@ -336,7 +336,7 @@ export class Game {
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
     { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
     this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(bar.world(p), m)); this.open = openView(this.td, this.world.open?.aprons ?? null, this.world.open?.solids); this.world.plants?.bake(this.renderer);
-    photos?.paintSkyline(this.world.group, theme.fogColor);
+    photos?.paintSkyline(this.world.group, theme.fogColor); if (this.world.eruptions) photos?.deck?.place(this.world.eruptions.near, this.world.roadY);
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
     this.scene.add(this.world.group);
@@ -353,7 +353,7 @@ export class Game {
     WEATHER.tint.value.setRGB(...(build.methane ? METHANE.wet : [1, 1, 1] as [number, number, number])); // (a global of all ground materials: set for every race)
     this.wxQ = [0, 0.5, 1][gfx.weatherFx ?? 2] ?? 1; setPodLodScale(gfx.podDetail ?? 1);
     this.windAz = theme.sunAz * Math.PI / 180 + 1.1;
-    this.weather = new WeatherFx(fx, this.particles, this.scene, this.windAz, build.bolt, build.methane); this.weather.quality = this.wxQ;
+    this.weather = new WeatherFx(fx, this.particles, this.scene, this.windAz, build.bolt, build.methane); this.weather.quality = this.wxQ; if (this.world.eruptions) this.weather.lures = this.world.eruptions.near;
     this.scene.add(this.particles.group); this.scene.add(this.debris.mesh); this.scene.add(this.scrap.mesh);
     this.scene.add(this.wreckage.group);
 
@@ -1393,7 +1393,7 @@ export class Game {
     clouds?.tint(this.sun.color, this.hemi.color);
     { const hl = this.views[0]?.headLamp; if (hl && hl.intensity > 0) clouds?.beam(hl.position, hl.target.position, hl.intensity / HEAD_LAMP); else clouds?.beam(null); }
     const q = this.profile.gfx.volumetrics ?? 2, vf = this.fog.volFog.value, eye = this.camera.position;
-    if (air) air.set(this.sunDir, this.sun.color, this.sunBaseI * 0.55);
+    if (air) air.set(this.sunDir, this.sun.color, this.sunBaseI * (this.photos?.deck ? 0.15 : 0.55)); // (2NZB: what comes through a ceiling of smoke paints no beams)
     if (air) this.feedMist(air);
     if (air) air.medium(this.fog.density.value * 0.6, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
     const mine = this.player, lamp = (i: number, pod: PodState | null, side: number) => {
@@ -1467,7 +1467,9 @@ export class Game {
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover, ash: this.ashen ? 1 : 0 }); else Coat.clear();
-    const f = this.weather ? this.weather.flash : 0; if (f > 0) this.world.strike(f);
+    // (2NZB: over the lava world a flash stays inside the smoke and reaches the land as a faint shimmer, unless an ash storm is blowing)
+    const deck = this.photos?.deck, raw = this.weather ? this.weather.flash : 0, f = raw * (deck && e.gust !== 'dust' ? 0.3 : 1); if (f > 0) this.world.strike(f);
+    if (deck) { deck.strike(this.weather?.strikeAt.x ?? 0, this.weather?.strikeAt.y ?? 0, raw); deck.heat.value = 1 - 0.45 * (e.gust === 'dust' ? e.gustAmt : 0); const er = this.world.eruptions; if (er) er.sky.value = deck.level.value as number; }
     this.sun.intensity = this.sunBaseI * (this.hot?.set({ dir: this.sunDir, colour: this.sun.color, power: this.sunBaseI, dark: e.dark, storm: e.gust === 'dust' ? e.gustAmt : 0, sky: this.hemi.color }) ?? 1); this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
     { const c = this.sky.uniforms.flashCol.value as THREE.Color; this.particles.cloud?.flash.copy(c).multiplyScalar(f * 1.6); for (const v of this.views) if (v.post instanceof NextPost) v.post.volume?.flash.copy(c).multiplyScalar(f); }

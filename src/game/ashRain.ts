@@ -41,7 +41,7 @@ export function veilSkin(): THREE.MeshBasicNodeMaterial {
   m.positionNode = vec3(cameraPosition.x.add(rel.x).sub(dir.y.mul(wide)).add(lean.mul(WX)), cameraPosition.y.sub(80).add(u.y.mul(size.y)), cameraPosition.z.add(rel.y).add(dir.x.mul(wide)).add(lean.mul(WZ)));
   const seen = varying(smoothstep(230, 560, far).mul(oneMinus(smoothstep(1010, 1290, far)))), sd = varying(home.z), big = texture(mac, vec2(u.x.mul(size.x).div(330).add(sd.mul(7)), u.y.mul(size.y).div(1500).add(time.mul(0.011)))).r, thin = texture(mac, vec2(u.x.mul(size.x).div(74).add(sd.mul(3)), u.y.mul(size.y).div(560).add(time.mul(0.029)))).g;
   const streak = smoothstep(0.32, 0.74, big.mul(0.64).add(thin.mul(0.42))), edge = smoothstep(0, 0.24, u.x).mul(oneMinus(smoothstep(0.76, 1, u.x))), high = oneMinus(smoothstep(0.5, 1, u.y));
-  m.colorNode = vec4(mix(vec3(0.017, 0.016, 0.0155), vec3(0.2, 0.187, 0.174), DAYLIGHT).mul(thin.mul(0.4).add(0.8)), streak.mul(edge).mul(high).mul(seen).mul(mix(float(0.3), float(0.74), WAVE))); return m;
+  m.colorNode = vec4(mix(vec3(0.0065, 0.0062, 0.006), vec3(0.031, 0.0295, 0.029), DAYLIGHT) /* (2NZB: falling ash is darker than the smoke behind it; before, the sheets hung there like beams of light) */.mul(thin.mul(0.4).add(0.8)), streak.mul(edge).mul(high).mul(seen).mul(mix(float(0.3), float(0.74), WAVE))); return m;
 }
 export class AshVeils {
   readonly mesh: THREE.Mesh;
