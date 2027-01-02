@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { ALLOY, Cell, ductOn, flapHinge, lipOn, pipeOn, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, rbox, torus, type PartBuilder } from './podKit';
 import { roundNozzle } from './podEngineKit';
-import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, kitPoints, towLug, electrode, casing, inner, bulkhead, coreDrum, coreCoils, coreHive, horn, type CellPlan } from './podCellShop';
+import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, kitPoints, towLug, electrode, casing, inner, coreDrum, coreCoils, type CellPlan } from './podCellShop';
 import { LATE } from './podCells2';
 import POSTS from './podPosts.json';
 import { FRAMES } from './podCells3';
@@ -63,28 +63,12 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints({ L: 7.6, R: 0.66 } as EngineSpec, { throat: 0.46, tip: 0.65, mouth: 0.9, mouthZ: 3.8, ri: 0.58, spike: 3.69, zA: -2.45, zB: z0 - 0.05, r: 0.59, spineA: 2.05, spineB: 2.95, spineY: 0.6, tailZ: -2.3, tailY: 0.58, side: 0.726, bottom: 0.998 }) };
     } };
   },
-  // ---------------------------------------------------------------- Khepra S6: a beetle that rolls up. Three armour rings span the whole back and rise one behind the other, two horns guard the mouth
-  khepra: () => {
-    const C = new Cell([[-2.81, 0.88, 0.86, 2], [-2.0, 1.1, 1.08, 2], [-1, 1.24, 1.22, 2.1], [0.2, 1.25, 1.25, 2.1], [1.4, 1.18, 1.17, 2.1], [2.2, 1.06, 1.05, 2.2], [2.81, 0.98, 0.97, 2.2]]);
-    const h = 67 * D, w = 0.86, z1 = 1.42, flaps = [0, 1, 2].map((i): Klappe => ({ at: 0, half: h, z0: p => z1 - (i + 1) * w + 0.012 + 0.16 * Math.pow(abs(p) / h, 2.2), z1: z1 - i * w, dir: -1, gain: 0.5 + i * 0.12, th: 0.055, inside: 'waben', paint: i % 2 ? [3, 1] : [1, 3], rams: [-0.55, 0.55], foot: 0.16, lug: 0.5, bar: 0.03, band: 0.06, feat: [{ k: 'raise', x0: 0.05, x1: 0.95, y0: 0.2, y1: 0.9, d: 0.01 }, { k: 'groove', x0: 0.46, x1: 0.54, y0: 0.05, y1: 0.95, d: 0.008, w: 0.014 }] }));
-    return { skin: C, flaps, core: 0.94, paint: { front: [z1 + 0.05, 1.98] }, build: b => {
-      const z0 = z1 - 3 * w, front = (a: number) => 2.72 + 0.09 * cos(a); b.put('chrome', lipOn(C, front, 0.16, 0.11, b.n, b.q >= 3 ? 14 : 5), undefined, ALLOY.brass); b.put('dark', ductOn(C, front, 0.16, 0.11, 0.86, 2.3, b.n, b.q >= 3 ? 6 : 2)); b.ring('dark', [[z1 - 0.02, -0.05], [2.55, -0.05]]);
-      for (let i = 0; i < 5; i++) { const at = i * 72 * D; b.panel({ at, half: 35.4 * D, z0: z1 + GAP, z1: p => 2.02 + 0.12 * cos((p - at) * 2.5) }, { mode: i % 2 ? 3 : 1, th: 0.045, screws: 0.17 }); b.panel({ at, half: 35.4 * D, z0: p => 2.02 + 0.12 * cos((p - at) * 2.5) + GAP * 2, z1: p => front(p) - 0.2 }, { mode: 3, th: 0.05, lift: 0.014, screws: 0.17 }); }
-      coreHive(b, 0.98, z0 - 0.1, z1 + 0.03); bulkhead(b, z1 + 0.005, 0.72, -1, 10); for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) b.panel({ at: PI + (k - 1) * 75.3 * D, half: 37.2 * D, z0: z1 - (i + 1) * w + GAP, z1: z1 - i * w - GAP }, { mode: (i + k) % 2 ? 1 : 3, th: 0.045, screws: 0.19 });
-      for (const i of [1, 2]) b.ring('steel', [[z1 - i * w - 0.03, -0.12], [z1 - i * w - 0.028, -0.062], [z1 - i * w + 0.028, -0.062], [z1 - i * w + 0.03, -0.12]], ALLOY.brass); // (the frames the shells are hinged to)
-      for (let i = 0; i < 3; i++) b.panel({ at: (i * 120 + 60) * D, half: 59.5 * D, z0: -1.95, z1: p => z0 - GAP * 2 + (abs(((p + PI) % TAU + TAU) % TAU - PI) < h ? 0.16 * Math.pow(abs(((p + PI) % TAU + TAU) % TAU - PI) / h, 2.2) : 0) }, { mode: i === 1 ? 1 : 3, th: 0.05, screws: 0.19 }); b.ring('dark', [[-1.98, -0.045], [z0, -0.045]]); casing(b, -2.74, -1.97, z => C.r(0, z) - 0.05, [0.16, 0.86], 10, ALLOY.brass);
-      for (const s of SIDES) { b.pb.brk(s < 0 ? 'guard-' : 'guard+', () => { const p = (a: number, r: number, z: number) => V(sin(s * a) * r, cos(a) * r, z); horn(b, [p(2.25, 1.16, 1.05), p(2.27, 1.33, 1.42), p(2.3, 1.4, 1.95), p(2.3, 1.36, 2.5), p(2.26, 1.22, 3.0), p(2.2, 1.0, 3.42), p(2.12, 0.82, 3.66)], 0.115, 0.022); b.put('steel', rbox(0.3, 0.14, 0.34, 0.04), b.at(s * 2.25, 1.17, 1.08), ALLOY.brass); b.panel({ at: s * 2.25, half: 0.19, z0: 0.78, z1: 1.3 }, { mode: 1, lift: 0.055, th: 0.06, screws: 0.14 }); /* a painted shoe round the root */ }); b.pb.brk(s < 0 ? 'vent-' : 'vent+', () => b.panel({ at: s * 1.62, half: 0.42, z0: -1.9, z1: -1.26 }, { mode: 3, lift: 0.032, th: 0.055, screws: 0.15 })); }
-      electrode(b, 1.56, -0.12, 0.98, 0.7); const lug = towLug(b, C.r(0, -1.62) + 0.0, -1.66);
-      return { fan: fanOf(b, 12, 0.24, 0.85, [0.32, 0.38], [0.46, 1.0], 0.08, 0.08, 0.022), spinner: lathe(prof([[0.28, 2.16, 1], [0.28, 2.38], [0.22, 2.52], [0.1, 2.6], [0, 2.62]]), b.q >= 3 ? 32 : 12, 0), fanZ: 2.36, fanMat: 'copper', fanSpin: 0.49, openRotor: true, binder: V(1.52, -0.12, 0.98), frontZ: 3.73, ...lug, throat: (inner(b, 0.86, 2.26, 13), 0.8),
-        hard: kitPoints({ L: 5.62, R: 1.246 } as EngineSpec, { open: 1.09, throat: 0.8, tip: 0.48, mouth: 1.0, mouthZ: 2.7, ri: 0.84, spike: 2.62, zA: -1.92, zB: z0 - 0.08, r: 1.17, spineA: 1.5, spineB: 2.4, spineY: 1.14, tailZ: -1.85, tailY: 1.1, side: 1.56, bottom: 1.55 }) };
-    } };
-  },
 };
 
 const made = new Map<string, CellPlan>();
 /** The remade cell of a racer, or null while it still has its old engine. */
 /** Flaps that would touch a neighbour or the other side of the pod before they are wide open: racer, number of the flap, farthest opening (measured). */
-const TIGHT: Record<string, Record<number, number>> = { mavik: { 2: 0.56, 3: 0.56 }, brute: { 2: 0.46, 3: 0.46 }, rattis: { 1: 0.43, 3: 0.74 }, khepra: { 1: 0.62 }, silex: { 0: 0.72, 2: 0.7 }, helix: { 2: 0.56 }, aldo: { 3: 0.9, 4: 0.86 }, manta: { 1: 0.6 }, bastion: { 2: 0.46 }, cyclone: { 4: 0.76 }, halo: { 3: 0.98 } };
+const TIGHT: Record<string, Record<number, number>> = { mavik: { 2: 0.56, 3: 0.56 }, brute: { 2: 0.46, 3: 0.46 }, rattis: { 1: 0.43, 3: 0.74 }, silex: { 0: 0.72, 2: 0.7 }, helix: { 2: 0.56 }, aldo: { 3: 0.9, 4: 0.86 }, manta: { 1: 0.6 }, bastion: { 2: 0.46 }, cyclone: { 4: 0.76 }, halo: { 3: 0.98 } };
 /** From the chase camera a flap is as big as it is tall: it stands up as far as it can, but its end never leaves the skin by more than `REACH` m (rock walls). */
 const WIDER = 1.42, REACH = 2.4;
 function standUp(id: string, plan: CellPlan) {

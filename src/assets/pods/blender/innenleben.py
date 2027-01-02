@@ -502,3 +502,17 @@ def _(b):
         if Q:
             b.stell(a + 45, -2.36)
     b.ring(-2.58, 6, 174, 9), b.ring(-2.58, -174, -6, 9)
+
+
+@innen('khepra', [khepra_kern, khepra_technik], [f for n, f in B_PARTS.items() if n.startswith('khepra_') and not any(w in n for w in ('_kern', '_technik', '_buegel', 'haube', 'kuehler', 'lenk', 'ruder'))],
+       lambda a, z: (1.000 if z < -1.84 else 0.960 if -0.95 < z < 1.40 and abs((a + 180) % 360 - 180) < 92 else KHEPRA.r(a, z) - 0.115))
+def _(b):
+    """Fuel and ignition round the cans, pumps and bottles between the joints, actuators on the barrel."""
+    for s in SIDES:
+        b.kraftstoff(s * 30, -1.42, s)
+        b.zuendung(s * 78, -1.50, 51), b.zuendung(s * 104, -1.50, 53)
+        if Q:
+            b.hydraulik(s * 142, -1.42, -s)
+            b.flasche(s * 128, 0.95, 0.28), b.flasche(s * 128, 0.02, 0.28)
+        b.stell(s * 20, -2.48), b.stell(s * 92, -2.48), b.stell(s * 128, -2.48), b.stell(s * 164, -2.48)
+        b.ring(-2.62, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)

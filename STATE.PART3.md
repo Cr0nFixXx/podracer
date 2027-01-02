@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Session Branch:** `arena-dev-Part3-B_CLAUDE_7E` (bis 28.12.2026 `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`)
 
-**Last Successful Commit:** `18f74cb` (3ZZM GPT-01, 01.01. 19:15): `gates.sh` grün, 641 Modultests. Testteil 1/5 brach bei 3,6 GB ab und bestand in der Wiederholung allein. Davor `fea6b0b` (3ZZN austauschbare Klappen, 01.01. 18:05): `gates.sh` grün, 641 Modultests. Ein Testteil brach bei 4,3 GB ab und bestand in der Wiederholung allein. Davor `2b9cfb7` (3ZZK Vanta Rift und 3ZZL CODEX-01, 01.01. 15:42): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `c9efcea` (3ZZI Vollverkleidung für sechs Racer und 3ZZJ Lagerböcke und Stützen, 01.01. 07:48): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `e195e94` (3ZZG, Endung der gepackten Bausätze und schnelleres Packen, 01.01. 06:14): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a7e263` (3ZZG Bausätze als Netze gepackt, Issue 64, und 3ZZH Merge von Teil 2 `4ec521d`, nur noch WebGPU, 01.01. 05:43): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a98945` (3ZZE Große Klappen, Vollverkleidung, Innenleben und 3ZZF Lampenfarbe, 01.01. 04:40): `gates.sh` am Stück grün, 634 Modultests, keine Ausnahme. Davor `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
+**Last Successful Commit:** `1e68d22` (3ZZO VORTEX-09 mit Fenster im Hitzemantel, 02.01. 03:02): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `18f74cb` (3ZZM GPT-01, 01.01. 19:15): `gates.sh` grün, 641 Modultests. Testteil 1/5 brach bei 3,6 GB ab und bestand in der Wiederholung allein. Davor `fea6b0b` (3ZZN austauschbare Klappen, 01.01. 18:05): `gates.sh` grün, 641 Modultests. Ein Testteil brach bei 4,3 GB ab und bestand in der Wiederholung allein. Davor `2b9cfb7` (3ZZK Vanta Rift und 3ZZL CODEX-01, 01.01. 15:42): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `c9efcea` (3ZZI Vollverkleidung für sechs Racer und 3ZZJ Lagerböcke und Stützen, 01.01. 07:48): `gates.sh` am Stück grün, 641 Modultests, keine Ausnahme. Davor `e195e94` (3ZZG, Endung der gepackten Bausätze und schnelleres Packen, 01.01. 06:14): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a7e263` (3ZZG Bausätze als Netze gepackt, Issue 64, und 3ZZH Merge von Teil 2 `4ec521d`, nur noch WebGPU, 01.01. 05:43): `gates.sh` am Stück grün, 638 Modultests, keine Ausnahme. Davor `8a98945` (3ZZE Große Klappen, Vollverkleidung, Innenleben und 3ZZF Lampenfarbe, 01.01. 04:40): `gates.sh` am Stück grün, 634 Modultests, keine Ausnahme. Davor `472139d` (3ZZC Rammbug des Widders und 3ZZD Merge von Teil 2 `f75a9b0`, 01.01. 02:44): `gates.sh` am Stück grün, 630 Modultests, keine Ausnahme. Davor `7bbe22b` (3ZZA Gondeln und 3ZZB Merge von Teil 2 `545e765`, 01.01. 02:10): `gates.sh` am Stück grün, 629 Modultests, keine Ausnahme. Davor `a862b6e` (3ZZ, Bausätze in Stücken, Issue 57, 01.01. 01:50): `gates.sh` am Stück grün, 627 Modultests, keine Ausnahme. Davor `6205641` (3ZY, Merge von Teil 2 `e42b102`, 31.12. 22:48): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `ebcd17c` (3ZW und 3ZX, Halter und Sitze, 31.12. 22:37): `gates.sh` am Stück grün, 625 Modultests, keine Ausnahme. Davor `6f5b0d1` (3ZV, frei schwebende Anbauten, 31.12. 21:05): `gates.sh` am Stück grün, 624 Modultests, keine Ausnahme. Davor `c870e66` (3ZU, Tragwerk auf „Hoch“, 31.12. 20:46): `gates.sh` am Stück grün, 623 Modultests, keine Ausnahme. Davor `0dbb275` (3ZT, Merge von Teil 2 `7a0b78a`, 31.12. 20:09): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `a1c336b` (3ZR und 3ZS, Leitwerke und Schwebewerk, 31.12.): `gates.sh` am Stück grün, 622 Modultests, keine Ausnahme. Davor `71d9937` (3ZQ, Lackalterung, 31.12. 15:44): `gates.sh` am Stück grün, 620 Modultests, keine Ausnahme. Davor `f281349` (3ZP, Klappen und Hangar, 31.12. 14:54): `gates.sh` am Stück grün, 619 Modultests, keine Ausnahme. Davor `a6781df` (3ZO, Kufen und Tragwerk, 31.12. 14:20): `gates.sh` am Stück grün, 617 Modultests, keine Ausnahme. Davor `ec6f836` (3ZM und 3ZN, abreißbare Bleche an acht weiteren Racern, dazu der Merge 3ZL, 31.12. 07:57): `gates.sh` am Stück grün, 616 Modultests, keine Ausnahme. Davor `f4e2af2` (3ZJ Gondelkratzer und 3ZK Merge, 31.12. 05:59), 614 Modultests, alle Strecken, Netz und Builds grün, die Modultests in zwei Hälften auf zwei Maschinen (Speicher, siehe PROBLEMS). Davor `94043d3` (Stil-Teile auf Blechen, 607 Modultests), `f39aeec` (Kratzer ohne Delle und Klappenflug, 606 Modultests), `d5126dc` (eigene Düsen, 603 Modultests), `e9af458` (3ZI, Merge mit Teil 2, 30.12. 22:41, 600 Modultests). Davor `51a0033` (3ZF, 3ZH und erster Teil von 3ZG, 30.12. 03:55): `gates.sh` ohne Einzeldatei-Build (Issue 42) grün, 598 Modultests, keine Ausnahme.
 
 **Remote:** `origin`
 
@@ -88,7 +88,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZN: Austauschbare Klappen neu entworfen: Wabengitter, Pfeillamellen, Krallen (Issue 53, 01.01. 17:09, Urteil offen)*
-   - [ ] *3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse, Issue 53)*
+   - [ ] *3ZZP: Block D, Khepra S6 neu (sechs Ringgehäuse auf Bronzebälgen, zwei Hauben mit Faltkühlern, Gliederdüse, Issue 53, 01.01. 19:34). Danach offen: Sextant, Quartett, Tarn Cyclone, Halo-9, Manta, Voltspire, Vesper, Bastion, Silex*
+   - [x] *3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse, Issue 53)*
    - [x] *3ZZM: GPT-01 neu (Kältemaschine, Issue 53, Urteil offen)*
    - [x] *3ZZL: CODEX-01 neu (gebundenes Buch, drei Blätter je Schulter, Issue 53)*
    - [x] *3ZZK: Block C, Vanta Rift neu (Riss, Scherben, vier große Klappen, Issue 53)*
@@ -120,9 +121,14 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZO
+**Step:** 3ZZP
 
-**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine. `b730683` ist durchgefallen (`FAILED`). 3ZZM ist `VERIFIED` (`18f74cb`).
+**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine. 3ZZO ist `VERIFIED` (`1e68d22`).
+
+- **Sitzung 41, 3ZZP, Khepra S6 im Spiel:** 23 Teile aus Blender in der neuen Datei `block_d.py`, neue Düse `glieder` (drei Kränze), zwei Hauben je 1,66 × 2,45 m, darunter zwei Faltkühler, die 20 % später ausschwenken, Rammbügel statt Hörner, „Vollverkleidung“ am Heck, alter Entwurf als „Klassik“. 95.918 Dreiecke auf „Hoch“, 585.082 auf „Ultra“ (mit allen Teilen 637.866). [Bericht](docs/verlauf/teil3/2027-01-02-khepra.md)
+- **Sitzung 41, Falle:** Eine Klappe ganz aus Metall bricht `flapShell` ab, sie braucht ein Teil mit `hull` oder `hull2`.
+- **Sitzung 41, Falle:** Hauben zur Mitte hin höchstens bei 49 Grad, sonst meldet `servos` den Bereich des Binders. Die Serviceklappe (`vent`) muss 1,06 m lang sein (`refit`), `*_technik` mehr als 3.000 Dreiecke auf „Hoch“ und 20.000 auf „Ultra“ haben (`Eigene Bauart`).
+- **Sitzung 41, Falle:** Nach `back7e.sh` liegt das Ergebnis nur auf der GPU-Maschine. Erst `triebwerk.json` von dort holen, dann zur CPU-Maschine, sonst misst man den alten Stand.
 
 - **Sitzung 41, FAIL von `b730683`:** rot: `Vollverkleidung: bolted on everywhere …`. Die Druckleitungen über dem Heck des VORTEX tauchten 2,9 cm durch `vortex_voll_mantel2`. Der Mantel hat jetzt oben ein Fenster (±32 Grad, z bis -2,47), in dem die Leitungen liegen. Nur die zwei wählbaren Bleche sind neu gebacken, ab Werk ändert sich nichts. **Vor der Pflichtprüfung eines neuen Racers auch `Vollverkleidung` fahren.**
 - **Sitzung 41, Urteil des Auftraggebers (Issue 53, 01.01. 19:34):** „ja sieht gut aus mach den rest auch“. Damit sind die zehn übrigen Pods freigegeben: Sextant, Quartett, Tarn Cyclone, Halo-9, Manta, Voltspire, Vesper, Bastion, Silex, Khepra.
@@ -318,10 +324,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **`gates.sh` für 3ZZO** auswerten (`/tmp/gates_<SHA>.txt` auf der CPU-Maschine), dann Issue 53 beantworten. Damit sind alle vier Racer aus dem Go vom 01.01. fertig.
-2. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
-3. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
-4. **Bildrate mit Vanta und CODEX als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
+1. **`gates.sh` für 3ZZP** auswerten (`/tmp/gates_<SHA>.txt` auf der CPU-Maschine), dann Issue 53 beantworten.
+2. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Bastion R-4, danach Silex, Vesper, Voltspire, Tarn Cyclone, Halo-9, Manta. Sextant (sechs Triebwerke) und Quartett (vier) zuletzt, dort zählt jedes Dreieck mehrfach. Muster: `block_d.py` und `khepra` in `podCells3.ts`.
+3. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
+4. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
+5. **Bildrate mit Vanta, CODEX und Khepra als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
 
 #### Neue Anweisungen vom User
 
@@ -350,6 +357,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 41, 3ZZP:** neu `block_d.py` und Bericht mit Bild, `triebwerk.py` und `innenleben.py` (Khepra), `triebwerk.json` (23 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `podNozzleForms.ts` und `podNozzles.ts` (`glieder`), `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json`, `pods-baseline.json`, `unit.ts`, `unitPods.ts`, `khepra.avif`, `docs/regeln/pods.md`.
 - **Sitzung 40, 3ZZO:** `block_c.py` und `innenleben.py` (VORTEX-09), `triebwerk.json` (22 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `cell.ts`, `podFlaps.ts`, `podCellShop.ts` (neue Felder), `podNozzleForms.ts` und `podNozzles.ts` (Form `drall`), `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json` und `pods-baseline.json` (nur VORTEX-09), `unit.ts` und `unitPods.ts`, `docs/regeln/pods.md`, Bericht mit Bild.
 - **Sitzung 39, 3ZZM:** `block_c.py` und `innenleben.py` (GPT-01), `triebwerk.json` (21 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `podNozzles.ts`, `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json` und `pods-baseline.json` (nur GPT-01), `unit.ts` und `unitPods.ts`, Bericht mit Bild.
 - **Sitzung 39, 3ZZN:** `klappen.py` (neu geschrieben), `triebwerk.py` (Liste), `triebwerk.json` (zwölf Teile neu, drei entfernt), `podTrim.ts` (`SIZES`, `cutFor`), `styleChoices.ts` (Namen), Bericht mit drei Bildern.
@@ -420,7 +428,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 02.01. 02:42 | 3ZZO | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 02.01. 03:31 | 3ZZP | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 02.01. 03:30 | 3ZZP | Arbeitsstand | Audit Khepra, `tsc`, 20 Testgruppen, Bilder (Werk, offen, nackt, Schaden, „Hoch“, Gegner, Klassik) | PASS | erste Läufe FAIL in `servos`, `refit`, `nozzle`, `Eigene Bauart`, `Düsen` und `new racers`, alle behoben |
+| 02.01. 03:02 | 3ZZO | `1e68d22` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün, 22 min |
 | 02.01. 02:38 | 3ZZO | Arbeitsstand | Gruppe `Vollverkleidung`, Bild des Hecks mit und ohne Mantel | PASS | 2 von 2 |
 | 01.01. 20:15 | 3ZZO | `b730683` | `gates.sh` am Stück, CPU-Maschine | FAIL | FAIL Vollverkleidung: `vortex_voll_mantel2`, 2,9 cm bei -24 Grad, z -2,33. Netz und alle Builds grün |
 | 01.01. 20:13 | 3ZZO | Arbeitsstand | Audit VORTEX-09, `tsc`, 15 Testgruppen | PASS | erste Läufe FAIL in `servos`, `refit`, `Eigene Bauart` und `Blender`, alle an der Konstruktion behoben |
@@ -665,7 +675,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZO: Hitzemantel des VORTEX-09 mit Fenster für die Druckleitungen, `b730683` nicht bestanden
+- `THIS` 3ZZP: Khepra S6 neu (sechs Ringgehäuse, zwei Hauben mit Faltkühlern, Gliederdüse), Quittung für `1e68d22`
+- `1e68d22` 3ZZO: Hitzemantel des VORTEX-09 mit Fenster für die Druckleitungen, `b730683` nicht bestanden
 - `b730683` 3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse)
 - `2dee062` Quittung für `18f74cb` (3ZZM GPT-01), nächster Schritt VORTEX-09
 - `18f74cb` 3ZZM: Düse des GPT-01 mit 26 Lamellen, `b2b03aa` nicht bestanden
