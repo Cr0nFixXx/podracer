@@ -8,6 +8,7 @@
 import * as THREE from 'three/webgpu';
 import { podTextureStub } from './podTextures';
 import { makeJetVolume } from './render/exhaust'; // 3D-2b-3-3c-1: the raymarched jet is a pod material too (own shader, reads the scene depth with `depth`)
+import { heatTestMaterial } from './render/heat'; // 3D-3-2: the heat haze volume (render/heat.ts), one stand-in material: colour read, depth read, no texture of its own
 import {
   binderMaterial, cableFlexMaterial, canopyGlass, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, petalMaterial,
   sharedOpponentBinderMaterial, sharedOpponentFarHullMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial, sharedPodMaterials, skinMaterial, suitMaterial,
@@ -43,6 +44,8 @@ export function podMaterialList(): [string, THREE.Material, Record<string, unkno
       const vol = makeJetVolume(undefined, { depth });
       add(name, vol.mesh.material as THREE.Material);
     }
+    // the heat haze as a volume (3D-3-2, not connected to the game yet): what its full-screen pass will bind, counted here so that a texture added later cannot slip past the limit
+    add('Hitzeflimmern', heatTestMaterial());
     add('Kanzel', canopyGlass(0));
     add('Anzug', suitMaterial('#33414f'));
     add('Haut', skinMaterial('#b8805f'));

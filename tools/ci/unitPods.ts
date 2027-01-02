@@ -28,6 +28,7 @@ import { splitTests } from './podsSplit';
 import { lampTests } from './podsLamps';
 import { lanceTests } from './podsLance';
 import { hazeTests } from './podsHaze'; // 3D-3-1: das Hitzeflimmern als Volumen, Zahlen und CPU-Zwilling (podHaze.ts)
+import { heatTests } from './podsHeat'; // 3D-3-2: derselbe Shader (render/heat.ts), gegen den CPU-Zwilling gelesen
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
 import { BURN_TO_SCORCH, HEAT_LIMIT, HIT_BASE, HIT_GAIN, SCRATCH_TO_WEAR, WASH_RATE, WEAR_RATE, newWear, scratchWear, speedK, stepWear, wearLook, type RaceWear } from '../../src/game/podWear';
@@ -2216,7 +2217,7 @@ export function podTests({ test, ok, eq, throws }: Bench) {
     eq((src.match(/[^a-zA-Z.]cyl\(/g) || []).length, 8, 'eight cyl( calls are left in podFoundry.ts (all in gyre):');
   });
 
-  test('pods: 3B-6a podMaterialList names every pod material (31 entries, one instance each), builds them in node, and the texture stub is always put back', () => {
+  test('pods: 3B-6a podMaterialList names every pod material (32 entries, one instance each), builds them in node, and the texture stub is always put back', () => {
     const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const mats = strip(readFileSync('src/game/podMaterials.ts', 'utf8')), list = strip(readFileSync('src/game/podMaterialList.ts', 'utf8'));
     const tex = strip(readFileSync('src/game/podTextures.ts', 'utf8')), limits = readFileSync('tools/ci/shaderlimits.ts', 'utf8');
@@ -2228,14 +2229,14 @@ export function podTests({ test, ok, eq, throws }: Bench) {
 
     // ---- 2. the list builds in node (no canvas) with one instance per name: an instance under two names would be renamed by the count
     const entries = podMaterialList(), names = entries.map((e) => e[0]);
-    eq(entries.length, 31, 'the list has 31 entries (hull x2, the 12 of the own set, petals, hardware, ram, cable, flame x2, binder, jet x2 (3D-2b-3-3c-1), canopy, suit, skin, field x5):');
-    eq(new Set(names).size, 31, 'the names are unique:');
-    eq(new Set(entries.map((e) => e[1])).size, 31, 'one material instance per entry:');
+    eq(entries.length, 32, 'the list has 32 entries (hull x2, the 12 of the own set, petals, hardware, ram, cable, flame x2, binder, jet x2 (3D-2b-3-3c-1), heat haze (3D-3-2), canopy, suit, skin, field x5):');
+    eq(new Set(names).size, 32, 'the names are unique:');
+    eq(new Set(entries.map((e) => e[1])).size, 32, 'one material instance per entry:');
     for (const [name, m, data] of entries) {
       ok((m as unknown as { isMaterial?: boolean }).isMaterial === true, `${name} is a material`);
       ok(typeof (data as { heat?: unknown }).heat === 'number' && (data as { glowCol?: unknown }).glowCol !== undefined, `${name} carries the object data the shaders read (userDataN)`);
     }
-    for (const n of ['pod Rumpf', 'pod Gegner nah', 'pod Gegner fern', 'pod Düsenblatt', 'pod Satz chrome', 'pod Satz steel', 'pod Satz dark', 'pod Satz copper', 'pod Satz castAlloy', 'pod Satz trimAlloy', 'pod Strahl', 'pod Strahl Tiefe'])
+    for (const n of ['pod Rumpf', 'pod Gegner nah', 'pod Gegner fern', 'pod Düsenblatt', 'pod Satz chrome', 'pod Satz steel', 'pod Satz dark', 'pod Satz copper', 'pod Satz castAlloy', 'pod Satz trimAlloy', 'pod Strahl', 'pod Strahl Tiefe', 'pod Hitzeflimmern'])
       ok(names.includes(n), `${n} is in the list`);
 
     // ---- 2b. the raymarched jet (3D-2b-3-3c-1) is counted in both compile-time variants: without the scene depth (podJets 1) and with it (podJets 2, one more texture and sampler)
@@ -2338,4 +2339,5 @@ export function podTests({ test, ok, eq, throws }: Bench) {
   lampTests({ test, ok, eq, throws }); // I61 (Issue #61): RaceLights liest userData.light, eigene Datei tools/ci/podsLamps.ts
   lanceTests({ test, ok, eq, throws }); // 3D-2b-3-5e-1: die Boost-Lanze, Zahlen und CPU-Zwilling (podJet.ts), eigene Datei tools/ci/podsLance.ts
   hazeTests({ test, ok, eq, throws }); // 3D-3-1: das Hitzeflimmern als Volumen, Zahlen und CPU-Zwilling (podHaze.ts), eigene Datei tools/ci/podsHaze.ts
+  heatTests({ test, ok, eq, throws }); // 3D-3-2: der Shader dazu (render/heat.ts), gegen den Zwilling gelesen, eigene Datei tools/ci/podsHeat.ts
 }

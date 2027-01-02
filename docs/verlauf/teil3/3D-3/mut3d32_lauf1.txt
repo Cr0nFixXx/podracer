@@ -1,0 +1,55 @@
+[0] Basis: exit 0 | All 4 unit checks passed.
+[0] ERKANNT   H01 den ohne b*b | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H05 t ohne max 0 | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H09 widen als Literal | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H13 Tor-Breite ohne Radius | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H17 ohne Gewicht | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H21 Slot ohne gueltigen Radius | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H25 Kontrolle: Start mit uvS statt Basis | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H29 ohne Kantenschutz | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H33 Projektion mit z = 0 | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H37 put merkt das Bild nicht | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H41 near fest | 1 unit check(s) FAILED, 3 passed.
+[0] ERKANNT   H45 acht statt zehn Slots | 1 unit check(s) FAILED, 3 passed.
+[0] FERTIG: 12 von 12 erkannt; nicht erkannt: []
+[1] Basis: exit 0 | All 4 unit checks passed.
+[1] ERKANNT   H02 Parallel-Schwelle 1e-9 -> 1e-6 | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H06 Strecke nicht geklemmt (2. Mal) | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H10 q durch Laenge | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H14 Tor umgekehrt | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H18 Summe nicht geklemmt | 2 unit check(s) FAILED, 2 passed.
+[1] ERKANNT   H22 UV nicht gespiegelt | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H26 Kontrolle: Basis ohne Klemme | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H30 Kantenschutz umgekehrt | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H34 put normalisiert die Achse nicht | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H38 update loescht nicht (Gewicht) | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H42 Kameraposition Null | 1 unit check(s) FAILED, 3 passed.
+[1] ERKANNT   H46 zweite Textur im Teststand | 1 unit check(s) FAILED, 3 passed.
+[1] FERTIG: 12 von 12 erkannt; nicht erkannt: []
+[2] Basis: exit 0 | All 4 unit checks passed.
+[2] ERKANNT   H03 Division ohne Schutz | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H07 Abstand ohne Achsenpunkt | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H11 Profil umgekehrt | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H15 Himmel: Tor 0 | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H19 ohne Staerke | 2 unit check(s) FAILED, 2 passed.
+[2] ERKANNT   H23 Richtung mit w = 1 | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H27 Verschiebung 0,002 | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H31 Tiefe der Fahne ohne Richtung | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H35 put nimmt die Nullachse | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H39 update loescht nicht (Laenge) | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H43 Projektion statt Inverse | 1 unit check(s) FAILED, 3 passed.
+[2] ERKANNT   H47 Liste ohne Hitzeflimmern | 1 unit check(s) FAILED, 127 passed.
+[2] FERTIG: 12 von 12 erkannt; nicht erkannt: []
+[3] Basis: exit 0 | All 4 unit checks passed.
+[3] ERKANNT   H04 Strecke nicht geklemmt (1. Mal) | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H08 u durch Radius | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H12 Profil mit q statt q^2 | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H16 ohne Abfall zum Ende | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H20 Slot ohne gueltiges gewicht | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H24 Himmelsschwelle 0,9 | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H28 ohne Seitenverhaeltnis | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H32 eigene Textur fuer die Tiefe | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H36 count ohne Bildstempel | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H40 Staerke ungeprueft | 1 unit check(s) FAILED, 3 passed.
+[3] ERKANNT   H44 Modus 1 als Vorgabe | 1 unit check(s) FAILED, 3 passed.
+[3] FERTIG: 11 von 11 erkannt; nicht erkannt: []
