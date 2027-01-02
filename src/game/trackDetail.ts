@@ -48,7 +48,7 @@ function h2(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7) * 
 const UP = new THREE.Vector3(0, 1, 0);
 
 export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rng: () => number, rockMat: THREE.Material, o: DetailOpts) {
-  const barrier = new THREE.Color(theme.barrierColor);
+  const barrier = theme.id === 'oovo' ? new THREE.Color('#c8331f').multiplyScalar(0.7) /* (the line a prisoner does not cross: dull red. Golden ones made a street of the station) */ : new THREE.Color(theme.barrierColor);
   const lipStart = 1 - 2 / o.across; const dOff = o.disp * 0.95; // keeps markings/studs/kerbs strictly above displaced road (zero Z-fight!)
   const surf = (s: Sample, lat: number) => { const e = Math.min(1, Math.abs(lat) / s.hw); const lip = e > lipStart ? 0.18 * (e - lipStart) / (1 - lipStart) : 0; return s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip; };
   const yawQ = (s: Sample) => new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(s.tx, s.tz));

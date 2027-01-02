@@ -1,6 +1,7 @@
 import { fieldsOf, PER, SetCull } from '../../src/game/render/setCull';
 import { HallSight } from '../../src/game/courses/moonSight';
-import { hallOf, hallDist, indoors, moonHalls, SIDE as HALL_SIDE } from '../../src/game/courses/moonPlan';
+import { hallOf, hallDist, indoors, moonHalls, SIDE as HALL_SIDE, wallAt, AISLE, aisleCut, aislesAt, GATE, hallLand, moonAisles, OPEN, tunnelHalf } from '../../src/game/courses/moonPlan';
+import { TUN_SEG } from '../../src/game/tunnelShell';
 import { openKit, type KitBlock } from '../../src/game/kitPack';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7963,12 +7964,32 @@ test('halls: most of a lap on the prison moon lies inside the station, and no ha
       for (let i = h.from; i <= h.to; i++) {
         const s = W(i), r = hallOf(s)!, at = `${def.id}: hall at ${i}`;
         ok(!(s.roof > 0) && !s.zeroG && !s.gap && !s.bridge && !s.underpass && !s.openL && !s.openR, `${at} stands at a tunnel, a jump, a crossing or a fork`);
-        ok(r.half > Math.max(s.hw, s.wallL, s.wallR) + HALL_SIDE * 0.35, `${at}: its wall is ${(r.half - Math.max(s.hw, s.wallL, s.wallR)).toFixed(1)} m from the border a pod can touch`);
+        for (const sd of [-1, 1]) ok(wallAt(r, sd) > Math.max(s.hw, sd > 0 ? s.wallR : s.wallL) + HALL_SIDE * 0.35, `${at}: its wall on side ${sd} is ${(wallAt(r, sd) - Math.max(s.hw, sd > 0 ? s.wallR : s.wallL)).toFixed(1)} m from the border a pod can touch`);
         ok(r.high > 29, `${at} is ${r.high.toFixed(0)} m high`);
       }
     }
     // no other road runs through one: where a branch comes near, it passes well above the roof or deep below the floor
     for (const p of td.paths.slice(1)) p.samples.forEach((s, i) => { if (i % 4 || wall(s.x, s.z) > -2) return; const near = S.reduce((a, q) => { const d = (q.x - s.x) ** 2 + (q.z - s.z) ** 2; return d < a[0] ? [d, q.y, hallOf(q)?.high ?? 0] as [number, number, number] : a; }, [1e12, 0, 0] as [number, number, number]), up = s.y - near[1]; ok(up > near[2] + 4 || (s.roof > 0 && up + s.roof < -5), `${def.id}: path ${p.id} runs through a hall at sample ${i} (${up.toFixed(0)} m above its floor)`); });
+  }
+});
+
+test('aisles: blocks of the station stand round the old tunnels of the moon, clear of every other road, and the bars stand where the wall was', () => {
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), all = moonAisles(td), S = td.main.samples, cut = aisleCut(td); if (def.theme !== 'oovo') { eq(all.length, 0, `${def.id}: aisles of the prison on another world –`); eq(cut, null, `${def.id}: a cut in a tunnel –`); continue; }
+    const pipes = S.filter(s => s.roof > 0 && (s.tun ?? 1) === 1).length, two = S.filter(s => { const a = aislesAt(s); return a && (a[0] || a[1]); }).length; ok(two > pipes * 0.68, `${def.id}: an aisle on ${(100 * two / pipes).toFixed(0)} % of the tunnels, the rest is a pipe`);
+    const land = hallLand(td)!;
+    for (const q of all) {
+      ok((q.to - q.from) % GATE === 0 && q.to - q.from >= 2 * GATE && Math.abs(q.side) === 1, `${def.id}: an aisle from ${q.from} to ${q.to} on side ${q.side}`);
+      for (let i = q.from - 13; i <= q.to + 13; i++) ok(S[i].roof > 0, `${def.id}: the aisle at ${q.from} comes closer than 26 m to the mouth of its tunnel`);
+      for (let i = q.from; i <= q.to; i += 4) {
+        const s = S[i], foot = s.y + s.ramp - q.side * tunnelHalf(s) * s.bank; for (const u of [1, AISLE / 2, AISLE - 1]) { const v = q.side * (tunnelHalf(s) + u), top = land(s.x + s.rx * v, s.z + s.rz * v, 1e4); ok(top < foot - 0.5, `${def.id}: the land stands ${(top - foot).toFixed(1)} m above the floor of the aisle at ${i}`); }
+        // no other road within the block, whatever its height up to the deck
+        for (const p of td.paths) p.samples.forEach((o, j) => { if (j % 3 || (p.id === td.main.id && Math.abs(j - i) < 90)) return; const a = (o.x - s.x) * s.tx + (o.z - s.z) * s.tz, b = ((o.x - s.x) * s.rx + (o.z - s.z) * s.rz) * q.side; if (Math.abs(a) > 9 || b < tunnelHalf(s) || b > tunnelHalf(s) + AISLE + 2 + o.hw) return; const up = o.y - s.y; ok(up > 30 || up + (o.roof || 0) < -30, `${def.id}: path ${p.id} at ${j} runs through the block at ${i}, ${up.toFixed(0)} m above its floor`); });
+      }
+    }
+    // the wall: right strips belong to the right side, a pillar of plates every 24 m, the crown over the road is never cut
+    const q = all[0], a = q.side > 0 ? 2 : TUN_SEG - 3, b = TUN_SEG - 1 - a; let open = 0; for (let i = q.from; i < q.to; i += 2) { if (cut!.open(i, i + 2, a)) open += 2; ok(!cut!.open(i, i + 2, TUN_SEG / 2), `${def.id}: the crown is open at ${i}`); ok(cut!.block(i, i + 2, q.side), `${def.id}: the hill stands in the block at ${i}`); }
+    near(open / (q.to - q.from), OPEN / GATE, `${def.id}: open share of the wall`); ok(!cut!.open(q.from - 4, q.from - 2, a) && !cut!.block(q.from - 4, q.from - 2, q.side), `${def.id}: cut before the block begins`); if (!all.some(o => o.side === -q.side && o.from <= q.from && o.to > q.from)) ok(!cut!.open(q.from, q.from + 2, b), `${def.id}: the other side is open as well`);
   }
 });
 
@@ -7979,10 +8000,10 @@ test('halls: nothing in plain view is left out, and most of what the walls hide 
     for (const [n, h] of H.entries()) for (let k = 0; k < 14; k++) {
       // an eye anywhere over the road of this hall
       const i = h.from + 2 + Math.floor(r() * (h.to - h.from - 4)), s = W(i), u = (r() * 2 - 1) * s.hw * 0.9, ex = s.x + s.rx * u, ey = s.y + s.ramp + 3 + r() * 9, ez = s.z + s.rz * u; ok(sight.stand(ex, ey, ez) && sight.hall === n, `${def.id}: an eye in hall ${n} at ${i} was found in ${sight.hall}`);
-      const inside = (x: number, z: number) => { for (let j = h.from; j <= h.to; j += 2) { const q = W(j), a = (x - q.x) * q.tx + (z - q.z) * q.tz; if (Math.abs(a) < 2.6 && Math.abs((x - q.x) * q.rx + (z - q.z) * q.rz) < hallOf(q)!.half - 0.5) return true; } return false; };
+      const inside = (x: number, z: number) => { for (let j = h.from; j <= h.to; j += 2) { const q = W(j), a = (x - q.x) * q.tx + (z - q.z) * q.tz; if (Math.abs(a) < 2.6 && Math.abs((x - q.x) * q.rx + (z - q.z) * q.rz - hallOf(q)!.mid) < hallOf(q)!.half - 0.5) return true; } return false; };
       const clear = (x: number, z: number) => { const d = Math.hypot(x - ex, z - ez), m = Math.ceil(d / 3); for (let t = 1; t < m; t++) if (!inside(ex + (x - ex) * t / m, ez + (z - ez) * t / m)) return false; return true; };
       for (let q = 0; q < 24; q++) {
-        const j = h.from + Math.floor(r() * (h.to - h.from)), t = W(j), v = (r() * 2 - 1) * (hallOf(t)!.half - 2), x = t.x + t.rx * v, z = t.z + t.rz * v, y = t.y + t.ramp + r() * 20, hid = sight.hides(x, y, z, 1.5, y - 1.5, y + 1.5, n + 1); asked++;
+        const j = h.from + Math.floor(r() * (h.to - h.from)), t = W(j), v = hallOf(t)!.mid + (r() * 2 - 1) * (hallOf(t)!.half - 2), x = t.x + t.rx * v, z = t.z + t.rz * v, y = t.y + t.ramp + r() * 20, hid = sight.hides(x, y, z, 1.5, y - 1.5, y + 1.5, n + 1); asked++;
         if (clear(x, z)) { seen++; ok(!hid, `${def.id}: hall ${n}, eye at ${i}, ball at ${j} (${Math.hypot(x - ex, z - ez).toFixed(0)} m) is in plain view and was left out`); } else if (hid) gone++;
       }
       // a boulder on the ground 60 to 300 m beside the hall is never to be seen over the sill, unless the look goes out by a gate

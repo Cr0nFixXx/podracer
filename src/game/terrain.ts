@@ -10,6 +10,7 @@ import { readBytes, texPut, textureFingerprint } from './texStore';
 import { bears, finestCell, type Corners, type NearOptions, rimCell } from './nearRelief';
 import { CANYON_REV, WALL_RISE, canyonPlan, wallBack, type CanyonPlan } from './canyon';
 import { valueNoise } from './landRim';
+import { hallLand } from './courses/moonPlan';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -486,7 +487,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, e
   const evalMulti = (x: number, z: number, writeSplat: boolean) => underBridges(x, z, evalVote(x, z, writeSplat));
   // ---- Erosion (2026-12-26, terrainErosion.ts): worked out once per track on the finished land and added as a difference.
   let ero: ErosionMap | null = null;
-  const heightAt = (x: number, z: number) => { const h = evalMulti(x, z, true); if (!ero) return h; moisten(ero, x, z); return h + ero.at(x, z); };
+  const halls = hallLand(td), heightAt = (x: number, z: number) => { const raw = evalMulti(x, z, true), h = halls ? halls(x, z, raw) : raw; if (!ero) return h; moisten(ero, x, z); return h + ero.at(x, z); };
   /** what water and silt do to the ground: gravel in the channels, fine sand on the fans */
   const moisten = (e: ErosionMap, x: number, z: number) => {
     const water = e.read(e.flow, x, z), silt = e.read(e.silt, x, z);

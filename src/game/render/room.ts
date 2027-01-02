@@ -9,7 +9,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { TUBE_LIFT } from '../courses/moonTube';
-import { hallOf } from '../courses/moonPlan';
+import { AISLE, aislesAt, hallOf } from '../courses/moonPlan';
 import type { Path } from '../trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -44,7 +44,8 @@ export function roomAt(path: Pick<Path, 'samples'> & { closed?: boolean }, idx: 
   // the row of lamps is counted from where the tube begins, which may lie out of reach
   let start = a; if (!mouthBack) { let g = 0; while (ok(start - 1) && g++ < n) start--; }
   const lampAt = start + Math.round((at - start) / step) * step;
-  return { x: o.x, y: o.y + o.ramp, z: o.z, tx: o.tx, tz: o.tz, half: hallOf(o)?.half ?? o.hw + (o.caveW ?? 0) + SHOULDER, height: o.roof > 0 ? o.roof : hallOf(o)?.high ?? o.hw + 3 + TUBE_LIFT, back: (a - at) * spacing, front: (b - at) * spacing, mouthBack, mouthFront, bendBack, bendFront, slopeBack, slopeFront, lamp: (lampAt - at) * spacing, every: step * spacing, kind: o.zeroG ? 5 : hallOf(o) ? 6 : o.tun ?? 1 };
+  // (a tunnel of the prison moon with side aisles is as wide as they reach)
+  const [l, r] = aislesAt(o) ?? [false, false], off = hallOf(o)?.mid ?? (Number(r) - Number(l)) * AISLE / 2; return { x: o.x + o.rx * off, y: o.y + o.ramp, z: o.z + o.rz * off, tx: o.tx, tz: o.tz, half: hallOf(o)?.half ?? o.hw + (o.caveW ?? 0) + SHOULDER + (Number(l) + Number(r)) * AISLE / 2, height: o.roof > 0 ? o.roof : hallOf(o)?.high ?? o.hw + 3 + TUBE_LIFT, back: (a - at) * spacing, front: (b - at) * spacing, mouthBack, mouthFront, bendBack, bendFront, slopeBack, slopeFront, lamp: (lampAt - at) * spacing, every: step * spacing, kind: o.zeroG ? 5 : hallOf(o) ? 6 : o.tun ?? 1 };
 }
 
 /** One value for all materials, renewed with every picture. A plain `uniform` belongs to the object that uses it, and three renews those only

@@ -87,6 +87,9 @@ import { onIlum } from './courses/ilum';
 import { onMoon } from './courses/moon';
 import { hallDist } from './courses/moonPlan';
 import { moonTube } from './courses/moonTube';
+import { TUN_ARC, TUN_SEG } from './tunnelShell';
+import { aisleCut } from './courses/moonPlan';
+import { coldPlates } from './courses/moonSkin';
 import { onTide } from './courses/tide';
 import { cutClean, insideCave } from './caveCut';
 import { backOff, dividesOf, pillarRings, pillarsOf, zoneOf } from './caveWall';
@@ -314,7 +317,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const gT = Math.min(1, gLum / 0.08), dayGain = CAVE_LIGHT[0] + (CAVE_LIGHT[1] - CAVE_LIGHT[0]) * gT * gT * (3 - 2 * gT);
   const caveGain = Math.min(CAVE_LIGHT[0], dayGain * (1 + 2 * Math.max(0, 1 - gNow / Math.max(1e-4, gLum))));
   const tube = theme.id === 'lava' && core, lampLight = (tube ? new THREE.Color('#ffd9bd').multiplyScalar(0.42) : new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#ffffff'), 0.5)).multiplyScalar(caveGain); // (2N: black rock in lamp light, not pink rock)
-  const tubeWall: THREE.Material | null = builtWall ? wallMat.clone() : null;
+  const tubeWall: THREE.Material | null = builtWall ? (theme.id === 'oovo' && core ? coldPlates(wallMat, 'tunnelWall', 0.46, 0.015) /* (rows of golden lamps made a friendly street of every tunnel in the prison) */ : wallMat.clone()) : null;
   if (tubeWall) { tubeWall.side = THREE.DoubleSide; tubeWall.name = 'tunnelWall'; disposables.push(tubeWall); }
   const caveRock: CaveRock = tubeWall ? { lit: tubeWall, flatMat: tubeWall, flat: () => tubeWall }
     : { lit: caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight } }), flatMat: null, flat() { if (!this.flatMat) { this.flatMat = caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight, level: 0.6 } }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; } };
@@ -1539,16 +1542,6 @@ function caveSwell(i: number, x: number, h: number): number {
   // (the wall runs straight from one point of the arc to the next, and so does its bulge)
   let best = 9, out = 0; for (let a = 0; a < TUN_SEG; a++) { const [u0, v0] = TUN_ARC[a], du = TUN_ARC[a + 1][0] - u0, dv = TUN_ARC[a + 1][1] - v0, t = Math.max(0, Math.min(1, ((x - u0) * du + (h - v0) * dv) / (du * du + dv * dv))), e = Math.hypot(u0 + du * t - x, v0 + dv * t - h); if (e < best) { best = e; out = at(a) + (at(a + 1) - at(a)) * t; } } return out;
 }
-const TUN_SEG = 28;
-const TUN_ARC: [number, number][] = (() => {
-  const M = 480, pts: [number, number][] = [], len: number[] = [0];
-  for (let k = 0; k <= M; k++) pts.push(tunnelArc(Math.PI * k / M));
-  for (let k = 1; k <= M; k++) len.push(len[k - 1] + Math.hypot((pts[k][0] - pts[k - 1][0]) * 33, (pts[k][1] - pts[k - 1][1]) * 27));
-  const out: [number, number][] = []; let j = 0;
-  for (let a = 0; a <= TUN_SEG; a++) { const t = len[M] * a / TUN_SEG; while (j < M - 1 && len[j + 1] < t) j++; const f = (t - len[j]) / Math.max(1e-6, len[j + 1] - len[j]); out.push([pts[j][0] + (pts[j + 1][0] - pts[j][0]) * f, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f]); }
-  out[0] = [1, 0]; out[TUN_SEG] = [-1, 0];
-  return out;
-})();
 
 /** Brightness of the baked lamp light inside tunnels: rock colour × lamp colour × CAVE_LIGHT × aLit (aLit ≈ 1 beside a lamp or a
  *  glow vein, up to 3 at the roof right above a lamp). [dark world, bright world] – see `caveGain` in `buildWorld`. */
@@ -1602,6 +1595,7 @@ function buildTunnel(
       return false;
     };
   }
+  const station = theme.id === 'oovo' && sight, cut = station && path === td.main ? aisleCut(td) : null; // (the prison moon: blocks of the station with side aisles stand where the hills of spoil were, courses/moonHall.ts)
   const segA = TUN_SEG, DECK = TUNNEL_DECK; const lamps: THREE.Matrix4[] = [], ribs: THREE.BufferGeometry[] = [], tites: THREE.Matrix4[] = [], mouths: { s: Sample; R: number; H: number }[] = [];
   const winSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; winSeg.push(my > 0.2 && my < 0.95 && mx > 0.36); }
   // (2026-12-19 – the glass dome of a long sea tube, `TrackDef.seaTube.dome`: where the roof stands higher than at the portal of its tube,
@@ -1647,7 +1641,7 @@ function buildTunnel(
   for (const [ra, rb] of runs) {
     const kind = S[ra].tun ?? 1, sea = kind === 2, cave = kind === 3, underP = kind === 4;
     const hasDeck = !sea && !underP && !path.isCave, mineRun = cave && !!mine;
-    const amp = cave ? 2.6 : (sea || underP || td.def.id === 'frost') ? 0 : 1.3; // (plates lie flat, see polarLining.ts)
+    const amp = cave ? 2.6 : (sea || underP || td.def.id === 'frost' || station) ? 0 : 1.3; // (plates lie flat, see polarLining.ts)
     const sh = cave ? caveShell : shell, bm = cave ? caveBerm : berm, step = cave ? 1 : 2;
     // Light that the tube's own lamps and glow veins throw on a point of its cross-section (`lat` m beside the centre line, `up` m
     // above the road of sample i) – baked per vertex, `caveMaterial` turns it into rock colour × lamp colour.
@@ -1719,6 +1713,7 @@ function buildTunnel(
       if (skinned) { const r = crust.pos.length / 3; for (let a = 0; a <= segA; a++) put(crust, s, TUN_ARC[a][0] * (Wd + SKIN), a === 0 || a === segA ? -2.2 : 1.5 + TUN_ARC[a][1] * (H + SKIN), s.s / 18, a / segA * vPer * 0.83); if (pSkin >= 0) strip(crust, pSkin, r, segA); pSkin = r; }
       const before = from; from = i;
       if (pRing >= 0) for (let a = 0; a < segA; a++) {
+        if (cut && !cave && cut.open(before, i, a)) continue; // (bars stand there)
         if (holes.length && openAt(holes, before, i, (TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2 * Wd)) continue;
         // (a cave with bays is wider than the tube: only the crown stays, and only where a hole in its roof has to be closed off)
         if (bays.some(([u, v]) => before >= u && i <= v) && (Math.min(TUN_ARC[a][1], TUN_ARC[a + 1][1]) < 0.9 || !holes.some(h => Math.abs((before + i) / 2 - h.i) < h.along * 1.12 + 3))) continue;
@@ -1811,6 +1806,7 @@ function buildTunnel(
           for (let c = 0; c <= NB; c++) { const f = c / NB; put(bm, s, sd * (dw + (to - dw) * f), D + (yF - D) * f, s.s / 18, 1.4 * (1 - f)); }
         }
         if (pBerm >= 0 && !cragged) for (let side = 0; side < 2; side++) for (let c = 0; c < NB; c++) {
+          if (cut && !cave && cut.block(before, i, side ? 1 : -1)) continue;
           const a = pBerm + side * (NB + 1) + c, b = rb2 + side * (NB + 1) + c;
           if (side === 0) bm.ind.push(a, b, a + 1, a + 1, b, b + 1); else bm.ind.push(a, a + 1, b, a + 1, b + 1, b);
         }
@@ -1973,8 +1969,8 @@ function buildTunnel(
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);
   if (crust.ind.length) { const outside = (mat as THREE.MeshStandardMaterial).clone(); outside.side = THREE.BackSide; outside.name = 'cliffOutside'; disp.push(outside); add(geo(crust), outside, true); } // (seen from outside only: from inside it would stand in front of the deeper bays)
   if (steel.ind.length) { const sm = (ribMat as THREE.MeshStandardMaterial).clone(); sm.side = THREE.DoubleSide; disp.push(sm); add(geo(steel), sm, true); }
-  const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.5), side: THREE.DoubleSide }); disp.push(lm);
-  const foot = (theme.id === 'lava' || earthy) && builds ? footLamps(new THREE.Color(earthy ? '#ffb46a' : theme.barrierColor)) : lm; if (foot !== lm) disp.push(foot); // (2026-12-29: two yellow lines made a street of every gallery in the rock)
+  const lm = new THREE.MeshBasicMaterial({ color: station ? new THREE.Color('#a9bcba').multiplyScalar(0.9) : new THREE.Color(theme.barrierColor).multiplyScalar(1.5), side: THREE.DoubleSide }); disp.push(lm);
+  const foot = (theme.id === 'lava' || earthy) && builds ? footLamps(new THREE.Color(earthy ? '#ffb46a' : theme.barrierColor)) : station ? new THREE.MeshBasicMaterial({ color: new THREE.Color('#d8321c').multiplyScalar(0.62), side: THREE.DoubleSide }) /* (a dull red line: this far and no further) */ : lm; if (foot !== lm) disp.push(foot); // (2026-12-29: two yellow lines made a street of every gallery in the rock)
   if (glowB.ind.length) add(geo(glowB), foot);
   if (veinB.ind.length) { const seam = theme.id === 'lava' ? footCracks() : null; if (seam) disp.push(seam); add(geo(veinB), seam ?? mine?.glow ?? lm); }
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); rm.receiveShadow = true; group.add(rm); disp.push(rg); }
@@ -1983,7 +1979,7 @@ function buildTunnel(
     // an abandoned mine: small lamps in cages hang from the crown, every third is dead, the others burn low and yellow (they keep the name the lights of the race look for)
     const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), hood = mergeGeometries([bar(1.05, 0.12, 0.62, 0, 0.1, 0), bar(0.07, 0.9, 0.07, 0, 0.6, 0), bar(0.8, 0.05, 0.05, 0, -0.42, 0), ...[-0.4, 0, 0.4].flatMap(x => [-0.24, 0.24].map(z => bar(0.04, 0.5, 0.04, x, -0.18, z)))])!, bulb = new THREE.CapsuleGeometry(0.13, 0.5, 4, 10).rotateZ(Math.PI / 2).translate(0, -0.16, 0), warm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 0.98, 0.32) }); disp.push(hood, bulb, warm);
     const lit = lamps.filter((_, i) => i % 3 !== 1), a = new THREE.InstancedMesh(hood, ribMat, lamps.length), b = new THREE.InstancedMesh(bulb, warm, lit.length); lamps.forEach((mm, i) => a.setMatrixAt(i, mm)); lit.forEach((mm, i) => b.setMatrixAt(i, mm)); a.name = 'Grubenlampe'; b.name = theme.id === 'oovo' ? 'vaultLamp' : 'mineLamp'; if (theme.id === 'oovo') b.userData.light = '#ffe2c2'; /* (the lamps of a race take their colour from this name: orange in a mine, white in a station) */ group.add(a, b);
-  } else if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  } else if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; if (station) im.userData.light = '#bccdcc'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
   if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); im.name = theme.id === 'oovo' ? 'vaultLamp' : 'mineLamp'; if (theme.id === 'oovo') im.userData.light = '#ffe2c2'; /* (asked for in raceLights.ts, which knows two names only) */ /* (the lamps of a race take their colour from this name: orange in a mine, white in a station) */ mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
   if (tites.length) { const tg = dripstone(geoQ >= 2 ? 13 : 7, geoQ >= 2 ? 11 : 5); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
 }
@@ -2373,7 +2369,7 @@ function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material
 
 /** The tubes without gravity (courses/moonTube.ts): hull in the wall material of the station, frames in the skin of its buildings, panes of dark safety glass. */
 function buildZeroGTubes(path: Path, group: THREE.Group, mat: THREE.Material, solid: THREE.Material, disp: { dispose: () => void }[], geoQ: number) {
-  const S = path.samples, n = S.length, hull = (mat as THREE.MeshStandardMaterial).clone(); hull.side = THREE.DoubleSide; hull.name = 'Röhrenhülle';
+  const S = path.samples, n = S.length, hull = coldPlates(mat as THREE.MeshStandardMaterial, 'Röhrenhülle', 0.62, 0.42); hull.side = THREE.DoubleSide;
   const glass = new THREE.MeshPhysicalMaterial({ color: '#0b1216', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }); glass.name = 'Sicherheitsglas'; glass.envMapIntensity = 1.3; disp.push(hull, glass);
   for (let i = 0; i < n; i++) {
     if (!S[i].zeroG) continue; let j = i; while (j < n && S[j].zeroG) j++; const from = i + 2, to = j - 3; i = j; if (to - from < 8) continue;

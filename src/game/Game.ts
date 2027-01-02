@@ -1427,7 +1427,7 @@ export class Game {
       this.setSunDir(s.dir[0], s.dir[1], s.dir[2]);
       e.rain = s.rain; e.lightning = s.lightning; e.wind = s.wind; e.flare = s.flare; e.dark = s.dark; e.gustAmt = s.gustAmt; e.volFog = s.volFog; e.grip = s.grip;
       this.gripMul = this.baseGrip * s.grip; e.heat = s.heat; this.heatMul = s.heat;
-      for (const v of this.views) if (v.post) { if (v.post instanceof NextPost) v.post.night = s.dark; v.post.lens.rain.value = s.rain; v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
+      for (const v of this.views) if (v.post) { if (v.post instanceof NextPost) v.post.night = this.td.def.theme === 'oovo' ? Math.max(s.dark, 0.85 * v.cover) : s.dark; /* (in the station the eye does not brighten the dark away) */ v.post.lens.rain.value = s.rain; v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
       this.particles?.setAmbientAmount(s.amb / b.ambMax * this.wxQ);
       this.wetTarget = b.rainRoad ? s.wet : 1;
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));

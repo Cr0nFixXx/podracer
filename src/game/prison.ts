@@ -10,7 +10,7 @@
 // them on both tracks); `addPrison` builds and moves it.
 // 2026-12-05, later that day: every world has Nebenstrecken now. Their forks get the same chevron board and the same two floodlights
 // (`towers` = false: no guard towers) – and outside the prison moon the floodlights follow the time of day (`Prison.setLight`).
-import { hallDist, hallOf } from './courses/moonPlan';
+import { hallDist, hallOf, wallAt } from './courses/moonPlan';
 import { mastMatrix } from './wayside';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -81,8 +81,8 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
   const cell = 48, grid = new Map<number, Sample[]>(), key = (cx: number, cz: number) => cx * 100003 + cz; let hwMax = 0;
   for (const p of td.paths) for (const q of p.samples) { const k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push(q); if (q.hw > hwMax) hwMax = q.hw; }
   const ring = Math.ceil((GAP_CAP + hwMax) / cell);
-  const hall = hallDist(td), roadGap = (x: number, z: number) => {
-    let m = Math.min(GAP_CAP, hall(x, z)); const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+  const hall = hallDist(td), roadGap = (x: number, z: number, inside = false) => {
+    let m = inside ? GAP_CAP : Math.min(GAP_CAP, hall(x, z)); const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
     for (let gx = cx - ring; gx <= cx + ring; gx++) for (let gz = cz - ring; gz <= cz + ring; gz++) for (const q of grid.get(key(gx, gz)) ?? []) { const d = Math.hypot(q.x - x, q.z - z) - q.hw; if (d < m) m = d; }
     return m;
   };
@@ -165,9 +165,11 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
         const i = ia - back; if (i < 2 || (strict && cornerOut(i))) continue;
         const s = S[i], wall = (sd < 0 ? s.hL : s.hR) >= 4 && !(sd < 0 ? s.rockL : s.rockR);
         if (s.roof > 0 || s.zeroG || s.gap || (sd < 0 ? s.openL : s.openR) || wall !== (mode === 1) || !!s.bridge !== (mode === 2)) continue;
+        // (in a hall of the station with room beside the road it stands on the floor of the hall, between the road and the pillars)
+        const room = hallOf(s), inside = !!room && mode === 0 && off === 6 && wallAt(room, sd) - s.hw > 14;
         const l = s.hw + off, x = s.x + s.rx * sd * l, z = s.z + s.rz * sd * l;
-        if (roadGap(x, z) < 2 || !roomAt(x, z, 4.5)) continue;
-        const foot = ground(x, z, 1.5), low = Math.max(s.y + 6.5, Math.max(s.y - sd * s.hw * s.bank, foot) + 8.5), y = mode === 1 ? low : Math.min(s.y + 13.5, low);
+        if (roadGap(x, z, inside) < 2 || !(inside || roomAt(x, z, 4.5))) continue;
+        const foot = inside ? s.y - sd * s.hw * s.bank - 0.4 : ground(x, z, 1.5), low = Math.max(s.y + 6.5, Math.max(s.y - sd * s.hw * s.bank, foot) + 8.5), y = mode === 1 ? low : Math.min(s.y + 13.5, low);
         if (mode === 1 && y > s.y + RIM_MAX) continue;
         const c: ChevronSpot = { path: p.id, i, side: sd, x, y, z, yaw: Math.atan2(-s.tx, -s.tz), dir: sd, foot, off };
         if (mode !== 1) { best = c; break; }

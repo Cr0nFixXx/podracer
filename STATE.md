@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `d3ebe97`
+**Last Successful Commit:** `f562377`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 79
+**Session Number:** 81
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,15 +129,21 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 79. Anlass ist die Antwort des Auftraggebers in Issue #60: Ein Großteil der Strecke soll durch die Station laufen. Die Hallen standen seit `b816fe1` (77 % und 75 % der Runde unter Dach), kosteten aber ein Drittel der Bildrate. Diese Sitzung holt sie zurück: Was hinter Hallenwänden liegt, wird nicht mehr gezeichnet (`courses/moonSight.ts`, `render/blinds.ts`), Kopien entlang der Strecke werden in Feldern geprüft (`render/setCull.ts`, wirkt auf allen Strecken), Bolzen haben 44 statt 208 Dreiecke. [Bericht](docs/verlauf/2027-01-01-station.md).
+Sitzung 81. Die Station ist düsterer und keine Röhre mehr. Anlass: das Urteil des Auftraggebers zur Schwesterfassung in Issue #67 („zu freundlich“, „zu tunnelhaft“), es gilt für diese Fassung genauso. Sitzung 80 hatte damit begonnen und wurde unterbrochen, ihre Arbeit lag ungesichert auf der GPU-Sandbox und ist hier übernommen.
 
-Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen in `/root/v80` auf der GPU-Sandbox: `wechsel.sh` (alt gegen neu im Wechsel), `ab2.sh` (Bild mit und ohne Sichtprüfung).
+1. Hallen öffnen sich zu Schächten und schließen sich wieder zu Engen, eine Wand nah, die andere bis 36 m zurück, mit Pfeilern und hängenden Käfigen (`courses/moonPlan.ts`, `moonHall.ts`).
+2. Die alten Tunnel sind jetzt Mittelschiffe: Gitterstäbe statt Wandplatten, dahinter 18 m tiefe Seitenschiffe mit Zellenrängen. Außen steht ein Block der Station statt eines Schutthügels. Was ein Pod berührt, ist unverändert.
+3. Licht: fahl, in Inseln, mattes Rot an den Rändern. Keine Reihen goldener Lampen mehr.
+
+[Bericht](docs/verlauf/2027-01-01-station.md).
+
+Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen in `/root/v80` und `/root/v81` auf der GPU-Sandbox: `wechsel.sh` und `mess.sh` (alt gegen neu im Wechsel), `ab2.sh` (Bild mit und ohne Sichtprüfung), `serie.sh` (Bilder beider Mondstrecken).
 
 Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-1-bis-73.md), [Archiv 74 bis 78](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-74-bis-78.md).
 
 ### NEXT STEP
 
-`gates.sh` auf dem Commit dieses Standes (CPU-Sandbox), danach 2S: Abnahme von Teil 2 mit je vier Ansichten der 17 Strecken, einer Runde je Planet und dem Speicherbudget. Antworten des Auftraggebers in #50, #60 und #66 lesen.
+`gates.sh` auf dem Commit dieses Standes (CPU-Sandbox) und `mess.sh` (GPU-Sandbox), dann Issue #60 mit Vorher-Nachher-Bildern beantworten. Danach 2S: Abnahme von Teil 2 mit je vier Ansichten der 17 Strecken, einer Runde je Planet und dem Speicherbudget. Antworten des Auftraggebers in #50, #60 und #66 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -153,6 +159,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/courses/moonPlan.ts`, `moonHall.ts`, `moonSkin.ts` (neu), `tunnelShell.ts` (neu, aus `world.ts`), `world.ts`: Räume, Seitenschiffe, kaltes Licht (2Q, #60).
+- `src/game/prison.ts`: Hinweisschilder vor Gabelungen dürfen in breiten Hallen neben der Straße stehen.
+- `src/game/trackDetail.ts`, `render/room.ts`, `portalLight.ts`, `terrain.ts`, `Game.ts`: mattrote Randlinie am Mond, Umgebungslicht so breit wie der Raum, Land unter den Hallen abgesenkt, das Auge hellt die Station nicht auf.
 - `src/game/courses/moonSight.ts`, `src/game/render/blinds.ts` (beide neu), `herd.ts`, `courseView.ts`, `courses/moonHall.ts`: Sichtprüfung in den Hallen (2Q, #60).
 - `src/game/render/setCull.ts` (neu), `courseView.ts`: Kopien entlang der Strecke in Feldern von 64 m, in allen Durchgängen und Schattenkarten.
 - `src/game/courses/moonPlan.ts`, `moonHall.ts` (Sitzung 78): wo Hallen stehen, Zellentrakt, Erzwerk, Docks.
@@ -221,8 +230,11 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-01T20:05Z | 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2027-01-01T20:04Z | 2Q | `THIS` | `wechsel.sh`: Oovo-IV-Gefängnis, 20 s, „Hoch“, 1080p, alt und neu im Wechsel (GPU-Sandbox) | PASS | 26,0 Bilder/s mit Hallen, 30,5 ohne, 18,7 in `b816fe1`. 0 Meldungen, 0 späte Shader. |
+| 2027-01-02T03:57Z | 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2027-01-02T03:57Z | 2Q | `THIS` | `mess.sh`: beide Mondstrecken, 20 s, „Hoch“, `f562377` und neu im Wechsel (GPU-Sandbox) | PENDING | |
+| 2027-01-02T03:50Z | 2Q | `THIS` | Modultests `halls:`, `aisles:`, `Oovo IV:`, `lunar:`, `prison:`, `materials:`, `night materials` | PASS | 15 Tests, darunter der neue zu den Seitenschiffen. |
+| 2027-01-02T03:25Z | 2Q | `f562377` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 521 Modultests, HTTP 200. |
+| 2027-01-01T20:04Z | 2Q | `f562377` | `wechsel.sh`: Oovo-IV-Gefängnis, 20 s, „Hoch“, 1080p, alt und neu im Wechsel (GPU-Sandbox) | PASS | 26,0 Bilder/s mit Hallen, 30,5 ohne, 18,7 in `b816fe1`. 0 Meldungen, 0 späte Shader. |
 | 2027-01-01T18:06Z | 2Q | `b816fe1` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 519 Modultests, HTTP 200. |
 | 2027-01-01T07:36Z | #56 | `THIS` | `WHY=1 runde.mjs crystal 20 webgpu high` (GPU-Sandbox) | PASS | 261 Pipelines, 0 während der Fahrt (vorher 13). |
 | 2027-01-01T07:20Z | #56 | `6533661` | `WHY=1 runde.mjs prism`, `reef` (GPU-Sandbox) | PASS | Je 0 während der Fahrt (`prism` vorher 7). |
@@ -254,6 +266,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## PROBLEMS/LIMITS
 
+- **Arbeit auf den Render-Sandboxes sofort sichern (02.01.2027):** Sitzung 80 endete mit 12 geänderten Dateien, die nur in `/root/w80` der GPU-Sandbox lagen. Vor jedem Renderlauf erst in den Branch, auch als Zwischenstand.
 - **Kleiner Spalt in der Wandkrone (28.12.2026):** Boonta-Kessel bei 50 % der Runde, rechts oben. Nächste Aktion: Abschluss der Wand (`lid0` in `canyonWalls`) dort prüfen, wo das Land hinter der Krone wieder abfällt.
 - **Unterseite der Hochbahn bei Nacht (28.12.2026):** spiegelt den Sternenhimmel heller als der Himmel selbst, gesehen auf der Arena bei 15 %. Älterer Code, gilt für alle Strecken mit Hochbahn. Nächste Aktion: Rauheit und Umgebungslicht des Unterseiten-Materials in `buildBridges` prüfen.
 - **Zwei Sandboxes, ein Befehl im Hintergrund:** `cd … && tar xzf - && … &` bekommt keine Daten, die Übertragung bricht still ab. Erst entpacken, dann starten, danach `git hash-object` vergleichen. `pkill -f <Skript>` über ssh beendet auch die eigene Sitzung.
@@ -277,7 +290,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2Q: Sichtprüfung in den Hallen, Kopien in Feldern, schlanke Bolzen.
+- **`THIS`:** 2Q: Station düsterer, Hallen öffnen sich zu Schächten, Tunnel mit Seitenschiffen (Issue #60).
+- **`f562377`:** 2Q: Sichtprüfung in den Hallen, Kopien in Feldern, schlanke Bolzen.
 - **`b816fe1`, `02e3e4d`, `01d26b9`:** 2Q, 2S: Sitzung 78, Hallen der Station, Malastare und Mustafar als eigene Schluchten.
 - **`39eec52`:** 2R, 2S: Arbeit der Sitzung 77 gesichert.
 - **`c77d744`:** Warmlauf zeigt jeden Gegner ganz, keine Shader mehr im Rennen (Issue #56), Regeln dazu.

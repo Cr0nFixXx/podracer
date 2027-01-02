@@ -19,7 +19,7 @@ const BAY = 12, HEAVY = 4;
 
 type V3 = [number, number, number];
 /** tint as the building skin wants it: the root of the reflectance, 0 … 255 */
-const STEEL: V3 = [134, 137, 141], DARK: V3 = [84, 88, 93], AMBER: V3 = [156, 112, 46], LAMP: V3 = [255, 228, 192], RED: V3 = [255, 60, 40];
+const STEEL: V3 = [134, 137, 141], DARK: V3 = [84, 88, 93], AMBER: V3 = [156, 112, 46], LAMP: V3 = [168, 192, 190], RED: V3 = [255, 60, 40];
 /** what the building skin takes a face for (skin.ts) */
 const PAINT = 0, METAL = 1, LIGHT = 4;
 
