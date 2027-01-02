@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `0a485a712246e07342b7100e0f5bc1078370559a`
+**Last Successful Commit:** `873fc8d653c7fcd2c89549e97bd28e586420d47a`
 
 **Remote:** `origin`
 
@@ -151,7 +151,7 @@ Part of the Skill: arena-wa-state
    - [x] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
    - [x] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
    - [x] *2PH: Aquilaris: Schluchtwände in Gesteinsbänken statt glatter Flächen*
-   - [ ] *2NZB: Mustafar: düster und bedrohlich – Rauchdecke, Aschesäulen, Blitze, dunkler Tuff (Rückmeldung vom 02.01.2027 in Issue #43)*
+   - [x] *2NZB: Mustafar: düster und bedrohlich – Rauchdecke, Aschesäulen, Blitze, dunkler Tuff (Rückmeldung vom 02.01.2027 in Issue #43)*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -181,6 +181,7 @@ Part of the Skill: arena-wa-state
    - [x] *4E: Dynamische Auflösung: Regler auf Ziel-Bildrate mit Beweis im direkten Wechsel, TAAU unter 100 %, Standard an*
    - [ ] *4F: Splitscreen und Online*
    - [x] *4CJ: `npm run build` schreibt viele kleine Dateien nach `dist/` statt einer von 93,6 MiB, mit Prüfung der Hostgrenze (Issue #65)*
+   - [ ] *4CK: Seespiegel nach der Bildkette aufwärmen, kein Shader mehr während der Fahrt am Aquilaris-Küstenlauf*
    - [x] *4CI: weniger verschiedene Shader: gemessen und verworfen (57 von 459 Texten ließen sich zusammenlegen, rund 1 s von 45 s Ladezeit)*
    - [x] *4FA: Splitscreen baute in jedem Bild 130 Shader neu (Issue #62)*
    - [ ] *4G: Fahrdaten*
@@ -215,9 +216,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NZB
+**Step:** 4CK
 
 **Status:** `PENDING_CHECKS`
+
+**4CK:** Sitzung 74 (Agent 9D). Am Küstenlauf stand ein Bild 0,7 s, weil der See 22 Shader eines gespiegelten Pods erst beim ersten Überflug baute. Der Spiegel wird jetzt nach der Bildkette aufgewärmt, 22 → 0. [Bericht](docs/verlauf/2027-01-02-ruckler-kuestenlauf.md)
 
 **2NZB:** Sitzung 74 (Agent 9D). Der Auftraggeber schreibt am 02.01. um 04:56 in #43: „Mustafar muss eine viel mehr düstere und bedrohliche atmosphäre kriegen“. Sitzung 73 hatte den Kommentar übersehen. Statt des Abendhimmels hängt jetzt eine Decke aus Rauch über beiden Strecken (`smokeDeck.ts`), aus den Kratern steigen Aschesäulen mit Glut in den Falten, Blitzen und Glutbrocken (`eruptions.ts`), fünf weitere stehen hinter dem Horizont. Licht je Tageszeit in `UNDER_SMOKE`, Dunst dunkler, Tuff und Höhlen am Aschefall-Sprint abgedunkelt. Verlauf, Kollision, Haftung und Triebwerkshitze sind unverändert. Offen: Splitscreen, ganze Runde. [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md)
 
@@ -249,7 +252,7 @@ Part of the Skill: arena-wa-state
 
 **2OJ:** Sitzung 67 (Agent 9D), abgenommen auf `a7b87b0`. Die drei großen Steinbauten am Dschungelfluss-Sprint bekommen Steine, die man aus der Nähe ansehen kann. Nur Geometrie in `tools/blender/baroonda.py` und `baroonda.json`, kein Spielcode. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
-**2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** eigene Stoffe für Kalkstein, Moos und Holz in der Waldwelt (`forestStuff` in `skin.ts`), Maserung längs jedes einzelnen Holzes (`grainOf` in `kits.ts`), Leuchtpilze mit freien Lamellen, Stufenruine und Treibholz neu modelliert. Gilt auch für den Kronendach-Ring. Bildzeit im Wechsel gemessen: kein Unterschied über dem Rauschen. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
+**2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** Pflichtprüfungen und ganze Runde (`aquilaris`, `magma`) für 4CK. Dann Issues lesen und eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md). Erst danach 4F oder 4G.
 
 **2NY:** Sitzung 66 (Agent 9D). Der Auftraggeber meldet seit dem 30.12. viermal halbe, durchsichtige Berge (#33, #48). Bisher gab es dazu nur 68 Stichproben. Neu: `tools/harness/rueckseiten.ts` fährt jede Bahn ab, drei Blicke alle 50 bis 100 m, und meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel oder fernes Land sieht. 11.721 Ansichten auf 17 Strecken. **Größter Fund:** Die Vulkane auf Mustafar und Malastare waren unten offene Kegel, deren Kante über fallendem Land hoch in der Luft hing, sichtbar in 175 von 753 Ansichten auf Magma-Inferno. Neu gebaut in `volcano.ts`, der Fuß folgt dem Land. Brücken, der Wachturm auf Oovo IV, Fahrbahn und Steilwände sind beidseitig. Alle 17 Strecken nachgemessen: Bildpunkte mit Himmel hinter einer fehlenden Fläche 352.736 → 39.766, Bildzeit unverändert. Die vermuteten abgeschnittenen Wände waren ein Felsturm und eine Böschung. [Bericht](docs/verlauf/2027-01-01-halbe-berge.md)
 
@@ -394,6 +397,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/Game.ts` (Aufruf von `mirror.warmup` an zwei Stellen verschoben), `tools/harness/spaet.js` (neu), Bericht, `docs/regeln/grafik.md`, `TODO.md`: 4CK.
 - `src/game/render/smokeDeck.ts`, `src/game/eruptions.ts` (neu), `render/skyPhotos.ts`, `sky.ts`, `environment.ts`, `atmosphere.ts`, `weather.ts`, `world.ts`, `ashRain.ts`, `surfaces.ts`, `Game.ts` (nur Aufrufe), `src/assets/kits/mustafar.json` und `tools/blender/mustafar.py` (nur Farben), `tools/ci/unit.ts` (zwei neue Tests), Bericht, `docs/regeln/umwelt.md`, `TODO.md`, `HANDOFF.md`: 2NZB.
 - `src/game/reefWall.ts` (neu), `world.ts` (ein Aufruf, Reihenzahl), `tools/ci/unit.ts` (ein neuer Test), Bericht, `docs/regeln/strecken.md`, `TODO.md`, `HANDOFF.md`: 2PH.
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json` (fünf neue Teile, `riffwand`, `riffbogen`), `src/game/courses/aquilaris.ts` (Plan, `open`, `PLINTH`, `LIFT`, `FAR`), `tools/ci/unit.ts` (ein neuer Test): 2PF.
@@ -500,6 +504,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2NZB:** Mustafar düster und bedrohlich. Beleg: Pflichtprüfungen auf `873fc8d653c7fcd2c89549e97bd28e586420d47a`, [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md).
 - **2PH:** Schluchtwände auf Aquilaris in Gesteinsbänken. Beleg: Pflichtprüfungen und ganze Runde auf `0a485a712246e07342b7100e0f5bc1078370559a`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
 - **2PF, 2PG:** Fünf große Orte an 32 Stellen auf Aquilaris, eigene Hindernistore, gebankter Riffkalk. Dazu ganze Runde im Gefängnis belegt (2QH). Beleg: Pflichtprüfungen auf `db063fedd3e370b47597a10e063ebdb18a660f33`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
 - **2QH, 2NZA** (dazu 2QG, 2RD, 2LZG, 2MX): Gefängnis ohne Röhren, Kühlstollen und Vulkane. Beleg: Pflichtprüfungen auf `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`, [Bericht 2QH](docs/verlauf/2027-01-02-zellenschlucht.md), [Bericht 2NZA](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
@@ -571,7 +576,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T16:55Z | 2NZB | `THIS` | `s74/gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-02T17:05Z | 4CK | `THIS` | `s74/gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-02T17:02Z | 4CK | Arbeitsbaum | `spaet.js` auf `aquilaris` und `reef`, Ultra, 720p (GPU-Sandbox) | PASS | 0 und 0 neue Shader in 760 und 840 Bildern, vorher 22 in einem Bild (474 ms). |
+| 2027-01-02T17:03Z | 2NZB | `873fc8d653c7fcd2c89549e97bd28e586420d47a` | `s74/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 614 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T16:54Z | 2NZB | Arbeitsbaum | Acht Blicke alt gegen neu aus der Verfolgerkamera, Ultra, 720p, dazu Abend, Nacht und Aschesturm (GPU-Sandbox) | PASS | Bilder angesehen. Bildzeit −5,4 bis +2,5 ms, unter fremder Last. |
 | 2027-01-02T06:39Z | 2PH | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs aquilaris 125` auf dem alten Bau zum Vergleich (GPU-Sandbox) | PASS | 90,8 s, 22 Pipelines während der Fahrt, längstes Bild 733 ms, 22,6 Bilder/s: Der Ruckler ist älter als 2PF. |
 | 2027-01-02T06:33Z | 2PF, 2PG, 2PH | `0a485a712246e07342b7100e0f5bc1078370559a` | `s73/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 612 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
@@ -924,7 +931,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2NZB: Mustafar düster und bedrohlich: Rauchdecke, Aschesäulen, Blitze, dunkler Tuff.
+- **`THIS`:** 4CK: Seespiegel nach der Bildkette aufwärmen. 2NZB: Quittung.
+- **`873fc8d653c7fcd2c89549e97bd28e586420d47a`:** 2NZB: Mustafar düster und bedrohlich: Rauchdecke, Aschesäulen, Blitze, dunkler Tuff.
 - `535e009caf762131394a19b1ea1f8866888ca7a1`: 2PH: Quittung, Urteil zu Issue #67 (nur Dokumente).
 - **`0a485a712246e07342b7100e0f5bc1078370559a`:** 2PH: Schluchtwände auf Aquilaris in Gesteinsbänken.
 - `549f8953d108eb43174eb1faa9e7ca7deb93a532`: 2PF, 2PG: Quittung (nur Dokumente).

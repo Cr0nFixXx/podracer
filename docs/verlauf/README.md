@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 02.01. | [Aquilaris-Küstenlauf: kein Stocken mehr am See](2027-01-02-ruckler-kuestenlauf.md) | Zu spät gebaute Shader je Objekt benannt, 22 → 0, Gegenprobe am Hufeisenriff, ganze Runde im fertigen Spiel, Pflichtlauf |
 | 02.01. | [Mustafar: Rauchdecke, Ausbrüche, schwarzer Fels](2027-01-02-mustafar-duester.md) | Rückmeldung aus Issue #43, alte und neue Bilder aus derselben Verfolgerkamera, vier Lichtstimmungen angesehen, Bildzeit an acht Stellen, zwei neue Modultests, Pflichtlauf |
 | 02.01. | [Aquilaris: große Orte, eigene Tore und gebankter Riffkalk](2027-01-02-aquilaris-grosse-orte.md) | Alte und neue Bilder aus derselben Kamera, Bildzeit im Wechsel mit und ohne die neuen Orte, zwei neue Modultests, ganze Runde im Gefängnis nachgeholt |
 | 02.01. | [Kühlstollen ohne Alufolie, Vulkane mit Vergangenheit, Testläufer wartet](2027-01-02-kuehlstollen-vulkane.md) | Alte und neue Bilder aus derselben Kamera, Bildzeit in zwei Runden, 16 gezielte Modultests, vier bisher ungeprüfte Tests laufen jetzt wirklich, Pflichtlauf |

@@ -407,8 +407,8 @@ export class Game {
     try {
       for (const v of this.views) {
         r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
-        v.post.mirror?.warmup(v.camera, this.pods);
         const k = this.views.indexOf(v); await v.post.warmup(r, d => this.cb.onLoading(bar.warm((k + d) / this.views.length), 'Wärme Grafik-Pipeline auf …'));
+        v.post.mirror?.warmup(v.camera, this.pods); // (4CK: after the chain. Before its first picture the pods still had other shaders, and the lake built 22 new ones during the race: 0.7 s)
       }
     } finally { restoreLakes(); restoreKinds.forEach(f => f()); }
     r.setCanvasTarget(this.views[0].target);
@@ -452,7 +452,7 @@ export class Game {
       this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods); this.updateVisuals(0.016); this.updateLights();
       for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true);
       const undo = this.pods.flatMap(p => !p.isPlayer && p.visual ? [showEveryKind(p.visual.group, true)] : []);
-      try { for (const v of this.views) { r.setCanvasTarget(v.target); v.post.mirror?.warmup(v.camera, this.pods); await v.post.warmup(r, d => this.cb.onLoading(0.3 + 0.7 * (this.views.indexOf(v) + d) / n, 'Wärme Grafik-Pipeline auf …')); } } finally { undo.forEach(f => f()); }
+      try { for (const v of this.views) { r.setCanvasTarget(v.target); await v.post.warmup(r, d => this.cb.onLoading(0.3 + 0.7 * (this.views.indexOf(v) + d) / n, 'Wärme Grafik-Pipeline auf …')); v.post.mirror?.warmup(v.camera, this.pods); } } finally { undo.forEach(f => f()); }
       r.setCanvasTarget(this.views[0].target); for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
       if (this.disposed) return true; this.particles.clear(); this.state = 'countdown'; this.running = true; this.cb.onReady(); console.info(`[again] ${Math.round(performance.now() - t0)} ms`);
       requestAnimationFrame(t => { if (this.disposed) return; this.lastT = t; this.raf = requestAnimationFrame(this.loop); }); return true;

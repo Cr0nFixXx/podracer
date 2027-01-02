@@ -116,6 +116,7 @@ Neu aufgebaut wird das Rennen bei Renderer, Texturauflösung, Geometrie, Detaild
 
 ## Laden (30.12.2026, 4CB)
 
+- **Reihenfolge beim Aufwärmen** (02.01.2027, 4CK): erst die Bildkette (`post.warmup`), dann der Seespiegel (`mirror.warmup`). Vor dem ersten Bild haben die Pods noch andere Shader. Prüfen mit `tools/harness/spaet.js`, Soll ist 0.
 - **Was nur von der Strecke abhängt, gehört in den Worker** ([landWork.ts](../../src/game/landWork.ts)): Er baut Strecke und Land aus dem Namen nach. Das Modul darf weder Bausätze noch Bilder importieren, sonst wächst der Worker von 2 auf 70 MB.
 - **Zwei Aufträge** (31.12.2026): `orderLand` für den Fels neben der Strecke, `orderGround` für das Gelände selbst. Den Fels teilen sich bis zu vier Worker (4CF): Jedes Wandstück hat eine Nummer, `dealWalls` verteilt sie, `joinWalls` bringt sie zurück in die Reihenfolge. **Was ein Wandstück baut, darf nichts von einem anderen wissen,** gemeinsame Vorarbeit gehört vor die Schleife über die Stücke. Beide Aufträge zugleich nur ab drei Fels-Workern (`groundBeside`), sonst wird der Fels langsamer, und auf ihn wartet die Seite. `?landcheck` vergleicht beide mit der Seite, in der Konsole muss „gleich“ stehen.
 - **Der Auftrag muss zur Bestellung passen.** `orderLand` in `Game.ts` und `addLandRim` in `world.ts` bilden denselben Schlüssel (Strecke, Geometrie, Details, Weite, eigenes Wandmaterial). Weicht er ab, baut die Seite den Fels noch einmal selbst, ohne Meldung. Prüfen: `landMs` in der Ladezeile muss größer als −1 sein.
