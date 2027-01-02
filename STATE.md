@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`
+**Last Successful Commit:** `db063fedd3e370b47597a10e063ebdb18a660f33`
 
 **Remote:** `origin`
 
@@ -148,8 +148,8 @@ Part of the Skill: arena-wa-state
    - [x] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
    - [x] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
-   - [ ] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
-   - [ ] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
+   - [x] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
+   - [x] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -215,7 +215,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2PG
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2PF, 2PG:** Sitzung 73 (Agent 9D). Auf einem Zehntel beider Aquilaris-Strecken ragte voraus nichts über die Bahn. Neu sind Flutorgel (6), Hebewiege (7) und Rippenwerft (4) am Küstenlauf, Lichtreuse (8) und Atemschwämme (7) am Hufeisenriff, eigene Entwürfe aus Blender. Vor jedem bleibt die Strecke 60 bis 190 m frei von Klippen (`open` im Plan). Das flache Plattentor ist je Strecke durch ein eigenes ersetzt (`tideGate.ts`), Maße und Takt sind gleich. Riffwand und Riffbogen sind rundum gebankt, der Ton folgt den Lagen. Bildzeit im Wechsel mit und ohne die neuen Orte: höchstens rund 1 ms. Offen: Sturm, Splitscreen, ganze Runde auf Aquilaris. [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md)
 
@@ -492,6 +492,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2PF, 2PG:** Fünf große Orte an 32 Stellen auf Aquilaris, eigene Hindernistore, gebankter Riffkalk. Dazu ganze Runde im Gefängnis belegt (2QH). Beleg: Pflichtprüfungen auf `db063fedd3e370b47597a10e063ebdb18a660f33`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
 - **2QH, 2NZA** (dazu 2QG, 2RD, 2LZG, 2MX): Gefängnis ohne Röhren, Kühlstollen und Vulkane. Beleg: Pflichtprüfungen auf `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`, [Bericht 2QH](docs/verlauf/2027-01-02-zellenschlucht.md), [Bericht 2NZA](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
 - **2QF:** Gefängnisstrecke führt zu 66,9 % durch die Station. Beleg: Pflichtprüfungen, ganze Runde und Splitscreen auf `1864437db4cee10da7bfa5f96492f2e492d8ddc7`, [Bericht](docs/verlauf/2027-01-01-station-innen.md).
 - **4D, 4E:** Beendetes Rennen wird losgelassen (585 → 214 MB im Menü), Regler beweist seinen Gewinn und ist Standard. Beleg: Pflichtprüfungen und fünf Streckenwechsel auf `0cc3f49bf1fa01c347fc64971e4562d548e7400a`, [Speicher](docs/verlauf/2027-01-01-speicher.md), [Regler](docs/verlauf/2027-01-01-dynamische-aufloesung.md).
@@ -561,7 +562,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T06:04Z | 2PF, 2PG | `THIS` | `s73/gates.sh` auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2027-01-02T06:23Z | 2PF, 2PG | `db063fedd3e370b47597a10e063ebdb18a660f33` | `s73/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 611 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T06:03Z | 2PF | Arbeitsbaum | `wechsel73.sh`: Bildzeit mit und ohne die neuen Orte, viermal im Wechsel, Ultra, 720p (GPU-Sandbox) | PASS | Küstenlauf 51,0 → 51,1, 47,1 → 46,9, 44,1 → 45,1, 41,2 → 41,2 ms. Hufeisenriff 65,4 → 66,0, 43,8 → 43,7, 60,6 → 61,7, 56,6 → 56,7, 59,6 → 60,6 ms. Einzelläufe alt gegen neu schwankten durch fremde Last um bis zu 31 ms. |
 | 2027-01-02T05:57Z | 2PF, 2PG | Arbeitsbaum | `s73/t73.sh`: Aquilaris, gate, kits (CPU-Sandbox) | PASS | 9, 9 und 7 Modultests, darunter beide neuen. |
 | 2027-01-02T05:39Z | 2QH | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs oovo 130 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 113,3 s, keine Meldung, 0 Pipelines während der Fahrt, 28,3 Bilder/s, Laufzeit 317 s. |
@@ -907,7 +908,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2PF, 2PG: große Orte, eigene Tore und gebankter Riffkalk auf Aquilaris; `runde.mjs` mit richtigem Zeitlimit, ganze Runde im Gefängnis belegt.
+- **`THIS`:** 2PF, 2PG: Quittung (nur Dokumente).
+- **`db063fedd3e370b47597a10e063ebdb18a660f33`:** 2PF, 2PG: große Orte, eigene Tore und gebankter Riffkalk auf Aquilaris; `runde.mjs` mit richtigem Zeitlimit, ganze Runde im Gefängnis belegt.
 - `853c4441fdecd7daad7fb9a43eff72993d68f90e`: 2QH: Stand der ganzen Runde im fertigen Spiel nachgetragen (nur Dokumente).
 - `8a05f35cf86bec6a7fc665919d83826847a01e29`: 2QH, 2NZA: Quittung (nur Dokumente).
 - `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`: 2NZA: Kühlstollen und Vulkane; 2QH: Kabel der Galeriedecke gekürzt; Testläufer wartet auf asynchrone Tests.
