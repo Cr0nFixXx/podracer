@@ -129,7 +129,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZV
 
-**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV (`THIS`). Audit beider Racer und `tsc` grün, die Testgruppen brachen zuletzt am Speicher ab (fremde Last 35 auf 10 Kernen). Die volle Pflichtprüfung läuft verteilt über `gates2.sh`.
+**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV (`THIS`), zweiter Anlauf nach `bb83d9e`. Audit beider Racer, `tsc` und alle zuvor roten Gruppen grün. Die volle Pflichtprüfung läuft verteilt über `gates2.sh`.
+
+- **Sitzung 43, FAIL von `bb83d9e`:** fünf Tests rot, alle an Tarn und Halo, Builds und die übrigen 636 grün. `Karosserie` (14 statt höchstens 13 Bleche, dazu kannte der Test nur eine Haut), `Lyss Halo-9` (erhabene Streifen auf den Ringsegmenten, 9 mm), `Klappen: one from the shelf` (180.352 Dreiecke, weil auch die innere Segelreihe ersetzt wurde), `Anbauteile` (Düsenverkleidung 7 rückte in den Klappenkranz, weil die Ruder am Düsenhals standen) und `Beschriftung` (Name auf einem Nietband). Behoben im Bauplan, neues Feld `own` an einer Klappe, zwei Testregeln um Ring plus Nadel erweitert.
+- **Sitzung 43, Falle:** Ruder dürfen nicht bis an den Düsenhals reichen (Tarn: hinten höchstens z -2,30 bei Triebwerksende -2,60), sonst weichen wählbare Düsen nach hinten aus. Und sie müssen steiler als 45 Grad stehen, sonst zählen sie als Höhenruder.
 
 - **Sitzung 43, 3ZZU, Tarn Cyclone im Spiel:** 23 Teile, fünf Schaufeln je 1,82 × 1,96 m (ein Körper, fünfmal), darunter Felder aus Umlenkschaufeln, neue Düse `falten`, Finne über dem äußeren Gussarm statt im Scheitel, Kufen und Finne aus Blender (`podLayouts.ts`, auch für „Klassik“). 93.966 Dreiecke auf „Hoch“, 597.098 auf „Ultra“.
 - **Sitzung 43, 3ZZV, Halo-9 im Spiel:** 26 Teile, Ring als Spule aus 24 Paketen, vier Segel je 2,28 × 1,72 m und vier innere (`lag` 0,2), neue Düse `kranz`. 95.846 und 598.224 Dreiecke. [Bericht für beide](docs/verlauf/teil3/2027-01-02-tarn-halo.md)
@@ -464,7 +467,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 02.01. 16:30 | 3ZZU, 3ZZV | `THIS` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | PENDING | `/tmp/halb_<SHA>.txt` je Maschine |
+| 02.01. 16:59 | 3ZZU, 3ZZV | `THIS` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | PENDING | `/tmp/halb_<SHA>.txt` je Maschine |
+| 02.01. 16:58 | 3ZZU, 3ZZV | Arbeitsstand | Audit, `tsc`, alle zuvor roten Gruppen, dazu Lager, servos, refit, Ohne Karosserie, Fernstufe | PASS | keine Ausnahme |
+| 02.01. 16:30 | 3ZZU, 3ZZV | `bb83d9e` | alle Teile von `gates.sh`, verteilt (`gates2.sh`) | FAIL | fünf Tests, siehe CURRENT STEP. Audit aller Racer, Strecken, Netz, `tsc` und Builds grün |
 | 02.01. 16:23 | 3ZZU, 3ZZV | Arbeitsstand | Audit Tarn und Halo, `tsc`, Bilder (Werk, offen, nackt, „Hoch“, Gegner, Klassik) | PASS | erste Läufe FAIL in `Düsen`, `nozzle` und `Eigene Bauart` und bei den Dreiecken, alle behoben. Wiederholung der Gruppen am Speicher abgebrochen |
 | 02.01. 15:55 | 3ZZR bis 3ZZT | `9ae33a6` | Bildrate je Racer auf „Ultra“ (`pods42.sh 9ae33a6 ultra 0 13 17 20`) | PASS | 43,9 · 42,1 · 42,4 · 41,8 ms, keine Meldungen |
 | 02.01. 04:00 | 3ZZQ | `08c2370` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | FAIL | GPU-Hälfte rot: `Karosserie`, behoben in `9ea9dba` |
@@ -716,7 +721,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZU, 3ZZV: Tarn Cyclone und Halo-9 neu, alte Entwürfe als „Klassik“, Bildrate der drei Racer davor
+- `THIS` 3ZZU, 3ZZV: Ruder, Schild und Bleche des Tarn, innere Segel des Halo behalten ihre Form, `bb83d9e` nicht bestanden
+- `bb83d9e` 3ZZU, 3ZZV: Tarn Cyclone und Halo-9 neu, alte Entwürfe als „Klassik“, Bildrate der drei Racer davor
 - `892febf` Quittung für `9ae33a6`, Hangar- und Berichtsbilder neu
 - `9ae33a6` 3ZZT: Gitterflossen des Voltspire, Lager neu gemessen, `3640d70` nicht bestanden
 - `3640d70` 3ZZR Silex V3, 3ZZS Vesper K-6, 3ZZT Voltspire neu

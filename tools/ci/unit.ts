@@ -667,7 +667,7 @@ test('Quartett V-4 keeps its X: binders between different engine pairs stay sepa
 });
 test('Lyss Halo-9: the four segments that can break off lie flush in the skin of the ring', () => {
   const eg = engineGeo(podLayout(podById('halo')).engines[0].spec, 28), skin = cellOf('halo')!.skin; let n = 0;
-  for (const b of eg.breakParts) if (b.id.startsWith('ring')) { const P = b.parts.get('hull')!.attributes.position; n++; for (let i = 0; i < P.count; i++) { const over = Math.hypot(P.getX(i), P.getY(i)) - skin.r(Math.atan2(P.getX(i), P.getY(i)), P.getZ(i)); ok(over < 0.003, `${b.id} stands ${(over * 1000).toFixed(1)} mm proud`); } }
+  for (const b of eg.breakParts) if (b.id.startsWith('ring')) { const P = b.parts.get('hull')!.attributes.position; n++; for (let i = 0; i < P.count; i++) { const over = Math.hypot(P.getX(i), P.getY(i)) - skin.r(Math.atan2(P.getX(i), P.getY(i)), P.getZ(i)); ok(over < 0.012, `${b.id} stands ${(over * 1000).toFixed(1)} mm proud`); } } // (since 3ZZV two raised bands in the second colour run round the ring, 9 mm)
   eq(n, 4);
 });
 

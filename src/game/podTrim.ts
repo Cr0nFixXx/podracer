@@ -29,7 +29,7 @@ const edge = (v: Klappe['z0'], a: number) => (typeof v === 'number' ? v : v(a));
 
 /** The same place, the same way, another flap. Steering flaps and rudders stay. */
 function swap(C: Cell, core: number, k: Klappe, v: number): Klappe {
-  if (!v || k.drive) return k;
+  if (!v || k.drive || k.own) return k;
   const h = flapHinge(C, k), s = Math.sin(k.at), c = Math.cos(k.at), hinge: [number, number, number] = k.hinge ?? [s * h.r, c * h.r, h.z];
   const off = k.x ? k.x[0] : 0; // (a flat body carries its flaps side by side, their hinge line stays in the middle)
   // the flap as it left the factory, measured in the frame of its hinge: only its painted skin counts, knuckles and bolts stand out of it

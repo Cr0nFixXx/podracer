@@ -469,12 +469,13 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     const flaps: Klappe[] = [
       scoop(0, 0.72), scoop(72, 0.92), scoop(144, 0.50), scoop(-72, 0.42), scoop(-144, 0.38),
       ...SIDES.map(s => leaf(num('cyclone_lenk', s), s * HALF, polar(s * 90, 1.1989, -1.24), 1.10, 0.80, 0.66, { drive: 'lenk', bar: 0.019, struts: [[polar(s * 90, 0.995, -1.395), [0, -0.092, -0.33]]] })),
-      ...SIDES.map(s => rudder('cyclone_ruder', s * 38 * D, polar(s * 38, 0.95, -2.10), 0.42, 0.46, 0.5)),
+      ...SIDES.map(s => rudder('cyclone_ruder', s * 40 * D, polar(s * 40, 1.125, -1.84), 0.42, 0.46, 0.5)),
     ];
     const sign = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]) => signOn(skin, mark, a, z, w, sheets);
-    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [sign('name', 72, 1.86, 0.62, ['cyclone_reif2', 'cyclone_reif5']), sign('intake', 130, 1.86, 0.28, ['cyclone_reif3', 'cyclone_reif4']), sign('emblem', 21, 1.86, 0.30, ['cyclone_reif1', 'cyclone_reif1'])], build: b => {
+    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [sign('name', 72, 1.80, 0.46, ['cyclone_reif2', 'cyclone_reif5']), sign('intake', 130, 1.86, 0.28, ['cyclone_reif3', 'cyclone_reif4']), sign('emblem', 21, 1.86, 0.30, ['cyclone_reif1', 'cyclone_reif1'])], build: b => {
       b.body('cyclone_kern'); b.body('cyclone_technik'); if (b.q >= 2) b.body('cyclone_innen'); guides(b, [[1.60, 25, 0.56, 1.655]], [0.17, 0.21], [-0.20, -0.36], ALLOY.titan);
-      for (let i = 1; i <= 5; i++) { b.sheet(`cyclone_reif${i}`, 0.9); b.sheet(`cyclone_arm${i}`, 1.35); }
+      for (let i = 1; i <= 5; i++) { b.sheet(`cyclone_reif${i}`, 0.9); if (i !== 3) b.sheet(`cyclone_arm${i}`, 1.35); }
+      b.body('cyclone_arm3'); // (the keel carries the runners, its cover is welded on)
       for (const [n, hold] of [['heck', 1.2], ['heckboden', 1], ['flanke1', 1.2], ['flanke2', 1.2]] as const) b.sheet(`cyclone_${n}`, hold);
       for (const s of SIDES) vent(b, s, M4.t(s * sin(146 * D) * 1.196, cos(146 * D) * 1.196, -1.53).multiply(M4.trs(0, 0, 0, 0, 0, -s * 56 * D)).multiply(M4.trs(0, 0, 0, 0, s * 0.185)), 0.22, 1.06);
       b.ring('hazard', [[2.246, -0.062], [2.250, 0.010], [2.326, 0.008], [2.330, -0.040]]); b.put('glow', torus(1.645, 0.012, 5, b.n), M4.t(0, 0, 2.10));
@@ -504,7 +505,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     const skin = new Cell([[-3.75, 1.6, 1.6, 2], [-0.95, 1.62, 1.62, 2], [-0.2, 1.675, 1.675, 2], [0.6, 1.7, 1.7, 2], [1.15, 1.69, 1.69, 2], [1.55, 1.63, 1.63, 2], [3.75, 1.6, 1.6, 2]]);
     const K = new Cell([[-3.75, 0.39, 0.39, 2], [-3, 0.455, 0.455, 2], [-1.6, 0.5, 0.5, 2], [0.4, 0.5, 0.5, 2], [2, 0.495, 0.495, 2], [3.1, 0.47, 0.47, 2], [3.75, 0.43, 0.43, 2]]);
     const sail = (a: number, gain: number): Klappe => leaf('halo_segel', a * D, polar(a, 1.6863, 0.62), 2.28, 1.72, gain, { bar: 0.021, struts: SIDES.map((q): [P3, P3] => [polar(a + q * 15, 1.545, 0.42), [q * 0.4017, -0.187, -1.06]]) });
-    const inner_ = (a: number, gain: number): Klappe => leaf('halo_blatt', a * D, polar(a, 1.4932, -0.402), 1.96, 0.66, gain, { lag: 0.2, bar: 0.017, struts: [[polar(a, 1.405, -0.16), [0, -0.0422, -0.358]]] });
+    const inner_ = (a: number, gain: number): Klappe => leaf('halo_blatt', a * D, polar(a, 1.4932, -0.402), 1.96, 0.66, gain, { lag: 0.2, own: true, bar: 0.017, struts: [[polar(a, 1.405, -0.16), [0, -0.0422, -0.358]]] });
     const flaps: Klappe[] = [
       sail(0, 0.82), sail(90, 0.95), sail(180, 0.40), sail(-90, 0.46), inner_(45, 0.90), inner_(135, 0.82), inner_(-45, 0.80), inner_(-135, 0.80),
       ...SIDES.map(s => leaf(num('halo_lenk', s), s * HALF, polar(s * 90, K.r(HALF, -1.85) - 0.014, -1.85), 0.50, 0.78, 0.66, { drive: 'lenk', bar: 0.012, struts: [[polar(s * 90, 0.405, -1.98), [0, -0.05, -0.33]]] })),
@@ -515,7 +516,8 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       const k = b.guest = new Bau(b.pb, K, b.L, b.seg, b.off); k.id = b.id;
       b.body('halo_kern'); b.body('halo_technik'); if (b.q >= 2) b.body('halo_innen'); guides(b, [[3.25, 18, 0.16, 0.363]], [0.06, 0.075], [-0.20, -0.44], ALLOY.titan);
       for (let i = 1; i <= 4; i++) { b.sheet(`halo_nase${i}`, 0.9); b.sheet(`halo_hals${i}`, 1.3); }
-      for (const [n, hold] of [['taille1', 1.1], ['taille2', 1.1], ['heck', 1.25], ['heckboden', 1], ['scheitel', 1.3], ['sohle', 1.2]] as const) b.sheet(`halo_${n}`, hold);
+      for (const [n, hold] of [['taille1', 1.1], ['taille2', 1.1], ['heck', 1.25], ['heckboden', 1]] as const) b.sheet(`halo_${n}`, hold);
+      b.body('halo_scheitel'); b.body('halo_sohle'); // (between the segments that can break off)
       for (const s of SIDES) { b.pb.brk(pm('ringA', s), () => b.body(num('halo_ringa', s))); b.pb.brk(pm('ringB', s), () => b.body(num('halo_ringb', s))); vent(b, s, M4.t(s * 0.532, 0, 0.94), 0.20, 1.06); }
       b.put('glow', torus(1.680, 0.011, 5, b.n), M4.t(0, 0, 0.649)); b.put('glow', torus(1.462, 0.010, 5, b.n), M4.t(0, 0, 1.27));
       k.probe(0.5, 3.3, 0.26); electrode(b, 1.94, 0, 0.95, 0.55, 4); const lug = towLug(k, K.r(0, -2.15), -2.2, 0.62), fanZ = 3.36; jacks(b, 0.372, -3.62, 5);
