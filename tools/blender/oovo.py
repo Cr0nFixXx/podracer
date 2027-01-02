@@ -875,7 +875,7 @@ def galerierost():
     for x in (-27, -18, -9, 0, 9, 18, 27): w.box(.5, .8, 16, x, 1.9 - abs(x) * .035, 0, 'druck' if x % 18 else 'blech3', .05)
     for x0, z0, z1 in ((-22.5, -8, -2), (-13.5, 1, 8), (4.5, -7, 1), (22.5, -3, 8), (13.5, 3.5, 8)): w.box(8.0, .16, z1 - z0, x0, 2.4 - abs(x0) * .035, (z0 + z1) / 2, 'blech3', .03)
     for x, r, m in ((-24, .55, 'blech2'), (-22.6, .3, 'druck'), (16, .42, 'blech3'), (17.2, .16, 'signal'), (5, .2, 'druck')): w.tube([(x, -.9 - r, -8), (x, -.9 - r, 8)], r, m, 9)
-    for x in (-11, 12): w.rope((x, -.6, -6), (x + 3, -.6, 7), 2.6, .09, 'druck')
+    for x in (-11, 12): w.rope((x, -.5, -6), (x + 3, -.5, 7), 1.5, .09, 'druck')  # (bleibt ueber der festen Decke)
     return w
 
 
@@ -907,7 +907,7 @@ def fangnetz():
         for a in P + [None]:
             if a and not loch(a[0], a[2]): teil.append(a); continue
             if len(teil) > 1: w.tube(teil, .075, 'druck', 4)
-            if teil and a: w.tube([teil[-1], (teil[-1][0] + .3, teil[-1][1] - 1.6, teil[-1][2] + .4), (teil[-1][0] + .2, teil[-1][1] - 3.1, teil[-1][2] + .3)], .06, 'druck', 4)
+            if teil and a: w.tube([teil[-1], (teil[-1][0] + .7, max(-2.8, teil[-1][1] - .4), teil[-1][2] + .5), (teil[-1][0] + 1.5, max(-2.8, teil[-1][1] - .8), teil[-1][2] + .7)], .06, 'druck', 4)  # (lose Enden rollen sich seitlich auf, sie haengen nicht unter die feste Decke)
             teil = []
     for j in range(7):
         z = -7.2 + j * 2.4; teil = []
@@ -927,7 +927,7 @@ def galeriekopf():
         for z in (-1, 1):
             for y, h, b in ((3.5, 6.4, 6.4), (10.6, 5.4, 5.6), (19.5, 6.6, 4.4), (26.6, 5.0, 4.0)): w.box(b, h, .5, q * (32.9 + b / 2), y, z * (2.95 - y * .022), 'blech3', .08); w.box(b * .5, .34, .3, q * (32.9 + b / 2), y + h * .3, z * (3.2 - y * .022), 'scheibe' if (y > 9) == (z > 0) else 'zelllicht', .03)
             w.tube([(q * 41.6, -4, z * 2.2), (q * 40.2, 14, z * 2.0), (q * 37.4, 16, z * 2.3), (q * 37.0, 30, z * 2.3)], .34, 'blech2', 8); w.box(.5, 1.5, .7, q * 32.4, 7.6, z * 2.9, 'alarm', .08); [w.box(.7, .55, .12, q * (32.3 + i * .05), 1.0 + i * 1.0, z * 3.2, 'signal', .02, rz=.5) for i in range(3)]
-        w.beam((q * 31.5, -1, 0), (q * 31.5, 34, 0), .7, 1.5, 'blech3', .08); w.tube([(q * 34.6, 36, 1.2), (q * 34.6, 24.5, 3.4)], .09, 'blech3', 5); w.box(2.6, 4.2, 1.5, q * 34.6, 22.4, 3.5, 'rost', .12)
+        w.box(.7, 35, 1.5, q * 31.6, 16.5, 0, 'blech3', .08); w.tube([(q * 34.6, 36, 1.2), (q * 34.6, 24.5, 3.4)], .09, 'blech3', 5); w.box(2.6, 4.2, 1.5, q * 34.6, 22.4, 3.5, 'rost', .12)
     w.box(66, 2.6, 4.2, 0, 33.6, 0, 'blech3', .2); w.box(66, .7, 5.0, 0, 35.3, 0, 'druck', .1); w.box(58, .2, .5, 0, 32.2, 1.7, 'suchlicht', .03)
     for i in range(-14, 15): x = i * 2.14; w.tube([(x, 32.6, 0), (x, 28.9, 0)], .27, 'druck', 8); put(w, w.lathe([(.27, 0), (.34, -.3), (.05, -1.5), (0, -1.5)], 'druck', 8), (x, 28.9, 0))
     for y in (29.6, 31.6): w.box(62.4, .5, .7, 0, y, 0, 'blech3', .06)

@@ -324,6 +324,12 @@ Luftloser Mond, hartes Licht, tiefschwarze Schatten, Gefängnisstation. Die Stra
 - Tore bei 38 % und 72 %: Sicherheitsschotts mit Warnlicht.
 - Asteroidengürtel als klares Band am Himmel, Einschläge am Horizont.
 
+#### 2NZA Kühlstollen und Vulkane · S
+
+- **Umfang:** Auskleidung des Kühlstollens am Aschefall-Sprint, Form der Vulkane auf Mustafar und Malastare.
+- **Abnahme:** Kein Folienmuster, kein gleichmäßiger Kegel, Fuß weiter im Land.
+- **Ergebnis:** [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md)
+
 #### 2QH Zellenschlucht und Gittergalerien · L
 
 Rückmeldung aus Issue #67 („zu freundlich“, „zu tunnelhaft“), zweiter Teil: Röhren und Gänge zwischen den Hallen.

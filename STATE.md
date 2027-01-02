@@ -141,6 +141,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
    - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
+   - [ ] *2NZA: Mustafar: Kühlstollen aus Basaltplatten, Vulkane mit abgerutschter Flanke und Nebenschlot*
    - [ ] *2QH: Oovo-IV-Gefängnis: Zellenschlucht statt Gitterröhren, Gittergalerien statt Gewölbegängen (Rückmeldung in Issue #67, Urteil steht aus)*
    - [ ] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe (Rückmeldung in Issue #67, Urteil steht aus)*
    - [ ] *2RD: Prismen-Ring: Quarzsäulen mit Fugen, Bruchköpfen und Schnee statt glatter Prismen*
@@ -210,9 +211,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2QH
+**Step:** 2NZA
 
 **Status:** `PENDING_CHECKS`
+
+**2NZA:** Sitzung 72 (Agent 9D). Kühlstollen am Aschefall-Sprint mit Basaltplatten statt Alufolien-Reif, Vulkane mit abgerutschter Flanke, Nebenschlot, schiefem Rand und Schultern. Der Testläufer wartet jetzt auf asynchrone Tests: Vier Tests waren bisher nie wirklich geprüft, einer davon fand ein Kabel unter der Galeriedecke. [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md)
 
 **2QH:** Sitzung 72 (Agent 9D). Zweiter Teil der Rückmeldung aus #67 („zu freundlich“, „zu tunnelhaft“). Die zwei Gitterröhren (2,2 km) sind Schluchten zwischen 64 m hohen Zellenblöcken, oben offen. Die vier Gänge (1,5 km) sind Galerien: eine Seite Isolationszellen, die andere Stäbe mit dem Mond dahinter, Nischen mit Fangnetz, Tore mit Fallgitter. Suchscheinwerfer, dunklerer und matterer Belag, Hallenlampen halbiert, mehr Schächte in Hafen und Umwälzwerk. Elf Bauteile aus Blender, eigene Entwürfe (`cellWard.ts`). Verlauf und Kollision unverändert. Langsamste Stelle 46,3 → 39,8 ms, Galerien 1 bis 7 ms teurer. Offen: Nacht, Sturm, Splitscreen. [Bericht](docs/verlauf/2027-01-02-zellenschlucht.md)
 
@@ -314,7 +317,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** `/root/bin/s72/gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates72.txt`. Danach in #67 antworten, dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit dem Kühlstollen am Aschefall-Sprint (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
+**Jetzt:** `/root/bin/s72/gates.sh <SHA>` auf der CPU-Sandbox für den letzten Commit, Ergebnis `/root/gates72.txt`. Danach in #67 antworten, dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -379,6 +382,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/render/lavaGround.ts` (`coldLining`), `volcano.ts`, `world.ts`, `tools/ci/shaderlimits.ts`: 2NZA. `tools/ci/unit.ts` (`test` wartet), `tools/blender/oovo.py`, `oovo.json` (kürzeres Kabel), `docs/regeln/tests.md`: Nachbesserung zu 2QH.
 - `src/game/cellWard.ts` (neu), `stationHalls.ts` (Exporte, `LAMP`, `SHAFTS`, Gangleitungen entfernt), `world.ts` (Gänge ohne Gewölbe und Erdwall, keine Gitterröhre), `courses/oovo.ts`, `courses/aquilaris.ts` (keine Spanten dort), `render/moonDeck.ts` (Belag dunkler und matter), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (elf Teile), `tools/ci/unit.ts` (zwei neue Tests): 2QH.
 - `docs/verlauf/2027-01-02-zellenschlucht.md` mit zwei Bögen, `docs/regeln/strecken.md`, `PLAN.PART2.md`, `TODO.md`, `HANDOFF.md`: 2QH.
 - `src/game/stationHalls.ts` (`shaftsOf`, `shaft`, `alarms`, `beams`, `LAMP`, `hallPools`), `world.ts` (Licht der Gänge), `tools/ci/unit.ts` (ein neuer Test): 2QG. `tools/blender/ilum.py` (`saeule`, `saeulenwand`), `src/assets/kits/ilum.json`: 2RD. `docs/verlauf/2027-01-01-station-duester.md` mit drei Bögen.
@@ -547,7 +551,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T04:14Z | 2QH | `THIS` | `s72/gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T04:32Z | 2QH, 2NZA | `THIS` | `s72/gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T04:32Z | 2QH, 2NZA | Arbeitsbaum | `s72/t72.sh` mit wartendem Testläufer: alle vier asynchronen Tests, Oovo IV, Mustafar, Vulkane (CPU-Sandbox) | PASS | Erst danach committet. |
+| 2027-01-02T04:26Z | 2QH | `d7a506930f6b89dc1614faaafa6f2edd33d11511` | `s72/gates.sh` auf der CPU-Sandbox | FAIL | Testgruppe 2 von 8 abgestürzt: Kabel der Galeriedecke 2,5 m unter der festen Decke. Der Läufer wartete nicht auf asynchrone Tests, deshalb in Einzelläufen vorher grün. Netztest neben Bildproben in der Zeitgrenze, einzeln grün. |
 | 2027-01-02T04:14Z | 2QH | Arbeitsbaum | Nacht, Sturm und Splitscreen in Ultra bzw. Hoch (GPU-Sandbox) | PASS | Sechs Bilder angesehen, Splitscreen in der Schlucht 77,4 ms je Bild, 0 Shader neu gebaut. |
 | 2027-01-02T04:02Z | 2QH | `0310250b7f30352a6acff9a99ec47180744c37da` | `s72/gates.sh` auf der CPU-Sandbox | FAIL | Ein Modultest von 608: zu wenige Bauten neben der Bahn. Ursache: Der Ausschluss der Schlucht räumte auch das Land hinter den Blöcken leer. Behoben, drei Notlager versetzt, Mindestzahlen nach Zählung. |
 | 2027-01-02T03:52Z | 2QH | Arbeitsbaum | `s72/t72.sh`: sieben Modultests zu Oovo IV (CPU-Sandbox) | PASS | Sechs grün, darunter beide neuen. Der siebte zählte acht freistehende Wabentürme, jetzt stehen dort Blöcke: Mindestzahl auf drei gesetzt. |
@@ -885,7 +891,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QH: Land hinter den Blöcken nicht mehr leer, Notlager an offenen Stellen; Test zählt die Standflächen der Blöcke mit.
+- `THIS`: 2NZA: Kühlstollen und Vulkane; 2QH: Kabel der Galeriedecke gekürzt; Testläufer wartet auf asynchrone Tests.
+- `d7a506930f6b89dc1614faaafa6f2edd33d11511`: 2QH: Land hinter den Blöcken nicht mehr leer, Notlager an offenen Stellen; Test zählt die Standflächen der Blöcke mit.
 - `0310250b7f30352a6acff9a99ec47180744c37da`: 2QH: Zellenschlucht und Gittergalerien statt Röhren und Gängen (Issue #67), Suchscheinwerfer, dunkler Belag; Bericht, Regeln.
 - `93b78361409a04444762804f09c8056096c885b9`: 2QG: Station düster und nach oben offen (Issue #67); 2RD: Quarzsäulen; 2MX: Test misst offene Strecke; Bericht, Regeln.
 - `3ac17755186c12f5b0b5cb9ae036ea88ff382fc7`: 2LZG: Eis mit Lagen und Klüften; 2MX: Methan-Derby mit 36 großen Orten, Schlammwände neu, ein Modultest, Bericht, Regeln.

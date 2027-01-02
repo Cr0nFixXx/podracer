@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 02.01. | [Kühlstollen ohne Alufolie, Vulkane mit Vergangenheit, Testläufer wartet](2027-01-02-kuehlstollen-vulkane.md) | Alte und neue Bilder aus derselben Kamera, Bildzeit in zwei Runden, 16 gezielte Modultests, vier bisher ungeprüfte Tests laufen jetzt wirklich, Pflichtlauf |
 | 02.01. | [Zellenschlucht und Gittergalerien: keine Röhren mehr in der Gefängnisstation](2027-01-02-zellenschlucht.md) | Rückmeldung aus Issue #67, alte und neue Bilder aus derselben Kamera, ganze Runde in 16 Blicken, Bildzeit an acht Stellen, zwei neue Modultests, Pflichtlauf |
 | 01.01. | [Gefängnisstation düster und offen, Quarzsäulen am Prismen-Ring](2027-01-01-station-duester.md) | Rückmeldung aus Issue #67, alte und neue Bilder aus derselben Kamera, Bildzeit an sechs Stellen, ein neuer Modultest, Pflichtlauf |
 | 01.01. | [Gletschereis mit Lagen und Klüften, Methan-Derby ohne leere Strecken](2027-01-01-eis-und-gasstecher.md) | Alle 17 Strecken mit je acht Blicken angesehen, alte und neue Bilder aus derselben Kamera, Bildzeit an sechs Stellen, ein neuer Modultest, Pflichtlauf |

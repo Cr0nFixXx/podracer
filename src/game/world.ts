@@ -100,7 +100,7 @@ import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
 import { fallsAsh } from './ashRain';
-import { ASHEN, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
+import { ASHEN, coldLining, footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
 import { cutBuilt, lanesOf } from './offRoad';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseBlocks, courseLand, coursePlaces, courseSand, courseSolids } from './courses';
@@ -362,8 +362,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const made = (level?: number) => tubeLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, tile: 12.5, normalScale: 1.9, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffe3cb').multiplyScalar(caveGain * 0.4), level } }), level === undefined);
     caveRock.lit.dispose(); caveRock.lit = made(); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = made(0.8); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
   }
-  // the built tunnels of the Aschefall-Sprint carry the cold main of the works: rimed rock in a cold light (plan step 2NB)
-  if (core && td.def.id === 'ashfall') { const cold = rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.7, envMapIntensity: 0.22, light: { color: new THREE.Color('#b9d6ff').multiplyScalar(caveGain * 0.62) } })); cold.name = 'Kühlstollen'; caveRock.built = cold; disposables.push(cold); }
+  // the built tunnels of the Aschefall-Sprint carry the cold main of the works: slabs of basalt with frost in their joints, in a cold light (plan steps 2NB, 2NZA)
+  if (core && td.def.id === 'ashfall') { const cold = coldLining(new THREE.Color('#d3e0ee').multiplyScalar(caveGain * 0.17)); caveRock.built = cold; disposables.push(cold); }
   // (2LX) the Heulerschlucht is cut from slate, below ground too: dark rock with rime on it. The glacier keeps its blue vaults for itself.
   if (theme.id === 'ice' && core && td.def.id === 'howler') {
     const slate = (k: number, level?: number) => rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.8, envMapIntensity: 0.3, light: { color: new THREE.Color('#c9d6e6').multiplyScalar(caveGain * k), level } }), 0.32); // (a cool light on purpose: the picture of the stone is brown, and at night warm lamps made timber of it)

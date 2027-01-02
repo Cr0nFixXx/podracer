@@ -235,10 +235,13 @@ const ONLY = process.env.ONLY;
 // SHARD=k/n runs every n-th test only, for tools/ci/parallel.mjs
 const [PART, PARTS] = (process.env.SHARD ?? '0/1').split('/').map(Number); let dealt = 0;
 const mine = () => dealt % PARTS === PART;
-function test(name: string, fn: () => void) {
+/** tests that load a kit go on after the call, the summary waits for them (2QH: until then they counted as passed at once, and in a short run they could not fail) */
+const later: Promise<void>[] = [];
+function test(name: string, fn: () => void | Promise<void>) {
   if (ONLY && !name.includes(ONLY)) return;
   const own = mine(); dealt++; if (!own) return;
-  try { fn(); passed++; } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${(e as Error).message}`); }
+  const bad = (e: unknown) => { failed++; console.log(`  FAIL ${name}\n       ${(e as Error).message}`); };
+  try { const r = fn(); if (r instanceof Promise) later.push(r.then(() => { passed++; }, bad)); else passed++; } catch (e) { bad(e); }
 }
 function ok(v: unknown, msg = 'expected a truthy value') { if (!v) throw new Error(msg); }
 function throws(fn: () => void, re: RegExp) {
@@ -8846,6 +8849,7 @@ if (!ONLY || LIMITS.includes(ONLY)) {
   });
 }
 
+await Promise.all(later);
 if (process.env.SHARD) console.log(`SHARD ran ${passed + failed} of ${dealt}`);
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

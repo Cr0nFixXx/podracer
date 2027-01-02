@@ -12,7 +12,7 @@ import { uniform } from './shared';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorldGeometry, oneMinus, positionWorld, select, sin, smoothstep, step, texture, time, uv, vec2, vec3 } = TSL;
+const { abs, attribute, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorldGeometry, oneMinus, positionWorld, select, sin, smoothstep, step, texture, time, uv, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -110,6 +110,19 @@ export function footCracks(): THREE.MeshBasicNodeMaterial {
 export function rimedLining(m: THREE.MeshStandardNodeMaterial, /** how much of the rock the frost covers */ share = 1): THREE.MeshStandardNodeMaterial {
   const P = positionWorld, mac = macroTexture(), n = texture(mac, P.xz.add(P.y.mul(0.63)).mul(1 / 13.1)), f = texture(mac, P.xy.add(P.z.mul(0.41)).mul(1 / 1.9)), g = texture(mac, P.yz.add(P.x.mul(0.37)).mul(1 / 0.63)).b, rime = smoothstep(0.5, 0.62, n.r.mul(0.5).add(f.g.mul(0.3)).add(g.mul(0.22))).mul(share).mul(g.mul(0.5).add(0.36)).toVar(); // (fine needles, not clouds)
   m.colorNode = mix((m.colorNode as N).mul(vec3(0.44, 0.48, 0.53)), vec3(0.36, 0.42, 0.47), rime); if (m.emissiveNode) m.emissiveNode = (m.emissiveNode as N).mul(mix(float(0.5), float(3.1), rime)); m.roughnessNode = mix(m.roughnessNode as N, float(0.9), rime); return m;
+}
+
+/** (2NZA, 2027-01-02) The cooling tunnel of the Aschefall-Sprint. Frost over rough rock looked like crumpled foil: white spots everywhere, in no order. Now the main runs through a
+ *  lining of cast basalt: rings of staggered slabs, every fourth held by a band of steel. The frost grows out of the joints and hangs down the vault in tongues, only where it is coldest.
+ *  Needs the uv of a vault (15 m each way) and the light of the lamps in `aLit`. */
+export function coldLining(lamp: THREE.Color): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), W = uv().mul(15), RING = 3.4, TILE = 2.5, mac = macroTexture(), foot = fwidth(W.x).add(fwidth(W.y)), near = oneMinus(smoothstep(0.35, 1.6, foot));
+  const row = floor(W.x.div(RING)), v = W.y.div(TILE).add(fract(row.mul(0.5))), cx = fract(W.x.div(RING)), cy = fract(v), edge = min(min(cx, oneMinus(cx)).mul(RING), min(cy, oneMinus(cy)).mul(TILE)), id = row.mul(17.31).add(floor(v).mul(5.77)), tone = fract(sin(id).mul(43758.5453)), deep = step(0.87, fract(sin(id.add(3.7)).mul(24634.63))).mul(near);
+  const seam = smoothstep(float(0.085).add(foot.mul(0.7)), float(0.03), edge).mul(near), lip = smoothstep(0.3, 0.12, edge).mul(oneMinus(seam)).mul(near), band = smoothstep(0.56, 0.5, fract(W.x.div(RING * 4)).mul(RING * 4));
+  const n = texture(mac, W.mul(1 / 12.7)), f = texture(mac, W.mul(1 / 2.9).add(0.37)), run = texture(mac, vec2(W.x.mul(1 / 2.3), W.y.mul(1 / 19))), cold = smoothstep(0.4, 0.74, n.r);
+  const rime = clamp(smoothstep(0.5, 0.04, edge).mul(cold.mul(0.55).add(0.1)).mul(near.mul(0.7).add(0.3)).add(smoothstep(0.5, 0.8, run.r.mul(0.72).add(f.g.mul(0.28))).mul(cold).mul(0.6)), 0, 0.8).mul(f.b.mul(0.4).add(0.6)).mul(oneMinus(band.mul(0.6)));
+  let col: N = mix(vec3(0.046, 0.05, 0.058), vec3(0.094, 0.099, 0.11), mix(float(0.5), tone, near)).mul(n.g.mul(0.5).add(0.72)); col = mix(col, col.mul(0.48), deep); col = mix(col, vec3(0.082, 0.058, 0.044).mul(f.r.mul(0.7).add(0.6)), band); col = col.add(lip.mul(0.016)); col = mix(col, vec3(0.3, 0.335, 0.365), rime).mul(oneMinus(seam.mul(0.72)));
+  m.colorNode = col; m.roughnessNode = clamp(mix(float(0.5), float(0.94), rime).add(f.g.mul(0.14)), 0.3, 1); m.metalnessNode = band.mul(0.5); m.emissiveNode = col.mul(vec3(lamp.r, lamp.g, lamp.b)).mul(attribute('aLit', 'float')); m.envMapIntensity = 0.2; m.name = 'Kühlstollen'; return m;
 }
 
 /** The lining of a lava tube, on top of a cave material: dark basalt that ran down in sheets and froze, glassy where it froze last. `marks` = the
