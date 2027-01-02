@@ -1,0 +1,6 @@
+npm run check | exit 1 | 557 s |   FAIL pods: 3D-2b-3-3b-2 the damage look is wired: pod.update writes the factors of the old flames per side (hero sp, rival sputter and weakening), podJets.ts applies them after jetSpec 1 unit check(s) FAILED, 591 passed. 
+npm run harness:build | exit 0 | 1 s | 
+npm run build:web | exit 0 | 12 s | 
+npm run check:net | exit 0 | 0 s | Net check passed (relay on port 39981: room, join, messages, clock, lock, leave; HTTP 200). 
+npm run build | exit 0 | 12 s | 
+NICHT BESTANDEN a1f1c9d

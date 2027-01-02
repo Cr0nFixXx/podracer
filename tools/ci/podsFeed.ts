@@ -158,7 +158,8 @@ export function feedTests({ test, ok, eq }: Bench) {
     const w = 'haze.heat=heat;haze.speed=driver?.vel?Math.hypot(driver.vel.x,driver.vel.z):0;';
     eq(pm.split(w).length - 1, 2, 'both updates write heat and the horizontal speed (as the old path: hypot of x and z):');
     ok(pm.includes('heat=0,driver?:Driver)=>{' + w) && pm.includes('heat:number,driver?:Driver)=>{' + w), 'and write it as their FIRST statement');
-    eq(pm.split('jetDamage,haze,smoke:').length - 1, 2, 'both builders return it:');
+    eq(pm.split('exhaustLocal:A.exhaustLocal,haze,exhaustWorld').length - 1, 2, 'both builders return it (after exhaustLocal, in the gap between the older guards: `lamps, jetDamage, smoke:` at the start and `exhaustWorld, flames` in the middle stay whole):');
+    eq(pm.split('lamps,jetDamage,smoke:').length - 1, 2, 'the start of the return is still the one the older guard pins:');
     const pj = strip('src/game/podJets.ts');
     ok(pj.indexOf('if(!this.enabled)return;') < pj.indexOf('pod.exhaustWorld(j.engine,clock,this.hzO,this.hzA,0.56);') && pj.indexOf('if(!shown)') < pj.indexOf('this.heat.put('), 'podJets.ts: the feed comes after the off and the hidden checks');
     ok(pj.indexOf('j.vol.set(') < pj.indexOf('this.heat.put(') && pj.indexOf('continue;}') < pj.indexOf('this.heat.put('), 'podJets.ts: and after the near-stage and engine-out `continue`');

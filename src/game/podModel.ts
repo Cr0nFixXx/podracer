@@ -392,7 +392,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
     const exhaustWorld = bindExhaust(A, body, engines, nearGrp, drive.aim);
-    return { group, body, engines, drive, lamps, jetDamage, haze, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [], exhaustJet: A.exhaustJet, plumes: plumes.map(p => p.m), nearStage: () => nearGrp.visible, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { group, body, engines, drive, lamps, jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, haze, exhaustWorld, flames: [], exhaustJet: A.exhaustJet, plumes: plumes.map(p => p.m), nearStage: () => nearGrp.visible, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -706,5 +706,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, lamps, jetDamage, haze, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet: A.exhaustJet, plumes: [], nearStage: () => true, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
+  return { group, body, engines, drive, lamps, jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, haze, exhaustWorld, flames, exhaustJet: A.exhaustJet, plumes: [], nearStage: () => true, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
 }

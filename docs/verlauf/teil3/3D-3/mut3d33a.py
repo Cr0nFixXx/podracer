@@ -62,8 +62,8 @@ MUT = [
  ('P04 Spieler schreibt keine Hitze', PM, 'heat: number, driver?: Driver) => {\n    haze.heat = heat;', 'heat: number, driver?: Driver) => {\n    haze.heat = 0;', T),
  ('P05 Gegner: Fahrt mit Hoehe', PM, RIV, RIV.replace('driver.vel.x, driver.vel.z', 'driver.vel.x, driver.vel.y, driver.vel.z'), T),
  ('P06 Spieler: Fahrt mit Hoehe', PM, HER, HER.replace('driver.vel.x, driver.vel.z', 'driver.vel.x, driver.vel.y, driver.vel.z'), T),
- ('P07 Gegner gibt haze nicht zurueck', PM, 'jetDamage, haze, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [],', 'jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [],', T),
- ('P08 Spieler gibt haze nicht zurueck', PM, 'jetDamage, haze, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet', 'jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet', T),
+ ('P07 Gegner gibt haze nicht zurueck', PM, 'exhaustLocal: A.exhaustLocal, haze, exhaustWorld, flames: [],', 'exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [],', T),
+ ('P08 Spieler gibt haze nicht zurueck', PM, 'exhaustLocal: A.exhaustLocal, haze, exhaustWorld, flames, exhaustJet', 'exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet', T),
 ]
 def run(filt):
     r = subprocess.run(f'ONLY="{filt}" npm run check:unit', shell=True, cwd=ROOT, capture_output=True, text=True, timeout=300)
