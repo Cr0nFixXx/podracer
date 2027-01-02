@@ -23,6 +23,8 @@ export type NozzleForm =
   | 'swirl'   // n twisted blades standing free round a small duct
   | 'drall'   // n hinged flaps that wind from their hinge to their end and close like an iris
   | 'kragen'  // a heavy collar and n short, thick flaps, two jacks each
+  | 'delta'   // n broad flaps, round at the hinge and flat at the end: the exit is a triangle (n = 3) or a square (n = 4), a slim sliding seal in every corner
+  | 'gimbal'  // n flaps behind a ball joint: two shells of a sphere, the whole nozzle can swing
   | 'glieder' // three wreaths of short flaps pushed into each other (n, n-1, n-2), every one narrower than the one before
   // n flat flaps hinged on the barrel, seals under their joints, a throat inside that narrows and opens again. All four breathe with the thrust
   | 'jet'     // broad flaps, worked by rods from a ring outside
@@ -311,6 +313,42 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
       const c = HALF + (i + d * 0.5) / n * TAU, b = HALF + i / n * TAU, move = s.swing(cos(b), sin(b), sw, L), at = (r: number, t: number) => V(cos(c) * r, sin(c) * r, s.zH - t), q = mix(R0, R1, 0.6) * cos(PI / n * 0.94) / cos(c - b) + th * 1.5;
       s.pipe([at(R0 * 1.13, -R0 * 0.12), at(mix(R0 * 1.13, q, 0.5), L * 0.26)], R0 * 0.030, DARK, move, 7); s.pipe([at(mix(R0 * 1.13, q, 0.5), L * 0.26), at(q, L * 0.60)], R0 * 0.017, CHROME, move, 6); s.add(rbox(R0 * 0.085, th * 1.8, L * 0.10, 0.005), COPPER, move, turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - L * 0.61));
     }
+  },
+  delta(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.97, rH * 1.16), L = R0 * 1.42, H = R0 * (n > 3 ? 0.58 : 0.52), th = R0 * 0.046, sw = R0 * 0.10, rest = s.still(L * 3), wide = PI / n;
+    s.rings.push({ x: 0, y: 0, r: R0 });
+    // distance of a flap from the axis: an arc at the hinge, a straight edge at the end, rounded off towards the corner
+    const flat = (d: number) => H / max(cos(d), 0.56), R = (d: number, v: number) => mix(R0, flat(d), ease(v)), half = (v: number) => mix(wide * 0.97, wide * 0.80, ease(v));
+    for (let i = 0; i < n; i++) {
+      const c = -HALF + i / n * TAU, e = c + wide, move = s.swing(cos(c), sin(c), sw, L), corner = s.swing(cos(e), sin(e), sw * 0.9, L);
+      s.wall({ arc: v => [c - half(v), c + half(v)], r: (a, v) => R(a - c, v), t: (_a, v, u) => L * v * (1 - 0.09 * (2 * u - 1) ** 2), th, na: s.lod(3, 5, 10, 16), nv: s.lod(3, 4, 9, 12), move });
+      s.wall({ arc: v => [e - mix(0.10, 0.30, ease(v)), e + mix(0.10, 0.30, ease(v))], r: (a, v) => R(wide - abs(a - e), v) - th * 1.5, t: (_a, v, u) => L * (0.90 + 0.08 * (1 - abs(2 * u - 1))) * v, th: th * 0.6, na: s.lod(2, 2, 4, 6), nv: s.lod(3, 4, 8, 10), move: corner, kind: COPPER });
+      if (s.q < 3) continue;
+      const at = (d: number, v: number, up = 0) => { const q = R(d, v) + up; return V(cos(c + d) * q, sin(c + d) * q, s.zH - L * v); };
+      for (const d of [-0.52, 0, 0.52]) { s.pipe([0.08, 0.24, 0.40, 0.56, 0.72, d ? 0.80 : 0.90].map(v => at(d * (1 - 0.12 * v), v, th * 0.45)), R0 * 0.026, SKIN, move, 6); } // ribs
+      for (const d of [-0.26, 0.26]) { // two rams work every flap
+        s.pipe([at(d, -0.05, R0 * 0.07), at(d, 0.16, R0 * 0.055)], R0 * 0.034, DARK, move, 8); s.pipe([at(d, 0.16, R0 * 0.055), at(d, 0.38, R0 * 0.03)], R0 * 0.018, CHROME, move, 6);
+        s.add(rbox(R0 * 0.11, th * 1.7, L * 0.06, 0.004), DARK, move, turned(0, c + d - HALF, cos(c + d) * (R(d, 0.39) + th * 0.5), sin(c + d) * (R(d, 0.39) + th * 0.5), s.zH - L * 0.39));
+      }
+      for (let j = 0; j < 3; j++) { const v = 0.52 + j * 0.09, q = R(0.27, v) + th * 0.12; for (const d of [-0.27, 0.27]) s.add(rbox(R0 * 0.20, th * 0.5, L * 0.030, 0.003), COPPER, move, turned(0, c + d - HALF, cos(c + d) * q, sin(c + d) * q, s.zH - L * v)); } // slots of the cooling film
+    }
+    s.throat(6, rH * 0.95, R0 * 0.50, H * 0.90, L * 0.44, L * 0.78, sw * 0.5); s.burner(6, [0.26, 0.62]); spindle(s, rH * 0.16, -0.04, L * 0.42);
+    s.wall({ r: (_a, v) => R0 * (1.07 - 0.02 * v), t: (_a, v) => R0 * mix(-0.16, 0.05, v), th: th * 1.3, na: s.lod(14, 24, 48, 60), nv: s.lod(1, 1, 2, 3), move: rest }); if (s.q >= 2) s.hoop(R0 * 1.062, R0 * 0.03, R0 * 0.024, CHROME, rest);
+  },
+  gimbal(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.98, rH * 1.24), B = R0 * 1.02, t0 = R0 * 0.34, r0 = R0 * 0.845, r1 = R0 * 0.62, L = R0 * 1.02, from = R0 * 0.80, th = R0 * 0.036, sw = R0 * 0.10, rest = s.still(R0 * 4);
+    // the ball: an outer shell that stands still, an inner one that carries the flaps; both are cut out of a sphere round one point
+    const ball = (q: number, a0: number, a1: number) => ({ r: (_a: number, v: number) => q * cos(mix(a0, a1, v)), t: (_a: number, v: number) => t0 + q * sin(mix(a0, a1, v)) });
+    s.wall({ ...ball(B, -0.62, 0.10), th: th * 1.5, na: s.lod(14, 24, 48, 60), nv: s.lod(2, 3, 7, 9), move: rest, kind: DARK }); s.wall({ ...ball(B * 0.945, -0.10, 0.45), th: th * 1.2, na: s.lod(14, 24, 48, 60), nv: s.lod(2, 3, 7, 9), move: rest, lining: DARK });
+    s.flaps({ n, r0, r1, L, from, sw, th, belly: 0.05, rib: 0.42 }); s.throat(n, rH * 0.92, R0 * 0.47, r1 - th * 1.35, from + L * 0.34, from + L * 0.97, sw); s.burner(5, [0.34, 0.70]); spindle(s, rH * 0.2, -0.04, from * 0.9); if (s.q < 2) return;
+    s.hoop(B * 0.995, t0 + B * 0.10, R0 * 0.026, CHROME, rest); s.hoop(r0 * 1.02, from - R0 * 0.015, R0 * 0.028, COPPER, rest); if (s.q < 3) return;
+    for (const a of [-0.44, -0.16]) s.hoop(B * cos(a) * 1.002, t0 + B * sin(a), R0 * 0.014, SKIN, rest); // beads on the outer shell, its bolts between them
+    for (let i = 0; i < 20; i++) { const c = (i + 0.5) / 20 * TAU, q = B * cos(-0.30) * 1.006; s.add(rbox(R0 * 0.05, R0 * 0.022, R0 * 0.05, 0.004), CHROME, rest, turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - t0 - B * sin(-0.30))); }
+    for (let i = 0; i < 4; i++) { // four rams swing it, their blocks sit on the outer shell
+      const c = HALF / 2 + i * HALF, at = (r: number, t: number) => V(cos(c) * r, sin(c) * r, s.zH - t);
+      s.add(rbox(R0 * 0.17, R0 * 0.13, R0 * 0.20, 0.008), DARK, rest, turned(0, c - HALF, cos(c) * B * 1.02, sin(c) * B * 1.02, s.zH - t0 + R0 * 0.18)); s.pipe([at(B * 1.06, t0 - R0 * 0.10), at(B * 1.04, t0 + R0 * 0.20)], R0 * 0.034, DARK, rest, 8); s.pipe([at(B * 1.04, t0 + R0 * 0.20), at(r0 * 1.07, from + R0 * 0.02)], R0 * 0.019, CHROME, rest, 7);
+    }
+    for (let i = 0; i < n; i++) { const c = HALF + i / n * TAU, q = mix(r0, r1, 0.5) * cos(PI / n * 0.94) + th * 1.6, move = s.swing(cos(c), sin(c), sw, L, from); s.pipe([V(cos(c) * r0 * 1.06, sin(c) * r0 * 1.06, s.zH - from), V(cos(c) * q, sin(c) * q, s.zH - from - L * 0.5)], R0 * 0.014, CHROME, move, 6); }
   },
   glieder(s, all) {
     const { rH } = s, n = s.q >= 3 ? all : round(all * 0.7), R0 = min(s.open * 0.97, rH * 1.16), l = R0 * 0.62, th = R0 * 0.036, rest = s.still(R0 * 4);

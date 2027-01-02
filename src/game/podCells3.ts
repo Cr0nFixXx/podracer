@@ -14,7 +14,7 @@
 // Block D (02.01.2027, block_d.py): Khepra: six ring casings on bellows of bronze, bleed air from every one into two collectors, two hoods over the back, under each a folded cooler · Bastion: one fan, four slim turbines in a cast cross, flat armour, three gates.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
-import { ALLOY, Cell, pipeOn, vane, wing, type Klappe } from './forge';
+import { ALLOY, Cell, pipeOn, vane, wing, type Klappe, DeltaCell } from './forge';
 import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, torus, tube } from './podKit';
 import { Bau, D, HALF, PI, SIDES, V, electrode, fanOf, inner, kitPoints, towLug, type CellPlan } from './podCellShop';
 import type { Plate } from './podMarks';
@@ -34,6 +34,12 @@ const rudder = (cast: Klappe['cast'], at: number, p: P3, w: number, l: number, g
 
 /** place round the axis: degrees from the top, radius, station */ const polar = (a: number, r: number, z: number): P3 => [sin(a * D) * r, cos(a * D) * r, z];
 const UP: P3 = [0, 1, 0];
+/** Sign on a body that is not round: it follows the face it lies on, with the bend the skin has there. */
+function signOn(skin: Cell, mark: Plate['mark'], a: number, z: number, w: number, on: [string, string]): Plate {
+  const at = (d: number) => skin.frame((a + d) * D, z, 0.002).elements, e = at(0), p = at(4), q = at(-4);
+  const turn = Math.acos(Math.min(1, p[4] * q[4] + p[5] * q[5] + p[6] * q[6])), way = Math.hypot(p[12] - q[12], p[13] - q[13], p[14] - q[14]);
+  return { mark, p: [e[12], e[13], e[14]], n: [e[4], e[5], e[6]], up: [-e[0], -e[1], -e[2]], w, bend: Math.min(60, way / Math.max(1e-4, turn)), on };
+}
 /** Sign on a facet given by its corners a, b (behind: lower, upper) and c, d (in front: upper, lower), as triebwerk.py lays it. */
 function onFacet(mark: Plate['mark'], [a, b, c, d]: P3[], w: number, stand = 0.016): Plate {
   const A = V(...a), n = V(...c).sub(A).cross(V(...d).sub(V(...b))).normalize(), up = V(...b).sub(A), m = V(...b).add(A).add(V(...c)).add(V(...d)).multiplyScalar(0.25); if (n.x < 0) n.negate(); // (the outer flank)
@@ -433,6 +439,77 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
     } };
   },
 
+  // ---------------------------------------------------------------- Voltspire: a column under high voltage. Corona rings and porcelain round a core of plasma, and the guard in front of that window is its
+  // brake: four grid fins of 1.1 by 3.3 m, every second diamond closed by a plate. Nothing covers the cooling fins of the barrel
+  volt: () => {
+    const skin = new Cell([[-3.5, 0.72, 0.72, 2], [-2.7, 0.89, 0.89, 2], [-1.7, 0.99, 0.99, 2], [0, 1.02, 1.02, 2], [1.7, 1.0, 1.0, 2], [2.8, 0.97, 0.97, 2], [3.4, 0.915, 0.915, 2]]);
+    const gitter = (a: number, gain: number): Klappe => leaf('volt_gitter', a * D, polar(a, 0.9875, 1.62), 1.12, 3.32, gain, { bar: 0.027, struts: SIDES.map((q): [P3, P3] => [polar(a + q * 20, 0.872, 0.18), [q * 0.344, -0.208, -1.02]]) });
+    const flaps: Klappe[] = [
+      gitter(45, 0.80), gitter(135, 0.52), gitter(-45, 0.42), gitter(-135, 0.34),
+      ...SIDES.map(s => leaf(num('volt_lenk', s), s * HALF, polar(s * 90, 0.962, -1.825), 0.98, 0.62, 0.62, { drive: 'lenk', bar: 0.018, struts: [[polar(s * 90, 0.76, -1.94), [0, -0.096, -0.3]]] })),
+      ...SIDES.map(s => rudder('volt_ruder', s * 36 * D, polar(s * 36, 0.79, -2.60), 0.46, 0.52, 0.5)),
+    ];
+    const sign = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]) => signOn(skin, mark, a, z, w, sheets);
+    return { skin, flaps, core: 0.66, paint: { front: null, rear: null }, plates: [sign('name', 78, 2.92, 0.40, ['volt_bug2', 'volt_bug4']), sign('intake', 168, 2.92, 0.24, ['volt_bug3', 'volt_bug3']), sign('emblem', 12, 2.92, 0.26, ['volt_bug1', 'volt_bug1'])], build: b => {
+      b.body('volt_kern'); b.body('volt_technik'); if (b.q >= 2) b.body('volt_innen'); guides(b, [[2.845, 24, 0.28, 0.772]], [0.10, 0.12], [-0.20, -0.44], ALLOY.titan);
+      for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['bug3', 0.9], ['bug4', 0.9], ['schulter1', 1], ['schulter2', 1], ['grat', 1.3], ['kiel', 1.3], ['flanke1', 1.35], ['flanke2', 1.35], ['heck1', 1.2], ['heck2', 1]] as const) b.sheet(`volt_${n}`, hold);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.868, 0, -3.0, 0, s * 0.16), 0.22, 1.06);
+      b.probe(0.62, 3.05, 0.3); for (const z of [-1.44, -0.3, 1.0]) electrode(b, 1.31, 0, z, 0.62, 5, 0.12); const lug = towLug(b, 0.962, -2.08, 0.8), fanZ = 3.02; jacks(b, 0.672, -3.40, 6);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 11, r0: 0.24, r1: 0.764, chord: [0.27, 0.34], tw: [0.50, 1.04] }, ...stages([[2.67, 28, 0.30, 0.770]], [0.10, 0.12])]), fanZ, fanMat: 'copper', fanSpin: 0.5, openRotor: true,
+        spinner: lathe(prof([[0.23, 2.64, 1], [0.25, 2.84], [0.25, 3.06], [0.2, 3.3], [0.11, 3.5], [0.05, 3.62], [0.034, 3.9], [0, 4.2]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.28, 0, -0.3), frontZ: 4.2, ...lug, throat: 0.585,
+        hard: kitPoints(E(7, 0.95), { open: 0.79, throat: 0.585, tip: 0.595, mouth: 0.94, mouthZ: 3.45, ri: 0.77, spike: 4.2, zA: -2.29, zB: -1.88, r: 0.95, spineA: 1.7, spineB: 3.2, spineY: 0.98, tailZ: -2.6, tailY: 0.88, side: 1.31, bottom: 1.167 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Vesper K-6: a flat lens. It changes its line fastest and stands heat worst: a slim turbine between two long field coils, four blades
+  // on its back that open like a fan, every one wider than the one before, golden foil against the heat on their inside. Its jet hangs in a ball joint
+  vesper: () => {
+    const skin = new Cell([[-3.72, 0.59, 0.59, 2], [-2.66, 0.74, 0.71, 2], [-1.92, 0.9, 0.79, 1.88], [-0.3, 1.01, 0.85, 1.8], [1.3, 1.035, 0.865, 1.8], [2.6, 0.95, 0.845, 1.88], [3.62, 0.8, 0.79, 2]]);
+    /** place beside a hinge, in its frame (degrees, as Blender printed them) */ const by = (p: P3, a: number, y: number, z: number): P3 => [p[0] + sin(a * D) * y, p[1] + cos(a * D) * y, p[2] + z];
+    const blatt = (i: number, a: number, p: P3, l: number, gain: number, lag: number): Klappe => leaf(`vesper_blatt${i}`, a * D, p, 0.67, l, gain, { bar: 0.021, lag, struts: [[by(p, a, -0.19, -1.44), [0, -0.092, -0.94]]] });
+    const keel: P3 = [0, -0.8507, 1.42], flaps: Klappe[] = [
+      blatt(1, -48.5, [-0.8104, 0.4647, 1.4198], 2.60, 0.30, 0.15), blatt(2, -17.92, [-0.2923, 0.7995, 1.42], 2.84, 0.46, 0.10), blatt(3, 17.92, [0.2923, 0.7995, 1.42], 3.08, 0.66, 0.05), blatt(4, 48.5, [0.8104, 0.4647, 1.4198], 3.30, 0.88, 0),
+      leaf('vesper_bauch', PI, keel, 2.04, 3.31, 0.20, { bar: 0.026, struts: [[[-0.43, -0.65, -0.02], [0.43, -0.11, -0.94]], [[0.43, -0.65, -0.02], [-0.43, -0.11, -0.94]]] }),
+      ...SIDES.map(s => { const p: P3 = [s * 0.7602, 0.3686, -1.9337]; return leaf(num('vesper_lenk', s), s * 55.88 * D, p, 0.88, 0.72, 0.62, { drive: 'lenk', bar: 0.018, struts: [[by(p, s * 55.88, -0.25, -0.10), [0, -0.096, -0.33]]] }); }),
+      ...SIDES.map(s => rudder('vesper_ruder', s * 36 * D, polar(s * 36, 0.655, -2.98), 0.50, 0.54, 0.5)),
+    ];
+    const sign = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]) => signOn(skin, mark, a, z, w, sheets);
+    const top = skin.r(0, 3.26) + 0.002;
+    return { skin, flaps, core: 0.66, paint: { front: null, rear: null }, plates: [sign('name', 71, 3.15, 0.34, ['vesper_nase1', 'vesper_nase1']), sign('intake', 112, 3.17, 0.22, ['vesper_nase2', 'vesper_nase2']), { mark: 'emblem', p: [0, top, 3.26], n: [0, 1, 0.055], up: [0, 0, 1], w: 0.30, on: ['vesper_nase1', 'vesper_nase1'] }], build: b => {
+      b.body('vesper_kern'); b.body('vesper_technik'); if (b.q >= 2) b.body('vesper_innen'); guides(b, [[3.11, 24, 0.24, 0.668]], [0.09, 0.11], [-0.20, -0.44], ALLOY.titan);
+      for (const [n, hold] of [['nase1', 0.9], ['nase2', 0.9], ['schulter1', 1], ['schulter2', 1], ['flanke1', 1.4], ['flanke2', 1.4], ['ruecken', 1.25], ['kiel', 1], ['mantel1', 1.05], ['mantel2', 1.05]] as const) b.sheet(`vesper_${n}`, hold);
+      for (const s of SIDES) { b.pb.brk(pm('sickle', s), () => b.body(num('vesper_sichel', s))); vent(b, s, M4.trs(s * 0.728, 0, -3.06, 0, s * 0.12), 0.22, 1.06); }
+      b.probe(0.42, 3.3, 0.28); electrode(b, 1.262, -0.02, 0.92, 0.6, 5, 0.21); electrode(b, 1.262, -0.02, -1.39, 0.6, 5, 0.25); const lug = towLug(b, 0.765, -2.22, 0.72), fanZ = 3.27; jacks(b, 0.602, -3.66, 6);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 15, r0: 0.19, r1: 0.659, chord: [0.20, 0.25], tw: [0.50, 1.05] }, ...stages([[2.94, 26, 0.26, 0.666]], [0.095, 0.115])]), fanZ, fanMat: 'copper', fanSpin: 0.62, openRotor: true,
+        spinner: lathe(prof([[0.18, 2.9, 1], [0.2, 3.08], [0.2, 3.34], [0.16, 3.6], [0.09, 3.8], [0.04, 3.92], [0, 3.99]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.232, -0.02, 0.92), frontZ: 4.54, ...lug, throat: 0.485,
+        hard: kitPoints(E(7.56, 0.81), { open: 0.66, throat: 0.485, tip: 0.643, mouth: 0.8, mouthZ: 3.74, ri: 0.665, spike: 3.99, zA: -2.58, zB: -1.86, r: 0.76, spineA: 1.66, spineB: 3.4, spineY: 0.86, tailZ: -2.9, tailY: 0.69, side: 1.377, bottom: 1.495 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Silex V3: three-sided. Three linear motors pull the air into a slender turbine and reach two metres out in front of it.
+  // Every flat face of the body is one sail of 1.5 by 3 m, finned copper on its inside: it brakes by the wind and by the currents the rails drive through it
+  silex: () => {
+    const skin = new DeltaCell([[-4.4, 0.545, 0.64, 0], [-3.75, 0.6, 0.7, 0.25], [-2.5, 0.735, 0.8, 0.85], [-1.46, 0.8, 0.86, 1], [0.2, 0.825, 0.9, 1], [1.6, 0.825, 0.9, 1], [2.42, 0.8, 0.862, 0.12]]);
+    /** place over a face: along it, out of it, station */ const on = (a: number, x: number, y: number, z: number): P3 => [x * cos(a * D) + y * sin(a * D), -x * sin(a * D) + y * cos(a * D), z];
+    const segel = (a: number, gain: number): Klappe => leaf('silex_segel', a * D, polar(a, 0.811, 1.585), 1.49, 2.985, gain, { bar: 0.026, struts: [[on(a, -0.505, 0.590, 0.115), [-0.505, -0.1, -1.05]], [on(a, 0.505, 0.590, 0.115), [0.505, -0.1, -1.05]]] });
+    const flaps: Klappe[] = [
+      segel(60, 0.66), segel(180, 0.25), segel(-60, 0.40),
+      ...SIDES.map(s => leaf('silex_lenk', s * 60 * D, polar(s * 60, 0.785, -1.47), 1.17, 0.99, 0.62, { drive: 'lenk', bar: 0.02, struts: [[polar(s * 60, 0.62, -1.62), [0, -0.092, -0.44]]] })),
+      ...SIDES.map(s => rudder('silex_ruder', s * 34 * D, polar(s * 34, 0.69, -3.56), 0.60, 0.66, 0.5)),
+    ];
+    const sign = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]) => signOn(skin, mark, a, z, w, sheets);
+    return { skin, flaps, core: 0.62, paint: { front: null, rear: null }, plates: [sign('name', 68, 2.17, 0.42, ['silex_bug1', 'silex_bug3']), sign('intake', 142, 2.19, 0.22, ['silex_bug2', 'silex_bug2']), sign('emblem', 33, 2.20, 0.20, ['silex_bug1', 'silex_bug3'])], build: b => {
+      b.body('silex_kern'); b.body('silex_technik'); if (b.q >= 2) b.body('silex_innen'); guides(b, [[2.145, 24, 0.24, 0.718]], [0.09, 0.11], [-0.20, -0.44], ALLOY.titan);
+      ['crest', 'spar+', 'spar-'].forEach((id, i) => b.pb.brk(id, () => b.body('silex_schiene', b.at([0, 120, -120][i] * D, 0, 0))));
+      for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['bug3', 0.9], ['grat1', 1.3], ['grat2', 1.3], ['grat3', 1.3], ['boden', 1], ['mantel1', 1.05], ['mantel2', 1.05], ['mantel3', 1.05]] as const) b.sheet(`silex_${n}`, hold);
+      for (const s of SIDES) vent(b, s, M4.trs(s * 0.792, 0, -3.10, 0, s * 0.09), 0.22, 1.06);
+      b.probe(2.22, 2.02, 0.30); electrode(b, 1.13, 0, 1.92, 0.55, 4, 0.16); const lug = towLug(b, 0.985, -2.14, 0.74), fanZ = 2.29; jacks(b, 0.632, -4.36, 6);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 13, r0: 0.20, r1: 0.708, chord: [0.21, 0.27], tw: [0.50, 1.04] }, ...stages([[2.02, 26, 0.26, 0.716]], [0.095, 0.115])]), fanZ, fanMat: 'copper', fanSpin: 0.52, openRotor: true,
+        spinner: lathe(prof([[0.19, 1.95, 1], [0.21, 2.12], [0.21, 2.34], [0.17, 2.58], [0.1, 2.84], [0.045, 3.02], [0, 3.119]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.1, 0, 1.92), frontZ: 4.5, ...lug, throat: 0.59,
+        hard: kitPoints(E(9, 0.815), { open: 0.78, throat: 0.59, tip: 0.765, mouth: 0.86, mouthZ: 2.46, ri: 0.7, spike: 3.119, zA: -2.54, zB: -1.54, r: 0.91, spineA: -3.42, spineB: -2.56, spineY: 0.84, tailZ: -3.0, tailY: 0.82, side: 1.49, bottom: 1.107 }) };
+    } };
+  },
+
   // ---------------------------------------------------------------- Bastion R-4: squared. One fan feeds four slim turbines that stand in a cast cross, five yokes hold them. Flat armour with pressed
   // pyramids, three gates of 1.6 by 3 m are its brakes
   bastion: () => {
@@ -457,7 +534,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       b.probe(0.3, 3.5); electrode(b, 1.62, 0, 2.71, 0.78, 5, 0.25); const lug = towLug(b, 1.215, -2.015, 1.1), fanZ = 3.36; jacks(b, 0.915, -3.86, 8);
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 18, r0: 0.30, r1: 0.955, chord: [0.28, 0.34], tw: [0.48, 1.02] }, ...stages([[3.045, 30, 0.40, 0.958]], [0.12, 0.15])]), fanZ, fanMat: 'chrome', fanSpin: 0.52, openRotor: true,
         spinner: lathe(prof([[0.29, 2.92, 1], [0.31, 3.10], [0.31, 3.46], [0.27, 3.60, 1], [0.20, 3.64, 1], [0.12, 3.76], [0, 3.84]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.58, 0, 2.71), frontZ: 4.02, ...lug, throat: 0.79,
-        hard: kitPoints(E(8.14, 1.21), { open: 1.1, throat: 0.79, tip: 0.692, mouth: 1.24, mouthZ: 4.02, ri: 0.96, spike: 3.84, zA: -2.56, zB: -1.32, r: 1.18, spineA: 1.85, spineB: 3.55, spineY: 1.25, tailZ: -3.0, tailY: 1.04, side: 1.55, bottom: 1.689 }) };
+        hard: kitPoints(E(8.14, 1.21), { open: 1.1, throat: 0.79, tip: 0.692, mouth: 1.24, mouthZ: 4.02, ri: 0.96, spike: 3.84, zA: -2.56, zB: -1.32, r: 1.30, spineA: 1.85, spineB: 3.55, spineY: 1.25, tailZ: -3.0, tailY: 1.04, side: 1.55, bottom: 1.689 }) };
     } };
   },
 

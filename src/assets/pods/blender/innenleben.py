@@ -525,3 +525,33 @@ def _(b):
         b.flasche(a, -0.66, 0.30)
     for a in (30, 150, 210, 330)[:4 if Q else 2]:
         b.hydraulik(a, 1.84, 1), b.zuendung(a, 0.62, 61 + a)
+
+
+@innen('silex', [silex_kern, silex_technik], [f for n, f in B_PARTS.items() if n.startswith('silex_') and not any(w in n for w in ('_kern', '_technik', '_schiene', 'segel', 'lenk', 'ruder'))], lambda a, z: SILEX.r(a, z) - (0.130 if -1.46 < z < 1.60 else 0.060))
+def _(b):
+    """Ignition beside the burner, pumps and actuators round the turbine and the barrel."""
+    for a in (0, 120, 240):
+        b.zuendung(a + 24, -0.30, 71 + a), b.stell(a + 60, -2.72), b.stell(a + 32, -2.72), b.stell(a + 88, -2.72)
+        if Q:
+            b.flasche(a + 36, -1.62, 0.26), b.flasche(a + 84, -1.62, 0.26)
+    b.kraftstoff(150, -1.72, 1), b.kraftstoff(210, -1.72, -1)
+
+
+@innen('vesper', [vesper_kern, vesper_technik], [f for n, f in B_PARTS.items() if n.startswith('vesper_') and not any(w in n for w in ('_kern', '_technik', '_sichel', 'blatt', 'bauch', 'lenk', 'ruder'))], lambda a, z: VESPER.r(a, z) - (0.130 if -1.90 < z < 1.42 else 0.060))
+def _(b):
+    """Ignition round the burner, pumps behind the fan, actuators on the turbine and the barrel."""
+    for s in SIDES:
+        b.zuendung(s * 84, 0.06, 81 + s), b.stell(s * 60, -2.86), b.stell(s * 120, -2.86), b.stell(s * 22, -1.60)
+        b.kraftstoff(s * 64, 1.86, s), b.steuerung(s * 118, 1.90, s, 83)
+        if Q:
+            b.flasche(s * 150, -1.44, 0.28), b.hydraulik(s * 152, 1.90, -s)
+
+
+@innen('volt', [volt_kern, volt_technik], [f for n, f in B_PARTS.items() if n.startswith('volt_') and not any(w in n for w in ('_kern', '_technik', 'gitter', 'lenk', 'ruder'))], lambda a, z: VOLT.r(a, z) - 0.060 if z > 1.75 or z < -1.80 else 0.30)
+def _(b):
+    """Pumps and ignition behind the fan, actuators round the turbine."""
+    for s in SIDES:
+        b.kraftstoff(s * 52, 2.06, s), b.stell(s * 24, -2.12)
+        if Q:
+            b.zuendung(s * 88, 2.10, 91 + s), b.steuerung(s * 128, 2.06, s, 93), b.stell(s * 50, -2.12)
+            b.flasche(s * 156, 2.06, 0.28), b.stell(s * 142, -2.12), b.stell(s * 166, -2.12)

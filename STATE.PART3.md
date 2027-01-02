@@ -88,6 +88,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZN: Austauschbare Klappen neu entworfen: Wabengitter, Pfeillamellen, Krallen (Issue 53, 01.01. 17:09, Urteil offen)*
+   - [ ] *3ZZT: Block D, Voltspire neu (Hochspannungssäule, vier Gitterflossen, quadratische Düse, Issue 53). Danach offen: Tarn Cyclone, Halo-9, Manta, Sextant, Quartett*
+   - [ ] *3ZZS: Block D, Vesper K-6 neu (flache Linse, vier Fächerblätter, Düse im Kugelgelenk, Issue 53)*
+   - [ ] *3ZZR: Block D, Silex V3 neu (dreiseitig, drei Linearmotoren, drei Segel, Dreiecksdüse, Issue 53)*
    - [ ] *3ZZQ: Block D, Bastion R-4 neu (vier Turbinen im Gusskreuz, drei Tore, Kragendüse, Issue 53)*
    - [x] *3ZZP: Block D, Khepra S6 neu (sechs Ringgehäuse auf Bronzebälgen, zwei Hauben mit Faltkühlern, Gliederdüse, Issue 53, 01.01. 19:34). Danach offen: Sextant, Quartett, Tarn Cyclone, Halo-9, Manta, Voltspire, Vesper, Silex*
    - [x] *3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse, Issue 53)*
@@ -122,9 +125,19 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZQ
+**Step:** 3ZZT
 
-**Status:** `PENDING_CHECKS` für `THIS` (3ZZQ, zweiter Anlauf). `08c2370` ist **nicht bestanden** (ein Test), die Korrektur ist gezielt geprüft, die volle Pflichtprüfung läuft zusammen mit dem nächsten Racer. 3ZZP ist `VERIFIED` (`4601d1c`), 3ZZO ebenso (`1e68d22`).
+**Status:** `PENDING_CHECKS` für `THIS` (3ZZQ Korrektur, 3ZZR, 3ZZS, 3ZZT zusammen), Pflichtprüfung auf beide Maschinen verteilt (`/root/bin/gates2.sh`, Ergebnis je Maschine in `/tmp/halb_<SHA>.txt`). `9ea9dba` (Korrektur des Bastion) ist gezielt geprüft. 3ZZP ist `VERIFIED` (`4601d1c`), 3ZZO ebenso (`1e68d22`).
+
+- **Sitzung 42, 3ZZT, Voltspire im Spiel:** 20 Teile, vier Gitterflossen je 1,12 × 3,32 m (ein Körper, viermal eingesetzt), Düse `delta` mit vier Lamellen. 89.350 Dreiecke auf „Hoch“, 493.960 auf „Ultra“.
+- **Sitzung 42, 3ZZS, Vesper K-6 im Spiel:** 23 Teile, vier Fächerblätter (gestaffelt über `lag` und `gain`), Bauchklappe, neue Düse `gimbal`. 86.994 und 535.572 Dreiecke. Breite 0,54 m über der Kollisionsform, Grenze 0,55.
+- **Sitzung 42, 3ZZR, Silex V3 im Spiel:** 17 Teile, drei Segel je 1,49 × 2,98 m (ein Körper, dreimal), drei Schienen (ein Körper, Bruchteile `crest`, `spar±`), neue Düse `delta`. 85.514 und 525.818 Dreiecke. [Bericht für alle drei](docs/verlauf/teil3/2027-01-02-silex-vesper-voltspire.md)
+- **Sitzung 42, Falle:** Berührt ein fester Teil des Kerns ein Bruchteil weit weg von dessen Fuß, sucht `Schaden: every part` die Naht dort und lässt einen Stumpf stehen. Die Führungsstäbe des Silex laufen deshalb mit Abstand innen an den Feldringen vorbei.
+- **Sitzung 42, Falle:** Klappen zur Mitte hin höchstens bei 49 Grad gilt für den **Scharnierwinkel**. Auf einem flachen Körper ist das die Normale, nicht der Ort (`servos`).
+- **Sitzung 42, Falle:** `r` in `kitPoints` muss außerhalb der Panzerung liegen. Liegt der Fuß eines Anbauteils darin, zählt es als schwebend (Grenze 6 % über alle Racer, der Bastion allein hatte 17 von 48).
+- **Sitzung 42, Falle:** `convert` auf der GPU-Maschine schreibt kein AVIF, die Datei heißt nur so. Werksbilder mit `sharp` aus dem WebP kodieren (Qualität 58, 4:4:4).
+- **Sitzung 42, Größe des Baus:** 109 von rund 119 MiB, die der Host annimmt (`npm run build` warnt). Fünf Racer fehlen noch, je rund 0,5 MiB. Vor dem nächsten Merge mit Teil 2 nachsehen.
+- **Sitzung 42, neue Skripte (CPU-Maschine):** `/root/bin/vier_messen.sh <ausgabe> "<id> …" <Testgruppe> …` misst mehrere Racer parallel und fährt dann die Gruppen. In `/root/work/tools/ci/`: `abstand7e.ts` (Blech gegen Plan), `weg7e.ts` (Anbauteil im Klappenweg), `fuss7e.ts` (Anbauteile ohne Standfläche).
 
 - **Sitzung 42, FAIL von `08c2370`:** CPU-Hälfte bestanden, GPU-Hälfte rot: `Karosserie: the engine is finished without a sheet …`, Stirnblech des Bastion 0,185 m neben der Haut. Ursache: Die Ecken des Bastion sind abgefast, die Zellform im Plan (`skin` in `podCells3.ts`) hatte scharfe Ecken und stand dort bis 0,201 m ab, in allen Detailstufen. Anbauteile hätten an den Ecken geschwebt. Behoben an der Form, nicht an der Testgrenze: jetzt höchstens 0,127 m. Neu gemessen, grün: `Karosserie`, `Anbauteile`, `Ohne Karosserie`, `Zellen`, `Beschriftung`, `Vollverkleidung`, `Eigene Bauart`, `nozzle`, dazu das Audit des Bastion.
 - **Sitzung 42, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535` (nur Dateirechte). Vom Remote geholt. Keine offenen Issues an 7E, Issue 53 ist geschlossen („mach den rest auch“). Alte Branch-Namen stehen nur noch als Herkunftsvermerk in den Dokumenten.
@@ -333,11 +346,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Pflichtprüfung für 3ZZQ auswerten:** `/tmp/halb_<SHA>.txt` auf beiden Maschinen, beide Hälften müssen BESTANDEN melden.
-2. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Silex, Vesper, Voltspire, Tarn Cyclone, Halo-9, Manta. Sextant (sechs Triebwerke) und Quartett (vier) zuletzt, dort zählt jedes Dreieck mehrfach. Muster: `block_d.py`, `khepra` (rund) und `bastion` (eckig) in `podCells3.ts`. Jeder neue Racer braucht eine eigene Düsenform, die vorhandenen sind vergeben.
-3. **Für jeden neuen Racer:** auf der CPU-Maschine `/root/bin/van_alles.sh <id> <ausgabe> <Testgruppen>` (misst Lager, Stützen, Hülle und Vergleichswerte, fährt dann die Gruppen). Dreiecke von Anfang an mitzählen.
-4. **[Issue 53](https://github.com/Cr0nFixXx/podracer/issues/53) lesen**, ob der Auftraggeber noch schwebende Teile sieht.
-5. **Bildrate mit Vanta, CODEX und Khepra als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
+1. **Pflichtprüfung auswerten:** `/tmp/halb_<SHA>.txt` auf beiden Maschinen, beide Hälften müssen BESTANDEN melden. Dann 3ZZQ bis 3ZZT abhaken und das Ergebnis in Issue 53 nachtragen.
+2. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Tarn Cyclone, Halo-9, Manta. Sextant (sechs Triebwerke) und Quartett (vier) zuletzt, dort zählt jedes Dreieck mehrfach. Muster in `block_d.py`: `khepra` (rund), `bastion` (eckig), `silex` (dreiseitig), `vesper` (flach), `volt` (offenes Gitter). Jeder neue Racer braucht eine eigene Düsenform.
+3. **Reihenfolge, die sich bewährt hat:** Teile schreiben, backen (`back7e.sh`), `bogen.sh`, dann `vier_messen.sh` mit den Gruppen Anbauteile, Ohne Karosserie, Beschriftung, Eigene Bauart, Schaden: every part, servos, Karosserie, Zellen, Fernstufe, Abgasstrahl.
+4. **Bildrate mit Vanta, CODEX, Khepra, Silex und Voltspire als eigenem Pod** auf „Ultra“ und „Hoch“. Vorher `lauf25.mjs` um die Wahl des Pods ergänzen (`podId` im Profil).
+5. **Issues lesen** (53 und neue mit „AN: Agent 7E“ oder „AN: Alle“).
 
 #### Neue Anweisungen vom User
 

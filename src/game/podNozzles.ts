@@ -41,7 +41,7 @@ export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** Nozzle of an older look (podClassics.ts). */
-const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 }, vortex: { style: 'swirl', finish: 0, n: 7 }, khepra: { style: 'jaws', finish: 5, turn: true }, bastion: { style: 'box', finish: 1 } };
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 }, vortex: { style: 'swirl', finish: 0, n: 7 }, khepra: { style: 'jaws', finish: 5, turn: true }, bastion: { style: 'box', finish: 1 }, silex: { style: 'claw', finish: 4, n: 3 }, vesper: { style: 'lobes', finish: 2, n: 5, turn: true }, volt: { style: 'cage', finish: 3, n: 9 } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
@@ -60,12 +60,12 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts
   cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
   halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
-  volt:    { style: 'cage',    finish: 3, n: 9 },         // rods and coils under tension
+  volt:    { style: 'delta',   finish: 3, n: 4 },         // four broad flaps behind its four fins, the exit is a square
   vanta:   { style: 'ejector', finish: 1, n: 7 },         // seven broad splinters stand clear of the barrel, the hot nozzle glows behind them
   codex:   { style: 'teeth',   finish: 4, n: 5 },         // five broad leaves, cut like the cover of a folder
-  vesper:  { style: 'lobes',   finish: 2, n: 5, turn: true },  // the evening star
+  vesper:  { style: 'gimbal',  finish: 2, n: 10 },        // behind a ball joint: the racer that changes its line fastest points its jet
   bastion: { style: 'kragen',  finish: 1, n: 8 },         // a heavy collar, eight short flaps as thick as its armour
-  silex:   { style: 'claw',    finish: 4, n: 3 },         // three blades of flint
+  silex:   { style: 'delta',   finish: 4, n: 3 },         // three broad flaps, the exit is a triangle like its body
   nautil:  { style: 'organ',   finish: 2, n: 9 },         // nine cans feed nine small pipes round the great one
   vortex:  { style: 'drall',   finish: 0, n: 11 },        // heat-blued flaps that wind, they close like an iris
   khepra:  { style: 'glieder', finish: 5, n: 12 },        // three wreaths of bronze, jointed like the casings in front of them

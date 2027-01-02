@@ -47,6 +47,16 @@ export class Cell {
   }
 }
 
+/** Rounded triangle (Silex): flat faces at 60, 180 and 300 degrees, corners on top and at 120 to both sides. Rows: station, distance of a face from the axis,
+ *  radius of the round form, share of the triangle. The same form as `Dreikant` in block_d.py. */
+export class DeltaCell extends Cell {
+  private tri: (z: number, o: number[]) => number[]; private q = [0, 0, 0];
+  constructor(rows: [number, number, number, number][]) { super(rows.map(([z, h, r, t]): CellRow => [z, mixN(r, h * 1.16, t), mixN(r, h * 1.16, t), 2])); this.tri = table(rows); }
+  r(phi: number, z: number) {
+    const [h, r, t] = this.tri(z, this.q); let s = 0; for (const f of [PI / 3, PI, -PI / 3]) s += Math.pow(max(0, cos(phi - f)), 1.61); return mixN(r, h * Math.pow(s, -1 / 1.61), t);
+  }
+}
+
 type Fn = (a: number) => number;
 const fn = (v: number | Fn): Fn => (typeof v === 'number' ? () => v : v);
 /** A field of the skin: middle, half width (rad), rear and front end (they may run along any line), `wide` = share of the width at a station. */
