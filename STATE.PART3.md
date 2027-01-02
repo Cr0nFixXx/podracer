@@ -129,7 +129,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZV
 
-**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV (`THIS`), zweiter Anlauf nach `bb83d9e`. Audit beider Racer, `tsc` und alle zuvor roten Gruppen grün. Die volle Pflichtprüfung läuft verteilt über `gates2.sh`.
+**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV (`61ef6cd`), zweiter Anlauf nach `bb83d9e`. Die GPU-Hälfte ist BESTANDEN (Modultests 5 bis 8, drei Builds, Netz). Die CPU-Hälfte (Modultests 1 bis 4, `tsc`, Audit, Strecken) ist offen: Die CPU-Maschine nahm ab 17:06 keine SSH-Verbindung mehr an (fremde Last 24 bis 26). Alle fünf zuvor roten Tests sind einzeln grün. Nach `61ef6cd` nur Bilder und Dokumente geändert, kein Code.
 
 - **Sitzung 43, FAIL von `bb83d9e`:** fünf Tests rot, alle an Tarn und Halo, Builds und die übrigen 636 grün. `Karosserie` (14 statt höchstens 13 Bleche, dazu kannte der Test nur eine Haut), `Lyss Halo-9` (erhabene Streifen auf den Ringsegmenten, 9 mm), `Klappen: one from the shelf` (180.352 Dreiecke, weil auch die innere Segelreihe ersetzt wurde), `Anbauteile` (Düsenverkleidung 7 rückte in den Klappenkranz, weil die Ruder am Düsenhals standen) und `Beschriftung` (Name auf einem Nietband). Behoben im Bauplan, neues Feld `own` an einer Klappe, zwei Testregeln um Ring plus Nadel erweitert.
 - **Sitzung 43, Falle:** Ruder dürfen nicht bis an den Düsenhals reichen (Tarn: hinten höchstens z -2,30 bei Triebwerksende -2,60), sonst weichen wählbare Düsen nach hinten aus. Und sie müssen steiler als 45 Grad stehen, sonst zählen sie als Höhenruder.
@@ -361,9 +361,9 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **Ergebnis der Pflichtprüfung für `THIS` lesen:** je Maschine `/tmp/halb_<SHA>.txt`, beide müssen HAELFTE BESTANDEN melden. Dann 3ZZU und 3ZZV abhaken.
+1. **CPU-Hälfte der Pflichtprüfung für `61ef6cd` lesen:** zuerst CPU-Maschine, sonst GPU-Maschine, jeweils `/tmp/halb_61ef6cd.txt` (die GPU-Hälfte liegt als `/root/halb_61ef6cd_gpu.txt`). Steht dort HAELFTE BESTANDEN: 3ZZU und 3ZZV abhaken, `61ef6cd` als Last Successful Commit eintragen, im Issue nachtragen. Sonst `bash /root/bin/gates2.sh 61ef6cd 0 3 8 rest` neu starten.
 2. **Urteil lesen:** [Issue 69](https://github.com/Cr0nFixXx/podracer/issues/69) (Silex, Vesper, Voltspire) und das Issue zu Tarn und Halo.
-3. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Manta (flach, Schlitzdüse, `hard.slot`), zuletzt Sextant (sechs Triebwerke) und Quartett (vier). Muster für flache Körper: `vesper`. Jeder neue Racer braucht eine eigene Düsenform.
+3. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Manta (flach, Schlitzdüse, `hard.slot`), zuletzt Sextant (sechs Triebwerke) und Quartett (vier). Ein Entwurf liegt ungebacken auf der GPU-Maschine in `/root/manta43` (sechs Querlamellen als Welle über den Rücken). Muster für flache Körper: `vesper`. Jeder neue Racer braucht eine eigene Düsenform.
 4. **Reihenfolge, die sich bewährt hat:** Teile schreiben, backen (`back43.sh`), `bogen.sh`, dann `vier_messen.sh`. Dreiecke früh prüfen: 96.000 auf „Hoch“, 600.000 auf „Ultra“.
 5. **Bildrate von Tarn und Halo messen:** `/root/bin/pods42.sh <SHA> ultra 0 10 11` auf der GPU-Maschine.
 
@@ -467,7 +467,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 02.01. 16:59 | 3ZZU, 3ZZV | `THIS` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | PENDING | `/tmp/halb_<SHA>.txt` je Maschine |
+| 02.01. 17:14 | 3ZZU, 3ZZV | `61ef6cd` | GPU-Hälfte von `gates2.sh` (Modultests 5 bis 8, `harness`, `web`, `build`, Netz) | PASS | HAELFTE BESTANDEN, 327 Prüfungen |
+| 02.01. 16:59 | 3ZZU, 3ZZV | `61ef6cd` | CPU-Hälfte von `gates2.sh` (Modultests 1 bis 4, `tsc`, Audit, Strecken, Netz) | PENDING | Maschine nicht erreichbar. Ersatzlauf auf der GPU-Maschine gestartet, Ergebnis dort in `/tmp/halb_61ef6cd.txt` |
 | 02.01. 16:58 | 3ZZU, 3ZZV | Arbeitsstand | Audit, `tsc`, alle zuvor roten Gruppen, dazu Lager, servos, refit, Ohne Karosserie, Fernstufe | PASS | keine Ausnahme |
 | 02.01. 16:30 | 3ZZU, 3ZZV | `bb83d9e` | alle Teile von `gates.sh`, verteilt (`gates2.sh`) | FAIL | fünf Tests, siehe CURRENT STEP. Audit aller Racer, Strecken, Netz, `tsc` und Builds grün |
 | 02.01. 16:23 | 3ZZU, 3ZZV | Arbeitsstand | Audit Tarn und Halo, `tsc`, Bilder (Werk, offen, nackt, „Hoch“, Gegner, Klassik) | PASS | erste Läufe FAIL in `Düsen`, `nozzle` und `Eigene Bauart` und bei den Dreiecken, alle behoben. Wiederholung der Gruppen am Speicher abgebrochen |
@@ -721,7 +722,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZU, 3ZZV: Ruder, Schild und Bleche des Tarn, innere Segel des Halo behalten ihre Form, `bb83d9e` nicht bestanden
+- `THIS` Stand der Pflichtprüfung für `61ef6cd`, Hangar- und Berichtsbilder neu
+- `61ef6cd` 3ZZU, 3ZZV: Ruder, Schild und Bleche des Tarn, innere Segel des Halo behalten ihre Form, `bb83d9e` nicht bestanden
 - `bb83d9e` 3ZZU, 3ZZV: Tarn Cyclone und Halo-9 neu, alte Entwürfe als „Klassik“, Bildrate der drei Racer davor
 - `892febf` Quittung für `9ae33a6`, Hangar- und Berichtsbilder neu
 - `9ae33a6` 3ZZT: Gitterflossen des Voltspire, Lager neu gemessen, `3640d70` nicht bestanden
