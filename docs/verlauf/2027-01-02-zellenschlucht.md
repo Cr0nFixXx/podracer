@@ -45,5 +45,5 @@ Die Galerien kosten mehr, weil man jetzt hinaussieht. Die langsamste der acht St
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Zwei neue Modultests (`Oovo IV: the tubes of the prison are canyons …`, `Oovo IV: canyon and galleries are built whole …`). Ein alter Test zählt jetzt drei statt acht freistehende Wabentürme, weil die Blöcke deren Plätze einnehmen.
 - **Gesehen:** rund 50 Standbilder, alle bei Tag in Ultra, dazu die ganze Runde in 16 Blicken.
 - **Nacht, Sturm, Splitscreen:** je ein bis drei Blicke, Bahn lesbar, im Splitscreen keine neu gebauten Shader (77,4 ms je Bild, Hoch).
-- **Ganze Runde im fertigen Spiel:** zweimal kein Ergebnis im Zeitlimit, der Rechner war ausgelastet. Keine Fehlermeldung, noch zu wiederholen.
+- **Ganze Runde im fertigen Spiel:** Drei Versuche ohne Ergebnis, auch mit 255 s Limit, ohne Fehlermeldung. Ob nur die Last auf dem gemeinsamen Rechner schuld ist oder der Autopilot im fertigen Spiel hängt, ist nicht geklärt. In der Rennsimulation der Pflichtprüfung kommen alle Strecken ins Ziel.
 - **Nicht geprüft:** eine RTX 4090. Geflogen ist sie noch kein Mensch.

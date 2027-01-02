@@ -317,7 +317,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Issues lesen, zuerst #67 (Urteil zu 2QH). Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
+**Jetzt:** Issues lesen, zuerst #67 (Urteil zu 2QH). Danach die ganze Runde auf `oovo` im fertigen Spiel klären (`/root/bin/s72/runde2.sh`, drei Versuche ohne Ergebnis, Ursache offen): `build/` der Sitzung 71 zum Vergleich fliegen lassen. Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -552,7 +552,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T04:51Z | 2QH, 2NZA | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs oovo 150 webgpu ultra next`, ganze Runde im fertigen Spiel (GPU-Sandbox) | FAIL | Kein Ergebnis im Zeitlimit von 150 s, keine Meldung. Neben anderer Last auf dem gemeinsamen Rechner. Wiederholen. |
+| 2027-01-02T04:51Z | 2QH, 2NZA | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs oovo 150 webgpu ultra next`, ganze Runde im fertigen Spiel (GPU-Sandbox) | FAIL | Kein Ergebnis im Zeitlimit von 150 s, keine Meldung. Drei Versuche ohne Ergebnis, auch mit 255 s Limit, ohne Fehlermeldung. Ob nur die Last auf dem gemeinsamen Rechner schuld ist oder der Autopilot im fertigen Spiel hängt, ist nicht geklärt. In der Rennsimulation der Pflichtprüfung kommen alle Strecken ins Ziel. |
 | 2027-01-02T04:47Z | 2QH, 2NZA, 2QG, 2RD, 2LZG, 2MX | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `s72/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 609 Modultests mit wartendem Testläufer, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T04:32Z | 2QH, 2NZA | Arbeitsbaum | `s72/t72.sh` mit wartendem Testläufer: alle vier asynchronen Tests, Oovo IV, Mustafar, Vulkane (CPU-Sandbox) | PASS | Erst danach committet. |
 | 2027-01-02T04:26Z | 2QH | `d7a506930f6b89dc1614faaafa6f2edd33d11511` | `s72/gates.sh` auf der CPU-Sandbox | FAIL | Testgruppe 2 von 8 abgestürzt: Kabel der Galeriedecke 2,5 m unter der festen Decke. Der Läufer wartete nicht auf asynchrone Tests, deshalb in Einzelläufen vorher grün. Netztest neben Bildproben in der Zeitgrenze, einzeln grün. |
