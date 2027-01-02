@@ -1,0 +1,182 @@
+HEAD 10840ae 02:44:02 Stufen=medium high ultra extreme Ansichten=chase cockpit Runden=8
+##### medium (engine=next&preset=medium) 02:44:04
+a load=25829ms {"texMs":3287,"trackMs":1656,"terrainMs":7216,"seaMs":0,"coverMs":727,"rockWaitMs":0,"rocksMs":1807,"totalMs":19684,"coverCount":35257,"lifeCount":44} {"init":280,"world":20214,"pods":1209}  WebGPU boonta/a calls=0 tris=0
+[32.0 s, 2 Meldungen]
+"EBENE podJets=1 preset=medium aa=fxaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren schritte=90 v=81.1 hotMax=1.000 lanceGainMax=1.000 jets=8 strahlen=12 Pod=aurora"
+[0.2 s, 2 Meldungen]
+## medium chase
+"AN cam=0 sichtbar=6 strahlen=12 mitLanze=2 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=82.15"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=12 aus=0 v=82.15"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 sichtbar=6 strahlen=12 lanceLenMax=20.59 v=82.15"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=12 aus=16 v=82.15"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## medium cockpit
+"AN cam=2 sichtbar=8 strahlen=16 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=83.16"
+[1.6 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=16 aus=0 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 sichtbar=8 strahlen=16 lanceLenMax=20.59 v=83.16"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=16 aus=16 v=83.16"
+[0.3 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 280 ms · world 20214 ms (textures 3287 ms, 8 photos, 0 from cache, 4 workers, jobs 261/327/331/367 ms) · pods 1209 ms
+info: [post] next: 150 Pipelines nach dem Aufwärmen (150 neu, 4101 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### high (engine=next&preset=high) 02:44:48
+a load=29843ms {"texMs":3245,"trackMs":1776,"terrainMs":6753,"seaMs":0,"coverMs":1035,"rockWaitMs":0,"rocksMs":2349,"totalMs":20459,"coverCount":50368,"lifeCount":59} {"init":281,"world":21018,"pods":1227}  WebGPU boonta/a calls=0 tris=0
+[36.8 s, 2 Meldungen]
+"EBENE podJets=2 preset=high aa=smaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren schritte=90 v=81.1 hotMax=1.000 lanceGainMax=1.000 jets=8 strahlen=20 Pod=aurora"
+[0.2 s, 2 Meldungen]
+## high chase
+"AN cam=0 sichtbar=8 strahlen=20 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=82.15"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=20 aus=0 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 sichtbar=8 strahlen=20 lanceLenMax=20.59 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=20 aus=20 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## high cockpit
+"AN cam=2 sichtbar=8 strahlen=20 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=83.16"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=20 aus=0 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 sichtbar=8 strahlen=20 lanceLenMax=20.59 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=20 aus=20 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 281 ms · world 21018 ms (textures 3245 ms, 8 photos, 0 from cache, 4 workers, jobs 286/348/385/388 ms) · pods 1227 ms
+info: [post] next: 247 Pipelines nach dem Aufwärmen (247 neu, 7288 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### ultra (engine=next&preset=ultra) 02:45:38
+a load=54216ms {"texMs":13416,"trackMs":2286,"terrainMs":11504,"seaMs":0,"coverMs":1180,"rockWaitMs":0,"rocksMs":4469,"totalMs":40226,"coverCount":57924,"lifeCount":95} {"init":287,"world":40773,"pods":4223}  WebGPU boonta/a calls=0 tris=0
+[61.4 s, 2 Meldungen]
+"EBENE podJets=2 preset=ultra aa=smaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren schritte=90 v=81.1 hotMax=1.000 lanceGainMax=1.000 jets=8 strahlen=18 Pod=aurora"
+[0.4 s, 2 Meldungen]
+## ultra chase
+"AN cam=0 sichtbar=8 strahlen=18 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=82.15"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=18 aus=0 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 sichtbar=8 strahlen=18 lanceLenMax=20.59 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=18 aus=18 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## ultra cockpit
+"AN cam=2 sichtbar=8 strahlen=18 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=83.16"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=18 aus=0 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 sichtbar=8 strahlen=18 lanceLenMax=20.59 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=18 aus=18 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 287 ms · world 40773 ms (textures 13416 ms, 8 photos, 0 from cache, 4 workers, jobs 723/718/735/767 ms) · pods 4223 ms
+info: [post] next: 234 Pipelines nach dem Aufwärmen (234 neu, 8903 ms)
+[0.0 s, 0 Meldungen]
+beendet
+##### extreme (engine=next&preset=extreme) 02:46:53
+a load=53371ms {"texMs":13462,"trackMs":2368,"terrainMs":11378,"seaMs":0,"coverMs":1167,"rockWaitMs":0,"rocksMs":4449,"totalMs":40137,"coverCount":57924,"lifeCount":95} {"init":329,"world":40683,"pods":4203}  WebGPU boonta/a calls=0 tris=0
+[60.7 s, 2 Meldungen]
+"EBENE podJets=2 preset=extreme aa=smaa Pod=aurora PodJets-Objekte=8"
+[0.0 s, 2 Meldungen]
+"gefahren schritte=90 v=81.1 hotMax=1.000 lanceGainMax=1.000 jets=8 strahlen=18 Pod=aurora"
+[0.4 s, 2 Meldungen]
+## extreme chase
+"AN cam=0 sichtbar=8 strahlen=18 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=82.15"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=18 aus=0 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=0 sichtbar=8 strahlen=18 lanceLenMax=20.59 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=0 strahlen=18 aus=18 v=82.15"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+## extreme cockpit
+"AN cam=2 sichtbar=8 strahlen=18 mitLanze=4 hotMax=1.000 lanceGainMax=1.000 lanceLenMax=20.59 v=83.16"
+[1.7 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=18 aus=0 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"AUS cam=2 sichtbar=8 strahlen=18 lanceLenMax=20.59 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+"NOCHMAL cam=2 strahlen=18 aus=18 v=83.16"
+[0.4 s, 2 Meldungen]
+ok
+[0.1 s, 2 Meldungen]
+info: [load] init 329 ms · world 40683 ms (textures 13462 ms, 8 photos, 0 from cache, 4 workers, jobs 740/771/809/972 ms) · pods 4203 ms
+info: [post] next: 235 Pipelines nach dem Aufwärmen (235 neu, 8126 ms)
+[0.0 s, 0 Meldungen]
+beendet
+FERTIG 02:48:05

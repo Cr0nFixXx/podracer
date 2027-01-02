@@ -1,0 +1,18 @@
+# 3D-2b-3-5e-3 (b), Lauf 1 (c5e3b.sh, erste Fassung) auf 10840ae, WebGPU, Radeon Pro VII
+# BEFUND: NICHT BELASTBAR. Das Paar ist nicht 'gleicher Zustand': im Cockpit bei high/ultra/extreme ist 'an' unscharf, 'aus' scharf
+# (zeitabhaengiger Effekt: 'an' = Update + 40 Bilder, 'aus' = weitere 40 Bilder). Geaendert 10-13 % = Unschaerfe, nicht die Lanze.
+# Nur medium cockpit (0,055 % geaendert) ist ein sauberes Paar. Die Zahlen unten belegen die Grenze NICHT.
+
+Stufe    Ansicht    an ganz  aus ganz    Zusatz |  an unten aus unten    Zusatz |  geaendert
+extreme  chase       0.9302    0.9092   +0.0211 |    0.0260    0.0059   +0.0202 |    12.886 %
+extreme  cockpit     0.4416    0.4331   +0.0086 |    0.0000    0.0031   -0.0031 |    10.274 %
+high     chase       0.8172    0.8229   -0.0058 |    0.0033    0.0016   +0.0017 |    10.320 %
+high     cockpit     0.5311    0.5204   +0.0107 |    0.0000    0.0002   -0.0002 |     9.419 %
+medium   chase       0.8071    0.8051   +0.0020 |    0.0011    0.0009   +0.0002 |    10.150 %
+medium   cockpit     0.5698    0.5637   +0.0061 |    0.0006    0.0006   +0.0000 |     0.055 %
+ultra    chase       0.8841    0.8823   +0.0018 |    0.0109    0.0034   +0.0074 |    12.743 %
+ultra    cockpit     0.4260    0.4284   -0.0024 |    0.0000    0.0028   -0.0028 |    10.347 %
+
+Groesster Zusatz: ganz +0.0211, unten +0.0202 Prozentpunkte (Grenze 0.5)
+
+Ergebnis: EINGEHALTEN
