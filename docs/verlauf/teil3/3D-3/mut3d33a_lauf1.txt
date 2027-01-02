@@ -1,0 +1,52 @@
+# Mutationen 3D-3-3a, Lauf 1 (CPU-Rechner, 6 Schalen, Baum 96ae955 plus die sieben Dateien dieses Schritts; Skript mut3d33a.py, Filter 'pods: 3D-3')
+ERKANNT   F01 Spieler und Gegner vertauscht (Faktor) | 5 unit check(s) FAILED, 17 passed.
+ERKANNT   F02 Gegnerfaktor nur 0,92 | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   F03 Gegnerfaktor nur 0,85 | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   F04 Spielerfaktor 0,92 | 5 unit check(s) FAILED, 17 passed.
+ERKANNT   F05 Reichweiten vertauscht | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   F06 Gegner mit Spielerreichweite | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   F07 Laenge ohne Last | 4 unit check(s) FAILED, 18 passed.
+ERKANNT   F08 Laenge: Schub und Boost vertauscht | 4 unit check(s) FAILED, 18 passed.
+ERKANNT   F09 Radius aus dem Schub | 4 unit check(s) FAILED, 18 passed.
+ERKANNT   F10 Gewicht: Hitze und Fahrt vertauscht | 5 unit check(s) FAILED, 17 passed.
+ERKANNT   F11 Gewicht: Schub und Boost vertauscht | 5 unit check(s) FAILED, 17 passed.
+ERKANNT   F12 Gewicht ohne Last | 6 unit check(s) FAILED, 16 passed.
+ERKANNT   F13 ohne Schutz fuer schlechten Abstand | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   F14 Abstand 0 gilt als schlecht | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   F15 Unendlich gilt als gut | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   F16 ohne Entfernungsfaktor | 4 unit check(s) FAILED, 18 passed.
+ERKANNT   F17 Laenge nicht geschrieben | 5 unit check(s) FAILED, 17 passed.
+ERKANNT   F18 Radius nicht geschrieben | 4 unit check(s) FAILED, 18 passed.
+ERKANNT   J01 Austritt bei 0 m statt 0,56 | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   J02 Austritt bei 0,5 m | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   J03 Abstand zur Achse statt zur Kamera | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   J04 Abstand zum Strahlaustritt | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   J05 Hitze und Fahrt vertauscht | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J06 Schub und Boost vertauscht | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J07 Schub 0 | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J08 Last aus dem Schub der Bank | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   J09 falsche Bank | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J10 Spieler und Gegner vertauscht | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J11 immer Spieler | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   J12 Gewicht 0 meldet auch | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J13 ohne Gewichtspruefung | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J14 Laenge und Radius vertauscht | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J15 Gewicht 1 gemeldet | 2 unit check(s) FAILED, 20 passed.
+ERKANNT   J16 Achse = Austritt | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   J17 Austritt des Strahls statt des Flimmerpunkts | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   J18 falscher Zeitstempel | 3 unit check(s) FAILED, 19 passed.
+ERKANNT   J19 das Spielfeld statt des eigenen | 4 unit check(s) FAILED, 18 passed.
+ERKANNT   J20 ausgeschaltet meldet trotzdem | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   J21 versteckter Pod meldet trotzdem | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   J22 Mittel- und Fernstufe melden trotzdem | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   J23 ausgefallenes Triebwerk meldet trotzdem | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P01 Spieler ohne hero | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P02 Gegner mit hero | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P03 Gegner schreibt keine Hitze | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P04 Spieler schreibt keine Hitze | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P05 Gegner: Fahrt mit Hoehe | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P06 Spieler: Fahrt mit Hoehe | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P07 Gegner gibt haze nicht zurueck | 1 unit check(s) FAILED, 21 passed.
+ERKANNT   P08 Spieler gibt haze nicht zurueck | 1 unit check(s) FAILED, 21 passed.
+
+Ergebnis: 49 von 49 erkannt, keine Ueberlebenden, keine Anker-Fehler.

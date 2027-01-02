@@ -123,6 +123,8 @@ export interface PodVisual {
   nearStage: () => boolean;
   /** 3D-2b-3-3b-2: the damage look of the two engine sides for the raymarched jets (index 0 = left, 1 = right), written by `update` with the values of the old flames: the hero's `sp`, a rival's sputter and weakening (near stage only); 1 = undamaged. Read by podJets.ts. */
   jetDamage: JetDamage;
+  /** 3D-3-3a: what the heat haze feed of podJets.ts reads: `hero` (the player's pod: scale 1, reach 55 m; a rival: 0.885, 82 m), and `heat` and `speed` (m/s, horizontal) as the last `update` got them. Nothing else writes it. */
+  haze: { hero: boolean; heat: number; speed: number };
   /** the place where Bruchteil `i` sat, in body space (debris and sparks start there; to the world with `bodyToWorld` of the physics pose) */
   partBody: (i: number, out: THREE.Vector3) => THREE.Vector3;
   fragments: ReturnType<typeof fragmentSource>;
@@ -242,6 +244,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const hiders: Hider[] = []; // meshes that carry Bruchteile
     const sootMeshes: { m: THREE.Mesh; where: 'cockpit' | number }[] = []; // hull meshes: soot per mesh (userData.scorch)
     const plumes: { m: THREE.Mesh; side: number }[] = [];                  // one merged plume mesh per engine side (userData.power)
+    const haze = { hero: false, heat: 0, speed: 0 };                         // 3D-3-3a: what the heat haze feed of podJets.ts reads (written at the start of `update`)
     const jetDamage = newJetDamage();                                        // 3D-2b-3-3b-2: what the damage look of the nets is, for the raymarched jets (written below, near stage)
     const addBuckets = (buckets: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, where: 'cockpit' | number) => {
       for (const [k, mg] of buckets) {
@@ -334,6 +337,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     };
     // rivals: nozzle petals contract progressively with throttle and boost. `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
     const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, heat = 0, driver?: Driver) => {
+      haze.heat = heat; haze.speed = driver?.vel ? Math.hypot(driver.vel.x, driver.vel.z) : 0; // 3D-3-3a: the same two inputs the old haze reads (`pod.heat` and the horizontal speed)
       const dtR = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
       const sp = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boost, driver?.input?.brake ?? 0, airbrake, left, right, driver?.slideK ?? 0, 0.78);
       if (nearGrp.visible) {
@@ -388,7 +392,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
     const exhaustWorld = bindExhaust(A, body, engines, nearGrp, drive.aim);
-    return { group, body, engines, drive, lamps, jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [], exhaustJet: A.exhaustJet, plumes: plumes.map(p => p.m), nearStage: () => nearGrp.visible, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { group, body, engines, drive, lamps, jetDamage, haze, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames: [], exhaustJet: A.exhaustJet, plumes: plumes.map(p => p.m), nearStage: () => nearGrp.visible, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -559,6 +563,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const wear = newWear(), look = wearLook(wear);
   const dustTint = new THREE.Color(); // 3B-4: the colour of the dust now (the world's, the storm's), written in `update`
   const qFlap = new THREE.Quaternion(), qDroop = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
+  const haze = { hero: true, heat: 0, speed: 0 }; // 3D-3-3a: what the heat haze feed of podJets.ts reads (written at the start of `update`)
   const jetDamage = newJetDamage(); // 3D-2b-3-3b-2: the damage look of both sides for the raymarched jets (written in `update` from spL and spR)
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, bank: DriveRig['left'], sputter: number) => {
@@ -568,6 +573,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     u.uPhase?.value.copy(bank.phase);
   };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
+    haze.heat = heat; haze.speed = driver?.vel ? Math.hypot(driver.vel.x, driver.vel.z) : 0; // 3D-3-3a: the same two inputs the old haze reads (`pod.heat` and the horizontal speed)
     podSharedTime.value = t;
     animate(t, throttle, boost, airbrake, driver);
     floatStack?.(t);
@@ -700,5 +706,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, lamps, jetDamage, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet: A.exhaustJet, plumes: [], nearStage: () => true, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
+  return { group, body, engines, drive, lamps, jetDamage, haze, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, flames, exhaustJet: A.exhaustJet, plumes: [], nearStage: () => true, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, wear, dispose };
 }

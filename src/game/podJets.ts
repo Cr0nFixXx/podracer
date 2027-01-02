@@ -12,6 +12,7 @@
 //    gets its own jet.
 //  - `depth`: the march ends at the depth of the opaque scene (3D-2b-3-2). All volumes of one pod share ONE depth node: every node instance copies the framebuffer once per render(), so one node means one copy for every engine of the pod.
 //    (What that copy costs in the game is measured in 3D-2b-3-4, first in the cockpit camera.)
+//  - 3D-3-3a: the same `update` reports every live engine of the near stage to the heat haze field (`HEAT.put`, render/heat.ts; numbers from `hazeFeed`, podHaze.ts). Nothing reads the slots yet (`HEAT.mode` 0), so no picture changes.
 //  - The damage look (3D-2b-3-3b-2): the old flames flicker and weaken below 15 % / 35 % health (the hero's cones with `sp`, a rival's nets with `power`, `reach`, `sputter`). `pod.update` writes the same factors per engine side
 //    into `pod.jetDamage` (hero and rival one way); after `jetSpec` this module applies them with `jetDamaged` (the plume gets shorter, its core with it, and dimmer). Undamaged = 1 and 1 = the spec untouched, bit for bit.
 //    Read AFTER `pod.update`, like the visibility of the cones. A rival writes them in the near stage only (the jets are shown there only).
@@ -22,6 +23,8 @@ import { jetDamaged, jetSpec, newJetSpec, type JetSpec } from './podJet';
 import { podLayout } from './podLayouts';
 import type { PodDef } from './data';
 import type { PodVisual } from './podModel';
+import { hazeFeed, newHazeFeed } from './podHaze';
+import { HEAT, type HeatField } from './render/heat';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -48,6 +51,11 @@ export class PodJets {
   readonly depthNode: unknown;
   /** OFF by default. While off, `update` does nothing and the volumes are hidden. */
   enabled = false;
+  /** 3D-3-3a: the field the engines report their heat haze to (the game: `HEAT`; a test passes a field of its own). Nothing reads the slots before 3D-3-3b. */
+  heat: HeatField = HEAT;
+  private readonly hzO = new THREE.Vector3();
+  private readonly hzA = new THREE.Vector3();
+  private readonly feed = newHazeFeed();
 
   constructor(private readonly pod: PodVisual, def: PodDef, opts: PodJetsOptions = {}) {
     const layout = podLayout(def);
@@ -96,6 +104,11 @@ export class PodJets {
       jetSpec(i.style as Parameters<typeof jetSpec>[0], i.radius, throttle, boost, pod.drive.bank(j.side).pinch, i.spec);
       jetDamaged(i.spec, pod.jetDamage.length[j.side < 0 ? 0 : 1], pod.jetDamage.glow[j.side < 0 ? 0 : 1]); // 3D-2b-3-3b-2: the damage look of this engine side (shorter and weaker, sputtering), written by pod.update
       j.vol.set(i.exit, i.axis, i.spec, i.start, this.color, Math.min(1, 0.35 * throttle + 0.65 * boost), clock);
+      // 3D-3-3a: the heat haze of this engine: the point and weight of the old screen-space haze (Game.ts `emitPod`: exit 0.56 m behind the nozzle), the axis from the same call; a slot only for a live engine in the near stage with a weight above 0
+      pod.exhaustWorld(j.engine, clock, this.hzO, this.hzA, 0.56);
+      const dist = this.hzO.distanceTo(this.heat.camPos.value); // the camera of the frame before (`HEAT.update` writes it in 3D-3-3b): one frame late
+      const f = hazeFeed(throttle, boost, pod.haze.heat, pod.haze.speed, pod.drive.bank(j.side).load, dist, pod.haze.hero, this.feed);
+      if (f.w > 0) this.heat.put(clock, dist, this.hzO, this.hzA, f.len, f.radius, f.w);
     }
   }
 

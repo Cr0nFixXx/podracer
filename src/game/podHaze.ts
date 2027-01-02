@@ -50,6 +50,25 @@ export function hazeSlotWeight(gain: number, load: number, fade: number): number
   return Math.min(HAZE.gainCap, fin(gain) * clamp(load, 0, 1)) * clamp(fade, 0, 1);
 }
 
+/** Was ein Triebwerk an die Slots meldet (3D-3-3a): Laenge und Radius der Heissluft und das Gewicht des Slots. */
+export interface HazeFeed { len: number; radius: number; w: number }
+export const newHazeFeed = (): HazeFeed => ({ len: 0, radius: 0, w: 0 });
+
+/**
+ * 3D-3-3a: die Speisung eines Triebwerks aus den Bausteinen von oben, dieselben Formeln wie der alte Pfad (`Game.ts` `emitPod`), ohne Speicheranforderung (`out` wird beschrieben).
+ * `hero` (der Spieler): Faktor 1 und Reichweite 55 m; ein Gegner: Faktor 0,885 (Mittel aus 0,92 und 0,85, der alte Pfad gibt dem naechsten 0,92 und dem zweiten 0,85, hier bekommt
+ * jeder nach Abstand einen Slot) und Reichweite 82 m. `dist` = Abstand des Austritts zur Kamera, `load` = Last der Triebwerksbank, `speed` = Fahrt (m/s, waagerecht).
+ * Ein Abstand, der keine Zahl, negativ oder unendlich ist, ergibt Gewicht 0 (`hazeFade` selbst wuerde ihn als 0 m lesen, also als Fade 1: hier nicht; `HeatField.put` weist ihn ohnehin ab).
+ */
+export function hazeFeed(throttle: number, boost: number, heat: number, speed: number, load: number, dist: number, hero: boolean, out: HazeFeed = newHazeFeed()): HazeFeed {
+  const scale = hero ? 1 : (HAZE.scaleRival1 + HAZE.scaleRival2) / 2;
+  const reach = hero ? HAZE.reachHero : HAZE.reachRival;
+  out.len = hazeLen(throttle, boost, load);
+  out.radius = hazeRadius(boost);
+  out.w = hazeSlotWeight(hazeGain(throttle, boost, heat, speed, scale), load, dist >= 0 && dist < Infinity ? hazeFade(dist, reach) : 0);
+  return out;
+}
+
 /** Querprofil: 1 in der Mitte, 0 ab `edgeTo`, `q2` = (Abstand zur Achse / wirksamer Radius) zum Quadrat. */
 export function hazeProfile(q2: number): number { return 1 - smooth(HAZE.edgeFrom, HAZE.edgeTo, Math.max(0, fin(q2))); }
 

@@ -4,7 +4,7 @@
 //  (2) the SOURCE of `heatRefract` is the twin, step by step and in the same order (`hazeAt`), every number of the table comes from `HAZE` and none is copied as a literal,
 //      there is no texture of its own (only `textureLoad`), no normal, the control (no haze, strength 0) returns `clamp(uvS)` and nothing else writes the result.
 // The picture itself (A1 to A3 of the plan) is judged in 3D-3-3 on the graphics card. `shaderlimits.ts` writes the shader on a device made of paper (through `podMaterialList`, entry `pod Hitzeflimmern`).
-// After 3D-3-3 the importer check in (3) changes: then `render/grade.ts` imports heat.ts too.
+// 3D-3-3a: podJets.ts imports heat.ts too (the feed, `HEAT.put`); after 3D-3-3b the importer check in (3) changes again: then `render/grade.ts` reads the slots.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three/webgpu';
 import { HAZE } from '../../src/game/podHaze';
@@ -121,9 +121,15 @@ export function heatTests({ test, ok, eq }: Bench) {
     ok(body.includes('zFume=bestT.mul(dView.z.negate())'), 'the depth of the haze along the original ray is t times -viewZ of the direction');
   });
 
-  test('pods: 3D-3-2 not connected to the game yet (only the CI list imports it), builds a material in node, and adds no texture to the pass', () => {
+  test('pods: 3D-3-2 the game only FEEDS the field (podJets.ts, 3D-3-3a), nothing reads the slots yet (only the CI list uses the shader), builds a material in node, and adds no texture to the pass', () => {
     const users = walk('src').filter((f) => f !== 'src/game/render/heat.ts' && /from '(\.\/|\.\.\/|\.\/render\/)?(render\/)?heat'/.test(readFileSync(f, 'utf8')));
-    eq(users, ['src/game/podMaterialList.ts'], 'only the CI list podMaterialList.ts imports render/heat (3D-3-3 connects grade.ts and changes this line):');
+    eq(users, ['src/game/podJets.ts', 'src/game/podMaterialList.ts'], 'render/heat is imported by podJets.ts (the feed, 3D-3-3a) and the CI list podMaterialList.ts, by nobody else (3D-3-3b adds grade.ts and changes this line):');
+    // the promise of 3D-3-3a: nothing READS the slots (no shader call, no `HEAT.update`, no uniform of a slot) outside heat.ts itself; comments do not count. The CI list only builds the stand-in material.
+    const code = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const readers = walk('src').filter((f) => f !== 'src/game/render/heat.ts' && /heatRefract|HEAT\.update|\.oLen\b|\.aRad\b|\.wPh\b|\.camWorld\b|\.projInv\b/.test(code(f)));
+    eq(readers, [], 'nobody reads the slots or calls the shader outside heat.ts (no grade.ts, no Game.ts, no podJets.ts):');
+    ok(/heatTestMaterial/.test(code('src/game/podMaterialList.ts')), 'the CI list reaches the shader only through the stand-in material heatTestMaterial');
+    eq(HEAT.mode, 0, 'the mode stays 0 (the old haze) until 3D-3-3b:');
     const m = heatTestMaterial() as unknown as { isMaterial?: boolean; colorNode?: unknown };
     ok(m.isMaterial === true && !!m.colorNode, 'heatTestMaterial is a node material with a colour node');
     const src = readFileSync('src/game/render/heat.ts', 'utf8');
