@@ -1,0 +1,141 @@
+# heatprobe: 96ae955, 2027-01-02 15:59:11 UTC, arena-gpu-sandbox-pve02-02
+
+######## ?only=1,2,3,4
+n Slots 4 | nonFinite 0 | gpuShifted 14400 cpuWeighted 14400 both 14400 gpuOnly 0 cpuOnlyStrong 0 | maxShift 0.00219
+zentrale Pixel 292 Abweichung 0 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   0.01 0.05 461 1 0.001427 0.24
+   0.05 0.2 3137 1 0.001456 0.23
+   0.2 0.5 5156 1 0.001396 0.32
+   0.5 1 4542 1 0.001251 0.41
+   1 1.19 1104 1 0.000924 0.44
+Muster: {'displacedOntoWall': 3325, 'skyPixelDisplacedOntoWall': 0, 'compared': 13201, 'guardedPixels': 0, 'guardCancelled': 0, 'errGuardedMax': None, 'errMean': 5e-05, 'errP50': 3e-05, 'errP99': 0.00038, 'errMax': 0.00216, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.234
+
+######## ?only=1
+n Slots 1 | nonFinite 0 | gpuShifted 2025 cpuWeighted 2030 both 2025 gpuOnly 0 cpuOnlyStrong 0 | maxShift 0.00192
+zentrale Pixel 292 Abweichung 1 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 25 0.8 0.001344 0.27
+   0.001 0.01 68 1 0.001394 0.25
+   0.01 0.05 139 1 0.001277 0.34
+   0.05 0.2 303 1 0.001312 0.36
+   0.2 0.5 569 1 0.001313 0.38
+   0.5 1 926 1 0.001334 0.34
+Muster: {'displacedOntoWall': 1762, 'skyPixelDisplacedOntoWall': 0, 'compared': 1762, 'guardedPixels': 0, 'guardCancelled': 0, 'errGuardedMax': None, 'errMean': 8e-05, 'errP50': 4e-05, 'errP99': 0.00067, 'errMax': 0.00164, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.234
+
+######## ?only=2
+n Slots 1 | nonFinite 0 | gpuShifted 1 cpuWeighted 1 both 1 gpuOnly 0 cpuOnlyStrong 0 | maxShift 0.0
+zentrale Pixel 292 Abweichung 0 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 1 1 0.0005589 None
+Muster: {'displacedOntoWall': 0, 'skyPixelDisplacedOntoWall': 0, 'compared': 0, 'guardedPixels': 0, 'guardCancelled': 0, 'errGuardedMax': None, 'errMean': None, 'errP50': None, 'errP99': None, 'errMax': None, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.234
+
+######## ?only=3
+n Slots 1 | nonFinite 0 | gpuShifted 1068 cpuWeighted 1074 both 1068 gpuOnly 0 cpuOnlyStrong 0 | maxShift 0.00214
+zentrale Pixel 292 Abweichung 0 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 10 0.4 0.001256 0.34
+   0.001 0.01 41 1 0.001273 0.37
+   0.01 0.05 75 1 0.001272 0.38
+   0.05 0.2 150 1 0.00127 0.39
+   0.2 0.5 255 1 0.001263 0.4
+   0.5 1 536 1 0.001268 0.38
+   1 1.19 7 1 0.001343 0.25
+Muster: {'displacedOntoWall': 0, 'skyPixelDisplacedOntoWall': 0, 'compared': 948, 'guardedPixels': 0, 'guardCancelled': 0, 'errGuardedMax': None, 'errMean': 0.00021, 'errP50': 6e-05, 'errP99': 0.00203, 'errMax': 0.00465, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.234
+
+######## ?only=4
+n Slots 1 | nonFinite 0 | gpuShifted 14400 cpuWeighted 14400 both 14400 gpuOnly 0 cpuOnlyStrong 0 | maxShift 0.00144
+zentrale Pixel 292 Abweichung 0 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   0.01 0.05 496 1 0.001413 0.24
+   0.05 0.2 3632 1 0.001425 0.23
+   0.2 0.5 6276 1 0.001336 0.33
+   0.5 1 3996 1 0.001312 0.37
+Muster: {'displacedOntoWall': 3292, 'skyPixelDisplacedOntoWall': 0, 'compared': 13168, 'guardedPixels': 0, 'guardCancelled': 0, 'errGuardedMax': None, 'errMean': 5e-05, 'errP50': 3e-05, 'errP99': 0.00031, 'errMax': 0.00059, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.234
+
+######## ?only=1,2,3,4,5&w=1920
+n Slots 5 | nonFinite 0 | gpuShifted 2073584 cpuWeighted 2073600 both 2073584 gpuOnly 0 cpuOnlyStrong 16 | maxShift 0.00228
+zentrale Pixel 41688 Abweichung 0 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   0.01 0.05 66904 1 0.001418 0.25
+   0.05 0.2 451492 1 0.001453 0.23
+   0.2 0.5 743641 1 0.001395 0.32
+   0.5 1 641448 1 0.00124 0.41
+   1 1.19 170115 1 0.000928 0.44
+Muster: {'displacedOntoWall': 501805, 'skyPixelDisplacedOntoWall': 0, 'compared': 1998261, 'guardedPixels': 0, 'guardCancelled': 0, 'errGuardedMax': None, 'errMean': 6e-05, 'errP50': 3e-05, 'errP99': 0.00039, 'errMax': 0.10128, 'over002': 62, 'over01': 1}
+   Ausreisser {'col': 1423, 'row': 263, 'keep': 1, 'sum': 1.398, 'gpu': [0.7923, -0.4817], 'js': [0.7991, -0.5034], 'err': 0.0228}
+   Ausreisser {'col': 1422, 'row': 264, 'keep': 1, 'sum': 1.398, 'gpu': [0.3815, -0.3207], 'js': [0.4273, -0.3634], 'err': 0.0626}
+   Ausreisser {'col': 1420, 'row': 266, 'keep': 1, 'sum': 1.398, 'gpu': [-0.9006, -0.0145], 'js': [-0.8788, -0.027], 'err': 0.025}
+   Ausreisser {'col': 1419, 'row': 267, 'keep': 1, 'sum': 1.398, 'gpu': [-1.26, 0.1566], 'js': [-1.2367, 0.1356], 'err': 0.0314}
+   Ausreisser {'col': 1410, 'row': 276, 'keep': 1, 'sum': 1.396, 'gpu': [1.0664, -0.587], 'js': [1.0355, -0.5802], 'err': 0.0317}
+   Ausreisser {'col': 1407, 'row': 279, 'keep': 1, 'sum': 1.395, 'gpu': [-0.1649, -0.4828], 'js': [-0.1215, -0.5043], 'err': 0.0485}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.234
+
+######## ?only=5&w=1920&t=0.3
+n Slots 1 | nonFinite 0 | gpuShifted 22978 cpuWeighted 23131 both 22978 gpuOnly 0 cpuOnlyStrong 37 | maxShift 0.00154
+zentrale Pixel 41688 Abweichung 71 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 342 0.667 0.001494 0.32
+   0.001 0.01 865 0.997 0.001425 0.36
+   0.01 0.05 1723 1 0.001404 0.37
+   0.05 0.2 3909 1 0.001412 0.37
+   0.2 0.5 11029 0.999 0.001377 0.38
+   0.5 1 5263 0.994 0.001336 0.37
+Muster: {'displacedOntoWall': 36, 'skyPixelDisplacedOntoWall': 36, 'compared': 20201, 'guardedPixels': 36, 'guardCancelled': 36, 'errGuardedMax': 0, 'errMean': 0.0001, 'errP50': 6e-05, 'errP99': 0.00054, 'errMax': 0.00427, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 0.3
+
+######## ?only=5&w=1920&t=1.7
+n Slots 1 | nonFinite 0 | gpuShifted 22996 cpuWeighted 23131 both 22996 gpuOnly 0 cpuOnlyStrong 28 | maxShift 0.00163
+zentrale Pixel 41688 Abweichung 58 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 342 0.69 0.001424 0.28
+   0.001 0.01 865 0.999 0.001325 0.32
+   0.01 0.05 1723 1 0.001338 0.33
+   0.05 0.2 3909 1 0.001326 0.33
+   0.2 0.5 11029 1 0.001312 0.36
+   0.5 1 5263 0.995 0.001339 0.37
+Muster: {'displacedOntoWall': 28, 'skyPixelDisplacedOntoWall': 28, 'compared': 20201, 'guardedPixels': 28, 'guardCancelled': 28, 'errGuardedMax': 0, 'errMean': 0.0001, 'errP50': 6e-05, 'errP99': 0.00051, 'errMax': 0.00455, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 1.7
+
+######## ?only=5&w=1920&t=2.6
+n Slots 1 | nonFinite 0 | gpuShifted 22919 cpuWeighted 23131 both 22919 gpuOnly 0 cpuOnlyStrong 93 | maxShift 0.00159
+zentrale Pixel 41688 Abweichung 129 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 342 0.655 0.001376 0.35
+   0.001 0.01 865 0.998 0.001316 0.37
+   0.01 0.05 1723 1 0.001299 0.38
+   0.05 0.2 3909 1 0.001296 0.39
+   0.2 0.5 11029 0.999 0.001285 0.39
+   0.5 1 5263 0.986 0.001292 0.42
+Muster: {'displacedOntoWall': 92, 'skyPixelDisplacedOntoWall': 92, 'compared': 20201, 'guardedPixels': 92, 'guardCancelled': 92, 'errGuardedMax': 0, 'errMean': 9e-05, 'errP50': 6e-05, 'errP99': 0.00051, 'errMax': 0.00307, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 2.6
+
+######## ?only=5&w=1920&t=5.1
+n Slots 1 | nonFinite 0 | gpuShifted 23002 cpuWeighted 23131 both 23002 gpuOnly 0 cpuOnlyStrong 4 | maxShift 0.00136
+zentrale Pixel 41688 Abweichung 36 | Kontrollen {'strength0_nonzero': 0, 'emptyFrame_nonzero': 0}
+Gewichtsklassen (von, bis, n, Anteil verschoben, mittleres |shift|/Gewicht, cv):
+   1e-05 0.001 342 0.635 0.001308 0.37
+   0.001 0.01 865 0.999 0.001169 0.41
+   0.01 0.05 1723 1 0.001184 0.42
+   0.05 0.2 3909 1 0.001179 0.43
+   0.2 0.5 11029 1 0.001208 0.43
+   0.5 1 5263 0.999 0.001312 0.38
+Muster: {'displacedOntoWall': 3, 'skyPixelDisplacedOntoWall': 3, 'compared': 20201, 'guardedPixels': 3, 'guardCancelled': 3, 'errGuardedMax': 0, 'errMean': 0.0001, 'errP50': 6e-05, 'errP99': 0.00052, 'errMax': 0.00357, 'over002': 0, 'over01': 0}
+Konsole: Konsole/Seitenfehler: keine
+   t = 5.1
+
+# fertig 15:59:37 UTC
