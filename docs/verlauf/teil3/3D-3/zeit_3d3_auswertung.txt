@@ -1,0 +1,13 @@
+Kosten des heutigen Hitzeflimmerns im Verfolger, WebGPU, Radeon Pro VII (Median je Bild ueber 40 Bilder), Rauschband 0.13 ms
+
+Stufe high: Laeufe je Modus {'none': 2, 'off': 2, 'on': 2}, Aufloesung Bildschirm, Dreiecke ?
+Durchgang                          on        off       none |    on-off  off-none | Urteil
+Hauptbild                   10.881 ms   8.099 ms  13.762 ms |   +2.782    -5.664 | im Rauschen (Streuung im Paar 5.27)
+SSR / Trace                  2.431 ms   1.826 ms   4.331 ms |   +0.605    -2.505 | UNERKLAERLICH GROSS (Streuung im Paar 1.13)
+RTT                          1.345 ms   1.030 ms   1.135 ms |   +0.315    -0.105 | im Rauschen (Streuung im Paar 0.65)
+Vorpass                      5.981 ms   4.471 ms   6.093 ms |   +1.510    -1.622 | im Rauschen (Streuung im Paar 2.98)
+TRAA                         0.192 ms   0.150 ms   0.150 ms |   +0.041    +0.000 | im Rauschen (Streuung im Paar 0.08)
+Render Pipeline              0.062 ms   0.045 ms   0.054 ms |   +0.017    -0.008 | im Rauschen (Streuung im Paar 0.03)
+SUMME aller Durchgaenge     21.752 ms  16.289 ms  26.336 ms |   +5.463   -10.047 | Streuung der Summe im Paar 10.48 ms
+  -> Kosten des Flimmerns heute (on - none): -4.584 ms (Summe aller Durchgaenge), davon Schleife ohne Wirkung (off - none): -10.047 ms
+GRADE-DURCHGANG Render Pipeline  on 0.062 ms  off 0.045 ms  none 0.054 ms | on-none +0.009 (im Rauschen), off-none -0.008 (im Rauschen) | Streuung im Paar 0.030 ms, Schwelle 0.046 ms
