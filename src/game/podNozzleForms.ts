@@ -25,6 +25,8 @@ export type NozzleForm =
   | 'kragen'  // a heavy collar and n short, thick flaps, two jacks each
   | 'delta'   // n broad flaps, round at the hinge and flat at the end: the exit is a triangle (n = 3) or a square (n = 4), a slim sliding seal in every corner
   | 'gimbal'  // n flaps behind a ball joint: two shells of a sphere, the whole nozzle can swing
+  | 'kranz'   // n slim flaps inside a free ring wing on long struts, copper round the ring
+  | 'falten'  // n broad flaps, between two of them a seal in pleats like a bellows: it folds as the nozzle closes
   | 'glieder' // three wreaths of short flaps pushed into each other (n, n-1, n-2), every one narrower than the one before
   // n flat flaps hinged on the barrel, seals under their joints, a throat inside that narrows and opens again. All four breathe with the thrust
   | 'jet'     // broad flaps, worked by rods from a ring outside
@@ -349,6 +351,39 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
       s.add(rbox(R0 * 0.17, R0 * 0.13, R0 * 0.20, 0.008), DARK, rest, turned(0, c - HALF, cos(c) * B * 1.02, sin(c) * B * 1.02, s.zH - t0 + R0 * 0.18)); s.pipe([at(B * 1.06, t0 - R0 * 0.10), at(B * 1.04, t0 + R0 * 0.20)], R0 * 0.034, DARK, rest, 8); s.pipe([at(B * 1.04, t0 + R0 * 0.20), at(r0 * 1.07, from + R0 * 0.02)], R0 * 0.019, CHROME, rest, 7);
     }
     for (let i = 0; i < n; i++) { const c = HALF + i / n * TAU, q = mix(r0, r1, 0.5) * cos(PI / n * 0.94) + th * 1.6, move = s.swing(cos(c), sin(c), sw, L, from); s.pipe([V(cos(c) * r0 * 1.06, sin(c) * r0 * 1.06, s.zH - from), V(cos(c) * q, sin(c) * q, s.zH - from - L * 0.5)], R0 * 0.014, CHROME, move, 6); }
+  },
+  kranz(s, n) {
+    const { rH } = s, W = min(s.open * 0.96, rH * 1.50), R0 = min(W * 0.76, rH * 1.04), L = R0 * 1.62, R1 = R0 * 0.70, th = R0 * 0.042, sw = R0 * 0.09, t0 = L * 0.50, c = L * 0.60, rest = s.still(L * 3);
+    s.flaps({ n, r0: R0, r1: R1, L, sw, th, belly: 0.045, rib: 0.30, point: 0.05 }); s.throat(n, rH * 0.94, R0 * 0.50, R1 - th * 1.35, L * 0.36, L * 0.84, sw); s.burner(5, [0.34, 0.70]); spindle(s, rH * 0.18, -0.04, L * 0.34);
+    const foil = (k: number) => 2.6 * (0.2969 * sqrt(k) - 0.126 * k - 0.3516 * k * k + 0.2843 * k ** 3 - 0.1036 * k ** 4);
+    s.patch(s.lod(18, 30, 60, 76), s.lod(6, 10, 20, 28), true, (u, v) => { const k = 0.5 * (1 - cos(TAU * v)), h = W * 0.115 * foil(k) * (v < 0.5 ? 1 : -0.8), a = u * TAU, q = W * 0.955 + h; return [cos(a) * q, sin(a) * q, s.zH - t0 - c * k]; }, SKIN, rest);
+    s.wall({ r: (_a, v) => R0 * (1.10 - 0.03 * v), t: (_a, v) => R0 * mix(-0.20, 0.05, v), th: th * 1.4, na: s.lod(14, 24, 48, 60), nv: s.lod(1, 1, 2, 3), move: rest }); if (s.q < 2) return;
+    for (const v of [0.34, 0.52, 0.70]) s.hoop(W * (0.99 + 0.045 * sin(PI * v)), t0 + c * v, R0 * 0.018, COPPER, rest);
+    for (let i = 0; i < 6; i++) { // long struts carry the ring, the flaps move freely inside it
+      const a = HALF + (i + 0.5) / 6 * TAU, p = (q: number, t: number) => V(cos(a) * q, sin(a) * q, s.zH - t); s.pipe([p(R0 * 1.08, -R0 * 0.14), p(R0 * 1.16, L * 0.16), p(W * 0.965, t0 + c * 0.22)], R0 * 0.030, CHROME, rest, 8);
+      if (s.q >= 3) { s.add(rbox(R0 * 0.13, R0 * 0.07, c * 0.30, 0.004), DARK, rest, turned(0, a - HALF, cos(a) * W * 0.95, sin(a) * W * 0.95, s.zH - t0 - c * 0.28)); s.add(rbox(R0 * 0.12, R0 * 0.08, R0 * 0.14, 0.004), DARK, rest, turned(0, a - HALF, cos(a) * R0 * 1.09, sin(a) * R0 * 1.09, s.zH + R0 * 0.10)); }
+    }
+  },
+  falten(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.97, rH * 1.16), L = R0 * 1.20, R1 = R0 * 0.95, th = R0 * 0.044, sw = R0 * 0.11, wide = PI / n, k = 4, rest = s.still(L * 3);
+    s.rings.push({ x: 0, y: 0, r: R0 });
+    const R = (v: number) => mix(R0, R1, v) + R0 * 0.055 * sin(PI * v), half = (v: number) => wide * mix(0.66, 0.50, ease(v)), fold = (u: number) => 1 - abs((u * k) % 1 * 2 - 1);
+    for (let i = 0; i < n; i++) {
+      const c = -HALF + i / n * TAU, e = c + wide, move = s.swing(cos(c), sin(c), sw, L), bend = s.swing(cos(e), sin(e), sw * 0.86, L);
+      // a flap, drawn down to a tip like the scoops in front of it
+      s.wall({ arc: v => [c - half(v), c + half(v)], r: (_a, v) => R(v), t: (_a, v, u) => L * v * (1.06 - 0.20 * (2 * u - 1) ** 2), th, na: s.lod(3, 5, 10, 16), nv: s.lod(3, 4, 9, 12), move });
+      s.wall({ arc: v => [c + half(v) * 0.97, c + 2 * wide - half(v) * 0.97], r: (_a, v, u) => R(v) - th * 0.9 - R0 * mix(0.015, 0.19, v) * fold(u), t: (_a, v, u) => L * v * (0.86 - 0.06 * (1 - abs(2 * u - 1))), th: th * 0.42, na: s.lod(4, 8, 8, 16), nv: s.lod(2, 3, 6, 9), move: bend, kind: COPPER });
+      if (s.q < 3) continue;
+      const at = (d: number, v: number, up = 0) => { const q = R(v) + up; return V(cos(c + d) * q, sin(c + d) * q, s.zH - L * v); };
+      for (const d of [-0.56, 0, 0.56]) s.pipe([0.06, 0.24, 0.42, 0.60, d ? 0.76 : 0.94].map(v => at(d * half(v), v, th * 0.5)), R0 * 0.024, SKIN, move, 6); // ribs
+      for (const d of [-0.28, 0.28]) { // two rams work every flap
+        s.pipe([at(d * half(0), -0.06, R0 * 0.07), at(d * half(0.16), 0.16, R0 * 0.055)], R0 * 0.034, DARK, move, 8); s.pipe([at(d * half(0.16), 0.16, R0 * 0.055), at(d * half(0.4), 0.40, R0 * 0.03)], R0 * 0.018, CHROME, move, 6);
+        s.add(rbox(R0 * 0.10, th * 1.7, L * 0.06, 0.004), DARK, move, turned(0, c + d * half(0.4) - HALF, cos(c + d * half(0.4)) * (R(0.41) + th * 0.5), sin(c + d * half(0.4)) * (R(0.41) + th * 0.5), s.zH - L * 0.41));
+      }
+      for (const v of [0.30, 0.62]) s.pipe(Array.from({ length: 2 * k + 1 }, (_, j) => { const u = j / (2 * k), a = mix(c + half(v) * 0.99, c + 2 * wide - half(v) * 0.99, u), q = R(v) - th * 0.5 - R0 * mix(0.015, 0.19, v) * fold(u); return V(cos(a) * q, sin(a) * q, s.zH - L * 0.84 * v); }), R0 * 0.0095, CHROME, bend, 5); // springs that lay the pleats
+    }
+    s.throat(n * 2, rH * 0.95, R0 * 0.49, R0 * 0.77, L * 0.42, L * 0.80, sw * 0.6); s.burner(5, [0.30, 0.68]); spindle(s, rH * 0.18, -0.04, L * 0.40);
+    s.wall({ r: (_a, v) => R0 * (1.07 - 0.02 * v), t: (_a, v) => R0 * mix(-0.16, 0.05, v), th: th * 1.3, na: s.lod(14, 24, 48, 60), nv: s.lod(1, 1, 2, 3), move: rest }); if (s.q >= 2) s.hoop(R0 * 1.062, R0 * 0.03, R0 * 0.024, CHROME, rest);
   },
   glieder(s, all) {
     const { rH } = s, n = s.q >= 3 ? all : round(all * 0.7), R0 = min(s.open * 0.97, rH * 1.16), l = R0 * 0.62, th = R0 * 0.036, rest = s.still(R0 * 4);

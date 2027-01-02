@@ -547,6 +547,24 @@ def _(b):
             b.flasche(s * 150, -1.44, 0.28), b.hydraulik(s * 152, 1.90, -s)
 
 
+@innen('halo', [halo_kern, halo_technik], [f for n, f in B_PARTS.items() if n.startswith('halo_') and not any(w in n for w in ('_kern', '_technik', 'segel', 'blatt', 'lenk', 'ruder'))], lambda a, z: 0.486 if z < 1.60 else 0.460)
+def _(b):
+    """Actuators on the barrel, a loom round its end."""
+    for a in (30, 105, 210, 285):
+        b.stell(a, -2.86)
+    if Q:
+        b.ring(-2.74, 6, 174, 5), b.ring(-2.74, -174, -6, 5)
+
+
+@innen('cyclone', [cyclone_kern, cyclone_technik], [f for n, f in B_PARTS.items() if n.startswith('cyclone_') and not any(w in n for w in ('_kern', '_technik', 'blatt', 'lenk', 'ruder', 'finne', 'kufe'))], lambda a, z: TARN.r(a, z) - 0.060 if z < -0.80 else 0.40)
+def _(b):
+    """Fuel and ignition round the burner, actuators round the turbine."""
+    for s in SIDES:
+        b.kraftstoff(s * 42, -1.20, s), b.stell(s * 22, -1.72)
+        if Q:
+            b.steuerung(s * 138, -1.24, s, 73), b.stell(s * 92, -1.72), b.stell(s * 158, -1.72)
+
+
 @innen('volt', [volt_kern, volt_technik], [f for n, f in B_PARTS.items() if n.startswith('volt_') and not any(w in n for w in ('_kern', '_technik', 'gitter', 'lenk', 'ruder'))], lambda a, z: VOLT.r(a, z) - 0.060 if z > 1.75 or z < -1.80 else 0.30)
 def _(b):
     """Pumps and ignition behind the fan, actuators round the turbine."""

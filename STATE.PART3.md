@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 42
+**Session Number:** 43
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -88,6 +88,8 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
    - [x] *3ZZG: Bausätze als Netze gepackt, der Bau passt wieder auf den Host (Issue 64)*
    - [x] *3ZZF: Lampen sagen selbst, welche Farbe sie haben (Issue 61)*
    - [x] *3ZZN: Austauschbare Klappen neu entworfen: Wabengitter, Pfeillamellen, Krallen (Issue 53, 01.01. 17:09, Urteil offen)*
+   - [ ] *3ZZV: Block D, Halo-9 neu (Nadel in einer Ringspule, vier Spiegelsegel und vier innere, Düse im eigenen Ring, Issue 53). Danach offen: Manta, Sextant, Quartett*
+   - [ ] *3ZZU: Block D, Tarn Cyclone neu (Planetengetriebe, fünf Schaufeln über Umlenkgittern, Faltendüse, Issue 53)*
    - [x] *3ZZT: Block D, Voltspire neu (Hochspannungssäule, vier Gitterflossen, quadratische Düse, Issue 53). Danach offen: Tarn Cyclone, Halo-9, Manta, Sextant, Quartett*
    - [x] *3ZZS: Block D, Vesper K-6 neu (flache Linse, vier Fächerblätter, Düse im Kugelgelenk, Issue 53)*
    - [x] *3ZZR: Block D, Silex V3 neu (dreiseitig, drei Linearmotoren, drei Segel, Dreiecksdüse, Issue 53)*
@@ -125,9 +127,17 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### CURRENT PART/STEP
 
-**Step:** 3ZZT
+**Step:** 3ZZV
 
-**Status:** `VERIFIED` für 3ZZQ bis 3ZZT (`9ae33a6`), beide Hälften von `gates2.sh` BESTANDEN. Urteil des Auftraggebers offen (Issue 69). Hangar- und Berichtsbilder danach neu aufgenommen, kein Code geändert.
+**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV (`THIS`). Audit beider Racer und `tsc` grün, die Testgruppen brachen zuletzt am Speicher ab (fremde Last 35 auf 10 Kernen). Die volle Pflichtprüfung läuft verteilt über `gates2.sh`.
+
+- **Sitzung 43, 3ZZU, Tarn Cyclone im Spiel:** 23 Teile, fünf Schaufeln je 1,82 × 1,96 m (ein Körper, fünfmal), darunter Felder aus Umlenkschaufeln, neue Düse `falten`, Finne über dem äußeren Gussarm statt im Scheitel, Kufen und Finne aus Blender (`podLayouts.ts`, auch für „Klassik“). 93.966 Dreiecke auf „Hoch“, 597.098 auf „Ultra“.
+- **Sitzung 43, 3ZZV, Halo-9 im Spiel:** 26 Teile, Ring als Spule aus 24 Paketen, vier Segel je 2,28 × 1,72 m und vier innere (`lag` 0,2), neue Düse `kranz`. 95.846 und 598.224 Dreiecke. [Bericht für beide](docs/verlauf/teil3/2027-01-02-tarn-halo.md)
+- **Sitzung 43, Bildrate (`9ae33a6`, „Ultra“, `pods42.sh`, ein Lauf):** Aurora 43,9 ms, Voltspire 42,1, Vesper 42,4, Silex 41,8. Kein Racer langsamer als die Aurora.
+- **Sitzung 43, Falle:** Blender liest aus `/root/bl/src`. `back7e.sh` backt sonst den alten Stand und meldet „0 Teile eingesetzt“. Neu: `/root/bin/back43.sh` gleicht vorher ab.
+- **Sitzung 43, Falle:** Liegt eine Klappe im Scheitel, müssen `spineA` und `spineB` auf einen festen Streifen zeigen, sonst steht eine wählbare Finne auf der Klappe (`nozzle`, Anbauteile).
+- **Sitzung 43, Falle:** Innere Klappen brauchen mindestens 35 cm Weg am freien Ende (`Eigene Bauart`), bei 0,66 m Länge also `gain` ab 0,76.
+- **Sitzung 43, Umgebung:** `.git` fehlte erneut, vom Remote geholt. `sshpass` lässt sich nicht mehr installieren, `SSH_ASKPASS` mit `SSH_ASKPASS_REQUIRE=force` ersetzt es. Keine offenen Issues an 7E, 69 ohne Antwort.
 
 - **Sitzung 42, FAIL von `3640d70`:** GPU-Hälfte rot, drei Tests, alle am Voltspire: `Voltspire: its engines are mostly closed` (früherer Hinweis des Auftraggebers „zu offen“, der Test kannte zudem nur Haut am Kern und keine Bleche), `Düsen` (Silex und Voltspire zu ähnlich, 0,31 statt mehr als 0,4) und `Lagerböcke` (`podHinges.json` nach der letzten Kernänderung nicht neu gemessen). Behoben: zwölf Fenster je Flosse statt jeder zweiten Raute, kurze weite Düse, neu gemessen. CPU-Hälfte: net, tsc, sim und pods grün, die Modultests liefen beim Abbruch noch.
 - **Sitzung 42, Falle:** Nach jeder Änderung an `*_kern` auch die Lager neu messen (`vier_messen.sh`), `miss_p.sh` allein genügt nicht. Und nie per SSH Prozesse nach einem Muster beenden, das im eigenen Aufruf steht: Die Sitzung trifft sich selbst.
@@ -348,11 +358,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ### NEXT STEP
 
-1. **[Issue 69](https://github.com/Cr0nFixXx/podracer/issues/69) lesen:** Urteil zu Silex, Vesper und Voltspire.
-2. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Tarn Cyclone, Halo-9, Manta. Sextant (sechs Triebwerke) und Quartett (vier) zuletzt, dort zählt jedes Dreieck mehrfach. Muster in `block_d.py`: `khepra` (rund), `bastion` (eckig), `silex` (dreiseitig), `vesper` (flach), `volt` (offenes Gitter). Jeder neue Racer braucht eine eigene Düsenform.
-3. **Reihenfolge, die sich bewährt hat:** Teile schreiben, backen (`back7e.sh`), `bogen.sh`, dann `vier_messen.sh` mit den Gruppen Anbauteile, Ohne Karosserie, Beschriftung, Eigene Bauart, Schaden: every part, servos, Karosserie, Zellen, Fernstufe, Abgasstrahl.
-4. **Bildrate je Racer messen:** `/root/bin/pods42.sh 9ae33a6 ultra 0 13 17 20` auf der GPU-Maschine (Skript liegt bereit, noch nie gelaufen). Ergebnis in Issue 69 nachtragen.
-5. **Issues lesen** (53 und neue mit „AN: Agent 7E“ oder „AN: Alle“).
+1. **Ergebnis der Pflichtprüfung für `THIS` lesen:** je Maschine `/tmp/halb_<SHA>.txt`, beide müssen HAELFTE BESTANDEN melden. Dann 3ZZU und 3ZZV abhaken.
+2. **Urteil lesen:** [Issue 69](https://github.com/Cr0nFixXx/podracer/issues/69) (Silex, Vesper, Voltspire) und das Issue zu Tarn und Halo.
+3. **Nächster Racer aus der Freigabe vom 01.01. 19:34:** Manta (flach, Schlitzdüse, `hard.slot`), zuletzt Sextant (sechs Triebwerke) und Quartett (vier). Muster für flache Körper: `vesper`. Jeder neue Racer braucht eine eigene Düsenform.
+4. **Reihenfolge, die sich bewährt hat:** Teile schreiben, backen (`back43.sh`), `bogen.sh`, dann `vier_messen.sh`. Dreiecke früh prüfen: 96.000 auf „Hoch“, 600.000 auf „Ultra“.
+5. **Bildrate von Tarn und Halo messen:** `/root/bin/pods42.sh <SHA> ultra 0 10 11` auf der GPU-Maschine.
 
 #### Neue Anweisungen vom User
 
@@ -381,6 +391,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 #### FILES
 
+- **Sitzung 43, 3ZZU, 3ZZV:** `block_d.py` und `innenleben.py` (Tarn, Halo), `triebwerk.json` (49 neue Teile), `podCells3.ts` (zwei Baupläne), `podCells2.ts` und `podClassics.ts` (alte Entwürfe umgezogen), `podCells.ts`, `podLayouts.ts` (Finne, Kufen), `podNozzleForms.ts` und `podNozzles.ts` (`falten`, `kranz`), `styleChoices.ts`, vier Messdateien, `unit.ts` (Kommentar), `unitPods.ts` (drei Listen), `cyclone.avif`, `halo.avif`, `pods.md`, Bericht mit zwei Bildern.
 - **Sitzung 41, 3ZZQ:** `block_d.py`, `innenleben.py` und `karosserie.py`, `triebwerk.json` (20 neue Teile), `podCells3.ts` (Bauplan), `podCells2.ts` und `podClassics.ts` (alter Entwurf umgezogen), `podCells.ts`, `podNozzleForms.ts` und `podNozzles.ts` (`kragen`), `styleChoices.ts`, Messdateien, `unit.ts`, `unitPods.ts`, `bastion.avif`, Bericht mit Bild.
 - **Sitzung 41, 3ZZP:** neu `block_d.py` und Bericht mit Bild, `triebwerk.py` und `innenleben.py` (Khepra), `triebwerk.json` (23 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `podNozzleForms.ts` und `podNozzles.ts` (`glieder`), `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json`, `pods-baseline.json`, `unit.ts`, `unitPods.ts`, `khepra.avif`, `docs/regeln/pods.md`.
 - **Sitzung 40, 3ZZO:** `block_c.py` und `innenleben.py` (VORTEX-09), `triebwerk.json` (22 neue Teile), `podCells3.ts` (Bauplan), `podCells.ts` und `podClassics.ts` (alter Entwurf umgezogen), `cell.ts`, `podFlaps.ts`, `podCellShop.ts` (neue Felder), `podNozzleForms.ts` und `podNozzles.ts` (Form `drall`), `styleChoices.ts`, `podHinges.json`, `podPosts.json`, `podHulls.json` und `pods-baseline.json` (nur VORTEX-09), `unit.ts` und `unitPods.ts`, `docs/regeln/pods.md`, Bericht mit Bild.
@@ -453,7 +464,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 02.01. 04:00 | 3ZZQ | `THIS` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | PENDING | `/tmp/halb_<SHA>.txt` je Maschine |
+| 02.01. 16:30 | 3ZZU, 3ZZV | `THIS` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | PENDING | `/tmp/halb_<SHA>.txt` je Maschine |
+| 02.01. 16:23 | 3ZZU, 3ZZV | Arbeitsstand | Audit Tarn und Halo, `tsc`, Bilder (Werk, offen, nackt, „Hoch“, Gegner, Klassik) | PASS | erste Läufe FAIL in `Düsen`, `nozzle` und `Eigene Bauart` und bei den Dreiecken, alle behoben. Wiederholung der Gruppen am Speicher abgebrochen |
+| 02.01. 15:55 | 3ZZR bis 3ZZT | `9ae33a6` | Bildrate je Racer auf „Ultra“ (`pods42.sh 9ae33a6 ultra 0 13 17 20`) | PASS | 43,9 · 42,1 · 42,4 · 41,8 ms, keine Meldungen |
+| 02.01. 04:00 | 3ZZQ | `08c2370` | alle Teile von `gates.sh`, auf CPU- und GPU-Maschine verteilt (`gates2.sh`) | FAIL | GPU-Hälfte rot: `Karosserie`, behoben in `9ea9dba` |
 | 02.01. 03:52 | 3ZZQ | Arbeitsstand | Audit Bastion, `tsc`, 23 Testgruppen, Bilder (Werk, offen, nackt, Gegner, Klassik) | PASS | erste Läufe FAIL in `Blender`, `Varianten`, `Beschriftung`, `Ohne Karosserie`, `Anbauten`, `Zellen` und `nozzle` (Anbauteile), alle behoben |
 | 02.01. 03:55 | 3ZZP | `4601d1c` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün, 23 min |
 | 02.01. 03:30 | 3ZZP | Arbeitsstand | Audit Khepra, `tsc`, 20 Testgruppen, Bilder (Werk, offen, nackt, Schaden, „Hoch“, Gegner, Klassik) | PASS | erste Läufe FAIL in `servos`, `refit`, `nozzle`, `Eigene Bauart`, `Düsen` und `new racers`, alle behoben |
@@ -702,7 +716,12 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZQ: Bastion R-4 neu (vier Turbinen im Gusskreuz, drei Tore, Kragendüse)
+- `THIS` 3ZZU, 3ZZV: Tarn Cyclone und Halo-9 neu, alte Entwürfe als „Klassik“, Bildrate der drei Racer davor
+- `892febf` Quittung für `9ae33a6`, Hangar- und Berichtsbilder neu
+- `9ae33a6` 3ZZT: Gitterflossen des Voltspire, Lager neu gemessen, `3640d70` nicht bestanden
+- `3640d70` 3ZZR Silex V3, 3ZZS Vesper K-6, 3ZZT Voltspire neu
+- `9ea9dba` 3ZZQ: Zellform des Bastion, `08c2370` nicht bestanden
+- `08c2370` 3ZZQ: Bastion R-4 neu (vier Turbinen im Gusskreuz, drei Tore, Kragendüse)
 - `4601d1c` 3ZZP: Khepra S6 neu (sechs Ringgehäuse, zwei Hauben mit Faltkühlern, Gliederdüse), Quittung für `1e68d22`
 - `1e68d22` 3ZZO: Hitzemantel des VORTEX-09 mit Fenster für die Druckleitungen, `b730683` nicht bestanden
 - `b730683` 3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse)
@@ -770,7 +789,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 - `bdf555a` 3ZJ: Stellzylinder am Stiletto, längere Lüfterkästen, Bericht, ADR 0034, Regeln
 - `bb8952b` 3ZJ: Block B von innen nackt gebaut, geschmiedete Karosserie (Pflichtprüfung FAIL, zwei Modultests)
 - `e9af458` 3ZI: Merge von Teil 2 (`b67acfd`)
-- `THIS` 3ZG: zweites Vergleichspaar, Verlangsamung als offener Fehler festgehalten
+- `e4fc217` 3ZG: zweites Vergleichspaar, Verlangsamung als offener Fehler festgehalten
 - `5d6bb02` 3ZG: Beleg für das Aufwärmen der Gegner, erstes Vergleichspaar
 - `35e1ab0` Quittung für `51a0033`, Bericht, ADR 0033, Regeln, neun Werksbilder
 - `51a0033` 3ZF: Haltering und Arme aus dem Maul der Helix entfernt, Luftkanal ergänzt, FAIL von `4457f0a` festgehalten

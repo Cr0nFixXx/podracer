@@ -11,7 +11,7 @@
 // Block C (01.01.2027, block_c.py): Vanta: two yokes round a cell of light, a jagged crack down either flank, shards for sheets and flaps · CODEX: blocks of leaves between
 //   bands of brass, three leaves on either shoulder fan out one after another · GPT-01: a cold vessel in a basket of cooler tubes, four doors of corrugated sheet ·
 //   VORTEX-09: a slim axial compressor in three wound ducts, all of it turns one way, six sickles on a spiral stair.
-// Block D (02.01.2027, block_d.py): Khepra: six ring casings on bellows of bronze, bleed air from every one into two collectors, two hoods over the back, under each a folded cooler · Bastion: one fan, four slim turbines in a cast cross, flat armour, three gates.
+// Block D (02.01.2027, block_d.py): Khepra: six ring casings on bellows of bronze, bleed air from every one into two collectors, two hoods over the back, under each a folded cooler · Bastion: one fan, four slim turbines in a cast cross, flat armour, three gates · Tarn Cyclone: an open rotor on a planet gear, five cast arms, five scoops over fields of turning vanes · Halo-9: a needle in a ring of 24 coils, four sails and four behind them.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, pipeOn, vane, wing, type Klappe, DeltaCell } from './forge';
@@ -458,6 +458,70 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 11, r0: 0.24, r1: 0.764, chord: [0.27, 0.34], tw: [0.50, 1.04] }, ...stages([[2.67, 28, 0.30, 0.770]], [0.10, 0.12])]), fanZ, fanMat: 'copper', fanSpin: 0.5, openRotor: true,
         spinner: lathe(prof([[0.23, 2.64, 1], [0.25, 2.84], [0.25, 3.06], [0.2, 3.3], [0.11, 3.5], [0.05, 3.62], [0.034, 3.9], [0, 4.2]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.28, 0, -0.3), frontZ: 4.2, ...lug, throat: 0.585,
         hard: kitPoints(E(7, 0.95), { open: 0.79, throat: 0.585, tip: 0.595, mouth: 0.94, mouthZ: 3.45, ri: 0.77, spike: 4.2, zA: -2.29, zB: -1.88, r: 0.95, spineA: 1.7, spineB: 3.2, spineY: 0.98, tailZ: -2.6, tailY: 0.88, side: 1.31, bottom: 1.167 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Tarn Cyclone: a bell for the storm. A planet gear turns an open rotor of more than three metres, five cast arms carry its hoop. Five scoops of
+  // 1.8 by 2 m close the bell; under each stands a field of turning vanes: once the scoop is open the wind of the rotor leaves there, forwards
+  cyclone: () => {
+    const skin = new Cell([[-2.6, 0.9, 0.9, 2], [-1.9, 1.1, 1.1, 2], [-1, 1.25, 1.25, 2], [0, 1.41, 1.41, 2], [1, 1.66, 1.66, 2], [1.6, 1.755, 1.755, 2], [2.1, 1.775, 1.775, 2], [2.6, 1.74, 1.74, 2]]);
+    const scoop = (a: number, gain: number): Klappe => leaf('cyclone_blatt', a * D, polar(a, 1.7072, 1.335), 1.82, 1.955, gain, { bar: 0.03, struts: SIDES.map((q): [P3, P3] => [polar(a + q * 26, 1.172, 0.05), [q * 0.5723, -0.5338, -1.035]]) });
+    const flaps: Klappe[] = [
+      scoop(0, 0.72), scoop(72, 0.92), scoop(144, 0.50), scoop(-72, 0.42), scoop(-144, 0.38),
+      ...SIDES.map(s => leaf(num('cyclone_lenk', s), s * HALF, polar(s * 90, 1.1989, -1.24), 1.10, 0.80, 0.66, { drive: 'lenk', bar: 0.019, struts: [[polar(s * 90, 0.995, -1.395), [0, -0.092, -0.33]]] })),
+      ...SIDES.map(s => rudder('cyclone_ruder', s * 38 * D, polar(s * 38, 0.95, -2.10), 0.42, 0.46, 0.5)),
+    ];
+    const sign = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]) => signOn(skin, mark, a, z, w, sheets);
+    return { skin, flaps, core: 0.90, paint: { front: null, rear: null }, plates: [sign('name', 72, 1.86, 0.62, ['cyclone_reif2', 'cyclone_reif5']), sign('intake', 130, 1.86, 0.28, ['cyclone_reif3', 'cyclone_reif4']), sign('emblem', 21, 1.86, 0.30, ['cyclone_reif1', 'cyclone_reif1'])], build: b => {
+      b.body('cyclone_kern'); b.body('cyclone_technik'); if (b.q >= 2) b.body('cyclone_innen'); guides(b, [[1.60, 25, 0.56, 1.655]], [0.17, 0.21], [-0.20, -0.36], ALLOY.titan);
+      for (let i = 1; i <= 5; i++) { b.sheet(`cyclone_reif${i}`, 0.9); b.sheet(`cyclone_arm${i}`, 1.35); }
+      for (const [n, hold] of [['heck', 1.2], ['heckboden', 1], ['flanke1', 1.2], ['flanke2', 1.2]] as const) b.sheet(`cyclone_${n}`, hold);
+      for (const s of SIDES) vent(b, s, M4.t(s * sin(146 * D) * 1.196, cos(146 * D) * 1.196, -1.53).multiply(M4.trs(0, 0, 0, 0, 0, -s * 56 * D)).multiply(M4.trs(0, 0, 0, 0, s * 0.185)), 0.22, 1.06);
+      b.ring('hazard', [[2.246, -0.062], [2.250, 0.010], [2.326, 0.008], [2.330, -0.040]]); b.put('glow', torus(1.645, 0.012, 5, b.n), M4.t(0, 0, 2.10));
+      b.probe(0.62, 2.16, 0.26); electrode(b, 1.56, 0.2, -0.93, 0.72, 5, 0.25); const lug = towLug(b, skin.r(0, -1.15), -1.18), fanZ = 1.93; jacks(b, 0.826, -2.50, 6);
+      // seven blades swept back like sickles, each in a cuff on the hub
+      const blades = (from: number) => {
+        const p = new PartBuilder(), n = b.q >= 4 ? [14, 8] : b.q === 3 ? [9, 6] : b.q === 2 ? [6, 4] : [3, 2];
+        for (let i = from; i < 7; i++) {
+          const m = M4.trs(0, 0, 0, 0, 0, i / 7 * 2 * PI); p.add('steel', vane(0.44, 1.628, [0.44, 0.60], [0.42, 1.06], 0.32, 0.085, 0.036, n[0], n[1]), m);
+          if (b.q >= 2) p.add('steel', cyl(0.090, 0.120, 0.15, b.q >= 3 ? 20 : 9), m.clone().multiply(M4.t(0, 0.525, 0)));
+        }
+        p.add('steel', lathe(prof([[0.30, -0.15, 1], [0.44, -0.15, 1], [0.475, -0.11], [0.475, 0.11], [0.45, 0.16, 1], [0.30, 0.16, 1]]), b.q >= 4 ? 56 : b.q >= 2 ? 28 : 12, 0));
+        // a small wheel behind it feeds the core: it turns on a collar round the nose of the gear
+        p.add('steel', lathe(prof([[0.46, -0.145, 1], [0.596, -0.145, 1], [0.604, -0.19], [0.604, -0.31], [0.590, -0.32, 1], [0.590, -0.160, 1], [0.46, -0.160, 1]]), b.q >= 4 ? 48 : b.q >= 2 ? 24 : 12, 0));
+        p.add('steel', radial(() => (b.q >= 3 ? vane(0.600, 0.740, [0.10, 0.12], [0.50, 0.98], 0.02, 0.09, 0.014, 3, 3) : sheet(0.600, 0.740, [0.10, 0.12], [0.50, 0.98], 0.09)), b.q >= 2 ? 24 : 12), M4.t(0, 0, -0.25));
+        const g = p.build().get('steel')!; g.userData.wheels = [[-0.19, 0.17, 0.475, 1.628], [-0.33, -0.17, 0.604, 0.740]] satisfies WheelSpan[]; return g;
+      };
+      return { fan: blades(0), fanLost: blades(1), fanZ, fanMat: 'steel', fanSpin: 0.36, openRotor: true,
+        spinner: lathe(prof([[0.44, 2.08, 1], [0.45, 2.16], [0.40, 2.36], [0.28, 2.58], [0.15, 2.73], [0.07, 2.80, 1], [0.05, 2.834], [0, 2.840]]), b.q >= 3 ? 44 : 14, 0), binder: V(1.52, 0.2, -0.93), frontZ: 2.84, ...lug, throat: 0.8,
+        hard: kitPoints(E(5.2, 1.25), { open: 1.12, throat: 0.8, tip: 0.442, mouth: 1.77, mouthZ: 2.28, ri: 1.64, spike: 2.84, zA: -1.46, zB: -0.66, r: 1.22, spineA: 1.48, spineB: 2.20, spineY: 1.79, tailZ: -1.9, tailY: 1.08, side: 1.845, bottom: 1.845 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Lyss Halo-9: a needle in a coil. A ring wing on four struts and a wheel of taut spokes; inside it 24 packs of copper, from there the binder jumps.
+  // It opens as a double blossom: four mirrored sails of 2.3 by 1.7 m, and between them four smaller ones a moment later
+  halo: () => {
+    const skin = new Cell([[-3.75, 1.6, 1.6, 2], [-0.95, 1.62, 1.62, 2], [-0.2, 1.675, 1.675, 2], [0.6, 1.7, 1.7, 2], [1.15, 1.69, 1.69, 2], [1.55, 1.63, 1.63, 2], [3.75, 1.6, 1.6, 2]]);
+    const K = new Cell([[-3.75, 0.39, 0.39, 2], [-3, 0.455, 0.455, 2], [-1.6, 0.5, 0.5, 2], [0.4, 0.5, 0.5, 2], [2, 0.495, 0.495, 2], [3.1, 0.47, 0.47, 2], [3.75, 0.43, 0.43, 2]]);
+    const sail = (a: number, gain: number): Klappe => leaf('halo_segel', a * D, polar(a, 1.6863, 0.62), 2.28, 1.72, gain, { bar: 0.021, struts: SIDES.map((q): [P3, P3] => [polar(a + q * 15, 1.545, 0.42), [q * 0.4017, -0.187, -1.06]]) });
+    const inner_ = (a: number, gain: number): Klappe => leaf('halo_blatt', a * D, polar(a, 1.4932, -0.402), 1.96, 0.66, gain, { lag: 0.2, bar: 0.017, struts: [[polar(a, 1.405, -0.16), [0, -0.0422, -0.358]]] });
+    const flaps: Klappe[] = [
+      sail(0, 0.82), sail(90, 0.95), sail(180, 0.40), sail(-90, 0.46), inner_(45, 0.90), inner_(135, 0.82), inner_(-45, 0.80), inner_(-135, 0.80),
+      ...SIDES.map(s => leaf(num('halo_lenk', s), s * HALF, polar(s * 90, K.r(HALF, -1.85) - 0.014, -1.85), 0.50, 0.78, 0.66, { drive: 'lenk', bar: 0.012, struts: [[polar(s * 90, 0.405, -1.98), [0, -0.05, -0.33]]] })),
+      ...SIDES.map(s => rudder('halo_ruder', s * 36 * D, polar(s * 36, 0.415, -2.70), 0.40, 0.40, 0.5)),
+    ];
+    const sign = (mark: Plate['mark'], a: number, z: number, w: number, sheets: [string, string]) => signOn(K, mark, a, z, w, sheets);
+    return { skin, flaps, core: 1.5, paint: { skin: K, front: null, rear: null }, plates: [sign('name', 74, 2.56, 0.40, ['halo_nase2', 'halo_nase4']), sign('intake', 108, 2.96, 0.17, ['halo_nase2', 'halo_nase4']), sign('emblem', 0, 3.14, 0.20, ['halo_nase1', 'halo_nase1'])], build: b => {
+      const k = b.guest = new Bau(b.pb, K, b.L, b.seg, b.off); k.id = b.id;
+      b.body('halo_kern'); b.body('halo_technik'); if (b.q >= 2) b.body('halo_innen'); guides(b, [[3.25, 18, 0.16, 0.363]], [0.06, 0.075], [-0.20, -0.44], ALLOY.titan);
+      for (let i = 1; i <= 4; i++) { b.sheet(`halo_nase${i}`, 0.9); b.sheet(`halo_hals${i}`, 1.3); }
+      for (const [n, hold] of [['taille1', 1.1], ['taille2', 1.1], ['heck', 1.25], ['heckboden', 1], ['scheitel', 1.3], ['sohle', 1.2]] as const) b.sheet(`halo_${n}`, hold);
+      for (const s of SIDES) { b.pb.brk(pm('ringA', s), () => b.body(num('halo_ringa', s))); b.pb.brk(pm('ringB', s), () => b.body(num('halo_ringb', s))); vent(b, s, M4.t(s * 0.532, 0, 0.94), 0.20, 1.06); }
+      b.put('glow', torus(1.680, 0.011, 5, b.n), M4.t(0, 0, 0.649)); b.put('glow', torus(1.462, 0.010, 5, b.n), M4.t(0, 0, 1.27));
+      k.probe(0.5, 3.3, 0.26); electrode(b, 1.94, 0, 0.95, 0.55, 4); const lug = towLug(k, K.r(0, -2.15), -2.2, 0.62), fanZ = 3.36; jacks(b, 0.372, -3.62, 5);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 13, r0: 0.12, r1: 0.361, chord: [0.13, 0.17], tw: [0.50, 1.04] }, ...stages([[3.14, 20, 0.16, 0.363]], [0.07, 0.085])]), fanZ, fanMat: 'chrome', openRotor: true,
+        spinner: lathe(prof([[0.11, 3.06, 1], [0.12, 3.2], [0.12, 3.42], [0.09, 3.62], [0.05, 3.8], [0.03, 3.9], [0.022, 4.4], [0, 4.95]]), b.q >= 3 ? 32 : 10, 0), binder: V(1.91, 0, 0.95), frontZ: 3.75, ...lug, throat: 0.345,
+        hard: kitPoints(E(7.5, 0.5), { open: 0.515, throat: 0.345, tip: 0.6375, mouth: 0.46, mouthZ: 3.72, ri: 0.365, spike: 4.95, zA: -3.3, zB: -1.95, r: 0.46, spineA: 2.2, spineB: 3.4, spineY: 0.49, tailZ: -3.1, tailY: 0.44, side: 1.82, bottom: 1.79 }) };
     } };
   },
 

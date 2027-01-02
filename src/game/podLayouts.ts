@@ -276,22 +276,14 @@ const rail = (pb: PartBuilder, pts: THREE.Vector3[], r: number) => {
 
 // ---- Session 20 / Phase 3: four new pods. Their cockpits sit at their real height (no `keel`): the ground clamp is the tub floor.
 LAYOUTS.cyclone = () => { // Tarn Cyclone: two short fat engines, each driving a big open rotor inside a guard hoop
-  const s = spec(5.2, 1.25, 'rotor', 3, 5), ex = 2.7, ez = 3.2, R = s.R, Rh = 1.42 * R;
+  const s = spec(5.2, 1.25, 'rotor', 3, 5), ex = 2.7, ez = 3.2;
   return {
     engines: pair(s, ex, 0, ez), cockpit: { hw: 1.0, len: 3.0, y: 1.02, z: -5.4, pilot: 1.08, far: 'fin' }, binders: MAIN, livery: 3,
     fanLoss: { bladeL: [0], bladeR: [1] },
     engineExtras: (pb, _L, hi) => {
       for (const sd of SIDES) {
-        // a swept fin on top of each hoop and two landing skids under each body
-        pb.brk('fin' + LR(sd), () => { // Bruchteil
-          upright(pb, 'hull', M4.t(sd * ex, Rh, ez + 1.72), [[-0.05, 0.36, 0.92, 0.075], [0.24, 0.12, 0.72, 0.05], [0.58, -0.2, 0.42, 0.024]]);
-          if (hi) pb.add('glow', sphere(0.03, 6, 4), M4.t(sd * ex, Rh + 0.57, ez + 1.1)); // marker light on the fin
-        });
-        for (const o of [-0.5, 0.5]) {
-          const x = sd * ex + o;
-          rail(pb, [V(x, -R * 0.86, ez - 0.62), V(x, -R - 0.15, ez - 0.86), V(x, -R - 0.15, ez - 2.1), V(x, -R * 0.72, ez - 2.44)], 0.04); // (behind the petals)
-          if (hi) for (const z of [ez - 1.0, ez - 1.8]) pb.add('steel', cyl(0.026, 0.026, 0.3, 5), M4.t(x, -R - 0.02, z));
-        }
+        pb.brk('fin' + LR(sd), () => forged(pb, 'cyclone_finne', hi, M4.trs(sd * ex, 0, ez, 0, 0, -sd * Math.PI / 5))); // Bruchteil: the fin stands on the hoop over the outer cast arm, 36 degrees from the top, so the back stays free for add-on fins
+        forged(pb, 'cyclone_kufe', hi, M4.t(sd * ex, 0, ez)); // two runners on sprung legs under the stern
       }
     },
   };

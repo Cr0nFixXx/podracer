@@ -1340,3 +1340,664 @@ def volt_ruder():
 
 B_FAR.update(volt_kern=1700, volt_technik=420, volt_gitter=700, volt_lenk1=70, volt_lenk2=70, volt_ruder=40, volt_grat=50, volt_kiel=50, volt_flanke1=50, volt_flanke2=50, volt_heck1=60, volt_heck2=60,
              **{'volt_bug%d' % (i + 1): 70 for i in range(4)}, volt_schulter1=130, volt_schulter2=130)
+
+
+# ================================================================ Tarn Cyclone: a bell for the storm
+#   An open rotor of more than three metres. A planet gear as wide as a barrel turns it, five cast arms lead its pull into the hoop and down the bell. What the rotor throws
+#   back runs round a short hot core. Five scoops close the bell: they brake by the wind and by the storm of their own rotor, which five fields of turning vanes under them
+#   throw forwards.
+TARN = rund((-2.60, 0.90), (-1.90, 1.10), (-1.00, 1.25), (0.0, 1.41), (1.0, 1.66), (1.60, 1.755), (2.10, 1.775), (2.60, 1.740))
+TC_ARM = (36, 108, 180, 252, 324)       # the cast arms, degrees from the top
+TC_FELD = (0, 72, 144, 216, 288)        # a scoop, a field of vanes and a planet between two arms each
+TC_Z0, TC_Z1, TC_HALF = -0.620, 1.335, 32.2     # tip, hinge and half width of a scoop
+TC_RAM = 26                             # its rams stand so far beside its middle
+TC_AUGE = (0.165, 0.300)                # their eyes: depth under the skin, station
+
+
+def tc_saum(a, off=0.0):
+    """lower border of the bell: drawn down to a tip in the middle of every scoop"""
+    return TC_Z0 + 0.20 * min(1.0, abs((a + 36) % 72 - 36) / TC_HALF) ** 2.4 + off
+
+
+def tc_gitter(a):
+    """Field of turning vanes: a frame, two ribs along it, crescents across them. They take the wind of the rotor and throw it forwards"""
+    w, z0, z1 = 21.5, -0.440, 1.235
+    lo, hi = -0.188, -0.084
+    for e in SIDES:
+        put(stab(TARN, a + e * w, z0, a + e * w, z1, lo, hi, 0.024, by(3, 7, 12)), 'steel', 'graphite', 0.003 if Q else 0)
+        put(stab(TARN, a + e * 7.2, z0, a + e * 7.2, z1, lo + 0.006, hi + 0.004, 0.014, by(3, 7, 12)), 'steel', 'titan', 0.002 if Q == 2 else 0)
+    for z in (z0, z1):
+        put(stab(TARN, a - w, z, a + w, z, lo, hi, 0.028, by(3, 7, 14)), 'steel', 'graphite', 0.003 if Q else 0)
+    n, k, m = by(5, 12, 16), by(2, 5, 9), by(1, 2, 4)
+    for j in range(n):
+        z = z1 - 0.085 - (z1 - z0 - 0.150) * j / (n - 1)
+        rows = []
+        for i in range(k + 1):
+            b = a - w + 2 * w * i / k
+            q, up, down = TARN.r(b, z), [], []
+            for h in range(m + 1):
+                t = h / m
+                d, th = 0.088 * t * t - 0.020 * t, 0.003 + 0.007 * sin(math.pi * t)
+                up.append(P_(b, q + lo + 0.006 + (hi - lo - 0.010) * t, z + d + th)), down.append(P_(b, q + lo + 0.006 + (hi - lo - 0.010) * t, z + d - th))
+            rows.append(up + down[::-1])
+        put(loft(rows), 'copper', 'brass')
+
+
+@part
+def cyclone_kern():
+    """Hoop round the rotor, five cast arms, the planet gear in their middle with its oil cooler, the fields of vanes, a short hot turbine with cooling tubes wound round it."""
+    c, g, h = 28 if COARSE else by(48, 64, 96), by(16, 36, 56), by(20, 40, 60)   # (a ring of three and a half metres shows every corner)
+    # the hoop: lip, duct, three frames, stringers
+    put(lathe([(1.654, 2.280), (1.662, 2.420), (1.690, 2.520), (1.722, 2.532), (1.748, 2.470), (1.752, 2.345), (1.716, 2.318), (1.690, 2.280)], c, None, True), 'steel', 'polished')
+    out = 1.664 if COARSE else 1.680   # (far off the sheets have few corners: what lies under them keeps its distance)
+    put(lathe([(1.650, 1.375), (1.650, 2.300), (out, 2.300), (out, 1.375)], c, None, True), 'steel', 'anodised')
+    for z in () if COARSE else (1.430, 1.860, 2.265):   # (under the sheets: half the corners will do on „Hoch")
+        ring(1.672, 1.712, z - 0.020, z + 0.020, 'steel', 'graphite', by(24, 64, 96), 0.003)
+    if not COARSE:
+        comb(1.676, 1.706, 1.460, 2.240, by(20, 60, 60), 0, t=0.010, alloy='graphite')
+    ring(1.560, 1.650 if COARSE else 1.688, 1.352, 1.398, 'steel', 'graphite', by(24, 64, 96), 0.005)   # what the scoops hang on
+    for a in TC_ARM:
+        put(slat(0.540, 1.664, 0.460, S_(a) @ R('Z', HALF) @ T(0, 0, 1.520), 0.17, 0.0), 'steel', 'iron')
+        for r, k in ((0.630, 0.110), (1.628, 0.060)):
+            put(box(0.170, k, 0.400, S_(a) @ T(0, r, 1.520), (0.7, 0.9) if r < 1 else (1, 1)), 'steel', 'graphite', 0.006 if Q else 0)
+        # the arm runs down the bell, light holes in its web
+        n, rows = by(3, 8, 14), []
+        for i in range(n + 1):
+            t = i / n
+            z, w, d = 1.400 - 2.110 * t, 0.078 - 0.022 * t, 0.150 - 0.040 * t
+            q = TARN.r(a, z) - 0.048
+            rows.append([S_(a) @ Vector((x, y, z)) for x, y in ((-w, q - d), (w, q - d), (w, q), (-w, q))])
+        put(loft(rows), 'steel', 'iron', 0.007 if Q else 0)
+        for i in range(8) if Q else ():
+            z = 1.180 - 0.220 * i - (0.06 if i > 4 else 0)
+            put(rod(0.036 - 0.0012 * i, 0.162 - 0.005 * i, S_(a) @ T(0, TARN.r(a, z) - 0.116, z) @ TOX, by(6, 12, 18)), 'dark', 'graphite')
+        # crossbeam for two rams, one of either scoop beside this arm
+        sector(a - 11.6, a + 11.6, 1.082, 1.146, -0.015, 0.115, 'steel', 'graphite', 0.006, by(3, 6, 10))
+        put(box(0.090, 0.170, 0.120, S_(a) @ T(0, 1.205, 0.050), (1.3, 1)), 'steel', 'graphite', 0.005 if Q else 0)
+        for e in SIDES:
+            for x in SIDES if Q else ():
+                put(box(0.013, 0.076, 0.076, S_(a + e * (36 - TC_RAM)) @ T(x * 0.036, 1.172, 0.050)), 'steel', 'titan', 0.002 if Q == 2 else 0)
+    # planet gear
+    put(lathe([(0.300, 1.770), (0.450, 1.770), (0.520, 1.740), (0.560, 1.660), (0.585, 1.400), (0.700, 1.330), (0.765, 1.250), (0.765, 0.760), (0.690, 0.680), (0.600, 0.600), (0.570, 0.500), (0.300, 0.500)], g, None, True), 'steel', 'iron', 0.006 if Q else 0)
+    bolted(0.560, 0.800, 1.345, 0.046, 24, 'steel', 'graphite', None, g), bolted(0.560, 0.790, 0.700, 0.046, 20, 'steel', 'graphite', None, g)
+    for a in TC_FELD:
+        M = S_(a) @ T(0, 0.655, 0.735)
+        put(lathe([(0, 0), (0.150, 0), (0.192, 0.030), (0.205, 0.080), (0.205, 0.470), (0.190, 0.520), (0.140, 0.548), (0, 0.560)], by(8, 18, 28), M), 'steel', 'titan')
+        for z in (0.120, 0.400) if Q else ():
+            put(lathe([(0.196, z - 0.016), (0.222, z - 0.016), (0.222, z + 0.016), (0.196, z + 0.016)], by(8, 18, 28), M, True), 'steel', 'graphite', 0.003)
+        for i in range(by(0, 5, 8)):   # lid over the bearing
+            bolt(M @ R('Z', (i + 0.5) / by(1, 5, 8) * TAU) @ T(0.105, 0, 0.552), 0.011, 0.010, 'chrome', 'polished')
+        put(rod(0.050, 0.060, M @ T(0, 0.215, 0.270) @ TOY, by(6, 10, 16)), 'copper', 'brass')
+    # oil cooler behind it, then the smooth cowl of the core
+    put(lathe([(0.300, 0.520), (0.585, 0.520), (0.585, 0.040), (0.300, 0.040)], g, None, True), 'steel', 'graphite')
+    comb(0.570, 0.720, 0.095, 0.480, by(20, 60, 72), 0, t=0.007, key='copper', alloy='burnt')
+    for z in (0.078, 0.292, 0.497):
+        ring(0.560, 0.736, z - 0.014, z + 0.014, 'steel', 'titan', g, 0.003)
+    put(lathe([(0.300, 0.070), (0.620, 0.070), (0.690, 0.000), (0.795, -0.240), (0.862, -0.520), (0.880, -0.740), (0.300, -0.740)], h, None, True), 'steel', 'anodised')
+    for a in TC_FELD if Q else ():
+        for z in (-0.16, -0.48):
+            locks(rund((-0.740, 0.880), (-0.520, 0.862), (-0.240, 0.795), (0.0, 0.690)), [(a + d, z) for d in (-24, 0, 24)], 0.001)
+    # rear frame: two rings, the wind leaves between them
+    bolted(1.075, 1.232, -0.720, 0.070, 30, 'steel', 'graphite', None, by(32, 64, 96)), ring(0.800, 0.915, -0.760, -0.680, 'steel', 'graphite', h, 0.005)
+    for i in range(by(10, 20, 20)):
+        put(slat(0.900, 1.090, 0.150, S_((i + 0.5) * 360 / by(10, 20, 20)) @ R('Z', HALF) @ T(0, 0, -0.710), 0.13, 0.0), 'steel', 'titan')
+    for a in TC_FELD:
+        tc_gitter(a)
+    # hot core: burner with its injectors, turbine in a coat of cooling tubes, barrel
+    put(lathe([(0, -0.700), (0.880, -0.700), (0.930, -0.800), (0.975, -0.880), (0.985, -1.240), (0.930, -1.360), (0.860, -1.420), (0, -1.420)], h), 'steel', 'burnt')
+    put(hoop(1.046, 0.017, T(0, 0, -0.950), h, by(4, 7, 10)), 'copper', 'own')
+    for i in range(by(5, 15, 15)):
+        a = (i + 0.5) * 360 / by(5, 15, 15)
+        put(rod(0.027, 0.110, S_(a) @ T(0, 1.020, -1.060) @ TOY, by(5, 9, 14)), 'copper', 'brass')
+        if Q:
+            pipe([P_(a + 1, 1.046, -0.955), P_(a + 4, 1.088, -1.000), P_(a, 1.078, -1.060)], 0.0105, 'copper', 'own')
+            put(box(0.024, 0.090, 0.032, S_(a + 12) @ T(0, 1.008, -0.950)), 'steel', 'graphite')
+    holes(T(0, 0, 0), 0.983, (-1.180,), 180, 24, 0.014)
+    bolted(0.800, 1.012, -1.395, 0.050, 24, 'steel', 'graphite', None, h)
+    put(lathe([(0, -1.400), (0.880, -1.400), (0.905, -1.460), (0.905, -1.960), (0.870, -2.040), (0, -2.040)], h), 'steel', 'titan')
+    for i in range(by(3, 6, 6)):
+        put(hoop(0.930, 0.021, T(0, 0, -1.500 - 0.085 * i * by(2, 1, 1)), h, by(4, 7, 10)), 'copper', 'burnt' if i % 3 == 1 else 'own')
+    for a in (45, 135, 225, 315):   # collectors of the cooling air
+        put(snake([P_(a, 0.985, -1.440), P_(a, 0.990, -1.560), P_(a, 0.985, -1.860), P_(a, 0.965, -1.980)], lambda _: 0.030, by(5, 9, 14)), 'steel', 'polished')
+        for z in (-1.500, -1.670, -1.925) if Q else ():
+            put(box(0.090, 0.050, 0.040, S_(a) @ T(0, 0.958, z)), 'steel', 'graphite', 0.003)
+    bolted(0.800, 0.985, -2.030, 0.052, 24, 'steel', 'graphite', None, h)
+    put(lathe([(0, -2.030), (0.860, -2.030), (0.885, -2.120), (0.870, -2.300), (0.830, -2.480), (0.815, -2.560), (0, -2.560)], h), 'steel', 'burnt')
+    comb(0.830, 0.918, -2.420, -2.200, by(20, 46, 46), 0, t=0.008, alloy='graphite')
+    for z, r in ((-2.165, 0.926), (-2.500, 0.860)):
+        ring(0.600, r, z - 0.018, z + 0.018, 'steel', 'graphite', h, 0.004)
+    put(box(0.200, 0.250, 0.300, T(0, 1.090, -1.200), (0.75, 0.85)), 'steel', 'graphite', 0.006 if Q else 0)   # pylon of the tow lug
+    # what the sheets are bolted to
+    for z, r in ((1.430, 1.700), (2.262, 1.700)):
+        posts(TARN, [a + d for a in TC_FELD for d in (-31, 0, 31)], z, r)
+    for z in (1.220, 0.420, -0.380):
+        posts(TARN, TC_ARM, z, TARN.r(0, z) - 0.050, 0.040)
+    A = (18, 52, 72, 108, 128, 162, 198, 232, 252, 288, 308, 342)
+    posts(TARN, A, -0.800, 1.205), posts(TARN, A[::2], -1.395, 1.000), posts(TARN, A, -2.030, 0.975)
+
+
+@part
+def cyclone_technik():
+    """Oil, current and pressure: lines down every arm, pumps and control boxes on the gear, a ring of electronics and looms behind the rear frame."""
+    for i, a in enumerate(TC_ARM):
+        for e in SIDES:
+            j = (i + (e > 0)) % 3
+            Z = (1.320, 1.180, 0.700, 0.200, -0.300, -0.650)
+            pipe([P_(a + e * 4.9, TARN.r(a, z) - 0.160 - (0.03 if z > 1.3 else 0), z) for z in Z], 0.0145 + 0.003 * j, *(('copper', 'own'), ('steel', 'polished'), ('steel', 'titan'))[j], ((1, 0.5), (2, 0.5), (3, 0.5), (4, 0.4)) if Q else (), 0.06)
+            # lines to the bearing of the rotor, behind the cast vane
+            pipe([P_(a + e * 3.2, 0.790, 1.290), P_(a + e * 3.2, 0.930, 1.235), P_(a + e * 2.2, 1.500, 1.235), P_(a + e * 2.2, 1.610, 1.330)], 0.015, 'copper' if e > 0 else 'steel', 'own' if e > 0 else 'polished', ((1, 0.2), (1, 0.6), (1, 0.95)) if Q else (), 0.05)
+        loom([P_(a, TARN.r(a, z) - 0.240, z) for z in (1.300, 0.900, 0.520, 0.180)], by(2, 5, 7), 0.0105, 301 + i)
+        loom([P_(a, TARN.r(a, z) - 0.212, z) for z in (-0.070, -0.360, -0.640)], by(2, 4, 6), 0.0095, 311 + i)
+        M = S_(a) @ T(0, 0.822, 1.030)   # on the gear between two planets: a pump or a control box
+        if i % 2:
+            unit(0.190, 0.120, 0.300, M, 6)
+        else:
+            put(rod(0.082, 0.300, M, by(8, 14, 22)), 'steel', 'titan')
+            for z in (-0.110, 0, 0.110) if Q else ():
+                put(lathe([(0.078, z - 0.014), (0.096, z - 0.014), (0.096, z + 0.014), (0.078, z + 0.014)], by(8, 14, 22), M, True), 'steel', 'graphite', 0.002)
+            put(rod(0.040, 0.070, M @ T(0, 0.090, -0.060) @ TOY, by(6, 9, 14)), 'copper', 'brass')
+        hose([P_(a - 4.5, 0.850, 0.865), P_(a - 9, 0.900, 0.760), P_(a - 9, 0.870, 0.610), P_(a - 9, 0.735, 0.470)], 0.021, 'dark' if i % 2 else 'copper', 'own')
+        pipe([P_(a + 4.5, 0.850, 0.865), P_(a + 9, 0.895, 0.760), P_(a + 9, 0.870, 0.610), P_(a + 9, 0.735, 0.470)], 0.016, 'steel', 'polished', (), 0.05)
+    # behind the rear frame
+    for s in SIDES:
+        for i, (a, kind) in enumerate(((27, 1), (57, 0 if s > 0 else 1), (123, 1), (153, 1))):
+            M = S_(s * a) @ T(0, 1.082, -1.235)
+            if kind:
+                unit(0.230, 0.076, 0.220, M, 5)
+                stand(M @ T(0, -0.036, 0), 0.064, ((-0.08, 0.07), (0.08, 0.07), (0, -0.08)))
+            else:
+                board(0.240, 0.230, M, 321 + i + s, 0.050)
+                stand(M, 0.100, ((-0.09, 0.08), (0.09, 0.08), (-0.09, -0.08), (0.09, -0.08)))
+        for a0, a1, r, z in ((20, 52, 1.172, -0.850), (60, 84, 1.172, -0.850), (96, 120, 1.172, -0.850), (128, 168, 1.172, -0.850)):
+            k = by(3, 4, 6)
+            loom([P_(s * (a0 + (a1 - a0) * i / k), r - 0.020 * sin(math.pi * i / k), z) for i in range(k + 1)], by(2, 4, 6), 0.0095, 331 + int(a0) + s)
+            for a in (a0, a1) if Q else ():
+                put(junction_(S_(s * a) @ T(0, 1.155, -0.800)), 'dark', 'graphite', 0.004)
+        pipe([P_(s * 74, 1.150, -0.790), P_(s * 74, 1.120, -1.000), P_(s * 70, 1.100, -1.300), P_(s * 70, 1.050, -1.480), P_(s * 70, 1.030, -1.950)], 0.018, 'steel', 'polished', ((1, 0.5), (3, 0.3), (3, 0.8)) if Q else (), 0.06)
+        pipe([P_(s * 106, 1.150, -0.790), P_(s * 106, 1.125, -1.000), P_(s * 110, 1.100, -1.300), P_(s * 110, 1.050, -1.480), P_(s * 110, 1.030, -1.950)], 0.016, 'copper', 'own', ((1, 0.5), (3, 0.3), (3, 0.8)) if Q else (), 0.06)
+
+
+def junction_(m):
+    """foot a loom comes out of"""
+    return box(0.070, 0.060, 0.070, m, (0.8, 0.9))
+
+
+# ---------------------------------------------------------------- bodywork
+def tc_reif(i):
+    """fifth of the hoop: a band in the second colour along the lip, a grille for the air that cools the frame"""
+    a, top = TC_FELD[i], i in (0, 2, 3)
+    sheet(TARN, (a - 35.72, a + 35.72), (1.404, 2.238), 'hull' if top else 'hull2', th=0.020, grid=by((7, 1) if COARSE else (10, 2), (12, 3), (16, 5)), rim=0.040, bev=0.007, rivets=0.25, size=0.010)
+    ply(TARN, (a - 34.0, a + 34.0), (2.070, 2.190), 'hull2' if top else 'hull', th=0.011, lift=0.036 if COARSE else None, grid=(12, 1), rivets=0.20)
+    for e in SIDES:
+        gill(TARN, a + e * 24, 1.560, 0.440, 0.150, by(3, 5, 5), 0.0, 40, 'steel', 'graphite')
+        locks(TARN, [(a + e * 33.4, z) for z in (1.480, 1.760, 2.000)], 0.001)
+
+
+def tc_arm(i):
+    """cover of an arm, a rail on it"""
+    a = TC_ARM[i]
+    sheet(TARN, (a - 3.35, a + 3.35), (tc_saum(36, 0.004), 1.384), 'hull2' if i in (0, 2, 4) else 'hull', th=0.018, grid=(2, by(4, 9, 12)), rim=0.032, bev=0.006, rivets=0.21, size=0.0085, inset=0.020)
+    k = by(3, 8, 12)
+    put(snake([TARN.p(a, -0.300 + 1.560 * j / k, 0.050) for j in range(k + 1)], lambda _: 0.013, by(5, 8, 12)), 'steel', 'polished')
+    for j in range(by(3, 5, 5)):
+        put(box(0.046, 0.046, 0.060, TARN.frame(a, -0.250 + 1.460 * j / (by(3, 5, 5) - 1), 0.022), (0.7, 0.8)), 'steel', 'graphite', 0.003 if Q else 0)
+
+
+for _i in range(5):
+    for _n, _h in (('reif', tc_reif), ('arm', tc_arm)):
+        _f = (lambda i, h: lambda: h(i))(_i, _h)
+        _f.__name__, _f.__doc__ = 'cyclone_%s%d' % (_n, _i + 1), _h.__doc__
+        part(_f)
+
+
+def tc_heck(a, z0, key, grid):
+    """sheet of the stern, its upper border follows the tips of the scoops"""
+    sheet(TARN, a, (z0, lambda u: tc_saum(a[0] + (a[1] - a[0]) * u, -0.034)), key, th=0.018, grid=grid, rim=0.044, bev=0.006, rivets=0.19, size=0.009)
+
+
+@part
+def cyclone_heck():
+    """upper stern, the tow lug stands on it"""
+    tc_heck((-61.6, 61.6), -2.066, 'hull2', by((14, 3), (26, 5), (30, 6)))
+    for s in SIDES:
+        gill(TARN, s * 36, -1.520, 0.460, 0.460, by(4, 8, 8))
+        ply(TARN, side(s, 15, 57), (-1.990, -1.880), 'hull', th=0.011, lift=0.034 if COARSE else None, grid=(6, 1), rivets=0.18)
+
+
+@part
+def cyclone_heckboden():
+    tc_heck((118.4, 241.6), -2.066, 'hull', by((14, 3), (26, 5), (30, 6)))
+    for s in SIDES:
+        gill(TARN, 180 + s * 36, -1.560, 0.420, 0.380, by(4, 7, 7))
+
+
+@both
+def cyclone_flanke(s):
+    """sheet round the foot of the electrode"""
+    tc_heck(side(s, 62.3, 117.7), -1.206, 'hull', by((7, 1), (14, 3), (16, 3)))
+
+
+# ---------------------------------------------------------------- flaps
+class Hutze(Skin):
+    """a hump that rises towards the tip and ends open: what the scoop swallows leaves there"""
+
+    def __init__(self, mid, *st):
+        self.mid, self.st = mid, st
+
+    def r(self, a, z):
+        q, d = super().r(a, z), (a - self.mid + 180) % 360 - 180
+        t = (0.880 - z) / (0.880 - TC_Z0)
+        if t > 0 and abs(d) < 13.5:
+            e = min(1.0, t * 1.25)
+            q += 0.135 * e * e * (3 - 2 * e) * cos(rad(d / 13.5 * 90)) ** 1.5
+        return q
+
+
+@part
+def cyclone_blatt():
+    """Scoop, drawn at the top and used five times: a hump along its middle, two blades in the second colour beside it; inside ribs and a lining with a hole for every finger's width"""
+    def f():
+        W = Hutze(0, *TARN.st)
+        sheet(W, (-TC_HALF, TC_HALF), (lambda u: tc_saum(-TC_HALF + 2 * TC_HALF * u), TC_Z1), 'hull', th=0.018, grid=by((10, 5), (16, 8), (26, 14)), rim=0.046, bev=0.005, rivets=0.28, size=0.010)
+        for s in SIDES:
+            lo, hi = (lambda v, s=s: s * (16.0 + 1.5 * v)), (lambda v, s=s: s * (30.0 - 11.0 * max(0.0, 0.55 - v) ** 1.0))
+            ply(TARN, (lo, hi) if s > 0 else (hi, lo), (-0.330, lambda u, s=s: 0.900 - 0.300 * (u if s > 0 else 1 - u)), 'hull2', th=0.011, lift=0.034 if COARSE else None, grid=(2, by(3, 5, 9)), rivets=0.28)
+            gill(TARN, s * 15, 1.130, 0.600, 0.200, by(3, 4, 5), 0.002, 40, 'steel', 'graphite')
+        locks(TARN, [(s * 30.6, z) for s in SIDES for z in (1.220, 0.300, -0.160)], 0.001)
+        for i in range(by(0, 3, 3)):   # slots in the hump
+            put(box(0.240 - 0.030 * i, 0.012, 0.026, W.frame(0, -0.140 - 0.075 * i, 0.016)), 'dark', 'graphite')
+        stiff(TARN, (-29, 29), (-0.380, 1.280), 4, 4, 0.020, 0.052)
+        sheet(TARN, (-22.0, 22.0), (-0.300, 1.160), 'dark', 'graphite', th=0.006, lift=-0.082, grid=by((5, 3), (6, 4), (12, 9)), rim=0, bev=0)
+        nx, nz = by(0, 6, 13), by(0, 9, 24)
+        for i in range(nx):
+            for j in range(nz):
+                put(box(0.030 if Q == 1 else 0.022, 0.005, 0.030 if Q == 1 else 0.022, TARN.frame(-19.5 + 39.0 * (i + 0.5 * (j % 2)) / nx, -0.240 + 1.340 * (j + 0.5) / nz, -0.0845)), 'steel', 'titan')
+        for s in SIDES:   # block the ram pushes against
+            put(box(0.100, TC_AUGE[0] - 0.060, 0.170, S_(s * TC_RAM) @ T(0, TARN.r(0, TC_AUGE[1]) - TC_AUGE[0] / 2 - 0.016, TC_AUGE[1]), (1.15, 1.15)), 'steel', 'graphite', 0.005 if Q else 0)
+    r, r1 = TARN.r(0, TC_AUGE[1]) - TC_AUGE[0] - 0.010, TARN.r(0, TC_Z1) - 0.014
+    x, y = r * sin(rad(TC_RAM)), r * cos(rad(TC_RAM)) - r1
+    hinged(TARN, 0, TC_Z1, f, 1.640, tuple((e * x, y, TC_AUGE[1] - TC_Z1) for e in SIDES), 9, 'cyclone_blatt')
+    if Q == 1:
+        print('HINGE auge', round(x, 4), round(y, 4), round(TC_AUGE[1] - TC_Z1, 4))
+
+
+@both
+def cyclone_lenk(s):
+    """steering flap behind the electrode"""
+    def f():
+        W = Sicken(s * 90, 22, 3, 0.018, (-1.930, -1.330), *TARN.st)
+        sheet(W, side(s, 62.3, 117.7), (lambda u: -2.040 + 0.09 * abs(2 * u - 1) ** 3, -1.240), 'hull2', th=0.016, grid=by((8, 3), (13, 4), (14, 5)), rim=0.040, bev=0.004, rivets=0.18, size=0.0085)
+        stiff(TARN, side(s, 65, 115), (-1.960, -1.300), 3, 3, 0.018, 0.038)
+    hinged(TARN, s * 90, -1.240, f, 0.900, ((0, -0.092, -0.330),), 5, 'cyclone_lenk%d' % (1 if s > 0 else 2))
+
+
+@part
+def cyclone_ruder():
+    paddle(0.42, 0.46, 0.28, 0.025, 'hull', 0.12, 1)
+    for t in (0.28, 0.60) if Q else ():
+        put(box(0.018, 0.046 - 0.016 * t, 0.230, T(0.42 * t + 0.03, 0, -0.12 * t - 0.230)), 'hull2', 'own', 0.004)
+
+
+# ---------------------------------------------------------------- what stands on it
+@part
+def cyclone_finne():
+    """Fin on the hoop: a strip of steel along its nose, a tip in the second colour, a rudder line with three hinges, a foot with eight bolts"""
+    S4 = ((1.752, 1.470, 0.800, 0.115), (1.860, 1.432, 0.735, 0.108), (2.060, 1.345, 0.590, 0.098), (2.230, 1.250, 0.450, 0.086), (2.330, 1.180, 0.340, 0.070))
+    n = by(4, 9, 14)
+
+    def body(s, u0, u1, grow=0.0):
+        rows = []
+        for y, z, c, t in s:
+            q = [(x, h) for x, h in foil(c, t, 0.0, n)]
+            rows.append([Vector((h + (grow if h > 0 else -grow), y, z + min(c * u1, max(c * u0, c - x)))) for x, h in q])
+        return loft(rows)
+    put(body(S4[:4], 0.27, 0.93), 'hull'), put(body(S4[3:], 0.0, 1.0, 0.002), 'hull2')
+    put(body(S4[:4], 0.0, 0.255), 'hull2'), put(body(S4[:4], 0.90, 1.0, 0.0035), 'steel', 'polished')
+    put(box(0.150, 0.046, 0.900, T(0, 1.782, 1.870), (0.72, 0.94)), 'steel', 'graphite', 0.008 if Q else 0)
+    for i in range(4) if Q else ():
+        for s in SIDES:
+            bolt(T(s * 0.056, 1.803, 1.520 + 0.230 * i) @ TOY, 0.0115, 0.009, 'chrome', 'polished')
+    for t in (0.12, 0.50, 0.88) if Q else ():
+        y, z, c, h = (S4[0][k] + (S4[3][k] - S4[0][k]) * t for k in range(4))
+        put(rod(0.019, 0.075, T(0, y, z + c * 0.262) @ TOY, by(6, 10, 16)), 'steel', 'graphite')
+        for s in SIDES:
+            put(box(0.010, 0.026, 0.100, T(s * (c * h * 0.44), y, z + c * 0.262)), 'steel', 'titan', 0.002)
+    put(rod(0.016, 0.050, T(0, 2.338, 1.330), by(6, 10, 16)), 'glow')
+
+
+@part
+def cyclone_kufe():
+    """Two runners under the stern on sprung legs: the engine stands on them and on its hoop"""
+    for s in SIDES:
+        path = way([(s * 0.470, -1.600, -0.640), (s * 0.470, -1.775, -0.820), (s * 0.470, -1.790, -1.300), (s * 0.470, -1.775, -2.020), (s * 0.470, -1.690, -2.240)], 0.14, by(2, 4, 7))
+        rows = []
+        for p in path:
+            rows.append([p + Vector((x, y, 0)) for x, y in ((-0.062, -0.014), (0.062, -0.014), (0.056, 0.014), (0.020, 0.022), (0.014, 0.052), (-0.014, 0.052), (-0.020, 0.022), (-0.056, 0.014))])
+        put(loft(rows), 'steel', 'graphite', 0.003 if Q else 0)
+        put(loft([[p + Vector((x, y, 0)) for x, y in ((-0.012, -0.036), (0.012, -0.036), (0.016, -0.010), (-0.016, -0.010))] for p in path]), 'steel', 'polished')
+        for (x0, y0, z0), z1 in (((0.330, -1.010, -0.930), -1.060), ((0.315, -0.950, -1.420), -1.760)):
+            a, b = Vector((s * x0, y0, z0)), Vector((s * 0.470, -1.750, z1))
+            m = a.lerp(b, 0.56)
+            bar(a, m, 0.040, 'steel', 'graphite'), bar(m, b, 0.024, 'chrome', 'polished')
+            if Q:
+                d = (b - a).normalized()
+                for t in range(by(0, 5, 7)):
+                    put(hoop(0.041, 0.0095, at(m + d * (0.030 + 0.044 * t), d), by(6, 9, 18), by(4, 4, 7)), 'copper', 'own')
+                put(rod(0.050, 0.030, at(m, d), by(6, 12, 18)), 'steel', 'titan', 0.003)
+            put(box(0.090, 0.060, 0.120, T(b[0], b[1] + 0.010, b[2])), 'steel', 'graphite', 0.005 if Q else 0)
+            put(box(0.110, 0.080, 0.120, T(a[0], a[1], a[2])), 'steel', 'graphite', 0.005 if Q else 0)
+    for z in (-1.060, -1.760):
+        bar((-0.470, -1.745, z), (0.470, -1.745, z), 0.020, 'steel', 'titan')
+
+
+B_FAR.update(cyclone_kern=2600, cyclone_technik=420, cyclone_blatt=260, cyclone_lenk1=70, cyclone_lenk2=70, cyclone_ruder=40, cyclone_heck=130, cyclone_heckboden=130, cyclone_flanke1=50, cyclone_flanke2=50,
+             cyclone_finne=90, cyclone_kufe=130, **{'cyclone_reif%d' % (i + 1): 110 for i in range(5)}, **{'cyclone_arm%d' % (i + 1): 40 for i in range(5)})
+
+
+# ================================================================ Lyss Halo-9: a needle in a coil
+#   A slender engine carries a ring wing on four cast struts and a wheel of taut spokes. The ring is a coil of 24 packs of copper on a laminated yoke: the binder jumps from one
+#   ring to the other. Its skin opens as a double blossom: four mirrored sails, and half a turn between them four smaller ones that follow a moment later.
+HALO = rund((-3.75, 1.60), (-0.95, 1.62), (-0.20, 1.675), (0.60, 1.70), (1.15, 1.69), (1.55, 1.63), (3.75, 1.60))
+HN = rund((-3.75, 0.39), (-3.00, 0.455), (-1.60, 0.50), (0.40, 0.50), (2.00, 0.495), (3.10, 0.47), (3.75, 0.43))     # the needle
+HI = rund((-1.20, 1.560), (-0.38, 1.505), (0.40, 1.420), (0.95, 1.410), (1.56, 1.545))                               # inside of the ring
+HA_STREBE = (45, 135, 225, 315)
+HA_Z0, HA_Z1, HA_HALF = -1.100, 0.620, 42.6       # an outer sail
+HA_I0, HA_I1, HA_IH = -1.060, -0.402, 41.0        # an inner one
+
+
+@part
+def halo_kern():
+    """Ring wing: warm lip, inner wall, spars, the coil; struts and spokes; needle engine: compressor with the levers of its vanes, burner, turbine in cooling hoops, long barrel"""
+    c, d, k = 32 if COARSE else by(44, 64, 96), by(22, 64, 96), by(14, 32, 48)
+    put(lathe([(1.530, 1.380), (1.540, 1.500), (1.566, 1.553), (1.600, 1.553), (1.626, 1.490), (1.636, 1.392), (1.600, 1.366), (1.530, 1.366)], c, None, True), 'steel', 'polished')
+    n = by(3, 8, 12)
+    Z = [1.395 - 1.785 * i / n for i in range(n + 1)]
+    put(lathe([(HI.r(0, z), z) for z in Z] + [(HI.r(0, z) + 0.022, z) for z in reversed(Z)], c, None, True), 'steel', 'anodised')
+    for z, o in ((1.330, 0.046), (0.646, 0.040), (-0.362, 0.110)):
+        ring(HI.r(0, z) + 0.008, HALO.r(0, z) - o, z - 0.021, z + 0.021, 'steel', 'graphite', c if z == 0.646 else d, 0.004)
+    # the coil: yoke of lamellae, packs of flat copper round an iron foot, two bus bars
+    put(lathe([(1.440, -0.300), (1.500, -0.300), (1.492, 0.560), (1.425, 0.560)], d, None, True), 'steel', 'graphite')
+    for i in range(0 if COARSE else 24):
+        M = S_(i * 15 + 7.5) @ T(0, 1.536, 0.130)
+        if not Q:   # „Hoch": one block of copper with its iron foot showing
+            put(box(0.326, 0.082, 0.720, M), 'copper', 'own'), put(box(0.130, 0.096, 0.500, M), 'steel', 'graphite')
+            continue
+        for x in SIDES:
+            put(box(0.090, 0.082, 0.720, M @ T(x * 0.118, 0, 0)), 'copper', 'own', 0.014)
+            put(box(0.326, 0.078, 0.095, M @ T(0, 0, x * 0.3125)), 'copper', 'own', 0.014 if Q == 2 else 0)
+        put(box(0.130, 0.096, 0.500, M), 'steel', 'graphite', 0.006 if Q == 2 else 0)
+        for z in (-0.190, 0.0, 0.190):
+            put(box(0.338, 0.090, 0.030, M @ T(0, 0, z)), 'dark', 'graphite', 0.003 if Q == 2 else 0)
+        stud(M @ T(0, 0.048, 0.095), 0.016), stud(M @ T(0, 0.048, -0.095), 0.016)
+        for j in range(by(0, 0, 4)):   # the turns
+            for x in SIDES:
+                put(box(0.004, 0.006, 0.560, M @ T(x * (0.088 + 0.020 * j), 0.0415, 0)), 'copper', 'burnt')
+    for z, al in ((0.580, 'brass'), (-0.322, 'own'))[:by(1, 2, 2)]:
+        put(hoop(1.566, 0.017, T(0, 0, z), d, by(4, 5, 9)), 'copper', al)
+    if COARSE:
+        put(lathe([(1.490, -0.240), (1.580, -0.240), (1.580, 0.500), (1.480, 0.500)], c, None, True), 'copper', 'own')
+    for s in SIDES:   # seat of the electrode
+        put(box(0.140, 0.070, 0.660, S_(s * 90) @ T(0, 1.656, 1.000)), 'steel', 'titan', 0.006 if Q else 0)
+        put(box(0.100, 0.190, 0.300, S_(s * 90) @ T(0, 1.530, 0.950)), 'steel', 'graphite', 0.005 if Q else 0)
+    # struts, and spokes that cross like those of a wheel
+    for a in HA_STREBE:
+        put(slat(0.420, 1.440, 1.020, S_(a) @ R('Z', HALF) @ T(0, 0, 0.480), 0.112, 0.0), 'hull2')
+        for r, h in ((0.500, 0.060), (1.400, 0.036)):
+            put(box(0.190 if r < 1 else 0.240, h, 1.080, S_(a) @ T(0, r, 0.480), (0.72, 0.97) if r < 1 else (1, 1)), 'steel', 'graphite', 0.008 if Q else 0)
+        for z in (0.780, 0.480, 0.180) if Q else ():
+            for s in SIDES:
+                put(box(0.006, 0.300, 0.026, S_(a) @ T(s * 0.0565, 0.960, z - 0.060)), 'dark', 'graphite')
+    for z0, z1 in ((1.560, 1.160), (-0.100, -0.250)):
+        m = 0 if COARSE else by(8, 16, 16)
+        for i in range(m):
+            a = i * 360 / m + (11.25 if z0 < 0 else 0)
+            b = a + (33 if i % 2 else -33)
+            bar(P_(a, 0.505, z0), P_(b, HI.r(0, z1) + 0.008, z1), 0.0095, 'steel', 'polished', by(5, 6, 9))
+            if Q == 2:
+                d = (P_(b, HI.r(0, z1), z1) - P_(a, 0.505, z0)).normalized()
+                put(rod(0.017, 0.070, at(P_(a, 0.505, z0) + d * 0.060, d), by(5, 6, 8)), 'copper', 'brass')
+        bolted(0.380, 0.528, z0, 0.052, 14, 'steel', 'graphite', None, k)
+    # needle
+    put(lathe([(0.366, 3.560), (0.370, 3.660), (0.388, 3.715), (0.408, 3.715), (0.424, 3.660), (0.428, 3.580), (0.400, 3.556)], k, None, True), 'steel', 'polished')
+    put(lathe([(0.366, 3.580), (0.366, 3.020), (0.386, 3.020), (0.386, 3.580)], k, None, True), 'steel', 'anodised')
+    put(lathe([(0, 3.040), (0.392, 3.040), (0.396, 2.900), (0.372, 1.560), (0, 1.560)], k), 'steel', 'titan')
+    for i in range(by(4, 7, 7)):   # seven rows of vanes, each with its ring and its levers
+        z, r = 2.900 - 0.192 * i * by(2, 1, 1), 0.396 - 0.0033 * i * by(2, 1, 1)
+        ring(r - 0.014, r + 0.030, z - 0.013, z + 0.013, 'steel', 'graphite', k, 0.003)
+        for j in range(by(0, 9, 20)):
+            a = (j + 0.5 * (i % 2)) * 360 / by(1, 9, 20)
+            put(box(0.011, 0.014, 0.062, S_(a) @ T(0, r + 0.022, z - 0.055) @ R('Y', 0.30)), 'copper', 'brass')
+            put(rod(0.010, 0.036, S_(a) @ T(0, r + 0.014, z - 0.030) @ TOY, by(4, 5, 8)), 'steel', 'polished')
+        if Q:
+            put(hoop(r + 0.030, 0.0065, T(0, 0, z - 0.088), k, 5), 'steel', 'polished')
+    put(lathe([(0, 1.570), (0.386, 1.570), (0.402, 1.480), (0.402, 0.020), (0.386, -0.090), (0, -0.090)], k), 'steel', 'iron')
+    for z in (1.380, 0.480, 0.060):
+        ring(0.390, 0.430, z - 0.016, z + 0.016, 'steel', 'graphite', k, 0.003)
+    put(lathe([(0, -0.090), (0.386, -0.090), (0.440, -0.210), (0.448, -0.960), (0.420, -1.200), (0, -1.200)], k), 'steel', 'burnt')
+    put(hoop(0.480, 0.010, T(0, 0, -0.300), k, by(4, 6, 9)), 'copper', 'own')
+    for i in range(by(5, 12, 12)):
+        a = (i + 0.5) * 360 / by(5, 12, 12)
+        put(rod(0.017, 0.062, S_(a) @ T(0, 0.462, -0.400) @ TOY, by(5, 8, 12)), 'copper', 'brass')
+        if Q:
+            put(tube([P_(a + 2, 0.480, -0.304), P_(a + 6, 0.498, -0.345), P_(a, 0.496, -0.398)], 0.0065, None, 5, 0.03), 'copper', 'own')
+            put(box(0.016, 0.050, 0.022, S_(a + 15) @ T(0, 0.460, -0.300)), 'steel', 'graphite')
+    if Q == 2:
+        holes(T(0, 0, 0), 0.447, (-0.720,), 180, 18, 0.011)
+    bolted(0.340, 0.474, -1.215, 0.036, 12, 'steel', 'graphite', None, k)
+    put(lathe([(0, -1.220), (0.412, -1.220), (0.424, -1.300), (0.424, -1.730), (0.400, -1.800), (0, -1.800)], k), 'steel', 'titan')
+    for i in range(by(2, 4, 4)):
+        put(hoop(0.436, 0.013, T(0, 0, -1.330 - 0.110 * i * by(3, 1, 1)), k, by(4, 6, 9)), 'copper', 'burnt' if i % 2 else 'own')
+    for a in (0, 120, 240):
+        put(snake([P_(a, 0.462, -1.270), P_(a, 0.466, -1.380), P_(a, 0.462, -1.640), P_(a, 0.452, -1.740)], lambda _: 0.016, by(5, 7, 12)), 'steel', 'polished')
+    bolted(0.340, 0.470, -1.812, 0.036, 12, 'steel', 'graphite', None, k)
+    put(lathe([(0, -1.800), (0.396, -1.800), (0.412, -1.900), (0.412, -2.620), (0.388, -3.200), (0.362, -3.700), (0, -3.700)], k), 'steel', 'burnt')
+    comb(0.376, 0.424, -3.330, -2.780, by(16, 36, 36), 0, t=0.006, alloy='graphite')
+    for z, r in ((-2.680, 0.440), (-3.430, 0.398), (-3.640, 0.384)):
+        ring(0.300, r, z - 0.015, z + 0.015, 'steel', 'graphite', k, 0.003)
+    put(box(0.130, 0.090, 0.260, T(0, 0.445, -2.200), (0.8, 0.9)), 'steel', 'graphite', 0.005 if Q else 0)   # pylon of the tow lug
+    for a in HA_STREBE:   # feet of the inner rams
+        put(box(0.100, 0.060, 0.090, S_(a) @ T(0, 1.462, -0.160)), 'steel', 'graphite', 0.004 if Q else 0)
+        for x in SIDES if Q else ():
+            put(box(0.011, 0.060, 0.056, S_(a) @ T(x * 0.027, 1.420, -0.160)), 'steel', 'titan')
+    for a in (0, 90, 180, 270):   # feet of the outer rams, in the gaps of the coil
+        for e in SIDES:
+            put(box(0.060, 0.060, 0.090, S_(a + e * 15) @ T(0, 1.515, 0.420)), 'steel', 'graphite', 0.004 if Q else 0)
+    # what the sheets are bolted to
+    for z, r in ((3.020, 0.390), (2.240, 0.385), (1.640, 0.380), (1.400, 0.405), (0.060, 0.405)):
+        posts(HN, (-20, 20, 90, 160, 200, 270)[::by(2, 1, 1)], z, r, 0.030)
+    posts(HN, (62, 118, 242, 298), -0.180, 0.420, 0.030), posts(HN, (62, 118, 242, 298), -1.215, 0.470, 0.030), posts(HN, (62, 118, 242, 298), -1.700, 0.424, 0.030)
+    for z, r in ((-1.930, 0.410), (-2.600, 0.410)):
+        posts(HN, (-44, 0, 44, 136, 180, 224), z, r, 0.030)
+    posts(HALO, [q + e for q in (47, 133, 227, 313) for e in (-34, 34)], 1.330, HALO.r(0, 1.33) - 0.050, 0.040)
+
+
+@part
+def halo_technik():
+    """Capacitors and looms in the nose of the ring, lines down the struts, controls on the waist of the needle"""
+    for i in range(16):
+        a = i * 22.5 + 11.25
+        M = S_(a) @ T(0, 1.560, 0.990)
+        if COARSE:
+            put(box(0.300, 0.120, 0.400, M), 'dark', 'graphite')
+            continue
+        if i % 2:
+            unit(0.260, 0.100, 0.360, M, 4)
+        else:
+            for x in (-0.088, 0, 0.088):
+                put(rod(0.042, 0.330, M @ T(x, 0, 0), by(6, 10, 18)), 'steel' if x else 'copper', 'titan' if x else 'brass')
+                for z in (-0.172, 0.172) if Q else ():
+                    put(rod(0.030, 0.022, M @ T(x, 0, z), by(6, 7, 14)), 'dark', 'graphite')
+            put(box(0.290, 0.026, 0.060, M @ T(0, 0.040, 0)), 'steel', 'graphite', 0.003 if Q else 0)
+        put(box(0.180, 0.110, 0.050, M @ T(0, -0.070, 0.090)), 'steel', 'graphite'), put(box(0.180, 0.110, 0.050, M @ T(0, -0.070, -0.090)), 'steel', 'graphite')
+    for i in range(8):   # looms round the ring, in front of the coil and behind the lip
+        a0 = i * 45 + 4
+        loom([P_(a0 + 37 * j / 5, 1.555 + 0.008 * (j % 2), 0.728) for j in range(6)], by(3, 4, 6), 0.0100, 401 + i)
+    for i, a in enumerate(HA_STREBE):
+        for e, key, al in ((-1, 'copper', 'own'), (1, 'steel', 'polished')):
+            pipe([P_(a + e * 9, 0.430, 1.200), P_(a + e * 8, 0.560, 1.110), P_(a + e * 2.4, 1.340, 1.040), P_(a + e * 2.4, 1.440, 1.120)], 0.0145, key, al, ((1, 0.25), (1, 0.6), (1, 0.9)) if Q else (), 0.06)
+        loom([P_(a, 0.440, -0.170), P_(a, 0.560, -0.090), P_(a, 1.360, -0.070), P_(a, 1.440, -0.140)], by(2, 4, 6), 0.0095, 421 + i)
+    for i, a in enumerate((0, 90, 180, 270)):   # waist of the needle, under the neck sheets
+        M = S_(a) @ T(0, 0.428, 0.900)
+        (unit(0.230, 0.050, 0.420, M, 7) if i != 2 else board(0.230, 0.420, M, 431 + i, 0.040))
+        M = S_(a) @ T(0, 0.428, 0.270)
+        unit(0.210, 0.050, 0.260, M, 4)
+        for e in SIDES:
+            pipe([P_(a + e * 30, 0.425, 1.470), P_(a + e * 30, 0.446, 1.340), P_(a + e * 30, 0.446, 0.120), P_(a + e * 30, 0.425, -0.030)], 0.0115, 'copper' if e > 0 else 'steel', 'own' if e > 0 else 'polished', ((1, 0.2), (1, 0.5), (1, 0.8)) if Q else (), 0.04)
+    for s in SIDES:   # round the burner, in its open seams on the back and under the keel
+        for a, key, al in ((16, 'copper', 'own'), (28, 'steel', 'polished'), (152, 'steel', 'titan'), (164, 'copper', 'brass')):
+            pipe([P_(s * a, 0.430, -0.150), P_(s * a, 0.486, -0.240), P_(s * a, 0.486, -1.080), P_(s * (a + 4), 0.480, -1.180), P_(s * (a + 4), 0.470, -1.700)], 0.0125, key, al, ((1, 0.25), (1, 0.6), (1, 0.9), (3, 0.5)) if Q else (), 0.05)
+        loom([P_(s * 40, 0.462, -0.500), P_(s * 41, 0.474, -0.740), P_(s * 40, 0.466, -1.060)], by(2, 3, 6), 0.0095, 461 + s)
+
+
+# ---------------------------------------------------------------- bodywork
+def ha_nase(i):
+    """quarter of the nose"""
+    a = i * 90
+    sheet(HN, (a - 44.2, a + 44.2), (1.604, lambda u: 3.540 - 0.050 * abs(2 * u - 1)), 'hull' if i % 2 == 0 else 'hull2', th=0.013, grid=by((5, 3), (8, 8), (10, 12)), rim=0.026, bev=0.005, rivets=0.17, size=0.0065, inset=0.018)
+    ply(HN, (a - 38, a + 38), (1.720, 1.830), 'hull2' if i % 2 == 0 else 'hull', th=0.008, lift=0.022 if COARSE else None, grid=(5, 1), rivets=0.14)
+    if i % 2 == 0:
+        gill(HN, a, 2.560, 0.300, 0.620, by(4, 11, 11), 0.0, 40, 'steel', 'graphite')
+    locks(HN, [(a + e * 40.5, z) for e in SIDES for z in (1.980, 3.360)], 0.0, 0.012)
+
+
+def ha_hals(i):
+    """quarter of the neck, drawn in where the struts stand"""
+    a, lo, hi = i * 90, -0.060, 1.512
+    w = lambda v: 36.0 + 8.0 * min(1.0, max(0.0, (v - 0.68) / 0.10))
+    sheet(HN, (lambda v: a - w(v), lambda v: a + w(v)), (lo, hi), 'hull2' if i % 2 == 0 else 'hull', th=0.013, grid=by((5, 5), (8, 10), (10, 18)), rim=0.026, bev=0.005, rivets=0.17, size=0.0065, inset=0.018)
+    gill(HN, a, 0.130, 0.240, 0.260, by(3, 6, 6), 0.0, 40, 'steel', 'graphite')
+
+
+for _i in range(4):
+    for _n, _h in (('nase', ha_nase), ('hals', ha_hals)):
+        _f = (lambda i, h: lambda: h(i))(_i, _h)
+        _f.__name__, _f.__doc__ = 'halo_%s%d' % (_n, _i + 1), _h.__doc__
+        part(_f)
+
+
+@both
+def halo_taille(s):
+    """cover of the burner on a flank, its two seams on the back and under the keel stay open"""
+    sheet(HN, side(s, 46, 134), (-1.770, -0.142), 'hull', th=0.013, grid=by((5, 5), (8, 9), (10, 12)), rim=0.026, bev=0.005, rivets=0.16, size=0.0065, inset=0.018)
+    for z in (-0.520, -1.380):
+        gill(HN, s * 90, z, 0.360, 0.420, by(4, 8, 8), 0.0, 40, 'steel', 'titan')
+    ply(HN, side(s, 52, 128), (-1.010, -0.890), 'hull2', th=0.008, lift=0.022 if COARSE else None, grid=(5, 1), rivets=0.14)
+
+
+@part
+def halo_heck():
+    """upper stern, the tow lug stands on it"""
+    sheet(HN, (-59.0, 59.0), (-2.640, -1.850), 'hull2', th=0.013, grid=by((7, 3), (12, 5), (14, 6)), rim=0.026, bev=0.005, rivets=0.16, size=0.0065, inset=0.018)
+
+
+@part
+def halo_heckboden():
+    sheet(HN, (121.0, 239.0), (-2.640, -1.850), 'hull', th=0.013, grid=by((7, 3), (12, 5), (14, 6)), rim=0.026, bev=0.005, rivets=0.16, size=0.0065, inset=0.018)
+    gill(HN, 180, -2.230, 0.300, 0.420, by(3, 7, 7), 0.0, 40, 'steel', 'graphite')
+
+
+@both
+def halo_ringa(s):
+    """upper segment of the ring: two bows in the other colour that run round with it"""
+    sheet(HALO, side(s, 7.2, 86.2), (0.676, 1.352), 'hull2', th=0.018, grid=by((11, 2), (17, 5), (20, 6)), rim=0.040, bev=0.006, rivets=0.18, size=0.0085)
+    for z0, z1 in ((0.770, 0.812), (0.850, 0.868)):
+        ply(HALO, side(s, 9.5, 84), (z0, z1), 'hull', th=0.009, lift=0.030 if COARSE else None, grid=(14, 1))
+    locks(HALO, [(s * a, z) for a in (9.2, 84.2) for z in (0.940, 1.270)], 0.0)
+    gill(HALO, s * 68, 1.110, 0.420, 0.240, by(3, 6, 6), 0.0, 40, 'steel', 'graphite')
+
+
+@both
+def halo_ringb(s):
+    """lower segment of the ring"""
+    sheet(HALO, side(s, 93.8, 172.8), (0.676, 1.352), 'hull', th=0.018, grid=by((11, 2), (17, 5), (20, 6)), rim=0.040, bev=0.006, rivets=0.18, size=0.0085)
+    for z0, z1 in ((0.770, 0.812), (0.850, 0.868)):
+        ply(HALO, side(s, 96, 170.5), (z0, z1), 'hull2', th=0.009, lift=0.030 if COARSE else None, grid=(14, 1))
+    for a in (112, 154):
+        gill(HALO, s * a, 1.110, 0.420, 0.240, by(3, 6, 6), 0.0, 40, 'steel', 'graphite')
+
+
+@part
+def halo_scheitel():
+    sheet(HALO, (-6.8, 6.8), (0.676, 1.352), 'hull', th=0.018, grid=(3, by(2, 4, 5)), rim=0.036, bev=0.006, rivets=0.16, size=0.0085)
+
+
+@part
+def halo_sohle():
+    sheet(HALO, (173.2, 186.8), (0.676, 1.352), 'hull2', th=0.018, grid=(3, by(2, 4, 5)), rim=0.036, bev=0.006, rivets=0.16, size=0.0085)
+
+
+# ---------------------------------------------------------------- flaps
+def auge(S, a, z, deep, z1):
+    """eye of a ram in the frame of a hinge that lies at the top: `deep` under the skin, `a` degrees beside the middle"""
+    r = S.r(0, z) - deep
+    return r * sin(rad(a)), r * cos(rad(a)) - (S.r(0, z1) - 0.014), z - z1
+
+
+@part
+def halo_segel():
+    """Outer sail, drawn at the top and used four times: two bows in the second colour, a row of round ports that keeps it from fluttering; inside battens that spread like fingers, mirrors between them"""
+    tail = lambda u: HA_Z0 + 0.300 * abs(2 * u - 1) ** 3.2
+    n = 5 if COARSE else 9
+    finger = lambda i, v: (2 * i / (n - 1) - 1) * (40.0 - 7.0 * v)     # angle of a batten, v = 0 at the tail … 1 at the hinge
+    low = lambda i: tail(0.5 + finger(i, 0.1) / (2 * HA_HALF)) + 0.065
+
+    def f():
+        sheet(HALO, (-HA_HALF, HA_HALF), (tail, HA_Z1), 'hull', th=0.016, grid=by((14, 4), (20, 6), (30, 11)), rim=0.038, bev=0.005, rivets=0.36, size=0.010)
+        ply(HALO, (-40, 40), (0.350, 0.500), 'hull2', th=0.010, lift=0.030 if COARSE else None, grid=(7 if COARSE else 14, 1), rivets=0.24)
+        ply(HALO, (-34, 34), (lambda u: -0.985 + 0.36 * abs(2 * u - 1) ** 2, lambda u: -0.835 + 0.36 * abs(2 * u - 1) ** 2), 'hull2', th=0.010, lift=0.030 if COARSE else None, grid=(8 if COARSE else 14, 1), rivets=0.24)
+        m = 0 if COARSE else by(7, 9, 11)
+        for i in range(m):
+            a = -30 + 60.0 * i / (m - 1)
+            M = HALO.frame(a, -0.560 + 0.300 * (a / 30) ** 2, 0.006)
+            put(lathe([(0.040, -0.004), (0.058, -0.004), (0.055, 0.009), (0.040, 0.009)], by(7, 10, 20), M @ TOY, True), 'steel', 'polished')
+            put(rod(0.041, 0.008, M @ TOY, by(7, 10, 20)), 'dark', 'graphite')
+        locks(HALO, [(e * 40.5, z) for e in SIDES for z in (0.200, -0.480)], 0.0)
+        for i in range(n):
+            put(stab(HALO, finger(i, 0.0), low(i), finger(i, 1.0), HA_Z1 - 0.045, -0.058, -0.012, 0.024, by(3, 5, 9)), 'steel', 'graphite', 0.003 if Q == 2 else 0)
+        for i in range(n - 1):
+            z0 = max(low(i), low(i + 1)) + 0.010
+            sheet(HALO, (lambda v, i=i: finger(i, v) + 0.45, lambda v, i=i: finger(i + 1, v) - 0.45), (z0, HA_Z1 - 0.060), 'chrome', 'polished', th=0.004, lift=-0.036, grid=(by(1, 2, 3), by(2, 4, 8)), rim=0, bev=0)
+        for z in (0.300, -0.120, -0.540) if Q else ():   # cords across the battens
+            put(snake([HALO.p(-38 + 76 * j / by(6, 12, 18), z, -0.062) for j in range(by(6, 12, 18) + 1)], lambda _: 0.0065, by(4, 5, 7)), 'steel', 'polished')
+        for e in SIDES:
+            put(box(0.090, 0.070, 0.130, S_(e * 15) @ T(0, HALO.r(0, -0.440) - 0.052, -0.440)), 'steel', 'graphite', 0.004 if Q else 0)
+    x, y, d = auge(HALO, 15, -0.440, 0.105, HA_Z1)
+    hinged(HALO, 0, HA_Z1, f, 2.060, ((-x, y, d), (x, y, d)), 9, 'halo_segel')
+    if Q == 1:
+        print('HINGE auge', round(x, 4), round(y, 4), round(d, 4))
+
+
+@part
+def halo_blatt():
+    """Inner sail, drawn at the top and used four times between the outer ones: it closes the ring from within"""
+    tail = lambda u: HA_I0 + 0.170 * abs(2 * u - 1) ** 3
+
+    def f():
+        sheet(HI, (-HA_IH, HA_IH), (tail, HA_I1), 'hull2', th=0.014, grid=by((12, 2), (18, 3), (26, 5)), rim=0.030, bev=0.004, rivets=0.26, size=0.0085)
+        for a in (-26, 0, 26):
+            sheet(HI, (a - 10.5, a + 10.5), (lambda u, a=a: tail(0.5 + (a - 10.5 + 21 * u) / (2 * HA_IH)) + 0.110, -0.510), 'hull', th=0.009, lift=0.010, grid=by((4, 1), (5, 2), (5, 3)), rim=0, bev=0.003, rivets=0.15, size=0.006)
+        stiff(HI, (-38, 38), (-0.960, -0.430), 5, 2, 0.014, 0.034)
+        put(box(0.080, 0.050, 0.110, T(0, HI.r(0, -0.760) - 0.042, -0.760)), 'steel', 'graphite', 0.004 if Q else 0)
+    x, y, d = auge(HI, 0, -0.760, 0.082, HA_I1)
+    hinged(HI, 0, HA_I1, f, 1.840, ((0, y, d),), 11, 'halo_blatt')
+    if Q == 1:
+        print('HINGE auge', round(x, 4), round(y, 4), round(d, 4))
+
+
+@both
+def halo_lenk(s):
+    """steering flap on the flank of the needle"""
+    def f():
+        sheet(HN, side(s, 60.5, 119.5), (lambda u: -2.630 + 0.08 * abs(2 * u - 1) ** 3, -1.850), 'hull2', th=0.013, grid=by((5, 3), (8, 5), (10, 6)), rim=0.028, bev=0.004, rivets=0.15, size=0.0065, inset=0.018)
+        ply(HN, side(s, 66, 114), (-2.480, -2.380), 'hull', th=0.008, lift=0.022 if COARSE else None, grid=(4, 1), rivets=0.13)
+        stiff(HN, side(s, 63, 117), (-2.560, -1.900), 2, 3, 0.014, 0.022)
+    hinged(HN, s * 90, -1.850, f, 0.440, ((0, -0.050, -0.330),), 5, 'halo_lenk%d' % (1 if s > 0 else 2))
+
+
+@part
+def halo_ruder():
+    paddle(0.40, 0.40, 0.24, 0.020, 'hull', 0.14, 1)
+
+
+B_FAR.update(halo_kern=2000, halo_technik=420, halo_segel=480, halo_blatt=190, halo_lenk1=50, halo_lenk2=50, halo_ruder=40, halo_taille1=60, halo_taille2=60, halo_heck=50, halo_heckboden=50, halo_ringa1=90, halo_ringa2=90,
+             halo_ringb1=90, halo_ringb2=90, halo_scheitel=24, halo_sohle=24, **{'halo_nase%d' % (i + 1): 50 for i in range(4)}, **{'halo_hals%d' % (i + 1): 60 for i in range(4)})

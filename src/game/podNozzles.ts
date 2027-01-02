@@ -41,7 +41,7 @@ export type NozzlePlan = IrisPlan | FormPlan;
 const isIris = (p: NozzlePlan): p is IrisPlan => 'petals' in p;
 
 /** Nozzle of an older look (podClassics.ts). */
-const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 }, vortex: { style: 'swirl', finish: 0, n: 7 }, khepra: { style: 'jaws', finish: 5, turn: true }, bastion: { style: 'box', finish: 1 }, silex: { style: 'claw', finish: 4, n: 3 }, vesper: { style: 'lobes', finish: 2, n: 5, turn: true }, volt: { style: 'cage', finish: 3, n: 9 } };
+const CLASSIC_NOZZLES: Record<string, NozzlePlan> = { cyclone: { style: 'stack', finish: 0, n: 3 }, halo: { style: 'ring', finish: 2 }, aurora: { style: 'scarf', finish: 0 }, mavik: { style: 'plug', finish: 2 }, aldo: { style: 'grille', finish: 3, n: 7 }, elana: { style: 'split', finish: 2 }, vanta: { style: 'rift', finish: 1 }, codex: { style: 'grille', finish: 4, n: 3, turn: true }, gpt01: { style: 'bell',    finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06 }, vortex: { style: 'swirl', finish: 0, n: 7 }, khepra: { style: 'jaws', finish: 5, turn: true }, bastion: { style: 'box', finish: 1 }, silex: { style: 'claw', finish: 4, n: 3 }, vesper: { style: 'lobes', finish: 2, n: 5, turn: true }, volt: { style: 'cage', finish: 3, n: 9 } };
 /** One form for at most three racers, never the same form with the same number and look twice. */
 export const POD_NOZZLES: Record<string, NozzlePlan> = {
   cinder:  { style: 'jet',     finish: 2, n: 14 },        // broad flaps, worked by rods from a ring
@@ -58,8 +58,8 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   teemo:   { style: 'battery', finish: 3, n: 2 },         // two barrels on top of each other
   elana:   { style: 'ejector', finish: 2, n: 14 },        // smooth outside, a second nozzle within
   odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts
-  cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
-  halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
+  cyclone: { style: 'falten',  finish: 0, n: 5 },         // five broad flaps like its five scoops, a pleated seal between two of them
+  halo:    { style: 'kranz',   finish: 2, n: 9 },         // slim flaps, a small ring of its own round them: a halo behind the great one
   volt:    { style: 'delta',   finish: 3, n: 4 },         // four broad flaps behind its four fins: short and wide, the exit is a square
   vanta:   { style: 'ejector', finish: 1, n: 7 },         // seven broad splinters stand clear of the barrel, the hot nozzle glows behind them
   codex:   { style: 'teeth',   finish: 4, n: 5 },         // five broad leaves, cut like the cover of a folder

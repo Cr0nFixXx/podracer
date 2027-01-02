@@ -1,13 +1,14 @@
 // Older designs that stay as a look to choose beside the rework (plan step 3ZH, issue 32): the round, closed bodies of the racers before they got an architecture
 // of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta, CODEX, GPT-01
-// and VORTEX-09 with block C, Khepra, Bastion, Silex, Vesper and Voltspire with block D. Material-free, runs in the node audit.
-import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, wing, type Feat, type Field, type Klappe } from './forge';
-import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
+// and VORTEX-09 with block C, Khepra, Bastion, Silex, Vesper, Voltspire, Tarn Cyclone and Halo-9 with block D. Material-free, runs in the node audit.
+import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, vane, wing, type Feat, type Field, type Klappe } from './forge';
+import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreHive, coreRadiator, coreStages, coreSwirl, coreVessel, electrode, fanOf, four, horn, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
 import { coreField, coreHoist, coreReactor, coreStack, nose, vent } from './podCells2';
 import type { EngineSpec } from './podParts';
 
 const { abs, cos, floor, max, min, pow, sin } = Math;
+const E = (L: number, R: number) => ({ L, R } as EngineSpec);
 
 /** Burner drum with its cans, the machinery under the petals of the older Aurora. */
 function coreBurner(b: Bau, r: number, z0: number, z1: number, n: number) {
@@ -39,6 +40,18 @@ function coreRift(b: Bau, r: number, z0: number, z1: number) {
   for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU; b.put('dark', wing([[0, L * 0.47, L * 0.94, 0.05], [0.12, L * 0.45, L * 0.9, 0.04], [0.24, L * 0.4, L * 0.8, 0.022]], 3, fine(b, 6, 3)), b.at(a, r * 0.76, (z0 + z1) / 2).multiply(M4.trs(0, 0, 0, 0, 0, HALF))); }
   if (b.q < 2) return; for (const t of [0.12, 0.5, 0.88]) b.round('chrome', [[r * 0.9, z0 + t * L - 0.03], [r * 1.05, z0 + t * L - 0.024, 1], [r * 1.05, z0 + t * L + 0.024, 1], [r * 0.9, z0 + t * L + 0.03]], ALLOY.polished);
   if (b.q >= 3) for (const t of [0.12, 0.5, 0.88]) b.bolts(r * 1.045, 26, 0.012, z0 + t * L, true);
+}
+
+/** Hub of an open rotor: cone, a ring on twelve vanes that carries the rams, oil lines (Tarn Cyclone). */
+function coreHub(b: Bau, z0: number, z1: number) {
+  b.round('steel', [[1.08, z0], [1.03, z0 + 0.5], [0.87, z0 + 1.15], [0.71, z1 - 0.1], [0.66, z1 + 0.22]], ALLOY.titan); if (!b.q) return;
+  b.round('steel', [[0.9, 0.95], [1.0, 0.965, 1], [1.0, 1.235, 1], [0.9, 1.25]], ALLOY.iron); b.bolts(0.995, 30, 0.016, 1.1, true);
+  b.put('steel', radial(() => vane(0.68, 0.94, [0.2, 0.22], [0.25, 0.3], 0, 0.05, 0.02, 2, fine(b, 4, 2)), 12), M4.t(0, 0, 1.12)); if (b.q < 2) return;
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * TAU + 0.26; b.pipe('copper', [[a, 1.02, z0 + 0.06], [a, 1.15, z0 + 0.24], [a + 0.22, 1.1, 0.42], [a + 0.22, 1.02, 0.94]], 0.021, { clips: 0.3 }); if (b.q < 3) continue;
+    const m = b.at(a + 0.55, 1.07, z0 + 0.4); b.put('dark', rbox(0.22, 0.12, 0.34, 0.02), m); for (let k = 0; k < 5; k++) b.put('steel', rbox(0.19, 0.03, 0.02, 0.004), m.clone().multiply(M4.t(0, 0.07, (k - 2) * 0.06)));
+  }
+  b.put('copper', torus(1.09, 0.022, 6, b.n), M4.t(0, 0, z0 + 0.16), ALLOY.brass); b.bolts(1.05, 34, 0.015, z0 + 0.08, true);
 }
 
 export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
@@ -288,6 +301,53 @@ export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
       b.probe(0.3, 2.7); electrode(b, 1.56, -0.26, 2.12, 0.6); const lug = towLug(b, C.r(0, -1.95) + 0.0, -1.98);
       return { fan: fanOf(b, 28, 0.35, 1.1, [0.28, 0.32], [0.52, 1.08], 0.12, 0.08, 0.018), spinner: lathe(prof([[0.4, 2.52, 1], [0.4, 2.76], [0.35, 2.92], [0.22, 3.04], [0.1, 3.09], [0, 3.1]]), b.q >= 3 ? 48 : 14, 0), fanZ: 2.72, fanMat: 'steel', fanSpin: 0.81, openRotor: true, binder: V(1.52, -0.26, 2.12), frontZ: 3.1, ...lug, throat: (inner(b, 1.12, 2.62, 23), 0.75),
         hard: kitPoints({ L: 6.2, R: 1.36 } as EngineSpec, { open: 1.0, throat: 0.75, tip: 0.53, mouth: 1.28, mouthZ: 3.05, ri: 1.09, spike: 3.1, zA: -1.6, zB: z0 - 0.07, r: 1.16, spineA: 1.85, spineB: 2.75, spineY: 1.35, tailZ: -2.0, tailY: 1.07, side: 1.5, bottom: 1.46 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Tarn Cyclone: a cup behind the great rotor. Six petals close it to the body, open they turn it into a flower three metres wide
+  cyclone: () => {
+    const C = new Cell([[-2.6, 0.9, 0.9, 2], [-1.9, 1.1, 1.1, 2], [-1, 1.25, 1.25, 2], [0, 1.41, 1.41, 2], [1, 1.66, 1.66, 2], [1.6, 1.755, 1.755, 2], [2.1, 1.775, 1.775, 2], [2.6, 1.74, 1.74, 2]]);
+    const z0 = -0.42, z1 = 1.5, h = 25.5 * D, places = [40, 95, 150], leaf = (at: number) => (p: number) => z0 + 0.5 * pow(abs(p - at) / h, 2.4);
+    const flaps = [...places, ...places.map(v => -v)].map((v, i): Klappe => ({ at: v * D, half: h, z0: leaf(v * D), z1, dir: -1, gain: [0.8, 0.95, 0.62, 0.56, 0.5, 0.48][i], th: 0.04, inside: 'spant', paint: i % 2 ? [3, 1] : [1, 3], rams: [0], foot: 0.38, lug: 1.15, bar: 0.034, band: 0.08, feat: [{ k: 'groove', x0: 0.12, x1: 0.88, y0: 0.14, y1: 0.95, d: 0.005, w: 0.01 }, ...(i % 3 === 1 ? [{ k: 'louver', x0: 0.32, x1: 0.68, y0: 0.42, y1: 0.7, d: 0.016, n: 5 } as Feat] : [])] }));
+    return { skin: C, flaps, core: 1.0, build: b => {
+      const front = () => 2.34, blades = (from: number) => { const p = new PartBuilder(); for (let i = from; i < 5; i++) p.add('steel', vane(0.4, 1.63, [0.52, 0.86], [0.44, 1.02], 0.16, 0.09, 0.05, fine(b, 12, b.q ? 5 : 3), fine(b, 7, 3)), M4.trs(0, 0, 0, 0, 0, i / 5 * TAU)); p.add('steel', cyl(0.47, 0.5, 0.24, fine(b, 28, 12)).rotateX(HALF)); return p.build().get('steel')!; };
+      b.put('chrome', lipOn(C, front, 0.2, 0.11, b.n, fine(b, 14, 5)), undefined, ALLOY.polished); b.put('steel', ductOn(C, front, 0.2, 0.11, 1.655, 1.42, b.n, fine(b, 6, 2)), undefined, ALLOY.anodised); b.ring('dark', [[z1 - 0.02, -0.05], [2.16, -0.05]]); b.ring('dark', [[z1 - 0.04, -0.1], [z1 - 0.04, -0.03]]);
+      for (let i = 0; i < 6; i++) b.panel({ at: (i * 60 + 30) * D, half: 29.7 * D, z0: z1 + GAP, z1: 1.86 }, { mode: i % 2 ? 1 : 3, screws: 0.16 }); b.ring('hazard', [[1.872, -0.03], [1.876, 0.006], [1.956, 0.006], [1.96, -0.03]]); b.ring('steel', [[1.972, -0.03], [1.976, 0.004], [2.12, 0.002], [2.125, -0.03]], ALLOY.iron); b.bolts(C.r(0, 2.05) + 0.002, 48, 0.016, 2.05, true);
+      b.put('glow', torus(1.638, 0.012, 5, b.n), M4.t(0, 0, 2.08)); b.put('steel', radial(() => vane(0.62, 1.66, [0.34, 0.42], [-0.2, -0.35], 0, -0.05, 0.034, fine(b, 6, 2), fine(b, 5, 2)), 9), M4.t(0, 0, 1.58), ALLOY.titan);
+      coreHub(b, -0.52, z1); bulkhead(b, z0 - 0.04, 1.0, 1, 14);
+      // ribs between the petals carry the hoop, the broad one on top the tow lug
+      for (const a of [67.5, 122.5, -67.5, -122.5]) b.panel({ at: a * D, half: 1.75 * D, z0: -1.48, z1: z1 - GAP }, { mode: 3, th: 0.055, screws: 0 }); b.panel({ at: 0, half: 14.2 * D, z0: -1.48, z1: z1 - GAP }, { mode: 3, th: 0.045, screws: 0.17 }); b.panel({ at: PI, half: 4.2 * D, z0: -1.48, z1: z1 - GAP }, { mode: 3, th: 0.045, screws: 0 });
+      for (const [i, k] of flaps.entries()) b.panel({ at: k.at, half: h, z0: -1.48, z1: p => leaf(k.at)(p) - GAP * 1.6 }, { mode: i % 2 ? 1 : 3, screws: 0.19 }); b.ring('dark', [[-1.52, -0.034], [z0, -0.034]]); casing(b, -2.5, -1.51, z => C.r(0, z) - 0.05, [0.14, 0.5, 0.9], 10);
+      for (const s of SIDES) { vent(b, s, { at: 0.94, half: 0.25, z0: -1.42, z1: -0.68 }); if (b.q) for (let i = 0; i < 4; i++) { const z = -0.66 - i * 0.2; b.turn('steel', b.at(s * 2.06, C.r(0, z) - 0.02, z).multiply(M4.trs(0, 0, 0, -2.45)), [[0.05, 0], [0.06, 0.03], [0.06, 0.24], [0.076, 0.26, 1], [0.076, 0.31, 1], [0.056, 0.31, 1], [0.05, 0.14]], 12, ALLOY.burnt); } b.grip(s * 0.18, -0.72); b.hatch(s * 1.62, -1.1, 0.34, 0.36, 3); } // (exhaust stubs in a row)
+      b.probe(0.12, 1.7, 0.26); electrode(b, 1.56, 0.2, -0.98, 0.72); const lug = towLug(b, C.r(0, -1.15), -1.18);
+      return { fan: blades(0), fanLost: blades(1), spinner: nose(b, [[0.46, 1.86, 1], [0.46, 2.08], [0.41, 2.32], [0.26, 2.6], [0.12, 2.77], [0, 2.834]], 44), fanZ: 1.93, fanMat: 'steel', fanSpin: 0.36, openRotor: true, binder: V(1.52, 0.2, -0.98), frontZ: 2.834, ...lug, throat: 0.8,
+        hard: kitPoints(E(5.2, 1.25), { open: 1.12, throat: 0.8, tip: 0.442, mouth: 1.77, mouthZ: 2.28, ri: 1.64, spike: 2.834, zA: -1.46, zB: -0.54, r: 1.22, spineA: -0.62, spineB: 0.1, spineY: 1.3, tailZ: -1.9, tailY: 1.08, side: 1.845, bottom: 1.845 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Lyss Halo-9: a needle inside a floating ring. The ring is the brake: four sails, each a quarter of it, fold up into a cross
+  halo: () => {
+    const C = new Cell([[-3.75, 1.6, 1.6, 2], [-0.95, 1.62, 1.62, 2], [-0.2, 1.675, 1.675, 2], [0.6, 1.7, 1.7, 2], [1.15, 1.69, 1.69, 2], [1.55, 1.63, 1.63, 2], [3.75, 1.6, 1.6, 2]]);
+    const K = new Cell([[-3.75, 0.39, 0.39, 2], [-3, 0.455, 0.455, 2], [-1.6, 0.5, 0.5, 2], [0.4, 0.5, 0.5, 2], [2, 0.49, 0.5, 2.1], [3.1, 0.46, 0.48, 2.3], [3.75, 0.42, 0.44, 2.4]]);
+    const z0 = -0.92, z1 = 0.55, h = 43 * D, sail = (at: number) => (p: number) => z0 + 0.34 * pow(abs(p - at) / h, 3.2);
+    const flaps = [0, HALF, PI, -HALF].map((at, i): Klappe => ({ at, half: h, z0: sail(at), z1, dir: -1, gain: [0.82, 0.95, 0.4, 0.46][i], th: 0.045, inside: 'waben', paint: i % 2 ? [3, 1] : [1, 3], rams: [-0.5, 0.5], foot: 0.2, lug: 0.72, bar: 0.026, band: 0.07, feat: [{ k: 'groove', x0: 0.06, x1: 0.94, y0: 0.14, y1: 0.93, d: 0.005, w: 0.01 }, { k: 'raise', x0: 0.485, x1: 0.515, y0: 0.16, y1: 0.9, d: 0.007 }] }));
+    return { skin: C, flaps, core: 1.56, paint: { skin: K, front: [1.95, 3.2], rear: null }, build: b => {
+      const k = b.guest = new Bau(b.pb, K, b.L, b.seg, b.off), front = () => 1.55; k.id = b.id;
+      // the ring: warm leading edge, fixed segments that can break off, a light in the joint of the hinges
+      b.put('chrome', lipOn(C, front, 0.2, 0.11, b.n, fine(b, 14, 5)), undefined, ALLOY.polished); b.put('steel', ductOn(C, front, 0.2, 0.11, 1.52, -0.14, b.n, fine(b, 6, 2)), undefined, ALLOY.anodised); b.ring('dark', [[z1 + 0.03, -0.05], [1.36, -0.05]]);
+      for (const s of SIDES) { b.pb.brk(pm('ringA', s), () => b.panel({ at: s * 47 * D, half: 40 * D, z0: z1 + 0.05, z1: 1.33 }, { mode: 3, th: 0.04, screws: 0.17, feat: [{ k: 'groove', x0: 0.08, x1: 0.92, y0: 0.2, y1: 0.8, d: 0.005, w: 0.01 }] })); b.pb.brk(pm('ringB', s), () => b.panel({ at: s * 133 * D, half: 40 * D, z0: z1 + 0.05, z1: 1.33 }, { mode: 1, th: 0.04, screws: 0.17, feat: [{ k: 'louver', x0: 0.4, x1: 0.6, y0: 0.25, y1: 0.75, d: 0.014, n: 5 }] })); }
+      for (const a of [0, PI]) b.panel({ at: a, half: 6.6 * D, z0: z1 + 0.05, z1: 1.33 }, { mode: a ? 1 : 3, screws: 0.17 }); for (const s of SIDES) b.put('steel', rbox(0.13, 0.05, 0.74, 0.012), b.at(s * HALF, C.r(HALF, 0.95) - 0.024, 0.96), ALLOY.titan);
+      b.put('glow', torus(C.r(0, z1) - 0.014, 0.013, 5, b.n), M4.t(0, 0, z1 + 0.026)); b.put('glow', torus(1.535, 0.01, 5, b.n), M4.t(0, 0, 1.3));
+      b.round('steel', [[1.53, -0.24], [1.61, -0.23, 1], [1.61, -0.17, 1], [1.555, -0.16], [1.555, 0.42], [1.62, 0.44]], ALLOY.anodised); b.ring('dark', [[z1, -0.15], [z1, -0.03]]);
+      if (b.q >= 2) { for (const z of [0.0, 0.12]) b.put('copper', torus(1.578, 0.014, 5, b.n), M4.t(0, 0, z)); if (b.q >= 3) for (let i = 0; i < 16; i++) b.put('dark', rbox(0.2, 0.05, 0.12, 0.01), b.at((i + 0.5) / 16 * TAU, 1.575, 0.3)); }
+      for (let i = 0; i < 4; i++) b.put('hull', wing([[0.42, 1.28, 1.24, 0.12], [1, 1.14, 1.0, 0.085], [1.57, 1.02, 0.84, 0.075]], fine(b, 8, 2), fine(b, 8, 3), { mode: 3 }), M4.trs(0, 0, 0, 0, 0, (45 + 90 * i) * D));
+      // the needle: painted front, an open waist with its pressure vessel, bare titanium behind
+      const mouth = (a: number) => 3.7 + 0.05 * cos(a), w0 = -1.75, w1 = -0.34; k.put('chrome', lipOn(K, mouth, 0.1, 0.05, k.n, fine(b, 12, 4)), undefined, ALLOY.polished); k.put('dark', ductOn(K, mouth, 0.1, 0.05, 0.375, 3.24, k.n, fine(b, 7, 3))); k.ring('dark', [[w1 - 0.02, -0.03], [3.58, -0.03]]);
+      for (let i = 0; i < 3; i++) { const at = i * TAU / 3; k.panel({ at: at + PI / 3, half: PI / 3 - GAP / 0.48, z0: 2.05 + GAP, z1: p => mouth(p) - 0.13 }, { mode: i ? 1 : 3, screws: 0.22 }); k.panel({ at, half: PI / 3 - GAP / 0.48, z0: w1 + GAP, z1: 2.05 - GAP }, { mode: 1, screws: 0.22 }); }
+      k.ring('dark', [[w1, -0.3], [w1, -0.03]]); k.ring('dark', [[w0 - 0.01, -0.03], [w0 - 0.01, -0.3]]); coreVessel(k, 0.4, w0 - 0.02, w1 + 0.02); rails(k, [0, HALF, PI, -HALF], 0.17, w0, w1, 0.045, 4); casing(k, -3.68, w0 - 0.01, z => K.r(0, z) - 0.03, [0.1, 0.36, 0.64, 0.94], 6);
+      for (const s of SIDES) vent(k, s, { at: HALF, half: 0.52, z0: 2.14, z1: 3.3 }, 3, 7); k.probe(0.5, 3.3, 0.26); electrode(b, 1.94, 0, 0.95, 0.55, 4); const lug = towLug(k, K.r(0, -2.15), -2.2, 0.62);
+      return { fan: fanOf(b, 10, 0.1, 0.365, [0.17, 0.21], [0.5, 1.02], 0.05, 0.07, 0.013), spinner: nose(b, [[0.12, 3.22, 1], [0.12, 3.38], [0.09, 3.6], [0.05, 3.8], [0.03, 3.9], [0.022, 4.4], [0, 4.95]], 24), fanZ: 3.36, fanMat: 'chrome', binder: V(1.91, 0, 0.95), frontZ: 3.75, ...lug, throat: (inner(k, 0.375, 3.24, 9), 0.36),
+        hard: kitPoints(E(7.5, 0.5), { open: 0.515, throat: 0.36, tip: 0.6375, mouth: 0.46, mouthZ: 3.72, ri: 0.365, spike: 4.95, zA: -3.3, zB: -1.95, r: 0.46, spineA: 2.2, spineB: 3.4, spineY: 0.49, tailZ: -3.1, tailY: 0.44, side: 1.82, bottom: 1.79 }) };
     } };
   },
 };
