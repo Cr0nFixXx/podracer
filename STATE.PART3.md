@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 40
+**Session Number:** 41
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -122,7 +122,11 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZO
 
-**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine. 3ZZM ist `VERIFIED` (`18f74cb`).
+**Status:** `PENDING_CHECKS` für `THIS`, `gates.sh` läuft auf der CPU-Maschine. `b730683` ist durchgefallen (`FAILED`). 3ZZM ist `VERIFIED` (`18f74cb`).
+
+- **Sitzung 41, FAIL von `b730683`:** rot: `Vollverkleidung: bolted on everywhere …`. Die Druckleitungen über dem Heck des VORTEX tauchten 2,9 cm durch `vortex_voll_mantel2`. Der Mantel hat jetzt oben ein Fenster (±32 Grad, z bis -2,47), in dem die Leitungen liegen. Nur die zwei wählbaren Bleche sind neu gebacken, ab Werk ändert sich nichts. **Vor der Pflichtprüfung eines neuen Racers auch `Vollverkleidung` fahren.**
+- **Sitzung 41, Urteil des Auftraggebers (Issue 53, 01.01. 19:34):** „ja sieht gut aus mach den rest auch“. Damit sind die zehn übrigen Pods freigegeben: Sextant, Quartett, Tarn Cyclone, Halo-9, Manta, Voltspire, Vesper, Bastion, Silex, Khepra.
+- **Sitzung 41, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. Keine neuen Issues an 7E, alte Branch-Namen stehen nur noch als Herkunftsvermerk in den Dokumenten.
 
 - **Sitzung 40, 3ZZO, VORTEX-09 im Spiel:** 22 Teile aus Blender, neue Düse `drall` mit elf Lamellen, sechs Sichelklappen (1,17 × 2,2 m), die nacheinander öffnen, alter Entwurf als „Klassik“, „Vollverkleidung“ am Heck. 95.350 Dreiecke auf „Hoch“, 571.808 auf „Ultra“. [Bericht](docs/verlauf/teil3/2027-01-01-vortex.md)
 - **Sitzung 40, 3ZZO, neue Felder:** `same` an einer Klappe (`cell.ts`, `podFlaps.ts`): gleicher Winkel auf beiden Triebwerken, nicht gespiegelt. `framed` im Bauplan (`podCellShop.ts`): eigene Spanten, `bones` entfällt.
@@ -416,7 +420,9 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 01.01. 20:15 | 3ZZO | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 02.01. 02:42 | 3ZZO | `THIS` | `gates.sh` am Stück, CPU-Maschine | PENDING | Ergebnis in `/tmp/gates_<SHA>.txt` |
+| 02.01. 02:38 | 3ZZO | Arbeitsstand | Gruppe `Vollverkleidung`, Bild des Hecks mit und ohne Mantel | PASS | 2 von 2 |
+| 01.01. 20:15 | 3ZZO | `b730683` | `gates.sh` am Stück, CPU-Maschine | FAIL | FAIL Vollverkleidung: `vortex_voll_mantel2`, 2,9 cm bei -24 Grad, z -2,33. Netz und alle Builds grün |
 | 01.01. 20:13 | 3ZZO | Arbeitsstand | Audit VORTEX-09, `tsc`, 15 Testgruppen | PASS | erste Läufe FAIL in `servos`, `refit`, `Eigene Bauart` und `Blender`, alle an der Konstruktion behoben |
 | 01.01. 19:15 | 3ZZM | `18f74cb` | `gates.sh` am Stück, CPU-Maschine | PASS | 641 Modultests, alle Strecken, Netz und Builds grün, 24 min. Testteil 1/5 bei 3.639 MB abgebrochen, allein wiederholt und bestanden |
 | 01.01. 18:51 | 3ZZM | Arbeitsstand | Audit GPT-01, Gruppen `Düsen`, `nozzle`, `Eigene Bauart`, `Abgasstrahl` | PASS | 26 Lamellen |
@@ -659,7 +665,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` 3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse)
+- `THIS` 3ZZO: Hitzemantel des VORTEX-09 mit Fenster für die Druckleitungen, `b730683` nicht bestanden
+- `b730683` 3ZZO: VORTEX-09 neu (Axialturbine mit gewundenen Kanälen, sechs Sichelklappen, Irisdüse)
 - `2dee062` Quittung für `18f74cb` (3ZZM GPT-01), nächster Schritt VORTEX-09
 - `18f74cb` 3ZZM: Düse des GPT-01 mit 26 Lamellen, `b2b03aa` nicht bestanden
 - `b2b03aa` 3ZZM: GPT-01 neu (Kältemaschine), Quittung für `fea6b0b`

@@ -1291,13 +1291,15 @@ class Drall(Skin):
 
 
 def _vortex_mantel(s):
-    """half a wound jacket round the hot barrel"""
-    sheet(Drall(*W_ROHR.st), side(s, 2, 178), (-2.72, -1.81), 'hull2', th=0.014, grid=by((26, 3), (30, 4), (40, 5)), rim=0.032, bev=0.003, rivets=0.0)
-    for a in (16, 62, 118, 164):
+    """half a wound jacket round the hot barrel, with a window on top: the pressure lines over the stern dive into the barrel there"""
+    a = side(s, 2, 178)
+    top = line_([(0, -2.47), (32, -2.47), (38, -1.81), (180, -1.81)])   # front border over the angle from the top
+    sheet(Drall(*W_ROHR.st), a, (-2.72, lambda u: top(abs(a[0] + (a[1] - a[0]) * u))), 'hull2', th=0.014, grid=by((26, 3), (30, 4), (44, 5)), rim=0.032, bev=0.003, rivets=0.0)
+    for q in (46, 82, 122, 164):
         for z in (-1.88, -2.34):
-            fuss(W_ROHR, (s * a,), z, 0.90 if z > -2 else 0.865)
-    for z in (-1.90, -2.62):
-        sheet(W_ROHR, side(s, 3, 177), (z - 0.034, z + 0.034), 'hull', th=0.012, lift=0.040, grid=(10, 1), rim=0, bev=0.003)
+            fuss(W_ROHR, (s * q,), z, 0.90 if z > -2 else 0.865)
+    for z, q in ((-1.90, 40), (-2.62, 3)):
+        sheet(W_ROHR, side(s, q, 177), (z - 0.034, z + 0.034), 'hull', th=0.012, lift=0.040, grid=(10, 1), rim=0, bev=0.003)
 
 
 for _s, _t in ((1, '1'), (-1, '2')):
