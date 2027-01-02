@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 72
+**Session Number:** 73
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -148,6 +148,8 @@ Part of the Skill: arena-wa-state
    - [x] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
    - [x] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
+   - [ ] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
+   - [ ] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -211,9 +213,13 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2NZA
+**Step:** 2PG
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2PF, 2PG:** Sitzung 73 (Agent 9D). Auf einem Zehntel beider Aquilaris-Strecken ragte voraus nichts über die Bahn. Neu sind Flutorgel (6), Hebewiege (7) und Rippenwerft (4) am Küstenlauf, Lichtreuse (8) und Atemschwämme (7) am Hufeisenriff, eigene Entwürfe aus Blender. Vor jedem bleibt die Strecke 60 bis 190 m frei von Klippen (`open` im Plan). Das flache Plattentor ist je Strecke durch ein eigenes ersetzt (`tideGate.ts`), Maße und Takt sind gleich. Riffwand und Riffbogen sind rundum gebankt, der Ton folgt den Lagen. Bildzeit im Wechsel mit und ohne die neuen Orte: höchstens rund 1 ms. Offen: Sturm, Splitscreen, ganze Runde auf Aquilaris. [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md)
+
+**2QH, Nachtrag:** Die ganze Runde auf `oovo` ist belegt (113,3 s, keine Meldung). Der Testlauf rechnet je Bild 1/60 s, drei Zeitlimits lagen unter der echten Dauer. `runde.mjs` leitet sein Limit jetzt aus der Fahrzeit ab.
 
 **2NZA:** Sitzung 72 (Agent 9D). Kühlstollen am Aschefall-Sprint mit Basaltplatten statt Alufolien-Reif, Vulkane mit abgerutschter Flanke, Nebenschlot, schiefem Rand und Schultern. Der Testläufer wartet jetzt auf asynchrone Tests: Vier Tests waren bisher nie wirklich geprüft, einer davon fand ein Kabel unter der Galeriedecke. [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md)
 
@@ -317,7 +323,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Issues lesen, zuerst #67 (Urteil zu 2QH). Danach die ganze Runde auf `oovo` im fertigen Spiel klären (`/root/bin/s72/runde2.sh`, drei Versuche ohne Ergebnis, Ursache offen): `build/` der Sitzung 71 zum Vergleich fliegen lassen. Dann die Schwachstellen der Strecken in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (der Auftraggeber will erst einmal nur die Strecken), erst danach 4F oder 4G.
+**Jetzt:** Pflichtprüfung des veröffentlichten Commits abwarten: `/root/bin/s73/gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates73.txt`. Bei Grün 2PF und 2PG abhaken. Danach Issues lesen (#67, #39, #43 warten auf das Urteil des Auftraggebers), dann die Schwachstellen in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den glatten Felsrücken über den Seeröhren am Hufeisenriff. Erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -382,6 +388,9 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json` (fünf neue Teile, `riffwand`, `riffbogen`), `src/game/courses/aquilaris.ts` (Plan, `open`, `PLINTH`, `LIFT`, `FAR`), `tools/ci/unit.ts` (ein neuer Test): 2PF.
+- `src/game/tideGate.ts` (neu), `setPieces.ts` (Auswahl des Tors), `desertGate.ts` und `tideBridges.ts` (nur Exporte), `tools/ci/unit.ts` (ein neuer Test): 2PG.
+- `tools/harness/runde.mjs`, `docs/regeln/tests.md`: Zeitlimit aus der Fahrzeit, Stand bei Abbruch. `docs/verlauf/2027-01-02-aquilaris-grosse-orte.md` mit zwei Bögen, `docs/regeln/strecken.md`, `TODO.md`, `HANDOFF.md`.
 - `src/game/render/lavaGround.ts` (`coldLining`), `volcano.ts`, `world.ts`, `tools/ci/shaderlimits.ts`: 2NZA. `tools/ci/unit.ts` (`test` wartet), `tools/blender/oovo.py`, `oovo.json` (kürzeres Kabel), `docs/regeln/tests.md`: Nachbesserung zu 2QH.
 - `src/game/cellWard.ts` (neu), `stationHalls.ts` (Exporte, `LAMP`, `SHAFTS`, Gangleitungen entfernt), `world.ts` (Gänge ohne Gewölbe und Erdwall, keine Gitterröhre), `courses/oovo.ts`, `courses/aquilaris.ts` (keine Spanten dort), `render/moonDeck.ts` (Belag dunkler und matter), `tools/blender/oovo.py`, `src/assets/kits/oovo.json` (elf Teile), `tools/ci/unit.ts` (zwei neue Tests): 2QH.
 - `docs/verlauf/2027-01-02-zellenschlucht.md` mit zwei Bögen, `docs/regeln/strecken.md`, `PLAN.PART2.md`, `TODO.md`, `HANDOFF.md`: 2QH.
@@ -552,6 +561,11 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-02T06:04Z | 2PF, 2PG | `THIS` | `s73/gates.sh` auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2027-01-02T06:03Z | 2PF | Arbeitsbaum | `wechsel73.sh`: Bildzeit mit und ohne die neuen Orte, viermal im Wechsel, Ultra, 720p (GPU-Sandbox) | PASS | Küstenlauf 51,0 → 51,1, 47,1 → 46,9, 44,1 → 45,1, 41,2 → 41,2 ms. Hufeisenriff 65,4 → 66,0, 43,8 → 43,7, 60,6 → 61,7, 56,6 → 56,7, 59,6 → 60,6 ms. Einzelläufe alt gegen neu schwankten durch fremde Last um bis zu 31 ms. |
+| 2027-01-02T05:57Z | 2PF, 2PG | Arbeitsbaum | `s73/t73.sh`: Aquilaris, gate, kits (CPU-Sandbox) | PASS | 9, 9 und 7 Modultests, darunter beide neuen. |
+| 2027-01-02T05:39Z | 2QH | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs oovo 130 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 113,3 s, keine Meldung, 0 Pipelines während der Fahrt, 28,3 Bilder/s, Laufzeit 317 s. |
+| 2027-01-02T05:31Z | 2QH | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | dasselbe mit 150 s Rennen und 390 s Zeitlimit | FAIL | Kein Ergebnis. Ursache: ein Schritt von 1/60 s je Bild, bei 22 Bildern/s dauert der Lauf über 400 s. Der Autopilot fuhr dabei mit 126 bis 216 m/s. |
 | 2027-01-02T04:51Z | 2QH, 2NZA | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs oovo 150 webgpu ultra next`, ganze Runde im fertigen Spiel (GPU-Sandbox) | FAIL | Kein Ergebnis im Zeitlimit von 150 s, keine Meldung. Drei Versuche ohne Ergebnis, auch mit 255 s Limit, ohne Fehlermeldung. Ob nur die Last auf dem gemeinsamen Rechner schuld ist oder der Autopilot im fertigen Spiel hängt, ist nicht geklärt. In der Rennsimulation der Pflichtprüfung kommen alle Strecken ins Ziel. |
 | 2027-01-02T04:47Z | 2QH, 2NZA, 2QG, 2RD, 2LZG, 2MX | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `s72/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 609 Modultests mit wartendem Testläufer, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T04:32Z | 2QH, 2NZA | Arbeitsbaum | `s72/t72.sh` mit wartendem Testläufer: alle vier asynchronen Tests, Oovo IV, Mustafar, Vulkane (CPU-Sandbox) | PASS | Erst danach committet. |
@@ -870,7 +884,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 - **Arbeitsordner zu groß (30.12.2026):** 116 MB ohne `.git`, 97 MB `.git` bei einem Commit. Nach einem Neustart fehlt `.git`: flach klonen, in ein eigenes Verzeichnis, dann vergleichen.
 - **Erledigt: zwei Sitzungen als 9D (30.12.2026):** Seit 01:40 UTC arbeitet nur noch Sitzung 52. Eine zweite Sitzung arbeitete ab etwa 00:26 UTC in `/root/w9d` ebenfalls an Issue #39 (`riverBay.ts`). Sitzung 50 ist nach `/root/s50` umgezogen (Skripte `/root/bin/s50_*.sh`, Ports ab 5351, Pflichtlauf `/root/gate50`). Nächste Aktion: Der Auftraggeber entscheidet, welche Fassung gilt. Vor jedem Push `git fetch` und zusammenführen, nie mit Force.
 - **Oovo IV, noch offen (29.12.2026):** Keine Schattenseite und kein Sonnensturm, die Tageszeit auf dem Mond ist fest. WebGL2 und Splitscreen nicht angesehen, Startanlage des Hufeisenriffs nicht im Bild geprüft. Nächste Aktion: `w9d.sh rs 5301 reef start` auf der GPU-Sandbox.
-- **Aquilaris, noch offen (29.12.2026):** Einzelne Abschnitte des Riffs bleiben offen. Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
+- **Aquilaris, noch offen (29.12.2026, ergänzt 02.01.2027):** Leere Abschnitte gefüllt (2PF). Sturm, Seenebel und Abend sind nicht angesehen. Nächste Aktion: `WX=storm /root/bin/rund9d.sh st 5301 aquilaris 8 7494` auf der GPU-Sandbox.
 - **Guard blockiert (29.12.2026):** `checkpoint.py staged` meldet „Restore the template headings in order“, weil der Auftraggeber eigene Überschriften in `STATE.md` ergänzt hat. Die Punkte des Guards von Hand prüfen.
 - **Dschungelfluss, noch offen (29.12.2026):** Die Piste ist sehr breit und nimmt aus Fahrersicht viel Bild ein. Schmaler hieße Gabelungen neu suchen (`gabeln.ts`, 5 min je Bereich) und neu fliegen. Der Auftraggeber ist im Issue gefragt.
 - **SSH mit geteilter Verbindung (29.12.2026):** `ControlMaster` blieb nach einem Abbruch hängen, danach kam rund fünf Minuten keine Verbindung zustande. Jeden Befehl einzeln verbinden, mit `timeout` und `ServerAliveInterval=5`.
@@ -893,7 +907,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QH, 2NZA: Quittung (nur Dokumente).
+- **`THIS`:** 2PF, 2PG: große Orte, eigene Tore und gebankter Riffkalk auf Aquilaris; `runde.mjs` mit richtigem Zeitlimit, ganze Runde im Gefängnis belegt.
+- `853c4441fdecd7daad7fb9a43eff72993d68f90e`: 2QH: Stand der ganzen Runde im fertigen Spiel nachgetragen (nur Dokumente).
+- `8a05f35cf86bec6a7fc665919d83826847a01e29`: 2QH, 2NZA: Quittung (nur Dokumente).
 - `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`: 2NZA: Kühlstollen und Vulkane; 2QH: Kabel der Galeriedecke gekürzt; Testläufer wartet auf asynchrone Tests.
 - `d7a506930f6b89dc1614faaafa6f2edd33d11511`: 2QH: Land hinter den Blöcken nicht mehr leer, Notlager an offenen Stellen; Test zählt die Standflächen der Blöcke mit.
 - `0310250b7f30352a6acff9a99ec47180744c37da`: 2QH: Zellenschlucht und Gittergalerien statt Röhren und Gängen (Issue #67), Suchscheinwerfer, dunkler Belag; Bericht, Regeln.

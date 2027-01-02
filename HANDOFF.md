@@ -19,9 +19,11 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 1. **Issue #39:** freies Land neben dem Dschungelfluss-Sprint (2OH). Bei „Go“ bekommen die übrigen 16 Strecken dasselbe.
 2. **Issue #43:** elf neu gebaute Strecken.
 
-**Zuletzt (Sitzung 72):** Die Röhren und Gänge zwischen den Hallen des Gefängnisses sind weg: Zellenschlucht und Gittergalerien (2QH), [Bericht](docs/verlauf/2027-01-02-zellenschlucht.md). Dazu Kühlstollen und Vulkane auf Mustafar (2NZA) und ein Testläufer, der auf asynchrone Tests wartet, [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
+**Zuletzt (Sitzung 73):** Fünf große Orte an 32 Stellen füllen die leeren Abschnitte beider Aquilaris-Strecken (2PF), dazu eigene Hindernistore und gebankter Riffkalk statt glatter Blöcke (2PG), [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md). Die ganze Runde im Gefängnis ist belegt: 113,3 s ohne Meldung, das Zeitlimit des Werkzeugs war zu kurz.
 
-**Davor (Sitzung 71):** Rückmeldung aus #67 umgesetzt: Die Hallen des Gefängnisses sind dunkel und öffnen sich nach oben in Zellenschächte (2QG), dazu Quarzsäulen am Prismen-Ring (2RD), [Bericht](docs/verlauf/2027-01-01-station-duester.md). Davor alle 17 Strecken durchgesehen und die zwei schwächsten Stellen behoben: Gletschereis mit Lagen und Klüften (2LZG), Methan-Derby mit 36 großen Orten und neuen Schlammwänden (2MX), [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md). Die nächsten Schwachstellen stehen nach Rang in [TODO.md](TODO.md).
+**Davor (Sitzung 72):** Die Röhren und Gänge zwischen den Hallen des Gefängnisses sind weg: Zellenschlucht und Gittergalerien (2QH), [Bericht](docs/verlauf/2027-01-02-zellenschlucht.md). Dazu Kühlstollen und Vulkane auf Mustafar (2NZA) und ein Testläufer, der auf asynchrone Tests wartet, [Bericht](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
+
+**Sitzung 71:** Rückmeldung aus #67 umgesetzt: Die Hallen des Gefängnisses sind dunkel und öffnen sich nach oben in Zellenschächte (2QG), dazu Quarzsäulen am Prismen-Ring (2RD), [Bericht](docs/verlauf/2027-01-01-station-duester.md). Davor alle 17 Strecken durchgesehen und die zwei schwächsten Stellen behoben: Gletschereis mit Lagen und Klüften (2LZG), Methan-Derby mit 36 großen Orten und neuen Schlammwänden (2MX), [Bericht](docs/verlauf/2027-01-01-eis-und-gasstecher.md). Die nächsten Schwachstellen stehen nach Rang in [TODO.md](TODO.md).
 
 **Davor (Sitzung 70):** Das Oovo-IV-Gefängnis führt zu zwei Dritteln durch die Station statt daran vorbei (2QF, Rückmeldung in #60), [Bericht](docs/verlauf/2027-01-01-station-innen.md).
 
@@ -31,7 +33,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 
 **Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 
-**Als Nächstes:** Issues lesen, sie gehen vor. Dann die Schwachstellen der Strecken aus [TODO.md](TODO.md), beginnend mit den leeren Abschnitten am Aquilaris-Küstenlauf (Auftraggeber: erst einmal nur die Strecken). Danach 4F (Splitscreen und Online) oder 4G (Fahrdaten) in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
+**Als Nächstes:** Issues lesen, sie gehen vor. Dann die Schwachstellen der Strecken aus [TODO.md](TODO.md), beginnend mit den glatten Felsrücken über den Seeröhren am Hufeisenriff (Auftraggeber: erst einmal nur die Strecken). Danach 4F (Splitscreen und Online) oder 4G (Fahrdaten) in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
 
 | Datei | Inhalt |
 |---|---|

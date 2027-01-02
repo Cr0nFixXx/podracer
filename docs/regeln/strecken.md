@@ -206,6 +206,10 @@ Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](
 - **Bilder in den Fenstern der Seeröhre** hängen an Blickwinkel und Weg des Auges, der Meeresgrund an der Augenhöhe. Beide Achsen eines Musters gleich skalieren, sonst werden aus Punkten senkrechte Striche.
 - **Gewachsener oder verwitterter Fels in Blender:** Rauschen und Zellen aus `mathutils.noise`. Produkte von Sinuswellen ergeben ein Waffelmuster, kräftige Farben je Fläche ein Tarnmuster.
 - **Keine Flutlichter, Werbetore, Steinringe und Bannersäulen** auf dieser Welt (`onTide`). Licht kommt von Perlen und Plankton.
+- **Ein großer Ort braucht freie Sicht** (02.01.2027, 2PF): Teile in `open` des Plans halten 60 bis 190 m vor sich die Klippen fern. Ohne das steht eine 40 m hohe Wand davor, und man sieht den Ort erst, wenn man daneben ist.
+- **Ob eine Strecke leer wirkt, sagt der Blick voraus, nicht der Abstand zum nächsten Bau** (2PF): Gezählt wird, was 50 bis 420 m voraus über die Bahn ragt. Ein Turm neben dem Racer zählt nicht.
+- **Felswände rundum ausformen, den Ton nach Lagen vergeben** (2PG, `riffels` und `gebankt` in [aquilaris.py](../../tools/blender/aquilaris.py)): Das Spiel dreht fast jede zweite Wand um 180 Grad. Farbflecken je Fläche lesen sich als Tarnstoff.
+- **Das Hindernistor ist ein eigenes Teil je Strecke** (2PG): Wüste in [desertGate.ts](../../src/game/desertGate.ts), Aquilaris in [tideGate.ts](../../src/game/tideGate.ts). Maße und Takt kommen aus `setPieces.ts`. Läden als geschlossene Körper bauen: Bei offenen, ebenen Flächen rät `Body.sheet` die Außenseite.
 
 ## Mond ohne Luft: Aufsteller, Sperrzonen und Röhren auf Oovo IV (29.12.2026, 2Q, 2QA, 2QB)
 

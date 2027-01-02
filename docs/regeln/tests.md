@@ -14,6 +14,7 @@ npm run check:net
 **`npm run build` baut dasselbe wie `build:web`, nur nach `dist/`** (4CJ, 01.01.2027, Issue #65). `dist/` ist die Vorschau der Sitzung, und der Host des Auftraggebers lässt Dateien über 25 MiB und alles jenseits von rund 119 MiB still weg. `hostLimit.mjs` meldet das am Ende des Baus. Die Einzeldatei (Issue #42) gibt es nur noch mit `npm run build -- --einzeldatei`.
 
 **Bausätze sind im Web-Bau eigene Dateien** (4CG, Issue #57, 01.01.2027): [kitAssets.mjs](../../tools/kitAssets.mjs) teilt sie in Stücke von höchstens 4 MiB, [kitFile.ts](../../src/game/kitFile.ts) setzt sie im Spiel zusammen. Vorher lag alles in einem Skript von 58 MB, und manche Webhosts nehmen so große Dateien nicht an. Nach Änderungen daran eine Strecke im fertigen Bau laden (`runde.mjs`), der Prüfstand benutzt die Daten direkt.
+- **Ganze Runde im fertigen Spiel** (02.01.2027): `runde.mjs <strecke> <sekunden>` rechnet je Bild einen Schritt von 1/60 s. Echte Dauer = Sekunden x 60 / Bilder je Sekunde, dazu rund 45 s Laden. Ein Zeitlimit außen herum (`timeout`) muss darüber liegen, sonst sieht es aus, als hinge der Autopilot. In Ultra reichen 130 s Rennen für eine Runde, das sind vier bis sechs Minuten.
 
 | Befehl | Was er tatsächlich prüft oder erzeugt |
 |---|---|

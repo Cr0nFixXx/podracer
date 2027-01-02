@@ -356,14 +356,46 @@ def hirnkoralle():
     o = knolle(w, [(13.5, -8), (12.8, -1.6), (10, -.3), (0, .2)], 'riff', 96, 7, .08); farbig(o, ('riff', 'riff2', 'riff'), 5); R = w.r; bewuchs(w, [((C(a) * 10.4, -.2, S(a) * 10.4), (C(a) * .5, 1, S(a) * .5)) for a in (R.uniform(0, 6.28) for _ in range(12))], 3, .8); return w
 
 
+def gebankt(o, seed, hell='riff', dunkel='riff2', ader='k_weiss'):
+    """Ton nach Gesteinslagen: jede Bank hat ihren, die Grenzen fallen leicht ein und schwanken. Flecken je Flaeche sahen aus wie Tarnstoff (2PG)."""
+    R = __import__('random').Random(seed * 7 + 1); bank = []; y = -44.0
+    while y < 80: y += R.uniform(.8, 2.9); bank.append((y, R.random()))
+    for q in o.data.polygons: c = q.center; v = c.y + 1.2 * S(c.x * .09 + seed) + 1.0 * noise.noise(c * .12) + .25 * noise.noise(c * .7); f = next(f for e, f in bank if v < e); q.material_index = MI[ader if f > .94 else dunkel if f < .36 else hell]
+    return o
+
+
+def riffels(w, seed, H, rx, rz, x=0.0, z=0.0, n=168, dy=.36, tief=-16):
+    """Riffkalk, rundum ausgeformt: Baenke, die verschieden weit vorstehen, Kluefte, Hohlkehle am Wasser, Poren in zwei Groessen."""
+    R = __import__('random').Random(seed); p = [R.uniform(0, 6.28) for _ in range(9)]; kluft = [(R.uniform(0, 6.28), R.uniform(.05, .11), R.uniform(.12, .28)) for _ in range(8)]; lx, lz = R.uniform(-.07, .07), R.uniform(-.07, .07); bank = []; y = tief - 4.0
+    while y < H + 5: h = R.uniform(.7, 2.7); bank.append((y, y + h, R.uniform(-.085, .10))); y += h
+    def lage(y):
+        for a, b, k in bank:
+            if a <= y < b: return k, min(1, min(y - a, b - y) / .34)
+        return 0, 1
+    bm = bmesh.new(); g = []; ys = [tief + dy * i for i in range(int((H - 1.0 - tief) / dy))] + [H - .8, H - .4, H - .12, H]
+    for y in ys:
+        t = max(0, y / H); oben = math.sqrt(max(.0009, 1 - max(0, (y - H + 2.2) / 2.22) ** 2)); basis = (.80 + .40 * min(1, t * 1.2) ** 1.5 - .17 * math.exp(-((y - .8) / 2.1) ** 2)) * oben + (.2 * min(1, (-1 - y) / 6) if y < -1 else 0); row = []
+        for k in range(n):
+            a = k / n * 2 * PI; q = 1 + .15 * S(a * 2 + p[0] + y * .03) + .08 * S(a * 3 + p[1] - y * .05) + .05 * S(a * 5 + p[2] + y * .08); o = V((C(a) * rx + seed * 3.1, y, S(a) * rz))
+            for a0, b, d in kluft: e = a - a0 - .12 * S(y * .13 + a0 * 3); e = math.atan2(S(e), C(e)); q -= d * math.exp(-(e / b) ** 2) * (.35 + .65 * min(1, max(0, y + 4) / 8))
+            v, rand = lage(y + 1.2 * S(a + p[4]) + .9 * noise.noise(o * .11)); q += v * rand * (.9 + .8 * noise.noise(o * .17 + V((9, 0, 0)))) - .04 * (1 - rand) + .14 * noise.fractal(o * .16, 1, 2.1, 4) + .034 * noise.noise(o * .9) + .02 * noise.noise(o * 2.1) - .11 * max(0, .40 - noise.voronoi(o * .34)[0][0]) - .07 * max(0, .36 - noise.voronoi(o * .95)[0][0])
+            row.append(bm.verts.new((x + lx * y + C(a) * rx * q * basis, y, z + lz * y + S(a) * rz * q * basis)))
+        g.append(row)
+    for a, b in zip(g, g[1:]):
+        for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    bm.faces.new(g[-1]); return gebankt(w.add(bm, 'riff', 0), seed)
+
+
 def riffwand():
-    """Riffwand, 74 m lang und bis 25 m hoch: vier Koepfe, unten vom Wasser eingeschnuert, oben ueberhaengend, dicht bewachsen. Steht laengs der Bahn (+x zur Bahn)."""
-    w = Work(3439); R = w.r; K = ((211, 17, 8.4, 12.5, 0, -26), (223, 25, 9.6, 13.5, -1.4, -6), (227, 20, 8.8, 12.5, .4, 13), (229, 13.5, 7.4, 9.5, 0, 29)); [fels(w, sd, h, rx, rz, x, z, 128, .5, -16, 'riff') for sd, h, rx, rz, x, z in K]; orte = []
+    """Riffwand, 74 m lang und bis 25 m hoch: vier Koepfe aus gebanktem Riffkalk, unten vom Wasser eingeschnuert, oben ueberhaengend, rundum bewachsen und bewohnt. Steht laengs der Bahn, beide Seiten sind Schauseiten."""
+    w = Work(3439); R = w.r; K = ((211, 17, 8.4, 12.5, 0, -26), (223, 25, 9.6, 13.5, -1.4, -6), (227, 20, 8.8, 12.5, .4, 13), (229, 13.5, 7.4, 9.5, 0, 29)); [riffels(w, sd, h, rx, rz, x, z) for sd, h, rx, rz, x, z in K]; orte = []
     for sd, h, rx, rz, x, z in K:
-        for k in range(26): a = R.uniform(-1.8, 1.8); t = R.uniform(.1, 1.0); q = (.74 + .52 * min(1, t * 1.25) ** 1.6); orte.append(((x + C(a) * rx * q * .97, h * t * .93, z + S(a) * rz * q * .97), (C(a), .15, S(a))))
-        for k in range(8): a = R.uniform(0, 6.28); q = R.uniform(.1, .85); orte.append(((x + C(a) * rx * q, h - .4, z + S(a) * rz * q), (C(a) * .2, 1, S(a) * .2)))
+        for k in range(38): a = R.uniform(-1.3, 1.3) + (PI if k % 2 else 0); t = R.uniform(.1, .96); q = .80 + .40 * min(1, t * 1.2) ** 1.5; orte.append(((x + C(a) * rx * q * .99, h * t * .93, z + S(a) * rz * q * .99), (C(a), .15, S(a))))
+        for k in range(9): a = R.uniform(0, 6.28); q = R.uniform(.1, .85); orte.append(((x + C(a) * rx * q, h - .4, z + S(a) * rz * q), (C(a) * .2, 1, S(a) * .2)))
     bewuchs(w, orte, 7, 1.25)
-    for sd, h, rx, rz, x, z in K[:3]: [fenster(w, (x + C(a) * rx * 1.02, h * t, z + S(a) * rz * 1.02), (C(a), 0, S(a)), .62, 'plankton') for a, t in ((-.5, .52), (.1, .46), (.55, .55))]
+    for sd, h, rx, rz, x, z in K[:3]:
+        for seite in (0, PI):
+            [fenster(w, (x + C(a + seite) * rx * 1.1, h * t, z + S(a + seite) * rz * 1.1), (C(a + seite), 0, S(a + seite)), .62, 'plankton') for a, t in ((-.5, .52), (.1, .46), (.55, .55))]; y = h * .38; w.at(x + C(seite) * rx * .98, y, z); w.lathe([(.5, -1.6), (1.6, -.6), (3.4, -.1), (3.6, .12), (3.4, .28), (1.2, .18), (0, .2)], 'k_tuerkis', 48, mod=lambda b, i: 1 + .05 * S(b * 5 + sd) * min(1, i / 2)); reling(w, [(C(b + seite) * 3.3, .26, S(b + seite) * 3.3) for b in (-1.3 + k * .26 for k in range(11))], 1.0, 3); w.pop()
     return w
 
 
@@ -382,17 +414,20 @@ def riffbusch():
     bewuchs(w, [((C(a) * q, .5, S(a) * q), (C(a) * .4, 1, S(a) * .4)) for a, q in ((R.uniform(0, 6.28), R.uniform(1.2, 2.9)) for _ in range(11))], 37, .8); return w
 
 
+rauh = lambda o: poren(o, .8) + .045 * (1 if (o.y * .55 + 1.1 * noise.noise(o * .12)) % 1 > .42 else -1) * min(1, abs((o.y * .55 + 1.1 * noise.noise(o * .12)) % 1 - .42) * 5) + .035 * noise.noise(o * .9) + .02 * noise.noise(o * 2.2)  # Baenke, Koernung (2PG)
+
+
 def riffbogen():
     """Riffbogen quer ueber der Bahn: ein gewachsener Bogen, von Geweihkorallen, Tellern und Leuchtplankton besetzt. Halbe Weite 41, Scheitel 31 m, darunter 24 m frei."""
-    w = Work(3419); R = w.r; pts = bogen((-41, -16, 0), (-47, 24, -2), (-19, 33, -1), (0, 31.5, 0), 104)[:-1] + bogen((0, 31.5, 0), (21, 30, 1), (45, 25, 2), (42, -16, 0), 104); N = len(pts) - 1; bm = bmesh.new(); g = []; n = 74
+    w = Work(3419); R = w.r; pts = bogen((-41, -16, 0), (-47, 24, -2), (-19, 33, -1), (0, 31.5, 0), 168)[:-1] + bogen((0, 31.5, 0), (21, 30, 1), (45, 25, 2), (42, -16, 0), 168); N = len(pts) - 1; bm = bmesh.new(); g = []; n = 118
     for i, p in enumerate(pts):
         d = (pts[min(N, i + 1)] - pts[max(0, i - 1)]).normalized(); q = V((-d.y, d.x, 0)); e = abs(i / N - .5) * 2; r = 3.3 + 4.9 * e ** 2.4
-        g.append([bm.verts.new(p + (q * C(a) + V((0, 0, S(a) * 1.1))) * r * poren(p + (q * C(a) + V((0, 0, S(a) * 1.1))) * r)) for a in (k / n * 2 * PI for k in range(n))])
+        g.append([bm.verts.new(p + (q * C(a) + V((0, 0, S(a) * 1.1))) * r * rauh(p + (q * C(a) + V((0, 0, S(a) * 1.1))) * r)) for a in (k / n * 2 * PI for k in range(n))])
     for a, b in zip(g, g[1:]):
         for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
-    bm.faces.new(g[0]); bm.faces.new(g[-1]); farbig(w.add(bm, 'riff', 0), ('riff2', 'riff', 'riff', 'riff2', 'riff', 'riff2'), 11, .1); orte = []
+    bm.faces.new(g[0]); bm.faces.new(g[-1]); gebankt(w.add(bm, 'riff', 0), 11); orte = []
     for k in range(96):
-        i = R.randint(22, N - 22); p = pts[i]; d = (pts[i + 1] - pts[i - 1]).normalized(); q = V((-d.y, d.x, 0)); q = q if q.y > 0 or abs(p.x) > 30 else -q; e = abs(i / N - .5) * 2; r = 3.3 + 4.9 * e ** 2.4; a = R.uniform(-1.0, 1.0); o = (q * C(a) + V((0, 0, S(a)))).normalized()
+        i = R.randint(36, N - 36); p = pts[i]; d = (pts[i + 1] - pts[i - 1]).normalized(); q = V((-d.y, d.x, 0)); q = q if q.y > 0 or abs(p.x) > 30 else -q; e = abs(i / N - .5) * 2; r = 3.3 + 4.9 * e ** 2.4; a = R.uniform(-1.0, 1.0); o = (q * C(a) + V((0, 0, S(a)))).normalized()
         orte.append((p + o * r * .95, o))
     bewuchs(w, orte, 13, 1.35)
     for x in (-24, -15, -6, 4, 13, 23): y = 31.6 - .0062 * x * x - 4.2; h = R.uniform(1.6, 3.4); w.tube([(x, y + 2, 0), (x + .2, y - h * .5, .1), (x, y - h, 0)], .06, 'tang', 5); put(w, w.lathe([(0, .5), (.7, .3), (.95, -.2), (.7, -.35), (0, -.2)], 'plankton', 22, mod=lambda a, i: 1 + .05 * C(a * 8)), (x, y - h - .4, 0)); [w.tube([(x + C(a) * .7, y - h - .6, S(a) * .7), (x + C(a) * .8, y - h - 1.6, S(a) * .8), (x + C(a) * .5, y - h - 2.6, S(a) * .5)], [.06, .04, .015], 'k_rosa', 4) for a in (j * PI / 3 for j in range(6))]
@@ -587,8 +622,158 @@ def tauchboot():
     return w
 
 
+# ---------------------------------------------------------------- Grosse Orte fuer die leeren Abschnitte (Schritt 2PF, 02.01.2027). Eigene Entwuerfe: an der Kueste drei Anlagen, die man arbeiten sieht, am Riff zwei gewachsene
+def horn(w, pts, rad, dick=.2, mat='muschel', innen='perl', tief=12, n=44, rille=.035, zahl=13, boden='soot'):
+    """Hohles, gebogenes Rohr mit offener Muendung: aussen Laengsrippen, man sieht `tief` Ringe weit hinein. Die Ringe folgen der Mittellinie ohne Verdrehung."""
+    P = [V(p) for p in pts]; bm = bmesh.new(); A, B = [], []; prev = None; last = len(P) - 1
+    for i, p in enumerate(P):
+        t = (P[min(i + 1, last)] - P[max(0, i - 1)]).normalized(); x = (prev - t * prev.dot(t)).normalized() if prev else t.cross(V((0, 0, 1))).normalized(); prev = x; y = t.cross(x); ring = lambda r, k: [bm.verts.new(p + (x * C(a) + y * S(a)) * r * (1 + k * C(a * zahl))) for a in (j / n * 2 * PI for j in range(n))]
+        A.append(ring(rad[i], rille))
+        if i >= last - tief: B.append(ring(rad[i] - dick - .02 * (last - i), 0))
+    def haut(a, b, m):
+        for k in range(n): bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])).material_index = MI[m]
+    for a, b in zip(A, A[1:]): haut(a, b, mat)
+    haut(A[-1], B[-1], innen); [haut(b, a, innen) for a, b in zip(B, B[1:])]; bm.faces.new(B[0]).material_index = MI[boden]; bm.faces.new(A[0]).material_index = MI[mat]; return w.add(bm, None, 0)
+
+
+def reif(w, p, d, r, mat='kupfer', h=.16, n=40):
+    """Spannband um ein Rohr, mit Schloss."""
+    put(w, w.lathe([(r - .03, -h), (r + .1, -h * .8), (r + .14, 0), (r + .1, h * .8), (r - .03, h)], mat, n), p, hin(d)); w.box(.3, h * 2.6, .5, p[0] + r + .16, p[1], p[2], 'iron', .04)
+
+
+def kessel(w, p, d, r, l, mat='patina', baender=4):
+    """Druckkessel, liegend oder stehend: gewoelbte Boeden, Spannbaender, Mannloch, Manometer."""
+    prof = [(0, -l / 2 - r * .42)] + [(r * S(a), -l / 2 - r * .42 * C(a)) for a in (.35, .7, 1.05, 1.35)] + [(r, -l / 2), (r, l / 2)] + [(r * S(a), l / 2 + r * .42 * C(a)) for a in (1.35, 1.05, .7, .35)] + [(0, l / 2 + r * .42)]; M = hin(d); put(w, w.lathe(prof, mat, 56), p, M); p = V(p); d = V(d).normalized()
+    for i in range(baender): put(w, w.lathe([(r - .02, -.14), (r + .1, -.1), (r + .1, .1), (r - .02, .14)], 'kupfer', 56), p + d * l * ((i + .5) / baender - .5), M)
+    o = p + d * (l / 2 + r * .40); put(w, w.lathe([(0, .3), (r * .34, .28), (r * .36, .1), (r * .36, -.2)], 'kupfer', 28), o, M); [put(w, w.lathe([(0, .14), (.07, .12), (.07, -.02)], 'steel', 6), o + M.to_3x3() @ V((C(a) * r * .29, .28, S(a) * r * .29)), M) for a in (k * PI / 4 for k in range(8))]
+
+
+def leiter(w, a, b, breit=.7):
+    a, b = V(a), V(b); q = (b - a).cross(V((1, 0, 0))).normalized() * breit * .5; w.tube([a - q, b - q], .06, 'rippe', 6); w.tube([a + q, b + q], .06, 'rippe', 6); n = int((b - a).length / .42); [w.tube([a.lerp(b, i / n) - q, a.lerp(b, i / n) + q], .04, 'rippe', 5) for i in range(1, n)]
+
+
+def antenne(w, x, y, z, h, turn=0.0):
+    w.tube([(x, y, z), (x, y + h, z)], [.14, .07], 'rippe', 8); w.at(x, y + h * .74, z, 0, turn, -.5); w.lathe([(0, 0), (.7, .1), (1.3, .36), (1.5, .52), (1.44, .58), (.6, .24), (0, .14)], 'perl', 36); w.tube([(0, .1, 0), (0, 1.1, 0)], .05, 'kupfer', 6); w.pop(); [w.tube([(x - .7, y + h - .5 * k, z), (x + .7, y + h - .5 * k, z)], .03, 'steel', 4) for k in range(3)]; put(w, w.lathe([(0, .22), (.14, .1), (.14, -.1), (0, -.14)], 'alarm', 10), (x, y + h + .2, z))
+
+
+def flutorgel():
+    """Flutorgel, 38 m: die Brandung presst Luft in zwei Kessel, elf Hoerner aus Muschelkalk blasen den Ueberdruck ab, mit der Druckluft laufen die Werkzeuge der Kueste. Auf halber Hoehe ein Wartungssteg, am Fuss die Leitstelle."""
+    w = Work(3501); R = w.r; H = [17, 22.5, 27, 32, 36, 38, 35, 30.5, 26, 21, 16]; steg = []
+    w.loft([[(a, y, b) for a, b in ngon(rx, rz, 84, 2.7)] for y, rx, rz in ((-16, 10.4, 16.8), (-4, 9.2, 15.6), (-1.2, 8.5, 14.9), (-.9, 9.1, 15.5), (.5, 9.1, 15.5), (.8, 8.6, 15.0), (1.5, 8.6, 15.0), (1.7, 8.2, 14.6))], 'muschel2', 0, .06); [w.box(.5, 1.5, 1.0, 8.9, -.2, z, 'iron', .08) for z in range(-13, 14, 3)]
+    for j, h in enumerate(H):
+        u = (j - 5) / 5; z0 = u * 10.6; x0 = -3.4 + 2.6 * u * u; r = .98 + .74 * h / 38; L = lambda t: V((x0 - 8.2 * t ** 2.3 * h / 38, 1.5 + h * t, z0 + 7.4 * u * t ** 1.9)); N = 74; Q = lambda t: r * (1.34 - .46 * min(1, t * 3.4) + .08 * t + 1.05 * max(0, (t - .85) / .15) ** 2.0)
+        horn(w, [L(i / N) for i in range(N + 1)], [Q(i / N) for i in range(N + 1)], .2, ('muschel', 'muschel2', 'muschel')[j % 3], 'perl', 15, 48, .034, 13)
+        for t in (.13, .3, .47, .64, .8): d = (L(t + .01) - L(t - .01)).normalized(); reif(w, L(t), d, Q(t) * 1.035)
+        o = L(.075) + V((Q(.075) * .98, 0, 0)); w.box(.5, 1.9, 1.25, o.x, o.y, o.z, 'kupfer', .12); w.box(.16, .5, .95, o.x + .24, o.y + .35, o.z, 'plankton', .04); w.box(.5, .16, 1.3, o.x + .25, o.y + .8, o.z, 'iron', .04, rz=-.3)
+        ty = (14.6 - 1.5) / h; (steg.append(L(ty) + V((Q(ty) + 1.5, 0, 0))) if h > 17 else None); kz = 6.2 if u > 0 else -6.2; w.tube([(3.0, 4.4, kz + u * 3), (1.4, 5.0, z0 * .8 + kz * .1), (x0 + Q(.16), 1.5 + h * .16 - .5, z0)], .3, 'kupfer', 12); w.lathe([(.5, -.2), (.56, 0), (.5, .2)], 'iron', 14); w.objs[-1].matrix_world = w.m[-1] @ Matrix.Translation((1.4, 5.0, z0 * .8 + kz * .1))
+    for kz in (-6.4, 6.4): kessel(w, (4.0, 3.9, kz), (0, 0, 1), 2.1, 8.6); [w.box(3.4, 1.6, .7, 4.0, 2.2, kz + q, 'muschel2', .1) for q in (-3, 0, 3)]; w.tube([(5.6, 5.3, kz), (6.6, 6.6, kz), (6.6, 7.6, kz)], .16, 'kupfer', 8); put(w, w.lathe([(0, .16), (.5, .14), (.52, -.14), (0, -.16)], 'perl', 24), (6.6, 7.9, kz), hin((1, 0, 0)))
+    for a, b in zip(steg, steg[1:]): w.beam(a, b, 1.9, .16, 'rippe', .03); [w.beam(a.lerp(b, k / 5) + V((-.95, .1, 0)), a.lerp(b, k / 5) + V((.95, .1, 0)), .1, .05, 'steel', .01) for k in range(5)]; m = a.lerp(b, .5); w.tube([m + V((-.8, -.1, 0)), m + V((-2.2, -1.9, 0))], .12, 'rippe', 7)
+    reling(w, [(p.x + .9, p.y + .1, p.z) for p in steg], 1.1, 4); leiter(w, (steg[0].x + .4, 1.7, steg[0].z - .8), (steg[0].x + .4, 15.6, steg[0].z - .8)); leiter(w, (steg[-1].x + .4, 1.7, steg[-1].z + .8), (steg[-1].x + .4, 15.6, steg[-1].z + .8))
+    w.lathe([(3.2, 1.2), (3.3, 2.0), (3.5, 4.4), (3.1, 5.2), (0, 5.5)], 'muschel', 56, mod=lambda a, i: 1 + .018 * C(a * 22)); w.objs[-1].matrix_world = w.m[-1] @ Matrix.Translation((4.6, 0, 0)); [fenster(w, (4.6 + C(a) * 3.42, 3.7, S(a) * 3.42), (C(a), .1, S(a)), .58, 'laterne' if k % 3 else 'plankton') for k, a in enumerate((-1.4, -.9, -.4, .1, .6, 1.1, 1.6))]; w.at(3.2, 5.0, 0); schale(w, 6.4, 2.0, 11, 1.1, 'muschel', 'perl', .2, 66, 18); w.pop(); antenne(w, 2.2, 5.6, 1.6, 6.5, .4)
+    for a, b, q in ((2, 5, 1.6), (5, 8, 1.6), (3, 7, 2.6)): f = lambda j: V((-3.4 + 2.6 * ((j - 5) / 5) ** 2 - 8.2 * .8 ** 2.3 * H[j] / 38, 1.5 + H[j] * .8, (j - 5) / 5 * 10.6 + 7.4 * (j - 5) / 5 * .8 ** 1.9)); w.rope(f(a), f(b), q, .07, 'tau', 14)
+    for k in range(26): a = R.uniform(0, 6.28); p = V((C(a) * 9.1, R.uniform(-.7, .4), S(a) * 15.4)); w.tube([p, p + V((C(a) * .5, -1.0, S(a) * .4)), p + V((C(a) * .3, -2.4, S(a) * .6))], [.1, .08, .03], 'tang', 5)
+    return w
+
+
+def hebewiege():
+    """Hebewiege, 31 m: drei Schwingen heben einen Gleiter zur Reparatur aus dem Wasser. Hinten halten Ballastkessel das Gleichgewicht, Druckzylinder kippen das Ganze. Der Rumpf ist offen, man sieht Spanten und Licht darin."""
+    w = Work(3503); R = w.r; zs = (-10.5, 0, 10.5); m0 = V((-1.5, 15.2, 0))
+    w.loft([[(a - 2, y, b) for a, b in ngon(rx, rz, 84, 3.2)] for y, rx, rz in ((-15, 12.5, 18.6), (-3, 11.2, 17.4), (-.6, 10.7, 16.9), (-.3, 11.2, 17.4), (1.0, 11.2, 17.4), (1.3, 10.8, 17.0))], 'muschel2', 0, .06)
+    for z in zs:
+        sec = []; N = 72
+        for i in range(N + 1):
+            t = i / N; a = -1.42 - t * 3.55; q = 14.0 + .8 * S(t * PI); d = .62 + 1.55 * S(min(1, t * 1.15 + .12) * PI) ** .8 * (1 - .25 * t); c = m0 + V((C(a) * q, S(a) * q, z)); e = V((C(a), S(a), 0)); sec.append([c + e * x + V((0, 0, y)) for x, y in ngon(d, .95 - .25 * t, 20, 3.4)])
+        w.loft(sec, 'muschel', 0, .04); [w.tube([m0 + V((C(a) * (14.0 + .8 * S((-1.42 - a) / 3.55 * PI) + k * 1.1), S(a) * (14.0 + .8 * S((-1.42 - a) / 3.55 * PI) + k * 1.1), z + sd * 1.02)) for a in (-1.6 - i / 40 * 3.1 for i in range(41))], .09, 'kupfer', 6) for sd in (-1, 1) for k in (-.6, .6)]
+        for a in (-2.0, -2.5, -3.0, -3.5, -4.0, -4.5): p = m0 + V((C(a) * 14.6, S(a) * 14.6, z)); w.box(.5, 4.4, 2.3, p.x, p.y, p.z, 'iron', .1, rz=a - PI / 2)
+        w.tube([(-8.5, 1.2, z + 1.9), (-12.6, 8.2, z + 1.5)], .52, 'steel', 18); w.tube([(-12.2, 7.5, z + 1.52), (-14.6, 11.6, z + 1.3)], .3, 'perl', 16); w.box(1.6, 1.4, 1.6, -8.3, 1.4, z + 1.9, 'iron', .12); kessel(w, (-18.2, 13.0, z), (0, 0, 1), 1.9, 4.6, 'patina', 2); w.beam((-16.6, 14.0, z), (-14.6, 16.5, z), .7, .9, 'rippe', .08)
+        tip = m0 + V((C(-4.95) * 14, S(-4.95) * 14, z)); w.at(tip.x + .4, tip.y, z); w.lathe([(0, 1.0), (1.0, .9), (1.1, 0), (1.0, -.7), (.4, -.9)], 'kupfer', 30); w.pop(); [w.tube([(tip.x + .4 + q * .5, tip.y - .6, z), (4.4 + q * 3.1, 15.6, z)], .075, 'steel', 6) for q in (-1, 1)]; w.box(1.3, .9, 1.0, 4.4, 21.5, z, 'iron', .1)
+        w.tube([(4.4 + C(a) * 3.3, 13.4 + S(a) * 2.5, z) for a in (k / 36 * 2 * PI for k in range(37))], .2, 'segel3', 8)
+    # Der Gleiter: schlanker Doppelrumpf, mittschiffs offen
+    prof = [(-15.5, .15, .12, .9), (-14, .8, .55, .7), (-11, 1.7, 1.15, .35), (-7, 2.5, 1.7, .1), (-3, 2.85, 2.0, 0), (3, 2.85, 2.05, 0), (7.5, 2.5, 1.9, .1), (11, 1.9, 1.5, .3), (13.5, 1.5, 1.2, .45)]; sek = lambda z, a, b, y: [(4.4 + p, 13.4 + y + q, z) for p, q in ngon(a, b, 30, 2.5)]
+    w.loft([sek(*p) for p in prof[:5]], 'hull', .6, .03, (True, True), ('hull', 'hull', 'teal'), .09, .07, .10); w.loft([sek(*p) for p in prof[5:]], 'hull', .6, .03, (True, True), ('hull', 'hull', 'teal'), .09, .07, .08)
+    for z in (-2.2, -1.1, 0, 1.1, 2.2): w.tube([(4.4 + a, 13.4 + b, z) for a, b in ngon(2.7, 1.9, 32, 2.5)] + [(4.4 + 2.7, 13.4, z)], .13, 'rust', 7)
+    [w.tube([(4.4 + a, 13.4 + b, z) for z in (-3, 0, 3)], .1, 'rust', 6) for a, b in ngon(2.75, 1.95, 10, 2.5)]; w.box(2.2, 1.4, 4.2, 4.2, 12.9, 0, 'dark', .15); [w.box(.3, .3, .8, 5.4, 13.0 + .5 * k, -1.2 + k * 1.2, 'warm', .05) for k in range(3)]; w.junk(3.4, 5.2, -2, 2, 13.6, 14, ('steel', 'kupfer', 'dark', 'teal'), .8)
+    for q in (-1, 1): w.loft([[(4.4 + q * 5.0 + a, 11.6 + b, z) for a, b in ngon(r, r * .8, 20, 2.3)] for z, r in ((-9, .1), (-7.5, .55), (-3, .8), (4, .75), (7, .5), (8.2, .2))], 'hull2', .5, .03, (True, True), ('hull2', 'hull2', 'ochre'), .08, .05); [w.beam((4.4 + q * 2.2, 13.0, z), (4.4 + q * 4.8, 11.9, z), .22, .5, 'rippe', .04) for z in (-4, 3.4)]
+    w.slab([(0, 0), (3.6, 0), (3.1, 2.6), (1.6, 3.2)], .24, 'teal', .05, Matrix.Translation((4.4, 15.1, 10.8)) @ Euler((0, PI / 2, 0)).to_matrix().to_4x4()); [put(w, w.lathe([(.62, -.7), (.78, 0), (.7, .9), (.5, .95), (.42, .2)], 'dark', 28), (4.4 + q * .8, 13.9, 13.9), hin((0, 0, 1))) for q in (-1, 1)]
+    # Arbeit ringsum
+    for x, z, t in ((6.4, -14, .2), (6.9, -11.2, -.3), (5.2, 14.4, .5)): w.box(1.5, 1.2, 1.5, x, 1.9, z, ('planke2', 'hull2', 'ochre')[int(t * 10) % 3], .08, ry=t); w.box(1.1, .8, 1.1, x + .1, 2.9, z + .2, 'hull', .06, ry=t * 2)
+    for k in range(5): w.box(.14, 2.6, 2.0, 7.2 + k * .24, 2.6, 8.4 + k * .15, ('hull', 'teal', 'hull2')[k % 3], .04, rz=.16 + k * .02)
+    [put(w, w.lathe([(1.15, -.55), (1.2, -.45), (.5, -.4), (.5, .4), (1.2, .45), (1.15, .55)], 'rippe', 30), (x, 2.5, z), hin((1, 0, .2))) for x, z in ((7.4, 3.0), (7.8, 5.6))]; w.at(-2, 1.2, -13.6); w.lathe([(2.6, 0), (2.7, .8), (2.8, 3.0), (2.4, 3.7), (0, 4.0)], 'muschel', 48, mod=lambda a, i: 1 + .018 * C(a * 20)); [fenster(w, (C(a) * 2.78, 2.3, S(a) * 2.78), (C(a), .1, S(a)), .5) for a in (-.8, -.2, .4, 1.0)]; w.pop(); antenne(w, -3.4, 5.0, -14.0, 7, 1.0)
+    steg = [(8.9, 9.0 + .0 * z, z) for z in range(-12, 13, 4)]
+    for a, b in zip(steg, steg[1:]): w.beam(a, b, 1.7, .16, 'rippe', .03)
+    reling(w, [(x + .8, y + .1, z) for x, y, z in steg], 1.1, 3); [w.tube([(8.9, 1.2, z), (8.9, 9.0, z)], .2, 'rippe', 9) for z in (-12, -4, 4, 12)]; [w.tube([(8.9, 1.4, z), (8.9, 8.8, z + 8)], .09, 'rippe', 6) for z in (-12, -4, 4)]; leiter(w, (9.6, 1.3, 12.4), (9.6, 9.9, 12.4)); [lampe(w, 4.4 + q, 9.4, z, 1.1, seil=.9) for q, z in ((-2, -6), (2, 0), (-2, 6))]; return w
+
+
+def rippenwerft():
+    """Rippenwerft, 54 m lang, 17 m hoch: ein gestrandeter Riese, vom Wind blank geschliffen. Zwischen den Rippen hat das Gezeitenvolk Planen gespannt und baut darin Boote. Gebrochene Rippen sind mit Stahl geschient, auf dem Rueckgrat laeuft ein Kran."""
+    w = Work(3507); R = w.r; n = 13; Z = lambda u: -23 + 40 * u; hoch = lambda u: 16.5 * (S(PI * (.16 + .74 * u)) ** .8); breit = lambda u: 11.5 * (S(PI * (.13 + .76 * u)) ** .9); O = lambda u: V((-1.2 + .9 * S(u * 7), hoch(u), Z(u)))
+    for k in range(34):
+        u = k / 33 * 1.06 - .03; p = O(max(0, min(1, u))) + V((0, 0, Z(u) - Z(max(0, min(1, u))))); q = .95 - .35 * abs(u - .45); w.at(p.x, p.y, p.z, .0, R.uniform(-.05, .05), 0); put(w, w.lathe([(0, -.62), (q * .96, -.6), (q * 1.06, -.42), (q * .8, 0), (q * 1.06, .42), (q * .96, .6), (0, .62)], 'perl', 26, mod=lambda a, i: 1 + .05 * S(a * 3 + k) + .03 * S(a * 9)), (0, 0, 0), hin((0, 0, 1)))
+        w.loft([[(x * .3 * f, y * 1.0, z * (.55 - .2 * y / 3) - .35 * y / 3) for x, z in ngon(1, 1, 12, 2.4)] for y, f in ((.5, 1.3), (1.4, 1), (2.3 * q + .6, .8), (2.9 * q + .6, .35))], 'muschel', 0, .03); [w.tube([(0, 0, 0), (sd * 1.5 * q, .25, -.1), (sd * 2.2 * q, .05, -.35)], [.4, .28, .12], 'perl', 9) for sd in (-1, 1)]; w.pop()
+    for k in range(n):
+        u = (k + .3) / n
+        for sd in (-1, 1):
+            o = O(u); b = breit(u) * (1 + .05 * S(k * 2.1 + sd)); h = o.y; kurz = (sd > 0 and k in (4, 9)) or (sd < 0 and k == 6); N = 30; pts, rad = [], []
+            for i in range(N + 1): t = i / N * (.62 if kurz else 1); a = t * PI * .56; pts.append((o.x + sd * (b * S(a) ** .86 + .5 * t), h * (1 - t ** 1.75) - 3.4 * t ** 6 + .5 * S(t * PI), o.z + 1.3 * t + .6 * S(t * 3 + k))); rad.append((.62 - .24 * t) * (1 + .05 * S(i * 1.7 + k)) * (1 if not kurz or i < N else .6))
+            w.tube(pts, rad, 'muschel' if (k + sd) % 4 else 'perl', 14)
+            if kurz:
+                e = V(pts[-1]); f = V((o.x + sd * b * 1.03, .4, o.z + 1.8)); [w.tube([V(pts[-7]) + V((0, 0, q)), e.lerp(f, .4) + V((sd * .3, 0, q)), f + V((0, 0, q))], .14, 'steel', 8) for q in (-.4, .4)]; [w.box(.5, .24, 1.3, *e.lerp(f, q), 'iron', .04) for q in (.05, .3, .55, .8)]; [put(w, w.lathe([(.5, -.2), (.66, -.16), (.66, .16), (.5, .2)], 'kupfer', 20), pts[j], hin(V(pts[j + 1]) - V(pts[j - 1]))) for j in (-4, -9)]
+            elif k % 3 == 0: [put(w, w.lathe([(.38, -.18), (.6, -.14), (.6, .14), (.38, .18)], 'kupfer', 20), pts[j], hin(V(pts[j + 1]) - V(pts[j - 1]))) for j in (9, 17)]
+    # Schaedel: flacher Keil mit drei Kaemmen und Barten, das Maul zum Meer hin offen
+    c = O(1.0) + V((0, -2.6, 5.5)); dach = lambda u, v: (c.x + (u - .5) * (7.4 - 4.6 * v ** 1.3), c.y + 2.9 - 2.5 * v - 6.6 * abs(u - .5) ** 2.2 + .55 * abs(C((u - .5) * 3 * PI)) * (1 - v), c.z - 5 + 14 * v); flaeche(w, dach, 46, 34, 'perl', .5, 'muschel')
+    for sd in (-1, 1): w.tube([(c.x + sd * 3.5, c.y + .6, c.z - 4), (c.x + sd * 3.9, c.y - 2.4, c.z + 1), (c.x + sd * 2.6, c.y - 3.4, c.z + 6), (c.x + sd * .7, c.y - 3.2, c.z + 9.6)], [.8, .7, .55, .3], 'muschel', 14); [w.slab([(0, 0), (.55, 0), (.4, -1.9), (.1, -2.3)], .07, 'muschel2', .01, Matrix.Translation((c.x + sd * (3.3 - i * .17), c.y + .4 - i * .1, c.z - 2.5 + i * .72)) @ Euler((0, .5 * sd, 0)).to_matrix().to_4x4()) for i in range(15)]; w.lathe([(1.15, -.25), (1.3, 0), (1.15, .25), (.8, .1), (.8, -.1)], 'muschel2', 26); w.objs[-1].matrix_world = w.m[-1] @ Matrix.Translation((c.x + sd * 2.8, c.y + 1.35, c.z - 2.4)) @ hin((sd, .5, 0))
+    # Planen, Boden, Arbeit
+    for j, (k, sd, m) in enumerate(((1, 1, 'segel2'), (2, -1, 'segel'), (5, -1, 'segel3'), (6, 1, 'segel'), (8, -1, 'segel2'), (10, 1, 'segel3'))):
+        u0, u1 = (k + .3) / n, (k + 1.3) / n; P = lambda u, t: (O(u).x + sd * (breit(u) * 1.04 * S(t * PI * .56) ** .86 + .5 * t + .45), O(u).y * (1 - t ** 1.75) + .7 + .5 * S(t * PI), O(u).z + 1.3 * t); flaeche(w, lambda a, b: tuple(V(P(u0, .04 + .62 * b)).lerp(V(P(u1, .04 + .62 * b)), a) - V((sd * .5 * S(a * PI), .5 * S(a * PI), 0))), 14, 24, m, .07)
+    w.loft([[(a, y, b - 2) for a, b in ngon(rx, rz, 72, 2.8)] for y, rx, rz in ((-9, 10.4, 22), (-.6, 9.4, 21), (.35, 9.2, 20.8), (.6, 8.8, 20.4))], 'planke2', 0, .05); [w.box(17.2, .12, .8, 0, .68, -21.5 + i * .92, ('planke', 'planke2', 'planke')[i % 3], .02) for i in range(43)]
+    for z in (-12, 4): w.loft([[(a * f, 2.6 + b * f + (1 - f) * .6, z + s) for a, b in ngon(1.9, 1.1, 22, 2.4)] for s, f in ((-5.4, .08), (-4.2, .55), (-2, .95), (1, 1), (3.6, .8), (5, .4))], 'muschel' if z < 0 else 'hull', .5, .03, (True, True), (('muschel', 'muschel2', 'muschel') if z < 0 else ('hull', 'hull2', 'teal')), .08, .05, .12); [w.beam((-2.2, .7, z + q), (2.2, 2.0, z + q), .3, .3, 'planke2', .04) for q in (-2.4, 2.4)]; [w.beam((2.2, .7, z + q), (-2.2, 2.0, z + q), .3, .3, 'planke2', .04) for q in (-2.4, 2.4)]
+    kessel(w, (-5.2, 2.6, -4), (0, 1, 0), 1.3, 2.6); kessel(w, (-5.4, 2.4, -.6), (0, 1, 0), 1.1, 2.2); w.tube([(-5.2, 4.4, -4), (-3.4, 6.4, -3), (-1.5, 5.0, -5)], .1, 'rubber', 7); w.junk(4.6, 7.6, -9, 9, .74, 26, ('steel', 'planke', 'hull2', 'kupfer', 'ochre'), 1.1); [lampe(w, O(u).x + q, O(u).y - 3.2, O(u).z, 1.2, seil=2.2) for u, q in ((.2, 1), (.36, -2), (.5, 1.4), (.66, -1.2), (.8, .8))]
+    for sd in (-.9, .9): w.tube([O(u) + V((sd, 3.9, 0)) for u in (.24 + k / 20 * .5 for k in range(21))], .13, 'steel', 8)
+    [w.beam(O(u) + V((-1, 3.8, 0)), O(u) + V((1, 3.8, 0)), .2, .2, 'iron', .03) for u in (.25, .37, .49, .61, .73)]; k0 = O(.52); w.box(2.6, 1.4, 3.0, k0.x, k0.y + 5.0, k0.z, 'ochre', .14); w.box(1.2, 1.3, 1.3, k0.x + .4, k0.y + 6.2, k0.z + .6, 'dark', .1); w.beam((k0.x, k0.y + 5.4, k0.z), (k0.x + 10.5, k0.y + 8.2, k0.z), .5, .7, 'rippe', .06); w.tube([(k0.x, k0.y + 8.4, k0.z), (k0.x + 10.2, k0.y + 8.4, k0.z)], .07, 'steel', 6); w.tube([(k0.x + 10.2, k0.y + 8.0, k0.z), (k0.x + 10.2, 5.2, k0.z)], .07, 'steel', 6); w.box(.7, .9, .5, k0.x + 10.2, 5.0, k0.z, 'iron', .08); antenne(w, O(.1).x, O(.1).y + 2.4, O(.1).z, 5, -.6)
+    brocken(w, 16, 11, 15, .4, 1.3, ('kreide', 'kreide2', 'riff'), 9); return w
+
+
+def atemschwamm():
+    """Atemschwaemme, 30 m: sechs Kelche, groesser als jedes Haus. Sie atmen Meerwasser ein und warmen Dunst aus, in den Schluenden lebt Plankton. Die Gaertner ernten es ueber Stege, Schlaeuche und einen Ausleger."""
+    w = Work(3511); R = w.r; G = [(0, 0, 5.0, 29.5, 'k_ocker'), (8.6, -7.2, 3.9, 20.5, 'k_rosa'), (-7.6, -6.4, 4.2, 24, 'k_violett'), (6.4, 8.2, 3.5, 17, 'k_ocker'), (-6.8, 8.0, 3.7, 20, 'k_rosa'), (12.2, 1.6, 2.5, 11, 'k_tuerkis')]
+    for j, (x, z, r, h, m) in enumerate(G):
+        N = 66; L = lambda t: V((x * (1 + .22 * t * t), -8 + (h + 8) * t, z * (1 + .22 * t * t))); f = lambda t: r * (.62 + .46 * S(min(1, t * 1.06) * PI * .62) ** 1.2 + .30 * max(0, t - .72) ** 1.3 + .02 * S(t * 31 + j)); o = horn(w, [L(i / N) for i in range(N + 1)], [f(i / N) for i in range(N + 1)], .62, m, 'k_weiss', 22, 84, .075, 15 + j % 3, 'plankton'); farbig(o, (m, m, m, 'riff', m), j + 20, .1)
+        for k in range(int(h * .9)): t = R.uniform(.32, .93); a = R.uniform(0, 6.28); p = L(t) + V((C(a) * f(t) * 1.02, 0, S(a) * f(t) * 1.02)); put(w, w.lathe([(.05, .1), (.26, .16), (.36, .02), (.4, -.14)], 'k_weiss', 12), p, hin((C(a), .25, S(a))))
+        p = L(1); [w.tube([p + V((C(a) * f(1) * 1.03, -.2, S(a) * f(1) * 1.03)), p + V((C(a) * f(1) * 1.13, .9 + .5 * S(a * 5), S(a) * f(1) * 1.13))], [.17, .06], 'k_weiss', 6) for a in (i / 34 * 2 * PI for i in range(34))]
+    # Ringstege um die zwei hohen Kelche, Treppe, Ausleger
+    for (x, z, r, h, _), y in ((G[0], 15.5), (G[2], 12.5), (G[1], 10.5)):
+        t = (y + 8) / (h + 8); c = V((x * (1 + .22 * t * t), y, z * (1 + .22 * t * t))); q = r * (.62 + .46 * S(min(1, t * 1.06) * PI * .62) ** 1.2) * 1.06; w.at(c.x, c.y, c.z); w.lathe([(q, -.5), (q + 1.9, -.16), (q + 2.1, .08), (q + 2.0, .2), (q, .16)], 'k_tuerkis', 72, mod=lambda a, i: 1 + (.03 * S(a * 6) if 0 < i < 4 else 0)); reling(w, [(C(a) * (q + 1.85), .2, S(a) * (q + 1.85)) for a in (k / 30 * 2 * PI for k in range(31))], 1.05, 7); [w.tube([(C(a) * (q + 1.6), -.3, S(a) * (q + 1.6)), (C(a) * q * .97, -2.6, S(a) * q * .97)], [.16, .24], 'k_weiss', 8) for a in (k * PI / 5 for k in range(10))]
+        [w.box(.5, .9, .9, C(a) * (q + .5), .6, S(a) * (q + .5), ('kupfer', 'hull2')[k % 2], .08, ry=-a) for k, a in enumerate((-.5, .9, 2.4, 4.0))]; w.pop()
+    b0 = V((1.6, 15.7, -6.0)); w.beam(b0, (-3.4, 12.9, -6.4), 1.5, .16, 'rippe', .03); w.beam((6.6, 15.6, -1.6), (8.4, 10.8, -4.0), 1.4, .16, 'rippe', .03)
+    w.at(6.9, 15.7, .6); w.lathe([(.9, 0), (1.0, .3), (.7, 1.5), (.5, 2.6)], 'kupfer', 26); w.tube([(0, 2.2, 0), (4.0, 6.2, .6), (9.0, 7.4, 1.0)], [.34, .26, .16], 'rippe', 12); w.tube([(9.0, 7.3, 1.0), (9.0, 1.2, 1.0)], .06, 'tau', 6); w.at(9.0, .2, 1.0); w.lathe([(0, -1.2), (.9, -.9), (1.25, 0), (1.0, .9), (.8, 1.0)], 'kupfer', 26, mod=lambda a, i: 1 + .03 * C(a * 12)); w.lathe([(1.0, .6), (0, .85)], 'plankton', 22); w.pop(); w.pop()
+    for (x, z), h in (((13.5, -3.4), 3.2), ((15.2, -1.2), 2.6)): kessel(w, (x, 1.6 + h / 2, z), (0, 1, 0), 1.15, h, 'patina', 2)
+    for a, b, c in (((6.4, 15.9, 2.6), (11, 9, 1.0), (13.5, 5.6, -3.4)), ((9.0, 20.0, -7.4), (14, 12, -5), (15.2, 4.9, -1.2)), ((1.2, 15.9, 6.0), (3.4, 9, 9.6), (6.0, 2.2, 13.4))): w.tube([a, V(a).lerp(V(b), .5) + V((.4, .9, 0)), b, V(b).lerp(V(c), .5) - V((.3, .6, 0)), c], .17, 'rubber', 9)
+    leiter(w, (7.2, 1.0, 3.4), (7.2, 16.4, 3.4)); knolle(w, [(18.5, -9), (17.6, -1), (15.0, 1.0), (9, 2.0), (0, 2.4)], 'riff', 96, 6, .07)
+    for k in range(20): a = R.uniform(0, 6.28); q = R.uniform(11, 17); put(w, knolle(w, [(.4, -.5), (1.1, 0), (1.0, .8), (.4, 1.3), (0, 1.35)], ('k_tuerkis', 'k_ocker', 'k_weiss', 'k_rosa')[k % 4], 22, k, .12), (C(a) * q, .9, S(a) * q), Matrix.Scale(R.uniform(.7, 1.9), 4))
+    return w
+
+
+def lichtreuse():
+    """Lichtreuse, 35 m: ein Turm aus Koralle, in zwei Richtungen zu einem Korb geflochten. Drinnen haengen drei Kugeln voll Plankton, nachts zeigt er den Booten den Weg. Kupferklauen und Seile halten die Kugeln, eine Winde holt sie zum Fuettern herunter."""
+    w = Work(3513); R = w.r; H = 34; q = lambda t: 3.3 + 5.6 * S(min(1, t * 1.02) ** .82 * PI) ** 1.05 - .6 * t; n = 15
+    for sd, m in ((1, 'k_rot'), (-1, 'k_ocker')):
+        for k in range(n):
+            a0 = k / n * 2 * PI + (.1 if sd < 0 else 0); N = 74; pts = [(C(a0 + sd * t * 2.3) * (q(t) + sd * .16 * S(t * n * 2.3)), 1.0 + H * t, S(a0 + sd * t * 2.3) * (q(t) + sd * .16 * S(t * n * 2.3))) for t in (i / N for i in range(N + 1))]; w.tube(pts, [(.46 - .22 * i / N) * (1 + .1 * S(i * 1.1 + k)) for i in range(N + 1)], m, 11); p = V(pts[-1]); d = (p - V(pts[-3])).normalized(); ast(w, p - d * .2, d + V((0, .5, 0)), 1.5, .2, 2, m, 'k_weiss')
+            for j in range(3): i = R.randrange(8, N - 4); p = V(pts[i]); o = V((p.x, 0, p.z)).normalized(); ast(w, p, o + V((0, .6, 0)), R.uniform(.7, 1.2), .15, 2, m, 'k_weiss' if sd > 0 else 'k_rosa')
+    for t in (.1, .27, .46, .66, .84): w.tube([(C(a) * q(t) * .985, 1.0 + H * t + .12 * S(a * 6), S(a) * q(t) * .985) for a in (k / 72 * 2 * PI for k in range(73))], .26, 'k_violett', 9)
+    w.tube([(0, 0, 0), (0, H * .96, 0)], [.5, .22], 'rippe', 14); [w.tube([(0, H * .9, 0), (C(a) * q(.84) * .97, 1.0 + H * .84, S(a) * q(.84) * .97)], .12, 'rippe', 8) for a in (k * PI / 3 for k in range(6))]
+    for y, r, x, z in ((9.5, 2.7, .0, .0), (17.5, 3.1, .0, .0), (25.0, 2.3, .0, .0)):
+        w.at(x, y, z); w.lathe([(r * S(a), -r * C(a)) for a in (.28 + i / 22 * 2.58 for i in range(23))], 'plankton', 46, mod=lambda a, i: 1 + .012 * S(a * 7 + i)); [w.tube([(C(a) * .5, r * 1.12, S(a) * .5), (C(a) * r * .84, r * .8, S(a) * r * .84), (C(a) * r * 1.07, 0, S(a) * r * 1.07), (C(a) * r * .84, -r * .8, S(a) * r * .84), (C(a) * .5, -r * 1.12, S(a) * .5)], .13, 'kupfer', 8) for a in (k * PI / 4 for k in range(8))]; [w.lathe([(.3, sd * r * 1.02), (.8, sd * r * 1.08), (.7, sd * r * 1.24), (.3, sd * r * 1.3)], 'kupfer', 24) for sd in (-1, 1)]; [w.tube([(C(a) * r * 1.07, 0, S(a) * r * 1.07), (C(a) * (q((y - 1) / H) - .2), .9, S(a) * (q((y - 1) / H) - .2))], .05, 'steel', 5) for a in (k * PI / 3 + .2 for k in range(6))]; w.pop()
+    # Fuss: Riff, Steg, Winde, Tuer
+    knolle(w, [(13.5, -9), (12.8, -1), (10.4, 1.0), (6, 1.9), (0, 2.2)], 'riff', 88, 9, .07); w.at(0, 6.0, 0); w.lathe([(q(.15) + .2, -.3), (q(.15) + 2.2, -.1), (q(.15) + 2.3, .12), (q(.15) + .2, .16)], 'k_tuerkis', 72, mod=lambda a, i: 1 + (.03 * S(a * 7) if 0 < i < 3 else 0)); reling(w, [(C(a) * (q(.15) + 2.05), .15, S(a) * (q(.15) + 2.05)) for a in (k / 30 * 2 * PI for k in range(31))], 1.05, 6); w.pop()
+    for a in (k * PI / 4 for k in range(8)): w.tube([(C(a) * (q(.15) + 1.8), 5.8, S(a) * (q(.15) + 1.8)), (C(a) * (q(.05) + .8), 2.0, S(a) * (q(.05) + .8))], [.2, .3], 'k_weiss', 9)
+    w.at(8.6, 1.4, 4.6); w.box(1.8, .3, 2.6, 0, .2, 0, 'iron', .05); put(w, w.lathe([(0, -1.1), (1.0, -1.1), (1.0, -.9), (.6, -.85), (.6, .85), (1.0, .9), (1.0, 1.1), (0, 1.1)], 'kupfer', 30), (0, 1.3, 0), hin((0, 0, 1))); [w.box(.2, 1.7, .3, 0, .9, z, 'iron', .04) for z in (-1.25, 1.25)]; w.tube([(0, 2.0, 0), (-5.6, 9.0, -3.2), (-8.6, H * .9 - 1.4, -4.6)], .06, 'tau', 6); w.pop(); leiter(w, (q(.15) + 2.4, 1.2, -.5), (q(.15) + 2.4, 7.2, -.5)); kessel(w, (9.6, 2.5, -4.4), (0, 1, 0), 1.0, 2.0, 'patina', 2); w.tube([(9.6, 4.0, -4.4), (8.6, 5.6, -3.4), (6.4, 6.3, -2.6)], .12, 'rubber', 8)
+    for k in range(16): a = R.uniform(0, 6.28); d = R.uniform(8, 12.5); put(w, knolle(w, [(.4, -.5), (1.1, 0), (1.0, .8), (.4, 1.3), (0, 1.35)], ('k_violett', 'k_ocker', 'k_weiss', 'k_rosa')[k % 4], 22, k + 30, .12), (C(a) * d, .9, S(a) * d), Matrix.Scale(R.uniform(.7, 1.7), 4))
+    return w
+
+
 KIT = {f.__name__: f for f in (segelturm, schalenhaus, kreidenadel, kreidegrat, kreideblock, kreidezahn, brandungstor, gezeitenwerk, gezeitenrad, fischmarkt, auslegerboot, bakenlaterne, weiser_aquilaris, muschelrippe, faecher, roehrenturm, hirnkoralle, riffwand, riffstock, riffbusch, riffbogen, roehren, korallenhaus, tischkoralle, tribuene, quallenlampe, weiser_reef, korallenrippe,
-                               schneckenhof, bergefloss, korallenschule, tauchboot)}
+                               schneckenhof, bergefloss, korallenschule, tauchboot, flutorgel, hebewiege, rippenwerft, atemschwamm, lichtreuse)}
 
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out = a[0]; only = [n for n in a[a.index('--only') + 1].split(',') if n] if '--only' in a else list(KIT); pics = a[a.index('--bild') + 1] if '--bild' in a else None; store = out + '.d'; os.makedirs(store, exist_ok=True)

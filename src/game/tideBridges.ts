@@ -10,11 +10,11 @@ import type { Sample } from './trackBuilder';
 
 type V = THREE.Vector3;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), h1 = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-const LIME = m(0xd3c8b2, 0.68, 6), LIME2 = m(0xb29d84, 0.74, 6), COPPER = m(0x9b5d3a, 0.42, 1), PATINA = m(0x5e8372, 0.55, 1), ROPE = m(0x9a8763, 0.95, 3), WEED = m(0x4b5528, 0.92, 3), GLOW = m(0x7df2de, 1, 4, 0);
-const CORAL: Mat[] = [m(0xb06a4e, 0.88, 2), m(0xb98f52, 0.88, 2), m(0x7d5a80, 0.88, 2), m(0xbf8d80, 0.88, 2), m(0x55857c, 0.86, 2), m(0xcfc4ae, 0.9, 2)], REEF = m(0x8a8470, 0.94, 2), REEF2 = m(0x6a6656, 0.95, 2);
+export const LIME = m(0xd3c8b2, 0.68, 6), LIME2 = m(0xb29d84, 0.74, 6), COPPER = m(0x9b5d3a, 0.42, 1), PATINA = m(0x5e8372, 0.55, 1), ROPE = m(0x9a8763, 0.95, 3), WEED = m(0x4b5528, 0.92, 3), GLOW = m(0x7df2de, 1, 4, 0);
+export const CORAL: Mat[] = [m(0xb06a4e, 0.88, 2), m(0xb98f52, 0.88, 2), m(0x7d5a80, 0.88, 2), m(0xbf8d80, 0.88, 2), m(0x55857c, 0.86, 2), m(0xcfc4ae, 0.9, 2)], REEF = m(0x8a8470, 0.94, 2), REEF2 = m(0x6a6656, 0.95, 2);
 
 /** Something that grew: a round body along a line, lumpy, in a colour that changes a little on the way. */
-function grown(b: Body, line: V[], r: (t: number) => number, mat: Mat, seed: number, n = 14, lump = 0.3) {
+export function grown(b: Body, line: V[], r: (t: number) => number, mat: Mat, seed: number, n = 14, lump = 0.3) {
   const rows: V[][] = [], t = v3(0, 0, 0), x = v3(0, 0, 0), y = v3(0, 0, 0), last = line.length - 1; let side: V | null = null;
   for (let i = 0; i <= last; i++) {
     t.subVectors(line[Math.min(last, i + 1)], line[Math.max(0, i - 1)]).normalize(); x.copy(side ?? (Math.abs(t.y) > 0.9 ? v3(1, 0, 0) : v3(0, 1, 0).cross(t))); x.addScaledVector(t, -x.dot(t)).normalize(); side = x.clone(); y.crossVectors(t, x); const R = r(i / last);

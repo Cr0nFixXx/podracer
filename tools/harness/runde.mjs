@@ -1,6 +1,8 @@
 // Drives a track with the autopilot of the test run (bench.ts) in the finished game and prints its numbers and every message (plan step 1P).
 //   PLAYWRIGHT_DIR=/root/pw LIVE_GPU=1 node tools/harness/runde.mjs <track> <seconds> webgpu [preset] [engine]     needs build/ (npm run build:web); DIST=<folder or single file> takes another one
 //   SET="ssr=false;aa=\"fxaa\"" in front changes single settings of the level
+//   The run takes one step of 1/60 s per picture: at 22 pictures a second 150 s of racing last seven minutes. LIMIT (seconds) therefore follows from <seconds>, for ten pictures a second.
+//   (2027-01-02: three runs on `oovo` were given 150 to 275 s and looked as if the autopilot hung.)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -22,6 +24,10 @@ const p = await b.newPage({ viewport: Object.fromEntries((process.env.SIZE ?? '1
 p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/favicon|404|powerPreference/.test(m.text())) say(`${m.type()}: ${m.text().slice(0, 300)}`); }); p.on('pageerror', e => say(`Seitenfehler: ${String(e.stack ?? e).slice(0, 400)}`)); p.on('crash', () => say('Seite abgestürzt'));
 await p.addInitScript(([back, preset, engine, presets]) => { if (!localStorage.getItem('podracer-profile-v2')) localStorage.setItem('podracer-profile-v2', JSON.stringify({ gfx: { ...(presets ?? {}), preset, engine, rev: 6 } })); }, [back, preset, engine, { ...PRESETS[preset], ...extra }]);
 await p.goto(`http://127.0.0.1:${srv.address().port}/?bench=${track}&secs=${secs}`); const pre = p.locator('pre').first();
-try { await pre.waitFor({ timeout: +(process.env.LIMIT ?? 420) * 1000 }); console.log(`== ${track} ${back} ${preset} ${engine} (${((Date.now() - t0) / 1000).toFixed(0)} s)\n${await pre.innerText()}`); } catch { console.log(`== ${track} ${back} ${preset}: KEIN ERGEBNIS im Zeitlimit`); }
+const limit = +(process.env.LIMIT ?? 120 + secs * 6);
+try { await pre.waitFor({ timeout: limit * 1000 }); console.log(`== ${track} ${back} ${preset} ${engine} (${((Date.now() - t0) / 1000).toFixed(0)} s)\n${await pre.innerText()}`); } catch {
+  const at = await p.evaluate(() => { const g = window.__podracer, b = g?.bench; return b ? `${g.state}, ${(b.progress * 100).toFixed(0)} % nach ${b.frames} Bildern, Racer bei ${g.player?.pos.toArray().map(v => Math.round(v)).join(' / ')}, ${Math.round(g.player?.vel?.length() ?? 0)} m/s` : document.body.innerText.slice(0, 160); }).catch(e => String(e).slice(0, 160));
+  console.log(`== ${track} ${back} ${preset}: KEIN ERGEBNIS nach ${limit} s. Stand: ${at}`);
+}
 if (process.env.PIC) await p.screenshot({ path: process.env.PIC }).catch(() => {});
 console.log(log.size ? [...log].map(([k, n]) => `${n}x ${k}`).join('\n') : 'keine Meldungen'); await b.close(); srv.close();

@@ -1,3 +1,4 @@
+import { tideGate, tideGateStyle, tideLeaf } from '../../src/game/tideGate';
 import { CANYON_REV, canyonWalls, scree } from '../../src/game/canyon';
 import { Strata } from '../../src/game/strata';
 import { drawnTops, forkPlaces } from '../../src/game/forkMarks';
@@ -8405,7 +8406,7 @@ test('stories: each of the eight places on Ando Prime and Baroonda belongs to on
   }
 });
 test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {
-  const kinds = plannedStands({ aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8], ['schneckenhof', 3], ['bergefloss', 3]], reef: [['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7], ['korallenschule', 3], ['tauchboot', 3]] });
+  const kinds = plannedStands({ aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8], ['schneckenhof', 3], ['bergefloss', 3], ['flutorgel', 5], ['hebewiege', 6], ['rippenwerft', 4]], reef: [['lichtreuse', 7], ['atemschwamm', 6], ['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7], ['korallenschule', 3], ['tauchboot', 3]] });
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(!tidePlaces(trackOf('jungle')).length && onTide(trackOf('reef')) && typeof Gezeitenkueste === 'function');
   const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
 });
@@ -8789,6 +8790,27 @@ test('textures: an array of grounds gives its bytes back once the card has them,
   eq(out.map(heightSpan), spans, 'the height a material asks for later:'); const a = map.anisotropy; setTextureAnisotropy(a + 1); ok([map, relief].every((t, i) => bytes(t)?.every((v, k) => v === was[i][k])), 'not the same bytes after a change of the anisotropy'); setTextureAnisotropy(a); dispose();
 });
 
+test('Aquilaris: the five big places of 2PF rise over the road, none reaches a road, no cliff stands in front of them, and no kilometre of open road is without a landmark', async () => {
+  // (2PF, 2027-01-02: on both courses a tenth of the road had nothing tall ahead. The first of the new places stood behind a cliff of forty metres and came into view when one was beside it)
+  await loadKit('aquilaris'); const want: Record<string, Record<string, [n: number, tall: number, clear: number]>> = { aquilaris: { flutorgel: [6, 38, 12], hebewiege: [7, 31, 12], rippenwerft: [4, 17, 13] }, reef: { lichtreuse: [8, 35, 13], atemschwamm: [7, 29, 17] } };
+  for (const [id, places] of Object.entries(want)) {
+    const td = trackOf(id), S = td.main.samples, N = S.length, land = makeTerrainField(td, THEMES.aquilaris, 12).heightAt, list = tideStands(td), roads = td.paths.flatMap(p => p.samples);
+    for (const [part, [n, tall, clear]] of Object.entries(places)) { const at = list.filter(q => q.part === part); ok(at.length >= n, `${id}: ${at.length} of ${n} x ${part}`); ok(kitPart(part), `${part} is not in the kit`);
+      for (const q of at) { const s = S[q.i], top = footOf(q, s, land) + tall * q.k - (s.y + s.ramp - q.side * s.hw * s.bank), near = Math.min(...roads.map(r => Math.hypot(r.x - q.x, r.z - q.z) - r.hw)); ok(top > 14, `${part} at ${(q.i / N).toFixed(3)}: rises ${top.toFixed(1)} m over the road`); ok(near > clear, `${part} at ${q.i}: ${near.toFixed(1)} m from a road`);
+        const before = list.filter(o => (o.part === 'kreidegrat' || o.part === 'riffwand') && o.side === q.side && o.i < q.i - 30 && o.i > q.i - 94 && o.out < 25); ok(!before.length, `${part} at ${q.i} hides behind ${before.map(o => `${o.part} at ${o.i}`).join()}`); } }
+    ok(!tideStands(trackOf(id === 'reef' ? 'aquilaris' : 'reef')).some(q => q.part in places), `the other course uses the places of ${id} too`);
+    const big = id === 'reef' ? ['roehrenturm', 'riffbogen', 'korallenschule', 'tauchboot'] : ['segelturm', 'brandungstor', 'gezeitenwerk', 'schneckenhof'], marks = list.filter(q => q.part in places || big.includes(q.part)).map(q => q.i).sort((a, b) => a - b), closed = td.def.type === 'circuit';
+    const gap = Math.max(...marks.map((i, n) => { let open = 0; for (let k = i, e = n + 1 < marks.length ? marks[n + 1] : closed ? marks[0] + N : N; k < e; k++) if (!(S[k % N].roof > 0)) open += 2; return open; })); ok(gap < 800, `${id}: ${gap} m of open road without a landmark`);
+  }
+});
+test('Aquilaris: the tide locks close with shutters of their own, which stay in their bay, and nothing of the gate hangs lower over the road than the old one (2PG)', () => {
+  ok(tideGateStyle(trackOf('aquilaris')) === 'lime' && tideGateStyle(trackOf('reef')) === 'coral' && tideGateStyle(trackOf('boonta')) === null && tideGateStyle(trackOf('jungle')) === null, 'the wrong course has a tide lock');
+  for (const style of ['lime', 'coral'] as const) for (const geometry of [1, 3]) {
+    const w = 15.9, leaf = tideLeaf(style, { w, h: 11.7, seed: 7, geometry }), P = leaf.attributes.position; ok(P.count > 400 && P.count < 90000, `${style}: shutter of ${P.count} corners`); for (let i = 0; i < P.count; i++) { ok(Number.isFinite(P.getX(i) + P.getY(i) + P.getZ(i)), `${style}: a broken corner`); ok(Math.abs(P.getX(i)) < w / 2 + 0.05 && P.getY(i) > -0.02 && Math.abs(P.getZ(i)) < 1.1, `${style}: the shutter leaves its bay at ${P.getX(i).toFixed(2)} / ${P.getY(i).toFixed(2)} / ${P.getZ(i).toFixed(2)}`); }
+    const span = 28, low = 18.6, bays = [8.7, -8.7], gate = tideGate(style, { span, bays, ground: [-6, -14], low, top: 24.6, seed: 5, geometry }), Q = gate.attributes.position; ok(Q.count > 1500 && Q.count < 160000, `${style}: gate of ${Q.count} corners`);
+    for (let i = 0; i < Q.count; i++) { const x = Math.abs(Q.getX(i)), y = Q.getY(i); ok(Number.isFinite(x + y + Q.getZ(i)), `${style}: a broken corner`); if (x < span - 0.7 && y < low - 0.1) ok(bays.some(b => Math.abs(Math.abs(Q.getX(i)) - Math.abs(b)) < 0.7) && y > low - 5.6, `${style}: something hangs ${y.toFixed(1)} m over the road at ${x.toFixed(1)} m`); ok(Math.abs(Q.getZ(i)) < 6.5, `${style}: the gate is ${Math.abs(Q.getZ(i)).toFixed(1)} m deep`); }
+  }
+});
 test('Methan-Derby: the four big places of 2MX all find ground, each of them rises over the rim of rock beside the road, none of them reaches a road', async () => {
   // (2MX, 2027-01-01: the road runs on a bank, in places thirty metres over the land, behind five metres of rock. The first plan put hills and frames down there, and from the road the land stayed empty)
   await loadKit('malastare'); const td = trackOf('methane'), S = td.main.samples, land = makeTerrainField(td, THEMES.malastare, 12).heightAt, list = tideStands(td), roads = td.paths.flatMap(p => p.samples), want: Record<string, [n: number, tall: number, clear: number]> = { schlammdom: [5, 17, 36], blasenherde: [10, 45, 20], salzrippe: [8, 11, 13], hautgestell: [8, 16, 13] };

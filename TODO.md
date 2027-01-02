@@ -18,7 +18,9 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 ## Gegner und Strecken
 
 - [ ] **Höhlenabzweige:** Die Zielwahl in [aiInputs](src/game/physics.ts) für `howler:3`, `jungle:3`, `canopy:4/5` und `ashfall:4` verbessern. `entryAlt` greift nur bei `br.alt`. Erfolg ist die tatsächliche Durchfahrt, nicht allein das Erreichen der Mündung am Ende.
-- [ ] **Schwächste Stellen aus der Durchsicht vom 01.01.2027** (17 Strecken, je acht Blicke in Ultra), in dieser Reihenfolge: leere Abschnitte am Aquilaris-Küstenlauf (449, 3222, 5095), glatte Felsblöcke am Hufeisenriff (4698, 5705). Bögen neu erzeugen: `/root/bin/s71/rundum.sh <kürzel> "<anteile>"`.
+- [ ] **Schwächste Stellen aus der Durchsicht vom 01.01.2027** (17 Strecken, je acht Blicke in Ultra), die leeren Abschnitte am Küstenlauf und die glatten Riffwände sind erledigt (2PF, 2PG). Als Nächstes: glatte Felsrücken über den Seeröhren am Hufeisenriff (4698, 5705, `reefFlank` in [world.ts](src/game/world.ts)), danach eine neue Durchsicht aller 17 Strecken. Bögen neu erzeugen: `/root/bin/s71/rundum.sh <kürzel> "<anteile>"`.
+- [ ] **Hindernistor der übrigen Welten:** Außer in der Wüste und auf Aquilaris steht überall noch dasselbe Plattentor (`buildGate` in `setPieces.ts`). Vorlage für eigene Tore: [tideGate.ts](src/game/tideGate.ts) (2PG).
+- [ ] **Tiefe Flieger:** Bei 500 am Küstenlauf ragte in einem von 40 Bildern ein Flieger dicht vor die Kamera. Flughöhe über der Bahn in [flyers.ts](src/game/flyers.ts) prüfen.
 - [ ] **Sprünge:** Für `boonta` und `dunepass` fehlen im ursprünglichen Schluchtenauftrag noch die längeren Lücken, ein Weitsprung und ein Abwurf. Beide sind freigegeben (Issue #34), deshalb nur nach Rückfrage. Ein Abwurf passt auf `howler` nicht: 36 Stellen gebaut, jede kostet einen Tunnel, Nebenweg oder Belag (`spruenge.ts howler abwurf`, 01.01.2027). [TrackDef](src/game/data.ts)
 
 ## Kollision und Darstellung
