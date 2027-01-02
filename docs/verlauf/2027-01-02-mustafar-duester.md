@@ -55,5 +55,6 @@ Ultra, 1280 x 720, Radeon Pro VII, Verfolgerkamera, je Stelle dreimal 34 Bilder,
 ## Geprüft und nicht geprüft
 
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md).
-- **Gesehen:** beide Strecken in Ultra, 1280 x 720: Standardwetter an acht Stellen, dazu Abend, Nacht und Aschesturm an je zwei. Das Grundlicht der Piste ist danach noch angehoben worden, am Abend also nicht erneut angesehen.
-- **Nicht geprüft:** Splitscreen, Online, eine ganze Runde mit Fahrer, eine RTX 4090. Standbilder zeigen die Bewegung von Rauch und Blitzen nicht.
+- **Gesehen:** beide Strecken in Ultra, 1280 x 720: Standardwetter an acht Stellen, dazu Abend, Nacht und Aschesturm an je zwei. Der Abend ist nach dem Anheben des Grundlichts noch einmal angesehen: lesbar, am dunkelsten bleibt Magma-Inferno bei 5627 (ohne Scheinwerfer aufgenommen).
+- **Ganze Runde im fertigen Spiel:** Magma-Inferno mit Autopilot, 108,6 s, keine Meldung, 0 Shader während der Fahrt, längstes Bild 150,0 ms, 24,2 Bilder/s (Ultra, 720p). Der Aschefall-Sprint ist nicht als ganze Strecke gefahren.
+- **Nicht geprüft:** Splitscreen, Online, ein Mensch am Steuer, eine RTX 4090. Standbilder zeigen die Bewegung von Rauch und Blitzen nicht.

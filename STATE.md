@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `873fc8d653c7fcd2c89549e97bd28e586420d47a`
+**Last Successful Commit:** `dc299bece46e8bbe031049275ea100a3b2dd9a1e`
 
 **Remote:** `origin`
 
@@ -181,7 +181,7 @@ Part of the Skill: arena-wa-state
    - [x] *4E: Dynamische Auflösung: Regler auf Ziel-Bildrate mit Beweis im direkten Wechsel, TAAU unter 100 %, Standard an*
    - [ ] *4F: Splitscreen und Online*
    - [x] *4CJ: `npm run build` schreibt viele kleine Dateien nach `dist/` statt einer von 93,6 MiB, mit Prüfung der Hostgrenze (Issue #65)*
-   - [ ] *4CK: Seespiegel nach der Bildkette aufwärmen, kein Shader mehr während der Fahrt am Aquilaris-Küstenlauf*
+   - [x] *4CK: Seespiegel nach der Bildkette aufwärmen, kein Shader mehr während der Fahrt am Aquilaris-Küstenlauf*
    - [x] *4CI: weniger verschiedene Shader: gemessen und verworfen (57 von 459 Texten ließen sich zusammenlegen, rund 1 s von 45 s Ladezeit)*
    - [x] *4FA: Splitscreen baute in jedem Bild 130 Shader neu (Issue #62)*
    - [ ] *4G: Fahrdaten*
@@ -218,7 +218,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4CK
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **4CK:** Sitzung 74 (Agent 9D). Am Küstenlauf stand ein Bild 0,7 s, weil der See 22 Shader eines gespiegelten Pods erst beim ersten Überflug baute. Der Spiegel wird jetzt nach der Bildkette aufgewärmt, 22 → 0. [Bericht](docs/verlauf/2027-01-02-ruckler-kuestenlauf.md)
 
@@ -252,7 +252,7 @@ Part of the Skill: arena-wa-state
 
 **2OJ:** Sitzung 67 (Agent 9D), abgenommen auf `a7b87b0`. Die drei großen Steinbauten am Dschungelfluss-Sprint bekommen Steine, die man aus der Nähe ansehen kann. Nur Geometrie in `tools/blender/baroonda.py` und `baroonda.json`, kein Spielcode. [Bericht](docs/verlauf/2027-01-01-nahblick-wald.md)
 
-**2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** Pflichtprüfungen und ganze Runde (`aquilaris`, `magma`) für 4CK. Dann Issues lesen und eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md). Erst danach 4F oder 4G.
+**2OI:** Sitzung 67 (Agent 9D), gleichzeitig mit Sitzung 66. Seit 2OH fliegt man auf dem Dschungelfluss-Sprint bis auf zwei Meter an alles heran. Dort trug jedes Holz Blechstöße und Nieten, Stein sah aus wie Rauputz, unter den Leuchtpilzen hing eine weiße Scheibe. **Ursache:** Gewachsenes stand im Bausatz auf Stoffart 0 (Lack). **Jetzt:** Issues lesen (#43: Urteil zu Mustafar, #39). Dann eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md) und die schwächsten Stellen beheben. Erst danach 4F oder 4G. Offen aus 2NZB: Splitscreen und der Aschefall-Sprint als ganze Strecke.
 
 **2NY:** Sitzung 66 (Agent 9D). Der Auftraggeber meldet seit dem 30.12. viermal halbe, durchsichtige Berge (#33, #48). Bisher gab es dazu nur 68 Stichproben. Neu: `tools/harness/rueckseiten.ts` fährt jede Bahn ab, drei Blicke alle 50 bis 100 m, und meldet jede Stelle, an der man durch eine einseitige Fläche den Himmel oder fernes Land sieht. 11.721 Ansichten auf 17 Strecken. **Größter Fund:** Die Vulkane auf Mustafar und Malastare waren unten offene Kegel, deren Kante über fallendem Land hoch in der Luft hing, sichtbar in 175 von 753 Ansichten auf Magma-Inferno. Neu gebaut in `volcano.ts`, der Fuß folgt dem Land. Brücken, der Wachturm auf Oovo IV, Fahrbahn und Steilwände sind beidseitig. Alle 17 Strecken nachgemessen: Bildpunkte mit Himmel hinter einer fehlenden Fläche 352.736 → 39.766, Bildzeit unverändert. Die vermuteten abgeschnittenen Wände waren ein Felsturm und eine Böschung. [Bericht](docs/verlauf/2027-01-01-halbe-berge.md)
 
@@ -504,6 +504,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **4CK:** Seespiegel nach der Bildkette aufgewärmt. Beleg: Pflichtprüfungen und ganze Runde auf `dc299bece46e8bbe031049275ea100a3b2dd9a1e`, [Bericht](docs/verlauf/2027-01-02-ruckler-kuestenlauf.md).
 - **2NZB:** Mustafar düster und bedrohlich. Beleg: Pflichtprüfungen auf `873fc8d653c7fcd2c89549e97bd28e586420d47a`, [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md).
 - **2PH:** Schluchtwände auf Aquilaris in Gesteinsbänken. Beleg: Pflichtprüfungen und ganze Runde auf `0a485a712246e07342b7100e0f5bc1078370559a`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
 - **2PF, 2PG:** Fünf große Orte an 32 Stellen auf Aquilaris, eigene Hindernistore, gebankter Riffkalk. Dazu ganze Runde im Gefängnis belegt (2QH). Beleg: Pflichtprüfungen auf `db063fedd3e370b47597a10e063ebdb18a660f33`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
@@ -576,7 +577,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T17:05Z | 4CK | `THIS` | `s74/gates.sh` auf der CPU-Sandbox | PENDING | |
+| 2027-01-02T17:21Z | 2NZB, 4CK | `dc299bece46e8bbe031049275ea100a3b2dd9a1e` | `runde.mjs magma 125 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 108,6 s, keine Meldung, 0 Shader während der Fahrt, längstes Bild 150,0 ms, 24,2 Bilder/s. |
+| 2027-01-02T17:14Z | 4CK | `dc299bece46e8bbe031049275ea100a3b2dd9a1e` | `s74/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 614 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-02T17:12Z | 4CK | `dc299bece46e8bbe031049275ea100a3b2dd9a1e` | `runde.mjs aquilaris 125 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 88,9 s, keine Meldung, 0 Shader während der Fahrt (vorher 22), längstes Bild 150 ms (vorher 767 ms), 23,1 Bilder/s. |
 | 2027-01-02T17:02Z | 4CK | Arbeitsbaum | `spaet.js` auf `aquilaris` und `reef`, Ultra, 720p (GPU-Sandbox) | PASS | 0 und 0 neue Shader in 760 und 840 Bildern, vorher 22 in einem Bild (474 ms). |
 | 2027-01-02T17:03Z | 2NZB | `873fc8d653c7fcd2c89549e97bd28e586420d47a` | `s74/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 614 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T16:54Z | 2NZB | Arbeitsbaum | Acht Blicke alt gegen neu aus der Verfolgerkamera, Ultra, 720p, dazu Abend, Nacht und Aschesturm (GPU-Sandbox) | PASS | Bilder angesehen. Bildzeit −5,4 bis +2,5 ms, unter fremder Last. |
@@ -931,7 +934,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 4CK: Seespiegel nach der Bildkette aufwärmen. 2NZB: Quittung.
+- **`THIS`:** 4CK: Quittung (nur Dokumente).
+- **`dc299bece46e8bbe031049275ea100a3b2dd9a1e`:** 4CK: Seespiegel nach der Bildkette aufwärmen. 2NZB: Quittung.
 - **`873fc8d653c7fcd2c89549e97bd28e586420d47a`:** 2NZB: Mustafar düster und bedrohlich: Rauchdecke, Aschesäulen, Blitze, dunkler Tuff.
 - `535e009caf762131394a19b1ea1f8866888ca7a1`: 2PH: Quittung, Urteil zu Issue #67 (nur Dokumente).
 - **`0a485a712246e07342b7100e0f5bc1078370559a`:** 2PH: Schluchtwände auf Aquilaris in Gesteinsbänken.

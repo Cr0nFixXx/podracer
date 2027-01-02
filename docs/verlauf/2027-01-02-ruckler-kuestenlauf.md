@@ -15,4 +15,12 @@
 
 ## Ganze Runde im fertigen Spiel
 
-RUNDE
+`runde.mjs aquilaris 125 webgpu ultra next`, 1280 x 720, Radeon Pro VII, Autopilot, 88,9 s, keine Meldung:
+
+| | Vorher (`0a485a7`) | Jetzt (`dc299be`) |
+|---|---:|---:|
+| Shader während der Fahrt | 22 | **0** |
+| Längstes Bild | 767 ms | **150 ms** |
+| Bilder je Sekunde, Mittel | 21,6 | 23,1 |
+
+Der Unterschied im Mittel liegt im Bereich der fremden Last auf dem Rechner. Die übrigen 150 ms sind nicht untersucht.

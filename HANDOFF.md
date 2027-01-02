@@ -20,7 +20,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 
 **Beantwortet:** Issue #67 (Gefängnisstrecke) am 02.01.2027 mit „geht in die richtige Richtung, weiter“. Stellschrauben, falls noch etwas kommt: `LAMP`, `SHAFTS` in `stationHalls.ts`, `CLEAR`, `BLOCK`, `niche` in `cellWard.ts`.
 
-**Zuletzt (Sitzung 74):** Mustafar liegt unter einer Decke aus Rauch, mit Aschesäulen, Blitzen im Rauch und dunklem Tuff (2NZB), [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md). Stellschrauben: `UNDER_SMOKE` und `ASH_SPARKS` in `environment.ts`, `DECK` und `GLOW` in `smokeDeck.ts`.
+**Zuletzt (Sitzung 74):** Mustafar liegt unter einer Decke aus Rauch, mit Aschesäulen, Blitzen im Rauch und dunklem Tuff (2NZB), [Bericht](docs/verlauf/2027-01-02-mustafar-duester.md). Stellschrauben: `UNDER_SMOKE` und `ASH_SPARKS` in `environment.ts`, `DECK` und `GLOW` in `smokeDeck.ts`. Dazu stockt der Aquilaris-Küstenlauf am See nicht mehr (4CK), [Bericht](docs/verlauf/2027-01-02-ruckler-kuestenlauf.md).
 
 **Davor (Sitzung 73):** Fünf große Orte an 32 Stellen füllen die leeren Abschnitte beider Aquilaris-Strecken (2PF), dazu eigene Hindernistore, gebankter Riffkalk statt glatter Blöcke (2PG) und Schluchtwände in Gesteinsbänken (2PH), [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md). Die ganze Runde im Gefängnis ist belegt: 113,3 s ohne Meldung, das Zeitlimit des Werkzeugs war zu kurz.
 
@@ -36,7 +36,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert.
 
 **Davor (Sitzung 66):** halbe und schwebende Berge auf allen 17 Strecken gesucht und behoben (2NY), [Bericht](docs/verlauf/2027-01-01-halbe-berge.md). Nur noch WebGPU und ein Splitscreen ohne Shader-Neubau (4CH, 4FA), [Bericht](docs/verlauf/2027-01-01-nur-webgpu.md).
 
-**Als Nächstes:** Issues lesen, sie gehen vor. Dann die Schwachstellen der Strecken aus [TODO.md](TODO.md), beginnend mit den Rucklern am Aquilaris-Küstenlauf, dann eine neue Durchsicht aller 17 Strecken (Auftraggeber: erst einmal nur die Strecken). Danach 4F (Splitscreen und Online) oder 4G (Fahrdaten) in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
+**Als Nächstes:** Issues lesen, sie gehen vor. Dann eine neue Durchsicht aller 17 Strecken und die Schwachstellen aus [TODO.md](TODO.md) (Auftraggeber: erst einmal nur die Strecken). Danach 4F (Splitscreen und Online) oder 4G (Fahrdaten) in [PLAN.PART4.md](PLAN.PART4.md). Alle früheren Berichte stehen im [Verlauf](docs/verlauf/README.md).
 
 | Datei | Inhalt |
 |---|---|
