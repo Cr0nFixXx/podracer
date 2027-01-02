@@ -6,6 +6,7 @@ import { TRACKS } from '../../src/game/data';
 import { PRESETS, defaultProfile } from '../../src/game/settings';
 import { connectedPads, splitSession } from '../../src/game/session'; // 3D-2b-3-5d (Part 3): splitscreen in the harness
 import { DRIFT } from '../../src/game/terrainMaterial';
+import { HEAT } from '../../src/game/render/heat'; // 3D-3-3b (Part 3): heat=0|1 picks the old haze block or the volume
 (window as unknown as Record<string, unknown>).__drift = DRIFT; // the wind's veils of sand: `__drift.amount.value = 0` before a render takes them out of the picture
 import { loadPhotoTextures } from '../../src/game/photoAssets';
 import { setHqEnabled } from '../../src/game/pbrTex';
@@ -147,6 +148,7 @@ if (new URLSearchParams(location.search).has('fakepad')) {
         if (qs.get('aa')) gfx.aa = qs.get('aa');
       }
     }
+    { const qs = new URLSearchParams(location.search); (globalThis as { __HEAT?: unknown }).__HEAT = HEAT; if (qs.get('heat')) HEAT.mode = qs.get('heat') === '1' ? 1 : 0; if (qs.get('hz')) (prof.gfx as unknown as Record<string, unknown>).heatHaze = +qs.get('hz')!; } // (3D-3-3b) heat=0|1: the haze as the old screen-space block (0) or as the volume (1), read when the post chain is built; hz=<n>: gfx.heatHaze (0 = no haze, the strength stays exactly 0); `__HEAT` for the probes
     { const lay = new URLSearchParams(location.search).get('layout'); if (lay) prof.split.layout = lay as never; } // (3D-2b-3-5d) layout=side|stack, only read with split=1
     // split=1: two humans (player 1 keyboard, player 2 the pad: `fakepad=1`), as RaceView.tsx builds the session; without it the game is solo as before
     g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} }, new URLSearchParams(location.search).has('split') ? splitSession(prof, connectedPads()) : undefined);

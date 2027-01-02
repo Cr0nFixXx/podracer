@@ -1,4 +1,4 @@
-// ===== 3D-3-2: the heat haze as a volume around the jet (shader). NOT connected to the game yet (3D-3-3 does that) =====
+// ===== 3D-3-2: the heat haze as a volume around the jet (shader). 3D-3-3b connects it: `render/grade.ts` reads it when `HEAT.mode` is 1 (default 0 = the old block) =====
 // Until 3D-3 the haze is drawn in screen space (render/grade.ts, the block `heat`): ten projected segments, no depth test, so a pod or a wall in FRONT of the plume is bent as well.
 // This is the same haze as a volume: every slot is a segment in WORLD space (exit, axis, length, radius, weight: `podHaze.ts` `HazeSlot`), and for every pixel the view ray is
 // cut against it with the very formula of the CPU twin `hazeAt` (podHaze.ts; the unit test `tools/ci/podsHeat.ts` reads this file against the twin, line by line):
@@ -33,7 +33,7 @@ const SHIFT = 0.0018;
 /** The ten slots of a frame in uniforms (three `vec4` each), the camera of the pass, and the claim logic of `HazeSlots`. One instance for the game: `HEAT`. */
 export class HeatField {
   readonly set = new HazeSlots();
-  /** 0 = the old screen-space haze of grade.ts, 1 = this volume (3D-3-3 switches; nothing reads it yet) */
+  /** 0 = the old screen-space haze of grade.ts, 1 = this volume. Read ONCE when the grade pass is built (`Grade.build`), so a change needs a rebuild of the post chain. The game never sets it before 3D-3-5; the harness does (`heat=1`). */
   mode = 0;
   /** exit point (xyz) and length (w) */
   readonly oLen: N[] = Array.from({ length: HAZE.slots }, () => uniform(new THREE.Vector4()));
@@ -49,6 +49,25 @@ export class HeatField {
   /** `gfx.heatHaze`, smoothed by the caller; 0 = the haze is off */
   readonly strength: N = uniform(0);
   private frame = NaN;
+  // 3D-3-3b: the pass that READS the slots (render/grade.ts) binds the camera, the game clock and the strength; the frame is then written once per render of that pass, by the hook on `camPos` (a uniform the shader reads anyway)
+  private cam: THREE.PerspectiveCamera | null = null;
+  private stampOf: (() => number) | null = null;
+  private strengthOf: (() => number) | null = null;
+
+  constructor() {
+    this.camPos.onRenderUpdate(() => { this.tick(); }); // returns nothing on purpose: a uniform node takes a returned value as its new value
+  }
+
+  /** the pass tells the field whose camera to take, which game time stamps the frame (the one `PodJets.update` reports with) and how strong the haze is; one field, so the last caller wins (split screen: see report 3D-3) */
+  bind(camera: THREE.PerspectiveCamera, stampOf: () => number, strengthOf: () => number): void {
+    this.cam = camera; this.stampOf = stampOf; this.strengthOf = strengthOf;
+  }
+
+  /** writes the frame for the bound camera (returns the slot count); nothing bound = nothing written, 0 */
+  tick(): number {
+    if (!this.cam || !this.stampOf || !this.strengthOf) return 0;
+    return this.update(this.cam, this.stampOf(), this.strengthOf());
+  }
 
   /**
    * A pod engine reports its plume for the frame `stamp` (game time) at distance `dist` from the camera. Returns false when the slot was refused (ten nearer ones are taken, bad numbers).

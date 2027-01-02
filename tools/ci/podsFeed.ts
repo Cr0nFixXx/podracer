@@ -163,7 +163,7 @@ export function feedTests({ test, ok, eq }: Bench) {
     const pj = strip('src/game/podJets.ts');
     ok(pj.indexOf('if(!this.enabled)return;') < pj.indexOf('pod.exhaustWorld(j.engine,clock,this.hzO,this.hzA,0.56);') && pj.indexOf('if(!shown)') < pj.indexOf('this.heat.put('), 'podJets.ts: the feed comes after the off and the hidden checks');
     ok(pj.indexOf('j.vol.set(') < pj.indexOf('this.heat.put(') && pj.indexOf('continue;}') < pj.indexOf('this.heat.put('), 'podJets.ts: and after the near-stage and engine-out `continue`');
-    for (const f of ['src/game/Game.ts', 'src/game/render/grade.ts']) ok(!/HEAT|render\/heat/.test(strip(f)), `${f} does not know the heat field yet`);
+    for (const f of ['src/game/Game.ts']) ok(!/HEAT|render\/heat/.test(strip(f)), `${f} does not know the heat field (grade.ts is the reader since 3D-3-3b: podsSwitch.ts holds that)`);
     eq(HEAT.mode, 0, 'the game field is in mode 0:');
     eq([HAZE.slots, HAZE.reachHero, HAZE.reachRival], [10, 55, 82], 'the table the feed reads is unchanged:');
   });

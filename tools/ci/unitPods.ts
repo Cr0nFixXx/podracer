@@ -29,6 +29,7 @@ import { lampTests } from './podsLamps';
 import { lanceTests } from './podsLance';
 import { hazeTests } from './podsHaze'; // 3D-3-1: das Hitzeflimmern als Volumen, Zahlen und CPU-Zwilling (podHaze.ts)
 import { heatTests } from './podsHeat'; // 3D-3-2: derselbe Shader (render/heat.ts), gegen den CPU-Zwilling gelesen
+import { switchTests } from './podsSwitch'; // 3D-3-3b: der Schalter im Grade-Durchgang (HEAT.mode, bind/tick, nur der Block heat)
 import { feedTests } from './podsFeed'; // 3D-3-3a: die Speisung des Hitzeflimmerns (hazeFeed, PodJets.update, PodVisual.haze)
 import { hullTextures } from '../../src/game/podTextures';
 import { BLACKBODY, BLACKBODY_MAX, PETAL_HEAT_MAX, PETAL_TEMP_0, blackbody, petalTemp, type Rgb as HeatRgb } from '../../src/game/podHeat';
@@ -2341,5 +2342,6 @@ export function podTests({ test, ok, eq, throws }: Bench) {
   lanceTests({ test, ok, eq, throws }); // 3D-2b-3-5e-1: die Boost-Lanze, Zahlen und CPU-Zwilling (podJet.ts), eigene Datei tools/ci/podsLance.ts
   hazeTests({ test, ok, eq, throws }); // 3D-3-1: das Hitzeflimmern als Volumen, Zahlen und CPU-Zwilling (podHaze.ts), eigene Datei tools/ci/podsHaze.ts
   heatTests({ test, ok, eq, throws }); // 3D-3-2: der Shader dazu (render/heat.ts), gegen den Zwilling gelesen, eigene Datei tools/ci/podsHeat.ts
+  switchTests({ test, ok, eq, throws }); // 3D-3-3b: der Schalter im Grade-Durchgang, eigene Datei tools/ci/podsSwitch.ts
   feedTests({ test, ok, eq, throws }); // 3D-3-3a: die Speisung des Hitzeflimmerns (podHaze.ts hazeFeed, podJets.ts update, podModel.ts haze), eigene Datei tools/ci/podsFeed.ts
 }

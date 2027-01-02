@@ -7,6 +7,7 @@ import type { GfxSettings } from '../settings';
 import type { SunShadow } from '../sunShadow';
 import { VISOR_FIELD, visorTile } from '../visor';
 import { macroTexture } from '../textures';
+import { HEAT, heatRefract } from './heat'; // 3D-3-3b: the heat haze as a volume (behind HEAT.mode, default 0 = the old block below)
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -40,6 +41,7 @@ export class Grade {
       this.godRays = { uniforms: { sunPos: uniform(new THREE.Vector2(0.5, 0.5)), intensity: uniform(0) } };
     }
     this.lens = { flare: uniform(0), aspect: uniform(camera.aspect), rain: uniform(env.rain ?? 0), sunColor, rainTint: uniform(new THREE.Color(1, 1, 1)), frost: this.lensOn && (gfx.lensDrops ?? true) && env.ice && gfx.engine === 'next' ? uniform(0) : null };
+    if (this.lensOn) HEAT.bind(camera, () => this.cine.uniforms.time.value, () => this.heat?.strength.value ?? 0); // 3D-3-3b: the volume writes its frame for this camera, the game clock and the strength the game smooths (read only with HEAT.mode 1)
     if (this.lensOn) this.heat = { plumes: Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), tails: Array.from({ length: 10 }, () => uniform(new THREE.Vector2())), strength: uniform(0) };
   }
 
@@ -108,7 +110,10 @@ export class Grade {
         uvS = clamp(uvS.sub(thin.rg.sub(0.5).mul(ice).mul(0.026)), vec2(0.001), vec2(0.999));
       }
       // Exhaust refraction uses the existing scene sample. Only pixels inside a projected plume need the distortion.
-      if (lensOn) {
+      if (lensOn && HEAT.mode && depthTex) {
+        // 3D-3-3b: the same haze as a volume around the jet (render/heat.ts): only pixels whose scene depth lies BEHIND the plume bend, a pod or a wall in front stays sharp. No slot / strength 0 = exactly `clamp(uvS)`.
+        uvS = heatRefract(uvv, uvS, depthTex, u.time, aspectU);
+      } else if (lensOn) {
         const asp2 = vec2(aspectU, 1.0);
         // Distance to a finite exhaust axis. A rear view collapses the
         // projected segment to a stable radial field without a divide by zero.
