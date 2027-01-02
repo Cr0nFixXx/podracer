@@ -20,6 +20,7 @@ import { landMarks, landUnder, looseEnds, measureLand, openGrove, riverProbe, ty
 import { landView } from './riverRun';
 import { River } from './river';
 import { onReef, onTide } from './courses/aquilaris';
+import { BED_ROWS, bedRelief } from './reefWall';
 import { Flusstal, onBaroonda, onForest, onRing, openGround, sightLines } from './courses/baroonda';
 import { giants, Kronenring, ringStands, ringView } from './courses/canopy';
 import { logVault } from './render/heartwood';
@@ -669,7 +670,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const sp: number[] = [], su: number[] = [], si: number[] = [];
       const wp: number[] = [], wu: number[] = [], wi: number[] = [];
       const cp: number[] = [], cu: number[] = [], cf: number[] = [], ci: number[] = []; let cv = 0, prevFlat = false; // (the blended outer half of the wall caps)
-      const K = dry ? (geoQ >= 3 ? 49 : geoQ === 2 ? 33 : 17) : geoQ >= 3 ? 23 : geoQ === 2 ? 16 : 8, KK = K + 2, capW = terrainCell(geoQ) * 1.5 + 3; // (KK: wall profile + the two points of its cap)
+      const tide = onTide(td), K = dry ? (geoQ >= 3 ? 49 : geoQ === 2 ? 33 : 17) : tide ? BED_ROWS(geoQ) : geoQ >= 3 ? 23 : geoQ === 2 ? 16 : 8, KK = K + 2, capW = terrainCell(geoQ) * 1.5 + 3; // (KK: wall profile + the two points of its cap)
       const SK = 3; // curb fascia -> upper talus shelf -> deep battered embankment slope
       let sv = 0, wv = 0; let prevS = false, prevW = false; let sAcc = 0;
       for (let k = 0; k < idxs.length; k++) {
@@ -721,7 +722,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const crag = (fbm(sAcc * 0.052, f * 4.5 + side * 7, 4) - 0.5) * 5.2 * Math.min(1, f * 3.2) * lowK + (dry ? butte(sAcc, ey + hh * H, f, side, H) : 0);
           const ribPush = dry ? 0 : -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
           const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
-          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3) + give; // (gone at the height a pod flies at)
+          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3) + give + (tide ? bedRelief(sAcc, ey + hh * H, hh * H - 1.15, side) * lowK : 0) /* (2PH) */; // (gone at the height a pod flies at)
           if (lid) most = Math.min(most, lid(ex + s.rx * side * lat, ez + s.rz * side * lat));
           const wy = Math.min(ey - 1.15 + hh * H, most); wp.push(ex + s.rx * side * lat, wy, ez + s.rz * side * lat); if (face) { face[j * 2] = lat; face[j * 2 + 1] = wy; }
           vLen += Math.hypot((off - pOff) * (H / 25), (hh - pHh) * H); pOff = off; pHh = hh;

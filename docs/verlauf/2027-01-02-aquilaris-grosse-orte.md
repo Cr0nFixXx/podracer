@@ -1,6 +1,6 @@
 # Aquilaris: große Orte, eigene Tore und gebankter Riffkalk
 
-02.01.2027, Schritte 2PF und 2PG, Sitzung 73 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · davor: [Muschelkalk und Koralle](2026-12-29-aquilaris.md)
+02.01.2027, Schritte 2PF, 2PG und 2PH, Sitzung 73 (Agent 9D). [Stand](../../STATE.md) · [Regeln für Strecken](../regeln/strecken.md) · davor: [Muschelkalk und Koralle](2026-12-29-aquilaris.md)
 
 ![Je Paar links vorher, rechts nachher, gleiche Stelle und Blickrichtung](2027-01-02-aquilaris-grosse-orte/vorher_nachher.jpg)
 
@@ -23,6 +23,12 @@ Auf beiden Strecken war der Blick voraus auf jedem zehnten Abschnitt leer. Jetzt
 1. **Eigene Tore (2PG):** Das Hindernistor bestand auf Aquilaris noch aus den flachen Platten, die jede Welt benutzt. Küstenlauf: gerippte Läden aus Muschelkalk zwischen Schneckentürmen. Hufeisenriff: Korallengeflecht über Riffplatten. Maße, Takt und Kollision sind gleich ([tideGate.ts](../../src/game/tideGate.ts)).
 2. **Riffwand und Riffbogen (2PG):** Die Wand hatte nur eine ausgeformte Seite, das Spiel dreht aber fast jede zweite um. Jetzt stehen Bänke verschieden weit vor, rundum, mit Klüften und Poren. Der Farbton folgt den Lagen. Die Flecken je Fläche sahen aus wie Tarnstoff.
 3. **Freie Sicht:** Vor jedem großen Ort bleibt die Strecke 60 bis 190 m lang frei von Klippen (`open` im Plan). Die erste Rippenwerft stand hinter einer 40 m hohen Kreideklippe.
+
+## Schluchtwände in Bänken (2PH)
+
+![Je Paar links vorher, rechts nachher: Hufeisenriff bei 4698, 5705, 370 und 6900](2027-01-02-aquilaris-grosse-orte/waende.jpg)
+
+Die Wände neben der Bahn waren glatt geschwollene Flächen. Jetzt liegen sie in Bänken von rund zwei Metern, weiche Lagen sind ausgewaschen, Klüfte laufen hindurch. Die Wand weicht dabei **nur zurück, nie näher an die Bahn**, und auf Flughöhe bleibt sie auf unter 0,9 m dort, wo man anstößt. Die Wasserfälle folgen den neuen Absätzen von selbst. Bildzeit in Einzelläufen: 42,5 → 43,8, 39,4 → 42,4, 55,2 → 54,6 und 45,0 → 44,8 ms.
 
 ## Nachgeholt: ganze Runde im Gefängnis (2QH, Issue #67)
 
@@ -50,7 +56,7 @@ Riffwand und Tore sind darin auf beiden Seiten enthalten. Für sie gibt es nur E
 
 ## Geprüft und nicht geprüft
 
-- **Modultests:** zwei neue. Jeder Ort ragt mindestens 14 m über die Bahn, keiner erreicht eine Fahrbahn, keine Klippe steht davor, höchstens 800 m offene Strecke ohne Wahrzeichen. Die Läden bleiben in ihrer Bucht, nichts am Tor hängt tiefer als am alten.
+- **Modultests:** drei neue. Jeder Ort ragt mindestens 14 m über die Bahn, keiner erreicht eine Fahrbahn, keine Klippe steht davor, höchstens 800 m offene Strecke ohne Wahrzeichen. Die Läden bleiben in ihrer Bucht, nichts am Tor hängt tiefer als am alten.
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md).
 - **Gesehen (GPU-Sandbox, Ultra):** rund 40 Blicke am Tag und sechs bei Nacht. Die Lichtreuse leuchtet nachts, nichts überstrahlt.
 - **Nicht geprüft:** Sturm, Splitscreen und eine ganze Runde auf Aquilaris. Geflogen ist es noch kein Mensch.
@@ -58,5 +64,4 @@ Riffwand und Tore sind darin auf beiden Seiten enthalten. Für sie gibt es nur E
 ## Offen
 
 1. Die Physik kennt die neuen Orte nicht, sie stehen außerhalb der Streckengrenze. Beim freien Land (Issue #39) brauchen sie Körper.
-2. Glatte Tunnelrücken neben Wasserfällen, etwa Hufeisenriff bei 4698 und 5705: Das ist der Felsrücken über den Röhren (`reefFlank` in `world.ts`), nicht die Riffwand.
-3. Das allgemeine Plattentor steht noch auf den übrigen Welten mit Hindernistor.
+2. Das allgemeine Plattentor steht noch auf den übrigen Welten mit Hindernistor.

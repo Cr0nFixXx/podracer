@@ -1,3 +1,4 @@
+import { BED_ROWS, bedRelief } from '../../src/game/reefWall';
 import { tideGate, tideGateStyle, tideLeaf } from '../../src/game/tideGate';
 import { CANYON_REV, canyonWalls, scree } from '../../src/game/canyon';
 import { Strata } from '../../src/game/strata';
@@ -8802,6 +8803,11 @@ test('Aquilaris: the five big places of 2PF rise over the road, none reaches a r
     const big = id === 'reef' ? ['roehrenturm', 'riffbogen', 'korallenschule', 'tauchboot'] : ['segelturm', 'brandungstor', 'gezeitenwerk', 'schneckenhof'], marks = list.filter(q => q.part in places || big.includes(q.part)).map(q => q.i).sort((a, b) => a - b), closed = td.def.type === 'circuit';
     const gap = Math.max(...marks.map((i, n) => { let open = 0; for (let k = i, e = n + 1 < marks.length ? marks[n + 1] : closed ? marks[0] + N : N; k < e; k++) if (!(S[k % N].roof > 0)) open += 2; return open; })); ok(gap < 800, `${id}: ${gap} m of open road without a landmark`);
   }
+});
+test('Aquilaris: the walls lie in beds that only step back from the road, and stay where they are at the height a racer flies at (2PH)', () => {
+  let low = 0, deep = 0, n = 0; const edges: number[] = []; for (const side of [-1, 1]) for (let a = 0; a < 600; a += 2) { let was = -1, steps = 0; for (let up = 0; up < 26; up += 0.55) { const r = bedRelief(a, 7.3 + up, up, side); ok(r >= 0 && r < 7, `the wall stands back ${r.toFixed(2)} m`); if (up > 1.2 && up < 4.5) low = Math.max(low, r); if (up > 10) { deep += r; n++; if (was >= 0 && Math.abs(r - was) > 0.28) steps++; } was = r; } edges.push(steps); }
+  ok(low < 0.9, `at the height of a racer the wall stands ${low.toFixed(2)} m behind what it hits`); ok(deep / n > 0.8 && deep / n < 3, `beds of ${(deep / n).toFixed(2)} m on average`); const mean = edges.reduce((x, y) => x + y, 0) / edges.length; ok(mean > 3, `only ${mean.toFixed(1)} edges of beds over fifteen metres of wall`);
+  ok(BED_ROWS(3) >= 45 && BED_ROWS(2) >= 28, 'too few rows to show a bed of two metres');
 });
 test('Aquilaris: the tide locks close with shutters of their own, which stay in their bay, and nothing of the gate hangs lower over the road than the old one (2PG)', () => {
   ok(tideGateStyle(trackOf('aquilaris')) === 'lime' && tideGateStyle(trackOf('reef')) === 'coral' && tideGateStyle(trackOf('boonta')) === null && tideGateStyle(trackOf('jungle')) === null, 'the wrong course has a tide lock');

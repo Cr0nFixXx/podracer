@@ -150,6 +150,7 @@ Part of the Skill: arena-wa-state
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
    - [x] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
+   - [ ] *2PH: Aquilaris: Schluchtwände in Gesteinsbänken statt glatter Flächen*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -213,9 +214,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2PG
+**Step:** 2PH
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**2PH:** Sitzung 73 (Agent 9D). Die Schluchtwände beider Aquilaris-Strecken waren glatt geschwollene Flächen und sahen neben Wasserfällen wie Kissen aus. Jetzt liegen sie in Bänken von rund zwei Metern mit Klüften (`reefWall.ts`), die Wand hat 47 statt 23 Reihen. Sie weicht nur von der Bahn zurück, auf Flughöhe um weniger als 0,9 m. Kollision unverändert. Bildzeit in Einzelläufen 0 bis 3 ms mehr.
 
 **2PF, 2PG:** Sitzung 73 (Agent 9D). Auf einem Zehntel beider Aquilaris-Strecken ragte voraus nichts über die Bahn. Neu sind Flutorgel (6), Hebewiege (7) und Rippenwerft (4) am Küstenlauf, Lichtreuse (8) und Atemschwämme (7) am Hufeisenriff, eigene Entwürfe aus Blender. Vor jedem bleibt die Strecke 60 bis 190 m frei von Klippen (`open` im Plan). Das flache Plattentor ist je Strecke durch ein eigenes ersetzt (`tideGate.ts`), Maße und Takt sind gleich. Riffwand und Riffbogen sind rundum gebankt, der Ton folgt den Lagen. Bildzeit im Wechsel mit und ohne die neuen Orte: höchstens rund 1 ms. Offen: Sturm, Splitscreen, ganze Runde auf Aquilaris. [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md)
 
@@ -323,7 +326,7 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Pflichtprüfung des veröffentlichten Commits abwarten: `/root/bin/s73/gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates73.txt`. Bei Grün 2PF und 2PG abhaken. Danach Issues lesen (#67, #39, #43 warten auf das Urteil des Auftraggebers), dann die Schwachstellen in der Reihenfolge von [TODO.md](TODO.md), beginnend mit den glatten Felsrücken über den Seeröhren am Hufeisenriff. Erst danach 4F oder 4G.
+**Jetzt:** Pflichtprüfung des veröffentlichten Commits abwarten: `/root/bin/s73/gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates73.txt`. Bei Grün 2PH abhaken. Danach Issues lesen (#67, #39, #43 warten auf das Urteil des Auftraggebers), dann die Schwachstellen in der Reihenfolge von [TODO.md](TODO.md), beginnend mit einer neuen Durchsicht aller 17 Strecken. Erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
@@ -388,6 +391,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `src/game/reefWall.ts` (neu), `world.ts` (ein Aufruf, Reihenzahl), `tools/ci/unit.ts` (ein neuer Test), Bericht, `docs/regeln/strecken.md`, `TODO.md`, `HANDOFF.md`: 2PH.
 - `tools/blender/aquilaris.py`, `src/assets/kits/aquilaris.json` (fünf neue Teile, `riffwand`, `riffbogen`), `src/game/courses/aquilaris.ts` (Plan, `open`, `PLINTH`, `LIFT`, `FAR`), `tools/ci/unit.ts` (ein neuer Test): 2PF.
 - `src/game/tideGate.ts` (neu), `setPieces.ts` (Auswahl des Tors), `desertGate.ts` und `tideBridges.ts` (nur Exporte), `tools/ci/unit.ts` (ein neuer Test): 2PG.
 - `tools/harness/runde.mjs`, `docs/regeln/tests.md`: Zeitlimit aus der Fahrzeit, Stand bei Abbruch. `docs/verlauf/2027-01-02-aquilaris-grosse-orte.md` mit zwei Bögen, `docs/regeln/strecken.md`, `TODO.md`, `HANDOFF.md`.
@@ -562,6 +566,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-02T06:28Z | 2PH | `THIS` | `s73/gates.sh` auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2027-01-02T06:23Z | 2PH | Arbeitsbaum | Wände alt gegen neu an vier Stellen, Ultra, 720p, je ein Lauf (GPU-Sandbox) | PASS | 42,5 → 43,8, 39,4 → 42,4, 55,2 → 54,6, 45,0 → 44,8 ms, Bilder angesehen. |
 | 2027-01-02T06:23Z | 2PF, 2PG | `db063fedd3e370b47597a10e063ebdb18a660f33` | `s73/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 611 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T06:03Z | 2PF | Arbeitsbaum | `wechsel73.sh`: Bildzeit mit und ohne die neuen Orte, viermal im Wechsel, Ultra, 720p (GPU-Sandbox) | PASS | Küstenlauf 51,0 → 51,1, 47,1 → 46,9, 44,1 → 45,1, 41,2 → 41,2 ms. Hufeisenriff 65,4 → 66,0, 43,8 → 43,7, 60,6 → 61,7, 56,6 → 56,7, 59,6 → 60,6 ms. Einzelläufe alt gegen neu schwankten durch fremde Last um bis zu 31 ms. |
 | 2027-01-02T05:57Z | 2PF, 2PG | Arbeitsbaum | `s73/t73.sh`: Aquilaris, gate, kits (CPU-Sandbox) | PASS | 9, 9 und 7 Modultests, darunter beide neuen. |
@@ -908,7 +914,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2PF, 2PG: Quittung (nur Dokumente).
+- **`THIS`:** 2PH: Schluchtwände auf Aquilaris in Gesteinsbänken.
+- `549f8953d108eb43174eb1faa9e7ca7deb93a532`: 2PF, 2PG: Quittung (nur Dokumente).
 - **`db063fedd3e370b47597a10e063ebdb18a660f33`:** 2PF, 2PG: große Orte, eigene Tore und gebankter Riffkalk auf Aquilaris; `runde.mjs` mit richtigem Zeitlimit, ganze Runde im Gefängnis belegt.
 - `853c4441fdecd7daad7fb9a43eff72993d68f90e`: 2QH: Stand der ganzen Runde im fertigen Spiel nachgetragen (nur Dokumente).
 - `8a05f35cf86bec6a7fc665919d83826847a01e29`: 2QH, 2NZA: Quittung (nur Dokumente).
