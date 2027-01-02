@@ -60,7 +60,7 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   odo:     { style: 'battery', finish: 2, n: 3 },         // three burners, three exhausts
   cyclone: { style: 'stack',   finish: 0, n: 3 },         // rings of a storm
   halo:    { style: 'ring',    finish: 2 },               // a small halo behind the great one
-  volt:    { style: 'delta',   finish: 3, n: 4 },         // four broad flaps behind its four fins, the exit is a square
+  volt:    { style: 'delta',   finish: 3, n: 4 },         // four broad flaps behind its four fins: short and wide, the exit is a square
   vanta:   { style: 'ejector', finish: 1, n: 7 },         // seven broad splinters stand clear of the barrel, the hot nozzle glows behind them
   codex:   { style: 'teeth',   finish: 4, n: 5 },         // five broad leaves, cut like the cover of a folder
   vesper:  { style: 'gimbal',  finish: 2, n: 10 },        // behind a ball joint: the racer that changes its line fastest points its jet

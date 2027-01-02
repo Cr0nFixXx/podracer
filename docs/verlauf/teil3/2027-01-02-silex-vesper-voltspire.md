@@ -25,8 +25,8 @@ Racer drei bis fünf aus dem Go vom 01.01., 19:34 Uhr (Issue 53). **Links vorher
 ![Voltspire](2027-01-02-silex-vesper-voltspire/voltspire.jpg)
 
 1. **Triebwerk:** elf Koronaringe aus Kupfer und Porzellan um einen Kern aus Plasma, dahinter ein Brennerrohr mit offenen Kühlrippen.
-2. **Klappen:** vier Gitterflossen, je 1,12 × 3,32 m. Geschlossen sind sie das Schutzgitter vor dem Plasmafenster. Jede zweite Raute ist mit einem Blech geschlossen, das frühere Schachbrett ist so geblieben.
-3. **Düse:** `delta` mit vier Lamellen, der Auslass ist ein Quadrat.
+2. **Klappen:** vier Gitterflossen, je 1,12 × 3,32 m. Geschlossen sind sie das Schutzgitter vor dem Plasmafenster: Rauten aus Blech in beiden Farben, zwölf bleiben als Fenster offen. Das frühere Schachbrett ist so geblieben, und der Racer ist nicht „zu offen“ (früherer Hinweis des Auftraggebers, ein Test hält ihn fest).
+3. **Düse:** `delta` mit vier Lamellen, kurz und weit, der Auslass ist ein Quadrat.
 
 ## Dreiecke
 

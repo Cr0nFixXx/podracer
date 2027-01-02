@@ -440,7 +440,7 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
   },
 
   // ---------------------------------------------------------------- Voltspire: a column under high voltage. Corona rings and porcelain round a core of plasma, and the guard in front of that window is its
-  // brake: four grid fins of 1.1 by 3.3 m, every second diamond closed by a plate. Nothing covers the cooling fins of the barrel
+  // brake: four grid fins of 1.1 by 3.3 m, a lattice with twelve windows in each (never more: this racer was „zu offen“ once). Nothing covers the cooling fins of the barrel
   volt: () => {
     const skin = new Cell([[-3.5, 0.72, 0.72, 2], [-2.7, 0.89, 0.89, 2], [-1.7, 0.99, 0.99, 2], [0, 1.02, 1.02, 2], [1.7, 1.0, 1.0, 2], [2.8, 0.97, 0.97, 2], [3.4, 0.915, 0.915, 2]]);
     const gitter = (a: number, gain: number): Klappe => leaf('volt_gitter', a * D, polar(a, 0.9875, 1.62), 1.12, 3.32, gain, { bar: 0.027, struts: SIDES.map((q): [P3, P3] => [polar(a + q * 20, 0.872, 0.18), [q * 0.344, -0.208, -1.02]]) });

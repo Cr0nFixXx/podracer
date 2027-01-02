@@ -315,7 +315,7 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     }
   },
   delta(s, n) {
-    const { rH } = s, R0 = min(s.open * 0.97, rH * 1.16), L = R0 * 1.42, H = R0 * (n > 3 ? 0.58 : 0.52), th = R0 * 0.046, sw = R0 * 0.10, rest = s.still(L * 3), wide = PI / n;
+    const { rH } = s, R0 = min(s.open * 0.97, rH * 1.16), L = R0 * (n > 3 ? 0.94 : 1.42), H = R0 * (n > 3 ? 0.68 : 0.52), th = R0 * 0.046, sw = R0 * 0.10, rest = s.still(L * 3), wide = PI / n;
     s.rings.push({ x: 0, y: 0, r: R0 });
     // distance of a flap from the axis: an arc at the hinge, a straight edge at the end, rounded off towards the corner
     const flat = (d: number) => H / max(cos(d), 0.56), R = (d: number, v: number) => mix(R0, flat(d), ease(v)), half = (v: number) => mix(wide * 0.97, wide * 0.80, ease(v));

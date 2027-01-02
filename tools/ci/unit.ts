@@ -458,7 +458,8 @@ test('Voltspire: its three arcs are one binder mesh and stay 2.5 m behind the en
 });
 test('Voltspire: its engines are mostly closed – painted outer skin covers at least 65 % of the barrel (user: "zu offen")', () => {
   const s = podLayout(podById('volt')).engines[0].spec, eg = engineGeo(s, 28); let skin = 0;
-  for (const [g, at] of [[eg.parts.get('hull')!, new THREE.Vector3()], ...eg.flaps.map(f => [f.geo, f.pivot])] as [THREE.BufferGeometry, THREE.Vector3][]) { const p = g.attributes.position, ix = g.index!.array; // (shut flaps are part of the skin)
+  const sheets = eg.breakParts.filter(b => b.id.startsWith('#')).flatMap(b => [...b.parts].filter(([k]) => k === 'hull').map(([, g]) => g)); // (since 3ZZT the skin is bodywork on a bare engine)
+  for (const [g, at] of [...[eg.parts.get('hull')!, ...sheets].filter(Boolean).map(g => [g, new THREE.Vector3()]), ...eg.flaps.map(f => [f.geo, f.pivot])] as [THREE.BufferGeometry, THREE.Vector3][]) { const p = g.attributes.position, ix = g.index!.array; // (shut flaps are part of the skin)
   for (let t = 0; t < ix.length; t += 3) { // area of the triangles that face outwards and lie on the barrel
     const a = [0, 1, 2].map(k => [p.getX(ix[t + k]) + at.x, p.getY(ix[t + k]) + at.y, p.getZ(ix[t + k]) + at.z]);
     const u = [a[1][0] - a[0][0], a[1][1] - a[0][1], a[1][2] - a[0][2]], v = [a[2][0] - a[0][0], a[2][1] - a[0][1], a[2][2] - a[0][2]];
@@ -1608,7 +1609,7 @@ test('nozzle: bespoke nozzles cover 17 styles, 6 finishes and contract smoothly 
     }
   }
   eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
-  eq(styles.size, 16, 'the flat slot and 15 of the 26 forms used'); // (`cage` stayed with the older look of Voltspire, the new one shares `delta` with Silex: four flaps instead of three; Sextant still wears `lobes`, its star of `lobes` stayed with the older look of Vesper, `gimbal` came for the new one; `claw` stayed with the older look of Silex, `delta` came for the new one; `box` stayed with the older look of Bastion, `kragen` came for the new one; `jaws` stayed with the older look of Khepra, `glieder` came for the new one; `swirl` stayed with the older look of VORTEX-09, `drall` came for the new one; the iris went with the older look of GPT-01, `rift` and `grille` with those of Vanta and CODEX; `cluster`, `scarf`, `plug` and `split` are free for the next racers of plan step 3ZC, but `Eigene Bauart` in unitPods.ts wants hinged flaps)
+  eq(styles.size, 16, 'the flat slot and 15 of the 26 forms used'); // (`cage` stayed with the older look of Voltspire, the new one shares `delta` with Silex, short and with four flaps; Sextant still wears `lobes`, its star of `lobes` stayed with the older look of Vesper, `gimbal` came for the new one; `claw` stayed with the older look of Silex, `delta` came for the new one; `box` stayed with the older look of Bastion, `kragen` came for the new one; `jaws` stayed with the older look of Khepra, `glieder` came for the new one; `swirl` stayed with the older look of VORTEX-09, `drall` came for the new one; the iris went with the older look of GPT-01, `rift` and `grille` with those of Vanta and CODEX; `cluster`, `scarf`, `plug` and `split` are free for the next racers of plan step 3ZC, but `Eigene Bauart` in unitPods.ts wants hinged flaps)
   eq(finishes.size, 6, 'all 6 nozzle finishes used');
   eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });

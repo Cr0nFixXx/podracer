@@ -1125,7 +1125,7 @@ B_FAR.update(vesper_kern=1400, vesper_technik=420, vesper_sichel1=60, vesper_sic
 
 # ================================================================ Voltspire: a column under high voltage
 #   It tears away from the line and shrugs off heat, so nothing is hidden: a stack of corona rings and porcelain round a core of plasma, like the column of a test field.
-#   The guard in front of that window is at the same time its brake: four grid fins, 1.1 by 3.3 m, every second diamond of the lattice closed by a plate.
+#   The guard in front of that window is at the same time its brake: four grid fins, 1.1 by 3.3 m, a lattice of diamonds with twelve windows in each.
 VOLT = rund((-3.50, 0.720), (-2.70, 0.890), (-1.70, 0.990), (0.0, 1.020), (1.70, 1.000), (2.80, 0.970), (3.40, 0.915))
 VO_Z1, VO_Z0 = 1.620, -1.700
 VO_HALF = 33.5                                         # of a grid fin, degrees
@@ -1272,7 +1272,7 @@ def stab(S, a0, z0, a1, z1, lo, hi, t, n=2):
 
 @part
 def volt_gitter():
-    """Grid fin, drawn at 45 degrees and used four times: a deep frame, a lattice of diamonds four wide and nine long, every second one closed by a plate in one of the two paints"""
+    """Grid fin, drawn at 45 degrees and used four times: a deep frame, a lattice of diamonds four wide and nine long, closed by plates in both paints but for twelve windows"""
     a0, a1, l0, l1 = 45 - VO_HALF, 45 + VO_HALF, VO_Z0, VO_Z1
     nx, nz = (2, 4) if COARSE else (4, 9)
 
@@ -1298,6 +1298,24 @@ def volt_gitter():
                 put(raw(low + top, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)][:6 if Q else 2]), 'hull' if (i + j) % 2 else 'hull2', 'own', 0.003 if Q else 0)
                 if Q:
                     stud(VOLT.frame(A(C[0]), Z(C[1]), -0.002), 0.016)
+        # the diamonds between them: closed along the border and in every second place, so only some windows stay open (the racer was „zu offen“ once before)
+        for i in range(nx + 1):
+            for j in range(nz + 1):
+                rim = i in (0, nx) or j in (0, nz)
+                if not rim and (i + j) % 2 == 0:
+                    continue
+                q = [(min(nx, max(0, i + u)), min(nz, max(0, j + v))) for u, v in ((0, -0.5), (0.5, 0), (0, 0.5), (-0.5, 0))]
+                q = [p for k, p in enumerate(q) if p not in q[:k]]
+                if (i in (0, nx)) and (j in (0, nz)):   # a corner: the quarter of a diamond
+                    q = [(i, j)] + [p for p in q if p != (i, j)]
+                if len(q) < 3:
+                    continue
+                if sum(q[k][0] * q[(k + 1) % len(q)][1] - q[(k + 1) % len(q)][0] * q[k][1] for k in range(len(q))) < 0:
+                    q.reverse()
+                n = len(q)
+                top = [VOLT.p(A(u), Z(v), -0.014) for u, v in q]
+                low = [VOLT.p(A(u), Z(v), -0.028) for u, v in q]
+                put(raw(low + top, [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + ([(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)] if Q else [])), 'hull', 'own', 0.002 if Q else 0)
         for a in (45 - 20, 45 + 20):   # two beams the rams push against
             put(stab(VOLT, a, l0 + 0.300, a, l1 - 0.040, lo - 0.030, lo + 0.030, 0.040, by(3, 6, 8)), 'steel', 'graphite', 0.004 if Q else 0)
     hinged(VOLT, 45, l1, f, 1.000, ((-0.344, -0.208, -1.020), (0.344, -0.208, -1.020)), 7, 'volt_gitter')
