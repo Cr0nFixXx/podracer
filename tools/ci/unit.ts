@@ -240,6 +240,7 @@ test('bench: the slowest hundredth, loaded dice and a fixed field', () => {
   ok(b.podId === PODS[0].id && b.race.weather === 'auto' && b.race.opponents === 7 && b.gfx.engine === 'next', 'field and weather are fixed, the graphics are the player\'s own');
   const st = { mean: 1, worst1: 2, max: 3 }, r: BenchResult = { track: 'boonta', date: 'x', engine: 'next', backend: 'WebGPU', width: 1, height: 1, preset: 'ultra', seconds: 60, frames: 3600, fps: { mean: 143.84, low1: 96.1 }, frame: st, cpu: { Simulation: st }, gpu: null, memory: { heapMB: null, textures: 1, geometries: 1 }, pipelines: { total: 2, late: 0 }, end: [1, 2, 3], gfx: p.gfx, browser: '' };
   ok(benchText(r).includes('Mittel 143,8') && benchText(r).includes('keine Zeitstempel'), benchText(r));
+  ok(!benchText(r).includes('Weg') && benchText({ ...r, way: { laps: 1.04, km: 13.87, wrecks: 2 } }).includes('1,04 Runden · 13,87 km · 2 Totalschäden'), 'the way of the autopilot');
 });
 test('podLayout: every pod in PODS has its own layout', () => { for (const p of PODS) ok(podLayout(p).engines.length >= 2, p.id); });
 test('podLayout: an unknown pod id throws instead of silently building another pod', () => {

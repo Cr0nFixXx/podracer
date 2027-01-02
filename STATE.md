@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `f562377`
+**Last Successful Commit:** `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 81
+**Session Number:** 82
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -78,9 +78,9 @@ Part of the Skill: arena-wa-state
    - [x] *2P: Aquilaris: Weltsatz*
    - [x] *2PA: Aquilaris-Küstenlauf*
    - [x] *2PB: Hufeisenriff-Sprint*
-   - [ ] *2Q: Oovo IV: Weltsatz*
-   - [ ] *2QA: Oovo-IV-Gefängnis*
-   - [ ] *2QB: Henker-Sprint*
+   - [x] *2Q: Oovo IV: Weltsatz*
+   - [x] *2QA: Oovo-IV-Gefängnis*
+   - [x] *2QB: Henker-Sprint*
    - [x] *2R: Ilum: Weltsatz*
    - [x] *2RA: Kristallschlucht-Sprint*
    - [x] *2RB: Prismen-Ring*
@@ -125,25 +125,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2Q
+**Step:** 2S
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Sitzung 81. Die Station ist düsterer und keine Röhre mehr. Anlass: das Urteil des Auftraggebers zur Schwesterfassung in Issue #67 („zu freundlich“, „zu tunnelhaft“), es gilt für diese Fassung genauso. Sitzung 80 hatte damit begonnen und wurde unterbrochen, ihre Arbeit lag ungesichert auf der GPU-Sandbox und ist hier übernommen.
+Sitzung 82. 2Q ist abgeschlossen: Die Station ist düsterer und keine Röhre mehr ([Bericht](docs/verlauf/2027-01-01-station.md)), das Urteil des Auftraggebers steht in #60 aus. Jetzt läuft 2S, die Abnahme von Teil 2:
 
-1. Hallen öffnen sich zu Schächten und schließen sich wieder zu Engen, eine Wand nah, die andere bis 36 m zurück, mit Pfeilern und hängenden Käfigen (`courses/moonPlan.ts`, `moonHall.ts`).
-2. Die alten Tunnel sind jetzt Mittelschiffe: Gitterstäbe statt Wandplatten, dahinter 18 m tiefe Seitenschiffe mit Zellenrängen. Außen steht ein Block der Station statt eines Schutthügels. Was ein Pod berührt, ist unverändert.
-3. Licht: fahl, in Inseln, mattes Rot an den Rändern. Keine Reihen goldener Lampen mehr.
+1. **Vier Ansichten je Strecke:** 16 von 17 liegen auf der GPU-Sandbox unter `/root/bilder/abn`. `jungle` fehlt, dort ging bei drei parallelen Sitzungen der Speicher aus.
+2. **Eine Runde je Planet:** `/root/v82/laps.sh` fährt acht Strecken ganz, Ergebnis `/root/v82/lap_<Strecke>.txt`. Der Messlauf nennt dafür jetzt Runden, Kilometer und Totalschäden (`bench.ts`).
+3. Offen: Vergleichswerte, Speicherbudget, Doku.
 
-[Bericht](docs/verlauf/2027-01-01-station.md).
-
-Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen in `/root/v80` und `/root/v81` auf der GPU-Sandbox: `wechsel.sh` und `mess.sh` (alt gegen neu im Wechsel), `ab2.sh` (Bild mit und ohne Sichtprüfung), `serie.sh` (Bilder beider Mondstrecken).
+Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen auf der GPU-Sandbox in `/root/v80`, `/root/v81` und `/root/v82`.
 
 Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-1-bis-73.md), [Archiv 74 bis 78](docs/verlauf/archiv/2027-01-01-aufgabenstand-sitzung-74-bis-78.md).
 
 ### NEXT STEP
 
-`gates.sh` auf dem Commit dieses Standes (CPU-Sandbox) und `mess.sh` (GPU-Sandbox), dann Issue #60 mit Vorher-Nachher-Bildern beantworten. Danach 2S: Abnahme von Teil 2 mit je vier Ansichten der 17 Strecken, einer Runde je Planet und dem Speicherbudget. Antworten des Auftraggebers in #50, #60 und #66 lesen.
+`/root/v82/lap_*.txt` auswerten (GPU-Sandbox): jede Strecke mindestens 1,00 Runden und keine Meldung. Dann die Ansichten von `jungle` einzeln aufnehmen, Vergleichswerte und Speicherbudget prüfen, Bericht schreiben. Antworten des Auftraggebers in #50, #60 und #66 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -159,6 +157,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/bench.ts`, `tools/ci/unit.ts`: Der Messlauf nennt gefahrene Runden, Kilometer und Totalschäden (2S).
 - `src/game/courses/moonPlan.ts`, `moonHall.ts`, `moonSkin.ts` (neu), `tunnelShell.ts` (neu, aus `world.ts`), `world.ts`: Räume, Seitenschiffe, kaltes Licht (2Q, #60).
 - `src/game/prison.ts`: Hinweisschilder vor Gabelungen dürfen in breiten Hallen neben der Straße stehen.
 - `src/game/trackDetail.ts`, `render/room.ts`, `portalLight.ts`, `terrain.ts`, `Game.ts`: mattrote Randlinie am Mond, Umgebungslicht so breit wie der Raum, Land unter den Hallen abgesenkt, das Auge hellt die Station nicht auf.
@@ -197,6 +196,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### COMPLETED STEPS
 
+- **2Q, 2QA, 2QB:** Gefängnismond, drei Viertel der Runde durch die Station. Beleg: Prüfläufe auf `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`, [Bericht](docs/verlauf/2027-01-01-station.md).
 - **2O:** Weltsatz Baroonda. Beleg: Prüfläufe auf `0c55ae7264c2cc4878672249d8cd10fa744f0830`, [Bericht](docs/verlauf/2026-12-28-baroonda.md).
 - **2NB:** Aschefall-Sprint. Beleg: Prüfläufe auf `e305e11df90c5d5bad188fe2e3e8e21242d16714`, [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md).
 - **2NA:** Magma-Inferno. Beleg: Pflichtprüfungen auf `91471bb`, Bildproben Tag und Nacht.
@@ -230,9 +230,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T03:57Z | 2Q | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2027-01-02T03:57Z | 2Q | `THIS` | `mess.sh`: beide Mondstrecken, 20 s, „Hoch“, `f562377` und neu im Wechsel (GPU-Sandbox) | PENDING | |
-| 2027-01-02T03:50Z | 2Q | `THIS` | Modultests `halls:`, `aisles:`, `Oovo IV:`, `lunar:`, `prison:`, `materials:`, `night materials` | PASS | 15 Tests, darunter der neue zu den Seitenschiffen. |
+| 2027-01-02T04:04Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 522 Modultests, HTTP 200. |
+| 2027-01-02T04:14Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | `mess3.sh`: Oovo-IV-Gefängnis, 20 s, „Hoch“, `f562377` und neu im Wechsel, je zwei Läufe (GPU-Sandbox) | PASS | 25,0 und 23,8 Bilder/s, vorher 26,1 und 23,6. 0 Meldungen, 0 späte Shader, gleicher Zielpunkt. |
+| 2027-01-02T03:50Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | Modultests `halls:`, `aisles:`, `Oovo IV:`, `lunar:`, `prison:`, `materials:`, `night materials` | PASS | 15 Tests, darunter der neue zu den Seitenschiffen. |
 | 2027-01-02T03:25Z | 2Q | `f562377` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 521 Modultests, HTTP 200. |
 | 2027-01-01T20:04Z | 2Q | `f562377` | `wechsel.sh`: Oovo-IV-Gefängnis, 20 s, „Hoch“, 1080p, alt und neu im Wechsel (GPU-Sandbox) | PASS | 26,0 Bilder/s mit Hallen, 30,5 ohne, 18,7 in `b816fe1`. 0 Meldungen, 0 späte Shader. |
 | 2027-01-01T18:06Z | 2Q | `b816fe1` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 519 Modultests, HTTP 200. |
@@ -290,7 +290,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2Q: Station düsterer, Hallen öffnen sich zu Schächten, Tunnel mit Seitenschiffen (Issue #60).
+- **`THIS`:** 2S: Messlauf nennt den gefahrenen Weg, Stationsbericht mit Vergleichsbild.
+- **`c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`:** 2Q: Station düsterer, Hallen öffnen sich zu Schächten, Tunnel mit Seitenschiffen (Issue #60).
 - **`f562377`:** 2Q: Sichtprüfung in den Hallen, Kopien in Feldern, schlanke Bolzen.
 - **`b816fe1`, `02e3e4d`, `01d26b9`:** 2Q, 2S: Sitzung 78, Hallen der Station, Malastare und Mustafar als eigene Schluchten.
 - **`39eec52`:** 2R, 2S: Arbeit der Sitzung 77 gesichert.
