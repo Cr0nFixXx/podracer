@@ -61,7 +61,7 @@ export function lampSockets(id: string, model: HeroAssembly | RivalAssembly, seg
       // carries its lamp on the fixed crown, not its detachable nose petals.
       if (mouth.slot) {
         x = side * (mouth.slot[0] * 0.51 + offset);
-        y = id === 'bastion' ? 0.5 : mouth.slot[1] + 0.068;
+        y = id === 'bastion' ? 0.5 : id === 'manta' ? 0.415 : mouth.slot[1] + 0.068;
         if (!far && id === 'bastion') z -= 0.07;
       }
       else if (!far && id === 'odo') { y = -1.075; z = 3.30; }

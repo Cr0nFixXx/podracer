@@ -311,13 +311,8 @@ LAYOUTS.manta = () => { // Dorn Manta: two flat engine slabs with slot nozzles, 
     engines: pair(s, ex, 0, ez), cockpit: { hw: 1.05, len: 3.4, y: 0.92, z: -6.2, pilot: 1, far: 'box' }, binders: MAIN, livery: 4,
     engineExtras: (pb, _L, hi) => {
       for (const sd of SIDES) {
-        // a pitot boom on the outer front corner of each slab and a chin splitter under each intake
+        // a pitot boom on the outer front corner of each slab (the lower lip is part of the engine: manta_kinn)
         pb.add('chrome', lathe(prof([[0.03, 0], [0.018, 0.9], [0, 1.25]]), hi ? 8 : 5, 0), M4.t(sd * (ex + 0.66 * W), 0.02, ez + 4.2));
-        pb.add('dark', rbox(1.5 * W, 0.04, 0.5, 0.012), M4.t(sd * ex, -0.35, ez + 4.18));
-        if (hi) { // heat shields over the slot nozzles (secondary paint)
-          pb.add('hull', rbox(1.5 * W, 0.03, 0.5, 0.008), M4.trs(sd * ex, 0.4, ez - 4.44, -0.12, 0, 0), SEC);
-          pb.add('glow', rbox(1.4 * W, 0.016, 0.02, 0.004), M4.t(sd * ex, 0.37, ez - 4.68));
-        }
       }
     },
   };

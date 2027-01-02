@@ -7,7 +7,6 @@ import { ALLOY, Cell, ductOn, flapHinge, lipOn, pipeOn, type Field, type Klappe 
 import { M4, cyl, lathe, prof, rbox, torus, type PartBuilder } from './podKit';
 import { roundNozzle } from './podEngineKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, fanOf, kitPoints, towLug, electrode, casing, inner, coreDrum, coreCoils, type CellPlan } from './podCellShop';
-import { LATE } from './podCells2';
 import POSTS from './podPosts.json';
 import { FRAMES } from './podCells3';
 import { CLASSICS } from './podClassics';
@@ -17,7 +16,6 @@ import type { EngineSpec } from './podParts';
 const { sin, cos, abs, max, min } = Math;
 
 const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
-  ...LATE,
   ...FRAMES,
   // ---------------------------------------------------------------- Sextant S-6: six slim shells. Each lifts one single back plate, three metres long, away from its neighbours
   gasvaro: () => {

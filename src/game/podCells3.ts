@@ -15,7 +15,7 @@
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, pipeOn, vane, wing, type Klappe, DeltaCell } from './forge';
-import { M4, PartBuilder, cyl, lathe, prof, radial, rbox, torus, tube } from './podKit';
+import { M4, PartBuilder, cyl, flameGeo, lathe, prof, radial, rbox, torus, tube } from './podKit';
 import { Bau, D, HALF, PI, SIDES, V, electrode, fanOf, inner, kitPoints, towLug, type CellPlan } from './podCellShop';
 import type { Plate } from './podMarks';
 import type { WheelSpan } from './podVeil';
@@ -524,6 +524,34 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 13, r0: 0.12, r1: 0.361, chord: [0.13, 0.17], tw: [0.50, 1.04] }, ...stages([[3.14, 20, 0.16, 0.363]], [0.07, 0.085])]), fanZ, fanMat: 'chrome', openRotor: true,
         spinner: lathe(prof([[0.11, 3.06, 1], [0.12, 3.2], [0.12, 3.42], [0.09, 3.62], [0.05, 3.8], [0.03, 3.9], [0.022, 4.4], [0, 4.95]]), b.q >= 3 ? 32 : 10, 0), binder: V(1.91, 0, 0.95), frontZ: 3.75, ...lug, throat: 0.345,
         hard: kitPoints(E(7.5, 0.5), { open: 0.515, throat: 0.345, tip: 0.6375, mouth: 0.46, mouthZ: 3.72, ri: 0.365, spike: 4.95, zA: -3.3, zB: -1.95, r: 0.46, spineA: 2.2, spineB: 3.4, spineY: 0.49, tailZ: -3.1, tailY: 0.44, side: 1.82, bottom: 1.79 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Dorn Manta: a flat ray. Ram air runs through two tube coolers as wide as a table, a slim turbine between them. Three slats, 2.6 m wide, lie across its back, a fourth one in two halves steers as well, and they
+  // rise one after another: when it brakes a wave runs from the shoulders to the stern
+  manta: () => {
+    const skin = new Cell([[-4.3, 1.34, 0.36, 5], [-3.7, 1.42, 0.435, 4], [-2.4, 1.49, 0.49, 3.1], [-0.4, 1.5, 0.51, 2.7], [1.2, 1.47, 0.505, 2.6], [2.6, 1.33, 0.455, 2.7], [3.6, 1.13, 0.39, 3], [4.3, 1, 0.335, 3.4]]);
+    const top = (x: number, z: number) => { let lo = 0, hi = HALF; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (sin(m) * skin.r(m, z) < x) lo = m; else hi = m; } return cos(lo) * skin.r(lo, z); };
+    const flaps: Klappe[] = [
+      ...[1.6, 0.61, -0.38].map((z, i): Klappe => leaf(`manta_welle${i + 1}`, 0, [0, skin.r(0, z) - 0.014, z], 2.6, 1.04, [0.56, 0.66, 0.74][i], { lag: i * 0.1, bar: 0.021, struts: SIDES.map((q): [P3, P3] => [[q * 0.62, 0.325, z - 0.16], [q * 0.62, top(0.62, z - 0.62) - 0.1 - (skin.r(0, z) - 0.014), -0.62]]) })),
+      leaf('manta_bauch', PI, [0, -(skin.r(PI, 0.48) - 0.014), 0.48], 2.64, 1.90, 0.44, { bar: 0.024, struts: SIDES.map((q): [P3, P3] => [[q * 0.62, -0.25, -0.20], [q * 0.62, -0.10, -0.90]]) }),
+      ...SIDES.map(s => leaf(num('manta_lenk', s), s * 4.69 * D, [s * 0.6689, 0.4722, -1.37], 1.32, 1.04, 0.74, { drive: 'lenk', same: true, bar: 0.021, struts: [[[s * 0.62, 0.325, -1.53], [-s * 0.0416, -0.0881, -0.62]]] })), // (each half hangs in the frame of the skin, as Blender printed it)
+      ...SIDES.map(s => rudder('manta_ruder', s * 0.2, [s * 1.26, 0.60, -4.02], 0.62, 0.40, 0.5)),
+    ];
+    return { skin, flaps, core: 0.1, paint: { front: null, rear: null }, plates: [signOn(skin, 'name', 53, 2.28, 0.44, ['manta_bug1', 'manta_bug2']), signOn(skin, 'emblem', 37, 3.62, 0.22, ['manta_bug1', 'manta_bug2']), signOn(skin, 'intake', 63, 3.64, 0.20, ['manta_bug1', 'manta_bug2'])], build: b => {
+      b.body('manta_kern'); b.body('manta_technik'); b.body('manta_kinn'); b.body('manta_schuerze'); for (const s of SIDES) b.body(num('manta_lappen', s));
+      for (const [n, hold] of [['bug1', 0.9], ['bug2', 0.9], ['grat', 1.1], ['kehle', 0.9], ['flanke1', 1.3], ['flanke2', 1.3], ['heck', 1.25], ['heckboden', 1]] as const) b.sheet(`manta_${n}`, hold);
+      const ws = 1.215, hs = 0.186; b.put('glow', rbox(ws * 1.9, hs * 1.3, 0.02, 0.006), M4.t(0, 0, -3.668));
+      for (const s of SIDES) {
+        b.body(num('manta_finne', s)); b.pb.brk(pm('winglet', s), () => b.body(num('manta_schwinge', s)));
+        vent(b, s, M4.t(s * 1.47, 0, -3.06), 0.20, 1.06);
+        if (b.q >= 2) for (const q of [0.34, 0.80]) { const x = s * q, y = top(q, -3.60) + 0.035; b.put('dark', rbox(0.1, 0.085, 0.15, 0.012), M4.t(x, y, -3.58)); b.put('chrome', cyl(0.017, 0.017, 0.46, 8).rotateX(HALF), M4.t(x, y + 0.01, -3.85)); b.put('steel', rbox(0.07, 0.11, 0.05, 0.008), M4.t(x, y - 0.025, -4.08), ALLOY.titan); b.put('copper', cyl(0.03, 0.03, 0.12, b.q >= 3 ? 12 : 7).rotateX(HALF), M4.t(x, y + 0.01, -3.93), ALLOY.brass, [0.12, 0, 8]); } // rams of the slot nozzle, their brass sleeves slide
+      }
+      electrode(b, 1.73, 0, 1.3, 0.55, 4); const lug = towLug(b, 0.5, -3.05, 0.8), petals = new THREE.BufferGeometry(), sx = ws * 0.94 / 0.3, sy = hs * 1.25 / 0.3, fanZ = 3.52;
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 14, r0: 0.09, r1: 0.262, chord: [0.10, 0.13], tw: [0.50, 1.04] }, ...stages([[3.42, 18, 0.12, 0.262]], [0.05, 0.06])]), fanZ, openRotor: true,
+        spinner: lathe(prof([[0.085, 3.40, 1], [0.09, 3.56], [0.07, 3.70], [0.035, 3.82], [0, 3.90]]), b.q >= 3 ? 28 : 10, 0), binder: V(1.7, 0, 1.3), frontZ: 4.3, ...lug, throat: 0,
+        jet: { petals, flameOuter: flameGeo(0.3, 5.33, Math.max(12, Math.round(b.seg * 0.5))).scale(sx, sy, 1), flameCore: flameGeo(0.126, 2.75, 12).scale(sx, sy, 1), flameZ: -4.35, exhaustZ: -5.33 },
+        hard: { nozzle: { z: -4.3, r0: hs + 0.06, r1: 0.45, open: 1.5 * hs + 0.09, tipZ: -4.687, slot: [ws, hs] }, mouth: { z: 4.3, r: 0.27, ri: 0.21, slot: [0.93, 0.215] }, spikeZ: 4.6, body: { zA: -3.5, zB: -2.7, r: 0.5, front: -2.7, slot: [1.5, 0.5] }, spine: { zA: 1.9, zB: 2.9, y: 0.5 }, tail: { z: -3.9, y: 0.43 }, sideMax: 2.06, bottomMax: 0.64 } };
     } };
   },
 

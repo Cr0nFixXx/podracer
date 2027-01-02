@@ -864,7 +864,7 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const [x, y] of [[0.21, 0.05], [-0.45, 0.12], [0.5, -0.21], [0.03, -0.34], [-0.2, 0.24], [0.011, 0.013]]) ok([...c.parts.values()].some(g => covers(g, x, y)), `cinder/${seg}: one can look through the stern at ${x}, ${y}`); }
   });
   // ------------------------------------------------------------------ engines with an architecture of their own (podCells3.ts, plan step 3ZC)
-  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix', cinder: 'cinder', aurora: 'aurora', brute: 'gabbro', teemo: 'ironclad', vanta: 'vanta', codex: 'codex', gpt01: 'gpt', vortex: 'vortex', khepra: 'khepra', bastion: 'bastion', silex: 'silex', vesper: 'vesper', volt: 'volt', cyclone: 'cyclone', halo: 'halo' };
+  /** racers with a bare engine and forged bodywork, and the name of their parts in Blender */ const BODIES: Record<string, string> = { aldo: 'boreas', mavik: 'stiletto', elana: 'starling', rattis: 'cicada', odo: 'widder', nautil: 'nautil', kestrel: 'kestrel', helix: 'helix', cinder: 'cinder', aurora: 'aurora', brute: 'gabbro', teemo: 'ironclad', vanta: 'vanta', codex: 'codex', gpt01: 'gpt', vortex: 'vortex', khepra: 'khepra', bastion: 'bastion', silex: 'silex', vesper: 'vesper', volt: 'volt', cyclone: 'cyclone', halo: 'halo', manta: 'manta' };
   /** jackets that sit on single burner tubes and not on the hull: angles of those tubes, distance of their axis from the engine's, radius of the jacket */ const ON_TUBES: Record<string, [number[], number, number]> = { odo: [[0, 120, 240], 0.47, 0.426], nautil: [[60, 180, 300], 0.64, 0.176], teemo: [[0, 180], 0.462, 0.5] };
   /** m a sheet may be off the hull form of the plan (0.17 where nothing is said): the wedge plates of the Kestrel close towards the lip, below faster than that round form, and the sashes of the Helix wind round its inner tube */ const OFF_SKIN: Record<string, number> = { kestrel: 0.25, helix: 0.2 };
   const OWN = Object.keys(FRAMES);
@@ -901,7 +901,7 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const id of OWN) { const def = PODS.find(p => p.id === id)!, hero = assembleHero(def, 28, headOf(def));
       for (const bank of hero.banks) for (const e of bank.engines) for (const f of e.flaps) {
         if (f.mark === 1) continue; const P = f.geo.attributes.position; let most = 0; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const d = v.distanceTo(f.hinge); if (d > most) { most = d; far.copy(v); } }
-        axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const mid = (q: THREE.Vector3) => Math.hypot(q.x - e.off.x, q.y - e.off.y);
+        axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const flat = !!engineGeo(podLayout(def).engines[0].spec, 28).hard.body.slot, mid = (q: THREE.Vector3) => (flat ? Math.abs(q.y - e.off.y) /* (the Dorn Manta is 3 m wide and 1 m high: what counts is the height over its middle plane, the corner of a slat is 1.4 m from the axis anyway) */ : Math.hypot(q.x - e.off.x, q.y - e.off.y));
         const was = mid(far), now = mid(far.clone().sub(f.hinge).applyAxisAngle(axis, f.sign * f.gain! * 1.05).add(f.hinge)); ok(now > was + 0.35, `${id} ${bank.side}: a flap goes from ${was.toFixed(2)} to ${now.toFixed(2)} m`);
       }
       hero.owned.forEach(g => g.dispose()); }
@@ -917,8 +917,8 @@ export function podTests({ test, ok, eq }: Bench) {
       eq(paintOf(eg.parts.get('hull')), [want], `${id}, body:`); for (const b of eg.breakParts) if (b.parts.get('hull')) eq(paintOf(b.parts.get('hull')), [want], `${id}, ${b.id}:`); }
   });
   // Issue 32, 2026-12-29: „mittig noch zu offen“ (second draft), „im Inneren nur aus Rädern“ (third). Bare machinery in front of a closed core, and wheels are the exception
-  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3], aldo: [-2.1, 3.1], mavik: [-1.2, 3.1], elana: [-0.4, 1.7], rattis: [-0.3, 2.1], vanta: [-0.9, 2.1], codex: [-0.4, 1.9], gpt01: [-0.7, 1.8], vortex: [-0.9, 1.6], khepra: [-0.9, 1.4], bastion: [-1.2, 1.7], silex: [-1.3, 1.5], vesper: [-1.8, 1.3], volt: [-1.6, 1.5], cyclone: [-0.4, 1.3], halo: [-1.0, 1.4] };
-  /** half height of the view that has to be closed, for a slim engine (default 0.62 m) */ const SLIM: Record<string, number> = { mavik: 0.40, elana: 0.57, rattis: 0.57 };
+  const MIDDLE: Record<string, [number, number]> = { odo: [-1.8, 1.8], nautil: [-1.4, 1.5], kestrel: [-1.1, 0.9], helix: [-2.05, 2.1], cinder: [-1.3, 2.1], aurora: [-2.1, 1.5], brute: [-1.4, 2.4], teemo: [-0.9, 1.3], aldo: [-2.1, 3.1], mavik: [-1.2, 3.1], elana: [-0.4, 1.7], rattis: [-0.3, 2.1], vanta: [-0.9, 2.1], codex: [-0.4, 1.9], gpt01: [-0.7, 1.8], vortex: [-0.9, 1.6], khepra: [-0.9, 1.4], bastion: [-1.2, 1.7], silex: [-1.3, 1.5], vesper: [-1.8, 1.3], volt: [-1.6, 1.5], cyclone: [-0.4, 1.3], halo: [-1.0, 1.4], manta: [-2.2, 1.3] };
+  /** half height of the view that has to be closed, for a slim engine (default 0.62 m) */ const SLIM: Record<string, number> = { mavik: 0.40, elana: 0.57, rattis: 0.57, manta: 0.40 };
   test('Eigene Bauart: the middle of an engine is a closed machine, hardly any line of sight goes through it and one open row of blades is enough', () => {
     const ray = new THREE.Raycaster(), M = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     for (const id of OWN) {
@@ -938,6 +938,10 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   test('Eigene Bauart: exhausts have hinged flaps like a fighter, they narrow aft, and the jet starts inside them', () => {
     for (const id of OWN) {
+      if (POD_NOZZLES[id].style === 'vector2d') { // the flat slot of the Dorn Manta: two rows of hinged wedges, they close on each other in height
+        const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), P = g.petals.attributes.position, K = g.petals.attributes.aPetMeta, mine = Array.from({ length: P.count }, (_, i) => i).filter(i => K.getY(i) === 0), z = mine.map(i => P.getZ(i)), z0 = Math.max(...z), z1 = Math.min(...z);
+        const high = (from: number, to: number) => Math.max(...mine.filter(i => { const t = (z0 - P.getZ(i)) / (z0 - z1); return t >= from && t <= to; }).map(i => Math.abs(P.getY(i)))), front = high(0, 0.3), back = high(0.8, 1); ok(back < front * 0.92 && back > front * 0.5, `${id}: from ${front.toFixed(2)} to ${back.toFixed(2)} m`); continue;
+      }
       const plan = POD_NOZZLES[id]; ok(['jet', 'ejector', 'teeth', 'lance', 'battery', 'organ', 'drall', 'glieder', 'kragen', 'delta', 'gimbal', 'falten', 'kranz'].includes(plan.style), `${id}: ${plan.style}`); const g = engineGeo(podLayout(PODS.find(p => p.id === id)!).engines[0].spec, 40), P = g.petals.attributes.position, K = g.petals.attributes.aPetMeta;
       const rings = g.petals.userData.rings as { x: number; y: number; r: number }[], split = g.petals.userData.jets as { n: number; at: number; lip: number } | undefined; ok(rings.length >= 1 && (!split || rings.length === split.n), `${id}: ${rings.length} rings of flaps`);
       let z1 = 99, back = 0; for (const o of rings) { // every ring of flaps narrows aft, seen from its own axis

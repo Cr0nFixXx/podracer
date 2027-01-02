@@ -202,6 +202,8 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'schw
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_c.py')).read(), 'block_c.py', 'exec'))
 # and those of block D
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_d.py')).read(), 'block_d.py', 'exec'))
+# the last three, two of them of their own build (block E)
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'block_e.py')).read(), 'block_e.py', 'exec'))
 
 PARTS = {f.__name__: f for f in (widder_motor, widder_technik, widder_brenner, widder_leit, widder_schild, widder_nacken, widder_lenk, widder_ruder, widder_ramme,
                                  nautil_motor, nautil_technik, nautil_rohr, nautil_kuehler, nautil_kammer1, nautil_kammer2, nautil_kammer3, nautil_lenk, nautil_ruder,

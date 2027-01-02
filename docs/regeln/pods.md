@@ -340,4 +340,5 @@ Der Audit enthält das Werk und elf kombinierte Anbausätze, nicht das kartesisc
 6. **Vierte Stufe** jedes `*_technik` unter 700 Dreiecken, Gitter unter 400: in `COARSE` die Kleinteile weglassen, `thin` kann einzelne Kästen nicht verkleinern.
 7. **Dunkle Höfe neben Auflagen:** Auflage an den Rasterlinien des Blechs ausrichten und einen Finger schmaler machen, dann liegt kein Netzpunkt halb darunter (`row` in `blatt_v`).
 8. **Zweite Klappenreihe** (Halo-9, 3ZZV): `own: true` an der Klappe, dann ersetzt die Teileauswahl sie nicht. Ein Racer mit Ring und Nadel nennt die innere Haut in `paint.skin`, die Tests messen dann an beiden.
+9. **Flacher Körper** (Dorn Manta, 3ZZW): Klappen neben der Mitte hängen im Rahmen der Haut. `at` ist der Winkel, den Blender als `HINGE` druckt, und wenn linkes und rechtes Teil verschieden sind, gehört `same: true` dazu. `lag` nie an einer Lenkklappe. Breite Bleche lackieren: `steel` und `dark` tragen eine gebürstete Maserung, die auf Schuppen wie Holz aussieht.
 9. **Klappe im Scheitel** (Tarn, 3ZZU): `spineA` und `spineB` auf einen festen Streifen davor oder dahinter legen, Ruder mit 30 cm Abstand zum Düsenhals.
