@@ -7,7 +7,7 @@
 // tipped over and an excavator that will never move again.
 // The way of finding places is the one of the ocean world (`PLANS` in aquilaris.ts). Looks only, the physics knows none of it.
 import * as THREE from 'three/webgpu';
-import { buildWards, insideCanyon, openWard, wardPools, wardSpots } from '../cellWard';
+import { buildWards, openWard, wardPools, wardSpots } from '../cellWard';
 import { insideDetention } from '../detention';
 import { buildHalls, hallPools, insideHall } from '../stationHalls';
 import type { TrackData } from '../trackBuilder';
@@ -31,10 +31,10 @@ const towers = (n: number, out: number, small: number, big: number, seed: number
 
 Object.assign(PLANS, {
   oovo: {
-    name: 'Block 07', rib: 'druckspant', snug: true, keep: (td: TrackData, i: number) => insideDetention(td, i) || insideHall(td, i) || insideCanyon(td, i), avoid: wardSpots, swept: insideHall, fringe: [['splitterfels', 0.62, 0.5, 1.5, 3.3], ['findling', 1, 0.2, 0.6, 7.2]],
+    name: 'Block 07', rib: 'druckspant', snug: true, keep: (td: TrackData, i: number) => insideDetention(td, i) || insideHall(td, i), avoid: wardSpots, /* (2QH: the blocks keep their own ground free, behind them the moon goes on) */ swept: insideHall, fringe: [['splitterfels', 0.62, 0.5, 1.5, 3.3], ['findling', 1, 0.2, 0.6, 7.2]],
     tower: 'wabenturm', house: ['containerstapel', 'kuehlfaecher', 'containerstapel', 'erzlaster'], gate: 'schleusentor', lamp: 'bahnleuchte', towers: towers(24, 27, 0.9, 1.45, 211), gates: [0.026, 0.13, 0.2, 0.236, 0.3, 0.392, 0.532, 0.63, 0.7, 0.765, 0.86, 0.925],
     // (2QD: two places that tell a story, three times each round the course, chosen with tools/ci/eben.ts where one sees them from the road; the last number keeps walls and towers away)
-    extra: [['bruchkapsel', 0.1265, 1, 21, 1.2, 25], ['wachraupe', 0.3021, -1, 19, 1.15, 25], ['bruchkapsel', 0.4276, 1, 21, 1.2, 25], ['wachraupe', 0.57, 1, 19, 1.2, 25], ['bruchkapsel', 0.7566, -1, 21, 1.2, 25], ['wachraupe', 0.8001, -1, 19, 1.15, 25], ...row('zellenriegel', 22, 27, 7, 0.82, 1, 24, 221), ...row('dockarm', 16, 19, 12, 0.9, 1.2, 14, 231), ...row('foerderkran', 11, 18, 22, 0.95, 1.3, 13, 241)],
+    extra: [['bruchkapsel', 0.2726, 1, 21, 1.2, 25], ['wachraupe', 0.3021, -1, 19, 1.15, 25], ['bruchkapsel', 0.9315, 1, 21, 1.2, 25], ['wachraupe', 0.57, 1, 19, 1.2, 25], ['bruchkapsel', 0.9962, -1, 21, 1.2, 25], ['wachraupe', 0.8001, -1, 19, 1.15, 25], ...row('zellenriegel', 22, 27, 7, 0.82, 1, 24, 221), ...row('dockarm', 16, 19, 12, 0.9, 1.2, 14, 231), ...row('foerderkran', 11, 18, 22, 0.95, 1.3, 13, 241)],
     walls: ['kraterwand', 200, 4, 18, 0.6, 1.45, 41], loose: [['zackenberg', 70, 38, 250, 0.6, 2.1, 17], ['findling', 96, 8, 80, 0.5, 1.7, 7.2], ['erzlaster', 14, 10, 30, 0.95, 1.15, 8], ['containerstapel', 26, 8, 24, 0.85, 1.15, 6.2]],
   },
   executioner: {

@@ -38,8 +38,11 @@ Die Galerien kosten mehr, weil man jetzt hinaussieht. Die langsamste der acht St
 - **Sonnenseite vertauscht:** x läuft mit dem Sinus des Sonnenazimuts, z mit dem Kosinus (`environment.ts`).
 - **Rückseiten zuerst als Schachbrett:** Glatte Flächen in drei Grautönen sahen von anderen Streckenteilen aus wie Karton. Jetzt ein eigenes Bauteil mit Rippen, Feldern und Rohren (`blockruecken`).
 
+- **Leeres Land hinter den Blöcken:** Der erste Stand hielt die ganze Schlucht frei, auch weit dahinter. Jetzt nur noch die Standflächen, Zacken und Findlinge sind zurück.
+
 ## Geprüft und nicht geprüft
 
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md). Zwei neue Modultests (`Oovo IV: the tubes of the prison are canyons …`, `Oovo IV: canyon and galleries are built whole …`). Ein alter Test zählt jetzt drei statt acht freistehende Wabentürme, weil die Blöcke deren Plätze einnehmen.
 - **Gesehen:** rund 50 Standbilder, alle bei Tag in Ultra, dazu die ganze Runde in 16 Blicken.
-- **Nicht geprüft:** Nacht und Sturm, Splitscreen, eine RTX 4090. Geflogen ist sie noch kein Mensch.
+- **Nacht, Sturm, Splitscreen:** je ein bis drei Blicke, Bahn lesbar, im Splitscreen keine neu gebauten Shader (77,4 ms je Bild, Hoch).
+- **Nicht geprüft:** eine RTX 4090. Geflogen ist sie noch kein Mensch.

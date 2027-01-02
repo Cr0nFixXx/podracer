@@ -547,7 +547,9 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T03:52Z | 2QH | `THIS` | `s72/gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T04:14Z | 2QH | `THIS` | `s72/gates.sh` auf der CPU-Sandbox | PENDING | Vier Pflichtprüfungen. |
+| 2027-01-02T04:14Z | 2QH | Arbeitsbaum | Nacht, Sturm und Splitscreen in Ultra bzw. Hoch (GPU-Sandbox) | PASS | Sechs Bilder angesehen, Splitscreen in der Schlucht 77,4 ms je Bild, 0 Shader neu gebaut. |
+| 2027-01-02T04:02Z | 2QH | `0310250b7f30352a6acff9a99ec47180744c37da` | `s72/gates.sh` auf der CPU-Sandbox | FAIL | Ein Modultest von 608: zu wenige Bauten neben der Bahn. Ursache: Der Ausschluss der Schlucht räumte auch das Land hinter den Blöcken leer. Behoben, drei Notlager versetzt, Mindestzahlen nach Zählung. |
 | 2027-01-02T03:52Z | 2QH | Arbeitsbaum | `s72/t72.sh`: sieben Modultests zu Oovo IV (CPU-Sandbox) | PASS | Sechs grün, darunter beide neuen. Der siebte zählte acht freistehende Wabentürme, jetzt stehen dort Blöcke: Mindestzahl auf drei gesetzt. |
 | 2027-01-02T03:48Z | 2QH | Arbeitsbaum | `parallel.mjs` auf einem Zwischenstand (CPU-Sandbox) | FAIL | 607 von 608 Modultests, Strecken, Pods und Netz grün, derselbe Zähler. |
 | 2027-01-01T20:47Z | 2LZG, 2MX, 2QG, 2RD | `93b78361409a04444762804f09c8056096c885b9` | `s71_gates.sh` auf der CPU-Sandbox | FAIL | 607 von 607 Modultests, alle Strecken, beide Bauten grün. Der Netztest lief neben anderen Läufen in seine 40 s, einzeln danach grün (3 s). Wird mit 2QH wiederholt. |
@@ -883,7 +885,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- `THIS`: 2QH: Zellenschlucht und Gittergalerien statt Röhren und Gängen (Issue #67), Suchscheinwerfer, dunkler Belag; Bericht, Regeln.
+- `THIS`: 2QH: Land hinter den Blöcken nicht mehr leer, Notlager an offenen Stellen; Test zählt die Standflächen der Blöcke mit.
+- `0310250b7f30352a6acff9a99ec47180744c37da`: 2QH: Zellenschlucht und Gittergalerien statt Röhren und Gängen (Issue #67), Suchscheinwerfer, dunkler Belag; Bericht, Regeln.
 - `93b78361409a04444762804f09c8056096c885b9`: 2QG: Station düster und nach oben offen (Issue #67); 2RD: Quarzsäulen; 2MX: Test misst offene Strecke; Bericht, Regeln.
 - `3ac17755186c12f5b0b5cb9ae036ea88ff382fc7`: 2LZG: Eis mit Lagen und Klüften; 2MX: Methan-Derby mit 36 großen Orten, Schlammwände neu, ein Modultest, Bericht, Regeln.
 - `fc2c20c1ac7590ad6f4c5203cb949ff1dee75f50`: 2QF: Quittung, Runde und Splitscreen im Bericht, Issue #67. Nur Dokumente.
