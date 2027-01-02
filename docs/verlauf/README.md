@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 02.01. | [Freies Land im Dschungel](2027-01-02-freies-land.md) | Fels im Flugraum 47 auf 0 %, Gegnertempo mit acht Startwerten, Bilder vorher und nachher |
 | 01.01. | [Gefängnismond: die Runde läuft durch die Station](2027-01-01-station.md) | Anteil unter Dach je Strecke, Bildrate vor und nach der Sichtprüfung, Bilder alt gegen neu |
 | 01.01. | [Kristallwelt in Eis](2027-01-01-kristallwelt.md) | Zwölf Stellen vorher und nachher, Aufbau der Eiswände |
 | 01.01. | [Gefängnismond](2027-01-01-gefaengnismond.md) | Beide Mondstrecken vorher und nachher, Messung von Umgebungslicht und offenem Fels |

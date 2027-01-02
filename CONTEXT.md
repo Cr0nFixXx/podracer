@@ -45,6 +45,7 @@ Verwende die deutschen Bezeichnungen in Menüs und Dokumentation. Die Namen in `
 | **Tunneldeck / Unterführung** | Obere Fahrebene eines Tunnels bzw. tiefer liegende Passage unter einer kreuzenden Fahrbahn. `upper` hält die Ebenen auseinander. |
 | **Set-Piece** | Ereignis mit eigener Bewegung oder Zustandsfolge, etwa ein Tor. Anders als Kulisse kann es die Fahrt beeinflussen. |
 | **Kurvenleittafel / Pfeiltafel** | Laufende Zeichen an der Kurvenaußenseite bzw. Hinweis vor der Gabelung einer Nebenstrecke. |
+| **Offenes Land / Lichtung / Ufer** | Befahrbare Fläche neben der Straße, trocken (`glade`) oder mit Fluss (`shore`). Endet an einer festen Felsreihe. |
 | **Felsgrenze / Felsreihe / Bucht** | Glatte Kollisionslinie, sichtbare Reihe von Felsen und lokale Verbreiterung zwischen zwei solchen Grenzen. |
 | **Schneedecke / Verwehung** | Pflügbarer Pulverschnee mit fahrwirksamer Spur bzw. ruhende Schneeansammlung am Rand. Schneefegen entsteht durch Wind. |
 | **Furche / Staubfahne** | Vertiefung im Boden bzw. aufgewirbelte Teilchen. Mondstaub heißt im Code `regolith`. Schadensrauch kommt aus dem Motor. |
@@ -65,7 +66,9 @@ Die Reihenfolge der drei benannten Nebenstrecken entspricht `TrackDef.alts`. Die
 
 In der Kristallwelt sind **Hallen** und **Wachpfeiler** die Bauten eines verschwundenen Volkes, **Lager** und **Eisfrachter** gehören einer Expedition. Die Torschleuse bei 43 % der Kristallschlucht hat ebenfalls die Expedition gebaut.
 
-Auf Oovo IV bezeichnet **Gefängnisblock** die durchfahrbare Anlage, **Erzkaverne** das Bergwerk auf der Hauptstrecke und **Halde** seine äußere Felsabdeckung. Wachtürme mit Suchscheinwerfern sind eigenständige Bauten.
+Auf Oovo IV ist die **Station** die durchfahrbare Gefängnisanlage. Sie besteht aus **Zellentrakt**, **Erzwerk** und **Docks**. Hallen öffnen sich zu **Schächten**, hinter Gittern liegen **Seitenschiffe**. **Erzkaverne** heißt das Bergwerk auf der Hauptstrecke, **Halde** seine äußere Felsabdeckung. Wachtürme mit Suchscheinwerfern sind eigenständige Bauten.
+
+Im Dschungel wohnen die **Baumleute**. Von ihnen stammen Weiler, Stege und Steinköpfe, auf dem offenen Land **Trockenhaus** (Pfahlhaus mit Früchten), **Gestell** (Stoffbahnen über Körben) und **Wegfahne**. Aquilaris fährt auf **Pontons** durch eine schwimmende Stadt, die **Seeröhre** aus Glas führt an einer versunkenen vorbei. Ando Prime hat **Druckmodule** statt Holzhäuser.
 
 ## Spieler und Netzwerk
 

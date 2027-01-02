@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `948e518e851b121825a1aea25bf1eb66855db82d`
+**Last Successful Commit:** `1e2c0219908c3f42c8d2d077b980a12bb58a7d36`
 
 **Remote:** `origin`
 
@@ -145,7 +145,7 @@ Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand
 
 ### NEXT STEP
 
-`gates.sh` auf dem Commit dieses Standes (CPU-Sandbox), daneben `/root/v82/laps2.sh <Commit>` (GPU-Sandbox): `jungle`, `malastare`, `crystal`, `reef`, danach `frost` mit `WHY=1`, weil dort 21 Shader während der Fahrt entstanden. Dann die Ansichten von `jungle`, Speicherbudget, Bericht. Antworten des Auftraggebers in #50, #60 und #66 lesen.
+`/root/v82/laps2.log` auswerten (GPU-Sandbox): `jungle`, `malastare`, `crystal`, `reef` nacheinander auf `1e2c021`, danach `frost` mit `WHY=1`, weil dort 21 Shader während der Fahrt entstanden. Dann die Ansichten von `jungle`, Speicherbudget, Bericht. Antworten des Auftraggebers in #50, #60 und #66 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -161,6 +161,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `docs/verlauf/2027-01-02-freies-land.md`, `docs/regeln/strecken.md`, `CONTEXT.md`: Bericht, Regeln zum offenen Land, Begriffe der neuen Welten (2OA, 2S).
 - `src/game/cliffFace.ts`, `riverCourse.ts` (`flown`): Felswände, Halden, lose Felsflächen und auslaufende Wandenden lassen das Land frei, über dem Racer fliegen (2OA, #39).
 - `src/game/riverCourse.ts` (`CALM`): keine Häuser auf den letzten 720 m vor einer Gabelung, damit kein Gegner seine Linie verlässt.
 - `tools/harness/game.ts` (`scanOpen`), `tools/ci/unit.ts`: Messung und Test, ob gezeichneter Fels im befahrbaren Land steht.
@@ -239,9 +240,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T05:50Z | 2OA | `THIS` | gates.sh, Gegnertempo vorher gegen nachher (CPU-Sandbox) | PENDING | |
-| 2027-01-02T05:50Z | 2OA | `THIS` | ONLY= `glades:`, `breakage:`, `alts:`, `canyons` | PASS | Fels im befahrbaren Land an 0 von 484 (`jungle`) und 0 von 361 Stellen (`canopy`), alle Gegner ohne Wandkontakt in die Nebenwege. |
-| 2027-01-02T05:33Z | 2OA | `THIS` | `scanOpen` in der laufenden Welt, `jungle`, Ultra (GPU-Sandbox), sechs Nahbilder | PASS | Lichtungen 47 auf 0 %, Ufer 23 auf 0 %. Häuser und Gestelle stehen frei. |
+| 2027-01-02T05:59Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | `seeds.sh 948e518 1e2c0219`: Gegnertempo mit je acht festen Startwerten, 110 s (CPU-Sandbox) | PASS | `jungle` 121,3 auf 120,9 m/s (−0,3 %), `canopy` 118,5 auf 117,1 m/s (−1,2 %), erlaubt 3 %. Der Gesamtlauf allein taugt dafür nicht: Unveränderte Strecken schwanken dort bis 6,3 %, weil alle einen Zufallsstrom teilen. |
+| 2027-01-02T05:53Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 524 Modultests, HTTP 200. |
+| 2027-01-02T05:50Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | ONLY= `glades:`, `breakage:`, `alts:`, `canyons` | PASS | Fels im befahrbaren Land an 0 von 484 (`jungle`) und 0 von 361 Stellen (`canopy`), alle Gegner ohne Wandkontakt in die Nebenwege. |
+| 2027-01-02T05:33Z | 2OA | `1e2c0219908c3f42c8d2d077b980a12bb58a7d36` | `scanOpen` in der laufenden Welt, `jungle`, Ultra (GPU-Sandbox), sechs Nahbilder | PASS | Lichtungen 47 auf 0 %, Ufer 23 auf 0 %. Häuser und Gestelle stehen frei. |
 | 2027-01-02T05:17Z | 2OA | `ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1` | gates.sh auf der CPU-Sandbox | FAIL | „alts: a rival sent onto a Nebenstrecke …“: `jungle` Weg 2, von 138 auf 111 m/s, ein Wandkontakt. Ursache: Häuser voraus lösen das Ausweichen aus. |
 | 2027-01-02T05:10Z | 2OA | `ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1` | ONLY= `breakage` und `glades:` | PASS | 10 Tests: Ein Racer durchschlägt Häuser, die Bretter bleiben auf dem offenen Land liegen. |
 | 2027-01-02T05:08Z | 2OA | `9945fb72643563b453e6a5b52d18069d45189c0b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 523 Modultests, HTTP 200. |
@@ -308,7 +310,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OA: Kein Fels mehr im befahrbaren Land, keine Häuser vor Gabelungen (Issue #39).
+- **`THIS`:** 2OA: Bericht zum freien Land, Regeln und Begriffe der umgebauten Welten.
+- **`1e2c0219908c3f42c8d2d077b980a12bb58a7d36`:** 2OA: Kein Fels mehr im befahrbaren Land, keine Häuser vor Gabelungen (Issue #39).
 - **`ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1`:** 2OA: Zerstörbare Häuser, Gestelle und Fahnen in den Lichtungen (Issue #39, Zwischenstand).
 - **`9945fb72643563b453e6a5b52d18069d45189c0b`:** 2OA: Felsgrenze statt unsichtbarem Feld an Lichtungen und Flüssen (Issue #39, Zwischenstand).
 - **`948e518e851b121825a1aea25bf1eb66855db82d`:** 2S: Messlauf nennt den gefahrenen Weg, Stationsbericht mit Vergleichsbild.

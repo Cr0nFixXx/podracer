@@ -86,6 +86,9 @@ Die drei Wüstenstrecken liegen in einem Plateau, der Schnitt steht in [canyon.t
 - **Fluss und Lichtung** ([riverCourse.ts](../../src/game/riverCourse.ts)): Dort endet die Fahrt nicht am Straßenrand, sondern am anderen Ufer oder kurz vor dem Felsfuß. `Sample.shore` ist der Fluss, `Sample.glade` trockenes Land, `opened()` fragt beide.
 - Der Plan der Schlucht ([cuts.ts](../../src/game/cuts.ts)) entscheidet: Tal, Becken, Terrassen sind offen, Schluchten und Abgründe nicht.
 - Wer an einer Strecke mit Fluss etwas baut, trägt die Stelle in `LIVED` ein. Der Test `glades:` meldet Bauten in einer Lichtung.
+- **Was gezeichnet ist, muss auch da sein.** Über offenes Land fliegen Racer, also darf dort kein Fels ohne Kollision stehen. Wer neben der Straße etwas formt, fragt `river.flown(x, z)`. Wände, Halden, lose Felsflächen und auslaufende Wandenden tun das ([cliffFace.ts](../../src/game/cliffFace.ts)). Nachmessen in der laufenden Welt mit `window.scanOpen()`, im Test mit `ONLY='glades: the rock that is drawn'`.
+- **Die Grenze ist fest und sichtbar:** eine Felsreihe ([borderRocks.ts](../../src/game/borderRocks.ts)), an der man crasht. Kein unsichtbares Feld, keine Lenkhilfe (Entscheidung des Auftraggebers, Issue #39).
+- **Häuser, Gestelle und Fahnen** (`River.sheds`) zerfallen beim Durchflug. Sieben Meter Gasse zur Straße, 4,5 m zum Fels. In den 720 m vor einer Gabelung steht keins (`CALM`): Ein Gegner reagiert schon auf ein Hindernis weit neben der Straße und kommt dann schief in die Abzweigung.
 - Unter der Fahrbahn darf sich das Gelände nie nach der Kante richten: In geneigten Kurven kommt es sonst in der Mitte heraus.
 - **Blicklinie:** Im Gebirge und im Dschungel steigt der Boden bis 20 m neben der Straße höchstens 0,6 m über die Kante, dahinter 11 cm je Meter. Sonst verschwinden Bauten hinter Wellen.
 
