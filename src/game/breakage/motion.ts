@@ -20,15 +20,17 @@ export interface Wave { t: number; by: number; at: [number, number, number]; d: 
 export interface Stand { x: number; y: number; z: number; /** quaternion */ q: [number, number, number, number]; scale: number }
 
 /** The samples of a road as the pieces see it (trackBuilder.ts, `Sample` fits). */
-export interface RoadPoint { x: number; y: number; z: number; tx: number; tz: number; rx: number; rz: number; bank: number; hw: number; ramp: number; gap?: boolean; openL?: boolean; openR?: boolean }
+export interface RoadPoint { x: number; y: number; z: number; tx: number; tz: number; rx: number; rz: number; bank: number; hw: number; ramp: number; gap?: boolean; openL?: boolean; openR?: boolean; /** open land beside the road (riverCourse.ts): its side, metres to the level part, height, width */ glade?: Land; gladeToo?: Land }
+interface Land { side: -1 | 1; gap: number; level: number; fly: number }
 const fine = (v: number, k: number) => Math.round(v * k) / k;
 
 /** The road under a point, taken from its samples alone: the drawn land differs from machine to machine with the graphics settings. */
 export class Road {
   y = 0; nx = 0; ny = 1; nz = 0; lat = 0; hw = 0; rx = 1; rz = 0; i = 0; /** nothing below: a gap, or over an open edge */ none = false;
-  private readonly s: RoadPoint[];
+  private readonly s: RoadPoint[]; /** open land left and right of a sample */ private readonly land: [Land | null, Land | null][];
   constructor(s: readonly RoadPoint[], private closed: boolean) { // (rounded once: the angle functions that laid the road differ in the last bit between browsers)
     this.s = s.map(p => ({ x: fine(p.x, 4096), y: fine(p.y, 4096), z: fine(p.z, 4096), tx: fine(p.tx, 65536), tz: fine(p.tz, 65536), rx: fine(p.rx, 65536), rz: fine(p.rz, 65536), bank: fine(p.bank, 65536), hw: fine(p.hw, 4096), ramp: fine(p.ramp || 0, 4096), gap: p.gap, openL: p.openL, openR: p.openR }));
+    const on = (p: RoadPoint, side: number): Land | null => { const g = p.glade?.side === side ? p.glade : p.gladeToo?.side === side ? p.gladeToo : null; return g && { side: g.side, gap: fine(g.gap, 4096), level: fine(g.level, 4096), fly: fine(g.fly, 4096) }; }; this.land = s.map(p => [on(p, -1), on(p, 1)]);
   }
   at(x: number, z: number, hint: number) {
     const S = this.s, n = S.length; let i = hint, d = 0;
@@ -43,6 +45,11 @@ export class Road {
     this.i = i; this.lat = lat; this.hw = s.hw; this.rx = s.rx; this.rz = s.rz;
     this.y = fine(s.y + (s.ramp || 0) + slope * d - lat * s.bank, 2048); this.nx = fine(ax * l, 4096); this.ny = fine(l, 4096); this.nz = fine(az * l, 4096);
     this.none = !!s.gap || (lat > s.hw + 0.3 && !!s.openR) || (lat < -s.hw - 0.3 && !!s.openL);
+    // on open land the ground goes down over a low bank and on level, as `frameAt` (trackBuilder.ts) has it for the pods
+    const k = lat > 0 ? 1 : 0, g = this.land[i][k], out = (lat > 0 ? lat : -lat) - s.hw; if (!g || s.gap) return;
+    this.hw = s.hw + g.fly; if (out <= 0) return;
+    const h = this.land[j][k] ?? g, fall = run > 0.2 || run < -0.2 ? (h.level - g.level) / run : 0, edge = s.y + (s.ramp || 0) + slope * d - g.side * s.hw * s.bank + 0.26, wide = g.gap > 5.6 ? g.gap : 5.6, t = out < wide ? out / wide : 1, u = t * t * (3 - 2 * t), m = 1 / Math.sqrt(1 + fall * fall);
+    this.y = fine(edge + (g.level + fall * d + 0.12 - edge) * u, 2048); this.nx = fine(-fall * s.tx * m, 4096); this.ny = fine(m, 4096); this.nz = fine(-fall * s.tz * m, 4096); this.none = false;
   }
 }
 

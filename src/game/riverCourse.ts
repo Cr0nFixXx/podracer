@@ -22,6 +22,9 @@ const RUNS: Record<string, readonly Run[]> = {
 };
 export const hasRiver = (id: string | undefined) => !!(id && RUNS[id]);
 
+/** what stands in the glades: a house on posts where seeds are dried, and a rack with strips of cloth */
+export type Shed = 'trockenhaus' | 'gestell';
+
 /** how far the river draws away from the road where it rises and where it goes under, samples (2 m) */
 const MOUTH = 24;
 /** The water stands this much below the edge of the road, m. The eye of the driver is 5 m above a road that is 60 m wide: at 2.6 m the edge hid all of it, at 1.5 m most (2026-12-30). At half a metre the water begins to show four metres behind the edge. */
@@ -158,6 +161,21 @@ export class River {
       const rim = RIM_LOW + top - edgeOf(s, r.side) + (list === this.glades ? RIM.dry : RIM.wet) * wander(i / 7, 911 + r.side * 3) ** 1.6;
       if (r.side > 0) { s.wallR = s.hw + fly; s.hR = rim; s.rockR = true; s.openR = true; } else { s.wallL = s.hw + fly; s.hL = rim; s.rockL = true; s.openL = true; }
     }
+  }
+
+  /** Small things on the open land, in loose groups. Seven metres of free way stay between them and the road, four and a half in front of the boulders: a pod can always go round */
+  sheds(): { i: number; lat: number; r: number; dress: Shed }[] {
+    const out: { i: number; lat: number; r: number; dress: Shed }[] = [];
+    this.glades.forEach((g, k) => {
+      const put = (j: number, r: number, u: number, dress: Shed) => {
+        if (j < 14 || j > g.n - 15) return; let free = 1e9; for (let q = -8; q <= 8; q += 2) free = Math.min(free, g.fly[j + q]); const room = free - 11.5 - 2 * r; if (room < 0) return;
+        out.push({ i: g.i0 + j, lat: g.side * (this.road.samples[g.i0 + j].hw + 7 + r + room * u), r, dress });
+      };
+      for (let j = 20 + Math.round(12 * wander(k * 3.7, 401)), n = 0; j < g.n - 18; j += 27 + Math.round(24 * wander(n * 1.9 + k, 409)), n++) {
+        const u = wander(n * 2.3 + k * 5.1, 419); put(j, 2.8 + 0.5 * wander(n + k, 421), u, 'trockenhaus'); put(j + 7, 2.1, 1 - u, 'gestell'); if (wander(n * 3.1 + k, 431) > 0.55) put(j - 8, 2.5, 1 - u * 0.6, 'trockenhaus');
+      }
+    });
+    return out;
   }
 
   /** the river beside a sample on the side `lat`, `along` metres further down the road */

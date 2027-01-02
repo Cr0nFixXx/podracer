@@ -7396,10 +7396,23 @@ test('breakage: every breakable obstacle has a thing in the dress of its world, 
   }
 });
 test('breakage: a thing is as large as its collision circle, falls into 12 … 32 pieces and stands on the ground', () => {
-  for (const kind of ['fracht', 'faesser', 'rohre', 'stamm', 'bojen', 'eisblock', 'kristall', 'fels'] as const) for (const q of [1, 3]) {
+  for (const kind of ['fracht', 'faesser', 'rohre', 'stamm', 'bojen', 'eisblock', 'kristall', 'fels', 'trockenhaus', 'gestell'] as const) for (const q of [1, 3]) {
     const s = breakShape(kind, 'desert', q), p = s.geometry.attributes.aRest.array as Float32Array; let wide = 0, low = 9, high = 0; for (let i = 0; i < p.length; i += 3) { if (p[i + 1] < 3) wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); low = Math.min(low, p[i + 1]); high = Math.max(high, p[i + 1]); }
     ok(s.bodies.length >= 12 && s.bodies.length <= 32, `${kind}: ${s.bodies.length} pieces`); ok(wide > 1.9 && wide < 2.95, `${kind}: ${wide.toFixed(2)} m wide, the race hits it at 2.3`); ok(low < 0.05 && low > -1, `${kind}: starts at ${low.toFixed(2)} m`); ok(high > 3 && high < 5.4, `${kind}: ${high.toFixed(2)} m high, a warning lamp has to stand out`);
     ok(s.source < s.bodies.length && s.triangles < (q > 1 ? 26000 : 9000), `${kind}/${q}: ${s.triangles} triangles`); s.geometry.dispose();
+  }
+});
+test('breakage: houses and racks on the open land break when a pod flies through them, their boards stay on that land, and nobody has to hit one', () => {
+  // (user, issue #39: „obstacles like small houses or flags that lie in this zone can be broken“)
+  for (const id of ['jungle', 'canopy']) {
+    const { td, list } = heapThings(id), S = td.main.samples, sheds = list.filter(e => e.obstacle?.dress), flags = list.filter(e => e.kind === 'wegfahne'); ok(sheds.length >= 20 && sheds.length < 120 && flags.length >= 20, `${id}: ${sheds.length} houses and racks, ${flags.length} flags`);
+    for (const e of sheds) { const o = e.obstacle!, s = S[o.idx], g = gladeOn(s, o.lat)!, out = Math.abs(o.lat) - s.hw; ok(!!g && out - o.r > 6.9 && g.fly - out - o.r > 4, `${id} ${o.idx}: ${out.toFixed(1)} m beside the road on ${g?.fly.toFixed(1)} m of open land`); nearT(e.stand.y, frameAt(td.main, o.idx, o.x, o.z).groundY, `${id} ${o.idx}: height of the floor`, 0.3); }
+    for (const e of [sheds[0], sheds[Math.floor(sheds.length / 2)], sheds[sheds.length - 1]]) {
+      const o = { ...e.obstacle! }, s = S[o.idx], y = o.y + HOVER, p = racer(byId('aurora'), td, o.idx - 8, o.lat, y), ref = e.obstacle!; p.invuln = 0; p.vel.set(s.tx * 90, 0, s.tz * 90); for (let f = 0; f < 24 && !ref.broken; f++) { p.pos.y = y; stepPod(p, td, 1 / 60, f / 60, 1, false); }
+      ok(ref.broken && p.events.some(q => q.type === 'break' && q.ref === ref), `${id} ${o.idx}: the pod did not break it`); ok(p.hpL + p.hpR > 150, `${id}: it costs ${200 - p.hpL - p.hpR} points of hull`); Object.assign(ref, o);
+      const road = new Road(S, td.main.closed), sh = breakShape(e.kind, td.def.theme, 1), pile = new Pile(sh.bodies, e.stand, e.seed, road, e.idx); sh.geometry.dispose(); pile.hit({ t: 0, by: 0, v: [s.tx * 90, 1, s.tz * 90], n: [-s.tx, -s.tz] }); pile.advance(20000, 1e6); eq(pile.awake, 0, `${id}/${e.kind}: at rest`);
+      let lies = 0; for (let k = 0; k < pile.bodies.length; k++) { const q = k * ROW; if (pile.s[q + 15] !== RESTING) continue; lies++; road.at(pile.s[q], pile.s[q + 2], pile.s[q + 13]); const h = pile.s[q + 1] - road.y; ok(h > -0.35 && h < 3.5 * e.stand.scale, `${id}/${e.kind}: a board lies at ${h.toFixed(2)} m`); } ok(lies > pile.bodies.length * 0.7, `${id}/${e.kind}: only ${lies} of ${pile.bodies.length} pieces are left`);
+    }
   }
 });
 test('breakage: the pieces of a hit come to rest on the road, inside its walls, within 9 s and 85 m (further down a slope)', () => {

@@ -52,6 +52,16 @@ export function plan(td: TrackData, theme: string): { id: number; kind: BreakKin
     const S = td.paths[o.path].samples, s = S[o.idx], a = S[Math.max(0, o.idx - 2)], b = S[Math.min(S.length - 1, o.idx + 2)], rnd = dice(id * 7919 + o.idx), run = Math.max(1, Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2));
     const fwd = new THREE.Vector3(s.tx, ((b.y - o.lat * b.bank) - (a.y - o.lat * a.bank)) / run, s.tz).normalize(), side = new THREE.Vector3(-s.rx, s.bank, -s.rz).normalize(), up = fwd.clone().cross(side).normalize(); side.crossVectors(up, fwd).normalize();
     const frame = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, up, fwd)), yaw = (deg: number) => { const q = frame.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180)); return [q.x, q.y, q.z, q.w].map(v => fine(v, 65536)) as Stand['q']; };
+    if (o.dress) { // something of the people who live here, on the open land beside the road: its door looks at the road, flags stand round it
+      const g = roads[o.path]; g.at(o.x, o.z, o.idx); const n = new THREE.Vector3(g.nx, g.ny, g.nz).normalize(), f = new THREE.Vector3(s.tx, 0, s.tz).addScaledVector(n, -(s.tx * n.x + s.tz * n.z)).normalize(), base = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(n.clone().cross(f), n, f));
+      const turned = (deg: number) => { const q = base.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180)); return [q.x, q.y, q.z, q.w].map(v => fine(v, 65536)) as Stand['q']; };
+      out.push({ id, kind: o.dress, stand: { x: fine(o.x, 4096), y: fine(g.y - 0.08, 4096), z: fine(o.z, 4096), q: turned((o.lat > 0 ? 90 : -90) + (rnd() - 0.5) * 56), scale: fine(o.r / UNIT, 4096) }, path: o.path, idx: o.idx, r: o.r, obstacle: o, seed: id * 31 + 7 });
+      for (let k = 0; k < 3; k++) {
+        const ang = rnd() * 6.283, d = o.r + 2 + rnd() * 5, x = o.x + Math.cos(ang) * d, z = o.z + Math.sin(ang) * d; g.at(x, z, o.idx); const edge = S[g.i].hw; if (g.none || g.lat * o.lat < 0 || Math.abs(g.lat) < edge + 2.5 || Math.abs(g.lat) > g.hw - 3 || td.obstacles.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 1.4)) continue;
+        out.push({ id: light++, kind: 'wegfahne', stand: { x: fine(x, 4096), y: g.y, z: fine(z, 4096), q: turned(rnd() * 360), scale: 1 }, path: o.path, idx: g.i, r: 0.5, obstacle: null, seed: light * 53 });
+      }
+      return;
+    }
     out.push({ id, kind: o.kind === 0 ? 'fels' : o.kind === 1 ? 'kranz' : cargo[crates++ % cargo.length], stand: { x: fine(o.x, 4096), y: fine(o.y - 0.12, 4096), z: fine(o.z, 4096), q: yaw((rnd() - 0.5) * 16), scale: fine(o.r / UNIT, 4096) }, path: o.path, idx: o.idx, r: o.r, obstacle: o, seed: id * 31 + 7 });
     if (!o.breakable) return;
     for (let k = 0, n = 1 + Math.floor(rnd() * 3); k < n; k++) {

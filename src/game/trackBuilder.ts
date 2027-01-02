@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { TrackDef } from './data';
-import { gladeOn, hasRiver, River, type Shore } from './riverCourse';
+import { gladeOn, hasRiver, River, type Shed, type Shore } from './riverCourse';
 import { SURF, SURFACES, THEME_SURFACES } from './surfaces';
 
 export const DS = 2; // sample spacing in meters
@@ -75,7 +75,7 @@ export interface Crossing {
   x: number; z: number; clearance: number; tunnelUnder: boolean;
 }
 
-export interface Obstacle { path: number; idx: number; lat: number; r: number; kind: number; x: number; y: number; z: number; hz?: number; /** Session 14: small rocks & crates can be smashed at speed */ breakable?: boolean; broken?: boolean }
+export interface Obstacle { path: number; idx: number; lat: number; r: number; kind: number; x: number; y: number; z: number; hz?: number; /** Session 14: small rocks & crates can be smashed at speed */ breakable?: boolean; broken?: boolean; /** it is not cargo but something of the people of the place (breakage/shapes.ts) */ dress?: Shed }
 /** Overhead structure across the main path (sponsor gantry, start portal): solid between y0 and y1 within ±half metres along the track. */
 export interface Overhead { idx: number; y0: number; y1: number; half: number; /** half-elliptic arch (checkpoint gate): inner radius R, vertical squash sy – the ceiling height depends on the lateral position */ arch?: { R: number; sy: number; /** tube radius towards the inside (default 1.7) */ inner?: number; /** base height relative to the road (default 0) */ yOff?: number; /** vertical thickness (default 3.6) */ thick?: number; /** set-piece index: after its collapse only the two stumps (|lat| > R/2) remain solid */ sp?: number } } // kind 3 = AI keep-out only (hazard / rotor disc), kind 4 = set-piece solid (no generic visual)
 /** Height of the axis of a zero-G tube above the road reference (metres). */
@@ -1497,6 +1497,11 @@ export function buildTrack(def: TrackDef): TrackData {
   for (const o of obstacles) if (o.kind === 2 || (o.kind === 0 && o.r < 2.9)) o.breakable = true; // crates + small rocks
   // (last: whatever stands beside the road has been put there with its borders as they were)
   const river = hasRiver(def.id) ? new River(def.id, main, paths, drops.map(d => [d.idx - d.rise - 8, d.idx + Math.round(DROP_LAND / DS) + 8] as const)) : undefined; river?.mark();
+  // what stands on the open land breaks when a pod flies through it (user, issue #39). At the end of the list: the numbers of everything else stay
+  for (const q of river?.sheds() ?? []) {
+    const s = main.samples[q.i], x = s.x + s.rx * q.lat, z = s.z + s.rz * q.lat, o: Obstacle = { path: 0, idx: q.i, lat: q.lat, r: q.r, kind: 2, x, y: frameAt(main, q.i, x, z).groundY, z, breakable: true, dress: q.dress }, m = obstaclesByPath[0], b = Math.floor(q.i / 10);
+    obstacles.push(o); if (!m.has(b)) m.set(b, []); m.get(b)!.push(o);
+  }
   return { def, paths, main, N, startIdx, finishIdx, river, obstacles, obstaclesByPath, hazards, setPieces, arches, bounds, overheads: [], seaY, crossings, drops, zgRocks: buildZgRocks(def, main) };
 }
 

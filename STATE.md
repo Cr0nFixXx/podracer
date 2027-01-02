@@ -135,7 +135,7 @@ Sitzung 82. 2Q ist abgeschlossen: Die Station ist düsterer und keine Röhre meh
 2. **Eine Runde je Planet:** `/root/v82/laps.sh` fährt acht Strecken ganz, Ergebnis `/root/v82/lap_<Strecke>.txt`. Der Messlauf nennt dafür jetzt Runden, Kilometer und Totalschäden (`bench.ts`).
 3. **Vergleichswerte:** 14 von 17 gleich, drei Tatooine-Strecken weichen gewollt ab (#33). Offen: Speicherbudget, Doku.
 
-Parallel **2OA**, Rückmeldung des Auftraggebers aus #39 („an die Begrenzungen crashen“): Am Ende der Lichtungen und am fernen Flussufer hielt ein unsichtbares Feld. Jetzt steht dort eine Felsreihe, der Racer prallt auf und nimmt Schaden (`riverCourse.ts` `mark`, `borderRocks.ts`). Betrifft Dschungelfluss-Sprint und Kronendach-Ring. Bilder fehlen noch.
+Parallel **2OA**, Rückmeldung des Auftraggebers aus #39 („an die Begrenzungen crashen“): Am Ende der Lichtungen und am fernen Flussufer hielt ein unsichtbares Feld. Jetzt steht dort eine Felsreihe, der Racer prallt auf und nimmt Schaden (`riverCourse.ts` `mark`, `borderRocks.ts`). Betrifft Dschungelfluss-Sprint und Kronendach-Ring. Dazu stehen auf dem offenen Land jetzt Trockenhäuser, Gestelle und Wegfahnen (34 und 25 Bauten, 162 Fahnen), die ein Racer durchschlägt (`River.sheds`, `breakage/`). Bilder fehlen noch.
 
 Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen auf der GPU-Sandbox in `/root/v80`, `/root/v81` und `/root/v82`.
 
@@ -159,6 +159,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/riverCourse.ts` (`sheds`), `trackBuilder.ts` (`Obstacle.dress`), `src/game/breakage/`: zerstörbare Häuser, Gestelle und Fahnen auf offenem Land, Bruchstücke kennen den Boden neben der Straße (2OA, #39).
 - `src/game/riverCourse.ts`, `borderRocks.ts`, `world.ts`, `tools/ci/unit.ts`: sichtbare, feste Felsgrenze um Lichtungen und Flüsse, Test mit Aufprall (2OA, #39).
 - `src/game/bench.ts`, `tools/ci/unit.ts`: Der Messlauf nennt gefahrene Runden, Kilometer und Totalschäden (2S).
 - `src/game/courses/moonPlan.ts`, `moonHall.ts`, `moonSkin.ts` (neu), `tunnelShell.ts` (neu, aus `world.ts`), `world.ts`: Räume, Seitenschiffe, kaltes Licht (2Q, #60).
@@ -233,8 +234,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T04:58Z | 2OA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2027-01-02T04:57Z | 2OA | `THIS` | ONLY= `glades:` und `open sections` | PASS | 30 und mehr Stellen je Strecke: Aufprall mit Schaden, kein Feld, Fels höchstens 2,5 m entfernt. |
+| 2027-01-02T05:10Z | 2OA | `THIS` | gates.sh, Gegnertempo vorher gegen nachher, Bilder (beide Sandboxes) | PENDING | |
+| 2027-01-02T05:10Z | 2OA | `THIS` | ONLY= `breakage` und `glades:` | PASS | 10 Tests: Ein Racer durchschlägt Häuser, die Bretter bleiben auf dem offenen Land liegen. |
+| 2027-01-02T05:08Z | 2OA | `9945fb72643563b453e6a5b52d18069d45189c0b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 523 Modultests, HTTP 200. |
+| 2027-01-02T04:57Z | 2OA | `9945fb72643563b453e6a5b52d18069d45189c0b` | ONLY= `glades:` und `open sections` | PASS | 30 und mehr Stellen je Strecke: Aufprall mit Schaden, kein Feld, Fels höchstens 2,5 m entfernt. |
 | 2027-01-02T04:55Z | 2S | `948e518e851b121825a1aea25bf1eb66855db82d` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 522 Modultests, HTTP 200. |
 | 2027-01-02T04:47Z | 2S | `948e518e851b121825a1aea25bf1eb66855db82d` | Streckenwerte gegen die Tabelle in PLAN.PART2.md | PASS | 14 von 17 gleich. Abweichend nur die Tunnel von `boonta`, `mosespa`, `dunepass` und die offenen Flächen der letzten beiden, Folge des gewünschten Umbaus (#33). |
 | 2027-01-02T04:04Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 522 Modultests, HTTP 200. |
@@ -297,7 +300,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OA: Felsgrenze statt unsichtbarem Feld an Lichtungen und Flüssen (Issue #39, Zwischenstand).
+- **`THIS`:** 2OA: Zerstörbare Häuser, Gestelle und Fahnen in den Lichtungen (Issue #39, Zwischenstand).
+- **`9945fb72643563b453e6a5b52d18069d45189c0b`:** 2OA: Felsgrenze statt unsichtbarem Feld an Lichtungen und Flüssen (Issue #39, Zwischenstand).
 - **`948e518e851b121825a1aea25bf1eb66855db82d`:** 2S: Messlauf nennt den gefahrenen Weg, Stationsbericht mit Vergleichsbild.
 - **`c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`:** 2Q: Station düsterer, Hallen öffnen sich zu Schächten, Tunnel mit Seitenschiffen (Issue #60).
 - **`f562377`:** 2Q: Sichtprüfung in den Hallen, Kopien in Feldern, schlanke Bolzen.

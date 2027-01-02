@@ -8,7 +8,7 @@ import { dice, type Body } from './motion';
 export const UNIT = 2.3, MOST = 32;
 /** how a surface is drawn, see skin.ts */
 export const PAINT = 0, METAL = 1, STONE = 2, WOOD = 3, ICE = 4, LAMP = 5, STRIPES = 6, CLOTH = 7, CRYSTAL = 8;
-export type BreakKind = 'fracht' | 'faesser' | 'rohre' | 'stamm' | 'bojen' | 'eisblock' | 'kristall' | 'fels' | 'kranz' | 'gelaender' | 'kanister' | 'poller';
+export type BreakKind = 'fracht' | 'faesser' | 'rohre' | 'stamm' | 'bojen' | 'eisblock' | 'kristall' | 'fels' | 'kranz' | 'gelaender' | 'kanister' | 'poller' | 'trockenhaus' | 'gestell' | 'wegfahne';
 /** what comes out of it when it bursts */
 export type Burst = 'fire' | 'steam' | 'light' | 'frost' | '';
 export interface Shape { kind: BreakKind; geometry: THREE.InstancedBufferGeometry; bodies: Body[]; triangles: number; burst: Burst; /** the piece the fire or steam comes from */ source: number; /** colour of its dust */ dust: string }
@@ -225,6 +225,37 @@ const BUILD: Record<BreakKind, (k: Maker) => Shape> = {
     k.piece(0.9); for (let i = 0; i < 4; i++) k.add(new THREE.TorusGeometry(0.42 - (i % 2) * 0.05, 0.075, 7, 22).rotateX(Math.PI / 2), CLOTH, k.pal.cloth, 0.9, 0.2, 0, place(-1.05, 0.36 + i * 0.14, -1.0));
     k.piece(0.5); for (let i = 0; i < 5; i++) k.box(0.03, 0.03, 2.5, -1.4 + i * 0.4, 1.5, 0.1, CLOTH, '#4f5c52', { rough: 0.95, bevel: 0.008, r: [0, 0.35, 0] }).box(2.2, 0.03, 0.03, -0.55, 1.52, -0.8 + i * 0.42, CLOTH, '#4f5c52', { rough: 0.95, bevel: 0.008, r: [0, 0.35, 0] });
     warning(k, 1.0, 1.45); lamp(k, 0.2, 1.25, 0.25, 4.0); return k.build('bojen', '', 0, k.pal.cloth);
+  },
+  /** House of the tree people on four posts: seed pods dry under a steep roof of bark in two layers, the walls are woven reed. Own design */
+  trockenhaus: k => {
+    const W = k.pal.wood, reed = '#9a8350', bark = '#5b4630', dark = '#3f3122', [a] = k.pal.paint;
+    for (const [x, z] of [[-1.5, -1.25], [1.5, -1.3], [-1.45, 1.3], [1.5, 1.25]]) k.piece(1.3).tube([x * 1.1, -0.3, z * 1.1], [x, 2.95, z], 0.1, WOOD, dark, 0.9).tube([x * 0.99, 0.72, z * 0.99], [x * 0.3, 0.66, z * 1.02], 0.055, WOOD, W, 0.9);
+    for (let i = 0; i < 4; i++) { k.piece(1.2); for (const e of [-1, 1]) k.box(0.4, 0.07, 3.0 + (i % 2) * 0.14, -1.24 + i * 0.83 + e * 0.205, 0.82, 0, WOOD, i % 2 ? W : bark, { rough: 0.95, wear: 0.3, bevel: 0.02 }); }
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { k.piece(0.6).box(0.07, 1.5, 1.24, s * 1.47, 1.66, -0.64 + i * 1.28, CLOTH, reed, { rough: 0.95, bevel: 0.02 }); for (const h of [-0.72, 0, 0.72]) k.box(0.11, 0.07, 1.28, s * 1.48, 1.66 + h, -0.64 + i * 1.28, WOOD, dark, { rough: 0.9, bevel: 0.02 }); }
+    for (const s of [-1, 1]) k.piece(0.6).box(1.42, 1.5, 0.07, s * 0.73, 1.66, -1.3, CLOTH, reed, { rough: 0.95, bevel: 0.02 }).box(1.44, 0.07, 0.11, s * 0.73, 2.36, -1.31, WOOD, dark, { rough: 0.9, bevel: 0.02 });
+    k.piece(0.3).box(0.86, 1.34, 0.03, -0.36, 1.66, 1.33, CLOTH, k.pal.load, { rough: 0.9, bevel: 0.01, r: [0.05, 0, 0.04] }).box(0.86, 0.14, 0.034, -0.36, 1.3, 1.345, CLOTH, a, { rough: 0.9, bevel: 0.01, r: [0.05, 0, 0.04] });
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) for (const up of [0, 1]) { k.piece(0.9); const z = -0.86 + i * 1.72, y = up ? 3.98 : 3.16, x = s * (up ? 0.58 : 1.36), n = k.q > 1 ? 6 : 3; for (let q = 0; q < n; q++) k.box(1.3, 0.055, 1.74 / n + 0.03, x + (k.rnd() - 0.5) * 0.06, y + (k.rnd() - 0.5) * 0.04, z + (q - (n - 1) / 2) * 1.74 / n, WOOD, q % 2 ? bark : dark, { rough: 0.97, wear: 0.2, bevel: 0.018, r: [(k.rnd() - 0.5) * 0.05, 0, -s * 0.79] }); }
+    k.piece(1.1).tube([0, 4.5, -2.0], [0, 4.42, 2.1], 0.085, WOOD, dark, 0.9); for (const z of [-1.9, 2.0]) for (const s of [-1, 1]) k.tube([0, 4.36, z], [s * 0.42, 4.98, z * 1.04], 0.05, WOOD, W, 0.9);
+    k.piece(0.7); for (const s of [-1, 1]) k.tube([0.62 + s * 0.24, -0.1, 2.15], [0.62 + s * 0.22, 0.95, 1.5], 0.045, WOOD, W, 0.9); for (let i = 0; i < 4; i++) k.tube([0.38, 0.1 + i * 0.25, 2.03 - i * 0.155], [0.86, 0.1 + i * 0.25, 2.03 - i * 0.155], 0.035, WOOD, bark, 0.9);
+    const pod: [number, number][] = [[0.001, 0], [0.12, 0.05], [0.2, 0.2], [0.19, 0.36], [0.1, 0.5], [0.03, 0.56], [0.001, 0.57]];
+    for (const [x, y, z, c] of [[-0.9, 2.02, 1.5, a], [1.0, 1.9, 1.52, k.pal.load], [0.5, 2.1, 1.5, a]] as [number, number, number, string][]) k.piece(0.4, true).lathe(pod, x, y, z, PAINT, c, { rough: 0.6, seg: 12 });
+    k.piece(0.4, true).lathe([[0.001, 0], [0.13, 0.02], [0.16, 0.16], [0.12, 0.3], [0.001, 0.34]], 1.28, 2.2, 1.5, LAMP, '#ffb45e', { rough: 0.3, glow: 0.7, seg: 12 });
+    return k.build('trockenhaus', '', 0, '#7d6a48');
+  },
+  /** Rack where cloth and leaves hang to dry, baskets under it. Own design */
+  gestell: k => {
+    const W = k.pal.wood, dark = '#43352a', [a, b, c] = k.pal.paint;
+    for (const x of [-1.95, 1.95]) for (const s of [-1, 1]) k.piece(0.9).tube([x, -0.25, s * 0.95], [x * 0.98, 3.45, -s * 0.16], 0.075, WOOD, dark, 0.9);
+    for (const [y, z] of [[3.1, 0], [2.25, 0.34], [2.25, -0.34]]) k.piece(0.9).tube([-2.25, y, z], [2.25, y + 0.05, z], 0.055, WOOD, W, 0.9);
+    [[-1.35, a, 1.75], [-0.62, k.pal.cloth, 1.3], [0.1, k.pal.load, 1.9], [0.78, b, 1.45], [1.4, k.pal.cloth, 1.7]].forEach(([x, col, h], i) => k.piece(0.25).box(0.56, h as number, 0.03, x as number, 3.08 - (h as number) / 2, 0.05 * (i % 2 ? 1 : -1), CLOTH, col as string, { rough: 0.92, bevel: 0.01, r: [0.06 * (i % 2 ? 1 : -1), 0, 0] }));
+    [[-1.2, 0.5, c], [-0.2, -0.45, k.pal.load], [0.95, 0.42, a]].forEach(([x, z, col]) => k.piece(0.6, true).lathe([[0.001, 0], [0.3, 0.02], [0.4, 0.3], [0.37, 0.52], [0.33, 0.52], [0.001, 0.46]], x as number, 0.02, z as number, CLOTH, '#8d7447', { rough: 0.95, seg: 14 }).lathe([[0.001, 0], [0.3, 0.02], [0.2, 0.14], [0.001, 0.18]], x as number, 0.47, z as number, PAINT, col as string, { rough: 0.7, seg: 12 }));
+    return k.build('gestell', '', 0, '#7d6a48');
+  },
+  /** Flag on a bent pole that shows the way at night and in the mist: torn off by the wind of a pod, it costs nothing. Own design */
+  wegfahne: k => {
+    const [a] = k.pal.paint; k.piece(0.8).tube([0, -0.3, 0], [0.05, 1.7, 0], 0.045, WOOD, '#43352a', 0.9).tube([0.05, 1.68, 0], [0.34, 3.5, 0], 0.035, WOOD, k.pal.wood, 0.9);
+    for (let i = 0; i < 3; i++) k.piece(0.2).box(0.05 + 0.5 - i * 0.07, 0.62, 0.022, 0.42 + i * -0.07, 3.06 - i * 0.6, 0.02 * (i - 1), CLOTH, i === 1 ? k.pal.cloth : i ? a : k.pal.load, { rough: 0.92, bevel: 0.008, r: [0.07 * (i - 1), 0.1 * i, 0.16] });
+    return k.build('wegfahne', '', 0, '#7d6a48');
   },
   /** sawn blocks of ice, each with its own cracks */
   eisblock: k => {
