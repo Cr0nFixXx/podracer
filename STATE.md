@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 82
+**Session Number:** 83
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -129,13 +129,15 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Sitzung 82. 2Q ist abgeschlossen: Die Station ist düsterer und keine Röhre mehr ([Bericht](docs/verlauf/2027-01-01-station.md)), das Urteil des Auftraggebers steht in #60 aus. Jetzt läuft 2S, die Abnahme von Teil 2:
+Sitzung 83. Zwei Arbeiten laufen nebeneinander:
 
-1. **Vier Ansichten je Strecke:** 16 von 17 liegen auf der GPU-Sandbox unter `/root/bilder/abn`. `jungle` fehlt, dort ging bei drei parallelen Sitzungen der Speicher aus.
-2. **Eine Runde je Planet:** `/root/v82/laps.sh` fährt acht Strecken ganz, Ergebnis `/root/v82/lap_<Strecke>.txt`. Der Messlauf nennt dafür jetzt Runden, Kilometer und Totalschäden (`bench.ts`).
+**2OA, Rückmeldung des Auftraggebers aus #39** („an die Begrenzungen crashen“, „Häuschen und Fahnen kaputt fahren“), gilt für Dschungelfluss-Sprint und Kronendach-Ring. Am Ende des offenen Landes steht jetzt eine feste Felsreihe, Häuser, Gestelle und Fahnen zerfallen. Sitzung 83 behob zwei Fehler daran: Gezeichneter Fels ragte an 47 % der Lichtungen und 23 % der Ufer bis 24 m in das befahrbare Land, jetzt an 0 %. Und die Häuser lenkten einen Gegner vor der Gabelung in den Keil, vor Gabelungen steht deshalb keins mehr.
+
+**2S, Abnahme von Teil 2:**
+
+1. **Vier Ansichten je Strecke:** 16 von 17 liegen auf der GPU-Sandbox unter `/root/bilder/abn`, `jungle` fehlt.
+2. **Eine Runde je Planet:** `boonta`, `frost`, `magma`, `oovo` sind gefahren (1,21 bis 1,42 Runden, keine Meldung, 0 Totalschäden). `malastare` und `reef` liefen ins Zeitlimit, weil drei Sitzungen zugleich rechneten. `/root/v82/laps2.sh <Commit>` fährt die fehlenden vier einzeln.
 3. **Vergleichswerte:** 14 von 17 gleich, drei Tatooine-Strecken weichen gewollt ab (#33). Offen: Speicherbudget, Doku.
-
-Parallel **2OA**, Rückmeldung des Auftraggebers aus #39 („an die Begrenzungen crashen“): Am Ende der Lichtungen und am fernen Flussufer hielt ein unsichtbares Feld. Jetzt steht dort eine Felsreihe, der Racer prallt auf und nimmt Schaden (`riverCourse.ts` `mark`, `borderRocks.ts`). Betrifft Dschungelfluss-Sprint und Kronendach-Ring. Dazu stehen auf dem offenen Land jetzt Trockenhäuser, Gestelle und Wegfahnen (34 und 25 Bauten, 162 Fahnen), die ein Racer durchschlägt (`River.sheds`, `breakage/`). Bilder fehlen noch.
 
 Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen auf der GPU-Sandbox in `/root/v80`, `/root/v81` und `/root/v82`.
 
@@ -143,7 +145,7 @@ Frühere Sitzungen: [Archiv bis 73](docs/verlauf/archiv/2027-01-01-aufgabenstand
 
 ### NEXT STEP
 
-`/root/v82/lap_*.txt` auswerten (GPU-Sandbox): jede Strecke mindestens 1,00 Runden und keine Meldung. Dann die Ansichten von `jungle` einzeln aufnehmen, Vergleichswerte und Speicherbudget prüfen, Bericht schreiben. Antworten des Auftraggebers in #50, #60 und #66 lesen.
+`gates.sh` auf dem Commit dieses Standes (CPU-Sandbox), daneben `/root/v82/laps2.sh <Commit>` (GPU-Sandbox): `jungle`, `malastare`, `crystal`, `reef`, danach `frost` mit `WHY=1`, weil dort 21 Shader während der Fahrt entstanden. Dann die Ansichten von `jungle`, Speicherbudget, Bericht. Antworten des Auftraggebers in #50, #60 und #66 lesen.
 
 **Offene Kleinigkeit:** Auf Boonta ist die Bande an zwei Armen für je einen Messpunkt offen (Erzgang 414, Kielsteg 421, links, `trackBuilder.ts` um Zeile 716). Vor dem Schließen prüfen, ob die KI dort fährt.
 
@@ -159,6 +161,9 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/cliffFace.ts`, `riverCourse.ts` (`flown`): Felswände, Halden, lose Felsflächen und auslaufende Wandenden lassen das Land frei, über dem Racer fliegen (2OA, #39).
+- `src/game/riverCourse.ts` (`CALM`): keine Häuser auf den letzten 720 m vor einer Gabelung, damit kein Gegner seine Linie verlässt.
+- `tools/harness/game.ts` (`scanOpen`), `tools/ci/unit.ts`: Messung und Test, ob gezeichneter Fels im befahrbaren Land steht.
 - `src/game/riverCourse.ts` (`sheds`), `trackBuilder.ts` (`Obstacle.dress`), `src/game/breakage/`: zerstörbare Häuser, Gestelle und Fahnen auf offenem Land, Bruchstücke kennen den Boden neben der Straße (2OA, #39).
 - `src/game/riverCourse.ts`, `borderRocks.ts`, `world.ts`, `tools/ci/unit.ts`: sichtbare, feste Felsgrenze um Lichtungen und Flüsse, Test mit Aufprall (2OA, #39).
 - `src/game/bench.ts`, `tools/ci/unit.ts`: Der Messlauf nennt gefahrene Runden, Kilometer und Totalschäden (2S).
@@ -234,8 +239,11 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T05:10Z | 2OA | `THIS` | gates.sh, Gegnertempo vorher gegen nachher, Bilder (beide Sandboxes) | PENDING | |
-| 2027-01-02T05:10Z | 2OA | `THIS` | ONLY= `breakage` und `glades:` | PASS | 10 Tests: Ein Racer durchschlägt Häuser, die Bretter bleiben auf dem offenen Land liegen. |
+| 2027-01-02T05:50Z | 2OA | `THIS` | gates.sh, Gegnertempo vorher gegen nachher (CPU-Sandbox) | PENDING | |
+| 2027-01-02T05:50Z | 2OA | `THIS` | ONLY= `glades:`, `breakage:`, `alts:`, `canyons` | PASS | Fels im befahrbaren Land an 0 von 484 (`jungle`) und 0 von 361 Stellen (`canopy`), alle Gegner ohne Wandkontakt in die Nebenwege. |
+| 2027-01-02T05:33Z | 2OA | `THIS` | `scanOpen` in der laufenden Welt, `jungle`, Ultra (GPU-Sandbox), sechs Nahbilder | PASS | Lichtungen 47 auf 0 %, Ufer 23 auf 0 %. Häuser und Gestelle stehen frei. |
+| 2027-01-02T05:17Z | 2OA | `ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1` | gates.sh auf der CPU-Sandbox | FAIL | „alts: a rival sent onto a Nebenstrecke …“: `jungle` Weg 2, von 138 auf 111 m/s, ein Wandkontakt. Ursache: Häuser voraus lösen das Ausweichen aus. |
+| 2027-01-02T05:10Z | 2OA | `ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1` | ONLY= `breakage` und `glades:` | PASS | 10 Tests: Ein Racer durchschlägt Häuser, die Bretter bleiben auf dem offenen Land liegen. |
 | 2027-01-02T05:08Z | 2OA | `9945fb72643563b453e6a5b52d18069d45189c0b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 523 Modultests, HTTP 200. |
 | 2027-01-02T04:57Z | 2OA | `9945fb72643563b453e6a5b52d18069d45189c0b` | ONLY= `glades:` und `open sections` | PASS | 30 und mehr Stellen je Strecke: Aufprall mit Schaden, kein Feld, Fels höchstens 2,5 m entfernt. |
 | 2027-01-02T04:55Z | 2S | `948e518e851b121825a1aea25bf1eb66855db82d` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 522 Modultests, HTTP 200. |
@@ -300,7 +308,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2OA: Zerstörbare Häuser, Gestelle und Fahnen in den Lichtungen (Issue #39, Zwischenstand).
+- **`THIS`:** 2OA: Kein Fels mehr im befahrbaren Land, keine Häuser vor Gabelungen (Issue #39).
+- **`ab3fc536b42f67bbe9ae2f754911e68cf6ddd6c1`:** 2OA: Zerstörbare Häuser, Gestelle und Fahnen in den Lichtungen (Issue #39, Zwischenstand).
 - **`9945fb72643563b453e6a5b52d18069d45189c0b`:** 2OA: Felsgrenze statt unsichtbarem Feld an Lichtungen und Flüssen (Issue #39, Zwischenstand).
 - **`948e518e851b121825a1aea25bf1eb66855db82d`:** 2S: Messlauf nennt den gefahrenen Weg, Stationsbericht mit Vergleichsbild.
 - **`c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`:** 2Q: Station düsterer, Hallen öffnen sich zu Schächten, Tunnel mit Seitenschiffen (Issue #60).

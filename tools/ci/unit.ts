@@ -3034,6 +3034,20 @@ test('glades: where the open land ends stands rock, and a pod that flies into it
     ok(tried >= 30, `${id}: only ${tried} places tried`);
   }
 });
+test('glades: the rock that is drawn stands behind the border of the open land – no pod flies through a wall or its rubble', () => {
+  // (user, issue #39. The rubble of a wall knew only the road: at half of the glades it lay more than a metre, up to 18 m, in the land the pods may use)
+  for (const id of ['jungle', 'canopy']) {
+    const td = trackOf(id), f = makeTerrainField(td, THEMES[td.def.theme], 7, false), S = td.main.samples, R = td.river!, { parts } = canyonWalls({ td, plan: f.canyon!, land: f.heightAt, ceil: f.ceil, edgeDist: f.edgeDist, cell: 7, geometry: 1, detail: 1 });
+    const mesh = parts.map(g => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.updateMatrixWorld(); return m; }), rc = new THREE.Raycaster(); let looks = 0, deep = 0, most = 0, where = '';
+    for (const r of [...R.glades, ...R.reaches]) for (let j = 8; j < r.n - 8; j += 7) {
+      if (r.fly[j] < 6) continue; const s = S[r.i0 + j], a = s.hw + 0.5, d = new THREE.Vector3(s.rx * r.side, 0, s.rz * r.side); looks++; let hit = 1e9;
+      for (const h of [1.4, 3]) { rc.set(new THREE.Vector3(s.x + d.x * a, r.level[j] + 0.12 + h, s.z + d.z * a), d); rc.far = r.fly[j]; const q = rc.intersectObjects(mesh, false)[0]; if (q) hit = Math.min(hit, q.distance + 0.5); }
+      const into = r.fly[j] - hit; if (into > 1) deep++; if (into > most) { most = into; where = `${r.i0 + j}${r.side > 0 ? 'r' : 'l'}, open ${r.fly[j].toFixed(0)} m`; }
+    }
+    if (process.env.DEBUG) console.log(`    ${id}: ${looks} looks, rock more than 1 m inside ${deep}, at most ${most.toFixed(1)} m (${where})`);
+    ok(looks > 60, `${id}: only ${looks} looks`); ok(deep <= looks * 0.02 && most < 3, `${id}: rock stands in the open land at ${deep} of ${looks} places, up to ${most.toFixed(1)} m (${where})`);
+  }
+});
 test('open sections: a rock border is solid – a pod that flies above its top is only pushed back', () => {
   const [wallLow, fieldLow] = intoBorder(0), [wallHigh, fieldHigh] = intoBorder(9);
   ok(wallLow >= 1 && fieldLow === 0, `at hover height: ${wallLow} wall hits, ${fieldLow} field contacts – expected a wall hit`);

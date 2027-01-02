@@ -62,7 +62,7 @@ class Joints {
 /** A wall as the places its cross-sections stand at, taken from a road or from the land itself. */
 interface Stand {
   L: number; /** foot of the wall */ X: Float64Array; Z: Float64Array; /** direction into the rock */ OX: Float32Array; OZ: Float32Array; /** lowest and highest ground */ y0: Float32Array; y1: Float32Array;
-  /** metres to the edge of the road */ free: Float32Array; /** how far the land begins to rise behind the foot, and over how many metres */ BK: Float32Array; RI: Float32Array; /** where the lid on top ends */ lid: Float32Array;
+  /** metres to the edge of the road */ free: Float32Array; /** metres in front of the foot where nothing flies: behind them begins open land or a river the pods may use, 1e9 = there is none */ keep: Float32Array; /** how far the land begins to rise behind the foot, and over how many metres */ BK: Float32Array; RI: Float32Array; /** where the lid on top ends */ lid: Float32Array;
   hard: Uint8Array; other: Uint8Array; under: Uint8Array; /** sample of the road, −1 without one */ at: Int32Array; S: readonly Sample[] | null; gorge: boolean; side: 1 | -1; sd: 0 | 1; seed: number; loop: boolean;
 }
 
@@ -90,7 +90,7 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace, 
   for (let k = 0; k < stands.length; k++) enter(k);
   const slope = (x: number, z: number) => { const gx = (land(x + E, z) - land(x - E, z)) / (2 * E), gz = (land(x, z + E) - land(x, z - E)) / (2 * E), g = Math.hypot(gx, gz); return { g, ox: g > 1e-4 ? gx / g : 1, oz: g > 1e-4 ? gz / g : 0 }; };
   // (what stands on a pillar keeps its top, the flanks below it are rock like any other)
-  const tops = places.map(p => land(p.x, p.z)), shut = (x: number, z: number) => edgeDist(x, z) < 3.5 || places.some((p, k) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; return d < (p.r + 5) ** 2 && (d < (p.r * 0.8) ** 2 || Math.abs(land(x, z) - tops[k]) < 12); });
+  const tops = places.map(p => land(p.x, p.z)), shut = (x: number, z: number) => edgeDist(x, z) < 3.5 || !!td.river?.flown(x, z) || places.some((p, k) => { const d = (p.x - x) ** 2 + (p.z - z) ** 2; return d < (p.r + 5) ** 2 && (d < (p.r * 0.8) ** 2 || Math.abs(land(x, z) - tops[k]) < 12); });
   type Spot = { x: number; z: number; ox: number; oz: number };
   /** along the contour of height `y`, first towards (dx, dz) */
   const follow = (x: number, z: number, y: number, dx: number, dz: number, most: number): Spot[] => {
@@ -114,7 +114,7 @@ function looseFaces({ td, land, ceil, edgeDist, cell, back, seed, stands, pace, 
   };
   const raise = (spots: Spot[]): boolean => {
     const L = spots.length; if (L * pace < 16) return false; const x = Float64Array.from(spots, s => s.x), z = Float64Array.from(spots, s => s.z); for (let k = 0; k < 7; k++) { smooth(x, L); smooth(z, L); }
-    const w: Stand = { L, X: x, Z: z, OX: new Float32Array(L), OZ: new Float32Array(L), y0: new Float32Array(L), y1: new Float32Array(L), free: new Float32Array(L), BK: new Float32Array(L), RI: new Float32Array(L), lid: new Float32Array(L), hard: new Uint8Array(L), other: new Uint8Array(L), under: new Uint8Array(L), at: new Int32Array(L).fill(-1), S: null, gorge: false, side: 1, sd: 1, seed: seed + stands.length * 23, loop: false };
+    const w: Stand = { L, X: x, Z: z, OX: new Float32Array(L), OZ: new Float32Array(L), y0: new Float32Array(L), y1: new Float32Array(L), free: new Float32Array(L), keep: new Float32Array(L).fill(1e9), BK: new Float32Array(L), RI: new Float32Array(L), lid: new Float32Array(L), hard: new Uint8Array(L), other: new Uint8Array(L), under: new Uint8Array(L), at: new Int32Array(L).fill(-1), S: null, gorge: false, side: 1, sd: 1, seed: seed + stands.length * 23, loop: false };
     let tall = 0, votes = 0;
     for (let r = 0; r < L; r++) {
       // Straight into the hill, square to the smoothed line. The hill is on the same side all the way: asked row by row, a narrow ridge answered now this and now that, and the
@@ -201,16 +201,24 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
       const L = run.length; if (L * step < 9) continue; const b = Float32Array.from(run, r => B[r]), y0 = Float32Array.from(run, r => Y0[r]), y1 = Float32Array.from(run, r => Y1[r]), of = (r: number) => S[run[r] * step], pick = (from: Uint8Array) => Uint8Array.from(run, r => from[r]);
       for (let pass = 0; pass < 3; pass++) for (const a of [b, y0, y1]) smooth(a, L);
       stands.push({ L, X: Float64Array.from(run, (_, r) => of(r).x + of(r).rx * side * b[r]), Z: Float64Array.from(run, (_, r) => of(r).z + of(r).rz * side * b[r]), OX: Float32Array.from(run, (_, r) => of(r).rx * side), OZ: Float32Array.from(run, (_, r) => of(r).rz * side), y0, y1,
-        free: Float32Array.from(run, (_, r) => b[r] - of(r).hw), BK: new Float32Array(L).fill(back), RI: new Float32Array(L).fill(9), lid: Float32Array.from(run, r => ends[r]), hard: pick(hard), other: pick(other), under: pick(under), at: Int32Array.from(run, r => r * step), S, gorge: path.id === 0 || path.alt === 'gorge', side, sd, seed, loop: !!path.closed && L === R });
+        free: Float32Array.from(run, (_, r) => b[r] - of(r).hw), keep: new Float32Array(L).fill(1e9), BK: new Float32Array(L).fill(back), RI: new Float32Array(L).fill(9), lid: Float32Array.from(run, r => ends[r]), hard: pick(hard), other: pick(other), under: pick(under), at: Int32Array.from(run, r => r * step), S, gorge: path.id === 0 || path.alt === 'gorge', side, sd, seed, loop: !!path.closed && L === R });
     }
   }
   looseFaces({ td, land, ceil, edgeDist, cell, back, seed: st.seed * 3 + 977, stands, pace: geometry >= 2 ? 2 : 5, steep: plan.alps ? 1.3 : 0.8 }); // (snow holds on a mountain where sand has long slid off: only what is steeper is a wall)
   // `free` knew the roads on the ground alone: the rubble of a wall 193 m high ran a hundred metres out, right across a raised way (2026-12-30).
   const deck = decksOf(td), gap = deckGap(td); for (const w of stands) for (let r = 0; r < w.L; r++) w.free[r] = Math.min(w.free[r], Math.max(3, gap(w.X[r], w.Z[r], w.y0[r] - 6, w.y0[r] + 60)));
+  // how far in front of its foot a wall may put rock and rubble before it reaches ground the pods fly over (glades and banks, riverCourse.ts)
+  const open = td.river; if (open) for (const w of stands) {
+    // (a face that comes from the shape of the land can have its very foot out there: it steps back to the border, and its neighbours follow)
+    if (!w.S) { const by = Float32Array.from({ length: w.L }, (_, r) => { let d = 0; while (d < 18 && open.flown(w.X[r] + w.OX[r] * d, w.Z[r] + w.OZ[r] * d)) d += 1.5; return d; });
+      if (by.some(v => v > 0)) { const wide = by.map((v, r) => Math.max(v, (by[r - 1] ?? 0) * 0.8, (by[r + 1] ?? 0) * 0.8)); for (let k = 0; k < 2; k++) smooth(wide, w.L); for (let r = 0; r < w.L; r++) { const d = Math.max(by[r], wide[r]); w.X[r] += w.OX[r] * d; w.Z[r] += w.OZ[r] * d; w.free[r] += d; w.BK[r] = Math.max(2, w.BK[r] - d); w.lid[r] = Math.max(w.BK[r] + 4, w.lid[r] - d); } } }
+    // (asked a few metres to either side as well: where a hill curves round the land its cross-sections run together, and the rubble between two of them closes over it)
+    for (let r = 0; r < w.L; r++) for (let d = 0; d < 60; d += 1.5) if ([0, -6, 6, -3, 3].some(q => open.flown(w.X[r] - w.OX[r] * d - w.OZ[r] * q, w.Z[r] - w.OZ[r] * d + w.OX[r] * q))) { w.keep[r] = Math.max(0, d - 1.5); break; }
+  }
   const marks: Walls['marks'] = [], mine = deal ? dealWalls(stands.map(w => { let v = 0; for (let r = 0; r < w.L; r++) v += (Ct + Cl + Math.max(0, w.y1[r] - w.y0[r] + 8) / st.bed * K0) * (w.under[r] ? 1.6 : 1) / spacing(w.free[r], w.hard[r] === 1); return v; }), deal[1]) : null;
   for (const [no, wall] of stands.entries()) {
       if (mine && mine[no] !== deal![0]) continue; marks.push({ wall: no, parts: parts.length, stones: stones.length, seams: seams.length });
-      const { L, X, Z, OX, OZ, y0, y1, free: FREE, BK, RI, lid: LID, hard, other, under, at: AT, S, side, sd, seed } = wall, reach = S ? 11 / step : 11, endOf = (r: number) => (wall.loop ? 1 : Math.min(ss(0, reach, r), ss(0, reach, L - 1 - r)));
+      const { L, X, Z, OX, OZ, y0, y1, free: FREE, keep: KEEP, BK, RI, lid: LID, hard, other, under, at: AT, S, side, sd, seed } = wall, reach = S ? 11 / step : 11, endOf = (r: number) => (wall.loop ? 1 : Math.min(ss(0, reach, r), ss(0, reach, L - 1 - r)));
       const PX = Float64Array.from(X, (x, r) => x + OX[r] * (1 - endOf(r)) * BK[r] * 0.92), PZ = Float64Array.from(Z, (z, r) => z + OZ[r] * (1 - endOf(r)) * BK[r] * 0.92), arcs = new Float64Array(L); arcs[0] = Math.max(0, AT[0]) * 2;
       for (let r = 1; r < L; r++) arcs[r] = arcs[r - 1] + Math.max(0.2, Math.min(14, Math.hypot(PX[r] - PX[r - 1], PZ[r] - PZ[r - 1])));
       // the slope as it is behind the foot, every 2 m, never falling: whatever the wall does, it stands in front of that
@@ -261,13 +269,15 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         // (how far the rock may come forward: `free` is the smoothed distance to the nearest road, and a wall high on a mountain can look past it at another one. One section of a spur stood
         //  on the second way of the Frostspalt-Ring, 2026-12-30)
         let lead = rock ? 0 : 0.42 * free; if (!rock && !S) for (let d = 3; d < lead + 3; d += 3) if (edgeDist(x0 - ox * d, z0 - oz * d) < 3) { lead = Math.max(0, d - 6); break; }
+        // (nor over ground the pods fly on: nothing that is drawn may stand where they meet no border, issue #39)
+        const keep = Math.max(0, Math.min(KEEP[r], KEEP[r + 1])); lead = Math.min(lead, keep * 0.8);
         // (and how far back: the end of a wall dives into the hill, and there another road may have been cut into it. On the Frostspalt-Ring one end came out on the second way, 38 m behind
         //  its foot, 14 m high)
-        let hind = 1e9; if (!wall.loop && Math.min(a - a0, a1 - a) < 50) for (let d = 4; d < 72; d += 4) if (edgeDist(x0 + ox * d, z0 + oz * d) < 3) { hind = Math.max(1, d - 5); break; }
-        return { r, t, ox, oz, a, rock, free, x0, z0, lead, hind };
+        let hind = 1e9; if (!wall.loop && Math.min(a - a0, a1 - a) < 50) for (let d = 4; d < 72; d += 4) if (edgeDist(x0 + ox * d, z0 + oz * d) < 3 || open?.flown(x0 + ox * d, z0 + oz * d)) { hind = Math.max(1, d - 5); break; } // (or open land: on the Kronendach-Ring one came out in a glade 60 m behind its foot)
+        return { r, t, ox, oz, a, rock, free, x0, z0, lead, hind, keep };
       });
       for (const by of [1, -1]) for (let i = by > 0 ? 1 : rows.length - 2; i >= 0 && i < rows.length; i += by) { const b = stand[i], q = stand[i - by], d = Math.abs(b.a - q.a); b.lead = Math.min(b.lead, q.lead + d * 0.7); b.hind = Math.min(b.hind, q.hind + d * 1.2); }
-      const bones = stand.map(({ r, t, ox, oz, a, rock, free, x0, z0, lead, hind }) => {
+      const bones = stand.map(({ r, t, ox, oz, a, rock, free, x0, z0, lead, hind, keep }) => {
         const sp = spacing(free, rock), foot = mix(y0[r], y0[r + 1], t), top = mix(y1[r], y1[r + 1], t);
         // A face of 190 m in one plane looked like a cooling tower from the road (Frostspalt-Ring at 26 %). High mountains send spurs down, broad at the foot and gone at the rim. Only where
         // there is room in front, and the rock starts as deep as the ground lies out there, so that no spur hangs over a slope that falls away.
@@ -299,8 +309,9 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         // How far the rubble may really run: along its own line, to the first road on it (`free` is only the distance of the nearest one) or to where the land falls away
         // more steeply than rubble lies. It ran out level before, whatever was below: beside the wide bend at 17 % of the Frostspalt-Ring nine metres over the road, and
         // from a face high on the mountain into the open air (2026-12-30).
-        let way = free; if (!rock && free > 12) { let e0 = free, g0 = -1.5; for (let d = 6, most = Math.min(free, (yT - base) * 0.72 + 6); d < most; d += 6) { const x = x0 - ox * d, z = z0 - oz * d, e = edgeDist(x, z), deep = base - land(x, z) - 0.6 * d - 1.5; if (e < 4) { way = Math.max(4, d - 6 * Math.min(1, (4 - e) / Math.max(0.1, e0 - e))); break; } if (deep > 0) { way = Math.max(4, d - 6 * Math.min(1, deep / Math.max(0.1, deep - g0))); break; } e0 = e; g0 = deep; } }
-        return { r, t, ox, oz, a, rock, free, sp, x0, z0, base, out, lead, hind, shy, sharp, w, yT, warp, roofed, backs, cut, cap, way, ci };
+        // (the rubble too: at the glades of the Dschungelfluss-Sprint it lay up to 18 m deep in the open land, and the pods flew through it, 2027-01-02)
+        let way = free; if (!rock && free > 12) { let e0 = free, g0 = -1.5; for (let d = 6, most = Math.min(free, (yT - base) * 0.72 + 6); d < most; d += 6) { const x = x0 - ox * d, z = z0 - oz * d, e = edgeDist(x, z), deep = base - land(x, z) - 0.6 * d - 1.5; if (e < 4) { way = Math.max(4, d - 6 * Math.min(1, (4 - e) / Math.max(0.1, e0 - e))); break; } if (deep > 0) { way = Math.max(4, d - 6 * Math.min(1, deep / Math.max(0.1, deep - g0))); break; } e0 = e; g0 = deep; } } way = Math.min(way, keep);
+        return { r, t, ox, oz, a, rock, free, sp, x0, z0, base, out, lead, hind, shy, sharp, w, yT, warp, roofed, backs, cut, cap, way, ci, keep };
       });
       // Where a road overhead cuts a row short, the rim beside it comes down to that height, one pillar after the other. Before, every row ended for itself: a rim of 27, 35, 26 and 35 m within
       // three metres, and because the beds above it were drawn up to forty metres back for the neighbours' sake, a fan of splinters as long as a house stood between the rows. Beside a road
@@ -403,7 +414,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
         let k0 = 0; while (k0 < beds - 1 && T[k0 + 1] < lo - 1) k0++; let k1 = k0; while (k1 < beds - 1 && T[k1] < hi + 5) k1++;
         const P = Ct + (k1 - k0 + 1) * K + Cl, G = M + 2, pos = new Float32Array(G * P * 3), tone = new Float32Array(G * P * 3), spl = new Float32Array(G * P * 4), lid0 = P - Cl;
         for (let g = 0; g < G; g++) {
-          const row = Math.max(0, Math.min(rows.length - 1, i0 + g - 1)), { r, t, ox, oz, a, rock, free, x0, z0, base, lead, shy, w, yT, warp, roofed } = bones[row], { H, heap, run1, yF, setback, bound, light } = cross(row), at0 = row * beds, front = rock ? 0.05 : -lead, e0 = g * P, held0 = (u: number, k: number) => Math.max(front, u - ease[at0 + k]);
+          const row = Math.max(0, Math.min(rows.length - 1, i0 + g - 1)), { r, t, ox, oz, a, rock, free, x0, z0, base, lead, shy, w, yT, warp, roofed, keep } = bones[row], { H, heap, run1, yF, setback, bound, light } = cross(row), at0 = row * beds, front = rock ? 0.05 : -lead, e0 = g * P, held0 = (u: number, k: number) => Math.max(front, u - ease[at0 + k]);
           const put = (e: number, u: number, y: number, lit: number, warm: number, dry: number, low: number) => { const x = x0 + ox * u, z = z0 + oz * u, i = e * 3; if (shy) { const d = edgeDist(x, z); if (d < 0.5) y = Math.min(y, land(x, z) - (d < -0.3 ? 7 : 0.7)); } pos[i] = x; pos[i + 1] = roofed ? Math.min(y, air(x, z)) : y; pos[i + 2] = z; tone[i] = lit * (1 + warm); tone[i + 1] = lit; tone[i + 2] = lit * (1 - warm * 1.35); spl[e * 4] = dry; spl[e * 4 + 2] = low; };
           const bedOf = (y: number) => { let k = k0; while (k < k1 && T[k + 1] - warp <= y) k++; return k; };
           const kF = bedOf(yF), kT = bedOf(yT), uF = held0(bound(setback(kF, Math.max(0, Math.min(1, (yF + warp - T[kF]) / (T[kF + 1] - T[kF]))), yF), yF, kF), kF), lF = light(kF, uF, yF), uT = held0(bound(setback(kT, Math.max(0, Math.min(1, (yT + warp - T[kT]) / (T[kT + 1] - T[kT]))), yT), yT, kT), kT), lT = light(kT, uT, yT) * 1.05;
@@ -418,7 +429,7 @@ export function canyonWalls({ td, plan, land, ceil, edgeDist, cell, geometry, de
             if (S && faces && rock && H > 14 && wall.gorge) { const q = S[AT[r]]; const prof: number[] = []; for (let j = Ct; j < lid0; j += 2) { const e = (e0 + j) * 3, y = pos[e + 1]; if (prof.length && y <= prof[prof.length - 1]) continue; prof.push((pos[e] - q.x) * ox + (pos[e + 2] - q.z) * oz - q.hw, y); } const list = Float32Array.from(prof); for (let k = 0; k < step; k++) { const s = S[AT[r] + k]; if (!s) break; const both = faces.get(s) ?? [undefined, undefined]; both[sd] = list; faces.set(s, both); } }
             // blocks lie where they fell: on the rubble and out on the floor, in groups
             if (!rock && free > 7 && free < 90 && r % Math.ceil(5 / step) === 0 && w(39, 21) > 0.4) for (let k = 0, m = Math.round((2 + 5 * h1(a * 0.37)) * Math.min(1.6, 0.4 + detail * 0.75)); k < m; k++) {
-              const p = h1(a * 1.7 + k * 9.1), size = (0.32 + 3.9 * h1(a * 0.9 + k * 4.3) ** 4) * (H > 30 ? 1.2 : 0.8), d = run1 * (0.1 + 1.5 * p) + size; if (free - d < size + 1.5) continue; const x = x0 - ox * d, z = z0 - oz * d; if (!S && edgeDist(x, z) < size + 1.5) continue; stones.push({ x, y: land(x, z), z, r: size, ox, oz });
+              const p = h1(a * 1.7 + k * 9.1), size = (0.32 + 3.9 * h1(a * 0.9 + k * 4.3) ** 4) * (H > 30 ? 1.2 : 0.8), d = run1 * (0.1 + 1.5 * p) + size; if (Math.min(free, keep) - d < size + 1.5) continue; const x = x0 - ox * d, z = z0 - oz * d; if (!S && edgeDist(x, z) < size + 1.5) continue; stones.push({ x, y: land(x, z), z, r: size, ox, oz });
             }
           }
         }

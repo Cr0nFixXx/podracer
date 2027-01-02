@@ -62,6 +62,9 @@ const plain = (s: Sample, side: number) => !(s.roof > 0) && !s.tun && !s.bridge 
 const BACK = 0.3, GLADE: Partial<Record<Kind, number>> = { T: 24, V: 42, B: 62, O: 62 };
 /** samples (2 m) without a glade before a fork */
 const FORK = 78;
+/** … and this many without houses on the open land. A rival that sees something ahead, however far beside the road, leaves its line for a moment: 400 m after the last
+ *  house it still came into the fork two metres further out and touched the wedge at 81 % of its speed (unit check „alts:“, 2027-01-02). It leaves the view of the fork free as well */
+const CALM = 360;
 /** Where the open land ends stands a row of boulders (borderRocks.ts), lowest height and how much more, m: on dry land, along the far bank. The physics takes a border
  *  of rock for solid up to its top. Without one `hL` / `hR` were 0 and the pod slid along a field nobody saw (user, issue #39: „crash into the border“). A pod hovers
  *  with its belly 1.7 m above the edge of the road: a lower row would let it go over and into that field again */
@@ -79,7 +82,7 @@ export class River {
   readonly reaches: Reach[] = []; /** open land beside the road without water */ readonly glades: Reach[] = []; /** what `ask` found is a glade */ dry = false; /** metres beside the road that are open there */ fly = 0; private readonly where = new Map<Sample, number>();
   /** what `ask` found */ gap = 0; width = 0; level = 0; white = 0; open = 0;
 
-  constructor(readonly id: string, readonly road: Path, others: readonly Path[], /** the climb, the edge and the landing of every Abwurf: the road keeps its borders there */ shut: readonly (readonly [number, number])[] = []) {
+  constructor(readonly id: string, readonly road: Path, private readonly others: readonly Path[], /** the climb, the edge and the landing of every Abwurf: the road keeps its borders there */ shut: readonly (readonly [number, number])[] = []) {
     const S = road.samples, N = S.length; for (let i = 0; i < N; i++) this.where.set(S[i], i);
     /** room beside the road at a sample until the next road begins, m */
     const room = (i: number, side: number) => {
@@ -165,10 +168,10 @@ export class River {
 
   /** Small things on the open land, in loose groups. Seven metres of free way stay between them and the road, four and a half in front of the boulders: a pod can always go round */
   sheds(): { i: number; lat: number; r: number; dress: Shed }[] {
-    const out: { i: number; lat: number; r: number; dress: Shed }[] = [];
+    const out: { i: number; lat: number; r: number; dress: Shed }[] = [], calm = (i: number) => this.others.some(p => p !== this.road && i > p.mainFrom - CALM && i < p.mainFrom + 6);
     this.glades.forEach((g, k) => {
       const put = (j: number, r: number, u: number, dress: Shed) => {
-        if (j < 14 || j > g.n - 15) return; let free = 1e9; for (let q = -8; q <= 8; q += 2) free = Math.min(free, g.fly[j + q]); const room = free - 11.5 - 2 * r; if (room < 0) return;
+        if (j < 14 || j > g.n - 15 || calm(g.i0 + j)) return; let free = 1e9; for (let q = -8; q <= 8; q += 2) free = Math.min(free, g.fly[j + q]); const room = free - 11.5 - 2 * r; if (room < 0) return;
         out.push({ i: g.i0 + j, lat: g.side * (this.road.samples[g.i0 + j].hw + 7 + r + room * u), r, dress });
       };
       for (let j = 20 + Math.round(12 * wander(k * 3.7, 401)), n = 0; j < g.n - 18; j += 27 + Math.round(24 * wander(n * 1.9 + k, 409)), n++) {
@@ -199,6 +202,15 @@ export class River {
     if (out < 0) { const u = 1 + out / half; return Math.min(h, this.level - 0.3 - Math.min(3.4, half * 0.17) * (1 - u * u) * (0.8 + 0.4 * rough)); }
     // the near bank is a flat bar of sand and gravel: it keeps the water in, whatever the land does behind it, and hides nothing. The far one climbs
     const near = e < this.gap + half; return Math.max(Math.min(h, this.level + 0.18 + out * (near ? 0.07 + 0.05 * rough : 0.4 + 0.5 * rough) + (near ? 0 : 2.4 * rough * Math.min(1, out / 7))), out < 9 ? this.level + (near ? 0.16 : 0.4) * Math.min(1, out / 1.6) : -1e9);
+  }
+  private flight: Set<number> | null = null;
+  /** do pods fly over this point beside the road? For whoever builds without knowing which sample he stands at (cliffFace.ts) */
+  flown(x: number, z: number): boolean {
+    const key = (px: number, pz: number) => (Math.round(px / 2) + 20000) * 65536 + Math.round(pz / 2) + 20000;
+    if (!this.flight) { const c = (this.flight = new Set<number>()), S = this.road.samples; for (const list of [this.reaches, this.glades]) for (const r of list) for (let j = 0; j < r.n - 1; j++) for (const t of [0, 0.5]) {
+      const a = S[r.i0 + j], b = S[r.i0 + j + 1], fly = r.fly[j] + (r.fly[j + 1] - r.fly[j]) * t; for (let e = 0; e < fly; e += 1.3) { const la = r.side * (a.hw + e), lb = r.side * (b.hw + e), xa = a.x + a.rx * la, za = a.z + a.rz * la; c.add(key(xa + (b.x + b.rx * lb - xa) * t, za + (b.z + b.rz * lb - za) * t)); }
+    } }
+    return this.flight.has(key(x, z));
   }
   /** something as wide as `r` would stand in the water or on its very edge (after `ask`) */
   wets(e: number, r: number): boolean { return !this.dry && e > this.gap - 1.5 - r && e < this.gap + this.width + 1.5 + r; }

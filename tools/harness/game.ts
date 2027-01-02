@@ -97,6 +97,20 @@ function driveFrame(game: Game, keys: Set<string>) {
   }
   return out;
 };
+// "Does the rock that is DRAWN stand where the physics stops a pod?" Beside open land (riverCourse.ts) rays go out from the edge of the road, `heights` metres above
+// the ground a pod floats over, to the first wall, drift or rim they meet. `in` = how many metres of the way open to the pods lie behind that rock (2027-01-02, issue #39).
+(window as unknown as Record<string, unknown>).scanOpen = (step = 5, heights = [1.3, 2.9], names = ['canyonWall', 'wallDrift', 'landRim', 'terrain']) => {
+  const G = g!, R = G.td.river; if (!R) return 'kein offenes Land auf dieser Strecke'; const rc = new THREE.Raycaster(), S = G.td.main.samples, all: THREE.Mesh[] = []; rc.layers.enable(ASIDE);
+  G.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && names.includes(m.name)) all.push(m); });
+  const rows: { kind: string; i: number; side: number; fly: number; in: number; mesh: string }[] = [];
+  for (const [kind, list] of [['Lichtung', R.glades], ['Fluss', R.reaches]] as const) for (const r of list) for (let j = 2; j < r.n; j += step) {
+    if (r.fly[j] < 6) continue; const s = S[r.i0 + j], a = s.hw + 0.5, d = new THREE.Vector3(s.rx * r.side, 0, s.rz * r.side); let best = 1e9, mesh = '';
+    for (const h of heights) { rc.set(new THREE.Vector3(s.x + d.x * a, r.level[j] + 0.12 + h, s.z + d.z * a), d); rc.near = 0; rc.far = r.fly[j] + 10; const hit = rc.intersectObjects(all, false)[0]; if (hit && hit.distance + 0.5 < best) { best = hit.distance + 0.5; mesh = hit.object.name; } }
+    rows.push({ kind, i: r.i0 + j, side: r.side, fly: r.fly[j], in: best > 1e8 ? -99 : r.fly[j] - best, mesh });
+  }
+  const say = (k: string) => { const l = rows.filter(r => r.kind === k), part = (m: number) => `${(100 * l.filter(r => r.in > m).length / Math.max(1, l.length)).toFixed(0)} %`; const w = [...l].sort((a, b) => b.in - a.in).slice(0, 6); return `${k}: ${l.length} Blicke, Fels steht im Flugraum über 1 m ${part(1)}, 3 m ${part(3)}, 6 m ${part(6)}, kein Fels bis 10 m dahinter ${(100 * l.filter(r => r.in === -99).length / Math.max(1, l.length)).toFixed(0)} % | am weitesten: ${w.map(r => `${r.i}${r.side > 0 ? 'r' : 'l'} ${r.in.toFixed(1)} von ${r.fly.toFixed(0)} m (${r.mesh})`).join(', ')}`; };
+  return `${all.length} Netze\n${say('Lichtung')}\n${say('Fluss')}`;
+};
 // "What stands in the road?" – rays across every `step`-th sample of every path, parallel to the (banked) road surface at two
 // heights, from `margin` metres inside the left edge to `margin` metres inside the right edge. Reports the meshes they hit, clustered
 // by mesh and stretch (2026-11-23: rock walls stood half on the road of the Methan-Derby).
