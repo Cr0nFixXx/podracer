@@ -59,6 +59,10 @@ const plain = (s: Sample, side: number) => !(s.roof > 0) && !s.tun && !s.bridge 
 const BACK = 0.3, GLADE: Partial<Record<Kind, number>> = { T: 24, V: 42, B: 62, O: 62 };
 /** samples (2 m) without a glade before a fork */
 const FORK = 78;
+/** Where the open land ends stands a row of boulders (borderRocks.ts), lowest height and how much more, m: on dry land, along the far bank. The physics takes a border
+ *  of rock for solid up to its top. Without one `hL` / `hR` were 0 and the pod slid along a field nobody saw (user, issue #39: „crash into the border“). A pod hovers
+ *  with its belly 1.7 m above the edge of the road: a lower row would let it go over and into that field again */
+export const RIM_LOW = 2.6; const RIM = { dry: 2.7, wet: 1.5 };
 /** Where somebody lives or something stands beside the road the glade ends: share of the course, side, half its length (samples). The places themselves are in
  *  courses/tatooine.ts, a unit check holds the two together. */
 const LIVED: Record<string, readonly (readonly [f: number, side: -1 | 1, half: number])[]> = {
@@ -149,7 +153,10 @@ export class River {
     for (const list of [this.reaches, this.glades]) for (const r of list) for (let j = 0; j < r.n; j++) {
       const s = this.road.samples[r.i0 + j], fly = r.fly[j]; if (fly < 1.5) continue; const open: Shore = { side: r.side, gap: r.gap[j], level: r.level[j], fly };
       if (list !== this.glades) s.shore = open; else if (s.glade) s.gladeToo = open; else s.glade = open;
-      if (r.side > 0) { s.wallR = s.hw + fly; s.hR = 0; s.rockR = false; s.openR = true; } else { s.wallL = s.hw + fly; s.hL = 0; s.rockL = false; s.openL = true; }
+      // (measured from the highest edge within ten metres: on a hill of 14 % the nose of a pod stood over the lower border ahead of it)
+      const S = this.road.samples, i = r.i0 + j; let top = -1e9; for (let q = -5; q <= 5; q++) top = Math.max(top, edgeOf(S[Math.max(0, Math.min(S.length - 1, i + q))], r.side));
+      const rim = RIM_LOW + top - edgeOf(s, r.side) + (list === this.glades ? RIM.dry : RIM.wet) * wander(i / 7, 911 + r.side * 3) ** 1.6;
+      if (r.side > 0) { s.wallR = s.hw + fly; s.hR = rim; s.rockR = true; s.openR = true; } else { s.wallL = s.hw + fly; s.hL = rim; s.rockL = true; s.openL = true; }
     }
   }
 

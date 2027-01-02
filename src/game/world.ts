@@ -10,6 +10,7 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes, useCourseTones, courseSandTones } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { hasRiver } from './riverCourse';
 import { butte, landRim } from './landRim';
 import { isAlpine, landOfCourse, ownKit } from './canyon';
 import { wallDrifts } from './wallDrifts';
@@ -422,7 +423,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const P = pa.samples, n = P.length;
     for (const sd of [-1, 1]) {
       const si = sd > 0 ? 1 : 0, natural = (q: Sample) => q.surf > 0 && !q.lake && !q.gap && !(q.roof > 0);
-      const on = P.map(q => natural(q) && !!(sd > 0 ? q.rockR : q.rockL));
+      const on = P.map(q => natural(q) && !!(sd > 0 ? q.rockR : q.rockL) && !(sd > 0 ? q.openR : q.openL)); // (beside open land the row stands out at its end, not at the road)
       const dist = new Float32Array(n).fill(1e6); // samples to the nearest sample without rock border, along the path
       for (const dir of [1, -1]) { let d = 0; for (let k = 0, m = pa.closed ? 2 * n : n; k < m; k++) { const i = dir > 0 ? k % n : n - 1 - (k % n); d = on[i] ? d + 1 : 0; if ((k >= n || !pa.closed) && d < dist[i]) dist[i] = d; } }
       for (let i = 0; i < n; i++) {
@@ -2060,7 +2061,7 @@ function addLandRim(td: TrackData, gfx: GfxSettings, field: TerrainField, kit: R
 function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z: number) => number, kit: RockKit) {
   const forms = rockForms(kit.theme, 'stone', kit.quality), groundY = kit.ground;
   // (on its head a stone reaches as far, mirrored about its own x axis)
-  const rocks = borderRocks(td, (v, ang) => { const k = Math.round((v & 1 ? -ang : ang) / (Math.PI * 2) * REACH_DIRS); return forms[v >> 1].reach[((k % REACH_DIRS) + REACH_DIRS) % REACH_DIRS]; }, kit.variety);
+  const rocks = borderRocks(td, (v, ang) => { const k = Math.round((v & 1 ? -ang : ang) / (Math.PI * 2) * REACH_DIRS); return forms[v >> 1].reach[((k % REACH_DIRS) + REACH_DIRS) % REACH_DIRS]; }, kit.variety, hasRiver(td.def.id) ? standsAt(landPlaces(td)) : undefined);
   const keepBack = Math.min(1, gfx.detail), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
   let n = 0; const perches: Perch[] = [];
   for (const R of rocks) {
@@ -2088,6 +2089,8 @@ function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z
   return perches;
 }
 const clampRise = (v: number) => Math.max(-1.2, Math.min(1.2, v));
+/** does a boulder of radius `r` stand inside one of these buildings? */
+const standsAt = (list: readonly { x: number; z: number; r: number }[]) => (x: number, z: number, r: number) => list.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r * 0.85 + r * 0.7) ** 2);
 const TURN = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), OVER = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
 /** turned by `yaw`, on its head or not, leaning by `a` and `b` */
 const standing = (q: THREE.Quaternion, yaw: number, head: boolean, a = 0, b = 0) => { q.setFromEuler(new THREE.Euler(a, 0, b)).multiply(TURN.setFromAxisAngle(UP, yaw)); return head ? q.multiply(OVER) : q; };

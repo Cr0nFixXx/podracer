@@ -19,7 +19,7 @@ import { cutClean, insideCave } from '../../src/game/caveCut';
 import { backOff, dividesOf, pillarRings, pillarsOf, pushOut } from '../../src/game/caveWall';
 import { linesOf, SEEN, sightOf } from '../../src/game/courses/sight';
 import { landOf as riverLand } from '../../src/game/courses/tatooine';
-import { gladeOn, hasRiver, opened } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
+import { gladeOn, hasRiver, opened, RIM_LOW } from '../../src/game/riverCourse'; // (a river takes one bank for two fifths of the course: huts, boats and mushrooms stand elsewhere there)
 import { edgeOf, riverGeometry } from '../../src/game/river';
 import { overRiver } from '../../src/game/riverCourse';
 import { decksOf } from '../../src/game/decks';
@@ -3019,6 +3019,21 @@ function intoBorder(up: number): [number, number] {
   for (let f = 0; f < 6; f++) { p.pos.y = s.y + HOVER + up; stepPod(p, td, 1 / 60, f / 60, 1, false); }
   return [p.events.filter(e => e.type === 'wall').length, p.events.filter(e => e.type === 'field').length];
 }
+test('glades: where the open land ends stands rock, and a pod that flies into it crashes – no field that nobody sees', () => {
+  // (user, issue #39: „I want to be able to crash into the border“. Until 2027-01-02 the border of a glade and of a river had no height: the pod slid along it)
+  for (const id of ['jungle', 'canopy']) {
+    const td = trackOf(id), S = td.main.samples, R = td.river!, rocks = borderRocks(td).filter(q => q.path === 0 && !q.back); let tried = 0;
+    for (const r of [...R.reaches, ...R.glades]) for (const u of [0.3, 0.5, 0.7]) {
+      const j = Math.round(r.n * u), i = r.i0 + j, s = S[i], sd = r.side, w = sd > 0 ? s.wallR : s.wallL; if (r.fly[j] < 12) continue; tried++;
+      ok((sd > 0 ? s.rockR : s.rockL) && (sd > 0 ? s.hR : s.hL) >= RIM_LOW, `${id} ${i}: the open side has no rim`);
+      const lat = sd * (w - 1), x = s.x + s.rx * lat, z = s.z + s.rz * lat, y = frameAt(td.main, i, x, z).groundY + HOVER, p = racer(byId('aurora'), td, i, lat, y), hp = p.hpL + p.hpR;
+      p.invuln = 0; p.vel.set(s.rx * sd * 30, 0, s.rz * sd * 30); for (let f = 0; f < 6; f++) { p.pos.y = y; stepPod(p, td, 1 / 60, f / 60, 1, false); }
+      eq(p.events.filter(e => e.type === 'field').length, 0, `${id} ${i}: pushed back by a field:`); ok(p.events.some(e => e.type === 'wall') && p.hpL + p.hpR < hp, `${id} ${i}: no crash at the border`);
+      const bx = s.x + s.rx * sd * w, bz = s.z + s.rz * sd * w, gap = Math.min(...rocks.map(q => Math.hypot(q.x - bx, q.z - bz) - q.r)); ok(gap < 2.5, `${id} ${i}: the next boulder is ${gap.toFixed(1)} m away from where the pod is stopped`);
+    }
+    ok(tried >= 30, `${id}: only ${tried} places tried`);
+  }
+});
 test('open sections: a rock border is solid – a pod that flies above its top is only pushed back', () => {
   const [wallLow, fieldLow] = intoBorder(0), [wallHigh, fieldHigh] = intoBorder(9);
   ok(wallLow >= 1 && fieldLow === 0, `at hover height: ${wallLow} wall hits, ${fieldLow} field contacts – expected a wall hit`);

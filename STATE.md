@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-B_CLAUDE_9E` (bis 28.12.2026 `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`)
 
-**Last Successful Commit:** `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`
+**Last Successful Commit:** `948e518e851b121825a1aea25bf1eb66855db82d`
 
 **Remote:** `origin`
 
@@ -133,7 +133,9 @@ Sitzung 82. 2Q ist abgeschlossen: Die Station ist düsterer und keine Röhre meh
 
 1. **Vier Ansichten je Strecke:** 16 von 17 liegen auf der GPU-Sandbox unter `/root/bilder/abn`. `jungle` fehlt, dort ging bei drei parallelen Sitzungen der Speicher aus.
 2. **Eine Runde je Planet:** `/root/v82/laps.sh` fährt acht Strecken ganz, Ergebnis `/root/v82/lap_<Strecke>.txt`. Der Messlauf nennt dafür jetzt Runden, Kilometer und Totalschäden (`bench.ts`).
-3. Offen: Vergleichswerte, Speicherbudget, Doku.
+3. **Vergleichswerte:** 14 von 17 gleich, drei Tatooine-Strecken weichen gewollt ab (#33). Offen: Speicherbudget, Doku.
+
+Parallel **2OA**, Rückmeldung des Auftraggebers aus #39 („an die Begrenzungen crashen“): Am Ende der Lichtungen und am fernen Flussufer hielt ein unsichtbares Feld. Jetzt steht dort eine Felsreihe, der Racer prallt auf und nimmt Schaden (`riverCourse.ts` `mark`, `borderRocks.ts`). Betrifft Dschungelfluss-Sprint und Kronendach-Ring. Bilder fehlen noch.
 
 Gearbeitet wird in `/root/w80` auf beiden Render-Sandboxes, Quelle ist immer der Branch. Messskripte liegen auf der GPU-Sandbox in `/root/v80`, `/root/v81` und `/root/v82`.
 
@@ -157,6 +159,7 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 #### FILES
 
+- `src/game/riverCourse.ts`, `borderRocks.ts`, `world.ts`, `tools/ci/unit.ts`: sichtbare, feste Felsgrenze um Lichtungen und Flüsse, Test mit Aufprall (2OA, #39).
 - `src/game/bench.ts`, `tools/ci/unit.ts`: Der Messlauf nennt gefahrene Runden, Kilometer und Totalschäden (2S).
 - `src/game/courses/moonPlan.ts`, `moonHall.ts`, `moonSkin.ts` (neu), `tunnelShell.ts` (neu, aus `world.ts`), `world.ts`: Räume, Seitenschiffe, kaltes Licht (2Q, #60).
 - `src/game/prison.ts`: Hinweisschilder vor Gabelungen dürfen in breiten Hallen neben der Straße stehen.
@@ -230,6 +233,10 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-02T04:58Z | 2OA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2027-01-02T04:57Z | 2OA | `THIS` | ONLY= `glades:` und `open sections` | PASS | 30 und mehr Stellen je Strecke: Aufprall mit Schaden, kein Feld, Fels höchstens 2,5 m entfernt. |
+| 2027-01-02T04:55Z | 2S | `948e518e851b121825a1aea25bf1eb66855db82d` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 522 Modultests, HTTP 200. |
+| 2027-01-02T04:47Z | 2S | `948e518e851b121825a1aea25bf1eb66855db82d` | Streckenwerte gegen die Tabelle in PLAN.PART2.md | PASS | 14 von 17 gleich. Abweichend nur die Tunnel von `boonta`, `mosespa`, `dunepass` und die offenen Flächen der letzten beiden, Folge des gewünschten Umbaus (#33). |
 | 2027-01-02T04:04Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0, 522 Modultests, HTTP 200. |
 | 2027-01-02T04:14Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | `mess3.sh`: Oovo-IV-Gefängnis, 20 s, „Hoch“, `f562377` und neu im Wechsel, je zwei Läufe (GPU-Sandbox) | PASS | 25,0 und 23,8 Bilder/s, vorher 26,1 und 23,6. 0 Meldungen, 0 späte Shader, gleicher Zielpunkt. |
 | 2027-01-02T03:50Z | 2Q | `c428d58d22cb73a30f2dc4a8f407d8f0a6e61765` | Modultests `halls:`, `aisles:`, `Oovo IV:`, `lunar:`, `prison:`, `materials:`, `night materials` | PASS | 15 Tests, darunter der neue zu den Seitenschiffen. |
@@ -290,7 +297,8 @@ Laufen seit dem 29.12.2026 nur noch über [GitHub-Issues](https://github.com/Cr0
 
 ## COMMITS
 
-- **`THIS`:** 2S: Messlauf nennt den gefahrenen Weg, Stationsbericht mit Vergleichsbild.
+- **`THIS`:** 2OA: Felsgrenze statt unsichtbarem Feld an Lichtungen und Flüssen (Issue #39, Zwischenstand).
+- **`948e518e851b121825a1aea25bf1eb66855db82d`:** 2S: Messlauf nennt den gefahrenen Weg, Stationsbericht mit Vergleichsbild.
 - **`c428d58d22cb73a30f2dc4a8f407d8f0a6e61765`:** 2Q: Station düsterer, Hallen öffnen sich zu Schächten, Tunnel mit Seitenschiffen (Issue #60).
 - **`f562377`:** 2Q: Sichtprüfung in den Hallen, Kopien in Feldern, schlanke Bolzen.
 - **`b816fe1`, `02e3e4d`, `01d26b9`:** 2Q, 2S: Sitzung 78, Hallen der Station, Malastare und Mustafar als eigene Schluchten.

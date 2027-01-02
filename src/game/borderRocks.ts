@@ -45,7 +45,7 @@ export type RockReach = (variant: number, ang: number) => number;
 const hash = (str: string) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 /** `variety` keeps equal rocks that are turned alike apart; the world builder shares it with the stones lying in the land */
-export function borderRocks(td: TrackData, reach: RockReach = () => 1, variety = new Variety(ROCK_VARIANTS)): BorderRock[] {
+export function borderRocks(td: TrackData, reach: RockReach = () => 1, variety = new Variety(ROCK_VARIANTS), /** something stands there already (asked beside open land only: a house at the far bank is a border of its own) */ taken: (x: number, z: number, r: number) => boolean = () => false): BorderRock[] {
   const out: BorderRock[] = []; let runNo = 0;
   for (const path of td.paths) {
     const S = path.samples, n = S.length;
@@ -85,7 +85,7 @@ export function borderRocks(td: TrackData, reach: RockReach = () => 1, variety =
           const j0 = Math.round(idx), W = Math.ceil(r / DS) + 3; let worst = -1e9;
           for (let k = -W; k <= W; k++) {
             const j = path.closed ? ((j0 + k) % n + n) % n : j0 + k; if (j < 0 || j >= n) continue;
-            const q = S[j], along = (x - q.x) * q.tx + (z - q.z) * q.tz; if (Math.abs(along) >= r || (side > 0 ? q.openR : q.openL)) continue; // (a fork mouth has no line)
+            const q = S[j], along = (x - q.x) * q.tx + (z - q.z) * q.tz; if (Math.abs(along) >= r || ((side > 0 ? q.openR : q.openL) && !flag(q))) continue; // (a fork mouth has no line, the end of open land has one)
             const lat = side * ((x - q.x) * q.rx + (z - q.z) * q.rz);
             worst = Math.max(worst, (side > 0 ? q.wallR : q.wallL) - (lat - Math.sqrt(r * r - along * along)));
           }
@@ -109,6 +109,7 @@ export function borderRocks(td: TrackData, reach: RockReach = () => 1, variety =
             if (pass === 3 || d - ROCK_PROTRUDE > r * 0.6 + 0.5) return;
             off += d - ROCK_PROTRUDE + 0.05;
           }
+          { const q = S[Math.max(0, Math.min(n - 1, Math.round(p.idx)))]; if ((side > 0 ? q.openR : q.openL) && taken(p.x + p.ox * off, p.z + p.oz * off, r)) return; }
           out.push({ path: path.id, run: runNo, side, at: p.idx, x: p.x + p.ox * off, z: p.z + p.oz * off, lat: p.wall + off, off, ox: p.ox, oz: p.oz, r, top, yaw, variant, back });
         };
         // The row: every rock overlaps the one before it. A rock is as tall as the border AT THE PLACE WHERE IT ENDS UP: its size sets
