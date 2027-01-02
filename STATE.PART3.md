@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 ## TASK DESCRIPTION
 
-**Session Number:** 43
+**Session Number:** 44
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -129,7 +129,10 @@ Part of the Skill: arena-wa-state. Statusdatei von Teil 3. `STATE.md` gehört Te
 
 **Step:** 3ZZV
 
-**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV (`61ef6cd`), zweiter Anlauf nach `bb83d9e`. Die GPU-Hälfte ist BESTANDEN (Modultests 5 bis 8, drei Builds, Netz). Die CPU-Hälfte (Modultests 1 bis 4, `tsc`, Audit, Strecken) ist offen: Die CPU-Maschine nahm ab 17:06 keine SSH-Verbindung mehr an (fremde Last 24 bis 26). Alle fünf zuvor roten Tests sind einzeln grün. Nach `61ef6cd` nur Bilder und Dokumente geändert, kein Code.
+**Status:** `PENDING_CHECKS` für 3ZZU und 3ZZV. `61ef6cd` ist bis auf einen Test grün: Die GPU-Hälfte ist bestanden, die CPU-Hälfte (fertig um 17:56) hat einen roten Test, `Varianten: a chosen flap …`, auf beiden Maschinen gleich. Die Regel im Test war veraltet, sie ist in `THIS` angepasst. Nachzuprüfen ist nur dieser Anteil (`gates2.sh <SHA> 2 2 8`).
+
+- **Sitzung 44, FAIL von `61ef6cd`:** `halo/1, flap 4: "halo_blatt"`. Die innere Segelreihe des Halo behält seit `61ef6cd` beim Klappentausch absichtlich ihre Form (Feld `own`), der Test verlangte noch für jede Klappe ein Ersatzteil. Jetzt gilt dort dieselbe Regel wie für Ruder (`unitPods.ts`), am Spiel ist nichts geändert.
+- **Sitzung 44, Umgebung:** `.git` fehlte erneut, lokale Dateien unverändert auf `01cf535`. Vom Remote geholt. `sshpass` ließ sich wieder installieren.
 
 - **Sitzung 43, FAIL von `bb83d9e`:** fünf Tests rot, alle an Tarn und Halo, Builds und die übrigen 636 grün. `Karosserie` (14 statt höchstens 13 Bleche, dazu kannte der Test nur eine Haut), `Lyss Halo-9` (erhabene Streifen auf den Ringsegmenten, 9 mm), `Klappen: one from the shelf` (180.352 Dreiecke, weil auch die innere Segelreihe ersetzt wurde), `Anbauteile` (Düsenverkleidung 7 rückte in den Klappenkranz, weil die Ruder am Düsenhals standen) und `Beschriftung` (Name auf einem Nietband). Behoben im Bauplan, neues Feld `own` an einer Klappe, zwei Testregeln um Ring plus Nadel erweitert.
 - **Sitzung 43, Falle:** Ruder dürfen nicht bis an den Düsenhals reichen (Tarn: hinten höchstens z -2,30 bei Triebwerksende -2,60), sonst weichen wählbare Düsen nach hinten aus. Und sie müssen steiler als 45 Grad stehen, sonst zählen sie als Höhenruder.
@@ -467,8 +470,10 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 02.01. 18:20 | 3ZZU, 3ZZV | `THIS` | Testanteil 3 von 8 (`gates2.sh <SHA> 2 2 8`) | PENDING | der einzige Anteil, der an `61ef6cd` rot war |
+| 02.01. 18:18 | 3ZZU, 3ZZV | Arbeitsstand | `gezielt.sh "Varianten: a chosen flap"` | PASS | alle 26 Racer, drei Klappenformen |
 | 02.01. 17:14 | 3ZZU, 3ZZV | `61ef6cd` | GPU-Hälfte von `gates2.sh` (Modultests 5 bis 8, `harness`, `web`, `build`, Netz) | PASS | HAELFTE BESTANDEN, 327 Prüfungen |
-| 02.01. 16:59 | 3ZZU, 3ZZV | `61ef6cd` | CPU-Hälfte von `gates2.sh` (Modultests 1 bis 4, `tsc`, Audit, Strecken, Netz) | PENDING | Maschine nicht erreichbar. Ersatzlauf auf der GPU-Maschine gestartet, Ergebnis dort in `/tmp/halb_61ef6cd.txt` |
+| 02.01. 17:56 | 3ZZU, 3ZZV | `61ef6cd` | CPU-Hälfte von `gates2.sh` (Modultests 1 bis 4, `tsc`, Audit, Strecken, Netz), auf beiden Maschinen | FAIL | ein Test: `Varianten: a chosen flap …` (`halo/1, flap 4`). Die übrigen 323 Prüfungen, `tsc`, Audit, Strecken und Netz grün |
 | 02.01. 16:58 | 3ZZU, 3ZZV | Arbeitsstand | Audit, `tsc`, alle zuvor roten Gruppen, dazu Lager, servos, refit, Ohne Karosserie, Fernstufe | PASS | keine Ausnahme |
 | 02.01. 16:30 | 3ZZU, 3ZZV | `bb83d9e` | alle Teile von `gates.sh`, verteilt (`gates2.sh`) | FAIL | fünf Tests, siehe CURRENT STEP. Audit aller Racer, Strecken, Netz, `tsc` und Builds grün |
 | 02.01. 16:23 | 3ZZU, 3ZZV | Arbeitsstand | Audit Tarn und Halo, `tsc`, Bilder (Werk, offen, nackt, „Hoch“, Gegner, Klassik) | PASS | erste Läufe FAIL in `Düsen`, `nozzle` und `Eigene Bauart` und bei den Dreiecken, alle behoben. Wiederholung der Gruppen am Speicher abgebrochen |
@@ -722,7 +727,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- `THIS` Stand der Pflichtprüfung für `61ef6cd`, Hangar- und Berichtsbilder neu
+- `THIS` 3ZZV: Testregel für Klappen, die ihre Form behalten, `61ef6cd` nicht bestanden (ein Test)
+- `979569f` Stand der Pflichtprüfung für `61ef6cd`, Hangar- und Berichtsbilder neu
 - `61ef6cd` 3ZZU, 3ZZV: Ruder, Schild und Bleche des Tarn, innere Segel des Halo behalten ihre Form, `bb83d9e` nicht bestanden
 - `bb83d9e` 3ZZU, 3ZZV: Tarn Cyclone und Halo-9 neu, alte Entwürfe als „Klassik“, Bildrate der drei Racer davor
 - `892febf` Quittung für `9ae33a6`, Hangar- und Berichtsbilder neu

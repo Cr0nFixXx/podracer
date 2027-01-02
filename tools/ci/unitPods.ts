@@ -1067,7 +1067,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const box = new THREE.Box3(), s = new THREE.Vector3(), t = new THREE.Vector3();
     for (const { id } of PODS) for (const v of [1, 2, 3]) {
       const W = worn(id, ''), A = worn(id, `0000${v}`), plan = cellOf(id)!, now = cellOf(withTrim(id, `0000${v}`))!; eq(now.flaps.length, plan.flaps.length, `${id}/${v} flaps:`);
-      plan.flaps.forEach((k, i) => { const n = now.flaps[i]; eq([n.at, n.gain, n.dir, n.drive ?? '', n.lag ?? 0], [k.at, k.gain, k.dir, k.drive ?? '', k.lag ?? 0], `${id}/${v}, flap ${i}:`); ok(k.drive ? n === k : Array.isArray(n.cast) && hasCast(n.cast[0]), `${id}/${v}, flap ${i}: ${JSON.stringify(n.cast)}`); });
+      plan.flaps.forEach((k, i) => { const n = now.flaps[i]; eq([n.at, n.gain, n.dir, n.drive ?? '', n.lag ?? 0], [k.at, k.gain, k.dir, k.drive ?? '', k.lag ?? 0], `${id}/${v}, flap ${i}:`); ok(k.drive || k.own ? n === k : Array.isArray(n.cast) && hasCast(n.cast[0]), `${id}/${v}, flap ${i}: ${JSON.stringify(n.cast)}`); });
       A.banks.forEach((b, bi) => b.engines.forEach((e, ei) => e.flaps.forEach((f, fi) => {
         const was = W.banks[bi].engines[ei].flaps[fi]; ok(f.hinge.distanceTo(was.hinge) < 0.03, `${id}/${v}: hinge moved by ${f.hinge.distanceTo(was.hinge).toFixed(3)} m`); f.geo.computeBoundingBox(); was.geo.computeBoundingBox();
         for (const p of f.geo.attributes.position.array) if (!Number.isFinite(p)) { ok(false, `${id}/${v}: no number in a flap`); break; }
