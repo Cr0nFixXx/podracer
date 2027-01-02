@@ -11,7 +11,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `arena-dev-Part2-A_CLAUDE_9D`
 
-**Last Successful Commit:** `db063fedd3e370b47597a10e063ebdb18a660f33`
+**Last Successful Commit:** `0a485a712246e07342b7100e0f5bc1078370559a`
 
 **Remote:** `origin`
 
@@ -140,17 +140,17 @@ Part of the Skill: arena-wa-state
    - [x] *2NX: Basaltklamm: Säulenreihen in den langen Wänden von Magma-Inferno und Aschefall-Sprint*
    - [x] *2LZF: Heulerschlucht: Weitsprung über 118 m ohne verlorenen Tunnel oder Nebenweg*
    - [x] *2QE: Henker-Sprint: Lampenschein in der Grube, Lichtflecken auf Malastare sichtbar*
-   - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, Urteil in Issue #67 steht aus)*
+   - [x] *2QF: Oovo-IV-Gefängnis: zwei Drittel der Runde führen durch die Station (Rückmeldung in Issue #60, „weiter“ am 02.01.2027 in Issue #67)*
    - [x] *2NZA: Mustafar: Kühlstollen aus Basaltplatten, Vulkane mit abgerutschter Flanke und Nebenschlot*
-   - [x] *2QH: Oovo-IV-Gefängnis: Zellenschlucht statt Gitterröhren, Gittergalerien statt Gewölbegängen (Rückmeldung in Issue #67, Urteil steht aus)*
-   - [x] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe (Rückmeldung in Issue #67, Urteil steht aus)*
+   - [x] *2QH: Oovo-IV-Gefängnis: Zellenschlucht statt Gitterröhren, Gittergalerien statt Gewölbegängen („weiter“ am 02.01.2027 in Issue #67)*
+   - [x] *2QG: Oovo-IV-Gefängnis: Hallen dunkel und nach oben offen, Zellenschächte statt Gewölbe („weiter“ am 02.01.2027 in Issue #67)*
    - [x] *2RD: Prismen-Ring: Quarzsäulen mit Fugen, Bruchköpfen und Schnee statt glatter Prismen*
    - [x] *2LZG: Ando Prime und Ilum: Eis aus gefalteten Lagen und Klüften statt weicher Wolken, Eisrelief auf den Gletscherwänden*
    - [x] *2MX: Methan-Derby: vier große Orte an 36 Stellen für die leeren Abschnitte, Schlammwände ohne Kästen*
    - [x] *2PE: Hufeisenriff-Sprint: Riffsteg bringt 2,3 statt 1,8 s*
    - [x] *2PF: Aquilaris, beide Strecken: fünf große Orte aus Blender an 32 Stellen für die leeren Abschnitte, freie Sicht davor*
    - [x] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
-   - [ ] *2PH: Aquilaris: Schluchtwände in Gesteinsbänken statt glatter Flächen*
+   - [x] *2PH: Aquilaris: Schluchtwände in Gesteinsbänken statt glatter Flächen*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -216,7 +216,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2PH
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 **2PH:** Sitzung 73 (Agent 9D). Die Schluchtwände beider Aquilaris-Strecken waren glatt geschwollene Flächen und sahen neben Wasserfällen wie Kissen aus. Jetzt liegen sie in Bänken von rund zwei Metern mit Klüften (`reefWall.ts`), die Wand hat 47 statt 23 Reihen. Sie weicht nur von der Bahn zurück, auf Flughöhe um weniger als 0,9 m. Kollision unverändert. Bildzeit in Einzelläufen 0 bis 3 ms mehr.
 
@@ -326,9 +326,9 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
-**Jetzt:** Pflichtprüfung des veröffentlichten Commits abwarten: `/root/bin/s73/gates.sh <SHA>` auf der CPU-Sandbox, Ergebnis `/root/gates73.txt`. Bei Grün 2PH abhaken. Danach Issues lesen (#67, #39, #43 warten auf das Urteil des Auftraggebers), dann die Schwachstellen in der Reihenfolge von [TODO.md](TODO.md), beginnend mit einer neuen Durchsicht aller 17 Strecken. Erst danach 4F oder 4G.
+**Jetzt:** Issues lesen (#39 und #43 warten auf das Urteil des Auftraggebers, #67 ist mit „weiter“ beantwortet). Dann die 22 Shader suchen, die am Küstenlauf erst während der Fahrt entstehen (längstes Bild 0,7 s): `/root/bin/s73/runde73.sh aquilaris 125` auf der GPU-Sandbox, dazu `tools/harness/ruck.js`. Danach eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md). Erst danach 4F oder 4G.
 
-0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #67 (Gefängnisstrecke durch die Station, 2QF), #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
+0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
 2. **4F, Splitscreen und Online**, oder **4G, Fahrdaten im HUD** ([PLAN.PART4.md](PLAN.PART4.md)).
 3. **Kleine Reste** in [TODO.md](TODO.md). „Weniger verschiedene Shader“ ist gemessen und verworfen (4CI). Von 4B sind drei Strecken über 1.500 Aufrufen je Bild offen (Kronendach-Ring, Oovo-IV-Gefängnis, Heulerschlucht), nächster Kandidat ist der Felsrand (`landRim`).
 1. **Mehrere Sitzungen als 9D sind möglich.** Vor jedem Push `git fetch`, dann zusammenführen. Auf den Sandboxes eigener Klon und eigene Ports je Sitzung (`/root/s<Nummer>`, `RENDER.STATE.md`). 2OJ von Sitzung 67 ist abgenommen, `baroonda.py` ist frei.
@@ -496,6 +496,7 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### COMPLETED STEPS
 
+- **2PH:** Schluchtwände auf Aquilaris in Gesteinsbänken. Beleg: Pflichtprüfungen und ganze Runde auf `0a485a712246e07342b7100e0f5bc1078370559a`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
 - **2PF, 2PG:** Fünf große Orte an 32 Stellen auf Aquilaris, eigene Hindernistore, gebankter Riffkalk. Dazu ganze Runde im Gefängnis belegt (2QH). Beleg: Pflichtprüfungen auf `db063fedd3e370b47597a10e063ebdb18a660f33`, [Bericht](docs/verlauf/2027-01-02-aquilaris-grosse-orte.md).
 - **2QH, 2NZA** (dazu 2QG, 2RD, 2LZG, 2MX): Gefängnis ohne Röhren, Kühlstollen und Vulkane. Beleg: Pflichtprüfungen auf `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5`, [Bericht 2QH](docs/verlauf/2027-01-02-zellenschlucht.md), [Bericht 2NZA](docs/verlauf/2027-01-02-kuehlstollen-vulkane.md).
 - **2QF:** Gefängnisstrecke führt zu 66,9 % durch die Station. Beleg: Pflichtprüfungen, ganze Runde und Splitscreen auf `1864437db4cee10da7bfa5f96492f2e492d8ddc7`, [Bericht](docs/verlauf/2027-01-01-station-innen.md).
@@ -566,7 +567,10 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2027-01-02T06:28Z | 2PH | `THIS` | `s73/gates.sh` auf der CPU-Sandbox | PENDING | Startet nach dem Push. |
+| 2027-01-02T06:39Z | 2PH | `0f4caf21a77ac705ed0c40cbf56f8152ebbc4cb5` | `runde.mjs aquilaris 125` auf dem alten Bau zum Vergleich (GPU-Sandbox) | PASS | 90,8 s, 22 Pipelines während der Fahrt, längstes Bild 733 ms, 22,6 Bilder/s: Der Ruckler ist älter als 2PF. |
+| 2027-01-02T06:33Z | 2PF, 2PG, 2PH | `0a485a712246e07342b7100e0f5bc1078370559a` | `s73/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 612 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
+| 2027-01-02T06:32Z | 2PF, 2PG, 2PH | `0a485a712246e07342b7100e0f5bc1078370559a` | `runde.mjs aquilaris 125 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 88,9 s, keine Meldung, 21,6 Bilder/s. 22 Pipelines während der Fahrt, längstes Bild 767 ms. |
+| 2027-01-02T06:25Z | 2PF, 2PG, 2PH | `0a485a712246e07342b7100e0f5bc1078370559a` | `npm run build` im Arbeitsordner | PASS | 201 Dateien, 95,0 MiB, größte 4,0 MiB. |
 | 2027-01-02T06:23Z | 2PH | Arbeitsbaum | Wände alt gegen neu an vier Stellen, Ultra, 720p, je ein Lauf (GPU-Sandbox) | PASS | 42,5 → 43,8, 39,4 → 42,4, 55,2 → 54,6, 45,0 → 44,8 ms, Bilder angesehen. |
 | 2027-01-02T06:23Z | 2PF, 2PG | `db063fedd3e370b47597a10e063ebdb18a660f33` | `s73/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 611 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T06:03Z | 2PF | Arbeitsbaum | `wechsel73.sh`: Bildzeit mit und ohne die neuen Orte, viermal im Wechsel, Ultra, 720p (GPU-Sandbox) | PASS | Küstenlauf 51,0 → 51,1, 47,1 → 46,9, 44,1 → 45,1, 41,2 → 41,2 ms. Hufeisenriff 65,4 → 66,0, 43,8 → 43,7, 60,6 → 61,7, 56,6 → 56,7, 59,6 → 60,6 ms. Einzelläufe alt gegen neu schwankten durch fremde Last um bis zu 31 ms. |
@@ -914,7 +918,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 2PH: Schluchtwände auf Aquilaris in Gesteinsbänken.
+- **`THIS`:** 2PH: Quittung, Urteil zu Issue #67 (nur Dokumente).
+- **`0a485a712246e07342b7100e0f5bc1078370559a`:** 2PH: Schluchtwände auf Aquilaris in Gesteinsbänken.
 - `549f8953d108eb43174eb1faa9e7ca7deb93a532`: 2PF, 2PG: Quittung (nur Dokumente).
 - **`db063fedd3e370b47597a10e063ebdb18a660f33`:** 2PF, 2PG: große Orte, eigene Tore und gebankter Riffkalk auf Aquilaris; `runde.mjs` mit richtigem Zeitlimit, ganze Runde im Gefängnis belegt.
 - `853c4441fdecd7daad7fb9a43eff72993d68f90e`: 2QH: Stand der ganzen Runde im fertigen Spiel nachgetragen (nur Dokumente).

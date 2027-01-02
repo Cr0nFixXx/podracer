@@ -59,9 +59,11 @@ Riffwand und Tore sind darin auf beiden Seiten enthalten. Für sie gibt es nur E
 - **Modultests:** drei neue. Jeder Ort ragt mindestens 14 m über die Bahn, keiner erreicht eine Fahrbahn, keine Klippe steht davor, höchstens 800 m offene Strecke ohne Wahrzeichen. Die Läden bleiben in ihrer Bucht, nichts am Tor hängt tiefer als am alten.
 - **Pflichtprüfungen:** Tabelle CHECKS in [STATE.md](../../STATE.md).
 - **Gesehen (GPU-Sandbox, Ultra):** rund 40 Blicke am Tag und sechs bei Nacht. Die Lichtreuse leuchtet nachts, nichts überstrahlt.
-- **Nicht geprüft:** Sturm, Splitscreen und eine ganze Runde auf Aquilaris. Geflogen ist es noch kein Mensch.
+- **Ganze Runde am Küstenlauf** im fertigen Spiel mit Autopilot: 88,9 s, keine Meldung, 21,6 Bilder/s im Mittel (alter Stand 22,6, je ein Lauf). 22 Shader entstehen erst während der Fahrt, das längste Bild steht 767 ms. Im alten Stand war es genauso (22 und 733 ms).
+- **Nicht geprüft:** Sturm, Splitscreen und eine ganze Runde am Hufeisenriff. Geflogen ist es noch kein Mensch.
 
 ## Offen
 
 1. Die Physik kennt die neuen Orte nicht, sie stehen außerhalb der Streckengrenze. Beim freien Land (Issue #39) brauchen sie Körper.
-2. Das allgemeine Plattentor steht noch auf den übrigen Welten mit Hindernistor.
+2. Die 22 späten Shader am Küstenlauf, siehe [TODO](../../TODO.md).
+3. Das allgemeine Plattentor steht noch auf den übrigen Welten mit Hindernistor.
