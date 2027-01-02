@@ -111,6 +111,7 @@ export function switchTests({ test, ok, eq }: Bench) {
     eq(setters, [], 'nobody in the game sets HEAT.mode (3D-3-5 decides):');
     ok(/if\(qs\.get\('heat'\)\)HEAT\.mode=qs\.get\('heat'\)==='1'\?1:0;/.test(strip('tools/harness/game.ts')), 'the harness takes heat=0|1');
     ok(strip('tools/harness/game.ts').includes("if(qs.get('hz'))") && strip('tools/harness/game.ts').includes("heatHaze=+qs.get('hz')!;"), 'and hz=<n> (gfx.heatHaze; 0 keeps the strength exactly 0)');
+    ok(strip('tools/harness/game.ts').includes('(globalThisas{__HEAT?:unknown}).__HEAT=HEAT;'), 'and hands the field out as globalThis.__HEAT (the A1 probe reads mode and slots from it; found by mutation W04 in the first run of mut3d33b.py)');
     eq(HEAT.mode, 0, 'the default of the game field is 0 (the old haze):');
     const heat = strip('src/game/render/heat.ts');
     ok(heat.includes('this.camPos.onRenderUpdate(()=>{this.tick();});'), 'heat.ts: the hook is set in the constructor, on camPos, as a render update');

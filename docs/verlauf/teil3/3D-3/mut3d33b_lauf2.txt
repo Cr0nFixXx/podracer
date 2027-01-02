@@ -1,0 +1,5 @@
+# 3D-3-3b, Mutationen, Lauf 2 (Sitzung 27, 49. Fortsetzung, CPU-Rechner): die Luecke aus Lauf 1 (W04 ueberlebte) ist mit einer neuen Pruefung in tools/ci/podsSwitch.ts geschlossen
+# (das Harness gibt das Feld als globalThis.__HEAT heraus). Aufruf: ONLYM=W04 python3 docs/verlauf/teil3/3D-3/mut3d33b.py (eine Schale, im Baum)
+[0] Basis: exit 0 | All 26 unit checks passed.
+[0] ERKANNT   W04 Feld nicht herausgegeben | 1 unit check(s) FAILED, 25 passed.
+[0] FERTIG: 1 von 1 erkannt; nicht erkannt: []

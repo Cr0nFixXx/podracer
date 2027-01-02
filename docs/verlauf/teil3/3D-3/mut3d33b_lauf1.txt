@@ -1,0 +1,37 @@
+[0] Basis: exit 0 | All 26 unit checks passed.
+[0] ERKANNT   H01 Haken schreibt nichts | 2 unit check(s) FAILED, 24 passed.
+[0] ERKANNT   H04 bind: Uhr und Staerke vertauscht | 3 unit check(s) FAILED, 23 passed.
+[0] ERKANNT   H07 tick: Stempel und Staerke vertauscht | 4 unit check(s) FAILED, 22 passed.
+[0] ERKANNT   H10 tick: Staerke immer 1 | 4 unit check(s) FAILED, 22 passed.
+[0] ERKANNT   G02 bind mit falscher Uhr | 2 unit check(s) FAILED, 24 passed.
+[0] ERKANNT   G05 Schalter ohne Modus | 1 unit check(s) FAILED, 25 passed.
+[0] ERKANNT   G08 Schalter ohne Linse | 1 unit check(s) FAILED, 25 passed.
+[0] ERKANNT   G11 Shader ohne Seitenverhaeltnis | 1 unit check(s) FAILED, 25 passed.
+[0] ERKANNT   G14 HEAT.mode ein zweites Mal gelesen | 1 unit check(s) FAILED, 25 passed.
+[0] ERKANNT   W03 hz= ignoriert | 1 unit check(s) FAILED, 25 passed.
+[0] ERKANNT   S02 Game.ts kennt HEAT | 3 unit check(s) FAILED, 23 passed.
+[0] FERTIG: 11 von 11 erkannt; nicht erkannt: []
+[1] Basis: exit 0 | All 26 unit checks passed.
+[1] ERKANNT   H02 Haken gibt den Wert zurueck (ersetzt das Uniform) | 2 unit check(s) FAILED, 24 passed.
+[1] ERKANNT   H05 bind: Kamera nicht gemerkt | 3 unit check(s) FAILED, 23 passed.
+[1] ERKANNT   H08 tick: Stempel um 1 verschoben | 4 unit check(s) FAILED, 22 passed.
+[1] ERKANNT   H11 Vorgabe-Modus 1 | 4 unit check(s) FAILED, 22 passed.
+[1] ERKANNT   G03 bind mit Staerke 1 | 2 unit check(s) FAILED, 24 passed.
+[1] ERKANNT   G06 Schalter ohne Tiefe | 1 unit check(s) FAILED, 25 passed.
+[1] ERKANNT   G09 Shader mit falscher Zeit | 1 unit check(s) FAILED, 25 passed.
+[1] ERKANNT   G12 alter Block abgeschaltet | 1 unit check(s) FAILED, 25 passed.
+[1] ERKANNT   W01 heat= ignoriert | 1 unit check(s) FAILED, 25 passed.
+[1] UEBERLEBT W04 Feld nicht herausgegeben | All 26 unit checks passed.
+[1] FERTIG: 9 von 10 erkannt; nicht erkannt: ['W04 Feld nicht herausgegeben']
+[2] Basis: exit 0 | All 26 unit checks passed.
+[2] ERKANNT   H03 Haken je Bild statt je Durchgang | 2 unit check(s) FAILED, 24 passed.
+[2] ERKANNT   H06 tick ohne Schutz fuer ungebunden | 2 unit check(s) FAILED, 24 passed.
+[2] ERKANNT   H09 tick meldet immer 0 | 3 unit check(s) FAILED, 23 passed.
+[2] ERKANNT   G01 bind auch ohne Linse | 2 unit check(s) FAILED, 24 passed.
+[2] ERKANNT   G04 bind mit fremder Kamera | 2 unit check(s) FAILED, 24 passed.
+[2] ERKANNT   G07 Schalter umgekehrt | 1 unit check(s) FAILED, 25 passed.
+[2] ERKANNT   G10 Shader: uv und Bild vertauscht | 1 unit check(s) FAILED, 25 passed.
+[2] ERKANNT   G13 alter Block veraendert (Staerke) | 2 unit check(s) FAILED, 24 passed.
+[2] ERKANNT   W02 heat=0 gilt als 1 | 1 unit check(s) FAILED, 25 passed.
+[2] ERKANNT   S01 Game.ts setzt den Modus | 3 unit check(s) FAILED, 23 passed.
+[2] FERTIG: 10 von 10 erkannt; nicht erkannt: []
