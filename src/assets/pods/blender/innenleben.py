@@ -516,3 +516,12 @@ def _(b):
             b.flasche(s * 128, 0.95, 0.28), b.flasche(s * 128, 0.02, 0.28)
         b.stell(s * 20, -2.48), b.stell(s * 92, -2.48), b.stell(s * 128, -2.48), b.stell(s * 164, -2.48)
         b.ring(-2.62, 6 if s > 0 else -174, 174 if s > 0 else -6, 9)
+
+
+@innen('bastion', [bastion_kern, bastion_technik], [f for n, f in B_PARTS.items() if n.startswith('bastion_') and not any(w in n for w in ('_kern', '_technik', 'tor', 'lenk', 'ruder'))], lambda a, z: 1.060 if z > -2.72 else 1.120)
+def _(b):
+    """Pumps, bottles and ignition on the shafts beside the valleys."""
+    for a in (24, 66, 114, 156, 204, 246, 294, 336)[:8 if Q else 4]:
+        b.flasche(a, -0.66, 0.30)
+    for a in (30, 150, 210, 330)[:4 if Q else 2]:
+        b.hydraulik(a, 1.84, 1), b.zuendung(a, 0.62, 61 + a)

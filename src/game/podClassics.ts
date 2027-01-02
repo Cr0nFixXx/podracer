@@ -1,9 +1,10 @@
 // Older designs that stay as a look to choose beside the rework (plan step 3ZH, issue 32): the round, closed bodies of the racers before they got an architecture
 // of their own. Taken over unchanged from the state before 7b8e256. Stiletto, Boreas and Starling followed with block B (3ZJ), Vanta, CODEX, GPT-01
-// and VORTEX-09 with block C, Khepra with block D. Material-free, runs in the node audit.
+// and VORTEX-09 with block C, Khepra and Bastion with block D. Material-free, runs in the node audit.
 import { ALLOY, Cell, clamp01, ductOn, lipOn, mixN, panelOf, pipeOn, ringOn, soft, underOf, wing, type Feat, type Field, type Klappe } from './forge';
 import { M4, cyl, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
 import { Bau, D, GAP, HALF, PI, SIDES, TAU, V, bulkhead, casing, coreHive, coreRadiator, coreStages, coreSwirl, coreVessel, electrode, fanOf, four, horn, inner, keel, kitPoints, rails, towLug, type CellPlan } from './podCellShop';
+import { coreHoist, nose, vent } from './podCells2';
 import type { EngineSpec } from './podParts';
 
 const { abs, cos, max, min, pow, sin } = Math;
@@ -174,7 +175,27 @@ export const CLASSICS: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints({ L: 5.93, R: 1.27 } as EngineSpec, { open: 0.89, throat: 0.66, tip: 0.51, mouth: 1.18, mouthZ: 2.92, ri: 1.0, spike: 3.21, zA: -1.53, zB: z0 - 0.07, r: 1.16, spineA: 1.95, spineB: 2.7, spineY: 1.25, tailZ: -1.45, tailY: 1.1, side: 1.55, bottom: 1.38 }) };
     } };
   },
-  // ---------------------------------------------------------------- Khepra S6: a beetle that rolls up. Three armour rings span the whole back and rise one behind the other, two horns guard the mouth
+  // ---------------------------------------------------------------- Bastion R-4: an ore ferry with walls. Three barn doors, ten centimetres thick, swing out on chains and rams
+  bastion: () => {
+    const C = new Cell([[-4.07, 1.0, 1.0, 3], [-3.4, 1.14, 1.14, 4.5], [-2.4, 1.2, 1.2, 6], [0, 1.23, 1.23, 7], [2.2, 1.23, 1.25, 7], [3.4, 1.21, 1.24, 6.5], [4.07, 1.17, 1.2, 6]]);
+    const z0 = -1.22, z1 = 1.74, h = 36 * D, flaps = [HALF, 0, -HALF].map((at, i): Klappe => ({ at, half: h, z0, z1, dir: -1, gain: [0.82, 0.6, 0.4][i], th: 0.1, inside: 'waben', paint: i === 1 ? [3, 1] : [1, 3], rams: [-0.5, 0.5], foot: 0.46, lug: 1.55, bar: 0.052, band: 0.16, feat: [{ k: 'raise', x0: 0.05, x1: 0.47, y0: 0.1, y1: 0.93, d: 0.016 }, { k: 'raise', x0: 0.53, x1: 0.95, y0: 0.1, y1: 0.93, d: 0.016 }] }));
+    return { skin: C, flaps, core: 0.98, build: b => {
+      b.put('steel', lipOn(C, () => 4.07, 0.26, 0.15, b.n * 2, fine(b, 14, 5)), undefined, ALLOY.iron); b.put('dark', ductOn(C, () => 4.07, 0.26, 0.15, 0.98, 3.2, b.n * 2, fine(b, 7, 3))); b.ring('dark', [[z1 - 0.02, -0.07], [3.84, -0.07]]);
+      for (let i = 0; i < 4; i++) { const a = i * HALF; b.panel({ at: a, half: PI / 4 - GAP, z0: z1 + GAP, z1: 2.72 - GAP }, { mode: i % 2 ? 1 : 3, th: 0.06, screws: 0.2, feat: [{ k: 'raise', x0: 0.1, x1: 0.9, y0: 0.14, y1: 0.86, d: 0.014 }] }); b.panel({ at: a, half: PI / 4 - GAP, z0: 2.72 + GAP, z1: 3.8 }, { mode: i % 2 ? 3 : 1, th: 0.06, screws: 0.2, feat: i % 2 ? undefined : [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.22, y1: 0.74, d: 0.026, n: 6 }] }); }
+      coreHoist(b, 0.95, z0 - 0.08, z1 + 0.04); bulkhead(b, z1 + 0.02, 0.86, -1, 12); bulkhead(b, z0 - 0.03, 0.86, 1, 12);
+      // corner posts with a warning edge, a closed floor in three plates
+      for (let i = 0; i < 4; i++) { const a = PI / 4 + i * HALF; b.panel({ at: a, half: 8.5 * D, z0: z0 + GAP, z1: z1 - GAP }, { mode: 3, th: 0.07, screws: 0.2 }); if (b.q) b.put('hazard', ringOn(C, [[z0 + 0.03, 0.002], [z0 + 0.034, 0.01], [z0 + 0.2, 0.01], [z0 + 0.204, 0.002]], fine(b, 6, 3), { a0: a - 0.13, a1: a + 0.13 })); } for (let i = 0; i < 3; i++) b.panel({ at: PI, half: 36 * D, z0: mixN(z0, z1, i / 3) + GAP, z1: mixN(z0, z1, (i + 1) / 3) - GAP }, { mode: i % 2 ? 3 : 1, th: 0.06, screws: 0.2 });
+      const back = -2.62; for (let i = 0; i < 4; i++) b.panel({ at: i * HALF, half: PI / 4 - GAP, z0: back, z1: z0 - GAP * 2 }, { mode: i % 2 ? 1 : 3, th: 0.06, screws: 0.2, feat: [{ k: 'raise', x0: 0.1, x1: 0.9, y0: 0.12, y1: 0.88, d: 0.014 }] }); b.ring('dark', [[back - 0.02, -0.06], [z0, -0.06]]); b.ring('dark', [[back - 0.03, -0.05], [back - 0.03, -0.55]]);
+      casing(b, -3.98, back - 0.02, z => mixN(0.9, 1.05, (z + 3.98) / 1.36), [0.12, 0.5, 0.92], 10, ALLOY.iron); if (b.q) for (let i = 0; i < 4; i++) { const a = PI / 4 + i * HALF, m = b.at(a, 1.3, -3.72); b.turn(i % 2 ? 'copper' : 'steel', m, [[0, -0.02], [0.07, 0], [0.13, 0.08], [0.135, 0.14], [0.135, 0.92], [0.12, 1.02], [0.12, 1.1]], 18, i % 2 ? ALLOY.brass : ALLOY.burnt); if (b.q >= 3) for (const z of [0.24, 0.72]) b.put('dark', torus(0.14, 0.018, 5, 18), m.clone().multiply(M4.t(0, 0, z))); } // (pressure bottles in the corners)
+      for (const s of SIDES) {
+        b.pb.brk(pm('apron', s), () => { b.panel({ at: s * HALF, half: 33 * D, z0: 1.98, z1: 3.62 }, { mode: 3, lift: 0.15, th: 0.09, screws: 0.17, under: 'waffel', feat: [{ k: 'raise', x0: 0.08, x1: 0.92, y0: 0.12, y1: 0.88, d: 0.016 }] }); for (const z of [2.25, 3.35]) for (const e of SIDES) b.put('rubber', rbox(0.22, 0.14, 0.22, 0.03), b.at(s * HALF + e * 0.36, C.r(HALF + 0.36, z) + 0.01, z)); });
+        vent(b, s, { at: HALF, half: 0.5, z0: -2.52, z1: -1.4 }, 1, 6); b.grip(s * 0.35, -1.7, 0.34); b.hatch(s * 0.4, 2.2, 0.44, 0.44, 3);
+      }
+      electrode(b, 1.58, -0.12, -1.98, 0.78); const lug = towLug(b, C.r(0, -1.9), -1.95, 1.2);
+      return { fan: fanOf(b, 16, 0.26, 0.94, [0.32, 0.38], [0.48, 1.02], 0.04, 0.08, 0.026), spinner: nose(b, [[0.3, 3.1, 1], [0.3, 3.36], [0.26, 3.5, 1], [0.18, 3.54, 1], [0.12, 3.62], [0, 3.66]]), fanZ: 3.32, fanMat: 'chrome', fanSpin: 0.52, binder: V(1.54, -0.12, -1.98), frontZ: 4.07, ...lug, throat: (inner(b, 0.98, 3.14, 17), 0.79),
+        hard: { ...kitPoints({ L: 8.14, R: 1.21 } as EngineSpec, { open: 1.1, throat: 0.79, tip: 0.692, mouth: 1.24, mouthZ: 4.02, ri: 0.94, spike: 4.1, zA: -2.56, zB: -1.32, r: 1.18, spineA: 1.85, spineB: 3.7, spineY: 1.25, tailZ: -3.0, tailY: 1.04, side: 1.55, bottom: 1.689 }) } };
+    } };
+  },  // ---------------------------------------------------------------- Khepra S6: a beetle that rolls up. Three armour rings span the whole back and rise one behind the other, two horns guard the mouth
   khepra: () => {
     const C = new Cell([[-2.81, 0.88, 0.86, 2], [-2.0, 1.1, 1.08, 2], [-1, 1.24, 1.22, 2.1], [0.2, 1.25, 1.25, 2.1], [1.4, 1.18, 1.17, 2.1], [2.2, 1.06, 1.05, 2.2], [2.81, 0.98, 0.97, 2.2]]);
     const h = 67 * D, w = 0.86, z1 = 1.42, flaps = [0, 1, 2].map((i): Klappe => ({ at: 0, half: h, z0: p => z1 - (i + 1) * w + 0.012 + 0.16 * Math.pow(abs(p) / h, 2.2), z1: z1 - i * w, dir: -1, gain: 0.5 + i * 0.12, th: 0.055, inside: 'waben', paint: i % 2 ? [3, 1] : [1, 3], rams: [-0.55, 0.55], foot: 0.16, lug: 0.5, bar: 0.03, band: 0.06, feat: [{ k: 'raise', x0: 0.05, x1: 0.95, y0: 0.2, y1: 0.9, d: 0.01 }, { k: 'groove', x0: 0.46, x1: 0.54, y0: 0.05, y1: 0.95, d: 0.008, w: 0.014 }] }));

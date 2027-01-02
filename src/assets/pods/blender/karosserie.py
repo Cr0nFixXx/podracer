@@ -118,7 +118,7 @@ def sheet(S, a, z, key='hull', alloy='own', th=0.014, lift=0.0, grid=(4, 6), rim
             t = (e - lo) / (hi - lo)
             if 0.001 < t < 0.999:
                 near = min(range(len(L)), key=lambda i: abs(L[i] - t))
-                if 0 < near < len(L) - 1 and abs(L[near] - t) < 0.45 / n:
+                if 0 < near < n and abs(L[near] - t) < 0.45 / n:   # (`n` is the border: with a coarse grid the second ridge used to take its place)
                     L[near] = t
                 else:
                     L.append(t)

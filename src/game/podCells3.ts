@@ -11,7 +11,7 @@
 // Block C (01.01.2027, block_c.py): Vanta: two yokes round a cell of light, a jagged crack down either flank, shards for sheets and flaps · CODEX: blocks of leaves between
 //   bands of brass, three leaves on either shoulder fan out one after another · GPT-01: a cold vessel in a basket of cooler tubes, four doors of corrugated sheet ·
 //   VORTEX-09: a slim axial compressor in three wound ducts, all of it turns one way, six sickles on a spiral stair.
-// Block D (02.01.2027, block_d.py): Khepra: six ring casings on bellows of bronze, bleed air from every one into two collectors, two hoods over the back, under each a folded cooler.
+// Block D (02.01.2027, block_d.py): Khepra: six ring casings on bellows of bronze, bleed air from every one into two collectors, two hoods over the back, under each a folded cooler · Bastion: one fan, four slim turbines in a cast cross, flat armour, three gates.
 // `skin` stays the round body the racer had: damage, markings and add-on parts measure on it. Material-free, runs in the node audit.
 import * as THREE from 'three';
 import { ALLOY, Cell, pipeOn, vane, wing, type Klappe } from './forge';
@@ -430,6 +430,33 @@ export const FRAMES: Record<string, (e: EngineSpec) => CellPlan> = {
       return { fan: wheels(b, fanZ, [{ z: fanZ, n: 25, r0: 0.34, r1: 1.018, chord: [0.24, 0.29], tw: [0.50, 1.08] }, ...stages([[2.20, 32, 0.42, 1.022]], [0.13, 0.16])]), fanZ, fanMat: 'steel', fanSpin: 0.86, openRotor: true,
         spinner: lathe(prof([[0.32, 2.07, 1], [0.35, 2.36], [0.35, 2.66], [0.31, 2.83, 1], [0.25, 2.87, 1], [0.16, 3.07], [0, 3.21]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.46, 0.16, 1.62), frontZ: 3.21, ...lug, throat: 0.66,
         hard: kitPoints(E(5.93, 1.27), { open: 0.89, throat: 0.66, tip: 0.51, mouth: 1.18, mouthZ: 2.92, ri: 1.0, spike: 3.21, zA: -1.62, zB: -0.78, r: 1.12, spineA: 1.95, spineB: 2.66, spineY: 1.25, tailZ: -1.9, tailY: 0.94, side: 1.55, bottom: 1.38 }) };
+    } };
+  },
+
+  // ---------------------------------------------------------------- Bastion R-4: squared. One fan feeds four slim turbines that stand in a cast cross, five yokes hold them. Flat armour with pressed
+  // pyramids, three gates of 1.6 by 3 m are its brakes
+  bastion: () => {
+    const skin = new Cell([[-4.07, 1.0, 1.0, 3], [-3.4, 1.14, 1.14, 4.5], [-2.4, 1.2, 1.2, 6], [0, 1.23, 1.23, 7], [2.2, 1.23, 1.25, 7], [3.4, 1.21, 1.24, 6.5], [4.07, 1.17, 1.2, 6]]);
+    /** place on a side: along it, out of it, station */ const on = (a: number, x: number, y: number, z: number): P3 => [x * cos(a * D) + y * sin(a * D), -x * sin(a * D) + y * cos(a * D), z];
+    const gate = (i: number, a: number, gain: number): Klappe => leaf(`bastion_tor${i}`, a * D, polar(a, 1.186, 1.745), 1.68, 3.015, gain, { bar: 0.034, struts: [[on(a, -0.52, 0.845, -0.32), [-0.52, -0.19, -1.66]], [on(a, 0.52, 0.845, -0.32), [0.52, -0.19, -1.66]]] });
+    const flaps: Klappe[] = [
+      gate(1, 90, 0.72), gate(2, -90, 0.38), gate(3, 0, 0.62),
+      ...SIDES.map(s => leaf(num('bastion_lenk', s), s * 90 * D, polar(s * 90, 1.173, -1.35), 1.9, 1.34, 0.56, { drive: 'lenk', bar: 0.026, struts: [[polar(s * 90, 0.90, -1.66), [0, -0.15, -0.64]]] })),
+      ...SIDES.map(s => rudder('bastion_ruder', s * 38 * D, polar(s * 38, 1.10, -3.08), 0.43, 0.52, 0.5)),
+    ];
+    return { skin, flaps, core: 0.98, paint: { front: null, rear: null }, plates: [{ mark: 'name', p: [1.199, 0.36, 3.165], n: [1, 0, 0.018], up: [0, 1, 0], w: 0.56, on: ['bastion_wange1', 'bastion_wange2'] }, { mark: 'intake', p: [-0.36, -1.191, 3.393], n: [0, -1, 0.030], up: [1, 0, 0], w: 0.40, on: ['bastion_kinn', 'bastion_kinn'] }, { mark: 'emblem', p: [0, 1.191, 3.393], n: [0, 1, 0.026], up: [0, 0, 1], w: 0.34, on: ['bastion_stirn', 'bastion_stirn'] }], build: b => {
+      b.body('bastion_kern'); b.body('bastion_technik'); if (b.q >= 2) b.body('bastion_innen'); guides(b, [[3.20, 28, 0.40, 0.965]], [0.12, 0.15], [-0.20, -0.44], ALLOY.iron);
+      for (const [n, hold] of [['stirn', 1.1], ['kinn', 1.1], ['wange1', 1.1], ['wange2', 1.1], ['boden', 1.3], ['eck1', 1.4], ['eck2', 1.4], ['eck3', 1.4], ['eck4', 1.4], ['heck', 1.3], ['heckboden', 1.1]] as const) b.sheet(`bastion_${n}`, hold);
+      for (const s of SIDES) {
+        b.pb.brk(pm('apron', s), () => { // bars to grind along a wall, on rubber blocks over the lower corner
+          const a = s * 135 * D; b.put('hull', rbox(0.46, 0.07, 1.62, 0.02), b.at(a, 1.545, 2.72)); if (b.q >= 2) b.put('steel', rbox(0.18, 0.03, 1.50, 0.01), b.at(a, 1.592, 2.72), ALLOY.polished);
+          for (const z of [2.16, 3.28]) b.put('dark', rbox(0.20, 0.13, 0.20, 0.02), b.at(a, 1.475, z)); });
+        vent(b, s, M4.trs(s * 1.035, 0, -3.30, 0, s * 0.10), 0.28, 1.06);
+      }
+      b.probe(0.3, 3.5); electrode(b, 1.62, 0, 2.71, 0.78, 5, 0.25); const lug = towLug(b, 1.215, -2.015, 1.1), fanZ = 3.36; jacks(b, 0.915, -3.86, 8);
+      return { fan: wheels(b, fanZ, [{ z: fanZ, n: 18, r0: 0.30, r1: 0.955, chord: [0.28, 0.34], tw: [0.48, 1.02] }, ...stages([[3.045, 30, 0.40, 0.958]], [0.12, 0.15])]), fanZ, fanMat: 'chrome', fanSpin: 0.52, openRotor: true,
+        spinner: lathe(prof([[0.29, 2.92, 1], [0.31, 3.10], [0.31, 3.46], [0.27, 3.60, 1], [0.20, 3.64, 1], [0.12, 3.76], [0, 3.84]]), b.q >= 3 ? 40 : 12, 0), binder: V(1.58, 0, 2.71), frontZ: 4.02, ...lug, throat: 0.79,
+        hard: kitPoints(E(8.14, 1.21), { open: 1.1, throat: 0.79, tip: 0.692, mouth: 1.24, mouthZ: 4.02, ri: 0.96, spike: 3.84, zA: -2.56, zB: -1.32, r: 1.18, spineA: 1.85, spineB: 3.55, spineY: 1.25, tailZ: -3.0, tailY: 1.04, side: 1.55, bottom: 1.689 }) };
     } };
   },
 

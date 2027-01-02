@@ -3,6 +3,7 @@
 #
 #   Khepra S6      jointed    a turbine in six ring casings, bellows of bronze between them: hot, it grows by a hand and nothing tears. Every casing blows bleed air
 #                             into a collector on either flank. Two hoods span the back, under each of them a folded cooler of brass swings out behind them
+#   Bastion R-4    squared     one fan, four slim turbines in a cast cross, held by five yokes. Flat armour with pressed pyramids, three gates as brakes
 #
 # Runs in the namespace of triebwerk.py, after block_c.py.
 D_FAR = {}
@@ -345,3 +346,214 @@ for _s, _t in ((1, '1'), (-1, '2')):
 D_FAR.update(khepra_kern=2500, khepra_technik=240, khepra_buegel=70, khepra_schild=130, khepra_kinn=90, khepra_grat=50, khepra_flanke1=70, khepra_flanke2=70, khepra_bauch1=60, khepra_bauch2=60, khepra_bauch3=60,
              khepra_heck=70, khepra_heckboden=70, khepra_haube1=260, khepra_haube2=260, khepra_kuehler1=130, khepra_kuehler2=130, khepra_lenk1=90, khepra_lenk2=90, khepra_ruder=40)
 B_FAR.update(D_FAR)
+
+
+# ================================================================ Bastion R-4: four shafts in a cast frame 
+#   One fan feeds four slim turbines that stand in a square. A cross of cast iron parts them, five yokes hold them together. Flat armour all round, pyramids pressed
+#   into it keep it from drumming. Three gates, 1.6 by 3 m, are its brakes.
+_E1, _E2 = 35.6, 54.4                                  # the edges of a chamfered corner, degrees from the top
+_BQ = lambda k: (1.476 * k,) * 4
+BASTION = Facets((_E1, _E2, 180 - _E2, 180 - _E1), (-4.00, *_BQ(0.815)), (-3.40, *_BQ(0.925)), (-2.40, *_BQ(0.980)), (0.0, *_BQ(1.0)), (2.20, *_BQ(1.0)), (3.40, *_BQ(0.985)), (4.00, *_BQ(0.955)))
+B_SCH = tuple((x * 0.470, y * 0.470) for y in (1, -1) for x in (1, -1))   # axes of the shafts
+B_JOCH = (2.420, 1.240, -0.060, -1.360, -2.520)        # the yokes
+
+
+def quadrat(k, z=0.0):
+    """outline of the body at a station, `k` = its share of it"""
+    A = [_E1, _E2, 180 - _E2, 180 - _E1, 180 + _E1, 180 + _E2, 360 - _E2, 360 - _E1]
+    return [(sin(rad(a)) * BASTION.r(a, z) * k, cos(rad(a)) * BASTION.r(a, z) * k) for a in A]
+
+
+def pyramide(S, a, z, w, l, h, key, lift=0.0):
+    """pyramid pressed into a flat plate, its tip is cut off"""
+    put(box(w, h, l, S.frame(a, z, lift + h / 2 + 0.001), (0.30, 0.42)), key, 'own', 0.006 if Q else 0)
+
+
+@part
+def bastion_kern():
+    """A cast mouth, a bulkhead with four bells, four shafts of three sections each, the cross between them, yokes with their bolts, mains in the corners, one barrel."""
+    c, k = by(18, 44, 72), by(10, 24, 40)
+    put(lathe([(0.970, 2.98), (0.970, 3.80), (0.990, 3.94), (1.040, 4.010), (1.110, 4.010), (1.150, 3.930), (1.150, 3.800), (1.060, 3.740), (1.020, 2.98)], c, None, True), 'steel', 'iron', 0.006 if Q else 0)
+    n = by(24, 48, 72)
+    A = [360 * i / n for i in range(n)]
+    put(frame([tuple(BASTION.p(a, 3.70) * 0.965)[:2] for a in A], [(sin(rad(a)) * 1.045, cos(rad(a)) * 1.045) for a in A], 3.640, 3.700), 'steel', 'iron', 0.004 if Q else 0)
+    bolted(0.70, 1.070, 2.960, 0.070, 32, 'steel', 'graphite', None, c)
+    put(prism(quadrat(0.860, 2.7), 2.660, 2.740), 'steel', 'iron', 0.008 if Q else 0)
+    for i, (x, y) in enumerate(B_SCH):
+        M = T(x, y, 0)
+        put(lathe([(0.300, 2.740), (0.330, 2.800), (0.420, 2.860), (0.436, 2.880), (0.440, 2.850), (0.350, 2.780), (0.340, 2.740)], k, M, True), 'copper', 'brass')
+        put(lathe([(0, 2.70), (0.345, 2.70), (0.372, 2.58), (0.372, 1.36), (0.350, 1.30), (0, 1.30)], k, M), 'steel', 'titan')
+        for j in range(by(2, 5, 5)):   # casings of the compressor
+            z = 2.52 - j * by(0.80, 0.27, 0.27)
+            ring(0.366, 0.394, z - 0.030, z + 0.030, 'steel', 'graphite', k, 0.004, M)
+        put(lathe([(0, 1.18), (0.335, 1.18), (0.376, 1.06), (0.376, 0.10), (0.340, -0.02), (0, -0.02)], k, M), 'steel', 'burnt')
+        put(lathe([(0, -0.10), (0.340, -0.10), (0.362, -0.22), (0.350, -1.26), (0.325, -1.32), (0, -1.32)], k, M), 'steel', 'graphite')
+        put(lathe([(0, -1.40), (0.325, -1.40), (0.345, -1.52), (0.330, -2.48), (0.318, -2.670), (0, -2.670)], k, M), 'steel', 'burnt')
+        out = math.degrees(math.atan2(x, y))
+        for j in range(by(3, 6, 6)):   # injectors on the side that looks out
+            a = out + (j - (by(3, 6, 6) - 1) / 2) * by(50, 26, 26)
+            put(rod(0.018, 0.100, M @ S_(a) @ T(0, 0.400, 0.90) @ TOY, by(5, 8, 12)), 'copper', 'brass')
+        put(hoop(0.436, 0.014, T(x, y, 0.90), k, by(4, 6, 9)), 'copper', 'own')
+        for z in (0.68, 0.46, 0.24) if Q else ():
+            ring(0.370, 0.386, z - 0.012, z + 0.012, 'steel', 'graphite', k, 0.002, M)
+        for z in (-0.46, -0.72, -0.98) if Q else ():
+            ring(0.345, 0.372, z - 0.022, z + 0.022, 'steel', 'titan', k, 0.003, M)
+        # a main in the corner behind every shaft
+        s, t = (1 if x > 0 else -1), (1 if y > 0 else -1)
+        pipe([(s * 0.62, t * 0.62, 2.60), (s * 0.835, t * 0.835, 2.44), (s * 0.835, t * 0.835, -2.30), (s * 0.60, t * 0.60, -2.50)], 0.068, 'steel', 'polished' if i % 2 else 'titan', ((1, 0.06), (1, 0.36), (1, 0.64), (1, 0.94)) if Q else (), 0.14)
+    for w, h in ((0.075, 1.84), (1.84, 0.075)):   # the cross
+        put(box(w, h, 5.34, T(0, 0, 0.0)), 'steel', 'iron', 0.010 if Q else 0)
+    for i, z in enumerate(B_JOCH):
+        d = 0.075 if i % 2 else 0.060
+        put(frame(quadrat(0.905, z), quadrat(0.775, z), z - d, z + d), 'steel', 'iron', 0.008 if Q else 0)
+        for a in (0, 90, 180, 270):   # lugs in the middle of every side, the cross is bolted to them
+            put(box(0.34, 0.110, 2 * d + 0.030, S_(a) @ T(0, 0.985, z), (0.86, 0.9)), 'steel', 'graphite', 0.008 if Q else 0)
+            for q in (-0.11, 0.11) if Q else ():
+                bolt(S_(a) @ T(q, 1.040, z) @ TOY, 0.024, 0.020, 'chrome', 'polished')
+        for a in (45, 135, 225, 315):
+            put(box(0.24, 0.060, 2 * d + 0.020, S_(a) @ T(0, 1.315 * BASTION.r(45, z) / 1.457, z)), 'steel', 'graphite', 0.006 if Q else 0)
+    put(box(0.240, 0.330, 0.360, T(0, 1.065, -2.015), (0.80, 0.85)), 'steel', 'graphite', 0.008 if Q else 0)   # pylon of the tow lug, on the cross
+    # one barrel for all four
+    put(prism(quadrat(0.840, -2.7), -2.740, -2.650), 'steel', 'iron', 0.008 if Q else 0)
+    put(lathe([(0, -2.72), (0.985, -2.72), (1.020, -2.84), (0.990, -3.30), (0.930, -3.72), (0.890, -3.98), (0, -3.98)], c), 'steel', 'burnt')
+    comb(0.985, 1.085, -3.26, -2.96, by(28, 44, 44), 0, t=0.014, alloy='iron')
+    for z, r in ((-2.88, 1.065), (-3.40, 1.030), (-3.62, 0.995), (-3.88, 0.950)):   # (the ring main every engine gets lies on the third)
+        ring(0.70, r, z - 0.030, z + 0.030, 'steel', 'graphite', c, 0.005)
+    for z in (B_JOCH[0], B_JOCH[4]):
+        posts(BASTION, (22, 68, 112, 158, 202, 248, 292, 338), z, 1.000, 0.060)
+
+
+@part
+def bastion_technik():
+    """Controls in the valleys between the shafts: where two of them meet there is room for boxes, lines and a cooler."""
+    for q, a in enumerate((0, 90, 180, 270)):
+        for i, z in enumerate((1.84, 0.58, -0.72, -1.94)):
+            M = S_(a) @ T(0, 0.845, z)
+            if (i + q) % 3 == 0:
+                board(0.30, 0.62, M, 311 + i * 7 + q)
+            elif (i + q) % 3 == 1:
+                unit(0.28, 0.130, 0.56, M, 9)
+            else:
+                cooler(0.30, 0.110, 0.52, by(9, 17, 19), M @ T(0, -0.03, 0))
+            stand(M, 0.100, ((-0.09, 0.18), (0.09, 0.18), (-0.09, -0.18), (0.09, -0.18)))
+        for z0, z1 in ((1.50, 0.92), (0.26, -0.40), (-1.06, -1.64)):
+            loom([P_(a - 5, 0.880, z0), P_(a - 7, 0.930, (z0 + z1) / 2), P_(a - 5, 0.880, z1)], by(3, 7, 7), 0.0095, 331 + q)
+            hose([P_(a + 6, 0.880, z0), P_(a + 8, 0.935, (z0 + z1) / 2), P_(a + 6, 0.880, z1)], 0.022, 'copper' if q % 2 else 'dark', 'own')
+
+
+# ---------------------------------------------------------------- armour
+def platte(a0, a1, z0, z1, key, key2, nx, nz, name_gap=()):
+    """flat plate over one side with the halves of its corners, pyramids in rows"""
+    # (the lines of the sheet run between the pyramids: a corner under one of them would be black and stain the web beside it)
+    sheet(BASTION, (a0, a1), (z0, z1), key, th=0.026, grid=(by(2, 1, 1), by(nz, nz // 2, nz // 2)), rim=0.066, bev=0.008, rivets=0.24, size=0.013)
+    m, w = (a0 + a1) / 2, 1.44 / nx
+    for i in range(nx):
+        for j in range(nz):
+            if (i, j) in name_gap:
+                continue
+            x, z = (i + 0.5) * w - 0.72, z0 + (z1 - z0) * (j + 0.5) / nz
+            pyramide(BASTION, m + math.degrees(math.atan2(x, 1.2)), z, w * 0.84, (z1 - z0) / nz * 0.80, 0.050, key2)
+
+
+@part
+def bastion_stirn():
+    platte(-44.4, 44.4, 1.800, 3.620, 'hull2', 'hull', 2, 4, ((0, 3), (1, 3)))
+
+
+@part
+def bastion_kinn():
+    platte(135.6, 224.4, 1.800, 3.620, 'hull2', 'hull', 2, 4, ((0, 3), (1, 3)))
+
+
+@both
+def bastion_wange(s):
+    a = side(s, 45.6, 134.4)
+    platte(a[0], a[1], 1.800, 3.620, 'hull2', 'hull', 2, 4, ((0 if s > 0 else 1, 2), (0 if s > 0 else 1, 3)))
+
+
+@part
+def bastion_boden():
+    platte(144.8, 215.2, -1.290, 1.760, 'hull2', 'hull', 2, 4)
+
+
+def ecke(i):
+    """corner post between two gates"""
+    a = (45, 135, 225, 315)[i]
+    sheet(BASTION, (a - 9.2, a + 9.2), (-1.290, 1.760), 'hull', th=0.026, grid=(3, by(4, 6, 6)), rim=0.060, bev=0.008, rivets=0.24, size=0.013)
+    for z in (1.40, 0.24, -0.92):
+        put(box(0.200, 0.060, 0.300, BASTION.frame(a, z, 0.020), (0.72, 0.8)), 'steel', 'graphite', 0.008 if Q else 0)
+        for q in (-0.10, 0.10) if Q else ():
+            bolt(BASTION.frame(a, z + q, 0.050) @ TOY, 0.022, 0.016, 'chrome', 'polished')
+
+
+for _i in range(4):
+    _f = (lambda i: lambda: ecke(i))(_i)
+    _f.__name__ = 'bastion_eck%d' % (_i + 1)
+    part(_f)
+
+
+@part
+def bastion_heck():
+    platte(-44.4, 44.4, -2.700, -1.330, 'hull', 'hull2', 2, 2)
+
+
+@part
+def bastion_heckboden():
+    platte(135.6, 224.4, -2.700, -1.330, 'hull', 'hull2', 2, 2)
+
+
+def tor(a, name, key, key2):
+    """Gate: a thick plate with two rows of pyramids, deep ribs and two racks behind it"""
+    a0, a1, l0, l1 = a - 35.2, a + 35.2, -1.270, 1.745
+
+    def f():
+        sheet(BASTION, (a0, a1), (l0, l1), key, th=0.030, grid=(by(2, 1, 1), by(4, 2, 2)), rim=0.085, bev=0.009, rivets=0.24, size=0.014)
+        for i in range(2):
+            for j in range(4):
+                x, z = (i - 0.5) * 0.76, l1 - (l1 - l0) / 4 * (j + 0.5)
+                pyramide(BASTION, a + math.degrees(math.atan2(x, 1.2)), z, 0.62, 0.61, 0.056, key2)
+        for x in (-0.60, -0.20, 0.20, 0.60):   # ribs along, ribs across
+            put(box(0.034, 0.090, 2.72, S_(a) @ T(x, 1.200 - 0.070, 0.235)), 'steel', 'iron', 0.005 if Q else 0)
+        for j in range(by(4, 7, 7)):
+            put(box(1.44, 0.070, 0.030, S_(a) @ T(0, 1.200 - 0.062, 1.50 - 2.52 * j / (by(4, 7, 7) - 1))), 'steel', 'iron', 0.004 if Q else 0)
+        for x in (-0.40, 0.40):   # racks the gate is driven by
+            put(box(0.060, 0.030, 2.30, S_(a) @ T(x, 1.200 - 0.110, 0.20)), 'steel', 'graphite', 0.004 if Q else 0)
+            for j in range(by(0, 26, 26)):
+                put(box(0.056, 0.024, 0.040, S_(a) @ T(x, 1.200 - 0.134, 1.30 - 0.088 * j), (1, 0.5)), 'steel', 'polished')
+    hinged(BASTION, a, l1, f, 1.44, ((-0.52, -0.190, -1.66), (0.52, -0.190, -1.66)), 7, name)
+
+
+@part
+def bastion_tor1():
+    tor(90, 'bastion_tor1', 'hull2', 'hull')
+
+
+@part
+def bastion_tor2():
+    tor(-90, 'bastion_tor2', 'hull2', 'hull')
+
+
+@part
+def bastion_tor3():
+    tor(0, 'bastion_tor3', 'hull2', 'hull')
+
+
+@both
+def bastion_lenk(s):
+    def f():
+        a = side(s, 46.0, 134.0)
+        sheet(BASTION, a, (-2.690, -1.350), 'hull', th=0.024, grid=(by(2, 1, 1), 1), rim=0.060, bev=0.008, rivets=0.24, size=0.013)
+        for i in range(2):
+            pyramide(BASTION, s * 90 + math.degrees(math.atan2((i - 0.5) * 0.74, 1.2)), -2.02, 0.60, 0.96, 0.050, 'hull2')
+        for x in (-0.50, 0.0, 0.50):
+            put(box(0.030, 0.070, 1.14, S_(s * 90) @ T(x, 1.085, -2.02)), 'steel', 'iron', 0.004 if Q else 0)
+    hinged(BASTION, s * 90, -1.350, f, 1.30, ((0, -0.150, -0.640),), 5, 'bastion_lenk')
+
+
+@part
+def bastion_ruder():
+    paddle(0.52, 0.52, 0.34, 0.030, 'hull2', 0.10, 2)
+
+
+B_FAR.update(bastion_kern=2600, bastion_technik=300, bastion_stirn=100, bastion_kinn=100, bastion_wange1=100, bastion_wange2=100, bastion_boden=110, bastion_eck1=40, bastion_eck2=40, bastion_eck3=40, bastion_eck4=40,
+             bastion_heck=80, bastion_heckboden=80, bastion_tor1=190, bastion_tor2=190, bastion_tor3=190, bastion_lenk1=90, bastion_lenk2=90, bastion_ruder=40)

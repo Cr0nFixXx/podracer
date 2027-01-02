@@ -22,6 +22,7 @@ export type NozzleForm =
   | 'jaws'    // two half shells, above and below (turn: left and right, pointed like wing cases)
   | 'swirl'   // n twisted blades standing free round a small duct
   | 'drall'   // n hinged flaps that wind from their hinge to their end and close like an iris
+  | 'kragen'  // a heavy collar and n short, thick flaps, two jacks each
   | 'glieder' // three wreaths of short flaps pushed into each other (n, n-1, n-2), every one narrower than the one before
   // n flat flaps hinged on the barrel, seals under their joints, a throat inside that narrows and opens again. All four breathe with the thrust
   | 'jet'     // broad flaps, worked by rods from a ring outside
@@ -300,6 +301,16 @@ const FORMS: Record<NozzleForm, (s: Shop, n: number, turn: boolean) => void> = {
     for (let i = 0; i < n; i++) s.wall({ arc: v => { const c = i * w + 1.45 * v ** 1.2; return [c - w * mix(0.44, 0.2, v), c + w * mix(0.44, 0.3, v)]; }, r: (_a, v, u) => mix(rH, top * 0.8, ease(v)) + (top - rH * 0.8) * 0.62 * (u - 0.3) * sin(PI * min(1, v * 0.75 + 0.1)), t: (_a, v, u) => L * v * (1 - 0.2 * u), th: rH * 0.04, na: s.lod(2, 3, 7, 9), nv: s.lod(5, 8, 20, 28), move });
     s.wall({ r: (_a, v) => rH * mix(0.82, 0.5, ease(v)), t: (_a, v) => L * 0.5 * v, th: rH * 0.04, na: s.lod(12, 20, 40, 52), nv: s.lod(2, 3, 7, 10), move: s.still(L), from: 0.1 });
     if (s.q >= 2) s.hoop(rH * 0.62, L * 0.32, rH * 0.03, COPPER, s.still(L)); s.burner(n, [0.4]); spindle(s, rH * 0.17, 0, L * 0.7);
+  },
+  kragen(s, n) {
+    const { rH } = s, R0 = min(s.open * 0.97, rH * 1.15), L = R0 * 0.64, R1 = R0 * 0.83, th = R0 * 0.052, sw = R0 * 0.10, rest = s.still(L * 4);
+    s.wall({ r: (_a, v) => R0 * (1.10 - 0.05 * v), t: (_a, v) => R0 * mix(-0.20, 0.07, v), th: th * 1.5, na: s.lod(14, 24, 48, 60), nv: s.lod(1, 1, 2, 3), move: rest }); s.flaps({ n, r0: R0, r1: R1, L, sw, th, belly: 0.02, rib: 0.62 });
+    s.throat(n, rH * 0.96, R0 * 0.64, R1 - th * 1.35, L * 0.42, L * 0.97, sw); s.burner(4, [0.30, 0.56, 0.82]); spindle(s, rH * 0.34, -0.04, L * 0.9); if (s.q < 2) return;
+    for (const t of [-0.19, 0.05]) s.hoop(R0 * 1.085, R0 * t, R0 * 0.032, t < 0 ? DARK : CHROME, rest); if (s.q < 3) return;
+    for (let i = 0; i < n; i++) for (const d of [-0.5, 0.5]) { // two jacks push every flap, a block on its back takes them
+      const c = HALF + (i + d * 0.5) / n * TAU, b = HALF + i / n * TAU, move = s.swing(cos(b), sin(b), sw, L), at = (r: number, t: number) => V(cos(c) * r, sin(c) * r, s.zH - t), q = mix(R0, R1, 0.6) * cos(PI / n * 0.94) / cos(c - b) + th * 1.5;
+      s.pipe([at(R0 * 1.13, -R0 * 0.12), at(mix(R0 * 1.13, q, 0.5), L * 0.26)], R0 * 0.030, DARK, move, 7); s.pipe([at(mix(R0 * 1.13, q, 0.5), L * 0.26), at(q, L * 0.60)], R0 * 0.017, CHROME, move, 6); s.add(rbox(R0 * 0.085, th * 1.8, L * 0.10, 0.005), COPPER, move, turned(0, c - HALF, cos(c) * q, sin(c) * q, s.zH - L * 0.61));
+    }
   },
   glieder(s, all) {
     const { rH } = s, n = s.q >= 3 ? all : round(all * 0.7), R0 = min(s.open * 0.97, rH * 1.16), l = R0 * 0.62, th = R0 * 0.036, rest = s.still(R0 * 4);

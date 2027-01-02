@@ -68,7 +68,7 @@ const PLANS: Record<string, (e: EngineSpec) => CellPlan> = {
 const made = new Map<string, CellPlan>();
 /** The remade cell of a racer, or null while it still has its old engine. */
 /** Flaps that would touch a neighbour or the other side of the pod before they are wide open: racer, number of the flap, farthest opening (measured). */
-const TIGHT: Record<string, Record<number, number>> = { mavik: { 2: 0.56, 3: 0.56 }, brute: { 2: 0.46, 3: 0.46 }, rattis: { 1: 0.43, 3: 0.74 }, silex: { 0: 0.72, 2: 0.7 }, helix: { 2: 0.56 }, aldo: { 3: 0.9, 4: 0.86 }, manta: { 1: 0.6 }, bastion: { 2: 0.46 }, cyclone: { 4: 0.76 }, halo: { 3: 0.98 } };
+const TIGHT: Record<string, Record<number, number>> = { mavik: { 2: 0.56, 3: 0.56 }, brute: { 2: 0.46, 3: 0.46 }, rattis: { 1: 0.43, 3: 0.74 }, silex: { 0: 0.72, 2: 0.7 }, helix: { 2: 0.56 }, aldo: { 3: 0.9, 4: 0.86 }, manta: { 1: 0.6 }, cyclone: { 4: 0.76 }, halo: { 3: 0.98 } };
 /** From the chase camera a flap is as big as it is tall: it stands up as far as it can, but its end never leaves the skin by more than `REACH` m (rock walls). */
 const WIDER = 1.42, REACH = 2.4;
 function standUp(id: string, plan: CellPlan) {

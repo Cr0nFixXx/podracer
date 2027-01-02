@@ -11,9 +11,9 @@ const { abs, cos, floor, max, pow, round, sin } = Math;
 type Row = [number, number, (0 | 1)?];
 const fine = (b: Bau, hi: number, lo: number) => (b.q >= 3 ? hi : lo);
 /** turned spinner, stations in engine space */
-const nose = (b: Bau, p: Row[], n = 36) => lathe(prof(p), fine(b, n, 12), 0);
+export const nose = (b: Bau, p: Row[], n = 36) => lathe(prof(p), fine(b, n, 12), 0);
 const pm = (id: string, s: number) => id + (s < 0 ? '-' : '+');
-const vent = (b: Bau, s: number, f: Omit<Field, 'at'> & { at: number }, mode = 3, n = 6) => b.pb.brk(pm('vent', s), () => b.panel({ ...f, at: s * f.at }, { mode, lift: 0.03, th: 0.046, screws: 0.15, feat: [{ k: 'louver', x0: 0.18, x1: 0.82, y0: 0.18, y1: 0.82, d: 0.018, n }] }));
+export const vent = (b: Bau, s: number, f: Omit<Field, 'at'> & { at: number }, mode = 3, n = 6) => b.pb.brk(pm('vent', s), () => b.panel({ ...f, at: s * f.at }, { mode, lift: 0.03, th: 0.046, screws: 0.15, feat: [{ k: 'louver', x0: 0.18, x1: 0.82, y0: 0.18, y1: 0.82, d: 0.018, n }] }));
 const E = (L: number, R: number) => ({ L, R } as EngineSpec);
 
 // ================================================================== cores
@@ -48,7 +48,7 @@ function coreField(b: Bau, r: number, z0: number, z1: number, n: number) {
   if (b.q >= 3) for (let i = 0; i < 4; i++) { const a = i * HALF + 0.78; b.put('steel', rbox(0.045, 0.035, L * 0.97, 0.008), b.at(a, r * 1.02, (z0 + z1) / 2)); b.pipe('rubber', [[a + 0.4, r, z0 + 0.06], [a + 0.4, r * 1.07, z0 + 0.2], [a + 0.4, r * 1.07, z1 - 0.2], [a + 0.4, r, z1 - 0.06]], 0.016, { clips: 0.35 }); }
 }
 /** Winch drums, a gear train and roller chains of an ore ferry (Bastion). */
-function coreHoist(b: Bau, r: number, z0: number, z1: number) {
+export function coreHoist(b: Bau, r: number, z0: number, z1: number) {
   const L = z1 - z0, Z = (t: number) => z0 + t * L; b.round('steel', [[r * 0.9, z0], [r * 0.9, Z(0.08)], [r, Z(0.09), 1], [r, Z(0.14), 1], [r * 0.74, Z(0.15), 1], [r * 0.74, Z(0.44), 1], [r, Z(0.45), 1], [r, Z(0.52), 1], [r * 0.74, Z(0.53), 1], [r * 0.74, Z(0.84), 1], [r, Z(0.85), 1], [r, Z(0.9), 1], [r * 0.9, Z(0.91)], [r * 0.9, z1]], ALLOY.iron); if (!b.q) return;
   const wraps = b.q >= 3 ? 11 : 5; for (const [t0, t1] of [[0.17, 0.42], [0.55, 0.82]]) for (let i = 0; i < wraps; i++) b.put('steel', torus(r * 0.79, r * 0.036, 5, fine(b, 34, 16)), M4.t(0, 0, Z(mixN(t0, t1, i / (wraps - 1)))), i % 4 ? 0 : ALLOY.burnt);
   if (b.q < 2) return; b.put('copper', radial(() => rbox(0.06, 0.08, L * 0.05, 0.008).translate(0, r * 1.0, 0), fine(b, 44, 22)), M4.t(0, 0, Z(0.485)), ALLOY.brass); for (const t of [0.115, 0.875]) b.bolts(r * 0.995, 28, 0.024, Z(t), true);
@@ -182,27 +182,7 @@ export const LATE: Record<string, (e: EngineSpec) => CellPlan> = {
         hard: kitPoints(E(7.56, 0.81), { open: 0.66, throat: 0.485, tip: 0.643, mouth: 0.8, mouthZ: 3.74, ri: 0.665, spike: 3.99, zA: -2.58, zB: -1.86, r: 0.76, spineA: 1.66, spineB: 3.4, spineY: 0.85, tailZ: -2.9, tailY: 0.69, side: 1.377, bottom: 1.495 }) };
     } };
   },
-  // ---------------------------------------------------------------- Bastion R-4: an ore ferry with walls. Three barn doors, ten centimetres thick, swing out on chains and rams
-  bastion: () => {
-    const C = new Cell([[-4.07, 1.0, 1.0, 3], [-3.4, 1.14, 1.14, 4.5], [-2.4, 1.2, 1.2, 6], [0, 1.23, 1.23, 7], [2.2, 1.23, 1.25, 7], [3.4, 1.21, 1.24, 6.5], [4.07, 1.17, 1.2, 6]]);
-    const z0 = -1.22, z1 = 1.74, h = 36 * D, flaps = [HALF, 0, -HALF].map((at, i): Klappe => ({ at, half: h, z0, z1, dir: -1, gain: [0.82, 0.6, 0.4][i], th: 0.1, inside: 'waben', paint: i === 1 ? [3, 1] : [1, 3], rams: [-0.5, 0.5], foot: 0.46, lug: 1.55, bar: 0.052, band: 0.16, feat: [{ k: 'raise', x0: 0.05, x1: 0.47, y0: 0.1, y1: 0.93, d: 0.016 }, { k: 'raise', x0: 0.53, x1: 0.95, y0: 0.1, y1: 0.93, d: 0.016 }] }));
-    return { skin: C, flaps, core: 0.98, build: b => {
-      b.put('steel', lipOn(C, () => 4.07, 0.26, 0.15, b.n * 2, fine(b, 14, 5)), undefined, ALLOY.iron); b.put('dark', ductOn(C, () => 4.07, 0.26, 0.15, 0.98, 3.2, b.n * 2, fine(b, 7, 3))); b.ring('dark', [[z1 - 0.02, -0.07], [3.84, -0.07]]);
-      for (let i = 0; i < 4; i++) { const a = i * HALF; b.panel({ at: a, half: PI / 4 - GAP, z0: z1 + GAP, z1: 2.72 - GAP }, { mode: i % 2 ? 1 : 3, th: 0.06, screws: 0.2, feat: [{ k: 'raise', x0: 0.1, x1: 0.9, y0: 0.14, y1: 0.86, d: 0.014 }] }); b.panel({ at: a, half: PI / 4 - GAP, z0: 2.72 + GAP, z1: 3.8 }, { mode: i % 2 ? 3 : 1, th: 0.06, screws: 0.2, feat: i % 2 ? undefined : [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.22, y1: 0.74, d: 0.026, n: 6 }] }); }
-      coreHoist(b, 0.95, z0 - 0.08, z1 + 0.04); bulkhead(b, z1 + 0.02, 0.86, -1, 12); bulkhead(b, z0 - 0.03, 0.86, 1, 12);
-      // corner posts with a warning edge, a closed floor in three plates
-      for (let i = 0; i < 4; i++) { const a = PI / 4 + i * HALF; b.panel({ at: a, half: 8.5 * D, z0: z0 + GAP, z1: z1 - GAP }, { mode: 3, th: 0.07, screws: 0.2 }); if (b.q) b.put('hazard', ringOn(C, [[z0 + 0.03, 0.002], [z0 + 0.034, 0.01], [z0 + 0.2, 0.01], [z0 + 0.204, 0.002]], fine(b, 6, 3), { a0: a - 0.13, a1: a + 0.13 })); } for (let i = 0; i < 3; i++) b.panel({ at: PI, half: 36 * D, z0: mixN(z0, z1, i / 3) + GAP, z1: mixN(z0, z1, (i + 1) / 3) - GAP }, { mode: i % 2 ? 3 : 1, th: 0.06, screws: 0.2 });
-      const back = -2.62; for (let i = 0; i < 4; i++) b.panel({ at: i * HALF, half: PI / 4 - GAP, z0: back, z1: z0 - GAP * 2 }, { mode: i % 2 ? 1 : 3, th: 0.06, screws: 0.2, feat: [{ k: 'raise', x0: 0.1, x1: 0.9, y0: 0.12, y1: 0.88, d: 0.014 }] }); b.ring('dark', [[back - 0.02, -0.06], [z0, -0.06]]); b.ring('dark', [[back - 0.03, -0.05], [back - 0.03, -0.55]]);
-      casing(b, -3.98, back - 0.02, z => mixN(0.9, 1.05, (z + 3.98) / 1.36), [0.12, 0.5, 0.92], 10, ALLOY.iron); if (b.q) for (let i = 0; i < 4; i++) { const a = PI / 4 + i * HALF, m = b.at(a, 1.3, -3.72); b.turn(i % 2 ? 'copper' : 'steel', m, [[0, -0.02], [0.07, 0], [0.13, 0.08], [0.135, 0.14], [0.135, 0.92], [0.12, 1.02], [0.12, 1.1]], 18, i % 2 ? ALLOY.brass : ALLOY.burnt); if (b.q >= 3) for (const z of [0.24, 0.72]) b.put('dark', torus(0.14, 0.018, 5, 18), m.clone().multiply(M4.t(0, 0, z))); } // (pressure bottles in the corners)
-      for (const s of SIDES) {
-        b.pb.brk(pm('apron', s), () => { b.panel({ at: s * HALF, half: 33 * D, z0: 1.98, z1: 3.62 }, { mode: 3, lift: 0.15, th: 0.09, screws: 0.17, under: 'waffel', feat: [{ k: 'raise', x0: 0.08, x1: 0.92, y0: 0.12, y1: 0.88, d: 0.016 }] }); for (const z of [2.25, 3.35]) for (const e of SIDES) b.put('rubber', rbox(0.22, 0.14, 0.22, 0.03), b.at(s * HALF + e * 0.36, C.r(HALF + 0.36, z) + 0.01, z)); });
-        vent(b, s, { at: HALF, half: 0.5, z0: -2.52, z1: -1.4 }, 1, 6); b.grip(s * 0.35, -1.7, 0.34); b.hatch(s * 0.4, 2.2, 0.44, 0.44, 3);
-      }
-      electrode(b, 1.58, -0.12, -1.98, 0.78); const lug = towLug(b, C.r(0, -1.9), -1.95, 1.2);
-      return { fan: fanOf(b, 16, 0.26, 0.94, [0.32, 0.38], [0.48, 1.02], 0.04, 0.08, 0.026), spinner: nose(b, [[0.3, 3.1, 1], [0.3, 3.36], [0.26, 3.5, 1], [0.18, 3.54, 1], [0.12, 3.62], [0, 3.66]]), fanZ: 3.32, fanMat: 'chrome', fanSpin: 0.52, binder: V(1.54, -0.12, -1.98), frontZ: 4.07, ...lug, throat: (inner(b, 0.98, 3.14, 17), 0.79),
-        hard: { ...kitPoints(E(8.14, 1.21), { open: 1.1, throat: 0.79, tip: 0.692, mouth: 1.24, mouthZ: 4.02, ri: 0.94, spike: 4.1, zA: -2.56, zB: -1.32, r: 1.18, spineA: 1.85, spineB: 3.7, spineY: 1.25, tailZ: -3.0, tailY: 1.04, side: 1.55, bottom: 1.689 }) } };
-    } };
-  },
+
   // ---------------------------------------------------------------- Silex V3: three rails carry the field far ahead of the mouth. Between them the skin opens like a clover leaf
   silex: () => {
     const C = new Cell([[-4.5, 0.62, 0.62, 2], [-3.6, 0.76, 0.76, 2], [-2.2, 0.85, 0.85, 2], [-0.6, 0.88, 0.88, 2], [1, 0.88, 0.88, 2], [2, 0.87, 0.87, 2], [2.5, 0.84, 0.84, 2]]);
