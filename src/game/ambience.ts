@@ -59,7 +59,7 @@ const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferA
 
 export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea' | 'crystal' | 'refinery';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', aquilaris: 'sea', crystal: 'crystal', malastare: 'refinery' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', /* (2PJ, Issue #71: no posts of a coast guard with sails, boats and striped beacons on the ocean world any more) */ crystal: 'crystal', malastare: 'refinery' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */

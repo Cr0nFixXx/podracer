@@ -10,7 +10,7 @@ import { masonry } from './pieces';
 import { type Lettering, rowOf } from './signs';
 
 const PI = Math.PI;
-export interface StartInput { theme: string; /** gate and towers come from the course (made in Blender): only boards and lights, this far before the line */ front?: number; /** half width of the road */ hw: number; /** height of the ground at (x, z), from the road */ drop: (x: number, z: number) => number; finish: boolean; dice: Dice; /** 1 near, 0.4 far */ q: number }
+export interface StartInput { theme: string; /** gate and towers come from the course (made in Blender): only boards and lights, this far before the line */ front?: number; /** the stands come from the kit of the world too (`rang_*`, tools/blender/raenge.py): only the people are placed here */ rang?: boolean; /** half width of the road */ hw: number; /** height of the ground at (x, z), from the road */ drop: (x: number, z: number) => number; finish: boolean; dice: Dice; /** 1 near, 0.4 far */ q: number }
 export interface StartBuilt { solid: THREE.BufferGeometry; cloth: THREE.BufferGeometry | null; seats: Seat[]; /** great trees for the plants module: kind, place, size */ trees: { id: string; x: number; y: number; z: number; size: number }[] }
 type Trees = StartBuilt['trees'];
 
@@ -22,14 +22,16 @@ const head = (o: StartInput) => rowOf(o.finish ? 'ziel' : 'start');
 function floor(k: Works, o: StartInput, x: number, z: number, w: number, d: number, m: Mat) { const g = o.drop(x, z); if (g > -0.7 && g < 3) return Math.max(0, g + 0.02); k.foot(x, z, w, d, 0, g, m); return 0; }
 
 interface Tier { step: Clad; seat: Mat; wall: Clad; foot: Mat; rows: number; len: number; full: number; h?: number }
-/** Rising rows beside the grid, looking at the road. The caller adds the roof (`roof` gets the frame of the stand: x along the road, z outwards). */
+/** Rising rows beside the grid, looking at the road. The caller adds the roof (`roof` gets the frame of the stand: x along the road, z outwards).
+ *  (2SB, Issue #71: eleven courses had these same boxes in another colour. Where the kit has a stand of its own, this only seats the people: same rows, same places.) */
 function stand(k: Works, o: StartInput, s: number, t: Tier, roof?: () => void) {
   const H = t.h ?? 1.2, cx = s * (o.hw + 26); for (let i = 0; i < 4; i++) { const z = -40 + (i - 1.5) * t.len / 4; k.foot(cx + s * t.rows * 1.1, z, t.rows * 2.2 + 1, t.len / 4 - 0.2, 0.1, o.drop(cx + s * t.rows * 1.1, z), t.foot); }
   k.at(cx, 0, -40, 0, s * PI / 2, 0);
   for (let r = 0; r < t.rows; r++) {
-    k.clad(0, r * H - 0.05, r * 2.2, t.len, H + 0.05, 2.2, { ...t.step, sides: '-z' }); k.use(t.seat); k.block(0, r * H + H, r * 2.2 + 0.3, t.len - 0.6, 0.36, 0.55, 0.05);
+    if (!o.rang) { k.clad(0, r * H - 0.05, r * 2.2, t.len, H + 0.05, 2.2, { ...t.step, sides: '-z' }); k.use(t.seat); k.block(0, r * H + H, r * 2.2 + 0.3, t.len - 0.6, 0.36, 0.55, 0.05); }
     for (let x = -t.len / 2 + 1; x < t.len / 2 - 1; x += 0.78) if (k.dice() < t.full) { const up = k.dice() < 0.24; k.crew(x + (k.dice() - 0.5) * 0.2, r * H + H + (up ? 0 : -0.02), r * 2.2 + (up ? -0.35 : 0.28), PI + (k.dice() - 0.5) * 0.7, up); }
   }
+  if (o.rang) return k.pop();
   const D = t.rows * 2.2, top = t.rows * H; for (const e of side) k.clad(e * (t.len / 2 + 0.25), 0, D / 2 - 1.1, 0.5, top + 1.1, D, { ...t.wall, sides: '+x-x' }); k.clad(0, 0, D - 0.9, t.len + 1, top + 1.3, 0.5, { ...t.wall, sides: '+z-z' });
   k.rail([v3(-t.len / 2, 0.1, -1.5), v3(t.len / 2, 0.1, -1.5)], 1.05); roof?.(); return k.pop();
 }
@@ -165,55 +167,29 @@ function canopy(k: Works, o: StartInput, trees: Trees) {
 }
 
 // ---------------------------------------------------------------- 6 ocean: two shells like standing fans, a ribbed bridge, breakwaters, floating decks
-function harbour(k: Works, o: StartInput) {
-  const { hw } = o, px = hw + 4.8, LIME = stuff(0xd9d5c6, 0.7, 2), PEARL = stuff(0xc7d3cf, 0.42, 0), GREEN = stuff(0x6e9a90, 0.5, 1), BLUE = stuff(0x2f6f86, 0.5, 0), DECK = stuff(0x9b9484, 0.8, 2), S1 = stuff(0xe9e6da, 0.9, 3), S2 = stuff(0x3f8ea0, 0.9, 3), S3 = stuff(0xe0935c, 0.9, 3);
-  const shell = (s: number, H: number, spread: number, ribs: number) => {
-    const x = s * px, g = o.drop(x, 0); k.foot(x + s * 1.5, 0, 9, 8, 0.4, g, LIME); k.use(LIME); k.up(x + s * 1.2, 0.2, 0); k.turn([[0, 0.02], [0, 4.6], [0.6, 4.6], [1.7, 3], [2.2, 0.02]], 40, 0.2); k.pop();
-    // the fan: ribs from one root, a curved skin between them
-    const at = (u: number, v: number, out = 0) => { const a = (u - 0.5) * spread, r = H * v * (0.86 + 0.14 * Math.cos((u - 0.5) * 2.4)), bow = 5.2 * v * v; return v3(x + s * (1.2 + bow) + out * s, 1.4 + r * Math.cos(a), r * Math.sin(a) * 0.72); };
-    k.use(PEARL); for (const f of [false, true]) k.grid(k.seg(ribs * 6, 24), k.seg(26, 8), (u, v, q) => { const w = Math.abs(Math.sin(u * ribs * PI)), p = at(u, v, (f ? 0.09 : -0.09) + 0.34 * w * v); q.x = p.x; q.y = p.y; q.z = p.z; q.s = u * 18; q.t = v * H; q.c = (1 - w) * 0.6; q.e = v > 0.97 ? 0.9 : 0; }, { flip: (s > 0) === f });
-    for (let i = 0; i <= ribs; i++) { k.use(GREEN); k.tube(Array.from({ length: 13 }, (_, j) => at(i / ribs, 0.02 + j / 12 * 0.99, -0.16)), t => 0.34 - 0.2 * t, 9); if (k.fine) { const p = at(i / ribs, 1.01, 0); k.use(WARM); k.at(p.x, p.y, p.z); k.box(0.26, 0.26, 0.26, 0.1, 1); k.pop(); } }
-  };
-  shell(-1, 28, 2.1, 9); shell(1, 23, 1.9, 7); const X = px + 0.6, arch = (x: number) => 17.0 + 1.5 * (1 - (x / X) ** 2);
-  for (const z of side) { k.use(GREEN); for (const h of [0, 2.7]) k.tube(Array.from({ length: 25 }, (_, i) => { const x = -X + i * X / 12; return v3(x, arch(x) - 0.75 + h * (1 - 0.25 * (x / X) ** 2), z * (1.25 + (h ? 0.1 : 0))); }), h ? 0.24 : 0.36, 12); }
-  const n = Math.round(X / 1.3); for (let i = 0; i <= n; i++) { const x = -X + i * (2 * X / n), y = arch(x), h = 2.7 * (1 - 0.25 * (x / X) ** 2); k.use(LIME); k.at(x, y - 0.75 + h / 2, 0, 0, PI / 2, 0); k.turn([[-0.13, h * 0.56], [-0.13, h * 0.72], [0.13, h * 0.72], [0.13, h * 0.56], [-0.13, h * 0.56]], 30, 0.04); k.pop(); }
-  for (let i = 0; i < 6; i++) { const a = -X * 0.92 + i * X * 0.307, b = a + X * 0.29; k.sail([v3(a, arch(a) + 2.1, -1.45), v3(b, arch(b) + 2.1, -1.45), v3(b, arch(b) + 3.7, 1.8), v3(a, arch(a) + 3.7, 1.8)], 0.3, [S1, S2, S1, S3, S1, S2][i], 0.7, 8); }
-  k.board(0, 18.6, -1.75, 12, head(o), PI, GREEN); k.board(0, 23.4, 0.6, 7, rowOf('zeit'), PI, GREEN); k.use(GREEN); for (const s of side) k.bar(v3(s * 2.6, 20.4, 0.6), v3(s * 2.6, 23, 0.6), 0.09); lights(k, o, BLUE, 16.72, -1.85);
-  // breakwaters: rounded blocks thrown together, a lamp every few metres
-  for (const s of side) for (let i = 0; i < (k.fine ? 78 : 26); i++) { const z = -78 + (i / (k.fine ? 78 : 26)) * 168, x = s * (hw + 3.2 + k.dice() * 2.6), g = o.drop(x, z); if (Math.abs(z) < 8) continue; k.at(x, Math.max(-0.4, Math.min(0.2, g)) + k.dice() * 0.5, z, k.dice() * 0.8, k.dice() * 6, k.dice() * 0.8); k.use(k.dice() < 0.8 ? LIME : DECK); for (const [a, b] of [[0, 0], [PI / 2, 0], [0, PI / 2]]) { k.at(0, 0, 0, a, b, 0); k.turn([[-1.15, 0.02], [-1.15, 0.3], [-0.2, 0.52], [0.2, 0.52], [1.15, 0.3], [1.15, 0.02]], 12, 0.08); k.pop(); } k.pop(); if (i % 9 === 4) { k.use(GREEN); k.bar(v3(x, -0.5, z), v3(x, 4.2, z), 0.1); k.use(COOL); k.at(x, 4.4, z); k.box(0.42, 0.5, 0.42, 0.14, 1); k.pop(); } }
-  for (const s of side) pit(k, o, s, -30, 5, 14, { ground: LIME, boxes: [BLUE, PEARL, stuff(0xd98a4e, 0.6, 0), GREEN], skin: BLUE, top: DECK, hose: RUBBER }, (x, y, z, i) => { k.use(GREEN); k.tube([v3(x + s * 7, y - 0.3, z), v3(x + s * 7, y + 4, z), v3(x + s * 5.6, y + 7.4, z), v3(x + s * 1.5, y + 9, z)], 0.28, 10); for (const b of side) k.bar(v3(x - s * 6.6, y - 0.3, z + b * 5.6), v3(x - s * 6.6, y + 5.2, z + b * 5.6), 0.12, 7); k.sail([v3(x + s * 1.5, y + 8.9, z - 0.2), v3(x - s * 6.6, y + 5.2, z - 5.6), v3(x - s * 6.6, y + 5.2, z + 5.6), v3(x + s * 1.6, y + 8.9, z + 0.2)], 0.5, [S1, S2, S1, S3, S1][i]); k.sail([v3(x + s * 1.5, y + 8.9, z - 0.2), v3(x + s * 7.6, y + 4.6, z - 6), v3(x + s * 7.6, y + 4.6, z + 6), v3(x + s * 1.6, y + 8.9, z + 0.2)], 0.4, S1); });
-  for (const s of side) stand(k, o, s, { step: { tints: [LIME, PEARL, LIME], big: 4, things: 0.05 }, seat: DECK, wall: { tints: [PEARL, LIME], big: 3.4, things: 0.05 }, foot: LIME, rows: 7, len: 66, full: 0.6 }, () => { for (let i = 0; i < 4; i++) { const x = -25 + i * 16.6; k.use(GREEN); k.tube([v3(x, 8.4, 14.6), v3(x, 14, 15.4), v3(x, 18, 12), v3(x, 19.4, 4), v3(x, 18.2, -4)], t => 0.42 - 0.22 * t, 12); for (const e of side) k.sail([v3(x, 19.1, 3), v3(x, 18.1, -4), v3(x + e * 8, 13.6, -3.4), v3(x + e * 8, 14.6, 14)], 0.8, i % 2 ? S2 : S1); } });
-  flags(k, o, [S1, S2, S3], GREEN, 11, 1.8, 6.6);
+/** Aquilaris (2PJ, 2PK, 2027-01-02, Issue #71: scallops, sails, pennants and a reef of pink pipes stood here). The gate is a part of the course (`sperrtor`, `ringjoch`), high over the road: here are
+ *  only the frame that hangs from it with board and lamps, and the bays, each under one heavy lid. */
+function hung(k: Works, o: StartInput, F: Mat, D: Mat, L: Mat) {
+  const z = o.front ?? -6, X = o.hw + 2, Y = 18.1, rows = 9;
+  k.use(F); for (const h of [0, 1.5]) k.tube([v3(-X, Y + h, z), v3(0, Y + h, z), v3(X, Y + h, z)], h ? 0.2 : 0.34, 10); for (let i = 0; i <= rows * 2; i++) { const x = -X + i * X / rows; k.bar(v3(x, Y, z), v3(Math.min(X, x + (i % 2 ? X / rows : 0)), Y + 1.5, z), 0.12, 8); }
+  k.use(D); for (const x of [-X * 0.82, -X * 0.3, X * 0.3, X * 0.82]) { k.bar(v3(x, Y + 1.5, z), v3(x * 0.96, 31, z + 2.2), 0.24, 8); k.at(x, Y + 0.7, z); k.box(1.5, 2.3, 1.1, 0.16, 2); k.pop(); }
+  k.board(0, Y + 1.9, z - 0.75, 12.5, head(o), PI, D); k.board(0, Y + 4.7, z - 0.5, 7, rowOf('zeit'), PI, D); k.use(F); for (const s of side) k.bar(v3(s * 2.6, Y + 2.2, z - 0.1), v3(s * 2.6, Y + 5.2, z - 0.1), 0.13, 8); lights(k, o, D, 16.72, z + 0.3); k.use(L); for (const s of side) { k.at(s * X, Y, z); k.box(0.7, 0.9, 0.7, 0.12, 2); k.pop(); }
 }
-
-// ---------------------------------------------------------------- 6b the reef of the ocean world: nothing is built here, all of it has grown (step 2PB, 2026-12-29)
+/** One lid over a bay: a wedge of armour on two leaning stands, a slit of light under its edge. */
+function lid(k: Works, x: number, y: number, z: number, s: number, A: Mat, B: Mat, L: Mat, lean: number) {
+  k.use(B); for (const e of side) { k.bar(v3(x + s * 7, y - 0.4, z + e * 5), v3(x + s * 5.2, y + 6.6, z + e * 4.4), 0.34, 8); k.bar(v3(x + s * 7.4, y + 2.4, z + e * 5), v3(x - s * 0.6, y + 6.2, z + e * 4.2), 0.2, 8); }
+  k.use(A); k.at(x - s * 0.2, y + 6.9, z, 0, 0, s * lean); k.box(14.6, 0.55, 11.6, 0.2, 2); k.pop(); k.use(B); for (const e of [-3.8, 0, 3.8]) { k.at(x - s * 0.2, y + 7.35, z + e, 0, 0, s * lean); k.box(13.2, 0.42, 0.9, 0.12, 1); k.pop(); } k.use(L); k.at(x - s * 7.2, y + 6.5 - lean * 7, z); k.box(0.16, 0.18, 10.4, 0.04, 1); k.pop();
+}
+const dry = { big: 4, things: 0.05 };
+function harbour(k: Works, o: StartInput) {
+  const A = stuff(0x4b555b, 0.6, 0), B = stuff(0x353d43, 0.64, 0), D = stuff(0x2c3338, 0.5, 1), S = stuff(0x858a86, 0.86, 0), L = stuff(0x9fe2f2, 1, 4, 0); hung(k, o, B, D, L);
+  for (const s of side) pit(k, o, s, -30, 5, 14, { ground: D, boxes: [A, B, S, stuff(0x5e4a36, 0.5, 1)], skin: A, top: B, hose: RUBBER }, (x, y, z, i) => lid(k, x, y, z, s, i % 2 ? A : B, D, L, 0.1));
+  for (const s of side) stand(k, o, s, { step: { tints: [A, B, A], ...dry }, seat: B, wall: { tints: [A, B], ...dry }, foot: B, rows: 7, len: 66, full: 0.6 });
+}
 function atoll(k: Works, o: StartInput) {
-  const { hw } = o, px = hw + 5.4, PINK = stuff(0xa98478, 0.86, 2), OCHRE = stuff(0x9a7748, 0.88, 2), VIOLET = stuff(0x66516f, 0.86, 2), SEA = stuff(0x4d7871, 0.84, 2), PALE = stuff(0xcabfa9, 0.9, 2), REEF = stuff(0x8a8470, 0.94, 2), REEF2 = stuff(0x6a6656, 0.95, 2), GLOW = stuff(0x7df2de, 1, 4, 0), FRAME = stuff(0x5e8372, 0.55, 1), DECK = stuff(0x978c78, 0.88, 2), S1 = stuff(0xcabfa9, 0.9, 3), S2 = stuff(0x4d7871, 0.9, 3), S3 = stuff(0xa98478, 0.9, 3), tones = [PINK, OCHRE, VIOLET, SEA, PALE];
-  /** what has grown is never round */
-  const lump = (seed: number, amount = 1, rays = 13) => ({ mod: (th: number, a: number, r: number) => r * (1 + amount * (0.045 * Math.cos(th * rays) + 0.06 * Math.sin(th * 3 + a * 0.32 + seed) + 0.035 * Math.sin(th * 5 - a * 0.5 + seed * 2))) });
-  const plate = (x: number, y: number, z: number, r: number, m: Mat, seed: number) => { k.use(m); k.up(x, y, z); k.turn([[0, r * 0.12], [r * 0.05, r * 0.3], [r * 0.09, r * 0.8], [r * 0.12, r], [r * 0.16, r * 0.97], [r * 0.13, r * 0.5], [r * 0.12, 0.02]], 54, 0.05, lump(seed, 1.1, 21)); k.pop(); };
-  /** a pipe of coral with a flared mouth, light deep down in it */
-  const pipe = (x: number, z: number, r: number, h: number, m: Mat, seed: number) => {
-    const D = Math.min(40, Math.max(2, 2 - o.drop(x, z))); k.use(m); k.up(x, -D, z); k.turn([[0, 0.02], [0, r * 1.3], [D * 0.6, r * 1.22], [D + h * 0.25, r * 1.06], [D + h * 0.6, r * 0.9], [D + h * 0.86, r * 0.96], [D + h * 0.96, r * 1.2], [D + h, r * 1.28], [D + h - 0.2, r * 1.06], [D + h - 1.6, r * 0.8], [D + h - 1.7, 0.02]], 46, 0.25, lump(seed)); k.pop();
-    k.use(GLOW); k.up(x, h - 1.62, z); k.turn([[0, 0.02], [0, r * 0.76], [0.1, r * 0.6], [0.12, 0.02]], 24, 0.02); k.pop();
-    if (k.fine) for (let i = 0; i < h / 3.2; i++) { const a = k.dice() * 6.28, y = 2 + k.dice() * (h - 5), q = r * 1.08; k.use(i % 3 ? WARM : GLOW); k.at(x + Math.cos(a) * q, y, z + Math.sin(a) * q); k.box(0.5, 0.62, 0.5, 0.22, 2); k.pop(); }
-  };
-  for (const s of side) [[0, 0, 3.2, s < 0 ? 30 : 25], [4.6, 2.6, 2.5, 21], [4.0, -3.4, 2.7, 26], [8.0, 0.4, 2.0, 15], [1.4, 5.2, 1.9, 13], [1.8, -5.6, 1.8, 17], [9.0, -4.0, 1.6, 9], [7.8, 4.8, 1.5, 8]].forEach(([dx, z, r, h], i) => pipe(s * (px + dx), z, r, h, tones[(i * 2 + (s > 0 ? 1 : 0)) % 5], i * 1.7 + s));
-  for (const s of side) { plate(s * (px + 3.4), 11.5, -2.4, 5.2, SEA, 2 + s); plate(s * (px + 4.2), 17.4, 2.6, 4.4, OCHRE, 5 + s); }
-  // the arch between them: one thick stem, two thinner ones that wind round it, plates and small pipes on its back
-  const X = px + 0.8, arch = (x: number) => 18.7 + 3.4 * (1 - (x / X) ** 2), along = (f: (t: number, x: number) => [number, number], n = 49) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), x = -X + 2 * X * t, [dy, z] = f(t, x); return v3(x, arch(x) + dy, z); });
-  k.use(REEF); k.tube(along((t) => [0.18 * Math.sin(t * 41), 0.2 * Math.sin(t * 29)]), t => 1.45 + 0.55 * (2 * t - 1) ** 2 + 0.13 * Math.sin(t * 53) + 0.08 * Math.sin(t * 97), 24, { ribs: 7, ribAmp: 0.09 });
-  k.use(PINK); k.tube(along(t => [1.5 * Math.sin(t * 15), 1.5 * Math.cos(t * 15)]), 0.42, 12, { ribs: 5, ribAmp: 0.1 }); k.use(SEA); k.tube(along(t => [1.45 * Math.sin(t * 15 + 2.6), 1.45 * Math.cos(t * 15 + 2.6)]), 0.34, 12, { ribs: 5, ribAmp: 0.1 });
-  for (let i = 0; i < 11; i++) { const x = -X * 0.86 + i * X * 0.172, y = arch(x) + 1.35; if (Math.abs(x) < 4.4) continue; if (i % 2) plate(x, y, (k.dice() - 0.5) * 1.2, 1.5 + k.dice() * 1.3, tones[i % 5], i); else for (let j = 0; j < 3; j++) { k.use(tones[(i + j) % 5]); const h = 1.2 + k.dice() * 2.2; k.up(x + (j - 1) * 0.75, y - 0.3, (k.dice() - 0.5) * 0.8); k.turn([[0, 0.34], [h * 0.7, 0.3], [h, 0.44], [h - 0.12, 0.3], [h - 0.4, 0.02]], 16, 0.03, lump(i + j)); k.pop(); } }
-  // jellyfish of light under it, and the stem that carries the lamps of the start
-  for (let i = 0; i < 9; i++) { const x = -X * 0.8 + i * X * 0.2, y = Math.max(17.7, arch(x) - 2.7 - 0.5 * (i % 3)); k.use(GLOW); k.up(x, y - 0.45, 0.9); k.turn([[0, 0.5], [0.1, 0.72], [0.36, 0.66], [0.62, 0.36], [0.72, 0.02]], 22, 0.03, lump(i, 0.6, 9)); k.pop(); k.use(PINK); k.bar(v3(x, y + 0.2, 0.9), v3(x, arch(x) - 1.1, 0.6), 0.035, 5); for (let j = 0; j < 5; j++) { const a = j * 1.257; k.tube([v3(x + Math.cos(a) * 0.5, y - 0.42, 0.9 + Math.sin(a) * 0.5), v3(x + Math.cos(a) * 0.58, y - 0.95, 0.9 + Math.sin(a) * 0.58), v3(x + Math.cos(a + 0.4) * 0.36, y - 1.5, 0.9 + Math.sin(a + 0.4) * 0.36)], t => 0.045 - 0.03 * t, 5); } }
-  k.use(VIOLET); k.tube(Array.from({ length: 25 }, (_, i) => { const x = -X + i * X / 12; return v3(x, 18.05 + 0.12 * Math.sin(i * 1.3), -1.0); }), 0.3, 12, { ribs: 5, ribAmp: 0.08 }); for (let i = 1; i < 8; i++) { const x = -X + i * X / 4; k.bar(v3(x, 18.1, -1), v3(x, arch(x) - 0.6, -0.5), 0.14, 8); }
-  k.board(0, 19.7, -1.95, 12, head(o), PI, FRAME); k.board(0, 25.6, 0.4, 7, rowOf('zeit'), PI, FRAME); k.use(REEF2); for (const s of side) k.bar(v3(s * 2.6, 22.8, 0.4), v3(s * 2.6, 25.2, 0.4), 0.16); lights(k, o, SEA, 16.72, -1.85);
-  // heads of coral line the way, plankton glimmers on every ninth
-  const many = k.fine ? 74 : 24; for (const s of side) for (let i = 0; i < many; i++) { const z = -78 + (i / many) * 168, x = s * (hw + 3.4 + k.dice() * 2.6), g = o.drop(x, z), r = 0.7 + k.dice() * 0.9; if (Math.abs(z) < 9) continue; const y = Math.max(-0.5, Math.min(0.2, g)); k.use(i % 3 ? tones[Math.floor(k.dice() * 5)] : REEF); k.up(x, y - 0.4, z); k.turn([[0, r * 1.05], [r * 0.5, r * 1.12], [r * 1.1, r * 0.8], [r * 1.4, r * 0.3], [r * 1.44, 0.02]], 26, 0.06, lump(i * 1.3 + s, 1.7, 9)); k.pop(); if (i % 9 === 4) { k.use(PINK); k.tube([v3(x, y, z), v3(x - s * 0.2, 2.4, z), v3(x + s * 0.3, 4.2, z)], t => 0.2 - 0.1 * t, 9); k.use(GLOW); k.up(x + s * 0.3, 4.1, z); k.turn([[0, 0.4], [0.12, 0.6], [0.4, 0.42], [0.55, 0.02]], 18, 0.03); k.pop(); } }
-  for (const s of side) pit(k, o, s, -30, 5, 14, { ground: PALE, boxes: [SEA, PINK, OCHRE, FRAME], skin: SEA, top: DECK, hose: RUBBER }, (x, y, z, i) => { const m = [PINK, SEA, OCHRE, VIOLET, PINK][i]; k.use(m); k.up(x + s * 4.2, y - 0.5, z); k.turn([[0, 1.7], [1.2, 1.0], [4.4, 0.62], [6.4, 0.85], [7.4, 1.9]], 36, 0.2, lump(i + s, 1.6, 7)); k.pop(); plate(x + s * 2.6, y + 6.6, z, 7.0, m, i * 2 + s); plate(x - s * 1.6, y + 5.2, z + 4.4, 3.2, tones[(i + 2) % 5], i + 3); });
-  for (const s of side) stand(k, o, s, { step: { tints: [PALE, REEF, PALE], big: 4, things: 0.05 }, seat: DECK, wall: { tints: [REEF, PALE], big: 3.4, things: 0.05 }, foot: REEF, rows: 7, len: 66, full: 0.6 }, () => { for (let i = 0; i < 4; i++) { const x = -25 + i * 16.6, m = tones[i]; k.use(m); k.tube([v3(x, 8.2, 14.8), v3(x, 14, 16.2), v3(x, 18, 13), v3(x, 19.6, 5)], t => 0.95 - 0.45 * t, 16, { ribs: 5, ribAmp: 0.1 }); plate(x, 19.2, 4.2, 8.6, m, i * 3 + s); } });
-  flags(k, o, [S1, S2, S3], FRAME, 11, 1.8, 6.6);
+  const A = stuff(0x71767a, 0.58, 0), B = stuff(0x4f565c, 0.62, 0), D = stuff(0x2e3035, 0.78, 0), R = stuff(0x4d362a, 0.86, 0), L = stuff(0xff9a58, 1, 4, 0); hung(k, o, B, D, L);
+  for (const s of side) pit(k, o, s, -30, 5, 14, { ground: D, boxes: [A, B, R, D], skin: B, top: D, hose: RUBBER }, (x, y, z, i) => lid(k, x, y, z + (i % 2 ? 0.8 : -0.5), s, i % 3 ? B : A, R, L, 0.05 + 0.07 * (i % 3)));
+  for (const s of side) stand(k, o, s, { step: { tints: [B, D, B], ...dry }, seat: D, wall: { tints: [A, B], ...dry }, foot: D, rows: 7, len: 66, full: 0.6 });
 }
 
 // ---------------------------------------------------------------- 7 prison moon: honeycomb blocks, a raised bulkhead, turning lamps, dark galleries

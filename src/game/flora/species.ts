@@ -68,7 +68,7 @@ export const SPREAD: Record<string, Spread[]> = {
   // (the first two rows stand right at the road: trunks one flies past, crowns that close over it for a stretch and open again)
   jungle: [{ ...row('himmelsstamm', 17, 13.5, 21, [1.02, 1.3], 0.5, 2), hang: 8 }, { ...row('dachbaum', 42, 6.5, 13, [0.95, 1.3], 0.5, 3), hang: 5 }, { ...row('himmelsstamm', 26, 24, 130, [0.85, 1.38], 1, 12), hang: 3 }, { ...row('federkrone', 125, 5, 92, [0.7, 1.35], 1.6, 9), lone: 0.8 }, { ...row('riesenpaddel', 150, 4.5, 60, [0.62, 1.3], 2.2, 5), lone: 0.7 }, { ...row('hochfarn', 92, 5, 70, [0.7, 1.35], 1.8, 7), lone: 0.7 }, { ...row('dachbaum', 150, 5, 105, [0.8, 1.32], 2, 17), hang: 1 }, row('dickicht', 210, 4, 240, [0.8, 2.3], 3, 8), row('paddelblatt', 165, 3.5, 130, [0.7, 1.7], 3, 6), row('farnhorst', 480, 2.2, 150, [0.7, 1.8], 4, 5)],
   malastare: [row('schleierbaum', 14, 18, 420, [0.7, 1.4], 1.5, 18), row('olivdickicht', 78, 6, 300, [0.7, 1.6], 3, 8), row('farnhorst', 30, 4, 120, [0.6, 1.2], 3, 5)],
-  aquilaris: [row('duenenstrauch', 190, 4, 260, [0.8, 1.9], 3, 8), row('paddelblatt', 22, 5, 120, [0.6, 1.1], 2, 5), row('farnhorst', 45, 3, 110, [0.6, 1.1], 3, 4)],
+  aquilaris: [], // (2PJ, Issue #71: a green beach was too friendly. Black sand, slate, weed in the pools)
   ice: [row('reifstrauch', 170, 3.5, 240, [0.6, 1.4], 3, 8)], crystal: [row('glasstrauch', 46, 6, 240, [0.6, 1.6], 3, 8)],
 };
 /** What grows on a course. The Methan-Derby is a dried lake of clay and salt: a few dry bunches, no tree, a bush every hundred metres (2MR). */

@@ -19,7 +19,7 @@ const PLAN: Record<string, Record<Hour, SkyName> & Partial<Record<Wx, SkyName>>>
   malastare: { auto: 'soil', dawn: 'sulphur', day: 'soil', dusk: 'sulphur', night: 'night_blue', rain: 'murk', storm: 'murk' },
   lava: { auto: 'ash_day', dawn: 'ash_dusk', day: 'ash_day', dusk: 'ash_dusk', night: 'night_ash', dust: 'soil' },
   jungle: { auto: 'cumulus', dawn: 'mist', day: 'cumulus', dusk: 'amber', night: 'night_rise', rain: 'murk', storm: 'murk', fog: 'mist' },
-  aquilaris: { auto: 'sea_day', dawn: 'sea_dusk', day: 'sea_day', dusk: 'sea_dusk', night: 'night_rise', rain: 'overcast', storm: 'murk', fog: 'haze' },
+  aquilaris: { auto: 'overcast', dawn: 'murk', day: 'overcast', dusk: 'sea_dusk', night: 'night_rise', rain: 'murk', storm: 'murk', fog: 'haze' },
   crystal: { auto: 'dry_dawn', dawn: 'frost_dawn', day: 'dry_dawn', dusk: 'frost_dusk', night: 'night_clear', snow: 'overcast', fog: 'overcast' },
 };
 /** Strength (0..1) from which the weather brings its own sky. */

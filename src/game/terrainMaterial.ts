@@ -73,7 +73,7 @@ const LAYERS: Record<string, TerrainLayers> = {
   malastare: { gravel: ['#453f33', '#655d4b', '#898069'], basin: ['#15130d', '#262116', '#3d3520'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.12, 1.07, 0.9], crestRough: 0.82, ledgeColor: '#a08a3c', ledgeAmt: 0.58 },
   lava: { gravel: ['#141414', '#262524', '#3d3b39'], basin: ['#0a0909', '#151413', '#24211f'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.05, 1.02, 0.99], crestRough: 0.9, ledgeColor: '#6b6763', ledgeAmt: 0.62 },
   crystal: { gravel: ['#474d55', '#6b727b', '#949ba4'], basin: ['#3f6f8e', '#719db9', '#b9d6e6'], basinRough: 0.15, basinMetal: 0.06, cliff: ['#292c32', '#4e525a', '#7e838b'], crestTint: [1.05, 1.08, 1.12], crestRough: 0.58, ledgeColor: '#ecf2f7', ledgeAmt: 0.86 },
-  aquilaris: { gravel: ['#6a6256', '#8e8474', '#b4aa98'], basin: ['#7c6d56', '#988870', '#b4a690'], basinRough: 0.3, basinMetal: 0, cliff: ['#4e4a40', '#7a7464', '#a49c88'], crestTint: [1.1, 1.08, 1.02], crestRough: 0.8, ledgeColor: '#527848', ledgeAmt: 0.55 },
+  aquilaris: { gravel: ['#34393c', '#50585b', '#757e81'], basin: ['#363b3c', '#4f5657', '#6d7575'], basinRough: 0.3, basinMetal: 0, cliff: ['#272d30', '#434c50', '#697378'], crestTint: [1.06, 1.08, 1.1], crestRough: 0.8, ledgeColor: '#34463c', ledgeAmt: 0.34 },
 };
 export const layersFor = (id: string): TerrainLayers => LAYERS[id] ?? { gravel: ['#3a3a3a', '#555555', '#777777'], basin: ['#444444', '#555555', '#666666'], basinRough: 0.5, basinMetal: 0 };
 
@@ -609,7 +609,7 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const shoal = smoothstep(0.23,0.78,patch.g.mul(0.76).add(patch.b.mul(0.24)).add(crest.mul(0.346)));
   let col = mix(deep,shallow,shoal).mul(oneMinus(fresnel.mul(0.33)));
   col = col.mul(clamp(crest.mul(CREST_TINT).add(1),0.64,1.48));
-  if (ocean) col = col.add(vec3(0.016,0.19,0.123).mul(smoothstep(0.038,0.47,crest)).mul(long.b.add(0.35)));
+  if (ocean) col = col.add(vec3(0.007,0.042,0.04).mul(smoothstep(0.038,0.47,crest)).mul(long.b.add(0.35)));
   if (open && shore) {
     // The look into the sea: bent at the surface, down to the sand and back up, red lost first. `web` = light the waves have gathered on the
     // ground: where two moving pictures of the surface agree. What does not reach the ground comes back blue-green from the water itself.
@@ -617,11 +617,11 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     const left = exp(way.mul(vec3(-0.34, -0.062, -0.05))), at = wp.add(bend.mul(1.6)).sub(view.xz.div(down).mul(under).mul(0.3));
     const a = texture(normTex, windFrame(at).mul(1 / 5.3).add(vec2(SWELL.clock.mul(0.031), 0))).b, b = texture(normTex, windFrame(at).yx.mul(1 / 6.1).sub(vec2(0, SWELL.clock.mul(0.027)))).b;
     const web = oneMinus(clamp(abs(a.sub(b)).mul(3.6), 0, 1)).pow(4).mul(smoothstep(0.1, 0.8, under)).mul(ssInv(6.5, 1.2, under)).mul(ssInv(95, 14, dist)).mul(patch.r.mul(0.9).add(0.35));
-    const sand = mix(vec3(0.3, 0.262, 0.19), vec3(0.43, 0.385, 0.29), patch.g).mul(web.mul(0.95).add(0.84)), thick = oneMinus(exp(way.mul(-0.085)));
-    const body2 = mix(vec3(0.012, 0.125, 0.13), vec3(0.003, 0.03, 0.055), smoothstep(3, 13, under)).mul(shoal.mul(0.4).add(0.8));
+    const sand = mix(vec3(0.07, 0.078, 0.08), vec3(0.128, 0.138, 0.14), patch.g).mul(web.mul(0.95).add(0.84)), thick = oneMinus(exp(way.mul(-0.085)));
+    const body2 = mix(vec3(0.008, 0.036, 0.044), vec3(0.002, 0.011, 0.018), smoothstep(3, 13, under)).mul(shoal.mul(0.4).add(0.8));
     // light that comes through a crest from behind
     const through = clamp(dot(view, TO_SUN.negate()).mul(0.5).add(0.5), 0, 1).pow(3).mul(smoothstep(0.02, 0.55, crest)).mul(TO_SUN.y.mul(0.6).add(0.4));
-    col = sand.mul(left).add(body2.mul(thick)).mul(oneMinus(fresnel.mul(0.6))).add(vec3(0.012, 0.17, 0.14).mul(through));
+    col = sand.mul(left).add(body2.mul(thick)).mul(oneMinus(fresnel.mul(0.6))).add(vec3(0.005, 0.04, 0.042).mul(through));
   }
   if (core && look?.bed) {
     // Liquid gas is as clear as glass: the frozen bed shows through it, pushed aside by the look into it and by the ripples.

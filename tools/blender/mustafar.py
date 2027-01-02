@@ -507,4 +507,8 @@ KIT = {f.__name__: f for f in (tiegeltor, giessturm, formkasten, schildkuppel, o
                                pegeltor, pegelturm, aschehaus, filterhaus, tuffwand, glasfluegel, fumarolen, bimsfeld, glasbruch, aschelaterne, weiser_ashfall, tuffrippe, arkade, bombenkrater,
                                fehlguss, ringstapel, ascheschacht, aschepflug)}
 
+if __name__ == '__main__':  # (2SB: eigener Rang neben der Startanlage, nur beim eigenen Lauf: andere Welten laden diese Datei mit)
+    import raenge
+    KIT.update({f.__name__: f for f in raenge.teile('mustafar')})
+
 if __name__ == '__main__': bauen(KIT)

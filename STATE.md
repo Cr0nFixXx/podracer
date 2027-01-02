@@ -19,7 +19,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 74
+**Session Number:** 75
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -152,6 +152,11 @@ Part of the Skill: arena-wa-state
    - [x] *2PG: Aquilaris: eigene Hindernistore je Strecke, Riffwand und Riffbogen aus gebankten Lagen statt glatter Blöcke*
    - [x] *2PH: Aquilaris: Schluchtwände in Gesteinsbänken statt glatter Flächen*
    - [x] *2NZB: Mustafar: düster und bedrohlich – Rauchdecke, Aschesäulen, Blitze, dunkler Tuff (Rückmeldung vom 02.01.2027 in Issue #43)*
+   - [ ] *2PJ: Küstenlauf: Druckwerke statt Muschelhäuser, düstere See (Issue #71)*
+   - [ ] *2PK: Hufeisenriff: der gefallene Ring statt bunter Korallen (Issue #71)*
+   - [ ] *2SB: eigene Ränge statt der alten Kastentribüne an elf Strecken (Issue #71)*
+   - [ ] *2OK: Baroonda: gewachsene Technik statt Hütten und Spitzdächern (Issue #71)*
+   - [ ] *2SC: Sprungschluchten im Gelände verankert, weiter und tiefer (Issue #71)*
    - [x] *2NY: Halbe und schwebende Berge auf allen 17 Strecken gesucht (Issues #33, #48): Vulkane mit Fuß im Gelände, Brücken, Wachturm, Fahrbahn und Steilwände beidseitig*
    - [x] *2OD: Dschungelfluss-Sprint, Issue #39 (30.12.2026, 21:01): Land, Buchten und Fluss neben der Strecke frei befliegbar, keine unsichtbaren Grenzen (geht vor)*
    - [x] *2OH: Dschungelfluss-Sprint, Issue #39 (01.01.2027, 03:16): an den Begrenzungen wirklich aufprallen, keine gesperrten Stellen mehr, Häuschen, Masten und Fahnen zerbrechen (geht vor)*
@@ -216,9 +221,15 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4CK
+**Step:** 2PJ
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
+
+**Auftrag:** Issue #71 vom 02.01.2027 (Auftraggeber): Bauten technischer, weniger menschlich, große Strukturen statt vieler Kleinteile. Aquilaris zu kitschig und hell, Baroonda mit Holzhütten und Spitzdächern, alte Low-Poly-Tribünen, Sprungschluchten wie ausgehoben.
+
+**2PJ, 2PK:** Sitzung 75 (Agent 9D). Alle Muschelhäuser, Segel, Korallen und Lichterketten auf Aquilaris sind weg. Küstenlauf: die Druckwerke, Maschinen eines Volks der Tiefsee (`tools/blender/druckwerk.py`, 15 Teile). Hufeisenriff: ein abgestürzter Ring aus der Umlaufbahn (`tools/blender/ringwrack.py`, 16 Teile). Dazu geschlossene Wolkendecke, schwarzer Sand, dunkles Wasser, Panzerplatten statt Planken, Kastenträger statt Bogenviadukt. Alles eigene Entwürfe. Verlauf, Breite und Kollision unverändert.
+
+**2SB:** Sitzung 75. Die Tribüne aus Kästen an elf Strecken ist durch neun eigene Ränge ersetzt (`tools/blender/raenge.py`), die Sitzplätze sind dieselben.
 
 **4CK:** Sitzung 74 (Agent 9D). Am Küstenlauf stand ein Bild 0,7 s, weil der See 22 Shader eines gespiegelten Pods erst beim ersten Überflug baute. Der Spiegel wird jetzt nach der Bildkette aufgewärmt, 22 → 0. [Bericht](docs/verlauf/2027-01-02-ruckler-kuestenlauf.md)
 
@@ -332,6 +343,8 @@ Sitzung 54 (Agent 9D). Zu #39, #43 und #45 liegt noch kein Urteil vor, #46 (WebG
 
 ### NEXT STEP
 
+**2OK:** Baroonda, beide Strecken: Hütten, Spitzdächer, Mühlräder und Steinfigur durch gewachsene Technik ersetzen (`tools/blender/zapfer.py`). Danach **2SC:** Sprungschluchten in das Gelände einbinden und verlängern. Dann Pflichtlauf, Bildproben, Antwort in Issue #71.
+
 **Jetzt:** Pflichtprüfungen für 2NZB (`/root/bin/s74/gates.sh <SHA>` auf der CPU-Sandbox), danach Nachricht in Issue #43. Dann Issues lesen und die 22 Shader suchen, die am Aquilaris-Küstenlauf erst während der Fahrt entstehen (längstes Bild 0,7 s): `/root/bin/s74/runde74.sh aquilaris 125` auf der GPU-Sandbox, dazu `tools/harness/ruck.js`. Danach eine neue Durchsicht aller 17 Strecken nach [TODO.md](TODO.md). Erst danach 4F oder 4G.
 
 0. **Issues lesen, sie gehen vor.** Offen beim Auftraggeber: #39 (freies Land neben dem Dschungelfluss-Sprint, 2OH) und #43 (elf Strecken). Bei „Go“ zu #39 die übrigen 16 Strecken öffnen, eine Welt je Schritt: `seitenland.ts <strecke> liste`, `inv.js` (was steht dort), dann `FRAGILE` und `BODY` je Bausatz.
@@ -397,6 +410,10 @@ Die Häuschenreihen am streckenrand wirken nur halb fertig und sollten mehr in d
 
 #### FILES
 
+- `tools/blender/druckwerk.py`, `ringwrack.py` (neu), `aquilaris.py` (nur noch Felsen), `src/assets/kits/aquilaris.json`, `courses/aquilaris.ts`, `forkMarks.ts`: neue Bauten beider Meeresstrecken (2PJ, 2PK).
+- `src/game/environment.ts` (`UNDER_CLOUD`), `skies.ts`, `data.ts`, `surfaces.ts`, `terrainMaterial.ts`, `render/quayDeck.ts`, `tideBridges.ts`, `landmarks.ts`, `ambience.ts`, `flora/species.ts`, `world.ts`: Licht, Sand, Wasser, Fahrbahn, Brücken, keine Leuchttürme, Strandposten und Sträucher mehr (2PJ, 2PK).
+- `tools/blender/raenge.py` (neu), sieben Bausätze, `buildings/start.ts`, `buildings/index.ts`: neun Ränge, Startanlagen von Aquilaris neu (2SB).
+- `tools/ci/unit.ts`: Tests zu Aquilaris auf die neuen Teile umgestellt, zwei Tests zum Küstenposten entfernt.
 - `src/game/Game.ts` (Aufruf von `mirror.warmup` an zwei Stellen verschoben), `tools/harness/spaet.js` (neu), Bericht, `docs/regeln/grafik.md`, `TODO.md`: 4CK.
 - `src/game/render/smokeDeck.ts`, `src/game/eruptions.ts` (neu), `render/skyPhotos.ts`, `sky.ts`, `environment.ts`, `atmosphere.ts`, `weather.ts`, `world.ts`, `ashRain.ts`, `surfaces.ts`, `Game.ts` (nur Aufrufe), `src/assets/kits/mustafar.json` und `tools/blender/mustafar.py` (nur Farben), `tools/ci/unit.ts` (zwei neue Tests), Bericht, `docs/regeln/umwelt.md`, `TODO.md`, `HANDOFF.md`: 2NZB.
 - `src/game/reefWall.ts` (neu), `world.ts` (ein Aufruf, Reihenzahl), `tools/ci/unit.ts` (ein neuer Test), Bericht, `docs/regeln/strecken.md`, `TODO.md`, `HANDOFF.md`: 2PH.
@@ -577,6 +594,7 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2027-01-02 | 2PJ, 2PK, 2SB | `THIS` | `gates.sh` auf der CPU-Sandbox | PENDING | Läuft. Vorab lokal: sechs gezielte Modultests zu Aquilaris und Bausätzen grün, `tsc` ohne Fehler. |
 | 2027-01-02T17:21Z | 2NZB, 4CK | `dc299bece46e8bbe031049275ea100a3b2dd9a1e` | `runde.mjs magma 125 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 108,6 s, keine Meldung, 0 Shader während der Fahrt, längstes Bild 150,0 ms, 24,2 Bilder/s. |
 | 2027-01-02T17:14Z | 4CK | `dc299bece46e8bbe031049275ea100a3b2dd9a1e` | `s74/gates.sh` auf der CPU-Sandbox | PASS | Vier von vier, 614 Modultests, alle Strecken, Netztest, 0 geänderte Dateien. |
 | 2027-01-02T17:12Z | 4CK | `dc299bece46e8bbe031049275ea100a3b2dd9a1e` | `runde.mjs aquilaris 125 webgpu ultra next`, 1280 x 720, ganze Runde im fertigen Spiel (GPU-Sandbox) | PASS | 88,9 s, keine Meldung, 0 Shader während der Fahrt (vorher 22), längstes Bild 150 ms (vorher 767 ms), 23,1 Bilder/s. |
@@ -934,7 +952,8 @@ Je erledigtem Schritt ein Beleg, die Läufe zu 2KR bis 2KY vollständig.
 
 ## COMMITS
 
-- **`THIS`:** 4CK: Quittung (nur Dokumente).
+- **`THIS`:** 2PJ, 2PK, 2SB: Aquilaris neu (Druckwerke, gefallener Ring, düstere See), neun Ränge statt Kastentribünen.
+- `95999733a0928176dc2eda19d7bea6ce430bc214`: 4CK: Quittung (nur Dokumente).
 - **`dc299bece46e8bbe031049275ea100a3b2dd9a1e`:** 4CK: Seespiegel nach der Bildkette aufwärmen. 2NZB: Quittung.
 - **`873fc8d653c7fcd2c89549e97bd28e586420d47a`:** 2NZB: Mustafar düster und bedrohlich: Rauchdecke, Aschesäulen, Blitze, dunkler Tuff.
 - `535e009caf762131394a19b1ea1f8866888ca7a1`: 2PH: Quittung, Urteil zu Issue #67 (nur Dokumente).

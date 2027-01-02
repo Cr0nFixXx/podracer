@@ -123,7 +123,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   lava: { general: ['basalt', 'crust'], open: ['lavalake', 'ash'], cave: 'basalt' },
   jungle: { general: ['soil', 'mud'], open: ['swamp', 'gravel'], cave: 'gravel', pal: { gravel: ['#3e4434', '#5e6650', '#868e74'] } },
   malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
-  aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'], pal: { reef: ['#6f6759', '#9c9382', '#c4bbaa'], beach: ['#8b7e67', '#bfb294', '#e4dac3'] } },
+  aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'], pal: { reef: ['#393f42', '#586064', '#7f888b'], beach: ['#434547', '#64676a', '#8b8f91'] } },
   oovo: { general: ['regolith', 'deck', 'regolith'], /* (2QB: `COURSE_TONES.executioner`) */ open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
   crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#34383f', '#565b64', '#868c95'] } },
 };
@@ -142,7 +142,7 @@ COURSE_TONES.prism = { land: { road: ['#8d9298', '#b3b6b8', '#dcdcd8'], wall: ['
 COURSE_TONES.methane = { land: { road: ['#6c6758', '#918a77', '#b6ae98'], wall: ['#4a463c', '#767060', '#a1987f'], ground: ['#6a6452', '#938b75', '#bfb69e'] }, surf: { gravel: ['#5d5849', '#857d69', '#aea58d'] } }; // (2MR: clay and salt, the boiling works keep the oily rock)
 COURSE_TONES.ashfall = { land: { road: ['#272523', '#3f3c39', '#5d5954'], wall: ['#25221f', '#3d3833', '#5a534b'], ground: ['#2b2927', '#45423f', '#64605b'] }, surf: {} }; // (2NR: tuff under ash, Magma-Inferno keeps the black basalt. 2NZB: wet, dark tuff; at twice the light it was a friendly sandstone)
 COURSE_TONES.executioner = { land: { road: ['#2e2b29', '#47423e', '#6a625a'], wall: ['#2b2725', '#48413c', '#6d6359'], ground: ['#443f3a', '#686058', '#91877b'] }, surf: { regolith: ['#46413b', '#6a625a', '#93897d'] } }; // (2QB: the pit)
-COURSE_TONES.reef = { land: { road: ['#5a4a3e', '#8d7866', '#bfa890'], wall: ['#6e5a4a', '#ad937a', '#dcc7ab'], ground: ['#b89f80', '#d8c3a2', '#ecdcc0'] }, surf: {} }; // (2PB: reef limestone, warm beside the white chalk of the Küstenlauf)
+COURSE_TONES.reef = { land: { road: ['#34393a', '#50575a', '#727a7c'], wall: ['#2c2e2c', '#4b4e4a', '#73766f'], ground: ['#4d4d48', '#6c6c65', '#8d8c83'] }, surf: {} }; // (2PK, Issue #71: weathered reef, a shade browner than the slate of the Küstenlauf. It was sand-coloured and friendly)
 let own: (typeof COURSE_TONES)[string] | undefined;
 /** called once before a world is built: the colours of this course, or undefined for those of its theme */
 let course = '';

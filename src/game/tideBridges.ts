@@ -1,7 +1,7 @@
 // ===== Bridges and edges of the ocean world, one way of building per course (steps 2PA, 2PB, 2026-12-29) =====
-// Both courses had the steel box and the steel rail of every other world. The tide people of the Küstenlauf cast shell lime over ribs: fluted vaults between piers
-// that open upwards like a cup, along the road a low wall with a rope on it. On the Hufeisenriff nobody casts anything: the deck lies on trunks of coral that grew
-// round their stakes, and coral lines the road, in lumps of many colours, never twice the same. Look only, the track builder says where one drives and falls.
+// (2PJ, 2PK, 2027-01-02, Issue #71: fluted vaults like the arches of an aqueduct and trunks of bright coral were friendly and earthly.) On the Küstenlauf the road is the lid of a
+// pressure duct now: a deep, plated box girder on six-sided caissons, an armoured kerb along it. On the Hufeisenriff it lies on a stretch of the fallen ring, held by leaning struts,
+// and rubble of it lines the road. Look only, the track builder says where one drives and falls.
 import * as THREE from 'three/webgpu';
 import { Body, bridgeRuns, LAMP, m, type BridgeInput, type BridgeParts, type Mat } from './desertBridges';
 import { railed } from './desertDeck';
@@ -10,8 +10,8 @@ import type { Sample } from './trackBuilder';
 
 type V = THREE.Vector3;
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), h1 = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
-export const LIME = m(0xd3c8b2, 0.68, 6), LIME2 = m(0xb29d84, 0.74, 6), COPPER = m(0x9b5d3a, 0.42, 1), PATINA = m(0x5e8372, 0.55, 1), ROPE = m(0x9a8763, 0.95, 3), WEED = m(0x4b5528, 0.92, 3), GLOW = m(0x7df2de, 1, 4, 0);
-export const CORAL: Mat[] = [m(0xb06a4e, 0.88, 2), m(0xb98f52, 0.88, 2), m(0x7d5a80, 0.88, 2), m(0xbf8d80, 0.88, 2), m(0x55857c, 0.86, 2), m(0xcfc4ae, 0.9, 2)], REEF = m(0x8a8470, 0.94, 2), REEF2 = m(0x6a6656, 0.95, 2);
+export const LIME = m(0x4b555b, 0.6, 0), LIME2 = m(0x353d43, 0.64, 0), COPPER = m(0x5e4a36, 0.5, 1), PATINA = m(0x2c3338, 0.5, 1), ROPE = m(0x1c1b1a, 0.82, 3), WEED = m(0x2b3424, 0.92, 3), GLOW = m(0x9fe2f2, 1, 4, 0);
+export const CORAL: Mat[] = [m(0x4f565c, 0.62, 0), m(0x2e3035, 0.78, 0), m(0x5e4a36, 0.5, 1), m(0x4d362a, 0.86, 0), m(0x71767a, 0.58, 0), m(0x2c3338, 0.5, 1)], REEF = m(0x55564f, 0.94, 2), REEF2 = m(0x404442, 0.95, 2);
 
 /** Something that grew: a round body along a line, lumpy, in a colour that changes a little on the way. */
 export function grown(b: Body, line: V[], r: (t: number) => number, mat: Mat, seed: number, n = 14, lump = 0.3) {
@@ -29,23 +29,23 @@ export function tideBridges({ td, heightAt, clearLower, geometry }: BridgeInput)
   for (const [S, ra, rb] of bridgeRuns(td)) {
     const free = (x: number, z: number, y: number, r: number) => clearLower(x, z, y, r) && !td.paths.some(p => p.samples !== S && p.samples.some((q, k) => k % 2 === 0 && Math.abs(q.x - x) < 90 && Math.abs(q.z - z) < 90 && q.y < y + 3 && Math.hypot(q.x - x, q.z - z) < q.hw + r + 1.5));
     const seed = 17 + no++ * 5.3, n = rb - ra, spans = Math.max(1, Math.round(n / 17)), W = (s: Sample) => s.hw + 1.1, C = fine ? 26 : 12;
-    // ---- the vault: deep over the piers, thin in the middle, fluted across like the inside of a shell
+    // ---- the girder: one depth all the way, a straight haunch at the caissons, frames around it every few metres
     for (let k = 0; k < spans; k++) {
       const b = new Body(), a = ra + n * k / spans, e = ra + n * (k + 1) / spans, L = fine ? 14 : 8, rows: V[][] = [];
       for (let i = 0; i <= L; i++) {
-        const u = i / L, s = S[Math.min(rb, Math.round(a + (e - a) * u))], d = 1.25 + 4.6 * Math.abs(2 * u - 1) ** 2.3, row: V[] = [at(s, -W(s), 0.2), at(s, -W(s), -0.75)];
-        for (let j = 0; j <= C; j++) { const q = j / C * 2 - 1, f = reef ? 0.5 * (valueNoise(j * 0.8 + seed, i * 0.9 + k * 7) - 0.5) : 0.24 * Math.cos(j * Math.PI); row.push(at(s, q * (W(s) - 0.25), -0.9 - d * (0.35 + 0.65 * Math.cos(q * Math.PI / 2) ** 0.7) + f)); }
+        const u = i / L, s = S[Math.min(rb, Math.round(a + (e - a) * u))], d = 2.9 + 2.4 * Math.max(0, Math.abs(2 * u - 1) - 0.7) / 0.3 + (i % 2 ? 0.34 : 0), row: V[] = [at(s, -W(s), 0.2), at(s, -W(s), -0.75)];
+        for (let j = 0; j <= C; j++) { const q = j / C * 2 - 1, f = reef ? 0.5 * (valueNoise(j * 0.8 + seed, i * 0.9 + k * 7) - 0.5) : 0; row.push(at(s, q * (W(s) - 0.25), -0.9 - d * Math.min(1, 0.3 + 2.6 * (1 - Math.abs(q))) + f)); }
         row.push(at(s, W(s), -0.75), at(s, W(s), 0.2)); rows.push(row);
       }
-      b.sheet(rows, reef ? REEF : LIME, { edge: j => (reef ? 0.1 : j % 2 ? 0.42 : 0.06), sky: j => (j < 2 || j > C + 2 ? 0.9 : 0.35), shade: (i, j) => reef ? 0.7 + 0.5 * valueNoise(i * 0.7 + seed, j * 0.6) : j % 2 ? 1.04 : 0.86 });
+      b.sheet(rows, reef ? CORAL[0] : LIME, { edge: j => (reef ? 0.1 : j % 2 ? 0.42 : 0.06), sky: j => (j < 2 || j > C + 2 ? 0.9 : 0.35), shade: (i, j) => reef ? 0.7 + 0.5 * valueNoise(i * 0.7 + seed, j * 0.6) : j % 2 ? 1.04 : 0.86 });
       // ---- what holds it: a cup on a stalk, or a clump of coral trunks
       for (const [i, on] of [[Math.round(a), true], [Math.round(e), k === spans - 1]] as const) {
         if (!on || i <= ra + 3 || i >= rb - 3) continue; const s = S[i], c = at(s, 0, 0), low = Math.min(heightAt(c.x, c.z), sea > -1e8 ? sea - 7 : 1e9); if (s.y - low < 7 || !free(c.x, c.z, s.y, s.hw * 0.42)) continue;
         for (const q of [-0.5, 0.5]) {
-          const top = at(s, q * s.hw, -4.9), x = top.x, z = top.z, foot = Math.min(heightAt(x, z), sea > -1e8 ? sea - 6 : 1e9) - 3, H = top.y - foot, seg = fine ? 34 : 16, wide = s.hw * 0.46;
-          if (reef) { for (let j = 0; j < 4; j++) { const w = j * 1.7 + i, o = v3(Math.cos(w) * 2.2, 0, Math.sin(w) * 2.2), up = v3(Math.cos(w) * wide * 0.62, 0, Math.sin(w) * wide * 0.42); grown(b, Array.from({ length: 9 }, (_, g) => { const t = g / 8; return v3(x, top.y + 1.2 - (H + 1.2) * t, z).addScaledVector(up, (1 - t) ** 2.2).addScaledVector(o, t); }), t => 1.15 + 1.1 * (1 - t) ** 3 + 0.9 * t ** 2, j % 2 ? CORAL[(i + j) % 6] : REEF, i + j * 9.1, fine ? 14 : 9, 0.26); } continue; }
+          const top = at(s, q * s.hw, -4.9), x = top.x, z = top.z, foot = Math.min(heightAt(x, z), sea > -1e8 ? sea - 6 : 1e9) - 3, H = top.y - foot, seg = 6, wide = s.hw * 0.4;
+          if (reef) { for (let j = 0; j < 4; j++) { const w = j * 1.7 + i, o = v3(Math.cos(w) * 2.2, 0, Math.sin(w) * 2.2), up = v3(Math.cos(w) * wide * 0.62, 0, Math.sin(w) * wide * 0.42); grown(b, Array.from({ length: 9 }, (_, g) => { const t = g / 8; return v3(x, top.y + 1.2 - (H + 1.2) * t, z).addScaledVector(up, (1 - t) ** 2.2).addScaledVector(o, t); }), t => 0.95 + 0.35 * (1 - t) ** 3 + 1.1 * t ** 6, CORAL[(i + j) % 2 ? 0 : 1], i + j * 9.1, 6, 0.03); } continue; }
           const ring = (y: number, r: number, f: number) => Array.from({ length: seg }, (_, j) => { const w = j / seg * Math.PI * 2, R = r * (1 + (j % 2 ? f : -f)); return v3(x + (s.rx * Math.cos(w) + s.tx * Math.sin(w) * 0.8) * R, y, z + (s.rz * Math.cos(w) + s.tz * Math.sin(w) * 0.8) * R); });
-          b.sheet(Array.from({ length: 13 }, (_, g) => { const t = g / 12; return ring(top.y + 1.4 - (H + 1.4) * t, 1.75 + (wide - 1.75) * Math.max(0, 1 - t * H / 15) ** 2.6 + 1.3 * t ** 5, 0.035); }), LIME, { closed: true, edge: j => (j % 2 ? 0.4 : 0.05), sky: () => 0.55, shade: (_, j) => (j % 2 ? 1.03 : 0.88) });
+          b.sheet(Array.from({ length: 13 }, (_, g) => { const t = g / 12; return ring(top.y + 1.4 - (H + 1.4) * t, 2.5 + (wide - 2.5) * Math.max(0, 1 - t * H / 6.5) + 1.5 * t ** 5, 0); }), LIME, { closed: true, edge: j => (j % 2 ? 0.4 : 0.05), sky: () => 0.55, shade: (_, j) => (j % 2 ? 1.03 : 0.88) });
           if (sea > -1e8 && foot < sea) b.sheet([ring(sea - 1.4, 2.0, 0.09), ring(sea - 0.2, 2.35, 0.1), ring(sea + 0.9, 2.15, 0.08), ring(sea + 1.5, 1.8, 0.04)], WEED, { closed: true, sky: () => 0.5 });
           b.sheet([ring(top.y - 9.2, 2.2, 0), ring(top.y - 9.0, 2.5, 0), ring(top.y - 8.5, 2.5, 0), ring(top.y - 8.3, 2.2, 0)], COPPER, { closed: true, edge: () => 0.7, sky: () => 0.6 });
         }
@@ -75,7 +75,7 @@ function border(S: Sample[], a: number, b: number, _on: (i: number) => boolean, 
       for (let i = f, k = 0; i < t - 1; k++) {
         const L = 2 + Math.floor(4 * h1(k, seed + sd)), e = Math.min(t, i + L), kind = Math.floor(h1(k, seed + sd * 3) * 6), pts: V[] = []; for (let q = i; q <= e; q += fine ? 0.5 : 1) { const g = Math.floor(q), p = at(g, sd, 0.6, 0.22); if (q > g) p.lerp(at(Math.min(t, g + 1), sd, 0.6, 0.22), 0.5); pts.push(p); } if (pts.length < 3) break;
         const big = 0.62 + 0.42 * h1(k, seed + 5), ends = (q: number) => Math.min(1, 0.45 + 3 * Math.min(q, 1 - q)); grown(w, pts, q => big * ends(q), k % 3 === 0 ? REEF : k % 3 === 1 ? REEF2 : CORAL[kind], k * 1.9 + seed + sd, fine ? 15 : 8, 0.38);
-        if (h1(k, seed + 8) > 0.45) { const c = at(Math.min(t, i + 1), sd, 0.7, big * 0.8), n = 2 + Math.floor(3 * h1(k, seed + 9)); for (let j = 0; j < n; j++) { const d = v3((h1(j, k + 1) - 0.5) * 1.5, 0.8 + 0.9 * h1(j, k + 2), (h1(j, k + 3) - 0.5) * 1.5), p = c.clone().add(v3((h1(j, k + 4) - 0.5) * 1.4, 0, (h1(j, k + 5) - 0.5) * 1.4)); grown(w, [p, p.clone().addScaledVector(d, 0.5), p.clone().add(d), p.clone().addScaledVector(d, 1.12)], q => 0.17 * (1 - 0.55 * q), CORAL[(kind + 2 + j) % 6], k + j * 3.3, 7, 0.2); } }
+        if (h1(k, seed + 8) > 0.86) { const c = at(Math.min(t, i + 1), sd, 0.7, big * 0.8), n = 2 + Math.floor(3 * h1(k, seed + 9)); for (let j = 0; j < n; j++) { const d = v3((h1(j, k + 1) - 0.5) * 1.5, 0.8 + 0.9 * h1(j, k + 2), (h1(j, k + 3) - 0.5) * 1.5), p = c.clone().add(v3((h1(j, k + 4) - 0.5) * 1.4, 0, (h1(j, k + 5) - 0.5) * 1.4)); grown(w, [p, p.clone().addScaledVector(d, 0.5), p.clone().add(d), p.clone().addScaledVector(d, 1.12)], q => 0.17 * (1 - 0.55 * q), CORAL[(kind + 2 + j) % 6], k + j * 3.3, 7, 0.2); } }
         if (k % 9 === 4) { const p = at(Math.min(t, i + 1), sd, 0.55, big * 1.1); w.rod(p, p.clone().add(v3(0, 0.34, 0)), 0.32, 0.2, GLOW, 12, 1); }
         i = e;
       }

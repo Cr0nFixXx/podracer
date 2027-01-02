@@ -28,7 +28,7 @@ export function dice(seed: number) { let a = seed | 0; return () => { a = (a + 0
 /** Ground a start area takes beside the road, in its own frame: nothing else may stand there. */
 export const START_ROOM = { side: 47, back: 82, ahead: 46 };
 
-export interface StartPlace { theme: string; /** see StartInput */ front?: number; /** the materials of the world; without them the area makes its own */ skins?: BuildingSet; hw: number; x: number; y: number; z: number; yaw: number; heightAt: (x: number, z: number) => number; finish: boolean; seed: number; /** geometry setting 1 … 3 */ geometry: number; /** 0 … 1.6 */ detail: number }
+export interface StartPlace { theme: string; /** see StartInput */ front?: number; /** a stand from the kit, one on each side of the grid */ rang?: { geometry: THREE.BufferGeometry; material: THREE.Material } | null; /** the materials of the world; without them the area makes its own */ skins?: BuildingSet; hw: number; x: number; y: number; z: number; yaw: number; heightAt: (x: number, z: number) => number; finish: boolean; seed: number; /** geometry setting 1 … 3 */ geometry: number; /** 0 … 1.6 */ detail: number }
 
 export class StartArea {
   readonly group = new THREE.Group(); readonly trees: StartBuilt['trees']; readonly triangles: number; private readonly near: THREE.Object3D[] = []; private readonly far: THREE.Object3D[] = []; private readonly people: THREE.InstancedMesh[] = []; private readonly rubbish: { dispose: () => void }[] = []; private readonly at = new THREE.Vector3();
@@ -37,10 +37,11 @@ export class StartArea {
     this.o = o;
     const c = Math.cos(o.yaw), n = Math.sin(o.yaw), drop: StartInput['drop'] = (x, z) => Math.max(-44, o.heightAt(o.x + c * x + n * z, o.z - n * x + c * z) - o.y), keep = <T extends { dispose: () => void }>(d: T) => { this.rubbish.push(d); return d; };
     const g = this.group; g.name = o.finish ? 'Zielanlage' : 'Startanlage'; g.position.set(o.x, o.y, o.z); g.rotation.y = o.yaw; g.updateMatrixWorld(true); this.at.set(o.x, o.y, o.z);
-    const { solid, cloth } = o.skins ?? keep(buildingSet(o.theme)), make = (q: number) => buildStart({ theme: o.theme, front: o.front, hw: o.hw, drop, finish: o.finish, dice: dice(o.seed), q });
+    const { solid, cloth } = o.skins ?? keep(buildingSet(o.theme)), make = (q: number) => buildStart({ theme: o.theme, front: o.front, rang: !!o.rang, hw: o.hw, drop, finish: o.finish, dice: dice(o.seed), q });
     const put = (b: StartBuilt, list: THREE.Object3D[], name: string) => { for (const [geo, mat] of [[b.solid, solid], [b.cloth, cloth]] as const) if (geo) { const m = new THREE.Mesh(keep(geo), mat); m.name = name; m.castShadow = m.receiveShadow = true; g.add(m); list.push(m); } };
     // (geometry „Leicht“ sees the plain build at every distance: no hatches, bolts and tools)
     const a = make(o.geometry >= 3 ? 1 : o.geometry >= 2 ? 0.62 : 0.4); put(a, this.near, 'Startanlage nah'); if (o.geometry >= 2) put(make(0.4), this.far, 'Startanlage fern'); else this.far.push(...this.near); this.trees = a.trees; this.triangles = a.solid.index!.count / 3;
+    if (o.rang) for (const sd of [-1, 1]) { const m = new THREE.Mesh(o.rang.geometry, o.rang.material); m.name = 'Rang'; m.position.set(sd * (o.hw + 26), 0, -40); m.rotation.y = sd * Math.PI / 2; m.castShadow = m.receiveShadow = true; g.add(m); this.near.push(m); if (this.far[0] !== this.near[0]) this.far.push(m); } // (see `stand` in start.ts: same frame)
     const r = dice(o.seed + 7), coats = COATS[o.theme] ?? COATS.desert, share = Math.min(1, 0.35 + o.detail * 0.5), col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s3 = new THREE.Vector3();
     if (a.seats.length) { const mat = keep(crowdSkin(this.cheer)); for (const stand of [true, false]) {
       const list = a.seats.filter(s => s.stand === stand && r() < share); if (!list.length) continue; const geo = keep(person(stand)), im = new THREE.InstancedMesh(geo, mat, list.length), coat = new Float32Array(list.length * 3);

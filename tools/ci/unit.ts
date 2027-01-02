@@ -180,7 +180,7 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF, WIDE_GAP } from '../../src/game/trackBuilder';
-import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, normalizePad, padValue, rearBindings, type KeyMap, type PadMap } from '../../src/game/keymap';
@@ -6666,54 +6666,6 @@ test('roads: open flats avoid bridges and underpasses on spline-width tracks; LE
     eq(bad.length, 0, `${def.id}: open flat on a bridge or an underpass at samples ${bad.slice(0, 6).map(o => o.i).join(', ')} –`);
   }
 });
-test('ambience: Aquilaris – both tracks get posts of the coast guard (shade sail, sea marks, a boat); nothing of a site stands lower than SEA_DRY above the sea', () => {
-  const SEA = TRACKS.filter(t => AMBIENCE[t.theme] === 'sea');
-  ok(SEA.length >= 2, `only ${SEA.length} tracks with the kit of Aquilaris`);
-  for (const def of TRACKS) {
-    const sp = ambOf(def.id), what = `${def.id}:`, mine = sp.items.filter(q => q.kind === 'sail' || q.kind === 'buoy' || q.kind === 'beacon');
-    if (AMBIENCE[def.theme] !== 'sea') { eq(mine.length, 0, `${what} shade sails, sea marks or beacons on another world –`); continue; }
-    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole' || q.kind === 'bunker' || q.kind === 'shield' || q.kind === 'cone' || q.kind === 'hut' || q.kind === 'shroom').length, 0, `${what} things of another kit on Aquilaris –`);
-    const td = trackOf(def.id), sea = td.seaY!, camps = sp.sites.filter(q => q.kind === 'camp'), sails = sp.items.filter(q => q.kind === 'sail'), buoys = sp.items.filter(q => q.kind === 'buoy');
-    ok(sea !== undefined, `${what} no sea level`);
-    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} posts, ${sp.sites.length - camps.length} lookouts, ${sails.length} sails, ${buoys.length} sea marks, ${sp.items.filter(q => q.kind === 'canoe').length} boats · lowest thing of a site ${Math.min(...sp.items.filter(q => q.site >= 0 && q.kind !== 'string').map(q => q.y - sea)).toFixed(2)} m above the sea`);
-    ok(camps.length >= 17, `${what} only ${camps.length} posts of the coast guard`);
-    ok(sails.length >= camps.length * 0.75 && buoys.length >= camps.length * 1.2, `${what} ${sails.length} shade sails and ${buoys.length} sea marks in ${camps.length} posts`);
-    ok(buoys.every(b => b.w >= BUOY_R[0] - 0.01 && b.w <= BUOY_R[1] + 0.01 && b.h >= BUOY_H[0] - 0.01 && b.h <= BUOY_H[1] + 0.01), `${what} a sea mark of an odd size`);
-    for (const q of sp.sites) ok(q.y >= sea + SEA_DRY - 0.01, `${what} the ${q.kind} at sample ${q.i} has its middle ${(q.y - sea).toFixed(2)} m above the sea`);
-    for (const it of sp.items) if (it.site >= 0 && it.kind !== 'string') ok(it.y >= sea + SEA_DRY - 0.01, `${what} a ${it.kind} of the site at sample ${sp.sites[it.site].i} stands ${(it.y - sea).toFixed(2)} m above the sea`);
-  }
-});
-test('ambience: Aquilaris – beacons of the fairway line the open main road about every BEACON_STEP metres: red on the left, green on the right, BEACON_H above the road edge (taller where their foot stands in the shallows), none nearer than AMB_CLEAR to a road – every second one is left out below detail 1.25', () => {
-  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'sea')) {
-    const sp = ambOf(def.id), what = `${def.id}:`, beacons = sp.items.filter(q => q.kind === 'beacon'), td = trackOf(def.id), S = td.main.samples;
-    ok(beacons.every(b => b.site === -1) && sp.items.every(q => q.kind === 'beacon' || q.site >= 0), `${what} a beacon that belongs to a site, or a thing of a site without one`);
-    // (no beacon on a steep shore: the lowest ground within 1 m of its middle lies at most BEACON_SLOPE below the ground at its middle – every offender is counted)
-    const h = prisonGround(def.id), steep = beacons.filter(b => h(b.x, b.z) - b.y > BEACON_SLOPE + 0.01);
-    eq(steep.length, 0, `${what} beacons on a steep shore (${steep.slice(0, 6).map(b => `${(h(b.x, b.z) - b.y).toFixed(1)} m below its middle`).join(' · ')}) –`);
-    let left = 0, right = 0, off = 0;
-    for (const b of beacons) {
-      let j = 0, best = 1e9; for (let i = 0; i < S.length; i++) { const d = (S[i].x - b.x) ** 2 + (S[i].z - b.z) ** 2; if (d < best) { best = d; j = i; } }
-      const q = S[j], lat = (b.x - q.x) * q.rx + (b.z - q.z) * q.rz, side = lat < 0 ? -1 : 1, edgeY = q.y - side * q.hw * q.bank, dip = Math.max(0, edgeY - b.y);
-      eq(b.tint, side < 0 ? 0 : 1, `${what} the beacon at sample ${j} has the colour of the other side:`);
-      ok(!(q.roof > 0) && !q.bridge && !q.lake && !q.zeroG, `${what} the beacon at sample ${j} stands at a roof, a bridge, a lake or a tube`);
-      ok(b.y >= edgeY - BEACON_DOWN - 0.5 && b.y <= edgeY + BEACON_UP + 0.5, `${what} the foot of the beacon at sample ${j} lies ${(b.y - edgeY).toFixed(1)} m off the road edge`);
-      ok(b.h - dip >= BEACON_H[0] - 0.5 && b.h - dip <= Math.max(BEACON_H[1], POLE_ROCK + BEACON_OVER) + 0.5, `${what} the beacon at sample ${j} is ${b.h.toFixed(1)} m high with its foot ${dip.toFixed(1)} m below the road edge`);
-      off = Math.max(off, Math.abs(Math.abs(lat) - q.hw - AMB_CLEAR - 1.2));
-      let gap = 1e9; for (const p of td.paths) for (const t of p.samples) { const g = Math.hypot(t.x - b.x, t.z - b.z) - t.hw; if (g < gap) gap = g; }
-      ok(gap >= AMB_CLEAR - 0.01, `${what} the beacon at sample ${j} stands ${gap.toFixed(1)} m from a road edge`);
-      ok(b.w >= 0 && b.w < 1, `${what} the beacon at sample ${j} has the phase ${b.w}`);
-      if (side < 0) left++; else right++;
-    }
-    const open = S.filter(q => !(q.roof > 0) && !q.zeroG && !q.gap && q.ramp === 0 && !q.bridge && !q.underpass && !q.lake).length * DS, low = ambOf(def.id, 0.7).items.filter(q => q.kind === 'beacon').length;
-    if (process.env.DEBUG) console.log(`    ${def.id}: ${beacons.length} beacons (${left} left, ${right} right, ${low} at detail 0.7) on ${open} m of open road – one per ${(open / beacons.length).toFixed(0)} m; ${off.toFixed(2)} m off AMB_CLEAR + 1.2 beyond the road edge at the nearest sample`);
-    ok(beacons.length * BEACON_STEP >= open * 0.75 && beacons.length * BEACON_STEP <= open * 1.05, `${what} ${beacons.length} beacons on ${open} m of open road`);
-    ok(low >= beacons.length * 0.4 && low <= beacons.length * 0.6, `${what} ${low} of ${beacons.length} beacons at a lower detail setting`);
-    // (a lower detail setting leaves beacons out by pairs of candidates: red and green alike)
-    const lowB = ambOf(def.id, 0.7).items.filter(q => q.kind === 'beacon'), lowL = lowB.filter(q => q.tint === 0).length, lowR = lowB.length - lowL;
-    ok(lowL >= lowB.length * 0.25 && lowR >= lowB.length * 0.25, `${what} at detail 0.7 ${lowL} beacons on the left, ${lowR} on the right`);
-    ok(left >= beacons.length * 0.25 && right >= beacons.length * 0.25, `${what} ${left} beacons on the left, ${right} on the right`);
-  }
-});
 test('ambience: Ilum – a camp of crystal prospectors has its two masts, a drill rig and a living capsule on legs; rig and capsule are as much taller or lifted as their foot lies below the road; rig, capsule and crates of ore keep from every road what the camps of the other kits keep; only things of this kit', () => {
   const CRY = TRACKS.filter(t => AMBIENCE[t.theme] === 'crystal');
   ok(CRY.length >= 2, `only ${CRY.length} tracks with the kit of Ilum`);
@@ -8425,9 +8377,10 @@ test('stories: each of the eight places on Ando Prime and Baroonda belongs to on
   }
 });
 test('Aquilaris: towers, houses and cliffs of both courses keep clear of every road, the gates leave room to fly through, no part stands on both courses (2PA, 2PB)', () => {
-  const kinds = plannedStands({ aquilaris: [['segelturm', 18], ['schalenhaus', 110], ['kreidegrat', 34], ['kreidenadel', 40], ['brandungstor', 5], ['gezeitenwerk', 5], ['fischmarkt', 8], ['schneckenhof', 3], ['bergefloss', 3], ['flutorgel', 5], ['hebewiege', 6], ['rippenwerft', 4]], reef: [['lichtreuse', 7], ['atemschwamm', 6], ['roehrenturm', 22], ['korallenhaus', 120], ['riffwand', 34], ['faecher', 60], ['roehren', 70], ['tischkoralle', 45], ['hirnkoralle', 18], ['riffbogen', 5], ['tribuene', 7], ['korallenschule', 3], ['tauchboot', 3]] });
+  // (2PJ, 2PK, Issue #71: fewer and larger. Two capsules at a tower instead of six houses, a third of the loose pieces)
+  const kinds = plannedStands({ aquilaris: [['druckturm', 18], ['tiefenkammer', 34], ['kreidegrat', 34], ['kreidenadel', 40], ['sperrtor', 5], ['wirbelkammer', 5], ['kondensator', 8], ['pumpwerk', 3], ['tauchschacht', 3], ['entlastung', 5], ['gleiterdock', 6], ['kieldock', 4]], reef: [['ringkern', 7], ['kuehlschacht', 6], ['ringsaeule', 22], ['rettungskapsel', 38], ['riffwand', 12], ['ringwand', 12], ['radiator', 22], ['leitungen', 24], ['deckscheibe', 13], ['tankkugel', 8], ['ringjoch', 5], ['loge', 7], ['datenkern', 3], ['bergekrake', 3]] });
   ok(!kinds[0].some(k => kinds[1].includes(k)), `both courses use ${kinds[0].filter(k => kinds[1].includes(k)).join()}`); ok(!tidePlaces(trackOf('jungle')).length && onTide(trackOf('reef')) && typeof Gezeitenkueste === 'function');
-  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'gezeitenrad', 'auslegerboot', 'bakenlaterne', 'quallenlampe', 'muschelrippe', 'korallenrippe', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
+  const parts = Object.keys((JSON.parse(readFileSync('src/assets/kits/aquilaris.json', 'utf8')) as { parts: Record<string, string> }).parts); for (const n of [...kinds[0], ...kinds[1], 'wirbelrad', 'lotse', 'signalstab', 'notbake', 'tunnelspant', 'ringspant', 'rang_aquilaris', 'rang_reef', 'kreideblock', 'kreidezahn', 'riffstock', 'riffbusch', 'weiser_aquilaris', 'weiser_reef']) ok(parts.includes(n), `${n} is missing in the kit`);
 });
 test('Oovo IV: cell towers, benches of the pit and wrecks keep clear of every road, the gates leave room to fly through, no part stands on both courses (2QA, 2QB)', () => {
   const kinds = plannedStands({ /* (2QF: most of the lap is indoors now, outside there is room for a third of them. 2QH: blocks with more than thirty towers of their own took the places beside the canyons) */ oovo: [['wabenturm', 3], ['zellenriegel', 4], ['kraterwand', 5], ['schleusentor', 1], ['zackenberg', 12], ['findling', 15], ['dockarm', 4], ['containerstapel', 10], ['erzlaster', 9], ['bruchkapsel', 2], ['wachraupe', 1]], executioner: [['wrackblock', 11], ['strossenwand', 28], ['krantor', 5], ['schaufelrad', 2], ['rumpfspant', 6], ['folienhaus', 30], ['grubenzahn', 18], ['kluftblock', 34], ['spiegelblume', 20], ['bohrkrone', 3], ['algenwand', 3]] });
@@ -8811,14 +8764,14 @@ test('textures: an array of grounds gives its bytes back once the card has them,
 
 test('Aquilaris: the five big places of 2PF rise over the road, none reaches a road, no cliff stands in front of them, and no kilometre of open road is without a landmark', async () => {
   // (2PF, 2027-01-02: on both courses a tenth of the road had nothing tall ahead. The first of the new places stood behind a cliff of forty metres and came into view when one was beside it)
-  await loadKit('aquilaris'); const want: Record<string, Record<string, [n: number, tall: number, clear: number]>> = { aquilaris: { flutorgel: [6, 38, 12], hebewiege: [7, 31, 12], rippenwerft: [4, 17, 13] }, reef: { lichtreuse: [8, 35, 13], atemschwamm: [7, 29, 17] } };
+  await loadKit('aquilaris'); const want: Record<string, Record<string, [n: number, tall: number, clear: number]>> = { aquilaris: { entlastung: [6, 40, 12], gleiterdock: [7, 31, 12], kieldock: [4, 25, 13] }, reef: { ringkern: [8, 37, 13], kuehlschacht: [7, 31, 17] } };
   for (const [id, places] of Object.entries(want)) {
     const td = trackOf(id), S = td.main.samples, N = S.length, land = makeTerrainField(td, THEMES.aquilaris, 12).heightAt, list = tideStands(td), roads = td.paths.flatMap(p => p.samples);
     for (const [part, [n, tall, clear]] of Object.entries(places)) { const at = list.filter(q => q.part === part); ok(at.length >= n, `${id}: ${at.length} of ${n} x ${part}`); ok(kitPart(part), `${part} is not in the kit`);
       for (const q of at) { const s = S[q.i], top = footOf(q, s, land) + tall * q.k - (s.y + s.ramp - q.side * s.hw * s.bank), near = Math.min(...roads.map(r => Math.hypot(r.x - q.x, r.z - q.z) - r.hw)); ok(top > 14, `${part} at ${(q.i / N).toFixed(3)}: rises ${top.toFixed(1)} m over the road`); ok(near > clear, `${part} at ${q.i}: ${near.toFixed(1)} m from a road`);
-        const before = list.filter(o => (o.part === 'kreidegrat' || o.part === 'riffwand') && o.side === q.side && o.i < q.i - 30 && o.i > q.i - 94 && o.out < 25); ok(!before.length, `${part} at ${q.i} hides behind ${before.map(o => `${o.part} at ${o.i}`).join()}`); } }
+        const before = list.filter(o => (o.part === 'kreidegrat' || o.part === 'riffwand' || o.part === 'ringwand') && o.side === q.side && o.i < q.i - 30 && o.i > q.i - 94 && o.out < 25); ok(!before.length, `${part} at ${q.i} hides behind ${before.map(o => `${o.part} at ${o.i}`).join()}`); } }
     ok(!tideStands(trackOf(id === 'reef' ? 'aquilaris' : 'reef')).some(q => q.part in places), `the other course uses the places of ${id} too`);
-    const big = id === 'reef' ? ['roehrenturm', 'riffbogen', 'korallenschule', 'tauchboot'] : ['segelturm', 'brandungstor', 'gezeitenwerk', 'schneckenhof'], marks = list.filter(q => q.part in places || big.includes(q.part)).map(q => q.i).sort((a, b) => a - b), closed = td.def.type === 'circuit';
+    const big = id === 'reef' ? ['ringsaeule', 'ringjoch', 'datenkern', 'bergekrake'] : ['druckturm', 'sperrtor', 'wirbelkammer', 'pumpwerk'], marks = list.filter(q => q.part in places || big.includes(q.part)).map(q => q.i).sort((a, b) => a - b), closed = td.def.type === 'circuit';
     const gap = Math.max(...marks.map((i, n) => { let open = 0; for (let k = i, e = n + 1 < marks.length ? marks[n + 1] : closed ? marks[0] + N : N; k < e; k++) if (!(S[k % N].roof > 0)) open += 2; return open; })); ok(gap < 800, `${id}: ${gap} m of open road without a landmark`);
   }
 });

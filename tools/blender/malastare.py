@@ -733,4 +733,8 @@ def bauen(KIT):
     json.dump({'mats': [[f'{c:06x}', r, k, ch] for _, c, r, k, ch in T.MATS], 'parts': done}, open(out, 'w'), separators=(',', ':')); print(f'{len(done)} von {len(KIT)} Stuecken, {os.path.getsize(out) // 1024} kB', flush=True)
 
 
+if __name__ == '__main__':  # (2SB: eigener Rang neben der Startanlage, nur beim eigenen Lauf: andere Welten laden diese Datei mit)
+    import raenge
+    KIT.update({f.__name__: f for f in raenge.teile('malastare')})
+
 if __name__ == '__main__': bauen(KIT)

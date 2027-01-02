@@ -277,11 +277,11 @@ export const THEMES: Record<string, ThemeDef> = {
     decor: ['trees', 'rocks', 'wrecks'], ambient: 'spores', terrain: 'jungle', barrierColor: '#ffc27d', // (the light of lanterns, it was poison green)
   },
   aquilaris: {
-    id: 'aquilaris', name: 'Wasserwelt', skyTop: '#4aa0d8', skyHorizon: '#d8f0ff', sunColor: '#fff6e0', sunElev: 32, sunAz: 60, clouds: 0.45,
-    fogColor: '#b8d8ec', fogDensity: 0.0005, sunIntensity: 3.6, hemiSky: '#c8e8ff', hemiGround: '#3a6a5a', exposure: 1.0,
+    id: 'aquilaris', name: 'Wasserwelt', skyTop: '#3b4a54', skyHorizon: '#93a2a8', sunColor: '#e6ecec', sunElev: 32, sunAz: 60, clouds: 0.8, // (Issue #71, 2PJ: too friendly and too bright. A closed ceiling of cloud, cold light, black sand, wet slate)
+    fogColor: '#66767d', fogDensity: 0.0006, sunIntensity: 2.1, hemiSky: '#9fb1ba', hemiGround: '#35443f', exposure: 1.0,
     road: 'cityRoad', wall: 'rock', ground: 'sand', // (2P: cliffs of chalk instead of plates of steel, planks and shell lime instead of asphalt, `quayPan`)
-    palette: { road: ['#4a4438', '#7a7262', '#a89e8a'], wall: ['#8f897a', '#c9c3b2', '#eeeadf'], ground: ['#c8b898', '#e0d0b0', '#f0e4c8'] },
-    decor: ['rocks', 'wrecks', 'flyers'], ambient: 'rain', terrain: 'ocean', barrierColor: '#3ad8ff',
+    palette: { road: ['#2f3538', '#4a5256', '#6c757a'], wall: ['#30363a', '#515a5f', '#7d878b'], ground: ['#45474a', '#64676a', '#878a8b'] },
+    decor: ['rocks', 'wrecks', 'flyers'], ambient: 'rain', terrain: 'ocean', barrierColor: '#a9dbe6',
   },
   oovo: {
     // Session 20: the sun stands higher (8° → 19°) and the fill light is a little stronger – the track now runs over a real moon surface

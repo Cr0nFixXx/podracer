@@ -211,6 +211,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
     th.exposure *= NIGHT_WX.exp;
     if (fx.gust === 'mist') { fx.gustColor = th.fogColor; fx.gustAmt *= 0.65; } // rain squalls: veils of that haze, and thinner – at night they were black curtains
   }
+  if (photo && base.id === 'aquilaris' && !night) underCloud(th, fx, tod, wx, k);
   if (photo && base.id === 'lava') underSmoke(th, fx, tod, wx); // (after `fx.heat`: looks only, the engines feel nothing of it)
   if (photo) {
     fx.sky = skyFor(base.id, tod, wx, k); const sun = fx.sky && !night ? SKIES[fx.sky].sun : null;
@@ -225,6 +226,17 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
 /** Mustafar under its own smoke (step 2NZB, issue #43: "much darker and more threatening"). Day, morning and evening lose their colours: the ceiling lets a grey
  *  rest of the light through, the land gets its warmth from below, and lightning stands in the columns of ash in every weather. The eye adapts
  *  (`exposure`), so the road stays as bright as it was while the sky falls to less than half. Night and storm had been set dark before (2N). */
+/** The ocean world under its closed ceiling of cloud (2PJ, Issue #71): little sun, cold light from above, lamps on. Rain and storm take a share of what is left. */
+export const UNDER_CLOUD: Record<'day' | 'dusk' | 'dawn', { top: string; hor: string; sun: string; power: number; sky: string; ground: string; fog: string; exp: number }> = {
+  day: { top: '#2f3c45', hor: '#7f8e95', sun: '#d9e3e6', power: 1.55, sky: '#93a6b0', ground: '#2d3a39', fog: '#5b6a71', exp: 1.04 },
+  dusk: { top: '#252c36', hor: '#8a6f5e', sun: '#e8a076', power: 1.5, sky: '#8593a4', ground: '#33363a', fog: '#4d555e', exp: 1.16 },
+  dawn: { top: '#27333c', hor: '#7c8a90', sun: '#c9d6de', power: 1.2, sky: '#8698a5', ground: '#2b3738', fog: '#54626a', exp: 1.14 },
+};
+function underCloud(th: ThemeDef, fx: EnvFx, tod: Tod, wx: Wx, k: number) {
+  const u = UNDER_CLOUD[tod === 'dusk' ? 'dusk' : tod === 'dawn' ? 'dawn' : 'day'], less = wx === 'storm' ? 1 - 0.5 * k : wx === 'rain' ? 1 - 0.28 * k : 1;
+  th.skyTop = wx === 'storm' ? mixHex(u.top, '#12181d', 0.5 * k) : u.top; th.skyHorizon = wx === 'storm' ? mixHex(u.hor, u.fog, 0.6 * k) : u.hor; th.sunColor = u.sun; th.sunIntensity = u.power * less; th.hemiSky = u.sky; th.hemiGround = u.ground; th.fogColor = wx === 'storm' ? mixHex(u.fog, '#20292f', 0.4 * k) : u.fog; th.exposure = u.exp;
+  th.clouds = Math.max(th.clouds, 0.75); fx.dark = Math.max(fx.dark, wx === 'storm' ? 0.72 : 0.52); // (lamps on: the slits of the machines are the only warm or bright thing out there)
+}
 export const UNDER_SMOKE: Record<'day' | 'dusk' | 'dawn', { top: string; hor: string; sun: string; power: number; sky: string; ground: string; fog: string; exp: number }> = {
   day: { top: '#131214', hor: '#3d322c', sun: '#c9a899', power: 0.66, sky: '#bdbbc4', ground: '#74402a', fog: '#2a2624', exp: 1.95 },
   dusk: { top: '#100e10', hor: '#3f251b', sun: '#d97a4e', power: 0.74, sky: '#b3aebb', ground: '#7d4026', fog: '#28221f', exp: 2.3 },

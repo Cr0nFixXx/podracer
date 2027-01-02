@@ -43,7 +43,7 @@ import { iceBridges } from './iceBridges';
 import { kitPart, loadKit } from './kits';
 import { onAndo } from './courses/ando';
 import { onTatooine, settleLand, Umland } from './courses/tatooine';
-import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
+import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea, skinFor } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
 import { archRock, carve, ROCK_WORLDS, Variety, type Family, seracRock } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
@@ -2004,7 +2004,8 @@ function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, gfx: G
   const mkGate = (idx: number, finish: boolean) => {
     const s = S[idx], yaw = Math.atan2(s.tx, s.tz);
     (td.overheads ??= []).push({ idx, y0: s.y + 15.8, y1: s.y + 21.3, half: 1.7 }); // the beam with its lights is solid
-    const area = new StartArea({ theme: theme.id, front: onTatooine(td) ? { boonta: -2.5, mosespa: -4.3, dunepass: -2.3 }[td.def.id] : undefined, skins, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
+    const seats = kitPart(onTatooine(td) ? 'rang_wueste' : `rang_${td.def.id}`); // (2SB: a stand of its own for every course that had the boxes)
+    const area = new StartArea({ theme: theme.id, front: onTatooine(td) ? { boonta: -2.5, mosespa: -4.3, dunepass: -2.3 }[td.def.id] : onTide(td) ? -6.2 : undefined, rang: seats ? { geometry: seats.geometry, material: skinFor(skins, 'rang') } : null, skins, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
     group.add(area.group); disp.push(area); areas.push(area);
     for (let i = 0; i < 4200; i++) rng(); // (the crowd of the old stands drew this often: everything placed after it keeps its place)
     const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = yaw; group.add(g);
@@ -2363,10 +2364,9 @@ function scatterDecor(
     place(NONE, PLAIN, 1500, 9, 210, 1.5, 3.4, { seed: 91733, foot: 2.6, keepDry: true, scaleY: [0.85, 1.25], grow: [['frosttanne', 0.5]] });
     place(NONE, PLAIN, 620, 7, 120, 1.3, 2.7, { seed: 91811, bank: true, foot: 2.6, keepDry: true, scaleY: [0.85, 1.2], grow: [['krueppelkiefer', 0.52]] });
   }
-  if (plants && (theme.id === 'jungle' || theme.id === 'aquilaris')) {
-    const lush = theme.id === 'jungle';
-    for (const seed of lush ? [83, 139] : [83]) place(NONE, PLAIN, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, { seed: seed * 12 + td.N, bank: true, foot: 6.9, keepDry: true, scaleY: [0.78, 1.31], grow: lush ? [['wedelstamm', 0.8], ['paddelblatt', 1.5]] : [['windflucht', 1]] });
-    if (lush) place(NONE, PLAIN, 1330, 17, 83, 0.97, 2.45, { seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82, 1.26], grow: [['schirmling', 1.5], ['saeulenbaum', 0.95]] });
+  if (plants && theme.id === 'jungle') { // (2PJ: nothing green grows on the ocean world any more, its bushes made the coast look like a beach)
+    for (const seed of [83, 139]) place(NONE, PLAIN, 525, 11, 172, 0.79, 2.22, { seed: seed * 12 + td.N, bank: true, foot: 6.9, keepDry: true, scaleY: [0.78, 1.31], grow: [['wedelstamm', 0.8], ['paddelblatt', 1.5]] });
+    place(NONE, PLAIN, 1330, 17, 83, 0.97, 2.45, { seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82, 1.26], grow: [['schirmling', 1.5], ['saeulenbaum', 0.95]] });
   }
   return decorCells;
 }
